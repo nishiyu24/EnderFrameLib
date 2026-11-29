@@ -9,7 +9,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.math.Axis;
 import com.nishiyu.enderframelib.core.paint.PreparedFrame;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.paint.model.TextureRef;
@@ -92,7 +92,7 @@ final class MinecraftHostTextures implements HostTextures {
     private MinecraftHostTextures() {}
 
     @Override
-    public TextureRef texture(DisplayItem item, int deviceW, int deviceH) {
+    public TextureRef texture(PaintItem item, int deviceW, int deviceH) {
         for (Prepared p = frame.get(item.key()); p != null; p = p.next()) if (p.content().matches(item)) return p.ref();
         return null;
     }
@@ -103,7 +103,7 @@ final class MinecraftHostTextures implements HostTextures {
     }
 
     /** 中身の種類。Minecraft が描くものでなければ null。 */
-    static String kindOf(DisplayItem el) {
+    static String kindOf(PaintItem el) {
         return kindOf(el.type(), el.text(), HostContent.fontFamilyOf(el), el.events());
     }
 

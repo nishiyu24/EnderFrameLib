@@ -22,7 +22,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import com.nishiyu.enderframelib.core.text.model.FontStyle;
 import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.text.font.OutlineFontFace;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
 import com.nishiyu.enderframelib.core.text.font.FontFaceRules;
@@ -268,12 +268,12 @@ public class WebFontManager {
     }
 
     /** 要素の文字をシステムの書体で描くならその書体、Minecraft の書体で描くなら null。 */
-    public static OutlineFontFace outlineFaceFor(DisplayItem el) {
+    public static OutlineFontFace outlineFaceFor(PaintItem el) {
         String family = el.events() != null ? el.events().get("font-family") : null;
         return McFontResolver.INSTANCE.resolve(family) instanceof OutlineFontFace outline ? outline : null;
     }
 
-    public static FontStyle fontStyleFor(DisplayItem el, float fontSizePx) {
+    public static FontStyle fontStyleFor(PaintItem el, float fontSizePx) {
         return com.nishiyu.enderframelib.core.paint.DisplayItemFonts.fontStyleFor(el, fontSizePx);
     }
 

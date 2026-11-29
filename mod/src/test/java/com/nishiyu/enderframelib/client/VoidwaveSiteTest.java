@@ -43,6 +43,21 @@ public class VoidwaveSiteTest {
         return TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, width, height, java.util.Map.of(), scrollState, FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
     }
 
+    /** 一番長いスクロールできる範囲（シーンの層の値。M3b-4.29 から描画項目に範囲を載せない）。 */
+    private static double longestScroll(String html, int width, int height) {
+        UiDocumentCompiler compiler = new UiDocumentCompiler();
+        Document doc = compiler.parseDocument(html, "", width, height);
+        TestBoxes.Box root = TestBoxes.root(compiler.layoutDocument(doc, width, height, Map.of(), new ScrollState(), FontResolver.FALLBACK,
+                new InteractionState()));
+        return longest(root);
+    }
+
+    private static double longest(TestBoxes.Box b) {
+        double m = b.scrollHeight();
+        for (TestBoxes.Box c : b.paintChildren()) m = Math.max(m, longest(c));
+        return m;
+    }
+
     @Test
     @DisplayName("キーフレームが全部パースされ、スクリプトを含まない")
     void keyframesAreParsedAndThereIsNoScript() throws Exception {
@@ -62,7 +77,7 @@ public class VoidwaveSiteTest {
         for (int[] size : new int[][]{{1600, 900}, {1280, 720}, {854, 480}, {640, 480}}) {
             List<DisplayItem> items = render(html, size[0], size[1]);
             assertTrue(items.size() > 500, size[0] + "x" + size[1] + ": 描画項目が多数あること (size=" + items.size() + ")");
-            double longest = items.stream().filter(i -> i.hints().scrollable()).mapToDouble(i -> i.hints().scrollHeight()).max().orElse(0);
+            double longest = longestScroll(html, size[0], size[1]);
             assertTrue(longest > size[1] * 4,
                     size[0] + "x" + size[1] + ": 画面の数倍の長さのスクロール領域があること (scrollHeight=" + longest + ")");
         }

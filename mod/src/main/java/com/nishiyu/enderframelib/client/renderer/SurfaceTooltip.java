@@ -35,8 +35,7 @@ final class SurfaceTooltip {
         if (loc == null) return null;
         com.nishiyu.enderframelib.core.paint.scene.DrawOps.Cursor c = new com.nishiyu.enderframelib.core.paint.scene.DrawOps.Cursor().reset(loc.layer().ops());
         while (c.next()) {
-            com.nishiyu.enderframelib.core.paint.model.RenderMeta meta = c.meta();
-            String text = textOf(c.type(), meta != null ? meta.hints().title() : null, c.text());
+            String text = textOf(c.type(), c.title(), c.text());
             if (text != null) return text;
         }
         return null;

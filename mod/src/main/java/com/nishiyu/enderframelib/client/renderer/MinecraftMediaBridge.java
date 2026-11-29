@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client.renderer;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
@@ -87,7 +87,7 @@ final class MinecraftMediaBridge implements ImageProvider {
     }
 
     @Override
-    public Image load(DisplayItem item, int boxW, int boxH) {
+    public Image load(PaintItem item, int boxW, int boxH) {
         if (item.type() == ElementType.VIDEO) return video(item);
         if (item.type() == ElementType.CANVAS) return canvas(item);
         if (item.text() != null && item.text().startsWith("fluid:")) return fluid(item);
@@ -98,7 +98,7 @@ final class MinecraftMediaBridge implements ImageProvider {
      * 流体: 静止テクスチャの 1 枚目に色（{@code getTintColor}）を掛けて渡す。角丸があれば
      * 引き伸ばし、無ければ 16 単位のタイルで敷き詰める。
      */
-    private Image fluid(DisplayItem el) {
+    private Image fluid(PaintItem el) {
         String id = el.text().substring(6).trim();
         boolean tiled = el.radius() <= 0 && el.width() > 0 && el.height() > 0 && (long) el.width() * el.height() <= 4_000_000L;
         String key = "fluid:" + id + (tiled ? "@" + el.width() + "x" + el.height() : "");
@@ -200,7 +200,7 @@ final class MinecraftMediaBridge implements ImageProvider {
      * {@code <canvas>}: 2D コンテキストの画素（{@code Pixmap}）をそのまま渡す。描き足されたら版を進めて GPU に上げ直させる。
      * 何も描いていなければ描かない。
      */
-    private Image canvas(DisplayItem el) {
+    private Image canvas(PaintItem el) {
         String session = sessionId.isEmpty() ? "unknown" : sessionId;
         Canvas2DContext ctx = Canvas2DContext.get(session, el.baseId());
         if (ctx == null) return null;
@@ -223,7 +223,7 @@ final class MinecraftMediaBridge implements ImageProvider {
     }
 
     /** 動画の再生を維持（音声の位置・{@code keepAlive}）してフレームを進め、その画素を返す。 */
-    private Image video(DisplayItem el) {
+    private Image video(PaintItem el) {
         if (el.text() == null || el.text().isEmpty()) return null;
         WebMediaManager.VideoTexture video = WebMediaManager.getVideoTexture(el.text());
         if (video == null) return null;
