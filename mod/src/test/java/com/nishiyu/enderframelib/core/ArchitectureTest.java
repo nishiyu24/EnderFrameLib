@@ -80,7 +80,7 @@ public class ArchitectureTest {
     private static final int M1X_MAX_COMMAND_STATE_COLLECTIONS = 0;
     /** DOM 属性の直接書き換え（node/・パーサ・直列化の復元・Mc のタグ展開は公開 SPI の TagTemplate になり DOM を触らない。Phase 1 / T8 で 0 にした。2026-10-25）。 */
     private static final int DOM_MAX_DIRECT_ATTR_WRITES = 0;
-    /** R6: RenderKeys の参照行数（Phase 3 で撤去して 0 にした。2026-10-26）。型付きの付帯情報は {@code RenderHints}。 */
+    /** R6: RenderKeys の参照行数（Phase 3 で撤去して 0 にした。2026-10-26）。型付きの付帯情報は命令のメタの語（M3b-4.30d から生成器は {@code DrawOpsBuilder.Hints} に書く）。 */
     private static final int R6_MAX_RENDER_KEYS_REFERENCES = 0;
     /** R6: DisplayListBuilder 内の Pattern.compile の数（Phase 3 で 0 にした。2026-10-26）。transform は core/paint の Transforms、時間などは CssSyntax のトークンで読む。 */
     private static final int R6_MAX_DISPLAY_LIST_BUILDER_REGEX = 0;
@@ -269,7 +269,7 @@ public class ArchitectureTest {
             }
         }
         assertAtMost("R6 RenderKeys の参照", R6_MAX_RENDER_KEYS_REFERENCES, found,
-                "RenderKeys は撤去しました（Phase 3 / R6）。文字列キーで描画メタを運ばず、RenderHints の型付きの項目を使ってください。");
+                "RenderKeys は撤去しました（Phase 3 / R6）。文字列キーで描画メタを運ばず、型付きの付帯情報（DrawOpsBuilder.Hints）を使ってください。");
     }
 
     @Test
