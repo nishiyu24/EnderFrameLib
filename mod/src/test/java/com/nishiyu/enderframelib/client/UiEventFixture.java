@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.client;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.api.event.Event;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontFace;
 
 import java.util.ArrayList;
@@ -43,7 +43,7 @@ public final class UiEventFixture implements AutoCloseable {
                 return true;
             };
     private Document document;
-    private List<DisplayItem> elements = List.of();
+    private List<TestItem> elements = List.of();
 
     public UiEventFixture(String sessionId) {
         this.sessionId = sessionId;
@@ -76,7 +76,7 @@ public final class UiEventFixture implements AutoCloseable {
         session.loadLocalHtml(html, WIDTH, HEIGHT);
         session.flushInvalidation();
         document = session.document();
-        elements = com.nishiyu.enderframelib.common.TestFlatItems.absolute(TestItems.of(session)); // 座標を測る用（親相対を絶対へ）
+        elements = com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session)); // 座標を測る用（親相対を絶対へ）
     }
 
     public HtmlNode node(String id) {
@@ -87,7 +87,7 @@ public final class UiEventFixture implements AutoCloseable {
 
     /** 基底 ID が {@code id} の最大の描画要素の中心。 */
     public double[] center(String id) {
-        DisplayItem element = elements.stream()
+        TestItem element = elements.stream()
                 .filter(e -> id.equals(e.baseId()))
                 .max((a, b) -> Float.compare(a.width() * a.height(), b.width() * b.height()))
                 .orElseThrow(() -> new AssertionError("描画要素 #" + id + " が無い"));
@@ -96,7 +96,7 @@ public final class UiEventFixture implements AutoCloseable {
 
     /** {@code id} の左上から内側へ {@code inset} だけ入った点。子要素に覆われない余白の位置を指す。 */
     public double[] insetCorner(String id, double inset) {
-        DisplayItem element = elements.stream()
+        TestItem element = elements.stream()
                 .filter(e -> id.equals(e.baseId()))
                 .max((a, b) -> Float.compare(a.width() * a.height(), b.width() * b.height()))
                 .orElseThrow(() -> new AssertionError("描画要素 #" + id + " が無い"));

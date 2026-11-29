@@ -7,7 +7,7 @@ import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.DisplayName;
@@ -32,7 +32,7 @@ public class MediaTestSiteTest {
     private static final Path MEDIA_TEST_PATH =
             Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui/media_test.html");
 
-    private static List<DisplayItem> render() throws Exception {
+    private static List<TestItem> render() throws Exception {
         String html = Files.readString(MEDIA_TEST_PATH, StandardCharsets.UTF_8);
         UiDocumentCompiler compiler = new UiDocumentCompiler();
         Document doc = compiler.parseDocument(html, "", 854, 480);
@@ -45,28 +45,28 @@ public class MediaTestSiteTest {
         return TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 854, 480, java.util.Map.of(), scrollState, FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
     }
 
-    private static List<DisplayItem> videos(List<DisplayItem> items) {
+    private static List<TestItem> videos(List<TestItem> items) {
         return items.stream().filter(i -> i.type() == ElementType.VIDEO).toList();
     }
 
     @Test
     @DisplayName("<audio> は音声ファイルを指す 1px の動画要素になり、loop / muted がメディア属性として渡る")
     void audioTagsBecomeSizelessMediaElements() throws Exception {
-        List<DisplayItem> audio = videos(render()).stream()
+        List<TestItem> audio = videos(render()).stream()
                 .filter(i -> i.text() != null && (i.text().endsWith(".mp3")
                         || i.text().endsWith(".ogg") || i.text().endsWith(".wav")))
                 .toList();
         assertEquals(3, audio.size(), "mp3 / ogg / wav の 3 要素が出力される");
-        for (DisplayItem item : audio) {
+        for (TestItem item : audio) {
             assertEquals(1, item.width(), item.text());
             assertEquals(1, item.height(), item.text());
         }
 
-        DisplayItem mp3 = audio.stream().filter(i -> i.text().endsWith(".mp3")).findFirst().orElseThrow();
+        TestItem mp3 = audio.stream().filter(i -> i.text().endsWith(".mp3")).findFirst().orElseThrow();
         assertTrue(mp3.events().containsKey("media-loop"), "mp3 は loop 指定");
         assertTrue(!mp3.events().containsKey("media-muted"));
 
-        DisplayItem wav = audio.stream().filter(i -> i.text().endsWith(".wav")).findFirst().orElseThrow();
+        TestItem wav = audio.stream().filter(i -> i.text().endsWith(".wav")).findFirst().orElseThrow();
         assertTrue(wav.events().containsKey("media-muted"), "wav は muted 指定");
         assertTrue(!wav.events().containsKey("media-loop"));
     }
@@ -74,12 +74,12 @@ public class MediaTestSiteTest {
     @Test
     @DisplayName("http(s) の .gif は動画要素になり、ミュートとループが付く。PNG は静止画のまま")
     void gifImagesAreRoutedToTheVideoDecoder() throws Exception {
-        List<DisplayItem> items = render();
+        List<TestItem> items = render();
 
-        List<DisplayItem> gifs = videos(items).stream()
+        List<TestItem> gifs = videos(items).stream()
                 .filter(i -> i.text() != null && i.text().endsWith(".gif")).toList();
         assertEquals(4, gifs.size(), "GIF の 4 要素（3 カード + 寸法自動）");
-        for (DisplayItem gif : gifs) {
+        for (TestItem gif : gifs) {
             assertTrue(gif.events().containsKey("media-loop"), "GIF は繰り返す");
             assertTrue(gif.events().containsKey("media-muted"), "GIF は音を出さない");
         }
@@ -95,7 +95,7 @@ public class MediaTestSiteTest {
     @Test
     @DisplayName("video の loop / muted 属性は HTML から読まれ、属性の無い動画には付かない")
     void videoAttributesAreReadFromHtml() throws Exception {
-        List<DisplayItem> cdn = videos(render()).stream()
+        List<TestItem> cdn = videos(render()).stream()
                 .filter(i -> i.text() != null && i.text().endsWith("ForBiggerBlazes.mp4")).toList();
         assertTrue(cdn.stream().anyMatch(i -> i.events().containsKey("media-loop")
                 && i.events().containsKey("media-muted")), "loop muted の動画がある");

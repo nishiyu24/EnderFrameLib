@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.GoldenFiles;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -120,12 +120,12 @@ public class DisplayListGoldenTest {
     public static String dumpDisplayList(String html, int viewportW, int viewportH) {
         UiDocumentCompiler parser = new UiDocumentCompiler();
         Document doc = parser.parseDocument(html, "", viewportW, viewportH);
-        List<DisplayItem> elements = com.nishiyu.enderframelib.common.TestFlatItems.absolute(TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, viewportW, viewportH,
+        List<TestItem> elements = com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, viewportW, viewportH,
                 FontResolver.FALLBACK)));
 
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < elements.size(); i++) {
-            DisplayItem e = elements.get(i);
+            TestItem e = elements.get(i);
             sb.append(String.format(Locale.ROOT, "%03d: [%s] %s rect=[%d,%d,%d,%d]",
                     i, e.id(), e.type(), e.x(), e.y(), e.width(), e.height()));
             if (e.color() != 0) sb.append(String.format(Locale.ROOT, " color=#%08X", e.color()));
@@ -139,37 +139,36 @@ public class DisplayListGoldenTest {
                 sb.append(String.format(Locale.ROOT, " transform=[tx=%.1f,ty=%.1f,sx=%.2f,sy=%.2f,rot=%.1f]",
                         e.translateX(), e.translateY(), e.scaleX(), e.scaleY(), e.rotate()));
             }
-            if (e.meta() != null) {
-                RenderMeta meta = e.meta();
-                if (meta.hasClip()) {
-                    ClipRect c = meta.clipRect();
+            if (e.hasMeta()) {
+                if (e.clipRect() != null) {
+                    ClipRect c = e.clipRect();
                     sb.append(String.format(Locale.ROOT, " clip=[%.1f,%.1f,%.1f,%.1f]", c.minX(), c.minY(), c.maxX(), c.maxY()));
                 }
-                if (meta.hasBorderRadii()) {
-                    Corners cr = meta.borderRadii();
+                if (e.borderRadii() != null && e.borderRadii().hasRadius()) {
+                    Corners cr = e.borderRadii();
                     sb.append(String.format(Locale.ROOT, " radii=[%d,%d,%d,%d]", cr.topLeft(), cr.topRight(), cr.bottomRight(), cr.bottomLeft()));
                     if (cr.isElliptical()) {
                         sb.append(String.format(Locale.ROOT, " radiiV=[%d,%d,%d,%d]", cr.topLeftV(), cr.topRightV(), cr.bottomRightV(), cr.bottomLeftV()));
                     }
                 }
-                if (meta.hints().shaderGradient() != null) {
-                    var g = meta.hints().shaderGradient();
+                if (e.shaderGradient() != null) {
+                    var g = e.shaderGradient();
                     sb.append(String.format(Locale.ROOT, " shader=[kind=%d,#%08X,#%08X,bounds=%d]",
                             g.kind(), g.color0(), g.color1(), g.bounds()));
                 }
-                if (meta.roundedBorder() != null) {
-                    RoundedBorderSpec rb = meta.roundedBorder();
+                if (e.roundedBorder() != null) {
+                    RoundedBorderSpec rb = e.roundedBorder();
                     sb.append(String.format(Locale.ROOT, " roundedBorder=[w=%.1f,%.1f,%.1f,%.1f,c=#%08X,#%08X,#%08X,#%08X]",
                             rb.widthTop(), rb.widthRight(), rb.widthBottom(), rb.widthLeft(),
                             rb.colorTop(), rb.colorRight(), rb.colorBottom(), rb.colorLeft()));
                     if (rb.dashKind() != 0) sb.append(" dash=").append(rb.dashKind() == 1 ? "dashed" : "dotted");
                 }
             }
-            if (e.hints().pointerEventsNone()) {
+            if (e.pointerEventsNone()) {
                 sb.append(" pointer-events=none");
             }
-            if (e.hints().layer() != null) {
-                LayerSpec layer = e.hints().layer();
+            if (e.layer() != null) {
+                LayerSpec layer = e.layer();
                 sb.append(String.format(Locale.ROOT, " layer=[opacity=%.2f,filters=%d,blend=%s%s]", layer.opacity(),
                         layer.filters().size(), layer.blend().cssName(), layer.isolate() ? ",isolate" : ""));
             }

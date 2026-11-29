@@ -13,7 +13,7 @@ import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -123,9 +123,9 @@ public class StyleAnimatorTest {
     }
 
     /** 見た目に出る値だけ（アニメーション用の補助情報は除く）。 */
-    private static List<String> project(List<DisplayItem> items) {
+    private static List<String> project(List<TestItem> items) {
         List<String> out = new ArrayList<>();
-        for (DisplayItem d : items) {
+        for (TestItem d : items) {
             out.add(d.id() + " " + d.x() + "," + d.y() + " " + d.width() + "x" + d.height() + " bg=" + Integer.toHexString(d.bgColor())
                     + " fg=" + Integer.toHexString(d.color()) + " text=" + d.text());
         }

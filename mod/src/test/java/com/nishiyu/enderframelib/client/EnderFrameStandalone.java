@@ -5,7 +5,7 @@ import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 
 import javax.imageio.ImageIO;
@@ -58,7 +58,7 @@ public class EnderFrameStandalone {
 
         ScrollState scrollState = new ScrollState();
         InteractionState interactionState = new InteractionState();
-        List<DisplayItem> items = com.nishiyu.enderframelib.common.TestFlatItems.absolute(
+        List<TestItem> items = com.nishiyu.enderframelib.common.TestItems.absolute(
                 TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, width, height, Map.of(), scrollState, fontResolver, interactionState)));
 
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);

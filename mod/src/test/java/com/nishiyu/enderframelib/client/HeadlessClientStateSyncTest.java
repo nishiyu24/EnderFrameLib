@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.client;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
@@ -178,15 +178,15 @@ public class HeadlessClientStateSyncTest {
             EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta);
 
             SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
-            DisplayItem status = item(session, "status");
-            DisplayItem next = item(session, "next");
+            TestItem status = item(session, "status");
+            TestItem next = item(session, "next");
             assertEquals(next.height(), status.height(), 0.01, "状態表示が 2 行になった");
             assertEquals(next.y(), status.y(), 0.01, "隣の要素の縦位置がずれた");
         } finally {
         }
     }
 
-    private static DisplayItem item(SessionContext session, String id) {
-        return com.nishiyu.enderframelib.common.TestFlatItems.absolute(TestItems.of(session)).stream().filter(i -> id.equals(i.id())).findFirst().orElseThrow();
+    private static TestItem item(SessionContext session, String id) {
+        return com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session)).stream().filter(i -> id.equals(i.id())).findFirst().orElseThrow();
     }
 }

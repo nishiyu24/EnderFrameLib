@@ -7,7 +7,7 @@ import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -55,7 +55,7 @@ public class FieldsetLegendTest {
         UiDocumentCompiler compiler = new UiDocumentCompiler();
         Document doc = compiler.parseDocument(html, "", 400, 300);
         TestBoxes.Box root = TestBoxes.root(compiler.layoutDocument(doc, 400, 300, Map.of(), new ScrollState(), FontResolver.FALLBACK));
-        List<DisplayItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 400, 300, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
+        List<TestItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 400, 300, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
 
         TestBoxes.Box fs = find(root, "fs");
         TestBoxes.Box lg = find(root, "lg");
@@ -64,18 +64,18 @@ public class FieldsetLegendTest {
         assertEquals(12, lg.x(), 0.01f, "legend は内容ボックスの左端（枠線 2 + padding 10）");
         assertEquals(20 + 10 + 30 + 10 + 2, fs.h(), 0.01f, "高さ = legend + padding + 内容 + padding + 下の枠線");
 
-        DisplayItem bg = items.stream().filter(i -> i.id().equals("fs_bg")).findFirst().orElseThrow();
+        TestItem bg = items.stream().filter(i -> i.id().equals("fs_bg")).findFirst().orElseThrow();
         assertEquals(9, bg.y(), "背景は legend の中央（(20 - 2) / 2）から塗る");
 
-        List<DisplayItem> borders = items.stream().filter(i -> i.baseId().equals("fs") && i.id().contains("_b_")).toList();
+        List<TestItem> borders = items.stream().filter(i -> i.baseId().equals("fs") && i.id().contains("_b_")).toList();
         assertFalse(borders.isEmpty());
-        for (DisplayItem part : borders) {
-            ClipRect clip = part.meta().clipRect();
+        for (TestItem part : borders) {
+            ClipRect clip = part.clipRect();
             assertTrue(clip != null, "枠線の部品はクリップを持つ: " + part.id());
             boolean coversLegend = clip.minX() < lg.x() + lg.w() && clip.maxX() > lg.x() && clip.minY() < lg.y() + lg.h();
             assertFalse(coversLegend, "枠線が legend の後ろに描かれる: " + part.id() + " " + clip);
         }
-        DisplayItem top = borders.stream().filter(i -> i.id().contains("_b_top")).findFirst().orElseThrow();
+        TestItem top = borders.stream().filter(i -> i.id().contains("_b_top")).findFirst().orElseThrow();
         assertEquals(9, top.y(), "上の枠線は legend の中央の高さ");
     }
 

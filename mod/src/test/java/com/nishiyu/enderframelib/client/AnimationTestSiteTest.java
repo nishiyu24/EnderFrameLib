@@ -11,7 +11,7 @@ import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -73,15 +73,15 @@ public class AnimationTestSiteTest {
         TestBoxes.Box rootBox = TestBoxes.root(frame);
         assertNotNull(rootBox);
 
-        List<DisplayItem> items = TestItems.of(frame);
+        List<TestItem> items = TestItems.of(frame);
         assertNotNull(items);
         assertTrue(items.size() >= 50, "アニメーション要素やカード群が DisplayList として多数生成されていること (size=" + items.size() + ")");
 
         // アニメーションが適用されている要素を検出
-        List<DisplayItem> animatedItems = items.stream()
+        List<TestItem> animatedItems = items.stream()
                 .filter(item -> item.animDef() != null && !item.animDef().isEmpty())
                 .toList();
-        assertFalse(animatedItems.isEmpty(), "アニメーション指定された DisplayItem が存在すること (count=" + animatedItems.size() + ")");
+        assertFalse(animatedItems.isEmpty(), "アニメーション指定された TestItem が存在すること (count=" + animatedItems.size() + ")");
 
         // 各チャネルのアニメーション要素が含まれていること
         boolean hasTransform = animatedItems.stream().anyMatch(i -> i.animDef().animates(AnimationSpec.CH_TRANSFORM));
@@ -98,7 +98,7 @@ public class AnimationTestSiteTest {
         String sessionId = "test_anim_lab";
         ClientWebManager.clearSession(sessionId);
         long now = 100_000L;
-        for (DisplayItem el : animatedItems) {
+        for (TestItem el : animatedItems) {
             AnimatedValues v0 = CssAnimator.getValuesAt(sessionId, el, now);
             assertNotNull(v0);
             AnimatedValues vMid = CssAnimator.getValuesAt(sessionId, el, now + 500L);

@@ -7,7 +7,7 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.gui.desktop.LinuxDesktopScreen.DesktopLayout;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,7 +55,7 @@ public class LinuxDesktopScreenInputTest {
     /** 状態を DOM へ流し、描画キューを処理してヒットテストを最新にする。 */
     private void refresh() {
         screen.state.syncToDom();
-        com.nishiyu.enderframelib.common.TestFlatItems.absolute(TestItems.of(session));
+        com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session));
     }
 
     private void click(double x, double y) {
@@ -70,12 +70,12 @@ public class LinuxDesktopScreenInputTest {
     }
 
     /** id がそのまま一致する描画要素（要素本体）。 */
-    private DisplayItem node(String id) {
-        return com.nishiyu.enderframelib.common.TestFlatItems.absolute(TestItems.of(session)).stream().filter(i -> id.equals(i.id())).findFirst().orElse(null);
+    private TestItem node(String id) {
+        return com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session)).stream().filter(i -> id.equals(i.id())).findFirst().orElse(null);
     }
 
     private double[] center(String id) {
-        DisplayItem item = node(id);
+        TestItem item = node(id);
         assertNotNull(item, "#" + id + " が描画されていること");
         return new double[]{item.x() + item.translateX() + item.width() / 2.0, item.y() + item.translateY() + item.height() / 2.0};
     }
@@ -95,7 +95,7 @@ public class LinuxDesktopScreenInputTest {
         click(btn[0], btn[1]);
         assertTrue(menuOpen());
 
-        DisplayItem menu = node("app-menu");
+        TestItem menu = node("app-menu");
         assertNotNull(menu);
         // System Monitor は 4 番目（最後）の項目。メニュー下端の少し上を押す
         double x = menu.x() + 60;
@@ -114,12 +114,12 @@ public class LinuxDesktopScreenInputTest {
         assertTrue(menuOpen());
 
         // メニューの外、ドック上の Notes を押す。閉じるだけで、エディタは起動しないこと
-        DisplayItem notes = com.nishiyu.enderframelib.common.TestFlatItems.absolute(TestItems.of(session)).stream()
+        TestItem notes = com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session)).stream()
                 .filter(i -> i.events() != null && "win:toggle:editor".equals(i.events().get("onclick")))
                 .findFirst().orElse(null);
         assertNotNull(notes, "ドックの Notes が描画されていること");
         // ドックの translate(-50%, 0) は要素本体（id が一致する NODE）が持つ
-        DisplayItem dock = node("dock");
+        TestItem dock = node("dock");
         assertTrue(dock.translateX() < 0, "ドックに translate(-50%, 0) が掛かっていること");
         double x = notes.x() + dock.translateX() + notes.width() / 2.0;
         double y = notes.y() + notes.height() / 2.0;
@@ -212,7 +212,7 @@ public class LinuxDesktopScreenInputTest {
         refresh();
 
         assertEquals(domXBefore, screen.state.get("docs_x"), "ドラッグ中は DOM の位置を変えない（毎フレーム再レイアウトしない）");
-        DisplayItem shown = node("win-docs");
+        TestItem shown = node("win-docs");
         assertNotNull(shown);
         assertEquals(200f, session.paintOffsets().translateX(shown), 0.01f, "描画上はカーソルに付いて動いていること");
         assertEquals(50f, session.paintOffsets().translateY(shown), 0.01f);
@@ -224,7 +224,7 @@ public class LinuxDesktopScreenInputTest {
 
         release(pressX + 200, pressY + 50);
         assertEquals((startX + 200) + "px", screen.state.get("docs_x"), "離したら DOM に位置を確定する");
-        DisplayItem committed = node("win-docs");
+        TestItem committed = node("win-docs");
         assertEquals(0f, session.paintOffsets().translateX(committed), 0.01f, "確定後は描画上の平行移動を外す");
         assertEquals(startX + 200, committed.x(), 1.0f, "レイアウト上の位置が移動先になっていること");
     }
@@ -260,7 +260,7 @@ public class LinuxDesktopScreenInputTest {
         assertEquals("true", screen.state.get("snap_preview_visible"), "端に触れたらプレビュー枠を出す");
         assertEquals("0px", screen.state.get("snap_x"));
         assertEquals("427px", screen.state.get("snap_w"), "左半分");
-        DisplayItem preview = node("snap-preview");
+        TestItem preview = node("snap-preview");
         assertNotNull(preview, "プレビュー枠が描画されていること");
 
         release(1, 200);
@@ -355,11 +355,11 @@ public class LinuxDesktopScreenInputTest {
     }
 
     /** 描画要素の mc-parent を辿った祖先の id（自身は含まない）。 */
-    private static java.util.List<String> parentChain(DisplayItem item, java.util.Map<String, DisplayItem> byId) {
+    private static java.util.List<String> parentChain(TestItem item, java.util.Map<String, TestItem> byId) {
         java.util.List<String> chain = new java.util.ArrayList<>();
-        DisplayItem cur = item;
+        TestItem cur = item;
         for (int guard = 0; cur != null && guard < 64; guard++) {
-            String parent = cur.hints().parentId();
+            String parent = cur.parentId();
             if (parent == null) break;
             chain.add(parent);
             cur = byId.get(parent);
@@ -384,8 +384,8 @@ public class LinuxDesktopScreenInputTest {
         screen.state.set("sys_mem", "433 MB / 16320 MB (2%)");
         refresh();
 
-        java.util.Map<String, DisplayItem> byId = new java.util.HashMap<>();
-        for (DisplayItem i : com.nishiyu.enderframelib.common.TestFlatItems.absolute(TestItems.of(session))) {
+        java.util.Map<String, TestItem> byId = new java.util.HashMap<>();
+        for (TestItem i : com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session))) {
             assertFalse(i.id().isEmpty() || i.id().startsWith("_"), "描画要素の id が空の節から作られていないこと: " + i.id());
             byId.put(i.id(), i);
         }
@@ -394,7 +394,7 @@ public class LinuxDesktopScreenInputTest {
         refresh();
         int memory = 0;
         int terminal = 0;
-        for (DisplayItem i : com.nishiyu.enderframelib.common.TestFlatItems.absolute(TestItems.of(session))) {
+        for (TestItem i : com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session))) {
             if (i.type() != com.nishiyu.enderframelib.core.paint.model.ElementType.TEXT) continue;
             String bound = boundTextKey(i.baseId());
             if (bound == null) continue;

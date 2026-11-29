@@ -274,7 +274,7 @@ public class WebFontManager {
     }
 
     public static FontStyle fontStyleFor(PaintItem el, float fontSizePx) {
-        return com.nishiyu.enderframelib.core.paint.DisplayItemFonts.fontStyleFor(el, fontSizePx);
+        return com.nishiyu.enderframelib.core.paint.ItemFonts.fontStyleFor(el, fontSizePx);
     }
 
     /** {@link com.nishiyu.enderframelib.core.paint.scene.SceneLayer} の文字をシステムの書体で描くならその書体。 */

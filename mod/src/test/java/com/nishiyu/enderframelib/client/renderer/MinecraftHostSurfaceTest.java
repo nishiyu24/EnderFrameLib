@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.client.renderer;
 
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.SoftwareRendering;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import org.junit.jupiter.api.Test;
 
@@ -21,11 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class MinecraftHostSurfaceTest {
 
-    private static List<DisplayItem> items(String body) {
+    private static List<TestItem> items(String body) {
         return TestItems.displayList("<html><body style='margin:0'>" + body + "</body></html>", 300, 200);
     }
 
-    private static DisplayItem first(List<DisplayItem> list, ElementType type) {
+    private static TestItem first(List<TestItem> list, ElementType type) {
         return list.stream().filter(i -> i.type() == type).findFirst().orElseThrow(() -> new AssertionError(type + " の項目が無い"));
     }
 
@@ -40,7 +40,7 @@ class MinecraftHostSurfaceTest {
     void mediaTheCoreCanLoadStaysWithTheCore() {
         for (String src : new String[]{"fluid:minecraft:water", "effect:minecraft:speed", "https://example.com/a.png",
                 "minecraft:textures/gui/icons.png", "data:image/png;base64,AAAA"}) {
-            DisplayItem img = first(items("<img src='" + src + "' style='display:block;width:20px;height:20px'>"), ElementType.IMAGE);
+            TestItem img = first(items("<img src='" + src + "' style='display:block;width:20px;height:20px'>"), ElementType.IMAGE);
             assertNull(MinecraftHostTextures.kindOf(img), src + " はコアが画素を読んで描く（MinecraftMediaBridge）");
         }
         assertNull(MinecraftHostTextures.kindOf(first(items("<canvas width='20' height='20'></canvas>"), ElementType.CANVAS)));
@@ -49,24 +49,24 @@ class MinecraftHostSurfaceTest {
 
     @Test
     void mcSceneIsDrawnByMinecraftButScene3dByTheCore() {
-        DisplayItem mc = first(items("<mc-scene id='s' data-blocks='0,0,0:minecraft:stone' style='display:block;width:80px;height:60px'></mc-scene>"),
+        TestItem mc = first(items("<mc-scene id='s' data-blocks='0,0,0:minecraft:stone' style='display:block;width:80px;height:60px'></mc-scene>"),
                 ElementType.SCENE);
         assertEquals("scene", MinecraftHostTextures.kindOf(mc));
-        List<DisplayItem> builtIn = items("<scene-3d style='display:block;width:80px;height:60px'></scene-3d>");
+        List<TestItem> builtIn = items("<scene-3d style='display:block;width:80px;height:60px'></scene-3d>");
         builtIn.stream().filter(i -> i.type() == ElementType.SCENE)
                 .forEach(i -> assertNull(MinecraftHostTextures.kindOf(i), "<scene-3d> はコアの 3D の描画"));
     }
 
     @Test
     void onlyBitmapFontTextIsDrawnByMinecraft() {
-        List<DisplayItem> list = items("<div style='font-family:minecraft;font-size:16px'>Pixel</div>"
+        List<TestItem> list = items("<div style='font-family:minecraft;font-size:16px'>Pixel</div>"
                 + "<div style='font-family:sans-serif;font-size:16px'>Outline</div>"
                 + "<input value='typed' style='font-family:minecraft;width:100px'>");
-        DisplayItem pixel = list.stream().filter(i -> "Pixel".equals(i.text())).findFirst().orElseThrow();
+        TestItem pixel = list.stream().filter(i -> "Pixel".equals(i.text())).findFirst().orElseThrow();
         assertEquals("text", MinecraftHostTextures.kindOf(pixel), "Minecraft の書体の文字");
-        DisplayItem outline = list.stream().filter(i -> "Outline".equals(i.text())).findFirst().orElseThrow();
+        TestItem outline = list.stream().filter(i -> "Outline".equals(i.text())).findFirst().orElseThrow();
         assertNull(MinecraftHostTextures.kindOf(outline), "システムの書体の文字はコアが描く");
-        DisplayItem input = first(list, ElementType.INPUT);
+        TestItem input = first(list, ElementType.INPUT);
         assertNull(MinecraftHostTextures.kindOf(input), "入力欄はキャレットの計算と同じ輪郭の書体でコアが描く");
         list.stream().filter(i -> i.type() == ElementType.RECT && (i.text() == null || i.text().isEmpty()))
                 .forEach(i -> assertNull(MinecraftHostTextures.kindOf(i), "中身の無い箱"));
@@ -104,7 +104,7 @@ class MinecraftHostSurfaceTest {
         var scroll = new com.nishiyu.enderframelib.core.layout.model.ScrollState();
         parser.layoutDocument(doc, 200, 100, java.util.Map.of(), scroll, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK, state);
         state.setHoveredNode(doc.root.getElementById("b"));
-        List<DisplayItem> hovered = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 200, 100, java.util.Map.of(), scroll,
+        List<TestItem> hovered = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 200, 100, java.util.Map.of(), scroll,
                 com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK, state));
         assertTrue(hovered.stream().anyMatch(i -> "b".equals(i.baseId()) && (i.bgColor() & 0xFFFFFF) == 0x00FF00),
                 "ホバー中は緑の背景の項目が出る（コアはその項目をそのまま描く）");

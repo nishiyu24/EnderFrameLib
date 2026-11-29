@@ -16,7 +16,7 @@ import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -60,7 +60,7 @@ public class LinuxDesktopHtmlTest {
     }
 
     /** LinuxDesktopScreen#syncAllStates と同じ形の状態を DOM に適用してレイアウトした結果。 */
-    private record Laid(Document doc, DisplayScene scene, TestBoxes.Box root, List<DisplayItem> items) {}
+    private record Laid(Document doc, DisplayScene scene, TestBoxes.Box root, List<TestItem> items) {}
 
     private static Laid layoutWithState(String activeTab, boolean menuOpen) {
         UiDocumentCompiler compiler = new UiDocumentCompiler();
@@ -93,7 +93,7 @@ public class LinuxDesktopHtmlTest {
         DisplayScene scene = compiler.layoutDocument(
                 doc, 854, 480, Map.of(), new ScrollState(), EnderFrameStandalone.defaultFontResolver(), new InteractionState()
         );
-        List<DisplayItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 854, 480, java.util.Map.of(), new ScrollState(), EnderFrameStandalone.defaultFontResolver(), new com.nishiyu.enderframelib.core.dom.InteractionState()));
+        List<TestItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 854, 480, java.util.Map.of(), new ScrollState(), EnderFrameStandalone.defaultFontResolver(), new com.nishiyu.enderframelib.core.dom.InteractionState()));
         return new Laid(doc, scene, TestBoxes.root(scene), items);
     }
 
@@ -156,7 +156,7 @@ public class LinuxDesktopHtmlTest {
         float[] dockTr = DisplayListBuilderAccess.translate(dock);
         assertEquals(427f, dock.x() + dockTr[0] + dock.w() / 2f, 1.5f, "ドックが画面下部の中央にあること");
 
-        DisplayItem dockItem = laid.items().stream().filter(i -> "dock".equals(i.id())).findFirst().orElse(null);
+        TestItem dockItem = laid.items().stream().filter(i -> "dock".equals(i.id())).findFirst().orElse(null);
         assertNotNull(dockItem, "ドックの描画要素があること");
         assertEquals(-dock.w() / 2f, dockItem.translateX(), 1.0f, "描画要素に translate(-50%, 0) が反映されること");
     }
@@ -246,14 +246,14 @@ public class LinuxDesktopHtmlTest {
         UiDocumentCompiler compiler = new UiDocumentCompiler();
         String html = "<input id=\"test-input\" placeholder=\"hello\">";
         Document doc = compiler.parseDocument(html, "", 854, 480);
-        List<DisplayItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 854, 480, java.util.Map.of(), new ScrollState(), EnderFrameStandalone.defaultFontResolver(), new com.nishiyu.enderframelib.core.dom.InteractionState()));
-        DisplayItem phItem = items.stream()
+        List<TestItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 854, 480, java.util.Map.of(), new ScrollState(), EnderFrameStandalone.defaultFontResolver(), new com.nishiyu.enderframelib.core.dom.InteractionState()));
+        TestItem phItem = items.stream()
                 .filter(i -> i.id().equals("test-input_ph"))
                 .findFirst()
                 .orElse(null);
         assertNotNull(phItem, "test-input の placeholder 要素が存在すること");
         assertNotNull(phItem.events(), "placeholder の events が存在すること");
-        assertTrue(phItem.hints().pointerEventsNone(), "placeholder はクリックを透過するため pointer-events: none であること");
+        assertTrue(phItem.pointerEventsNone(), "placeholder はクリックを透過するため pointer-events: none であること");
     }
 
     @Test

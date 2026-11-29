@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.client.renderer;
 
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
 import org.junit.jupiter.api.Test;
 
@@ -30,14 +30,14 @@ class SurfaceEditOverlayTest {
 
             SceneLocation field = session.locate("f");
             assertNotNull(field, "欄がシーンにある");
-            DisplayItem caret = caretOf(session);
+            TestItem caret = caretOf(session);
             assertTrue(caret.x() >= field.x() && caret.x() <= field.x() + field.w(), "キャレットは欄の横の範囲に: " + caret);
             assertTrue(caret.y() >= field.y() && caret.y() + caret.height() <= field.y() + field.h() + 1, "キャレットは欄の縦の範囲に: " + caret);
 
             HtmlNode box = session.document().root.getElementById("box");
             session.scrollState().setScroll(box, 0f, 30f);
             session.flushInvalidation();
-            DisplayItem scrolled = caretOf(session);
+            TestItem scrolled = caretOf(session);
             assertEquals(caret.x(), scrolled.x(), "横には動かない");
             assertEquals(caret.y() - 30, scrolled.y(), 1, "コンテナのスクロールの分だけ上へ動く");
         } finally {
@@ -45,8 +45,8 @@ class SurfaceEditOverlayTest {
         }
     }
 
-    private static DisplayItem caretOf(SessionContext session) {
-        List<DisplayItem> items = com.nishiyu.enderframelib.common.TestItems.of(SurfaceEditOverlay.caretItems(session, "surfaceCaretSession"));
+    private static TestItem caretOf(SessionContext session) {
+        List<TestItem> items = com.nishiyu.enderframelib.common.TestItems.of(SurfaceEditOverlay.caretItems(session, "surfaceCaretSession"));
         return items.stream().filter(i -> i.id().endsWith("_caret")).findFirst()
                 .orElseThrow(() -> new AssertionError("キャレットの項目が無い: " + items));
     }

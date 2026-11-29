@@ -6,7 +6,7 @@ import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.HtmlText;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.network.DomMutationRecord;
 import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
 import net.minecraft.nbt.CompoundTag;
@@ -237,7 +237,7 @@ public class ServerClientLayoutParityTest {
         session(CLIENT).flushInvalidation();
         session(REFERENCE).markInvalidation(com.nishiyu.enderframelib.common.UiView.InvalidationLevel.RELAYOUT); // 参照は毎回、前回の木と記憶を捨てて全体を作り直す
         session(REFERENCE).flushInvalidation();
-        List<DisplayItem> reference = TestItems.of(session(REFERENCE));
+        List<TestItem> reference = TestItems.of(session(REFERENCE));
         assertSameDisplayList(reference, TestItems.of(session(SERVER)), label + " server", history);
         assertSameDisplayList(reference, TestItems.of(session(CLIENT)), label + " client", history);
     }
@@ -316,7 +316,7 @@ public class ServerClientLayoutParityTest {
             """;
 
     /** 表示リストが同じか（M2c-3 で消した IncrementalLayoutTest から移した）。 */
-    static void assertSameDisplayList(List<DisplayItem> expected, List<DisplayItem> actual, String label, List<String> history) {
+    static void assertSameDisplayList(List<TestItem> expected, List<TestItem> actual, String label, List<String> history) {
         int n = Math.min(expected.size(), actual.size());
         for (int i = 0; i < n; i++) {
             if (!expected.get(i).equals(actual.get(i))) {

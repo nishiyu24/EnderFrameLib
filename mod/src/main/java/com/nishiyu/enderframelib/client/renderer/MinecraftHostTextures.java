@@ -11,7 +11,6 @@ import com.mojang.math.Axis;
 import com.nishiyu.enderframelib.core.paint.PreparedFrame;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
-import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.paint.model.TextureRef;
 import com.nishiyu.enderframelib.core.paint.model.HostContent;
 import com.nishiyu.enderframelib.core.paint.resource.HostTextures;
@@ -184,9 +183,8 @@ final class MinecraftHostTextures implements HostTextures {
     }
 
     private static String textSpec(HostContent el) {
-        RenderMeta meta = el.meta();
         Map<String, String> ev = el.events();
-        return el.text() + "|" + el.fontFamily() + "|" + (meta != null ? meta.fontHeight() + "/" + meta.baseline() : "-")
+        return el.text() + "|" + el.fontFamily() + "|" + el.fontHeight() + "/" + el.baseline()
                 + "|" + ev.get("font-weight") + ev.get("text-shadow") + ev.get("text-decoration");
     }
 
@@ -354,12 +352,11 @@ final class MinecraftHostTextures implements HostTextures {
         if ((color >>> 24) < 4) return; // Minecraft の Font はアルファ 4 未満を不透明にして描く
         Font font = WebFontManager.McFontResolver.fontFor(el.fontFamily());
         if (font == null) return;
-        RenderMeta meta = el.meta();
-        float fontH = meta != null && meta.fontHeight() > 0 ? meta.fontHeight() : h;
+        float fontH = el.fontHeight() > 0 ? el.fontHeight() : h;
         float textScale = fontH / BitmapFontFace.MC_UNITS_PER_EM;
         float ascent = BitmapFontFace.MC_ASCENT * textScale, descent = BitmapFontFace.MC_DESCENT * textScale;
-        boolean centers = el.placeholder() || meta == null || meta.baseline() <= 0;
-        float baseline = centers ? (h + ascent - descent) / 2f : meta.baseline();
+        boolean centers = el.placeholder() || el.baseline() <= 0;
+        float baseline = centers ? (h + ascent - descent) / 2f : el.baseline();
         Map<String, String> ev = el.events();
         boolean bold = LayoutMetrics.isBoldWeight(ev.get("font-weight"));
         String text = el.text().replace(' ', ' '); // &nbsp; は測定と同じく空白で描く

@@ -18,7 +18,7 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import com.nishiyu.enderframelib.core.text.model.TextSelection;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -231,11 +231,11 @@ public class InteractionPipelineTest {
 
         var frame = com.nishiyu.enderframelib.common.FrameRender.document(doc, 854, 480, Map.of(), new ScrollState(), FontResolver.FALLBACK, new InteractionState());
         assertNotNull(frame.scene());
-        List<DisplayItem> elements = TestItems.of(frame);
+        List<TestItem> elements = TestItems.of(frame);
         assertNotNull(elements);
 
         // ルート直下の要素が height: 100% の場合に高さが 0 にならず、子要素群が正しくレンダリングされること
-        assertTrue(elements.size() >= 50, "showcase.html の DisplayItem 群（200個以上）が正常に生成されること: 実際=" + elements.size());
+        assertTrue(elements.size() >= 50, "showcase.html の TestItem 群（200個以上）が正常に生成されること: 実際=" + elements.size());
         assertTrue(elements.stream().anyMatch(e -> e.id() != null && e.id().contains("header_panel")), "ヘッダーパネルが生成されていること");
         assertTrue(elements.stream().anyMatch(e -> e.text() != null && e.text().contains("EnderFrameLib")), "タイトルテキストが生成されていること");
         assertTrue(elements.stream().anyMatch(e -> "test_input".equals(e.id()) || e.type() == ElementType.INPUT), "入力フィールドが生成されていること");

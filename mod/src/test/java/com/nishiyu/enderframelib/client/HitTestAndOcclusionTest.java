@@ -5,7 +5,7 @@ import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
@@ -80,7 +80,7 @@ public class HitTestAndOcclusionTest {
         assertNotNull(hit);
         assertEquals("btn", hit.baseId());
         // 影の番号付きの部品は持ち主の id を持つ（以前は "_shadow_1" を剥がせなかった）
-        List<DisplayItem> shadows = render("""
+        List<TestItem> shadows = render("""
                 <div id="card" style="position: absolute; left: 0; top: 0; width: 100px; height: 50px; background-color: rgb(255, 255, 255); box-shadow: 0 20px 6px rgb(0, 0, 0), inset 0 2px 3px rgb(0, 0, 0); border-radius: 6px;"></div>
                 """).stream().filter(e -> e.id().startsWith("card_shadow")).toList();
         assertFalse(shadows.isEmpty());
@@ -107,12 +107,12 @@ public class HitTestAndOcclusionTest {
             assertEquals(ids[i], hit.baseId(), "持ち主の節の id が書き換わった");
         }
         // ボタンの背景の部品は持ち主の id に _bg を足した綴り
-        DisplayItem item = render(html.toString()).stream().filter(e -> e.id().equals("user_img_bg")).findFirst().orElseThrow();
+        TestItem item = render(html.toString()).stream().filter(e -> e.id().equals("user_img_bg")).findFirst().orElseThrow();
         assertEquals("user_img", item.baseId());
         assertEquals("_bg", item.partSuffix());
         assertTrue(item.isPart("_bg"));
         // 節の id が部品の接尾辞と同じ綴りでも、節自身の項目は部品ではない
-        DisplayItem self = render(html.toString()).stream().filter(e -> e.id().equals("x_sb_v") && e.type() == ElementType.NODE).findFirst().orElseThrow();
+        TestItem self = render(html.toString()).stream().filter(e -> e.id().equals("x_sb_v") && e.type() == ElementType.NODE).findFirst().orElseThrow();
         assertFalse(self.isPart("_sb_v"));
         assertEquals("", self.partSuffix());
     }
@@ -183,7 +183,7 @@ public class HitTestAndOcclusionTest {
                 .distinct().toList();
     }
 
-    private static List<DisplayItem> render(String html) {
+    private static List<TestItem> render(String html) {
         UiDocumentCompiler parser = new UiDocumentCompiler();
         Document doc = parser.parseDocument(
                 "<html><head><style>body { margin: 0; }</style></head><body>" + html + "</body></html>", "", VIEWPORT_W, VIEWPORT_H);

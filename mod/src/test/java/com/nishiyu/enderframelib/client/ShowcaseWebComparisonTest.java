@@ -8,7 +8,7 @@ import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import com.nishiyu.enderframelib.core.text.model.FontStyle;
@@ -69,7 +69,7 @@ public class ShowcaseWebComparisonTest {
             "uniform", UniformFontFace.RESOLVER,
             "fallback", FontResolver.FALLBACK);
 
-    record RenderResult(TestBoxes.Box rootBox, List<DisplayItem> items) {
+    record RenderResult(TestBoxes.Box rootBox, List<TestItem> items) {
         List<TestBoxes.Box> byClass(String cls) {
             List<TestBoxes.Box> out = new ArrayList<>();
             collect(rootBox, b -> b.node != null && hasClass(b, cls), out);
@@ -89,7 +89,7 @@ public class ShowcaseWebComparisonTest {
             return out.get(0);
         }
 
-        List<DisplayItem> texts() {
+        List<TestItem> texts() {
             return items.stream().filter(i -> i.type() == ElementType.TEXT && i.text() != null).toList();
         }
 
@@ -211,11 +211,11 @@ public class ShowcaseWebComparisonTest {
             for (TestBoxes.Box badge : productBadges) assertSingleLine(badge, name + ": 商品バッジ");
 
             // 「(4)」「$419.97」がバッジの先頭行と同じ行に描かれる
-            DisplayItem wishlist = r.texts().stream().filter(i -> i.text().contains("Wishlist")).findFirst().orElseThrow();
-            DisplayItem count = r.texts().stream().filter(i -> i.text().contains("(4)")).findFirst().orElseThrow();
+            TestItem wishlist = r.texts().stream().filter(i -> i.text().contains("Wishlist")).findFirst().orElseThrow();
+            TestItem count = r.texts().stream().filter(i -> i.text().contains("(4)")).findFirst().orElseThrow();
             assertEquals(wishlist.y(), count.y(), 1, name + ": (4) が Wishlist と同じ行");
-            DisplayItem price = r.texts().stream().filter(i -> i.text().contains("$419.97") && i.y() < 80).findFirst().orElseThrow();
-            DisplayItem cart = r.texts().stream().filter(i -> i.text().contains("Cart") && i.y() < 80).findFirst().orElseThrow();
+            TestItem price = r.texts().stream().filter(i -> i.text().contains("$419.97") && i.y() < 80).findFirst().orElseThrow();
+            TestItem cart = r.texts().stream().filter(i -> i.text().contains("Cart") && i.y() < 80).findFirst().orElseThrow();
             assertEquals(cart.y(), price.y(), 1, name + ": $419.97 が Cart と同じ行");
         }
     }
@@ -273,12 +273,12 @@ public class ShowcaseWebComparisonTest {
         @DisplayName("表示テキストにサロゲートペア（カラー絵文字になる面 1 の文字）が無く、使う記号は BMP のテキスト記号")
         void noSupplementaryPlaneEmoji() {
             RenderResult r = inGame();
-            for (DisplayItem item : r.items()) {
+            for (TestItem item : r.items()) {
                 if (item.text() == null) continue;
                 item.text().codePoints().forEach(cp -> assertTrue(Character.isBmpCodePoint(cp),
                         () -> String.format("'%s' に U+%X（ブラウザではカラー絵文字、マイクラでは単色）が含まれない", item.text(), cp)));
             }
-            String all = String.join("\n", r.texts().stream().map(DisplayItem::text).toList());
+            String all = String.join("\n", r.texts().stream().map(TestItem::text).toList());
             for (String symbol : List.of("♥", "☺", "⚿", "✓", "→", "★", "☆")) {
                 assertTrue(all.contains(symbol), "記号 " + symbol + " が描画される");
             }
@@ -303,7 +303,7 @@ public class ShowcaseWebComparisonTest {
         @DisplayName("select の表示ラベル（選択肢 ▾）が箱の内側に収まり、ブラウザのように欠けない")
         void selectLabelFits() {
             RenderResult r = inGame();
-            DisplayItem select = r.items().stream().filter(i -> i.type() == ElementType.SELECT).findFirst().orElseThrow();
+            TestItem select = r.items().stream().filter(i -> i.type() == ElementType.SELECT).findFirst().orElseThrow();
             assertEquals("All Departments ▾", select.text());
             TestBoxes.Box box = r.byId("mode_select");
             FontStyle font = new FontStyle(box.style().fontSizePx(), LayoutMetrics.isBold(box.style()), false, 0);
@@ -325,21 +325,21 @@ public class ShowcaseWebComparisonTest {
             TestBoxes.Box header = r.byId("header_panel");
             float px = header.x() + header.bL(), py = header.y() + header.bT();
             float pw = header.w() - header.bL() - header.bR(), ph = header.h() - header.bT() - header.bB();
-            List<DisplayItem> tiles = r.items().stream()
+            List<TestItem> tiles = r.items().stream()
                     .filter(i -> i.id() != null && i.id().startsWith("header_panel_bgl0_"))
                     .toList();
             assertFalse(tiles.isEmpty());
             // パディングボックスを覆うのは 1 枚だけ（継ぎ目が無い）。他のタイルは background-repeat で
             // 枠線の下（1px）に掛かるだけで、枠線が上に重なるので見えない（ブラウザと同じ）
-            List<DisplayItem> covering = new ArrayList<>();
-            for (DisplayItem t : tiles) {
+            List<TestItem> covering = new ArrayList<>();
+            for (TestItem t : tiles) {
                 float ix = Math.max(t.x(), px), iy = Math.max(t.y(), py);
                 float ax = Math.min(t.x() + t.width(), px + pw), ay = Math.min(t.y() + t.height(), py + ph);
                 if (ax - ix > 1.5f && ay - iy > 1.5f) covering.add(t);
             }
             assertEquals(1, covering.size(), "パディングボックスを塗るタイルは 1 枚");
             // 2 色の線形グラデーションは、シェーダーが画素ごとに計算する記述（t = dx*x + dy*y + offset）で 1 枚に描く
-            var shader = covering.get(0).hints().shaderGradient();
+            var shader = covering.get(0).shaderGradient();
             assertNotNull(shader);
             assertEquals(com.nishiyu.enderframelib.core.paint.model.ShaderGradient.LINEAR, shader.kind());
             float dx = shader.gradA()[0], dy = shader.gradA()[1], off = shader.gradA()[2];
@@ -368,9 +368,9 @@ public class ShowcaseWebComparisonTest {
             TestBoxes.Box titleBox = r.one("product-title");
             assertTrue(LayoutMetrics.isBold(titleBox.style()), "商品名（600）は太字で測る");
             String textId = titleBox.paintChildren().get(0).node.key();
-            List<DisplayItem> words = r.texts().stream().filter(i -> i.id().startsWith(textId)).toList();
+            List<TestItem> words = r.texts().stream().filter(i -> i.id().startsWith(textId)).toList();
             assertFalse(words.isEmpty());
-            for (DisplayItem word : words) {
+            for (TestItem word : words) {
                 assertTrue(LayoutMetrics.isBoldWeight(word.events().get("font-weight")), "'" + word.text() + "' は太字で描かれる");
             }
         }

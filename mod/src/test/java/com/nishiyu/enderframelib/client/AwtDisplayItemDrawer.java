@@ -2,10 +2,9 @@ package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.Corners;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
-import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.paint.model.RoundedBorderSpec;
 
 import javax.imageio.ImageIO;
@@ -33,7 +32,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * {@link DisplayItem} の描画コマンド列を Java 標準の {@link Graphics2D} (AWT / Swing / BufferedImage)
+ * {@link TestItem} の描画コマンド列を Java 標準の {@link Graphics2D} (AWT / Swing / BufferedImage)
  * に描画するスタンドアロンレンダラー。
  *
  * <p>Chrome / Web 標準の忠実度（Fidelity）に合わせてフォント、太さ、ベースライン、グラデーションを描画します。</p>
@@ -45,9 +44,9 @@ public class AwtDisplayItemDrawer {
     /**
      * ディスプレイリストの全要素を指定された Graphics2D に描画します。
      */
-    public static void render(Graphics2D g2d, List<DisplayItem> items) {
+    public static void render(Graphics2D g2d, List<TestItem> items) {
         if (items == null || items.isEmpty()) return;
-        items = com.nishiyu.enderframelib.common.TestFlatItems.absolute(items); // 親相対の表示リストを絶対座標へ
+        items = com.nishiyu.enderframelib.common.TestItems.absolute(items); // 親相対の表示リストを絶対座標へ
 
         // 高品位なレンダリングヒントを設定 (Chrome のテキストレンダリングと同等の品質)
         g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -56,12 +55,12 @@ public class AwtDisplayItemDrawer {
         g2d.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
         g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 
-        for (DisplayItem item : items) {
+        for (TestItem item : items) {
             drawItem(g2d, item);
         }
     }
 
-    private static void drawItem(Graphics2D g2d, DisplayItem item) {
+    private static void drawItem(Graphics2D g2d, TestItem item) {
         AffineTransform oldTransform = g2d.getTransform();
         Shape oldClip = g2d.getClip();
         Composite oldComposite = g2d.getComposite();
@@ -99,16 +98,15 @@ public class AwtDisplayItemDrawer {
             }
 
             // 3. クリップ領域
-            RenderMeta meta = item.meta();
-            if (meta != null && meta.hasClip()) {
-                ClipRect c = meta.clipRect();
+            if (item.clipRect() != null) {
+                ClipRect c = item.clipRect();
                 float cw = Math.max(0, c.maxX() - c.minX());
                 float ch = Math.max(0, c.maxY() - c.minY());
                 g2d.clip(new Rectangle2D.Float(c.minX(), c.minY(), cw, ch));
             }
 
             // 4. 要素の描画
-            renderElement(g2d, item, meta);
+            renderElement(g2d, item);
 
         } finally {
             g2d.setTransform(oldTransform);
@@ -117,7 +115,7 @@ public class AwtDisplayItemDrawer {
         }
     }
 
-    private static void renderElement(Graphics2D g2d, DisplayItem item, RenderMeta meta) {
+    private static void renderElement(Graphics2D g2d, TestItem item) {
         int x = item.x();
         int y = item.y();
         int w = item.width();
@@ -125,8 +123,8 @@ public class AwtDisplayItemDrawer {
         if (w <= 0 || h <= 0) return;
 
         // 背景描画（RECT, BUTTON, INPUT, ROUNDED_BORDER 共通）
-        if (item.bgColor() != 0 || item.hints().shaderGradient() != null) {
-            drawBackground(g2d, item, meta, x, y, w, h);
+        if (item.bgColor() != 0 || item.shaderGradient() != null) {
+            drawBackground(g2d, item, x, y, w, h);
         }
 
         // 画像描画 (IMAGE)
@@ -135,24 +133,24 @@ public class AwtDisplayItemDrawer {
         }
 
         // 枠線描画
-        if (meta != null && meta.roundedBorder() != null) {
-            drawRoundedBorder(g2d, meta.roundedBorder(), meta.borderRadii(), x, y, w, h);
+        if (item.roundedBorder() != null) {
+            drawRoundedBorder(g2d, item.roundedBorder(), item.borderRadii(), x, y, w, h);
         } else if (item.type() == ElementType.ROUNDED_BORDER && item.color() != 0) {
-            drawSimpleBorder(g2d, item, meta, x, y, w, h);
+            drawSimpleBorder(g2d, item, x, y, w, h);
         }
 
         // テキスト描画
         if (item.text() != null && !item.text().isEmpty() && item.type() != ElementType.IMAGE) {
-            drawText(g2d, item, meta, x, y, w, h);
+            drawText(g2d, item, x, y, w, h);
         }
     }
 
-    private static void drawBackground(Graphics2D g2d, DisplayItem item, RenderMeta meta, int x, int y, int w, int h) {
-        Shape shape = createShape(meta != null ? meta.borderRadii() : null, item.radius(), x, y, w, h);
+    private static void drawBackground(Graphics2D g2d, TestItem item, int x, int y, int w, int h) {
+        Shape shape = createShape(item.borderRadii(), item.radius(), x, y, w, h);
 
-        if (item.hints().shaderGradient() != null) {
+        if (item.shaderGradient() != null) {
             // シェーダーの 1 区間を画素ごとに計算する（範囲の外は捨てるので、区間を重ねて描けば 1 つのグラデーションになる）
-            ShaderGradient segment = item.hints().shaderGradient();
+            ShaderGradient segment = item.shaderGradient();
             java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(Math.max(1, w), Math.max(1, h), java.awt.image.BufferedImage.TYPE_INT_ARGB);
             for (int py = 0; py < h; py++) {
                 for (int px = 0; px < w; px++) {
@@ -207,14 +205,14 @@ public class AwtDisplayItemDrawer {
         }
     }
 
-    private static void drawSimpleBorder(Graphics2D g2d, DisplayItem item, RenderMeta meta, int x, int y, int w, int h) {
+    private static void drawSimpleBorder(Graphics2D g2d, TestItem item, int x, int y, int w, int h) {
         g2d.setColor(toAwtColor(item.color()));
         g2d.setStroke(new BasicStroke(1.0f));
-        Shape shape = createShape(meta != null ? meta.borderRadii() : null, item.radius(), x + 0.5f, y + 0.5f, w - 1f, h - 1f);
+        Shape shape = createShape(item.borderRadii(), item.radius(), x + 0.5f, y + 0.5f, w - 1f, h - 1f);
         g2d.draw(shape);
     }
 
-    private static void drawText(Graphics2D g2d, DisplayItem item, RenderMeta meta, int x, int y, int w, int h) {
+    private static void drawText(Graphics2D g2d, TestItem item, int x, int y, int w, int h) {
         int color = item.color() != 0 ? item.color() : 0xFFFFFFFF;
         g2d.setColor(toAwtColor(color));
 
@@ -253,14 +251,14 @@ public class AwtDisplayItemDrawer {
             else if (italic) fontStyle = Font.ITALIC;
         }
 
-        float fontSize = (meta != null && meta.fontHeight() > 0) ? meta.fontHeight() : 16.0f;
+        float fontSize = item.fontHeight() > 0 ? item.fontHeight() : 16.0f;
         Font font = new Font(family, fontStyle, Math.max(1, Math.round(fontSize)));
         g2d.setFont(font);
 
         // 3. 正確なベースライン座標の適用 (Chrome / Web と同一のベースライン配置)
         float baselineY;
-        if (meta != null && meta.baseline() > 0) {
-            baselineY = y + meta.baseline();
+        if (item.baseline() > 0) {
+            baselineY = y + item.baseline();
         } else {
             LineMetrics lm = font.getLineMetrics(item.text(), g2d.getFontRenderContext());
             baselineY = y + lm.getAscent();

@@ -6,7 +6,7 @@ import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.BoxDecorations;
 import com.nishiyu.enderframelib.core.paint.model.Transforms;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -55,8 +55,8 @@ public class EngineScrollClipRotationTest {
         UiDocumentCompiler compiler = new UiDocumentCompiler();
         Document doc = compiler.parseDocument(src, "", 400, 300);
         ScrollState ss = new ScrollState();
-        List<DisplayItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 400, 300, java.util.Map.of(), ss, FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
-        DisplayItem a = items.stream().filter(i -> i.animDef() != null && !i.animDef().isEmpty()).findFirst().orElseThrow();
+        List<TestItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 400, 300, java.util.Map.of(), ss, FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
+        TestItem a = items.stream().filter(i -> i.animDef() != null && !i.animDef().isEmpty()).findFirst().orElseThrow();
         String session = "spin-winding-test";
         ClientWebManager.clearSession(session);
         long t0 = 1_000_000L;
@@ -126,11 +126,11 @@ public class EngineScrollClipRotationTest {
         UiDocumentCompiler compiler = new UiDocumentCompiler();
         Document doc = compiler.parseDocument(src, "", 400, 300);
         ScrollState ss = new ScrollState();
-        List<DisplayItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 400, 300, java.util.Map.of(), ss, FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
-        DisplayItem g = items.stream().filter(i -> i.id().startsWith("o_bgl")).findFirst().orElseThrow();
-        assertNotNull(g.meta().borderRadii(), "形は箱の角丸");
-        assertEquals(100f, g.meta().borderRadii().topLeft(), 0.01f);
-        var clip = g.meta().clipRect();
+        List<TestItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 400, 300, java.util.Map.of(), ss, FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
+        TestItem g = items.stream().filter(i -> i.id().startsWith("o_bgl")).findFirst().orElseThrow();
+        assertNotNull(g.borderRadii(), "形は箱の角丸");
+        assertEquals(100f, g.borderRadii().topLeft(), 0.01f);
+        var clip = g.clipRect();
         assertNotNull(clip, "祖先（親の overflow）のクリップは別に持つ");
         assertNull(clip.ownerId(), "祖先のクリップは、この要素の変形に付いていかない");
         assertEquals(100f, clip.maxX() - clip.minX(), 0.5f, "祖先の矩形のまま（箱と合成しない）");

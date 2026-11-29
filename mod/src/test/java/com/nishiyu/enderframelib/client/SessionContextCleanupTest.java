@@ -11,7 +11,7 @@ import com.nishiyu.enderframelib.client.renderer.WebSceneContext;
 import com.nishiyu.enderframelib.core.css.model.ElementState;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -67,9 +67,7 @@ public class SessionContextCleanupTest {
         session.inputState().lastClickNode = target;
         session.inputState().lastClickTime = 7L;
 
-        DisplayItem item = new DisplayItem("target", "target", ElementType.NODE,
-                0, 0, 10, 10, null, 0, 0, Map.of(), 0, 1f, 0, 0, 1f, 1f, 0, 0,
-                AnimationSpec.NONE, ImageFitMode.FILL, RenderMeta.EMPTY);
+        TestItem item = TestItem.builder("target", ElementType.NODE).bounds(0, 0, 10, 10).meta().build();
         session.loadLocalHtml("<div id='target' style='width:10px;height:10px'></div>", 64, 64);
         assertTrue(session.hasFrame() && !TestItems.of(session).isEmpty(), "文書を組んだシーンと列がある");
         CssAnimator.stateFor(session.cssAnimations(), item, 0L);

@@ -8,7 +8,7 @@ import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.DisplayName;
@@ -34,7 +34,7 @@ public class VoidwaveSiteTest {
 
     private static final Path PAGE = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui/voidwave.html");
 
-    private static List<DisplayItem> render(String html, int width, int height) {
+    private static List<TestItem> render(String html, int width, int height) {
         UiDocumentCompiler compiler = new UiDocumentCompiler();
         Document doc = compiler.parseDocument(html, "", width, height);
         ScrollState scrollState = new ScrollState();
@@ -75,7 +75,7 @@ public class VoidwaveSiteTest {
     void layoutsAtEveryWidthAsOneLongScroller() throws Exception {
         String html = Files.readString(PAGE, StandardCharsets.UTF_8);
         for (int[] size : new int[][]{{1600, 900}, {1280, 720}, {854, 480}, {640, 480}}) {
-            List<DisplayItem> items = render(html, size[0], size[1]);
+            List<TestItem> items = render(html, size[0], size[1]);
             assertTrue(items.size() > 500, size[0] + "x" + size[1] + ": 描画項目が多数あること (size=" + items.size() + ")");
             double longest = longestScroll(html, size[0], size[1]);
             assertTrue(longest > size[1] * 4,
@@ -87,13 +87,13 @@ public class VoidwaveSiteTest {
     @DisplayName("アニメーション（移動・回転・拡縮・不透明度・背景色）、背景のフィルター、アイテム画像が描画項目に載る")
     void animationsLayersAndItemImagesArePresent() throws Exception {
         String html = Files.readString(PAGE, StandardCharsets.UTF_8);
-        List<DisplayItem> items = render(html, 1600, 900);
-        List<DisplayItem> animated = items.stream().filter(i -> i.animDef() != null && !i.animDef().isEmpty()).toList();
+        List<TestItem> items = render(html, 1600, 900);
+        List<TestItem> animated = items.stream().filter(i -> i.animDef() != null && !i.animDef().isEmpty()).toList();
         assertTrue(animated.size() >= 80, "アニメーション指定の項目が多数あること (count=" + animated.size() + ")");
         assertTrue(animated.stream().anyMatch(i -> i.animDef().animates(AnimationSpec.CH_TRANSFORM)), "移動・回転・拡縮");
         assertTrue(animated.stream().anyMatch(i -> i.animDef().animates(AnimationSpec.CH_OPACITY)), "不透明度");
         assertTrue(animated.stream().anyMatch(i -> i.animDef().animates(AnimationSpec.CH_BG_COLOR)), "背景色");
-        assertTrue(items.stream().anyMatch(i -> i.hints().layer() != null && i.hints().layer().hasBackdrop()),
+        assertTrue(items.stream().anyMatch(i -> i.layer() != null && i.layer().hasBackdrop()),
                 "ナビゲーションの backdrop-filter がレイヤーの指定として載ること");
         long itemImages = items.stream().filter(i -> i.type() == ElementType.IMAGE && i.text() != null && i.text().startsWith("item:")).count();
         assertTrue(itemImages >= 20, "アイテム画像が多数あること (count=" + itemImages + ")");

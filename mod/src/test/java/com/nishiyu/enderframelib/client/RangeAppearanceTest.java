@@ -6,7 +6,7 @@ import com.nishiyu.enderframelib.common.TestBoxes;
 import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 public class RangeAppearanceTest {
 
-    private static List<DisplayItem> render(String body) {
+    private static List<TestItem> render(String body) {
         UiDocumentCompiler compiler = new UiDocumentCompiler();
         Document doc = compiler.parseDocument("<html><head><style>body { margin: 0; }</style></head><body>" + body + "</body></html>",
                 "", 400, 200);
@@ -36,29 +36,29 @@ public class RangeAppearanceTest {
         return TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 400, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
     }
 
-    private static DisplayItem part(List<DisplayItem> items, String id) {
+    private static TestItem part(List<TestItem> items, String id) {
         return items.stream().filter(i -> i.id().equals(id)).findFirst().orElseThrow(() -> new AssertionError(id + " が無い"));
     }
 
     @Test
     void defaultSliderUsesChromeTrackAndThumbColours() {
-        List<DisplayItem> items = render("<input id=\"s\" type=\"range\" value=\"50\" style=\"margin: 0\">");
-        DisplayItem slider = part(items, "s_input");
+        List<TestItem> items = render("<input id=\"s\" type=\"range\" value=\"50\" style=\"margin: 0\">");
+        TestItem slider = part(items, "s_input");
         assertEquals(ElementType.RANGE, slider.type());
         assertEquals(129, slider.width(), "UA の既定の幅");
         assertEquals(16, slider.height());
         assertEquals("50:0:100", slider.text());
         assertEquals(0xFF0075FF, slider.color(), "つまみと値の側");
         assertEquals(0xFFEFEFEF, slider.bgColor(), "溝");
-        assertEquals(0x80767676, slider.meta().roundedBorder().colorTop(), "溝の枠（50% の #767676。溝の上で #b2b2b2、値の上で #3b75ba）");
+        assertEquals(0x80767676, slider.roundedBorder().colorTop(), "溝の枠（50% の #767676。溝の上で #b2b2b2、値の上で #3b75ba）");
     }
 
     /** Chrome の実測: 作者の border / padding / background は描かれないが、箱は 139×26 に広がり、溝とつまみは border box を使う。 */
     @Test
     void authorBackgroundAndBorderAreNotPaintedButSizeTheBox() {
-        List<DisplayItem> items = render("<input id=\"s\" type=\"range\" style=\"margin: 0; background: #ff0000; "
+        List<TestItem> items = render("<input id=\"s\" type=\"range\" style=\"margin: 0; background: #ff0000; "
                 + "border: 2px solid #ffff00; color: #008000; padding: 3px; border-radius: 0\">");
-        DisplayItem slider = part(items, "s_input");
+        TestItem slider = part(items, "s_input");
         assertEquals(139, slider.width(), "129 + padding 6 + border 4");
         assertEquals(26, slider.height());
         assertEquals(0xFF0075FF, slider.color(), "作者の color ではなく部品の強調色");
@@ -68,24 +68,24 @@ public class RangeAppearanceTest {
 
     @Test
     void lightAccentColourSwitchesTheTrackToTheDarkScheme() {
-        List<DisplayItem> items = render("<input id=\"m\" type=\"range\" style=\"accent-color: #ff00ff\">"
+        List<TestItem> items = render("<input id=\"m\" type=\"range\" style=\"accent-color: #ff00ff\">"
                 + "<input id=\"n\" type=\"range\" style=\"accent-color: #004080\">");
-        DisplayItem magenta = part(items, "m_input");
+        TestItem magenta = part(items, "m_input");
         assertEquals(0xFFFF00FF, magenta.color());
         assertEquals(0xFF3B3B3B, magenta.bgColor(), "#efefef とのコントラスト比が 3 未満なら暗い溝");
-        assertEquals(0x80CFCFCF, magenta.meta().roundedBorder().colorTop(), "暗い溝の上で #858585");
-        DisplayItem navy = part(items, "n_input");
+        assertEquals(0x80CFCFCF, magenta.roundedBorder().colorTop(), "暗い溝の上で #858585");
+        TestItem navy = part(items, "n_input");
         assertEquals(0xFF004080, navy.color());
         assertEquals(0xFFEFEFEF, navy.bgColor(), "見分けられる色なら明るい溝のまま");
     }
 
     @Test
     void appearanceNoneDrawsAuthorBoxWithOnlyTheThumb() {
-        List<DisplayItem> items = render("<input id=\"s\" type=\"range\" style=\"appearance: none; background: #ff0000; height: 10px\">");
+        List<TestItem> items = render("<input id=\"s\" type=\"range\" style=\"appearance: none; background: #ff0000; height: 10px\">");
         assertEquals(0xFFFF0000, part(items, "s_bg").bgColor(), "作者の背景");
-        DisplayItem thumb = part(items, "s_input");
+        TestItem thumb = part(items, "s_input");
         assertEquals(0, thumb.bgColor() >>> 24, "溝は描かない");
-        assertNull(thumb.meta().roundedBorder());
+        assertNull(thumb.roundedBorder());
         assertEquals(0xFF0075FF, thumb.color(), "つまみは部品のまま");
     }
 

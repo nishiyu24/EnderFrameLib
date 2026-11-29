@@ -10,7 +10,7 @@ import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.common.StandaloneView;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.BeforeAll;
@@ -44,7 +44,7 @@ public class AnimationTestSiteParityTest {
     private static String html;
     private static Document doc;
     private static TestBoxes.Box rootBox;
-    private static List<DisplayItem> displayItems;
+    private static List<TestItem> displayItems;
     private static List<TestBoxes.Box> allBoxes;
 
     @BeforeAll
@@ -59,7 +59,7 @@ public class AnimationTestSiteParityTest {
         assertNotNull(doc);
         rootBox = TestBoxes.root(view.ui());
         assertNotNull(rootBox);
-        displayItems = com.nishiyu.enderframelib.common.TestFlatItems.absolute(TestItems.of(view.ui()));
+        displayItems = com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(view.ui()));
         assertNotNull(displayItems);
 
         allBoxes = new ArrayList<>();
@@ -282,10 +282,10 @@ public class AnimationTestSiteParityTest {
         @DisplayName("4-1. 主要アニメーション要素に正しい AnimationSpec が設定されていること")
         void testAnimationSpecsAssigned() {
             // スピナー
-            DisplayItem spinner = displayItems.stream()
+            TestItem spinner = displayItems.stream()
                     .filter(i -> i.animDef() != null && i.animDef().durationMs() == 1200 && i.animDef().direction() == AnimationSpec.Direction.NORMAL)
                     .findFirst().orElse(null);
-            assertNotNull(spinner, "1200ms normal のスピナーアニメーションが DisplayItem に設定されていること");
+            assertNotNull(spinner, "1200ms normal のスピナーアニメーションが TestItem に設定されていること");
 
             // タイミングファンクションレーン
             long runnerCount = displayItems.stream()
@@ -305,10 +305,10 @@ public class AnimationTestSiteParityTest {
         @Test
         @DisplayName("4-2. 複合 transform (translateY + scale) を持つ kfBounceHop が正しく両チャネルの値を補間できること")
         void testCompoundTransformAnimation() {
-            DisplayItem bounceItem = displayItems.stream()
+            TestItem bounceItem = displayItems.stream()
                     .filter(i -> i.animDef() != null && i.animDef().durationMs() == 1200 && i.animDef().frames().size() == 4)
                     .findFirst().orElse(null);
-            assertNotNull(bounceItem, "kfBounceHop を持つ DisplayItem が存在すること");
+            assertNotNull(bounceItem, "kfBounceHop を持つ TestItem が存在すること");
 
             String sessionId = "test_compound_parity";
             ClientWebManager.clearSession(sessionId);
@@ -326,13 +326,13 @@ public class AnimationTestSiteParityTest {
         @DisplayName("4-3. ★ DYNAMIC COLOR ★ の文字色が親 span の kfTextFlash（color）で #38bdf8 ↔ #f43f5e に変化すること")
         void testInheritedTextColorAnimation() {
             // animation は継承されないが、親の color を補間すると継承した子テキストの色も変わる（Chrome と同じ）
-            DisplayItem text = displayItems.stream()
+            TestItem text = displayItems.stream()
                     .filter(i -> i.type() == ElementType.TEXT && i.text() != null && i.text().contains("DYNAMIC"))
                     .findFirst().orElse(null);
             assertNotNull(text, "DYNAMIC COLOR のテキストが描画されていること");
             assertNotNull(text.animDef(), "テキストに AnimationSpec があること");
             assertTrue((text.animDef().animatedChannels() & AnimationSpec.CH_COLOR) != 0,
-                    "テキストの DisplayItem に親の color アニメーションが届いていること");
+                    "テキストの TestItem に親の color アニメーションが届いていること");
             assertEquals(1500, text.animDef().durationMs(), "kfTextFlash の 1.5s であること");
 
             String sessionId = "test_text_flash_parity";
@@ -358,12 +358,12 @@ public class AnimationTestSiteParityTest {
                 TestBoxes.Box laneBox = findBoxByClass("track-lane");
                 assertTrue(runner.w() > 0 && runner.h() > 0, lane + " のランナーに大きさがあること");
 
-                DisplayItem item = displayItems.stream()
+                TestItem item = displayItems.stream()
                         .filter(i -> i.animDef() != null && i.animDef().durationMs() == 2000
                                 && i.type() != ElementType.TEXT
                                 && Math.abs(i.x() - runner.x()) < 1 && Math.abs(i.y() - runner.y()) < 1)
                         .findFirst().orElse(null);
-                assertNotNull(item, lane + " のランナーに AnimationSpec が付いた DisplayItem があること");
+                assertNotNull(item, lane + " のランナーに AnimationSpec が付いた TestItem があること");
                 String sessionId = "test_lane_" + lane;
                 ClientWebManager.clearSession(sessionId);
                 long start = 1_000_000L;
@@ -388,21 +388,21 @@ public class AnimationTestSiteParityTest {
         void testRunnerGradientClipFollowsRunner() {
             for (String lane : new String[]{"lane-linear", "lane-ease", "lane-ease-in", "lane-ease-out", "lane-ease-in-out", "lane-cubic"}) {
                 TestBoxes.Box runner = findBoxByClass(lane);
-                DisplayItem runnerItem = displayItems.stream()
+                TestItem runnerItem = displayItems.stream()
                         .filter(i -> i.animDef() != null && i.animDef().durationMs() == 2000
                                 && Math.abs(i.x() - runner.x()) < 1 && Math.abs(i.y() - runner.y()) < 1)
                         .findFirst().orElseThrow();
-                List<DisplayItem> layers = displayItems.stream()
-                        .filter(i -> runnerItem.id().equals(i.hints().parentId()))
-                        .filter(i -> i.hints().shaderGradient() != null)
+                List<TestItem> layers = displayItems.stream()
+                        .filter(i -> runnerItem.id().equals(i.parentId()))
+                        .filter(i -> i.shaderGradient() != null)
                         .toList();
                 assertFalse(layers.isEmpty(), lane + " のグラデーションの層が存在すること");
-                for (DisplayItem layer : layers) {
+                for (TestItem layer : layers) {
                     // 形（角丸）は層の矩形そのものの半径。ランナーが動けば層ごと動く。祖先のクリップは動かない持ち主なし
-                    assertNotNull(layer.meta().borderRadii(), lane + " の " + layer.id() + " は角丸の形を持つこと");
-                    assertTrue(layer.meta().borderRadii().hasRadius(), lane + " の " + layer.id() + " の角は丸いこと");
-                    if (layer.meta().clipRect() != null) {
-                        assertNull(layer.meta().clipRect().ownerId(), lane + " の " + layer.id() + " の祖先のクリップは、ランナーの変形に付いていかないこと");
+                    assertNotNull(layer.borderRadii(), lane + " の " + layer.id() + " は角丸の形を持つこと");
+                    assertTrue(layer.borderRadii().hasRadius(), lane + " の " + layer.id() + " の角は丸いこと");
+                    if (layer.clipRect() != null) {
+                        assertNull(layer.clipRect().ownerId(), lane + " の " + layer.id() + " の祖先のクリップは、ランナーの変形に付いていかないこと");
                     }
                 }
             }
@@ -414,12 +414,12 @@ public class AnimationTestSiteParityTest {
             String src = "<style>@keyframes kf{0%{color:#ff0000}100%{color:#0000ff}}"
                     + ".a{animation:kf 1s linear infinite}.b{color:#00ff00}</style>"
                     + "<div class='a'>inherit<span class='b'>fixed</span></div>";
-            List<DisplayItem> items;
+            List<TestItem> items;
             try (StandaloneView v = new StandaloneView(src, 400, 200, EnderFrameStandalone.defaultFontResolver())) {
-                items = com.nishiyu.enderframelib.common.TestFlatItems.absolute(TestItems.of(v.ui()));
+                items = com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(v.ui()));
             }
-            DisplayItem inherit = items.stream().filter(i -> i.type() == ElementType.TEXT && "inherit".equals(i.text().strip())).findFirst().orElseThrow();
-            DisplayItem fixed = items.stream().filter(i -> i.type() == ElementType.TEXT && "fixed".equals(i.text().strip())).findFirst().orElseThrow();
+            TestItem inherit = items.stream().filter(i -> i.type() == ElementType.TEXT && "inherit".equals(i.text().strip())).findFirst().orElseThrow();
+            TestItem fixed = items.stream().filter(i -> i.type() == ElementType.TEXT && "fixed".equals(i.text().strip())).findFirst().orElseThrow();
             assertTrue((inherit.animDef().animatedChannels() & AnimationSpec.CH_COLOR) != 0, "継承する文字には届くこと");
             assertEquals(0, fixed.animDef().animatedChannels() & AnimationSpec.CH_COLOR, "color を指定した子孫には届かないこと");
         }
@@ -437,7 +437,7 @@ public class AnimationTestSiteParityTest {
         void testUnicodeEntitiesDecoded() {
             List<String> texts = displayItems.stream()
                     .filter(i -> i.text() != null && !i.text().isBlank())
-                    .map(DisplayItem::text)
+                    .map(TestItem::text)
                     .toList();
 
             assertAll("主要な記号・エンティティがデコードされていること",

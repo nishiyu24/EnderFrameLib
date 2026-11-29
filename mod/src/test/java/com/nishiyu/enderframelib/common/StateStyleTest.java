@@ -13,7 +13,7 @@ import com.nishiyu.enderframelib.core.css.StyleResolver;
 import com.nishiyu.enderframelib.core.css.StyleSheet;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -350,8 +350,8 @@ public class StateStyleTest {
         InteractionState state = new InteractionState();
 
         TestBoxes.Box root1 = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        List<DisplayItem> els1 = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        DisplayItem node1 = findElementById(els1, "card");
+        List<TestItem> els1 = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
+        TestItem node1 = findElementById(els1, "card");
         assertNotNull(node1);
 
         long t0 = 1_000_000L;
@@ -362,8 +362,8 @@ public class StateStyleTest {
         // ホバー状態へ遷移
         state.setHoveredNode(doc.root.getElementById("card"));
         TestBoxes.Box root2 = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        List<DisplayItem> els2 = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        DisplayItem node2 = findElementById(els2, "card");
+        List<TestItem> els2 = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
+        TestItem node2 = findElementById(els2, "card");
         assertNotNull(node2);
 
         // t0 + 100ms（200ms の半分）で評価:
@@ -404,8 +404,8 @@ public class StateStyleTest {
         InteractionState state = new InteractionState();
 
         TestBoxes.Box root1 = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        List<DisplayItem> els1 = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        DisplayItem actor1 = findElementById(els1, "actor");
+        List<TestItem> els1 = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
+        TestItem actor1 = findElementById(els1, "actor");
         assertNotNull(actor1);
 
         long t0 = 2_000_000L;
@@ -414,8 +414,8 @@ public class StateStyleTest {
         // ホバーを発生させ、opacity のトランジションと @keyframes slideX が同時に走る状態にする
         state.setHoveredNode(doc.root.getElementById("actor"));
         TestBoxes.Box root2 = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        List<DisplayItem> els2 = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        DisplayItem actor2 = findElementById(els2, "actor");
+        List<TestItem> els2 = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
+        TestItem actor2 = findElementById(els2, "actor");
         assertNotNull(actor2);
 
         CssAnimator.getValuesAt(sessionId, actor2, t0);
@@ -458,8 +458,8 @@ public class StateStyleTest {
         InteractionState state = new InteractionState();
 
         TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        List<DisplayItem> els = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        DisplayItem bgEl = findElementById(els, "panel_bg");
+        List<TestItem> els = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
+        TestItem bgEl = findElementById(els, "panel_bg");
         assertNotNull(bgEl, "背景アニメーションがある場合は背景要素が出力される");
 
         long t0 = 3_000_000L;
@@ -507,9 +507,9 @@ public class StateStyleTest {
         InteractionState state = new InteractionState();
 
         TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        List<DisplayItem> els = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        DisplayItem elBackwards = findElementById(els, "delayedBackwards");
-        DisplayItem elNone = findElementById(els, "delayedNone");
+        List<TestItem> els = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
+        TestItem elBackwards = findElementById(els, "delayedBackwards");
+        TestItem elNone = findElementById(els, "delayedNone");
         assertNotNull(elBackwards);
         assertNotNull(elNone);
 
@@ -711,8 +711,8 @@ public class StateStyleTest {
         return null;
     }
 
-    private static DisplayItem findElementById(List<DisplayItem> elements, String id) {
-        for (DisplayItem el : elements) {
+    private static TestItem findElementById(List<TestItem> elements, String id) {
+        for (TestItem el : elements) {
             if (id.equals(el.id())) return el;
         }
         return null;

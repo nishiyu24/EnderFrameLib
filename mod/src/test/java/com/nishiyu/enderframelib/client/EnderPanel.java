@@ -5,7 +5,7 @@ import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -37,7 +37,7 @@ public class EnderPanel extends JPanel {
     private String htmlContent = "";
     private Document document;
     private DisplayScene rootScene;
-    private List<DisplayItem> displayList = Collections.emptyList();
+    private List<TestItem> displayList = Collections.emptyList();
 
     private final ScrollState scrollState = new ScrollState();
     private final InteractionState interactionState = new InteractionState();
@@ -120,13 +120,13 @@ public class EnderPanel extends JPanel {
         this.document = compiler.parseDocument(htmlContent, "", w, h);
         var frame = com.nishiyu.enderframelib.common.FrameRender.document(document, w, h, Map.of(), scrollState, fontResolver, interactionState);
         this.rootScene = frame.scene();
-        this.displayList = com.nishiyu.enderframelib.common.TestFlatItems.absolute(TestItems.of(frame));
+        this.displayList = com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(frame));
     }
 
-    private DisplayItem findItemAt(int x, int y) {
+    private TestItem findItemAt(int x, int y) {
         if (displayList == null || displayList.isEmpty()) return null;
         for (int i = displayList.size() - 1; i >= 0; i--) {
-            DisplayItem item = displayList.get(i);
+            TestItem item = displayList.get(i);
             if (x >= item.x() && x <= item.x() + item.width()
                     && y >= item.y() && y <= item.y() + item.height()) {
                 return item;
@@ -136,10 +136,10 @@ public class EnderPanel extends JPanel {
     }
 
     private void updateHoverAndCursor(int mx, int my) {
-        DisplayItem hit = findItemAt(mx, my);
+        TestItem hit = findItemAt(mx, my);
         if (hit != null) {
             ElementType type = hit.type();
-            if (type == ElementType.BUTTON || type == ElementType.A || hit.hasHover()) {
+            if (type == ElementType.BUTTON || type == ElementType.A || hit.interactiveState()) {
                 setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
                 return;
             }
@@ -148,7 +148,7 @@ public class EnderPanel extends JPanel {
     }
 
     private void handleClick(MouseEvent e) {
-        DisplayItem hit = findItemAt(e.getX(), e.getY());
+        TestItem hit = findItemAt(e.getX(), e.getY());
         if (hit != null) {
             String elemId = hit.baseId();
             for (BiConsumer<String, MouseEvent> listener : clickListeners) {

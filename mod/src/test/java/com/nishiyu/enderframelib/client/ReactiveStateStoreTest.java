@@ -200,8 +200,8 @@ public class ReactiveStateStoreTest {
         }
     }
 
-    private static com.nishiyu.enderframelib.core.paint.model.DisplayItem itemById(String id) {
-        return com.nishiyu.enderframelib.common.TestFlatItems.absolute(TestItems.of(session())).stream().filter(i -> id.equals(i.id())).findFirst().orElse(null);
+    private static com.nishiyu.enderframelib.common.TestItem itemById(String id) {
+        return com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session())).stream().filter(i -> id.equals(i.id())).findFirst().orElse(null);
     }
 
     @Test
