@@ -53,7 +53,7 @@ public final class SurfaceRenderer {
         if (style.lodActive()) return drawLod(style.lodColor(), widthBlocks, heightBlocks, poseStack, buffer);
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null) return false;
-        RenderFrame frame = session.renderFrame(List.of(), style.exclude(), Util.getMillis());
+        RenderFrame frame = session.renderFrame(null, style.exclude(), Util.getMillis());
         return paint(sessionId, frame, widthBlocks, heightBlocks, style, poseStack, buffer);
     }
 

@@ -10,12 +10,12 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
+import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.PreparedFrame;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
 import com.nishiyu.enderframelib.core.diag.PipelineStage;
 import com.nishiyu.enderframelib.core.diag.StageProfiler;
 import com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -103,7 +103,7 @@ public final class MinecraftHostSurface {
             // 計測が有効なら GPU のタイマークエリも張る（面ごとに 1 度。無効の間は GL を呼ばない）
             if (StageProfiler.enabled() && GPU_TIMED.add(backend)) backend.enableGpuTiming();
             // キャレットはシーンの外の重ね描き。編集中の欄の位置は M3b-4c-3 まで、編集中だけその場で組んだ列から読む
-            List<DisplayItem> caret = SurfaceEditOverlay.caretItems(ClientWebManager.getSession(session), session);
+            DrawOps caret = SurfaceEditOverlay.caretItems(ClientWebManager.getSession(session), session);
             syncFontGeneration();
             flushPending(pass.buffer());
             RenderFrame frame = base.withOverlays(caret);

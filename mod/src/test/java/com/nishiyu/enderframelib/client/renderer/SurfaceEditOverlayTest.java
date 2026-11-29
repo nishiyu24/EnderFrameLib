@@ -46,7 +46,7 @@ class SurfaceEditOverlayTest {
     }
 
     private static DisplayItem caretOf(SessionContext session) {
-        List<DisplayItem> items = SurfaceEditOverlay.caretItems(session, "surfaceCaretSession");
+        List<DisplayItem> items = com.nishiyu.enderframelib.common.TestItems.of(SurfaceEditOverlay.caretItems(session, "surfaceCaretSession"));
         return items.stream().filter(i -> i.id().endsWith("_caret")).findFirst()
                 .orElseThrow(() -> new AssertionError("キャレットの項目が無い: " + items));
     }
