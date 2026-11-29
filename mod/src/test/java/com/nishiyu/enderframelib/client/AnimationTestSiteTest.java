@@ -16,7 +16,6 @@ import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -105,15 +104,5 @@ public class AnimationTestSiteTest {
             assertNotNull(vMid);
         }
         ClientWebManager.clearSession(sessionId);
-    }
-
-    @Test
-    @DisplayName("EnderFrameStandalone によりデスクトップ画像として正常にレンダリングできること")
-    void testStandaloneImageRendering() throws Exception {
-        String html = Files.readString(ANIMATION_TEST_PATH, StandardCharsets.UTF_8);
-        BufferedImage image = EnderFrameStandalone.renderToImage(html, 854, 480);
-        assertNotNull(image);
-        assertTrue(image.getWidth() == 854);
-        assertTrue(image.getHeight() == 480);
     }
 }

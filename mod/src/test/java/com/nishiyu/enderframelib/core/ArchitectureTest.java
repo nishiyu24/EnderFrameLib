@@ -18,26 +18,19 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
-import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.core.paint.*;
 import com.nishiyu.enderframelib.core.text.*;
 import com.nishiyu.enderframelib.core.text.model.*;
-import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.layout.model.Viewport;
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
-import com.nishiyu.enderframelib.core.css.model.Overflow;
-import com.nishiyu.enderframelib.core.css.model.TextAlign;
-import com.nishiyu.enderframelib.core.css.model.BorderStyle;
 
 /**
- * core/ が Minecraft / NeoForge / 上位層に依存しない純 Java のリーフであることを守る番人。
- * これが無いと、次に追加されたコードで MC への import がすぐ戻ってくる。
+ * MOD 側（client・server・network）の構造の番人。{@code :core} の純度（Minecraft・上位層に依存しない）は
+ * {@code ArchitectureHealthTest#coreModuleBoundaryPurity} が見る。
  *
- * <p>あわせて STRUCTURE_PLAN.md の T0 で決めた管理指標（M1〜M8）を上限値として持つ。
+ * <p>MOD 時代の構造計画（STRUCTURE_PLAN.md。現存しない）の T0 で決めた管理指標（M1〜M8）を上限値として持つ。
+ * メッセージの S1〜S11 はその計画の節、Phase 1 / T8 は {@code docs/plan/archive/00_refactoring_plan_mod_era.md} の番号。
  * ここに書いた数は「今の作業ツリーの実測値」で、フェーズを進めて数を減らしたら
  * 同じコミットで上限も下げる。増えた場合は CI で落ちる。</p>
  */
@@ -46,7 +39,6 @@ public class ArchitectureTest {
     private static final Path MAIN = Paths.get("mod/src/main/java/com/nishiyu/enderframelib");
     /** Minecraft 非依存の :core モジュール側のソース（core/・common/・api の一部）。 */
     private static final Path CORE_MODULE = Paths.get("core/src/main/java/com/nishiyu/enderframelib");
-    private static final Path CORE = CORE_MODULE.resolve("core");
     private static final Path TEST = Paths.get("mod/src/test/java/com/nishiyu/enderframelib");
 
     /** M1: セッション ID をキーにした static な状態を持つクラス（2026-10-20 時点: 1。ClientWebManager の登録簿のみ）。 */
@@ -80,21 +72,8 @@ public class ArchitectureTest {
     private static final int M1X_MAX_COMMAND_STATE_COLLECTIONS = 0;
     /** DOM 属性の直接書き換え（node/・パーサ・直列化の復元・Mc のタグ展開は公開 SPI の TagTemplate になり DOM を触らない。Phase 1 / T8 で 0 にした。2026-10-25）。 */
     private static final int DOM_MAX_DIRECT_ATTR_WRITES = 0;
-    /** R6: RenderKeys の参照行数（Phase 3 で撤去して 0 にした。2026-10-26）。型付きの付帯情報は命令のメタの語（M3b-4.30d から生成器は {@code DrawOpsBuilder.Hints} に書く）。 */
-    private static final int R6_MAX_RENDER_KEYS_REFERENCES = 0;
     /** R6: DisplayListBuilder 内の Pattern.compile の数（Phase 3 で 0 にした。2026-10-26）。transform は core/paint の Transforms、時間などは CssSyntax のトークンで読む。 */
     private static final int R6_MAX_DISPLAY_LIST_BUILDER_REGEX = 0;
-
-    /** core/ から参照してはいけないパッケージ（import でも完全修飾名でも禁止） */
-    private static final String[] FORBIDDEN = {
-            "net.minecraft.",
-            "net.neoforged.",
-            "com.mojang.",
-            "com.nishiyu.enderframelib.client.",
-            "com.nishiyu.enderframelib.server.",
-            "com.nishiyu.enderframelib.common.",
-            "com.nishiyu.enderframelib.network.",
-    };
 
     /**
      * 消した型の名前。文書に残ると、利用者が存在しないクラスを探すことになる。
@@ -149,31 +128,6 @@ public class ArchitectureTest {
             "\\bstatic\\s+(?:final\\s+)?[\\w.$<>\\[\\],? ]+?\\s+(split\\w*)\\s*\\(\\s*(?:final\\s+)?String\\b");
     /** M5 の組み立ての印: 箱の木 → 断片木の段を作る所（M2c-3 で経路を 1 本にしてからは {@code V3Frame} だけ）。 */
     private static final Pattern NEW_PIPELINE = Pattern.compile("\\bnew\\s+(?:com\\.nishiyu\\.enderframelib\\.core\\.layout\\.fragment\\.)?FragmentPipeline\\s*\\(");
-
-    @Test
-    public void testCorePackageIsPureJava() throws IOException {
-        // パスが見つからない＝実行ディレクトリが想定外。黙ってスキップすると番人が無力化するので失敗させる
-        assertTrue(Files.isDirectory(CORE),
-                "core パッケージが見つかりません: " + CORE.toAbsolutePath()
-                        + " (テストはプロジェクトルートを作業ディレクトリとして実行してください)");
-
-        List<String> violations = new ArrayList<>();
-
-        for (Path path : javaFiles(CORE)) {
-            String content = Files.readString(path);
-            for (String forbidden : FORBIDDEN) {
-                if (content.contains(forbidden)) {
-                    violations.add(CORE.relativize(path) + " → " + forbidden);
-                }
-            }
-        }
-
-        if (!violations.isEmpty()) {
-            fail("【アーキテクチャ違反】 core/ が外部(Minecraft/NeoForge/上位層)に依存しています:\n  "
-                    + String.join("\n  ", violations)
-                    + "\n依存が必要な場合は core/ 側にインターフェース（フック）を定義し、上位層から注入してください。");
-        }
-    }
 
     /**
      * client/ は server/ を参照しない（import でも完全修飾名でも）。両側で使う型は network/ か common/ に置く。
@@ -256,20 +210,6 @@ public class ArchitectureTest {
         }
         assertAtMost("DOM 属性の直接書き換え", DOM_MAX_DIRECT_ATTR_WRITES, found,
                 "setAttribute / removeAttribute（MutationObserver と無効化フックを通る経路）を使ってください（REFACTORING_PLAN Phase 1 / T8）。");
-    }
-
-    @Test
-    public void testR6RenderKeysReferencesDoNotGrow() throws IOException {
-        List<String> found = new ArrayList<>();
-        Pattern ref = Pattern.compile("\\bRenderKeys\\b");
-        for (Path path : javaFiles(MAIN)) {
-            String[] lines = Files.readString(path).split("\n", -1);
-            for (int i = 0; i < lines.length; i++) {
-                if (ref.matcher(lines[i]).find()) found.add(mainRelative(path) + ":" + (i + 1));
-            }
-        }
-        assertAtMost("R6 RenderKeys の参照", R6_MAX_RENDER_KEYS_REFERENCES, found,
-                "RenderKeys は撤去しました（Phase 3 / R6）。文字列キーで描画メタを運ばず、型付きの付帯情報（DrawOpsBuilder.Hints）を使ってください。");
     }
 
     @Test

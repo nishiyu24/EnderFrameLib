@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.client.gui.desktop;
 
 import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.client.EnderFrameStandalone;
 import com.nishiyu.enderframelib.common.TestBoxes;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.common.Document;
@@ -9,7 +8,6 @@ import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.client.gui.desktop.LinuxDesktopScreen.DesktopLayout;
 import com.nishiyu.enderframelib.client.gui.desktop.LinuxDesktopScreen.DesktopWindowManager;
 import com.nishiyu.enderframelib.core.css.CssProperty;
-import com.nishiyu.enderframelib.core.dom.Bindings;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
@@ -20,7 +18,6 @@ import com.nishiyu.enderframelib.common.TestItem;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -52,7 +49,7 @@ public class LinuxDesktopHtmlTest {
         assertNotNull(doc.root, "ルートノードが存在すること");
 
         TestBoxes.Box rootBox = TestBoxes.root(compiler.layoutDocument(
-                doc, 854, 480, Map.of(), new ScrollState(), EnderFrameStandalone.defaultFontResolver(), new InteractionState()
+                doc, 854, 480, Map.of(), new ScrollState(), com.nishiyu.enderframelib.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()), new InteractionState()
         ));
         assertNotNull(rootBox, "レイアウトツリーが構築できること");
         assertEquals(854, (int) rootBox.w());
@@ -91,9 +88,9 @@ public class LinuxDesktopHtmlTest {
         new com.nishiyu.enderframelib.core.dom.ReactiveDomBinder().sync(doc.root, values, Map.of(), Set.of(com.nishiyu.enderframelib.core.dom.TemplateDeps.ALWAYS));
 
         DisplayScene scene = compiler.layoutDocument(
-                doc, 854, 480, Map.of(), new ScrollState(), EnderFrameStandalone.defaultFontResolver(), new InteractionState()
+                doc, 854, 480, Map.of(), new ScrollState(), com.nishiyu.enderframelib.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()), new InteractionState()
         );
-        List<TestItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 854, 480, java.util.Map.of(), new ScrollState(), EnderFrameStandalone.defaultFontResolver(), new com.nishiyu.enderframelib.core.dom.InteractionState()));
+        List<TestItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 854, 480, java.util.Map.of(), new ScrollState(), com.nishiyu.enderframelib.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()), new com.nishiyu.enderframelib.core.dom.InteractionState()));
         return new Laid(doc, scene, TestBoxes.root(scene), items);
     }
 
@@ -246,7 +243,7 @@ public class LinuxDesktopHtmlTest {
         UiDocumentCompiler compiler = new UiDocumentCompiler();
         String html = "<input id=\"test-input\" placeholder=\"hello\">";
         Document doc = compiler.parseDocument(html, "", 854, 480);
-        List<TestItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 854, 480, java.util.Map.of(), new ScrollState(), EnderFrameStandalone.defaultFontResolver(), new com.nishiyu.enderframelib.core.dom.InteractionState()));
+        List<TestItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 854, 480, java.util.Map.of(), new ScrollState(), com.nishiyu.enderframelib.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()), new com.nishiyu.enderframelib.core.dom.InteractionState()));
         TestItem phItem = items.stream()
                 .filter(i -> i.id().equals("test-input_ph"))
                 .findFirst()
@@ -254,23 +251,5 @@ public class LinuxDesktopHtmlTest {
         assertNotNull(phItem, "test-input の placeholder 要素が存在すること");
         assertNotNull(phItem.events(), "placeholder の events が存在すること");
         assertTrue(phItem.pointerEventsNone(), "placeholder はクリックを透過するため pointer-events: none であること");
-    }
-
-    @Test
-    public void testStandaloneAwtRendering() {
-        // AWT / Graphics2D によるオフスクリーンレンダリングが例外なく完了するかテスト
-        BufferedImage img = EnderFrameStandalone.renderToImage(desktopHtml, 854, 480);
-        assertNotNull(img, "画像が正常に生成されること");
-        assertEquals(854, img.getWidth());
-        assertEquals(480, img.getHeight());
-    }
-
-    @Test
-    public void testRenderToFile() throws Exception {
-        java.io.File outDir = new java.io.File("build/test-output");
-        outDir.mkdirs();
-        java.io.File outFile = new java.io.File(outDir, "linux_desktop_preview.png");
-        EnderFrameStandalone.renderToFile(desktopHtml, 854, 480, outFile);
-        assertTrue(outFile.exists(), "PNG画像が生成されていること");
     }
 }

@@ -14,7 +14,6 @@ import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -97,16 +96,6 @@ public class VoidwaveSiteTest {
                 "ナビゲーションの backdrop-filter がレイヤーの指定として載ること");
         long itemImages = items.stream().filter(i -> i.type() == ElementType.IMAGE && i.text() != null && i.text().startsWith("item:")).count();
         assertTrue(itemImages >= 20, "アイテム画像が多数あること (count=" + itemImages + ")");
-    }
-
-    @Test
-    @DisplayName("画像として描画しても落ちない")
-    void rendersToAnImage() throws Exception {
-        String html = Files.readString(PAGE, StandardCharsets.UTF_8);
-        BufferedImage image = EnderFrameStandalone.renderToImage(html, 1280, 720);
-        assertNotNull(image);
-        assertEquals(1280, image.getWidth());
-        assertEquals(720, image.getHeight());
     }
 
     private static TestBoxes.Box findByClass(TestBoxes.Box b, String cls) {

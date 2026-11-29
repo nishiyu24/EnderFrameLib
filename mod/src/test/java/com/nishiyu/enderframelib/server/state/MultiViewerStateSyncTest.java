@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * フェーズ H1（REFACTORING_PLAN.md の H0〜H4）:
+ * フェーズ H1（MOD 時代の計画 {@code docs/plan/archive/00_refactoring_plan_mod_era.md} の H0〜H4）:
  * マルチビューワー同時閲覧テスト (MultiViewerStateSyncTest)。
  *
  * <p>プレイヤー 1 (Alice) が機械 UI を開いている最中に、プレイヤー 2 (Bob) が同じ機械を開いて合流しても、

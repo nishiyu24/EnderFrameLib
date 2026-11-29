@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * フェーズ H1（REFACTORING_PLAN.md の H0〜H4）:
+ * フェーズ H1（MOD 時代の計画 {@code docs/plan/archive/00_refactoring_plan_mod_era.md} の H0〜H4）:
  * 機械インスタンス分離テスト (MachineInstanceIsolationTest)。
  *
  * <p>同一テンプレート（mymod:crusher）を使用する座標 A の機械と座標 B の機械が、

@@ -99,46 +99,6 @@ public class EnderFrameCommandsRegistrationTest {
     }
 
     @Test
-    @DisplayName("ServerHologramManager の状態管理とライフサイクル破棄")
-    void testServerHologramManagerLifecycle() {
-        ResourceLocation dim = ResourceLocation.fromNamespaceAndPath("minecraft", "overworld");
-        ServerHologramManager.HologramEntry entry = new ServerHologramManager.HologramEntry(
-                "test_holo",
-                "session_holo_1",
-                dim,
-                10.5, 65.0, -20.5,
-                2.5f, 1.8f,
-                45.0f,
-                true,
-                true,
-                32.0,
-                "mymod:dashboard",
-                640, 480
-        );
-
-        CompoundTag tag = entry.toPacketTag();
-        assertEquals("test_holo", tag.getString("HoloId"));
-        assertEquals(10.5, tag.getDouble("X"));
-        assertEquals(65.0, tag.getDouble("Y"));
-        assertEquals(-20.5, tag.getDouble("Z"));
-        assertEquals(2.5f, tag.getFloat("WidthBlocks"));
-        assertEquals(1.8f, tag.getFloat("HeightBlocks"));
-        assertEquals(45.0f, tag.getFloat("Yaw"));
-        assertTrue(tag.getBoolean("Billboard"));
-        assertTrue(tag.getBoolean("Interactive"));
-        assertEquals("mymod:dashboard", tag.getString("ResourceLocation"));
-        assertEquals(640, tag.getInt("UiWidth"));
-        assertEquals(480, tag.getInt("UiHeight"));
-
-        // 手動追加＆クリアテスト
-        assertNull(ServerHologramManager.get("test_holo"));
-        // clearAll で状態がクリアされること
-        ServerHologramManager.clearAll();
-        assertTrue(ServerHologramManager.getAll().isEmpty());
-        assertTrue(EnderFrameServerState.isEmpty());
-    }
-
-    @Test
     @DisplayName("ScreenBlockEntity の UiId 保存と復元")
     void testScreenBlockEntityNbtPersistence() throws Exception {
         ScreenBlockEntity entity = allocate();

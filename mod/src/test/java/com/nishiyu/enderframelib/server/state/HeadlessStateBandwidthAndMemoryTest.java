@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
 import com.nishiyu.enderframelib.server.PacketBandwidthTest;
-import com.nishiyu.enderframelib.server.StateMemoryBenchmarkTest;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -33,6 +32,19 @@ import static org.junit.jupiter.api.Assertions.*;
  * サーバー側ヒープ（DOM ノード保持 0、メモリ大幅削減）の達成を実測アサートする。</p>
  */
 public class HeadlessStateBandwidthAndMemoryTest {
+
+    /** GC を数回促してから使用中のヒープを読む（差分の揺れを小さくする）。 */
+    private static long usedMemoryAfterGc() {
+        for (int i = 0; i < 4; i++) {
+            System.gc();
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        return Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
+    }
 
     private static final int DUAL_DOM_INITIAL_OPEN_BYTES = 4548;
     private static final int DUAL_DOM_SINGLE_UPDATE_BYTES = 166;
@@ -165,9 +177,7 @@ public class HeadlessStateBandwidthAndMemoryTest {
             s.set("energy", 1000);
         }
         UIStateManager.clearAll();
-        StateMemoryBenchmarkTest.triggerGc();
-
-        long memBefore = StateMemoryBenchmarkTest.getUsedMemory();
+        long memBefore = usedMemoryAfterGc();
 
         // 2. 100 個の Headless UIState セッションを生成
         List<UIState> states = new ArrayList<>(100);
@@ -180,7 +190,7 @@ public class HeadlessStateBandwidthAndMemoryTest {
             states.add(s);
         }
 
-        long memAfter = StateMemoryBenchmarkTest.getUsedMemory();
+        long memAfter = usedMemoryAfterGc();
         long diff = Math.max(0, memAfter - memBefore);
 
         System.out.printf(Locale.ROOT,
