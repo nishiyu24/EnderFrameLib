@@ -228,10 +228,10 @@ idea {
 }
 
 // --- 追加: JUnitを実行するための設定 ---
-// MOD のテストはリポジトリ直下から相対パスで読む（mod/src/...・core/src/...・ルートの文書）。ゴールデンは mod/src/test/resources/golden
+// MOD のテストはリポジトリ直下から相対パスで読む（mod/src/...・core/src/...・ルートの文書）。
+// MOD に固有のゴールデンは無い（MOD の型に触れないテストは :core に置く）
 tasks.withType(Test).configureEach {
     workingDir = rootProject.projectDir
-    systemProperty 'golden.dir', 'mod/src/test/resources/golden'
 }
 
 tasks.named('test', Test) {

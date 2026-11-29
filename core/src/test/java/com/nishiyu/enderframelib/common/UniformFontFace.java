@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.client;
+package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.text.model.BitmapFontFace;
 import com.nishiyu.enderframelib.core.text.model.FontFace;

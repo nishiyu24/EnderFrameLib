@@ -1,13 +1,8 @@
-package com.nishiyu.enderframelib.client;
+package com.nishiyu.enderframelib.common;
 
-import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.common.TestBoxes;
 
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
-import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -25,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 何が壊れていたか: 以前は legend を普通のブロックとして fieldset の内容の先頭に置いていたので、
  * legend が枠の内側に入り、中身が legend の高さと上の padding の分だけ下がっていた。
  */
-public class FieldsetLegendTest {
+public class FieldsetLegendChromeParityTest {
 
     /**
      * fieldset.html（UA の既定・枠線より低い legend・マージン・指定の高さ・2 つ目の legend・float や絶対配置の legend・
@@ -35,7 +30,7 @@ public class FieldsetLegendTest {
     void layoutMatchesChrome() throws Exception {
         SystemFonts fonts = ChromeRects.requireFonts("Arial");
         Map<String, ChromeRects.Rect> expected = ChromeRects.chrome("/fieldset-chrome/fieldset-800.txt");
-        Map<String, ChromeRects.Rect> actual = ChromeRects.engine("mod/src/test/resources/fieldset-chrome/fieldset.html", 800, 1800, fonts);
+        Map<String, ChromeRects.Rect> actual = ChromeRects.engine("core/src/test/resources/fieldset-chrome/fieldset.html", 800, 1800, fonts);
         List<String> failures = ChromeRects.differences(expected, actual, 0.5f);
         assertTrue(expected.size() > 60, "比べた要素が少なすぎる: " + expected.size());
         assertTrue(failures.isEmpty(), failures.size() + "/" + expected.size() + " 個の要素が Chrome と違う:\n" + String.join("\n", failures));

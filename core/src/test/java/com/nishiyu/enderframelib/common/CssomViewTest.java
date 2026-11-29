@@ -1,13 +1,10 @@
-package com.nishiyu.enderframelib.client;
+package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.api.dom.DOMException;
 import com.nishiyu.enderframelib.api.dom.DOMRect;
 import com.nishiyu.enderframelib.api.dom.Element;
 import com.nishiyu.enderframelib.api.dom.IntersectionObserver;
 import com.nishiyu.enderframelib.api.dom.ResizeObserver;
-import com.nishiyu.enderframelib.common.BoxLayoutQuery;
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;

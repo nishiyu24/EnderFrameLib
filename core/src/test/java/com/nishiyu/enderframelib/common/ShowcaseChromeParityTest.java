@@ -1,9 +1,6 @@
-package com.nishiyu.enderframelib.client;
+package com.nishiyu.enderframelib.common;
 
-import com.nishiyu.enderframelib.common.TestBoxes;
 
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;

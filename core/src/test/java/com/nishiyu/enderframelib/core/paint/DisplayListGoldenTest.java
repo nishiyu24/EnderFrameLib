@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.client;
+package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
