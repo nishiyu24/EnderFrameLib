@@ -661,12 +661,12 @@ public class StateStyleTest {
         Document doc = parser.parseDocument("<div id=\"p\"><div id=\"b\">x</div></div>", "", 320, 200);
         String sessionId = "hover-generated-content";
         SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
-        session.setDocument(doc);
+        session.view().setDocument(doc);
         try {
             // 擬似要素とその文字は DOM に無いので、ヒットテストが返す id から持ち主へ戻して祖先を辿る
-            session.setHoveredElement("b_before_txt");
-            assertTrue(session.interactionState().stateOf(doc.root.getElementById("b")).hover());
-            assertTrue(session.interactionState().stateOf(doc.root.getElementById("p")).hover());
+            session.view().edits().hover("b_before_txt");
+            assertTrue(session.view().interactionState().stateOf(doc.root.getElementById("b")).hover());
+            assertTrue(session.view().interactionState().stateOf(doc.root.getElementById("p")).hover());
         } finally {
             ClientWebManager.clearSession(sessionId);
         }

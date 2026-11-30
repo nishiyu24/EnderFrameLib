@@ -79,7 +79,7 @@ public class CoreDelegationTest {
             EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
             try {
                 var session = ClientWebManager.getSession(sessionId);
-                var hit = session.hitTest(50, 50);
+                var hit = session.view().hitTest(50, 50);
                 assertNotNull(hit);
                 assertEquals("ta", hit.baseId());
                 delegate.focusWebTextarea(null, hit, -1, -1); // 末尾にキャレット
@@ -102,7 +102,7 @@ public class CoreDelegationTest {
                 assertFalse(edit.key(node, GLFW.GLFW_KEY_F5, 0), "扱わないキーは使わない");
 
                 assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_ESCAPE, 0, 0, false, null, null, null));
-                assertTrue(session.activeInputId().isEmpty(), "Esc で編集を抜ける");
+                assertTrue(session.input().activeInputId().isEmpty(), "Esc で編集を抜ける");
             } finally {
                 delegate.onClose();
             }

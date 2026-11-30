@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.common.TextEditing;
 import com.nishiyu.enderframelib.common.UiInput;
+import com.nishiyu.enderframelib.core.text.model.TextSelection;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import com.nishiyu.enderframelib.network.WebActionC2SPacket;
@@ -18,11 +19,53 @@ import net.minecraft.nbt.CompoundTag;
 public final class SessionInput extends UiInput {
 
     private final SessionContext session;
+    /**
+     * 編集中の入力欄の描画 ID とその持ち主の節の ID（GUI の文字入力の行き先。無ければ空）と、範囲選択（M4-4a でコアのビューから移した。
+     * MOD の画面だけが使い、文書を捨てると消える）。
+     */
+    private String activeInputId = "";
+    private String activeInputBaseId = "";
+    private final TextSelection textSelection = new TextSelection();
 
     SessionInput(SessionContext session) {
-        super(session);
+        super(session.view());
         this.session = session;
         textEdit().clipboard(MINECRAFT_CLIPBOARD); // テキスト欄の編集はスタンドアロンと同じ部品。クリップボードだけ Minecraft のもの（M4-3a）
+    }
+
+    public String activeInputId() {
+        return activeInputId;
+    }
+
+    /** 編集中の入力欄の持ち主の節の ID。無ければ空。 */
+    public String activeInputBaseId() {
+        return activeInputBaseId;
+    }
+
+    public void setActiveInputId(String id) {
+        activeInputId = id != null ? id : "";
+        if (activeInputId.isEmpty()) activeInputBaseId = "";
+    }
+
+    /** 入力欄を編集中にし、その節へフォーカスを移す（対話状態だけを書く。焦点イベントは送らない）。 */
+    public void activateInput(String renderId, String baseId) {
+        setActiveInputId(renderId);
+        activeInputBaseId = baseId != null ? baseId : "";
+        var view = session.view();
+        if (!activeInputBaseId.isEmpty() && view.interactionState().setFocusedNode(view.findInteractiveNode(activeInputBaseId), false)) {
+            view.requestRestyle();
+        }
+    }
+
+    public TextSelection textSelection() {
+        return textSelection;
+    }
+
+    /** 文書を捨てた: 編集中の入力欄と範囲選択を忘れる。 */
+    void clearActiveInput() {
+        activeInputId = "";
+        activeInputBaseId = "";
+        textSelection.clear();
     }
 
     /** Minecraft のクリップボード（ゲームの外・起動前は空として扱う）。 */

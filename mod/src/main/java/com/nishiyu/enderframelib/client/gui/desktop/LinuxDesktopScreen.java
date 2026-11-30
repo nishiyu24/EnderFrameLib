@@ -323,7 +323,7 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
     /** DOM 上の位置との差を、ウィンドウの描画上の平行移動として掛ける。 */
     private void updateDragPaintOffset(DesktopWindowManager.WindowState win) {
         SessionContext session = ClientWebManager.getSession(this.sessionId);
-        if (session != null) session.setPaintOffset("win-" + win.id, win.x - dragDomX, win.y - dragDomY);
+        if (session != null) session.view().setPaintOffset("win-" + win.id, win.x - dragDomX, win.y - dragDomY);
     }
 
     /** 吸着先のプレビュー枠。吸着先が変わったときだけ DOM を変える。 */
@@ -361,7 +361,7 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
         }
 
         SessionContext session = ClientWebManager.getSession(this.sessionId);
-        if (session != null) session.clearPaintOffset("win-" + id);
+        if (session != null) session.view().clearPaintOffset("win-" + id);
         syncAllStates();
     }
 
@@ -371,7 +371,7 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
      */
     private DesktopLayout.Rect elementRect(String elementId) {
         SessionContext session = ClientWebManager.getSession(this.sessionId);
-        return session != null ? DesktopLayout.Rect.of(session.locate(elementId), session.paintOffsets(), elementId) : null;
+        return session != null ? DesktopLayout.Rect.of(session.view().locate(elementId), session.view().paintOffsets(), elementId) : null;
     }
 
     @Override

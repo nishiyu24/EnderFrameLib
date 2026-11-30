@@ -22,8 +22,8 @@ public record SurfaceGeometry(float widthBlocks, float heightBlocks, float pixel
 
     /** セッションの解像度を、縦横比を保って {@code surfaceW × surfaceH} ブロックの面に収める。配置は {@link SurfaceFit}。 */
     public static SurfaceFit fit(SessionContext session, float surfaceW, float surfaceH) {
-        int pw = session != null ? session.rootW() : Math.round(surfaceW * RESOLUTION);
-        int ph = session != null ? session.rootH() : Math.round(surfaceH * RESOLUTION);
+        int pw = session != null ? session.view().rootW() : Math.round(surfaceW * RESOLUTION);
+        int ph = session != null ? session.view().rootH() : Math.round(surfaceH * RESOLUTION);
         float ppb = Math.max(pw / surfaceW, ph / surfaceH);
         SurfaceGeometry content = new SurfaceGeometry(pw / ppb, ph / ppb, ppb);
         return new SurfaceFit(content, (surfaceW - content.widthBlocks()) / 2f, (surfaceH - content.heightBlocks()) / 2f);

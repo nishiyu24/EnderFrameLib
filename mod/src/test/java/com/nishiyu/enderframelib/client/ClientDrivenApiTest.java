@@ -55,7 +55,7 @@ public class ClientDrivenApiTest {
         SessionContext session = ClientWebManager.getOrCreateSession(SESSION_ID);
         session.setServerManaged(false);
 
-        Document doc = session.domDocument();
+        Document doc = session.view().domDocument();
         assertNotNull(doc, "クライアント駆動の Document ハンドルが取得できること");
         assertFalse(session.isServerManaged(), "クライアント駆動セッションは serverManaged が false");
 
@@ -156,7 +156,7 @@ public class ClientDrivenApiTest {
             String html = "<div id='root'><button id='btn' onclick='server:doSomething'>Click</button></div>";
             ClientWebManager.getOrCreateSession(SESSION_ID).loadLocalHtml(html, 800, 600);
 
-            Document doc = ClientWebManager.getOrCreateSession(SESSION_ID).domDocument();
+            Document doc = ClientWebManager.getOrCreateSession(SESSION_ID).view().domDocument();
             Element btn = doc.getElementById("btn");
             assertNotNull(btn);
 
@@ -176,7 +176,7 @@ public class ClientDrivenApiTest {
 
             // 取り消すリスナーが無ければ、同じ要素のクリックはサーバーへ転送される
             ClientWebManager.getOrCreateSession(SESSION_ID).loadLocalHtml(html, 800, 600);
-            ClientWebManager.getOrCreateSession(SESSION_ID).domDocument().getElementById("btn").dispatchEvent(CoreEvent.click(10, 10, 0));
+            ClientWebManager.getOrCreateSession(SESSION_ID).view().domDocument().getElementById("btn").dispatchEvent(CoreEvent.click(10, 10, 0));
             assertEquals(1, sentPackets.size());
             assertEquals("server:doSomething", sentPackets.get(0).payload().getString("ActionName"));
         } finally {

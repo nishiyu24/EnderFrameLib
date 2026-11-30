@@ -76,8 +76,8 @@ public class ServerClientLayoutParityTest {
             history.add("drag #win to " + left + "," + top);
             server(DomMutationRecord.style("win", "left", left), DomMutationRecord.style("win", "top", top));
             if (i % 2 == 0) {
-                client().updateNodeStyleLocally("win", "left", left);
-                client().updateNodeStyleLocally("win", "top", top);
+                client().view().edits().style("win", "left", left);
+                client().view().edits().style("win", "top", top);
             } else {
                 node(CLIENT, "win").setStyleProperty("left", left);
                 node(CLIENT, "win").setStyleProperty("top", top);
@@ -96,7 +96,7 @@ public class ServerClientLayoutParityTest {
 
         int inserted = 0;
         for (int step = 0; step < steps; step++) {
-            List<String> ids = elementIds(session(SERVER).rootNode());
+            List<String> ids = elementIds(session(SERVER).view().rootNode());
             String id = ids.get(random.nextInt(ids.size()));
             boolean viaDomApi = random.nextBoolean();
             switch (random.nextInt(9)) {
@@ -109,7 +109,7 @@ public class ServerClientLayoutParityTest {
                     history.add("style " + style[0] + ": " + style[1] + " on #" + id + (viaDomApi ? " (DOM API)" : ""));
                     server(DomMutationRecord.style(id, style[0], style[1]));
                     if (viaDomApi) node(CLIENT, id).setStyleProperty(style[0], style[1]);
-                    else client().updateNodeStyleLocally(id, style[0], style[1]);
+                    else client().view().edits().style(id, style[0], style[1]);
                 }
                 case 2 -> {
                     String[] classes = {"hidden", "big", "wide", "rel", "card", "row"};
@@ -137,7 +137,7 @@ public class ServerClientLayoutParityTest {
                         if (remove) node(CLIENT, id).removeAttribute(attr);
                         else node(CLIENT, id).setAttribute(attr, value);
                     } else {
-                        client().updateNodeAttributeLocally(id, attr, value, remove);
+                        client().view().edits().attribute(id, attr, value, remove);
                     }
                 }
                 case 5 -> {
@@ -145,14 +145,14 @@ public class ServerClientLayoutParityTest {
                     history.add("innerHTML on #" + id + (viaDomApi ? " (DOM API)" : ""));
                     server(DomMutationRecord.innerHtml(id, fragment));
                     if (viaDomApi) node(CLIENT, id).setInnerHTML(fragment);
-                    else client().updateNodeInnerHtmlLocally(id, fragment);
+                    else client().view().edits().innerHtml(id, fragment);
                 }
                 case 6 -> {
                     String newId = "ins" + (inserted++);
                     history.add("append #" + newId + " to #" + id);
                     server(DomMutationRecord.insertChild(id, null, HtmlNodeSerializer.serialize(paragraph(newId))));
                     // クライアントのスクリプトと同じく文書の API で作る
-                    com.nishiyu.enderframelib.api.dom.Document dom = client().domDocument();
+                    com.nishiyu.enderframelib.api.dom.Document dom = client().view().domDocument();
                     com.nishiyu.enderframelib.api.dom.Element p = dom.createElement("p");
                     p.setId(newId);
                     p.setTextContent("inserted paragraph " + newId);
@@ -169,7 +169,7 @@ public class ServerClientLayoutParityTest {
                     clientTarget.parent.removeChild(clientTarget);
                 }
                 default -> {
-                    if (session(SERVER).rootNode().getNodeById("det") == null) continue;
+                    if (session(SERVER).view().rootNode().getNodeById("det") == null) continue;
                     boolean open = !node(SERVER, "det").hasAttribute("open");
                     history.add((open ? "open" : "close") + " #det");
                     server(DomMutationRecord.attribute("det", "open", open ? "" : null, !open));
@@ -189,11 +189,9 @@ public class ServerClientLayoutParityTest {
         sync.putString("CssString", serverDoc.authorCss);
         sync.putInt("RootW", W);
         sync.putInt("RootH", H);
-        ClientWebManager.getOrCreateSession(SERVER).setRootW(W);
-        ClientWebManager.getOrCreateSession(SERVER).setRootH(H);
+        ClientWebManager.getOrCreateSession(SERVER).view().setRootSize(W, H);
         ClientWebManager.getOrCreateSession(SERVER).applySync(sync.copy());
-        ClientWebManager.getOrCreateSession(REFERENCE).setRootW(W);
-        ClientWebManager.getOrCreateSession(REFERENCE).setRootH(H);
+        ClientWebManager.getOrCreateSession(REFERENCE).view().setRootSize(W, H);
         ClientWebManager.getOrCreateSession(REFERENCE).applySync(sync.copy());
         ClientWebManager.getOrCreateSession(CLIENT).loadLocalHtml(html, W, H);
     }
@@ -218,7 +216,7 @@ public class ServerClientLayoutParityTest {
     }
 
     private static HtmlNode node(String sessionId, String id) {
-        HtmlNode found = session(sessionId).rootNode().getNodeById(id);
+        HtmlNode found = session(sessionId).view().rootNode().getNodeById(id);
         assertNotNull(found, sessionId + " に #" + id + " があること");
         return found;
     }
@@ -233,13 +231,13 @@ public class ServerClientLayoutParityTest {
     }
 
     private static void flushAndCompare(String label, List<String> history) {
-        session(SERVER).flushInvalidation();
-        session(CLIENT).flushInvalidation();
-        session(REFERENCE).markInvalidation(com.nishiyu.enderframelib.common.UiView.InvalidationLevel.RELAYOUT); // 参照は毎回、前回の木と記憶を捨てて全体を作り直す
-        session(REFERENCE).flushInvalidation();
-        List<TestItem> reference = TestItems.of(session(REFERENCE));
-        assertSameDisplayList(reference, TestItems.of(session(SERVER)), label + " server", history);
-        assertSameDisplayList(reference, TestItems.of(session(CLIENT)), label + " client", history);
+        session(SERVER).view().flushInvalidation();
+        session(CLIENT).view().flushInvalidation();
+        session(REFERENCE).view().markInvalidation(com.nishiyu.enderframelib.common.EngineView.InvalidationLevel.RELAYOUT); // 参照は毎回、前回の木と記憶を捨てて全体を作り直す
+        session(REFERENCE).view().flushInvalidation();
+        List<TestItem> reference = TestItems.of(session(REFERENCE).view());
+        assertSameDisplayList(reference, TestItems.of(session(SERVER).view()), label + " server", history);
+        assertSameDisplayList(reference, TestItems.of(session(CLIENT).view()), label + " client", history);
     }
 
     private static List<String> elementIds(HtmlNode root) {

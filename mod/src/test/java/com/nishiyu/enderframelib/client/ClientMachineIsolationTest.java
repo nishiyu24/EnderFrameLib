@@ -103,8 +103,8 @@ public class ClientMachineIsolationTest {
         assertNotNull(sessionB);
         assertNotSame(sessionA, sessionB);
 
-        assertEquals("100", sessionA.rootNode().getElementById("fuel-level").getTextContent());
-        assertEquals("500", sessionB.rootNode().getElementById("fuel-level").getTextContent());
+        assertEquals("100", sessionA.view().rootNode().getElementById("fuel-level").getTextContent());
+        assertEquals("500", sessionB.view().rootNode().getElementById("fuel-level").getTextContent());
 
         // --- 3. 機械 A の燃料のみが消費される (100 -> 80) ---
         stateA.set("fuel", 80);
@@ -118,8 +118,8 @@ public class ClientMachineIsolationTest {
         EnderFrameClientInit.handleStateDeltaPacket(deltaA.instanceId(), deltaA.deltas());
 
         // ★ 検証: 機械 A のみ燃料が 80 になり、機械 B は 500 のまま維持されていること
-        assertEquals("80", sessionA.rootNode().getElementById("fuel-level").getTextContent());
-        assertEquals("500", sessionB.rootNode().getElementById("fuel-level").getTextContent());
+        assertEquals("80", sessionA.view().rootNode().getElementById("fuel-level").getTextContent());
+        assertEquals("500", sessionB.view().rootNode().getElementById("fuel-level").getTextContent());
 
         // --- 4. クライアント側アクションの分離検証 ---
         AtomicInteger actionsReceivedA = new AtomicInteger(0);
@@ -133,7 +133,7 @@ public class ClientMachineIsolationTest {
         });
 
         // 機械 A のボタンをクリック
-        HtmlNode burnBtnA = sessionA.rootNode().getElementById("burn-btn");
+        HtmlNode burnBtnA = sessionA.view().rootNode().getElementById("burn-btn");
         burnBtnA.dispatchEvent(CoreEvent.click(0, 0, 0));
 
         // ★ 検証: 機械 A のハンドラのみが実行され、機械 B には届いていないこと

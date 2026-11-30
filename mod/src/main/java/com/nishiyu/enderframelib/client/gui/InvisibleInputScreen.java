@@ -54,7 +54,7 @@ public class InvisibleInputScreen extends Screen {
         super.init();
         String initialVal = targetHit != null ? targetHit.layer().values().attr("value", "") : "";
         SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode vNode = session != null ? session.findNode(baseId) : null;
+        HtmlNode vNode = session != null ? session.view().findNode(baseId) : null;
         if (vNode != null && vNode.attrs.containsKey("value")) {
             initialVal = vNode.attrs.get("value");
         }
@@ -70,7 +70,7 @@ public class InvisibleInputScreen extends Screen {
     /** 編集している欄（文書から消えていれば null）。 */
     private HtmlNode field() {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode node = session != null ? session.findNode(baseId) : null;
+        HtmlNode node = session != null ? session.view().findNode(baseId) : null;
         return TextEditController.isTextField(node) ? node : null;
     }
 
@@ -193,7 +193,7 @@ public class InvisibleInputScreen extends Screen {
         String nextBase = next.baseId();
         boolean nextMultiline = next.node() != null && ElementTraits.isTextarea(next.node().tag);
         String renderId = nextMultiline ? nextBase + "_textarea" : nextBase + "_input";
-        ClientWebManager.getOrCreateSession(sessionId).activateInput(renderId, nextBase);
+        ClientWebManager.getOrCreateSession(sessionId).input().activateInput(renderId, nextBase);
         ClientScreenInteractionManager.openInputScreen(sessionId, next, blockPos);
     }
 
@@ -248,8 +248,8 @@ public class InvisibleInputScreen extends Screen {
 
     private UIEvents.Keyboard dispatchKeyEvent(String type, int keyCode, int modifiers) {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode target = session != null ? session.findNode(baseId) : null;
-        if (target == null && session != null) target = session.rootNode();
+        HtmlNode target = session != null ? session.view().findNode(baseId) : null;
+        if (target == null && session != null) target = session.view().rootNode();
         boolean ctrl = (modifiers & GLFW.GLFW_MOD_CONTROL) != 0;
         boolean shift = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
         boolean alt = (modifiers & GLFW.GLFW_MOD_ALT) != 0;
@@ -273,7 +273,7 @@ public class InvisibleInputScreen extends Screen {
         }
         input().textEdit().release();
         SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session != null) session.setActiveInputId("");
+        if (session != null) session.input().setActiveInputId("");
         super.onClose();
     }
 

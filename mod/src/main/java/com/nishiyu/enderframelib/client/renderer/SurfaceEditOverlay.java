@@ -22,9 +22,9 @@ final class SurfaceEditOverlay {
             session.input().select().overlay(out);
             return out.build();
         }
-        String renderId = session.activeInputId(), baseId = session.activeInputBaseId();
+        String renderId = session.input().activeInputId(), baseId = session.input().activeInputBaseId();
         if (renderId == null || renderId.isEmpty() || baseId == null || baseId.isEmpty()) return DrawOps.EMPTY;
-        SceneLocation field = session.locate(baseId); // 画面の上の位置（スクロール・sticky を足した位置）
+        SceneLocation field = session.view().locate(baseId); // 画面の上の位置（スクロール・sticky を足した位置）
         if (field == null || field.node() == null) return DrawOps.EMPTY;
         if (!TextEditController.isTextField(field.node())) return DrawOps.EMPTY;
         OverlayOps out = new OverlayOps();

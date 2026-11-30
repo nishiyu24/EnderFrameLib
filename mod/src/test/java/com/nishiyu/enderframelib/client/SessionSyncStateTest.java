@@ -48,7 +48,7 @@ public class SessionSyncStateTest {
     }
 
     private static HtmlNode node(String id) {
-        HtmlNode found = session().rootNode().getNodeById(id);
+        HtmlNode found = session().view().rootNode().getNodeById(id);
         assertNotNull(found, "要素 #" + id + " が文書にあること");
         return found;
     }
@@ -58,7 +58,7 @@ public class SessionSyncStateTest {
     void identicalResyncIsSkippedAndChangedResyncIsAdopted() {
         CompoundTag first = syncPacketFor("<p id=\"title\">old</p>", WIDTH, HEIGHT);
         session().applySync(first);
-        HtmlNode documentHandle = session().rootNode();
+        HtmlNode documentHandle = session().view().rootNode();
         HtmlNode title = node("title");
 
         session().applySync(syncPacketFor("<p id=\"title\">old</p>", WIDTH, HEIGHT));
@@ -67,7 +67,7 @@ public class SessionSyncStateTest {
         session().applySync(syncPacketFor("<p id=\"title\">new</p>", WIDTH, HEIGHT));
         assertNotSame(title, node("title"), "違う木は作り直す");
         assertEquals("new", node("title").getTextContent());
-        assertSame(documentHandle, session().rootNode(), "再同期は同じ文書のハンドルへ採用する");
+        assertSame(documentHandle, session().view().rootNode(), "再同期は同じ文書のハンドルへ採用する");
     }
 
     @Test
@@ -114,15 +114,15 @@ public class SessionSyncStateTest {
     void worldSurfacesTakeTheServerSizeAndExplicitScreensKeepTheirOwn() {
         assertFalse(session().isExplicitSize());
         session().applySync(syncPacketFor("<p id=\"a\">x</p>", 640, 360));
-        assertEquals(640, session().rootW());
-        assertEquals(360, session().rootH());
+        assertEquals(640, session().view().rootW());
+        assertEquals(360, session().view().rootH());
 
         ClientWebManager.clearSession(SESSION);
         session().loadLocalHtml("<html><body><p id=\"a\">x</p></body></html>", 320, 200);
         assertTrue(session().isExplicitSize(), "ローカルの HTML を開いた画面は大きさを自分で決める");
         session().applySync(syncPacketFor("<p id=\"a\">y</p>", 640, 360));
-        assertEquals(320, session().rootW(), "サーバーの解像度で上書きしない");
-        assertEquals(200, session().rootH());
+        assertEquals(320, session().view().rootW(), "サーバーの解像度で上書きしない");
+        assertEquals(200, session().view().rootH());
 
         ClientWebManager.clearSession(SESSION);
         session().requestResize(500, 250);

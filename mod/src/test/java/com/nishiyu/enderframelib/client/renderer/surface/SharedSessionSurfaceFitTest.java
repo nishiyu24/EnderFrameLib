@@ -36,8 +36,8 @@ public class SharedSessionSurfaceFitTest {
             SurfaceFit fit = SurfaceGeometry.fit(session, face[0], face[1]);
             SurfaceGeometry content = fit.content();
 
-            assertEquals(320, session.rootW(), "面 " + face[0] + "x" + face[1] + " でセッションの幅が変わらない");
-            assertEquals(240, session.rootH(), "面 " + face[0] + "x" + face[1] + " でセッションの高さが変わらない");
+            assertEquals(320, session.view().rootW(), "面 " + face[0] + "x" + face[1] + " でセッションの幅が変わらない");
+            assertEquals(240, session.view().rootH(), "面 " + face[0] + "x" + face[1] + " でセッションの高さが変わらない");
             assertEquals(320, content.virtualW());
             assertEquals(240, content.virtualH());
             assertEquals(4f / 3f, content.widthBlocks() / content.heightBlocks(), 1e-4f);

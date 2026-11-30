@@ -45,103 +45,107 @@ public class SessionContextCleanupTest {
 
         HtmlNode target = new HtmlNode("button");
         target.attrs.put("id", "target");
-        session.interactionState().setHoveredNode(target);
-        session.interactionState().setActiveNode(target);
-        session.interactionState().setFocusedNode(target, true);
+        session.view().interactionState().setHoveredNode(target);
+        session.view().interactionState().setActiveNode(target);
+        session.view().interactionState().setFocusedNode(target, true);
 
-        session.setActiveInputId("target");
-        session.inputState().draggingId = "target";
-        session.inputState().lastRatio = 0.5f;
-        session.inputState().lastRangeText = "range";
-        session.inputState().lastSentX = 1.0;
-        session.inputState().lastSentY = 2.0;
-        session.inputState().lastEventTime = 3L;
-        session.inputState().hoverX = 4.0;
-        session.inputState().hoverY = 5.0;
-        session.inputState().pressedButton = 1;
-        session.inputState().lastSubmittedId = "target";
-        session.inputState().lastSubmittedText = "submitted";
-        session.inputState().lastSubmitTime = 6L;
-        session.inputState().localInputCache.put("target", "cached");
-        session.inputState().lastClickNode = target;
-        session.inputState().lastClickTime = 7L;
+        session.view().inputState().draggingId = "target";
+        session.view().inputState().lastRatio = 0.5f;
+        session.view().inputState().lastRangeText = "range";
+        session.view().inputState().lastSentX = 1.0;
+        session.view().inputState().lastSentY = 2.0;
+        session.view().inputState().lastEventTime = 3L;
+        session.view().inputState().hoverX = 4.0;
+        session.view().inputState().hoverY = 5.0;
+        session.view().inputState().pressedButton = 1;
+        session.view().inputState().lastSubmittedId = "target";
+        session.view().inputState().lastSubmittedText = "submitted";
+        session.view().inputState().lastSubmitTime = 6L;
+        session.view().inputState().localInputCache.put("target", "cached");
+        session.view().inputState().lastClickNode = target;
+        session.view().inputState().lastClickTime = 7L;
 
         TestItem item = TestItem.builder("target", ElementType.NODE).bounds(0, 0, 10, 10).meta().build();
         session.loadLocalHtml("<div id='target' style='width:10px;height:10px'></div>", 64, 64);
-        assertTrue(session.hasFrame() && !TestItems.of(session).isEmpty(), "文書を組んだシーンと列がある");
-        CssAnimator.stateFor(session.cssAnimations(), item, 0L);
+        assertTrue(session.view().hasFrame() && !TestItems.of(session.view()).isEmpty(), "文書を組んだシーンと列がある");
+        session.input().activateInput("target_input", "target"); // 編集中の入力欄（MOD だけの状態。閉じたらビューのフックで捨てる。M4-4a）
+        session.input().textSelection().startSelection("target", 1);
+        assertEquals("target", session.input().activeInputBaseId());
+        CssAnimator.stateFor(session.view().cssAnimations(), item, 0L);
         session.canvases().put("target", new Canvas2DContext());
         session.scenes().put("target", new WebSceneContext());
 
         int editVersion = session.input().textEdit().version();
 
-        session.env().put("key", "value");
+        session.view().env().put("key", "value");
         session.setEnvLastUpdate(42L);
         session.setEnvUsedKeys(Set.of("key"));
         session.setEnvApplied(Map.of("key", "value"));
 
-        session.subscriptions().add("channel");
-        session.dataBindings().add(new UiPubSub.DataBinding("target", "channel", "path", "textContent"));
-        session.virtualListBindings().add(
+        session.view().subscriptions().add("channel");
+        session.view().dataBindings().add(new UiPubSub.DataBinding("target", "channel", "path", "textContent"));
+        session.view().virtualListBindings().add(
                 new UiPubSub.VirtualListBinding("target", "channel", null, 10, 20));
 
         session.setHudConfig(new WebHudRenderer.HudTemplateConfig());
         session.setLastHudData(Map.of("key", "value"));
         session.setTrackerEntry(new WebHudRenderer.TrackerEntry(new WebHudRenderer.TrackerTemplateConfig(), null));
 
-        session.timers().rafCallbacks().put(1, new UiTimers.RafCallback(1, sessionId, timestamp -> {}));
-        session.timers().timers().put(2, new UiTimers.TimerTask(2, sessionId, () -> {}, 0, 0, false));
+        session.view().timers().rafCallbacks().put(1, new UiTimers.RafCallback(1, sessionId, timestamp -> {}));
+        session.view().timers().timers().put(2, new UiTimers.TimerTask(2, sessionId, () -> {}, 0, 0, false));
 
-        session.markInvalidation(SessionContext.InvalidationLevel.RELAYOUT);
+        session.view().markInvalidation(com.nishiyu.enderframelib.common.EngineView.InvalidationLevel.RELAYOUT);
 
-        session.close();
+        session.view().close();
 
-        assertNull(session.interactionState().hoveredNode(), "ホバー中のノードが残っている");
-        assertNull(session.interactionState().activeNode(), "押下中のノードが残っている");
-        assertNull(session.interactionState().focusedNode(), "フォーカス中のノードが残っている");
-        assertEquals(ElementState.NONE, session.interactionState().stateOf(target), "対話状態フラグが残っている");
-        assertEquals("", session.focusedId());
-        assertEquals("", session.activePressedId());
-        assertEquals("", session.activeInputId());
+        assertNull(session.view().interactionState().hoveredNode(), "ホバー中のノードが残っている");
+        assertNull(session.view().interactionState().activeNode(), "押下中のノードが残っている");
+        assertNull(session.view().interactionState().focusedNode(), "フォーカス中のノードが残っている");
+        assertEquals(ElementState.NONE, session.view().interactionState().stateOf(target), "対話状態フラグが残っている");
+        assertEquals("", session.view().focusedId());
+        assertEquals("", session.view().activePressedId());
+        assertEquals("", session.input().activeInputId());
+        assertEquals("", session.input().activeInputBaseId());
+        assertEquals("", session.input().textSelection().anchorNodeId(), "範囲選択が残っている");
 
-        assertEquals("", session.inputState().draggingId);
-        assertEquals(-1.0f, session.inputState().lastRatio);
-        assertEquals("", session.inputState().lastRangeText);
-        assertEquals(-1.0, session.inputState().lastSentX);
-        assertEquals(-1.0, session.inputState().lastSentY);
-        assertEquals(0L, session.inputState().lastEventTime);
-        assertEquals(-1.0, session.inputState().hoverX);
-        assertEquals(-1.0, session.inputState().hoverY);
-        assertEquals(0, session.inputState().pressedButton);
-        assertEquals("", session.inputState().lastSubmittedId);
-        assertEquals("", session.inputState().lastSubmittedText);
-        assertEquals(0L, session.inputState().lastSubmitTime);
-        assertTrue(session.inputState().localInputCache.isEmpty());
-        assertNull(session.inputState().lastClickNode);
-        assertEquals(0L, session.inputState().lastClickTime);
+        assertEquals("", session.view().inputState().draggingId);
+        assertEquals(-1.0f, session.view().inputState().lastRatio);
+        assertEquals("", session.view().inputState().lastRangeText);
+        assertEquals(-1.0, session.view().inputState().lastSentX);
+        assertEquals(-1.0, session.view().inputState().lastSentY);
+        assertEquals(0L, session.view().inputState().lastEventTime);
+        assertEquals(-1.0, session.view().inputState().hoverX);
+        assertEquals(-1.0, session.view().inputState().hoverY);
+        assertEquals(0, session.view().inputState().pressedButton);
+        assertEquals("", session.view().inputState().lastSubmittedId);
+        assertEquals("", session.view().inputState().lastSubmittedText);
+        assertEquals(0L, session.view().inputState().lastSubmitTime);
+        assertTrue(session.view().inputState().localInputCache.isEmpty());
+        assertNull(session.view().inputState().lastClickNode);
+        assertEquals(0L, session.view().inputState().lastClickTime);
 
-        assertTrue(TestItems.of(session).isEmpty());
-        assertTrue(!session.hasFrame(), "閉じたセッションには描くフレームが無い");
-        assertEquals(SessionContext.InvalidationLevel.NONE, session.invalidationLevel());
-        assertTrue(session.cssAnimations().isEmpty());
+        assertTrue(TestItems.of(session.view()).isEmpty());
+        assertTrue(!session.view().hasFrame(), "閉じたセッションには描くフレームが無い");
+        assertEquals(com.nishiyu.enderframelib.common.EngineView.InvalidationLevel.NONE, session.view().invalidationLevel());
+        assertTrue(session.view().cssAnimations().isEmpty());
         assertTrue(session.canvases().isEmpty());
         assertTrue(session.scenes().isEmpty());
         assertTrue(session.input().textEdit().version() > editVersion, "テキスト欄の編集の状態を捨てる");
 
-        assertTrue(session.env().isEmpty());
+        assertTrue(session.view().env().isEmpty());
         assertEquals(0L, session.envLastUpdate());
         assertNull(session.envUsedKeys());
         assertNull(session.envApplied());
 
-        assertTrue(session.subscriptions().isEmpty());
-        assertTrue(session.dataBindings().isEmpty());
-        assertTrue(session.virtualListBindings().isEmpty());
+        assertTrue(session.view().subscriptions().isEmpty());
+        assertTrue(session.view().dataBindings().isEmpty());
+        assertTrue(session.view().virtualListBindings().isEmpty());
 
         assertNull(session.hudConfig());
         assertNull(session.lastHudData());
         assertNull(session.trackerEntry());
 
-        assertTrue(session.timers().rafCallbacks().isEmpty());
-        assertTrue(session.timers().timers().isEmpty());
+        assertTrue(session.view().timers().rafCallbacks().isEmpty());
+        assertTrue(session.view().timers().timers().isEmpty());
     }
 }

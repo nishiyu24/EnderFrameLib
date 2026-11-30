@@ -20,7 +20,7 @@ import java.util.List;
 /**
  * セッションを面に描く唯一の入口。画面・コンテナ画面・HUD・ビルボード・ブロック・ホログラム・アイテム・地図の
  * どのホストも、姿勢（{@code PoseStack}）を作ってここを呼ぶだけで、同期の確認・空の判定・ホバーの取得・
- * 描画の指定の組み立ては 1 か所にある。描くのはビューのフレームの値（{@code UiView#renderFrame}。M3b-4c-2b-1 で表示項目の列を受け取る口を削除）。置き場所の違いは姿勢と大きさ、描き方の違いは {@link SurfaceStyle}。
+ * 描画の指定の組み立ては 1 か所にある。描くのはビューのフレームの値（{@code EngineView#renderFrame}。M3b-4c-2b-1 で表示項目の列を受け取る口を削除）。置き場所の違いは姿勢と大きさ、描き方の違いは {@link SurfaceStyle}。
  * 描くのはコアの描画（{@link MinecraftHostSurface}）だけ（M3a で MOD の旧レンダラを撤去した）。
  */
 public final class SurfaceRenderer {
@@ -53,7 +53,7 @@ public final class SurfaceRenderer {
         if (style.lodActive()) return drawLod(style.lodColor(), widthBlocks, heightBlocks, poseStack, buffer);
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null) return false;
-        RenderFrame frame = session.renderFrame(null, style.exclude(), Util.getMillis());
+        RenderFrame frame = session.view().renderFrame(null, style.exclude(), Util.getMillis());
         return paint(sessionId, frame, widthBlocks, heightBlocks, style, poseStack, buffer);
     }
 

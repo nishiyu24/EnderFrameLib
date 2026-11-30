@@ -132,10 +132,10 @@ public class SurfaceStateTest {
 
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session);
-        assertEquals(640, session.rootW());
-        assertEquals(360, session.rootH());
+        assertEquals(640, session.view().rootW());
+        assertEquals(360, session.view().rootH());
         assertTrue(session.isHeadlessState());
-        assertEquals("shown", session.rootNode().getElementById("v").getTextContent());
+        assertEquals("shown", session.view().rootNode().getElementById("v").getTextContent());
     }
 
     @Test
@@ -147,7 +147,7 @@ public class SurfaceStateTest {
         EnderFrameClientInit.handleOpenUiPacket(TEMPLATE_ID, INSTANCE_ID, initial, 320, 180);
 
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
-        assertEquals(320, session.rootW());
-        assertEquals("shown", session.rootNode().getElementById("v").getTextContent());
+        assertEquals(320, session.view().rootW());
+        assertEquals("shown", session.view().rootNode().getElementById("v").getTextContent());
     }
 }

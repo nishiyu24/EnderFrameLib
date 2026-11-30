@@ -98,7 +98,7 @@ public class ClientMultiViewerDomSyncTest {
         EnderFrameClientInit.applyCompoundTagToStore(aliceSession.stateStore(), aliceOpenPkt.initialState());
         aliceSession.stateStore().syncToDom();
 
-        HtmlNode aliceRoot = aliceSession.rootNode();
+        HtmlNode aliceRoot = aliceSession.view().rootNode();
         assertNotNull(aliceRoot);
         assertEquals("0.3", aliceRoot.getElementById("progress-val").getTextContent());
 
@@ -127,12 +127,12 @@ public class ClientMultiViewerDomSyncTest {
         EnderFrameClientInit.applyCompoundTagToStore(bobSession.stateStore(), bobOpenPkt.initialState());
         bobSession.stateStore().syncToDom();
 
-        HtmlNode bobRoot = bobSession.rootNode();
+        HtmlNode bobRoot = bobSession.view().rootNode();
         assertNotNull(bobRoot);
         assertEquals("0.3", bobRoot.getElementById("progress-val").getTextContent());
 
         // ★ 検証: Alice の DOM インスタンスとローカル入力状態が完全に維持されていること！
-        assertSame(aliceOriginalDoc, aliceSession.rootNode(), "Alice の DOM 木は再生成されず同一オブジェクトであること");
+        assertSame(aliceOriginalDoc, aliceSession.view().rootNode(), "Alice の DOM 木は再生成されず同一オブジェクトであること");
         assertEquals("Alice-Private-Note", aliceInput.getAttribute("value"), "Alice の入力値が白紙化されていないこと");
 
         // --- 4. 機械が tick 稼働（進捗 0.3 -> 0.7） ---
@@ -161,8 +161,8 @@ public class ClientMultiViewerDomSyncTest {
         // Alice のローカル入力も破壊されていないこと
         assertEquals("Alice-Private-Note", aliceInput.getAttribute("value"));
 
-        aliceSession.close();
-        bobSession.close();
+        aliceSession.view().close();
+        bobSession.view().close();
         serverState.close();
     }
 }

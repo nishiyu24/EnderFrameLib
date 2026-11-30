@@ -74,9 +74,9 @@ public final class UiEventFixture implements AutoCloseable {
         // セッション自身のフレーム（ビューの既定の経路）で組む。箱の木・表示リストを外で作って差し込まない
         SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
         session.loadLocalHtml(html, WIDTH, HEIGHT);
-        session.flushInvalidation();
-        document = session.document();
-        elements = com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session)); // 座標を測る用（親相対を絶対へ）
+        session.view().flushInvalidation();
+        document = session.view().document();
+        elements = com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session.view())); // 座標を測る用（親相対を絶対へ）
     }
 
     public HtmlNode node(String id) {

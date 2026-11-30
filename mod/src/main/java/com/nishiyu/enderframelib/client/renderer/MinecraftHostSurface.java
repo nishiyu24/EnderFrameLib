@@ -176,7 +176,7 @@ public final class MinecraftHostSurface {
     private static void drawTooltip(PaintRequest pass, PreparedFrame prepared, com.nishiyu.enderframelib.client.SessionContext view, int w, int h) {
         String hovered = pass.hoveredId();
         if (view == null || hovered == null || hovered.isEmpty()) return;
-        com.nishiyu.enderframelib.core.paint.scene.SceneLocation loc = view.locate(hovered);
+        com.nishiyu.enderframelib.core.paint.scene.SceneLocation loc = view.view().locate(hovered);
         if (loc == null) return;
         RenderFrame f = prepared.frame();
         if (f.exclude() != null && f.scene() != null && f.exclude().nodesIn(f.scene().scene()).contains(loc.nodeId())) return;

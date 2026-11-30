@@ -166,7 +166,7 @@ public class ClientLocalEnvProvider {
 
         session.setEnvApplied(currentEnv);
         if (Bindings.applyLocalVariables(templateRoot, virtualRoot, currentEnv)) {
-            session.requestRender();
+            session.view().requestRender();
         }
     }
 }

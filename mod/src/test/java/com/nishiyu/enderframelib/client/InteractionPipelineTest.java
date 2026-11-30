@@ -103,21 +103,21 @@ public class InteractionPipelineTest {
         root.children.add(targetBtn);
 
         // targetBtn にキーボードフォーカスを当てる
-        session.interactionState().setFocusedNode(targetBtn, true);
+        session.view().interactionState().setFocusedNode(targetBtn, true);
 
         // 1. SessionContext のフォーカス基底 ID
-        assertEquals("targetBtn", session.focusedId());
+        assertEquals("targetBtn", session.view().focusedId());
 
         // 2. InteractionState のフラグ整合
-        var state = session.interactionState().stateOf(targetBtn);
+        var state = session.view().interactionState().stateOf(targetBtn);
         assertTrue(state.focus(), ":focus フラグが有効であること");
         assertTrue(state.focusVisible(), ":focus-visible フラグが有効であること");
 
         // フォーカスを解除
-        session.interactionState().setFocusedNode(null, false);
+        session.view().interactionState().setFocusedNode(null, false);
 
-        assertEquals("", session.focusedId());
-        var stateCleared = session.interactionState().stateOf(targetBtn);
+        assertEquals("", session.view().focusedId());
+        var stateCleared = session.view().interactionState().stateOf(targetBtn);
         assertFalse(stateCleared.focus(), ":focus フラグが解除されていること");
         assertFalse(stateCleared.focusVisible(), ":focus-visible フラグが解除されていること");
     }
@@ -129,31 +129,31 @@ public class InteractionPipelineTest {
 
         session.loadLocalHtml("<html><body style=\"margin:0\"><div id=\"scrollBox\" style=\"width:100px;height:100px;overflow:auto;\">"
                 + "<div style=\"height:300px;\"></div></div></body></html>", 100, 100);
-        session.flushInvalidation();
-        HtmlNode containerNode = session.document().root.getElementById("scrollBox");
+        session.view().flushInvalidation();
+        HtmlNode containerNode = session.view().document().root.getElementById("scrollBox");
 
-        TestBoxes.Box box = TestBoxes.byNode(TestBoxes.root(session), containerNode);
+        TestBoxes.Box box = TestBoxes.byNode(TestBoxes.root(session.view()), containerNode);
         assertNotNull(box);
         assertEquals(100f, box.w(), 0.01f);
         assertEquals(100f, box.h(), 0.01f);
         assertEquals(300f, box.scrollHeight(), 0.01f);
 
-        SceneHit trackHit = session.hitTest(95, 50);
+        SceneHit trackHit = session.view().hitTest(95, 50);
         assertNotNull(trackHit);
         assertEquals("_sb_vt", trackHit.scrollbarPart());
 
         // トラックの中央 (y = 50) をクリック -> 約 50% のスクロール位置 (約 100px) にジャンプ
-        boolean clickHandled = session.handleScrollbarClick(trackHit, 95, 50);
+        boolean clickHandled = session.input().scrolling().trackClick(trackHit, 95, 50);
         assertTrue(clickHandled, "トラッククリックが処理されること");
 
-        float scrollY = session.scrollState().getScrollY(containerNode);
+        float scrollY = session.view().scrollState().getScrollY(containerNode);
         assertTrue(scrollY >= 80 && scrollY <= 120, "スクロール位置が中央付近にジャンプすること: " + scrollY);
 
         // サムのドラッグで最下部 (y = 100) へドラッグ
-        boolean dragHandled = session.handleScrollbarDrag("scrollBox", SessionContext.SB_V_THUMB, 94, 100);
+        boolean dragHandled = session.input().scrolling().drag("scrollBox", com.nishiyu.enderframelib.common.ScrollInput.SB_V_THUMB, 94, 100);
         assertTrue(dragHandled, "サムドラッグが処理されること");
 
-        float scrollYMax = session.scrollState().getScrollY(containerNode);
+        float scrollYMax = session.view().scrollState().getScrollY(containerNode);
         assertEquals(200f, scrollYMax, 1.0f, "最下部ドラッグで最大スクロール量 (200px) になること");
     }
 

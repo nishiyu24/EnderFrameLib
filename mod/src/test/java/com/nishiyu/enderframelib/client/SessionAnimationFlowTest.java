@@ -31,9 +31,9 @@ public class SessionAnimationFlowTest {
     }
 
     private static float widthOf(SessionContext session, String id) {
-        HtmlNode node = session.rootNode().getNodeById(id);
+        HtmlNode node = session.view().rootNode().getNodeById(id);
         assertNotNull(node);
-        TestBoxes.Box box = find(TestBoxes.root(session), node);
+        TestBoxes.Box box = find(TestBoxes.root(session.view()), node);
         assertNotNull(box);
         return box.w();
     }
@@ -53,12 +53,12 @@ public class SessionAnimationFlowTest {
                 + " #box.wide{width:300px}</style><div id=\"box\">x</div>";
         SessionContext session = ClientWebManager.getOrCreateSession(SESSION_ID);
         session.loadLocalHtml(html, 640, 480);
-        session.flushInvalidation();
+        session.view().flushInvalidation();
         assertEquals(100f, widthOf(session, "box"));
 
-        session.rootNode().getNodeById("box").setAttribute("class", "wide");
-        session.requestRestyle();
-        session.flushInvalidation();
+        session.view().rootNode().getNodeById("box").setAttribute("class", "wide");
+        session.view().requestRestyle();
+        session.view().flushInvalidation();
         float started = widthOf(session, "box");
         assertTrue(started >= 100f && started < 300f, "始まった直後は途中の値: " + started);
 
@@ -68,7 +68,7 @@ public class SessionAnimationFlowTest {
         while (System.currentTimeMillis() < deadline && widthOf(session, "box") < 300f) {
             assertTrue(ClientWebManager.hasPendingRenders(), "動いている間は次のフレームが予約されている");
             Thread.sleep(25);
-            session.flushInvalidation();
+            session.view().flushInvalidation();
             float w = widthOf(session, "box");
             assertTrue(w >= previous, "幅が戻った: " + previous + " → " + w);
             grew |= w > previous;
@@ -77,8 +77,8 @@ public class SessionAnimationFlowTest {
         assertTrue(grew, "フレームごとに値が進んでいない");
         assertEquals(300f, widthOf(session, "box"), "終わると目標値");
 
-        session.flushInvalidation();
+        session.view().flushInvalidation();
         assertEquals(300f, widthOf(session, "box"));
-        assertFalse(session.interactionState().animator().isRunning(System.currentTimeMillis()));
+        assertFalse(session.view().interactionState().animator().isRunning(System.currentTimeMillis()));
     }
 }

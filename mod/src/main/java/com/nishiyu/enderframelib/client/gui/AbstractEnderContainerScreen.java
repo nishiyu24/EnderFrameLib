@@ -191,7 +191,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     /** 読み込み済みの文書があれば大きさだけを変えて true。無ければ false（通常の読み込みに任せる）。 */
     private boolean resizeWebUI() {
         SessionContext session = ClientWebManager.getSession(this.sessionId);
-        if (session == null || session.document() == null) return false;
+        if (session == null || session.view().document() == null) return false;
         updateViewportTransform();
         session.requestResize(this.virtualWidth, this.virtualHeight);
         syncVanillaSlotsToDom();
@@ -214,7 +214,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
             session.setServerManaged(false);
             session.setHeadlessState(true);
 
-            if (forceReload || session.document() == null) {
+            if (forceReload || session.view().document() == null) {
                 com.nishiyu.enderframelib.client.template.ParsedTemplate template = ClientTemplateManager.getTemplate(this.templateId);
                 if (template != null) {
                     com.nishiyu.enderframelib.common.Document doc = template.instantiate(this.virtualWidth, this.virtualHeight);
@@ -271,7 +271,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         }
         if (!idStr.isEmpty()) {
             SessionContext session = ClientWebManager.getSession(sessionId);
-            HtmlNode node = session != null ? session.findNode(elementId) : null;
+            HtmlNode node = session != null ? session.view().findNode(elementId) : null;
             if (node != null && node.attrs.containsKey("data-model")) {
                 this.state.set(node.attrs.get("data-model").trim(), idStr);
             }
@@ -307,7 +307,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     protected void syncVanillaSlotsToDom() {
         if (this.menu == null || this.menu.slots.isEmpty()) return;
         SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode vRoot = session != null ? session.rootNode() : null;
+        HtmlNode vRoot = session != null ? session.view().rootNode() : null;
         if (vRoot == null) return;
 
         Map<Integer, HtmlNode> slotNodes = new HashMap<>();
@@ -320,7 +320,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
             Slot slot = this.menu.slots.get(slotIdx);
             HtmlNode node = entry.getValue();
-            com.nishiyu.enderframelib.core.paint.scene.SceneLocation anchor = session.locate(node);
+            com.nishiyu.enderframelib.core.paint.scene.SceneLocation anchor = session.view().locate(node);
 
             if (anchor != null && anchor.w() > 0 && anchor.h() > 0 && isNodeVisibleInDom(node)) {
                 int targetX = Math.round(anchor.x() + (anchor.w() - 16.0f) / 2.0f);
@@ -413,7 +413,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
         var uiSession = ClientWebManager.getSession(sessionId);
         // 描くのはビューのフレームの値（SurfaceRenderer が組む。M3b-4c-2b-1）
-        if (uiSession != null && uiSession.hasFrame()) {
+        if (uiSession != null && uiSession.view().hasFrame()) {
             PoseStack poseStack = guiGraphics.pose();
             poseStack.pushPose();
             poseStack.translate(this.leftPos, this.topPos, 0);

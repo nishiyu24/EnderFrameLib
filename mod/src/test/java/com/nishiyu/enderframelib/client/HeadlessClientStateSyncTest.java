@@ -76,7 +76,7 @@ public class HeadlessClientStateSyncTest {
         assertTrue(session.isHeadlessState(), "HeadlessState フラグが true であること");
         assertFalse(session.isServerManaged(), "Headless State では DOM はクライアントローカルであること");
 
-        HtmlNode root = session.rootNode();
+        HtmlNode root = session.view().rootNode();
         assertNotNull(root, "DOM ツリーが展開されていること");
 
         // 初期 State のバインディングを検証
@@ -110,7 +110,7 @@ public class HeadlessClientStateSyncTest {
 
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session);
-        HtmlNode progressNode = session.rootNode().getElementById("progress-val");
+        HtmlNode progressNode = session.view().rootNode().getElementById("progress-val");
         assertEquals("0.0", progressNode.getTextContent());
 
         // 2. 稼働中の差分更新（progress と energy のみが変更）
@@ -124,8 +124,8 @@ public class HeadlessClientStateSyncTest {
 
         // DOM が更新されていることを検証
         assertEquals("0.65", progressNode.getTextContent());
-        assertEquals("Energy: 45000", session.rootNode().getElementById("energy-val").getTextContent());
-        assertEquals("Working", session.rootNode().getElementById("machine-status").getTextContent());
+        assertEquals("Energy: 45000", session.view().rootNode().getElementById("energy-val").getTextContent());
+        assertEquals("Working", session.view().rootNode().getElementById("machine-status").getTextContent());
 
         // ReactiveStateStore の値も整合していること
         assertEquals("0.65", session.stateStore().get("progress"));
@@ -187,6 +187,6 @@ public class HeadlessClientStateSyncTest {
     }
 
     private static TestItem item(SessionContext session, String id) {
-        return com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session)).stream().filter(i -> id.equals(i.id())).findFirst().orElseThrow();
+        return com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session.view())).stream().filter(i -> id.equals(i.id())).findFirst().orElseThrow();
     }
 }

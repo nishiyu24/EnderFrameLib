@@ -329,11 +329,10 @@ public class EnderFrameClientInit {
         session.setHeadlessState(true);
         boolean surface = surfaceWidth > 0 && surfaceHeight > 0;
         if (surface) {
-            session.setRootW(surfaceWidth);
-            session.setRootH(surfaceHeight);
+            session.view().setRootSize(surfaceWidth, surfaceHeight);
         }
 
-        com.nishiyu.enderframelib.common.Document doc = template.instantiate(session.rootW(), session.rootH());
+        com.nishiyu.enderframelib.common.Document doc = template.instantiate(session.view().rootW(), session.view().rootH());
         session.loadTemplateDocument(doc);
 
         ReactiveStateStore store = session.stateStore();
@@ -352,7 +351,7 @@ public class EnderFrameClientInit {
                         return;
                     }
                     AbstractEnderScreen newScreen = new AbstractEnderScreen(
-                            Component.literal("EnderFrame UI"), instanceId, session.rootW(), session.rootH()) {
+                            Component.literal("EnderFrame UI"), instanceId, session.view().rootW(), session.view().rootH()) {
                         @Override
                         protected String buildInitialHtml() {
                             return null;
@@ -495,7 +494,7 @@ public class EnderFrameClientInit {
             public Document document() {
                 SessionContext session = ClientWebManager.getSession(id);
                 if (session == null) throw new IllegalStateException("client session is closed: " + id);
-                return session.domDocument();
+                return session.view().domDocument();
             }
 
             @Override

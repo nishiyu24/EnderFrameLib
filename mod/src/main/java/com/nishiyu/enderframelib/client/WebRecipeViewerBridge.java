@@ -51,7 +51,7 @@ public class WebRecipeViewerBridge {
 
         String sessionId = screen.getWebSessionId();
         SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode vRoot = session != null ? session.rootNode() : null;
+        HtmlNode vRoot = session != null ? session.view().rootNode() : null;
         if (vRoot == null) {
             zones.add(screen.getWebViewportBounds());
             return zones;
@@ -65,7 +65,7 @@ public class WebRecipeViewerBridge {
             return zones;
         }
 
-        SceneQuery.forEachElement(session.scene(), session.dynamicState(), loc -> {
+        SceneQuery.forEachElement(session.view().scene(), session.view().dynamicState(), loc -> {
             if (!loc.anonymous() && !loc.displayNone() && loc.node() != null
                     && explicitExcludeIds.contains(loc.node().getId()) && loc.w() > 0 && loc.h() > 0) {
                 zones.add(screen.toScreenRect(Math.round(loc.x()), Math.round(loc.y()), Math.round(loc.w()), Math.round(loc.h())));
@@ -104,9 +104,9 @@ public class WebRecipeViewerBridge {
 
         String sessionId = screen.getWebSessionId();
         SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session == null || session.rootNode() == null) return targets;
+        if (session == null || session.view().rootNode() == null) return targets;
 
-        SceneQuery.forEachElement(session.scene(), session.dynamicState(), loc -> {
+        SceneQuery.forEachElement(session.view().scene(), session.view().dynamicState(), loc -> {
             HtmlNode domNode = loc.node();
             if (loc.anonymous() || loc.displayNone() || domNode == null || loc.w() <= 0 || loc.h() <= 0) return;
 
@@ -129,7 +129,7 @@ public class WebRecipeViewerBridge {
     public static Object resolveIngredientAt(String sessionId, double webX, double webY) {
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null) return null;
-        SceneHit hit = session.hitTest(webX, webY);
+        SceneHit hit = session.view().hitTest(webX, webY);
         if (hit == null) return null;
 
         HtmlNode hitNode = hit.node();
@@ -144,7 +144,7 @@ public class WebRecipeViewerBridge {
             }
         }
 
-        HtmlNode domNode = hitNode != null ? hitNode : session.findNode(hit.baseId());
+        HtmlNode domNode = hitNode != null ? hitNode : session.view().findNode(hit.baseId());
         while (domNode != null) {
             if (domNode.attrs.containsKey("data-item")) {
                 ItemStack stack = parseItemSpec(domNode.attrs.get("data-item"));

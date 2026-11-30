@@ -28,19 +28,19 @@ public class ClientPubSubManager {
     }
 
     public static void requestSubscribe(String sessionId, String channel) {
-        CORE.requestSubscribe(ClientWebManager.getOrCreateSession(sessionId), channel);
+        CORE.requestSubscribe(ClientWebManager.getOrCreateSession(sessionId).view(), channel);
     }
 
     public static void registerDataBinding(String sessionId, String targetId, String channel, String path, String targetAttr) {
-        CORE.registerDataBinding(ClientWebManager.getOrCreateSession(sessionId), targetId, channel, path, targetAttr);
+        CORE.registerDataBinding(ClientWebManager.getOrCreateSession(sessionId).view(), targetId, channel, path, targetAttr);
     }
 
     public static void registerVirtualList(String sessionId, String targetId, String channel, String templateHtml, int itemW, int itemH) {
-        CORE.registerVirtualList(ClientWebManager.getOrCreateSession(sessionId), targetId, channel, templateHtml, itemW, itemH);
+        CORE.registerVirtualList(ClientWebManager.getOrCreateSession(sessionId).view(), targetId, channel, templateHtml, itemW, itemH);
     }
 
     public static void registerVirtualList(String sessionId, String targetId, String channel, HtmlNode templateNode, int itemW, int itemH) {
-        CORE.registerVirtualList(ClientWebManager.getOrCreateSession(sessionId), targetId, channel, templateNode, itemW, itemH);
+        CORE.registerVirtualList(ClientWebManager.getOrCreateSession(sessionId).view(), targetId, channel, templateNode, itemW, itemH);
     }
 
     /** チャンネルごとの更新リスナーを登録する（S11: ar_sync などの予約チャンネル処理向け）。 */
@@ -61,6 +61,6 @@ public class ClientPubSubManager {
     }
 
     public static void onReceiveUpdate(String channel, boolean isFull, Map<String, Object> diffData) {
-        CORE.onReceiveUpdate(channel, isFull, diffData, ClientWebManager.sessions());
+        CORE.onReceiveUpdate(channel, isFull, diffData, ClientWebManager.sessions().stream().map(SessionContext::view).toList());
     }
 }

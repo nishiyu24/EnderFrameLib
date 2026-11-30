@@ -161,7 +161,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
     /** 読み込み済みの文書があれば大きさだけを変えて true。無ければ false（通常の読み込みに任せる）。 */
     private boolean resizeWebUI() {
         SessionContext session = ClientWebManager.getSession(this.sessionId);
-        if (session == null || session.document() == null) return false;
+        if (session == null || session.view().document() == null) return false;
         updateViewportTransform();
         session.requestResize(this.virtualWidth, this.virtualHeight);
         return true;
@@ -269,7 +269,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
 
         var uiSession = ClientWebManager.getSession(sessionId);
         // 描くのはビューのフレームの値（SurfaceRenderer が組む。M3b-4c-2b-1）
-        if (uiSession != null && uiSession.hasFrame()) {
+        if (uiSession != null && uiSession.view().hasFrame()) {
             PoseStack poseStack = guiGraphics.pose();
             poseStack.pushPose();
             poseStack.translate(offsetX, offsetY, 0);

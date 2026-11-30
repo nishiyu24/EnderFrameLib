@@ -25,23 +25,23 @@ class SurfaceEditOverlayTest {
             session.loadLocalHtml("<html><body style='margin:0'><div id='box' style='width:200px;height:80px;overflow:auto'>"
                     + "<div style='height:40px'></div><input id='f' value='hello' style='width:120px;height:24px'>"
                     + "<div style='height:300px'></div></div></body></html>", 300, 200);
-            session.flushInvalidation();
-            session.activateInput("f_input", "f");
+            session.view().flushInvalidation();
+            session.input().activateInput("f_input", "f");
 
-            SceneLocation field = session.locate("f");
+            SceneLocation field = session.view().locate("f");
             assertNotNull(field, "欄がシーンにある");
             TestItem caret = caretOf(session);
             assertTrue(caret.x() >= field.x() && caret.x() <= field.x() + field.w(), "キャレットは欄の横の範囲に: " + caret);
             assertTrue(caret.y() >= field.y() && caret.y() + caret.height() <= field.y() + field.h() + 1, "キャレットは欄の縦の範囲に: " + caret);
 
-            HtmlNode box = session.document().root.getElementById("box");
-            session.scrollState().setScroll(box, 0f, 30f);
-            session.flushInvalidation();
+            HtmlNode box = session.view().document().root.getElementById("box");
+            session.view().scrollState().setScroll(box, 0f, 30f);
+            session.view().flushInvalidation();
             TestItem scrolled = caretOf(session);
             assertEquals(caret.x(), scrolled.x(), "横には動かない");
             assertEquals(caret.y() - 30, scrolled.y(), 1, "コンテナのスクロールの分だけ上へ動く");
         } finally {
-            session.close();
+            session.view().close();
         }
     }
 

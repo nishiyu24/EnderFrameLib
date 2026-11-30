@@ -13,8 +13,7 @@ public class HologramPickTest {
 
     private static SessionContext session() {
         SessionContext s = new SessionContext("holo");
-        s.setRootW(640);
-        s.setRootH(360);
+        s.view().setRootSize(640, 360);
         return s;
     }
 

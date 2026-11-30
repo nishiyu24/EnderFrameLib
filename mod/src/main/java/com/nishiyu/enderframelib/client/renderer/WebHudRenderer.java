@@ -220,8 +220,8 @@ public class WebHudRenderer {
         int virtualWidth = (int) (VIRTUAL_HEIGHT * ((float) screenWidth / screenHeight));
 
         SessionContext session = ClientWebManager.getSession(screenKey);
-        if (session != null && (session.rootW() != virtualWidth || session.rootH() != virtualHeight)) {
-            session.recomputeLayout(virtualWidth, virtualHeight);
+        if (session != null && (session.view().rootW() != virtualWidth || session.view().rootH() != virtualHeight)) {
+            session.view().recomputeLayout(virtualWidth, virtualHeight);
         }
 
         lastSentWidth = virtualWidth;
@@ -233,7 +233,7 @@ public class WebHudRenderer {
         HudTemplateConfig config = session != null ? session.hudConfig() : null;
         if (config == null || config.templateRoot == null) return;
 
-        HtmlNode vRoot = session.rootNode();
+        HtmlNode vRoot = session.view().rootNode();
         if (vRoot == null) return;
 
         HtmlNode containerNode = vRoot.getElementById(config.containerId);
@@ -260,12 +260,12 @@ public class WebHudRenderer {
                 containerNode.children.add(child);
             }
         }
-        session.requestRender();
+        session.view().requestRender();
     }
 
     private static void renderHudElements(PoseStack poseStack, Minecraft mc, String screenKey) {
         SessionContext session = ClientWebManager.getSession(screenKey);
-        if (session == null || !session.hasFrame()) return;
+        if (session == null || !session.view().hasFrame()) return;
         // data-mount-entity の要素は HUD に描かない（SurfaceStyle#hud の除く節。省くのは自分を塗る部品だけで、節〔子の原点・層〕は残す。
         // 列を絞らずフレームの値で省くので、静止したフレームは描画器が前の画素を使い回せる。M3b-4c-2b-1）
 
@@ -376,7 +376,7 @@ public class WebHudRenderer {
 
     private static void buildTrackerLayout(HtmlNode instanceNode, String screenKey, TrackerCache cache) {
         SessionContext session = ClientWebManager.getSession(screenKey);
-        com.nishiyu.enderframelib.common.Document doc = session != null ? session.document() : null;
+        com.nishiyu.enderframelib.common.Document doc = session != null ? session.view().document() : null;
         if (doc == null) return;
 
         com.nishiyu.enderframelib.common.FrameRender.Frame frame = com.nishiyu.enderframelib.common.FrameRender.subtree(

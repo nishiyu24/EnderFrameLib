@@ -327,7 +327,7 @@ public class WebMediaManager {
      */
     private static List<SceneVideo> elementsOf(String sessionId) {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session != null) return session.videos(); // 動画の指定だけを読むので、列を組まずにシーンの命令から（M3b-4c-2b-2b）
+        if (session != null) return session.view().videos(); // 動画の指定だけを読むので、列を組まずにシーンの命令から（M3b-4c-2b-2b）
         ClientWebManager.processRenderQueue();
         return List.of();
     }

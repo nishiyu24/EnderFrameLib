@@ -247,8 +247,8 @@ public class UiEventPipelineTest {
         record(node("one"), "one", "focusin", "focus", "blur", "focusout");
         record(node("two"), "two", "focusin", "focus");
 
-        ClientWebManager.getOrCreateSession(SESSION).setFocusedElement("one", true);
-        ClientWebManager.getOrCreateSession(SESSION).setFocusedElement("two", true);
+        ClientWebManager.getOrCreateSession(SESSION).view().edits().focus("one", true);
+        ClientWebManager.getOrCreateSession(SESSION).view().edits().focus("two", true);
 
         assertEquals(List.of(
                 "one:focusin", "one:focus", "action:onfocus=focusedOne@one[]",

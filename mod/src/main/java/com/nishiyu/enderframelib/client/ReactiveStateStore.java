@@ -15,7 +15,7 @@ import java.util.Set;
 public class ReactiveStateStore extends UiStateStore {
 
     public ReactiveStateStore(String sessionId) {
-        super(sessionId, () -> ClientWebManager.getSession(sessionId));
+        super(sessionId, () -> { SessionContext s = ClientWebManager.getSession(sessionId); return s != null ? s.view() : null; });
     }
 
     // ------------------------------------------------------------------

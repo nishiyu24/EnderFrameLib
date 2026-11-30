@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.common.InputSessionState;
 import net.neoforged.neoforge.client.event.InputEvent;
 import java.util.concurrent.atomic.AtomicInteger;
 import com.nishiyu.enderframelib.EnderFrameLib;
@@ -218,11 +219,11 @@ public class ClientScreenInteractionManager {
                     SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
                     String baseId = clickedHit.baseId();
                     String renderId = ElementTraits.isTextarea(clickedNode.tag) ? baseId + "_textarea" : baseId + "_input";
-                    session.activateInput(renderId, baseId);
+                    session.input().activateInput(renderId, baseId);
                     openInputScreen(sessionId, clickedHit, hit.masterPos());
                 } else {
                     SessionContext session = ClientWebManager.getSession(sessionId);
-                    if (session != null) session.setActiveInputId("");
+                    if (session != null) session.input().setActiveInputId("");
                 }
             } else if (isMouseDown) {
                 handleDrag(sessionId, hit.pixelX(), hit.pixelY());
@@ -323,7 +324,7 @@ public class ClientScreenInteractionManager {
 
     public static void ensureSynced(String sessionId) {
         SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
-        if (session.document() == null && session.shouldRequestSync()) {
+        if (session.view().document() == null && session.shouldRequestSync()) {
             sendToServer(new WebActionC2SPacket(sessionId, "request_sync", new CompoundTag()));
         }
     }
@@ -355,7 +356,7 @@ public class ClientScreenInteractionManager {
 
     private static void cycleSelectOption(String sessionId, String baseId) {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode selectNode = session != null ? session.findNode(baseId) : null;
+        HtmlNode selectNode = session != null ? session.view().findNode(baseId) : null;
         if (selectNode == null) return;
 
         List<String> values = new ArrayList<>();
@@ -373,7 +374,7 @@ public class ClientScreenInteractionManager {
 
         submitInput(sessionId, baseId, nextVal);
         SessionContext updated = ClientWebManager.getSession(sessionId);
-        if (updated != null) updated.updateNodeAttributeLocally(baseId, "value", nextVal, false);
+        if (updated != null) updated.view().edits().attribute(baseId, "value", nextVal, false);
     }
 
     public static SceneHit handleClick(String sessionId, double pixelX, double pixelY) {
@@ -407,7 +408,7 @@ public class ClientScreenInteractionManager {
     }
 
     public static void handleRelease(String sessionId) {
-        SessionContext.InputSessionState state = ClientWebManager.getOrCreateSession(sessionId).inputState();
+        InputSessionState state = ClientWebManager.getOrCreateSession(sessionId).view().inputState();
         handleRelease(sessionId, state.hoverX, state.hoverY, state.pressedButton, true);
     }
 

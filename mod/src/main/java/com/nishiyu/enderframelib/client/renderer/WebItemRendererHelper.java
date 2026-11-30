@@ -64,8 +64,8 @@ public class WebItemRendererHelper {
         // 画面の大きさはセッションを読み込んだときの解像度。仕様の解像度は、セッションがまだ無いときの代わり
         String sessionId = ClientScreenInteractionManager.getSessionIdFromItem(stack);
         SessionContext session = sessionId != null ? ClientWebManager.getSession(sessionId) : null;
-        float aspect = session != null && session.rootW() > 0
-                ? (float) session.rootH() / session.rootW()
+        float aspect = session != null && session.view().rootW() > 0
+                ? (float) session.view().rootH() / session.view().rootW()
                 : (float) spec.virtualHeight() / spec.virtualWidth();
         float[] origin = spec.origin(displayContext, aspect);
         renderWebOnItem(stack, displayContext, poseStack, buffer, packedLight, packedOverlay,
@@ -92,9 +92,9 @@ public class WebItemRendererHelper {
 
         SessionContext session = SurfaceRenderer.open(sessionId);
         // レイアウトの画面サイズはセッションを読み込んだときの解像度。渡された解像度は、セッションがまだ無いときだけ使う
-        int layoutW = session != null ? session.rootW() : virtualWidth;
-        int layoutH = session != null ? session.rootH() : virtualHeight;
-        if (session == null || !session.hasFrame()) return;
+        int layoutW = session != null ? session.view().rootW() : virtualWidth;
+        int layoutH = session != null ? session.view().rootH() : virtualHeight;
+        if (session == null || !session.view().hasFrame()) return;
 
         poseStack.pushPose();
         poseStack.translate(screenOriginX, screenOriginY, screenOriginZ);
@@ -148,11 +148,11 @@ public class WebItemRendererHelper {
         if (!ClientScreenInteractionManager.isItemInRange(mc, stack)) return;
 
         SessionContext session = SurfaceRenderer.open(sessionId);
-        if (session == null || session.rootW() <= 0 || session.rootH() <= 0) return;
-        if (!session.hasFrame()) return;
+        if (session == null || session.view().rootW() <= 0 || session.view().rootH() <= 0) return;
+        if (!session.view().hasFrame()) return;
 
-        int layoutW = session.rootW();
-        int layoutH = session.rootH();
+        int layoutW = session.view().rootW();
+        int layoutH = session.view().rootH();
         float aspect = (float) layoutH / layoutW;
         float physicalWidth = spec.widthBlocks();
         float[] origin = spec.origin(ItemDisplayContext.NONE, aspect);

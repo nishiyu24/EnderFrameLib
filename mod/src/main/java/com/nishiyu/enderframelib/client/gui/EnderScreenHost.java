@@ -84,17 +84,17 @@ public interface EnderScreenHost {
 
     default void setInnerHtml(String id, String html) {
         SessionContext session = ClientWebManager.getSession(getWebSessionId());
-        if (session != null) session.updateNodeInnerHtmlLocally(id, html);
+        if (session != null) session.view().edits().innerHtml(id, html);
     }
 
     default void setStyle(String id, String prop, String val) {
         SessionContext session = ClientWebManager.getSession(getWebSessionId());
-        if (session != null) session.updateNodeStyleLocally(id, prop, val);
+        if (session != null) session.view().edits().style(id, prop, val);
     }
 
     default void setAttribute(String id, String attr, String val) {
         SessionContext session = ClientWebManager.getSession(getWebSessionId());
-        if (session != null) session.updateNodeAttributeLocally(id, attr, val, false);
+        if (session != null) session.view().edits().attribute(id, attr, val, false);
     }
 
     default void addClass(String id, String cls) {

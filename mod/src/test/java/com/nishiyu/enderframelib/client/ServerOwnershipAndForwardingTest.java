@@ -88,7 +88,7 @@ public class ServerOwnershipAndForwardingTest {
 
     private HtmlNode node(String id) {
         SessionContext session = ClientWebManager.getSession(SESSION);
-        HtmlNode root = session != null ? session.rootNode() : null;
+        HtmlNode root = session != null ? session.view().rootNode() : null;
         assertNotNull(root, "セッションに文書があること");
         HtmlNode found = root.getNodeById(id);
         assertNotNull(found, "要素 #" + id + " が文書にあること");
@@ -149,13 +149,13 @@ public class ServerOwnershipAndForwardingTest {
         syncServerDocument("<p id=\"title\">old</p>"
                 + "<div id=\"slot\" data-owner=\"client\"><span id=\"note\">draft</span></div>");
         SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
-        HtmlNode documentHandle = session.rootNode();
+        HtmlNode documentHandle = session.view().rootNode();
         node("note").setTextContent("my edited note");
 
         syncServerDocument("<p id=\"title\">new</p><section id=\"wrapper\">"
                 + "<div id=\"slot\" data-owner=\"client\"><span id=\"note\">server draft</span></div></section>");
 
-        assertSame(documentHandle, ClientWebManager.getOrCreateSession(SESSION).rootNode(), "文書のハンドルは変わらない");
+        assertSame(documentHandle, ClientWebManager.getOrCreateSession(SESSION).view().rootNode(), "文書のハンドルは変わらない");
         assertEquals("new", node("title").getTextContent());
         assertEquals("my edited note", node("note").getTextContent(), "島の中身はクライアントの書き込みのまま");
         assertEquals("wrapper", node("slot").parent.getId(), "島はサーバーが置いた位置へ移る");
@@ -167,18 +167,18 @@ public class ServerOwnershipAndForwardingTest {
     void resyncCarriesScrollFocusAndHoverByElementId() {
         syncServerDocument("<div id=\"list\"><p id=\"row\">a</p></div><input id=\"name\"><button id=\"btn\">b</button>");
         SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
-        session.scrollState().setScroll(node("list"), 3, 42);
-        session.interactionState().setFocusedNode(node("name"), true);
-        session.interactionState().setHoveredNode(node("btn"));
+        session.view().scrollState().setScroll(node("list"), 3, 42);
+        session.view().interactionState().setFocusedNode(node("name"), true);
+        session.view().interactionState().setHoveredNode(node("btn"));
         HtmlNode oldList = node("list");
 
         syncServerDocument("<div id=\"list\"><p id=\"row\">a</p><p id=\"row2\">b</p></div><input id=\"name\"><button id=\"btn\">b</button>");
 
         assertNotSame(oldList, node("list"), "木は作り直されている");
-        assertEquals(3, session.scrollState().getScrollX(node("list")));
-        assertEquals(42, session.scrollState().getScrollY(node("list")));
-        assertSame(node("name"), session.interactionState().focusedNode(), "フォーカスが戻る");
-        assertSame(node("btn"), session.interactionState().hoveredNode(), "ホバーが戻る");
+        assertEquals(3, session.view().scrollState().getScrollX(node("list")));
+        assertEquals(42, session.view().scrollState().getScrollY(node("list")));
+        assertSame(node("name"), session.view().interactionState().focusedNode(), "フォーカスが戻る");
+        assertSame(node("btn"), session.view().interactionState().hoveredNode(), "ホバーが戻る");
     }
 
     // --- 宣言による転送 ---
@@ -291,7 +291,7 @@ public class ServerOwnershipAndForwardingTest {
         loadClientDocument("<div id=\"hud\"><span id=\"fps\">0</span><div id=\"bar\" style=\"width:10px;height:4px\"></div></div>");
         SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
         session.setServerManaged(false);
-        Document document = session.domDocument();
+        Document document = session.view().domDocument();
         assertNotNull(document);
 
         int[] frame = {0};
@@ -301,7 +301,7 @@ public class ServerOwnershipAndForwardingTest {
             document.getElementById("fps").setTextContent(String.valueOf(frame[0]));
             document.getElementById("bar").setAttribute("style", "width:" + (10 + frame[0]) + "px;height:4px");
             document.getElementById("hud").setAttribute("data-frame", String.valueOf(frame[0]));
-            session.requestRender();
+            session.view().requestRender();
             ClientScreenInteractionManager.ensureSynced(SESSION);
             nextFrame[0].run();
         });

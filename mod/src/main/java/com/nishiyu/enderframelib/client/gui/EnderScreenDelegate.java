@@ -139,15 +139,15 @@ public class EnderScreenDelegate implements SessionInput.Host {
     /** いま編集している欄（無ければ null）。 */
     private HtmlNode activeField() {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session == null || session.activeInputId().isEmpty()) return null;
-        HtmlNode node = session.findNode(session.activeInputBaseId());
+        if (session == null || session.input().activeInputId().isEmpty()) return null;
+        HtmlNode node = session.view().findNode(session.input().activeInputBaseId());
         return TextEditController.isTextField(node) ? node : null;
     }
 
     /** 欄の上の押下の位置（層の中の座標）でキャレットを置く（続けて押すと単語・行を選ぶ）。座標が無ければ末尾。 */
     private void placeCaret(HtmlNode field, SceneHit hit, double localX, double localY) {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        var loc = session != null && hit != null ? session.locate(field) : null;
+        var loc = session != null && hit != null ? session.view().locate(field) : null;
         if (loc == null || localX < 0 || localY < 0) {
             edit().placeCaret(field, TextEditController.valueOf(field).length(), false);
         } else {
@@ -160,8 +160,8 @@ public class EnderScreenDelegate implements SessionInput.Host {
         if (hit == null) return;
         String baseId = hit.baseId();
         SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
-        session.activateInput(baseId + "_textarea", baseId);
-        HtmlNode field = session.findNode(baseId);
+        session.input().activateInput(baseId + "_textarea", baseId);
+        HtmlNode field = session.view().findNode(baseId);
         if (TextEditController.isTextField(field)) placeCaret(field, hit, localX, localY);
     }
 
@@ -172,7 +172,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
     public void syncInputValueToDomNodes(String baseId, String safeVal) {
         String cleanVal = safeVal != null ? safeVal : "";
         SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode vNode = session != null ? session.findNode(baseId) : null;
+        HtmlNode vNode = session != null ? session.view().findNode(baseId) : null;
         if (vNode != null) vNode.setAttribute("value", cleanVal);
         ClientWebManager.getOrCreateSession(sessionId).input().updateInputLocally(baseId + "_input", cleanVal);
     }
@@ -186,7 +186,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
         String renderInputId = baseId + "_input";
         String safeVal = currentText != null ? currentText : "";
 
-        ClientWebManager.getOrCreateSession(sessionId).activateInput(renderInputId, baseId);
+        ClientWebManager.getOrCreateSession(sessionId).input().activateInput(renderInputId, baseId);
         ClientWebManager.getOrCreateSession(sessionId).input().setLastCommittedValue(baseId, safeVal);
         syncInputValueToDomNodes(baseId, safeVal);
         HtmlNode field = activeField();
@@ -195,11 +195,11 @@ public class EnderScreenDelegate implements SessionInput.Host {
 
     public void unfocusWebInput() {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session != null && !session.activeInputId().isEmpty()) {
-            String baseId = session.activeInputBaseId();
+        if (session != null && !session.input().activeInputId().isEmpty()) {
+            String baseId = session.input().activeInputBaseId();
             HtmlNode field = activeField();
             session.input().submitInput(baseId, field != null ? TextEditController.valueOf(field) : "");
-            session.setActiveInputId("");
+            session.input().setActiveInputId("");
         }
         edit().release();
     }
@@ -211,7 +211,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
     public void setFocusedDomElement(String baseId, boolean focusVisible) {
         String safeNext = baseId != null ? baseId : "";
         SessionContext session = safeNext.isEmpty() ? ClientWebManager.getSession(sessionId) : ClientWebManager.getOrCreateSession(sessionId);
-        if (session != null) session.setFocusedElement(safeNext, focusVisible);
+        if (session != null) session.view().edits().focus(safeNext, focusVisible);
     }
 
     public void renderOverlays(GuiGraphics guiGraphics, Font font,
@@ -319,14 +319,14 @@ public class EnderScreenDelegate implements SessionInput.Host {
 
         if (ElementTraits.isTextarea(tag) && button == 0) {
             unfocusWebInput();
-            session.setFocusedElement(baseId, false);
+            session.view().edits().focus(baseId, false);
             focusWebTextarea(gestureFont, hit, hit.localX(), hit.localY());
             return;
         }
 
         boolean isTextInput = "input".equalsIgnoreCase(tag) && ElementTraits.isTextControl(hitNode);
         if (isTextInput && button == 0) {
-            session.setFocusedElement(baseId, false);
+            session.view().edits().focus(baseId, false);
             String curVal = getInputValue(baseId);
             if (curVal.isEmpty()) curVal = hit.layer().values().attr("value", "");
             focusWebInput(gestureScreen, baseId, curVal);
@@ -337,24 +337,24 @@ public class EnderScreenDelegate implements SessionInput.Host {
         unfocusWebInput();
 
         if (hit.layer().isText() && hit.text() != null && button == 0) {
-            TextSelection sel = session.textSelection();
+            TextSelection sel = session.input().textSelection();
             if (sel != null) {
                 int charOffset = estimateCharOffset(hit, gestureFont, hit.localX());
                 sel.startSelection(baseId, charOffset);
             }
         }
 
-        HtmlNode domNode = session.findInteractiveNode(baseId);
+        HtmlNode domNode = session.view().findInteractiveNode(baseId);
         inputFocus().press(domNode);
         boolean isSelectElement = ElementTraits.isSelect(tag) || (domNode != null && ElementTraits.isSelect(domNode.tag));
         if (isSelectElement && button == 0) {
-            HtmlNode selectNode = domNode != null && ElementTraits.isSelect(domNode.tag) ? domNode : session.findNode(baseId);
+            HtmlNode selectNode = domNode != null && ElementTraits.isSelect(domNode.tag) ? domNode : session.view().findNode(baseId);
             select().open(selectNode);
             return;
         }
 
         if ("input".equalsIgnoreCase(tag) && "range".equalsIgnoreCase(hit.layer().values().attr("type", "")) && button == 0) {
-            HtmlNode updated = session.findNode(baseId);
+            HtmlNode updated = session.view().findNode(baseId);
             if (updated != null && updated.attrs.containsKey("value")) {
                 String val = updated.attrs.get("value");
                 if (this.state != null) this.state.notifyElementModelChanged(baseId, val);
@@ -409,7 +409,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
         @Override
         public void clickDelegate(com.nishiyu.enderframelib.common.UiInput input, HtmlNode target, double x, double y, int hostButton) {
             SessionContext session = ClientWebManager.getSession(sessionId);
-            SceneLocation loc = session != null && target != null ? session.locate(target) : null;
+            SceneLocation loc = session != null && target != null ? session.view().locate(target) : null;
             SceneHit targetHit = loc != null ? new SceneHit(loc.layer(), 0, 0, null, loc.x(), loc.y(), null) : null;
             input.dispatchClick(target, x, y, hostButton, targetHit, this);
         }
@@ -471,9 +471,9 @@ public class EnderScreenDelegate implements SessionInput.Host {
         SessionContext inputSession = ClientWebManager.getOrCreateSession(sessionId);
         if (inputSession.input().drag(webX, webY)) {
             SessionContext session = ClientWebManager.getSession(sessionId);
-            if (session != null && !session.activePressedId().isEmpty()) {
-                String baseId = session.activePressedId();
-                HtmlNode updated = session.findNode(baseId);
+            if (session != null && !session.view().activePressedId().isEmpty()) {
+                String baseId = session.view().activePressedId();
+                HtmlNode updated = session.view().findNode(baseId);
                 if (updated != null && "input".equalsIgnoreCase(updated.tag)
                         && "range".equalsIgnoreCase(updated.attrs.getOrDefault("type", ""))
                         && updated.attrs.containsKey("value")) {
@@ -486,9 +486,9 @@ public class EnderScreenDelegate implements SessionInput.Host {
         }
 
         SessionContext session = ClientWebManager.getSession(sessionId);
-        TextSelection sel = session != null ? session.textSelection() : null;
+        TextSelection sel = session != null ? session.input().textSelection() : null;
         if (sel != null && !sel.anchorNodeId().isEmpty()) {
-            SceneHit dragHit = session.hitTest(webX, webY);
+            SceneHit dragHit = session.view().hitTest(webX, webY);
             if (dragHit != null && dragHit.text() != null) {
                 if (sel.anchorNodeId().equals(dragHit.baseId())) {
                     Font font = Minecraft.getInstance().font;
@@ -563,7 +563,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
 
     private KeyboardMode keyboardMode() {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        boolean hasActiveInput = session != null && !session.activeInputId().isEmpty();
+        boolean hasActiveInput = session != null && !session.input().activeInputId().isEmpty();
         if (!hasActiveInput) return KeyboardMode.NAVIGATION;
         HtmlNode field = activeField();
         return field != null && ElementTraits.isTextarea(field.tag) ? KeyboardMode.TEXTAREA_EDITING : KeyboardMode.SINGLE_LINE_INPUT;
@@ -597,7 +597,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
     private HtmlNode keyboardEventTarget() {
         SessionContext session = ClientWebManager.getSession(sessionId);
         HtmlNode target = inputFocus().focused();
-        return target != null ? target : (session != null ? session.rootNode() : null);
+        return target != null ? target : (session != null ? session.view().rootNode() : null);
     }
 
     private UIEvents.Keyboard dispatchKeyEvent(String type, int keyCode, int modifiers) {
@@ -645,7 +645,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
                 int mods = currentModifiers(modifiers);
                 boolean plain = (mods & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_ALT | GLFW.GLFW_MOD_SUPER)) == 0;
                 if (keyCode == GLFW.GLFW_KEY_ESCAPE) { // Minecraft の作法: Esc で編集を抜ける（値は打つたびに入っている）
-                    if (session != null) session.setActiveInputId("");
+                    if (session != null) session.input().setActiveInputId("");
                     edit().release();
                     return true;
                 }
@@ -671,7 +671,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
             }
             case SINGLE_LINE_INPUT -> {
                 HtmlNode field = activeField();
-                String baseId = session != null ? session.activeInputBaseId() : "";
+                String baseId = session != null ? session.input().activeInputBaseId() : "";
                 if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
                     unfocusWebInput();
                     return true;
@@ -704,7 +704,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
         }
 
         if (keyCode == GLFW.GLFW_KEY_C && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
-            TextSelection sel = session != null ? session.textSelection() : null;
+            TextSelection sel = session != null ? session.input().textSelection() : null;
             if (sel != null && !sel.isEmpty()) {
                 Minecraft.getInstance().keyboardHandler.setClipboard(sel.selectedText());
                 return true;
@@ -732,7 +732,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
                                            BiConsumer<String, String> onInputChanged,
                                            ClientDomEventDispatcher.TriActionCallback onWebAction) {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        SceneLocation loc = session != null && node != null ? session.locate(node) : null;
+        SceneLocation loc = session != null && node != null ? session.view().locate(node) : null;
         SceneHit hit = loc != null ? new SceneHit(loc.layer(), 0, 0, null, loc.x(), loc.y(), null) : null;
         if (hit != null) {
             ClientScreenInteractionManager.playElementSound(hit);
@@ -753,10 +753,10 @@ public class EnderScreenDelegate implements SessionInput.Host {
             if (!"checkbox".equals(inputType) && !"radio".equals(inputType) && !"range".equals(inputType) && !"color".equals(inputType)) {
                 if (screen != null) {
                     SessionContext session = ClientWebManager.getSession(sessionId);
-                    HtmlNode vNode = session != null ? session.findNode(baseId) : null;
+                    HtmlNode vNode = session != null ? session.view().findNode(baseId) : null;
                     String val = (vNode != null) ? vNode.attrs.getOrDefault("value", "") : "";
                     focusWebInput(screen, baseId, val);
-                    ClientWebManager.getOrCreateSession(sessionId).setFocusedElement(baseId, true);
+                    ClientWebManager.getOrCreateSession(sessionId).view().edits().focus(baseId, true);
                 }
             }
         }
@@ -764,7 +764,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
 
     private boolean adjustFocusedRangeSlider(String focusedId, int dir, BiConsumer<String, String> onInputChanged) {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode node = session != null ? session.findNode(focusedId) : null;
+        HtmlNode node = session != null ? session.view().findNode(focusedId) : null;
         if (node == null || !"input".equalsIgnoreCase(node.tag)) return false;
 
         double min = 0, max = 100, step = 1, cur = 50;
@@ -779,7 +779,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
                 ? String.valueOf(Math.round(next))
                 : String.format(Locale.ROOT, "%.2f", next);
 
-        session.updateNodeAttributeLocally(focusedId, "value", formatted, false);
+        session.view().edits().attribute(focusedId, "value", formatted, false);
         if (this.state != null) this.state.notifyElementModelChanged(focusedId, formatted);
         if (onInputChanged != null) onInputChanged.accept(focusedId, formatted);
         return true;
@@ -787,10 +787,10 @@ public class EnderScreenDelegate implements SessionInput.Host {
 
     public void setElementText(String id, String text) {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode target = session != null ? session.findNode(id) : null;
+        HtmlNode target = session != null ? session.view().findNode(id) : null;
         if (target != null) {
             target.setTextContent(text);
-            session.requestRender();
+            session.view().requestRender();
         }
     }
 
@@ -803,39 +803,39 @@ public class EnderScreenDelegate implements SessionInput.Host {
     public void setTextareaValue(String id, String value) {
         String safeVal = value != null ? value.replace("\r\n", "\n") : "";
         SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode node = session != null ? session.findNode(id) : null;
+        HtmlNode node = session != null ? session.view().findNode(id) : null;
         if (node != null) node.setAttribute("value", safeVal);
         ClientScreenInteractionManager.updateInputLocally(sessionId, id + "_textarea", safeVal);
     }
 
     public String getTextareaValue(String id) {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode node = session != null ? session.findNode(id) : null;
+        HtmlNode node = session != null ? session.view().findNode(id) : null;
         return node == null ? "" : node.attrs.getOrDefault("value", node.getTextContent());
     }
 
     public String getInputValue(String id) {
         String baseId = id;
         SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode node = session != null ? session.findNode(baseId) : null;
+        HtmlNode node = session != null ? session.view().findNode(baseId) : null;
         return node != null ? node.attrs.getOrDefault("value", "") : "";
     }
 
     public void addClass(String id, String cls) {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode target = session != null ? session.findNode(id) : null;
+        HtmlNode target = session != null ? session.view().findNode(id) : null;
         if (target != null && !target.hasClass(cls)) {
             target.addClass(cls);
-            session.requestRender();
+            session.view().requestRender();
         }
     }
 
     public void removeClass(String id, String cls) {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode target = session != null ? session.findNode(id) : null;
+        HtmlNode target = session != null ? session.view().findNode(id) : null;
         if (target != null && target.hasClass(cls)) {
             target.removeClass(cls);
-            session.requestRender();
+            session.view().requestRender();
         }
     }
 
@@ -853,7 +853,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
         inputFocus().releasePointer();
         dragDropController.clear();
         SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session != null) session.setActivePressedId("");
+        if (session != null) session.view().edits().press("");
     }
 
     /**
@@ -879,7 +879,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
                 String sessionId
         ) {
             SessionContext session = ClientWebManager.getSession(sessionId);
-            if (session == null || session.scene() == null) return;
+            if (session == null || session.view().scene() == null) return;
             PoseStack pose = guiGraphics.pose();
             pose.pushPose();
             pose.translate(0, 0, 350f); // 面の上の飾りの奥行き: 選択欄 300 < ドラッグ 320 < DevTools 350
@@ -889,9 +889,9 @@ public class EnderScreenDelegate implements SessionInput.Host {
             guiGraphics.fill(0, 0, font.width(banner) + 8, 13, 0xDD11111B);
             guiGraphics.drawString(font, banner, 4, 2, 0xFFA6E3A1, false);
 
-            HtmlNode domNode = ElementInspector.pick(session, webX, webY);
+            HtmlNode domNode = ElementInspector.pick(session.view(), webX, webY);
             if (domNode != null && "html".equalsIgnoreCase(domNode.tag)) domNode = null;
-            ElementInspector.Info info = domNode != null ? ElementInspector.inspect(session, domNode) : null;
+            ElementInspector.Info info = domNode != null ? ElementInspector.inspect(session.view(), domNode) : null;
 
             if (info != null) {
                 int x = Math.round(info.x()), y = Math.round(info.y());
@@ -1094,9 +1094,9 @@ public class EnderScreenDelegate implements SessionInput.Host {
             float scaleX = (screenW * marginRatio) / Math.max(1, targetW);
             float scaleY = (screenH * marginRatio) / Math.max(1, targetH);
             float scale = Math.min(scaleX, scaleY);
-            if (session != null && session.document() != null) {
+            if (session != null && session.view().document() != null) {
                 // 1 CSS px が実際に何ピクセルで描かれるか（@media (resolution) の値）
-                session.setDevicePixelRatio((float) (scale * guiScale));
+                session.view().setDevicePixelRatio((float) (scale * guiScale));
                 if (fullscreenResponsive && (currentVirtualW != targetW || currentVirtualH != targetH)) {
                     // その場で作り直さず予約だけする。ウィンドウをつかんで広げている間は毎フレーム大きさが変わるので、
                     // 描画キューが 1 フレーム 1 回にまとめ、重い文書では間引いて反映する
@@ -1197,7 +1197,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
         public void handleRelease(String sessionId, double webX, double webY, DropCallback onWebDrop) {
             if (!isDragging()) return;
             SessionContext session = ClientWebManager.getSession(sessionId);
-            SceneHit hit = session != null ? session.hitTest(webX, webY) : null;
+            SceneHit hit = session != null ? session.view().hitTest(webX, webY) : null;
             if (hit != null) {
                 String targetBaseId = hit.baseId();
                 String dropAction = hit.layer().values().attr("ondrop", "");

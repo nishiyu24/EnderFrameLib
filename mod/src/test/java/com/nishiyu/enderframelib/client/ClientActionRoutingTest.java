@@ -75,7 +75,7 @@ public class ClientActionRoutingTest {
         assertNotNull(session);
         assertTrue(session.isHeadlessState());
 
-        HtmlNode powerBtn = session.rootNode().getElementById("power-btn");
+        HtmlNode powerBtn = session.view().rootNode().getElementById("power-btn");
         assertNotNull(powerBtn);
 
         // クリックイベントを発火
@@ -109,7 +109,7 @@ public class ClientActionRoutingTest {
             }
         };
         try {
-            HtmlNode input = session.rootNode().getElementById("name-input");
+            HtmlNode input = session.view().rootNode().getElementById("name-input");
             input.attrs.put("value", "Crusher #2");
             input.dispatchEvent(CoreEvent.input("Crusher #2"));
 
@@ -120,7 +120,7 @@ public class ClientActionRoutingTest {
             assertEquals("oninput", typed.payload().getString("EventName"));
             assertEquals("Crusher #2", typed.payload().getString("Value"));
 
-            session.rootNode().getElementById("power-btn").dispatchEvent(CoreEvent.click(0, 0, 0));
+            session.view().rootNode().getElementById("power-btn").dispatchEvent(CoreEvent.click(0, 0, 0));
             UiActionC2SPacket clicked = lastUiAction.get();
             assertEquals("toggle_power", clicked.actionName());
             assertEquals("power-btn", clicked.payload().getString("ElementId"));
@@ -137,7 +137,7 @@ public class ClientActionRoutingTest {
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session);
 
-        HtmlNode forwardBtn = session.rootNode().getElementById("forward-btn");
+        HtmlNode forwardBtn = session.view().rootNode().getElementById("forward-btn");
         assertNotNull(forwardBtn);
 
         forwardBtn.dispatchEvent(CoreEvent.click(0, 0, 0));
@@ -196,7 +196,7 @@ public class ClientActionRoutingTest {
         String legacyHtml = "<div><button id='legacy-btn' onclick='server:do_something'>Legacy</button></div>";
         session.loadLocalHtml(legacyHtml, 800, 600);
 
-        HtmlNode btn = session.rootNode().getElementById("legacy-btn");
+        HtmlNode btn = session.view().rootNode().getElementById("legacy-btn");
         assertNotNull(btn);
 
         btn.dispatchEvent(CoreEvent.click(0, 0, 0));
@@ -238,15 +238,15 @@ public class ClientActionRoutingTest {
         EnderScreenDelegate guiDelegate = new EnderScreenDelegate(guiId, gui.stateStore());
         guiDelegate.onAction("do_it", guiHits::incrementAndGet);
         try {
-            hud.rootNode().getElementById("go").dispatchEvent(CoreEvent.click(0, 0, 0));
+            hud.view().rootNode().getElementById("go").dispatchEvent(CoreEvent.click(0, 0, 0));
             assertEquals(1, hudHits.get(), "後から GUI 画面を作っても HUD のアクションが届くこと");
             assertEquals(0, guiHits.get());
 
-            gui.rootNode().getElementById("go").dispatchEvent(CoreEvent.click(0, 0, 0));
+            gui.view().rootNode().getElementById("go").dispatchEvent(CoreEvent.click(0, 0, 0));
             assertEquals(1, guiHits.get());
 
             guiDelegate.onClose();
-            hud.rootNode().getElementById("go").dispatchEvent(CoreEvent.click(0, 0, 0));
+            hud.view().rootNode().getElementById("go").dispatchEvent(CoreEvent.click(0, 0, 0));
             assertEquals(2, hudHits.get(), "GUI 画面を閉じても HUD のイベント配送が壊れないこと");
         } finally {
             hudDelegate.onClose();

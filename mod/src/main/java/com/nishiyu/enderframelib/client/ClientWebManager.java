@@ -41,11 +41,11 @@ public class ClientWebManager {
 
         SessionContext ctx = getSession(sessionId);
         if (ctx != null) ctx.markExplicitSize();
-        if (!forceReload && ctx != null && ctx.isServerManaged() && ctx.document() != null) {
-            if (ctx.rootW() != targetW || ctx.rootH() != targetH) {
-                ctx.recomputeLayout(targetW, targetH);
+        if (!forceReload && ctx != null && ctx.isServerManaged() && ctx.view().document() != null) {
+            if (ctx.view().rootW() != targetW || ctx.view().rootH() != targetH) {
+                ctx.view().recomputeLayout(targetW, targetH);
             } else {
-                ctx.requestRender();
+                ctx.view().requestRender();
             }
             return false;
         }
@@ -64,8 +64,8 @@ public class ClientWebManager {
         session.markExplicitSize();
         session.setServerManaged(true);
         ClientScreenInteractionManager.ensureSynced(sessionId);
-        if (session.document() != null && (session.rootW() != targetW || session.rootH() != targetH)) {
-            session.recomputeLayout(targetW, targetH);
+        if (session.view().document() != null && (session.view().rootW() != targetW || session.view().rootH() != targetH)) {
+            session.view().recomputeLayout(targetW, targetH);
         }
         return false;
     }
@@ -76,9 +76,9 @@ public class ClientWebManager {
      */
     public static void fontsChanged() {
         for (SessionContext ctx : SESSIONS.values()) {
-            if (ctx.document() != null) {
-                ctx.markInvalidation(com.nishiyu.enderframelib.common.UiView.InvalidationLevel.RELAYOUT);
-                ctx.requestRender();
+            if (ctx.view().document() != null) {
+                ctx.view().markInvalidation(com.nishiyu.enderframelib.common.EngineView.InvalidationLevel.RELAYOUT);
+                ctx.view().requestRender();
             }
         }
     }
@@ -86,8 +86,8 @@ public class ClientWebManager {
     public static void recomputeAllLayouts() {
         // 画像の読み込みなど箱の外の資源が変わった: 同じ大きさでの作り直しは前回の木を使わずに全体を組み直す
         for (SessionContext ctx : SESSIONS.values()) {
-            if (ctx.document() != null) {
-                ctx.recomputeLayout(ctx.rootW(), ctx.rootH());
+            if (ctx.view().document() != null) {
+                ctx.view().recomputeLayout(ctx.view().rootW(), ctx.view().rootH());
             }
         }
     }
@@ -110,7 +110,7 @@ public class ClientWebManager {
             if (session == null) continue;
             // サーバーの変異が上書きした、まだ送っていない入力の文字・ホバーの印をクライアントの値で戻してから組む
             session.input().applyLocalOverrides();
-            session.flushInvalidation();
+            session.view().flushInvalidation();
         }
     }
 
@@ -120,7 +120,7 @@ public class ClientWebManager {
         DIRTY_SESSIONS.remove(sessionId);
         SessionContext ctx = SESSIONS.remove(sessionId);
         if (ctx != null) {
-            ctx.close();
+            ctx.view().close();
         }
     }
 

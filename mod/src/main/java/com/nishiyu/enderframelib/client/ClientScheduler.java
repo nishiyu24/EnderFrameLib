@@ -16,7 +16,7 @@ public final class ClientScheduler {
     private ClientScheduler() {}
 
     private static UiTimers timersOf(String sessionId) {
-        return ClientWebManager.getOrCreateSession(sessionId != null ? sessionId : "").timers();
+        return ClientWebManager.getOrCreateSession(sessionId != null ? sessionId : "").view().timers();
     }
 
     public static int requestAnimationFrame(String sessionId, Consumer<Double> callback) {
@@ -26,7 +26,7 @@ public final class ClientScheduler {
 
     public static boolean cancelAnimationFrame(int id) {
         for (SessionContext session : ClientWebManager.sessions()) {
-            if (session.timers().cancelAnimationFrame(id)) return true;
+            if (session.view().timers().cancelAnimationFrame(id)) return true;
         }
         return false;
     }
@@ -38,7 +38,7 @@ public final class ClientScheduler {
 
     public static boolean clearTimeout(int id) {
         for (SessionContext session : ClientWebManager.sessions()) {
-            if (session.timers().clearTimeout(id)) return true;
+            if (session.view().timers().clearTimeout(id)) return true;
         }
         return false;
     }
@@ -50,7 +50,7 @@ public final class ClientScheduler {
 
     public static boolean clearInterval(int id) {
         for (SessionContext session : ClientWebManager.sessions()) {
-            if (session.timers().clearInterval(id)) return true;
+            if (session.view().timers().clearInterval(id)) return true;
         }
         return false;
     }
@@ -58,21 +58,21 @@ public final class ClientScheduler {
     /** 全登録をクリアする（クライアント切断・再起動時）。 */
     public static void clearAll() {
         for (SessionContext session : ClientWebManager.sessions()) {
-            session.timers().clear();
+            session.view().timers().clear();
         }
     }
 
     /** 描画フレームごとに呼び出される（requestAnimationFrame のディスパッチ）。 */
     public static void onRenderFrame(double timestampMs) {
         List<UiTimers> all = new ArrayList<>();
-        for (SessionContext session : ClientWebManager.sessions()) all.add(session.timers());
+        for (SessionContext session : ClientWebManager.sessions()) all.add(session.view().timers());
         UiTimers.runAnimationFrames(all, timestampMs);
     }
 
     /** クライアント tick ごとに呼び出される（タイマー判定）。 */
     public static void onClientTick() {
         for (SessionContext session : ClientWebManager.sessions()) {
-            session.timers().runDueTimers();
+            session.view().timers().runDueTimers();
         }
     }
 }
