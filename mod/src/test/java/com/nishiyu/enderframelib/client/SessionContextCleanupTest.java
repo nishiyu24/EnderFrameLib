@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.client;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.UiPubSub;
 import com.nishiyu.enderframelib.common.UiTimers;
-import com.nishiyu.enderframelib.client.gui.WebTextInputHost;
 import com.nishiyu.enderframelib.client.renderer.Canvas2DContext;
 import com.nishiyu.enderframelib.core.paint.CssAnimator;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
@@ -74,10 +73,7 @@ public class SessionContextCleanupTest {
         session.canvases().put("target", new Canvas2DContext());
         session.scenes().put("target", new WebSceneContext());
 
-        session.inputScrollOffsets().put("target", 1);
-        session.textareaCursorIndex().put("target", 2);
-        session.textareaScrollRow().put("target", 3);
-        session.setActiveTextInputHost(new WebTextInputHost(sessionId, null, null));
+        int editVersion = session.input().textEdit().version();
 
         session.env().put("key", "value");
         session.setEnvLastUpdate(42L);
@@ -130,10 +126,7 @@ public class SessionContextCleanupTest {
         assertTrue(session.cssAnimations().isEmpty());
         assertTrue(session.canvases().isEmpty());
         assertTrue(session.scenes().isEmpty());
-        assertTrue(session.inputScrollOffsets().isEmpty());
-        assertTrue(session.textareaCursorIndex().isEmpty());
-        assertTrue(session.textareaScrollRow().isEmpty());
-        assertNull(session.activeTextInputHost());
+        assertTrue(session.input().textEdit().version() > editVersion, "テキスト欄の編集の状態を捨てる");
 
         assertTrue(session.env().isEmpty());
         assertEquals(0L, session.envLastUpdate());

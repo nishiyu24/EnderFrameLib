@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.api.event.Event;
-import com.nishiyu.enderframelib.client.gui.WebTextInputHost;
 import com.nishiyu.enderframelib.client.renderer.Canvas2DContext;
 import com.nishiyu.enderframelib.client.renderer.WebFontManager;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
@@ -41,7 +40,6 @@ public class SessionContext extends UiView {
     private final ReactiveStateStore stateStore;
     private final Map<String, Canvas2DContext> canvases = new ConcurrentHashMap<>();
     private final Map<String, WebSceneContext> scenes = new ConcurrentHashMap<>();
-    private WebTextInputHost activeTextInputHost = null;
 
     private WebHudRenderer.HudTemplateConfig hudConfig = null;
     private Map<String, String> lastHudData = null;
@@ -140,7 +138,7 @@ public class SessionContext extends UiView {
 
         canvases.clear();
         scenes.clear();
-        activeTextInputHost = null;
+        input.textEdit().clear();
 
         hudConfig = null;
         lastHudData = null;
@@ -172,15 +170,6 @@ public class SessionContext extends UiView {
 
     public Map<String, WebSceneContext> scenes() {
         return scenes;
-    }
-
-    /** このセッションで現在アクティブな隠し入力欄。無ければ null。 */
-    public WebTextInputHost activeTextInputHost() {
-        return activeTextInputHost;
-    }
-
-    public void setActiveTextInputHost(WebTextInputHost host) {
-        this.activeTextInputHost = host;
     }
 
     public WebHudRenderer.HudTemplateConfig hudConfig() {

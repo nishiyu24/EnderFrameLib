@@ -12,7 +12,6 @@ import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
 import com.nishiyu.enderframelib.client.renderer.SurfaceStyle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -41,7 +40,6 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
     protected float guiScaleFactor = 1.0f;
     protected float offsetX = 0.0f;
     protected float offsetY = 0.0f;
-    protected EditBox hiddenEditBox;
     protected String hoveredId = "";
     private boolean isLocalHtmlSession = false;
 
@@ -138,8 +136,6 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
     @Override
     protected void init() {
         super.init();
-        this.hiddenEditBox = this.uiSupport.createHiddenEditBox(this.font, this::notifyInputChanged);
-        this.addWidget(this.hiddenEditBox);
         if (resizing && resizeWebUI()) return;
         reloadWebUI(false);
     }

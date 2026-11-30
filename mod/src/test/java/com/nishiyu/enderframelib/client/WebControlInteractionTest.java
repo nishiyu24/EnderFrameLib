@@ -27,7 +27,6 @@ public class WebControlInteractionTest {
             EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
             try {
                 fixture.attachActionRecorder();
-                delegate.createHiddenEditBox(null, null);
 
                 double[] center = fixture.center("test_txt");
                 boolean clicked = delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
@@ -73,7 +72,6 @@ public class WebControlInteractionTest {
             EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
             try {
                 fixture.attachActionRecorder();
-                delegate.createHiddenEditBox(null, null);
 
                 double[] center = fixture.center("space_txt");
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
@@ -110,7 +108,6 @@ public class WebControlInteractionTest {
 
             EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
             try {
-                delegate.createHiddenEditBox(null, null);
 
                 double[] center = fixture.center("esc_txt");
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
@@ -142,7 +139,6 @@ public class WebControlInteractionTest {
             EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
             try {
                 fixture.attachActionRecorder();
-                delegate.createHiddenEditBox(null, null);
 
                 double[] center = fixture.center("bs_txt");
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
@@ -174,7 +170,6 @@ public class WebControlInteractionTest {
             EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
             try {
                 fixture.attachActionRecorder();
-                delegate.createHiddenEditBox(null, null);
 
                 double[] center = fixture.center("ent_txt");
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);

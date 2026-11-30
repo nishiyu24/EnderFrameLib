@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.client.gui.WebTextInputHost;
+import com.nishiyu.enderframelib.common.TextEditing;
 import com.nishiyu.enderframelib.common.UiInput;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
@@ -22,7 +22,29 @@ public final class SessionInput extends UiInput {
     SessionInput(SessionContext session) {
         super(session);
         this.session = session;
+        textEdit().clipboard(MINECRAFT_CLIPBOARD); // テキスト欄の編集はスタンドアロンと同じ部品。クリップボードだけ Minecraft のもの（M4-3a）
     }
+
+    /** Minecraft のクリップボード（ゲームの外・起動前は空として扱う）。 */
+    private static final TextEditing.Clipboard MINECRAFT_CLIPBOARD = new TextEditing.Clipboard() {
+        @Override
+        public String get() {
+            try {
+                String clip = net.minecraft.client.Minecraft.getInstance().keyboardHandler.getClipboard();
+                return clip != null ? clip : "";
+            } catch (Throwable t) {
+                return "";
+            }
+        }
+
+        @Override
+        public void set(String text) {
+            try {
+                net.minecraft.client.Minecraft.getInstance().keyboardHandler.setClipboard(text);
+            } catch (Throwable ignored) {
+            }
+        }
+    };
 
     @Override
     protected void playElementSound(SceneHit clicked) {
@@ -32,11 +54,6 @@ public final class SessionInput extends UiInput {
     @Override
     protected boolean mutateDomOnHover() {
         return ClientScreenInteractionManager.isMutateDomOnHover();
-    }
-
-    @Override
-    protected String activeInputText() {
-        return WebTextInputHost.getActiveText(session.sessionId());
     }
 
     /**

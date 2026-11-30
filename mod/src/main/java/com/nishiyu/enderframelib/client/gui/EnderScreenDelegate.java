@@ -13,14 +13,13 @@ import com.nishiyu.enderframelib.client.renderer.WebFontManager;
 
 import com.nishiyu.enderframelib.api.event.UIEvents;
 import com.nishiyu.enderframelib.client.ClientDomEventDispatcher;
-import com.nishiyu.enderframelib.client.gui.WebTextInputHost;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionInput;
-import com.nishiyu.enderframelib.client.gui.TextareaEditor.TextEditState;
+import com.nishiyu.enderframelib.common.TextEditController;
 import com.nishiyu.enderframelib.client.ReactiveStateStore;
 import com.nishiyu.enderframelib.client.renderer.WebSceneContext;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -29,7 +28,6 @@ import com.nishiyu.enderframelib.core.text.model.TextSelection;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.Rect2i;
 import org.lwjgl.glfw.GLFW;
@@ -56,12 +54,10 @@ public class EnderScreenDelegate implements SessionInput.Host {
     private final WebSelectDropdownWidget selectWidget;
     private final WebDragDropController dragDropController;
     private final WebFocusNavigator focusNavigator;
-    private final TextareaEditor textareaEditor;
 
     private String activeSceneId = "";
     private int activeSceneMouseButton = 0;
 
-    private WebTextInputHost inputHost;
     private final ClientScreenInteractionManager.IClientEventCallback eventCallback;
 
     /** 押下から解放まで有効な、GUI のコールバックをまとめたクリックの受け皿。 */
@@ -80,7 +76,6 @@ public class EnderScreenDelegate implements SessionInput.Host {
         this.selectWidget = new WebSelectDropdownWidget();
         this.dragDropController = new WebDragDropController();
         this.focusNavigator = new WebFocusNavigator(sessionId);
-        this.textareaEditor = new TextareaEditor(sessionId);
 
         this.eventCallback = (sid, elementId, eventName, actionName, value) -> {
             if (!this.sessionId.equals(sid)) return false;
@@ -97,7 +92,6 @@ public class EnderScreenDelegate implements SessionInput.Host {
     }
     public WebDragDropController dragDropController() { return dragDropController; }
     public WebFocusNavigator focusNavigator() { return focusNavigator; }
-    public TextareaEditor textareaEditor() { return textareaEditor; }
 
     public int getVirtualWidth() { return viewport.virtualWidth(); }
     public int getVirtualHeight() { return viewport.virtualHeight(); }
@@ -119,25 +113,42 @@ public class EnderScreenDelegate implements SessionInput.Host {
         WebDevTools.renderInspector(guiGraphics, font, webX, webY, virtualWidth, virtualHeight, sessionId);
     }
 
+    /** テキスト欄の編集（M4-3a。スタンドアロンのビューと同じ部品 {@link TextEditController}）。 */
+    private TextEditController edit() {
+        return ClientWebManager.getOrCreateSession(sessionId).input().textEdit();
+    }
+
+    /** いま編集している欄（無ければ null）。 */
+    private HtmlNode activeField() {
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        if (session == null || session.activeInputId().isEmpty()) return null;
+        HtmlNode node = session.findNode(session.activeInputBaseId());
+        return TextEditController.isTextField(node) ? node : null;
+    }
+
+    /** 欄の上の押下の位置（層の中の座標）でキャレットを置く（続けて押すと単語・行を選ぶ）。座標が無ければ末尾。 */
+    private void placeCaret(HtmlNode field, SceneHit hit, double localX, double localY) {
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        var loc = session != null && hit != null ? session.locate(field) : null;
+        if (loc == null || localX < 0 || localY < 0) {
+            edit().placeCaret(field, TextEditController.valueOf(field).length(), false);
+        } else {
+            edit().press(field, loc.x() + localX, loc.y() + localY);
+            edit().release();
+        }
+    }
+
     public void focusWebTextarea(Font font, SceneHit hit, double localX, double localY) {
-        textareaEditor.focus(font, hit, localX, localY);
+        if (hit == null) return;
+        String baseId = hit.baseId();
+        SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
+        session.activateInput(baseId + "_textarea", baseId);
+        HtmlNode field = session.findNode(baseId);
+        if (TextEditController.isTextField(field)) placeCaret(field, hit, localX, localY);
     }
 
     public void updateViewport(int screenW, int screenH, int currentVirtualW, int currentVirtualH, boolean fullscreenResponsive, float marginRatio) {
         viewport.update(screenW, screenH, currentVirtualW, currentVirtualH, fullscreenResponsive, marginRatio, sessionId);
-    }
-
-    public EditBox createHiddenEditBox(Font font, BiConsumer<String, String> onInputChanged) {
-        this.inputHost = new WebTextInputHost(sessionId, font, newText -> {
-            SessionContext session = ClientWebManager.getSession(sessionId);
-            if (session != null && !session.activeInputId().isEmpty() && !textareaEditor.isEditing()) {
-                String baseId = session.activeInputBaseId();
-                syncInputValueToDomNodes(baseId, newText);
-                if (this.state != null) this.state.notifyElementModelChanged(baseId, newText);
-                if (onInputChanged != null) onInputChanged.accept(baseId, newText);
-            }
-        });
-        return this.inputHost.editBox();
     }
 
     public void syncInputValueToDomNodes(String baseId, String safeVal) {
@@ -149,10 +160,9 @@ public class EnderScreenDelegate implements SessionInput.Host {
     }
 
     public void focusWebInput(Screen screen, String inputElementId, String currentText) {
-        if (textareaEditor.isEditing()) {
+        if (keyboardMode() == KeyboardMode.TEXTAREA_EDITING) {
             unfocusWebInput();
         }
-        textareaEditor.unfocus();
         String baseId = inputElementId;
         setFocusedDomElement(baseId);
         String renderInputId = baseId + "_input";
@@ -161,31 +171,19 @@ public class EnderScreenDelegate implements SessionInput.Host {
         ClientWebManager.getOrCreateSession(sessionId).activateInput(renderInputId, baseId);
         ClientWebManager.getOrCreateSession(sessionId).input().setLastCommittedValue(baseId, safeVal);
         syncInputValueToDomNodes(baseId, safeVal);
-        if (this.inputHost != null) {
-            this.inputHost.setValue(safeVal);
-            if (screen != null) screen.setFocused(this.inputHost.editBox());
-            this.inputHost.activate();
-        }
+        HtmlNode field = activeField();
+        if (field != null) edit().placeCaret(field, safeVal.length(), false); // キャレットは末尾（押した位置へは呼ぶ側が置く）
     }
 
     public void unfocusWebInput() {
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session != null && !session.activeInputId().isEmpty()) {
             String baseId = session.activeInputBaseId();
-            SessionInput input = session.input();
-            if (textareaEditor.isEditing()) {
-                String fullVal = textareaEditor.getValue(baseId);
-                input.submitInput(baseId, fullVal);
-                textareaEditor.unfocus();
-            } else {
-                String val = (this.inputHost != null) ? this.inputHost.getValue() : "";
-                input.submitInput(baseId, val);
-            }
+            HtmlNode field = activeField();
+            session.input().submitInput(baseId, field != null ? TextEditController.valueOf(field) : "");
             session.setActiveInputId("");
         }
-        if (this.inputHost != null) {
-            this.inputHost.deactivate();
-        }
+        edit().release();
     }
 
     public void setFocusedDomElement(String baseId) {
@@ -319,7 +317,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
             unfocusWebInput();
             focusNavigator.setFocused(baseId);
             session.setFocusedElement(baseId, false);
-            textareaEditor.focus(gestureFont, hit, hit.localX(), hit.localY());
+            focusWebTextarea(gestureFont, hit, hit.localX(), hit.localY());
             return;
         }
 
@@ -330,6 +328,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
             String curVal = getInputValue(baseId);
             if (curVal.isEmpty()) curVal = hit.layer().values().attr("value", "");
             focusWebInput(gestureScreen, baseId, curVal);
+            if (hitNode != null) placeCaret(hitNode, hit, hit.localX(), hit.localY());
             return;
         }
 
@@ -379,11 +378,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
             return true;
         }
         if (ElementTraits.isTextarea(tag)) {
-            String taId = hit.baseId() + "_textarea";
-            int curScroll = TextEditState.getTextareaScrollRow(sessionId, taId);
-            int nextScroll = Math.max(0, curScroll - (int) Math.signum(scrollY) * 3);
-            TextEditState.setTextareaScrollRow(sessionId, taId, nextScroll);
-            return true;
+            return true; // textarea の上のホイールは画面へ流さない（以前の行のスクロールの欄は描画が読んでいなかったので消した。M4-3a）
         }
         return false;
     }
@@ -534,30 +529,27 @@ public class EnderScreenDelegate implements SessionInput.Host {
     }
 
     public boolean handleCharTyped(char codePoint, int modifiers, BiConsumer<String, String> onInputChanged) {
-        String data = String.valueOf(codePoint);
-        SessionInput input = ClientWebManager.getOrCreateSession(sessionId).input();
-        if (textareaEditor.isEditing()) {
-            String baseId = textareaEditor.activeBaseId();
-            if (!input.beginTextEdit(baseId, data, "insertText")) return true;
-            boolean handled = textareaEditor.handleCharTyped(codePoint, onInputChanged, () -> {
-                if (this.state != null) this.state.notifyElementModelChanged(baseId, textareaEditor.getValue(baseId));
-            });
-            if (handled) {
-                input.commitTextEdit(baseId, textareaEditor.getValue(baseId), data, "insertText");
-            }
-            return handled;
-        } else {
-            SessionContext session = ClientWebManager.getSession(sessionId);
-            if (session != null && !session.activeInputId().isEmpty() && this.inputHost != null) {
-                String baseId = session.activeInputBaseId();
-                if (!input.beginTextEdit(baseId, data, "insertText")) return true;
-                if (this.inputHost.charTyped(codePoint, modifiers)) {
-                    input.commitTextEdit(baseId, this.inputHost.getValue(), data, "insertText");
-                    return true;
-                }
-            }
-        }
-        return false;
+        HtmlNode field = activeField();
+        if (field == null || codePoint < 0x20 || codePoint == 0x7F) return false;
+        if (edit().typeCodePoint(field, codePoint)) notifyEdited(field, onInputChanged);
+        return true; // 編集中の文字は止められても画面のショートカットへ流さない
+    }
+
+    /** 欄の値が変わったことを画面の状態と呼ぶ側へ知らせる。 */
+    private void notifyEdited(HtmlNode field, BiConsumer<String, String> onInputChanged) {
+        String baseId = field.key();
+        String value = TextEditController.valueOf(field);
+        if (this.state != null) this.state.notifyElementModelChanged(baseId, value);
+        if (onInputChanged != null) onInputChanged.accept(baseId, value);
+    }
+
+    /** 修飾キー（GLFW）に、Minecraft が押していると知っている修飾キーを足す。 */
+    private static int currentModifiers(int modifiers) {
+        int mods = modifiers;
+        if (safeHasControlDown()) mods |= GLFW.GLFW_MOD_CONTROL;
+        if (safeHasShiftDown()) mods |= GLFW.GLFW_MOD_SHIFT;
+        if (safeHasAltDown()) mods |= GLFW.GLFW_MOD_ALT;
+        return mods;
     }
 
     private enum KeyboardMode {
@@ -568,7 +560,8 @@ public class EnderScreenDelegate implements SessionInput.Host {
         SessionContext session = ClientWebManager.getSession(sessionId);
         boolean hasActiveInput = session != null && !session.activeInputId().isEmpty();
         if (!hasActiveInput) return KeyboardMode.NAVIGATION;
-        return textareaEditor.isEditing() ? KeyboardMode.TEXTAREA_EDITING : KeyboardMode.SINGLE_LINE_INPUT;
+        HtmlNode field = activeField();
+        return field != null && ElementTraits.isTextarea(field.tag) ? KeyboardMode.TEXTAREA_EDITING : KeyboardMode.SINGLE_LINE_INPUT;
     }
 
 
@@ -654,7 +647,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
             return true;
         }
 
-        if (keyCode == GLFW.GLFW_KEY_TAB && !textareaEditor.isEditing()) {
+        if (keyCode == GLFW.GLFW_KEY_TAB && keyboardMode() != KeyboardMode.TEXTAREA_EDITING) {
             boolean reverse = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0 || safeHasShiftDown();
             return focusNavigator.cycleSequentialFocus(screen, reverse, candidate -> {
                 applyFocusCandidate(screen, candidate);
@@ -663,42 +656,50 @@ public class EnderScreenDelegate implements SessionInput.Host {
 
         switch (keyboardMode()) {
             case TEXTAREA_EDITING -> {
-                String baseId = textareaEditor.activeBaseId();
-                if (keyCode == GLFW.GLFW_KEY_SPACE) {
+                HtmlNode field = activeField();
+                int mods = currentModifiers(modifiers);
+                boolean plain = (mods & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_ALT | GLFW.GLFW_MOD_SUPER)) == 0;
+                if (keyCode == GLFW.GLFW_KEY_ESCAPE) { // Minecraft の作法: Esc で編集を抜ける（値は打つたびに入っている）
+                    if (session != null) session.setActiveInputId("");
+                    edit().release();
                     return true;
                 }
-                String inputType = SessionInput.editingInputType(keyCode, modifiers, true);
-                SessionInput input = ClientWebManager.getOrCreateSession(sessionId).input();
-                if (inputType != null && !input.beginTextEdit(baseId, null, inputType)) return true;
-                if (textareaEditor.handleKeyPressed(keyCode, modifiers, onInputChanged, () -> {
-                    if (this.state != null) this.state.notifyElementModelChanged(baseId, textareaEditor.getValue(baseId));
-                })) {
-                    input.commitTextEdit(baseId, textareaEditor.getValue(baseId), null, inputType != null ? inputType : "insertText");
-                    return true;
+                if (keyCode == GLFW.GLFW_KEY_SPACE) return true; // 空白は文字の入力で入る
+                boolean changed;
+                if (plain && (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)) { // 改行と字下げを引き継ぐ
+                    String text = TextEditController.valueOf(field);
+                    int caret = edit().state(field).caret;
+                    int lineStart = text.lastIndexOf('\n', Math.max(0, caret - 1)) + 1;
+                    int indent = 0;
+                    while (lineStart + indent < caret && text.charAt(lineStart + indent) == ' ') indent++;
+                    changed = edit().type(field, "\n" + " ".repeat(indent));
+                } else if (plain && keyCode == GLFW.GLFW_KEY_TAB) {
+                    changed = edit().type(field, "  ");
+                } else if (edit().key(field, keyCode, mods)) {
+                    changed = true;
+                } else {
+                    if (isInventoryKey(keyCode, scanCode)) return true;
+                    break;
                 }
-                if (isInventoryKey(keyCode, scanCode)) return true;
+                if (changed) notifyEdited(field, onInputChanged);
+                return true;
             }
             case SINGLE_LINE_INPUT -> {
+                HtmlNode field = activeField();
                 String baseId = session != null ? session.activeInputBaseId() : "";
                 if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
                     unfocusWebInput();
                     return true;
                 }
-                SessionInput input = ClientWebManager.getOrCreateSession(sessionId).input();
                 if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
-                    String val = (this.inputHost != null) ? this.inputHost.getValue() : "";
-                    syncInputValueToDomNodes(baseId, val);
-                    input.submitInput(baseId, val);
+                    String val = field != null ? TextEditController.valueOf(field) : "";
+                    ClientWebManager.getOrCreateSession(sessionId).input().submitInput(baseId, val);
                     if (onInputSubmitted != null) onInputSubmitted.accept(baseId, val);
                     return true;
                 }
-                if (keyCode == GLFW.GLFW_KEY_SPACE) {
-                    return true;
-                }
-                String inputType = SessionInput.editingInputType(keyCode, modifiers, false);
-                if (inputType != null && !input.beginTextEdit(baseId, null, inputType)) return true;
-                if (this.inputHost != null && this.inputHost.keyPressed(keyCode, scanCode, modifiers)) {
-                    input.commitTextEdit(baseId, this.inputHost.getValue(), null, inputType != null ? inputType : "insertText");
+                if (keyCode == GLFW.GLFW_KEY_SPACE) return true; // 空白は文字の入力で入る
+                if (field != null && edit().key(field, keyCode, currentModifiers(modifiers))) {
+                    notifyEdited(field, onInputChanged);
                     return true;
                 }
                 if (isInventoryKey(keyCode, scanCode)) return true;
@@ -817,31 +818,26 @@ public class EnderScreenDelegate implements SessionInput.Host {
     public void setInputValue(String id, String value) {
         String baseId = id;
         String safeVal = value != null ? value : "";
-        syncInputValueToDomNodes(baseId, safeVal);
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session != null && !textareaEditor.isEditing() && session.isFocusedBase(baseId)) {
-            if (this.inputHost != null && !Objects.equals(this.inputHost.getValue(), safeVal)) {
-                this.inputHost.setValue(safeVal);
-            }
-        }
+        syncInputValueToDomNodes(baseId, safeVal); // 値は DOM だけにある（キャレットは TextEditController が値の長さへ寄せる）
     }
 
     public void setTextareaValue(String id, String value) {
-        String baseId = id;
-        textareaEditor.setValue(baseId, value);
+        String safeVal = value != null ? value.replace("\r\n", "\n") : "";
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        HtmlNode node = session != null ? session.findNode(id) : null;
+        if (node != null) node.setAttribute("value", safeVal);
+        ClientScreenInteractionManager.updateInputLocally(sessionId, id + "_textarea", safeVal);
     }
 
     public String getTextareaValue(String id) {
-        String baseId = id;
-        return textareaEditor.getValue(baseId);
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        HtmlNode node = session != null ? session.findNode(id) : null;
+        return node == null ? "" : node.attrs.getOrDefault("value", node.getTextContent());
     }
 
     public String getInputValue(String id) {
         String baseId = id;
         SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session != null && !textareaEditor.isEditing() && session.isFocusedBase(baseId)) {
-            if (this.inputHost != null) return this.inputHost.getValue();
-        }
         HtmlNode node = session != null ? session.findNode(baseId) : null;
         return node != null ? node.attrs.getOrDefault("value", "") : "";
     }

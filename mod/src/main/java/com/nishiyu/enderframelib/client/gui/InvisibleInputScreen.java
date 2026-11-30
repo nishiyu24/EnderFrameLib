@@ -14,7 +14,7 @@ import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.EditBox;
+import com.nishiyu.enderframelib.common.TextEditController;
 import net.minecraft.client.gui.screens.Screen;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -36,7 +36,6 @@ public class InvisibleInputScreen extends Screen {
     private final boolean multiline;
     /** 入力欄のある面のブロック（master）。ブロックの無いホログラムでは {@code null}。 */
     private final BlockPos blockPos;
-    private WebTextInputHost inputHost;
     private boolean submitted = false;
     /** 入力欄の外を押した。ボタンのクリックなどが解放まで届くよう、閉じるのは離したとき。 */
     private boolean closeOnRelease = false;
@@ -60,17 +59,25 @@ public class InvisibleInputScreen extends Screen {
             initialVal = vNode.attrs.get("value");
         }
 
-        this.inputHost = new WebTextInputHost(sessionId, this.font, newText ->
-                input().updateInputLocally(baseId, newText)
-        );
-        this.inputHost.setValue(initialVal);
-        this.addWidget(this.inputHost.editBox());
-        this.setInitialFocus(this.inputHost.editBox());
-        this.inputHost.activate();
+        // 編集はスタンドアロンのビューと同じ部品（M4-3a。以前は Minecraft の隠した入力欄）。値は打つたびに DOM へ入る
+        HtmlNode field = field();
+        if (field != null) {
+            if (!initialVal.equals(TextEditController.valueOf(field))) input().updateInputLocally(baseId, initialVal);
+            input().textEdit().placeCaret(field, initialVal.length(), false);
+        }
     }
 
-    public EditBox getActiveEditBox() {
-        return this.inputHost != null ? this.inputHost.editBox() : null;
+    /** 編集している欄（文書から消えていれば null）。 */
+    private HtmlNode field() {
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        HtmlNode node = session != null ? session.findNode(baseId) : null;
+        return TextEditController.isTextField(node) ? node : null;
+    }
+
+    /** 欄のいまの値。 */
+    private String value() {
+        HtmlNode field = field();
+        return field != null ? TextEditController.valueOf(field) : "";
     }
 
     @Override
@@ -179,10 +186,9 @@ public class InvisibleInputScreen extends Screen {
 
     /** 別の入力欄がクリックされたとき。いまの値を確定して、そちらの入力画面へ移る。 */
     private void switchTo(SceneHit next) {
-        if (!submitted && this.inputHost != null) {
+        if (!submitted) {
             submitted = true;
-            input().submitInput(baseId, this.inputHost.getValue());
-            this.inputHost.deactivate();
+            input().submitInput(baseId, value());
         }
         String nextBase = next.baseId();
         boolean nextMultiline = next.node() != null && ElementTraits.isTextarea(next.node().tag);
@@ -203,30 +209,17 @@ public class InvisibleInputScreen extends Screen {
             commitAndClose();
             return true;
         }
+        HtmlNode field = field();
         if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
             // textarea の場合は Enter で画面を閉じず、改行を挿入する
             if (multiline) {
-                String data = "\n";
-                if (!input.beginTextEdit(baseId, data, "insertLineBreak")) return true;
-                if (this.inputHost != null) {
-                    this.inputHost.editBox().insertText(data);
-                    input.commitTextEdit(baseId, this.inputHost.getValue(), data, "insertLineBreak");
-                }
-                return true;
+                if (field != null) input.textEdit().type(field, "\n");
             } else {
                 commitAndClose();
-                return true;
-            }
-        }
-
-        String inputType = SessionInput.editingInputType(keyCode, modifiers, multiline);
-        if (inputType != null && !input.beginTextEdit(baseId, null, inputType)) return true;
-        if (this.inputHost != null && this.inputHost.keyPressed(keyCode, scanCode, modifiers)) {
-            if (inputType != null) {
-                input.commitTextEdit(baseId, this.inputHost.getValue(), null, inputType);
             }
             return true;
         }
+        if (field != null && input.textEdit().key(field, keyCode, modifiers)) return true;
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
@@ -241,12 +234,10 @@ public class InvisibleInputScreen extends Screen {
 
     @Override
     public boolean charTyped(char codePoint, int modifiers) {
-        SessionInput input = input();
-        String data = String.valueOf(codePoint);
-        if (!input.beginTextEdit(baseId, data, "insertText")) return true;
-        if (this.inputHost != null && this.inputHost.charTyped(codePoint, modifiers)) {
-            input.commitTextEdit(baseId, this.inputHost.getValue(), data, "insertText");
-            return true;
+        HtmlNode field = field();
+        if (field != null && codePoint >= 0x20 && codePoint != 0x7F) {
+            input().textEdit().typeCodePoint(field, codePoint);
+            return true; // 止められた文字も画面のショートカットへ流さない
         }
         return super.charTyped(codePoint, modifiers);
     }
@@ -267,22 +258,20 @@ public class InvisibleInputScreen extends Screen {
     }
 
     private void commitAndClose() {
-        if (!submitted && this.inputHost != null) {
+        if (!submitted) {
             submitted = true;
-            input().submitInput(baseId, this.inputHost.getValue());
+            input().submitInput(baseId, value());
         }
         this.onClose();
     }
 
     @Override
     public void onClose() {
-        if (!submitted && this.inputHost != null) {
+        if (!submitted) {
             submitted = true;
-            input().submitInput(baseId, this.inputHost.getValue());
+            input().submitInput(baseId, value());
         }
-        if (this.inputHost != null) {
-            this.inputHost.deactivate();
-        }
+        input().textEdit().release();
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session != null) session.setActiveInputId("");
         super.onClose();

@@ -15,7 +15,6 @@ import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
@@ -48,7 +47,6 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     protected float guiScaleFactor = 1.0f;
     protected float offsetX = 0.0f;
     protected float offsetY = 0.0f;
-    protected EditBox hiddenEditBox;
     protected String hoveredId = "";
     private boolean inScaledSuperRender = false;
 
@@ -167,9 +165,6 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         super.init();
         this.titleLabelX = 10000;
         this.inventoryLabelY = 10000;
-
-        this.hiddenEditBox = this.uiSupport.createHiddenEditBox(this.font, this::notifyInputChanged);
-        this.addWidget(this.hiddenEditBox);
 
         if (resizing && resizeWebUI()) return;
         reloadWebUI(false);

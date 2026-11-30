@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.client.gui.EnderScreenDelegate;
-import com.nishiyu.enderframelib.client.gui.TextareaEditor;
+import com.nishiyu.enderframelib.client.ReactiveStateStore;
 import com.nishiyu.enderframelib.client.gui.WebFocusNavigator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -69,35 +69,42 @@ public class CoreDelegationTest {
     }
 
     @Test
-    @DisplayName("textarea: Ctrl+Backspace は単語単位・Enter は自動インデント・Esc で編集を抜ける")
+    @DisplayName("textarea: Ctrl+Backspace は単語単位・Enter は自動インデント・Esc で編集を抜ける（編集はスタンドアロンと同じ部品）")
     void textareaEditingFollowsCoreRules() {
         String sessionId = "delegation-textarea";
         try (UiEventFixture fixture = new UiEventFixture(sessionId)) {
             fixture.load("<div style=\"width:300px;height:200px\">"
                     + "<textarea id=\"ta\" style=\"width:200px;height:100px\">foo bar</textarea></div>");
-            TextareaEditor editor = new TextareaEditor(sessionId);
-            var session = ClientWebManager.getSession(sessionId);
-            var hit = session.hitTest(50, 50);
-            assertNotNull(hit);
-            assertEquals("ta", hit.baseId());
-            editor.focus(null, hit, -1, -1); // 末尾にキャレット
-            List<String> changes = new ArrayList<>();
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
+            try {
+                var session = ClientWebManager.getSession(sessionId);
+                var hit = session.hitTest(50, 50);
+                assertNotNull(hit);
+                assertEquals("ta", hit.baseId());
+                delegate.focusWebTextarea(null, hit, -1, -1); // 末尾にキャレット
+                var edit = session.input().textEdit();
+                var node = fixture.node("ta");
+                List<String> changes = new ArrayList<>();
 
-            assertTrue(editor.handleKeyPressed(GLFW.GLFW_KEY_BACKSPACE, GLFW.GLFW_MOD_CONTROL, (id, v) -> changes.add(v), null));
-            assertEquals("foo ", editor.getValue("ta"), "Ctrl+Backspace で単語ごと消える");
+                assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_BACKSPACE, 0, GLFW.GLFW_MOD_CONTROL, false,
+                        (id, v) -> changes.add(v), null, null));
+                assertEquals("foo ", delegate.getTextareaValue("ta"), "Ctrl+Backspace で単語ごと消える");
+                assertEquals(List.of("foo "), changes, "変わった値を画面へ知らせる");
 
-            editor.setValue("ta", "  ab");
-            var renderId = session.activeInputId();
-            TextareaEditor.TextEditState.setTextareaCursor(sessionId, renderId, 4);
-            assertTrue(editor.handleKeyPressed(GLFW.GLFW_KEY_ENTER, 0, (id, v) -> changes.add(v), null));
-            assertEquals("  ab\n  ", editor.getValue("ta"), "直前の行のインデントを引き継ぐ");
+                delegate.setTextareaValue("ta", "  ab");
+                edit.placeCaret(node, 4, false);
+                assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_ENTER, 0, 0, false, (id, v) -> changes.add(v), null, null));
+                assertEquals("  ab\n  ", delegate.getTextareaValue("ta"), "直前の行のインデントを引き継ぐ");
 
-            assertTrue(editor.handleKeyPressed(GLFW.GLFW_KEY_LEFT, 0, null, null));
-            assertEquals(6, TextareaEditor.TextEditState.getTextareaCursor(sessionId, renderId, -1));
-            assertFalse(editor.handleKeyPressed(GLFW.GLFW_KEY_F5, 0, null, null), "扱わないキーは使わない");
+                assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_LEFT, 0, 0, false, null, null, null));
+                assertEquals(6, edit.state(node).caret);
+                assertFalse(edit.key(node, GLFW.GLFW_KEY_F5, 0), "扱わないキーは使わない");
 
-            assertTrue(editor.handleKeyPressed(GLFW.GLFW_KEY_ESCAPE, 0, null, null));
-            assertFalse(editor.isEditing());
+                assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_ESCAPE, 0, 0, false, null, null, null));
+                assertTrue(session.activeInputId().isEmpty(), "Esc で編集を抜ける");
+            } finally {
+                delegate.onClose();
+            }
         }
     }
 }
