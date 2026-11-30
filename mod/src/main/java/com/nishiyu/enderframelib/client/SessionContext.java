@@ -6,9 +6,11 @@ import com.nishiyu.enderframelib.client.renderer.Canvas2DContext;
 import com.nishiyu.enderframelib.client.renderer.WebFontManager;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.client.renderer.WebSceneContext;
+import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.common.UiView;
 import com.nishiyu.enderframelib.core.dom.DeclarativeBindings;
 import com.nishiyu.enderframelib.core.dom.node.EventForwardDeclaration;
+import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.Ownership;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -29,7 +31,9 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>DOM・スタイル・レイアウト・スクロール・フォーカス・無効化といった Minecraft に依存しない部分は
  * コアの {@link UiView} が持つ。ここには、Minecraft 側にしかないもの（描画キューへの通知、フォント、
- * NBT でのサーバー同期、入力処理、HUD、キャンバス、タイマー、リアクティブ状態）だけを足す。</p>
+ * NBT でのサーバー同期、入力処理、HUD、キャンバス、タイマー、リアクティブ状態）だけを足す。サーバー同期の状態
+ * （サーバー所有か・ヘッドレスか・最後に受けた木の要約・同期要求の間隔・画面の大きさを誰が決めるか）はここだけが持つ
+ * （M4-1 でコアの {@link UiView} から移した）。</p>
  */
 public class SessionContext extends UiView {
 
@@ -42,6 +46,19 @@ public class SessionContext extends UiView {
     private WebHudRenderer.HudTemplateConfig hudConfig = null;
     private Map<String, String> lastHudData = null;
     private WebHudRenderer.TrackerEntry trackerEntry = null;
+
+    /** サーバーから dom_sync で木を受けるセッションか（文書の既定の所有者がサーバーになる）。 */
+    private boolean serverManaged = false;
+    /** サーバーは状態だけを持ち、DOM はクライアントがテンプレートから作るセッションか。 */
+    private boolean headlessState = false;
+    /** 最後に適用した dom_sync の要約（同じ木の再送を読み飛ばす）。 */
+    private int domHash = 0;
+    private long lastSyncRequestTime = 0L;
+    /**
+     * GUI など、クライアントが画面の大きさを自分で決めているセッションか。そうでない（ブロック・アイテム・ホログラムの
+     * ように世界に貼る）セッションは、サーバーが読み込んだときの解像度を画面の大きさとして使う。
+     */
+    private boolean explicitSize;
 
     public SessionContext(String sessionId) {
         super(sessionId);
@@ -66,11 +83,6 @@ public class SessionContext extends UiView {
         if (ClientWebManager.hasPendingRenders()) {
             ClientWebManager.processRenderQueue();
         }
-    }
-
-    @Override
-    protected void applyOverrides() {
-        ClientWebManager.applyOverrides(sessionId());
     }
 
     @Override
@@ -196,6 +208,84 @@ public class SessionContext extends UiView {
     }
 
     // ------------------------------------------------------------------
+    // サーバー同期の状態
+    // ------------------------------------------------------------------
+
+    public boolean isServerManaged() {
+        return serverManaged;
+    }
+
+    /** サーバーと同期するセッションの文書は、既定でサーバー所有（{@link Ownership#SERVER}）になる。 */
+    public void setServerManaged(boolean serverManaged) {
+        this.serverManaged = serverManaged;
+        applyDefaultOwnership();
+    }
+
+    public boolean isHeadlessState() {
+        return headlessState;
+    }
+
+    public void setHeadlessState(boolean headlessState) {
+        this.headlessState = headlessState;
+    }
+
+    /** 画面の大きさをクライアントが自分で決めているか。 */
+    public boolean isExplicitSize() {
+        return explicitSize;
+    }
+
+    public void markExplicitSize() {
+        explicitSize = true;
+    }
+
+    /** 同期要求を送る間隔を空ける（2 秒）。送るべきなら true。 */
+    public boolean shouldRequestSync() {
+        long now = nowMs();
+        if (now - lastSyncRequestTime > 2000) {
+            lastSyncRequestTime = now;
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public void setDocument(Document document) {
+        super.setDocument(document);
+        applyDefaultOwnership();
+    }
+
+    /** 文書の既定の所有者をこのセッションの同期の形に合わせる（属性で宣言した部分木はそちらが勝つ）。 */
+    private void applyDefaultOwnership() {
+        Document doc = document();
+        if (doc != null && doc.root instanceof HtmlDocument live) {
+            live.setDefaultOwnership(serverManaged ? Ownership.SERVER : Ownership.CLIENT);
+        }
+    }
+
+    @Override
+    public void loadLocalHtml(String html, int width, int height) {
+        explicitSize = true;
+        super.loadLocalHtml(html, width, height);
+    }
+
+    /** Headless Server State: テンプレートから作った文書はクライアント所有（サーバーは状態だけを送る）。 */
+    @Override
+    public void loadTemplateDocument(Document parsedDoc, int width, int height) {
+        if (parsedDoc == null) return;
+        headlessState = true;
+        super.loadTemplateDocument(parsedDoc, width, height);
+        if (document() != null && document().root instanceof HtmlDocument live) {
+            live.setDefaultOwnership(Ownership.CLIENT);
+        }
+    }
+
+    @Override
+    public void requestResize(int width, int height) {
+        if (width > 0 && height > 0) explicitSize = true;
+        super.requestResize(width, height);
+    }
+
+    // ------------------------------------------------------------------
     // サーバー同期（NBT）
     // ------------------------------------------------------------------
 
@@ -210,20 +300,29 @@ public class SessionContext extends UiView {
             boolean serverSize = !isExplicitSize() && tag.getInt("RootW") > 0 && tag.getInt("RootH") > 0;
             int currentHash = Objects.hash(domTag.hashCode(), cssString.hashCode(),
                     serverSize ? tag.getInt("RootW") : 0, serverSize ? tag.getInt("RootH") : 0);
-            if (domHash() == currentHash && document() != null) {
-                setRequested(false);
-                return;
-            }
-            setDomHash(currentHash);
+            if (domHash == currentHash && document() != null) return;
+            domHash = currentHash;
 
             // 世界に貼る画面は、サーバーが読み込んだときの解像度がそのまま画面の大きさ（メニューモードと同じレイアウト）
             int w = serverSize ? tag.getInt("RootW") : (rootW() > 0 ? rootW() : (tag.contains("RootW") ? tag.getInt("RootW") : 854));
             int h = serverSize ? tag.getInt("RootH") : (rootH() > 0 ? rootH() : (tag.contains("RootH") ? tag.getInt("RootH") : 480));
 
             HtmlNode rootNode = HtmlNodeSerializer.deserialize(domTag, null);
-            installDocument(rootNode, cssString, w, h, true);
+            Document live = document();
+            if (live == null) {
+                installDocument(rootNode, cssString, w, h);
+                input.applyLocalOverrides(); // 開いている入力欄の文字を新しい文書へ（他の入力の覚えは閉じたときに捨てた）
+            } else {
+                // 既存のセッションへの再同期は文書を閉じず、補間の状態やキャンバスの画素を保ったまま中身だけ差し替える
+                ServerTreeAdoption.NodeStateSnapshot carried =
+                        ServerTreeAdoption.NodeStateSnapshot.capture(live.root, scrollState(), interactionState());
+                ServerTreeAdoption.adopt(live.root, rootNode);
+                carried.restore(live.root, scrollState(), interactionState());
+                // サーバーの木で消えた、まだ送っていない入力の文字・ホバーの印をクライアントの値で戻してから組む
+                input.applyLocalOverrides();
+                reloadDocumentInPlace(cssString, w, h);
+            }
         }
-        setRequested(false);
     }
 
     /** サーバーから届いた dom_mutations をこのセッションへ適用する。 */

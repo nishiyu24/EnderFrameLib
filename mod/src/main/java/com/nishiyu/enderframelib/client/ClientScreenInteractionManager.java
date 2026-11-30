@@ -333,10 +333,6 @@ public class ClientScreenInteractionManager {
         ClientWebManager.getOrCreateSession(sessionId).input().syncServerValueOverride(elementId, newValue);
     }
 
-    public static void applyLocalOverrides(String sessionId) {
-        ClientWebManager.getOrCreateSession(sessionId).input().applyLocalOverrides();
-    }
-
     public static String getSessionIdFromItem(ItemStack stack) {
         return itemSessionIdExtractor != null ? itemSessionIdExtractor.apply(stack) : defaultGetSessionIdFromItem(stack);
     }

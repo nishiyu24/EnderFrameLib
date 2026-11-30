@@ -6,15 +6,12 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Consumer;
 
 /**
  * セッションの登録簿。取得・作成・破棄・描画キューだけを持ち、
  * セッションに対する操作は {@link SessionContext} のインスタンスメソッドに置く（S3）。
  */
 public class ClientWebManager {
-
-    private static Consumer<String> applyOverridesCallback = null;
 
     private static final Map<String, SessionContext> SESSIONS = new ConcurrentHashMap<>();
     private static final Set<String> DIRTY_SESSIONS = ConcurrentHashMap.newKeySet();
@@ -104,22 +101,15 @@ public class ClientWebManager {
         return !DIRTY_SESSIONS.isEmpty();
     }
 
-    static void applyOverrides(String sessionId) {
-        if (applyOverridesCallback != null) applyOverridesCallback.accept(sessionId);
-    }
-
-    static void setApplyOverridesCallback(Consumer<String> callback) {
-        applyOverridesCallback = callback;
-    }
-
     public static void processRenderQueue() {
         ClientScheduler.onRenderFrame(System.currentTimeMillis());
         if (DIRTY_SESSIONS.isEmpty()) return;
         for (String sessionId : new ArrayList<>(DIRTY_SESSIONS)) {
             DIRTY_SESSIONS.remove(sessionId);
-            applyOverrides(sessionId);
             SessionContext session = SESSIONS.get(sessionId);
             if (session == null) continue;
+            // サーバーの変異が上書きした、まだ送っていない入力の文字・ホバーの印をクライアントの値で戻してから組む
+            session.input().applyLocalOverrides();
             session.flushInvalidation();
         }
     }

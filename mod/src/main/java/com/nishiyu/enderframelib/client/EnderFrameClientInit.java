@@ -196,8 +196,6 @@ public class EnderFrameClientInit {
         ClientPubSubManager.subscriptionSender = channel ->
                 PacketDistributor.sendToServer(new SubscribeC2SPacket(channel));
 
-        ClientWebManager.setApplyOverridesCallback(ClientScreenInteractionManager::applyLocalOverrides);
-
         ClientPubSubManager.addChannelListener("ar_sync", WebHudRenderer::handleBinaryTargetDataSync);
         PubSubUpdateS2CPacket.clientHandler = ClientPubSubManager::onReceiveUpdate;
 
@@ -233,9 +231,6 @@ public class EnderFrameClientInit {
                     ClientWebManager.clearSession(sessionId);
                 } else if (data.contains("DomTree")) {
                     ClientWebManager.getOrCreateSession(sessionId).applySync(data);
-                } else {
-                    SessionContext session = ClientWebManager.getSession(sessionId);
-                    if (session != null) session.setRequested(false);
                 }
             }
             case "dom_mutations" -> {

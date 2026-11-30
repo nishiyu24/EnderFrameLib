@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.common;
+package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -10,7 +10,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * サーバーから再同期で届いた全木を、生きている文書へ採用する（M2c ④ で {@link UiView} から出した。ビューの状態に触れない）。
+ * サーバーから再同期で届いた全木を、生きている文書へ採用する（M2c ④ で {@code UiView} から出し、M4-1 でサーバー同期と一緒に MOD へ移した。
+ * ビューの状態に触れない）。
  * クライアント所有の部分木の付け替えと、節に紐づく状態（スクロール・フォーカス・ホバー）の持ち越し。
  */
 final class ServerTreeAdoption {
