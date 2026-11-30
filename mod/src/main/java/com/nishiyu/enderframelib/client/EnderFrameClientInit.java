@@ -82,6 +82,10 @@ public class EnderFrameClientInit {
         });
 
         EnderFrameClientAPI.setInstance(EnderFrameClientAPIImpl.INSTANCE);
+        // エンジンのワーカー数（既定は論理コア数 − 1）。起動引数 -Denderframe.threads=N を読むのはホストのこの入口だけ（エンジンの本体は
+        // システムプロパティを読まない。M3b-4.31）
+        Integer workerThreads = Integer.getInteger("enderframe.threads");
+        if (workerThreads != null) com.nishiyu.enderframelib.core.layout.LayoutTaskPool.setWorkerThreads(workerThreads);
         InGameProfiler.init();
 
         EnderFrameBuiltInConfig.runtimeApplier = () -> {

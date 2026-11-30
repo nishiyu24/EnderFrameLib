@@ -18,7 +18,8 @@ import net.neoforged.neoforge.common.NeoForge;
  *   <li>{@code stop}: 計測を止めて表を出す。</li>
  *   <li>{@code reset}: 集計を消す。</li>
  * </ul>
- * 計測中は約 30 秒ごとに表をログへ出す。{@code -Denderframe.profile=true} で起動時から有効にもできる。
+ * 計測中は約 30 秒ごとに表をログへ出す。{@code -Denderframe.profile=true} で起動時から有効にもできる（読むのはホストのこの入口だけ。
+ * エンジンの本体はシステムプロパティを読まない。M3b-4.31）。
  * 無効の間のコストは各段 volatile の読み 1 回だけ。段の意味は {@code core/MEASUREMENT.md}。
  */
 public final class InGameProfiler {
@@ -29,6 +30,7 @@ public final class InGameProfiler {
     private InGameProfiler() {}
 
     public static void init() {
+        if (Boolean.getBoolean("enderframe.profile")) StageProfiler.enable(true);
         NeoForge.EVENT_BUS.addListener(InGameProfiler::registerCommands);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
             if (StageProfiler.enabled() && ++ticks >= LOG_INTERVAL_TICKS) {
