@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.client.gui.EnderScreenDelegate;
 import com.nishiyu.enderframelib.client.ReactiveStateStore;
-import com.nishiyu.enderframelib.client.gui.WebFocusNavigator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;
@@ -12,7 +11,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Minecraft 側の WebFocusNavigator・TextareaEditor・選択ポップアップが、core の規則（窓と同じ）で動くこと。 */
+/** Minecraft 側の画面のフォーカスの移動・textarea の編集・選択の一覧が、スタンドアロンと同じ core の部品と規則で動くこと（M4-3）。 */
 public class CoreDelegationTest {
 
     @Test
@@ -27,15 +26,17 @@ public class CoreDelegationTest {
                     + "<button id=\"skip\" tabindex=\"-1\" style=\"width:80px;height:20px\">s</button>"
                     + "<button id=\"off\" disabled style=\"width:80px;height:20px\">o</button>"
                     + "</div>");
-            WebFocusNavigator nav = new WebFocusNavigator(sessionId);
+            var focus = ClientWebManager.getSession(sessionId).input().focus(); // スタンドアロンと同じ部品（M4-3b）
             List<String> visited = new ArrayList<>();
             for (int i = 0; i < 4; i++) {
-                assertTrue(nav.cycleSequentialFocus(null, false, c -> visited.add(c.node().getId())));
+                var to = focus.next(1);
+                assertNotNull(to);
+                visited.add(to.getId());
             }
             assertEquals(List.of("c", "b", "a", "c"), visited, "1 → 2 → 0（文書順）→ 回り込み");
-            assertEquals("c", nav.focusedId());
-            assertTrue(nav.cycleSequentialFocus(null, true, c -> {}));
-            assertEquals("a", nav.focusedId(), "Shift+Tab は逆順");
+            assertEquals("c", focus.focused().getId());
+            assertNotNull(focus.next(-1));
+            assertEquals("a", focus.focused().getId(), "Shift+Tab は逆順");
         }
     }
 
@@ -55,7 +56,7 @@ public class CoreDelegationTest {
                 double[] center = fixture.center("s");
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
                 delegate.handleMouseReleased(center[0], center[1], 0, null);
-                var widget = delegate.selectWidget();
+                var widget = ClientWebManager.getSession(sessionId).input().select().popup();
                 assertTrue(widget.isOpen());
                 assertEquals(0, widget.highlightedIndex());
                 widget.moveHighlight(1);

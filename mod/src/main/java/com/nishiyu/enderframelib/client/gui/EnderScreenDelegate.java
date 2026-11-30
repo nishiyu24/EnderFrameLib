@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.common.ElementInspector;
-import com.nishiyu.enderframelib.common.SelectPopup;
 import com.nishiyu.enderframelib.common.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
@@ -19,6 +18,8 @@ import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionInput;
+import com.nishiyu.enderframelib.common.InputFocus;
+import com.nishiyu.enderframelib.common.SelectController;
 import com.nishiyu.enderframelib.common.TextEditController;
 import com.nishiyu.enderframelib.client.ReactiveStateStore;
 import com.nishiyu.enderframelib.client.renderer.WebSceneContext;
@@ -51,9 +52,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
     private final ReactiveStateStore state;
     private final WebViewport viewport;
     private final WebActionRouter router;
-    private final WebSelectDropdownWidget selectWidget;
     private final WebDragDropController dragDropController;
-    private final WebFocusNavigator focusNavigator;
 
     private String activeSceneId = "";
     private int activeSceneMouseButton = 0;
@@ -73,9 +72,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
         this.state = state;
         this.viewport = new WebViewport();
         this.router = new WebActionRouter(sessionId);
-        this.selectWidget = new WebSelectDropdownWidget();
         this.dragDropController = new WebDragDropController();
-        this.focusNavigator = new WebFocusNavigator(sessionId);
 
         this.eventCallback = (sid, elementId, eventName, actionName, value) -> {
             if (!this.sessionId.equals(sid)) return false;
@@ -86,12 +83,33 @@ public class EnderScreenDelegate implements SessionInput.Host {
 
     public WebViewport viewport() { return viewport; }
     public WebActionRouter router() { return router; }
-    public WebSelectDropdownWidget selectWidget() { return selectWidget; }
-    public boolean isSelectDropdownHovered(double webX, double webY) {
-        return selectWidget.isOpen() && selectWidget.isWithinPopup(webX, webY);
+    /** {@code <select>} の一覧（M4-3b。スタンドアロンと同じ部品 {@link SelectController}。一覧は面の重ね描きで描く）。 */
+    private SelectController select() {
+        return ClientWebManager.getOrCreateSession(sessionId).input().select();
+    }
+
+    /** 入力の行き先（フォーカスの移動・ポインタの捕捉。M4-3b。スタンドアロンと同じ部品 {@link InputFocus}）。 */
+    public InputFocus inputFocus() {
+        return ClientWebManager.getOrCreateSession(sessionId).input().focus();
+    }
+
+    /** ポインタが {@code <select>} の一覧の上にあればハイライトを動かして true（文書のホバーへは渡さない）。 */
+    public boolean hoverSelectDropdown(double webX, double webY) {
+        if (!select().contains(webX, webY)) return false;
+        select().hover(webX, webY);
+        return true;
+    }
+
+    /** 開いている一覧の持ち主の id（閉じていれば空）。 */
+    public String openSelectId() {
+        return select().openSelectId();
+    }
+
+    /** ポインタの移動。捕捉されていれば相対の移動で受け手へ渡して true（文書のホバーへは渡さない。P6c の口）。 */
+    public boolean pointerCaptured(double webX, double webY) {
+        return inputFocus().pointerMoved(webX, webY);
     }
     public WebDragDropController dragDropController() { return dragDropController; }
-    public WebFocusNavigator focusNavigator() { return focusNavigator; }
 
     public int getVirtualWidth() { return viewport.virtualWidth(); }
     public int getVirtualHeight() { return viewport.virtualHeight(); }
@@ -192,15 +210,14 @@ public class EnderScreenDelegate implements SessionInput.Host {
 
     public void setFocusedDomElement(String baseId, boolean focusVisible) {
         String safeNext = baseId != null ? baseId : "";
-        focusNavigator.setFocused(safeNext, focusVisible);
+        SessionContext session = safeNext.isEmpty() ? ClientWebManager.getSession(sessionId) : ClientWebManager.getOrCreateSession(sessionId);
+        if (session != null) session.setFocusedElement(safeNext, focusVisible);
     }
 
     public void renderOverlays(GuiGraphics guiGraphics, Font font,
                                int webX, int webY, int virtualWidth, int virtualHeight, boolean devToolsEnabled) {
         RenderSystem.disableDepthTest();
         try {
-            SessionContext session = ClientWebManager.getSession(sessionId);
-            selectWidget.renderOverlay(guiGraphics, font, webX, webY, session != null ? session.rootNode() : null);
             dragDropController.renderGhost(guiGraphics, font, webX, webY);
             if (devToolsEnabled) {
                 WebDevTools.renderInspector(guiGraphics, font, webX, webY, virtualWidth, virtualHeight, sessionId);
@@ -215,25 +232,12 @@ public class EnderScreenDelegate implements SessionInput.Host {
             BiConsumer<String, String> onInputChanged,
             ClientDomEventDispatcher.TriActionCallback onWebAction
     ) {
-        if (selectWidget.isOpen() && button == 0) {
-            if (selectWidget.isWithinPopup(webX, webY)) {
-                boolean handled = selectWidget.handleClick(webX, webY, (baseId, chosenVal) -> {
-                    commitValue(baseId, chosenVal, onInputChanged);
-                });
-                if (handled) {
-                    this.suppressNextRelease = true;
-                    return true;
-                }
-            } else {
-                SessionContext session = ClientWebManager.getSession(sessionId);
-                SceneHit hit = session != null ? session.hitTest(webX, webY) : null;
-                String hitBaseId = hit != null ? hit.baseId() : "";
-                if (selectWidget.openSelectBaseId().equals(hitBaseId)) {
-                    selectWidget.close();
-                    this.suppressNextRelease = true;
-                    return true;
-                }
-                selectWidget.close();
+        if (inputFocus().pointerButton(button, true)) return true; // 捕捉している受け手へ（P6c の口）
+        if (select().isOpen() && button == 0) {
+            // 一覧が開いている間の押下は、選ぶか閉じるかだけ。閉じる押下が select 自身なら開き直さない（スタンドアロンと同じ部品）
+            if (select().press(webX, webY, (owner, value) -> notifyChosen(owner.key(), value, onInputChanged))) {
+                this.suppressNextRelease = true;
+                return true;
             }
         }
 
@@ -315,7 +319,6 @@ public class EnderScreenDelegate implements SessionInput.Host {
 
         if (ElementTraits.isTextarea(tag) && button == 0) {
             unfocusWebInput();
-            focusNavigator.setFocused(baseId);
             session.setFocusedElement(baseId, false);
             focusWebTextarea(gestureFont, hit, hit.localX(), hit.localY());
             return;
@@ -323,7 +326,6 @@ public class EnderScreenDelegate implements SessionInput.Host {
 
         boolean isTextInput = "input".equalsIgnoreCase(tag) && ElementTraits.isTextControl(hitNode);
         if (isTextInput && button == 0) {
-            focusNavigator.setFocused(baseId);
             session.setFocusedElement(baseId, false);
             String curVal = getInputValue(baseId);
             if (curVal.isEmpty()) curVal = hit.layer().values().attr("value", "");
@@ -343,13 +345,11 @@ public class EnderScreenDelegate implements SessionInput.Host {
         }
 
         HtmlNode domNode = session.findInteractiveNode(baseId);
-        HtmlNode focusTarget = focusNavigator.findFocusableTarget(domNode);
-        setFocusedDomElement(focusTarget != null ? focusTarget.key() : "", false);
+        inputFocus().press(domNode);
         boolean isSelectElement = ElementTraits.isSelect(tag) || (domNode != null && ElementTraits.isSelect(domNode.tag));
         if (isSelectElement && button == 0) {
-            SceneLocation selectLoc = hitNode != null ? session.locate(hitNode)
-                    : SceneQuery.locateById(session.scene(), session.dynamicState(), baseId);
-            selectWidget.open(baseId, selectLoc, session.rootNode());
+            HtmlNode selectNode = domNode != null && ElementTraits.isSelect(domNode.tag) ? domNode : session.findNode(baseId);
+            select().open(selectNode);
             return;
         }
 
@@ -419,10 +419,14 @@ public class EnderScreenDelegate implements SessionInput.Host {
         }
     }
 
+    /** 値を送る（{@code input} と {@code change}）。値を変えた後で画面の状態と呼ぶ側へ知らせる。 */
     private void commitValue(String baseId, String value, BiConsumer<String, String> onInputChanged) {
         ClientWebManager.getOrCreateSession(sessionId).input().submitInput(baseId, value);
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session != null) session.updateNodeAttributeLocally(baseId, "value", value, false);
+        notifyChosen(baseId, value, onInputChanged);
+    }
+
+    /** 選んだ・送った値を画面の状態と呼ぶ側へ知らせる（DOM への反映は済んでいる）。 */
+    private void notifyChosen(String baseId, String value, BiConsumer<String, String> onInputChanged) {
         if (this.state != null) this.state.notifyElementModelChanged(baseId, value);
         if (onInputChanged != null) onInputChanged.accept(baseId, value);
     }
@@ -506,6 +510,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
     }
 
     public void handleMouseReleased(double webX, double webY, int button, WebDragDropController.DropCallback onWebDrop) {
+        if (inputFocus().pointerButton(button, false)) return; // 捕捉している受け手へ（P6c の口）
         boolean synthesizeClick = !suppressNextClick;
         suppressNextClick = false;
         if (suppressNextRelease) {
@@ -591,8 +596,7 @@ public class EnderScreenDelegate implements SessionInput.Host {
 
     private HtmlNode keyboardEventTarget() {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        String focusedId = focusNavigator.focusedId();
-        HtmlNode target = session != null && focusedId != null && !focusedId.isEmpty() ? session.findNode(focusedId) : null;
+        HtmlNode target = inputFocus().focused();
         return target != null ? target : (session != null ? session.rootNode() : null);
     }
 
@@ -617,28 +621,9 @@ public class EnderScreenDelegate implements SessionInput.Host {
                                     BiConsumer<String, String> onInputChanged,
                                     BiConsumer<String, String> onInputSubmitted,
                                     ClientDomEventDispatcher.TriActionCallback onWebAction) {
-        if (selectWidget.isOpen()) {
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-                selectWidget.close();
-                return true;
-            }
-            if (keyCode == GLFW.GLFW_KEY_UP) {
-                selectWidget.moveHighlight(-1);
-                return true;
-            }
-            if (keyCode == GLFW.GLFW_KEY_DOWN) {
-                selectWidget.moveHighlight(1);
-                return true;
-            }
-            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_SPACE) {
-                selectWidget.confirmHighlight((baseId, chosenVal) -> {
-                    commitValue(baseId, chosenVal, onInputChanged);
-                });
-                return true;
-            }
-            if (keyCode == GLFW.GLFW_KEY_TAB) {
-                selectWidget.close();
-            }
+        if (inputFocus().key(keyCode, modifiers, true)) return true; // 捕捉している受け手が先（Esc は捕捉を放す。P6c の口）
+        if (select().isOpen() && select().key(keyCode, (owner, value) -> notifyChosen(owner.key(), value, onInputChanged))) {
+            return true; // Tab は一覧を閉じるだけで、続けてフォーカスを移す
         }
 
         SessionContext session = ClientWebManager.getSession(sessionId);
@@ -649,9 +634,9 @@ public class EnderScreenDelegate implements SessionInput.Host {
 
         if (keyCode == GLFW.GLFW_KEY_TAB && keyboardMode() != KeyboardMode.TEXTAREA_EDITING) {
             boolean reverse = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0 || safeHasShiftDown();
-            return focusNavigator.cycleSequentialFocus(screen, reverse, candidate -> {
-                applyFocusCandidate(screen, candidate);
-            });
+            HtmlNode to = inputFocus().next(reverse ? -1 : 1);
+            if (to != null) applyFocus(screen, to);
+            return to != null;
         }
 
         switch (keyboardMode()) {
@@ -708,15 +693,14 @@ public class EnderScreenDelegate implements SessionInput.Host {
         }
 
         if (keyCode == GLFW.GLFW_KEY_UP || keyCode == GLFW.GLFW_KEY_DOWN || keyCode == GLFW.GLFW_KEY_LEFT || keyCode == GLFW.GLFW_KEY_RIGHT) {
-            String focusedId = focusNavigator.focusedId();
-            if (!focusedId.isEmpty()) {
-                HtmlNode node = session != null ? session.findNode(focusedId) : null;
-                if (node != null && "input".equalsIgnoreCase(node.tag) && "range".equalsIgnoreCase(node.attrs.getOrDefault("type", ""))) {
-                    int dir = (keyCode == GLFW.GLFW_KEY_UP || keyCode == GLFW.GLFW_KEY_RIGHT) ? 1 : -1;
-                    return adjustFocusedRangeSlider(focusedId, dir, onInputChanged);
-                }
+            HtmlNode node = inputFocus().focused();
+            if (node != null && "input".equalsIgnoreCase(node.tag) && "range".equalsIgnoreCase(node.attrs.getOrDefault("type", ""))) {
+                int dir = (keyCode == GLFW.GLFW_KEY_UP || keyCode == GLFW.GLFW_KEY_RIGHT) ? 1 : -1;
+                return adjustFocusedRangeSlider(node.key(), dir, onInputChanged);
             }
-            return focusNavigator.navigateSpatialFocus(screen, keyCode, candidate -> applyFocusCandidate(screen, candidate));
+            HtmlNode to = inputFocus().spatial(keyCode);
+            if (to != null) applyFocus(screen, to);
+            return to != null;
         }
 
         if (keyCode == GLFW.GLFW_KEY_C && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
@@ -728,13 +712,8 @@ public class EnderScreenDelegate implements SessionInput.Host {
         }
 
         if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_SPACE) {
-            String focusedId = focusNavigator.focusedId();
-            if (!focusedId.isEmpty()) {
-                HtmlNode node = session != null ? session.findNode(focusedId) : null;
-                if (node != null) {
-                    return dispatchActivateToNode(node, onInputChanged, onWebAction);
-                }
-            }
+            HtmlNode node = inputFocus().focused();
+            if (node != null) return dispatchActivateToNode(node, onInputChanged, onWebAction);
         }
 
         return false;
@@ -763,12 +742,12 @@ public class EnderScreenDelegate implements SessionInput.Host {
         return sink.invoked();
     }
 
-    private void applyFocusCandidate(Screen screen, WebFocusNavigator.FocusCandidate candidate) {
+    /** キーボードでフォーカスを移した先が文字の欄なら編集を始める（それ以外はフォーカスだけ）。 */
+    private void applyFocus(Screen screen, HtmlNode node) {
         unfocusWebInput();
-        String baseId = candidate.node().key();
+        String baseId = node.key();
         setFocusedDomElement(baseId, true);
 
-        HtmlNode node = candidate.node();
         if ("input".equalsIgnoreCase(node.tag)) {
             String inputType = node.attrs.getOrDefault("type", "text").toLowerCase(Locale.ROOT);
             if (!"checkbox".equals(inputType) && !"radio".equals(inputType) && !"range".equals(inputType) && !"color".equals(inputType)) {
@@ -870,7 +849,8 @@ public class EnderScreenDelegate implements SessionInput.Host {
         unfocusWebInput();
         setFocusedDomElement("");
         activeSceneId = "";
-        selectWidget.close();
+        select().close();
+        inputFocus().releasePointer();
         dragDropController.clear();
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session != null) session.setActivePressedId("");
@@ -1229,82 +1209,4 @@ public class EnderScreenDelegate implements SessionInput.Host {
         }
     }
 
-    /**
-     * {@code <select>} のポップアップ。選択肢の取り出し（{@code optgroup}・{@code disabled}）・ハイライトの移動・当たり判定は
-     * core の {@link SelectPopup}（窓と同じ）に任せ、ここは Minecraft の {@code GuiGraphics} への描画と、
-     * 従来の呼び出し口（基底 ID・確定コールバック）への橋渡しだけを持つ。
-     */
-    public static class WebSelectDropdownWidget {
-        private final SelectPopup popup = new SelectPopup();
-
-        public boolean isOpen() { return popup.isOpen(); }
-        public String openSelectBaseId() { return popup.isOpen() ? popup.select().key() : ""; }
-        public int highlightedIndex() { return popup.highlightedIndex(); }
-
-        public void setHighlightedIndex(int index) {
-            popup.setHighlightedIndex(index);
-        }
-
-        public void moveHighlight(int delta) {
-            popup.moveHighlight(delta);
-        }
-
-        public boolean confirmHighlight(BiConsumer<String, String> onSelected) {
-            if (!popup.isOpen()) return false;
-            String chosenVal = popup.highlightedValue();
-            if (chosenVal == null) return false;
-            String baseId = popup.select().key();
-            close();
-            if (onSelected != null) onSelected.accept(baseId, chosenVal);
-            return true;
-        }
-
-        public boolean isWithinPopup(double webX, double webY) {
-            return popup.contains(webX, webY);
-        }
-
-        public void open(String baseId, SceneLocation selectLoc, HtmlNode virtualRoot) {
-            if (baseId.equals(openSelectBaseId())) { close(); return; }
-            HtmlNode selectNode = virtualRoot != null ? virtualRoot.getNodeById(baseId) : null;
-            if (selectNode == null) return;
-            popup.open(selectNode, selectLoc, Integer.MAX_VALUE);
-        }
-
-        public void close() { popup.close(); }
-
-        public boolean handleClick(double webX, double webY, BiConsumer<String, String> onSelected) {
-            if (!popup.isOpen()) return false;
-            boolean withinBounds = popup.contains(webX, webY);
-            String chosenVal = popup.valueAt(webX, webY);
-            String baseId = popup.select().key();
-            close();
-            if (chosenVal != null) { if (onSelected != null) onSelected.accept(baseId, chosenVal); return true; }
-            return withinBounds;
-        }
-
-        public void renderOverlay(GuiGraphics guiGraphics, Font font, int webX, int webY, HtmlNode virtualRoot) {
-            if (!popup.isOpen()) return;
-            PoseStack pose = guiGraphics.pose(); pose.pushPose(); pose.translate(0, 0, 300f);
-
-            int popupX = popup.x(), popupY = popup.y(), popupW = popup.width();
-            int itemH = SelectPopup.ROW_HEIGHT;
-            guiGraphics.fill(popupX, popupY, popupX + popupW, popupY + popup.totalHeight(), 0xFF89B4FA);
-            guiGraphics.fill(popupX + 1, popupY + 1, popupX + popupW - 1, popupY + popup.totalHeight() - 1, 0xFF181825);
-
-            String currentVal = popup.select().attrs.getOrDefault("value", "");
-            List<SelectPopup.Option> options = popup.options();
-            for (int i = 0; i < options.size(); i++) {
-                SelectPopup.Option opt = options.get(i);
-                int iy = popupY + 1 + i * itemH;
-                boolean hov = !opt.disabled() && webX >= popupX && webX <= popupX + popupW && webY >= iy && webY < iy + itemH;
-                boolean isHighlighted = (i == popup.highlightedIndex()) || hov;
-                boolean sel = opt.value().equals(currentVal);
-                if (isHighlighted) guiGraphics.fill(popupX + 1, iy, popupX + popupW - 1, iy + itemH, 0xFF45475A);
-                else if (sel) guiGraphics.fill(popupX + 1, iy, popupX + popupW - 1, iy + itemH, 0xFF313244);
-                int color = opt.disabled() ? 0xFF6C7086 : (isHighlighted || sel) ? 0xFF89B4FA : 0xFFCDD6F4;
-                guiGraphics.drawString(font, opt.label(), popupX + 6, iy + 5, color, false);
-            }
-            pose.popPose();
-        }
-    }
 }

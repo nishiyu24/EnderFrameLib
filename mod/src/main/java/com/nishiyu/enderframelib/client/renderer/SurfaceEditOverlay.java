@@ -7,7 +7,7 @@ import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
 
 /**
- * 編集中の欄の選択・未確定文字列・キャレットを、面の項目の後ろに重ね描きの命令で足す（M3a。M3b-4.30b から詰めた命令 {@link DrawOps}）。
+ * 編集中の欄の選択・未確定文字列・キャレットと、開いている {@code <select>} の一覧（M4-3b。{@code SelectController}）を、面の項目の後ろに重ね描きの命令で足す（M3a。M3b-4.30b から詰めた命令 {@link DrawOps}）。
  * 欄の位置・書体はシーンから引き（{@link SessionContext#locate}）、値と編集の状態はスタンドアロンのビューと同じ部品
  * {@link TextEditController}（M4-3a。以前は隠した {@code EditBox} と textarea 用の別の状態）。
  */
@@ -17,6 +17,11 @@ final class SurfaceEditOverlay {
 
     static DrawOps caretItems(SessionContext session, String sessionId) {
         if (session == null) return DrawOps.EMPTY;
+        if (session.input().select().isOpen()) { // 一覧が開いている間はキャレットを描かない（スタンドアロンと同じ）
+            OverlayOps out = new OverlayOps();
+            session.input().select().overlay(out);
+            return out.build();
+        }
         String renderId = session.activeInputId(), baseId = session.activeInputBaseId();
         if (renderId == null || renderId.isEmpty() || baseId == null || baseId.isEmpty()) return DrawOps.EMPTY;
         SceneLocation field = session.locate(baseId); // 画面の上の位置（スクロール・sticky を足した位置）

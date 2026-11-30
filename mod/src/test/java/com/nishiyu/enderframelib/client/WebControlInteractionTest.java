@@ -202,20 +202,20 @@ public class WebControlInteractionTest {
             EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
             try {
                 fixture.attachActionRecorder();
-                assertFalse(delegate.selectWidget().isOpen(), "初期状態では閉じていること");
+                assertFalse(selectOf(sessionId).isOpen(), "初期状態では閉じていること");
 
                 double[] center = fixture.center("mode_sel");
                 boolean opened = delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
                 assertTrue(opened, "Select押下が消費されること");
                 delegate.handleMouseReleased(center[0], center[1], 0, null);
 
-                assertTrue(delegate.selectWidget().isOpen(), "クリック後にドロップダウンが開いていること");
-                assertEquals("mode_sel", delegate.selectWidget().openSelectBaseId());
+                assertTrue(selectOf(sessionId).isOpen(), "クリック後にドロップダウンが開いていること");
+                assertEquals("mode_sel", delegate.openSelectId());
 
                 // 2番目のオプション（Second）をクリック
                 double optX = center[0];
                 double optY = center[1] + 25 / 2.0 + 2 + 18 + 9;
-                assertTrue(delegate.selectWidget().isWithinPopup(optX, optY), "クリック座標がポップアップ内であること");
+                assertTrue(selectOf(sessionId).contains(optX, optY), "クリック座標がポップアップ内であること");
 
                 AtomicBoolean changedCalled = new AtomicBoolean(false);
                 boolean optionClicked = delegate.handleMouseClicked(null, null, optX, optY, 0,
@@ -223,7 +223,7 @@ public class WebControlInteractionTest {
                 assertTrue(optionClicked, "オプションクリックが消費されること");
                 delegate.handleMouseReleased(optX, optY, 0, null);
 
-                assertFalse(delegate.selectWidget().isOpen(), "選択後にドロップダウンが閉じること");
+                assertFalse(selectOf(sessionId).isOpen(), "選択後にドロップダウンが閉じること");
                 assertEquals("second", fixture.node("mode_sel").attrs.get("value"), "値が second に更新されること");
                 assertTrue(fixture.log().stream().anyMatch(l -> l.contains("mode_changed")), "onchange アクションが届くこと");
             } finally {
@@ -251,12 +251,12 @@ public class WebControlInteractionTest {
                 // 1回目クリック: 開く
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
                 delegate.handleMouseReleased(center[0], center[1], 0, null);
-                assertTrue(delegate.selectWidget().isOpen(), "1回目クリックで開くこと");
+                assertTrue(selectOf(sessionId).isOpen(), "1回目クリックで開くこと");
 
                 // 2回目クリック: 本体を再クリックして閉じる
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
                 delegate.handleMouseReleased(center[0], center[1], 0, null);
-                assertFalse(delegate.selectWidget().isOpen(), "本体再クリックで閉じていること（再オープンしない）");
+                assertFalse(selectOf(sessionId).isOpen(), "本体再クリックで閉じていること（再オープンしない）");
             } finally {
                 delegate.onClose();
             }
@@ -281,31 +281,31 @@ public class WebControlInteractionTest {
                 double[] center = fixture.center("kbd_sel");
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
                 delegate.handleMouseReleased(center[0], center[1], 0, null);
-                assertTrue(delegate.selectWidget().isOpen());
-                assertEquals(0, delegate.selectWidget().highlightedIndex(), "初期ハイライトは0番目");
+                assertTrue(selectOf(sessionId).isOpen());
+                assertEquals(0, selectOf(sessionId).popup().highlightedIndex(), "初期ハイライトは0番目");
 
                 // ArrowDown
                 boolean downHandled = delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_DOWN, 0, 0, false, null, null, null);
                 assertTrue(downHandled);
-                assertEquals(1, delegate.selectWidget().highlightedIndex(), "ArrowDownで1番目に移動");
+                assertEquals(1, selectOf(sessionId).popup().highlightedIndex(), "ArrowDownで1番目に移動");
 
                 // Escape で閉じるテスト
                 boolean escHandled = delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_ESCAPE, 0, 0, false, null, null, null);
                 assertTrue(escHandled);
-                assertFalse(delegate.selectWidget().isOpen(), "Escで閉じること");
+                assertFalse(selectOf(sessionId).isOpen(), "Escで閉じること");
 
                 // 再び開いて Enter 確定テスト
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
                 delegate.handleMouseReleased(center[0], center[1], 0, null);
-                assertTrue(delegate.selectWidget().isOpen());
+                assertTrue(selectOf(sessionId).isOpen());
 
                 delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_DOWN, 0, 0, false, null, null, null); // index 1 (v2)
                 delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_DOWN, 0, 0, false, null, null, null); // index 2 (v3)
-                assertEquals(2, delegate.selectWidget().highlightedIndex());
+                assertEquals(2, selectOf(sessionId).popup().highlightedIndex());
 
                 boolean enterHandled = delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_ENTER, 0, 0, false, null, null, null);
                 assertTrue(enterHandled);
-                assertFalse(delegate.selectWidget().isOpen(), "Enterで閉じること");
+                assertFalse(selectOf(sessionId).isOpen(), "Enterで閉じること");
                 assertEquals("v3", fixture.node("kbd_sel").attrs.get("value"), "v3 が確定コミットされること");
             } finally {
                 delegate.onClose();
@@ -332,7 +332,7 @@ public class WebControlInteractionTest {
                 double[] selCenter = fixture.center("top_sel");
                 delegate.handleMouseClicked(null, null, selCenter[0], selCenter[1], 0, null, null);
                 delegate.handleMouseReleased(selCenter[0], selCenter[1], 0, null);
-                assertTrue(delegate.selectWidget().isOpen());
+                assertTrue(selectOf(sessionId).isOpen());
 
                 // オプション2の位置をクリック（under_btn の上に重なっている領域）
                 double optX = selCenter[0];
@@ -342,7 +342,7 @@ public class WebControlInteractionTest {
                 delegate.handleMouseClicked(null, null, optX, optY, 0, null, null);
                 delegate.handleMouseReleased(optX, optY, 0, null);
 
-                assertFalse(delegate.selectWidget().isOpen(), "ドロップダウンは閉じていること");
+                assertFalse(selectOf(sessionId).isOpen(), "ドロップダウンは閉じていること");
                 assertEquals("o2", fixture.node("top_sel").attrs.get("value"), "Option 2 が選択されたこと");
                 assertFalse(fixture.log().stream().anyMatch(l -> l.contains("leak_clicked")),
                         "マウスリリースが下のボタンに漏洩してクリックが誤発火しないこと");
@@ -367,17 +367,17 @@ public class WebControlInteractionTest {
             EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
             try {
                 double[] center = fixture.center("hov_sel");
-                assertFalse(delegate.isSelectDropdownHovered(center[0], center[1]));
+                assertFalse(selectOf(sessionId).contains(center[0], center[1]));
 
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
                 delegate.handleMouseReleased(center[0], center[1], 0, null);
-                assertTrue(delegate.selectWidget().isOpen());
+                assertTrue(selectOf(sessionId).isOpen());
 
                 double popupOptY = center[1] + 25 / 2.0 + 2 + 10;
-                assertTrue(delegate.isSelectDropdownHovered(center[0], popupOptY),
-                        "ポップアップ内の座標は isSelectDropdownHovered が true を返すこと");
-                assertFalse(delegate.isSelectDropdownHovered(center[0], center[1] - 10),
-                        "ポップアップ外の座標は isSelectDropdownHovered が false を返すこと");
+                assertTrue(selectOf(sessionId).contains(center[0], popupOptY),
+                        "ポップアップ内の座標は一覧の上と判定されること");
+                assertFalse(selectOf(sessionId).contains(center[0], center[1] - 10),
+                        "ポップアップ外の座標は一覧の上と判定されないこと");
             } finally {
                 delegate.onClose();
             }
@@ -421,5 +421,10 @@ public class WebControlInteractionTest {
                 delegate.onClose();
             }
         }
+    }
+
+    /** セッションの {@code <select>} の一覧（M4-3b。スタンドアロンと同じ部品）。 */
+    private static com.nishiyu.enderframelib.common.SelectController selectOf(String sessionId) {
+        return ClientWebManager.getOrCreateSession(sessionId).input().select();
     }
 }

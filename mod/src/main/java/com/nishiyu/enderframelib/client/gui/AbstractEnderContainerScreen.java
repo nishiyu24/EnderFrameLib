@@ -403,8 +403,10 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         double webX = toWebX(mouseX);
         double webY = toWebY(mouseY);
 
-        if (this.uiSupport.isSelectDropdownHovered(webX, webY)) {
-            hoveredId = this.uiSupport.selectWidget().openSelectBaseId();
+        if (this.uiSupport.pointerCaptured(webX, webY)) {
+            hoveredId = ""; // 捕捉している間は文書のホバーへ渡さない（P6c の口）
+        } else if (this.uiSupport.hoverSelectDropdown(webX, webY)) {
+            hoveredId = this.uiSupport.openSelectId();
         } else {
             hoveredId = ClientScreenInteractionManager.handleHover(sessionId, webX, webY);
         }
