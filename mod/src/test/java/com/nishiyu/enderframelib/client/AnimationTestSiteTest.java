@@ -94,15 +94,13 @@ public class AnimationTestSiteTest {
         assertTrue(hasBgColor, "CH_BG_COLOR を含むアニメーション要素が存在すること");
 
         // CssAnimator による補間値の計算が例外なく動作すること
-        String sessionId = "test_anim_lab";
-        ClientWebManager.clearSession(sessionId);
+        com.nishiyu.enderframelib.core.paint.AnimationStates anims = new com.nishiyu.enderframelib.core.paint.AnimationStates(); // 補間の状態の表（M4-2a。以前はセッションの名前で引く共有の表）
         long now = 100_000L;
         for (TestItem el : animatedItems) {
-            AnimatedValues v0 = CssAnimator.getValuesAt(sessionId, el, now);
+            AnimatedValues v0 = CssAnimator.getValuesAt(anims, el, now);
             assertNotNull(v0);
-            AnimatedValues vMid = CssAnimator.getValuesAt(sessionId, el, now + 500L);
+            AnimatedValues vMid = CssAnimator.getValuesAt(anims, el, now + 500L);
             assertNotNull(vMid);
         }
-        ClientWebManager.clearSession(sessionId);
     }
 }

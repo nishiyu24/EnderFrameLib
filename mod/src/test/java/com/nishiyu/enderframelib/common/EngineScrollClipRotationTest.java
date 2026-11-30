@@ -57,13 +57,11 @@ public class EngineScrollClipRotationTest {
         ScrollState ss = new ScrollState();
         List<TestItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 400, 300, java.util.Map.of(), ss, FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
         TestItem a = items.stream().filter(i -> i.animDef() != null && !i.animDef().isEmpty()).findFirst().orElseThrow();
-        String session = "spin-winding-test";
-        ClientWebManager.clearSession(session);
+        com.nishiyu.enderframelib.core.paint.AnimationStates anims = new com.nishiyu.enderframelib.core.paint.AnimationStates(); // 補間の状態の表（M4-2a。以前はセッションの名前で引く共有の表）
         long t0 = 1_000_000L;
-        assertEquals(0f, CssAnimator.getValuesAt(session, a, t0).rot(), 0.01f);
-        assertEquals(90f, CssAnimator.getValuesAt(session, a, t0 + 3000).rot(), 0.01f);
-        assertEquals(270f, CssAnimator.getValuesAt(session, a, t0 + 9000).rot(), 0.01f);
-        ClientWebManager.clearSession(session);
+        assertEquals(0f, CssAnimator.getValuesAt(anims, a, t0).rot(), 0.01f);
+        assertEquals(90f, CssAnimator.getValuesAt(anims, a, t0 + 3000).rot(), 0.01f);
+        assertEquals(270f, CssAnimator.getValuesAt(anims, a, t0 + 9000).rot(), 0.01f);
     }
 
     private static TestBoxes.Box findScroller(TestBoxes.Box b) {

@@ -125,11 +125,7 @@ public class EnderFrameClientInit {
                     }
                 })
                 .withSvgSource(SvgSources::get)
-                .withFontResolver(WebFontManager.McFontResolver.INSTANCE)
-                .withAnimationStateStore((sessionId, create) -> {
-                    SessionContext ctx = create ? ClientWebManager.getOrCreateSession(sessionId) : ClientWebManager.getSession(sessionId);
-                    return ctx == null ? null : ctx.cssAnimations();
-                }));
+                .withFontResolver(WebFontManager.McFontResolver.INSTANCE));
 
         WebFontManager.installFontReader();
         CssParser.fontFaceCallback = WebFontManager::extractAndRegisterFontFaces;
