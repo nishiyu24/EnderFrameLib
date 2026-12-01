@@ -3,10 +3,7 @@ package com.nishiyu.enderframelib.client;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.UiPubSub;
 import com.nishiyu.enderframelib.common.UiTimers;
-import com.nishiyu.enderframelib.client.renderer.Canvas2DContext;
 import com.nishiyu.enderframelib.core.paint.CssAnimator;
-import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
-import com.nishiyu.enderframelib.client.renderer.WebSceneContext;
 import com.nishiyu.enderframelib.core.css.model.ElementState;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
@@ -87,9 +84,9 @@ public class SessionContextCleanupTest {
         session.view().virtualListBindings().add(
                 new UiPubSub.VirtualListBinding("target", "channel", null, 10, 20));
 
-        session.setHudConfig(new WebHudRenderer.HudTemplateConfig());
+        session.setHudConfig(new HudTemplateConfig());
         session.setLastHudData(Map.of("key", "value"));
-        session.setTrackerEntry(new WebHudRenderer.TrackerEntry(new WebHudRenderer.TrackerTemplateConfig(), null));
+        session.setTrackerEntry(new TrackerEntry(new TrackerTemplateConfig(), null));
 
         session.view().timers().rafCallbacks().put(1, new UiTimers.RafCallback(1, sessionId, timestamp -> {}));
         session.view().timers().timers().put(2, new UiTimers.TimerTask(2, sessionId, () -> {}, 0, 0, false));

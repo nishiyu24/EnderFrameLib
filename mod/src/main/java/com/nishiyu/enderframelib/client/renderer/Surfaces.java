@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.client;
+package com.nishiyu.enderframelib.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
@@ -27,6 +27,7 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import com.nishiyu.enderframelib.client.Hologram;
 
 /**
  * 面（セッションの画面）を世界に出す、クライアント側の唯一の登録口。置き場所はブロック・アイテム・地図・

@@ -5,7 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
-import com.nishiyu.enderframelib.client.SurfaceHitResolver;
+import com.nishiyu.enderframelib.client.renderer.surface.SurfaceHitResolver;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
 import com.nishiyu.enderframelib.client.Hologram;
 import net.minecraft.client.Camera;
@@ -21,7 +21,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** 空中に浮かぶ画面（ホログラム）の描画。登録は {@link com.nishiyu.enderframelib.client.Surfaces#hologram}。クライアントだけの状態で、保存・同期はしない。 */
+/** 空中に浮かぶ画面（ホログラム）の描画。登録は {@link com.nishiyu.enderframelib.client.renderer.Surfaces#hologram}。クライアントだけの状態で、保存・同期はしない。 */
 @ApiStatus.Internal
 public final class HologramRenderer {
 

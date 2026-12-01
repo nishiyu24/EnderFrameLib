@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 
 /**
  * テンプレートで動く世界内の面: サーバーは閲覧者を「面の閲覧者」として足し、クライアントは画面を開かずに

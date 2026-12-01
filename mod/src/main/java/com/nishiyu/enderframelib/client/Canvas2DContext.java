@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.client.renderer;
+package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
@@ -28,7 +28,7 @@ public class Canvas2DContext extends CanvasSurface {
 
     @Override
     protected FontResolver fontResolver() {
-        return WebFontManager.McFontResolver.INSTANCE;
+        return McFontResolver.INSTANCE;
     }
 
     @Override

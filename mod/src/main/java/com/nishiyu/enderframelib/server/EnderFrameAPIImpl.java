@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.server;
 
-import com.nishiyu.enderframelib.server.ServerPubSubManager.ServerPacketSender;
+import com.nishiyu.enderframelib.network.ServerPacketSender;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.WebSessionProvider;

@@ -8,7 +8,7 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
 import com.nishiyu.enderframelib.core.paint.scene.SceneQuery;
 import com.nishiyu.enderframelib.core.text.font.OutlineFontFace;
-import com.nishiyu.enderframelib.client.renderer.WebFontManager;
+import com.nishiyu.enderframelib.client.WebFontManager;
 
 import com.nishiyu.enderframelib.api.event.UIEvents;
 import com.nishiyu.enderframelib.client.ClientDomEventDispatcher;
@@ -22,7 +22,7 @@ import com.nishiyu.enderframelib.common.InputFocus;
 import com.nishiyu.enderframelib.common.SelectController;
 import com.nishiyu.enderframelib.common.TextEditController;
 import com.nishiyu.enderframelib.client.ReactiveStateStore;
-import com.nishiyu.enderframelib.client.renderer.WebSceneContext;
+import com.nishiyu.enderframelib.client.WebSceneContext;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.scene3d.Scene3DTags;
 import com.nishiyu.enderframelib.core.text.model.TextSelection;

@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
+import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 
 /**
  * フェーズ H2: クライアント側アクションルーティングテスト。

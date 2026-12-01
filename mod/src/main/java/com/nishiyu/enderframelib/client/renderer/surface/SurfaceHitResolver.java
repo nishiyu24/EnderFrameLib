@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.client;
+package com.nishiyu.enderframelib.client.renderer.surface;
 
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceFit;
@@ -11,6 +11,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.SurfaceHit;
 
 /**
  * ブロック面の「どこを指しているか」を、画面の仮想ピクセル座標へ直す。

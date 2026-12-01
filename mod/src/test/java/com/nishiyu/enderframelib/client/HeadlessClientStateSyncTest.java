@@ -16,6 +16,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
+import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 
 /**
  * フェーズ H2: クライアント側 Headless State 同期テスト。

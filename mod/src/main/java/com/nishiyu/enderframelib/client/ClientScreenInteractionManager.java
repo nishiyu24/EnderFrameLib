@@ -4,7 +4,6 @@ import com.nishiyu.enderframelib.common.InputSessionState;
 import net.neoforged.neoforge.client.event.InputEvent;
 import java.util.concurrent.atomic.AtomicInteger;
 import com.nishiyu.enderframelib.EnderFrameLib;
-import com.nishiyu.enderframelib.client.gui.InvisibleInputScreen;
 import com.nishiyu.enderframelib.api.event.Event;
 import com.nishiyu.enderframelib.core.box.DomValues;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
@@ -14,7 +13,6 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import com.nishiyu.enderframelib.network.WebActionC2SPacket;
-import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -120,129 +118,7 @@ public class ClientScreenInteractionManager {
     public static void setItemSessionIdExtractor(Function<ItemStack, String> extractor) { itemSessionIdExtractor = extractor != null ? extractor : ClientScreenInteractionManager::defaultGetSessionIdFromItem; }
     public static void setItemRangeValidator(BiPredicate<Minecraft, ItemStack> validator) { itemRangeValidator = validator != null ? validator : ClientScreenInteractionManager::defaultIsItemInRange; }
 
-    private static final int NO_PENDING_PRESS = -1;
-    private static String lastHoveredSession = "";
-
     public record RouterDistanceInfo(long posLong, String dimension, double maxDistSqr) {}
-
-    private static final AtomicInteger pendingPressButton = new AtomicInteger(NO_PENDING_PRESS);
-    private static volatile boolean pendingRelease = false;
-    private static volatile boolean leftHeld = false;
-    private static volatile boolean rightHeld = false;
-
-    static {
-        try {
-            NeoForge.EVENT_BUS.addListener(ClientScreenInteractionManager::onClientTick);
-            NeoForge.EVENT_BUS.addListener(ClientScreenInteractionManager::onMouseButton);
-        } catch (Throwable t) {
-            EnderFrameLib.LOGGER.error("Failed to register ClientScreenInteractionManager listeners; in-world screen interaction will not work", t);
-        }
-    }
-
-    /** 直前のマウス操作で GUI を閉じたとき、同じ操作がワールド側の入力として二重に数えられないようにする。 */
-    private static volatile boolean swallowNextMouseEvent = false;
-
-    public static void swallowNextMouseEvent() { swallowNextMouseEvent = true; }
-
-    public static void onMouseButton(InputEvent.MouseButton.Post event) {
-        if (swallowNextMouseEvent) {
-            swallowNextMouseEvent = false;
-            resetMouseLatches();
-            return;
-        }
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null) return;
-        int button = event.getButton();
-        boolean isLeft = button == GLFW.GLFW_MOUSE_BUTTON_LEFT;
-        boolean isRight = button == GLFW.GLFW_MOUSE_BUTTON_RIGHT;
-        if (!isLeft && !isRight) return;
-        if (event.getAction() == GLFW.GLFW_PRESS) {
-            if (isLeft) leftHeld = true; else rightHeld = true;
-            // ワールド内の面では「使う操作（右クリック）」もクリック（DOM のボタン 0）として扱う。
-            // 画面内では SessionInput が DOM に忠実なまま（右 = contextmenu）。
-            pendingPressButton.compareAndSet(NO_PENDING_PRESS, 0);
-        } else if (event.getAction() == GLFW.GLFW_RELEASE) {
-            if (isLeft) leftHeld = false; else rightHeld = false;
-            pendingRelease = true;
-        }
-    }
-
-    private static void resetMouseLatches() {
-        pendingPressButton.set(NO_PENDING_PRESS);
-        pendingRelease = false;
-        leftHeld = false;
-        rightHeld = false;
-    }
-
-    public static void onClientTick(ClientTickEvent.Post event) {
-        ClientScheduler.onClientTick();
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null) return;
-
-        if (mc.screen != null) {
-            resetMouseLatches();
-            return;
-        }
-
-        // セッションが破棄された後に、最後にホバーしていた ID を引きずらない
-        if (!lastHoveredSession.isEmpty() && ClientWebManager.getSession(lastHoveredSession) == null) {
-            lastHoveredSession = "";
-            resetMouseLatches();
-        }
-
-        int pressedButton = pendingPressButton.getAndSet(NO_PENDING_PRESS);
-        boolean isMouseJustPressed = pressedButton != NO_PENDING_PRESS;
-        boolean isMouseJustReleased = pendingRelease;
-        pendingRelease = false;
-        boolean isMouseDown = leftHeld || rightHeld || mc.options.keyAttack.isDown() || mc.options.keyUse.isDown();
-
-        if (isMouseJustReleased && !lastHoveredSession.isEmpty()) {
-            handleRelease(lastHoveredSession);
-        }
-
-        SurfaceHit hit = SurfaceHitResolver.fromCrosshair(mc);
-        // 空中のホログラムは、照準の先のブロックより手前にあるときだけ当たる
-        SurfaceHit holoHit = HologramRenderer.pick(mc);
-        if (holoHit != null) {
-            double blockDistance = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK
-                    ? mc.player.getEyePosition().distanceTo(mc.hitResult.getLocation()) : Double.MAX_VALUE;
-            if (holoHit.distance() < blockDistance) hit = holoHit;
-        }
-        if (hit != null) {
-            String sessionId = hit.sessionId();
-            lastHoveredSession = sessionId;
-
-            if (isMouseJustPressed) {
-                SceneHit clickedHit = handleClick(sessionId, hit.pixelX(), hit.pixelY(), pressedButton);
-                HtmlNode clickedNode = clickedHit != null ? clickedHit.node() : null;
-                if (clickedNode != null && ElementTraits.isTextControl(clickedNode)) {
-                    SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
-                    String baseId = clickedHit.baseId();
-                    String renderId = ElementTraits.isTextarea(clickedNode.tag) ? baseId + "_textarea" : baseId + "_input";
-                    session.input().activateInput(renderId, baseId);
-                    openInputScreen(sessionId, clickedHit, hit.masterPos());
-                } else {
-                    SessionContext session = ClientWebManager.getSession(sessionId);
-                    if (session != null) session.input().setActiveInputId("");
-                }
-            } else if (isMouseDown) {
-                handleDrag(sessionId, hit.pixelX(), hit.pixelY());
-            }
-            handleHover(sessionId, hit.pixelX(), hit.pixelY());
-            return;
-        }
-
-        if (!lastHoveredSession.isEmpty()) {
-            handleHover(lastHoveredSession, -1, -1);
-            lastHoveredSession = "";
-        }
-    }
-
-    public static void openInputScreen(String sessionId, SceneHit clickedHit, BlockPos pos) {
-        if (clickedHit != null && clickedHit.node() != null && ElementTraits.isTextControl(clickedHit.node())) {
-            Minecraft.getInstance().setScreen(new InvisibleInputScreen(sessionId, clickedHit, pos));
-        }
-    }
 
     public static void playElementSound(SceneHit hit) {
         if (hit == null || hit.layer() == null) return;

@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.client.EnderFrameClientInit.EnderFrameClientAPIImpl;
+import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit.EnderFrameClientAPIImpl;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.dom.Document;
 import com.nishiyu.enderframelib.api.dom.Element;
@@ -26,6 +26,7 @@ import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
 import com.nishiyu.enderframelib.core.css.model.Overflow;
 import com.nishiyu.enderframelib.core.css.model.TextAlign;
 import com.nishiyu.enderframelib.core.css.model.BorderStyle;
+import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 
 /**
  * R3: クライアント駆動 API (EnderFrameClientAPI) およびスケジューラ (rAF, setTimeout, setInterval)、

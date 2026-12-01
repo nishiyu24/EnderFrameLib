@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.client.EnderFrameClientInit;
+import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;

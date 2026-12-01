@@ -2,8 +2,8 @@ package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
-import com.nishiyu.enderframelib.client.renderer.Canvas2DContext;
-import com.nishiyu.enderframelib.client.renderer.WebSceneContext;
+import com.nishiyu.enderframelib.client.Canvas2DContext;
+import com.nishiyu.enderframelib.client.WebSceneContext;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.Rect2i;
 import org.jetbrains.annotations.ApiStatus;
@@ -16,9 +16,10 @@ import org.jetbrains.annotations.ApiStatus;
  * 下流 Mod から見たメソッドのシグネチャと動作は変えない。</p>
  */
 @ApiStatus.AvailableSince("1.1")
-public interface EnderScreenHost {
+public interface EnderScreenHost extends com.nishiyu.enderframelib.client.WebSessionScreen {
 
     /** この画面が使う Web セッション ID。 */
+    @Override
     String getWebSessionId();
 
     /** 入力・ビューポート・オーバーレイの実装。 */

@@ -27,7 +27,7 @@ public class WebMediaManagerRedirectTest {
     private static final Path SOURCE = Path.of("mod/src/main/java/com/nishiyu/enderframelib/client/renderer/WebMediaManager.java");
     private static final Path SAFE_CLIENT_SOURCE = Path.of("core/src/main/java/com/nishiyu/enderframelib/core/net/SafeHttpClient.java");
     private static final Path YT_DLP_SOURCE = Path.of("core/src/main/java/com/nishiyu/enderframelib/core/net/YtDlpProvisioner.java");
-    private static final Path CLIENT_INIT_SOURCE = Path.of("mod/src/main/java/com/nishiyu/enderframelib/client/EnderFrameClientInit.java");
+    private static final Path CLIENT_INIT_SOURCE = Path.of("mod/src/main/java/com/nishiyu/enderframelib/client/boot/EnderFrameClientInit.java");
     private static final Path MEDIA_URLS_SOURCE = Path.of("core/src/main/java/com/nishiyu/enderframelib/core/net/MediaUrls.java");
 
     private boolean savedBlock;

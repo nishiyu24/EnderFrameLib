@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.client.renderer;
 
+import com.nishiyu.enderframelib.client.McFontResolver;
+
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.Lighting;
@@ -45,6 +47,8 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import com.nishiyu.enderframelib.client.WebSceneContext;
+import com.nishiyu.enderframelib.client.WebFontManager;
 
 /**
  * Minecraft だけが描ける中身（アイテム・エンティティ・プレイヤーの頭・{@code <mc-scene>}・ビットマップ書体の文字）を、
@@ -127,7 +131,7 @@ final class MinecraftHostTextures implements HostTextures {
         if (src == null || src.isEmpty() || t == ElementType.INPUT || t == ElementType.SELECT) return null;
         ElementType.RasterRoute route = t.rasterRoute();
         if (route != ElementType.RasterRoute.TEXT_ALWAYS && route != ElementType.RasterRoute.TEXT_IF_ANY) return null;
-        return WebFontManager.McFontResolver.INSTANCE.resolve(family) instanceof BitmapFontFace ? "text" : null;
+        return McFontResolver.INSTANCE.resolve(family) instanceof BitmapFontFace ? "text" : null;
     }
 
     /**
@@ -350,7 +354,7 @@ final class MinecraftHostTextures implements HostTextures {
     private static void drawText(GuiGraphics g, HostContent el, float w, float h) {
         int color = el.color();
         if ((color >>> 24) < 4) return; // Minecraft の Font はアルファ 4 未満を不透明にして描く
-        Font font = WebFontManager.McFontResolver.fontFor(el.fontFamily());
+        Font font = McFontResolver.fontFor(el.fontFamily());
         if (font == null) return;
         float fontH = el.fontHeight() > 0 ? el.fontHeight() : h;
         float textScale = fontH / BitmapFontFace.MC_UNITS_PER_EM;

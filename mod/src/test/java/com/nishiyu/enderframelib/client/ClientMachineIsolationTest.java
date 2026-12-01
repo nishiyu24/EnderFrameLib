@@ -21,6 +21,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
+import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 
 /**
  * フェーズ H2: クライアント視点での機械インスタンス分離テスト。

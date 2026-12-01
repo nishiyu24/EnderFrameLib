@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.client.renderer.Canvas2DContext;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;

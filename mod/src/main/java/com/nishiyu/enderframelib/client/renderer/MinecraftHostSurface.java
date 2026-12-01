@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.client.renderer;
 
+import com.nishiyu.enderframelib.client.McFontResolver;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -27,6 +29,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.nishiyu.enderframelib.client.WebFontManager;
 
 /**
  * Minecraft の中の面を描く唯一の描画: Minecraft に依存しない描画コア（{@link LwjglGlRenderBackend}）で面を描き、
@@ -37,7 +40,7 @@ import java.util.Map;
  * 呼び出しの前後で Minecraft の GL コンテキストと状態は元に戻る。Minecraft だけが描ける中身（アイテム・エンティティ・
  * プレイヤーの頭・{@code <mc-scene>}・ビットマップ書体）は {@link MinecraftHostTextures} が先にテクスチャへ描き、
  * コアが項目の中身として重なりの順どおりに貼る。画像・動画・キャンバスの画素は {@link MinecraftMediaBridge}、
- * 書体は {@code WebFontManager.McFontResolver} が渡す。
+ * 書体は {@code McFontResolver} が渡す。
  *
  * <p>描けなかった（GL の失敗など）フレームは何も描かず、原因をセッションごとに 1 度だけ記録する。
  */
@@ -96,7 +99,7 @@ public final class MinecraftHostSurface {
         try {
             float dpr = Math.max(1f, Math.min(devicePixelRatio(pass), (float) MAX_TEXTURE_SIDE / Math.max(w, h)));
             LwjglGlRenderBackend backend = backendFor(new Key(session, w, h, Math.round(dpr * 1000)), w, h, dpr);
-            backend.fonts(WebFontManager.McFontResolver.INSTANCE);
+            backend.fonts(McFontResolver.INSTANCE);
             MinecraftMediaBridge.INSTANCE.begin(pass);
             backend.images(MinecraftMediaBridge.INSTANCE);
             backend.hostTextures(MinecraftHostTextures.INSTANCE);
@@ -146,7 +149,7 @@ public final class MinecraftHostSurface {
 
     /** 書体の登録が変わったら、全部の面の前の画素を捨てる（字形の違いはシーンの違いに現れない）。 */
     private static void syncFontGeneration() {
-        int gen = WebFontManager.McFontResolver.generation();
+        int gen = McFontResolver.generation();
         if (gen == paintedFontGeneration) return;
         paintedFontGeneration = gen;
         for (LwjglGlRenderBackend b : BACKENDS.values()) b.invalidate();

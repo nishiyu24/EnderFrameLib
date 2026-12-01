@@ -16,6 +16,7 @@ import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import com.nishiyu.enderframelib.client.Canvas2DContext;
 
 /**
  * 描画コアの {@link ImageProvider} の Minecraft 版。画像（ネットワーク・リソースパックのテクスチャ）と動画を、

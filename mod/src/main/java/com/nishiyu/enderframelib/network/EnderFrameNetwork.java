@@ -1,9 +1,9 @@
 package com.nishiyu.enderframelib.network;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
-import com.nishiyu.enderframelib.server.ServerPayloadHandler;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -23,7 +23,14 @@ public class EnderFrameNetwork {
                 .orElse("0.0.0");
     }
 
-    public static void registerPayloads(final RegisterPayloadHandlersEvent event) {
+    /**
+     * サーバーへ届くペイロードの受け手（M4-6a: 通信の定義はサーバーの実装を知らない。登録する側〈MOD の入口〉がサーバーの受け手を渡す）。
+     */
+    public record ServerHandlers(IPayloadHandler<WebActionC2SPacket> webAction, IPayloadHandler<SubscribeC2SPacket> subscribe,
+                                 IPayloadHandler<UiActionC2SPacket> uiAction) {
+    }
+
+    public static void registerPayloads(final RegisterPayloadHandlersEvent event, ServerHandlers server) {
         final PayloadRegistrar registrar = event.registrar(EnderFrameLib.MODID).versioned(protocolVersion());
 
         registrar.playToClient(
@@ -50,17 +57,17 @@ public class EnderFrameNetwork {
         registrar.playToServer(
                 WebActionC2SPacket.TYPE,
                 WebActionC2SPacket.STREAM_CODEC,
-                ServerPayloadHandler::handleWebAction
+                server.webAction()
         );
         registrar.playToServer(
                 SubscribeC2SPacket.TYPE,
                 SubscribeC2SPacket.STREAM_CODEC,
-                ServerPayloadHandler::handleSubscribe
+                server.subscribe()
         );
         registrar.playToServer(
                 UiActionC2SPacket.TYPE,
                 UiActionC2SPacket.STREAM_CODEC,
-                ServerPayloadHandler::handleUiAction
+                server.uiAction()
         );
     }
 }

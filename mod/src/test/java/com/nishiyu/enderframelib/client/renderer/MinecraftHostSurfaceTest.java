@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import com.nishiyu.enderframelib.client.Canvas2DContext;
 
 /**
  * Minecraft の中の面をコアだけで描くための振り分け（M3a）: Minecraft だけが描ける中身は {@link MinecraftHostTextures} が

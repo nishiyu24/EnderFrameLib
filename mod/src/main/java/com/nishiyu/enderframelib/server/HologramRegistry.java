@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.server;
 
 import com.nishiyu.enderframelib.network.WebSyncS2CPacket;
-import com.nishiyu.enderframelib.server.ServerPubSubManager.ServerPacketSender;
+import com.nishiyu.enderframelib.network.ServerPacketSender;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;

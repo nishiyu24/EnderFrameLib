@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.client;
+package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.client.gui.AbstractEnderContainerScreen;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
@@ -18,6 +18,8 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
+import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.SessionContext;
 
 /**
  * JEI / REI / EMI などのレシピビューアMODと、Web標準DOM要素をシームレスに統合するブリッジヘルパー。

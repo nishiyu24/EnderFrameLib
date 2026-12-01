@@ -8,7 +8,6 @@ import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.ReactiveStateStore; // ★これが必須です
 import com.nishiyu.enderframelib.client.SessionContext;
-import com.nishiyu.enderframelib.client.WebRecipeViewerBridge;
 import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
 import com.nishiyu.enderframelib.client.renderer.SurfaceStyle;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;

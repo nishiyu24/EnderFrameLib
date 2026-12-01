@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib;
 
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
-import com.nishiyu.enderframelib.client.EnderFrameClientInit;
+import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 import com.nishiyu.enderframelib.common.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.network.EnderFrameNetwork;
@@ -41,7 +41,10 @@ public class EnderFrameLib {
         EnderConfigManager.register(MODID, EnderFrameBuiltInConfig.class);
 
         // 2. ネットワークペイロード登録
-        modEventBus.addListener(EnderFrameNetwork::registerPayloads);
+        modEventBus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) -> EnderFrameNetwork.registerPayloads(e,
+                new EnderFrameNetwork.ServerHandlers(com.nishiyu.enderframelib.server.ServerPayloadHandler::handleWebAction,
+                        com.nishiyu.enderframelib.server.ServerPayloadHandler::handleSubscribe,
+                        com.nishiyu.enderframelib.server.ServerPayloadHandler::handleUiAction)));
 
         // 3. サーバー側の static 状態の初期化（以前は各クラスの static イニシャライザ任せだった）
         EnderFrameServerState.init();

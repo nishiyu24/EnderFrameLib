@@ -7,7 +7,7 @@ import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 import com.nishiyu.enderframelib.api.event.UIEvents;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.client.SurfaceHitResolver;
+import com.nishiyu.enderframelib.client.renderer.surface.SurfaceHitResolver;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionInput;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
@@ -178,7 +178,7 @@ public class InvisibleInputScreen extends Screen {
         }
         if (closeOnRelease) {
             closeOnRelease = false;
-            ClientScreenInteractionManager.swallowNextMouseEvent();
+            WorldSurfaceInput.swallowNextMouseEvent();
             commitAndClose();
         }
         return true;
@@ -194,7 +194,7 @@ public class InvisibleInputScreen extends Screen {
         boolean nextMultiline = next.node() != null && ElementTraits.isTextarea(next.node().tag);
         String renderId = nextMultiline ? nextBase + "_textarea" : nextBase + "_input";
         ClientWebManager.getOrCreateSession(sessionId).input().activateInput(renderId, nextBase);
-        ClientScreenInteractionManager.openInputScreen(sessionId, next, blockPos);
+        WorldSurfaceInput.openInputScreen(sessionId, next, blockPos);
     }
 
     @Override

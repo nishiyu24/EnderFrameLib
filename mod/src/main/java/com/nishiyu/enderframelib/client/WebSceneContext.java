@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.client.renderer;
+package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.core.paint.model.*;
 
@@ -210,7 +210,7 @@ public class WebSceneContext {
      * 箱（左上が原点の {@code w × h} CSS px）へ、ブロックの構造を描く。描く先は面の項目のテクスチャ
      * （{@link MinecraftHostTextures}）で、箱の外は描かれない。不透明度と角丸はコアが貼るときに掛ける。
      */
-    void render(Map<String, String> events, PoseStack poseStack, MultiBufferSource buffer, float w, float h) {
+    public void render(Map<String, String> events, PoseStack poseStack, MultiBufferSource buffer, float w, float h) {
         syncFromHtmlAttributes(events);
         if (blocks.isEmpty()) return;
 

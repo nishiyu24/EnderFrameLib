@@ -1,12 +1,13 @@
 package com.nishiyu.enderframelib.server.state;
 
+import com.nishiyu.enderframelib.network.ServerPacketSender;
+
 import com.nishiyu.enderframelib.api.WebSessionHandle;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import com.nishiyu.enderframelib.network.StateNbtConverter.KeyTable;
 import com.nishiyu.enderframelib.network.StateNbtConverter;
-import com.nishiyu.enderframelib.server.ServerPubSubManager;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -60,7 +61,7 @@ public class UIStateImpl implements UIState {
     private final Map<String, BiConsumer<ServerPlayer, CompoundTag>> actionHandlers = new ConcurrentHashMap<>();
 
     private volatile BiConsumer<ServerPlayer, CustomPacketPayload> packetSender = (player, payload) -> {
-        ServerPubSubManager.ServerPacketSender.send(player, payload);
+        ServerPacketSender.send(player, payload);
     };
 
     private final AtomicBoolean closed = new AtomicBoolean(false);

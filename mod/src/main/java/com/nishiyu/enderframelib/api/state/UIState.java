@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.api.state;
 
-import com.nishiyu.enderframelib.api.WebSessionHandle;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.ApiStatus;

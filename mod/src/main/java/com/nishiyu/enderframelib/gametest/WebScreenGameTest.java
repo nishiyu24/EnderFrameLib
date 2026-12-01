@@ -18,7 +18,7 @@ import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlock;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
 import com.nishiyu.enderframelib.api.template.EnderScreenItem;
-import com.nishiyu.enderframelib.client.Surfaces;
+import com.nishiyu.enderframelib.client.renderer.Surfaces;
 import com.nishiyu.enderframelib.client.renderer.surface.ItemSurfaceSpec;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;

@@ -51,7 +51,7 @@ removed (broken or unloaded), and the viewers' screens close with it; call
 
 A block screen can be fed by the same template and `UIState` instead of a server-held HTML session. Extend
 `EnderScreenBlockEntity` (see `api/template`) and return the template id; register the renderer on the client with
-`Surfaces.block(modEventBus, () -> TYPE)`.
+`Surfaces.block(modEventBus, () -> TYPE)` (`com.nishiyu.enderframelib.client.renderer.Surfaces`).
 
 ```java
 public class PanelEntity extends EnderScreenBlockEntity {

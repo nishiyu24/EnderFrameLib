@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.client.renderer;
 
+import com.nishiyu.enderframelib.client.McFontResolver;
+
 import com.nishiyu.enderframelib.core.text.model.*;
 
 import com.nishiyu.enderframelib.core.paint.model.*;
@@ -15,8 +17,12 @@ import com.mojang.math.Axis;
 import com.nishiyu.enderframelib.client.ClientLocalEnvProvider;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.HudBindings;
+import com.nishiyu.enderframelib.client.HudTemplateConfig;
 import com.nishiyu.enderframelib.client.ReactiveStateStore;
 import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.TrackerEntry;
+import com.nishiyu.enderframelib.client.TrackerTemplateConfig;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.css.StyleSheet;
 import com.nishiyu.enderframelib.core.dom.Bindings;
@@ -57,6 +63,7 @@ import java.lang.reflect.Array;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import com.nishiyu.enderframelib.client.WebFontManager;
 
 public class WebHudRenderer {
 
@@ -66,34 +73,9 @@ public class WebHudRenderer {
     public static Function<Minecraft, String> activeHudSessionResolver = WebHudRenderer::defaultResolveActiveHudSession;
     public static java.util.function.Consumer<SubscribeC2SPacket> packetSender = PacketDistributor::sendToServer;
 
-    public static class HudTemplateConfig {
-        public String containerId;
-        public String origDisplay;
-        public HtmlNode templateRoot;
-        public List<String> requireNbt = new ArrayList<>();
-    }
-
-    public static class TrackerTemplateConfig {
-        public double radius = 24.0;
-        public double yOffset = 0.8;
-        public String targetType = "living";
-        public List<String> requireNbt = new ArrayList<>();
-    }
-
-    public static class TrackerEntry {
-        public final TrackerTemplateConfig config;
-        public final HtmlNode templateNode;
-
-        public TrackerEntry(TrackerTemplateConfig config, HtmlNode templateNode) {
-            this.config = config;
-            this.templateNode = templateNode;
-        }
-    }
-
     private static final Map<UUID, TrackerCache> trackerCaches = new ConcurrentHashMap<>();
     private static final Map<Integer, JsonObject> serverSyncedTrackerData = new ConcurrentHashMap<>();
     private static JsonObject latestTargetData = null;
-    private static boolean pendingSubscriptionSync = false;
 
     private static int lastSentWidth = -1;
     private static int lastSentHeight = -1;
@@ -121,46 +103,17 @@ public class WebHudRenderer {
         return sessionId;
     }
 
+    /** サーバーへの購読を次の描画で送り直す（{@link HudBindings#requestSubscriptionSync}）。 */
     public static void requestSubscriptionSync() {
-        pendingSubscriptionSync = true;
+        HudBindings.requestSubscriptionSync();
     }
 
-    public static void enableHudTemplate(String sessionId, String containerId, String origDisplay, HtmlNode templateRoot, List<String> requireNbt) {
-        HudTemplateConfig config = new HudTemplateConfig();
-        config.containerId = containerId;
-        config.origDisplay = origDisplay;
-        config.templateRoot = templateRoot;
-        config.requireNbt.addAll(requireNbt);
-        SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
-        session.setHudConfig(config);
-        session.setLastHudData(null);
-        requestSubscriptionSync();
-    }
-
-    public static void setTrackerTemplate(String sessionId, HtmlNode templateNode, double radius, double yOffset, String targetType, List<String> requireNbt) {
-        TrackerTemplateConfig config = new TrackerTemplateConfig();
-        config.radius = radius;
-        config.yOffset = yOffset;
-        config.targetType = targetType;
-        config.requireNbt.addAll(requireNbt);
-
-        ClientWebManager.getOrCreateSession(sessionId).setTrackerEntry(new TrackerEntry(config, templateNode));
-        requestSubscriptionSync();
-    }
-
-    /** セッションの HUD 設定が消えたことを {@link SessionContext#close()} から知らされる。 */
-    public static void onSessionStateCleared() {
-        boolean anyTracker = false;
+    /** 追跡表示を結んだセッションが残っていなければ、追跡表示の記憶を捨てる（購読を送り直すときに見る）。 */
+    private static void dropTrackerCachesIfUnused() {
         for (SessionContext session : ClientWebManager.sessions()) {
-            if (session.trackerEntry() != null) {
-                anyTracker = true;
-                break;
-            }
+            if (session.trackerEntry() != null) return;
         }
-        if (!anyTracker) {
-            trackerCaches.clear();
-        }
-        requestSubscriptionSync();
+        trackerCaches.clear();
     }
 
     private static void executeSubscriptionSync() {
@@ -197,9 +150,9 @@ public class WebHudRenderer {
     public static void onRenderGui(RenderGuiEvent.Post event) {
         ClientWebManager.processRenderQueue();
 
-        if (pendingSubscriptionSync) {
+        if (HudBindings.takeSubscriptionSync()) {
+            dropTrackerCachesIfUnused();
             executeSubscriptionSync();
-            pendingSubscriptionSync = false;
         }
 
         Minecraft mc = Minecraft.getInstance();
@@ -380,7 +333,7 @@ public class WebHudRenderer {
         if (doc == null) return;
 
         com.nishiyu.enderframelib.common.FrameRender.Frame frame = com.nishiyu.enderframelib.common.FrameRender.subtree(
-                instanceNode, doc.sheet, 1000, 1000, null, WebFontManager.McFontResolver.INSTANCE);
+                instanceNode, doc.sheet, 1000, 1000, null, McFontResolver.INSTANCE);
 
         cache.width = Math.round(frame.scene().root.w);
         cache.height = Math.round(frame.scene().root.h);

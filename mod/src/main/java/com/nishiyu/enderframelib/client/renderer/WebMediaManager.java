@@ -13,7 +13,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
-import com.nishiyu.enderframelib.client.gui.EnderScreenHost;
+import com.nishiyu.enderframelib.client.WebSessionScreen;
 import com.nishiyu.enderframelib.core.paint.scene.SceneVideo;
 import com.sun.jna.Library;
 import com.sun.jna.Native;
@@ -344,7 +344,7 @@ public class WebMediaManager {
         }
         // 開いているページのメディアは、スクロールなどで描画されなくなっても閉じるまで維持して進める（Web と同じ）。
         // 描画のたびにしか進めないと、画面外の間に音声が溜まり、映像だけが先へ進んで音がずれる。
-        if (mc.screen instanceof EnderScreenHost host) {
+        if (mc.screen instanceof WebSessionScreen host) {
             String screenSession = host.getWebSessionId();
             if (screenSession != null && !screenSession.isEmpty() && !activeIps.contains(screenSession)) {
                 activeIps.add(screenSession);

@@ -1,4 +1,6 @@
-package com.nishiyu.enderframelib.client;
+package com.nishiyu.enderframelib.client.boot;
+
+import com.nishiyu.enderframelib.client.McFontResolver;
 
 import com.nishiyu.enderframelib.core.text.font.LoadedFace;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
@@ -16,7 +18,7 @@ import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
 import com.nishiyu.enderframelib.core.paint.CssAnimator;
 import com.nishiyu.enderframelib.core.raster.svg.SvgSources;
 import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
-import com.nishiyu.enderframelib.client.renderer.WebFontManager;
+import com.nishiyu.enderframelib.client.WebFontManager;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.common.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.client.renderer.WebMediaManager;
@@ -58,10 +60,21 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
+import com.nishiyu.enderframelib.client.ClientLocalEnvProvider;
+import com.nishiyu.enderframelib.client.ClientPubSubManager;
+import com.nishiyu.enderframelib.client.ClientScheduler;
+import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
+import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.Hologram;
+import com.nishiyu.enderframelib.client.InGameProfiler;
+import com.nishiyu.enderframelib.client.ReactiveStateStore;
+import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.renderer.Surfaces;
 
 public class EnderFrameClientInit {
 
     public static void init(IEventBus modEventBus) {
+        com.nishiyu.enderframelib.client.gui.WorldSurfaceInput.register(); // 世界に貼った面へのマウスの入力（M4-6a。以前はセッションの操作の静的な初期化）
         modEventBus.addListener((RegisterClientReloadListenersEvent event) -> {
             event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
                 WebFontManager.clearCache();
@@ -73,7 +86,7 @@ public class EnderFrameClientInit {
         // システムの書体の一覧は最初の画面を開くときに要る。読み込み（数十〜百数十ミリ秒）を起動中に裏で済ませておく
         SystemFonts.warmUpAsync();
         // ch / ex は、測定と描画が使う書体の指標（「0」の送り幅・x ハイト）で決める
-        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withGlyphFontResolver(WebFontManager.McFontResolver.INSTANCE));
+        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withGlyphFontResolver(McFontResolver.INSTANCE));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             ClientScheduler.clearAll();
             StateNbtConverter.clearReceivedKeyTables();
@@ -125,7 +138,7 @@ public class EnderFrameClientInit {
                     }
                 })
                 .withSvgSource(SvgSources::get)
-                .withFontResolver(WebFontManager.McFontResolver.INSTANCE));
+                .withFontResolver(McFontResolver.INSTANCE));
 
         WebFontManager.installFontReader();
         CssParser.fontFaceCallback = WebFontManager::extractAndRegisterFontFaces;

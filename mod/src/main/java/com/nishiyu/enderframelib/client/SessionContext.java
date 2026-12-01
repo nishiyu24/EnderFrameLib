@@ -1,10 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.api.event.Event;
-import com.nishiyu.enderframelib.client.renderer.Canvas2DContext;
-import com.nishiyu.enderframelib.client.renderer.WebFontManager;
-import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
-import com.nishiyu.enderframelib.client.renderer.WebSceneContext;
 import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.common.ViewHost;
@@ -44,9 +40,9 @@ public final class SessionContext {
     private final Map<String, Canvas2DContext> canvases = new ConcurrentHashMap<>();
     private final Map<String, WebSceneContext> scenes = new ConcurrentHashMap<>();
 
-    private WebHudRenderer.HudTemplateConfig hudConfig = null;
+    private HudTemplateConfig hudConfig = null;
     private Map<String, String> lastHudData = null;
-    private WebHudRenderer.TrackerEntry trackerEntry = null;
+    private TrackerEntry trackerEntry = null;
 
     /** サーバーから dom_sync で木を受けるセッションか（文書の既定の所有者がサーバーになる）。 */
     private boolean serverManaged = false;
@@ -115,7 +111,7 @@ public final class SessionContext {
 
         @Override
         public FontResolver fontResolver() {
-            return WebFontManager.McFontResolver.INSTANCE;
+            return McFontResolver.INSTANCE;
         }
 
         @Override
@@ -163,12 +159,12 @@ public final class SessionContext {
 
             @Override
             public void bindHud(String targetId, String origDisplay, HtmlNode templateRoot, List<String> requireNbt) {
-                WebHudRenderer.enableHudTemplate(sessionId, targetId, origDisplay, templateRoot, requireNbt);
+                HudBindings.bindHud(SessionContext.this, targetId, origDisplay, templateRoot, requireNbt);
             }
 
             @Override
             public void bindTracker(HtmlNode templateNode, double radius, double yOffset, String targetType, List<String> requireNbt) {
-                WebHudRenderer.setTrackerTemplate(sessionId, templateNode, radius, yOffset, targetType, requireNbt);
+                HudBindings.bindTracker(SessionContext.this, templateNode, radius, yOffset, targetType, requireNbt);
             }
         });
     }
@@ -192,7 +188,7 @@ public final class SessionContext {
         stateStore.clearBindings();
 
         if (hadHudState) {
-            WebHudRenderer.onSessionStateCleared();
+            HudBindings.requestSubscriptionSync(); // 描画の側は送り直すときに、追跡表示の残っていない記憶を捨てる
         }
     }
 
@@ -217,11 +213,11 @@ public final class SessionContext {
         return scenes;
     }
 
-    public WebHudRenderer.HudTemplateConfig hudConfig() {
+    public HudTemplateConfig hudConfig() {
         return hudConfig;
     }
 
-    public void setHudConfig(WebHudRenderer.HudTemplateConfig hudConfig) {
+    public void setHudConfig(HudTemplateConfig hudConfig) {
         this.hudConfig = hudConfig;
     }
 
@@ -233,11 +229,11 @@ public final class SessionContext {
         this.lastHudData = lastHudData;
     }
 
-    public WebHudRenderer.TrackerEntry trackerEntry() {
+    public TrackerEntry trackerEntry() {
         return trackerEntry;
     }
 
-    public void setTrackerEntry(WebHudRenderer.TrackerEntry trackerEntry) {
+    public void setTrackerEntry(TrackerEntry trackerEntry) {
         this.trackerEntry = trackerEntry;
     }
 

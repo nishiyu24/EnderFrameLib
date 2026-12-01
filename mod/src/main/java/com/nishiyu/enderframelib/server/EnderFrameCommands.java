@@ -21,7 +21,7 @@ import com.nishiyu.enderframelib.common.WebDevKitExporter;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.network.WebSyncS2CPacket;
 import com.nishiyu.enderframelib.server.HologramRegistry.ServerHologram;
-import com.nishiyu.enderframelib.server.ServerPubSubManager.ServerPacketSender;
+import com.nishiyu.enderframelib.network.ServerPacketSender;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
