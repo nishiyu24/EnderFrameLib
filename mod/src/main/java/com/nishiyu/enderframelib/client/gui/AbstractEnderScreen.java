@@ -269,7 +269,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
 
         var uiSession = ClientWebManager.getSession(sessionId);
         // 描くのはビューのフレームの値（SurfaceRenderer が組む。M3b-4c-2b-1）
-        if (uiSession != null && uiSession.view().hasFrame()) {
+        if (uiSession != null && uiSession.prepareFrame()) {
             PoseStack poseStack = guiGraphics.pose();
             poseStack.pushPose();
             poseStack.translate(offsetX, offsetY, 0);

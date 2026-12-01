@@ -55,7 +55,7 @@ public class LinuxDesktopScreenInputTest {
     /** 状態を DOM へ流し、描画キューを処理してヒットテストを最新にする。 */
     private void refresh() {
         screen.state.syncToDom();
-        com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session.view()));
+        com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(framed(session)));
     }
 
     private void click(double x, double y) {
@@ -71,7 +71,7 @@ public class LinuxDesktopScreenInputTest {
 
     /** id がそのまま一致する描画要素（要素本体）。 */
     private TestItem node(String id) {
-        return com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session.view())).stream().filter(i -> id.equals(i.id())).findFirst().orElse(null);
+        return com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(framed(session))).stream().filter(i -> id.equals(i.id())).findFirst().orElse(null);
     }
 
     private double[] center(String id) {
@@ -114,7 +114,7 @@ public class LinuxDesktopScreenInputTest {
         assertTrue(menuOpen());
 
         // メニューの外、ドック上の Notes を押す。閉じるだけで、エディタは起動しないこと
-        TestItem notes = com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session.view())).stream()
+        TestItem notes = com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(framed(session))).stream()
                 .filter(i -> i.events() != null && "win:toggle:editor".equals(i.events().get("onclick")))
                 .findFirst().orElse(null);
         assertNotNull(notes, "ドックの Notes が描画されていること");
@@ -385,7 +385,7 @@ public class LinuxDesktopScreenInputTest {
         refresh();
 
         java.util.Map<String, TestItem> byId = new java.util.HashMap<>();
-        for (TestItem i : com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session.view()))) {
+        for (TestItem i : com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(framed(session)))) {
             assertFalse(i.id().isEmpty() || i.id().startsWith("_"), "描画要素の id が空の節から作られていないこと: " + i.id());
             byId.put(i.id(), i);
         }
@@ -394,7 +394,7 @@ public class LinuxDesktopScreenInputTest {
         refresh();
         int memory = 0;
         int terminal = 0;
-        for (TestItem i : com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session.view()))) {
+        for (TestItem i : com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(framed(session)))) {
             if (i.type() != com.nishiyu.enderframelib.core.paint.model.ElementType.TEXT) continue;
             String bound = boundTextKey(i.baseId());
             if (bound == null) continue;
@@ -410,5 +410,11 @@ public class LinuxDesktopScreenInputTest {
         assertTrue(checked >= 2, "Memory の値とターミナルの出力の両方を確かめたこと: " + checked);
         assertEquals(200f, session.view().paintOffsets().translateX(node("win-sysmon")), 0.01f, "ドラッグ中のウィンドウに平行移動が掛かっていること");
         release(win("sysmon").x + 60, win("sysmon").y + 12);
+    }
+
+    /** 描く前の論理の側の準備（MOD の描画のコードと同じ。M4-5a でフレームの読み口はホストの論理を走らせなくなった）を済ませたビュー。 */
+    private static com.nishiyu.enderframelib.common.EngineView framed(SessionContext s) {
+        s.prepareFrame();
+        return s.view();
     }
 }

@@ -201,7 +201,7 @@ public class ReactiveStateStoreTest {
     }
 
     private static com.nishiyu.enderframelib.common.TestItem itemById(String id) {
-        return com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session().view())).stream().filter(i -> id.equals(i.id())).findFirst().orElse(null);
+        return com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(framed(session()))).stream().filter(i -> id.equals(i.id())).findFirst().orElse(null);
     }
 
     @Test
@@ -377,5 +377,11 @@ public class ReactiveStateStoreTest {
 
         assertEquals("typed", input.getAttribute("value"));
         assertTrue(hasAttributeRecord(received, "value"), "入力値の DOM 同期が MutationObserver に届くこと");
+    }
+
+    /** 描く前の論理の側の準備（MOD の描画のコードと同じ。M4-5a でフレームの読み口はホストの論理を走らせなくなった）を済ませたビュー。 */
+    private static com.nishiyu.enderframelib.common.EngineView framed(SessionContext s) {
+        s.prepareFrame();
+        return s.view();
     }
 }

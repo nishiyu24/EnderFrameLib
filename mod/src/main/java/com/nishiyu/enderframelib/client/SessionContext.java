@@ -80,6 +80,24 @@ public final class SessionContext {
         return view.sessionId();
     }
 
+    /**
+     * 描く前の論理の側の準備（M4-5a）: テンプレート変数を環境（プレイヤーの位置など）から更新し、溜まった描画要求を消化する（再スタイル・
+     * レイアウト・シーン）。描画のコードはこれを呼んでから、ビューの不変のフレームの値（{@link EngineView#renderFrame}）を読むだけにする。
+     * 以前はビューのフレームの読み口がフック {@code beforeFrame} でこれを走らせていた。
+     *
+     * @return 描くフレームがあるか（{@link EngineView#hasFrame}）
+     */
+    public boolean prepareFrame() {
+        HtmlNode root = view.rootNode();
+        if (root != null) {
+            ClientLocalEnvProvider.tickSessionLocalVariables(sessionId(), root, root);
+        }
+        if (ClientWebManager.hasPendingRenders()) {
+            ClientWebManager.processRenderQueue();
+        }
+        return view.hasFrame();
+    }
+
     // ------------------------------------------------------------------
     // コアのフック → Minecraft 側の実装
     // ------------------------------------------------------------------
@@ -88,17 +106,6 @@ public final class SessionContext {
         @Override
         public void invalidated() {
             ClientWebManager.markDirty(sessionId());
-        }
-
-        @Override
-        public void beforeFrame() {
-            HtmlNode root = view.rootNode();
-            if (root != null) {
-                ClientLocalEnvProvider.tickSessionLocalVariables(sessionId(), root, root);
-            }
-            if (ClientWebManager.hasPendingRenders()) {
-                ClientWebManager.processRenderQueue();
-            }
         }
 
         @Override
