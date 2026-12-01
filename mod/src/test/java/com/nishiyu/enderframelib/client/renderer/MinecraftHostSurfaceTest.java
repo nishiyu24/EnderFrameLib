@@ -126,7 +126,7 @@ class MinecraftHostSurfaceTest {
     }
 
     private static String tooltipOf(String body) {
-        try (var v = new com.nishiyu.enderframelib.common.StandaloneView("<html><body>" + body + "</body></html>", 100, 100,
+        try (var v = new com.nishiyu.enderframelib.common.StandaloneHost("<html><body>" + body + "</body></html>", 100, 100,
                 com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK)) {
             v.frame(1000L, new com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend(100, 100, 1f), true);
             return SurfaceTooltip.textOf(v.ui().locate("t"));

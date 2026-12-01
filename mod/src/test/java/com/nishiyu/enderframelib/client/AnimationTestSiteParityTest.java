@@ -7,7 +7,7 @@ import com.nishiyu.enderframelib.core.paint.AnimatedValues;
 
 import com.nishiyu.enderframelib.core.paint.CssAnimator;
 import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.common.TestItem;
@@ -54,7 +54,7 @@ public class AnimationTestSiteParityTest {
         assertFalse(html.isBlank());
 
         // ビューと同じ経路（凍結した台帳 → 箱の木 → 断片木 → 描画）で 1 フレーム作り、その箱の木と表示リストを読む
-        StandaloneView view = new StandaloneView(html, VIEWPORT_W, VIEWPORT_H, com.nishiyu.enderframelib.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()));
+        StandaloneHost view = new StandaloneHost(html, VIEWPORT_W, VIEWPORT_H, com.nishiyu.enderframelib.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()));
         doc = view.ui().document();
         assertNotNull(doc);
         rootBox = TestBoxes.root(view.ui());
@@ -255,7 +255,7 @@ public class AnimationTestSiteParityTest {
             // ビューポートでの値。同じ高さでレイアウトして一致を確かめる
             int chromeH = 705;
             List<TestBoxes.Box> boxes = new ArrayList<>();
-            try (StandaloneView v = new StandaloneView(html, VIEWPORT_W, chromeH, com.nishiyu.enderframelib.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()))) {
+            try (StandaloneHost v = new StandaloneHost(html, VIEWPORT_W, chromeH, com.nishiyu.enderframelib.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()))) {
                 collectBoxes(TestBoxes.root(v.ui()), boxes);
             }
             TestBoxes.Box col0 = boxes.stream().filter(b -> hasClass(b, "lab-col")).findFirst().orElseThrow();
@@ -409,7 +409,7 @@ public class AnimationTestSiteParityTest {
                     + ".a{animation:kf 1s linear infinite}.b{color:#00ff00}</style>"
                     + "<div class='a'>inherit<span class='b'>fixed</span></div>";
             List<TestItem> items;
-            try (StandaloneView v = new StandaloneView(src, 400, 200, com.nishiyu.enderframelib.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()))) {
+            try (StandaloneHost v = new StandaloneHost(src, 400, 200, com.nishiyu.enderframelib.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()))) {
                 items = com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(v.ui()));
             }
             TestItem inherit = items.stream().filter(i -> i.type() == ElementType.TEXT && "inherit".equals(i.text().strip())).findFirst().orElseThrow();
