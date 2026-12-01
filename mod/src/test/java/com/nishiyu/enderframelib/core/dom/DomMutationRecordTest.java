@@ -44,7 +44,7 @@ public class DomMutationRecordTest {
 
     private static String shape(HtmlNode parent) {
         StringBuilder sb = new StringBuilder();
-        for (HtmlNode c : parent.children) {
+        for (HtmlNode c : parent.children()) {
             if (!sb.isEmpty()) sb.append(",");
             sb.append(c.tag).append("#").append(c.getId());
         }
@@ -54,7 +54,7 @@ public class DomMutationRecordTest {
     @Test
     public void testTextMutation() {
         HtmlNode root = tree("root", el("p", "p1"));
-        HtmlNode p = root.children.get(0);
+        HtmlNode p = root.children().get(0);
         p.setTextContent("before");
 
         List<HtmlNode> dirties = new ArrayList<>();
@@ -71,40 +71,40 @@ public class DomMutationRecordTest {
     @Test
     public void testAttributeMutation() {
         HtmlNode root = tree("root", el("span", "s1"));
-        HtmlNode span = root.children.get(0);
+        HtmlNode span = root.children().get(0);
 
         List<HtmlNode> dirties = new ArrayList<>();
 
         // 属性追加
         DomMutationRecord addAttr = DomMutationRecord.attribute("s1", "title", "hello", false);
         assertTrue(addAttr.applyTo(root, dirties::add));
-        assertEquals("hello", span.attrs.get("title"));
+        assertEquals("hello", span.getAttribute("title"));
 
         // 属性更新
         DomMutationRecord updateAttr = DomMutationRecord.attribute("s1", "title", "world", false);
         assertTrue(updateAttr.applyTo(root, dirties::add));
-        assertEquals("world", span.attrs.get("title"));
+        assertEquals("world", span.getAttribute("title"));
 
         // 属性削除
         DomMutationRecord removeAttr = DomMutationRecord.attribute("s1", "title", null, true);
         assertTrue(removeAttr.applyTo(root, dirties::add));
-        assertFalse(span.attrs.containsKey("title"));
+        assertFalse(span.hasAttribute("title"));
     }
 
     @Test
     public void testStyleMutation() {
         HtmlNode root = tree("root", el("div", "d1"));
-        HtmlNode div = root.children.get(0);
+        HtmlNode div = root.children().get(0);
 
         DomMutationRecord setStyle = DomMutationRecord.style("d1", "color", "red");
         assertTrue(setStyle.applyTo(root, null));
-        assertTrue(div.attrs.get("style").contains("color: red"));
+        assertTrue(div.getAttribute("style").contains("color: red"));
     }
 
     @Test
     public void testClassMutation() {
         HtmlNode root = tree("root", el("div", "d1"));
-        HtmlNode div = root.children.get(0);
+        HtmlNode div = root.children().get(0);
 
         // add
         assertTrue(DomMutationRecord.className("d1", "active", "add").applyTo(root, null));
@@ -145,12 +145,12 @@ public class DomMutationRecordTest {
     @Test
     public void testRemoveChildMutation() {
         HtmlNode root = tree("root", el("span", "a"), el("span", "b"), el("span", "c"));
-        HtmlNode b = root.children.get(1);
+        HtmlNode b = root.children().get(1);
 
         DomMutationRecord remove = DomMutationRecord.removeChild("root", "b");
         assertTrue(remove.applyTo(root, null));
         assertEquals("span#a,span#c", shape(root));
-        assertNull(b.parent, "削除されたノードの parent ポインタはクリアされる");
+        assertNull(b.parent(), "削除されたノードの parent ポインタはクリアされる");
     }
 
     @Test
@@ -169,9 +169,9 @@ public class DomMutationRecordTest {
             DomMutationRecord innerHtml = DomMutationRecord.innerHtml("content", "<strong>bold text</strong>");
             assertTrue(innerHtml.applyTo(root, null));
 
-            HtmlNode content = root.children.get(0);
-            assertEquals(1, content.children.size());
-            assertEquals("bold", content.children.get(0).getId());
+            HtmlNode content = root.children().get(0);
+            assertEquals(1, content.children().size());
+            assertEquals("bold", content.children().get(0).getId());
         } finally {
             DomUtils.innerHtmlParser = previous;
         }
@@ -208,6 +208,6 @@ public class DomMutationRecordTest {
 
         HtmlNode root = tree("root", el("div", "node1"));
         assertTrue(mut.applyTo(root, null));
-        assertEquals("tooltip", root.children.get(0).attrs.get("title"));
+        assertEquals("tooltip", root.children().get(0).getAttribute("title"));
     }
 }

@@ -43,10 +43,10 @@ public class WebDevTools {
                 String clsLabel = !domNode.getClasses().isEmpty() ? "." + String.join(".", domNode.getClasses()) : "";
                 infoLines.add("§b" + tagLabel + " §e" + idLabel + "§a" + clsLabel);
                 infoLines.add("§7Rect: §f" + w + "x" + h + " §7at (" + x + ", " + y + ")");
-                if (domNode.attrs.containsKey("data-model")) infoLines.add("§ddata-model: §f" + domNode.attrs.get("data-model"));
-                if (domNode.attrs.containsKey("data-bind")) infoLines.add("§ddata-bind: §f" + domNode.attrs.get("data-bind"));
-                if (domNode.attrs.containsKey("data-slot")) infoLines.add("§6data-slot: §f#" + domNode.attrs.get("data-slot"));
-                if (domNode.attrs.containsKey("onclick")) infoLines.add("§conclick: §f" + domNode.attrs.get("onclick"));
+                if (domNode.hasAttribute("data-model")) infoLines.add("§ddata-model: §f" + domNode.getAttribute("data-model"));
+                if (domNode.hasAttribute("data-bind")) infoLines.add("§ddata-bind: §f" + domNode.getAttribute("data-bind"));
+                if (domNode.hasAttribute("data-slot")) infoLines.add("§6data-slot: §f#" + domNode.getAttribute("data-slot"));
+                if (domNode.hasAttribute("onclick")) infoLines.add("§conclick: §f" + domNode.getAttribute("onclick"));
 
                 int cardW = 0;
                 for (String line : infoLines) cardW = Math.max(cardW, font.width(line) + 10);

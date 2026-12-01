@@ -33,7 +33,7 @@ public class HtmlNodeSerializer {
         // 空のキーは書かない（deserialize は欠けたキーを空として読むので、古いクライアントとも互換）
         String id = node.getId();
         if (id != null && !id.isEmpty()) tag.putString("id", id);
-        if (node.text != null && !node.text.isEmpty()) tag.putString("text", node.text);
+        if (node.text() != null && !node.text().isEmpty()) tag.putString("text", node.text());
 
         java.util.List<String> classes = node.getClasses();
         if (!classes.isEmpty()) {
@@ -42,18 +42,18 @@ public class HtmlNodeSerializer {
             tag.put("classes", classesTag);
         }
 
-        if (!node.attrs.isEmpty()) {
+        if (node.hasAttributes()) {
             CompoundTag attrsTag = new CompoundTag();
-            for (Map.Entry<String, String> entry : node.attrs.entrySet()) {
-                attrsTag.putString(entry.getKey(), entry.getValue());
+            for (int i = 0, c = node.attributeCount(); i < c; i++) {
+                attrsTag.putString(node.attributeName(i), node.attributeValue(i));
             }
             tag.put("attrs", attrsTag);
         }
 
         HtmlNode childHost = childHost(node);
-        if (!childHost.children.isEmpty()) {
+        if (!childHost.children().isEmpty()) {
             ListTag childrenTag = new ListTag();
-            for (HtmlNode child : childHost.children) {
+            for (HtmlNode child : childHost.children()) {
                 childrenTag.add(serializeNode(child));
             }
             tag.put("children", childrenTag);
@@ -96,8 +96,8 @@ public class HtmlNodeSerializer {
                 : isDocumentRoot(tagName, parent, depth) ? new HtmlDocument() : new HtmlElement(tagName);
         node.setId(tag.getString("id"));
         if (tag.contains("nid")) numbers.put(node, tag.getInt("nid"));
-        node.text = tag.getString("text");
-        node.parent = parent;
+        node.setTextQuiet(tag.getString("text"));
+        node.setParentQuiet(parent);
 
         ListTag classesTag = tag.getList("classes", Tag.TAG_STRING);
         for (int i = 0; i < classesTag.size(); i++) {
@@ -106,13 +106,13 @@ public class HtmlNodeSerializer {
 
         CompoundTag attrsTag = tag.getCompound("attrs");
         for (String key : attrsTag.getAllKeys()) {
-            node.attrsForWrite().put(key, attrsTag.getString(key));
+            node.putAttributeQuiet(key, attrsTag.getString(key));
         }
 
         ListTag childrenTag = tag.getList("children", Tag.TAG_COMPOUND);
         HtmlNode childHost = childHost(node);
         for (int i = 0; i < childrenTag.size(); i++) {
-            childHost.children.add(deserialize(childrenTag.getCompound(i), childHost, depth + 1, numbers));
+            childHost.appendChildQuiet(deserialize(childrenTag.getCompound(i), childHost, depth + 1, numbers));
         }
 
         return node;

@@ -55,8 +55,8 @@ public class InvisibleInputScreen extends Screen {
         String initialVal = targetHit != null ? targetHit.layer().values().attr("value", "") : "";
         SessionContext session = ClientWebManager.getSession(sessionId);
         HtmlNode vNode = session != null ? session.view().findNode(baseId) : null;
-        if (vNode != null && vNode.attrs.containsKey("value")) {
-            initialVal = vNode.attrs.get("value");
+        if (vNode != null && vNode.hasAttribute("value")) {
+            initialVal = vNode.getAttribute("value");
         }
 
         // 編集はスタンドアロンのビューと同じ部品（M4-3a。以前は Minecraft の隠した入力欄）。値は打つたびに DOM へ入る

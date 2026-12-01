@@ -215,10 +215,9 @@ public class WebHudRenderer {
             HtmlNode clonedTemplate = config.templateRoot.cloneNode();
             applyTemplateData(clonedTemplate, dataMap);
 
-            containerNode.children.clear();
-            for (HtmlNode child : clonedTemplate.children) {
-                child.parent = containerNode;
-                containerNode.children.add(child);
+            containerNode.clearChildrenQuiet();
+            for (HtmlNode child : clonedTemplate.children()) {
+                containerNode.appendChildQuiet(child);
             }
         }
         session.view().requestRender();
@@ -388,7 +387,7 @@ public class WebHudRenderer {
 
             HtmlNode instanceNode = entry.templateNode.cloneNode();
             applyTemplateData(instanceNode, dataMap);
-            instanceNode.setAttribute("style", instanceNode.attrs.getOrDefault("style", "") + "; display: flex;");
+            instanceNode.setAttribute("style", instanceNode.getAttributeOr("style", "") + "; display: flex;");
 
             buildTrackerLayout(instanceNode, screenKey, cache);
             trackerCaches.put(uuid, cache);

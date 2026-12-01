@@ -39,13 +39,12 @@ public class InteractionPipelineTest {
     @DisplayName("F5-1: 子要素クリック時に親コンテナの onclick がバブリングで発火する")
     void testContainerOnclickBubbling() {
         HtmlNode container = new HtmlNode("div");
-        container.attrs.put("id", "container");
-        container.attrs.put("onclick", "parentAction");
+        container.putAttributeQuiet("id", "container");
+        container.putAttributeQuiet("onclick", "parentAction");
 
         HtmlNode child = new HtmlNode("span");
-        child.attrs.put("id", "child");
-        child.parent = container;
-        container.children.add(child);
+        child.putAttributeQuiet("id", "child");
+        container.appendChildQuiet(child);
 
         List<String> invokedActions = new ArrayList<>();
         UIEvents.Mouse clickEvent = CoreEvent.click(10, 10, 0);
@@ -96,11 +95,10 @@ public class InteractionPipelineTest {
         SessionContext session = new SessionContext("testFocusSession");
 
         HtmlNode root = new HtmlNode("div");
-        root.attrs.put("id", "root");
+        root.putAttributeQuiet("id", "root");
         HtmlNode targetBtn = new HtmlNode("button");
-        targetBtn.attrs.put("id", "targetBtn");
-        targetBtn.parent = root;
-        root.children.add(targetBtn);
+        targetBtn.putAttributeQuiet("id", "targetBtn");
+        root.appendChildQuiet(targetBtn);
 
         // targetBtn にキーボードフォーカスを当てる
         session.view().interactionState().setFocusedNode(targetBtn, true);

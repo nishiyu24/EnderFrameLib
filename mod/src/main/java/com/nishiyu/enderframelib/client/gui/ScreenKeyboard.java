@@ -184,7 +184,7 @@ final class ScreenKeyboard {
 
         if (keyCode == GLFW.GLFW_KEY_UP || keyCode == GLFW.GLFW_KEY_DOWN || keyCode == GLFW.GLFW_KEY_LEFT || keyCode == GLFW.GLFW_KEY_RIGHT) {
             HtmlNode node = d.inputFocus().focused();
-            if (node != null && "input".equalsIgnoreCase(node.tag) && "range".equalsIgnoreCase(node.attrs.getOrDefault("type", ""))) {
+            if (node != null && "input".equalsIgnoreCase(node.tag) && "range".equalsIgnoreCase(node.getAttributeOr("type", ""))) {
                 int dir = (keyCode == GLFW.GLFW_KEY_UP || keyCode == GLFW.GLFW_KEY_RIGHT) ? 1 : -1;
                 return adjustFocusedRangeSlider(node.key(), dir, onInputChanged);
             }
@@ -239,12 +239,12 @@ final class ScreenKeyboard {
         d.setFocusedDomElement(baseId, true);
 
         if ("input".equalsIgnoreCase(node.tag)) {
-            String inputType = node.attrs.getOrDefault("type", "text").toLowerCase(Locale.ROOT);
+            String inputType = node.getAttributeOr("type", "text").toLowerCase(Locale.ROOT);
             if (!"checkbox".equals(inputType) && !"radio".equals(inputType) && !"range".equals(inputType) && !"color".equals(inputType)) {
                 if (screen != null) {
                     SessionContext session = ClientWebManager.getSession(d.sessionId());
                     HtmlNode vNode = session != null ? session.view().findNode(baseId) : null;
-                    String val = (vNode != null) ? vNode.attrs.getOrDefault("value", "") : "";
+                    String val = (vNode != null) ? vNode.getAttributeOr("value", "") : "";
                     d.focusWebInput(screen, baseId, val);
                     ClientWebManager.getOrCreateSession(d.sessionId()).view().edits().focus(baseId, true);
                 }
@@ -258,10 +258,10 @@ final class ScreenKeyboard {
         if (node == null || !"input".equalsIgnoreCase(node.tag)) return false;
 
         double min = 0, max = 100, step = 1, cur = 50;
-        try { min = Double.parseDouble(node.attrs.getOrDefault("min", "0")); } catch (Exception ignored) {}
-        try { max = Double.parseDouble(node.attrs.getOrDefault("max", "100")); } catch (Exception ignored) {}
-        try { step = Double.parseDouble(node.attrs.getOrDefault("step", String.valueOf((max - min) / 20.0))); } catch (Exception ignored) {}
-        try { cur = Double.parseDouble(node.attrs.getOrDefault("value", String.valueOf(min))); } catch (Exception ignored) {}
+        try { min = Double.parseDouble(node.getAttributeOr("min", "0")); } catch (Exception ignored) {}
+        try { max = Double.parseDouble(node.getAttributeOr("max", "100")); } catch (Exception ignored) {}
+        try { step = Double.parseDouble(node.getAttributeOr("step", String.valueOf((max - min) / 20.0))); } catch (Exception ignored) {}
+        try { cur = Double.parseDouble(node.getAttributeOr("value", String.valueOf(min))); } catch (Exception ignored) {}
         if (step <= 0) step = 1;
 
         double next = Math.clamp(cur + dir * step, min, max);

@@ -160,13 +160,13 @@ public class ServerClientLayoutParityTest {
                 }
                 case 7 -> {
                     HtmlNode target = node(SERVER, id);
-                    if (target.parent == null || "body".equals(target.tag) || "html".equals(target.tag)
-                            || target.parent.getId().isEmpty()) continue;
-                    String parentId = target.parent.getId();
+                    if (target.parent() == null || "body".equals(target.tag) || "html".equals(target.tag)
+                            || target.parent().getId().isEmpty()) continue;
+                    String parentId = target.parent().getId();
                     history.add("remove #" + id);
                     server(DomMutationRecord.removeChild(parentId, id));
                     HtmlNode clientTarget = node(CLIENT, id);
-                    clientTarget.parent.removeChild(clientTarget);
+                    clientTarget.parent().removeChild(clientTarget);
                 }
                 default -> {
                     if (session(SERVER).view().rootNode().getNodeById("det") == null) continue;
@@ -248,14 +248,14 @@ public class ServerClientLayoutParityTest {
 
     private static void collectIds(HtmlNode node, List<String> out, boolean inBody) {
         boolean body = inBody || "body".equals(node.tag);
-        if (node.nodeType != NodeType.TEXT && body && node.attrs.containsKey("id")) {
+        if (node.nodeType != NodeType.TEXT && body && node.hasAttribute("id")) {
             out.add(node.getId());
         }
-        for (HtmlNode child : node.children) collectIds(child, out, body);
+        for (HtmlNode child : node.children()) collectIds(child, out, body);
     }
 
     private static boolean hasOnlyText(HtmlNode node) {
-        for (HtmlNode child : node.children) {
+        for (HtmlNode child : node.children()) {
             if (child.nodeType != NodeType.TEXT) return false;
         }
         return true;

@@ -41,7 +41,7 @@ public class SessionContextCleanupTest {
         SessionContext session = new SessionContext(sessionId);
 
         HtmlNode target = new HtmlNode("button");
-        target.attrs.put("id", "target");
+        target.putAttributeQuiet("id", "target");
         session.view().interactionState().setHoveredNode(target);
         session.view().interactionState().setActiveNode(target);
         session.view().interactionState().setFocusedNode(target, true);

@@ -76,8 +76,8 @@ public class AnimationTestSiteParityTest {
     private static List<TestBoxes.Box> findBoxesByClass(String clsName) {
         List<TestBoxes.Box> result = new ArrayList<>();
         for (TestBoxes.Box b : allBoxes) {
-            if (b.node != null && b.node.attrs != null) {
-                String c = b.node.attrs.get("class");
+            if (b.node != null) {
+                String c = b.node.getAttribute("class");
                 if (c != null && List.of(c.trim().split("\\s+")).contains(clsName)) {
                     result.add(b);
                 }
@@ -266,7 +266,7 @@ public class AnimationTestSiteParityTest {
         }
 
         private static boolean hasClass(TestBoxes.Box b, String clsName) {
-            String c = b.node == null || b.node.attrs == null ? null : b.node.attrs.get("class");
+            String c = b.node == null ? null : b.node.getAttribute("class");
             return c != null && List.of(c.trim().split(" +")).contains(clsName);
         }
     }

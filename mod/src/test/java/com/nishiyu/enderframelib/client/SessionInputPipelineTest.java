@@ -52,9 +52,9 @@ public class SessionInputPipelineTest {
             runSequence(new HostDriver(world, null));
 
             worldLog = new ArrayList<>(world.log());
-            worldChecked = world.node("box").attrs.containsKey("checked");
-            worldRangeValue = world.node("vol").attrs.get("value");
-            worldNameValue = world.node("name").attrs.get("value");
+            worldChecked = world.node("box").hasAttribute("checked");
+            worldRangeValue = world.node("vol").getAttribute("value");
+            worldNameValue = world.node("name").getAttribute("value");
         }
 
         EnderScreenDelegate guiDelegate = new EnderScreenDelegate(
@@ -72,9 +72,9 @@ public class SessionInputPipelineTest {
             runSequence(new HostDriver(gui, guiDelegate));
 
             guiLog = new ArrayList<>(gui.log());
-            guiChecked = gui.node("box").attrs.containsKey("checked");
-            guiRangeValue = gui.node("vol").attrs.get("value");
-            guiNameValue = gui.node("name").attrs.get("value");
+            guiChecked = gui.node("box").hasAttribute("checked");
+            guiRangeValue = gui.node("vol").getAttribute("value");
+            guiNameValue = gui.node("name").getAttribute("value");
         } finally {
             guiDelegate.onClose();
         }
@@ -106,7 +106,7 @@ public class SessionInputPipelineTest {
             new HostDriver(world, null).clickAllowingFallthrough("lbl", UiEventFixture.MC_LEFT);
 
             worldLog = new ArrayList<>(world.log());
-            worldChecked = world.node("box2").attrs.containsKey("checked");
+            worldChecked = world.node("box2").hasAttribute("checked");
         }
 
         EnderScreenDelegate guiDelegate = new EnderScreenDelegate(
@@ -122,7 +122,7 @@ public class SessionInputPipelineTest {
             new HostDriver(gui, guiDelegate).clickAllowingFallthrough("lbl", UiEventFixture.MC_LEFT);
 
             guiLog = new ArrayList<>(gui.log());
-            guiChecked = gui.node("box2").attrs.containsKey("checked");
+            guiChecked = gui.node("box2").hasAttribute("checked");
         } finally {
             guiDelegate.onClose();
         }
@@ -154,7 +154,7 @@ public class SessionInputPipelineTest {
             ClientScreenInteractionManager.handleDrag("drag-world", dragX, dragY);
             ClientScreenInteractionManager.handleRelease("drag-world", dragX, dragY, UiEventFixture.MC_LEFT, true);
 
-            worldValue = world.node("slider").attrs.get("value");
+            worldValue = world.node("slider").getAttribute("value");
             worldLog = new ArrayList<>(world.log());
         }
 
@@ -176,7 +176,7 @@ public class SessionInputPipelineTest {
             guiDelegate.handleMouseDragged(dragX, dragY, 50.0, 0.0, 1.0f, null);
             guiDelegate.handleMouseReleased(dragX, dragY, UiEventFixture.MC_LEFT, null);
 
-            guiValue = gui.node("slider").attrs.get("value");
+            guiValue = gui.node("slider").getAttribute("value");
             guiLog = new ArrayList<>(gui.log());
         } finally {
             guiDelegate.onClose();
@@ -215,10 +215,10 @@ public class SessionInputPipelineTest {
             fixture.load("<div id=\"box\" class=\"initial\" style=\"color:red\">text</div>");
 
             host.setAttribute("box", "data-test", "val");
-            assertEquals("val", fixture.node("box").attrs.get("data-test"));
+            assertEquals("val", fixture.node("box").getAttribute("data-test"));
 
             host.setStyle("box", "color", "blue");
-            assertTrue(fixture.node("box").attrs.get("style").contains("color: blue"));
+            assertTrue(fixture.node("box").getAttribute("style").contains("color: blue"));
 
             host.setElementText("box", "updated");
             assertEquals("updated", fixture.node("box").getTextContent());

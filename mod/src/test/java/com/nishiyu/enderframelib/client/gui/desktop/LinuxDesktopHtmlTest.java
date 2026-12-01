@@ -196,7 +196,7 @@ public class LinuxDesktopHtmlTest {
             assertNotNull(hit, "メニュー項目の上で何かに当たること");
             HtmlNode node = laid.doc().root.getNodeById(hit.baseId());
             boolean inMenuItem = false;
-            for (HtmlNode n = node; n != null; n = n.parent) {
+            for (HtmlNode n = node; n != null; n = n.parent()) {
                 if (n.hasClass("menu-item")) { inMenuItem = true; break; }
             }
             assertTrue(inMenuItem, "z-index: 1005 のメニュー項目が背面のウィンドウより優先して当たること: ("

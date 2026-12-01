@@ -44,17 +44,17 @@ public class HtmlNodeSerializerTest {
     private static HtmlNode simulateNetworkRoundTrip(HtmlNode src, HtmlNode parent) {
         String tagName = src.tag != null ? src.tag : "";
         HtmlNode node = "#text".equals(tagName)
-                ? new com.nishiyu.enderframelib.core.dom.node.HtmlText(src.text != null ? src.text : "")
+                ? new com.nishiyu.enderframelib.core.dom.node.HtmlText(src.text() != null ? src.text() : "")
                 : new com.nishiyu.enderframelib.core.dom.node.HtmlElement(tagName);
         node.setId(src.getId() != null ? src.getId() : "");
-        node.text = src.text != null ? src.text : "";
-        node.parent = parent;
+        node.setTextQuiet(src.text() != null ? src.text() : "");
+        node.setParentQuiet(parent);
         for (String c : src.getClasses()) {
             node.addClass(c);
         }
-        node.attrs.putAll(src.attrs);
-        for (HtmlNode child : src.children) {
-            node.children.add(simulateNetworkRoundTrip(child, node));
+        for (int i = 0, c = src.attributeCount(); i < c; i++) node.putAttributeQuiet(src.attributeName(i), src.attributeValue(i));
+        for (HtmlNode child : src.children()) {
+            node.appendChildQuiet(simulateNetworkRoundTrip(child, node));
         }
         return node;
     }
@@ -82,7 +82,7 @@ public class HtmlNodeSerializerTest {
     @Test
     public void testTextNodeConstructorAndRoundTripPreserveNodeType() {
         HtmlNode viaStringCtor = new HtmlNode("#text");
-        viaStringCtor.text = "direct text";
+        viaStringCtor.setTextQuiet("direct text");
         assertEquals(NodeType.TEXT, viaStringCtor.nodeType,
                 "new HtmlNode(\"#text\") でも NodeType.TEXT になること");
         assertEquals("direct text", viaStringCtor.getTextContent());
@@ -123,7 +123,7 @@ public class HtmlNodeSerializerTest {
         collectSelectNodes(rootBox, selectNodes);
         assertFalse(selectNodes.isEmpty(), "showcase.html に <select> 要素が存在すること");
         for (HtmlNode select : selectNodes) {
-            assertTrue(select.children.stream().anyMatch(opt -> !opt.getTextContent().isBlank()),
+            assertTrue(select.children().stream().anyMatch(opt -> !opt.getTextContent().isBlank()),
                     "<select> 内の <option> の getTextContent() が空でないこと");
         }
     }

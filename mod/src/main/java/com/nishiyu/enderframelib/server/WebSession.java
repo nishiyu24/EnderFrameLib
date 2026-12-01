@@ -264,7 +264,7 @@ public class WebSession implements WebSessionHandle {
         if (VALUE_TAGS.contains(node.tag.toLowerCase())) {
             inputs.add(node.key());
         }
-        for (HtmlNode child : node.children) {
+        for (HtmlNode child : node.children()) {
             collectDeclarations(child, actions, inputs);
         }
     }

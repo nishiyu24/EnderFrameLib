@@ -26,7 +26,7 @@ class HtmlNodeSerializerKeyParityTest {
 
     private static void collect(HtmlNode n, List<HtmlNode> out) {
         out.add(n);
-        for (HtmlNode c : n.children) collect(c, out);
+        for (HtmlNode c : n.children()) collect(c, out);
     }
 
     @Test
@@ -37,7 +37,7 @@ class HtmlNodeSerializerKeyParityTest {
 
         // 読み込み後にサーバーが木を変える: 静的な節の削除（番号は欠番）と、動的な節の追加
         HtmlNode ul = server.querySelector("ul");
-        ul.removeChild(ul.children.get(1));
+        ul.removeChild(ul.children().get(1));
         HtmlElement added = new HtmlElement("li");
         ul.appendChild(added);
         String addedKey = added.key();
@@ -57,7 +57,7 @@ class HtmlNodeSerializerKeyParityTest {
         assertSame(c.get(s.indexOf(added)), client.getNodeById(addedKey));
         // 合成 id は属性として運ばれない
         for (HtmlNode n : c) {
-            String id = n.attrs.get("id");
+            String id = n.getAttribute("id");
             assertTrue(id == null || !(id.startsWith("gen_") || id.startsWith("txt_")), String.valueOf(id));
         }
         assertEquals(server.staticNodeCount(), client.staticNodeCount());

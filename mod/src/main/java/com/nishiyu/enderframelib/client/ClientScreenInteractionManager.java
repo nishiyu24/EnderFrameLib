@@ -236,14 +236,14 @@ public class ClientScreenInteractionManager {
         if (selectNode == null) return;
 
         List<String> values = new ArrayList<>();
-        for (HtmlNode child : selectNode.children) {
+        for (HtmlNode child : selectNode.children()) {
             if ("option".equalsIgnoreCase(child.tag)) {
-                values.add(child.attrs.getOrDefault("value", child.getTextContent().trim()));
+                values.add(child.getAttributeOr("value", child.getTextContent().trim()));
             }
         }
         if (values.isEmpty()) return;
 
-        String current = selectNode.attrs.getOrDefault("value", values.getFirst());
+        String current = selectNode.getAttributeOr("value", values.getFirst());
         int currentIdx = values.indexOf(current);
         int nextIdx = (currentIdx + 1) % values.size();
         String nextVal = values.get(nextIdx);

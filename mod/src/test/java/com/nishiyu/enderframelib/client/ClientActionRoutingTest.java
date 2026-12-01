@@ -111,7 +111,7 @@ public class ClientActionRoutingTest {
         };
         try {
             HtmlNode input = session.view().rootNode().getElementById("name-input");
-            input.attrs.put("value", "Crusher #2");
+            input.putAttributeQuiet("value", "Crusher #2");
             input.dispatchEvent(CoreEvent.input("Crusher #2"));
 
             UiActionC2SPacket typed = lastUiAction.get();

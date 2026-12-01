@@ -230,7 +230,7 @@ public class LinuxDesktopScreenInputTest {
     }
 
     private boolean isInside(String baseId, String ancestorId) {
-        for (com.nishiyu.enderframelib.core.dom.node.HtmlNode n = session.view().rootNode().getNodeById(baseId); n != null; n = n.parent) {
+        for (com.nishiyu.enderframelib.core.dom.node.HtmlNode n = session.view().rootNode().getNodeById(baseId); n != null; n = n.parent()) {
             if (ancestorId.equals(n.getId())) return true;
         }
         return false;
@@ -369,8 +369,8 @@ public class LinuxDesktopScreenInputTest {
 
     /** 描画要素の持ち主（またはその祖先）が data-bind の text で中身を作る要素なら、その data-bind の値。 */
     private String boundTextKey(String baseId) {
-        for (com.nishiyu.enderframelib.core.dom.node.HtmlNode n = session.view().rootNode().getNodeById(baseId); n != null; n = n.parent) {
-            String bind = n.attrs.get("data-bind");
+        for (com.nishiyu.enderframelib.core.dom.node.HtmlNode n = session.view().rootNode().getNodeById(baseId); n != null; n = n.parent()) {
+            String bind = n.getAttribute("data-bind");
             if (bind != null && bind.contains("text:")) return bind;
         }
         return null;

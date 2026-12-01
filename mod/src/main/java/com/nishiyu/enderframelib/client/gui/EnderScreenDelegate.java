@@ -339,14 +339,14 @@ public class EnderScreenDelegate {
     public String getTextareaValue(String id) {
         SessionContext session = ClientWebManager.getSession(sessionId);
         HtmlNode node = session != null ? session.view().findNode(id) : null;
-        return node == null ? "" : node.attrs.getOrDefault("value", node.getTextContent());
+        return node == null ? "" : node.getAttributeOr("value", node.getTextContent());
     }
 
     public String getInputValue(String id) {
         String baseId = id;
         SessionContext session = ClientWebManager.getSession(sessionId);
         HtmlNode node = session != null ? session.view().findNode(baseId) : null;
-        return node != null ? node.attrs.getOrDefault("value", "") : "";
+        return node != null ? node.getAttributeOr("value", "") : "";
     }
 
     public void addClass(String id, String cls) {

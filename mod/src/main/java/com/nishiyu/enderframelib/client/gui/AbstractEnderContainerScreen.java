@@ -271,8 +271,8 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         if (!idStr.isEmpty()) {
             SessionContext session = ClientWebManager.getSession(sessionId);
             HtmlNode node = session != null ? session.view().findNode(elementId) : null;
-            if (node != null && node.attrs.containsKey("data-model")) {
-                this.state.set(node.attrs.get("data-model").trim(), idStr);
+            if (node != null && node.hasAttribute("data-model")) {
+                this.state.set(node.getAttribute("data-model").trim(), idStr);
             }
             sendServerAction("ghost_drop:" + elementId, idStr);
             onWebGhostDrop(elementId, ingredient, idStr);
@@ -333,9 +333,9 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     private void collectSlotNodesRecursive(HtmlNode node, Map<Integer, HtmlNode> out) {
         if (node == null) return;
-        String slotAttr = node.attrs.get("data-slot");
+        String slotAttr = node.getAttribute("data-slot");
         if (slotAttr == null && "slot".equalsIgnoreCase(node.tag)) {
-            slotAttr = node.attrs.getOrDefault("index", node.attrs.get("id"));
+            slotAttr = node.getAttributeOr("index", node.getAttribute("id"));
         }
         if (slotAttr != null) {
             try {
@@ -343,7 +343,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
                 out.put(idx, node);
             } catch (NumberFormatException ignored) {}
         }
-        for (HtmlNode child : node.children) {
+        for (HtmlNode child : node.children()) {
             collectSlotNodesRecursive(child, out);
         }
     }
@@ -351,13 +351,13 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     private boolean isNodeVisibleInDom(HtmlNode node) {
         HtmlNode cur = node;
         while (cur != null) {
-            if (cur.attrs.containsKey("hidden")) return false;
-            if (cur.parent != null && "details".equalsIgnoreCase(cur.parent.tag) && !cur.parent.attrs.containsKey("open") && !"summary".equalsIgnoreCase(cur.tag)) {
+            if (cur.hasAttribute("hidden")) return false;
+            if (cur.parent() != null && "details".equalsIgnoreCase(cur.parent().tag) && !cur.parent().hasAttribute("open") && !"summary".equalsIgnoreCase(cur.tag)) {
                 return false;
             }
-            String style = cur.attrs.getOrDefault("style", "");
+            String style = cur.getAttributeOr("style", "");
             if (style.replaceAll("\\s+", "").toLowerCase().contains("display:none")) return false;
-            cur = cur.parent;
+            cur = cur.parent();
         }
         return true;
     }

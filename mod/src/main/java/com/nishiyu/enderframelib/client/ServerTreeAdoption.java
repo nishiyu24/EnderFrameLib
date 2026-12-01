@@ -28,17 +28,17 @@ final class ServerTreeAdoption {
         Map<String, HtmlNode> clientIslands = new LinkedHashMap<>();
         collectClientOwnedIslands(liveRoot, clientIslands);
 
-        for (HtmlNode stale : new ArrayList<>(liveRoot.children)) {
+        for (HtmlNode stale : new ArrayList<>(liveRoot.children())) {
             liveRoot.removeChild(stale);
         }
-        for (HtmlNode fresh : new ArrayList<>(freshRoot.children)) {
+        for (HtmlNode fresh : new ArrayList<>(freshRoot.children())) {
             liveRoot.appendChild(fresh);
         }
 
         for (Map.Entry<String, HtmlNode> island : clientIslands.entrySet()) {
             HtmlNode placeholder = liveRoot.getNodeById(island.getKey());
-            if (placeholder != null && placeholder.parent != null) {
-                placeholder.parent.replaceChild(island.getValue(), placeholder);
+            if (placeholder != null && placeholder.parent() != null) {
+                placeholder.parent().replaceChild(island.getValue(), placeholder);
             }
         }
     }
@@ -63,7 +63,7 @@ final class ServerTreeAdoption {
             float x = scrollState.getScrollX(node);
             float y = scrollState.getScrollY(node);
             if ((x != 0 || y != 0) && !node.key().isEmpty()) out.put(node.key(), new float[]{x, y});
-            for (HtmlNode child : node.children) collectScrolls(child, scrollState, out);
+            for (HtmlNode child : node.children()) collectScrolls(child, scrollState, out);
         }
 
         void restore(HtmlNode root, ScrollState scrollState, InteractionState interaction) {
@@ -84,8 +84,8 @@ final class ServerTreeAdoption {
 
     /** 最上位のクライアント所有の部分木（id を持つもの）を集める。その内側は島ごと運ぶので降りない。 */
     private static void collectClientOwnedIslands(HtmlNode node, Map<String, HtmlNode> islands) {
-        for (HtmlNode child : node.children) {
-            boolean declaredClientOwned = Ownership.parse(child.attrs.get(Ownership.ATTRIBUTE)) == Ownership.CLIENT;
+        for (HtmlNode child : node.children()) {
+            boolean declaredClientOwned = Ownership.parse(child.getAttribute(Ownership.ATTRIBUTE)) == Ownership.CLIENT;
             if (declaredClientOwned && !child.key().isEmpty()) {
                 islands.put(child.key(), child);
             } else {

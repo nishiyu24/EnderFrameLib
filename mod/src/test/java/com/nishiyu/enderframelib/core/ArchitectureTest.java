@@ -196,7 +196,8 @@ public class ArchitectureTest {
 
     @Test
     public void testDomAttributesAreNotWrittenDirectly() throws IOException {
-        Pattern write = Pattern.compile("\\.attrs\\.(?:put|remove)\\(");
+        // 節の欄は core.dom.node の外から見えない（M5-4 ①）。知らせを出さない書き込みは構築の口だけ
+        Pattern write = Pattern.compile("\\b(?:putAttributeQuiet|removeAttributeQuiet)\\(");
         List<String> found = new ArrayList<>();
         for (Path path : javaFiles(MAIN)) {
             String rel = mainRelative(path);

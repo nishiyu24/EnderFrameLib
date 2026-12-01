@@ -100,8 +100,8 @@ final class ScreenPointer implements SessionInput.Host {
         int domButton = SessionInput.domButton(hostButton);
         String attribute = domButton == 0 ? "onclick" : (domButton == 2 ? "oncontextmenu" : "onauxclick");
         String eventType = domButton == 0 ? "click" : (domButton == 2 ? "contextmenu" : "auxclick");
-        for (HtmlNode current = node; current != null; current = current.parent) {
-            String inlineAction = current.attrs.get(attribute);
+        for (HtmlNode current = node; current != null; current = current.parent()) {
+            String inlineAction = current.getAttribute(attribute);
             if (inlineAction != null && !inlineAction.isEmpty()) return true;
             if (current.getEventListenersSnapshot().stream().anyMatch(entry -> eventType.equalsIgnoreCase(entry.type()))) {
                 return true;
@@ -172,8 +172,8 @@ final class ScreenPointer implements SessionInput.Host {
 
         if ("input".equalsIgnoreCase(tag) && "range".equalsIgnoreCase(hit.layer().values().attr("type", "")) && button == 0) {
             HtmlNode updated = session.view().findNode(baseId);
-            if (updated != null && updated.attrs.containsKey("value")) {
-                String val = updated.attrs.get("value");
+            if (updated != null && updated.hasAttribute("value")) {
+                String val = updated.getAttribute("value");
                 if (d.state() != null) d.state().notifyElementModelChanged(baseId, val);
                 if (gestureInputChanged != null) gestureInputChanged.accept(baseId, val);
             }
@@ -280,9 +280,9 @@ final class ScreenPointer implements SessionInput.Host {
                 String baseId = session.view().activePressedId();
                 HtmlNode updated = session.view().findNode(baseId);
                 if (updated != null && "input".equalsIgnoreCase(updated.tag)
-                        && "range".equalsIgnoreCase(updated.attrs.getOrDefault("type", ""))
-                        && updated.attrs.containsKey("value")) {
-                    String val = updated.attrs.get("value");
+                        && "range".equalsIgnoreCase(updated.getAttributeOr("type", ""))
+                        && updated.hasAttribute("value")) {
+                    String val = updated.getAttribute("value");
                     if (d.state() != null) d.state().notifyElementModelChanged(baseId, val);
                     if (onInputChanged != null) onInputChanged.accept(baseId, val);
                 }

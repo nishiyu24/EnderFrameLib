@@ -82,16 +82,16 @@ public class WebRecipeViewerBridge {
 
     private static void collectExclusionNodeIds(HtmlNode node, List<String> out) {
         if (node == null) return;
-        String role = node.attrs.getOrDefault("role", "");
-        boolean isExclude = "true".equalsIgnoreCase(node.attrs.get("data-jei-exclude"))
+        String role = node.getAttributeOr("role", "");
+        boolean isExclude = "true".equalsIgnoreCase(node.getAttribute("data-jei-exclude"))
                 || "aside".equalsIgnoreCase(node.tag)
-                || ("dialog".equalsIgnoreCase(node.tag) && node.attrs.containsKey("open"))
+                || ("dialog".equalsIgnoreCase(node.tag) && node.hasAttribute("open"))
                 || "complementary".equalsIgnoreCase(role)
                 || "dialog".equalsIgnoreCase(role);
         if (isExclude && !node.getId().isEmpty()) {
             out.add(node.getId());
         }
-        for (HtmlNode child : node.children) {
+        for (HtmlNode child : node.children()) {
             collectExclusionNodeIds(child, out);
         }
     }
@@ -112,9 +112,9 @@ public class WebRecipeViewerBridge {
             HtmlNode domNode = loc.node();
             if (loc.anonymous() || loc.displayNone() || domNode == null || loc.w() <= 0 || loc.h() <= 0) return;
 
-            boolean isGhostTarget = "true".equalsIgnoreCase(domNode.attrs.get("data-ghost-slot"))
-                    || domNode.attrs.containsKey("data-dropzone")
-                    || domNode.attrs.containsKey("data-ghost-item");
+            boolean isGhostTarget = "true".equalsIgnoreCase(domNode.getAttribute("data-ghost-slot"))
+                    || domNode.hasAttribute("data-dropzone")
+                    || domNode.hasAttribute("data-ghost-item");
 
             if (isGhostTarget) {
                 Rect2i bounds = screen.toScreenRect(Math.round(loc.x()), Math.round(loc.y()), Math.round(loc.w()), Math.round(loc.h()));
@@ -148,19 +148,19 @@ public class WebRecipeViewerBridge {
 
         HtmlNode domNode = hitNode != null ? hitNode : session.view().findNode(hit.baseId());
         while (domNode != null) {
-            if (domNode.attrs.containsKey("data-item")) {
-                ItemStack stack = parseItemSpec(domNode.attrs.get("data-item"));
+            if (domNode.hasAttribute("data-item")) {
+                ItemStack stack = parseItemSpec(domNode.getAttribute("data-item"));
                 if (!stack.isEmpty()) return stack;
             }
-            if (domNode.attrs.containsKey("data-ghost-item")) {
-                ItemStack stack = parseItemSpec(domNode.attrs.get("data-ghost-item"));
+            if (domNode.hasAttribute("data-ghost-item")) {
+                ItemStack stack = parseItemSpec(domNode.getAttribute("data-ghost-item"));
                 if (!stack.isEmpty()) return stack;
             }
-            if (domNode.attrs.containsKey("data-fluid")) {
-                FluidStack fluid = parseFluidSpec(domNode.attrs.get("data-fluid"));
+            if (domNode.hasAttribute("data-fluid")) {
+                FluidStack fluid = parseFluidSpec(domNode.getAttribute("data-fluid"));
                 if (!fluid.isEmpty()) return fluid;
             }
-            domNode = domNode.parent;
+            domNode = domNode.parent();
         }
         return null;
     }

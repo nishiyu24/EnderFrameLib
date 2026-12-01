@@ -170,7 +170,7 @@ public class WptUiEventsBehaviorTest extends WptBehaviorTest {
 
             test("the canceled click leaves the checkbox unchecked", () -> {
                 assertTrueWpt(boxClicked[0], "the checkbox click listener ran");
-                assertFalseWpt(box.attrs.containsKey("checked"), "box.checked");
+                assertFalseWpt(box.hasAttribute("checked"), "box.checked");
             });
         }
     }

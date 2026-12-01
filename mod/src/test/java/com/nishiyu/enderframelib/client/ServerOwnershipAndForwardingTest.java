@@ -158,7 +158,7 @@ public class ServerOwnershipAndForwardingTest {
         assertSame(documentHandle, ClientWebManager.getOrCreateSession(SESSION).view().rootNode(), "文書のハンドルは変わらない");
         assertEquals("new", node("title").getTextContent());
         assertEquals("my edited note", node("note").getTextContent(), "島の中身はクライアントの書き込みのまま");
-        assertEquals("wrapper", node("slot").parent.getId(), "島はサーバーが置いた位置へ移る");
+        assertEquals("wrapper", node("slot").parent().getId(), "島はサーバーが置いた位置へ移る");
         assertTrue(documentHandle.contains(node("slot")), "島は生きている文書に接続し直される");
     }
 
@@ -228,9 +228,9 @@ public class ServerOwnershipAndForwardingTest {
         syncServerDocument("<input id=\"name\" type=\"text\">"
                 + "<div data-owner=\"client\"><input id=\"search\" type=\"text\"></div>");
 
-        node("name").attrs.put("value", "Alex");
+        node("name").putAttributeQuiet("value", "Alex");
         node("name").dispatchEvent(new CoreUIEvent("input", true, false, 0));
-        node("search").attrs.put("value", "diamond");
+        node("search").putAttributeQuiet("value", "diamond");
         node("search").dispatchEvent(new CoreUIEvent("input", true, false, 0));
 
         assertEquals(1, sentPackets.size(), "クライアント所有の入力は送らない");

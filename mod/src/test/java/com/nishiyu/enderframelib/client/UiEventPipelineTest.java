@@ -208,8 +208,8 @@ public class UiEventPipelineTest {
         click("box", MC_LEFT);
         click("locked", MC_LEFT);
 
-        assertTrue(node("box").attrs.containsKey("checked"));
-        assertFalse(node("locked").attrs.containsKey("checked"));
+        assertTrue(node("box").hasAttribute("checked"));
+        assertFalse(node("locked").hasAttribute("checked"));
         assertEquals(List.of("action:onchange=changed@box[true]"),
                 log.stream().filter(entry -> entry.startsWith("action:onchange")).toList());
     }
@@ -236,7 +236,7 @@ public class UiEventPipelineTest {
                 "name:beforeinput", "name:beforeinput",
                 "name:input", "action:oninput=typed@name[a]",
                 "name:change", "action:onchange=done@name[a]"), log);
-        assertEquals("a", input.attrs.get("value"));
+        assertEquals("a", input.getAttribute("value"));
     }
 
     @Test
@@ -292,10 +292,10 @@ public class UiEventPipelineTest {
         var pressed = ClientScreenInteractionManager.handleClick(SESSION, point[0], point[1], MC_LEFT);
         assertNotNull(pressed);
         assertEquals("vol", pressed.baseId());
-        assertEquals("range", pressed.node().attrs.get("type"));
+        assertEquals("range", pressed.node().getAttribute("type"));
         ClientScreenInteractionManager.handleRelease(SESSION, point[0], point[1], MC_LEFT, true);
 
         assertEquals(List.of("vol:input", "vol:input", "vol:change"), log.stream().filter(e -> e.startsWith("vol:")).toList());
-        assertEquals("50", slider.attrs.get("value"));
+        assertEquals("50", slider.getAttribute("value"));
     }
 }

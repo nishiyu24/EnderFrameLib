@@ -567,7 +567,7 @@ public class WebSessionManager {
         HtmlNode target = doc.root.getElementById(elementId);
         if (target == null) return;
 
-        String type = target.attrs.getOrDefault("type", "");
+        String type = target.getAttributeOr("type", "");
         if ("radio".equalsIgnoreCase(type)) {
             if (isChecked(value)) DomUtils.selectRadioButton(doc.root, target);
         } else if ("checkbox".equalsIgnoreCase(type)) {

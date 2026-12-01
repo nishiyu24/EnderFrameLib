@@ -224,7 +224,7 @@ public class WebControlInteractionTest {
                 delegate.handleMouseReleased(optX, optY, 0, null);
 
                 assertFalse(selectOf(sessionId).isOpen(), "選択後にドロップダウンが閉じること");
-                assertEquals("second", fixture.node("mode_sel").attrs.get("value"), "値が second に更新されること");
+                assertEquals("second", fixture.node("mode_sel").getAttribute("value"), "値が second に更新されること");
                 assertTrue(fixture.log().stream().anyMatch(l -> l.contains("mode_changed")), "onchange アクションが届くこと");
             } finally {
                 delegate.onClose();
@@ -306,7 +306,7 @@ public class WebControlInteractionTest {
                 boolean enterHandled = delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_ENTER, 0, 0, false, null, null, null);
                 assertTrue(enterHandled);
                 assertFalse(selectOf(sessionId).isOpen(), "Enterで閉じること");
-                assertEquals("v3", fixture.node("kbd_sel").attrs.get("value"), "v3 が確定コミットされること");
+                assertEquals("v3", fixture.node("kbd_sel").getAttribute("value"), "v3 が確定コミットされること");
             } finally {
                 delegate.onClose();
             }
@@ -343,7 +343,7 @@ public class WebControlInteractionTest {
                 delegate.handleMouseReleased(optX, optY, 0, null);
 
                 assertFalse(selectOf(sessionId).isOpen(), "ドロップダウンは閉じていること");
-                assertEquals("o2", fixture.node("top_sel").attrs.get("value"), "Option 2 が選択されたこと");
+                assertEquals("o2", fixture.node("top_sel").getAttribute("value"), "Option 2 が選択されたこと");
                 assertFalse(fixture.log().stream().anyMatch(l -> l.contains("leak_clicked")),
                         "マウスリリースが下のボタンに漏洩してクリックが誤発火しないこと");
             } finally {

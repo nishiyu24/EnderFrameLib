@@ -95,7 +95,7 @@ public class HeadlessClientStateSyncTest {
 
         HtmlNode conditional = root.getElementById("conditional");
         assertNotNull(conditional);
-        assertFalse(conditional.attrs.containsKey("hidden"), "running=true のため hidden 属性が付かないこと");
+        assertFalse(conditional.hasAttribute("hidden"), "running=true のため hidden 属性が付かないこと");
     }
 
     @Test

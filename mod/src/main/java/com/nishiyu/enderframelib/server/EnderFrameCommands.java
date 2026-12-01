@@ -137,8 +137,8 @@ public class EnderFrameCommands {
         if (id != null && !id.isEmpty()) {
             out.add(id);
         }
-        if (node.children != null) {
-            for (HtmlNode child : node.children) {
+        if (node.children() != null) {
+            for (HtmlNode child : node.children()) {
                 collectElementIds(child, out);
             }
         }

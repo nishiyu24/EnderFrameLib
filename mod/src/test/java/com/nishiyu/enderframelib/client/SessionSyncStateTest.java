@@ -75,12 +75,12 @@ public class SessionSyncStateTest {
     void resyncKeepsTheUnsentLocalInputValue() {
         session().sync().applySync(syncPacketFor("<input id=\"name\" value=\"server\">", WIDTH, HEIGHT));
         session().input().updateInputLocally("name", "typing");
-        assertEquals("typing", node("name").attrs.get("value"));
+        assertEquals("typing", node("name").getAttribute("value"));
 
         session().sync().applySync(syncPacketFor("<input id=\"name\" value=\"server\"><p id=\"more\">x</p>", WIDTH, HEIGHT));
 
         assertNotNull(node("more"), "木は差し替わっている");
-        assertEquals("typing", node("name").attrs.get("value"), "クライアントの入力が残る");
+        assertEquals("typing", node("name").getAttribute("value"), "クライアントの入力が残る");
     }
 
     @Test

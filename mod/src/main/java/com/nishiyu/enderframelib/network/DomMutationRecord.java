@@ -190,7 +190,7 @@ public final class DomMutationRecord {
             case ATTRIBUTE -> {
                 if (target != null) {
                     boolean remove = "remove".equalsIgnoreCase(mode);
-                    String prevVal = target.attrs.get(name);
+                    String prevVal = target.getAttribute(name);
                     if (remove) {
                         if (prevVal != null) {
                             DomUtils.updateAttribute(target, name, null, true);
@@ -237,7 +237,7 @@ public final class DomMutationRecord {
                     HtmlNode newChild = HtmlNodeSerializer.deserialize(childTag, null);
                     if (newChild != null) {
                         HtmlNode refNode = !referenceId.isEmpty() ? target.getNodeById(referenceId) : null;
-                        if (refNode != null && refNode.parent == target) {
+                        if (refNode != null && refNode.parent() == target) {
                             target.insertBefore(newChild, refNode);
                         } else {
                             target.appendChild(newChild);
@@ -249,7 +249,7 @@ public final class DomMutationRecord {
             case REMOVE_CHILD -> {
                 HtmlNode childToRemove = !value.isEmpty() ? root.getNodeById(value) : target;
                 if (childToRemove != null) {
-                    HtmlNode parent = childToRemove.parent != null ? childToRemove.parent : target;
+                    HtmlNode parent = childToRemove.parent() != null ? childToRemove.parent() : target;
                     if (parent != null) {
                         parent.removeChild(childToRemove);
                         changed = true;
@@ -282,21 +282,21 @@ public final class DomMutationRecord {
             CompoundTag tag = new CompoundTag();
             tag.putString("tag", node.tag != null ? node.tag : "");
             tag.putString("id", node.getId() != null ? node.getId() : "");
-            tag.putString("text", node.text != null ? node.text : "");
+            tag.putString("text", node.text() != null ? node.text() : "");
 
             ListTag classesTag = new ListTag();
             for (String c : node.getClasses()) classesTag.add(StringTag.valueOf(c));
             tag.put("classes", classesTag);
 
             CompoundTag attrsTag = new CompoundTag();
-            for (Map.Entry<String, String> entry : node.attrs.entrySet()) {
-                attrsTag.putString(entry.getKey(), entry.getValue());
+            for (int i = 0, c = node.attributeCount(); i < c; i++) {
+                attrsTag.putString(node.attributeName(i), node.attributeValue(i));
             }
             tag.put("attrs", attrsTag);
 
             ListTag childrenTag = new ListTag();
             HtmlNode childHost = childHost(node);
-            for (HtmlNode child : childHost.children) {
+            for (HtmlNode child : childHost.children()) {
                 childrenTag.add(serialize(child));
             }
             tag.put("children", childrenTag);
@@ -332,8 +332,8 @@ public final class DomMutationRecord {
                     ? new HtmlText(tag.getString("text"))
                     : isDocumentRoot(tagName, parent, depth) ? new HtmlDocument() : new HtmlElement(tagName);
             node.setId(tag.getString("id"));
-            node.text = tag.getString("text");
-            node.parent = parent;
+            node.setTextQuiet(tag.getString("text"));
+            node.setParentQuiet(parent);
 
             ListTag classesTag = tag.getList("classes", Tag.TAG_STRING);
             for (int i = 0; i < classesTag.size(); i++) {
@@ -342,13 +342,13 @@ public final class DomMutationRecord {
 
             CompoundTag attrsTag = tag.getCompound("attrs");
             for (String key : attrsTag.getAllKeys()) {
-                node.attrsForWrite().put(key, attrsTag.getString(key));
+                node.putAttributeQuiet(key, attrsTag.getString(key));
             }
 
             ListTag childrenTag = tag.getList("children", Tag.TAG_COMPOUND);
             HtmlNode childHost = childHost(node);
             for (int i = 0; i < childrenTag.size(); i++) {
-                childHost.children.add(deserialize(childrenTag.getCompound(i), childHost, depth + 1));
+                childHost.appendChildQuiet(deserialize(childrenTag.getCompound(i), childHost, depth + 1));
             }
 
             return node;
