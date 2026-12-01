@@ -42,7 +42,7 @@ final class SurfaceViewers {
             if (!be.isRemoved() && be instanceof EnderScreenBlockEntity screenBe
                     && screenBe.isMaster() && screenBe.isActive()
                     && screenBe.getTemplateId() == null && screenBe.getDatapackUiId() != null) {
-                EnderFrameCommands.ensureBlockScreenSessionLoaded(screenBe);
+                ScreenCommands.ensureBlockScreenSessionLoaded(screenBe);
             }
             showTo(player, be);
         }

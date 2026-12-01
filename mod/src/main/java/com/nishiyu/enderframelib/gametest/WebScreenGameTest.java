@@ -836,10 +836,10 @@ public final class WebScreenGameTest {
                 for (ServerPlayer player : source.getServer().getPlayerList().getPlayers()) {
                     EnderFrameAPI.get().showSurface(player, ui, UI_WIDTH, UI_HEIGHT);
                 }
-                return EnderFrameCommands.bindHologramSession(source, holoId, center, sessionId, 2.0f, 1.5f, orient, true);
+                return com.nishiyu.enderframelib.server.HologramCommands.bindHologramSession(source, holoId, center, sessionId, 2.0f, 1.5f, orient, true);
             } else {
                 loadSession(source, HOLOGRAM_SESSION, UI_WIDTH, UI_HEIGHT);
-                return EnderFrameCommands.bindHologramSession(source, holoId, center, HOLOGRAM_SESSION, 2.0f, 1.5f, orient, true);
+                return com.nishiyu.enderframelib.server.HologramCommands.bindHologramSession(source, holoId, center, HOLOGRAM_SESSION, 2.0f, 1.5f, orient, true);
             }
         }
 
@@ -867,7 +867,7 @@ public final class WebScreenGameTest {
             runCommand(source, "enderframe session clear " + BLOCK_SESSION);
             runCommand(source, "enderframe session clear " + ITEM_SESSION);
             runCommand(source, "enderframe session clear " + HOLOGRAM_SESSION);
-            EnderFrameCommands.clearHologramsCmd(source);
+            com.nishiyu.enderframelib.server.HologramCommands.clearHologramsCmd(source);
             return 1;
         }
 
@@ -908,7 +908,7 @@ public final class WebScreenGameTest {
                 if (getTemplateId() != null) {
                     DevHarness.initState(screenState());
                 } else if (getDatapackUiId() != null) {
-                    EnderFrameCommands.ensureBlockScreenSessionLoaded(this);
+                    com.nishiyu.enderframelib.server.ScreenCommands.ensureBlockScreenSessionLoaded(this);
                 } else if (level instanceof ServerLevel serverLevel) {
                     loadSession(serverLevel.getServer().createCommandSourceStack(), getSessionId(), UI_WIDTH, UI_HEIGHT);
                 }
