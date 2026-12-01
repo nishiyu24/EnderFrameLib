@@ -40,8 +40,8 @@ public class ClientWebManager {
         int targetH = height > 0 ? height : 480;
 
         SessionContext ctx = getSession(sessionId);
-        if (ctx != null) ctx.markExplicitSize();
-        if (!forceReload && ctx != null && ctx.isServerManaged() && ctx.view().document() != null) {
+        if (ctx != null) ctx.sync().markExplicitSize();
+        if (!forceReload && ctx != null && ctx.sync().isServerManaged() && ctx.view().document() != null) {
             if (ctx.view().rootW() != targetW || ctx.view().rootH() != targetH) {
                 ctx.view().recomputeLayout(targetW, targetH);
             } else {
@@ -61,8 +61,8 @@ public class ClientWebManager {
         }
 
         SessionContext session = getOrCreateSession(sessionId);
-        session.markExplicitSize();
-        session.setServerManaged(true);
+        session.sync().markExplicitSize();
+        session.sync().setServerManaged(true);
         ClientScreenInteractionManager.ensureSynced(sessionId);
         if (session.view().document() != null && (session.view().rootW() != targetW || session.view().rootH() != targetH)) {
             session.view().recomputeLayout(targetW, targetH);
@@ -74,7 +74,7 @@ public class ClientWebManager {
      * 書体の登録が変わった（{@code @font-face} の取得完了など）: 文字の幅が変わりうるので、全てのセッションで前回の木と記憶を捨てて
      * 次のフレームで組み直す（台帳に載らない全体の変化）。
      */
-    public static void fontsChanged() {
+    static void fontsChanged() {
         for (SessionContext ctx : SESSIONS.values()) {
             if (ctx.view().document() != null) {
                 ctx.view().markInvalidation(com.nishiyu.enderframelib.common.EngineView.InvalidationLevel.RELAYOUT);
@@ -99,6 +99,16 @@ public class ClientWebManager {
 
     static boolean hasPendingRenders() {
         return !DIRTY_SESSIONS.isEmpty();
+    }
+
+    /**
+     * 1 フレームの論理の側（M4-6b。描画が始まる前に 1 回、{@code RenderFrameEvent.Pre} から呼ぶ）: テンプレート変数を使うセッションの変数を
+     * 更新し、溜まった描画要求を消化する（再スタイル・レイアウト・シーン）。この後に描く画面・HUD・世界の面は、ビューの不変のフレームの値を
+     * 読むだけ（以前は描画のコードがそれぞれ描く前にセッションの準備と描画キューの消化を呼んでいた）。
+     */
+    public static void beginFrame() {
+        for (SessionContext session : SESSIONS.values()) session.tickTemplateVariables();
+        processRenderQueue();
     }
 
     public static void processRenderQueue() {

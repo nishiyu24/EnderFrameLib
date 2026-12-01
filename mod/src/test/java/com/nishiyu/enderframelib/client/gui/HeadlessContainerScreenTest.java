@@ -176,8 +176,8 @@ public class HeadlessContainerScreenTest {
 
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session, "セッションが作成されていること");
-        assertTrue(session.isHeadlessState(), "HeadlessState であること");
-        assertFalse(session.isServerManaged(), "DOM はクライアントローカルであること");
+        assertTrue(session.sync().isHeadlessState(), "HeadlessState であること");
+        assertFalse(session.sync().isServerManaged(), "DOM はクライアントローカルであること");
 
         HtmlNode root = session.view().rootNode();
         assertNotNull(root, "DOM ツリーが展開されていること");

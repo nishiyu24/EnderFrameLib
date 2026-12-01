@@ -1,0 +1,177 @@
+package com.nishiyu.enderframelib.client;
+
+import com.nishiyu.enderframelib.common.Document;
+import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
+import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.dom.node.Ownership;
+import com.nishiyu.enderframelib.network.DomMutationRecord;
+import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * 1 つのセッションの Minecraft のサーバーとの同期（M4-6b で {@link SessionContext} から分けた。M4-1 でコアから MOD へ移した状態）: 文書が
+ * サーバー所有か（文書の既定の所有者）・ヘッドレスか・受けた木の要約・同期要求の間隔・画面の大きさを誰が決めるかと、サーバーから届いた
+ * 木（{@code dom_sync}）と変異（{@code dom_mutations}）の適用。
+ */
+public final class ServerSync {
+    /** サーバーから dom_sync で木を受けるセッションか（文書の既定の所有者がサーバーになる）。 */
+    private boolean serverManaged = false;
+    /** サーバーは状態だけを持ち、DOM はクライアントがテンプレートから作るセッションか。 */
+    private boolean headlessState = false;
+    /** 最後に適用した dom_sync の要約（同じ木の再送を読み飛ばす）。 */
+    private int domHash = 0;
+    private long lastSyncRequestTime = 0L;
+    /**
+     * GUI など、クライアントが画面の大きさを自分で決めているセッションか。そうでない（ブロック・アイテム・ホログラムの
+     * ように世界に貼る）セッションは、サーバーが読み込んだときの解像度を画面の大きさとして使う。
+     */
+    private boolean explicitSize;
+
+    private final SessionContext session;
+
+    ServerSync(SessionContext session) {
+        this.session = session;
+    }
+
+    // ------------------------------------------------------------------
+    // サーバー同期の状態
+    // ------------------------------------------------------------------
+
+    public boolean isServerManaged() {
+        return serverManaged;
+    }
+
+    /** サーバーと同期するセッションの文書は、既定でサーバー所有（{@link Ownership#SERVER}）になる。 */
+    public void setServerManaged(boolean serverManaged) {
+        this.serverManaged = serverManaged;
+        applyDefaultOwnership();
+    }
+
+    public boolean isHeadlessState() {
+        return headlessState;
+    }
+
+    public void setHeadlessState(boolean headlessState) {
+        this.headlessState = headlessState;
+    }
+
+    /** 画面の大きさをクライアントが自分で決めているか。 */
+    public boolean isExplicitSize() {
+        return explicitSize;
+    }
+
+    public void markExplicitSize() {
+        explicitSize = true;
+    }
+
+    /** 同期要求を送る間隔を空ける（2 秒）。送るべきなら true。 */
+    public boolean shouldRequestSync() {
+        long now = session.view().nowMs();
+        if (now - lastSyncRequestTime > 2000) {
+            lastSyncRequestTime = now;
+            return true;
+        }
+        return false;
+    }
+
+    /** 文書の既定の所有者をこのセッションの同期の形に合わせる（属性で宣言した部分木はそちらが勝つ）。 */
+    void applyDefaultOwnership() {
+        Document doc = session.view().document();
+        if (doc != null && doc.root instanceof HtmlDocument live) {
+            live.setDefaultOwnership(serverManaged ? Ownership.SERVER : Ownership.CLIENT);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // サーバー同期（NBT）
+    // ------------------------------------------------------------------
+
+    /** サーバーから届いた dom_sync をこのセッションへ適用する。 */
+    public void applySync(CompoundTag tag) {
+        if (tag == null || tag.getBoolean("IsEmpty")) return;
+        if (tag.contains("DomTree")) {
+            setServerManaged(true);
+            CompoundTag domTag = tag.getCompound("DomTree");
+            String cssString = tag.getString("CssString");
+
+            boolean serverSize = !isExplicitSize() && tag.getInt("RootW") > 0 && tag.getInt("RootH") > 0;
+            int currentHash = Objects.hash(domTag.hashCode(), cssString.hashCode(),
+                    serverSize ? tag.getInt("RootW") : 0, serverSize ? tag.getInt("RootH") : 0);
+            if (domHash == currentHash && session.view().document() != null) return;
+            domHash = currentHash;
+
+            // 世界に貼る画面は、サーバーが読み込んだときの解像度がそのまま画面の大きさ（メニューモードと同じレイアウト）
+            int w = serverSize ? tag.getInt("RootW") : (session.view().rootW() > 0 ? session.view().rootW() : (tag.contains("RootW") ? tag.getInt("RootW") : 854));
+            int h = serverSize ? tag.getInt("RootH") : (session.view().rootH() > 0 ? session.view().rootH() : (tag.contains("RootH") ? tag.getInt("RootH") : 480));
+
+            HtmlNode rootNode = HtmlNodeSerializer.deserialize(domTag, null);
+            Document live = session.view().document();
+            if (live == null) {
+                session.view().installDocument(rootNode, cssString, w, h);
+                session.input().applyLocalOverrides(); // 開いている入力欄の文字を新しい文書へ（他の入力の覚えは閉じたときに捨てた）
+            } else {
+                // 既存のセッションへの再同期は文書を閉じず、補間の状態やキャンバスの画素を保ったまま中身だけ差し替える
+                ServerTreeAdoption.NodeStateSnapshot carried =
+                        ServerTreeAdoption.NodeStateSnapshot.capture(live.root, session.view().scrollState(), session.view().interactionState());
+                ServerTreeAdoption.adopt(live.root, rootNode);
+                carried.restore(live.root, session.view().scrollState(), session.view().interactionState());
+                // サーバーの木で消えた、まだ送っていない入力の文字・ホバーの印をクライアントの値で戻してから組む
+                session.input().applyLocalOverrides();
+                session.view().reloadDocumentInPlace(cssString, w, h);
+            }
+        }
+    }
+
+    /** サーバーから届いた dom_mutations をこのセッションへ適用する。 */
+    public void applyMutations(CompoundTag data) {
+        if (data == null) return;
+        if (session.view().document() == null || session.view().document().root == null) return;
+        HtmlNode root = session.view().document().root;
+
+        List<DomMutationRecord> mutations = new ArrayList<>();
+        if (data.contains("Mutations", Tag.TAG_LIST)) {
+            ListTag list = data.getList("Mutations", Tag.TAG_COMPOUND);
+            for (int i = 0; i < list.size(); i++) {
+                mutations.add(DomMutationRecord.fromTag(list.getCompound(i)));
+            }
+        } else if (data.contains("Patches", Tag.TAG_LIST)) {
+            ListTag list = data.getList("Patches", Tag.TAG_COMPOUND);
+            for (int i = 0; i < list.size(); i++) {
+                mutations.add(DomMutationRecord.fromTag(list.getCompound(i)));
+            }
+        }
+
+        boolean anyChanged = false;
+        for (DomMutationRecord mut : mutations) {
+            // クライアント所有の部分木はサーバー変異の宛先にならない。サーバー所有なら、クライアントの書き込みを上書きして正になる。
+            HtmlNode mutationTarget = root.getNodeById(mut.getTargetId());
+            if (mutationTarget != null && mutationTarget.ownership() == Ownership.CLIENT) continue;
+
+            String targetId = mut.getTargetId();
+            boolean applied = mut.applyTo(root, session.view().interactionState()::markDirty);
+            if (applied) {
+                anyChanged = true;
+                HtmlNode target = root.getNodeById(targetId);
+                if (mut.getType() == DomMutationRecord.Type.ATTRIBUTE) {
+                    if ("value".equalsIgnoreCase(mut.getName())) {
+                        session.input().syncServerValueOverride(targetId,
+                                "remove".equalsIgnoreCase(mut.getMode()) ? "" : mut.getValue());
+                    }
+                    session.view().edits().syncAttribute(target, mut.getName(), !"remove".equalsIgnoreCase(mut.getMode()));
+                } else if (mut.getType() == DomMutationRecord.Type.INNER_HTML && target != null) {
+                    session.initializeBindings(target);
+                }
+            }
+        }
+
+        if (anyChanged) {
+            ClientLocalEnvProvider.tickSessionLocalVariables(session.sessionId(), root, root);
+            session.view().requestRender();
+        }
+    }
+}

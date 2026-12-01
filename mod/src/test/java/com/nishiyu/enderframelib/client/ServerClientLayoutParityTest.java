@@ -190,9 +190,9 @@ public class ServerClientLayoutParityTest {
         sync.putInt("RootW", W);
         sync.putInt("RootH", H);
         ClientWebManager.getOrCreateSession(SERVER).view().setRootSize(W, H);
-        ClientWebManager.getOrCreateSession(SERVER).applySync(sync.copy());
+        ClientWebManager.getOrCreateSession(SERVER).sync().applySync(sync.copy());
         ClientWebManager.getOrCreateSession(REFERENCE).view().setRootSize(W, H);
-        ClientWebManager.getOrCreateSession(REFERENCE).applySync(sync.copy());
+        ClientWebManager.getOrCreateSession(REFERENCE).sync().applySync(sync.copy());
         ClientWebManager.getOrCreateSession(CLIENT).loadLocalHtml(html, W, H);
     }
 
@@ -201,8 +201,8 @@ public class ServerClientLayoutParityTest {
         for (DomMutationRecord record : records) list.add(record.toTag());
         CompoundTag packet = new CompoundTag();
         packet.put("Mutations", list);
-        session(SERVER).applyMutations(packet.copy());
-        session(REFERENCE).applyMutations(packet.copy());
+        session(SERVER).sync().applyMutations(packet.copy());
+        session(REFERENCE).sync().applyMutations(packet.copy());
     }
 
     private static SessionContext client() {

@@ -250,26 +250,29 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
         if (!fullscreenResponsive || viewportMarginRatio < 1.0f) {
             this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
         }
+        updateFrame(mouseX, mouseY);
+        drawFrame(guiGraphics, toWebX(mouseX), toWebY(mouseY));
+    }
+
+    /**
+     * 描く前の論理の側（M4-6b）: 画面の状態を DOM へ写し、描画要求を消化し、サーバーとの同期を確かめ、表示の変換とホバーを決める。
+     * 描画の {@link #drawFrame} はビューの不変のフレームの値を読むだけ。
+     */
+    private void updateFrame(int mouseX, int mouseY) {
         this.state.syncToDom();
-        ClientWebManager.processRenderQueue();
+        ClientWebManager.processRenderQueue(); // 写した状態をこのフレームの絵に入れる
         if (!isLocalHtmlSession) {
             ClientScreenInteractionManager.ensureSynced(sessionId);
         }
         updateViewportTransform();
+        hoveredId = this.uiSupport.hoverAt(sessionId, toWebX(mouseX), toWebY(mouseY));
+    }
 
-        double webX = toWebX(mouseX);
-        double webY = toWebY(mouseY);
-        if (this.uiSupport.pointerCaptured(webX, webY)) {
-            hoveredId = ""; // 捕捉している間は文書のホバーへ渡さない（P6c の口）
-        } else if (this.uiSupport.hoverSelectDropdown(webX, webY)) {
-            hoveredId = this.uiSupport.openSelectId();
-        } else {
-            hoveredId = ClientScreenInteractionManager.handleHover(sessionId, webX, webY);
-        }
-
+    /** 描画の側（M4-6b）: ビューのフレームの値を面として描き、重ね描き（一覧・インスペクタ）を足す。 */
+    private void drawFrame(GuiGraphics guiGraphics, double webX, double webY) {
         var uiSession = ClientWebManager.getSession(sessionId);
         // 描くのはビューのフレームの値（SurfaceRenderer が組む。M3b-4c-2b-1）
-        if (uiSession != null && uiSession.prepareFrame()) {
+        if (uiSession != null && uiSession.view().hasFrame()) {
             PoseStack poseStack = guiGraphics.pose();
             poseStack.pushPose();
             poseStack.translate(offsetX, offsetY, 0);
@@ -363,7 +366,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
     public void onClose() {
         this.uiSupport.onClose();
         SessionContext session = ClientWebManager.getSession(this.sessionId);
-        if (isLocalHtmlSession && (session == null || !session.isServerManaged())) {
+        if (isLocalHtmlSession && (session == null || !session.sync().isServerManaged())) {
             ClientWebManager.clearSession(this.sessionId);
         }
         super.onClose();

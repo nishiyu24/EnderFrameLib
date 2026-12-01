@@ -321,15 +321,10 @@ public class WebMediaManager {
         }
     }
 
-    /**
-     * セッションが消えている場合も、旧 {@code getElements} と同じく描画キューの処理だけは行う。
-     * 消えたセッションの描画要素は常に空。
-     */
+    /** セッションのシーンにある動画（消えたセッションは空）。描画キューはフレームの最初に消化してある（M4-6b）。 */
     private static List<SceneVideo> elementsOf(String sessionId) {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session != null) { session.prepareFrame(); return session.view().videos(); } // 論理を済ませてから、動画の指定だけをシーンの命令から読む（M4-5a）
-        ClientWebManager.processRenderQueue();
-        return List.of();
+        return session != null ? session.view().videos() : List.of(); // 動画の指定だけをシーンの命令から読む（描画キューはフレームの最初に消化済み。M4-6b）
     }
 
     public static void cleanup() {

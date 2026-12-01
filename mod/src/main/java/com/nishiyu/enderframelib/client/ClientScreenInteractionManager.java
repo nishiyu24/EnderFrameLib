@@ -200,7 +200,7 @@ public class ClientScreenInteractionManager {
 
     public static void ensureSynced(String sessionId) {
         SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
-        if (session.view().document() == null && session.shouldRequestSync()) {
+        if (session.view().document() == null && session.sync().shouldRequestSync()) {
             sendToServer(new WebActionC2SPacket(sessionId, "request_sync", new CompoundTag()));
         }
     }

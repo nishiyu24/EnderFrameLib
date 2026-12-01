@@ -94,7 +94,7 @@ public class WebItemRendererHelper {
         // レイアウトの画面サイズはセッションを読み込んだときの解像度。渡された解像度は、セッションがまだ無いときだけ使う
         int layoutW = session != null ? session.view().rootW() : virtualWidth;
         int layoutH = session != null ? session.view().rootH() : virtualHeight;
-        if (session == null || !session.prepareFrame()) return;
+        if (session == null || !session.view().hasFrame()) return;
 
         poseStack.pushPose();
         poseStack.translate(screenOriginX, screenOriginY, screenOriginZ);
@@ -149,7 +149,7 @@ public class WebItemRendererHelper {
 
         SessionContext session = SurfaceRenderer.open(sessionId);
         if (session == null || session.view().rootW() <= 0 || session.view().rootH() <= 0) return;
-        if (!session.prepareFrame()) return;
+        if (!session.view().hasFrame()) return;
 
         int layoutW = session.view().rootW();
         int layoutH = session.view().rootH();

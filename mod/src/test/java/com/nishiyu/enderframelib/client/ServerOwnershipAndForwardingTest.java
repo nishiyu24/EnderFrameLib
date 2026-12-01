@@ -79,7 +79,7 @@ public class ServerOwnershipAndForwardingTest {
     }
 
     private void syncServerDocument(String bodyHtml) {
-        ClientWebManager.getOrCreateSession(SESSION).applySync(syncPacketFor("<html><body>" + bodyHtml + "</body></html>"));
+        ClientWebManager.getOrCreateSession(SESSION).sync().applySync(syncPacketFor("<html><body>" + bodyHtml + "</body></html>"));
     }
 
     private void loadClientDocument(String bodyHtml) {
@@ -109,7 +109,7 @@ public class ServerOwnershipAndForwardingTest {
 
         ClientWebManager.clearSession(SESSION);
         syncServerDocument("<p id=\"theirs\">x</p>");
-        assertTrue(ClientWebManager.getOrCreateSession(SESSION).isServerManaged());
+        assertTrue(ClientWebManager.getOrCreateSession(SESSION).sync().isServerManaged());
         assertEquals(Ownership.SERVER, node("theirs").ownership());
     }
 
@@ -121,7 +121,7 @@ public class ServerOwnershipAndForwardingTest {
         node("score").setTextContent("client says 99");
         assertEquals("client says 99", node("score").getTextContent(), "書き込み自体はできる");
 
-        ClientWebManager.getOrCreateSession(SESSION).applyMutations(mutationPacket(DomMutationRecord.text("score", "7")));
+        ClientWebManager.getOrCreateSession(SESSION).sync().applyMutations(mutationPacket(DomMutationRecord.text("score", "7")));
 
         assertEquals("7", node("score").getTextContent(), "サーバーの変異が正になる");
     }
@@ -133,7 +133,7 @@ public class ServerOwnershipAndForwardingTest {
                 + "<div id=\"overlay\" data-owner=\"client\"><span id=\"fps\">60</span></div>");
         node("fps").setTextContent("144");
 
-        ClientWebManager.getOrCreateSession(SESSION).applyMutations(mutationPacket(
+        ClientWebManager.getOrCreateSession(SESSION).sync().applyMutations(mutationPacket(
                 DomMutationRecord.text("fps", "from server"),
                 DomMutationRecord.attribute("overlay", "title", "from server", false),
                 DomMutationRecord.text("score", "1")));
@@ -290,7 +290,7 @@ public class ServerOwnershipAndForwardingTest {
     void clientOnlyHudUpdatedEveryFrameSendsNoPackets() {
         loadClientDocument("<div id=\"hud\"><span id=\"fps\">0</span><div id=\"bar\" style=\"width:10px;height:4px\"></div></div>");
         SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
-        session.setServerManaged(false);
+        session.sync().setServerManaged(false);
         Document document = session.view().domDocument();
         assertNotNull(document);
 

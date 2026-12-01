@@ -82,6 +82,8 @@ public class WebHudRenderer {
 
     static {
         try {
+            // HUD の論理（同期・大きさ・テンプレートのデータ・購読）は描画の前、描画キューの消化（ClientWebManager#beginFrame）より先（M4-6b）
+            NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, WebHudRenderer::onFrameStart);
             NeoForge.EVENT_BUS.addListener(WebHudRenderer::onRenderGui);
             NeoForge.EVENT_BUS.addListener(WebHudRenderer::onRenderLevelStage);
         } catch (Throwable t) {
@@ -147,22 +149,28 @@ public class WebHudRenderer {
         }
     }
 
-    public static void onRenderGui(RenderGuiEvent.Post event) {
-        ClientWebManager.processRenderQueue();
-
+    /**
+     * 1 フレームの HUD の論理の側（M4-6b。描画の前に {@code RenderFrameEvent.Pre} から）: 購読の送り直し・サーバーとの同期の確認・画面の
+     * 大きさ・照準の先のデータをテンプレートへ写す。写した変更は同じフレームの描画キューの消化で絵になる。
+     */
+    public static void onFrameStart(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre event) {
         if (HudBindings.takeSubscriptionSync()) {
             dropTrackerCachesIfUnused();
             executeSubscriptionSync();
         }
-
         Minecraft mc = Minecraft.getInstance();
         String screenKey = activeHudSessionResolver != null ? activeHudSessionResolver.apply(mc) : null;
         if (screenKey == null || screenKey.isEmpty()) return;
-
         ClientScreenInteractionManager.ensureSynced(screenKey);
-
         updateScreenLayout(mc, screenKey);
         processHudTemplates(mc, screenKey);
+    }
+
+    /** HUD の描画の側（M4-6b）: ビューの不変のフレームの値を描くだけ。 */
+    public static void onRenderGui(RenderGuiEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        String screenKey = activeHudSessionResolver != null ? activeHudSessionResolver.apply(mc) : null;
+        if (screenKey == null || screenKey.isEmpty()) return;
         renderHudElements(event.getGuiGraphics().pose(), mc, screenKey);
     }
 
@@ -218,7 +226,7 @@ public class WebHudRenderer {
 
     private static void renderHudElements(PoseStack poseStack, Minecraft mc, String screenKey) {
         SessionContext session = ClientWebManager.getSession(screenKey);
-        if (session == null || !session.prepareFrame()) return;
+        if (session == null || !session.view().hasFrame()) return;
         // data-mount-entity の要素は HUD に描かない（SurfaceStyle#hud の除く節。省くのは自分を塗る部品だけで、節〔子の原点・層〕は残す。
         // 列を絞らずフレームの値で省くので、静止したフレームは描画器が前の画素を使い回せる。M3b-4c-2b-1）
 

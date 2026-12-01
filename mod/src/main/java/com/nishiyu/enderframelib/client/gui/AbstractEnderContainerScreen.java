@@ -210,8 +210,8 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         if (this.templateId != null && !this.templateId.isEmpty()) {
             this.isLocalHtmlSession = true;
             SessionContext session = ClientWebManager.getOrCreateSession(this.sessionId);
-            session.setServerManaged(false);
-            session.setHeadlessState(true);
+            session.sync().setServerManaged(false);
+            session.sync().setHeadlessState(true);
 
             if (forceReload || session.view().document() == null) {
                 com.nishiyu.enderframelib.client.template.ParsedTemplate template = ClientTemplateManager.getTemplate(this.templateId);
@@ -399,20 +399,13 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     @Override
     protected void renderBg(@NotNull GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
+        // 描画の側（M4-6b）: ホバーは描く前の論理の側（render）で決めてある。ここはビューのフレームの値を読むだけ
         double webX = toWebX(mouseX);
         double webY = toWebY(mouseY);
 
-        if (this.uiSupport.pointerCaptured(webX, webY)) {
-            hoveredId = ""; // 捕捉している間は文書のホバーへ渡さない（P6c の口）
-        } else if (this.uiSupport.hoverSelectDropdown(webX, webY)) {
-            hoveredId = this.uiSupport.openSelectId();
-        } else {
-            hoveredId = ClientScreenInteractionManager.handleHover(sessionId, webX, webY);
-        }
-
         var uiSession = ClientWebManager.getSession(sessionId);
         // 描くのはビューのフレームの値（SurfaceRenderer が組む。M3b-4c-2b-1）
-        if (uiSession != null && uiSession.prepareFrame()) {
+        if (uiSession != null && uiSession.view().hasFrame()) {
             PoseStack poseStack = guiGraphics.pose();
             poseStack.pushPose();
             poseStack.translate(this.leftPos, this.topPos, 0);
@@ -447,6 +440,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         }
         updateViewportTransform();
         syncVanillaSlotsToDom();
+        hoveredId = this.uiSupport.hoverAt(sessionId, toWebX(mouseX), toWebY(mouseY)); // 描く前の論理の側（M4-6b）
 
         super.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
 
@@ -540,7 +534,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     public void onClose() {
         this.uiSupport.onClose();
         SessionContext session = ClientWebManager.getSession(this.sessionId);
-        if (isLocalHtmlSession && (session == null || !session.isServerManaged())) {
+        if (isLocalHtmlSession && (session == null || !session.sync().isServerManaged())) {
             ClientWebManager.clearSession(this.sessionId);
         }
         super.onClose();

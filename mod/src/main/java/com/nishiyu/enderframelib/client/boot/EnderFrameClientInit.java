@@ -75,6 +75,9 @@ public class EnderFrameClientInit {
 
     public static void init(IEventBus modEventBus) {
         com.nishiyu.enderframelib.client.gui.WorldSurfaceInput.register(); // 世界に貼った面へのマウスの入力（M4-6a。以前はセッションの操作の静的な初期化）
+        // 1 フレームの論理の側（テンプレート変数・描画キュー）を描画の前に 1 回（M4-6b。描画のコードは不変のフレームを読むだけ）
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> ClientWebManager.beginFrame());
         modEventBus.addListener((RegisterClientReloadListenersEvent event) -> {
             event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
                 WebFontManager.clearCache();
@@ -239,13 +242,13 @@ public class EnderFrameClientInit {
                 if (data.getBoolean("IsEmpty")) {
                     ClientWebManager.clearSession(sessionId);
                 } else if (data.contains("DomTree")) {
-                    ClientWebManager.getOrCreateSession(sessionId).applySync(data);
+                    ClientWebManager.getOrCreateSession(sessionId).sync().applySync(data);
                 }
             }
             case "dom_mutations" -> {
                 SessionContext session = ClientWebManager.getSession(sessionId);
                 if (session != null) {
-                    session.applyMutations(data);
+                    session.sync().applyMutations(data);
                 }
             }
             case "open_screen" -> {
@@ -338,8 +341,8 @@ public class EnderFrameClientInit {
         }
 
         SessionContext session = ClientWebManager.getOrCreateSession(instanceId);
-        session.setServerManaged(false);
-        session.setHeadlessState(true);
+        session.sync().setServerManaged(false);
+        session.sync().setHeadlessState(true);
         boolean surface = surfaceWidth > 0 && surfaceHeight > 0;
         if (surface) {
             session.view().setRootSize(surfaceWidth, surfaceHeight);
@@ -466,7 +469,7 @@ public class EnderFrameClientInit {
 
             SessionContext session = ClientWebManager.getOrCreateSession(id);
             session.loadLocalHtml(html, targetW, targetH);
-            session.setServerManaged(false);
+            session.sync().setServerManaged(false);
 
             Minecraft mc = Minecraft.getInstance();
             if (mc != null) {
@@ -488,7 +491,7 @@ public class EnderFrameClientInit {
             String id = sanitizeSessionId(ui.sessionId(), "client_hud");
             SessionContext session = ClientWebManager.getOrCreateSession(id);
             session.loadLocalHtml(ui.html(), ui.width() > 0 ? ui.width() : 1280, ui.height() > 0 ? ui.height() : 720);
-            session.setServerManaged(false);
+            session.sync().setServerManaged(false);
             WebHudRenderer.customActiveHudSessionId = id;
             return new Handle(id);
         }

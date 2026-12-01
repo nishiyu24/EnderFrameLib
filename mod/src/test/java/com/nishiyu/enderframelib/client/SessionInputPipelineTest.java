@@ -316,8 +316,7 @@ public class SessionInputPipelineTest {
             if (guiDelegate == null) {
                 input.scroll(point[0], point[1], 0, deltaY, false, false, false, SessionInput.Host.NONE);
             } else {
-                // 基底クラスの handleMouseScrolled は修飾キーを足してこのホストを渡すだけ。
-                input.scroll(point[0], point[1], 0, deltaY, false, false, false, guiDelegate);
+                guiDelegate.handleMouseScrolled(point[0], point[1], 0, deltaY); // 画面の口（修飾キーを足して画面のポインタを Host に渡す）
             }
         }
 

@@ -37,6 +37,8 @@ public final class SessionContext {
     private final EngineView view;
     private final SessionInput input;
     private final ReactiveStateStore stateStore;
+    /** Minecraft のサーバーとの同期（所有・ヘッドレス・受けた木・画面の大きさ。M4-6b で分けた）。 */
+    private final ServerSync sync = new ServerSync(this);
     private final Map<String, Canvas2DContext> canvases = new ConcurrentHashMap<>();
     private final Map<String, WebSceneContext> scenes = new ConcurrentHashMap<>();
 
@@ -44,18 +46,6 @@ public final class SessionContext {
     private Map<String, String> lastHudData = null;
     private TrackerEntry trackerEntry = null;
 
-    /** サーバーから dom_sync で木を受けるセッションか（文書の既定の所有者がサーバーになる）。 */
-    private boolean serverManaged = false;
-    /** サーバーは状態だけを持ち、DOM はクライアントがテンプレートから作るセッションか。 */
-    private boolean headlessState = false;
-    /** 最後に適用した dom_sync の要約（同じ木の再送を読み飛ばす）。 */
-    private int domHash = 0;
-    private long lastSyncRequestTime = 0L;
-    /**
-     * GUI など、クライアントが画面の大きさを自分で決めているセッションか。そうでない（ブロック・アイテム・ホログラムの
-     * ように世界に貼る）セッションは、サーバーが読み込んだときの解像度を画面の大きさとして使う。
-     */
-    private boolean explicitSize;
     /** テンプレート変数（{@code ClientLocalEnvProvider}）を最後に更新した時刻・使っている鍵・最後に書いた値（文書を捨てると消える）。 */
     private long envLastUpdate = 0L;
     private Set<String> envUsedKeys = null;
@@ -77,21 +67,13 @@ public final class SessionContext {
     }
 
     /**
-     * 描く前の論理の側の準備（M4-5a）: テンプレート変数を環境（プレイヤーの位置など）から更新し、溜まった描画要求を消化する（再スタイル・
-     * レイアウト・シーン）。描画のコードはこれを呼んでから、ビューの不変のフレームの値（{@link EngineView#renderFrame}）を読むだけにする。
-     * 以前はビューのフレームの読み口がフック {@code beforeFrame} でこれを走らせていた。
-     *
-     * @return 描くフレームがあるか（{@link EngineView#hasFrame}）
+     * 描く前の論理の側の準備のうち、このセッションの分（M4-6b）: テンプレート変数を環境（プレイヤーの位置など）から更新する。文書がテンプレート
+     * 変数を使っていないと分かっていれば何もしない。フレームごとに {@link ClientWebManager#beginFrame} が呼び、描画のコードは呼ばない。
      */
-    public boolean prepareFrame() {
+    void tickTemplateVariables() {
         HtmlNode root = view.rootNode();
-        if (root != null) {
-            ClientLocalEnvProvider.tickSessionLocalVariables(sessionId(), root, root);
-        }
-        if (ClientWebManager.hasPendingRenders()) {
-            ClientWebManager.processRenderQueue();
-        }
-        return view.hasFrame();
+        if (root == null || (envUsedKeys != null && envUsedKeys.isEmpty())) return;
+        ClientLocalEnvProvider.tickSessionLocalVariables(sessionId(), root, root);
     }
 
     // ------------------------------------------------------------------
@@ -131,7 +113,7 @@ public final class SessionContext {
 
         @Override
         public void documentAttached(Document document) {
-            applyDefaultOwnership();
+            sync.applyDefaultOwnership();
         }
 
         @Override
@@ -141,7 +123,7 @@ public final class SessionContext {
     }
 
     /** 宣言的バインディング（{@code data-bind}・仮想リスト・HUD・トラッカー）を節の部分木から探して結ぶ。 */
-    private void initializeBindings(HtmlNode target) {
+    void initializeBindings(HtmlNode target) {
         if (target == null) return;
         final String sessionId = sessionId();
         DeclarativeBindings.scan(target, new DeclarativeBindings.Handler() {
@@ -201,6 +183,11 @@ public final class SessionContext {
     }
 
     /** このセッションの入力処理（S4: ホストごとの座標変換の先にある唯一の入口）。 */
+    /** Minecraft のサーバーとの同期（{@link ServerSync}）。 */
+    public ServerSync sync() {
+        return sync;
+    }
+
     public SessionInput input() {
         return input;
     }
@@ -261,58 +248,9 @@ public final class SessionContext {
         this.envApplied = envApplied;
     }
 
-    // ------------------------------------------------------------------
-    // サーバー同期の状態
-    // ------------------------------------------------------------------
-
-    public boolean isServerManaged() {
-        return serverManaged;
-    }
-
-    /** サーバーと同期するセッションの文書は、既定でサーバー所有（{@link Ownership#SERVER}）になる。 */
-    public void setServerManaged(boolean serverManaged) {
-        this.serverManaged = serverManaged;
-        applyDefaultOwnership();
-    }
-
-    public boolean isHeadlessState() {
-        return headlessState;
-    }
-
-    public void setHeadlessState(boolean headlessState) {
-        this.headlessState = headlessState;
-    }
-
-    /** 画面の大きさをクライアントが自分で決めているか。 */
-    public boolean isExplicitSize() {
-        return explicitSize;
-    }
-
-    public void markExplicitSize() {
-        explicitSize = true;
-    }
-
-    /** 同期要求を送る間隔を空ける（2 秒）。送るべきなら true。 */
-    public boolean shouldRequestSync() {
-        long now = view.nowMs();
-        if (now - lastSyncRequestTime > 2000) {
-            lastSyncRequestTime = now;
-            return true;
-        }
-        return false;
-    }
-
-    /** 文書の既定の所有者をこのセッションの同期の形に合わせる（属性で宣言した部分木はそちらが勝つ）。 */
-    private void applyDefaultOwnership() {
-        Document doc = view.document();
-        if (doc != null && doc.root instanceof HtmlDocument live) {
-            live.setDefaultOwnership(serverManaged ? Ownership.SERVER : Ownership.CLIENT);
-        }
-    }
-
     /** ローカルの HTML を文書にする（画面の大きさはクライアントが決める）。 */
     public void loadLocalHtml(String html, int width, int height) {
-        explicitSize = true;
+        sync.markExplicitSize();
         view.loadLocalHtml(html, width, height);
     }
 
@@ -324,7 +262,7 @@ public final class SessionContext {
     /** Headless Server State: テンプレートから作った文書はクライアント所有（サーバーは状態だけを送る）。大きさは 0 以下なら今の大きさ。 */
     public void loadTemplateDocument(Document parsedDoc, int width, int height) {
         if (parsedDoc == null) return;
-        headlessState = true;
+        sync.setHeadlessState(true);
         view.loadTemplateDocument(parsedDoc, width, height);
         if (view.document() != null && view.document().root instanceof HtmlDocument live) {
             live.setDefaultOwnership(Ownership.CLIENT);
@@ -333,95 +271,7 @@ public final class SessionContext {
 
     /** 画面の大きさの変更を予約する（以後はクライアントが大きさを決める）。 */
     public void requestResize(int width, int height) {
-        if (width > 0 && height > 0) explicitSize = true;
+        if (width > 0 && height > 0) sync.markExplicitSize();
         view.requestResize(width, height);
-    }
-
-    // ------------------------------------------------------------------
-    // サーバー同期（NBT）
-    // ------------------------------------------------------------------
-
-    /** サーバーから届いた dom_sync をこのセッションへ適用する。 */
-    public void applySync(CompoundTag tag) {
-        if (tag == null || tag.getBoolean("IsEmpty")) return;
-        if (tag.contains("DomTree")) {
-            setServerManaged(true);
-            CompoundTag domTag = tag.getCompound("DomTree");
-            String cssString = tag.getString("CssString");
-
-            boolean serverSize = !isExplicitSize() && tag.getInt("RootW") > 0 && tag.getInt("RootH") > 0;
-            int currentHash = Objects.hash(domTag.hashCode(), cssString.hashCode(),
-                    serverSize ? tag.getInt("RootW") : 0, serverSize ? tag.getInt("RootH") : 0);
-            if (domHash == currentHash && view.document() != null) return;
-            domHash = currentHash;
-
-            // 世界に貼る画面は、サーバーが読み込んだときの解像度がそのまま画面の大きさ（メニューモードと同じレイアウト）
-            int w = serverSize ? tag.getInt("RootW") : (view.rootW() > 0 ? view.rootW() : (tag.contains("RootW") ? tag.getInt("RootW") : 854));
-            int h = serverSize ? tag.getInt("RootH") : (view.rootH() > 0 ? view.rootH() : (tag.contains("RootH") ? tag.getInt("RootH") : 480));
-
-            HtmlNode rootNode = HtmlNodeSerializer.deserialize(domTag, null);
-            Document live = view.document();
-            if (live == null) {
-                view.installDocument(rootNode, cssString, w, h);
-                input.applyLocalOverrides(); // 開いている入力欄の文字を新しい文書へ（他の入力の覚えは閉じたときに捨てた）
-            } else {
-                // 既存のセッションへの再同期は文書を閉じず、補間の状態やキャンバスの画素を保ったまま中身だけ差し替える
-                ServerTreeAdoption.NodeStateSnapshot carried =
-                        ServerTreeAdoption.NodeStateSnapshot.capture(live.root, view.scrollState(), view.interactionState());
-                ServerTreeAdoption.adopt(live.root, rootNode);
-                carried.restore(live.root, view.scrollState(), view.interactionState());
-                // サーバーの木で消えた、まだ送っていない入力の文字・ホバーの印をクライアントの値で戻してから組む
-                input.applyLocalOverrides();
-                view.reloadDocumentInPlace(cssString, w, h);
-            }
-        }
-    }
-
-    /** サーバーから届いた dom_mutations をこのセッションへ適用する。 */
-    public void applyMutations(CompoundTag data) {
-        if (data == null) return;
-        if (view.document() == null || view.document().root == null) return;
-        HtmlNode root = view.document().root;
-
-        List<DomMutationRecord> mutations = new ArrayList<>();
-        if (data.contains("Mutations", Tag.TAG_LIST)) {
-            ListTag list = data.getList("Mutations", Tag.TAG_COMPOUND);
-            for (int i = 0; i < list.size(); i++) {
-                mutations.add(DomMutationRecord.fromTag(list.getCompound(i)));
-            }
-        } else if (data.contains("Patches", Tag.TAG_LIST)) {
-            ListTag list = data.getList("Patches", Tag.TAG_COMPOUND);
-            for (int i = 0; i < list.size(); i++) {
-                mutations.add(DomMutationRecord.fromTag(list.getCompound(i)));
-            }
-        }
-
-        boolean anyChanged = false;
-        for (DomMutationRecord mut : mutations) {
-            // クライアント所有の部分木はサーバー変異の宛先にならない。サーバー所有なら、クライアントの書き込みを上書きして正になる。
-            HtmlNode mutationTarget = root.getNodeById(mut.getTargetId());
-            if (mutationTarget != null && mutationTarget.ownership() == Ownership.CLIENT) continue;
-
-            String targetId = mut.getTargetId();
-            boolean applied = mut.applyTo(root, view.interactionState()::markDirty);
-            if (applied) {
-                anyChanged = true;
-                HtmlNode target = root.getNodeById(targetId);
-                if (mut.getType() == DomMutationRecord.Type.ATTRIBUTE) {
-                    if ("value".equalsIgnoreCase(mut.getName())) {
-                        input.syncServerValueOverride(targetId,
-                                "remove".equalsIgnoreCase(mut.getMode()) ? "" : mut.getValue());
-                    }
-                    view.edits().syncAttribute(target, mut.getName(), !"remove".equalsIgnoreCase(mut.getMode()));
-                } else if (mut.getType() == DomMutationRecord.Type.INNER_HTML && target != null) {
-                    initializeBindings(target);
-                }
-            }
-        }
-
-        if (anyChanged) {
-            ClientLocalEnvProvider.tickSessionLocalVariables(sessionId(), root, root);
-            view.requestRender();
-        }
     }
 }

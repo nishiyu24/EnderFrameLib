@@ -74,8 +74,8 @@ public class HeadlessClientStateSyncTest {
 
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session, "セッションが作成されていること");
-        assertTrue(session.isHeadlessState(), "HeadlessState フラグが true であること");
-        assertFalse(session.isServerManaged(), "Headless State では DOM はクライアントローカルであること");
+        assertTrue(session.sync().isHeadlessState(), "HeadlessState フラグが true であること");
+        assertFalse(session.sync().isServerManaged(), "Headless State では DOM はクライアントローカルであること");
 
         HtmlNode root = session.view().rootNode();
         assertNotNull(root, "DOM ツリーが展開されていること");

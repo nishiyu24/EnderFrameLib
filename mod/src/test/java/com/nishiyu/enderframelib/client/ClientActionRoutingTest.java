@@ -74,7 +74,7 @@ public class ClientActionRoutingTest {
 
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session);
-        assertTrue(session.isHeadlessState());
+        assertTrue(session.sync().isHeadlessState());
 
         HtmlNode powerBtn = session.view().rootNode().getElementById("power-btn");
         assertNotNull(powerBtn);
@@ -192,7 +192,7 @@ public class ClientActionRoutingTest {
         ClientWebManager.clearSession(legacySessionId);
 
         SessionContext session = ClientWebManager.getOrCreateSession(legacySessionId);
-        assertFalse(session.isHeadlessState(), "通常のセッションは headlessState=false");
+        assertFalse(session.sync().isHeadlessState(), "通常のセッションは headlessState=false");
 
         String legacyHtml = "<div><button id='legacy-btn' onclick='server:do_something'>Legacy</button></div>";
         session.loadLocalHtml(legacyHtml, 800, 600);

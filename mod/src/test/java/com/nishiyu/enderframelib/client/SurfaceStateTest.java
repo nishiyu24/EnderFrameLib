@@ -135,7 +135,7 @@ public class SurfaceStateTest {
         assertNotNull(session);
         assertEquals(640, session.view().rootW());
         assertEquals(360, session.view().rootH());
-        assertTrue(session.isHeadlessState());
+        assertTrue(session.sync().isHeadlessState());
         assertEquals("shown", session.view().rootNode().getElementById("v").getTextContent());
     }
 

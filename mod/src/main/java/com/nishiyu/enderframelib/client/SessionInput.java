@@ -122,7 +122,7 @@ public final class SessionInput extends UiInput {
         if (!handledLocally) {
             handledLocally = ClientScreenInteractionManager.dispatchGlobalEvent(session.sessionId(), elementId, eventName, actionName, value);
         }
-        if (!handledLocally && (actionName.startsWith("server:") || session.isHeadlessState())) {
+        if (!handledLocally && (actionName.startsWith("server:") || session.sync().isHeadlessState())) {
             sendUiEvent(elementId, eventName, actionName, value);
         }
     }
@@ -135,7 +135,7 @@ public final class SessionInput extends UiInput {
         tag.putString("ActionName", actionName != null ? actionName : "");
         tag.putString("Value", value != null ? value : "");
 
-        if (session.isHeadlessState()) {
+        if (session.sync().isHeadlessState()) {
             String cleanAction = actionName != null && actionName.startsWith("server:")
                     ? actionName.substring(7)
                     : (actionName != null ? actionName : "");
