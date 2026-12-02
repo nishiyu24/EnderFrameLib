@@ -106,7 +106,7 @@ public class ArchitectureTest {
     private static final List<Path> DOCUMENTS = List.of(
             Paths.get("README.md"),
             Paths.get("CONTRIBUTING.md"),
-            Paths.get("docs/FIDELITY.md"),
+            Paths.get("docs/COVERAGE.md"),
             Paths.get("docs/ARCHITECTURE.md"),
             Paths.get("docs/BENCHMARK.md")
     );
