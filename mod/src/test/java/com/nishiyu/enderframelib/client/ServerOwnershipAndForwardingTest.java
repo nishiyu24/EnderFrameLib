@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.api.dom.Document;
 import com.nishiyu.enderframelib.api.event.Event;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
@@ -228,9 +229,9 @@ public class ServerOwnershipAndForwardingTest {
         syncServerDocument("<input id=\"name\" type=\"text\">"
                 + "<div data-owner=\"client\"><input id=\"search\" type=\"text\"></div>");
 
-        node("name").putAttributeQuiet("value", "Alex");
+        NodeBuild.putAttribute(node("name"), "value", "Alex");
         node("name").dispatchEvent(new CoreUIEvent("input", true, false, 0));
-        node("search").putAttributeQuiet("value", "diamond");
+        NodeBuild.putAttribute(node("search"), "value", "diamond");
         node("search").dispatchEvent(new CoreUIEvent("input", true, false, 0));
 
         assertEquals(1, sentPackets.size(), "クライアント所有の入力は送らない");

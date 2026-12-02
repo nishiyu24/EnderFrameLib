@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.gui.EnderScreenDelegate;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
@@ -111,7 +112,7 @@ public class ClientActionRoutingTest {
         };
         try {
             HtmlNode input = session.view().rootNode().getElementById("name-input");
-            input.putAttributeQuiet("value", "Crusher #2");
+            NodeBuild.putAttribute(input, "value", "Crusher #2");
             input.dispatchEvent(CoreEvent.input("Crusher #2"));
 
             UiActionC2SPacket typed = lastUiAction.get();

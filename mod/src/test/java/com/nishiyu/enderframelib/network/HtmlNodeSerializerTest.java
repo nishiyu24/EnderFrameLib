@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.network;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.common.TestBoxes;
 
 import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
@@ -47,14 +48,14 @@ public class HtmlNodeSerializerTest {
                 ? new com.nishiyu.enderframelib.core.dom.node.HtmlText(src.text() != null ? src.text() : "")
                 : new com.nishiyu.enderframelib.core.dom.node.HtmlElement(tagName);
         node.setId(src.getId() != null ? src.getId() : "");
-        node.setTextQuiet(src.text() != null ? src.text() : "");
-        node.setParentQuiet(parent);
+        NodeBuild.writeText(node, src.text() != null ? src.text() : "");
+        NodeBuild.linkParent(node, parent);
         for (String c : src.getClasses()) {
             node.addClass(c);
         }
-        for (int i = 0, c = src.attributeCount(); i < c; i++) node.putAttributeQuiet(src.attributeName(i), src.attributeValue(i));
+        for (int i = 0, c = src.attributeCount(); i < c; i++) NodeBuild.putAttribute(node, src.attributeName(i), src.attributeValue(i));
         for (HtmlNode child : src.children()) {
-            node.appendChildQuiet(simulateNetworkRoundTrip(child, node));
+            NodeBuild.appendChild(node, simulateNetworkRoundTrip(child, node));
         }
         return node;
     }
@@ -82,7 +83,7 @@ public class HtmlNodeSerializerTest {
     @Test
     public void testTextNodeConstructorAndRoundTripPreserveNodeType() {
         HtmlNode viaStringCtor = new HtmlNode("#text");
-        viaStringCtor.setTextQuiet("direct text");
+        NodeBuild.writeText(viaStringCtor, "direct text");
         assertEquals(NodeType.TEXT, viaStringCtor.nodeType,
                 "new HtmlNode(\"#text\") でも NodeType.TEXT になること");
         assertEquals("direct text", viaStringCtor.getTextContent());

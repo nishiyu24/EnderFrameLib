@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.UiPubSub;
 import com.nishiyu.enderframelib.common.UiTimers;
@@ -41,7 +42,7 @@ public class SessionContextCleanupTest {
         SessionContext session = new SessionContext(sessionId);
 
         HtmlNode target = new HtmlNode("button");
-        target.putAttributeQuiet("id", "target");
+        NodeBuild.putAttribute(target, "id", "target");
         session.view().interactionState().setHoveredNode(target);
         session.view().interactionState().setActiveNode(target);
         session.view().interactionState().setFocusedNode(target, true);

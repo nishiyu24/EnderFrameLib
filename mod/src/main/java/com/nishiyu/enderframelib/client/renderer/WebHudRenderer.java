@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client.renderer;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.client.McFontResolver;
 
 import com.nishiyu.enderframelib.core.text.model.*;
@@ -215,9 +216,9 @@ public class WebHudRenderer {
             HtmlNode clonedTemplate = config.templateRoot.cloneNode();
             applyTemplateData(clonedTemplate, dataMap);
 
-            containerNode.clearChildrenQuiet();
+            NodeBuild.clearChildren(containerNode);
             for (HtmlNode child : clonedTemplate.children()) {
-                containerNode.appendChildQuiet(child);
+                NodeBuild.appendChild(containerNode, child);
             }
         }
         session.view().requestRender();

@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.dom;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
 import com.nishiyu.enderframelib.core.dom.node.HtmlDocument.HtmlDocumentFragment;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
@@ -105,7 +106,7 @@ public class TemplateElementTest {
     public void cloneNodeCopiesContentOnlyWhenDeep() {
         HtmlElement template = new HtmlElement("template");
         HtmlElement item = new HtmlElement("span");
-        item.setTextQuiet("x");
+        NodeBuild.writeText(item, "x");
         template.getContent().appendChild(item);
 
         HtmlElement shallow = (HtmlElement) template.cloneNode(false);
@@ -126,7 +127,7 @@ public class TemplateElementTest {
         template.setId("t");
         HtmlElement item = new HtmlElement("div");
         item.setId("inside");
-        item.setTextQuiet("hi");
+        NodeBuild.writeText(item, "hi");
         template.getContent().appendChild(item);
 
         HtmlElement restored = (HtmlElement) HtmlNodeSerializer.deserialize(HtmlNodeSerializer.serialize(template), null);

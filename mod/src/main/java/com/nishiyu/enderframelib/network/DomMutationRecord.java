@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.network;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.core.dom.node.DomUtils;
 import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
@@ -332,8 +333,8 @@ public final class DomMutationRecord {
                     ? new HtmlText(tag.getString("text"))
                     : isDocumentRoot(tagName, parent, depth) ? new HtmlDocument() : new HtmlElement(tagName);
             node.setId(tag.getString("id"));
-            node.setTextQuiet(tag.getString("text"));
-            node.setParentQuiet(parent);
+            NodeBuild.writeText(node, tag.getString("text"));
+            NodeBuild.linkParent(node, parent);
 
             ListTag classesTag = tag.getList("classes", Tag.TAG_STRING);
             for (int i = 0; i < classesTag.size(); i++) {
@@ -342,13 +343,13 @@ public final class DomMutationRecord {
 
             CompoundTag attrsTag = tag.getCompound("attrs");
             for (String key : attrsTag.getAllKeys()) {
-                node.putAttributeQuiet(key, attrsTag.getString(key));
+                NodeBuild.putAttribute(node, key, attrsTag.getString(key));
             }
 
             ListTag childrenTag = tag.getList("children", Tag.TAG_COMPOUND);
             HtmlNode childHost = childHost(node);
             for (int i = 0; i < childrenTag.size(); i++) {
-                childHost.appendChildQuiet(deserialize(childrenTag.getCompound(i), childHost, depth + 1));
+                NodeBuild.appendChild(childHost, deserialize(childrenTag.getCompound(i), childHost, depth + 1));
             }
 
             return node;

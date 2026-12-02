@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.TestBoxes;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
@@ -39,12 +40,12 @@ public class InteractionPipelineTest {
     @DisplayName("F5-1: 子要素クリック時に親コンテナの onclick がバブリングで発火する")
     void testContainerOnclickBubbling() {
         HtmlNode container = new HtmlNode("div");
-        container.putAttributeQuiet("id", "container");
-        container.putAttributeQuiet("onclick", "parentAction");
+        NodeBuild.putAttribute(container, "id", "container");
+        NodeBuild.putAttribute(container, "onclick", "parentAction");
 
         HtmlNode child = new HtmlNode("span");
-        child.putAttributeQuiet("id", "child");
-        container.appendChildQuiet(child);
+        NodeBuild.putAttribute(child, "id", "child");
+        NodeBuild.appendChild(container, child);
 
         List<String> invokedActions = new ArrayList<>();
         UIEvents.Mouse clickEvent = CoreEvent.click(10, 10, 0);
@@ -95,10 +96,10 @@ public class InteractionPipelineTest {
         SessionContext session = new SessionContext("testFocusSession");
 
         HtmlNode root = new HtmlNode("div");
-        root.putAttributeQuiet("id", "root");
+        NodeBuild.putAttribute(root, "id", "root");
         HtmlNode targetBtn = new HtmlNode("button");
-        targetBtn.putAttributeQuiet("id", "targetBtn");
-        root.appendChildQuiet(targetBtn);
+        NodeBuild.putAttribute(targetBtn, "id", "targetBtn");
+        NodeBuild.appendChild(root, targetBtn);
 
         // targetBtn にキーボードフォーカスを当てる
         session.view().interactionState().setFocusedNode(targetBtn, true);

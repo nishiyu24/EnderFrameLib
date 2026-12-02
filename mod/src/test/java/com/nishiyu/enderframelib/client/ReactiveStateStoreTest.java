@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.ReactiveStateStore;
@@ -329,7 +330,7 @@ public class ReactiveStateStoreTest {
         com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withI18nResolver(key -> "tr:" + key));
         try {
             HtmlNode input = new com.nishiyu.enderframelib.core.dom.node.HtmlElement("input");
-            input.setOwnerDocumentQuiet(new com.nishiyu.enderframelib.core.dom.node.HtmlDocument());
+            NodeBuild.bindDocument(input, new com.nishiyu.enderframelib.core.dom.node.HtmlDocument());
             input.setAttribute("data-i18n-placeholder", "ui.name");
             java.util.List<com.nishiyu.enderframelib.api.dom.MutationObserver.Record> received = new java.util.ArrayList<>();
             var observer = com.nishiyu.enderframelib.api.dom.MutationObserver.create((records, obs) -> received.addAll(records));
@@ -351,7 +352,7 @@ public class ReactiveStateStoreTest {
         template.setAttribute("title", "Level {{@level}}");
         HtmlNode live = new com.nishiyu.enderframelib.core.dom.node.HtmlElement("div");
         live.setAttribute("title", "Level ?");
-        live.setOwnerDocumentQuiet(new com.nishiyu.enderframelib.core.dom.node.HtmlDocument());
+        NodeBuild.bindDocument(live, new com.nishiyu.enderframelib.core.dom.node.HtmlDocument());
         java.util.List<com.nishiyu.enderframelib.api.dom.MutationObserver.Record> received = new java.util.ArrayList<>();
         var observer = com.nishiyu.enderframelib.api.dom.MutationObserver.create((records, obs) -> received.addAll(records));
         observeAttributes(observer, live);
