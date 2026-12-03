@@ -8,7 +8,6 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.nishiyu.enderframelib.network.WebSyncS2CPacket;
 import com.nishiyu.enderframelib.server.HologramRegistry.ServerHologram;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
-import com.nishiyu.enderframelib.server.display.FloatingScreens;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
@@ -306,8 +305,8 @@ public final class HologramCommands {
     }
 
     public static int removeHologramCmd(CommandSourceStack source, String id) {
-        // 制御棒で出した画面はワールドに保存されているので、そちらからも消す（消さないと再起動で戻る）
-        FloatingScreens.forget(id);
+        // 制御棒で出した画面はワールドに保存されているので、保存からも外させる（外さないと再起動で戻る）
+        HologramRegistry.notifyCommandRemoved(id);
         if (removeAndBroadcast(source.getServer(), id) == null) {
             source.sendFailure(Component.literal("Hologram not found: " + id));
             return 0;
@@ -317,7 +316,7 @@ public final class HologramCommands {
     }
 
     public static int clearHologramsCmd(CommandSourceStack source) {
-        FloatingScreens.forgetAll();
+        HologramRegistry.notifyCommandCleared();
         int count = HologramRegistry.clear();
         CompoundTag payload = new CompoundTag();
         MinecraftServer server = source.getServer();

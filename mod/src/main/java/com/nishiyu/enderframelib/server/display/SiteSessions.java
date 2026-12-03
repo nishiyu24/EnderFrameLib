@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.server.display;
 
 import com.nishiyu.enderframelib.api.WebSessionHandle;
 import com.nishiyu.enderframelib.api.WebSessionProvider;
-import com.nishiyu.enderframelib.content.BlankDisplayItem;
 import com.nishiyu.enderframelib.server.EnderFrameCommands;
 import com.nishiyu.enderframelib.server.EnderFrameDataPackManager;
 import com.nishiyu.enderframelib.server.WebSession;
@@ -83,8 +82,8 @@ public final class SiteSessions implements WebSessionProvider {
         int width;
         int height;
         if (ITEM_KEY.equals(parsed.key())) {
-            width = BlankDisplayItem.SURFACE_WIDTH;
-            height = BlankDisplayItem.SURFACE_HEIGHT;
+            width = BlankDisplaySite.SURFACE_WIDTH;
+            height = BlankDisplaySite.SURFACE_HEIGHT;
         } else {
             FloatingScreens.Entry entry = FloatingScreens.find(parsed.key());
             if (entry == null || !entry.site().equals(parsed.site())) return null;

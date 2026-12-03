@@ -11,6 +11,7 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArraySet;
 
 /**
  * サーバー側で管理するホログラム定義の登録簿。
@@ -53,6 +54,35 @@ public final class HologramRegistry {
     }
 
     private static final Map<String, ServerHologram> ACTIVE = new ConcurrentHashMap<>();
+
+    /**
+     * コマンド（{@code /ef hologram remove|clear}）でホログラムを消したことを、ホログラムを保存している側へ知らせる口。
+     * 保存する側（{@code server.display.FloatingScreens}）は {@code server} の上にあるので、こちらから呼ばずに登録してもらう
+     * （MOD のパッケージの向き）。コマンドの経路だけで知らせる（サーバーの停止で登録簿を空にしても保存は消さない）。
+     */
+    @ApiStatus.Internal
+    public interface CommandRemovalListener {
+        void removed(String id);
+
+        void cleared();
+    }
+
+    /** MOD の構築時に 1 回登録する窓口（状態を持たない）。サーバーの停止でも外さない。 */
+    private static final Set<CommandRemovalListener> COMMAND_REMOVAL_LISTENERS = new CopyOnWriteArraySet<>();
+
+    /** {@link CommandRemovalListener} を登録する（MOD の構築時に 1 回）。 */
+    @ApiStatus.Internal
+    public static void onCommandRemoval(CommandRemovalListener listener) {
+        if (listener != null) COMMAND_REMOVAL_LISTENERS.add(listener);
+    }
+
+    static void notifyCommandRemoved(String id) {
+        for (CommandRemovalListener l : COMMAND_REMOVAL_LISTENERS) l.removed(id);
+    }
+
+    static void notifyCommandCleared() {
+        for (CommandRemovalListener l : COMMAND_REMOVAL_LISTENERS) l.cleared();
+    }
 
     private HologramRegistry() {}
 

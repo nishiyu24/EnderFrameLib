@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.WebSessionHandle;
 import com.nishiyu.enderframelib.api.WebSessionProvider;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
-import com.nishiyu.enderframelib.content.BlankDisplayItem;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
 import com.nishiyu.enderframelib.network.WebSyncS2CPacket;
 import com.nishiyu.enderframelib.server.ScreenCommands;
@@ -257,7 +256,7 @@ public final class DisplayRodMenu implements WebSessionProvider {
             if (stack == null) {
                 ctx.notice = t(player, "空アイテムを手に持ってください。", "Hold a blank item.");
             } else {
-                BlankDisplayItem.setSite(stack, null, null);
+                BlankDisplaySite.setSite(stack, null, null);
                 ctx.notice = t(player, "空アイテムのサイトを外しました。", "Removed the site from the blank item.");
             }
         }
@@ -297,7 +296,7 @@ public final class DisplayRodMenu implements WebSessionProvider {
         if (stack == null) return t(player, "空アイテムを手に持ってください。", "Hold a blank item.");
         String sessionId = SiteSessions.itemSession(site);
         if (SiteSessions.ensureLoaded(sessionId) == null) return t(player, "サイトを読み込めませんでした。", "Could not load the site.");
-        BlankDisplayItem.setSite(stack, site, sessionId);
+        BlankDisplaySite.setSite(stack, site, sessionId);
         WebSessionManager.forceSyncToPlayer(player, sessionId);
         return null;
     }
@@ -324,7 +323,7 @@ public final class DisplayRodMenu implements WebSessionProvider {
     static @Nullable ItemStack findBlankItem(ServerPlayer player) {
         for (InteractionHand hand : InteractionHand.values()) {
             ItemStack stack = player.getItemInHand(hand);
-            if (stack.getItem() instanceof BlankDisplayItem) return stack;
+            if (BlankDisplaySite.isBlank(stack)) return stack;
         }
         return null;
     }
@@ -445,7 +444,7 @@ public final class DisplayRodMenu implements WebSessionProvider {
 
     private static @Nullable ResourceLocation renderItem(StringBuilder b, ServerPlayer player) {
         ItemStack stack = findBlankItem(player);
-        ResourceLocation current = stack != null ? BlankDisplayItem.getSite(stack) : null;
+        ResourceLocation current = stack != null ? BlankDisplaySite.getSite(stack) : null;
         b.append("<div class=\"row\"><span class=\"label\">").append(esc(t(player, "現在:", "Now:"))).append("</span><span>");
         if (stack == null) {
             b.append(esc(t(player, "空アイテムをもう片方の手に持ってください", "Hold a blank item in your other hand")));

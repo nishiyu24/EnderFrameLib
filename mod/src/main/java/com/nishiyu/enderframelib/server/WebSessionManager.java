@@ -23,7 +23,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.regex.Pattern;
 import com.nishiyu.enderframelib.common.Document;
 
@@ -57,13 +56,6 @@ public class WebSessionManager {
     private static final int MAX_ELEMENT_ID_LENGTH = 64;
     private static final int MAX_VALUE_LENGTH = 4096;
 
-    private static final Set<WebSessionProvider> PROVIDERS = new CopyOnWriteArraySet<>();
-    private static final Map<String, WebSessionProvider> PREFIX_PROVIDERS = new ConcurrentHashMap<>();
-    /**
-     * MOD 自身が持つ常駐のプロバイダ（制御棒のメニュー・サイトのセッションなど）。状態を持たない窓口なので
-     * サーバーを止めても外さず、{@link #providerCount()}（後片付けの確認）にも数えない。
-     */
-    private static final Set<WebSessionProvider> BUILT_IN_PROVIDERS = new CopyOnWriteArraySet<>();
     private static final Map<String, WebSession> STANDALONE_SESSIONS = new ConcurrentHashMap<>();
 
     private static volatile boolean initialized = false;
@@ -79,40 +71,26 @@ public class WebSessionManager {
     }
 
     public static void registerProvider(WebSessionProvider provider) {
-        if (provider != null) PROVIDERS.add(provider);
+        WebSessionProviders.add(provider);
     }
 
     /** 常駐のプロバイダを登録する（MOD の構築時に 1 回）。{@link #clearAll()} でも外れない。 */
     @ApiStatus.Internal
     public static void registerBuiltInProvider(WebSessionProvider provider) {
-        if (provider == null) return;
-        BUILT_IN_PROVIDERS.add(provider);
-        PROVIDERS.add(provider);
+        WebSessionProviders.addBuiltIn(provider);
     }
 
     public static void unregisterProvider(WebSessionProvider provider) {
-        PROVIDERS.remove(provider);
+        WebSessionProviders.remove(provider);
     }
 
-    /**
-     * スクリプティングブリッジ向けの接頭辞プロバイダ登録。
-     * 古い登録の解除も含め WebSessionManager で一元管理する（S11）。
-     */
+    /** スクリプティングブリッジ向けの接頭辞プロバイダ登録（同じ接頭辞の古い登録は外す。S11）。 */
     public static void registerPrefixProvider(String prefix, WebSessionProvider provider) {
-        if (prefix == null || provider == null) return;
-        WebSessionProvider old = PREFIX_PROVIDERS.put(prefix, provider);
-        if (old != null) {
-            PROVIDERS.remove(old);
-        }
-        PROVIDERS.add(provider);
+        WebSessionProviders.putPrefix(prefix, provider);
     }
 
     public static void unregisterPrefixProvider(String prefix) {
-        if (prefix == null) return;
-        WebSessionProvider old = PREFIX_PROVIDERS.remove(prefix);
-        if (old != null) {
-            PROVIDERS.remove(old);
-        }
+        WebSessionProviders.removePrefix(prefix);
     }
 
     // ==========================================
@@ -150,7 +128,7 @@ public class WebSessionManager {
         if (sessionId == null) return null;
         WebSession standalone = STANDALONE_SESSIONS.get(sessionId);
         if (standalone != null) return standalone;
-        for (WebSessionProvider provider : PROVIDERS) {
+        for (WebSessionProvider provider : WebSessionProviders.all()) {
             if (provider.matchesSession(sessionId)) {
                 WebSessionHandle handle = provider.getSessionForClient(sessionId);
                 if (handle instanceof WebSession ws) return ws;
@@ -424,7 +402,7 @@ public class WebSessionManager {
     /** プロバイダ経由の解決。プロバイダは信頼するが、本人への可視性だけは聞く。 */
     @Nullable
     private static WebSession resolveFromProviders(ServerPlayer player, String sessionId) {
-        for (WebSessionProvider provider : PROVIDERS) {
+        for (WebSessionProvider provider : WebSessionProviders.all()) {
             if (!provider.matchesSession(sessionId)) continue;
             if (!provider.allowsPlayer(player, sessionId)) continue;
             WebSessionHandle handle = provider.getSessionForClient(sessionId);
@@ -443,7 +421,7 @@ public class WebSessionManager {
 
     public static void handleFetchRequest(ServerPlayer player, String sessionId, String requestId, String endpoint, String jsonPayload) {
         if (!canAccess(player, sessionId, true)) return;
-        for (WebSessionProvider provider : PROVIDERS) {
+        for (WebSessionProvider provider : WebSessionProviders.all()) {
             if (provider.matchesSession(sessionId)) {
                 if (!provider.allowsPlayer(player, sessionId)) return;
                 addViewer(sessionId, player);
@@ -506,7 +484,7 @@ public class WebSessionManager {
         dispatchToMenu(player, sessionId, elementId, eventName, action);
         dispatchToBlockEntity(player, sessionId, elementId, eventName, action);
 
-        for (WebSessionProvider provider : PROVIDERS) {
+        for (WebSessionProvider provider : WebSessionProviders.all()) {
             if (provider.matchesSession(sessionId)) {
                 if (!provider.allowsPlayer(player, sessionId)) return;
                 provider.onClientEvent(player, sessionId, elementId, eventName, actionName, value);
@@ -626,9 +604,7 @@ public class WebSessionManager {
         // 畳まれた接続への送信例外が ServerStoppingEvent のリスナから抜けてしまう
         STANDALONE_SESSIONS.values().forEach(WebSession::discard);
         STANDALONE_SESSIONS.clear();
-        PREFIX_PROVIDERS.clear();
-        PROVIDERS.clear();
-        PROVIDERS.addAll(BUILT_IN_PROVIDERS);
+        WebSessionProviders.clearRemovable();
     }
 
     static int standaloneSessionCount() {
@@ -644,6 +620,6 @@ public class WebSessionManager {
     }
 
     static int providerCount() {
-        return (int) PROVIDERS.stream().filter(p -> !BUILT_IN_PROVIDERS.contains(p)).count();
+        return WebSessionProviders.countRemovable();
     }
 }

@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.server.display;
 
+import com.nishiyu.enderframelib.server.HologramRegistry;
 import com.nishiyu.enderframelib.server.WebSessionManager;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
@@ -22,6 +23,11 @@ public final class DisplayServer {
     public static void init() {
         WebSessionManager.registerBuiltInProvider(SiteSessions.INSTANCE);
         WebSessionManager.registerBuiltInProvider(DisplayRodMenu.INSTANCE);
+        HologramRegistry.onCommandRemoval(new HologramRegistry.CommandRemovalListener() {
+            @Override public void removed(String id) { FloatingScreens.forget(id); }
+
+            @Override public void cleared() { FloatingScreens.forgetAll(); }
+        });
         NeoForge.EVENT_BUS.addListener(DisplayServer::onServerStarted);
         NeoForge.EVENT_BUS.addListener(DisplayServer::onServerStopped);
         NeoForge.EVENT_BUS.addListener(DisplayServer::onPlayerLogout);

@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.content;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlock;
+import com.nishiyu.enderframelib.server.ContentIds;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -32,9 +33,9 @@ import net.neoforged.neoforge.registries.RegisterEvent;
  */
 public final class EnderFrameContent {
 
-    public static final ResourceLocation DISPLAY_BLOCK_ID = id("display_block");
-    public static final ResourceLocation DISPLAY_ROD_ID = id("display_rod");
-    public static final ResourceLocation BLANK_ITEM_ID = id("blank_item");
+    public static final ResourceLocation DISPLAY_BLOCK_ID = ContentIds.DISPLAY_BLOCK;
+    public static final ResourceLocation DISPLAY_ROD_ID = ContentIds.DISPLAY_ROD;
+    public static final ResourceLocation BLANK_ITEM_ID = ContentIds.BLANK_ITEM;
     public static final ResourceLocation TAB_ID = id("enderframe");
 
     // Block / Item のコンストラクタはレジストリに触るので、登録イベントの中で作る
