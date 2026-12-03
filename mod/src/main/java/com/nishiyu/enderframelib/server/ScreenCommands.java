@@ -271,7 +271,7 @@ public final class ScreenCommands {
                 int resolvedW = pxW > 0 ? pxW : Math.max(EnderFrameCommands.MIN_SIZE, master.getScreenWidth() * master.getPixelsPerBlock());
                 int resolvedH = pxH > 0 ? pxH : Math.max(EnderFrameCommands.MIN_SIZE, master.getScreenHeight() * master.getPixelsPerBlock());
                 master.setDatapackUi(uiId.toString(), resolvedW, resolvedH);
-                ensureBlockScreenSessionLoaded(master);
+                reloadBlockScreenSession(master);
             }
         }
 
@@ -315,7 +315,7 @@ public final class ScreenCommands {
         master.setCustomTemplateId(null);
         master.setDatapackUi(uiId.toString(), resolvedW, resolvedH);
 
-        if (!ensureBlockScreenSessionLoaded(master)) {
+        if (!reloadBlockScreenSession(master)) {
             source.sendFailure(Component.literal("Datapack UI not found: " + uiId));
             return 0;
         }
@@ -327,18 +327,27 @@ public final class ScreenCommands {
     }
 
     /**
-     * ブロックスクリーン（master）に設定された {@code datapackUiId} からサーバーセッションへ HTML を読み込む。
-     * チャンク送信時やスクリーン形成時にも呼ばれる。
+     * ブロックスクリーン（master）のセッションが無い（または空の）ときだけ、{@code datapackUiId} の HTML を読み込む。
+     * 既にあれば大きさだけ合わせる。チャンクがプレイヤーに送られたとき・画面の形が変わったときに呼ばれる。
+     *
+     * <p>以前はここで毎回 HTML を読み直していた。そのためプレイヤーがチャンクに入るたびにページが初期状態へ戻り、
+     * 見ている全員へ文書全体が送り直されて、クライアントが組み直しで重くなっていた。</p>
      */
     public static boolean ensureBlockScreenSessionLoaded(EnderScreenBlockEntity be) {
+        return loadBlockScreenSession(be, false);
+    }
+
+    /** {@code datapackUiId} の HTML を今読み込む（サイトを割り当て直したとき・コマンドで読み込むとき）。 */
+    public static boolean reloadBlockScreenSession(EnderScreenBlockEntity be) {
+        return loadBlockScreenSession(be, true);
+    }
+
+    private static boolean loadBlockScreenSession(EnderScreenBlockEntity be, boolean force) {
         if (be == null || !be.isMaster()) return false;
         String uiIdStr = be.getDatapackUiId();
         if (uiIdStr == null || uiIdStr.isEmpty()) return false;
         ResourceLocation uiId = ResourceLocation.tryParse(uiIdStr);
         if (uiId == null) return false;
-
-        String html = EnderFrameCommands.resolveServerHtml(uiId);
-        if (html == null) return false;
 
         String sessionId = be.getSessionId();
         if (!WebSessionManager.isValidSessionId(sessionId)) return false;
@@ -347,13 +356,17 @@ public final class ScreenCommands {
         int h = be.getUiHeight() > 0 ? be.getUiHeight() : Math.max(EnderFrameCommands.MIN_SIZE, be.getScreenHeight() * be.getPixelsPerBlock());
 
         WebSession existing = WebSessionManager.findStandaloneSession(sessionId);
-        if (existing == null || existing.getDocument() == null || existing.getDocument().root == null) {
-            WebSession session = WebSessionManager.getOrCreateStandaloneSession(sessionId, w, h);
-            session.loadHtml(html);
-        } else {
-            WebSession session = WebSessionManager.getOrCreateStandaloneSession(sessionId, w, h);
-            session.loadHtml(html);
+        boolean loaded = existing != null && existing.getDocument() != null && existing.getDocument().root != null;
+        if (loaded && !force) {
+            existing.updateSize(w, h);
+            existing.markAccessed();
+            return true;
         }
+
+        String html = EnderFrameCommands.resolveServerHtml(uiId);
+        if (html == null) return false;
+        WebSession session = WebSessionManager.getOrCreateStandaloneSession(sessionId, w, h);
+        session.loadHtml(html);
         return true;
     }
 

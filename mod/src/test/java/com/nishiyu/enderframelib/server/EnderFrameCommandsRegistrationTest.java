@@ -3,36 +3,19 @@ package com.nishiyu.enderframelib.server;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
-import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
-import com.nishiyu.enderframelib.content.ScreenBlockEntity;
+import com.nishiyu.enderframelib.server.display.FloatingScreens;
+import com.nishiyu.enderframelib.server.display.SiteSessions;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import sun.misc.Unsafe;
-
-import java.lang.reflect.Field;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class EnderFrameCommandsRegistrationTest {
-
-    private static final Unsafe UNSAFE;
-    static {
-        try {
-            Field f = Unsafe.class.getDeclaredField("theUnsafe");
-            f.setAccessible(true);
-            UNSAFE = (Unsafe) f.get(null);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to obtain Unsafe", e);
-        }
-    }
 
     @BeforeEach
     void setUp() {
@@ -99,34 +82,42 @@ public class EnderFrameCommandsRegistrationTest {
     }
 
     @Test
-    @DisplayName("ScreenBlockEntity の UiId 保存と復元")
-    void testScreenBlockEntityNbtPersistence() throws Exception {
-        ScreenBlockEntity entity = allocate();
+    @DisplayName("制御棒で設定したサイトのセッション ID を往復できる（再起動後の読み直しの鍵）")
+    void testSiteSessionIdRoundTrip() {
+        ResourceLocation site = ResourceLocation.fromNamespaceAndPath("testmod", "pages/screen_ui");
 
-        assertNull(entity.getUiId());
+        String itemSession = SiteSessions.itemSession(site);
+        assertTrue(WebSessionManager.isValidSessionId(itemSession), itemSession);
+        SiteSessions.Parsed item = SiteSessions.parse(itemSession);
+        assertNotNull(item);
+        assertEquals("item", item.key());
+        assertEquals(site, item.site());
 
-        ResourceLocation uiId = ResourceLocation.fromNamespaceAndPath("testmod", "screen_ui");
-        entity.setUiId(uiId);
-        assertEquals(uiId, entity.getUiId());
+        SiteSessions.Parsed floating = SiteSessions.parse(SiteSessions.floatingSession("float_0123456789", site));
+        assertNotNull(floating);
+        assertEquals("float_0123456789", floating.key());
+        assertEquals(site, floating.site());
 
-        CompoundTag tag = new CompoundTag();
-        entity.saveAdditional(tag, null);
-        assertEquals(uiId.toString(), tag.getString("UiId"));
-
-        ScreenBlockEntity restored = allocate();
-        restored.loadAdditional(tag, null);
-        assertEquals(uiId, restored.getUiId());
+        assertNull(SiteSessions.parse("efsite:item"));
+        assertNull(SiteSessions.parse("efsite::testmod:x"));
+        assertNull(SiteSessions.parse("screen_overworld_0_0_0"));
     }
 
-    /** コンストラクタを通さずに作る（Level なしで NBT だけ試す）。フィールド初期化子は走らないので向きと位置を補う。 */
-    private static ScreenBlockEntity allocate() throws Exception {
-        ScreenBlockEntity entity = (ScreenBlockEntity) UNSAFE.allocateInstance(ScreenBlockEntity.class);
-        Field facing = EnderScreenBlockEntity.class.getDeclaredField("facing");
-        facing.setAccessible(true);
-        facing.set(entity, Direction.NORTH);
-        Field pos = BlockEntity.class.getDeclaredField("worldPosition");
-        pos.setAccessible(true);
-        pos.set(entity, BlockPos.ZERO);
-        return entity;
+    @Test
+    @DisplayName("フローティング画面の設定を NBT に保存して復元できる")
+    void testFloatingScreenNbtPersistence() {
+        FloatingScreens.Entry entry = new FloatingScreens.Entry("float_abc", ResourceLocation.parse("minecraft:overworld"),
+                ResourceLocation.fromNamespaceAndPath("testmod", "screen_ui"), 1.5, 64.25, -3.0, 2.4f, 1.8f, 90f, false);
+        CompoundTag tag = entry.save();
+        assertEquals(entry, FloatingScreens.Entry.load(tag));
+        assertEquals(Math.round(2.4f * FloatingScreens.PIXELS_PER_BLOCK), entry.pixelWidth());
+
+        // 他の仕組みのホログラム ID や壊れた記録は読まない
+        CompoundTag foreign = tag.copy();
+        foreign.putString("Id", "test_holo");
+        assertNull(FloatingScreens.Entry.load(foreign));
+        CompoundTag broken = tag.copy();
+        broken.putString("Site", "Not A Valid Id");
+        assertNull(FloatingScreens.Entry.load(broken));
     }
 }

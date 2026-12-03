@@ -120,8 +120,18 @@ public class WebSession implements WebSessionHandle {
 
     @Override
     public void clear() {
+        // discard() は閲覧者も空にするので、空になったことを伝える相手を先に控えておく。
+        // 以前は控えずに配信していたため誰にも届かず、クライアントは古い文書を持ち続けた。同じ ID のセッションを
+        // 作り直しても（ブロック画面に別のサイトを割り当て直すなど）クライアントは同期を求めず、前の画面が映り続けた
+        Set<ServerPlayer> previousViewers = Set.copyOf(viewers);
         discard();
-        if (broadcastCallback != null) broadcastCallback.accept(this);
+        if (broadcastCallback == null || previousViewers.isEmpty()) return;
+        viewers.addAll(previousViewers);
+        try {
+            broadcastCallback.accept(this);
+        } finally {
+            viewers.clear();
+        }
     }
 
     /**

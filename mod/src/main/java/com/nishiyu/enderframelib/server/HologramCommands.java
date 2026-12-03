@@ -8,6 +8,7 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.nishiyu.enderframelib.network.WebSyncS2CPacket;
 import com.nishiyu.enderframelib.server.HologramRegistry.ServerHologram;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
+import com.nishiyu.enderframelib.server.display.FloatingScreens;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
@@ -266,16 +267,7 @@ public final class HologramCommands {
                 32.0,
                 interactive
         );
-        HologramRegistry.register(holo);
-
-        CompoundTag payload = holo.toPayload();
-        WebSession standalone = WebSessionManager.findStandaloneSession(sessionId);
-        for (ServerPlayer player : level.players()) {
-            if (standalone != null) {
-                WebSessionManager.forceSyncToPlayer(player, sessionId);
-            }
-            ServerPacketSender.send(player, new WebSyncS2CPacket(sessionId, "set_hologram", payload));
-        }
+        registerAndBroadcast(level, holo);
 
         source.sendSuccess(() -> Component.literal(
                 "Spawned hologram '" + id + "' at (" + String.format(Locale.ROOT, "%.1f, %.1f, %.1f", pos.x, pos.y, pos.z)
@@ -283,25 +275,49 @@ public final class HologramCommands {
         return 1;
     }
 
-    public static int removeHologramCmd(CommandSourceStack source, String id) {
-        ServerHologram removed = HologramRegistry.remove(id);
-        if (removed == null) {
-            source.sendFailure(Component.literal("Hologram not found: " + id));
-            return 0;
+    /**
+     * ホログラムを登録し、同じディメンションのプレイヤーへ配信する（同じ ID は置き換える）。
+     * セッションがサーバーに有れば、その DOM も先に送る。
+     */
+    public static void registerAndBroadcast(ServerLevel level, ServerHologram holo) {
+        HologramRegistry.register(holo);
+        CompoundTag payload = holo.toPayload();
+        WebSession standalone = WebSessionManager.findStandaloneSession(holo.sessionId());
+        for (ServerPlayer player : level.players()) {
+            if (standalone != null) {
+                WebSessionManager.forceSyncToPlayer(player, holo.sessionId());
+            }
+            ServerPacketSender.send(player, new WebSyncS2CPacket(holo.sessionId(), "set_hologram", payload));
         }
+    }
+
+    /** ホログラムを登録簿から外し、全プレイヤーに消させる。無ければ null。 */
+    public static ServerHologram removeAndBroadcast(MinecraftServer server, String id) {
+        ServerHologram removed = HologramRegistry.remove(id);
+        if (removed == null) return null;
         CompoundTag payload = new CompoundTag();
         payload.putString("HologramId", id);
-        MinecraftServer server = source.getServer();
         if (server != null) {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 ServerPacketSender.send(player, new WebSyncS2CPacket("", "remove_hologram", payload));
             }
+        }
+        return removed;
+    }
+
+    public static int removeHologramCmd(CommandSourceStack source, String id) {
+        // 制御棒で出した画面はワールドに保存されているので、そちらからも消す（消さないと再起動で戻る）
+        FloatingScreens.forget(id);
+        if (removeAndBroadcast(source.getServer(), id) == null) {
+            source.sendFailure(Component.literal("Hologram not found: " + id));
+            return 0;
         }
         source.sendSuccess(() -> Component.literal("Removed hologram: " + id), true);
         return 1;
     }
 
     public static int clearHologramsCmd(CommandSourceStack source) {
+        FloatingScreens.forgetAll();
         int count = HologramRegistry.clear();
         CompoundTag payload = new CompoundTag();
         MinecraftServer server = source.getServer();

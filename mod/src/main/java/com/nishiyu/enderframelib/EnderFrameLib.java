@@ -67,7 +67,14 @@ public class EnderFrameLib {
             EnderFrameClientInit.init(modEventBus);
         }
 
-        // 6. 開発用の surface_test ブロック／アイテムは開発環境（runClient / runServer / runGameTestServer）でのみ登録する。
+        // 6. ゲーム内から使うブロックとアイテム（ディスプレイブロック・ディスプレイ制御棒・空アイテム）。本番ビルドでも登録する
+        com.nishiyu.enderframelib.content.EnderFrameContent.init(modEventBus);
+        com.nishiyu.enderframelib.server.display.DisplayServer.init();
+        if (FMLEnvironment.dist.isClient()) {
+            com.nishiyu.enderframelib.client.content.EnderFrameContentClient.init(modEventBus);
+        }
+
+        // 7. 開発用の surface_test ブロック／アイテムは開発環境（runClient / runServer / runGameTestServer）でのみ登録する。
         //    配布ビルドには登録されない（EnderFrameCommands は未登録を許容する）。
         if (!FMLEnvironment.production) {
             if (FMLEnvironment.dist.isClient()) {

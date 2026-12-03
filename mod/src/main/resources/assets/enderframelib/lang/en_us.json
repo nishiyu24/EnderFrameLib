@@ -1,0 +1,10 @@
+{
+  "itemGroup.enderframelib": "EnderFrame",
+  "block.enderframelib.display_block": "Display Block",
+  "item.enderframelib.display_rod": "Display Control Rod",
+  "item.enderframelib.display_rod.tip.block": "Right-click a Display Block: choose the site it shows",
+  "item.enderframelib.display_rod.tip.air": "Right-click the air: floating screen / blank item in hand",
+  "item.enderframelib.blank_item": "Blank Item",
+  "item.enderframelib.blank_item.site": "Site: %s",
+  "item.enderframelib.blank_item.empty": "No site. Hold it with a Display Control Rod and right-click the air"
+}

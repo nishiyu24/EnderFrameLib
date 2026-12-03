@@ -7,6 +7,7 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.content.EnderFrameContent;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.common.WebDevKitExporter;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -54,10 +55,9 @@ public class EnderFrameCommands {
     static final int MAX_WIDTH = 3840;
     static final int MAX_HEIGHT = 2160;
 
-    static final ResourceLocation SCREEN_BLOCK_ID =
-            ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "surface_test_block");
-    static final ResourceLocation SCREEN_ITEM_ID =
-            ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "surface_test_item");
+    /** {@code /ef screen place} が並べるブロック、{@code /ef item give} が渡すアイテム（本番ビルドでも登録される）。 */
+    static final ResourceLocation SCREEN_BLOCK_ID = EnderFrameContent.DISPLAY_BLOCK_ID;
+    static final ResourceLocation SCREEN_ITEM_ID = EnderFrameContent.BLANK_ITEM_ID;
     static final ResourceLocation DEFAULT_SURFACE_UI =
             ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "surface_test");
 
@@ -389,7 +389,7 @@ public class EnderFrameCommands {
         }
     }
 
-    static String resolveServerHtml(ResourceLocation uiId) {
+    public static String resolveServerHtml(ResourceLocation uiId) {
         String html = EnderFrameDataPackManager.getHtml(uiId);
         if ((html == null || html.isEmpty())) {
             html = com.nishiyu.enderframelib.common.DocumentLoader.effectiveResourceTextResolver().apply(uiId.toString());

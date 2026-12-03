@@ -272,6 +272,13 @@ public class EnderFrameClientInit {
                     Minecraft.getInstance().setScreen(screen);
                 });
             }
+            case "close_screen" -> Minecraft.getInstance().execute(() -> {
+                // サーバーが開いた画面を、サーバーの指示で閉じる（そのセッションの画面が前面にあるときだけ）
+                if (Minecraft.getInstance().screen instanceof AbstractEnderScreen screen
+                        && sessionId.equals(screen.getWebSessionId())) {
+                    screen.onClose();
+                }
+            });
             case "open_desktop" -> Minecraft.getInstance().execute(() -> {
                 String initialWindow = data.getString("InitialWindow");
                 com.nishiyu.enderframelib.client.gui.desktop.LinuxDesktopScreen screen =
@@ -298,7 +305,8 @@ public class EnderFrameClientInit {
             });
             case "set_hologram" -> {
                 if (data == null) break;
-                String holoId = data.getString("Id");
+                // サーバーは "HologramId" で送る。以前は "Id" を読んでいたため ID が常に空になり、ホログラムが 1 つしか出せなかった
+                String holoId = data.contains("HologramId") ? data.getString("HologramId") : data.getString("Id");
                 double x = data.getDouble("X");
                 double y = data.getDouble("Y");
                 double z = data.getDouble("Z");
@@ -316,7 +324,7 @@ public class EnderFrameClientInit {
             }
             case "remove_hologram" -> {
                 if (data == null) break;
-                String holoId = data.getString("Id");
+                String holoId = data.contains("HologramId") ? data.getString("HologramId") : data.getString("Id");
                 Minecraft.getInstance().execute(() -> Surfaces.removeHologram(holoId));
             }
             case "clear_holograms" -> Minecraft.getInstance().execute(Surfaces::clearHolograms);

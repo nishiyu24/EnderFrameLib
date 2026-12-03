@@ -77,6 +77,11 @@ public record SurfaceStyle(int light, Audio audio, @Nullable String hovered, boo
 
     /** 遠距離（64 ブロック超）では {@code color} で全体を塗る。 */
     public SurfaceStyle withLod(int color, double distSqr) {
-        return new SurfaceStyle(light, audio, hovered, screenSpaceText, color, distSqr > 4096.0, exclude);
+        return withLod(color, distSqr, 64.0);
+    }
+
+    /** {@code lodDistance} ブロックより遠ければ {@code color} で全体を塗る。 */
+    public SurfaceStyle withLod(int color, double distSqr, double lodDistance) {
+        return new SurfaceStyle(light, audio, hovered, screenSpaceText, color, distSqr > lodDistance * lodDistance, exclude);
     }
 }

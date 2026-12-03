@@ -59,6 +59,11 @@ public class WebSessionManager {
 
     private static final Set<WebSessionProvider> PROVIDERS = new CopyOnWriteArraySet<>();
     private static final Map<String, WebSessionProvider> PREFIX_PROVIDERS = new ConcurrentHashMap<>();
+    /**
+     * MOD 自身が持つ常駐のプロバイダ（制御棒のメニュー・サイトのセッションなど）。状態を持たない窓口なので
+     * サーバーを止めても外さず、{@link #providerCount()}（後片付けの確認）にも数えない。
+     */
+    private static final Set<WebSessionProvider> BUILT_IN_PROVIDERS = new CopyOnWriteArraySet<>();
     private static final Map<String, WebSession> STANDALONE_SESSIONS = new ConcurrentHashMap<>();
 
     private static volatile boolean initialized = false;
@@ -75,6 +80,14 @@ public class WebSessionManager {
 
     public static void registerProvider(WebSessionProvider provider) {
         if (provider != null) PROVIDERS.add(provider);
+    }
+
+    /** 常駐のプロバイダを登録する（MOD の構築時に 1 回）。{@link #clearAll()} でも外れない。 */
+    @ApiStatus.Internal
+    public static void registerBuiltInProvider(WebSessionProvider provider) {
+        if (provider == null) return;
+        BUILT_IN_PROVIDERS.add(provider);
+        PROVIDERS.add(provider);
     }
 
     public static void unregisterProvider(WebSessionProvider provider) {
@@ -615,6 +628,7 @@ public class WebSessionManager {
         STANDALONE_SESSIONS.clear();
         PREFIX_PROVIDERS.clear();
         PROVIDERS.clear();
+        PROVIDERS.addAll(BUILT_IN_PROVIDERS);
     }
 
     static int standaloneSessionCount() {
@@ -630,6 +644,6 @@ public class WebSessionManager {
     }
 
     static int providerCount() {
-        return PROVIDERS.size();
+        return (int) PROVIDERS.stream().filter(p -> !BUILT_IN_PROVIDERS.contains(p)).count();
     }
 }

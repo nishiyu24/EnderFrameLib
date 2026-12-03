@@ -35,9 +35,29 @@ public class WebBlockRenderer<T extends BlockEntity & WebScreenBlockEntity> impl
         return new AABB(pos).minmax(new AABB(far)).inflate(0.05);
     }
 
+    /**
+     * 大きな画面は master のチャンク区画が隠れていても見えることがあるので、区画の可視判定に任せず常に候補に入れる。
+     * 視錐台の外は NeoForge が {@link #getRenderBoundingBox} で省く。
+     */
     @Override
     public boolean shouldRenderOffScreen(@NotNull T be) {
         return true;
+    }
+
+    /**
+     * 画面の正面より後ろ（ブロックの裏側）にカメラがあるときは描かない。視錐台には入っていても画面は見えないので、
+     * ページ全体を組んで描く手間をここで省く。
+     */
+    @Override
+    public boolean shouldRender(@NotNull T be, @NotNull Vec3 cameraPos) {
+        if (!BlockEntityRenderer.super.shouldRender(be, cameraPos)) return false;
+        if (!be.isMaster()) return false;
+        Direction facing = be.getFacing();
+        if (facing == null || facing.getAxis().isVertical()) facing = Direction.NORTH;
+        // 画面はブロックの facing 側の面（中心から 0.5 先）に貼られている
+        Vec3 face = Vec3.atCenterOf(be.getBlockPos()).add(facing.getStepX() * 0.5, 0, facing.getStepZ() * 0.5);
+        double side = (cameraPos.x - face.x) * facing.getStepX() + (cameraPos.z - face.z) * facing.getStepZ();
+        return side > 0;
     }
 
     @Override
@@ -58,7 +78,7 @@ public class WebBlockRenderer<T extends BlockEntity & WebScreenBlockEntity> impl
         double distSqr = Vec3.atCenterOf(be.getBlockPos()).distanceToSqr(camera.getPosition());
         SurfaceStyle style = SurfaceStyle.world(packedLight)
                 .withAudio(SurfaceStyle.Audio.at(be.getBlockPos()))
-                .withLod(lodColor, distSqr);
+                .withLod(lodColor, distSqr, be.getLodDistance());
 
         Direction facing = be.getFacing();
         if (facing == null) facing = Direction.NORTH;

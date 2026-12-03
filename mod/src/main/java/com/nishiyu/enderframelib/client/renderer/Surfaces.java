@@ -77,6 +77,18 @@ public final class Surfaces {
      */
     public static void item(IEventBus modEventBus, Supplier<? extends Item> item, ItemSurfaceSpec spec,
                             ResourceLocation baseModel) {
+        item(modEventBus, item, spec, baseModel, context -> true);
+    }
+
+    /**
+     * {@link #item(IEventBus, Supplier, ItemSurfaceSpec, ResourceLocation)} の、画面を描く場面を絞る版。
+     * {@code drawPage} が偽の場面（例えばインベントリのスロット）では親モデルだけを描き、ページは描かない。
+     * ページは描くたびに全体を組むので、スロットや地面のように文字が読めない場面で省くと軽くなる。
+     *
+     * @param drawPage ページを描く場面
+     */
+    public static void item(IEventBus modEventBus, Supplier<? extends Item> item, ItemSurfaceSpec spec,
+                            ResourceLocation baseModel, Predicate<ItemDisplayContext> drawPage) {
         if (baseModel != null) {
             modEventBus.addListener(ModelEvent.RegisterAdditional.class,
                     event -> event.register(ModelResourceLocation.standalone(baseModel)));
@@ -96,7 +108,9 @@ public final class Surfaces {
                                     if (baseModel != null) {
                                         renderBase(baseModel, stack, poseStack, buffer, packedLight, packedOverlay);
                                     }
-                                    WebItemRendererHelper.renderSurface(stack, context, poseStack, buffer, packedLight, packedOverlay, spec);
+                                    if (drawPage.test(context)) {
+                                        WebItemRendererHelper.renderSurface(stack, context, poseStack, buffer, packedLight, packedOverlay, spec);
+                                    }
                                 }
                             };
                         }

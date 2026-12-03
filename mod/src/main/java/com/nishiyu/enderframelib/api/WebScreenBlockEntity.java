@@ -86,6 +86,14 @@ public interface WebScreenBlockEntity {
     }
 
     /**
+     * Returns the distance in blocks beyond which the screen is drawn as the flat {@link #getLodColor()} instead
+     * of the page (only when that color is not fully transparent). Block entity renderers stop at 64 blocks.
+     */
+    default double getLodDistance() {
+        return 64.0;
+    }
+
+    /**
      * Returns block positions of linked audio speakers, if any.
      */
     default List<BlockPos> getLinkedSpeakers() {

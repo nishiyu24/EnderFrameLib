@@ -1,0 +1,10 @@
+{
+  "itemGroup.enderframelib": "EnderFrame",
+  "block.enderframelib.display_block": "ディスプレイブロック",
+  "item.enderframelib.display_rod": "ディスプレイ制御棒",
+  "item.enderframelib.display_rod.tip.block": "ディスプレイブロックを右クリック: 映すサイトを選ぶ",
+  "item.enderframelib.display_rod.tip.air": "空中を右クリック: フローティング画面／手に持った空アイテム",
+  "item.enderframelib.blank_item": "空アイテム",
+  "item.enderframelib.blank_item.site": "サイト: %s",
+  "item.enderframelib.blank_item.empty": "サイト未設定。制御棒と一緒に持って空中を右クリック"
+}
