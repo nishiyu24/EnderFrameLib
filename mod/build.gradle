@@ -45,6 +45,24 @@ neoForge {
         client {
             client()
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // 計測用: -PefQuickPlay=<ワールド名> でそのワールドへ直接入る。-PefProfile で段ごとの計測を起動時から有効にする
+            // （30 秒ごとに FPS と表をログへ出す。InGameProfiler）
+            if (project.hasProperty('efQuickPlay')) {
+                programArguments.addAll '--quickPlaySingleplayer', project.property('efQuickPlay').toString()
+            }
+            if (project.hasProperty('efProfile')) {
+                systemProperty 'enderframe.profile', 'true'
+                // -PefProfile=N なら N 回目の表（30 秒ごと）を出したところでゲームを閉じる
+                def exitAfter = project.property('efProfile').toString()
+                if (exitAfter.isInteger()) systemProperty 'enderframe.profile.exitAfter', exitAfter
+            }
+            // 切り分け用に描画のスイッチを渡す（例: -PefJvm=enderframe.surface.worldFrameMs=0,enderframe.surface.fixedDpr=true）
+            if (project.hasProperty('efJvm')) {
+                project.property('efJvm').toString().split(',').each { kv ->
+                    def i = kv.indexOf('=')
+                    if (i > 0) systemProperty kv.substring(0, i).trim(), kv.substring(i + 1).trim()
+                }
+            }
         }
 
         server {

@@ -26,6 +26,8 @@ public final class InGameProfiler {
 
     private static final int LOG_INTERVAL_TICKS = 20 * 30;
     private static int ticks;
+    private static int reports;
+    private static final int EXIT_AFTER = Integer.getInteger("enderframe.profile.exitAfter", 0);
 
     private InGameProfiler() {}
 
@@ -35,7 +37,10 @@ public final class InGameProfiler {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
             if (StageProfiler.enabled() && ++ticks >= LOG_INTERVAL_TICKS) {
                 ticks = 0;
-                EnderFrameLib.LOGGER.info("[EnderFrameLib] in-game profile\n{}", StageProfiler.report());
+                EnderFrameLib.LOGGER.info("[EnderFrameLib] in-game profile (fps={})\n{}",
+                        net.minecraft.client.Minecraft.getInstance().getFps(), StageProfiler.report());
+                // 計測の自動化用: -Denderframe.profile.exitAfter=N なら N 回目の表を出したところでゲームを閉じる
+                if (EXIT_AFTER > 0 && ++reports >= EXIT_AFTER) net.minecraft.client.Minecraft.getInstance().stop();
             }
         });
     }

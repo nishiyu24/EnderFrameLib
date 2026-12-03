@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDensity;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.PreparedFrame;
@@ -57,8 +58,24 @@ public final class MinecraftHostSurface {
     /** この時間描いていない面を「使っていない」とみなす。 */
     static final long IDLE_MS = 2000;
     private static final int MAX_TEXTURE_SIDE = 4096;
+    /**
+     * ワールドの中の面（ブロック・ホログラム・手に持った面）を描き直す最短の間隔。動くページは、これより短い間隔では準備も描画もせず
+     * 前のテクスチャを貼る（約 30 回/秒）。準備を飛ばすので、描画器が比べる相手（最後に準備したフレーム）はずれない。
+     * 切り分け用に {@code -Denderframe.surface.worldFrameMs=0} で止められる。
+     */
+    static final long WORLD_FRAME_MS = Long.getLong("enderframe.surface.worldFrameMs", 33L);
+    /**
+     * ワールドの面の細かさを見た目に合わせるか（{@code -Denderframe.surface.adaptiveDpr=true}）。既定は切り（2 倍固定）:
+     * 細かさを落とすと小さい文字がつぶれて見えた（ミップマップの無いテクスチャを拡大・縮小して貼るため）。
+     */
+    private static final boolean ADAPTIVE_DPR = Boolean.getBoolean("enderframe.surface.adaptiveDpr");
+    /** 切り分け用: ワールドの面の倍率をこの値に固定する（0 以下なら使わない）。 */
+    private static final float FORCED_DPR = Float.parseFloat(System.getProperty("enderframe.surface.dpr", "0"));
 
     private record Key(String sessionId, int w, int h, int dprMilli) {}
+
+    /** 細かさを決める単位（同じセッション・同じ大きさの面）。 */
+    private record DensityKey(String sessionId, int w, int h) {}
 
     private static final Map<Key, LwjglGlRenderBackend> BACKENDS = new LinkedHashMap<>(16, 0.75f, true);
     /** 面ごとの最後に描いた時刻（{@code Util.getMillis}）。{@link #BACKENDS} と同じ鍵を持つ。 */
@@ -68,6 +85,17 @@ public final class MinecraftHostSurface {
     /** GPU のタイマークエリを張り済みのバックエンド（閉じたものは {@link #clear}・{@link #dropSession} で外す）。 */
     private static final java.util.Set<LwjglGlRenderBackend> GPU_TIMED =
             java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    /** 描画器ごとの最後に描き直した時刻（{@link #WORLD_FRAME_MS} の間引き用）。閉じたら外す。 */
+    private static final Map<LwjglGlRenderBackend, Long> LAST_PAINT = new java.util.IdentityHashMap<>();
+    /** 描き直した後、まだミップマップを作り直していない描画器（ワールドで貼る前に作る）。 */
+    private static final java.util.Set<LwjglGlRenderBackend> MIPS_STALE =
+            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    /** ワールドの面をミップマップで読むか（切り分け用に {@code -Denderframe.surface.mipmaps=false} で以前の最近傍）。 */
+    private static final boolean MIPMAPS = !"false".equals(System.getProperty("enderframe.surface.mipmaps"));
+    /** 斜めから見たときの異方性フィルタの上限（使えなければ 0）。 */
+    private static float anisotropy = -1f;
+    /** ワールドの面の細かさの状態。 */
+    private static final Map<DensityKey, SurfaceDensity> DENSITY = new java.util.HashMap<>();
 
     /**
      * 面の再描画を飛ばせるか。既定は有効（描き直す範囲が空ならテクスチャを使い回す。判定はコアの描画器の
@@ -97,7 +125,8 @@ public final class MinecraftHostSurface {
         if (w <= 0 || h <= 0) return false;
 
         try {
-            float dpr = Math.max(1f, Math.min(devicePixelRatio(pass), (float) MAX_TEXTURE_SIDE / Math.max(w, h)));
+            float wanted = pass.screenSpaceText() ? Math.max(1f, devicePixelRatio(pass)) : worldDensity(pass, session, w, h);
+            float dpr = Math.min(wanted, (float) MAX_TEXTURE_SIDE / Math.max(w, h));
             LwjglGlRenderBackend backend = backendFor(new Key(session, w, h, Math.round(dpr * 1000)), w, h, dpr);
             backend.fonts(McFontResolver.INSTANCE);
             MinecraftMediaBridge.INSTANCE.begin(pass);
@@ -110,20 +139,29 @@ public final class MinecraftHostSurface {
             syncFontGeneration();
             flushPending(pass.buffer());
             RenderFrame frame = base.withOverlays(caret);
-            PreparedFrame prepared = backend.prepare(frame); // 列は描画器が準備でシーンから組む（M3b-4c-2b-2b）
-            if (SKIP_STATIC && !prepared.needsRepaint()) {
-                // 描き直す範囲が空: 前回描いたテクスチャをそのまま貼る（Minecraft が描く中身の用意も GPU の描画も無し）
+            long now = net.minecraft.Util.getMillis();
+            Long lastPaint = LAST_PAINT.get(backend);
+            if (SKIP_STATIC && !pass.screenSpaceText() && lastPaint != null && now - lastPaint < WORLD_FRAME_MS) {
+                // ワールドの面を描き直してから間もない: 準備もせず前のテクスチャを貼る（動くページの毎フレームの描き直しを間引く）
                 StageProfiler.end(PipelineStage.SURFACE_CORE_SKIPPED, StageProfiler.begin(PipelineStage.SURFACE_CORE_SKIPPED));
             } else {
-                render(backend, prepared, pass, session, dpr);
+                PreparedFrame prepared = backend.prepare(frame); // 列は描画器が準備でシーンから組む（M3b-4c-2b-2b）
+                if (SKIP_STATIC && !prepared.needsRepaint()) {
+                    // 描き直す範囲が空: 前回描いたテクスチャをそのまま貼る（Minecraft が描く中身の用意も GPU の描画も無し）
+                    StageProfiler.end(PipelineStage.SURFACE_CORE_SKIPPED, StageProfiler.begin(PipelineStage.SURFACE_CORE_SKIPPED));
+                } else {
+                    render(backend, prepared, pass, session, dpr);
+                    LAST_PAINT.put(backend, now);
+                    MIPS_STALE.add(backend);
+                }
             }
             long tBlit = StageProfiler.begin(PipelineStage.SURFACE_CORE_BLIT);
             try {
-                drawTexture(backend, pass.poseStack().last().pose(), w, h);
+                drawTexture(backend, pass.poseStack().last().pose(), w, h, !pass.screenSpaceText());
             } finally {
                 StageProfiler.end(PipelineStage.SURFACE_CORE_BLIT, tBlit);
             }
-            drawTooltip(pass, prepared, ClientWebManager.getSession(session), w, h);
+            drawTooltip(pass, frame, ClientWebManager.getSession(session), w, h);
             REPORTED.remove(session);
             return true;
         } catch (Throwable t) {
@@ -145,6 +183,38 @@ public final class MinecraftHostSurface {
         Matrix4f pose = pass.poseStack().last().pose();
         float scale = (float) Math.hypot(pose.m00(), pose.m01());
         return (float) (scale * Minecraft.getInstance().getWindow().getGuiScale());
+    }
+
+    /**
+     * ワールドの面を描く倍率。面の 1 px が画面の何画素に映るか（面の中心までの距離・視野角・ウィンドウの高さから）を求め、
+     * {@link SurfaceDensity} の段階に丸める。正射影（GUI のスロットなど）は距離が無いので、以前と同じ 2 倍。
+     */
+    private static float worldDensity(PaintRequest pass, String session, int w, int h) {
+        if (FORCED_DPR > 0f) return FORCED_DPR;
+        if (!ADAPTIVE_DPR) return 2f;
+        if (RenderSystem.getProjectionMatrix().m33() != 0f) return 2f; // 正射影
+        Matrix4f pose = pass.poseStack().last().pose();
+        float unitsPerPx = (float) Math.sqrt(pose.m00() * pose.m00() + pose.m01() * pose.m01() + pose.m02() * pose.m02());
+        org.joml.Vector3f center = pose.transformPosition(w / 2f, h / 2f, 0f, new org.joml.Vector3f());
+        double distance = Math.max(0.25, center.length());
+        Minecraft mc = Minecraft.getInstance();
+        double fov = Math.toRadians(Math.max(30, mc.options.fov().get()));
+        double screenPxPerUnit = mc.getWindow().getHeight() / (2.0 * distance * Math.tan(fov / 2.0));
+        float needed = (float) (unitsPerPx * screenPxPerUnit);
+        long now = net.minecraft.Util.getMillis();
+        SurfaceDensity density = DENSITY.computeIfAbsent(new DensityKey(session, w, h), k -> {
+            SurfaceDensity created = new SurfaceDensity(SurfaceDensity.levelFor(needed));
+            EnderFrameLib.LOGGER.debug("[EnderFrameLib] surface '{}' {}x{} starts at density {}x (needed {})", session, w, h,
+                    created.level(), String.format(java.util.Locale.ROOT, "%.2f", needed));
+            return created;
+        });
+        float before = density.level();
+        float level = density.update(needed, now);
+        if (level != before) {
+            EnderFrameLib.LOGGER.debug("[EnderFrameLib] surface '{}' density {}x -> {}x (needed {})", session, before, level,
+                    String.format(java.util.Locale.ROOT, "%.2f", needed));
+        }
+        return level;
     }
 
     /** 書体の登録が変わったら、全部の面の前の画素を捨てる（字形の違いはシーンの違いに現れない）。 */
@@ -176,12 +246,11 @@ public final class MinecraftHostSurface {
      * ホバー中の要素の {@code title} をツールチップとして板の上に重ねる（ホストの飾り。コアは描かない）。要素の位置と部品はシーンから引く
      * （{@code locate} と層の描画命令。表示項目の列は読まない。M3b-4c-2b-3b-2b-1）。描かない節（{@link RenderFrame#exclude}）には出さない。
      */
-    private static void drawTooltip(PaintRequest pass, PreparedFrame prepared, com.nishiyu.enderframelib.client.SessionContext view, int w, int h) {
+    private static void drawTooltip(PaintRequest pass, RenderFrame f, com.nishiyu.enderframelib.client.SessionContext view, int w, int h) {
         String hovered = pass.hoveredId();
         if (view == null || hovered == null || hovered.isEmpty()) return;
         com.nishiyu.enderframelib.core.paint.scene.SceneLocation loc = view.view().locate(hovered);
         if (loc == null) return;
-        RenderFrame f = prepared.frame();
         if (f.exclude() != null && f.scene() != null && f.exclude().nodesIn(f.scene().scene()).contains(loc.nodeId())) return;
         String text = SurfaceTooltip.textOf(loc);
         if (text == null || text.isEmpty()) return;
@@ -199,7 +268,8 @@ public final class MinecraftHostSurface {
             return b;
         }
         // 同じセッションの別の大きさは古いので捨てる
-        dropSession(key.sessionId());
+        // 同じセッションの大きさが変わった描画器は使わないので閉じる。細かさ（dpr）だけ違うものは、また使うので残す
+        dropStaleSizes(key);
         long window = Minecraft.getInstance().getWindow().getWindow();
         b = LwjglGlRenderBackend.sharedWith(window, w, h, dpr);
         BACKENDS.put(key, b);
@@ -237,7 +307,23 @@ public final class MinecraftHostSurface {
         return out;
     }
 
+    private static void dropStaleSizes(Key key) {
+        Iterator<Map.Entry<Key, LwjglGlRenderBackend>> it = BACKENDS.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<Key, LwjglGlRenderBackend> e = it.next();
+            Key k = e.getKey();
+            if (k.sessionId().equals(key.sessionId()) && (k.w() != key.w() || k.h() != key.h())) {
+                it.remove();
+                LAST_USED.remove(k);
+                GPU_TIMED.remove(e.getValue());
+                closeQuietly(e.getValue());
+            }
+        }
+        DENSITY.keySet().removeIf(d -> d.sessionId().equals(key.sessionId()) && (d.w() != key.w() || d.h() != key.h()));
+    }
+
     private static void dropSession(String session) {
+        DENSITY.keySet().removeIf(d -> d.sessionId().equals(session));
         Iterator<Map.Entry<Key, LwjglGlRenderBackend>> it = BACKENDS.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<Key, LwjglGlRenderBackend> e = it.next();
@@ -251,6 +337,8 @@ public final class MinecraftHostSurface {
     }
 
     private static void closeQuietly(LwjglGlRenderBackend b) {
+        LAST_PAINT.remove(b);
+        MIPS_STALE.remove(b);
         try {
             b.close();
         } catch (Throwable ignored) {
@@ -263,6 +351,9 @@ public final class MinecraftHostSurface {
         BACKENDS.clear();
         LAST_USED.clear();
         GPU_TIMED.clear();
+        LAST_PAINT.clear();
+        MIPS_STALE.clear();
+        DENSITY.clear();
         REPORTED.clear();
         MinecraftMediaBridge.INSTANCE.clear();
         if (RenderSystem.isOnRenderThread()) MinecraftHostTextures.INSTANCE.clear();
@@ -274,10 +365,12 @@ public final class MinecraftHostSurface {
     }
 
     /** 共有テクスチャ（事前乗算・下端が先頭）を、面の左上を原点とする {@code w × h} の板に貼る。 */
-    private static void drawTexture(LwjglGlRenderBackend backend, Matrix4f pose, int w, int h) {
+    private static void drawTexture(LwjglGlRenderBackend backend, Matrix4f pose, int w, int h, boolean world) {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         backend.waitForRender(); // CPU を止めず、GPU 側で描画完了を待つ
-        RenderSystem.setShaderTexture(0, backend.colorTexture());
+        int tex = backend.colorTexture();
+        if (world && MIPMAPS) useMipmaps(backend, tex);
+        RenderSystem.setShaderTexture(0, tex);
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
@@ -292,7 +385,39 @@ public final class MinecraftHostSurface {
         builder.addVertex(pose, 0f, 0f, 0f).setUv(0f, 1f).setColor(-1);
         MeshData mesh = builder.build();
         if (mesh != null) BufferUploader.drawWithShader(mesh);
+        if (world && MIPMAPS) restoreNearest(tex);
         RenderSystem.defaultBlendFunc();
         RenderSystem.enableCull();
+    }
+
+    /**
+     * ワールドで貼るテクスチャを、ミップマップと線形補間で読むようにする。描画器のテクスチャは最近傍で読む設定のまま作られるので、
+     * 遠く・斜めから見て縮んで映ると画素が間引かれ、細い字がつぶれていた。描き直した後の最初の 1 回だけミップマップを作り直す
+     * （待ちは {@link LwjglGlRenderBackend#waitForRender} が GPU 側で済ませている）。
+     */
+    private static void useMipmaps(LwjglGlRenderBackend backend, int tex) {
+        com.mojang.blaze3d.platform.GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
+        com.mojang.blaze3d.platform.GlStateManager._bindTexture(tex);
+        if (MIPS_STALE.remove(backend)) org.lwjgl.opengl.GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+        if (anisotropy < 0f) {
+            anisotropy = org.lwjgl.opengl.GL.getCapabilities().GL_EXT_texture_filter_anisotropic
+                    ? Math.min(8f, GL11.glGetFloat(org.lwjgl.opengl.EXTTextureFilterAnisotropic.GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 0f;
+        }
+        if (anisotropy > 1f) {
+            GL11.glTexParameterf(GL11.GL_TEXTURE_2D, org.lwjgl.opengl.EXTTextureFilterAnisotropic.GL_TEXTURE_MAX_ANISOTROPY_EXT, anisotropy);
+        }
+    }
+
+    /** 描画器が自分で読むとき（最近傍の前提）のために、読み方を戻す。 */
+    private static void restoreNearest(int tex) {
+        com.mojang.blaze3d.platform.GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
+        com.mojang.blaze3d.platform.GlStateManager._bindTexture(tex);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+        if (anisotropy > 1f) {
+            GL11.glTexParameterf(GL11.GL_TEXTURE_2D, org.lwjgl.opengl.EXTTextureFilterAnisotropic.GL_TEXTURE_MAX_ANISOTROPY_EXT, 1f);
+        }
     }
 }
