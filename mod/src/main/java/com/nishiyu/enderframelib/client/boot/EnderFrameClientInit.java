@@ -15,7 +15,6 @@ import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
-import com.nishiyu.enderframelib.core.paint.CssAnimator;
 import com.nishiyu.enderframelib.core.raster.svg.SvgSources;
 import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
 import com.nishiyu.enderframelib.client.WebFontManager;

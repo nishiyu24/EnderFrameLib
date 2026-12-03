@@ -346,7 +346,7 @@ public class WebHudRenderer {
         cache.width = Math.round(frame.scene().root.w);
         cache.height = Math.round(frame.scene().root.h);
         // 板ごとの 1 回の組み立て: シーンを持つフレームの値（静止した板は描画器が前の画素を使い回せる。描く時刻は描くときに入れる）
-        cache.frame = frame.renderFrame();
+        cache.frame = frame.renderFrameAt(net.minecraft.Util.getMillis()); // 錨の補間はこの時刻に始め、描くときに時刻を進める
     }
 
     private static boolean renderTrackerBillboard(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, Camera camera, Minecraft mc, LivingEntity le, String screenKey, TrackerCache cache, TrackerTemplateConfig config) {

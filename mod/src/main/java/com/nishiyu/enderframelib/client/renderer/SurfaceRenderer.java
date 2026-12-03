@@ -53,7 +53,8 @@ public final class SurfaceRenderer {
         if (style.lodActive()) return drawLod(style.lodColor(), widthBlocks, heightBlocks, poseStack, buffer);
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null) return false;
-        RenderFrame frame = session.view().renderFrame(null, style.exclude(), Util.getMillis());
+        // 描く時刻はビューの時刻（錨の補間は論理の側がビューの時刻で始める。M3d-5）
+        RenderFrame frame = session.view().renderFrame(null, style.exclude(), session.view().nowMs());
         return paint(sessionId, frame, widthBlocks, heightBlocks, style, poseStack, buffer);
     }
 
