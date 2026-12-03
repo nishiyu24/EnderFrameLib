@@ -14,7 +14,7 @@ import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
-import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -69,7 +69,7 @@ public class InteractionPipelineTest {
                         + "<div id=\"modal\" style=\"position:absolute;left:0;top:0;width:200px;height:100px;background:#ffffff\"></div>"
                         + "</body></html>", "", 200, 100);
         DisplayScene scene = compiler.layoutDocument(doc, 200, 100, Map.of(), new ScrollState(), FontResolver.FALLBACK);
-        SceneHit hit = SceneHitTest.hitTest(scene, SceneHitTest.Context.of(DynamicSceneState.of(null, 200, 100)), 50, 25);
+        SceneHit hit = SceneHitTest.hitTest(scene, SceneHitTest.Context.of(PropertyTrees.of(null, 200, 100)), 50, 25);
         assertNotNull(hit, "ヒット結果が存在すること");
         assertEquals("modal", hit.baseId(), "前面の不透明要素が背後ボタンを遮蔽すること");
         assertNotEquals("btn", hit.baseId(), "背後のボタンには貫通しないこと");
@@ -85,7 +85,7 @@ public class InteractionPipelineTest {
                         + "<div id=\"overlay\" style=\"position:absolute;left:0;top:0;width:200px;height:100px;background:#ffffff;pointer-events:none\"></div>"
                         + "</body></html>", "", 200, 100);
         DisplayScene scene = compiler.layoutDocument(doc, 200, 100, Map.of(), new ScrollState(), FontResolver.FALLBACK);
-        SceneHit hit = SceneHitTest.hitTest(scene, SceneHitTest.Context.of(DynamicSceneState.of(null, 200, 100)), 50, 25);
+        SceneHit hit = SceneHitTest.hitTest(scene, SceneHitTest.Context.of(PropertyTrees.of(null, 200, 100)), 50, 25);
         assertNotNull(hit, "ヒット結果が存在すること");
         assertEquals("btn", hit.baseId(), "pointer-events: none により前面を透過してボタンにヒットすること");
     }

@@ -67,7 +67,7 @@ public class WebRecipeViewerBridge {
             return zones;
         }
 
-        SceneQuery.forEachElement(session.view().scene(), session.view().dynamicState(), loc -> {
+        SceneQuery.forEachElement(session.view().scene(), session.view().propertyTrees(), loc -> {
             if (!loc.anonymous() && !loc.displayNone() && loc.node() != null
                     && explicitExcludeIds.contains(loc.node().getId()) && loc.w() > 0 && loc.h() > 0) {
                 zones.add(screen.toScreenRect(Math.round(loc.x()), Math.round(loc.y()), Math.round(loc.w()), Math.round(loc.h())));
@@ -108,7 +108,7 @@ public class WebRecipeViewerBridge {
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null || session.view().rootNode() == null) return targets;
 
-        SceneQuery.forEachElement(session.view().scene(), session.view().dynamicState(), loc -> {
+        SceneQuery.forEachElement(session.view().scene(), session.view().propertyTrees(), loc -> {
             HtmlNode domNode = loc.node();
             if (loc.anonymous() || loc.displayNone() || domNode == null || loc.w() <= 0 || loc.h() <= 0) return;
 

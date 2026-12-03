@@ -10,7 +10,7 @@ import com.nishiyu.enderframelib.client.gui.desktop.LinuxDesktopScreen.DesktopWi
 import com.nishiyu.enderframelib.core.css.CssProperty;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
-import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
@@ -186,7 +186,7 @@ public class LinuxDesktopHtmlTest {
     @Test
     public void testOpenAppMenuItemsWinHitTestOverWindows() {
         Laid laid = layoutWithState("overview", true);
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(null, 854, 480));
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, 854, 480));
         List<TestBoxes.Box> menuItems = find(byId(laid.root(), "app-menu"), b -> b.node.hasClass("menu-item"));
         assertEquals(4, menuItems.size());
         for (TestBoxes.Box item : menuItems) {
@@ -208,7 +208,7 @@ public class LinuxDesktopHtmlTest {
     private record DisplayLayoutRect(DesktopLayout.Rect rect) {
         static DisplayLayoutRect of(DisplayScene scene, String id) {
             return new DisplayLayoutRect(DesktopLayout.Rect.of(
-                    com.nishiyu.enderframelib.core.paint.scene.SceneQuery.locateById(scene, DynamicSceneState.of(null, 854, 480), id),
+                    com.nishiyu.enderframelib.core.paint.scene.SceneQuery.locateById(scene, PropertyTrees.of(null, 854, 480), id),
                     com.nishiyu.enderframelib.core.paint.model.PaintOffsets.EMPTY, id));
         }
     }
