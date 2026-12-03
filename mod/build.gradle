@@ -42,17 +42,26 @@ neoForge {
     }
 
     runs {
+        // 普段の起動。計測の -P は読まない。IDE の「mod - Client」は Gradle が書く引数ファイル（build/moddev/clientRun*.txt）を
+        // 読むため、ここで -P を読むと最後にコマンドラインで渡した計測の設定（自動終了など）が IDE の起動にも残ってしまう
         client {
             client()
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-            // 計測用: -PefQuickPlay=<ワールド名> でそのワールドへ直接入る。-PefProfile で段ごとの計測を起動時から有効にする
-            // （30 秒ごとに FPS と表をログへ出す。InGameProfiler）
+        }
+
+        // 計測用の起動（:mod:runProfileClient、IDE では「mod - Client (Profile)」）。段ごとの計測を起動時から有効にし、
+        // 30 秒ごとに FPS と表をログへ出す（InGameProfiler）。引数ファイルは client と別なので、普段の起動には影響しない
+        profileClient {
+            client()
+            ideName = 'mod - Client (Profile)'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'enderframe.profile', 'true'
+            // -PefQuickPlay=<ワールド名> でそのワールドへ直接入る
             if (project.hasProperty('efQuickPlay')) {
                 programArguments.addAll '--quickPlaySingleplayer', project.property('efQuickPlay').toString()
             }
+            // -PefProfile=N なら N 回目の表（30 秒ごと）を出したところでゲームを閉じる（数字なしなら閉じない）
             if (project.hasProperty('efProfile')) {
-                systemProperty 'enderframe.profile', 'true'
-                // -PefProfile=N なら N 回目の表（30 秒ごと）を出したところでゲームを閉じる
                 def exitAfter = project.property('efProfile').toString()
                 if (exitAfter.isInteger()) systemProperty 'enderframe.profile.exitAfter', exitAfter
             }
