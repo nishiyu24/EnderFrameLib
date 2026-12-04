@@ -153,7 +153,7 @@ public final class ServerSync {
             if (mutationTarget != null && mutationTarget.ownership() == Ownership.CLIENT) continue;
 
             String targetId = mut.getTargetId();
-            boolean applied = mut.applyTo(root, session.view().interactionState()::markDirty);
+            boolean applied = mut.applyTo(root, session.view().interactionState()::invalidateNode);
             if (applied) {
                 anyChanged = true;
                 HtmlNode target = root.getNodeById(targetId);
