@@ -92,7 +92,7 @@ public class AnimationTestSiteParityTest {
     }
 
     private static boolean hasRuleForSelector(String selector) {
-        return doc.sheet.rules.stream().anyMatch(r -> r.selector != null && r.selector.trim().equals(selector));
+        return doc.sheet.rules().stream().anyMatch(r -> r.selector != null && r.selector.trim().equals(selector));
     }
 
     // =========================================================================
