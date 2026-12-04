@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.core.paint.CssAnimator;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.BoxDecorations;
@@ -57,11 +56,11 @@ public class EngineScrollClipRotationTest {
         ScrollState ss = new ScrollState();
         List<TestItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 400, 300, java.util.Map.of(), ss, FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
         TestItem a = items.stream().filter(i -> i.animDef() != null && !i.animDef().isEmpty()).findFirst().orElseThrow();
-        com.nishiyu.enderframelib.core.paint.AnimationStates anims = new com.nishiyu.enderframelib.core.paint.AnimationStates(); // 補間の状態の表（M4-2a。以前はセッションの名前で引く共有の表）
+        com.nishiyu.enderframelib.common.TestAnimator anims = new com.nishiyu.enderframelib.common.TestAnimator();
         long t0 = 1_000_000L;
-        assertEquals(0f, CssAnimator.getValuesAt(anims, a, t0).rot(), 0.01f);
-        assertEquals(90f, CssAnimator.getValuesAt(anims, a, t0 + 3000).rot(), 0.01f);
-        assertEquals(270f, CssAnimator.getValuesAt(anims, a, t0 + 9000).rot(), 0.01f);
+        assertEquals(0f, anims.valuesAt(a, t0).rot(), 0.01f);
+        assertEquals(90f, anims.valuesAt(a, t0 + 3000).rot(), 0.01f);
+        assertEquals(270f, anims.valuesAt(a, t0 + 9000).rot(), 0.01f);
     }
 
     private static TestBoxes.Box findScroller(TestBoxes.Box b) {

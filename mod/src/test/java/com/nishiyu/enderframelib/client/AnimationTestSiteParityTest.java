@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.common.TestBoxes;
 
 import com.nishiyu.enderframelib.core.paint.AnimatedValues;
 
-import com.nishiyu.enderframelib.core.paint.CssAnimator;
 import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -310,11 +309,11 @@ public class AnimationTestSiteParityTest {
                     .findFirst().orElse(null);
             assertNotNull(bounceItem, "kfBounceHop を持つ TestItem が存在すること");
 
-            com.nishiyu.enderframelib.core.paint.AnimationStates anims = new com.nishiyu.enderframelib.core.paint.AnimationStates(); // 補間の状態の表（M4-2a。以前はセッションの名前で引く共有の表）
+            com.nishiyu.enderframelib.common.TestAnimator anims = new com.nishiyu.enderframelib.common.TestAnimator();
             long start = 1_000_000L;
 
             // 0% 時点
-            AnimatedValues v0 = CssAnimator.getValuesAt(anims, bounceItem, start);
+            AnimatedValues v0 = anims.valuesAt(bounceItem, start);
             assertEquals(0.0f, v0.ty(), 0.1f, "0% 時点の translateY は 0px であること");
             assertEquals(1.15f, v0.sx(), 0.05f, "0% 時点の scaleX は 1.15 であること");
             assertEquals(0.85f, v0.sy(), 0.05f, "0% 時点の scaleY は 0.85 であること");
@@ -333,11 +332,11 @@ public class AnimationTestSiteParityTest {
                     "テキストの TestItem に親の color アニメーションが届いていること");
             assertEquals(1500, text.animDef().durationMs(), "kfTextFlash の 1.5s であること");
 
-            com.nishiyu.enderframelib.core.paint.AnimationStates anims = new com.nishiyu.enderframelib.core.paint.AnimationStates(); // 補間の状態の表（M4-2a。以前はセッションの名前で引く共有の表）
+            com.nishiyu.enderframelib.common.TestAnimator anims = new com.nishiyu.enderframelib.common.TestAnimator();
             long start = 1_000_000L;
-            int c0 = CssAnimator.getValuesAt(anims, text, start).color();
-            int c50 = CssAnimator.getValuesAt(anims, text, start + 750).color();
-            int c25 = CssAnimator.getValuesAt(anims, text, start + 375).color();
+            int c0 = anims.valuesAt(text, start).color();
+            int c50 = anims.valuesAt(text, start + 750).color();
+            int c25 = anims.valuesAt(text, start + 375).color();
 
             assertEquals(0x38bdf8, c0 & 0xFFFFFF, String.format("0%% は #38bdf8 (実際: #%06x)", c0 & 0xFFFFFF));
             assertEquals(0xf43f5e, c50 & 0xFFFFFF, String.format("50%% は #f43f5e (実際: #%06x)", c50 & 0xFFFFFF));
@@ -360,12 +359,12 @@ public class AnimationTestSiteParityTest {
                                 && Math.abs(i.x() - runner.x()) < 1 && Math.abs(i.y() - runner.y()) < 1)
                         .findFirst().orElse(null);
                 assertNotNull(item, lane + " のランナーに AnimationSpec が付いた TestItem があること");
-                com.nishiyu.enderframelib.core.paint.AnimationStates anims = new com.nishiyu.enderframelib.core.paint.AnimationStates(); // 補間の状態の表（M4-2a。以前はセッションの名前で引く共有の表）
+                com.nishiyu.enderframelib.common.TestAnimator anims = new com.nishiyu.enderframelib.common.TestAnimator();
                 long start = 1_000_000L;
-                float tx0 = CssAnimator.getValuesAt(anims, item, start).tx();
-                float txMid = CssAnimator.getValuesAt(anims, item, start + 500).tx();
-                float txEnd = CssAnimator.getValuesAt(anims, item, start + 2000).tx();
-                float txBack = CssAnimator.getValuesAt(anims, item, start + 3500).tx();
+                float tx0 = anims.valuesAt(item, start).tx();
+                float txMid = anims.valuesAt(item, start + 500).tx();
+                float txEnd = anims.valuesAt(item, start + 2000).tx();
+                float txBack = anims.valuesAt(item, start + 3500).tx();
 
                 assertEquals(0f, tx0, 0.5f, lane + " は開始時に左端 (0px) にあること");
                 assertTrue(txMid != tx0, lane + " は 0.5 秒後には動いていること");

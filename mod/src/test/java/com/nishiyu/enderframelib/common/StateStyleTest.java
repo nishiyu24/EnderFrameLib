@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
-import com.nishiyu.enderframelib.core.paint.CssAnimator;
 import com.nishiyu.enderframelib.core.css.StyleSheet.CascadeOrigin;
 import com.nishiyu.enderframelib.core.css.CssProperty;
 import com.nishiyu.enderframelib.core.css.model.EasingFunction;
@@ -46,7 +45,7 @@ import com.nishiyu.enderframelib.core.css.model.BorderStyle;
  *       {@code :checked}/{@code :disabled}/{@code :indeterminate}/{@code :open}、UA {@code !important} 優先</li>
  *   <li>F3-2: {@link InteractionState} による部分木再スタイル（{@code forceDirty}）、
  *       ペイント変更とレイアウト変更の判別、{@code :hover { padding }} による再レイアウト</li>
- *   <li>F3-3: {@link CssAnimator} の前値→次値汎用トランジション、{@code transition-property}、
+ *   <li>F3-3: 曲線（MotionCurve） の前値→次値汎用トランジション、{@code transition-property}、
  *       {@link EasingFunction}（{@code cubic-bezier}・既定 {@code ease}）、
  *       {@code @keyframes} の色・再生方向・fill-mode・反復回数・他チャネル非破壊</li>
  * </ul>
@@ -325,7 +324,7 @@ public class StateStyleTest {
 
     @Test
     public void testGeneralizedTransitionAndTransitionPropertyFiltering() {
-        com.nishiyu.enderframelib.core.paint.AnimationStates anims = new com.nishiyu.enderframelib.core.paint.AnimationStates(); // 補間の状態の表（M4-2a。以前はセッションの名前で引く共有の表）
+        com.nishiyu.enderframelib.common.TestAnimator anims = new com.nishiyu.enderframelib.common.TestAnimator();
 
         UiDocumentCompiler parser = new UiDocumentCompiler();
         Document doc = parser.parseDocument("""
@@ -354,7 +353,7 @@ public class StateStyleTest {
         assertNotNull(node1);
 
         long t0 = 1_000_000L;
-        AnimatedValues v0 = CssAnimator.getValuesAt(anims, node1, t0);
+        AnimatedValues v0 = anims.valuesAt(node1, t0);
         assertEquals(1.0f, v0.opacity(), 1e-4f);
         assertEquals(0.0f, v0.tx(), 1e-4f);
 
@@ -367,8 +366,8 @@ public class StateStyleTest {
 
         // t0 + 100ms（200ms の半分）で評価:
         // transition-property: opacity なので opacity は 0.6 に補間され、transform (tx) は即座に 40px にスナップする
-        CssAnimator.getValuesAt(anims, node2, t0);
-        AnimatedValues vMid = CssAnimator.getValuesAt(anims, node2, t0 + 100L);
+        anims.valuesAt(node2, t0);
+        AnimatedValues vMid = anims.valuesAt(node2, t0 + 100L);
         assertEquals(0.6f, vMid.opacity(), 1e-3f, "transition-property に含まれる opacity は中間値に補間される");
         assertEquals(40.0f, vMid.tx(), 1e-3f, "transition-property に含まれない transform は即座に目標値へスナップする");
 
@@ -376,7 +375,7 @@ public class StateStyleTest {
 
     @Test
     public void testKeyframesColorDirectionFillModeAndNonOverwritingTransition() {
-        com.nishiyu.enderframelib.core.paint.AnimationStates anims = new com.nishiyu.enderframelib.core.paint.AnimationStates(); // 補間の状態の表（M4-2a。以前はセッションの名前で引く共有の表）
+        com.nishiyu.enderframelib.common.TestAnimator anims = new com.nishiyu.enderframelib.common.TestAnimator();
 
         UiDocumentCompiler parser = new UiDocumentCompiler();
         Document doc = parser.parseDocument("""
@@ -406,7 +405,7 @@ public class StateStyleTest {
         assertNotNull(actor1);
 
         long t0 = 2_000_000L;
-        CssAnimator.getValuesAt(anims, actor1, t0);
+        anims.valuesAt(actor1, t0);
 
         // ホバーを発生させ、opacity のトランジションと @keyframes slideX が同時に走る状態にする
         state.setHoveredNode(doc.root.getElementById("actor"));
@@ -415,13 +414,13 @@ public class StateStyleTest {
         TestItem actor2 = findElementById(els2, "actor");
         assertNotNull(actor2);
 
-        CssAnimator.getValuesAt(anims, actor2, t0);
-        AnimatedValues vMid = CssAnimator.getValuesAt(anims, actor2, t0 + 100L);
+        anims.valuesAt(actor2, t0);
+        AnimatedValues vMid = anims.valuesAt(actor2, t0 + 100L);
         assertEquals(50.0f, vMid.tx(), 1e-2f, "@keyframes の translateX が 50% 進行している");
         assertEquals(0.5f, vMid.opacity(), 1e-2f, "@keyframes が触っていない opacity のトランジションが潰されない");
 
         // 200ms 経過後も forwards により tx=100px が保持される
-        AnimatedValues vEnd = CssAnimator.getValuesAt(anims, actor2, t0 + 300L);
+        AnimatedValues vEnd = anims.valuesAt(actor2, t0 + 300L);
         assertEquals(100.0f, vEnd.tx(), 1e-2f, "animation-fill-mode: forwards により終了後も最終フレームの値が維持される");
         assertEquals(0.0f, vEnd.opacity(), 1e-2f);
 
@@ -429,7 +428,7 @@ public class StateStyleTest {
 
     @Test
     public void testKeyframesBackgroundColorOnBlockElement() {
-        com.nishiyu.enderframelib.core.paint.AnimationStates anims = new com.nishiyu.enderframelib.core.paint.AnimationStates(); // 補間の状態の表（M4-2a。以前はセッションの名前で引く共有の表）
+        com.nishiyu.enderframelib.common.TestAnimator anims = new com.nishiyu.enderframelib.common.TestAnimator();
 
         UiDocumentCompiler parser = new UiDocumentCompiler();
         Document doc = parser.parseDocument("""
@@ -458,13 +457,13 @@ public class StateStyleTest {
         assertNotNull(bgEl, "背景アニメーションがある場合は背景要素が出力される");
 
         long t0 = 3_000_000L;
-        CssAnimator.getValuesAt(anims, bgEl, t0);
-        AnimatedValues vHalf = CssAnimator.getValuesAt(anims, bgEl, t0 + 50L);
+        anims.valuesAt(bgEl, t0);
+        AnimatedValues vHalf = anims.valuesAt(bgEl, t0 + 50L);
         int rHalf = (vHalf.bgColor() >>> 16) & 0xFF;
         assertTrue(rHalf >= 120 && rHalf <= 135, "50ms 時点で背景色が中間グレー付近に補間される: " + rHalf);
 
         // alternate の 2 周目 (t0 + 175ms = 2周目の75% → 逆再生で 25%)
-        AnimatedValues vAlt = CssAnimator.getValuesAt(anims, bgEl, t0 + 175L);
+        AnimatedValues vAlt = anims.valuesAt(bgEl, t0 + 175L);
         int rAlt = (vAlt.bgColor() >>> 16) & 0xFF;
         assertTrue(rAlt >= 55 && rAlt <= 75, "alternate の 2 周目後半は逆方向に補間される: " + rAlt);
 
@@ -472,7 +471,7 @@ public class StateStyleTest {
 
     @Test
     public void testAnimationDelayAndBackwardsFillMode() {
-        com.nishiyu.enderframelib.core.paint.AnimationStates anims = new com.nishiyu.enderframelib.core.paint.AnimationStates(); // 補間の状態の表（M4-2a。以前はセッションの名前で引く共有の表）
+        com.nishiyu.enderframelib.common.TestAnimator anims = new com.nishiyu.enderframelib.common.TestAnimator();
 
         UiDocumentCompiler parser = new UiDocumentCompiler();
         Document doc = parser.parseDocument("""
@@ -508,24 +507,24 @@ public class StateStyleTest {
 
         long t0 = 4_000_000L;
         // t0 でアニメーション開始時刻を確定
-        CssAnimator.getValuesAt(anims, elBackwards, t0);
-        CssAnimator.getValuesAt(anims, elNone, t0);
+        anims.valuesAt(elBackwards, t0);
+        anims.valuesAt(elNone, t0);
 
         // 遅延中 (t0 + 40ms) の評価
-        AnimatedValues vBackwardsDelay = CssAnimator.getValuesAt(anims, elBackwards, t0 + 40L);
-        AnimatedValues vNoneDelay = CssAnimator.getValuesAt(anims, elNone, t0 + 40L);
+        AnimatedValues vBackwardsDelay = anims.valuesAt(elBackwards, t0 + 40L);
+        AnimatedValues vNoneDelay = anims.valuesAt(elNone, t0 + 40L);
 
         assertEquals(50.0f, vBackwardsDelay.tx(), 1e-2f, "backwards は delay 中に 0% キーフレーム (50px) を適用する");
         assertEquals(0.0f, vNoneDelay.tx(), 1e-2f, "none は delay 中に基底スタイル (0px) を維持する");
 
         // アニメーション中 (t0 + 150ms: 遅延 100ms + 50ms 経過 = 50%) の評価
-        AnimatedValues vMid = CssAnimator.getValuesAt(anims, elBackwards, t0 + 150L);
+        AnimatedValues vMid = anims.valuesAt(elBackwards, t0 + 150L);
 
         assertEquals(100.0f, vMid.tx(), 1e-2f, "進行度 50% で 50px と 150px の中間値 100px になる");
 
         // アニメーション終了後 (t0 + 250ms)
         // backwards 単独では終了後に forwards が無いため、基底スタイル (0px) に戻る
-        AnimatedValues vAfter = CssAnimator.getValuesAt(anims, elBackwards, t0 + 250L);
+        AnimatedValues vAfter = anims.valuesAt(elBackwards, t0 + 250L);
         assertEquals(0.0f, vAfter.tx(), 1e-2f, "forwards 指定が無いため終了後は基底スタイル (0px) に戻る");
 
     }

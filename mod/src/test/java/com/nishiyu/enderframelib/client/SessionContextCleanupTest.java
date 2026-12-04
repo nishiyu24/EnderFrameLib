@@ -4,7 +4,6 @@ import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.UiPubSub;
 import com.nishiyu.enderframelib.common.UiTimers;
-import com.nishiyu.enderframelib.core.paint.CssAnimator;
 import com.nishiyu.enderframelib.core.css.model.ElementState;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
@@ -69,7 +68,6 @@ public class SessionContextCleanupTest {
         session.input().activateInput("target_input", "target"); // 編集中の入力欄（MOD だけの状態。閉じたらビューのフックで捨てる。M4-4a）
         session.input().textSelection().startSelection("target", 1);
         assertEquals("target", session.input().activeInputBaseId());
-        CssAnimator.stateFor(session.view().cssAnimations(), item, 0L);
         session.canvases().put("target", new Canvas2DContext());
         session.scenes().put("target", new WebSceneContext());
 
@@ -125,7 +123,7 @@ public class SessionContextCleanupTest {
         assertTrue(TestItems.of(session.view()).isEmpty());
         assertTrue(!session.view().hasFrame(), "閉じたセッションには描くフレームが無い");
         assertEquals(com.nishiyu.enderframelib.common.EngineView.InvalidationLevel.NONE, session.view().invalidationLevel());
-        assertTrue(session.view().cssAnimations().isEmpty());
+        assertEquals(0, session.view().motionCurveCount());
         assertTrue(session.canvases().isEmpty());
         assertTrue(session.scenes().isEmpty());
         assertTrue(session.input().textEdit().version() > editVersion, "テキスト欄の編集の状態を捨てる");

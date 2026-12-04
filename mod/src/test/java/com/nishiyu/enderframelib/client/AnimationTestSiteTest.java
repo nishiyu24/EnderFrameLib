@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.common.TestBoxes;
 
 import com.nishiyu.enderframelib.core.paint.AnimatedValues;
 
-import com.nishiyu.enderframelib.core.paint.CssAnimator;
 import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
@@ -93,13 +92,13 @@ public class AnimationTestSiteTest {
         assertTrue(hasColor, "CH_COLOR を含むアニメーション要素が存在すること");
         assertTrue(hasBgColor, "CH_BG_COLOR を含むアニメーション要素が存在すること");
 
-        // CssAnimator による補間値の計算が例外なく動作すること
-        com.nishiyu.enderframelib.core.paint.AnimationStates anims = new com.nishiyu.enderframelib.core.paint.AnimationStates(); // 補間の状態の表（M4-2a。以前はセッションの名前で引く共有の表）
+        // 曲線による補間値の計算が例外なく動作すること
+        com.nishiyu.enderframelib.common.TestAnimator anims = new com.nishiyu.enderframelib.common.TestAnimator();
         long now = 100_000L;
         for (TestItem el : animatedItems) {
-            AnimatedValues v0 = CssAnimator.getValuesAt(anims, el, now);
+            AnimatedValues v0 = anims.valuesAt(el, now);
             assertNotNull(v0);
-            AnimatedValues vMid = CssAnimator.getValuesAt(anims, el, now + 500L);
+            AnimatedValues vMid = anims.valuesAt(el, now + 500L);
             assertNotNull(vMid);
         }
     }
