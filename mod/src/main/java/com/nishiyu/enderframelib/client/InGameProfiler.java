@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.client;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.core.diag.StageProfiler;
+import com.nishiyu.enderframelib.core.diag.PipelineStage;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -29,7 +30,30 @@ public final class InGameProfiler {
     private static int reports;
     private static final int EXIT_AFTER = Integer.getInteger("enderframe.profile.exitAfter", 0);
 
+    /** 今のフレームの初めの論理の側への受け渡しにかかった時間と、そのときの面の段の合計（{@link #frame}）。 */
+    private static long frameStartNs;
+    private static long surfaceAtFrameStart;
+
     private InGameProfiler() {}
+
+    /**
+     * 1 フレームの論理の側への受け渡し（{@code beginFrame}）を測って動かし、前のフレームの描画スレッドの UI の時間（前の受け渡し ＋ その後に
+     * 面を描いた時間）を {@link PipelineStage#HOST_UI_FRAME} に記録する（M3f-9b。無効なら測らずに動かすだけ）。
+     */
+    public static void frame(Runnable beginFrame) {
+        if (!StageProfiler.enabled()) {
+            beginFrame.run();
+            return;
+        }
+        long surface = StageProfiler.totalNanos(PipelineStage.SURFACE);
+        if (surfaceAtFrameStart > 0 || frameStartNs > 0) {
+            StageProfiler.record(PipelineStage.HOST_UI_FRAME, frameStartNs + Math.max(0, surface - surfaceAtFrameStart));
+        }
+        long t0 = System.nanoTime();
+        beginFrame.run();
+        frameStartNs = System.nanoTime() - t0;
+        surfaceAtFrameStart = StageProfiler.totalNanos(PipelineStage.SURFACE);
+    }
 
     public static void init() {
         if (Boolean.getBoolean("enderframe.profile")) StageProfiler.enable(true);

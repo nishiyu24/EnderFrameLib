@@ -74,10 +74,18 @@ import com.nishiyu.enderframelib.client.renderer.Surfaces;
 public class EnderFrameClientInit {
 
     public static void init(IEventBus modEventBus) {
+        // セッションの論理（DOM・タイマー・入力の振り分け・組み立て）は共有のワーカーで動かし、Minecraft の描画スレッドは確定したフレームを
+        // 描くだけにする。論理の側から Minecraft に触る仕事は Minecraft のスレッドへ戻す（すでにその上ならその場で。M3f-9b・決定 CE）
+        ClientLogicThreads.use(ClientLogicThreads.workers(2));
+        ClientLogicThreads.useGame(task -> {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc == null || mc.isSameThread()) task.run();
+            else mc.execute(task);
+        });
         com.nishiyu.enderframelib.client.gui.WorldSurfaceInput.register(); // 世界に貼った面へのマウスの入力（M4-6a。以前はセッションの操作の静的な初期化）
         // 1 フレームの論理の側（テンプレート変数・描画キュー）を描画の前に 1 回（M4-6b。描画のコードは不変のフレームを読むだけ）
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
-                (net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> ClientWebManager.beginFrame());
+                (net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> com.nishiyu.enderframelib.client.InGameProfiler.frame(ClientWebManager::beginFrame));
         modEventBus.addListener((RegisterClientReloadListenersEvent event) -> {
             event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
                 WebFontManager.clearCache();

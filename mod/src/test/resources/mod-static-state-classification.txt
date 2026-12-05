@@ -17,6 +17,8 @@ client/ClientScreenInteractionManager.java#serverActionSender | HOST_CONFIG | �
 client/ClientScreenInteractionManager.java#uiActionSender | HOST_CONFIG | パケットを送る口（テストが差し替える）
 client/ClientWebManager.java#SESSIONS | CLIENT_STATE | クライアントのセッションの登録簿（フレームの頼みはセッションの欄）
 client/HudBindings.java#pendingSubscriptionSync | CLIENT_STATE | クライアントの HUD の購読を送り直す頼み（HUD はクライアントに 1 つ）
+client/InGameProfiler.java#frameStartNs | DIAGNOSTIC | 計測: 今のフレームの初めの受け渡しの時間（描画スレッドだけが読み書き。M3f-9b）
+client/InGameProfiler.java#surfaceAtFrameStart | DIAGNOSTIC | 計測: フレームの初めの面の段の合計（描画スレッドだけが読み書き。M3f-9b）
 client/InGameProfiler.java#reports | DIAGNOSTIC | 計測の出力の数
 client/InGameProfiler.java#ticks | DIAGNOSTIC | 計測の間隔の数
 client/McFontResolver.java#GENERATION | PROCESS_RESOURCE | 書体の登録の世代（外の資源の世代。決定 CA。面ごとに描いた世代と比べる）

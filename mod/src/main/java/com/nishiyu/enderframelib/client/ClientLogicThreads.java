@@ -30,6 +30,19 @@ public final class ClientLogicThreads {
         executor = Objects.requireNonNull(e, "executor");
     }
 
+    /**
+     * ゲームの既定の実行器: 名前 {@code enderframe-logic-N} のデーモンのワーカー {@code threads} 本を全てのセッションで分ける（セッションの仕事は
+     * セッションごとに 1 つずつ順に動く）。
+     */
+    public static Executor workers(int threads) {
+        java.util.concurrent.atomic.AtomicInteger made = new java.util.concurrent.atomic.AtomicInteger();
+        return java.util.concurrent.Executors.newFixedThreadPool(threads, r -> {
+            Thread t = new Thread(r, "enderframe-logic-" + made.incrementAndGet());
+            t.setDaemon(true);
+            return t;
+        });
+    }
+
     /** 論理の側から Minecraft に触る仕事を Minecraft のスレッドで動かす（決定 CE ④。論理のスレッドは Minecraft の状態を触らない）。 */
     public static void toGame(Runnable task) {
         game.execute(task);
