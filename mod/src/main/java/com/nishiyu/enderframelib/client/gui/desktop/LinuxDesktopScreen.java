@@ -322,8 +322,8 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
 
     /** DOM 上の位置との差を、ウィンドウの描画上の平行移動として掛ける。 */
     private void updateDragPaintOffset(DesktopWindowManager.WindowState win) {
-        SessionContext session = ClientWebManager.getSession(this.sessionId);
-        if (session != null) session.view().setPaintOffset("win-" + win.id, win.x - dragDomX, win.y - dragDomY);
+        float dx = win.x - dragDomX, dy = win.y - dragDomY; // ビューへは論理のスレッドで（M3f-9b）
+        onView(view -> view.setPaintOffset("win-" + win.id, dx, dy));
     }
 
     /** 吸着先のプレビュー枠。吸着先が変わったときだけ DOM を変える。 */
@@ -360,8 +360,7 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
             windowManager.tile(id, (int) r.x(), (int) r.y(), (int) r.width(), (int) r.height());
         }
 
-        SessionContext session = ClientWebManager.getSession(this.sessionId);
-        if (session != null) session.view().clearPaintOffset("win-" + id);
+        onView(view -> view.clearPaintOffset("win-" + id));
         syncAllStates();
     }
 
@@ -370,8 +369,8 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
      * 位置はシーンから引く（M3b-4c-2b-1 で表示項目の列から引く {@code nodeItemAbsolute} を削除した）。
      */
     private DesktopLayout.Rect elementRect(String elementId) {
-        SessionContext session = ClientWebManager.getSession(this.sessionId);
-        return session != null ? DesktopLayout.Rect.of(session.view().locate(elementId), session.view().paintOffsets(), elementId) : null;
+        com.nishiyu.enderframelib.client.SessionFrame f = committedFrame(); // 確定したフレームの位置（M3f-9b）
+        return f != null ? DesktopLayout.Rect.of(f.locate(elementId), f.frame().offsets(), elementId) : null;
     }
 
     @Override

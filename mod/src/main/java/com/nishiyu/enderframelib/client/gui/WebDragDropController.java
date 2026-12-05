@@ -12,8 +12,8 @@ public class WebDragDropController {
         void onDrop(String draggedId, String dropTargetId, String dropAction);
     }
 
-    private String draggingElementId = "";
-    private String draggingLabel = "";
+    private volatile String draggingElementId = "";
+    private volatile String draggingLabel = "";
 
     public boolean isDragging() { return !draggingElementId.isEmpty(); }
     public String draggingElementId() { return draggingElementId; }

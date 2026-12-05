@@ -296,8 +296,7 @@ final class ScreenPointer implements SessionInput.Host {
             SceneHit dragHit = session.view().hitTest(webX, webY);
             if (dragHit != null && dragHit.text() != null) {
                 if (sel.anchorNodeId().equals(dragHit.baseId())) {
-                    Font font = Minecraft.getInstance().font;
-                    int offset = estimateCharOffset(dragHit, font, dragHit.localX());
+                    int offset = estimateCharOffset(dragHit, gestureFont, dragHit.localX()); // 押したときの画面の書体
                     sel.updateWithinNode(sel.anchorNodeId(), offset, dragHit.text());
                     return true;
                 }
@@ -331,10 +330,11 @@ final class ScreenPointer implements SessionInput.Host {
         d.dragDropControllerInternal().handleRelease(d.sessionId(), webX, webY, onWebDrop);
     }
 
-    boolean handleMouseScrolled(double webX, double webY, double scrollX, double scrollY) {
+    /** {@code modifiers}: Minecraft のスレッドで読んだ修飾キー（{@link ScreenKeyboard#hostModifiers}）。 */
+    boolean handleMouseScrolled(double webX, double webY, double scrollX, double scrollY, int modifiers) {
         SessionContext session = ClientWebManager.getSession(d.sessionId());
         if (session == null) return false;
-        return session.input().scroll(webX, webY, scrollX, scrollY,
-                ScreenKeyboard.safeHasControlDown(), ScreenKeyboard.safeHasShiftDown(), ScreenKeyboard.safeHasAltDown(), this);
+        return session.input().scroll(webX, webY, scrollX, scrollY, (modifiers & org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL) != 0,
+                (modifiers & org.lwjgl.glfw.GLFW.GLFW_MOD_SHIFT) != 0, (modifiers & org.lwjgl.glfw.GLFW.GLFW_MOD_ALT) != 0, this);
     }
 }

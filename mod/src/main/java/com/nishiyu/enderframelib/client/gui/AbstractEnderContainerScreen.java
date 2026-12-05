@@ -190,11 +190,17 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     /** 読み込み済みの文書があれば大きさだけを変えて true。無ければ false（通常の読み込みに任せる）。 */
     private boolean resizeWebUI() {
         SessionContext session = ClientWebManager.getSession(this.sessionId);
-        if (session == null || session.view().document() == null) return false;
+        if (session == null) return false;
         updateViewportTransform();
-        session.requestResize(this.virtualWidth, this.virtualHeight);
-        syncVanillaSlotsToDom();
-        return true;
+        int w = this.virtualWidth, h = this.virtualHeight;
+        // 文書の有無は論理のスレッドで見る（すぐ答えられなければ、確定したフレームがあれば読み込み済みとみなす。M3f-9b）
+        boolean resized = session.answer(() -> {
+            if (session.view().document() == null) return false;
+            session.requestResize(w, h);
+            return true;
+        }, () -> session.frame() != null);
+        if (resized) syncVanillaSlotsToDom();
+        return resized;
     }
 
     public void reloadWebUI() {
@@ -210,18 +216,20 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         if (this.templateId != null && !this.templateId.isEmpty()) {
             this.isLocalHtmlSession = true;
             SessionContext session = ClientWebManager.getOrCreateSession(this.sessionId);
-            session.sync().setServerManaged(false);
-            session.sync().setHeadlessState(true);
-
-            if (forceReload || session.view().document() == null) {
-                com.nishiyu.enderframelib.client.template.ParsedTemplate template = ClientTemplateManager.getTemplate(this.templateId);
+            String templateId = this.templateId;
+            int w = this.virtualWidth, h = this.virtualHeight;
+            session.post(() -> { // 文書を組むのはセッションの論理のスレッド（M3f-9b）
+                session.sync().setServerManaged(false);
+                session.sync().setHeadlessState(true);
+                if (!forceReload && session.view().document() != null) return;
+                com.nishiyu.enderframelib.client.template.ParsedTemplate template = ClientTemplateManager.getTemplate(templateId);
                 if (template != null) {
-                    com.nishiyu.enderframelib.common.Document doc = template.instantiate(this.virtualWidth, this.virtualHeight);
-                    session.loadTemplateDocument(doc, this.virtualWidth, this.virtualHeight);
+                    com.nishiyu.enderframelib.common.Document doc = template.instantiate(w, h);
+                    session.loadTemplateDocument(doc, w, h);
                 } else {
-                    EnderFrameLib.LOGGER.warn("Template not found for templateId: {}", this.templateId);
+                    EnderFrameLib.LOGGER.warn("Template not found for templateId: {}", templateId);
                 }
-            }
+            });
         } else {
             this.isLocalHtmlSession = ClientWebManager.initOrBindSession(
                     this.sessionId,
@@ -270,10 +278,11 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         }
         if (!idStr.isEmpty()) {
             SessionContext session = ClientWebManager.getSession(sessionId);
-            HtmlNode node = session != null ? session.view().findNode(elementId) : null;
-            if (node != null && node.hasAttribute("data-model")) {
-                this.state.set(node.getAttribute("data-model").trim(), idStr);
-            }
+            String item = idStr;
+            if (session != null) session.onLogic(() -> { // 要素の data-model は論理のスレッドで読む（M3f-9b）
+                HtmlNode node = session.view().findNode(elementId);
+                if (node != null && node.hasAttribute("data-model")) this.state.set(node.getAttribute("data-model").trim(), item);
+            });
             sendServerAction("ghost_drop:" + elementId, idStr);
             onWebGhostDrop(elementId, ingredient, idStr);
         }
@@ -303,32 +312,46 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         this.offsetY = this.uiSupport.getOffsetY();
     }
 
+    /** 論理のスレッドが最後に決めた、スロットの番号ごとの位置（{x, y}。見えない枠は null）。 */
+    private volatile Map<Integer, int[]> slotPlacements = Map.of();
+
+    /**
+     * バニラのスロットを DOM の枠（{@code data-slot}）の位置へ置く。枠を探して位置を決めるのは論理のスレッド（DOM と箱を読む）で、ここ
+     * （Minecraft のスレッド）は決まった位置をスロットへ書くだけ（すぐ答えられなければ前に決めた位置。M3f-9b）。
+     */
     protected void syncVanillaSlotsToDom() {
         if (this.menu == null || this.menu.slots.isEmpty()) return;
         SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode vRoot = session != null ? session.view().rootNode() : null;
-        if (vRoot == null) return;
+        if (session == null) return;
+        int count = this.menu.slots.size();
+        Map<Integer, int[]> placements = session.answer(() -> slotPlacements = slotPlacements(session, count), () -> slotPlacements);
+        for (Map.Entry<Integer, int[]> entry : placements.entrySet()) {
+            Slot slot = this.menu.slots.get(entry.getKey());
+            int[] at = entry.getValue();
+            if (at != null) setSlotPosition(slot, at[0], at[1]);
+            else setSlotPosition(slot, -10000, -10000);
+        }
+    }
 
+    /** 枠の位置を決める（論理のスレッド。番号が {@code count} の外の枠は無視する）。 */
+    private Map<Integer, int[]> slotPlacements(SessionContext session, int count) {
+        HtmlNode vRoot = session.view().rootNode();
+        if (vRoot == null) return Map.of();
         Map<Integer, HtmlNode> slotNodes = new HashMap<>();
         collectSlotNodesRecursive(vRoot, slotNodes);
-        if (slotNodes.isEmpty()) return;
-
+        Map<Integer, int[]> out = new HashMap<>();
         for (Map.Entry<Integer, HtmlNode> entry : slotNodes.entrySet()) {
             int slotIdx = entry.getKey();
-            if (slotIdx < 0 || slotIdx >= this.menu.slots.size()) continue;
-
-            Slot slot = this.menu.slots.get(slotIdx);
+            if (slotIdx < 0 || slotIdx >= count) continue;
             HtmlNode node = entry.getValue();
             com.nishiyu.enderframelib.core.paint.scene.SceneLocation anchor = session.view().locate(node);
-
             if (anchor != null && anchor.w() > 0 && anchor.h() > 0 && isNodeVisibleInDom(node)) {
-                int targetX = Math.round(anchor.x() + (anchor.w() - 16.0f) / 2.0f);
-                int targetY = Math.round(anchor.y() + (anchor.h() - 16.0f) / 2.0f);
-                setSlotPosition(slot, targetX, targetY);
+                out.put(slotIdx, new int[]{Math.round(anchor.x() + (anchor.w() - 16.0f) / 2.0f), Math.round(anchor.y() + (anchor.h() - 16.0f) / 2.0f)});
             } else {
-                setSlotPosition(slot, -10000, -10000);
+                out.put(slotIdx, null);
             }
         }
+        return out;
     }
 
     private void collectSlotNodesRecursive(HtmlNode node, Map<Integer, HtmlNode> out) {

@@ -361,7 +361,7 @@ public class EnderFrameClientInit {
             // 同じインスタンスを開き直すと、ストアは前の値を覚えたまま。値が同じでも、新しい文書に当て直す
             store.markAllDirty();
             if (initialState != null && !initialState.isEmpty()) applyCompoundTagToStore(store, initialState);
-            store.syncToDom();
+            store.applyToDom();
             if (surface) return;
             int w = session.view().rootW(), h = session.view().rootH();
             ClientLogicThreads.toGame(() -> openTemplateScreen(instanceId, w, h)); // 画面を開くのは Minecraft のスレッド
@@ -400,7 +400,7 @@ public class EnderFrameClientInit {
         session.post(() -> { // 状態の差分を DOM へ写すのはセッションの論理のスレッド（M3f-9b）
             ReactiveStateStore store = session.stateStore();
             applyCompoundTagToStore(store, deltas);
-            store.syncToDom();
+            store.applyToDom();
         });
     }
 

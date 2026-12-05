@@ -23,12 +23,11 @@ public class WebViewport {
     }
 
     public void update(int screenW, int screenH, int currentVirtualW, int currentVirtualH,
-                       boolean fullscreenResponsive, float marginRatio, String sessionId) {
+                       boolean fullscreenResponsive, float marginRatio, SessionContext session) {
         int targetW = currentVirtualW;
         int targetH = currentVirtualH;
 
         double guiScale = guiScale();
-        SessionContext session = ClientWebManager.getSession(sessionId);
         if (fullscreenResponsive) {
             // ブラウザと同じく、ビューポート（CSS px）= 実ピクセル ÷ デバイスピクセル比（OS の拡大率 × ズーム）。
             // 以前は 854×480 を下限にした固定の大きさを画面いっぱいに引き伸ばしていた
@@ -42,14 +41,18 @@ public class WebViewport {
         float scaleX = (screenW * marginRatio) / Math.max(1, targetW);
         float scaleY = (screenH * marginRatio) / Math.max(1, targetH);
         float scale = Math.min(scaleX, scaleY);
-        if (session != null && session.view().document() != null) {
-            // 1 CSS px が実際に何ピクセルで描かれるか（@media (resolution) の値）
-            session.view().setDevicePixelRatio((float) (scale * guiScale));
-            if (fullscreenResponsive && (currentVirtualW != targetW || currentVirtualH != targetH)) {
+        if (session != null) {
+            float dpr = (float) (scale * guiScale);
+            boolean resize = fullscreenResponsive && (currentVirtualW != targetW || currentVirtualH != targetH);
+            int w = targetW, h = targetH;
+            session.post(() -> { // ビューへ渡すのは論理のスレッド（M3f-9b）
+                if (session.view().document() == null) return;
+                // 1 CSS px が実際に何ピクセルで描かれるか（@media (resolution) の値）
+                session.view().setDevicePixelRatio(dpr);
                 // その場で作り直さず予約だけする。ウィンドウをつかんで広げている間は毎フレーム大きさが変わるので、
                 // 描画キューが 1 フレーム 1 回にまとめ、重い文書では間引いて反映する
-                session.requestResize(targetW, targetH);
-            }
+                if (resize) session.requestResize(w, h);
+            });
         }
 
         this.virtualWidth = targetW;

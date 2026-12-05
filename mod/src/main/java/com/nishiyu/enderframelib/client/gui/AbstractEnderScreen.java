@@ -159,12 +159,29 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
     }
 
     /** 読み込み済みの文書があれば大きさだけを変えて true。無ければ false（通常の読み込みに任せる）。 */
+    /** セッションのビューに論理のスレッドで当たる（セッションが無ければ何もしない。M3f-9b）。 */
+    protected void onView(java.util.function.Consumer<com.nishiyu.enderframelib.common.EngineView> task) {
+        SessionContext session = ClientWebManager.getSession(this.sessionId);
+        if (session != null) session.onLogic(() -> task.accept(session.view()));
+    }
+
+    /** セッションが確定したフレーム（描画の側・Minecraft のスレッドが読む。セッションが無ければ null。M3f-9b）。 */
+    protected com.nishiyu.enderframelib.client.SessionFrame committedFrame() {
+        SessionContext session = ClientWebManager.getSession(this.sessionId);
+        return session != null ? session.frame() : null;
+    }
+
     private boolean resizeWebUI() {
         SessionContext session = ClientWebManager.getSession(this.sessionId);
-        if (session == null || session.view().document() == null) return false;
+        if (session == null) return false;
         updateViewportTransform();
-        session.requestResize(this.virtualWidth, this.virtualHeight);
-        return true;
+        int w = this.virtualWidth, h = this.virtualHeight;
+        // 文書の有無は論理のスレッドで見る（すぐ答えられなければ、確定したフレームがあれば読み込み済みとみなす。M3f-9b）
+        return session.answer(() -> {
+            if (session.view().document() == null) return false;
+            session.requestResize(w, h);
+            return true;
+        }, () -> session.frame() != null);
     }
 
     private void notifyInputChanged(String baseId, String newText) {

@@ -134,11 +134,11 @@ public final class WorldSurfaceInput {
                     SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
                     String baseId = clickedHit.baseId();
                     String renderId = ElementTraits.isTextarea(clickedNode.tag) ? baseId + "_textarea" : baseId + "_input";
-                    session.input().activateInput(renderId, baseId);
+                    session.onLogic(() -> session.input().activateInput(renderId, baseId)); // 入力の状態は論理のスレッド（M3f-9b）
                     openInputScreen(sessionId, clickedHit, hit.masterPos());
                 } else {
                     SessionContext session = ClientWebManager.getSession(sessionId);
-                    if (session != null) session.input().setActiveInputId("");
+                    if (session != null) session.onLogic(() -> session.input().setActiveInputId(""));
                 }
             } else if (isMouseDown) {
                 handleDrag(sessionId, hit.pixelX(), hit.pixelY());

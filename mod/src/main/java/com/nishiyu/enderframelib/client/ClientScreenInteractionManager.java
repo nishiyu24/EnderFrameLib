@@ -88,9 +88,10 @@ public class ClientScreenInteractionManager {
         return false;
     }
     public static void setServerActionSender(Consumer<WebActionC2SPacket> sender) { serverActionSender = sender != null ? sender : PacketDistributor::sendToServer; }
-    public static void sendToServer(WebActionC2SPacket packet) { serverActionSender.accept(packet); }
+    /** 送るのは Minecraft のスレッド（論理のスレッドからも呼ばれる。M3f-9b。決定 CE ④）。 */
+    public static void sendToServer(WebActionC2SPacket packet) { ClientLogicThreads.toGame(() -> serverActionSender.accept(packet)); }
     public static void setUiActionSender(Consumer<UiActionC2SPacket> sender) { uiActionSender = sender != null ? sender : PacketDistributor::sendToServer; }
-    public static void sendToServer(UiActionC2SPacket packet) { uiActionSender.accept(packet); }
+    public static void sendToServer(UiActionC2SPacket packet) { ClientLogicThreads.toGame(() -> uiActionSender.accept(packet)); }
     /**
      * ボタンクリックなどの対話時に Minecraft の既定 UI 効果音（クリック音など）を再生するかどうかを設定する。
      *
@@ -136,7 +137,8 @@ public class ClientScreenInteractionManager {
             try {
                 SoundEvent se = BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.parse(soundId));
                 if (se != null) {
-                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(se, pitch));
+                    float p = pitch;
+                    playUiSound(() -> se, p);
                     return;
                 }
             } catch (Exception ignored) {}
@@ -148,9 +150,18 @@ public class ClientScreenInteractionManager {
             boolean isToggle = "input".equalsIgnoreCase(tag) && ("checkbox".equalsIgnoreCase(values.attr("type")) || "radio".equalsIgnoreCase(values.attr("type")));
             boolean isInteractive = ElementTraits.isButton(tag) || isToggle || ElementTraits.isSelect(tag) || values.has("onclick");
             if (isInteractive) {
-                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, pitch));
+                float p = pitch;
+                playUiSound(() -> SoundEvents.UI_BUTTON_CLICK.value(), p);
             }
         }
+    }
+
+    /** 音は Minecraft のスレッドで鳴らす（M3f-9b。クライアントが無い環境では鳴らさない）。 */
+    private static void playUiSound(java.util.function.Supplier<SoundEvent> sound, float pitch) {
+        ClientLogicThreads.toGame(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc != null) mc.getSoundManager().play(SimpleSoundInstance.forUI(sound.get(), pitch));
+        });
     }
 
     private static boolean checkDistanceInfo(Minecraft mc, RouterDistanceInfo info) {
@@ -183,19 +194,25 @@ public class ClientScreenInteractionManager {
     /** ホバー中の節の ID。ホバーの持ち主は {@link com.nishiyu.enderframelib.core.dom.InteractionState}。 */
     public static String getHoveredId(String sessionId) {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        return session != null ? session.input().hoveredId() : "";
+        return session != null && session.frame() != null ? session.frame().hoveredId() : ""; // 確定したフレームのホバー（M3f-9b）
     }
 
+    // 世界の面・見えない入力の画面の入力の口（M3f-9b。決定 CE ②）: 振り分けはセッションの論理のスレッドで動かし、答えを返す口は論理の
+    // スレッドがすぐ答えられなければ確定したフレームから答える
+
     public static void setDraggingId(String sessionId, String draggingId) {
-        ClientWebManager.getOrCreateSession(sessionId).input().setDraggingId(draggingId);
+        SessionContext s = ClientWebManager.getOrCreateSession(sessionId);
+        s.onLogic(() -> s.input().setDraggingId(draggingId));
     }
 
     public static void forwardDeclared(String sessionId, HtmlNode node, Event event, EventForwardDeclaration declaration) {
-        ClientWebManager.getOrCreateSession(sessionId).input().forwardDeclared(node, event, declaration);
+        SessionContext s = ClientWebManager.getOrCreateSession(sessionId);
+        s.onLogic(() -> s.input().forwardDeclared(node, event, declaration));
     }
 
     public static void runInlineAction(String sessionId, HtmlNode node, Event event, String action) {
-        ClientWebManager.getOrCreateSession(sessionId).input().runInlineAction(node, event, action);
+        SessionContext s = ClientWebManager.getOrCreateSession(sessionId);
+        s.onLogic(() -> s.input().runInlineAction(node, event, action));
     }
 
     public static void ensureSynced(String sessionId) {
@@ -205,7 +222,8 @@ public class ClientScreenInteractionManager {
 
     public static void syncServerValueOverride(String sessionId, String elementId, String newValue) {
         if (sessionId == null || elementId == null) return;
-        ClientWebManager.getOrCreateSession(sessionId).input().syncServerValueOverride(elementId, newValue);
+        SessionContext s = ClientWebManager.getOrCreateSession(sessionId);
+        s.onLogic(() -> s.input().syncServerValueOverride(elementId, newValue));
     }
 
     public static String getSessionIdFromItem(ItemStack stack) {
@@ -225,7 +243,8 @@ public class ClientScreenInteractionManager {
     }
 
     public static String handleHover(String sessionId, double pixelX, double pixelY) {
-        return ClientWebManager.getOrCreateSession(sessionId).input().hover(pixelX, pixelY);
+        SessionContext s = ClientWebManager.getOrCreateSession(sessionId);
+        return s.answer(() -> s.input().hover(pixelX, pixelY), () -> s.frame() != null ? s.frame().hoveredId() : "");
     }
 
     private static void cycleSelectOption(String sessionId, String baseId) {
@@ -256,65 +275,83 @@ public class ClientScreenInteractionManager {
     }
 
     public static void dispatchPress(String sessionId, HtmlNode target, double x, double y, int hostButton) {
-        ClientWebManager.getOrCreateSession(sessionId).input().dispatchPress(target, x, y, hostButton);
+        SessionContext s = ClientWebManager.getOrCreateSession(sessionId);
+        s.onLogic(() -> s.input().dispatchPress(target, x, y, hostButton));
     }
 
     public static SceneHit handleClick(String sessionId, double pixelX, double pixelY, int button) {
         SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
-        SessionInput.PressResult result = session.input().press(pixelX, pixelY, button, SessionInput.Host.NONE);
-        if (result == null) return null;
-        if (!result.consumed() && result.hit() != null && result.hit().node() != null
-                && ElementTraits.isSelect(result.hit().node().tag)
-                && Minecraft.getInstance().screen == null) {
-            cycleSelectOption(sessionId, result.hit().baseId());
+        boolean noScreen = noScreenOpen(); // Minecraft の状態は呼び手のスレッドで読んで渡す
+        return session.answer(() -> {
+            SessionInput.PressResult result = session.input().press(pixelX, pixelY, button, SessionInput.Host.NONE);
+            if (result == null) return null;
+            if (!result.consumed() && result.hit() != null && result.hit().node() != null
+                    && ElementTraits.isSelect(result.hit().node().tag) && noScreen) {
+                cycleSelectOption(sessionId, result.hit().baseId());
+            }
+            return result.hit();
+        }, () -> session.frame() != null ? session.frame().hit(pixelX, pixelY) : null);
+    }
+
+    private static boolean noScreenOpen() {
+        try {
+            return Minecraft.getInstance().screen == null;
+        } catch (Throwable headless) {
+            return true;
         }
-        return result.hit();
     }
 
     public static void beginDrag(String sessionId, double pixelX, double pixelY) {
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null) return;
-        session.input().beginDrag(pixelX, pixelY);
+        session.onLogic(() -> session.input().beginDrag(pixelX, pixelY));
     }
 
     public static boolean handleDrag(String sessionId, double pixelX, double pixelY) {
-        return ClientWebManager.getOrCreateSession(sessionId).input().drag(pixelX, pixelY);
+        SessionContext s = ClientWebManager.getOrCreateSession(sessionId);
+        return s.answer(() -> s.input().drag(pixelX, pixelY), () -> false);
     }
 
     public static void handleRelease(String sessionId) {
-        InputSessionState state = ClientWebManager.getOrCreateSession(sessionId).view().inputState();
-        handleRelease(sessionId, state.hoverX, state.hoverY, state.pressedButton, true);
+        SessionContext s = ClientWebManager.getOrCreateSession(sessionId);
+        s.onLogic(() -> {
+            InputSessionState state = s.view().inputState();
+            s.input().release(state.hoverX, state.hoverY, state.pressedButton, true, SessionInput.ClickSink.NONE);
+        });
     }
 
     public static void handleRelease(String sessionId, double pixelX, double pixelY, int hostButton, boolean synthesizeClick) {
-        ClientWebManager.getOrCreateSession(sessionId).input()
-                .release(pixelX, pixelY, hostButton, synthesizeClick, SessionInput.ClickSink.NONE);
+        SessionContext s = ClientWebManager.getOrCreateSession(sessionId);
+        s.onLogic(() -> s.input().release(pixelX, pixelY, hostButton, synthesizeClick, SessionInput.ClickSink.NONE));
     }
 
     public static boolean handleScroll(String sessionId, double pixelX, double pixelY, double deltaX, double deltaY) {
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null) return false;
-        return session.input().scroll(pixelX, pixelY, deltaX, deltaY, false, false, false, SessionInput.Host.NONE);
+        return session.answer(() -> session.input().scroll(pixelX, pixelY, deltaX, deltaY, false, false, false, SessionInput.Host.NONE),
+                () -> session.frame() != null && session.frame().hit(pixelX, pixelY) != null);
     }
 
     public static void updateInputLocally(String sessionId, String elementId, String text) {
-        ClientWebManager.getOrCreateSession(sessionId).input().updateInputLocally(elementId, text);
+        SessionContext s = ClientWebManager.getOrCreateSession(sessionId);
+        s.onLogic(() -> s.input().updateInputLocally(elementId, text));
     }
 
     public static boolean beginTextEdit(String sessionId, String elementId, String data, String inputType) {
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null) return true;
-        return session.input().beginTextEdit(elementId, data, inputType);
+        return session.answer(() -> session.input().beginTextEdit(elementId, data, inputType), () -> true);
     }
 
     public static void commitTextEdit(String sessionId, String elementId, String newValue, String data, String inputType) {
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null) return;
-        session.input().commitTextEdit(elementId, newValue, data, inputType);
+        session.onLogic(() -> session.input().commitTextEdit(elementId, newValue, data, inputType));
     }
 
     public static void submitInput(String sessionId, String elementId, String text) {
         if (elementId == null || elementId.isEmpty()) return;
-        ClientWebManager.getOrCreateSession(sessionId).input().submitInput(elementId, text);
+        SessionContext s = ClientWebManager.getOrCreateSession(sessionId);
+        s.onLogic(() -> s.input().submitInput(elementId, text));
     }
 }

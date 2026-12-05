@@ -155,6 +155,44 @@ class ClientFrameBoundaryTest {
         }
     }
 
+    /**
+     * M3f-9b ③: 画面・世界の面の入力と状態の値は論理のスレッドで DOM に当たる。論理のスレッドがすぐ答えられないときの答え（クリックの
+     * 当たり）は確定したフレームから出し、画面の受け皿（アクション）は論理のスレッドが振り分けてから届く。
+     */
+    @Test
+    void screenInputAndStateReachTheDomOnTheLogicThread() {
+        java.util.ArrayDeque<Runnable> pending = new java.util.ArrayDeque<>();
+        java.util.concurrent.Executor was = ClientLogicThreads.executor();
+        ClientLogicThreads.use(pending::add); // セッションの論理の列は作るときの実行器で回る
+        SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
+        var delegate = new com.nishiyu.enderframelib.client.gui.EnderScreenDelegate(SESSION, session.stateStore());
+        java.util.concurrent.atomic.AtomicInteger hits = new java.util.concurrent.atomic.AtomicInteger();
+        try {
+            session.post(() -> session.loadLocalHtml("<html><body style='margin:0'><button id='go' onclick='do_it' "
+                    + "style='width:60px;height:30px'>Go</button><p id='msg'>n={{n}}</p></body></html>", 200, 100));
+            delegate.onAction("do_it", hits::incrementAndGet);
+            ClientWebManager.beginFrame();
+            while (!pending.isEmpty()) pending.poll().run();
+            assertTrue(session.frame().hasScene(), "論理のスレッドが組んで確定した");
+
+            var hit = ClientScreenInteractionManager.handleClick(SESSION, 10, 10, 0);
+            assertNotNull(hit, "すぐ答えられなければ確定したフレームで当たりを答える");
+            assertEquals("go", hit.baseId());
+            assertEquals(0, hits.get(), "押した要素のイベントは論理のスレッドで配る（まだ回っていない）");
+            session.stateStore().set("n", 7);
+            assertEquals("n={{n}}", session.view().findNode("msg").getTextContent(), "状態の値を DOM へ写すのも論理のスレッド");
+
+            while (!pending.isEmpty()) pending.poll().run();
+            ClientScreenInteractionManager.handleRelease(SESSION, 10, 10, 0, true);
+            while (!pending.isEmpty()) pending.poll().run();
+            assertEquals(1, hits.get(), "論理のスレッドが回ればアクションが届く");
+            assertEquals("n=7", session.view().findNode("msg").getTextContent());
+        } finally {
+            ClientLogicThreads.use(was);
+            delegate.onClose();
+        }
+    }
+
     /** M3f-9b: 利用者の平行移動（窓のドラッグ）はシーンを組み直さないが、確定し直さないと描画の側に届かない。動いたときだけ頼む。 */
     @Test
     void paintOffsetsRequestANewCommittedFrame() {

@@ -36,7 +36,8 @@ public class InvisibleInputScreen extends Screen {
     private final boolean multiline;
     /** 入力欄のある面のブロック（master）。ブロックの無いホログラムでは {@code null}。 */
     private final BlockPos blockPos;
-    private boolean submitted = false;
+    /** 値を確定したか（論理のスレッドが読み書きする）。 */
+    private volatile boolean submitted = false;
     /** 入力欄の外を押した。ボタンのクリックなどが解放まで届くよう、閉じるのは離したとき。 */
     private boolean closeOnRelease = false;
 
@@ -52,19 +53,29 @@ public class InvisibleInputScreen extends Screen {
     @Override
     protected void init() {
         super.init();
-        String initialVal = targetHit != null ? targetHit.layer().values().attr("value", "") : "";
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode vNode = session != null ? session.view().findNode(baseId) : null;
-        if (vNode != null && vNode.hasAttribute("value")) {
-            initialVal = vNode.getAttribute("value");
-        }
+        String hitValue = targetHit != null ? targetHit.layer().values().attr("value", "") : "";
+        session().onLogic(() -> { // 欄の値とキャレットは論理のスレッドで（M3f-9b）
+            String initialVal = hitValue;
+            HtmlNode vNode = session().view().findNode(baseId);
+            if (vNode != null && vNode.hasAttribute("value")) initialVal = vNode.getAttribute("value");
+            // 編集はスタンドアロンのビューと同じ部品（M4-3a。以前は Minecraft の隠した入力欄）。値は打つたびに DOM へ入る
+            HtmlNode field = field();
+            if (field != null) {
+                if (!initialVal.equals(TextEditController.valueOf(field))) input().updateInputLocally(baseId, initialVal);
+                input().textEdit().placeCaret(field, initialVal.length(), false);
+            }
+        });
+    }
 
-        // 編集はスタンドアロンのビューと同じ部品（M4-3a。以前は Minecraft の隠した入力欄）。値は打つたびに DOM へ入る
-        HtmlNode field = field();
-        if (field != null) {
-            if (!initialVal.equals(TextEditController.valueOf(field))) input().updateInputLocally(baseId, initialVal);
-            input().textEdit().placeCaret(field, initialVal.length(), false);
-        }
+    private SessionContext session() {
+        return ClientWebManager.getOrCreateSession(sessionId);
+    }
+
+    /** まだなら今の値を確定する（論理のスレッド）。 */
+    private void commit() {
+        if (submitted) return;
+        submitted = true;
+        input().submitInput(baseId, value());
     }
 
     /** 編集している欄（文書から消えていれば null）。 */
@@ -186,60 +197,65 @@ public class InvisibleInputScreen extends Screen {
 
     /** 別の入力欄がクリックされたとき。いまの値を確定して、そちらの入力画面へ移る。 */
     private void switchTo(SceneHit next) {
-        if (!submitted) {
-            submitted = true;
-            input().submitInput(baseId, value());
-        }
         String nextBase = next.baseId();
         boolean nextMultiline = next.node() != null && ElementTraits.isTextarea(next.node().tag);
         String renderId = nextMultiline ? nextBase + "_textarea" : nextBase + "_input";
-        ClientWebManager.getOrCreateSession(sessionId).input().activateInput(renderId, nextBase);
+        session().onLogic(() -> {
+            commit();
+            input().activateInput(renderId, nextBase);
+        });
         WorldSurfaceInput.openInputScreen(sessionId, next, blockPos);
     }
 
+    // キーと文字は論理のスレッドで振り分ける（M3f-9b）。答えが null なら画面の既定（super）へ渡す。すぐ答えられなければ、この画面は
+    // 文字の入力の画面なので消費したと答える（閉じるキーは論理のスレッドが振り分けたあとで Minecraft のスレッドへ戻して閉じる）
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        SessionInput input = input();
-        UIEvents.Keyboard keyDown = dispatchKeyEvent("keydown", keyCode, modifiers);
-        if (keyDown != null && keyDown.isDefaultPrevented()) {
-            return true;
-        }
+        Boolean consumed = session().answer(() -> keyOnLogic(keyCode, modifiers), () -> Boolean.TRUE);
+        return consumed != null ? consumed : super.keyPressed(keyCode, scanCode, modifiers);
+    }
 
+    private Boolean keyOnLogic(int keyCode, int modifiers) {
+        UIEvents.Keyboard keyDown = dispatchKeyEvent("keydown", keyCode, modifiers);
+        if (keyDown != null && keyDown.isDefaultPrevented()) return true;
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-            commitAndClose();
+            commitAndCloseFromLogic();
             return true;
         }
         HtmlNode field = field();
         if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
             // textarea の場合は Enter で画面を閉じず、改行を挿入する
             if (multiline) {
-                if (field != null) input.textEdit().type(field, "\n");
+                if (field != null) input().textEdit().type(field, "\n");
             } else {
-                commitAndClose();
+                commitAndCloseFromLogic();
             }
             return true;
         }
-        if (field != null && input.textEdit().key(field, keyCode, modifiers)) return true;
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        if (field != null && input().textEdit().key(field, keyCode, modifiers)) return true;
+        return null;
     }
 
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        UIEvents.Keyboard keyUp = dispatchKeyEvent("keyup", keyCode, modifiers);
-        if (keyUp != null && keyUp.isDefaultPrevented()) {
-            return true;
-        }
-        return super.keyReleased(keyCode, scanCode, modifiers);
+        boolean prevented = session().answer(() -> {
+            UIEvents.Keyboard keyUp = dispatchKeyEvent("keyup", keyCode, modifiers);
+            return keyUp != null && keyUp.isDefaultPrevented();
+        }, () -> false);
+        return prevented || super.keyReleased(keyCode, scanCode, modifiers);
     }
 
     @Override
     public boolean charTyped(char codePoint, int modifiers) {
-        HtmlNode field = field();
-        if (field != null && codePoint >= 0x20 && codePoint != 0x7F) {
+        boolean printable = codePoint >= 0x20 && codePoint != 0x7F;
+        Boolean consumed = session().answer(() -> {
+            HtmlNode field = field();
+            if (field == null || !printable) return null;
             input().textEdit().typeCodePoint(field, codePoint);
-            return true; // 止められた文字も画面のショートカットへ流さない
-        }
-        return super.charTyped(codePoint, modifiers);
+            return Boolean.TRUE; // 止められた文字も画面のショートカットへ流さない
+        }, () -> printable ? Boolean.TRUE : null);
+        return consumed != null ? consumed : super.charTyped(codePoint, modifiers);
     }
 
     private SessionInput input() {
@@ -257,23 +273,24 @@ public class InvisibleInputScreen extends Screen {
         return input().keyEvent(type, target, keyCode, ctrl, shift, alt, meta);
     }
 
+    /** 値を確定して閉じる（Minecraft のスレッド。確定は {@link #onClose} が論理のスレッドへ入れる）。 */
     private void commitAndClose() {
-        if (!submitted) {
-            submitted = true;
-            input().submitInput(baseId, value());
-        }
         this.onClose();
+    }
+
+    /** 論理のスレッドから: 値を確定し、閉じるのは Minecraft のスレッドへ戻す。 */
+    private void commitAndCloseFromLogic() {
+        commit();
+        com.nishiyu.enderframelib.client.ClientLogicThreads.toGame(this::onClose);
     }
 
     @Override
     public void onClose() {
-        if (!submitted) {
-            submitted = true;
-            input().submitInput(baseId, value());
-        }
-        input().textEdit().release();
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session != null) session.input().setActiveInputId("");
+        session().onLogic(() -> { // 値の確定と編集の片付けは論理のスレッド（M3f-9b）
+            commit();
+            input().textEdit().release();
+            input().setActiveInputId("");
+        });
         super.onClose();
     }
 

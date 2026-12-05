@@ -85,17 +85,17 @@ public interface EnderScreenHost extends com.nishiyu.enderframelib.client.WebSes
 
     default void setInnerHtml(String id, String html) {
         SessionContext session = ClientWebManager.getSession(getWebSessionId());
-        if (session != null) session.view().edits().innerHtml(id, html);
+        if (session != null) session.onLogic(() -> session.view().edits().innerHtml(id, html)); // DOM は論理のスレッドで（M3f-9b）
     }
 
     default void setStyle(String id, String prop, String val) {
         SessionContext session = ClientWebManager.getSession(getWebSessionId());
-        if (session != null) session.view().edits().style(id, prop, val);
+        if (session != null) session.onLogic(() -> session.view().edits().style(id, prop, val));
     }
 
     default void setAttribute(String id, String attr, String val) {
         SessionContext session = ClientWebManager.getSession(getWebSessionId());
-        if (session != null) session.view().edits().attribute(id, attr, val, false);
+        if (session != null) session.onLogic(() -> session.view().edits().attribute(id, attr, val, false));
     }
 
     default void addClass(String id, String cls) {

@@ -82,15 +82,18 @@ public class WebActionRouter {
             return true;
         }
 
+        // 画面が登録した受け皿は画面のコード: Minecraft のスレッドで呼ぶ（DOM のイベントは論理のスレッドから来る。M3f-9b）
         Runnable handler = exactActionHandlers.get(action);
         if (handler != null) {
-            handler.run();
+            com.nishiyu.enderframelib.client.ClientLogicThreads.toGame(handler);
             return true;
         }
 
         for (Map.Entry<String, Consumer<String>> entry : prefixActionHandlers.entrySet()) {
             if (action.startsWith(entry.getKey())) {
-                entry.getValue().accept(action.substring(entry.getKey().length()));
+                Consumer<String> payloadHandler = entry.getValue();
+                String payload = action.substring(entry.getKey().length());
+                com.nishiyu.enderframelib.client.ClientLogicThreads.toGame(() -> payloadHandler.accept(payload));
                 return true;
             }
         }

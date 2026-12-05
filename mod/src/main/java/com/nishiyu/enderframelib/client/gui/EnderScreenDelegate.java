@@ -73,11 +73,27 @@ public class EnderScreenDelegate {
             if (!this.sessionId.equals(sid)) return false;
             return router.dispatch(actionName, elementId, eventName, value);
         };
-        ClientWebManager.getOrCreateSession(sessionId).input().setLocalEventCallback(this.eventCallback);
+        SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
+        session.onLogic(() -> session.input().setLocalEventCallback(this.eventCallback)); // 入力の状態は論理のスレッド（M3f-9b）
     }
 
     String sessionId() { return sessionId; }
     ReactiveStateStore state() { return state; }
+
+    private SessionContext session() {
+        return ClientWebManager.getOrCreateSession(sessionId);
+    }
+
+    /**
+     * 論理の側の仕事を論理のスレッドで動かす（M3f-9b）: 論理のスレッドの上（入力の振り分けの中）からならそのまま、Minecraft のスレッド
+     * （画面のコード）からなら入れて順に動かす。
+     */
+    private void onLogic(Runnable task) {
+        session().onLogic(task);
+    }
+
+    /** DevTools のインスペクタが最後に論理のスレッドで調べた結果（描画の側はこれを描く。まだ無ければ null）。 */
+    private volatile WebDevTools.Inspection inspection;
 
     /** キーの既定動作（Enter・Space）でクリックを送るときの受け皿。 */
     ScreenPointer.GuiClickSink clickSink(BiConsumer<String, String> onInputChanged, ClientDomEventDispatcher.TriActionCallback onWebAction) {
@@ -116,9 +132,12 @@ public class EnderScreenDelegate {
      * 一覧の持ち主、それ以外は文書のホバーを進めてその要素。
      */
     public String hoverAt(String sessionId, double webX, double webY) {
-        if (pointerCaptured(webX, webY)) return ""; // 捕捉している間は文書のホバーへ渡さない（P6c の口）
-        if (hoverSelectDropdown(webX, webY)) return openSelectId();
-        return com.nishiyu.enderframelib.client.ClientScreenInteractionManager.handleHover(sessionId, webX, webY);
+        SessionContext s = session();
+        return s.answer(() -> { // 決めるのは論理のスレッド。すぐ答えられなければ確定したフレームのホバー（M3f-9b）
+            if (pointerCaptured(webX, webY)) return ""; // 捕捉している間は文書のホバーへ渡さない（P6c の口）
+            if (hoverSelectDropdown(webX, webY)) return openSelectId();
+            return com.nishiyu.enderframelib.client.ClientScreenInteractionManager.handleHover(sessionId, webX, webY);
+        }, () -> s.frame() != null ? s.frame().hoveredId() : "");
     }
 
     public boolean pointerCaptured(double webX, double webY) {
@@ -143,7 +162,13 @@ public class EnderScreenDelegate {
     public boolean dispatchRoutedAction(String action) { return router.dispatch(action); }
 
     public void renderDevToolsInspector(GuiGraphics guiGraphics, Font font, int webX, int webY, int virtualWidth, int virtualHeight) {
-        WebDevTools.renderInspector(guiGraphics, font, webX, webY, virtualWidth, virtualHeight, sessionId);
+        WebDevTools.renderInspector(guiGraphics, font, webX, webY, virtualWidth, virtualHeight, inspectAt(webX, webY));
+    }
+
+    /** 点の下の要素を論理のスレッドで調べる（すぐ答えられなければ前に調べた結果を描く。M3f-9b）。 */
+    private WebDevTools.Inspection inspectAt(int webX, int webY) {
+        SessionContext s = session();
+        return s.answer(() -> inspection = WebDevTools.inspect(s.view(), webX, webY), () -> inspection);
     }
 
     /** テキスト欄の編集（M4-3a。スタンドアロンのビューと同じ部品 {@link TextEditController}）。 */
@@ -181,18 +206,24 @@ public class EnderScreenDelegate {
     }
 
     public void updateViewport(int screenW, int screenH, int currentVirtualW, int currentVirtualH, boolean fullscreenResponsive, float marginRatio) {
-        viewport.update(screenW, screenH, currentVirtualW, currentVirtualH, fullscreenResponsive, marginRatio, sessionId);
+        viewport.update(screenW, screenH, currentVirtualW, currentVirtualH, fullscreenResponsive, marginRatio, session());
     }
 
     public void syncInputValueToDomNodes(String baseId, String safeVal) {
         String cleanVal = safeVal != null ? safeVal : "";
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode vNode = session != null ? session.view().findNode(baseId) : null;
-        if (vNode != null) vNode.setAttribute("value", cleanVal);
-        ClientWebManager.getOrCreateSession(sessionId).input().updateInputLocally(baseId + "_input", cleanVal);
+        onLogic(() -> {
+            SessionContext session = session();
+            HtmlNode vNode = session.view().findNode(baseId);
+            if (vNode != null) vNode.setAttribute("value", cleanVal);
+            session.input().updateInputLocally(baseId + "_input", cleanVal);
+        });
     }
 
     public void focusWebInput(Screen screen, String inputElementId, String currentText) {
+        onLogic(() -> focusInput(inputElementId, currentText));
+    }
+
+    private void focusInput(String inputElementId, String currentText) {
         if (keyboard.keyboardMode() == ScreenKeyboard.KeyboardMode.TEXTAREA_EDITING) {
             unfocusWebInput();
         }
@@ -209,6 +240,10 @@ public class EnderScreenDelegate {
     }
 
     public void unfocusWebInput() {
+        onLogic(this::unfocusInput);
+    }
+
+    private void unfocusInput() {
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session != null && !session.input().activeInputId().isEmpty()) {
             String baseId = session.input().activeInputBaseId();
@@ -226,7 +261,7 @@ public class EnderScreenDelegate {
     public void setFocusedDomElement(String baseId, boolean focusVisible) {
         String safeNext = baseId != null ? baseId : "";
         SessionContext session = safeNext.isEmpty() ? ClientWebManager.getSession(sessionId) : ClientWebManager.getOrCreateSession(sessionId);
-        if (session != null) session.view().edits().focus(safeNext, focusVisible);
+        if (session != null) onLogic(() -> session.view().edits().focus(safeNext, focusVisible));
     }
 
     public void renderOverlays(GuiGraphics guiGraphics, Font font,
@@ -235,7 +270,7 @@ public class EnderScreenDelegate {
         try {
             dragDropController.renderGhost(guiGraphics, font, webX, webY);
             if (devToolsEnabled) {
-                WebDevTools.renderInspector(guiGraphics, font, webX, webY, virtualWidth, virtualHeight, sessionId);
+                WebDevTools.renderInspector(guiGraphics, font, webX, webY, virtualWidth, virtualHeight, inspectAt(webX, webY));
             }
         } finally {
             RenderSystem.enableDepthTest();
@@ -246,26 +281,38 @@ public class EnderScreenDelegate {
     // ポインタ（M4-6b で ScreenPointer へ分けた。ここは画面からの口）
     // ------------------------------------------------------------------
 
+    // 入力は論理のスレッドで振り分ける（M3f-9b。決定 CE ②④）: 画面の受け皿は Minecraft のスレッドへ戻して呼び、すぐ答えられなければ
+    // 画面が消費するかを確定したフレームから答える
+
     public boolean handleMouseClicked(Screen screen, Font font, double webX, double webY, int button,
                                       BiConsumer<String, String> onInputChanged, ClientDomEventDispatcher.TriActionCallback onWebAction) {
-        return pointer.handleMouseClicked(screen, font, webX, webY, button, onInputChanged, onWebAction);
+        SessionContext s = session();
+        var changed = ScreenThreads.toGame(onInputChanged);
+        var action = ScreenThreads.toGame(onWebAction);
+        return s.answer(() -> pointer.handleMouseClicked(screen, font, webX, webY, button, changed, action),
+                () -> ScreenThreads.overInteractive(s, webX, webY));
     }
 
     public boolean handleMouseDragged(double webX, double webY, double dragX, double dragY, float guiScaleFactor, BiConsumer<String, String> onInputChanged) {
-        return pointer.handleMouseDragged(webX, webY, dragX, dragY, guiScaleFactor, onInputChanged);
+        SessionContext s = session();
+        var changed = ScreenThreads.toGame(onInputChanged);
+        return s.answer(() -> pointer.handleMouseDragged(webX, webY, dragX, dragY, guiScaleFactor, changed), () -> ScreenThreads.over(s, webX, webY));
     }
 
     /** 次の解放でクリックを合成しない（画面が押下をドラッグとして扱ったとき）。 */
     public void suppressNextClick() {
-        pointer.suppressNextClick();
+        onLogic(pointer::suppressNextClick);
     }
 
     public void handleMouseReleased(double webX, double webY, int button, WebDragDropController.DropCallback onWebDrop) {
-        pointer.handleMouseReleased(webX, webY, button, onWebDrop);
+        var drop = ScreenThreads.toGame(onWebDrop);
+        onLogic(() -> pointer.handleMouseReleased(webX, webY, button, drop));
     }
 
     public boolean handleMouseScrolled(double webX, double webY, double scrollX, double scrollY) {
-        return pointer.handleMouseScrolled(webX, webY, scrollX, scrollY);
+        SessionContext s = session();
+        int mods = ScreenKeyboard.hostModifiers(0);
+        return s.answer(() -> pointer.handleMouseScrolled(webX, webY, scrollX, scrollY, mods), () -> ScreenThreads.over(s, webX, webY));
     }
 
     /** 要素の書体で測った、{@code localX} に最も近い字の境目（{@link ScreenPointer#estimateCharOffset}）。 */
@@ -297,12 +344,19 @@ public class EnderScreenDelegate {
     // キーボード（M4-6b で ScreenKeyboard へ分けた。ここは画面からの口）
     // ------------------------------------------------------------------
 
+    // キーの修飾と「インベントリのキーか」は Minecraft のスレッドで読んで渡す（GLFW のキーの状態と設定は Minecraft のスレッドのもの）
+
     public boolean handleCharTyped(char codePoint, int modifiers, BiConsumer<String, String> onInputChanged) {
-        return keyboard.handleCharTyped(codePoint, modifiers, onInputChanged);
+        SessionContext s = session();
+        int mods = ScreenKeyboard.hostModifiers(modifiers);
+        var changed = ScreenThreads.toGame(onInputChanged);
+        return s.answer(() -> keyboard.handleCharTyped(codePoint, mods, changed), () -> ScreenThreads.editing(s));
     }
 
     public boolean handleKeyReleased(int keyCode, int modifiers) {
-        return keyboard.handleKeyReleased(keyCode, modifiers);
+        SessionContext s = session();
+        int mods = ScreenKeyboard.hostModifiers(modifiers);
+        return s.answer(() -> keyboard.handleKeyReleased(keyCode, mods), () -> false);
     }
 
     public boolean handleKeyPressed(Screen screen, Font font, int keyCode, int scanCode, int modifiers,
@@ -310,16 +364,25 @@ public class EnderScreenDelegate {
                                     BiConsumer<String, String> onInputChanged,
                                     BiConsumer<String, String> onInputSubmitted,
                                     ClientDomEventDispatcher.TriActionCallback onWebAction) {
-        return keyboard.handleKeyPressed(screen, font, keyCode, scanCode, modifiers, blockInventoryKey, onInputChanged, onInputSubmitted, onWebAction);
+        SessionContext s = session();
+        int mods = ScreenKeyboard.hostModifiers(modifiers);
+        boolean inventoryKey = ScreenKeyboard.isInventoryKey(keyCode, scanCode);
+        var changed = ScreenThreads.toGame(onInputChanged);
+        var submitted = ScreenThreads.toGame(onInputSubmitted);
+        var action = ScreenThreads.toGame(onWebAction);
+        return s.answer(() -> keyboard.handleKeyPressed(screen, font, keyCode, inventoryKey, mods, blockInventoryKey, changed, submitted, action),
+                () -> ScreenThreads.editing(s));
     }
 
     public void setElementText(String id, String text) {
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode target = session != null ? session.view().findNode(id) : null;
-        if (target != null) {
-            target.setTextContent(text);
-            session.view().requestRender();
-        }
+        onLogic(() -> {
+            SessionContext session = session();
+            HtmlNode target = session.view().findNode(id);
+            if (target != null) {
+                target.setTextContent(text);
+                session.view().requestRender();
+            }
+        });
     }
 
     public void setInputValue(String id, String value) {
@@ -330,41 +393,48 @@ public class EnderScreenDelegate {
 
     public void setTextareaValue(String id, String value) {
         String safeVal = value != null ? value.replace("\r\n", "\n") : "";
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode node = session != null ? session.view().findNode(id) : null;
-        if (node != null) node.setAttribute("value", safeVal);
-        ClientScreenInteractionManager.updateInputLocally(sessionId, id + "_textarea", safeVal);
+        onLogic(() -> {
+            HtmlNode node = session().view().findNode(id);
+            if (node != null) node.setAttribute("value", safeVal);
+            ClientScreenInteractionManager.updateInputLocally(sessionId, id + "_textarea", safeVal);
+        });
     }
 
+    /** 欄の値（読むのは論理のスレッド。すぐ答えられなければ確定したフレームの値。M3f-9b）。 */
     public String getTextareaValue(String id) {
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode node = session != null ? session.view().findNode(id) : null;
-        return node == null ? "" : node.getAttributeOr("value", node.getTextContent());
+        SessionContext s = session();
+        return s.answer(() -> {
+            HtmlNode node = s.view().findNode(id);
+            return node == null ? "" : node.getAttributeOr("value", node.getTextContent());
+        }, () -> ScreenThreads.valueFromFrame(s, id, ""));
     }
 
     public String getInputValue(String id) {
-        String baseId = id;
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode node = session != null ? session.view().findNode(baseId) : null;
-        return node != null ? node.getAttributeOr("value", "") : "";
+        SessionContext s = session();
+        return s.answer(() -> {
+            HtmlNode node = s.view().findNode(id);
+            return node != null ? node.getAttributeOr("value", "") : "";
+        }, () -> ScreenThreads.valueFromFrame(s, id, ""));
     }
 
     public void addClass(String id, String cls) {
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode target = session != null ? session.view().findNode(id) : null;
-        if (target != null && !target.hasClass(cls)) {
-            target.addClass(cls);
-            session.view().requestRender();
-        }
+        onLogic(() -> {
+            HtmlNode target = session().view().findNode(id);
+            if (target != null && !target.hasClass(cls)) {
+                target.addClass(cls);
+                session().view().requestRender();
+            }
+        });
     }
 
     public void removeClass(String id, String cls) {
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode target = session != null ? session.view().findNode(id) : null;
-        if (target != null && target.hasClass(cls)) {
-            target.removeClass(cls);
-            session.view().requestRender();
-        }
+        onLogic(() -> {
+            HtmlNode target = session().view().findNode(id);
+            if (target != null && target.hasClass(cls)) {
+                target.removeClass(cls);
+                session().view().requestRender();
+            }
+        });
     }
 
     public void toggleClass(String id, String cls, boolean enable) {
@@ -374,14 +444,17 @@ public class EnderScreenDelegate {
 
     public void onClose() {
         ClientScreenInteractionManager.clearSessionEventCallback(sessionId, this.eventCallback);
-        unfocusWebInput();
-        setFocusedDomElement("");
-        pointer.reset();
-        select().close();
-        inputFocus().releasePointer();
         dragDropController.clear();
         SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session != null) session.view().edits().press("");
+        if (session == null) return;
+        onLogic(() -> { // 入力の状態を片付けるのは論理のスレッド（M3f-9b）
+            unfocusInput();
+            session.view().edits().focus("", false);
+            pointer.reset();
+            select().close();
+            inputFocus().releasePointer();
+            session.view().edits().press("");
+        });
     }
 
     /**
@@ -392,11 +465,14 @@ public class EnderScreenDelegate {
      */
     public void onScreenRemoved() {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session == null || !session.sync().isHeadlessState()) return;
-        try {
-            ClientScreenInteractionManager.sendToServer(UiActionC2SPacket.close(sessionId));
-        } catch (Exception ignored) {
-            // 切断処理中で接続が無い場合。サーバー側はログアウトで閲覧者を外す
-        }
+        if (session == null) return;
+        onLogic(() -> { // 状態がヘッドレスかは論理の側が持つ。送るのは Minecraft のスレッド（sendToServer）
+            if (!session.sync().isHeadlessState()) return;
+            try {
+                ClientScreenInteractionManager.sendToServer(UiActionC2SPacket.close(sessionId));
+            } catch (Exception ignored) {
+                // 切断処理中で接続が無い場合。サーバー側はログアウトで閲覧者を外す
+            }
+        });
     }
 }

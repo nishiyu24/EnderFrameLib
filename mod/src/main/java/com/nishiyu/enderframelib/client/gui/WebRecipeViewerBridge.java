@@ -51,49 +51,38 @@ public class WebRecipeViewerBridge {
         List<Rect2i> zones = new ArrayList<>();
         if (screen == null) return zones;
 
-        String sessionId = screen.getWebSessionId();
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode vRoot = session != null ? session.view().rootNode() : null;
-        if (vRoot == null) {
-            zones.add(screen.getWebViewportBounds());
-            return zones;
+        // レシピビューアは Minecraft のスレッドから聞く: 確定したフレームのシーン（要素の外形と、写した属性 DomValues）から答える（M3f-9b）
+        com.nishiyu.enderframelib.client.SessionFrame f = committed(screen.getWebSessionId());
+        if (f != null) {
+            SceneQuery.forEachElement(f.frame().scene().scene(), f.frame().scene().properties(), loc -> {
+                if (!loc.anonymous() && !loc.displayNone() && loc.node() != null && loc.w() > 0 && loc.h() > 0 && isExclusion(loc)) {
+                    zones.add(screen.toScreenRect(Math.round(loc.x()), Math.round(loc.y()), Math.round(loc.w()), Math.round(loc.h())));
+                }
+            });
         }
-
-        List<String> explicitExcludeIds = new ArrayList<>();
-        collectExclusionNodeIds(vRoot, explicitExcludeIds);
-
-        if (explicitExcludeIds.isEmpty()) {
-            zones.add(screen.getWebViewportBounds());
-            return zones;
-        }
-
-        SceneQuery.forEachElement(session.view().scene(), session.view().propertyTrees(), loc -> {
-            if (!loc.anonymous() && !loc.displayNone() && loc.node() != null
-                    && explicitExcludeIds.contains(loc.node().getId()) && loc.w() > 0 && loc.h() > 0) {
-                zones.add(screen.toScreenRect(Math.round(loc.x()), Math.round(loc.y()), Math.round(loc.w()), Math.round(loc.h())));
-            }
-        });
-
         if (zones.isEmpty()) {
             zones.add(screen.getWebViewportBounds());
         }
         return zones;
     }
 
-    private static void collectExclusionNodeIds(HtmlNode node, List<String> out) {
-        if (node == null) return;
-        String role = node.getAttributeOr("role", "");
-        boolean isExclude = "true".equalsIgnoreCase(node.getAttribute("data-jei-exclude"))
-                || "aside".equalsIgnoreCase(node.tag)
-                || ("dialog".equalsIgnoreCase(node.tag) && node.hasAttribute("open"))
+    /** セッションが確定したフレーム（シーンが無ければ null）。 */
+    private static com.nishiyu.enderframelib.client.SessionFrame committed(String sessionId) {
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        com.nishiyu.enderframelib.client.SessionFrame f = session != null ? session.frame() : null;
+        return f != null && f.hasScene() ? f : null;
+    }
+
+    /** 除外する要素か（属性は写した値、要素名は変わらない節の名前で見る）。 */
+    private static boolean isExclusion(com.nishiyu.enderframelib.core.paint.scene.SceneLocation loc) {
+        var values = loc.layer().values();
+        String tag = loc.node().tag;
+        String role = values.attr("role", "");
+        return "true".equalsIgnoreCase(values.attr("data-jei-exclude"))
+                || "aside".equalsIgnoreCase(tag)
+                || ("dialog".equalsIgnoreCase(tag) && values.has("open"))
                 || "complementary".equalsIgnoreCase(role)
                 || "dialog".equalsIgnoreCase(role);
-        if (isExclude && !node.getId().isEmpty()) {
-            out.add(node.getId());
-        }
-        for (HtmlNode child : node.children()) {
-            collectExclusionNodeIds(child, out);
-        }
     }
 
     /**
@@ -104,17 +93,16 @@ public class WebRecipeViewerBridge {
         List<GhostDropTarget> targets = new ArrayList<>();
         if (screen == null) return targets;
 
-        String sessionId = screen.getWebSessionId();
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session == null || session.view().rootNode() == null) return targets;
+        com.nishiyu.enderframelib.client.SessionFrame f = committed(screen.getWebSessionId()); // 確定したフレームから（M3f-9b）
+        if (f == null) return targets;
 
-        SceneQuery.forEachElement(session.view().scene(), session.view().propertyTrees(), loc -> {
+        SceneQuery.forEachElement(f.frame().scene().scene(), f.frame().scene().properties(), loc -> {
             HtmlNode domNode = loc.node();
             if (loc.anonymous() || loc.displayNone() || domNode == null || loc.w() <= 0 || loc.h() <= 0) return;
-
-            boolean isGhostTarget = "true".equalsIgnoreCase(domNode.getAttribute("data-ghost-slot"))
-                    || domNode.hasAttribute("data-dropzone")
-                    || domNode.hasAttribute("data-ghost-item");
+            var values = loc.layer().values();
+            boolean isGhostTarget = "true".equalsIgnoreCase(values.attr("data-ghost-slot"))
+                    || values.has("data-dropzone")
+                    || values.has("data-ghost-item");
 
             if (isGhostTarget) {
                 Rect2i bounds = screen.toScreenRect(Math.round(loc.x()), Math.round(loc.y()), Math.round(loc.w()), Math.round(loc.h()));
@@ -131,38 +119,44 @@ public class WebRecipeViewerBridge {
     public static Object resolveIngredientAt(String sessionId, double webX, double webY) {
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null) return null;
-        SceneHit hit = session.view().hitTest(webX, webY);
-        if (hit == null) return null;
+        // 要素と祖先の指定（"item:…" / "fluid:…"）を探すのは論理のスレッド。すぐ答えられなければ確定したフレームの当たった要素の写した属性
+        // だけから。品物に直すのはここ（Minecraft のスレッド）。M3f-9b
+        List<String> specs = session.answer(() -> {
+            SceneHit hit = session.view().hitTest(webX, webY);
+            return hit != null ? ingredientSpecs(hit, hit.node() != null ? hit.node() : session.view().findNode(hit.baseId())) : List.of();
+        }, () -> {
+            SceneHit hit = session.frame() != null ? session.frame().hit(webX, webY) : null;
+            return hit != null ? ingredientSpecs(hit, null) : List.of();
+        });
+        for (String spec : specs) {
+            Object found = spec.startsWith("item:") ? parseItemSpec(spec.substring(5)) : parseFluidSpec(spec.substring(6));
+            if (found instanceof ItemStack stack && !stack.isEmpty()) return stack;
+            if (found instanceof FluidStack fluid && !fluid.isEmpty()) return fluid;
+        }
+        return null;
+    }
 
+    /** 当たった要素（と {@code domNode} があればその祖先）の、品物・液体の指定を前から順に（論理のスレッド。{@code domNode} が null なら写した属性だけ）。 */
+    private static List<String> ingredientSpecs(SceneHit hit, HtmlNode domNode) {
+        List<String> out = new ArrayList<>();
         HtmlNode hitNode = hit.node();
         if (hitNode != null && ElementTraits.isImage(hitNode.tag)) {
             String src = hit.layer().values().attr("src", "");
-            if (src.startsWith("item:")) {
-                ItemStack stack = parseItemSpec(src.substring(5));
-                if (!stack.isEmpty()) return stack;
-            } else if (src.startsWith("fluid:")) {
-                FluidStack fluid = parseFluidSpec(src.substring(6));
-                if (!fluid.isEmpty()) return fluid;
-            }
+            if (src.startsWith("item:") || src.startsWith("fluid:")) out.add(src);
         }
-
-        HtmlNode domNode = hitNode != null ? hitNode : session.view().findNode(hit.baseId());
-        while (domNode != null) {
-            if (domNode.hasAttribute("data-item")) {
-                ItemStack stack = parseItemSpec(domNode.getAttribute("data-item"));
-                if (!stack.isEmpty()) return stack;
-            }
-            if (domNode.hasAttribute("data-ghost-item")) {
-                ItemStack stack = parseItemSpec(domNode.getAttribute("data-ghost-item"));
-                if (!stack.isEmpty()) return stack;
-            }
-            if (domNode.hasAttribute("data-fluid")) {
-                FluidStack fluid = parseFluidSpec(domNode.getAttribute("data-fluid"));
-                if (!fluid.isEmpty()) return fluid;
-            }
-            domNode = domNode.parent();
+        if (domNode == null) {
+            var values = hit.layer().values();
+            if (values.has("data-item")) out.add("item:" + values.attr("data-item"));
+            if (values.has("data-ghost-item")) out.add("item:" + values.attr("data-ghost-item"));
+            if (values.has("data-fluid")) out.add("fluid:" + values.attr("data-fluid"));
+            return out;
         }
-        return null;
+        for (HtmlNode n = domNode; n != null; n = n.parent()) {
+            if (n.hasAttribute("data-item")) out.add("item:" + n.getAttribute("data-item"));
+            if (n.hasAttribute("data-ghost-item")) out.add("item:" + n.getAttribute("data-ghost-item"));
+            if (n.hasAttribute("data-fluid")) out.add("fluid:" + n.getAttribute("data-fluid"));
+        }
+        return out;
     }
 
     public static ItemStack parseItemSpec(String rawSpec) {

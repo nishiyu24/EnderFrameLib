@@ -20,9 +20,9 @@ import java.util.Objects;
  */
 public final class ServerSync {
     /** サーバーから dom_sync で木を受けるセッションか（文書の既定の所有者がサーバーになる）。 */
-    private boolean serverManaged = false;
+    private volatile boolean serverManaged = false; // 論理のスレッドが書き、画面（Minecraft のスレッド）が閉じるときに読む
     /** サーバーは状態だけを持ち、DOM はクライアントがテンプレートから作るセッションか。 */
-    private boolean headlessState = false;
+    private volatile boolean headlessState = false;
     /** 最後に適用した dom_sync の要約（同じ木の再送を読み飛ばす）。 */
     private int domHash = 0;
     private long lastSyncRequestTime = 0L;

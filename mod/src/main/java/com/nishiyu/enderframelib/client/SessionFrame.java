@@ -22,6 +22,14 @@ public record SessionFrame(RenderFrame frame, int rootW, int rootH, String hover
         return frame.scene() != null;
     }
 
+    /**
+     * このフレームのシーンで {@code (x, y)} の下にある要素（無ければ null）。論理のスレッドがすぐ答えられないときに、入力の答え（画面が
+     * 押下を消費するか）をこのフレームから出す（決定 CE ②）。
+     */
+    public com.nishiyu.enderframelib.core.paint.scene.SceneHit hit(double x, double y) {
+        return frame.hit(x, y);
+    }
+
     /** このフレームのシーンにある動画（シーンが無ければ空）。 */
     public java.util.List<com.nishiyu.enderframelib.core.paint.scene.SceneVideo> videos() {
         return frame.scene() == null ? java.util.List.of() : com.nishiyu.enderframelib.core.paint.scene.SceneMedia.videos(frame.scene().scene());

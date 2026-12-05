@@ -91,6 +91,12 @@ public final class SessionContext {
         return loop.answer(logic, fromFrame);
     }
 
+    /** 論理のスレッドで {@code task} を動かす: 論理のスレッドの上からならそのまま、ほかのスレッドからなら入れて順に動かす。 */
+    public void onLogic(Runnable task) {
+        if (loop.onLogicThread()) task.run();
+        else loop.post(task);
+    }
+
     /** 今のスレッドがこのセッションの論理のスレッドか。 */
     public boolean onLogicThread() {
         return loop.onLogicThread();

@@ -38,8 +38,11 @@ final class ScreenKeyboard {
         return true; // 編集中の文字は止められても画面のショートカットへ流さない
     }
 
-    /** 修飾キー（GLFW）に、Minecraft が押していると知っている修飾キーを足す。 */
-    private static int currentModifiers(int modifiers) {
+    /**
+     * 修飾キー（GLFW）に、Minecraft が押していると知っている修飾キーを足す（Minecraft のスレッドで読んで、論理のスレッドの振り分けへ渡す。
+     * 振り分けの中では渡された修飾キーだけを見る。M3f-9b）。
+     */
+    static int hostModifiers(int modifiers) {
         int mods = modifiers;
         if (safeHasControlDown()) mods |= GLFW.GLFW_MOD_CONTROL;
         if (safeHasShiftDown()) mods |= GLFW.GLFW_MOD_SHIFT;
@@ -93,9 +96,9 @@ final class ScreenKeyboard {
     private UIEvents.Keyboard dispatchKeyEvent(String type, int keyCode, int modifiers) {
         HtmlNode target = keyboardEventTarget();
         if (target == null) return null;
-        boolean ctrl = (modifiers & GLFW.GLFW_MOD_CONTROL) != 0 || safeHasControlDown();
-        boolean shift = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0 || safeHasShiftDown();
-        boolean alt = (modifiers & GLFW.GLFW_MOD_ALT) != 0 || safeHasAltDown();
+        boolean ctrl = (modifiers & GLFW.GLFW_MOD_CONTROL) != 0;
+        boolean shift = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
+        boolean alt = (modifiers & GLFW.GLFW_MOD_ALT) != 0;
         boolean meta = (modifiers & GLFW.GLFW_MOD_SUPER) != 0;
         return ClientWebManager.getOrCreateSession(d.sessionId()).input()
                 .keyEvent(type, target, keyCode, ctrl, shift, alt, meta);
@@ -106,7 +109,8 @@ final class ScreenKeyboard {
         return keyUp != null && keyUp.isDefaultPrevented();
     }
 
-    boolean handleKeyPressed(Screen screen, Font font, int keyCode, int scanCode, int modifiers,
+    /** {@code inventoryKey}: インベントリーのキーか（Minecraft のスレッドで設定を読んで渡す）。{@code modifiers} は {@link #hostModifiers} を足した値。 */
+    boolean handleKeyPressed(Screen screen, Font font, int keyCode, boolean inventoryKey, int modifiers,
                                     boolean blockInventoryKey,
                                     BiConsumer<String, String> onInputChanged,
                                     BiConsumer<String, String> onInputSubmitted,
@@ -123,7 +127,7 @@ final class ScreenKeyboard {
         }
 
         if (keyCode == GLFW.GLFW_KEY_TAB && keyboardMode() != KeyboardMode.TEXTAREA_EDITING) {
-            boolean reverse = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0 || safeHasShiftDown();
+            boolean reverse = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
             HtmlNode to = d.inputFocus().next(reverse ? -1 : 1);
             if (to != null) applyFocus(screen, to);
             return to != null;
@@ -132,7 +136,7 @@ final class ScreenKeyboard {
         switch (keyboardMode()) {
             case TEXTAREA_EDITING -> {
                 HtmlNode field = d.activeField();
-                int mods = currentModifiers(modifiers);
+                int mods = modifiers;
                 boolean plain = (mods & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_ALT | GLFW.GLFW_MOD_SUPER)) == 0;
                 if (keyCode == GLFW.GLFW_KEY_ESCAPE) { // Minecraft の作法: Esc で編集を抜ける（値は打つたびに入っている）
                     if (session != null) session.input().setActiveInputId("");
@@ -153,7 +157,7 @@ final class ScreenKeyboard {
                 } else if (d.edit().key(field, keyCode, mods)) {
                     changed = true;
                 } else {
-                    if (isInventoryKey(keyCode, scanCode)) return true;
+                    if (inventoryKey) return true;
                     break;
                 }
                 if (changed) d.notifyEdited(field, onInputChanged);
@@ -173,11 +177,11 @@ final class ScreenKeyboard {
                     return true;
                 }
                 if (keyCode == GLFW.GLFW_KEY_SPACE) return true; // 空白は文字の入力で入る
-                if (field != null && d.edit().key(field, keyCode, currentModifiers(modifiers))) {
+                if (field != null && d.edit().key(field, keyCode, modifiers)) {
                     d.notifyEdited(field, onInputChanged);
                     return true;
                 }
-                if (isInventoryKey(keyCode, scanCode)) return true;
+                if (inventoryKey) return true;
             }
             case NAVIGATION -> { }
         }
@@ -196,7 +200,8 @@ final class ScreenKeyboard {
         if (keyCode == GLFW.GLFW_KEY_C && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
             TextSelection sel = session != null ? session.input().textSelection() : null;
             if (sel != null && !sel.isEmpty()) {
-                Minecraft.getInstance().keyboardHandler.setClipboard(sel.selectedText());
+                String text = sel.selectedText(); // クリップボードは Minecraft のスレッドで（GLFW。M3f-9b）
+                com.nishiyu.enderframelib.client.ClientLogicThreads.toGame(() -> Minecraft.getInstance().keyboardHandler.setClipboard(text));
                 return true;
             }
         }
@@ -209,7 +214,7 @@ final class ScreenKeyboard {
         return false;
     }
 
-    private static boolean isInventoryKey(int keyCode, int scanCode) {
+    static boolean isInventoryKey(int keyCode, int scanCode) {
         try {
             Minecraft mc = Minecraft.getInstance();
             return mc != null && mc.options != null && mc.options.keyInventory != null && mc.options.keyInventory.matches(keyCode, scanCode);
