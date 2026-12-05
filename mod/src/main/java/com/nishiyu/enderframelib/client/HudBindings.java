@@ -11,21 +11,19 @@ import java.util.List;
  */
 public final class HudBindings {
     /** HUD・追跡表示の結びが変わったので、サーバーへの購読を送り直す。 */
-    private static boolean pendingSubscriptionSync = false;
+    private static final java.util.concurrent.atomic.AtomicBoolean pendingSubscriptionSync = new java.util.concurrent.atomic.AtomicBoolean();
 
     private HudBindings() {
     }
 
     /** サーバーへの購読を次の描画で送り直す。 */
     public static void requestSubscriptionSync() {
-        pendingSubscriptionSync = true;
+        pendingSubscriptionSync.set(true);
     }
 
     /** 送り直しの要求があったか（読むと下ろす）。 */
     public static boolean takeSubscriptionSync() {
-        boolean was = pendingSubscriptionSync;
-        pendingSubscriptionSync = false;
-        return was;
+        return pendingSubscriptionSync.getAndSet(false);
     }
 
     /** セッションに HUD テンプレートを結ぶ。 */

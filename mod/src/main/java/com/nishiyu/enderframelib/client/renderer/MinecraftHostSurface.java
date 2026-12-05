@@ -77,19 +77,36 @@ public final class MinecraftHostSurface {
     /** 細かさを決める単位（同じセッション・同じ大きさの面）。 */
     private record DensityKey(String sessionId, int w, int h) {}
 
-    private static final Map<Key, LwjglGlRenderBackend> BACKENDS = new LinkedHashMap<>(16, 0.75f, true);
-    /** 面ごとの最後に描いた時刻（{@code Util.getMillis}）。{@link #BACKENDS} と同じ鍵を持つ。 */
-    private static final Map<Key, Long> LAST_USED = new java.util.HashMap<>();
+    /**
+     * 1 つの面（共有テクスチャを持つ描画器）と、その面だけの描画の側の状態（M3f-9a で、描画器を鍵にした別々の表 4 つと、全部の面で 1 つの
+     * 書体の世代を、面ごとの欄にまとめた。計画書 §1.16 の外れ 9）。描画スレッドだけが触る。
+     */
+    private static final class Surface {
+        final LwjglGlRenderBackend backend;
+        /** 最後に使った時刻（{@code Util.getMillis}。閉じる順を決める）。 */
+        long lastUsed;
+        /** 最後に描き直した時刻（{@link #WORLD_FRAME_MS} の間引き用。まだ描いていなければ {@link #NEVER}）。 */
+        long lastPaint = NEVER;
+        /** 描き直した後、まだミップマップを作り直していない（ワールドで貼る前に作る）。 */
+        boolean mipsStale;
+        /** GPU のタイマークエリを張り済み。 */
+        boolean gpuTimed;
+        /**
+         * この面を描いたときの書体の登録の世代（外の資源の世代。決定 CA）。変わったら前の画素を捨てる（字形の違いはシーンの違いに現れない）。
+         */
+        int fontGeneration = Integer.MIN_VALUE;
+
+        Surface(LwjglGlRenderBackend backend, long now) {
+            this.backend = backend;
+            this.lastUsed = now;
+        }
+    }
+
+    private static final long NEVER = Long.MIN_VALUE;
+
+    private static final Map<Key, Surface> BACKENDS = new LinkedHashMap<>(16, 0.75f, true);
     /** 描けなかったことを記録済みのセッション（ログを埋めない）。 */
     private static final java.util.Set<String> REPORTED = new java.util.HashSet<>();
-    /** GPU のタイマークエリを張り済みのバックエンド（閉じたものは {@link #clear}・{@link #dropSession} で外す）。 */
-    private static final java.util.Set<LwjglGlRenderBackend> GPU_TIMED =
-            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-    /** 描画器ごとの最後に描き直した時刻（{@link #WORLD_FRAME_MS} の間引き用）。閉じたら外す。 */
-    private static final Map<LwjglGlRenderBackend, Long> LAST_PAINT = new java.util.IdentityHashMap<>();
-    /** 描き直した後、まだミップマップを作り直していない描画器（ワールドで貼る前に作る）。 */
-    private static final java.util.Set<LwjglGlRenderBackend> MIPS_STALE =
-            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
     /** ワールドの面をミップマップで読むか（切り分け用に {@code -Denderframe.surface.mipmaps=false} で以前の最近傍）。 */
     private static final boolean MIPMAPS = !"false".equals(System.getProperty("enderframe.surface.mipmaps"));
     /** 斜めから見たときの異方性フィルタの上限（使えなければ 0）。 */
@@ -103,8 +120,6 @@ public final class MinecraftHostSurface {
      * 切り分け用に {@code -Denderframe.core.noskip=true} で止められる。
      */
     private static final boolean SKIP_STATIC = !Boolean.getBoolean("enderframe.core.noskip");
-    /** 面を最後に描いたときの書体の登録の世代。変わったら全部の面を描き直す（字形はシーンに現れない）。 */
-    private static int paintedFontGeneration = Integer.MIN_VALUE;
 
     private MinecraftHostSurface() {}
 
@@ -127,21 +142,24 @@ public final class MinecraftHostSurface {
         try {
             float wanted = pass.screenSpaceText() ? Math.max(1f, devicePixelRatio(pass)) : worldDensity(pass, session, w, h);
             float dpr = Math.min(wanted, (float) MAX_TEXTURE_SIDE / Math.max(w, h));
-            LwjglGlRenderBackend backend = backendFor(new Key(session, w, h, Math.round(dpr * 1000)), w, h, dpr);
+            Surface surface = surfaceFor(new Key(session, w, h, Math.round(dpr * 1000)), w, h, dpr);
+            LwjglGlRenderBackend backend = surface.backend;
             backend.fonts(McFontResolver.INSTANCE);
             MinecraftMediaBridge.INSTANCE.begin(pass);
             backend.images(MinecraftMediaBridge.INSTANCE);
             backend.hostTextures(MinecraftHostTextures.INSTANCE);
             // 計測が有効なら GPU のタイマークエリも張る（面ごとに 1 度。無効の間は GL を呼ばない）
-            if (StageProfiler.enabled() && GPU_TIMED.add(backend)) backend.enableGpuTiming();
+            if (StageProfiler.enabled() && !surface.gpuTimed) {
+                surface.gpuTimed = true;
+                backend.enableGpuTiming();
+            }
             // キャレットはシーンの外の重ね描き。編集中の欄の位置は M3b-4c-3 まで、編集中だけその場で組んだ列から読む
             DrawOps caret = SurfaceEditOverlay.caretItems(ClientWebManager.getSession(session), session);
-            syncFontGeneration();
+            syncFontGeneration(surface);
             flushPending(pass.buffer());
             RenderFrame frame = base.withOverlays(caret);
             long now = net.minecraft.Util.getMillis();
-            Long lastPaint = LAST_PAINT.get(backend);
-            if (SKIP_STATIC && !pass.screenSpaceText() && lastPaint != null && now - lastPaint < WORLD_FRAME_MS) {
+            if (SKIP_STATIC && !pass.screenSpaceText() && surface.lastPaint != NEVER && now - surface.lastPaint < WORLD_FRAME_MS) {
                 // ワールドの面を描き直してから間もない: 準備もせず前のテクスチャを貼る（動くページの毎フレームの描き直しを間引く）
                 StageProfiler.end(PipelineStage.SURFACE_CORE_SKIPPED, StageProfiler.begin(PipelineStage.SURFACE_CORE_SKIPPED));
             } else {
@@ -151,13 +169,13 @@ public final class MinecraftHostSurface {
                     StageProfiler.end(PipelineStage.SURFACE_CORE_SKIPPED, StageProfiler.begin(PipelineStage.SURFACE_CORE_SKIPPED));
                 } else {
                     render(backend, prepared, pass, session, dpr);
-                    LAST_PAINT.put(backend, now);
-                    MIPS_STALE.add(backend);
+                    surface.lastPaint = now;
+                    surface.mipsStale = true;
                 }
             }
             long tBlit = StageProfiler.begin(PipelineStage.SURFACE_CORE_BLIT);
             try {
-                drawTexture(backend, pass.poseStack().last().pose(), w, h, !pass.screenSpaceText());
+                drawTexture(surface, pass.poseStack().last().pose(), w, h, !pass.screenSpaceText());
             } finally {
                 StageProfiler.end(PipelineStage.SURFACE_CORE_BLIT, tBlit);
             }
@@ -217,12 +235,12 @@ public final class MinecraftHostSurface {
         return level;
     }
 
-    /** 書体の登録が変わったら、全部の面の前の画素を捨てる（字形の違いはシーンの違いに現れない）。 */
-    private static void syncFontGeneration() {
+    /** 書体の登録がこの面を描いたときから変わったら、面の前の画素を捨てる（字形の違いはシーンの違いに現れない）。 */
+    private static void syncFontGeneration(Surface surface) {
         int gen = McFontResolver.generation();
-        if (gen == paintedFontGeneration) return;
-        paintedFontGeneration = gen;
-        for (LwjglGlRenderBackend b : BACKENDS.values()) b.invalidate();
+        if (gen == surface.fontGeneration) return;
+        surface.fontGeneration = gen;
+        surface.backend.invalidate();
     }
 
     /**
@@ -260,28 +278,27 @@ public final class MinecraftHostSurface {
         flushPending(pass.buffer());
     }
 
-    private static LwjglGlRenderBackend backendFor(Key key, int w, int h, float dpr) {
+    private static Surface surfaceFor(Key key, int w, int h, float dpr) {
         long now = net.minecraft.Util.getMillis();
-        LwjglGlRenderBackend b = BACKENDS.get(key);
-        if (b != null) {
-            LAST_USED.put(key, now);
-            return b;
+        Surface s = BACKENDS.get(key);
+        if (s != null) {
+            s.lastUsed = now;
+            return s;
         }
         // 同じセッションの別の大きさは古いので捨てる
         // 同じセッションの大きさが変わった描画器は使わないので閉じる。細かさ（dpr）だけ違うものは、また使うので残す
         dropStaleSizes(key);
         long window = Minecraft.getInstance().getWindow().getWindow();
-        b = LwjglGlRenderBackend.sharedWith(window, w, h, dpr);
-        BACKENDS.put(key, b);
-        LAST_USED.put(key, now);
-        for (Key old : evictions(BACKENDS.keySet(), k -> LAST_USED.getOrDefault(k, 0L), now, key)) {
-            LwjglGlRenderBackend gone = BACKENDS.remove(old);
-            LAST_USED.remove(old);
-            if (gone == null) continue;
-            GPU_TIMED.remove(gone);
-            closeQuietly(gone);
+        s = new Surface(LwjglGlRenderBackend.sharedWith(window, w, h, dpr), now);
+        BACKENDS.put(key, s);
+        for (Key old : evictions(BACKENDS.keySet(), k -> {
+            Surface o = BACKENDS.get(k);
+            return o != null ? o.lastUsed : 0L;
+        }, now, key)) {
+            Surface gone = BACKENDS.remove(old);
+            if (gone != null) closeQuietly(gone);
         }
-        return b;
+        return s;
     }
 
     /**
@@ -308,14 +325,12 @@ public final class MinecraftHostSurface {
     }
 
     private static void dropStaleSizes(Key key) {
-        Iterator<Map.Entry<Key, LwjglGlRenderBackend>> it = BACKENDS.entrySet().iterator();
+        Iterator<Map.Entry<Key, Surface>> it = BACKENDS.entrySet().iterator();
         while (it.hasNext()) {
-            Map.Entry<Key, LwjglGlRenderBackend> e = it.next();
+            Map.Entry<Key, Surface> e = it.next();
             Key k = e.getKey();
             if (k.sessionId().equals(key.sessionId()) && (k.w() != key.w() || k.h() != key.h())) {
                 it.remove();
-                LAST_USED.remove(k);
-                GPU_TIMED.remove(e.getValue());
                 closeQuietly(e.getValue());
             }
         }
@@ -324,35 +339,27 @@ public final class MinecraftHostSurface {
 
     private static void dropSession(String session) {
         DENSITY.keySet().removeIf(d -> d.sessionId().equals(session));
-        Iterator<Map.Entry<Key, LwjglGlRenderBackend>> it = BACKENDS.entrySet().iterator();
+        Iterator<Map.Entry<Key, Surface>> it = BACKENDS.entrySet().iterator();
         while (it.hasNext()) {
-            Map.Entry<Key, LwjglGlRenderBackend> e = it.next();
+            Map.Entry<Key, Surface> e = it.next();
             if (e.getKey().sessionId().equals(session)) {
                 it.remove();
-                LAST_USED.remove(e.getKey());
-                GPU_TIMED.remove(e.getValue());
                 closeQuietly(e.getValue());
             }
         }
     }
 
-    private static void closeQuietly(LwjglGlRenderBackend b) {
-        LAST_PAINT.remove(b);
-        MIPS_STALE.remove(b);
+    private static void closeQuietly(Surface s) {
         try {
-            b.close();
+            s.backend.close();
         } catch (Throwable ignored) {
             // 後始末の失敗は握りつぶす
         }
     }
 
     static void clear() {
-        for (LwjglGlRenderBackend b : BACKENDS.values()) closeQuietly(b);
+        for (Surface s : BACKENDS.values()) closeQuietly(s);
         BACKENDS.clear();
-        LAST_USED.clear();
-        GPU_TIMED.clear();
-        LAST_PAINT.clear();
-        MIPS_STALE.clear();
         DENSITY.clear();
         REPORTED.clear();
         MinecraftMediaBridge.INSTANCE.clear();
@@ -365,11 +372,12 @@ public final class MinecraftHostSurface {
     }
 
     /** 共有テクスチャ（事前乗算・下端が先頭）を、面の左上を原点とする {@code w × h} の板に貼る。 */
-    private static void drawTexture(LwjglGlRenderBackend backend, Matrix4f pose, int w, int h, boolean world) {
+    private static void drawTexture(Surface surface, Matrix4f pose, int w, int h, boolean world) {
+        LwjglGlRenderBackend backend = surface.backend;
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         backend.waitForRender(); // CPU を止めず、GPU 側で描画完了を待つ
         int tex = backend.colorTexture();
-        if (world && MIPMAPS) useMipmaps(backend, tex);
+        if (world && MIPMAPS) useMipmaps(surface, tex);
         RenderSystem.setShaderTexture(0, tex);
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         RenderSystem.enableBlend();
@@ -395,10 +403,13 @@ public final class MinecraftHostSurface {
      * 遠く・斜めから見て縮んで映ると画素が間引かれ、細い字がつぶれていた。描き直した後の最初の 1 回だけミップマップを作り直す
      * （待ちは {@link LwjglGlRenderBackend#waitForRender} が GPU 側で済ませている）。
      */
-    private static void useMipmaps(LwjglGlRenderBackend backend, int tex) {
+    private static void useMipmaps(Surface surface, int tex) {
         com.mojang.blaze3d.platform.GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
         com.mojang.blaze3d.platform.GlStateManager._bindTexture(tex);
-        if (MIPS_STALE.remove(backend)) org.lwjgl.opengl.GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+        if (surface.mipsStale) {
+            surface.mipsStale = false;
+            org.lwjgl.opengl.GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+        }
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
         if (anisotropy < 0f) {

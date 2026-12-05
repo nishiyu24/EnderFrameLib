@@ -1,0 +1,108 @@
+# MOD（mod/src/main/java）の可変になりうる static 欄の振り分け（ModStaticStateRatchetTest が読む。計画書 §1.16 の外れ 9・§3.5c の M3f-9a）
+# 鍵 | 分類 | 理由。鍵は com/nishiyu/enderframelib/ からの相対パス#欄。型で安全な欄（volatile・Atomic・Concurrent* ほか）も載せる。
+# 分類: IMMUTABLE_TABLE / PURE_MEMO / PROCESS_RESOURCE / HOST_CONFIG / GAME_REGISTRY / CLIENT_STATE / SERVER_STATE / DIAGNOSTIC / TEST_SUPPORT / PENDING（要対処。0 でなければならない）。
+# 面・セッションの描画の側の状態（前のフレームの値・汚れの印）はここに置かず、面（MinecraftHostSurface.Surface）とセッション（SessionContext）の欄にする（M3f-9a で 4 つ直した）
+api/EnderFrameAPI.java#INSTANCE | HOST_CONFIG | 公開 API の実体（起動で 1 度結ぶ）
+api/EnderFrameClientAPI.java#INSTANCE | HOST_CONFIG | クライアントの公開 API の実体（起動で 1 度結ぶ）
+client/ClientPubSubManager.java#subscriptionSender | HOST_CONFIG | 購読の要求を送る口（テストが差し替える）
+client/ClientScreenInteractionManager.java#GLOBAL_EVENT_CALLBACKS | HOST_CONFIG | ほかの MOD が登録したイベントの受け手
+client/ClientScreenInteractionManager.java#SESSION_EVENT_CALLBACKS | CLIENT_STATE | セッションごとのイベントの受け手の登録簿（セッションの ID が鍵）
+client/ClientScreenInteractionManager.java#enableDefaultUiSounds | HOST_CONFIG | 設定（既定の UI の音）
+client/ClientScreenInteractionManager.java#itemRangeValidator | HOST_CONFIG | 差し込み口（手に持った面の届く範囲の判定）
+client/ClientScreenInteractionManager.java#itemSessionIdExtractor | HOST_CONFIG | 差し込み口（アイテムからセッションの ID を引く）
+client/ClientScreenInteractionManager.java#mutateDomOnHover | HOST_CONFIG | 設定（ホバーで DOM に印を書くか）
+client/ClientScreenInteractionManager.java#serverActionSender | HOST_CONFIG | パケットを送る口（テストが差し替える）
+client/ClientScreenInteractionManager.java#uiActionSender | HOST_CONFIG | パケットを送る口（テストが差し替える）
+client/ClientWebManager.java#SESSIONS | CLIENT_STATE | クライアントのセッションの登録簿（フレームの頼みはセッションの欄）
+client/HudBindings.java#pendingSubscriptionSync | CLIENT_STATE | クライアントの HUD の購読を送り直す頼み（HUD はクライアントに 1 つ）
+client/InGameProfiler.java#reports | DIAGNOSTIC | 計測の出力の数
+client/InGameProfiler.java#ticks | DIAGNOSTIC | 計測の間隔の数
+client/McFontResolver.java#GENERATION | PROCESS_RESOURCE | 書体の登録の世代（外の資源の世代。決定 CA。面ごとに描いた世代と比べる）
+client/WebFontManager.java#CREATED_FONT_SETS | PROCESS_RESOURCE | 作った Minecraft の書体の組（閉じるときに捨てる）
+client/WebFontManager.java#FONT_CACHE | PROCESS_RESOURCE | 開いた書体
+client/WebFontManager.java#REGISTERED_FACES | PROCESS_RESOURCE | 登録した @font-face の書体
+client/WebFontManager.java#cachedGetFontSetMethod | PURE_MEMO | 反射で 1 度引いたメソッド
+client/WebFontManager.java#cachedUniformFont | PROCESS_RESOURCE | 1 度作った既定の書体
+client/gui/WorldSurfaceInput.java#lastHoveredSession | CLIENT_STATE | ワールドの面の上のポインタの状態（クライアントのマウスは 1 つ）
+client/gui/WorldSurfaceInput.java#leftHeld | CLIENT_STATE | マウスの左ボタンの押下（クライアントのマウスは 1 つ）
+client/gui/WorldSurfaceInput.java#pendingPressButton | CLIENT_STATE | 次の tick で配る押下（クライアントのマウスは 1 つ）
+client/gui/WorldSurfaceInput.java#pendingRelease | CLIENT_STATE | 次の tick で配る離し（クライアントのマウスは 1 つ）
+client/gui/WorldSurfaceInput.java#rightHeld | CLIENT_STATE | マウスの右ボタンの押下（クライアントのマウスは 1 つ）
+client/gui/WorldSurfaceInput.java#swallowNextMouseEvent | CLIENT_STATE | 面が受けた押下を Minecraft へ渡さない印（クライアントのマウスは 1 つ）
+client/renderer/HologramRenderer.java#HOLOGRAMS | CLIENT_STATE | クライアントのホログラムの登録簿
+client/renderer/HologramRenderer.java#registered | HOST_CONFIG | イベントの受け手を 1 度だけ登録した
+client/renderer/MinecraftHostSurface.java#BACKENDS | PROCESS_RESOURCE | 共有の GL コンテキストの面（描画器と面ごとの描画の側の状態 Surface。描画スレッドだけ）
+client/renderer/MinecraftHostSurface.java#DENSITY | PROCESS_RESOURCE | ワールドの面の細かさ（同じセッション・同じ大きさの面の単位。描画スレッドだけ）
+client/renderer/MinecraftHostSurface.java#REPORTED | DIAGNOSTIC | 描けなかったことを記録済みのセッション（ログを埋めない）
+client/renderer/MinecraftHostSurface.java#anisotropy | PURE_MEMO | GL の異方性フィルタの上限を 1 度引く
+client/renderer/WebHudRenderer.java#activeHudSessionResolver | HOST_CONFIG | 差し込み口（今の HUD のセッション）
+client/renderer/WebHudRenderer.java#customActiveHudSessionId | HOST_CONFIG | 設定（API が選んだ HUD のセッション）
+client/renderer/WebHudRenderer.java#latestTargetData | CLIENT_STATE | 照準の先のデータ（クライアントの照準は 1 つ）
+client/renderer/WebHudRenderer.java#packetSender | HOST_CONFIG | パケットを送る口（テストが差し替える）
+client/renderer/WebHudRenderer.java#serverSyncedTrackerData | CLIENT_STATE | サーバーから届いた追跡表示のデータ
+client/renderer/WebHudRenderer.java#trackerCaches | CLIENT_STATE | 追跡表示の対象ごとの組んだ値
+client/renderer/WebItemRendererHelper.java#MAP_OVERLAYS | CLIENT_STATE | 地図に重ねる面の登録簿
+client/renderer/WebMediaManager.java#ACTIVE_VIDEOS | PROCESS_RESOURCE | 再生中の動画
+client/renderer/WebMediaManager.java#ALLOWED_DOMAINS | HOST_CONFIG | 設定（取得を許すドメイン）
+client/renderer/WebMediaManager.java#CONFIG_ALLOWED_DOMAINS | HOST_CONFIG | 設定（設定ファイルのドメイン）
+client/renderer/WebMediaManager.java#IMG_CACHE | PROCESS_RESOURCE | 取得した画像
+client/renderer/WebMediaManager.java#IMG_DOWNLOADING | PROCESS_RESOURCE | 取得中の画像
+client/renderer/WebMediaManager.java#REFLOW_LISTENERS | CLIENT_STATE | 画像の寸法が届いたら組み直す受け手
+client/renderer/WebMediaManager.java#SCREEN_AUDIO_LINKS | CLIENT_STATE | 面と音の出どころの結び
+client/renderer/WebMediaManager.java#SIZES | PROCESS_RESOURCE | 取得した画像の寸法
+client/renderer/WebMediaManager.java#SVG_CACHE | PROCESS_RESOURCE | 取得した SVG
+client/renderer/WebMediaManager.java#SVG_DOWNLOADING | PROCESS_RESOURCE | 取得中の SVG
+client/renderer/WebMediaManager.java#THREAD_COUNTER | PROCESS_RESOURCE | 取得のスレッドの番号
+client/renderer/WebMediaManager.java#VIDEO_RETRY_AT | PROCESS_RESOURCE | 動画の取り直しの時刻
+client/renderer/WebMediaManager.java#WARNED_LOAD_FAIL | DIAGNOSTIC | 警告を 1 度だけ出した
+client/renderer/WebMediaManager.java#WARNED_UNSUPPORTED | DIAGNOSTIC | 警告を 1 度だけ出した
+client/renderer/WebMediaManager.java#YT_DLP_PREFETCH_SCHEDULED | PROCESS_RESOURCE | 外部のプログラムの用意を 1 度だけ頼んだ
+client/renderer/WebMediaManager.java#allowExternalMedia | HOST_CONFIG | 設定（外のメディアを許すか）
+client/renderer/WebMediaManager.java#allowYtDlp | HOST_CONFIG | 設定（外部のプログラムを許すか）
+client/renderer/WebMediaManager.java#blockPrivateNetworkAccess | HOST_CONFIG | 設定（LAN を拒むか）
+client/renderer/WebMediaManager.java#clientThreadExecutor | HOST_CONFIG | 差し込み口（クライアントのスレッドで動かす口）
+client/renderer/WebMediaManager.java#externalContext | HOST_CONFIG | 差し込み口（外の動画の文脈）
+client/renderer/WebMediaManager.java#maxImageDownloadBytes | HOST_CONFIG | 設定（画像の上限）
+client/renderer/WebMediaManager.java#maxVideoDownloadBytes | HOST_CONFIG | 設定（動画の上限）
+client/template/ClientTemplateManager.java#CACHE | PURE_MEMO | 解析したテンプレート（源の文字列だけで決まる）
+client/template/ClientTemplateManager.java#SOURCES | HOST_CONFIG | テンプレートの取り出し先
+content/EnderFrameContent.java#BLANK_ITEM | GAME_REGISTRY | NeoForge に登録したアイテム
+content/EnderFrameContent.java#DISPLAY_BLOCK | GAME_REGISTRY | NeoForge に登録したブロック
+content/EnderFrameContent.java#DISPLAY_BLOCK_ENTITY | GAME_REGISTRY | NeoForge に登録したブロックエンティティの型
+content/EnderFrameContent.java#DISPLAY_BLOCK_ITEM | GAME_REGISTRY | NeoForge に登録したアイテム
+content/EnderFrameContent.java#DISPLAY_ROD | GAME_REGISTRY | NeoForge に登録したアイテム
+gametest/WebScreenGameTest.java#BLOCK | TEST_SUPPORT | ゲーム内テストのブロック
+gametest/WebScreenGameTest.java#BLOCK_ENTITY | TEST_SUPPORT | ゲーム内テストのブロックエンティティの型
+gametest/WebScreenGameTest.java#ITEM | TEST_SUPPORT | ゲーム内テストのアイテム
+gametest/WebScreenGameTest.java#RECEIVED | TEST_SUPPORT | ゲーム内テストが受けたパケットの数
+gametest/WebScreenGameTest.java#TEMPLATE_MODE | TEST_SUPPORT | ゲーム内テストの切り替え
+network/OpenUiS2CPacket.java#clientHandler | HOST_CONFIG | クライアントの受け手を起動で結ぶ口（共有のコードからクライアントのクラスを参照しない）
+network/PubSubUpdateS2CPacket.java#clientHandler | HOST_CONFIG | クライアントの受け手を起動で結ぶ口
+network/StateDeltaS2CPacket.java#clientCloseHandler | HOST_CONFIG | クライアントの受け手を起動で結ぶ口
+network/StateDeltaS2CPacket.java#clientHandler | HOST_CONFIG | クライアントの受け手を起動で結ぶ口
+network/StateNbtConverter.java#TABLES | CLIENT_STATE | 受けた状態の鍵の表（画面を開いたときに登録する）
+network/WebSyncS2CPacket.java#clientHandler | HOST_CONFIG | クライアントの受け手を起動で結ぶ口
+server/EnderFrameDataPackManager.java#LOADED_UIS | SERVER_STATE | データパックから読んだ UI
+server/EnderFrameServerState.java#tickCounter | SERVER_STATE | サーバーの tick の数
+server/HologramRegistry.java#ACTIVE | SERVER_STATE | サーバーのホログラムの登録簿
+server/HologramRegistry.java#COMMAND_REMOVAL_LISTENERS | HOST_CONFIG | ほかの MOD が登録した受け手
+server/ServerPayloadHandler.java#RATE_LIMITS | SERVER_STATE | プレイヤーごとの送信の間隔
+server/ServerPubSubManager.java#ACCESS_CHECKS | HOST_CONFIG | ほかの MOD が登録した購読の許可
+server/ServerPubSubManager.java#channelData | SERVER_STATE | 購読の流れの値
+server/ServerPubSubManager.java#channelLastPublish | SERVER_STATE | 購読の流れを最後に出した時刻
+server/ServerPubSubManager.java#noReplayChannels | SERVER_STATE | 送り直さない流れ
+server/ServerPubSubManager.java#subscribers | SERVER_STATE | 購読しているプレイヤー
+server/ServerTargetSyncHandler.java#ALLOWED_ROOTS | HOST_CONFIG | 同期を許す根
+server/ServerTargetSyncHandler.java#LAST_SYNC_STATE | SERVER_STATE | プレイヤーごとに最後に送った同期の値（送る差分を求める）
+server/ServerTargetSyncHandler.java#PLAYER_ALLOWED_ROOTS | HOST_CONFIG | プレイヤーの同期を許す根
+server/ServerTargetSyncHandler.java#SUBSCRIPTIONS | SERVER_STATE | プレイヤーごとの購読
+server/ServerTargetSyncHandler.java#initialized | HOST_CONFIG | 1 度だけ初期化した
+server/WebSessionManager.java#STANDALONE_SESSIONS | SERVER_STATE | サーバーのセッションの登録簿
+server/WebSessionManager.java#initialized | HOST_CONFIG | 1 度だけ初期化した
+server/WebSessionProviders.java#ALL | HOST_CONFIG | 登録したセッションの出どころ
+server/WebSessionProviders.java#BUILT_IN | HOST_CONFIG | 組み込みのセッションの出どころ
+server/WebSessionProviders.java#BY_PREFIX | HOST_CONFIG | 接頭辞で引くセッションの出どころ
+server/display/DisplayRodMenu.java#CONTEXTS | SERVER_STATE | プレイヤーごとのメニューの文脈
+server/display/FloatingScreens.java#store | SERVER_STATE | 浮かぶ面の保存先（ワールドを開いたときに結ぶ）
+server/state/UIStateImpl.java#NEXT_WIRE_ID | SERVER_STATE | 状態の番号の振り出し
+server/state/UIStateManager.java#STATES | SERVER_STATE | サーバーの UI の状態の登録簿

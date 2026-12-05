@@ -50,6 +50,11 @@ public final class SessionContext {
     private long envLastUpdate = 0L;
     private Set<String> envUsedKeys = null;
     private Map<String, String> envApplied = null;
+    /**
+     * ビューが次のフレームを頼んだか（{@link ViewHost#invalidated}。{@link ClientWebManager#processRenderQueue} が取って論理の側を進める）。
+     * M3f-9a で、登録簿がプロセスで持っていた汚れたセッションの集合をセッションごとの頼みにした（計画書 §1.16 の外れ 9）。
+     */
+    private final java.util.concurrent.atomic.AtomicBoolean frameRequested = new java.util.concurrent.atomic.AtomicBoolean();
 
     public SessionContext(String sessionId) {
         this.view = new EngineView(sessionId, new Hooks());
@@ -83,7 +88,7 @@ public final class SessionContext {
     private final class Hooks implements ViewHost {
         @Override
         public void invalidated() {
-            ClientWebManager.markDirty(sessionId());
+            frameRequested.set(true);
         }
 
         @Override
@@ -149,6 +154,16 @@ public final class SessionContext {
                 HudBindings.bindTracker(SessionContext.this, templateNode, radius, yOffset, targetType, requireNbt);
             }
         });
+    }
+
+    /** 次のフレームを頼んでいるか。 */
+    boolean frameRequested() {
+        return frameRequested.get();
+    }
+
+    /** 頼みを取る（頼んでいたら {@code true} を返して下ろす）。 */
+    boolean takeFrameRequest() {
+        return frameRequested.getAndSet(false);
     }
 
     /** ビューが文書の状態を全て捨てた: Minecraft 側の状態も捨てる。 */

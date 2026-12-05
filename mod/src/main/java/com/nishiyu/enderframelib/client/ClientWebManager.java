@@ -14,7 +14,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ClientWebManager {
 
     private static final Map<String, SessionContext> SESSIONS = new ConcurrentHashMap<>();
-    private static final Set<String> DIRTY_SESSIONS = ConcurrentHashMap.newKeySet();
 
     public static SessionContext getSession(String sessionId) {
         if (sessionId == null || sessionId.isEmpty()) return null;
@@ -92,13 +91,10 @@ public class ClientWebManager {
         }
     }
 
-    static void markDirty(String sessionId) {
-        if (sessionId == null || sessionId.isEmpty()) return;
-        DIRTY_SESSIONS.add(sessionId);
-    }
-
+    /** 次のフレームを頼んだセッションがあるか（頼みはセッションが持つ。M3f-9a で登録簿の汚れの印の集合を消した）。 */
     static boolean hasPendingRenders() {
-        return !DIRTY_SESSIONS.isEmpty();
+        for (SessionContext session : SESSIONS.values()) if (session.frameRequested()) return true;
+        return false;
     }
 
     /**
@@ -113,11 +109,8 @@ public class ClientWebManager {
 
     public static void processRenderQueue() {
         ClientScheduler.onRenderFrame(System.currentTimeMillis());
-        if (DIRTY_SESSIONS.isEmpty()) return;
-        for (String sessionId : new ArrayList<>(DIRTY_SESSIONS)) {
-            DIRTY_SESSIONS.remove(sessionId);
-            SessionContext session = SESSIONS.get(sessionId);
-            if (session == null) continue;
+        for (SessionContext session : SESSIONS.values()) {
+            if (!session.takeFrameRequest()) continue;
             // サーバーの変異が上書きした、まだ送っていない入力の文字・ホバーの印をクライアントの値で戻してから組む
             session.input().applyLocalOverrides();
             session.view().flushInvalidation();
@@ -127,7 +120,6 @@ public class ClientWebManager {
     /** セッションの登録を外し、そのセッションが持つ全状態を片付ける。 */
     public static void clearSession(String sessionId) {
         if (sessionId == null) return;
-        DIRTY_SESSIONS.remove(sessionId);
         SessionContext ctx = SESSIONS.remove(sessionId);
         if (ctx != null) {
             ctx.view().close();

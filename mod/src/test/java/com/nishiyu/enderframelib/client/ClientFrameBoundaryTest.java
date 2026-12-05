@@ -41,6 +41,41 @@ class ClientFrameBoundaryTest {
         assertSame(after.scene().scene(), session.view().renderFrame(null, null, 48L).scene().scene(), "変更が無ければ同じシーン");
     }
 
+    /**
+     * M3f-9a: フレームの頼みはセッションが持つ（登録簿がプロセスで持っていた汚れたセッションの集合を消した）。頼んだセッションだけを、
+     * 1 度だけ組み、ほかのセッションの頼みは残し、閉じたセッションの頼みは登録簿に残らない。
+     */
+    @Test
+    void frameRequestsBelongToEachSessionAndAreTakenOnce() {
+        String other = SESSION + "_other";
+        try {
+            SessionContext a = ClientWebManager.getOrCreateSession(SESSION);
+            SessionContext b = ClientWebManager.getOrCreateSession(other);
+            a.loadLocalHtml(HTML, 200, 100);
+            b.loadLocalHtml(HTML, 200, 100);
+            ClientWebManager.beginFrame();
+            assertFalse(a.frameRequested() || b.frameRequested(), "組んだ後は頼みが残らない");
+            var bScene = b.view().renderFrame(null, null, 0L).scene().scene();
+
+            a.view().edits().style("box", "width", "120px");
+            assertTrue(a.frameRequested(), "変更したセッションが頼む");
+            assertFalse(b.frameRequested(), "変更していないセッションは頼まない");
+            assertTrue(ClientWebManager.hasPendingRenders());
+
+            ClientWebManager.beginFrame();
+            assertFalse(a.frameRequested(), "頼みは 1 度で取られる");
+            assertEquals(120f, a.view().locate("box").w(), 0.5f);
+            assertSame(bScene, b.view().renderFrame(null, null, 16L).scene().scene(), "頼まなかったセッションは組まない");
+            assertFalse(ClientWebManager.hasPendingRenders());
+
+            b.view().edits().style("box", "width", "60px");
+            ClientWebManager.clearSession(other);
+            assertFalse(ClientWebManager.hasPendingRenders(), "閉じたセッションの頼みは登録簿に残らない");
+        } finally {
+            ClientWebManager.clearSession(other);
+        }
+    }
+
     @Test
     void sessionsWithoutTemplateVariablesAreNotTickedAfterTheFirstLook() {
         SessionContext session = ClientWebManager.getOrCreateSession(SESSION);

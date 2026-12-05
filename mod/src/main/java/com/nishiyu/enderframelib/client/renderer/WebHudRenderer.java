@@ -78,9 +78,6 @@ public class WebHudRenderer {
     private static final Map<Integer, JsonObject> serverSyncedTrackerData = new ConcurrentHashMap<>();
     private static JsonObject latestTargetData = null;
 
-    private static int lastSentWidth = -1;
-    private static int lastSentHeight = -1;
-
     static {
         try {
             // HUD の論理（同期・大きさ・テンプレートのデータ・購読）は描画の前、描画キューの消化（ClientWebManager#beginFrame）より先（M4-6b）
@@ -185,9 +182,6 @@ public class WebHudRenderer {
         if (session != null && (session.view().rootW() != virtualWidth || session.view().rootH() != virtualHeight)) {
             session.view().recomputeLayout(virtualWidth, virtualHeight);
         }
-
-        lastSentWidth = virtualWidth;
-        lastSentHeight = virtualHeight;
     }
 
     private static void processHudTemplates(Minecraft mc, String screenKey) {
@@ -236,8 +230,9 @@ public class WebHudRenderer {
         poseStack.scale(screenScale, screenScale, 1.0f);
 
         var bufferSource = mc.renderBuffers().bufferSource();
-        int logicWidth = (int) Math.ceil((float) lastSentWidth / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
-        int logicHeight = (int) Math.ceil((float) lastSentHeight / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
+        // 板の大きさはセッションのビューポート（論理の側が {@link #updateScreenLayout} で画面に合わせた値。前に送った大きさを static に覚えない。M3f-9a）
+        int logicWidth = (int) Math.ceil((float) session.view().rootW() / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
+        int logicHeight = (int) Math.ceil((float) session.view().rootH() / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
 
         SurfaceRenderer.draw(screenKey, logicWidth, logicHeight, SurfaceStyle.hud(), poseStack, bufferSource);
 

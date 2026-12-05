@@ -1,0 +1,107 @@
+package com.nishiyu.enderframelib.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+/**
+ * MOD（{@code mod/src/main/java}）の可変になりうる static 欄の振り分け（計画書 §1.16 の外れ 9・§3.5c の M3f-9a。{@code :core} の
+ * {@code StaticStateRatchetTest} と同じ形で、検査器 {@link StaticFieldScan} を共有する）。
+ *
+ * <p>載っていない欄が増えたら失敗、載っているのに無くなった欄があっても失敗。表の行数は {@link #MAX_CLASSIFIED} を超えず、減ったら下げる。
+ * 面とセッションの描画の側の状態（前のフレームの値・汚れの印）は表に載せず、面（{@code MinecraftHostSurface.Surface}）とセッション
+ * （{@code SessionContext}）の欄にする（{@link #drawSideStateStaysOnSurfacesAndSessions}）。</p>
+ *
+ * <p>分類:</p>
+ * <ul>
+ *   <li>{@code IMMUTABLE_TABLE}・{@code PURE_MEMO}・{@code PROCESS_RESOURCE}・{@code HOST_CONFIG}・{@code DIAGNOSTIC}: {@code :core} と同じ</li>
+ *   <li>{@code GAME_REGISTRY}: NeoForge に登録したブロック・アイテムなど（起動で 1 度結ぶ）</li>
+ *   <li>{@code CLIENT_STATE}: ゲームのクライアントに 1 つの登録簿と状態（セッション・ホログラム・マウス・照準）。描画の側の前の値は置かない</li>
+ *   <li>{@code SERVER_STATE}: サーバーに 1 つの登録簿と状態（購読・同期・セッション）</li>
+ *   <li>{@code TEST_SUPPORT}: ゲーム内テストだけが使う</li>
+ *   <li>{@code PENDING}: 要対処（0 でなければならない）</li>
+ * </ul>
+ */
+class ModStaticStateRatchetTest {
+
+    /** 表の行数の上限（M3f-9a の実測。減ったら下げる。増やすなら、面・セッションの欄にできないかを先に考える）。 */
+    static final int MAX_CLASSIFIED = 104;
+
+    static final List<String> CATEGORIES = List.of("IMMUTABLE_TABLE", "PURE_MEMO", "PROCESS_RESOURCE", "HOST_CONFIG",
+            "GAME_REGISTRY", "CLIENT_STATE", "SERVER_STATE", "DIAGNOSTIC", "TEST_SUPPORT", "PENDING");
+
+    private static Path mainRoot() {
+        Path root = Path.of("mod/src/main/java/com/nishiyu/enderframelib");
+        if (!Files.isDirectory(root)) root = Path.of("src/main/java/com/nishiyu/enderframelib");
+        return root;
+    }
+
+    private static Map<String, String[]> readTable() throws IOException {
+        try (InputStream in = ModStaticStateRatchetTest.class.getResourceAsStream("/mod-static-state-classification.txt")) {
+            assertTrue(in != null, "mod-static-state-classification.txt がテストのリソースに無い");
+            return StaticFieldScan.readTable(in);
+        }
+    }
+
+    @Test
+    void everyMutableLookingStaticFieldIsClassified() throws IOException {
+        StaticFieldScan.Scan scan = StaticFieldScan.scan(mainRoot());
+        Map<String, String[]> table = readTable();
+        List<String> unclassified = new ArrayList<>();
+        for (var e : scan.needsClass.entrySet()) if (!table.containsKey(e.getKey())) unclassified.add(e.getKey() + "    // " + e.getValue());
+        List<String> stale = new ArrayList<>();
+        for (String k : table.keySet()) if (!scan.needsClass.containsKey(k)) stale.add(k);
+        assertTrue(unclassified.isEmpty(), "分類の無い static 欄（mod-static-state-classification.txt に「鍵 | 分類 | 理由」を足す。"
+                + "面・セッションの状態なら面・セッションの欄にする）:\n  " + String.join("\n  ", unclassified));
+        assertTrue(stale.isEmpty(), "表にあるが無くなった static 欄（表から消す）:\n  " + String.join("\n  ", stale));
+    }
+
+    @Test
+    void classificationsAreValidAndNothingIsPending() throws IOException {
+        List<String> bad = new ArrayList<>();
+        List<String> pending = new ArrayList<>();
+        for (var e : readTable().entrySet()) {
+            String cat = e.getValue()[0];
+            if (!CATEGORIES.contains(cat)) bad.add(e.getKey() + " → " + cat);
+            if (cat.equals("PENDING")) pending.add(e.getKey());
+            if (e.getValue()[1].isEmpty()) bad.add(e.getKey() + " → 理由が空");
+        }
+        assertTrue(bad.isEmpty(), "分類が不正: " + bad);
+        assertTrue(pending.isEmpty(), "要対処（PENDING）が残っている: " + pending);
+    }
+
+    @Test
+    void classifiedStaticFieldsOnlyShrink() throws IOException {
+        int n = readTable().size();
+        assertTrue(n <= MAX_CLASSIFIED, "可変になりうる static 欄が増えた: " + n + " > " + MAX_CLASSIFIED
+                + "（プロセス共有の状態を足す前に、面〔MinecraftHostSurface.Surface〕やセッション〔SessionContext〕の欄にできないかを考える）");
+        assertEquals(MAX_CLASSIFIED, n, "減ったので上限を下げる: " + MAX_CLASSIFIED + " → " + n);
+    }
+
+    /**
+     * 面とセッションの描画の側の状態は static に置かない（M3f-9a で直した 4 つ: 全部の面で 1 つの書体の世代・HUD に前に送った大きさ・
+     * 汚れたセッションの集合・描画器を鍵にした面ごとの表）。名前が前の値・汚れの印の形の static 欄を {@code client.renderer} と
+     * セッションの登録簿に置かない。
+     */
+    @Test
+    void drawSideStateStaysOnSurfacesAndSessions() throws IOException {
+        StaticFieldScan.Scan scan = StaticFieldScan.scan(mainRoot());
+        List<String> found = new ArrayList<>();
+        for (String key : scan.needsClass.keySet()) {
+            String file = key.substring(0, key.indexOf('#'));
+            String name = key.substring(key.indexOf('#') + 1);
+            boolean drawSide = file.startsWith("client/renderer/") || file.equals("client/ClientWebManager.java");
+            if (!drawSide) continue;
+            if (name.matches("(?i)(last|painted|prev|dirty).*|.*(Generation|Dirty|_DIRTY|LAST_.*|DIRTY_.*)")) found.add(key);
+        }
+        assertTrue(found.isEmpty(), "面・セッションの描画の側の状態が static にある（面 Surface・セッション SessionContext の欄にする）: " + found);
+    }
+}
