@@ -67,8 +67,12 @@ public final class WebVideos {
         SCREEN_AUDIO_LINKS.clear();
     }
 
-    /** 動画の復号の口（今は同梱の DLL だけ）。公開 SPI の実装をエンジンの内側の口へ写したもの（単体の窓と同じ橋を通る）。 */
-    private static final VideoSource DECODER = VideoDecoderBridge.adapt(LunexVideoDecoder.SHARED);
+    /**
+     * 動画の復号の口。既定は同梱の DLL（公開 SPI の実装をエンジンの内側の口へ写したもの。単体の窓と同じ橋を通る）。JVM の引数
+     * {@code -Denderframelib.video=os} のときは Java の分離器と OS のデコーダ（{@link OsVideoDecoder}。M6i ③。④ で既定にして DLL を消す）。
+     */
+    private static final VideoSource DECODER = "os".equals(System.getProperty("enderframelib.video"))
+            ? new OsVideoDecoder() : VideoDecoderBridge.adapt(LunexVideoDecoder.SHARED);
 
     public static VideoSource decoder() {
         return DECODER;
