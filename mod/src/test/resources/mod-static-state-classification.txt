@@ -18,8 +18,8 @@ client/ClientScreenInteractionManager.java#uiActionSender | HOST_CONFIG | パケ
 client/ClientWebManager.java#SESSIONS | CLIENT_STATE | クライアントのセッションの登録簿（フレームの頼みはセッションの欄）
 client/HudBindings.java#pendingSubscriptionSync | CLIENT_STATE | クライアントの HUD の購読を送り直す頼み（HUD はクライアントに 1 つ）
 client/InGameProfiler.java#frameStartNs | DIAGNOSTIC | 計測: 今のフレームの初めの受け渡しの時間（描画スレッドだけが読み書き。M3f-9b）
-client/InGameProfiler.java#surfaceAtFrameStart | DIAGNOSTIC | 計測: フレームの初めの面の段の合計（描画スレッドだけが読み書き。M3f-9b）
 client/InGameProfiler.java#reports | DIAGNOSTIC | 計測の出力の数
+client/InGameProfiler.java#surfaceAtFrameStart | DIAGNOSTIC | 計測: フレームの初めの面の段の合計（描画スレッドだけが読み書き。M3f-9b）
 client/InGameProfiler.java#ticks | DIAGNOSTIC | 計測の間隔の数
 client/McFontResolver.java#GENERATION | PROCESS_RESOURCE | 書体の登録の世代（外の資源の世代。決定 CA。面ごとに描いた世代と比べる）
 client/WebFontManager.java#CREATED_FONT_SETS | PROCESS_RESOURCE | 作った Minecraft の書体の組（閉じるときに捨てる）
@@ -33,6 +33,33 @@ client/gui/WorldSurfaceInput.java#pendingPressButton | CLIENT_STATE | 次の tic
 client/gui/WorldSurfaceInput.java#pendingRelease | CLIENT_STATE | 次の tick で配る離し（クライアントのマウスは 1 つ）
 client/gui/WorldSurfaceInput.java#rightHeld | CLIENT_STATE | マウスの右ボタンの押下（クライアントのマウスは 1 つ）
 client/gui/WorldSurfaceInput.java#swallowNextMouseEvent | CLIENT_STATE | 面が受けた押下を Minecraft へ渡さない印（クライアントのマウスは 1 つ）
+client/media/ClientImageRegistry.java#REFLOW_LISTENERS | CLIENT_STATE | 画像の寸法が届いたら組み直す受け手
+client/media/ClientImageRegistry.java#SIZES | PROCESS_RESOURCE | 取得した画像の寸法
+client/media/MediaSettings.java#ALLOWED_DOMAINS | HOST_CONFIG | 設定（取得を許すドメイン）
+client/media/MediaSettings.java#CONFIG_ALLOWED_DOMAINS | HOST_CONFIG | 設定（設定ファイルのドメイン）
+client/media/MediaSettings.java#allowExternalMedia | HOST_CONFIG | 設定（外のメディアを許すか）
+client/media/MediaSettings.java#allowYtDlp | HOST_CONFIG | 設定（外部のプログラムを許すか）
+client/media/MediaSettings.java#blockPrivateNetworkAccess | HOST_CONFIG | 設定（LAN を拒むか）
+client/media/MediaSettings.java#externalContext | HOST_CONFIG | 差し込み口（外の動画の文脈）
+client/media/MediaSettings.java#maxImageDownloadBytes | HOST_CONFIG | 設定（画像の上限）
+client/media/MediaSettings.java#maxVideoDownloadBytes | HOST_CONFIG | 設定（動画の上限）
+client/media/VideoStreamServer.java#HANDLES | PROCESS_RESOURCE | 動画をローカルで配る HTTP サーバーの配信中の一覧（サーバーはプロセスに 1 つ。M6e で :core から移した）
+client/media/VideoStreamServer.java#THREAD_COUNTER | PROCESS_RESOURCE | 配信のスレッドの名前の通し番号
+client/media/VideoStreamServer.java#port | PROCESS_RESOURCE | 配信のサーバーのポート（ensureStarted が synchronized で 1 回決める）
+client/media/VideoStreamServer.java#server | PROCESS_RESOURCE | 動画をローカルで配る HTTP サーバー（プロセスに 1 つ。ensureStarted が synchronized で 1 回作る）
+client/media/WebImages.java#IMG_CACHE | PROCESS_RESOURCE | 取得した画像
+client/media/WebImages.java#IMG_DOWNLOADING | PROCESS_RESOURCE | 取得中の画像
+client/media/WebImages.java#SVG_CACHE | PROCESS_RESOURCE | 取得した SVG
+client/media/WebImages.java#SVG_DOWNLOADING | PROCESS_RESOURCE | 取得中の SVG
+client/media/WebVideos.java#ACTIVE_VIDEOS | PROCESS_RESOURCE | 再生中の動画
+client/media/WebVideos.java#SCREEN_AUDIO_LINKS | CLIENT_STATE | 面と音の出どころの結び
+client/media/WebVideos.java#VIDEO_RETRY_AT | PROCESS_RESOURCE | 動画の取り直しの時刻
+client/media/WebVideos.java#YT_DLP_PREFETCH_SCHEDULED | PROCESS_RESOURCE | 外部のプログラムの用意を 1 度だけ頼んだ
+client/media/WebVideos.java#clientThreadExecutor | HOST_CONFIG | 差し込み口（クライアントのスレッドで動かす口）
+client/media/YtDlpProvisioner.java#lastFailureAt | PROCESS_RESOURCE | yt-dlp の取得に失敗した時刻（取り直しを待つ。実行ファイルはプロセスに 1 つ。synchronized (LOCK) の中でだけ読み書き）
+client/media/YtDlpProvisioner.java#lastFailureTarget | PROCESS_RESOURCE | 取得に失敗した置き場（取り直しを待つ。synchronized (LOCK) の中でだけ読み書き）
+client/media/YtDlpResolver.java#CACHE | PURE_MEMO | 動画の URL → 実体の URL（期限つき。外部のプログラムを呼ぶ費用を省く）
+client/media/YtDlpResolver.java#THREADS | PROCESS_RESOURCE | 外部のプログラムを待つスレッドの名前の通し番号
 client/renderer/HologramRenderer.java#HOLOGRAMS | CLIENT_STATE | クライアントのホログラムの登録簿
 client/renderer/HologramRenderer.java#registered | HOST_CONFIG | イベントの受け手を 1 度だけ登録した
 client/renderer/MinecraftHostSurface.java#BACKENDS | PROCESS_RESOURCE | 共有の GL コンテキストの面（描画器と面ごとの描画の側の状態 Surface。描画スレッドだけ）
@@ -46,28 +73,6 @@ client/renderer/WebHudRenderer.java#packetSender | HOST_CONFIG | パケットを
 client/renderer/WebHudRenderer.java#serverSyncedTrackerData | CLIENT_STATE | サーバーから届いた追跡表示のデータ
 client/renderer/WebHudRenderer.java#trackerCaches | CLIENT_STATE | 追跡表示の対象ごとの組んだ値
 client/renderer/WebItemRendererHelper.java#MAP_OVERLAYS | CLIENT_STATE | 地図に重ねる面の登録簿
-client/renderer/WebMediaManager.java#ACTIVE_VIDEOS | PROCESS_RESOURCE | 再生中の動画
-client/renderer/WebMediaManager.java#ALLOWED_DOMAINS | HOST_CONFIG | 設定（取得を許すドメイン）
-client/renderer/WebMediaManager.java#CONFIG_ALLOWED_DOMAINS | HOST_CONFIG | 設定（設定ファイルのドメイン）
-client/renderer/WebMediaManager.java#IMG_CACHE | PROCESS_RESOURCE | 取得した画像
-client/renderer/WebMediaManager.java#IMG_DOWNLOADING | PROCESS_RESOURCE | 取得中の画像
-client/renderer/WebMediaManager.java#REFLOW_LISTENERS | CLIENT_STATE | 画像の寸法が届いたら組み直す受け手
-client/renderer/WebMediaManager.java#SCREEN_AUDIO_LINKS | CLIENT_STATE | 面と音の出どころの結び
-client/renderer/WebMediaManager.java#SIZES | PROCESS_RESOURCE | 取得した画像の寸法
-client/renderer/WebMediaManager.java#SVG_CACHE | PROCESS_RESOURCE | 取得した SVG
-client/renderer/WebMediaManager.java#SVG_DOWNLOADING | PROCESS_RESOURCE | 取得中の SVG
-client/renderer/WebMediaManager.java#THREAD_COUNTER | PROCESS_RESOURCE | 取得のスレッドの番号
-client/renderer/WebMediaManager.java#VIDEO_RETRY_AT | PROCESS_RESOURCE | 動画の取り直しの時刻
-client/renderer/WebMediaManager.java#WARNED_LOAD_FAIL | DIAGNOSTIC | 警告を 1 度だけ出した
-client/renderer/WebMediaManager.java#WARNED_UNSUPPORTED | DIAGNOSTIC | 警告を 1 度だけ出した
-client/renderer/WebMediaManager.java#YT_DLP_PREFETCH_SCHEDULED | PROCESS_RESOURCE | 外部のプログラムの用意を 1 度だけ頼んだ
-client/renderer/WebMediaManager.java#allowExternalMedia | HOST_CONFIG | 設定（外のメディアを許すか）
-client/renderer/WebMediaManager.java#allowYtDlp | HOST_CONFIG | 設定（外部のプログラムを許すか）
-client/renderer/WebMediaManager.java#blockPrivateNetworkAccess | HOST_CONFIG | 設定（LAN を拒むか）
-client/renderer/WebMediaManager.java#clientThreadExecutor | HOST_CONFIG | 差し込み口（クライアントのスレッドで動かす口）
-client/renderer/WebMediaManager.java#externalContext | HOST_CONFIG | 差し込み口（外の動画の文脈）
-client/renderer/WebMediaManager.java#maxImageDownloadBytes | HOST_CONFIG | 設定（画像の上限）
-client/renderer/WebMediaManager.java#maxVideoDownloadBytes | HOST_CONFIG | 設定（動画の上限）
 client/template/ClientTemplateManager.java#CACHE | PURE_MEMO | 解析したテンプレート（源の文字列だけで決まる）
 client/template/ClientTemplateManager.java#SOURCES | HOST_CONFIG | テンプレートの取り出し先
 content/EnderFrameContent.java#BLANK_ITEM | GAME_REGISTRY | NeoForge に登録したアイテム

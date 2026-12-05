@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.client.renderer;
+package com.nishiyu.enderframelib.client.media;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,15 +29,15 @@ public class VideoSizePublishThreadTest {
 
     @BeforeEach
     void setUp() {
-        savedExecutor = WebMediaManager.clientThreadExecutor;
+        savedExecutor = WebVideos.clientThreadExecutor;
         decodeThread = Executors.newSingleThreadExecutor(r -> new Thread(r, "test-decode"));
         clientThread = Executors.newSingleThreadExecutor(r -> new Thread(r, "test-client"));
-        WebMediaManager.clientThreadExecutor = clientThread::execute;
+        WebVideos.clientThreadExecutor = clientThread::execute;
     }
 
     @AfterEach
     void tearDown() {
-        WebMediaManager.clientThreadExecutor = savedExecutor;
+        WebVideos.clientThreadExecutor = savedExecutor;
         decodeThread.shutdownNow();
         clientThread.shutdownNow();
     }
@@ -48,16 +48,16 @@ public class VideoSizePublishThreadTest {
         String url = "https://example.test/vsize-thread-" + System.nanoTime() + ".gif";
         AtomicReference<String> reflowThread = new AtomicReference<>();
         Runnable listener = () -> reflowThread.compareAndSet(null, Thread.currentThread().getName());
-        WebMediaManager.ClientImageRegistry.addReflowListener(listener);
+        ClientImageRegistry.addReflowListener(listener);
         try {
-            decodeThread.submit(() -> WebMediaManager.publishVideoSize(url, 64, 48)).get(5, TimeUnit.SECONDS);
+            decodeThread.submit(() -> WebVideos.publishVideoSize(url, 64, 48)).get(5, TimeUnit.SECONDS);
             // クライアントスレッドの処理が終わるのを待つ
             clientThread.submit(() -> { }).get(5, TimeUnit.SECONDS);
 
             assertEquals("test-client", reflowThread.get(), "リフローはクライアントスレッドで通知される");
-            assertArrayEquals(new int[]{64, 48}, WebMediaManager.ClientImageRegistry.getSize(url));
+            assertArrayEquals(new int[]{64, 48}, ClientImageRegistry.getSize(url));
         } finally {
-            WebMediaManager.ClientImageRegistry.removeReflowListener(listener);
+            ClientImageRegistry.removeReflowListener(listener);
         }
     }
 
@@ -66,14 +66,14 @@ public class VideoSizePublishThreadTest {
     void callerThreadDoesNotTouchRegistry() throws Exception {
         String url = "https://example.test/vsize-deferred-" + System.nanoTime() + ".gif";
         AtomicReference<Runnable> deferred = new AtomicReference<>();
-        WebMediaManager.clientThreadExecutor = deferred::set;
+        WebVideos.clientThreadExecutor = deferred::set;
 
-        decodeThread.submit(() -> WebMediaManager.publishVideoSize(url, 10, 20)).get(5, TimeUnit.SECONDS);
+        decodeThread.submit(() -> WebVideos.publishVideoSize(url, 10, 20)).get(5, TimeUnit.SECONDS);
 
         assertTrue(deferred.get() != null, "処理がクライアントスレッドへ渡されている");
-        assertNull(WebMediaManager.ClientImageRegistry.getSize(url), "渡した処理が走るまでは登録されない");
+        assertNull(ClientImageRegistry.getSize(url), "渡した処理が走るまでは登録されない");
 
         deferred.get().run();
-        assertArrayEquals(new int[]{10, 20}, WebMediaManager.ClientImageRegistry.getSize(url));
+        assertArrayEquals(new int[]{10, 20}, ClientImageRegistry.getSize(url));
     }
 }

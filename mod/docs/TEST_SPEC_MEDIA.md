@@ -10,7 +10,7 @@
 |---|---|
 | **Minecraft / NeoForge** | 1.21.1 / NeoForge 21.1.248+ |
 | **Java バージョン** | Java 21 (x86_64) |
-| **ネイティブ動画デコーダ** | Windows x86_64（同梱 `lunex_video.dll` による再生。他OSでは静止画/空描画フォールバック） |
+| **ネイティブ動画デコーダ** | Windows x86_64（同梱 `lunex_video.dll` による再生。MOD の `client.media.LunexVideoDecoder` がエンジンの復号の口 `VideoDecoder` を実装する。他OSでは「再生できない」の画を描く。GIF は全 OS） |
 | **オーディオエンジン** | OpenAL（LWJGL OpenAL 1.0 / 1.1） |
 | **テスト用サイト/リソース** | 1. ゲーム内UI: `enderframelib:media_test`<br>2. スタンドアロンサイト: `test-site/index.html` |
 | **設定項目 (Config)** | `Media` カテゴリ:<br>&bull; `Allow External Web Media` (既定: false / `mod:`・`mc:` などのローカルメディアのみ)<br>&bull; `Allowed Media Domains` (既定: 空 = 公開ホストなら許可)<br>&bull; `Block Private Network Media` (既定: true)<br>&bull; `Max Video Stream (MB)` (既定: 512 / 1回のリレー応答で転送できる上限)<br>&bull; `Enable YouTube Playback (yt-dlp)` (既定: false / 同意ゲート。外部メディアと同時に有効化すると公式 GitHub リリースから SHA-256 検証付きで自動配置) |
@@ -166,7 +166,7 @@ python server.py
 | **G-02** | プライベートIP遮断 | `http://192.168.1.5/video.mp4` を指定 | ループバック/サイトローカルIPが遮断されること |
 | **G-03** | 10MBサイズ上限ガード | 10MBを超える画像ファイルを指定 | `maxImageDownloadBytes` 到達時にストリームが中断され、メモリ枯渇が防がれること |
 | **G-04** | yt-dlp 同意ゲート | YouTube URL を指定 (`allowExternalMedia = true`, `allowYtDlp = false`) | `yt-dlp` の自動ダウンロード・外部プロセス起動のどちらも行われず、安全にスキップされること |
-| **G-05** | 外部メディア全体無効化 | `WebMediaManager.allowExternalMedia = false` に設定 | 全ての外部メディア（動画・画像）のダウンロード・再生が停止すること |
+| **G-05** | 外部メディア全体無効化 | `MediaSettings.allowExternalMedia = false` に設定 | 全ての外部メディア（動画・画像）のダウンロード・再生が停止すること |
 | **G-06** | DNS Rebinding (TOCTOU) | TTL=0 で 1 回目は公開 IP、2 回目は `127.0.0.1` を返す DNS を用意し、そのホストの URL を指定 | 検証時に解決した `InetAddress` へ直接接続し、再接続時に名前解決しないこと（接続先が切り替わらないこと） |
 | **G-07** | ネイティブ動画ローダーのリダイレクト迂回 | 302 で `http://127.0.0.1/` へリダイレクトする動画 URL を指定 | Java 側で各ホップを検査し、ネイティブ DLL には `http://127.0.0.1:<relay-port>/v/<token>` だけが渡ること（生 URL・外部 URL が渡らないこと） |
 | **G-08** | 外部メディアの既定値 | 新規設定ファイルでクライアントを起動 | `Allow External Web Media` が false で、外部 URL の画像・動画が取得されないこと |
@@ -187,5 +187,5 @@ python server.py
 |---|---|---|---|
 | **L-01** | 画面クローズ時の解放 | 動画再生中に `ESC` キーで画面を閉じる | `VideoTexture.close()` が呼ばれ、Native Handle、OpenAL Source/Buffer、およびループバック・リレーのトークンが解放されること |
 | **L-02** | 自動クリーンアップ | 動画画面から離れ、1500ms 以上描画されない状態にする | `cleanup()` により `ACTIVE_VIDEOS` から削除されリソース破棄されること |
-| **L-03** | ワールド切替時の全停止 | ワールドから切断（ログアウト）する | `LevelEvent.Unload` が発火し、`WebMediaManager.closeAll()` により全リソースがリセットされること |
+| **L-03** | ワールド切替時の全停止 | ワールドから切断（ログアウト）する | `LevelEvent.Unload` が発火し、`WebVideos.closeAll()` により全リソースがリセットされること |
 | **L-04** | 長時間再生の安定性 | 10分以上動画を連続ループ再生する | DirectByteBuffer のリーク、クラッシュ、GCスタックが発生しないこと |

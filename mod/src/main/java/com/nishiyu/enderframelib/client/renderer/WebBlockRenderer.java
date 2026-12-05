@@ -64,7 +64,7 @@ public class WebBlockRenderer<T extends BlockEntity & WebScreenBlockEntity> impl
     public void render(T be, float partialTick, @NotNull PoseStack poseStack, @NotNull MultiBufferSource buffer, int packedLight, int packedOverlay) {
         if (!be.isMaster()) return;
 
-        WebMediaManager.linkScreenToSpeakers(be.getBlockPos(), be.getLinkedSpeakers());
+        com.nishiyu.enderframelib.client.media.WebVideos.linkScreenToSpeakers(be.getBlockPos(), be.getLinkedSpeakers());
 
         String sessionId = be.getSessionId();
         SessionContext session = SurfaceRenderer.open(sessionId);

@@ -20,8 +20,9 @@ import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
 import com.nishiyu.enderframelib.client.WebFontManager;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.common.EnderFrameBuiltInConfig;
-import com.nishiyu.enderframelib.client.renderer.WebMediaManager;
-import com.nishiyu.enderframelib.client.renderer.WebMediaManager.ClientImageRegistry;
+import com.nishiyu.enderframelib.client.media.ClientImageRegistry;
+import com.nishiyu.enderframelib.client.media.MediaSettings;
+import com.nishiyu.enderframelib.client.media.WebVideos;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.css.CssParser;
 import com.nishiyu.enderframelib.core.dom.node.DomUtils;
@@ -114,18 +115,18 @@ public class EnderFrameClientInit {
 
         EnderFrameBuiltInConfig.runtimeApplier = () -> {
             ClientScreenInteractionManager.setEnableDefaultUiSounds(EnderFrameBuiltInConfig.enableDefaultUiSounds);
-            WebMediaManager.allowExternalMedia = EnderFrameBuiltInConfig.enableExternalWebMedia;
-            WebMediaManager.allowYtDlp = EnderFrameBuiltInConfig.allowYtDlp;
-            WebMediaManager.blockPrivateNetworkAccess = EnderFrameBuiltInConfig.blockPrivateNetworkAccess;
-            WebMediaManager.maxVideoDownloadBytes = Math.max(1, EnderFrameBuiltInConfig.maxVideoDownloadMb)
+            MediaSettings.allowExternalMedia = EnderFrameBuiltInConfig.enableExternalWebMedia;
+            MediaSettings.allowYtDlp = EnderFrameBuiltInConfig.allowYtDlp;
+            MediaSettings.blockPrivateNetworkAccess = EnderFrameBuiltInConfig.blockPrivateNetworkAccess;
+            MediaSettings.maxVideoDownloadBytes = Math.max(1, EnderFrameBuiltInConfig.maxVideoDownloadMb)
                     * 1024L * 1024L;
 
-            WebMediaManager.CONFIG_ALLOWED_DOMAINS = parseAllowedMediaDomains(EnderFrameBuiltInConfig.allowedMediaDomains);
+            MediaSettings.CONFIG_ALLOWED_DOMAINS = parseAllowedMediaDomains(EnderFrameBuiltInConfig.allowedMediaDomains);
 
             // 外部メディアと yt-dlp の両方が有効なときだけ、公式リリースの配置を裏で始める。
             // 取得に失敗しても設定変更や起動を妨げず、YouTube 再生時に再試行される。
-            if (WebMediaManager.allowExternalMedia && WebMediaManager.allowYtDlp) {
-                WebMediaManager.ensureYtDlpAvailableAsync();
+            if (MediaSettings.allowExternalMedia && MediaSettings.allowYtDlp) {
+                WebVideos.ensureYtDlpAvailableAsync();
             }
         };
         EnderFrameBuiltInConfig.applyToRuntime();
@@ -138,7 +139,7 @@ public class EnderFrameClientInit {
 
         // 表示リスト生成は core/paint に移したので、Minecraft のリソース・書体・セッション状態だけをここで繋ぐ
         com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h
-                .withSvgHttpSource(com.nishiyu.enderframelib.client.renderer.WebMediaManager::getSvg)
+                .withSvgHttpSource(com.nishiyu.enderframelib.client.media.WebImages::getSvg)
                 .withSvgResourceReader((name, max) -> {
                     var loc = net.minecraft.resources.ResourceLocation.tryParse(name);
                     if (loc == null) return null;

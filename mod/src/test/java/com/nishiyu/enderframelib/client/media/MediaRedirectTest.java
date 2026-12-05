@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.client.renderer;
+package com.nishiyu.enderframelib.client.media;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,16 +17,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * メディア取得の SSRF 防御（REFACTORING_PLAN Phase 0 / 監査 2026-10-25）。
  *
- * <p>リダイレクト先は {@link WebMediaManager#isUrlSafe} を通ってから辿られる。ここでは
+ * <p>リダイレクト先は {@link MediaSettings#isUrlSafe} を通ってから辿られる。ここでは
  * 「リダイレクト先として現れ得る URL 表記」がすべて遮断されること、取得が検証済み IP へ
- * 直接接続する共通クライアントに一本化されていること、ネイティブ動画ローダーに生 URL を
- * 渡していないことを固定する。</p>
+ * 直接接続する共通クライアントに一本化されていることを固定する（ネイティブ動画ローダーに生 URL を
+ * 渡さないことは {@code LunexVideoDecoderTest} が偽の DLL で確かめる）。</p>
  */
-public class WebMediaManagerRedirectTest {
+public class MediaRedirectTest {
 
-    private static final Path SOURCE = Path.of("mod/src/main/java/com/nishiyu/enderframelib/client/renderer/WebMediaManager.java");
+    private static final Path SOURCE = Path.of("mod/src/main/java/com/nishiyu/enderframelib/client/media/WebImages.java");
     private static final Path SAFE_CLIENT_SOURCE = Path.of("core/src/main/java/com/nishiyu/enderframelib/core/net/SafeHttpClient.java");
-    private static final Path YT_DLP_SOURCE = Path.of("core/src/main/java/com/nishiyu/enderframelib/core/net/YtDlpProvisioner.java");
+    private static final Path YT_DLP_SOURCE = Path.of("mod/src/main/java/com/nishiyu/enderframelib/client/media/YtDlpProvisioner.java");
     private static final Path CLIENT_INIT_SOURCE = Path.of("mod/src/main/java/com/nishiyu/enderframelib/client/boot/EnderFrameClientInit.java");
     private static final Path MEDIA_URLS_SOURCE = Path.of("core/src/main/java/com/nishiyu/enderframelib/core/net/MediaUrls.java");
 
@@ -36,20 +36,20 @@ public class WebMediaManagerRedirectTest {
 
     @BeforeEach
     void setUp() {
-        savedBlock = WebMediaManager.blockPrivateNetworkAccess;
-        savedAllow = WebMediaManager.allowExternalMedia;
-        savedConfigAllowed = WebMediaManager.CONFIG_ALLOWED_DOMAINS;
-        WebMediaManager.blockPrivateNetworkAccess = true;
-        WebMediaManager.allowExternalMedia = true;
-        WebMediaManager.ALLOWED_DOMAINS.clear();
-        WebMediaManager.CONFIG_ALLOWED_DOMAINS = Set.of();
+        savedBlock = MediaSettings.blockPrivateNetworkAccess;
+        savedAllow = MediaSettings.allowExternalMedia;
+        savedConfigAllowed = MediaSettings.CONFIG_ALLOWED_DOMAINS;
+        MediaSettings.blockPrivateNetworkAccess = true;
+        MediaSettings.allowExternalMedia = true;
+        MediaSettings.ALLOWED_DOMAINS.clear();
+        MediaSettings.CONFIG_ALLOWED_DOMAINS = Set.of();
     }
 
     @AfterEach
     void tearDown() {
-        WebMediaManager.blockPrivateNetworkAccess = savedBlock;
-        WebMediaManager.allowExternalMedia = savedAllow;
-        WebMediaManager.CONFIG_ALLOWED_DOMAINS = savedConfigAllowed;
+        MediaSettings.blockPrivateNetworkAccess = savedBlock;
+        MediaSettings.allowExternalMedia = savedAllow;
+        MediaSettings.CONFIG_ALLOWED_DOMAINS = savedConfigAllowed;
     }
 
     @Test
@@ -70,7 +70,7 @@ public class WebMediaManagerRedirectTest {
                 "http://internal.local/x",
                 "http://service.internal/x");
         for (String target : targets) {
-            assertFalse(WebMediaManager.isUrlSafe(target), "遮断されるべき: " + target);
+            assertFalse(MediaSettings.isUrlSafe(target), "遮断されるべき: " + target);
         }
     }
 
@@ -83,7 +83,7 @@ public class WebMediaManagerRedirectTest {
                 "http://017700000001/",    // 8 進
                 "http://127.1/"            // 省略形 （Java は 0177.0.0.1 を 10 進の 177.0.0.1 と読むので、8 進の個別表記は対象外）
         )) {
-            assertFalse(WebMediaManager.isUrlSafe(target), "遮断されるべき: " + target);
+            assertFalse(MediaSettings.isUrlSafe(target), "遮断されるべき: " + target);
         }
     }
 
@@ -93,28 +93,28 @@ public class WebMediaManagerRedirectTest {
         for (String target : List.of(
                 "file:///etc/passwd", "ftp://example.com/a.png", "jar:file:/x.jar!/a", "gopher://example.com/",
                 "/relative/path.png", "//no-scheme.example.com/a.png", "", "   ")) {
-            assertFalse(WebMediaManager.isUrlSafe(target), "遮断されるべき: " + target);
+            assertFalse(MediaSettings.isUrlSafe(target), "遮断されるべき: " + target);
         }
-        assertFalse(WebMediaManager.isUrlSafe(null));
+        assertFalse(MediaSettings.isUrlSafe(null));
     }
 
     @Test
     @DisplayName("外部メディアを無効にすると、安全な見た目の URL でも遮断される")
     void externalMediaSwitchBlocksEverything() {
-        WebMediaManager.allowExternalMedia = false;
-        assertFalse(WebMediaManager.isUrlSafe("https://example.com/a.png"));
+        MediaSettings.allowExternalMedia = false;
+        assertFalse(MediaSettings.isUrlSafe("https://example.com/a.png"));
     }
 
     @Test
     @DisplayName("許可ドメインを設定すると、そのサブドメイン以外へのリダイレクトは遮断される")
     void allowedDomainsRestrictRedirectTargets() {
-        WebMediaManager.ALLOWED_DOMAINS.add("example.com");
+        MediaSettings.ALLOWED_DOMAINS.add("example.com");
         try {
-            assertFalse(WebMediaManager.isUrlSafe("https://evil.test/a.png"));
-            assertFalse(WebMediaManager.isUrlSafe("https://notexample.com/a.png"));
-            assertFalse(WebMediaManager.isUrlSafe("https://example.com.evil.test/a.png"));
+            assertFalse(MediaSettings.isUrlSafe("https://evil.test/a.png"));
+            assertFalse(MediaSettings.isUrlSafe("https://notexample.com/a.png"));
+            assertFalse(MediaSettings.isUrlSafe("https://example.com.evil.test/a.png"));
         } finally {
-            WebMediaManager.ALLOWED_DOMAINS.clear();
+            MediaSettings.ALLOWED_DOMAINS.clear();
         }
     }
 
@@ -123,7 +123,7 @@ public class WebMediaManagerRedirectTest {
     @DisplayName("IPv6 ユニークローカル（fc00::/7）宛てのリダイレクトも遮断される")
     void uniqueLocalIpv6IsRejected() {
         for (String target : List.of("http://[fd00::1]/", "http://[fc00::1]/", "http://[fdff:ffff::1]/")) {
-            assertFalse(WebMediaManager.isUrlSafe(target), "遮断されるべき: " + target);
+            assertFalse(MediaSettings.isUrlSafe(target), "遮断されるべき: " + target);
         }
     }
 
@@ -132,7 +132,7 @@ public class WebMediaManagerRedirectTest {
     void videoSourcesAreRestrictedToHttp() throws IOException {
         String source = Files.readString(MEDIA_URLS_SOURCE);
         String helper = source.substring(source.indexOf("public static boolean isSupportedExternalVideoUrl"),
-                source.indexOf("public static boolean isYouTubeUrl"));
+                source.indexOf("public static boolean mayBeGif"));
 
         assertTrue(helper.contains("scheme.equalsIgnoreCase(\"http\")"));
         assertTrue(helper.contains("scheme.equalsIgnoreCase(\"https\")"));
@@ -143,20 +143,19 @@ public class WebMediaManagerRedirectTest {
 
     /**
      * 画像・SVG は「検証してから別の接続で取りに行く」旧経路をやめ、検証と接続を同じ
-     * {@link SafeHttpClient} の呼び出しにまとめる。{@code openConnection()} を直接使うと
+     * {@code SafeHttpClient} の呼び出しにまとめる。{@code openConnection()} を直接使うと
      * 検証時と接続時で DNS を引き直すため、DNS Rebinding の余地が残る。
      */
     @Test
     @DisplayName("画像・SVG の取得は検証済み IP へ接続する共通クライアントだけを使う")
     void mediaDownloadsUsePinnedSafeClient() throws IOException {
         String source = Files.readString(SOURCE);
-        String imageDownload = source.substring(source.indexOf("private static void downloadImageAsync"),
-                source.indexOf("// 2. Video Player System"));
+        String imageDownload = source.substring(source.indexOf("private static void downloadImageAsync"));
         String svgDownload = source.substring(source.indexOf("private static void downloadSvgAsync"),
-                source.indexOf("private static String convertToDirectLink"));
+                source.indexOf("private static void downloadImageAsync"));
 
-        assertTrue(imageDownload.contains("SafeHttpClient.fetchBytes"), "画像は SafeHttpClient 経由で取得すること");
-        assertTrue(svgDownload.contains("SafeHttpClient.fetchBytes"), "SVG は SafeHttpClient 経由で取得すること");
+        assertTrue(imageDownload.contains("MediaHttp.fetchBytes"), "画像は MediaHttp（SafeHttpClient）経由で取得すること");
+        assertTrue(svgDownload.contains("MediaHttp.fetchBytes"), "SVG は MediaHttp（SafeHttpClient）経由で取得すること");
         assertFalse(imageDownload.contains("openConnection"), "画像取得に openConnection を使わないこと");
         assertFalse(svgDownload.contains("openConnection"), "SVG 取得に openConnection を使わないこと");
     }
@@ -175,21 +174,6 @@ public class WebMediaManagerRedirectTest {
     }
 
     @Test
-    @DisplayName("ネイティブ動画ローダーには生 URL ではなくループバック・リレーの URL を渡す")
-    void nativeVideoLoaderNeverReceivesRawUrl() throws IOException {
-        String source = Files.readString(SOURCE);
-        String init = source.substring(source.indexOf("private void initVideoWorker"),
-                source.indexOf("public void keepAlive"));
-
-        assertTrue(init.contains("VideoStreamServer.register"), "検証済みストリームをリレーへ登録すること");
-        assertTrue(init.contains("initVideo(new WString(relayHandle.loopbackUrl()))"),
-                "ネイティブにはループバック・リレーの URL だけを渡すこと");
-        assertFalse(init.contains("fetchVideoToTempFile"), "動画を一時ファイルへ全体ダウンロードしないこと");
-        assertFalse(init.contains("initVideo(new WString(targetUrl"), "生の URL をネイティブへ渡さないこと");
-        assertFalse(init.contains("initVideo(new WString(streamUrl"), "解決後 URL をネイティブへ渡さないこと");
-    }
-
-    @Test
     @DisplayName("DNS 解決結果を保持し、検証済み InetAddress へ直接接続する")
     void dnsResolutionIsPinnedToValidatedAddress() throws IOException {
         String source = Files.readString(SAFE_CLIENT_SOURCE);
@@ -202,9 +186,9 @@ public class WebMediaManagerRedirectTest {
     @DisplayName("yt-dlp の自動配置は両方の同意設定が揃ったときだけ始まり、取得元は固定ホストに限る")
     void ytDlpProvisioningIsGatedAndPinned() throws IOException {
         String init = Files.readString(CLIENT_INIT_SOURCE);
-        assertTrue(init.contains("WebMediaManager.allowExternalMedia && WebMediaManager.allowYtDlp"),
+        assertTrue(init.contains("MediaSettings.allowExternalMedia && MediaSettings.allowYtDlp"),
                 "外部メディアと yt-dlp の両方が有効なときだけ自動配置すること");
-        assertTrue(init.contains("WebMediaManager.ensureYtDlpAvailableAsync()"),
+        assertTrue(init.contains("WebVideos.ensureYtDlpAvailableAsync()"),
                 "設定反映時に自動配置を開始すること");
 
         String provisioner = Files.readString(YT_DLP_SOURCE);

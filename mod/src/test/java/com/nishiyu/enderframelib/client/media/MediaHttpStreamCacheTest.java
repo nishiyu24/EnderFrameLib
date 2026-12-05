@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.client.renderer;
+package com.nishiyu.enderframelib.client.media;
 
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
@@ -17,10 +17,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * {@link SafeHttpClient#streamRange} が解決済みの最終 URL を覚え、Range のたびに
+ * {@link MediaHttp#streamRange} が解決済みの最終 URL を覚え、Range のたびに
  * リダイレクトを辿り直さないこと、キャッシュが失効しても取り直せることを固定する。
  */
-public class SafeHttpClientStreamCacheTest {
+public class MediaHttpStreamCacheTest {
 
     private HttpServer server;
     private String baseUrl;
@@ -32,12 +32,12 @@ public class SafeHttpClientStreamCacheTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        savedAllow = WebMediaManager.allowExternalMedia;
-        savedBlock = WebMediaManager.blockPrivateNetworkAccess;
-        WebMediaManager.allowExternalMedia = true;
-        WebMediaManager.blockPrivateNetworkAccess = false;
-        WebMediaManager.ALLOWED_DOMAINS.clear();
-        WebMediaManager.CONFIG_ALLOWED_DOMAINS = Set.of();
+        savedAllow = MediaSettings.allowExternalMedia;
+        savedBlock = MediaSettings.blockPrivateNetworkAccess;
+        MediaSettings.allowExternalMedia = true;
+        MediaSettings.blockPrivateNetworkAccess = false;
+        MediaSettings.ALLOWED_DOMAINS.clear();
+        MediaSettings.CONFIG_ALLOWED_DOMAINS = Set.of();
 
         server = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 0);
         server.createContext("/start", exchange -> {
@@ -69,10 +69,10 @@ public class SafeHttpClientStreamCacheTest {
     @AfterEach
     void tearDown() {
         if (server != null) server.stop(0);
-        WebMediaManager.allowExternalMedia = savedAllow;
-        WebMediaManager.blockPrivateNetworkAccess = savedBlock;
-        WebMediaManager.ALLOWED_DOMAINS.clear();
-        WebMediaManager.CONFIG_ALLOWED_DOMAINS = Set.of();
+        MediaSettings.allowExternalMedia = savedAllow;
+        MediaSettings.blockPrivateNetworkAccess = savedBlock;
+        MediaSettings.ALLOWED_DOMAINS.clear();
+        MediaSettings.CONFIG_ALLOWED_DOMAINS = Set.of();
     }
 
     private static void send(com.sun.net.httpserver.HttpExchange exchange, int status, String text)
@@ -85,7 +85,7 @@ public class SafeHttpClientStreamCacheTest {
 
     private static String read(String url) throws IOException {
         StringBuilder out = new StringBuilder();
-        SafeHttpClient.streamRange(url, 1024, null, (head, body) ->
+        MediaHttp.streamRange(url, 1024, null, (head, body) ->
                 out.append(new String(body.readAllBytes(), StandardCharsets.UTF_8)));
         return out.toString();
     }
@@ -121,7 +121,7 @@ public class SafeHttpClientStreamCacheTest {
         assertEquals("video-bytes", read(baseUrl + "/start"));
         int before = mediaHits.get();
 
-        assertThrows(IOException.class, () -> SafeHttpClient.streamRange(
+        assertThrows(IOException.class, () -> MediaHttp.streamRange(
                 baseUrl + "/start", 1024, null, (head, body) -> {
                     throw new IOException("consumer failed");
                 }));
@@ -133,7 +133,7 @@ public class SafeHttpClientStreamCacheTest {
     void cachedUrlIsStillCheckedForPrivateAddresses() throws IOException {
         assertEquals("video-bytes", read(baseUrl + "/start"));
 
-        WebMediaManager.blockPrivateNetworkAccess = true;
+        MediaSettings.blockPrivateNetworkAccess = true;
         assertThrows(IOException.class, () -> read(baseUrl + "/start"));
     }
 }

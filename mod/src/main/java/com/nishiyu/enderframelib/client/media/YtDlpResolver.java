@@ -1,4 +1,7 @@
-package com.nishiyu.enderframelib.core.net;
+package com.nishiyu.enderframelib.client.media;
+
+import com.nishiyu.enderframelib.core.net.MediaUrls;
+import com.nishiyu.enderframelib.core.net.SafeHttpClient;
 
 import com.nishiyu.enderframelib.core.kernel.Clock;
 import org.slf4j.Logger;
@@ -54,6 +57,20 @@ public final class YtDlpResolver {
         CACHE.clear();
     }
 
+    /** YouTube のホストか（末尾のドットを許し、似たホストは許さない）。yt-dlp へ渡してよい URL はこれだけ。 */
+    public static boolean isYouTubeUrl(String url) {
+        try {
+            java.net.URI uri = java.net.URI.create(url);
+            String host = uri.getHost();
+            if (host == null) return false;
+            host = host.toLowerCase(java.util.Locale.ROOT);
+            if (host.endsWith(".")) host = host.substring(0, host.length() - 1);
+            return host.equals("youtube.com") || host.endsWith(".youtube.com") || host.equals("youtu.be");
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
     /**
      * @param isUrlSafe  外部プロセスへ渡す前の URL 検査（SSRF・許可ドメイン）
      * @param ytDlpDir   yt-dlp の置き場
@@ -65,7 +82,7 @@ public final class YtDlpResolver {
                                  SafeHttpClient client, BooleanSupplier enabled) {
         if (!enabled.getAsBoolean()) return null;
         // 外部プロセスに渡す URL は YouTube のホストに限定する（任意 URL でのプロセス起動を防ぐ）
-        if (!MediaUrls.isYouTubeUrl(youtubeUrl) || !isUrlSafe.apply(youtubeUrl)) return null;
+        if (!isYouTubeUrl(youtubeUrl) || !isUrlSafe.apply(youtubeUrl)) return null;
 
         long now = Clock.SYSTEM.millis();
         Cached cache = CACHE.get(youtubeUrl);

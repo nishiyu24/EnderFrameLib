@@ -3,7 +3,13 @@ package com.nishiyu.enderframelib.client.renderer;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
+import com.nishiyu.enderframelib.client.media.MediaSettings;
+import com.nishiyu.enderframelib.client.media.WebImages;
+import com.nishiyu.enderframelib.client.media.WebVideo;
+import com.nishiyu.enderframelib.client.media.WebVideos;
+import com.nishiyu.enderframelib.core.net.MediaUrls;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
+import com.nishiyu.enderframelib.core.paint.resource.VideoPlaceholder;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -34,6 +40,8 @@ final class MinecraftMediaBridge implements ImageProvider {
 
     /** 画素にした画像。{@code Pixmap} は同じものを使い回す（GPU のテクスチャの目印になる）。 */
     private final Map<String, Image> cache = new LinkedHashMap<>(64, 0.75f, true);
+    /** 動画を再生できない環境の {@code <video>} に描く画（M6e）。 */
+    private final VideoPlaceholder unsupportedVideo = new VideoPlaceholder();
 
     // 動画の再生維持に必要な、描画パスごとの文脈
     private boolean playAudio, audio2D;
@@ -89,7 +97,7 @@ final class MinecraftMediaBridge implements ImageProvider {
 
     @Override
     public Image load(PaintItem item, int boxW, int boxH) {
-        if (item.type() == ElementType.VIDEO) return video(item);
+        if (item.type() == ElementType.VIDEO) return video(item, boxW, boxH);
         if (item.type() == ElementType.CANVAS) return canvas(item);
         if (item.text() != null && item.text().startsWith("fluid:")) return fluid(item);
         return load(item.text(), boxW, boxH);
@@ -151,7 +159,7 @@ final class MinecraftMediaBridge implements ImageProvider {
     private Image web(String url) {
         Image hit = cache.get(url);
         if (hit != null) return hit;
-        WebMediaManager.ImageInfo info = WebMediaManager.getImage(url); // 未取得なら取得を始めて null
+        WebImages.ImageInfo info = WebImages.getImage(url); // 未取得なら取得を始めて null
         if (info == null) return null;
         AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(info.textureId());
         if (!(texture instanceof DynamicTexture dynamic) || dynamic.getPixels() == null) return null;
@@ -223,10 +231,18 @@ final class MinecraftMediaBridge implements ImageProvider {
         }
     }
 
-    /** 動画の再生を維持（音声の位置・{@code keepAlive}）してフレームを進め、その画素を返す。 */
-    private Image video(PaintItem el) {
-        if (el.text() == null || el.text().isEmpty()) return null;
-        WebMediaManager.VideoTexture video = WebMediaManager.getVideoTexture(el.text());
+    /**
+     * 動画の再生を維持（音声の位置・{@code keepAlive}）してフレームを進め、その画素を返す。この環境で再生できなければ
+     * 「再生できない」の画を描く（M6e。GIF の名前の動画はこの口の外なので描かない）。
+     */
+    private Image video(PaintItem el, int boxW, int boxH) {
+        String src = el.text();
+        if (src == null || src.isEmpty()) return null;
+        if (MediaSettings.allowExternalMedia && MediaUrls.isSupportedExternalVideoUrl(src) && !MediaUrls.mayBeGif(src)
+                && !WebVideos.decoder().supported()) {
+            return unsupportedVideo.at(boxW, boxH);
+        }
+        WebVideo video = WebVideos.get(src);
         if (video == null) return null;
         Map<String, String> events = el.events();
         video.applyMediaAttributes(events != null && events.containsKey("media-loop"),
@@ -234,9 +250,9 @@ final class MinecraftMediaBridge implements ImageProvider {
         if (audio2D) video.keepAlive2D(sessionId);
         else if (playAudio) video.keepAlive(audioPos, sessionId);
         video.updateFrame();
-        if (!video.isInitialized) return null;
+        if (!video.isInitialized()) return null;
         Pixmap frame = video.cpuFrame();
         if (frame == null) return null;
-        return new Image(frame, video.width, video.height);
+        return new Image(frame, video.width(), video.height());
     }
 }

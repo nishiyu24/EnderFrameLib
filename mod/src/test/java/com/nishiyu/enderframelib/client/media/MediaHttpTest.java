@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.client.renderer;
+package com.nishiyu.enderframelib.client.media;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -17,10 +17,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * MOD の設定（{@link WebMediaManager} の私設網の遮断・許可ドメイン）が、MOD の {@link SafeHttpClient} の方針へ届くこと。
+ * MOD の設定（{@link MediaSettings} の私設網の遮断・許可ドメイン）が、MOD の {@link MediaHttp} の方針へ届くこと。
  * 転送そのもの（リダイレクト・chunked・上限・信頼するホスト・アドレスの分類）は :core の {@code core.net.SafeHttpClientTest} が見る。
  */
-public class SafeHttpClientTest {
+public class MediaHttpTest {
 
     private HttpServer server;
     private String baseUrl;
@@ -29,12 +29,12 @@ public class SafeHttpClientTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        savedAllow = WebMediaManager.allowExternalMedia;
-        savedBlock = WebMediaManager.blockPrivateNetworkAccess;
-        WebMediaManager.allowExternalMedia = true;
-        WebMediaManager.blockPrivateNetworkAccess = false;
-        WebMediaManager.ALLOWED_DOMAINS.clear();
-        WebMediaManager.CONFIG_ALLOWED_DOMAINS = Set.of();
+        savedAllow = MediaSettings.allowExternalMedia;
+        savedBlock = MediaSettings.blockPrivateNetworkAccess;
+        MediaSettings.allowExternalMedia = true;
+        MediaSettings.blockPrivateNetworkAccess = false;
+        MediaSettings.ALLOWED_DOMAINS.clear();
+        MediaSettings.CONFIG_ALLOWED_DOMAINS = Set.of();
 
         server = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 0);
         server.createContext("/final", exchange -> respond(exchange, 200, "hello".getBytes(StandardCharsets.UTF_8)));
@@ -45,25 +45,25 @@ public class SafeHttpClientTest {
     @AfterEach
     void tearDown() {
         if (server != null) server.stop(0);
-        WebMediaManager.allowExternalMedia = savedAllow;
-        WebMediaManager.blockPrivateNetworkAccess = savedBlock;
-        WebMediaManager.ALLOWED_DOMAINS.clear();
-        WebMediaManager.CONFIG_ALLOWED_DOMAINS = Set.of();
+        MediaSettings.allowExternalMedia = savedAllow;
+        MediaSettings.blockPrivateNetworkAccess = savedBlock;
+        MediaSettings.ALLOWED_DOMAINS.clear();
+        MediaSettings.CONFIG_ALLOWED_DOMAINS = Set.of();
     }
 
     @Test
     @DisplayName("私設網遮断が有効ならループバック URL は事前検査でも取得でも拒否する")
     void blocksLoopbackWhenPrivateNetworkAccessIsEnabled() {
-        WebMediaManager.blockPrivateNetworkAccess = true;
-        assertFalse(WebMediaManager.isUrlSafe(baseUrl + "/final"));
-        assertThrows(IOException.class, () -> SafeHttpClient.fetchBytes(baseUrl + "/final", 1024));
+        MediaSettings.blockPrivateNetworkAccess = true;
+        assertFalse(MediaSettings.isUrlSafe(baseUrl + "/final"));
+        assertThrows(IOException.class, () -> MediaHttp.fetchBytes(baseUrl + "/final", 1024));
     }
 
     @Test
     @DisplayName("許可ドメインを設定すると、それ以外のホストは取得前に拒否する")
     void enforcesDomainAllowlist() {
-        WebMediaManager.CONFIG_ALLOWED_DOMAINS = Set.of("example.com");
-        assertFalse(WebMediaManager.isUrlSafe(baseUrl + "/final"));
+        MediaSettings.CONFIG_ALLOWED_DOMAINS = Set.of("example.com");
+        assertFalse(MediaSettings.isUrlSafe(baseUrl + "/final"));
     }
 
     private static void respond(HttpExchange exchange, int status, byte[] body) throws IOException {

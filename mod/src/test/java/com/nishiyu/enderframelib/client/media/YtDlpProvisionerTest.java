@@ -1,4 +1,7 @@
-package com.nishiyu.enderframelib.core.net;
+package com.nishiyu.enderframelib.client.media;
+
+import com.nishiyu.enderframelib.core.net.HttpPolicy;
+import com.nishiyu.enderframelib.core.net.SafeHttpClient;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
