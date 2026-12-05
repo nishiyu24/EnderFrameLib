@@ -248,6 +248,7 @@ final class MinecraftMediaBridge implements ImageProvider {
         Map<String, String> events = el.events();
         video.applyMediaAttributes(events != null && events.containsKey("media-loop"),
                 events != null && events.containsKey("media-muted"));
+        video.applyControls(WebVideos.controlsOf(sessionId)); // 要素の再生の操作（M6i ⑤）
         if (audio2D) video.keepAlive2D(sessionId);
         else if (playAudio) video.keepAlive(audioPos, sessionId);
         video.updateFrame();

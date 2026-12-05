@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client.media;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.nishiyu.enderframelib.core.media.MediaControls;
 import com.nishiyu.enderframelib.core.media.VideoPlayer;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import net.minecraft.client.Minecraft;
@@ -47,6 +48,8 @@ public final class WebVideo {
     private boolean sizePublished;
     /** OpenAL の緩衝を作り、音の形式を読んだ（音声のある動画が開いた後の最初の {@link #updateFrame}）。 */
     private boolean audioReady;
+    /** 位置を動かしたので、OpenAL に積んだ前の位置の音を次の更新で捨てる。 */
+    private boolean flushAudio;
     private int alFormat = AL10.AL_FORMAT_MONO16;
     private int audioSampleRate;
     private int audioChannels;
@@ -108,6 +111,14 @@ public final class WebVideo {
             this.activeIps.add(contextIp);
             this.active2DAudioIps.put(contextIp, this.lastRenderTime);
         }
+    }
+
+    /**
+     * ページの側の再生の操作（{@code Element#play}・{@code #pause}・{@code #setCurrentTime}・{@code #setPlaybackRate}。セッションのビューの表）を
+     * 再生へ写す（M6i ⑤）。位置を動かしたら、次の {@link #updateFrame()} で OpenAL に積んだ前の位置の音を捨てる。
+     */
+    public synchronized void applyControls(MediaControls controls) {
+        if (controls != null && controls.sync(url, player)) this.flushAudio = true;
     }
 
     /** HTML の loop / muted 属性を反映する。毎フレーム呼ばれるので変化したときだけ適用する。 */
@@ -205,10 +216,13 @@ public final class WebVideo {
 
         try {
             updateAudioSourcesIfNeeded();
-            if (timeSinceLast > 500L && !this.alSources.isEmpty()) {
+            boolean flush = this.flushAudio;
+            this.flushAudio = false;
+            if ((timeSinceLast > 500L || flush) && !this.alSources.isEmpty()) {
                 this.audioReadBuffer.clear();
-                // 読み出して捨てる方式だと、デコーダが補充し続ける間に新しい音声まで捨ててしまう
-                player.clearAudio();
+                // 読み出して捨てる方式だと、デコーダが補充し続ける間に新しい音声まで捨ててしまう。位置の移動では管が前の位置の音を
+                // 既に捨てているので、ここで捨てると目当ての位置から解いた音まで失う（OpenAL に積んだ分だけを捨てる）
+                if (timeSinceLast > 500L) player.clearAudio();
                 for (int src : this.alSources) {
                     if (AL10.alIsSource(src)) {
                         AL10.alGetError();
@@ -218,6 +232,13 @@ public final class WebVideo {
                 }
                 this.freeBuffers.clear();
                 for (int b : this.alBuffers) this.freeBuffers.add(b);
+            }
+            if (player.isPaused()) {
+                // 一時停止: 積んだ音はそこで止め、再開で続きから鳴らす（feedSources が止まった源を鳴らし直す）
+                for (int src : this.alSources) {
+                    if (AL10.alIsSource(src) && AL10.alGetSourcei(src, AL10.AL_SOURCE_STATE) == AL10.AL_PLAYING) AL10.alSourcePause(src);
+                }
+                return;
             }
             if (this.alSources.isEmpty()) {
                 // 鳴らす先が無い間も、デコーダが音声の空きを待って止まらないよう読み捨てる

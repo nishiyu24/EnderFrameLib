@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.client.media;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.WebSessionScreen;
+import com.nishiyu.enderframelib.core.media.MediaControls;
 import com.nishiyu.enderframelib.core.media.VideoPlayer;
 import com.nishiyu.enderframelib.core.media.VideoSource;
 import com.nishiyu.enderframelib.core.net.MediaUrls;
@@ -130,6 +131,12 @@ public final class WebVideos {
         return SCREEN_AUDIO_LINKS.get(screenPos);
     }
 
+    /** セッションのビューの再生の操作の表（{@code Element#play}・{@code #pause} ほか。M6i ⑤）。セッションが無ければ null。 */
+    public static MediaControls controlsOf(String sessionId) {
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        return session == null ? null : session.view().interactionState().media();
+    }
+
     /** セッションが確定したフレームのシーンにある動画（消えたセッション・まだ確定していなければ空。M3f-9b）。 */
     private static List<SceneVideo> elementsOf(String sessionId) {
         SessionContext session = ClientWebManager.getSession(sessionId); // 確定したフレームは一度置かれたら null に戻らない
@@ -159,6 +166,7 @@ public final class WebVideos {
                 WebVideo video = get(el.src());
                 if (video != null) {
                     video.applyMediaAttributes(el.loop(), el.muted());
+                    video.applyControls(controlsOf(sessionKey));
                     video.keepAlive2D(sessionKey);
                     video.updateFrame();
                 }
