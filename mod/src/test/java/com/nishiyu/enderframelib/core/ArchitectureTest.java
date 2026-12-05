@@ -248,11 +248,9 @@ public class ArchitectureTest {
 
     /**
      * M3f-9b（計画書 §1.18 決定 CE）: 描画の側（{@code client/renderer/}）はセッションが確定したフレーム（{@code SessionFrame}）だけを読み、
-     * ビュー（DOM・可変の欄）と入力の状態を読まない。ビューの時計（{@code view().nowMs()}。描く時刻）だけは許す。HUD の論理の側の口が
-     * まだ描画のパッケージにある間の数を上限にし、減ったら下げる。
+     * ビュー（DOM・可変の欄）と入力の状態を読まない。ビューの時計（{@code view().nowMs()}。描く時刻）だけは許す。HUD・追跡表示の論理の側は
+     * {@code client.HudLogic} で論理のスレッドに置く。
      */
-    static final int M3F9B_MAX_DRAW_SIDE_VIEW_READS = 5;
-
     @Test
     public void testDrawSideReadsOnlyCommittedFrames() throws IOException {
         List<String> found = new ArrayList<>();
@@ -265,9 +263,8 @@ public class ArchitectureTest {
                 }
             }
         }
-        assertAtMost("M3f-9b 描画の側がビュー・入力を読む箇所", M3F9B_MAX_DRAW_SIDE_VIEW_READS, found,
+        assertAtMost("M3f-9b 描画の側がビュー・入力を読む箇所", 0, found,
                 "描画の側は SessionContext#frame（確定したフレーム・大きさ・ホバー・キャレット）を読む。論理の側の仕事は SessionContext#post で論理のスレッドへ。");
-        assertTrue(found.size() >= M3F9B_MAX_DRAW_SIDE_VIEW_READS, "減ったので上限を下げる: " + M3F9B_MAX_DRAW_SIDE_VIEW_READS + " → " + found.size());
     }
 
     @Test

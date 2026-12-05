@@ -13,6 +13,7 @@ import java.util.function.Consumer;
  * <pre>{@code
  * ClientSession hud = EnderFrameClientAPI.get().hud(Ui.html("<span id='n'>0</span>"));
  * hud.requestAnimationFrame(t -> hud.document().getElementById("n").setTextContent("tick"));
+ * hud.post(() -> hud.document().getElementById("n").setTextContent("ready"));
  * }</pre>
  */
 @ApiStatus.AvailableSince("1.2")
@@ -21,8 +22,14 @@ public interface ClientSession {
     /** The id this session is addressed by. */
     String id();
 
-    /** The live DOM of the session. Changes show on the next frame; nothing is sent over the network. */
+    /**
+     * The live DOM of the session. Changes show on the next frame; nothing is sent over the network. Read and change it on the
+     * session's logic thread: inside {@link #post}, a timer or a frame callback.
+     */
     Document document();
+
+    /** Runs {@code task} on the session's logic thread, after the tasks queued before it (where {@link #document} may be used). */
+    void post(Runnable task);
 
     /** Runs {@code callback} before the next paint frame (like {@code window.requestAnimationFrame}). Returns a handle for {@link #cancel}. */
     int requestAnimationFrame(Consumer<Double> callback);

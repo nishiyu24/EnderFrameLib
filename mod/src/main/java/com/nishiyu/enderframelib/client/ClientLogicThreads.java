@@ -12,6 +12,11 @@ import java.util.concurrent.Executor;
  */
 public final class ClientLogicThreads {
     private static volatile Executor executor = LogicLoop.CALLER;
+    /**
+     * 論理の側から Minecraft に触る仕事（パケット・音・画面・クリップボード・利用者の受け皿）を動かす実行器。既定は呼び手のスレッド
+     * （論理のスレッドが呼び手のスレッドで回る間は、そのまま Minecraft のスレッド）。ワーカーで回すホストは Minecraft のスレッドへ渡す実行器を渡す。
+     */
+    private static volatile Executor game = LogicLoop.CALLER;
 
     private ClientLogicThreads() {}
 
@@ -23,5 +28,15 @@ public final class ClientLogicThreads {
     /** これから作るセッションの論理のスレッドを動かす実行器を替える（ホストの起動のとき）。 */
     public static void use(Executor e) {
         executor = Objects.requireNonNull(e, "executor");
+    }
+
+    /** 論理の側から Minecraft に触る仕事を Minecraft のスレッドで動かす（決定 CE ④。論理のスレッドは Minecraft の状態を触らない）。 */
+    public static void toGame(Runnable task) {
+        game.execute(task);
+    }
+
+    /** 論理の側から Minecraft に触る仕事を動かす実行器を替える（ホストの起動のとき）。 */
+    public static void useGame(Executor e) {
+        game = Objects.requireNonNull(e, "game");
     }
 }

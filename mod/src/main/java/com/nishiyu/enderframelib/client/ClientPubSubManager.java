@@ -21,10 +21,10 @@ public class ClientPubSubManager {
     private static final UiPubSub CORE = new UiPubSub();
 
     static {
-        CORE.subscriptionSender = channel -> {
+        CORE.subscriptionSender = channel -> ClientLogicThreads.toGame(() -> { // 購読は論理の側が結ぶ。送るのは Minecraft のスレッド（M3f-9b）
             Consumer<String> sender = subscriptionSender;
             if (sender != null) sender.accept(channel);
-        };
+        });
     }
 
     public static void requestSubscribe(String sessionId, String channel) {
@@ -61,6 +61,9 @@ public class ClientPubSubManager {
     }
 
     public static void onReceiveUpdate(String channel, boolean isFull, Map<String, Object> diffData) {
-        CORE.onReceiveUpdate(channel, isFull, diffData, ClientWebManager.sessions().stream().map(SessionContext::view).toList());
+        if (!CORE.receive(channel, isFull, diffData)) return;
+        for (SessionContext session : ClientWebManager.sessions()) { // DOM へ写すのは各セッションの論理のスレッドで（M3f-9b）
+            session.post(() -> CORE.refresh(session.view(), channel));
+        }
     }
 }

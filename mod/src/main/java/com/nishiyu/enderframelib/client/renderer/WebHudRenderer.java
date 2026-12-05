@@ -160,8 +160,24 @@ public class WebHudRenderer {
         String screenKey = activeHudSessionResolver != null ? activeHudSessionResolver.apply(mc) : null;
         if (screenKey == null || screenKey.isEmpty()) return;
         ClientScreenInteractionManager.ensureSynced(screenKey);
-        updateScreenLayout(mc, screenKey);
-        processHudTemplates(mc, screenKey);
+        SessionContext session = ClientWebManager.getSession(screenKey);
+        if (session == null) return;
+        int screenWidth = mc.getWindow().getGuiScaledWidth();
+        int screenHeight = mc.getWindow().getGuiScaledHeight();
+        int virtualHeight = (int) VIRTUAL_HEIGHT;
+        int virtualWidth = (int) (VIRTUAL_HEIGHT * ((float) screenWidth / screenHeight));
+        // 照準の先のデータとテンプレート変数は Minecraft のスレッドで集め、変わったときだけ渡す。DOM を書くのはセッションの論理のスレッド（M3f-9b）
+        Map<String, String> data = null, env = null;
+        if (session.hudConfig() != null) {
+            Map<String, String> now = extractHudData(mc.hitResult);
+            if (!now.equals(session.lastHudData())) {
+                session.setLastHudData(new HashMap<>(now));
+                data = now;
+                env = ClientLocalEnvProvider.captureCurrentEnv();
+            }
+        }
+        Map<String, String> d = data, e = env;
+        session.post(() -> com.nishiyu.enderframelib.client.HudLogic.frameStart(session, virtualWidth, virtualHeight, d, e));
     }
 
     /** HUD の描画の側（M4-6b）: ビューの不変のフレームの値を描くだけ。 */
@@ -170,52 +186,6 @@ public class WebHudRenderer {
         String screenKey = activeHudSessionResolver != null ? activeHudSessionResolver.apply(mc) : null;
         if (screenKey == null || screenKey.isEmpty()) return;
         renderHudElements(event.getGuiGraphics().pose(), mc, screenKey);
-    }
-
-    private static void updateScreenLayout(Minecraft mc, String screenKey) {
-        int screenWidth = mc.getWindow().getGuiScaledWidth();
-        int screenHeight = mc.getWindow().getGuiScaledHeight();
-        int virtualHeight = (int) VIRTUAL_HEIGHT;
-        int virtualWidth = (int) (VIRTUAL_HEIGHT * ((float) screenWidth / screenHeight));
-
-        SessionContext session = ClientWebManager.getSession(screenKey);
-        if (session != null && (session.view().rootW() != virtualWidth || session.view().rootH() != virtualHeight)) {
-            session.view().recomputeLayout(virtualWidth, virtualHeight);
-        }
-    }
-
-    private static void processHudTemplates(Minecraft mc, String screenKey) {
-        SessionContext session = ClientWebManager.getSession(screenKey);
-        HudTemplateConfig config = session != null ? session.hudConfig() : null;
-        if (config == null || config.templateRoot == null) return;
-
-        HtmlNode vRoot = session.view().rootNode();
-        if (vRoot == null) return;
-
-        HtmlNode containerNode = vRoot.getElementById(config.containerId);
-        if (containerNode == null) return;
-
-        Map<String, String> dataMap = extractHudData(mc.hitResult);
-        Map<String, String> prevData = session.lastHudData();
-
-        if (prevData != null && prevData.equals(dataMap)) {
-            return;
-        }
-        session.setLastHudData(new HashMap<>(dataMap));
-
-        if (dataMap.isEmpty()) {
-            containerNode.setStyleProperty("display", "none");
-        } else {
-            containerNode.setStyleProperty("display", config.origDisplay);
-            HtmlNode clonedTemplate = config.templateRoot.cloneNode();
-            applyTemplateData(clonedTemplate, dataMap);
-
-            NodeBuild.clearChildren(containerNode);
-            for (HtmlNode child : clonedTemplate.children()) {
-                NodeBuild.appendChild(containerNode, child);
-            }
-        }
-        session.view().requestRender();
     }
 
     private static void renderHudElements(PoseStack poseStack, Minecraft mc, String screenKey) {
@@ -231,7 +201,7 @@ public class WebHudRenderer {
         poseStack.scale(screenScale, screenScale, 1.0f);
 
         var bufferSource = mc.renderBuffers().bufferSource();
-        // 板の大きさは確定したフレームのビューポート（論理の側が {@link #updateScreenLayout} で画面に合わせた値。M3f-9a・M3f-9b）
+        // 板の大きさは確定したフレームのビューポート（論理の側が HudLogic#frameStart で画面に合わせた値。M3f-9a・M3f-9b）
         int logicWidth = (int) Math.ceil((float) committed.rootW() / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
         int logicHeight = (int) Math.ceil((float) committed.rootH() / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
 
@@ -331,22 +301,9 @@ public class WebHudRenderer {
         }
     }
 
-    private static void buildTrackerLayout(HtmlNode instanceNode, String screenKey, TrackerCache cache) {
-        SessionContext session = ClientWebManager.getSession(screenKey);
-        com.nishiyu.enderframelib.common.Document doc = session != null ? session.view().document() : null;
-        if (doc == null) return;
-
-        com.nishiyu.enderframelib.common.FrameRender.Frame frame = com.nishiyu.enderframelib.common.FrameRender.subtree(
-                instanceNode, doc.sheet, 1000, 1000, null, McFontResolver.INSTANCE);
-
-        cache.width = Math.round(frame.scene().root.w);
-        cache.height = Math.round(frame.scene().root.h);
-        // 板ごとの 1 回の組み立て: シーンを持つフレームの値（静止した板は描画器が前の画素を使い回せる。描く時刻は描くときに入れる）
-        cache.frame = frame.renderFrameAt(net.minecraft.Util.getMillis()); // 錨の補間はこの時刻に始め、描くときに時刻を進める
-    }
-
     private static boolean renderTrackerBillboard(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, Camera camera, Minecraft mc, LivingEntity le, String screenKey, TrackerCache cache, TrackerTemplateConfig config) {
-        if (cache.frame == null || cache.frame.isEmpty()) return false;
+        com.nishiyu.enderframelib.client.HudLogic.TrackerBoard board = cache.board;
+        if (board == null || board.frame().isEmpty()) return false; // 論理の側がまだ組んでいない
 
         double x = le.getX();
         double y = le.getY() + le.getBbHeight() + config.yOffset;
@@ -364,9 +321,9 @@ public class WebHudRenderer {
 
         float scale = 0.008f;
         poseStack.scale(-scale, -scale, scale);
-        poseStack.translate(-cache.width / 2.0f, -cache.height, 0);
+        poseStack.translate(-board.width() / 2.0f, -board.height(), 0);
 
-        SurfaceRenderer.draw(screenKey, cache.frame, cache.width, cache.height, SurfaceStyle.billboard(), poseStack, bufferSource);
+        SurfaceRenderer.draw(screenKey, board.frame(), board.width(), board.height(), SurfaceStyle.billboard(), poseStack, bufferSource);
         poseStack.popPose();
         return true;
     }
@@ -379,15 +336,18 @@ public class WebHudRenderer {
 
         TrackerCache cache = trackerCaches.get(uuid);
         if (cache == null || cache.isChanged(dataMap)) {
-            cache = new TrackerCache();
-            cache.data.putAll(dataMap);
-
-            HtmlNode instanceNode = entry.templateNode.cloneNode();
-            applyTemplateData(instanceNode, dataMap);
-            instanceNode.setAttribute("style", instanceNode.getAttributeOr("style", "") + "; display: flex;");
-
-            buildTrackerLayout(instanceNode, screenKey, cache);
-            trackerCaches.put(uuid, cache);
+            TrackerCache fresh = new TrackerCache();
+            fresh.data.putAll(dataMap);
+            if (cache != null) fresh.board = cache.board; // 組み直すまでは前の板を描く
+            cache = fresh;
+            trackerCaches.put(uuid, fresh);
+            // 板を組むのはセッションの論理のスレッド。テンプレート変数はここ（Minecraft のスレッド）で写して渡す（M3f-9b）
+            SessionContext session = ClientWebManager.getSession(screenKey);
+            if (session != null) {
+                Map<String, String> env = ClientLocalEnvProvider.captureCurrentEnv();
+                long now = net.minecraft.Util.getMillis();
+                session.post(() -> com.nishiyu.enderframelib.client.HudLogic.buildTracker(session, entry, dataMap, env, now, b -> fresh.board = b));
+            }
         }
 
         return renderTrackerBillboard(poseStack, bufferSource, camera, mc, le, screenKey, cache, entry.config);
@@ -456,9 +416,6 @@ public class WebHudRenderer {
         }
     }
 
-    public static void applyTemplateData(HtmlNode node, Map<String, String> data) {
-        Bindings.applyHudTemplateData(node, data, ClientLocalEnvProvider.captureCurrentEnv());
-    }
 
 
 
@@ -555,9 +512,8 @@ public class WebHudRenderer {
 
     private static class TrackerCache {
         final Map<String, String> data = new HashMap<>();
-        /** 1 回だけ組んだ板のフレームの値（シーンつき。描く時刻は描くときに入れる）。 */
-        com.nishiyu.enderframelib.core.paint.RenderFrame frame;
-        int width, height;
+        /** 論理のスレッドが 1 回だけ組んだ板（シーンつきのフレームと大きさ。描く時刻は描くときに入れる。まだ組んでいなければ null）。 */
+        volatile com.nishiyu.enderframelib.client.HudLogic.TrackerBoard board;
         public boolean isChanged(Map<String, String> newData) { return !data.equals(newData); }
     }
 }

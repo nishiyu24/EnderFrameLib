@@ -200,9 +200,7 @@ public class ClientScreenInteractionManager {
 
     public static void ensureSynced(String sessionId) {
         SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
-        if (session.view().document() == null && session.sync().shouldRequestSync()) {
-            sendToServer(new WebActionC2SPacket(sessionId, "request_sync", new CompoundTag()));
-        }
+        session.post(session::requestSyncIfEmpty); // 文書の有無は論理のスレッドで見る（M3f-9b）
     }
 
     public static void syncServerValueOverride(String sessionId, String elementId, String newValue) {

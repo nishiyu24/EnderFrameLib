@@ -5,6 +5,7 @@
 api/EnderFrameAPI.java#INSTANCE | HOST_CONFIG | 公開 API の実体（起動で 1 度結ぶ）
 api/EnderFrameClientAPI.java#INSTANCE | HOST_CONFIG | クライアントの公開 API の実体（起動で 1 度結ぶ）
 client/ClientLogicThreads.java#executor | HOST_CONFIG | セッションの論理のスレッドを動かす実行器（起動で 1 度選ぶ。M3f-9b）
+client/ClientLogicThreads.java#game | HOST_CONFIG | 論理の側から Minecraft に触る仕事を Minecraft のスレッドへ渡す実行器（起動で 1 度選ぶ。M3f-9b）
 client/ClientPubSubManager.java#subscriptionSender | HOST_CONFIG | 購読の要求を送る口（テストが差し替える）
 client/ClientScreenInteractionManager.java#GLOBAL_EVENT_CALLBACKS | HOST_CONFIG | ほかの MOD が登録したイベントの受け手
 client/ClientScreenInteractionManager.java#SESSION_EVENT_CALLBACKS | CLIENT_STATE | セッションごとのイベントの受け手の登録簿（セッションの ID が鍵）

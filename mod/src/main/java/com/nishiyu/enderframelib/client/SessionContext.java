@@ -44,9 +44,11 @@ public final class SessionContext {
     private final Map<String, Canvas2DContext> canvases = new ConcurrentHashMap<>();
     private final Map<String, WebSceneContext> scenes = new ConcurrentHashMap<>();
 
-    private HudTemplateConfig hudConfig = null;
-    private Map<String, String> lastHudData = null;
-    private TrackerEntry trackerEntry = null;
+    /** HUD・追跡表示の設定（論理の側が文書を読んだときに結ぶ。Minecraft のスレッドは購読と照準のデータを集めるときに読む）。 */
+    private volatile HudTemplateConfig hudConfig = null;
+    /** HUD のテンプレートへ最後に写した照準のデータ（Minecraft のスレッドが集めて比べる。論理の側は文書を閉じたときに捨てる）。 */
+    private volatile Map<String, String> lastHudData = null;
+    private volatile TrackerEntry trackerEntry = null;
 
     /** テンプレート変数（{@code ClientLocalEnvProvider}）を最後に更新した時刻・使っている鍵・最後に書いた値（文書を捨てると消える）。 */
     private long envLastUpdate = 0L;
@@ -138,6 +140,36 @@ public final class SessionContext {
 
     public String sessionId() {
         return view.sessionId();
+    }
+
+    /**
+     * 画面をこのセッションに結ぶ（論理のスレッド。{@link ClientWebManager#initOrBindSession}）: サーバー所有の文書があれば大きさだけ合わせて
+     * 使い、なければ {@code html} を読むかサーバーの同期を待つ。{@code html} を読んだら {@code true}。
+     */
+    boolean bind(String html, int w, int h, boolean forceReload, boolean existed) {
+        if (existed) sync.markExplicitSize();
+        if (!forceReload && existed && sync.isServerManaged() && view.document() != null) {
+            if (view.rootW() != w || view.rootH() != h) view.recomputeLayout(w, h);
+            else view.requestRender();
+            return false;
+        }
+        if (html != null && !html.isEmpty()) {
+            loadLocalHtml(html, w, h);
+            return true;
+        }
+        sync.markExplicitSize();
+        sync.setServerManaged(true);
+        requestSyncIfEmpty();
+        if (view.document() != null && (view.rootW() != w || view.rootH() != h)) view.recomputeLayout(w, h);
+        return false;
+    }
+
+    /** 文書がまだ無く、サーバーへ同期を頼んでよければ頼む（論理のスレッド。送るのは Minecraft のスレッド）。 */
+    void requestSyncIfEmpty() {
+        if (view.document() != null || !sync.shouldRequestSync()) return;
+        String id = sessionId();
+        ClientLogicThreads.toGame(() -> ClientScreenInteractionManager.sendToServer(
+                new com.nishiyu.enderframelib.network.WebActionC2SPacket(id, "request_sync", new CompoundTag())));
     }
 
     /**

@@ -37,36 +37,17 @@ public class ClientWebManager {
     public static boolean initOrBindSession(String sessionId, String rawHtml, ResourceLocation htmlResource, int width, int height, boolean forceReload) {
         int targetW = width > 0 ? width : 854;
         int targetH = height > 0 ? height : 480;
-
-        SessionContext ctx = getSession(sessionId);
-        if (ctx != null) ctx.sync().markExplicitSize();
-        if (!forceReload && ctx != null && ctx.sync().isServerManaged() && ctx.view().document() != null) {
-            if (ctx.view().rootW() != targetW || ctx.view().rootH() != targetH) {
-                ctx.view().recomputeLayout(targetW, targetH);
-            } else {
-                ctx.view().requestRender();
-            }
-            return false;
+        String html = rawHtml;
+        if ((html == null || html.isEmpty()) && htmlResource != null) {
+            html = com.nishiyu.enderframelib.common.DocumentLoader.effectiveResourceTextResolver().apply(htmlResource.toString());
         }
-
-        String resolvedHtml = rawHtml;
-        if ((resolvedHtml == null || resolvedHtml.isEmpty()) && htmlResource != null) {
-            resolvedHtml = com.nishiyu.enderframelib.common.DocumentLoader.effectiveResourceTextResolver().apply(htmlResource.toString());
-        }
-
-        if (resolvedHtml != null && !resolvedHtml.isEmpty()) {
-            getOrCreateSession(sessionId).loadLocalHtml(resolvedHtml, targetW, targetH);
-            return true;
-        }
-
+        boolean existed = getSession(sessionId) != null;
+        boolean local = html != null && !html.isEmpty();
+        String text = html;
         SessionContext session = getOrCreateSession(sessionId);
-        session.sync().markExplicitSize();
-        session.sync().setServerManaged(true);
-        ClientScreenInteractionManager.ensureSynced(sessionId);
-        if (session.view().document() != null && (session.view().rootW() != targetW || session.view().rootH() != targetH)) {
-            session.view().recomputeLayout(targetW, targetH);
-        }
-        return false;
+        // 結ぶのは論理のスレッド（M3f-9b）。すぐ答えられない（ワーカーが仕事中）なら「渡した HTML を読む」と答える。サーバー所有の文書へ
+        // 結び直したときだけ外れるが、画面はその答えでサーバーへ同期を頼まないだけで、閉じるときの片付けはサーバー所有かを見直す
+        return session.answer(() -> session.bind(text, targetW, targetH, forceReload, existed), () -> local);
     }
 
     /**
@@ -75,19 +56,20 @@ public class ClientWebManager {
      */
     static void fontsChanged() {
         for (SessionContext ctx : SESSIONS.values()) {
-            if (ctx.view().document() != null) {
+            ctx.post(() -> { // 各セッションの論理のスレッドで（M3f-9b）
+                if (ctx.view().document() == null) return;
                 ctx.view().markInvalidation(com.nishiyu.enderframelib.common.EngineView.InvalidationLevel.RELAYOUT);
                 ctx.view().requestRender();
-            }
+            });
         }
     }
 
     public static void recomputeAllLayouts() {
-        // 画像の読み込みなど箱の外の資源が変わった: 同じ大きさでの作り直しは前回の木を使わずに全体を組み直す
+        // 画像の読み込みなど箱の外の資源が変わった: 同じ大きさでの作り直しは前回の木を使わずに全体を組み直す（各セッションの論理のスレッドで）
         for (SessionContext ctx : SESSIONS.values()) {
-            if (ctx.view().document() != null) {
-                ctx.view().recomputeLayout(ctx.view().rootW(), ctx.view().rootH());
-            }
+            ctx.post(() -> {
+                if (ctx.view().document() != null) ctx.view().recomputeLayout(ctx.view().rootW(), ctx.view().rootH());
+            });
         }
     }
 
@@ -116,9 +98,7 @@ public class ClientWebManager {
     public static void clearSession(String sessionId) {
         if (sessionId == null) return;
         SessionContext ctx = SESSIONS.remove(sessionId);
-        if (ctx != null) {
-            ctx.view().close();
-        }
+        if (ctx != null) ctx.post(() -> ctx.view().close()); // 片付けはそのセッションの論理のスレッドで（M3f-9b）
     }
 
 }

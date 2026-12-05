@@ -120,6 +120,41 @@ class ClientFrameBoundaryTest {
         }
     }
 
+    /**
+     * M3f-9b ②: Minecraft のスレッド・ネットワークから来る入口（画面を結ぶ・pub/sub の値・セッションを閉じる）は DOM を直に触らず、
+     * セッションの論理のスレッドへ仕事を入れる。論理のスレッドが回るまで DOM は変わらず、回れば入れた順に当たる。
+     */
+    @Test
+    void entryPointsChangeTheDomOnlyOnTheLogicThread() {
+        java.util.ArrayDeque<Runnable> pending = new java.util.ArrayDeque<>();
+        java.util.concurrent.Executor was = ClientLogicThreads.executor();
+        ClientLogicThreads.use(pending::add);
+        try {
+            String html = "<html><body><span id='hp' data-channel='m3f9b_stats' data-bind='hp'>0</span></body></html>";
+            assertTrue(ClientWebManager.initOrBindSession(SESSION, html, null, 200, 100, false),
+                    "論理のスレッドがまだ答えられなければ、渡した HTML を読むと答える");
+            SessionContext session = ClientWebManager.getSession(SESSION);
+            assertNull(session.view().document(), "結ぶのは論理のスレッド（まだ回っていない）");
+            while (!pending.isEmpty()) pending.poll().run();
+            assertNotNull(session.view().document());
+            assertEquals(200, session.view().rootW());
+
+            ClientPubSubManager.onReceiveUpdate("m3f9b_stats", true, java.util.Map.of("hp", 20));
+            assertEquals("0", session.view().findNode("hp").getTextContent(), "pub/sub の値を写すのも論理のスレッド");
+            while (!pending.isEmpty()) pending.poll().run();
+            assertEquals("20", session.view().findNode("hp").getTextContent());
+
+            ClientWebManager.clearSession(SESSION);
+            assertNull(ClientWebManager.getSession(SESSION), "登録簿からはすぐ外す");
+            assertNotNull(session.view().document(), "片付けは論理のスレッド（入れた仕事の後）");
+            while (!pending.isEmpty()) pending.poll().run();
+            assertNull(session.view().document());
+        } finally {
+            ClientWebManager.clearSession(SESSION);
+            ClientLogicThreads.use(was);
+        }
+    }
+
     /** M3f-9b: 利用者の平行移動（窓のドラッグ）はシーンを組み直さないが、確定し直さないと描画の側に届かない。動いたときだけ頼む。 */
     @Test
     void paintOffsetsRequestANewCommittedFrame() {

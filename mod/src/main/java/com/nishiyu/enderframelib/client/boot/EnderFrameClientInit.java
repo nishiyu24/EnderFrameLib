@@ -63,6 +63,7 @@ import com.nishiyu.enderframelib.client.ClientLocalEnvProvider;
 import com.nishiyu.enderframelib.client.ClientPubSubManager;
 import com.nishiyu.enderframelib.client.ClientScheduler;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
+import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.Hologram;
 import com.nishiyu.enderframelib.client.InGameProfiler;
@@ -241,14 +242,13 @@ public class EnderFrameClientInit {
                 if (data.getBoolean("IsEmpty")) {
                     ClientWebManager.clearSession(sessionId);
                 } else if (data.contains("DomTree")) {
-                    ClientWebManager.getOrCreateSession(sessionId).sync().applySync(data);
+                    SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
+                    session.post(() -> session.sync().applySync(data)); // サーバーの変更はセッションの論理のスレッドで当てる（M3f-9b）
                 }
             }
             case "dom_mutations" -> {
                 SessionContext session = ClientWebManager.getSession(sessionId);
-                if (session != null) {
-                    session.sync().applyMutations(data);
-                }
+                if (session != null) session.post(() -> session.sync().applyMutations(data));
             }
             case "open_screen" -> {
                 String title = data.getString("Title");
@@ -348,23 +348,27 @@ public class EnderFrameClientInit {
         }
 
         SessionContext session = ClientWebManager.getOrCreateSession(instanceId);
-        session.sync().setServerManaged(false);
-        session.sync().setHeadlessState(true);
         boolean surface = surfaceWidth > 0 && surfaceHeight > 0;
-        if (surface) {
-            session.view().setRootSize(surfaceWidth, surfaceHeight);
-        }
+        session.post(() -> { // 文書を組むのはセッションの論理のスレッド（M3f-9b）
+            session.sync().setServerManaged(false);
+            session.sync().setHeadlessState(true);
+            if (surface) session.view().setRootSize(surfaceWidth, surfaceHeight);
 
-        com.nishiyu.enderframelib.common.Document doc = template.instantiate(session.view().rootW(), session.view().rootH());
-        session.loadTemplateDocument(doc);
+            com.nishiyu.enderframelib.common.Document doc = template.instantiate(session.view().rootW(), session.view().rootH());
+            session.loadTemplateDocument(doc);
 
-        ReactiveStateStore store = session.stateStore();
-        // 同じインスタンスを開き直すと、ストアは前の値を覚えたまま。値が同じでも、新しい文書に当て直す
-        store.markAllDirty();
-        if (initialState != null && !initialState.isEmpty()) applyCompoundTagToStore(store, initialState);
-        store.syncToDom();
-        if (surface) return;
+            ReactiveStateStore store = session.stateStore();
+            // 同じインスタンスを開き直すと、ストアは前の値を覚えたまま。値が同じでも、新しい文書に当て直す
+            store.markAllDirty();
+            if (initialState != null && !initialState.isEmpty()) applyCompoundTagToStore(store, initialState);
+            store.syncToDom();
+            if (surface) return;
+            int w = session.view().rootW(), h = session.view().rootH();
+            ClientLogicThreads.toGame(() -> openTemplateScreen(instanceId, w, h)); // 画面を開くのは Minecraft のスレッド
+        });
+    }
 
+    private static void openTemplateScreen(String instanceId, int w, int h) {
         try {
             Minecraft mc = Minecraft.getInstance();
             if (mc != null) {
@@ -374,7 +378,7 @@ public class EnderFrameClientInit {
                         return;
                     }
                     AbstractEnderScreen newScreen = new AbstractEnderScreen(
-                            Component.literal("EnderFrame UI"), instanceId, session.view().rootW(), session.view().rootH()) {
+                            Component.literal("EnderFrame UI"), instanceId, w, h) {
                         @Override
                         protected String buildInitialHtml() {
                             return null;
@@ -393,9 +397,11 @@ public class EnderFrameClientInit {
         SessionContext session = ClientWebManager.getSession(instanceId);
         if (session == null) return;
 
-        ReactiveStateStore store = session.stateStore();
-        applyCompoundTagToStore(store, deltas);
-        store.syncToDom();
+        session.post(() -> { // 状態の差分を DOM へ写すのはセッションの論理のスレッド（M3f-9b）
+            ReactiveStateStore store = session.stateStore();
+            applyCompoundTagToStore(store, deltas);
+            store.syncToDom();
+        });
     }
 
     /**
@@ -475,8 +481,10 @@ public class EnderFrameClientInit {
             String html = ui.html();
 
             SessionContext session = ClientWebManager.getOrCreateSession(id);
-            session.loadLocalHtml(html, targetW, targetH);
-            session.sync().setServerManaged(false);
+            session.post(() -> { // 文書を読むのはセッションの論理のスレッド（M3f-9b）
+                session.loadLocalHtml(html, targetW, targetH);
+                session.sync().setServerManaged(false);
+            });
 
             Minecraft mc = Minecraft.getInstance();
             if (mc != null) {
@@ -497,8 +505,10 @@ public class EnderFrameClientInit {
         public ClientSession hud(Ui.Html ui) {
             String id = sanitizeSessionId(ui.sessionId(), "client_hud");
             SessionContext session = ClientWebManager.getOrCreateSession(id);
-            session.loadLocalHtml(ui.html(), ui.width() > 0 ? ui.width() : 1280, ui.height() > 0 ? ui.height() : 720);
-            session.sync().setServerManaged(false);
+            session.post(() -> {
+                session.loadLocalHtml(ui.html(), ui.width() > 0 ? ui.width() : 1280, ui.height() > 0 ? ui.height() : 720);
+                session.sync().setServerManaged(false);
+            });
             WebHudRenderer.customActiveHudSessionId = id;
             return new Handle(id);
         }
@@ -518,6 +528,13 @@ public class EnderFrameClientInit {
                 SessionContext session = ClientWebManager.getSession(id);
                 if (session == null) throw new IllegalStateException("client session is closed: " + id);
                 return session.view().domDocument();
+            }
+
+            @Override
+            public void post(Runnable task) {
+                SessionContext session = ClientWebManager.getSession(id);
+                if (session == null) throw new IllegalStateException("client session is closed: " + id);
+                session.post(task);
             }
 
             @Override
