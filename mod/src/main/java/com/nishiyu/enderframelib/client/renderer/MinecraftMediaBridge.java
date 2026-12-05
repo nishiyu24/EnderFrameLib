@@ -244,6 +244,7 @@ final class MinecraftMediaBridge implements ImageProvider {
         }
         WebVideo video = WebVideos.get(src);
         if (video == null) return null;
+        if (video.isUnsupported()) return unsupportedVideo.at(boxW, boxH); // 取得できたが、この OS で解けない形式
         Map<String, String> events = el.events();
         video.applyMediaAttributes(events != null && events.containsKey("media-loop"),
                 events != null && events.containsKey("media-muted"));

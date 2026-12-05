@@ -11,7 +11,7 @@ import java.util.Set;
 /**
  * 外部メディア取得の入口。実体は core の {@link com.nishiyu.enderframelib.core.net.SafeHttpClient}
  * （SSRF 対策・リダイレクト検査・DNS 固定接続）で、ここは {@link MediaSettings} の設定値を
- * {@link HttpPolicy} として注入するだけ。画像・SVG・動画リレー・yt-dlp 取得が同じ検査を通る。
+ * {@link HttpPolicy} として注入するだけ。画像・SVG・動画の範囲取得・yt-dlp 取得が同じ検査を通る。
  */
 final class MediaHttp {
 
@@ -38,7 +38,7 @@ final class MediaHttp {
 
     private MediaHttp() {}
 
-    /** 動画リレー・yt-dlp 取得など、core のクラスへ渡す共有クライアント（設定値は呼び出しごとに読む）。 */
+    /** 動画の範囲取得・yt-dlp 取得など、core のクラスへ渡す共有クライアント（設定値は呼び出しごとに読む）。 */
     static com.nishiyu.enderframelib.core.net.SafeHttpClient shared() {
         return CLIENT;
     }

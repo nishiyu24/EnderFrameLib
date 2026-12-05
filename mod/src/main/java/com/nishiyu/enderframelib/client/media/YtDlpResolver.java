@@ -110,8 +110,9 @@ public final class YtDlpResolver {
             builder.redirectErrorStream(true);
             process = builder.start();
             Process running = process;
+            String[] lastOther = new String[1]; // URL でない最後の行（失敗したときの yt-dlp の理由。Future の完了で読める）
             Future<String> output = CompletableFuture.supplyAsync(
-                    () -> readFirstHttpUrl(running.getInputStream()), OUTPUT_EXECUTOR);
+                    () -> readFirstHttpUrl(running.getInputStream(), lastOther), OUTPUT_EXECUTOR);
 
             if (!process.waitFor(15, TimeUnit.SECONDS)) {
                 process.destroyForcibly();
@@ -129,12 +130,13 @@ public final class YtDlpResolver {
                 rawUrl = null;
             }
 
-            // yt-dlp の出力も、ネイティブへ渡す前に HTTP(S) の絶対 URL であることだけ確認する。
-            // 実際の取得時の SSRF・許可ドメイン検査はリレー側の SafeHttpClient が行う。
+            // yt-dlp の出力も、分離器へ渡す前に HTTP(S) の絶対 URL であることだけ確認する。
+            // 実際の取得時の SSRF・許可ドメイン検査は範囲取得の SafeHttpClient が行う。
             if (rawUrl != null && MediaUrls.isSupportedExternalVideoUrl(rawUrl)) {
                 CACHE.put(youtubeUrl, new Cached(rawUrl, Clock.SYSTEM.millis()));
                 return rawUrl;
             }
+            LOGGER.warn("yt-dlp gave no stream URL for {}: {}", youtubeUrl, lastOther[0]);
             fail(youtubeUrl);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -157,6 +159,11 @@ public final class YtDlpResolver {
 
     /** yt-dlp の出力から最初の http(s) の行を取る。 */
     public static String readFirstHttpUrl(InputStream input) {
+        return readFirstHttpUrl(input, new String[1]);
+    }
+
+    /** {@link #readFirstHttpUrl(InputStream)} と同じで、URL の前の最後の空でない行を {@code lastOther[0]} に書く（失敗の理由をログに残す）。 */
+    static String readFirstHttpUrl(InputStream input, String[] lastOther) {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8))) {
             String line;
             while ((line = reader.readLine()) != null) {
@@ -164,6 +171,7 @@ public final class YtDlpResolver {
                 if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
                     return trimmed;
                 }
+                if (!trimmed.isEmpty()) lastOther[0] = trimmed;
             }
         } catch (IOException ignored) {
             // プロセス終了時のストリーム切断など。URL が取れなければ呼び出し側が失敗扱いにする。

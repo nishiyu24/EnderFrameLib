@@ -10,10 +10,10 @@
 |---|---|
 | **Minecraft / NeoForge** | 1.21.1 / NeoForge 21.1.248+ |
 | **Java バージョン** | Java 21 (x86_64) |
-| **ネイティブ動画デコーダ** | Windows x86_64（同梱 `lunex_video.dll` による再生。MOD の `client.media.LunexVideoDecoder` がエンジンの復号の口 `VideoDecoder` を実装する。他OSでは「再生できない」の画を描く。GIF は全 OS） |
+| **動画デコーダ** | OS のデコーダ（Windows は Media Foundation、Linux は GStreamer〈H.264・AAC は `gstreamer1.0-libav`〉）を JNA で呼ぶ。分離（MP4・WebM・Ogg・MP3）と同期はエンジンの Java。MOD の `client.media.OsVideoDecoder` がエンジンの復号の口を実装し、ネイティブは同梱しない。macOS と、OS にデコーダが無い形式は「再生できない」の画を描く。GIF は全 OS |
 | **オーディオエンジン** | OpenAL（LWJGL OpenAL 1.0 / 1.1） |
 | **テスト用サイト/リソース** | 1. ゲーム内UI: `enderframelib:media_test`<br>2. スタンドアロンサイト: `test-site/index.html` |
-| **設定項目 (Config)** | `Media` カテゴリ:<br>&bull; `Allow External Web Media` (既定: false / `mod:`・`mc:` などのローカルメディアのみ)<br>&bull; `Allowed Media Domains` (既定: 空 = 公開ホストなら許可)<br>&bull; `Block Private Network Media` (既定: true)<br>&bull; `Max Video Stream (MB)` (既定: 512 / 1回のリレー応答で転送できる上限)<br>&bull; `Enable YouTube Playback (yt-dlp)` (既定: false / 同意ゲート。外部メディアと同時に有効化すると公式 GitHub リリースから SHA-256 検証付きで自動配置) |
+| **設定項目 (Config)** | `Media` カテゴリ:<br>&bull; `Allow External Web Media` (既定: false / `mod:`・`mc:` などのローカルメディアのみ)<br>&bull; `Allowed Media Domains` (既定: 空 = 公開ホストなら許可)<br>&bull; `Block Private Network Media` (既定: true)<br>&bull; `Max Video Stream (MB)` (既定: 512 / 1 本の動画で読む位置の上限)<br>&bull; `Enable YouTube Playback (yt-dlp)` (既定: false / 同意ゲート。外部メディアと同時に有効化すると公式 GitHub リリースから SHA-256 検証付きで自動配置) |
 
 ---
 
@@ -21,8 +21,8 @@
 
 | メディア種別 | 指定URL | 内部変換 / 処理仕様 |
 |---|---|---|
-| **ユーザー指定動画 (Google Drive)** | `https://drive.google.com/file/d/1A3V6ozYlT82Trl-cJcM2_OFsT5RRpN0c/view?usp=drive_link` | `convertToDirectLink` により `https://drive.google.com/uc?export=download&id=1A3V6ozYlT82Trl-cJcM2_OFsT5RRpN0c` に自動変換後、Java 側で 302 リダイレクトを各ホップ検証しながら追跡する。検証済み接続からループバック・リレー (`http://127.0.0.1:<port>/v/<token>`) へストリーミングし、`lunex_video.dll` にはリレー URL だけを渡す。動画全体をディスクへ保存しない |
-| **YouTube 動画** | `https://www.youtube.com/watch?v=aqz-KE-bpKQ` (Big Buck Bunny 4K 60fps) | `allowExternalMedia` と `allowYtDlp` が true の場合、公式 GitHub リリースから `<ゲームフォルダ>/enderframelib/` へ `yt-dlp` を自動配置（`SHA2-256SUMS` と照合）して実行し、ストリームURLを抽出。既に手動配置されたバイナリがあればそれを使用する。抽出 URL も Java 側で検証し、ループバック・リレー経由で再生する（一時ファイル化しない） |
+| **ユーザー指定動画 (Google Drive)** | `https://drive.google.com/file/d/1A3V6ozYlT82Trl-cJcM2_OFsT5RRpN0c/view?usp=drive_link` | `convertToDirectLink` により `https://drive.google.com/uc?export=download&id=1A3V6ozYlT82Trl-cJcM2_OFsT5RRpN0c` に自動変換後、Java 側で 302 リダイレクトを各ホップ検証しながら追跡する。検証済み接続の範囲取得（1 MiB の塊）で Java の分離器が直接読む。動画全体をディスクへ保存しない |
+| **YouTube 動画** | `https://www.youtube.com/watch?v=aqz-KE-bpKQ` (Big Buck Bunny 4K 60fps) | `allowExternalMedia` と `allowYtDlp` が true の場合、公式 GitHub リリースから `<ゲームフォルダ>/enderframelib/` へ `yt-dlp` を自動配置（`SHA2-256SUMS` と照合）して実行し、ストリームURLを抽出。既に手動配置されたバイナリがあればそれを使用する。抽出 URL も Java 側で検証し、範囲取得で直接読んで再生する（一時ファイル化しない） |
 | **ユーザー指定画像 (Google Drive)** | `https://drive.google.com/file/d/1pOYknV2o1R5pPi7MH0BnGxNijzWwn6O1/view?usp=sharing` | `convertToDirectLink` により直リンク化後、非同期ダウンロードされ `NativeImage` & `DynamicTexture` としてキャッシュ |
 
 ---
@@ -67,8 +67,8 @@ python server.py
 
 | ID | テスト項目 | テスト手順 | 期待される結果 (Pass基準) |
 |---|---|---|---|
-| **U-01** | 指定 Google Drive 動画の再生 | `media_test.html` の先頭カードで指定動画（`1A3V6ozYlT82Trl-cJcM2_OFsT5RRpN0c`）を再生 | 共有リンクから直接ダウンロードURLへの変換が成功し、全編ダウンロードを待たずにループバック・リレー経由で再生が始まり、黒画面にならず音声が出力されること。`enderframelib/cache/video` に動画ファイルが作られないこと |
-| **U-02** | YouTube 動画ストリーミング | `allowExternalMedia = true` と `allowYtDlp = true` に設定の上、YouTube動画カードを再生 | `enderframelib/yt-dlp.exe` が無ければ公式 GitHub リリースから自動配置され、`SHA2-256SUMS` と一致したバイナリだけが実行されること。`yt-dlp` により動画ストリームが正常に解決され、ループバック・リレー経由でネイティブデコーダがスムーズに再生すること。ディスクへ全編保存されないこと |
+| **U-01** | 指定 Google Drive 動画の再生 | `media_test.html` の先頭カードで指定動画（`1A3V6ozYlT82Trl-cJcM2_OFsT5RRpN0c`）を再生 | 共有リンクから直接ダウンロードURLへの変換が成功し、全編ダウンロードを待たずに範囲取得で再生が始まり、黒画面にならず音声が出力されること。`enderframelib/cache/video` に動画ファイルが作られないこと |
+| **U-02** | YouTube 動画ストリーミング | `allowExternalMedia = true` と `allowYtDlp = true` に設定の上、YouTube動画カードを再生 | `enderframelib/yt-dlp.exe` が無ければ公式 GitHub リリースから自動配置され、`SHA2-256SUMS` と一致したバイナリだけが実行されること。`yt-dlp` により動画ストリームが正常に解決され、OS のデコーダでスムーズに再生すること。ディスクへ全編保存されないこと |
 | **U-03** | 指定 Google Drive 画像の読み込み | 指定画像（`1pOYknV2o1R5pPi7MH0BnGxNijzWwn6O1`）を `<img>` で表示 | 直リンク変換後に非同期ダウンロードされ、画像本来の縦横比（Intrinsic Size）を保って鮮明に描画されること |
 
 ---
@@ -84,8 +84,7 @@ python server.py
 | **V-05** | `object-fit: cover` | 16:9動画を縦長/コンパクト枠に配置 | 比率を維持したままボックスを隙間なく満たし、中央を基準に外側がクリップされること |
 | **V-06** | 複数動画の同時再生 | 画面内に2つ以上の `<video>` を配置 | 同時にデコード・テクスチャ更新が行われ、クラッシュや顕著なFPS低下がないこと |
 | **V-07** | 無効URLのフォールバック | 存在しないURLや404の動画URLを指定 | `isFailed=true` となり、ゲームがクラッシュせず安全に黒/空描画となること |
-| **V-08** | Range シーク | 再生中に `seekTo(秒)` または Lua の `seek` を実行 | リレーが上流へ `Range` を転送し、206 応答で指定位置へ移動すること。動画全体を再取得しないこと |
-| **V-09** | リレー停止後の後始末 | 動画を閉じた後に同じトークン URL へアクセス | `404 Not Found` となり、上流への追加取得が発生しないこと |
+| **V-08** | 範囲取得の読み方 | 再生中・`loop` で頭へ戻るときの取得を観察する | 1 MiB の塊を `Range` で取り、覚えた塊（8 つまで）を読み直さないこと。動画全体を取得し直さないこと |
 
 ---
 
@@ -168,14 +167,10 @@ python server.py
 | **G-04** | yt-dlp 同意ゲート | YouTube URL を指定 (`allowExternalMedia = true`, `allowYtDlp = false`) | `yt-dlp` の自動ダウンロード・外部プロセス起動のどちらも行われず、安全にスキップされること |
 | **G-05** | 外部メディア全体無効化 | `MediaSettings.allowExternalMedia = false` に設定 | 全ての外部メディア（動画・画像）のダウンロード・再生が停止すること |
 | **G-06** | DNS Rebinding (TOCTOU) | TTL=0 で 1 回目は公開 IP、2 回目は `127.0.0.1` を返す DNS を用意し、そのホストの URL を指定 | 検証時に解決した `InetAddress` へ直接接続し、再接続時に名前解決しないこと（接続先が切り替わらないこと） |
-| **G-07** | ネイティブ動画ローダーのリダイレクト迂回 | 302 で `http://127.0.0.1/` へリダイレクトする動画 URL を指定 | Java 側で各ホップを検査し、ネイティブ DLL には `http://127.0.0.1:<relay-port>/v/<token>` だけが渡ること（生 URL・外部 URL が渡らないこと） |
+| **G-07** | 動画のリダイレクト迂回 | 302 で `http://127.0.0.1/` へリダイレクトする動画 URL を指定 | 範囲取得の各ホップを Java 側で検査し、私的なアドレスへ接続しないこと（動画も画像と同じ `SafeHttpClient` で読む。M6i で中継と DLL を消した） |
 | **G-08** | 外部メディアの既定値 | 新規設定ファイルでクライアントを起動 | `Allow External Web Media` が false で、外部 URL の画像・動画が取得されないこと |
 | **G-09** | 許可ドメイン外の取得 | `Allowed Media Domains` に `example.com` のみ設定 | `evil.test` や `example.com.evil.test` への画像・動画取得が拒否されること |
-| **G-10** | マニフェストの子リソース遮断 | `#EXTM3U` や `ffconcat` が外部 URL を参照する動画を指定 | ネイティブの `io_open` フックが子リソースの外部接続を拒否し、FFmpeg が勝手に外部ホストへ接続しないこと |
-| **G-11** | 動画キャッシュを作らない | 動画を再生して画面を閉じる、または取得に失敗する URL を指定 | `enderframelib/cache/video` に一時ファイルが作られず、リレーのトークンも解放されること |
-| **G-12** | ネイティブ入力ポリシー | DLL に外部 HTTPS、`file:`、UNC、相対パス、未設定ポートの loopback URL を直接渡す | すべて `handle=0` で拒否され、ローカルドライブパスまたは設定済みポートの `127.0.0.1` だけが受け付けられること |
-| **G-13** | リレーポートの固定 | `setVideoProxyPort(51234)` 後に `http://127.0.0.1:9999/...` を渡す | ポート不一致として拒否されること |
-| **G-14** | リレートークンの推測防止 | 動画再生中のトークン以外の `/v/...` へアクセス | `404 Not Found` になり、上流 URL や別動画へアクセスできないこと |
+| **G-11** | 動画キャッシュを作らない | 動画を再生して画面を閉じる、または取得に失敗する URL を指定 | `enderframelib/cache/video` に一時ファイルが作られないこと |
 | **G-15** | yt-dlp 自動配置の完全性 | チェックサム不一致のバイナリ、または途中で切断されるダウンロードを用意する | `SHA2-256SUMS` と一致しないバイナリは最終パスへ移動されず、`.part` も残らないこと。既存の実行ファイルを上書きしないこと |
 | **G-16** | yt-dlp 配布元の固定 | 公式 GitHub リリースの取得経路を確認する | 取得先が `github.com` / `release-assets.githubusercontent.com` などの固定ホストに限定され、`Allowed Media Domains` を変更しても任意ホストから実行ファイルを取得できないこと。`127.0.0.1` など私設網は信頼ホスト指定でも遮断されること |
 
@@ -185,7 +180,7 @@ python server.py
 
 | ID | テスト項目 | テスト手順 | 期待される結果 (Pass基準) |
 |---|---|---|---|
-| **L-01** | 画面クローズ時の解放 | 動画再生中に `ESC` キーで画面を閉じる | `VideoTexture.close()` が呼ばれ、Native Handle、OpenAL Source/Buffer、およびループバック・リレーのトークンが解放されること |
+| **L-01** | 画面クローズ時の解放 | 動画再生中に `ESC` キーで画面を閉じる | `WebVideo.close()` が呼ばれ、復号のスレッドが OS のデコーダと分離器を閉じ、OpenAL Source/Buffer が解放されること |
 | **L-02** | 自動クリーンアップ | 動画画面から離れ、1500ms 以上描画されない状態にする | `cleanup()` により `ACTIVE_VIDEOS` から削除されリソース破棄されること |
 | **L-03** | ワールド切替時の全停止 | ワールドから切断（ログアウト）する | `LevelEvent.Unload` が発火し、`WebVideos.closeAll()` により全リソースがリセットされること |
 | **L-04** | 長時間再生の安定性 | 10分以上動画を連続ループ再生する | DirectByteBuffer のリーク、クラッシュ、GCスタックが発生しないこと |

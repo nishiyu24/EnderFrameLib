@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.client.media;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.WebSessionScreen;
-import com.nishiyu.enderframelib.common.VideoDecoderBridge;
 import com.nishiyu.enderframelib.core.media.VideoPlayer;
 import com.nishiyu.enderframelib.core.media.VideoSource;
 import com.nishiyu.enderframelib.core.net.MediaUrls;
@@ -27,7 +26,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 再生中の動画の一覧と、その寿命（M6e で {@code WebMediaManager} から分けた）。開いているページ・ホットバーの面・
- * ブロックの面にある動画を毎ティック進め、描かれなくなった動画を閉じる。復号は {@link LunexVideoDecoder}（エンジンの口の MOD の実装）。
+ * ブロックの面にある動画を毎ティック進め、描かれなくなった動画を閉じる。復号は {@link OsVideoDecoder}（エンジンの Java の分離器と OS のデコーダ。M6i）。
  */
 public final class WebVideos {
 
@@ -35,7 +34,7 @@ public final class WebVideos {
 
     private WebVideos() {}
 
-    // 動画を開く（ネットワーク・yt-dlp・DLL の初期化）・閉じる仕事は、画像・SVG の取得と同じプールを塞がない
+    // 動画を開く（ネットワーク・yt-dlp・OS のデコーダの初期化）・閉じる仕事は、画像・SVG の取得と同じプールを塞がない
     private static final ExecutorService VIDEO_IO_EXECUTOR = Executors.newFixedThreadPool(2, WebImages.daemonThreads("EnderFrameLib-VideoWorker-"));
 
     private static final Map<String, WebVideo> ACTIVE_VIDEOS = new ConcurrentHashMap<>();
@@ -67,12 +66,8 @@ public final class WebVideos {
         SCREEN_AUDIO_LINKS.clear();
     }
 
-    /**
-     * 動画の復号の口。既定は同梱の DLL（公開 SPI の実装をエンジンの内側の口へ写したもの。単体の窓と同じ橋を通る）。JVM の引数
-     * {@code -Denderframelib.video=os} のときは Java の分離器と OS のデコーダ（{@link OsVideoDecoder}。M6i ③。④ で既定にして DLL を消す）。
-     */
-    private static final VideoSource DECODER = "os".equals(System.getProperty("enderframelib.video"))
-            ? new OsVideoDecoder() : VideoDecoderBridge.adapt(LunexVideoDecoder.SHARED);
+    /** 動画の復号の口: エンジンの Java の分離器と OS のデコーダ（Windows は Media Foundation・Linux は GStreamer）を JNA で呼ぶ（M6i）。 */
+    private static final VideoSource DECODER = new OsVideoDecoder();
 
     public static VideoSource decoder() {
         return DECODER;
@@ -96,7 +91,7 @@ public final class WebVideos {
      */
     public static WebVideo get(String url) {
         if (url == null || url.isEmpty() || !MediaSettings.allowExternalMedia) return null;
-        // 動画として受け付けるのは HTTP(S) だけ。file: や mod: をそのままネイティブへ渡すと、HTML からローカルファイルを読む経路になる
+        // 動画として受け付けるのは HTTP(S) だけ。file: や mod: をそのまま分離器へ渡すと、HTML からローカルファイルを読む経路になる
         if (!MediaUrls.isSupportedExternalVideoUrl(url)) return null;
         VideoSource decoder = decoder();
         if (!decoder.supported()) return null;
@@ -107,6 +102,8 @@ public final class WebVideos {
             VIDEO_RETRY_AT.remove(url);
         }
         WebVideo existing = ACTIVE_VIDEOS.get(url);
+        // この環境では解けない形式: 取り直さずに残し、描く側が「再生できない」の画を描く
+        if (existing != null && existing.isUnsupported() && !existing.isClosed()) return existing;
         if (existing != null && (existing.isClosed() || existing.isFailed())) {
             ACTIVE_VIDEOS.remove(url);
             // 失敗した動画を毎フレーム作り直すと、サーバーエラーの再試行とログが止まらない。

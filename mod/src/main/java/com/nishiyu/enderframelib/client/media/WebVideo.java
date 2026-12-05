@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
- * MOD の 1 本の動画: 再生はエンジンの {@link VideoPlayer}（復号の口 {@link LunexVideoDecoder}）に任せ、ここは
+ * MOD の 1 本の動画: 再生はエンジンの {@link VideoPlayer}（復号の口 {@link OsVideoDecoder}）に任せ、ここは
  * 音（OpenAL。画面の 2D の音とスピーカーの位置の音）と、再生を続ける文脈（どのセッション・どの位置で描いたか）だけを持つ。
  * M6e で {@code WebMediaManager.VideoTexture} から分けた（GPU のテクスチャへの転送は M3a でやめていたので、テクスチャの登録も消した）。
  *
@@ -79,6 +79,11 @@ public final class WebVideo {
 
     boolean isFailed() {
         return player.isFailed();
+    }
+
+    /** 取得できたが、この環境では解けない形式（「再生できない」の画を描く。M6i ④）。 */
+    public boolean isUnsupported() {
+        return player.isUnsupported();
     }
 
     /** 開いて映像か音声を持つ（閉じるまでの待ちを長くしない）。 */

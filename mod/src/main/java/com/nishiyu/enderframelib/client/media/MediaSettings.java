@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * MOD の外部メディア（画像・SVG・動画・yt-dlp）の設定。設定の画面と設定ファイルが {@code EnderFrameClientInit} 経由で書き、
- * 取得（{@link MediaHttp}）・画像（{@link WebImages}）・動画（{@link WebVideos}・{@link LunexVideoDecoder}）が読む。
+ * 取得（{@link MediaHttp}）・画像（{@link WebImages}）・動画（{@link WebVideos}・{@link OsVideoDecoder}）が読む。
  * M6e で {@code WebMediaManager} から分けた。
  */
 public final class MediaSettings {
@@ -39,7 +39,7 @@ public final class MediaSettings {
     public static volatile boolean allowYtDlp = false;
     public static volatile boolean blockPrivateNetworkAccess = true;
     public static volatile long maxImageDownloadBytes = 10L * 1024L * 1024L; // 最大10MB
-    /** ループバック・リレーが 1 回の応答で流す最大バイト数（ディスクへは保存しない）。 */
+    /** 1 本の動画で読む位置の上限（先頭からのバイト数。越えた先は読まず、そこで終わる。ディスクへは保存しない。M6i ④） */
     public static volatile long maxVideoDownloadBytes = 512L * 1024L * 1024L;
     /** Mod API から追加する許可ドメイン。空なら「公開アドレスならどこでも」を意味する。 */
     public static final Set<String> ALLOWED_DOMAINS = ConcurrentHashMap.newKeySet();
@@ -60,7 +60,7 @@ public final class MediaSettings {
         return allowExternalMedia && allowYtDlp && (ctx == null || ctx.isYouTubeSupportEnabled());
     }
 
-    /** 動画の DLL・yt-dlp を置くディレクトリ（ゲームのディレクトリの {@code enderframelib}）。 */
+    /** yt-dlp を置くディレクトリ（ゲームのディレクトリの {@code enderframelib}）。 */
     static File dataDirectory() {
         return new File(Minecraft.getInstance().gameDirectory, "enderframelib");
     }

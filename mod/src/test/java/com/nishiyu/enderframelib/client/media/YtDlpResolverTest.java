@@ -26,6 +26,9 @@ class YtDlpResolverTest {
         String out = "WARNING: x\n  https://cdn.test/v.mp4  \nhttps://second\n";
         assertEquals("https://cdn.test/v.mp4",
                 YtDlpResolver.readFirstHttpUrl(new ByteArrayInputStream(out.getBytes(StandardCharsets.UTF_8))));
+        String[] reason = new String[1];
+        assertNull(YtDlpResolver.readFirstHttpUrl(new ByteArrayInputStream("ERROR: [youtube] x: Requested format is not available\n\n".getBytes(StandardCharsets.UTF_8)), reason));
+        assertEquals("ERROR: [youtube] x: Requested format is not available", reason[0], "URL が無いときは yt-dlp の最後の行を理由に残す");
         assertNull(YtDlpResolver.readFirstHttpUrl(new ByteArrayInputStream("none".getBytes(StandardCharsets.UTF_8))));
     }
 

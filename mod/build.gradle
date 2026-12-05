@@ -125,7 +125,6 @@ dependencies {
     testImplementation testFixtures(project(':core'))
 
     implementation 'net.java.dev.jna:jna:5.14.0'
-    implementation 'net.java.dev.jna:jna-platform:5.14.0'
 
     // core/ は slf4j でログを出すため、ヘッドレステストの実行にも必要
     testImplementation 'org.slf4j:slf4j-api:2.0.9'

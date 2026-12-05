@@ -19,8 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <p>リダイレクト先は {@link MediaSettings#isUrlSafe} を通ってから辿られる。ここでは
  * 「リダイレクト先として現れ得る URL 表記」がすべて遮断されること、取得が検証済み IP へ
- * 直接接続する共通クライアントに一本化されていることを固定する（ネイティブ動画ローダーに生 URL を
- * 渡さないことは {@code LunexVideoDecoderTest} が偽の DLL で確かめる）。</p>
+ * 直接接続する共通クライアントに一本化されていることを固定する（動画も同じクライアントの範囲取得で読む。M6i）。</p>
  */
 public class MediaRedirectTest {
 
