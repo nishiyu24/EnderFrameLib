@@ -193,6 +193,40 @@ class ClientFrameBoundaryTest {
         }
     }
 
+    /**
+     * M3f-9b ④: テンプレート変数は Minecraft の状態なので、フレームの合図（Minecraft のスレッド）で写して渡し、論理のスレッドは渡された値で
+     * 文書を書き直すだけ（論理のスレッドで変数の元を読まない）。
+     */
+    @Test
+    void templateVariablesAreCapturedOnTheGameThreadAndAppliedOnTheLogicThread() {
+        java.util.ArrayDeque<Runnable> pending = new java.util.ArrayDeque<>();
+        java.util.concurrent.Executor was = ClientLogicThreads.executor();
+        java.util.List<String> readOn = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        com.nishiyu.enderframelib.common.LocalEnvironment.registerCustomVariable("m3f9b_mana", () -> {
+            readOn.add(Thread.currentThread().getName());
+            return "42";
+        });
+        ClientLogicThreads.use(pending::add);
+        try {
+            SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
+            session.post(() -> session.loadLocalHtml("<html><body><p id='mana'>{{@m3f9b_mana}}</p></body></html>", 200, 100));
+            while (!pending.isEmpty()) pending.poll().run();
+            assertTrue(readOn.isEmpty(), "読み込み（論理のスレッド）では変数の元を読まない");
+
+            Thread game = new Thread(ClientWebManager::beginFrame, "fake-render-thread");
+            game.start();
+            assertDoesNotThrow(() -> game.join(10_000));
+            assertEquals(java.util.List.of("fake-render-thread"), readOn, "フレームの合図のスレッドで 1 回写す");
+            assertNotEquals("42", session.view().findNode("mana").getTextContent(), "書き直すのは論理のスレッド（まだ回っていない）");
+            while (!pending.isEmpty()) pending.poll().run();
+            assertEquals("42", session.view().findNode("mana").getTextContent());
+            assertEquals(1, readOn.size(), "論理のスレッドでは読まない");
+        } finally {
+            ClientLogicThreads.use(was);
+            com.nishiyu.enderframelib.common.LocalEnvironment.clearCustomVariables();
+        }
+    }
+
     /** M3f-9b: 利用者の平行移動（窓のドラッグ）はシーンを組み直さないが、確定し直さないと描画の側に届かない。動いたときだけ頼む。 */
     @Test
     void paintOffsetsRequestANewCommittedFrame() {

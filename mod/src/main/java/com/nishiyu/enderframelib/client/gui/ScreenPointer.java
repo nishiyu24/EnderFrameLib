@@ -5,6 +5,9 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
 import com.nishiyu.enderframelib.core.text.font.OutlineFontFace;
 import com.nishiyu.enderframelib.client.WebFontManager;
+import com.nishiyu.enderframelib.client.McFontResolver;
+import com.nishiyu.enderframelib.core.text.model.FontFace;
+import com.nishiyu.enderframelib.core.text.model.FontStyle;
 import com.nishiyu.enderframelib.client.ClientDomEventDispatcher;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
@@ -32,7 +35,6 @@ final class ScreenPointer implements SessionInput.Host {
     private boolean suppressNextRelease = false;
     private boolean suppressNextClick = false;
     private Screen gestureScreen;
-    private Font gestureFont;
     private BiConsumer<String, String> gestureInputChanged;
 
     ScreenPointer(EnderScreenDelegate d) {
@@ -59,7 +61,6 @@ final class ScreenPointer implements SessionInput.Host {
         }
 
         this.gestureScreen = screen;
-        this.gestureFont = font;
         this.gestureInputChanged = onInputChanged;
         this.lastClickSink = new GuiClickSink(onInputChanged, onWebAction);
 
@@ -137,7 +138,7 @@ final class ScreenPointer implements SessionInput.Host {
         if (ElementTraits.isTextarea(tag) && button == 0) {
             d.unfocusWebInput();
             session.view().edits().focus(baseId, false);
-            d.focusWebTextarea(gestureFont, hit, hit.localX(), hit.localY());
+            d.focusWebTextarea(hit, hit.localX(), hit.localY());
             return;
         }
 
@@ -156,7 +157,7 @@ final class ScreenPointer implements SessionInput.Host {
         if (hit.layer().isText() && hit.text() != null && button == 0) {
             TextSelection sel = session.input().textSelection();
             if (sel != null) {
-                int charOffset = estimateCharOffset(hit, gestureFont, hit.localX());
+                int charOffset = estimateCharOffset(hit, hit.localX());
                 sel.startSelection(baseId, charOffset);
             }
         }
@@ -237,29 +238,20 @@ final class ScreenPointer implements SessionInput.Host {
     }
 
     /**
-     * 要素の書体で測った、{@code localX}（要素の左端からの CSS px）に最も近い字の境目。
-     * システムの書体なら描画と同じ字の位置（詰めを含む）で決める。
+     * 要素の書体で測った、{@code localX}（要素の左端からの CSS px）に最も近い字の境目。レイアウトと同じ書体（{@link McFontResolver}）で測る
+     * （論理のスレッド。M3f-9b で画面の Minecraft の書体で測るのをやめた）。システムの書体なら描画と同じ字の位置（詰めを含む）で決める。
      */
-    public static int estimateCharOffset(SceneHit hit, Font fallback, double localX) {
-        if (hit == null) return 0;
-        String text = hit.text();
-        OutlineFontFace face = WebFontManager.outlineFaceFor(hit.layer());
-        if (face == null || text == null) return estimateCharOffset(fallback, text, localX);
-        return OutlineFontFace.nearestBoundary(text, face.positions(text, WebFontManager.fontStyleFor(hit.layer())), localX);
-    }
-
-    public static int estimateCharOffset(Font font, String text, double localX) {
-        if (text == null || text.isEmpty() || font == null || localX <= 0) return 0;
-        int len = text.length();
-        int prevW = 0;
-        for (int i = 1; i <= len; i++) {
-            int curW = font.width(text.substring(0, i));
-            if (localX < (prevW + curW) / 2.0) {
-                return i - 1;
-            }
-            prevW = curW;
-        }
-        return len;
+    public static int estimateCharOffset(SceneHit hit, double localX) {
+        String text = hit != null ? hit.text() : null;
+        if (text == null || text.isEmpty() || localX <= 0) return 0;
+        var layer = hit.layer();
+        String family = layer != null && layer.style != null ? layer.style.typed().inherited.fontFamily : null;
+        FontStyle style = WebFontManager.fontStyleFor(layer);
+        FontFace face = McFontResolver.INSTANCE.resolve(family);
+        if (face instanceof OutlineFontFace outline) return OutlineFontFace.nearestBoundary(text, outline.positions(text, style), localX);
+        float[] positions = new float[text.length() + 1];
+        for (int i = 1; i <= text.length(); i++) positions[i] = face.advance(text.substring(0, i), style);
+        return OutlineFontFace.nearestBoundary(text, positions, localX);
     }
 
     boolean handleMouseDragged(double webX, double webY, double dragX, double dragY, float guiScaleFactor, BiConsumer<String, String> onInputChanged) {
@@ -296,7 +288,7 @@ final class ScreenPointer implements SessionInput.Host {
             SceneHit dragHit = session.view().hitTest(webX, webY);
             if (dragHit != null && dragHit.text() != null) {
                 if (sel.anchorNodeId().equals(dragHit.baseId())) {
-                    int offset = estimateCharOffset(dragHit, gestureFont, dragHit.localX()); // 押したときの画面の書体
+                    int offset = estimateCharOffset(dragHit, dragHit.localX());
                     sel.updateWithinNode(sel.anchorNodeId(), offset, dragHit.text());
                     return true;
                 }

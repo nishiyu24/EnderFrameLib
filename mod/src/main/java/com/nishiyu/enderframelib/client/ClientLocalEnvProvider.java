@@ -134,14 +134,21 @@ public class ClientLocalEnvProvider {
         return Bindings.applyI18nAttributes(vNode);
     }
 
-    public static void tickSessionLocalVariables(String sessionId, HtmlNode templateRoot, HtmlNode virtualRoot) {
-        if (templateRoot == null || virtualRoot == null) return;
-        SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
-        long now = System.currentTimeMillis();
-        if (now - session.envLastUpdate() < 100) return;
-        session.setEnvLastUpdate(now);
+    /** テンプレート変数を写し直す間隔の下限。 */
+    static final long ENV_INTERVAL_MS = 100L;
 
-        Map<String, String> currentEnv = captureCurrentEnv();
+    /**
+     * セッションの文書のテンプレート変数を、Minecraft のスレッドが写した値（{@link SessionContext#env}）で書き直す（論理のスレッド。値が
+     * まだ届いていなければ何もしない。M3f-9b で Minecraft の状態を論理のスレッドで読まないようにした）。
+     */
+    public static void tickSessionLocalVariables(SessionContext session, HtmlNode root) {
+        Map<String, String> currentEnv = session.env();
+        if (root == null || currentEnv == null) return;
+        long now = System.currentTimeMillis();
+        if (now - session.envLastUpdate() < ENV_INTERVAL_MS) return;
+        session.setEnvLastUpdate(now);
+        HtmlNode templateRoot = root, virtualRoot = root;
+
         Set<String> usedKeys = session.envUsedKeys();
         if (usedKeys == null) {
             Set<String> keys = new java.util.HashSet<>();

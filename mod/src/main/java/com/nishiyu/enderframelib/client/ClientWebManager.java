@@ -90,8 +90,12 @@ public class ClientWebManager {
 
     /** 全てのセッションに次のフレームを頼む（画面が自分の状態を DOM へ写した直後にも呼ぶ）。 */
     public static void processRenderQueue() {
-        double now = System.currentTimeMillis();
-        for (SessionContext session : SESSIONS.values()) session.requestTick(now);
+        long now = System.currentTimeMillis();
+        Map<String, String> env = null; // テンプレート変数は Minecraft の状態なのでここ（Minecraft のスレッド）で写して渡す（M3f-9b）
+        for (SessionContext session : SESSIONS.values()) {
+            if (env == null && session.wantsEnv(now)) env = ClientLocalEnvProvider.captureCurrentEnv();
+            session.requestTick(now, session.wantsEnv(now) ? env : null);
+        }
     }
 
     /** セッションの登録を外し、そのセッションが持つ全状態を片付ける。 */

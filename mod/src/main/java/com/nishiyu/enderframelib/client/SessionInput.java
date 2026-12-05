@@ -68,24 +68,24 @@ public final class SessionInput extends UiInput {
         textSelection.clear();
     }
 
-    /** Minecraft のクリップボード（ゲームの外・起動前は空として扱う）。 */
+    /**
+     * Minecraft のクリップボード（ゲームの外・起動前は空として扱う）。編集は論理のスレッドで動くが、クリップボードは GLFW なので Minecraft の
+     * スレッドで読み書きする（M3f-9b。貼り付けは答えを待つ）。
+     */
     private static final TextEditing.Clipboard MINECRAFT_CLIPBOARD = new TextEditing.Clipboard() {
         @Override
         public String get() {
-            try {
-                String clip = net.minecraft.client.Minecraft.getInstance().keyboardHandler.getClipboard();
-                return clip != null ? clip : "";
-            } catch (Throwable t) {
-                return "";
-            }
+            return ClientLogicThreads.fromGame(() -> net.minecraft.client.Minecraft.getInstance().keyboardHandler.getClipboard(), "");
         }
 
         @Override
         public void set(String text) {
-            try {
-                net.minecraft.client.Minecraft.getInstance().keyboardHandler.setClipboard(text);
-            } catch (Throwable ignored) {
-            }
+            ClientLogicThreads.toGame(() -> {
+                try {
+                    net.minecraft.client.Minecraft.getInstance().keyboardHandler.setClipboard(text);
+                } catch (Throwable ignored) {
+                }
+            });
         }
     };
 

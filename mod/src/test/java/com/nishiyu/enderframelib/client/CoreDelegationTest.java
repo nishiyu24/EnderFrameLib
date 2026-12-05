@@ -82,7 +82,7 @@ public class CoreDelegationTest {
                 var hit = session.view().hitTest(50, 50);
                 assertNotNull(hit);
                 assertEquals("ta", hit.baseId());
-                delegate.focusWebTextarea(null, hit, -1, -1); // 末尾にキャレット
+                delegate.focusWebTextarea(hit, -1, -1); // 末尾にキャレット
                 var edit = session.input().textEdit();
                 var node = fixture.node("ta");
                 List<String> changes = new ArrayList<>();

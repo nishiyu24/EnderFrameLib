@@ -51,9 +51,11 @@ public final class SessionContext {
     private volatile TrackerEntry trackerEntry = null;
 
     /** テンプレート変数（{@code ClientLocalEnvProvider}）を最後に更新した時刻・使っている鍵・最後に書いた値（文書を捨てると消える）。 */
-    private long envLastUpdate = 0L;
-    private Set<String> envUsedKeys = null;
+    private volatile long envLastUpdate = 0L;
+    private volatile Set<String> envUsedKeys = null;
     private Map<String, String> envApplied = null;
+    /** Minecraft のスレッドが最後に写したテンプレート変数の値（{@link #requestTick}。まだ無ければ null。M3f-9b）。 */
+    private volatile Map<String, String> env = null;
     /**
      * ビューが次のフレームを頼んだか（{@link ViewHost#invalidated}。{@link ClientWebManager#processRenderQueue} が取って論理の側を進める）。
      * M3f-9a で、登録簿がプロセスで持っていた汚れたセッションの集合をセッションごとの頼みにした（計画書 §1.16 の外れ 9）。
@@ -111,9 +113,24 @@ public final class SessionContext {
      * 次のフレームを論理のスレッドに頼む（Minecraft の描画の合図ごと。溜まった頼みは 1 回の {@link #tick} にまとめる）。{@code timestampMs} は
      * {@code requestAnimationFrame} に渡す時刻。
      */
-    void requestTick(double timestampMs) {
+    void requestTick(double timestampMs, Map<String, String> env) {
         tickAt = timestampMs;
+        if (env != null) this.env = env;
         if (tickQueued.compareAndSet(false, true)) loop.post(this::tick);
+    }
+
+    /**
+     * Minecraft のスレッドが今テンプレート変数を写して渡すべきか（文書が変数を使っていないと分かっていれば写さない。写すのは 100 ms に
+     * 1 回まで）。論理のスレッドが書く欄を読むだけの見込みで、外れても次のフレームで直る。
+     */
+    boolean wantsEnv(long nowMs) {
+        Set<String> keys = envUsedKeys;
+        return (keys == null || !keys.isEmpty()) && nowMs - envLastUpdate >= ClientLocalEnvProvider.ENV_INTERVAL_MS;
+    }
+
+    /** Minecraft のスレッドが最後に写したテンプレート変数の値（まだ無ければ null）。 */
+    public Map<String, String> env() {
+        return env;
     }
 
     /**
@@ -185,7 +202,7 @@ public final class SessionContext {
     void tickTemplateVariables() {
         HtmlNode root = view.rootNode();
         if (root == null || (envUsedKeys != null && envUsedKeys.isEmpty())) return;
-        ClientLocalEnvProvider.tickSessionLocalVariables(sessionId(), root, root);
+        ClientLocalEnvProvider.tickSessionLocalVariables(this, root);
     }
 
     // ------------------------------------------------------------------
@@ -200,7 +217,7 @@ public final class SessionContext {
 
         @Override
         public void tickLocalVariables(HtmlNode root) {
-            ClientLocalEnvProvider.tickSessionLocalVariables(sessionId(), root, root);
+            ClientLocalEnvProvider.tickSessionLocalVariables(SessionContext.this, root);
         }
 
         @Override

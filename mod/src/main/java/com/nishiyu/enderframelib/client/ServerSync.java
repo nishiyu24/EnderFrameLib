@@ -170,7 +170,7 @@ public final class ServerSync {
         }
 
         if (anyChanged) {
-            ClientLocalEnvProvider.tickSessionLocalVariables(session.sessionId(), root, root);
+            ClientLocalEnvProvider.tickSessionLocalVariables(session, root);
             session.view().requestRender();
         }
     }

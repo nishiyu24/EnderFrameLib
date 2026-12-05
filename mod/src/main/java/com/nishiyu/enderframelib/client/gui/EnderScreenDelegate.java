@@ -196,7 +196,7 @@ public class EnderScreenDelegate {
         }
     }
 
-    public void focusWebTextarea(Font font, SceneHit hit, double localX, double localY) {
+    public void focusWebTextarea(SceneHit hit, double localX, double localY) {
         if (hit == null) return;
         String baseId = hit.baseId();
         SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
@@ -316,8 +316,8 @@ public class EnderScreenDelegate {
     }
 
     /** 要素の書体で測った、{@code localX} に最も近い字の境目（{@link ScreenPointer#estimateCharOffset}）。 */
-    public static int estimateCharOffset(SceneHit hit, Font fallback, double localX) {
-        return ScreenPointer.estimateCharOffset(hit, fallback, localX);
+    public static int estimateCharOffset(SceneHit hit, double localX) {
+        return ScreenPointer.estimateCharOffset(hit, localX);
     }
 
     /** 値を送る（{@code input} と {@code change}）。値を変えた後で画面の状態と呼ぶ側へ知らせる。 */

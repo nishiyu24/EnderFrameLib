@@ -73,14 +73,14 @@ public final class McFontResolver implements FontResolver {
     }
 
     private static FontFace bitmapFace(String fontFamily) {
+        // 測るのはセッションの論理のスレッドなので、Minecraft の書体は直に引かず、Minecraft のスレッドで写した字の送り幅の表で測る（M3f-9b）
+        McGlyphAdvances advances = McGlyphAdvances.of(() -> fontFor(fontFamily));
         return new BitmapFontFace() {
             @Override
             protected float naturalAdvance(String text, boolean bold) {
-                Font font = fontFor(fontFamily);
-                if (font == null) return FontFace.FALLBACK.advance(text, FontStyleHolder.NATURAL);
                 // U+00A0（&nbsp;）は Minecraft のフォントに空白の幅の字形が無いので、空白として測る（描画も同じ置き換えをする）
-                String measured = text.replace(' ', ' ');
-                return font.width(bold ? ("§l" + measured) : measured);
+                float w = advances.width(text.replace(' ', ' '), bold);
+                return w >= 0f ? w : FontFace.FALLBACK.advance(text, FontStyleHolder.NATURAL);
             }
         };
     }

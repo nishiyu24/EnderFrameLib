@@ -35,6 +35,35 @@ public final class ClientLogicThreads {
         game.execute(task);
     }
 
+    /** Minecraft のスレッドが答えないときに待つ上限（読み込みの画面などで止まっているとき）。 */
+    private static final long FROM_GAME_WAIT_MS = 1_000L;
+
+    /**
+     * Minecraft の状態を 1 つ読んで返す（論理の側が値を要るとき。Minecraft のスレッドで {@code read} を呼び、答えを待つ）。Minecraft の
+     * スレッドは論理の側を待たないので詰まらない。待つのは利用者の操作（貼り付け）と、文書に初めて出た字の塊（{@code McGlyphAdvances}）
+     * だけにする。答えが無い・投げたときは {@code fallback}。
+     */
+    public static <T> T fromGame(java.util.function.Supplier<T> read, T fallback) {
+        java.util.concurrent.CompletableFuture<T> done = new java.util.concurrent.CompletableFuture<>();
+        toGame(() -> {
+            try {
+                done.complete(read.get());
+            } catch (Throwable t) {
+                done.completeExceptionally(t);
+            }
+        });
+        try {
+            T value = done.get(FROM_GAME_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
+            return value != null ? value : fallback;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return fallback;
+        } catch (Exception e) {
+            com.nishiyu.enderframelib.EnderFrameLib.LOGGER.warn("Reading Minecraft state from the logic thread failed: {}", e.toString());
+            return fallback;
+        }
+    }
+
     /** 論理の側から Minecraft に触る仕事を動かす実行器を替える（ホストの起動のとき）。 */
     public static void useGame(Executor e) {
         game = Objects.requireNonNull(e, "game");
