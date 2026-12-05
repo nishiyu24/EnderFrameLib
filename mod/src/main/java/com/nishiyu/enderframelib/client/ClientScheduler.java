@@ -64,15 +64,15 @@ public final class ClientScheduler {
 
     /** 描画フレームごとに呼び出される（requestAnimationFrame のディスパッチ）。 */
     public static void onRenderFrame(double timestampMs) {
-        List<UiTimers> all = new ArrayList<>();
-        for (SessionContext session : ClientWebManager.sessions()) all.add(session.view().timers());
-        UiTimers.runAnimationFrames(all, timestampMs);
+        for (SessionContext session : ClientWebManager.sessions()) {
+            session.post(() -> UiTimers.runAnimationFrames(List.of(session.view().timers()), timestampMs)); // セッションの論理のスレッドで（M3f-9b）
+        }
     }
 
     /** クライアント tick ごとに呼び出される（タイマー判定）。 */
     public static void onClientTick() {
         for (SessionContext session : ClientWebManager.sessions()) {
-            session.view().timers().runDueTimers();
+            session.post(() -> session.view().timers().runDueTimers()); // セッションの論理のスレッドで（M3f-9b）
         }
     }
 }

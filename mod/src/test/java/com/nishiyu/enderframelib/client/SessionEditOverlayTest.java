@@ -1,6 +1,5 @@
-package com.nishiyu.enderframelib.client.renderer;
+package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
@@ -13,10 +12,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 面の編集中のキャレット（{@link SurfaceEditOverlay}）は、欄の位置をシーンから引く（M3b-4c-2b-3b-2b-1。表示項目の列は読まない）:
+ * 面の編集中のキャレット（{@link SessionEditOverlay}）は、欄の位置をシーンから引く（M3b-4c-2b-3b-2b-1。表示項目の列は読まない）:
  * キャレットは欄の内側にあり、欄を含むコンテナをスクロールするとキャレットも同じだけ動く。
  */
-class SurfaceEditOverlayTest {
+class SessionEditOverlayTest {
 
     @Test
     void caretSitsInsideTheLocatedFieldAndFollowsScrolling() {
@@ -46,7 +45,7 @@ class SurfaceEditOverlayTest {
     }
 
     private static TestItem caretOf(SessionContext session) {
-        List<TestItem> items = com.nishiyu.enderframelib.common.TestItems.of(SurfaceEditOverlay.caretItems(session, "surfaceCaretSession"));
+        List<TestItem> items = com.nishiyu.enderframelib.common.TestItems.of(SessionEditOverlay.caretItems(session));
         return items.stream().filter(i -> i.id().endsWith("_caret")).findFirst()
                 .orElseThrow(() -> new AssertionError("キャレットの項目が無い: " + items));
     }

@@ -246,6 +246,30 @@ public class ArchitectureTest {
                 count, "セッションを 1 回引いたら、そのオブジェクトのメソッドにしてください（STRUCTURE_PLAN S3）。");
     }
 
+    /**
+     * M3f-9b（計画書 §1.18 決定 CE）: 描画の側（{@code client/renderer/}）はセッションが確定したフレーム（{@code SessionFrame}）だけを読み、
+     * ビュー（DOM・可変の欄）と入力の状態を読まない。ビューの時計（{@code view().nowMs()}。描く時刻）だけは許す。HUD の論理の側の口が
+     * まだ描画のパッケージにある間の数を上限にし、減ったら下げる。
+     */
+    static final int M3F9B_MAX_DRAW_SIDE_VIEW_READS = 5;
+
+    @Test
+    public void testDrawSideReadsOnlyCommittedFrames() throws IOException {
+        List<String> found = new ArrayList<>();
+        Pattern reads = Pattern.compile("\\.(view|input)\\(\\)(?!\\.nowMs\\(\\))");
+        try (Stream<Path> files = Files.walk(MAIN.resolve("client/renderer"))) {
+            for (Path p : files.filter(f -> f.toString().endsWith(".java")).toList()) {
+                String[] lines = Files.readString(p).split("\\R");
+                for (int i = 0; i < lines.length; i++) {
+                    if (reads.matcher(lines[i]).find()) found.add(mainRelative(p) + ":" + (i + 1) + "  " + lines[i].trim());
+                }
+            }
+        }
+        assertAtMost("M3f-9b 描画の側がビュー・入力を読む箇所", M3F9B_MAX_DRAW_SIDE_VIEW_READS, found,
+                "描画の側は SessionContext#frame（確定したフレーム・大きさ・ホバー・キャレット）を読む。論理の側の仕事は SessionContext#post で論理のスレッドへ。");
+        assertTrue(found.size() >= M3F9B_MAX_DRAW_SIDE_VIEW_READS, "減ったので上限を下げる: " + M3F9B_MAX_DRAW_SIDE_VIEW_READS + " → " + found.size());
+    }
+
     @Test
     public void testM4BindingInterpretersDoNotGrow() throws IOException {
         List<String> interpreters = new ArrayList<>();

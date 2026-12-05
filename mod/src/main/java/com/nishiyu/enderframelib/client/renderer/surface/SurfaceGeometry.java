@@ -22,8 +22,10 @@ public record SurfaceGeometry(float widthBlocks, float heightBlocks, float pixel
 
     /** セッションの解像度を、縦横比を保って {@code surfaceW × surfaceH} ブロックの面に収める。配置は {@link SurfaceFit}。 */
     public static SurfaceFit fit(SessionContext session, float surfaceW, float surfaceH) {
-        int pw = session != null ? session.view().rootW() : Math.round(surfaceW * RESOLUTION);
-        int ph = session != null ? session.view().rootH() : Math.round(surfaceH * RESOLUTION);
+        // 大きさは論理の側が確定したフレームのビューポート（描画の側はビューを読まない。M3f-9b）。まだ無ければ面の既定の解像度
+        com.nishiyu.enderframelib.client.SessionFrame f = session != null ? session.frame() : null;
+        int pw = f != null ? f.rootW() : Math.round(surfaceW * RESOLUTION);
+        int ph = f != null ? f.rootH() : Math.round(surfaceH * RESOLUTION);
         float ppb = Math.max(pw / surfaceW, ph / surfaceH);
         SurfaceGeometry content = new SurfaceGeometry(pw / ppb, ph / ppb, ppb);
         return new SurfaceFit(content, (surfaceW - content.widthBlocks()) / 2f, (surfaceH - content.heightBlocks()) / 2f);

@@ -1,0 +1,35 @@
+package com.nishiyu.enderframelib.client;
+
+import com.nishiyu.enderframelib.core.paint.RenderFrame;
+import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
+import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
+import com.nishiyu.enderframelib.core.paint.scene.SceneQuery;
+
+/**
+ * セッションの論理の側が確定したフレームと、描画の側が要るその時の事実（M3f-9b。計画書 §1.18 決定 CE）。論理のスレッドが
+ * {@link SessionContext} の欄 1 つに置き、Minecraft の描画スレッドはこれだけを読む（DOM・ビューの可変の欄・入力の状態を読まない）。
+ *
+ * @param frame   確定したフレーム（シーン・property tree・利用者の平行移動。除く節と時刻は描く側が入れる）
+ * @param rootW   組んだときのビューポートの幅（CSS px）
+ * @param rootH   組んだときのビューポートの高さ
+ * @param hoveredId ホバー中の要素の ID（無ければ空）
+ * @param caret   編集中の欄のキャレット・選択と、開いている {@code <select>} の一覧の重ね描き（無ければ {@link DrawOps#EMPTY}）
+ */
+public record SessionFrame(RenderFrame frame, int rootW, int rootH, String hoveredId, DrawOps caret) {
+
+    /** 描くシーンがあるか。 */
+    public boolean hasScene() {
+        return frame.scene() != null;
+    }
+
+    /** このフレームのシーンにある動画（シーンが無ければ空）。 */
+    public java.util.List<com.nishiyu.enderframelib.core.paint.scene.SceneVideo> videos() {
+        return frame.scene() == null ? java.util.List.of() : com.nishiyu.enderframelib.core.paint.scene.SceneMedia.videos(frame.scene().scene());
+    }
+
+    /** ID が {@code id} の要素の、このフレームのシーンの上の位置（無ければ null）。 */
+    public SceneLocation locate(String id) {
+        if (frame.scene() == null || id == null || id.isEmpty()) return null;
+        return SceneQuery.locateById(frame.scene().scene(), frame.scene().properties(), id);
+    }
+}

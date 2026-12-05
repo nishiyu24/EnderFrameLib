@@ -220,7 +220,8 @@ public class WebHudRenderer {
 
     private static void renderHudElements(PoseStack poseStack, Minecraft mc, String screenKey) {
         SessionContext session = ClientWebManager.getSession(screenKey);
-        if (session == null || !session.view().hasFrame()) return;
+        com.nishiyu.enderframelib.client.SessionFrame committed = session != null ? session.frame() : null;
+        if (committed == null || !committed.hasScene()) return;
         // data-mount-entity の要素は HUD に描かない（SurfaceStyle#hud の除く節。省くのは自分を塗る部品だけで、節〔子の原点・層〕は残す。
         // 列を絞らずフレームの値で省くので、静止したフレームは描画器が前の画素を使い回せる。M3b-4c-2b-1）
 
@@ -230,9 +231,9 @@ public class WebHudRenderer {
         poseStack.scale(screenScale, screenScale, 1.0f);
 
         var bufferSource = mc.renderBuffers().bufferSource();
-        // 板の大きさはセッションのビューポート（論理の側が {@link #updateScreenLayout} で画面に合わせた値。前に送った大きさを static に覚えない。M3f-9a）
-        int logicWidth = (int) Math.ceil((float) session.view().rootW() / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
-        int logicHeight = (int) Math.ceil((float) session.view().rootH() / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
+        // 板の大きさは確定したフレームのビューポート（論理の側が {@link #updateScreenLayout} で画面に合わせた値。M3f-9a・M3f-9b）
+        int logicWidth = (int) Math.ceil((float) committed.rootW() / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
+        int logicHeight = (int) Math.ceil((float) committed.rootH() / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
 
         SurfaceRenderer.draw(screenKey, logicWidth, logicHeight, SurfaceStyle.hud(), poseStack, bufferSource);
 

@@ -64,7 +64,7 @@ public class SessionContextCleanupTest {
 
         TestItem item = TestItem.builder("target", ElementType.NODE).bounds(0, 0, 10, 10).meta().build();
         session.loadLocalHtml("<div id='target' style='width:10px;height:10px'></div>", 64, 64);
-        assertTrue(session.view().hasFrame() && !TestItems.of(session.view()).isEmpty(), "文書を組んだシーンと列がある");
+        assertTrue(session.view().renderFrame(null, null, 0L).scene() != null && !TestItems.of(session.view()).isEmpty(), "文書を組んだシーンと列がある");
         session.input().activateInput("target_input", "target"); // 編集中の入力欄（MOD だけの状態。閉じたらビューのフックで捨てる。M4-4a）
         session.input().textSelection().startSelection("target", 1);
         assertEquals("target", session.input().activeInputBaseId());
@@ -121,7 +121,7 @@ public class SessionContextCleanupTest {
         assertEquals(0L, session.view().inputState().lastClickTime);
 
         assertTrue(TestItems.of(session.view()).isEmpty());
-        assertTrue(!session.view().hasFrame(), "閉じたセッションには描くフレームが無い");
+        assertTrue(!(session.view().renderFrame(null, null, 0L).scene() != null), "閉じたセッションには描くフレームが無い");
         assertEquals(com.nishiyu.enderframelib.common.EngineView.InvalidationLevel.NONE, session.view().invalidationLevel());
         assertEquals(0, session.view().motionCurveCount());
         assertTrue(session.canvases().isEmpty());

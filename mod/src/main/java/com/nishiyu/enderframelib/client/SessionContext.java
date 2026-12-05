@@ -3,6 +3,8 @@ package com.nishiyu.enderframelib.client;
 import com.nishiyu.enderframelib.api.event.Event;
 import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.common.EngineView;
+import com.nishiyu.enderframelib.common.LogicLoop;
+import com.nishiyu.enderframelib.common.UiTimers;
 import com.nishiyu.enderframelib.common.ViewHost;
 import com.nishiyu.enderframelib.core.dom.DeclarativeBindings;
 import com.nishiyu.enderframelib.core.dom.node.EventForwardDeclaration;
@@ -55,6 +57,16 @@ public final class SessionContext {
      * M3f-9a で、登録簿がプロセスで持っていた汚れたセッションの集合をセッションごとの頼みにした（計画書 §1.16 の外れ 9）。
      */
     private final java.util.concurrent.atomic.AtomicBoolean frameRequested = new java.util.concurrent.atomic.AtomicBoolean();
+    /**
+     * このセッションの論理のスレッド（M3f-9b。計画書 §1.18 決定 CE）。DOM・タイマー・入力の振り分け・組み立ては全てここで動く。実行器は
+     * {@link ClientLogicThreads#executor()}（ゲームはワーカー、テストは呼び手のスレッド）。
+     */
+    private final LogicLoop loop = new LogicLoop(ClientLogicThreads.executor());
+    /** フレームの頼み（{@link #requestTick}）を論理のスレッドへ入れ済みか（1 つにまとめる）と、その時刻。 */
+    private final java.util.concurrent.atomic.AtomicBoolean tickQueued = new java.util.concurrent.atomic.AtomicBoolean();
+    private volatile double tickAt;
+    /** 論理の側が最後に確定したフレームと事実（描画の側が読む唯一の欄。まだ無ければ null）。 */
+    private volatile SessionFrame frame;
 
     public SessionContext(String sessionId) {
         this.view = new EngineView(sessionId, new Hooks());
@@ -62,9 +74,66 @@ public final class SessionContext {
         this.stateStore = new ReactiveStateStore(sessionId);
     }
 
-    /** コアのビュー（DOM・レイアウト・シーン・スクロール・無効化）。 */
+    /** コアのビュー（DOM・レイアウト・シーン・スクロール・無効化）。論理のスレッドだけが触る（ほかのスレッドからは {@link #post}）。 */
     public EngineView view() {
         return view;
+    }
+
+    /** 論理のスレッドで {@code task} を動かす（入れた順。Minecraft のスレッド・ネットワーク・API から DOM とビューを触る口）。 */
+    public void post(Runnable task) {
+        loop.post(task);
+    }
+
+    /** 論理のスレッドの答え（すぐ答えられなければ {@code fromFrame}。確定したフレームから答える。{@link LogicLoop#answer}）。 */
+    public <T> T answer(java.util.function.Supplier<T> logic, java.util.function.Supplier<T> fromFrame) {
+        return loop.answer(logic, fromFrame);
+    }
+
+    /** 今のスレッドがこのセッションの論理のスレッドか。 */
+    public boolean onLogicThread() {
+        return loop.onLogicThread();
+    }
+
+    /** 論理の側が最後に確定したフレームと事実（描画の側の口。まだ無ければ null）。 */
+    public SessionFrame frame() {
+        return frame;
+    }
+
+    /**
+     * 次のフレームを論理のスレッドに頼む（Minecraft の描画の合図ごと。溜まった頼みは 1 回の {@link #tick} にまとめる）。{@code timestampMs} は
+     * {@code requestAnimationFrame} に渡す時刻。
+     */
+    void requestTick(double timestampMs) {
+        tickAt = timestampMs;
+        if (tickQueued.compareAndSet(false, true)) loop.post(this::tick);
+    }
+
+    /**
+     * 1 フレームの論理の側（論理のスレッド）: テンプレート変数・{@code requestAnimationFrame}・頼まれていれば台帳の消化（再スタイル・
+     * レイアウト・シーン）を済ませ、組んだか編集中なら確定する。
+     */
+    private void tick() {
+        tickQueued.set(false);
+        tickTemplateVariables();
+        UiTimers.runAnimationFrames(List.of(view.timers()), tickAt);
+        boolean work = takeFrameRequest();
+        if (work) {
+            // サーバーの変異が上書きした、まだ送っていない入力の文字・ホバーの印をクライアントの値で戻してから組む
+            input.applyLocalOverrides();
+            view.flushInvalidation();
+        }
+        boolean editing = input.select().isOpen() || !input.activeInputId().isEmpty();
+        if (work || editing || frame == null) commit(); // 大きさ・文書・スクロール・平行移動の変化は頼み（frameRequested）として来る
+    }
+
+    /**
+     * 今のビューのフレームを確定して描画の側へ公開する（論理のスレッドの口。シーンがまだ無くても大きさは公開する。面の大きさと照準の逆写像は
+     * 確定したフレームの大きさで決める）。
+     */
+    public void commit() {
+        var f = view.commitFrame(null, null, view.nowMs());
+        frame = new SessionFrame(f, view.rootW(), view.rootH(), input.hoveredId(),
+                SessionEditOverlay.caretItems(this));
     }
 
     public String sessionId() {

@@ -30,6 +30,7 @@ public class SharedSessionSurfaceFitTest {
         ClientWebManager.clearSession(SESSION);
         SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
         session.loadLocalHtml("<div id='a'>x</div>", 320, 240);
+        ClientWebManager.beginFrame(); // 面の大きさは確定したフレームの大きさ（M3f-9b）
 
         float[][] faces = {{4f, 1f}, {1f, 3f}, {2f, 1.5f}, {3f, 3f}};
         for (float[] face : faces) {

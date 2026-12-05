@@ -29,7 +29,7 @@ class ClientFrameBoundaryTest {
         assertEquals(40f, session.view().locate("box").w(), 0.5f);
 
         session.view().edits().style("box", "width", "120px"); // 論理の側の変更（描画キューへ積む）
-        assertTrue(session.view().hasFrame());
+        assertTrue(session.view().renderFrame(null, null, 0L).scene() != null);
         RenderFrame read = session.view().renderFrame(null, null, 16L);
         session.view().videos();
         assertSame(before.scene().scene(), read.scene().scene(), "フレームを読むだけでは変更を組まない（読み口は論理を走らせない）");
@@ -74,6 +74,68 @@ class ClientFrameBoundaryTest {
         } finally {
             ClientWebManager.clearSession(other);
         }
+    }
+
+    /**
+     * M3f-9b: 描画の側が読むのは論理のスレッドが確定したフレーム（{@link SessionContext#frame}）だけ。論理の仕事が溜まっている間は前の
+     * 確定のまま描き（描画の側は待たない）、論理のスレッドが回ってはじめて新しいフレームと大きさ・ホバーが公開される。フレームの頼みは
+     * 何度来ても論理のスレッドの仕事 1 つにまとまる。
+     */
+    @Test
+    void theDrawSideSeesOnlyWhatTheLogicThreadCommitted() {
+        java.util.ArrayDeque<Runnable> pending = new java.util.ArrayDeque<>();
+        java.util.concurrent.Executor was = ClientLogicThreads.executor();
+        ClientLogicThreads.use(pending::add); // 手で回す論理のスレッド
+        try {
+            SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
+            session.loadLocalHtml(HTML, 200, 100);
+            assertNull(session.frame(), "論理のスレッドが回る前は確定したフレームが無い");
+            ClientWebManager.beginFrame();
+            ClientWebManager.beginFrame();
+            assertEquals(1, pending.size(), "フレームの頼みは論理のスレッドの仕事 1 つにまとまる");
+            assertNull(session.frame(), "頼んだだけでは確定しない（描画の側は論理の側を走らせない）");
+            while (!pending.isEmpty()) pending.poll().run();
+            SessionFrame first = session.frame();
+            assertNotNull(first);
+            assertTrue(first.hasScene());
+            assertEquals(200, first.rootW());
+            assertEquals(100, first.rootH());
+            assertEquals(40f, first.locate("box").w(), 0.5f);
+
+            session.post(() -> session.view().edits().style("box", "width", "120px"));
+            ClientWebManager.beginFrame();
+            assertSame(first, session.frame(), "論理の仕事が溜まっている間は前の確定のまま描く");
+            while (!pending.isEmpty()) pending.poll().run();
+            SessionFrame second = session.frame();
+            assertNotSame(first, second);
+            assertEquals(120f, second.locate("box").w(), 0.5f, "論理のスレッドが組んで確定した");
+            assertEquals(40f, first.locate("box").w(), 0.5f, "前に確定したフレームは変わらない（描いている途中の描画の側から見て不変）");
+
+            ClientWebManager.beginFrame();
+            while (!pending.isEmpty()) pending.poll().run();
+            assertSame(second, session.frame(), "変更も編集中の欄も無ければ確定し直さない");
+        } finally {
+            ClientWebManager.clearSession(SESSION);
+            ClientLogicThreads.use(was);
+        }
+    }
+
+    /** M3f-9b: 利用者の平行移動（窓のドラッグ）はシーンを組み直さないが、確定し直さないと描画の側に届かない。動いたときだけ頼む。 */
+    @Test
+    void paintOffsetsRequestANewCommittedFrame() {
+        SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
+        session.loadLocalHtml(HTML, 200, 100);
+        ClientWebManager.beginFrame();
+        SessionFrame first = session.frame();
+        session.view().setPaintOffset("box", 0f, 0f);
+        assertFalse(session.frameRequested(), "動かない平行移動は頼まない");
+        session.view().setPaintOffset("box", 30f, 0f);
+        assertTrue(session.frameRequested(), "動いた平行移動は次のフレームを頼む");
+        ClientWebManager.beginFrame();
+        assertNotSame(first, session.frame());
+        assertEquals(30f, session.frame().frame().offsets().dx("box"), 0f, "確定したフレームが新しい位置を持つ");
+        session.view().clearPaintOffset("box");
+        assertTrue(session.frameRequested(), "外して戻るのも頼む");
     }
 
     @Test

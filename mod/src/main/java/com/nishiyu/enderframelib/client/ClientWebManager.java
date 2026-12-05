@@ -98,23 +98,18 @@ public class ClientWebManager {
     }
 
     /**
-     * 1 フレームの論理の側（M4-6b。描画が始まる前に 1 回、{@code RenderFrameEvent.Pre} から呼ぶ）: テンプレート変数を使うセッションの変数を
-     * 更新し、溜まった描画要求を消化する（再スタイル・レイアウト・シーン）。この後に描く画面・HUD・世界の面は、ビューの不変のフレームの値を
-     * 読むだけ（以前は描画のコードがそれぞれ描く前にセッションの準備と描画キューの消化を呼んでいた）。
+     * 1 フレームの論理の側の合図（M4-6b。描画が始まる前に 1 回、{@code RenderFrameEvent.Pre} から呼ぶ）: 全てのセッションの論理のスレッドに
+     * 次のフレームを頼む（テンプレート変数・{@code requestAnimationFrame}・溜まった変更の組み立て・確定。{@code SessionContext#tick}）。
+     * この後に描く画面・HUD・世界の面は、セッションが確定したフレーム（{@link SessionContext#frame}）を読むだけで、論理の側を待たない（M3f-9b）。
      */
     public static void beginFrame() {
-        for (SessionContext session : SESSIONS.values()) session.tickTemplateVariables();
         processRenderQueue();
     }
 
+    /** 全てのセッションに次のフレームを頼む（画面が自分の状態を DOM へ写した直後にも呼ぶ）。 */
     public static void processRenderQueue() {
-        ClientScheduler.onRenderFrame(System.currentTimeMillis());
-        for (SessionContext session : SESSIONS.values()) {
-            if (!session.takeFrameRequest()) continue;
-            // サーバーの変異が上書きした、まだ送っていない入力の文字・ホバーの印をクライアントの値で戻してから組む
-            session.input().applyLocalOverrides();
-            session.view().flushInvalidation();
-        }
+        double now = System.currentTimeMillis();
+        for (SessionContext session : SESSIONS.values()) session.requestTick(now);
     }
 
     /** セッションの登録を外し、そのセッションが持つ全状態を片付ける。 */

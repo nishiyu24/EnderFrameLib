@@ -321,10 +321,10 @@ public class WebMediaManager {
         }
     }
 
-    /** セッションのシーンにある動画（消えたセッションは空）。描画キューはフレームの最初に消化してある（M4-6b）。 */
+    /** セッションが確定したフレームのシーンにある動画（消えたセッション・まだ確定していなければ空。M3f-9b）。 */
     private static List<SceneVideo> elementsOf(String sessionId) {
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        return session != null ? session.view().videos() : List.of(); // 動画の指定だけをシーンの命令から読む（描画キューはフレームの最初に消化済み。M4-6b）
+        SessionContext session = ClientWebManager.getSession(sessionId); // 確定したフレームは一度置かれたら null に戻らない
+        return session != null && session.frame() != null ? session.frame().videos() : List.of(); // 動画の指定はシーンの命令から読む
     }
 
     public static void cleanup() {

@@ -52,9 +52,11 @@ public final class SurfaceRenderer {
                                SurfaceStyle style, PoseStack poseStack, MultiBufferSource buffer) {
         if (style.lodActive()) return drawLod(style.lodColor(), widthBlocks, heightBlocks, poseStack, buffer);
         SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session == null) return false;
-        // 描く時刻はビューの時刻（錨の補間は論理の側がビューの時刻で始める。M3d-5）
-        RenderFrame frame = session.view().renderFrame(null, style.exclude(), session.view().nowMs());
+        com.nishiyu.enderframelib.client.SessionFrame committed = session != null ? session.frame() : null;
+        if (committed == null || !committed.hasScene()) return false;
+        // 描くのは論理の側が確定したフレームだけ（M3f-9b）。除く節は面ごとに、描く時刻はビューの時刻（錨の補間は論理の側がビューの時刻で
+        // 始める。M3d-5）で入れる
+        RenderFrame frame = committed.frame().withExclude(style.exclude()).at(session.view().nowMs());
         return paint(sessionId, frame, widthBlocks, heightBlocks, style, poseStack, buffer);
     }
 
@@ -72,7 +74,7 @@ public final class SurfaceRenderer {
     private static boolean paint(String sessionId, RenderFrame frame, int widthBlocks, int heightBlocks, SurfaceStyle style,
                                  PoseStack poseStack, MultiBufferSource buffer) {
         if (frame.isEmpty()) return false;
-        String hovered = style.hovered() != null ? style.hovered() : ClientScreenInteractionManager.getHoveredId(sessionId);
+        String hovered = style.hovered() != null ? style.hovered() : hoveredOf(sessionId);
         SurfaceStyle.Audio audio = style.audio();
         PaintRequest request = new PaintRequest(frame, widthBlocks, heightBlocks, poseStack, buffer,
                 style.light(), hovered != null ? hovered : "", sessionId, audio.play(), audio.twoD(), audio.pos(),
@@ -83,6 +85,13 @@ public final class SurfaceRenderer {
         } finally {
             StageProfiler.end(PipelineStage.SURFACE, tSurface);
         }
+    }
+
+    /** 確定したフレームのときのホバー中の要素（描画の側は入力の状態を読まない。M3f-9b）。 */
+    private static String hoveredOf(String sessionId) {
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        com.nishiyu.enderframelib.client.SessionFrame f = session != null ? session.frame() : null;
+        return f != null ? f.hoveredId() : "";
     }
 
     /** 遠距離の面: 全体を 1 色で塗る（アルファ 0 なら何も描かない）。 */

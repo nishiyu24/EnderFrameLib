@@ -32,8 +32,8 @@ import org.junit.jupiter.api.Test;
  */
 class ModStaticStateRatchetTest {
 
-    /** 表の行数の上限（M3f-9a の実測。減ったら下げる。増やすなら、面・セッションの欄にできないかを先に考える）。 */
-    static final int MAX_CLASSIFIED = 104;
+    /** 表の行数の上限（M3f-9a の実測。M3f-9b で論理のスレッドの実行器を 1 つ足した。減ったら下げる。増やすなら、面・セッションの欄にできないかを先に考える）。 */
+    static final int MAX_CLASSIFIED = 105;
 
     static final List<String> CATEGORIES = List.of("IMMUTABLE_TABLE", "PURE_MEMO", "PROCESS_RESOURCE", "HOST_CONFIG",
             "GAME_REGISTRY", "CLIENT_STATE", "SERVER_STATE", "DIAGNOSTIC", "TEST_SUPPORT", "PENDING");

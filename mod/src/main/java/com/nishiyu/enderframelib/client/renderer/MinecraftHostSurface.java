@@ -154,7 +154,9 @@ public final class MinecraftHostSurface {
                 backend.enableGpuTiming();
             }
             // キャレットはシーンの外の重ね描き。編集中の欄の位置は M3b-4c-3 まで、編集中だけその場で組んだ列から読む
-            DrawOps caret = SurfaceEditOverlay.caretItems(ClientWebManager.getSession(session), session);
+            com.nishiyu.enderframelib.client.SessionContext owner = ClientWebManager.getSession(session);
+            com.nishiyu.enderframelib.client.SessionFrame committed = owner != null ? owner.frame() : null;
+            DrawOps caret = committed != null ? committed.caret() : DrawOps.EMPTY; // 論理の側が確定のときに組んだ重ね描き（M3f-9b）
             syncFontGeneration(surface);
             flushPending(pass.buffer());
             RenderFrame frame = base.withOverlays(caret);
@@ -179,7 +181,7 @@ public final class MinecraftHostSurface {
             } finally {
                 StageProfiler.end(PipelineStage.SURFACE_CORE_BLIT, tBlit);
             }
-            drawTooltip(pass, frame, ClientWebManager.getSession(session), w, h);
+            drawTooltip(pass, frame, committed, w, h);
             REPORTED.remove(session);
             return true;
         } catch (Throwable t) {
@@ -264,10 +266,10 @@ public final class MinecraftHostSurface {
      * ホバー中の要素の {@code title} をツールチップとして板の上に重ねる（ホストの飾り。コアは描かない）。要素の位置と部品はシーンから引く
      * （{@code locate} と層の描画命令。表示項目の列は読まない。M3b-4c-2b-3b-2b-1）。描かない節（{@link RenderFrame#exclude}）には出さない。
      */
-    private static void drawTooltip(PaintRequest pass, RenderFrame f, com.nishiyu.enderframelib.client.SessionContext view, int w, int h) {
+    private static void drawTooltip(PaintRequest pass, RenderFrame f, com.nishiyu.enderframelib.client.SessionFrame committed, int w, int h) {
         String hovered = pass.hoveredId();
-        if (view == null || hovered == null || hovered.isEmpty()) return;
-        com.nishiyu.enderframelib.core.paint.scene.SceneLocation loc = view.view().locate(hovered);
+        if (committed == null || hovered == null || hovered.isEmpty()) return;
+        com.nishiyu.enderframelib.core.paint.scene.SceneLocation loc = committed.locate(hovered); // 確定したフレームのシーンから（M3f-9b）
         if (loc == null) return;
         if (f.exclude() != null && f.scene() != null && f.exclude().nodesIn(f.scene().scene()).contains(loc.nodeId())) return;
         String text = SurfaceTooltip.textOf(loc);
