@@ -19,7 +19,7 @@ sourceSets.main.resources {
 evaluationDependsOn(':core')
 evaluationDependsOn(':core-gl')
 evaluationDependsOn(':core-vulkan')
-evaluationDependsOn(':core-glfw')
+evaluationDependsOn(':core-lwjgl')
 
 repositories {
     // JNA はここから解決する。ModDevGradle が NeoForge / Parchment 用の
@@ -102,7 +102,7 @@ neoForge {
             sourceSet(project(':core').sourceSets.main)
             sourceSet(project(':core-gl').sourceSets.main)
             sourceSet(project(':core-vulkan').sourceSets.main)
-            sourceSet(project(':core-glfw').sourceSets.main)
+            sourceSet(project(':core-lwjgl').sourceSets.main)
         }
     }
 }
@@ -119,7 +119,7 @@ dependencies {
     // GPU 実装（CoreGpuSurface が OpenGL を使う）と窓。Minecraft 本体が LWJGL を持つので、Mod の JAR にはクラスだけを取り込む
     api project(':core-gl')
     api project(':core-vulkan')
-    api project(':core-glfw')
+    api project(':core-lwjgl')
 
     // :core のテストの補助（GoldenFiles・TestBoxes・UiEventFixture）。:core のテスト出力そのものは借りない
     testImplementation testFixtures(project(':core'))
@@ -167,9 +167,9 @@ publishing {
 }
 
 // core 系モジュールの出力を Mod の JAR に取り込む（jarJar は project 依存を扱えないため）。
-// 複数のモジュールが同名の META-INF/services/<SPI> を持つ（例: GpuBackendProvider を :core-gl と :core-vulkan が登録）ので、
+// 複数のモジュールが同名の META-INF/services/<SPI> を持つ（例: GpuBackendProvider を :core-lwjgl と :core-vulkan が登録）ので、
 // そのまま重ねると jar タスクが「重複したエントリ」で落ちる。行を結合した 1 つのファイルを作って取り込む
-def serviceModules = [':core', ':core-gl', ':core-vulkan', ':core-glfw']
+def serviceModules = [':core', ':core-gl', ':core-vulkan', ':core-lwjgl']
 def mergedServicesDir = layout.buildDirectory.dir('generated/mergedServices')
 def mergeServices = tasks.register('mergeServiceFiles') {
     // ルート自身の登録（McHostElements など）も、:core の登録（公開 SPI の橋渡し）と同じ SPI 名なので同じ結合に入れる

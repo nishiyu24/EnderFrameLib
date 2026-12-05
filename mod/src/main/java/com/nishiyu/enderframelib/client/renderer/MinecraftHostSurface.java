@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.client.renderer;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import com.nishiyu.enderframelib.client.McFontResolver;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -18,7 +20,7 @@ import com.nishiyu.enderframelib.core.paint.PreparedFrame;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
 import com.nishiyu.enderframelib.core.diag.PipelineStage;
 import com.nishiyu.enderframelib.core.diag.StageProfiler;
-import com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend;
+import com.nishiyu.enderframelib.core.paint.gl.GlRenderBackend;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -33,11 +35,11 @@ import java.util.Map;
 import com.nishiyu.enderframelib.client.WebFontManager;
 
 /**
- * Minecraft の中の面を描く唯一の描画: Minecraft に依存しない描画コア（{@link LwjglGlRenderBackend}）で面を描き、
+ * Minecraft の中の面を描く唯一の描画: Minecraft に依存しない描画コア（{@link GlRenderBackend}）で面を描き、
  * 結果のテクスチャを 1 枚の板として貼る（M3a で MOD の旧レンダラと既定の切り替え・フォールバックを撤去した）。
  *
  * <p>コアのバックエンドは Minecraft の GL コンテキストとテクスチャを共有する見えないコンテキストで動く
- * （{@link LwjglGlRenderBackend#sharedWith}）。描いた結果は共有テクスチャなので、読み戻さずにそのまま貼れる。
+ * （{@link LwjglGl#sharedWith}）。描いた結果は共有テクスチャなので、読み戻さずにそのまま貼れる。
  * 呼び出しの前後で Minecraft の GL コンテキストと状態は元に戻る。Minecraft だけが描ける中身（アイテム・エンティティ・
  * プレイヤーの頭・{@code <mc-scene>}・ビットマップ書体）は {@link MinecraftHostTextures} が先にテクスチャへ描き、
  * コアが項目の中身として重なりの順どおりに貼る。画像・動画・キャンバスの画素は {@link MinecraftMediaBridge}、
@@ -82,7 +84,7 @@ public final class MinecraftHostSurface {
      * 書体の世代を、面ごとの欄にまとめた。計画書 §1.16 の外れ 9）。描画スレッドだけが触る。
      */
     private static final class Surface {
-        final LwjglGlRenderBackend backend;
+        final GlRenderBackend backend;
         /** 最後に使った時刻（{@code Util.getMillis}。閉じる順を決める）。 */
         long lastUsed;
         /** 最後に描き直した時刻（{@link #WORLD_FRAME_MS} の間引き用。まだ描いていなければ {@link #NEVER}）。 */
@@ -96,7 +98,7 @@ public final class MinecraftHostSurface {
          */
         int fontGeneration = Integer.MIN_VALUE;
 
-        Surface(LwjglGlRenderBackend backend, long now) {
+        Surface(GlRenderBackend backend, long now) {
             this.backend = backend;
             this.lastUsed = now;
         }
@@ -116,7 +118,7 @@ public final class MinecraftHostSurface {
 
     /**
      * 面の再描画を飛ばせるか。既定は有効（描き直す範囲が空ならテクスチャを使い回す。判定はコアの描画器の
-     * 準備 {@link LwjglGlRenderBackend#prepare}: 前のフレームとのシーンの違い・補間・外の事情・重ね描き。M3b-4b-4b・4c-2a）。
+     * 準備 {@link GlRenderBackend#prepare}: 前のフレームとのシーンの違い・補間・外の事情・重ね描き。M3b-4b-4b・4c-2a）。
      * 切り分け用に {@code -Denderframe.core.noskip=true} で止められる。
      */
     private static final boolean SKIP_STATIC = !Boolean.getBoolean("enderframe.core.noskip");
@@ -143,7 +145,7 @@ public final class MinecraftHostSurface {
             float wanted = pass.screenSpaceText() ? Math.max(1f, devicePixelRatio(pass)) : worldDensity(pass, session, w, h);
             float dpr = Math.min(wanted, (float) MAX_TEXTURE_SIDE / Math.max(w, h));
             Surface surface = surfaceFor(new Key(session, w, h, Math.round(dpr * 1000)), w, h, dpr);
-            LwjglGlRenderBackend backend = surface.backend;
+            GlRenderBackend backend = surface.backend;
             backend.fonts(McFontResolver.INSTANCE);
             MinecraftMediaBridge.INSTANCE.begin(pass);
             backend.images(MinecraftMediaBridge.INSTANCE);
@@ -249,7 +251,7 @@ public final class MinecraftHostSurface {
      * Minecraft が描く中身を用意してから、準備したフレームをコアで描く。動く中身（エンティティ・
      * {@code <mc-scene>}）は画像・場面の項目で、描画器が外の事情で変わる項目として毎フレーム描き直す。
      */
-    private static void render(LwjglGlRenderBackend backend, PreparedFrame prepared, PaintRequest pass, String session, float dpr) {
+    private static void render(GlRenderBackend backend, PreparedFrame prepared, PaintRequest pass, String session, float dpr) {
         long tRender = StageProfiler.begin(PipelineStage.SURFACE_CORE_RENDER);
         long fence = 0L;
         try {
@@ -291,7 +293,7 @@ public final class MinecraftHostSurface {
         // 同じセッションの大きさが変わった描画器は使わないので閉じる。細かさ（dpr）だけ違うものは、また使うので残す
         dropStaleSizes(key);
         long window = Minecraft.getInstance().getWindow().getWindow();
-        s = new Surface(LwjglGlRenderBackend.sharedWith(window, w, h, dpr), now);
+        s = new Surface(LwjglGl.sharedWith(window, w, h, dpr), now);
         BACKENDS.put(key, s);
         for (Key old : evictions(BACKENDS.keySet(), k -> {
             Surface o = BACKENDS.get(k);
@@ -375,7 +377,7 @@ public final class MinecraftHostSurface {
 
     /** 共有テクスチャ（事前乗算・下端が先頭）を、面の左上を原点とする {@code w × h} の板に貼る。 */
     private static void drawTexture(Surface surface, Matrix4f pose, int w, int h, boolean world) {
-        LwjglGlRenderBackend backend = surface.backend;
+        GlRenderBackend backend = surface.backend;
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         backend.waitForRender(); // CPU を止めず、GPU 側で描画完了を待つ
         int tex = backend.colorTexture();
@@ -403,7 +405,7 @@ public final class MinecraftHostSurface {
     /**
      * ワールドで貼るテクスチャを、ミップマップと線形補間で読むようにする。描画器のテクスチャは最近傍で読む設定のまま作られるので、
      * 遠く・斜めから見て縮んで映ると画素が間引かれ、細い字がつぶれていた。描き直した後の最初の 1 回だけミップマップを作り直す
-     * （待ちは {@link LwjglGlRenderBackend#waitForRender} が GPU 側で済ませている）。
+     * （待ちは {@link GlRenderBackend#waitForRender} が GPU 側で済ませている）。
      */
     private static void useMipmaps(Surface surface, int tex) {
         com.mojang.blaze3d.platform.GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
