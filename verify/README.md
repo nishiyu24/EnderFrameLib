@@ -16,6 +16,7 @@ JDK・Gradle・JUnit だけにし、検証のためにだけ外の実行系・�
 | 道具 | 要るもの | 計画書の段 |
 | :--- | :--- | :--- |
 | `core/src/bench-crossengine/`（`run-matrix.sh`・`trace.js`・`rss.js`・`run.js`・`FxBench.java` ほか。手順は `verify/TOOLS.md`（本筋の `ccb525c8` の README）） | Node・Chrome・Edge・Firefox・JavaFX | 本流の決定 BG・機能拡張の P7a・P5f |
+| `core/src/bench-crossengine/px27/`（作者の論文の比較の道具。手順は同じ場所の `README.md`） | Node・Playwright・Chrome | 作者の論文（PX/27） |
 | `scripts/gen-coverage.py`・`scripts/coverage/` | Python（分母は MDN・WHATWG から取得） | `docs/COVERAGE.md` の §1〜§4（Java へ書き直すまで） |
 | （これから）ファズ | Jazzer | 本流の M6g ④ |
 | （これから）JS が要る WPT | GraalJS | 機能拡張の P7g |
