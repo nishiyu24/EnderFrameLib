@@ -18,7 +18,6 @@ sourceSets.main.resources {
 
 evaluationDependsOn(':core')
 evaluationDependsOn(':core-gl')
-evaluationDependsOn(':core-vulkan')
 evaluationDependsOn(':core-lwjgl')
 
 repositories {
@@ -101,7 +100,6 @@ neoForge {
             sourceSet(sourceSets.main)
             sourceSet(project(':core').sourceSets.main)
             sourceSet(project(':core-gl').sourceSets.main)
-            sourceSet(project(':core-vulkan').sourceSets.main)
             sourceSet(project(':core-lwjgl').sourceSets.main)
         }
     }
@@ -118,7 +116,7 @@ dependencies {
     api project(':core')
     // GPU 実装（CoreGpuSurface が OpenGL を使う）と窓。Minecraft 本体が LWJGL を持つので、Mod の JAR にはクラスだけを取り込む
     api project(':core-gl')
-    api project(':core-vulkan')
+    // Vulkan（:core-vulkan）は Java 25 の FFM のモジュールなので MOD（Java 21）は使わない（計画書 §3.8 M6c ⑤。LWJGL 版の Vulkan は残さない）
     api project(':core-lwjgl')
 
     // :core のテストの補助（GoldenFiles・TestBoxes・UiEventFixture）。:core のテスト出力そのものは借りない
@@ -167,9 +165,9 @@ publishing {
 }
 
 // core 系モジュールの出力を Mod の JAR に取り込む（jarJar は project 依存を扱えないため）。
-// 複数のモジュールが同名の META-INF/services/<SPI> を持つ（例: GpuBackendProvider を :core-lwjgl と :core-vulkan が登録）ので、
+// 複数のモジュールが同名の META-INF/services/<SPI> を持つ（同じ SPI を複数のモジュールが登録しうる）ので、
 // そのまま重ねると jar タスクが「重複したエントリ」で落ちる。行を結合した 1 つのファイルを作って取り込む
-def serviceModules = [':core', ':core-gl', ':core-vulkan', ':core-lwjgl']
+def serviceModules = [':core', ':core-gl', ':core-lwjgl']
 def mergedServicesDir = layout.buildDirectory.dir('generated/mergedServices')
 def mergeServices = tasks.register('mergeServiceFiles') {
     // ルート自身の登録（McHostElements など）も、:core の登録（公開 SPI の橋渡し）と同じ SPI 名なので同じ結合に入れる
