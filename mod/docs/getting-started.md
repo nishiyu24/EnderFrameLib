@@ -1,10 +1,10 @@
 # Getting Started (Minecraft 1.21.1 NeoForge Mod)
 
-> Looking for the **standalone pure-Java engine** (`:core`, `:core-gl`, `:core-vulkan`, `:core-lwjgl`, no Minecraft required)? See [core/README.md](../../core/README.md) and [standalone-viewer.md](../../docs/standalone-viewer.md).
+> Looking for the **standalone pure-Java engine** (`:core` and its GPU, window, and desktop modules; no Minecraft required)? See [core/README.md](../../core/README.md) and [standalone-viewer.md](../../docs/standalone-viewer.md).
 
 ## Installation
 
-Published to a local Maven repository (`./repo`) by `./gradlew publish`.
+Published to a local Maven repository (`build/repo` at the repository root) by `./gradlew publish`.
 
 ```gradle
 repositories {

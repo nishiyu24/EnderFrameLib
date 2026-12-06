@@ -24,7 +24,7 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * フェーズ H1（BENCHMARK.md §6）:
+ * フェーズ H1（BENCHMARK.md「サーバー状態とパケット帯域」）:
  * Headless Server State モデルにおけるパケット帯域幅およびサーバーメモリ消費量の改善検証テスト。
  *
  * <p>フェーズ H0 で測定・固定された Dual DOM ベースライン（server_baseline.txt）と比較し、
@@ -140,7 +140,7 @@ public class HeadlessStateBandwidthAndMemoryTest {
                 DUAL_DOM_100_UPDATES_BYTES, total100UpdatesBytes, total100ReductionRate * 100.0
         );
 
-        // 検証要件（BENCHMARK.md §6）
+        // 検証要件（BENCHMARK.md「サーバー状態とパケット帯域」）
         assertTrue(openReductionRate >= 0.90,
                 String.format(Locale.ROOT, "初回オープン通信量が 90%% 以上削減されていること (実測: %.2f%%, %d bytes)",
                         openReductionRate * 100.0, initialOpenBytes));
@@ -153,7 +153,7 @@ public class HeadlessStateBandwidthAndMemoryTest {
                 String.format(Locale.ROOT, "100 回更新の総通信量が 60%% 以上削減されていること (実測: %.2f%%, %d bytes)",
                         total100ReductionRate * 100.0, total100UpdatesBytes));
 
-        // BENCHMARK.md §6 の当初の目標（インスタンスとキーの番号化で達成）
+        // BENCHMARK.md「サーバー状態とパケット帯域」の当初の目標（インスタンスとキーの番号化で達成）
         assertTrue(initialOpenBytes < 400, "初回オープンが 400 bytes 未満であること (実測: " + initialOpenBytes + " bytes)");
         assertTrue(singleUpdateBytes < 30, "単一更新が 30 bytes 未満であること (実測: " + singleUpdateBytes + " bytes)");
         assertTrue(total100UpdatesBytes < 3000, "100 回更新の累計が 3,000 bytes 未満であること (実測: " + total100UpdatesBytes + " bytes)");

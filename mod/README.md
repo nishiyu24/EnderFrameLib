@@ -1,8 +1,9 @@
 # EnderFrameLib — Minecraft integration (`:mod`)
 
 This directory is the **optional NeoForge 1.21.1 mod** built on the EnderFrameLib engine. The engine itself
-(`:core`, `:core-gl`, `:core-vulkan`, `:core-lwjgl`) lives at the repository root and has no dependency on
-Minecraft; this mod is one host of it. Dependencies point one way: `:mod` → `:core*`.
+(`:core`, `:core-gl`, `:core-lwjgl`, `:core-vulkan`, `:core-desktop`) lives at the repository root and has no dependency on
+Minecraft; this mod is one host of it. The mod runs on Java 21 and bundles `:core`, `:core-gl`, and `:core-lwjgl` (OpenGL through
+Minecraft's LWJGL); the Java 25 modules (`:core-vulkan`, `:core-desktop`) are not used by the mod. Dependencies point one way: `:mod` → `:core*`.
 
 For what the mod offers (GUI screens, HUDs, in-world block / hologram / item surfaces, `UIState` sync,
 `/enderframe` commands, `<mc-*>` elements), see the [repository README](../README.md#optional-minecraft-integration-neoforge-mod)
@@ -64,4 +65,4 @@ Reference and in-game test specifications (Japanese):
 
 ## License
 
-The Minecraft NeoForge integration (`:mod`) is licensed under the `MIT` License (see [LICENSE](LICENSE)). The bundled engine modules (`:core`, `:core-gl`, `:core-vulkan`, `:core-lwjgl`) are licensed under `Apache-2.0` (see [../LICENSE](../LICENSE) and [../NOTICE](../NOTICE)).
+The Minecraft NeoForge integration (`:mod`) is licensed under the `MIT` License (see [LICENSE](LICENSE)). The bundled engine modules (`:core`, `:core-gl`, `:core-lwjgl`) are licensed under `Apache-2.0` (see [../LICENSE](../LICENSE) and [../NOTICE](../NOTICE)).
