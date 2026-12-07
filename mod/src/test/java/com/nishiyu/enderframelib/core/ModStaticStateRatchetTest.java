@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -16,7 +15,8 @@ import org.junit.jupiter.api.Test;
  * MOD（{@code mod/src/main/java}）の可変になりうる static 欄の振り分け（計画書 §1.16 の外れ 9・§3.5c の M3f-9a。{@code :core} の
  * {@code StaticStateRatchetTest} と同じ形で、検査器 {@link StaticFieldScan} を共有する）。
  *
- * <p>載っていない欄が増えたら失敗、載っているのに無くなった欄があっても失敗。表の行数は {@link #MAX_CLASSIFIED} を超えず、減ったら下げる。
+ * <p>載っていない欄が増えたら失敗、載っているのに無くなった欄があっても失敗。不変の表（{@code IMMUTABLE_TABLE}）を除いた行の数は
+ * {@link #MAX_CLASSIFIED} を超えない（M7-0・決定 CY: 上限以下なら通す。減っても上限を下げることは求めない）。
  * 面とセッションの描画の側の状態（前のフレームの値・汚れの印）は表に載せず、面（{@code MinecraftHostSurface.Surface}）とセッション
  * （{@code SessionContext}）の欄にする（{@link #drawSideStateStaysOnSurfacesAndSessions}）。</p>
  *
@@ -79,11 +79,10 @@ class ModStaticStateRatchetTest {
     }
 
     @Test
-    void classifiedStaticFieldsOnlyShrink() throws IOException {
-        int n = readTable().size();
+    void mutableClassifiedStaticFieldsStayBounded() throws IOException {
+        long n = readTable().values().stream().filter(v -> !v[0].equals("IMMUTABLE_TABLE")).count();
         assertTrue(n <= MAX_CLASSIFIED, "可変になりうる static 欄が増えた: " + n + " > " + MAX_CLASSIFIED
                 + "（プロセス共有の状態を足す前に、面〔MinecraftHostSurface.Surface〕やセッション〔SessionContext〕の欄にできないかを考える）");
-        assertEquals(MAX_CLASSIFIED, n, "減ったので上限を下げる: " + MAX_CLASSIFIED + " → " + n);
     }
 
     /**
