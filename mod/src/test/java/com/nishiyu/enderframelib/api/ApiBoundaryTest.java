@@ -52,7 +52,9 @@ public class ApiBoundaryTest {
         List<String> violations = new ArrayList<>();
         // api は mod 側と :core モジュール側（api/dom・api/event など）に分かれている
         List<Path> all = new ArrayList<>();
-        for (Path root : List.of(API, Paths.get("core/src/main/java/com/nishiyu/enderframelib/api"))) {
+        // 公開の型付き API の *Properties・Keyword は宣言の表からビルドが生成する（M7-1。:core:generateCssSources）
+        for (Path root : List.of(API, Paths.get("core/src/main/java/com/nishiyu/enderframelib/api"),
+                Paths.get("core/build/generated/sources/css/java/main/com/nishiyu/enderframelib/api"))) {
             try (Stream<Path> w = Files.walk(root)) {
                 all.addAll(w.filter(Files::isRegularFile).filter(p -> p.toString().endsWith(".java")).toList());
             }
