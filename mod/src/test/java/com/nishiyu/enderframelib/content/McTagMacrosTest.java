@@ -36,7 +36,7 @@ public class McTagMacrosTest {
     }
 
     private static List<HtmlNode> slots(HtmlNode root) {
-        return SelectorEngine.querySelectorAll(root, ".mc-slot");
+        return SelectorEngine.querySelectorAll(root, SelectorEngine.getOrParse(".mc-slot"));
     }
 
     @Test
@@ -145,17 +145,17 @@ public class McTagMacrosTest {
         HtmlNode root = expanded("<mc-energy value=\"{{energy}}\" max=\"{{cap}}\"></mc-energy>");
         HtmlNode bar = root.children().get(0);
         assertTrue(bar.hasClass("mc-bar"));
-        HtmlNode progress = SelectorEngine.querySelectorAll(root, "progress").get(0);
+        HtmlNode progress = SelectorEngine.querySelectorAll(root, SelectorEngine.getOrParse("progress")).get(0);
         assertEquals("{{energy}}", progress.getAttribute("value"));
         assertTrue(progress.getAttribute("style").contains("#d62828"));
-        assertEquals("{{energy}} / {{cap}} FE", SelectorEngine.querySelectorAll(root, "span").get(0).children().get(0).getTextContent());
+        assertEquals("{{energy}} / {{cap}} FE", SelectorEngine.querySelectorAll(root, SelectorEngine.getOrParse("span")).get(0).children().get(0).getTextContent());
     }
 
     @Test
     public void testFluidBarColorFollowsFluidAndLabelCanBeHidden() {
         HtmlNode root = expanded("<mc-tank value=\"5\" max=\"10\" fluid=\"minecraft:lava\" label=\"none\"></mc-tank>");
-        HtmlNode progress = SelectorEngine.querySelectorAll(root, "progress").get(0);
+        HtmlNode progress = SelectorEngine.querySelectorAll(root, SelectorEngine.getOrParse("progress")).get(0);
         assertTrue(progress.getAttribute("style").contains("#ff7a00"));
-        assertTrue(SelectorEngine.querySelectorAll(root, "span").isEmpty());
+        assertTrue(SelectorEngine.querySelectorAll(root, SelectorEngine.getOrParse("span")).isEmpty());
     }
 }
