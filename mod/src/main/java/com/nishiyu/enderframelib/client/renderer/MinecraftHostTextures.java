@@ -15,11 +15,11 @@ import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.TextureRef;
 import com.nishiyu.enderframelib.core.paint.model.HostContent;
+import com.nishiyu.enderframelib.core.paint.model.TextProps;
 import com.nishiyu.enderframelib.core.paint.resource.HostTextures;
 import com.nishiyu.enderframelib.core.scene3d.Scene3DTags;
 import com.nishiyu.enderframelib.core.text.model.BitmapFontFace;
 import com.nishiyu.enderframelib.core.text.model.FontFace;
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -187,9 +187,9 @@ final class MinecraftHostTextures implements HostTextures {
     }
 
     private static String textSpec(HostContent el) {
-        Map<String, String> ev = el.events();
+        TextProps tp = el.textProps();
         return el.text() + "|" + el.fontFamily() + "|" + el.fontHeight() + "/" + el.baseline()
-                + "|" + ev.get("font-weight") + ev.get("text-shadow") + ev.get("text-decoration");
+                + "|" + tp.weight() + tp.shadow() + tp.decoration();
     }
 
     /** 1 つの中身を {@code target} へ描く。座標は項目の左上を原点にした CSS px。 */
@@ -361,18 +361,17 @@ final class MinecraftHostTextures implements HostTextures {
         float ascent = BitmapFontFace.MC_ASCENT * textScale, descent = BitmapFontFace.MC_DESCENT * textScale;
         boolean centers = el.placeholder() || el.baseline() <= 0;
         float baseline = centers ? (h + ascent - descent) / 2f : el.baseline();
-        Map<String, String> ev = el.events();
-        boolean bold = LayoutMetrics.isBoldWeight(ev.get("font-weight"));
+        TextProps tp = el.textProps();
+        boolean bold = tp.bold();
         String text = el.text().replace(' ', ' '); // &nbsp; は測定と同じく空白で描く
         if (bold && !text.startsWith("§l")) text = "§l" + text;
-        String deco = ev.getOrDefault("text-decoration", "none");
         g.pose().pushPose();
         g.pose().translate(0f, baseline - ascent, 0f);
         g.pose().scale(textScale, textScale, 1f);
-        g.drawString(font, text, 0f, 0f, color, "true".equals(ev.get("text-shadow")));
+        g.drawString(font, text, 0f, 0f, color, tp.shadow());
         int lineW = (int) Math.ceil(w / textScale);
-        if (deco.contains("underline")) g.fill(0, 8, lineW, 9, color);
-        if (deco.contains("line-through")) g.fill(0, 4, lineW, 5, color);
+        if (tp.underline()) g.fill(0, 8, lineW, 9, color);
+        if (tp.lineThrough()) g.fill(0, 4, lineW, 5, color);
         g.pose().popPose();
     }
 
