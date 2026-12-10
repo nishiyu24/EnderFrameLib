@@ -107,7 +107,7 @@ public class LinuxDesktopHtmlTest {
     }
 
     private static TestBoxes.Box byId(TestBoxes.Box root, String id) {
-        List<TestBoxes.Box> found = find(root, b -> id.equals(b.node.getId()));
+        List<TestBoxes.Box> found = find(root, b -> b.node != null && id.equals(b.node.getId()));
         assertFalse(found.isEmpty(), "#" + id + " の箱があること");
         return found.get(0);
     }
@@ -127,14 +127,14 @@ public class LinuxDesktopHtmlTest {
             TestBoxes.Box page = pages.get(0);
             TestBoxes.Box content = byClass(laid.root(), "docs-content");
 
-            List<TestBoxes.Box> blocks = page.paintChildren().stream().filter(c -> c.node != null && c.node.tag != null
-                    && !c.node.tag.startsWith("#") && c.h() > 0).toList();
+            List<TestBoxes.Box> blocks = page.paintChildren().stream().filter(c -> !c.tag.isEmpty()
+                    && !c.tag.startsWith("#") && c.h() > 0).toList();
             assertTrue(blocks.size() >= 3, tab + ": 見出し・本文・カード/表が並ぶこと");
             for (int i = 1; i < blocks.size(); i++) {
                 TestBoxes.Box prev = blocks.get(i - 1);
                 TestBoxes.Box cur = blocks.get(i);
                 assertTrue(cur.y() >= prev.y() + prev.h() - 0.5f,
-                        tab + ": <" + cur.node.tag + "> は前の <" + prev.node.tag + "> の下に積まれること (縦並び)");
+                        tab + ": <" + cur.tag + "> は前の <" + prev.tag + "> の下に積まれること (縦並び)");
                 assertEquals(page.x(), cur.x(), 1.0f, tab + ": 子要素の左端がそろうこと");
             }
             assertTrue(page.w() <= content.w() + 0.5f, tab + ": ページが本文領域の幅に収まること");

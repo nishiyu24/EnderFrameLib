@@ -62,8 +62,8 @@ public class HtmlNodeSerializerTest {
 
     private static void collectVisibleTextBoxes(TestBoxes.Box box, List<TestBoxes.Box> out) {
         if ("none".equals(box.style().get("display"))) return;
-        if ("select".equals(box.node.tag) || "option".equals(box.node.tag)) return;
-        if (box.node.nodeType == NodeType.TEXT && runsText(box) != null && !runsText(box).isBlank()) {
+        if ("select".equals(box.tag) || "option".equals(box.tag)) return;
+        if ("#text".equals(box.tag) && runsText(box) != null && !runsText(box).isBlank()) {
             out.add(box);
         }
         for (TestBoxes.Box child : box.paintChildren()) {
@@ -72,7 +72,7 @@ public class HtmlNodeSerializerTest {
     }
 
     private static void collectSelectNodes(TestBoxes.Box box, List<HtmlNode> out) {
-        if ("select".equals(box.node.tag)) {
+        if ("select".equals(box.tag)) {
             out.add(box.node);
         }
         for (TestBoxes.Box child : box.paintChildren()) {

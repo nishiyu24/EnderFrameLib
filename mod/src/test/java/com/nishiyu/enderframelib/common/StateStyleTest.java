@@ -595,7 +595,7 @@ public class StateStyleTest {
         state.setHoveredNode(doc.root.getElementById("b"));
         root = relayout(doc, state);
         TestBoxes.Box b = findById(root, "b");
-        assertEquals("b_before", TestBoxes.elements(b).getFirst().node.getId(), "::before は先頭の子");
+        assertEquals("b_before", TestBoxes.elements(b).getFirst().key, "::before は先頭の子");
 
         // 呼び出し側（ClientWebManager）と同じく、再レイアウトは木を組み直す
         root = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
@@ -693,7 +693,7 @@ public class StateStyleTest {
 
     private static TestBoxes.Box findById(TestBoxes.Box box, String id) {
         if (box == null) return null;
-        if (box.node != null && id.equals(box.node.getId())) return box;
+        if (id.equals(box.key)) return box; // 生成した箱は節を持たず、鍵は持ち主の鍵と種類（M8-8 ②）
         // 要素の子の箱をたどる（匿名の箱は中へ降りる）
         for (TestBoxes.Box child : TestBoxes.elements(box)) {
             TestBoxes.Box hit = findById(child, id);
