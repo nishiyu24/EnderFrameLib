@@ -358,9 +358,9 @@ final class MinecraftHostTextures implements HostTextures {
         if (font == null) return;
         float fontH = el.fontHeight() > 0 ? el.fontHeight() : h;
         float textScale = fontH / BitmapFontFace.MC_UNITS_PER_EM;
-        float ascent = BitmapFontFace.MC_ASCENT * textScale, descent = BitmapFontFace.MC_DESCENT * textScale;
-        boolean centers = el.placeholder() || el.baseline() <= 0;
-        float baseline = centers ? (h + ascent - descent) / 2f : el.baseline();
+        float ascent = BitmapFontFace.MC_ASCENT * textScale;
+        // ベースラインはレイアウトが記録した値（文書の文字は行の片、部品と placeholder は断片。M8-8 ⑤）。記録が無ければ字の上端を項目の上端に
+        float baseline = el.baseline() > 0 ? el.baseline() : ascent;
         TextProps tp = el.textProps();
         boolean bold = tp.bold();
         String text = el.text().replace(' ', ' '); // &nbsp; は測定と同じく空白で描く
