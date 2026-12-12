@@ -1,0 +1,298 @@
+package com.nishiyu.enderframelib;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.nishiyu.enderframelib.core.PackageGraph;
+import com.nishiyu.enderframelib.core.RatchetSupport;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+
+/**
+ * MOD の構造の番人（M6a-2・決定 DL）。以前は :core の {@code ArchitectureHealthTest} ほかが MOD のソースも走査していた。:core の試験は
+ * MOD を読まず、MOD の試験は :core のファイルを読まない形にしたので、MOD 自身に意味のある規則をここへ移した（走査の部品は :core の
+ * testFixtures の {@link RatchetSupport}・{@link PackageGraph}）。
+ *
+ * <p>:core の内部の型の消した名前（{@code REMOVED_TYPES} ほか）は、MOD が使えばコンパイルが落ち、使い続ける内部の型は
+ * {@value #INTERNAL_IMPORTS}（{@link #internalEngineTypesOnlyShrink}）に載るので、ここでは繰り返さない。MOD 自身の消した型だけを見る。</p>
+ */
+class ModHealthRatchetTest {
+    private static final Path MOD_MAIN = Path.of("mod/src/main/java");
+    private static final Path MOD_TEST = Path.of("mod/src/test/java");
+    private static final Path MOD_TREE = MOD_MAIN.resolve("com/nishiyu/enderframelib");
+    private static final Path MOD_RESOURCES = Path.of("mod/src/test/resources");
+    static final String INTERNAL_IMPORTS = "mod-internal-imports.txt";
+    static final String LINE_CEILINGS = "mod-line-ceilings.txt";
+    static final int NEW_CLASS_MAX_LINES = 600;
+    static final int LINE_SLACK = 50;
+
+    // ---- 行数（計画書 §1.4 決定 L・§1.6 決定 W）----
+
+    @Test
+    void classLineCountsAreBounded() throws IOException {
+        Map<String, Integer> actual = new TreeMap<>();
+        for (Path f : RatchetSupport.javaFiles(MOD_MAIN)) actual.put(RatchetSupport.rel(Path.of(""), f), RatchetSupport.codeLines(f));
+        assertTrue(actual.size() >= 100, "走査したクラス数が少なすぎる: " + actual.size());
+        Path table = MOD_RESOURCES.resolve(LINE_CEILINGS);
+        if (RatchetSupport.UPDATE) {
+            List<String> rows = new ArrayList<>();
+            actual.forEach((k, v) -> { if (v > NEW_CLASS_MAX_LINES) rows.add(k + " | " + v); });
+            RatchetSupport.write(table, "# MOD のクラス行数の上限（ModHealthRatchetTest）。形式: リポジトリ相対パス | 行数上限", rows);
+        }
+        Map<String, Integer> ceilings = new TreeMap<>();
+        RatchetSupport.read(table, 2).forEach((k, v) -> ceilings.put(k, Integer.parseInt(v[0])));
+        List<String> bad = new ArrayList<>();
+        for (var e : actual.entrySet()) {
+            int lines = e.getValue();
+            Integer cap = ceilings.get(e.getKey());
+            if (lines > 1000) bad.add("1,000 行を超えた: " + e.getKey() + " (" + lines + ")");
+            else if (cap == null && lines > NEW_CLASS_MAX_LINES) bad.add("表に無いクラスが " + NEW_CLASS_MAX_LINES + " 行を超えた: " + e.getKey() + " (" + lines + ")");
+            else if (cap != null && lines > cap) bad.add("上限を超えた: " + e.getKey() + " (" + lines + " > " + cap + ")");
+            else if (cap != null && lines < cap - LINE_SLACK) bad.add("減ったので表を下げる: " + e.getKey() + " (" + cap + " → " + lines + ")");
+        }
+        for (String k : ceilings.keySet()) if (!actual.containsKey(k)) bad.add("表の行が古い（ファイルが無い）: " + k);
+        assertEquals(List.of(), bad, "MOD のクラス行数（" + LINE_CEILINGS + "）");
+    }
+
+    @Test
+    void noSuperclassHasExactlyOneChild() throws IOException {
+        Map<String, String> code = new TreeMap<>();
+        for (Path f : RatchetSupport.javaFiles(MOD_MAIN)) {
+            code.put(RatchetSupport.rel(MOD_MAIN, f), RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false));
+        }
+        assertEquals(List.of(), RatchetSupport.singleChildSuperclasses(code), "1 つの子しか継がない上位クラスが増えた（行数は委譲の部品で満たす。決定 L）");
+    }
+
+    // ---- プロセス共有の状態（計画書 §5-4）----
+
+    /** :core の {@code ArchitectureHealthTest#PROCESS_SWITCH_READ} と同じ形。 */
+    private static final Pattern PROCESS_SWITCH_READ = Pattern.compile(
+            "\\b(Shortcut|EngineFlags|ContextFlags|ThreadLocal)\\b|\\bstatic\\s+volatile\\b|parentRelativeSource|\\b(ctx|context|current\\(\\))\\.flags\\(\\)");
+    /**
+     * プロセスに 1 つの状態を持つと決めた MOD のファイル（ゲームのクライアントとサーバーの登録簿ほか。分類と理由は
+     * {@code ModStaticStateRatchetTest} の表）。切り替えを読まなくなったら外す。
+     */
+    static final Set<String> PROCESS_SWITCH_HOLDERS = Set.of(
+            "api/EnderFrameAPI.java", "api/EnderFrameClientAPI.java", "client/ClientLogicThreads.java",
+            "client/ClientScreenInteractionManager.java", "client/WebFontManager.java", "client/gui/WorldSurfaceInput.java",
+            "client/media/MediaSettings.java", "client/media/WebVideos.java", "gametest/WebScreenGameTest.java",
+            "network/OpenUiS2CPacket.java", "network/StateDeltaS2CPacket.java", "server/ServerTargetSyncHandler.java",
+            "server/WebSessionManager.java", "server/display/FloatingScreens.java");
+
+    @Test
+    void newCodeDoesNotReadProcessSwitches() throws IOException {
+        List<String> bad = new ArrayList<>();
+        Set<String> holders = new TreeSet<>();
+        for (String hit : RatchetSupport.codeLineHits(MOD_TREE, PROCESS_SWITCH_READ)) {
+            String file = hit.substring(0, hit.indexOf(':')).replace('\\', '/');
+            if (PROCESS_SWITCH_HOLDERS.contains(file)) holders.add(file);
+            else bad.add(hit);
+        }
+        for (String h : PROCESS_SWITCH_HOLDERS) if (!holders.contains(h)) bad.add("一覧の行が古い（もう切り替えを読まない・無い。一覧から外す）: " + h);
+        assertEquals(List.of(), bad, "プロセス共有の切り替え・可変状態を読んでいる（状態は 1 セッション・1 ビューに閉じる。プロセスに 1 つなら一覧と ModStaticStateRatchetTest の表へ）");
+    }
+
+    @Test
+    void packagesHaveNoCycles() throws IOException {
+        assertEquals(List.of(), PackageGraph.cycles(PackageGraph.graph(MOD_TREE)),
+                "MOD のパッケージが循環した（M4-6a で 0。依存は client → client.renderer.surface → client.renderer → client.gui → client.gui.desktop → client.boot の一方向）");
+    }
+
+    // ---- ネイティブ・外部プロセス（M6e・M6i ④・決定 BD）----
+
+    @Test
+    void bundlesNoNativeLibrariesAndRunsNoHttpServer() throws IOException {
+        List<String> bad = new ArrayList<>();
+        Path res = Path.of("mod/src/main/resources");
+        try (Stream<Path> files = Files.walk(res)) {
+            files.filter(Files::isRegularFile).map(p -> res.relativize(p).toString().replace('\\', '/'))
+                    .filter(p -> p.matches("(?i).*\\.(dll|so|dylib|jnilib)(\\.\\d+)*$")).forEach(p -> bad.add("同梱のネイティブ: " + p));
+        }
+        for (Path f : RatchetSupport.javaFiles(MOD_MAIN)) {
+            if (RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false).contains("com.sun.net.httpserver")) {
+                bad.add(f.getFileName() + " が jdk.httpserver を使う");
+            }
+        }
+        assertFalse(Files.readString(Path.of("mod/build.gradle")).contains("--enable-native-access"), "MOD は FFM を求めない（JNA 版の口。決定 BD）");
+        assertEquals(List.of(), bad, "同梱のネイティブ・MOD の HTTP サーバーが戻った（動画は Java の分離器と OS のデコーダ。lunex_video.dll と中継は M6i ④ で消した）");
+    }
+
+    private static void assertFalse(boolean v, String message) {
+        assertTrue(!v, message);
+    }
+
+    // ---- ホストとしての規則（M3a・M4・M3b・M3d）----
+
+    /** MOD だけが持っていたテキスト欄の編集の型（M4-3a で消した。編集は :core の TextEditController）。 */
+    static final List<String> M4_3A_DELETED_TYPES = List.of("WebTextInputHost", "TextareaEditor", "TextEditState",
+            "WebFocusNavigator", "WebSelectDropdownWidget");
+    /** M3a で消した MOD の旧レンダラの型と、旧レンダラへ切り替える設定。M4-4a で消したホストが継ぐビュー {@code UiView}。 */
+    static final List<String> LEGACY_MOD_TYPES = List.of(
+            "DisplayItemDrawer", "LayerCompositor", "WebSdfShader", "TextElementRenderer", "OutlineTextRenderer",
+            "BackgroundRenderer", "ControlElementRenderer", "MediaElementRenderer", "RoundedRectRasterizer", "RasterTextures",
+            "CoreGpuSurface", "McMediaImages", "useCoreBackend", "useSdfShader", "UiView", "RenderMeta", "RenderHints");
+
+    @Test
+    void removedModTypesStayGone() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (Path root : List.of(MOD_MAIN, MOD_TEST)) {
+            for (String hit : RatchetSupport.typeNameHits(root, M4_3A_DELETED_TYPES)) bad.add(root + "/" + hit);
+            for (String hit : RatchetSupport.typeNameHits(root, LEGACY_MOD_TYPES)) bad.add(root + "/" + hit);
+        }
+        assertEquals(List.of(), bad, "MOD の消した型が戻った（編集は TextEditController、描くのは :core の描画、ホストは EngineView を持つ）");
+    }
+
+    @Test
+    void hostRulesHold() throws IOException {
+        List<String> bad = new ArrayList<>();
+        // M4-3b: select の一覧とフォーカスの規則を直接持たない（SelectController・InputFocus を通す）
+        for (String hit : RatchetSupport.codeLineHits(MOD_MAIN, Pattern.compile("\\bEditBox\\b|\\bSelectPopup\\b|\\bUiFocus\\."))) bad.add("M4-3b " + hit);
+        // M3d-6: 描画の側が補間の表を持たない
+        for (String hit : RatchetSupport.codeLineHits(MOD_MAIN, Pattern.compile("\\bAnimatedValues\\b"))) bad.add("M3d-6 " + hit);
+        // M4-6b: 描画のコードはセッションの論理を走らせない（描画の前の ClientWebManager#beginFrame で済ませる）
+        for (String hit : RatchetSupport.codeLineHits(MOD_TREE.resolve("client/renderer"), Pattern.compile(
+                "\\b(processRenderQueue|beginFrame|flushInvalidation|tickSessionLocalVariables|tickTemplateVariables|prepareFrame)\\s*\\("))) {
+            bad.add("M4-6b client/renderer/" + hit);
+        }
+        // M3b-4c: ホストはビューの表示項目の列を読まない（描くのは EngineView#renderFrame、位置は EngineView#locate）
+        for (String hit : RatchetSupport.codeLineHits(MOD_MAIN, Pattern.compile(
+                "\\.(renderCache|relativeElements)\\(\\)|SoftwareRendering\\.displayList\\(|\\.renderDocument\\(|> relativeElements\\(|\\bdisplayList\\(String|\\.drawList\\(\\)"))) {
+            bad.add("M3b-4c " + hit);
+        }
+        // M4-4a: ホストはビューを継がずに持つ
+        for (String hit : RatchetSupport.codeLineHits(MOD_MAIN, Pattern.compile("\\bextends\\s+EngineView\\b"))) bad.add("M4-4a " + hit);
+        assertEquals(List.of(), bad, "MOD がホストの規則を破った");
+    }
+
+    /** core.paint.gl を import する MOD のファイル（M3a で MOD の描画をこれ 1 本にした）。 */
+    @Test
+    void glPackageIsImportedOnlyByTheHostSurface() throws IOException {
+        Pattern gl = Pattern.compile("com[.]nishiyu[.]enderframelib[.]core[.]paint[.]gl[.]");
+        Set<String> found = new TreeSet<>();
+        for (Path f : RatchetSupport.javaFiles(MOD_TREE)) if (gl.matcher(Files.readString(f)).find()) found.add(RatchetSupport.rel(MOD_TREE, f));
+        assertEquals(Set.of("client/renderer/MinecraftHostSurface.java"), found, "core.paint.gl を参照する MOD のファイルが一覧と違う（増やさない）");
+    }
+
+    /** 種類ごとの分岐は ElementType の分類メソッドを使う（:core の ElementTypeClassificationTest と同じ名前）。 */
+    @Test
+    void noElementTypeCaseLabels() throws IOException {
+        List<String> offenders = new ArrayList<>();
+        List<String> labels = List.of("CANVAS", "VIDEO", "CHECKBOX", "CIRCLE_BORDER", "ROUNDED_BORDER");
+        for (Path p : RatchetSupport.javaFiles(MOD_MAIN)) {
+            List<String> lines = Files.readAllLines(p);
+            for (int i = 0; i < lines.size(); i++) {
+                String l = lines.get(i).trim();
+                if (!l.startsWith("case ")) continue;
+                for (String t : labels) {
+                    if (l.startsWith("case " + t + " ") || l.startsWith("case " + t + ",") || l.contains(", " + t + ",") || l.contains(", " + t + " ->")) {
+                        offenders.add(p + ":" + (i + 1));
+                        break;
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), offenders, "種類の分岐は ElementType の分類メソッドを使う");
+    }
+
+    // ---- :core との境界（M6a-2・決定 DL）----
+
+    /** {@code com.nishiyu.enderframelib.core.*}・{@code common.*}（:core の内部。{@code api.*} は公開）の型か、パッケージの {@code *}。 */
+    private static final Pattern ENGINE_INTERNAL = Pattern.compile(
+            "com\\.nishiyu\\.enderframelib\\.((?:core|common)(?:\\.[a-z]\\w*)*)\\.(?:([A-Z]\\w*)|\\*)");
+
+    /**
+     * MOD が使う :core の内部の型（import でも完全修飾名でも。注釈と文字列は数えない）と、使う MOD のファイルの数。表に無い型を
+     * 使い始めたら落ちる（公開 API で書く。足りない口は表の理由に書いて M6f の入力にする）。使わなくなった・使うファイルが減ったら
+     * 表を締める（{@code -Dratchet.update=true} で書き直す。理由は残る）。M6a-5（リポジトリの切り出し）の前に、M9 で形が変わる
+     * {@code core.paint}・{@code core.dom} の型を 0 にする。
+     */
+    @Test
+    void internalEngineTypesOnlyShrink() throws IOException {
+        Map<String, Set<String>> use = new TreeMap<>();
+        for (Path f : RatchetSupport.javaFiles(MOD_MAIN)) {
+            Matcher m = ENGINE_INTERNAL.matcher(RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false));
+            while (m.find()) {
+                use.computeIfAbsent(m.group(1) + "." + (m.group(2) == null ? "*" : m.group(2)), k -> new TreeSet<>()).add(RatchetSupport.rel(MOD_MAIN, f));
+            }
+        }
+        Path table = MOD_RESOURCES.resolve(INTERNAL_IMPORTS);
+        Map<String, String[]> listed = RatchetSupport.read(table, 3);
+        if (RatchetSupport.UPDATE) {
+            List<String> rows = new ArrayList<>();
+            use.forEach((k, files) -> {
+                String[] v = listed.get(k);
+                rows.add(k + " | " + files.size() + " | " + (v == null ? "PENDING" : v[1]));
+            });
+            RatchetSupport.write(table, "# MOD が使う :core の内部の型（ModHealthRatchetTest）。形式: 型 | 使う MOD のファイル数 | 理由", rows);
+            listed.clear();
+            listed.putAll(RatchetSupport.read(table, 3));
+        }
+        List<String> bad = new ArrayList<>();
+        int files = 0;
+        Set<String> users = new TreeSet<>();
+        for (var e : use.entrySet()) {
+            users.addAll(e.getValue());
+            String[] v = listed.get(e.getKey());
+            if (v == null) {
+                bad.add("表に無い内部の型を使い始めた（公開 API で書く。要るなら理由を書いて表へ）: " + e.getKey() + " ← " + e.getValue());
+                continue;
+            }
+            int cap = Integer.parseInt(v[0]);
+            if (e.getValue().size() > cap) bad.add("使うファイルが増えた: " + e.getKey() + " (" + cap + " → " + e.getValue().size() + ") " + e.getValue());
+            else if (e.getValue().size() < cap) bad.add("使うファイルが減ったので表を下げる: " + e.getKey() + " (" + cap + " → " + e.getValue().size() + ")");
+            if (v[1].isBlank() || v[1].equals("PENDING")) bad.add("理由が無い: " + e.getKey());
+        }
+        for (String k : listed.keySet()) if (!use.containsKey(k)) bad.add("もう使わないので表から外す: " + k);
+        System.out.println("MOD_INTERNAL_IMPORTS types=" + use.size() + " files=" + users.size());
+        assertEquals(List.of(), bad, "MOD が使う :core の内部の型（" + INTERNAL_IMPORTS + "。計画書 M6a-2）");
+    }
+
+    /** :core 系のモジュールのファイルを指す道（リポジトリ直下からの相対パス）。 */
+    static final Pattern ENGINE_PATH = Pattern.compile("(?<![\\w.-])(core|core-gl|core-vulkan|core-lwjgl|core-desktop)/(src|build|demo|baseline)\\b");
+
+    /** MOD の試験とビルドは :core のファイルを道で読まない（読む資料は :core の testFixtures からクラスパスで。M6a-2）。 */
+    @Test
+    void testsAndBuildReadNoEngineFiles() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (Path f : RatchetSupport.javaFiles(MOD_TEST)) {
+            Matcher m = ENGINE_PATH.matcher(RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), true)
+                    .replaceAll("(?m)^\\s*(import|package)\\s[^;]*;", ""));
+            if (m.find()) bad.add(RatchetSupport.rel(MOD_TEST, f) + ": " + m.group());
+        }
+        List<String> build = Files.readAllLines(Path.of("mod/build.gradle"));
+        for (int i = 0; i < build.size(); i++) {
+            String line = build.get(i).replaceAll("//.*$", "");
+            Matcher m = ENGINE_PATH.matcher(line);
+            if (m.find()) bad.add("mod/build.gradle:" + (i + 1) + ": " + m.group());
+        }
+        assertEquals(List.of(), bad, "MOD の試験・ビルドが :core のファイルを道で読む（:core の testFixtures の資料をクラスパスで読む）");
+    }
+
+    @Test
+    void engineGuardsCatchEachForm() {
+        String slash = "/"; // 道の文字列をこのファイル自身に書かない（番人が自分を拾わないように）
+        for (String s : List.of("Path.of(\"core" + slash + "src/main/java/X.java\")", "\"core-gl" + slash + "build/libs\"", "'core" + slash + "baseline/x'")) {
+            assertTrue(ENGINE_PATH.matcher(s).find(), "道を拾う: " + s);
+        }
+        for (String s : List.of("mod/src/main/java", "my-core" + slash + "src", "a.core" + slash + "src", "core.paint.Foo")) {
+            assertTrue(!ENGINE_PATH.matcher(s).find(), "道でないものは拾わない: " + s);
+        }
+        Matcher m = ENGINE_INTERNAL.matcher("import com.nishiyu.enderframelib.core.paint.SceneHit; import com.nishiyu.enderframelib.core.text.*;"
+                + " com.nishiyu.enderframelib.common.EngineView.of(); com.nishiyu.enderframelib.api.ui.UI x;");
+        List<String> keys = new ArrayList<>();
+        while (m.find()) keys.add(m.group(1) + "." + (m.group(2) == null ? "*" : m.group(2)));
+        assertEquals(List.of("core.paint.SceneHit", "core.text.*", "common.EngineView"), keys, "内部の型と * を拾い、公開 API は拾わない");
+    }
+}

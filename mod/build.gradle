@@ -252,7 +252,8 @@ idea {
 }
 
 // --- 追加: JUnitを実行するための設定 ---
-// MOD のテストはリポジトリ直下から相対パスで読む（mod/src/...・core/src/...・ルートの文書）。
+// MOD のテストはリポジトリ直下から相対パスで MOD のファイル（mod/src/...・mod/docs）を読む。:core のファイルは道で読まず、
+// :core の testFixtures の資料（実文書・WPT の manifest）をクラスパスで読む（M6a-2。ModHealthRatchetTest が見張る）。
 // MOD に固有のゴールデンは無い（MOD の型に触れないテストは :core に置く）
 tasks.withType(Test).configureEach {
     workingDir = rootProject.projectDir
@@ -263,8 +264,11 @@ tasks.named('test', Test) {
     // :core と同じく、テストのクラスを JVM ごとに振り分けて並列に流す（-Ptest.forks=N。既定はコア数 / 6、1〜4）
     maxParallelForks = project.hasProperty('test.forks') ? project.property('test.forks').toString().toInteger()
             : Math.max(1, Math.min(4, Runtime.runtime.availableProcessors().intdiv(6)))
-    // ArchitectureTest などがクラスパスの外から読むファイル（文書・全モジュールのソース）。core/build.gradle の repoFilesReadByTests
-    inputs.files(project(':core').repoFilesReadByTests).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('repoFilesReadByTests')
+    // ArchitectureTest・ModHealthRatchetTest などがクラスパスの外から読む MOD のファイル（ソース・資源・文書・ビルドの設定）。
+    // 入力に申告しないと、ソースや文書だけを直したときに test が UP-TO-DATE で素通りする
+    inputs.files(files({ projectDir.listFiles().findAll { it.isFile() && (it.name.endsWith('.md') || it.name == 'build.gradle') } },
+            ['src/main/java', 'src/main/resources', 'src/test/java', 'docs'].collect { file(it) }.findAll { it.exists() }))
+            .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('modFilesReadByTests')
 
     testLogging {
         showStandardStreams = true
@@ -272,7 +276,7 @@ tasks.named('test', Test) {
     // -D で渡したフラグは Gradle デーモンのプロパティになるだけで、テスト JVM には伝わらない。
     // CONTRIBUTING に書いてある -Dgolden.update=true が黙って無効になっていたため明示的に渡す。
     // inputs.property があるのは、フラグを変えただけでは UP-TO-DATE で素通りしてしまうため。
-    ['golden.update'].each { key ->
+    ['golden.update', 'ratchet.update'].each { key ->
         def value = System.getProperty(key)
         if (value != null) systemProperty key, value
         inputs.property key, value ?: ''

@@ -19,15 +19,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <p>リダイレクト先は {@link MediaSettings#isUrlSafe} を通ってから辿られる。ここでは
  * 「リダイレクト先として現れ得る URL 表記」がすべて遮断されること、取得が検証済み IP へ
- * 直接接続する共通クライアントに一本化されていることを固定する（動画も同じクライアントの範囲取得で読む。M6i）。</p>
+ * 直接接続する共通クライアントに一本化されていることを固定する（動画も同じクライアントの範囲取得で読む。M6i）。
+ * :core の取得口（{@code SafeHttpClient}・{@code MediaUrls}）の形は :core の {@code SafeFetchSourceTest} が見る（M6a-2）。</p>
  */
 public class MediaRedirectTest {
 
     private static final Path SOURCE = Path.of("mod/src/main/java/com/nishiyu/enderframelib/client/media/WebImages.java");
-    private static final Path SAFE_CLIENT_SOURCE = Path.of("core/src/main/java/com/nishiyu/enderframelib/core/net/SafeHttpClient.java");
     private static final Path YT_DLP_SOURCE = Path.of("mod/src/main/java/com/nishiyu/enderframelib/client/media/YtDlpProvisioner.java");
     private static final Path CLIENT_INIT_SOURCE = Path.of("mod/src/main/java/com/nishiyu/enderframelib/client/boot/EnderFrameClientInit.java");
-    private static final Path MEDIA_URLS_SOURCE = Path.of("core/src/main/java/com/nishiyu/enderframelib/core/net/MediaUrls.java");
 
     private boolean savedBlock;
     private boolean savedAllow;
@@ -127,25 +126,6 @@ public class MediaRedirectTest {
     }
 
     @Test
-    @DisplayName("動画として受け付けるのは HTTP(S) だけで、file: や mod: は受け付けない")
-    void videoSourcesAreRestrictedToHttp() throws IOException {
-        String source = Files.readString(MEDIA_URLS_SOURCE);
-        String helper = source.substring(source.indexOf("public static boolean isSupportedExternalVideoUrl"),
-                source.indexOf("public static boolean mayBeGif"));
-
-        assertTrue(helper.contains("scheme.equalsIgnoreCase(\"http\")"));
-        assertTrue(helper.contains("scheme.equalsIgnoreCase(\"https\")"));
-        assertTrue(helper.contains("uri.getHost() != null"));
-        assertFalse(helper.contains("file:"));
-        assertFalse(helper.contains("mod:"));
-    }
-
-    /**
-     * 画像・SVG は「検証してから別の接続で取りに行く」旧経路をやめ、検証と接続を同じ
-     * {@code SafeHttpClient} の呼び出しにまとめる。{@code openConnection()} を直接使うと
-     * 検証時と接続時で DNS を引き直すため、DNS Rebinding の余地が残る。
-     */
-    @Test
     @DisplayName("画像・SVG の取得は検証済み IP へ接続する共通クライアントだけを使う")
     void mediaDownloadsUsePinnedSafeClient() throws IOException {
         String source = Files.readString(SOURCE);
@@ -157,28 +137,6 @@ public class MediaRedirectTest {
         assertTrue(svgDownload.contains("MediaHttp.fetchBytes"), "SVG は MediaHttp（SafeHttpClient）経由で取得すること");
         assertFalse(imageDownload.contains("openConnection"), "画像取得に openConnection を使わないこと");
         assertFalse(svgDownload.contains("openConnection"), "SVG 取得に openConnection を使わないこと");
-    }
-
-    @Test
-    @DisplayName("リダイレクトは自動追従せず、各ホップを同じ検査経路で扱う")
-    void redirectFollowingIsAlwaysInspected() throws IOException {
-        String source = Files.readString(SAFE_CLIENT_SOURCE);
-
-        assertFalse(source.contains(".openConnection()"), "HttpURLConnection の自動追従を使わないこと");
-        assertTrue(source.contains("current.resolve("), "相対 Location を基準 URL に対して解決していること");
-        assertTrue(source.contains("parseAndValidate(next.toString())"), "リダイレクト先を毎ホップ検証していること");
-        for (int status : new int[] {301, 302, 303, 307, 308}) {
-            assertTrue(source.contains(String.valueOf(status)), "リダイレクト " + status + " が扱われていること");
-        }
-    }
-
-    @Test
-    @DisplayName("DNS 解決結果を保持し、検証済み InetAddress へ直接接続する")
-    void dnsResolutionIsPinnedToValidatedAddress() throws IOException {
-        String source = Files.readString(SAFE_CLIENT_SOURCE);
-        assertTrue(source.contains("InetAddress.getAllByName"), "ホスト名を明示的に解決すること");
-        assertTrue(source.contains("new InetSocketAddress(address, port)"),
-                "解決済みの InetAddress へ直接接続すること（再解決しない）");
     }
 
     @Test

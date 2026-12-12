@@ -1,0 +1,101 @@
+# MOD が使う :core の内部の型（ModHealthRatchetTest#internalEngineTypesOnlyShrink。計画書 M6a-2・決定 DL）
+# 形式: 型（com.nishiyu.enderframelib. を除く。パッケージの * も 1 行）| 使う MOD のファイル数 | 理由
+# 表に無い型を使い始めたら落ちる。使うファイルが減ったら下げ、使わなくなったら外す（-Dratchet.update=true で書き直す。理由は残る）。
+# M6a-5（リポジトリの切り出し）の前に core.paint・core.dom の行を 0 にする。
+common.CanvasSurface | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.Document | 9 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.DocumentLoader | 6 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.ElementInspector | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.EnderFrameBuiltInConfig | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.EngineView | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.FrameRender | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.InputFocus | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.InputSessionState | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.LocalEnvironment | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.LogicLoop | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.SelectController | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.TextEditController | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.TextEditing | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.UiDocumentCompiler | 8 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.UiInput | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.UiPubSub | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.UiStateStore | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.UiTimers | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.ViewHost | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.WebDevKitExporter | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.EngineContext | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.box.DomValues | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.css.CssParser | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.css.StyleSheet | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.diag.PipelineStage | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.diag.StageProfiler | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.dom.Bindings | 5 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.DeclarativeBindings | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.InteractionState | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.TemplateDeps | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.node.DomUtils | 4 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.node.ElementTraits | 7 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.node.EventForwardDeclaration | 3 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.node.HtmlDocument | 6 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.node.HtmlElement | 2 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.node.HtmlNode | 27 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.node.HtmlText | 2 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.node.NodeBuild | 4 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.node.NodeType | 2 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.node.Ownership | 5 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.parser.MarkdownParser | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.kernel.Clock | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.layout.LayoutTaskPool | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.layout.model.IntrinsicSizeResolver | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.layout.model.LayoutMetrics | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.layout.model.ScrollState | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.media.MediaControls | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.media.UnsupportedVideoException | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.media.VideoFeed | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.media.VideoPlayer | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.media.VideoSource | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.media.os.NativeCall | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.media.os.OsVideoSource | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.net.HttpPolicy | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.net.MediaUrls | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.net.SafeHttpClient | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.paint.ExcludedNodes | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.ItemFonts | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.OverlayOps | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.PreparedFrame | 2 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.RenderFrame | 5 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.gl.GlRenderBackend | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.gl.lwjgl.LwjglGl | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.model.* | 6 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.model.ElementType | 3 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.model.HostContent | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.model.PaintItem | 3 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.model.PaintOffsets | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.model.TextProps | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.model.TextureRef | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.resource.HostTextures | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.resource.ImageProvider | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.resource.VideoPlaceholder | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.scene.DrawOps | 5 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.scene.SceneHit | 15 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.scene.SceneLayer | 2 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.scene.SceneLocation | 10 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.scene.SceneMedia | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.scene.SceneQuery | 3 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.scene.SceneVideo | 2 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.scene.Transform2D | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.raster.Pixmap | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.raster.svg.SvgImage | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.raster.svg.SvgSources | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.scene3d.Scene3DTags | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.text.font.FontFaceRules | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.text.font.LoadedFace | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.text.font.OutlineFontFace | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.text.font.SystemFonts | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.text.font.WebFonts | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.text.model.* | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.text.model.BitmapFontFace | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.text.model.FontFace | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.text.model.FontResolver | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.text.model.FontStyle | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.text.model.TextSelection | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める

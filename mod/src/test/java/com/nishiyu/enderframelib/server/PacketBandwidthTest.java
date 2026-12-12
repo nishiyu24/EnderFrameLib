@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.server;
 
+import com.nishiyu.enderframelib.core.TestDocuments;
 import com.nishiyu.enderframelib.network.DomMutationRecord;
 import com.nishiyu.enderframelib.network.WebSyncS2CPacket;
 import io.netty.buffer.Unpooled;
@@ -34,7 +35,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class PacketBandwidthTest {
 
     private static final Path BASELINE_PATH = Path.of("mod/src/test/resources/benchmark/server_baseline.txt");
-    private static final Path MACHINE_UI_PATH = Path.of("core/src/test/resources/benchmark/machine_ui.html");
+    /** 機械 UI の文書（:core の testFixtures の資料 {@code TestDocuments}。MOD の試験はクラスパスから読む）。 */
+    private static final String MACHINE_UI_RESOURCE = TestDocuments.CLASSPATH_DIR + "machine_ui.html";
 
     public record BandwidthBenchmarkResult(
             int initialOpenBytes,
@@ -43,19 +45,12 @@ public class PacketBandwidthTest {
     ) {}
 
     public static String loadMachineHtml() {
-        try {
-            if (Files.exists(MACHINE_UI_PATH)) {
-                return Files.readString(MACHINE_UI_PATH, StandardCharsets.UTF_8);
-            }
-            try (InputStream is = PacketBandwidthTest.class.getResourceAsStream("/benchmark/machine_ui.html")) {
-                if (is != null) {
-                    return new String(is.readAllBytes(), StandardCharsets.UTF_8);
-                }
-            }
+        try (InputStream is = PacketBandwidthTest.class.getResourceAsStream(MACHINE_UI_RESOURCE)) {
+            if (is != null) return new String(is.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new RuntimeException("Failed to read machine_ui.html", e);
         }
-        throw new IllegalStateException("machine_ui.html not found at " + MACHINE_UI_PATH);
+        throw new IllegalStateException("machine_ui.html がクラスパスに無い: " + MACHINE_UI_RESOURCE);
     }
 
     public static int measurePacketSize(WebSyncS2CPacket packet) {

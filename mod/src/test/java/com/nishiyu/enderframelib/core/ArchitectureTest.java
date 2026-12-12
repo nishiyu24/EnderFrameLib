@@ -26,8 +26,9 @@ import com.nishiyu.enderframelib.core.text.*;
 import com.nishiyu.enderframelib.core.text.model.*;
 
 /**
- * MOD 側（client・server・network）の構造の番人。{@code :core} の純度（Minecraft・上位層に依存しない）は
- * {@code ArchitectureHealthTest#coreModuleBoundaryPurity} が見る。
+ * MOD 側（client・server・network）の構造の番人。MOD のソースだけを数える（M6a-2・決定 DL: MOD の試験は :core のファイルを読まない）。
+ * 同じ指標の :core の側（DOM の書き換え・表示リストの正規表現・フォーカス・バインディング・組み立て・入れ子型・CSS の分割・文書）は
+ * :core の {@code StructurePlanRatchetTest} が持ち、:core の純度は {@code ArchitectureHealthTest#coreModuleBoundaryPurity} が見る。
  *
  * <p>MOD 時代の構造計画（STRUCTURE_PLAN.md。現存しない）の T0 で決めた管理指標（M1〜M8）を上限値として持つ。
  * メッセージの S1〜S11 はその計画の節、Phase 1 / T8 は {@code docs/plan/archive/00_refactoring_plan_mod_era.md} の番号。
@@ -37,80 +38,29 @@ import com.nishiyu.enderframelib.core.text.model.*;
 public class ArchitectureTest {
 
     private static final Path MAIN = Paths.get("mod/src/main/java/com/nishiyu/enderframelib");
-    /** Minecraft 非依存の :core モジュール側のソース（core/・common/・api の一部）。 */
-    private static final Path CORE_MODULE = Paths.get("core/src/main/java/com/nishiyu/enderframelib");
     private static final Path TEST = Paths.get("mod/src/test/java/com/nishiyu/enderframelib");
 
     /** M1: セッション ID をキーにした static な状態を持つクラス（2026-10-20 時点: 1。ClientWebManager の登録簿のみ）。 */
     private static final int M1_MAX_SESSION_STATE_OWNERS = 1;
-    /** M2: フォーカス状態の持ち場（2026-10-20 時点: 1。InteractionState のみ）。 */
-    private static final int M2_MAX_FOCUS_STATE_OWNERS = 1;
+    /** M2: フォーカス状態の持ち場（MOD は持たない。:core の InteractionState だけ。:core の側は StructurePlanRatchetTest）。 */
+    private static final int M2_MAX_FOCUS_STATE_OWNERS = 0;
     /** M3: ClientWebManager の public static メソッド（2026-10-20 時点: 8）。 */
     private static final int M3_MAX_CLIENT_WEB_MANAGER_PUBLIC_STATIC = 8;
-    /** M4: テンプレート・バインディングを解釈するクラス（2026-10-21 時点: 1。Bindings のみ）。 */
-    private static final int M4_MAX_BINDING_INTERPRETERS = 1;
-    /**
-     * 解釈の 1 か所（core/dom のバインディング）を成すファイル。M5-2 で {@code Bindings}（1,175 行）から状態の値の DOM への同期
-     * （{@code ReactiveDomBinder}）とキー単位の依存（{@code TemplateDeps}）を、M5-3a で宣言的バインディングの走査
-     * （{@code DeclarativeBindings}）を分けたので、4 つで 1 か所と数える。
-     */
-    private static final Set<String> CORE_BINDING_UNIT = Set.of(
-            "core/dom/Bindings.java", "core/dom/ReactiveDomBinder.java", "core/dom/TemplateDeps.java",
-            "core/dom/DeclarativeBindings.java");
-    /** M5: スタイル→ボックス→レイアウト→ディスプレイリストを組む場所（2026-10-20 時点: 2）。 */
-    private static final int M5_MAX_PIPELINE_BUILDERS = 1;
+    /** M4: テンプレート・バインディングを解釈するクラス（MOD は持たない。:core の core/dom の 1 か所だけ）。 */
+    private static final int M4_MAX_BINDING_INTERPRETERS = 0;
+    /** M5: スタイル→ボックス→レイアウト→ディスプレイリストを組む場所（MOD は持たない。:core の V3Frame だけ）。 */
+    private static final int M5_MAX_PIPELINE_BUILDERS = 0;
     /** M6: 入力をイベントに変える経路（2026-10-21 時点: 1。SessionInput のみ）。 */
     private static final int M6_MAX_INPUT_ENTRY_POINTS = 1;
-    /** M7: 2 つ以上のパッケージから参照される入れ子型（2026-10-20 時点: 26。api は公開面のまとまりとして除外）。 */
-    private static final int M7_MAX_CROSS_PACKAGE_NESTED_TYPES = 0; // 2026-11-01: STANDALONE_RENDERING Step 2 で ClipChainPart・ShadowShape・RasterImageEntry・BorderDashPattern・ImagePlacement・AnimatedValues・GlyphBitmap をトップレベルへ出して 0 に戻した
-    /** M8: CSS 値を文字列で分割する自前の関数（2026-10-20 時点: 8）。 */
-    private static final int M8_MAX_CSS_SPLIT_HELPERS = 9; // 2026-11-03: コア分離（d98249e）以降の実測は 9（CssTokenizer・splitTop・splitAlternatives・splitByCombinators・splitTopLevelTokens・splitArgs・splitTrackList・split・splitTopLevelWhitespace）。増やしたのではなく数え漏れの追随。CssSyntax への統合は未了
+    /** M7: 2 つ以上のパッケージから参照される入れ子型（api は公開面のまとまりとして除外）。 */
+    private static final int M7_MAX_CROSS_PACKAGE_NESTED_TYPES = 0;
 
     /** M1 拡張: シングルトンの static フィールドに持つ画面・セッション単位のコールバック（Phase 1 / T8 で 0 にした。2026-10-25）。 */
     private static final int M1X_MAX_STATIC_CALLBACK_FIELDS = 0;
     /** M1 拡張: コマンド定義クラス内のサーバー状態コレクション（Phase 1 / T8 で server/HologramRegistry へ移し 0 にした。2026-10-25）。 */
     private static final int M1X_MAX_COMMAND_STATE_COLLECTIONS = 0;
-    /** DOM 属性の直接書き換え（node/・パーサ・直列化の復元・Mc のタグ展開は公開 SPI の TagTemplate になり DOM を触らない。Phase 1 / T8 で 0 にした。2026-10-25）。 */
+    /** DOM 属性の直接書き換え（直列化の復元だけが構築の口で書く。Mc のタグ展開は公開 SPI の TagTemplate になり DOM を触らない。Phase 1 / T8 で 0 にした。2026-10-25）。 */
     private static final int DOM_MAX_DIRECT_ATTR_WRITES = 0;
-    /** R6: DisplayListBuilder 内の Pattern.compile の数（Phase 3 で 0 にした。2026-10-26）。transform は core/paint の Transforms、時間などは CssSyntax のトークンで読む。 */
-    private static final int R6_MAX_DISPLAY_LIST_BUILDER_REGEX = 0;
-
-    /**
-     * 消した型の名前。文書に残ると、利用者が存在しないクラスを探すことになる。
-     * STRUCTURE_PLAN.md は「これから消すもの」を書く計画なので対象外。
-     */
-    private static final List<String> REMOVED_TYPE_NAMES = List.of(
-            "UIRenderer",
-            "UIElement",
-            "WebStateStore",
-            "DomDiffEngine",
-            "InteractionHandler",
-            "DeclarativeBindingManager",
-            "WebViewport",
-            "WebActionRouter",
-            "DragDropController",
-            "SelectDropdownWidget",
-            "WebRenderCore",
-            "WebAnimator",
-            "WebCanvasContext",
-            "WebTextareaEditor",
-            "IWebActionReceiver",
-            "IWebScreenBlockEntity",
-            "IWebSessionProvider",
-            "TemplateEngine",
-            "core.model",
-            "DomEvent",
-            "UiEvents"
-    );
-
-    private static final List<Path> DOCUMENTS = List.of(
-            Paths.get("README.md"),
-            Paths.get("CONTRIBUTING.md"),
-            Paths.get("docs/COVERAGE.md"),
-            Paths.get("docs/ARCHITECTURE.md"),
-            Paths.get("docs/BENCHMARK.md")
-    );
-
     /** S4 の入力経路。ここが増えたら入力の直し漏れがまた起きる。 */
     private static final List<String> INPUT_ENTRY_POINTS = List.of(
             "client/SessionInput.java"
@@ -124,8 +74,6 @@ public class ArchitectureTest {
             "(?m)^\\s+(?:@[\\w.]+\\s+)*(?:public|protected|private)?\\s*(?:static\\s+)?(?:final\\s+)?"
                     + "(?:abstract\\s+)?(?:sealed\\s+)?(?:non-sealed\\s+)?(?:class|interface|record|enum)\\s+"
                     + "([A-Za-z_$][\\w$]*)");
-    private static final Pattern SPLIT_METHOD = Pattern.compile(
-            "\\bstatic\\s+(?:final\\s+)?[\\w.$<>\\[\\],? ]+?\\s+(split\\w*)\\s*\\(\\s*(?:final\\s+)?String\\b");
     /** M5 の組み立ての印: 箱の木 → 断片木の段を作る所（M2c-3 で経路を 1 本にしてからは {@code V3Frame} だけ）。 */
     private static final Pattern NEW_PIPELINE = Pattern.compile("\\bnew\\s+(?:com\\.nishiyu\\.enderframelib\\.core\\.layout\\.fragment\\.)?FragmentPipeline\\s*\\(");
 
@@ -201,8 +149,7 @@ public class ArchitectureTest {
         List<String> found = new ArrayList<>();
         for (Path path : javaFiles(MAIN)) {
             String rel = mainRelative(path);
-            if (rel.startsWith("core/dom/node/") || rel.startsWith("core/dom/parser/")
-                    || rel.equals("network/DomMutationRecord.java")
+            if (rel.equals("network/DomMutationRecord.java")
                     || rel.equals("network/HtmlNodeSerializer.java")) continue;
             String[] lines = Files.readString(path).split("\n", -1);
             for (int i = 0; i < lines.length; i++) {
@@ -211,19 +158,6 @@ public class ArchitectureTest {
         }
         assertAtMost("DOM 属性の直接書き換え", DOM_MAX_DIRECT_ATTR_WRITES, found,
                 "setAttribute / removeAttribute（MutationObserver と無効化フックを通る経路）を使ってください（REFACTORING_PLAN Phase 1 / T8）。");
-    }
-
-    @Test
-    public void testR6DisplayListBuilderRegexDoesNotGrow() throws IOException {
-        // 表示リストを作る一群（シーンのたどり・シーン生成と、箱 1 つを描く部品）の合計（M3b-2 で TreePainter・TreeStacking、M3b-4.24b で一時アダプタを消した）
-        int count = 0;
-        for (String name : List.of("SceneTraversal", "WalkSupport", "ItemComposer", "scene/SceneEmitter", "scene/SceneLayerProps", "scene/SceneInlineBuilder",
-                "PaintSupport", "BoxAnimation", "BoxDecorationPainter",
-                "ControlPainter", "ItemProps", "BoxItemPainter", "TextRunPainter")) {
-            count += countMatches(Files.readString(resolveMain("core/paint/" + name + ".java")), "Pattern\\.compile\\(");
-        }
-        assertMetricAtMost("R6 DisplayListBuilder 一群の Pattern.compile", R6_MAX_DISPLAY_LIST_BUILDER_REGEX, count,
-                "描画時に CSS 文字列を正規表現で解釈せず、計算済みスタイルの型付き値を使ってください（Phase 3 / R6）。");
     }
 
     @Test
@@ -270,7 +204,7 @@ public class ArchitectureTest {
     @Test
     public void testM4BindingInterpretersDoNotGrow() throws IOException {
         List<String> interpreters = new ArrayList<>();
-        for (Path path : mainFilesUnderClientOrCoreDom()) {
+        for (Path path : mainFilesUnderClientRoot()) {
             String rel = mainRelative(path);
             String content = Files.readString(path);
             boolean hasTemplate = content.contains("\"{{\"");
@@ -279,25 +213,18 @@ public class ArchitectureTest {
                     || content.contains("data-container-width")
                     || content.contains("data-visible-rows");
             if (hasTemplate || hasI18n || hasVirtualList || bindingAttributeCount(content) >= 2) {
-                String unit = CORE_BINDING_UNIT.contains(rel) ? "core/dom/{Bindings,ReactiveDomBinder,TemplateDeps,DeclarativeBindings}.java" : rel;
-                if (!interpreters.contains(unit)) interpreters.add(unit);
+                if (!interpreters.contains(rel)) interpreters.add(rel);
             }
         }
-        assertAtMost("M4 テンプレート・バインディングの解釈", M4_MAX_BINDING_INTERPRETERS, interpreters,
-                "解釈は core/dom の 1 クラスに寄せてください（STRUCTURE_PLAN S6）。");
+        assertAtMost("M4 テンプレート・バインディングの解釈（MOD の側）", M4_MAX_BINDING_INTERPRETERS, interpreters,
+                "解釈は :core の core/dom の 1 か所に寄せてください（STRUCTURE_PLAN S6）。");
     }
 
     @Test
     public void testM5PipelineBuildersDoNotGrow() throws IOException {
         List<String> builders = new ArrayList<>();
-        List<Path> roots = List.of(MAIN.resolve("client"), CORE_MODULE.resolve("common"));
-        for (Path root : roots) {
-            for (Path path : javaFiles(root)) {
-                String content = Files.readString(path);
-                if (NEW_PIPELINE.matcher(content).find()) {
-                    builders.add(relative(path));
-                }
-            }
+        for (Path path : javaFiles(MAIN)) {
+            if (NEW_PIPELINE.matcher(Files.readString(path)).find()) builders.add(relative(path));
         }
         assertAtMost("M5 スタイル→レイアウト→ディスプレイリストの組み立て", M5_MAX_PIPELINE_BUILDERS, builders,
                 "組み立ては V3Frame の 1 つにしてください（1 回だけのフレームは FrameRender から V3Frame を使う。STRUCTURE_PLAN S7）。");
@@ -320,15 +247,9 @@ public class ArchitectureTest {
                 "ホストごとの座標変換だけを残し、入力処理は 1 本にしてください（STRUCTURE_PLAN S4）。");
     }
 
+    /** 入力の合成は :core の {@code UiInput} だけ（:core の側は StructurePlanRatchetTest#inputSynthesisIsCentralized）。MOD の入力の層は座標を変えて渡すだけ。 */
     @Test
     public void testInputSynthesisIsCentralized() throws IOException {
-        Path input = resolveMain("common/UiInput.java");
-        assertTrue(Files.isRegularFile(input), "入力経路の本体がありません: " + input);
-        String inputContent = Files.readString(input);
-        for (String marker : List.of("CoreEvent.pointer", "CoreEvent.mouse", "CoreEvent.click", "core.dom.node.StandardDefaultActions")) {
-            assertTrue(inputContent.contains(marker),
-                    "UiInput が " + marker + " を使っていません。入力合成の置き場所が変わった可能性があります");
-        }
 
         List<String> violations = new ArrayList<>();
         for (String legacy : List.of(
@@ -387,31 +308,6 @@ public class ArchitectureTest {
                 "複数の層から使う型はトップレベルへ出してください（STRUCTURE_PLAN S8・CONTRIBUTING）。");
     }
 
-    @Test
-    public void testM8CssSplitHelpersDoNotGrow() throws IOException {
-        List<String> helpers = new ArrayList<>();
-        for (Path path : javaFiles(MAIN)) {
-            String rel = mainRelative(path);
-            String content = Files.readString(path);
-            if (rel.equals("core/css/CssParser.java")) {
-                // CssTokenizer は互換のための薄い窓口。中の split* は数えず、窓口自体を 1 つと数える。
-                if (content.contains("class CssTokenizer")) helpers.add(rel + "#CssTokenizer");
-                continue;
-            }
-            boolean cssScope = rel.startsWith("core/css/")
-                    || rel.equals("core/layout/BoxTreeBuilder.java")
-                    || rel.equals("core/layout/GridLayoutEngine.java")
-                    || rel.equals("core/paint/BoxDecorations.java");
-            if (!cssScope) continue;
-            Matcher matcher = SPLIT_METHOD.matcher(content);
-            while (matcher.find()) {
-                helpers.add(rel + "#" + matcher.group(1));
-            }
-        }
-        assertAtMost("M8 CSS 値を文字列で分割する関数", M8_MAX_CSS_SPLIT_HELPERS, helpers,
-                "CssSyntax のコンポーネント値に寄せてください（STRUCTURE_PLAN S10）。");
-    }
-
     // ------------------------------------------------------------------
     // 文書・テストの置き場所（S8）
     // ------------------------------------------------------------------
@@ -430,7 +326,8 @@ public class ArchitectureTest {
                 continue; // WPT の移植ハーネスはテスト専用のパッケージ
             }
             boolean covered = mainPackages.contains(pkg)
-                    || mainPackages.stream().anyMatch(main -> main.startsWith(pkg + "."));
+                    || mainPackages.stream().anyMatch(main -> main.startsWith(pkg + "."))
+                    || enginePackageOnClasspath(pkg); // MOD の型を :core の型と組み合わせて試すテストは :core のパッケージに置ける
             if (!covered) {
                 violations.add(relative(TEST.getParent().getParent().getParent()) + "/"
                         + relative(path) + " → " + pkg);
@@ -438,24 +335,6 @@ public class ArchitectureTest {
         }
         assertTrue(violations.isEmpty(),
                 "本体に対応するパッケージが無いテストがあります。テストのパッケージを本体に合わせてください:\n  "
-                        + String.join("\n  ", violations));
-    }
-
-    @Test
-    public void testDocumentsDoNotMentionRemovedTypes() throws IOException {
-        List<String> violations = new ArrayList<>();
-        for (Path document : DOCUMENTS) {
-            if (!Files.isRegularFile(document)) continue;
-            String content = Files.readString(document);
-            for (String removed : REMOVED_TYPE_NAMES) {
-                Pattern wordPattern = Pattern.compile("\\b" + Pattern.quote(removed) + "\\b");
-                if (wordPattern.matcher(content).find()) {
-                    violations.add(document + " → " + removed);
-                }
-            }
-        }
-        assertTrue(violations.isEmpty(),
-                "消した型の名前が文書に残っています。現在の名前へ直すか、名前を出さずに説明してください:\n  "
                         + String.join("\n  ", violations));
     }
 
@@ -506,41 +385,33 @@ public class ArchitectureTest {
                 "ソースディレクトリが見つかりません: " + root.toAbsolutePath()
                         + " (テストはプロジェクトルートを作業ディレクトリとして実行してください)");
         List<Path> result = new ArrayList<>();
-        // MAIN 配下は :core モジュールの同じ相対位置にも同名パッケージがある。両方を 1 つの木として扱う
-        for (Path r : counterparts(root)) {
-            if (!Files.isDirectory(r)) continue;
-            try (Stream<Path> paths = Files.walk(r)) {
-                paths.filter(Files::isRegularFile)
-                        .filter(path -> path.toString().endsWith(".java"))
-                        .forEach(result::add);
-            }
+        try (Stream<Path> paths = Files.walk(root)) {
+            paths.filter(Files::isRegularFile)
+                    .filter(path -> path.toString().endsWith(".java"))
+                    .forEach(result::add);
         }
         result.sort(null);
         return result;
     }
 
-    /** root と、もう一方のモジュールの同じ相対位置（無ければ root だけ）。 */
-    private static List<Path> counterparts(Path root) {
-        if (root.startsWith(MAIN)) return List.of(root, CORE_MODULE.resolve(MAIN.relativize(root)));
-        if (root.startsWith(CORE_MODULE)) return List.of(root, MAIN.resolve(CORE_MODULE.relativize(root)));
-        return List.of(root);
-    }
-
-    /** MAIN 相対のファイルを、mod 側／:core 側のどちらか存在する方で返す。 */
+    /** MAIN 相対のファイル。 */
     private static Path resolveMain(String relative) {
-        Path inCore = CORE_MODULE.resolve(relative);
-        return Files.exists(inCore) ? inCore : MAIN.resolve(relative);
+        return MAIN.resolve(relative);
     }
 
-    private static List<Path> mainFilesUnderClientOrCoreDom() throws IOException {
+    /** {@code client/} の直下（{@code client/gui/} を除く）。解釈の 1 か所は :core の core/dom にあり、MOD の側は 0。 */
+    private static List<Path> mainFilesUnderClientRoot() throws IOException {
         List<Path> files = new ArrayList<>();
         for (Path path : javaFiles(MAIN)) {
             String rel = mainRelative(path);
-            boolean clientRoot = rel.startsWith("client/") && !rel.startsWith("client/gui/");
-            boolean coreDom = rel.startsWith("core/dom/");
-            if (clientRoot || coreDom) files.add(path);
+            if (rel.startsWith("client/") && !rel.startsWith("client/gui/")) files.add(path);
         }
         return files;
+    }
+
+    /** テストの依存（:core 系）が持つパッケージか（:core のファイルは読まず、クラスパスで確かめる）。 */
+    private static boolean enginePackageOnClasspath(String pkg) {
+        return ArchitectureTest.class.getClassLoader().getResource(pkg.replace('.', '/')) != null;
     }
 
     private static int bindingAttributeCount(String content) {
@@ -592,7 +463,7 @@ public class ArchitectureTest {
 
     /** MAIN からの相対パス（`client/...` のような層判定に使う）。 */
     private static String mainRelative(Path path) {
-        return relative(path.startsWith(CORE_MODULE) ? CORE_MODULE.relativize(path) : MAIN.relativize(path));
+        return relative(MAIN.relativize(path));
     }
 
     private static void assertAtMost(String metric, int limit, Collection<String> found, String advice) {
