@@ -24,7 +24,6 @@ import com.nishiyu.enderframelib.client.media.ClientImageRegistry;
 import com.nishiyu.enderframelib.client.media.MediaSettings;
 import com.nishiyu.enderframelib.client.media.WebVideos;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
-import com.nishiyu.enderframelib.core.css.CssParser;
 import com.nishiyu.enderframelib.core.dom.node.DomUtils;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.Bindings;
@@ -153,7 +152,8 @@ public class EnderFrameClientInit {
                 .withFontResolver(McFontResolver.INSTANCE));
 
         WebFontManager.installFontReader();
-        CssParser.fontFaceCallback = WebFontManager::extractAndRegisterFontFaces;
+        // @font-face の受け手は文脈の差し込み口（M6a-0。以前は CssParser の static の欄）
+        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withFontFaceRules(WebFontManager::extractAndRegisterFontFaces));
 
         // 組み込みテーマと jar に同梱した UI は MOD の資源（McResources。以前は :core の既定の解決にあった。M6a-3）
         com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withClientResourceFallback(

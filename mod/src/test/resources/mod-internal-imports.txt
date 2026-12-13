@@ -24,7 +24,6 @@ common.UiTimers | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要ら
 common.ViewHost | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 core.EngineContext | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 core.box.DomValues | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.css.CssParser | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 core.css.StyleSheet | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 core.diag.PipelineStage | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 core.diag.StageProfiler | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
