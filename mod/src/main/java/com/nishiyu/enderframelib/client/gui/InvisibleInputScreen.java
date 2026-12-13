@@ -10,7 +10,6 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceHitResolver;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionInput;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import net.minecraft.client.gui.GuiGraphics;
@@ -46,7 +45,7 @@ public class InvisibleInputScreen extends Screen {
         this.sessionId = sessionId;
         this.targetHit = targetHit;
         this.baseId = targetHit != null ? targetHit.baseId() : "";
-        this.multiline = targetHit != null && targetHit.node() != null && ElementTraits.isTextarea(targetHit.node().tag);
+        this.multiline = targetHit != null && targetHit.node() != null && targetHit.node().is(com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA);
         this.blockPos = blockPos;
     }
 
@@ -162,7 +161,7 @@ public class InvisibleInputScreen extends Screen {
         if (clicked == null) return true;
 
         HtmlNode n = clicked.node();
-        boolean isInput = n != null && ElementTraits.isTextControl(n);
+        boolean isInput = n != null && (n != null && n.definition().textEntry());
         if (isInput && clicked.baseId().equals(baseId)) {
             closeOnRelease = false;
         } else if (isInput) {
@@ -198,7 +197,7 @@ public class InvisibleInputScreen extends Screen {
     /** 別の入力欄がクリックされたとき。いまの値を確定して、そちらの入力画面へ移る。 */
     private void switchTo(SceneHit next) {
         String nextBase = next.baseId();
-        boolean nextMultiline = next.node() != null && ElementTraits.isTextarea(next.node().tag);
+        boolean nextMultiline = next.node() != null && next.node().is(com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA);
         String renderId = nextMultiline ? nextBase + "_textarea" : nextBase + "_input";
         session().onLogic(() -> {
             commit();

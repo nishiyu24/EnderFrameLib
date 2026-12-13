@@ -1,6 +1,8 @@
 package com.nishiyu.enderframelib.client.gui;
 
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
+import com.nishiyu.enderframelib.core.dom.element.ControlKind;
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
+import com.nishiyu.enderframelib.core.dom.element.ElementDefinition;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
 import com.nishiyu.enderframelib.api.event.UIEvents;
@@ -59,7 +61,7 @@ final class ScreenKeyboard {
         boolean hasActiveInput = session != null && !session.input().activeInputId().isEmpty();
         if (!hasActiveInput) return KeyboardMode.NAVIGATION;
         HtmlNode field = d.activeField();
-        return field != null && ElementTraits.isTextarea(field.tag) ? KeyboardMode.TEXTAREA_EDITING : KeyboardMode.SINGLE_LINE_INPUT;
+        return field != null && field.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA) ? KeyboardMode.TEXTAREA_EDITING : KeyboardMode.SINGLE_LINE_INPUT;
     }
 
 
@@ -188,7 +190,7 @@ final class ScreenKeyboard {
 
         if (keyCode == GLFW.GLFW_KEY_UP || keyCode == GLFW.GLFW_KEY_DOWN || keyCode == GLFW.GLFW_KEY_LEFT || keyCode == GLFW.GLFW_KEY_RIGHT) {
             HtmlNode node = d.inputFocus().focused();
-            if (node != null && "input".equalsIgnoreCase(node.tag) && "range".equalsIgnoreCase(node.getAttributeOr("type", ""))) {
+            if (node != null && node.definition().control() == ControlKind.RANGE) {
                 int dir = (keyCode == GLFW.GLFW_KEY_UP || keyCode == GLFW.GLFW_KEY_RIGHT) ? 1 : -1;
                 return adjustFocusedRangeSlider(node.key(), dir, onInputChanged);
             }
@@ -243,24 +245,23 @@ final class ScreenKeyboard {
         String baseId = node.key();
         d.setFocusedDomElement(baseId, true);
 
-        if ("input".equalsIgnoreCase(node.tag)) {
-            String inputType = node.getAttributeOr("type", "text").toLowerCase(Locale.ROOT);
-            if (!"checkbox".equals(inputType) && !"radio".equals(inputType) && !"range".equals(inputType) && !"color".equals(inputType)) {
-                if (screen != null) {
-                    SessionContext session = ClientWebManager.getSession(d.sessionId());
-                    HtmlNode vNode = session != null ? session.view().findNode(baseId) : null;
-                    String val = (vNode != null) ? vNode.getAttributeOr("value", "") : "";
-                    d.focusWebInput(screen, baseId, val);
-                    ClientWebManager.getOrCreateSession(d.sessionId()).view().edits().focus(baseId, true);
-                }
-            }
+        ControlKind control = node.definition().control();
+        // 文字を打ち込む input（チェック類・range・色の入力でない input。要素の定義。M9-3C）
+        boolean typed = control == ControlKind.TEXT || control == ControlKind.HIDDEN
+                || control == ControlKind.OTHER;
+        if (typed && screen != null) {
+            SessionContext session = ClientWebManager.getSession(d.sessionId());
+            HtmlNode vNode = session != null ? session.view().findNode(baseId) : null;
+            String val = (vNode != null) ? vNode.getAttributeOr("value", "") : "";
+            d.focusWebInput(screen, baseId, val);
+            ClientWebManager.getOrCreateSession(d.sessionId()).view().edits().focus(baseId, true);
         }
     }
 
     private boolean adjustFocusedRangeSlider(String focusedId, int dir, BiConsumer<String, String> onInputChanged) {
         SessionContext session = ClientWebManager.getSession(d.sessionId());
         HtmlNode node = session != null ? session.view().findNode(focusedId) : null;
-        if (node == null || !"input".equalsIgnoreCase(node.tag)) return false;
+        if (node == null || node.definition().role() != ElementRole.INPUT) return false;
 
         double min = 0, max = 100, step = 1, cur = 50;
         try { min = Double.parseDouble(node.getAttributeOr("min", "0")); } catch (Exception ignored) {}

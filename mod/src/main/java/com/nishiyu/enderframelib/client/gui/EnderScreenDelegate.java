@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.common.ElementInspector;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;

@@ -1,6 +1,9 @@
 package com.nishiyu.enderframelib.client.gui;
 
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
+import com.nishiyu.enderframelib.core.dom.element.ControlKind;
+import com.nishiyu.enderframelib.core.dom.element.StandardElements;
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
+import com.nishiyu.enderframelib.core.dom.element.ElementDefinition;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
 import com.nishiyu.enderframelib.core.text.font.OutlineFontFace;
@@ -14,7 +17,6 @@ import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionInput;
 import com.nishiyu.enderframelib.client.WebSceneContext;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.scene3d.Scene3DTags;
 import com.nishiyu.enderframelib.core.text.model.TextSelection;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -88,13 +90,7 @@ final class ScreenPointer implements SessionInput.Host {
     private static boolean capturesPress(SceneHit hit) {
         HtmlNode n = hit != null ? hit.node() : null;
         if (n == null) return false;
-        String tag = n.tag;
-        if (Scene3DTags.isScene(tag) || ElementTraits.isTextarea(tag) || ElementTraits.isSelect(tag)) return true;
-        if ("input".equalsIgnoreCase(tag)) {
-            String type = hit.layer().values().attr("type", "text").trim();
-            return !"checkbox".equalsIgnoreCase(type) && !"radio".equalsIgnoreCase(type);
-        }
-        return false;
+        return n.definition().capturesPress(); // 3D の場面・textarea・select・チェック類でない input（要素の定義。M9-3C）
     }
 
     private static boolean hasActionFor(HtmlNode node, int hostButton) {
@@ -122,9 +118,9 @@ final class ScreenPointer implements SessionInput.Host {
         int button = result.hostButton();
         String baseId = hit.baseId();
         HtmlNode hitNode = hit.node();
-        String tag = hitNode != null ? hitNode.tag : "";
+        ElementDefinition def = hitNode != null ? hitNode.definition() : StandardElements.GENERIC;
 
-        if (Scene3DTags.isScene(tag)) {
+        if (def.role() == ElementRole.SCENE) {
             d.unfocusWebInput();
             if (button == 2) {
                 WebSceneContext.getOrCreate(d.sessionId(), baseId).resetCamera();
@@ -135,14 +131,14 @@ final class ScreenPointer implements SessionInput.Host {
             return;
         }
 
-        if (ElementTraits.isTextarea(tag) && button == 0) {
+        if (def.role() == ElementRole.TEXTAREA && button == 0) {
             d.unfocusWebInput();
             session.view().edits().focus(baseId, false);
             d.focusWebTextarea(hit, hit.localX(), hit.localY());
             return;
         }
 
-        boolean isTextInput = "input".equalsIgnoreCase(tag) && ElementTraits.isTextControl(hitNode);
+        boolean isTextInput = def.control() == ControlKind.TEXT;
         if (isTextInput && button == 0) {
             session.view().edits().focus(baseId, false);
             String curVal = d.getInputValue(baseId);
@@ -164,14 +160,14 @@ final class ScreenPointer implements SessionInput.Host {
 
         HtmlNode domNode = session.view().findInteractiveNode(baseId);
         d.inputFocus().press(domNode);
-        boolean isSelectElement = ElementTraits.isSelect(tag) || (domNode != null && ElementTraits.isSelect(domNode.tag));
+        boolean isSelectElement = def.role() == ElementRole.SELECT || (domNode != null && domNode.is(ElementRole.SELECT));
         if (isSelectElement && button == 0) {
-            HtmlNode selectNode = domNode != null && ElementTraits.isSelect(domNode.tag) ? domNode : session.view().findNode(baseId);
+            HtmlNode selectNode = domNode != null && domNode.is(ElementRole.SELECT) ? domNode : session.view().findNode(baseId);
             d.select().open(selectNode);
             return;
         }
 
-        if ("input".equalsIgnoreCase(tag) && "range".equalsIgnoreCase(hit.layer().values().attr("type", "")) && button == 0) {
+        if (def.control() == ControlKind.RANGE && button == 0) {
             HtmlNode updated = session.view().findNode(baseId);
             if (updated != null && updated.hasAttribute("value")) {
                 String val = updated.getAttribute("value");
@@ -190,12 +186,12 @@ final class ScreenPointer implements SessionInput.Host {
     @Override
     public boolean scrollHandled(SceneHit hit, double scrollY) {
         if (hit == null || hit.node() == null) return false;
-        String tag = hit.node().tag;
-        if (Scene3DTags.isScene(tag)) {
+        ElementDefinition def = hit.node().definition();
+        if (def.role() == ElementRole.SCENE) {
             WebSceneContext.getOrCreate(d.sessionId(), hit.baseId()).addZoom((float) (scrollY * 0.12));
             return true;
         }
-        if (ElementTraits.isTextarea(tag)) {
+        if (def.role() == ElementRole.TEXTAREA) {
             return true; // textarea の上のホイールは画面へ流さない（以前の行のスクロールの欄は描画が読んでいなかったので消した。M4-3a）
         }
         return false;
@@ -271,8 +267,7 @@ final class ScreenPointer implements SessionInput.Host {
             if (session != null && !session.view().activePressedId().isEmpty()) {
                 String baseId = session.view().activePressedId();
                 HtmlNode updated = session.view().findNode(baseId);
-                if (updated != null && "input".equalsIgnoreCase(updated.tag)
-                        && "range".equalsIgnoreCase(updated.getAttributeOr("type", ""))
+                if (updated != null && updated.definition().control() == ControlKind.RANGE
                         && updated.hasAttribute("value")) {
                     String val = updated.getAttribute("value");
                     if (d.state() != null) d.state().notifyElementModelChanged(baseId, val);

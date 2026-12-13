@@ -7,7 +7,6 @@ import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SurfaceHit;
 import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceHitResolver;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import net.minecraft.client.Minecraft;
@@ -130,10 +129,10 @@ public final class WorldSurfaceInput {
             if (isMouseJustPressed) {
                 SceneHit clickedHit = handleClick(sessionId, hit.pixelX(), hit.pixelY(), pressedButton);
                 HtmlNode clickedNode = clickedHit != null ? clickedHit.node() : null;
-                if (clickedNode != null && ElementTraits.isTextControl(clickedNode)) {
+                if (clickedNode != null && (clickedNode != null && clickedNode.definition().textEntry())) {
                     SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
                     String baseId = clickedHit.baseId();
-                    String renderId = ElementTraits.isTextarea(clickedNode.tag) ? baseId + "_textarea" : baseId + "_input";
+                    String renderId = clickedNode.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA) ? baseId + "_textarea" : baseId + "_input";
                     session.onLogic(() -> session.input().activateInput(renderId, baseId)); // 入力の状態は論理のスレッド（M3f-9b）
                     openInputScreen(sessionId, clickedHit, hit.masterPos());
                 } else {
@@ -154,7 +153,7 @@ public final class WorldSurfaceInput {
     }
 
     public static void openInputScreen(String sessionId, SceneHit clickedHit, BlockPos pos) {
-        if (clickedHit != null && clickedHit.node() != null && ElementTraits.isTextControl(clickedHit.node())) {
+        if (clickedHit != null && clickedHit.node() != null && (clickedHit.node() != null && clickedHit.node().definition().textEntry())) {
             Minecraft.getInstance().setScreen(new InvisibleInputScreen(sessionId, clickedHit, pos));
         }
     }

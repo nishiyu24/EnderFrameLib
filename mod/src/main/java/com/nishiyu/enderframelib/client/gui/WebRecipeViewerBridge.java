@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.client.gui.AbstractEnderContainerScreen;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneQuery;
@@ -140,7 +139,7 @@ public class WebRecipeViewerBridge {
     private static List<String> ingredientSpecs(SceneHit hit, HtmlNode domNode) {
         List<String> out = new ArrayList<>();
         HtmlNode hitNode = hit.node();
-        if (hitNode != null && ElementTraits.isImage(hitNode.tag)) {
+        if (hitNode != null && hitNode.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.IMG)) {
             String src = hit.layer().values().attr("src", "");
             if (src.startsWith("item:") || src.startsWith("fluid:")) out.add(src);
         }

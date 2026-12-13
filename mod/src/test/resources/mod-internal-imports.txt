@@ -31,8 +31,11 @@ core.dom.Bindings | 5 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の
 core.dom.DeclarativeBindings | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.dom.InteractionState | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.dom.TemplateDeps | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.element.ControlKind | 2 | M9-3C で ElementTraits（7 ファイル）から移した要素の定義の読み。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.element.ElementDefinition | 3 | M9-3C で ElementTraits（7 ファイル）から移した要素の定義の読み。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.element.ElementRole | 6 | M9-3C で ElementTraits（7 ファイル）から移した要素の定義の読み。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.element.StandardElements | 2 | M9-3C で ElementTraits（7 ファイル）から移した要素の定義の読み。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.dom.node.DomUtils | 4 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.node.ElementTraits | 7 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.dom.node.EventForwardDeclaration | 3 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.dom.node.HtmlDocument | 6 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.dom.node.HtmlElement | 2 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
@@ -85,7 +88,7 @@ core.paint.scene.Transform2D | 1 | M6a-2 の棚卸し。M9 で形が変わる層
 core.raster.Pixmap | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 core.raster.svg.SvgImage | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 core.raster.svg.SvgSources | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.scene3d.Scene3DTags | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+core.scene3d.Scene3DTags | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 core.text.font.FontFaceRules | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 core.text.font.LoadedFace | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 core.text.font.OutlineFontFace | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める

@@ -1,12 +1,14 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
+import com.nishiyu.enderframelib.core.dom.element.StandardElements;
+import com.nishiyu.enderframelib.core.dom.element.ElementDefinition;
 import com.nishiyu.enderframelib.common.InputSessionState;
 import net.neoforged.neoforge.client.event.InputEvent;
 import java.util.concurrent.atomic.AtomicInteger;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.event.Event;
 import com.nishiyu.enderframelib.core.box.DomValues;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.EventForwardDeclaration;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
@@ -146,9 +148,9 @@ public class ClientScreenInteractionManager {
 
         if (enableDefaultUiSounds) {
             HtmlNode n = hit.node();
-            String tag = n != null ? n.tag : "";
-            boolean isToggle = "input".equalsIgnoreCase(tag) && ("checkbox".equalsIgnoreCase(values.attr("type")) || "radio".equalsIgnoreCase(values.attr("type")));
-            boolean isInteractive = ElementTraits.isButton(tag) || isToggle || ElementTraits.isSelect(tag) || values.has("onclick");
+            ElementDefinition def = n != null ? n.definition() : StandardElements.GENERIC;
+            boolean isInteractive = def.role() == ElementRole.BUTTON || def.checkable() || def.role() == ElementRole.SELECT
+                    || values.has("onclick");
             if (isInteractive) {
                 float p = pitch;
                 playUiSound(() -> SoundEvents.UI_BUTTON_CLICK.value(), p);
@@ -286,7 +288,7 @@ public class ClientScreenInteractionManager {
             SessionInput.PressResult result = session.input().press(pixelX, pixelY, button, SessionInput.Host.NONE);
             if (result == null) return null;
             if (!result.consumed() && result.hit() != null && result.hit().node() != null
-                    && ElementTraits.isSelect(result.hit().node().tag) && noScreen) {
+                    && result.hit().node().is(com.nishiyu.enderframelib.core.dom.element.ElementRole.SELECT) && noScreen) {
                 cycleSelectOption(sessionId, result.hit().baseId());
             }
             return result.hit();
