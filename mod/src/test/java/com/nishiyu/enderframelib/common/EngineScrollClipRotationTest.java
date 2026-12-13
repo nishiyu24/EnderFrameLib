@@ -27,7 +27,7 @@ public class EngineScrollClipRotationTest {
     private static final Transforms.Context CTX = new Transforms.Context(100, 100, 800, 600, 16, 16);
 
     private static float rot(String transform) {
-        return Transforms.toTrs(Transforms.parse(transform, CTX))[4];
+        return Transforms.toTrs(Transforms.compose(null, null, null, transform, CTX))[4];
     }
 
     @Test
