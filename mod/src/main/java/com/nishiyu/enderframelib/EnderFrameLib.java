@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib;
 
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
-import com.nishiyu.enderframelib.common.EnderFrameBuiltInConfig;
+import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.network.EnderFrameNetwork;
 import com.nishiyu.enderframelib.server.EnderFrameCommands;

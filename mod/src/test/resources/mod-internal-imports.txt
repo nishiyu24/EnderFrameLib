@@ -4,10 +4,10 @@
 # M6a-5（リポジトリの切り出し）の前に core.paint・core.dom の行を 0 にする。
 common.CanvasSurface | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 common.Document | 9 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.DocumentLoader | 6 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.DocumentLoader | 8 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 common.ElementInspector | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.EnderFrameBuiltInConfig | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 common.EngineView | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.FidelityDumpPage | 1 | M6a-3 で MOD へ移した開発キットの書き出しが同梱する比較のページ（エンジンの道具）。公開 API にするか書き出しから外すかは M6f で決める
 common.FrameRender | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 common.InputFocus | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 common.InputSessionState | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
@@ -22,7 +22,6 @@ common.UiPubSub | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要ら
 common.UiStateStore | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 common.UiTimers | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 common.ViewHost | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.WebDevKitExporter | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 core.EngineContext | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 core.box.DomValues | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 core.css.CssParser | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める

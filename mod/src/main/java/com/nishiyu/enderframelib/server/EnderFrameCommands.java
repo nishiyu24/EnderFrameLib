@@ -8,7 +8,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
-import com.nishiyu.enderframelib.common.WebDevKitExporter;
+import com.nishiyu.enderframelib.devkit.WebDevKitExporter;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.network.WebSyncS2CPacket;
 import com.nishiyu.enderframelib.network.ServerPacketSender;

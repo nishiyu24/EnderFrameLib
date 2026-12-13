@@ -328,7 +328,10 @@ public class ClientScreenInteractionManager {
     public static boolean handleScroll(String sessionId, double pixelX, double pixelY, double deltaX, double deltaY) {
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null) return false;
-        return session.answer(() -> session.input().scroll(pixelX, pixelY, deltaX, deltaY, false, false, false, SessionInput.Host.NONE),
+        return session.answer(() -> {
+                    session.input().scrolling().wheelStep(com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig.scrollSensitivity);
+                    return session.input().scroll(pixelX, pixelY, deltaX, deltaY, false, false, false, SessionInput.Host.NONE);
+                },
                 () -> session.frame() != null && session.frame().hit(pixelX, pixelY) != null);
     }
 

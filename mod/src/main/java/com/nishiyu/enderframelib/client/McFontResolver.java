@@ -91,6 +91,6 @@ public final class McFontResolver implements FontResolver {
      */
     private static final class FontStyleHolder {
         static final FontStyle NATURAL =
-                new FontStyle(BitmapFontFace.MC_UNITS_PER_EM, false, false, 0f);
+                new FontStyle(BitmapFontFace.DEFAULT_UNITS_PER_EM, false, false, 0f);
     }
 }

@@ -57,4 +57,21 @@ public final class McHostElements implements ElementProvider {
     public Set<String> voidElements() {
         return Set.of("mc-fluid", "mc-entity", "mc-scene", "mc-slot", "mc-slot-grid", "mc-inventory", "mc-bar");
     }
+
+    /** {@code mc-*} の要素の既定のスタイルとチャットの色の変数（利用者の層。以前は :core の ua.css にあった。計画書 M6a-3）。 */
+    @Override
+    public String styleSheet() {
+        return STYLE_SHEET;
+    }
+
+    private static final String STYLE_SHEET = readStyleSheet();
+
+    private static String readStyleSheet() {
+        try (java.io.InputStream is = McHostElements.class.getResourceAsStream("/assets/enderframelib/css/minecraft.css")) {
+            if (is == null) throw new IllegalStateException("minecraft.css が MOD の資源に無い");
+            return new String(is.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
 }

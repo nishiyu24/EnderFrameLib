@@ -85,9 +85,9 @@ class ModHealthRatchetTest {
      * {@code ModStaticStateRatchetTest} の表）。切り替えを読まなくなったら外す。
      */
     static final Set<String> PROCESS_SWITCH_HOLDERS = Set.of(
-            "api/EnderFrameAPI.java", "api/EnderFrameClientAPI.java", "client/ClientLogicThreads.java",
+            "api/EnderFrameAPI.java", "api/EnderFrameClientAPI.java", "api/config/EnderConfigManager.java", "client/ClientLogicThreads.java",
             "client/ClientScreenInteractionManager.java", "client/WebFontManager.java", "client/gui/WorldSurfaceInput.java",
-            "client/media/MediaSettings.java", "client/media/WebVideos.java", "gametest/WebScreenGameTest.java",
+            "client/media/MediaSettings.java", "client/media/WebVideos.java", "config/EnderFrameBuiltInConfig.java", "gametest/WebScreenGameTest.java",
             "network/OpenUiS2CPacket.java", "network/StateDeltaS2CPacket.java", "server/ServerTargetSyncHandler.java",
             "server/WebSessionManager.java", "server/display/FloatingScreens.java");
 

@@ -326,6 +326,8 @@ final class ScreenPointer implements SessionInput.Host {
     boolean handleMouseScrolled(double webX, double webY, double scrollX, double scrollY, int modifiers) {
         SessionContext session = ClientWebManager.getSession(d.sessionId());
         if (session == null) return false;
+        // ホイールの 1 目盛りの量は利用者の設定（Scroll Speed Multiplier）。:core は設定を読まない（M6a-3）
+        session.input().scrolling().wheelStep(com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig.scrollSensitivity);
         return session.input().scroll(webX, webY, scrollX, scrollY, (modifiers & org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL) != 0,
                 (modifiers & org.lwjgl.glfw.GLFW.GLFW_MOD_SHIFT) != 0, (modifiers & org.lwjgl.glfw.GLFW.GLFW_MOD_ALT) != 0, this);
     }

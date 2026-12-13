@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.common;
+package com.nishiyu.enderframelib.config;
 
 import com.nishiyu.enderframelib.api.config.ConfigEntry;
 import com.nishiyu.enderframelib.api.config.EnderConfig;

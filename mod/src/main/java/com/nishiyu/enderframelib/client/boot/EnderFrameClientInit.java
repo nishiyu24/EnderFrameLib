@@ -19,7 +19,7 @@ import com.nishiyu.enderframelib.core.raster.svg.SvgSources;
 import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
 import com.nishiyu.enderframelib.client.WebFontManager;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
-import com.nishiyu.enderframelib.common.EnderFrameBuiltInConfig;
+import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.client.media.ClientImageRegistry;
 import com.nishiyu.enderframelib.client.media.MediaSettings;
 import com.nishiyu.enderframelib.client.media.WebVideos;
@@ -155,14 +155,16 @@ public class EnderFrameClientInit {
         WebFontManager.installFontReader();
         CssParser.fontFaceCallback = WebFontManager::extractAndRegisterFontFaces;
 
-        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withClientResourceFallback(path -> {
-            ResourceLocation loc = ResourceLocation.tryParse(path);
-            if (loc == null) {
-                EnderFrameLib.LOGGER.warn("Not a valid resource location, ignoring include: {}", path);
-                return "";
-            }
-            return AbstractEnderScreen.findHtmlResource(loc).orElse("");
-        }));
+        // 組み込みテーマと jar に同梱した UI は MOD の資源（McResources。以前は :core の既定の解決にあった。M6a-3）
+        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withClientResourceFallback(
+                com.nishiyu.enderframelib.resource.McResources.around(path -> {
+                    ResourceLocation loc = ResourceLocation.tryParse(path);
+                    if (loc == null) {
+                        EnderFrameLib.LOGGER.warn("Not a valid resource location, ignoring include: {}", path);
+                        return "";
+                    }
+                    return AbstractEnderScreen.findHtmlResource(loc).orElse("");
+                }, true)));
 
         com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withI18nResolver(ClientLocalEnvProvider::translateKey));
         com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withI18nFormatter(ClientLocalEnvProvider::translateKey));

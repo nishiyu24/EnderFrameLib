@@ -83,7 +83,10 @@ public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Ma
         LOADED_UIS.clear();
         LOADED_UIS.putAll(prepared);
         // common層のUiDocumentCompilerにデータパックリソースの解決処理を注入する
-        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withDatapackResourceFallback(EnderFrameDataPackManager::getHtml));
+        // 組み込みテーマと jar に同梱した UI は MOD の資源（McResources。以前は :core の既定の解決にあった。M6a-3）
+        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withDatapackResourceFallback(
+                com.nishiyu.enderframelib.resource.McResources.around(EnderFrameDataPackManager::getHtml,
+                        !net.neoforged.fml.loading.FMLEnvironment.dist.isClient())));
         EnderFrameLib.LOGGER.info("Loaded {} EnderFrame UI entries from datapacks.", entryCount());
     }
 

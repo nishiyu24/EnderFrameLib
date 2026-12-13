@@ -259,7 +259,16 @@ public class WebFontManager {
     }
 
     static boolean prefersMinecraftFont(String fontFamily) {
-        return FontFaceRules.prefersMinecraftFont(fontFamily, REGISTERED_FACES::containsKey);
+        return FontFaceRules.prefersHostFont(fontFamily, WebFontManager::isMinecraftFamily);
+    }
+
+    /** Minecraft の書体を表す {@code font-family} の名前（小文字）。これらはビットマップの書体で描く（以前は :core の FontFaceRules にあった。M6a-3）。 */
+    private static final java.util.Set<String> MINECRAFT_FAMILIES = java.util.Set.of(
+            "minecraft:default", "minecraft:uniform", "minecraft:alt", "pixel", "uniform", "alt", "enchant", "minecraft");
+
+    /** Minecraft の書体の名前か: 既知の名前・{@code @font-face} で Minecraft の書体として登録した名前・資源の場所（{@code ns:path}）の形。 */
+    static boolean isMinecraftFamily(String lower) {
+        return MINECRAFT_FAMILIES.contains(lower) || REGISTERED_FACES.containsKey(lower) || lower.contains(":");
     }
 
     /** 測定と描画が使う書体の解決（{@link McFontResolver}）。 */
