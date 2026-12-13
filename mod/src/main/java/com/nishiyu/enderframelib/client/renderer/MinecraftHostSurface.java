@@ -375,7 +375,7 @@ public final class MinecraftHostSurface {
         if (buffer instanceof MultiBufferSource.BufferSource bs) bs.endBatch();
     }
 
-    /** 共有テクスチャ（事前乗算・下端が先頭）を、面の左上を原点とする {@code w × h} の板に貼る。 */
+    /** 共有テクスチャ（事前乗算・行は上から）を、面の左上を原点とする {@code w × h} の板に貼る。 */
     private static void drawTexture(Surface surface, Matrix4f pose, int w, int h, boolean world) {
         GlRenderBackend backend = surface.backend;
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
@@ -390,11 +390,11 @@ public final class MinecraftHostSurface {
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.disableCull();
         BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        // テクスチャは下端が先頭なので、上の辺ほど v が大きい
-        builder.addVertex(pose, 0f, h, 0f).setUv(0f, 0f).setColor(-1);
-        builder.addVertex(pose, w, h, 0f).setUv(1f, 0f).setColor(-1);
-        builder.addVertex(pose, w, 0f, 0f).setUv(1f, 1f).setColor(-1);
-        builder.addVertex(pose, 0f, 0f, 0f).setUv(0f, 1f).setColor(-1);
+        // テクスチャの行は上から（v = 0 が上の辺。描画コアの GL も行を上から持つ）
+        builder.addVertex(pose, 0f, h, 0f).setUv(0f, 1f).setColor(-1);
+        builder.addVertex(pose, w, h, 0f).setUv(1f, 1f).setColor(-1);
+        builder.addVertex(pose, w, 0f, 0f).setUv(1f, 0f).setColor(-1);
+        builder.addVertex(pose, 0f, 0f, 0f).setUv(0f, 0f).setColor(-1);
         MeshData mesh = builder.build();
         if (mesh != null) BufferUploader.drawWithShader(mesh);
         if (world && MIPMAPS) restoreNearest(tex);
