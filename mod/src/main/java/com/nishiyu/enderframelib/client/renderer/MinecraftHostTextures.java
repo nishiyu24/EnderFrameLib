@@ -107,6 +107,7 @@ final class MinecraftHostTextures implements HostTextures {
 
     /** 中身の種類。Minecraft が描くものでなければ null。 */
     static String kindOf(PaintItem el) {
+        if (!HostContent.asksHost(el)) return null; // 入力欄・選択欄の文字（欄の並べ方）はコアが描く（HostContent#asksHost）
         return kindOf(el.type(), el.text(), HostContent.fontFamilyOf(el), el.events());
     }
 
@@ -127,10 +128,9 @@ final class MinecraftHostTextures implements HostTextures {
             if (src.startsWith("player:")) return "player";
             return null;
         }
-        // 入力欄・選択欄の文字は欄の内側の余白とキャレットの計算（TextFieldOverlay）がコアの輪郭の書体を前提にするので、コアに任せる
-        if (src == null || src.isEmpty() || t == ElementType.INPUT || t == ElementType.SELECT) return null;
-        ElementType.RasterRoute route = t.rasterRoute();
-        if (route != ElementType.RasterRoute.TEXT_ALWAYS && route != ElementType.RasterRoute.TEXT_IF_ANY) return null;
+        // 入力欄・選択欄の文字は欄の内側の余白とキャレットの計算（TextFieldOverlay）がコアの輪郭の書体を前提にするので、コアがホストに聞かない
+        // （HostContent#asksHost が欄の並べ方の文字を除く）
+        if (src == null || src.isEmpty() || t.rasterRoute() != ElementType.RasterRoute.TEXT_IF_ANY) return null;
         return McFontResolver.INSTANCE.resolve(family) instanceof BitmapFontFace ? "text" : null;
     }
 

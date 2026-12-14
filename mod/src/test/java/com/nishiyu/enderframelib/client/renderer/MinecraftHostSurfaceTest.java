@@ -67,8 +67,8 @@ class MinecraftHostSurfaceTest {
         assertEquals("text", MinecraftHostTextures.kindOf(pixel), "Minecraft の書体の文字");
         TestItem outline = list.stream().filter(i -> "Outline".equals(i.text())).findFirst().orElseThrow();
         assertNull(MinecraftHostTextures.kindOf(outline), "システムの書体の文字はコアが描く");
-        TestItem input = first(list, ElementType.INPUT);
-        assertNull(MinecraftHostTextures.kindOf(input), "入力欄はキャレットの計算と同じ輪郭の書体でコアが描く");
+        TestItem input = list.stream().filter(i -> "typed".equals(i.text())).findFirst().orElseThrow();
+        assertNull(MinecraftHostTextures.kindOf(input), "入力欄（欄の並べ方の文字）はキャレットの計算と同じ輪郭の書体でコアが描く");
         list.stream().filter(i -> i.type() == ElementType.RECT && (i.text() == null || i.text().isEmpty()))
                 .forEach(i -> assertNull(MinecraftHostTextures.kindOf(i), "中身の無い箱"));
     }

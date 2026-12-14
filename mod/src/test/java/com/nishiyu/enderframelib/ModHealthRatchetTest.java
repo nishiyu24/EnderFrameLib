@@ -189,7 +189,7 @@ class ModHealthRatchetTest {
     @Test
     void noElementTypeCaseLabels() throws IOException {
         List<String> offenders = new ArrayList<>();
-        List<String> labels = List.of("CANVAS", "VIDEO", "CHECKBOX", "CIRCLE_BORDER", "ROUNDED_BORDER");
+        List<String> labels = List.of("CANVAS", "VIDEO", "CIRCLE_BORDER", "ROUNDED_BORDER");
         for (Path p : RatchetSupport.javaFiles(MOD_MAIN)) {
             List<String> lines = Files.readAllLines(p);
             for (int i = 0; i < lines.size(); i++) {

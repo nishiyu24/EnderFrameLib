@@ -237,7 +237,7 @@ public class InteractionPipelineTest {
         assertTrue(elements.size() >= 50, "showcase.html の TestItem 群（200個以上）が正常に生成されること: 実際=" + elements.size());
         assertTrue(elements.stream().anyMatch(e -> e.id() != null && e.id().contains("header_panel")), "ヘッダーパネルが生成されていること");
         assertTrue(elements.stream().anyMatch(e -> e.text() != null && e.text().contains("EnderFrameLib")), "タイトルテキストが生成されていること");
-        assertTrue(elements.stream().anyMatch(e -> "test_input".equals(e.id()) || e.type() == ElementType.INPUT), "入力フィールドが生成されていること");
+        assertTrue(elements.stream().anyMatch(e -> "test_input".equals(e.id()) || e.isPart("_input")), "入力フィールドが生成されていること");
 
         // Web標準機能の検証
         assertNotNull(doc.root.querySelector(".web-grid"), "CSS Gridコンテナ要素が存在すること");
