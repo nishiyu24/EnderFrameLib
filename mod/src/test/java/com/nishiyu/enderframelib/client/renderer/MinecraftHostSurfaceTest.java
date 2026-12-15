@@ -124,6 +124,8 @@ class MinecraftHostSurfaceTest {
         assertEquals("Tip", tooltipOf("<div id=t data-tooltip='Tip' style='width:20px;height:20px;background:#f00'></div>"));
         assertNull(tooltipOf("<div id=t title='false' style='width:20px;height:20px;background:#f00'></div>"));
         assertNull(tooltipOf("<div id=t style='width:20px;height:20px;background:#f00'></div>"));
+        // title は要素の属性の写しから読む（描く部品の無い透明な要素でも出る。M9-3B ②）
+        assertEquals("Bare", tooltipOf("<div id=t title='Bare' style='width:20px;height:20px'></div>"));
     }
 
     private static String tooltipOf(String body) {
