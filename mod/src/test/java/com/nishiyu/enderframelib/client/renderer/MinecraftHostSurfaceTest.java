@@ -102,7 +102,7 @@ class MinecraftHostSurfaceTest {
         com.nishiyu.enderframelib.common.Document doc = parser.parseDocument(
                 "<style>#b{width:20px;height:20px;background:#ff0000}#b:hover{background:#00ff00}</style><div id='b'></div>", "", 200, 100);
         com.nishiyu.enderframelib.core.dom.InteractionState state = new com.nishiyu.enderframelib.core.dom.InteractionState();
-        var scroll = new com.nishiyu.enderframelib.core.layout.model.ScrollState();
+        var scroll = new com.nishiyu.enderframelib.common.ScrollState();
         parser.layoutDocument(doc, 200, 100, java.util.Map.of(), scroll, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK, state);
         state.setHoveredNode(doc.root.getElementById("b"));
         List<TestItem> hovered = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 200, 100, java.util.Map.of(), scroll,

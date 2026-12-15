@@ -13,6 +13,7 @@ common.InputFocus | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要�
 common.InputSessionState | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 common.LocalEnvironment | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 common.LogicLoop | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+common.ScrollState | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める（M9-3D で core.layout.model から common へ移した）
 common.SelectController | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 common.TextEditController | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 common.TextEditing | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
@@ -48,7 +49,6 @@ core.kernel.Clock | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要�
 core.layout.LayoutTaskPool | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 core.layout.model.IntrinsicSizeResolver | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 core.layout.model.LayoutMetrics | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.layout.model.ScrollState | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 core.media.MediaControls | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 core.media.UnsupportedVideoException | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
 core.media.VideoFeed | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
