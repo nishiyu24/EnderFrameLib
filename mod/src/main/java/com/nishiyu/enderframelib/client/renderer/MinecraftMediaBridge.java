@@ -28,7 +28,8 @@ import com.nishiyu.enderframelib.client.Canvas2DContext;
 
 /**
  * 描画コアの {@link ImageProvider} の Minecraft 版。画像（ネットワーク・リソースパックのテクスチャ）と動画を、
- * コアが読める画素（{@link Pixmap}）にして渡す。{@code raster:}・{@code data:}・SVG は標準の解決に任せる。
+ * コアが読める画素（{@link Pixmap}）にして渡す。{@code data:}・SVG は標準の解決に任せる（エンジンが描いた SVG の画素と枠画像の切り出しは
+ * 描画器が項目の中身の型から解き、ここへ来ない。M9-3B ②）。
  *
  * <p>動画は、再生の維持（音声の位置・{@code keepAlive}）とフレームの更新をここで行い、
  * 届いたフレームを同じ {@code Pixmap} に書き込んで返す（GPU 側は中身の更新を検知して上げ直す）。
@@ -68,7 +69,7 @@ final class MinecraftMediaBridge implements ImageProvider {
     public Image load(String src, int boxW, int boxH) {
         if (src == null || src.isEmpty()) return null;
         if (src.startsWith("http://") || src.startsWith("https://")) return web(src);
-        if (src.startsWith("raster:") || src.startsWith("data:")) return ImageProvider.standard().load(src, boxW, boxH);
+        if (src.startsWith("data:")) return ImageProvider.standard().load(src, boxW, boxH);
         if (src.startsWith("effect:")) return effect(src);
         return resource(src);
     }
