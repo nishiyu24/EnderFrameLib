@@ -1,8 +1,8 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.core.paint.model.CanvasContent;
 import org.junit.jupiter.api.Test;
 
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -78,16 +78,16 @@ class Canvas2DContextTest {
     void adoptSizeFollowsAttributesAndClearsOnChange() {
         Canvas2DContext c = new Canvas2DContext();
         c.fillRect(2, 2, 4, 4, 0xFFFF0000);   // まだレイアウトから大きさを受ける前に描いた内容
-        c.adoptSize(Map.of("canvas-width", "64", "canvas-height", "32"));
+        c.adoptSize(new CanvasContent(64, 32));
         assertEquals(64, c.width());
         assertEquals(32, c.height());
         assertEquals(0xFFFF0000, px(c, 3, 3), "最初の採用では内容を左上へ残す");
-        c.adoptSize(Map.of("canvas-width", "64", "canvas-height", "32"));
+        c.adoptSize(new CanvasContent(64, 32));
         assertEquals(0xFFFF0000, px(c, 3, 3), "同じ大きさなら消えない");
-        c.adoptSize(Map.of("canvas-width", "10", "canvas-height", "10"));
+        c.adoptSize(new CanvasContent(10, 10));
         assertEquals(10, c.width());
         assertEquals(0, px(c, 3, 3), "属性が変わると仕様どおり内容は消える");
-        c.adoptSize(Map.of("canvas-width", "", "canvas-height", "oops"));
+        c.adoptSize(CanvasContent.of(Float.NaN, Float.NaN)); // 読めない属性は箱の組み立てで既定の大きさ
         assertEquals(300, c.width());
         assertEquals(150, c.height());
     }

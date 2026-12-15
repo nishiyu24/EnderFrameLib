@@ -3,6 +3,8 @@ package com.nishiyu.enderframelib.client.renderer;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
+import com.nishiyu.enderframelib.core.paint.model.CanvasContent;
+import com.nishiyu.enderframelib.core.paint.model.VideoContent;
 import com.nishiyu.enderframelib.client.media.MediaSettings;
 import com.nishiyu.enderframelib.client.media.WebImages;
 import com.nishiyu.enderframelib.client.media.WebVideo;
@@ -213,7 +215,7 @@ final class MinecraftMediaBridge implements ImageProvider {
         String session = sessionId.isEmpty() ? "unknown" : sessionId;
         Canvas2DContext ctx = Canvas2DContext.get(session, el.baseId());
         if (ctx == null) return null;
-        ctx.adoptSize(el.events());
+        if (el.content() instanceof CanvasContent size) ctx.adoptSize(size);
         return canvasImage(ctx, canvasMods);
     }
 
@@ -245,9 +247,8 @@ final class MinecraftMediaBridge implements ImageProvider {
         WebVideo video = WebVideos.get(src);
         if (video == null) return null;
         if (video.isUnsupported()) return unsupportedVideo.at(boxW, boxH); // 取得できたが、この OS で解けない形式
-        Map<String, String> events = el.events();
-        video.applyMediaAttributes(events != null && events.containsKey("media-loop"),
-                events != null && events.containsKey("media-muted"));
+        VideoContent media = el.content() instanceof VideoContent v ? v : VideoContent.PLAIN;
+        video.applyMediaAttributes(media.loop(), media.muted());
         video.applyControls(WebVideos.controlsOf(sessionId)); // 要素の再生の操作（M6i ⑤）
         if (audio2D) video.keepAlive2D(sessionId);
         else if (playAudio) video.keepAlive(audioPos, sessionId);

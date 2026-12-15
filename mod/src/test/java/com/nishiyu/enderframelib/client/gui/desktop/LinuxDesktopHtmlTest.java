@@ -249,7 +249,6 @@ public class LinuxDesktopHtmlTest {
                 .findFirst()
                 .orElse(null);
         assertNotNull(phItem, "test-input の placeholder 要素が存在すること");
-        assertNotNull(phItem.events(), "placeholder の events が存在すること");
         assertTrue(phItem.pointerEventsNone(), "placeholder はクリックを透過するため pointer-events: none であること");
     }
 }

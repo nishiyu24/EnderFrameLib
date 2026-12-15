@@ -114,8 +114,10 @@ public class LinuxDesktopScreenInputTest {
         assertTrue(menuOpen());
 
         // メニューの外、ドック上の Notes を押す。閉じるだけで、エディタは起動しないこと
+        // 項目は属性を持たない（M9-3B ②）。onclick の要素を DOM で引き、その節の部品の項目を探す
+        String notesKey = session.view().document().root.querySelector("[onclick='win:toggle:editor']").key();
         TestItem notes = com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(framed(session))).stream()
-                .filter(i -> i.events() != null && "win:toggle:editor".equals(i.events().get("onclick")))
+                .filter(i -> i.type() != com.nishiyu.enderframelib.core.paint.model.ElementType.NODE && notesKey.equals(i.baseId()))
                 .findFirst().orElse(null);
         assertNotNull(notes, "ドックの Notes が描画されていること");
         // ドックの translate(-50%, 0) は要素本体（id が一致する NODE）が持つ

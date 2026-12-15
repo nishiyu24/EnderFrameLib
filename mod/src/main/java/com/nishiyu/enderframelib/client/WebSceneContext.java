@@ -170,19 +170,25 @@ public class WebSceneContext {
         return this;
     }
 
-    public void syncFromHtmlAttributes(Map<String, String> events) {
-        if (events == null) return;
-        if (events.containsKey("data-slice-y")) {
+    /**
+     * 要素の属性の写し（エンジンが項目に載せたホストの場面の中身。M9-3B ②）から場面の指定を読む: {@code slice-y}（無ければ {@code data-slice-y}）・
+     * {@code auto-rotate}・{@code data-blocks}。属性の名前と意味は MOD だけが知る（エンジンは読まない）。
+     */
+    public void syncFromHtmlAttributes(HostSceneContent scene) {
+        if (scene == null) return;
+        String slice = scene.attribute("slice-y") != null ? scene.attribute("slice-y") : scene.attribute("data-slice-y");
+        if (slice != null) {
             try {
-                this.maxVisibleY = Integer.parseInt(events.get("data-slice-y").trim());
+                this.maxVisibleY = Integer.parseInt(slice.trim());
             } catch (NumberFormatException ignored) {
                 this.maxVisibleY = Integer.MAX_VALUE;
             }
         }
-        if (events.containsKey("data-auto-rotate")) {
-            this.autoRotate = "true".equalsIgnoreCase(events.get("data-auto-rotate").trim());
+        String rotate = scene.attribute("auto-rotate");
+        if (rotate != null) {
+            this.autoRotate = "true".equalsIgnoreCase(rotate.trim());
         }
-        String spec = events.get("data-blocks");
+        String spec = scene.attribute("data-blocks");
         if (spec != null && !spec.isEmpty() && !spec.equals(lastParsedSpec)) {
             lastParsedSpec = spec;
             blocks.clear();
@@ -210,8 +216,8 @@ public class WebSceneContext {
      * 箱（左上が原点の {@code w × h} CSS px）へ、ブロックの構造を描く。描く先は面の項目のテクスチャ
      * （{@link MinecraftHostTextures}）で、箱の外は描かれない。不透明度と角丸はコアが貼るときに掛ける。
      */
-    public void render(Map<String, String> events, PoseStack poseStack, MultiBufferSource buffer, float w, float h) {
-        syncFromHtmlAttributes(events);
+    public void render(HostSceneContent scene, PoseStack poseStack, MultiBufferSource buffer, float w, float h) {
+        syncFromHtmlAttributes(scene);
         if (blocks.isEmpty()) return;
 
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;

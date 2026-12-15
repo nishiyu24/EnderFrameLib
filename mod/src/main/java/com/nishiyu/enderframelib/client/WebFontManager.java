@@ -276,12 +276,6 @@ public class WebFontManager {
         return McFontResolver.INSTANCE;
     }
 
-    /** 要素の文字をシステムの書体で描くならその書体、Minecraft の書体で描くなら null。 */
-    public static OutlineFontFace outlineFaceFor(PaintItem el) {
-        String family = el.events() != null ? el.events().get("font-family") : null;
-        return McFontResolver.INSTANCE.resolve(family) instanceof OutlineFontFace outline ? outline : null;
-    }
-
     public static FontStyle fontStyleFor(PaintItem el, float fontSizePx) {
         return com.nishiyu.enderframelib.core.paint.ItemFonts.fontStyleFor(el, fontSizePx);
     }

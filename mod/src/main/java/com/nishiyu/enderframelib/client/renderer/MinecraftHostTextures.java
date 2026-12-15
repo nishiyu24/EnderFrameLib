@@ -17,7 +17,8 @@ import com.nishiyu.enderframelib.core.paint.model.TextureRef;
 import com.nishiyu.enderframelib.core.paint.model.HostContent;
 import com.nishiyu.enderframelib.core.paint.model.TextProps;
 import com.nishiyu.enderframelib.core.paint.resource.HostTextures;
-import com.nishiyu.enderframelib.core.scene3d.Scene3DTags;
+import com.nishiyu.enderframelib.core.paint.model.ItemContent;
+import com.nishiyu.enderframelib.core.paint.model.HostSceneContent;
 import com.nishiyu.enderframelib.core.text.model.BitmapFontFace;
 import com.nishiyu.enderframelib.core.text.model.FontFace;
 import net.minecraft.Util;
@@ -101,26 +102,23 @@ final class MinecraftHostTextures implements HostTextures {
     }
 
     @Override
-    public boolean wants(ElementType type, String text, String fontFamily, Map<String, String> events) {
-        return kindOf(type, text, fontFamily, events) != null;
+    public boolean wants(ElementType type, String text, String fontFamily, ItemContent content) {
+        return kindOf(type, text, fontFamily, content) != null;
     }
 
     /** 中身の種類。Minecraft が描くものでなければ null。 */
     static String kindOf(PaintItem el) {
         if (!HostContent.asksHost(el)) return null; // 入力欄・選択欄の文字（欄の並べ方）はコアが描く（HostContent#asksHost）
-        return kindOf(el.type(), el.text(), HostContent.fontFamilyOf(el), el.events());
+        return kindOf(el.type(), el.text(), HostContent.fontFamilyOf(el), el.content());
     }
 
     static String kindOf(HostContent c) {
-        return kindOf(c.type(), c.text(), c.fontFamily(), c.events());
+        return kindOf(c.type(), c.text(), c.fontFamily(), c.content());
     }
 
-    /** 種類 {@code t}・中身の指定 {@code src}・書体 {@code family}・属性 {@code events} の中身の種類。Minecraft が描くものでなければ null。 */
-    static String kindOf(ElementType t, String src, String family, Map<String, String> events) {
-        if (t == ElementType.SCENE) {
-            String kind = events != null ? events.get(Scene3DTags.KIND_ATTR) : null;
-            return Scene3DTags.KIND_3D.equals(kind) ? null : "scene"; // <scene-3d> はコアが描く
-        }
+    /** 種類 {@code t}・中身の指定 {@code src}・書体 {@code family}・置換の中身 {@code content} の中身の種類。Minecraft が描くものでなければ null。 */
+    static String kindOf(ElementType t, String src, String family, ItemContent content) {
+        if (t == ElementType.SCENE) return content instanceof HostSceneContent ? "scene" : null; // <scene-3d>（WorldContent）はコアが描く
         if (t == ElementType.IMAGE) {
             if (src == null) return null;
             if (src.startsWith("item:")) return "item";
@@ -211,7 +209,7 @@ final class MinecraftHostTextures implements HostTextures {
                 case "item" -> drawItem(g, el.text().substring(5).trim(), w, h);
                 case "entity" -> drawEntity(g, el.text().substring(7).trim(), w, h);
                 case "player" -> drawPlayer(g, el.text().substring(7).trim(), w, h);
-                case "scene" -> WebSceneContext.getOrCreate(sessionId, el.baseId()).render(el.events(), g.pose(), g.bufferSource(), w, h);
+                case "scene" -> WebSceneContext.getOrCreate(sessionId, el.baseId()).render((HostSceneContent) el.content(), g.pose(), g.bufferSource(), w, h);
                 default -> drawText(g, el, w, h);
             }
             g.flush();
