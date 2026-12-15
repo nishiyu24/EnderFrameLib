@@ -8,7 +8,6 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import java.util.concurrent.atomic.AtomicInteger;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.event.Event;
-import com.nishiyu.enderframelib.core.box.DomValues;
 import com.nishiyu.enderframelib.core.dom.node.EventForwardDeclaration;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
@@ -125,12 +124,11 @@ public class ClientScreenInteractionManager {
 
     public static void playElementSound(SceneHit hit) {
         if (hit == null || hit.layer() == null) return;
-        DomValues values = hit.layer().values();
-        String soundId = values.attr("data-sound");
+        String soundId = hit.layer().attr("data-sound");
         if ("none".equalsIgnoreCase(soundId)) return;
 
         float pitch = 1.0f;
-        String pitchStr = values.attr("data-sound-pitch");
+        String pitchStr = hit.layer().attr("data-sound-pitch");
         if (pitchStr != null && !pitchStr.isEmpty()) {
             try { pitch = Float.parseFloat(pitchStr); } catch (NumberFormatException ignored) {}
         }
@@ -150,7 +148,7 @@ public class ClientScreenInteractionManager {
             HtmlNode n = hit.node();
             ElementDefinition def = n != null ? n.definition() : StandardElements.GENERIC;
             boolean isInteractive = def.role() == ElementRole.BUTTON || def.checkable() || def.role() == ElementRole.SELECT
-                    || values.has("onclick");
+                    || hit.layer().attr("onclick") != null;
             if (isInteractive) {
                 float p = pitch;
                 playUiSound(() -> SoundEvents.UI_BUTTON_CLICK.value(), p);

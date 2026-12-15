@@ -34,8 +34,8 @@ final class SurfaceTooltip {
      */
     static String textOf(com.nishiyu.enderframelib.core.paint.scene.SceneLocation loc) {
         if (loc == null) return null;
-        com.nishiyu.enderframelib.core.box.DomValues v = loc.layer().values();
-        String title = v.has("title") ? v.attr("title") : v.attr("data-tooltip");
+        String title = loc.layer().attr("title");
+        if (title == null) title = loc.layer().attr("data-tooltip");
         if (title != null) return textOf(null, title, null);
         com.nishiyu.enderframelib.core.paint.scene.DrawOps.Cursor c = new com.nishiyu.enderframelib.core.paint.scene.DrawOps.Cursor().reset(loc.layer().ops());
         while (c.next()) {
