@@ -26,7 +26,7 @@ public class EngineScrollClipRotationTest {
     private static final Transforms.Context CTX = new Transforms.Context(100, 100, 800, 600, 16, 16);
 
     private static float rot(String transform) {
-        return Transforms.toTrs(Transforms.compose(null, null, null, transform, CTX))[4];
+        return Transforms.toTrs(Transforms.matrix(com.nishiyu.enderframelib.core.css.TransformList.parse(transform), CTX))[4];
     }
 
     @Test
@@ -42,8 +42,8 @@ public class EngineScrollClipRotationTest {
         assertEquals(90f, rot("rotate(90deg)"), 1e-3f);
         assertEquals(-90f, rot("rotate(-90deg)"), 1e-3f);
         assertEquals(0f, rot("scale(-1, -1)"), 1e-3f, "負の拡大は反転のまま（180° に化けさせない）");
-        assertEquals(30f, Transforms.toTrs(Transforms.compose(null, "30deg", null, null, CTX))[4], 1e-3f);
-        assertEquals(360f, Transforms.toTrs(Transforms.compose(null, "360deg", null, null, CTX))[4], 1e-3f);
+        assertEquals(30f, Transforms.toTrs(Transforms.matrix(com.nishiyu.enderframelib.core.css.TransformList.rotate("30deg"), CTX))[4], 1e-3f);
+        assertEquals(360f, Transforms.toTrs(Transforms.matrix(com.nishiyu.enderframelib.core.css.TransformList.rotate("360deg"), CTX))[4], 1e-3f);
     }
 
     @Test
