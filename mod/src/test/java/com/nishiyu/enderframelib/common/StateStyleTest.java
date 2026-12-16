@@ -310,119 +310,75 @@ public class StateStyleTest {
 
     @Test
     public void testCubicBezierAndEaseDefault() {
-        assertEquals(0.0f, EasingFunction.apply(0.0f, "ease"), 1e-5f);
-        assertEquals(1.0f, EasingFunction.apply(1.0f, "ease"), 1e-5f);
-        assertEquals(0.5f, EasingFunction.apply(0.5f, "linear"), 1e-5f);
+        assertEquals(0.0f, EasingFunction.of("ease").apply(0.0f), 1e-5f);
+        assertEquals(1.0f, EasingFunction.of("ease").apply(1.0f), 1e-5f);
+        assertEquals(0.5f, EasingFunction.of("linear").apply(0.5f), 1e-5f);
 
         // CSS 既定 ease = cubic-bezier(0.25, 0.1, 0.25, 1.0) は t=0.5 で約 0.8024 になる
-        float easeMid = EasingFunction.apply(0.5f, null);
-        float explicitBezierMid = EasingFunction.apply(0.5f, "cubic-bezier(0.25, 0.1, 0.25, 1.0)");
+        float easeMid = EasingFunction.of(null).apply(0.5f);
+        float explicitBezierMid = EasingFunction.of("cubic-bezier(0.25, 0.1, 0.25, 1.0)").apply(0.5f);
         assertEquals(explicitBezierMid, easeMid, 1e-5f);
         assertTrue(easeMid > 0.75f && easeMid < 0.85f, "CSS ease の t=0.5 評価値: " + easeMid);
     }
 
+    /**
+     * 遷移はビューで確かめる（M9-4 ③: 遷移の時間・緩急・対象のプロパティは描く項目に載らず、曲線がスタイルの組から持つ）。時刻 {@code t0 - 100} に
+     * 初めて描き、{@code t0} に {@code .go} を足して描いたビュー。
+     */
+    private static StandaloneHost transitionHost(String css, long t0, com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend backend) {
+        StandaloneHost v = new StandaloneHost("<html><body style='margin:0'><style>" + css + "</style><div id='card' class='card'></div></body></html>",
+                320, 200, FontResolver.FALLBACK);
+        v.frame(t0 - 100, backend, true);
+        card(v).setAttribute("class", "card go");
+        v.frame(t0, backend, true);
+        return v;
+    }
+
+    private static com.nishiyu.enderframelib.core.dom.node.HtmlElement card(StandaloneHost v) {
+        return (com.nishiyu.enderframelib.core.dom.node.HtmlElement) v.root().getNodeById("card");
+    }
+
+    private static String computed(StandaloneHost v, String property) {
+        return ((com.nishiyu.enderframelib.core.dom.node.HtmlDocument) v.root()).getComputedStyle(card(v)).getPropertyValue(property);
+    }
+
     @Test
     public void testGeneralizedTransitionAndTransitionPropertyFiltering() {
-        com.nishiyu.enderframelib.common.TestAnimator anims = new com.nishiyu.enderframelib.common.TestAnimator();
-
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("""
-                <style>
-                  #card {
-                    width: 80px;
-                    height: 40px;
-                    opacity: 1.0;
-                    transform: translateX(0px);
-                    transition-property: opacity;
-                    transition-duration: 200ms;
-                    transition-timing-function: linear;
-                  }
-                  #card:hover {
-                    opacity: 0.2;
-                    transform: translateX(40px);
-                  }
-                </style>
-                <div id="card"></div>
-                """, "", 320, 200);
-        InteractionState state = new InteractionState();
-
-        TestBoxes.Box root1 = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        List<TestItem> els1 = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        TestItem node1 = findElementById(els1, "card");
-        assertNotNull(node1);
-
+        String css = ".card { width: 80px; height: 40px; opacity: 1.0; transform: translateX(0px);"
+                + " transition-property: opacity; transition-duration: 200ms; transition-timing-function: linear; }"
+                + ".card.go { opacity: 0.2; transform: translateX(40px); }";
         long t0 = 1_000_000L;
-        AnimatedValues v0 = anims.valuesAt(node1, t0);
-        assertEquals(1.0f, v0.opacity(), 1e-4f);
-        assertEquals(0.0f, v0.tx(), 1e-4f);
-
-        // ホバー状態へ遷移
-        state.setHoveredNode(doc.root.getElementById("card"));
-        TestBoxes.Box root2 = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        List<TestItem> els2 = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        TestItem node2 = findElementById(els2, "card");
-        assertNotNull(node2);
-
-        // t0 + 100ms（200ms の半分）で評価:
-        // transition-property: opacity なので opacity は 0.6 に補間され、transform (tx) は即座に 40px にスナップする
-        anims.valuesAt(node2, t0);
-        AnimatedValues vMid = anims.valuesAt(node2, t0 + 100L);
-        assertEquals(0.6f, vMid.opacity(), 1e-3f, "transition-property に含まれる opacity は中間値に補間される");
-        assertEquals(40.0f, vMid.tx(), 1e-3f, "transition-property に含まれない transform は即座に目標値へスナップする");
-
+        try (var backend = new com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend(320, 200, 1f);
+             StandaloneHost v = transitionHost(css, t0, backend)) {
+            // t0 + 100ms（200ms の半分）で評価:
+            // transition-property: opacity なので opacity は 0.6 に補間され、transform (tx) は即座に 40px にスナップする
+            v.frame(t0 + 100, backend, true);
+            assertEquals(0.6f, Float.parseFloat(computed(v, "opacity")), 1e-3f, "transition-property に含まれる opacity は中間値に補間される");
+            String mid = computed(v, "transform");
+            v.frame(t0 + 1_000, backend, true);
+            assertEquals(computed(v, "transform"), mid, "transition-property に含まれない transform は即座に目標値へスナップする");
+            assertTrue(mid.contains("40"), "目標の translateX(40px): " + mid);
+        }
     }
 
     @Test
     public void testKeyframesColorDirectionFillModeAndNonOverwritingTransition() {
-        com.nishiyu.enderframelib.common.TestAnimator anims = new com.nishiyu.enderframelib.common.TestAnimator();
-
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("""
-                <style>
-                  @keyframes slideX {
-                    0% { transform: translateX(0px); }
-                    100% { transform: translateX(100px); }
-                  }
-                  #actor {
-                    width: 50px;
-                    height: 20px;
-                    opacity: 1.0;
-                    animation: slideX 200ms linear 1 forwards;
-                    transition: opacity 200ms linear;
-                  }
-                  #actor:hover {
-                    opacity: 0.0;
-                  }
-                </style>
-                <div id="actor"></div>
-                """, "", 320, 200);
-        InteractionState state = new InteractionState();
-
-        TestBoxes.Box root1 = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        List<TestItem> els1 = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        TestItem actor1 = findElementById(els1, "actor");
-        assertNotNull(actor1);
-
+        String css = "@keyframes slideX { 0% { transform: translateX(0px); } 100% { transform: translateX(100px); } }"
+                + ".card { width: 50px; height: 20px; opacity: 1.0; transition: opacity 200ms linear; }"
+                + ".card.go { opacity: 0.0; animation: slideX 200ms linear 1 forwards; }";
         long t0 = 2_000_000L;
-        anims.valuesAt(actor1, t0);
+        try (var backend = new com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend(320, 200, 1f);
+             StandaloneHost v = transitionHost(css, t0, backend)) {
+            // opacity のトランジションと @keyframes slideX が同時に走る
+            v.frame(t0 + 100, backend, true);
+            assertEquals("matrix(1, 0, 0, 1, 50, 0)", computed(v, "transform"), "@keyframes の translateX が 50% 進行している");
+            assertEquals(0.5f, Float.parseFloat(computed(v, "opacity")), 1e-2f, "@keyframes が触っていない opacity のトランジションが潰されない");
 
-        // ホバーを発生させ、opacity のトランジションと @keyframes slideX が同時に走る状態にする
-        state.setHoveredNode(doc.root.getElementById("actor"));
-        TestBoxes.Box root2 = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        List<TestItem> els2 = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        TestItem actor2 = findElementById(els2, "actor");
-        assertNotNull(actor2);
-
-        anims.valuesAt(actor2, t0);
-        AnimatedValues vMid = anims.valuesAt(actor2, t0 + 100L);
-        assertEquals(50.0f, vMid.tx(), 1e-2f, "@keyframes の translateX が 50% 進行している");
-        assertEquals(0.5f, vMid.opacity(), 1e-2f, "@keyframes が触っていない opacity のトランジションが潰されない");
-
-        // 200ms 経過後も forwards により tx=100px が保持される
-        AnimatedValues vEnd = anims.valuesAt(actor2, t0 + 300L);
-        assertEquals(100.0f, vEnd.tx(), 1e-2f, "animation-fill-mode: forwards により終了後も最終フレームの値が維持される");
-        assertEquals(0.0f, vEnd.opacity(), 1e-2f);
-
+            // 200ms 経過後も forwards により tx=100px が保持される
+            v.frame(t0 + 300, backend, true);
+            assertEquals("matrix(1, 0, 0, 1, 100, 0)", computed(v, "transform"), "animation-fill-mode: forwards により終了後も最終フレームの値が維持される");
+            assertEquals(0.0f, Float.parseFloat(computed(v, "opacity")), 1e-2f);
+        }
     }
 
     @Test
