@@ -118,13 +118,13 @@ public class WebRecipeViewerBridge {
     public static Object resolveIngredientAt(String sessionId, double webX, double webY) {
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null) return null;
-        // 要素と祖先の指定（"item:…" / "fluid:…"）を探すのは論理のスレッド。すぐ答えられなければ確定したフレームの当たった要素の写した属性
+        // 要素と祖先の指定（"item:…" / "fluid:…"）を探すのは論理のスレッド。すぐ答えられなければ描いたフレームの当たった要素の写した属性
         // だけから。品物に直すのはここ（Minecraft のスレッド）。M3f-9b
         List<String> specs = session.answer(() -> {
             SceneHit hit = session.view().hitTest(webX, webY);
             return hit != null ? ingredientSpecs(hit, hit.node() != null ? hit.node() : session.view().findNode(hit.baseId())) : List.of();
         }, () -> {
-            SceneHit hit = session.frame() != null ? session.frame().hit(webX, webY) : null;
+            SceneHit hit = session.drawnHit(webX, webY);
             return hit != null ? ingredientSpecs(hit, null) : List.of();
         });
         for (String spec : specs) {

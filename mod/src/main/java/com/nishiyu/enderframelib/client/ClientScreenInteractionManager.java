@@ -290,7 +290,7 @@ public class ClientScreenInteractionManager {
                 cycleSelectOption(sessionId, result.hit().baseId());
             }
             return result.hit();
-        }, () -> session.frame() != null ? session.frame().hit(pixelX, pixelY) : null);
+        }, () -> session.drawnHit(pixelX, pixelY));
     }
 
     private static boolean noScreenOpen() {
@@ -332,7 +332,7 @@ public class ClientScreenInteractionManager {
                     session.input().scrolling().wheelStep(com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig.scrollSensitivity);
                     return session.input().scroll(pixelX, pixelY, deltaX, deltaY, false, false, false, SessionInput.Host.NONE);
                 },
-                () -> session.frame() != null && session.frame().hit(pixelX, pixelY) != null);
+                () -> session.drawnHit(pixelX, pixelY) != null);
     }
 
     public static void updateInputLocally(String sessionId, String elementId, String text) {

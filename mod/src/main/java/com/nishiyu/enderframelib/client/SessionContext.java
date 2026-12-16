@@ -112,6 +112,23 @@ public final class SessionContext {
     }
 
     /**
+     * 描画の側が確定したフレーム {@code committed} を時刻 {@code ms} で描いたことを知らせる（描くスレッドの口。{@link EngineView#noteDrawn}。
+     * 面ごとに除いた節は当たり判定に効かないので、除く前のフレームの描いた時刻の値を知らせる。M9-4 ⑥）。
+     */
+    public void noteDrawn(SessionFrame committed, long ms) {
+        view.noteDrawn(committed.frame().at(ms));
+    }
+
+    /**
+     * 最後に描いたフレーム（描いた時刻の変形。まだ描いていなければ確定したフレーム）で {@code (x, y)} の下の要素（無ければ null）。論理の
+     * スレッドがすぐ答えられないときの答え（M9-4 ⑥。決定 DN）。
+     */
+    public com.nishiyu.enderframelib.core.paint.scene.SceneHit drawnHit(double x, double y) {
+        var f = view.drawnFrame();
+        return f != null ? f.hit(x, y) : null;
+    }
+
+    /**
      * 次のフレームを論理のスレッドに頼む（Minecraft の描画の合図ごと。溜まった頼みは 1 回の {@link #tick} にまとめる）。{@code timestampMs} は
      * {@code requestAnimationFrame} に渡す時刻。
      */

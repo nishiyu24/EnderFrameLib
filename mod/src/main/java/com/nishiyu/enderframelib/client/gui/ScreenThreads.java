@@ -28,17 +28,15 @@ final class ScreenThreads {
         return cb == null ? null : (dragged, target, action) -> ClientLogicThreads.toGame(() -> cb.onDrop(dragged, target, action));
     }
 
-    /** 確定したフレームで、点の下に対話する要素（イベントの受け手・入力の部品）があるか（押下を画面が消費するかの答え）。 */
+    /** 描いたフレームで、点の下に対話する要素（イベントの受け手・入力の部品）があるか（押下を画面が消費するかの答え。M9-4 ⑥）。 */
     static boolean overInteractive(SessionContext session, double x, double y) {
-        SessionFrame f = session.frame();
-        SceneHit hit = f != null ? f.hit(x, y) : null;
+        SceneHit hit = session.drawnHit(x, y);
         return hit != null && hit.layer() != null && (hit.layer().values().interactive() || hit.layer().values().hasEventHandlers());
     }
 
-    /** 確定したフレームで、点の下に要素があるか（ドラッグ・ホイールを画面が消費するかの答え）。 */
+    /** 描いたフレームで、点の下に要素があるか（ドラッグ・ホイールを画面が消費するかの答え。M9-4 ⑥）。 */
     static boolean over(SessionContext session, double x, double y) {
-        SessionFrame f = session.frame();
-        return f != null && f.hit(x, y) != null;
+        return session.drawnHit(x, y) != null;
     }
 
     /** 確定したフレームで、欄を編集中か・一覧が開いているか（キーと文字を画面が消費するかの答え）。 */
