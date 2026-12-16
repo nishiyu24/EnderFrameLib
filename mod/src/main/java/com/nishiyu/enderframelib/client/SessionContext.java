@@ -43,6 +43,8 @@ public final class SessionContext {
     private final ServerSync sync = new ServerSync(this);
     private final Map<String, Canvas2DContext> canvases = new ConcurrentHashMap<>();
     private final Map<String, WebSceneContext> scenes = new ConcurrentHashMap<>();
+    /** シーンの外の重ね描き（ゴーストの品物の要素を覚える。論理のスレッド。M9-3B ②）。 */
+    private final SessionOverlay overlay = new SessionOverlay();
 
     /** HUD・追跡表示の設定（論理の側が文書を読んだときに結ぶ。Minecraft のスレッドは購読と照準のデータを集めるときに読む）。 */
     private volatile HudTemplateConfig hudConfig = null;
@@ -157,8 +159,8 @@ public final class SessionContext {
      */
     public void commit() {
         var f = view.commitFrame(null, null, view.nowMs());
-        frame = new SessionFrame(f, view.rootW(), view.rootH(), input.hoveredId(),
-                SessionEditOverlay.caretItems(this));
+        var o = overlay.build(this); // ゴーストの品物・キャレット・一覧の重ね描き（M9-3B ②）
+        frame = new SessionFrame(f, view.rootW(), view.rootH(), input.hoveredId(), o.ops(), o.editing());
     }
 
     public String sessionId() {

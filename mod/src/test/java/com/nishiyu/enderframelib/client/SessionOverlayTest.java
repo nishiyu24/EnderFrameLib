@@ -12,10 +12,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 面の編集中のキャレット（{@link SessionEditOverlay}）は、欄の位置をシーンから引く（M3b-4c-2b-3b-2b-1。表示項目の列は読まない）:
+ * 面の編集中のキャレット（{@link SessionOverlay}）は、欄の位置をシーンから引く（M3b-4c-2b-3b-2b-1。表示項目の列は読まない）:
  * キャレットは欄の内側にあり、欄を含むコンテナをスクロールするとキャレットも同じだけ動く。
  */
-class SessionEditOverlayTest {
+class SessionOverlayTest {
 
     @Test
     void caretSitsInsideTheLocatedFieldAndFollowsScrolling() {
@@ -45,7 +45,9 @@ class SessionEditOverlayTest {
     }
 
     private static TestItem caretOf(SessionContext session) {
-        List<TestItem> items = com.nishiyu.enderframelib.common.TestItems.of(SessionEditOverlay.caretItems(session));
+        com.nishiyu.enderframelib.core.paint.OverlayOps out = new com.nishiyu.enderframelib.core.paint.OverlayOps();
+        assertTrue(SessionOverlay.caretItems(session, out), "編集中");
+        List<TestItem> items = com.nishiyu.enderframelib.common.TestItems.of(out.build());
         return items.stream().filter(i -> i.id().endsWith("_caret")).findFirst()
                 .orElseThrow(() -> new AssertionError("キャレットの項目が無い: " + items));
     }

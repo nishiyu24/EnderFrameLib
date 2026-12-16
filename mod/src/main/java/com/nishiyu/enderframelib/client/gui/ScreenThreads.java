@@ -4,7 +4,6 @@ import com.nishiyu.enderframelib.client.ClientDomEventDispatcher;
 import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionFrame;
-import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 
 import java.util.function.BiConsumer;
@@ -45,7 +44,7 @@ final class ScreenThreads {
     /** 確定したフレームで、欄を編集中か・一覧が開いているか（キーと文字を画面が消費するかの答え）。 */
     static boolean editing(SessionContext session) {
         SessionFrame f = session.frame();
-        return f != null && f.caret() != DrawOps.EMPTY;
+        return f != null && f.editing();
     }
 
     /** 確定したフレームの、ID が {@code id} の要素の {@code value}（論理のスレッドがすぐ答えられないときの値の答え）。 */

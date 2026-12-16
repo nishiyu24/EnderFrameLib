@@ -13,9 +13,11 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneQuery;
  * @param rootW   組んだときのビューポートの幅（CSS px）
  * @param rootH   組んだときのビューポートの高さ
  * @param hoveredId ホバー中の要素の ID（無ければ空）
- * @param caret   編集中の欄のキャレット・選択と、開いている {@code <select>} の一覧の重ね描き（無ければ {@link DrawOps#EMPTY}）
+ * @param overlay シーンの外の重ね描き（要素の {@code data-ghost-item} の品物、{@link SessionOverlay}、その上に編集中の欄のキャレット・
+ *                選択と開いている {@code <select>} の一覧。無ければ {@link DrawOps#EMPTY}）
+ * @param editing 欄を編集中か一覧が開いている（キーと文字を画面が消費するかの答え。重ね描きにキャレットか一覧がある）
  */
-public record SessionFrame(RenderFrame frame, int rootW, int rootH, String hoveredId, DrawOps caret) {
+public record SessionFrame(RenderFrame frame, int rootW, int rootH, String hoveredId, DrawOps overlay, boolean editing) {
 
     /** 描くシーンがあるか。 */
     public boolean hasScene() {

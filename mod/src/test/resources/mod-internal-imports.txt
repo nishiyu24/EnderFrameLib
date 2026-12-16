@@ -39,7 +39,7 @@ core.dom.node.DomUtils | 4 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-
 core.dom.node.EventForwardDeclaration | 3 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.dom.node.HtmlDocument | 6 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.dom.node.HtmlElement | 2 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.node.HtmlNode | 27 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.node.HtmlNode | 28 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.dom.node.HtmlText | 2 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.dom.node.NodeBuild | 4 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.dom.node.NodeType | 2 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
@@ -80,7 +80,7 @@ core.paint.model.VideoContent | 1 | M9-3B ② のホストの中身の型（描�
 core.paint.resource.HostTextures | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.paint.resource.ImageProvider | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.paint.resource.VideoPlaceholder | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.scene.DrawOps | 5 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.paint.scene.DrawOps | 4 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.paint.scene.SceneHit | 15 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.paint.scene.SceneLayer | 2 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.paint.scene.SceneLocation | 10 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする

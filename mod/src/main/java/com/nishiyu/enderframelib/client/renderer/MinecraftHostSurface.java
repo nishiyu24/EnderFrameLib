@@ -155,13 +155,13 @@ public final class MinecraftHostSurface {
                 surface.gpuTimed = true;
                 backend.enableGpuTiming();
             }
-            // キャレットはシーンの外の重ね描き。編集中の欄の位置は M3b-4c-3 まで、編集中だけその場で組んだ列から読む
+            // ゴーストの品物・キャレット・一覧はシーンの外の重ね描き（論理の側が確定のときに組む）
             com.nishiyu.enderframelib.client.SessionContext owner = ClientWebManager.getSession(session);
             com.nishiyu.enderframelib.client.SessionFrame committed = owner != null ? owner.frame() : null;
-            DrawOps caret = committed != null ? committed.caret() : DrawOps.EMPTY; // 論理の側が確定のときに組んだ重ね描き（M3f-9b）
+            DrawOps overlay = committed != null ? committed.overlay() : DrawOps.EMPTY; // 論理の側が確定のときに組んだ重ね描き（M3f-9b）
             syncFontGeneration(surface);
             flushPending(pass.buffer());
-            RenderFrame frame = base.withOverlays(caret);
+            RenderFrame frame = base.withOverlays(overlay);
             long now = net.minecraft.Util.getMillis();
             if (SKIP_STATIC && !pass.screenSpaceText() && surface.lastPaint != NEVER && now - surface.lastPaint < WORLD_FRAME_MS) {
                 // ワールドの面を描き直してから間もない: 準備もせず前のテクスチャを貼る（動くページの毎フレームの描き直しを間引く）
