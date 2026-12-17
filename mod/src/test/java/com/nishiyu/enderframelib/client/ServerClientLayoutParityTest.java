@@ -31,6 +31,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  *   <li>参照: サーバーと同じ文書・同じ変異を、差分レイアウトを切って毎回全部作り直す</li>
  * </ul>
  * 毎回 3 つの描画要素の一覧が一致しなければならない。変化の選び方は乱数（種は固定）。
+ *
+ * <p>ビューポートもスクロールの箱で、窓と先読みの帯の外の中身は組まない（M8-23。{@code SceneWindows}）。窓の外の層は前に組んだものを
+ * 使い回すので、差分で組んだ一覧は窓の外に一から組んだ版に無い項目を持ち得る（描く画素は同じ）。一覧の全体を比べる手順は文書より高い
+ * ビュー（{@link #TALL_H}）で開き、窓のある高さ（{@link #H}）では画面に掛かる項目だけを比べる。</p>
  */
 public class ServerClientLayoutParityTest {
 
@@ -39,6 +43,8 @@ public class ServerClientLayoutParityTest {
     private static final String REFERENCE = "parity-reference";
     private static final int W = 800;
     private static final int H = 600;
+    /** 窓と帯が文書の全体を覆う高さ（挿入で伸びた文書より高い）。 */
+    private static final int TALL_H = 8000;
 
 
     @BeforeEach
@@ -61,14 +67,23 @@ public class ServerClientLayoutParityTest {
     public void serverMutationsAndClientOperationsRenderTheSame() {
         for (long seed = 1; seed <= 6; seed++) {
             clearSessions();
-            runParity(KITCHEN_SINK, seed, 60);
+            runParity(KITCHEN_SINK, seed, 60, TALL_H);
+        }
+    }
+
+    /** 窓のある高さのビューポートでも、画面に掛かる項目は 3 つの道で同じ（窓の外は組んだ履歴に依るので比べない。M8-23）。 */
+    @Test
+    public void theVisibleViewportStaysInParityWhileTheDocumentOutgrowsTheWindow() {
+        for (long seed = 1; seed <= 6; seed++) {
+            clearSessions();
+            runParity(KITCHEN_SINK, seed, 60, H);
         }
     }
 
     @Test
     public void draggingByStyleMatchesAcrossPaths() {
         String html = KITCHEN_SINK;
-        open(html);
+        open(html, TALL_H);
         List<String> history = new ArrayList<>();
         for (int i = 0; i < 40; i++) {
             String left = (10 + i * 7) + "px";
@@ -82,17 +97,17 @@ public class ServerClientLayoutParityTest {
                 node(CLIENT, "win").setStyleProperty("left", left);
                 node(CLIENT, "win").setStyleProperty("top", top);
             }
-            flushAndCompare("drag step " + i, history);
+            flushAndCompare("drag step " + i, history, TALL_H);
         }
     }
 
     // ------------------------------------------------------------------
 
-    void runParity(String html, long seed, int steps) {
+    void runParity(String html, long seed, int steps, int viewH) {
         Random random = new Random(seed);
-        open(html);
+        open(html, viewH);
         List<String> history = new ArrayList<>();
-        flushAndCompare("seed=" + seed + " initial", history);
+        flushAndCompare("seed=" + seed + " initial", history, viewH);
 
         int inserted = 0;
         for (int step = 0; step < steps; step++) {
@@ -177,23 +192,23 @@ public class ServerClientLayoutParityTest {
                     else node(CLIENT, "det").removeAttribute("open");
                 }
             }
-            flushAndCompare("seed=" + seed + " step=" + step, history);
+            flushAndCompare("seed=" + seed + " step=" + step, history, viewH);
         }
     }
 
     /** サーバーが dom_sync で送る形（サーバーで解析した木と CSS）で 2 つのセッションを開き、クライアントはローカルに読み込む。 */
-    private void open(String html) {
-        Document serverDoc = new UiDocumentCompiler().parseDocument(html, "", W, H);
+    private void open(String html, int h) {
+        Document serverDoc = new UiDocumentCompiler().parseDocument(html, "", W, h);
         CompoundTag sync = new CompoundTag();
         sync.put("DomTree", HtmlNodeSerializer.serialize(serverDoc.root));
         sync.putString("CssString", serverDoc.authorCss);
         sync.putInt("RootW", W);
-        sync.putInt("RootH", H);
-        ClientWebManager.getOrCreateSession(SERVER).view().setRootSize(W, H);
+        sync.putInt("RootH", h);
+        ClientWebManager.getOrCreateSession(SERVER).view().setRootSize(W, h);
         ClientWebManager.getOrCreateSession(SERVER).sync().applySync(sync.copy());
-        ClientWebManager.getOrCreateSession(REFERENCE).view().setRootSize(W, H);
+        ClientWebManager.getOrCreateSession(REFERENCE).view().setRootSize(W, h);
         ClientWebManager.getOrCreateSession(REFERENCE).sync().applySync(sync.copy());
-        ClientWebManager.getOrCreateSession(CLIENT).loadLocalHtml(html, W, H);
+        ClientWebManager.getOrCreateSession(CLIENT).loadLocalHtml(html, W, h);
     }
 
     private static void server(DomMutationRecord... records) {
@@ -230,14 +245,26 @@ public class ServerClientLayoutParityTest {
         return p;
     }
 
-    private static void flushAndCompare(String label, List<String> history) {
+    private static void flushAndCompare(String label, List<String> history, int viewH) {
         session(SERVER).view().flushInvalidation();
         session(CLIENT).view().flushInvalidation();
         session(REFERENCE).view().markInvalidation(com.nishiyu.enderframelib.common.EngineView.InvalidationLevel.RELAYOUT); // 参照は毎回、前回の木と記憶を捨てて全体を作り直す
         session(REFERENCE).view().flushInvalidation();
-        List<TestItem> reference = TestItems.of(session(REFERENCE).view());
-        assertSameDisplayList(reference, TestItems.of(session(SERVER).view()), label + " server", history);
-        assertSameDisplayList(reference, TestItems.of(session(CLIENT).view()), label + " client", history);
+        List<TestItem> reference = items(REFERENCE, viewH);
+        org.junit.jupiter.api.Assertions.assertTrue(reference.size() > 20, label + ": 画面に掛かる項目が少なすぎる（" + reference.size() + "）");
+        assertSameDisplayList(reference, items(SERVER, viewH), label + " server", history);
+        assertSameDisplayList(reference, items(CLIENT, viewH), label + " client", history);
+    }
+
+    /** セッションの描画要素の一覧。窓のある高さ {@link #H} では、絶対座標で画面（スクロール 0）に掛かる項目だけ。 */
+    private static List<TestItem> items(String sessionId, int viewH) {
+        List<TestItem> all = TestItems.of(session(sessionId).view());
+        if (viewH == TALL_H) return all;
+        List<TestItem> visible = new ArrayList<>();
+        for (TestItem it : TestItems.absolute(all)) {
+            if (it.y() < viewH && it.y() + it.height() > 0) visible.add(it);
+        }
+        return visible;
     }
 
     private static List<String> elementIds(HtmlNode root) {
