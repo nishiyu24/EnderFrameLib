@@ -142,6 +142,35 @@ public class DomMutationRecordTest {
         assertEquals("span#a,span#b,span#c,span#d", shape(root));
     }
 
+    /**
+     * M6a-7 C1: 差分で挿入する部分木は文書全体と同じ再帰（{@code HtmlNodeSerializer}）で戻すが、運ばれた番号（{@code nid}・{@code nstatic}）は
+     * 使わない。文書全体の直列化（番号つき）を挿入へ渡しても、節・属性・クラス・テンプレートの中身は揃い、番号の空間は挿入先が振る。
+     */
+    @Test
+    public void insertedSubtreeKeepsItsShapeButNotTheSendersNumbers() {
+        StringBuilder pad = new StringBuilder();
+        for (int i = 0; i < 40; i++) pad.append("<i>").append(i).append("</i>");
+        HtmlNode server = HtmlParser.parseDocument("<div>" + pad + "</div><div id=s><template id=t><b class='x y' title=q>t</b></template><p>p</p></div>");
+        server.sealNodeIds();
+        CompoundTag tag = HtmlNodeSerializer.serialize(server.getNodeById("s"));
+        assertTrue(tag.contains("nstatic") && tag.contains("nid"), "文書全体の形式は番号を運ぶ");
+
+        HtmlNode full = HtmlNodeSerializer.deserialize(tag, null);
+        assertEquals(tag.getInt("nstatic"), full.staticNodeCount(), "文書全体の復元は番号を戻す");
+        HtmlNode sub = HtmlNodeSerializer.deserializeSubtree(tag);
+        assertNotEquals(tag.getInt("nstatic"), sub.staticNodeCount(), "部分木の復元は送り手の番号を戻さない");
+
+        HtmlNode root = tree("root", el("span", "a"));
+        assertTrue(DomMutationRecord.insertChild("root", null, tag).applyTo(root, null));
+        assertEquals("span#a,div#s", shape(root));
+        HtmlElement t = (HtmlElement) root.getNodeById("t");
+        assertTrue(t.children().isEmpty(), "テンプレートの中身は要素の子でない");
+        HtmlNode b = t.getContent().children().get(0);
+        assertEquals("b", b.tag);
+        assertEquals(List.of("x", "y"), b.getClasses());
+        assertEquals("q", b.getAttribute("title"));
+    }
+
     @Test
     public void testRemoveChildMutation() {
         HtmlNode root = tree("root", el("span", "a"), el("span", "b"), el("span", "c"));

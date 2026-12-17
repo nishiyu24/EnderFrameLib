@@ -440,6 +440,33 @@ public class EnderScreenDelegate {
         else removeClass(id, cls);
     }
 
+    /**
+     * 読み込み済みの文書があれば、文書を保ったまま大きさだけを {@code w}×{@code h} に変えて true。無ければ false（通常の読み込みに任せる）。
+     * 文書の有無は論理のスレッドで見る（すぐ答えられなければ、確定したフレームがあれば読み込み済みとみなす。M3f-9b）。通常画面とコンテナ画面が
+     * 同じ判定を使う（M6a-7 C2）。
+     */
+    public boolean resizeLoadedDocument(int w, int h) {
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        if (session == null) return false;
+        return session.answer(() -> {
+            if (session.view().document() == null) return false;
+            session.requestResize(w, h);
+            return true;
+        }, () -> session.frame() != null);
+    }
+
+    /**
+     * 画面を閉じる（ESC など。{@code Screen#onClose}）: 入力の状態を片付け、画面が自分で読み込んだ文書（{@code localHtmlSession}）でサーバーが
+     * 持つ文書でなければセッションも消す。通常画面とコンテナ画面が同じ終了条件を使う（M6a-7 C2）。
+     */
+    public void closeScreen(boolean localHtmlSession) {
+        onClose();
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        if (localHtmlSession && (session == null || !session.sync().isServerManaged())) {
+            ClientWebManager.clearSession(sessionId);
+        }
+    }
+
     public void onClose() {
         ClientScreenInteractionManager.clearSessionEventCallback(sessionId, this.eventCallback);
         dragDropController.clear();

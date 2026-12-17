@@ -172,16 +172,9 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
     }
 
     private boolean resizeWebUI() {
-        SessionContext session = ClientWebManager.getSession(this.sessionId);
-        if (session == null) return false;
+        if (ClientWebManager.getSession(this.sessionId) == null) return false;
         updateViewportTransform();
-        int w = this.virtualWidth, h = this.virtualHeight;
-        // 文書の有無は論理のスレッドで見る（すぐ答えられなければ、確定したフレームがあれば読み込み済みとみなす。M3f-9b）
-        return session.answer(() -> {
-            if (session.view().document() == null) return false;
-            session.requestResize(w, h);
-            return true;
-        }, () -> session.frame() != null);
+        return this.uiSupport.resizeLoadedDocument(this.virtualWidth, this.virtualHeight);
     }
 
     private void notifyInputChanged(String baseId, String newText) {
@@ -381,11 +374,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
 
     @Override
     public void onClose() {
-        this.uiSupport.onClose();
-        SessionContext session = ClientWebManager.getSession(this.sessionId);
-        if (isLocalHtmlSession && (session == null || !session.sync().isServerManaged())) {
-            ClientWebManager.clearSession(this.sessionId);
-        }
+        this.uiSupport.closeScreen(isLocalHtmlSession);
         super.onClose();
     }
 

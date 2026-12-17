@@ -149,8 +149,7 @@ public class ArchitectureTest {
         List<String> found = new ArrayList<>();
         for (Path path : javaFiles(MAIN)) {
             String rel = mainRelative(path);
-            if (rel.equals("network/DomMutationRecord.java")
-                    || rel.equals("network/HtmlNodeSerializer.java")) continue;
+            if (rel.equals("network/HtmlNodeSerializer.java")) continue; // 受け取った木の復元（M6a-7 C1 で DomMutationRecord の写しを消した）
             String[] lines = Files.readString(path).split("\n", -1);
             for (int i = 0; i < lines.length; i++) {
                 if (write.matcher(lines[i]).find()) found.add(rel + ":" + (i + 1));

@@ -6,9 +6,7 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlDocument.HtmlDocumentFragment
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.parser.HtmlParser;
-import com.nishiyu.enderframelib.network.DomMutationRecord;
 import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
-import net.minecraft.nbt.CompoundTag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -137,8 +135,8 @@ public class TemplateElementTest {
         assertEquals("inside", restored.getContent().children().get(0).getId());
         assertEquals("hi", restored.getContent().children().get(0).text());
 
-        CompoundTag duplicated = DomMutationRecord.HtmlNodeSerializer.serialize(template);
-        HtmlElement restoredByMutation = (HtmlElement) DomMutationRecord.HtmlNodeSerializer.deserialize(duplicated, null);
+        // 差分の挿入も同じ再帰で戻す（M6a-7 C1 で DomMutationRecord の中の写しを消した）
+        HtmlElement restoredByMutation = (HtmlElement) HtmlNodeSerializer.deserializeSubtree(HtmlNodeSerializer.serialize(template));
         assertTrue(restoredByMutation.children().isEmpty());
         assertEquals(1, restoredByMutation.getContent().children().size());
         assertEquals("inside", restoredByMutation.getContent().children().get(0).getId());

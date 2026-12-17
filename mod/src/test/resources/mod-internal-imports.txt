@@ -38,11 +38,11 @@ core.dom.element.StandardElements | 2 | M9-3C で ElementTraits（7 ファイル
 core.dom.node.DomUtils | 4 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.dom.node.EventForwardDeclaration | 3 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.dom.node.HtmlDocument | 6 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.node.HtmlElement | 2 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.node.HtmlElement | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.dom.node.HtmlNode | 28 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.node.HtmlText | 2 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.node.NodeBuild | 4 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.node.NodeType | 2 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.node.HtmlText | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.node.NodeBuild | 3 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
+core.dom.node.NodeType | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.dom.node.Ownership | 5 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.dom.parser.MarkdownParser | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
 core.kernel.Clock | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める

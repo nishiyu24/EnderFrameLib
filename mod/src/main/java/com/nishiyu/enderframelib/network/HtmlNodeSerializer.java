@@ -68,6 +68,7 @@ public class HtmlNodeSerializer {
         return node instanceof HtmlElement el && el.isTemplateElement() ? el.getContent() : node;
     }
 
+    /** 文書の全体（{@link #serialize} の出力）を戻す。最上位なら運ばれた番号（{@code nid}・{@code nstatic}）で鍵の番号も戻す。 */
     public static HtmlNode deserialize(CompoundTag tag, HtmlNode parent) {
         java.util.Map<HtmlNode, Integer> numbers = new java.util.IdentityHashMap<>();
         HtmlNode node = deserialize(tag, parent, 0, numbers);
@@ -75,6 +76,15 @@ public class HtmlNodeSerializer {
             node.restoreNodeIds(n -> numbers.getOrDefault(n, -1), tag.getInt("nstatic"));
         }
         return node;
+    }
+
+    /**
+     * 差分で挿入する部分木（{@code DomMutationRecord#insertChild} の子）を戻す。節・属性・子・テンプレート・深さの上限は {@link #deserialize}
+     * と同じ再帰で読み、運ばれた番号（{@code nid}・{@code nstatic}）は使わない: 文書全体の番号の戻しを差分の挿入へ当てると、挿入先の文書の
+     * 番号と食い違う（挿入した節の番号は挿入先の文書が振る）。M6a-7 C1 で {@code DomMutationRecord} の中の同じ再帰の写しを消した。
+     */
+    public static HtmlNode deserializeSubtree(CompoundTag tag) {
+        return deserialize(tag, null, 0, null);
     }
 
     /**
@@ -96,7 +106,7 @@ public class HtmlNodeSerializer {
                 ? new HtmlText(tag.getString("text"))
                 : isDocumentRoot(tagName, parent, depth) ? new HtmlDocument() : new HtmlElement(tagName);
         node.setId(tag.getString("id"));
-        if (tag.contains("nid")) numbers.put(node, tag.getInt("nid"));
+        if (numbers != null && tag.contains("nid")) numbers.put(node, tag.getInt("nid"));
         NodeBuild.writeText(node, tag.getString("text"));
         NodeBuild.linkParent(node, parent);
 

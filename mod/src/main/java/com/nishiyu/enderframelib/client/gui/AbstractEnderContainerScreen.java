@@ -189,16 +189,9 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     /** 読み込み済みの文書があれば大きさだけを変えて true。無ければ false（通常の読み込みに任せる）。 */
     private boolean resizeWebUI() {
-        SessionContext session = ClientWebManager.getSession(this.sessionId);
-        if (session == null) return false;
+        if (ClientWebManager.getSession(this.sessionId) == null) return false;
         updateViewportTransform();
-        int w = this.virtualWidth, h = this.virtualHeight;
-        // 文書の有無は論理のスレッドで見る（すぐ答えられなければ、確定したフレームがあれば読み込み済みとみなす。M3f-9b）
-        boolean resized = session.answer(() -> {
-            if (session.view().document() == null) return false;
-            session.requestResize(w, h);
-            return true;
-        }, () -> session.frame() != null);
+        boolean resized = this.uiSupport.resizeLoadedDocument(this.virtualWidth, this.virtualHeight);
         if (resized) syncVanillaSlotsToDom();
         return resized;
     }
@@ -555,11 +548,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     @Override
     public void onClose() {
-        this.uiSupport.onClose();
-        SessionContext session = ClientWebManager.getSession(this.sessionId);
-        if (isLocalHtmlSession && (session == null || !session.sync().isServerManaged())) {
-            ClientWebManager.clearSession(this.sessionId);
-        }
+        this.uiSupport.closeScreen(isLocalHtmlSession);
         super.onClose();
     }
 
