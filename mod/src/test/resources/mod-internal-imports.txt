@@ -1,105 +1,106 @@
-# MOD が使う :core の内部の型（ModHealthRatchetTest#internalEngineTypesOnlyShrink。計画書 M6a-2・決定 DL）
-# 形式: 型（io.github.bulixengine. を除く。M6a-4 の改名の前後で同じ行。パッケージの * も 1 行）| 使う MOD のファイル数 | 理由
-# 表に無い型を使い始めたら落ちる。使うファイルが減ったら下げ、使わなくなったら外す（-Dratchet.update=true で書き直す。理由は残る）。
-# M6a-5（リポジトリの切り出し）の前に core.paint・core.dom の行を 0 にする。
-common.CanvasSurface | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.Document | 9 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.DocumentLoader | 8 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.ElementInspector | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.EngineView | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.FidelityDumpPage | 1 | M6a-3 で MOD へ移した開発キットの書き出しが同梱する比較のページ（エンジンの道具）。公開 API にするか書き出しから外すかは M6f で決める
-common.FrameRender | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.InputFocus | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.InputSessionState | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.LocalEnvironment | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.LogicLoop | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.ScrollState | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める（M9-3D で core.layout.model から common へ移した）
-common.SelectController | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.TextEditController | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.TextEditing | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.UiDocumentCompiler | 8 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.UiInput | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.UiPubSub | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.UiStateStore | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.UiTimers | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-common.ViewHost | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.EngineContext | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.css.StyleSheet | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.diag.PipelineStage | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.diag.StageProfiler | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.dom.Bindings | 5 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.DeclarativeBindings | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.InteractionState | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.TemplateDeps | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.element.ControlKind | 2 | M9-3C で ElementTraits（7 ファイル）から移した要素の定義の読み。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.element.ElementDefinition | 3 | M9-3C で ElementTraits（7 ファイル）から移した要素の定義の読み。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.element.ElementRole | 6 | M9-3C で ElementTraits（7 ファイル）から移した要素の定義の読み。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.element.StandardElements | 2 | M9-3C で ElementTraits（7 ファイル）から移した要素の定義の読み。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.node.DomUtils | 4 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.node.EventForwardDeclaration | 3 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.node.HtmlDocument | 6 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.node.HtmlElement | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.node.HtmlNode | 28 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.node.HtmlText | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.node.NodeBuild | 3 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.node.NodeType | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.node.Ownership | 5 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.dom.parser.MarkdownParser | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.kernel.Clock | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.layout.LayoutTaskPool | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.layout.model.IntrinsicSizeResolver | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.layout.model.LayoutMetrics | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.media.MediaControls | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.media.UnsupportedVideoException | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.media.VideoFeed | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.media.VideoPlayer | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.media.VideoSource | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.media.os.NativeCall | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.media.os.OsVideoSource | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.net.HttpPolicy | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.net.MediaUrls | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.net.SafeHttpClient | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.paint.ExcludedNodes | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.ItemFonts | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.OverlayOps | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.PreparedFrame | 2 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.RenderFrame | 5 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.gl.GlRenderBackend | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.gl.lwjgl.LwjglGl | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.model.* | 6 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.model.CanvasContent | 1 | M9-3B ② のホストの中身の型（描く項目の置換の中身の不変の値。属性の文字列の表 events の後継）。M6f で公開 API へ移す
-core.paint.model.ElementType | 3 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.model.HostContent | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.model.HostSceneContent | 1 | M9-3B ② のホストの中身の型（描く項目の置換の中身の不変の値。属性の文字列の表 events の後継）。M6f で公開 API へ移す
-core.paint.model.ItemContent | 1 | M9-3B ② のホストの中身の型（描く項目の置換の中身の不変の値。属性の文字列の表 events の後継）。M6f で公開 API へ移す
-core.paint.model.PaintItem | 3 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.model.PaintOffsets | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.model.TextProps | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.model.TextureRef | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.model.VideoContent | 1 | M9-3B ② のホストの中身の型（描く項目の置換の中身の不変の値。属性の文字列の表 events の後継）。M6f で公開 API へ移す
-core.paint.resource.HostTextures | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.resource.ImageProvider | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.resource.VideoPlaceholder | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.scene.DrawOps | 4 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.scene.SceneHit | 15 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.scene.SceneLayer | 2 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.scene.SceneLocation | 10 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.scene.SceneMedia | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.scene.SceneQuery | 3 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.scene.SceneVideo | 2 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.paint.scene.Transform2D | 1 | M6a-2 の棚卸し。M9 で形が変わる層: M6a-5 の前に公開 API へ移すか MOD で要らなくする
-core.raster.Pixmap | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.raster.svg.SvgImage | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.raster.svg.SvgSources | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.scene3d.Scene3DTags | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.text.font.FontFaceRules | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.text.font.LoadedFace | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.text.font.OutlineFontFace | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.text.font.SystemFonts | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.text.font.WebFonts | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.text.model.* | 2 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.text.model.BitmapFontFace | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.text.model.FontFace | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.text.model.FontResolver | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.text.model.FontStyle | 3 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
-core.text.model.TextSelection | 4 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める
+# MOD が使う :core の内部の型と移行先（ModHealthRatchetTest#internalEngineTypesOnlyShrink。計画書 M6a-2・決定 DL・PUBLIC_API_DESIGN の M6f-1）
+# 形式: 型（io.github.bulixengine. を除く。パッケージの * も 1 行）| 使う MOD のファイル数 | 段 | 移行先（削除なら「削除: 理由」） | 利用例の試験
+# 表に無い型を使い始めたら落ちる。使うファイルが減ったら下げ、使わなくなったら外す（-Dratchet.update=true で数を書き直す。段・移行先・試験は残る）。
+# 段は M6f-2〜7（その段で公開 API へ移すか MOD で要らなくする）。M6a-5（リポジトリの切り出し）の前に core.paint・core.dom の行を 0 にし、M6f-7 で全て 0 にする。
+# 利用例の試験は MOD の試験のクラスで、その型か、型を使う MOD のクラス（またはそのクラスを直に使う MOD のクラス）を名指す。移すときはこの試験で確かめる。
+common.CanvasSurface | 1 | M6f-5 | extension の描画内容（2D の描画命令を HostDrawSlot で渡す置換要素）。Canvas2DContext は拡張の renderer にする | Canvas2DContextTest
+common.Document | 9 | M6f-3A | web の Document（view.window().getDocument()）。作者 CSS の調査は inspect | ClientTemplateManagerTest
+common.DocumentLoader | 8 | M6f-5 | host の view.load(source, transform)（解析前の標準 HTML への変換）と extension の資源の解決口 | ClientTemplateManagerTest
+common.ElementInspector | 2 | M6f-4 | inspect の Inspector.of(view)（一致した規則・勝った宣言・断片） | WebControlInteractionTest
+common.EngineView | 4 | M6f-2 | host の View（寸法・入力・描画先・時計を持つビュー） | ClientFrameBoundaryTest
+common.FidelityDumpPage | 1 | M6f-7 | 削除: 比較のページはエンジンの道具。MOD の開発キットの書き出しから外し、エンジンの照合の手順（bench-crossengine）に残す | DevKitResourcesTest
+common.FrameRender | 1 | M6f-4 | host の view.frames()（確定・描画した FrameSnapshot）と画素の出力 | StateStyleTest
+common.InputFocus | 1 | M6f-4 | host の view.input() と FocusInfo | WebControlInteractionTest
+common.InputSessionState | 1 | M6f-4 | host の view.input()（押下の捕捉・IME の状態）と EditState | UiEventPipelineTest
+common.LocalEnvironment | 1 | M6f-5 | extension の services().provide（ホストの値を振る舞いへ渡す。ビューごと） | ClientFrameBoundaryTest
+common.LogicLoop | 2 | M6f-2 | host の view.post(window -> …) と呼び手／ワーカーの駆動 | ClientFrameBoundaryTest
+common.ScrollState | 1 | M6f-3A | web の Element・Window のスクロール（木の差し替えの前後で保つ） | InteractionPipelineTest
+common.SelectController | 1 | M6f-4 | host の view.input() の既定動作（select の一覧）と EditState | WebControlInteractionTest
+common.TextEditController | 4 | M6f-4 | host の EditState と view.input()（文字・IME の確定） | WebControlInteractionTest
+common.TextEditing | 1 | M6f-4 | host の EditState と view.input() | SessionInputPipelineTest
+common.UiDocumentCompiler | 8 | M6f-5 | host の view.load(source, transform)（テンプレートを解析前に標準 HTML へ）と extension の振る舞い | StateStyleTest
+common.UiInput | 2 | M6f-4 | host の view.input()（dispatch の InputResult） | SessionInputPipelineTest
+common.UiPubSub | 1 | M6f-6 | ui の signal・effect（ホストのデータを Signals で配る）。通信は MOD に残す | SessionContextCleanupTest
+common.UiStateStore | 1 | M6f-6 | ui の signal・computed・effect（State の後継） | ReactiveStateStoreTest
+common.UiTimers | 2 | M6f-3A | web の Window の setTimeout・requestAnimationFrame | ClientDrivenApiTest
+common.ViewHost | 1 | M6f-2 | host の View の寿命と再描画の要求（requestFrame）・論理の実行列 | ClientFrameBoundaryTest
+core.EngineContext | 4 | M6f-2 | host の BulixEngine.builder()（作業スレッド・総予算・資源の解決をエンジンが持つ） | HeadlessClientStateSyncTest
+core.css.StyleSheet | 2 | M6f-5 | extension の styles().addUserSheet（user origin の既定 CSS）と標準の CSSOM | ClientTemplateManagerTest
+core.diag.PipelineStage | 3 | M6f-4 | inspect の段ごとの時間（Inspector.of(view)） | MinecraftHostSurfaceEvictionTest
+core.diag.StageProfiler | 3 | M6f-4 | inspect の段ごとの時間（Inspector.of(view)） | MinecraftHostSurfaceEvictionTest
+core.dom.Bindings | 5 | M6f-5 | extension の behaviors（data-* の振る舞い）と ui の Signals | ReactiveStateStoreTest
+core.dom.DeclarativeBindings | 1 | M6f-5 | extension の behaviors | ClientFrameBoundaryTest
+core.dom.InteractionState | 1 | M6f-4 | host の FocusInfo・EditState（木の差し替えの前後で保つ状態） | InteractionPipelineTest
+core.dom.TemplateDeps | 1 | M6f-6 | ui の computed（依存は引数で渡す） | ReactiveStateStoreTest
+core.dom.element.ControlKind | 2 | M6f-3A | web の HTML 要素の型（HTMLInputElement#getType ほか。汎用の照会の結果からは instanceof で絞る） | WebControlInteractionTest
+core.dom.element.ElementDefinition | 3 | M6f-3A | web の HTML 要素の型（内部のタグの表を出さない） | UiEventPipelineTest
+core.dom.element.ElementRole | 6 | M6f-3A | web の HTML 要素の型（内部のタグの表を出さない） | UiEventPipelineTest
+core.dom.element.StandardElements | 2 | M6f-3A | web の HTML 要素の型（内部のタグの表を出さない） | UiEventPipelineTest
+core.dom.node.DomUtils | 4 | M6f-3A | web の Node・Element の操作（innerHTML の解析は host の load） | DomMutationRecordTest
+core.dom.node.EventForwardDeclaration | 3 | M6f-5 | extension の behaviors と CustomEvent（サーバーへ送るイベントの宣言） | ClientActionRoutingTest
+core.dom.node.HtmlDocument | 6 | M6f-3A | web の Document | DomMutationRecordTest
+core.dom.node.HtmlElement | 1 | M6f-3A | web の Element | HtmlNodeSerializerTest
+core.dom.node.HtmlNode | 28 | M6f-3A | web の Node・Element・Text（同じ節に同じ公開の型） | DomMutationRecordTest
+core.dom.node.HtmlText | 1 | M6f-3A | web の Text | HtmlNodeSerializerTest
+core.dom.node.NodeBuild | 3 | M6f-3A | web の Document#createElement・append | HtmlNodeSerializerTest
+core.dom.node.NodeType | 1 | M6f-3A | web の Node#getNodeType | HtmlNodeSerializerTest
+core.dom.node.Ownership | 5 | M6f-2 | host の View の文書の世代（サーバーが持つ木を受ける側の寿命） | ServerOwnershipAndForwardingTest
+core.dom.parser.MarkdownParser | 1 | M6f-5 | host の view.load(source, transform) の変換（Markdown から標準 HTML へ）。item: は extension の資源の解決口 | EnderFrameDataPackManagerTest
+core.kernel.Clock | 3 | M6f-2 | host の時計（ビューごとに注入する単調な時計）。MOD の取得の時刻は MOD の時計へ | YtDlpProvisionerTest
+core.layout.LayoutTaskPool | 1 | M6f-2 | host の BulixEngine.builder() の作業スレッド | HeadlessClientStateSyncTest
+core.layout.model.IntrinsicSizeResolver | 1 | M6f-5 | extension の intrinsicSize（置換要素の固有の寸法） | VideoSizePublishThreadTest
+core.layout.model.LayoutMetrics | 3 | M6f-4 | inspect（断片・行の計測）と FrameSnapshot#bounds | WebControlInteractionTest
+core.media.MediaControls | 2 | M6f-3A | web の HTMLMediaElement（play・pause・currentTime） | VideoSizePublishThreadTest
+core.media.UnsupportedVideoException | 1 | M6f-7 | platform の動画の復号の契約（旧 api.spi.VideoDecoder の後継） | OsVideoDecoderTest
+core.media.VideoFeed | 1 | M6f-7 | platform の動画の復号の契約 | OsVideoDecoderTest
+core.media.VideoPlayer | 2 | M6f-3A | web の HTMLMediaElement | VideoSizePublishThreadTest
+core.media.VideoSource | 2 | M6f-7 | platform の動画の復号の契約 | VideoSizePublishThreadTest
+core.media.os.NativeCall | 1 | M6f-7 | platform の OS の関数を呼ぶ口（装置の実装者向けの契約） | JnaNativeCallTest
+core.media.os.OsVideoSource | 1 | M6f-7 | platform の OS のデコーダ（公式の装置の実装） | OsVideoDecoderTest
+core.net.HttpPolicy | 1 | M6f-7 | host の資源の取得の方針（許可の判定・上限）。MOD の通信は MOD に | MediaRedirectTest
+core.net.MediaUrls | 4 | M6f-5 | extension の資源の解決口（スキームの登録） | YtDlpResolverTest
+core.net.SafeHttpClient | 3 | M6f-7 | host の資源の取得（安全な HTTP）。MOD 固有の通信は MOD 側へ | YtDlpProvisionerTest
+core.paint.ExcludedNodes | 1 | M6f-4 | host のフレーム単位の表示対象の指定 | SurfaceStyleTest
+core.paint.ItemFonts | 1 | M6f-5 | extension の資源（書体の登録） | WebFontManagerFamilyTest
+core.paint.OverlayOps | 1 | M6f-4 | host のフレーム単位の重ね描き | SessionOverlayTest
+core.paint.PreparedFrame | 2 | M6f-4 | host の render(frame, drawTimeMs) と view.frames().drawn() | MinecraftHostSurfaceTest
+core.paint.RenderFrame | 5 | M6f-4 | host の render(frame, drawTimeMs) と view.frames().drawn() | ClientFrameBoundaryTest
+core.paint.gl.GlRenderBackend | 1 | M6f-7 | platform の GL の装置の契約（ホストが渡した装置を破棄しない） | MinecraftHostSurfaceEvictionTest
+core.paint.gl.lwjgl.LwjglGl | 1 | M6f-7 | platform の GL の実装（bulix-lwjgl の公開の入口） | MinecraftHostSurfaceEvictionTest
+core.paint.model.* | 6 | M6f-5 | extension の HostDrawSlot（描画内容の提供。PaintItem は渡さない） | WebSceneContextAttributesTest
+core.paint.model.CanvasContent | 1 | M6f-5 | extension の HostDrawSlot（2D の描画命令） | MinecraftHostSurfaceTest
+core.paint.model.ElementType | 3 | M6f-5 | extension の要素の定義（define）と web の型の判定 | MinecraftHostSurfaceTest
+core.paint.model.HostContent | 1 | M6f-5 | extension の HostDrawSlot | MinecraftHostSurfaceTest
+core.paint.model.HostSceneContent | 1 | M6f-5 | extension の HostDrawSlot（外部テクスチャ・3D） | WebSceneContextAttributesTest
+core.paint.model.ItemContent | 1 | M6f-5 | extension の HostDrawSlot（画像の参照） | MinecraftHostSurfaceTest
+core.paint.model.PaintItem | 3 | M6f-5 | extension の HostDrawSlot（PaintItem は渡さない） | MinecraftHostSurfaceTest
+core.paint.model.PaintOffsets | 1 | M6f-4 | host の FrameSnapshot（局所の座標・変換） | LinuxDesktopScreenInputTest
+core.paint.model.TextProps | 1 | M6f-5 | extension の HostDrawSlot | MinecraftHostSurfaceTest
+core.paint.model.TextureRef | 1 | M6f-5 | extension の HostDrawSlot（外部テクスチャ） | MinecraftHostSurfaceTest
+core.paint.model.VideoContent | 1 | M6f-5 | extension の HostDrawSlot（動画の画） | MinecraftHostSurfaceTest
+core.paint.resource.HostTextures | 1 | M6f-5 | extension の要素の中身の用意（資源の貸出は描画の完了まで） | MinecraftHostSurfaceTest
+core.paint.resource.ImageProvider | 1 | M6f-5 | extension の資源の解決口 | MinecraftHostSurfaceTest
+core.paint.resource.VideoPlaceholder | 1 | M6f-5 | extension の HostDrawSlot | MinecraftHostSurfaceTest
+core.paint.scene.DrawOps | 4 | M6f-4 | host の render(frame, drawTimeMs)（描く命令は出さない） | SessionOverlayTest
+core.paint.scene.SceneHit | 15 | M6f-4 | host の HitResult（ハンドル・局所の座標・対話の種別） | LinuxDesktopScreenInputTest
+core.paint.scene.SceneLayer | 2 | M6f-4 | host の FrameSnapshot と inspect | UiEventPipelineTest
+core.paint.scene.SceneLocation | 10 | M6f-4 | host の FrameSnapshot#hitTest・localCoords | WebControlInteractionTest
+core.paint.scene.SceneMedia | 1 | M6f-4 | host の FrameSnapshot（描いた動画の位置） | ClientFrameBoundaryTest
+core.paint.scene.SceneQuery | 3 | M6f-4 | host の FrameSnapshot#bounds・scrollContainersAt | WebControlInteractionTest
+core.paint.scene.SceneVideo | 2 | M6f-4 | host の FrameSnapshot と web の HTMLMediaElement | VideoSizePublishThreadTest
+core.paint.scene.Transform2D | 1 | M6f-4 | host の FrameSnapshot#localCoords | LinuxDesktopScreenInputTest
+core.raster.Pixmap | 2 | M6f-5 | extension の画像の参照（画素の供給） | MinecraftHostSurfaceTest
+core.raster.svg.SvgImage | 2 | M6f-5 | extension の資源の解決口（画像の復号はエンジン） | VideoSizePublishThreadTest
+core.raster.svg.SvgSources | 2 | M6f-5 | extension の資源の解決口（画像の復号はエンジン） | VideoSizePublishThreadTest
+core.scene3d.Scene3DTags | 1 | M6f-5 | 公式の 3D 拡張（StandardElements の 3D の登録を移す） | WebControlInteractionTest
+core.text.font.FontFaceRules | 1 | M6f-5 | extension の資源（書体）と標準の @font-face | WebFontManagerFamilyTest
+core.text.font.LoadedFace | 1 | M6f-7 | platform の書体の復号 | HeadlessClientStateSyncTest
+core.text.font.OutlineFontFace | 4 | M6f-7 | platform の書体の復号 | WebControlInteractionTest
+core.text.font.SystemFonts | 3 | M6f-7 | platform の書体の発見 | LinuxDesktopHtmlTest
+core.text.font.WebFonts | 1 | M6f-5 | extension の資源（文書の書体） | WebFontManagerFamilyTest
+core.text.model.* | 2 | M6f-7 | platform の書体の契約 | HeadlessClientStateSyncTest
+core.text.model.BitmapFontFace | 3 | M6f-7 | platform の書体の契約（ビットマップの書体） | MinecraftHostSurfaceTest
+core.text.model.FontFace | 4 | M6f-7 | platform の書体の契約 | MinecraftHostSurfaceTest
+core.text.model.FontResolver | 4 | M6f-7 | platform の書体の解決（ビューごとの登録は host） | StateStyleTest
+core.text.model.FontStyle | 3 | M6f-7 | platform の書体の値型 | WebFontManagerFamilyTest
+core.text.model.TextSelection | 4 | M6f-4 | host の EditState（選択の範囲・キャレット） | WebControlInteractionTest

@@ -41,20 +41,7 @@ public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Ma
                 String content = new String(is.readAllBytes(), StandardCharsets.UTF_8);
                 String cleanPath = rawLoc.getPath();
 
-                if (cleanPath.endsWith(".md")) {
-                    content = """
-                            <html>
-                            <head><link rel="stylesheet" href="enderframelib:dark.css"></head>
-                            <body style="padding: 16px;">
-                                <article class="mc-panel markdown-body" style="max-width: 780px; margin: 0 auto;">
-                            """
-                            + MarkdownParser.toHtml(content)
-                            + """
-                                </article>
-                            </body>
-                            </html>
-                            """;
-                }
+                if (cleanPath.endsWith(".md")) content = markdownPage(content);
 
                 map.put(rawLoc, content);
 
@@ -88,6 +75,25 @@ public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Ma
                 com.nishiyu.enderframelib.resource.McResources.around(EnderFrameDataPackManager::getHtml,
                         !net.neoforged.fml.loading.FMLEnvironment.dist.isClient())));
         EnderFrameLib.LOGGER.info("Loaded {} EnderFrame UI entries from datapacks.", entryCount());
+    }
+
+    /**
+     * データパックの Markdown（{@code .md}）を、MOD のダークテーマのパネルに入れた 1 枚の HTML の頁にする。変換はエンジンの
+     * {@code MarkdownParser}（M6f-1 の台帳で M6f-5 の {@code view.load(source, transform)} の変換へ移す）。
+     */
+    static String markdownPage(String markdown) {
+        return """
+                <html>
+                <head><link rel="stylesheet" href="enderframelib:dark.css"></head>
+                <body style="padding: 16px;">
+                    <article class="mc-panel markdown-body" style="max-width: 780px; margin: 0 auto;">
+                """
+                + MarkdownParser.toHtml(markdown)
+                + """
+                    </article>
+                </body>
+                </html>
+                """;
     }
 
     /** 読み込んだファイル数（生 ID の数）。 */

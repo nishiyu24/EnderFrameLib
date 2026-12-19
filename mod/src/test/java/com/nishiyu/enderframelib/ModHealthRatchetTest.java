@@ -212,51 +212,102 @@ class ModHealthRatchetTest {
     private static final Pattern ENGINE_INTERNAL = Pattern.compile(
             "io\\.github\\.bulixengine\\.((?:core|common)(?:\\.[a-z]\\w*)*)\\.(?:([A-Z]\\w*)|\\*)");
 
+    /** 台帳の「段」の欄に書ける値（計画書 PUBLIC_API_DESIGN の M6f-1 の後で移す段。:core の PublicFaces#STAGES と同じ）。 */
+    static final Set<String> STAGES = Set.of("M6f-2", "M6f-3A", "M6f-4", "M6f-5", "M6f-6", "M6f-7");
+
+    /** 利用例の試験の置き場（MOD の試験と、ゲームの中で回す GameTest）。 */
+    private static final List<Path> USAGE_TEST_ROOTS = List.of(MOD_TEST, MOD_TREE.resolve("gametest"));
+
     /**
      * MOD が使う :core の内部の型（import でも完全修飾名でも。注釈と文字列は数えない）と、使う MOD のファイルの数。表に無い型を
-     * 使い始めたら落ちる（公開 API で書く。足りない口は表の理由に書いて M6f の入力にする）。使わなくなった・使うファイルが減ったら
-     * 表を締める（{@code -Dratchet.update=true} で書き直す。理由は残る）。M6a-5（リポジトリの切り出し）の前に、M9 で形が変わる
-     * {@code core.paint}・{@code core.dom} の型を 0 にする。
+     * 使い始めたら落ちる（公開 API で書く）。使わなくなった・使うファイルが減ったら表を締める（{@code -Dratchet.update=true} で
+     * 書き直す。段・移行先・試験は残る）。
+     *
+     * <p>各行は M6f-1 で決めた「移す段（M6f-2〜7）・移行先（削除なら {@code 削除:} と理由）・利用例の試験」を持つ（未分類 0）。試験は
+     * MOD の試験のクラスで、その型か、型を使う MOD のクラス、またはそのクラスを直に使う MOD のクラスを名指す（名前だけの割り当てを
+     * 許さない）。M6a-5 の前に {@code core.paint}・{@code core.dom} の行を 0 にし、M6f-7 で全ての行を 0 にする。</p>
      */
     @Test
     void internalEngineTypesOnlyShrink() throws IOException {
         Map<String, Set<String>> use = new TreeMap<>();
+        Map<String, String> mainSources = new TreeMap<>();
         for (Path f : RatchetSupport.javaFiles(MOD_MAIN)) {
-            Matcher m = ENGINE_INTERNAL.matcher(RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false));
+            String code = RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false);
+            mainSources.put(simpleName(f), code);
+            Matcher m = ENGINE_INTERNAL.matcher(code);
             while (m.find()) {
                 use.computeIfAbsent(m.group(1) + "." + (m.group(2) == null ? "*" : m.group(2)), k -> new TreeSet<>()).add(RatchetSupport.rel(MOD_MAIN, f));
             }
         }
         Path table = MOD_RESOURCES.resolve(INTERNAL_IMPORTS);
-        Map<String, String[]> listed = RatchetSupport.read(table, 3);
+        Map<String, String[]> listed = RatchetSupport.read(table, 5);
         if (RatchetSupport.UPDATE) {
             List<String> rows = new ArrayList<>();
             use.forEach((k, files) -> {
                 String[] v = listed.get(k);
-                rows.add(k + " | " + files.size() + " | " + (v == null ? "PENDING" : v[1]));
+                rows.add(k + " | " + files.size() + " | " + (v == null ? "PENDING | PENDING | PENDING" : v[1] + " | " + v[2] + " | " + v[3]));
             });
-            RatchetSupport.write(table, "# MOD が使う :core の内部の型（ModHealthRatchetTest）。形式: 型 | 使う MOD のファイル数 | 理由", rows);
+            RatchetSupport.write(table, "# MOD が使う :core の内部の型（ModHealthRatchetTest）。形式: 型 | 使う MOD のファイル数 | 段 | 移行先 | 利用例の試験", rows);
             listed.clear();
-            listed.putAll(RatchetSupport.read(table, 3));
+            listed.putAll(RatchetSupport.read(table, 5));
+        }
+        Map<String, String> tests = new TreeMap<>();
+        for (Path root : USAGE_TEST_ROOTS) {
+            for (Path f : RatchetSupport.javaFiles(root)) {
+                tests.put(simpleName(f), RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false));
+            }
         }
         List<String> bad = new ArrayList<>();
-        int files = 0;
+        Map<String, Integer> byStage = new TreeMap<>();
         Set<String> users = new TreeSet<>();
         for (var e : use.entrySet()) {
             users.addAll(e.getValue());
             String[] v = listed.get(e.getKey());
             if (v == null) {
-                bad.add("表に無い内部の型を使い始めた（公開 API で書く。要るなら理由を書いて表へ）: " + e.getKey() + " ← " + e.getValue());
+                bad.add("表に無い内部の型を使い始めた（公開 API で書く。要るなら段・移行先・試験を書いて表へ）: " + e.getKey() + " ← " + e.getValue());
                 continue;
             }
             int cap = Integer.parseInt(v[0]);
             if (e.getValue().size() > cap) bad.add("使うファイルが増えた: " + e.getKey() + " (" + cap + " → " + e.getValue().size() + ") " + e.getValue());
             else if (e.getValue().size() < cap) bad.add("使うファイルが減ったので表を下げる: " + e.getKey() + " (" + cap + " → " + e.getValue().size() + ")");
-            if (v[1].isBlank() || v[1].equals("PENDING")) bad.add("理由が無い: " + e.getKey());
+            bad.addAll(rowProblems(e.getKey(), v, e.getValue(), mainSources, tests));
+            byStage.merge(v[1], 1, Integer::sum);
         }
         for (String k : listed.keySet()) if (!use.containsKey(k)) bad.add("もう使わないので表から外す: " + k);
-        System.out.println("MOD_INTERNAL_IMPORTS types=" + use.size() + " files=" + users.size());
-        assertEquals(List.of(), bad, "MOD が使う :core の内部の型（" + INTERNAL_IMPORTS + "。計画書 M6a-2）");
+        System.out.println("MOD_INTERNAL_IMPORTS types=" + use.size() + " files=" + users.size() + " byStage=" + byStage);
+        assertEquals(List.of(), bad, "MOD が使う :core の内部の型（" + INTERNAL_IMPORTS + "。計画書 M6a-2・M6f-1）");
+    }
+
+    /** 1 行の段・移行先・利用例の試験の誤り（{@code v} は数・段・移行先・試験。{@code files} は型を使う MOD のファイル）。 */
+    static List<String> rowProblems(String key, String[] v, Set<String> files, Map<String, String> mainSources, Map<String, String> tests) {
+        List<String> bad = new ArrayList<>();
+        if (!STAGES.contains(v[1])) bad.add("段が無い（M6f-2〜7）: " + key + " → " + v[1]);
+        if (v[2].isBlank() || v[2].equals("PENDING")) bad.add("移行先か削除の理由が無い: " + key);
+        else if (v[2].startsWith("削除") && !v[2].startsWith("削除:")) bad.add("削除は「削除: 理由」と書く: " + key);
+        String test = tests.get(v[3]);
+        if (test == null) {
+            bad.add("利用例の試験が無い（MOD の試験のクラスの単純名）: " + key + " → " + v[3]);
+            return bad;
+        }
+        Set<String> names = new TreeSet<>();
+        String simple = key.substring(key.lastIndexOf('.') + 1);
+        if (!simple.equals("*")) names.add(simple);
+        for (String f : files) {
+            String user = f.substring(f.lastIndexOf('/') + 1, f.length() - ".java".length());
+            names.add(user);
+            Pattern word = Pattern.compile("\\b" + Pattern.quote(user) + "\\b");
+            mainSources.forEach((caller, code) -> {
+                if (!caller.equals(user) && word.matcher(code).find()) names.add(caller);
+            });
+        }
+        boolean named = names.stream().anyMatch(n -> Pattern.compile("\\b" + Pattern.quote(n) + "\\b").matcher(test).find());
+        if (!named) bad.add(v[3] + " は " + key + " も、それを使う MOD のクラス（" + files.size() + " 個）とその呼び手も名指さない");
+        return bad;
+    }
+
+    private static String simpleName(Path f) {
+        String n = f.getFileName().toString();
+        return n.substring(0, n.length() - ".java".length());
     }
 
     /** :core 系のモジュールのファイルを指す道（リポジトリ直下からの相対パス）。 */
@@ -294,5 +345,21 @@ class ModHealthRatchetTest {
         List<String> keys = new ArrayList<>();
         while (m.find()) keys.add(m.group(1) + "." + (m.group(2) == null ? "*" : m.group(2)));
         assertEquals(List.of("core.paint.SceneHit", "core.text.*", "common.EngineView"), keys, "内部の型と * を拾い、公開 API は拾わない");
+    }
+
+    @Test
+    void ledgerRowsNeedAStageADestinationAndARealUsageTest() {
+        Map<String, String> main = Map.of("Painter", "class Painter { X x; }", "Screen", "class Screen { Painter p; }", "Other", "class Other {}");
+        Map<String, String> tests = Map.of("ScreenTest", "new Screen()", "OtherTest", "new Other()", "XTest", "X.of()");
+        Set<String> files = Set.of("com/x/Painter.java");
+        assertEquals(List.of(), rowProblems("core.paint.X", new String[] {"1", "M6f-4", "host の口", "XTest"}, files, main, tests), "型を名指す");
+        assertEquals(List.of(), rowProblems("core.paint.X", new String[] {"1", "M6f-4", "host の口", "ScreenTest"}, files, main, tests),
+                "使う MOD のクラスを直に使うクラスを名指す");
+        assertEquals(1, rowProblems("core.paint.X", new String[] {"1", "M6f-4", "host の口", "OtherTest"}, files, main, tests).size(),
+                "関係の無い試験は落ちる");
+        assertEquals(1, rowProblems("core.paint.X", new String[] {"1", "M6g", "host の口", "XTest"}, files, main, tests).size(), "知らない段");
+        assertEquals(1, rowProblems("core.paint.X", new String[] {"1", "M6f-4", "PENDING", "XTest"}, files, main, tests).size(), "移行先が無い");
+        assertEquals(1, rowProblems("core.paint.X", new String[] {"1", "M6f-4", "削除する", "XTest"}, files, main, tests).size(), "削除の理由の形");
+        assertEquals(1, rowProblems("core.paint.X", new String[] {"1", "M6f-4", "host の口", "NoSuchTest"}, files, main, tests).size(), "無い試験");
     }
 }
