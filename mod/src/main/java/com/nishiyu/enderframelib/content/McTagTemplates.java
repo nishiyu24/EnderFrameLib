@@ -1,19 +1,19 @@
 package com.nishiyu.enderframelib.content;
 
-import io.github.bulixengine.api.spi.TagTemplate;
+import io.github.bulixengine.extension.ElementTemplate;
 import java.util.Map;
 
 /**
  * Minecraft ホストのカスタムタグ {@code <mc-slot>} / {@code <mc-slot-grid>} / {@code <mc-inventory>} /
  * {@code <mc-bar>} / {@code <mc-energy>} / {@code <mc-tank>} を素の HTML の断片へ展開する規則群。
- * 公開 SPI（{@code api.spi.TagTemplate}）だけで書かれ、エンジン内部の DOM 型には触れない。
- * エンジン本体（core）はこれらのタグ名を知らず、{@link McHostElements} 経由の SPI で受け取る。
+ * 公開の拡張の口（{@code extension.ElementTemplate}）だけで書かれ、エンジン内部の DOM 型には触れない。
+ * エンジン本体（core）はこれらのタグ名を知らず、{@link McHostElements}（拡張）が明示して登録する。
  */
 final class McTagTemplates {
 
     private McTagTemplates() {}
 
-    static Map<String, TagTemplate> all() {
+    static Map<String, ElementTemplate> all() {
         return Map.of(
                 "mc-slot", (a, inner) -> buildSlot(a),
                 "mc-slot-grid", (a, inner) -> buildSlotGrid(a),
@@ -98,16 +98,16 @@ final class McTagTemplates {
 
         StringBuilder sb = new StringBuilder();
         open(sb, "div", "mc-bar", "position:relative;overflow:hidden;background-color:" + bg + ";" + attr(a, "style", ""));
-        sb.append("<progress value=\"").append(TagTemplate.escape(value))
-                .append("\" min=\"").append(TagTemplate.escape(min))
-                .append("\" max=\"").append(TagTemplate.escape(max))
-                .append("\" style=\"").append(TagTemplate.escape(
+        sb.append("<progress value=\"").append(ElementTemplate.escape(value))
+                .append("\" min=\"").append(ElementTemplate.escape(min))
+                .append("\" max=\"").append(ElementTemplate.escape(max))
+                .append("\" style=\"").append(ElementTemplate.escape(
                         "width:100%;height:100%;background-color:transparent;color:" + color + ";border-radius:0;"))
                 .append("\"></progress>");
         if (!label.isEmpty()) {
-            sb.append("<span style=\"").append(TagTemplate.escape("position:absolute;left:0;top:0;width:100%;height:100%;"
+            sb.append("<span style=\"").append(ElementTemplate.escape("position:absolute;left:0;top:0;width:100%;height:100%;"
                             + "text-align:center;color:#ffffff;text-shadow:true;font-size:0.75rem;"))
-                    .append("\">").append(TagTemplate.escape(label)).append("</span>");
+                    .append("\">").append(ElementTemplate.escape(label)).append("</span>");
         }
         sb.append("</div>");
         return sb.toString();
@@ -143,10 +143,10 @@ final class McTagTemplates {
     /** スロット 1 つ（開いて閉じる）。{@code id} が空なら振らない。 */
     private static void slotDiv(StringBuilder sb, String index, String extraClass, String style, String id) {
         sb.append("<div");
-        if (!id.isEmpty()) sb.append(" id=\"").append(TagTemplate.escape(id)).append('"');
-        sb.append(" class=\"").append(TagTemplate.escape(extraClass.isEmpty() ? "mc-slot" : "mc-slot " + extraClass)).append('"')
-                .append(" data-slot=\"").append(TagTemplate.escape(index)).append('"');
-        if (!style.isEmpty()) sb.append(" style=\"").append(TagTemplate.escape(style)).append('"');
+        if (!id.isEmpty()) sb.append(" id=\"").append(ElementTemplate.escape(id)).append('"');
+        sb.append(" class=\"").append(ElementTemplate.escape(extraClass.isEmpty() ? "mc-slot" : "mc-slot " + extraClass)).append('"')
+                .append(" data-slot=\"").append(ElementTemplate.escape(index)).append('"');
+        if (!style.isEmpty()) sb.append(" style=\"").append(ElementTemplate.escape(style)).append('"');
         sb.append("></div>");
     }
 
@@ -157,8 +157,8 @@ final class McTagTemplates {
     /** 開始タグ（{@code cssClass} は null なら振らない）。閉じるのは呼び出し側。 */
     private static void open(StringBuilder sb, String tag, String cssClass, String style) {
         sb.append('<').append(tag);
-        if (cssClass != null) sb.append(" class=\"").append(TagTemplate.escape(cssClass)).append('"');
-        sb.append(" style=\"").append(TagTemplate.escape(style)).append("\">");
+        if (cssClass != null) sb.append(" class=\"").append(ElementTemplate.escape(cssClass)).append('"');
+        sb.append(" style=\"").append(ElementTemplate.escape(style)).append("\">");
     }
 
     private static String attr(Map<String, String> a, String name, String defaultValue) {

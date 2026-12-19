@@ -33,7 +33,7 @@ public final class WebDevKitExporter {
 
     private static final String DEV_KIT_JS = "/assets/enderframelib/preview/enderframe-devkit.js";
     private static final String PLAYGROUND_HTML = "/assets/enderframelib/preview/preview-playground.html";
-    /** ホストの要素の既定のスタイル（{@code McHostElements#styleSheet}。ゲーム内では利用者の層）の出力名。UA シートの次に置く。 */
+    /** ホストの要素の既定のスタイル（{@code McHostElements#STYLE_SHEET}。ゲーム内では利用者の層）の出力名。UA シートの次に置く。 */
     private static final String MINECRAFT_CSS_FILE = "enderframe-minecraft.css";
     private static final String MINECRAFT_CSS = "/assets/enderframelib/css/minecraft.css";
     private static final String DEV_KIT_CSS = "/assets/enderframelib/preview/enderframe-devkit.css";

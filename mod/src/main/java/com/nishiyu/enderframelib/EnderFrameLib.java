@@ -31,6 +31,8 @@ public class EnderFrameLib {
     public static final Logger LOGGER = LoggerFactory.getLogger(EnderFrameLib.class);
 
     public EnderFrameLib(IEventBus modEventBus) {
+        // Minecraft の独自タグとスタイル（拡張）を、文書を読む前に MOD の文脈へ明示して入れる（クライアントとサーバーの両方。M6f-5A）
+        com.nishiyu.enderframelib.content.McHostElements.installGlobal();
         EnderConfigManager.configDirProvider = net.neoforged.fml.loading.FMLPaths.CONFIGDIR::get;
         // 0. 設定画面のテンプレート解決を注入（api/config から common への依存を持たせないため）
         EnderConfigManager.resourceResolver = path -> {
