@@ -1,5 +1,6 @@
-package com.nishiyu.enderframelib.api;
-import io.github.bulixengine.api.WebDocument;
+package com.nishiyu.enderframelib.api;
+
+import io.github.bulixengine.web.Document;
 
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -28,9 +29,9 @@ public interface WebSessionHandle {
     /** Current layout height in CSS pixels. */
     int getHeight();
 
-    /** The loaded document, or {@code null} when nothing has been loaded (or after {@link #clear()}). */
+    /** The loaded document (standard DOM), or {@code null} when nothing has been loaded (or after {@link #clear()}). */
     @Nullable
-    WebDocument getDocument();
+    Document getDocument();
 
     /** Resizes the viewport; re-renders and re-broadcasts when the size actually changed. */
     void updateSize(int width, int height);

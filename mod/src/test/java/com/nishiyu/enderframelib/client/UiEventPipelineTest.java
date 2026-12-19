@@ -1,7 +1,8 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.api.event.UIEvents;
-import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.web.InputEvent;
+import io.github.bulixengine.web.MouseEvent;
+import io.github.bulixengine.web.Event;
 import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -137,7 +138,7 @@ public class UiEventPipelineTest {
         List<String> buttons = new ArrayList<>();
         for (String type : List.of("contextmenu", "auxclick", "click")) {
             target.addEventListener(type, (Event event) ->
-                    buttons.add(type + ":" + ((UIEvents.Mouse) event).getButton()));
+                    buttons.add(type + ":" + ((MouseEvent) event).getButton()));
         }
 
         click("t", MC_RIGHT);
@@ -221,7 +222,7 @@ public class UiEventPipelineTest {
         HtmlNode input = node("name");
         record(input, "name", "beforeinput", "input", "change");
         input.addEventListener("beforeinput", event -> {
-            if ("x".equals(((UIEvents.Input) event).getData())) {
+            if ("x".equals(((InputEvent) event).getData())) {
                 event.preventDefault();
             }
         });

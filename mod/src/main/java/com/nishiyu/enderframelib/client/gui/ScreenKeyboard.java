@@ -1,11 +1,11 @@
 package com.nishiyu.enderframelib.client.gui;
 
+import io.github.bulixengine.web.KeyboardEvent;
 import io.github.bulixengine.core.dom.element.ControlKind;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.dom.element.ElementDefinition;
 import io.github.bulixengine.core.paint.scene.SceneHit;
 import io.github.bulixengine.core.paint.scene.SceneLocation;
-import io.github.bulixengine.api.event.UIEvents;
 import com.nishiyu.enderframelib.client.ClientDomEventDispatcher;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
@@ -95,7 +95,7 @@ final class ScreenKeyboard {
         return target != null ? target : (session != null ? session.view().rootNode() : null);
     }
 
-    private UIEvents.Keyboard dispatchKeyEvent(String type, int keyCode, int modifiers) {
+    private KeyboardEvent dispatchKeyEvent(String type, int keyCode, int modifiers) {
         HtmlNode target = keyboardEventTarget();
         if (target == null) return null;
         boolean ctrl = (modifiers & GLFW.GLFW_MOD_CONTROL) != 0;
@@ -107,7 +107,7 @@ final class ScreenKeyboard {
     }
 
     boolean handleKeyReleased(int keyCode, int modifiers) {
-        UIEvents.Keyboard keyUp = dispatchKeyEvent("keyup", keyCode, modifiers);
+        KeyboardEvent keyUp = dispatchKeyEvent("keyup", keyCode, modifiers);
         return keyUp != null && keyUp.isDefaultPrevented();
     }
 
@@ -123,7 +123,7 @@ final class ScreenKeyboard {
         }
 
         SessionContext session = ClientWebManager.getSession(d.sessionId());
-        UIEvents.Keyboard keyDown = dispatchKeyEvent("keydown", keyCode, modifiers);
+        KeyboardEvent keyDown = dispatchKeyEvent("keydown", keyCode, modifiers);
         if (keyDown != null && keyDown.isDefaultPrevented()) {
             return true;
         }

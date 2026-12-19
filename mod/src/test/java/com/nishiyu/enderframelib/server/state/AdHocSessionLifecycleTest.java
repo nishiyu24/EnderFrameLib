@@ -57,11 +57,11 @@ public class AdHocSessionLifecycleTest {
         assertEquals(640, session.getWidth());
         assertEquals(480, session.getHeight());
         assertNotNull(session.getDocument());
-        assertEquals("Hello World", session.getDocument().root.getElementById("header").getTextContent());
+        assertEquals("Hello World", session.loadedDocument().root.getElementById("header").getTextContent());
 
         // 既存の patchText による更新がそのまま機能すること
         session.patchText("header", "Welcome Alice");
-        assertEquals("Welcome Alice", session.getDocument().root.getElementById("header").getTextContent());
+        assertEquals("Welcome Alice", session.loadedDocument().root.getElementById("header").getTextContent());
 
         // セッション破棄
         api.closeSession(sid);
@@ -75,7 +75,7 @@ public class AdHocSessionLifecycleTest {
         for (int i = 0; i < 50; i++) {
             WebSession session = WebSessionManager.getOrCreateStandaloneSession("temp_" + i, 100, 100);
             session.loadHtml("<p id=\"p\">test " + i + "</p>");
-            assertEquals("test " + i, session.getDocument().root.getElementById("p").getTextContent());
+            assertEquals("test " + i, session.loadedDocument().root.getElementById("p").getTextContent());
             session.clear();
         }
         assertNotNull(WebSessionManager.findStandaloneSession("temp_0"));

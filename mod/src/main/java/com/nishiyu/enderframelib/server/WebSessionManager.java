@@ -329,9 +329,9 @@ public class WebSessionManager {
 
     public static CompoundTag packDom(WebSession session) {
         CompoundTag tag = new CompoundTag();
-        if (session != null && session.getDocument() != null && session.getDocument().root != null) {
-            tag.put("DomTree", HtmlNodeSerializer.serialize(session.getDocument().root));
-            tag.putString("CssString", session.getDocument().authorCss != null ? session.getDocument().authorCss : "");
+        if (session != null && session.loadedDocument() != null && session.loadedDocument().root != null) {
+            tag.put("DomTree", HtmlNodeSerializer.serialize(session.loadedDocument().root));
+            tag.putString("CssString", session.loadedDocument().authorCss != null ? session.loadedDocument().authorCss : "");
             tag.putInt("RootW", session.getWidth());
             tag.putInt("RootH", session.getHeight());
         } else {
@@ -553,7 +553,7 @@ public class WebSessionManager {
             EnderFrameLib.LOGGER.debug("入力要素でない対象への値の書き戻しを拒否しました: {}", elementId);
             return;
         }
-        Document doc = session.getDocument();
+        Document doc = session.loadedDocument();
         if (doc == null || doc.root == null) return;
         HtmlNode target = doc.root.getElementById(elementId);
         if (target == null) return;

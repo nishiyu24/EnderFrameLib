@@ -38,7 +38,7 @@ class HtmlNodeSerializerKeyParityTest {
         // 読み込み後にサーバーが木を変える: 静的な節の削除（番号は欠番）と、動的な節の追加
         HtmlNode ul = server.querySelector("ul");
         ul.removeChild(ul.children().get(1));
-        HtmlElement added = new HtmlElement("li");
+        HtmlElement added = HtmlElement.create("li");
         ul.appendChild(added);
         String addedKey = added.key();
 

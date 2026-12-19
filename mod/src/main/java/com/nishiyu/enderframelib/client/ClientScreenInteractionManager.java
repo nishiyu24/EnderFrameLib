@@ -7,7 +7,7 @@ import io.github.bulixengine.common.InputSessionState;
 import net.neoforged.neoforge.client.event.InputEvent;
 import java.util.concurrent.atomic.AtomicInteger;
 import com.nishiyu.enderframelib.EnderFrameLib;
-import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.web.Event;
 import io.github.bulixengine.core.dom.node.EventForwardDeclaration;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.scene.SceneHit;

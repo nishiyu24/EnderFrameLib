@@ -1,10 +1,10 @@
 package com.nishiyu.enderframelib.client.gui;
 
+import io.github.bulixengine.web.KeyboardEvent;
 import com.nishiyu.enderframelib.client.Hologram;
 import com.nishiyu.enderframelib.client.SurfaceHit;
 import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 
-import io.github.bulixengine.api.event.UIEvents;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceHitResolver;
@@ -216,7 +216,7 @@ public class InvisibleInputScreen extends Screen {
     }
 
     private Boolean keyOnLogic(int keyCode, int modifiers) {
-        UIEvents.Keyboard keyDown = dispatchKeyEvent("keydown", keyCode, modifiers);
+        KeyboardEvent keyDown = dispatchKeyEvent("keydown", keyCode, modifiers);
         if (keyDown != null && keyDown.isDefaultPrevented()) return true;
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             commitAndCloseFromLogic();
@@ -239,7 +239,7 @@ public class InvisibleInputScreen extends Screen {
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
         boolean prevented = session().answer(() -> {
-            UIEvents.Keyboard keyUp = dispatchKeyEvent("keyup", keyCode, modifiers);
+            KeyboardEvent keyUp = dispatchKeyEvent("keyup", keyCode, modifiers);
             return keyUp != null && keyUp.isDefaultPrevented();
         }, () -> false);
         return prevented || super.keyReleased(keyCode, scanCode, modifiers);
@@ -261,7 +261,7 @@ public class InvisibleInputScreen extends Screen {
         return ClientWebManager.getOrCreateSession(sessionId).input();
     }
 
-    private UIEvents.Keyboard dispatchKeyEvent(String type, int keyCode, int modifiers) {
+    private KeyboardEvent dispatchKeyEvent(String type, int keyCode, int modifiers) {
         SessionContext session = ClientWebManager.getSession(sessionId);
         HtmlNode target = session != null ? session.view().findNode(baseId) : null;
         if (target == null && session != null) target = session.view().rootNode();

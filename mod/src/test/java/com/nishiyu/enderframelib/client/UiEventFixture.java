@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
 import io.github.bulixengine.common.TestItems;
-import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.web.Event;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.common.TestItem;
 import io.github.bulixengine.core.text.model.FontFace;

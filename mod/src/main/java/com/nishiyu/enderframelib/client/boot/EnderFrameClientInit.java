@@ -54,7 +54,7 @@ import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.web.Document;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.jetbrains.annotations.ApiStatus;

@@ -356,7 +356,7 @@ public final class ScreenCommands {
         int h = be.getUiHeight() > 0 ? be.getUiHeight() : Math.max(EnderFrameCommands.MIN_SIZE, be.getScreenHeight() * be.getPixelsPerBlock());
 
         WebSession existing = WebSessionManager.findStandaloneSession(sessionId);
-        boolean loaded = existing != null && existing.getDocument() != null && existing.getDocument().root != null;
+        boolean loaded = existing != null && existing.loadedDocument() != null && existing.loadedDocument().root != null;
         if (loaded && !force) {
             existing.updateSize(w, h);
             existing.markAccessed();

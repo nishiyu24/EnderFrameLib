@@ -1,8 +1,8 @@
 package com.nishiyu.enderframelib.client;
 
 import io.github.bulixengine.core.dom.node.NodeBuild;
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Event;
 import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.Ownership;

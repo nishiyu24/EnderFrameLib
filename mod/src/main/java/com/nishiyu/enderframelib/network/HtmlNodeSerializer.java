@@ -98,13 +98,13 @@ public class HtmlNodeSerializer {
     private static HtmlNode deserialize(CompoundTag tag, HtmlNode parent, int depth, java.util.Map<HtmlNode, Integer> numbers) {
         if (depth > MAX_DEPTH) {
             // 深すぎるネストはスタックオーバーフロー攻撃とみなし、ダミーを返して再帰を打ち切る
-            return new HtmlNode("div");
+            return HtmlNode.create("div");
         }
 
         String tagName = tag.getString("tag");
         HtmlNode node = "#text".equals(tagName)
                 ? new HtmlText(tag.getString("text"))
-                : isDocumentRoot(tagName, parent, depth) ? new HtmlDocument() : new HtmlElement(tagName);
+                : isDocumentRoot(tagName, parent, depth) ? new HtmlDocument() : HtmlElement.create(tagName);
         node.setId(tag.getString("id"));
         if (numbers != null && tag.contains("nid")) numbers.put(node, tag.getInt("nid"));
         NodeBuild.writeText(node, tag.getString("text"));

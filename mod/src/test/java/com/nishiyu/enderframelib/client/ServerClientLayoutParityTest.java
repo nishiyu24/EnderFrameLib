@@ -167,8 +167,8 @@ public class ServerClientLayoutParityTest {
                     history.add("append #" + newId + " to #" + id);
                     server(DomMutationRecord.insertChild(id, null, HtmlNodeSerializer.serialize(paragraph(newId))));
                     // クライアントのスクリプトと同じく文書の API で作る
-                    io.github.bulixengine.api.dom.Document dom = client().view().domDocument();
-                    io.github.bulixengine.api.dom.Element p = dom.createElement("p");
+                    io.github.bulixengine.web.Document dom = client().view().domDocument();
+                    io.github.bulixengine.web.Element p = dom.createElement("p");
                     p.setId(newId);
                     p.setTextContent("inserted paragraph " + newId);
                     node(CLIENT, id).appendChild(p);
@@ -237,7 +237,7 @@ public class ServerClientLayoutParityTest {
     }
 
     private static HtmlNode paragraph(String id) {
-        HtmlNode p = new HtmlNode("p");
+        HtmlNode p = HtmlNode.create("p");
         p.setId(id);
         HtmlNode text = new HtmlText("inserted paragraph " + id);
         text.setId(id + "_txt");

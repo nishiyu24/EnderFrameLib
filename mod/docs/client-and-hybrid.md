@@ -10,8 +10,8 @@ interoperating with server-driven sessions.
 import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.Ui;
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
 
 // Open a client-only screen; the session gives the live Document and its timers
 ClientSession session = EnderFrameClientAPI.get().open(Ui.html("""

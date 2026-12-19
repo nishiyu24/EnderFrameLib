@@ -66,7 +66,7 @@ public class TemplateElementTest {
 
     @Test
     public void templateInnerHtmlAllowsTableParts() {
-        HtmlElement template = new HtmlElement("template");
+        HtmlElement template = HtmlElement.create("template");
         template.setInnerHTML("<tr><td>x</td></tr>");
 
         assertTrue(template.children().isEmpty());
@@ -76,8 +76,8 @@ public class TemplateElementTest {
 
     @Test
     public void innerAndOuterHtmlSerializeContent() {
-        HtmlElement template = new HtmlElement("template");
-        template.getContent().appendChild(new HtmlElement("b"));
+        HtmlElement template = HtmlElement.create("template");
+        template.getContent().appendChild(HtmlElement.create("b"));
 
         assertEquals("<b></b>", template.getInnerHTML());
         assertEquals("<template><b></b></template>", template.getOuterHTML());
@@ -91,8 +91,8 @@ public class TemplateElementTest {
 
     @Test
     public void textContentReadsEmptyAndWritesContent() {
-        HtmlElement template = new HtmlElement("template");
-        template.getContent().appendChild(new HtmlElement("b"));
+        HtmlElement template = HtmlElement.create("template");
+        template.getContent().appendChild(HtmlElement.create("b"));
         assertEquals("", template.getTextContent());
 
         template.setTextContent("x");
@@ -103,8 +103,8 @@ public class TemplateElementTest {
 
     @Test
     public void cloneNodeCopiesContentOnlyWhenDeep() {
-        HtmlElement template = new HtmlElement("template");
-        HtmlElement item = new HtmlElement("span");
+        HtmlElement template = HtmlElement.create("template");
+        HtmlElement item = HtmlElement.create("span");
         NodeBuild.writeText(item, "x");
         template.getContent().appendChild(item);
 
@@ -122,9 +122,9 @@ public class TemplateElementTest {
 
     @Test
     public void networkSerializersRoundTripContent() {
-        HtmlElement template = new HtmlElement("template");
+        HtmlElement template = HtmlElement.create("template");
         template.setId("t");
-        HtmlElement item = new HtmlElement("div");
+        HtmlElement item = HtmlElement.create("div");
         item.setId("inside");
         NodeBuild.writeText(item, "hi");
         template.getContent().appendChild(item);

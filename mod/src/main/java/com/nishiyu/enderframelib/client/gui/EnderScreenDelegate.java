@@ -8,7 +8,6 @@ import io.github.bulixengine.core.paint.scene.SceneQuery;
 import io.github.bulixengine.core.text.font.OutlineFontFace;
 import com.nishiyu.enderframelib.client.WebFontManager;
 
-import io.github.bulixengine.api.event.UIEvents;
 import com.nishiyu.enderframelib.client.ClientDomEventDispatcher;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;

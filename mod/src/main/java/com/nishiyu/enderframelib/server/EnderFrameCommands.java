@@ -88,9 +88,9 @@ public class EnderFrameCommands {
         try {
             String sessionId = StringArgumentType.getString(ctx, "session_id");
             WebSession session = WebSessionManager.findStandaloneSession(sessionId);
-            if (session != null && session.getDocument() != null && session.getDocument().root != null) {
+            if (session != null && session.loadedDocument() != null && session.loadedDocument().root != null) {
                 Set<String> ids = new LinkedHashSet<>();
-                collectElementIds(session.getDocument().root, ids);
+                collectElementIds(session.loadedDocument().root, ids);
                 return SharedSuggestionProvider.suggest(ids, builder);
             }
         } catch (Exception ignored) {
@@ -104,9 +104,9 @@ public class EnderFrameCommands {
             BlockEntity be = ctx.getSource().getLevel().getBlockEntity(pos);
             if (be instanceof WebScreenBlockEntity screenBe) {
                 WebSession session = WebSessionManager.findStandaloneSession(screenBe.getSessionId());
-                if (session != null && session.getDocument() != null && session.getDocument().root != null) {
+                if (session != null && session.loadedDocument() != null && session.loadedDocument().root != null) {
                     Set<String> ids = new LinkedHashSet<>();
-                    collectElementIds(session.getDocument().root, ids);
+                    collectElementIds(session.loadedDocument().root, ids);
                     return SharedSuggestionProvider.suggest(ids, builder);
                 }
             }
@@ -367,8 +367,8 @@ public class EnderFrameCommands {
             return 0;
         }
         Set<String> elementIds = new LinkedHashSet<>();
-        if (session.getDocument() != null && session.getDocument().root != null) {
-            collectElementIds(session.getDocument().root, elementIds);
+        if (session.loadedDocument() != null && session.loadedDocument().root != null) {
+            collectElementIds(session.loadedDocument().root, elementIds);
         }
         source.sendSuccess(() -> Component.literal(
                 "§b[Session Info]§r id=" + session.getSessionId()

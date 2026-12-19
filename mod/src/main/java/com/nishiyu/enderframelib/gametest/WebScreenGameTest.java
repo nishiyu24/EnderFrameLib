@@ -10,10 +10,11 @@ import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.Ui;
-import io.github.bulixengine.api.WebDocument;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
 import com.nishiyu.enderframelib.api.WebSessionHandle;
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlock;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
@@ -189,25 +190,27 @@ public final class WebScreenGameTest {
             return;
         }
 
-        WebDocument document = session.getDocument();
-        if (!document.hasElement("count")) {
+        Document document = session.getDocument();
+        Element count = document != null ? document.getElementById("count") : null;
+        if (count == null) {
             helper.fail("id=count の要素が文書にありません（HTML がパースされていない）");
+            return;
         }
-        if (!"span".equals(document.tagOf("count"))) {
-            helper.fail("id=count のタグが span ではありません: " + document.tagOf("count"));
+        if (!"span".equals(count.getLocalName())) {
+            helper.fail("id=count のタグが span ではありません: " + count.getLocalName());
         }
-        if (!"value".equals(document.attributeOf("count", "class"))) {
-            helper.fail("id=count の class が拾えていません: " + document.attributeOf("count", "class"));
+        if (!"value".equals(count.getAttribute("class"))) {
+            helper.fail("id=count の class が拾えていません: " + count.getAttribute("class"));
         }
-        if (!document.authorCss().contains("#count")) {
+        com.nishiyu.enderframelib.server.WebSession internal = (com.nishiyu.enderframelib.server.WebSession) session;
+        if (!internal.loadedDocument().authorCss().contains("#count")) {
             helper.fail("インライン <style> が作者 CSS に取り込まれていません");
         }
 
         // 文書が差分更新できること。ここで落ちると patch 経路が壊れている。
-        com.nishiyu.enderframelib.server.WebSession internal = (com.nishiyu.enderframelib.server.WebSession) session;
         internal.patchText("count", "42");
         internal.patchAttribute("count", "data-ready", "1", false);
-        if (!"1".equals(session.getDocument().attributeOf("count", "data-ready"))) {
+        if (!"1".equals(session.getDocument().getElementById("count").getAttribute("data-ready"))) {
             helper.fail("patchAttribute が文書に反映されていません");
         }
 

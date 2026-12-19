@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.web.Event;
 import io.github.bulixengine.common.Document;
 import io.github.bulixengine.common.EngineView;
 import io.github.bulixengine.common.LogicLoop;

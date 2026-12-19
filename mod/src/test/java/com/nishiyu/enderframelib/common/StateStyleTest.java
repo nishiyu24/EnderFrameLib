@@ -344,7 +344,7 @@ public class StateStyleTest {
     }
 
     private static String computed(StandaloneHost v, String property) {
-        return ((io.github.bulixengine.core.dom.node.HtmlDocument) v.root()).getComputedStyle(card(v)).getPropertyValue(property);
+        return ((io.github.bulixengine.core.dom.node.HtmlDocument) v.root()).computedStyle(card(v)).getPropertyValue(property);
     }
 
     @Test

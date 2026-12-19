@@ -1,9 +1,9 @@
 package com.nishiyu.enderframelib.wpt;
+import io.github.bulixengine.web.MouseEvent;
 import io.github.bulixengine.wpt.WptBehaviorTest;
 import io.github.bulixengine.wpt.WptHarness;
 
-import io.github.bulixengine.api.event.UIEvents;
-import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.web.Event;
 import com.nishiyu.enderframelib.client.UiEventFixture;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.wpt.WptHarness.WptCase;
@@ -69,7 +69,7 @@ public class WptUiEventsBehaviorTest extends WptBehaviorTest {
                 Event event = entry.getValue();
                 boolean boundary = type.equals("mouseenter") || type.equals("mouseleave");
                 test(type + " is a trusted MouseEvent", () -> {
-                    assertTrueWpt(event instanceof UIEvents.Mouse, type + " instanceof MouseEvent");
+                    assertTrueWpt(event instanceof MouseEvent, type + " instanceof MouseEvent");
                     assertTrueWpt(event.isTrusted(), type + ".isTrusted");
                 });
                 test(type + " bubbles/cancelable/composed", () -> {

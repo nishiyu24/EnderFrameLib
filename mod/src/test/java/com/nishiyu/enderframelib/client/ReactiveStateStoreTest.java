@@ -312,14 +312,14 @@ public class ReactiveStateStoreTest {
     // DOM API（setAttribute）を通すので観測される（Phase 1 / T8）。
     // ------------------------------------------------------------------
 
-    private static java.util.List<io.github.bulixengine.api.dom.MutationObserver.Record> observeAttributes(
-            io.github.bulixengine.api.dom.MutationObserver observer, HtmlNode target) {
-        observer.observe(target, io.github.bulixengine.api.dom.MutationObserver.Init.builder()
+    private static java.util.List<io.github.bulixengine.web.MutationRecord> observeAttributes(
+            io.github.bulixengine.web.MutationObserver observer, HtmlNode target) {
+        observer.observe(target, io.github.bulixengine.web.MutationObserverInit.builder()
                 .attributes(true).attributeOldValue(true).subtree(true).build());
         return new java.util.ArrayList<>();
     }
 
-    private static boolean hasAttributeRecord(java.util.List<io.github.bulixengine.api.dom.MutationObserver.Record> records,
+    private static boolean hasAttributeRecord(java.util.List<io.github.bulixengine.web.MutationRecord> records,
                                               String name) {
         return records.stream().anyMatch(r -> "attributes".equals(r.getType()) && name.equals(r.getAttributeName()));
     }
@@ -329,11 +329,11 @@ public class ReactiveStateStoreTest {
         java.util.function.Function<String, String> saved = io.github.bulixengine.core.EngineContext.global().host().i18nResolver();
         io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withI18nResolver(key -> "tr:" + key));
         try {
-            HtmlNode input = new io.github.bulixengine.core.dom.node.HtmlElement("input");
+            HtmlNode input = io.github.bulixengine.core.dom.node.HtmlElement.create("input");
             NodeBuild.bindDocument(input, new io.github.bulixengine.core.dom.node.HtmlDocument());
             input.setAttribute("data-i18n-placeholder", "ui.name");
-            java.util.List<io.github.bulixengine.api.dom.MutationObserver.Record> received = new java.util.ArrayList<>();
-            var observer = io.github.bulixengine.api.dom.MutationObserver.create((records, obs) -> received.addAll(records));
+            java.util.List<io.github.bulixengine.web.MutationRecord> received = new java.util.ArrayList<>();
+            var observer = input.getOwnerDocument().getDefaultView().newMutationObserver((records, obs) -> received.addAll(records));
             observeAttributes(observer, input);
 
             assertTrue(io.github.bulixengine.core.dom.Bindings.applyI18nAttributes(input));
@@ -348,13 +348,13 @@ public class ReactiveStateStoreTest {
 
     @Test
     public void testApplyLocalVariablesFiresMutationObserver() {
-        HtmlNode template = new io.github.bulixengine.core.dom.node.HtmlElement("div");
+        HtmlNode template = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
         template.setAttribute("title", "Level {{@level}}");
-        HtmlNode live = new io.github.bulixengine.core.dom.node.HtmlElement("div");
+        HtmlNode live = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
         live.setAttribute("title", "Level ?");
         NodeBuild.bindDocument(live, new io.github.bulixengine.core.dom.node.HtmlDocument());
-        java.util.List<io.github.bulixengine.api.dom.MutationObserver.Record> received = new java.util.ArrayList<>();
-        var observer = io.github.bulixengine.api.dom.MutationObserver.create((records, obs) -> received.addAll(records));
+        java.util.List<io.github.bulixengine.web.MutationRecord> received = new java.util.ArrayList<>();
+        var observer = live.getOwnerDocument().getDefaultView().newMutationObserver((records, obs) -> received.addAll(records));
         observeAttributes(observer, live);
 
         assertTrue(io.github.bulixengine.core.dom.Bindings.applyLocalVariables(template, live, Map.of("@level", "7")));
@@ -368,8 +368,8 @@ public class ReactiveStateStoreTest {
     public void testInputValueSyncFiresMutationObserver() {
         session().loadLocalHtml("<div><input id='name' type='text' value='a'></div>", 800, 600);
         HtmlNode input = session().view().rootNode().getElementById("name");
-        java.util.List<io.github.bulixengine.api.dom.MutationObserver.Record> received = new java.util.ArrayList<>();
-        var observer = io.github.bulixengine.api.dom.MutationObserver.create((records, obs) -> received.addAll(records));
+        java.util.List<io.github.bulixengine.web.MutationRecord> received = new java.util.ArrayList<>();
+        var observer = input.getOwnerDocument().getDefaultView().newMutationObserver((records, obs) -> received.addAll(records));
         observeAttributes(observer, input);
 
         new com.nishiyu.enderframelib.client.gui.EnderScreenDelegate(SESSION_ID, session().stateStore())

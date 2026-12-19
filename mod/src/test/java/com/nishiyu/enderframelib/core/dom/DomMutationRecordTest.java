@@ -31,7 +31,7 @@ import io.github.bulixengine.core.css.model.BorderStyle;
 public class DomMutationRecordTest {
 
     private static HtmlNode el(String tag, String id) {
-        HtmlNode n = new HtmlElement(tag);
+        HtmlNode n = HtmlElement.create(tag);
         n.setId(id);
         return n;
     }
@@ -186,8 +186,8 @@ public class DomMutationRecordTest {
     public void testInnerHtmlMutation() {
         java.util.function.BiFunction<String, String, HtmlNode> previous = DomUtils.innerHtmlParser;
         DomUtils.innerHtmlParser = (html, parent) -> {
-            HtmlNode container = new HtmlElement("div");
-            HtmlNode n = new HtmlElement("strong");
+            HtmlNode container = HtmlElement.create("div");
+            HtmlNode n = HtmlElement.create("strong");
             n.setId("bold");
             n.setTextContent("bold text");
             container.appendChild(n);

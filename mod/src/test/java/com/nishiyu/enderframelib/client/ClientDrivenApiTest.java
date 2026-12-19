@@ -1,12 +1,12 @@
 package com.nishiyu.enderframelib.client;
 
+import io.github.bulixengine.web.MouseEvent;
 import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit.EnderFrameClientAPIImpl;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
 import com.nishiyu.enderframelib.network.WebActionC2SPacket;
 import io.github.bulixengine.core.dom.node.CoreEvent;
-import io.github.bulixengine.api.event.UIEvents;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -168,7 +168,7 @@ public class ClientDrivenApiTest {
                 evt.preventDefault();
             });
 
-            UIEvents.Mouse cancelled = CoreEvent.click(10, 10, 0);
+            MouseEvent cancelled = CoreEvent.click(10, 10, 0);
             btn.dispatchEvent(cancelled);
 
             assertTrue(clientListenerRan.get(), "クライアントの DOM リスナーが先に実行されること");

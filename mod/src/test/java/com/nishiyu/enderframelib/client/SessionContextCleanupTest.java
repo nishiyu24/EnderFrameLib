@@ -40,7 +40,7 @@ public class SessionContextCleanupTest {
         String sessionId = "test_session_context_close";
         SessionContext session = new SessionContext(sessionId);
 
-        HtmlNode target = new HtmlNode("button");
+        HtmlNode target = HtmlNode.create("button");
         NodeBuild.putAttribute(target, "id", "target");
         session.view().interactionState().setHoveredNode(target);
         session.view().interactionState().setActiveNode(target);

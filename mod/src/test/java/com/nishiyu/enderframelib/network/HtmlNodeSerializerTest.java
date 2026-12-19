@@ -34,7 +34,7 @@ import io.github.bulixengine.core.css.model.TextAlign;
 import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
- * {@code new HtmlNode("#text")} や {@link HtmlNodeSerializer} のデシリアライズ経路で
+ * {@code HtmlNode.create("#text")} や {@link HtmlNodeSerializer} のデシリアライズ経路で
  * テキストノード ({@link NodeType#TEXT}) や属性・レイアウト結果が失われないことを検証するテスト。
  */
 public class HtmlNodeSerializerTest {
@@ -46,7 +46,7 @@ public class HtmlNodeSerializerTest {
         String tagName = src.tag != null ? src.tag : "";
         HtmlNode node = "#text".equals(tagName)
                 ? new io.github.bulixengine.core.dom.node.HtmlText(src.text() != null ? src.text() : "")
-                : new io.github.bulixengine.core.dom.node.HtmlElement(tagName);
+                : io.github.bulixengine.core.dom.node.HtmlElement.create(tagName);
         node.setId(src.getId() != null ? src.getId() : "");
         NodeBuild.writeText(node, src.text() != null ? src.text() : "");
         NodeBuild.linkParent(node, parent);
@@ -82,13 +82,13 @@ public class HtmlNodeSerializerTest {
 
     @Test
     public void testTextNodeConstructorAndRoundTripPreserveNodeType() {
-        HtmlNode viaStringCtor = new HtmlNode("#text");
+        HtmlNode viaStringCtor = HtmlNode.create("#text");
         NodeBuild.writeText(viaStringCtor, "direct text");
         assertEquals(NodeType.TEXT, viaStringCtor.nodeType,
                 "new HtmlNode(\"#text\") でも NodeType.TEXT になること");
         assertEquals("direct text", viaStringCtor.getTextContent());
 
-        HtmlNode elem = new HtmlNode("div");
+        HtmlNode elem = HtmlNode.create("div");
         assertEquals(NodeType.ELEMENT, elem.nodeType);
     }
 

@@ -78,7 +78,10 @@ public class WebSession implements WebSessionHandle {
     @Override public int getWidth() { return width; }
     @Override public int getHeight() { return height; }
     public String getCurrentCss() { return currentCss; }
-    @Override public Document getDocument() { return currentDocument; }
+    @Override public io.github.bulixengine.web.@Nullable Document getDocument() { return currentDocument != null ? currentDocument.dom() : null; }
+
+    /** 読み込んだ文書の内部の表現（木の送出・作者 CSS。M6f-7 でセッションをビューへ移すまで）。 */
+    public @Nullable Document loadedDocument() { return currentDocument; }
 
     @Override
     public void updateSize(int newWidth, int newHeight) {

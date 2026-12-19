@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import io.github.bulixengine.web.MouseEvent;
 import io.github.bulixengine.core.dom.node.NodeBuild;
 import io.github.bulixengine.common.TestItems;
 import io.github.bulixengine.common.TestBoxes;
@@ -8,7 +9,6 @@ import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.CoreEvent;
-import io.github.bulixengine.api.event.UIEvents;
 import io.github.bulixengine.core.dom.node.EventDispatcher;
 import io.github.bulixengine.common.ScrollState;
 import io.github.bulixengine.core.css.model.AnimationSpec;
@@ -39,16 +39,16 @@ public class InteractionPipelineTest {
     @Test
     @DisplayName("F5-1: 子要素クリック時に親コンテナの onclick がバブリングで発火する")
     void testContainerOnclickBubbling() {
-        HtmlNode container = new HtmlNode("div");
+        HtmlNode container = HtmlNode.create("div");
         NodeBuild.putAttribute(container, "id", "container");
         NodeBuild.putAttribute(container, "onclick", "parentAction");
 
-        HtmlNode child = new HtmlNode("span");
+        HtmlNode child = HtmlNode.create("span");
         NodeBuild.putAttribute(child, "id", "child");
         NodeBuild.appendChild(container, child);
 
         List<String> invokedActions = new ArrayList<>();
-        UIEvents.Mouse clickEvent = CoreEvent.click(10, 10, 0);
+        MouseEvent clickEvent = CoreEvent.click(10, 10, 0);
 
         EventDispatcher.dispatchEvent(child, clickEvent, (node, action) -> {
             invokedActions.add(node.getId() + ":" + action);
@@ -95,9 +95,9 @@ public class InteractionPipelineTest {
     void testFocusUnification() {
         SessionContext session = new SessionContext("testFocusSession");
 
-        HtmlNode root = new HtmlNode("div");
+        HtmlNode root = HtmlNode.create("div");
         NodeBuild.putAttribute(root, "id", "root");
-        HtmlNode targetBtn = new HtmlNode("button");
+        HtmlNode targetBtn = HtmlNode.create("button");
         NodeBuild.putAttribute(targetBtn, "id", "targetBtn");
         NodeBuild.appendChild(root, targetBtn);
 
@@ -160,7 +160,7 @@ public class InteractionPipelineTest {
     @DisplayName("F5-3: スクロール状態（ScrollState）の更新とクランプの検証")
     void testScrollStateUpdate() {
         ScrollState state = new ScrollState();
-        HtmlNode container = new HtmlElement("div");
+        HtmlNode container = HtmlElement.create("div");
         assertEquals(0f, state.getScrollX(container));
         assertEquals(0f, state.getScrollY(container));
 

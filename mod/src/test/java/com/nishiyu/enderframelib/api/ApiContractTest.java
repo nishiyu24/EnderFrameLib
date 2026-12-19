@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.api;
 
 import com.nishiyu.enderframelib.api.config.ConfigEntry;
 import com.nishiyu.enderframelib.api.config.EnderConfig;
-import io.github.bulixengine.api.dom.FormData;
+import io.github.bulixengine.web.FormData;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
@@ -49,8 +49,8 @@ public class ApiContractTest {
     @Test
     public void testFormDataNestedEntryConsolidation() {
         FormData formData = new FormData();
-        assertTrue(formData.isEmpty());
-        assertEquals(0, formData.size());
+        assertTrue(formData.entries().isEmpty());
+        assertEquals(0, formData.entries().size());
 
         // Append entries using consolidated nested FormData.Entry
         formData.append("username", "steve");
@@ -58,8 +58,8 @@ public class ApiContractTest {
         formData.append("role", "builder");
         formData.append("upload", "avatar.png", "avatar.png");
 
-        assertFalse(formData.isEmpty());
-        assertEquals(4, formData.size());
+        assertFalse(formData.entries().isEmpty());
+        assertEquals(4, formData.entries().size());
         assertTrue(formData.has("username"));
         assertEquals("steve", formData.get("username"));
 
@@ -67,7 +67,7 @@ public class ApiContractTest {
         assertEquals(2, roles.size());
         assertEquals(List.of("admin", "builder"), roles);
 
-        List<FormData.Entry> entries = formData.getEntries();
+        List<FormData.Entry> entries = formData.entries();
         assertEquals(4, entries.size());
         assertEquals(new FormData.Entry("username", "steve", ""), entries.get(0));
         assertEquals(new FormData.Entry("upload", "avatar.png", "avatar.png"), entries.get(3));
@@ -75,11 +75,11 @@ public class ApiContractTest {
         // Test delete and set
         formData.delete("role");
         assertFalse(formData.has("role"));
-        assertEquals(2, formData.size());
+        assertEquals(2, formData.entries().size());
 
         formData.set("username", "alex");
         assertEquals("alex", formData.get("username"));
-        assertEquals(2, formData.size());
+        assertEquals(2, formData.entries().size());
 
         // Test toString serialization
         String encoded = formData.toString();

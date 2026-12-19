@@ -1,9 +1,11 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.api.dom.DOMCollections.NodeList;
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.MutationObserver;
+import io.github.bulixengine.web.MutationObserverInit;
+import io.github.bulixengine.web.MutationRecord;
+import io.github.bulixengine.web.NodeList;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.MutationObserver;
 
 import java.util.Iterator;
 import java.util.LinkedHashSet;
@@ -54,13 +56,13 @@ final class GhostItems {
         observed = doc;
         if (doc == null) return;
         collect(doc.querySelectorAll(SELECTOR));
-        observer = MutationObserver.create(this::onMutations);
-        observer.observe(doc, MutationObserver.Init.builder()
+        observer = doc.getDefaultView().newMutationObserver(this::onMutations);
+        observer.observe(doc, MutationObserverInit.builder()
                 .childList(true).subtree(true).attributes(true).attributeFilter(ATTRIBUTE).build());
     }
 
-    private void onMutations(List<MutationObserver.Record> records, MutationObserver ignored) {
-        for (MutationObserver.Record r : records) {
+    private void onMutations(List<MutationRecord> records, MutationObserver ignored) {
+        for (MutationRecord r : records) {
             if ("attributes".equals(r.getType())) {
                 if (r.getTarget() instanceof Element el && el.hasAttribute(ATTRIBUTE)) elements.add(el);
             } else if ("childList".equals(r.getType())) {
