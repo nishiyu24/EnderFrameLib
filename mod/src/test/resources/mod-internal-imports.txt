@@ -1,7 +1,7 @@
 # MOD が使う :core の内部の型と移行先（ModHealthRatchetTest#internalEngineTypesOnlyShrink。計画書 M6a-2・決定 DL・PUBLIC_API_DESIGN の M6f-1）
 # 形式: 型（io.github.bulixengine. を除く。パッケージの * も 1 行）| 使う MOD のファイル数 | 段 | 移行先（削除なら「削除: 理由」） | 利用例の試験
 # 表に無い型を使い始めたら落ちる。使うファイルが減ったら下げ、使わなくなったら外す（-Dratchet.update=true で数を書き直す。段・移行先・試験は残る）。
-# 段は M6f-4B〜7（M6f-2・M6f-3A・M6f-4A は済んだ。M6f-3A の行は、MOD の画面の入力は M6f-4B、動画の復号は M6f-5、サーバーのセッションの内部の木は M6f-7 へ移した。M6f-4A の行〈フレームの写し・当たり〉は公開の口を用意し、MOD の画面が描くセッションを View へ移す M6f-7 へ移した。その段で公開 API へ移すか MOD で要らなくする）。M6a-5（リポジトリの切り出し）の前に core.paint・core.dom の行を 0 にし、M6f-7 で全て 0 にする。
+# 段は M6f-4C〜7（M6f-2・M6f-3A・M6f-4A・M6f-4B は済んだ。M6f-3A の行は、動画の復号は M6f-5、サーバーのセッションの内部の木は M6f-7 へ移した。M6f-4A の行〈フレームの写し・当たり〉と M6f-4B の行〈画面の入力・編集の状態〉は公開の口を用意し、MOD の画面が描き入力を渡すセッションを View へ移す M6f-7 へ移した。その段で公開 API へ移すか MOD で要らなくする）。M6a-5（リポジトリの切り出し）の前に core.paint・core.dom の行を 0 にし、M6f-7 で全て 0 にする。
 # 利用例の試験は MOD の試験のクラスで、その型か、型を使う MOD のクラス（またはそのクラスを直に使う MOD のクラス）を名指す。移すときはこの試験で確かめる。
 common.CanvasSurface | 1 | M6f-5 | extension の描画内容（2D の描画命令を HostDrawSlot で渡す置換要素）。Canvas2DContext は拡張の renderer にする | Canvas2DContextTest
 common.Document | 9 | M6f-7 | host の View と web の Document（view.window().getDocument()）。MOD のサーバーのセッションが読み込んだ文書（WebSession#loadedDocument・作者 CSS）を持つ。M6f-3A で公開の口は web.Document にしたが、セッションを View へ移す M6f-7 で内部の型を手放す | ClientTemplateManagerTest
@@ -10,16 +10,16 @@ common.ElementInspector | 2 | M6f-4C | inspect の Inspector.of(view)（一致�
 common.EngineView | 4 | M6f-7 | host の View（寸法・入力・描画先・時計を持つビュー。M6f-2 で用意した。MOD のセッションは M6f-7 で移す） | ClientFrameBoundaryTest
 common.FidelityDumpPage | 1 | M6f-7 | 削除: 比較のページはエンジンの道具。MOD の開発キットの書き出しから外し、エンジンの照合の手順（bench-crossengine）に残す | DevKitResourcesTest
 common.FrameRender | 1 | M6f-7 | host の view.frames()（確定・描いた FrameSnapshot）と view.render(frame, drawTimeMs)・画素の出力。公開の口は M6f-4A で用意した（MOD の画面は EngineView のセッションを描くので、セッションを View へ移す M6f-7 で内部の型を手放す） | StateStyleTest
-common.InputFocus | 1 | M6f-4B | host の view.input() と FocusInfo | WebControlInteractionTest
-common.InputSessionState | 1 | M6f-4B | host の view.input()（押下の捕捉・IME の状態）と EditState | UiEventPipelineTest
+common.InputFocus | 1 | M6f-7 | host の view.input() と FocusInfo。公開の口は M6f-4B で用意した（view.input()・FocusInfo・EditState・HitResult の対話の種別）。MOD の画面は EngineView のセッションへ入力を渡すので、セッションを View へ移す M6f-7 で内部の型を手放す | WebControlInteractionTest
+common.InputSessionState | 1 | M6f-7 | host の view.input()（押下の捕捉・IME の状態）と EditState。公開の口は M6f-4B で用意した（view.input()・FocusInfo・EditState・HitResult の対話の種別）。MOD の画面は EngineView のセッションへ入力を渡すので、セッションを View へ移す M6f-7 で内部の型を手放す | UiEventPipelineTest
 common.LocalEnvironment | 1 | M6f-5 | extension の services().provide（ホストの値を振る舞いへ渡す。ビューごと） | ClientFrameBoundaryTest
 common.LogicLoop | 2 | M6f-7 | host の view.post(window -> …) と View.Builder#workerThread（M6f-2 で用意した。MOD の論理のスレッドは M6f-7 で移す） | ClientFrameBoundaryTest
 common.ScrollState | 1 | M6f-7 | web の Element・Window のスクロール。サーバーの木の差し替え（ServerTreeAdoption）で保つ内部の状態で、セッションを View へ移す M6f-7 で消す | InteractionPipelineTest
-common.SelectController | 1 | M6f-4B | host の view.input() の既定動作（select の一覧）と EditState | WebControlInteractionTest
-common.TextEditController | 4 | M6f-4B | host の EditState と view.input()（文字・IME の確定） | WebControlInteractionTest
-common.TextEditing | 1 | M6f-4B | host の EditState と view.input() | SessionInputPipelineTest
+common.SelectController | 1 | M6f-7 | host の view.input() の既定動作（select の一覧）と EditState。公開の口は M6f-4B で用意した（view.input()・FocusInfo・EditState・HitResult の対話の種別）。MOD の画面は EngineView のセッションへ入力を渡すので、セッションを View へ移す M6f-7 で内部の型を手放す | WebControlInteractionTest
+common.TextEditController | 4 | M6f-7 | host の EditState と view.input()（文字・IME の確定）。公開の口は M6f-4B で用意した（view.input()・FocusInfo・EditState・HitResult の対話の種別）。MOD の画面は EngineView のセッションへ入力を渡すので、セッションを View へ移す M6f-7 で内部の型を手放す | WebControlInteractionTest
+common.TextEditing | 1 | M6f-7 | host の EditState と view.input()。公開の口は M6f-4B で用意した（view.input()・FocusInfo・EditState・HitResult の対話の種別）。MOD の画面は EngineView のセッションへ入力を渡すので、セッションを View へ移す M6f-7 で内部の型を手放す | SessionInputPipelineTest
 common.UiDocumentCompiler | 8 | M6f-5 | host の view.load(source, transform)（テンプレートを解析前に標準 HTML へ）と extension の振る舞い | StateStyleTest
-common.UiInput | 2 | M6f-4B | host の view.input()（dispatch の InputResult） | SessionInputPipelineTest
+common.UiInput | 2 | M6f-7 | host の view.input()（dispatch の InputResult）。公開の口は M6f-4B で用意した（view.input()・FocusInfo・EditState・HitResult の対話の種別）。MOD の画面は EngineView のセッションへ入力を渡すので、セッションを View へ移す M6f-7 で内部の型を手放す | SessionInputPipelineTest
 common.UiPubSub | 1 | M6f-6 | ui の signal・effect（ホストのデータを Signals で配る）。通信は MOD に残す | SessionContextCleanupTest
 common.UiStateStore | 1 | M6f-6 | ui の signal・computed・effect（State の後継） | ReactiveStateStoreTest
 common.UiTimers | 2 | M6f-7 | web の Window の setTimeout・requestAnimationFrame（M6f-3A で済み）。MOD のセッションが rAF を自分で回す口で、セッションの駆動を view.frame へ移す M6f-7 で消す | ClientDrivenApiTest
@@ -30,12 +30,12 @@ core.diag.PipelineStage | 3 | M6f-4C | inspect の段ごとの時間（Inspector
 core.diag.StageProfiler | 3 | M6f-4C | inspect の段ごとの時間（Inspector.of(view)） | MinecraftHostSurfaceEvictionTest
 core.dom.Bindings | 5 | M6f-5 | extension の behaviors（data-* の振る舞い）と ui の Signals | ReactiveStateStoreTest
 core.dom.DeclarativeBindings | 1 | M6f-5 | extension の behaviors | ClientFrameBoundaryTest
-core.dom.InteractionState | 1 | M6f-4B | host の FocusInfo・EditState（木の差し替えの前後で保つ状態） | InteractionPipelineTest
+core.dom.InteractionState | 1 | M6f-7 | host の FocusInfo・EditState（木の差し替えの前後で保つ状態）。公開の口は M6f-4B で用意した（view.input()・FocusInfo・EditState・HitResult の対話の種別）。MOD の画面は EngineView のセッションへ入力を渡すので、セッションを View へ移す M6f-7 で内部の型を手放す | InteractionPipelineTest
 core.dom.TemplateDeps | 1 | M6f-6 | ui の computed（依存は引数で渡す） | ReactiveStateStoreTest
-core.dom.element.ControlKind | 2 | M6f-4B | host の view.input() の EditState（編集中の欄の種類）と描画済みの HitResult。web では HTMLInputElement#getType と instanceof（M6f-3A で済み）。MOD の画面の入力（キーボード・ポインター）が使う | WebControlInteractionTest
-core.dom.element.ElementDefinition | 3 | M6f-4B | host の描画済みの HitResult（当たった要素の種類）と EditState。web の HTML 要素の型（M6f-3A で済み）で instanceof | UiEventPipelineTest
-core.dom.element.ElementRole | 6 | M6f-4B | host の描画済みの HitResult（当たった要素の種類）と EditState。web の HTML 要素の型（M6f-3A で済み）で instanceof | UiEventPipelineTest
-core.dom.element.StandardElements | 2 | M6f-4B | host の描画済みの HitResult（当たった要素の種類）。web の HTML 要素の型（M6f-3A で済み）で instanceof | UiEventPipelineTest
+core.dom.element.ControlKind | 2 | M6f-7 | host の view.input() の EditState（編集中の欄の種類）と描画済みの HitResult。web では HTMLInputElement#getType と instanceof（M6f-3A で済み）。MOD の画面の入力（キーボード・ポインター）が使う。公開の口は M6f-4B で用意した（view.input()・FocusInfo・EditState・HitResult の対話の種別）。MOD の画面は EngineView のセッションへ入力を渡すので、セッションを View へ移す M6f-7 で内部の型を手放す | WebControlInteractionTest
+core.dom.element.ElementDefinition | 3 | M6f-7 | host の描画済みの HitResult（当たった要素の種類）と EditState。web の HTML 要素の型（M6f-3A で済み）で instanceof。公開の口は M6f-4B で用意した（view.input()・FocusInfo・EditState・HitResult の対話の種別）。MOD の画面は EngineView のセッションへ入力を渡すので、セッションを View へ移す M6f-7 で内部の型を手放す | UiEventPipelineTest
+core.dom.element.ElementRole | 6 | M6f-7 | host の描画済みの HitResult（当たった要素の種類）と EditState。web の HTML 要素の型（M6f-3A で済み）で instanceof。公開の口は M6f-4B で用意した（view.input()・FocusInfo・EditState・HitResult の対話の種別）。MOD の画面は EngineView のセッションへ入力を渡すので、セッションを View へ移す M6f-7 で内部の型を手放す | UiEventPipelineTest
+core.dom.element.StandardElements | 2 | M6f-7 | host の描画済みの HitResult（当たった要素の種類）。web の HTML 要素の型（M6f-3A で済み）で instanceof。公開の口は M6f-4B で用意した（view.input()・FocusInfo・EditState・HitResult の対話の種別）。MOD の画面は EngineView のセッションへ入力を渡すので、セッションを View へ移す M6f-7 で内部の型を手放す | UiEventPipelineTest
 core.dom.node.DomUtils | 4 | M6f-7 | web の Node・Element の操作（M6f-3A で済み）。サーバーのセッションが内部の木を組む口で、セッションを View へ移す M6f-7 で消す | DomMutationRecordTest
 core.dom.node.EventForwardDeclaration | 3 | M6f-5 | extension の behaviors と CustomEvent（サーバーへ送るイベントの宣言） | ClientActionRoutingTest
 core.dom.node.HtmlDocument | 6 | M6f-7 | web の Document（M6f-3A で済み）。サーバーのセッションの内部の木。M6f-7 で消す | DomMutationRecordTest
@@ -103,4 +103,4 @@ core.text.model.BitmapFontFace | 3 | M6f-7 | platform の書体の契約（ビ�
 core.text.model.FontFace | 4 | M6f-7 | platform の書体の契約 | MinecraftHostSurfaceTest
 core.text.model.FontResolver | 4 | M6f-7 | platform の書体の解決（ビューごとの登録は host） | StateStyleTest
 core.text.model.FontStyle | 3 | M6f-7 | platform の書体の値型 | WebFontManagerFamilyTest
-core.text.model.TextSelection | 4 | M6f-4B | host の EditState（選択の範囲・キャレット） | WebControlInteractionTest
+core.text.model.TextSelection | 4 | M6f-7 | host の EditState（選択の範囲・キャレット）。公開の口は M6f-4B で用意した（view.input()・FocusInfo・EditState・HitResult の対話の種別）。MOD の画面は EngineView のセッションへ入力を渡すので、セッションを View へ移す M6f-7 で内部の型を手放す | WebControlInteractionTest
