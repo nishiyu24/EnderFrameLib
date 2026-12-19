@@ -1,8 +1,8 @@
 package com.nishiyu.enderframelib.network;
 
-import com.nishiyu.enderframelib.core.dom.node.DomUtils;
-import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.DomUtils;
+import io.github.bulixengine.core.dom.node.HtmlDocument;
+import io.github.bulixengine.core.dom.node.HtmlNode;
 import net.minecraft.nbt.CompoundTag;
 import org.jetbrains.annotations.Nullable;
 

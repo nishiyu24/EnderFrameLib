@@ -1,9 +1,9 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.core.paint.RenderFrame;
-import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
-import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
-import com.nishiyu.enderframelib.core.paint.scene.SceneQuery;
+import io.github.bulixengine.core.paint.RenderFrame;
+import io.github.bulixengine.core.paint.scene.DrawOps;
+import io.github.bulixengine.core.paint.scene.SceneLocation;
+import io.github.bulixengine.core.paint.scene.SceneQuery;
 
 /**
  * セッションの論理の側が確定したフレームと、描画の側が要るその時の事実（M3f-9b。計画書 §1.18 決定 CE）。論理のスレッドが
@@ -25,8 +25,8 @@ public record SessionFrame(RenderFrame frame, int rootW, int rootH, String hover
     }
 
     /** このフレームのシーンにある動画（シーンが無ければ空）。 */
-    public java.util.List<com.nishiyu.enderframelib.core.paint.scene.SceneVideo> videos() {
-        return frame.scene() == null ? java.util.List.of() : com.nishiyu.enderframelib.core.paint.scene.SceneMedia.videos(frame.scene().scene());
+    public java.util.List<io.github.bulixengine.core.paint.scene.SceneVideo> videos() {
+        return frame.scene() == null ? java.util.List.of() : io.github.bulixengine.core.paint.scene.SceneMedia.videos(frame.scene().scene());
     }
 
     /** ID が {@code id} の要素の、このフレームのシーンの上の位置（無ければ null）。 */

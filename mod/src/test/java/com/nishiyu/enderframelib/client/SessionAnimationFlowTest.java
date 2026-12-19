@@ -1,8 +1,8 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.common.TestBoxes;
+import io.github.bulixengine.common.TestBoxes;
 
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.HtmlNode;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

@@ -1,10 +1,10 @@
 package com.nishiyu.enderframelib.client.media;
 
-import com.nishiyu.enderframelib.core.kernel.Clock;
-import com.nishiyu.enderframelib.core.media.VideoFeed;
-import com.nishiyu.enderframelib.core.media.UnsupportedVideoException;
-import com.nishiyu.enderframelib.core.media.VideoSource;
-import com.nishiyu.enderframelib.core.media.os.OsVideoSource;
+import io.github.bulixengine.core.kernel.Clock;
+import io.github.bulixengine.core.media.VideoFeed;
+import io.github.bulixengine.core.media.UnsupportedVideoException;
+import io.github.bulixengine.core.media.VideoSource;
+import io.github.bulixengine.core.media.os.OsVideoSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

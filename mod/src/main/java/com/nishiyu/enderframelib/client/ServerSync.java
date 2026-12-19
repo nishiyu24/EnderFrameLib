@@ -1,9 +1,9 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.dom.node.Ownership;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.core.dom.node.HtmlDocument;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.Ownership;
 import com.nishiyu.enderframelib.network.DomMutationRecord;
 import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
 import net.minecraft.nbt.CompoundTag;

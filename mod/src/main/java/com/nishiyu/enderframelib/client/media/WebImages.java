@@ -1,8 +1,8 @@
 package com.nishiyu.enderframelib.client.media;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.nishiyu.enderframelib.core.net.MediaUrls;
-import com.nishiyu.enderframelib.core.raster.svg.SvgImage;
+import io.github.bulixengine.core.net.MediaUrls;
+import io.github.bulixengine.core.raster.svg.SvgImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;

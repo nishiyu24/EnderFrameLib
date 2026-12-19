@@ -3,8 +3,8 @@ package com.nishiyu.enderframelib;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.core.PackageGraph;
-import com.nishiyu.enderframelib.core.RatchetSupport;
+import io.github.bulixengine.core.PackageGraph;
+import io.github.bulixengine.core.RatchetSupport;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -179,7 +179,7 @@ class ModHealthRatchetTest {
     /** core.paint.gl を import する MOD のファイル（M3a で MOD の描画をこれ 1 本にした）。 */
     @Test
     void glPackageIsImportedOnlyByTheHostSurface() throws IOException {
-        Pattern gl = Pattern.compile("com[.]nishiyu[.]enderframelib[.]core[.]paint[.]gl[.]");
+        Pattern gl = Pattern.compile("io[.]github[.]bulixengine[.]core[.]paint[.]gl[.]");
         Set<String> found = new TreeSet<>();
         for (Path f : RatchetSupport.javaFiles(MOD_TREE)) if (gl.matcher(Files.readString(f)).find()) found.add(RatchetSupport.rel(MOD_TREE, f));
         assertEquals(Set.of("client/renderer/MinecraftHostSurface.java"), found, "core.paint.gl を参照する MOD のファイルが一覧と違う（増やさない）");
@@ -208,9 +208,9 @@ class ModHealthRatchetTest {
 
     // ---- :core との境界（M6a-2・決定 DL）----
 
-    /** {@code com.nishiyu.enderframelib.core.*}・{@code common.*}（:core の内部。{@code api.*} は公開）の型か、パッケージの {@code *}。 */
+    /** {@code io.github.bulixengine.core.*}・{@code common.*}（:core の内部。{@code api.*} は公開）の型か、パッケージの {@code *}。 */
     private static final Pattern ENGINE_INTERNAL = Pattern.compile(
-            "com\\.nishiyu\\.enderframelib\\.((?:core|common)(?:\\.[a-z]\\w*)*)\\.(?:([A-Z]\\w*)|\\*)");
+            "io\\.github\\.bulixengine\\.((?:core|common)(?:\\.[a-z]\\w*)*)\\.(?:([A-Z]\\w*)|\\*)");
 
     /**
      * MOD が使う :core の内部の型（import でも完全修飾名でも。注釈と文字列は数えない）と、使う MOD のファイルの数。表に無い型を
@@ -289,8 +289,8 @@ class ModHealthRatchetTest {
         for (String s : List.of("mod/src/main/java", "my-core" + slash + "src", "a.core" + slash + "src", "core.paint.Foo")) {
             assertTrue(!ENGINE_PATH.matcher(s).find(), "道でないものは拾わない: " + s);
         }
-        Matcher m = ENGINE_INTERNAL.matcher("import com.nishiyu.enderframelib.core.paint.SceneHit; import com.nishiyu.enderframelib.core.text.*;"
-                + " com.nishiyu.enderframelib.common.EngineView.of(); com.nishiyu.enderframelib.api.ui.UI x;");
+        Matcher m = ENGINE_INTERNAL.matcher("import io.github.bulixengine.core.paint.SceneHit; import io.github.bulixengine.core.text.*;"
+                + " io.github.bulixengine.common.EngineView.of(); io.github.bulixengine.api.ui.UI x;");
         List<String> keys = new ArrayList<>();
         while (m.find()) keys.add(m.group(1) + "." + (m.group(2) == null ? "*" : m.group(2)));
         assertEquals(List.of("core.paint.SceneHit", "core.text.*", "common.EngineView"), keys, "内部の型と * を拾い、公開 API は拾わない");

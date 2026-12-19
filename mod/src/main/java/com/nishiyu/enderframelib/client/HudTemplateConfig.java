@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.HtmlNode;
 
 import java.util.ArrayList;
 import java.util.List;

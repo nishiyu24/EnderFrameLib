@@ -1,10 +1,10 @@
 package com.nishiyu.enderframelib.client.template;
 
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.common.DocumentLoader;
-import com.nishiyu.enderframelib.core.css.StyleSheet;
-import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
-import com.nishiyu.enderframelib.core.dom.node.Ownership;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.core.css.StyleSheet;
+import io.github.bulixengine.core.dom.node.HtmlDocument;
+import io.github.bulixengine.core.dom.node.Ownership;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;

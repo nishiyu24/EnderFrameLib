@@ -1,10 +1,10 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
-import com.nishiyu.enderframelib.common.TestItems;
+import io.github.bulixengine.core.dom.node.NodeBuild;
+import io.github.bulixengine.common.TestItems;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.ReactiveStateStore;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.HtmlNode;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,16 +13,16 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.core.paint.*;
-import com.nishiyu.enderframelib.core.text.*;
-import com.nishiyu.enderframelib.core.text.model.*;
-import com.nishiyu.enderframelib.common.ScrollState;
-import com.nishiyu.enderframelib.core.layout.model.Viewport;
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
-import com.nishiyu.enderframelib.core.css.model.Overflow;
-import com.nishiyu.enderframelib.core.css.model.TextAlign;
-import com.nishiyu.enderframelib.core.css.model.BorderStyle;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.core.paint.*;
+import io.github.bulixengine.core.text.*;
+import io.github.bulixengine.core.text.model.*;
+import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.core.layout.model.Viewport;
+import io.github.bulixengine.core.layout.model.LayoutMetrics;
+import io.github.bulixengine.core.css.model.Overflow;
+import io.github.bulixengine.core.css.model.TextAlign;
+import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
  * R3: ReactiveStateStore の宣言的バインディング載せ替え（実 DOM 直接変更、
@@ -201,8 +201,8 @@ public class ReactiveStateStoreTest {
         }
     }
 
-    private static com.nishiyu.enderframelib.common.TestItem itemById(String id) {
-        return com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(framed(session()))).stream().filter(i -> id.equals(i.id())).findFirst().orElse(null);
+    private static io.github.bulixengine.common.TestItem itemById(String id) {
+        return io.github.bulixengine.common.TestItems.absolute(TestItems.of(framed(session()))).stream().filter(i -> id.equals(i.id())).findFirst().orElse(null);
     }
 
     @Test
@@ -312,52 +312,52 @@ public class ReactiveStateStoreTest {
     // DOM API（setAttribute）を通すので観測される（Phase 1 / T8）。
     // ------------------------------------------------------------------
 
-    private static java.util.List<com.nishiyu.enderframelib.api.dom.MutationObserver.Record> observeAttributes(
-            com.nishiyu.enderframelib.api.dom.MutationObserver observer, HtmlNode target) {
-        observer.observe(target, com.nishiyu.enderframelib.api.dom.MutationObserver.Init.builder()
+    private static java.util.List<io.github.bulixengine.api.dom.MutationObserver.Record> observeAttributes(
+            io.github.bulixengine.api.dom.MutationObserver observer, HtmlNode target) {
+        observer.observe(target, io.github.bulixengine.api.dom.MutationObserver.Init.builder()
                 .attributes(true).attributeOldValue(true).subtree(true).build());
         return new java.util.ArrayList<>();
     }
 
-    private static boolean hasAttributeRecord(java.util.List<com.nishiyu.enderframelib.api.dom.MutationObserver.Record> records,
+    private static boolean hasAttributeRecord(java.util.List<io.github.bulixengine.api.dom.MutationObserver.Record> records,
                                               String name) {
         return records.stream().anyMatch(r -> "attributes".equals(r.getType()) && name.equals(r.getAttributeName()));
     }
 
     @Test
     public void testApplyI18nAttributesFiresMutationObserver() {
-        java.util.function.Function<String, String> saved = com.nishiyu.enderframelib.core.EngineContext.global().host().i18nResolver();
-        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withI18nResolver(key -> "tr:" + key));
+        java.util.function.Function<String, String> saved = io.github.bulixengine.core.EngineContext.global().host().i18nResolver();
+        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withI18nResolver(key -> "tr:" + key));
         try {
-            HtmlNode input = new com.nishiyu.enderframelib.core.dom.node.HtmlElement("input");
-            NodeBuild.bindDocument(input, new com.nishiyu.enderframelib.core.dom.node.HtmlDocument());
+            HtmlNode input = new io.github.bulixengine.core.dom.node.HtmlElement("input");
+            NodeBuild.bindDocument(input, new io.github.bulixengine.core.dom.node.HtmlDocument());
             input.setAttribute("data-i18n-placeholder", "ui.name");
-            java.util.List<com.nishiyu.enderframelib.api.dom.MutationObserver.Record> received = new java.util.ArrayList<>();
-            var observer = com.nishiyu.enderframelib.api.dom.MutationObserver.create((records, obs) -> received.addAll(records));
+            java.util.List<io.github.bulixengine.api.dom.MutationObserver.Record> received = new java.util.ArrayList<>();
+            var observer = io.github.bulixengine.api.dom.MutationObserver.create((records, obs) -> received.addAll(records));
             observeAttributes(observer, input);
 
-            assertTrue(com.nishiyu.enderframelib.core.dom.Bindings.applyI18nAttributes(input));
+            assertTrue(io.github.bulixengine.core.dom.Bindings.applyI18nAttributes(input));
             received.addAll(observer.takeRecords());
 
             assertEquals("tr:ui.name", input.getAttribute("placeholder"));
             assertTrue(hasAttributeRecord(received, "placeholder"), "placeholder の変更が MutationObserver に届くこと");
         } finally {
-            com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withI18nResolver(saved));
+            io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withI18nResolver(saved));
         }
     }
 
     @Test
     public void testApplyLocalVariablesFiresMutationObserver() {
-        HtmlNode template = new com.nishiyu.enderframelib.core.dom.node.HtmlElement("div");
+        HtmlNode template = new io.github.bulixengine.core.dom.node.HtmlElement("div");
         template.setAttribute("title", "Level {{@level}}");
-        HtmlNode live = new com.nishiyu.enderframelib.core.dom.node.HtmlElement("div");
+        HtmlNode live = new io.github.bulixengine.core.dom.node.HtmlElement("div");
         live.setAttribute("title", "Level ?");
-        NodeBuild.bindDocument(live, new com.nishiyu.enderframelib.core.dom.node.HtmlDocument());
-        java.util.List<com.nishiyu.enderframelib.api.dom.MutationObserver.Record> received = new java.util.ArrayList<>();
-        var observer = com.nishiyu.enderframelib.api.dom.MutationObserver.create((records, obs) -> received.addAll(records));
+        NodeBuild.bindDocument(live, new io.github.bulixengine.core.dom.node.HtmlDocument());
+        java.util.List<io.github.bulixengine.api.dom.MutationObserver.Record> received = new java.util.ArrayList<>();
+        var observer = io.github.bulixengine.api.dom.MutationObserver.create((records, obs) -> received.addAll(records));
         observeAttributes(observer, live);
 
-        assertTrue(com.nishiyu.enderframelib.core.dom.Bindings.applyLocalVariables(template, live, Map.of("@level", "7")));
+        assertTrue(io.github.bulixengine.core.dom.Bindings.applyLocalVariables(template, live, Map.of("@level", "7")));
         received.addAll(observer.takeRecords());
 
         assertEquals("Level 7", live.getAttribute("title"));
@@ -368,8 +368,8 @@ public class ReactiveStateStoreTest {
     public void testInputValueSyncFiresMutationObserver() {
         session().loadLocalHtml("<div><input id='name' type='text' value='a'></div>", 800, 600);
         HtmlNode input = session().view().rootNode().getElementById("name");
-        java.util.List<com.nishiyu.enderframelib.api.dom.MutationObserver.Record> received = new java.util.ArrayList<>();
-        var observer = com.nishiyu.enderframelib.api.dom.MutationObserver.create((records, obs) -> received.addAll(records));
+        java.util.List<io.github.bulixengine.api.dom.MutationObserver.Record> received = new java.util.ArrayList<>();
+        var observer = io.github.bulixengine.api.dom.MutationObserver.create((records, obs) -> received.addAll(records));
         observeAttributes(observer, input);
 
         new com.nishiyu.enderframelib.client.gui.EnderScreenDelegate(SESSION_ID, session().stateStore())
@@ -381,7 +381,7 @@ public class ReactiveStateStoreTest {
     }
 
     /** フレームの最初の論理の側（M4-6b の ClientWebManager#beginFrame。MOD はフレームごとに 1 回）を済ませたビュー。 */
-    private static com.nishiyu.enderframelib.common.EngineView framed(SessionContext s) {
+    private static io.github.bulixengine.common.EngineView framed(SessionContext s) {
         com.nishiyu.enderframelib.client.ClientWebManager.beginFrame(); // フレームの最初の論理の側（M4-6b。MOD はフレームごとに 1 回）
         return s.view();
     }

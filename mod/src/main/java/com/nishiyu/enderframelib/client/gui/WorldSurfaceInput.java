@@ -7,8 +7,8 @@ import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SurfaceHit;
 import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceHitResolver;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.paint.scene.SceneHit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.HitResult;
@@ -132,7 +132,7 @@ public final class WorldSurfaceInput {
                 if (clickedNode != null && (clickedNode != null && clickedNode.definition().textEntry())) {
                     SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
                     String baseId = clickedHit.baseId();
-                    String renderId = clickedNode.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA) ? baseId + "_textarea" : baseId + "_input";
+                    String renderId = clickedNode.is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA) ? baseId + "_textarea" : baseId + "_input";
                     session.onLogic(() -> session.input().activateInput(renderId, baseId)); // 入力の状態は論理のスレッド（M3f-9b）
                     openInputScreen(sessionId, clickedHit, hit.masterPos());
                 } else {

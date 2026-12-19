@@ -1,8 +1,8 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.common.UiStateStore;
-import com.nishiyu.enderframelib.core.dom.Bindings;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import io.github.bulixengine.common.UiStateStore;
+import io.github.bulixengine.core.dom.Bindings;
+import io.github.bulixengine.core.dom.node.HtmlNode;
 
 import java.util.List;
 import java.util.Map;
@@ -35,15 +35,15 @@ public class ReactiveStateStore extends UiStateStore {
     }
 
     public static final class TemplateDeps {
-        public static final String ALWAYS = com.nishiyu.enderframelib.core.dom.TemplateDeps.ALWAYS;
-        private final com.nishiyu.enderframelib.core.dom.TemplateDeps delegate = new com.nishiyu.enderframelib.core.dom.TemplateDeps();
+        public static final String ALWAYS = io.github.bulixengine.core.dom.TemplateDeps.ALWAYS;
+        private final io.github.bulixengine.core.dom.TemplateDeps delegate = new io.github.bulixengine.core.dom.TemplateDeps();
 
         public Set<String> index(HtmlNode root) { return delegate.index(root); }
         public Set<String> lookup(HtmlNode node) { return delegate.lookup(node); }
         public void clear() { delegate.clear(); }
 
         public static boolean canSkip(Set<String> deps, Set<String> changedKeys) {
-            return com.nishiyu.enderframelib.core.dom.TemplateDeps.canSkip(deps, changedKeys);
+            return io.github.bulixengine.core.dom.TemplateDeps.canSkip(deps, changedKeys);
         }
     }
 }

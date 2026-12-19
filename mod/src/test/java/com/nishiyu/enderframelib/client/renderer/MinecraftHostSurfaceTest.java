@@ -1,9 +1,9 @@
 package com.nishiyu.enderframelib.client.renderer;
 
-import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.common.SoftwareRendering;
-import com.nishiyu.enderframelib.common.TestItem;
-import com.nishiyu.enderframelib.core.paint.model.ElementType;
+import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.SoftwareRendering;
+import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.core.paint.model.ElementType;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -76,7 +76,7 @@ class MinecraftHostSurfaceTest {
     @Test
     void canvasPixelsAreHandedToTheCoreAndRefreshedOnChange() {
         Canvas2DContext ctx = new Canvas2DContext();
-        java.util.Map<com.nishiyu.enderframelib.core.raster.Pixmap, Long> seen = new java.util.WeakHashMap<>();
+        java.util.Map<io.github.bulixengine.core.raster.Pixmap, Long> seen = new java.util.WeakHashMap<>();
         assertNull(MinecraftMediaBridge.canvasImage(ctx, seen), "何も描いていなければ描かない");
         ctx.fillRect(0, 0, 4, 4, 0xFFFF0000);
         var img = MinecraftMediaBridge.canvasImage(ctx, seen);
@@ -98,15 +98,15 @@ class MinecraftHostSurfaceTest {
 
     @Test
     void hoverStateIsReflectedInItemsSoCoreDrawsTheHoveredLook() {
-        com.nishiyu.enderframelib.common.UiDocumentCompiler parser = new com.nishiyu.enderframelib.common.UiDocumentCompiler();
-        com.nishiyu.enderframelib.common.Document doc = parser.parseDocument(
+        io.github.bulixengine.common.UiDocumentCompiler parser = new io.github.bulixengine.common.UiDocumentCompiler();
+        io.github.bulixengine.common.Document doc = parser.parseDocument(
                 "<style>#b{width:20px;height:20px;background:#ff0000}#b:hover{background:#00ff00}</style><div id='b'></div>", "", 200, 100);
-        com.nishiyu.enderframelib.core.dom.InteractionState state = new com.nishiyu.enderframelib.core.dom.InteractionState();
-        var scroll = new com.nishiyu.enderframelib.common.ScrollState();
-        parser.layoutDocument(doc, 200, 100, java.util.Map.of(), scroll, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK, state);
+        io.github.bulixengine.core.dom.InteractionState state = new io.github.bulixengine.core.dom.InteractionState();
+        var scroll = new io.github.bulixengine.common.ScrollState();
+        parser.layoutDocument(doc, 200, 100, java.util.Map.of(), scroll, io.github.bulixengine.core.text.model.FontResolver.FALLBACK, state);
         state.setHoveredNode(doc.root.getElementById("b"));
-        List<TestItem> hovered = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 200, 100, java.util.Map.of(), scroll,
-                com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK, state));
+        List<TestItem> hovered = TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 200, 100, java.util.Map.of(), scroll,
+                io.github.bulixengine.core.text.model.FontResolver.FALLBACK, state));
         assertTrue(hovered.stream().anyMatch(i -> "b".equals(i.baseId()) && (i.bgColor() & 0xFFFFFF) == 0x00FF00),
                 "ホバー中は緑の背景の項目が出る（コアはその項目をそのまま描く）");
     }
@@ -129,9 +129,9 @@ class MinecraftHostSurfaceTest {
     }
 
     private static String tooltipOf(String body) {
-        try (var v = new com.nishiyu.enderframelib.common.StandaloneHost("<html><body>" + body + "</body></html>", 100, 100,
-                com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK)) {
-            v.frame(1000L, new com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend(100, 100, 1f), true);
+        try (var v = new io.github.bulixengine.common.StandaloneHost("<html><body>" + body + "</body></html>", 100, 100,
+                io.github.bulixengine.core.text.model.FontResolver.FALLBACK)) {
+            v.frame(1000L, new io.github.bulixengine.core.paint.software.SoftwareRenderBackend(100, 100, 1f), true);
             return SurfaceTooltip.textOf(v.ui().locate("t"));
         }
     }

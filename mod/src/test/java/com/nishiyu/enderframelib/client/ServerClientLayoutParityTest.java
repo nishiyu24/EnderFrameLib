@@ -1,12 +1,12 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.common.UiDocumentCompiler;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.dom.node.HtmlText;
-import com.nishiyu.enderframelib.core.dom.node.NodeType;
-import com.nishiyu.enderframelib.common.TestItem;
+import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.UiDocumentCompiler;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.HtmlText;
+import io.github.bulixengine.core.dom.node.NodeType;
+import io.github.bulixengine.common.TestItem;
 import com.nishiyu.enderframelib.network.DomMutationRecord;
 import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
 import net.minecraft.nbt.CompoundTag;
@@ -167,8 +167,8 @@ public class ServerClientLayoutParityTest {
                     history.add("append #" + newId + " to #" + id);
                     server(DomMutationRecord.insertChild(id, null, HtmlNodeSerializer.serialize(paragraph(newId))));
                     // クライアントのスクリプトと同じく文書の API で作る
-                    com.nishiyu.enderframelib.api.dom.Document dom = client().view().domDocument();
-                    com.nishiyu.enderframelib.api.dom.Element p = dom.createElement("p");
+                    io.github.bulixengine.api.dom.Document dom = client().view().domDocument();
+                    io.github.bulixengine.api.dom.Element p = dom.createElement("p");
                     p.setId(newId);
                     p.setTextContent("inserted paragraph " + newId);
                     node(CLIENT, id).appendChild(p);
@@ -248,7 +248,7 @@ public class ServerClientLayoutParityTest {
     private static void flushAndCompare(String label, List<String> history, int viewH) {
         session(SERVER).view().flushInvalidation();
         session(CLIENT).view().flushInvalidation();
-        session(REFERENCE).view().markInvalidation(com.nishiyu.enderframelib.common.EngineView.InvalidationLevel.RELAYOUT); // 参照は毎回、前回の木と記憶を捨てて全体を作り直す
+        session(REFERENCE).view().markInvalidation(io.github.bulixengine.common.EngineView.InvalidationLevel.RELAYOUT); // 参照は毎回、前回の木と記憶を捨てて全体を作り直す
         session(REFERENCE).view().flushInvalidation();
         List<TestItem> reference = items(REFERENCE, viewH);
         org.junit.jupiter.api.Assertions.assertTrue(reference.size() > 20, label + ": 画面に掛かる項目が少なすぎる（" + reference.size() + "）");

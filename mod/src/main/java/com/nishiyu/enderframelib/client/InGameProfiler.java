@@ -2,8 +2,8 @@ package com.nishiyu.enderframelib.client;
 
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.nishiyu.enderframelib.EnderFrameLib;
-import com.nishiyu.enderframelib.core.diag.StageProfiler;
-import com.nishiyu.enderframelib.core.diag.PipelineStage;
+import io.github.bulixengine.core.diag.StageProfiler;
+import io.github.bulixengine.core.diag.PipelineStage;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.client.event.ClientTickEvent;

@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.core.DocLinks;
+import io.github.bulixengine.core.DocLinks;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

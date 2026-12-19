@@ -1,11 +1,11 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.core.text.font.OutlineFontFace;
-import com.nishiyu.enderframelib.core.text.font.SystemFonts;
-import com.nishiyu.enderframelib.core.text.model.BitmapFontFace;
-import com.nishiyu.enderframelib.core.text.model.FontFace;
-import com.nishiyu.enderframelib.core.text.model.FontResolver;
-import com.nishiyu.enderframelib.core.text.model.FontStyle;
+import io.github.bulixengine.core.text.font.OutlineFontFace;
+import io.github.bulixengine.core.text.font.SystemFonts;
+import io.github.bulixengine.core.text.model.BitmapFontFace;
+import io.github.bulixengine.core.text.model.FontFace;
+import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.text.model.FontStyle;
 import net.minecraft.client.gui.Font;
 
 import java.util.Map;

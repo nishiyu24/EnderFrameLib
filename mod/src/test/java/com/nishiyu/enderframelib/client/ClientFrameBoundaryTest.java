@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.core.paint.RenderFrame;
+import io.github.bulixengine.core.paint.RenderFrame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -202,7 +202,7 @@ class ClientFrameBoundaryTest {
         java.util.ArrayDeque<Runnable> pending = new java.util.ArrayDeque<>();
         java.util.concurrent.Executor was = ClientLogicThreads.executor();
         java.util.List<String> readOn = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
-        com.nishiyu.enderframelib.common.LocalEnvironment.registerCustomVariable("m3f9b_mana", () -> {
+        io.github.bulixengine.common.LocalEnvironment.registerCustomVariable("m3f9b_mana", () -> {
             readOn.add(Thread.currentThread().getName());
             return "42";
         });
@@ -223,7 +223,7 @@ class ClientFrameBoundaryTest {
             assertEquals(1, readOn.size(), "論理のスレッドでは読まない");
         } finally {
             ClientLogicThreads.use(was);
-            com.nishiyu.enderframelib.common.LocalEnvironment.clearCustomVariables();
+            io.github.bulixengine.common.LocalEnvironment.clearCustomVariables();
         }
     }
 

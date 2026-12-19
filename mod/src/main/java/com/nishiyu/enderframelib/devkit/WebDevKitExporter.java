@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.devkit;
 
-import com.nishiyu.enderframelib.common.DocumentLoader;
-import com.nishiyu.enderframelib.common.FidelityDumpPage;
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FidelityDumpPage;
 import com.nishiyu.enderframelib.resource.McResources;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

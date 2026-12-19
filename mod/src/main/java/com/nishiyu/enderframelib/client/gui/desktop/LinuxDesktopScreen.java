@@ -3,9 +3,9 @@ package com.nishiyu.enderframelib.client.gui.desktop;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
-import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
-import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
-import com.nishiyu.enderframelib.core.paint.scene.Transform2D;
+import io.github.bulixengine.core.paint.model.PaintOffsets;
+import io.github.bulixengine.core.paint.scene.SceneLocation;
+import io.github.bulixengine.core.paint.scene.Transform2D;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -161,7 +161,7 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
     }
 
     @Override
-    protected void onWebAction(String action, com.nishiyu.enderframelib.core.paint.scene.SceneHit clickedElement, int mouseButton) {
+    protected void onWebAction(String action, io.github.bulixengine.core.paint.scene.SceneHit clickedElement, int mouseButton) {
         super.onWebAction(action, clickedElement, mouseButton);
     }
 

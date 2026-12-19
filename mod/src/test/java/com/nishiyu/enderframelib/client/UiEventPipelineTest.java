@@ -1,11 +1,11 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.api.event.UIEvents;
-import com.nishiyu.enderframelib.api.event.Event;
-import com.nishiyu.enderframelib.common.UiDocumentCompiler;
-import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.common.TestItem;
+import io.github.bulixengine.api.event.UIEvents;
+import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.common.UiDocumentCompiler;
+import io.github.bulixengine.core.dom.node.HtmlDocument;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.common.TestItem;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -15,17 +15,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.core.paint.*;
-import com.nishiyu.enderframelib.core.paint.model.*;
-import com.nishiyu.enderframelib.core.text.*;
-import com.nishiyu.enderframelib.core.text.model.*;
-import com.nishiyu.enderframelib.common.ScrollState;
-import com.nishiyu.enderframelib.core.layout.model.Viewport;
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
-import com.nishiyu.enderframelib.core.css.model.Overflow;
-import com.nishiyu.enderframelib.core.css.model.TextAlign;
-import com.nishiyu.enderframelib.core.css.model.BorderStyle;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.core.paint.*;
+import io.github.bulixengine.core.paint.model.*;
+import io.github.bulixengine.core.text.*;
+import io.github.bulixengine.core.text.model.*;
+import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.core.layout.model.Viewport;
+import io.github.bulixengine.core.layout.model.LayoutMetrics;
+import io.github.bulixengine.core.css.model.Overflow;
+import io.github.bulixengine.core.css.model.TextAlign;
+import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
  * R2: 入力経路の DOM イベント化。実際の文書を解析・レイアウト・描画してヒットテストの対象にし、
@@ -94,7 +94,7 @@ public class UiEventPipelineTest {
         assertInstanceOf(HtmlDocument.class, document.root);
         assertNotNull(((HtmlDocument) document.root).inlineActionSink());
 
-        node("a").dispatchEvent(com.nishiyu.enderframelib.core.dom.node.CoreEvent.click(3, 4, 0));
+        node("a").dispatchEvent(io.github.bulixengine.core.dom.node.CoreEvent.click(3, 4, 0));
 
         assertEquals(List.of("action:onclick=doA@a[a|3.0,4.0]"), log);
     }

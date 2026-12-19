@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client.gui;
 
-import com.nishiyu.enderframelib.core.paint.model.*;
+import io.github.bulixengine.core.paint.model.*;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -11,7 +11,7 @@ import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
 import com.nishiyu.enderframelib.client.renderer.SurfaceStyle;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.HtmlNode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -217,7 +217,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
                 if (!forceReload && session.view().document() != null) return;
                 com.nishiyu.enderframelib.client.template.ParsedTemplate template = ClientTemplateManager.getTemplate(templateId);
                 if (template != null) {
-                    com.nishiyu.enderframelib.common.Document doc = template.instantiate(w, h);
+                    io.github.bulixengine.common.Document doc = template.instantiate(w, h);
                     session.loadTemplateDocument(doc, w, h);
                 } else {
                     EnderFrameLib.LOGGER.warn("Template not found for templateId: {}", templateId);
@@ -286,7 +286,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     }
 
     protected void onInputChanged(String elementId, String newText) {}
-    protected void onWebAction(String action, com.nishiyu.enderframelib.core.paint.scene.SceneHit clickedElement, int mouseButton) {}
+    protected void onWebAction(String action, io.github.bulixengine.core.paint.scene.SceneHit clickedElement, int mouseButton) {}
     protected void onWebInputChanged(String elementId, String newText) {}
     protected void notifyInputChanged(String elementId, String newText) {
         onInputChanged(elementId, newText);
@@ -337,7 +337,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
             int slotIdx = entry.getKey();
             if (slotIdx < 0 || slotIdx >= count) continue;
             HtmlNode node = entry.getValue();
-            com.nishiyu.enderframelib.core.paint.scene.SceneLocation anchor = session.view().locate(node);
+            io.github.bulixengine.core.paint.scene.SceneLocation anchor = session.view().locate(node);
             if (anchor != null && anchor.w() > 0 && anchor.h() > 0 && isNodeVisibleInDom(node)) {
                 out.put(slotIdx, new int[]{Math.round(anchor.x() + (anchor.w() - 16.0f) / 2.0f), Math.round(anchor.y() + (anchor.h() - 16.0f) / 2.0f)});
             } else {

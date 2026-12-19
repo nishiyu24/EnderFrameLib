@@ -1,8 +1,8 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.common.TestItem;
-import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.core.paint.scene.SceneLocation;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -45,9 +45,9 @@ class SessionOverlayTest {
     }
 
     private static TestItem caretOf(SessionContext session) {
-        com.nishiyu.enderframelib.core.paint.OverlayOps out = new com.nishiyu.enderframelib.core.paint.OverlayOps();
+        io.github.bulixengine.core.paint.OverlayOps out = new io.github.bulixengine.core.paint.OverlayOps();
         assertTrue(SessionOverlay.caretItems(session, out), "編集中");
-        List<TestItem> items = com.nishiyu.enderframelib.common.TestItems.of(out.build());
+        List<TestItem> items = io.github.bulixengine.common.TestItems.of(out.build());
         return items.stream().filter(i -> i.id().endsWith("_caret")).findFirst()
                 .orElseThrow(() -> new AssertionError("キャレットの項目が無い: " + items));
     }

@@ -4,16 +4,16 @@ import com.nishiyu.enderframelib.client.Hologram;
 import com.nishiyu.enderframelib.client.SurfaceHit;
 import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 
-import com.nishiyu.enderframelib.api.event.UIEvents;
+import io.github.bulixengine.api.event.UIEvents;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceHitResolver;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionInput;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.paint.scene.SceneHit;
 import net.minecraft.client.gui.GuiGraphics;
-import com.nishiyu.enderframelib.common.TextEditController;
+import io.github.bulixengine.common.TextEditController;
 import net.minecraft.client.gui.screens.Screen;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -45,7 +45,7 @@ public class InvisibleInputScreen extends Screen {
         this.sessionId = sessionId;
         this.targetHit = targetHit;
         this.baseId = targetHit != null ? targetHit.baseId() : "";
-        this.multiline = targetHit != null && targetHit.node() != null && targetHit.node().is(com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA);
+        this.multiline = targetHit != null && targetHit.node() != null && targetHit.node().is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA);
         this.blockPos = blockPos;
     }
 
@@ -197,7 +197,7 @@ public class InvisibleInputScreen extends Screen {
     /** 別の入力欄がクリックされたとき。いまの値を確定して、そちらの入力画面へ移る。 */
     private void switchTo(SceneHit next) {
         String nextBase = next.baseId();
-        boolean nextMultiline = next.node() != null && next.node().is(com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA);
+        boolean nextMultiline = next.node() != null && next.node().is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA);
         String renderId = nextMultiline ? nextBase + "_textarea" : nextBase + "_input";
         session().onLogic(() -> {
             commit();

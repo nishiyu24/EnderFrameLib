@@ -1,10 +1,10 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.common.TestItems;
+import io.github.bulixengine.common.TestItems;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
-import com.nishiyu.enderframelib.common.UiDocumentCompiler;
-import com.nishiyu.enderframelib.common.TestItem;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import io.github.bulixengine.common.UiDocumentCompiler;
+import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import net.minecraft.nbt.CompoundTag;
@@ -188,6 +188,6 @@ public class HeadlessClientStateSyncTest {
     }
 
     private static TestItem item(SessionContext session, String id) {
-        return com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session.view())).stream().filter(i -> id.equals(i.id())).findFirst().orElseThrow();
+        return io.github.bulixengine.common.TestItems.absolute(TestItems.of(session.view())).stream().filter(i -> id.equals(i.id())).findFirst().orElseThrow();
     }
 }

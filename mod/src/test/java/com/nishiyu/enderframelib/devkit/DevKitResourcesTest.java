@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.resource.McResources;
-import com.nishiyu.enderframelib.core.css.CssParser;
-import com.nishiyu.enderframelib.core.css.StyleSheet.CascadeOrigin;
+import io.github.bulixengine.core.css.CssParser;
+import io.github.bulixengine.core.css.StyleSheet.CascadeOrigin;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;

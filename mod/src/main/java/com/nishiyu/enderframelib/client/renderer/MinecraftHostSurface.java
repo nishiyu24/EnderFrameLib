@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client.renderer;
 
-import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+import io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl;
 
 import com.nishiyu.enderframelib.client.McFontResolver;
 
@@ -15,12 +15,12 @@ import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDensity;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
-import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
-import com.nishiyu.enderframelib.core.paint.PreparedFrame;
-import com.nishiyu.enderframelib.core.paint.RenderFrame;
-import com.nishiyu.enderframelib.core.diag.PipelineStage;
-import com.nishiyu.enderframelib.core.diag.StageProfiler;
-import com.nishiyu.enderframelib.core.paint.gl.GlRenderBackend;
+import io.github.bulixengine.core.paint.scene.DrawOps;
+import io.github.bulixengine.core.paint.PreparedFrame;
+import io.github.bulixengine.core.paint.RenderFrame;
+import io.github.bulixengine.core.diag.PipelineStage;
+import io.github.bulixengine.core.diag.StageProfiler;
+import io.github.bulixengine.core.paint.gl.GlRenderBackend;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -271,7 +271,7 @@ public final class MinecraftHostSurface {
     private static void drawTooltip(PaintRequest pass, RenderFrame f, com.nishiyu.enderframelib.client.SessionFrame committed, int w, int h) {
         String hovered = pass.hoveredId();
         if (committed == null || hovered == null || hovered.isEmpty()) return;
-        com.nishiyu.enderframelib.core.paint.scene.SceneLocation loc = committed.locate(hovered); // 確定したフレームのシーンから（M3f-9b）
+        io.github.bulixengine.core.paint.scene.SceneLocation loc = committed.locate(hovered); // 確定したフレームのシーンから（M3f-9b）
         if (loc == null) return;
         if (f.exclude() != null && f.scene() != null && f.exclude().nodesIn(f.scene().scene()).contains(loc.nodeId())) return;
         String text = SurfaceTooltip.textOf(loc);

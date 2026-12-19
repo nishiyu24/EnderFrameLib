@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.client.gui.EnderScreenDelegate;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.HtmlNode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;
@@ -424,7 +424,7 @@ public class WebControlInteractionTest {
     }
 
     /** セッションの {@code <select>} の一覧（M4-3b。スタンドアロンと同じ部品）。 */
-    private static com.nishiyu.enderframelib.common.SelectController selectOf(String sessionId) {
+    private static io.github.bulixengine.common.SelectController selectOf(String sessionId) {
         return ClientWebManager.getOrCreateSession(sessionId).input().select();
     }
 }

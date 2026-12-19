@@ -2,11 +2,11 @@ package com.nishiyu.enderframelib.client.boot;
 
 import com.nishiyu.enderframelib.client.McFontResolver;
 
-import com.nishiyu.enderframelib.core.text.font.LoadedFace;
-import com.nishiyu.enderframelib.core.text.font.SystemFonts;
-import com.nishiyu.enderframelib.core.text.model.*;
+import io.github.bulixengine.core.text.font.LoadedFace;
+import io.github.bulixengine.core.text.font.SystemFonts;
+import io.github.bulixengine.core.text.model.*;
 
-import com.nishiyu.enderframelib.core.paint.model.*;
+import io.github.bulixengine.core.paint.model.*;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.ClientSession;
@@ -15,7 +15,7 @@ import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
-import com.nishiyu.enderframelib.core.raster.svg.SvgSources;
+import io.github.bulixengine.core.raster.svg.SvgSources;
 import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
 import com.nishiyu.enderframelib.client.WebFontManager;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
@@ -23,10 +23,10 @@ import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.client.media.ClientImageRegistry;
 import com.nishiyu.enderframelib.client.media.MediaSettings;
 import com.nishiyu.enderframelib.client.media.WebVideos;
-import com.nishiyu.enderframelib.common.UiDocumentCompiler;
-import com.nishiyu.enderframelib.core.dom.node.DomUtils;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.dom.Bindings;
+import io.github.bulixengine.common.UiDocumentCompiler;
+import io.github.bulixengine.core.dom.node.DomUtils;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.Bindings;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -54,7 +54,7 @@ import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import com.nishiyu.enderframelib.api.dom.Document;
+import io.github.bulixengine.api.dom.Document;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.jetbrains.annotations.ApiStatus;
@@ -97,7 +97,7 @@ public class EnderFrameClientInit {
         // システムの書体の一覧は最初の画面を開くときに要る。読み込み（数十〜百数十ミリ秒）を起動中に裏で済ませておく
         SystemFonts.warmUpAsync();
         // ch / ex は、測定と描画が使う書体の指標（「0」の送り幅・x ハイト）で決める
-        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withGlyphFontResolver(McFontResolver.INSTANCE));
+        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withGlyphFontResolver(McFontResolver.INSTANCE));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             ClientScheduler.clearAll();
             StateNbtConverter.clearReceivedKeyTables();
@@ -109,7 +109,7 @@ public class EnderFrameClientInit {
         // エンジンのワーカー数（既定は論理コア数 − 1）。起動引数 -Denderframe.threads=N を読むのはホストのこの入口だけ（エンジンの本体は
         // システムプロパティを読まない。M3b-4.31）
         Integer workerThreads = Integer.getInteger("enderframe.threads");
-        if (workerThreads != null) com.nishiyu.enderframelib.core.layout.LayoutTaskPool.setWorkerThreads(workerThreads);
+        if (workerThreads != null) io.github.bulixengine.core.layout.LayoutTaskPool.setWorkerThreads(workerThreads);
         InGameProfiler.init();
 
         EnderFrameBuiltInConfig.runtimeApplier = () -> {
@@ -137,7 +137,7 @@ public class EnderFrameClientInit {
         EnderConfigScreen.registerForMod(EnderFrameLib.MODID);
 
         // 表示リスト生成は core/paint に移したので、Minecraft のリソース・書体・セッション状態だけをここで繋ぐ
-        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h
+        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h
                 .withSvgHttpSource(com.nishiyu.enderframelib.client.media.WebImages::getSvg)
                 .withSvgResourceReader((name, max) -> {
                     var loc = net.minecraft.resources.ResourceLocation.tryParse(name);
@@ -153,10 +153,10 @@ public class EnderFrameClientInit {
 
         WebFontManager.installFontReader();
         // @font-face の受け手は文脈の差し込み口（M6a-0。以前は CssParser の static の欄）
-        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withFontFaceRules(WebFontManager::extractAndRegisterFontFaces));
+        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withFontFaceRules(WebFontManager::extractAndRegisterFontFaces));
 
         // 組み込みテーマと jar に同梱した UI は MOD の資源（McResources。以前は :core の既定の解決にあった。M6a-3）
-        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withClientResourceFallback(
+        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withClientResourceFallback(
                 com.nishiyu.enderframelib.resource.McResources.around(path -> {
                     ResourceLocation loc = ResourceLocation.tryParse(path);
                     if (loc == null) {
@@ -166,14 +166,14 @@ public class EnderFrameClientInit {
                     return AbstractEnderScreen.findHtmlResource(loc).orElse("");
                 }, true)));
 
-        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withI18nResolver(ClientLocalEnvProvider::translateKey));
-        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withI18nFormatter(ClientLocalEnvProvider::translateKey));
+        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withI18nResolver(ClientLocalEnvProvider::translateKey));
+        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withI18nFormatter(ClientLocalEnvProvider::translateKey));
         ClientTemplateManager.clearSources();
         ClientTemplateManager.addSource(id -> {
             ResourceLocation loc = ResourceLocation.tryParse(id);
             return loc == null ? null : AbstractEnderScreen.findHtmlResource(loc).orElse(null);
         });
-        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withJsonListParser(jsonStr -> {
+        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withJsonListParser(jsonStr -> {
             try {
                 com.google.gson.JsonElement parsedJson = com.google.gson.JsonParser.parseString(jsonStr);
                 List<Map<String, String>> result = new ArrayList<>();
@@ -212,7 +212,7 @@ public class EnderFrameClientInit {
         }));
 
         DomUtils.innerHtmlParser = UiDocumentCompiler.INNER_HTML_PARSER;
-        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withIntrinsicSizeResolver(ClientImageRegistry.RESOLVER_ADAPTER));
+        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withIntrinsicSizeResolver(ClientImageRegistry.RESOLVER_ADAPTER));
 
         ClientImageRegistry.addReflowListener(ClientWebManager::recomputeAllLayouts);
 
@@ -365,7 +365,7 @@ public class EnderFrameClientInit {
             session.sync().setHeadlessState(true);
             if (surface) session.view().setRootSize(surfaceWidth, surfaceHeight);
 
-            com.nishiyu.enderframelib.common.Document doc = template.instantiate(session.view().rootW(), session.view().rootH());
+            io.github.bulixengine.common.Document doc = template.instantiate(session.view().rootW(), session.view().rootH());
             session.loadTemplateDocument(doc);
 
             ReactiveStateStore store = session.stateStore();

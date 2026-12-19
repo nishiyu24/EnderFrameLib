@@ -1,11 +1,12 @@
 package com.nishiyu.enderframelib.wpt;
+import io.github.bulixengine.wpt.WptHarness;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.wpt.WptHarness.WptCase;
+import io.github.bulixengine.wpt.WptHarness.WptCase;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Method;

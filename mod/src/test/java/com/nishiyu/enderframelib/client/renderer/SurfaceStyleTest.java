@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.client.renderer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import com.nishiyu.enderframelib.core.paint.ExcludedNodes;
+import io.github.bulixengine.core.paint.ExcludedNodes;
 import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
 

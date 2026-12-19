@@ -4,16 +4,16 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.core.paint.*;
-import com.nishiyu.enderframelib.core.text.*;
-import com.nishiyu.enderframelib.core.text.model.*;
-import com.nishiyu.enderframelib.common.ScrollState;
-import com.nishiyu.enderframelib.core.layout.model.Viewport;
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
-import com.nishiyu.enderframelib.core.css.model.Overflow;
-import com.nishiyu.enderframelib.core.css.model.TextAlign;
-import com.nishiyu.enderframelib.core.css.model.BorderStyle;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.core.paint.*;
+import io.github.bulixengine.core.text.*;
+import io.github.bulixengine.core.text.model.*;
+import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.core.layout.model.Viewport;
+import io.github.bulixengine.core.layout.model.LayoutMetrics;
+import io.github.bulixengine.core.css.model.Overflow;
+import io.github.bulixengine.core.css.model.TextAlign;
+import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
  * R3: サーバーは、自分が送出した DOM が宣言したアクション名だけを受け付ける。

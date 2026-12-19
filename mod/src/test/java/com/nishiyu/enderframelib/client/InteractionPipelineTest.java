@@ -1,25 +1,25 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
-import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.common.TestBoxes;
-import com.nishiyu.enderframelib.common.UiDocumentCompiler;
-import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.dom.InteractionState;
-import com.nishiyu.enderframelib.core.dom.node.CoreEvent;
-import com.nishiyu.enderframelib.api.event.UIEvents;
-import com.nishiyu.enderframelib.core.dom.node.EventDispatcher;
-import com.nishiyu.enderframelib.common.ScrollState;
-import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
-import com.nishiyu.enderframelib.core.paint.model.ElementType;
-import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
-import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
-import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
-import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
-import com.nishiyu.enderframelib.core.text.model.FontResolver;
-import com.nishiyu.enderframelib.core.text.model.TextSelection;
-import com.nishiyu.enderframelib.common.TestItem;
+import io.github.bulixengine.core.dom.node.NodeBuild;
+import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.TestBoxes;
+import io.github.bulixengine.common.UiDocumentCompiler;
+import io.github.bulixengine.core.dom.node.HtmlElement;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.InteractionState;
+import io.github.bulixengine.core.dom.node.CoreEvent;
+import io.github.bulixengine.api.event.UIEvents;
+import io.github.bulixengine.core.dom.node.EventDispatcher;
+import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.core.css.model.AnimationSpec;
+import io.github.bulixengine.core.paint.model.ElementType;
+import io.github.bulixengine.core.paint.scene.DisplayScene;
+import io.github.bulixengine.core.paint.scene.PropertyTrees;
+import io.github.bulixengine.core.paint.scene.SceneHit;
+import io.github.bulixengine.core.paint.scene.SceneHitTest;
+import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.text.model.TextSelection;
+import io.github.bulixengine.common.TestItem;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,8 +28,8 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.core.paint.model.*;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.core.paint.model.*;
 
 /**
  * フェーズ F5（入力・イベント・スクロール・フォーカス・テキスト選択）のパイプライン検証テスト。
@@ -149,7 +149,7 @@ public class InteractionPipelineTest {
         assertTrue(scrollY >= 80 && scrollY <= 120, "スクロール位置が中央付近にジャンプすること: " + scrollY);
 
         // サムのドラッグで最下部 (y = 100) へドラッグ
-        boolean dragHandled = session.input().scrolling().drag("scrollBox", com.nishiyu.enderframelib.common.ScrollInput.SB_V_THUMB, 94, 100);
+        boolean dragHandled = session.input().scrolling().drag("scrollBox", io.github.bulixengine.common.ScrollInput.SB_V_THUMB, 94, 100);
         assertTrue(dragHandled, "サムドラッグが処理されること");
 
         float scrollYMax = session.view().scrollState().getScrollY(containerNode);
@@ -223,12 +223,12 @@ public class InteractionPipelineTest {
         java.nio.file.Path showcasePath = java.nio.file.Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui/showcase.html");
         String html = java.nio.file.Files.readString(showcasePath, java.nio.charset.StandardCharsets.UTF_8);
 
-        com.nishiyu.enderframelib.common.UiDocumentCompiler parser = new com.nishiyu.enderframelib.common.UiDocumentCompiler();
-        com.nishiyu.enderframelib.common.Document doc = parser.parseDocument(html, "", 854, 480);
+        io.github.bulixengine.common.UiDocumentCompiler parser = new io.github.bulixengine.common.UiDocumentCompiler();
+        io.github.bulixengine.common.Document doc = parser.parseDocument(html, "", 854, 480);
         assertNotNull(doc);
         assertNotNull(doc.root);
 
-        var frame = com.nishiyu.enderframelib.common.FrameRender.document(doc, 854, 480, Map.of(), new ScrollState(), FontResolver.FALLBACK, new InteractionState());
+        var frame = io.github.bulixengine.common.FrameRender.document(doc, 854, 480, Map.of(), new ScrollState(), FontResolver.FALLBACK, new InteractionState());
         assertNotNull(frame.scene());
         List<TestItem> elements = TestItems.of(frame);
         assertNotNull(elements);

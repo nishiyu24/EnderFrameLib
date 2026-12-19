@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.common.UiDocumentCompiler;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import io.github.bulixengine.common.UiDocumentCompiler;
+import io.github.bulixengine.core.dom.node.HtmlNode;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.*;
@@ -39,7 +39,7 @@ public class ClientWebManager {
         int targetH = height > 0 ? height : 480;
         String html = rawHtml;
         if ((html == null || html.isEmpty()) && htmlResource != null) {
-            html = com.nishiyu.enderframelib.common.DocumentLoader.effectiveResourceTextResolver().apply(htmlResource.toString());
+            html = io.github.bulixengine.common.DocumentLoader.effectiveResourceTextResolver().apply(htmlResource.toString());
         }
         boolean existed = getSession(sessionId) != null;
         boolean local = html != null && !html.isEmpty();
@@ -58,7 +58,7 @@ public class ClientWebManager {
         for (SessionContext ctx : SESSIONS.values()) {
             ctx.post(() -> { // 各セッションの論理のスレッドで（M3f-9b）
                 if (ctx.view().document() == null) return;
-                ctx.view().markInvalidation(com.nishiyu.enderframelib.common.EngineView.InvalidationLevel.RELAYOUT);
+                ctx.view().markInvalidation(io.github.bulixengine.common.EngineView.InvalidationLevel.RELAYOUT);
                 ctx.view().requestRender();
             });
         }

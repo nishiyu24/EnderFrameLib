@@ -1,17 +1,17 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.common.TestBoxes;
+import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.TestBoxes;
 
-import com.nishiyu.enderframelib.core.paint.AnimatedValues;
+import io.github.bulixengine.core.paint.AnimatedValues;
 
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.common.StandaloneHost;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
-import com.nishiyu.enderframelib.common.TestItem;
-import com.nishiyu.enderframelib.core.paint.model.ElementType;
-import com.nishiyu.enderframelib.core.text.model.FontResolver;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.css.model.AnimationSpec;
+import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.core.paint.model.ElementType;
+import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -53,12 +53,12 @@ public class AnimationTestSiteParityTest {
         assertFalse(html.isBlank());
 
         // ビューと同じ経路（凍結した台帳 → 箱の木 → 断片木 → 描画）で 1 フレーム作り、その箱の木と表示リストを読む
-        StandaloneHost view = new StandaloneHost(html, VIEWPORT_W, VIEWPORT_H, com.nishiyu.enderframelib.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()));
+        StandaloneHost view = new StandaloneHost(html, VIEWPORT_W, VIEWPORT_H, io.github.bulixengine.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()));
         doc = view.ui().document();
         assertNotNull(doc);
         rootBox = TestBoxes.root(view.ui());
         assertNotNull(rootBox);
-        displayItems = com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(view.ui()));
+        displayItems = io.github.bulixengine.common.TestItems.absolute(TestItems.of(view.ui()));
         assertNotNull(displayItems);
 
         allBoxes = new ArrayList<>();
@@ -254,7 +254,7 @@ public class AnimationTestSiteParityTest {
             // ビューポートでの値。同じ高さでレイアウトして一致を確かめる
             int chromeH = 705;
             List<TestBoxes.Box> boxes = new ArrayList<>();
-            try (StandaloneHost v = new StandaloneHost(html, VIEWPORT_W, chromeH, com.nishiyu.enderframelib.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()))) {
+            try (StandaloneHost v = new StandaloneHost(html, VIEWPORT_W, chromeH, io.github.bulixengine.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()))) {
                 collectBoxes(TestBoxes.root(v.ui()), boxes);
             }
             TestBoxes.Box col0 = boxes.stream().filter(b -> hasClass(b, "lab-col")).findFirst().orElseThrow();
@@ -309,7 +309,7 @@ public class AnimationTestSiteParityTest {
                     .findFirst().orElse(null);
             assertNotNull(bounceItem, "kfBounceHop を持つ TestItem が存在すること");
 
-            com.nishiyu.enderframelib.common.TestAnimator anims = new com.nishiyu.enderframelib.common.TestAnimator();
+            io.github.bulixengine.common.TestAnimator anims = new io.github.bulixengine.common.TestAnimator();
             long start = 1_000_000L;
 
             // 0% 時点
@@ -332,7 +332,7 @@ public class AnimationTestSiteParityTest {
                     "テキストの TestItem に親の color アニメーションが届いていること");
             assertEquals(1500, text.animDef().durationMs(), "kfTextFlash の 1.5s であること");
 
-            com.nishiyu.enderframelib.common.TestAnimator anims = new com.nishiyu.enderframelib.common.TestAnimator();
+            io.github.bulixengine.common.TestAnimator anims = new io.github.bulixengine.common.TestAnimator();
             long start = 1_000_000L;
             int c0 = anims.valuesAt(text, start).color();
             int c50 = anims.valuesAt(text, start + 750).color();
@@ -359,7 +359,7 @@ public class AnimationTestSiteParityTest {
                                 && Math.abs(i.x() - runner.x()) < 1 && Math.abs(i.y() - runner.y()) < 1)
                         .findFirst().orElse(null);
                 assertNotNull(item, lane + " のランナーに AnimationSpec が付いた TestItem があること");
-                com.nishiyu.enderframelib.common.TestAnimator anims = new com.nishiyu.enderframelib.common.TestAnimator();
+                io.github.bulixengine.common.TestAnimator anims = new io.github.bulixengine.common.TestAnimator();
                 long start = 1_000_000L;
                 float tx0 = anims.valuesAt(item, start).tx();
                 float txMid = anims.valuesAt(item, start + 500).tx();
@@ -408,8 +408,8 @@ public class AnimationTestSiteParityTest {
                     + ".a{animation:kf 1s linear infinite}.b{color:#00ff00}</style>"
                     + "<div class='a'>inherit<span class='b'>fixed</span></div>";
             List<TestItem> items;
-            try (StandaloneHost v = new StandaloneHost(src, 400, 200, com.nishiyu.enderframelib.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()))) {
-                items = com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(v.ui()));
+            try (StandaloneHost v = new StandaloneHost(src, 400, 200, io.github.bulixengine.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()))) {
+                items = io.github.bulixengine.common.TestItems.absolute(TestItems.of(v.ui()));
             }
             TestItem inherit = items.stream().filter(i -> i.type() == ElementType.TEXT && "inherit".equals(i.text().strip())).findFirst().orElseThrow();
             TestItem fixed = items.stream().filter(i -> i.type() == ElementType.TEXT && "fixed".equals(i.text().strip())).findFirst().orElseThrow();

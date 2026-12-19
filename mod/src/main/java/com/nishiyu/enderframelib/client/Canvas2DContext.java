@@ -2,8 +2,8 @@ package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
-import com.nishiyu.enderframelib.common.CanvasSurface;
-import com.nishiyu.enderframelib.core.text.model.FontResolver;
+import io.github.bulixengine.common.CanvasSurface;
+import io.github.bulixengine.core.text.model.FontResolver;
 
 /**
  * {@code <canvas id="...">} の描画面。実体はコアの {@link CanvasSurface}（標準の Canvas 2D と補助関数）で、

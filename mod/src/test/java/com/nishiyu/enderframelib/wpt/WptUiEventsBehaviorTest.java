@@ -1,10 +1,12 @@
 package com.nishiyu.enderframelib.wpt;
+import io.github.bulixengine.wpt.WptBehaviorTest;
+import io.github.bulixengine.wpt.WptHarness;
 
-import com.nishiyu.enderframelib.api.event.UIEvents;
-import com.nishiyu.enderframelib.api.event.Event;
+import io.github.bulixengine.api.event.UIEvents;
+import io.github.bulixengine.api.event.Event;
 import com.nishiyu.enderframelib.client.UiEventFixture;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.wpt.WptHarness.WptCase;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.wpt.WptHarness.WptCase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -14,20 +16,20 @@ import java.util.Map;
 import java.util.TreeMap;
 
 import static com.nishiyu.enderframelib.client.UiEventFixture.MC_LEFT;
-import static com.nishiyu.enderframelib.wpt.WptHarness.assertEqualsWpt;
-import static com.nishiyu.enderframelib.wpt.WptHarness.assertFalseWpt;
-import static com.nishiyu.enderframelib.wpt.WptHarness.assertTrueWpt;
-import static com.nishiyu.enderframelib.wpt.WptHarness.test;
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.core.paint.*;
-import com.nishiyu.enderframelib.core.text.*;
-import com.nishiyu.enderframelib.core.text.model.*;
-import com.nishiyu.enderframelib.common.ScrollState;
-import com.nishiyu.enderframelib.core.layout.model.Viewport;
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
-import com.nishiyu.enderframelib.core.css.model.Overflow;
-import com.nishiyu.enderframelib.core.css.model.TextAlign;
-import com.nishiyu.enderframelib.core.css.model.BorderStyle;
+import static io.github.bulixengine.wpt.WptHarness.assertEqualsWpt;
+import static io.github.bulixengine.wpt.WptHarness.assertFalseWpt;
+import static io.github.bulixengine.wpt.WptHarness.assertTrueWpt;
+import static io.github.bulixengine.wpt.WptHarness.test;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.core.paint.*;
+import io.github.bulixengine.core.text.*;
+import io.github.bulixengine.core.text.model.*;
+import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.core.layout.model.Viewport;
+import io.github.bulixengine.core.layout.model.LayoutMetrics;
+import io.github.bulixengine.core.css.model.Overflow;
+import io.github.bulixengine.core.css.model.TextAlign;
+import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
  * WPT の {@code uievents/} 領域から採用したケースの移植。ブラウザのポインタ操作（{@code test_driver.Actions}）の代わりに、

@@ -1,9 +1,9 @@
 package com.nishiyu.enderframelib.client.gui;
 
-import com.nishiyu.enderframelib.common.ElementInspector;
+import io.github.bulixengine.common.ElementInspector;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.nishiyu.enderframelib.common.EngineView;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import io.github.bulixengine.common.EngineView;
+import io.github.bulixengine.core.dom.node.HtmlNode;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import java.util.ArrayList;

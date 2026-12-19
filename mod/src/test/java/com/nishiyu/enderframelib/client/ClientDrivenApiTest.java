@@ -2,11 +2,11 @@ package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit.EnderFrameClientAPIImpl;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
-import com.nishiyu.enderframelib.api.dom.Document;
-import com.nishiyu.enderframelib.api.dom.Element;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
 import com.nishiyu.enderframelib.network.WebActionC2SPacket;
-import com.nishiyu.enderframelib.core.dom.node.CoreEvent;
-import com.nishiyu.enderframelib.api.event.UIEvents;
+import io.github.bulixengine.core.dom.node.CoreEvent;
+import io.github.bulixengine.api.event.UIEvents;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,15 +17,15 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
-import com.nishiyu.enderframelib.core.paint.*;
-import com.nishiyu.enderframelib.core.text.*;
-import com.nishiyu.enderframelib.core.text.model.*;
-import com.nishiyu.enderframelib.common.ScrollState;
-import com.nishiyu.enderframelib.core.layout.model.Viewport;
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
-import com.nishiyu.enderframelib.core.css.model.Overflow;
-import com.nishiyu.enderframelib.core.css.model.TextAlign;
-import com.nishiyu.enderframelib.core.css.model.BorderStyle;
+import io.github.bulixengine.core.paint.*;
+import io.github.bulixengine.core.text.*;
+import io.github.bulixengine.core.text.model.*;
+import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.core.layout.model.Viewport;
+import io.github.bulixengine.core.layout.model.LayoutMetrics;
+import io.github.bulixengine.core.css.model.Overflow;
+import io.github.bulixengine.core.css.model.TextAlign;
+import io.github.bulixengine.core.css.model.BorderStyle;
 import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 
 /**

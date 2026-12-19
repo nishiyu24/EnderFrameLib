@@ -1,11 +1,11 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.api.dom.Document;
-import com.nishiyu.enderframelib.api.dom.Element;
-import com.nishiyu.enderframelib.common.TestItem;
-import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.paint.model.ElementType;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.paint.model.ElementType;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

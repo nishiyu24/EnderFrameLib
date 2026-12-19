@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client.media;
 
-import com.nishiyu.enderframelib.core.net.HttpPolicy;
-import com.nishiyu.enderframelib.core.net.SafeHttpClient;
+import io.github.bulixengine.core.net.HttpPolicy;
+import io.github.bulixengine.core.net.SafeHttpClient;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;

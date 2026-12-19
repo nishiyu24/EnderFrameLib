@@ -2,10 +2,10 @@ package com.nishiyu.enderframelib.content;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.core.dom.node.VoidElements;
-import com.nishiyu.enderframelib.api.spi.ElementProvider;
-import com.nishiyu.enderframelib.core.dom.node.ElementRegistry;
-import com.nishiyu.enderframelib.core.dom.element.ReplacedContent;
+import io.github.bulixengine.core.dom.node.VoidElements;
+import io.github.bulixengine.api.spi.ElementProvider;
+import io.github.bulixengine.core.dom.node.ElementRegistry;
+import io.github.bulixengine.core.dom.element.ReplacedContent;
 import java.util.Map;
 import java.util.ServiceLoader;
 import org.junit.jupiter.api.Test;

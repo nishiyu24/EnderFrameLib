@@ -5,9 +5,9 @@ import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.WebActionReceiver;
 import com.nishiyu.enderframelib.api.WebSessionProvider;
 import com.nishiyu.enderframelib.api.WebSessionHandle;
-import com.nishiyu.enderframelib.common.UiDocumentCompiler;
-import com.nishiyu.enderframelib.core.dom.node.DomUtils;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import io.github.bulixengine.common.UiDocumentCompiler;
+import io.github.bulixengine.core.dom.node.DomUtils;
+import io.github.bulixengine.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
 import com.nishiyu.enderframelib.network.WebSyncS2CPacket;
 import net.minecraft.core.BlockPos;
@@ -24,7 +24,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
-import com.nishiyu.enderframelib.common.Document;
+import io.github.bulixengine.common.Document;
 
 /**
  * サーバー側セッションの登録簿・配信・クライアント要求の検証。

@@ -1,8 +1,8 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.common.LocalEnvironment;
-import com.nishiyu.enderframelib.core.dom.Bindings;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import io.github.bulixengine.common.LocalEnvironment;
+import io.github.bulixengine.core.dom.Bindings;
+import io.github.bulixengine.core.dom.node.HtmlNode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
@@ -30,8 +30,8 @@ public class ClientLocalEnvProvider {
 
     static {
         LocalEnvironment.useBaseSource(ClientLocalEnvProvider::captureMinecraftEnv);
-        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withI18nResolver(ClientLocalEnvProvider::translateKey));
-        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withI18nFormatter(ClientLocalEnvProvider::translateKey));
+        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withI18nResolver(ClientLocalEnvProvider::translateKey));
+        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withI18nFormatter(ClientLocalEnvProvider::translateKey));
     }
 
     public static String translateKey(String key, Object[] args) {

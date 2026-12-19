@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.content;
 
-import com.nishiyu.enderframelib.api.spi.TagTemplate;
+import io.github.bulixengine.api.spi.TagTemplate;
 import java.util.Map;
 
 /**

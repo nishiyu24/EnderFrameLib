@@ -2,9 +2,9 @@ package com.nishiyu.enderframelib.client;
 
 import com.mojang.blaze3d.font.GlyphProvider;
 import com.nishiyu.enderframelib.EnderFrameLib;
-import com.nishiyu.enderframelib.core.text.model.FontFace;
-import com.nishiyu.enderframelib.core.text.model.BitmapFontFace;
-import com.nishiyu.enderframelib.core.text.model.FontResolver;
+import io.github.bulixengine.core.text.model.FontFace;
+import io.github.bulixengine.core.text.model.BitmapFontFace;
+import io.github.bulixengine.core.text.model.FontResolver;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.font.FontOption;
@@ -20,13 +20,13 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import com.nishiyu.enderframelib.core.text.model.FontStyle;
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
-import com.nishiyu.enderframelib.core.paint.model.PaintItem;
-import com.nishiyu.enderframelib.core.text.font.OutlineFontFace;
-import com.nishiyu.enderframelib.core.text.font.SystemFonts;
-import com.nishiyu.enderframelib.core.text.font.FontFaceRules;
-import com.nishiyu.enderframelib.core.text.font.WebFonts;
+import io.github.bulixengine.core.text.model.FontStyle;
+import io.github.bulixengine.core.layout.model.LayoutMetrics;
+import io.github.bulixengine.core.paint.model.PaintItem;
+import io.github.bulixengine.core.text.font.OutlineFontFace;
+import io.github.bulixengine.core.text.font.SystemFonts;
+import io.github.bulixengine.core.text.font.FontFaceRules;
+import io.github.bulixengine.core.text.font.WebFonts;
 import java.io.InputStream;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -98,7 +98,7 @@ public class WebFontManager {
 
     /** 書体データの読み出しをリソースパックへつなぐ（起動時に 1 回）。 */
     public static void installFontReader() {
-        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withFontReader(source -> {
+        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withFontReader(source -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc == null) return null;
             ResourceLocation loc = ResourceLocation.tryParse(source);
@@ -272,21 +272,21 @@ public class WebFontManager {
     }
 
     /** 測定と描画が使う書体の解決（{@link McFontResolver}）。 */
-    public static com.nishiyu.enderframelib.core.text.model.FontResolver fonts() {
+    public static io.github.bulixengine.core.text.model.FontResolver fonts() {
         return McFontResolver.INSTANCE;
     }
 
     public static FontStyle fontStyleFor(PaintItem el, float fontSizePx) {
-        return com.nishiyu.enderframelib.core.paint.ItemFonts.fontStyleFor(el, fontSizePx);
+        return io.github.bulixengine.core.paint.ItemFonts.fontStyleFor(el, fontSizePx);
     }
 
-    /** {@link com.nishiyu.enderframelib.core.paint.scene.SceneLayer} の文字をシステムの書体で描くならその書体。 */
-    public static OutlineFontFace outlineFaceFor(com.nishiyu.enderframelib.core.paint.scene.SceneLayer layer) {
+    /** {@link io.github.bulixengine.core.paint.scene.SceneLayer} の文字をシステムの書体で描くならその書体。 */
+    public static OutlineFontFace outlineFaceFor(io.github.bulixengine.core.paint.scene.SceneLayer layer) {
         String family = layer != null && layer.style != null ? layer.style.typed().inherited.fontFamily : null;
         return McFontResolver.INSTANCE.resolve(family) instanceof OutlineFontFace outline ? outline : null;
     }
 
-    public static FontStyle fontStyleFor(com.nishiyu.enderframelib.core.paint.scene.SceneLayer layer) {
+    public static FontStyle fontStyleFor(io.github.bulixengine.core.paint.scene.SceneLayer layer) {
         if (layer == null || layer.style == null) return FontStyle.DEFAULT;
         return layer.style.typed().facts.fontStyle;
     }

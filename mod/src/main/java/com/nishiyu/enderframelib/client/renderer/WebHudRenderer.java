@@ -1,11 +1,11 @@
 package com.nishiyu.enderframelib.client.renderer;
 
-import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
+import io.github.bulixengine.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.client.McFontResolver;
 
-import com.nishiyu.enderframelib.core.text.model.*;
+import io.github.bulixengine.core.text.model.*;
 
-import com.nishiyu.enderframelib.core.paint.model.*;
+import io.github.bulixengine.core.paint.model.*;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.google.gson.JsonArray;
@@ -24,10 +24,10 @@ import com.nishiyu.enderframelib.client.ReactiveStateStore;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.TrackerEntry;
 import com.nishiyu.enderframelib.client.TrackerTemplateConfig;
-import com.nishiyu.enderframelib.common.UiDocumentCompiler;
-import com.nishiyu.enderframelib.core.css.StyleSheet;
-import com.nishiyu.enderframelib.core.dom.Bindings;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import io.github.bulixengine.common.UiDocumentCompiler;
+import io.github.bulixengine.core.css.StyleSheet;
+import io.github.bulixengine.core.dom.Bindings;
+import io.github.bulixengine.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.network.SubscribeC2SPacket;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;

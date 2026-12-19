@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
-import com.nishiyu.enderframelib.common.UiDocumentCompiler;
+import io.github.bulixengine.common.UiDocumentCompiler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -61,7 +61,7 @@ public class EnderConfigScreen extends AbstractEnderScreen {
             this.state.set(spec.key(), spec.getCurrentValueAsString());
         }
         if (this.config.configMeta != null && !this.config.configMeta.customTemplate().isEmpty()) {
-            String customHtml = com.nishiyu.enderframelib.common.DocumentLoader.effectiveResourceTextResolver().apply(this.config.configMeta.customTemplate());
+            String customHtml = io.github.bulixengine.common.DocumentLoader.effectiveResourceTextResolver().apply(this.config.configMeta.customTemplate());
             if (customHtml != null && !customHtml.isEmpty()) {
                 return customHtml;
             }

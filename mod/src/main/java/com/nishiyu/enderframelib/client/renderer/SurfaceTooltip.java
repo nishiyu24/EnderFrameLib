@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.nishiyu.enderframelib.core.paint.model.ElementType;
+import io.github.bulixengine.core.paint.model.ElementType;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -32,12 +32,12 @@ final class SurfaceTooltip {
      * から読み、無ければ要素の層の描画命令を順に見て最初に名前の出る画像の部品。出さないなら null（M9-3B ②: 以前は全ての描画命令のメタに
      * {@code title} を写して読んでいた）。
      */
-    static String textOf(com.nishiyu.enderframelib.core.paint.scene.SceneLocation loc) {
+    static String textOf(io.github.bulixengine.core.paint.scene.SceneLocation loc) {
         if (loc == null) return null;
         String title = loc.layer().attr("title");
         if (title == null) title = loc.layer().attr("data-tooltip");
         if (title != null) return textOf(null, title, null);
-        com.nishiyu.enderframelib.core.paint.scene.DrawOps.Cursor c = new com.nishiyu.enderframelib.core.paint.scene.DrawOps.Cursor().reset(loc.layer().ops());
+        io.github.bulixengine.core.paint.scene.DrawOps.Cursor c = new io.github.bulixengine.core.paint.scene.DrawOps.Cursor().reset(loc.layer().ops());
         while (c.next()) {
             String text = textOf(c.type(), null, c.text());
             if (text != null) return text;

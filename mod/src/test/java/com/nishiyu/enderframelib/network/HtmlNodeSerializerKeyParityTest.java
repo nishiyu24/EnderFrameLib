@@ -2,11 +2,11 @@ package com.nishiyu.enderframelib.network;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.common.DocumentLoader;
-import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
-import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.core.dom.node.HtmlDocument;
+import io.github.bulixengine.core.dom.node.HtmlElement;
+import io.github.bulixengine.core.dom.node.HtmlNode;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.nbt.CompoundTag;

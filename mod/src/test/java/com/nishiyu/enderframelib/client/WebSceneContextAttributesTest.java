@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.core.paint.model.HostSceneContent;
+import io.github.bulixengine.core.paint.model.HostSceneContent;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;

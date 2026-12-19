@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.nishiyu.enderframelib.core.paint.RenderFrame;
+import io.github.bulixengine.core.paint.RenderFrame;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 

@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.common.UiTimers;
+import io.github.bulixengine.common.UiTimers;
 
 import java.util.ArrayList;
 import java.util.List;

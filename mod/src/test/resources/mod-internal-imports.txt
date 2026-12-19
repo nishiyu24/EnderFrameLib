@@ -1,5 +1,5 @@
 # MOD が使う :core の内部の型（ModHealthRatchetTest#internalEngineTypesOnlyShrink。計画書 M6a-2・決定 DL）
-# 形式: 型（com.nishiyu.enderframelib. を除く。パッケージの * も 1 行）| 使う MOD のファイル数 | 理由
+# 形式: 型（io.github.bulixengine. を除く。M6a-4 の改名の前後で同じ行。パッケージの * も 1 行）| 使う MOD のファイル数 | 理由
 # 表に無い型を使い始めたら落ちる。使うファイルが減ったら下げ、使わなくなったら外す（-Dratchet.update=true で書き直す。理由は残る）。
 # M6a-5（リポジトリの切り出し）の前に core.paint・core.dom の行を 0 にする。
 common.CanvasSurface | 1 | M6a-2 の棚卸し。公開 API へ移すか MOD で要らなくするかは M6f で決める

@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client.gui;
 
-import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
+import io.github.bulixengine.core.paint.scene.SceneHit;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;

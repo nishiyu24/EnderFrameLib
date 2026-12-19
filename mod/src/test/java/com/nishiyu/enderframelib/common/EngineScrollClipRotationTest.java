@@ -1,11 +1,16 @@
 package com.nishiyu.enderframelib.common;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.common.TestBoxes;
+import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.UiDocumentCompiler;
 
 import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.core.dom.InteractionState;
-import com.nishiyu.enderframelib.core.paint.BoxDecorations;
-import com.nishiyu.enderframelib.core.css.Transforms;
-import com.nishiyu.enderframelib.common.TestItem;
-import com.nishiyu.enderframelib.core.text.model.FontResolver;
+import io.github.bulixengine.core.dom.InteractionState;
+import io.github.bulixengine.core.paint.BoxDecorations;
+import io.github.bulixengine.core.css.Transforms;
+import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -26,7 +31,7 @@ public class EngineScrollClipRotationTest {
     private static final Transforms.Context CTX = new Transforms.Context(100, 100, 800, 600, 16, 16);
 
     private static float rot(String transform) {
-        return Transforms.toTrs(Transforms.matrix(com.nishiyu.enderframelib.core.css.TransformList.parse(transform), CTX))[4];
+        return Transforms.toTrs(Transforms.matrix(io.github.bulixengine.core.css.TransformList.parse(transform), CTX))[4];
     }
 
     @Test
@@ -42,8 +47,8 @@ public class EngineScrollClipRotationTest {
         assertEquals(90f, rot("rotate(90deg)"), 1e-3f);
         assertEquals(-90f, rot("rotate(-90deg)"), 1e-3f);
         assertEquals(0f, rot("scale(-1, -1)"), 1e-3f, "負の拡大は反転のまま（180° に化けさせない）");
-        assertEquals(30f, Transforms.toTrs(Transforms.matrix(com.nishiyu.enderframelib.core.css.TransformList.rotate("30deg"), CTX))[4], 1e-3f);
-        assertEquals(360f, Transforms.toTrs(Transforms.matrix(com.nishiyu.enderframelib.core.css.TransformList.rotate("360deg"), CTX))[4], 1e-3f);
+        assertEquals(30f, Transforms.toTrs(Transforms.matrix(io.github.bulixengine.core.css.TransformList.rotate("30deg"), CTX))[4], 1e-3f);
+        assertEquals(360f, Transforms.toTrs(Transforms.matrix(io.github.bulixengine.core.css.TransformList.rotate("360deg"), CTX))[4], 1e-3f);
     }
 
     @Test
@@ -53,9 +58,9 @@ public class EngineScrollClipRotationTest {
         UiDocumentCompiler compiler = new UiDocumentCompiler();
         Document doc = compiler.parseDocument(src, "", 400, 300);
         ScrollState ss = new ScrollState();
-        List<TestItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 400, 300, java.util.Map.of(), ss, FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
+        List<TestItem> items = TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 400, 300, java.util.Map.of(), ss, FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState()));
         TestItem a = items.stream().filter(i -> i.animDef() != null && !i.animDef().isEmpty()).findFirst().orElseThrow();
-        com.nishiyu.enderframelib.common.TestAnimator anims = new com.nishiyu.enderframelib.common.TestAnimator();
+        io.github.bulixengine.common.TestAnimator anims = new io.github.bulixengine.common.TestAnimator();
         long t0 = 1_000_000L;
         assertEquals(0f, anims.valuesAt(a, t0).rot(), 0.01f);
         assertEquals(90f, anims.valuesAt(a, t0 + 3000).rot(), 0.01f);
@@ -122,7 +127,7 @@ public class EngineScrollClipRotationTest {
         UiDocumentCompiler compiler = new UiDocumentCompiler();
         Document doc = compiler.parseDocument(src, "", 400, 300);
         ScrollState ss = new ScrollState();
-        List<TestItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 400, 300, java.util.Map.of(), ss, FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
+        List<TestItem> items = TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 400, 300, java.util.Map.of(), ss, FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState()));
         TestItem g = items.stream().filter(i -> i.id().startsWith("o_bgl")).findFirst().orElseThrow();
         assertNotNull(g.borderRadii(), "形は箱の角丸");
         assertEquals(100f, g.borderRadii().topLeft(), 0.01f);

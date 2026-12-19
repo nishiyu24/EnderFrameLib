@@ -1,23 +1,23 @@
 package com.nishiyu.enderframelib.client.gui;
 
-import com.nishiyu.enderframelib.core.dom.element.ControlKind;
-import com.nishiyu.enderframelib.core.dom.element.StandardElements;
-import com.nishiyu.enderframelib.core.dom.element.ElementRole;
-import com.nishiyu.enderframelib.core.dom.element.ElementDefinition;
-import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
-import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
-import com.nishiyu.enderframelib.core.text.font.OutlineFontFace;
+import io.github.bulixengine.core.dom.element.ControlKind;
+import io.github.bulixengine.core.dom.element.StandardElements;
+import io.github.bulixengine.core.dom.element.ElementRole;
+import io.github.bulixengine.core.dom.element.ElementDefinition;
+import io.github.bulixengine.core.paint.scene.SceneHit;
+import io.github.bulixengine.core.paint.scene.SceneLocation;
+import io.github.bulixengine.core.text.font.OutlineFontFace;
 import com.nishiyu.enderframelib.client.WebFontManager;
 import com.nishiyu.enderframelib.client.McFontResolver;
-import com.nishiyu.enderframelib.core.text.model.FontFace;
-import com.nishiyu.enderframelib.core.text.model.FontStyle;
+import io.github.bulixengine.core.text.model.FontFace;
+import io.github.bulixengine.core.text.model.FontStyle;
 import com.nishiyu.enderframelib.client.ClientDomEventDispatcher;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionInput;
 import com.nishiyu.enderframelib.client.WebSceneContext;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.text.model.TextSelection;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.text.model.TextSelection;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.Screen;
@@ -221,7 +221,7 @@ final class ScreenPointer implements SessionInput.Host {
         }
 
         @Override
-        public void clickDelegate(com.nishiyu.enderframelib.common.UiInput input, HtmlNode target, double x, double y, int hostButton) {
+        public void clickDelegate(io.github.bulixengine.common.UiInput input, HtmlNode target, double x, double y, int hostButton) {
             SessionContext session = ClientWebManager.getSession(d.sessionId());
             SceneLocation loc = session != null && target != null ? session.view().locate(target) : null;
             SceneHit targetHit = loc != null ? new SceneHit(loc.layer(), 0, 0, null, loc.x(), loc.y(), null) : null;

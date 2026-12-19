@@ -1,13 +1,13 @@
 package com.nishiyu.enderframelib.client.gui.desktop;
 
-import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
+import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.gui.desktop.LinuxDesktopScreen.DesktopLayout;
-import com.nishiyu.enderframelib.common.UiDocumentCompiler;
-import com.nishiyu.enderframelib.common.TestItem;
+import io.github.bulixengine.common.UiDocumentCompiler;
+import io.github.bulixengine.common.TestItem;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,7 +55,7 @@ public class LinuxDesktopScreenInputTest {
     /** 状態を DOM へ流し、描画キューを処理してヒットテストを最新にする。 */
     private void refresh() {
         screen.state.syncToDom();
-        com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(framed(session)));
+        io.github.bulixengine.common.TestItems.absolute(TestItems.of(framed(session)));
     }
 
     private void click(double x, double y) {
@@ -71,7 +71,7 @@ public class LinuxDesktopScreenInputTest {
 
     /** id がそのまま一致する描画要素（要素本体）。 */
     private TestItem node(String id) {
-        return com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(framed(session))).stream().filter(i -> id.equals(i.id())).findFirst().orElse(null);
+        return io.github.bulixengine.common.TestItems.absolute(TestItems.of(framed(session))).stream().filter(i -> id.equals(i.id())).findFirst().orElse(null);
     }
 
     private double[] center(String id) {
@@ -116,8 +116,8 @@ public class LinuxDesktopScreenInputTest {
         // メニューの外、ドック上の Notes を押す。閉じるだけで、エディタは起動しないこと
         // 項目は属性を持たない（M9-3B ②）。onclick の要素を DOM で引き、その節の部品の項目を探す
         String notesKey = session.view().document().root.querySelector("[onclick='win:toggle:editor']").key();
-        TestItem notes = com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(framed(session))).stream()
-                .filter(i -> i.type() != com.nishiyu.enderframelib.core.paint.model.ElementType.NODE && notesKey.equals(i.baseId()))
+        TestItem notes = io.github.bulixengine.common.TestItems.absolute(TestItems.of(framed(session))).stream()
+                .filter(i -> i.type() != io.github.bulixengine.core.paint.model.ElementType.NODE && notesKey.equals(i.baseId()))
                 .findFirst().orElse(null);
         assertNotNull(notes, "ドックの Notes が描画されていること");
         // ドックの translate(-50%, 0) は要素本体（id が一致する NODE）が持つ
@@ -232,7 +232,7 @@ public class LinuxDesktopScreenInputTest {
     }
 
     private boolean isInside(String baseId, String ancestorId) {
-        for (com.nishiyu.enderframelib.core.dom.node.HtmlNode n = session.view().rootNode().getNodeById(baseId); n != null; n = n.parent()) {
+        for (io.github.bulixengine.core.dom.node.HtmlNode n = session.view().rootNode().getNodeById(baseId); n != null; n = n.parent()) {
             if (ancestorId.equals(n.getId())) return true;
         }
         return false;
@@ -371,7 +371,7 @@ public class LinuxDesktopScreenInputTest {
 
     /** 描画要素の持ち主（またはその祖先）が data-bind の text で中身を作る要素なら、その data-bind の値。 */
     private String boundTextKey(String baseId) {
-        for (com.nishiyu.enderframelib.core.dom.node.HtmlNode n = session.view().rootNode().getNodeById(baseId); n != null; n = n.parent()) {
+        for (io.github.bulixengine.core.dom.node.HtmlNode n = session.view().rootNode().getNodeById(baseId); n != null; n = n.parent()) {
             String bind = n.getAttribute("data-bind");
             if (bind != null && bind.contains("text:")) return bind;
         }
@@ -387,7 +387,7 @@ public class LinuxDesktopScreenInputTest {
         refresh();
 
         java.util.Map<String, TestItem> byId = new java.util.HashMap<>();
-        for (TestItem i : com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(framed(session)))) {
+        for (TestItem i : io.github.bulixengine.common.TestItems.absolute(TestItems.of(framed(session)))) {
             assertFalse(i.id().isEmpty() || i.id().startsWith("_"), "描画要素の id が空の節から作られていないこと: " + i.id());
             byId.put(i.id(), i);
         }
@@ -396,8 +396,8 @@ public class LinuxDesktopScreenInputTest {
         refresh();
         int memory = 0;
         int terminal = 0;
-        for (TestItem i : com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(framed(session)))) {
-            if (i.type() != com.nishiyu.enderframelib.core.paint.model.ElementType.TEXT) continue;
+        for (TestItem i : io.github.bulixengine.common.TestItems.absolute(TestItems.of(framed(session)))) {
+            if (i.type() != io.github.bulixengine.core.paint.model.ElementType.TEXT) continue;
             String bound = boundTextKey(i.baseId());
             if (bound == null) continue;
             String window = isInside(i.baseId(), "win-sysmon") ? "win-sysmon"
@@ -415,7 +415,7 @@ public class LinuxDesktopScreenInputTest {
     }
 
     /** フレームの最初の論理の側（M4-6b の ClientWebManager#beginFrame。MOD はフレームごとに 1 回）を済ませたビュー。 */
-    private static com.nishiyu.enderframelib.common.EngineView framed(SessionContext s) {
+    private static io.github.bulixengine.common.EngineView framed(SessionContext s) {
         com.nishiyu.enderframelib.client.ClientWebManager.beginFrame(); // フレームの最初の論理の側（M4-6b。MOD はフレームごとに 1 回）
         return s.view();
     }

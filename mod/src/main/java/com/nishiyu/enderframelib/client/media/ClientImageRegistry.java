@@ -1,8 +1,8 @@
 package com.nishiyu.enderframelib.client.media;
 
-import com.nishiyu.enderframelib.core.layout.model.IntrinsicSizeResolver;
-import com.nishiyu.enderframelib.core.raster.svg.SvgImage;
-import com.nishiyu.enderframelib.core.raster.svg.SvgSources;
+import io.github.bulixengine.core.layout.model.IntrinsicSizeResolver;
+import io.github.bulixengine.core.raster.svg.SvgImage;
+import io.github.bulixengine.core.raster.svg.SvgSources;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;

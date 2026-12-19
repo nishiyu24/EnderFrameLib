@@ -1,17 +1,17 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.api.event.Event;
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.common.EngineView;
-import com.nishiyu.enderframelib.common.LogicLoop;
-import com.nishiyu.enderframelib.common.UiTimers;
-import com.nishiyu.enderframelib.common.ViewHost;
-import com.nishiyu.enderframelib.core.dom.DeclarativeBindings;
-import com.nishiyu.enderframelib.core.dom.node.EventForwardDeclaration;
-import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.dom.node.Ownership;
-import com.nishiyu.enderframelib.core.text.model.FontResolver;
+import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.EngineView;
+import io.github.bulixengine.common.LogicLoop;
+import io.github.bulixengine.common.UiTimers;
+import io.github.bulixengine.common.ViewHost;
+import io.github.bulixengine.core.dom.DeclarativeBindings;
+import io.github.bulixengine.core.dom.node.EventForwardDeclaration;
+import io.github.bulixengine.core.dom.node.HtmlDocument;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.Ownership;
+import io.github.bulixengine.core.text.model.FontResolver;
 import com.nishiyu.enderframelib.network.DomMutationRecord;
 import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
 import net.minecraft.nbt.CompoundTag;
@@ -124,7 +124,7 @@ public final class SessionContext {
      * 最後に描いたフレーム（描いた時刻の変形。まだ描いていなければ確定したフレーム）で {@code (x, y)} の下の要素（無ければ null）。論理の
      * スレッドがすぐ答えられないときの答え（M9-4 ⑥。決定 DN）。
      */
-    public com.nishiyu.enderframelib.core.paint.scene.SceneHit drawnHit(double x, double y) {
+    public io.github.bulixengine.core.paint.scene.SceneHit drawnHit(double x, double y) {
         var f = view.drawnFrame();
         return f != null ? f.hit(x, y) : null;
     }

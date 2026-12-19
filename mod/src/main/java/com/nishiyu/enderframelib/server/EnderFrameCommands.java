@@ -9,7 +9,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.devkit.WebDevKitExporter;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.network.WebSyncS2CPacket;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
@@ -391,7 +391,7 @@ public class EnderFrameCommands {
     public static String resolveServerHtml(ResourceLocation uiId) {
         String html = EnderFrameDataPackManager.getHtml(uiId);
         if ((html == null || html.isEmpty())) {
-            html = com.nishiyu.enderframelib.common.DocumentLoader.effectiveResourceTextResolver().apply(uiId.toString());
+            html = io.github.bulixengine.common.DocumentLoader.effectiveResourceTextResolver().apply(uiId.toString());
         }
         return (html != null && !html.isEmpty()) ? html : null;
     }

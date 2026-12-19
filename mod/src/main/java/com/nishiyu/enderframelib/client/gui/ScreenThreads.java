@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.client.ClientDomEventDispatcher;
 import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionFrame;
-import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
+import io.github.bulixengine.core.paint.scene.SceneHit;
 
 import java.util.function.BiConsumer;
 

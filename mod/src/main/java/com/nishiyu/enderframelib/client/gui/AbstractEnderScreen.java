@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client.gui;
 
-import com.nishiyu.enderframelib.core.paint.model.*;
+import io.github.bulixengine.core.paint.model.*;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -160,7 +160,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
 
     /** 読み込み済みの文書があれば大きさだけを変えて true。無ければ false（通常の読み込みに任せる）。 */
     /** セッションのビューに論理のスレッドで当たる（セッションが無ければ何もしない。M3f-9b）。 */
-    protected void onView(java.util.function.Consumer<com.nishiyu.enderframelib.common.EngineView> task) {
+    protected void onView(java.util.function.Consumer<io.github.bulixengine.common.EngineView> task) {
         SessionContext session = ClientWebManager.getSession(this.sessionId);
         if (session != null) session.onLogic(() -> task.accept(session.view()));
     }
@@ -233,7 +233,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
     }
 
     protected void onInputChanged(String elementId, String newText) {}
-    protected void onWebAction(String action, com.nishiyu.enderframelib.core.paint.scene.SceneHit clickedElement, int mouseButton) {}
+    protected void onWebAction(String action, io.github.bulixengine.core.paint.scene.SceneHit clickedElement, int mouseButton) {}
     protected void onWebInputChanged(String elementId, String newText) {}
     protected void onWebInputSubmitted(String elementId, String text) {}
     protected void onWebDrop(String draggedId, String dropTargetId, String dropAction) {}

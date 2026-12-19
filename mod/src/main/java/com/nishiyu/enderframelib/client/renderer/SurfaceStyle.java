@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client.renderer;
 
-import com.nishiyu.enderframelib.core.paint.ExcludedNodes;
+import io.github.bulixengine.core.paint.ExcludedNodes;
 import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.Nullable;
 

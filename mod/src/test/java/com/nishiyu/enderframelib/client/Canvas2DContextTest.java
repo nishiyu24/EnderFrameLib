@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.core.paint.model.CanvasContent;
+import io.github.bulixengine.core.paint.model.CanvasContent;
 import org.junit.jupiter.api.Test;
 
 

@@ -1,4 +1,5 @@
-package com.nishiyu.enderframelib.api;
+package com.nishiyu.enderframelib.api;
+import io.github.bulixengine.api.WebDocument;
 
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;

@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.server;
 
-import com.nishiyu.enderframelib.core.TestDocuments;
+import io.github.bulixengine.core.TestDocuments;
 import com.nishiyu.enderframelib.network.DomMutationRecord;
 import com.nishiyu.enderframelib.network.WebSyncS2CPacket;
 import io.netty.buffer.Unpooled;

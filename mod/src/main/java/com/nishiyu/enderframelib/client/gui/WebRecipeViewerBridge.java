@@ -1,9 +1,9 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.client.gui.AbstractEnderContainerScreen;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
-import com.nishiyu.enderframelib.core.paint.scene.SceneQuery;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.paint.scene.SceneHit;
+import io.github.bulixengine.core.paint.scene.SceneQuery;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -73,7 +73,7 @@ public class WebRecipeViewerBridge {
     }
 
     /** 除外する要素か（属性は写した値、要素名は変わらない節の名前で見る）。 */
-    private static boolean isExclusion(com.nishiyu.enderframelib.core.paint.scene.SceneLocation loc) {
+    private static boolean isExclusion(io.github.bulixengine.core.paint.scene.SceneLocation loc) {
         var values = loc.layer().values();
         String tag = loc.node().tag;
         String role = values.attr("role", "");
@@ -139,7 +139,7 @@ public class WebRecipeViewerBridge {
     private static List<String> ingredientSpecs(SceneHit hit, HtmlNode domNode) {
         List<String> out = new ArrayList<>();
         HtmlNode hitNode = hit.node();
-        if (hitNode != null && hitNode.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.IMG)) {
+        if (hitNode != null && hitNode.is(io.github.bulixengine.core.dom.element.ElementRole.IMG)) {
             String src = hit.layer().values().attr("src", "");
             if (src.startsWith("item:") || src.startsWith("fluid:")) out.add(src);
         }

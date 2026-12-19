@@ -1,17 +1,17 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.core.dom.element.ElementRole;
-import com.nishiyu.enderframelib.core.dom.element.StandardElements;
-import com.nishiyu.enderframelib.core.dom.element.ElementDefinition;
-import com.nishiyu.enderframelib.common.InputSessionState;
+import io.github.bulixengine.core.dom.element.ElementRole;
+import io.github.bulixengine.core.dom.element.StandardElements;
+import io.github.bulixengine.core.dom.element.ElementDefinition;
+import io.github.bulixengine.common.InputSessionState;
 import net.neoforged.neoforge.client.event.InputEvent;
 import java.util.concurrent.atomic.AtomicInteger;
 import com.nishiyu.enderframelib.EnderFrameLib;
-import com.nishiyu.enderframelib.api.event.Event;
-import com.nishiyu.enderframelib.core.dom.node.EventForwardDeclaration;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
-import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
+import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.core.dom.node.EventForwardDeclaration;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.paint.scene.SceneHit;
+import io.github.bulixengine.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import com.nishiyu.enderframelib.network.WebActionC2SPacket;
 import net.minecraft.client.Minecraft;
@@ -191,7 +191,7 @@ public class ClientScreenInteractionManager {
         return checkDistanceInfo(mc, info);
     }
 
-    /** ホバー中の節の ID。ホバーの持ち主は {@link com.nishiyu.enderframelib.core.dom.InteractionState}。 */
+    /** ホバー中の節の ID。ホバーの持ち主は {@link io.github.bulixengine.core.dom.InteractionState}。 */
     public static String getHoveredId(String sessionId) {
         SessionContext session = ClientWebManager.getSession(sessionId);
         return session != null && session.frame() != null ? session.frame().hoveredId() : ""; // 確定したフレームのホバー（M3f-9b）
@@ -286,7 +286,7 @@ public class ClientScreenInteractionManager {
             SessionInput.PressResult result = session.input().press(pixelX, pixelY, button, SessionInput.Host.NONE);
             if (result == null) return null;
             if (!result.consumed() && result.hit() != null && result.hit().node() != null
-                    && result.hit().node().is(com.nishiyu.enderframelib.core.dom.element.ElementRole.SELECT) && noScreen) {
+                    && result.hit().node().is(io.github.bulixengine.core.dom.element.ElementRole.SELECT) && noScreen) {
                 cycleSelectOption(sessionId, result.hit().baseId());
             }
             return result.hit();

@@ -1,9 +1,9 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.api.dom.DOMCollections.NodeList;
-import com.nishiyu.enderframelib.api.dom.Document;
-import com.nishiyu.enderframelib.api.dom.Element;
-import com.nishiyu.enderframelib.api.dom.MutationObserver;
+import io.github.bulixengine.api.dom.DOMCollections.NodeList;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.dom.MutationObserver;
 
 import java.util.Iterator;
 import java.util.LinkedHashSet;

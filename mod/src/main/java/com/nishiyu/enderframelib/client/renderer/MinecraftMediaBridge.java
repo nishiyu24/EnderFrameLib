@@ -1,18 +1,18 @@
 package com.nishiyu.enderframelib.client.renderer;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.nishiyu.enderframelib.core.paint.model.PaintItem;
-import com.nishiyu.enderframelib.core.paint.model.ElementType;
-import com.nishiyu.enderframelib.core.paint.model.CanvasContent;
-import com.nishiyu.enderframelib.core.paint.model.VideoContent;
+import io.github.bulixengine.core.paint.model.PaintItem;
+import io.github.bulixengine.core.paint.model.ElementType;
+import io.github.bulixengine.core.paint.model.CanvasContent;
+import io.github.bulixengine.core.paint.model.VideoContent;
 import com.nishiyu.enderframelib.client.media.MediaSettings;
 import com.nishiyu.enderframelib.client.media.WebImages;
 import com.nishiyu.enderframelib.client.media.WebVideo;
 import com.nishiyu.enderframelib.client.media.WebVideos;
-import com.nishiyu.enderframelib.core.net.MediaUrls;
-import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
-import com.nishiyu.enderframelib.core.paint.resource.VideoPlaceholder;
-import com.nishiyu.enderframelib.core.raster.Pixmap;
+import io.github.bulixengine.core.net.MediaUrls;
+import io.github.bulixengine.core.paint.resource.ImageProvider;
+import io.github.bulixengine.core.paint.resource.VideoPlaceholder;
+import io.github.bulixengine.core.raster.Pixmap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;

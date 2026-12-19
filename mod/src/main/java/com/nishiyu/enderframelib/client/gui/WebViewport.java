@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
+import io.github.bulixengine.core.layout.model.LayoutMetrics;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import net.minecraft.client.Minecraft;

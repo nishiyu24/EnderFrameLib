@@ -1,13 +1,13 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
-import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.common.UiPubSub;
-import com.nishiyu.enderframelib.common.UiTimers;
-import com.nishiyu.enderframelib.core.css.model.ElementState;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
-import com.nishiyu.enderframelib.common.TestItem;
+import io.github.bulixengine.core.dom.node.NodeBuild;
+import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.UiPubSub;
+import io.github.bulixengine.common.UiTimers;
+import io.github.bulixengine.core.css.model.ElementState;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.css.model.AnimationSpec;
+import io.github.bulixengine.common.TestItem;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,17 +17,17 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.core.paint.*;
-import com.nishiyu.enderframelib.core.paint.model.*;
-import com.nishiyu.enderframelib.core.text.*;
-import com.nishiyu.enderframelib.core.text.model.*;
-import com.nishiyu.enderframelib.common.ScrollState;
-import com.nishiyu.enderframelib.core.layout.model.Viewport;
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
-import com.nishiyu.enderframelib.core.css.model.Overflow;
-import com.nishiyu.enderframelib.core.css.model.TextAlign;
-import com.nishiyu.enderframelib.core.css.model.BorderStyle;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.core.paint.*;
+import io.github.bulixengine.core.paint.model.*;
+import io.github.bulixengine.core.text.*;
+import io.github.bulixengine.core.text.model.*;
+import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.core.layout.model.Viewport;
+import io.github.bulixengine.core.layout.model.LayoutMetrics;
+import io.github.bulixengine.core.css.model.Overflow;
+import io.github.bulixengine.core.css.model.TextAlign;
+import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
  * S1: セッションごとの状態は {@link SessionContext} が所有し、{@link SessionContext#close()} で
@@ -90,7 +90,7 @@ public class SessionContextCleanupTest {
         session.view().timers().rafCallbacks().put(1, new UiTimers.RafCallback(1, sessionId, timestamp -> {}));
         session.view().timers().timers().put(2, new UiTimers.TimerTask(2, sessionId, () -> {}, 0, 0, false));
 
-        session.view().markInvalidation(com.nishiyu.enderframelib.common.EngineView.InvalidationLevel.RELAYOUT);
+        session.view().markInvalidation(io.github.bulixengine.common.EngineView.InvalidationLevel.RELAYOUT);
 
         session.view().close();
 
@@ -122,7 +122,7 @@ public class SessionContextCleanupTest {
 
         assertTrue(TestItems.of(session.view()).isEmpty());
         assertTrue(!(session.view().renderFrame(null, null, 0L).scene() != null), "閉じたセッションには描くフレームが無い");
-        assertEquals(com.nishiyu.enderframelib.common.EngineView.InvalidationLevel.NONE, session.view().invalidationLevel());
+        assertEquals(io.github.bulixengine.common.EngineView.InvalidationLevel.NONE, session.view().invalidationLevel());
         assertEquals(0, session.view().motionCurveCount());
         assertTrue(session.canvases().isEmpty());
         assertTrue(session.scenes().isEmpty());

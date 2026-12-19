@@ -1,4 +1,5 @@
-package com.nishiyu.enderframelib.core;
+package com.nishiyu.enderframelib.core;
+import io.github.bulixengine.core.StaticFieldScan;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

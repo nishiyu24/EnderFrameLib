@@ -1,11 +1,11 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.common.FrameRender;
-import com.nishiyu.enderframelib.core.dom.Bindings;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
-import com.nishiyu.enderframelib.core.paint.RenderFrame;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.FrameRender;
+import io.github.bulixengine.core.dom.Bindings;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.NodeBuild;
+import io.github.bulixengine.core.paint.RenderFrame;
 
 import java.util.Map;
 import java.util.function.Consumer;

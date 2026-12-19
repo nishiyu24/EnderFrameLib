@@ -1,12 +1,12 @@
 package com.nishiyu.enderframelib.network;
 
-import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
-import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
-import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
-import com.nishiyu.enderframelib.core.dom.node.HtmlText;
-import com.nishiyu.enderframelib.core.dom.node.NodeType;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.dom.node.HtmlText;
+import io.github.bulixengine.core.dom.node.NodeBuild;
+import io.github.bulixengine.core.dom.node.HtmlDocument;
+import io.github.bulixengine.core.dom.node.HtmlElement;
+import io.github.bulixengine.core.dom.node.HtmlText;
+import io.github.bulixengine.core.dom.node.NodeType;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.HtmlText;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;

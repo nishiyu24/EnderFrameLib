@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client.media;
 
-import com.nishiyu.enderframelib.core.net.HttpPolicy;
+import io.github.bulixengine.core.net.HttpPolicy;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -9,7 +9,7 @@ import java.nio.file.Path;
 import java.util.Set;
 
 /**
- * 外部メディア取得の入口。実体は core の {@link com.nishiyu.enderframelib.core.net.SafeHttpClient}
+ * 外部メディア取得の入口。実体は core の {@link io.github.bulixengine.core.net.SafeHttpClient}
  * （SSRF 対策・リダイレクト検査・DNS 固定接続）で、ここは {@link MediaSettings} の設定値を
  * {@link HttpPolicy} として注入するだけ。画像・SVG・動画の範囲取得・yt-dlp 取得が同じ検査を通る。
  */
@@ -24,22 +24,22 @@ final class MediaHttp {
             Set<String> configRules = MediaSettings.CONFIG_ALLOWED_DOMAINS;
             boolean any = !MediaSettings.ALLOWED_DOMAINS.isEmpty() || !configRules.isEmpty();
             for (String rule : MediaSettings.ALLOWED_DOMAINS) {
-                if (com.nishiyu.enderframelib.core.net.SafeHttpClient.matchesDomainRule(rule, host)) return true;
+                if (io.github.bulixengine.core.net.SafeHttpClient.matchesDomainRule(rule, host)) return true;
             }
             for (String rule : configRules) {
-                if (com.nishiyu.enderframelib.core.net.SafeHttpClient.matchesDomainRule(rule, host)) return true;
+                if (io.github.bulixengine.core.net.SafeHttpClient.matchesDomainRule(rule, host)) return true;
             }
             return !any;
         }
     };
 
-    private static final com.nishiyu.enderframelib.core.net.SafeHttpClient CLIENT =
-            new com.nishiyu.enderframelib.core.net.SafeHttpClient(POLICY);
+    private static final io.github.bulixengine.core.net.SafeHttpClient CLIENT =
+            new io.github.bulixengine.core.net.SafeHttpClient(POLICY);
 
     private MediaHttp() {}
 
     /** 動画の範囲取得・yt-dlp 取得など、core のクラスへ渡す共有クライアント（設定値は呼び出しごとに読む）。 */
-    static com.nishiyu.enderframelib.core.net.SafeHttpClient shared() {
+    static io.github.bulixengine.core.net.SafeHttpClient shared() {
         return CLIENT;
     }
 
@@ -69,7 +69,7 @@ final class MediaHttp {
     }
 
     static boolean isPublicAddress(InetAddress address) {
-        return com.nishiyu.enderframelib.core.net.SafeHttpClient.isPublicAddress(address);
+        return io.github.bulixengine.core.net.SafeHttpClient.isPublicAddress(address);
     }
 
     record StreamHead(int status, long contentLength, String contentRange,

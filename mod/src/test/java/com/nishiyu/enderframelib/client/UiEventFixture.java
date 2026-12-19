@@ -1,25 +1,25 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.api.event.Event;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.common.TestItem;
-import com.nishiyu.enderframelib.core.text.model.FontFace;
+import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.core.text.model.FontFace;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.core.paint.*;
-import com.nishiyu.enderframelib.core.paint.model.*;
-import com.nishiyu.enderframelib.core.text.*;
-import com.nishiyu.enderframelib.core.text.model.*;
-import com.nishiyu.enderframelib.core.layout.model.Viewport;
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
-import com.nishiyu.enderframelib.core.css.model.Overflow;
-import com.nishiyu.enderframelib.core.css.model.TextAlign;
-import com.nishiyu.enderframelib.core.css.model.BorderStyle;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.core.paint.*;
+import io.github.bulixengine.core.paint.model.*;
+import io.github.bulixengine.core.text.*;
+import io.github.bulixengine.core.text.model.*;
+import io.github.bulixengine.core.layout.model.Viewport;
+import io.github.bulixengine.core.layout.model.LayoutMetrics;
+import io.github.bulixengine.core.css.model.Overflow;
+import io.github.bulixengine.core.css.model.TextAlign;
+import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
  * 入力経路のテスト用の足場。文書を解析・レイアウト・描画してセッションに載せ、
@@ -76,7 +76,7 @@ public final class UiEventFixture implements AutoCloseable {
         session.loadLocalHtml(html, WIDTH, HEIGHT);
         session.view().flushInvalidation();
         document = session.view().document();
-        elements = com.nishiyu.enderframelib.common.TestItems.absolute(TestItems.of(session.view())); // 座標を測る用（親相対を絶対へ）
+        elements = io.github.bulixengine.common.TestItems.absolute(TestItems.of(session.view())); // 座標を測る用（親相対を絶対へ）
     }
 
     public HtmlNode node(String id) {

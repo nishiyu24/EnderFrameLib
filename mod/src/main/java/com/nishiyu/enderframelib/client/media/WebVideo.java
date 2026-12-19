@@ -1,9 +1,9 @@
 package com.nishiyu.enderframelib.client.media;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.nishiyu.enderframelib.core.media.MediaControls;
-import com.nishiyu.enderframelib.core.media.VideoPlayer;
-import com.nishiyu.enderframelib.core.raster.Pixmap;
+import io.github.bulixengine.core.media.MediaControls;
+import io.github.bulixengine.core.media.VideoPlayer;
+import io.github.bulixengine.core.raster.Pixmap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import org.lwjgl.openal.AL10;

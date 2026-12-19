@@ -1,16 +1,16 @@
 package com.nishiyu.enderframelib.network;
 
-import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
-import com.nishiyu.enderframelib.common.TestBoxes;
+import io.github.bulixengine.core.dom.node.NodeBuild;
+import io.github.bulixengine.common.TestBoxes;
 
 import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
-import com.nishiyu.enderframelib.common.UiDocumentCompiler;
-import com.nishiyu.enderframelib.core.GoldenFiles;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.dom.node.NodeType;
-import com.nishiyu.enderframelib.common.ScrollState;
-import com.nishiyu.enderframelib.common.TestItem;
-import com.nishiyu.enderframelib.core.text.model.FontResolver;
+import io.github.bulixengine.common.UiDocumentCompiler;
+import io.github.bulixengine.core.GoldenFiles;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.NodeType;
+import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -22,16 +22,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.core.paint.*;
-import com.nishiyu.enderframelib.core.paint.model.*;
-import com.nishiyu.enderframelib.core.text.*;
-import com.nishiyu.enderframelib.core.text.model.*;
-import com.nishiyu.enderframelib.core.layout.model.Viewport;
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
-import com.nishiyu.enderframelib.core.css.model.Overflow;
-import com.nishiyu.enderframelib.core.css.model.TextAlign;
-import com.nishiyu.enderframelib.core.css.model.BorderStyle;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.core.paint.*;
+import io.github.bulixengine.core.paint.model.*;
+import io.github.bulixengine.core.text.*;
+import io.github.bulixengine.core.text.model.*;
+import io.github.bulixengine.core.layout.model.Viewport;
+import io.github.bulixengine.core.layout.model.LayoutMetrics;
+import io.github.bulixengine.core.css.model.Overflow;
+import io.github.bulixengine.core.css.model.TextAlign;
+import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
  * {@code new HtmlNode("#text")} や {@link HtmlNodeSerializer} のデシリアライズ経路で
@@ -45,8 +45,8 @@ public class HtmlNodeSerializerTest {
     private static HtmlNode simulateNetworkRoundTrip(HtmlNode src, HtmlNode parent) {
         String tagName = src.tag != null ? src.tag : "";
         HtmlNode node = "#text".equals(tagName)
-                ? new com.nishiyu.enderframelib.core.dom.node.HtmlText(src.text() != null ? src.text() : "")
-                : new com.nishiyu.enderframelib.core.dom.node.HtmlElement(tagName);
+                ? new io.github.bulixengine.core.dom.node.HtmlText(src.text() != null ? src.text() : "")
+                : new io.github.bulixengine.core.dom.node.HtmlElement(tagName);
         node.setId(src.getId() != null ? src.getId() : "");
         NodeBuild.writeText(node, src.text() != null ? src.text() : "");
         NodeBuild.linkParent(node, parent);

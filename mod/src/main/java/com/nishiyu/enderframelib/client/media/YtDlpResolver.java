@@ -1,9 +1,9 @@
 package com.nishiyu.enderframelib.client.media;
 
-import com.nishiyu.enderframelib.core.net.MediaUrls;
-import com.nishiyu.enderframelib.core.net.SafeHttpClient;
+import io.github.bulixengine.core.net.MediaUrls;
+import io.github.bulixengine.core.net.SafeHttpClient;
 
-import com.nishiyu.enderframelib.core.kernel.Clock;
+import io.github.bulixengine.core.kernel.Clock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

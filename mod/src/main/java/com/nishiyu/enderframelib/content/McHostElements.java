@@ -1,9 +1,9 @@
 package com.nishiyu.enderframelib.content;
 
-import com.nishiyu.enderframelib.api.spi.ElementPainter;
-import com.nishiyu.enderframelib.api.spi.ElementProvider;
-import com.nishiyu.enderframelib.api.spi.ReplacedKind;
-import com.nishiyu.enderframelib.api.spi.TagTemplate;
+import io.github.bulixengine.api.spi.ElementPainter;
+import io.github.bulixengine.api.spi.ElementProvider;
+import io.github.bulixengine.api.spi.ReplacedKind;
+import io.github.bulixengine.api.spi.TagTemplate;
 import java.util.Map;
 import java.util.Set;
 

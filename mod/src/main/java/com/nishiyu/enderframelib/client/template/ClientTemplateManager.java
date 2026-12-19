@@ -1,9 +1,9 @@
 package com.nishiyu.enderframelib.client.template;
 
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.common.DocumentLoader;
-import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
-import com.nishiyu.enderframelib.core.dom.node.Ownership;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.core.dom.node.HtmlDocument;
+import io.github.bulixengine.core.dom.node.Ownership;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;

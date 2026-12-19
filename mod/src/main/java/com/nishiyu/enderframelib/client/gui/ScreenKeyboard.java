@@ -1,18 +1,18 @@
 package com.nishiyu.enderframelib.client.gui;
 
-import com.nishiyu.enderframelib.core.dom.element.ControlKind;
-import com.nishiyu.enderframelib.core.dom.element.ElementRole;
-import com.nishiyu.enderframelib.core.dom.element.ElementDefinition;
-import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
-import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
-import com.nishiyu.enderframelib.api.event.UIEvents;
+import io.github.bulixengine.core.dom.element.ControlKind;
+import io.github.bulixengine.core.dom.element.ElementRole;
+import io.github.bulixengine.core.dom.element.ElementDefinition;
+import io.github.bulixengine.core.paint.scene.SceneHit;
+import io.github.bulixengine.core.paint.scene.SceneLocation;
+import io.github.bulixengine.api.event.UIEvents;
 import com.nishiyu.enderframelib.client.ClientDomEventDispatcher;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
-import com.nishiyu.enderframelib.common.TextEditController;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.text.model.TextSelection;
+import io.github.bulixengine.common.TextEditController;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.text.model.TextSelection;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.Screen;
@@ -61,7 +61,7 @@ final class ScreenKeyboard {
         boolean hasActiveInput = session != null && !session.input().activeInputId().isEmpty();
         if (!hasActiveInput) return KeyboardMode.NAVIGATION;
         HtmlNode field = d.activeField();
-        return field != null && field.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA) ? KeyboardMode.TEXTAREA_EDITING : KeyboardMode.SINGLE_LINE_INPUT;
+        return field != null && field.is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA) ? KeyboardMode.TEXTAREA_EDITING : KeyboardMode.SINGLE_LINE_INPUT;
     }
 
 

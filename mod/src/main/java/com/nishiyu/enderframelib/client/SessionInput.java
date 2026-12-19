@@ -1,9 +1,9 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.common.TextEditing;
-import com.nishiyu.enderframelib.common.UiInput;
-import com.nishiyu.enderframelib.core.text.model.TextSelection;
-import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
+import io.github.bulixengine.common.TextEditing;
+import io.github.bulixengine.common.UiInput;
+import io.github.bulixengine.core.text.model.TextSelection;
+import io.github.bulixengine.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import com.nishiyu.enderframelib.network.WebActionC2SPacket;
 import net.minecraft.nbt.CompoundTag;

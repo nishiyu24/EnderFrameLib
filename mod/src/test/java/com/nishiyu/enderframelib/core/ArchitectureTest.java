@@ -21,9 +21,9 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
-import com.nishiyu.enderframelib.core.paint.*;
-import com.nishiyu.enderframelib.core.text.*;
-import com.nishiyu.enderframelib.core.text.model.*;
+import io.github.bulixengine.core.paint.*;
+import io.github.bulixengine.core.text.*;
+import io.github.bulixengine.core.text.model.*;
 
 /**
  * MOD 側（client・server・network）の構造の番人。MOD のソースだけを数える（M6a-2・決定 DL: MOD の試験は :core のファイルを読まない）。
@@ -75,7 +75,7 @@ public class ArchitectureTest {
                     + "(?:abstract\\s+)?(?:sealed\\s+)?(?:non-sealed\\s+)?(?:class|interface|record|enum)\\s+"
                     + "([A-Za-z_$][\\w$]*)");
     /** M5 の組み立ての印: 箱の木 → 断片木の段を作る所（M2c-3 で経路を 1 本にしてからは {@code V3Frame} だけ）。 */
-    private static final Pattern NEW_PIPELINE = Pattern.compile("\\bnew\\s+(?:com\\.nishiyu\\.enderframelib\\.core\\.layout\\.fragment\\.)?FragmentPipeline\\s*\\(");
+    private static final Pattern NEW_PIPELINE = Pattern.compile("\\bnew\\s+(?:io\\.github\\.bulixengine\\.core\\.layout\\.fragment\\.)?FragmentPipeline\\s*\\(");
 
     /**
      * client/ は server/ を参照しない（import でも完全修飾名でも）。両側で使う型は network/ か common/ に置く。
@@ -271,7 +271,7 @@ public class ArchitectureTest {
      * （S5: 型の置き場を層の内側のサブパッケージへ分けても、部品の外へ漏れていない入れ子型は漏れとみなさない）。
      */
     private static String componentOf(String pkg) {
-        java.util.regex.Matcher m = Pattern.compile("^(com\\.nishiyu\\.enderframelib\\.core\\.[a-z0-9]+)(?:\\..*)?$").matcher(pkg);
+        java.util.regex.Matcher m = Pattern.compile("^(io\\.github\\.bulixengine\\.core\\.[a-z0-9]+)(?:\\..*)?$").matcher(pkg);
         return m.matches() ? m.group(1) : pkg;
     }
 
@@ -321,7 +321,7 @@ public class ArchitectureTest {
         List<String> violations = new ArrayList<>();
         for (Path path : javaFiles(TEST)) {
             String pkg = packageOf(Files.readString(path), path);
-            if (pkg.equals("com.nishiyu.enderframelib.wpt") || pkg.startsWith("com.nishiyu.enderframelib.wpt.")) {
+            if (pkg.equals("io.github.bulixengine.wpt") || pkg.startsWith("io.github.bulixengine.wpt.")) {
                 continue; // WPT の移植ハーネスはテスト専用のパッケージ
             }
             boolean covered = mainPackages.contains(pkg)

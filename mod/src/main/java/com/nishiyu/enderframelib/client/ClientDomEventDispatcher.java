@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
+import io.github.bulixengine.core.paint.scene.SceneHit;
 
 /**
  * 後方互換のための型だけを残した窓口。

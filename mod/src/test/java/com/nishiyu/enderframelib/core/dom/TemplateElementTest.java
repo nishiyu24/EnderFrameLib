@@ -1,11 +1,12 @@
 package com.nishiyu.enderframelib.core.dom;
+import io.github.bulixengine.core.dom.Bindings;
 
-import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
-import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
-import com.nishiyu.enderframelib.core.dom.node.HtmlDocument.HtmlDocumentFragment;
-import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.dom.parser.HtmlParser;
+import io.github.bulixengine.core.dom.node.NodeBuild;
+import io.github.bulixengine.core.dom.node.HtmlDocument;
+import io.github.bulixengine.core.dom.node.HtmlDocument.HtmlDocumentFragment;
+import io.github.bulixengine.core.dom.node.HtmlElement;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.parser.HtmlParser;
 import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
 import org.junit.jupiter.api.Test;
 

@@ -1,10 +1,10 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.common.TextEditController;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.paint.OverlayOps;
-import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
-import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
+import io.github.bulixengine.common.TextEditController;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.paint.OverlayOps;
+import io.github.bulixengine.core.paint.scene.DrawOps;
+import io.github.bulixengine.core.paint.scene.SceneLocation;
 
 /**
  * セッションのシーンの外の重ね描き（論理の側の部品。M3f-9b で描画の側の {@code client.renderer} から移した。確定のときに組み、描画の側は

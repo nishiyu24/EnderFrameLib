@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.common.LogicLoop;
+import io.github.bulixengine.common.LogicLoop;
 
 import java.util.Objects;
 import java.util.concurrent.Executor;

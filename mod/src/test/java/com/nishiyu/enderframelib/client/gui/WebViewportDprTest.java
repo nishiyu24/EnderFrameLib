@@ -1,8 +1,8 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.client.SessionContext;
-import com.nishiyu.enderframelib.core.paint.RenderFrame;
-import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.paint.RenderFrame;
+import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;

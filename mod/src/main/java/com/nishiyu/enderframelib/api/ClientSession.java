@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.api;
 
-import com.nishiyu.enderframelib.api.dom.Document;
+import io.github.bulixengine.api.dom.Document;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.function.Consumer;

@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.common.UiPubSub;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import io.github.bulixengine.common.UiPubSub;
+import io.github.bulixengine.core.dom.node.HtmlNode;
 
 import java.util.Map;
 import java.util.function.Consumer;

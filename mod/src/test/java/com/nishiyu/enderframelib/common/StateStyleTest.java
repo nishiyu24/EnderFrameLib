@@ -1,18 +1,23 @@
 package com.nishiyu.enderframelib.common;
+import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.TestBoxes;
+import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.UiDocumentCompiler;
 
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
-import com.nishiyu.enderframelib.core.css.StyleSheet.CascadeOrigin;
-import com.nishiyu.enderframelib.core.css.CssProperty;
-import com.nishiyu.enderframelib.core.css.model.EasingFunction;
-import com.nishiyu.enderframelib.core.css.model.ElementState;
-import com.nishiyu.enderframelib.core.css.StyleSheet.Specificity;
-import com.nishiyu.enderframelib.core.css.CssParser;
-import com.nishiyu.enderframelib.core.css.StyleResolver;
-import com.nishiyu.enderframelib.core.css.StyleSheet;
-import com.nishiyu.enderframelib.core.dom.InteractionState;
-import com.nishiyu.enderframelib.common.TestItem;
-import com.nishiyu.enderframelib.core.text.model.FontResolver;
+import io.github.bulixengine.core.css.StyleSheet.CascadeOrigin;
+import io.github.bulixengine.core.css.CssProperty;
+import io.github.bulixengine.core.css.model.EasingFunction;
+import io.github.bulixengine.core.css.model.ElementState;
+import io.github.bulixengine.core.css.StyleSheet.Specificity;
+import io.github.bulixengine.core.css.CssParser;
+import io.github.bulixengine.core.css.StyleResolver;
+import io.github.bulixengine.core.css.StyleSheet;
+import io.github.bulixengine.core.dom.InteractionState;
+import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -25,16 +30,16 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.core.paint.*;
-import com.nishiyu.enderframelib.core.paint.model.*;
-import com.nishiyu.enderframelib.core.text.*;
-import com.nishiyu.enderframelib.core.text.model.*;
-import com.nishiyu.enderframelib.core.layout.model.Viewport;
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
-import com.nishiyu.enderframelib.core.css.model.Overflow;
-import com.nishiyu.enderframelib.core.css.model.TextAlign;
-import com.nishiyu.enderframelib.core.css.model.BorderStyle;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.core.paint.*;
+import io.github.bulixengine.core.paint.model.*;
+import io.github.bulixengine.core.text.*;
+import io.github.bulixengine.core.text.model.*;
+import io.github.bulixengine.core.layout.model.Viewport;
+import io.github.bulixengine.core.layout.model.LayoutMetrics;
+import io.github.bulixengine.core.css.model.Overflow;
+import io.github.bulixengine.core.css.model.TextAlign;
+import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
  * F3（状態をパイプラインの入力にする）のテスト群。
@@ -325,7 +330,7 @@ public class StateStyleTest {
      * 遷移はビューで確かめる（M9-4 ③: 遷移の時間・緩急・対象のプロパティは描く項目に載らず、曲線がスタイルの組から持つ）。時刻 {@code t0 - 100} に
      * 初めて描き、{@code t0} に {@code .go} を足して描いたビュー。
      */
-    private static StandaloneHost transitionHost(String css, long t0, com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend backend) {
+    private static StandaloneHost transitionHost(String css, long t0, io.github.bulixengine.core.paint.software.SoftwareRenderBackend backend) {
         StandaloneHost v = new StandaloneHost("<html><body style='margin:0'><style>" + css + "</style><div id='card' class='card'></div></body></html>",
                 320, 200, FontResolver.FALLBACK);
         v.frame(t0 - 100, backend, true);
@@ -334,12 +339,12 @@ public class StateStyleTest {
         return v;
     }
 
-    private static com.nishiyu.enderframelib.core.dom.node.HtmlElement card(StandaloneHost v) {
-        return (com.nishiyu.enderframelib.core.dom.node.HtmlElement) v.root().getNodeById("card");
+    private static io.github.bulixengine.core.dom.node.HtmlElement card(StandaloneHost v) {
+        return (io.github.bulixengine.core.dom.node.HtmlElement) v.root().getNodeById("card");
     }
 
     private static String computed(StandaloneHost v, String property) {
-        return ((com.nishiyu.enderframelib.core.dom.node.HtmlDocument) v.root()).getComputedStyle(card(v)).getPropertyValue(property);
+        return ((io.github.bulixengine.core.dom.node.HtmlDocument) v.root()).getComputedStyle(card(v)).getPropertyValue(property);
     }
 
     @Test
@@ -348,7 +353,7 @@ public class StateStyleTest {
                 + " transition-property: opacity; transition-duration: 200ms; transition-timing-function: linear; }"
                 + ".card.go { opacity: 0.2; transform: translateX(40px); }";
         long t0 = 1_000_000L;
-        try (var backend = new com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend(320, 200, 1f);
+        try (var backend = new io.github.bulixengine.core.paint.software.SoftwareRenderBackend(320, 200, 1f);
              StandaloneHost v = transitionHost(css, t0, backend)) {
             // t0 + 100ms（200ms の半分）で評価:
             // transition-property: opacity なので opacity は 0.6 に補間され、transform (tx) は即座に 40px にスナップする
@@ -367,7 +372,7 @@ public class StateStyleTest {
                 + ".card { width: 50px; height: 20px; opacity: 1.0; transition: opacity 200ms linear; }"
                 + ".card.go { opacity: 0.0; animation: slideX 200ms linear 1 forwards; }";
         long t0 = 2_000_000L;
-        try (var backend = new com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend(320, 200, 1f);
+        try (var backend = new io.github.bulixengine.core.paint.software.SoftwareRenderBackend(320, 200, 1f);
              StandaloneHost v = transitionHost(css, t0, backend)) {
             // opacity のトランジションと @keyframes slideX が同時に走る
             v.frame(t0 + 100, backend, true);
@@ -383,7 +388,7 @@ public class StateStyleTest {
 
     @Test
     public void testKeyframesBackgroundColorOnBlockElement() {
-        com.nishiyu.enderframelib.common.TestAnimator anims = new com.nishiyu.enderframelib.common.TestAnimator();
+        io.github.bulixengine.common.TestAnimator anims = new io.github.bulixengine.common.TestAnimator();
 
         UiDocumentCompiler parser = new UiDocumentCompiler();
         Document doc = parser.parseDocument("""
@@ -407,7 +412,7 @@ public class StateStyleTest {
         InteractionState state = new InteractionState();
 
         TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        List<TestItem> els = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
+        List<TestItem> els = TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
         TestItem bgEl = findElementById(els, "panel_bg");
         assertNotNull(bgEl, "背景アニメーションがある場合は背景要素が出力される");
 
@@ -426,7 +431,7 @@ public class StateStyleTest {
 
     @Test
     public void testAnimationDelayAndBackwardsFillMode() {
-        com.nishiyu.enderframelib.common.TestAnimator anims = new com.nishiyu.enderframelib.common.TestAnimator();
+        io.github.bulixengine.common.TestAnimator anims = new io.github.bulixengine.common.TestAnimator();
 
         UiDocumentCompiler parser = new UiDocumentCompiler();
         Document doc = parser.parseDocument("""
@@ -454,7 +459,7 @@ public class StateStyleTest {
         InteractionState state = new InteractionState();
 
         TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
-        List<TestItem> els = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
+        List<TestItem> els = TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 320, 200, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
         TestItem elBackwards = findElementById(els, "delayedBackwards");
         TestItem elNone = findElementById(els, "delayedNone");
         assertNotNull(elBackwards);

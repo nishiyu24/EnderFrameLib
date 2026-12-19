@@ -1,17 +1,17 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.common.TestBoxes;
+import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.TestBoxes;
 
-import com.nishiyu.enderframelib.core.paint.AnimatedValues;
+import io.github.bulixengine.core.paint.AnimatedValues;
 
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.common.UiDocumentCompiler;
-import com.nishiyu.enderframelib.core.dom.InteractionState;
-import com.nishiyu.enderframelib.common.ScrollState;
-import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
-import com.nishiyu.enderframelib.common.TestItem;
-import com.nishiyu.enderframelib.core.text.model.FontResolver;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.UiDocumentCompiler;
+import io.github.bulixengine.core.dom.InteractionState;
+import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.core.css.model.AnimationSpec;
+import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -67,7 +67,7 @@ public class AnimationTestSiteTest {
 
         ScrollState scrollState = new ScrollState();
         InteractionState interactionState = new InteractionState();
-        var frame = com.nishiyu.enderframelib.common.FrameRender.document(doc, 854, 480, Map.of(), scrollState, FontResolver.FALLBACK, interactionState);
+        var frame = io.github.bulixengine.common.FrameRender.document(doc, 854, 480, Map.of(), scrollState, FontResolver.FALLBACK, interactionState);
         TestBoxes.Box rootBox = TestBoxes.root(frame);
         assertNotNull(rootBox);
 
@@ -93,7 +93,7 @@ public class AnimationTestSiteTest {
         assertTrue(hasBgColor, "CH_BG_COLOR を含むアニメーション要素が存在すること");
 
         // 曲線による補間値の計算が例外なく動作すること
-        com.nishiyu.enderframelib.common.TestAnimator anims = new com.nishiyu.enderframelib.common.TestAnimator();
+        io.github.bulixengine.common.TestAnimator anims = new io.github.bulixengine.common.TestAnimator();
         long now = 100_000L;
         for (TestItem el : animatedItems) {
             AnimatedValues v0 = anims.valuesAt(el, now);

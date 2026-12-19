@@ -1,20 +1,20 @@
 package com.nishiyu.enderframelib.client.gui.desktop;
 
-import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.common.TestBoxes;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.common.UiDocumentCompiler;
+import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.TestBoxes;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.client.gui.desktop.LinuxDesktopScreen.DesktopLayout;
 import com.nishiyu.enderframelib.client.gui.desktop.LinuxDesktopScreen.DesktopWindowManager;
-import com.nishiyu.enderframelib.core.css.CssProperty;
-import com.nishiyu.enderframelib.core.dom.InteractionState;
-import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
-import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
-import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
-import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
-import com.nishiyu.enderframelib.common.ScrollState;
-import com.nishiyu.enderframelib.common.TestItem;
+import io.github.bulixengine.core.css.CssProperty;
+import io.github.bulixengine.core.dom.InteractionState;
+import io.github.bulixengine.core.paint.scene.DisplayScene;
+import io.github.bulixengine.core.paint.scene.PropertyTrees;
+import io.github.bulixengine.core.paint.scene.SceneHit;
+import io.github.bulixengine.core.paint.scene.SceneHitTest;
+import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.common.TestItem;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -49,7 +49,7 @@ public class LinuxDesktopHtmlTest {
         assertNotNull(doc.root, "ルートノードが存在すること");
 
         TestBoxes.Box rootBox = TestBoxes.root(compiler.layoutDocument(
-                doc, 854, 480, Map.of(), new ScrollState(), com.nishiyu.enderframelib.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()), new InteractionState()
+                doc, 854, 480, Map.of(), new ScrollState(), io.github.bulixengine.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()), new InteractionState()
         ));
         assertNotNull(rootBox, "レイアウトツリーが構築できること");
         assertEquals(854, (int) rootBox.w());
@@ -85,12 +85,12 @@ public class LinuxDesktopHtmlTest {
             values.put(win.id + "_z", String.valueOf(win.zIndex));
             values.put(win.id + "_dock_active", String.valueOf(win.isVisible()));
         }
-        new com.nishiyu.enderframelib.core.dom.ReactiveDomBinder().sync(doc.root, values, Map.of(), Set.of(com.nishiyu.enderframelib.core.dom.TemplateDeps.ALWAYS));
+        new io.github.bulixengine.core.dom.ReactiveDomBinder().sync(doc.root, values, Map.of(), Set.of(io.github.bulixengine.core.dom.TemplateDeps.ALWAYS));
 
         DisplayScene scene = compiler.layoutDocument(
-                doc, 854, 480, Map.of(), new ScrollState(), com.nishiyu.enderframelib.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()), new InteractionState()
+                doc, 854, 480, Map.of(), new ScrollState(), io.github.bulixengine.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()), new InteractionState()
         );
-        List<TestItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 854, 480, java.util.Map.of(), new ScrollState(), com.nishiyu.enderframelib.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()), new com.nishiyu.enderframelib.core.dom.InteractionState()));
+        List<TestItem> items = TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 854, 480, java.util.Map.of(), new ScrollState(), io.github.bulixengine.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()), new io.github.bulixengine.core.dom.InteractionState()));
         return new Laid(doc, scene, TestBoxes.root(scene), items);
     }
 
@@ -208,15 +208,15 @@ public class LinuxDesktopHtmlTest {
     private record DisplayLayoutRect(DesktopLayout.Rect rect) {
         static DisplayLayoutRect of(DisplayScene scene, String id) {
             return new DisplayLayoutRect(DesktopLayout.Rect.of(
-                    com.nishiyu.enderframelib.core.paint.scene.SceneQuery.locateById(scene, PropertyTrees.of(null, 854, 480), id),
-                    com.nishiyu.enderframelib.core.paint.model.PaintOffsets.EMPTY, id));
+                    io.github.bulixengine.core.paint.scene.SceneQuery.locateById(scene, PropertyTrees.of(null, 854, 480), id),
+                    io.github.bulixengine.core.paint.model.PaintOffsets.EMPTY, id));
         }
     }
 
     /** 箱の transform の平行移動量（描画と同じ解釈）。 */
     private static final class DisplayListBuilderAccess {
         static float[] translate(TestBoxes.Box box) {
-            return com.nishiyu.enderframelib.core.paint.TransformParseTestBridge.translate(
+            return io.github.bulixengine.core.paint.TransformParseTestBridge.translate(
                     box.style().get(CssProperty.TRANSFORM), box.w(), box.h());
         }
     }
@@ -243,7 +243,7 @@ public class LinuxDesktopHtmlTest {
         UiDocumentCompiler compiler = new UiDocumentCompiler();
         String html = "<input id=\"test-input\" placeholder=\"hello\">";
         Document doc = compiler.parseDocument(html, "", 854, 480);
-        List<TestItem> items = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 854, 480, java.util.Map.of(), new ScrollState(), com.nishiyu.enderframelib.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()), new com.nishiyu.enderframelib.core.dom.InteractionState()));
+        List<TestItem> items = TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 854, 480, java.util.Map.of(), new ScrollState(), io.github.bulixengine.core.text.font.SystemFonts.system().withLocale(java.util.Locale.getDefault()), new io.github.bulixengine.core.dom.InteractionState()));
         TestItem phItem = items.stream()
                 .filter(i -> i.id().equals("test-input_ph"))
                 .findFirst()

@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.resource;
 
-import com.nishiyu.enderframelib.common.DocumentLoader;
+import io.github.bulixengine.common.DocumentLoader;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
