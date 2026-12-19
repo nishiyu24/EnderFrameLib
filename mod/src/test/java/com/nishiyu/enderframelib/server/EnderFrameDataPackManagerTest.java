@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * データパックの Markdown の頁（{@link EnderFrameDataPackManager#markdownPage}）: 見出し・強調・リストが標準の HTML になり、MOD のテーマの
- * パネルに入る。M6f-1 の台帳でエンジンの {@code MarkdownParser} は M6f-5 の {@code view.load(source, transform)} の変換へ移すので、
- * そのときこの試験で同じ頁になることを確かめる。
+ * パネルに入る。変換はエンジンの公式の Markdown の変換（{@code DocumentTransform.markdown()}。M6f-5B で内部の {@code MarkdownParser} から
+ * 移した）で、前と同じ頁になる。
  */
 class EnderFrameDataPackManagerTest {
 

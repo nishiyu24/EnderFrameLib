@@ -26,8 +26,10 @@ class McHostElementsTest {
     @Test
     void engineSeesTheMinecraftTags() {
         for (String t : new String[] {"mc-fluid", "mc-entity", "mc-scene"}) assertTrue(ElementRegistry.of(t, null).atomic(), t);
-        for (String t : new String[] {"mc-slot", "mc-slot-grid", "mc-inventory", "mc-bar"}) {
-            assertTrue(HtmlParser.hostVoidElements().contains(t), t);
+        for (String t : new String[] {"mc-slot", "mc-slot-grid", "mc-inventory", "mc-bar"}) { // 独自の空要素は無い（M6f-5B）
+            var root = HtmlParser.parseFragment("<" + t + "/>after", "div");
+            assertEquals(1, root.children().size(), t + " の自己終了の印は標準どおり無視する（後ろの文字は子）");
+            assertEquals("after", root.children().get(0).getTextContent());
         }
         assertTrue((ElementRegistry.of("mc-scene", null).replaced() == ReplacedContent.HOST_SCENE));
         assertTrue((ElementRegistry.of("mc-fluid", null).replaced() == ReplacedContent.HOST_IMAGE));

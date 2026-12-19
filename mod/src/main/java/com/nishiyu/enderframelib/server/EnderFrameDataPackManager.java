@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.server;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import io.github.bulixengine.common.UiDocumentCompiler;
-import io.github.bulixengine.core.dom.parser.MarkdownParser;
+import io.github.bulixengine.host.DocumentTransform;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -78,9 +78,11 @@ public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Ma
     }
 
     /**
-     * データパックの Markdown（{@code .md}）を、MOD のダークテーマのパネルに入れた 1 枚の HTML の頁にする。変換はエンジンの
-     * {@code MarkdownParser}（M6f-1 の台帳で M6f-5 の {@code view.load(source, transform)} の変換へ移す）。
+     * データパックの Markdown（{@code .md}）を、MOD のダークテーマのパネルに入れた 1 枚の HTML の頁にする。変換はエンジンの公式の
+     * Markdown の変換（{@link DocumentTransform#markdown()}。M6f-5B）。
      */
+    private static final DocumentTransform MARKDOWN = DocumentTransform.markdown();
+
     static String markdownPage(String markdown) {
         return """
                 <html>
@@ -88,7 +90,7 @@ public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Ma
                 <body style="padding: 16px;">
                     <article class="mc-panel markdown-body" style="max-width: 780px; margin: 0 auto;">
                 """
-                + MarkdownParser.toHtml(markdown)
+                + MARKDOWN.toHtml(markdown)
                 + """
                     </article>
                 </body>
