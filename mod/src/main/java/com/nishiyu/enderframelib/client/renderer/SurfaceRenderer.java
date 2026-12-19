@@ -7,7 +7,7 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
 import io.github.bulixengine.core.diag.PipelineStage;
-import io.github.bulixengine.core.diag.StageProfiler;
+import com.nishiyu.enderframelib.client.InGameProfiler;
 import io.github.bulixengine.core.paint.RenderFrame;
 import net.minecraft.Util;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -82,11 +82,11 @@ public final class SurfaceRenderer {
         PaintRequest request = new PaintRequest(frame, widthBlocks, heightBlocks, poseStack, buffer,
                 style.light(), hovered != null ? hovered : "", sessionId, audio.play(), audio.twoD(), audio.pos(),
                 style.screenSpaceText());
-        long tSurface = StageProfiler.begin(PipelineStage.SURFACE);
+        long tSurface = InGameProfiler.PROFILER.begin(PipelineStage.SURFACE);
         try {
             return MinecraftHostSurface.draw(request);
         } finally {
-            StageProfiler.end(PipelineStage.SURFACE, tSurface);
+            InGameProfiler.PROFILER.end(PipelineStage.SURFACE, tSurface);
         }
     }
 

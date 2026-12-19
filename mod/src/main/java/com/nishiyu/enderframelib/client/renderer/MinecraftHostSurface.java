@@ -19,7 +19,7 @@ import io.github.bulixengine.core.paint.scene.DrawOps;
 import io.github.bulixengine.core.paint.PreparedFrame;
 import io.github.bulixengine.core.paint.RenderFrame;
 import io.github.bulixengine.core.diag.PipelineStage;
-import io.github.bulixengine.core.diag.StageProfiler;
+import com.nishiyu.enderframelib.client.InGameProfiler;
 import io.github.bulixengine.core.paint.gl.GlRenderBackend;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -151,8 +151,9 @@ public final class MinecraftHostSurface {
             backend.images(MinecraftMediaBridge.INSTANCE);
             backend.hostTextures(MinecraftHostTextures.INSTANCE);
             // 計測が有効なら GPU のタイマークエリも張る（面ごとに 1 度。無効の間は GL を呼ばない）
-            if (StageProfiler.enabled() && !surface.gpuTimed) {
+            if (InGameProfiler.PROFILER.enabled() && !surface.gpuTimed) {
                 surface.gpuTimed = true;
+                backend.profiler(InGameProfiler.PROFILER);
                 backend.enableGpuTiming();
             }
             // ゴーストの品物・キャレット・一覧はシーンの外の重ね描き（論理の側が確定のときに組む）
@@ -165,23 +166,23 @@ public final class MinecraftHostSurface {
             long now = net.minecraft.Util.getMillis();
             if (SKIP_STATIC && !pass.screenSpaceText() && surface.lastPaint != NEVER && now - surface.lastPaint < WORLD_FRAME_MS) {
                 // ワールドの面を描き直してから間もない: 準備もせず前のテクスチャを貼る（動くページの毎フレームの描き直しを間引く）
-                StageProfiler.end(PipelineStage.SURFACE_CORE_SKIPPED, StageProfiler.begin(PipelineStage.SURFACE_CORE_SKIPPED));
+                InGameProfiler.PROFILER.end(PipelineStage.SURFACE_CORE_SKIPPED, InGameProfiler.PROFILER.begin(PipelineStage.SURFACE_CORE_SKIPPED));
             } else {
                 PreparedFrame prepared = backend.prepare(frame); // 列は描画器が準備でシーンから組む（M3b-4c-2b-2b）
                 if (SKIP_STATIC && !prepared.needsRepaint()) {
                     // 描き直す範囲が空: 前回描いたテクスチャをそのまま貼る（Minecraft が描く中身の用意も GPU の描画も無し）
-                    StageProfiler.end(PipelineStage.SURFACE_CORE_SKIPPED, StageProfiler.begin(PipelineStage.SURFACE_CORE_SKIPPED));
+                    InGameProfiler.PROFILER.end(PipelineStage.SURFACE_CORE_SKIPPED, InGameProfiler.PROFILER.begin(PipelineStage.SURFACE_CORE_SKIPPED));
                 } else {
                     render(backend, prepared, pass, session, dpr);
                     surface.lastPaint = now;
                     surface.mipsStale = true;
                 }
             }
-            long tBlit = StageProfiler.begin(PipelineStage.SURFACE_CORE_BLIT);
+            long tBlit = InGameProfiler.PROFILER.begin(PipelineStage.SURFACE_CORE_BLIT);
             try {
                 drawTexture(surface, pass.poseStack().last().pose(), w, h, !pass.screenSpaceText());
             } finally {
-                StageProfiler.end(PipelineStage.SURFACE_CORE_BLIT, tBlit);
+                InGameProfiler.PROFILER.end(PipelineStage.SURFACE_CORE_BLIT, tBlit);
             }
             drawTooltip(pass, frame, committed, w, h);
             REPORTED.remove(session);
@@ -252,7 +253,7 @@ public final class MinecraftHostSurface {
      * {@code <mc-scene>}）は画像・場面の項目で、描画器が外の事情で変わる項目として毎フレーム描き直す。
      */
     private static void render(GlRenderBackend backend, PreparedFrame prepared, PaintRequest pass, String session, float dpr) {
-        long tRender = StageProfiler.begin(PipelineStage.SURFACE_CORE_RENDER);
+        long tRender = InGameProfiler.PROFILER.begin(PipelineStage.SURFACE_CORE_RENDER);
         long fence = 0L;
         try {
             fence = MinecraftHostTextures.INSTANCE.prepare(prepared, session, dpr, !pass.screenSpaceText());
@@ -260,7 +261,7 @@ public final class MinecraftHostSurface {
             backend.render(prepared);
         } finally {
             if (fence != 0L) GL32.glDeleteSync(fence);
-            StageProfiler.end(PipelineStage.SURFACE_CORE_RENDER, tRender);
+            InGameProfiler.PROFILER.end(PipelineStage.SURFACE_CORE_RENDER, tRender);
         }
     }
 

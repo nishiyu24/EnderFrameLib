@@ -213,7 +213,7 @@ class ModHealthRatchetTest {
             "io\\.github\\.bulixengine\\.((?:core|common)(?:\\.[a-z]\\w*)*)\\.(?:([A-Z]\\w*)|\\*)");
 
     /** 台帳の「段」の欄に書ける値（計画書 PUBLIC_API_DESIGN の M6f-1 の後で移す段。:core の PublicFaces#STAGES のうち済んでいない段）。 */
-    static final Set<String> STAGES = Set.of("M6f-4C", "M6f-5", "M6f-6", "M6f-7"); // M6f-2・M6f-3A・M6f-4A・M6f-4B は済んだ（残る内部の参照は後の段の行）
+    static final Set<String> STAGES = Set.of("M6f-5", "M6f-6", "M6f-7"); // M6f-2・M6f-3A・M6f-4A・M6f-4B・M6f-4C は済んだ（残る内部の参照は後の段の行）
 
     /** 利用例の試験の置き場（MOD の試験と、ゲームの中で回す GameTest）。 */
     private static final List<Path> USAGE_TEST_ROOTS = List.of(MOD_TEST, MOD_TREE.resolve("gametest"));
@@ -281,7 +281,7 @@ class ModHealthRatchetTest {
     /** 1 行の段・移行先・利用例の試験の誤り（{@code v} は数・段・移行先・試験。{@code files} は型を使う MOD のファイル）。 */
     static List<String> rowProblems(String key, String[] v, Set<String> files, Map<String, String> mainSources, Map<String, String> tests) {
         List<String> bad = new ArrayList<>();
-        if (!STAGES.contains(v[1])) bad.add("段が無い（M6f-4C〜7）: " + key + " → " + v[1]);
+        if (!STAGES.contains(v[1])) bad.add("段が無い（M6f-5〜7）: " + key + " → " + v[1]);
         if (v[2].isBlank() || v[2].equals("PENDING")) bad.add("移行先か削除の理由が無い: " + key);
         else if (v[2].startsWith("削除") && !v[2].startsWith("削除:")) bad.add("削除は「削除: 理由」と書く: " + key);
         String test = tests.get(v[3]);
@@ -352,14 +352,14 @@ class ModHealthRatchetTest {
         Map<String, String> main = Map.of("Painter", "class Painter { X x; }", "Screen", "class Screen { Painter p; }", "Other", "class Other {}");
         Map<String, String> tests = Map.of("ScreenTest", "new Screen()", "OtherTest", "new Other()", "XTest", "X.of()");
         Set<String> files = Set.of("com/x/Painter.java");
-        assertEquals(List.of(), rowProblems("core.paint.X", new String[] {"1", "M6f-4C", "host の口", "XTest"}, files, main, tests), "型を名指す");
-        assertEquals(List.of(), rowProblems("core.paint.X", new String[] {"1", "M6f-4C", "host の口", "ScreenTest"}, files, main, tests),
+        assertEquals(List.of(), rowProblems("core.paint.X", new String[] {"1", "M6f-5", "host の口", "XTest"}, files, main, tests), "型を名指す");
+        assertEquals(List.of(), rowProblems("core.paint.X", new String[] {"1", "M6f-5", "host の口", "ScreenTest"}, files, main, tests),
                 "使う MOD のクラスを直に使うクラスを名指す");
-        assertEquals(1, rowProblems("core.paint.X", new String[] {"1", "M6f-4C", "host の口", "OtherTest"}, files, main, tests).size(),
+        assertEquals(1, rowProblems("core.paint.X", new String[] {"1", "M6f-5", "host の口", "OtherTest"}, files, main, tests).size(),
                 "関係の無い試験は落ちる");
         assertEquals(1, rowProblems("core.paint.X", new String[] {"1", "M6g", "host の口", "XTest"}, files, main, tests).size(), "知らない段");
-        assertEquals(1, rowProblems("core.paint.X", new String[] {"1", "M6f-4C", "PENDING", "XTest"}, files, main, tests).size(), "移行先が無い");
-        assertEquals(1, rowProblems("core.paint.X", new String[] {"1", "M6f-4C", "削除する", "XTest"}, files, main, tests).size(), "削除の理由の形");
-        assertEquals(1, rowProblems("core.paint.X", new String[] {"1", "M6f-4C", "host の口", "NoSuchTest"}, files, main, tests).size(), "無い試験");
+        assertEquals(1, rowProblems("core.paint.X", new String[] {"1", "M6f-5", "PENDING", "XTest"}, files, main, tests).size(), "移行先が無い");
+        assertEquals(1, rowProblems("core.paint.X", new String[] {"1", "M6f-5", "削除する", "XTest"}, files, main, tests).size(), "削除の理由の形");
+        assertEquals(1, rowProblems("core.paint.X", new String[] {"1", "M6f-5", "host の口", "NoSuchTest"}, files, main, tests).size(), "無い試験");
     }
 }

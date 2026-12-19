@@ -25,6 +25,9 @@ import net.neoforged.neoforge.common.NeoForge;
  */
 public final class InGameProfiler {
 
+    /** ゲームの中の全ての面の段の時間を 1 つの表にまとめる計測器（面ごとのビューにこの実体を渡す。M6f-4C でビューごとの計測器になった）。 */
+    public static final StageProfiler PROFILER = new StageProfiler();
+
     private static final int LOG_INTERVAL_TICKS = 20 * 30;
     private static int ticks;
     private static int reports;
@@ -41,28 +44,28 @@ public final class InGameProfiler {
      * 面を描いた時間）を {@link PipelineStage#HOST_UI_FRAME} に記録する（M3f-9b。無効なら測らずに動かすだけ）。
      */
     public static void frame(Runnable beginFrame) {
-        if (!StageProfiler.enabled()) {
+        if (!PROFILER.enabled()) {
             beginFrame.run();
             return;
         }
-        long surface = StageProfiler.totalNanos(PipelineStage.SURFACE);
+        long surface = PROFILER.totalNanos(PipelineStage.SURFACE);
         if (surfaceAtFrameStart > 0 || frameStartNs > 0) {
-            StageProfiler.record(PipelineStage.HOST_UI_FRAME, frameStartNs + Math.max(0, surface - surfaceAtFrameStart));
+            PROFILER.record(PipelineStage.HOST_UI_FRAME, frameStartNs + Math.max(0, surface - surfaceAtFrameStart));
         }
         long t0 = System.nanoTime();
         beginFrame.run();
         frameStartNs = System.nanoTime() - t0;
-        surfaceAtFrameStart = StageProfiler.totalNanos(PipelineStage.SURFACE);
+        surfaceAtFrameStart = PROFILER.totalNanos(PipelineStage.SURFACE);
     }
 
     public static void init() {
-        if (Boolean.getBoolean("enderframe.profile")) StageProfiler.enable(true);
+        if (Boolean.getBoolean("enderframe.profile")) PROFILER.enable(true);
         NeoForge.EVENT_BUS.addListener(InGameProfiler::registerCommands);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
-            if (StageProfiler.enabled() && ++ticks >= LOG_INTERVAL_TICKS) {
+            if (PROFILER.enabled() && ++ticks >= LOG_INTERVAL_TICKS) {
                 ticks = 0;
                 EnderFrameLib.LOGGER.info("[EnderFrameLib] in-game profile (fps={})\n{}",
-                        net.minecraft.client.Minecraft.getInstance().getFps(), StageProfiler.report());
+                        net.minecraft.client.Minecraft.getInstance().getFps(), PROFILER.report());
                 // 計測の自動化用: -Denderframe.profile.exitAfter=N なら N 回目の表を出したところでゲームを閉じる
                 if (EXIT_AFTER > 0 && ++reports >= EXIT_AFTER) net.minecraft.client.Minecraft.getInstance().stop();
             }
@@ -78,24 +81,24 @@ public final class InGameProfiler {
                 .then(Commands.literal("report").executes(c -> report(c.getSource(), false)))
                 .then(Commands.literal("stop").executes(c -> report(c.getSource(), true)))
                 .then(Commands.literal("reset").executes(c -> {
-                    StageProfiler.reset();
+                    PROFILER.reset();
                     c.getSource().sendSuccess(() -> Component.literal("EnderFrame profile: reset"), false);
                     return 1;
                 })));
     }
 
     private static int start(net.minecraft.commands.CommandSourceStack src, boolean alloc) {
-        StageProfiler.reset();
-        StageProfiler.trackAllocations(alloc);
-        StageProfiler.enable(true);
+        PROFILER.reset();
+        PROFILER.trackAllocations(alloc);
+        PROFILER.enable(true);
         ticks = 0;
         src.sendSuccess(() -> Component.literal("EnderFrame profile: started" + (alloc ? " (with allocations)" : "")), false);
         return 1;
     }
 
     private static int report(net.minecraft.commands.CommandSourceStack src, boolean stop) {
-        if (stop) StageProfiler.enable(false);
-        String table = StageProfiler.report();
+        if (stop) PROFILER.enable(false);
+        String table = PROFILER.report();
         EnderFrameLib.LOGGER.info("[EnderFrameLib] in-game profile\n{}", table);
         for (String line : table.split("\\R")) {
             if (!line.isBlank()) src.sendSuccess(() -> Component.literal(line), false);

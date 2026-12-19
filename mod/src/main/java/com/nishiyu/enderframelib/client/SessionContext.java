@@ -76,6 +76,7 @@ public final class SessionContext {
 
     public SessionContext(String sessionId) {
         this.view = new EngineView(sessionId, new Hooks());
+        view.useProfiler(InGameProfiler.PROFILER); // ゲームの中の面は 1 つの表で見る
         view.logicLoop(loop); // CSSOM の問いは論理のスレッドの上なら組んでから、ほかなら確定したフレームから答える（M8-21）
         this.input = new SessionInput(this);
         this.stateStore = new ReactiveStateStore(sessionId);
