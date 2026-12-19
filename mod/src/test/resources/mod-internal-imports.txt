@@ -1,19 +1,19 @@
 # MOD が使う :core の内部の型と移行先（ModHealthRatchetTest#internalEngineTypesOnlyShrink。計画書 M6a-2・決定 DL・PUBLIC_API_DESIGN の M6f-1）
 # 形式: 型（io.github.bulixengine. を除く。パッケージの * も 1 行）| 使う MOD のファイル数 | 段 | 移行先（削除なら「削除: 理由」） | 利用例の試験
 # 表に無い型を使い始めたら落ちる。使うファイルが減ったら下げ、使わなくなったら外す（-Dratchet.update=true で数を書き直す。段・移行先・試験は残る）。
-# 段は M6f-2〜7（その段で公開 API へ移すか MOD で要らなくする）。M6a-5（リポジトリの切り出し）の前に core.paint・core.dom の行を 0 にし、M6f-7 で全て 0 にする。
+# 段は M6f-3A〜7（M6f-2 は済んだ。その段で公開 API へ移すか MOD で要らなくする）。M6a-5（リポジトリの切り出し）の前に core.paint・core.dom の行を 0 にし、M6f-7 で全て 0 にする。
 # 利用例の試験は MOD の試験のクラスで、その型か、型を使う MOD のクラス（またはそのクラスを直に使う MOD のクラス）を名指す。移すときはこの試験で確かめる。
 common.CanvasSurface | 1 | M6f-5 | extension の描画内容（2D の描画命令を HostDrawSlot で渡す置換要素）。Canvas2DContext は拡張の renderer にする | Canvas2DContextTest
 common.Document | 9 | M6f-3A | web の Document（view.window().getDocument()）。作者 CSS の調査は inspect | ClientTemplateManagerTest
 common.DocumentLoader | 8 | M6f-5 | host の view.load(source, transform)（解析前の標準 HTML への変換）と extension の資源の解決口 | ClientTemplateManagerTest
 common.ElementInspector | 2 | M6f-4 | inspect の Inspector.of(view)（一致した規則・勝った宣言・断片） | WebControlInteractionTest
-common.EngineView | 4 | M6f-2 | host の View（寸法・入力・描画先・時計を持つビュー） | ClientFrameBoundaryTest
+common.EngineView | 4 | M6f-7 | host の View（寸法・入力・描画先・時計を持つビュー。M6f-2 で用意した。MOD のセッションは M6f-7 で移す） | ClientFrameBoundaryTest
 common.FidelityDumpPage | 1 | M6f-7 | 削除: 比較のページはエンジンの道具。MOD の開発キットの書き出しから外し、エンジンの照合の手順（bench-crossengine）に残す | DevKitResourcesTest
 common.FrameRender | 1 | M6f-4 | host の view.frames()（確定・描画した FrameSnapshot）と画素の出力 | StateStyleTest
 common.InputFocus | 1 | M6f-4 | host の view.input() と FocusInfo | WebControlInteractionTest
 common.InputSessionState | 1 | M6f-4 | host の view.input()（押下の捕捉・IME の状態）と EditState | UiEventPipelineTest
 common.LocalEnvironment | 1 | M6f-5 | extension の services().provide（ホストの値を振る舞いへ渡す。ビューごと） | ClientFrameBoundaryTest
-common.LogicLoop | 2 | M6f-2 | host の view.post(window -> …) と呼び手／ワーカーの駆動 | ClientFrameBoundaryTest
+common.LogicLoop | 2 | M6f-7 | host の view.post(window -> …) と View.Builder#workerThread（M6f-2 で用意した。MOD の論理のスレッドは M6f-7 で移す） | ClientFrameBoundaryTest
 common.ScrollState | 1 | M6f-3A | web の Element・Window のスクロール（木の差し替えの前後で保つ） | InteractionPipelineTest
 common.SelectController | 1 | M6f-4 | host の view.input() の既定動作（select の一覧）と EditState | WebControlInteractionTest
 common.TextEditController | 4 | M6f-4 | host の EditState と view.input()（文字・IME の確定） | WebControlInteractionTest
@@ -23,8 +23,8 @@ common.UiInput | 2 | M6f-4 | host の view.input()（dispatch の InputResult）
 common.UiPubSub | 1 | M6f-6 | ui の signal・effect（ホストのデータを Signals で配る）。通信は MOD に残す | SessionContextCleanupTest
 common.UiStateStore | 1 | M6f-6 | ui の signal・computed・effect（State の後継） | ReactiveStateStoreTest
 common.UiTimers | 2 | M6f-3A | web の Window の setTimeout・requestAnimationFrame | ClientDrivenApiTest
-common.ViewHost | 1 | M6f-2 | host の View の寿命と再描画の要求（requestFrame）・論理の実行列 | ClientFrameBoundaryTest
-core.EngineContext | 4 | M6f-2 | host の BulixEngine.builder()（作業スレッド・総予算・資源の解決をエンジンが持つ） | HeadlessClientStateSyncTest
+common.ViewHost | 1 | M6f-7 | host の View の寿命（M6f-2）と再描画の要求（requestFrame。M6f-4）・論理の実行列。MOD のセッションは M6f-7 で移す | ClientFrameBoundaryTest
+core.EngineContext | 4 | M6f-7 | host の BulixEngine.builder()（作業スレッド・総予算をエンジンが持ち、資源の解決をビューが持つ。M6f-2 で用意した。MOD は M6f-7 で移す） | HeadlessClientStateSyncTest
 core.css.StyleSheet | 2 | M6f-5 | extension の styles().addUserSheet（user origin の既定 CSS）と標準の CSSOM | ClientTemplateManagerTest
 core.diag.PipelineStage | 3 | M6f-4 | inspect の段ごとの時間（Inspector.of(view)） | MinecraftHostSurfaceEvictionTest
 core.diag.StageProfiler | 3 | M6f-4 | inspect の段ごとの時間（Inspector.of(view)） | MinecraftHostSurfaceEvictionTest
@@ -44,10 +44,10 @@ core.dom.node.HtmlNode | 28 | M6f-3A | web の Node・Element・Text（同じ節
 core.dom.node.HtmlText | 1 | M6f-3A | web の Text | HtmlNodeSerializerTest
 core.dom.node.NodeBuild | 3 | M6f-3A | web の Document#createElement・append | HtmlNodeSerializerTest
 core.dom.node.NodeType | 1 | M6f-3A | web の Node#getNodeType | HtmlNodeSerializerTest
-core.dom.node.Ownership | 5 | M6f-2 | host の View の文書の世代（サーバーが持つ木を受ける側の寿命） | ServerOwnershipAndForwardingTest
+core.dom.node.Ownership | 5 | M6f-7 | host の View の文書の世代（M6f-2 の Window の世代。サーバーが持つ木を受ける側の寿命は MOD のセッションと M6f-7 で移す） | ServerOwnershipAndForwardingTest
 core.dom.parser.MarkdownParser | 1 | M6f-5 | host の view.load(source, transform) の変換（Markdown から標準 HTML へ）。item: は extension の資源の解決口 | EnderFrameDataPackManagerTest
-core.kernel.Clock | 3 | M6f-2 | host の時計（ビューごとに注入する単調な時計）。MOD の取得の時刻は MOD の時計へ | YtDlpProvisionerTest
-core.layout.LayoutTaskPool | 1 | M6f-2 | host の BulixEngine.builder() の作業スレッド | HeadlessClientStateSyncTest
+core.kernel.Clock | 3 | M6f-7 | host の時計（ビューごとに注入する単調な時計。View.Builder#manualTime）。MOD の取得の時刻は MOD の時計へ（OsVideoSource の口と一緒に M6f-7） | YtDlpProvisionerTest
+core.layout.LayoutTaskPool | 1 | M6f-7 | host の BulixEngine.builder().workerThreads（M6f-2 でエンジンが池を持つようにした。MOD のセッションをエンジンの上へ移す M6f-7 でプロセスの既定の池の設定ごと消す） | HeadlessClientStateSyncTest
 core.layout.model.IntrinsicSizeResolver | 1 | M6f-5 | extension の intrinsicSize（置換要素の固有の寸法） | VideoSizePublishThreadTest
 core.layout.model.LayoutMetrics | 3 | M6f-4 | inspect（断片・行の計測）と FrameSnapshot#bounds | WebControlInteractionTest
 core.media.MediaControls | 2 | M6f-3A | web の HTMLMediaElement（play・pause・currentTime） | VideoSizePublishThreadTest
