@@ -62,7 +62,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
         super(title);
         this.sessionId = sessionId;
         this.state = new ReactiveStateStore(sessionId);
-        this.uiSupport = new EnderScreenDelegate(sessionId, state);
+        this.uiSupport = new EnderScreenDelegate(sessionId, state, this::onWebDrop);
         if (virtualWidth <= 0 || virtualHeight <= 0) {
             this.fullscreenResponsive = true;
             this.virtualWidth = (int) DEFAULT_VIRTUAL_WIDTH;
@@ -337,7 +337,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        this.uiSupport.handleMouseReleased(toWebX(mouseX), toWebY(mouseY), button, this::onWebDrop);
+        this.uiSupport.handleMouseReleased(toWebX(mouseX), toWebY(mouseY), button);
         return super.mouseReleased(mouseX, mouseY, button);
     }
 

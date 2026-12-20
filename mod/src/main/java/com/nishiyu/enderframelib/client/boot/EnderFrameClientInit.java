@@ -114,7 +114,6 @@ public class EnderFrameClientInit {
         InGameProfiler.init();
 
         EnderFrameBuiltInConfig.runtimeApplier = () -> {
-            ClientScreenInteractionManager.setEnableDefaultUiSounds(EnderFrameBuiltInConfig.enableDefaultUiSounds);
             MediaSettings.allowExternalMedia = EnderFrameBuiltInConfig.enableExternalWebMedia;
             MediaSettings.allowYtDlp = EnderFrameBuiltInConfig.allowYtDlp;
             MediaSettings.blockPrivateNetworkAccess = EnderFrameBuiltInConfig.blockPrivateNetworkAccess;
@@ -174,44 +173,6 @@ public class EnderFrameClientInit {
             ResourceLocation loc = ResourceLocation.tryParse(id);
             return loc == null ? null : AbstractEnderScreen.findHtmlResource(loc).orElse(null);
         });
-        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withJsonListParser(jsonStr -> {
-            try {
-                com.google.gson.JsonElement parsedJson = com.google.gson.JsonParser.parseString(jsonStr);
-                List<Map<String, String>> result = new ArrayList<>();
-                if (parsedJson.isJsonObject()) {
-                    for (Map.Entry<String, com.google.gson.JsonElement> entry : parsedJson.getAsJsonObject().entrySet()) {
-                        if (!entry.getValue().isJsonPrimitive()) continue;
-                        Map<String, String> item = new HashMap<>();
-                        item.put("_key", entry.getKey());
-                        item.put("_value", entry.getValue().getAsString());
-                        result.add(item);
-                    }
-                } else if (parsedJson.isJsonArray()) {
-                    int idx = 0;
-                    for (com.google.gson.JsonElement elem : parsedJson.getAsJsonArray()) {
-                        Map<String, String> item = new HashMap<>();
-                        item.put("_key", String.valueOf(idx++));
-                        if (elem.isJsonPrimitive()) {
-                            item.put("_value", elem.getAsString());
-                        } else if (elem.isJsonObject()) {
-                            for (Map.Entry<String, com.google.gson.JsonElement> objEntry : elem.getAsJsonObject().entrySet()) {
-                                if (objEntry.getValue().isJsonPrimitive()) {
-                                    item.put(objEntry.getKey(), objEntry.getValue().getAsString());
-                                }
-                            }
-                            item.put("_value", elem.toString());
-                        } else {
-                            continue;
-                        }
-                        result.add(item);
-                    }
-                }
-                return result;
-            } catch (Exception e) {
-                return Collections.emptyList();
-            }
-        }));
-
         DomUtils.innerHtmlParser = UiDocumentCompiler.INNER_HTML_PARSER;
         io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withIntrinsicSizeResolver(ClientImageRegistry.RESOLVER_ADAPTER));
 
@@ -220,8 +181,10 @@ public class EnderFrameClientInit {
         ClientPubSubManager.subscriptionSender = channel ->
                 PacketDistributor.sendToServer(new SubscribeC2SPacket(channel));
 
-        ClientPubSubManager.addChannelListener("ar_sync", WebHudRenderer::handleBinaryTargetDataSync);
-        PubSubUpdateS2CPacket.clientHandler = ClientPubSubManager::onReceiveUpdate;
+        PubSubUpdateS2CPacket.clientHandler = (channel, isFull, diff) -> { // 予約チャンネル ar_sync は追跡表示の描画の側へも渡す（S11）
+            if (ClientPubSubManager.AR_SYNC.equals(channel)) WebHudRenderer.handleBinaryTargetDataSync(diff);
+            ClientPubSubManager.onReceiveUpdate(channel, isFull, diff);
+        };
 
         WebSyncS2CPacket.clientHandler = EnderFrameClientInit::handleWebSyncPacket;
         OpenUiS2CPacket.clientHandler = EnderFrameClientInit::handleOpenUiPacket;

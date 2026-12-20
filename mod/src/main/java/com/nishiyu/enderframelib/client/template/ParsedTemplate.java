@@ -4,7 +4,6 @@ import io.github.bulixengine.common.Document;
 import io.github.bulixengine.common.DocumentLoader;
 import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
-import io.github.bulixengine.core.dom.node.Ownership;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
@@ -40,12 +39,10 @@ public class ParsedTemplate {
 
     /**
      * クローンしたクライアントローカルな {@link HtmlDocument} を生成します。
-     * 部分木所有権モデルにおいて、すべてのノードはクライアント所有（{@code data-owner="client"}）となります。
+     * 読み込んだセッションはテンプレートの文書の既定の所有者をクライアントにする（{@code SessionContext#loadTemplateDocument}）。
      */
     public @NotNull HtmlDocument cloneDocument() {
         HtmlDocument cloned = (HtmlDocument) templateDocument.cloneNode(true);
-        cloned.setDefaultOwnership(Ownership.CLIENT);
-        cloned.setAttribute(Ownership.ATTRIBUTE, "client");
         return cloned;
     }
 

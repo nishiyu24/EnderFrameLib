@@ -348,20 +348,20 @@ public class ReactiveStateStoreTest {
 
     @Test
     public void testApplyLocalVariablesFiresMutationObserver() {
-        HtmlNode template = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
-        template.setAttribute("title", "Level {{@level}}");
         HtmlNode live = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
-        live.setAttribute("title", "Level ?");
+        live.setAttribute("title", "Level {{@level}}");
         NodeBuild.bindDocument(live, new io.github.bulixengine.core.dom.node.HtmlDocument());
         java.util.List<io.github.bulixengine.web.MutationRecord> received = new java.util.ArrayList<>();
         var observer = live.getOwnerDocument().getDefaultView().newMutationObserver((records, obs) -> received.addAll(records));
         observeAttributes(observer, live);
 
-        assertTrue(io.github.bulixengine.core.dom.Bindings.applyLocalVariables(template, live, Map.of("@level", "7")));
+        com.nishiyu.enderframelib.dom.TemplateVariables vars = new com.nishiyu.enderframelib.dom.TemplateVariables((k, a) -> k);
+        vars.collect(live);
+        assertTrue(vars.apply(Map.of("@level", "7")));
         received.addAll(observer.takeRecords());
 
         assertEquals("Level 7", live.getAttribute("title"));
-        assertTrue(hasAttributeRecord(received, "title"), "局所変数展開による属性変更が MutationObserver に届くこと");
+        assertTrue(hasAttributeRecord(received, "title"), "テンプレート変数による属性変更が MutationObserver に届くこと");
     }
 
     @Test

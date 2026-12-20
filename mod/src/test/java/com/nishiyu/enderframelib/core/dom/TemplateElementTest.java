@@ -147,6 +147,7 @@ public class TemplateElementTest {
     public void bindingsReadContentAndRenderRows() {
         HtmlNode root = HtmlParser.parseFragment(
                 "<div id=list data-list=items><template><span>{{name}}</span></template></div>", "body");
+        NodeBuild.bindDocument(root, new io.github.bulixengine.core.dom.node.HtmlDocument()); // 行の空きの箱を文書から作る
         HtmlElement target = (HtmlElement) root.getElementById("list");
         HtmlElement template = (HtmlElement) target.children().get(0);
 
@@ -155,8 +156,9 @@ public class TemplateElementTest {
         assertEquals("span", extracted.get(0).tag);
         assertEquals("{{name}}", extracted.get(0).getTextContent());
 
-        assertTrue(Bindings.renderVirtualList(target, template,
-                List.of(Map.of("name", "A"), Map.of("name", "B")), 100, 20, 400, 5));
+        target.setAttribute("data-visible-rows", "5");
+        com.nishiyu.enderframelib.dom.VirtualList.render(target, (io.github.bulixengine.web.HTMLTemplateElement) template,
+                List.of(Map.of("name", "A"), Map.of("name", "B")), 100, 20);
         assertEquals(1, target.children().stream().filter(c -> "template".equals(c.tag)).count());
         List<HtmlNode> rows = target.children().stream().filter(c -> "span".equals(c.tag)).toList();
         assertEquals(2, rows.size());

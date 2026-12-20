@@ -1,14 +1,16 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.web.Element;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /** セッションの HUD テンプレートの結び（{@code data-hud}。M4-6a で {@code WebHudRenderer} の入れ子の型から出した。{@link HudBindings}）。 */
 public final class HudTemplateConfig {
-    public String containerId;
+    /** HUD の器（文書の要素。論理の側だけが触る）。 */
+    public Element container;
     public String origDisplay;
-    public HtmlNode templateRoot;
+    /** 結んだ時の器の写し（子が雛形。文書の外）。 */
+    public Element templateRoot;
     public List<String> requireNbt = new ArrayList<>();
 }

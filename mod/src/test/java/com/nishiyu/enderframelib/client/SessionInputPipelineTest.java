@@ -174,7 +174,7 @@ public class SessionInputPipelineTest {
             gui.hoverAt(start);
             guiDelegate.handleMouseClicked(null, null, start[0], start[1], UiEventFixture.MC_LEFT, null, null);
             guiDelegate.handleMouseDragged(dragX, dragY, 50.0, 0.0, 1.0f, null);
-            guiDelegate.handleMouseReleased(dragX, dragY, UiEventFixture.MC_LEFT, null);
+            guiDelegate.handleMouseReleased(dragX, dragY, UiEventFixture.MC_LEFT);
 
             guiValue = gui.node("slider").getAttribute("value");
             guiLog = new ArrayList<>(gui.log());
@@ -292,7 +292,7 @@ public class SessionInputPipelineTest {
             } else {
                 assertTrue(guiDelegate.handleMouseClicked(null, null, point[0], point[1], button, null, null),
                         "#" + id + " の押下が GUI に届いていない");
-                guiDelegate.handleMouseReleased(point[0], point[1], button, null);
+                guiDelegate.handleMouseReleased(point[0], point[1], button);
             }
         }
 
@@ -305,7 +305,7 @@ public class SessionInputPipelineTest {
                 ClientScreenInteractionManager.handleRelease(sessionId, point[0], point[1], button);
             } else {
                 guiDelegate.handleMouseClicked(null, null, point[0], point[1], button, null, null);
-                guiDelegate.handleMouseReleased(point[0], point[1], button, null);
+                guiDelegate.handleMouseReleased(point[0], point[1], button);
             }
         }
 

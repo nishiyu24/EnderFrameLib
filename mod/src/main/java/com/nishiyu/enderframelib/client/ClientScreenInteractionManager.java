@@ -55,8 +55,6 @@ public class ClientScreenInteractionManager {
     private static final java.util.Map<String, IClientEventCallback> SESSION_EVENT_CALLBACKS = new java.util.concurrent.ConcurrentHashMap<>();
     private static volatile Consumer<WebActionC2SPacket> serverActionSender = PacketDistributor::sendToServer;
     private static volatile Consumer<UiActionC2SPacket> uiActionSender = PacketDistributor::sendToServer;
-    private static volatile boolean enableDefaultUiSounds = true;
-    private static volatile boolean mutateDomOnHover = false;
     private static volatile Function<ItemStack, String> itemSessionIdExtractor = ClientScreenInteractionManager::defaultGetSessionIdFromItem;
     private static volatile BiPredicate<Minecraft, ItemStack> itemRangeValidator = ClientScreenInteractionManager::defaultIsItemInRange;
 
@@ -89,16 +87,14 @@ public class ClientScreenInteractionManager {
      *
      * @param enable 既定の効果音を有効にする場合は {@code true}
      */
-    public static void setEnableDefaultUiSounds(boolean enable) { enableDefaultUiSounds = enable; }
+    public static void setEnableDefaultUiSounds(boolean enable) { com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig.enableDefaultUiSounds = enable; }
 
     /**
      * ボタンクリックなどの対話時に Minecraft の既定 UI 効果音（クリック音など）を再生するかどうかを取得する。
      *
      * @return 既定の効果音が有効な場合は {@code true}
      */
-    public static boolean isEnableDefaultUiSounds() { return enableDefaultUiSounds; }
-    public static void setMutateDomOnHover(boolean mutate) { mutateDomOnHover = mutate; }
-    public static boolean isMutateDomOnHover() { return mutateDomOnHover; }
+    public static boolean isEnableDefaultUiSounds() { return com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig.enableDefaultUiSounds; }
 
     /**
      * 対象アイテム（{@link ItemStack}）から Web セッション ID を抽出する関数を登録する。
@@ -133,7 +129,7 @@ public class ClientScreenInteractionManager {
                 }
             } catch (Exception ignored) {}
         }
-        if (enableDefaultUiSounds && isInteractive(el)) {
+        if (isEnableDefaultUiSounds() && isInteractive(el)) {
             float p = pitch;
             playUiSound(() -> SoundEvents.UI_BUTTON_CLICK.value(), p);
         }

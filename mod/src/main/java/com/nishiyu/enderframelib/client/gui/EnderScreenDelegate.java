@@ -1,5 +1,8 @@
 package com.nishiyu.enderframelib.client.gui;
 
+import com.nishiyu.enderframelib.dom.DocumentDragDrop;
+import com.nishiyu.enderframelib.dom.DropSink;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
@@ -35,7 +38,7 @@ public class EnderScreenDelegate {
     private final ReactiveStateStore state;
     private final WebViewport viewport;
     private final WebActionRouter router;
-    private final WebDragDropController dragDropController;
+    private final DropSink dropped;
     private final ClientScreenInteractionManager.IClientEventCallback eventCallback;
     /** 画面が最後に渡した受け皿（Minecraft のスレッドで呼ぶ形に包んだもの）。 */
     private SessionInput.ActionCallback actions;
@@ -45,12 +48,20 @@ public class EnderScreenDelegate {
     /** DevTools のインスペクタが最後に調べた結果（まだ無ければ null）。 */
     private volatile WebDevTools.Inspection inspection;
 
+    /** 落とした結果を受けない画面の受け皿。 */
     public EnderScreenDelegate(String sessionId, ReactiveStateStore state) {
+        this(sessionId, state, null);
+    }
+
+    /**
+     * @param onDrop 画面の {@code onWebDrop}（Minecraft のスレッドで呼ぶ。{@link DocumentDragDrop}。エンジンのドラッグ＆ドロップで落とした結果）
+     */
+    public EnderScreenDelegate(String sessionId, ReactiveStateStore state, DropSink onDrop) {
         this.sessionId = sessionId;
         this.state = state;
         this.viewport = new WebViewport();
         this.router = new WebActionRouter(sessionId);
-        this.dragDropController = new WebDragDropController();
+        this.dropped = ScreenThreads.toGame(onDrop);
         this.eventCallback = (sid, elementId, eventName, actionName, value) -> {
             if (!this.sessionId.equals(sid)) return false;
             return router.dispatch(actionName, elementId, eventName, value);
@@ -80,12 +91,11 @@ public class EnderScreenDelegate {
             if (state != null) state.notifyElementModelChanged(id, value);
             if (notify != null) notify.accept(id, value);
         };
-        session().input().setGui(new SessionInput.Gui(actions, withState, inputSubmitted, dragDropController::startDrag));
+        session().input().setGui(new SessionInput.Gui(actions, withState, inputSubmitted, dropped));
     }
 
     public WebViewport viewport() { return viewport; }
     public WebActionRouter router() { return router; }
-    public WebDragDropController dragDropController() { return dragDropController; }
 
     /** ポインターの移動（描く前の論理の側のホバー）。ホバーはエンジンが持ち、ここは何も返さない（互換のため空）。 */
     public String hoverAt(String sessionId, double webX, double webY) {
@@ -231,7 +241,6 @@ public class EnderScreenDelegate {
                                int webX, int webY, int virtualWidth, int virtualHeight, boolean devToolsEnabled) {
         RenderSystem.disableDepthTest();
         try {
-            dragDropController.renderGhost(guiGraphics, font, webX, webY);
             if (devToolsEnabled) {
                 WebDevTools.renderInspector(guiGraphics, font, webX, webY, virtualWidth, virtualHeight, inspectAt(webX, webY));
             }
@@ -265,7 +274,7 @@ public class EnderScreenDelegate {
         suppressNextClick = true;
     }
 
-    public void handleMouseReleased(double webX, double webY, int button, WebDragDropController.DropCallback onWebDrop) {
+    public void handleMouseReleased(double webX, double webY, int button) {
         SessionInput in = session().input();
         if (suppressNextClick) { // 押した要素の外で離したことにする（DOM の作法でクリックは出ない）
             suppressNextClick = false;
@@ -274,7 +283,6 @@ public class EnderScreenDelegate {
         } else {
             in.release(webX, webY, button);
         }
-        dragDropController.handleRelease(session(), webX, webY, ScreenThreads.toGame(onWebDrop));
     }
 
     public boolean handleMouseScrolled(double webX, double webY, double scrollX, double scrollY) {
@@ -350,7 +358,6 @@ public class EnderScreenDelegate {
 
     public void onClose() {
         ClientScreenInteractionManager.clearSessionEventCallback(sessionId, this.eventCallback);
-        dragDropController.clear();
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null) return;
         session.input().leave();

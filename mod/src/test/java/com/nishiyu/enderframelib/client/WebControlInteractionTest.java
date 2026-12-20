@@ -31,7 +31,7 @@ public class WebControlInteractionTest {
                 double[] center = fixture.center("test_txt");
                 boolean clicked = delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
                 assertTrue(clicked, "Input要素をクリックでフォーカスできること");
-                delegate.handleMouseReleased(center[0], center[1], 0, null);
+                delegate.handleMouseReleased(center[0], center[1], 0);
 
                 SessionContext session = ClientWebManager.getSession(sessionId);
                 assertNotNull(session);
@@ -75,7 +75,7 @@ public class WebControlInteractionTest {
 
                 double[] center = fixture.center("space_txt");
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
-                delegate.handleMouseReleased(center[0], center[1], 0, null);
+                delegate.handleMouseReleased(center[0], center[1], 0);
 
                 // 初期クリックログをクリア
                 fixture.log().clear();
@@ -111,7 +111,7 @@ public class WebControlInteractionTest {
 
                 double[] center = fixture.center("esc_txt");
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
-                delegate.handleMouseReleased(center[0], center[1], 0, null);
+                delegate.handleMouseReleased(center[0], center[1], 0);
 
                 SessionContext session = ClientWebManager.getSession(sessionId);
                 assertNotNull(session);
@@ -142,7 +142,7 @@ public class WebControlInteractionTest {
 
                 double[] center = fixture.center("bs_txt");
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
-                delegate.handleMouseReleased(center[0], center[1], 0, null);
+                delegate.handleMouseReleased(center[0], center[1], 0);
 
                 assertEquals("ab", delegate.getInputValue("bs_txt"));
                 fixture.log().clear();
@@ -173,7 +173,7 @@ public class WebControlInteractionTest {
 
                 double[] center = fixture.center("ent_txt");
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
-                delegate.handleMouseReleased(center[0], center[1], 0, null);
+                delegate.handleMouseReleased(center[0], center[1], 0);
 
                 AtomicReference<String> submittedValue = new AtomicReference<>();
                 boolean enterHandled = delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_ENTER, 0, 0, false,
@@ -207,7 +207,7 @@ public class WebControlInteractionTest {
                 double[] center = fixture.center("mode_sel");
                 boolean opened = delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
                 assertTrue(opened, "Select押下が消費されること");
-                delegate.handleMouseReleased(center[0], center[1], 0, null);
+                delegate.handleMouseReleased(center[0], center[1], 0);
 
                 assertTrue(selectOf(sessionId).isOpen(), "クリック後にドロップダウンが開いていること");
                 assertEquals("mode_sel", selectOf(sessionId).openSelectId());
@@ -221,7 +221,7 @@ public class WebControlInteractionTest {
                 boolean optionClicked = delegate.handleMouseClicked(null, null, optX, optY, 0,
                         (id, val) -> changedCalled.set(true), null);
                 assertTrue(optionClicked, "オプションクリックが消費されること");
-                delegate.handleMouseReleased(optX, optY, 0, null);
+                delegate.handleMouseReleased(optX, optY, 0);
 
                 assertFalse(selectOf(sessionId).isOpen(), "選択後にドロップダウンが閉じること");
                 assertEquals("second", fixture.node("mode_sel").getAttribute("value"), "値が second に更新されること");
@@ -250,12 +250,12 @@ public class WebControlInteractionTest {
 
                 // 1回目クリック: 開く
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
-                delegate.handleMouseReleased(center[0], center[1], 0, null);
+                delegate.handleMouseReleased(center[0], center[1], 0);
                 assertTrue(selectOf(sessionId).isOpen(), "1回目クリックで開くこと");
 
                 // 2回目クリック: 本体を再クリックして閉じる
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
-                delegate.handleMouseReleased(center[0], center[1], 0, null);
+                delegate.handleMouseReleased(center[0], center[1], 0);
                 assertFalse(selectOf(sessionId).isOpen(), "本体再クリックで閉じていること（再オープンしない）");
             } finally {
                 delegate.onClose();
@@ -280,7 +280,7 @@ public class WebControlInteractionTest {
             try {
                 double[] center = fixture.center("kbd_sel");
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
-                delegate.handleMouseReleased(center[0], center[1], 0, null);
+                delegate.handleMouseReleased(center[0], center[1], 0);
                 assertTrue(selectOf(sessionId).isOpen());
                 assertEquals(0, selectOf(sessionId).popup().highlightedIndex(), "初期ハイライトは0番目");
 
@@ -296,7 +296,7 @@ public class WebControlInteractionTest {
 
                 // 再び開いて Enter 確定テスト
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
-                delegate.handleMouseReleased(center[0], center[1], 0, null);
+                delegate.handleMouseReleased(center[0], center[1], 0);
                 assertTrue(selectOf(sessionId).isOpen());
 
                 delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_DOWN, 0, 0, false, null, null, null); // index 1 (v2)
@@ -331,7 +331,7 @@ public class WebControlInteractionTest {
             try {
                 double[] selCenter = fixture.center("top_sel");
                 delegate.handleMouseClicked(null, null, selCenter[0], selCenter[1], 0, null, null);
-                delegate.handleMouseReleased(selCenter[0], selCenter[1], 0, null);
+                delegate.handleMouseReleased(selCenter[0], selCenter[1], 0);
                 assertTrue(selectOf(sessionId).isOpen());
 
                 // オプション2の位置をクリック（under_btn の上に重なっている領域）
@@ -340,7 +340,7 @@ public class WebControlInteractionTest {
 
                 fixture.log().clear();
                 delegate.handleMouseClicked(null, null, optX, optY, 0, null, null);
-                delegate.handleMouseReleased(optX, optY, 0, null);
+                delegate.handleMouseReleased(optX, optY, 0);
 
                 assertFalse(selectOf(sessionId).isOpen(), "ドロップダウンは閉じていること");
                 assertEquals("o2", fixture.node("top_sel").getAttribute("value"), "Option 2 が選択されたこと");
@@ -370,7 +370,7 @@ public class WebControlInteractionTest {
                 assertFalse(selectOf(sessionId).contains(center[0], center[1]));
 
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
-                delegate.handleMouseReleased(center[0], center[1], 0, null);
+                delegate.handleMouseReleased(center[0], center[1], 0);
                 assertTrue(selectOf(sessionId).isOpen());
 
                 double popupOptY = center[1] + 25 / 2.0 + 2 + 10;
@@ -402,20 +402,20 @@ public class WebControlInteractionTest {
                 // 1. 通常の div をクリックしてもフォーカスされない
                 double[] plainCenter = fixture.center("plain_box");
                 delegate.handleMouseClicked(null, null, plainCenter[0], plainCenter[1], 0, null, null);
-                delegate.handleMouseReleased(plainCenter[0], plainCenter[1], 0, null);
+                delegate.handleMouseReleased(plainCenter[0], plainCenter[1], 0);
                 assertEquals("", fixture.focusedId(), "非フォーカス要素をクリックしてもフォーカスされないこと");
 
                 // 2. button 内の span をクリックすると親の button にフォーカスが移り、focusVisible は false
                 double[] btnCenter = fixture.center("btn_label");
                 delegate.handleMouseClicked(null, null, btnCenter[0], btnCenter[1], 0, null, null);
-                delegate.handleMouseReleased(btnCenter[0], btnCenter[1], 0, null);
+                delegate.handleMouseReleased(btnCenter[0], btnCenter[1], 0);
                 assertEquals("act_btn", fixture.focusedId(), "button 内の子要素クリックで button にフォーカスが当たること");
                 assertFalse(SessionTesting.read(session, () -> session.element("act_btn").matches(":focus-visible")),
                         "マウスクリックでは :focus-visible にならないこと");
 
                 // 3. 再び通常の div をクリックするとフォーカスが解除される
                 delegate.handleMouseClicked(null, null, plainCenter[0], plainCenter[1], 0, null, null);
-                delegate.handleMouseReleased(plainCenter[0], plainCenter[1], 0, null);
+                delegate.handleMouseReleased(plainCenter[0], plainCenter[1], 0);
                 assertEquals("", fixture.focusedId(), "非フォーカス要素をクリックするとフォーカスが解除されること");
             } finally {
                 delegate.onClose();

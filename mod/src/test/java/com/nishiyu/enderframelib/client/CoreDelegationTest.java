@@ -56,7 +56,7 @@ public class CoreDelegationTest {
             try {
                 double[] center = fixture.center("s");
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
-                delegate.handleMouseReleased(center[0], center[1], 0, null);
+                delegate.handleMouseReleased(center[0], center[1], 0);
                 var widget = io.github.bulixengine.common.ViewInternals.input(ClientWebManager.getSession(sessionId).view()).select().popup();
                 assertTrue(widget.isOpen());
                 assertEquals(0, widget.highlightedIndex());

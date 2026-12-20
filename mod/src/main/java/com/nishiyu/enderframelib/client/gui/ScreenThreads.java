@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.client.gui;
 
+import com.nishiyu.enderframelib.dom.DropSink;
+
 import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.SessionInput;
 
@@ -20,7 +22,7 @@ final class ScreenThreads {
         return cb == null ? null : (action, element, button) -> ClientLogicThreads.toGame(() -> cb.onAction(action, element, button));
     }
 
-    static WebDragDropController.DropCallback toGame(WebDragDropController.DropCallback cb) {
-        return cb == null ? null : (dragged, target, action) -> ClientLogicThreads.toGame(() -> cb.onDrop(dragged, target, action));
+    static DropSink toGame(DropSink cb) {
+        return cb == null ? null : (dragged, target, action) -> ClientLogicThreads.toGame(() -> cb.dropped(dragged, target, action));
     }
 }

@@ -209,7 +209,7 @@ class ClientFrameBoundaryTest {
         java.util.ArrayDeque<Runnable> pending = new java.util.ArrayDeque<>();
         java.util.concurrent.Executor was = ClientLogicThreads.executor();
         java.util.List<String> readOn = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
-        io.github.bulixengine.common.LocalEnvironment.registerCustomVariable("m3f9b_mana", () -> {
+        ClientLocalEnvProvider.registerCustomVariable("m3f9b_mana", () -> {
             readOn.add(Thread.currentThread().getName());
             return "42";
         });
@@ -230,7 +230,7 @@ class ClientFrameBoundaryTest {
             assertEquals(1, readOn.size(), "論理のスレッドでは読まない");
         } finally {
             ClientLogicThreads.use(was);
-            io.github.bulixengine.common.LocalEnvironment.clearCustomVariables();
+            ClientLocalEnvProvider.clearCustomVariables();
         }
     }
 
@@ -238,9 +238,8 @@ class ClientFrameBoundaryTest {
     void sessionsWithoutTemplateVariablesAreNotTickedAfterTheFirstLook() {
         SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
         session.loadLocalHtml(HTML, 200, 100);
-        session.setEnvUsedKeys(java.util.Set.of()); // 文書がテンプレート変数を使わないと分かった
-        session.setEnvLastUpdate(0L); // 間引き（100 ms）を外して、写せば必ず時刻が入る状態にする
-        ClientWebManager.beginFrame();
-        assertEquals(0L, session.envLastUpdate(), "テンプレート変数を使わない文書は、フレームごとに環境を写さない");
+        assertFalse(session.wantsEnv(1_000L), "テンプレート変数を使わない文書は、フレームごとに環境を写さない");
+        session.loadLocalHtml("<html><body><p>{{@fps}}</p></body></html>", 200, 100);
+        assertTrue(session.wantsEnv(1_000L), "使う文書に替えれば写す");
     }
 }

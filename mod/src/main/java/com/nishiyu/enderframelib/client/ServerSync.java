@@ -4,7 +4,7 @@ import io.github.bulixengine.common.Document;
 import io.github.bulixengine.common.HostedViews;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.Ownership;
+import com.nishiyu.enderframelib.dom.Ownership;
 import com.nishiyu.enderframelib.network.DomMutationRecord;
 import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
 import net.minecraft.nbt.CompoundTag;
@@ -33,6 +33,8 @@ public final class ServerSync {
      * ように世界に貼る）セッションは、サーバーが読み込んだときの解像度を画面の大きさとして使う。
      */
     private boolean explicitSize;
+    /** 属性で所有者を宣言していない部分木の所有者（{@link #defaultOwnership}）。 */
+    private volatile Ownership defaultOwnership = Ownership.CLIENT;
 
     private final SessionContext session;
 
@@ -51,7 +53,7 @@ public final class ServerSync {
     /** サーバーと同期するセッションの文書は、既定でサーバー所有（{@link Ownership#SERVER}）になる。 */
     public void setServerManaged(boolean serverManaged) {
         this.serverManaged = serverManaged;
-        applyDefaultOwnership(session.document());
+        resetDefaultOwnership();
     }
 
     public boolean isHeadlessState() {
@@ -81,11 +83,22 @@ public final class ServerSync {
         return false;
     }
 
-    /** 文書の既定の所有者をこのセッションの同期の形に合わせる（属性で宣言した部分木はそちらが勝つ）。 */
-    void applyDefaultOwnership(Document doc) {
-        if (doc != null && doc.root instanceof HtmlDocument live) {
-            live.setDefaultOwnership(serverManaged ? Ownership.SERVER : Ownership.CLIENT);
-        }
+    /**
+     * 属性で所有者を宣言していない部分木の所有者（{@code data-owner} の宣言はそちらが勝つ。M6f-7D でエンジンの文書の欄から MOD へ移した）。
+     * 論理の側で読み書きする。
+     */
+    public Ownership defaultOwnership() {
+        return defaultOwnership;
+    }
+
+    /** 既定の所有者をこのセッションの同期の形に合わせる（文書を結んだとき・同期の形が変わったとき）。 */
+    void resetDefaultOwnership() {
+        defaultOwnership = serverManaged ? Ownership.SERVER : Ownership.CLIENT;
+    }
+
+    /** テンプレートから作った文書: 既定の所有者をクライアントにする。 */
+    void useClientOwnership() {
+        defaultOwnership = Ownership.CLIENT;
     }
 
     // ------------------------------------------------------------------
@@ -129,6 +142,7 @@ public final class ServerSync {
                 HostedViews.applyLocalOverrides(view);
                 HostedViews.reloadDocumentInPlace(view, cssString, w, h);
                 session.documentLoaded();
+                session.bindings().rescan(session.dom().getDocumentElement()); // 公開の DOM を経ずに入れ替えた中身の束縛を読み直す
             }
         }
     }
@@ -157,7 +171,7 @@ public final class ServerSync {
         for (DomMutationRecord mut : mutations) {
             // クライアント所有の部分木はサーバー変異の宛先にならない。サーバー所有なら、クライアントの書き込みを上書きして正になる。
             HtmlNode mutationTarget = root.getNodeById(mut.getTargetId());
-            if (mutationTarget != null && mutationTarget.ownership() == Ownership.CLIENT) continue;
+            if (mutationTarget != null && Ownership.of(mutationTarget, defaultOwnership) == Ownership.CLIENT) continue;
 
             String targetId = mut.getTargetId();
             boolean applied = mut.applyTo(root, HostedViews.interactionState(view)::invalidateNode);
@@ -171,13 +185,13 @@ public final class ServerSync {
                     }
                     HostedViews.syncAttribute(view, target, mut.getName(), !"remove".equalsIgnoreCase(mut.getMode()));
                 } else if (mut.getType() == DomMutationRecord.Type.INNER_HTML && target != null) {
-                    session.initializeBindings(target);
+                    session.bindings().rescan(target);
                 }
             }
         }
 
         if (anyChanged) {
-            ClientLocalEnvProvider.tickSessionLocalVariables(session, root);
+            session.bindings().applyVariablesNow(session.env());
             view.requestFrame();
         }
     }

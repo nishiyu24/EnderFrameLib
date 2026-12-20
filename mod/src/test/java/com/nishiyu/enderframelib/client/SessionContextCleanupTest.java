@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.client;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -20,9 +19,7 @@ public class SessionContextCleanupTest {
     private static void dirty(SessionContext session) {
         session.canvases().put("target", new Canvas2DContext());
         session.scenes().put("target", new WebSceneContext());
-        session.setEnvLastUpdate(42L);
-        session.setEnvUsedKeys(Set.of("key"));
-        session.setEnvApplied(Map.of("key", "value"));
+        session.bindings().tickVariables(Map.of("@key", "value"), 42L); // 最後に写した時刻を残す
         session.setHudConfig(new HudTemplateConfig());
         session.setLastHudData(Map.of("key", "value"));
         session.setTrackerEntry(new TrackerEntry(new TrackerTemplateConfig(), null));
@@ -31,9 +28,7 @@ public class SessionContextCleanupTest {
     private static void assertClean(SessionContext session) {
         assertTrue(session.canvases().isEmpty(), "キャンバス");
         assertTrue(session.scenes().isEmpty(), "3D の場面");
-        assertEquals(0L, session.envLastUpdate());
-        assertNull(session.envUsedKeys());
-        assertNull(session.envApplied());
+        assertTrue(session.wantsEnv(100L), "テンプレート変数の間引きの時刻も捨てる（42 ms のまま残れば 100 ms では写さない）");
         assertNull(session.hudConfig());
         assertNull(session.lastHudData());
         assertNull(session.trackerEntry());
@@ -44,13 +39,13 @@ public class SessionContextCleanupTest {
         String sessionId = "test_session_context_replace";
         try {
             SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
-            session.loadLocalHtml("<input id='target' style='width:40px;height:10px'>", 64, 64);
+            session.loadLocalHtml("<input id='target' style='width:40px;height:10px'><p>{{@fps}}</p>", 64, 64);
             SessionTesting.step(session);
             session.onLogic(() -> session.element("target").focus());
             assertTrue(SessionTesting.step(session).editing(), "編集中の欄がある");
             dirty(session);
 
-            session.loadLocalHtml("<p id='other'>x</p>", 64, 64);
+            session.loadLocalHtml("<p id='other'>x {{@fps}}</p>", 64, 64);
             assertClean(session);
             assertFalse(SessionTesting.step(session).editing(), "前の文書の編集を残さない");
             assertNull(session.element("target"), "前の文書の要素を残さない");
@@ -63,7 +58,7 @@ public class SessionContextCleanupTest {
     public void testCloseClearsAllSessionOwnedState() {
         String sessionId = "test_session_context_close";
         SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
-        session.loadLocalHtml("<div id='target' style='width:10px;height:10px'></div>", 64, 64);
+        session.loadLocalHtml("<div id='target' style='width:10px;height:10px'>{{@fps}}</div>", 64, 64);
         SessionTesting.step(session);
         dirty(session);
         int timer = ClientScheduler.setTimeout(sessionId, () -> {}, 1000);

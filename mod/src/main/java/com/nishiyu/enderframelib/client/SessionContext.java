@@ -3,10 +3,8 @@ package com.nishiyu.enderframelib.client;
 import com.nishiyu.enderframelib.content.McHostElements;
 import io.github.bulixengine.common.Document;
 import io.github.bulixengine.common.HostedViews;
-import io.github.bulixengine.core.dom.DeclarativeBindings;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.Ownership;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.host.FrameSnapshot;
 import io.github.bulixengine.host.View;
@@ -16,7 +14,6 @@ import net.minecraft.nbt.CompoundTag;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
@@ -63,10 +60,8 @@ public final class SessionContext {
     private volatile Map<String, String> lastHudData = null;
     private volatile TrackerEntry trackerEntry = null;
 
-    /** テンプレート変数（{@code ClientLocalEnvProvider}）を最後に更新した時刻・使っている鍵・最後に書いた値（文書を捨てると消える）。 */
-    private volatile long envLastUpdate = 0L;
-    private volatile Set<String> envUsedKeys = null;
-    private Map<String, String> envApplied = null;
+    /** 文書の MOD の束縛（pub/sub・HUD・テンプレート変数。論理の側。ビューを作る途中の片付けより先に作る）。 */
+    private final SessionBindings bindings = new SessionBindings(this);
     /** Minecraft のスレッドが最後に写したテンプレート変数の値（{@link #requestTick}。まだ無ければ null。M3f-9b）。 */
     private volatile Map<String, String> env = null;
     /** フレームの頼み（{@link #requestTick}）を列へ入れ済みか（1 つにまとめる）と、その時刻。 */
@@ -86,7 +81,7 @@ public final class SessionContext {
     public SessionContext(String sessionId) {
         this.sessionId = sessionId;
         // ストアを先に作る: ビューは作る途中で空の文書を入れ、その前の文書の片付け（{@link #onClose}）を呼ぶ
-        this.stateStore = new ReactiveStateStore(sessionId);
+        this.stateStore = new ReactiveStateStore(sessionId, this::view, this::onLogic);
         this.view = ClientViews.create(DEFAULT_W, DEFAULT_H, 1f,
                 b -> b.extension(new McHostElements()).extension(HostedViews.extension(new Hooks())));
         this.input = new SessionInput(this);
@@ -197,8 +192,7 @@ public final class SessionContext {
      * 1 回まで）。論理の側が書く欄を読むだけの見込みで、外れても次のフレームで直る。
      */
     boolean wantsEnv(long nowMs) {
-        Set<String> keys = envUsedKeys;
-        return (keys == null || !keys.isEmpty()) && nowMs - envLastUpdate >= ClientLocalEnvProvider.ENV_INTERVAL_MS;
+        return bindings.wantsEnv(nowMs);
     }
 
     /** Minecraft のスレッドが最後に写したテンプレート変数の値（まだ無ければ null）。 */
@@ -320,9 +314,7 @@ public final class SessionContext {
      * 変数を使っていないと分かっていれば何もしない。
      */
     void tickTemplateVariables() {
-        HtmlNode root = rootNode();
-        if (root == null || (envUsedKeys != null && envUsedKeys.isEmpty())) return;
-        ClientLocalEnvProvider.tickSessionLocalVariables(this, root);
+        bindings.tickVariables(env, nowMs);
     }
 
     // ------------------------------------------------------------------
@@ -336,58 +328,13 @@ public final class SessionContext {
 
         @Override
         public void documentAttached(Document document) {
-            sync.applyDefaultOwnership(document);
+            sync.resetDefaultOwnership();
             if (input != null && document != null) input.attach(document.dom());
+            bindings.attach(document != null ? document.dom() : null);
         }
-
-        @Override public void initializeBindings(HtmlNode target) { SessionContext.this.initializeBindings(target); }
-
-        @Override public void tickLocalVariables(HtmlNode root) { ClientLocalEnvProvider.tickSessionLocalVariables(SessionContext.this, root); }
 
         @Override public void closed() { onClose(); }
 
-        @Override
-        public void inlineAction(Element target, String eventName, String action, String payload, int button) {
-            input.inlineAction(target, eventName, action, payload, button);
-        }
-
-        @Override
-        public void forwardDeclared(Element target, String eventName, String action, String payload) {
-            input.sendUiEvent(target != null ? target.getId() : "", eventName, action, payload);
-        }
-
-        @Override public void pressed(Element element) { ClientScreenInteractionManager.playElementSound(element); }
-
-        @Override public boolean mutateDomOnHover() { return ClientScreenInteractionManager.isMutateDomOnHover(); }
-    }
-
-    /** 宣言的バインディング（{@code data-bind}・仮想リスト・HUD・トラッカー）を節の部分木から探して結ぶ。 */
-    void initializeBindings(HtmlNode target) {
-        if (target == null) return;
-        final String id = sessionId;
-        DeclarativeBindings.scan(target, new DeclarativeBindings.Handler() {
-            @Override
-            public void bindData(String targetId, String channel, String path, String targetAttr) {
-                ClientPubSubManager.registerDataBinding(id, targetId, channel, path, targetAttr);
-                ClientPubSubManager.requestSubscribe(id, channel);
-            }
-
-            @Override
-            public void bindVirtualList(String targetId, String channel, HtmlNode templateNode, int itemW, int itemH) {
-                ClientPubSubManager.registerVirtualList(id, targetId, channel, templateNode, itemW, itemH);
-                ClientPubSubManager.requestSubscribe(id, channel);
-            }
-
-            @Override
-            public void bindHud(String targetId, String origDisplay, HtmlNode templateRoot, List<String> requireNbt) {
-                HudBindings.bindHud(SessionContext.this, targetId, origDisplay, templateRoot, requireNbt);
-            }
-
-            @Override
-            public void bindTracker(HtmlNode templateNode, double radius, double yOffset, String targetType, List<String> requireNbt) {
-                HudBindings.bindTracker(SessionContext.this, templateNode, radius, yOffset, targetType, requireNbt);
-            }
-        });
     }
 
     /** ビューが文書の状態を全て捨てた: Minecraft 側の状態も捨てる。 */
@@ -396,9 +343,7 @@ public final class SessionContext {
 
         canvases.clear();
         scenes.clear();
-        envLastUpdate = 0L;
-        envUsedKeys = null;
-        envApplied = null;
+        bindings.clear();
 
         hudConfig = null;
         lastHudData = null;
@@ -419,6 +364,11 @@ public final class SessionContext {
     // ------------------------------------------------------------------
     // Minecraft 側だけが持つ状態
     // ------------------------------------------------------------------
+
+    /** 文書の MOD の束縛（論理の側）。 */
+    SessionBindings bindings() {
+        return bindings;
+    }
 
     public ReactiveStateStore stateStore() {
         return stateStore;
@@ -466,29 +416,6 @@ public final class SessionContext {
         this.trackerEntry = trackerEntry;
     }
 
-    public long envLastUpdate() {
-        return envLastUpdate;
-    }
-
-    public void setEnvLastUpdate(long envLastUpdate) {
-        this.envLastUpdate = envLastUpdate;
-    }
-
-    public Set<String> envUsedKeys() {
-        return envUsedKeys;
-    }
-
-    public void setEnvUsedKeys(Set<String> envUsedKeys) {
-        this.envUsedKeys = envUsedKeys;
-    }
-
-    public Map<String, String> envApplied() {
-        return envApplied;
-    }
-
-    public void setEnvApplied(Map<String, String> envApplied) {
-        this.envApplied = envApplied;
-    }
 
     /** ローカルの HTML を文書にする（論理の側。画面の大きさはクライアントが決める）。 */
     public void loadLocalHtml(String html, int width, int height) {
@@ -510,8 +437,7 @@ public final class SessionContext {
         if (width > 0 && height > 0) requestResize(width, height);
         documentLoaded = true;
         HostedViews.loadTemplateDocument(view, parsedDoc, width, height);
-        Document d = document();
-        if (d != null && d.root instanceof HtmlDocument live) live.setDefaultOwnership(Ownership.CLIENT);
+        sync.useClientOwnership(); // テンプレートの文書はクライアントが正
     }
 
     /**

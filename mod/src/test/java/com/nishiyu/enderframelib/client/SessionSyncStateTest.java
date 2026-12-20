@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.client;
 import io.github.bulixengine.common.Document;
 import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.Ownership;
+import com.nishiyu.enderframelib.dom.Ownership;
 import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
 import net.minecraft.nbt.CompoundTag;
 import org.junit.jupiter.api.AfterEach;
@@ -90,13 +90,13 @@ public class SessionSyncStateTest {
     void serverManagedFlagDrivesTheDefaultOwnershipOfTheLiveDocument() {
         session().loadLocalHtml("<html><body><p id=\"p\">x</p></body></html>", WIDTH, HEIGHT);
         assertFalse(session().sync().isServerManaged());
-        assertEquals(Ownership.CLIENT, node("p").ownership());
+        assertEquals(Ownership.CLIENT, Ownership.of(node("p"), session().sync().defaultOwnership()));
 
         session().sync().setServerManaged(true);
-        assertEquals(Ownership.SERVER, node("p").ownership());
+        assertEquals(Ownership.SERVER, Ownership.of(node("p"), session().sync().defaultOwnership()));
 
         session().sync().setServerManaged(false);
-        assertEquals(Ownership.CLIENT, node("p").ownership());
+        assertEquals(Ownership.CLIENT, Ownership.of(node("p"), session().sync().defaultOwnership()));
     }
 
     @Test
@@ -108,7 +108,7 @@ public class SessionSyncStateTest {
         session().loadTemplateDocument(doc);
 
         assertTrue(session().sync().isHeadlessState());
-        assertEquals(Ownership.CLIENT, node("p").ownership());
+        assertEquals(Ownership.CLIENT, Ownership.of(node("p"), session().sync().defaultOwnership()));
     }
 
     @Test

@@ -8,29 +8,22 @@ common.Document | 9 | M6f-7 | host の View と web の Document（view.window()
 common.DocumentLoader | 8 | M6f-7 | host の view.load(source, transform)（解析前の標準 HTML への変換）と extension の資源の解決口。M6f-5B で解析の前の変換 view.load(source, transform) と資源の解決口 ctx.resources() を用意した（MOD の画面が View になる M6f-7 で移す） | ClientTemplateManagerTest
 common.ExtensionInstaller | 1 | M6f-7 | host の View.Builder#extension（MOD の拡張 McHostElements は公開の口 extension で書いた〈M6f-5A〉。MOD の画面が View になる段でビューの拡張として入れ、global の文脈へ入れる内部の口を使わない） | McHostElementsTest
 common.FidelityDumpPage | 1 | M6f-7 | 削除: 比較のページはエンジンの道具。MOD の開発キットの書き出しから外し、エンジンの照合の手順（bench-crossengine）に残す | DevKitResourcesTest
-common.HostedViews | 7 | M6f-7 | 削除: MOD の画面のセッションを公開の View へ移す間の橋（M6f-7C。描画内容・画像・書体・段の時間のフック〔SessionPaint〕と、data-* の束縛・状態の店・サーバーの木の差し替え・動画の写し）。M6f-7D で拡張の renderer・behaviors・ui の Signals・web の DOM へ移して消す（SessionPaint が使う HostContent・HostTextures・ImageProvider・StageProfiler の 2 つ目のファイルも同時に消える） | SessionViewSmokeTest
-common.LocalEnvironment | 1 | M6f-7 | extension の services().provide（ホストの値を振る舞いへ渡す。ビューごと）。公開の口 services().provide は M6f-5A で用意した（MOD の画面が View になる M6f-7 で移す） | ClientFrameBoundaryTest
+common.HostedViews | 5 | M6f-7 | 削除: MOD の画面のセッションを公開の View へ移す間の橋（M6f-7C。描画内容・画像・書体・段の時間のフック〔SessionPaint〕と、data-* の束縛・状態の店・サーバーの木の差し替え・動画の写し）。M6f-7D で拡張の renderer・behaviors・ui の Signals・web の DOM へ移して消す（SessionPaint が使う HostContent・HostTextures・ImageProvider・StageProfiler の 2 つ目のファイルも同時に消える） | SessionViewSmokeTest
 common.ScrollState | 1 | M6f-7 | web の Element・Window のスクロール。サーバーの木の差し替え（ServerTreeAdoption）で保つ内部の状態で、セッションを View へ移す M6f-7 で消す | InteractionPipelineTest
 common.UiDocumentCompiler | 8 | M6f-7 | host の view.load(source, transform)（テンプレートを解析前に標準 HTML へ）と extension の振る舞い。M6f-5B で解析の前の変換 view.load(source, transform) を用意した（MOD の画面が View になる M6f-7 で移す） | StateStyleTest
-common.UiPubSub | 1 | M6f-7 | ui の signal・effect（ホストのデータを Signals で配る）。通信は MOD に残す。公開の口 ui.Signals は M6f-6A で用意した（UiPubSub は EngineView のセッションの文書へ写すので、MOD の画面が View になる M6f-7 で移す） | SessionContextCleanupTest
-common.UiStateStore | 1 | M6f-7 | ui の signal・computed・effect・batch（State の後継）。公開の口 ui.Signals は M6f-6A で用意した（UiStateStore は data-* の宣言の束縛で EngineView のセッションの文書を書き換えるので、MOD の画面が View になる M6f-7 で移す） | ReactiveStateStoreTest
 core.EngineContext | 5 | M6f-7 | host の BulixEngine.builder()（作業スレッド・総予算をエンジンが持ち、資源の解決をビューが持つ。M6f-2 で用意した。MOD は M6f-7 で移す）。McHostElements の installGlobal は MOD の起動が global の文脈へ語彙を入れる口（M6f-5A。画面が View になれば View.Builder#extension） | HeadlessClientStateSyncTest
 core.css.StyleSheet | 2 | M6f-7 | extension の styles().addUserSheet（user origin の既定 CSS）と標準の CSSOM。利用者の層の口 styles().addUserSheet は M6f-5A で用意した（MOD の画面が View になる M6f-7 で移す） | ClientTemplateManagerTest
 core.diag.PipelineStage | 3 | M6f-7 | inspect の段ごとの時間（Inspector.of(view).stages()。M6f-4C で口を用意し、計測器をビューごとにした） | MinecraftHostSurfaceEvictionTest
 core.diag.StageProfiler | 2 | M6f-7 | inspect の段ごとの時間（Inspector.of(view).profile・stages。M6f-4C でビューごとの実体にした。MOD は全ての面で 1 つを分け合う） | MinecraftHostSurfaceEvictionTest
-core.dom.Bindings | 5 | M6f-7 | extension の behaviors（data-* の振る舞い）と ui の Signals。振る舞いの口 behaviors は M6f-5A で用意した。Signals は M6f-6A で用意した（MOD の画面が View になる M6f-7 で移す） | ReactiveStateStoreTest
-core.dom.DeclarativeBindings | 1 | M6f-7 | extension の behaviors。振る舞いの口は M6f-5A で用意した（MOD の画面が View になる M6f-7 で移す） | ClientFrameBoundaryTest
+core.dom.Bindings | 2 | M6f-7 | extension の behaviors（data-* の振る舞い）と ui の Signals。振る舞いの口 behaviors は M6f-5A で用意した。Signals は M6f-6A で用意した（MOD の画面が View になる M6f-7 で移す） | ReactiveStateStoreTest
 core.dom.InteractionState | 1 | M6f-7 | host の FocusInfo・EditState（木の差し替えの前後で保つ状態）。公開の口は M6f-4B で用意した（view.input()・FocusInfo・EditState・HitResult の対話の種別）。MOD の画面は EngineView のセッションへ入力を渡すので、セッションを View へ移す M6f-7 で内部の型を手放す | InteractionPipelineTest
-core.dom.TemplateDeps | 1 | M6f-7 | ui の computed（依存は引数で渡す）。公開の口 ui.Signals#computed は M6f-6A で用意した（UiStateStore と同じく M6f-7 で移す） | ReactiveStateStoreTest
 core.dom.node.DomUtils | 4 | M6f-7 | web の Node・Element の操作（M6f-3A で済み）。サーバーのセッションが内部の木を組む口で、セッションを View へ移す M6f-7 で消す | DomMutationRecordTest
-core.dom.node.EventForwardDeclaration | 1 | M6f-7 | extension の behaviors と CustomEvent（サーバーへ送るイベントの宣言）。振る舞いの口は M6f-5A で用意した（MOD の画面が View になる M6f-7 で移す） | ServerArchitectureAndNetworkTest
 core.dom.node.HtmlDocument | 6 | M6f-7 | web の Document（M6f-3A で済み）。サーバーのセッションの内部の木。M6f-7 で消す | DomMutationRecordTest
 core.dom.node.HtmlElement | 1 | M6f-7 | web の Element（M6f-3A で済み）。サーバーのセッションの内部の木。M6f-7 で消す | HtmlNodeSerializerTest
-core.dom.node.HtmlNode | 19 | M6f-7 | web の Node・Element・Text（M6f-3A で済み。同じ節に同じ公開の型）。MOD のサーバー・束縛・HUD が論理のスレッドで内部の木を読み書きする。セッションを View へ移す M6f-7 で消す | DomMutationRecordTest
+core.dom.node.HtmlNode | 12 | M6f-7 | web の Node・Element・Text（M6f-3A で済み。同じ節に同じ公開の型）。MOD のサーバー・束縛・HUD が論理のスレッドで内部の木を読み書きする。セッションを View へ移す M6f-7 で消す | DomMutationRecordTest
 core.dom.node.HtmlText | 1 | M6f-7 | web の Text（M6f-3A で済み）。サーバーのセッションの内部の木。M6f-7 で消す | HtmlNodeSerializerTest
 core.dom.node.NodeBuild | 1 | M6f-7 | web の Document#createElement・ParentNode#append（M6f-3A で済み）。サーバーのセッションの内部の木。M6f-7 で消す | HtmlNodeSerializerTest
 core.dom.node.NodeType | 1 | M6f-7 | web の Node#getNodeType（M6f-3A で済み）。サーバーのセッションの直列化。M6f-7 で消す | HtmlNodeSerializerTest
-core.dom.node.Ownership | 5 | M6f-7 | host の View の文書の世代（M6f-2 の Window の世代。サーバーが持つ木を受ける側の寿命は MOD のセッションと M6f-7 で移す） | ServerOwnershipAndForwardingTest
 core.kernel.Clock | 3 | M6f-7 | host の時計（ビューごとに注入する単調な時計。View.Builder#manualTime）。MOD の取得の時刻は MOD の時計へ（OsVideoSource の口と一緒に M6f-7） | YtDlpProvisionerTest
 core.layout.LayoutTaskPool | 1 | M6f-7 | host の BulixEngine.builder().workerThreads（M6f-2 でエンジンが池を持つようにした。MOD のセッションをエンジンの上へ移す M6f-7 でプロセスの既定の池の設定ごと消す） | HeadlessClientStateSyncTest
 core.layout.model.IntrinsicSizeResolver | 1 | M6f-7 | extension の intrinsicSize（置換要素の固有の寸法）。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | VideoSizePublishThreadTest

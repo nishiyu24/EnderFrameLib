@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.client;
 
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.Ownership;
+import com.nishiyu.enderframelib.dom.Ownership;
 import io.github.bulixengine.common.ScrollState;
 
 import java.util.ArrayList;

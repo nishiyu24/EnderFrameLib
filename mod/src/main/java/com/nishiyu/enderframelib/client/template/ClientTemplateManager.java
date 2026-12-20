@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.client.template;
 import io.github.bulixengine.common.Document;
 import io.github.bulixengine.common.DocumentLoader;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
-import io.github.bulixengine.core.dom.node.Ownership;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -86,7 +85,6 @@ public final class ClientTemplateManager {
             htmlDoc = new HtmlDocument();
             htmlDoc.appendChild(doc.root);
         }
-        htmlDoc.setDefaultOwnership(Ownership.CLIENT);
 
         ParsedTemplate template = new ParsedTemplate(templateId, rawHtml, htmlDoc, doc.authorCss);
         CACHE.put(templateId, template);
@@ -138,7 +136,6 @@ public final class ClientTemplateManager {
             htmlDoc = new HtmlDocument();
             htmlDoc.appendChild(doc.root);
         }
-        htmlDoc.setDefaultOwnership(Ownership.CLIENT);
 
         return new ParsedTemplate(templateId, html, htmlDoc, doc.authorCss);
     }

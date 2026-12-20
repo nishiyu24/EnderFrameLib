@@ -1,8 +1,5 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.common.LocalEnvironment;
-import io.github.bulixengine.core.dom.Bindings;
-import io.github.bulixengine.core.dom.node.HtmlNode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
@@ -28,11 +25,11 @@ import java.util.regex.Pattern;
 public class ClientLocalEnvProvider {
 
 
+    /** 利用者が登録した変数（キーは {@code @} 無し）。M6f-7D でエンジンの文脈の欄から MOD へ移した（変数を解くのは MOD だけ）。 */
+    private static final Map<String, Supplier<String>> CUSTOM = new ConcurrentHashMap<>();
+
     static {
-        // 値を写すのは Minecraft のスレッド（全体の文脈）。この型を最初に触るのがセッションの論理のスレッド（ビューの文脈の中）でも、
-        // 取り出し口は全体の文脈へ入れる（M6f-7C で最初に触るスレッドが替わり、ビューの文脈へ入ってゲームの値が写らなかった）
-        io.github.bulixengine.core.EngineContext.runWith(io.github.bulixengine.core.EngineContext.global(),
-                () -> LocalEnvironment.useBaseSource(ClientLocalEnvProvider::captureMinecraftEnv));
+        // 画面の状態の束縛（エンジンの公開の状態）の翻訳の字句と属性はゲームの言語で訳す
         io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withI18nResolver(ClientLocalEnvProvider::translateKey));
         io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withI18nFormatter(ClientLocalEnvProvider::translateKey));
     }
@@ -65,15 +62,39 @@ public class ClientLocalEnvProvider {
      * @param supplier 変数の現在値を返すサプライヤ。null の場合は登録を無視する
      */
     public static void registerCustomVariable(String key, Supplier<String> supplier) {
-        io.github.bulixengine.core.EngineContext.runWith(io.github.bulixengine.core.EngineContext.global(),
-                () -> LocalEnvironment.registerCustomVariable(key, supplier)); // 全体の文脈へ（呼ぶスレッドに依らない）
+        if (key == null || supplier == null) return;
+        CUSTOM.put(key.startsWith("@") ? key.substring(1) : key, supplier);
     }
 
-    /** 今のテンプレート変数の値（全体の文脈の取り出し口から。Minecraft のスレッドで呼ぶ）。 */
+    /** 登録した変数を全て外す（試験用）。 */
+    public static void clearCustomVariables() {
+        CUSTOM.clear();
+    }
+
+    /** 今のテンプレート変数の値（キーは {@code @} 付き。Minecraft のスレッドで呼ぶ）。ゲームが無ければ言語 {@code en_us}・60 FPS。 */
     public static Map<String, String> captureCurrentEnv() {
-        @SuppressWarnings("unchecked") Map<String, String>[] out = new Map[1];
-        io.github.bulixengine.core.EngineContext.runWith(io.github.bulixengine.core.EngineContext.global(), () -> out[0] = LocalEnvironment.capture());
-        return out[0];
+        Map<String, String> env = new HashMap<>();
+        Map<String, String> base = null;
+        try {
+            base = captureMinecraftEnv();
+        } catch (RuntimeException | LinkageError ignored) {
+            // ゲームの外（試験）では既定値
+        }
+        if (base == null) {
+            env.put("@lang", "en_us");
+            env.put("@fps", "60");
+        } else {
+            env.putAll(base);
+        }
+        for (Map.Entry<String, Supplier<String>> e : CUSTOM.entrySet()) {
+            try {
+                String v = e.getValue().get();
+                env.put("@" + e.getKey(), v != null ? v : "");
+            } catch (RuntimeException ignored) {
+                // 利用者の変数が投げたら載せない
+            }
+        }
+        return Collections.unmodifiableMap(env);
     }
 
     /** Minecraft のクライアント状態から基本の変数を集める。Minecraft が無ければ null（既定値が使われる）。 */
@@ -137,50 +158,6 @@ public class ClientLocalEnvProvider {
         return env;
     }
 
-    public static boolean applyI18nAttributes(HtmlNode vNode) {
-        return Bindings.applyI18nAttributes(vNode);
-    }
-
     /** テンプレート変数を写し直す間隔の下限。 */
     static final long ENV_INTERVAL_MS = 100L;
-
-    /**
-     * セッションの文書のテンプレート変数を、Minecraft のスレッドが写した値（{@link SessionContext#env}）で書き直す（論理のスレッド。値が
-     * まだ届いていなければ何もしない。M3f-9b で Minecraft の状態を論理のスレッドで読まないようにした）。
-     */
-    public static void tickSessionLocalVariables(SessionContext session, HtmlNode root) {
-        Map<String, String> currentEnv = session.env();
-        if (root == null || currentEnv == null) return;
-        long now = session.nowMs(); // ゲームの時刻（wantsEnv と同じ時計。M6f-7C）
-        if (now - session.envLastUpdate() < ENV_INTERVAL_MS) return;
-        session.setEnvLastUpdate(now);
-        HtmlNode templateRoot = root, virtualRoot = root;
-
-        Set<String> usedKeys = session.envUsedKeys();
-        if (usedKeys == null) {
-            Set<String> keys = new java.util.HashSet<>();
-            Bindings.collectLocalVariableKeys(templateRoot, keys);
-            usedKeys = Collections.unmodifiableSet(keys);
-            session.setEnvUsedKeys(usedKeys);
-        }
-
-        Map<String, String> lastApplied = session.envApplied();
-        if (lastApplied != null) {
-            boolean anyChanged = false;
-            for (String key : usedKeys) {
-                if (!Objects.equals(lastApplied.get(key), currentEnv.get(key))) {
-                    anyChanged = true;
-                    break;
-                }
-            }
-            if (!anyChanged) {
-                return;
-            }
-        }
-
-        session.setEnvApplied(currentEnv);
-        if (Bindings.applyLocalVariables(templateRoot, virtualRoot, currentEnv)) {
-            session.view().requestFrame();
-        }
-    }
 }

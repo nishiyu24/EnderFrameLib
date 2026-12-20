@@ -46,7 +46,7 @@ public class ArchitectureTest {
     private static final int M2_MAX_FOCUS_STATE_OWNERS = 0;
     /** M3: ClientWebManager の public static メソッド（2026-10-20 時点: 8）。 */
     private static final int M3_MAX_CLIENT_WEB_MANAGER_PUBLIC_STATIC = 8;
-    /** M4: テンプレート・バインディングを解釈するクラス（MOD は持たない。:core の core/dom の 1 か所だけ）。 */
+    /** M4: テンプレート・バインディングを解釈するクラス（MOD の client は持たない。画面の状態は :core の View#state、MOD の宣言は MOD の dom パッケージ。M6f-7D）。 */
     private static final int M4_MAX_BINDING_INTERPRETERS = 0;
     /** M5: スタイル→ボックス→レイアウト→ディスプレイリストを組む場所（MOD は持たない。:core の V3Frame だけ）。 */
     private static final int M5_MAX_PIPELINE_BUILDERS = 0;
@@ -219,7 +219,8 @@ public class ArchitectureTest {
             }
         }
         assertAtMost("M4 テンプレート・バインディングの解釈（MOD の側）", M4_MAX_BINDING_INTERPRETERS, interpreters,
-                "解釈は :core の core/dom の 1 か所に寄せてください（STRUCTURE_PLAN S6）。");
+                "画面の状態の束縛はエンジンの公開の状態（View#state）、MOD の宣言（pub/sub・HUD・テンプレート変数）は MOD の dom パッケージの 1 か所"
+                        + "（M6f-7D）に寄せてください（STRUCTURE_PLAN S6）。");
     }
 
     @Test

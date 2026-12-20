@@ -1,5 +1,9 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.dom.DocumentActions;
+import com.nishiyu.enderframelib.dom.DocumentDragDrop;
+import com.nishiyu.enderframelib.dom.DropSink;
+import com.nishiyu.enderframelib.dom.ImageTitles;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import com.nishiyu.enderframelib.network.WebActionC2SPacket;
 import io.github.bulixengine.host.ElementHandle;
@@ -36,11 +40,11 @@ public final class SessionInput {
     }
 
     /**
-     * 画面が渡す受け皿（動作・値の変化・送信・ドラッグの始まり〈要素の id と見出し〉）。論理の側から呼ぶので、Minecraft のスレッドで動かす
-     * ものは呼ぶ側が包んで渡す。null の欄は使わない。
+     * 画面が渡す受け皿（動作・値の変化・送信・落とした結果〈{@link DocumentDragDrop}〉）。論理の側から呼ぶので、Minecraft のスレッドで
+     * 動かすものは呼ぶ側が包んで渡す。null の欄は使わない。
      */
     public record Gui(ActionCallback actions, BiConsumer<String, String> inputChanged, BiConsumer<String, String> inputSubmitted,
-                      BiConsumer<String, String> dragStarted) {
+                      DropSink dropped) {
         static final Gui NONE = new Gui(null, null, null, null);
     }
 
@@ -149,27 +153,37 @@ public final class SessionInput {
     // 文書から外へ出る動作（論理の側。ビューのフック）
     // ------------------------------------------------------------------
 
-    /** 文書を結んだ: 値の変化・送信・ドラッグの始まりを画面の受け皿へ渡し、場面のカメラの操作を付ける（論理の側）。 */
+    /**
+     * 文書を結んだ: 値の変化・送信・落とした結果を画面の受け皿へ渡し、動作名・転送・押した音（{@link DocumentActions}）とドラッグ＆ドロップ
+     * （{@link DocumentDragDrop}）と品物の画像の名前（{@link ImageTitles}）と場面のカメラの操作を付ける（論理の側）。
+     */
     void attach(io.github.bulixengine.web.Document doc) {
         if (doc == null) return;
         doc.addEventListener("input", this::valueChanged, true);
         doc.addEventListener("change", this::valueChanged, true);
         doc.addEventListener("keydown", this::submitted, true);
-        doc.addEventListener("pointerdown", this::dragStart, true);
-        scenes.attach(doc);
-    }
-
-    /** 左ボタンで {@code draggable="true"} の要素を押した: 画面のドラッグを始める（{@code WebDragDropController}）。 */
-    private void dragStart(Event e) {
-        Gui g = gui;
-        if (g.dragStarted() == null || !(e instanceof io.github.bulixengine.web.MouseEvent m) || m.getButton() != 0) return;
-        for (Object t = e.getTarget(); t instanceof Element el; t = el.getParentElement()) {
-            if ("true".equalsIgnoreCase(el.getAttribute("draggable"))) {
-                String text = el.getTextContent() != null ? el.getTextContent().trim() : "";
-                g.dragStarted().accept(el.getId(), text.isEmpty() ? el.getId() : text);
-                return;
+        DocumentActions.attach(doc, new DocumentActions.Sink() {
+            @Override
+            public void inlineAction(Element holder, String eventName, String action, String payload, int button) {
+                SessionInput.this.inlineAction(holder, eventName, action, payload, button);
             }
-        }
+
+            @Override
+            public void forward(Element holder, String eventName, String action, String payload) {
+                sendUiEvent(holder.getId(), eventName, action, payload);
+            }
+
+            @Override
+            public void pressed(Element element) {
+                ClientScreenInteractionManager.playElementSound(element);
+            }
+        }, () -> session.sync().defaultOwnership());
+        DocumentDragDrop.attach(doc, (dragged, target, action) -> {
+            DropSink sink = gui.dropped();
+            if (sink != null) sink.dropped(dragged, target, action);
+        });
+        ImageTitles.attach(doc, ItemNames::of);
+        scenes.attach(doc);
     }
 
     private void valueChanged(Event e) {
@@ -199,7 +213,7 @@ public final class SessionInput {
         return el.getAttribute("value") != null ? el.getAttribute("value") : "";
     }
 
-    /** インラインの動作名を持つ要素がイベントを受けた（論理の側。{@code HostedViews.Hooks#inlineAction}）。 */
+    /** インラインの動作名を持つ要素がイベントを受けた（論理の側。{@link DocumentActions}）。 */
     void inlineAction(Element target, String eventName, String action, String payload, int button) {
         Gui g = gui;
         if (g.actions() != null && isClick(eventName)) {

@@ -5,7 +5,7 @@ import com.nishiyu.enderframelib.api.state.UIState;
 import org.jetbrains.annotations.NotNull;
 import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.dom.node.DomUtils;
-import io.github.bulixengine.core.dom.node.EventForwardDeclaration;
+import com.nishiyu.enderframelib.dom.ForwardDeclarations;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -273,7 +273,7 @@ public class WebSession implements WebSessionHandle {
     private static final Set<String> VALUE_TAGS = Set.of("input", "textarea", "select", "option");
 
     private static void collectDeclarations(HtmlNode node, Set<String> actions, Set<String> inputs) {
-        actions.addAll(EventForwardDeclaration.declaredActionNames(node));
+        if (node instanceof io.github.bulixengine.web.Element el) actions.addAll(ForwardDeclarations.declaredActionNames(el));
         if (VALUE_TAGS.contains(node.tag.toLowerCase())) {
             inputs.add(node.key());
         }

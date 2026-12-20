@@ -7,16 +7,16 @@ api/EnderFrameClientAPI.java#INSTANCE | HOST_CONFIG | クライアントの公�
 api/config/EnderConfigManager.java#CONFIGS | PROCESS_RESOURCE | 登録された設定ファイルの目録（MOD・アプリが起動のときに登録する、プロセスに 1 つの設定ファイルの写し）
 api/config/EnderConfigManager.java#configDirProvider | HOST_CONFIG | 設定ファイルの置き場。ホストが起動のときに決める
 api/config/EnderConfigManager.java#resourceResolver | HOST_CONFIG | 設定の画面のテンプレートを引く口。ホストが起動のときに 1 回書く
+client/ClientLocalEnvProvider.java#CUSTOM | HOST_CONFIG | ほかの MOD が登録したテンプレート変数（{{@key}}）の供給元（M6f-7D でエンジンの文脈の欄から MOD へ移した）
 client/ClientLogicThreads.java#executor | HOST_CONFIG | セッションの論理のスレッドを動かす実行器（起動で 1 度選ぶ。M3f-9b）
 client/ClientLogicThreads.java#game | HOST_CONFIG | 論理の側から Minecraft に触る仕事を Minecraft のスレッドへ渡す実行器（起動で 1 度選ぶ。M3f-9b）
+client/ClientPubSubManager.java#CACHE | CLIENT_STATE | サーバーが配るチャンネルの値の写し（クライアントに 1 つ。M6f-7D でエンジンの UiPubSub から移した）
 client/ClientPubSubManager.java#subscriptionSender | HOST_CONFIG | 購読の要求を送る口（テストが差し替える）
 client/ClientScheduler.java#NEXT | CLIENT_STATE | 利用者の API に返す時計の番号の通し番号（MOD に 1 つ）
 client/ClientScreenInteractionManager.java#GLOBAL_EVENT_CALLBACKS | HOST_CONFIG | ほかの MOD が登録したイベントの受け手
 client/ClientScreenInteractionManager.java#SESSION_EVENT_CALLBACKS | CLIENT_STATE | セッションごとのイベントの受け手の登録簿（セッションの ID が鍵）
-client/ClientScreenInteractionManager.java#enableDefaultUiSounds | HOST_CONFIG | 設定（既定の UI の音）
 client/ClientScreenInteractionManager.java#itemRangeValidator | HOST_CONFIG | 差し込み口（手に持った面の届く範囲の判定）
 client/ClientScreenInteractionManager.java#itemSessionIdExtractor | HOST_CONFIG | 差し込み口（アイテムからセッションの ID を引く）
-client/ClientScreenInteractionManager.java#mutateDomOnHover | HOST_CONFIG | 設定（ホバーで DOM に印を書くか）
 client/ClientScreenInteractionManager.java#serverActionSender | HOST_CONFIG | パケットを送る口（テストが差し替える）
 client/ClientScreenInteractionManager.java#uiActionSender | HOST_CONFIG | パケットを送る口（テストが差し替える）
 client/ClientViews.java#engine | PROCESS_RESOURCE | MOD のセッションのビューを作るエンジン（MOD に 1 つ。作業スレッド・総予算を持つ。M6f-7C）
@@ -87,6 +87,7 @@ content/EnderFrameContent.java#DISPLAY_BLOCK | GAME_REGISTRY | NeoForge に登�
 content/EnderFrameContent.java#DISPLAY_BLOCK_ENTITY | GAME_REGISTRY | NeoForge に登録したブロックエンティティの型
 content/EnderFrameContent.java#DISPLAY_BLOCK_ITEM | GAME_REGISTRY | NeoForge に登録したアイテム
 content/EnderFrameContent.java#DISPLAY_ROD | GAME_REGISTRY | NeoForge に登録したアイテム
+dom/TemplateText.java#NO_I18N | IMMUTABLE_TABLE | 訳さない翻訳（キーをそのまま返す不変の関数）
 gametest/WebScreenGameTest.java#BLOCK | TEST_SUPPORT | ゲーム内テストのブロック
 gametest/WebScreenGameTest.java#BLOCK_ENTITY | TEST_SUPPORT | ゲーム内テストのブロックエンティティの型
 gametest/WebScreenGameTest.java#ITEM | TEST_SUPPORT | ゲーム内テストのアイテム

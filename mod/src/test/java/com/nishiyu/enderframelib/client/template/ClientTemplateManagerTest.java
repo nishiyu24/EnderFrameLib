@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.client.template;
 import io.github.bulixengine.common.Document;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.Ownership;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -88,7 +87,7 @@ public class ClientTemplateManagerTest {
     }
 
     @Test
-    @DisplayName("クローンされた DOM がクライアント所有権（Ownership.CLIENT）を持つことを検証")
+    @DisplayName("クローンされた DOM は所有者の印を持たない（所有者は読み込んだセッションが決める。M6f-7D）")
     void testCloneDocumentClientOwnership() {
         String html = """
                 <div id="container">
@@ -101,16 +100,14 @@ public class ClientTemplateManagerTest {
         HtmlDocument doc = template.cloneDocument();
 
         assertNotNull(doc);
-        assertEquals(Ownership.CLIENT, doc.ownership());
-        assertEquals("client", doc.getAttribute("data-owner"));
+        assertNull(doc.getAttribute("data-owner"), "所有者の既定はセッションの側（SessionContext#loadTemplateDocument）");
 
         HtmlNode container = doc.getElementById("container");
         assertNotNull(container);
-        assertEquals(Ownership.CLIENT, container.ownership());
 
         HtmlNode btn = doc.getElementById("btn");
         assertNotNull(btn);
-        assertEquals(Ownership.CLIENT, btn.ownership());
+        assertEquals("Click me", btn.getTextContent());
     }
 
     @Test

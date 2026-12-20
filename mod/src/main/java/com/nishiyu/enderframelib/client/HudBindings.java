@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.web.Element;
 
 import java.util.List;
 
@@ -27,11 +27,11 @@ public final class HudBindings {
     }
 
     /** セッションに HUD テンプレートを結ぶ。 */
-    static void bindHud(SessionContext session, String containerId, String origDisplay, HtmlNode templateRoot, List<String> requireNbt) {
+    static void bindHud(SessionContext session, Element container, String origDisplay, List<String> requireNbt) {
         HudTemplateConfig config = new HudTemplateConfig();
-        config.containerId = containerId;
+        config.container = container;
         config.origDisplay = origDisplay;
-        config.templateRoot = templateRoot.cloneNode(true); // 器は写すたびに子を入れ替えるので、結んだ時の中身を写しで持つ
+        config.templateRoot = (Element) container.cloneNode(true); // 器は写すたびに子を入れ替えるので、結んだ時の中身を写しで持つ
         config.requireNbt.addAll(requireNbt);
         session.setHudConfig(config);
         session.setLastHudData(null);
@@ -39,13 +39,13 @@ public final class HudBindings {
     }
 
     /** セッションに追跡表示を結ぶ。 */
-    static void bindTracker(SessionContext session, HtmlNode templateNode, double radius, double yOffset, String targetType, List<String> requireNbt) {
+    static void bindTracker(SessionContext session, Element templateNode, double radius, double yOffset, String targetType, List<String> requireNbt) {
         TrackerTemplateConfig config = new TrackerTemplateConfig();
         config.radius = radius;
         config.yOffset = yOffset;
         config.targetType = targetType;
         config.requireNbt.addAll(requireNbt);
-        session.setTrackerEntry(new TrackerEntry(config, templateNode));
+        session.setTrackerEntry(new TrackerEntry(config, (Element) templateNode.cloneNode(true)));
         requestSubscriptionSync();
     }
 }

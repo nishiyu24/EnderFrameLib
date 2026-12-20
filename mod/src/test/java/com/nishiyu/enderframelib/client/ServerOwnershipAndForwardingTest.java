@@ -5,7 +5,7 @@ import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Event;
 import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.Ownership;
+import com.nishiyu.enderframelib.dom.Ownership;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import com.nishiyu.enderframelib.network.DomMutationRecord;
@@ -106,12 +106,12 @@ public class ServerOwnershipAndForwardingTest {
     @DisplayName("サーバーと同期した文書の既定はサーバー所有、クライアントだけで開いた文書の既定はクライアント所有")
     void documentDefaultOwnershipFollowsWhoDrivesTheSession() {
         loadClientDocument("<p id=\"mine\">x</p>");
-        assertEquals(Ownership.CLIENT, node("mine").ownership());
+        assertEquals(Ownership.CLIENT, Ownership.of(node("mine"), ClientWebManager.getOrCreateSession(SESSION).sync().defaultOwnership()));
 
         ClientWebManager.clearSession(SESSION);
         syncServerDocument("<p id=\"theirs\">x</p>");
         assertTrue(ClientWebManager.getOrCreateSession(SESSION).sync().isServerManaged());
-        assertEquals(Ownership.SERVER, node("theirs").ownership());
+        assertEquals(Ownership.SERVER, Ownership.of(node("theirs"), ClientWebManager.getOrCreateSession(SESSION).sync().defaultOwnership()));
     }
 
     @Test

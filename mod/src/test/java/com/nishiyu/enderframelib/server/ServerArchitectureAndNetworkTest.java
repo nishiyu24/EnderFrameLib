@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -101,15 +100,13 @@ public class ServerArchitectureAndNetworkTest {
     }
 
     @Test
-    @DisplayName("ar_sync チャンネルは ClientPubSubManager のチャンネルリスナー経由で受信される（S11）")
+    @DisplayName("ar_sync チャンネルの値は ClientPubSubManager の写しに入る（S11。描画の側へはパケットの受け口が直に渡す。M6f-7D）")
     void testArSyncThroughClientPubSubManager() {
-        AtomicReference<Map<String, Object>> received = new AtomicReference<>();
-        ClientPubSubManager.addChannelListener("ar_sync", received::set);
-
         Map<String, Object> diff = Map.of("target", Map.of("name", "Zombie"));
-        ClientPubSubManager.onReceiveUpdate("ar_sync", false, diff);
+        ClientPubSubManager.onReceiveUpdate(ClientPubSubManager.AR_SYNC, false, diff);
 
-        assertNotNull(received.get(), "ar_sync リスナーに更新が届くこと");
-        assertEquals("Zombie", ((Map<?, ?>) received.get().get("target")).get("name"));
+        Object target = ClientPubSubManager.getChannelData("ar_sync").get("target");
+        assertNotNull(target, "ar_sync の値が写しに入ること");
+        assertEquals("Zombie", ((Map<?, ?>) target).get("name"));
     }
 }

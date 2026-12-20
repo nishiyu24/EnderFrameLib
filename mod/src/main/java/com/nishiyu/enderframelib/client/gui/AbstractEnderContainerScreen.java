@@ -121,7 +121,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         this.templateId = templateId;
         this.sessionId = instanceId;
         this.state = ClientWebManager.getOrCreateSession(instanceId).stateStore();
-        this.uiSupport = new EnderScreenDelegate(instanceId, state);
+        this.uiSupport = new EnderScreenDelegate(instanceId, state, this::onWebDrop);
         if (virtualWidth <= 0 || virtualHeight <= 0) {
             this.fullscreenResponsive = true;
             this.virtualWidth = 854;
@@ -505,7 +505,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        this.uiSupport.handleMouseReleased(toWebX(mouseX), toWebY(mouseY), button, this::onWebDrop);
+        this.uiSupport.handleMouseReleased(toWebX(mouseX), toWebY(mouseY), button);
         return super.mouseReleased(toSlotSpaceX(mouseX), toSlotSpaceY(mouseY), button);
     }
 

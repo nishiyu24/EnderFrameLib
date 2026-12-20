@@ -56,7 +56,18 @@ class HudTemplateTest {
         assertTrue(shown.contains("Held: Stone"), shown);
         assertFalse(shown.contains("{{@"), "変数は全て置き換わる: " + shown);
 
-        // 2 回目以降の値の更新は 7D（テンプレート変数を表示の木と同じ節に写すので、1 回目で原文が消える。7C より前からの穴）
+        // 2 回目以降も値を写す（M6f-7D で穴②を直した。以前は表示の木そのものを雛形として書き換え、1 回目で原文が消えた）
+        s.requestTick(1_400, env("30"));
+        SessionTesting.step(s);
+        shown = text(s);
+        assertTrue(shown.contains("30 FPS"), "2 回目の値: " + shown);
+        assertFalse(shown.contains("60 FPS"), shown);
+        s.requestTick(1_450, env("15"));
+        SessionTesting.step(s);
+        assertTrue(text(s).contains("30 FPS"), "写す間隔（100 ms）より短ければ写さない: " + text(s));
+        s.requestTick(1_600, env("15"));
+        SessionTesting.step(s);
+        assertTrue(text(s).contains("15 FPS"), text(s));
     }
 
     @Test
@@ -85,7 +96,7 @@ class HudTemplateTest {
             assertEquals("42", ClientLocalEnvProvider.captureCurrentEnv().get("@hud_test_mana"));
             assertEquals("42", inView[0].get("@hud_test_mana"), "どのスレッド・文脈から写しても全体の文脈の値");
         } finally {
-            io.github.bulixengine.common.LocalEnvironment.clearCustomVariables();
+            ClientLocalEnvProvider.clearCustomVariables();
         }
     }
 
