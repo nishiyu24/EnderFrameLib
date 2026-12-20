@@ -213,7 +213,7 @@ class ModHealthRatchetTest {
             "io\\.github\\.bulixengine\\.((?:core|common)(?:\\.[a-z]\\w*)*)\\.(?:([A-Z]\\w*)|\\*)");
 
     /** 台帳の「段」の欄に書ける値（計画書 PUBLIC_API_DESIGN の M6f-1 の後で移す段。:core の PublicFaces#STAGES のうち済んでいない段）。 */
-    static final Set<String> STAGES = Set.of("M6f-6", "M6f-7"); // M6f-2・M6f-3A・M6f-4A・M6f-4B・M6f-4C・M6f-5A・M6f-5B・M6f-5C は済んだ（残る内部の参照は後の段の行）
+    static final Set<String> STAGES = Set.of("M6f-6B", "M6f-7"); // M6f-2・M6f-3A・M6f-4A・M6f-4B・M6f-4C・M6f-5A・M6f-5B・M6f-5C・M6f-6A は済んだ（残る内部の参照は後の段の行）
 
     /** 利用例の試験の置き場（MOD の試験と、ゲームの中で回す GameTest）。 */
     private static final List<Path> USAGE_TEST_ROOTS = List.of(MOD_TEST, MOD_TREE.resolve("gametest"));
@@ -281,7 +281,7 @@ class ModHealthRatchetTest {
     /** 1 行の段・移行先・利用例の試験の誤り（{@code v} は数・段・移行先・試験。{@code files} は型を使う MOD のファイル）。 */
     static List<String> rowProblems(String key, String[] v, Set<String> files, Map<String, String> mainSources, Map<String, String> tests) {
         List<String> bad = new ArrayList<>();
-        if (!STAGES.contains(v[1])) bad.add("段が無い（M6f-6〜7）: " + key + " → " + v[1]);
+        if (!STAGES.contains(v[1])) bad.add("段が無い（M6f-6B〜7）: " + key + " → " + v[1]);
         if (v[2].isBlank() || v[2].equals("PENDING")) bad.add("移行先か削除の理由が無い: " + key);
         else if (v[2].startsWith("削除") && !v[2].startsWith("削除:")) bad.add("削除は「削除: 理由」と書く: " + key);
         String test = tests.get(v[3]);
@@ -341,7 +341,7 @@ class ModHealthRatchetTest {
             assertTrue(!ENGINE_PATH.matcher(s).find(), "道でないものは拾わない: " + s);
         }
         Matcher m = ENGINE_INTERNAL.matcher("import io.github.bulixengine.core.paint.SceneHit; import io.github.bulixengine.core.text.*;"
-                + " io.github.bulixengine.common.EngineView.of(); io.github.bulixengine.api.ui.UI x;");
+                + " io.github.bulixengine.common.EngineView.of(); io.github.bulixengine.ui.UI x;");
         List<String> keys = new ArrayList<>();
         while (m.find()) keys.add(m.group(1) + "." + (m.group(2) == null ? "*" : m.group(2)));
         assertEquals(List.of("core.paint.SceneHit", "core.text.*", "common.EngineView"), keys, "内部の型と * を拾い、公開 API は拾わない");
