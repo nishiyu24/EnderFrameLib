@@ -32,6 +32,19 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+// 開発の起動（runClient ほか。下の mods の束）だけに載せる見本の入口（/bulix_demo。:core の見本〈core/demo〉をゲームの中で開く）。
+// MOD の JAR は main の出力だけを取り込むので、ここと :core の見本は配布物に入らない
+sourceSets {
+    devDemo {
+        compileClasspath += sourceSets.main.output + project(':core').sourceSets.demo.output
+        runtimeClasspath += sourceSets.main.output + project(':core').sourceSets.demo.output
+    }
+}
+configurations {
+    devDemoCompileClasspath.extendsFrom compileClasspath
+    devDemoRuntimeClasspath.extendsFrom runtimeClasspath
+}
+
 neoForge {
     version = project.neo_version
 
@@ -101,6 +114,9 @@ neoForge {
             sourceSet(project(':core').sourceSets.main)
             sourceSet(project(':core-gl').sourceSets.main)
             sourceSet(project(':core-lwjgl').sourceSets.main)
+            // 開発の起動だけの見本（上の devDemo。JAR には入らない）
+            sourceSet(sourceSets.devDemo)
+            sourceSet(project(':core').sourceSets.demo)
         }
     }
 }

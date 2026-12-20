@@ -248,6 +248,12 @@ public final class SessionContext {
      */
     boolean bind(String html, int w, int h, boolean forceReload, boolean existed) {
         if (existed) sync.markExplicitSize();
+        if (!forceReload && existed && html != null && html.equals(localHtml) && !sync.isServerManaged()) {
+            // 同じ頁をもう読んでいる（クライアント API の open の後に画面の init が結ぶ）: 読み直すと Java でつないだリスナーと DOM の状態が消える
+            requestResize(w, h);
+            view.requestFrame();
+            return true;
+        }
         if (!forceReload && existed && sync.isServerManaged() && document() != null) {
             requestResize(w, h);
             view.requestFrame();
@@ -274,10 +280,13 @@ public final class SessionContext {
 
     /** MOD が文書を入れた（読み込み・テンプレート・サーバーの木）。閉じるまで戻さない（文書の差し替えでも入れた後の状態のまま）。 */
     void documentLoaded() {
+        localHtml = null;
         documentLoaded = true;
     }
 
     private volatile boolean documentLoaded;
+    /** {@link #loadLocalHtml} で今の文書にした HTML（同じ頁での結び直しを読み直さないため。他の経路で文書を替えたら null）。 */
+    private String localHtml;
 
     /** 公開の DOM の文書（論理の側）。 */
     public io.github.bulixengine.web.Document dom() {
@@ -422,6 +431,7 @@ public final class SessionContext {
         sync.markExplicitSize();
         requestResize(width, height);
         documentLoaded = true;
+        localHtml = html;
         view.load(html);
     }
 
@@ -436,6 +446,7 @@ public final class SessionContext {
         sync.setHeadlessState(true);
         if (width > 0 && height > 0) requestResize(width, height);
         documentLoaded = true;
+        localHtml = null;
         HostedViews.loadTemplateDocument(view, parsedDoc, width, height);
         sync.useClientOwnership(); // テンプレートの文書はクライアントが正
     }

@@ -13,11 +13,16 @@ import io.github.bulixengine.host.HostInput;
 import io.github.bulixengine.host.InputResult;
 import io.github.bulixengine.host.MouseButton;
 import io.github.bulixengine.platform.window.Clipboard;
+import io.github.bulixengine.platform.window.DragData;
+import io.github.bulixengine.platform.window.DragFile;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Event;
 import io.github.bulixengine.web.KeyboardEvent;
 import net.minecraft.nbt.CompoundTag;
 
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
@@ -120,6 +125,22 @@ public final class SessionInput {
     }
 
     /** IME の変換の始まり・途中・確定。 */
+    /**
+     * OS から窓へ落としたファイル（Minecraft の窓は GLFW なので、落とした時の知らせ {@code Screen#onFilesDrop} だけが来る）。
+     * 落とした点で {@code dragenter} → {@code dragover} → {@code drop} を続けて渡す（受け手が受けなければエンジンが {@code dragleave} にする。
+     * 中身は {@code drop} で初めて読む。M6f-3G の GLFW と同じ形）。
+     */
+    public void dropFiles(double x, double y, List<Path> paths) {
+        if (paths.isEmpty()) return;
+        List<DragFile> files = new ArrayList<>();
+        for (Path p : paths) files.add(DragFile.ofPath(p));
+        DragData data = DragData.ofFiles(files);
+        session.dispatch(HostInput.pointerMove(x, y), () -> InputResult.IGNORED);
+        session.dispatch(HostInput.dragEnter(x, y, 0, data), () -> InputResult.IGNORED);
+        session.dispatch(HostInput.dragOver(x, y, 0, data), () -> InputResult.IGNORED);
+        session.dispatch(HostInput.dragDrop(x, y, 0, data), () -> InputResult.IGNORED);
+    }
+
     public void compositionStart() {
         session.dispatch(new HostInput.CompositionStart(), () -> InputResult.IGNORED);
     }

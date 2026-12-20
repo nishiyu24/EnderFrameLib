@@ -103,6 +103,20 @@ public class EnderScreenDelegate {
         return "";
     }
 
+    /** OS から画面へ落としたファイル（{@code Screen#onFilesDrop}。位置は Web の座標）。 */
+    public void dropFiles(double webX, double webY, java.util.List<java.nio.file.Path> paths) {
+        session().input().dropFiles(webX, webY, paths);
+    }
+
+    /** 今のマウスの位置（GUI の座標）を Web の座標にする（{@code onFilesDrop} は位置を持たない）。 */
+    public double[] mouseInWeb() {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        var w = mc.getWindow();
+        double gx = mc.mouseHandler.xpos() * w.getGuiScaledWidth() / Math.max(1, w.getScreenWidth());
+        double gy = mc.mouseHandler.ypos() * w.getGuiScaledHeight() / Math.max(1, w.getScreenHeight());
+        return new double[] {toWebX(gx), toWebY(gy)};
+    }
+
     public int getVirtualWidth() { return viewport.virtualWidth(); }
     public int getVirtualHeight() { return viewport.virtualHeight(); }
     public float getGuiScaleFactor() { return viewport.guiScaleFactor(); }

@@ -256,6 +256,13 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
         this.offsetY = this.uiSupport.getOffsetY();
     }
 
+    /** OS から窓へ落としたファイルを、今のマウスの位置で頁のドラッグ＆ドロップへ渡す（M6f-3G。GLFW は落とした時の知らせだけ）。 */
+    @Override
+    public void onFilesDrop(java.util.List<java.nio.file.Path> paths) {
+        double[] at = this.uiSupport.mouseInWeb();
+        this.uiSupport.dropFiles(at[0], at[1], paths);
+    }
+
     protected double toWebX(double mouseX) {
         return this.uiSupport.toWebX(mouseX);
     }
