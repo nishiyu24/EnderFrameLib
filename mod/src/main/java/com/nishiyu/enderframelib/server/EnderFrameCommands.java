@@ -57,8 +57,9 @@ public class EnderFrameCommands {
     /** {@code /ef screen place} が並べるブロック、{@code /ef item give} が渡すアイテム（本番ビルドでも登録される）。 */
     static final ResourceLocation SCREEN_BLOCK_ID = ContentIds.DISPLAY_BLOCK;
     static final ResourceLocation SCREEN_ITEM_ID = ContentIds.BLANK_ITEM;
+    /** {@code /ef screen place}・{@code /ef item give} で UI を省いたときに映すサイト（本番にもある見本の頁）。 */
     static final ResourceLocation DEFAULT_SURFACE_UI =
-            ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "surface_test");
+            ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "showcase");
 
     /**
      * コマンド実行権限の判定: マルチ・シングル問わず管理者権限（OP レベル 2 以上）が必須。

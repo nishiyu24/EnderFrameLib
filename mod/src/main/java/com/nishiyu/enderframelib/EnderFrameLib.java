@@ -76,15 +76,6 @@ public class EnderFrameLib {
             com.nishiyu.enderframelib.client.content.EnderFrameContentClient.init(modEventBus);
         }
 
-        // 7. 開発用の surface_test ブロック／アイテムは開発環境（runClient / runServer / runGameTestServer）でのみ登録する。
-        //    配布ビルドには登録されない（EnderFrameCommands は未登録を許容する）。
-        if (!FMLEnvironment.production) {
-            if (FMLEnvironment.dist.isClient()) {
-                com.nishiyu.enderframelib.gametest.WebScreenGameTest.SurfaceDevHarnessClient.init(modEventBus);
-            }
-            com.nishiyu.enderframelib.gametest.WebScreenGameTest.SurfaceDevHarness.init(modEventBus);
-        }
-
         LOGGER.info("EnderFrameLib Initialized.");
     }
 

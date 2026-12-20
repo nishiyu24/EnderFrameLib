@@ -83,7 +83,10 @@ public final class SessionContext {
         // ストアを先に作る: ビューは作る途中で空の文書を入れ、その前の文書の片付け（{@link #onClose}）を呼ぶ
         this.stateStore = new ReactiveStateStore(sessionId, this::view, this::onLogic);
         this.view = ClientViews.create(DEFAULT_W, DEFAULT_H, 1f,
-                b -> b.extension(new McHostElements()).extension(HostedViews.extension(new Hooks())));
+                b -> {
+                    b.extension(new McHostElements()).extension(HostedViews.extension(new Hooks()));
+                    for (SessionExtensions p : SessionExtensions.provided()) b.extension(p.extension(sessionId)); // 開発の起動の試験用サイト
+                });
         this.input = new SessionInput(this);
     }
 

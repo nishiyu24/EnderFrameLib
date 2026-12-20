@@ -32,17 +32,30 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-// 開発の起動（runClient ほか。下の mods の束）だけに載せる見本の入口（/bulix_demo。:core の見本〈core/demo〉をゲームの中で開く）。
-// MOD の JAR は main の出力だけを取り込むので、ここと :core の見本は配布物に入らない
+// 開発の起動（runClient・runGameTestServer ほか。下の mods の束）だけに載せる試験用サイト（mod/docs/TEST_SPEC_DRAG_DROP.md）。
+// 頁はエンジンの見本（core/demo）を写し、振る舞いは見本のクラスをそのまま使う（MOD へ写さない）。MOD の JAR は main の出力だけを
+// 取り込むので、ここと :core の見本は配布物に入らない（提供元が無いので、配布物のセッションには何も足されない）
 sourceSets {
-    devDemo {
+    devTest {
         compileClasspath += sourceSets.main.output + project(':core').sourceSets.demo.output
         runtimeClasspath += sourceSets.main.output + project(':core').sourceSets.demo.output
     }
 }
 configurations {
-    devDemoCompileClasspath.extendsFrom compileClasspath
-    devDemoRuntimeClasspath.extendsFrom runtimeClasspath
+    devTestCompileClasspath.extendsFrom compileClasspath
+    devTestRuntimeClasspath.extendsFrom runtimeClasspath
+}
+// 試験用サイトの頁: ブロックの見本の頁を enderframelib:blocks_test として写す（写しをリポジトリに置かない）
+tasks.named('processDevTestResources', ProcessResources) {
+    from(project(':core').file('demo/resources/blocks/blocks.html')) {
+        into 'data/enderframelib/enderframe_ui'
+        rename { 'blocks_test.html' }
+    }
+}
+dependencies {
+    // 試験用サイトの振る舞いを MOD のセッションで確かめる（BlocksTestSiteTest）
+    testImplementation files(sourceSets.devTest.output)
+    testImplementation files(rootProject.project(':core').sourceSets.demo.output)
 }
 
 neoForge {
@@ -114,8 +127,8 @@ neoForge {
             sourceSet(project(':core').sourceSets.main)
             sourceSet(project(':core-gl').sourceSets.main)
             sourceSet(project(':core-lwjgl').sourceSets.main)
-            // 開発の起動だけの見本（上の devDemo。JAR には入らない）
-            sourceSet(sourceSets.devDemo)
+            // 開発の起動だけの試験用サイト（上の devTest。JAR には入らない）
+            sourceSet(sourceSets.devTest)
             sourceSet(project(':core').sourceSets.demo)
         }
     }

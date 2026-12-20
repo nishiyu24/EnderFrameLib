@@ -59,7 +59,7 @@ Guides (English):
 Reference and in-game test specifications (Japanese):
 
 - [docs/COMMAND_GUIDE.md](docs/COMMAND_GUIDE.md) — all `/enderframe` (`/ef`) commands and datapack integration
-- [docs/TEST_SPEC_SURFACE.md](docs/TEST_SPEC_SURFACE.md) — web screens on block / item surfaces
+- [docs/TEST_SPEC_DRAG_DROP.md](docs/TEST_SPEC_DRAG_DROP.md) — drag and drop on screens, display blocks and floating screens (dev-run test site)
 - [docs/TEST_SPEC_BLOCKS_ITEMS.md](docs/TEST_SPEC_BLOCKS_ITEMS.md) — block and item rendering
 - [docs/TEST_SPEC_MEDIA.md](docs/TEST_SPEC_MEDIA.md) — video, audio and images
 

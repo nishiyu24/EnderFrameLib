@@ -13,7 +13,6 @@ EnderFrameLib の全機能をゲーム内コマンドやデータパック（`.m
 | :--- | :--- |
 | **必要な権限レベル** | **OP レベル 2 以上**（マルチサーバーでは管理者権限、シングルではチート許可、またはデータパック関数・コマンドブロック実行） |
 | **ゲームモード** | ゲームモードによる制限はありません。OP レベル 2 以上であれば、サバイバルでも `/ef`（`/enderframe`）を実行できます |
-| **スクリーンブロック保護** | `enderframelib:surface_test_block` は岩盤同等の強度（サバイバルで破壊不可・ドロップなし）を持ち、サバイバルモードでは手持ちからの直接設置も拒否されます |
 
 ---
 
@@ -179,13 +178,13 @@ EnderFrameLib の全機能をゲーム内コマンドやデータパック（`.m
 
 ### 3.5 手持ちアイテムスクリーン（`item`）
 
-手持ちのタブレットアイテム（`enderframelib:surface_test_item`）やバニラの地図（`minecraft:filled_map`）の表面にリアルタイム UI を描画します。
+手持ちの空アイテム（`enderframelib:blank_item`）の表面にリアルタイム UI を描画します。ほかのアイテムやバニラの地図（`minecraft:filled_map`）の表面に描くには、そのアイテムを使う MOD がクライアントで `Surfaces.item`・`Surfaces.map` を登録します（EnderFrameLib 自身は地図を登録しません）。
 
 ```mcfunction
-# 1. UI がバインドされたスクリーンタブレットを対象に付与（すべて省略時は @s にデフォルトUIを付与）
+# 1. UI がバインドされた空アイテムを対象に付与（すべて省略時は @s に既定の UI〈enderframelib:showcase〉を付与）
 /ef item give [<targets> [<ui_id> [<px_w> <px_h> [<session_id>]]]]
 
-# 2. 対象プレイヤーがメインハンドに持っているアイテム（または地図）に UI をバインド
+# 2. 対象プレイヤーがメインハンドに持っているアイテム（面を登録したアイテム）に UI をバインド
 /ef item bind <ui_id> [<targets> [<px_w> <px_h> [<session_id>]]]
 
 # 3. メインハンドのアイテムに既存セッションIDをバインド
@@ -194,10 +193,10 @@ EnderFrameLib の全機能をゲーム内コマンドやデータパック（`.m
 
 **使用例:**
 ```mcfunction
-# プレイヤーにレーダーUI付きのタブレットを配布
+# プレイヤーにレーダーUI付きの空アイテムを配布
 /ef item give @a mypack:radar 512 384 shared_radar
 
-# 手に持っている地図にセッションをバインド
+# 手に持っているアイテムにセッションをバインド
 /ef item session shared_radar @s
 ```
 

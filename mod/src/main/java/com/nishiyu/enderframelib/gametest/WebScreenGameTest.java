@@ -26,6 +26,7 @@ import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import com.nishiyu.enderframelib.network.StateNbtConverter;
 import com.nishiyu.enderframelib.server.EnderFrameCommands;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
+import com.nishiyu.enderframelib.server.WebSessionManager;
 import com.nishiyu.enderframelib.server.state.UIStateImpl;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import io.netty.buffer.Unpooled;
@@ -121,6 +122,7 @@ public final class WebScreenGameTest {
     private static final String BATCH_HEADLESS = "enderframe_headless";
     private static final String BATCH_HEADLESS_REPLACE = "enderframe_headless_replace";
     private static final String BATCH_SURFACE = "enderframe_surface";
+    private static final String BATCH_ROD = "enderframe_rod";
 
     /** 実機確認用のテンプレート（{@code assets/enderframelib/enderframe_ui/state_test.html}）。 */
     private static final String STATE_TEMPLATE = "enderframelib:state_test";
@@ -362,8 +364,8 @@ public final class WebScreenGameTest {
      */
     @GameTest(template = TEMPLATE, batch = BATCH_SURFACE, timeoutTicks = 100)
     public static void screenBlocksFormRectangleAndSplitOnBreak(GameTestHelper helper) {
-        Block block = SurfaceDevHarness.BLOCK;
-        if (block == null) helper.fail("テスト用のスクリーンブロックが登録されていません");
+        Block block = com.nishiyu.enderframelib.content.EnderFrameContent.DISPLAY_BLOCK; // 本番のディスプレイブロック
+        if (block == null) helper.fail("ディスプレイブロックが登録されていません");
 
         Direction facing = Direction.SOUTH;
         Direction right = facing.getCounterClockWise();
@@ -435,12 +437,12 @@ public final class WebScreenGameTest {
 
         var commands = helper.getLevel().getServer().getCommands();
         String posArgs = absoluteOrigin.getX() + " " + absoluteOrigin.getY() + " " + absoluteOrigin.getZ();
-        commands.performPrefixedCommand(adminSrc, "ef screen load " + posArgs + " enderframelib:surface_test 512 384 custom_screen_sess");
+        commands.performPrefixedCommand(adminSrc, "ef screen load " + posArgs + " enderframelib:showcase 512 384 custom_screen_sess");
         EnderScreenBlockEntity masterBe = screenAt(helper, origin);
         if (!"custom_screen_sess".equals(masterBe.getSessionId())) {
             helper.fail("/ef screen load でカスタムセッション ID が反映されていません: " + masterBe.getSessionId());
         }
-        commands.performPrefixedCommand(adminSrc, "ef hologram spawn test_holo " + posArgs + " enderframelib:surface_test");
+        commands.performPrefixedCommand(adminSrc, "ef hologram spawn test_holo " + posArgs + " enderframelib:showcase");
         if (com.nishiyu.enderframelib.server.HologramRegistry.count() != 1) {
             helper.fail("/ef hologram spawn でホログラムが登録されていません");
         }
@@ -492,6 +494,51 @@ public final class WebScreenGameTest {
      * 専用サーバーのゲームテストには本物の接続が無いため、これが唯一の手段。
      */
     @SuppressWarnings({"deprecation", "removal"}) // makeMockServerPlayerInLevel は 1.21.1 時点でこれしかない
+    /**
+     * 制御棒のメニューの「自分」: 選んだサイトを自分の HUD に出し、HUD を消し、自分の画面として開く。ボタンの操作はクライアントからの
+     * イベントと同じ口（{@link WebSessionManager#handleClientEvent}。頁が宣言したアクションかも確かめる）で渡す。
+     */
+    @GameTest(template = TEMPLATE, batch = BATCH_ROD, timeoutTicks = 100)
+    public static void rodShowsASiteToYourself(GameTestHelper helper) {
+        requireCleanState(helper, "テスト開始前");
+        ServerPlayer player = mockPlayer(helper);
+        String rod = "efrod_" + player.getUUID().toString().replace("-", ""); // DisplayRodMenu のプレイヤーごとのメニュー
+        String hudId = "custom_hud_" + player.getStringUUID();
+        String site = "enderframelib:showcase";
+        String screenId = "dp_enderframelib_showcase";
+
+        // 開発の起動には試験用サイト blocks_test（mod/src/devTest。エンジンの見本の頁）が載る（TEST_SPEC_DRAG_DROP.md）
+        String blocks = com.nishiyu.enderframelib.server.EnderFrameDataPackManager.getHtml("enderframelib:blocks_test");
+        if (blocks == null || !blocks.contains("data-block-editor")) helper.fail("試験用サイト enderframelib:blocks_test が読まれていません");
+        EnderFrameAPI api = EnderFrameAPI.get();
+        reopenRod(player);
+        if (api.findSession(rod) == null) helper.fail("制御棒のメニューが開いていません");
+        WebSessionManager.handleClientEvent(player, rod, "tab-self", "click", "server:tab:self", "");
+        WebSessionManager.handleClientEvent(player, rod, "self-hud", "click", "server:self:hud", "");
+        WebSessionManager.handleClientEvent(player, rod, "site", "click", "server:pick:" + site, "");
+        if (api.findSession(hudId) == null) helper.fail("「自分」の HUD にサイトが出ていません");
+
+        reopenRod(player); // サイトを選ぶとメニューは閉じる
+        WebSessionManager.handleClientEvent(player, rod, "tab-self", "click", "server:tab:self", "");
+        WebSessionManager.handleClientEvent(player, rod, "clear", "click", "server:clear", "");
+        if (api.findSession(rod) == null) helper.fail("HUD を消した後もメニューは開いたまま（知らせを出す）");
+
+        WebSessionManager.handleClientEvent(player, rod, "self-screen", "click", "server:self:screen", "");
+        WebSessionManager.handleClientEvent(player, rod, "site", "click", "server:pick:" + site, "");
+        if (api.findSession(screenId) == null) helper.fail("「自分」の画面でサイトが開いていません");
+
+        EnderFrameServerState.onPlayerLogout(player);
+        player.connection.disconnect(Component.literal("gametest done"));
+        WebSessionManager.removeStandaloneSession(screenId); // サイトの画面は ID を共有する（所有者が無い）
+        requireCleanState(helper, "ログアウト後");
+        helper.succeed();
+    }
+
+    /** 空中で制御棒を使う。 */
+    private static void reopenRod(ServerPlayer player) {
+        com.nishiyu.enderframelib.server.display.DisplayRodMenu.openForAir(player);
+    }
+
     private static ServerPlayer mockPlayer(GameTestHelper helper) {
         return helper.makeMockServerPlayerInLevel();
     }
@@ -547,7 +594,6 @@ public final class WebScreenGameTest {
                                                             StringArgumentType.getString(ctx, "value")))))))
                             .then(Commands.literal("info").then(Commands.argument("pos", BlockPosArgument.blockPos())
                                     .executes(ctx -> info(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"))))))
-                    .then(SurfaceDevHarness.command())
                     .then(Commands.literal("count")
                             .then(Commands.literal("start").then(Commands.argument("target", EntityArgument.player())
                                     .executes(ctx -> countStart(ctx.getSource(), EntityArgument.getPlayer(ctx, "target")))))
@@ -711,232 +757,6 @@ public final class WebScreenGameTest {
                 }
             });
             loop[0].run();
-        }
-    }
-
-    /**
-     * ブロック／手持ちアイテム表面への Web 描画を行う標準ブロック＆アイテム登録と開発ハーネス。
-     * サバイバルモードでの不正な設置・破壊を防ぐため、管理者（OP 2 以上＆非サバイバル）のみが設置でき、
-     * サバイバルでは破壊不能（岩盤同等の強度＆ドロップなし）としている。
-     */
-    public static final class SurfaceDevHarness {
-
-        public static final String BLOCK_SESSION = "efl_surface_block";
-        /** 真なら、ブロックの面をセッションではなくテンプレート + UIState で動かす（開発用のスイッチ）。 */
-        static volatile boolean TEMPLATE_MODE;
-        public static final String ITEM_SESSION = "efl_surface_item";
-        public static final String HOLOGRAM_SESSION = "efl_surface_hologram";
-        /** どの面もページの設計どおりの解像度（512x384）で読み込む。面の大きさ（ブロック数）は、それを収める物理的な大きさ。 */
-        static final String UI_ID = "enderframelib:surface_test";
-        static final int UI_WIDTH = 512;
-        static final int UI_HEIGHT = 384;
-
-        private static final ResourceLocation BLOCK_ID = ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "surface_test_block");
-        private static final ResourceLocation ITEM_ID = ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "surface_test_item");
-
-        // Block / Item のコンストラクタはレジストリに触るので、凍結後の mod 構築中には作れない。登録イベントの中で作る。
-        public static Block BLOCK;
-        public static BlockEntityType<SurfaceBlockEntity> BLOCK_ENTITY;
-        public static EnderScreenItem ITEM;
-
-        private SurfaceDevHarness() {}
-
-        /** 開発環境でのみ呼ばれる（EnderFrameLib 側で本番ビルドを除外）。サバイバルでは破壊・設置不可。 */
-        public static void init(IEventBus modEventBus) {
-            modEventBus.addListener(RegisterEvent.class, event -> {
-                event.register(Registries.BLOCK, helper -> {
-                    BLOCK = new EnderScreenBlock(
-                            BlockBehaviour.Properties.of()
-                                    .strength(-1.0f, 3600000.0f)
-                                    .noLootTable()
-                                    .noOcclusion(),
-                            () -> BLOCK_ENTITY);
-                    helper.register(BLOCK_ID, BLOCK);
-                });
-                event.register(Registries.BLOCK_ENTITY_TYPE, helper -> {
-                    BLOCK_ENTITY = BlockEntityType.Builder.of(SurfaceBlockEntity::new, BLOCK).build(null);
-                    helper.register(BLOCK_ID, BLOCK_ENTITY);
-                });
-                event.register(Registries.ITEM, helper -> {
-                    ITEM = new EnderScreenItem(new Item.Properties().stacksTo(1));
-                    BlockItem blockItem = new BlockItem(BLOCK, new Item.Properties()) {
-                        @Override
-                        protected boolean canPlace(BlockPlaceContext context, BlockState state) {
-                            Player player = context.getPlayer();
-                            if (player != null && (!player.canUseGameMasterBlocks() || (!player.isCreative() && !player.isSpectator()))) {
-                                return false;
-                            }
-                            return super.canPlace(context, state);
-                        }
-                    };
-                    helper.register(BLOCK_ID, blockItem);
-                    helper.register(ITEM_ID, ITEM);
-                });
-            });
-        }
-
-        static LiteralArgumentBuilder<CommandSourceStack> command() {
-            return Commands.literal("surface")
-                    .then(Commands.literal("place").then(Commands.argument("pos", BlockPosArgument.blockPos())
-                            .then(Commands.argument("facing", StringArgumentType.word())
-                                    .suggests((ctx, b) -> {
-                                        for (Direction d : Direction.Plane.HORIZONTAL) b.suggest(d.getName());
-                                        return b.buildFuture();
-                                    })
-                                    .then(Commands.argument("w", IntegerArgumentType.integer(1, 16))
-                                            .then(Commands.argument("h", IntegerArgumentType.integer(1, 16))
-                                                     .executes(ctx -> place(ctx.getSource(),
-                                                            BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
-                                                            StringArgumentType.getString(ctx, "facing"),
-                                                            IntegerArgumentType.getInteger(ctx, "w"),
-                                                            IntegerArgumentType.getInteger(ctx, "h"))))))))
-                    .then(Commands.literal("hologram").then(Commands.argument("pos", BlockPosArgument.blockPos())
-                            .then(Commands.argument("billboard", BoolArgumentType.bool())
-                                    .executes(ctx -> hologram(ctx.getSource(),
-                                            BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
-                                            BoolArgumentType.getBool(ctx, "billboard"))))))
-                    .then(Commands.literal("template").then(Commands.argument("on", BoolArgumentType.bool())
-                            .executes(ctx -> {
-                                TEMPLATE_MODE = BoolArgumentType.getBool(ctx, "on");
-                                return 1;
-                            })))
-                    .then(Commands.literal("give").then(Commands.argument("targets", EntityArgument.players())
-                            .executes(ctx -> give(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets")))))
-                    .then(Commands.literal("clear").executes(ctx -> clear(ctx.getSource())));
-        }
-
-        private static int place(CommandSourceStack source, BlockPos pos, String facingName, int w, int h) {
-            Direction facing = Direction.byName(facingName);
-            if (facing == null || facing.getAxis().isVertical()) {
-                source.sendFailure(Component.literal("[efl_dev] facing must be north/south/east/west"));
-                return 0;
-            }
-            ServerLevel level = source.getLevel();
-            // w×h 個のブロックを並べ、1 枚の画面にまとめさせる（pos が左下 = master）。セッションは onScreenFormed が読み込む
-            Direction right = facing.getCounterClockWise();
-            for (int x = 0; x < w; x++) {
-                for (int y = 0; y < h; y++) {
-                    BlockPos p = pos.relative(right, x).above(y);
-                    level.setBlockAndUpdate(p, BLOCK.defaultBlockState());
-                    if (level.getBlockEntity(p) instanceof SurfaceBlockEntity be) be.setFacing(facing);
-                }
-            }
-            EnderScreenBlockEntity.draw(level, pos);
-            source.sendSuccess(() -> Component.literal("[efl_dev] surface block at " + pos.toShortString()
-                    + " facing=" + facing.getName() + " " + w + "x" + h + " blocks (layout " + UI_WIDTH + "x" + UI_HEIGHT + " px)"), false);
-            return 1;
-        }
-
-        private static int hologram(CommandSourceStack source, BlockPos pos, boolean billboard) {
-            String holoId = "efl_dev_" + pos.getX() + "_" + pos.getY() + "_" + pos.getZ();
-            Vec3 center = new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-            String orient = billboard ? "billboard" : "south";
-            if (TEMPLATE_MODE) {
-                // テンプレート + UIState で動かす。状態はホログラムごとに分け、見せる相手は全員
-                String sessionId = "efl_hologram_" + pos.getX() + "_" + pos.getY() + "_" + pos.getZ();
-                Ui.Template ui = Ui.template(STATE_TEMPLATE).instance(sessionId);
-                DevHarness.initState(EnderFrameAPI.get().stateOf(STATE_TEMPLATE, sessionId));
-                for (ServerPlayer player : source.getServer().getPlayerList().getPlayers()) {
-                    EnderFrameAPI.get().showSurface(player, ui, UI_WIDTH, UI_HEIGHT);
-                }
-                return com.nishiyu.enderframelib.server.HologramCommands.bindHologramSession(source, holoId, center, sessionId, 2.0f, 1.5f, orient, true);
-            } else {
-                loadSession(source, HOLOGRAM_SESSION, UI_WIDTH, UI_HEIGHT);
-                return com.nishiyu.enderframelib.server.HologramCommands.bindHologramSession(source, holoId, center, HOLOGRAM_SESSION, 2.0f, 1.5f, orient, true);
-            }
-        }
-
-        private static int give(CommandSourceStack source, Collection<ServerPlayer> targets) {
-            String sessionId = ITEM_SESSION;
-            if (TEMPLATE_MODE) {
-                // テンプレート + UIState で動かす。持ち主に面を見せる
-                sessionId = "efl_item_state";
-                Ui.Template ui = Ui.template(STATE_TEMPLATE).instance(sessionId);
-                DevHarness.initState(EnderFrameAPI.get().stateOf(STATE_TEMPLATE, sessionId));
-                for (ServerPlayer player : targets) EnderFrameAPI.get().showSurface(player, ui, UI_WIDTH, UI_HEIGHT);
-            } else {
-                loadSession(source, ITEM_SESSION, UI_WIDTH, UI_HEIGHT);
-            }
-            for (ServerPlayer player : targets) {
-                ItemStack stack = ITEM.createStack(sessionId);
-                stack.set(DataComponents.CUSTOM_NAME, Component.literal("EnderFrame Surface Tablet"));
-                if (!player.getInventory().add(stack)) player.drop(stack, false);
-            }
-            source.sendSuccess(() -> Component.literal("[efl_dev] gave surface item to " + targets.size() + " player(s)"), false);
-            return targets.size();
-        }
-
-        private static int clear(CommandSourceStack source) {
-            runCommand(source, "enderframe session clear " + BLOCK_SESSION);
-            runCommand(source, "enderframe session clear " + ITEM_SESSION);
-            runCommand(source, "enderframe session clear " + HOLOGRAM_SESSION);
-            com.nishiyu.enderframelib.server.HologramCommands.clearHologramsCmd(source);
-            return 1;
-        }
-
-        private static void loadSession(CommandSourceStack source, String sessionId, int w, int h) {
-            runCommand(source, "enderframe session load " + sessionId + " " + UI_ID + " " + w + " " + h);
-        }
-
-        private static void runCommand(CommandSourceStack source, String command) {
-            source.getServer().getCommands().performPrefixedCommand(source.withSuppressedOutput(), command);
-        }
-
-        /** ひな形（{@link EnderScreenBlockEntity}）の上に、セッションと LOD 色だけを足したブロックエンティティ。 */
-        public static final class SurfaceBlockEntity extends EnderScreenBlockEntity {
-            public SurfaceBlockEntity(BlockPos pos, BlockState state) {
-                super(BLOCK_ENTITY, pos, state);
-            }
-
-            @Override
-            public String getSessionId() {
-                if (getTemplateId() != null) return super.getSessionId();
-                if (getDatapackUiId() != null || getCustomSessionId() != null) return super.getSessionId();
-                return BLOCK_SESSION;
-            }
-
-            /** 明示的なテンプレート指定、または {@code /efl_dev surface template true} のときにテンプレートで動かす。 */
-            @Override
-            public String getTemplateId() {
-                String custom = super.getTemplateId();
-                if (custom != null) return custom;
-                return TEMPLATE_MODE ? STATE_TEMPLATE : null;
-            }
-
-            /** 遠距離 LOD の確認用に、はっきり分かる色を返す。 */
-            @Override public int getLodColor() { return 0xFF00E5FF; }
-
-            @Override
-            protected void onScreenFormed(int width, int height) {
-                if (getTemplateId() != null) {
-                    DevHarness.initState(screenState());
-                } else if (getDatapackUiId() != null) {
-                    com.nishiyu.enderframelib.server.ScreenCommands.ensureBlockScreenSessionLoaded(this);
-                } else if (level instanceof ServerLevel serverLevel) {
-                    loadSession(serverLevel.getServer().createCommandSourceStack(), getSessionId(), UI_WIDTH, UI_HEIGHT);
-                }
-            }
-        }
-    }
-
-    /** {@link SurfaceDevHarness} のクライアント側。ブロックは {@code WebBlockRenderer}、アイテムは {@code WebItemRendererHelper} に通す。 */
-    public static final class SurfaceDevHarnessClient {
-
-        /** アイテム面（512x384）。アイテム空間の幅 0.8、一人称では 0.6 までに収める。 */
-        private static final ItemSurfaceSpec ITEM_SURFACE = new ItemSurfaceSpec(
-                SurfaceDevHarness.UI_WIDTH, SurfaceDevHarness.UI_HEIGHT, 0.8f, 0.6f, ItemSurfaceSpec.Anchor.CENTER, 0f);
-
-        private SurfaceDevHarnessClient() {}
-
-        public static void init(IEventBus modEventBus) {
-            Surfaces.block(modEventBus, () -> SurfaceDevHarness.BLOCK_ENTITY);
-            Surfaces.item(modEventBus, () -> SurfaceDevHarness.ITEM, ITEM_SURFACE,
-                    ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "item/surface_test_paper"));
-            // 開いた地図: 128x128 の地図の (8, 16) から幅 112 の矩形（320x240 の比）
-            Surfaces.map(
-                    stack -> stack.is(net.minecraft.world.item.Items.FILLED_MAP)
-                            && com.nishiyu.enderframelib.client.ClientScreenInteractionManager.getSessionIdFromItem(stack) != null,
-                    ItemSurfaceSpec.onTexture(SurfaceDevHarness.UI_WIDTH, SurfaceDevHarness.UI_HEIGHT, 128, 128, 8, 16, 112));
         }
     }
 }

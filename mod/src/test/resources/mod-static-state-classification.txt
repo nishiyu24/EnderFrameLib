@@ -28,6 +28,7 @@ client/InGameProfiler.java#reports | DIAGNOSTIC | 計測の出力の数
 client/InGameProfiler.java#surfaceAtFrameStart | DIAGNOSTIC | 計測: フレームの初めの面の段の合計（描画スレッドだけが読み書き。M3f-9b）
 client/InGameProfiler.java#ticks | DIAGNOSTIC | 計測の間隔の数
 client/McFontResolver.java#GENERATION | PROCESS_RESOURCE | 書体の登録の世代（外の資源の世代。決定 CA。面ごとに描いた世代と比べる）
+client/SessionExtensions.java#ALL | IMMUTABLE_TABLE | クラスパスにあるセッションの拡張の提供元（ServiceLoader で 1 度だけ探す不変の一覧。開発の起動の試験用サイトだけが提供する）
 client/WebFontManager.java#CREATED_FONT_SETS | PROCESS_RESOURCE | 作った Minecraft の書体の組（閉じるときに捨てる）
 client/WebFontManager.java#FONT_CACHE | PROCESS_RESOURCE | 開いた書体
 client/WebFontManager.java#REGISTERED_FACES | PROCESS_RESOURCE | 登録した @font-face の書体
@@ -88,11 +89,7 @@ content/EnderFrameContent.java#DISPLAY_BLOCK_ENTITY | GAME_REGISTRY | NeoForge �
 content/EnderFrameContent.java#DISPLAY_BLOCK_ITEM | GAME_REGISTRY | NeoForge に登録したアイテム
 content/EnderFrameContent.java#DISPLAY_ROD | GAME_REGISTRY | NeoForge に登録したアイテム
 dom/TemplateText.java#NO_I18N | IMMUTABLE_TABLE | 訳さない翻訳（キーをそのまま返す不変の関数）
-gametest/WebScreenGameTest.java#BLOCK | TEST_SUPPORT | ゲーム内テストのブロック
-gametest/WebScreenGameTest.java#BLOCK_ENTITY | TEST_SUPPORT | ゲーム内テストのブロックエンティティの型
-gametest/WebScreenGameTest.java#ITEM | TEST_SUPPORT | ゲーム内テストのアイテム
 gametest/WebScreenGameTest.java#RECEIVED | TEST_SUPPORT | ゲーム内テストが受けたパケットの数
-gametest/WebScreenGameTest.java#TEMPLATE_MODE | TEST_SUPPORT | ゲーム内テストの切り替え
 network/OpenUiS2CPacket.java#clientHandler | HOST_CONFIG | クライアントの受け手を起動で結ぶ口（共有のコードからクライアントのクラスを参照しない）
 network/PubSubUpdateS2CPacket.java#clientHandler | HOST_CONFIG | クライアントの受け手を起動で結ぶ口
 network/StateDeltaS2CPacket.java#clientCloseHandler | HOST_CONFIG | クライアントの受け手を起動で結ぶ口

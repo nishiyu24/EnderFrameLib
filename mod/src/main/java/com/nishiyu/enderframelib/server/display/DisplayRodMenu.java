@@ -42,6 +42,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>ブロック: クリックしたディスプレイの画面（隣とつなぎ直す）にサイトを映す／消す。</li>
  *   <li>空中・フローティング: 目の前にサイトのホログラムを出す。近くのホログラムを消す。</li>
  *   <li>空中・アイテム: 手に持った空アイテムにサイトを設定する／外す。</li>
+ *   <li>空中・自分: 自分の画面として開く／自分の HUD に出す・消す（{@link SelfDisplay}）。</li>
  * </ul>
  */
 @ApiStatus.Internal
@@ -62,7 +63,7 @@ public final class DisplayRodMenu implements WebSessionProvider {
 
     enum Kind { BLOCK, AIR }
 
-    enum Tab { FLOAT, ITEM }
+    enum Tab { FLOAT, ITEM, SELF }
 
     /** 画面の大きさの選択肢（4:3）。 */
     enum Size {
@@ -87,6 +88,8 @@ public final class DisplayRodMenu implements WebSessionProvider {
         Tab tab = Tab.FLOAT;
         Size size = Size.M;
         boolean billboard = true;
+        /** 「自分」の出し方: 真なら HUD、偽なら操作できる画面。 */
+        boolean selfHud;
         @Nullable String notice;
 
         Context(Kind kind, ResourceKey<Level> dimension, @Nullable BlockPos blockPos, Vec3 spawnPos, float facePlayerYaw) {
@@ -193,11 +196,19 @@ public final class DisplayRodMenu implements WebSessionProvider {
         switch (name) {
             case "close" -> close(player);
             case "tab" -> {
-                if (ctx.kind == Kind.AIR) ctx.tab = "item".equals(value) ? Tab.ITEM : Tab.FLOAT;
+                if (ctx.kind == Kind.AIR) ctx.tab = switch (value) {
+                    case "item" -> Tab.ITEM;
+                    case "self" -> Tab.SELF;
+                    default -> Tab.FLOAT;
+                };
                 refresh(player, ctx);
             }
             case "size" -> {
                 for (Size s : Size.values()) if (s.name().equalsIgnoreCase(value)) ctx.size = s;
+                refresh(player, ctx);
+            }
+            case "self" -> {
+                ctx.selfHud = "hud".equals(value);
                 refresh(player, ctx);
             }
             case "orient" -> {
@@ -224,9 +235,18 @@ public final class DisplayRodMenu implements WebSessionProvider {
             refresh(player, ctx);
             return;
         }
+        if (ctx.kind == Kind.AIR && ctx.tab == Tab.SELF && !ctx.selfHud) { // 自分の画面: メニューを閉じてから開く
+            close(player);
+            SelfDisplay.openScreen(player, site);
+            return;
+        }
         String error = switch (ctx.kind) {
             case BLOCK -> applyToBlock(player, ctx, site);
-            case AIR -> ctx.tab == Tab.ITEM ? applyToItem(player, site) : spawnFloating(player, ctx, site);
+            case AIR -> switch (ctx.tab) {
+                case ITEM -> applyToItem(player, site);
+                case SELF -> SelfDisplay.showHud(player, site);
+                case FLOAT -> spawnFloating(player, ctx, site);
+            };
         };
         if (error != null) {
             ctx.notice = error;
@@ -236,7 +256,11 @@ public final class DisplayRodMenu implements WebSessionProvider {
         close(player);
         String what = switch (ctx.kind) {
             case BLOCK -> t(player, "ディスプレイ", "the display");
-            case AIR -> ctx.tab == Tab.ITEM ? t(player, "空アイテム", "the blank item") : t(player, "フローティング画面", "a floating screen");
+            case AIR -> switch (ctx.tab) {
+                case ITEM -> t(player, "空アイテム", "the blank item");
+                case SELF -> t(player, "自分の HUD", "your HUD");
+                case FLOAT -> t(player, "フローティング画面", "a floating screen");
+            };
         };
         player.displayClientMessage(Component.literal(
                 t(player, what + " に " + site + " を設定しました", "Set " + site + " on " + what)).withStyle(ChatFormatting.AQUA), true);
@@ -251,6 +275,9 @@ public final class DisplayRodMenu implements WebSessionProvider {
                 be.clearScreen();
                 ctx.notice = t(player, "画面を消しました。", "Cleared the screen.");
             }
+        } else if (ctx.tab == Tab.SELF) {
+            SelfDisplay.clearHud(player);
+            ctx.notice = t(player, "HUD を消しました。", "Cleared the HUD.");
         } else if (ctx.tab == Tab.ITEM) {
             ItemStack stack = findBlankItem(player);
             if (stack == null) {
@@ -371,9 +398,13 @@ public final class DisplayRodMenu implements WebSessionProvider {
             b.append("<div class=\"row\">");
             tabButton(b, "tab-float", "tab:float", t(player, "フローティング画面", "Floating screen"), ctx.tab == Tab.FLOAT);
             tabButton(b, "tab-item", "tab:item", t(player, "空アイテム", "Blank item"), ctx.tab == Tab.ITEM);
+            tabButton(b, "tab-self", "tab:self", t(player, "自分", "Yourself"), ctx.tab == Tab.SELF);
             b.append("</div>");
-            if (ctx.tab == Tab.FLOAT) renderFloat(b, player, ctx);
-            else current = renderItem(b, player);
+            switch (ctx.tab) {
+                case FLOAT -> renderFloat(b, player, ctx);
+                case ITEM -> current = renderItem(b, player);
+                case SELF -> SelfDisplay.render(b, player, ctx.selfHud);
+            }
         }
 
         renderSites(b, player, current);
@@ -385,8 +416,8 @@ public final class DisplayRodMenu implements WebSessionProvider {
         if (ctx.kind == Kind.BLOCK && ctx.blockPos != null) {
             return t(player, "ディスプレイブロック ", "Display block ") + ctx.blockPos.toShortString();
         }
-        return t(player, "空中: 目の前に画面を出す／手に持った空アイテムを設定する",
-                "Air: place a screen in front of you / set the blank item in your hand");
+        return t(player, "空中: 目の前に画面を出す／手に持った空アイテムを設定する／自分に出す",
+                "Air: place a screen in front of you / set the blank item in your hand / show it to yourself");
     }
 
     private static @Nullable ResourceLocation renderBlock(StringBuilder b, ServerPlayer player, Context ctx) {
