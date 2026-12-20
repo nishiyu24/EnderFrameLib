@@ -1,8 +1,10 @@
 package com.nishiyu.enderframelib.client.template;
 
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.core.dom.node.HtmlDocument;
-import io.github.bulixengine.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.SessionTesting;
+import com.nishiyu.enderframelib.dom.Ownership;
+import io.github.bulixengine.web.Element;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -31,9 +33,9 @@ public class ClientTemplateManagerTest {
             asked.add(id);
             return id.equals("mymod:enderframe_ui/panel.html") ? "<div id=\"from-source\">x</div>" : null;
         });
-        ParsedTemplate t = ClientTemplateManager.getTemplate("mymod:panel");
+        ClientTemplate t = ClientTemplateManager.getTemplate("mymod:panel");
         assertNotNull(t);
-        assertNotNull(t.cloneDocument().getElementById("from-source"));
+        assertTrue(t.html().contains("from-source"));
         assertEquals(java.util.List.of("mymod:enderframe_ui/panel.html"), asked);
     }
 
@@ -72,72 +74,54 @@ public class ClientTemplateManagerTest {
                 </html>
                 """;
 
-        ParsedTemplate template = ClientTemplateManager.registerTemplate("mymod:crusher", html);
+        ClientTemplate template = ClientTemplateManager.registerTemplate("mymod:crusher", html);
         assertNotNull(template);
         assertEquals("mymod:crusher", template.templateId());
         assertTrue(ClientTemplateManager.hasTemplate("mymod:crusher"));
         assertEquals(1, ClientTemplateManager.cachedCount());
 
         // getTemplate から同一キャッシュエントリが取得できること
-        ParsedTemplate fetched = ClientTemplateManager.getTemplate("mymod:crusher");
+        ClientTemplate fetched = ClientTemplateManager.getTemplate("mymod:crusher");
         assertSame(template, fetched);
 
-        // CSS が抽出されていること
-        assertTrue(template.authorCss().contains(".progress-bar"));
+        // 解析はしない（文書はセッションのビューが読み込むときに作る。M6f-7E）。HTML はそのまま持つ
+        assertEquals(html, template.html());
     }
 
     @Test
-    @DisplayName("クローンされた DOM は所有者の印を持たない（所有者は読み込んだセッションが決める。M6f-7D）")
-    void testCloneDocumentClientOwnership() {
-        String html = """
-                <div id="container">
-                    <button id="btn">Click me</button>
-                    <p id="label">Status</p>
-                </div>
-                """;
-
-        ParsedTemplate template = ClientTemplateManager.registerTemplate("mymod:panel", html);
-        HtmlDocument doc = template.cloneDocument();
-
-        assertNotNull(doc);
-        assertNull(doc.getAttribute("data-owner"), "所有者の既定はセッションの側（SessionContext#loadTemplateDocument）");
-
-        HtmlNode container = doc.getElementById("container");
-        assertNotNull(container);
-
-        HtmlNode btn = doc.getElementById("btn");
-        assertNotNull(btn);
-        assertEquals("Click me", btn.getTextContent());
-    }
-
-    @Test
-    @DisplayName("instantiate により独立した Document/DOM ツリーが展開されることを検証")
-    void testInstantiateIndependentDom() {
+    @DisplayName("テンプレートから開いた文書はセッションごとに別の木で、所有者はクライアント（M6f-7D・7E）")
+    void testTemplateDocumentsAreIndependentPerSession() {
         String html = "<div id='root'><span id='txt'>Initial</span></div>";
-        ParsedTemplate template = ClientTemplateManager.registerTemplate("mymod:test", html);
+        ClientTemplate template = ClientTemplateManager.registerTemplate("mymod:test", html);
+        SessionContext a = ClientWebManager.getOrCreateSession("template-a");
+        SessionContext b = ClientWebManager.getOrCreateSession("template-b");
+        try {
+            a.loadTemplate(template.html(), 200, 100);
+            b.loadTemplate(template.html(), 200, 100);
+            SessionTesting.step(a);
+            SessionTesting.step(b);
+            Element txtA = a.element("txt");
+            Element txtB = b.element("txt");
+            assertNotNull(txtA);
+            assertNotNull(txtB);
+            assertNotSame(txtA, txtB);
+            assertNull(txtA.closest("[data-owner]"), "所有者の印は付けない（既定はセッションの側）");
+            assertEquals(Ownership.CLIENT, a.sync().defaultOwnership());
 
-        Document doc1 = template.instantiate(800, 600);
-        Document doc2 = template.instantiate(800, 600);
-
-        assertNotSame(doc1.root, doc2.root);
-
-        HtmlNode txt1 = doc1.root.getElementById("txt");
-        HtmlNode txt2 = doc2.root.getElementById("txt");
-
-        assertNotNull(txt1);
-        assertNotNull(txt2);
-        assertNotSame(txt1, txt2);
-
-        // doc1 のノードを変更しても doc2 には波及しないこと
-        txt1.setTextContent("Modified");
-        assertEquals("Modified", txt1.getTextContent());
-        assertEquals("Initial", txt2.getTextContent());
+            // a の文書を変えても b には波及しない
+            SessionTesting.read(a, () -> { txtA.setTextContent("Modified"); return null; });
+            assertEquals("Modified", txtA.getTextContent());
+            assertEquals("Initial", txtB.getTextContent());
+        } finally {
+            ClientWebManager.clearSession("template-a");
+            ClientWebManager.clearSession("template-b");
+        }
     }
 
     @Test
     @DisplayName("存在しないテンプレートの適切なハンドリングを検証")
     void testNotFoundTemplate() {
-        ParsedTemplate template = ClientTemplateManager.getTemplate("nonexistent:dummy_template_xyz");
+        ClientTemplate template = ClientTemplateManager.getTemplate("nonexistent:dummy_template_xyz");
         assertNull(template);
     }
 

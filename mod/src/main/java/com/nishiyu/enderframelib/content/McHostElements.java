@@ -1,20 +1,19 @@
 package com.nishiyu.enderframelib.content;
 
-import io.github.bulixengine.core.EngineContext;
 import io.github.bulixengine.extension.Extension;
 import io.github.bulixengine.extension.ExtensionContext;
 import io.github.bulixengine.extension.ImageReference;
 import io.github.bulixengine.extension.IntrinsicSize;
-import java.util.List;
 import java.util.Map;
 
 /**
  * Minecraft ホストが持ち込む独自タグ（{@code mc-fluid} / {@code mc-entity} の画像の置換要素、{@code mc-slot} などの展開）と既定の
  * スタイルを、公開の拡張の口（{@code extension}）で登録する拡張（計画書 PUBLIC_API_DESIGN の M6f-5A）。エンジン本体（core）はこれらの
- * タグ名を知らない。クラスパスにあるだけでは効かず、MOD の起動（{@link #installGlobal}）が明示して入れる。
+ * タグ名を知らない。クラスパスにあるだけでは効かず、MOD のエンジン（{@code ClientViews}）の既定の拡張として明示して入れる。ビューに属さない
+ * 文書（サーバーのセッション・クライアントのテンプレート）は {@link #documentParser} の {@code DOMParser} で読み、同じ独自要素を展開する。
  *
- * <p>{@code mc-scene} は固有の大きさだけを持つ置換要素（{@code intrinsicSize}。M6f-5C）で、中身は MOD の GPU のテクスチャが描く。MOD の
- * 画面はまだ View でないので、拡張は MOD の画面が使う global の文脈へ入れる（M6f-7 で View の拡張にする）。文書の独自の構文
+ * <p>{@code mc-scene} は固有の大きさだけを持つ置換要素（{@code intrinsicSize}。M6f-5C）で、中身は MOD の GPU のテクスチャが描く。global の
+ * 文脈へ入れる口（{@code installGlobal}）は M6f-7E で消した。文書の独自の構文
  * （{@code mc-if} などの属性の別名・{@code mc-markdown}・独自の空要素）は M6f-5B で無くした: MOD の文書は独自の要素を開始と終了のタグの
  * 組で書く（{@code <mc-bar …></mc-bar>}）。</p>
  */
@@ -44,15 +43,21 @@ public final class McHostElements implements Extension {
     private static final IntrinsicSize SCENE_SIZE = IntrinsicSize.fillingWidth(64, 120);
 
     /**
-     * MOD の文脈（global）へ入れる（MOD の起動と、文書を読む MOD の試験が呼ぶ。2 度目からは何もしない）。
+     * ビューに属さない文書を読む {@code DOMParser}（{@code mc-*} の独自要素を展開する。後の {@code innerHTML} も同じ）。サーバーの
+     * セッションの文書とクライアントのテンプレートが使う。解析器は不変なので MOD に 1 つ（作るときだけエンジンを開き、すぐ閉じる）。M6f-7E
      */
-    public static synchronized void installGlobal() {
-        EngineContext global = EngineContext.global();
-        if (global.host().vocabulary().elements().containsKey("mc-fluid")) return;
-        global.updateHost(h -> {
-            var installed = io.github.bulixengine.common.ExtensionInstaller.install(List.of(new McHostElements()), h.vocabulary());
-            return h.withVocabulary(installed.vocabulary());
-        });
+    public static io.github.bulixengine.web.DOMParser documentParser() {
+        return Parser.INSTANCE;
+    }
+
+    private static final class Parser {
+        static final io.github.bulixengine.web.DOMParser INSTANCE = create();
+
+        private static io.github.bulixengine.web.DOMParser create() {
+            try (var engine = io.github.bulixengine.host.BulixEngine.builder().workerThreads(1).extension(McHostElements::new).build()) {
+                return engine.newDOMParser();
+            }
+        }
     }
 
     /** {@code mc-*} の要素の既定のスタイルとチャットの色の変数（利用者の層。以前は :core の ua.css にあった。計画書 M6a-3）。 */

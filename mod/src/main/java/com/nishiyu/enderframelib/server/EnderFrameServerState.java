@@ -28,7 +28,6 @@ public final class EnderFrameServerState {
 
     /** Mod 構築時に呼ぶ。static イニシャライザ任せだった登録をここに集める。 */
     public static void init() {
-        WebSessionManager.init();
         ServerTargetSyncHandler.init();
         EnderFrameAPI.setInstance(new EnderFrameAPIImpl());
     }

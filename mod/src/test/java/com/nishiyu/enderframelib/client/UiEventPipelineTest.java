@@ -16,7 +16,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import io.github.bulixengine.common.Document;
 import io.github.bulixengine.core.paint.*;
 import io.github.bulixengine.core.paint.model.*;
 import io.github.bulixengine.core.text.*;
@@ -42,7 +41,7 @@ public class UiEventPipelineTest {
 
     private UiEventFixture fixture;
     private List<String> log;
-    private Document document;
+    private io.github.bulixengine.core.dom.node.HtmlNode document;
 
     @BeforeEach
     void setUp() {
@@ -92,8 +91,8 @@ public class UiEventPipelineTest {
     @DisplayName("文書の送り先が結ばれ、node.dispatchEvent だけで on* 属性のアクション名が呼ばれる")
     void inlineActionReachesCallbackThroughDocumentSink() {
         load("<div id=\"a\" onclick=\"doA\" style=\"width:100px;height:50px\"></div>");
-        assertInstanceOf(HtmlDocument.class, document.root);
-        assertNotNull(((HtmlDocument) document.root).inlineActionSink());
+        assertInstanceOf(HtmlDocument.class, document);
+        assertNotNull(((HtmlDocument) document).inlineActionSink());
 
         node("a").dispatchEvent(io.github.bulixengine.core.dom.node.CoreEvent.click(3, 4, 0));
 

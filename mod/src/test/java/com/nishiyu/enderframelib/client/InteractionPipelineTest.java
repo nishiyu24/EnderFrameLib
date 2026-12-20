@@ -129,7 +129,7 @@ public class InteractionPipelineTest {
         session.loadLocalHtml("<html><body style=\"margin:0\"><div id=\"scrollBox\" style=\"width:100px;height:100px;overflow:auto;\">"
                 + "<div style=\"height:300px;\"></div></div></body></html>", 100, 100);
         SessionTesting.step(session);
-        HtmlNode containerNode = session.document().root.getElementById("scrollBox");
+        HtmlNode containerNode = com.nishiyu.enderframelib.client.SessionTesting.root(session).getElementById("scrollBox");
 
         TestBoxes.Box box = TestBoxes.byNode(TestBoxes.root(io.github.bulixengine.common.ViewInternals.engine(session.view())), containerNode);
         assertNotNull(box);

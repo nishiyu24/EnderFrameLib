@@ -1,10 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.content.McHostElements;
-import io.github.bulixengine.common.Document;
 import io.github.bulixengine.common.HostedViews;
-import io.github.bulixengine.core.dom.node.HtmlDocument;
-import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.host.FrameSnapshot;
 import io.github.bulixengine.host.View;
@@ -82,12 +78,14 @@ public final class SessionContext {
         this.sessionId = sessionId;
         // ストアを先に作る: ビューは作る途中で空の文書を入れ、その前の文書の片付け（{@link #onClose}）を呼ぶ
         this.stateStore = new ReactiveStateStore(sessionId, this::view, this::onLogic);
+        // 入力の部品も先に作る: ビューが作る途中で入れる最初の空の文書にもリスナーを付ける（サーバーの木はその文書へ写す。M6f-7E）
+        this.input = new SessionInput(this);
         this.view = ClientViews.create(DEFAULT_W, DEFAULT_H, 1f,
                 b -> {
-                    b.extension(new McHostElements()).extension(HostedViews.extension(new Hooks()));
+                    b.extension(HostedViews.extension(new Hooks()));
                     for (SessionExtensions p : SessionExtensions.provided()) b.extension(p.extension(sessionId)); // 開発の起動の試験用サイト
                 });
-        this.input = new SessionInput(this);
+        input.viewCreated();
     }
 
     /** このセッションの公開のビュー（大きさ・描画・入力・当たり・フレーム）。DOM は論理の側（{@link #post}）から触る。 */
@@ -213,7 +211,7 @@ public final class SessionContext {
         nowMs = at;
         inView(() -> {
             tickTemplateVariables();
-            if (sync.isServerManaged()) HostedViews.applyLocalOverrides(view); // サーバーの変異が上書きした、まだ送っていない入力の文字を戻す
+            sync.reapplyLocalValues(); // サーバーの変異が上書きした、まだ送っていない入力の文字を戻す
             liveContent.invalidate(view, view.window().getDocument()); // 時刻で動く Minecraft の中身を描き直させる
         });
         view.stepLogic(at);
@@ -257,7 +255,7 @@ public final class SessionContext {
             view.requestFrame();
             return true;
         }
-        if (!forceReload && existed && sync.isServerManaged() && document() != null) {
+        if (!forceReload && existed && sync.isServerManaged() && hasDocument()) {
             requestResize(w, h);
             view.requestFrame();
             return false;
@@ -269,16 +267,16 @@ public final class SessionContext {
         sync.markExplicitSize();
         sync.setServerManaged(true);
         requestSyncIfEmpty();
-        if (document() != null) requestResize(w, h);
+        if (hasDocument()) requestResize(w, h);
         return false;
     }
 
     /**
-     * 今の文書（作者の CSS と組んだスタイルシート。MOD がまだ文書を入れていなければ null。論理の側。7D の橋）。ビューは作ったときから空の
-     * 文書を持つので、読み込み・テンプレート・サーバーの木を入れたかはセッションが覚える（{@link #documentLoaded}）。
+     * MOD が文書を入れたか（読み込み・テンプレート・サーバーの木）。ビューは作ったときから空の文書を持つので、セッションが覚える
+     * （{@link #documentLoaded}）。文書は {@link #dom()}。
      */
-    public Document document() {
-        return documentLoaded ? HostedViews.document(view) : null;
+    public boolean hasDocument() {
+        return documentLoaded;
     }
 
     /** MOD が文書を入れた（読み込み・テンプレート・サーバーの木）。閉じるまで戻さない（文書の差し替えでも入れた後の状態のまま）。 */
@@ -301,21 +299,9 @@ public final class SessionContext {
         return id == null || id.isEmpty() ? null : dom().getElementById(id);
     }
 
-    /** 今の文書の根の節（まだ無ければ null。論理の側）。 */
-    public HtmlNode rootNode() {
-        Document d = document();
-        return d != null ? d.root : null;
-    }
-
-    /** ID が {@code id} の要素（無ければ null。論理の側）。 */
-    public HtmlNode findNode(String id) {
-        if (id == null || id.isEmpty()) return null;
-        return view.window().getDocument().getElementById(id) instanceof HtmlNode n ? n : null;
-    }
-
     /** 文書がまだ無く、サーバーへ同期を頼んでよければ頼む（論理の側。送るのは Minecraft のスレッド）。 */
     void requestSyncIfEmpty() {
-        if (document() != null || !sync.shouldRequestSync()) return;
+        if (hasDocument() || !sync.shouldRequestSync()) return;
         String id = sessionId;
         ClientLogicThreads.toGame(() -> ClientScreenInteractionManager.sendToServer(
                 new com.nishiyu.enderframelib.network.WebActionC2SPacket(id, "request_sync", new CompoundTag())));
@@ -339,10 +325,10 @@ public final class SessionContext {
         }
 
         @Override
-        public void documentAttached(Document document) {
-            sync.resetDefaultOwnership();
-            if (input != null && document != null) input.attach(document.dom());
-            bindings.attach(document != null ? document.dom() : null);
+        public void documentAttached(io.github.bulixengine.web.Document document) {
+            sync.attach(document);
+            if (document != null) input.attach(document);
+            bindings.attach(document);
         }
 
         @Override public void closed() { onClose(); }
@@ -438,19 +424,17 @@ public final class SessionContext {
         view.load(html);
     }
 
-    /** Headless Server State: テンプレートから作った文書を今の大きさで入れる。 */
-    public void loadTemplateDocument(Document parsedDoc) {
-        loadTemplateDocument(parsedDoc, 0, 0);
-    }
-
-    /** Headless Server State: テンプレートから作った文書はクライアント所有（サーバーは状態だけを送る）。大きさは 0 以下なら今の大きさ。 */
-    public void loadTemplateDocument(Document parsedDoc, int width, int height) {
-        if (parsedDoc == null) return;
+    /**
+     * テンプレートの HTML を文書にする（論理の側。サーバーは状態だけを送り、文書はクライアント所有。大きさは 0 以下なら今の大きさ）。
+     * 文書は次の {@code stepLogic} で入る（{@code view.load}。M6f-7E で解析済みの木の写しをやめた）。
+     */
+    public void loadTemplate(String html, int width, int height) {
+        if (html == null) return;
         sync.setHeadlessState(true);
         if (width > 0 && height > 0) requestResize(width, height);
         documentLoaded = true;
         localHtml = null;
-        HostedViews.loadTemplateDocument(view, parsedDoc, width, height);
+        view.load(html);
         sync.useClientOwnership(); // テンプレートの文書はクライアントが正
     }
 

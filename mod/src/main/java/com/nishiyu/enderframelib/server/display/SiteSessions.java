@@ -75,7 +75,7 @@ public final class SiteSessions implements WebSessionProvider {
     /** セッションにサイトが読み込まれていなければ読み込む。分からない ID なら null。 */
     public static @Nullable WebSession ensureLoaded(String sessionId) {
         WebSession existing = WebSessionManager.findStandaloneSession(sessionId);
-        if (existing != null && existing.loadedDocument() != null && existing.loadedDocument().root != null) return existing;
+        if (existing != null && existing.getDocument() != null) return existing;
         Parsed parsed = parse(sessionId);
         if (parsed == null || !WebSessionManager.isValidSessionId(sessionId)) return null;
 

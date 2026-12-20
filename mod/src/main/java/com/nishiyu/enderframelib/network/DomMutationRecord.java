@@ -1,13 +1,12 @@
 package com.nishiyu.enderframelib.network;
 
-import io.github.bulixengine.core.dom.node.DomUtils;
-import io.github.bulixengine.core.dom.node.HtmlDocument;
-import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.Node;
 import net.minecraft.nbt.CompoundTag;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
-import java.util.function.Consumer;
 
 /**
  * WHATWG MutationRecord に相当する、サーバーからクライアントへ送信される
@@ -158,111 +157,59 @@ public final class DomMutationRecord {
     }
 
     /**
-     * この変異レコードを実 DOM ツリーに直接適用する。
+     * この変異レコードを文書 {@code document} に公開の DOM で適用する（宛先は id。M6f-7E で公開の DOM にした）。
      *
-     * @param root ドキュメントのルートノード（{@link HtmlDocument} 等）
-     * @param dirtyCallback 変更のあったノードを通知するコールバック
-     * @return 実際に変更があった場合 true
+     * @return 変わった要素（宛先。子を外したときは親。何も変わらなければ null）
      */
-    public boolean applyTo(HtmlNode root, @Nullable Consumer<HtmlNode> dirtyCallback) {
-        if (root == null) return false;
-
-        HtmlNode target = root.getNodeById(targetId);
-        if (target == null && type != Type.REMOVE_CHILD) {
-            return false;
-        }
-
-        boolean changed = false;
+    public @Nullable Element applyTo(@Nullable Document document) {
+        if (document == null) return null;
+        Element target = targetId.isEmpty() ? null : document.getElementById(targetId);
+        if (target == null && type != Type.REMOVE_CHILD) return null;
         switch (type) {
             case TEXT -> {
-                if (target != null && !Objects.equals(target.getTextContent(), value)) {
-                    target.setTextContent(value);
-                    changed = true;
-                }
+                if (Objects.equals(target.getTextContent(), value)) return null;
+                target.setTextContent(value);
             }
             case ATTRIBUTE -> {
-                if (target != null) {
-                    boolean remove = "remove".equalsIgnoreCase(mode);
-                    String prevVal = target.getAttribute(name);
-                    if (remove) {
-                        if (prevVal != null) {
-                            DomUtils.updateAttribute(target, name, null, true);
-                            changed = true;
-                        }
-                    } else {
-                        if (!Objects.equals(prevVal, value)) {
-                            DomUtils.updateAttribute(target, name, value, false);
-                            changed = true;
-                        }
-                    }
-                }
+                boolean remove = "remove".equalsIgnoreCase(mode);
+                String prev = target.getAttribute(name);
+                if (remove ? prev == null : Objects.equals(prev, value)) return null;
+                if (remove) target.removeAttribute(name);
+                else target.setAttribute(name, value);
             }
             case STYLE -> {
-                if (target != null) {
-                    target.setStyleProperty(name, value);
-                    changed = true;
-                }
+                if (value.isEmpty()) target.getStyle().removeProperty(name);
+                else target.getStyle().setProperty(name, value);
             }
             case CLASS -> {
-                if (target != null) {
-                    switch (mode.toLowerCase()) {
-                        case "remove" -> {
-                            if (target.hasClass(value)) {
-                                target.removeClass(value);
-                                changed = true;
-                            }
-                        }
-                        case "toggle" -> {
-                            target.toggleClass(value);
-                            changed = true;
-                        }
-                        default -> {
-                            if (!target.hasClass(value)) {
-                                target.addClass(value);
-                                changed = true;
-                            }
-                        }
+                var list = target.getClassList();
+                switch (mode.toLowerCase(java.util.Locale.ROOT)) {
+                    case "remove" -> {
+                        if (!list.contains(value)) return null;
+                        list.remove(value);
+                    }
+                    case "toggle" -> list.toggle(value);
+                    default -> {
+                        if (list.contains(value)) return null;
+                        list.add(value);
                     }
                 }
             }
             case INSERT_CHILD -> {
-                if (target != null && childTag != null) {
-                    HtmlNode newChild = HtmlNodeSerializer.deserializeSubtree(childTag);
-                    if (newChild != null) {
-                        HtmlNode refNode = !referenceId.isEmpty() ? target.getNodeById(referenceId) : null;
-                        if (refNode != null && refNode.parent() == target) {
-                            target.insertBefore(newChild, refNode);
-                        } else {
-                            target.appendChild(newChild);
-                        }
-                        changed = true;
-                    }
-                }
+                Node child = childTag != null ? HtmlNodeSerializer.deserializeSubtree(childTag, document) : null;
+                if (child == null) return null;
+                Element ref = referenceId.isEmpty() ? null : document.getElementById(referenceId);
+                target.insertBefore(child, ref != null && ref.getParentNode() == target ? ref : null);
             }
             case REMOVE_CHILD -> {
-                HtmlNode childToRemove = !value.isEmpty() ? root.getNodeById(value) : target;
-                if (childToRemove != null) {
-                    HtmlNode parent = childToRemove.parent() != null ? childToRemove.parent() : target;
-                    if (parent != null) {
-                        parent.removeChild(childToRemove);
-                        changed = true;
-                    } else {
-                        childToRemove.remove();
-                        changed = true;
-                    }
-                }
+                Element child = value.isEmpty() ? target : document.getElementById(value);
+                if (child == null) return null;
+                Element parent = child.getParentElement();
+                child.remove();
+                return parent != null ? parent : target;
             }
-            case INNER_HTML -> {
-                if (target != null) {
-                    target.setInnerHTML(value);
-                    changed = true;
-                }
-            }
+            case INNER_HTML -> target.setInnerHTML(value);
         }
-
-        if (changed && dirtyCallback != null && target != null) {
-            dirtyCallback.accept(target);
-        }
-        return changed;
+        return target;
     }
 }

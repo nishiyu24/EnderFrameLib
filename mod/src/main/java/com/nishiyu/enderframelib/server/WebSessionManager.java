@@ -5,9 +5,6 @@ import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.WebActionReceiver;
 import com.nishiyu.enderframelib.api.WebSessionProvider;
 import com.nishiyu.enderframelib.api.WebSessionHandle;
-import io.github.bulixengine.common.UiDocumentCompiler;
-import io.github.bulixengine.core.dom.node.DomUtils;
-import io.github.bulixengine.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
 import com.nishiyu.enderframelib.network.WebSyncS2CPacket;
 import net.minecraft.core.BlockPos;
@@ -24,7 +21,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
-import io.github.bulixengine.common.Document;
 
 /**
  * サーバー側セッションの登録簿・配信・クライアント要求の検証。
@@ -57,18 +53,6 @@ public class WebSessionManager {
     private static final int MAX_VALUE_LENGTH = 4096;
 
     private static final Map<String, WebSession> STANDALONE_SESSIONS = new ConcurrentHashMap<>();
-
-    private static volatile boolean initialized = false;
-
-    /**
-     * サーバー側でも DOM をパースできるようにフックを張る。
-     * 以前は static イニシャライザで、クラスが最初に触られた時点に依存していた。
-     */
-    public static synchronized void init() {
-        if (initialized) return;
-        DomUtils.innerHtmlParser = UiDocumentCompiler.INNER_HTML_PARSER;
-        initialized = true;
-    }
 
     public static void registerProvider(WebSessionProvider provider) {
         WebSessionProviders.add(provider);
@@ -329,9 +313,11 @@ public class WebSessionManager {
 
     public static CompoundTag packDom(WebSession session) {
         CompoundTag tag = new CompoundTag();
-        if (session != null && session.loadedDocument() != null && session.loadedDocument().root != null) {
-            tag.put("DomTree", HtmlNodeSerializer.serialize(session.loadedDocument().root));
-            tag.putString("CssString", session.loadedDocument().authorCss != null ? session.loadedDocument().authorCss : "");
+        io.github.bulixengine.web.Document doc = session != null ? session.getDocument() : null;
+        if (doc != null) {
+            tag.put("DomTree", HtmlNodeSerializer.serialize(doc));
+            // セッションの CSS と <link> の先の本文（<style> は木と一緒に運ぶ。<link> の先はサーバーのデータパックにあることがある）
+            tag.putString("CssString", session.getCurrentCss() + "\n" + com.nishiyu.enderframelib.dom.DocumentCss.linkedCss(doc));
             tag.putInt("RootW", session.getWidth());
             tag.putInt("RootH", session.getHeight());
         } else {
@@ -553,20 +539,32 @@ public class WebSessionManager {
             EnderFrameLib.LOGGER.debug("入力要素でない対象への値の書き戻しを拒否しました: {}", elementId);
             return;
         }
-        Document doc = session.loadedDocument();
-        if (doc == null || doc.root == null) return;
-        HtmlNode target = doc.root.getElementById(elementId);
+        io.github.bulixengine.web.Document doc = session.getDocument();
+        io.github.bulixengine.web.Element target = doc != null ? doc.getElementById(elementId) : null;
         if (target == null) return;
 
-        String type = target.getAttributeOr("type", "");
+        String type = target.hasAttribute("type") ? target.getAttribute("type") : "";
         if ("radio".equalsIgnoreCase(type)) {
-            if (isChecked(value)) DomUtils.selectRadioButton(doc.root, target);
+            if (isChecked(value)) selectRadio(doc, target);
         } else if ("checkbox".equalsIgnoreCase(type)) {
-            boolean checked = isChecked(value);
-            DomUtils.updateAttribute(target, "checked", checked ? "true" : null, !checked);
+            target.toggleAttribute("checked", isChecked(value));
         } else {
-            DomUtils.updateAttribute(target, "value", value != null ? value : "", false);
+            target.setAttribute("value", value != null ? value : "");
         }
+    }
+
+    /** 同じ名前の radio の組の印を {@code selected} だけにする（公開の DOM。以前はエンジンの内部の DomUtils）。 */
+    private static void selectRadio(io.github.bulixengine.web.Document doc, io.github.bulixengine.web.Element selected) {
+        String group = selected.hasAttribute("name") ? selected.getAttribute("name") : "";
+        if (!group.isEmpty()) {
+            io.github.bulixengine.web.NodeList radios = doc.querySelectorAll("input[type=radio i]");
+            for (int i = 0, n = radios.getLength(); i < n; i++) {
+                if (radios.item(i) instanceof io.github.bulixengine.web.Element r && r != selected && group.equals(r.getAttribute("name"))) {
+                    r.removeAttribute("checked");
+                }
+            }
+        }
+        selected.setAttribute("checked", "true");
     }
 
     private static boolean isChecked(String value) {

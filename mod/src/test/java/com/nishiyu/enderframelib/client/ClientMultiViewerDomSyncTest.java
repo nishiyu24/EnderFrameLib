@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
-import com.nishiyu.enderframelib.client.template.ParsedTemplate;
+import com.nishiyu.enderframelib.client.template.ClientTemplate;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
@@ -93,13 +93,14 @@ public class ClientMultiViewerDomSyncTest {
         SessionContext aliceSession = ClientWebManager.getOrCreateSession(aliceSessionId);
         OpenUiS2CPacket aliceOpenPkt = (OpenUiS2CPacket) alicePackets.get(0);
 
-        ParsedTemplate template = ClientTemplateManager.getTemplate(aliceOpenPkt.templateId());
+        ClientTemplate template = ClientTemplateManager.getTemplate(aliceOpenPkt.templateId());
         assertNotNull(template);
-        aliceSession.loadTemplateDocument(template.instantiate(854, 480));
+        aliceSession.loadTemplate(template.html(), 854, 480);
+        SessionTesting.step(aliceSession);
         EnderFrameClientInit.applyCompoundTagToStore(aliceSession.stateStore(), aliceOpenPkt.initialState());
         aliceSession.stateStore().syncToDom();
 
-        HtmlNode aliceRoot = aliceSession.rootNode();
+        HtmlNode aliceRoot = com.nishiyu.enderframelib.client.SessionTesting.root(aliceSession);
         assertNotNull(aliceRoot);
         assertEquals("0.3", aliceRoot.getElementById("progress-val").getTextContent());
 
@@ -124,16 +125,17 @@ public class ClientMultiViewerDomSyncTest {
         String bobSessionId = INSTANCE_ID + "_bob";
         SessionContext bobSession = ClientWebManager.getOrCreateSession(bobSessionId);
         OpenUiS2CPacket bobOpenPkt = (OpenUiS2CPacket) bobPackets.get(0);
-        bobSession.loadTemplateDocument(template.instantiate(854, 480));
+        bobSession.loadTemplate(template.html(), 854, 480);
+        SessionTesting.step(bobSession);
         EnderFrameClientInit.applyCompoundTagToStore(bobSession.stateStore(), bobOpenPkt.initialState());
         bobSession.stateStore().syncToDom();
 
-        HtmlNode bobRoot = bobSession.rootNode();
+        HtmlNode bobRoot = com.nishiyu.enderframelib.client.SessionTesting.root(bobSession);
         assertNotNull(bobRoot);
         assertEquals("0.3", bobRoot.getElementById("progress-val").getTextContent());
 
         // ★ 検証: Alice の DOM インスタンスとローカル入力状態が完全に維持されていること！
-        assertSame(aliceOriginalDoc, aliceSession.rootNode(), "Alice の DOM 木は再生成されず同一オブジェクトであること");
+        assertSame(aliceOriginalDoc, com.nishiyu.enderframelib.client.SessionTesting.root(aliceSession), "Alice の DOM 木は再生成されず同一オブジェクトであること");
         assertEquals("Alice-Private-Note", aliceInput.getAttribute("value"), "Alice の入力値が白紙化されていないこと");
 
         // --- 4. 機械が tick 稼働（進捗 0.3 -> 0.7） ---

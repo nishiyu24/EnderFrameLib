@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.server;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.host.DocumentTransform;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
@@ -69,11 +68,9 @@ public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Ma
     protected void apply(@NotNull Map<ResourceLocation, String> prepared, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
         LOADED_UIS.clear();
         LOADED_UIS.putAll(prepared);
-        // common層のUiDocumentCompilerにデータパックリソースの解決処理を注入する
-        // 組み込みテーマと jar に同梱した UI は MOD の資源（McResources。以前は :core の既定の解決にあった。M6a-3）
-        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withDatapackResourceFallback(
-                com.nishiyu.enderframelib.resource.McResources.around(EnderFrameDataPackManager::getHtml,
-                        !net.neoforged.fml.loading.FMLEnvironment.dist.isClient())));
+        // MOD の資源の名前の解決へデータパックの読み口を渡す（組み込みテーマと jar に同梱した UI は McResources が包む。M6a-3・M6f-7E）
+        com.nishiyu.enderframelib.resource.McResourceText.datapack(com.nishiyu.enderframelib.resource.McResources.around(
+                EnderFrameDataPackManager::getHtml, !net.neoforged.fml.loading.FMLEnvironment.dist.isClient()));
         EnderFrameLib.LOGGER.info("Loaded {} EnderFrame UI entries from datapacks.", entryCount());
     }
 

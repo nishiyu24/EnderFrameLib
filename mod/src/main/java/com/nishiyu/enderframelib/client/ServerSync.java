@@ -1,9 +1,8 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.HostedViews;
-import io.github.bulixengine.core.dom.node.HtmlDocument;
-import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import org.jetbrains.annotations.Nullable;
 import com.nishiyu.enderframelib.dom.Ownership;
 import com.nishiyu.enderframelib.network.DomMutationRecord;
 import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
@@ -105,94 +104,83 @@ public final class ServerSync {
     // サーバー同期（NBT）
     // ------------------------------------------------------------------
 
-    /** サーバーから届いた dom_sync をこのセッションへ適用する。 */
-    public void applySync(CompoundTag tag) {
-        if (tag == null || tag.getBoolean("IsEmpty")) return;
-        if (tag.contains("DomTree")) {
-            setServerManaged(true);
-            CompoundTag domTag = tag.getCompound("DomTree");
-            String cssString = tag.getString("CssString");
+    /** 打ったがサーバーがまだ返していない入力の値（論理の側）。 */
+    private final LocalInputValues localValues = new LocalInputValues();
 
-            boolean serverSize = !isExplicitSize() && tag.getInt("RootW") > 0 && tag.getInt("RootH") > 0;
-            int currentHash = Objects.hash(domTag.hashCode(), cssString.hashCode(),
-                    serverSize ? tag.getInt("RootW") : 0, serverSize ? tag.getInt("RootH") : 0);
-            if (domHash == currentHash && session.document() != null) return;
-            domHash = currentHash;
-
-            // 世界に貼る画面は、サーバーが読み込んだときの解像度がそのまま画面の大きさ（メニューモードと同じレイアウト）
-            var view = session.view();
-            boolean sized = isExplicitSize() || session.document() != null; // 大きさを決めた後はビューの大きさ
-            int w = serverSize ? tag.getInt("RootW") : (sized ? session.width() : (tag.contains("RootW") ? tag.getInt("RootW") : session.width()));
-            int h = serverSize ? tag.getInt("RootH") : (sized ? session.height() : (tag.contains("RootH") ? tag.getInt("RootH") : session.height()));
-            if (w != session.width() || h != session.height()) session.resize(w, h, session.devicePixelRatio());
-
-            HtmlNode rootNode = HtmlNodeSerializer.deserialize(domTag, null);
-            Document live = session.document();
-            if (live == null) {
-                HostedViews.installDocument(view, rootNode, cssString, w, h);
-                session.documentLoaded();
-                HostedViews.applyLocalOverrides(view); // 開いている入力欄の文字を新しい文書へ（他の入力の覚えは閉じたときに捨てた）
-            } else {
-                // 既存のセッションへの再同期は文書を閉じず、補間の状態やキャンバスの画素を保ったまま中身だけ差し替える
-                ServerTreeAdoption.NodeStateSnapshot carried =
-                        ServerTreeAdoption.NodeStateSnapshot.capture(live.root, HostedViews.scrollState(view), HostedViews.interactionState(view));
-                ServerTreeAdoption.adopt(live.root, rootNode);
-                carried.restore(live.root, HostedViews.scrollState(view), HostedViews.interactionState(view));
-                // サーバーの木で消えた、まだ送っていない入力の文字・ホバーの印をクライアントの値で戻してから組む
-                HostedViews.applyLocalOverrides(view);
-                HostedViews.reloadDocumentInPlace(view, cssString, w, h);
-                session.documentLoaded();
-                session.bindings().rescan(session.dom().getDocumentElement()); // 公開の DOM を経ずに入れ替えた中身の束縛を読み直す
-            }
-        }
+    /** 文書を結んだ（論理の側）: 既定の所有者を合わせ、打った値の覚えを新しい文書で始める。 */
+    void attach(@Nullable Document doc) {
+        resetDefaultOwnership();
+        localValues.attach(doc);
     }
 
-    /** サーバーから届いた dom_mutations をこのセッションへ適用する。 */
+    /** サーバーの変異・木が上書きした、まだ送っていない入力の文字を戻す（論理の側。サーバー所有の文書のフレームごと）。 */
+    void reapplyLocalValues() {
+        if (serverManaged && session.hasDocument()) localValues.reapply(session.dom());
+    }
+
+    /**
+     * サーバーから届いた dom_sync をこのセッションへ適用する（論理の側）。届いた木は今の文書へ公開の DOM で写す（{@link ServerTreeAdoption}。
+     * 文書は替えないので、スクロール・フォーカス・補間・キャンバスの画素は残った要素が持ち続ける。M6f-7E）。
+     */
+    public void applySync(CompoundTag tag) {
+        if (tag == null || tag.getBoolean("IsEmpty")) return;
+        if (!tag.contains("DomTree")) return;
+        setServerManaged(true);
+        CompoundTag domTag = tag.getCompound("DomTree");
+        String cssString = tag.getString("CssString");
+
+        boolean serverSize = !isExplicitSize() && tag.getInt("RootW") > 0 && tag.getInt("RootH") > 0;
+        int currentHash = Objects.hash(domTag.hashCode(), cssString.hashCode(),
+                serverSize ? tag.getInt("RootW") : 0, serverSize ? tag.getInt("RootH") : 0);
+        boolean loaded = session.hasDocument();
+        if (domHash == currentHash && loaded) return;
+        domHash = currentHash;
+
+        // 世界に貼る画面は、サーバーが読み込んだときの解像度がそのまま画面の大きさ（メニューモードと同じレイアウト）
+        boolean sized = isExplicitSize() || loaded; // 大きさを決めた後はビューの大きさ
+        int w = serverSize ? tag.getInt("RootW") : (sized ? session.width() : (tag.contains("RootW") ? tag.getInt("RootW") : session.width()));
+        int h = serverSize ? tag.getInt("RootH") : (sized ? session.height() : (tag.contains("RootH") ? tag.getInt("RootH") : session.height()));
+        if (w != session.width() || h != session.height()) session.resize(w, h, session.devicePixelRatio());
+
+        Document doc = session.dom();
+        ServerTreeAdoption.adopt(doc, HtmlNodeSerializer.deserializeChildren(domTag, doc), cssString);
+        if (!loaded) resetDefaultOwnership(); // 初めて入れたサーバーの木はサーバー所有
+        session.documentLoaded();
+        localValues.reapply(doc); // サーバーの木が上書きした、まだ送っていない入力の文字を戻す
+        session.bindings().rescan(doc.getDocumentElement());
+        session.view().requestFrame();
+    }
+
+    /** サーバーから届いた dom_mutations をこのセッションへ適用する（論理の側）。 */
     public void applyMutations(CompoundTag data) {
-        if (data == null) return;
-        HtmlNode root = session.rootNode();
-        if (root == null) return;
-        var view = session.view();
+        if (data == null || !session.hasDocument()) return;
+        Document doc = session.dom();
 
         List<DomMutationRecord> mutations = new ArrayList<>();
-        if (data.contains("Mutations", Tag.TAG_LIST)) {
-            ListTag list = data.getList("Mutations", Tag.TAG_COMPOUND);
-            for (int i = 0; i < list.size(); i++) {
-                mutations.add(DomMutationRecord.fromTag(list.getCompound(i)));
-            }
-        } else if (data.contains("Patches", Tag.TAG_LIST)) {
-            ListTag list = data.getList("Patches", Tag.TAG_COMPOUND);
-            for (int i = 0; i < list.size(); i++) {
-                mutations.add(DomMutationRecord.fromTag(list.getCompound(i)));
-            }
+        String key = data.contains("Mutations", Tag.TAG_LIST) ? "Mutations" : data.contains("Patches", Tag.TAG_LIST) ? "Patches" : null;
+        if (key != null) {
+            ListTag list = data.getList(key, Tag.TAG_COMPOUND);
+            for (int i = 0; i < list.size(); i++) mutations.add(DomMutationRecord.fromTag(list.getCompound(i)));
         }
 
         boolean anyChanged = false;
         for (DomMutationRecord mut : mutations) {
             // クライアント所有の部分木はサーバー変異の宛先にならない。サーバー所有なら、クライアントの書き込みを上書きして正になる。
-            HtmlNode mutationTarget = root.getNodeById(mut.getTargetId());
-            if (mutationTarget != null && Ownership.of(mutationTarget, defaultOwnership) == Ownership.CLIENT) continue;
-
-            String targetId = mut.getTargetId();
-            boolean applied = mut.applyTo(root, HostedViews.interactionState(view)::invalidateNode);
-            if (applied) {
-                anyChanged = true;
-                HtmlNode target = root.getNodeById(targetId);
-                if (mut.getType() == DomMutationRecord.Type.ATTRIBUTE) {
-                    if ("value".equalsIgnoreCase(mut.getName())) {
-                        HostedViews.syncServerValueOverride(view, targetId,
-                                "remove".equalsIgnoreCase(mut.getMode()) ? "" : mut.getValue());
-                    }
-                    HostedViews.syncAttribute(view, target, mut.getName(), !"remove".equalsIgnoreCase(mut.getMode()));
-                } else if (mut.getType() == DomMutationRecord.Type.INNER_HTML && target != null) {
-                    session.bindings().rescan(target);
-                }
+            Element target = mut.getTargetId().isEmpty() ? null : doc.getElementById(mut.getTargetId());
+            if (target != null && Ownership.of(target, defaultOwnership) == Ownership.CLIENT) continue;
+            Element changed = mut.applyTo(doc);
+            if (changed == null) continue;
+            anyChanged = true;
+            if (mut.getType() == DomMutationRecord.Type.ATTRIBUTE && "value".equalsIgnoreCase(mut.getName())) {
+                localValues.serverValue(mut.getTargetId(), "remove".equalsIgnoreCase(mut.getMode()) ? "" : mut.getValue());
+            } else if (mut.getType() == DomMutationRecord.Type.INNER_HTML) {
+                session.bindings().rescan(changed);
             }
         }
 
         if (anyChanged) {
             session.bindings().applyVariablesNow(session.env());
-            view.requestFrame();
+            session.view().requestFrame();
         }
     }
 }

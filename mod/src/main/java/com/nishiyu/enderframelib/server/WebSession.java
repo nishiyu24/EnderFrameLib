@@ -3,10 +3,11 @@ package com.nishiyu.enderframelib.server;
 import com.nishiyu.enderframelib.api.WebSessionHandle;
 import com.nishiyu.enderframelib.api.state.UIState;
 import org.jetbrains.annotations.NotNull;
-import io.github.bulixengine.common.UiDocumentCompiler;
-import io.github.bulixengine.core.dom.node.DomUtils;
+import com.nishiyu.enderframelib.content.McHostElements;
 import com.nishiyu.enderframelib.dom.ForwardDeclarations;
-import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.NodeList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import org.jetbrains.annotations.ApiStatus;
@@ -19,7 +20,6 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
-import io.github.bulixengine.common.Document;
 
 /**
  * サーバー側セッションの実装（Dual DOM / Ad-hoc Session 互換モード）。公開面は {@link WebSessionHandle}。
@@ -35,10 +35,10 @@ public class WebSession implements WebSessionHandle {
 
     private final String sessionId;
     private final Consumer<WebSession> broadcastCallback;
-    private static final UiDocumentCompiler UI_PARSER = new UiDocumentCompiler();
     private volatile UIState uiStateAdapter;
     private int width = 3 * DEFAULT_BLOCK_RESOLUTION;
     private int height = 4 * DEFAULT_BLOCK_RESOLUTION;
+    /** 読み込んだ文書（ビューに属さない公開の DOM。{@link McHostElements#documentParser} で読む。M6f-7E）。 */
     private Document currentDocument;
     private String currentCss = "";
     private RenderSource lastSource;
@@ -78,10 +78,7 @@ public class WebSession implements WebSessionHandle {
     @Override public int getWidth() { return width; }
     @Override public int getHeight() { return height; }
     public String getCurrentCss() { return currentCss; }
-    @Override public io.github.bulixengine.web.@Nullable Document getDocument() { return currentDocument != null ? currentDocument.dom() : null; }
-
-    /** 読み込んだ文書の内部の表現（木の送出・作者 CSS。M6f-7 でセッションをビューへ移すまで）。 */
-    public @Nullable Document loadedDocument() { return currentDocument; }
+    @Override public @Nullable Document getDocument() { return currentDocument; }
 
     @Override
     public void updateSize(int newWidth, int newHeight) {
@@ -98,7 +95,7 @@ public class WebSession implements WebSessionHandle {
     public void loadHtml(String html) {
         this.lastSource = new RenderSource(SourceType.STRING, html, "");
         this.currentCss = "";
-        this.currentDocument = UI_PARSER.parseDocument(html, "", width, height);
+        this.currentDocument = parse(html);
         indexDocument();
         requestReRender();
     }
@@ -107,9 +104,13 @@ public class WebSession implements WebSessionHandle {
     public void loadWithCss(String html, String css) {
         this.lastSource = new RenderSource(SourceType.STRING_WITH_CSS, html, css);
         this.currentCss = css != null ? css : "";
-        this.currentDocument = UI_PARSER.parseDocument(html, css, width, height);
+        this.currentDocument = parse(html);
         indexDocument();
         requestReRender();
+    }
+
+    private static Document parse(String html) {
+        return McHostElements.documentParser().parseFromString(html != null ? html : "", "text/html");
     }
 
     @Override
@@ -165,9 +166,8 @@ public class WebSession implements WebSessionHandle {
      * @deprecated Use {@link com.nishiyu.enderframelib.api.state.UIState#set(String, Object)} for reactive state updates.
      */
     @Deprecated
-    public void patchElement(String elementId, Consumer<HtmlNode> domPatcher) {
-        if (currentDocument == null || currentDocument.root == null) return;
-        HtmlNode target = currentDocument.root.getElementById(elementId);
+    public void patchElement(String elementId, Consumer<Element> domPatcher) {
+        Element target = element(elementId);
         if (target != null) {
             domPatcher.accept(target);
             if (broadcastCallback != null) broadcastCallback.accept(this);
@@ -263,8 +263,13 @@ public class WebSession implements WebSessionHandle {
     private void indexDocument() {
         Set<String> actions = new HashSet<>();
         Set<String> inputs = new HashSet<>();
-        if (currentDocument != null && currentDocument.root != null) {
-            collectDeclarations(currentDocument.root, actions, inputs);
+        if (currentDocument != null) {
+            NodeList all = currentDocument.querySelectorAll("*");
+            for (int i = 0, n = all.getLength(); i < n; i++) {
+                if (!(all.item(i) instanceof Element el)) continue;
+                actions.addAll(ForwardDeclarations.declaredActionNames(el));
+                if (VALUE_TAGS.contains(el.getLocalName()) && !el.getId().isEmpty()) inputs.add(el.getId());
+            }
         }
         this.declaredActions = Set.copyOf(actions);
         this.valueTargets = Set.copyOf(inputs);
@@ -272,14 +277,9 @@ public class WebSession implements WebSessionHandle {
 
     private static final Set<String> VALUE_TAGS = Set.of("input", "textarea", "select", "option");
 
-    private static void collectDeclarations(HtmlNode node, Set<String> actions, Set<String> inputs) {
-        if (node instanceof io.github.bulixengine.web.Element el) actions.addAll(ForwardDeclarations.declaredActionNames(el));
-        if (VALUE_TAGS.contains(node.tag.toLowerCase())) {
-            inputs.add(node.key());
-        }
-        for (HtmlNode child : node.children()) {
-            collectDeclarations(child, actions, inputs);
-        }
+    /** id {@code elementId} の要素（文書が無いか見つからなければ null）。 */
+    private @Nullable Element element(String elementId) {
+        return currentDocument != null && elementId != null ? currentDocument.getElementById(elementId) : null;
     }
 
     // ==========================================
@@ -287,8 +287,7 @@ public class WebSession implements WebSessionHandle {
     // ==========================================
 
     public void patchText(String elementId, String newText) {
-        if (currentDocument == null || currentDocument.root == null) return;
-        HtmlNode target = currentDocument.root.getElementById(elementId);
+        Element target = element(elementId);
         if (target != null) {
             target.setTextContent(newText);
             sendMutation(com.nishiyu.enderframelib.network.DomMutationRecord.text(elementId, newText != null ? newText : ""));
@@ -296,40 +295,38 @@ public class WebSession implements WebSessionHandle {
     }
 
     public void patchAttribute(String elementId, String attrName, String attrValue, boolean remove) {
-        if (currentDocument == null || currentDocument.root == null) return;
-        HtmlNode target = currentDocument.root.getElementById(elementId);
+        Element target = element(elementId);
         if (target != null) {
-            DomUtils.updateAttribute(target, attrName, attrValue, remove);
+            if (remove) target.removeAttribute(attrName);
+            else target.setAttribute(attrName, attrValue != null ? attrValue : "");
             sendMutation(com.nishiyu.enderframelib.network.DomMutationRecord.attribute(elementId, attrName, attrValue, remove));
         }
     }
 
     public void patchStyle(String elementId, String property, String value) {
-        if (currentDocument == null || currentDocument.root == null) return;
-        HtmlNode target = currentDocument.root.getElementById(elementId);
+        Element target = element(elementId);
         if (target != null) {
-            target.setStyleProperty(property, value);
+            if (value == null || value.isEmpty()) target.getStyle().removeProperty(property);
+            else target.getStyle().setProperty(property, value);
             sendMutation(com.nishiyu.enderframelib.network.DomMutationRecord.style(elementId, property, value != null ? value : ""));
         }
     }
 
     public void patchClass(String elementId, String className, String mode) {
-        if (currentDocument == null || currentDocument.root == null) return;
-        HtmlNode target = currentDocument.root.getElementById(elementId);
+        Element target = element(elementId);
         if (target != null) {
             String op = mode != null ? mode.toLowerCase() : "add";
             switch (op) {
-                case "remove" -> target.removeClass(className);
-                case "toggle" -> target.toggleClass(className);
-                default -> target.addClass(className);
+                case "remove" -> target.getClassList().remove(className);
+                case "toggle" -> target.getClassList().toggle(className);
+                default -> target.getClassList().add(className);
             }
             sendMutation(com.nishiyu.enderframelib.network.DomMutationRecord.className(elementId, className != null ? className : "", op));
         }
     }
 
     public void patchInnerHtml(String elementId, String htmlFragment) {
-        if (currentDocument == null || currentDocument.root == null) return;
-        HtmlNode target = currentDocument.root.getElementById(elementId);
+        Element target = element(elementId);
         if (target != null) {
             target.setInnerHTML(htmlFragment);
             // 差し替えた部分木が新たなアクションや入力要素を持ち込むので索引を取り直す

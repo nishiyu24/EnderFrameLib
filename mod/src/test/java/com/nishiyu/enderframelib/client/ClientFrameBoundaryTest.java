@@ -144,15 +144,15 @@ class ClientFrameBoundaryTest {
             assertTrue(ClientWebManager.initOrBindSession(SESSION, html, null, 200, 100, false),
                     "論理のスレッドがまだ答えられなければ、渡した HTML を読むと答える");
             SessionContext session = ClientWebManager.getSession(SESSION);
-            assertNull(session.findNode("hp"), "結ぶのは論理のスレッド（まだ回っていない。ビューは空の文書を持つ）");
+            assertNull(session.element("hp"), "結ぶのは論理のスレッド（まだ回っていない。ビューは空の文書を持つ）");
             while (!pending.isEmpty()) pending.poll().run();
-            assertNotNull(session.findNode("hp"));
+            assertNotNull(session.element("hp"));
             assertEquals(200, session.width(), "頼んだ大きさ（ビューへはフレームの始めに当たる）");
 
             ClientPubSubManager.onReceiveUpdate("m3f9b_stats", true, java.util.Map.of("hp", 20));
-            assertEquals("0", session.findNode("hp").getTextContent(), "pub/sub の値を写すのも論理のスレッド");
+            assertEquals("0", session.element("hp").getTextContent(), "pub/sub の値を写すのも論理のスレッド");
             while (!pending.isEmpty()) pending.poll().run();
-            assertEquals("20", session.findNode("hp").getTextContent());
+            assertEquals("20", session.element("hp").getTextContent());
 
             ClientWebManager.clearSession(SESSION);
             assertNull(ClientWebManager.getSession(SESSION), "登録簿からはすぐ外す");
@@ -187,13 +187,13 @@ class ClientFrameBoundaryTest {
             assertTrue(ClientScreenInteractionManager.handleClick(SESSION, 10, 10, 0), "すぐ答えられなければ確定したフレームで当たりを答える（ボタンの上）");
             assertEquals(0, hits.get(), "押した要素のイベントは論理のスレッドで配る（まだ回っていない）");
             session.stateStore().set("n", 7);
-            assertEquals("n={{n}}", session.findNode("msg").getTextContent(), "状態の値を DOM へ写すのも論理のスレッド");
+            assertEquals("n={{n}}", session.element("msg").getTextContent(), "状態の値を DOM へ写すのも論理のスレッド");
 
             while (!pending.isEmpty()) pending.poll().run();
             ClientScreenInteractionManager.handleRelease(SESSION, 10, 10, 0);
             while (!pending.isEmpty()) pending.poll().run();
             assertEquals(1, hits.get(), "論理のスレッドが回ればアクションが届く");
-            assertEquals("n=7", session.findNode("msg").getTextContent());
+            assertEquals("n=7", session.element("msg").getTextContent());
         } finally {
             ClientLogicThreads.use(was);
             delegate.onClose();
@@ -224,9 +224,9 @@ class ClientFrameBoundaryTest {
             game.start();
             assertDoesNotThrow(() -> game.join(10_000));
             assertEquals(java.util.List.of("fake-render-thread"), readOn, "フレームの合図のスレッドで 1 回写す");
-            assertNotEquals("42", session.findNode("mana").getTextContent(), "書き直すのは論理のスレッド（まだ回っていない）");
+            assertNotEquals("42", session.element("mana").getTextContent(), "書き直すのは論理のスレッド（まだ回っていない）");
             while (!pending.isEmpty()) pending.poll().run();
-            assertEquals("42", session.findNode("mana").getTextContent());
+            assertEquals("42", session.element("mana").getTextContent());
             assertEquals(1, readOn.size(), "論理のスレッドでは読まない");
         } finally {
             ClientLogicThreads.use(was);

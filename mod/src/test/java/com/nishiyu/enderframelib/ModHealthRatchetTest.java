@@ -89,7 +89,7 @@ class ModHealthRatchetTest {
             "client/ClientScreenInteractionManager.java", "client/WebFontManager.java",
             "client/media/MediaSettings.java", "client/media/WebVideos.java", "config/EnderFrameBuiltInConfig.java",
             "network/OpenUiS2CPacket.java", "network/StateDeltaS2CPacket.java", "server/ServerTargetSyncHandler.java",
-            "server/WebSessionManager.java", "server/display/FloatingScreens.java");
+            "resource/McResourceText.java", "server/display/FloatingScreens.java");
 
     @Test
     void newCodeDoesNotReadProcessSwitches() throws IOException {

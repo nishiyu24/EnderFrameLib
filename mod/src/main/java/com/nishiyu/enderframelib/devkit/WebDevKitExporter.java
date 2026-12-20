@@ -1,7 +1,5 @@
 package com.nishiyu.enderframelib.devkit;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.FidelityDumpPage;
 import com.nishiyu.enderframelib.resource.McResources;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,18 +20,16 @@ import java.nio.file.Path;
  *
  * 何が壊れていたか: 以前はプレビュー用に独自の UA 相当スタイル
  * （enderframe-devkit.css）を持っていたため、プレビューで作った見た目が
- * ゲーム内で再現しなかった。現在は ua.css・Minecraft の要素のスタイル（minecraft.css）・組み込みテーマを**そのまま同梱**し、
- * プレビュー専用のスタイルはプレビューページ自身の枠組みだけに限る。
+ * ゲーム内で再現しなかった。現在は Minecraft の要素のスタイル（minecraft.css）・組み込みテーマを**そのまま同梱**し、
+ * プレビュー専用のスタイルはプレビューページ自身の枠組みだけに限る。要素の既定値はブラウザーの UA シートに任せる（エンジンの ua.css は
+ * HTML 標準の既定値だけを持つ。エンジンの内部の UA シートと忠実度の採取の頁は M6f-7E で書き出すのをやめた）。
  */
 public final class WebDevKitExporter {
     private static final Logger LOGGER = LoggerFactory.getLogger(WebDevKitExporter.class);
 
-    /** ゲーム内と同じ UA シートの出力名。プレビューの &lt;link&gt; の先頭に置く。 */
-    private static final String UA_CSS_FILE = "enderframe-ua.css";
-
     private static final String DEV_KIT_JS = "/assets/enderframelib/preview/enderframe-devkit.js";
     private static final String PLAYGROUND_HTML = "/assets/enderframelib/preview/preview-playground.html";
-    /** ホストの要素の既定のスタイル（{@code McHostElements#STYLE_SHEET}。ゲーム内では利用者の層）の出力名。UA シートの次に置く。 */
+    /** ホストの要素の既定のスタイル（{@code McHostElements#STYLE_SHEET}。ゲーム内では利用者の層）の出力名。 */
     private static final String MINECRAFT_CSS_FILE = "enderframe-minecraft.css";
     private static final String MINECRAFT_CSS = "/assets/enderframelib/css/minecraft.css";
     private static final String DEV_KIT_CSS = "/assets/enderframelib/preview/enderframe-devkit.css";
@@ -47,7 +43,6 @@ public final class WebDevKitExporter {
         Path outDir = baseDir.resolve("enderframe_devkit");
         Files.createDirectories(outDir);
 
-        write(outDir.resolve(UA_CSS_FILE), DocumentLoader.userAgentCss());
         write(outDir.resolve(MINECRAFT_CSS_FILE), readResource(MINECRAFT_CSS));
         for (String theme : McResources.THEMES) {
             write(outDir.resolve(themeFile(theme)), readResource(McResources.themePath(theme)));
@@ -55,7 +50,6 @@ public final class WebDevKitExporter {
         write(outDir.resolve("enderframe-devkit.css"), readResource(DEV_KIT_CSS));
         write(outDir.resolve("enderframe-devkit.js"), readResource(DEV_KIT_JS));
         write(outDir.resolve("preview-playground.html"), buildPlaygroundHtml());
-        write(outDir.resolve("fidelity-dump.html"), FidelityDumpPage.html());
 
         LOGGER.info("[EnderFrameLib] Exported Web Developer Kit to: {}", outDir.toAbsolutePath());
         return outDir;

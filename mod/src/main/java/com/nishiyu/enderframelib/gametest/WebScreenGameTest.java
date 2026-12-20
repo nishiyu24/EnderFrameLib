@@ -204,12 +204,12 @@ public final class WebScreenGameTest {
         if (!"value".equals(count.getAttribute("class"))) {
             helper.fail("id=count の class が拾えていません: " + count.getAttribute("class"));
         }
-        com.nishiyu.enderframelib.server.WebSession internal = (com.nishiyu.enderframelib.server.WebSession) session;
-        if (!internal.loadedDocument().authorCss().contains("#count")) {
-            helper.fail("インライン <style> が作者 CSS に取り込まれていません");
+        if (!com.nishiyu.enderframelib.dom.DocumentCss.authorCss(session.getDocument()).contains("#count")) {
+            helper.fail("インライン <style> が文書の CSS に残っていません");
         }
 
         // 文書が差分更新できること。ここで落ちると patch 経路が壊れている。
+        com.nishiyu.enderframelib.server.WebSession internal = (com.nishiyu.enderframelib.server.WebSession) session;
         internal.patchText("count", "42");
         internal.patchAttribute("count", "data-ready", "1", false);
         if (!"1".equals(session.getDocument().getElementById("count").getAttribute("data-ready"))) {

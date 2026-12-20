@@ -31,7 +31,7 @@ public class SessionAnimationFlowTest {
     }
 
     private static float widthOf(SessionContext session, String id) {
-        HtmlNode node = session.rootNode().getNodeById(id);
+        HtmlNode node = com.nishiyu.enderframelib.client.SessionTesting.root(session).getNodeById(id);
         assertNotNull(node);
         TestBoxes.Box box = find(TestBoxes.root(io.github.bulixengine.common.ViewInternals.engine(session.view())), node);
         assertNotNull(box);
@@ -57,7 +57,7 @@ public class SessionAnimationFlowTest {
         SessionTesting.step(session, now);
         assertEquals(100f, widthOf(session, "box"));
 
-        session.rootNode().getNodeById("box").setAttribute("class", "wide");
+        com.nishiyu.enderframelib.client.SessionTesting.root(session).getNodeById("box").setAttribute("class", "wide");
         io.github.bulixengine.common.ViewInternals.engine(session.view()).requestRestyle();
         SessionTesting.step(session, now += 16);
         float started = widthOf(session, "box");

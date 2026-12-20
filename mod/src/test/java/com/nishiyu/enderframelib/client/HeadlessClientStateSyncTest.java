@@ -77,7 +77,7 @@ public class HeadlessClientStateSyncTest {
         assertTrue(session.sync().isHeadlessState(), "HeadlessState フラグが true であること");
         assertFalse(session.sync().isServerManaged(), "Headless State では DOM はクライアントローカルであること");
 
-        HtmlNode root = session.rootNode();
+        HtmlNode root = com.nishiyu.enderframelib.client.SessionTesting.root(session);
         assertNotNull(root, "DOM ツリーが展開されていること");
 
         // 初期 State のバインディングを検証
@@ -111,7 +111,7 @@ public class HeadlessClientStateSyncTest {
 
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session);
-        HtmlNode progressNode = session.rootNode().getElementById("progress-val");
+        HtmlNode progressNode = com.nishiyu.enderframelib.client.SessionTesting.root(session).getElementById("progress-val");
         assertEquals("0.0", progressNode.getTextContent());
 
         // 2. 稼働中の差分更新（progress と energy のみが変更）
@@ -125,8 +125,8 @@ public class HeadlessClientStateSyncTest {
 
         // DOM が更新されていることを検証
         assertEquals("0.65", progressNode.getTextContent());
-        assertEquals("Energy: 45000", session.rootNode().getElementById("energy-val").getTextContent());
-        assertEquals("Working", session.rootNode().getElementById("machine-status").getTextContent());
+        assertEquals("Energy: 45000", com.nishiyu.enderframelib.client.SessionTesting.root(session).getElementById("energy-val").getTextContent());
+        assertEquals("Working", com.nishiyu.enderframelib.client.SessionTesting.root(session).getElementById("machine-status").getTextContent());
 
         // ReactiveStateStore の値も整合していること
         assertEquals("0.65", session.stateStore().get("progress"));

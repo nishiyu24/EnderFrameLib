@@ -62,13 +62,7 @@ public class ServerOwnershipAndForwardingTest {
 
     /** サーバーが {@code dom_sync} で送る形に直したタグ。 */
     private static CompoundTag syncPacketFor(String html) {
-        HtmlNode serverRoot = new UiDocumentCompiler().parseDocument(html, "", WIDTH, HEIGHT).root;
-        CompoundTag tag = new CompoundTag();
-        tag.put("DomTree", HtmlNodeSerializer.serialize(serverRoot));
-        tag.putString("CssString", "");
-        tag.putInt("RootW", WIDTH);
-        tag.putInt("RootH", HEIGHT);
-        return tag;
+        return ServerTrees.syncPacket(html, "", WIDTH, HEIGHT);
     }
 
     private static CompoundTag mutationPacket(DomMutationRecord... records) {
@@ -89,7 +83,7 @@ public class ServerOwnershipAndForwardingTest {
 
     private HtmlNode node(String id) {
         SessionContext session = ClientWebManager.getSession(SESSION);
-        HtmlNode root = session != null ? session.rootNode() : null;
+        HtmlNode root = session != null ? com.nishiyu.enderframelib.client.SessionTesting.root(session) : null;
         assertNotNull(root, "セッションに文書があること");
         HtmlNode found = root.getNodeById(id);
         assertNotNull(found, "要素 #" + id + " が文書にあること");
@@ -145,18 +139,18 @@ public class ServerOwnershipAndForwardingTest {
     }
 
     @Test
-    @DisplayName("再同期はサーバー所有の部分木を作り直し、クライアント所有の島は同じ id の位置へ移して残す")
+    @DisplayName("再同期はサーバー所有の部分木を写し、クライアント所有の島は同じ id の位置へ移して残す")
     void resyncRebuildsServerTreeAndKeepsClientOwnedIslands() {
         syncServerDocument("<p id=\"title\">old</p>"
                 + "<div id=\"slot\" data-owner=\"client\"><span id=\"note\">draft</span></div>");
         SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
-        HtmlNode documentHandle = session.rootNode();
+        HtmlNode documentHandle = com.nishiyu.enderframelib.client.SessionTesting.root(session);
         node("note").setTextContent("my edited note");
 
         syncServerDocument("<p id=\"title\">new</p><section id=\"wrapper\">"
                 + "<div id=\"slot\" data-owner=\"client\"><span id=\"note\">server draft</span></div></section>");
 
-        assertSame(documentHandle, ClientWebManager.getOrCreateSession(SESSION).rootNode(), "文書のハンドルは変わらない");
+        assertSame(documentHandle, com.nishiyu.enderframelib.client.SessionTesting.root(ClientWebManager.getOrCreateSession(SESSION)), "文書のハンドルは変わらない");
         assertEquals("new", node("title").getTextContent());
         assertEquals("my edited note", node("note").getTextContent(), "島の中身はクライアントの書き込みのまま");
         assertEquals("wrapper", node("slot").parent().getId(), "島はサーバーが置いた位置へ移る");
@@ -164,7 +158,7 @@ public class ServerOwnershipAndForwardingTest {
     }
 
     @Test
-    @DisplayName("再同期で木を作り直しても、同じ id の要素のスクロール位置・フォーカス・ホバーは引き継がれる")
+    @DisplayName("再同期は同じ id の要素を作り直さずに写すので、スクロール位置・フォーカス・ホバーはその要素が持ち続ける（M6f-7E）")
     void resyncCarriesScrollFocusAndHoverByElementId() {
         syncServerDocument("<div id=\"list\"><p id=\"row\">a</p></div><input id=\"name\"><button id=\"btn\">b</button>");
         SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
@@ -175,7 +169,8 @@ public class ServerOwnershipAndForwardingTest {
 
         syncServerDocument("<div id=\"list\"><p id=\"row\">a</p><p id=\"row2\">b</p></div><input id=\"name\"><button id=\"btn\">b</button>");
 
-        assertNotSame(oldList, node("list"), "木は作り直されている");
+        assertSame(oldList, node("list"), "要素は作り直さない（中身だけを写す）");
+        assertNotNull(node("row2"), "増えた子は入る");
         assertEquals(3, io.github.bulixengine.common.ViewInternals.engine(session.view()).scrollState().getScrollX(node("list")));
         assertEquals(42, io.github.bulixengine.common.ViewInternals.engine(session.view()).scrollState().getScrollY(node("list")));
         assertSame(node("name"), io.github.bulixengine.common.ViewInternals.engine(session.view()).interactionState().focusedNode(), "フォーカスが戻る");

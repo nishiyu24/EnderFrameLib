@@ -10,7 +10,6 @@ import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
 import com.nishiyu.enderframelib.client.renderer.SurfaceStyle;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
-import io.github.bulixengine.core.dom.node.HtmlNode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -216,11 +215,10 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
             session.post(() -> { // 文書を組むのはセッションの論理のスレッド（M3f-9b）
                 session.sync().setServerManaged(false);
                 session.sync().setHeadlessState(true);
-                if (!forceReload && session.document() != null) return;
-                com.nishiyu.enderframelib.client.template.ParsedTemplate template = ClientTemplateManager.getTemplate(templateId);
+                if (!forceReload && session.hasDocument()) return;
+                com.nishiyu.enderframelib.client.template.ClientTemplate template = ClientTemplateManager.getTemplate(templateId);
                 if (template != null) {
-                    io.github.bulixengine.common.Document doc = template.instantiate(w, h);
-                    session.loadTemplateDocument(doc, w, h);
+                    session.loadTemplate(template.html(), w, h);
                 } else {
                     EnderFrameLib.LOGGER.warn("Template not found for templateId: {}", templateId);
                 }
@@ -275,7 +273,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
             SessionContext session = ClientWebManager.getSession(sessionId);
             String item = idStr;
             if (session != null) session.onLogic(() -> { // 要素の data-model は論理のスレッドで読む（M3f-9b）
-                HtmlNode node = session.findNode(elementId);
+                io.github.bulixengine.web.Element node = session.element(elementId);
                 if (node != null && node.hasAttribute("data-model")) this.state.set(node.getAttribute("data-model").trim(), item);
             });
             sendServerAction("ghost_drop:" + elementId, idStr);
@@ -330,16 +328,14 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     /** 枠の位置を決める（論理のスレッド。番号が {@code count} の外の枠は無視する）。 */
     private Map<Integer, int[]> slotPlacements(SessionContext session, int count) {
-        HtmlNode vRoot = session.rootNode();
-        if (vRoot == null) return Map.of();
-        Map<Integer, HtmlNode> slotNodes = new HashMap<>();
-        collectSlotNodesRecursive(vRoot, slotNodes);
+        if (!session.hasDocument()) return Map.of();
+        Map<Integer, io.github.bulixengine.web.Element> slotNodes = slotElements(session.dom());
         Map<Integer, int[]> out = new HashMap<>();
-        for (Map.Entry<Integer, HtmlNode> entry : slotNodes.entrySet()) {
+        for (Map.Entry<Integer, io.github.bulixengine.web.Element> entry : slotNodes.entrySet()) {
             int slotIdx = entry.getKey();
             if (slotIdx < 0 || slotIdx >= count) continue;
-            HtmlNode node = entry.getValue();
-            io.github.bulixengine.web.DOMRect anchor = node instanceof io.github.bulixengine.web.Element el ? el.getBoundingClientRect() : null;
+            io.github.bulixengine.web.Element node = entry.getValue();
+            io.github.bulixengine.web.DOMRect anchor = node.getBoundingClientRect();
             if (anchor != null && anchor.getWidth() > 0 && anchor.getHeight() > 0 && isNodeVisibleInDom(node)) {
                 out.put(slotIdx, new int[]{(int) Math.round(anchor.getX() + (anchor.getWidth() - 16.0) / 2.0),
                         (int) Math.round(anchor.getY() + (anchor.getHeight() - 16.0) / 2.0)});
@@ -350,33 +346,33 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         return out;
     }
 
-    private void collectSlotNodesRecursive(HtmlNode node, Map<Integer, HtmlNode> out) {
-        if (node == null) return;
-        String slotAttr = node.getAttribute("data-slot");
-        if (slotAttr == null && "slot".equalsIgnoreCase(node.tag)) {
-            slotAttr = node.getAttributeOr("index", node.getAttribute("id"));
-        }
-        if (slotAttr != null) {
+    /** 枠の番号 → 要素（{@code data-slot}、または {@code <slot>} の {@code index}・{@code id}。後に出たものが勝つ。公開の DOM。M6f-7E）。 */
+    private static Map<Integer, io.github.bulixengine.web.Element> slotElements(io.github.bulixengine.web.Document doc) {
+        Map<Integer, io.github.bulixengine.web.Element> out = new HashMap<>();
+        io.github.bulixengine.web.NodeList found = doc.querySelectorAll("[data-slot], slot");
+        for (int i = 0, n = found.getLength(); i < n; i++) {
+            if (!(found.item(i) instanceof io.github.bulixengine.web.Element el)) continue;
+            String slotAttr = el.getAttribute("data-slot");
+            if (slotAttr == null && "slot".equals(el.getLocalName())) {
+                slotAttr = el.hasAttribute("index") ? el.getAttribute("index") : el.getAttribute("id");
+            }
+            if (slotAttr == null) continue;
             try {
-                int idx = Integer.parseInt(slotAttr.trim());
-                out.put(idx, node);
+                out.put(Integer.parseInt(slotAttr.trim()), el);
             } catch (NumberFormatException ignored) {}
         }
-        for (HtmlNode child : node.children()) {
-            collectSlotNodesRecursive(child, out);
-        }
+        return out;
     }
 
-    private boolean isNodeVisibleInDom(HtmlNode node) {
-        HtmlNode cur = node;
-        while (cur != null) {
+    private static boolean isNodeVisibleInDom(io.github.bulixengine.web.Element node) {
+        for (io.github.bulixengine.web.Element cur = node; cur != null; cur = cur.getParentElement()) {
             if (cur.hasAttribute("hidden")) return false;
-            if (cur.parent() != null && "details".equalsIgnoreCase(cur.parent().tag) && !cur.parent().hasAttribute("open") && !"summary".equalsIgnoreCase(cur.tag)) {
+            io.github.bulixengine.web.Element parent = cur.getParentElement();
+            if (parent != null && "details".equals(parent.getLocalName()) && !parent.hasAttribute("open") && !"summary".equals(cur.getLocalName())) {
                 return false;
             }
-            String style = cur.getAttributeOr("style", "");
-            if (style.replaceAll("\\s+", "").toLowerCase().contains("display:none")) return false;
-            cur = cur.parent();
+            String style = cur.hasAttribute("style") ? cur.getAttribute("style") : "";
+            if (style.replaceAll("\\s+", "").toLowerCase(java.util.Locale.ROOT).contains("display:none")) return false;
         }
         return true;
     }

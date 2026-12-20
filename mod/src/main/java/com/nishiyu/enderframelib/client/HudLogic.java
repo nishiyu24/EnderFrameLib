@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.dom.HudTemplate;
-import io.github.bulixengine.common.Document;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Node;
 
@@ -54,13 +53,12 @@ public final class HudLogic {
      * 文書がまだ無ければ null。
      */
     static String trackerHtml(SessionContext session, TrackerEntry entry, Map<String, String> data, Map<String, String> env) {
-        Document doc = session.document();
-        if (doc == null) return null;
+        if (!session.hasDocument()) return null;
         Element instance = (Element) entry.templateNode.cloneNode(true);
         TEMPLATE.apply(instance, data, env);
         String style = instance.getAttribute("style");
         instance.setAttribute("style", (style != null ? style : "") + "; display: flex;");
-        String css = doc.authorCss() != null ? doc.authorCss() : "";
+        String css = com.nishiyu.enderframelib.dom.DocumentCss.authorCss(session.dom());
         return "<style>" + css.replace("</", "<\\/") + "</style></head><body>" + instance.getOuterHTML() + "</body>";
     }
 }

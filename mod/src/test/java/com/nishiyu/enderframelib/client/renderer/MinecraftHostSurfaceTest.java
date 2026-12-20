@@ -22,14 +22,10 @@ import com.nishiyu.enderframelib.client.Canvas2DContext;
  */
 class MinecraftHostSurfaceTest {
 
-    /** Minecraft の独自タグは MOD の起動が明示して入れる（M6f-5A。クラスパスにあるだけでは効かない）。 */
-    @org.junit.jupiter.api.BeforeAll
-    static void installMinecraftTags() {
-        com.nishiyu.enderframelib.content.McHostElements.installGlobal();
-    }
-
     private static List<TestItem> items(String body) {
-        return TestItems.displayList("<html><body style='margin:0'>" + body + "</body></html>", 300, 200);
+        // Minecraft の独自タグはエンジンの既定の拡張で入る（M6f-7E）。ここでは同じ拡張を入れた文脈で組む
+        return com.nishiyu.enderframelib.content.McTestContext.call(
+                () -> TestItems.displayList("<html><body style='margin:0'>" + body + "</body></html>", 300, 200));
     }
 
     private static TestItem first(List<TestItem> list, ElementType type) {

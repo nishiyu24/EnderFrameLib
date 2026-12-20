@@ -1,7 +1,5 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.common.UiDocumentCompiler;
-import io.github.bulixengine.core.dom.node.HtmlNode;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.*;
@@ -50,7 +48,7 @@ public class ClientWebManager {
         int targetH = height > 0 ? height : 480;
         String html = rawHtml;
         if ((html == null || html.isEmpty()) && htmlResource != null) {
-            html = io.github.bulixengine.common.DocumentLoader.effectiveResourceTextResolver().apply(htmlResource.toString()); // 資源の解決は 7D
+            html = com.nishiyu.enderframelib.resource.McResourceText.read(htmlResource.toString());
         }
         boolean existed = getSession(sessionId) != null;
         boolean local = html != null && !html.isEmpty();

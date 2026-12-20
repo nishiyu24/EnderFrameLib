@@ -1,0 +1,39 @@
+package com.nishiyu.enderframelib.dom;
+
+import com.nishiyu.enderframelib.resource.McResourceText;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.NodeList;
+
+/**
+ * 文書の作者の CSS を文書順に集める（{@code <style>} の本文と {@code <link rel="stylesheet">} の先の本文。公開の DOM。M6f-7E で
+ * エンジンの内部の文書が持つ作者の CSS から移した）。HUD の追跡表示の板とサーバーのセッションの送出が読む。
+ */
+public final class DocumentCss {
+
+    private DocumentCss() {}
+
+    /** {@code doc} の {@code <style>}・{@code <link rel="stylesheet">} の CSS（{@code <link>} の先は MOD の資源の名前で引く）。 */
+    public static String authorCss(Document doc) {
+        StringBuilder css = new StringBuilder();
+        NodeList sheets = doc.querySelectorAll("style, link[rel~=stylesheet][href]");
+        for (int i = 0, n = sheets.getLength(); i < n; i++) {
+            if (!(sheets.item(i) instanceof Element el)) continue;
+            String text = "style".equals(el.getLocalName()) ? el.getTextContent() : McResourceText.read(el.getAttribute("href"));
+            if (text != null && !text.isEmpty()) css.append(text).append('\n');
+        }
+        return css.toString();
+    }
+
+    /** {@code doc} の {@code <link rel="stylesheet">} の先の CSS だけ（サーバーが送る前に引く。{@code <style>} は木と一緒に運ぶ）。 */
+    public static String linkedCss(Document doc) {
+        StringBuilder css = new StringBuilder();
+        NodeList links = doc.querySelectorAll("link[rel~=stylesheet][href]");
+        for (int i = 0, n = links.getLength(); i < n; i++) {
+            if (!(links.item(i) instanceof Element el)) continue;
+            String text = McResourceText.read(el.getAttribute("href"));
+            if (!text.isEmpty()) css.append(text).append('\n');
+        }
+        return css.toString();
+    }
+}

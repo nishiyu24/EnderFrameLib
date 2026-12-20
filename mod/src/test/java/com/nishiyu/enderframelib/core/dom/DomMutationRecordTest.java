@@ -1,216 +1,148 @@
 package com.nishiyu.enderframelib.core.dom;
 
-import io.github.bulixengine.core.dom.node.DomUtils;
-import io.github.bulixengine.core.dom.node.*;
-import io.github.bulixengine.core.dom.parser.*;
+import static org.junit.jupiter.api.Assertions.*;
 
+import com.nishiyu.enderframelib.client.ServerTrees;
 import com.nishiyu.enderframelib.network.DomMutationRecord;
-import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.HTMLTemplateElement;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.core.paint.*;
-import io.github.bulixengine.core.text.*;
-import io.github.bulixengine.core.text.model.*;
-import io.github.bulixengine.common.ScrollState;
-import io.github.bulixengine.core.layout.model.Viewport;
-import io.github.bulixengine.core.layout.model.LayoutMetrics;
-import io.github.bulixengine.core.css.model.Overflow;
-import io.github.bulixengine.core.css.model.TextAlign;
-import io.github.bulixengine.core.css.model.BorderStyle;
-
 /**
- * R3: DOM 変異レコード（{@link DomMutationRecord}）が
- * 実 DOM ツリーへ直接適用される挙動を検証するテスト。
+ * DOM の変異の記録（{@link DomMutationRecord}）を公開の DOM の文書へ当てる（M6f-7E。以前は内部の節の木へ当て、innerHTML の解析を
+ * プロセスに 1 つの差し込み口で替えていた）。返す要素は変えた要素（変わらなければ null）。
  */
 public class DomMutationRecordTest {
 
-    private static HtmlNode el(String tag, String id) {
-        HtmlNode n = HtmlElement.create(tag);
-        n.setId(id);
-        return n;
+    private static Document doc(String body) {
+        return ServerTrees.parse("<html><body><div id=root>" + body + "</div></body></html>");
     }
 
-    private static HtmlNode tree(String rootId, HtmlNode... children) {
-        HtmlNode root = el("div", rootId);
-        for (HtmlNode c : children) root.appendChild(c);
-        return root;
-    }
-
-    private static String shape(HtmlNode parent) {
+    private static String shape(Element parent) {
         StringBuilder sb = new StringBuilder();
-        for (HtmlNode c : parent.children()) {
+        for (Element c = parent.getFirstElementChild(); c != null; c = c.getNextElementSibling()) {
             if (!sb.isEmpty()) sb.append(",");
-            sb.append(c.tag).append("#").append(c.getId());
+            sb.append(c.getLocalName()).append("#").append(c.getId());
         }
         return sb.toString();
     }
 
     @Test
     public void testTextMutation() {
-        HtmlNode root = tree("root", el("p", "p1"));
-        HtmlNode p = root.children().get(0);
-        p.setTextContent("before");
+        Document d = doc("<p id=p1>before</p>");
+        Element p = d.getElementById("p1");
 
-        List<HtmlNode> dirties = new ArrayList<>();
         DomMutationRecord record = DomMutationRecord.text("p1", "after");
-        assertTrue(record.applyTo(root, dirties::add));
-
+        assertSame(p, record.applyTo(d));
         assertEquals("after", p.getTextContent());
-        assertEquals(List.of(p), dirties);
 
-        // 同値なら変更なし
-        assertFalse(record.applyTo(root, dirties::add));
+        assertNull(record.applyTo(d), "同値なら変更なし");
+        assertNull(DomMutationRecord.text("missing", "x").applyTo(d), "無い要素は飛ばす");
+        assertNull(record.applyTo(null));
     }
 
     @Test
     public void testAttributeMutation() {
-        HtmlNode root = tree("root", el("span", "s1"));
-        HtmlNode span = root.children().get(0);
+        Document d = doc("<span id=s1></span>");
+        Element span = d.getElementById("s1");
 
-        List<HtmlNode> dirties = new ArrayList<>();
-
-        // 属性追加
-        DomMutationRecord addAttr = DomMutationRecord.attribute("s1", "title", "hello", false);
-        assertTrue(addAttr.applyTo(root, dirties::add));
+        assertSame(span, DomMutationRecord.attribute("s1", "title", "hello", false).applyTo(d));
         assertEquals("hello", span.getAttribute("title"));
-
-        // 属性更新
-        DomMutationRecord updateAttr = DomMutationRecord.attribute("s1", "title", "world", false);
-        assertTrue(updateAttr.applyTo(root, dirties::add));
+        assertSame(span, DomMutationRecord.attribute("s1", "title", "world", false).applyTo(d));
         assertEquals("world", span.getAttribute("title"));
-
-        // 属性削除
-        DomMutationRecord removeAttr = DomMutationRecord.attribute("s1", "title", null, true);
-        assertTrue(removeAttr.applyTo(root, dirties::add));
+        assertNull(DomMutationRecord.attribute("s1", "title", "world", false).applyTo(d), "同値なら変更なし");
+        assertSame(span, DomMutationRecord.attribute("s1", "title", null, true).applyTo(d));
         assertFalse(span.hasAttribute("title"));
+        assertNull(DomMutationRecord.attribute("s1", "title", null, true).applyTo(d), "無い属性の削除は変更なし");
     }
 
     @Test
     public void testStyleMutation() {
-        HtmlNode root = tree("root", el("div", "d1"));
-        HtmlNode div = root.children().get(0);
+        Document d = doc("<div id=d1></div>");
+        Element div = d.getElementById("d1");
 
-        DomMutationRecord setStyle = DomMutationRecord.style("d1", "color", "red");
-        assertTrue(setStyle.applyTo(root, null));
-        assertTrue(div.getAttribute("style").contains("color: red"));
+        assertSame(div, DomMutationRecord.style("d1", "color", "red").applyTo(d));
+        assertEquals("red", div.getStyle().getPropertyValue("color"));
+        DomMutationRecord.style("d1", "color", "").applyTo(d);
+        assertEquals("", div.getStyle().getPropertyValue("color"), "空の値は宣言を消す");
     }
 
     @Test
     public void testClassMutation() {
-        HtmlNode root = tree("root", el("div", "d1"));
-        HtmlNode div = root.children().get(0);
+        Document d = doc("<div id=d1></div>");
+        Element div = d.getElementById("d1");
 
-        // add
-        assertTrue(DomMutationRecord.className("d1", "active", "add").applyTo(root, null));
-        assertTrue(div.hasClass("active"));
-
-        // toggle (on -> off)
-        assertTrue(DomMutationRecord.className("d1", "active", "toggle").applyTo(root, null));
-        assertFalse(div.hasClass("active"));
-
-        // toggle (off -> on)
-        assertTrue(DomMutationRecord.className("d1", "active", "toggle").applyTo(root, null));
-        assertTrue(div.hasClass("active"));
-
-        // remove
-        assertTrue(DomMutationRecord.className("d1", "active", "remove").applyTo(root, null));
-        assertFalse(div.hasClass("active"));
+        assertNotNull(DomMutationRecord.className("d1", "active", "add").applyTo(d));
+        assertTrue(div.getClassList().contains("active"));
+        assertNull(DomMutationRecord.className("d1", "active", "add").applyTo(d), "既にあれば変更なし");
+        assertNotNull(DomMutationRecord.className("d1", "active", "toggle").applyTo(d));
+        assertFalse(div.getClassList().contains("active"));
+        assertNotNull(DomMutationRecord.className("d1", "active", "toggle").applyTo(d));
+        assertTrue(div.getClassList().contains("active"));
+        assertNotNull(DomMutationRecord.className("d1", "active", "remove").applyTo(d));
+        assertFalse(div.getClassList().contains("active"));
     }
 
     @Test
     public void testInsertChildMutation() {
-        HtmlNode root = tree("root", el("span", "a"), el("span", "c"));
-        HtmlNode newB = el("span", "b");
-        CompoundTag bTag = HtmlNodeSerializer.serialize(newB);
+        Document d = doc("<span id=a></span><span id=c></span>");
+        Element root = d.getElementById("root");
 
-        // c の直前に b を挿入
-        DomMutationRecord insert = DomMutationRecord.insertChild("root", "c", bTag);
-        assertTrue(insert.applyTo(root, null));
+        assertSame(root, DomMutationRecord.insertChild("root", "c", ServerTrees.subtree("<span id=b></span>")).applyTo(d));
         assertEquals("span#a,span#b,span#c", shape(root));
-
-        // 末尾に d を挿入
-        HtmlNode newD = el("span", "d");
-        CompoundTag dTag = HtmlNodeSerializer.serialize(newD);
-        DomMutationRecord insertEnd = DomMutationRecord.insertChild("root", null, dTag);
-        assertTrue(insertEnd.applyTo(root, null));
+        DomMutationRecord.insertChild("root", null, ServerTrees.subtree("<span id=d></span>")).applyTo(d);
         assertEquals("span#a,span#b,span#c,span#d", shape(root));
+        assertNotNull(d.getElementById("d"), "挿した要素は文書の id で引ける");
     }
 
-    /**
-     * M6a-7 C1: 差分で挿入する部分木は文書全体と同じ再帰（{@code HtmlNodeSerializer}）で戻すが、運ばれた番号（{@code nid}・{@code nstatic}）は
-     * 使わない。文書全体の直列化（番号つき）を挿入へ渡しても、節・属性・クラス・テンプレートの中身は揃い、番号の空間は挿入先が振る。
-     */
+    /** 差分で挿入する部分木は文書全体と同じ再帰で戻す（節・属性・クラス・テンプレートの中身が揃う。M6a-7 C1）。 */
     @Test
-    public void insertedSubtreeKeepsItsShapeButNotTheSendersNumbers() {
-        StringBuilder pad = new StringBuilder();
-        for (int i = 0; i < 40; i++) pad.append("<i>").append(i).append("</i>");
-        HtmlNode server = HtmlParser.parseDocument("<div>" + pad + "</div><div id=s><template id=t><b class='x y' title=q>t</b></template><p>p</p></div>");
-        server.sealNodeIds();
-        CompoundTag tag = HtmlNodeSerializer.serialize(server.getNodeById("s"));
-        assertTrue(tag.contains("nstatic") && tag.contains("nid"), "文書全体の形式は番号を運ぶ");
-
-        HtmlNode full = HtmlNodeSerializer.deserialize(tag, null);
-        assertEquals(tag.getInt("nstatic"), full.staticNodeCount(), "文書全体の復元は番号を戻す");
-        HtmlNode sub = HtmlNodeSerializer.deserializeSubtree(tag);
-        assertNotEquals(tag.getInt("nstatic"), sub.staticNodeCount(), "部分木の復元は送り手の番号を戻さない");
-
-        HtmlNode root = tree("root", el("span", "a"));
-        assertTrue(DomMutationRecord.insertChild("root", null, tag).applyTo(root, null));
-        assertEquals("span#a,div#s", shape(root));
-        HtmlElement t = (HtmlElement) root.getNodeById("t");
-        assertTrue(t.children().isEmpty(), "テンプレートの中身は要素の子でない");
-        HtmlNode b = t.getContent().children().get(0);
-        assertEquals("b", b.tag);
-        assertEquals(List.of("x", "y"), b.getClasses());
+    public void insertedSubtreeKeepsItsShape() {
+        CompoundTag tag = ServerTrees.subtree("<div id=s><template id=t><b class='x y' title=q>t</b></template><p>p</p></div>");
+        Document d = doc("<span id=a></span>");
+        assertNotNull(DomMutationRecord.insertChild("root", null, tag).applyTo(d));
+        assertEquals("span#a,div#s", shape(d.getElementById("root")));
+        HTMLTemplateElement t = (HTMLTemplateElement) d.getElementById("t");
+        assertNull(t.getFirstElementChild(), "テンプレートの中身は要素の子でない");
+        Element b = t.getContent().getFirstElementChild();
+        assertEquals("b", b.getLocalName());
+        assertEquals("x y", b.getClassName());
         assertEquals("q", b.getAttribute("title"));
+        assertSame(d, b.getOwnerDocument(), "中身も受け手の文書の節（文書をまたいだ節を挿さない）");
     }
 
     @Test
     public void testRemoveChildMutation() {
-        HtmlNode root = tree("root", el("span", "a"), el("span", "b"), el("span", "c"));
-        HtmlNode b = root.children().get(1);
+        Document d = doc("<span id=a></span><span id=b></span><span id=c></span>");
+        Element root = d.getElementById("root");
+        Element b = d.getElementById("b");
 
-        DomMutationRecord remove = DomMutationRecord.removeChild("root", "b");
-        assertTrue(remove.applyTo(root, null));
+        assertSame(root, DomMutationRecord.removeChild("root", "b").applyTo(d), "変えたのは親");
         assertEquals("span#a,span#c", shape(root));
-        assertNull(b.parent(), "削除されたノードの parent ポインタはクリアされる");
+        assertNull(b.getParentNode(), "削除された要素は親を持たない");
+        assertNull(DomMutationRecord.removeChild("root", "b").applyTo(d), "2 度目は何もしない");
     }
 
+    /** innerHTML は受け手の文書の解析で入る（MOD の独自要素の展開も文書が覚えた表で。プロセスの差し込み口は無い。M6f-7E）。 */
     @Test
     public void testInnerHtmlMutation() {
-        java.util.function.BiFunction<String, String, HtmlNode> previous = DomUtils.innerHtmlParser;
-        DomUtils.innerHtmlParser = (html, parent) -> {
-            HtmlNode container = HtmlElement.create("div");
-            HtmlNode n = HtmlElement.create("strong");
-            n.setId("bold");
-            n.setTextContent("bold text");
-            container.appendChild(n);
-            return container;
-        };
-        try {
-            HtmlNode root = tree("root", el("div", "content"));
-            DomMutationRecord innerHtml = DomMutationRecord.innerHtml("content", "<strong>bold text</strong>");
-            assertTrue(innerHtml.applyTo(root, null));
-
-            HtmlNode content = root.children().get(0);
-            assertEquals(1, content.children().size());
-            assertEquals("bold", content.children().get(0).getId());
-        } finally {
-            DomUtils.innerHtmlParser = previous;
-        }
+        Document d = doc("<div id=content>old</div>");
+        Element content = d.getElementById("content");
+        assertSame(content, DomMutationRecord.innerHtml("content", "<strong id=bold>bold text</strong>").applyTo(d));
+        Element bold = d.getElementById("bold");
+        assertNotNull(bold);
+        assertSame(content, bold.getParentElement());
+        assertEquals("bold text", bold.getTextContent());
     }
 
     @Test
     public void testNbtSerializationRoundTrip() {
         DomMutationRecord orig = DomMutationRecord.attribute("target", "data-test", "val1", false);
-        CompoundTag tag = orig.toTag();
-        DomMutationRecord restored = DomMutationRecord.fromTag(tag);
+        DomMutationRecord restored = DomMutationRecord.fromTag(orig.toTag());
 
         assertEquals(orig.getType(), restored.getType());
         assertEquals(orig.getTargetId(), restored.getTargetId());
@@ -221,8 +153,7 @@ public class DomMutationRecordTest {
 
     @Test
     public void testLegacyPatchFormatCompatibility() {
-        // 旧 dom_patch 形式の CompoundTag
-        CompoundTag legacyTag = new CompoundTag();
+        CompoundTag legacyTag = new CompoundTag(); // 旧 dom_patch 形式
         legacyTag.putString("TargetId", "node1");
         legacyTag.putString("Op", "attr");
         legacyTag.putString("Key", "title");
@@ -235,8 +166,19 @@ public class DomMutationRecordTest {
         assertEquals("title", mut.getName());
         assertEquals("tooltip", mut.getValue());
 
-        HtmlNode root = tree("root", el("div", "node1"));
-        assertTrue(mut.applyTo(root, null));
-        assertEquals("tooltip", root.children().get(0).getAttribute("title"));
+        Document d = doc("<div id=node1></div>");
+        assertNotNull(mut.applyTo(d));
+        assertEquals("tooltip", d.getElementById("node1").getAttribute("title"));
+    }
+
+    @Test
+    public void appliedListIsInDocumentOrder() {
+        Document d = doc("<i id=x></i>");
+        List<Element> changed = new ArrayList<>();
+        for (DomMutationRecord r : List.of(DomMutationRecord.text("x", "1"), DomMutationRecord.attribute("root", "data-a", "1", false))) {
+            Element e = r.applyTo(d);
+            if (e != null) changed.add(e);
+        }
+        assertEquals(List.of(d.getElementById("x"), d.getElementById("root")), changed);
     }
 }

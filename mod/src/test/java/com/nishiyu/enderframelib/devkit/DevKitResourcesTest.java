@@ -56,16 +56,18 @@ class DevKitResourcesTest {
                 "プレビュー CSS が要素の既定値を上書きしている（ua.css に寄せる）: " + typeSelectors);
     }
 
-    /** プレビューページがゲーム内と同じ順序で UA シート・Minecraft の要素のスタイル・テーマを読むこと。 */
+    /**
+     * プレビューページがゲーム内と同じ順序で Minecraft の要素のスタイル・テーマを読むこと。UA シートはブラウザーのもの（エンジンの ua.css は
+     * HTML 標準の既定値だけを持つ。M6f-7E でエンジンの内部の UA シートと忠実度の採取の頁を書き出すのをやめた）。
+     */
     @Test
-    public void testPlaygroundLinksTheUserAgentSheetFirst() {
+    public void testPlaygroundLinksTheMinecraftSheetBeforeTheTheme() {
         String html = WebDevKitExporter.readResource(PREVIEW + "preview-playground.html");
-        int ua = html.indexOf("enderframe-ua.css");
         int minecraft = html.indexOf("enderframe-minecraft.css");
         int theme = html.indexOf("theme-dark.css");
         int devkit = html.indexOf("enderframe-devkit.css");
-        assertTrue(ua >= 0, "UA シートを読んでいない");
-        assertTrue(ua < minecraft, "UA シートは Minecraft の要素のスタイルより先に読む（ゲーム内では UA の層 → 利用者の層）");
+        assertFalse(html.contains("enderframe-ua.css") || html.contains("fidelity-dump.html"), "書き出さない頁を指している");
+        assertTrue(minecraft >= 0, "Minecraft の要素のスタイルを読んでいない");
         assertTrue(minecraft < theme, "Minecraft の要素のスタイルはテーマより先に読む（テーマは作者の層）");
         assertTrue(theme < devkit, "テーマはプレビュー CSS より先に読む");
     }

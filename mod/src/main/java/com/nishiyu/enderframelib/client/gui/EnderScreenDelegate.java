@@ -353,7 +353,7 @@ public class EnderScreenDelegate {
     }
 
     private static boolean resizeIfLoaded(SessionContext session, int w, int h) {
-        if (session.document() == null) return false;
+        if (!session.hasDocument()) return false;
         session.requestResize(w, h);
         return true;
     }

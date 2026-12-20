@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.resource;
 
-import io.github.bulixengine.common.DocumentLoader;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
@@ -27,7 +26,7 @@ public final class McResources {
     private static Map<String, String> loadThemes() {
         Map<String, String> m = new java.util.HashMap<>();
         for (String name : THEMES) {
-            String css = DocumentLoader.readClasspath(themePath(name));
+            String css = readClasspath(themePath(name));
             if (css != null && !css.isEmpty()) m.put(name, css);
         }
         return Map.copyOf(m);
@@ -52,10 +51,10 @@ public final class McResources {
         String clean = path.trim();
         int colon = clean.indexOf(':');
         if (colon < 0) return null;
-        String namespace = DocumentLoader.sanitizeNamespace(clean.substring(0, colon));
-        String resourcePath = DocumentLoader.sanitizeResourcePath(clean.substring(colon + 1));
+        String namespace = sanitizeNamespace(clean.substring(0, colon));
+        String resourcePath = sanitizeResourcePath(clean.substring(colon + 1));
         if (namespace == null || resourcePath == null) return null;
-        return DocumentLoader.readClasspath("/data/" + namespace + "/enderframe_ui/" + resourcePath);
+        return readClasspath("/data/" + namespace + "/enderframe_ui/" + resourcePath);
     }
 
     /**
@@ -72,5 +71,37 @@ public final class McResources {
             String bundled = bundledAfter ? bundledUi(path) : null;
             return bundled != null ? bundled : "";
         };
+    }
+
+    private static final java.util.regex.Pattern SAFE_NAMESPACE = java.util.regex.Pattern.compile("[a-z0-9_.-]{1,64}");
+    private static final java.util.regex.Pattern SAFE_RESOURCE_PATH = java.util.regex.Pattern.compile("[a-zA-Z0-9_./-]{1,256}");
+
+    /** 資源の名前空間（小文字・数字・{@code _.-} の 64 文字まで。違えば null）。M6f-7E で :core の {@code DocumentLoader} から移した。 */
+    public static String sanitizeNamespace(String raw) {
+        if (raw == null) return null;
+        String value = raw.trim().toLowerCase(Locale.ROOT);
+        return SAFE_NAMESPACE.matcher(value).matches() ? value : null;
+    }
+
+    /** 資源のパス（先頭の {@code /} を除き、{@code .}・{@code ..}・空の区切りを断る。違えば null）。 */
+    public static String sanitizeResourcePath(String raw) {
+        if (raw == null) return null;
+        String value = raw.trim().replace('\\', '/');
+        while (value.startsWith("/")) value = value.substring(1);
+        if (value.isEmpty() || !SAFE_RESOURCE_PATH.matcher(value).matches()) return null;
+        for (String segment : value.split("/")) {
+            if (segment.isEmpty() || ".".equals(segment) || "..".equals(segment)) return null;
+        }
+        return value;
+    }
+
+    /** jar の資源 {@code absolutePath} の本文（無ければ null）。 */
+    public static String readClasspath(String absolutePath) {
+        try (java.io.InputStream is = McResources.class.getResourceAsStream(absolutePath)) {
+            if (is != null) return new String(is.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            com.nishiyu.enderframelib.EnderFrameLib.LOGGER.warn("リソースの読み込みに失敗しました: {} ({})", absolutePath, e.getMessage());
+        }
+        return null;
     }
 }

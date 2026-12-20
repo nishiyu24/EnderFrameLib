@@ -125,7 +125,9 @@ public class PacketBandwidthTest {
         // 2026-11-18: 4500 → 6183。DOM が要素の間の改行入りの空白を節として持つようになった（インラインの間の空白を Chrome と同じに描くため）
         // 2026-11-18（A16①）: 6183 → 4451。HtmlNodeSerializer が空のキーを書かなくなった
         // 2026-12-18（M6g-1）: 4451 → 4807。パーサが要素の先頭の空白だけの文字を捨てなくなった（WHATWG HTML §13.2.6.4.7。pre の空白の行が高さを持つ）
-        assertEquals(4807, result.initialOpenBytes(), "初回オープンのパケットサイズがベースラインと一致すること");
+        // 2026-12-21（M6f-7E）: 4807 → 3650。木を公開の DOM で直列化し、節の番号（nid・nstatic）を運ばなくなった（要素は id で指す）。
+        // 属性は順を保つ名前と値の並び
+        assertEquals(3650, result.initialOpenBytes(), "初回オープンのパケットサイズがベースラインと一致すること");
         assertEquals(166, result.singleMutationBytes(), "単一更新のパケットサイズがベースラインと一致すること");
         assertEquals(16584, result.total100UpdatesBytes(), "100 回更新の総パケットバイト数がベースラインと一致すること");
 

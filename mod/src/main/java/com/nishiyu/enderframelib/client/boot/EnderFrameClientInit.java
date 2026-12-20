@@ -22,10 +22,6 @@ import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.client.media.ClientImageRegistry;
 import com.nishiyu.enderframelib.client.media.MediaSettings;
 import com.nishiyu.enderframelib.client.media.WebVideos;
-import io.github.bulixengine.common.UiDocumentCompiler;
-import io.github.bulixengine.core.dom.node.DomUtils;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.Bindings;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -110,7 +106,7 @@ public class EnderFrameClientInit {
         // エンジンのワーカー数（既定は論理コア数 − 1）。起動引数 -Denderframe.threads=N を読むのはホストのこの入口だけ（エンジンの本体は
         // システムプロパティを読まない。M3b-4.31）
         Integer workerThreads = Integer.getInteger("enderframe.threads");
-        if (workerThreads != null) io.github.bulixengine.core.layout.LayoutTaskPool.setWorkerThreads(workerThreads);
+        if (workerThreads != null) com.nishiyu.enderframelib.client.ClientViews.workerThreads(workerThreads);
         InGameProfiler.init();
 
         EnderFrameBuiltInConfig.runtimeApplier = () -> {
@@ -156,7 +152,7 @@ public class EnderFrameClientInit {
         io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withFontFaceRules(WebFontManager::extractAndRegisterFontFaces));
 
         // 組み込みテーマと jar に同梱した UI は MOD の資源（McResources。以前は :core の既定の解決にあった。M6a-3）
-        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withClientResourceFallback(
+        com.nishiyu.enderframelib.resource.McResourceText.client(
                 com.nishiyu.enderframelib.resource.McResources.around(path -> {
                     ResourceLocation loc = ResourceLocation.tryParse(path);
                     if (loc == null) {
@@ -164,7 +160,7 @@ public class EnderFrameClientInit {
                         return "";
                     }
                     return AbstractEnderScreen.findHtmlResource(loc).orElse("");
-                }, true)));
+                }, true));
 
         io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withI18nResolver(ClientLocalEnvProvider::translateKey));
         io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withI18nFormatter(ClientLocalEnvProvider::translateKey));
@@ -173,7 +169,6 @@ public class EnderFrameClientInit {
             ResourceLocation loc = ResourceLocation.tryParse(id);
             return loc == null ? null : AbstractEnderScreen.findHtmlResource(loc).orElse(null);
         });
-        DomUtils.innerHtmlParser = UiDocumentCompiler.INNER_HTML_PARSER;
         io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withIntrinsicSizeResolver(ClientImageRegistry.RESOLVER_ADAPTER));
 
         ClientImageRegistry.addReflowListener(ClientWebManager::recomputeAllLayouts);
@@ -316,7 +311,7 @@ public class EnderFrameClientInit {
     public static void handleOpenUiPacket(String templateId, String instanceId, CompoundTag initialState,
                                           int surfaceWidth, int surfaceHeight) {
         if (templateId == null || instanceId == null) return;
-        com.nishiyu.enderframelib.client.template.ParsedTemplate template = ClientTemplateManager.getTemplate(templateId);
+        com.nishiyu.enderframelib.client.template.ClientTemplate template = ClientTemplateManager.getTemplate(templateId);
         if (template == null) {
             EnderFrameLib.LOGGER.error("UI template not found for templateId: {}", templateId);
             return;
@@ -328,8 +323,7 @@ public class EnderFrameClientInit {
             session.sync().setServerManaged(false);
             session.sync().setHeadlessState(true);
             int w0 = surface ? surfaceWidth : session.width(), h0 = surface ? surfaceHeight : session.height();
-            io.github.bulixengine.common.Document doc = template.instantiate(w0, h0);
-            session.loadTemplateDocument(doc, w0, h0);
+            session.loadTemplate(template.html(), w0, h0);
 
             ReactiveStateStore store = session.stateStore();
             // 同じインスタンスを開き直すと、ストアは前の値を覚えたまま。値が同じでも、新しい文書に当て直す

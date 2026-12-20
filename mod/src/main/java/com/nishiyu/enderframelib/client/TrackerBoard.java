@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.content.McHostElements;
 import io.github.bulixengine.common.HostedViews;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.host.ElementHandle;
@@ -30,7 +29,7 @@ public final class TrackerBoard implements AutoCloseable {
     private volatile ElementHandle root;
 
     TrackerBoard(String sessionId) {
-        this.view = ClientViews.create(VIEW_W, VIEW_H, 1f, b -> b.extension(new McHostElements())
+        this.view = ClientViews.create(VIEW_W, VIEW_H, 1f, b -> b
                 .extension(HostedViews.extension(new com.nishiyu.enderframelib.client.renderer.SessionPaint.Hooks(sessionId + "#tracker"))));
     }
 

@@ -111,7 +111,7 @@ public class ServerClientLayoutParityTest {
 
         int inserted = 0;
         for (int step = 0; step < steps; step++) {
-            List<String> ids = elementIds(session(SERVER).rootNode());
+            List<String> ids = elementIds(com.nishiyu.enderframelib.client.SessionTesting.root(session(SERVER)));
             String id = ids.get(random.nextInt(ids.size()));
             boolean viaDomApi = random.nextBoolean();
             switch (random.nextInt(9)) {
@@ -165,7 +165,7 @@ public class ServerClientLayoutParityTest {
                 case 6 -> {
                     String newId = "ins" + (inserted++);
                     history.add("append #" + newId + " to #" + id);
-                    server(DomMutationRecord.insertChild(id, null, HtmlNodeSerializer.serialize(paragraph(newId))));
+                    server(DomMutationRecord.insertChild(id, null, ServerTrees.subtree("<p id=\"" + newId + "\">inserted paragraph " + newId + "</p>")));
                     // クライアントのスクリプトと同じく文書の API で作る
                     io.github.bulixengine.web.Document dom = client().dom();
                     io.github.bulixengine.web.Element p = dom.createElement("p");
@@ -184,7 +184,7 @@ public class ServerClientLayoutParityTest {
                     clientTarget.parent().removeChild(clientTarget);
                 }
                 default -> {
-                    if (session(SERVER).rootNode().getNodeById("det") == null) continue;
+                    if (com.nishiyu.enderframelib.client.SessionTesting.root(session(SERVER)).getNodeById("det") == null) continue;
                     boolean open = !node(SERVER, "det").hasAttribute("open");
                     history.add((open ? "open" : "close") + " #det");
                     server(DomMutationRecord.attribute("det", "open", open ? "" : null, !open));
@@ -198,12 +198,7 @@ public class ServerClientLayoutParityTest {
 
     /** サーバーが dom_sync で送る形（サーバーで解析した木と CSS）で 2 つのセッションを開き、クライアントはローカルに読み込む。 */
     private void open(String html, int h) {
-        Document serverDoc = new UiDocumentCompiler().parseDocument(html, "", W, h);
-        CompoundTag sync = new CompoundTag();
-        sync.put("DomTree", HtmlNodeSerializer.serialize(serverDoc.root));
-        sync.putString("CssString", serverDoc.authorCss);
-        sync.putInt("RootW", W);
-        sync.putInt("RootH", h);
+        CompoundTag sync = ServerTrees.syncPacket(html, "", W, h); // <style> は木の中で運ぶ（M6f-7E）
         ClientWebManager.getOrCreateSession(SERVER).requestResize(W, h);
         ClientWebManager.getOrCreateSession(SERVER).sync().applySync(sync.copy());
         ClientWebManager.getOrCreateSession(REFERENCE).requestResize(W, h);
@@ -231,18 +226,9 @@ public class ServerClientLayoutParityTest {
     }
 
     private static HtmlNode node(String sessionId, String id) {
-        HtmlNode found = session(sessionId).rootNode().getNodeById(id);
+        HtmlNode found = com.nishiyu.enderframelib.client.SessionTesting.root(session(sessionId)).getNodeById(id);
         assertNotNull(found, sessionId + " に #" + id + " があること");
         return found;
-    }
-
-    private static HtmlNode paragraph(String id) {
-        HtmlNode p = HtmlNode.create("p");
-        p.setId(id);
-        HtmlNode text = new HtmlText("inserted paragraph " + id);
-        text.setId(id + "_txt");
-        p.appendChild(text);
-        return p;
     }
 
     private static void flushAndCompare(String label, List<String> history, int viewH) {
@@ -344,13 +330,21 @@ public class ServerClientLayoutParityTest {
     static void assertSameDisplayList(List<TestItem> expected, List<TestItem> actual, String label, List<String> history) {
         int n = Math.min(expected.size(), actual.size());
         for (int i = 0; i < n; i++) {
-            if (!expected.get(i).equals(actual.get(i))) {
+            if (!comparable(expected.get(i)).equals(comparable(actual.get(i)))) {
                 org.junit.jupiter.api.Assertions.fail(label + ": " + i + " 番目の描画要素が違う\n  期待: " + expected.get(i)
                         + "\n  実際: " + actual.get(i) + "\n  変異の履歴:\n    " + String.join("\n    ", tail(history)));
             }
         }
         org.junit.jupiter.api.Assertions.assertEquals(expected.size(), actual.size(), label + ": 描画要素の数が違う\n  変異の履歴:\n    "
                 + String.join("\n    ", tail(history)));
+    }
+
+    /**
+     * 項目の比べる形。id の無い節の合成の鍵（{@code ~N}）と描画の鍵は文書の中の節の番号で、サーバーから受けた木とローカルに読んだ木で
+     * 振り方が違う（M6f-7E で節の番号を運ぶのをやめ、要素は id で指す）。画面に出る値だけを比べる。
+     */
+    private static String comparable(TestItem item) {
+        return item.toString().replaceAll("=~[a-z]*\\d+", "=~").replaceAll("(?i)key=-?\\d+", "key=");
     }
 
     private static List<String> tail(List<String> history) {

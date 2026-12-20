@@ -21,6 +21,7 @@ client/ClientScreenInteractionManager.java#serverActionSender | HOST_CONFIG | �
 client/ClientScreenInteractionManager.java#uiActionSender | HOST_CONFIG | パケットを送る口（テストが差し替える）
 client/ClientViews.java#engine | PROCESS_RESOURCE | MOD のセッションのビューを作るエンジン（MOD に 1 つ。作業スレッド・総予算を持つ。M6f-7C）
 client/ClientViews.java#hostWindow | HOST_CONFIG | ビューを共有して描く Minecraft の窓（起動で 1 度結ぶ。M6f-7C）
+client/ClientViews.java#workerThreads | HOST_CONFIG | エンジンの作業スレッドの数（起動引数。以前はプロセスの既定の池を書き換えた。M6f-7E）
 client/ClientWebManager.java#SESSIONS | CLIENT_STATE | クライアントのセッションの登録簿（フレームの頼みはセッションの欄）
 client/HudBindings.java#pendingSubscriptionSync | CLIENT_STATE | クライアントの HUD の購読を送り直す頼み（HUD はクライアントに 1 つ）
 client/InGameProfiler.java#frameStartNs | DIAGNOSTIC | 計測: 今のフレームの初めの受け渡しの時間（描画スレッドだけが読み書き。M3f-9b）
@@ -70,7 +71,7 @@ client/renderer/WebHudRenderer.java#packetSender | HOST_CONFIG | パケットを
 client/renderer/WebHudRenderer.java#serverSyncedTrackerData | CLIENT_STATE | サーバーから届いた追跡表示のデータ
 client/renderer/WebHudRenderer.java#trackerCaches | CLIENT_STATE | 追跡表示の対象ごとの組んだ値
 client/renderer/WebItemRendererHelper.java#MAP_OVERLAYS | CLIENT_STATE | 地図に重ねる面の登録簿
-client/template/ClientTemplateManager.java#CACHE | PURE_MEMO | 解析したテンプレート（源の文字列だけで決まる）
+client/template/ClientTemplateManager.java#CACHE | PURE_MEMO | 取り出したテンプレートの HTML（名前だけで決まる。解析はビューが読み込むとき。M6f-7E）
 client/template/ClientTemplateManager.java#SOURCES | HOST_CONFIG | テンプレートの取り出し先
 config/EnderFrameBuiltInConfig.java#accentColor | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ
 config/EnderFrameBuiltInConfig.java#allowYtDlp | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ
@@ -96,6 +97,8 @@ network/StateDeltaS2CPacket.java#clientCloseHandler | HOST_CONFIG | クライア
 network/StateDeltaS2CPacket.java#clientHandler | HOST_CONFIG | クライアントの受け手を起動で結ぶ口
 network/StateNbtConverter.java#TABLES | CLIENT_STATE | 受けた状態の鍵の表（画面を開いたときに登録する）
 network/WebSyncS2CPacket.java#clientHandler | HOST_CONFIG | クライアントの受け手を起動で結ぶ口
+resource/McResourceText.java#client | HOST_CONFIG | クライアントの資源の解決口（起動で 1 度結ぶ。以前は :core の DocumentLoader の global の差し込み口。M6f-7E）
+resource/McResourceText.java#datapack | HOST_CONFIG | データパックの資源の解決口（サーバーの起動で結ぶ。M6f-7E）
 resource/McResources.java#THEME_TEXT | IMMUTABLE_TABLE | 組み込みテーマの本文（起動のときに読む不変の表。以前は :core の CssResources の記憶。M6a-3）
 server/EnderFrameDataPackManager.java#LOADED_UIS | SERVER_STATE | データパックから読んだ UI
 server/EnderFrameServerState.java#tickCounter | SERVER_STATE | サーバーの tick の数
@@ -113,7 +116,6 @@ server/ServerTargetSyncHandler.java#PLAYER_ALLOWED_ROOTS | HOST_CONFIG | プレ�
 server/ServerTargetSyncHandler.java#SUBSCRIPTIONS | SERVER_STATE | プレイヤーごとの購読
 server/ServerTargetSyncHandler.java#initialized | HOST_CONFIG | 1 度だけ初期化した
 server/WebSessionManager.java#STANDALONE_SESSIONS | SERVER_STATE | サーバーのセッションの登録簿
-server/WebSessionManager.java#initialized | HOST_CONFIG | 1 度だけ初期化した
 server/WebSessionProviders.java#ALL | HOST_CONFIG | 登録したセッションの出どころ
 server/WebSessionProviders.java#BUILT_IN | HOST_CONFIG | 組み込みのセッションの出どころ
 server/WebSessionProviders.java#BY_PREFIX | HOST_CONFIG | 接頭辞で引くセッションの出どころ

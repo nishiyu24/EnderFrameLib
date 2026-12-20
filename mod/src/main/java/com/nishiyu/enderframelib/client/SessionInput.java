@@ -60,7 +60,11 @@ public final class SessionInput {
     SessionInput(SessionContext session) {
         this.session = session;
         this.scenes = new SceneGestures(session.sessionId());
-        session.view().input().setClipboard(MINECRAFT_CLIPBOARD); // テキスト欄の編集はエンジン。クリップボードだけ Minecraft のもの
+    }
+
+    /** ビューを作った後: テキスト欄の編集はエンジン。クリップボードだけ Minecraft のもの。 */
+    void viewCreated() {
+        session.view().input().setClipboard(MINECRAFT_CLIPBOARD);
     }
 
     /** 画面の受け皿を替える（{@code null} で外す）。 */

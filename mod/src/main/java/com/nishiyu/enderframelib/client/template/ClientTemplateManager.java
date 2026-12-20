@@ -1,8 +1,5 @@
 package com.nishiyu.enderframelib.client.template;
 
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.core.dom.node.HtmlDocument;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -24,12 +21,12 @@ import java.util.function.Function;
  *
  * <p>Headless Server State アーキテクチャに基づき、サーバーからは DOM 構造を送らず、
  * クライアント側でアセット（{@code assets/<namespace>/enderframe_ui/<path>.html}）やデータパック、
- * クラスパスから事前にパースしたテンプレートをキャッシュ管理します。</p>
+ * クラスパスから読んだテンプレートの HTML をキャッシュ管理します。</p>
  */
 public final class ClientTemplateManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ClientTemplateManager.class);
-    private static final Map<String, ParsedTemplate> CACHE = new ConcurrentHashMap<>();
+    private static final Map<String, ClientTemplate> CACHE = new ConcurrentHashMap<>();
     /** {@code namespace:path} の形式（Minecraft の {@code ResourceLocation} と同じ文字種）。 */
     private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
     /** テンプレートの取得元。{@code "namespace:path"} を受け取り、HTML を返す（無ければ null）。先に登録したものから試す。 */
@@ -60,7 +57,7 @@ public final class ClientTemplateManager {
      * @return パース済みテンプレート、見つからない場合は null
      */
     @Nullable
-    public static ParsedTemplate getTemplate(@NotNull String templateId) {
+    public static ClientTemplate getTemplate(@NotNull String templateId) {
         Objects.requireNonNull(templateId, "templateId cannot be null");
         return CACHE.computeIfAbsent(templateId, ClientTemplateManager::loadTemplate);
     }
@@ -73,20 +70,11 @@ public final class ClientTemplateManager {
      * @return 登録されたパース済みテンプレート
      */
     @NotNull
-    public static ParsedTemplate registerTemplate(@NotNull String templateId, @NotNull String rawHtml) {
+    public static ClientTemplate registerTemplate(@NotNull String templateId, @NotNull String rawHtml) {
         Objects.requireNonNull(templateId, "templateId cannot be null");
         Objects.requireNonNull(rawHtml, "rawHtml cannot be null");
 
-        Document doc = DocumentLoader.parseDocument(rawHtml, "", 854, 480);
-        HtmlDocument htmlDoc;
-        if (doc.root instanceof HtmlDocument d) {
-            htmlDoc = d;
-        } else {
-            htmlDoc = new HtmlDocument();
-            htmlDoc.appendChild(doc.root);
-        }
-
-        ParsedTemplate template = new ParsedTemplate(templateId, rawHtml, htmlDoc, doc.authorCss);
+        ClientTemplate template = new ClientTemplate(templateId, rawHtml);
         CACHE.put(templateId, template);
         return template;
     }
@@ -102,7 +90,7 @@ public final class ClientTemplateManager {
      * 指定されたテンプレートをキャッシュから削除します。
      */
     @Nullable
-    public static ParsedTemplate removeTemplate(@NotNull String templateId) {
+    public static ClientTemplate removeTemplate(@NotNull String templateId) {
         return CACHE.remove(templateId);
     }
 
@@ -121,23 +109,14 @@ public final class ClientTemplateManager {
     }
 
     @Nullable
-    private static ParsedTemplate loadTemplate(String templateId) {
+    private static ClientTemplate loadTemplate(String templateId) {
         String html = resolveTemplateHtml(templateId);
         if (html == null || html.isEmpty()) {
             LOGGER.warn("Template not found for templateId: {}", templateId);
             return null;
         }
 
-        Document doc = DocumentLoader.parseDocument(html, "", 854, 480);
-        HtmlDocument htmlDoc;
-        if (doc.root instanceof HtmlDocument d) {
-            htmlDoc = d;
-        } else {
-            htmlDoc = new HtmlDocument();
-            htmlDoc.appendChild(doc.root);
-        }
-
-        return new ParsedTemplate(templateId, html, htmlDoc, doc.authorCss);
+        return new ClientTemplate(templateId, html);
     }
 
     /**
@@ -206,14 +185,9 @@ public final class ClientTemplateManager {
             }
         }
 
-        // 2. DocumentLoader のリソース解決
-        Function<String, String> resolver = DocumentLoader.effectiveResourceTextResolver();
-        if (resolver != null) {
-            String resolved = resolver.apply(resourceLocationStr);
-            if (resolved != null && !resolved.isEmpty()) {
-                return resolved;
-            }
-        }
+        // 2. MOD の資源の名前の解決（データパック・クライアントの読み口。M6f-7E）
+        String resolved = com.nishiyu.enderframelib.resource.McResourceText.read(resourceLocationStr);
+        if (!resolved.isEmpty()) return resolved;
 
         // 3. クラスパスフォールバック
         if (valid) {

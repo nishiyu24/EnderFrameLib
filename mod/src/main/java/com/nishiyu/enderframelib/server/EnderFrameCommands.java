@@ -9,7 +9,6 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.devkit.WebDevKitExporter;
-import io.github.bulixengine.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.network.WebSyncS2CPacket;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
@@ -89,9 +88,9 @@ public class EnderFrameCommands {
         try {
             String sessionId = StringArgumentType.getString(ctx, "session_id");
             WebSession session = WebSessionManager.findStandaloneSession(sessionId);
-            if (session != null && session.loadedDocument() != null && session.loadedDocument().root != null) {
+            if (session != null && session.getDocument() != null) {
                 Set<String> ids = new LinkedHashSet<>();
-                collectElementIds(session.loadedDocument().root, ids);
+                collectElementIds(session.getDocument(), ids);
                 return SharedSuggestionProvider.suggest(ids, builder);
             }
         } catch (Exception ignored) {
@@ -105,9 +104,9 @@ public class EnderFrameCommands {
             BlockEntity be = ctx.getSource().getLevel().getBlockEntity(pos);
             if (be instanceof WebScreenBlockEntity screenBe) {
                 WebSession session = WebSessionManager.findStandaloneSession(screenBe.getSessionId());
-                if (session != null && session.loadedDocument() != null && session.loadedDocument().root != null) {
+                if (session != null && session.getDocument() != null) {
                     Set<String> ids = new LinkedHashSet<>();
-                    collectElementIds(session.loadedDocument().root, ids);
+                    collectElementIds(session.getDocument(), ids);
                     return SharedSuggestionProvider.suggest(ids, builder);
                 }
             }
@@ -131,16 +130,12 @@ public class EnderFrameCommands {
     static final SuggestionProvider<CommandSourceStack> SUGGEST_ORIENTATION = (ctx, builder) ->
             SharedSuggestionProvider.suggest(new String[]{"billboard", "north", "south", "east", "west", "0", "90", "180", "270"}, builder);
 
-    static void collectElementIds(HtmlNode node, Set<String> out) {
-        if (node == null) return;
-        String id = node.getId();
-        if (id != null && !id.isEmpty()) {
-            out.add(id);
-        }
-        if (node.children() != null) {
-            for (HtmlNode child : node.children()) {
-                collectElementIds(child, out);
-            }
+    /** 文書 {@code doc} の id を持つ要素の id（文書順。公開の DOM）。 */
+    static void collectElementIds(io.github.bulixengine.web.@org.jetbrains.annotations.Nullable Document doc, Set<String> out) {
+        if (doc == null) return;
+        io.github.bulixengine.web.NodeList found = doc.querySelectorAll("[id]");
+        for (int i = 0, n = found.getLength(); i < n; i++) {
+            if (found.item(i) instanceof io.github.bulixengine.web.Element el && !el.getId().isEmpty()) out.add(el.getId());
         }
     }
 
@@ -368,9 +363,7 @@ public class EnderFrameCommands {
             return 0;
         }
         Set<String> elementIds = new LinkedHashSet<>();
-        if (session.loadedDocument() != null && session.loadedDocument().root != null) {
-            collectElementIds(session.loadedDocument().root, elementIds);
-        }
+        collectElementIds(session.getDocument(), elementIds);
         source.sendSuccess(() -> Component.literal(
                 "§b[Session Info]§r id=" + session.getSessionId()
                         + " size=" + session.getWidth() + "x" + session.getHeight()
@@ -392,7 +385,7 @@ public class EnderFrameCommands {
     public static String resolveServerHtml(ResourceLocation uiId) {
         String html = EnderFrameDataPackManager.getHtml(uiId);
         if ((html == null || html.isEmpty())) {
-            html = io.github.bulixengine.common.DocumentLoader.effectiveResourceTextResolver().apply(uiId.toString());
+            html = com.nishiyu.enderframelib.resource.McResourceText.read(uiId.toString());
         }
         return (html != null && !html.isEmpty()) ? html : null;
     }

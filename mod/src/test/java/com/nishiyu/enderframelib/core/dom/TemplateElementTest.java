@@ -122,22 +122,26 @@ public class TemplateElementTest {
 
     @Test
     public void networkSerializersRoundTripContent() {
-        HtmlElement template = HtmlElement.create("template");
-        template.setId("t");
-        HtmlElement item = HtmlElement.create("div");
-        item.setId("inside");
-        NodeBuild.writeText(item, "hi");
-        template.getContent().appendChild(item);
+        var parser = com.nishiyu.enderframelib.content.McHostElements.documentParser();
+        io.github.bulixengine.web.Document server = parser.parseFromString(
+                "<template id=t><div id=inside>hi</div></template>", "text/html");
+        io.github.bulixengine.web.Document client = parser.parseFromString("", "text/html");
 
-        HtmlElement restored = (HtmlElement) HtmlNodeSerializer.deserialize(HtmlNodeSerializer.serialize(template), null);
+        // 文書の全体: template の中身は要素の子ではなく content へ戻る
+        var children = HtmlNodeSerializer.deserializeChildren(HtmlNodeSerializer.serialize(server), client);
+        assertEquals(1, children.size());
+        client.replaceChildren(children.toArray(new io.github.bulixengine.web.Node[0]));
+        HtmlElement restored = (HtmlElement) client.getElementById("t");
+        assertNull(client.getElementById("inside"), "中身は文書の木に入らない");
         assertTrue(restored.children().isEmpty());
         assertEquals(1, restored.getContent().children().size());
         assertEquals("div", restored.getContent().children().get(0).tag);
         assertEquals("inside", restored.getContent().children().get(0).getId());
-        assertEquals("hi", restored.getContent().children().get(0).text());
+        assertEquals("hi", restored.getContent().children().get(0).getTextContent());
 
         // 差分の挿入も同じ再帰で戻す（M6a-7 C1 で DomMutationRecord の中の写しを消した）
-        HtmlElement restoredByMutation = (HtmlElement) HtmlNodeSerializer.deserializeSubtree(HtmlNodeSerializer.serialize(template));
+        HtmlElement restoredByMutation = (HtmlElement) HtmlNodeSerializer.deserializeSubtree(
+                HtmlNodeSerializer.serializeSubtree(server.getElementById("t")), client);
         assertTrue(restoredByMutation.children().isEmpty());
         assertEquals(1, restoredByMutation.getContent().children().size());
         assertEquals("inside", restoredByMutation.getContent().children().get(0).getId());

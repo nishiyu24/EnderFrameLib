@@ -114,7 +114,7 @@ public class LinuxDesktopScreenInputTest {
 
         // メニューの外、ドック上の Notes を押す。閉じるだけで、エディタは起動しないこと
         // 項目は属性を持たない（M9-3B ②）。onclick の要素を DOM で引き、その節の部品の項目を探す
-        String notesKey = session.document().root.querySelector("[onclick='win:toggle:editor']").key();
+        String notesKey = com.nishiyu.enderframelib.client.SessionTesting.root(session).querySelector("[onclick='win:toggle:editor']").key();
         TestItem notes = io.github.bulixengine.common.TestItems.absolute(TestItems.of(framed(session))).stream()
                 .filter(i -> i.type() != io.github.bulixengine.core.paint.model.ElementType.NODE && notesKey.equals(i.baseId()))
                 .findFirst().orElse(null);
@@ -136,7 +136,7 @@ public class LinuxDesktopScreenInputTest {
 
     private int[] countClicksOnDesktop() {
         int[] count = {0};
-        session.rootNode().getElementById("desktop").addEventListener("click", e -> count[0]++, null);
+        com.nishiyu.enderframelib.client.SessionTesting.root(session).getElementById("desktop").addEventListener("click", e -> count[0]++, null);
         return count;
     }
 
@@ -248,7 +248,7 @@ public class LinuxDesktopScreenInputTest {
     }
 
     private boolean isInside(String baseId, String ancestorId) {
-        for (io.github.bulixengine.core.dom.node.HtmlNode n = session.rootNode().getNodeById(baseId); n != null; n = n.parent()) {
+        for (io.github.bulixengine.core.dom.node.HtmlNode n = com.nishiyu.enderframelib.client.SessionTesting.root(session).getNodeById(baseId); n != null; n = n.parent()) {
             if (ancestorId.equals(n.getId())) return true;
         }
         return false;
@@ -387,7 +387,7 @@ public class LinuxDesktopScreenInputTest {
 
     /** 描画要素の持ち主（またはその祖先）が data-bind の text で中身を作る要素なら、その data-bind の値。 */
     private String boundTextKey(String baseId) {
-        for (io.github.bulixengine.core.dom.node.HtmlNode n = session.rootNode().getNodeById(baseId); n != null; n = n.parent()) {
+        for (io.github.bulixengine.core.dom.node.HtmlNode n = com.nishiyu.enderframelib.client.SessionTesting.root(session).getNodeById(baseId); n != null; n = n.parent()) {
             String bind = n.getAttribute("data-bind");
             if (bind != null && bind.contains("text:")) return bind;
         }

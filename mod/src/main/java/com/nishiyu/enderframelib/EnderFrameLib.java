@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.network.EnderFrameNetwork;
 import com.nishiyu.enderframelib.server.EnderFrameCommands;
 import com.nishiyu.enderframelib.server.EnderFrameDataPackManager;
@@ -31,12 +30,10 @@ public class EnderFrameLib {
     public static final Logger LOGGER = LoggerFactory.getLogger(EnderFrameLib.class);
 
     public EnderFrameLib(IEventBus modEventBus) {
-        // Minecraft の独自タグとスタイル（拡張）を、文書を読む前に MOD の文脈へ明示して入れる（クライアントとサーバーの両方。M6f-5A）
-        com.nishiyu.enderframelib.content.McHostElements.installGlobal();
         EnderConfigManager.configDirProvider = net.neoforged.fml.loading.FMLPaths.CONFIGDIR::get;
         // 0. 設定画面のテンプレート解決を注入（api/config から common への依存を持たせないため）
         EnderConfigManager.resourceResolver = path -> {
-            return io.github.bulixengine.common.DocumentLoader.effectiveResourceTextResolver().apply(path);
+            return com.nishiyu.enderframelib.resource.McResourceText.read(path);
         };
 
         // 1. 組み込み設定クラスの登録（HTML5標準フォームによるMod設定画面自動生成）

@@ -24,4 +24,9 @@ public final class SessionTesting {
             throw new IllegalStateException("logic side is busy");
         });
     }
+
+    /** セッションの文書の根（試験だけが内部の節として読む。M6f-7E で SessionContext#rootNode を消した）。 */
+    public static io.github.bulixengine.core.dom.node.HtmlNode root(SessionContext session) {
+        return (io.github.bulixengine.core.dom.node.HtmlNode) session.dom();
+    }
 }

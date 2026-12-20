@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import io.github.bulixengine.common.Document;
 import io.github.bulixengine.core.paint.*;
 import io.github.bulixengine.core.paint.model.*;
 import io.github.bulixengine.core.text.*;
@@ -42,7 +41,7 @@ public final class UiEventFixture implements AutoCloseable {
                 log.add("action:" + eventName + "=" + actionName + "@" + elementId + "[" + value + "]");
                 return true;
             };
-    private Document document;
+    private HtmlNode document;
     private List<TestItem> elements = List.of();
 
     public UiEventFixture(String sessionId) {
@@ -65,7 +64,8 @@ public final class UiEventFixture implements AutoCloseable {
         ClientScreenInteractionManager.setClientEventCallback(actionRecorder);
     }
 
-    public Document document() {
+    /** 読み込んだ文書の根（試験が内部の節として読む）。 */
+    public HtmlNode document() {
         return document;
     }
 
@@ -75,12 +75,12 @@ public final class UiEventFixture implements AutoCloseable {
         SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
         session.loadLocalHtml(html, WIDTH, HEIGHT);
         SessionTesting.step(session);
-        document = session.document();
+        document = SessionTesting.root(session);
         elements = io.github.bulixengine.common.TestItems.absolute(TestItems.of(session.view())); // 座標を測る用（親相対を絶対へ）
     }
 
     public HtmlNode node(String id) {
-        HtmlNode found = document.root.getElementById(id);
+        HtmlNode found = document.getElementById(id);
         assertNotNull(found, "要素 #" + id + " が文書にあること");
         return found;
     }

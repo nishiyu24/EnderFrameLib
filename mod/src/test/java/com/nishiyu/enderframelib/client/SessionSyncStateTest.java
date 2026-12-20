@@ -36,13 +36,7 @@ public class SessionSyncStateTest {
     }
 
     private static CompoundTag syncPacketFor(String bodyHtml, int rootW, int rootH) {
-        HtmlNode serverRoot = new UiDocumentCompiler().parseDocument("<html><body>" + bodyHtml + "</body></html>", "", WIDTH, HEIGHT).root;
-        CompoundTag tag = new CompoundTag();
-        tag.put("DomTree", HtmlNodeSerializer.serialize(serverRoot));
-        tag.putString("CssString", "");
-        tag.putInt("RootW", rootW);
-        tag.putInt("RootH", rootH);
-        return tag;
+        return ServerTrees.syncPacket("<html><body>" + bodyHtml + "</body></html>", "", rootW, rootH);
     }
 
     private static SessionContext session() {
@@ -50,26 +44,26 @@ public class SessionSyncStateTest {
     }
 
     private static HtmlNode node(String id) {
-        HtmlNode found = session().rootNode().getNodeById(id);
+        HtmlNode found = com.nishiyu.enderframelib.client.SessionTesting.root(session()).getNodeById(id);
         assertNotNull(found, "要素 #" + id + " が文書にあること");
         return found;
     }
 
     @Test
-    @DisplayName("同じ木の dom_sync の再送は読み飛ばし、違う木なら同じ文書へ採用する")
+    @DisplayName("同じ木の dom_sync の再送は読み飛ばし、違う木なら同じ文書の同じ要素へ写す")
     void identicalResyncIsSkippedAndChangedResyncIsAdopted() {
         CompoundTag first = syncPacketFor("<p id=\"title\">old</p>", WIDTH, HEIGHT);
         session().sync().applySync(first);
-        HtmlNode documentHandle = session().rootNode();
+        HtmlNode documentHandle = com.nishiyu.enderframelib.client.SessionTesting.root(session());
         HtmlNode title = node("title");
 
         session().sync().applySync(syncPacketFor("<p id=\"title\">old</p>", WIDTH, HEIGHT));
         assertSame(title, node("title"), "同じ木の再送では作り直さない");
 
         session().sync().applySync(syncPacketFor("<p id=\"title\">new</p>", WIDTH, HEIGHT));
-        assertNotSame(title, node("title"), "違う木は作り直す");
+        assertSame(title, node("title"), "違う木も同じ id の要素は作り直さず、中身だけを写す（M6f-7E の morph）");
         assertEquals("new", node("title").getTextContent());
-        assertSame(documentHandle, session().rootNode(), "再同期は同じ文書のハンドルへ採用する");
+        assertSame(documentHandle, com.nishiyu.enderframelib.client.SessionTesting.root(session()), "再同期は同じ文書のハンドルへ採用する");
     }
 
     @Test
@@ -103,9 +97,8 @@ public class SessionSyncStateTest {
     @DisplayName("テンプレートから作った文書はヘッドレスでクライアント所有（サーバー所有のセッションでも）")
     void templateDocumentIsHeadlessAndClientOwned() {
         session().sync().setServerManaged(true);
-        Document doc = new UiDocumentCompiler().parseDocument("<html><body><p id=\"p\">x</p></body></html>", "", WIDTH, HEIGHT);
-
-        session().loadTemplateDocument(doc);
+        session().loadTemplate("<html><body><p id=\"p\">x</p></body></html>", WIDTH, HEIGHT);
+        SessionTesting.step(session());
 
         assertTrue(session().sync().isHeadlessState());
         assertEquals(Ownership.CLIENT, Ownership.of(node("p"), session().sync().defaultOwnership()));

@@ -1,138 +1,113 @@
 package com.nishiyu.enderframelib.network;
 
-import io.github.bulixengine.core.dom.node.NodeBuild;
-import io.github.bulixengine.common.TestBoxes;
+import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
-import io.github.bulixengine.common.UiDocumentCompiler;
+import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.ServerTrees;
+import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.SessionTesting;
 import io.github.bulixengine.core.GoldenFiles;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.NodeType;
-import io.github.bulixengine.common.ScrollState;
 import io.github.bulixengine.common.TestItem;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.Node;
+import io.github.bulixengine.web.NodeList;
+import java.util.List;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.core.paint.*;
-import io.github.bulixengine.core.paint.model.*;
-import io.github.bulixengine.core.text.*;
-import io.github.bulixengine.core.text.model.*;
-import io.github.bulixengine.core.layout.model.Viewport;
-import io.github.bulixengine.core.layout.model.LayoutMetrics;
-import io.github.bulixengine.core.css.model.Overflow;
-import io.github.bulixengine.core.css.model.TextAlign;
-import io.github.bulixengine.core.css.model.BorderStyle;
-
 /**
- * {@code HtmlNode.create("#text")} や {@link HtmlNodeSerializer} のデシリアライズ経路で
- * テキストノード ({@link NodeType#TEXT}) や属性・レイアウト結果が失われないことを検証するテスト。
+ * サーバーの文書の木の直列化（{@link HtmlNodeSerializer}。M6f-7E で公開の DOM の上に書き直した）: 要素・属性・文字・テンプレートの中身が
+ * 往復で揃い、運ぶのは標準の木だけ（エンジンの節の番号や内部の印を運ばない）。
  */
 public class HtmlNodeSerializerTest {
 
-    /**
-     * HtmlNodeSerializer.deserialize と同じ経路（タグ名文字列からの復元）を模擬する。
-     */
-    private static HtmlNode simulateNetworkRoundTrip(HtmlNode src, HtmlNode parent) {
-        String tagName = src.tag != null ? src.tag : "";
-        HtmlNode node = "#text".equals(tagName)
-                ? new io.github.bulixengine.core.dom.node.HtmlText(src.text() != null ? src.text() : "")
-                : io.github.bulixengine.core.dom.node.HtmlElement.create(tagName);
-        node.setId(src.getId() != null ? src.getId() : "");
-        NodeBuild.writeText(node, src.text() != null ? src.text() : "");
-        NodeBuild.linkParent(node, parent);
-        for (String c : src.getClasses()) {
-            node.addClass(c);
-        }
-        for (int i = 0, c = src.attributeCount(); i < c; i++) NodeBuild.putAttribute(node, src.attributeName(i), src.attributeValue(i));
-        for (HtmlNode child : src.children()) {
-            NodeBuild.appendChild(node, simulateNetworkRoundTrip(child, node));
-        }
-        return node;
+    private static Document roundTrip(Document server) {
+        Document client = ServerTrees.parse("");
+        List<Node> children = HtmlNodeSerializer.deserializeChildren(HtmlNodeSerializer.serialize(server), client);
+        client.replaceChildren(children.toArray(new Node[0]));
+        return client;
     }
 
-    private static void collectVisibleTextBoxes(TestBoxes.Box box, List<TestBoxes.Box> out) {
-        if ("none".equals(box.style().get("display"))) return;
-        if ("select".equals(box.tag) || "option".equals(box.tag)) return;
-        if ("#text".equals(box.tag) && runsText(box) != null && !runsText(box).isBlank()) {
-            out.add(box);
-        }
-        for (TestBoxes.Box child : box.paintChildren()) {
-            collectVisibleTextBoxes(child, out);
-        }
-    }
-
-    private static void collectSelectNodes(TestBoxes.Box box, List<HtmlNode> out) {
-        if ("select".equals(box.tag)) {
-            out.add(box.node);
-        }
-        for (TestBoxes.Box child : box.paintChildren()) {
-            collectSelectNodes(child, out);
+    @Test
+    void showcaseRoundTripsToTheSameMarkup() {
+        Document server = ServerTrees.parse(GoldenFiles.readFixture("showcase.html"));
+        Document client = roundTrip(server);
+        assertEquals(server.getDocumentElement().getOuterHTML().replaceAll("<!--.*?-->", ""),
+                client.getDocumentElement().getOuterHTML(), "注釈の節は運ばない。それ以外は同じ木");
+        NodeList selects = client.querySelectorAll("select");
+        assertTrue(selects.getLength() > 0, "showcase.html に <select> があること");
+        for (int i = 0; i < selects.getLength(); i++) {
+            Element select = (Element) selects.item(i);
+            assertNotNull(select.querySelector("option"));
+            assertFalse(select.querySelector("option").getTextContent().isBlank(), "<option> の文字が残る");
         }
     }
 
     @Test
-    public void testTextNodeConstructorAndRoundTripPreserveNodeType() {
-        HtmlNode viaStringCtor = HtmlNode.create("#text");
-        NodeBuild.writeText(viaStringCtor, "direct text");
-        assertEquals(NodeType.TEXT, viaStringCtor.nodeType,
-                "new HtmlNode(\"#text\") でも NodeType.TEXT になること");
-        assertEquals("direct text", viaStringCtor.getTextContent());
-
-        HtmlNode elem = HtmlNode.create("div");
-        assertEquals(NodeType.ELEMENT, elem.nodeType);
+    void onlyStandardTreeTravels() {
+        Document server = ServerTrees.parse("<html><body><div id=a class='x y' data-k=v>t<b>u</b></div></body></html>");
+        CompoundTag tag = HtmlNodeSerializer.serialize(server);
+        assertEquals("#document", tag.getString("tag"), "根の印は要素の名前と重ならない");
+        assertFalse(tag.contains("nid") || tag.contains("nstatic"), "節の番号は運ばない（M6f-7E。要素は id で指す）");
+        CompoundTag div = find(tag, "div");
+        assertNotNull(div);
+        ListTag attrs = div.getList("attrs", Tag.TAG_STRING);
+        assertEquals(List.of("id", "a", "class", "x y", "data-k", "v"),
+                java.util.stream.IntStream.range(0, attrs.size()).mapToObj(attrs::getString).toList(), "名前と値を文書の順で");
     }
 
     @Test
-    public void testShowcaseHtmlProducesNonZeroTextBoxesAfterNetworkRoundTrip() {
-        String showcaseHtml = GoldenFiles.readFixture("showcase.html");
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument(showcaseHtml, "", 800, 600);
+    void anElementNamedRootSurvives() {
+        Document client = roundTrip(ServerTrees.parse("<html><body><root id=r>x</root></body></html>"));
+        assertNotNull(client.getElementById("r"), "利用者の <root> 要素は根の印と取り違えない");
+    }
 
-        // サーバー → クライアントの dom_sync 経路と同様に全ノードを再構築する
-        doc.root = simulateNetworkRoundTrip(doc.root, null);
-
-        TestBoxes.Box rootBox = TestBoxes.root(parser.layoutDocument(doc, 800, 600, Map.of(), new ScrollState(), FontResolver.FALLBACK));
-
-        assertNotNull(rootBox, "レイアウトツリーが構築されていること");
-
-        List<TestBoxes.Box> textBoxes = new ArrayList<>();
-        collectVisibleTextBoxes(rootBox, textBoxes);
-
-        assertFalse(textBoxes.isEmpty(), "showcase.html のネットワーク同期後にテキストボックスが 1 つも存在しない");
-
-        // すべての可視テキストボックスが w > 0 かつ h > 0（または inlineFragments 非空）であること
-        long renderableCount = textBoxes.stream()
-                .filter(b -> (b.w() > 0 && b.h() > 0) || !b.runs().isEmpty())
-                .count();
-        assertEquals(textBoxes.size(), renderableCount,
-                "すべての可視テキストボックスが描画可能なサイズまたは inlineFragments を持つこと");
-
-        assertTrue(textBoxes.stream().anyMatch(b -> runsText(b).contains("EnderFrame")),
-                "showcase.html のヘッダーテキストがレイアウトツリーに含まれていること");
-
-        List<HtmlNode> selectNodes = new ArrayList<>();
-        collectSelectNodes(rootBox, selectNodes);
-        assertFalse(selectNodes.isEmpty(), "showcase.html に <select> 要素が存在すること");
-        for (HtmlNode select : selectNodes) {
-            assertTrue(select.children().stream().anyMatch(opt -> !opt.getTextContent().isBlank()),
-                    "<select> 内の <option> の getTextContent() が空でないこと");
+    @Test
+    void textOfASessionSyncedFromTheServerIsLaidOut() {
+        String id = "serializer-layout";
+        try {
+            SessionContext session = ClientWebManager.getOrCreateSession(id);
+            session.sync().applySync(ServerTrees.syncPacket(GoldenFiles.readFixture("showcase.html"), "", 800, 600));
+            SessionTesting.step(session);
+            List<TestItem> items = SessionTesting.read(session, () -> TestItems.of(session.view()));
+            assertTrue(items.stream().anyMatch(i -> i.text() != null && i.text().contains("EnderFrame")),
+                    "サーバーから受けた showcase.html の見出しが描く列にある");
+        } finally {
+            ClientWebManager.clearSession(id);
         }
     }
 
-    /** 文字の箱の文字（行に置いた語をつないだもの）。 */
-    private static String runsText(TestBoxes.Box box) {
-        StringBuilder sb = new StringBuilder();
-        for (var run : box.runs()) if (run.text() != null) sb.append(run.text());
-        return sb.toString();
+    @Test
+    void depthIsBounded() {
+        CompoundTag leaf = new CompoundTag();
+        leaf.putString("tag", "i");
+        CompoundTag cur = leaf;
+        for (int i = 0; i < 400; i++) {
+            CompoundTag parent = new CompoundTag();
+            parent.putString("tag", "div");
+            ListTag kids = new ListTag();
+            kids.add(cur);
+            parent.put("children", kids);
+            cur = parent;
+        }
+        Node built = HtmlNodeSerializer.deserializeSubtree(cur, ServerTrees.parse(""));
+        assertNotNull(built);
+        int depth = 0;
+        for (Node n = built; n != null; n = n.getFirstChild()) depth++;
+        assertTrue(depth <= 258, "深さの上限を超えて組まない: " + depth);
+    }
+
+    private static CompoundTag find(CompoundTag tag, String name) {
+        if (name.equals(tag.getString("tag"))) return tag;
+        ListTag kids = tag.getList("children", Tag.TAG_COMPOUND);
+        for (int i = 0; i < kids.size(); i++) {
+            CompoundTag f = find(kids.getCompound(i), name);
+            if (f != null) return f;
+        }
+        return null;
     }
 }

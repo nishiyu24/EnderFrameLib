@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.content.McHostElements;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.platform.GpuApi;
@@ -19,6 +20,8 @@ public final class ClientViews {
     private static final Object LOCK = new Object();
     /** MOD のエンジン（最初のビューを作るときに作る）。 */
     private static BulixEngine engine;
+    /** 作業スレッドの数（null ならエンジンの既定。起動引数 {@code -Denderframe.threads=N} をクライアントの起動が渡す）。 */
+    private static volatile Integer workerThreads;
     /** Minecraft の窓（GLFW の窓の値を返す。null なら CPU で描く）。 */
     private static volatile LongSupplier hostWindow;
 
@@ -29,6 +32,12 @@ public final class ClientViews {
         hostWindow = Objects.requireNonNull(window, "window");
     }
 
+    /** 次に作るエンジンの作業スレッドの数（クライアントの起動のとき。以前はプロセスの既定の池の設定を書き換えていた。M6f-7E）。 */
+    public static void workerThreads(int threads) {
+        if (threads < 1) throw new IllegalArgumentException("threads < 1: " + threads);
+        workerThreads = threads;
+    }
+
     /** これから作るビューを GPU で描くか（Minecraft の窓を受けた）。 */
     public static boolean gpu() {
         return hostWindow != null;
@@ -36,7 +45,13 @@ public final class ClientViews {
 
     private static BulixEngine engine() {
         synchronized (LOCK) {
-            if (engine == null || engine.isClosed()) engine = BulixEngine.builder().build();
+            if (engine == null || engine.isClosed()) {
+                // MOD の独自要素（mc-*）は全てのビューの既定の拡張（M6f-7E。以前はビューごとに足し、ビューの外の文書のために global へも入れた）
+                BulixEngine.Builder b = BulixEngine.builder().extension(McHostElements::new);
+                Integer threads = workerThreads;
+                if (threads != null) b.workerThreads(threads);
+                engine = b.build();
+            }
             return engine;
         }
     }
@@ -46,11 +61,18 @@ public final class ClientViews {
      * Minecraft の描画スレッドから呼ぶ。
      */
     public static View create(int width, int height, float dpr, java.util.function.Consumer<View.Builder> configure) {
-        View.Builder b = engine().createView().size(Math.max(1, width), Math.max(1, height)).devicePixelRatio(dpr).manualTime();
+        View.Builder b = engine().createView().size(Math.max(1, width), Math.max(1, height)).devicePixelRatio(dpr).manualTime()
+                .resources(ClientViews::resourceText);
         LongSupplier window = hostWindow;
         if (window != null) b.target(BulixEngine.Target.GPU).gpu(GpuApi.GL).hostDevice(HostGpu.openGl(window.getAsLong()));
         configure.accept(b);
         return b.build();
+    }
+
+    /** {@code <link href>}・{@code @import} の本文（MOD の資源の名前。無ければ null でエンジンの既定の解決へ回す）。 */
+    private static String resourceText(String name) {
+        String text = com.nishiyu.enderframelib.resource.McResourceText.read(name);
+        return text.isEmpty() ? null : text;
     }
 
     /** エンジンを閉じる（全てのビューも閉じる。ゲームを終えるとき・試験の後）。 */

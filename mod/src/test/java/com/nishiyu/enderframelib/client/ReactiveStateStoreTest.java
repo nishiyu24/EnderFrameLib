@@ -55,7 +55,7 @@ public class ReactiveStateStoreTest {
         store.set("name", "Alice").set("count", 1);
         store.syncToDom();
 
-        HtmlNode msg = session().rootNode().getElementById("msg");
+        HtmlNode msg = com.nishiyu.enderframelib.client.SessionTesting.root(session()).getElementById("msg");
         assertNotNull(msg);
         assertEquals("Hello Alice, count is 1", msg.getTextContent());
 
@@ -74,7 +74,7 @@ public class ReactiveStateStoreTest {
         store.set("url", "https://example.com").set("tooltip", "Example Site");
         store.syncToDom();
 
-        HtmlNode link = session().rootNode().getElementById("link");
+        HtmlNode link = com.nishiyu.enderframelib.client.SessionTesting.root(session()).getElementById("link");
         assertNotNull(link);
         assertEquals("https://example.com", link.getAttribute("href"));
         assertEquals("Example Site", link.getAttribute("title"));
@@ -100,7 +100,7 @@ public class ReactiveStateStoreTest {
         // store の変更が DOM へ反映される
         store.set("user", "changedFromStore");
         store.syncToDom();
-        HtmlNode input = session().rootNode().getElementById("username");
+        HtmlNode input = com.nishiyu.enderframelib.client.SessionTesting.root(session()).getElementById("username");
         assertEquals("changedFromStore", input.getAttribute("value"));
 
         // UI 側の入力変更が store へ反映される
@@ -120,8 +120,8 @@ public class ReactiveStateStoreTest {
         store.set("ready", false).set("count", 0);
         store.syncToDom();
 
-        HtmlNode ifTarget = session().rootNode().getElementById("if_target");
-        HtmlNode showTarget = session().rootNode().getElementById("show_target");
+        HtmlNode ifTarget = com.nishiyu.enderframelib.client.SessionTesting.root(session()).getElementById("if_target");
+        HtmlNode showTarget = com.nishiyu.enderframelib.client.SessionTesting.root(session()).getElementById("show_target");
 
         assertTrue(ifTarget.hasAttribute("hidden"), "data-if が false の場合 hidden 属性が付く");
         assertTrue(showTarget.getAttribute("style").contains("display: none"), "data-show が false の場合 display: none になる");
@@ -180,7 +180,7 @@ public class ReactiveStateStoreTest {
             store.syncToDom();
             assertEquals(30, itemById("bar").width(), "初回の値が反映される");
             assertEquals(50, itemById("pct").width(), "% も反映される（200 の 25%）");
-            HtmlNode bar = session().rootNode().getElementById("bar");
+            HtmlNode bar = com.nishiyu.enderframelib.client.SessionTesting.root(session()).getElementById("bar");
             assertTrue(bar.getAttribute("style").isBlank(), "属性には書き戻さない: " + bar.getAttribute("style"));
             assertNotNull(bar.inlineOverlay());
 
@@ -214,7 +214,7 @@ public class ReactiveStateStoreTest {
                 + "<div class='page' data-show='c' data-orig-display='inline-block'>C</div>"
                 + "</div>";
         session().loadLocalHtml(html, 800, 600);
-        HtmlNode root = session().rootNode().getElementById("root");
+        HtmlNode root = com.nishiyu.enderframelib.client.SessionTesting.root(session()).getElementById("root");
         HtmlNode a = root.children().get(0);
         HtmlNode b = root.children().get(1);
         HtmlNode c = root.children().get(2);
@@ -251,7 +251,7 @@ public class ReactiveStateStoreTest {
         store.set("isActive", true).set("errorCount", 0);
         store.syncToDom();
 
-        HtmlNode box = session().rootNode().getElementById("box");
+        HtmlNode box = com.nishiyu.enderframelib.client.SessionTesting.root(session()).getElementById("box");
         assertTrue(box.hasClass("active"));
         assertFalse(box.hasClass("alert"));
 
@@ -278,7 +278,7 @@ public class ReactiveStateStoreTest {
         ));
         store.syncToDom();
 
-        HtmlNode list = session().rootNode().getElementById("user_list");
+        HtmlNode list = com.nishiyu.enderframelib.client.SessionTesting.root(session()).getElementById("user_list");
         assertNotNull(list);
         assertEquals(2, list.children().size());
 
@@ -367,7 +367,7 @@ public class ReactiveStateStoreTest {
     @Test
     public void testInputValueSyncFiresMutationObserver() {
         session().loadLocalHtml("<div><input id='name' type='text' value='a'></div>", 800, 600);
-        HtmlNode input = session().rootNode().getElementById("name");
+        HtmlNode input = com.nishiyu.enderframelib.client.SessionTesting.root(session()).getElementById("name");
         java.util.List<io.github.bulixengine.web.MutationRecord> received = new java.util.ArrayList<>();
         var observer = input.getOwnerDocument().getDefaultView().newMutationObserver((records, obs) -> received.addAll(records));
         observeAttributes(observer, input);

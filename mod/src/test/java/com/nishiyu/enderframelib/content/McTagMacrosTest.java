@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.content;
 
-import io.github.bulixengine.common.CustomTagExpander;
+import io.github.bulixengine.core.dom.node.CustomTagExpander;
 
 import io.github.bulixengine.core.css.SelectorMatcher.SelectorEngine;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -29,15 +29,9 @@ import io.github.bulixengine.core.css.model.BorderStyle;
  */
 public class McTagMacrosTest {
 
-    /** Minecraft の独自タグは MOD の起動が明示して入れる（M6f-5A。クラスパスにあるだけでは効かない）。 */
-    @org.junit.jupiter.api.BeforeAll
-    static void installMinecraftTags() {
-        com.nishiyu.enderframelib.content.McHostElements.installGlobal();
-    }
-
     private static HtmlNode expanded(String html) {
         HtmlNode root = HtmlParser.parse(html);
-        CustomTagExpander.expand(root);
+        CustomTagExpander.expand(root, McTestContext.VOCABULARY.tagMacros()); // 表は文書を作る側が渡す（M6f-7E）
         return root;
     }
 
