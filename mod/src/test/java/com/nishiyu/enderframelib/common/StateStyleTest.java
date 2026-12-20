@@ -616,16 +616,17 @@ public class StateStyleTest {
 
     @Test
     public void testHoveringGeneratedContentHoversItsOwner() {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("<div id=\"p\"><div id=\"b\">x</div></div>", "", 320, 200);
         String sessionId = "hover-generated-content";
         SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
-        session.view().setDocument(doc);
+        session.loadLocalHtml("<style>body{margin:0;font-size:20px}#b::before{content:'WWWWWWWW'}</style>"
+                + "<div id=\"p\"><div id=\"b\"></div></div>", 320, 200);
         try {
-            // 擬似要素とその文字は DOM に無いので、ヒットテストが返す id から持ち主へ戻して祖先を辿る
-            session.view().edits().hover("b_before_txt");
-            assertTrue(session.view().interactionState().stateOf(doc.root.getElementById("b")).hover());
-            assertTrue(session.view().interactionState().stateOf(doc.root.getElementById("p")).hover());
+            // 擬似要素とその文字は DOM に無いので、当たった擬似要素から持ち主へ戻して祖先を辿る（M6f-7C: ビューの入力で確かめる）
+            com.nishiyu.enderframelib.client.SessionTesting.step(session);
+            session.input().move(10, 10);
+            com.nishiyu.enderframelib.client.SessionTesting.step(session);
+            assertTrue(com.nishiyu.enderframelib.client.SessionTesting.read(session, () -> session.element("b").matches(":hover")));
+            assertTrue(com.nishiyu.enderframelib.client.SessionTesting.read(session, () -> session.element("p").matches(":hover")));
         } finally {
             ClientWebManager.clearSession(sessionId);
         }

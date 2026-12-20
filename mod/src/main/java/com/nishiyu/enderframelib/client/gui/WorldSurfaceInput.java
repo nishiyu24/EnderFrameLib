@@ -1,14 +1,11 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
-import com.nishiyu.enderframelib.client.ClientScheduler;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SurfaceHit;
 import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceHitResolver;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.paint.scene.SceneHit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.HitResult;
@@ -17,6 +14,7 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.nishiyu.enderframelib.client.ClientScreenInteractionManager.handleClick;
@@ -28,68 +26,77 @@ import static com.nishiyu.enderframelib.client.ClientScreenInteractionManager.ha
  * 世界に貼った面（ブロック・アイテム・ホログラム）へのマウスの入力（M4-6a で {@code ClientScreenInteractionManager} から出した）: 照準の先の面と
  * ホログラムを当て、押下・解放・ドラッグ・ホバーをセッションへ渡し、テキスト欄を押したら隠した入力画面を開く。画面とホログラムの描画を
  * 使うので画面のパッケージに置く（セッションの操作 {@code ClientScreenInteractionManager} は描画も画面も知らない）。
+ *
+ * <p>状態（クライアントのマウスは 1 つ）は {@link #register} が作る 1 つの実体が持ち、イベントの受け手に結ぶ（static の欄に置かない。M6f-7C）。</p>
  */
 public final class WorldSurfaceInput {
-
-    private WorldSurfaceInput() {
-    }
-
     private static final int NO_PENDING_PRESS = -1;
-    private static String lastHoveredSession = "";
+    /** 押下の後、文字の欄にフォーカスが移ったかを見る tick の数。 */
+    private static final int EDIT_CHECK_TICKS = 5;
 
+    private String lastHoveredSession = "";
+    /** 最後に当てた点（離したときに使う。ビューの CSS px）。 */
+    private double lastX = -1, lastY = -1;
+    /** 押下の後、文字の欄にフォーカスが移ったかを見るセッションと面・残りの tick。 */
+    private String editCheckSession = "";
+    private BlockPos editCheckPos;
+    private int editCheckTicks;
 
-    private static final AtomicInteger pendingPressButton = new AtomicInteger(NO_PENDING_PRESS);
-    private static volatile boolean pendingRelease = false;
-    private static volatile boolean leftHeld = false;
-    private static volatile boolean rightHeld = false;
+    // マウスのイベント（入力のスレッド）と tick（Minecraft のスレッド）の間で渡す印
+    private final AtomicInteger pendingPressButton = new AtomicInteger(NO_PENDING_PRESS);
+    private final AtomicBoolean pendingRelease = new AtomicBoolean();
+    private final AtomicBoolean leftHeld = new AtomicBoolean();
+    private final AtomicBoolean rightHeld = new AtomicBoolean();
+    /** 直前のマウス操作で GUI を閉じたとき、同じ操作がワールド側の入力として二重に数えられないようにする。 */
+    private final AtomicBoolean swallowNextMouseEvent = new AtomicBoolean();
+
+    WorldSurfaceInput() {
+    }
 
     /** ティックとマウスのイベントを受け始める（クライアントの初期化が 1 回呼ぶ）。 */
     public static void register() {
         try {
-            NeoForge.EVENT_BUS.addListener(WorldSurfaceInput::onClientTick);
-            NeoForge.EVENT_BUS.addListener(WorldSurfaceInput::onMouseButton);
+            WorldSurfaceInput input = new WorldSurfaceInput();
+            NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> input.onClientTick());
+            NeoForge.EVENT_BUS.addListener((InputEvent.MouseButton.Post e) -> input.onMouseButton(e.getButton(), e.getAction()));
         } catch (Throwable t) {
             EnderFrameLib.LOGGER.error("Failed to register WorldSurfaceInput listeners; in-world screen interaction will not work", t);
         }
     }
 
-    /** 直前のマウス操作で GUI を閉じたとき、同じ操作がワールド側の入力として二重に数えられないようにする。 */
-    private static volatile boolean swallowNextMouseEvent = false;
+    void swallowNextMouseEvent() {
+        swallowNextMouseEvent.set(true);
+    }
 
-    public static void swallowNextMouseEvent() { swallowNextMouseEvent = true; }
-
-    public static void onMouseButton(InputEvent.MouseButton.Post event) {
-        if (swallowNextMouseEvent) {
-            swallowNextMouseEvent = false;
+    void onMouseButton(int button, int action) {
+        if (swallowNextMouseEvent.getAndSet(false)) {
             resetMouseLatches();
             return;
         }
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen != null) return;
-        int button = event.getButton();
         boolean isLeft = button == GLFW.GLFW_MOUSE_BUTTON_LEFT;
         boolean isRight = button == GLFW.GLFW_MOUSE_BUTTON_RIGHT;
         if (!isLeft && !isRight) return;
-        if (event.getAction() == GLFW.GLFW_PRESS) {
-            if (isLeft) leftHeld = true; else rightHeld = true;
+        if (action == GLFW.GLFW_PRESS) {
+            (isLeft ? leftHeld : rightHeld).set(true);
             // ワールド内の面では「使う操作（右クリック）」もクリック（DOM のボタン 0）として扱う。
             // 画面内では SessionInput が DOM に忠実なまま（右 = contextmenu）。
             pendingPressButton.compareAndSet(NO_PENDING_PRESS, 0);
-        } else if (event.getAction() == GLFW.GLFW_RELEASE) {
-            if (isLeft) leftHeld = false; else rightHeld = false;
-            pendingRelease = true;
+        } else if (action == GLFW.GLFW_RELEASE) {
+            (isLeft ? leftHeld : rightHeld).set(false);
+            pendingRelease.set(true);
         }
     }
 
-    private static void resetMouseLatches() {
+    private void resetMouseLatches() {
         pendingPressButton.set(NO_PENDING_PRESS);
-        pendingRelease = false;
-        leftHeld = false;
-        rightHeld = false;
+        pendingRelease.set(false);
+        leftHeld.set(false);
+        rightHeld.set(false);
     }
 
-    public static void onClientTick(ClientTickEvent.Post event) {
-        ClientScheduler.onClientTick();
+    void onClientTick() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
 
@@ -106,12 +113,22 @@ public final class WorldSurfaceInput {
 
         int pressedButton = pendingPressButton.getAndSet(NO_PENDING_PRESS);
         boolean isMouseJustPressed = pressedButton != NO_PENDING_PRESS;
-        boolean isMouseJustReleased = pendingRelease;
-        pendingRelease = false;
-        boolean isMouseDown = leftHeld || rightHeld || mc.options.keyAttack.isDown() || mc.options.keyUse.isDown();
+        boolean isMouseJustReleased = pendingRelease.getAndSet(false);
+        boolean isMouseDown = leftHeld.get() || rightHeld.get() || mc.options.keyAttack.isDown() || mc.options.keyUse.isDown();
 
         if (isMouseJustReleased && !lastHoveredSession.isEmpty()) {
-            handleRelease(lastHoveredSession);
+            handleRelease(lastHoveredSession, lastX, lastY, 0);
+        }
+        // 押下で文字の欄にフォーカスが移ったら、編集の画面を開く（押下は論理の側で処理されるので、数 tick のうちに確定したフレームで見る）
+        if (!editCheckSession.isEmpty() && editCheckTicks-- > 0) {
+            SessionContext editing = ClientWebManager.getSession(editCheckSession);
+            if (editing != null && editing.frame().editing()) {
+                mc.setScreen(new InvisibleInputScreen(editCheckSession, editCheckPos, this::swallowNextMouseEvent));
+                editCheckSession = "";
+                return;
+            }
+        } else {
+            editCheckSession = "";
         }
 
         SurfaceHit hit = SurfaceHitResolver.fromCrosshair(mc);
@@ -126,35 +143,23 @@ public final class WorldSurfaceInput {
             String sessionId = hit.sessionId();
             lastHoveredSession = sessionId;
 
+            lastX = hit.pixelX();
+            lastY = hit.pixelY();
+            handleHover(sessionId, hit.pixelX(), hit.pixelY());
             if (isMouseJustPressed) {
-                SceneHit clickedHit = handleClick(sessionId, hit.pixelX(), hit.pixelY(), pressedButton);
-                HtmlNode clickedNode = clickedHit != null ? clickedHit.node() : null;
-                if (clickedNode != null && (clickedNode != null && clickedNode.definition().textEntry())) {
-                    SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
-                    String baseId = clickedHit.baseId();
-                    String renderId = clickedNode.is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA) ? baseId + "_textarea" : baseId + "_input";
-                    session.onLogic(() -> session.input().activateInput(renderId, baseId)); // 入力の状態は論理のスレッド（M3f-9b）
-                    openInputScreen(sessionId, clickedHit, hit.masterPos());
-                } else {
-                    SessionContext session = ClientWebManager.getSession(sessionId);
-                    if (session != null) session.onLogic(() -> session.input().setActiveInputId(""));
-                }
+                handleClick(sessionId, hit.pixelX(), hit.pixelY(), pressedButton);
+                editCheckSession = sessionId; // 文字の欄を押したかはフォーカスで分かる（上で見る）
+                editCheckPos = hit.masterPos();
+                editCheckTicks = EDIT_CHECK_TICKS;
             } else if (isMouseDown) {
                 handleDrag(sessionId, hit.pixelX(), hit.pixelY());
             }
-            handleHover(sessionId, hit.pixelX(), hit.pixelY());
             return;
         }
 
         if (!lastHoveredSession.isEmpty()) {
-            handleHover(lastHoveredSession, -1, -1);
+            com.nishiyu.enderframelib.client.ClientScreenInteractionManager.handleLeave(lastHoveredSession);
             lastHoveredSession = "";
-        }
-    }
-
-    public static void openInputScreen(String sessionId, SceneHit clickedHit, BlockPos pos) {
-        if (clickedHit != null && clickedHit.node() != null && (clickedHit.node() != null && clickedHit.node().definition().textEntry())) {
-            Minecraft.getInstance().setScreen(new InvisibleInputScreen(sessionId, clickedHit, pos));
         }
     }
 }

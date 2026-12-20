@@ -1,9 +1,8 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.client.gui.AbstractEnderContainerScreen;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.paint.scene.SceneHit;
-import io.github.bulixengine.core.paint.scene.SceneQuery;
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Element;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -42,6 +41,59 @@ public class WebRecipeViewerBridge {
         }
     }
 
+    /** 要素の外形（CSS px）と、ゴーストの的なら id（論理の側で公開の DOM から集めた値）。 */
+    private record Box(String id, int x, int y, int w, int h) {}
+
+    /** 除外する要素・ゴーストの的のセレクター。 */
+    private static final String EXCLUSIONS = "aside, dialog[open], [role=complementary], [role=dialog], [data-jei-exclude=true]";
+    private static final String GHOST_TARGETS = "[data-ghost-slot=true], [data-dropzone], [data-ghost-item]";
+
+    /**
+     * 文書の中でセレクター {@code selector} に合う、見えている要素の外形（論理の側で集める。すぐ答えられなければ空）。レシピビューアは
+     * Minecraft のスレッドから聞く（M6f-7C: 以前は確定したフレームのシーンを走査していた）。
+     */
+    private static List<Box> boxes(AbstractEnderContainerScreen<?> screen, String selector) {
+        SessionContext session = ClientWebManager.getSession(screen.getWebSessionId());
+        if (session == null) return List.of();
+        return screen.recipeBoxes.get(session, selector);
+    }
+
+    /**
+     * 画面ごとの、前に集めた外形（セレクターごと。確定したフレームが変わるまで使い回す。レシピビューアは毎フレーム聞くので、文書の走査は
+     * フレームが変わったときだけ）。Minecraft のスレッドだけが読み書きする。
+     */
+    static final class BoxCache {
+        private record Cached(SessionContext session, long frame, List<Box> boxes) {}
+
+        private final java.util.Map<String, Cached> bySelector = new java.util.HashMap<>();
+
+        List<Box> get(SessionContext session, String selector) {
+            var committed = session.frame().committed();
+            long frame = committed != null ? committed.frameNumber() : -1;
+            Cached cached = bySelector.get(selector);
+            if (cached != null && cached.frame() == frame && cached.session() == session) return cached.boxes();
+            List<Box> fresh = collect(session, selector);
+            if (fresh != null) bySelector.put(selector, new Cached(session, frame, fresh));
+            return fresh != null ? fresh : cached != null ? cached.boxes() : List.of();
+        }
+    }
+
+    /** 論理の側で集める（すぐ答えられなければ null）。 */
+    private static List<Box> collect(SessionContext session, String selector) {
+        return session.answer(() -> {
+            List<Box> out = new ArrayList<>();
+            var found = session.dom().querySelectorAll(selector);
+            for (int i = 0, n = found.getLength(); i < n; i++) {
+                if (!(found.item(i) instanceof Element el)) continue;
+                DOMRect r = el.getBoundingClientRect();
+                if (r.getWidth() <= 0 || r.getHeight() <= 0) continue;
+                out.add(new Box(el.getId(), (int) Math.round(r.getX()), (int) Math.round(r.getY()),
+                        (int) Math.round(r.getWidth()), (int) Math.round(r.getHeight())));
+            }
+            return List.copyOf(out);
+        }, () -> null);
+    }
+
     /**
      * コンテナ画面内の全除外領域（メインビューポート矩形 + DOM内の {@code <aside>}, {@code <dialog open>},
      * {@code role="complementary"}, {@code data-jei-exclude="true"} 要素）をスクリーン座標系の {@link Rect2i} リストとして返す。
@@ -49,39 +101,9 @@ public class WebRecipeViewerBridge {
     public static List<Rect2i> getExclusionZones(AbstractEnderContainerScreen<?> screen) {
         List<Rect2i> zones = new ArrayList<>();
         if (screen == null) return zones;
-
-        // レシピビューアは Minecraft のスレッドから聞く: 確定したフレームのシーン（要素の外形と、写した属性 DomValues）から答える（M3f-9b）
-        com.nishiyu.enderframelib.client.SessionFrame f = committed(screen.getWebSessionId());
-        if (f != null) {
-            SceneQuery.forEachElement(f.frame().scene().scene(), f.frame().scene().properties(), loc -> {
-                if (!loc.anonymous() && !loc.displayNone() && loc.node() != null && loc.w() > 0 && loc.h() > 0 && isExclusion(loc)) {
-                    zones.add(screen.toScreenRect(Math.round(loc.x()), Math.round(loc.y()), Math.round(loc.w()), Math.round(loc.h())));
-                }
-            });
-        }
-        if (zones.isEmpty()) {
-            zones.add(screen.getWebViewportBounds());
-        }
+        for (Box b : boxes(screen, EXCLUSIONS)) zones.add(screen.toScreenRect(b.x(), b.y(), b.w(), b.h()));
+        if (zones.isEmpty()) zones.add(screen.getWebViewportBounds());
         return zones;
-    }
-
-    /** セッションが確定したフレーム（シーンが無ければ null）。 */
-    private static com.nishiyu.enderframelib.client.SessionFrame committed(String sessionId) {
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        com.nishiyu.enderframelib.client.SessionFrame f = session != null ? session.frame() : null;
-        return f != null && f.hasScene() ? f : null;
-    }
-
-    /** 除外する要素か（属性は写した値、要素名は変わらない節の名前で見る）。 */
-    private static boolean isExclusion(io.github.bulixengine.core.paint.scene.SceneLocation loc) {
-        var values = loc.layer().values();
-        String tag = loc.node().tag;
-        String role = values.attr("role", "");
-        return "true".equalsIgnoreCase(values.attr("data-jei-exclude"))
-                || "aside".equalsIgnoreCase(tag)
-                || ("dialog".equalsIgnoreCase(tag) && values.has("open"))
-                || "complementary".equalsIgnoreCase(role)
-                || "dialog".equalsIgnoreCase(role);
     }
 
     /**
@@ -91,23 +113,10 @@ public class WebRecipeViewerBridge {
     public static List<GhostDropTarget> getGhostTargets(AbstractEnderContainerScreen<?> screen) {
         List<GhostDropTarget> targets = new ArrayList<>();
         if (screen == null) return targets;
-
-        com.nishiyu.enderframelib.client.SessionFrame f = committed(screen.getWebSessionId()); // 確定したフレームから（M3f-9b）
-        if (f == null) return targets;
-
-        SceneQuery.forEachElement(f.frame().scene().scene(), f.frame().scene().properties(), loc -> {
-            HtmlNode domNode = loc.node();
-            if (loc.anonymous() || loc.displayNone() || domNode == null || loc.w() <= 0 || loc.h() <= 0) return;
-            var values = loc.layer().values();
-            boolean isGhostTarget = "true".equalsIgnoreCase(values.attr("data-ghost-slot"))
-                    || values.has("data-dropzone")
-                    || values.has("data-ghost-item");
-
-            if (isGhostTarget) {
-                Rect2i bounds = screen.toScreenRect(Math.round(loc.x()), Math.round(loc.y()), Math.round(loc.w()), Math.round(loc.h()));
-                targets.add(new GhostDropTarget(domNode.key(), bounds, screen::acceptGhostIngredientDrop));
-            }
-        });
+        for (Box b : boxes(screen, GHOST_TARGETS)) {
+            if (b.id().isEmpty()) continue;
+            targets.add(new GhostDropTarget(b.id(), screen.toScreenRect(b.x(), b.y(), b.w(), b.h()), screen::acceptGhostIngredientDrop));
+        }
         return targets;
     }
 
@@ -118,15 +127,10 @@ public class WebRecipeViewerBridge {
     public static Object resolveIngredientAt(String sessionId, double webX, double webY) {
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null) return null;
-        // 要素と祖先の指定（"item:…" / "fluid:…"）を探すのは論理のスレッド。すぐ答えられなければ描いたフレームの当たった要素の写した属性
-        // だけから。品物に直すのはここ（Minecraft のスレッド）。M3f-9b
-        List<String> specs = session.answer(() -> {
-            SceneHit hit = session.view().hitTest(webX, webY);
-            return hit != null ? ingredientSpecs(hit, hit.node() != null ? hit.node() : session.view().findNode(hit.baseId())) : List.of();
-        }, () -> {
-            SceneHit hit = session.drawnHit(webX, webY);
-            return hit != null ? ingredientSpecs(hit, null) : List.of();
-        });
+        var hit = session.input().hitAt(webX, webY).orElse(null); // 描いたフレームの当たり
+        if (hit == null) return null;
+        // 要素と祖先の指定（"item:…" / "fluid:…"）を探すのは論理の側。すぐ答えられなければ無し。品物に直すのはここ（Minecraft のスレッド）
+        List<String> specs = session.answer(() -> ingredientSpecs(session.view().elements().resolve(hit.element()).orElse(null)), List::of);
         for (String spec : specs) {
             Object found = spec.startsWith("item:") ? parseItemSpec(spec.substring(5)) : parseFluidSpec(spec.substring(6));
             if (found instanceof ItemStack stack && !stack.isEmpty()) return stack;
@@ -135,22 +139,15 @@ public class WebRecipeViewerBridge {
         return null;
     }
 
-    /** 当たった要素（と {@code domNode} があればその祖先）の、品物・液体の指定を前から順に（論理のスレッド。{@code domNode} が null なら写した属性だけ）。 */
-    private static List<String> ingredientSpecs(SceneHit hit, HtmlNode domNode) {
+    /** 要素 {@code el} と祖先の、品物・液体の指定を前から順に（論理の側。公開の DOM）。 */
+    private static List<String> ingredientSpecs(Element el) {
         List<String> out = new ArrayList<>();
-        HtmlNode hitNode = hit.node();
-        if (hitNode != null && hitNode.is(io.github.bulixengine.core.dom.element.ElementRole.IMG)) {
-            String src = hit.layer().values().attr("src", "");
-            if (src.startsWith("item:") || src.startsWith("fluid:")) out.add(src);
+        if (el == null) return out;
+        if ("img".equalsIgnoreCase(el.getLocalName())) {
+            String src = el.getAttribute("src");
+            if (src != null && (src.startsWith("item:") || src.startsWith("fluid:"))) out.add(src);
         }
-        if (domNode == null) {
-            var values = hit.layer().values();
-            if (values.has("data-item")) out.add("item:" + values.attr("data-item"));
-            if (values.has("data-ghost-item")) out.add("item:" + values.attr("data-ghost-item"));
-            if (values.has("data-fluid")) out.add("fluid:" + values.attr("data-fluid"));
-            return out;
-        }
-        for (HtmlNode n = domNode; n != null; n = n.parent()) {
+        for (Element n = el; n != null; n = n.getParentElement()) {
             if (n.hasAttribute("data-item")) out.add("item:" + n.getAttribute("data-item"));
             if (n.hasAttribute("data-ghost-item")) out.add("item:" + n.getAttribute("data-ghost-item"));
             if (n.hasAttribute("data-fluid")) out.add("fluid:" + n.getAttribute("data-fluid"));

@@ -1,42 +1,43 @@
 package com.nishiyu.enderframelib.client.gui;
 
-import io.github.bulixengine.common.ElementInspector;
+import com.nishiyu.enderframelib.client.SessionContext;
 import com.mojang.blaze3d.vertex.PoseStack;
-import io.github.bulixengine.common.EngineView;
-import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.web.Element;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * F12 の DevTools のインスペクタ。点の下の要素を調べるのは論理のスレッド（{@link #inspect}。DOM と箱を読む）で、描画の側は調べた結果
+ * F12 の DevTools のインスペクタ。点の下の要素を調べるのは論理の側（{@link #inspect}。描いたフレームの当たりと箱・公開の DOM を読む。M6f-7C）で、描画の側は調べた結果
  * （{@link Inspection}）を描くだけ（M3f-9b）。
  */
 public class WebDevTools {
     /** 調べた要素の箱（CSS px）と、カードに出す行。 */
     public record Inspection(int x, int y, int w, int h, List<String> lines) {}
 
-    /** 点の下の要素を調べる（論理のスレッド。要素が無い・{@code <html>}・大きさが 0 なら null）。 */
-    public static Inspection inspect(EngineView view, int webX, int webY) {
-        if (view == null || view.scene() == null) return null;
-        HtmlNode domNode = ElementInspector.pick(view, webX, webY);
-        if (domNode == null || "html".equalsIgnoreCase(domNode.tag)) return null;
-        ElementInspector.Info info = ElementInspector.inspect(view, domNode);
-        if (info == null) return null;
-        int x = Math.round(info.x()), y = Math.round(info.y());
-        int w = Math.round(info.w()), h = Math.round(info.h());
+    /** 点の下の要素を調べる（論理の側。描いたフレームの当たりと箱、公開の DOM。要素が無い・{@code <html>}・大きさが 0 なら null）。 */
+    public static Inspection inspect(SessionContext session, int webX, int webY) {
+        var hit = session.input().hitAt(webX, webY).orElse(null);
+        if (hit == null) return null;
+        Element el = session.view().elements().resolve(hit.element()).orElse(null);
+        if (el == null || "html".equalsIgnoreCase(el.getLocalName())) return null;
+        var rect = session.input().drawnFrame().flatMap(f -> f.bounds(hit.element())).orElse(null);
+        if (rect == null) return null;
+        int x = (int) Math.round(rect.getX()), y = (int) Math.round(rect.getY());
+        int w = (int) Math.round(rect.getWidth()), h = (int) Math.round(rect.getHeight());
         if (w <= 0 || h <= 0) return null;
         List<String> infoLines = new ArrayList<>();
-        String tagLabel = "<" + domNode.tag + ">";
-        String idLabel = !domNode.key().isEmpty() ? "#" + domNode.key() : "";
-        String clsLabel = !domNode.getClasses().isEmpty() ? "." + String.join(".", domNode.getClasses()) : "";
+        String tagLabel = "<" + el.getLocalName() + ">";
+        String idLabel = !el.getId().isEmpty() ? "#" + el.getId() : "";
+        String cls = el.getClassName() != null ? el.getClassName().trim() : "";
+        String clsLabel = !cls.isEmpty() ? "." + String.join(".", cls.split("\\s+")) : "";
         infoLines.add("§b" + tagLabel + " §e" + idLabel + "§a" + clsLabel);
         infoLines.add("§7Rect: §f" + w + "x" + h + " §7at (" + x + ", " + y + ")");
-        if (domNode.hasAttribute("data-model")) infoLines.add("§ddata-model: §f" + domNode.getAttribute("data-model"));
-        if (domNode.hasAttribute("data-bind")) infoLines.add("§ddata-bind: §f" + domNode.getAttribute("data-bind"));
-        if (domNode.hasAttribute("data-slot")) infoLines.add("§6data-slot: §f#" + domNode.getAttribute("data-slot"));
-        if (domNode.hasAttribute("onclick")) infoLines.add("§conclick: §f" + domNode.getAttribute("onclick"));
+        if (el.hasAttribute("data-model")) infoLines.add("§ddata-model: §f" + el.getAttribute("data-model"));
+        if (el.hasAttribute("data-bind")) infoLines.add("§ddata-bind: §f" + el.getAttribute("data-bind"));
+        if (el.hasAttribute("data-slot")) infoLines.add("§6data-slot: §f#" + el.getAttribute("data-slot"));
+        if (el.hasAttribute("onclick")) infoLines.add("§conclick: §f" + el.getAttribute("onclick"));
         return new Inspection(x, y, w, h, List.copyOf(infoLines));
     }
 

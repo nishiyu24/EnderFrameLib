@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.core.paint.RenderFrame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -20,30 +19,37 @@ class ClientFrameBoundaryTest {
         ClientWebManager.clearSession(SESSION);
     }
 
+    /** 確定したフレームの要素 {@code id} の幅（描画の側の読み口。論理を走らせない）。 */
+    private static float widthIn(SessionContext session, SessionFrame frame, String id) {
+        var handle = session.answer(() -> session.view().elements().handle(session.element(id)), () -> null);
+        assertNotNull(handle, id);
+        return (float) frame.committed().bounds(handle).orElseThrow().getWidth();
+    }
+
     @Test
     void readingTheFrameDoesNotApplyPendingChangesButBeginFrameDoes() {
         SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
         session.loadLocalHtml(HTML, 200, 100);
         ClientWebManager.beginFrame();
-        RenderFrame before = session.view().renderFrame(null, null, 0L);
-        assertEquals(40f, session.view().locate("box").w(), 0.5f);
+        SessionFrame before = session.frame();
+        assertEquals(40f, widthIn(session, before, "box"), 0.5f);
 
-        session.view().edits().style("box", "width", "120px"); // 論理の側の変更（描画キューへ積む）
-        assertTrue(session.view().renderFrame(null, null, 0L).scene() != null);
-        RenderFrame read = session.view().renderFrame(null, null, 16L);
-        session.view().videos();
-        assertSame(before.scene().scene(), read.scene().scene(), "フレームを読むだけでは変更を組まない（読み口は論理を走らせない）");
+        session.onLogic(() -> session.element("box").getStyle().setProperty("width", "120px")); // 論理の側の変更
+        assertSame(before, session.frame(), "フレームを読むだけでは変更を組まない（読み口は論理を走らせない）");
+        assertSame(before.committed(), session.view().frames().committed().orElseThrow(), "ビューの確定したフレームも変わらない");
 
         ClientWebManager.beginFrame(); // フレームの最初の論理の側
-        RenderFrame after = session.view().renderFrame(null, null, 32L);
-        assertNotSame(before.scene().scene(), after.scene().scene(), "フレームの最初の論理の側が変更を組む");
-        assertEquals(120f, session.view().locate("box").w(), 0.5f);
-        assertSame(after.scene().scene(), session.view().renderFrame(null, null, 48L).scene().scene(), "変更が無ければ同じシーン");
+        SessionFrame after = session.frame();
+        assertNotSame(before.committed(), after.committed(), "フレームの最初の論理の側が変更を組む");
+        assertEquals(120f, widthIn(session, after, "box"), 0.5f);
+        assertEquals(40f, widthIn(session, before, "box"), 0.5f, "前に確定したフレームは変わらない");
+        ClientWebManager.beginFrame();
+        assertSame(after, session.frame(), "変更が無ければ確定し直さない（同じ事実）");
     }
 
     /**
-     * M3f-9a: フレームの頼みはセッションが持つ（登録簿がプロセスで持っていた汚れたセッションの集合を消した）。頼んだセッションだけを、
-     * 1 度だけ組み、ほかのセッションの頼みは残し、閉じたセッションの頼みは登録簿に残らない。
+     * M3f-9a: フレームの頼みはビューが持つ（登録簿がプロセスで持っていた汚れたセッションの集合を消した。M6f-7C でビューの
+     * {@code untilNextFrameMs} にした）。変更したセッションだけが次のフレームを要り、確定して描けば頼みは残らない。
      */
     @Test
     void frameRequestsBelongToEachSessionAndAreTakenOnce() {
@@ -54,26 +60,28 @@ class ClientFrameBoundaryTest {
             a.loadLocalHtml(HTML, 200, 100);
             b.loadLocalHtml(HTML, 200, 100);
             ClientWebManager.beginFrame();
-            assertFalse(a.frameRequested() || b.frameRequested(), "組んだ後は頼みが残らない");
-            var bScene = b.view().renderFrame(null, null, 0L).scene().scene();
+            draw(a);
+            draw(b);
+            assertFalse(a.view().untilNextFrameMs() == 0 || b.view().untilNextFrameMs() == 0, "組んで描いた後は頼みが残らない");
+            var bCommitted = b.frame().committed();
 
-            a.view().edits().style("box", "width", "120px");
-            assertTrue(a.frameRequested(), "変更したセッションが頼む");
-            assertFalse(b.frameRequested(), "変更していないセッションは頼まない");
-            assertTrue(ClientWebManager.hasPendingRenders());
+            a.onLogic(() -> a.element("box").getStyle().setProperty("width", "120px"));
+            assertEquals(0, a.view().untilNextFrameMs(), "変更したセッションが頼む");
+            assertTrue(b.view().untilNextFrameMs() > 0, "変更していないセッションは頼まない");
 
             ClientWebManager.beginFrame();
-            assertFalse(a.frameRequested(), "頼みは 1 度で取られる");
-            assertEquals(120f, a.view().locate("box").w(), 0.5f);
-            assertSame(bScene, b.view().renderFrame(null, null, 16L).scene().scene(), "頼まなかったセッションは組まない");
-            assertFalse(ClientWebManager.hasPendingRenders());
-
-            b.view().edits().style("box", "width", "60px");
-            ClientWebManager.clearSession(other);
-            assertFalse(ClientWebManager.hasPendingRenders(), "閉じたセッションの頼みは登録簿に残らない");
+            draw(a);
+            assertTrue(a.view().untilNextFrameMs() > 0, "頼みは 1 度で取られる");
+            assertEquals(120f, widthIn(a, a.frame(), "box"), 0.5f);
+            assertSame(bCommitted, b.frame().committed(), "頼まなかったセッションは組まない");
         } finally {
             ClientWebManager.clearSession(other);
         }
+    }
+
+    /** 確定したフレームを描く（描画の側。試験では呼び手のスレッド）。 */
+    private static void draw(SessionContext session) {
+        session.view().render(session.frame().committed(), session.nowMs(), java.util.List.of());
     }
 
     /**
@@ -89,27 +97,28 @@ class ClientFrameBoundaryTest {
         try {
             SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
             session.loadLocalHtml(HTML, 200, 100);
-            assertNull(session.frame(), "論理のスレッドが回る前は確定したフレームが無い");
+            assertFalse(session.frame().hasScene(), "論理のスレッドが回る前は確定したフレームが無い");
             ClientWebManager.beginFrame();
             ClientWebManager.beginFrame();
             assertEquals(1, pending.size(), "フレームの頼みは論理のスレッドの仕事 1 つにまとまる");
-            assertNull(session.frame(), "頼んだだけでは確定しない（描画の側は論理の側を走らせない）");
+            assertFalse(session.frame().hasScene(), "頼んだだけでは確定しない（描画の側は論理の側を走らせない）");
             while (!pending.isEmpty()) pending.poll().run();
             SessionFrame first = session.frame();
             assertNotNull(first);
             assertTrue(first.hasScene());
-            assertEquals(200, first.rootW());
-            assertEquals(100, first.rootH());
-            assertEquals(40f, first.locate("box").w(), 0.5f);
+            assertEquals(200, first.width());
+            assertEquals(100, first.height());
+            var box = session.answer(() -> session.view().elements().handle(session.element("box")), () -> null);
+            assertEquals(40f, first.committed().bounds(box).orElseThrow().getWidth(), 0.5f);
 
-            session.post(() -> session.view().edits().style("box", "width", "120px"));
+            session.post(() -> session.element("box").getStyle().setProperty("width", "120px"));
             ClientWebManager.beginFrame();
             assertSame(first, session.frame(), "論理の仕事が溜まっている間は前の確定のまま描く");
             while (!pending.isEmpty()) pending.poll().run();
             SessionFrame second = session.frame();
             assertNotSame(first, second);
-            assertEquals(120f, second.locate("box").w(), 0.5f, "論理のスレッドが組んで確定した");
-            assertEquals(40f, first.locate("box").w(), 0.5f, "前に確定したフレームは変わらない（描いている途中の描画の側から見て不変）");
+            assertEquals(120f, second.committed().bounds(box).orElseThrow().getWidth(), 0.5f, "論理のスレッドが組んで確定した");
+            assertEquals(40f, first.committed().bounds(box).orElseThrow().getWidth(), 0.5f, "前に確定したフレームは変わらない（描いている途中の描画の側から見て不変）");
 
             ClientWebManager.beginFrame();
             while (!pending.isEmpty()) pending.poll().run();
@@ -131,24 +140,24 @@ class ClientFrameBoundaryTest {
         ClientLogicThreads.use(pending::add);
         try {
             String html = "<html><body><span id='hp' data-channel='m3f9b_stats' data-bind='hp'>0</span></body></html>";
+            ClientWebManager.getOrCreateSession(SESSION).post(() -> {}); // 論理の側に回っていない仕事がある（塞がっている）
             assertTrue(ClientWebManager.initOrBindSession(SESSION, html, null, 200, 100, false),
                     "論理のスレッドがまだ答えられなければ、渡した HTML を読むと答える");
             SessionContext session = ClientWebManager.getSession(SESSION);
-            assertNull(session.view().document(), "結ぶのは論理のスレッド（まだ回っていない）");
+            assertNull(session.findNode("hp"), "結ぶのは論理のスレッド（まだ回っていない。ビューは空の文書を持つ）");
             while (!pending.isEmpty()) pending.poll().run();
-            assertNotNull(session.view().document());
-            assertEquals(200, session.view().rootW());
+            assertNotNull(session.findNode("hp"));
+            assertEquals(200, session.width(), "頼んだ大きさ（ビューへはフレームの始めに当たる）");
 
             ClientPubSubManager.onReceiveUpdate("m3f9b_stats", true, java.util.Map.of("hp", 20));
-            assertEquals("0", session.view().findNode("hp").getTextContent(), "pub/sub の値を写すのも論理のスレッド");
+            assertEquals("0", session.findNode("hp").getTextContent(), "pub/sub の値を写すのも論理のスレッド");
             while (!pending.isEmpty()) pending.poll().run();
-            assertEquals("20", session.view().findNode("hp").getTextContent());
+            assertEquals("20", session.findNode("hp").getTextContent());
 
             ClientWebManager.clearSession(SESSION);
             assertNull(ClientWebManager.getSession(SESSION), "登録簿からはすぐ外す");
-            assertNotNull(session.view().document(), "片付けは論理のスレッド（入れた仕事の後）");
-            while (!pending.isEmpty()) pending.poll().run();
-            assertNull(session.view().document());
+            assertTrue(session.view().isClosed(), "ビューは Minecraft のスレッドで閉じる（試験では呼び手のスレッド）");
+            while (!pending.isEmpty()) pending.poll().run(); // 閉じた後に回る論理の仕事は何もしない
         } finally {
             ClientWebManager.clearSession(SESSION);
             ClientLogicThreads.use(was);
@@ -175,18 +184,16 @@ class ClientFrameBoundaryTest {
             while (!pending.isEmpty()) pending.poll().run();
             assertTrue(session.frame().hasScene(), "論理のスレッドが組んで確定した");
 
-            var hit = ClientScreenInteractionManager.handleClick(SESSION, 10, 10, 0);
-            assertNotNull(hit, "すぐ答えられなければ確定したフレームで当たりを答える");
-            assertEquals("go", hit.baseId());
+            assertTrue(ClientScreenInteractionManager.handleClick(SESSION, 10, 10, 0), "すぐ答えられなければ確定したフレームで当たりを答える（ボタンの上）");
             assertEquals(0, hits.get(), "押した要素のイベントは論理のスレッドで配る（まだ回っていない）");
             session.stateStore().set("n", 7);
-            assertEquals("n={{n}}", session.view().findNode("msg").getTextContent(), "状態の値を DOM へ写すのも論理のスレッド");
+            assertEquals("n={{n}}", session.findNode("msg").getTextContent(), "状態の値を DOM へ写すのも論理のスレッド");
 
             while (!pending.isEmpty()) pending.poll().run();
-            ClientScreenInteractionManager.handleRelease(SESSION, 10, 10, 0, true);
+            ClientScreenInteractionManager.handleRelease(SESSION, 10, 10, 0);
             while (!pending.isEmpty()) pending.poll().run();
             assertEquals(1, hits.get(), "論理のスレッドが回ればアクションが届く");
-            assertEquals("n=7", session.view().findNode("msg").getTextContent());
+            assertEquals("n=7", session.findNode("msg").getTextContent());
         } finally {
             ClientLogicThreads.use(was);
             delegate.onClose();
@@ -217,32 +224,14 @@ class ClientFrameBoundaryTest {
             game.start();
             assertDoesNotThrow(() -> game.join(10_000));
             assertEquals(java.util.List.of("fake-render-thread"), readOn, "フレームの合図のスレッドで 1 回写す");
-            assertNotEquals("42", session.view().findNode("mana").getTextContent(), "書き直すのは論理のスレッド（まだ回っていない）");
+            assertNotEquals("42", session.findNode("mana").getTextContent(), "書き直すのは論理のスレッド（まだ回っていない）");
             while (!pending.isEmpty()) pending.poll().run();
-            assertEquals("42", session.view().findNode("mana").getTextContent());
+            assertEquals("42", session.findNode("mana").getTextContent());
             assertEquals(1, readOn.size(), "論理のスレッドでは読まない");
         } finally {
             ClientLogicThreads.use(was);
             io.github.bulixengine.common.LocalEnvironment.clearCustomVariables();
         }
-    }
-
-    /** M3f-9b: 利用者の平行移動（窓のドラッグ）はシーンを組み直さないが、確定し直さないと描画の側に届かない。動いたときだけ頼む。 */
-    @Test
-    void paintOffsetsRequestANewCommittedFrame() {
-        SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
-        session.loadLocalHtml(HTML, 200, 100);
-        ClientWebManager.beginFrame();
-        SessionFrame first = session.frame();
-        session.view().setPaintOffset("box", 0f, 0f);
-        assertFalse(session.frameRequested(), "動かない平行移動は頼まない");
-        session.view().setPaintOffset("box", 30f, 0f);
-        assertTrue(session.frameRequested(), "動いた平行移動は次のフレームを頼む");
-        ClientWebManager.beginFrame();
-        assertNotSame(first, session.frame());
-        assertEquals(30f, session.frame().frame().offsets().dx("box"), 0f, "確定したフレームが新しい位置を持つ");
-        session.view().clearPaintOffset("box");
-        assertTrue(session.frameRequested(), "外して戻るのも頼む");
     }
 
     @Test

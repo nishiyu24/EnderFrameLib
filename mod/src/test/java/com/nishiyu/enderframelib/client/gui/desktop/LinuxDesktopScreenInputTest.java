@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.client.gui.desktop;
 
 import io.github.bulixengine.common.TestItems;
-import io.github.bulixengine.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
@@ -55,7 +54,7 @@ public class LinuxDesktopScreenInputTest {
     /** 状態を DOM へ流し、描画キューを処理してヒットテストを最新にする。 */
     private void refresh() {
         screen.state.syncToDom();
-        io.github.bulixengine.common.TestItems.absolute(TestItems.of(framed(session)));
+        com.nishiyu.enderframelib.client.SessionTesting.step(session); // 入力の当たりは確定したフレームで引く
     }
 
     private void click(double x, double y) {
@@ -115,7 +114,7 @@ public class LinuxDesktopScreenInputTest {
 
         // メニューの外、ドック上の Notes を押す。閉じるだけで、エディタは起動しないこと
         // 項目は属性を持たない（M9-3B ②）。onclick の要素を DOM で引き、その節の部品の項目を探す
-        String notesKey = session.view().document().root.querySelector("[onclick='win:toggle:editor']").key();
+        String notesKey = session.document().root.querySelector("[onclick='win:toggle:editor']").key();
         TestItem notes = io.github.bulixengine.common.TestItems.absolute(TestItems.of(framed(session))).stream()
                 .filter(i -> i.type() != io.github.bulixengine.core.paint.model.ElementType.NODE && notesKey.equals(i.baseId()))
                 .findFirst().orElse(null);
@@ -137,7 +136,7 @@ public class LinuxDesktopScreenInputTest {
 
     private int[] countClicksOnDesktop() {
         int[] count = {0};
-        session.view().rootNode().getElementById("desktop").addEventListener("click", e -> count[0]++, null);
+        session.rootNode().getElementById("desktop").addEventListener("click", e -> count[0]++, null);
         return count;
     }
 
@@ -209,30 +208,47 @@ public class LinuxDesktopScreenInputTest {
         double pressX = docs.x + 60;
         double pressY = docs.y + 12;
         int startX = docs.x;
+        io.github.bulixengine.web.DOMRect before = rect("win-docs");
 
         pressAndDrag("docs", pressX + 200, pressY + 50, 20);
         refresh();
 
-        assertEquals(domXBefore, screen.state.get("docs_x"), "ドラッグ中は DOM の位置を変えない（毎フレーム再レイアウトしない）");
-        TestItem shown = node("win-docs");
-        assertNotNull(shown);
-        assertEquals(200f, session.view().paintOffsets().translateX(shown), 0.01f, "描画上はカーソルに付いて動いていること");
-        assertEquals(50f, session.view().paintOffsets().translateY(shown), 0.01f);
+        assertEquals(domXBefore, screen.state.get("docs_x"), "ドラッグ中は窓の位置の状態を変えない（毎フレーム再レイアウトしない）");
+        assertFalse(translateOf("win-docs").isEmpty(), "描画上は CSS の translate でカーソルに付いて動く（M6f-7C。以前はエンジンの描画上の平行移動）");
+        assertEquals(before.getX() + 200, rect("win-docs").getX(), 0.5, "描画上はカーソルに付いて動いていること");
+        assertEquals(before.getY() + 50, rect("win-docs").getY(), 0.5);
 
         // ヒットテストも描画上の位置に付いてくる（移動後の見出しの上で同じウィンドウに当たる）
-        SceneHit hit = session.view().hitTest(pressX + 200, pressY + 50);
+        var hit = session.input().hitAt(pressX + 200, pressY + 50).orElse(null);
         assertNotNull(hit);
-        assertTrue(isInside(hit.baseId(), "win-docs"), "動かしたウィンドウに当たること: " + hit.baseId());
+        String hitId = com.nishiyu.enderframelib.client.SessionTesting.read(session,
+                () -> session.view().elements().resolve(hit.element()).map(e -> e.getId()).orElse(""));
+        assertTrue(isInside(com.nishiyu.enderframelib.client.SessionTesting.read(session,
+                () -> session.view().elements().resolve(hit.element()).orElse(null)), "win-docs"), "動かしたウィンドウに当たること: " + hitId);
 
         release(pressX + 200, pressY + 50);
         assertEquals((startX + 200) + "px", screen.state.get("docs_x"), "離したら DOM に位置を確定する");
-        TestItem committed = node("win-docs");
-        assertEquals(0f, session.view().paintOffsets().translateX(committed), 0.01f, "確定後は描画上の平行移動を外す");
-        assertEquals(startX + 200, committed.x(), 1.0f, "レイアウト上の位置が移動先になっていること");
+        assertEquals("", translateOf("win-docs"), "確定後は描画上の平行移動を外す");
+        assertEquals(before.getX() + 200, rect("win-docs").getX(), 1.0, "レイアウト上の位置が移動先になっていること");
+    }
+
+    private io.github.bulixengine.web.DOMRect rect(String id) {
+        return com.nishiyu.enderframelib.client.SessionTesting.read(session, () -> session.element(id).getBoundingClientRect());
+    }
+
+    private String translateOf(String id) {
+        return com.nishiyu.enderframelib.client.SessionTesting.read(session, () -> session.element(id).getStyle().getPropertyValue("translate"));
+    }
+
+    private boolean isInside(io.github.bulixengine.web.Element el, String ancestorId) {
+        return com.nishiyu.enderframelib.client.SessionTesting.read(session, () -> {
+            for (var n = el; n != null; n = n.getParentElement()) if (ancestorId.equals(n.getId())) return true;
+            return false;
+        });
     }
 
     private boolean isInside(String baseId, String ancestorId) {
-        for (io.github.bulixengine.core.dom.node.HtmlNode n = session.view().rootNode().getNodeById(baseId); n != null; n = n.parent()) {
+        for (io.github.bulixengine.core.dom.node.HtmlNode n = session.rootNode().getNodeById(baseId); n != null; n = n.parent()) {
             if (ancestorId.equals(n.getId())) return true;
         }
         return false;
@@ -371,7 +387,7 @@ public class LinuxDesktopScreenInputTest {
 
     /** 描画要素の持ち主（またはその祖先）が data-bind の text で中身を作る要素なら、その data-bind の値。 */
     private String boundTextKey(String baseId) {
-        for (io.github.bulixengine.core.dom.node.HtmlNode n = session.view().rootNode().getNodeById(baseId); n != null; n = n.parent()) {
+        for (io.github.bulixengine.core.dom.node.HtmlNode n = session.rootNode().getNodeById(baseId); n != null; n = n.parent()) {
             String bind = n.getAttribute("data-bind");
             if (bind != null && bind.contains("text:")) return bind;
         }
@@ -410,12 +426,44 @@ public class LinuxDesktopScreenInputTest {
         }
         int checked = (memory > 0 ? 1 : 0) + (terminal > 0 ? 1 : 0);
         assertTrue(checked >= 2, "Memory の値とターミナルの出力の両方を確かめたこと: " + checked);
-        assertEquals(200f, session.view().paintOffsets().translateX(node("win-sysmon")), 0.01f, "ドラッグ中のウィンドウに平行移動が掛かっていること");
+        assertFalse(translateOf("win-sysmon").isEmpty(), "ドラッグ中のウィンドウに平行移動が掛かっていること");
         release(win("sysmon").x + 60, win("sysmon").y + 12);
     }
 
+    @Test
+    public void typingIntoTheTerminalRunsTheCommand() {
+        screen.openAndFocusWindow("docs"); // ゲームの /enderframe desktop と同じく説明の窓が前面（ターミナルを押すと前面が替わる）
+        refresh();
+        TestItem input = node("term-input");
+        double[] at = {input.x() + input.translateX() + input.width() - 15, input.y() + input.translateY() + input.height() / 2.0}; // 前面の説明の窓に隠れない右端
+        click(at[0], at[1]);
+        int[] before = terminalPixels();
+        for (char c : "help".toCharArray()) screen.charTyped(c, 0);
+        refresh();
+        screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0);
+        refresh();
+        refresh();
+        assertTrue(screen.state.get("terminal_output").contains("user@enderframe:~$ help"),
+                "打った命令がターミナルで動く: " + screen.state.get("terminal_output"));
+        assertFalse(java.util.Arrays.equals(before, terminalPixels()), "出力の欄の絵が替わる（状態の文字をビューが組み直して描く）");
+    }
+
+    /** ターミナルの出力の欄を描いた画素（確定したフレームを描いて、欄の矩形だけを切り出す）。 */
+    private int[] terminalPixels() {
+        io.github.bulixengine.web.DOMRect r = com.nishiyu.enderframelib.client.SessionTesting.read(session,
+                () -> session.dom().querySelector(".terminal-history").getBoundingClientRect());
+        session.view().render(session.frame().committed(), session.nowMs());
+        int w = session.view().pixelWidth();
+        int[] px = session.view().pixels();
+        int x0 = (int) r.getX(), y0 = (int) r.getY(), x1 = (int) (r.getX() + r.getWidth()), y1 = (int) (r.getY() + r.getHeight());
+        int[] out = new int[Math.max(0, (x1 - x0) * (y1 - y0))];
+        int k = 0;
+        for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) out[k++] = px[y * w + x];
+        return out;
+    }
+
     /** フレームの最初の論理の側（M4-6b の ClientWebManager#beginFrame。MOD はフレームごとに 1 回）を済ませたビュー。 */
-    private static io.github.bulixengine.common.EngineView framed(SessionContext s) {
+    private static io.github.bulixengine.host.View framed(SessionContext s) {
         com.nishiyu.enderframelib.client.ClientWebManager.beginFrame(); // フレームの最初の論理の側（M4-6b。MOD はフレームごとに 1 回）
         return s.view();
     }

@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.client.gui;
 
-import io.github.bulixengine.core.paint.model.*;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -33,6 +32,9 @@ import java.util.*;
 import java.util.function.Consumer;
 
 public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMenu> extends AbstractContainerScreen<T> implements EnderScreenHost {
+    /** レシピビューアに答える要素の外形（確定したフレームが変わるまで使い回す。Minecraft のスレッド）。 */
+    final WebRecipeViewerBridge.BoxCache recipeBoxes = new WebRecipeViewerBridge.BoxCache();
+
 
     protected final String templateId;
     protected final String sessionId;
@@ -214,7 +216,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
             session.post(() -> { // 文書を組むのはセッションの論理のスレッド（M3f-9b）
                 session.sync().setServerManaged(false);
                 session.sync().setHeadlessState(true);
-                if (!forceReload && session.view().document() != null) return;
+                if (!forceReload && session.document() != null) return;
                 com.nishiyu.enderframelib.client.template.ParsedTemplate template = ClientTemplateManager.getTemplate(templateId);
                 if (template != null) {
                     io.github.bulixengine.common.Document doc = template.instantiate(w, h);
@@ -273,7 +275,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
             SessionContext session = ClientWebManager.getSession(sessionId);
             String item = idStr;
             if (session != null) session.onLogic(() -> { // 要素の data-model は論理のスレッドで読む（M3f-9b）
-                HtmlNode node = session.view().findNode(elementId);
+                HtmlNode node = session.findNode(elementId);
                 if (node != null && node.hasAttribute("data-model")) this.state.set(node.getAttribute("data-model").trim(), item);
             });
             sendServerAction("ghost_drop:" + elementId, idStr);
@@ -286,7 +288,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     }
 
     protected void onInputChanged(String elementId, String newText) {}
-    protected void onWebAction(String action, io.github.bulixengine.core.paint.scene.SceneHit clickedElement, int mouseButton) {}
+    protected void onWebAction(String action, io.github.bulixengine.host.ElementHandle clickedElement, int mouseButton) {}
     protected void onWebInputChanged(String elementId, String newText) {}
     protected void notifyInputChanged(String elementId, String newText) {
         onInputChanged(elementId, newText);
@@ -328,7 +330,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     /** 枠の位置を決める（論理のスレッド。番号が {@code count} の外の枠は無視する）。 */
     private Map<Integer, int[]> slotPlacements(SessionContext session, int count) {
-        HtmlNode vRoot = session.view().rootNode();
+        HtmlNode vRoot = session.rootNode();
         if (vRoot == null) return Map.of();
         Map<Integer, HtmlNode> slotNodes = new HashMap<>();
         collectSlotNodesRecursive(vRoot, slotNodes);
@@ -337,9 +339,10 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
             int slotIdx = entry.getKey();
             if (slotIdx < 0 || slotIdx >= count) continue;
             HtmlNode node = entry.getValue();
-            io.github.bulixengine.core.paint.scene.SceneLocation anchor = session.view().locate(node);
-            if (anchor != null && anchor.w() > 0 && anchor.h() > 0 && isNodeVisibleInDom(node)) {
-                out.put(slotIdx, new int[]{Math.round(anchor.x() + (anchor.w() - 16.0f) / 2.0f), Math.round(anchor.y() + (anchor.h() - 16.0f) / 2.0f)});
+            io.github.bulixengine.web.DOMRect anchor = node instanceof io.github.bulixengine.web.Element el ? el.getBoundingClientRect() : null;
+            if (anchor != null && anchor.getWidth() > 0 && anchor.getHeight() > 0 && isNodeVisibleInDom(node)) {
+                out.put(slotIdx, new int[]{(int) Math.round(anchor.getX() + (anchor.getWidth() - 16.0) / 2.0),
+                        (int) Math.round(anchor.getY() + (anchor.getHeight() - 16.0) / 2.0)});
             } else {
                 out.put(slotIdx, null);
             }
@@ -431,7 +434,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
             int logicH = (int) Math.ceil(virtualHeight / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
 
             SurfaceRenderer.draw(sessionId, logicW, logicH,
-                    SurfaceStyle.gui(false).withHovered(hoveredId), poseStack, bufferSource);
+                    SurfaceStyle.gui(false), poseStack, bufferSource);
             bufferSource.endBatch();
 
             this.uiSupport.renderOverlays(guiGraphics, this.font, (int) webX, (int) webY, virtualWidth, virtualHeight, devToolsEnabled);

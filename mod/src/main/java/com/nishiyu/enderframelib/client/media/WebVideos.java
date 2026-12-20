@@ -7,7 +7,7 @@ import io.github.bulixengine.core.media.MediaControls;
 import io.github.bulixengine.core.media.VideoPlayer;
 import io.github.bulixengine.core.media.VideoSource;
 import io.github.bulixengine.core.net.MediaUrls;
-import io.github.bulixengine.core.paint.scene.SceneVideo;
+import com.nishiyu.enderframelib.client.SessionFrame;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -134,13 +134,13 @@ public final class WebVideos {
     /** セッションのビューの再生の操作の表（{@code Element#play}・{@code #pause} ほか。M6i ⑤）。セッションが無ければ null。 */
     public static MediaControls controlsOf(String sessionId) {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        return session == null ? null : session.view().interactionState().media();
+        return session == null ? null : io.github.bulixengine.common.HostedViews.media(session.view());
     }
 
     /** セッションが確定したフレームのシーンにある動画（消えたセッション・まだ確定していなければ空。M3f-9b）。 */
-    private static List<SceneVideo> elementsOf(String sessionId) {
+    private static List<SessionFrame.Video> elementsOf(String sessionId) {
         SessionContext session = ClientWebManager.getSession(sessionId); // 確定したフレームは一度置かれたら null に戻らない
-        return session != null && session.frame() != null ? session.frame().videos() : List.of(); // 動画の指定はシーンの命令から読む
+        return session != null && session.frame() != null ? session.frame().videos() : List.of(); // 動画の指定は論理の側が公開の DOM から集めた値
     }
 
     public static void cleanup() {
@@ -161,7 +161,7 @@ public final class WebVideos {
         }
 
         for (String sessionKey : activeIps) {
-            for (SceneVideo el : elementsOf(sessionKey)) {
+            for (SessionFrame.Video el : elementsOf(sessionKey)) {
                 // まだ一度も描画されていない（折り返しの下にある）メディアもページを開いた時点で始める
                 WebVideo video = get(el.src());
                 if (video != null) {
@@ -176,7 +176,7 @@ public final class WebVideos {
         ACTIVE_VIDEOS.entrySet().removeIf(entry -> {
             WebVideo video = entry.getValue();
             video.activeIps.removeIf(sessionKey -> {
-                for (SceneVideo el : elementsOf(sessionKey)) {
+                for (SessionFrame.Video el : elementsOf(sessionKey)) {
                     if (video.url.equals(el.src())) return false;
                 }
                 return true;
@@ -187,7 +187,7 @@ public final class WebVideos {
                 BlockPos pos = e.getKey();
                 if (!mc.level.isLoaded(pos)) return false;
                 if (ctx != null && ctx.isScreenOrSpeaker(pos)) {
-                    for (SceneVideo el : elementsOf("block:" + pos.getX() + "," + pos.getY() + "," + pos.getZ())) {
+                    for (SessionFrame.Video el : elementsOf("block:" + pos.getX() + "," + pos.getY() + "," + pos.getZ())) {
                         if (video.url.equals(el.src())) {
                             video.activeAudioPositions.put(pos, now);
                             return false;

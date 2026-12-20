@@ -1,78 +1,122 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.common.UiTimers;
-
-import java.util.ArrayList;
-import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 /**
- * クライアント側のアニメーションフレーム（requestAnimationFrame 相当）およびタイマー
- * （setTimeout / setInterval 相当）の入口。登録簿の実体はコアの {@link UiTimers} で、各セッションが持つ。
- * ここはセッション台帳（{@link ClientWebManager}）を引いて、描画フレーム・tick のたびに全セッション分を回す。
+ * クライアントのセッションの {@code requestAnimationFrame}・{@code setTimeout}・{@code setInterval} の入口（MOD の API 用）。実体は各セッションの
+ * ビューの {@code Window} のタイマーで（PUBLIC_API_DESIGN の M6f-7C。以前は MOD が内部の {@code UiTimers} を描画と tick で回していた）、
+ * ビューの時計（ゲームの時刻）で動く。番号は MOD の全セッションで一意で、どのセッションの番号でも {@link #cancel} で取り消せる。生きている登録は
+ * セッションが持つ（{@link SessionContext#apiTimers}。セッションを閉じれば共に消える）。
  */
 public final class ClientScheduler {
 
     private ClientScheduler() {}
 
-    private static UiTimers timersOf(String sessionId) {
-        return ClientWebManager.getOrCreateSession(sessionId != null ? sessionId : "").view().timers();
+    enum Kind { FRAME, TIMEOUT, INTERVAL }
+
+    /** 登録 1 つ（窓の番号は論理の側で登録してから入る）。 */
+    static final class Entry {
+        final Kind kind;
+        volatile int windowId;
+        volatile boolean cancelled;
+
+        Entry(Kind kind) {
+            this.kind = kind;
+        }
     }
+
+    private static final AtomicInteger NEXT = new AtomicInteger(1);
 
     public static int requestAnimationFrame(String sessionId, Consumer<Double> callback) {
         if (callback == null) return -1;
-        return timersOf(sessionId).requestAnimationFrame(callback);
-    }
-
-    public static boolean cancelAnimationFrame(int id) {
-        for (SessionContext session : ClientWebManager.sessions()) {
-            if (session.view().timers().cancelAnimationFrame(id)) return true;
-        }
-        return false;
+        return register(sessionId, Kind.FRAME, (s, w, id) -> w.requestAnimationFrame(t -> {
+            s.apiTimers.remove(id);
+            callback.accept(t);
+        }));
     }
 
     public static int setTimeout(String sessionId, Runnable runnable, long delayMs) {
         if (runnable == null) return -1;
-        return timersOf(sessionId).setTimeout(runnable, delayMs);
-    }
-
-    public static boolean clearTimeout(int id) {
-        for (SessionContext session : ClientWebManager.sessions()) {
-            if (session.view().timers().clearTimeout(id)) return true;
-        }
-        return false;
+        return register(sessionId, Kind.TIMEOUT, (s, w, id) -> w.setTimeout(() -> {
+            s.apiTimers.remove(id);
+            runnable.run();
+        }, delayMs));
     }
 
     public static int setInterval(String sessionId, Runnable runnable, long intervalMs) {
         if (runnable == null) return -1;
-        return timersOf(sessionId).setInterval(runnable, intervalMs);
+        return register(sessionId, Kind.INTERVAL, (s, w, id) -> w.setInterval(runnable, intervalMs));
     }
 
-    public static boolean clearInterval(int id) {
+    @FunctionalInterface
+    private interface Registrar {
+        int register(SessionContext session, io.github.bulixengine.web.Window window, int id);
+    }
+
+    private static int register(String sessionId, Kind kind, Registrar registrar) {
+        SessionContext session = ClientWebManager.getOrCreateSession(sessionId != null ? sessionId : "");
+        int id = NEXT.getAndIncrement();
+        Entry entry = new Entry(kind);
+        session.apiTimers.put(id, entry);
+        session.post(() -> {
+            if (!entry.cancelled) entry.windowId = registrar.register(session, session.view().window(), id);
+        });
+        return id;
+    }
+
+    /** 番号 {@code id} の登録を取り消す（どの種類でも）。知らない番号なら false。 */
+    public static boolean cancel(int id) {
         for (SessionContext session : ClientWebManager.sessions()) {
-            if (session.view().timers().clearInterval(id)) return true;
+            Entry entry = session.apiTimers.remove(id);
+            if (entry == null) continue;
+            cancel(session, entry);
+            return true;
         }
         return false;
     }
 
-    /** 全登録をクリアする（クライアント切断・再起動時）。 */
+    private static void cancel(SessionContext session, Entry entry) {
+        entry.cancelled = true;
+        session.post(() -> { // 登録の後に同じ列で取り消す
+            int wid = entry.windowId;
+            if (wid <= 0) return;
+            var w = session.view().window();
+            switch (entry.kind) {
+                case FRAME -> w.cancelAnimationFrame(wid);
+                case TIMEOUT -> w.clearTimeout(wid);
+                case INTERVAL -> w.clearInterval(wid);
+            }
+        });
+    }
+
+    public static boolean cancelAnimationFrame(int id) {
+        return kindOf(id) == Kind.FRAME && cancel(id);
+    }
+
+    public static boolean clearTimeout(int id) {
+        return kindOf(id) == Kind.TIMEOUT && cancel(id);
+    }
+
+    public static boolean clearInterval(int id) {
+        return kindOf(id) == Kind.INTERVAL && cancel(id);
+    }
+
+    private static Kind kindOf(int id) {
+        for (SessionContext session : ClientWebManager.sessions()) {
+            Entry e = session.apiTimers.get(id);
+            if (e != null) return e.kind;
+        }
+        return null;
+    }
+
+    /** 全登録を取り消す（クライアント切断・再起動時）。 */
     public static void clearAll() {
         for (SessionContext session : ClientWebManager.sessions()) {
-            session.view().timers().clear();
-        }
-    }
-
-    /** 描画フレームごとに呼び出される（requestAnimationFrame のディスパッチ）。 */
-    public static void onRenderFrame(double timestampMs) {
-        for (SessionContext session : ClientWebManager.sessions()) {
-            session.post(() -> UiTimers.runAnimationFrames(List.of(session.view().timers()), timestampMs)); // セッションの論理のスレッドで（M3f-9b）
-        }
-    }
-
-    /** クライアント tick ごとに呼び出される（タイマー判定）。 */
-    public static void onClientTick() {
-        for (SessionContext session : ClientWebManager.sessions()) {
-            session.post(() -> session.view().timers().runDueTimers()); // セッションの論理のスレッドで（M3f-9b）
+            for (Integer id : session.apiTimers.keySet()) {
+                Entry e = session.apiTimers.remove(id);
+                if (e != null) cancel(session, e);
+            }
         }
     }
 }

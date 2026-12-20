@@ -1,98 +1,60 @@
 package com.nishiyu.enderframelib.client.gui;
 
-import io.github.bulixengine.web.KeyboardEvent;
-import com.nishiyu.enderframelib.client.Hologram;
-import com.nishiyu.enderframelib.client.SurfaceHit;
-import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
-
+import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.client.renderer.surface.SurfaceHitResolver;
+import com.nishiyu.enderframelib.client.Hologram;
 import com.nishiyu.enderframelib.client.SessionContext;
-import com.nishiyu.enderframelib.client.SessionInput;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.paint.scene.SceneHit;
+import com.nishiyu.enderframelib.client.SurfaceHit;
+import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
+import com.nishiyu.enderframelib.client.renderer.surface.SurfaceHitResolver;
+import io.github.bulixengine.host.FocusInfo;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.HTMLTextAreaElement;
 import net.minecraft.client.gui.GuiGraphics;
-import io.github.bulixengine.common.TextEditController;
 import net.minecraft.client.gui.screens.Screen;
-import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.glfw.GLFW;
-import java.util.function.Consumer;
-import net.minecraft.client.gui.Font;
 
+/**
+ * 世界の中の面の文字の欄を編集する間だけ開く、見えない画面（カーソルを自由にしてキーと文字を受ける）。編集はエンジンが行い（ビューの
+ * フォーカス・キャレット・選択・IME。PUBLIC_API_DESIGN の M6f-7C）、ここはキー・文字・ポインターをビューの入力の口へ渡すだけ。Esc か、
+ * 1 行の欄の Enter で編集を抜けて閉じる。欄の外を押して離したとき、フォーカスが文字の欄でなくなっていれば閉じる。
+ */
 public class InvisibleInputScreen extends Screen {
     private static final double MAX_INTERACTION_DISTANCE_BLOCKS = 8.0;
     private static final double MAX_INTERACTION_DIST_SQR = MAX_INTERACTION_DISTANCE_BLOCKS * MAX_INTERACTION_DISTANCE_BLOCKS;
 
     private final String sessionId;
-    private final SceneHit targetHit;
-    private final String baseId;
-    private final boolean multiline;
     /** 入力欄のある面のブロック（master）。ブロックの無いホログラムでは {@code null}。 */
     private final BlockPos blockPos;
-    /** 値を確定したか（論理のスレッドが読み書きする）。 */
-    private volatile boolean submitted = false;
-    /** 入力欄の外を押した。ボタンのクリックなどが解放まで届くよう、閉じるのは離したとき。 */
-    private boolean closeOnRelease = false;
 
-    public InvisibleInputScreen(String sessionId, SceneHit targetHit, BlockPos blockPos) {
+    /** 閉じたときに、閉じる操作がワールドの面の入力に数えられないよう印を立てる口。 */
+    private final Runnable swallowNextMouseEvent;
+
+    public InvisibleInputScreen(String sessionId, BlockPos blockPos, Runnable swallowNextMouseEvent) {
         super(Component.empty());
         this.sessionId = sessionId;
-        this.targetHit = targetHit;
-        this.baseId = targetHit != null ? targetHit.baseId() : "";
-        this.multiline = targetHit != null && targetHit.node() != null && targetHit.node().is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA);
         this.blockPos = blockPos;
-    }
-
-    @Override
-    protected void init() {
-        super.init();
-        String hitValue = targetHit != null ? targetHit.layer().values().attr("value", "") : "";
-        session().onLogic(() -> { // 欄の値とキャレットは論理のスレッドで（M3f-9b）
-            String initialVal = hitValue;
-            HtmlNode vNode = session().view().findNode(baseId);
-            if (vNode != null && vNode.hasAttribute("value")) initialVal = vNode.getAttribute("value");
-            // 編集はスタンドアロンのビューと同じ部品（M4-3a。以前は Minecraft の隠した入力欄）。値は打つたびに DOM へ入る
-            HtmlNode field = field();
-            if (field != null) {
-                if (!initialVal.equals(TextEditController.valueOf(field))) input().updateInputLocally(baseId, initialVal);
-                input().textEdit().placeCaret(field, initialVal.length(), false);
-            }
-        });
+        this.swallowNextMouseEvent = swallowNextMouseEvent;
     }
 
     private SessionContext session() {
         return ClientWebManager.getOrCreateSession(sessionId);
     }
 
-    /** まだなら今の値を確定する（論理のスレッド）。 */
-    private void commit() {
-        if (submitted) return;
-        submitted = true;
-        input().submitInput(baseId, value());
-    }
-
-    /** 編集している欄（文書から消えていれば null）。 */
-    private HtmlNode field() {
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode node = session != null ? session.view().findNode(baseId) : null;
-        return TextEditController.isTextField(node) ? node : null;
-    }
-
-    /** 欄のいまの値。 */
-    private String value() {
-        HtmlNode field = field();
-        return field != null ? TextEditController.valueOf(field) : "";
+    /** ビューのフォーカスが文字の欄か。 */
+    private boolean editing() {
+        return session().view().input().focus().map(FocusInfo::textEntry).orElse(false);
     }
 
     @Override
     public void render(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        // 背景を暗くせず、3D スクリーン上のキャレット（面の描画が重ねる）に任せる
+        // 背景を暗くせず、面の上のキャレット（エンジンが描く）に任せる
     }
 
     @Override
@@ -101,7 +63,7 @@ public class InvisibleInputScreen extends Screen {
         // 世界内のUIを操作している場合、プレイヤーが画面から離れすぎたら自動で閉じる
         if (this.minecraft != null && this.minecraft.player != null && this.minecraft.level != null) {
             if (distanceSqrToScreen() > MAX_INTERACTION_DIST_SQR) {
-                commitAndClose();
+                this.onClose();
             }
         }
     }
@@ -143,30 +105,15 @@ public class InvisibleInputScreen extends Screen {
     @Override
     public void mouseMoved(double mouseX, double mouseY) {
         SurfaceHit hit = cursorHit(mouseX, mouseY);
-        if (hit != null) {
-            ClientScreenInteractionManager.handleHover(sessionId, hit.pixelX(), hit.pixelY());
-        } else {
-            ClientScreenInteractionManager.handleHover(sessionId, -1, -1);
-        }
+        if (hit != null) ClientScreenInteractionManager.handleHover(sessionId, hit.pixelX(), hit.pixelY());
+        else ClientScreenInteractionManager.handleLeave(sessionId);
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT && button != GLFW.GLFW_MOUSE_BUTTON_RIGHT) return false;
         SurfaceHit hit = cursorHit(mouseX, mouseY);
-        closeOnRelease = true;
-        if (hit == null) return true;
-
-        SceneHit clicked = ClientScreenInteractionManager.handleClick(sessionId, hit.pixelX(), hit.pixelY(), button);
-        if (clicked == null) return true;
-
-        HtmlNode n = clicked.node();
-        boolean isInput = n != null && (n != null && n.definition().textEntry());
-        if (isInput && clicked.baseId().equals(baseId)) {
-            closeOnRelease = false;
-        } else if (isInput) {
-            switchTo(clicked);
-        }
+        if (hit != null) ClientScreenInteractionManager.handleClick(sessionId, hit.pixelX(), hit.pixelY(), button);
         return true;
     }
 
@@ -181,114 +128,56 @@ public class InvisibleInputScreen extends Screen {
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT && button != GLFW.GLFW_MOUSE_BUTTON_RIGHT) return false;
         SurfaceHit hit = cursorHit(mouseX, mouseY);
-        if (hit != null) {
-            ClientScreenInteractionManager.handleRelease(sessionId, hit.pixelX(), hit.pixelY(), button, true);
-        } else {
-            ClientScreenInteractionManager.handleRelease(sessionId);
-        }
-        if (closeOnRelease) {
-            closeOnRelease = false;
-            WorldSurfaceInput.swallowNextMouseEvent();
-            commitAndClose();
+        if (hit != null) ClientScreenInteractionManager.handleRelease(sessionId, hit.pixelX(), hit.pixelY(), button);
+        else ClientScreenInteractionManager.handleLeave(sessionId);
+        if (!editing()) { // 欄の外を押した（ボタンのクリックは届いた）: 閉じる
+            swallowNextMouseEvent.run();
+            this.onClose();
         }
         return true;
     }
 
-    /** 別の入力欄がクリックされたとき。いまの値を確定して、そちらの入力画面へ移る。 */
-    private void switchTo(SceneHit next) {
-        String nextBase = next.baseId();
-        boolean nextMultiline = next.node() != null && next.node().is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA);
-        String renderId = nextMultiline ? nextBase + "_textarea" : nextBase + "_input";
-        session().onLogic(() -> {
-            commit();
-            input().activateInput(renderId, nextBase);
-        });
-        WorldSurfaceInput.openInputScreen(sessionId, next, blockPos);
-    }
-
-    // キーと文字は論理のスレッドで振り分ける（M3f-9b）。答えが null なら画面の既定（super）へ渡す。すぐ答えられなければ、この画面は
-    // 文字の入力の画面なので消費したと答える（閉じるキーは論理のスレッドが振り分けたあとで Minecraft のスレッドへ戻して閉じる）
+    // ------------------------------------------------------------------
+    // キーと文字（ビューへ渡す。エンジンが編集する）
+    // ------------------------------------------------------------------
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        Boolean consumed = session().answer(() -> keyOnLogic(keyCode, modifiers), () -> Boolean.TRUE);
-        return consumed != null ? consumed : super.keyPressed(keyCode, scanCode, modifiers);
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            this.onClose();
+            return true;
+        }
+        session().input().key(keyCode, scanCode, ScreenKeyboard.hostModifiers(modifiers), true, false);
+        if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) && !multiline()) this.onClose();
+        return true; // 文字の入力の画面なので画面のショートカットへ流さない
     }
 
-    private Boolean keyOnLogic(int keyCode, int modifiers) {
-        KeyboardEvent keyDown = dispatchKeyEvent("keydown", keyCode, modifiers);
-        if (keyDown != null && keyDown.isDefaultPrevented()) return true;
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-            commitAndCloseFromLogic();
-            return true;
-        }
-        HtmlNode field = field();
-        if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
-            // textarea の場合は Enter で画面を閉じず、改行を挿入する
-            if (multiline) {
-                if (field != null) input().textEdit().type(field, "\n");
-            } else {
-                commitAndCloseFromLogic();
-            }
-            return true;
-        }
-        if (field != null && input().textEdit().key(field, keyCode, modifiers)) return true;
-        return null;
+    /** 編集中の欄が textarea か（Enter で閉じない）。すぐ答えられなければ閉じない側。 */
+    private boolean multiline() {
+        SessionContext s = session();
+        return s.answer(() -> s.dom().getActiveElement() instanceof HTMLTextAreaElement, () -> true);
     }
 
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        boolean prevented = session().answer(() -> {
-            KeyboardEvent keyUp = dispatchKeyEvent("keyup", keyCode, modifiers);
-            return keyUp != null && keyUp.isDefaultPrevented();
-        }, () -> false);
-        return prevented || super.keyReleased(keyCode, scanCode, modifiers);
+        session().input().key(keyCode, scanCode, ScreenKeyboard.hostModifiers(modifiers), false, false);
+        return true;
     }
 
     @Override
     public boolean charTyped(char codePoint, int modifiers) {
-        boolean printable = codePoint >= 0x20 && codePoint != 0x7F;
-        Boolean consumed = session().answer(() -> {
-            HtmlNode field = field();
-            if (field == null || !printable) return null;
-            input().textEdit().typeCodePoint(field, codePoint);
-            return Boolean.TRUE; // 止められた文字も画面のショートカットへ流さない
-        }, () -> printable ? Boolean.TRUE : null);
-        return consumed != null ? consumed : super.charTyped(codePoint, modifiers);
+        if (codePoint < 0x20 || codePoint == 0x7F) return super.charTyped(codePoint, modifiers);
+        session().input().text(String.valueOf(codePoint));
+        return true;
     }
 
-    private SessionInput input() {
-        return ClientWebManager.getOrCreateSession(sessionId).input();
-    }
-
-    private KeyboardEvent dispatchKeyEvent(String type, int keyCode, int modifiers) {
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        HtmlNode target = session != null ? session.view().findNode(baseId) : null;
-        if (target == null && session != null) target = session.view().rootNode();
-        boolean ctrl = (modifiers & GLFW.GLFW_MOD_CONTROL) != 0;
-        boolean shift = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
-        boolean alt = (modifiers & GLFW.GLFW_MOD_ALT) != 0;
-        boolean meta = (modifiers & GLFW.GLFW_MOD_SUPER) != 0;
-        return input().keyEvent(type, target, keyCode, ctrl, shift, alt, meta);
-    }
-
-    /** 値を確定して閉じる（Minecraft のスレッド。確定は {@link #onClose} が論理のスレッドへ入れる）。 */
-    private void commitAndClose() {
-        this.onClose();
-    }
-
-    /** 論理のスレッドから: 値を確定し、閉じるのは Minecraft のスレッドへ戻す。 */
-    private void commitAndCloseFromLogic() {
-        commit();
-        com.nishiyu.enderframelib.client.ClientLogicThreads.toGame(this::onClose);
-    }
-
+    /** 編集を抜けて閉じる（フォーカスを外すと値の {@code change} はエンジンが送る）。 */
     @Override
     public void onClose() {
-        session().onLogic(() -> { // 値の確定と編集の片付けは論理のスレッド（M3f-9b）
-            commit();
-            input().textEdit().release();
-            input().setActiveInputId("");
+        SessionContext s = session();
+        s.onLogic(() -> {
+            Element active = s.dom().getActiveElement();
+            if (active != null) active.blur();
         });
         super.onClose();
     }

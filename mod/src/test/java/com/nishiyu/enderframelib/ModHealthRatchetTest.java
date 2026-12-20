@@ -85,8 +85,8 @@ class ModHealthRatchetTest {
      * {@code ModStaticStateRatchetTest} の表）。切り替えを読まなくなったら外す。
      */
     static final Set<String> PROCESS_SWITCH_HOLDERS = Set.of(
-            "api/EnderFrameAPI.java", "api/EnderFrameClientAPI.java", "api/config/EnderConfigManager.java", "client/ClientLogicThreads.java",
-            "client/ClientScreenInteractionManager.java", "client/WebFontManager.java", "client/gui/WorldSurfaceInput.java",
+            "api/EnderFrameAPI.java", "api/EnderFrameClientAPI.java", "api/config/EnderConfigManager.java", "client/ClientLogicThreads.java", "client/ClientViews.java",
+            "client/ClientScreenInteractionManager.java", "client/WebFontManager.java",
             "client/media/MediaSettings.java", "client/media/WebVideos.java", "config/EnderFrameBuiltInConfig.java", "gametest/WebScreenGameTest.java",
             "network/OpenUiS2CPacket.java", "network/StateDeltaS2CPacket.java", "server/ServerTargetSyncHandler.java",
             "server/WebSessionManager.java", "server/display/FloatingScreens.java");
@@ -182,7 +182,8 @@ class ModHealthRatchetTest {
         Pattern gl = Pattern.compile("io[.]github[.]bulixengine[.](gl|lwjgl)[.]");
         Set<String> found = new TreeSet<>();
         for (Path f : RatchetSupport.javaFiles(MOD_TREE)) if (gl.matcher(Files.readString(f)).find()) found.add(RatchetSupport.rel(MOD_TREE, f));
-        assertEquals(Set.of("client/renderer/MinecraftHostSurface.java"), found, "GL の実装を参照する MOD のファイルが一覧と違う（増やさない）");
+        // M6f-7C: セッションは公開の View で描く（GPU は HostGpu.openGl でビューに渡す）。MOD はエンジンの GL の実装を名指さない
+        assertEquals(Set.of(), found, "GL の実装を参照する MOD のファイルが一覧と違う（増やさない）");
     }
 
     /** 種類ごとの分岐は ElementType の分類メソッドを使う（:core の ElementTypeClassificationTest と同じ名前）。 */

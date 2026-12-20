@@ -13,8 +13,8 @@ public class HologramPickTest {
 
     private static SessionContext session() {
         SessionContext s = new SessionContext("holo");
-        s.view().setRootSize(640, 360);
-        s.commit(); // 照準の逆写像は確定したフレームの大きさで解く（M3f-9b）
+        s.requestResize(640, 360);
+        com.nishiyu.enderframelib.client.SessionTesting.step(s); // 照準の逆写像は確定したフレームの大きさで解く（M3f-9b）
         return s;
     }
 

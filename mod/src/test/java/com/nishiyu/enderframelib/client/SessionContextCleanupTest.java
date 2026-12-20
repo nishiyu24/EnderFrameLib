@@ -1,147 +1,81 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.core.dom.node.NodeBuild;
-import io.github.bulixengine.common.TestItems;
-import io.github.bulixengine.common.UiPubSub;
-import io.github.bulixengine.common.UiTimers;
-import io.github.bulixengine.core.css.model.ElementState;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.css.model.AnimationSpec;
-import io.github.bulixengine.common.TestItem;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.core.paint.*;
-import io.github.bulixengine.core.paint.model.*;
-import io.github.bulixengine.core.text.*;
-import io.github.bulixengine.core.text.model.*;
-import io.github.bulixengine.common.ScrollState;
-import io.github.bulixengine.core.layout.model.Viewport;
-import io.github.bulixengine.core.layout.model.LayoutMetrics;
-import io.github.bulixengine.core.css.model.Overflow;
-import io.github.bulixengine.core.css.model.TextAlign;
-import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
- * S1: セッションごとの状態は {@link SessionContext} が所有し、{@link SessionContext#close()} で
- * すべて片付くことを守る。片付け漏れはそのままセッションのリークになる。
+ * S1: セッションごとの MOD の状態は {@link SessionContext} が所有し、文書の差し替え（ビューのフック）とセッションを閉じることで全て片付く。
+ * 片付け漏れはそのままセッションのリークになる。エンジンの状態（入力・対話・時計・購読）はビューが持ち、ビューと共に消える（M6f-7C。
+ * 以前はこの試験が MOD から内部の EngineView の欄を読んでいた）。
  */
 public class SessionContextCleanupTest {
+
+    private static void dirty(SessionContext session) {
+        session.canvases().put("target", new Canvas2DContext());
+        session.scenes().put("target", new WebSceneContext());
+        session.setEnvLastUpdate(42L);
+        session.setEnvUsedKeys(Set.of("key"));
+        session.setEnvApplied(Map.of("key", "value"));
+        session.setHudConfig(new HudTemplateConfig());
+        session.setLastHudData(Map.of("key", "value"));
+        session.setTrackerEntry(new TrackerEntry(new TrackerTemplateConfig(), null));
+    }
+
+    private static void assertClean(SessionContext session) {
+        assertTrue(session.canvases().isEmpty(), "キャンバス");
+        assertTrue(session.scenes().isEmpty(), "3D の場面");
+        assertEquals(0L, session.envLastUpdate());
+        assertNull(session.envUsedKeys());
+        assertNull(session.envApplied());
+        assertNull(session.hudConfig());
+        assertNull(session.lastHudData());
+        assertNull(session.trackerEntry());
+    }
+
+    @Test
+    public void testDocumentReplacementClearsTheDocumentOwnedState() {
+        String sessionId = "test_session_context_replace";
+        try {
+            SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
+            session.loadLocalHtml("<input id='target' style='width:40px;height:10px'>", 64, 64);
+            SessionTesting.step(session);
+            session.onLogic(() -> session.element("target").focus());
+            assertTrue(SessionTesting.step(session).editing(), "編集中の欄がある");
+            dirty(session);
+
+            session.loadLocalHtml("<p id='other'>x</p>", 64, 64);
+            assertClean(session);
+            assertFalse(SessionTesting.step(session).editing(), "前の文書の編集を残さない");
+            assertNull(session.element("target"), "前の文書の要素を残さない");
+        } finally {
+            ClientWebManager.clearSession(sessionId);
+        }
+    }
 
     @Test
     public void testCloseClearsAllSessionOwnedState() {
         String sessionId = "test_session_context_close";
-        SessionContext session = new SessionContext(sessionId);
-
-        HtmlNode target = HtmlNode.create("button");
-        NodeBuild.putAttribute(target, "id", "target");
-        session.view().interactionState().setHoveredNode(target);
-        session.view().interactionState().setActiveNode(target);
-        session.view().interactionState().setFocusedNode(target, true);
-
-        session.view().inputState().draggingId = "target";
-        session.view().inputState().lastRatio = 0.5f;
-        session.view().inputState().lastRangeText = "range";
-        session.view().inputState().lastSentX = 1.0;
-        session.view().inputState().lastSentY = 2.0;
-        session.view().inputState().lastEventTime = 3L;
-        session.view().inputState().hoverX = 4.0;
-        session.view().inputState().hoverY = 5.0;
-        session.view().inputState().pressedButton = 1;
-        session.view().inputState().lastSubmittedId = "target";
-        session.view().inputState().lastSubmittedText = "submitted";
-        session.view().inputState().lastSubmitTime = 6L;
-        session.view().inputState().localInputCache.put("target", "cached");
-        session.view().inputState().lastClickNode = target;
-        session.view().inputState().lastClickTime = 7L;
-
-        TestItem item = TestItem.builder("target", ElementType.NODE).bounds(0, 0, 10, 10).meta().build();
+        SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
         session.loadLocalHtml("<div id='target' style='width:10px;height:10px'></div>", 64, 64);
-        assertTrue(session.view().renderFrame(null, null, 0L).scene() != null && !TestItems.of(session.view()).isEmpty(), "文書を組んだシーンと列がある");
-        session.input().activateInput("target_input", "target"); // 編集中の入力欄（MOD だけの状態。閉じたらビューのフックで捨てる。M4-4a）
-        session.input().textSelection().startSelection("target", 1);
-        assertEquals("target", session.input().activeInputBaseId());
-        session.canvases().put("target", new Canvas2DContext());
-        session.scenes().put("target", new WebSceneContext());
+        SessionTesting.step(session);
+        dirty(session);
+        int timer = ClientScheduler.setTimeout(sessionId, () -> {}, 1000);
+        int frame = ClientScheduler.requestAnimationFrame(sessionId, t -> {});
+        assertEquals(2, session.apiTimers.size(), "API の時計はセッションが持つ");
 
-        int editVersion = session.input().textEdit().version();
+        ClientWebManager.clearSession(sessionId);
 
-        session.view().env().put("key", "value");
-        session.setEnvLastUpdate(42L);
-        session.setEnvUsedKeys(Set.of("key"));
-        session.setEnvApplied(Map.of("key", "value"));
-
-        session.view().subscriptions().add("channel");
-        session.view().dataBindings().add(new UiPubSub.DataBinding("target", "channel", "path", "textContent"));
-        session.view().virtualListBindings().add(
-                new UiPubSub.VirtualListBinding("target", "channel", null, 10, 20));
-
-        session.setHudConfig(new HudTemplateConfig());
-        session.setLastHudData(Map.of("key", "value"));
-        session.setTrackerEntry(new TrackerEntry(new TrackerTemplateConfig(), null));
-
-        session.view().timers().rafCallbacks().put(1, new UiTimers.RafCallback(1, sessionId, timestamp -> {}));
-        session.view().timers().timers().put(2, new UiTimers.TimerTask(2, sessionId, () -> {}, 0, 0, false));
-
-        session.view().markInvalidation(io.github.bulixengine.common.EngineView.InvalidationLevel.RELAYOUT);
-
-        session.view().close();
-
-        assertNull(session.view().interactionState().hoveredNode(), "ホバー中のノードが残っている");
-        assertNull(session.view().interactionState().activeNode(), "押下中のノードが残っている");
-        assertNull(session.view().interactionState().focusedNode(), "フォーカス中のノードが残っている");
-        assertEquals(ElementState.NONE, session.view().interactionState().stateOf(target), "対話状態フラグが残っている");
-        assertEquals("", session.view().focusedId());
-        assertEquals("", session.view().activePressedId());
-        assertEquals("", session.input().activeInputId());
-        assertEquals("", session.input().activeInputBaseId());
-        assertEquals("", session.input().textSelection().anchorNodeId(), "範囲選択が残っている");
-
-        assertEquals("", session.view().inputState().draggingId);
-        assertEquals(-1.0f, session.view().inputState().lastRatio);
-        assertEquals("", session.view().inputState().lastRangeText);
-        assertEquals(-1.0, session.view().inputState().lastSentX);
-        assertEquals(-1.0, session.view().inputState().lastSentY);
-        assertEquals(0L, session.view().inputState().lastEventTime);
-        assertEquals(-1.0, session.view().inputState().hoverX);
-        assertEquals(-1.0, session.view().inputState().hoverY);
-        assertEquals(0, session.view().inputState().pressedButton);
-        assertEquals("", session.view().inputState().lastSubmittedId);
-        assertEquals("", session.view().inputState().lastSubmittedText);
-        assertEquals(0L, session.view().inputState().lastSubmitTime);
-        assertTrue(session.view().inputState().localInputCache.isEmpty());
-        assertNull(session.view().inputState().lastClickNode);
-        assertEquals(0L, session.view().inputState().lastClickTime);
-
-        assertTrue(TestItems.of(session.view()).isEmpty());
-        assertTrue(!(session.view().renderFrame(null, null, 0L).scene() != null), "閉じたセッションには描くフレームが無い");
-        assertEquals(io.github.bulixengine.common.EngineView.InvalidationLevel.NONE, session.view().invalidationLevel());
-        assertEquals(0, session.view().motionCurveCount());
-        assertTrue(session.canvases().isEmpty());
-        assertTrue(session.scenes().isEmpty());
-        assertTrue(session.input().textEdit().version() > editVersion, "テキスト欄の編集の状態を捨てる");
-
-        assertTrue(session.view().env().isEmpty());
-        assertEquals(0L, session.envLastUpdate());
-        assertNull(session.envUsedKeys());
-        assertNull(session.envApplied());
-
-        assertTrue(session.view().subscriptions().isEmpty());
-        assertTrue(session.view().dataBindings().isEmpty());
-        assertTrue(session.view().virtualListBindings().isEmpty());
-
-        assertNull(session.hudConfig());
-        assertNull(session.lastHudData());
-        assertNull(session.trackerEntry());
-
-        assertTrue(session.view().timers().rafCallbacks().isEmpty());
-        assertTrue(session.view().timers().timers().isEmpty());
+        assertTrue(session.view().isClosed(), "ビューを閉じる（エンジンの状態はビューと共に消える）");
+        assertClean(session);
+        assertFalse(ClientScheduler.clearTimeout(timer), "閉じたセッションの時計は残らない");
+        assertFalse(ClientScheduler.cancelAnimationFrame(frame));
+        assertNull(ClientWebManager.getSession(sessionId));
     }
 }

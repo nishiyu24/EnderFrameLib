@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.client.renderer;
 
-import io.github.bulixengine.core.paint.model.*;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -65,8 +64,8 @@ public class WebItemRendererHelper {
         String sessionId = ClientScreenInteractionManager.getSessionIdFromItem(stack);
         SessionContext session = sessionId != null ? ClientWebManager.getSession(sessionId) : null;
         com.nishiyu.enderframelib.client.SessionFrame committed = session != null ? session.frame() : null; // 確定したフレームの大きさ（M3f-9b）
-        float aspect = committed != null && committed.rootW() > 0
-                ? (float) committed.rootH() / committed.rootW()
+        float aspect = committed != null && committed.width() > 0
+                ? (float) committed.height() / committed.width()
                 : (float) spec.virtualHeight() / spec.virtualWidth();
         float[] origin = spec.origin(displayContext, aspect);
         renderWebOnItem(stack, displayContext, poseStack, buffer, packedLight, packedOverlay,
@@ -95,8 +94,8 @@ public class WebItemRendererHelper {
         // レイアウトの画面サイズはセッションを読み込んだときの解像度。渡された解像度は、セッションがまだ無いときだけ使う
         com.nishiyu.enderframelib.client.SessionFrame committed = session != null ? session.frame() : null; // 確定したフレームの大きさ（M3f-9b）
         if (committed == null || !committed.hasScene()) return;
-        int layoutW = committed.rootW();
-        int layoutH = committed.rootH();
+        int layoutW = committed.width();
+        int layoutH = committed.height();
 
         poseStack.pushPose();
         poseStack.translate(screenOriginX, screenOriginY, screenOriginZ);
@@ -116,7 +115,6 @@ public class WebItemRendererHelper {
         SurfaceStyle style = SurfaceStyle.item(packedLight)
                 .withAudio(new SurfaceStyle.Audio(playAudio, true, null));
         // GUI（ホットバー・インベントリのスロット）は入力を受けないのでホバーを抜く
-        if (displayContext == ItemDisplayContext.GUI) style = style.withHovered("");
         SurfaceRenderer.draw(sessionId, geometry, style, poseStack, buffer);
 
         poseStack.popPose();
@@ -151,10 +149,10 @@ public class WebItemRendererHelper {
 
         SessionContext session = SurfaceRenderer.open(sessionId);
         com.nishiyu.enderframelib.client.SessionFrame committed = session != null ? session.frame() : null; // 確定したフレームの大きさ（M3f-9b）
-        if (committed == null || !committed.hasScene() || committed.rootW() <= 0 || committed.rootH() <= 0) return;
+        if (committed == null || !committed.hasScene() || committed.width() <= 0 || committed.height() <= 0) return;
 
-        int layoutW = committed.rootW();
-        int layoutH = committed.rootH();
+        int layoutW = committed.width();
+        int layoutH = committed.height();
         float aspect = (float) layoutH / layoutW;
         float physicalWidth = spec.widthBlocks();
         float[] origin = spec.origin(ItemDisplayContext.NONE, aspect);

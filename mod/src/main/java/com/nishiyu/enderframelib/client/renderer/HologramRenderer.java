@@ -172,7 +172,6 @@ public final class HologramRenderer {
         // 発光で描く
         SurfaceStyle style = SurfaceStyle.world(0xF000F0);
         // 表示専用ならホバーは無し。インタラクティブなら、照準から求めたセッションの現在値に任せる
-        if (!spec.interactive()) style = style.withHovered("");
         SurfaceRenderer.draw(sessionId, geometry, style, poseStack, buffer);
         poseStack.popPose();
         return true;

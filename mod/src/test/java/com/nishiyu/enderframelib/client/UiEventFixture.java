@@ -74,8 +74,8 @@ public final class UiEventFixture implements AutoCloseable {
         // セッション自身のフレーム（ビューの既定の経路）で組む。箱の木・表示リストを外で作って差し込まない
         SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
         session.loadLocalHtml(html, WIDTH, HEIGHT);
-        session.view().flushInvalidation();
-        document = session.view().document();
+        SessionTesting.step(session);
+        document = session.document();
         elements = io.github.bulixengine.common.TestItems.absolute(TestItems.of(session.view())); // 座標を測る用（親相対を絶対へ）
     }
 
@@ -110,6 +110,18 @@ public final class UiEventFixture implements AutoCloseable {
         }
     }
 
+    /** フォーカスのある要素の id（無ければ空。公開の DOM の activeElement。本文は数えない）。 */
+    public String focusedId() {
+        SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
+        return SessionTesting.read(session, () -> session.dom().getActiveElement() instanceof io.github.bulixengine.web.Element e
+                && !"body".equals(e.getLocalName()) ? e.getId() : "");
+    }
+
+    /** 論理の 1 フレームを進める（入力の当たりは確定したフレームで引く）。 */
+    public void step() {
+        SessionTesting.step(ClientWebManager.getOrCreateSession(sessionId));
+    }
+
     public void hover(String id) {
         hoverAt(center(id));
     }
@@ -132,7 +144,7 @@ public final class UiEventFixture implements AutoCloseable {
     public void release(String id, int button) {
         double[] point = center(id);
         hoverAt(point);
-        ClientScreenInteractionManager.handleRelease(sessionId, point[0], point[1], button, true);
+        ClientScreenInteractionManager.handleRelease(sessionId, point[0], point[1], button);
     }
 
     public void click(String id, int button) {

@@ -187,7 +187,10 @@ public class ArchitectureTest {
     @Test
     public void testDrawSideReadsOnlyCommittedFrames() throws IOException {
         List<String> found = new ArrayList<>();
-        Pattern reads = Pattern.compile("\\.(view|input)\\(\\)(?!\\.nowMs\\(\\))");
+        // 描画の側が使ってよいのはビューの描画の側の口（render・texture・frames・resize・openOutput・大きさ。M6f-7C）だけ。DOM・入力・論理の
+        // 側の口（window・elements・input・load・stepLogic・invalidate）は読まない
+        Pattern reads = Pattern.compile("\\.input\\(\\)|\\.view\\(\\)\\.(window|elements|input|load|stepLogic|invalidate|requestFrame|untilNextFrameMs)\\b"
+                + "|\\bview\\.(window|elements|input|load|stepLogic|invalidate)\\(");
         try (Stream<Path> files = Files.walk(MAIN.resolve("client/renderer"))) {
             for (Path p : files.filter(f -> f.toString().endsWith(".java")).toList()) {
                 String[] lines = Files.readString(p).split("\\R");
@@ -197,7 +200,7 @@ public class ArchitectureTest {
             }
         }
         assertAtMost("M3f-9b 描画の側がビュー・入力を読む箇所", 0, found,
-                "描画の側は SessionContext#frame（確定したフレーム・大きさ・ホバー・キャレット）を読む。論理の側の仕事は SessionContext#post で論理のスレッドへ。");
+                "描画の側は SessionContext#frame（確定したフレームと事実）とビューの描画の側の口を読む。論理の側の仕事は SessionContext#post で論理の側へ。");
     }
 
     @Test
@@ -253,8 +256,7 @@ public class ArchitectureTest {
         List<String> violations = new ArrayList<>();
         for (String legacy : List.of(
                 "client/ClientScreenInteractionManager.java",
-                "client/gui/EnderScreenDelegate.java",
-                "client/ClientDomEventDispatcher.java")) {
+                "client/gui/EnderScreenDelegate.java")) {
             String content = Files.readString(resolveMain(legacy));
             for (String marker : List.of("CoreEvent.pointer", "CoreEvent.mouse", "CoreEvent.click", "core.dom.node.StandardDefaultActions")) {
                 if (content.contains(marker)) {

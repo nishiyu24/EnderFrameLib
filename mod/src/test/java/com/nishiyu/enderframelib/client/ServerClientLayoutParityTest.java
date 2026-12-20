@@ -91,8 +91,8 @@ public class ServerClientLayoutParityTest {
             history.add("drag #win to " + left + "," + top);
             server(DomMutationRecord.style("win", "left", left), DomMutationRecord.style("win", "top", top));
             if (i % 2 == 0) {
-                client().view().edits().style("win", "left", left);
-                client().view().edits().style("win", "top", top);
+                io.github.bulixengine.common.ViewInternals.engine(client().view()).edits().style("win", "left", left);
+                io.github.bulixengine.common.ViewInternals.engine(client().view()).edits().style("win", "top", top);
             } else {
                 node(CLIENT, "win").setStyleProperty("left", left);
                 node(CLIENT, "win").setStyleProperty("top", top);
@@ -111,7 +111,7 @@ public class ServerClientLayoutParityTest {
 
         int inserted = 0;
         for (int step = 0; step < steps; step++) {
-            List<String> ids = elementIds(session(SERVER).view().rootNode());
+            List<String> ids = elementIds(session(SERVER).rootNode());
             String id = ids.get(random.nextInt(ids.size()));
             boolean viaDomApi = random.nextBoolean();
             switch (random.nextInt(9)) {
@@ -124,7 +124,7 @@ public class ServerClientLayoutParityTest {
                     history.add("style " + style[0] + ": " + style[1] + " on #" + id + (viaDomApi ? " (DOM API)" : ""));
                     server(DomMutationRecord.style(id, style[0], style[1]));
                     if (viaDomApi) node(CLIENT, id).setStyleProperty(style[0], style[1]);
-                    else client().view().edits().style(id, style[0], style[1]);
+                    else io.github.bulixengine.common.ViewInternals.engine(client().view()).edits().style(id, style[0], style[1]);
                 }
                 case 2 -> {
                     String[] classes = {"hidden", "big", "wide", "rel", "card", "row"};
@@ -152,7 +152,7 @@ public class ServerClientLayoutParityTest {
                         if (remove) node(CLIENT, id).removeAttribute(attr);
                         else node(CLIENT, id).setAttribute(attr, value);
                     } else {
-                        client().view().edits().attribute(id, attr, value, remove);
+                        io.github.bulixengine.common.ViewInternals.engine(client().view()).edits().attribute(id, attr, value, remove);
                     }
                 }
                 case 5 -> {
@@ -160,14 +160,14 @@ public class ServerClientLayoutParityTest {
                     history.add("innerHTML on #" + id + (viaDomApi ? " (DOM API)" : ""));
                     server(DomMutationRecord.innerHtml(id, fragment));
                     if (viaDomApi) node(CLIENT, id).setInnerHTML(fragment);
-                    else client().view().edits().innerHtml(id, fragment);
+                    else io.github.bulixengine.common.ViewInternals.engine(client().view()).edits().innerHtml(id, fragment);
                 }
                 case 6 -> {
                     String newId = "ins" + (inserted++);
                     history.add("append #" + newId + " to #" + id);
                     server(DomMutationRecord.insertChild(id, null, HtmlNodeSerializer.serialize(paragraph(newId))));
                     // クライアントのスクリプトと同じく文書の API で作る
-                    io.github.bulixengine.web.Document dom = client().view().domDocument();
+                    io.github.bulixengine.web.Document dom = client().dom();
                     io.github.bulixengine.web.Element p = dom.createElement("p");
                     p.setId(newId);
                     p.setTextContent("inserted paragraph " + newId);
@@ -184,7 +184,7 @@ public class ServerClientLayoutParityTest {
                     clientTarget.parent().removeChild(clientTarget);
                 }
                 default -> {
-                    if (session(SERVER).view().rootNode().getNodeById("det") == null) continue;
+                    if (session(SERVER).rootNode().getNodeById("det") == null) continue;
                     boolean open = !node(SERVER, "det").hasAttribute("open");
                     history.add((open ? "open" : "close") + " #det");
                     server(DomMutationRecord.attribute("det", "open", open ? "" : null, !open));
@@ -204,9 +204,9 @@ public class ServerClientLayoutParityTest {
         sync.putString("CssString", serverDoc.authorCss);
         sync.putInt("RootW", W);
         sync.putInt("RootH", h);
-        ClientWebManager.getOrCreateSession(SERVER).view().setRootSize(W, h);
+        ClientWebManager.getOrCreateSession(SERVER).requestResize(W, h);
         ClientWebManager.getOrCreateSession(SERVER).sync().applySync(sync.copy());
-        ClientWebManager.getOrCreateSession(REFERENCE).view().setRootSize(W, h);
+        ClientWebManager.getOrCreateSession(REFERENCE).requestResize(W, h);
         ClientWebManager.getOrCreateSession(REFERENCE).sync().applySync(sync.copy());
         ClientWebManager.getOrCreateSession(CLIENT).loadLocalHtml(html, W, h);
     }
@@ -231,7 +231,7 @@ public class ServerClientLayoutParityTest {
     }
 
     private static HtmlNode node(String sessionId, String id) {
-        HtmlNode found = session(sessionId).view().rootNode().getNodeById(id);
+        HtmlNode found = session(sessionId).rootNode().getNodeById(id);
         assertNotNull(found, sessionId + " に #" + id + " があること");
         return found;
     }
@@ -246,10 +246,10 @@ public class ServerClientLayoutParityTest {
     }
 
     private static void flushAndCompare(String label, List<String> history, int viewH) {
-        session(SERVER).view().flushInvalidation();
-        session(CLIENT).view().flushInvalidation();
-        session(REFERENCE).view().markInvalidation(io.github.bulixengine.common.EngineView.InvalidationLevel.RELAYOUT); // 参照は毎回、前回の木と記憶を捨てて全体を作り直す
-        session(REFERENCE).view().flushInvalidation();
+        SessionTesting.step(session(SERVER));
+        SessionTesting.step(session(CLIENT));
+        io.github.bulixengine.common.ViewInternals.engine(session(REFERENCE).view()).markInvalidation(io.github.bulixengine.common.EngineView.InvalidationLevel.RELAYOUT); // 参照は毎回、前回の木と記憶を捨てて全体を作り直す
+        SessionTesting.step(session(REFERENCE));
         List<TestItem> reference = items(REFERENCE, viewH);
         org.junit.jupiter.api.Assertions.assertTrue(reference.size() > 20, label + ": 画面に掛かる項目が少なすぎる（" + reference.size() + "）");
         assertSameDisplayList(reference, items(SERVER, viewH), label + " server", history);

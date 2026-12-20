@@ -174,6 +174,17 @@ public class WebSceneContext {
      * 要素の属性の写し（エンジンが項目に載せたホストの場面の中身。M9-3B ②）から場面の指定を読む: {@code slice-y}（無ければ {@code data-slice-y}）・
      * {@code auto-rotate}・{@code data-blocks}。属性の名前と意味は MOD だけが知る（エンジンは読まない）。
      */
+    /** 自動で回すかの属性の値（{@code auto-rotate}、無ければ {@code data-auto-rotate}。{@code slice-y} と同じく両方の綴りを読む）。 */
+    static String autoRotateAttribute(String plain, String data) {
+        return plain != null ? plain : data;
+    }
+
+    /** 要素の属性が自動で回す場面か（{@link #autoRotateAttribute} が {@code true}）。 */
+    static boolean autoRotates(String plain, String data) {
+        String v = autoRotateAttribute(plain, data);
+        return v != null && "true".equalsIgnoreCase(v.trim());
+    }
+
     public void syncFromHtmlAttributes(HostSceneContent scene) {
         if (scene == null) return;
         String slice = scene.attribute("slice-y") != null ? scene.attribute("slice-y") : scene.attribute("data-slice-y");
@@ -184,7 +195,7 @@ public class WebSceneContext {
                 this.maxVisibleY = Integer.MAX_VALUE;
             }
         }
-        String rotate = scene.attribute("auto-rotate");
+        String rotate = autoRotateAttribute(scene.attribute("auto-rotate"), scene.attribute("data-auto-rotate"));
         if (rotate != null) {
             this.autoRotate = "true".equalsIgnoreCase(rotate.trim());
         }

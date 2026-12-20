@@ -1,22 +1,23 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.common.LogicLoop;
 
 import java.util.Objects;
 import java.util.concurrent.Executor;
 
 /**
- * MOD のセッションの論理のスレッドを動かす実行器（M3f-9b。計画書 §1.18 決定 CE）。セッションごとに直列の仕事の列（{@link LogicLoop}）を
+ * MOD のセッションの論理のスレッドを動かす実行器（M3f-9b。計画書 §1.18 決定 CE）。セッションごとに直列の仕事の列（{@link SessionLoop}）を
  * 持ち、その仕事をここで渡す実行器で動かす（セッションが何枚あっても、スレッドの数は実行器が決める）。既定は呼び手のスレッド（テスト・
  * ゲームの外。経路は同じで、仕事がどのスレッドで動くかだけが違う）。セッションを作るときに読む。
  */
 public final class ClientLogicThreads {
-    private static volatile Executor executor = LogicLoop.CALLER;
+    /** 呼び手のスレッドでそのまま動かす実行器。 */
+    static final Executor CALLER = Runnable::run;
+    private static volatile Executor executor = CALLER;
     /**
      * 論理の側から Minecraft に触る仕事（パケット・音・画面・クリップボード・利用者の受け皿）を動かす実行器。既定は呼び手のスレッド
      * （論理のスレッドが呼び手のスレッドで回る間は、そのまま Minecraft のスレッド）。ワーカーで回すホストは Minecraft のスレッドへ渡す実行器を渡す。
      */
-    private static volatile Executor game = LogicLoop.CALLER;
+    private static volatile Executor game = CALLER;
 
     private ClientLogicThreads() {}
 

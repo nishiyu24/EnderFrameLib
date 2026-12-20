@@ -30,6 +30,8 @@ public class SessionSyncStateTest {
 
     @AfterEach
     void tearDown() {
+        ClientScreenInteractionManager.setUiActionSender(null);
+        ClientScreenInteractionManager.setServerActionSender(null);
         ClientWebManager.clearSession(SESSION);
     }
 
@@ -48,7 +50,7 @@ public class SessionSyncStateTest {
     }
 
     private static HtmlNode node(String id) {
-        HtmlNode found = session().view().rootNode().getNodeById(id);
+        HtmlNode found = session().rootNode().getNodeById(id);
         assertNotNull(found, "要素 #" + id + " が文書にあること");
         return found;
     }
@@ -58,7 +60,7 @@ public class SessionSyncStateTest {
     void identicalResyncIsSkippedAndChangedResyncIsAdopted() {
         CompoundTag first = syncPacketFor("<p id=\"title\">old</p>", WIDTH, HEIGHT);
         session().sync().applySync(first);
-        HtmlNode documentHandle = session().view().rootNode();
+        HtmlNode documentHandle = session().rootNode();
         HtmlNode title = node("title");
 
         session().sync().applySync(syncPacketFor("<p id=\"title\">old</p>", WIDTH, HEIGHT));
@@ -67,14 +69,14 @@ public class SessionSyncStateTest {
         session().sync().applySync(syncPacketFor("<p id=\"title\">new</p>", WIDTH, HEIGHT));
         assertNotSame(title, node("title"), "違う木は作り直す");
         assertEquals("new", node("title").getTextContent());
-        assertSame(documentHandle, session().view().rootNode(), "再同期は同じ文書のハンドルへ採用する");
+        assertSame(documentHandle, session().rootNode(), "再同期は同じ文書のハンドルへ採用する");
     }
 
     @Test
     @DisplayName("再同期の木が古い値を持っていても、まだ送っていない入力欄の文字はクライアントの値で戻る")
     void resyncKeepsTheUnsentLocalInputValue() {
         session().sync().applySync(syncPacketFor("<input id=\"name\" value=\"server\">", WIDTH, HEIGHT));
-        session().input().updateInputLocally("name", "typing");
+        typeInto("name", "typing"); // 欄にフォーカスして打つ（M6f-7C: ビューの入力。打った文字はまだ送っていないクライアントの値）
         assertEquals("typing", node("name").getAttribute("value"));
 
         session().sync().applySync(syncPacketFor("<input id=\"name\" value=\"server\"><p id=\"more\">x</p>", WIDTH, HEIGHT));
@@ -114,15 +116,15 @@ public class SessionSyncStateTest {
     void worldSurfacesTakeTheServerSizeAndExplicitScreensKeepTheirOwn() {
         assertFalse(session().sync().isExplicitSize());
         session().sync().applySync(syncPacketFor("<p id=\"a\">x</p>", 640, 360));
-        assertEquals(640, session().view().rootW());
-        assertEquals(360, session().view().rootH());
+        assertEquals(640, session().view().width());
+        assertEquals(360, session().view().height());
 
         ClientWebManager.clearSession(SESSION);
         session().loadLocalHtml("<html><body><p id=\"a\">x</p></body></html>", 320, 200);
         assertTrue(session().sync().isExplicitSize(), "ローカルの HTML を開いた画面は大きさを自分で決める");
         session().sync().applySync(syncPacketFor("<p id=\"a\">y</p>", 640, 360));
-        assertEquals(320, session().view().rootW(), "サーバーの解像度で上書きしない");
-        assertEquals(200, session().view().rootH());
+        assertEquals(320, session().view().width(), "サーバーの解像度で上書きしない");
+        assertEquals(200, session().view().height());
 
         ClientWebManager.clearSession(SESSION);
         session().requestResize(500, 250);
@@ -134,5 +136,16 @@ public class SessionSyncStateTest {
     void syncRequestsAreThrottled() {
         assertTrue(session().sync().shouldRequestSync());
         assertFalse(session().sync().shouldRequestSync(), "直後の 2 回目は送らない");
+    }
+
+    /** 欄 {@code id} にフォーカスして {@code text} を打ち、論理の 1 フレームを進める。 */
+    private void typeInto(String id, String text) {
+        ClientScreenInteractionManager.setUiActionSender(p -> {}); // サーバー所有の欄の打鍵はサーバーへも送る（試験では捨てる）
+        ClientScreenInteractionManager.setServerActionSender(p -> {});
+        SessionContext s = session();
+        s.onLogic(() -> s.element(id).focus());
+        s.input().key(org.lwjgl.glfw.GLFW.GLFW_KEY_A, 0, org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL, true, false); // 全て選んで打ち替える
+        s.view().input().dispatch(io.github.bulixengine.host.HostInput.text(text));
+        SessionTesting.step(s);
     }
 }

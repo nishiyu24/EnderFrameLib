@@ -227,17 +227,18 @@ public class UiEventPipelineTest {
             }
         });
 
-        assertFalse(ClientScreenInteractionManager.beginTextEdit(SESSION, "name", "x", "insertText"));
-        assertTrue(ClientScreenInteractionManager.beginTextEdit(SESSION, "name", "a", "insertText"));
-        ClientScreenInteractionManager.commitTextEdit(SESSION, "name", "a", "a", "insertText");
-        ClientScreenInteractionManager.commitTextEdit(SESSION, "name", "a", null, "insertText");
-        ClientScreenInteractionManager.submitInput(SESSION, "name", "a");
+        // 打鍵はビューの入力へ（M6f-7C: 文字の欄の編集はエンジンの既定動作。Enter で確定して change）
+        SessionContext s = ClientWebManager.getOrCreateSession(SESSION);
+        s.onLogic(() -> s.element("name").focus());
+        s.input().text("x");
+        s.input().text("a");
+        s.input().key(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0, true, false);
 
         assertEquals(List.of(
                 "name:beforeinput", "name:beforeinput",
                 "name:input", "action:oninput=typed@name[a]",
                 "name:change", "action:onchange=done@name[a]"), log);
-        assertEquals("a", input.getAttribute("value"));
+        assertEquals("a", ((io.github.bulixengine.web.HTMLInputElement) input).getValue());
     }
 
     @Test
@@ -248,8 +249,9 @@ public class UiEventPipelineTest {
         record(node("one"), "one", "focusin", "focus", "blur", "focusout");
         record(node("two"), "two", "focusin", "focus");
 
-        ClientWebManager.getOrCreateSession(SESSION).view().edits().focus("one", true);
-        ClientWebManager.getOrCreateSession(SESSION).view().edits().focus("two", true);
+        SessionContext s = ClientWebManager.getOrCreateSession(SESSION);
+        s.onLogic(() -> s.element("one").focus());
+        s.onLogic(() -> s.element("two").focus());
 
         assertEquals(List.of(
                 "one:focusin", "one:focus", "action:onfocus=focusedOne@one[]",
@@ -290,11 +292,8 @@ public class UiEventPipelineTest {
 
         double[] point = center("vol");
         ClientScreenInteractionManager.handleHover(SESSION, point[0], point[1]);
-        var pressed = ClientScreenInteractionManager.handleClick(SESSION, point[0], point[1], MC_LEFT);
-        assertNotNull(pressed);
-        assertEquals("vol", pressed.baseId());
-        assertEquals("range", pressed.node().getAttribute("type"));
-        ClientScreenInteractionManager.handleRelease(SESSION, point[0], point[1], MC_LEFT, true);
+        assertTrue(ClientScreenInteractionManager.handleClick(SESSION, point[0], point[1], MC_LEFT), "スライダーの押下は面が使う");
+        ClientScreenInteractionManager.handleRelease(SESSION, point[0], point[1], MC_LEFT);
 
         assertEquals(List.of("vol:input", "vol:input", "vol:change"), log.stream().filter(e -> e.startsWith("vol:")).toList());
         assertEquals("50", slider.getAttribute("value"));

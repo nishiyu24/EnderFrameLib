@@ -27,9 +27,9 @@ class ScreenSessionLifecycleTest {
             fixture.load(BODY);
             EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
             try {
-                var doc = ClientWebManager.getSession(sessionId).view().document();
+                var doc = ClientWebManager.getSession(sessionId).document();
                 assertTrue(delegate.resizeLoadedDocument(320, 240), "読み込み済みの文書は保ったまま大きさだけを変える");
-                assertSame(doc, ClientWebManager.getSession(sessionId).view().document(), "文書を読み直さない");
+                assertSame(doc, ClientWebManager.getSession(sessionId).document(), "文書を読み直さない");
             } finally {
                 delegate.onClose();
             }

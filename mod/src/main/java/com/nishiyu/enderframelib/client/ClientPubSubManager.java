@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import io.github.bulixengine.common.HostedViews;
 import io.github.bulixengine.common.UiPubSub;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
@@ -28,19 +29,19 @@ public class ClientPubSubManager {
     }
 
     public static void requestSubscribe(String sessionId, String channel) {
-        CORE.requestSubscribe(ClientWebManager.getOrCreateSession(sessionId).view(), channel);
+        HostedViews.requestSubscribe(CORE, ClientWebManager.getOrCreateSession(sessionId).view(), channel);
     }
 
     public static void registerDataBinding(String sessionId, String targetId, String channel, String path, String targetAttr) {
-        CORE.registerDataBinding(ClientWebManager.getOrCreateSession(sessionId).view(), targetId, channel, path, targetAttr);
+        HostedViews.registerDataBinding(CORE, ClientWebManager.getOrCreateSession(sessionId).view(), targetId, channel, path, targetAttr);
     }
 
     public static void registerVirtualList(String sessionId, String targetId, String channel, String templateHtml, int itemW, int itemH) {
-        CORE.registerVirtualList(ClientWebManager.getOrCreateSession(sessionId).view(), targetId, channel, templateHtml, itemW, itemH);
+        HostedViews.registerVirtualList(CORE, ClientWebManager.getOrCreateSession(sessionId).view(), targetId, channel, templateHtml, itemW, itemH);
     }
 
     public static void registerVirtualList(String sessionId, String targetId, String channel, HtmlNode templateNode, int itemW, int itemH) {
-        CORE.registerVirtualList(ClientWebManager.getOrCreateSession(sessionId).view(), targetId, channel, templateNode, itemW, itemH);
+        HostedViews.registerVirtualList(CORE, ClientWebManager.getOrCreateSession(sessionId).view(), targetId, channel, templateNode, itemW, itemH);
     }
 
     /** チャンネルごとの更新リスナーを登録する（S11: ar_sync などの予約チャンネル処理向け）。 */
@@ -63,7 +64,7 @@ public class ClientPubSubManager {
     public static void onReceiveUpdate(String channel, boolean isFull, Map<String, Object> diffData) {
         if (!CORE.receive(channel, isFull, diffData)) return;
         for (SessionContext session : ClientWebManager.sessions()) { // DOM へ写すのは各セッションの論理のスレッドで（M3f-9b）
-            session.post(() -> CORE.refresh(session.view(), channel));
+            session.post(() -> HostedViews.refresh(CORE, session.view(), channel));
         }
     }
 }

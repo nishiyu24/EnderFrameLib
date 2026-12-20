@@ -179,7 +179,7 @@ public class HeadlessContainerScreenTest {
         assertTrue(session.sync().isHeadlessState(), "HeadlessState であること");
         assertFalse(session.sync().isServerManaged(), "DOM はクライアントローカルであること");
 
-        HtmlNode root = session.view().rootNode();
+        HtmlNode root = session.rootNode();
         assertNotNull(root, "DOM ツリーが展開されていること");
         assertNotNull(root.getElementById("slot-input"));
         assertNotNull(root.getElementById("slot-output"));
@@ -228,8 +228,8 @@ public class HeadlessContainerScreenTest {
         screen.state.set("progress", "25%");
         screen.state.syncToDom();
 
-        HtmlNode statusNode = session.view().rootNode().getElementById("machine-status");
-        HtmlNode progressNode = session.view().rootNode().getElementById("progress-text");
+        HtmlNode statusNode = session.rootNode().getElementById("machine-status");
+        HtmlNode progressNode = session.rootNode().getElementById("progress-text");
 
         assertEquals("Heating", statusNode.getTextContent());
         assertEquals("25%", progressNode.getTextContent());
@@ -256,7 +256,7 @@ public class HeadlessContainerScreenTest {
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session);
 
-        HtmlNode btn = session.view().rootNode().getElementById("action-btn");
+        HtmlNode btn = session.rootNode().getElementById("action-btn");
         assertNotNull(btn);
 
         // クリックイベントを発火

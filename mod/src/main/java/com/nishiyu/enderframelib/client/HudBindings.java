@@ -31,7 +31,7 @@ public final class HudBindings {
         HudTemplateConfig config = new HudTemplateConfig();
         config.containerId = containerId;
         config.origDisplay = origDisplay;
-        config.templateRoot = templateRoot;
+        config.templateRoot = templateRoot.cloneNode(true); // 器は写すたびに子を入れ替えるので、結んだ時の中身を写しで持つ
         config.requireNbt.addAll(requireNbt);
         session.setHudConfig(config);
         session.setLastHudData(null);

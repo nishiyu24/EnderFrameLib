@@ -152,7 +152,7 @@ public class SessionInputPipelineTest {
             world.hoverAt(start);
             ClientScreenInteractionManager.handleClick("drag-world", start[0], start[1], UiEventFixture.MC_LEFT);
             ClientScreenInteractionManager.handleDrag("drag-world", dragX, dragY);
-            ClientScreenInteractionManager.handleRelease("drag-world", dragX, dragY, UiEventFixture.MC_LEFT, true);
+            ClientScreenInteractionManager.handleRelease("drag-world", dragX, dragY, UiEventFixture.MC_LEFT);
 
             worldValue = world.node("slider").getAttribute("value");
             worldLog = new ArrayList<>(world.log());
@@ -288,7 +288,7 @@ public class SessionInputPipelineTest {
             fixture.hoverAt(point);
             if (guiDelegate == null) {
                 ClientScreenInteractionManager.handleClick(sessionId, point[0], point[1], button);
-                ClientScreenInteractionManager.handleRelease(sessionId, point[0], point[1], button, true);
+                ClientScreenInteractionManager.handleRelease(sessionId, point[0], point[1], button);
             } else {
                 assertTrue(guiDelegate.handleMouseClicked(null, null, point[0], point[1], button, null, null),
                         "#" + id + " の押下が GUI に届いていない");
@@ -302,7 +302,7 @@ public class SessionInputPipelineTest {
             fixture.hoverAt(point);
             if (guiDelegate == null) {
                 ClientScreenInteractionManager.handleClick(sessionId, point[0], point[1], button);
-                ClientScreenInteractionManager.handleRelease(sessionId, point[0], point[1], button, true);
+                ClientScreenInteractionManager.handleRelease(sessionId, point[0], point[1], button);
             } else {
                 guiDelegate.handleMouseClicked(null, null, point[0], point[1], button, null, null);
                 guiDelegate.handleMouseReleased(point[0], point[1], button, null);
@@ -312,19 +312,19 @@ public class SessionInputPipelineTest {
         private void scroll(String id, double deltaY) {
             double[] point = fixture.center(id);
             fixture.hoverAt(point);
-            SessionInput input = ClientWebManager.getOrCreateSession(sessionId).input();
             if (guiDelegate == null) {
-                input.scroll(point[0], point[1], 0, deltaY, false, false, false, SessionInput.Host.NONE);
+                ClientScreenInteractionManager.handleScroll(sessionId, point[0], point[1], 0, deltaY);
             } else {
                 guiDelegate.handleMouseScrolled(point[0], point[1], 0, deltaY); // 画面の口（修飾キーを足して画面のポインタを Host に渡す）
             }
         }
 
         private void type(String id, String value) {
-            SessionInput input = ClientWebManager.getOrCreateSession(sessionId).input();
-            assertTrue(input.beginTextEdit(id, value, "insertText"), "#" + id + " の beforeinput が取り消された");
-            input.commitTextEdit(id, value, value, "insertText");
-            input.submitInput(id, value);
+            // 欄にフォーカスして打ち、Enter で確定する（GUI もワールドも同じビューの入力。M6f-7C）
+            SessionContext s = ClientWebManager.getOrCreateSession(sessionId);
+            s.onLogic(() -> s.element(id).focus());
+            assertTrue(s.input().text(value), "#" + id + " の文字が欄に入らない");
+            s.input().key(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0, true, false);
         }
     }
 }

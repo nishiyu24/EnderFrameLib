@@ -45,14 +45,10 @@ public class WebViewport {
             float dpr = (float) (scale * guiScale);
             boolean resize = fullscreenResponsive && (currentVirtualW != targetW || currentVirtualH != targetH);
             int w = targetW, h = targetH;
-            session.post(() -> { // ビューへ渡すのは論理のスレッド（M3f-9b）
-                if (session.view().document() == null) return;
-                // 1 CSS px が実際に何ピクセルで描かれるか（@media (resolution) の値）
-                session.view().setDevicePixelRatio(dpr);
-                // その場で作り直さず予約だけする。ウィンドウをつかんで広げている間は毎フレーム大きさが変わるので、
-                // 描画キューが 1 フレーム 1 回にまとめ、重い文書では間引いて反映する
-                if (resize) session.requestResize(w, h);
-            });
+            // 1 CSS px が実際に何ピクセルで描かれるか（@media (resolution) の値）と大きさを、変わったときだけビューへ渡す（M6f-7C。
+            // ビューの resize は描画の側で、同じ値なら何もしない）
+            if (resize) session.requestResize(w, h, dpr);
+            else session.resize(session.width(), session.height(), dpr);
         }
 
         this.virtualWidth = targetW;

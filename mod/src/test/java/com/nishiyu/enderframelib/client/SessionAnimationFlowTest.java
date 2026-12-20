@@ -31,9 +31,9 @@ public class SessionAnimationFlowTest {
     }
 
     private static float widthOf(SessionContext session, String id) {
-        HtmlNode node = session.view().rootNode().getNodeById(id);
+        HtmlNode node = session.rootNode().getNodeById(id);
         assertNotNull(node);
-        TestBoxes.Box box = find(TestBoxes.root(session.view()), node);
+        TestBoxes.Box box = find(TestBoxes.root(io.github.bulixengine.common.ViewInternals.engine(session.view())), node);
         assertNotNull(box);
         return box.w();
     }
@@ -48,27 +48,27 @@ public class SessionAnimationFlowTest {
     }
 
     @Test
-    public void transitionRunsFrameByFrameAndSettles() throws InterruptedException {
+    public void transitionRunsFrameByFrameAndSettles() {
         String html = "<style>#box{width:100px;height:20px;background-color:#345;transition:width 400ms linear}"
                 + " #box.wide{width:300px}</style><div id=\"box\">x</div>";
         SessionContext session = ClientWebManager.getOrCreateSession(SESSION_ID);
         session.loadLocalHtml(html, 640, 480);
-        session.view().flushInvalidation();
+        long now = 1000; // 時計はビューに注入した時刻（実時間を待たない）
+        SessionTesting.step(session, now);
         assertEquals(100f, widthOf(session, "box"));
 
-        session.view().rootNode().getNodeById("box").setAttribute("class", "wide");
-        session.view().requestRestyle();
-        session.view().flushInvalidation();
+        session.rootNode().getNodeById("box").setAttribute("class", "wide");
+        io.github.bulixengine.common.ViewInternals.engine(session.view()).requestRestyle();
+        SessionTesting.step(session, now += 16);
         float started = widthOf(session, "box");
         assertTrue(started >= 100f && started < 300f, "始まった直後は途中の値: " + started);
 
         float previous = started;
         boolean grew = false;
-        long deadline = System.currentTimeMillis() + 2000;
-        while (System.currentTimeMillis() < deadline && widthOf(session, "box") < 300f) {
-            assertTrue(ClientWebManager.hasPendingRenders(), "動いている間は次のフレームが予約されている");
-            Thread.sleep(25);
-            session.view().flushInvalidation();
+        long deadline = now + 2000;
+        while (now < deadline && widthOf(session, "box") < 300f) {
+            assertEquals(0, session.view().untilNextFrameMs(), "動いている間は次のフレームが要る");
+            SessionTesting.step(session, now += 25);
             float w = widthOf(session, "box");
             assertTrue(w >= previous, "幅が戻った: " + previous + " → " + w);
             grew |= w > previous;
@@ -77,8 +77,8 @@ public class SessionAnimationFlowTest {
         assertTrue(grew, "フレームごとに値が進んでいない");
         assertEquals(300f, widthOf(session, "box"), "終わると目標値");
 
-        session.view().flushInvalidation();
+        SessionTesting.step(session, now += 16);
         assertEquals(300f, widthOf(session, "box"));
-        assertFalse(session.view().interactionState().animator().isRunning(System.currentTimeMillis()));
+        assertFalse(io.github.bulixengine.common.ViewInternals.engine(session.view()).interactionState().animator().isRunning(now));
     }
 }

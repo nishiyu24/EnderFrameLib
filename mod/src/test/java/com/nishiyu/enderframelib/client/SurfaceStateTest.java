@@ -133,10 +133,11 @@ public class SurfaceStateTest {
 
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session);
-        assertEquals(640, session.view().rootW());
-        assertEquals(360, session.view().rootH());
+        SessionTesting.step(session); // 論理の側が頼んだ大きさはフレームの始めにビューへ当たる
+        assertEquals(640, session.view().width());
+        assertEquals(360, session.view().height());
         assertTrue(session.sync().isHeadlessState());
-        assertEquals("shown", session.view().rootNode().getElementById("v").getTextContent());
+        assertEquals("shown", session.rootNode().getElementById("v").getTextContent());
     }
 
     @Test
@@ -148,7 +149,8 @@ public class SurfaceStateTest {
         EnderFrameClientInit.handleOpenUiPacket(TEMPLATE_ID, INSTANCE_ID, initial, 320, 180);
 
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
-        assertEquals(320, session.view().rootW());
-        assertEquals("shown", session.view().rootNode().getElementById("v").getTextContent());
+        SessionTesting.step(session);
+        assertEquals(320, session.view().width());
+        assertEquals("shown", session.rootNode().getElementById("v").getTextContent());
     }
 }

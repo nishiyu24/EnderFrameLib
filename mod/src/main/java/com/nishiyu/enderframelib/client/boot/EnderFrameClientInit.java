@@ -6,7 +6,6 @@ import io.github.bulixengine.core.text.font.LoadedFace;
 import io.github.bulixengine.core.text.font.SystemFonts;
 import io.github.bulixengine.core.text.model.*;
 
-import io.github.bulixengine.core.paint.model.*;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.ClientSession;
@@ -82,6 +81,8 @@ public class EnderFrameClientInit {
             if (mc == null || mc.isSameThread()) task.run();
             else mc.execute(task);
         });
+        // セッションのビューは Minecraft の窓の GL の文脈と共有して描く（M6f-7C。ビューは描画スレッドで作り・描き・閉じる）
+        com.nishiyu.enderframelib.client.ClientViews.useHostWindow(() -> net.minecraft.client.Minecraft.getInstance().getWindow().getWindow());
         com.nishiyu.enderframelib.client.gui.WorldSurfaceInput.register(); // 世界に貼った面へのマウスの入力（M4-6a。以前はセッションの操作の静的な初期化）
         // 1 フレームの論理の側（テンプレート変数・描画キュー）を描画の前に 1 回（M4-6b。描画のコードは不変のフレームを読むだけ）
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
@@ -363,10 +364,9 @@ public class EnderFrameClientInit {
         session.post(() -> { // 文書を組むのはセッションの論理のスレッド（M3f-9b）
             session.sync().setServerManaged(false);
             session.sync().setHeadlessState(true);
-            if (surface) session.view().setRootSize(surfaceWidth, surfaceHeight);
-
-            io.github.bulixengine.common.Document doc = template.instantiate(session.view().rootW(), session.view().rootH());
-            session.loadTemplateDocument(doc);
+            int w0 = surface ? surfaceWidth : session.width(), h0 = surface ? surfaceHeight : session.height();
+            io.github.bulixengine.common.Document doc = template.instantiate(w0, h0);
+            session.loadTemplateDocument(doc, w0, h0);
 
             ReactiveStateStore store = session.stateStore();
             // 同じインスタンスを開き直すと、ストアは前の値を覚えたまま。値が同じでも、新しい文書に当て直す
@@ -374,7 +374,7 @@ public class EnderFrameClientInit {
             if (initialState != null && !initialState.isEmpty()) applyCompoundTagToStore(store, initialState);
             store.applyToDom();
             if (surface) return;
-            int w = session.view().rootW(), h = session.view().rootH();
+            int w = w0, h = h0;
             ClientLogicThreads.toGame(() -> openTemplateScreen(instanceId, w, h)); // 画面を開くのは Minecraft のスレッド
         });
     }
@@ -538,7 +538,7 @@ public class EnderFrameClientInit {
             public Document document() {
                 SessionContext session = ClientWebManager.getSession(id);
                 if (session == null) throw new IllegalStateException("client session is closed: " + id);
-                return session.view().domDocument();
+                return session.dom();
             }
 
             @Override
@@ -565,9 +565,7 @@ public class EnderFrameClientInit {
 
             @Override
             public boolean cancel(int handle) {
-                return ClientScheduler.cancelAnimationFrame(handle)
-                        || ClientScheduler.clearTimeout(handle)
-                        || ClientScheduler.clearInterval(handle);
+                return ClientScheduler.cancel(handle);
             }
 
             @Override

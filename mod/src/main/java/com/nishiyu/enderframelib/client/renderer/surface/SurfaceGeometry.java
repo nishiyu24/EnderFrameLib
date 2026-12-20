@@ -24,8 +24,8 @@ public record SurfaceGeometry(float widthBlocks, float heightBlocks, float pixel
     public static SurfaceFit fit(SessionContext session, float surfaceW, float surfaceH) {
         // 大きさは論理の側が確定したフレームのビューポート（描画の側はビューを読まない。M3f-9b）。まだ無ければ面の既定の解像度
         com.nishiyu.enderframelib.client.SessionFrame f = session != null ? session.frame() : null;
-        int pw = f != null ? f.rootW() : Math.round(surfaceW * RESOLUTION);
-        int ph = f != null ? f.rootH() : Math.round(surfaceH * RESOLUTION);
+        int pw = f != null ? f.width() : Math.round(surfaceW * RESOLUTION);
+        int ph = f != null ? f.height() : Math.round(surfaceH * RESOLUTION);
         float ppb = Math.max(pw / surfaceW, ph / surfaceH);
         SurfaceGeometry content = new SurfaceGeometry(pw / ppb, ph / ppb, ppb);
         return new SurfaceFit(content, (surfaceW - content.widthBlocks()) / 2f, (surfaceH - content.heightBlocks()) / 2f);

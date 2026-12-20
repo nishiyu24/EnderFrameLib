@@ -1,8 +1,6 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.client.SessionContext;
-import io.github.bulixengine.core.paint.RenderFrame;
-import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
@@ -11,6 +9,7 @@ import java.io.ByteArrayOutputStream;
 import java.util.Base64;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * M6a-6: MOD の画面も、画面の画素と CSS px の比（{@link WebViewport#update}）を DPR としてビューへ渡し、{@code @media (resolution)} と
@@ -40,16 +39,14 @@ class WebViewportDprTest {
             try {
                 session.loadLocalHtml(page(), 60, 40);
                 new WebViewport(60, 40).update(60 * dpr, 40 * dpr, 60, 40, false, 1f, session); // 画面の画素は CSS px の dpr 倍
-                assertEquals(dpr, session.view().devicePixelRatio(), 1e-6f, "画面の倍率がビューへ届く");
-                session.view().flushInvalidation();
-                RenderFrame frame = session.view().renderFrame(null, null, 0L);
-                try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(60, 40, dpr)) {
-                    cpu.render(cpu.prepare(frame));
-                    int w = cpu.pixmap().width();
-                    int[] px = cpu.pixmap().pixels();
-                    assertEquals(dpr == 2 ? GREEN : RED, px[30 * dpr * w + 40 * dpr] & 0xFFFFFF, "DPR " + dpr + " の @media (resolution)");
-                    assertEquals(dpr == 2 ? BLUE : RED, px[5 * dpr * w + 5 * dpr] & 0xFFFFFF, "DPR " + dpr + " の srcset の候補");
-                }
+                assertEquals(dpr, session.devicePixelRatio(), 1e-6f, "画面の倍率がビューへ届く");
+                var committed = com.nishiyu.enderframelib.client.SessionTesting.step(session).committed();
+                assertTrue(session.view().render(committed, 0L, java.util.List.of()), "描いた");
+                int w = session.view().pixelWidth();
+                assertEquals(60 * dpr, w);
+                int[] px = session.view().pixels();
+                assertEquals(dpr == 2 ? GREEN : RED, px[30 * dpr * w + 40 * dpr] & 0xFFFFFF, "DPR " + dpr + " の @media (resolution)");
+                assertEquals(dpr == 2 ? BLUE : RED, px[5 * dpr * w + 5 * dpr] & 0xFFFFFF, "DPR " + dpr + " の srcset の候補");
             } finally {
                 session.view().close();
             }

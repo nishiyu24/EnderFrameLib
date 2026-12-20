@@ -3,9 +3,6 @@ package com.nishiyu.enderframelib.client.gui.desktop;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
-import io.github.bulixengine.core.paint.model.PaintOffsets;
-import io.github.bulixengine.core.paint.scene.SceneLocation;
-import io.github.bulixengine.core.paint.scene.Transform2D;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -161,7 +158,7 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
     }
 
     @Override
-    protected void onWebAction(String action, io.github.bulixengine.core.paint.scene.SceneHit clickedElement, int mouseButton) {
+    protected void onWebAction(String action, io.github.bulixengine.host.ElementHandle clickedElement, int mouseButton) {
         super.onWebAction(action, clickedElement, mouseButton);
     }
 
@@ -323,7 +320,10 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
     /** DOM 上の位置との差を、ウィンドウの描画上の平行移動として掛ける。 */
     private void updateDragPaintOffset(DesktopWindowManager.WindowState win) {
         float dx = win.x - dragDomX, dy = win.y - dragDomY; // ビューへは論理のスレッドで（M3f-9b）
-        onView(view -> view.setPaintOffset("win-" + win.id, dx, dy));
+        onView(window -> { // 描画だけの平行移動（CSS の translate。レイアウトは変えない）
+            var el = window.getDocument().getElementById("win-" + win.id);
+            if (el != null) el.getStyle().setProperty("translate", dx + "px " + dy + "px");
+        });
     }
 
     /** 吸着先のプレビュー枠。吸着先が変わったときだけ DOM を変える。 */
@@ -360,17 +360,16 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
             windowManager.tile(id, (int) r.x(), (int) r.y(), (int) r.width(), (int) r.height());
         }
 
-        onView(view -> view.clearPaintOffset("win-" + id));
+        onView(window -> {
+            var el = window.getDocument().getElementById("win-" + id);
+            if (el != null) el.getStyle().removeProperty("translate");
+        });
         syncAllStates();
     }
 
-    /**
-     * 描画済みの要素の外形（シーンの上の位置に、変形の平行移動と描画上の平行移動を足す）。未描画・非表示なら null。
-     * 位置はシーンから引く（M3b-4c-2b-1 で表示項目の列から引く {@code nodeItemAbsolute} を削除した）。
-     */
+    /** 要素の外形（変形・平行移動を含む {@code getBoundingClientRect}。無い・すぐ答えられなければ null）。 */
     private DesktopLayout.Rect elementRect(String elementId) {
-        com.nishiyu.enderframelib.client.SessionFrame f = committedFrame(); // 確定したフレームの位置（M3f-9b）
-        return f != null ? DesktopLayout.Rect.of(f.locate(elementId), f.frame().offsets(), elementId) : null;
+        return DesktopLayout.Rect.of(elementBounds(elementId));
     }
 
     @Override
@@ -827,16 +826,10 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
                 return x < o.right() && o.x < right() && y < o.bottom() && o.y < bottom();
             }
 
-            /**
-             * シーンの上の要素 {@code loc} の外形。変形の平行移動と、描画上の平行移動表 {@code offsets} の {@code id} の分を含める
-             * （拡大・回転は扱わない）。
-             */
-            public static @Nullable Rect of(@Nullable SceneLocation loc, PaintOffsets offsets, String id) {
-                if (loc == null) return null;
-                Transform2D t = loc.layer().transform;
-                PaintOffsets eff = offsets != null ? offsets : PaintOffsets.EMPTY;
-                float tx = t != null ? t.tx() : 0f, ty = t != null ? t.ty() : 0f;
-                return new Rect(loc.x() + tx + eff.dx(id), loc.y() + ty + eff.dy(id), loc.w(), loc.h());
+            /** 要素の外形 {@code r}（{@code getBoundingClientRect}。変形を含む）。無ければ null。 */
+            public static @Nullable Rect of(io.github.bulixengine.web.@Nullable DOMRect r) {
+                if (r == null) return null;
+                return new Rect((float) r.getX(), (float) r.getY(), (float) r.getWidth(), (float) r.getHeight());
             }
 
             public static Rect of(DesktopWindowManager.WindowState win) {

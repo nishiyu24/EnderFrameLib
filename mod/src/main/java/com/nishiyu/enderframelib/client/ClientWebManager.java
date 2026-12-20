@@ -25,9 +25,20 @@ public class ClientWebManager {
         return List.copyOf(SESSIONS.values());
     }
 
+    /**
+     * セッションを引き、無ければ作る。GPU のビューは Minecraft の描画スレッドで作る（{@code HostGpu} の約束）ので、ほかのスレッドから初めて
+     * 引いたときは Minecraft のスレッドで作るのを待つ。
+     */
     public static SessionContext getOrCreateSession(String sessionId) {
         String safeId = (sessionId != null && !sessionId.isEmpty()) ? sessionId : "unknown";
-        return SESSIONS.computeIfAbsent(safeId, SessionContext::new);
+        SessionContext found = SESSIONS.get(safeId);
+        if (found != null) return found;
+        SessionContext made = ClientViews.gpu() ? ClientLogicThreads.fromGame(() -> new SessionContext(safeId), null) : new SessionContext(safeId);
+        if (made == null) throw new IllegalStateException("セッション '" + safeId + "' のビューを Minecraft のスレッドで作れなかった");
+        SessionContext raced = SESSIONS.putIfAbsent(safeId, made);
+        if (raced == null) return made;
+        ClientLogicThreads.toGame(made::close); // 同時に作った方を閉じる
+        return raced;
     }
 
     /**
@@ -39,7 +50,7 @@ public class ClientWebManager {
         int targetH = height > 0 ? height : 480;
         String html = rawHtml;
         if ((html == null || html.isEmpty()) && htmlResource != null) {
-            html = io.github.bulixengine.common.DocumentLoader.effectiveResourceTextResolver().apply(htmlResource.toString());
+            html = io.github.bulixengine.common.DocumentLoader.effectiveResourceTextResolver().apply(htmlResource.toString()); // 資源の解決は 7D
         }
         boolean existed = getSession(sessionId) != null;
         boolean local = html != null && !html.isEmpty();
@@ -47,7 +58,10 @@ public class ClientWebManager {
         SessionContext session = getOrCreateSession(sessionId);
         // 結ぶのは論理のスレッド（M3f-9b）。すぐ答えられない（ワーカーが仕事中）なら「渡した HTML を読む」と答える。サーバー所有の文書へ
         // 結び直したときだけ外れるが、画面はその答えでサーバーへ同期を頼まないだけで、閉じるときの片付けはサーバー所有かを見直す
-        return session.answer(() -> session.bind(text, targetW, targetH, forceReload, existed), () -> local);
+        Boolean bound = session.answer(() -> session.bind(text, targetW, targetH, forceReload, existed), () -> null);
+        if (bound != null) return bound;
+        session.post(() -> session.bind(text, targetW, targetH, forceReload, existed)); // 塞がっていれば列に入れて後で結ぶ
+        return local;
     }
 
     /**
@@ -55,28 +69,12 @@ public class ClientWebManager {
      * 次のフレームで組み直す（台帳に載らない全体の変化）。
      */
     static void fontsChanged() {
-        for (SessionContext ctx : SESSIONS.values()) {
-            ctx.post(() -> { // 各セッションの論理のスレッドで（M3f-9b）
-                if (ctx.view().document() == null) return;
-                ctx.view().markInvalidation(io.github.bulixengine.common.EngineView.InvalidationLevel.RELAYOUT);
-                ctx.view().requestRender();
-            });
-        }
+        for (SessionContext ctx : SESSIONS.values()) ctx.view().invalidate().fonts(); // 全ての文字を測り直し、全面を描き直す（M6f-7B の口）
     }
 
+    /** 画像の読み込みなど箱の外の資源が変わった: 全てのセッションで全体を組み直す（同じ口。字形は変わらないが固有の大きさが変わる）。 */
     public static void recomputeAllLayouts() {
-        // 画像の読み込みなど箱の外の資源が変わった: 同じ大きさでの作り直しは前回の木を使わずに全体を組み直す（各セッションの論理のスレッドで）
-        for (SessionContext ctx : SESSIONS.values()) {
-            ctx.post(() -> {
-                if (ctx.view().document() != null) ctx.view().recomputeLayout(ctx.view().rootW(), ctx.view().rootH());
-            });
-        }
-    }
-
-    /** 次のフレームを頼んだセッションがあるか（頼みはセッションが持つ。M3f-9a で登録簿の汚れの印の集合を消した）。 */
-    static boolean hasPendingRenders() {
-        for (SessionContext session : SESSIONS.values()) if (session.frameRequested()) return true;
-        return false;
+        for (SessionContext ctx : SESSIONS.values()) ctx.view().invalidate().fonts();
     }
 
     /**
@@ -90,7 +88,7 @@ public class ClientWebManager {
 
     /** 全てのセッションに次のフレームを頼む（画面が自分の状態を DOM へ写した直後にも呼ぶ）。 */
     public static void processRenderQueue() {
-        long now = System.currentTimeMillis();
+        long now = net.minecraft.Util.getMillis(); // ビューの時刻はゲームの時刻（manualTime。M6f-7C）
         Map<String, String> env = null; // テンプレート変数は Minecraft の状態なのでここ（Minecraft のスレッド）で写して渡す（M3f-9b）
         for (SessionContext session : SESSIONS.values()) {
             if (env == null && session.wantsEnv(now)) env = ClientLocalEnvProvider.captureCurrentEnv();
@@ -102,7 +100,12 @@ public class ClientWebManager {
     public static void clearSession(String sessionId) {
         if (sessionId == null) return;
         SessionContext ctx = SESSIONS.remove(sessionId);
-        if (ctx != null) ctx.post(() -> ctx.view().close()); // 片付けはそのセッションの論理のスレッドで（M3f-9b）
+        if (ctx != null) {
+            ClientLogicThreads.toGame(() -> {
+                com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface.sessionClosed(ctx.sessionId());
+                ctx.close();
+            });
+        } // ビューは Minecraft の描画スレッドで閉じる（GPU の資源。HostGpu の約束）
     }
 
 }

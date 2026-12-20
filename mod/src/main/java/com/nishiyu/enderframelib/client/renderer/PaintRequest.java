@@ -1,31 +1,38 @@
 package com.nishiyu.enderframelib.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import io.github.bulixengine.core.paint.RenderFrame;
+import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.SessionFrame;
+import io.github.bulixengine.host.ElementHandle;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
+
+import java.util.Collection;
 
 /**
  * 1 枚の面を描く指定。{@link SurfaceRenderer} だけが作り、{@link MinecraftHostSurface} が読む。
  * ホストは {@link SurfaceStyle} を通して設定する。
  *
- * @param frame        描くフレームの値（ビューの {@code EngineView#renderFrame}〔平行移動は不変の写し〕、または 1 回だけ組んだ文書の一部。
- *                     描く時刻まで入れてある。キャレットの重ね描きは {@link MinecraftHostSurface} が足す）
+ * @param session      描くセッション（公開のビューを持つ）
+ * @param frame        論理の側が確定したフレーム（{@link SessionFrame#committed} を描く）
+ * @param hidden       塗りを除く要素（エンティティの上に別に描く要素。{@code View#render} の {@code hidden}）
  * @param screenWidth  面の幅（ブロック数。テクスチャは {@code × RESOLUTION} の CSS px）
- * @param hoveredId    ツールチップを出す要素（無ければ空）
  */
 record PaintRequest(
-        RenderFrame frame,
+        SessionContext session,
+        SessionFrame frame,
+        Collection<ElementHandle> hidden,
         int screenWidth,
         int screenHeight,
         PoseStack poseStack,
         MultiBufferSource buffer,
         int packedLight,
-        String hoveredId,
-        String sessionId,
         boolean playAudio,
         boolean is2DAudio,
         BlockPos audioPos,
         boolean screenSpaceText
 ) {
+    String sessionId() {
+        return session.sessionId();
+    }
 }

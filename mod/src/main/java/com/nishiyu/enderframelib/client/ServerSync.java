@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
 import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.HostedViews;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.Ownership;
@@ -25,7 +26,8 @@ public final class ServerSync {
     private volatile boolean headlessState = false;
     /** 最後に適用した dom_sync の要約（同じ木の再送を読み飛ばす）。 */
     private int domHash = 0;
-    private long lastSyncRequestTime = 0L;
+    /** 最後に同期を頼んだゲームの時刻（まだ頼んでいなければ、どの時刻からも 2 秒より前）。 */
+    private long lastSyncRequestTime = Long.MIN_VALUE / 2;
     /**
      * GUI など、クライアントが画面の大きさを自分で決めているセッションか。そうでない（ブロック・アイテム・ホログラムの
      * ように世界に貼る）セッションは、サーバーが読み込んだときの解像度を画面の大きさとして使う。
@@ -49,7 +51,7 @@ public final class ServerSync {
     /** サーバーと同期するセッションの文書は、既定でサーバー所有（{@link Ownership#SERVER}）になる。 */
     public void setServerManaged(boolean serverManaged) {
         this.serverManaged = serverManaged;
-        applyDefaultOwnership();
+        applyDefaultOwnership(session.document());
     }
 
     public boolean isHeadlessState() {
@@ -71,7 +73,7 @@ public final class ServerSync {
 
     /** 同期要求を送る間隔を空ける（2 秒）。送るべきなら true。 */
     public boolean shouldRequestSync() {
-        long now = session.view().nowMs();
+        long now = session.nowMs();
         if (now - lastSyncRequestTime > 2000) {
             lastSyncRequestTime = now;
             return true;
@@ -80,8 +82,7 @@ public final class ServerSync {
     }
 
     /** 文書の既定の所有者をこのセッションの同期の形に合わせる（属性で宣言した部分木はそちらが勝つ）。 */
-    void applyDefaultOwnership() {
-        Document doc = session.view().document();
+    void applyDefaultOwnership(Document doc) {
         if (doc != null && doc.root instanceof HtmlDocument live) {
             live.setDefaultOwnership(serverManaged ? Ownership.SERVER : Ownership.CLIENT);
         }
@@ -102,27 +103,32 @@ public final class ServerSync {
             boolean serverSize = !isExplicitSize() && tag.getInt("RootW") > 0 && tag.getInt("RootH") > 0;
             int currentHash = Objects.hash(domTag.hashCode(), cssString.hashCode(),
                     serverSize ? tag.getInt("RootW") : 0, serverSize ? tag.getInt("RootH") : 0);
-            if (domHash == currentHash && session.view().document() != null) return;
+            if (domHash == currentHash && session.document() != null) return;
             domHash = currentHash;
 
             // 世界に貼る画面は、サーバーが読み込んだときの解像度がそのまま画面の大きさ（メニューモードと同じレイアウト）
-            int w = serverSize ? tag.getInt("RootW") : (session.view().rootW() > 0 ? session.view().rootW() : (tag.contains("RootW") ? tag.getInt("RootW") : 854));
-            int h = serverSize ? tag.getInt("RootH") : (session.view().rootH() > 0 ? session.view().rootH() : (tag.contains("RootH") ? tag.getInt("RootH") : 480));
+            var view = session.view();
+            boolean sized = isExplicitSize() || session.document() != null; // 大きさを決めた後はビューの大きさ
+            int w = serverSize ? tag.getInt("RootW") : (sized ? session.width() : (tag.contains("RootW") ? tag.getInt("RootW") : session.width()));
+            int h = serverSize ? tag.getInt("RootH") : (sized ? session.height() : (tag.contains("RootH") ? tag.getInt("RootH") : session.height()));
+            if (w != session.width() || h != session.height()) session.resize(w, h, session.devicePixelRatio());
 
             HtmlNode rootNode = HtmlNodeSerializer.deserialize(domTag, null);
-            Document live = session.view().document();
+            Document live = session.document();
             if (live == null) {
-                session.view().installDocument(rootNode, cssString, w, h);
-                session.input().applyLocalOverrides(); // 開いている入力欄の文字を新しい文書へ（他の入力の覚えは閉じたときに捨てた）
+                HostedViews.installDocument(view, rootNode, cssString, w, h);
+                session.documentLoaded();
+                HostedViews.applyLocalOverrides(view); // 開いている入力欄の文字を新しい文書へ（他の入力の覚えは閉じたときに捨てた）
             } else {
                 // 既存のセッションへの再同期は文書を閉じず、補間の状態やキャンバスの画素を保ったまま中身だけ差し替える
                 ServerTreeAdoption.NodeStateSnapshot carried =
-                        ServerTreeAdoption.NodeStateSnapshot.capture(live.root, session.view().scrollState(), session.view().interactionState());
+                        ServerTreeAdoption.NodeStateSnapshot.capture(live.root, HostedViews.scrollState(view), HostedViews.interactionState(view));
                 ServerTreeAdoption.adopt(live.root, rootNode);
-                carried.restore(live.root, session.view().scrollState(), session.view().interactionState());
+                carried.restore(live.root, HostedViews.scrollState(view), HostedViews.interactionState(view));
                 // サーバーの木で消えた、まだ送っていない入力の文字・ホバーの印をクライアントの値で戻してから組む
-                session.input().applyLocalOverrides();
-                session.view().reloadDocumentInPlace(cssString, w, h);
+                HostedViews.applyLocalOverrides(view);
+                HostedViews.reloadDocumentInPlace(view, cssString, w, h);
+                session.documentLoaded();
             }
         }
     }
@@ -130,8 +136,9 @@ public final class ServerSync {
     /** サーバーから届いた dom_mutations をこのセッションへ適用する。 */
     public void applyMutations(CompoundTag data) {
         if (data == null) return;
-        if (session.view().document() == null || session.view().document().root == null) return;
-        HtmlNode root = session.view().document().root;
+        HtmlNode root = session.rootNode();
+        if (root == null) return;
+        var view = session.view();
 
         List<DomMutationRecord> mutations = new ArrayList<>();
         if (data.contains("Mutations", Tag.TAG_LIST)) {
@@ -153,16 +160,16 @@ public final class ServerSync {
             if (mutationTarget != null && mutationTarget.ownership() == Ownership.CLIENT) continue;
 
             String targetId = mut.getTargetId();
-            boolean applied = mut.applyTo(root, session.view().interactionState()::invalidateNode);
+            boolean applied = mut.applyTo(root, HostedViews.interactionState(view)::invalidateNode);
             if (applied) {
                 anyChanged = true;
                 HtmlNode target = root.getNodeById(targetId);
                 if (mut.getType() == DomMutationRecord.Type.ATTRIBUTE) {
                     if ("value".equalsIgnoreCase(mut.getName())) {
-                        session.input().syncServerValueOverride(targetId,
+                        HostedViews.syncServerValueOverride(view, targetId,
                                 "remove".equalsIgnoreCase(mut.getMode()) ? "" : mut.getValue());
                     }
-                    session.view().edits().syncAttribute(target, mut.getName(), !"remove".equalsIgnoreCase(mut.getMode()));
+                    HostedViews.syncAttribute(view, target, mut.getName(), !"remove".equalsIgnoreCase(mut.getMode()));
                 } else if (mut.getType() == DomMutationRecord.Type.INNER_HTML && target != null) {
                     session.initializeBindings(target);
                 }
@@ -171,7 +178,7 @@ public final class ServerSync {
 
         if (anyChanged) {
             ClientLocalEnvProvider.tickSessionLocalVariables(session, root);
-            session.view().requestRender();
+            view.requestFrame();
         }
     }
 }

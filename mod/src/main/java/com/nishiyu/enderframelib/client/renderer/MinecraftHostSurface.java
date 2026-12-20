@@ -1,9 +1,5 @@
 package com.nishiyu.enderframelib.client.renderer;
 
-import io.github.bulixengine.lwjgl.LwjglGl;
-
-import com.nishiyu.enderframelib.client.McFontResolver;
-
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -12,59 +8,54 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.nishiyu.enderframelib.EnderFrameLib;
-import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDensity;
-import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
-import io.github.bulixengine.core.paint.scene.DrawOps;
-import io.github.bulixengine.core.paint.PreparedFrame;
-import io.github.bulixengine.core.paint.RenderFrame;
-import io.github.bulixengine.core.diag.PipelineStage;
 import com.nishiyu.enderframelib.client.InGameProfiler;
-import io.github.bulixengine.core.paint.gpu.GpuBackends;
-import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
+import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.SessionFrame;
+import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDensity;
+import io.github.bulixengine.core.diag.PipelineStage;
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.host.FrameSnapshot;
+import io.github.bulixengine.host.TextureHandle;
+import io.github.bulixengine.host.View;
+import io.github.bulixengine.host.ViewOutput;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL32;
 
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import com.nishiyu.enderframelib.client.WebFontManager;
+import java.util.Optional;
 
 /**
- * Minecraft の中の面を描く唯一の描画: Minecraft に依存しない描画コア（{@link GpuRenderBackend}）で面を描き、
- * 結果のテクスチャを 1 枚の板として貼る（M3a で MOD の旧レンダラと既定の切り替え・フォールバックを撤去した）。
+ * Minecraft の中の面を描く唯一の描画: セッションのビュー（公開の {@link View}。PUBLIC_API_DESIGN の M6f-7C）が確定したフレームを、ビューの
+ * 描画器か、別の細かさの追加の出力（{@link View#openOutput}）で描き、結果の共有テクスチャ（{@link View#texture()}）を 1 枚の板として貼る。
  *
- * <p>コアのバックエンドは Minecraft の GL コンテキストとテクスチャを共有する見えないコンテキストで動く
- * （{@link LwjglGl#sharedWith}）。描いた結果は共有テクスチャなので、読み戻さずにそのまま貼れる。
- * 呼び出しの前後で Minecraft の GL コンテキストと状態は元に戻る。Minecraft だけが描ける中身（アイテム・エンティティ・
- * プレイヤーの頭・{@code <mc-scene>}・ビットマップ書体）は {@link MinecraftHostTextures} が先にテクスチャへ描き、
- * コアが項目の中身として重なりの順どおりに貼る。画像・動画・キャンバスの画素は {@link MinecraftMediaBridge}、
- * 書体は {@code McFontResolver} が渡す。
+ * <p>ビューの描画器は Minecraft の GL コンテキストとテクスチャを共有する見えないコンテキストで動く（{@code View.Builder#hostDevice}）。
+ * 描いた結果は共有テクスチャなので、読み戻さずにそのまま貼れる。Minecraft だけが描ける中身（アイテム・エンティティ・プレイヤーの頭・
+ * {@code <mc-scene>}・ビットマップ書体）は {@link SessionPaint} がビューの描画の前にテクスチャへ描く。キャレット・選択・一覧・ツールチップは
+ * エンジンが描く。ゴーストの品物（{@code data-ghost-item}）は板の上に Minecraft の品物として重ねる（{@link #drawGhosts}）。
  *
  * <p>描けなかった（GL の失敗など）フレームは何も描かず、原因をセッションごとに 1 度だけ記録する。
  */
 public final class MinecraftHostSurface {
-
     /**
-     * 使っていない面（{@link #IDLE_MS} 以上描いていない）のバックエンドは、この数まで残す（また見たときに作り直さない）。
-     * 描いている最中の面はこの数に関係なく残す。同時に見える面がこれより多いとき、毎フレーム閉じて作り直すと
-     * 共有コンテキストとテクスチャの生成・全面の描き直しが続く。
+     * 使っていない追加の出力（{@link #IDLE_MS} 以上描いていない）は、この数まで残す（また見たときに作り直さない）。
+     * 描いている最中の出力はこの数に関係なく残す。
      */
     static final int KEEP_IDLE = 8;
-    /** 描いている面でも、これを超えたら古い順に閉じる（GPU メモリの上限）。 */
+    /** 描いている出力でも、これを超えたら古い順に閉じる（GPU メモリの上限）。 */
     static final int HARD_MAX = 32;
-    /** この時間描いていない面を「使っていない」とみなす。 */
+    /** この時間描いていない出力を「使っていない」とみなす。 */
     static final long IDLE_MS = 2000;
     private static final int MAX_TEXTURE_SIDE = 4096;
     /**
-     * ワールドの中の面（ブロック・ホログラム・手に持った面）を描き直す最短の間隔。動くページは、これより短い間隔では準備も描画もせず
-     * 前のテクスチャを貼る（約 30 回/秒）。準備を飛ばすので、描画器が比べる相手（最後に準備したフレーム）はずれない。
-     * 切り分け用に {@code -Denderframe.surface.worldFrameMs=0} で止められる。
+     * ワールドの中の面（ブロック・ホログラム・手に持った面）を描き直す最短の間隔。動くページは、これより短い間隔では描かず前のテクスチャを
+     * 貼る（約 30 回/秒）。切り分け用に {@code -Denderframe.surface.worldFrameMs=0} で止められる。
      */
     static final long WORLD_FRAME_MS = Long.getLong("enderframe.surface.worldFrameMs", 33L);
     /**
@@ -74,40 +65,48 @@ public final class MinecraftHostSurface {
     private static final boolean ADAPTIVE_DPR = Boolean.getBoolean("enderframe.surface.adaptiveDpr");
     /** 切り分け用: ワールドの面の倍率をこの値に固定する（0 以下なら使わない）。 */
     private static final float FORCED_DPR = Float.parseFloat(System.getProperty("enderframe.surface.dpr", "0"));
+    /** ゴーストの品物の大きさ（CSS px）と不透明度（Minecraft のスロットの品物と同じく、ページの全ての上に重なる）。 */
+    static final int GHOST_SIZE = 16;
+    static final float GHOST_OPACITY = 0.85f;
 
-    private record Key(String sessionId, int w, int h, int dprMilli) {}
-
+    private record Key(String sessionId, int dprMilli) {}
     /** 細かさを決める単位（同じセッション・同じ大きさの面）。 */
     private record DensityKey(String sessionId, int w, int h) {}
 
     /**
-     * 1 つの面（共有テクスチャを持つ描画器）と、その面だけの描画の側の状態（M3f-9a で、描画器を鍵にした別々の表 4 つと、全部の面で 1 つの
-     * 書体の世代を、面ごとの欄にまとめた。計画書 §1.16 の外れ 9）。描画スレッドだけが触る。
+     * 1 つの面の描画先（ビューの描画器か追加の出力）と、その面だけの描画の側の状態。描画スレッドだけが触る。
      */
     private static final class Surface {
-        final GpuRenderBackend backend;
-        /** 最後に使った時刻（{@code Util.getMillis}。閉じる順を決める）。 */
+        final SessionContext owner;
+        /** 追加の出力（null ならビューの描画器）。 */
+        final ViewOutput output;
         long lastUsed;
         /** 最後に描き直した時刻（{@link #WORLD_FRAME_MS} の間引き用。まだ描いていなければ {@link #NEVER}）。 */
         long lastPaint = NEVER;
         /** 描き直した後、まだミップマップを作り直していない（ワールドで貼る前に作る）。 */
         boolean mipsStale;
-        /** GPU のタイマークエリを張り済み。 */
-        boolean gpuTimed;
-        /**
-         * この面を描いたときの書体の登録の世代（外の資源の世代。決定 CA）。変わったら前の画素を捨てる（字形の違いはシーンの違いに現れない）。
-         */
-        int fontGeneration = Integer.MIN_VALUE;
 
-        Surface(GpuRenderBackend backend, long now) {
-            this.backend = backend;
+        Surface(SessionContext owner, ViewOutput output, long now) {
+            this.owner = owner;
+            this.output = output;
             this.lastUsed = now;
+        }
+
+        boolean render(FrameSnapshot frame, long now, java.util.Collection<io.github.bulixengine.host.ElementHandle> hidden) {
+            return output != null ? output.render(frame, now, hidden) : owner.view().render(frame, now, hidden);
+        }
+
+        Optional<TextureHandle> texture() {
+            return output != null ? output.texture() : owner.view().texture();
+        }
+
+        void close() {
+            if (output != null) output.close();
         }
     }
 
     private static final long NEVER = Long.MIN_VALUE;
-
-    private static final Map<Key, Surface> BACKENDS = new LinkedHashMap<>(16, 0.75f, true);
+    private static final Map<Key, Surface> SURFACES = new LinkedHashMap<>(16, 0.75f, true);
     /** 描けなかったことを記録済みのセッション（ログを埋めない）。 */
     private static final java.util.Set<String> REPORTED = new java.util.HashSet<>();
     /** ワールドの面をミップマップで読むか（切り分け用に {@code -Denderframe.surface.mipmaps=false} で以前の最近傍）。 */
@@ -117,82 +116,59 @@ public final class MinecraftHostSurface {
     /** ワールドの面の細かさの状態。 */
     private static final Map<DensityKey, SurfaceDensity> DENSITY = new java.util.HashMap<>();
 
-    /**
-     * 面の再描画を飛ばせるか。既定は有効（描き直す範囲が空ならテクスチャを使い回す。判定はコアの描画器の
-     * 準備 {@link GpuRenderBackend#prepare}: 前のフレームとのシーンの違い・補間・外の事情・重ね描き。M3b-4b-4b・4c-2a）。
-     * 切り分け用に {@code -Denderframe.core.noskip=true} で止められる。
-     */
-    private static final boolean SKIP_STATIC = !Boolean.getBoolean("enderframe.core.noskip");
-
     private MinecraftHostSurface() {}
 
-    /** 共有テクスチャを持つバックエンドと、Minecraft が描いた中身をすべて捨てる（資源の再読み込み・ワールドを離れるとき）。 */
+    /** 追加の出力と、Minecraft が描いた中身をすべて捨てる（資源の再読み込み・ワールドを離れるとき）。 */
     public static void release() {
         clear();
     }
 
-    /** 面を描く。描いたら {@code true}。項目が無い・描画スレッドでない・描けなかったなら何も描かず {@code false}。 */
+    /** 面を描く。描いたら {@code true}。描画スレッドでない・テクスチャが無い・描けなかったなら何も描かず {@code false}。 */
     static boolean draw(PaintRequest pass) {
         if (!RenderSystem.isOnRenderThread()) return false;
-        String session = pass.sessionId() == null ? "" : pass.sessionId();
-        RenderFrame base = pass.frame();
-        if (base.isEmpty()) return false;
+        SessionContext session = pass.session();
+        String id = session.sessionId();
+        View view = session.view();
         // 面の大きさはブロック数。項目の座標は RESOLUTION 倍の px
-        int w = Math.round(pass.screenWidth() * SurfaceGeometry.RESOLUTION);
-        int h = Math.round(pass.screenHeight() * SurfaceGeometry.RESOLUTION);
-        if (w <= 0 || h <= 0) return false;
-
+        int w = Math.round(pass.screenWidth() * com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
+        int h = Math.round(pass.screenHeight() * com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
+        if (w <= 0 || h <= 0 || view.isClosed()) return false;
         try {
-            float wanted = pass.screenSpaceText() ? Math.max(1f, devicePixelRatio(pass)) : worldDensity(pass, session, w, h);
-            float dpr = Math.min(wanted, (float) MAX_TEXTURE_SIDE / Math.max(w, h));
-            Surface surface = surfaceFor(new Key(session, w, h, Math.round(dpr * 1000)), w, h, dpr);
-            GpuRenderBackend backend = surface.backend;
-            backend.fonts(McFontResolver.INSTANCE);
+            float wanted = pass.screenSpaceText() ? Math.max(1f, devicePixelRatio(pass)) : worldDensity(pass, id, w, h);
+            float dpr = Math.min(wanted, (float) MAX_TEXTURE_SIDE / Math.max(view.width(), view.height()));
+            Surface surface = surfaceFor(session, dpr);
             MinecraftMediaBridge.INSTANCE.begin(pass);
-            backend.resources().images(MinecraftMediaBridge.INSTANCE);
-            backend.resources().hostTextures(MinecraftHostTextures.INSTANCE);
-            // 計測が有効なら GPU のタイマークエリも張る（面ごとに 1 度。無効の間は GL を呼ばない）
-            if (InGameProfiler.PROFILER.enabled() && !surface.gpuTimed) {
-                surface.gpuTimed = true;
-                backend.profiler(InGameProfiler.PROFILER);
-                backend.surface().enableGpuTiming();
-            }
-            // ゴーストの品物・キャレット・一覧はシーンの外の重ね描き（論理の側が確定のときに組む）
-            com.nishiyu.enderframelib.client.SessionContext owner = ClientWebManager.getSession(session);
-            com.nishiyu.enderframelib.client.SessionFrame committed = owner != null ? owner.frame() : null;
-            DrawOps overlay = committed != null ? committed.overlay() : DrawOps.EMPTY; // 論理の側が確定のときに組んだ重ね描き（M3f-9b）
-            syncFontGeneration(surface);
+            MinecraftHostTextures.INSTANCE.pass(!pass.screenSpaceText());
             flushPending(pass.buffer());
-            RenderFrame frame = base.withOverlays(overlay);
             long now = net.minecraft.Util.getMillis();
-            if (SKIP_STATIC && !pass.screenSpaceText() && surface.lastPaint != NEVER && now - surface.lastPaint < WORLD_FRAME_MS) {
-                // ワールドの面を描き直してから間もない: 準備もせず前のテクスチャを貼る（動くページの毎フレームの描き直しを間引く）
+            if (!pass.screenSpaceText() && surface.lastPaint != NEVER && now - surface.lastPaint < WORLD_FRAME_MS) {
+                // ワールドの面を描き直してから間もない: 描かずに前のテクスチャを貼る（動くページの毎フレームの描き直しを間引く）
                 InGameProfiler.PROFILER.end(PipelineStage.SURFACE_CORE_SKIPPED, InGameProfiler.PROFILER.begin(PipelineStage.SURFACE_CORE_SKIPPED));
             } else {
-                PreparedFrame prepared = backend.prepare(frame); // 列は描画器が準備でシーンから組む（M3b-4c-2b-2b）
-                if (SKIP_STATIC && !prepared.needsRepaint()) {
-                    // 描き直す範囲が空: 前回描いたテクスチャをそのまま貼る（Minecraft が描く中身の用意も GPU の描画も無し）
-                    InGameProfiler.PROFILER.end(PipelineStage.SURFACE_CORE_SKIPPED, InGameProfiler.PROFILER.begin(PipelineStage.SURFACE_CORE_SKIPPED));
-                } else {
-                    render(backend, prepared, pass, session, dpr);
-                    surface.lastPaint = now;
-                    surface.mipsStale = true;
+                long tRender = InGameProfiler.PROFILER.begin(PipelineStage.SURFACE_CORE_RENDER);
+                try {
+                    if (surface.render(pass.frame().committed(), now, pass.hidden())) { // 変わっていなければビューが描かない
+                        surface.lastPaint = now;
+                        surface.mipsStale = true;
+                    }
+                } finally {
+                    InGameProfiler.PROFILER.end(PipelineStage.SURFACE_CORE_RENDER, tRender);
                 }
             }
+            Optional<TextureHandle> tex = surface.texture();
+            if (tex.isEmpty()) return false; // CPU のビュー（ゲームの外）
             long tBlit = InGameProfiler.PROFILER.begin(PipelineStage.SURFACE_CORE_BLIT);
             try {
-                drawTexture(surface, pass.poseStack().last().pose(), w, h, !pass.screenSpaceText());
+                drawTexture(surface, (int) tex.get().handle(), pass.poseStack().last().pose(), w, h, !pass.screenSpaceText());
             } finally {
                 InGameProfiler.PROFILER.end(PipelineStage.SURFACE_CORE_BLIT, tBlit);
             }
-            drawTooltip(pass, frame, committed, w, h);
-            REPORTED.remove(session);
+            drawGhosts(pass, w / (float) view.width(), h / (float) view.height());
+            REPORTED.remove(id);
             return true;
         } catch (Throwable t) {
-            if (REPORTED.add(session)) {
-                EnderFrameLib.LOGGER.error("[EnderFrameLib] failed to draw surface '{}' with the core renderer", session, t);
-            }
-            dropSession(session);
+            if (REPORTED.add(id)) EnderFrameLib.LOGGER.error("[EnderFrameLib] failed to draw surface '{}'", id, t);
+            dropSession(id);
             return false;
         }
     }
@@ -241,70 +217,149 @@ public final class MinecraftHostSurface {
         return level;
     }
 
-    /** 書体の登録がこの面を描いたときから変わったら、面の前の画素を捨てる（字形の違いはシーンの違いに現れない）。 */
-    private static void syncFontGeneration(Surface surface) {
-        int gen = McFontResolver.generation();
-        if (gen == surface.fontGeneration) return;
-        surface.fontGeneration = gen;
-        surface.backend.invalidate();
-    }
-
     /**
-     * Minecraft が描く中身を用意してから、準備したフレームをコアで描く。動く中身（エンティティ・
-     * {@code <mc-scene>}）は画像・場面の項目で、描画器が外の事情で変わる項目として毎フレーム描き直す。
+     * ゴーストの品物（要素の {@code data-ghost-item}。{@link SessionFrame#ghosts}）を、要素の枠の箱の中央の 16×16 に重ねる（板の上。
+     * 画面に平行な面だけ）。品物の中心が要素自身に当たらない（スクロールのポートの外へ出た・ほかの要素に覆われた）ものは描かない。
      */
-    private static void render(GpuRenderBackend backend, PreparedFrame prepared, PaintRequest pass, String session, float dpr) {
-        long tRender = InGameProfiler.PROFILER.begin(PipelineStage.SURFACE_CORE_RENDER);
-        long fence = 0L;
-        try {
-            fence = MinecraftHostTextures.INSTANCE.prepare(prepared, session, dpr, !pass.screenSpaceText());
-            if (fence != 0L) backend.surface().waitForHost(fence);
-            backend.render(prepared);
-        } finally {
-            if (fence != 0L) GL32.glDeleteSync(fence);
-            InGameProfiler.PROFILER.end(PipelineStage.SURFACE_CORE_RENDER, tRender);
+    private static void drawGhosts(PaintRequest pass, float sx, float sy) {
+        SessionFrame f = pass.frame();
+        if (f.ghosts().isEmpty() || !pass.screenSpaceText() || !(pass.buffer() instanceof MultiBufferSource.BufferSource bs)) return;
+        FrameSnapshot snap = pass.session().view().frames().drawn().orElse(f.committed());
+        GuiGraphics g = new GuiGraphics(Minecraft.getInstance(), bs);
+        g.pose().last().pose().mul(pass.poseStack().last().pose());
+        g.pose().scale(sx, sy, 1f);
+        for (GhostPlacement at : ghostPlacements(snap, f.ghosts())) {
+            net.minecraft.world.item.ItemStack stack = com.nishiyu.enderframelib.client.gui.WebRecipeViewerBridge.parseItemSpec(at.item());
+            if (stack.isEmpty()) continue;
+            g.pose().pushPose();
+            g.pose().translate((float) at.x(), (float) at.y(), 1f);
+            RenderSystem.setShaderColor(1f, 1f, 1f, GHOST_OPACITY);
+            g.renderFakeItem(stack, 0, 0);
+            g.pose().popPose();
         }
+        g.flush();
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+    }
+
+    private static boolean hits(FrameSnapshot snap, io.github.bulixengine.host.ElementHandle element, double x, double y) {
+        return snap.hitTest(x, y).map(hit -> hit.element().equals(element)).orElse(false);
+    }
+
+    /** 描くゴーストの品物 1 つ: 品物の指定と、16×16 の左上（ビューの CSS px）。 */
+    public record GhostPlacement(String item, double x, double y) {}
+
+    /**
+     * フレーム {@code snap} の上でゴーストの品物 {@code ghosts} を置く位置（要素の枠の箱の中央の 16×16）。品物の中心と四隅が要素自身に
+     * 当たらない（スクロールのポートからはみ出した・ほかの要素に覆われた）もの・空の指定は除く。
+     */
+    public static List<GhostPlacement> ghostPlacements(FrameSnapshot snap, List<SessionFrame.Ghost> ghosts) {
+        if (snap == null || ghosts.isEmpty()) return List.of();
+        List<GhostPlacement> out = new java.util.ArrayList<>(ghosts.size());
+        for (SessionFrame.Ghost ghost : ghosts) {
+            if (ghost.item() == null || ghost.item().isBlank()) continue;
+            DOMRect r = snap.bounds(ghost.element()).orElse(null);
+            if (r == null || r.getWidth() <= 0 || r.getHeight() <= 0) continue;
+            double cx = r.getX() + r.getWidth() / 2, cy = r.getY() + r.getHeight() / 2;
+            double x = cx - GHOST_SIZE / 2.0, y = cy - GHOST_SIZE / 2.0, far = GHOST_SIZE - 0.5;
+            // 品物の四隅と中心が要素自身に当たるときだけ描く（重ね描きは切り抜きを持たないので、ポートからはみ出す品物は描かない）
+            boolean visible = hits(snap, ghost.element(), cx, cy) && hits(snap, ghost.element(), x + 0.5, y + 0.5)
+                    && hits(snap, ghost.element(), x + far, y + 0.5) && hits(snap, ghost.element(), x + 0.5, y + far)
+                    && hits(snap, ghost.element(), x + far, y + far);
+            if (visible) out.add(new GhostPlacement(ghost.item().trim(), x, y));
+        }
+        return out;
     }
 
     /**
-     * ホバー中の要素の {@code title} をツールチップとして板の上に重ねる（ホストの飾り。コアは描かない）。要素の位置と部品はシーンから引く
-     * （{@code locate} と層の描画命令。表示項目の列は読まない。M3b-4c-2b-3b-2b-1）。描かない節（{@link RenderFrame#exclude}）には出さない。
+     * 追跡表示の板 {@code board} の確定したフレームを描き、左上の {@code w × h}（CSS px）を姿勢 {@code pose} の板に貼る（画面に平行な面。
+     * 描画スレッド）。描いたら {@code true}。
      */
-    private static void drawTooltip(PaintRequest pass, RenderFrame f, com.nishiyu.enderframelib.client.SessionFrame committed, int w, int h) {
-        String hovered = pass.hoveredId();
-        if (committed == null || hovered == null || hovered.isEmpty()) return;
-        io.github.bulixengine.core.paint.scene.SceneLocation loc = committed.locate(hovered); // 確定したフレームのシーンから（M3f-9b）
-        if (loc == null) return;
-        if (f.exclude() != null && f.scene() != null && f.exclude().contains(loc.nodeId())) return;
-        String text = SurfaceTooltip.textOf(loc);
-        if (text == null || text.isEmpty()) return;
-        net.minecraft.client.gui.Font font = WebFontManager.getDefaultFont();
-        if (font == null) font = Minecraft.getInstance().font;
-        SurfaceTooltip.draw(pass.poseStack(), pass.buffer(), font, loc.x(), loc.y(), loc.w(), loc.h(), text, w, h, 0.2f, pass.packedLight());
-        flushPending(pass.buffer());
+    public static boolean drawBoard(com.nishiyu.enderframelib.client.TrackerBoard board, float w, float h, com.mojang.blaze3d.vertex.PoseStack pose,
+                                    MultiBufferSource buffer) {
+        if (!RenderSystem.isOnRenderThread() || w <= 0 || h <= 0) return false;
+        View view = board.view();
+        FrameSnapshot snap = board.committed().orElse(null);
+        if (snap == null || view.isClosed()) return false;
+        flushPending(buffer);
+        MinecraftHostTextures.INSTANCE.pass(false);
+        view.render(snap, net.minecraft.Util.getMillis());
+        Optional<TextureHandle> tex = view.texture();
+        if (tex.isEmpty()) return false;
+        drawTexture(null, (int) tex.get().handle(), pose.last().pose(), w, h, Math.min(1f, w / view.width()), Math.min(1f, h / view.height()), false);
+        return true;
     }
 
-    private static Surface surfaceFor(Key key, int w, int h, float dpr) {
+    /** セッション {@code session} の細かさ {@code dpr} の描画先（ビューの細かさならビューの描画器、違えば追加の出力）。 */
+    private static Surface surfaceFor(SessionContext session, float dpr) {
         long now = net.minecraft.Util.getMillis();
-        Surface s = BACKENDS.get(key);
-        if (s != null) {
+        Key key = new Key(session.sessionId(), Math.round(dpr * 1000));
+        Surface s = SURFACES.get(key);
+        if (s != null && s.owner == session && (s.output == null || !s.output.isClosed())) {
             s.lastUsed = now;
             return s;
         }
-        // 同じセッションの別の大きさは古いので捨てる
-        // 同じセッションの大きさが変わった描画器は使わないので閉じる。細かさ（dpr）だけ違うものは、また使うので残す
-        dropStaleSizes(key);
-        long window = Minecraft.getInstance().getWindow().getWindow();
-        s = new Surface(GpuBackends.renderer(LwjglGl.sharedWith(window, Math.max(1, Math.round(w * dpr)), Math.max(1, Math.round(h * dpr))), w, h, dpr), now);
-        BACKENDS.put(key, s);
-        for (Key old : evictions(BACKENDS.keySet(), k -> {
-            Surface o = BACKENDS.get(k);
+        if (s != null) { // セッションが作り直された: 前のビューの出力は閉じてある
+            SURFACES.remove(key);
+            s.close();
+        }
+        View view = session.view();
+        boolean own = Math.round(session.devicePixelRatio() * 1000) == key.dprMilli();
+        if (!own && !hasSurface(session.sessionId())) { // まだ描いていないビュー: ビュー自身の細かさをこの面に合わせる
+            session.resize(view.width(), view.height(), dpr);
+            own = true;
+        }
+        s = new Surface(session, own ? null : view.openOutput(dpr), now);
+        SURFACES.put(key, s);
+        for (Key old : evictions(SURFACES.keySet(), k -> {
+            Surface o = SURFACES.get(k);
             return o != null ? o.lastUsed : 0L;
         }, now, key)) {
-            Surface gone = BACKENDS.remove(old);
-            if (gone != null) closeQuietly(gone);
+            Surface gone = SURFACES.get(old);
+            if (gone != null && gone.output != null) { // ビュー自身の描画器はビューが持つ
+                SURFACES.remove(old);
+                closeQuietly(gone);
+            }
         }
         return s;
+    }
+
+    private static boolean hasSurface(String sessionId) {
+        for (Key k : SURFACES.keySet()) if (k.sessionId().equals(sessionId)) return true;
+        return false;
+    }
+
+    private static void dropSession(String session) {
+        DENSITY.keySet().removeIf(d -> d.sessionId().equals(session));
+        Iterator<Map.Entry<Key, Surface>> it = SURFACES.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<Key, Surface> e = it.next();
+            if (e.getKey().sessionId().equals(session)) {
+                it.remove();
+                closeQuietly(e.getValue());
+            }
+        }
+    }
+
+    /** セッション {@code sessionId} を閉じた: その面の状態を捨てる（描画スレッド）。 */
+    public static void sessionClosed(String sessionId) {
+        if (RenderSystem.isOnRenderThread()) dropSession(sessionId);
+    }
+
+    private static void closeQuietly(Surface s) {
+        try {
+            s.close();
+        } catch (Throwable ignored) {
+            // 後始末の失敗は握りつぶす
+        }
+    }
+
+    static void clear() {
+        for (Surface s : SURFACES.values()) closeQuietly(s);
+        SURFACES.clear();
+        DENSITY.clear();
+        REPORTED.clear();
+        MinecraftMediaBridge.INSTANCE.clear();
+        if (RenderSystem.isOnRenderThread()) MinecraftHostTextures.INSTANCE.clear();
     }
 
     /**
@@ -330,60 +385,20 @@ public final class MinecraftHostSurface {
         return out;
     }
 
-    private static void dropStaleSizes(Key key) {
-        Iterator<Map.Entry<Key, Surface>> it = BACKENDS.entrySet().iterator();
-        while (it.hasNext()) {
-            Map.Entry<Key, Surface> e = it.next();
-            Key k = e.getKey();
-            if (k.sessionId().equals(key.sessionId()) && (k.w() != key.w() || k.h() != key.h())) {
-                it.remove();
-                closeQuietly(e.getValue());
-            }
-        }
-        DENSITY.keySet().removeIf(d -> d.sessionId().equals(key.sessionId()) && (d.w() != key.w() || d.h() != key.h()));
-    }
-
-    private static void dropSession(String session) {
-        DENSITY.keySet().removeIf(d -> d.sessionId().equals(session));
-        Iterator<Map.Entry<Key, Surface>> it = BACKENDS.entrySet().iterator();
-        while (it.hasNext()) {
-            Map.Entry<Key, Surface> e = it.next();
-            if (e.getKey().sessionId().equals(session)) {
-                it.remove();
-                closeQuietly(e.getValue());
-            }
-        }
-    }
-
-    private static void closeQuietly(Surface s) {
-        try {
-            s.backend.close();
-        } catch (Throwable ignored) {
-            // 後始末の失敗は握りつぶす
-        }
-    }
-
-    static void clear() {
-        for (Surface s : BACKENDS.values()) closeQuietly(s);
-        BACKENDS.clear();
-        DENSITY.clear();
-        REPORTED.clear();
-        MinecraftMediaBridge.INSTANCE.clear();
-        if (RenderSystem.isOnRenderThread()) MinecraftHostTextures.INSTANCE.clear();
-    }
-
     /** 描きかけの頂点を先に吐き出し、この板との前後関係を保つ。 */
     private static void flushPending(MultiBufferSource buffer) {
         if (buffer instanceof MultiBufferSource.BufferSource bs) bs.endBatch();
     }
 
-    /** 共有テクスチャ（事前乗算・行は上から）を、面の左上を原点とする {@code w × h} の板に貼る。 */
-    private static void drawTexture(Surface surface, Matrix4f pose, int w, int h, boolean world) {
-        GpuRenderBackend backend = surface.backend;
+    /** 共有テクスチャ {@code tex}（事前乗算・行は上から）を、面の左上を原点とする {@code w × h} の板に貼る。 */
+    private static void drawTexture(Surface surface, int tex, Matrix4f pose, int w, int h, boolean world) {
+        drawTexture(surface, tex, pose, w, h, 1f, 1f, world);
+    }
+
+    /** テクスチャの左上の {@code u1 × v1}（0〜1）を {@code w × h} の板に貼る。 */
+    private static void drawTexture(Surface surface, int tex, Matrix4f pose, float w, float h, float u1, float v1, boolean world) {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        backend.waitForRender(); // CPU を止めず、GPU 側で描画完了を待つ
-        int tex = (int) backend.colorTexture();
-        if (world && MIPMAPS) useMipmaps(surface, tex);
+        if (world && MIPMAPS && surface != null) useMipmaps(surface, tex);
         RenderSystem.setShaderTexture(0, tex);
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         RenderSystem.enableBlend();
@@ -393,9 +408,9 @@ public final class MinecraftHostSurface {
         RenderSystem.disableCull();
         BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         // テクスチャの行は上から（v = 0 が上の辺。描画コアの GL も行を上から持つ）
-        builder.addVertex(pose, 0f, h, 0f).setUv(0f, 1f).setColor(-1);
-        builder.addVertex(pose, w, h, 0f).setUv(1f, 1f).setColor(-1);
-        builder.addVertex(pose, w, 0f, 0f).setUv(1f, 0f).setColor(-1);
+        builder.addVertex(pose, 0f, h, 0f).setUv(0f, v1).setColor(-1);
+        builder.addVertex(pose, w, h, 0f).setUv(u1, v1).setColor(-1);
+        builder.addVertex(pose, w, 0f, 0f).setUv(u1, 0f).setColor(-1);
         builder.addVertex(pose, 0f, 0f, 0f).setUv(0f, 0f).setColor(-1);
         MeshData mesh = builder.build();
         if (mesh != null) BufferUploader.drawWithShader(mesh);

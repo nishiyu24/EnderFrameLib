@@ -204,12 +204,14 @@ public class LinuxDesktopHtmlTest {
         }
     }
 
-    /** 要素の id から外形を引く（LinuxDesktopScreen#elementRect と同じくシーンの位置に変形の平行移動を足す）。 */
+    /** 要素の id から外形を引く（LinuxDesktopScreen#elementRect の getBoundingClientRect と同じくシーンの位置に変形の平行移動を足す）。 */
     private record DisplayLayoutRect(DesktopLayout.Rect rect) {
         static DisplayLayoutRect of(DisplayScene scene, String id) {
-            return new DisplayLayoutRect(DesktopLayout.Rect.of(
-                    io.github.bulixengine.core.paint.scene.SceneQuery.locateById(scene, PropertyTrees.of(null, 854, 480), id),
-                    io.github.bulixengine.core.paint.model.PaintOffsets.EMPTY, id));
+            var loc = io.github.bulixengine.core.paint.scene.SceneQuery.locateById(scene, PropertyTrees.of(null, 854, 480), id);
+            if (loc == null) return new DisplayLayoutRect(null);
+            var t = loc.layer().transform; // getBoundingClientRect と同じく変形の平行移動を含める（拡大・回転は扱わない）
+            float tx = t != null ? t.tx() : 0f, ty = t != null ? t.ty() : 0f;
+            return new DisplayLayoutRect(new DesktopLayout.Rect(loc.x() + tx, loc.y() + ty, loc.w(), loc.h()));
         }
     }
 

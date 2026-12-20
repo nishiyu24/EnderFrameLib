@@ -1,103 +1,219 @@
 package com.nishiyu.enderframelib.client;
-import io.github.bulixengine.platform.window.Clipboard;
 
-import io.github.bulixengine.common.TextEditing;
-import io.github.bulixengine.common.UiInput;
-import io.github.bulixengine.core.text.model.TextSelection;
-import io.github.bulixengine.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import com.nishiyu.enderframelib.network.WebActionC2SPacket;
+import io.github.bulixengine.host.ElementHandle;
+import io.github.bulixengine.host.FrameSnapshot;
+import io.github.bulixengine.host.HitResult;
+import io.github.bulixengine.host.HostInput;
+import io.github.bulixengine.host.InputResult;
+import io.github.bulixengine.host.MouseButton;
+import io.github.bulixengine.platform.window.Clipboard;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.Event;
+import io.github.bulixengine.web.KeyboardEvent;
 import net.minecraft.nbt.CompoundTag;
 
+import java.util.Optional;
+import java.util.function.BiConsumer;
+import java.util.function.Supplier;
+
 /**
- * 1 セッション分の入力処理の Minecraft 側。ヒットテスト・pointer/mouse/click の合成・キーとテキスト編集・
- * 既定動作はコアの {@link UiInput} が行い、ここには効果音・GUI のアクションルータ・グローバルハンドラ・
- * パケット送信・隠し入力欄の文字列だけを足す。
+ * 1 セッション分の入力の Minecraft 側（PUBLIC_API_DESIGN の M6f-7C）。ポインター・ホイール・キー・文字はビューの入力の口
+ * {@code view.input().dispatch(HostInput)} へ渡し、当たり・押下・フォーカス・編集・一覧・既定動作はエンジンが行う（以前の {@code UiInput} の
+ * 下位クラスと、画面ごとの編集・一覧・フォーカスの部品を消した）。ここには Minecraft にしかないもの（クリップボード・GUI の受け皿・グローバル
+ * ハンドラ・パケットの送信）だけを足す。
  *
- * <p>{@code Host} / {@code ClickSink} / {@code PressResult} は {@link UiInput} の型で、
- * {@code SessionInput.Host} の綴りのまま使える。</p>
+ * <p>入力はセッションの論理の側の列で処理する。答え（画面が入力を使ったか）は論理の側が空いていればその場で、塞がっていれば確定したフレームの
+ * 事実（描いたフレームの当たり・編集中か）で答え、入力は列に入れて後で処理する（決定 CE。描画のスレッドは論理の側を待たない）。</p>
  */
-public final class SessionInput extends UiInput {
+public final class SessionInput {
+
+    /** GUI の {@code onWebAction} の受け皿（動作名・押した要素〈無ければ null〉・DOM のボタンの番号）。 */
+    @FunctionalInterface
+    public interface ActionCallback {
+        void onAction(String action, ElementHandle clicked, int mouseButton);
+    }
+
+    /**
+     * 画面が渡す受け皿（動作・値の変化・送信・ドラッグの始まり〈要素の id と見出し〉）。論理の側から呼ぶので、Minecraft のスレッドで動かす
+     * ものは呼ぶ側が包んで渡す。null の欄は使わない。
+     */
+    public record Gui(ActionCallback actions, BiConsumer<String, String> inputChanged, BiConsumer<String, String> inputSubmitted,
+                      BiConsumer<String, String> dragStarted) {
+        static final Gui NONE = new Gui(null, null, null, null);
+    }
 
     private final SessionContext session;
-    /**
-     * 編集中の入力欄の描画 ID とその持ち主の節の ID（GUI の文字入力の行き先。無ければ空）と、範囲選択（M4-4a でコアのビューから移した。
-     * MOD の画面だけが使い、文書を捨てると消える）。
-     */
-    private String activeInputId = "";
-    private String activeInputBaseId = "";
-    private final TextSelection textSelection = new TextSelection();
+    private final SceneGestures scenes;
+    private volatile Gui gui = Gui.NONE;
 
     SessionInput(SessionContext session) {
-        super(session.view());
         this.session = session;
-        textEdit().clipboard(MINECRAFT_CLIPBOARD); // テキスト欄の編集はスタンドアロンと同じ部品。クリップボードだけ Minecraft のもの（M4-3a）
+        this.scenes = new SceneGestures(session.sessionId());
+        session.view().input().setClipboard(MINECRAFT_CLIPBOARD); // テキスト欄の編集はエンジン。クリップボードだけ Minecraft のもの
     }
 
-    public String activeInputId() {
-        return activeInputId;
+    /** 画面の受け皿を替える（{@code null} で外す）。 */
+    public void setGui(Gui callbacks) {
+        gui = callbacks != null ? callbacks : Gui.NONE;
     }
 
-    /** 編集中の入力欄の持ち主の節の ID。無ければ空。 */
-    public String activeInputBaseId() {
-        return activeInputBaseId;
+    /** 画面の受け皿を {@code callbacks} のときだけ外す（後から開いた画面の受け皿を消さない）。 */
+    public void clearGui(Gui callbacks) {
+        if (gui == callbacks) gui = Gui.NONE;
     }
 
-    public void setActiveInputId(String id) {
-        activeInputId = id != null ? id : "";
-        if (activeInputId.isEmpty()) activeInputBaseId = "";
+    // ------------------------------------------------------------------
+    // ホストの入力（Minecraft のスレッド）
+    // ------------------------------------------------------------------
+
+    /** ポインターの移動（ビューの CSS px）。 */
+    public void move(double x, double y) {
+        session.dispatch(HostInput.pointerMove(x, y), () -> InputResult.IGNORED);
     }
 
-    /** 入力欄を編集中にし、その節へフォーカスを移す（対話状態だけを書く。焦点イベントは送らない）。 */
-    public void activateInput(String renderId, String baseId) {
-        setActiveInputId(renderId);
-        activeInputBaseId = baseId != null ? baseId : "";
-        var view = session.view();
-        if (!activeInputBaseId.isEmpty() && view.interactionState().setFocusedNode(view.findInteractiveNode(activeInputBaseId), false)) {
-            view.requestRestyle();
-        }
-    }
-
-    public TextSelection textSelection() {
-        return textSelection;
-    }
-
-    /** 文書を捨てた: 編集中の入力欄と範囲選択を忘れる。 */
-    void clearActiveInput() {
-        activeInputId = "";
-        activeInputBaseId = "";
-        textSelection.clear();
+    /** ポインターが面を離れた。 */
+    public void leave() {
+        session.dispatch(HostInput.pointerLeave(), () -> InputResult.IGNORED);
     }
 
     /**
-     * Minecraft のクリップボード（ゲームの外・起動前は空として扱う）。編集は論理のスレッドで動くが、クリップボードは GLFW なので Minecraft の
-     * スレッドで読み書きする（M3f-9b。貼り付けは答えを待つ）。
+     * {@code (x, y)} で GLFW のボタン {@code button} を押す。画面が押下を使ったか（論理の側が塞がっていれば、描いたフレームでその点に
+     * 押せる要素・欄・スクロールバーがあるか）を返す。
      */
-    private static final Clipboard MINECRAFT_CLIPBOARD = new Clipboard() {
-        @Override
-        public String get() {
-            return ClientLogicThreads.fromGame(() -> net.minecraft.client.Minecraft.getInstance().keyboardHandler.getClipboard(), "");
-        }
-
-        @Override
-        public void set(String text) {
-            ClientLogicThreads.toGame(() -> {
-                try {
-                    net.minecraft.client.Minecraft.getInstance().keyboardHandler.setClipboard(text);
-                } catch (Throwable ignored) {
-                }
-            });
-        }
-    };
-
-    @Override
-    protected void playElementSound(SceneHit clicked) {
-        ClientScreenInteractionManager.playElementSound(clicked);
+    public boolean press(double x, double y, int button) {
+        MouseButton b = GlfwKeys.button(button);
+        if (b == null) return false;
+        session.dispatch(HostInput.pointerMove(x, y), () -> InputResult.IGNORED);
+        return session.dispatch(HostInput.pointerButton(b, true), () -> fromFrame(x, y)).consumed();
     }
 
-    @Override
-    protected boolean mutateDomOnHover() {
-        return ClientScreenInteractionManager.isMutateDomOnHover();
+    /** {@code (x, y)} で GLFW のボタン {@code button} を離す。 */
+    public void release(double x, double y, int button) {
+        MouseButton b = GlfwKeys.button(button);
+        if (b == null) return;
+        session.dispatch(HostInput.pointerMove(x, y), () -> InputResult.IGNORED);
+        session.dispatch(HostInput.pointerButton(b, false), () -> InputResult.IGNORED);
+    }
+
+    /** ホイール（Minecraft の目盛り。上・左が正。ビューの口と同じ向き）。画面が使ったかを返す。 */
+    public boolean wheel(double x, double y, double dx, double dy) {
+        float step = com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig.scrollSensitivity / 30f; // 1 目盛りの量は利用者の設定
+        session.dispatch(HostInput.pointerMove(x, y), () -> InputResult.IGNORED);
+        return session.dispatch(HostInput.wheel(dx * step, dy * step), () -> fromFrame(x, y)).consumed();
+    }
+
+    /** GLFW のキーの押下・解放。ビューが使ったか（論理の側が塞がっていれば、欄を編集中か）を返す。 */
+    public boolean key(int key, int scancode, int mods, boolean down, boolean repeat) {
+        return session.dispatch(GlfwKeys.key(key, scancode, mods, down, repeat), this::editingFromFrame).consumed();
+    }
+
+    /** 文字の入力。ビューが使ったか（欄を編集中か）を返す。 */
+    public boolean text(String text) {
+        if (text == null || text.isEmpty()) return false;
+        return session.dispatch(HostInput.text(text), this::editingFromFrame).consumed();
+    }
+
+    /** IME の変換の始まり・途中・確定。 */
+    public void compositionStart() {
+        session.dispatch(new HostInput.CompositionStart(), () -> InputResult.IGNORED);
+    }
+
+    public void compositionUpdate(String data, int cursor) {
+        session.dispatch(new HostInput.CompositionUpdate(data, cursor), () -> InputResult.IGNORED);
+    }
+
+    public void compositionEnd(String data) {
+        session.dispatch(new HostInput.CompositionEnd(data), () -> InputResult.IGNORED);
+    }
+
+    /** 描いたフレームで点 {@code (x, y)} の下の要素（無ければ空。論理の側を待たない）。 */
+    public Optional<HitResult> hitAt(double x, double y) {
+        return session.view().frames().drawn().flatMap(f -> f.hitTest(x, y))
+                .or(() -> session.view().frames().committed().flatMap(f -> f.hitTest(x, y)));
+    }
+
+    /** 論理の側を待たない答え: 点の下に押せる要素・欄・スクロールバーがあれば使った。 */
+    private InputResult fromFrame(double x, double y) {
+        boolean over = hitAt(x, y).map(h -> h.interaction() != HitResult.Interaction.NONE).orElse(false);
+        return new InputResult(false, over || session.view().input().pointerCapture().isPresent());
+    }
+
+    /** 論理の側を待たない答え: 欄を編集中（文字の入るフォーカス）なら使った。 */
+    private InputResult editingFromFrame() {
+        return new InputResult(false, session.frame().editing());
+    }
+
+    // ------------------------------------------------------------------
+    // 文書から外へ出る動作（論理の側。ビューのフック）
+    // ------------------------------------------------------------------
+
+    /** 文書を結んだ: 値の変化・送信・ドラッグの始まりを画面の受け皿へ渡し、場面のカメラの操作を付ける（論理の側）。 */
+    void attach(io.github.bulixengine.web.Document doc) {
+        if (doc == null) return;
+        doc.addEventListener("input", this::valueChanged, true);
+        doc.addEventListener("change", this::valueChanged, true);
+        doc.addEventListener("keydown", this::submitted, true);
+        doc.addEventListener("pointerdown", this::dragStart, true);
+        scenes.attach(doc);
+    }
+
+    /** 左ボタンで {@code draggable="true"} の要素を押した: 画面のドラッグを始める（{@code WebDragDropController}）。 */
+    private void dragStart(Event e) {
+        Gui g = gui;
+        if (g.dragStarted() == null || !(e instanceof io.github.bulixengine.web.MouseEvent m) || m.getButton() != 0) return;
+        for (Object t = e.getTarget(); t instanceof Element el; t = el.getParentElement()) {
+            if ("true".equalsIgnoreCase(el.getAttribute("draggable"))) {
+                String text = el.getTextContent() != null ? el.getTextContent().trim() : "";
+                g.dragStarted().accept(el.getId(), text.isEmpty() ? el.getId() : text);
+                return;
+            }
+        }
+    }
+
+    private void valueChanged(Event e) {
+        Gui g = gui;
+        if (g.inputChanged() == null || !(e.getTarget() instanceof Element el) || el.getId().isEmpty()) return;
+        String value = valueOf(el);
+        g.inputChanged().accept(el.getId(), value);
+        session.stateStore().notifyElementModelChanged(el.getId(), value);
+    }
+
+    private void submitted(Event e) {
+        Gui g = gui;
+        if (g.inputSubmitted() == null || !(e instanceof KeyboardEvent k) || !"Enter".equals(k.getKey())) return;
+        if (e.getTarget() instanceof io.github.bulixengine.web.HTMLInputElement in && !in.getId().isEmpty()) {
+            g.inputSubmitted().accept(in.getId(), in.getValue());
+        }
+    }
+
+    private static String valueOf(Element el) {
+        if (el instanceof io.github.bulixengine.web.HTMLInputElement in) {
+            String type = in.getType();
+            if ("checkbox".equals(type) || "radio".equals(type)) return String.valueOf(in.isChecked());
+            return in.getValue();
+        }
+        if (el instanceof io.github.bulixengine.web.HTMLTextAreaElement ta) return ta.getValue();
+        if (el instanceof io.github.bulixengine.web.HTMLSelectElement sel) return sel.getValue();
+        return el.getAttribute("value") != null ? el.getAttribute("value") : "";
+    }
+
+    /** インラインの動作名を持つ要素がイベントを受けた（論理の側。{@code HostedViews.Hooks#inlineAction}）。 */
+    void inlineAction(Element target, String eventName, String action, String payload, int button) {
+        Gui g = gui;
+        if (g.actions() != null && isClick(eventName)) {
+            ElementHandle clicked = target != null && target.isConnected() ? session.view().elements().handle(target) : null;
+            g.actions().onAction(action, clicked, button);
+        }
+        triggerLocalEvent(target != null ? target.getId() : "", eventName, action, payload);
+    }
+
+    private static boolean isClick(String eventName) {
+        return switch (eventName) {
+            case "onclick", "ondblclick", "onauxclick", "oncontextmenu" -> true;
+            default -> false;
+        };
     }
 
     /**
@@ -112,8 +228,7 @@ public final class SessionInput extends UiInput {
         ClientScreenInteractionManager.clearSessionEventCallback(session.sessionId(), callback);
     }
 
-    @Override
-    protected void triggerLocalEvent(String elementId, String eventName, String actionName, String value) {
+    void triggerLocalEvent(String elementId, String eventName, String actionName, String value) {
         if (actionName == null || actionName.isEmpty()) return;
         boolean handledLocally = false;
         ClientScreenInteractionManager.IClientEventCallback local = ClientScreenInteractionManager.sessionEventCallback(session.sessionId());
@@ -128,8 +243,7 @@ public final class SessionInput extends UiInput {
         }
     }
 
-    @Override
-    protected void sendUiEvent(String elementId, String eventName, String actionName, String value) {
+    void sendUiEvent(String elementId, String eventName, String actionName, String value) {
         CompoundTag tag = new CompoundTag();
         tag.putString("ElementId", elementId != null ? elementId : "");
         tag.putString("EventName", eventName != null ? eventName : "");
@@ -144,5 +258,37 @@ public final class SessionInput extends UiInput {
         } else {
             ClientScreenInteractionManager.sendToServer(new WebActionC2SPacket(session.sessionId(), "ui_event", tag));
         }
+    }
+
+    /**
+     * Minecraft のクリップボード（ゲームの外・起動前は空として扱う）。編集は論理の側で動くが、クリップボードは GLFW なので Minecraft の
+     * スレッドで読み書きする（M3f-9b。貼り付けは答えを待つ）。
+     */
+    static final Clipboard MINECRAFT_CLIPBOARD = new Clipboard() {
+        @Override
+        public String get() {
+            return ClientLogicThreads.fromGame(() -> net.minecraft.client.Minecraft.getInstance().keyboardHandler.getClipboard(), "");
+        }
+
+        @Override
+        public void set(String text) {
+            ClientLogicThreads.toGame(() -> {
+                try {
+                    net.minecraft.client.Minecraft.getInstance().keyboardHandler.setClipboard(text);
+                } catch (Throwable ignored) {
+                    // ゲームの外（試験）・起動前: クリップボードは無い
+                }
+            });
+        }
+    };
+
+    /** 描いたフレームの写し（論理の側を待たない。無ければ確定したもの）。 */
+    public Optional<FrameSnapshot> drawnFrame() {
+        return session.view().frames().drawn().or(() -> session.view().frames().committed());
+    }
+
+    /** 確定したフレームから引く答え（試験・画面の補助）。 */
+    static <T> T orElse(Optional<T> v, Supplier<T> other) {
+        return v.isPresent() ? v.get() : other.get();
     }
 }

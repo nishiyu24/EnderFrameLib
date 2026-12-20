@@ -10,7 +10,6 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.math.Axis;
-import io.github.bulixengine.core.paint.PreparedFrame;
 import io.github.bulixengine.core.paint.model.PaintItem;
 import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.model.TextureRef;
@@ -55,7 +54,7 @@ import com.nishiyu.enderframelib.client.WebFontManager;
  * Minecraft だけが描ける中身（アイテム・エンティティ・プレイヤーの頭・{@code <mc-scene>}・ビットマップ書体の文字）を、
  * 面を描く前に Minecraft の描画で項目ごとのテクスチャへ描き、コアへ {@link HostTextures} として渡す（M3a）。
  *
- * <p>描く中身は、描画器の準備がフレームを組みながら {@link #wants} で聞いて集めた値（{@link PreparedFrame#hostContents}）から読み、表示項目の列は
+ * <p>描く中身は、描画器の準備がフレームを組みながら {@link #wants} で聞いて集めた値（ビューの描画が {@code HostedViews.Hooks#beforePaint} で渡す）から読み、表示項目の列は
  * 読まない（M3b-4c-2b-3b-2b-2）。描くときは項目の鍵・中身の指定・色・大きさ（{@link HostContent#matches}）でテクスチャを引く。
  *
  * <p>コアは項目の背景・枠線・角丸・クリップ・不透明度と重なりの順を自分で描き、中身の矩形にこのテクスチャを貼る。
@@ -92,6 +91,8 @@ final class MinecraftHostTextures implements HostTextures {
     private final Map<String, Entity> previewEntities = new HashMap<>();
     private MultiBufferSource.BufferSource buffers;
     private long prepares;
+    /** 今描いている面がワールドの中か（GL の照明の戻し方。{@link #pass} で面ごとに渡す）。 */
+    private boolean worldLighting;
 
     private MinecraftHostTextures() {}
 
@@ -136,12 +137,13 @@ final class MinecraftHostTextures implements HostTextures {
      * 面の項目のうち Minecraft が描く中身をテクスチャへ描く。描画スレッドで、コアが描くと決めたフレームの描画の前に呼ぶ
      * （描かないフレームは呼ばない。テクスチャは中身の鍵で引くので、前のフレームの項目を覚えない）。
      * 呼ぶ側の描きかけの頂点は先に吐き出しておくこと（ここで描画先を切り替える）。戻り値はコアの共有コンテキストに待たせるフェンス（0 なら無し）。
+     * ビューの描画（{@code HostedViews.Hooks#beforePaint}。{@link SessionPaint}）から呼ぶ。
      */
-    long prepare(PreparedFrame renderFrame, String sessionId, float dpr, boolean worldLighting) {
+    long prepare(List<HostContent> contents, String sessionId, float dpr) {
         frame.clear();
         prepares++;
         List<HostContent> todo = null;
-        for (HostContent el : renderFrame.hostContents()) { // 描かない節の中身は準備が除いてある
+        for (HostContent el : contents) { // 描かない節の中身は準備が除いてある
             if (el.width() <= 0 || el.height() <= 0 || kindOf(el) == null) continue;
             if (todo == null) todo = new java.util.ArrayList<>();
             todo.add(el);
@@ -385,6 +387,11 @@ final class MinecraftHostTextures implements HostTextures {
     }
 
     /** 全部のテクスチャを捨てる（資源の再読み込み・ワールドを離れるとき）。 */
+    /** 次に描く面がワールドの中か（描き終えた後の GL の照明の戻し方）。描画スレッドで、面を描く前に呼ぶ。 */
+    void pass(boolean world) {
+        this.worldLighting = world;
+    }
+
     void clear() {
         for (Slot s : slots.values()) {
             if (s.target != null) s.target.destroyBuffers();

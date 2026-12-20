@@ -1,11 +1,9 @@
 package com.nishiyu.enderframelib.client.renderer;
 
-import io.github.bulixengine.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.client.McFontResolver;
 
 import io.github.bulixengine.core.text.model.*;
 
-import io.github.bulixengine.core.paint.model.*;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.google.gson.JsonArray;
@@ -113,6 +111,7 @@ public class WebHudRenderer {
         for (SessionContext session : ClientWebManager.sessions()) {
             if (session.trackerEntry() != null) return;
         }
+        trackerCaches.values().forEach(TrackerCache::close);
         trackerCaches.clear();
     }
 
@@ -202,8 +201,8 @@ public class WebHudRenderer {
 
         var bufferSource = mc.renderBuffers().bufferSource();
         // 板の大きさは確定したフレームのビューポート（論理の側が HudLogic#frameStart で画面に合わせた値。M3f-9a・M3f-9b）
-        int logicWidth = (int) Math.ceil((float) committed.rootW() / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
-        int logicHeight = (int) Math.ceil((float) committed.rootH() / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
+        int logicWidth = (int) Math.ceil((float) committed.width() / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
+        int logicHeight = (int) Math.ceil((float) committed.height() / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
 
         SurfaceRenderer.draw(screenKey, logicWidth, logicHeight, SurfaceStyle.hud(), poseStack, bufferSource);
 
@@ -245,7 +244,11 @@ public class WebHudRenderer {
         }
 
         if (trackerCaches.size() > activeUuids.size() + 10) {
-            trackerCaches.keySet().retainAll(activeUuids);
+            trackerCaches.entrySet().removeIf(e -> {
+                if (activeUuids.contains(e.getKey())) return false;
+                e.getValue().close(); // 板のビューは描画スレッドで閉じる
+                return true;
+            });
         }
 
         if (renderedAny) {
@@ -302,8 +305,12 @@ public class WebHudRenderer {
     }
 
     private static boolean renderTrackerBillboard(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, Camera camera, Minecraft mc, LivingEntity le, String screenKey, TrackerCache cache, TrackerTemplateConfig config) {
-        com.nishiyu.enderframelib.client.HudLogic.TrackerBoard board = cache.board;
-        if (board == null || board.frame().isEmpty()) return false; // 論理の側がまだ組んでいない
+        com.nishiyu.enderframelib.client.TrackerBoard board = cache.board;
+        if (board == null) return false;
+        board.step(net.minecraft.Util.getMillis());
+        var size = board.size().orElse(null);
+        if (size == null) return false; // 論理の側がまだ組んでいない
+        float bw = (float) Math.ceil(size.getRight()), bh = (float) Math.ceil(size.getBottom());
 
         double x = le.getX();
         double y = le.getY() + le.getBbHeight() + config.yOffset;
@@ -321,9 +328,9 @@ public class WebHudRenderer {
 
         float scale = 0.008f;
         poseStack.scale(-scale, -scale, scale);
-        poseStack.translate(-board.width() / 2.0f, -board.height(), 0);
+        poseStack.translate(-bw / 2.0f, -bh, 0);
 
-        SurfaceRenderer.draw(screenKey, board.frame(), board.width(), board.height(), SurfaceStyle.billboard(), poseStack, bufferSource);
+        MinecraftHostSurface.drawBoard(board, bw, bh, poseStack, bufferSource);
         poseStack.popPose();
         return true;
     }
@@ -338,16 +345,12 @@ public class WebHudRenderer {
         if (cache == null || cache.isChanged(dataMap)) {
             TrackerCache fresh = new TrackerCache();
             fresh.data.putAll(dataMap);
-            if (cache != null) fresh.board = cache.board; // 組み直すまでは前の板を描く
+            fresh.board = cache != null ? cache.board : com.nishiyu.enderframelib.client.TrackerBoard.open(screenKey); // 板のビューは使い回す
             cache = fresh;
             trackerCaches.put(uuid, fresh);
-            // 板を組むのはセッションの論理のスレッド。テンプレート変数はここ（Minecraft のスレッド）で写して渡す（M3f-9b）
+            // 中身を写すのはセッションの論理のスレッド。テンプレート変数はここ（Minecraft のスレッド）で写して渡す（M3f-9b）
             SessionContext session = ClientWebManager.getSession(screenKey);
-            if (session != null) {
-                Map<String, String> env = ClientLocalEnvProvider.captureCurrentEnv();
-                long now = net.minecraft.Util.getMillis();
-                session.post(() -> com.nishiyu.enderframelib.client.HudLogic.buildTracker(session, entry, dataMap, env, now, b -> fresh.board = b));
-            }
+            if (session != null) fresh.board.update(session, entry, dataMap, ClientLocalEnvProvider.captureCurrentEnv());
         }
 
         return renderTrackerBillboard(poseStack, bufferSource, camera, mc, le, screenKey, cache, entry.config);
@@ -512,8 +515,9 @@ public class WebHudRenderer {
 
     private static class TrackerCache {
         final Map<String, String> data = new HashMap<>();
-        /** 論理のスレッドが 1 回だけ組んだ板（シーンつきのフレームと大きさ。描く時刻は描くときに入れる。まだ組んでいなければ null）。 */
-        volatile com.nishiyu.enderframelib.client.HudLogic.TrackerBoard board;
+        /** 板のビュー（エンティティごとに 1 つ。データが変わっても使い回す）。 */
+        com.nishiyu.enderframelib.client.TrackerBoard board;
         public boolean isChanged(Map<String, String> newData) { return !data.equals(newData); }
+        void close() { if (board != null) board.close(); }
     }
 }

@@ -26,17 +26,18 @@ public class CoreDelegationTest {
                     + "<button id=\"skip\" tabindex=\"-1\" style=\"width:80px;height:20px\">s</button>"
                     + "<button id=\"off\" disabled style=\"width:80px;height:20px\">o</button>"
                     + "</div>");
-            var focus = ClientWebManager.getSession(sessionId).input().focus(); // スタンドアロンと同じ部品（M4-3b）
+            // Tab キーはビューの入力へ渡し、エンジンの既定動作がフォーカスを動かす（M6f-7C。スタンドアロンと同じ経路）
+            var input = ClientWebManager.getSession(sessionId).input();
             List<String> visited = new ArrayList<>();
             for (int i = 0; i < 4; i++) {
-                var to = focus.next(1);
-                assertNotNull(to);
-                visited.add(to.getId());
+                input.key(GLFW.GLFW_KEY_TAB, 0, 0, true, false);
+                input.key(GLFW.GLFW_KEY_TAB, 0, 0, false, false);
+                visited.add(fixture.focusedId());
             }
             assertEquals(List.of("c", "b", "a", "c"), visited, "1 → 2 → 0（文書順）→ 回り込み");
-            assertEquals("c", focus.focused().getId());
-            assertNotNull(focus.next(-1));
-            assertEquals("a", focus.focused().getId(), "Shift+Tab は逆順");
+            input.key(GLFW.GLFW_KEY_TAB, 0, GLFW.GLFW_MOD_SHIFT, true, false);
+            input.key(GLFW.GLFW_KEY_TAB, 0, GLFW.GLFW_MOD_SHIFT, false, false);
+            assertEquals("a", fixture.focusedId(), "Shift+Tab は逆順");
         }
     }
 
@@ -56,7 +57,7 @@ public class CoreDelegationTest {
                 double[] center = fixture.center("s");
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
                 delegate.handleMouseReleased(center[0], center[1], 0, null);
-                var widget = ClientWebManager.getSession(sessionId).input().select().popup();
+                var widget = io.github.bulixengine.common.ViewInternals.input(ClientWebManager.getSession(sessionId).view()).select().popup();
                 assertTrue(widget.isOpen());
                 assertEquals(0, widget.highlightedIndex());
                 widget.moveHighlight(1);
@@ -70,7 +71,7 @@ public class CoreDelegationTest {
     }
 
     @Test
-    @DisplayName("textarea: Ctrl+Backspace は単語単位・Enter は自動インデント・Esc で編集を抜ける（編集はスタンドアロンと同じ部品）")
+    @DisplayName("textarea: Ctrl+Backspace は単語単位・Enter は改行・Esc で編集を抜ける（編集はスタンドアロンと同じ部品）")
     void textareaEditingFollowsCoreRules() {
         String sessionId = "delegation-textarea";
         try (UiEventFixture fixture = new UiEventFixture(sessionId)) {
@@ -79,12 +80,10 @@ public class CoreDelegationTest {
             EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
             try {
                 var session = ClientWebManager.getSession(sessionId);
-                var hit = session.view().hitTest(50, 50);
+                var hit = session.input().hitAt(50, 50).orElse(null);
                 assertNotNull(hit);
-                assertEquals("ta", hit.baseId());
-                delegate.focusWebTextarea(hit, -1, -1); // 末尾にキャレット
-                var edit = session.input().textEdit();
-                var node = fixture.node("ta");
+                assertEquals("ta", SessionTesting.read(session, () -> session.view().elements().resolve(hit.element()).map(e -> e.getId()).orElse("")));
+                delegate.focusWebInput(null, "ta", "foo bar"); // 画面の口は今の文字で欄を開く（値を書くとキャレットは末尾）
                 List<String> changes = new ArrayList<>();
 
                 assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_BACKSPACE, 0, GLFW.GLFW_MOD_CONTROL, false,
@@ -92,17 +91,17 @@ public class CoreDelegationTest {
                 assertEquals("foo ", delegate.getTextareaValue("ta"), "Ctrl+Backspace で単語ごと消える");
                 assertEquals(List.of("foo "), changes, "変わった値を画面へ知らせる");
 
-                delegate.setTextareaValue("ta", "  ab");
-                edit.placeCaret(node, 4, false);
+                delegate.setTextareaValue("ta", "  ab"); // 値を書くとキャレットは末尾へ（HTML の値の設定）
                 assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_ENTER, 0, 0, false, (id, v) -> changes.add(v), null, null));
-                assertEquals("  ab\n  ", delegate.getTextareaValue("ta"), "直前の行のインデントを引き継ぐ");
+                assertEquals("  ab\n", delegate.getTextareaValue("ta"), "Enter は改行を入れる（Chrome と同じく自動のインデントはしない。M6f-7C でエンジンの既定動作へ）");
 
                 assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_LEFT, 0, 0, false, null, null, null));
-                assertEquals(6, edit.state(node).caret);
-                assertFalse(edit.key(node, GLFW.GLFW_KEY_F5, 0), "扱わないキーは使わない");
+                assertEquals(4, session.view().input().edit().orElseThrow().selectionStart());
+                assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_F5, 0, 0, false, null, null, null),
+                        "編集中の欄はキーを全て受ける（ゲームの操作へ渡さない。ビューの InputResult#consumed）");
 
                 assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_ESCAPE, 0, 0, false, null, null, null));
-                assertTrue(session.input().activeInputId().isEmpty(), "Esc で編集を抜ける");
+                assertTrue(fixture.focusedId().isEmpty(), "Esc で編集を抜ける");
             } finally {
                 delegate.onClose();
             }

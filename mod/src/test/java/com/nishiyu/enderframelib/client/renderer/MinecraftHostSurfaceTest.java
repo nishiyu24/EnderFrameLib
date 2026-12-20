@@ -124,21 +124,20 @@ class MinecraftHostSurfaceTest {
     }
 
     @Test
-    void tooltipUsesTheTitleUnlessDisabled() {
-        // 要素の位置と部品はシーンから引く（M3b-4c-2b-3b-2b-1。表示項目の列は読まない）
-        assertEquals("Hello", tooltipOf("<div id=t title='Hello' style='width:20px;height:20px;background:#f00'></div>"));
-        assertEquals("Tip", tooltipOf("<div id=t data-tooltip='Tip' style='width:20px;height:20px;background:#f00'></div>"));
-        assertNull(tooltipOf("<div id=t title='false' style='width:20px;height:20px;background:#f00'></div>"));
-        assertNull(tooltipOf("<div id=t style='width:20px;height:20px;background:#f00'></div>"));
-        // title は要素の属性の写しから読む（描く部品の無い透明な要素でも出る。M9-3B ②）
-        assertEquals("Bare", tooltipOf("<div id=t title='Bare' style='width:20px;height:20px'></div>"));
-    }
-
-    private static String tooltipOf(String body) {
-        try (var v = new io.github.bulixengine.common.StandaloneHost("<html><body>" + body + "</body></html>", 100, 100,
-                io.github.bulixengine.core.text.model.FontResolver.FALLBACK)) {
-            v.frame(1000L, new io.github.bulixengine.core.paint.software.SoftwareRenderBackend(100, 100, 1f), true);
-            return SurfaceTooltip.textOf(v.ui().locate("t"));
+    void tooltipIsTheEnginesTitleTooltip() {
+        // M6f-7C: ツールチップはエンジンが title から出して重ね描きで描く（MOD は描かない。Chrome と同じく 500 ms 留まると出る）
+        String id = "tooltip_view";
+        try {
+            com.nishiyu.enderframelib.client.SessionContext s = com.nishiyu.enderframelib.client.ClientWebManager.getOrCreateSession(id);
+            s.loadLocalHtml("<body style='margin:0'><div id=t title='Hello' style='width:20px;height:20px;background:#f00'></div></body>", 100, 100);
+            com.nishiyu.enderframelib.client.SessionTesting.step(s, 1000);
+            s.input().move(10, 10);
+            com.nishiyu.enderframelib.client.SessionTesting.step(s, 1016);
+            assertTrue(s.view().input().tooltip().isEmpty(), "すぐには出ない");
+            com.nishiyu.enderframelib.client.SessionTesting.step(s, 1600);
+            assertEquals("Hello", s.view().input().tooltip().map(io.github.bulixengine.host.Tooltip::text).orElse(null));
+        } finally {
+            com.nishiyu.enderframelib.client.ClientWebManager.clearSession(id);
         }
     }
 }

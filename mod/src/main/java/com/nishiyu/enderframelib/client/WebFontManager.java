@@ -22,7 +22,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import io.github.bulixengine.core.text.model.FontStyle;
 import io.github.bulixengine.core.layout.model.LayoutMetrics;
-import io.github.bulixengine.core.paint.model.PaintItem;
 import io.github.bulixengine.core.text.font.OutlineFontFace;
 import io.github.bulixengine.core.text.font.SystemFonts;
 import io.github.bulixengine.core.text.font.FontFaceRules;
@@ -274,20 +273,5 @@ public class WebFontManager {
     /** 測定と描画が使う書体の解決（{@link McFontResolver}）。 */
     public static io.github.bulixengine.core.text.model.FontResolver fonts() {
         return McFontResolver.INSTANCE;
-    }
-
-    public static FontStyle fontStyleFor(PaintItem el, float fontSizePx) {
-        return io.github.bulixengine.core.paint.ItemFonts.fontStyleFor(el, fontSizePx);
-    }
-
-    /** {@link io.github.bulixengine.core.paint.scene.SceneLayer} の文字をシステムの書体で描くならその書体。 */
-    public static OutlineFontFace outlineFaceFor(io.github.bulixengine.core.paint.scene.SceneLayer layer) {
-        String family = layer != null && layer.style != null ? layer.style.typed().inherited.fontFamily : null;
-        return McFontResolver.INSTANCE.resolve(family) instanceof OutlineFontFace outline ? outline : null;
-    }
-
-    public static FontStyle fontStyleFor(io.github.bulixengine.core.paint.scene.SceneLayer layer) {
-        if (layer == null || layer.style == null) return FontStyle.DEFAULT;
-        return layer.style.typed().facts.fontStyle;
     }
 }

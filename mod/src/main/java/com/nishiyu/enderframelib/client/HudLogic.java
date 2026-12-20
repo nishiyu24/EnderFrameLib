@@ -1,14 +1,10 @@
 package com.nishiyu.enderframelib.client;
 
 import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.core.dom.Bindings;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.NodeBuild;
-import io.github.bulixengine.core.paint.RenderFrame;
 
 import java.util.Map;
-import java.util.function.Consumer;
 
 /**
  * HUD と追跡表示の論理の側（M3f-9b。計画書 §1.18 決定 CE。以前は描画のパッケージの {@code WebHudRenderer} が Minecraft の描画スレッドで
@@ -27,10 +23,10 @@ public final class HudLogic {
      */
     public static void frameStart(SessionContext session, int virtualWidth, int virtualHeight, Map<String, String> data, Map<String, String> env) {
         var view = session.view();
-        if (view.rootW() != virtualWidth || view.rootH() != virtualHeight) view.recomputeLayout(virtualWidth, virtualHeight);
+        if (session.width() != virtualWidth || session.height() != virtualHeight) session.requestResize(virtualWidth, virtualHeight);
         if (data == null) return;
         HudTemplateConfig config = session.hudConfig();
-        HtmlNode root = view.rootNode();
+        HtmlNode root = session.rootNode();
         HtmlNode container = config != null && config.templateRoot != null && root != null ? root.getElementById(config.containerId) : null;
         if (container == null) {
             session.setLastHudData(null); // 写せなかった: 文書が届いたら同じデータでも写し直す
@@ -40,30 +36,25 @@ public final class HudLogic {
             container.setStyleProperty("display", "none");
         } else {
             container.setStyleProperty("display", config.origDisplay);
-            HtmlNode cloned = config.templateRoot.cloneNode();
+            HtmlNode cloned = config.templateRoot.cloneNode(true); // 子ごと（引数なしの cloneNode は DOM の決まりどおり浅い）
             Bindings.applyHudTemplateData(cloned, data, env);
-            NodeBuild.clearChildren(container);
-            for (HtmlNode child : cloned.children()) NodeBuild.appendChild(container, child);
+            // 公開の DOM の口で差し替える（変異として記録され、ビューが組み直す。内部の NodeBuild は台帳に載らず前の中身のまま描いた）
+            if (container instanceof io.github.bulixengine.web.Element el) el.replaceChildren(cloned.children().toArray(new io.github.bulixengine.web.Node[0]));
         }
-        view.requestRender();
+        view.requestFrame();
     }
 
-    /** 組んだ追跡表示の板（シーンつきのフレームと大きさ）。 */
-    public record TrackerBoard(RenderFrame frame, int width, int height) {}
-
     /**
-     * 追跡表示の板を 1 枚組む（論理のスレッド。テンプレートを写し、セッションの文書の CSS で部分木を組む）。組めたら {@code done} へ渡す
-     * （文書がまだ無ければ渡さない）。
+     * 追跡表示の板 1 枚の HTML（論理のスレッド。テンプレートを写した部分木と、セッションの文書の作者の CSS。{@link TrackerBoard} が読む）。
+     * 文書がまだ無ければ null。
      */
-    public static void buildTracker(SessionContext session, TrackerEntry entry, Map<String, String> data, Map<String, String> env,
-                                    long nowMs, Consumer<TrackerBoard> done) {
-        Document doc = session.view().document();
-        if (doc == null) return;
-        HtmlNode instance = entry.templateNode.cloneNode();
+    static String trackerHtml(SessionContext session, TrackerEntry entry, Map<String, String> data, Map<String, String> env) {
+        Document doc = session.document();
+        if (doc == null) return null;
+        HtmlNode instance = entry.templateNode.cloneNode(true);
         Bindings.applyHudTemplateData(instance, data, env);
         instance.setAttribute("style", instance.getAttributeOr("style", "") + "; display: flex;");
-        FrameRender.Frame frame = FrameRender.subtree(instance, doc.sheet, 1000, 1000, null, McFontResolver.INSTANCE);
-        // 板ごとの 1 回の組み立て（静止した板は描画器が前の画素を使い回せる。錨の補間はこの時刻に始め、描くときに時刻を進める）
-        done.accept(new TrackerBoard(frame.renderFrameAt(nowMs), Math.round(frame.scene().root.w), Math.round(frame.scene().root.h)));
+        String css = doc.authorCss() != null ? doc.authorCss() : "";
+        return "<style>" + css.replace("</", "<\\/") + "</style></head><body>" + (instance instanceof io.github.bulixengine.web.Element el ? el.getOuterHTML() : "") + "</body>";
     }
 }

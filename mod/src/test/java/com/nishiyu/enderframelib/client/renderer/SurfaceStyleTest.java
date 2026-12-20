@@ -2,14 +2,9 @@ package com.nishiyu.enderframelib.client.renderer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.client.SessionFrame;
-import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.paint.ExcludedNodes;
-import io.github.bulixengine.core.text.model.FontResolver;
 import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +17,7 @@ class SurfaceStyleTest {
     @Test
     void hudHidesElementsMountedToEntities() {
         assertTrue(SurfaceStyle.hud().hideMounted());
-        assertTrue(SurfaceStyle.hud().withHovered("x").withAudio(SurfaceStyle.Audio.NONE).withLod(0xFF000000, 1.0).hideMounted(),
+        assertTrue(SurfaceStyle.hud().withAudio(SurfaceStyle.Audio.NONE).withLod(0xFF000000, 1.0).hideMounted(),
                 "1 項目ずつ変えても除くかどうかは保つ");
     }
 
@@ -35,23 +30,22 @@ class SurfaceStyleTest {
     }
 
     @Test
-    void mountedElementsAreFoundInTheSceneByTheirMark() {
-        try (var backend = new io.github.bulixengine.core.paint.software.SoftwareRenderBackend(200, 100, 1f)) {
-            String html = "<div id=a data-mount-entity=1>a</div><div id=b>b</div><div id=c data-mount-entity=2>c</div>";
-            try (StandaloneHost v = new StandaloneHost(html, 200, 100, FontResolver.FALLBACK)) {
-                v.frame(1000, backend, true);
-                var f = v.ui().renderFrame(null, null, 1000);
-                int a = ((HtmlNode) v.document().getElementById("a")).nodeId(), c = ((HtmlNode) v.document().getElementById("c")).nodeId();
-                ExcludedNodes found = SessionFrame.mountedIn(f, null);
-                assertEquals(ExcludedNodes.of(a, c), found);
-                var previous = new SessionFrame(f, 200, 100, "", null, false, ExcludedNodes.of(a));
-                assertEquals(ExcludedNodes.of(a), SessionFrame.mountedIn(v.ui().renderFrame(null, null, 1016), previous),
-                        "同じシーンなら前の値を使い回す（層を見直さない）");
-            }
-            try (StandaloneHost v = new StandaloneHost("<div>x</div>", 200, 100, FontResolver.FALLBACK)) {
-                v.frame(1000, backend, true);
-                assertNull(SessionFrame.mountedIn(v.ui().renderFrame(null, null, 1000), null), "印のついた要素が無ければ除かない");
-            }
+    void mountedElementsAreFoundByTheirMark() {
+        // M6f-7C: 印のついた要素（data-mount-entity）は、要素が出入りしたときだけ論理の側で集めてハンドルにする（描くときは引くだけ）
+        String id = "surface_style_mounts";
+        try {
+            com.nishiyu.enderframelib.client.SessionContext s = com.nishiyu.enderframelib.client.ClientWebManager.getOrCreateSession(id);
+            s.loadLocalHtml("<div id=a data-mount-entity=1>a</div><div id=b>b</div><div id=c data-mount-entity=2>c</div>", 200, 100);
+            var f = com.nishiyu.enderframelib.client.SessionTesting.step(s);
+            var a = s.answer(() -> s.view().elements().handle(s.element("a")), () -> null);
+            var c = s.answer(() -> s.view().elements().handle(s.element("c")), () -> null);
+            assertEquals(java.util.List.of(a, c), f.mounted());
+            var again = com.nishiyu.enderframelib.client.SessionTesting.step(s);
+            assertSame(f.mounted(), again.mounted(), "出入りが無ければ前の値を使い回す");
+            s.onLogic(() -> s.element("c").remove());
+            assertEquals(java.util.List.of(a), com.nishiyu.enderframelib.client.SessionTesting.step(s).mounted(), "外した要素は除かない");
+        } finally {
+            com.nishiyu.enderframelib.client.ClientWebManager.clearSession(id);
         }
     }
 }

@@ -1,8 +1,7 @@
 package com.nishiyu.enderframelib.client.gui;
 
-import io.github.bulixengine.core.paint.scene.SceneHit;
+import io.github.bulixengine.web.Element;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -39,17 +38,23 @@ public class WebDragDropController {
         pose.popPose();
     }
 
-    public void handleRelease(String sessionId, double webX, double webY, DropCallback onWebDrop) {
+    /**
+     * 画面の上で離した（Minecraft のスレッド）: 描いたフレームで点の下の要素を引き、論理の側でその要素の id と {@code ondrop} の動作名を
+     * 読んで {@code onWebDrop} へ渡す（自分の上へ落としたなら渡さない）。
+     */
+    public void handleRelease(SessionContext session, double webX, double webY, DropCallback onWebDrop) {
         if (!isDragging()) return;
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        SceneHit hit = session != null ? session.view().hitTest(webX, webY) : null;
-        if (hit != null) {
-            String targetBaseId = hit.baseId();
-            String dropAction = hit.layer().values().attr("ondrop", "");
-            if (!targetBaseId.equals(draggingElementId) && onWebDrop != null) {
-                onWebDrop.onDrop(draggingElementId, targetBaseId, dropAction);
-            }
-        }
+        String dragged = draggingElementId;
         clear();
+        if (session == null || onWebDrop == null) return;
+        var hit = session.input().hitAt(webX, webY).orElse(null);
+        if (hit == null) return;
+        session.onLogic(() -> {
+            Element target = session.view().elements().resolve(hit.element()).orElse(null);
+            while (target != null && target.getId().isEmpty()) target = target.getParentElement(); // id を持つ最も近い要素
+            if (target == null || target.getId().equals(dragged)) return;
+            String action = target.getAttribute("ondrop");
+            onWebDrop.onDrop(dragged, target.getId(), action != null ? action : "");
+        });
     }
 }

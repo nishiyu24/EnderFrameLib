@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.client.gui;
 
-import io.github.bulixengine.core.paint.model.*;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -159,10 +158,20 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
     }
 
     /** 読み込み済みの文書があれば大きさだけを変えて true。無ければ false（通常の読み込みに任せる）。 */
-    /** セッションのビューに論理のスレッドで当たる（セッションが無ければ何もしない。M3f-9b）。 */
-    protected void onView(java.util.function.Consumer<io.github.bulixengine.common.EngineView> task) {
+    /** セッションのビューの窓（公開の DOM）に論理の側で当たる（セッションが無ければ何もしない）。 */
+    protected void onView(java.util.function.Consumer<io.github.bulixengine.web.Window> task) {
         SessionContext session = ClientWebManager.getSession(this.sessionId);
-        if (session != null) session.onLogic(() -> task.accept(session.view()));
+        if (session != null) session.onLogic(() -> task.accept(session.view().window()));
+    }
+
+    /** 要素 {@code id} の外形（{@code getBoundingClientRect}。論理の側で読む。無い・すぐ答えられなければ null）。 */
+    protected io.github.bulixengine.web.DOMRect elementBounds(String id) {
+        SessionContext session = ClientWebManager.getSession(this.sessionId);
+        if (session == null) return null;
+        return session.answer(() -> {
+            var el = session.element(id);
+            return el != null ? el.getBoundingClientRect() : null;
+        }, () -> null);
     }
 
     /** セッションが確定したフレーム（描画の側・Minecraft のスレッドが読む。セッションが無ければ null。M3f-9b）。 */
@@ -233,7 +242,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
     }
 
     protected void onInputChanged(String elementId, String newText) {}
-    protected void onWebAction(String action, io.github.bulixengine.core.paint.scene.SceneHit clickedElement, int mouseButton) {}
+    protected void onWebAction(String action, io.github.bulixengine.host.ElementHandle clickedElement, int mouseButton) {}
     protected void onWebInputChanged(String elementId, String newText) {}
     protected void onWebInputSubmitted(String elementId, String text) {}
     protected void onWebDrop(String draggedId, String dropTargetId, String dropAction) {}
@@ -293,7 +302,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
             int logicH = (int) Math.ceil(virtualHeight / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
 
             SurfaceRenderer.draw(sessionId, logicW, logicH,
-                    SurfaceStyle.gui(true).withHovered(hoveredId), poseStack, bufferSource);
+                    SurfaceStyle.gui(true), poseStack, bufferSource);
             bufferSource.endBatch();
 
             this.uiSupport.renderOverlays(guiGraphics, this.font, (int) webX, (int) webY, virtualWidth, virtualHeight, devToolsEnabled);

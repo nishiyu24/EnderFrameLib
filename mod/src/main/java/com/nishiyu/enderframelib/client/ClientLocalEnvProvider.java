@@ -29,7 +29,10 @@ public class ClientLocalEnvProvider {
 
 
     static {
-        LocalEnvironment.useBaseSource(ClientLocalEnvProvider::captureMinecraftEnv);
+        // 値を写すのは Minecraft のスレッド（全体の文脈）。この型を最初に触るのがセッションの論理のスレッド（ビューの文脈の中）でも、
+        // 取り出し口は全体の文脈へ入れる（M6f-7C で最初に触るスレッドが替わり、ビューの文脈へ入ってゲームの値が写らなかった）
+        io.github.bulixengine.core.EngineContext.runWith(io.github.bulixengine.core.EngineContext.global(),
+                () -> LocalEnvironment.useBaseSource(ClientLocalEnvProvider::captureMinecraftEnv));
         io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withI18nResolver(ClientLocalEnvProvider::translateKey));
         io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withI18nFormatter(ClientLocalEnvProvider::translateKey));
     }
@@ -62,11 +65,15 @@ public class ClientLocalEnvProvider {
      * @param supplier 変数の現在値を返すサプライヤ。null の場合は登録を無視する
      */
     public static void registerCustomVariable(String key, Supplier<String> supplier) {
-        LocalEnvironment.registerCustomVariable(key, supplier);
+        io.github.bulixengine.core.EngineContext.runWith(io.github.bulixengine.core.EngineContext.global(),
+                () -> LocalEnvironment.registerCustomVariable(key, supplier)); // 全体の文脈へ（呼ぶスレッドに依らない）
     }
 
+    /** 今のテンプレート変数の値（全体の文脈の取り出し口から。Minecraft のスレッドで呼ぶ）。 */
     public static Map<String, String> captureCurrentEnv() {
-        return LocalEnvironment.capture();
+        @SuppressWarnings("unchecked") Map<String, String>[] out = new Map[1];
+        io.github.bulixengine.core.EngineContext.runWith(io.github.bulixengine.core.EngineContext.global(), () -> out[0] = LocalEnvironment.capture());
+        return out[0];
     }
 
     /** Minecraft のクライアント状態から基本の変数を集める。Minecraft が無ければ null（既定値が使われる）。 */
@@ -144,7 +151,7 @@ public class ClientLocalEnvProvider {
     public static void tickSessionLocalVariables(SessionContext session, HtmlNode root) {
         Map<String, String> currentEnv = session.env();
         if (root == null || currentEnv == null) return;
-        long now = System.currentTimeMillis();
+        long now = session.nowMs(); // ゲームの時刻（wantsEnv と同じ時計。M6f-7C）
         if (now - session.envLastUpdate() < ENV_INTERVAL_MS) return;
         session.setEnvLastUpdate(now);
         HtmlNode templateRoot = root, virtualRoot = root;
@@ -173,7 +180,7 @@ public class ClientLocalEnvProvider {
 
         session.setEnvApplied(currentEnv);
         if (Bindings.applyLocalVariables(templateRoot, virtualRoot, currentEnv)) {
-            session.view().requestRender();
+            session.view().requestFrame();
         }
     }
 }
