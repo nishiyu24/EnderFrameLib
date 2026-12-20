@@ -179,7 +179,7 @@ public final class SessionContext {
     public void commit() {
         var f = view.commitFrame(null, null, view.nowMs());
         var o = overlay.build(this); // ゴーストの品物・キャレット・一覧の重ね描き（M9-3B ②）
-        frame = new SessionFrame(f, view.rootW(), view.rootH(), input.hoveredId(), o.ops(), o.editing());
+        frame = new SessionFrame(f, view.rootW(), view.rootH(), input.hoveredId(), o.ops(), o.editing(), SessionFrame.mountedIn(f, frame));
     }
 
     public String sessionId() {

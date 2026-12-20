@@ -275,7 +275,7 @@ public final class MinecraftHostSurface {
         if (committed == null || hovered == null || hovered.isEmpty()) return;
         io.github.bulixengine.core.paint.scene.SceneLocation loc = committed.locate(hovered); // 確定したフレームのシーンから（M3f-9b）
         if (loc == null) return;
-        if (f.exclude() != null && f.scene() != null && f.exclude().nodesIn(f.scene().scene()).contains(loc.nodeId())) return;
+        if (f.exclude() != null && f.scene() != null && f.exclude().contains(loc.nodeId())) return;
         String text = SurfaceTooltip.textOf(loc);
         if (text == null || text.isEmpty()) return;
         net.minecraft.client.gui.Font font = WebFontManager.getDefaultFont();

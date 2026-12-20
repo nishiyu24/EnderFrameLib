@@ -59,7 +59,7 @@ core.media.os.OsVideoSource | 1 | M6f-7 | platform の OS のデコーダ（公�
 core.net.HttpPolicy | 1 | M6f-7 | host の資源の取得の方針（許可の判定・上限）。MOD の通信は MOD に | MediaRedirectTest
 core.net.MediaUrls | 4 | M6f-7 | extension の資源の解決口（スキームの登録）。M6f-5B で資源の解決口 ctx.resources().register(scheme, …) を用意した（MOD の画面が View になる M6f-7 で移す） | YtDlpResolverTest
 core.net.SafeHttpClient | 3 | M6f-7 | host の資源の取得（安全な HTTP）。MOD 固有の通信は MOD 側へ | YtDlpProvisionerTest
-core.paint.ExcludedNodes | 1 | M6f-7 | host のフレーム単位の表示対象の指定 | SurfaceStyleTest
+core.paint.ExcludedNodes | 1 | M6f-7 | host の view.render(frame, drawTimeMs, hidden)（描かない要素のハンドルの集まり。M6f-7B で用意した。HUD がエンティティの上に描く要素を集める SessionFrame#mountedIn を 7C で論理の側の querySelectorAll とハンドルへ移す） | SurfaceStyleTest
 core.paint.ItemFonts | 1 | M6f-7 | extension の資源（書体の登録）。書体はビューの ViewFont（M6f-2）と文書の @font-face で渡す（MOD の画面が View になる M6f-7 で移す） | WebFontManagerFamilyTest
 core.paint.OverlayOps | 1 | M6f-7 | host のフレーム単位の重ね描き | SessionOverlayTest
 core.paint.PreparedFrame | 2 | M6f-7 | host の view.render(frame, drawTimeMs) と view.frames().drawn()（描き直した範囲は FrameSnapshot#damage）。公開の口は M6f-4A で用意した（MOD の画面は EngineView のセッションを描くので、セッションを View へ移す M6f-7 で内部の型を手放す） | MinecraftHostSurfaceTest

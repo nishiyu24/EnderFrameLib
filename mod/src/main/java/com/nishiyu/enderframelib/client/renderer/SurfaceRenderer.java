@@ -57,7 +57,7 @@ public final class SurfaceRenderer {
         // 描くのは論理の側が確定したフレームだけ（M3f-9b）。除く節は面ごとに、描く時刻はビューの時刻（錨の補間は論理の側がビューの時刻で
         // 始める。M3d-5）で入れる
         long now = session.view().nowMs();
-        RenderFrame frame = committed.frame().withExclude(style.exclude()).at(now);
+        RenderFrame frame = committed.frame().withExclude(style.hideMounted() ? committed.mounted() : null).at(now);
         boolean drawn = paint(sessionId, frame, widthBlocks, heightBlocks, style, poseStack, buffer);
         if (drawn) session.noteDrawn(committed, now); // 描いた時刻の変形で当てる（M9-4 ⑥。決定 DN）
         return drawn;

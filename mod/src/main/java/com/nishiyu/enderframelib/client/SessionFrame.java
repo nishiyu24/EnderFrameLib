@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import io.github.bulixengine.core.paint.ExcludedNodes;
 import io.github.bulixengine.core.paint.RenderFrame;
 import io.github.bulixengine.core.paint.scene.DrawOps;
 import io.github.bulixengine.core.paint.scene.SceneLocation;
@@ -16,8 +17,27 @@ import io.github.bulixengine.core.paint.scene.SceneQuery;
  * @param overlay シーンの外の重ね描き（要素の {@code data-ghost-item} の品物、{@link SessionOverlay}、その上に編集中の欄のキャレット・
  *                選択と開いている {@code <select>} の一覧。無ければ {@link DrawOps#EMPTY}）
  * @param editing 欄を編集中か一覧が開いている（キーと文字を画面が消費するかの答え。重ね描きにキャレットか一覧がある）
+ * @param mounted エンティティの上に描く要素（{@code data-mount-entity}）の節。HUD はこれを描かない（無ければ null）
  */
-public record SessionFrame(RenderFrame frame, int rootW, int rootH, String hoveredId, DrawOps overlay, boolean editing) {
+public record SessionFrame(RenderFrame frame, int rootW, int rootH, String hoveredId, DrawOps overlay, boolean editing,
+                           ExcludedNodes mounted) {
+
+    /** エンティティの上に描く要素の印の属性。 */
+    public static final String MOUNT_ATTRIBUTE = "data-mount-entity";
+
+    /**
+     * シーン {@code f} で {@link #MOUNT_ATTRIBUTE} を持つ要素の節（シーンの層の DOM の写しで読む。無ければ null）。前に確定したフレーム
+     * {@code previous} と同じシーンなら、その値をそのまま使う（層を見直すのはシーンが変わったときだけ。描くフレームごとに文書の大きさの仕事をしない）。
+     */
+    public static ExcludedNodes mountedIn(RenderFrame f, SessionFrame previous) {
+        if (f.scene() == null) return null;
+        if (previous != null && previous.frame().scene() != null && previous.frame().scene().scene().root == f.scene().scene().root) {
+            return previous.mounted();
+        }
+        it.unimi.dsi.fastutil.ints.IntArrayList ids = new it.unimi.dsi.fastutil.ints.IntArrayList();
+        for (var layer : f.scene().scene().nodeLayers()) if (layer.values().has(MOUNT_ATTRIBUTE)) ids.add(layer.nodeId);
+        return ExcludedNodes.of(ids.toIntArray());
+    }
 
     /** 描くシーンがあるか。 */
     public boolean hasScene() {
