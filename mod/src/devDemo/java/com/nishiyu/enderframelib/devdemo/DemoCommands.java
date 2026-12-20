@@ -80,8 +80,9 @@ public final class DemoCommands {
         session.post(() -> { // 文書を読むのはセッションの論理のスレッド
             session.loadLocalHtml(html, BlocksApp.WIDTH, BlocksApp.HEIGHT);
             session.sync().setServerManaged(false);
-            BlocksApp.wire(session.dom().getDefaultView());
         });
+        // 読み込みはビューの列に積まれて後で文書が替わるので、つなぐのは次の仕事（同じ仕事でつなぐと前の文書を見る）
+        session.post(() -> BlocksApp.wire(session.dom().getDefaultView()));
         c.getSource().sendSuccess(() -> Component.literal("面（" + master.getScreenWidth() + "×" + master.getScreenHeight()
                 + " ブロック）にブロックの見本を読み込んだ。照準で当てて押したまま視点を動かすとドラッグになる"), false);
         return 1;
