@@ -4,14 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
-import io.github.bulixengine.core.media.os.NativeCall;
+import io.github.bulixengine.platform.media.NativeCall;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 /**
  * MOD の JNA 版の {@link NativeCall}（OS のデコーダを呼ぶ口）の契約: 開けないライブラリ・無い関数は 0、同じライブラリは同じ番号、
- * 確保した領域の読み書き、署名の文字どおりの呼び出し。M6f-1 の台帳で {@code core.media.os.NativeCall} は platform の装置の契約へ移す
+ * 確保した領域の読み書き、署名の文字どおりの呼び出し。M6f-1 の台帳で {@code platform.media.NativeCall} は platform の装置の契約へ移す
  * （M6f-7）ので、そのときこの試験で移した口を確かめる。
  */
 class JnaNativeCallTest {

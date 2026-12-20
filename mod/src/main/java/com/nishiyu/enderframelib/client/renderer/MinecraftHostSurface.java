@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client.renderer;
 
-import io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl;
+import io.github.bulixengine.lwjgl.LwjglGl;
 
 import com.nishiyu.enderframelib.client.McFontResolver;
 
@@ -20,7 +20,8 @@ import io.github.bulixengine.core.paint.PreparedFrame;
 import io.github.bulixengine.core.paint.RenderFrame;
 import io.github.bulixengine.core.diag.PipelineStage;
 import com.nishiyu.enderframelib.client.InGameProfiler;
-import io.github.bulixengine.core.paint.gl.GlRenderBackend;
+import io.github.bulixengine.core.paint.gpu.GpuBackends;
+import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -35,7 +36,7 @@ import java.util.Map;
 import com.nishiyu.enderframelib.client.WebFontManager;
 
 /**
- * Minecraft の中の面を描く唯一の描画: Minecraft に依存しない描画コア（{@link GlRenderBackend}）で面を描き、
+ * Minecraft の中の面を描く唯一の描画: Minecraft に依存しない描画コア（{@link GpuRenderBackend}）で面を描き、
  * 結果のテクスチャを 1 枚の板として貼る（M3a で MOD の旧レンダラと既定の切り替え・フォールバックを撤去した）。
  *
  * <p>コアのバックエンドは Minecraft の GL コンテキストとテクスチャを共有する見えないコンテキストで動く
@@ -84,7 +85,7 @@ public final class MinecraftHostSurface {
      * 書体の世代を、面ごとの欄にまとめた。計画書 §1.16 の外れ 9）。描画スレッドだけが触る。
      */
     private static final class Surface {
-        final GlRenderBackend backend;
+        final GpuRenderBackend backend;
         /** 最後に使った時刻（{@code Util.getMillis}。閉じる順を決める）。 */
         long lastUsed;
         /** 最後に描き直した時刻（{@link #WORLD_FRAME_MS} の間引き用。まだ描いていなければ {@link #NEVER}）。 */
@@ -98,7 +99,7 @@ public final class MinecraftHostSurface {
          */
         int fontGeneration = Integer.MIN_VALUE;
 
-        Surface(GlRenderBackend backend, long now) {
+        Surface(GpuRenderBackend backend, long now) {
             this.backend = backend;
             this.lastUsed = now;
         }
@@ -118,7 +119,7 @@ public final class MinecraftHostSurface {
 
     /**
      * 面の再描画を飛ばせるか。既定は有効（描き直す範囲が空ならテクスチャを使い回す。判定はコアの描画器の
-     * 準備 {@link GlRenderBackend#prepare}: 前のフレームとのシーンの違い・補間・外の事情・重ね描き。M3b-4b-4b・4c-2a）。
+     * 準備 {@link GpuRenderBackend#prepare}: 前のフレームとのシーンの違い・補間・外の事情・重ね描き。M3b-4b-4b・4c-2a）。
      * 切り分け用に {@code -Denderframe.core.noskip=true} で止められる。
      */
     private static final boolean SKIP_STATIC = !Boolean.getBoolean("enderframe.core.noskip");
@@ -145,16 +146,16 @@ public final class MinecraftHostSurface {
             float wanted = pass.screenSpaceText() ? Math.max(1f, devicePixelRatio(pass)) : worldDensity(pass, session, w, h);
             float dpr = Math.min(wanted, (float) MAX_TEXTURE_SIDE / Math.max(w, h));
             Surface surface = surfaceFor(new Key(session, w, h, Math.round(dpr * 1000)), w, h, dpr);
-            GlRenderBackend backend = surface.backend;
+            GpuRenderBackend backend = surface.backend;
             backend.fonts(McFontResolver.INSTANCE);
             MinecraftMediaBridge.INSTANCE.begin(pass);
-            backend.images(MinecraftMediaBridge.INSTANCE);
-            backend.hostTextures(MinecraftHostTextures.INSTANCE);
+            backend.resources().images(MinecraftMediaBridge.INSTANCE);
+            backend.resources().hostTextures(MinecraftHostTextures.INSTANCE);
             // 計測が有効なら GPU のタイマークエリも張る（面ごとに 1 度。無効の間は GL を呼ばない）
             if (InGameProfiler.PROFILER.enabled() && !surface.gpuTimed) {
                 surface.gpuTimed = true;
                 backend.profiler(InGameProfiler.PROFILER);
-                backend.enableGpuTiming();
+                backend.surface().enableGpuTiming();
             }
             // ゴーストの品物・キャレット・一覧はシーンの外の重ね描き（論理の側が確定のときに組む）
             com.nishiyu.enderframelib.client.SessionContext owner = ClientWebManager.getSession(session);
@@ -252,12 +253,12 @@ public final class MinecraftHostSurface {
      * Minecraft が描く中身を用意してから、準備したフレームをコアで描く。動く中身（エンティティ・
      * {@code <mc-scene>}）は画像・場面の項目で、描画器が外の事情で変わる項目として毎フレーム描き直す。
      */
-    private static void render(GlRenderBackend backend, PreparedFrame prepared, PaintRequest pass, String session, float dpr) {
+    private static void render(GpuRenderBackend backend, PreparedFrame prepared, PaintRequest pass, String session, float dpr) {
         long tRender = InGameProfiler.PROFILER.begin(PipelineStage.SURFACE_CORE_RENDER);
         long fence = 0L;
         try {
             fence = MinecraftHostTextures.INSTANCE.prepare(prepared, session, dpr, !pass.screenSpaceText());
-            if (fence != 0L) backend.waitForHost(fence);
+            if (fence != 0L) backend.surface().waitForHost(fence);
             backend.render(prepared);
         } finally {
             if (fence != 0L) GL32.glDeleteSync(fence);
@@ -294,7 +295,7 @@ public final class MinecraftHostSurface {
         // 同じセッションの大きさが変わった描画器は使わないので閉じる。細かさ（dpr）だけ違うものは、また使うので残す
         dropStaleSizes(key);
         long window = Minecraft.getInstance().getWindow().getWindow();
-        s = new Surface(LwjglGl.sharedWith(window, w, h, dpr), now);
+        s = new Surface(GpuBackends.renderer(LwjglGl.sharedWith(window, Math.max(1, Math.round(w * dpr)), Math.max(1, Math.round(h * dpr))), w, h, dpr), now);
         BACKENDS.put(key, s);
         for (Key old : evictions(BACKENDS.keySet(), k -> {
             Surface o = BACKENDS.get(k);
@@ -378,10 +379,10 @@ public final class MinecraftHostSurface {
 
     /** 共有テクスチャ（事前乗算・行は上から）を、面の左上を原点とする {@code w × h} の板に貼る。 */
     private static void drawTexture(Surface surface, Matrix4f pose, int w, int h, boolean world) {
-        GlRenderBackend backend = surface.backend;
+        GpuRenderBackend backend = surface.backend;
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         backend.waitForRender(); // CPU を止めず、GPU 側で描画完了を待つ
-        int tex = backend.colorTexture();
+        int tex = (int) backend.colorTexture();
         if (world && MIPMAPS) useMipmaps(surface, tex);
         RenderSystem.setShaderTexture(0, tex);
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
@@ -406,7 +407,7 @@ public final class MinecraftHostSurface {
     /**
      * ワールドで貼るテクスチャを、ミップマップと線形補間で読むようにする。描画器のテクスチャは最近傍で読む設定のまま作られるので、
      * 遠く・斜めから見て縮んで映ると画素が間引かれ、細い字がつぶれていた。描き直した後の最初の 1 回だけミップマップを作り直す
-     * （待ちは {@link GlRenderBackend#waitForRender} が GPU 側で済ませている）。
+     * （待ちは {@link GpuRenderBackend#waitForRender} が GPU 側で済ませている）。
      */
     private static void useMipmaps(Surface surface, int tex) {
         com.mojang.blaze3d.platform.GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);

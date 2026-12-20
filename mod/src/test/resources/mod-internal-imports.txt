@@ -51,11 +51,10 @@ core.layout.LayoutTaskPool | 1 | M6f-7 | host の BulixEngine.builder().workerTh
 core.layout.model.IntrinsicSizeResolver | 1 | M6f-7 | extension の intrinsicSize（置換要素の固有の寸法）。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | VideoSizePublishThreadTest
 core.layout.model.LayoutMetrics | 3 | M6f-7 | inspect（断片）と FrameSnapshot#bounds・View の大きさと DPR（M6f-4C で口を用意した） | WebControlInteractionTest
 core.media.MediaControls | 2 | M6f-7 | extension の動画の復号の口（BulixEngine.builder の復号器）と web の HTMLMediaElement（M6f-3A で済み）。MOD は OS の復号器と OpenAL を差し込む。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | VideoSizePublishThreadTest
-core.media.UnsupportedVideoException | 1 | M6f-7 | platform の動画の復号の契約（旧 api.spi.VideoDecoder の後継） | OsVideoDecoderTest
+core.media.UnsupportedVideoException | 1 | M6f-7 | platform の動画の復号の契約（M6f-7A で api.spi から移した platform.media.VideoDecoder の後継） | OsVideoDecoderTest
 core.media.VideoFeed | 1 | M6f-7 | platform の動画の復号の契約 | OsVideoDecoderTest
 core.media.VideoPlayer | 2 | M6f-7 | extension の動画の復号の口（BulixEngine.builder の復号器）と web の HTMLMediaElement（M6f-3A で済み）。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | VideoSizePublishThreadTest
 core.media.VideoSource | 2 | M6f-7 | platform の動画の復号の契約 | VideoSizePublishThreadTest
-core.media.os.NativeCall | 1 | M6f-7 | platform の OS の関数を呼ぶ口（装置の実装者向けの契約） | JnaNativeCallTest
 core.media.os.OsVideoSource | 1 | M6f-7 | platform の OS のデコーダ（公式の装置の実装） | OsVideoDecoderTest
 core.net.HttpPolicy | 1 | M6f-7 | host の資源の取得の方針（許可の判定・上限）。MOD の通信は MOD に | MediaRedirectTest
 core.net.MediaUrls | 4 | M6f-7 | extension の資源の解決口（スキームの登録）。M6f-5B で資源の解決口 ctx.resources().register(scheme, …) を用意した（MOD の画面が View になる M6f-7 で移す） | YtDlpResolverTest
@@ -65,8 +64,8 @@ core.paint.ItemFonts | 1 | M6f-7 | extension の資源（書体の登録）。�
 core.paint.OverlayOps | 1 | M6f-7 | host のフレーム単位の重ね描き | SessionOverlayTest
 core.paint.PreparedFrame | 2 | M6f-7 | host の view.render(frame, drawTimeMs) と view.frames().drawn()（描き直した範囲は FrameSnapshot#damage）。公開の口は M6f-4A で用意した（MOD の画面は EngineView のセッションを描くので、セッションを View へ移す M6f-7 で内部の型を手放す） | MinecraftHostSurfaceTest
 core.paint.RenderFrame | 5 | M6f-7 | host の view.stepLogic(nowMs)・view.render(frame, drawTimeMs) と view.frames()。公開の口は M6f-4A で用意した（MOD の画面は EngineView のセッションを描くので、セッションを View へ移す M6f-7 で内部の型を手放す） | ClientFrameBoundaryTest
-core.paint.gl.GlRenderBackend | 1 | M6f-7 | platform の GL の装置の契約（ホストが渡した装置を破棄しない） | MinecraftHostSurfaceEvictionTest
-core.paint.gl.lwjgl.LwjglGl | 1 | M6f-7 | platform の GL の実装（bulix-lwjgl の公開の入口） | MinecraftHostSurfaceEvictionTest
+core.paint.gpu.GpuBackends | 1 | M6f-7 | platform の GPU の契約（M6f-7A で開いた。描画器はエンジンが面の上に作り、MOD は lwjgl の LwjglGl#sharedWith でゲームの GL の文脈と共有する面を渡す。ホストが渡した装置を破棄しない）。MOD の画面が View になる段で View.Builder#hostDevice へ移す | MinecraftHostSurfaceEvictionTest
+core.paint.gpu.GpuRenderBackend | 1 | M6f-7 | platform の GPU の契約（旧 GlRenderBackend。M6f-7A で GL・Vulkan の描画器の包みを消した）。MOD の画面が View になる段で View の出力〈TextureHandle〉へ移す | MinecraftHostSurfaceEvictionTest
 core.paint.model.* | 6 | M6f-7 | extension の HostDrawSlot（描画内容の提供。PaintItem は渡さない）。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | WebSceneContextAttributesTest
 core.paint.model.CanvasContent | 1 | M6f-7 | extension の HostDrawSlot（2D の描画命令）。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | MinecraftHostSurfaceTest
 core.paint.model.ElementType | 3 | M6f-7 | extension の要素の定義（define）と web の型の判定。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | MinecraftHostSurfaceTest

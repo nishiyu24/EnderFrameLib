@@ -1,4 +1,5 @@
 package com.nishiyu.enderframelib.client;
+import io.github.bulixengine.platform.window.Clipboard;
 
 import io.github.bulixengine.common.TextEditing;
 import io.github.bulixengine.common.UiInput;
@@ -72,7 +73,7 @@ public final class SessionInput extends UiInput {
      * Minecraft のクリップボード（ゲームの外・起動前は空として扱う）。編集は論理のスレッドで動くが、クリップボードは GLFW なので Minecraft の
      * スレッドで読み書きする（M3f-9b。貼り付けは答えを待つ）。
      */
-    private static final TextEditing.Clipboard MINECRAFT_CLIPBOARD = new TextEditing.Clipboard() {
+    private static final Clipboard MINECRAFT_CLIPBOARD = new Clipboard() {
         @Override
         public String get() {
             return ClientLogicThreads.fromGame(() -> net.minecraft.client.Minecraft.getInstance().keyboardHandler.getClipboard(), "");

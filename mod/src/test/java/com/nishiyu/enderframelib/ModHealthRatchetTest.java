@@ -176,13 +176,13 @@ class ModHealthRatchetTest {
         assertEquals(List.of(), bad, "MOD がホストの規則を破った");
     }
 
-    /** core.paint.gl を import する MOD のファイル（M3a で MOD の描画をこれ 1 本にした）。 */
+    /** GL の実装（{@code gl}・{@code lwjgl}。M6f-7A で {@code core.paint.gl} から移した）を参照する MOD のファイル（M3a で MOD の描画をこれ 1 本にした）。 */
     @Test
     void glPackageIsImportedOnlyByTheHostSurface() throws IOException {
-        Pattern gl = Pattern.compile("io[.]github[.]bulixengine[.]core[.]paint[.]gl[.]");
+        Pattern gl = Pattern.compile("io[.]github[.]bulixengine[.](gl|lwjgl)[.]");
         Set<String> found = new TreeSet<>();
         for (Path f : RatchetSupport.javaFiles(MOD_TREE)) if (gl.matcher(Files.readString(f)).find()) found.add(RatchetSupport.rel(MOD_TREE, f));
-        assertEquals(Set.of("client/renderer/MinecraftHostSurface.java"), found, "core.paint.gl を参照する MOD のファイルが一覧と違う（増やさない）");
+        assertEquals(Set.of("client/renderer/MinecraftHostSurface.java"), found, "GL の実装を参照する MOD のファイルが一覧と違う（増やさない）");
     }
 
     /** 種類ごとの分岐は ElementType の分類メソッドを使う（:core の ElementTypeClassificationTest と同じ名前）。 */

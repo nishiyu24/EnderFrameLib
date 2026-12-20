@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client.media;
 
-import io.github.bulixengine.core.media.os.NativeCall;
+import io.github.bulixengine.platform.media.NativeCall;
 
 import com.sun.jna.Function;
 import com.sun.jna.Native;
