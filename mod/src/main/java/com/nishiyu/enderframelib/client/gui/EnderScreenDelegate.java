@@ -21,7 +21,6 @@ import io.github.bulixengine.common.TextEditController;
 import com.nishiyu.enderframelib.client.ReactiveStateStore;
 import com.nishiyu.enderframelib.client.WebSceneContext;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.scene3d.Scene3DTags;
 import io.github.bulixengine.core.text.model.TextSelection;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;

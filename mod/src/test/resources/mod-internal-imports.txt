@@ -1,9 +1,9 @@
 # MOD が使う :core の内部の型と移行先（ModHealthRatchetTest#internalEngineTypesOnlyShrink。計画書 M6a-2・決定 DL・PUBLIC_API_DESIGN の M6f-1）
 # 形式: 型（io.github.bulixengine. を除く。パッケージの * も 1 行）| 使う MOD のファイル数 | 段 | 移行先（削除なら「削除: 理由」） | 利用例の試験
 # 表に無い型を使い始めたら落ちる。使うファイルが減ったら下げ、使わなくなったら外す（-Dratchet.update=true で数を書き直す。段・移行先・試験は残る）。
-# 段は M6f-5C〜7（M6f-2・M6f-3A・M6f-4A・M6f-4B・M6f-4C・M6f-5A・M6f-5B は済んだ。M6f-5B の行〈資源の解決・解析の前の変換・書体〉は公開の口を用意し、MOD の画面が View になる M6f-7 へ移した。Markdown は公開の DocumentTransform.markdown() に替えた。M6f-5 は 5A〈拡張の登録と寿命〉・5B〈独自構文と資源の解決〉・5C〈採寸と描画〉に分けた。M6f-5A の行〈ホストの値・利用者の層の CSS・振る舞い〉は公開の口を用意し、MOD の画面が View になる M6f-7 へ移した。M6f-3A の行は、動画の復号は M6f-5、サーバーのセッションの内部の木は M6f-7 へ移した。M6f-4A の行〈フレームの写し・当たり〉と M6f-4B の行〈画面の入力・編集の状態〉と M6f-4C の行〈要素の検査の重ね描き・段の時間〉は公開の口を用意し、MOD の画面が描き入力を渡すセッションを View へ移す M6f-7 へ移した〈MOD のセッションは View でないので Inspector.of(view) を使えない〉。その段で公開 API へ移すか MOD で要らなくする）。M6a-5（リポジトリの切り出し）の前に core.paint・core.dom の行を 0 にし、M6f-7 で全て 0 にする。
+# 段は M6f-6〜7（M6f-2・M6f-3A・M6f-4A・M6f-4B・M6f-4C・M6f-5A・M6f-5B・M6f-5C は済んだ。M6f-5C の行〈描画内容の提供・採寸・動画〉は公開の口を用意し、M6f-7 へ移した。mc-scene は公開の intrinsicSize で定義する。M6f-5B の行〈資源の解決・解析の前の変換・書体〉は公開の口を用意し、MOD の画面が View になる M6f-7 へ移した。Markdown は公開の DocumentTransform.markdown() に替えた。M6f-5 は 5A〈拡張の登録と寿命〉・5B〈独自構文と資源の解決〉・5C〈採寸と描画〉に分けた。M6f-5A の行〈ホストの値・利用者の層の CSS・振る舞い〉は公開の口を用意し、MOD の画面が View になる M6f-7 へ移した。M6f-3A の行は、動画の復号は M6f-5、サーバーのセッションの内部の木は M6f-7 へ移した。M6f-4A の行〈フレームの写し・当たり〉と M6f-4B の行〈画面の入力・編集の状態〉と M6f-4C の行〈要素の検査の重ね描き・段の時間〉は公開の口を用意し、MOD の画面が描き入力を渡すセッションを View へ移す M6f-7 へ移した〈MOD のセッションは View でないので Inspector.of(view) を使えない〉。その段で公開 API へ移すか MOD で要らなくする）。M6a-5（リポジトリの切り出し）の前に core.paint・core.dom の行を 0 にし、M6f-7 で全て 0 にする。
 # 利用例の試験は MOD の試験のクラスで、その型か、型を使う MOD のクラス（またはそのクラスを直に使う MOD のクラス）を名指す。移すときはこの試験で確かめる。
-common.CanvasSurface | 1 | M6f-5C | extension の描画内容（2D の描画命令を HostDrawSlot で渡す置換要素）。Canvas2DContext は拡張の renderer にする | Canvas2DContextTest
+common.CanvasSurface | 1 | M6f-7 | extension の描画内容（2D の描画命令を HostDrawSlot で渡す置換要素）。Canvas2DContext は拡張の renderer にする。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | Canvas2DContextTest
 common.Document | 9 | M6f-7 | host の View と web の Document（view.window().getDocument()）。MOD のサーバーのセッションが読み込んだ文書（WebSession#loadedDocument・作者 CSS）を持つ。M6f-3A で公開の口は web.Document にしたが、セッションを View へ移す M6f-7 で内部の型を手放す | ClientTemplateManagerTest
 common.DocumentLoader | 8 | M6f-7 | host の view.load(source, transform)（解析前の標準 HTML への変換）と extension の資源の解決口。M6f-5B で解析の前の変換 view.load(source, transform) と資源の解決口 ctx.resources() を用意した（MOD の画面が View になる M6f-7 で移す） | ClientTemplateManagerTest
 common.ElementInspector | 2 | M6f-7 | inspect の Inspector.of(view)（一致した規則・勝った宣言・箱。M6f-4C で口を用意した。F12 の重ね描きは MOD の画面の道具） | WebControlInteractionTest
@@ -34,10 +34,8 @@ core.dom.DeclarativeBindings | 1 | M6f-7 | extension の behaviors。振る舞�
 core.dom.InteractionState | 1 | M6f-7 | host の FocusInfo・EditState（木の差し替えの前後で保つ状態）。公開の口は M6f-4B で用意した（view.input()・FocusInfo・EditState・HitResult の対話の種別）。MOD の画面は EngineView のセッションへ入力を渡すので、セッションを View へ移す M6f-7 で内部の型を手放す | InteractionPipelineTest
 core.dom.TemplateDeps | 1 | M6f-6 | ui の computed（依存は引数で渡す） | ReactiveStateStoreTest
 core.dom.element.ControlKind | 2 | M6f-7 | host の view.input() の EditState（編集中の欄の種類）と描画済みの HitResult。web では HTMLInputElement#getType と instanceof（M6f-3A で済み）。MOD の画面の入力（キーボード・ポインター）が使う。公開の口は M6f-4B で用意した（view.input()・FocusInfo・EditState・HitResult の対話の種別）。MOD の画面は EngineView のセッションへ入力を渡すので、セッションを View へ移す M6f-7 で内部の型を手放す | WebControlInteractionTest
-core.dom.element.CustomElementPainter | 1 | M6f-5C | extension の intrinsicSize と renderer（mc-scene の場面の採寸と描画。M6f-5A の拡張の口にまだ無いので MOD が文脈へ直に置く） | McHostElementsTest
 core.dom.element.ElementDefinition | 3 | M6f-7 | host の描画済みの HitResult（当たった要素の種類）と EditState。web の HTML 要素の型（M6f-3A で済み）で instanceof。公開の口は M6f-4B で用意した（view.input()・FocusInfo・EditState・HitResult の対話の種別）。MOD の画面は EngineView のセッションへ入力を渡すので、セッションを View へ移す M6f-7 で内部の型を手放す | UiEventPipelineTest
 core.dom.element.ElementRole | 6 | M6f-7 | host の描画済みの HitResult（当たった要素の種類）と EditState。web の HTML 要素の型（M6f-3A で済み）で instanceof。公開の口は M6f-4B で用意した（view.input()・FocusInfo・EditState・HitResult の対話の種別）。MOD の画面は EngineView のセッションへ入力を渡すので、セッションを View へ移す M6f-7 で内部の型を手放す | UiEventPipelineTest
-core.dom.element.ReplacedKind | 1 | M6f-5C | extension の intrinsicSize と renderer（mc-scene の場面の採寸と描画） | McHostElementsTest
 core.dom.element.StandardElements | 2 | M6f-7 | host の描画済みの HitResult（当たった要素の種類）。web の HTML 要素の型（M6f-3A で済み）で instanceof。公開の口は M6f-4B で用意した（view.input()・FocusInfo・EditState・HitResult の対話の種別）。MOD の画面は EngineView のセッションへ入力を渡すので、セッションを View へ移す M6f-7 で内部の型を手放す | UiEventPipelineTest
 core.dom.node.DomUtils | 4 | M6f-7 | web の Node・Element の操作（M6f-3A で済み）。サーバーのセッションが内部の木を組む口で、セッションを View へ移す M6f-7 で消す | DomMutationRecordTest
 core.dom.node.EventForwardDeclaration | 3 | M6f-7 | extension の behaviors と CustomEvent（サーバーへ送るイベントの宣言）。振る舞いの口は M6f-5A で用意した（MOD の画面が View になる M6f-7 で移す） | ClientActionRoutingTest
@@ -50,12 +48,12 @@ core.dom.node.NodeType | 1 | M6f-7 | web の Node#getNodeType（M6f-3A で済み
 core.dom.node.Ownership | 5 | M6f-7 | host の View の文書の世代（M6f-2 の Window の世代。サーバーが持つ木を受ける側の寿命は MOD のセッションと M6f-7 で移す） | ServerOwnershipAndForwardingTest
 core.kernel.Clock | 3 | M6f-7 | host の時計（ビューごとに注入する単調な時計。View.Builder#manualTime）。MOD の取得の時刻は MOD の時計へ（OsVideoSource の口と一緒に M6f-7） | YtDlpProvisionerTest
 core.layout.LayoutTaskPool | 1 | M6f-7 | host の BulixEngine.builder().workerThreads（M6f-2 でエンジンが池を持つようにした。MOD のセッションをエンジンの上へ移す M6f-7 でプロセスの既定の池の設定ごと消す） | HeadlessClientStateSyncTest
-core.layout.model.IntrinsicSizeResolver | 1 | M6f-5C | extension の intrinsicSize（置換要素の固有の寸法） | VideoSizePublishThreadTest
+core.layout.model.IntrinsicSizeResolver | 1 | M6f-7 | extension の intrinsicSize（置換要素の固有の寸法）。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | VideoSizePublishThreadTest
 core.layout.model.LayoutMetrics | 3 | M6f-7 | inspect（断片）と FrameSnapshot#bounds・View の大きさと DPR（M6f-4C で口を用意した） | WebControlInteractionTest
-core.media.MediaControls | 2 | M6f-5C | extension の動画の復号の口（BulixEngine.builder の復号器）と web の HTMLMediaElement（M6f-3A で済み）。MOD は OS の復号器と OpenAL を差し込む | VideoSizePublishThreadTest
+core.media.MediaControls | 2 | M6f-7 | extension の動画の復号の口（BulixEngine.builder の復号器）と web の HTMLMediaElement（M6f-3A で済み）。MOD は OS の復号器と OpenAL を差し込む。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | VideoSizePublishThreadTest
 core.media.UnsupportedVideoException | 1 | M6f-7 | platform の動画の復号の契約（旧 api.spi.VideoDecoder の後継） | OsVideoDecoderTest
 core.media.VideoFeed | 1 | M6f-7 | platform の動画の復号の契約 | OsVideoDecoderTest
-core.media.VideoPlayer | 2 | M6f-5C | extension の動画の復号の口（BulixEngine.builder の復号器）と web の HTMLMediaElement（M6f-3A で済み） | VideoSizePublishThreadTest
+core.media.VideoPlayer | 2 | M6f-7 | extension の動画の復号の口（BulixEngine.builder の復号器）と web の HTMLMediaElement（M6f-3A で済み）。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | VideoSizePublishThreadTest
 core.media.VideoSource | 2 | M6f-7 | platform の動画の復号の契約 | VideoSizePublishThreadTest
 core.media.os.NativeCall | 1 | M6f-7 | platform の OS の関数を呼ぶ口（装置の実装者向けの契約） | JnaNativeCallTest
 core.media.os.OsVideoSource | 1 | M6f-7 | platform の OS のデコーダ（公式の装置の実装） | OsVideoDecoderTest
@@ -69,20 +67,20 @@ core.paint.PreparedFrame | 2 | M6f-7 | host の view.render(frame, drawTimeMs) �
 core.paint.RenderFrame | 5 | M6f-7 | host の view.stepLogic(nowMs)・view.render(frame, drawTimeMs) と view.frames()。公開の口は M6f-4A で用意した（MOD の画面は EngineView のセッションを描くので、セッションを View へ移す M6f-7 で内部の型を手放す） | ClientFrameBoundaryTest
 core.paint.gl.GlRenderBackend | 1 | M6f-7 | platform の GL の装置の契約（ホストが渡した装置を破棄しない） | MinecraftHostSurfaceEvictionTest
 core.paint.gl.lwjgl.LwjglGl | 1 | M6f-7 | platform の GL の実装（bulix-lwjgl の公開の入口） | MinecraftHostSurfaceEvictionTest
-core.paint.model.* | 6 | M6f-5C | extension の HostDrawSlot（描画内容の提供。PaintItem は渡さない） | WebSceneContextAttributesTest
-core.paint.model.CanvasContent | 1 | M6f-5C | extension の HostDrawSlot（2D の描画命令） | MinecraftHostSurfaceTest
-core.paint.model.ElementType | 3 | M6f-5C | extension の要素の定義（define）と web の型の判定 | MinecraftHostSurfaceTest
-core.paint.model.HostContent | 1 | M6f-5C | extension の HostDrawSlot | MinecraftHostSurfaceTest
-core.paint.model.HostSceneContent | 1 | M6f-5C | extension の HostDrawSlot（外部テクスチャ・3D） | WebSceneContextAttributesTest
-core.paint.model.ItemContent | 1 | M6f-5C | extension の HostDrawSlot（画像の参照） | MinecraftHostSurfaceTest
-core.paint.model.PaintItem | 3 | M6f-5C | extension の HostDrawSlot（PaintItem は渡さない） | MinecraftHostSurfaceTest
+core.paint.model.* | 6 | M6f-7 | extension の HostDrawSlot（描画内容の提供。PaintItem は渡さない）。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | WebSceneContextAttributesTest
+core.paint.model.CanvasContent | 1 | M6f-7 | extension の HostDrawSlot（2D の描画命令）。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | MinecraftHostSurfaceTest
+core.paint.model.ElementType | 3 | M6f-7 | extension の要素の定義（define）と web の型の判定。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | MinecraftHostSurfaceTest
+core.paint.model.HostContent | 1 | M6f-7 | extension の HostDrawSlot。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | MinecraftHostSurfaceTest
+core.paint.model.HostSceneContent | 1 | M6f-7 | extension の HostDrawSlot（外部テクスチャ・3D）。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | WebSceneContextAttributesTest
+core.paint.model.ItemContent | 1 | M6f-7 | extension の HostDrawSlot（画像の参照）。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | MinecraftHostSurfaceTest
+core.paint.model.PaintItem | 3 | M6f-7 | extension の HostDrawSlot（PaintItem は渡さない）。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | MinecraftHostSurfaceTest
 core.paint.model.PaintOffsets | 1 | M6f-7 | host の FrameSnapshot（局所の座標・変換は localCoords）。公開の口は M6f-4A で用意した（MOD の画面は EngineView のセッションを描くので、セッションを View へ移す M6f-7 で内部の型を手放す） | LinuxDesktopScreenInputTest
-core.paint.model.TextProps | 1 | M6f-5C | extension の HostDrawSlot | MinecraftHostSurfaceTest
-core.paint.model.TextureRef | 1 | M6f-5C | extension の HostDrawSlot（外部テクスチャ） | MinecraftHostSurfaceTest
-core.paint.model.VideoContent | 1 | M6f-5C | extension の HostDrawSlot（動画の画） | MinecraftHostSurfaceTest
-core.paint.resource.HostTextures | 1 | M6f-5C | extension の要素の中身の用意（資源の貸出は描画の完了まで） | MinecraftHostSurfaceTest
+core.paint.model.TextProps | 1 | M6f-7 | extension の HostDrawSlot。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | MinecraftHostSurfaceTest
+core.paint.model.TextureRef | 1 | M6f-7 | extension の HostDrawSlot（外部テクスチャ）。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | MinecraftHostSurfaceTest
+core.paint.model.VideoContent | 1 | M6f-7 | extension の HostDrawSlot（動画の画）。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | MinecraftHostSurfaceTest
+core.paint.resource.HostTextures | 1 | M6f-7 | extension の要素の中身の用意（資源の貸出は描画の完了まで）。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | MinecraftHostSurfaceTest
 core.paint.resource.ImageProvider | 1 | M6f-7 | extension の資源の解決口。M6f-5B で資源の解決口 ctx.resources().register(scheme, …) を用意した（MOD の画面が View になる M6f-7 で移す） | MinecraftHostSurfaceTest
-core.paint.resource.VideoPlaceholder | 1 | M6f-5C | extension の HostDrawSlot | MinecraftHostSurfaceTest
+core.paint.resource.VideoPlaceholder | 1 | M6f-7 | extension の HostDrawSlot。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | MinecraftHostSurfaceTest
 core.paint.scene.DrawOps | 4 | M6f-7 | host の view.render(frame, drawTimeMs)（描く命令は出さない）。公開の口は M6f-4A で用意した（MOD の画面は EngineView のセッションを描くので、セッションを View へ移す M6f-7 で内部の型を手放す） | SessionOverlayTest
 core.paint.scene.SceneHit | 15 | M6f-7 | host の HitResult（ハンドル・局所の座標。対話の種別は M6f-4B）。公開の口は M6f-4A で用意した（MOD の画面は EngineView のセッションを描くので、セッションを View へ移す M6f-7 で内部の型を手放す） | LinuxDesktopScreenInputTest
 core.paint.scene.SceneLayer | 2 | M6f-7 | host の FrameSnapshot と inspect。公開の口は M6f-4A で用意した（MOD の画面は EngineView のセッションを描くので、セッションを View へ移す M6f-7 で内部の型を手放す） | UiEventPipelineTest
@@ -94,7 +92,6 @@ core.paint.scene.Transform2D | 1 | M6f-7 | host の FrameSnapshot#localCoords。
 core.raster.Pixmap | 2 | M6f-7 | extension の画像の参照（画素の供給）。M6f-5B で資源の解決口の値 SurfaceImage を用意した（MOD の画面が View になる M6f-7 で移す） | MinecraftHostSurfaceTest
 core.raster.svg.SvgImage | 2 | M6f-7 | extension の資源の解決口（画像の復号はエンジン）。M6f-5B で資源の解決口を用意した（MOD の画面が View になる M6f-7 で移す） | VideoSizePublishThreadTest
 core.raster.svg.SvgSources | 2 | M6f-7 | extension の資源の解決口（画像の復号はエンジン）。M6f-5B で資源の解決口を用意した（MOD の画面が View になる M6f-7 で移す） | VideoSizePublishThreadTest
-core.scene3d.Scene3DTags | 1 | M6f-5C | 公式の 3D 拡張（StandardElements の 3D の登録を移す） | WebControlInteractionTest
 core.text.font.FontFaceRules | 1 | M6f-7 | extension の資源（書体）と標準の @font-face。書体はビューの ViewFont（M6f-2）と文書の @font-face で渡す（MOD の画面が View になる M6f-7 で移す） | WebFontManagerFamilyTest
 core.text.font.LoadedFace | 1 | M6f-7 | platform の書体の復号 | HeadlessClientStateSyncTest
 core.text.font.OutlineFontFace | 4 | M6f-7 | platform の書体の復号 | WebControlInteractionTest

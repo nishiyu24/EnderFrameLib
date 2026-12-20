@@ -1,11 +1,10 @@
 package com.nishiyu.enderframelib.content;
 
 import io.github.bulixengine.core.EngineContext;
-import io.github.bulixengine.core.dom.element.CustomElementPainter;
-import io.github.bulixengine.core.dom.element.ReplacedKind;
 import io.github.bulixengine.extension.Extension;
 import io.github.bulixengine.extension.ExtensionContext;
 import io.github.bulixengine.extension.ImageReference;
+import io.github.bulixengine.extension.IntrinsicSize;
 import java.util.List;
 import java.util.Map;
 
@@ -14,7 +13,7 @@ import java.util.Map;
  * スタイルを、公開の拡張の口（{@code extension}）で登録する拡張（計画書 PUBLIC_API_DESIGN の M6f-5A）。エンジン本体（core）はこれらの
  * タグ名を知らない。クラスパスにあるだけでは効かず、MOD の起動（{@link #installGlobal}）が明示して入れる。
  *
- * <p>拡張の口にまだ無い {@code mc-scene} の場面の採寸（M6f-5C の採寸と描画）は {@link #installGlobal} が内部の文脈へ直に置く。MOD の
+ * <p>{@code mc-scene} は固有の大きさだけを持つ置換要素（{@code intrinsicSize}。M6f-5C）で、中身は MOD の GPU のテクスチャが描く。MOD の
  * 画面はまだ View でないので、拡張は MOD の画面が使う global の文脈へ入れる（M6f-7 で View の拡張にする）。文書の独自の構文
  * （{@code mc-if} などの属性の別名・{@code mc-markdown}・独自の空要素）は M6f-5B で無くした: MOD の文書は独自の要素を開始と終了のタグの
  * 組で書く（{@code <mc-bar …></mc-bar>}）。</p>
@@ -35,23 +34,24 @@ public final class McHostElements implements Extension {
         // 流体は属性が無いときだけ src を使う（空なら空のまま）
         ctx.elements().define("mc-fluid").image(prefixed("fluid:", "fluid", "")).register();
         ctx.elements().define("mc-entity").image(prefixed("entity:", "entity", "@self")).register();
+        // ブロックの場面: 幅は包含ブロックいっぱい（最小 64）、高さ 120。中身は MOD の GPU のテクスチャ（MinecraftHostTextures）が描く（M6f-5C）
+        ctx.elements().define("mc-scene").intrinsicSize(attributes -> SCENE_SIZE).register();
         for (Map.Entry<String, io.github.bulixengine.extension.ElementTemplate> e : McTagTemplates.all().entrySet()) {
             ctx.elements().define(e.getKey()).expand(e.getValue()).register();
         }
     }
 
-    private static final CustomElementPainter SCENE = () -> ReplacedKind.SCENE;
+    private static final IntrinsicSize SCENE_SIZE = IntrinsicSize.fillingWidth(64, 120);
 
     /**
-     * MOD の文脈（global）へ入れる（MOD の起動と、文書を読む MOD の試験が呼ぶ。2 度目からは何もしない）。拡張の登録に、拡張の口にまだ無い
-     * {@code mc-scene} を足す。
+     * MOD の文脈（global）へ入れる（MOD の起動と、文書を読む MOD の試験が呼ぶ。2 度目からは何もしない）。
      */
     public static synchronized void installGlobal() {
         EngineContext global = EngineContext.global();
         if (global.host().vocabulary().elements().containsKey("mc-fluid")) return;
         global.updateHost(h -> {
             var installed = io.github.bulixengine.common.ExtensionInstaller.install(List.of(new McHostElements()), h.vocabulary());
-            return h.withVocabulary(installed.vocabulary()).withReplacedElement("mc-scene", SCENE);
+            return h.withVocabulary(installed.vocabulary());
         });
     }
 
