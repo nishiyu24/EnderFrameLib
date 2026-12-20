@@ -152,7 +152,7 @@ python server.py
 | **M-01** | アイテムアイコン | `<img src="item:minecraft:netherite_sword">` | ゲーム内のネザライトの剣のアイコンが正しく描画されること |
 | **M-02** | 流体テクスチャ | `<img src="fluid:minecraft:lava">` | 溶岩のアニメーションテクスチャが正しく描画されること |
 | **M-03** | プレイヤースキン頭部 | `<img src="player:@self">` | 自身のスキンの顔＋アウターレイヤー（帽子）が立体的に描画されること |
-| **M-04** | エンティティモデル | `<img src="entity:minecraft:creeper">` | クリーパーの3Dモデルが指定枠内にレンダリングされること |
+| **M-04** | エンティティモデル | `<mc-entity entity="minecraft:creeper">` | クリーパーの3Dモデルが指定枠内にレンダリングされること |
 | **M-05** | ステータス効果 | `<img src="effect:minecraft:speed">` | 移動速度上昇のエフェクトアイコンが正しく描画されること |
 
 ---

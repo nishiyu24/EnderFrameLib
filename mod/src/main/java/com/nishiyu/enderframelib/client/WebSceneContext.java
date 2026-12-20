@@ -45,6 +45,8 @@ public class WebSceneContext {
         return (id != null && id.endsWith("_scene")) ? id.substring(0, id.length() - 6) : id;
     }
 
+    /** 場面を変えた回数（Java の口と操作で変えるたびに増える。セッションの論理の側が見て、ビューに描き直させる。M6f-7F）。 */
+    private final java.util.concurrent.atomic.AtomicLong changes = new java.util.concurrent.atomic.AtomicLong();
     private final Map<BlockPos, BlockState> blocks = new ConcurrentHashMap<>();
     private final Map<BlockPos, Integer> highlights = new ConcurrentHashMap<>();
     private final Map<BlockPos, String> labels = new ConcurrentHashMap<>();
@@ -60,6 +62,7 @@ public class WebSceneContext {
     private String lastParsedSpec = "";
 
     public WebSceneContext clear() {
+        changes.incrementAndGet();
         blocks.clear();
         highlights.clear();
         labels.clear();
@@ -68,6 +71,7 @@ public class WebSceneContext {
     }
 
     public WebSceneContext setBlock(int x, int y, int z, BlockState state) {
+        changes.incrementAndGet();
         BlockPos pos = new BlockPos(x, y, z);
         if (state == null || state.isAir()) blocks.remove(pos);
         else blocks.put(pos, state);
@@ -75,6 +79,7 @@ public class WebSceneContext {
     }
 
     public WebSceneContext setBlock(int x, int y, int z, String blockId) {
+        changes.incrementAndGet();
         try {
             String cleanId = blockId.trim().toLowerCase(Locale.ROOT);
             Block b = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(cleanId));
@@ -89,6 +94,7 @@ public class WebSceneContext {
     }
 
     public WebSceneContext fillBlocks(int x1, int y1, int z1, int x2, int y2, int z2, BlockState state) {
+        changes.incrementAndGet();
         int minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
         int minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
         int minZ = Math.min(z1, z2), maxZ = Math.max(z1, z2);
@@ -103,16 +109,19 @@ public class WebSceneContext {
     }
 
     public WebSceneContext highlightBlock(int x, int y, int z, int argbColor) {
+        changes.incrementAndGet();
         highlights.put(new BlockPos(x, y, z), argbColor);
         return this;
     }
 
     public WebSceneContext clearHighlights() {
+        changes.incrementAndGet();
         highlights.clear();
         return this;
     }
 
     public WebSceneContext setBlockLabel(int x, int y, int z, String labelText) {
+        changes.incrementAndGet();
         BlockPos pos = new BlockPos(x, y, z);
         if (labelText == null || labelText.isEmpty()) labels.remove(pos);
         else labels.put(pos, labelText);
@@ -120,6 +129,7 @@ public class WebSceneContext {
     }
 
     public WebSceneContext setMaxVisibleY(int maxY) {
+        changes.incrementAndGet();
         this.maxVisibleY = maxY;
         return this;
     }
@@ -129,34 +139,40 @@ public class WebSceneContext {
     }
 
     public WebSceneContext setRotation(float pitch, float yaw) {
+        changes.incrementAndGet();
         this.rotationX = Math.clamp(pitch, -85.0f, 85.0f);
         this.rotationY = yaw;
         return this;
     }
 
     public WebSceneContext addRotation(float deltaPitch, float deltaYaw) {
+        changes.incrementAndGet();
         this.rotationX = Math.clamp(this.rotationX + deltaPitch, -85.0f, 85.0f);
         this.rotationY = (this.rotationY + deltaYaw) % 360.0f;
         return this;
     }
 
     public WebSceneContext setZoom(float zoom) {
+        changes.incrementAndGet();
         this.zoom = Math.clamp(zoom, 0.35f, 3.0f);
         return this;
     }
 
     public WebSceneContext addZoom(float deltaZoom) {
+        changes.incrementAndGet();
         this.zoom = Math.clamp(this.zoom + deltaZoom, 0.35f, 3.0f);
         return this;
     }
 
     public WebSceneContext addPan(float dx, float dy) {
+        changes.incrementAndGet();
         this.panX = Math.clamp(this.panX + dx, -80.0f, 80.0f);
         this.panY = Math.clamp(this.panY + dy, -60.0f, 60.0f);
         return this;
     }
 
     public WebSceneContext resetCamera() {
+        changes.incrementAndGet();
         this.rotationX = 25.0f;
         this.rotationY = -45.0f;
         this.zoom = 1.0f;
@@ -166,12 +182,13 @@ public class WebSceneContext {
     }
 
     public WebSceneContext setAutoRotate(boolean enable) {
+        changes.incrementAndGet();
         this.autoRotate = enable;
         return this;
     }
 
     /**
-     * 要素の属性の写し（エンジンが項目に載せたホストの場面の中身。M9-3B ②）から場面の指定を読む: {@code slice-y}（無ければ {@code data-slice-y}）・
+     * 要素の属性の写し（描き手の枠 {@code HostDrawSlot#attributes}。M6f-7F）から場面の指定を読む: {@code slice-y}（無ければ {@code data-slice-y}）・
      * {@code auto-rotate}・{@code data-blocks}。属性の名前と意味は MOD だけが知る（エンジンは読まない）。
      */
     /** 自動で回すかの属性の値（{@code auto-rotate}、無ければ {@code data-auto-rotate}。{@code slice-y} と同じく両方の綴りを読む）。 */
@@ -185,9 +202,15 @@ public class WebSceneContext {
         return v != null && "true".equalsIgnoreCase(v.trim());
     }
 
-    public void syncFromHtmlAttributes(HostSceneContent scene) {
-        if (scene == null) return;
-        String slice = scene.attribute("slice-y") != null ? scene.attribute("slice-y") : scene.attribute("data-slice-y");
+    /** 場面を変えた回数（{@link LiveHostContent} が見る）。 */
+    long changes() {
+        return changes.get();
+    }
+
+    /** 要素の属性の写し {@code attributes}（描き手の枠の属性。名前は小文字）から、輪切り・自動の回転・ブロックの指定を読む。 */
+    public void syncFromHtmlAttributes(Map<String, String> attributes) {
+        if (attributes == null) return;
+        String slice = attributes.get("slice-y") != null ? attributes.get("slice-y") : attributes.get("data-slice-y");
         if (slice != null) {
             try {
                 this.maxVisibleY = Integer.parseInt(slice.trim());
@@ -195,11 +218,11 @@ public class WebSceneContext {
                 this.maxVisibleY = Integer.MAX_VALUE;
             }
         }
-        String rotate = autoRotateAttribute(scene.attribute("auto-rotate"), scene.attribute("data-auto-rotate"));
+        String rotate = autoRotateAttribute(attributes.get("auto-rotate"), attributes.get("data-auto-rotate"));
         if (rotate != null) {
             this.autoRotate = "true".equalsIgnoreCase(rotate.trim());
         }
-        String spec = scene.attribute("data-blocks");
+        String spec = attributes.get("data-blocks");
         if (spec != null && !spec.isEmpty() && !spec.equals(lastParsedSpec)) {
             lastParsedSpec = spec;
             blocks.clear();
@@ -224,11 +247,11 @@ public class WebSceneContext {
     }
 
     /**
-     * 箱（左上が原点の {@code w × h} CSS px）へ、ブロックの構造を描く。描く先は面の項目のテクスチャ
-     * （{@link MinecraftHostTextures}）で、箱の外は描かれない。不透明度と角丸はコアが貼るときに掛ける。
+     * 箱（左上が原点の {@code w × h} CSS px）へ、ブロックの構造を描く。描く先は要素の描き手のテクスチャ
+     * （{@code McContent}。M6f-7F）で、箱の外は描かれない。不透明度と角丸はコアが貼るときに掛ける。
      */
-    public void render(HostSceneContent scene, PoseStack poseStack, MultiBufferSource buffer, float w, float h) {
-        syncFromHtmlAttributes(scene);
+    public void render(Map<String, String> attributes, PoseStack poseStack, MultiBufferSource buffer, float w, float h) {
+        syncFromHtmlAttributes(attributes);
         if (blocks.isEmpty()) return;
 
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;

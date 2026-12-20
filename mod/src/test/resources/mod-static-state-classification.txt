@@ -19,6 +19,7 @@ client/ClientScreenInteractionManager.java#itemRangeValidator | HOST_CONFIG | �
 client/ClientScreenInteractionManager.java#itemSessionIdExtractor | HOST_CONFIG | 差し込み口（アイテムからセッションの ID を引く）
 client/ClientScreenInteractionManager.java#serverActionSender | HOST_CONFIG | パケットを送る口（テストが差し替える）
 client/ClientScreenInteractionManager.java#uiActionSender | HOST_CONFIG | パケットを送る口（テストが差し替える）
+client/ClientViews.java#LIVE | CLIENT_STATE | 作った MOD のビュー（弱く持つ。計測器が全てのビューの段を集める。M6f-7F）
 client/ClientViews.java#engine | PROCESS_RESOURCE | MOD のセッションのビューを作るエンジン（MOD に 1 つ。作業スレッド・総予算を持つ。M6f-7C）
 client/ClientViews.java#hostWindow | HOST_CONFIG | ビューを共有して描く Minecraft の窓（起動で 1 度結ぶ。M6f-7C）
 client/ClientViews.java#workerThreads | HOST_CONFIG | エンジンの作業スレッドの数（起動引数。以前はプロセスの既定の池を書き換えた。M6f-7E）
@@ -28,13 +29,12 @@ client/InGameProfiler.java#frameStartNs | DIAGNOSTIC | 計測: 今のフレー�
 client/InGameProfiler.java#reports | DIAGNOSTIC | 計測の出力の数
 client/InGameProfiler.java#surfaceAtFrameStart | DIAGNOSTIC | 計測: フレームの初めの面の段の合計（描画スレッドだけが読み書き。M3f-9b）
 client/InGameProfiler.java#ticks | DIAGNOSTIC | 計測の間隔の数
-client/McFontResolver.java#GENERATION | PROCESS_RESOURCE | 書体の登録の世代（外の資源の世代。決定 CA。面ごとに描いた世代と比べる）
+client/McFonts.java#CREATED_FONT_SETS | PROCESS_RESOURCE | 作った Minecraft の書体の組（資源の再読み込みで閉じる）
+client/McFonts.java#FONT_CACHE | PROCESS_RESOURCE | 開いた Minecraft の書体
+client/McFonts.java#cachedGetFontSetMethod | PURE_MEMO | 反射で 1 度引いたメソッド
+client/McFonts.java#cachedUniformFont | PROCESS_RESOURCE | 1 度作った既定の書体
+client/McHostFont.java#FONTS | PROCESS_RESOURCE | 書体の名前ごとの字の送り幅の表（資源の再読み込みで捨てる。M6f-7F）
 client/SessionExtensions.java#ALL | IMMUTABLE_TABLE | クラスパスにあるセッションの拡張の提供元（ServiceLoader で 1 度だけ探す不変の一覧。開発の起動の試験用サイトだけが提供する）
-client/WebFontManager.java#CREATED_FONT_SETS | PROCESS_RESOURCE | 作った Minecraft の書体の組（閉じるときに捨てる）
-client/WebFontManager.java#FONT_CACHE | PROCESS_RESOURCE | 開いた書体
-client/WebFontManager.java#REGISTERED_FACES | PROCESS_RESOURCE | 登録した @font-face の書体
-client/WebFontManager.java#cachedGetFontSetMethod | PURE_MEMO | 反射で 1 度引いたメソッド
-client/WebFontManager.java#cachedUniformFont | PROCESS_RESOURCE | 1 度作った既定の書体
 client/media/ClientImageRegistry.java#REFLOW_LISTENERS | CLIENT_STATE | 画像の寸法が届いたら組み直す受け手
 client/media/ClientImageRegistry.java#SIZES | PROCESS_RESOURCE | 取得した画像の寸法
 client/media/MediaSettings.java#ALLOWED_DOMAINS | HOST_CONFIG | 設定（取得を許すドメイン）

@@ -22,6 +22,8 @@ public final class ClientViews {
     private static BulixEngine engine;
     /** 作業スレッドの数（null ならエンジンの既定。起動引数 {@code -Denderframe.threads=N} をクライアントの起動が渡す）。 */
     private static volatile Integer workerThreads;
+    /** 作ったビュー（閉じたものは読むときに外す。計測器が全てのビューの段を集める。M6f-7F）。 */
+    private static final java.util.Set<View> LIVE = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     /** Minecraft の窓（GLFW の窓の値を返す。null なら CPU で描く）。 */
     private static volatile LongSupplier hostWindow;
 
@@ -47,7 +49,8 @@ public final class ClientViews {
         synchronized (LOCK) {
             if (engine == null || engine.isClosed()) {
                 // MOD の独自要素（mc-*）は全てのビューの既定の拡張（M6f-7E。以前はビューごとに足し、ビューの外の文書のために global へも入れた）
-                BulixEngine.Builder b = BulixEngine.builder().extension(McHostElements::new);
+                // Minecraft だけが描く中身（書体・品物・実体）は全てのビューの既定。セッションのビューは場面を引くセッションを持つ拡張に替える（M6f-7F）
+                BulixEngine.Builder b = BulixEngine.builder().extension(() -> new McHostElements(new com.nishiyu.enderframelib.client.renderer.McContent(null)));
                 Integer threads = workerThreads;
                 if (threads != null) b.workerThreads(threads);
                 engine = b.build();
@@ -62,11 +65,25 @@ public final class ClientViews {
      */
     public static View create(int width, int height, float dpr, java.util.function.Consumer<View.Builder> configure) {
         View.Builder b = engine().createView().size(Math.max(1, width), Math.max(1, height)).devicePixelRatio(dpr).manualTime()
-                .resources(ClientViews::resourceText);
+                .resources(ClientViews::resourceText)
+                .i18n(ClientLocalEnvProvider::translateKey); // {{i18n:…}} はゲームの言語で訳す（M6f-7F。以前は global の文脈の欄）
         LongSupplier window = hostWindow;
         if (window != null) b.target(BulixEngine.Target.GPU).gpu(GpuApi.GL).hostDevice(HostGpu.openGl(window.getAsLong()));
         configure.accept(b);
-        return b.build();
+        View view = b.build();
+        synchronized (LOCK) {
+            LIVE.add(view);
+        }
+        InGameProfiler.viewCreated(view);
+        return view;
+    }
+
+    /** 今開いている MOD のビュー（写し）。 */
+    public static java.util.List<View> live() {
+        synchronized (LOCK) {
+            LIVE.removeIf(View::isClosed);
+            return java.util.List.copyOf(LIVE);
+        }
     }
 
     /** {@code <link href>}・{@code @import} の本文（MOD の資源の名前。無ければ null でエンジンの既定の解決へ回す）。 */

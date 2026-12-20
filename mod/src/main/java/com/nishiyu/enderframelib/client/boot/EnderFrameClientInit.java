@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.client.boot;
 
-import com.nishiyu.enderframelib.client.McFontResolver;
 
 import io.github.bulixengine.core.text.font.LoadedFace;
 import io.github.bulixengine.core.text.font.SystemFonts;
@@ -16,7 +15,7 @@ import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
 import io.github.bulixengine.core.raster.svg.SvgSources;
 import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
-import com.nishiyu.enderframelib.client.WebFontManager;
+import com.nishiyu.enderframelib.client.McFonts;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.client.media.ClientImageRegistry;
@@ -85,7 +84,7 @@ public class EnderFrameClientInit {
                 (net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> com.nishiyu.enderframelib.client.InGameProfiler.frame(ClientWebManager::beginFrame));
         modEventBus.addListener((RegisterClientReloadListenersEvent event) -> {
             event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
-                WebFontManager.clearCache();
+                McFonts.clearCache();
                 LoadedFace.releaseIdle(0);
                 MinecraftHostSurface.release();
                 ClientTemplateManager.clearCache();
@@ -93,8 +92,6 @@ public class EnderFrameClientInit {
         });
         // システムの書体の一覧は最初の画面を開くときに要る。読み込み（数十〜百数十ミリ秒）を起動中に裏で済ませておく
         SystemFonts.warmUpAsync();
-        // ch / ex は、測定と描画が使う書体の指標（「0」の送り幅・x ハイト）で決める
-        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withGlyphFontResolver(McFontResolver.INSTANCE));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             ClientScheduler.clearAll();
             StateNbtConverter.clearReceivedKeyTables();
@@ -144,12 +141,7 @@ public class EnderFrameClientInit {
                         return in.readNBytes(max);
                     }
                 })
-                .withSvgSource(SvgSources::get)
-                .withFontResolver(McFontResolver.INSTANCE));
-
-        WebFontManager.installFontReader();
-        // @font-face の受け手は文脈の差し込み口（M6a-0。以前は CssParser の static の欄）
-        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withFontFaceRules(WebFontManager::extractAndRegisterFontFaces));
+                .withSvgSource(SvgSources::get));
 
         // 組み込みテーマと jar に同梱した UI は MOD の資源（McResources。以前は :core の既定の解決にあった。M6a-3）
         com.nishiyu.enderframelib.resource.McResourceText.client(
@@ -162,8 +154,6 @@ public class EnderFrameClientInit {
                     return AbstractEnderScreen.findHtmlResource(loc).orElse("");
                 }, true));
 
-        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withI18nResolver(ClientLocalEnvProvider::translateKey));
-        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withI18nFormatter(ClientLocalEnvProvider::translateKey));
         ClientTemplateManager.clearSources();
         ClientTemplateManager.addSource(id -> {
             ResourceLocation loc = ResourceLocation.tryParse(id);

@@ -44,7 +44,7 @@ public final class SessionContext {
     private final MarkedElements ghosts = new MarkedElements(MarkedElements.GHOST_ITEM);
     private final MarkedElements mounts = new MarkedElements(MarkedElements.MOUNT_ENTITY);
     private final MarkedElements videoElements = new MarkedElements("src", "video[src]");
-    private final LiveHostContent liveContent = new LiveHostContent();
+    private final LiveHostContent liveContent;
     private long videosVersion = -1;
     private List<SessionFrame.Video> videos = List.of();
     private long mountsVersion = -1;
@@ -76,6 +76,7 @@ public final class SessionContext {
 
     public SessionContext(String sessionId) {
         this.sessionId = sessionId;
+        this.liveContent = new LiveHostContent(sessionId);
         // ストアを先に作る: ビューは作る途中で空の文書を入れ、その前の文書の片付け（{@link #onClose}）を呼ぶ
         this.stateStore = new ReactiveStateStore(sessionId, this::view, this::onLogic);
         // 入力の部品も先に作る: ビューが作る途中で入れる最初の空の文書にもリスナーを付ける（サーバーの木はその文書へ写す。M6f-7E）
@@ -83,6 +84,9 @@ public final class SessionContext {
         this.view = ClientViews.create(DEFAULT_W, DEFAULT_H, 1f,
                 b -> {
                     b.extension(HostedViews.extension(new Hooks()));
+                    // Minecraft だけが描く中身（場面はこのセッションの WebSceneContext から引く。M6f-7F）
+                    b.withoutDefaultExtension(com.nishiyu.enderframelib.content.McHostElements.class)
+                            .extension(new com.nishiyu.enderframelib.content.McHostElements(new com.nishiyu.enderframelib.client.renderer.McContent(sessionId)));
                     for (SessionExtensions p : SessionExtensions.provided()) b.extension(p.extension(sessionId)); // 開発の起動の試験用サイト
                 });
         input.viewCreated();
@@ -320,10 +324,6 @@ public final class SessionContext {
     // ------------------------------------------------------------------
 
     private final class Hooks extends com.nishiyu.enderframelib.client.renderer.SessionPaint.Hooks {
-        Hooks() {
-            super(sessionId);
-        }
-
         @Override
         public void documentAttached(io.github.bulixengine.web.Document document) {
             sync.attach(document);

@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.client.renderer;
 
-import com.nishiyu.enderframelib.client.McFontResolver;
 
 import io.github.bulixengine.core.text.model.*;
 
@@ -58,7 +57,6 @@ import java.lang.reflect.Array;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
-import com.nishiyu.enderframelib.client.WebFontManager;
 
 public class WebHudRenderer {
 

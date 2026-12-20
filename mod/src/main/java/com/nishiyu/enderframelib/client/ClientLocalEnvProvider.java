@@ -24,15 +24,8 @@ import java.util.regex.Pattern;
 
 public class ClientLocalEnvProvider {
 
-
     /** 利用者が登録した変数（キーは {@code @} 無し）。M6f-7D でエンジンの文脈の欄から MOD へ移した（変数を解くのは MOD だけ）。 */
     private static final Map<String, Supplier<String>> CUSTOM = new ConcurrentHashMap<>();
-
-    static {
-        // 画面の状態の束縛（エンジンの公開の状態）の翻訳の字句と属性はゲームの言語で訳す
-        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withI18nResolver(ClientLocalEnvProvider::translateKey));
-        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withI18nFormatter(ClientLocalEnvProvider::translateKey));
-    }
 
     public static String translateKey(String key, Object[] args) {
         if (key == null || key.isEmpty()) return "";

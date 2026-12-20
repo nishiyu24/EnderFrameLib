@@ -6,7 +6,6 @@ import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
-import io.github.bulixengine.core.diag.PipelineStage;
 import com.nishiyu.enderframelib.client.InGameProfiler;
 import com.nishiyu.enderframelib.client.SessionFrame;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -57,11 +56,11 @@ public final class SurfaceRenderer {
         SurfaceStyle.Audio audio = style.audio();
         PaintRequest request = new PaintRequest(session, committed, style.hideMounted() ? committed.mounted() : List.of(),
                 widthBlocks, heightBlocks, poseStack, buffer, style.light(), audio.play(), audio.twoD(), audio.pos(), style.screenSpaceText());
-        long tSurface = InGameProfiler.PROFILER.begin(PipelineStage.SURFACE);
+        long tSurface = InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.SURFACE);
         try {
             return MinecraftHostSurface.draw(request);
         } finally {
-            InGameProfiler.PROFILER.end(PipelineStage.SURFACE, tSurface);
+            InGameProfiler.PROFILER.end(com.nishiyu.enderframelib.client.HostStageTimes.Stage.SURFACE, tSurface);
         }
     }
 

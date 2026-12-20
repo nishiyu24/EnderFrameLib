@@ -2,49 +2,42 @@ package com.nishiyu.enderframelib.client;
 
 import com.mojang.blaze3d.font.GlyphProvider;
 import com.nishiyu.enderframelib.EnderFrameLib;
-import io.github.bulixengine.core.text.model.FontFace;
-import io.github.bulixengine.core.text.model.BitmapFontFace;
-import io.github.bulixengine.core.text.model.FontResolver;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.font.FontOption;
 import net.minecraft.client.gui.font.FontSet;
 import net.minecraft.client.gui.font.providers.TrueTypeGlyphProviderDefinition;
 import net.minecraft.resources.ResourceLocation;
-
 import java.lang.reflect.Method;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import io.github.bulixengine.core.text.model.FontStyle;
-import io.github.bulixengine.core.layout.model.LayoutMetrics;
-import io.github.bulixengine.core.text.font.OutlineFontFace;
-import io.github.bulixengine.core.text.font.SystemFonts;
-import io.github.bulixengine.core.text.font.FontFaceRules;
-import io.github.bulixengine.core.text.font.WebFonts;
-import java.io.InputStream;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * W3C CSS Fonts Module Level 3 標準の {@code @font-face} ルールおよび {@code font-family} プロパティを解決し、
- * Minecraft の TrueType (TTF/OTF) グリフプロバイダーおよび FontSet を動的に構築・キャッシュするフォントマネージャー。
+ * Minecraft の書体（{@code font-family} の Minecraft の名前 → Minecraft の {@link Font}）。ビューの文字はこれを字形をホストが描く書体
+ * （{@link McHostFont}。エンジンの公開の {@code HostFont}）として測って描く（M6f-7F。以前は {@code WebFontManager} がエンジンの内部の
+ * {@code FontFaceRules}・{@code SystemFonts} と global の {@code @font-face} の受け手・書体の読み手を差し込み、MOD の {@code McFontResolver}
+ * がビューの書体の解決を丸ごと替えていた）。{@code @font-face} はエンジンがビューごとに読む。
+ *
+ * <p>Minecraft の書体の名前: {@code minecraft}・{@code minecraft:default}・{@code pixel}（既定のビットマップ）、{@code alt}・{@code enchant}・
+ * {@code minecraft:alt}、{@code uniform}・{@code minecraft:uniform}、資源の場所の形 {@code 名前空間:道}（既存の書体の組か TTF・OTF）。
+ * {@link Font} は Minecraft のスレッドで引く。</p>
  */
-public class WebFontManager {
+public final class McFonts {
+    private McFonts() {}
 
-    public record FontFaceSpec(
-            String familyName,
-            ResourceLocation fontResource,
-            float size,
-            float oversample,
-            float shiftX,
-            float shiftY
-    ) {}
+    /** Minecraft の書体の名前（小文字）。 */
+    private static final Set<String> NAMES = Set.of("minecraft:default", "minecraft:uniform", "minecraft:alt", "pixel", "uniform", "alt",
+            "enchant", "minecraft");
 
-    private static final Map<String, FontFaceSpec> REGISTERED_FACES = new ConcurrentHashMap<>();
+    /** {@code family}（小文字・引用符なし）が Minecraft の書体の名前か。 */
+    public static boolean names(String family) {
+        return family != null && (NAMES.contains(family) || family.indexOf(':') > 0);
+    }
+
+
+
     private static final Map<String, Font> FONT_CACHE = new ConcurrentHashMap<>();
     private static final Set<FontSet> CREATED_FONT_SETS = ConcurrentHashMap.newKeySet();
     private static Method cachedGetFontSetMethod;
@@ -80,71 +73,15 @@ public class WebFontManager {
         return uniform != null ? uniform : mc.font;
     }
 
-    public static boolean isWebSansSerifFamily(String family) {
-        return FontFaceRules.isWebSansSerifFamily(family);
-    }
-
-    /** CSS 文字列内の {@code @font-face} を解析して登録し、残りの CSS を返す。 */
-    public static String extractAndRegisterFontFaces(String css) {
-        return FontFaceRules.extractAndRegister(css, d -> {
-            try {
-                ResourceLocation loc = ResourceLocation.parse(d.src());
-                registerFontFace(new FontFaceSpec(d.family(), loc, d.size(), d.oversample(), 0.0f, 0.0f));
-            } catch (Exception ignored) {
-            }
-        });
-    }
-
-    /** 書体データの読み出しをリソースパックへつなぐ（起動時に 1 回）。 */
-    public static void installFontReader() {
-        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withFontReader(source -> {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc == null) return null;
-            ResourceLocation loc = ResourceLocation.tryParse(source);
-            if (loc == null) return null;
-            var resource = mc.getResourceManager().getResource(loc);
-            if (resource.isEmpty()) return null;
-            try (InputStream in = resource.get().open()) {
-                return in.readAllBytes();
-            }
-        }));
-    }
-
-    public static void registerFontFace(FontFaceSpec spec) {
-        if (spec == null || spec.familyName() == null) return;
-        String key = FontFaceRules.cleanFamilyName(spec.familyName());
-        REGISTERED_FACES.put(key, spec);
-        FONT_CACHE.remove(key);
-        McFontResolver.INSTANCE.clear();
-    }
-
-    /**
-     * CSSの {@code font-family} 文字列（例: {@code "'JetBrains Mono', 'minecraft:alt', sans-serif"}）から
-     * 描画に使用する {@link Font} インスタンスを解決する。
-     */
-    public static Font resolveFont(String fontFamilyCss) {
+    /** Minecraft の書体の名前 {@code family}（小文字）の書体（Minecraft のスレッド。無ければ null）。 */
+    public static Font font(String family) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc == null) return null;
-        if (fontFamilyCss == null || fontFamilyCss.isBlank()) {
-            return getDefaultFont();
-        }
-
-        for (String candidate : fontFamilyCss.split(",")) {
-            String family = FontFaceRules.cleanFamilyName(candidate);
-            if (family.isEmpty()) {
-                continue;
-            }
-
-            Font cached = FONT_CACHE.get(family);
-            if (cached != null) return cached;
-
-            Font created = buildFontInstance(mc, family);
-            if (created != null) {
-                FONT_CACHE.put(family, created);
-                return created;
-            }
-        }
-        return getDefaultFont();
+        if (mc == null || family == null || family.isEmpty()) return null;
+        Font cached = FONT_CACHE.get(family);
+        if (cached != null) return cached;
+        Font created = buildFontInstance(mc, family);
+        if (created != null) FONT_CACHE.put(family, created);
+        return created;
     }
 
     private static FontSet resolveExistingFontSet(Minecraft mc, ResourceLocation loc) {
@@ -174,28 +111,16 @@ public class WebFontManager {
 
     private static Font buildFontInstance(Minecraft mc, String family) {
         try {
-            FontFaceSpec spec = REGISTERED_FACES.get(family);
-            if (spec != null) {
-                ResourceLocation resLoc = spec.fontResource();
-                String path = resLoc.getPath();
-                if (path.endsWith(".ttf") || path.endsWith(".otf")) {
-                    Font ttfFont = loadTrueTypeFont(mc, resLoc, spec.size(), spec.oversample(), spec.shiftX(), spec.shiftY());
-                    if (ttfFont != null) return ttfFont;
-                }
-                FontSet fs = resolveExistingFontSet(mc, resLoc);
-                if (fs != null) return new Font(id -> fs, false);
-            }
-
             if ("alt".equals(family) || "enchant".equals(family) || "minecraft:alt".equals(family)) {
                 ResourceLocation altLoc = ResourceLocation.withDefaultNamespace("alt");
                 FontSet fs = resolveExistingFontSet(mc, altLoc);
                 if (fs != null) return new Font(id -> fs, false);
             }
-            if (isWebSansSerifFamily(family) || "uniform".equals(family) || "monospace".equals(family) || "minecraft:uniform".equals(family)) {
+            if ("uniform".equals(family) || "minecraft:uniform".equals(family)) {
                 Font uni = getUniformFont(mc);
                 if (uni != null) return uni;
             }
-            if ("pixel".equals(family) || "minecraft:default".equals(family)) {
+            if ("pixel".equals(family) || "minecraft:default".equals(family) || "minecraft".equals(family)) {
                 return mc.font;
             }
             if (family.contains(":")) {
@@ -244,9 +169,8 @@ public class WebFontManager {
         return null;
     }
 
+    /** 資源の再読み込み: 覚えた書体と作った書体の組を捨て、MOD の全てのビューに書体の中身が変わったことを知らせる（測り直し・描き直し）。 */
     public static void clearCache() {
-        FontFaceRules.reloadOutlineFonts();
-        McFontResolver.INSTANCE.clear();
         FONT_CACHE.clear();
         cachedUniformFont = null;
         for (FontSet fs : CREATED_FONT_SETS) {
@@ -255,23 +179,8 @@ public class WebFontManager {
             } catch (Exception ignored) {}
         }
         CREATED_FONT_SETS.clear();
-    }
-
-    static boolean prefersMinecraftFont(String fontFamily) {
-        return FontFaceRules.prefersHostFont(fontFamily, WebFontManager::isMinecraftFamily);
-    }
-
-    /** Minecraft の書体を表す {@code font-family} の名前（小文字）。これらはビットマップの書体で描く（以前は :core の FontFaceRules にあった。M6a-3）。 */
-    private static final java.util.Set<String> MINECRAFT_FAMILIES = java.util.Set.of(
-            "minecraft:default", "minecraft:uniform", "minecraft:alt", "pixel", "uniform", "alt", "enchant", "minecraft");
-
-    /** Minecraft の書体の名前か: 既知の名前・{@code @font-face} で Minecraft の書体として登録した名前・資源の場所（{@code ns:path}）の形。 */
-    static boolean isMinecraftFamily(String lower) {
-        return MINECRAFT_FAMILIES.contains(lower) || REGISTERED_FACES.containsKey(lower) || lower.contains(":");
-    }
-
-    /** 測定と描画が使う書体の解決（{@link McFontResolver}）。 */
-    public static io.github.bulixengine.core.text.model.FontResolver fonts() {
-        return McFontResolver.INSTANCE;
+        McHostFont.clear();
+        McFontResolver.INSTANCE.clear();
+        ClientWebManager.fontsChanged();
     }
 }

@@ -30,7 +30,7 @@ public final class TrackerBoard implements AutoCloseable {
 
     TrackerBoard(String sessionId) {
         this.view = ClientViews.create(VIEW_W, VIEW_H, 1f, b -> b
-                .extension(HostedViews.extension(new com.nishiyu.enderframelib.client.renderer.SessionPaint.Hooks(sessionId + "#tracker"))));
+                .extension(HostedViews.extension(new com.nishiyu.enderframelib.client.renderer.SessionPaint.Hooks())));
     }
 
     /** 板を作る（Minecraft の描画スレッド）。 */

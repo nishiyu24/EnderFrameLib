@@ -102,7 +102,7 @@ python server.py
 | **F-01** | 流体描画 (`fluid:`) | `<img src="fluid:minecraft:water">`, `fluid:minecraft:lava` を配置 | 水と溶岩の流体静止テクスチャと固有のティントカラー（水の色、溶岩の発光色）が反映されること |
 | **F-02** | 流体の16pxタイリング | 幅・高さが16pxより大きいコンテナ（例: 64×64）に配置 | 16pxごとに継ぎ目なくテクスチャがタイリング（反復描画）されること |
 | **F-03** | 角丸クリッピング | `border-radius: 8px;` を適用した流体ボックスを表示 | 四隅の角丸に合わせて流体テクスチャが綺麗にクリップされること |
-| **E-01** | 3Dエンティティ自動回転プレビュー | `<img src="entity:minecraft:zombie">`, `entity:minecraft:allay` を配置 | 3Dエンティティが枠内に適切なスケールで収まり、12秒周期でY軸自動回転すること |
+| **E-01** | 3Dエンティティ自動回転プレビュー | `<mc-entity entity="minecraft:zombie">`, `entity:minecraft:allay` を配置 | 3Dエンティティが枠内に適切なスケールで収まり、12秒周期でY軸自動回転すること |
 | **E-02** | プレイヤースキン頭部描画 | `<img src="player:@self">`, `player:Steve` を配置 | プレイヤーの顔テクスチャと外層帽子レイヤー（Hat Layer）の2層が立体的に合成描画されること |
 | **E-03** | ステータス効果アイコン | `<img src="effect:minecraft:speed">`, `effect:minecraft:regeneration` を配置 | ポーション効果のスプライトアイコンが鮮明に描画されること |
 

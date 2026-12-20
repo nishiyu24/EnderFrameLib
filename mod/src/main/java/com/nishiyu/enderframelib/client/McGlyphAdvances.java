@@ -13,7 +13,7 @@ import java.util.function.Supplier;
  *
  * <p>塊が無ければ Minecraft のスレッドへ 1 回頼んで待つ（Minecraft のスレッドは論理の側を待たないので詰まらない。待つのは文書に初めて
  * 出た塊だけ）。Minecraft のスレッドの上か、戻す口が呼び手のスレッドなら、その場で写す。表は書体の登録が変わると面ごと捨てる
- * （{@link McFontResolver#clear}）。</p>
+ * （{@link McHostFont#clear}）。</p>
  *
  * <p>{@code §} と次の 1 字は Minecraft の書式の印として幅に入れない（{@code §l} で太字、色と {@code §r} で戻す。{@code Font#width} と同じ
  * 読み方）。</p>

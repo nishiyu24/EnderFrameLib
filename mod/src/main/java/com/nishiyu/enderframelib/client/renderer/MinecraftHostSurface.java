@@ -12,7 +12,6 @@ import com.nishiyu.enderframelib.client.InGameProfiler;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionFrame;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDensity;
-import io.github.bulixengine.core.diag.PipelineStage;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.host.FrameSnapshot;
 import io.github.bulixengine.host.TextureHandle;
@@ -37,7 +36,7 @@ import java.util.Optional;
  *
  * <p>ビューの描画器は Minecraft の GL コンテキストとテクスチャを共有する見えないコンテキストで動く（{@code View.Builder#hostDevice}）。
  * 描いた結果は共有テクスチャなので、読み戻さずにそのまま貼れる。Minecraft だけが描ける中身（アイテム・エンティティ・プレイヤーの頭・
- * {@code <mc-scene>}・ビットマップ書体）は {@link SessionPaint} がビューの描画の前にテクスチャへ描く。キャレット・選択・一覧・ツールチップは
+ * {@code <mc-scene>}・ビットマップ書体）はビューが描く途中に公開の拡張の口（{@link McContent}・{@code McHostFont}）が Minecraft の文脈でテクスチャへ描く（{@link McDrawing}。M6f-7F）。キャレット・選択・一覧・ツールチップは
  * エンジンが描く。ゴーストの品物（{@code data-ghost-item}）は板の上に Minecraft の品物として重ねる（{@link #drawGhosts}）。
  *
  * <p>描けなかった（GL の失敗など）フレームは何も描かず、原因をセッションごとに 1 度だけ記録する。
@@ -138,30 +137,32 @@ public final class MinecraftHostSurface {
             float dpr = Math.min(wanted, (float) MAX_TEXTURE_SIDE / Math.max(view.width(), view.height()));
             Surface surface = surfaceFor(session, dpr);
             MinecraftMediaBridge.INSTANCE.begin(pass);
-            MinecraftHostTextures.INSTANCE.pass(!pass.screenSpaceText());
+            McDrawing.pass(!pass.screenSpaceText());
+            McDrawing.hostContext(); // 描き手が Minecraft の中身を描くときに戻る文脈（エンジンは自分の文脈で描く）
             flushPending(pass.buffer());
             long now = net.minecraft.Util.getMillis();
             if (!pass.screenSpaceText() && surface.lastPaint != NEVER && now - surface.lastPaint < WORLD_FRAME_MS) {
                 // ワールドの面を描き直してから間もない: 描かずに前のテクスチャを貼る（動くページの毎フレームの描き直しを間引く）
-                InGameProfiler.PROFILER.end(PipelineStage.SURFACE_CORE_SKIPPED, InGameProfiler.PROFILER.begin(PipelineStage.SURFACE_CORE_SKIPPED));
+                InGameProfiler.PROFILER.end(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_SKIPPED, InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_SKIPPED));
             } else {
-                long tRender = InGameProfiler.PROFILER.begin(PipelineStage.SURFACE_CORE_RENDER);
+                long tRender = InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_RENDER);
                 try {
                     if (surface.render(pass.frame().committed(), now, pass.hidden())) { // 変わっていなければビューが描かない
                         surface.lastPaint = now;
                         surface.mipsStale = true;
                     }
                 } finally {
-                    InGameProfiler.PROFILER.end(PipelineStage.SURFACE_CORE_RENDER, tRender);
+                    McDrawing.frameDone();
+                    InGameProfiler.PROFILER.end(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_RENDER, tRender);
                 }
             }
             Optional<TextureHandle> tex = surface.texture();
             if (tex.isEmpty()) return false; // CPU のビュー（ゲームの外）
-            long tBlit = InGameProfiler.PROFILER.begin(PipelineStage.SURFACE_CORE_BLIT);
+            long tBlit = InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_BLIT);
             try {
                 drawTexture(surface, (int) tex.get().handle(), pass.poseStack().last().pose(), w, h, !pass.screenSpaceText());
             } finally {
-                InGameProfiler.PROFILER.end(PipelineStage.SURFACE_CORE_BLIT, tBlit);
+                InGameProfiler.PROFILER.end(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_BLIT, tBlit);
             }
             drawGhosts(pass, w / (float) view.width(), h / (float) view.height());
             REPORTED.remove(id);
@@ -281,8 +282,13 @@ public final class MinecraftHostSurface {
         FrameSnapshot snap = board.committed().orElse(null);
         if (snap == null || view.isClosed()) return false;
         flushPending(buffer);
-        MinecraftHostTextures.INSTANCE.pass(false);
-        view.render(snap, net.minecraft.Util.getMillis());
+        McDrawing.pass(false);
+        McDrawing.hostContext();
+        try {
+            view.render(snap, net.minecraft.Util.getMillis());
+        } finally {
+            McDrawing.frameDone();
+        }
         Optional<TextureHandle> tex = view.texture();
         if (tex.isEmpty()) return false;
         drawTexture(null, (int) tex.get().handle(), pose.last().pose(), w, h, Math.min(1f, w / view.width()), Math.min(1f, h / view.height()), false);
@@ -359,7 +365,7 @@ public final class MinecraftHostSurface {
         DENSITY.clear();
         REPORTED.clear();
         MinecraftMediaBridge.INSTANCE.clear();
-        if (RenderSystem.isOnRenderThread()) MinecraftHostTextures.INSTANCE.clear();
+        if (RenderSystem.isOnRenderThread()) McDrawing.clear();
     }
 
     /**

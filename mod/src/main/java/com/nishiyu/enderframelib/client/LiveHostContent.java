@@ -15,9 +15,17 @@ import java.util.List;
  */
 final class LiveHostContent {
     private final MarkedElements elements = new MarkedElements("auto-rotate", "mc-scene, mc-entity");
+    /** 場面を引くセッション（Java の口で変えた場面も描き直させる。M6f-7F）。 */
+    private final String sessionId;
     private long version = -1;
     private List<Element> live = List.of();
     private List<ElementHandle> handles = List.of();
+    /** 要素ごとに前のフレームで見た場面の変更の回数（{@link WebSceneContext#changes}）。 */
+    private long[] seen = new long[0];
+
+    LiveHostContent(String sessionId) {
+        this.sessionId = sessionId;
+    }
 
     /** 文書 {@code doc} の動く中身の要素を、ビュー {@code view} の次のフレームで描き直させる。 */
     void invalidate(View view, Document doc) {
@@ -28,13 +36,31 @@ final class LiveHostContent {
             for (Element el : now) out.add(view.elements().handle(el));
             live = now;
             handles = List.copyOf(out);
+            seen = new long[now.size()];
+            java.util.Arrays.fill(seen, -1L);
         }
         for (int i = 0; i < handles.size(); i++) {
             Element el = live.get(i);
             // 場面は auto-rotate（data-auto-rotate）が true の間だけ（値はフレームごとに見る。操作で動いたときは SceneGestures が知らせる）
-            if ("mc-scene".equalsIgnoreCase(el.getLocalName())
-                    && !WebSceneContext.autoRotates(el.getAttribute("auto-rotate"), el.getAttribute("data-auto-rotate"))) continue;
+            // Java の口（EnderScreenHost#getScene）や操作で場面を変えたときも 1 回描き直させる
+            if ("mc-scene".equalsIgnoreCase(el.getLocalName())) {
+                String key = sceneKey(el);
+                WebSceneContext scene = key.isEmpty() ? null : WebSceneContext.get(sessionId, key);
+                long changes = scene != null ? scene.changes() : 0L;
+                boolean changed = changes != seen[i];
+                seen[i] = changes;
+                if (!changed && !WebSceneContext.autoRotates(el.getAttribute("auto-rotate"), el.getAttribute("data-auto-rotate"))) continue;
+            }
             view.invalidate().paint(handles.get(i));
         }
+    }
+
+    /**
+     * 場面の要素の鍵（作者の {@code id}。描き手〈{@code McContent}〉と操作〈{@link SceneGestures}〉・Java の口が同じ場面を引く）。id の無い
+     * 場面は描き手が要素ごとの鍵で持ち、Java の口からは引けない（空を返す）。
+     */
+    static String sceneKey(Element el) {
+        String id = el.getId();
+        return id == null ? "" : id;
     }
 }

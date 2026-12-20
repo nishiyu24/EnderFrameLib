@@ -36,9 +36,8 @@ class McHostElementsTest {
         assertEquals("fluid:minecraft:water", fluid.resolveSrc(Map.of("fluid", "minecraft:water"), ""));
         assertEquals("fluid:", fluid.resolveSrc(Map.of(), ""));
         assertEquals("fluid:x", fluid.resolveSrc(Map.of(), "fluid:x"));
-        var entity = McTestContext.call(() -> ElementRegistry.of("mc-entity", null).host());
-        assertEquals("entity:@self", entity.resolveSrc(Map.of(), ""));
-        assertEquals("entity:zombie", entity.resolveSrc(Map.of("entity", "zombie"), ""));
+        // <mc-entity> は画像でなく描き手を持つ置換要素（M6f-7F。実体の指定は描き手が属性から読む。McContent#entitySpec）
+        assertTrue(McTestContext.call(() -> ElementRegistry.of("mc-entity", null).atomic()), "<mc-entity> は置換要素");
     }
 
     /** 拡張を入れていない文脈（エンジンの global）には MOD の独自要素が無い（プロセスへの登録をやめた。M6f-7E）。 */

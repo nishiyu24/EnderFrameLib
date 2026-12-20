@@ -10,15 +10,16 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.nishiyu.enderframelib.client.Canvas2DContext;
 
 /**
- * Minecraft の中の面をコアだけで描くための振り分け（M3a）: Minecraft だけが描ける中身は {@link MinecraftHostTextures} が
- * テクスチャにしてコアへ渡し、それ以外（画像・動画・キャンバス・流体・効果のアイコン・システムの書体の文字）はコアが描く。
- * ここが漏れると、その中身は黙って消える（旧レンダラへ落とす経路はもう無い）。
+ * Minecraft の中の面をコアだけで描くための振り分け（M3a）: Minecraft だけが描ける中身はエンジンの公開の拡張の口（{@link McContent}。
+ * 品物・頭は画像の口、実体・場面は要素の描き手、Minecraft の書体は書体の口。M6f-7F）で渡し、それ以外（画像・動画・キャンバス・流体・効果の
+ * アイコン・システムの書体の文字）はコアが描く。ここが漏れると、その中身は黙って消える（旧レンダラへ落とす経路はもう無い）。
  */
 class MinecraftHostSurfaceTest {
 
@@ -32,47 +33,59 @@ class MinecraftHostSurfaceTest {
         return list.stream().filter(i -> i.type() == type).findFirst().orElseThrow(() -> new AssertionError(type + " の項目が無い"));
     }
 
-    @Test
-    void gameModelsAreDrawnByMinecraft() {
-        assertEquals("item", MinecraftHostTextures.kindOf(first(items("<img src='item:minecraft:stone*3' style='display:block;width:20px;height:20px'>"), ElementType.IMAGE)));
-        assertEquals("entity", MinecraftHostTextures.kindOf(first(items("<img src='entity:minecraft:pig' style='display:block;width:20px;height:20px'>"), ElementType.IMAGE)));
-        assertEquals("player", MinecraftHostTextures.kindOf(first(items("<img src='player:Steve' style='display:block;width:20px;height:20px'>"), ElementType.IMAGE)));
-    }
-
-    @Test
-    void mediaTheCoreCanLoadStaysWithTheCore() {
-        for (String src : new String[]{"fluid:minecraft:water", "effect:minecraft:speed", "https://example.com/a.png",
-                "minecraft:textures/gui/icons.png", "data:image/png;base64,AAAA"}) {
-            TestItem img = first(items("<img src='" + src + "' style='display:block;width:20px;height:20px'>"), ElementType.IMAGE);
-            assertNull(MinecraftHostTextures.kindOf(img), src + " はコアが画素を読んで描く（MinecraftMediaBridge）");
+    /** セッションのビューに {@code body} を読み、要素 {@code ids} の外形を測る。 */
+    private static java.util.Map<String, io.github.bulixengine.web.DOMRect> rects(String body, String... ids) {
+        String id = "host_content_view";
+        try {
+            com.nishiyu.enderframelib.client.SessionContext s = com.nishiyu.enderframelib.client.ClientWebManager.getOrCreateSession(id);
+            s.loadLocalHtml("<body style='margin:0'>" + body + "</body>", 300, 200);
+            com.nishiyu.enderframelib.client.SessionTesting.step(s, 1000);
+            java.util.Map<String, io.github.bulixengine.web.DOMRect> out = new java.util.LinkedHashMap<>();
+            for (String e : ids) out.put(e, com.nishiyu.enderframelib.client.SessionTesting.read(s, () -> s.element(e).getBoundingClientRect()));
+            return out;
+        } finally {
+            com.nishiyu.enderframelib.client.ClientWebManager.clearSession(id);
         }
-        assertNull(MinecraftHostTextures.kindOf(first(items("<canvas width='20' height='20'></canvas>"), ElementType.CANVAS)));
-        assertNull(MinecraftHostTextures.kindOf(first(items("<video src='https://example.com/a.mp4' style='display:block;width:20px;height:20px'></video>"), ElementType.VIDEO)));
     }
 
     @Test
-    void mcSceneIsDrawnByMinecraftButScene3dByTheCore() {
+    void gameModelsAreHandedToTheEngineThroughThePublicExtension() {
+        // 品物・頭は画像のスキーム（固有の大きさ 16・8）、実体は描き手を持つ置換要素（48 x 48）。以前は内部の口でフレームごとに集めた
+        var r = rects("<img id=i src='item:minecraft:stone*3' style='display:block'>"
+                + "<img id=p src='player:Steve' style='display:block'>"
+                + "<mc-entity id=e entity='minecraft:pig' style='display:block'></mc-entity>"
+                + "<img id=u src='unknownscheme:x' style='display:block'>", "i", "p", "e", "u");
+        assertEquals(16, r.get("i").getWidth(), 0.01, "item: は品物の大きさ");
+        assertEquals(16, r.get("i").getHeight(), 0.01);
+        assertEquals(8, r.get("p").getWidth(), 0.01, "player: は顔の大きさ");
+        assertEquals(48, r.get("e").getWidth(), 0.01, "<mc-entity> は固有の大きさを持つ");
+        assertEquals(48, r.get("e").getHeight(), 0.01);
+    }
+
+    @Test
+    void minecraftFontsMeasureThroughTheHostFontAndOthersStayOutline() {
+        // Minecraft が無い試験: Minecraft の書体は既定の送り幅（1 字 6、太字 7）で測る。書体の口が効いていなければ輪郭の書体の幅になる
+        var r = rects("<span id=m style='font-family:minecraft;font-size:9px'>abcd</span><br>"
+                + "<b id=b style='font-family:minecraft;font-size:18px'>abcd</b><br>"
+                + "<span id=o style='font-family:monospace;font-size:9px'>abcd</span>", "m", "b", "o");
+        assertEquals(24, r.get("m").getWidth(), 0.01, "1 em = 9 単位で 1 字 6 単位");
+        assertEquals(56, r.get("b").getWidth(), 0.01, "太字は 1 字 7 単位、18px は 2 倍");
+        assertNotEquals(24, r.get("o").getWidth(), 0.01, "ほかの書体はエンジンの輪郭の書体");
+    }
+
+    @Test
+    void entitySpecReadsTheAttributeThenSrcAndDefaultsToSelf() {
+        assertEquals("minecraft:pig", McContent.entitySpec(java.util.Map.of("entity", "minecraft:pig", "src", "entity:minecraft:cow")));
+        assertEquals("minecraft:cow", McContent.entitySpec(java.util.Map.of("src", "entity:minecraft:cow")));
+        assertEquals("@self", McContent.entitySpec(java.util.Map.of()));
+    }
+
+    @Test
+    void mcSceneWithoutADrawerHasNoCoreContent() {
         TestItem mc = first(items("<mc-scene id='s' data-blocks='0,0,0:minecraft:stone' style='display:block;width:80px;height:60px'></mc-scene>"),
                 ElementType.SCENE);
-        assertEquals("scene", MinecraftHostTextures.kindOf(mc));
-        List<TestItem> builtIn = items("<scene-3d style='display:block;width:80px;height:60px'></scene-3d>");
-        builtIn.stream().filter(i -> i.type() == ElementType.SCENE)
-                .forEach(i -> assertNull(MinecraftHostTextures.kindOf(i), "<scene-3d> はコアの 3D の描画"));
-    }
-
-    @Test
-    void onlyBitmapFontTextIsDrawnByMinecraft() {
-        List<TestItem> list = items("<div style='font-family:minecraft;font-size:16px'>Pixel</div>"
-                + "<div style='font-family:sans-serif;font-size:16px'>Outline</div>"
-                + "<input value='typed' style='font-family:minecraft;width:100px'>");
-        TestItem pixel = list.stream().filter(i -> "Pixel".equals(i.text())).findFirst().orElseThrow();
-        assertEquals("text", MinecraftHostTextures.kindOf(pixel), "Minecraft の書体の文字");
-        TestItem outline = list.stream().filter(i -> "Outline".equals(i.text())).findFirst().orElseThrow();
-        assertNull(MinecraftHostTextures.kindOf(outline), "システムの書体の文字はコアが描く");
-        TestItem input = list.stream().filter(i -> "typed".equals(i.text())).findFirst().orElseThrow();
-        assertNull(MinecraftHostTextures.kindOf(input), "入力欄（欄の並べ方の文字）はキャレットの計算と同じ輪郭の書体でコアが描く");
-        list.stream().filter(i -> i.type() == ElementType.RECT && (i.text() == null || i.text().isEmpty()))
-                .forEach(i -> assertNull(MinecraftHostTextures.kindOf(i), "中身の無い箱"));
+        // 試験の文脈は描き手を持たない（サーバーと同じ）: コアは中身を持たない枠だけを描く（以前はホストが読む属性の写しを載せた）
+        assertNull(mc.content(), "描き手の無い <mc-scene> はコアの中身を持たない");
     }
 
     @Test
