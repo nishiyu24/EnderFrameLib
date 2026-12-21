@@ -217,7 +217,7 @@ candidate=("-Pbulix.repo=$repo" "-Pbulix_version=$version")
 <td style="text-align:left">E-3</td>
 <td style="text-align:left">配布</td>
 <td style="text-align:left"><code>/efl_dev state open 203 -60 0 @s</code>（その位置にかまどを置き、かまどの状態でテンプレート <code>enderframelib:state_test</code> を開く）。Toggle を押し、欄に文字を打つ。閉じて <code>/efl_dev state set 203 -60 0 status hello</code> の後、もう一度開く</td>
-<td style="text-align:left">Toggle で status と clicks が変わり、打った文字が typed に写る。開き直すと status が hello</td>
+<td style="text-align:left">Toggle で status と clicks が変わり、打った文字が typed に写る。開き直すと status が hello。緑の帯と数字（progress）は見本の値で、かまどの精錬の進みとは繋がっていない（<code>/efl_dev state set 203 -60 0 progress 0.5</code> で半分になる）</td>
 </tr>
 <tr>
 <td style="text-align:left">E-4</td>
@@ -294,7 +294,7 @@ echo &#x27;[{&quot;uuid&quot;:&quot;380df991-f603-344c-a090-369bad2a924a&quot;,&
 <td style="text-align:left">V-4</td>
 <td style="text-align:left">開発</td>
 <td style="text-align:left"><code>/fill 200 -60 -14 201 -60 -14 enderframelib:devtest_speaker_screen</code>、<code>/ef screen draw 200 -60 -14 south</code>、<code>/ef screen load 200 -60 -14 efcheck:video 768 384 vid_spk</code>。<code>/setblock 200 -60 12 minecraft:note_block</code> の後、<code>/efdev speaker 200 -60 -14 200 -60 12</code>。画面のそばと音符ブロックのそばで聞き比べる。最後に <code>/efdev speaker 200 -60 -14 clear</code></td>
-<td style="text-align:left">結ぶと音が音符ブロックの位置から聞こえる（画面のそばでは小さく、音符ブロックのそばで大きい）。外すと画面の位置に戻る</td>
+<td style="text-align:left">結ぶと音が音符ブロックの位置から聞こえる。届くのは音の出る所から 10 ブロックまでで、画面から 26 ブロック離れているので、画面のそばでは聞こえない。音符ブロックの 10 ブロック以内で、画面の方（北）を向いて聞く（ブロックの画面は、視界に入っている間だけ動画と音が進む）。外すと画面の位置に戻る</td>
 </tr>
 <tr>
 <td style="text-align:left">V-5</td>

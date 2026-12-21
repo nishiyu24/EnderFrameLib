@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.client.media;
 import io.github.bulixengine.platform.media.AudioOutput;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.AL11;
 
@@ -116,16 +117,7 @@ public final class McAudioOutput implements AudioOutput {
     /** 鳴らす場所に合わせて音源を作り直し（場所が変わったときだけ）、位置と音量を今の聞き手に合わせる。 */
     private void follow(AudioPlace where) {
         boolean wants2D = where.play() && where.twoD();
-        List<BlockPos> want = new ArrayList<>();
-        if (where.play() && !where.twoD() && where.pos() != null) {
-            List<BlockPos> linked = ScreenSpeakers.of(where.pos());
-            MediaSettings.ExternalVideoContext ctx = MediaSettings.externalContext;
-            if (linked != null && !linked.isEmpty()) {
-                for (BlockPos sp : linked) if (ctx != null && ctx.isScreenOrSpeaker(sp) && !want.contains(sp)) want.add(sp);
-            } else {
-                want.add(where.pos());
-            }
-        }
+        List<BlockPos> want = positions(where, MediaSettings.externalContext);
         if (wants2D != twoD || !want.equals(speakers)) {
             deleteSources();
             twoD = wants2D;
@@ -143,6 +135,19 @@ public final class McAudioOutput implements AudioOutput {
             for (int b : buffers) free.add(b);
         }
         place(MediaSettings.externalContext);
+    }
+
+    /** 音を鳴らすブロック: 画面に結んだスピーカー、結んでいなければ画面。2D の音と鳴らさない場所は空。 */
+    static List<BlockPos> positions(AudioPlace where, @Nullable MediaSettings.ExternalVideoContext ctx) {
+        List<BlockPos> out = new ArrayList<>();
+        if (!where.play() || where.twoD() || where.pos() == null) return out;
+        List<BlockPos> linked = ScreenSpeakers.of(where.pos());
+        if (linked == null || linked.isEmpty()) {
+            out.add(where.pos());
+            return out;
+        }
+        for (BlockPos sp : linked) if ((ctx == null || ctx.isScreenOrSpeaker(sp)) && !out.contains(sp)) out.add(sp);
+        return out;
     }
 
     private void place(MediaSettings.ExternalVideoContext ctx) {

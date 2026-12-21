@@ -76,4 +76,20 @@ class McVideoTest {
         ScreenSpeakers.clear();
         assertNull(ScreenSpeakers.of(screen), "ワールドを離れたら忘れる");
     }
+
+    /** 文脈を差し込む MOD が無くても、結んだスピーカーから鳴る（以前は結ぶと全ての音源を捨て、どこからも鳴らなかった。7H-7D の V-4）。 */
+    @Test
+    void linkedSpeakersPlayWithoutAnExternalContext() {
+        BlockPos screen = new BlockPos(1, 2, 3), speaker = new BlockPos(4, 5, 6);
+        AudioPlace place = new AudioPlace(true, false, screen);
+        ScreenSpeakers.clear();
+        try {
+            assertEquals(List.of(screen), McAudioOutput.positions(place, null), "結んでいなければ画面");
+            ScreenSpeakers.link(screen, List.of(speaker, speaker));
+            assertEquals(List.of(speaker), McAudioOutput.positions(place, null), "結んだスピーカー（重なりは 1 つ）");
+            assertEquals(List.of(), McAudioOutput.positions(AudioPlace.NONE, null));
+        } finally {
+            ScreenSpeakers.clear();
+        }
+    }
 }
