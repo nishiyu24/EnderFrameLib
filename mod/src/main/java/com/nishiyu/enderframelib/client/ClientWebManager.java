@@ -90,6 +90,16 @@ public class ClientWebManager {
     }
 
     /** セッションの登録を外し、そのセッションが持つ全状態を片付ける。 */
+    /**
+     * ワールドのセッションを全て閉じる（ワールドを離れたとき。{@link ClientWorld#leave}）。サーバー・画面・ブロック・HUD の指示が開いた
+     * セッションはワールドのもので、次のワールドへ持ち越さない。利用者の MOD がクライアントの API で開いたセッションは持ち主が閉じるまで残す。
+     */
+    static void closeWorldSessions() {
+        for (SessionContext session : sessions()) {
+            if (!session.clientOwned()) clearSession(session.sessionId());
+        }
+    }
+
     public static void clearSession(String sessionId) {
         if (sessionId == null) return;
         SessionContext ctx = SESSIONS.remove(sessionId);

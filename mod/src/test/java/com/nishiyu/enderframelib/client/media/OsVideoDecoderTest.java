@@ -1,33 +1,189 @@
 package com.nishiyu.enderframelib.client.media;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import io.github.bulixengine.platform.media.UnsupportedVideoException;
+import io.github.bulixengine.platform.media.VideoDecoder;
+import io.github.bulixengine.platform.media.VideoStream;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * MOD の動画の復号の口 {@link OsVideoDecoder}: 入れ物の形式が分からないファイルは、OS のデコーダを呼ぶ前に {@link UnsupportedVideoException}
- * （取得の失敗と分けた「再生できない」）で断る（どの OS でも同じ）。M6f-7G-4 で OS のデコーダは公開の作り手
- * {@code OfficialDecoders#osVideo}、例外は公開の {@code platform.media.UnsupportedVideoException} へ移した（内部の型を名指さない）。
+ * MOD の動画の復号の口 {@link OsVideoDecoder}（M6f-7G-3・M6f-7H-7B）。
+ *
+ * <ul>
+ *   <li>復号・表示: MOD と資源パックの動画（{@code 名前空間:パス}）は外部メディアの設定に依らず開く（設定の説明どおり、ローカルの資源だけは
+ *   既定で動く）。見本の動画は MOD の資源 {@code assets/enderframelib/media/} に持ち、旧リポジトリの URL に依らない。</li>
+ *   <li>外部 HTTP: {@code http(s)} は外部メディアを許したときだけ開く。</li>
+ *   <li>頁はローカルのファイル（{@code file:}）を開けない（サーバーが送る頁が利用者の機械のファイルを読まない）。</li>
+ * </ul>
+ *
+ * <p>入れ物の形式が分からない中身は、OS のデコーダを呼ぶ前に {@link UnsupportedVideoException}（取得の失敗と分けた「再生できない」）で
+ * 断る（どの OS でも同じ）。</p>
  */
 class OsVideoDecoderTest {
+    private boolean wasExternal;
+    private long wasMax;
+
+    @BeforeEach
+    void remember() {
+        wasExternal = MediaSettings.allowExternalMedia;
+        wasMax = MediaSettings.maxVideoDownloadBytes;
+    }
+
+    @AfterEach
+    void restore() {
+        MediaSettings.allowExternalMedia = wasExternal;
+        MediaSettings.maxVideoDownloadBytes = wasMax;
+    }
+
+    /** 渡された URL を覚えて何も開かない復号器。 */
+    private static final class Recording implements VideoDecoder {
+        final List<String> opened = new ArrayList<>();
+
+        @Override
+        public VideoStream open(String src) {
+            opened.add(src);
+            return null;
+        }
+    }
+
+    /** MOD の資源（試験のクラスパスの {@code assets/<名前空間>/<パス>}）。 */
+    private static InputStream classpathResource(String name) {
+        int colon = name.indexOf(':');
+        return OsVideoDecoderTest.class.getResourceAsStream(
+                "/assets/" + name.substring(0, colon) + "/" + name.substring(colon + 1));
+    }
+
+    private static byte[] bundled(String name) throws IOException {
+        try (InputStream in = classpathResource(name)) {
+            assertNotNull(in, name + " が MOD の資源に無い");
+            return in.readAllBytes();
+        }
+    }
 
     @Test
-    void anUnknownContainerIsUnsupportedNotAFetchFailure(@TempDir Path dir) throws IOException {
-        Path notAVideo = dir.resolve("note.mp4");
-        Files.writeString(notAVideo, "this is not a video container", StandardCharsets.US_ASCII);
-        OsVideoDecoder decoder = new OsVideoDecoder();
-        boolean was = MediaSettings.allowExternalMedia;
-        MediaSettings.allowExternalMedia = true; // 外部メディアを許さない間は開かない（M6f-7G-3）
-        try {
-            assertThrows(UnsupportedVideoException.class, () -> decoder.open(notAVideo.toUri().toString()));
-        } finally {
-            MediaSettings.allowExternalMedia = was;
+    void aBundledVideoOpensWhileExternalMediaIsOff(@TempDir Path cache) throws IOException {
+        MediaSettings.allowExternalMedia = false;
+        Recording inner = new Recording();
+        OsVideoDecoder decoder = new OsVideoDecoder(inner, OsVideoDecoderTest::classpathResource, () -> cache);
+
+        decoder.open("enderframelib:media/h264_aac.mp4");
+
+        assertEquals(1, inner.opened.size(), "外部メディアを許さなくても MOD の資源の動画は開く");
+        URI uri = URI.create(inner.opened.getFirst());
+        assertEquals("file", uri.getScheme(), "資源は OS のデコーダが読めるローカルのファイルとして渡す");
+        Path file = Path.of(uri);
+        assertTrue(file.startsWith(cache), "取り出した写しは MOD の置き場所の下: " + file);
+        assertArrayEquals(bundled("enderframelib:media/h264_aac.mp4"), Files.readAllBytes(file), "中身は資源のまま");
+    }
+
+    @Test
+    void theSameResourceReusesOneCopyAndDifferentContentGetsItsOwn(@TempDir Path cache) throws IOException {
+        Recording inner = new Recording();
+        byte[][] content = {"first".getBytes(StandardCharsets.US_ASCII)};
+        OsVideoDecoder decoder = new OsVideoDecoder(inner, name -> new ByteArrayInputStream(content[0]), () -> cache);
+
+        decoder.open("efcheck:media/clip.mp4");
+        decoder.open("efcheck:media/clip.mp4");
+        content[0] = "second".getBytes(StandardCharsets.US_ASCII); // 資源パックを替えた
+        decoder.open("efcheck:media/clip.mp4");
+
+        assertEquals(inner.opened.get(0), inner.opened.get(1), "同じ中身は同じ写しを使う");
+        assertTrue(!inner.opened.get(1).equals(inner.opened.get(2)), "中身が替われば別の写し");
+        try (var files = Files.list(cache)) {
+            assertEquals(2, files.count(), "書きかけの一時のファイルを残さない");
+        }
+    }
+
+    @Test
+    void aMissingOrOversizedResourceIsNotOpened(@TempDir Path cache) throws IOException {
+        Recording inner = new Recording();
+        Function<String, InputStream> resources = name -> name.endsWith("big.mp4") ? new ByteArrayInputStream(new byte[64]) : null;
+        OsVideoDecoder decoder = new OsVideoDecoder(inner, resources, () -> cache);
+        MediaSettings.maxVideoDownloadBytes = 32;
+
+        assertNull(decoder.open("efcheck:media/missing.mp4"));
+        assertNull(decoder.open("efcheck:media/big.mp4"), "上限（maxVideoDownloadBytes）を越える資源は読まない");
+        assertEquals(List.of(), inner.opened);
+        try (var files = Files.list(cache)) {
+            assertEquals(0, files.count(), "上限を越えた書きかけを消す");
+        }
+    }
+
+    @Test
+    void externalUrlsStillNeedPermission(@TempDir Path cache) throws IOException {
+        Recording inner = new Recording();
+        OsVideoDecoder decoder = new OsVideoDecoder(inner, OsVideoDecoderTest::classpathResource, () -> cache);
+
+        MediaSettings.allowExternalMedia = false;
+        assertNull(decoder.open("https://media.test/clip.mp4"));
+        assertEquals(List.of(), inner.opened, "許さない間は取得を始めない");
+
+        MediaSettings.allowExternalMedia = true;
+        decoder.open("https://media.test/clip.mp4");
+        assertEquals(List.of("https://media.test/clip.mp4"), inner.opened, "許せば URL のまま公式の復号器へ渡す");
+    }
+
+    @Test
+    void pagesCannotOpenLocalFiles(@TempDir Path dir) throws IOException {
+        Path secret = Files.writeString(dir.resolve("secret.mp4"), "local", StandardCharsets.US_ASCII);
+        Recording inner = new Recording();
+        OsVideoDecoder decoder = new OsVideoDecoder(inner, OsVideoDecoderTest::classpathResource, () -> dir.resolve("cache"));
+        MediaSettings.allowExternalMedia = true;
+
+        assertNull(decoder.open(secret.toUri().toString()));
+        assertNull(decoder.open("FILE:///" + secret.toAbsolutePath().toString().replace('\\', '/')));
+        assertNull(decoder.open("data:video/mp4;base64,AAAA"), "名前でも HTTP でもない形は開かない");
+        assertEquals(List.of(), inner.opened, "サーバーが送る頁は利用者の機械のファイルを読まない");
+    }
+
+    @Test
+    void anUnknownContainerIsUnsupportedNotAFetchFailure(@TempDir Path cache) {
+        OsVideoDecoder decoder = new OsVideoDecoder(OsVideoDecoder.officialDecoder(),
+                name -> new ByteArrayInputStream("this is not a video container".getBytes(StandardCharsets.US_ASCII)), () -> cache);
+        assertThrows(UnsupportedVideoException.class, () -> decoder.open("efcheck:media/note.mp4"));
+    }
+
+    @Test
+    void theBundledSamplesDecodeWithTheOfficialDecoder(@TempDir Path cache) throws IOException {
+        VideoDecoder official = OsVideoDecoder.officialDecoder();
+        assumeTrue(official.supported(), "この OS にデコーダが無い（macOS ほか）");
+        MediaSettings.allowExternalMedia = false;
+        OsVideoDecoder decoder = new OsVideoDecoder(official, OsVideoDecoderTest::classpathResource, () -> cache);
+        for (String name : List.of("enderframelib:media/h264_aac.mp4", "enderframelib:media/vp9_opus.webm",
+                "enderframelib:media/vp8_vorbis.webm")) {
+            VideoStream s;
+            try {
+                s = decoder.open(name);
+            } catch (UnsupportedVideoException e) {
+                if (name.endsWith(".mp4")) throw e; // H.264 は公式の復号器が対応する全ての OS で解ける
+                continue; // OS に VP8・VP9 のデコーダが無い環境（映像の形式ごとの有無は OS の側）
+            }
+            assertNotNull(s, name);
+            try (s) {
+                assertEquals(160, s.width(), name);
+                assertEquals(90, s.height(), name);
+                assertTrue(s.hasAudio(), name + " は音を持つ");
+            }
         }
     }
 }

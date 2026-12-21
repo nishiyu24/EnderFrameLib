@@ -253,7 +253,7 @@ candidate=("-Pbulix.repo=$repo" "-Pbulix_version=$version")
 </tbody>
 </table></div>
 <h2 id="section-6">6. 7G-3 動画と音</h2>
-<p>音を聞いて確かめます。ゲームの音量（主音量）を上げておきます。動画は <code>raw.githubusercontent.com</code> から取ります。</p>
+<p>音を聞いて確かめます。ゲームの音量（主音量）を上げておきます。動画は MOD に同梱した試料（<code>enderframelib:media/…</code>）で、外部メディアの設定に依らず流れます。外部 HTTP の取得は V-5 の札 1 枚（コミットで版を固定した <code>raw.githubusercontent.com</code> の URL）だけで確かめます。</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -292,7 +292,7 @@ candidate=("-Pbulix.repo=$repo" "-Pbulix_version=$version")
 <td style="text-align:left">V-5</td>
 <td style="text-align:left">配布</td>
 <td style="text-align:left">タイトル画面の「Mods」→ EnderFrameLib →「設定」で外部メディアを切り、<code>/ef open enderframelib:media_test</code>。次に設定で入れ直して開き直す</td>
-<td style="text-align:left">切ると外部の画像・動画は全て黒（取りに行かない）。入れると再生する</td>
+<td style="text-align:left">切ると外部の画像と「External HTTP Stream」の札・Drive・YouTube は黒（取りに行かない）。同梱の動画（1. の札・音の札）は流れる。入れると外部の札も再生する</td>
 </tr>
 <tr>
 <td style="text-align:left">V-6</td>

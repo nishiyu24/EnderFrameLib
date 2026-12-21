@@ -26,6 +26,10 @@ def bulixRepo = providers.gradleProperty('bulix.repo').orNull
 // Vulkan と OS 直の装置（bulix-vulkan・bulix-desktop）は Java 25 の FFM のモジュールなので MOD（Java 21）は使わない（計画書 §3.8 M6c ⑤）
 def bulixArtifacts = ['bulix-core', 'bulix-gl', 'bulix-lwjgl']
 def bulixMajor = bulix_version.tokenize('.-')[0].toInteger()
+// jarJar の範囲（M6f-7H-7B）。正式の版は同じ長版の新しい版を受ける（別の MOD が 3 成果物を新しい版で内包すれば NeoForge はそちらに
+// 揃える。一部だけ新しい版の混ざりは EngineVersions が起動時に止める）。プレリリースの版は版どうしの互換を約束しないので、その版だけに
+// 固める（違う版を持つ MOD とは NeoForge の版選びが止める）。BundledEngineSelectionTest が NeoForge の選び手で確かめる
+def bulixRange = bulix_version.contains('-') ? "[${bulix_version}]" : "[${bulix_version},${bulixMajor + 1}.0.0)"
 repositories {
     exclusiveContent {
         if (bulixRepo != null) {
@@ -190,8 +194,8 @@ dependencies {
         def coordinates = "${bulixGroup}:${a}:${bulix_version}"
         api coordinates
         // 配布 JAR の META-INF/jarjar/ へ JAR ごと内包する（クラスを展開しない。jarJar の構成は推移しないので、Minecraft が持つ
-        // LWJGL・Gson・SLF4J は入らない）。同じ長版の新しい版を別の MOD が内包していれば NeoForge はそちらを選ぶ
-        jarJar(coordinates) { version { strictly "[${bulix_version},${bulixMajor + 1}.0.0)"; prefer bulix_version } }
+        // LWJGL・Gson・SLF4J は入らない）。範囲は上の bulixRange
+        jarJar(coordinates) { version { strictly bulixRange; prefer bulix_version } }
     }
 
     implementation 'net.java.dev.jna:jna:5.14.0'
@@ -287,6 +291,10 @@ tasks.named('test', Test) {
     inputs.files(modJar).withPropertyName('modJar')
     inputs.files(embedded).withPropertyName('jarJarInputs')
     def bulixVersion = bulix_version
+    // 公開する POM（第三者の MOD が版で引くときの依存。BundledEngineSelectionTest の隣の ThirdPartyModCompileTest が読む。M6f-7H-7B）
+    def modPom = tasks.named('generatePomFileForMavenJavaPublication').map { it.destination }
+    inputs.files(modPom).withPropertyName('modPom')
+    jvmArgumentProviders.add({ ["-Dmodpom.path=${modPom.get().absolutePath}".toString()] } as CommandLineArgumentProvider)
     jvmArgumentProviders.add({
         def resolved = embedded.get().incoming.artifacts.artifacts.collect {
             def id = it.id.componentIdentifier

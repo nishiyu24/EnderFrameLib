@@ -19,6 +19,7 @@ client/ClientScreenInteractionManager.java#itemRangeValidator | HOST_CONFIG | �
 client/ClientScreenInteractionManager.java#itemSessionIdExtractor | HOST_CONFIG | 差し込み口（アイテムからセッションの ID を引く）
 client/ClientScreenInteractionManager.java#serverActionSender | HOST_CONFIG | パケットを送る口（テストが差し替える）
 client/ClientScreenInteractionManager.java#uiActionSender | HOST_CONFIG | パケットを送る口（テストが差し替える）
+client/ClientViews.java#CLOSING | PROCESS_RESOURCE | 閉じ始めて閉じ終えていない MOD のエンジン（終了の待ちが割り込まれた。次の終了が続きを閉じる。M6f-7H-7B）
 client/ClientViews.java#LIVE | CLIENT_STATE | 作った MOD のビュー（弱く持つ。計測器が全てのビューの段を集める。M6f-7F）
 client/ClientViews.java#engine | PROCESS_RESOURCE | MOD のセッションのビューを作るエンジン（MOD に 1 つ。作業スレッド・総予算を持つ。M6f-7C）
 client/ClientViews.java#hostWindow | HOST_CONFIG | ビューを共有して描く Minecraft の窓（起動で 1 度結ぶ。M6f-7C）

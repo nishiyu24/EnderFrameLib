@@ -27,15 +27,22 @@ import java.util.zip.ZipInputStream;
 /**
  * 配布 JAR の形を検査する（M6f-7H-5）。エンジンは {@code META-INF/jarjar/} に JAR ごと内包し、クラスを展開しない。
  *
- * <p>見ること: 内包の一覧（{@code metadata.json}）と実際に入っている JAR が過不足なく一致し、版は求めた版で、範囲はその版から始まる。
+ * <p>見ること: 内包の一覧（{@code metadata.json}）と実際に入っている JAR が過不足なく一致し、版は求めた版で、範囲は正式の版なら
+ * その版から次の長版の前まで、プレリリースの版ならその版だけ（M6f-7H-7B）。
  * 内包した JAR は解決した入力の JAR とバイト単位で同じ（SHA-256）で、明示のモジュールの名前を持ち、記述子の {@code provides} と
  * {@code META-INF/services} が一致する。根にエンジンの型・記述子・サービス登録、ゲームが持つライブラリ（LWJGL・Gson・SLF4J・JNA）、
- * 開発用の見本が無く、MOD の LICENSE と NOTICE がある。</p>
+ * 開発用の見本が無く、MOD の LICENSE と NOTICE がある。頁の動画は JAR の中の資源か版を固定した URL を指す（{@link MediaReferences}。M6f-7H-7B）。</p>
  */
 final class ModJarInspector {
     static final String GROUP = "io.github.bulixengine";
     static final String JARJAR_DIR = "META-INF/jarjar/";
     static final String METADATA = JARJAR_DIR + "metadata.json";
+
+    /** 版 {@code version} を内包するときの jarJar の範囲（{@code build.gradle} の bulixRange と同じ決まり）。 */
+    static String range(String version) {
+        if (version.contains("-")) return "[" + version + "]";
+        return "[" + version + "," + (Integer.parseInt(version.split("[.-]")[0]) + 1) + ".0.0)";
+    }
 
     /** 根に置いてはいけないもの（エンジンの展開・ゲームが持つライブラリの二重収録・開発用の見本）。 */
     private static final List<String> FORBIDDEN_ROOT_PREFIXES = List.of(
@@ -66,6 +73,9 @@ final class ModJarInspector {
             }
             if (name.endsWith("/blocks_test.html")) problems.add("開発用の見本の資源がある: " + name);
             if (name.startsWith("META-INF/services/" + GROUP + ".")) problems.add("根にエンジンのサービス登録がある（結合した）: " + name);
+            if (name.endsWith(".html")) {
+                problems.addAll(MediaReferences.problems(name, new String(entries.get(name), StandardCharsets.UTF_8), entries::containsKey));
+            }
         }
         for (String required : List.of("META-INF/LICENSE", "META-INF/NOTICE", "META-INF/neoforge.mods.toml")) {
             if (!entries.containsKey(required)) problems.add("根に " + required + " が無い");
@@ -94,9 +104,8 @@ final class ModJarInspector {
             if (!version.equals(ver.get("artifactVersion").getAsString())) {
                 problems.add(artifact + " の内包した版が " + ver.get("artifactVersion").getAsString() + "（求めた版は " + version + "）");
             }
-            if (!ver.get("range").getAsString().startsWith("[" + version + ",")) {
-                problems.add(artifact + " の範囲 " + ver.get("range").getAsString() + " が " + version + " から始まらない");
-            }
+            String range = ver.get("range").getAsString();
+            if (!range.equals(range(version))) problems.add(artifact + " の範囲 " + range + "（求めた範囲は " + range(version) + "）");
             if (jar.get("isObfuscated").getAsBoolean()) problems.add(artifact + " が難読化の印を持つ");
             if (listed.put(artifact, path) != null) problems.add(artifact + " を二度載せている");
         }

@@ -20,6 +20,8 @@ public final class ClientViews {
     private static final Object LOCK = new Object();
     /** MOD のエンジン（最初のビューを作るときに作る）。 */
     private static BulixEngine engine;
+    /** 閉じ始めて閉じ終えていないエンジン（閉じる待ちが割り込まれた。次の {@link #shutdown} が続きを閉じる。{@link #LOCK} で守る。M6f-7H-7B）。 */
+    private static final java.util.List<BulixEngine> CLOSING = new java.util.ArrayList<>();
     /** 作業スレッドの数（null ならエンジンの既定。起動引数 {@code -Denderframe.threads=N} をクライアントの起動が渡す）。 */
     private static volatile Integer workerThreads;
     /**
@@ -69,7 +71,28 @@ public final class ClientViews {
     public static View create(int width, int height, float dpr, java.util.function.Consumer<View.Builder> configure) {
         // HTTP と資源パックの画像はビューごとの画像の口（M6f-7G-1。以前は global の文脈の固有サイズの解決と SVG の取得元）
         com.nishiyu.enderframelib.client.media.McImages images = new com.nishiyu.enderframelib.client.media.McImages(ClientViews::resourceBytes);
-        View.Builder b = engine().createView().size(Math.max(1, width), Math.max(1, height)).devicePixelRatio(dpr).manualTime()
+        View view;
+        for (int attempt = 0; ; attempt++) {
+            BulixEngine e = engine();
+            try {
+                view = build(e, width, height, dpr, images, configure);
+                break;
+            } catch (IllegalStateException ex) {
+                // 組み立てている間に終了がこのエンジンを閉じた（M6f-7H-7B）: 閉じたエンジンの上には作らず、新しいエンジンで作り直す
+                if (!e.isClosed() || attempt > 0) throw ex;
+            }
+        }
+        images.attach(view);
+        synchronized (LOCK) {
+            LIVE.put(view, images);
+        }
+        InGameProfiler.viewCreated(view);
+        return view;
+    }
+
+    private static View build(BulixEngine e, int width, int height, float dpr, com.nishiyu.enderframelib.client.media.McImages images,
+                              java.util.function.Consumer<View.Builder> configure) {
+        View.Builder b = e.createView().size(Math.max(1, width), Math.max(1, height)).devicePixelRatio(dpr).manualTime()
                 .images(images)
                 .videos(true) // <video> はエンジンの標準の再生（復号は MOD の口。M6f-7G-3）。HTTP の画像は MOD の画像の口が引く
                 .resources(ClientViews::resourceText)
@@ -77,13 +100,7 @@ public final class ClientViews {
         LongSupplier window = hostWindow;
         if (window != null) b.target(BulixEngine.Target.GPU).gpu(GpuApi.GL).hostDevice(HostGpu.openGl(window.getAsLong()));
         configure.accept(b);
-        View view = b.build();
-        images.attach(view);
-        synchronized (LOCK) {
-            LIVE.put(view, images);
-        }
-        InGameProfiler.viewCreated(view);
-        return view;
+        return b.build();
     }
 
     /** 今開いている MOD のビュー（写し）。 */
@@ -134,11 +151,38 @@ public final class ClientViews {
         }
     }
 
-    /** エンジンを閉じる（全てのビューも閉じる。ゲームを終えるとき・試験の後）。 */
+    /**
+     * エンジンを閉じる（全てのビューも閉じる。ゲームを終えるとき〈GL の文脈が有効な描画スレッドから〉・試験の後）。
+     *
+     * <p>閉じる相手は錠の中で決め、錠の外で閉じる（M6f-7H-7B）。ビューを閉じる側はそのビューの論理の側の仕事が終わるのを待つので、
+     * 錠を持ったまま待つと、論理の側の仕事（ワーカーのスレッドの上のセッションの仕事・寿命の知らせ）が {@link #live}・{@link #create} で錠を
+     * 待って互いに止まった。閉じている間に頼まれた {@link #create} は新しいエンジンで作る。閉じる待ちが割り込まれたら
+     * {@link IllegalStateException} を投げ（ビューは閉じた印のまま）、次の呼び出しが続きを閉じる。</p>
+     */
     public static void shutdown() {
+        java.util.List<BulixEngine> targets;
         synchronized (LOCK) {
-            if (engine != null) engine.close();
-            engine = null;
+            if (engine != null) {
+                CLOSING.add(engine);
+                engine = null;
+            }
+            targets = java.util.List.copyOf(CLOSING);
         }
+        RuntimeException failure = null;
+        for (BulixEngine target : targets) {
+            try {
+                target.close(); // 割り込まれたら投げ、CLOSING に残す
+                synchronized (LOCK) {
+                    CLOSING.remove(target);
+                }
+            } catch (RuntimeException e) {
+                if (failure == null) failure = e;
+                else failure.addSuppressed(e);
+            }
+        }
+        synchronized (LOCK) {
+            LIVE.keySet().removeIf(View::isClosed);
+        }
+        if (failure != null) throw failure;
     }
 }

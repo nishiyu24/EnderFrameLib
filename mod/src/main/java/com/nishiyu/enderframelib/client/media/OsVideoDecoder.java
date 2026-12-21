@@ -8,14 +8,20 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Path;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * MOD の動画の復号の口（公開の {@link VideoDecoder}。M6f-7G-3 で MOD のエンジンへ {@code BulixEngine.Builder#videoDecoder} で渡すようにした。
  * 再生・音の出口・ページの操作はエンジンの標準の {@code <video>} が受け持つ）: エンジンの公式の OS のデコーダ（{@link OfficialDecoders#osVideo}。
  * Java の分離器と、Windows は Media Foundation・Linux は GStreamer。M6f-7G-4 で公開の作り手へ移した）を JNA 版の {@link JnaNativeCall} で呼ぶ。
  * 取得は {@link MediaHttp} の公開の取得の口の範囲取得（許可の判定・公開のアドレスだけ。読む位置の上限は {@link MediaSettings#maxVideoDownloadBytes}）で、MOD は
- * ネイティブを同梱しない。外部メディアを許していなければ開かない（要素は何も描かない）。YouTube の URL は、設定で許したときだけ
+ * ネイティブを同梱しない。外部メディアを許していなければ {@code http(s)} は開かない（要素は何も描かない）。MOD と資源パックの動画
+ * （{@code 名前空間:パス}）は設定に依らず開き（{@link ResourceVideos}。M6f-7H-7B）、頁が指す {@code file:} は開かない。YouTube の URL は、設定で許したときだけ
  * {@link YtDlpResolver} で直リンクに解く。macOS と、OS にデコーダが無い形式は「再生できない」と描く。開けなかった動画はページの URL と理由を
  * ログに書く（エンジンの再生は失敗を画で示すだけで、理由を残さない）。
  */
@@ -24,11 +30,50 @@ public final class OsVideoDecoder implements VideoDecoder {
     /** yt-dlp の配置を裏で始めたか（{@link #prepareYtDlp}）。 */
     private static final AtomicBoolean YT_DLP_PREFETCH = new AtomicBoolean();
 
-    private final VideoDecoder engine = OfficialDecoders.osVideo(new JnaNativeCall(), MediaHttp.shared(),
-            () -> MediaSettings.maxVideoDownloadBytes);
+    private final VideoDecoder engine;
+    private final ResourceVideos resources;
 
+    public OsVideoDecoder() {
+        this(officialDecoder(), ResourceVideos.game());
+    }
+
+    /** 試験: 公式の復号器・資源の読み手・写しの置き場所を差し替える。 */
+    OsVideoDecoder(VideoDecoder engine, Function<String, InputStream> resources, Supplier<Path> cacheDir) {
+        this(engine, new ResourceVideos(resources, cacheDir, () -> MediaSettings.maxVideoDownloadBytes));
+    }
+
+    private OsVideoDecoder(VideoDecoder engine, ResourceVideos resources) {
+        this.engine = Objects.requireNonNull(engine, "engine");
+        this.resources = resources;
+    }
+
+    /** エンジンの公式の OS のデコーダ（JNA で OS を呼び、MOD の取得の口で読む）。 */
+    static VideoDecoder officialDecoder() {
+        return OfficialDecoders.osVideo(new JnaNativeCall(), MediaHttp.shared(), () -> MediaSettings.maxVideoDownloadBytes);
+    }
+
+    /**
+     * {@code src} の形で分ける（M6f-7H-7B）: MOD と資源パックの動画（{@code 名前空間:パス}）は外部メディアの設定に依らず開き、
+     * {@code http(s)} は外部メディアを許したときだけ開く。頁が指すローカルのファイル（{@code file:}）とそれ以外の形は開かない
+     * （サーバーが送る頁が利用者の機械のファイルを読まない）。
+     */
     @Override
     public VideoStream open(String src) throws IOException {
+        if (src == null || src.isBlank()) return null;
+        if (src.regionMatches(true, 0, "http://", 0, 7) || src.regionMatches(true, 0, "https://", 0, 8)) return openExternal(src);
+        if (!ResourceVideos.isResourceName(src)) {
+            if (src.regionMatches(true, 0, "file:", 0, 5)) LOGGER.warn("Video not opened (pages cannot read local files): {}", src);
+            return null;
+        }
+        Path file = resources.file(src);
+        if (file == null) {
+            LOGGER.warn("Video not opened (no such resource, or larger than the video limit): {}", src);
+            return null;
+        }
+        return openStream(file.toUri().toString(), src);
+    }
+
+    private VideoStream openExternal(String src) throws IOException {
         if (!MediaSettings.allowExternalMedia) return null;
         String stream = YtDlpResolver.isYouTubeUrl(src)
                 ? YtDlpResolver.resolve(src, MediaSettings::isUrlSafe, MediaSettings.dataDirectory(), MediaHttp.shared(),
@@ -38,6 +83,11 @@ public final class OsVideoDecoder implements VideoDecoder {
             LOGGER.warn("Video not opened (yt-dlp gave no stream URL): {}", src);
             return null;
         }
+        return openStream(stream, src);
+    }
+
+    /** 公式の復号器で開く（{@code src} はログに書く頁の URL）。 */
+    private VideoStream openStream(String stream, String src) throws IOException {
         try {
             return engine.open(stream);
         } catch (UnsupportedVideoException e) {

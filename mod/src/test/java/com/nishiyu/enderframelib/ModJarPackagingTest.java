@@ -76,10 +76,18 @@ class ModJarPackagingTest {
     }
 
     @Test
+    void aMissingVideoSampleOrABranchUrlIsCaught() throws IOException {
+        String page = "data/enderframelib/enderframe_ui/media_test.html";
+        assertCaught("動画の資源 enderframelib:media/vp9_opus.webm が無い", m -> m.remove("assets/enderframelib/media/vp9_opus.webm"));
+        assertCaught("版を固定していない GitHub の URL", m -> m.put(page, new String(m.get(page), StandardCharsets.UTF_8)
+                .replace("/4ef36192ea5ab4a5a2b24a2f700d946e4acaa0a0/", "/dev/").getBytes(StandardCharsets.UTF_8)));
+    }
+
+    @Test
     void aWrongVersionOrAMissingArtifactIsCaught() throws IOException {
         assertCaught("の内包した版が", m -> rewriteMetadata(m, s -> s.replaceFirst("\"artifactVersion\": \"" + version.replace(".", "\\.") + "\"",
                 "\"artifactVersion\": \"1.9.0\"")));
-        assertCaught("の範囲", m -> rewriteMetadata(m, s -> s.replaceFirst("\"range\": \"\\[" + version.replace(".", "\\.") + ",", "\"range\": \"[1.0.0,")));
+        assertCaught("の範囲", m -> rewriteMetadata(m, s -> s.replaceFirst("\"range\": \"\\[" + java.util.regex.Pattern.quote(version), "\"range\": \"[1.0.0")));
         assertCaught("内包の一覧が", m -> {
             m.remove(ModJarInspector.JARJAR_DIR + "bulix-gl-" + version + ".jar");
             rewriteMetadata(m, s -> s.replaceFirst("(?s)\\{\\s*\"identifier\": \\{\\s*\"group\": \"io.github.bulixengine\",\\s*\"artifact\": \"bulix-gl\".*?\"isObfuscated\": false\\s*},", ""));

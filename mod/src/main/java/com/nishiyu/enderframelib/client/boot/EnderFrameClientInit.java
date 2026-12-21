@@ -88,12 +88,9 @@ public class EnderFrameClientInit {
         });
         // システムの書体の一覧は最初の画面を開くときに要る。読み込み（数十〜百数十ミリ秒）を起動中に裏で済ませておく
         io.github.bulixengine.host.BulixEngine.preloadSystemFonts(); // 公開の口（M6f-7G-4。以前は内部の SystemFonts を直に温めた）
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
-            ClientScheduler.clearAll();
-            StateNbtConverter.clearReceivedKeyTables();
-            Surfaces.clearHolograms();
-            MinecraftHostSurface.release();
-        });
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.nishiyu.enderframelib.client.ClientWorld.leave());
+        // ゲームの終了: GL の文脈が有効な描画スレッドでエンジンを閉じる（M6f-7H-7B。以前は誰も閉じなかった）
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.GameShuttingDownEvent event) -> com.nishiyu.enderframelib.client.ClientWorld.exitGame());
 
         EnderFrameClientAPI.setInstance(EnderFrameClientAPIImpl.INSTANCE);
         // エンジンのワーカー数（既定は論理コア数 − 1）。起動引数 -Denderframe.threads=N を読むのはホストのこの入口だけ（エンジンの本体は
@@ -419,6 +416,7 @@ public class EnderFrameClientInit {
             String html = ui.html();
 
             SessionContext session = ClientWebManager.getOrCreateSession(id);
+            session.markClientOwned(); // 持ち主が閉じるまで残す（ワールドを離れても。M6f-7H-7B）
             session.post(() -> { // 文書を読むのはセッションの論理のスレッド（M3f-9b）
                 session.loadLocalHtml(html, targetW, targetH);
                 session.sync().setServerManaged(false);
@@ -443,6 +441,7 @@ public class EnderFrameClientInit {
         public ClientSession hud(Ui.Html ui) {
             String id = sanitizeSessionId(ui.sessionId(), "client_hud");
             SessionContext session = ClientWebManager.getOrCreateSession(id);
+            session.markClientOwned(); // 持ち主が閉じるまで残す（ワールドを離れても。M6f-7H-7B）
             session.post(() -> {
                 session.loadLocalHtml(ui.html(), ui.width() > 0 ? ui.width() : 1280, ui.height() > 0 ? ui.height() : 720);
                 session.sync().setServerManaged(false);

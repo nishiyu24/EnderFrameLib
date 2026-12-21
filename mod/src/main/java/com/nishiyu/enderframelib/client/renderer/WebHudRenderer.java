@@ -99,6 +99,19 @@ public class WebHudRenderer {
         HudBindings.requestSubscriptionSync();
     }
 
+    /**
+     * ワールドを離れた（{@link com.nishiyu.enderframelib.client.ClientWorld#leave}。M6f-7H-7B）: 追跡表示の板（ビュー）を閉じ、サーバーが
+     * 送った追跡と照準の値を捨てる。HUD の宛先は、そのセッションがもう無いときだけ外す（クライアントの API の HUD は残る）。
+     */
+    public static void leaveWorld() {
+        trackerCaches.values().forEach(TrackerCache::close);
+        trackerCaches.clear();
+        serverSyncedTrackerData.clear();
+        latestTargetData = null;
+        String hud = customActiveHudSessionId;
+        if (hud != null && !hud.isEmpty() && ClientWebManager.getSession(hud) == null) customActiveHudSessionId = "";
+    }
+
     /** 追跡表示を結んだセッションが残っていなければ、追跡表示の記憶を捨てる（購読を送り直すときに見る）。 */
     private static void dropTrackerCachesIfUnused() {
         for (SessionContext session : ClientWebManager.sessions()) {

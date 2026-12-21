@@ -30,6 +30,8 @@ public class EnderFrameLib {
     public static final Logger LOGGER = LoggerFactory.getLogger(EnderFrameLib.class);
 
     public EnderFrameLib(IEventBus modEventBus) {
+        // 内包したエンジンの 3 成果物が同じ版で読み込まれたか（別の MOD が違う版の一部を内包すると混ざる。M6f-7H-7B）
+        EngineVersions.check();
         EnderConfigManager.configDirProvider = net.neoforged.fml.loading.FMLPaths.CONFIGDIR::get;
         // 0. 設定画面のテンプレート解決を注入（api/config から common への依存を持たせないため）
         EnderConfigManager.resourceResolver = path -> {

@@ -8,7 +8,8 @@ import java.util.function.Consumer;
 /**
  * A client-side UI session: the {@link Document} of a screen or HUD opened with
  * {@link EnderFrameClientAPI#open} / {@link EnderFrameClientAPI#hud}, and the timers that
- * belong to it. Timers stop when the session is closed.
+ * belong to it. Timers stop when the session is closed. The session stays until {@link #close} or game exit, also when
+ * the player leaves a world (sessions the server opened are closed then).
  *
  * <pre>{@code
  * ClientSession hud = EnderFrameClientAPI.get().hud(Ui.html("<span id='n'>0</span>"));

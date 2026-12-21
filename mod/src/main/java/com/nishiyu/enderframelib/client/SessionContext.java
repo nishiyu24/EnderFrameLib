@@ -70,6 +70,11 @@ public final class SessionContext {
     private float viewDpr = 1f;
     /** 利用者の API が登録した時計（番号 → 登録。{@link ClientScheduler}。セッションと共に消える）。 */
     final java.util.Map<Integer, ClientScheduler.Entry> apiTimers = new java.util.concurrent.ConcurrentHashMap<>();
+    /**
+     * 利用者の MOD がクライアントの API（{@code EnderFrameClientAPI#open}・{@code #hud}）で開いたか。持ち主が閉じるまで残し、ワールドを
+     * 離れても閉じない（{@link ClientWorld#leave}。M6f-7H-7B）。
+     */
+    private volatile boolean clientOwned;
     /** 論理の側が最後に確定したフレームと事実（描画の側が読む唯一の欄）。 */
     private volatile SessionFrame frame = SessionFrame.empty(DEFAULT_W, DEFAULT_H);
 
@@ -91,6 +96,17 @@ public final class SessionContext {
                     for (SessionExtensions p : SessionExtensions.provided()) b.extension(p.extension(sessionId)); // 開発の起動の試験用サイト
                 });
         input.viewCreated();
+    }
+
+    /** 利用者の MOD がクライアントの API で開いたセッションにする（ワールドを離れても残す）。 */
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public void markClientOwned() {
+        clientOwned = true;
+    }
+
+    /** 利用者の MOD がクライアントの API で開いたか（ワールドを離れても残す）。 */
+    boolean clientOwned() {
+        return clientOwned;
     }
 
     /** 動画の音を鳴らす場所を写す（描き手が描くたびに。描画のスレッド）。 */

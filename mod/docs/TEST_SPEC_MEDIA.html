@@ -595,7 +595,7 @@ python server.py
 <td><strong>L-03</strong></td>
 <td>ワールド切替時の全停止</td>
 <td>ワールドから切断（ログアウト）する</td>
-<td><code>LevelEvent.Unload</code> が発火し、<code>WebVideos.closeAll()</code> により全リソースがリセットされること</td>
+<td><code>ClientPlayerNetworkEvent.LoggingOut</code> で <code>ClientWorld.leave()</code> がワールドのセッション（ビュー・動画・音の出口・GPU の資源）を閉じ、別のワールドへ入り直すと新しいセッションで開くこと（<code>ClientWorldLeaveTest</code>。M6f-7H-7B）</td>
 </tr>
 <tr>
 <td><strong>L-04</strong></td>

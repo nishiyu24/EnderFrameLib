@@ -47,6 +47,10 @@ btn.addEventListener(&quot;click&quot;, evt -&gt; {
     evt.preventDefault(); // Do not transfer to server even if onclick=&quot;server:...&quot; or data-forward is present
 });
 </code></pre>
+<p>A session you open with <code>EnderFrameClientAPI</code> stays until you call <code>close()</code>, also when the
+player leaves a world, and its timers keep running. Sessions the server or a block opened (screens, HUDs, world
+surfaces) belong to the world: leaving it closes them with their videos, sound and GPU resources, and the next world
+starts from fresh sessions. When the game exits, every session and the engine are closed.</p>
 <h2 id="section-2">Client scheduler</h2>
 <p>Client-driven documents can schedule rendering and game-tick tasks. All tasks are
 automatically cancelled when the document session is closed.</p>

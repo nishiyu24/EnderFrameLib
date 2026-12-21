@@ -32,7 +32,7 @@ public final class MediaSettings {
 
     /**
      * 外部 HTTP(S) メディアを許可するか。既定は無効で、{@code mod:} / {@code mc:} などの
-     * ローカルスキームだけが動く。有効化は利用者の明示的な設定変更を必要とする。
+     * ローカルの資源（MOD と資源パックの {@code 名前空間:パス}。動画は M6f-7H-7B から）だけが動く。有効化は利用者の明示的な設定変更を必要とする。
      */
     public static volatile boolean allowExternalMedia = false;
     /** YouTube の URL を yt-dlp で解くか（外部のプログラムの取得と実行への同意。既定は無効）。 */
