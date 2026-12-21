@@ -34,7 +34,7 @@ import java.util.List;
  * </ul>
  *
  * <p>画面の側の見本（{@code /efdevc canvas}・{@code /efdevc drop}）は {@link ManualSamplesClient}。手順は
- * {@code mod/docs/TEST_SPEC_MANUAL_7H7.md}。</p>
+ * {@code mod/docs/TEST_SPEC_MANUAL_7H7.html}。</p>
  */
 @EventBusSubscriber(modid = EnderFrameLib.MODID)
 public final class ManualSamples {

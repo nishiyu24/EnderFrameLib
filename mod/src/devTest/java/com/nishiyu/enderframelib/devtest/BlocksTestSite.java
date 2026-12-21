@@ -6,7 +6,7 @@ import io.github.bulixengine.extension.Extension;
 import io.github.bulixengine.web.Element;
 
 /**
- * 試験用サイト {@code enderframelib:blocks_test}（ブロックを並べるドラッグ＆ドロップの見本。{@code mod/docs/TEST_SPEC_DRAG_DROP.md}）の
+ * 試験用サイト {@code enderframelib:blocks_test}（ブロックを並べるドラッグ＆ドロップの見本。{@code mod/docs/TEST_SPEC_DRAG_DROP.html}）の
  * 振る舞い。頁の {@code <body data-block-editor>} がクライアントのセッションの文書につながったら、MOD の {@code devTest} 内に持つ
  * {@link BlocksApp#wire} で部品をつなぐ。制御棒でどこに出しても（ディスプレイの面・フローティング画面・自分の画面）同じに動く。
  *

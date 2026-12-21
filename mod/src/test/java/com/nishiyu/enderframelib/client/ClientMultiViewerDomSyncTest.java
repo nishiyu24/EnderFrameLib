@@ -26,7 +26,7 @@ import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 /**
  * フェーズ H2: クライアント視点でのマルチビューワー同時閲覧テスト。
  *
- * <p>Headless State の複数閲覧者（ARCHITECTURE.md §2）：
+ * <p>Headless State の複数閲覧者（ARCHITECTURE.html §2）：
  * プレイヤー Alice が開いている機械にプレイヤー Bob が後から同時に合流しても、
  * Alice の DOM インスタンスおよびローカル状態が一切白紙化・リセットされず維持され、
  * その後の状態更新（StateDelta）が両プレイヤーの画面に即時・同時に同期されることを検証。</p>

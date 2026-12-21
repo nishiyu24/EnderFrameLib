@@ -12,7 +12,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
  * <ul>
  *   <li>エンジンは MOD と別の名前付きモジュール {@code io.github.bulixengine.core}（配布 JAR では jarJar で内包した JAR から、
  *   NeoForge の PLUGIN 層に載る。どこから読んだかをログに残す）。</li>
- *   <li>開発の起動には試験用サイト {@code enderframelib:blocks_test}（src/devTest。TEST_SPEC_DRAG_DROP.md）が載り、配布 JAR には
+ *   <li>開発の起動には試験用サイト {@code enderframelib:blocks_test}（src/devTest。TEST_SPEC_DRAG_DROP.html）が載り、配布 JAR には
  *   載らない。サイトの有無は devTest のクラスの有無と一致する。</li>
  * </ul>
  */

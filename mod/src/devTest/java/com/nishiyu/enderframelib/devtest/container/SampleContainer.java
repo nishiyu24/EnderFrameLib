@@ -22,7 +22,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
  *
  * <p>確かめること: 品物の描画・クリックとドラッグと Shift＋クリックでの移動（サーバーのログ {@code [efl_sample] box …}）・
  * レシピビューア（JEI。{@code -PefJei} で開発の起動に載る）からのゴーストの品物の落とし込みと重ね描き・頁の品物の上での
- * レシピの表示（R/U）・頁の入力欄への IME の入力。手順は {@code mod/docs/TEST_SPEC_CONTAINER_IME.md}。</p>
+ * レシピの表示（R/U）・頁の入力欄への IME の入力。手順は {@code mod/docs/TEST_SPEC_CONTAINER_IME.html}。</p>
  */
 @EventBusSubscriber(modid = EnderFrameLib.MODID)
 public final class SampleContainer {

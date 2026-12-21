@@ -23,7 +23,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 試験用サイト {@code enderframelib:blocks_test}（{@link BlocksTestSite}。手順は {@code mod/docs/TEST_SPEC_DRAG_DROP.md}）を MOD のクライアントの
+ * 試験用サイト {@code enderframelib:blocks_test}（{@link BlocksTestSite}。手順は {@code mod/docs/TEST_SPEC_DRAG_DROP.html}）を MOD のクライアントの
  * セッションで動かす: 頁の印で見本がつながり、ブロックをパレットから写す・並べ替える・パレットへ戻して消す・実行するが、画面の入力
  * （{@code SessionInput}）と世界の面の入力（照準の押下・押したままの移動・離す）の両方で、手元で読んだ頁とサーバーから届いた木の両方で効く。
  */

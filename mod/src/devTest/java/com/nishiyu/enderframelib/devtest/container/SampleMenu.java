@@ -19,7 +19,7 @@ import org.jetbrains.annotations.NotNull;
  * 0〜8 が箱、9〜35 が持ち物、36〜44 がホットバーで、頁の {@code data-slot} と同じ。閉じると箱の中身はプレイヤーへ返す。
  *
  * <p>サーバーの側では箱の中身が変わるたびに {@code [efl_sample] box …} をログへ出す（ゲームの中の確かめで、クリックと
- * Shift＋クリックが本当に品物を動かしたかを見る。{@code mod/docs/TEST_SPEC_CONTAINER_IME.md}）。</p>
+ * Shift＋クリックが本当に品物を動かしたかを見る。{@code mod/docs/TEST_SPEC_CONTAINER_IME.html}）。</p>
  */
 public final class SampleMenu extends AbstractContainerMenu {
     /** 箱の枠の数。 */

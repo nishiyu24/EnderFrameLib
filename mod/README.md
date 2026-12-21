@@ -50,7 +50,7 @@ Run in this directory:
 ./gradlew runGameTestServer           # server-side GameTests on the sources
 ./gradlew runPackagedGameTestServer   # the same GameTests on the built JAR, loaded from mods/ (engine only from jarjar)
 ./gradlew runPackagedClient           # client that loads only the built JAR from mods/
-./gradlew -PefJei runClient           # dev client with JEI (dev-only container sample `/efdev container`; docs/TEST_SPEC_CONTAINER_IME.md)
+./gradlew -PefJei runClient           # dev client with JEI (dev-only container sample `/efdev container`; docs/TEST_SPEC_CONTAINER_IME.html)
 ```
 
 From the engine checkout, `bash scripts/mod-standalone.sh` publishes the engine to an empty repository, copies this directory to a
@@ -58,10 +58,9 @@ place outside the checkout and runs the build, the tests and both GameTest serve
 `EFL_BULIX_CANDIDATE=<version>` it uses a published candidate from `build/candidates/<version>` instead (checked against its
 `manifest.tsv`) and writes the MOD JAR's and the bundled JARs' SHA-256 to `mod-candidate.tsv` in the work directory.
 `bash scripts/mod-manual-check.sh` prepares `mod/run` and `mod/build/packagedRun/client` for the hands-on checks
-(a world `efcheck` with the `efcheck` data pack and resource pack, external media allowed; start the game from IntelliJ's
-`Client` run configuration after linking `mod/` as a Gradle project, or with `runPackagedClient`; the
-dev-only samples are `/efdev container`, `/efdev speaker`, `/efdevc canvas` and `/efdevc drop`). The steps are in
-`docs/TEST_SPEC_MANUAL_7H7.md`.
+(a world `efcheck` with the `efcheck` data pack and resource pack, external media allowed).
+For candidate runs follow the [release checklist](docs/TEST_SPEC_MANUAL_7H7.html) and pin the repository and version in both launch modes.
+The dev-only samples are `/efdev container`, `/efdev speaker`, `/efdevc canvas` and `/efdevc drop`.
 
 ## Tests
 
@@ -75,17 +74,19 @@ SLF4J or JNA expanded at the root; no development samples.
 
 Guides (English):
 
-- [docs/getting-started.md](docs/getting-started.md) — installing the mod and a first server-driven UI
-- [docs/headless-state.md](docs/headless-state.md) — machine UIs and in-world screens with `UIState`
-- [docs/client-and-hybrid.md](docs/client-and-hybrid.md) — client-driven UIs, HUDs, and hybrid server/client DOM ownership
-- [docs/commands-and-devkit.md](docs/commands-and-devkit.md) — `/enderframe` essentials and the DevKit browser preview
+- [docs/getting-started.html](docs/getting-started.html) — installing the mod and a first server-driven UI
+- [docs/headless-state.html](docs/headless-state.html) — machine UIs and in-world screens with `UIState`
+- [docs/client-and-hybrid.html](docs/client-and-hybrid.html) — client-driven UIs, HUDs, and hybrid server/client DOM ownership
+- [docs/commands-and-devkit.html](docs/commands-and-devkit.html) — `/enderframe` essentials and the DevKit browser preview
 
 Reference and in-game test specifications (Japanese):
 
-- [docs/COMMAND_GUIDE.md](docs/COMMAND_GUIDE.md) — all `/enderframe` (`/ef`) commands and datapack integration
-- [docs/TEST_SPEC_DRAG_DROP.md](docs/TEST_SPEC_DRAG_DROP.md) — drag and drop on screens, display blocks and floating screens (dev-run test site)
-- [docs/TEST_SPEC_BLOCKS_ITEMS.md](docs/TEST_SPEC_BLOCKS_ITEMS.md) — block and item rendering
-- [docs/TEST_SPEC_MEDIA.md](docs/TEST_SPEC_MEDIA.md) — video, audio and images
+- [docs/COMMAND_GUIDE.html](docs/COMMAND_GUIDE.html) — all `/enderframe` (`/ef`) commands and datapack integration
+- [docs/TEST_SPEC_DRAG_DROP.html](docs/TEST_SPEC_DRAG_DROP.html) — drag and drop on screens, display blocks and floating screens (dev-run test site)
+- [docs/TEST_SPEC_BLOCKS_ITEMS.html](docs/TEST_SPEC_BLOCKS_ITEMS.html) — block and item rendering
+- [docs/TEST_SPEC_MEDIA.html](docs/TEST_SPEC_MEDIA.html) — video, audio and images
+- [Container and IME checks](docs/TEST_SPEC_CONTAINER_IME.html) — slot input, JEI and Japanese text entry
+- [Release candidate checklist](docs/TEST_SPEC_MANUAL_7H7.html) — development and packaged client checks
 
 ## License
 

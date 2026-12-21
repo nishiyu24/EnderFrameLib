@@ -51,7 +51,7 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-// 開発の起動（runClient・runGameTestServer ほか。下の mods の束）だけに載せる試験用サイト（mod/docs/TEST_SPEC_DRAG_DROP.md）。
+// 開発の起動（runClient・runGameTestServer ほか。下の mods の束）だけに載せる試験用サイト（mod/docs/TEST_SPEC_DRAG_DROP.html）。
 // 頁・振る舞いとも MOD の devTest 側で完結させ、公開 API（web・extension）だけを使う（M6f-7T）。MOD の JAR は main の出力だけを
 // 取り込むので、ここは配布物に入らない（提供元が無いので、配布物のセッションには何も足されない）
 sourceSets {

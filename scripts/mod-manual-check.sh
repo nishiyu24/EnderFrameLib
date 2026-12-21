@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # MOD の人の手の確認（M6f-7H-7）の準備: リポジトリの mod/ の開発の起動（mod/run）と配布 JAR の起動（mod/build/packagedRun/client）の
 # ゲームのディレクトリに、世界・確認用のデータパックと資源パック（scripts/mod-manual/）・外部メディアを許す設定を置く。
-# 手順は mod/docs/TEST_SPEC_MANUAL_7H7.md。起動は IntelliJ（mod/ を Gradle のプロジェクトとして繋ぐ）か mod/ の gradlew。
+# 手順は mod/docs/TEST_SPEC_MANUAL_7H7.html。起動は IntelliJ（mod/ を Gradle のプロジェクトとして繋ぐ）か mod/ の gradlew。
 #
 #   .\gradlew.bat publishForMod                 # エンジンをローカル Maven へ（MOD が引く）
 #   bash scripts/mod-manual-check.sh [<写す世界の名前>]
@@ -51,4 +51,4 @@ prepare() { # $1 = ゲームのディレクトリ
 
 prepare "$ROOT/mod/run"
 prepare "$ROOT/mod/build/packagedRun/client"
-echo "[mod-manual] 起動: IntelliJ の実行の設定「Client」（開発）・Gradle のタスク runPackagedClient（配布 JAR）。手順は mod/docs/TEST_SPEC_MANUAL_7H7.md"
+echo "[mod-manual] 起動: IntelliJ の実行の設定「Client」（開発）・Gradle のタスク runPackagedClient（配布 JAR）。手順は mod/docs/TEST_SPEC_MANUAL_7H7.html"

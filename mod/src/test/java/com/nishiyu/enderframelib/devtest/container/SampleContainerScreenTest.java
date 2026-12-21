@@ -37,7 +37,7 @@ import sun.misc.Unsafe;
  * 描く位置・入力の位置・レシピビューアに渡す外形が倍率の掛かった画面で一致し、ゴーストの品物を受けて頁へ写す。
  *
  * <p>試験の JVM では Minecraft の品物のレジストリを初期化できない（NeoForge の起動の外）ので、品物は名前で渡し、名前と品物の
- * 間の解決（{@code ItemStack} ⇔ {@code minecraft:…}）はゲームの中で確かめる（{@code mod/docs/TEST_SPEC_CONTAINER_IME.md}）。</p>
+ * 間の解決（{@code ItemStack} ⇔ {@code minecraft:…}）はゲームの中で確かめる（{@code mod/docs/TEST_SPEC_CONTAINER_IME.html}）。</p>
  */
 @ExtendWith(MinecraftTestBootstrap.class)
 public class SampleContainerScreenTest {
