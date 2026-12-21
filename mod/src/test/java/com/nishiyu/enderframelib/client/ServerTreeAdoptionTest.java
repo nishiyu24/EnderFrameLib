@@ -2,7 +2,10 @@ package com.nishiyu.enderframelib.client;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.nishiyu.enderframelib.dom.ImageTitles;
 import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLTemplateElement;
@@ -39,6 +42,26 @@ class ServerTreeAdoptionTest {
         assertEquals("y", p.getTextContent());
         assertNotNull(doc.getElementById("i"));
         assertSame(a, doc.getElementById("i").getParentElement());
+    }
+
+    /** 開き直すとサーバーの木がもう一度届く。木に無い属性は外れるので、MOD が付けた品物の名前も付け直す（7H-7D の D-1）。 */
+    @Test
+    void itemNamesComeBackAfterTheServerTreeIsAdoptedAgain() {
+        String html = "<html><body><p title=t><img src='item:minecraft:diamond'></p><img title='' src='item:minecraft:diamond'></body></html>";
+        try (View v = BulixEngine.html(html).size(200, 100).manualTime().build()) {
+            v.frame(0, true);
+            Document doc = v.window().getDocument();
+            ImageTitles.attach(doc, src -> "item:minecraft:diamond".equals(src) ? "Diamond" : null);
+            Element img = doc.querySelector("p img");
+            assertEquals("Diamond", img.getAttribute("title"));
+
+            adopt(doc, html, "");
+            v.frame(16, true); // MutationObserver の知らせはフレームの初めのマイクロタスクで届く
+
+            assertSame(img, doc.querySelector("p img"));
+            assertEquals("Diamond", img.getAttribute("title"));
+            assertEquals("", doc.querySelector("body > img").getAttribute("title"), "作者の空の title は残す");
+        }
     }
 
     @Test
