@@ -10,7 +10,7 @@
 |---|---|
 | **Minecraft / NeoForge** | 1.21.1 / NeoForge 21.1.248+ |
 | **Java バージョン** | Java 21 (x86_64) |
-| **動画デコーダ** | OS のデコーダ（Windows は Media Foundation、Linux は GStreamer〈H.264・AAC は `gstreamer1.0-libav`〉）を JNA で呼ぶ。分離（MP4・WebM・Ogg・MP3）と同期はエンジンの Java。MOD の `client.media.OsVideoDecoder` がエンジンの復号の口を実装し、ネイティブは同梱しない。macOS と、OS にデコーダが無い形式は「再生できない」の画を描く。GIF は全 OS |
+| **動画デコーダ** | OS のデコーダ（Windows は Media Foundation、Linux は GStreamer〈H.264・AAC は `gstreamer1.0-libav`〉）を JNA で呼ぶ。分離（MP4・WebM・Ogg・MP3）と同期はエンジンの Java。MOD の `client.media.OsVideoDecoder` がエンジンの復号の口を実装し、ネイティブは同梱しない。macOS と、OS にデコーダが無い形式は「再生できない」の画を描く。GIF は OS のデコーダを使わない（遠くの GIF も画像の取得を MOD が受け持つので復号の口へ動画として渡り、公式のデコーダが先頭で GIF と見分けて純 Java で流す。M6f-7H-7。ただし macOS は復号の口が「再生できない」と答えるので、遠くの GIF も「再生できない」の画のまま） |
 | **オーディオエンジン** | OpenAL（LWJGL OpenAL 1.0 / 1.1） |
 | **テスト用サイト/リソース** | 1. ゲーム内UI: `enderframelib:media_test`<br>2. スタンドアロンサイト: `test-site/index.html` |
 | **設定項目 (Config)** | `Media` カテゴリ:<br>&bull; `Allow External Web Media` (既定: false / `mod:`・`mc:` などのローカルメディアのみ)<br>&bull; `Allowed Media Domains` (既定: 空 = 公開ホストなら許可)<br>&bull; `Block Private Network Media` (既定: true)<br>&bull; `Max Video Stream (MB)` (既定: 512 / 1 本の動画で読む位置の上限)<br>&bull; `Enable YouTube Playback (yt-dlp)` (既定: false / 同意ゲート。外部メディアと同時に有効化すると公式 GitHub リリースから SHA-256 検証付きで自動配置) |
