@@ -317,10 +317,7 @@ public final class MinecraftHostSurface {
         }
         s = new Surface(session, own ? null : view.openOutput(dpr), now);
         SURFACES.put(key, s);
-        for (Key old : evictions(SURFACES.keySet(), k -> {
-            Surface o = SURFACES.get(k);
-            return o != null ? o.lastUsed : 0L;
-        }, now, key)) {
+        for (Key old : evictions(SURFACES, o -> o.lastUsed, now, key)) {
             Surface gone = SURFACES.get(old);
             if (gone != null && gone.output != null) { // ビュー自身の描画器はビューが持つ
                 SURFACES.remove(old);
@@ -369,16 +366,22 @@ public final class MinecraftHostSurface {
     }
 
     /**
-     * 新しい面を作った後に閉じる面（{@code lruOrder} は古く使った順）。使っていない面を古い順に {@link #KEEP_IDLE} 個まで減らし、
-     * それでも {@link #HARD_MAX} を超えるときだけ、描いている面も古い順に閉じる。{@code keep}（今作った面）は閉じない。
+     * 新しい面を作った後に閉じる面（{@code table} は古く使った順に並ぶ表）。使っていない面を古い順に {@link #KEEP_IDLE} 個まで減らし、
+     * それでも {@link #HARD_MAX} を超えるときだけ、描いている面も古い順に閉じる。{@code keep}（今作った面）は閉じない。表は項目を 1 度だけ
+     * 写して決め、引かない（使った順の表は引くと並びが変わり、回している途中なら {@code ConcurrentModificationException}。7H-7D）。
      */
-    static <K> java.util.List<K> evictions(java.util.Collection<K> lruOrder, java.util.function.ToLongFunction<K> lastUsed,
-                                           long now, K keep) {
+    static <K, V> java.util.List<K> evictions(Map<K, V> table, java.util.function.ToLongFunction<V> lastUsed, long now, K keep) {
+        java.util.List<K> lruOrder = new java.util.ArrayList<>(table.size());
+        Map<K, Long> used = new java.util.HashMap<>();
+        for (Map.Entry<K, V> e : table.entrySet()) {
+            lruOrder.add(e.getKey());
+            used.put(e.getKey(), lastUsed.applyAsLong(e.getValue()));
+        }
         java.util.List<K> out = new java.util.ArrayList<>();
         int size = lruOrder.size();
         for (K k : lruOrder) {
             if (size <= KEEP_IDLE) break;
-            if (k.equals(keep) || now - lastUsed.applyAsLong(k) < IDLE_MS) continue;
+            if (k.equals(keep) || now - used.get(k) < IDLE_MS) continue;
             out.add(k);
             size--;
         }

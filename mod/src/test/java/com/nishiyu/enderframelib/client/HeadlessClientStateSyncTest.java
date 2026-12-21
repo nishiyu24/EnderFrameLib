@@ -190,4 +190,43 @@ public class HeadlessClientStateSyncTest {
     private static DOMRect rect(SessionContext session, String id) {
         return SessionTesting.read(session, () -> session.element(id).getBoundingClientRect());
     }
+
+    /**
+     * ゲームと同じに論理の仕事を後で回しても（論理のスレッドの実行器を溜めて後で回す）、開いたテンプレートの {@code {{key}}} に初めの状態と
+     * 差分が写る。開いた画面が HTML を持たずにセッションへ結んでも同じ（7H-7D の E-3 の調べで、MOD の側の届け方を確かめた。描いた文字まで
+     * 届くことはエンジンの {@code StatePlaceholderRenderTest} が見る）。
+     */
+    @Test
+    void theInitialStateReachesPlaceholdersWhenTheLogicRunsLater() {
+        java.util.ArrayDeque<Runnable> pending = new java.util.ArrayDeque<>();
+        java.util.concurrent.Executor was = ClientLogicThreads.executor();
+        ClientLogicThreads.use(pending::add);
+        try {
+            CompoundTag initialState = new CompoundTag();
+            initialState.putString("status", "Idle");
+            initialState.putDouble("progress", 0.25);
+            initialState.putInt("energy", 50000);
+            EnderFrameClientInit.handleOpenUiPacket(TEMPLATE_ID, INSTANCE_ID, initialState);
+            SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
+            while (!pending.isEmpty()) pending.poll().run();
+            // 開いた画面（AbstractEnderScreen#init）は HTML を持たずにセッションへ結ぶ
+            ClientWebManager.initOrBindSession(INSTANCE_ID, null, null, 854, 480, false);
+            for (int i = 0; i < 3; i++) {
+                ClientWebManager.beginFrame();
+                while (!pending.isEmpty()) pending.poll().run();
+            }
+            assertEquals("Idle", session.element("machine-status").getTextContent());
+            assertEquals("0.25", session.element("progress-val").getTextContent(), "{{progress}} に初めの値が写る");
+            assertEquals("Energy: 50000", session.element("energy-val").getTextContent());
+
+            CompoundTag delta = new CompoundTag();
+            delta.putInt("energy", 42);
+            EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta);
+            ClientWebManager.beginFrame();
+            while (!pending.isEmpty()) pending.poll().run();
+            assertEquals("Energy: 42", session.element("energy-val").getTextContent(), "差分も {{key}} に写る");
+        } finally {
+            ClientLogicThreads.use(was);
+        }
+    }
 }

@@ -77,8 +77,13 @@ public class EnderScreenDelegate {
         return ClientWebManager.getOrCreateSession(sessionId);
     }
 
-    private void onLogic(Runnable task) {
-        session().onLogic(task);
+    /**
+     * 論理の側で {@code task} を動かす。仕事には積んだときのセッションを渡し、仕事の中で ID から引き直さない（閉じた画面の仕事が後で回ると、
+     * 登録簿から外れたセッションを作り直していた。7H-7D）。
+     */
+    private void onLogic(java.util.function.Consumer<SessionContext> task) {
+        SessionContext s = session();
+        s.onLogic(() -> task.accept(s));
     }
 
     /** 画面の受け皿を覚え、セッションの入力へ渡す（null の受け皿は前のものを保つ）。 */
@@ -153,7 +158,7 @@ public class EnderScreenDelegate {
     /** 欄 {@code id} の値を {@code value} にする（input・textarea・select。ほかは {@code value} 属性）。 */
     public void syncInputValueToDomNodes(String id, String value) {
         String clean = value != null ? value : "";
-        onLogic(() -> setValue(session().element(id), clean));
+        onLogic(s -> setValue(s.element(id), clean));
     }
 
     private static void setValue(Element el, String value) {
@@ -175,8 +180,8 @@ public class EnderScreenDelegate {
     /** 欄 {@code id} に値 {@code currentText} を入れてフォーカスする（キャレットは末尾。エンジンが編集する）。 */
     public void focusWebInput(Screen screen, String id, String currentText) {
         String clean = currentText != null ? currentText : "";
-        onLogic(() -> {
-            Element el = session().element(id);
+        onLogic(s -> {
+            Element el = s.element(id);
             if (el == null) return;
             setValue(el, clean);
             el.focus();
@@ -185,8 +190,8 @@ public class EnderScreenDelegate {
 
     /** 編集中の欄からフォーカスを外す（値は打つたびに入っている。{@code change} はエンジンが送る）。 */
     public void unfocusWebInput() {
-        onLogic(() -> {
-            Element active = session().dom().getActiveElement();
+        onLogic(s -> {
+            Element active = s.dom().getActiveElement();
             if (active != null) active.blur();
         });
     }
@@ -201,15 +206,15 @@ public class EnderScreenDelegate {
             unfocusWebInput();
             return;
         }
-        onLogic(() -> {
-            Element el = session().element(id);
+        onLogic(s -> {
+            Element el = s.element(id);
             if (el != null) el.focus();
         });
     }
 
     public void setElementText(String id, String text) {
-        onLogic(() -> {
-            Element el = session().element(id);
+        onLogic(s -> {
+            Element el = s.element(id);
             if (el != null) el.setTextContent(text);
         });
     }
@@ -233,15 +238,15 @@ public class EnderScreenDelegate {
     }
 
     public void addClass(String id, String cls) {
-        onLogic(() -> {
-            Element el = session().element(id);
+        onLogic(s -> {
+            Element el = s.element(id);
             if (el != null) el.getClassList().add(cls);
         });
     }
 
     public void removeClass(String id, String cls) {
-        onLogic(() -> {
-            Element el = session().element(id);
+        onLogic(s -> {
+            Element el = s.element(id);
             if (el != null) el.getClassList().remove(cls);
         });
     }
@@ -386,7 +391,7 @@ public class EnderScreenDelegate {
     public void onScreenRemoved() {
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null) return;
-        onLogic(() -> {
+        session.onLogic(() -> {
             if (!session.sync().isHeadlessState()) return;
             try {
                 ClientScreenInteractionManager.sendToServer(UiActionC2SPacket.close(sessionId));

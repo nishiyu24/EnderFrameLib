@@ -54,4 +54,35 @@ class ScreenSessionLifecycleTest {
             assertNull(ClientWebManager.getSession(sessionId), "画面が読み込んだ文書は消す");
         }
     }
+
+    /**
+     * 閉じる画面が論理の側へ積んだ仕事（欄のフォーカスを外す）が、登録簿から外れた後に回っても、同じ ID のセッションを作り直さない。以前は仕事の
+     * 中で ID から引き直し（無ければ作る）、ゲームでは論理のスレッドから Minecraft のスレッドを 1 秒待って落ちていた（7H-7D の G-2・V-5 の
+     * ログ。間に合えば閉じた画面のセッションが残る）。
+     */
+    @Test
+    void aTaskQueuedByAClosingScreenDoesNotRecreateTheSession() {
+        String sessionId = "screen-lifecycle-queued-close";
+        java.util.ArrayDeque<Runnable> logic = new java.util.ArrayDeque<>();
+        java.util.ArrayDeque<Runnable> game = new java.util.ArrayDeque<>();
+        java.util.concurrent.Executor wasLogic = ClientLogicThreads.executor();
+        ClientLogicThreads.use(logic::add); // セッションの論理の列は作るときの実行器で回る
+        try {
+            SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
+            session.post(() -> session.loadLocalHtml("<html><body>" + BODY + "</body></html>", 300, 200));
+            while (!logic.isEmpty()) logic.poll().run();
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, session.stateStore());
+            ClientLogicThreads.useGame(game::add); // ビューを閉じる仕事は Minecraft のスレッドの次の番（論理の仕事が先に回る）
+            delegate.closeScreen(true);
+            assertNull(ClientWebManager.getSession(sessionId), "画面が読み込んだ文書は登録簿から外す");
+            while (!logic.isEmpty()) logic.poll().run();
+            assertNull(ClientWebManager.getSession(sessionId), "閉じた後に回る論理の仕事はセッションを作り直さない");
+            while (!game.isEmpty()) game.poll().run();
+            assertTrue(session.view().isClosed());
+        } finally {
+            ClientLogicThreads.useGame(Runnable::run);
+            ClientLogicThreads.use(wasLogic);
+            ClientWebManager.clearSession(sessionId);
+        }
+    }
 }

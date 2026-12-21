@@ -52,6 +52,19 @@ final class CommandArgs {
             ctx.getSource().sendFailure(Component.literal("Invalid session id: " + sessionId));
             return null;
         }
+        return sessionFor(sessionId);
+    }
+
+    /**
+     * 書き換えのコマンド（{@code patch} ほか）が操作するセッション {@code sessionId}。あればそのまま（大きさを変えない。以前は既定の
+     * 854×480 へ書き換え、置いた画面の文書を組み直していた。7H-7D）、無ければ既定の大きさで作る。
+     */
+    static WebSession sessionFor(String sessionId) {
+        WebSession existing = WebSessionManager.findStandaloneSession(sessionId);
+        if (existing != null) {
+            existing.markAccessed();
+            return existing;
+        }
         return WebSessionManager.getOrCreateStandaloneSession(sessionId, EnderFrameCommands.DEFAULT_WIDTH, EnderFrameCommands.DEFAULT_HEIGHT);
     }
 
