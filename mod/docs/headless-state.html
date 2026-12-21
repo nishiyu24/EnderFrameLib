@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Machine UIs &amp; In-World Surfaces with Headless State · EnderFrameLib</title>
+<link rel="stylesheet" href="reader.css" />
+</head>
+<body id="top">
+<header><strong>EnderFrameLib</strong> / Docs</header>
+<main>
+<nav aria-label="Contents"><details open=""><summary>Contents</summary>
+<a href="#section-1">Machine UIs with headless state (recommended)</a>
+<a href="#section-2">In-world screens driven by state</a>
+<a href="#section-3">Holograms and items driven by state</a>
+</details></nav>
+<article>
+<h1>Machine UIs &amp; In-World Surfaces with Headless State</h1>
+<p class="intro">Keep the HTML on the client and send only the values that change.</p>
+<h2 id="section-1">Machine UIs with headless state (recommended)</h2>
+<p>For block entities and other fixed screens, ship the HTML with the client and keep
+only the values on the server. The server never parses HTML or holds a DOM; it
+tracks which keys changed and sends just those to the viewers at the end of each
+server tick.</p>
+<p>The template is a client resource, <code>assets/mymod/enderframe_ui/crusher.html</code>:</p>
+<pre><code class="language-html">&lt;div class=&quot;machine&quot;&gt;
+  &lt;span data-bind=&quot;status&quot;&gt;{{status}}&lt;/span&gt;
+  &lt;progress max=&quot;1&quot; data-bind=&quot;value:progress&quot;&gt;&lt;/progress&gt;
+  &lt;div data-if=&quot;running&quot;&gt;Running&lt;/div&gt;
+  &lt;button onclick=&quot;server:toggle_power&quot;&gt;Power&lt;/button&gt;
+&lt;/div&gt;
+</code></pre>
+<p><code>data-bind=&quot;key&quot;</code> sets the text, <code>data-bind=&quot;attr:key&quot;</code> an attribute and
+<code>data-bind=&quot;style.width:key&quot;</code> one style property; <code>{{key}}</code> works in text and
+attribute values.</p>
+<p>On the server:</p>
+<pre><code class="language-java">import com.nishiyu.enderframelib.api.state.UIState;
+
+// One state per block entity; its instance id is &quot;block:x,y,z&quot;.
+UIState state = EnderFrameAPI.get().stateOf(blockEntity, &quot;mymod:crusher&quot;);
+state.onAction(&quot;toggle_power&quot;, (player, payload) -&gt;
+        state.set(&quot;running&quot;, !state.getBoolean(&quot;running&quot;, false)));
+
+// Opening adds the player as a viewer and sends the template id plus the current state.
+EnderFrameAPI.get().open(player, Ui.template(&quot;mymod:crusher&quot;).at(blockEntity));
+
+// From the block entity's tick: unchanged values are not sent.
+state.set(&quot;progress&quot;, 0.42).set(&quot;status&quot;, &quot;Crushing&quot;);
+</code></pre>
+<p>Inside a headless session every action that client code did not handle is sent
+to the server, and only players who are viewing the state can trigger it. A state
+from <code>stateOf</code> is closed on the tick after its block entity is
+removed (broken or unloaded), and the viewers' screens close with it; call
+<code>state.close()</code> yourself for any other owner.</p>
+<hr />
+<h2 id="section-2">In-world screens driven by state</h2>
+<p>A block screen can be fed by the same template and <code>UIState</code> instead of a server-held HTML session. Extend
+<code>EnderScreenBlockEntity</code> (see <code>api/template</code>) and return the template id; register the renderer on the client with
+<code>Surfaces.block(modEventBus, () -&gt; TYPE)</code> (<code>com.nishiyu.enderframelib.client.renderer.Surfaces</code>).</p>
+<pre><code class="language-java">public class PanelEntity extends EnderScreenBlockEntity {
+    public PanelEntity(BlockPos pos, BlockState state) { super(TYPE.get(), pos, state); }
+
+    @Override public String getTemplateId() { return &quot;mymod:panel&quot;; }   // assets/mymod/enderframe_ui/panel.html
+
+    @Override protected void onScreenFormed(int width, int height) {
+        UIState state = screenState();                    // shared by every block of the screen
+        state.set(&quot;status&quot;, &quot;idle&quot;);
+        state.onAction(&quot;toggle&quot;, (player, payload) -&gt; state.set(&quot;status&quot;, &quot;running&quot;));
+    }
+}
+</code></pre>
+<p>A block shows nothing until it is told to draw: <code>EnderScreenBlockEntity.draw(level, pos)</code> turns the connected blocks
+into a screen. When any block of a multiblock screen is broken, the whole screen is discarded (its session is dropped,
+the state's values are forgotten, viewers drop their session) and the remaining blocks go back to showing nothing until
+<code>draw</code> is called again.</p>
+<p>Players who track the chunk see the screen; there is no &quot;open&quot; call. <code>state.set(...)</code> sends only the changed keys, and a
+click on the surface reaches <code>onAction</code> like it does in a screen. The layout resolution is <code>getPixelsPerBlock()</code> (64) times
+the screen size in blocks. On an in-world surface, both the attack (left) and use (right) buttons produce <code>click</code>, so
+players can press buttons without breaking the block. Inside a screen the mouse follows the browser: only the left button
+produces <code>click</code>, the right button produces <code>contextmenu</code>.</p>
+<p>The state of a template screen is saved in the master block entity's NBT and restored when the chunk loads. Override
+<code>onScreenState(UIState)</code> to set defaults for missing keys and to register <code>onAction</code> handlers; it runs every time the
+state is created, after the saved values are back:</p>
+<pre><code class="language-java">@Override protected void onScreenState(UIState state) {
+    if (state.get(&quot;status&quot;) == null) state.set(&quot;status&quot;, &quot;idle&quot;);
+    state.onAction(&quot;toggle&quot;, (p, payload) -&gt; state.set(&quot;status&quot;, &quot;running&quot;));
+}
+</code></pre>
+<hr />
+<h2 id="section-3">Holograms and items driven by state</h2>
+<p>Holograms and items show a template the same way a block does: the server keeps a <code>UIState</code> and the client renders.</p>
+<pre><code class="language-java">// server: a state without a block entity, shown to a player on a 640x360 surface
+UIState board = EnderFrameAPI.get().stateOf(&quot;mymod:board&quot;, &quot;lobby&quot;);
+board.set(&quot;title&quot;, &quot;Welcome&quot;);
+EnderFrameAPI.get().showSurface(player, Ui.template(&quot;mymod:board&quot;).instance(&quot;lobby&quot;), 640, 360);
+// EnderFrameAPI.get().hideSurface(player, ...) stops it
+
+// client: the session is named by the instance id
+Surfaces.hologram(&quot;lobby&quot;, Hologram.at(&quot;lobby&quot;, new Vec3(x, y, z), 2f, 1.125f).asBillboard());
+// an item: ((EnderScreenItem) TABLET.get()).createStack(&quot;lobby&quot;)
+
+// make the hologram a menu you aim at and click (hover, buttons, drags; a text field opens the same invisible input as on a block screen)
+Surfaces.hologram(&quot;lobby&quot;, Hologram.at(&quot;lobby&quot;, pos, 2f, 1.125f).asBillboard().asInteractive());
+</code></pre>
+<p><code>showSurface</code> is for players you choose (who is near, who holds the item). Chunk-tracking players are handled
+automatically only for block screens.</p>
+</article>
+</main>
+<footer><a href="#top">↑ Back to top</a></footer>
+</body>
+</html>

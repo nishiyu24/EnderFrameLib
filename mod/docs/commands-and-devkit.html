@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Commands &amp; Browser Preview (DevKit) · EnderFrameLib</title>
+<link rel="stylesheet" href="reader.css" />
+</head>
+<body id="top">
+<header><strong>EnderFrameLib</strong> / Docs</header>
+<main>
+<nav aria-label="Contents"><details open=""><summary>Contents</summary>
+<a href="#section-1">Commands</a>
+<a href="#section-2">Browser preview</a>
+</details></nav>
+<article>
+<h1>Commands &amp; Browser Preview (DevKit)</h1>
+<p class="intro">Preview a page in a browser and open it in Minecraft.</p>
+<h2 id="section-1">Commands</h2>
+<p>Useful without writing any Java:</p>
+<pre><code>/enderframe open &lt;players&gt; &lt;ui_id&gt; [&lt;session_id&gt; [&lt;width&gt; &lt;height&gt;]]
+/enderframe open_inline &lt;players&gt; &lt;html…&gt;
+/enderframe hud set &lt;players&gt; &lt;ui_id&gt;
+/enderframe hud clear &lt;players&gt;
+/enderframe session load &lt;session_id&gt; &lt;ui_id&gt; [&lt;width&gt; &lt;height&gt;]
+/enderframe session clear &lt;session_id&gt;
+/enderframe patch text|html &lt;session_id&gt; &lt;element_id&gt; &lt;value…&gt;
+/enderframe patch style &lt;session_id&gt; &lt;element_id&gt; &lt;property&gt; &lt;value…&gt;
+/enderframe patch attr &lt;session_id&gt; &lt;element_id&gt; &lt;name&gt; &lt;value…&gt;
+/enderframe patch class &lt;session_id&gt; &lt;element_id&gt; add|remove|toggle &lt;class&gt;
+/enderframe publish &lt;channel&gt; &lt;snbt&gt;
+/enderframe desktop [&lt;players&gt;]    # open the bundled desktop demo
+/enderframe devkit                 # export the browser preview kit
+</code></pre>
+<p>Everything except <code>desktop</code> without a target needs permission level 2.</p>
+<hr />
+<h2 id="section-2">Browser preview</h2>
+<p><code>/enderframe devkit</code> writes <code>&lt;gameDir&gt;/enderframe_devkit/</code> with a standalone
+HTML/CSS/JS kit. Open <code>preview-playground.html</code> in Chrome, Edge, Firefox or VS
+Code Live Server and author your UI without launching Minecraft — the custom
+elements and the reactive attributes are reimplemented there.</p>
+<p>The kit ships the engine's own user-agent sheet (<code>enderframe-ua.css</code>) and the
+built-in themes verbatim, and links them in the same order the game does, so the
+preview is not styled by a parallel set of defaults. It also contains
+<code>fidelity-dump.html</code>, which measures the fidelity corpus in your browser; the
+measured values are what <a href="https://github.com/nishiyu24/EnderFrameLib/blob/dev/docs/COVERAGE.html">COVERAGE.html</a> and <code>WebFidelityTest</code> compare
+the engine against.</p>
+</article>
+</main>
+<footer><a href="#top">↑ Back to top</a></footer>
+</body>
+</html>

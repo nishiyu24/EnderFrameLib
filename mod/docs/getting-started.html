@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Getting Started (Minecraft 1.21.1 NeoForge Mod) · EnderFrameLib</title>
+<link rel="stylesheet" href="reader.css" />
+</head>
+<body id="top">
+<header><strong>EnderFrameLib</strong> / Docs</header>
+<main>
+<nav aria-label="Contents"><details open=""><summary>Contents</summary>
+<a href="#section-1">Installation</a>
+<a href="#section-2">Minimal example</a>
+</details></nav>
+<article>
+<h1>Getting Started (Minecraft 1.21.1 NeoForge Mod)</h1>
+<p class="intro">Install the NeoForge mod and open a server-driven UI on Minecraft 1.21.1.</p>
+<blockquote>
+<p>Looking for the <strong>standalone pure-Java engine</strong> (<code>:core</code> and its GPU, window, and desktop modules; no Minecraft required)? See <a href="https://github.com/nishiyu24/EnderFrameLib/blob/dev/core/README.md">core/README.md</a> and <a href="https://github.com/nishiyu24/EnderFrameLib/blob/dev/docs/standalone-viewer.html">standalone-viewer.html</a>.</p>
+</blockquote>
+<h2 id="section-1">Installation</h2>
+<p>From the repository root, run <code>./gradlew publishForMod</code> to install the three Bulix modules in your local Maven repository. Then run <code>./gradlew publish</code> in <code>mod/</code> to publish EnderFrameLib to <code>mod/build/repo</code>. On Windows use <code>gradlew.bat</code>. In your own mod project, point Gradle to both repositories.</p>
+<pre><code class="language-gradle">repositories {
+    maven { url = &quot;file:///path/to/EnderFrameLib/mod/build/repo&quot; }
+    mavenLocal { content { includeGroup &quot;io.github.bulixengine&quot; } }
+    mavenCentral()
+}
+
+dependencies {
+    implementation &quot;com.nishiyu.enderframelib:enderframelib:2.0.0&quot;
+}
+</code></pre>
+<p>Declare the dependency in <code>neoforge.mods.toml</code> as well:</p>
+<pre><code class="language-toml">[[dependencies.yourmod]]
+modId = &quot;enderframelib&quot;
+type = &quot;required&quot;
+versionRange = &quot;[2.0.0,)&quot;
+ordering = &quot;AFTER&quot;
+side = &quot;BOTH&quot;
+</code></pre>
+<p>Requires Minecraft 1.21.1, NeoForge 21.1.248+, Java 21.</p>
+<hr />
+<h2 id="section-2">Minimal example</h2>
+<p>Everything server-side goes through <code>EnderFrameAPI</code>. Call it from mod setup or
+later — never from a static initializer.</p>
+<pre><code class="language-java">import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.Ui;
+
+// Open a screen for one player from an HTML string.
+EnderFrameAPI.get().open(player, Ui.html(&quot;&quot;&quot;
+        &lt;style&gt;
+          body { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+          button:hover { background-color: #e5e5e5; }
+        &lt;/style&gt;
+        &lt;h2&gt;Hello&lt;/h2&gt;
+        &lt;p&gt;Diamonds: &lt;span id=&quot;count&quot;&gt;0&lt;/span&gt;&lt;/p&gt;
+        &lt;button onclick=&quot;server:collect&quot;&gt;Collect&lt;/button&gt;
+        &quot;&quot;&quot;).size(320, 200));
+</code></pre>
+<p>Reacting to a click, and updating the open document (the state-driven form in <a href="headless-state.html">headless-state.html</a> sends only what changed):</p>
+<pre><code class="language-java">// onclick=&quot;server:&lt;name&gt;[:&lt;value&gt;]&quot; arrives here on the menu or block entity
+// (a WebActionReceiver) that owns the session. The server only accepts action
+// names that the document it sent declared.
+@Override
+public void onWebServerAction(ServerPlayer player, String action, String value, CompoundTag payload) {
+    if (action.equals(&quot;collect&quot;)) {
+        EnderFrameAPI.get().findSession(sessionId).loadHtml(updatedHtml);
+    }
+}
+</code></pre>
+<p>A UI shipped in a datapack at <code>data/mymod/enderframe_ui/menu.html</code>:</p>
+<pre><code class="language-java">EnderFrameAPI.get().open(player, Ui.datapack(&quot;mymod:menu&quot;).size(320, 200));
+</code></pre>
+<p>A persistent HUD overlay:</p>
+<pre><code class="language-java">EnderFrameAPI.get().hud(player, Ui.html(hudHtml));
+EnderFrameAPI.get().clearHud(player);
+</code></pre>
+<p>Pushing live values to every subscriber of a channel (only changed keys go on
+the wire):</p>
+<pre><code class="language-java">EnderFrameAPI.get().publish(&quot;mymod:stats&quot;, Map.of(&quot;kills&quot;, 12, &quot;coins&quot;, 300));
+// In the document: &lt;span data-channel=&quot;mymod:stats&quot; data-bind=&quot;kills&quot;&gt;&lt;/span&gt;
+
+EnderFrameAPI.get().addSubscriptionCheck((player, channel) -&gt; player.hasPermissions(2));
+</code></pre>
+</article>
+</main>
+<footer><a href="#top">↑ Back to top</a></footer>
+</body>
+</html>

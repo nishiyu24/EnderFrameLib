@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EnderFrameLib 動画・メディア系テスト仕様書 · EnderFrameLib</title>
+<link rel="stylesheet" href="reader.css" />
+</head>
+<body id="top">
+<header><strong>EnderFrameLib</strong> / ドキュメント</header>
+<main>
+<nav aria-label="目次"><details open=""><summary>目次</summary>
+<a href="#section-1">1. テスト環境・前提条件</a>
+<a href="#section-2">2. 指定テストメディア一覧</a>
+<a href="#section-3">3. テスト実行手順</a>
+<a href="#section-4">4. テスト項目一覧</a>
+</details></nav>
+<article>
+<h1>EnderFrameLib 動画・メディア系テスト仕様書</h1>
+<p class="intro">外部メディアの設定と、画像・動画・音声の期待される動作を確認します。</p>
+<p>本ドキュメントは、EnderFrameLib における動画（<code>&lt;video&gt;</code>）、音声（OpenAL）、Web画像（<code>&lt;img&gt;</code>）、Minecraft独自メディアスキーム、およびセキュリティガードレール機能の検証項目とテスト手順を定めた仕様書です。</p>
+<hr />
+<h2 id="section-1">1. テスト環境・前提条件</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">項目</th>
+<th scope="col">要件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Minecraft / NeoForge</strong></td>
+<td>1.21.1 / NeoForge 21.1.248+</td>
+</tr>
+<tr>
+<td><strong>Java バージョン</strong></td>
+<td>Java 21 (x86_64)</td>
+</tr>
+<tr>
+<td><strong>動画デコーダ</strong></td>
+<td>OS のデコーダ（Windows は Media Foundation、Linux は GStreamer〈H.264・AAC は <code>gstreamer1.0-libav</code>〉）を JNA で呼ぶ。分離（MP4・WebM・Ogg・MP3）と同期はエンジンの Java。MOD の <code>client.media.OsVideoDecoder</code> がエンジンの復号の口を実装し、ネイティブは同梱しない。macOS と、OS にデコーダが無い形式は「再生できない」の画を描く。GIF は OS のデコーダを使わない（遠くの GIF も画像の取得を MOD が受け持つので復号の口へ動画として渡り、公式のデコーダが先頭で GIF と見分けて純 Java で流す。M6f-7H-7。ただし macOS は復号の口が「再生できない」と答えるので、遠くの GIF も「再生できない」の画のまま）</td>
+</tr>
+<tr>
+<td><strong>オーディオエンジン</strong></td>
+<td>OpenAL（LWJGL OpenAL 1.0 / 1.1）</td>
+</tr>
+<tr>
+<td><strong>テスト用サイト/リソース</strong></td>
+<td>1. ゲーム内UI: <code>enderframelib:media_test</code>&lt;br&gt;2. スタンドアロンサイト: <code>test-site/index.html</code></td>
+</tr>
+<tr>
+<td><strong>設定項目 (Config)</strong></td>
+<td><code>Media</code> カテゴリ:&lt;br&gt;• <code>Allow External Web Media</code> (既定: false / <code>mod:</code>・<code>mc:</code> などのローカルメディアのみ)&lt;br&gt;• <code>Allowed Media Domains</code> (既定: 空 = 公開ホストなら許可)&lt;br&gt;• <code>Block Private Network Media</code> (既定: true)&lt;br&gt;• <code>Max Video Stream (MB)</code> (既定: 512 / 1 本の動画で読む位置の上限)&lt;br&gt;• <code>Enable YouTube Playback (yt-dlp)</code> (既定: false / 同意ゲート。外部メディアと同時に有効化すると公式 GitHub リリースから SHA-256 検証付きで自動配置)</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="section-2">2. 指定テストメディア一覧</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">メディア種別</th>
+<th scope="col">指定URL</th>
+<th scope="col">内部変換 / 処理仕様</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ユーザー指定動画 (Google Drive)</strong></td>
+<td><code>https://drive.google.com/file/d/1A3V6ozYlT82Trl-cJcM2_OFsT5RRpN0c/view?usp=drive_link</code></td>
+<td><code>convertToDirectLink</code> により <code>https://drive.google.com/uc?export=download&amp;id=1A3V6ozYlT82Trl-cJcM2_OFsT5RRpN0c</code> に自動変換後、Java 側で 302 リダイレクトを各ホップ検証しながら追跡する。検証済み接続の範囲取得（1 MiB の塊）で Java の分離器が直接読む。動画全体をディスクへ保存しない</td>
+</tr>
+<tr>
+<td><strong>YouTube 動画</strong></td>
+<td><code>https://www.youtube.com/watch?v=aqz-KE-bpKQ</code> (Big Buck Bunny 4K 60fps)</td>
+<td><code>allowExternalMedia</code> と <code>allowYtDlp</code> が true の場合、公式 GitHub リリースから <code>&lt;ゲームフォルダ&gt;/enderframelib/</code> へ <code>yt-dlp</code> を自動配置（<code>SHA2-256SUMS</code> と照合）して実行し、ストリームURLを抽出。既に手動配置されたバイナリがあればそれを使用する。抽出 URL も Java 側で検証し、範囲取得で直接読んで再生する（一時ファイル化しない）</td>
+</tr>
+<tr>
+<td><strong>ユーザー指定画像 (Google Drive)</strong></td>
+<td><code>https://drive.google.com/file/d/1pOYknV2o1R5pPi7MH0BnGxNijzWwn6O1/view?usp=sharing</code></td>
+<td><code>convertToDirectLink</code> により直リンク化後、非同期ダウンロードされ <code>NativeImage</code> &amp; <code>DynamicTexture</code> としてキャッシュ</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="section-3">3. テスト実行手順</h2>
+<h3>手順 A: ゲーム内GUIとしてテストスイートを開く</h3>
+<ol>
+<li><code>./gradlew runClient</code>（<code>mod/</code> で） で開発クライアントを起動、または通常プレイ環境で起動。</li>
+<li>ワールドに入り、チャット欄で以下のコマンドを実行：<pre><code class="language-mcfunction">/enderframe open @s enderframelib:media_test 1280 720
+</code></pre>
+</li>
+<li>画面上に「<strong>EnderFrame Media Lab</strong>」が表示され、最上部に「★ User Specified Media Test」として指定動画・YouTube動画・指定画像が表示されます。</li>
+</ol>
+<blockquote>
+<p>[!TIP]
+<strong>YouTube動画の再生をテストする場合:</strong>
+YouTube URL は外部プロセス（yt-dlp）の実行を伴うため、既定で同意ゲート（<code>allowYtDlp = false</code>）が有効になっています。
+設定画面（Mods → EnderFrameLib → Config、または <code>/enderframe config</code>）の「<strong>Media</strong>」カテゴリで
+「<strong>Allow External Web Media</strong>」と「<strong>Enable YouTube Playback (yt-dlp)</strong>」の両方を <code>true</code> にしてください。
+両方が有効になると、公式 GitHub リリースから <code>yt-dlp.exe</code> が自動配置されます（初回のみ、SHA-256 検証付き）。
+<code>Allowed Media Domains</code> を空以外にする場合は、<code>youtube.com</code>（または <code>youtu.be</code>）と解決後の <code>googlevideo.com</code> を含めてください。
+GitHub は公式バイナリの取得専用の固定ホストを使うため、この許可ドメイン一覧へ追加する必要はありません。</p>
+</blockquote>
+<h3>手順 B: HUDオーバーレイとしてテスト</h3>
+<pre><code class="language-mcfunction">/enderframe hud @s enderframelib:media_test
+</code></pre>
+<p>（解除時: <code>/enderframe hud @s clear</code>）</p>
+<h3>手順 C: スタンドアロンサイト（ブラウザ）で事前確認</h3>
+<pre><code class="language-bash">cd test-site
+python server.py
+# ブラウザで http://localhost:8080 を開いて動作確認
+</code></pre>
+<hr />
+<h2 id="section-4">4. テスト項目一覧</h2>
+<h3>カテゴリ 0: ユーザー指定メディアの検証 (U-01 〜 U-03)</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">テスト項目</th>
+<th scope="col">テスト手順</th>
+<th scope="col">期待される結果 (Pass基準)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>U-01</strong></td>
+<td>指定 Google Drive 動画の再生</td>
+<td><code>media_test.html</code> の先頭カードで指定動画（<code>1A3V6ozYlT82Trl-cJcM2_OFsT5RRpN0c</code>）を再生</td>
+<td>共有リンクから直接ダウンロードURLへの変換が成功し、全編ダウンロードを待たずに範囲取得で再生が始まり、黒画面にならず音声が出力されること。<code>enderframelib/cache/video</code> に動画ファイルが作られないこと</td>
+</tr>
+<tr>
+<td><strong>U-02</strong></td>
+<td>YouTube 動画ストリーミング</td>
+<td><code>allowExternalMedia = true</code> と <code>allowYtDlp = true</code> に設定の上、YouTube動画カードを再生</td>
+<td><code>enderframelib/yt-dlp.exe</code> が無ければ公式 GitHub リリースから自動配置され、<code>SHA2-256SUMS</code> と一致したバイナリだけが実行されること。<code>yt-dlp</code> により動画ストリームが正常に解決され、OS のデコーダでスムーズに再生すること。ディスクへ全編保存されないこと</td>
+</tr>
+<tr>
+<td><strong>U-03</strong></td>
+<td>指定 Google Drive 画像の読み込み</td>
+<td>指定画像（<code>1pOYknV2o1R5pPi7MH0BnGxNijzWwn6O1</code>）を <code>&lt;img&gt;</code> で表示</td>
+<td>直リンク変換後に非同期ダウンロードされ、画像本来の縦横比（Intrinsic Size）を保って鮮明に描画されること</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h3>カテゴリ 1: <code>&lt;video&gt;</code> 動画レンダリング &amp; デコード</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">テスト項目</th>
+<th scope="col">テスト手順</th>
+<th scope="col">期待される結果 (Pass基準)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>V-01</strong></td>
+<td>基本MP4動画の再生</td>
+<td>MP4動画を <code>&lt;video&gt;</code> で読み込む</td>
+<td>黒画面にならず、スムーズに映像が再生開始され、終端で停止すること。<code>setLoop(true)</code> で終端から先頭へループし、終端で <code>play()</code> すると先頭から再開すること</td>
+</tr>
+<tr>
+<td><strong>V-02</strong></td>
+<td>解像度追従</td>
+<td>480p, 720p, 1080p の動画を再生</td>
+<td>解像度に関わらず適切なテクスチャサイズ（<code>TextureUtil.prepareImage</code>）でGPU転送されること</td>
+</tr>
+<tr>
+<td><strong>V-03</strong></td>
+<td><code>object-fit: fill</code></td>
+<td>幅・高さが不揃いな親ボックスに配置</td>
+<td>アスペクト比を無視し、ボックス全体一杯に引き伸ばされて表示されること</td>
+</tr>
+<tr>
+<td><strong>V-04</strong></td>
+<td><code>object-fit: contain</code></td>
+<td>16:9動画を正方形ボックスに配置</td>
+<td>アスペクト比が維持され、上下または左右に黒帯（レターボックス）が生じること</td>
+</tr>
+<tr>
+<td><strong>V-05</strong></td>
+<td><code>object-fit: cover</code></td>
+<td>16:9動画を縦長/コンパクト枠に配置</td>
+<td>比率を維持したままボックスを隙間なく満たし、中央を基準に外側がクリップされること</td>
+</tr>
+<tr>
+<td><strong>V-06</strong></td>
+<td>複数動画の同時再生</td>
+<td>画面内に2つ以上の <code>&lt;video&gt;</code> を配置</td>
+<td>同時にデコード・テクスチャ更新が行われ、クラッシュや顕著なFPS低下がないこと</td>
+</tr>
+<tr>
+<td><strong>V-07</strong></td>
+<td>無効URLのフォールバック</td>
+<td>存在しないURLや404の動画URLを指定</td>
+<td><code>isFailed=true</code> となり、ゲームがクラッシュせず安全に黒/空描画となること</td>
+</tr>
+<tr>
+<td><strong>V-08</strong></td>
+<td>範囲取得の読み方</td>
+<td>再生中・<code>loop</code> で頭へ戻るときの取得を観察する</td>
+<td>1 MiB の塊を <code>Range</code> で取り、覚えた塊（8 つまで）を読み直さないこと。動画全体を取得し直さないこと</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h3>カテゴリ 2: オーディオ &amp; 音響空間 (OpenAL)</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">テスト項目</th>
+<th scope="col">テスト手順</th>
+<th scope="col">期待される結果 (Pass基準)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A-01</strong></td>
+<td>2Dスクリーン音声 (HUD/GUI)</td>
+<td>GUI画面またはHUDで音声付き動画を再生</td>
+<td><code>AL_SOURCE_RELATIVE = 1</code> となり、プレイヤーの視線や座標に関わらず左右均等のクリアな音で聴こえること</td>
+</tr>
+<tr>
+<td><strong>A-02</strong></td>
+<td>3D空間音響 (ブロック画面)</td>
+<td><code>WebScreenBlockEntity</code> に動画画面を設置し、プレイヤーを移動させる</td>
+<td><code>AL_SOURCE_RELATIVE = 0</code> となり、画面から離れると減衰し、左右に向きを変えるとパンニング（左右定位）すること</td>
+</tr>
+<tr>
+<td><strong>A-03</strong></td>
+<td>外部スピーカー連動</td>
+<td><code>getLinkedSpeakers()</code> でスピーカー座標を指定</td>
+<td>画面本体だけでなく、指定した各スピーカー位置から分散して音声が出力されること</td>
+</tr>
+<tr>
+<td><strong>A-04</strong></td>
+<td>音声なし動画の処理</td>
+<td>音声トラックの存在しない動画を再生</td>
+<td><code>hasAudio == 0</code> が正常検知され、OpenALバッファ確保を行わずに映像のみ再生されること</td>
+</tr>
+<tr>
+<td><strong>A-05</strong></td>
+<td>音声フォーマット自動取得</td>
+<td>44.1kHz / 48kHz、Mono / Stereo の各音声を再生</td>
+<td><code>AL_FORMAT_MONO16</code> または <code>AL_FORMAT_STEREO16</code> が適切に選択され、音割れやピッチ異常がないこと</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h3>カテゴリ 3: 動画再生制御 API</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">テスト項目</th>
+<th scope="col">テスト手順</th>
+<th scope="col">期待される結果 (Pass基準)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>C-01</strong></td>
+<td>一時停止 / 再開</td>
+<td><code>VideoTexture.setPaused(true / false)</code> を呼ぶ</td>
+<td>映像フレーム更新および OpenAL の <code>alSourcePause</code> / <code>alSourcePlay</code> が正しく切り替わること</td>
+</tr>
+<tr>
+<td><strong>C-02</strong></td>
+<td>再生速度変更 (ピッチ連動)</td>
+<td><code>setPlaybackSpeed(0.5F / 1.5F / 2.0F)</code> を実行</td>
+<td>動画デコード速度と OpenAL の <code>AL_PITCH</code> が連動して変化すること</td>
+</tr>
+<tr>
+<td><strong>C-03</strong></td>
+<td>シーク操作</td>
+<td><code>seekTo(seconds)</code> を実行</td>
+<td>指定した秒数へ映像が即座にジャンプし、OpenALの残留バッファが破棄されて音がズレないこと</td>
+</tr>
+<tr>
+<td><strong>C-04</strong></td>
+<td>音量制御</td>
+<td><code>setVolume(0.0F ~ 1.0F)</code> を実行</td>
+<td>OpenAL の <code>AL_GAIN</code> に値が反映され、音量が滑らかに変化すること</td>
+</tr>
+<tr>
+<td><strong>C-05</strong></td>
+<td>Lua <code>play</code> / <code>pause</code></td>
+<td>要素 API <code>el:play()</code> / <code>el:pause()</code> を実行</td>
+<td>それぞれ再開・一時停止し、<code>isPaused()</code> の戻り値が一致すること</td>
+</tr>
+<tr>
+<td><strong>C-06</strong></td>
+<td>Lua <code>togglePause</code></td>
+<td><code>el:togglePause()</code> を連続実行</td>
+<td>一時停止と再開が交互に切り替わり、映像・音声が追従すること</td>
+</tr>
+<tr>
+<td><strong>C-07</strong></td>
+<td>Lua <code>stop</code></td>
+<td>再生中に <code>el:stop()</code> を実行</td>
+<td>一時停止して再生位置が 0 秒へ戻り、再度 <code>play()</code> で先頭から再生できること</td>
+</tr>
+<tr>
+<td><strong>C-08</strong></td>
+<td>Lua <code>setVolume</code> / <code>setMuted</code></td>
+<td><code>el:setVolume(0.5)</code>、<code>el:setMuted(true/false)</code> を実行</td>
+<td>音量が 0.5 になり、ミュート中は <code>AL_GAIN</code> が 0、解除で元の音量へ戻ること</td>
+</tr>
+<tr>
+<td><strong>C-09</strong></td>
+<td>Lua <code>setLoop</code></td>
+<td><code>el:setLoop(true)</code> / <code>el:setLoop(false)</code> を実行</td>
+<td>終端でループする / 停止するが切り替わること</td>
+</tr>
+<tr>
+<td><strong>C-10</strong></td>
+<td>再生位置・長さ取得</td>
+<td><code>el:getCurrentTime()</code> / <code>el:getDuration()</code> を実行</td>
+<td>現在位置と動画長が秒単位の数値で返り、<code>seek</code> 後に現在位置が更新されること</td>
+</tr>
+<tr>
+<td><strong>C-11</strong></td>
+<td>ハンドル確定前のコマンド</td>
+<td>動画ロード直後に <code>pause</code> / <code>setLoop</code> / <code>setVolume</code> を実行</td>
+<td>ネイティブハンドル確定後に状態が再適用され、コマンドが失われないこと</td>
+</tr>
+<tr>
+<td><strong>C-12</strong></td>
+<td>Lua 要素 API の状態取得</td>
+<td><code>isPaused</code> / <code>isMuted</code> / <code>isLooping</code> / <code>getVolume</code> を実行</td>
+<td>直前の設定値と一致する値を返すこと</td>
+</tr>
+<tr>
+<td><strong>C-13</strong></td>
+<td>終端からの再生</td>
+<td>動画を最後まで再生した後に <code>el:play()</code> を実行</td>
+<td>終端では <code>isPaused()</code> が true を返し、<code>play()</code> で先頭（0秒）へ戻って再生が再開されること</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h3>カテゴリ 4: CSSスタイリング &amp; レンダリング合成</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">テスト項目</th>
+<th scope="col">テスト手順</th>
+<th scope="col">期待される結果 (Pass基準)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>S-01</strong></td>
+<td>角丸クリッピング</td>
+<td><code>&lt;video&gt;</code> に <code>border-radius: 16px</code> を適用</td>
+<td>四隅が丸くクリップされ、角の外側に動画がはみ出さないこと</td>
+</tr>
+<tr>
+<td><strong>S-02</strong></td>
+<td>正円形マスク</td>
+<td><code>border-radius: 50%</code> かつ正方形サイズを指定</td>
+<td>動画が綺麗な円形に切り抜かれて描画されること</td>
+</tr>
+<tr>
+<td><strong>S-03</strong></td>
+<td>不透明度ブレンド</td>
+<td><code>opacity: 0.55</code> を指定</td>
+<td>背景と半透明合成（アルファブレンド）されて動画が再生されること</td>
+</tr>
+<tr>
+<td><strong>S-04</strong></td>
+<td>枠線と光彩の合成</td>
+<td><code>border: 2px solid #818cf8; box-shadow: ...</code> を指定</td>
+<td>動画の周囲に枠線およびシャドウが重なって正常描画されること</td>
+</tr>
+<tr>
+<td><strong>S-05</strong></td>
+<td>変形 (Transform)</td>
+<td><code>transform: scale(0.9) rotate(-3deg)</code> を指定</td>
+<td>傾き・縮小された状態で動画フレームが追従描画されること</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h3>カテゴリ 5: <code>&lt;img&gt;</code> Web画像 &amp; キャッシュシステム</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">テスト項目</th>
+<th scope="col">テスト手順</th>
+<th scope="col">期待される結果 (Pass基準)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>I-01</strong></td>
+<td>透過PNG画像の取得</td>
+<td>アルファチャンネル付きPNGのURLを指定</td>
+<td>非同期ダウンロード完了後、背景が透過して正しく描画されること</td>
+</tr>
+<tr>
+<td><strong>I-02</strong></td>
+<td>高解像度JPEG画像の取得</td>
+<td>高解像度の写真画像URLを指定</td>
+<td>非同期取得後、テクスチャ登録され鮮明に表示されること</td>
+</tr>
+<tr>
+<td><strong>I-03</strong></td>
+<td>固有サイズ自動解決</td>
+<td><code>width</code> / <code>height</code> を指定せず <code>&lt;img&gt;</code> を配置</td>
+<td>ロード後に画像本来のピクセル比率（Intrinsic Size）が計算され、レイアウトに反映されること</td>
+</tr>
+<tr>
+<td><strong>I-04</strong></td>
+<td>Google Drive 共有リンク変換</td>
+<td><code>drive.google.com/file/d/ID/view</code> を指定</td>
+<td><code>convertToDirectLink</code> により直接ダウンロードURLに変換され取得できること</td>
+</tr>
+<tr>
+<td><strong>I-05</strong></td>
+<td>HTTPリダイレクト追跡</td>
+<td>301/302/303 リダイレクトされる画像URLを指定</td>
+<td>リダイレクト先URLが <code>isUrlSafe</code> で検証され、正常に取得されること</td>
+</tr>
+<tr>
+<td><strong>I-06</strong></td>
+<td>LRU画像キャッシュ</td>
+<td>256枚以上の画像URLを順次読み込む</td>
+<td>256件を超えた古い画像テクスチャが <code>release()</code> され、メモリリークしないこと</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h3>カテゴリ 6: Minecraft独自メディアスキーム</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">テスト項目</th>
+<th scope="col">テスト手順</th>
+<th scope="col">期待される結果 (Pass基準)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>M-01</strong></td>
+<td>アイテムアイコン</td>
+<td><code>&lt;img src=&quot;item:minecraft:netherite_sword&quot;&gt;</code></td>
+<td>ゲーム内のネザライトの剣のアイコンが正しく描画されること</td>
+</tr>
+<tr>
+<td><strong>M-02</strong></td>
+<td>流体テクスチャ</td>
+<td><code>&lt;img src=&quot;fluid:minecraft:lava&quot;&gt;</code></td>
+<td>溶岩のアニメーションテクスチャが正しく描画されること</td>
+</tr>
+<tr>
+<td><strong>M-03</strong></td>
+<td>プレイヤースキン頭部</td>
+<td><code>&lt;img src=&quot;player:@self&quot;&gt;</code></td>
+<td>自身のスキンの顔＋アウターレイヤー（帽子）が立体的に描画されること</td>
+</tr>
+<tr>
+<td><strong>M-04</strong></td>
+<td>エンティティモデル</td>
+<td><code>&lt;mc-entity entity=&quot;minecraft:creeper&quot;&gt;</code></td>
+<td>クリーパーの3Dモデルが指定枠内にレンダリングされること</td>
+</tr>
+<tr>
+<td><strong>M-05</strong></td>
+<td>ステータス効果</td>
+<td><code>&lt;img src=&quot;effect:minecraft:speed&quot;&gt;</code></td>
+<td>移動速度上昇のエフェクトアイコンが正しく描画されること</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h3>カテゴリ 7: セキュリティ &amp; ガードレール保護</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">テスト項目</th>
+<th scope="col">テスト手順</th>
+<th scope="col">期待される結果 (Pass基準)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>G-01</strong></td>
+<td>ローカルIP遮断</td>
+<td><code>http://127.0.0.1:8080/test.png</code> を指定</td>
+<td><code>isUrlSafe()</code> が <code>false</code> を返し、ダウンロードが即座に拒否されること</td>
+</tr>
+<tr>
+<td><strong>G-02</strong></td>
+<td>プライベートIP遮断</td>
+<td><code>http://192.168.1.5/video.mp4</code> を指定</td>
+<td>ループバック/サイトローカルIPが遮断されること</td>
+</tr>
+<tr>
+<td><strong>G-03</strong></td>
+<td>10MBサイズ上限ガード</td>
+<td>10MBを超える画像ファイルを指定</td>
+<td><code>maxImageDownloadBytes</code> 到達時にストリームが中断され、メモリ枯渇が防がれること</td>
+</tr>
+<tr>
+<td><strong>G-04</strong></td>
+<td>yt-dlp 同意ゲート</td>
+<td>YouTube URL を指定 (<code>allowExternalMedia = true</code>, <code>allowYtDlp = false</code>)</td>
+<td><code>yt-dlp</code> の自動ダウンロード・外部プロセス起動のどちらも行われず、安全にスキップされること</td>
+</tr>
+<tr>
+<td><strong>G-05</strong></td>
+<td>外部メディア全体無効化</td>
+<td><code>MediaSettings.allowExternalMedia = false</code> に設定</td>
+<td>全ての外部メディア（動画・画像）のダウンロード・再生が停止すること</td>
+</tr>
+<tr>
+<td><strong>G-06</strong></td>
+<td>DNS Rebinding (TOCTOU)</td>
+<td>TTL=0 で 1 回目は公開 IP、2 回目は <code>127.0.0.1</code> を返す DNS を用意し、そのホストの URL を指定</td>
+<td>検証時に解決した <code>InetAddress</code> へ直接接続し、再接続時に名前解決しないこと（接続先が切り替わらないこと）</td>
+</tr>
+<tr>
+<td><strong>G-07</strong></td>
+<td>動画のリダイレクト迂回</td>
+<td>302 で <code>http://127.0.0.1/</code> へリダイレクトする動画 URL を指定</td>
+<td>範囲取得の各ホップを Java 側で検査し、私的なアドレスへ接続しないこと（動画も画像と同じ <code>SafeHttpClient</code> で読む。M6i で中継と DLL を消した）</td>
+</tr>
+<tr>
+<td><strong>G-08</strong></td>
+<td>外部メディアの既定値</td>
+<td>新規設定ファイルでクライアントを起動</td>
+<td><code>Allow External Web Media</code> が false で、外部 URL の画像・動画が取得されないこと</td>
+</tr>
+<tr>
+<td><strong>G-09</strong></td>
+<td>許可ドメイン外の取得</td>
+<td><code>Allowed Media Domains</code> に <code>example.com</code> のみ設定</td>
+<td><code>evil.test</code> や <code>example.com.evil.test</code> への画像・動画取得が拒否されること</td>
+</tr>
+<tr>
+<td><strong>G-11</strong></td>
+<td>動画キャッシュを作らない</td>
+<td>動画を再生して画面を閉じる、または取得に失敗する URL を指定</td>
+<td><code>enderframelib/cache/video</code> に一時ファイルが作られないこと</td>
+</tr>
+<tr>
+<td><strong>G-15</strong></td>
+<td>yt-dlp 自動配置の完全性</td>
+<td>チェックサム不一致のバイナリ、または途中で切断されるダウンロードを用意する</td>
+<td><code>SHA2-256SUMS</code> と一致しないバイナリは最終パスへ移動されず、<code>.part</code> も残らないこと。既存の実行ファイルを上書きしないこと</td>
+</tr>
+<tr>
+<td><strong>G-16</strong></td>
+<td>yt-dlp 配布元の固定</td>
+<td>公式 GitHub リリースの取得経路を確認する</td>
+<td>取得先が <code>github.com</code> / <code>release-assets.githubusercontent.com</code> などの固定ホストに限定され、<code>Allowed Media Domains</code> を変更しても任意ホストから実行ファイルを取得できないこと。<code>127.0.0.1</code> など私設網は信頼ホスト指定でも遮断されること</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h3>カテゴリ 8: ライフサイクル &amp; メモリ管理</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">テスト項目</th>
+<th scope="col">テスト手順</th>
+<th scope="col">期待される結果 (Pass基準)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>L-01</strong></td>
+<td>画面クローズ時の解放</td>
+<td>動画再生中に <code>ESC</code> キーで画面を閉じる</td>
+<td><code>WebVideo.close()</code> が呼ばれ、復号のスレッドが OS のデコーダと分離器を閉じ、OpenAL Source/Buffer が解放されること</td>
+</tr>
+<tr>
+<td><strong>L-02</strong></td>
+<td>自動クリーンアップ</td>
+<td>動画画面から離れ、1500ms 以上描画されない状態にする</td>
+<td><code>cleanup()</code> により <code>ACTIVE_VIDEOS</code> から削除されリソース破棄されること</td>
+</tr>
+<tr>
+<td><strong>L-03</strong></td>
+<td>ワールド切替時の全停止</td>
+<td>ワールドから切断（ログアウト）する</td>
+<td><code>LevelEvent.Unload</code> が発火し、<code>WebVideos.closeAll()</code> により全リソースがリセットされること</td>
+</tr>
+<tr>
+<td><strong>L-04</strong></td>
+<td>長時間再生の安定性</td>
+<td>10分以上動画を連続ループ再生する</td>
+<td>DirectByteBuffer のリーク、クラッシュ、GCスタックが発生しないこと</td>
+</tr>
+</tbody>
+</table></div>
+</article>
+</main>
+<footer><a href="#top">↑ 先頭に戻る</a></footer>
+</body>
+</html>

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EnderFrameLib コマンド＆データパック連携ガイド · EnderFrameLib</title>
+<link rel="stylesheet" href="reader.css" />
+</head>
+<body id="top">
+<header><strong>EnderFrameLib</strong> / ドキュメント</header>
+<main>
+<nav aria-label="目次"><details open=""><summary>目次</summary>
+<a href="#section-1">1. 権限とサバイバルモード制限</a>
+<a href="#section-2">2. データパック内の HTML ファイル配置場所</a>
+<a href="#section-3">3. コマンド一覧・構文リファレンス</a>
+<a href="#section-4">4. データパック実践レシピ（<code>.mcfunction</code> 例）</a>
+</details></nav>
+<article>
+<h1>EnderFrameLib コマンド＆データパック連携ガイド</h1>
+<p class="intro">基本コマンドから、データパックでの画面制御やワールド内の表示までを引けます。</p>
+<p>EnderFrameLib の全機能をゲーム内コマンドやデータパック（<code>.mcfunction</code>）・コマンドブロックから操作するためのリファレンスです。
+ルートコマンドは <strong><code>/enderframe</code></strong> または短縮エイリアスの <strong><code>/ef</code></strong> が使用できます。</p>
+<hr />
+<h2 id="section-1">1. 権限とサバイバルモード制限</h2>
+<p>セキュリティおよびマルチサーバーでの不正利用防止のため、以下の制限が適用されています。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:left" scope="col">項目</th>
+<th style="text-align:left" scope="col">仕様</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>必要な権限レベル</strong></td>
+<td style="text-align:left"><strong>OP レベル 2 以上</strong>（マルチサーバーでは管理者権限、シングルではチート許可、またはデータパック関数・コマンドブロック実行）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>ゲームモード</strong></td>
+<td style="text-align:left">ゲームモードによる制限はありません。OP レベル 2 以上であれば、サバイバルでも <code>/ef</code>（<code>/enderframe</code>）を実行できます</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="section-2">2. データパック内の HTML ファイル配置場所</h2>
+<p>データパックで独自の HTML UI を追加する場合、以下のパスに <code>.html</code> ファイルを配置します。</p>
+<pre><code class="language-text">&lt;ワールドまたはデータパック&gt;/
+└── data/
+    └── &lt;namespace&gt;/
+        └── enderframe_ui/
+            ├── menu.html          -&gt; UI ID は &quot;&lt;namespace&gt;:menu&quot;
+            └── hud/status.html    -&gt; UI ID は &quot;&lt;namespace&gt;:hud/status&quot;
+</code></pre>
+<ul>
+<li><code>/reload</code> を実行すると即座に再読み込みされ、コマンドの <code>&lt;ui_id&gt;</code> 引数で自動 <strong>Tab 補完</strong>されます。</li>
+</ul>
+<hr />
+<h2 id="section-3">3. コマンド一覧・構文リファレンス</h2>
+<h3>3.1 GUI 画面を開く（<code>open</code> / <code>open_inline</code>）</h3>
+<p>プレイヤーにマウス操作可能なフルスクリーン GUI として HTML を開きます。</p>
+<pre><code class="language-mcfunction"># 1. 省略形（実行者 @s に対してデフォルトサイズ 854x480 で開く）
+/ef open &lt;ui_id&gt;
+
+# 2. 対象プレイヤー指定
+/ef open &lt;targets&gt; &lt;ui_id&gt;
+
+# 3. 解像度指定（例: 800x500 px）＋任意のセッションID
+/ef open &lt;targets&gt; &lt;ui_id&gt; &lt;width&gt; &lt;height&gt; [&lt;session_id&gt;]
+
+# 4. セッションID先行指定（従来構文との互換用）
+/ef open &lt;targets&gt; &lt;ui_id&gt; &lt;session_id&gt; [&lt;width&gt; &lt;height&gt;]
+
+# 5. HTML文字列を直接インライン指定して開く
+/ef open_inline &lt;targets&gt; &lt;html...&gt;
+</code></pre>
+<p><strong>使用例:</strong></p>
+<pre><code class="language-mcfunction">/ef open mypack:shop_menu
+/ef open @a mypack:event_notice 640 400 shared_notice
+/ef open_inline @s &lt;div style=&quot;padding:16px;background:#222;color:#fff;&quot;&gt;&lt;h1&gt;Hello!&lt;/h1&gt;&lt;/div&gt;
+</code></pre>
+<hr />
+<h3>3.2 HUD オーバーレイ（<code>hud</code>）</h3>
+<p>画面上に常駐する HUD（ヘッドアップディスプレイ）を表示・消去します（基準解像度 <code>1280x720</code>）。</p>
+<pre><code class="language-mcfunction"># 1. 省略形（実行者 @s に HUD をセット）
+/ef hud set &lt;ui_id&gt;
+
+# 2. 対象プレイヤー・カスタムセッションIDを指定してセット
+/ef hud set &lt;targets&gt; &lt;ui_id&gt; [&lt;session_id&gt;]
+
+# 3. HUD を消去（省略時は @s）
+/ef hud clear [&lt;targets&gt;]
+</code></pre>
+<p><strong>使用例:</strong></p>
+<pre><code class="language-mcfunction">/ef hud set @a mypack:boss_hud boss_hud_session
+/ef hud clear @a
+</code></pre>
+<hr />
+<h3>3.3 ブロックスクリーン（<code>screen</code> または別名 <code>block</code>）</h3>
+<p>ワールド内のブロック表面に HTML を投影し、クロスヘア（照準）で直接ホバー・クリック・スクロール・文字入力できるマルチブロックスクリーンを操作します。</p>
+<blockquote>
+<p><strong>座標の基準</strong>: <code>&lt;pos&gt;</code> にはマルチブロックスクリーンの<strong>左下ブロック（master）</strong>または構成ブロックの座標を指定します。<code>&lt;facing&gt;</code> は画面の正面が向く方角（<code>north</code> / <code>south</code> / <code>east</code> / <code>west</code>）です。</p>
+</blockquote>
+<pre><code class="language-mcfunction"># 1. スクリーンブロックを w×h 個一括配置し、結合して UI を表示
+/ef screen place &lt;pos&gt; &lt;facing&gt; &lt;blocks_w&gt; &lt;blocks_h&gt; [&lt;ui_id&gt; [&lt;px_w&gt; &lt;px_h&gt; [&lt;session_id&gt;]]]
+
+# 2. 既存のスクリーンブロックにデータパック UI を読み込む（未結合なら自動結合）
+/ef screen load &lt;pos&gt; &lt;ui_id&gt; [&lt;px_w&gt; &lt;px_h&gt; [&lt;session_id&gt;]]
+
+# 3. 並べたスクリーンブロックを1枚の画面として結合（手動配置後など）
+/ef screen draw &lt;pos&gt; [&lt;facing&gt;]
+
+# 4. スクリーン内の DOM 要素を座標指定で直接書き換え（element_id も Tab 補完対応）
+/ef screen patch &lt;pos&gt; text &lt;element_id&gt; &lt;text...&gt;
+/ef screen patch &lt;pos&gt; html &lt;element_id&gt; &lt;raw_html...&gt;
+/ef screen patch &lt;pos&gt; style &lt;element_id&gt; &lt;property&gt; &lt;value...&gt;
+/ef screen patch &lt;pos&gt; attr &lt;element_id&gt; &lt;attr_name&gt; &lt;attr_value...&gt;
+/ef screen patch &lt;pos&gt; class &lt;element_id&gt; add|remove|toggle &lt;class_name&gt;
+
+# 5. クライアントテンプレート（UIState 駆動）を割り当て
+/ef screen template &lt;pos&gt; &lt;template_id&gt;
+
+# 6. スクリーンの状態確認（サイズ・master座標・セッションID・UI ID を表示）
+/ef screen info &lt;pos&gt;
+
+# 7. スクリーンの表示をクリア（destroy_blocks=true でブロック自体も撤去）
+/ef screen clear &lt;pos&gt; [&lt;destroy_blocks&gt;]
+</code></pre>
+<p><strong>使用例:</strong></p>
+<pre><code class="language-mcfunction"># 座標 (100, 65, 200) を左下に、南向きで横3×縦2ブロックのモニターを設置
+/ef screen place 100 65 200 south 3 2 mypack:lobby_board 768 512 main_board
+
+# モニター内の id=&quot;headline&quot; のテキストを書き換え
+/ef screen patch 100 65 200 text headline &quot;第2ウェーブ開始！&quot;
+
+# モニターをブロックごと撤去
+/ef screen clear 100 65 200 true
+</code></pre>
+<hr />
+<h3>3.4 空間ホログラム（<code>hologram</code>）</h3>
+<p>ブロックのない空中（小数座標対応）に、半透明・両面・ビルボード（視点追従）または角度固定の Web UI ホログラムを浮かべます。
+ログイン時やディメンション移動時にもサーバーから自動同期されます。</p>
+<pre><code class="language-mcfunction"># 1. データパック UI から新しいホログラムを生成
+/ef hologram spawn &lt;id&gt; &lt;pos&gt; &lt;ui_id&gt; [&lt;width_blocks&gt; &lt;height_blocks&gt; [&lt;orientation&gt; [&lt;interactive&gt; [&lt;px_w&gt; &lt;px_h&gt;]]]]
+
+# 2. 既存のセッションID（または UIState インスタンスID）をホログラムとして空間にバインド
+/ef hologram bind &lt;id&gt; &lt;pos&gt; &lt;session_id&gt; [&lt;width_blocks&gt; &lt;height_blocks&gt; [&lt;orientation&gt; [&lt;interactive&gt;]]]
+
+# 3. 個別削除・全消去・一覧表示
+/ef hologram remove &lt;id&gt;
+/ef hologram clear
+/ef hologram list
+</code></pre>
+<ul>
+<li><code>&lt;orientation&gt;</code>:
+<ul>
+<li><code>billboard</code>（デフォルト：常にプレイヤーの正面を向く）</li>
+<li><code>north</code> / <code>south</code> / <code>east</code> / <code>west</code>（方角固定）</li>
+<li>数値（<code>0</code>, <code>90</code>, <code>180</code>, <code>270</code>, <code>45.0</code> などの Yaw 角度）</li>
+</ul>
+</li>
+<li><code>&lt;interactive&gt;</code>: <code>true</code>（デフォルト：照準クリック操作可能）/ <code>false</code>（表示のみ）</li>
+</ul>
+<p><strong>使用例:</strong></p>
+<pre><code class="language-mcfunction"># 自分の目の前にビルボード（視点追従）ホログラムを生成（2.4×1.5ブロック）
+/ef hologram spawn guide_1 ~ ~1.6 ~ mypack:guide_card 2.4 1.5 billboard true
+
+# 北向き固定の案内板ホログラムを設置
+/ef hologram spawn sign_north 100.5 66.5 198.0 mypack:map_sign 3.0 2.0 north true
+
+# ホログラムの文字を更新（spawn 時は &quot;holo_&lt;id&gt;&quot; というセッションIDが自動作成されます）
+/ef patch text holo_guide_1 message &quot;次の目的地へ進んでください&quot;
+
+# 削除
+/ef hologram remove guide_1
+</code></pre>
+<hr />
+<h3>3.5 手持ちアイテムスクリーン（<code>item</code>）</h3>
+<p>手持ちの空アイテム（<code>enderframelib:blank_item</code>）の表面にリアルタイム UI を描画します。ほかのアイテムやバニラの地図（<code>minecraft:filled_map</code>）の表面に描くには、そのアイテムを使う MOD がクライアントで <code>Surfaces.item</code>・<code>Surfaces.map</code> を登録します（EnderFrameLib 自身は地図を登録しません）。</p>
+<pre><code class="language-mcfunction"># 1. UI がバインドされた空アイテムを対象に付与（すべて省略時は @s に既定の UI〈enderframelib:showcase〉を付与）
+/ef item give [&lt;targets&gt; [&lt;ui_id&gt; [&lt;px_w&gt; &lt;px_h&gt; [&lt;session_id&gt;]]]]
+
+# 2. 対象プレイヤーがメインハンドに持っているアイテム（面を登録したアイテム）に UI をバインド
+/ef item bind &lt;ui_id&gt; [&lt;targets&gt; [&lt;px_w&gt; &lt;px_h&gt; [&lt;session_id&gt;]]]
+
+# 3. メインハンドのアイテムに既存セッションIDをバインド
+/ef item session &lt;session_id&gt; [&lt;targets&gt;]
+</code></pre>
+<p><strong>使用例:</strong></p>
+<pre><code class="language-mcfunction"># プレイヤーにレーダーUI付きの空アイテムを配布
+/ef item give @a mypack:radar 512 384 shared_radar
+
+# 手に持っているアイテムにセッションをバインド
+/ef item session shared_radar @s
+</code></pre>
+<hr />
+<h3>3.6 DOM の部分更新（<code>patch</code>）</h3>
+<p>開いている画面・HUD・ブロックスクリーン・ホログラム・手持ちアイテムのどれであっても、同じ <code>&lt;session_id&gt;</code> に対してサーバーから差分更新（DOM ミューテーション）を送ることができます。
+<code>&lt;session_id&gt;</code> と <code>&lt;element_id&gt;</code> はどちらも <strong>Tab 補完</strong>されます。</p>
+<pre><code class="language-mcfunction"># テキスト内容の更新
+/ef patch text &lt;session_id&gt; &lt;element_id&gt; &lt;text...&gt;
+
+# 内部 HTML の更新
+/ef patch html &lt;session_id&gt; &lt;element_id&gt; &lt;raw_html...&gt;
+
+# インライン CSS スタイルの更新
+/ef patch style &lt;session_id&gt; &lt;element_id&gt; &lt;property&gt; &lt;value...&gt;
+
+# HTML 属性の更新
+/ef patch attr &lt;session_id&gt; &lt;element_id&gt; &lt;attr_name&gt; &lt;attr_value...&gt;
+
+# CSS クラスの追加・削除・トグル
+/ef patch class &lt;session_id&gt; add|remove|toggle &lt;class_name&gt;
+</code></pre>
+<p><strong>使用例:</strong></p>
+<pre><code class="language-mcfunction">/ef patch text boss_hud_session hp_label &quot;HP: 450 / 1000&quot;
+/ef patch style boss_hud_session hp_bar width 45%
+/ef patch class boss_hud_session phase2_badge add visible
+</code></pre>
+<hr />
+<h3>3.7 テンプレート駆動 <code>UIState</code> 操作（<code>state</code>）</h3>
+<p>クライアントテンプレート（<code>{{key}}</code>, <code>data-bind=&quot;key&quot;</code>, <code>data-if=&quot;key&quot;</code>）と連動する軽量 Key-Value ステート（<code>UIState</code>）を操作します。</p>
+<pre><code class="language-mcfunction"># 1. インスタンスIDを指定して値をセット（true/false/数値/文字列を自動判別）
+/ef state set &lt;instance_id&gt; &lt;key&gt; &lt;value&gt;
+
+# 2. ブロック座標から対応する UIState (&quot;block:x,y,z&quot;) の値をセット
+/ef state set_block &lt;pos&gt; &lt;key&gt; &lt;value&gt;
+
+# 3. 指定座標のブロック UIState をプレイヤーに GUI として開く
+/ef state open &lt;pos&gt; [&lt;targets&gt; [&lt;template_id&gt;]]
+
+# 4. 状態の確認・削除・一覧
+/ef state info &lt;instance_id&gt;
+/ef state info_block &lt;pos&gt;
+/ef state clear &lt;instance_id&gt;
+/ef state list
+</code></pre>
+<hr />
+<h3>3.8 セッション管理・Pub/Sub・開発ツール（<code>session</code> / <code>publish</code> / <code>dev</code>）</h3>
+<pre><code class="language-mcfunction"># セッション単体の事前読み込み・破棄・一覧・詳細（要素ID一覧の確認）
+/ef session load &lt;session_id&gt; &lt;ui_id&gt; [&lt;width&gt; &lt;height&gt;]
+/ef session clear &lt;session_id&gt;
+/ef session clear_all
+/ef session list
+/ef session info &lt;session_id&gt;
+
+# Pub/Sub チャンネルへの SNBT データ配信（HTML 側 &lt;span data-channel=&quot;ch&quot; data-bind=&quot;key&quot;&gt; と連動）
+/ef publish &lt;channel&gt; &lt;snbt&gt;
+
+# 組み込みデスクトップ画面を開く / ブラウザプレビュー用 DevKit を書き出す
+/ef desktop [&lt;targets&gt;]
+/ef devkit
+</code></pre>
+<hr />
+<h2 id="section-4">4. データパック実践レシピ（<code>.mcfunction</code> 例）</h2>
+<h3>レシピ A: ロビーに巨大モニターと空中ホログラムを設置してスコアボード連動する</h3>
+<p><strong>1. <code>data/mypack/enderframe_ui/scoreboard.html</code> を作成:</strong></p>
+<pre><code class="language-html">&lt;style&gt;
+  body {
+    background-color: #111827;
+    color: #f9fafb;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .title { font-size: 28px; color: #38bdf8; font-weight: bold; }
+  .timer { font-size: 48px; color: #facc15; }
+  .status.alert { color: #ef4444; }
+&lt;/style&gt;
+&lt;div&gt;
+  &lt;div id=&quot;title&quot; class=&quot;title&quot;&gt;ARENA MATCH&lt;/div&gt;
+  &lt;div id=&quot;timer&quot; class=&quot;timer&quot;&gt;03:00&lt;/div&gt;
+  &lt;div id=&quot;status&quot; class=&quot;status&quot;&gt;待機中...&lt;/div&gt;
+&lt;/div&gt;
+</code></pre>
+<p><strong>2. <code>data/mypack/function/setup_stage.mcfunction</code>（初期設置）:</strong></p>
+<pre><code class="language-mcfunction"># ロビー壁面に 4x3 ブロックのスクリーンを設置（セッションID: arena_board）
+ef screen place 0 70 10 south 4 3 mypack:scoreboard 640 480 arena_board
+
+# 中央空中に同じセッション (arena_board) を共有するビルボードホログラムも浮かべる
+ef hologram bind arena_holo 0.5 72.5 0.5 arena_board 2.5 1.8 billboard false
+</code></pre>
+<p><strong>3. <code>data/mypack/function/start_wave.mcfunction</code>（進行時の更新）:</strong></p>
+<pre><code class="language-mcfunction"># セッション arena_board を書き換えると、壁面スクリーンと空中ホログラムの両方が同時に更新される
+ef patch text arena_board title &quot;WAVE 1 - START!&quot;
+ef patch text arena_board status &quot;敵が出現しました！&quot;
+ef patch class arena_board status add alert
+</code></pre>
+</article>
+</main>
+<footer><a href="#top">↑ 先頭に戻る</a></footer>
+</body>
+</html>
