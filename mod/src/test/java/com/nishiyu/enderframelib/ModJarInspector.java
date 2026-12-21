@@ -1,0 +1,168 @@
+package com.nishiyu.enderframelib;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.module.ModuleDescriptor;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+/**
+ * 配布 JAR の形を検査する（M6f-7H-5）。エンジンは {@code META-INF/jarjar/} に JAR ごと内包し、クラスを展開しない。
+ *
+ * <p>見ること: 内包の一覧（{@code metadata.json}）と実際に入っている JAR が過不足なく一致し、版は求めた版で、範囲はその版から始まる。
+ * 内包した JAR は解決した入力の JAR とバイト単位で同じ（SHA-256）で、明示のモジュールの名前を持ち、記述子の {@code provides} と
+ * {@code META-INF/services} が一致する。根にエンジンの型・記述子・サービス登録、ゲームが持つライブラリ（LWJGL・Gson・SLF4J・JNA）、
+ * 開発用の見本が無く、MOD の LICENSE と NOTICE がある。</p>
+ */
+final class ModJarInspector {
+    static final String GROUP = "io.github.bulixengine";
+    static final String JARJAR_DIR = "META-INF/jarjar/";
+    static final String METADATA = JARJAR_DIR + "metadata.json";
+
+    /** 根に置いてはいけないもの（エンジンの展開・ゲームが持つライブラリの二重収録・開発用の見本）。 */
+    private static final List<String> FORBIDDEN_ROOT_PREFIXES = List.of(
+            "io/github/bulixengine/", "org/lwjgl/", "com/google/gson/", "org/slf4j/", "com/sun/jna/", "org/jetbrains/annotations/",
+            "com/nishiyu/enderframelib/devtest/");
+
+    private ModJarInspector() {
+    }
+
+    /**
+     * @param modJar   完成した MOD の JAR
+     * @param inputs   jarJar の構成が解決した JAR（{@code group:artifact:version} → ファイル）
+     * @param version  内包すべきエンジンの版
+     * @param expected 内包すべき成果物の名前（{@code bulix-core} など）
+     * @return 見つけた欠陥（空なら合格）
+     */
+    static List<String> inspect(Path modJar, Map<String, Path> inputs, String version, Set<String> expected) throws IOException {
+        List<String> problems = new ArrayList<>();
+        Map<String, byte[]> entries = read(Files.readAllBytes(modJar));
+
+        for (String name : entries.keySet()) {
+            if (name.equals("module-info.class")) problems.add("根に module-info.class がある（エンジンの記述子を持ち込んだ）");
+            for (String prefix : FORBIDDEN_ROOT_PREFIXES) {
+                if (name.startsWith(prefix)) {
+                    problems.add("根に " + prefix + " の項目がある: " + name);
+                    break;
+                }
+            }
+            if (name.endsWith("/blocks_test.html")) problems.add("開発用の見本の資源がある: " + name);
+            if (name.startsWith("META-INF/services/" + GROUP + ".")) problems.add("根にエンジンのサービス登録がある（結合した）: " + name);
+        }
+        for (String required : List.of("META-INF/LICENSE", "META-INF/NOTICE", "META-INF/neoforge.mods.toml")) {
+            if (!entries.containsKey(required)) problems.add("根に " + required + " が無い");
+        }
+
+        Map<String, String> expectedInputs = new TreeMap<>();
+        for (String artifact : expected) expectedInputs.put(GROUP + ":" + artifact + ":" + version, artifact);
+        if (!new TreeSet<>(inputs.keySet()).equals(expectedInputs.keySet())) {
+            problems.add("jarJar の入力が " + expectedInputs.keySet() + " でない: " + new TreeSet<>(inputs.keySet()));
+        }
+
+        byte[] metadata = entries.get(METADATA);
+        if (metadata == null) {
+            problems.add(METADATA + " が無い");
+            return problems;
+        }
+        Map<String, String> listed = new LinkedHashMap<>(); // 成果物 → 内包した道
+        JsonArray jars = JsonParser.parseString(new String(metadata, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("jars");
+        for (JsonElement e : jars) {
+            JsonObject jar = e.getAsJsonObject();
+            JsonObject id = jar.getAsJsonObject("identifier");
+            JsonObject ver = jar.getAsJsonObject("version");
+            String artifact = id.get("artifact").getAsString();
+            String path = jar.get("path").getAsString();
+            if (!GROUP.equals(id.get("group").getAsString())) problems.add("エンジン以外を内包している: " + id);
+            if (!version.equals(ver.get("artifactVersion").getAsString())) {
+                problems.add(artifact + " の内包した版が " + ver.get("artifactVersion").getAsString() + "（求めた版は " + version + "）");
+            }
+            if (!ver.get("range").getAsString().startsWith("[" + version + ",")) {
+                problems.add(artifact + " の範囲 " + ver.get("range").getAsString() + " が " + version + " から始まらない");
+            }
+            if (jar.get("isObfuscated").getAsBoolean()) problems.add(artifact + " が難読化の印を持つ");
+            if (listed.put(artifact, path) != null) problems.add(artifact + " を二度載せている");
+        }
+        if (!listed.keySet().equals(expected)) problems.add("内包の一覧が " + new TreeSet<>(expected) + " でない: " + new TreeSet<>(listed.keySet()));
+
+        Set<String> nested = new TreeSet<>();
+        for (String name : entries.keySet()) {
+            if (name.startsWith(JARJAR_DIR) && name.endsWith(".jar")) nested.add(name);
+        }
+        if (!nested.equals(new TreeSet<>(listed.values()))) problems.add("内包した JAR " + nested + " が一覧 " + new TreeSet<>(listed.values()) + " と違う");
+
+        for (Map.Entry<String, String> l : listed.entrySet()) {
+            String artifact = l.getKey();
+            byte[] bytes = entries.get(l.getValue());
+            if (bytes == null) continue; // 上で数えた
+            Path input = inputs.get(GROUP + ":" + artifact + ":" + version);
+            if (input != null && !sha256(bytes).equals(sha256(Files.readAllBytes(input)))) {
+                problems.add(artifact + " の内包した JAR が入力 " + input.getFileName() + " と違う（SHA-256）");
+            }
+            problems.addAll(checkModule(artifact, read(bytes)));
+        }
+        return problems;
+    }
+
+    /** 内包した 1 つの JAR: 明示のモジュールで、名前が成果物に合い、{@code provides} と {@code META-INF/services} が一致する。 */
+    private static List<String> checkModule(String artifact, Map<String, byte[]> entries) throws IOException {
+        List<String> problems = new ArrayList<>();
+        byte[] info = entries.get("module-info.class");
+        if (info == null) return List.of(artifact + " に module-info.class が無い（明示のモジュールでない）");
+        ModuleDescriptor d = ModuleDescriptor.read(new ByteArrayInputStream(info));
+        String want = GROUP + "." + artifact.substring("bulix-".length());
+        if (!d.name().equals(want)) problems.add(artifact + " のモジュール名が " + d.name() + "（" + want + " であるべき）");
+        Map<String, Set<String>> provides = new TreeMap<>();
+        for (ModuleDescriptor.Provides p : d.provides()) provides.put(p.service(), new TreeSet<>(p.providers()));
+        Map<String, Set<String>> services = new TreeMap<>();
+        for (Map.Entry<String, byte[]> e : entries.entrySet()) {
+            String name = e.getKey();
+            if (!name.startsWith("META-INF/services/") || name.endsWith("/")) continue;
+            Set<String> lines = new TreeSet<>();
+            for (String line : new String(e.getValue(), StandardCharsets.UTF_8).split("\n")) {
+                String t = line.replaceAll("#.*", "").trim();
+                if (!t.isEmpty()) lines.add(t);
+            }
+            services.put(name.substring("META-INF/services/".length()), lines);
+        }
+        if (!provides.equals(services)) {
+            problems.add(artifact + " の provides " + provides + " と META-INF/services " + services + " が違う");
+        }
+        return problems;
+    }
+
+    static Map<String, byte[]> read(byte[] jar) throws IOException {
+        Map<String, byte[]> out = new LinkedHashMap<>();
+        try (InputStream in = new ByteArrayInputStream(jar); ZipInputStream zip = new ZipInputStream(in)) {
+            for (ZipEntry e; (e = zip.getNextEntry()) != null; ) {
+                if (!e.isDirectory()) out.put(e.getName(), zip.readAllBytes());
+            }
+        }
+        return out;
+    }
+
+    static String sha256(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

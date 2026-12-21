@@ -507,9 +507,7 @@ public final class WebScreenGameTest {
         String site = "enderframelib:showcase";
         String screenId = "dp_enderframelib_showcase";
 
-        // 開発の起動には試験用サイト blocks_test（mod/src/devTest。エンジンの見本の頁）が載る（TEST_SPEC_DRAG_DROP.md）
-        String blocks = com.nishiyu.enderframelib.server.EnderFrameDataPackManager.getHtml("enderframelib:blocks_test");
-        if (blocks == null || !blocks.contains("data-block-editor")) helper.fail("試験用サイト enderframelib:blocks_test が読まれていません");
+        PackagingProbe.requireExpectedPackaging(helper); // エンジンの載り方と試験用サイトの有無（開発の起動と配布 JAR。M6f-7H-5）
         EnderFrameAPI api = EnderFrameAPI.get();
         reopenRod(player);
         if (api.findSession(rod) == null) helper.fail("制御棒のメニューが開いていません");

@@ -1,5 +1,5 @@
 # MOD のクラス行数の上限（ModHealthRatchetTest。M6a-2 で :core の architecture-health-ceilings.txt から分けた）
 # 形式: リポジトリ相対パス | 行数上限（RatchetSupport#codeLines。コメントと空行を除く）
 # 600 行を超えるクラスだけを載せ、増やさない。50 行を超えて減ったら下げ、600 行以下になったら外す。1,000 行超は 0。
-mod/src/main/java/com/nishiyu/enderframelib/client/gui/desktop/LinuxDesktopScreen.java | 736
-mod/src/main/java/com/nishiyu/enderframelib/gametest/WebScreenGameTest.java | 614
+src/main/java/com/nishiyu/enderframelib/client/gui/desktop/LinuxDesktopScreen.java | 736
+src/main/java/com/nishiyu/enderframelib/gametest/WebScreenGameTest.java | 614

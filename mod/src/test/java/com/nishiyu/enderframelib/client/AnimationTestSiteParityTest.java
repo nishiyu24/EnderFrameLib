@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class AnimationTestSiteParityTest {
 
-    private static final Path ANIMATION_TEST_PATH = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui/animation_test.html");
+    private static final Path ANIMATION_TEST_PATH = Path.of("src/main/resources/data/enderframelib/enderframe_ui/animation_test.html");
     private static final int VIEWPORT_W = 1280;
     private static final int VIEWPORT_H = 800;
 

@@ -1,0 +1,56 @@
+EnderFrameLib (NeoForge mod)
+Copyright 2025-2026 Nishiyu
+
+The mod's own code and resources are licensed under the MIT License
+(LICENSE, packaged as META-INF/LICENSE).
+
+--------------------------------------------------------------------------
+Bundled components
+--------------------------------------------------------------------------
+
+1. Bulix engine (bulix-core, bulix-gl, bulix-lwjgl)
+
+   Coordinates: io.github.bulixengine:bulix-{core,gl,lwjgl}
+   License: Apache License, Version 2.0
+   The mod JAR embeds these three JARs unchanged under META-INF/jarjar/
+   (NeoForge Jar-in-Jar). Each embedded JAR carries its own
+   META-INF/LICENSE (Apache-2.0) and META-INF/NOTICE. The version is the
+   bulix_version in gradle.properties; META-INF/jarjar/metadata.json records
+   the embedded version and the accepted range.
+
+--------------------------------------------------------------------------
+Components used but not bundled
+--------------------------------------------------------------------------
+
+2. yt-dlp (downloaded on demand)
+
+   Project: https://github.com/yt-dlp/yt-dlp
+   License: The Unlicense (public domain dedication)
+
+   When external web media and the allowYtDlp setting are both enabled,
+   EnderFrameLib downloads the official yt-dlp release binary for the
+   current platform from GitHub, verifies its SHA-256 digest against the
+   release's SHA2-256SUMS file, places it in <game directory>/enderframelib/,
+   and runs it as an external process to resolve YouTube stream URLs. An
+   existing binary placed there by the user is used as-is. yt-dlp is not
+   distributed as part of this mod, and EnderFrameLib does not self-update
+   it (-U is not used).
+
+3. Java Native Access (JNA), LWJGL, Gson, SLF4J
+
+   Minecraft ships these libraries. The mod resolves them as ordinary
+   Maven dependencies and does not embed them.
+
+4. NeoForge MDK template files
+
+   File: TEMPLATE_LICENSE.txt
+   License: MIT, Copyright (c) 2023 NeoForged project
+   Applies only to the MDK scaffolding files this build started from
+   (Gradle wrapper, build scaffolding), not to EnderFrameLib's own source.
+
+5. Minecraft mapping names
+
+   Method and field names come from Mojang's official mappings via
+   Parchment. Those names are covered by Mojang's own mapping license;
+   see https://github.com/NeoForged/NeoForm/blob/main/Mojang.md.
+   No Minecraft code or asset is redistributed by this mod.

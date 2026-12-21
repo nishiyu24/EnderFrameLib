@@ -8,7 +8,7 @@
 
 | 項目 | 内容 |
 | :--- | :--- |
-| 起動 | 開発の起動だけ: `.\gradlew.bat :mod:runClient`（`runServer`・`runGameTestServer` も同じ）。配布の JAR には入りません |
+| 起動 | 開発の起動だけ: `.\gradlew.bat runClient`（`mod/` で）（`runServer`・`runGameTestServer` も同じ）。配布の JAR には入りません |
 | 試験用サイト | `enderframelib:blocks_test`。頁はエンジンの見本 `core/demo/resources/blocks/blocks.html` をビルドが写したもの（手で写さない）。ブロックの動き（写す・並べる・消す・実行）は見本と同じ Java（`BlocksApp`）が受け持ち、頁の `<body data-block-editor>` の印で MOD のクライアントの文書につながる（`mod/src/devTest` の `BlocksTestSite`） |
 | 設計の大きさ | 1000 × 600（CSS px） |
 | 権限 | 制御棒は OP 2 以上。シングルならチートを ON にする |

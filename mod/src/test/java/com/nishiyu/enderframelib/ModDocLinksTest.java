@@ -11,20 +11,20 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** MOD の文書（{@code mod/} 直下と {@code mod/docs/}）の相対リンクが実在する（:core の DocConsistencyTest と同じ規則。M6a-2）。 */
+/** MOD の文書（直下と {@code docs/}）の相対リンクが MOD のディレクトリの中に実在する（M6a-2。外へは URL で張る。M6f-7H-5）。 */
 class ModDocLinksTest {
     private static final Path ROOT = Path.of("").toAbsolutePath();
 
     @Test
     void relativeLinksInModDocsResolve() throws IOException {
         List<Path> docs = new ArrayList<>();
-        try (Stream<Path> s = Files.list(ROOT.resolve("mod"))) {
+        try (Stream<Path> s = Files.list(ROOT)) {
             s.filter(p -> p.getFileName().toString().endsWith(".md")).sorted().forEach(docs::add);
         }
-        try (Stream<Path> s = Files.walk(ROOT.resolve("mod/docs"))) {
+        try (Stream<Path> s = Files.walk(ROOT.resolve("docs"))) {
             s.filter(p -> p.getFileName().toString().endsWith(".md")).sorted().forEach(docs::add);
         }
-        assertTrue(docs.size() >= 5, "MOD の文書が少なすぎる（作業ディレクトリはリポジトリ直下か）: " + docs);
+        assertTrue(docs.size() >= 5, "MOD の文書が少なすぎる（作業ディレクトリは MOD のディレクトリか）: " + docs);
         List<String> bad = new ArrayList<>();
         for (Path doc : docs) bad.addAll(ModDocLinks.broken(ROOT, doc, Files.readString(doc, StandardCharsets.UTF_8)));
         assertTrue(bad.isEmpty(), "MOD の文書のリンク切れ:\n  " + String.join("\n  ", bad));

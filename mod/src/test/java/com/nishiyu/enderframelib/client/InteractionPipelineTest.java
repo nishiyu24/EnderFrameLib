@@ -122,7 +122,7 @@ public class InteractionPipelineTest {
     @Test
     @DisplayName("showcase.html のパース・レイアウト・描画を検証する")
     void testShowcaseRendering() throws Exception {
-        Path showcasePath = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui/showcase.html");
+        Path showcasePath = Path.of("src/main/resources/data/enderframelib/enderframe_ui/showcase.html");
         String html = Files.readString(showcasePath, StandardCharsets.UTF_8);
 
         try (View view = BulixEngine.html(html).size(854, 480).manualTime().build()) {

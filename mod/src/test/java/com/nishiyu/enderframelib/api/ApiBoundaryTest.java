@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.fail;
  */
 public class ApiBoundaryTest {
 
-    private static final Path API = Paths.get("mod/src/main/java/com/nishiyu/enderframelib/api");
+    private static final Path API = Paths.get("src/main/java/com/nishiyu/enderframelib/api");
 
     /** api/ から参照してはいけないパッケージ（import でも完全修飾名でも禁止） */
     private static final String[] FORBIDDEN = {

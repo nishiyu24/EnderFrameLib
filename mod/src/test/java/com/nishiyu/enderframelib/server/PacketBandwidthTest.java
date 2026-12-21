@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 public class PacketBandwidthTest {
 
-    private static final Path BASELINE_PATH = Path.of("mod/src/test/resources/benchmark/server_baseline.txt");
+    private static final Path BASELINE_PATH = Path.of("src/test/resources/benchmark/server_baseline.txt");
     /** 機械 UI の文書（MOD のテスト資源。M6f-7T で :core の testFixtures から移した）。 */
     private static final String MACHINE_UI_RESOURCE = "/fixtures/machine_ui.html";
 

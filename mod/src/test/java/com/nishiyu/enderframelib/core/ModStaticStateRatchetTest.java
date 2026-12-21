@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,9 +39,7 @@ class ModStaticStateRatchetTest {
             "GAME_REGISTRY", "CLIENT_STATE", "SERVER_STATE", "DIAGNOSTIC", "TEST_SUPPORT", "PENDING");
 
     private static Path mainRoot() {
-        Path root = Path.of("mod/src/main/java/com/nishiyu/enderframelib");
-        if (!Files.isDirectory(root)) root = Path.of("src/main/java/com/nishiyu/enderframelib");
-        return root;
+        return Path.of("src/main/java/com/nishiyu/enderframelib");
     }
 
     private static Map<String, String[]> readTable() throws IOException {

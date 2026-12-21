@@ -20,7 +20,7 @@
 ## 2. テスト実行手順
 
 ### 手順 A: ゲーム内GUIとしてテストスイートを開く
-1. `./gradlew :mod:runClient` で開発クライアントを起動、または通常プレイ環境で起動。
+1. `./gradlew runClient`（`mod/` で） で開発クライアントを起動、または通常プレイ環境で起動。
 2. ワールドに入り、チャット欄で以下のコマンドを実行：
    ```mcfunction
    /enderframe open @s enderframelib:item_block_test 1280 720

@@ -28,13 +28,13 @@ import org.junit.jupiter.api.Test;
  * 内部参照は {@value #TEST_INTERNAL_IMPORTS}（{@link #testAndDevTestInternalEngineRefsOnlyShrink}）で別に締める。</p>
  */
 class ModHealthRatchetTest {
-    private static final Path MOD_MAIN = Path.of("mod/src/main/java");
-    private static final Path MOD_TEST = Path.of("mod/src/test/java");
-    private static final Path MOD_DEV_TEST = Path.of("mod/src/devTest/java");
-    private static final Path MOD_TEST_CLASSES = Path.of("mod/build/classes/java/test");
-    private static final Path MOD_DEV_TEST_CLASSES = Path.of("mod/build/classes/java/devTest");
+    private static final Path MOD_MAIN = Path.of("src/main/java");
+    private static final Path MOD_TEST = Path.of("src/test/java");
+    private static final Path MOD_DEV_TEST = Path.of("src/devTest/java");
+    private static final Path MOD_TEST_CLASSES = Path.of("build/classes/java/test");
+    private static final Path MOD_DEV_TEST_CLASSES = Path.of("build/classes/java/devTest");
     private static final Path MOD_TREE = MOD_MAIN.resolve("com/nishiyu/enderframelib");
-    private static final Path MOD_RESOURCES = Path.of("mod/src/test/resources");
+    private static final Path MOD_RESOURCES = Path.of("src/test/resources");
     static final String INTERNAL_IMPORTS = "mod-internal-imports.txt";
     static final String TEST_INTERNAL_IMPORTS = "mod-test-internal-imports.txt";
     static final String LINE_CEILINGS = "mod-line-ceilings.txt";
@@ -136,7 +136,7 @@ class ModHealthRatchetTest {
     @Test
     void bundlesNoNativeLibrariesAndRunsNoHttpServer() throws IOException {
         List<String> bad = new ArrayList<>();
-        Path res = Path.of("mod/src/main/resources");
+        Path res = Path.of("src/main/resources");
         try (Stream<Path> files = Files.walk(res)) {
             files.filter(Files::isRegularFile).map(p -> res.relativize(p).toString().replace('\\', '/'))
                     .filter(p -> p.matches("(?i).*\\.(dll|so|dylib|jnilib)(\\.\\d+)*$")).forEach(p -> bad.add("同梱のネイティブ: " + p));
@@ -146,7 +146,7 @@ class ModHealthRatchetTest {
                 bad.add(f.getFileName() + " が jdk.httpserver を使う");
             }
         }
-        assertFalse(Files.readString(Path.of("mod/build.gradle")).contains("--enable-native-access"), "MOD は FFM を求めない（JNA 版の口。決定 BD）");
+        assertFalse(Files.readString(Path.of("build.gradle")).contains("--enable-native-access"), "MOD は FFM を求めない（JNA 版の口。決定 BD）");
         assertEquals(List.of(), bad, "同梱のネイティブ・MOD の HTTP サーバーが戻った（動画は Java の分離器と OS のデコーダ。lunex_video.dll と中継は M6i ④ で消した）");
     }
 
@@ -346,14 +346,52 @@ class ModHealthRatchetTest {
                 if (m.find()) bad.add(ModRatchetSupport.rel(root, f) + ": " + m.group());
             }
         }
-        List<String> build = Files.readAllLines(Path.of("mod/build.gradle"));
+        List<String> build = Files.readAllLines(Path.of("build.gradle"));
         for (int i = 0; i < build.size(); i++) {
             String line = build.get(i).replaceAll("//.*$", "");
             Matcher m = ENGINE_PATH.matcher(line);
-            if (m.find()) bad.add("mod/build.gradle:" + (i + 1) + ": " + m.group());
-            if (line.contains("sourceSets.demo")) bad.add("mod/build.gradle:" + (i + 1) + ": sourceSets.demo");
+            if (m.find()) bad.add("build.gradle:" + (i + 1) + ": " + m.group());
+            if (line.contains("sourceSets.demo")) bad.add("build.gradle:" + (i + 1) + ": sourceSets.demo");
         }
         assertEquals(List.of(), bad, "MOD の試験・開発コード・ビルドが :core のファイルまたは demo sourceSet を参照している");
+    }
+
+    /** エンジンのビルドとつなぐ書き方（別のプロジェクト・合成ビルド・置き換え・チェックアウトの外への道）。 */
+    static final Pattern BUILD_COUPLING = Pattern.compile(
+            "project\\(\\s*['\"]:|evaluationDependsOn|includeBuild|dependencySubstitution|rootProject\\.(file|projectDir|layout)|\\brootDir\\b|['\"]\\.\\./");
+
+    /**
+     * MOD は単独のビルド（M6f-7H-5）: 設定とビルドはエンジンのプロジェクト・出力・合成ビルド・置き換え・外のディレクトリを参照せず、
+     * エンジンを版（{@code bulix_version}）で引いて jarJar で内包する。
+     */
+    @Test
+    void theBuildResolvesTheEngineOnlyByVersion() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (String file : List.of("settings.gradle", "build.gradle", "gradle.properties")) {
+            List<String> lines = Files.readAllLines(Path.of(file));
+            for (int i = 0; i < lines.size(); i++) {
+                String line = lines.get(i).replaceAll("(//|^\\s*#).*$", "");
+                Matcher m = BUILD_COUPLING.matcher(line);
+                if (m.find()) bad.add(file + ":" + (i + 1) + ": " + m.group());
+            }
+        }
+        assertEquals(List.of(), bad, "MOD のビルドがエンジンのビルドやチェックアウトにつながっている");
+        String build = Files.readString(Path.of("build.gradle"));
+        assertTrue(build.contains("jarJar(coordinates)") && build.contains("bulix_version"), "エンジンを版で引いて jarJar で内包する");
+        assertTrue(Files.readString(Path.of("settings.gradle")).contains("rootProject.name"), "settings.gradle が単独のビルドを名乗る");
+        assertTrue(Files.isRegularFile(Path.of("gradle/wrapper/gradle-wrapper.properties")), "単独で起動できる Gradle の wrapper を持つ");
+    }
+
+    @Test
+    void buildCouplingGuardCatchesEachForm() {
+        for (String s : List.of("api project(':core')", "evaluationDependsOn(':core-gl')", "includeBuild('../bulix')",
+                "substitute module('x') using project(':y')", "rootProject.file('LICENSE')", "file(\"$rootDir/x\")", "url = file('../build/repo')")) {
+            assertTrue(BUILD_COUPLING.matcher(s).find(), "拾う: " + s);
+        }
+        for (String s : List.of("api \"io.github.bulixengine:bulix-core:${bulix_version}\"", "from(file('LICENSE'))",
+                "url = layout.buildDirectory.dir('repo')", "file(bulixRepo).toURI()")) {
+            assertTrue(!BUILD_COUPLING.matcher(s).find(), "拾わない: " + s);
+        }
     }
 
     /** ソース（コメント・文字列を除去済み）から非公開のエンジン参照（型名または {@code *}）を拾う。 */
@@ -430,6 +468,23 @@ class ModHealthRatchetTest {
         assertEquals(List.of(), bad, "MOD の test・devTest の非公開エンジン参照（" + TEST_INTERNAL_IMPORTS + "）");
     }
 
+    /**
+     * 本番のクラスファイルもエンジンの公開の面だけを名指しする（M6f-7H-5）。配布 JAR では bulix-core が明示のモジュールとして載り、
+     * export しないパッケージの型を名指しすると NeoForge の中で {@code IllegalAccessError} になる（コンパイルはクラスパスなので通ってしまう）。
+     */
+    @Test
+    void mainClassFilesNameOnlyPublicEngineFaces() throws IOException {
+        Path classes = Path.of("build/classes/java/main");
+        assertTrue(ModClassRefs.countClassFiles(classes) > 100, "main のクラス出力が空: " + classes);
+        Map<String, Set<String>> bad = new TreeMap<>();
+        for (var e : ModClassRefs.scanEngineTypes(classes).entrySet()) {
+            for (String type : e.getValue()) {
+                if (ModClassRefs.isNonPublicEngineType(type, PUBLIC_ENGINE_FACES)) bad.computeIfAbsent(e.getKey(), k -> new TreeSet<>()).add(type);
+            }
+        }
+        assertEquals(Map.of(), bad, "MOD の本番のクラスファイルがエンジンの非公開の型を名指ししている");
+    }
+
     private static void collectTestInternalRefs(String sourceSet, Path srcRoot, Path classesRoot,
                                                 Map<String, Set<String>> refsByFile) throws IOException {
         for (Path f : ModRatchetSupport.javaFiles(srcRoot)) {
@@ -485,7 +540,7 @@ class ModHealthRatchetTest {
         for (String s : List.of("Path.of(\"core" + slash + "src/main/java/X.java\")", "\"core-gl" + slash + "build/libs\"", "'core" + slash + "baseline/x'")) {
             assertTrue(ENGINE_PATH.matcher(s).find(), "道を拾う: " + s);
         }
-        for (String s : List.of("mod/src/main/java", "my-core" + slash + "src", "a.core" + slash + "src", "core.paint.Foo")) {
+        for (String s : List.of("src/main/java", "my-core" + slash + "src", "a.core" + slash + "src", "core.paint.Foo")) {
             assertTrue(!ENGINE_PATH.matcher(s).find(), "道でないものは拾わない: " + s);
         }
         Matcher m = ENGINE_INTERNAL.matcher("import io.github.bulixengine.core.paint.SceneHit; import io.github.bulixengine.core.text.*;"

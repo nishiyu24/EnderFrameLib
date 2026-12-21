@@ -1,5 +1,7 @@
-// エンジン（:core 系）の利用者の 1 つである NeoForge の MOD。依存は :mod → :core 系の一方向（計画書 P4-1）。
-// MOD のテストもリポジトリ直下を作業ディレクトリにして走る（:core のテストと同じく、パスはリポジトリ直下から書く）
+// エンジン（Bulix）の利用者の 1 つである NeoForge の MOD。単独の Gradle のビルド（settings.gradle。計画書 PUBLIC_API_DESIGN の M6f-7H-5）で、
+// エンジンのチェックアウト（project・sourceSets・出力・サービス定義・includeBuild）を参照しない。エンジンは公開した成果物
+// bulix-{core,gl,lwjgl} を版（gradle.properties の bulix_version）だけで解決し、配布 JAR には jarJar で JAR ごと内包する。
+// テストの作業ディレクトリはこのディレクトリ（パスは src/...・docs/... と書く）
 plugins {
     id 'java-library'
     id 'maven-publish'
@@ -16,11 +18,23 @@ sourceSets.main.resources {
     exclude("src/generated/**/.cache")
 }
 
-evaluationDependsOn(':core')
-evaluationDependsOn(':core-gl')
-evaluationDependsOn(':core-lwjgl')
-
+// エンジンの成果物の置き場所。-Pbulix.repo=<ディレクトリか URL> を渡すとそこだけから、渡さなければローカル Maven（~/.m2）から引く。
+// どちらも io.github.bulixengine の群だけを受け持ち（exclusiveContent）、他の依存がそこから混ざらず、エンジンが Maven Central から来ることもない
+def bulixGroup = 'io.github.bulixengine'
+def bulixRepo = providers.gradleProperty('bulix.repo').orNull
+// エンジンの 3 成果物。bulix-core（Minecraft に依存しない描画コア）・bulix-gl（OpenGL の描画器）・bulix-lwjgl（Minecraft の LWJGL で GL と窓を使う口）。
+// Vulkan と OS 直の装置（bulix-vulkan・bulix-desktop）は Java 25 の FFM のモジュールなので MOD（Java 21）は使わない（計画書 §3.8 M6c ⑤）
+def bulixArtifacts = ['bulix-core', 'bulix-gl', 'bulix-lwjgl']
+def bulixMajor = bulix_version.tokenize('.-')[0].toInteger()
 repositories {
+    exclusiveContent {
+        if (bulixRepo != null) {
+            forRepository { maven { name = 'bulix'; url = bulixRepo.contains('://') ? uri(bulixRepo) : file(bulixRepo).toURI() } }
+        } else {
+            forRepository { mavenLocal() }
+        }
+        filter { includeGroup bulixGroup }
+    }
     // JNA はここから解決する。ModDevGradle が NeoForge / Parchment 用の
     // リポジトリを足すが、通常の依存の出所は明示しておく
     mavenCentral()
@@ -66,7 +80,7 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // 計測用の起動（:mod:runProfileClient、IDE では「mod - Client (Profile)」）。段ごとの計測を起動時から有効にし、
+        // 計測用の起動（runProfileClient、IDE では「mod - Client (Profile)」）。段ごとの計測を起動時から有効にし、
         // 30 秒ごとに FPS と表をログへ出す（InGameProfiler）。引数ファイルは client と別なので、普段の起動には影響しない
         profileClient {
             client()
@@ -111,17 +125,49 @@ neoForge {
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             logLevel = org.slf4j.event.Level.DEBUG
         }
+
+        // 配布 JAR（jarJar でエンジンを内包したもの）を NeoForge に mods/ から読ませる起動（M6f-7H-5）。MOD のソースは MOD として
+        // 読まず（loadedMods が空）、エンジンも起動の追加のクラスパスに載せない。エンジンの型は内包した JAR からだけ来る
+        packagedGameTestServer {
+            type = "gameTestServer"
+            loadedMods = []
+            gameDirectory = layout.buildDirectory.dir('packagedRun/server')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            ideName = ''
+        }
+        packagedClient {
+            client()
+            loadedMods = []
+            gameDirectory = layout.buildDirectory.dir('packagedRun/client')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            ideName = ''
+        }
     }
 
     mods {
         "${mod_id}" {
             sourceSet(sourceSets.main)
-            sourceSet(project(':core').sourceSets.main)
-            sourceSet(project(':core-gl').sourceSets.main)
-            sourceSet(project(':core-lwjgl').sourceSets.main)
             // 開発の起動だけの試験用サイト（上の devTest。JAR には入らない）
             sourceSet(sourceSets.devTest)
         }
+    }
+}
+
+// 配布 JAR を各 packaged 起動の mods/ に置く（他の JAR は残さない）
+['packagedGameTestServer', 'packagedClient'].each { runName ->
+    def stage = tasks.register("stage${runName.capitalize()}Mods", Sync) {
+        from(tasks.named('jar'))
+        into(neoForge.runs.getByName(runName).gameDirectory.dir('mods'))
+    }
+    neoForge.runs.getByName(runName).taskBefore(stage)
+}
+
+// 開発の起動（client・server・gameTestServer ほか。packaged の 2 つを除く）では、エンジンの 3 JAR を NeoForge の起動の層に載せる
+// （1.21.1 の NeoForge は MOD でない JAR を起動のクラスパスからは読まない。推移させないのは jarJar と同じ形にするため）
+neoForge.runs.configureEach { run ->
+    if (run.name.startsWith('packaged')) return
+    bulixArtifacts.each { a ->
+        project.dependencies.add(run.additionalRuntimeClasspathConfiguration.name, "${bulixGroup}:${a}:${bulix_version}") { transitive = false }
     }
 }
 
@@ -132,12 +178,13 @@ configurations {
 }
 
 dependencies {
-    // Minecraft に依存しない描画コア（単体でも動く）。Mod の JAR にはクラスと資源を同梱する
-    api project(':core')
-    // GPU 実装（CoreGpuSurface が OpenGL を使う）と窓。Minecraft 本体が LWJGL を持つので、Mod の JAR にはクラスだけを取り込む
-    api project(':core-gl')
-    // Vulkan（:core-vulkan）は Java 25 の FFM のモジュールなので MOD（Java 21）は使わない（計画書 §3.8 M6c ⑤。LWJGL 版の Vulkan は残さない）
-    api project(':core-lwjgl')
+    bulixArtifacts.each { a ->
+        def coordinates = "${bulixGroup}:${a}:${bulix_version}"
+        api coordinates
+        // 配布 JAR の META-INF/jarjar/ へ JAR ごと内包する（クラスを展開しない。jarJar の構成は推移しないので、Minecraft が持つ
+        // LWJGL・Gson・SLF4J は入らない）。同じ長版の新しい版を別の MOD が内包していれば NeoForge はそちらを選ぶ
+        jarJar(coordinates) { version { strictly "[${bulix_version},${bulixMajor + 1}.0.0)"; prefer bulix_version } }
+    }
 
     implementation 'net.java.dev.jna:jna:5.14.0'
 
@@ -176,94 +223,20 @@ publishing {
     }
     repositories {
         maven {
-            url = uri(rootProject.file('build/repo'))
+            url = layout.buildDirectory.dir('repo')
         }
     }
 }
 
-// core 系モジュールの出力を Mod の JAR に取り込む（jarJar は project 依存を扱えないため）。
-// 複数のモジュールが同名の META-INF/services/<SPI> を持つ（同じ SPI を複数のモジュールが登録しうる）ので、
-// そのまま重ねると jar タスクが「重複したエントリ」で落ちる。行を結合した 1 つのファイルを作って取り込む
-def serviceModules = [':core', ':core-gl', ':core-lwjgl']
-def mergedServicesDir = layout.buildDirectory.dir('generated/mergedServices')
-def mergeServices = tasks.register('mergeServiceFiles') {
-    // ルート自身の登録（McHostElements など）も、:core の登録（公開 SPI の橋渡し）と同じ SPI 名なので同じ結合に入れる
-    def sources = serviceModules.collect { project(it).file('src/main/resources/META-INF/services') } + [file('src/main/resources/META-INF/services')]
-    inputs.files(sources.collect { fileTree(it) })
-    outputs.dir(mergedServicesDir)
-    doLast {
-        Map<String, Set<String>> merged = new TreeMap<>()
-        sources.each { dir ->
-            if (!dir.isDirectory()) return
-            dir.listFiles().sort { it.name }.each { f ->
-                f.readLines('UTF-8').collect { it.trim() }.findAll { it && !it.startsWith('#') }.each {
-                    merged.computeIfAbsent(f.name) { new LinkedHashSet<String>() }.add(it)
-                }
-            }
-        }
-        def out = new File(mergedServicesDir.get().asFile, 'META-INF/services')
-        out.deleteDir()
-        out.mkdirs()
-        String nl = new String([10] as char[])
-        merged.each { name, lines -> new File(out, name).setText(lines.toList().join(nl) + nl, 'UTF-8') }
-    }
-}
+// 配布 JAR: MOD のクラスと資源、META-INF/jarjar/ に内包したエンジンの 3 JAR（モジュールの記述子・サービス登録・LICENSE・NOTICE は
+// 各 JAR の中にそのまま残る）、MOD の LICENSE（MIT）と NOTICE（内包物の一覧）
 tasks.named('jar', Jar) {
-    dependsOn mergeServices
-    serviceModules.each { path ->
-        // エンジンの明示のモジュールの記述子（M6f-7H-4）は持ち込まない。クラスを展開した MOD の JAR が bulix-core を名乗ってしまう
-        // （jarJar で JAR ごと内包する正式な形は M6f-7H-5）
-        from(project(path).sourceSets.main.output) { exclude 'META-INF/services/**', 'module-info.class' }
-    }
-    from(mergedServicesDir)
     from(file('LICENSE')) { into 'META-INF' }
-    from(rootProject.file('LICENSE')) {
-        into 'META-INF'
-        rename { 'LICENSE-APACHE-2.0.txt' }
-    }
-    from(rootProject.file('NOTICE')) { into 'META-INF' }
-    // ルート自身の META-INF/services は結合済みのファイルに入っているので、重ねて取り込まない
-    exclude { e -> e.relativePath.pathString.startsWith('META-INF/services/') && !e.file.toPath().startsWith(mergedServicesDir.get().asFile.toPath()) }
+    from(file('NOTICE')) { into 'META-INF' }
 }
 
-// Mod の JAR に、全モジュールのサービス登録（ServiceLoader 用）が揃っていること。結合に失敗すると、GPU 実装や窓が見つからなくなる
-tasks.register('verifyModJarServices') {
-    group = 'verification'
-    description = 'Mod の JAR の META-INF/services に、:core 系モジュールの全 SPI 登録が含まれることを検査する'
-    dependsOn tasks.named('jar')
-    def jarFile = tasks.named('jar', Jar).flatMap { it.archiveFile }
-    doLast {
-        def expected = new TreeMap<String, Set<String>>()
-        serviceModules.each { path ->
-            def dir = project(path).file('src/main/resources/META-INF/services')
-            if (dir.isDirectory()) dir.listFiles().each { f ->
-                f.readLines('UTF-8').collect { it.trim() }.findAll { it && !it.startsWith('#') }.each {
-                    expected.computeIfAbsent(f.name) { new TreeSet<String>() }.add(it)
-                }
-            }
-        }
-        def zip = new java.util.zip.ZipFile(jarFile.get().asFile)
-        try {
-            def names = zip.entries().toList().collect { it.name }
-            expected.each { name, lines ->
-                def path = 'META-INF/services/' + name
-                if (names.count(path) != 1) throw new GradleException("JAR の ${path} が ${names.count(path)} 個（1 個であるべき）")
-                def actual = zip.getInputStream(zip.getEntry(path)).getText('UTF-8').readLines().collect { it.trim() }.findAll { it }
-                def missing = lines.findAll { !(it in actual) }
-                if (!missing.isEmpty()) throw new GradleException("JAR の ${path} に ${missing} が無い")
-            }
-            // エンジンの module-info.class を展開すると MOD の JAR が bulix-core を名乗る（M6f-7H-4。jarJar の内包は M6f-7H-5）
-            if (names.contains('module-info.class')) throw new GradleException("MOD の JAR の根に module-info.class がある（エンジンの記述子の持ち込み）")
-            def leakedDev = names.findAll {
-                it.startsWith('com/nishiyu/enderframelib/devtest/') || it.endsWith('/blocks_test.html') || it.startsWith('io/github/bulixengine/demo/')
-            }
-            if (!leakedDev.isEmpty()) throw new GradleException("配布 JAR に devTest・見本のクラスや資源が混入: ${leakedDev}")
-        } finally {
-            zip.close()
-        }
-    }
-}
-tasks.named('check') { dependsOn 'verifyModJarServices' }
+// 配布 JAR の検査（ModJarPackagingTest）に、完成した JAR と内包の入力（jarJar の構成が解決した JAR）を渡す
+def jarJarInputs = configurations.named('jarJar')
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
@@ -277,11 +250,11 @@ idea {
 }
 
 // --- 追加: JUnitを実行するための設定 ---
-// MOD のテストはリポジトリ直下から相対パスで MOD のファイル（mod/src/...・mod/docs）を読む。:core のファイル・testFixtures は読まない
+// MOD のテストはこのディレクトリから相対パスで MOD のファイル（src/...・docs）を読む。エンジンのファイルは読まない
 // （M6f-7T で資料は MOD のテスト資源へ移し、公開 API だけで書く。ModHealthRatchetTest が見張る）。
-// MOD に固有のゴールデンは無い（MOD の型に触れないテストは :core に置く）
+// MOD に固有のゴールデンは無い（MOD の型に触れないテストはエンジンに置く）
 tasks.withType(Test).configureEach {
-    workingDir = rootProject.projectDir
+    workingDir = projectDir
 }
 
 tasks.named('test', Test) {
@@ -291,9 +264,25 @@ tasks.named('test', Test) {
             : Math.max(1, Math.min(4, Runtime.runtime.availableProcessors().intdiv(6)))
     // ArchitectureTest・ModHealthRatchetTest などがクラスパスの外から読む MOD のファイル（ソース・資源・文書・ビルドの設定）。
     // 入力に申告しないと、ソースや文書だけを直したときに test が UP-TO-DATE で素通りする
-    inputs.files(files({ projectDir.listFiles().findAll { it.isFile() && (it.name.endsWith('.md') || it.name == 'build.gradle') } },
+    inputs.files(files({ projectDir.listFiles().findAll { it.isFile() && (it.name.endsWith('.md') || it.name in ['build.gradle', 'settings.gradle', 'gradle.properties']) } },
             ['src/main/java', 'src/main/resources', 'src/test/java', 'src/test/resources', 'src/devTest/java', 'src/devTest/resources', 'docs'].collect { file(it) }.findAll { it.exists() }))
             .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('modFilesReadByTests')
+
+    // 配布 JAR の検査（ModJarPackagingTest）。完成した JAR と、内包の入力（座標ごとの JAR）と選ぶべき版を渡す
+    // （項目の区切りは「|」。座標の「:」と Windows のドライブの「:」に当たらない）
+    def modJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    def embedded = jarJarInputs
+    inputs.files(modJar).withPropertyName('modJar')
+    inputs.files(embedded).withPropertyName('jarJarInputs')
+    def bulixVersion = bulix_version
+    jvmArgumentProviders.add({
+        def resolved = embedded.get().incoming.artifacts.artifacts.collect {
+            def id = it.id.componentIdentifier
+            "${id.group}:${id.module}:${id.version}=${it.file.absolutePath}"
+        }
+        ["-Dmodjar.path=${modJar.get().asFile.absolutePath}".toString(), "-Dmodjar.inputs=${resolved.join('|')}".toString(),
+         "-Dmodjar.version=${bulixVersion}".toString()]
+    } as CommandLineArgumentProvider)
 
     testLogging {
         showStandardStreams = true

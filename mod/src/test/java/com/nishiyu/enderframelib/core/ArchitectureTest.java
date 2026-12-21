@@ -34,8 +34,8 @@ import static org.junit.jupiter.api.Assertions.fail;
  */
 public class ArchitectureTest {
 
-    private static final Path MAIN = Paths.get("mod/src/main/java/com/nishiyu/enderframelib");
-    private static final Path TEST = Paths.get("mod/src/test/java/com/nishiyu/enderframelib");
+    private static final Path MAIN = Paths.get("src/main/java/com/nishiyu/enderframelib");
+    private static final Path TEST = Paths.get("src/test/java/com/nishiyu/enderframelib");
 
     /** M1: セッション ID をキーにした static な状態を持つクラス（2026-10-20 時点: 1。ClientWebManager の登録簿のみ）。 */
     private static final int M1_MAX_SESSION_STATE_OWNERS = 1;

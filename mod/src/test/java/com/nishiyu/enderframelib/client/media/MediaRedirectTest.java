@@ -25,9 +25,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 public class MediaRedirectTest {
 
-    private static final Path SOURCE = Path.of("mod/src/main/java/com/nishiyu/enderframelib/client/media/WebImages.java");
-    private static final Path YT_DLP_SOURCE = Path.of("mod/src/main/java/com/nishiyu/enderframelib/client/media/YtDlpProvisioner.java");
-    private static final Path CLIENT_INIT_SOURCE = Path.of("mod/src/main/java/com/nishiyu/enderframelib/client/boot/EnderFrameClientInit.java");
+    private static final Path SOURCE = Path.of("src/main/java/com/nishiyu/enderframelib/client/media/WebImages.java");
+    private static final Path YT_DLP_SOURCE = Path.of("src/main/java/com/nishiyu/enderframelib/client/media/YtDlpProvisioner.java");
+    private static final Path CLIENT_INIT_SOURCE = Path.of("src/main/java/com/nishiyu/enderframelib/client/boot/EnderFrameClientInit.java");
 
     private boolean savedBlock;
     private boolean savedAllow;

@@ -1,0 +1,14 @@
+// EnderFrameLib の MOD は単独の Gradle のビルド（計画書 PUBLIC_API_DESIGN の M6f-7H-5）。エンジン（Bulix）のチェックアウトを
+// 参照しない: エンジンは公開した成果物 bulix-{core,gl,lwjgl} を Maven の座標と版（gradle.properties の bulix_version）だけで解決する。
+// 置き場所は build.gradle の repositories（既定はローカル Maven、-Pbulix.repo=<ディレクトリか URL> で差し替える）。
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'enderframelib'

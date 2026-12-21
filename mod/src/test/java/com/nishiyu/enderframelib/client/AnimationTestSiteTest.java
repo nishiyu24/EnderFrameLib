@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class AnimationTestSiteTest {
 
-    private static final Path ANIMATION_TEST_PATH = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui/animation_test.html");
+    private static final Path ANIMATION_TEST_PATH = Path.of("src/main/resources/data/enderframelib/enderframe_ui/animation_test.html");
 
     @Test
     @DisplayName("animation_test.html が存在し、パーサーとCSSキーフレームが正しく読み込まれること")
