@@ -3,8 +3,6 @@ package com.nishiyu.enderframelib;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.PackageGraph;
-import io.github.bulixengine.core.RatchetSupport;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -22,37 +20,50 @@ import org.junit.jupiter.api.Test;
 
 /**
  * MOD の構造の番人（M6a-2・決定 DL）。以前は :core の {@code ArchitectureHealthTest} ほかが MOD のソースも走査していた。:core の試験は
- * MOD を読まず、MOD の試験は :core のファイルを読まない形にしたので、MOD 自身に意味のある規則をここへ移した（走査の部品は :core の
- * testFixtures の {@link RatchetSupport}・{@link PackageGraph}）。
+ * MOD を読まず、MOD の試験は :core のファイルを読まない形にしたので、MOD 自身に意味のある規則をここへ移した（走査の部品は MOD 側の
+ * {@link ModRatchetSupport}・{@link ModPackageGraph}・{@link ModClassRefs}。M6f-7T）。
  *
  * <p>:core の内部の型の消した名前（{@code REMOVED_TYPES} ほか）は、MOD が使えばコンパイルが落ち、使い続ける内部の型は
- * {@value #INTERNAL_IMPORTS}（{@link #internalEngineTypesOnlyShrink}）に載るので、ここでは繰り返さない。MOD 自身の消した型だけを見る。</p>
+ * {@value #INTERNAL_IMPORTS}（{@link #internalEngineTypesOnlyShrink}）に載るので、ここでは繰り返さない。テスト・開発用コードの
+ * 内部参照は {@value #TEST_INTERNAL_IMPORTS}（{@link #testAndDevTestInternalEngineRefsOnlyShrink}）で別に締める。</p>
  */
 class ModHealthRatchetTest {
     private static final Path MOD_MAIN = Path.of("mod/src/main/java");
     private static final Path MOD_TEST = Path.of("mod/src/test/java");
+    private static final Path MOD_DEV_TEST = Path.of("mod/src/devTest/java");
+    private static final Path MOD_TEST_CLASSES = Path.of("mod/build/classes/java/test");
+    private static final Path MOD_DEV_TEST_CLASSES = Path.of("mod/build/classes/java/devTest");
     private static final Path MOD_TREE = MOD_MAIN.resolve("com/nishiyu/enderframelib");
     private static final Path MOD_RESOURCES = Path.of("mod/src/test/resources");
     static final String INTERNAL_IMPORTS = "mod-internal-imports.txt";
+    static final String TEST_INTERNAL_IMPORTS = "mod-test-internal-imports.txt";
     static final String LINE_CEILINGS = "mod-line-ceilings.txt";
     static final int NEW_CLASS_MAX_LINES = 600;
     static final int LINE_SLACK = 50;
+
+    /** エンジンの 7 つの公開面（M6f-1）。これら以外の {@code io.github.bulixengine.<pkg>.*} はすべて非公開として数える。 */
+    static final Set<String> PUBLIC_ENGINE_FACES = Set.of("web", "ui", "host", "extension", "platform", "inspect", "testing");
+    /** {@value #TEST_INTERNAL_IMPORTS} に書ける「段」。 */
+    static final Set<String> TEST_STAGES = Set.of("M6f-7G-2", "M6f-7G-3", "M6f-7G-4");
+    /** ソース中の {@code io.github.bulixengine.<top>...} の型名またはワイルドカード参照。 */
+    private static final Pattern ENGINE_ANY_REF = Pattern.compile(
+            "io\\.github\\.bulixengine\\.([a-z]\\w*(?:\\.[a-z]\\w*)*)\\.(?:([A-Z]\\w*)|\\*)");
 
     // ---- 行数（計画書 §1.4 決定 L・§1.6 決定 W）----
 
     @Test
     void classLineCountsAreBounded() throws IOException {
         Map<String, Integer> actual = new TreeMap<>();
-        for (Path f : RatchetSupport.javaFiles(MOD_MAIN)) actual.put(RatchetSupport.rel(Path.of(""), f), RatchetSupport.codeLines(f));
+        for (Path f : ModRatchetSupport.javaFiles(MOD_MAIN)) actual.put(ModRatchetSupport.rel(Path.of(""), f), ModRatchetSupport.codeLines(f));
         assertTrue(actual.size() >= 100, "走査したクラス数が少なすぎる: " + actual.size());
         Path table = MOD_RESOURCES.resolve(LINE_CEILINGS);
-        if (RatchetSupport.UPDATE) {
+        if (ModRatchetSupport.UPDATE) {
             List<String> rows = new ArrayList<>();
             actual.forEach((k, v) -> { if (v > NEW_CLASS_MAX_LINES) rows.add(k + " | " + v); });
-            RatchetSupport.write(table, "# MOD のクラス行数の上限（ModHealthRatchetTest）。形式: リポジトリ相対パス | 行数上限", rows);
+            ModRatchetSupport.write(table, "# MOD のクラス行数の上限（ModHealthRatchetTest）。形式: リポジトリ相対パス | 行数上限", rows);
         }
         Map<String, Integer> ceilings = new TreeMap<>();
-        RatchetSupport.read(table, 2).forEach((k, v) -> ceilings.put(k, Integer.parseInt(v[0])));
+        ModRatchetSupport.read(table, 2).forEach((k, v) -> ceilings.put(k, Integer.parseInt(v[0])));
         List<String> bad = new ArrayList<>();
         for (var e : actual.entrySet()) {
             int lines = e.getValue();
@@ -69,10 +80,10 @@ class ModHealthRatchetTest {
     @Test
     void noSuperclassHasExactlyOneChild() throws IOException {
         Map<String, String> code = new TreeMap<>();
-        for (Path f : RatchetSupport.javaFiles(MOD_MAIN)) {
-            code.put(RatchetSupport.rel(MOD_MAIN, f), RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false));
+        for (Path f : ModRatchetSupport.javaFiles(MOD_MAIN)) {
+            code.put(ModRatchetSupport.rel(MOD_MAIN, f), ModRatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false));
         }
-        assertEquals(List.of(), RatchetSupport.singleChildSuperclasses(code), "1 つの子しか継がない上位クラスが増えた（行数は委譲の部品で満たす。決定 L）");
+        assertEquals(List.of(), ModRatchetSupport.singleChildSuperclasses(code), "1 つの子しか継がない上位クラスが増えた（行数は委譲の部品で満たす。決定 L）");
     }
 
     // ---- プロセス共有の状態（計画書 §5-4）----
@@ -95,7 +106,7 @@ class ModHealthRatchetTest {
     void newCodeDoesNotReadProcessSwitches() throws IOException {
         List<String> bad = new ArrayList<>();
         Set<String> holders = new TreeSet<>();
-        for (String hit : RatchetSupport.codeLineHits(MOD_TREE, PROCESS_SWITCH_READ)) {
+        for (String hit : ModRatchetSupport.codeLineHits(MOD_TREE, PROCESS_SWITCH_READ)) {
             String file = hit.substring(0, hit.indexOf(':')).replace('\\', '/');
             if (PROCESS_SWITCH_HOLDERS.contains(file)) holders.add(file);
             else bad.add(hit);
@@ -104,10 +115,20 @@ class ModHealthRatchetTest {
         assertEquals(List.of(), bad, "プロセス共有の切り替え・可変状態を読んでいる（状態は 1 セッション・1 ビューに閉じる。プロセスに 1 つなら一覧と ModStaticStateRatchetTest の表へ）");
     }
 
+    /**
+     * 既知のパッケージ循環（M6f-7T で :core の {@code PackageGraph} が {@code io.github.bulixengine.} のみを走査していたため
+     * 未検出だった既存の SCC をラチェット化。減ったらここも絞る）。
+     */
+    static final List<Set<String>> KNOWN_PACKAGE_CYCLES = List.of(
+            Set.of("client", "client.gui", "client.media", "client.renderer", "client.renderer.surface"),
+            Set.of("content", "server", "server.display"));
+
     @Test
     void packagesHaveNoCycles() throws IOException {
-        assertEquals(List.of(), PackageGraph.cycles(PackageGraph.graph(MOD_TREE)),
-                "MOD のパッケージが循環した（M4-6a で 0。依存は client → client.renderer.surface → client.renderer → client.gui → client.gui.desktop → client.boot の一方向）");
+        List<TreeSet<String>> actual = ModPackageGraph.cycles(ModPackageGraph.graph(MOD_TREE));
+        List<Set<String>> actualNormalized = actual.stream().map(s -> (Set<String>) s).toList();
+        assertEquals(KNOWN_PACKAGE_CYCLES, actualNormalized,
+                "MOD のパッケージ循環が既知の一覧と違う（新しい循環・拡大は不可、解消したら一覧を絞る）");
     }
 
     // ---- ネイティブ・外部プロセス（M6e・M6i ④・決定 BD）----
@@ -120,8 +141,8 @@ class ModHealthRatchetTest {
             files.filter(Files::isRegularFile).map(p -> res.relativize(p).toString().replace('\\', '/'))
                     .filter(p -> p.matches("(?i).*\\.(dll|so|dylib|jnilib)(\\.\\d+)*$")).forEach(p -> bad.add("同梱のネイティブ: " + p));
         }
-        for (Path f : RatchetSupport.javaFiles(MOD_MAIN)) {
-            if (RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false).contains("com.sun.net.httpserver")) {
+        for (Path f : ModRatchetSupport.javaFiles(MOD_MAIN)) {
+            if (ModRatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false).contains("com.sun.net.httpserver")) {
                 bad.add(f.getFileName() + " が jdk.httpserver を使う");
             }
         }
@@ -148,8 +169,8 @@ class ModHealthRatchetTest {
     void removedModTypesStayGone() throws IOException {
         List<String> bad = new ArrayList<>();
         for (Path root : List.of(MOD_MAIN, MOD_TEST)) {
-            for (String hit : RatchetSupport.typeNameHits(root, M4_3A_DELETED_TYPES)) bad.add(root + "/" + hit);
-            for (String hit : RatchetSupport.typeNameHits(root, LEGACY_MOD_TYPES)) bad.add(root + "/" + hit);
+            for (String hit : ModRatchetSupport.typeNameHits(root, M4_3A_DELETED_TYPES)) bad.add(root + "/" + hit);
+            for (String hit : ModRatchetSupport.typeNameHits(root, LEGACY_MOD_TYPES)) bad.add(root + "/" + hit);
         }
         assertEquals(List.of(), bad, "MOD の消した型が戻った（編集は TextEditController、描くのは :core の描画、ホストは EngineView を持つ）");
     }
@@ -158,21 +179,21 @@ class ModHealthRatchetTest {
     void hostRulesHold() throws IOException {
         List<String> bad = new ArrayList<>();
         // M4-3b: select の一覧とフォーカスの規則を直接持たない（SelectController・InputFocus を通す）
-        for (String hit : RatchetSupport.codeLineHits(MOD_MAIN, Pattern.compile("\\bEditBox\\b|\\bSelectPopup\\b|\\bUiFocus\\."))) bad.add("M4-3b " + hit);
+        for (String hit : ModRatchetSupport.codeLineHits(MOD_MAIN, Pattern.compile("\\bEditBox\\b|\\bSelectPopup\\b|\\bUiFocus\\."))) bad.add("M4-3b " + hit);
         // M3d-6: 描画の側が補間の表を持たない
-        for (String hit : RatchetSupport.codeLineHits(MOD_MAIN, Pattern.compile("\\bAnimatedValues\\b"))) bad.add("M3d-6 " + hit);
+        for (String hit : ModRatchetSupport.codeLineHits(MOD_MAIN, Pattern.compile("\\bAnimatedValues\\b"))) bad.add("M3d-6 " + hit);
         // M4-6b: 描画のコードはセッションの論理を走らせない（描画の前の ClientWebManager#beginFrame で済ませる）
-        for (String hit : RatchetSupport.codeLineHits(MOD_TREE.resolve("client/renderer"), Pattern.compile(
+        for (String hit : ModRatchetSupport.codeLineHits(MOD_TREE.resolve("client/renderer"), Pattern.compile(
                 "\\b(processRenderQueue|beginFrame|flushInvalidation|tickSessionLocalVariables|tickTemplateVariables|prepareFrame)\\s*\\("))) {
             bad.add("M4-6b client/renderer/" + hit);
         }
         // M3b-4c: ホストはビューの表示項目の列を読まない（描くのは EngineView#renderFrame、位置は EngineView#locate）
-        for (String hit : RatchetSupport.codeLineHits(MOD_MAIN, Pattern.compile(
+        for (String hit : ModRatchetSupport.codeLineHits(MOD_MAIN, Pattern.compile(
                 "\\.(renderCache|relativeElements)\\(\\)|SoftwareRendering\\.displayList\\(|\\.renderDocument\\(|> relativeElements\\(|\\bdisplayList\\(String|\\.drawList\\(\\)"))) {
             bad.add("M3b-4c " + hit);
         }
         // M4-4a: ホストはビューを継がずに持つ
-        for (String hit : RatchetSupport.codeLineHits(MOD_MAIN, Pattern.compile("\\bextends\\s+EngineView\\b"))) bad.add("M4-4a " + hit);
+        for (String hit : ModRatchetSupport.codeLineHits(MOD_MAIN, Pattern.compile("\\bextends\\s+EngineView\\b"))) bad.add("M4-4a " + hit);
         assertEquals(List.of(), bad, "MOD がホストの規則を破った");
     }
 
@@ -181,7 +202,7 @@ class ModHealthRatchetTest {
     void glPackageIsImportedOnlyByTheHostSurface() throws IOException {
         Pattern gl = Pattern.compile("io[.]github[.]bulixengine[.](gl|lwjgl)[.]");
         Set<String> found = new TreeSet<>();
-        for (Path f : RatchetSupport.javaFiles(MOD_TREE)) if (gl.matcher(Files.readString(f)).find()) found.add(RatchetSupport.rel(MOD_TREE, f));
+        for (Path f : ModRatchetSupport.javaFiles(MOD_TREE)) if (gl.matcher(Files.readString(f)).find()) found.add(ModRatchetSupport.rel(MOD_TREE, f));
         // M6f-7C: セッションは公開の View で描く（GPU は HostGpu.openGl でビューに渡す）。MOD はエンジンの GL の実装を名指さない
         assertEquals(Set.of(), found, "GL の実装を参照する MOD のファイルが一覧と違う（増やさない）");
     }
@@ -191,7 +212,7 @@ class ModHealthRatchetTest {
     void noElementTypeCaseLabels() throws IOException {
         List<String> offenders = new ArrayList<>();
         List<String> labels = List.of("CANVAS", "VIDEO", "CIRCLE_BORDER", "ROUNDED_BORDER");
-        for (Path p : RatchetSupport.javaFiles(MOD_MAIN)) {
+        for (Path p : ModRatchetSupport.javaFiles(MOD_MAIN)) {
             List<String> lines = Files.readAllLines(p);
             for (int i = 0; i < lines.size(); i++) {
                 String l = lines.get(i).trim();
@@ -232,30 +253,30 @@ class ModHealthRatchetTest {
     void internalEngineTypesOnlyShrink() throws IOException {
         Map<String, Set<String>> use = new TreeMap<>();
         Map<String, String> mainSources = new TreeMap<>();
-        for (Path f : RatchetSupport.javaFiles(MOD_MAIN)) {
-            String code = RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false);
+        for (Path f : ModRatchetSupport.javaFiles(MOD_MAIN)) {
+            String code = ModRatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false);
             mainSources.put(simpleName(f), code);
             Matcher m = ENGINE_INTERNAL.matcher(code);
             while (m.find()) {
-                use.computeIfAbsent(m.group(1) + "." + (m.group(2) == null ? "*" : m.group(2)), k -> new TreeSet<>()).add(RatchetSupport.rel(MOD_MAIN, f));
+                use.computeIfAbsent(m.group(1) + "." + (m.group(2) == null ? "*" : m.group(2)), k -> new TreeSet<>()).add(ModRatchetSupport.rel(MOD_MAIN, f));
             }
         }
         Path table = MOD_RESOURCES.resolve(INTERNAL_IMPORTS);
-        Map<String, String[]> listed = RatchetSupport.read(table, 5);
-        if (RatchetSupport.UPDATE) {
+        Map<String, String[]> listed = ModRatchetSupport.read(table, 5);
+        if (ModRatchetSupport.UPDATE) {
             List<String> rows = new ArrayList<>();
             use.forEach((k, files) -> {
                 String[] v = listed.get(k);
                 rows.add(k + " | " + files.size() + " | " + (v == null ? "PENDING | PENDING | PENDING" : v[1] + " | " + v[2] + " | " + v[3]));
             });
-            RatchetSupport.write(table, "# MOD が使う :core の内部の型（ModHealthRatchetTest）。形式: 型 | 使う MOD のファイル数 | 段 | 移行先 | 利用例の試験", rows);
+            ModRatchetSupport.write(table, "# MOD が使う :core の内部の型（ModHealthRatchetTest）。形式: 型 | 使う MOD のファイル数 | 段 | 移行先 | 利用例の試験", rows);
             listed.clear();
-            listed.putAll(RatchetSupport.read(table, 5));
+            listed.putAll(ModRatchetSupport.read(table, 5));
         }
         Map<String, String> tests = new TreeMap<>();
         for (Path root : USAGE_TEST_ROOTS) {
-            for (Path f : RatchetSupport.javaFiles(root)) {
-                tests.put(simpleName(f), RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false));
+            for (Path f : ModRatchetSupport.javaFiles(root)) {
+                tests.put(simpleName(f), ModRatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false));
             }
         }
         List<String> bad = new ArrayList<>();
@@ -314,22 +335,148 @@ class ModHealthRatchetTest {
     /** :core 系のモジュールのファイルを指す道（リポジトリ直下からの相対パス）。 */
     static final Pattern ENGINE_PATH = Pattern.compile("(?<![\\w.-])(core|core-gl|core-vulkan|core-lwjgl|core-desktop)/(src|build|demo|baseline)\\b");
 
-    /** MOD の試験とビルドは :core のファイルを道で読まない（読む資料は :core の testFixtures からクラスパスで。M6a-2）。 */
+    /** MOD の試験・開発コードとビルドは :core のファイルを道で読まない（{@code sourceSets.demo} も参照しない。M6f-7T）。 */
     @Test
     void testsAndBuildReadNoEngineFiles() throws IOException {
         List<String> bad = new ArrayList<>();
-        for (Path f : RatchetSupport.javaFiles(MOD_TEST)) {
-            Matcher m = ENGINE_PATH.matcher(RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), true)
-                    .replaceAll("(?m)^\\s*(import|package)\\s[^;]*;", ""));
-            if (m.find()) bad.add(RatchetSupport.rel(MOD_TEST, f) + ": " + m.group());
+        for (Path root : List.of(MOD_TEST, MOD_DEV_TEST)) {
+            for (Path f : ModRatchetSupport.javaFiles(root)) {
+                Matcher m = ENGINE_PATH.matcher(ModRatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), true)
+                        .replaceAll("(?m)^\\s*(import|package)\\s[^;]*;", ""));
+                if (m.find()) bad.add(ModRatchetSupport.rel(root, f) + ": " + m.group());
+            }
         }
         List<String> build = Files.readAllLines(Path.of("mod/build.gradle"));
         for (int i = 0; i < build.size(); i++) {
             String line = build.get(i).replaceAll("//.*$", "");
             Matcher m = ENGINE_PATH.matcher(line);
             if (m.find()) bad.add("mod/build.gradle:" + (i + 1) + ": " + m.group());
+            if (line.contains("sourceSets.demo")) bad.add("mod/build.gradle:" + (i + 1) + ": sourceSets.demo");
         }
-        assertEquals(List.of(), bad, "MOD の試験・ビルドが :core のファイルを道で読む（:core の testFixtures の資料をクラスパスで読む）");
+        assertEquals(List.of(), bad, "MOD の試験・開発コード・ビルドが :core のファイルまたは demo sourceSet を参照している");
+    }
+
+    /** ソース（コメント・文字列を除去済み）から非公開のエンジン参照（型名または {@code *}）を拾う。 */
+    static Set<String> nonPublicEngineRefsInSource(String src) {
+        String code = ModRatchetSupport.stripCommentsAndStrings(src, false);
+        Set<String> out = new TreeSet<>();
+        Matcher m = ENGINE_ANY_REF.matcher(code);
+        while (m.find()) {
+            String rel = m.group(1) + "." + (m.group(2) == null ? "*" : m.group(2));
+            if (ModClassRefs.isNonPublicEngineType(rel, PUBLIC_ENGINE_FACES)) out.add(rel);
+        }
+        return out;
+    }
+
+    /**
+     * MOD の {@code test}・{@code devTest} が参照する非公開エンジン型を、コンパイル済みクラスファイルとソースの両方から検査し、
+     * {@value #TEST_INTERNAL_IMPORTS}（形式: {@code ソースセット/相対パス | 非公開型の数 | 段 | 理由}）で締める（M6f-7T）。
+     * {@code devTest} は常に 0、{@code test} は 7G-2/7G-3/7G-4 待ちの行だけを残し、減らす一方。
+     */
+    @Test
+    void testAndDevTestInternalEngineRefsOnlyShrink() throws IOException {
+        assertTrue(ModClassRefs.countClassFiles(MOD_TEST_CLASSES) > 0, "test のクラス出力が空: " + MOD_TEST_CLASSES);
+        assertTrue(ModClassRefs.countClassFiles(MOD_DEV_TEST_CLASSES) > 0, "devTest のクラス出力が空: " + MOD_DEV_TEST_CLASSES);
+
+        Map<String, Set<String>> refsByFile = new TreeMap<>();
+        collectTestInternalRefs("test", MOD_TEST, MOD_TEST_CLASSES, refsByFile);
+        collectTestInternalRefs("devTest", MOD_DEV_TEST, MOD_DEV_TEST_CLASSES, refsByFile);
+
+        Path table = MOD_RESOURCES.resolve(TEST_INTERNAL_IMPORTS);
+        Map<String, String[]> listed = ModRatchetSupport.read(table, 4);
+        if (ModRatchetSupport.UPDATE) {
+            List<String> rows = new ArrayList<>();
+            refsByFile.forEach((k, types) -> {
+                if (types.isEmpty()) return;
+                String[] v = listed.get(k);
+                rows.add(k + " | " + types.size() + " | " + (v == null ? "PENDING | PENDING" : v[1] + " | " + v[2]));
+            });
+            ModRatchetSupport.write(table,
+                    "# MOD の test・devTest が参照するエンジンの非公開型（ModHealthRatchetTest）。形式: ソースセット/相対パス | 非公開型の数 | 段 | 理由",
+                    rows);
+            listed.clear();
+            listed.putAll(ModRatchetSupport.read(table, 4));
+        }
+
+        List<String> bad = new ArrayList<>();
+        int devTestRefs = 0;
+        for (var e : refsByFile.entrySet()) {
+            String key = e.getKey();
+            Set<String> types = e.getValue();
+            if (types.isEmpty()) continue;
+            if (key.startsWith("devTest/")) {
+                devTestRefs++;
+                bad.add("devTest は非公開エンジン型を参照してはならない: " + key + " → " + types);
+                continue;
+            }
+            String[] v = listed.get(key);
+            if (v == null) {
+                bad.add("台帳に無い非公開参照: " + key + " (" + types.size() + ") → " + types);
+                continue;
+            }
+            int cap = Integer.parseInt(v[0]);
+            if (types.size() > cap) bad.add("非公開参照が増えた: " + key + " (" + cap + " → " + types.size() + ") → " + types);
+            else if (types.size() < cap) bad.add("減ったので表を下げる: " + key + " (" + cap + " → " + types.size() + ") → " + types);
+            if (!TEST_STAGES.contains(v[1])) bad.add("段が不正（M6f-7G-2/3/4）: " + key + " → " + v[1]);
+            if (v[2].isBlank() || v[2].equals("PENDING")) bad.add("理由が無い: " + key);
+        }
+        for (String k : listed.keySet()) {
+            if (k.startsWith("devTest/")) bad.add("devTest の行は置けない: " + k);
+            Set<String> found = refsByFile.getOrDefault(k, Set.of());
+            if (found.isEmpty()) bad.add("もう使わないので表から外す: " + k);
+        }
+        long testFiles = refsByFile.entrySet().stream().filter(e -> e.getKey().startsWith("test/") && !e.getValue().isEmpty()).count();
+        System.out.println("MOD_TEST_INTERNAL_IMPORTS testFiles=" + testFiles + " devTestFiles=" + devTestRefs);
+        assertEquals(List.of(), bad, "MOD の test・devTest の非公開エンジン参照（" + TEST_INTERNAL_IMPORTS + "）");
+    }
+
+    private static void collectTestInternalRefs(String sourceSet, Path srcRoot, Path classesRoot,
+                                                Map<String, Set<String>> refsByFile) throws IOException {
+        for (Path f : ModRatchetSupport.javaFiles(srcRoot)) {
+            String rel = ModRatchetSupport.rel(srcRoot, f);
+            if (rel.startsWith("com/nishiyu/enderframelib/")) rel = rel.substring("com/nishiyu/enderframelib/".length());
+            String key = sourceSet + "/" + rel;
+            Set<String> found = nonPublicEngineRefsInSource(Files.readString(f, StandardCharsets.UTF_8));
+            if (!found.isEmpty()) refsByFile.computeIfAbsent(key, k -> new TreeSet<>()).addAll(found);
+        }
+        for (var e : ModClassRefs.scanEngineTypes(classesRoot).entrySet()) {
+            String key = sourceSet + "/" + e.getKey();
+            for (String type : e.getValue()) {
+                if (ModClassRefs.isNonPublicEngineType(type, PUBLIC_ENGINE_FACES)) {
+                    refsByFile.computeIfAbsent(key, k -> new TreeSet<>()).add(type);
+                }
+            }
+        }
+    }
+
+    @Test
+    void testInternalEngineGuardCatchesSourceAndBytecodeForms() {
+        String src = """
+                // io.github.bulixengine.core.CommentIgnored
+                import io.github.bulixengine.core.media.VideoFeed;
+                import io.github.bulixengine.common.*;
+                import io.github.bulixengine.web.Element;
+                import io.github.bulixengine.ui.UI;
+                import io.github.bulixengine.host.BulixEngine;
+                import io.github.bulixengine.extension.HostImage;
+                import io.github.bulixengine.platform.GpuApi;
+                import io.github.bulixengine.inspect.Snapshot;
+                import io.github.bulixengine.testing.Harness;
+                class Sample {
+                    String s = "io.github.bulixengine.core.StringIgnored";
+                    Object x = io.github.bulixengine.demo.blocks.BlocksApp.class;
+                }
+                """;
+        assertEquals(Set.of("common.*", "core.media.VideoFeed", "demo.blocks.BlocksApp"),
+                nonPublicEngineRefsInSource(src), "ソース中の import・*・FQN を拾い、コメント・文字列・7 公開面は無視");
+
+        Set<String> bc = new TreeSet<>();
+        ModClassRefs.collectInternalOrDescriptor("io/github/bulixengine/common/TestItems", bc);
+        ModClassRefs.collectDescriptor("(Lio/github/bulixengine/core/net/SafeHttpClient;Lio/github/bulixengine/web/Element;)V", bc);
+        ModClassRefs.collectInternalOrDescriptor("io/github/bulixengine/core/paint/Foo$Inner", bc);
+        bc.removeIf(t -> !ModClassRefs.isNonPublicEngineType(t, PUBLIC_ENGINE_FACES));
+        assertEquals(Set.of("common.TestItems", "core.net.SafeHttpClient", "core.paint.Foo"), bc,
+                "バイトコードのクラス・記述子を拾い、内側クラスは外側へ畳み、公開面は無視");
     }
 
     @Test
