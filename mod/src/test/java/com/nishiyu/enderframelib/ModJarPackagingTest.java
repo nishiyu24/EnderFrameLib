@@ -96,6 +96,17 @@ class ModJarPackagingTest {
         assertCaught("根に META-INF/NOTICE が無い", m -> m.remove("META-INF/NOTICE"));
     }
 
+    /** M6f-7H-8: 作業木の CRLF（Windows の autocrlf）や jarJar が OS の改行で書く一覧が JAR に入れば落ちる。画像などのバイナリは見ない。 */
+    @Test
+    void aCarriageReturnInATextEntryIsCaught() throws IOException {
+        String page = "data/enderframelib/enderframe_ui/hud_test.html";
+        assertCaught("テキストの項目の改行に CR がある: " + page, m -> m.put(page, new String(m.get(page), StandardCharsets.UTF_8)
+                .replace("\n", "\r\n").getBytes(StandardCharsets.UTF_8)));
+        assertCaught("テキストの項目の改行に CR がある: " + ModJarInspector.METADATA, m -> rewriteMetadata(m, s -> s.replace("\n", "\r\n")));
+        Path withBinary = mutate(m -> m.put("assets/enderframelib/textures/x.png", new byte[] {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}));
+        assertEquals(List.of(), ModJarInspector.inspect(withBinary, inputs, version, ARTIFACTS));
+    }
+
     @Test
     void anEmbeddedJarThatDiffersFromTheInputOrLosesARegistrationIsCaught() throws IOException {
         String core = ModJarInspector.JARJAR_DIR + "bulix-core-" + version + ".jar";

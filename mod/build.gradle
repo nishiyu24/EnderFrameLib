@@ -251,6 +251,26 @@ tasks.named('jar', Jar) {
     from(file('NOTICE')) { into 'META-INF' }
 }
 
+// 配布 JAR のテキストの項目の改行を LF にそろえる（M6f-7H-8）。作業木の改行（Windows の core.autocrlf では CRLF）と、jarJar の一覧
+// （META-INF/jarjar/metadata.json）を OS の改行で書く NeoForge に依らず、同じコミットからどの OS でも同じバイト列にする。内包した
+// エンジンの JAR は触らない（候補とバイト一致）。MANIFEST.MF は JAR の仕様の CRLF のまま。漏れは ModJarPackagingTest が落とす。
+// エンジンの gradle/reproducible-publication.gradle と同じ決まり（MOD は単独のビルドなので写しを持つ）
+def lfTextEntries = ['**/*.java', '**/*.html', '**/*.css', '**/*.js', '**/*.json', '**/*.txt', '**/*.svg', '**/*.xml', '**/*.md',
+                     '**/*.properties', '**/*.toml', '**/*.mcmeta', '**/META-INF/services/**', '**/LICENSE', '**/NOTICE']
+tasks.withType(Jar).configureEach {
+    filteringCharset = 'UTF-8'
+    // 形は写す元からの相対の道に当てる（into 'META-INF' で足した LICENSE は LICENSE）。Gradle は filter の変更を最新の判定に数えないので、
+    // 決まりを入力にする（変えたら組み直す）
+    inputs.property('lfTextEntries', lfTextEntries.join(','))
+    filesMatching(lfTextEntries) {
+        // 既定の値は OS ごとに違うので全て明示する（改行だけを LF に。末尾の改行・Ctrl-Z・タブは触らない）
+        filter(org.apache.tools.ant.filters.FixCrLfFilter,
+                eol: org.apache.tools.ant.filters.FixCrLfFilter.CrLf.newInstance('lf'),
+                eof: org.apache.tools.ant.filters.FixCrLfFilter.AddAsisRemove.newInstance('asis'),
+                tab: org.apache.tools.ant.filters.FixCrLfFilter.AddAsisRemove.newInstance('asis'), fixlast: false, javafiles: false)
+    }
+}
+
 // 配布 JAR の検査（ModJarPackagingTest）に、完成した JAR と内包の入力（jarJar の構成が解決した JAR）を渡す
 def jarJarInputs = configurations.named('jarJar')
 

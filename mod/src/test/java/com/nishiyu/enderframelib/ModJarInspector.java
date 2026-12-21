@@ -31,7 +31,9 @@ import java.util.zip.ZipInputStream;
  * その版から次の長版の前まで、プレリリースの版ならその版だけ（M6f-7H-7B）。
  * 内包した JAR は解決した入力の JAR とバイト単位で同じ（SHA-256）で、明示のモジュールの名前を持ち、記述子の {@code provides} と
  * {@code META-INF/services} が一致する。根にエンジンの型・記述子・サービス登録、ゲームが持つライブラリ（LWJGL・Gson・SLF4J・JNA）、
- * 開発用の見本が無く、MOD の LICENSE と NOTICE がある。頁の動画は JAR の中の資源か版を固定した URL を指す（{@link MediaReferences}。M6f-7H-7B）。</p>
+ * 開発用の見本が無く、MOD の LICENSE と NOTICE がある。頁の動画は JAR の中の資源か版を固定した URL を指す（{@link MediaReferences}。M6f-7H-7B）。
+ * 根のテキストの項目（NUL を含まない UTF-8。{@code MANIFEST.MF} と画像・動画などのバイナリを除く）に CR が無い（M6f-7H-8。作業木の改行や
+ * 組んだ OS に依らず、同じコミットから同じバイト列になる）。</p>
  */
 final class ModJarInspector {
     static final String GROUP = "io.github.bulixengine";
@@ -76,6 +78,7 @@ final class ModJarInspector {
             if (name.endsWith(".html")) {
                 problems.addAll(MediaReferences.problems(name, new String(entries.get(name), StandardCharsets.UTF_8), entries::containsKey));
             }
+            if (hasCarriageReturnInText(name, entries.get(name))) problems.add("テキストの項目の改行に CR がある: " + name);
         }
         for (String required : List.of("META-INF/LICENSE", "META-INF/NOTICE", "META-INF/neoforge.mods.toml")) {
             if (!entries.containsKey(required)) problems.add("根に " + required + " が無い");
@@ -155,6 +158,29 @@ final class ModJarInspector {
             problems.add(artifact + " の provides " + provides + " と META-INF/services " + services + " が違う");
         }
         return problems;
+    }
+
+    /** 改行を見ないバイナリの拡張子（内包した JAR は入力とのバイト一致で見る）。 */
+    private static final Set<String> BINARY_EXTENSIONS = Set.of("class", "jar", "png", "jpg", "jpeg", "gif", "webp", "ico", "ogg", "mp4",
+            "webm", "nbt", "ttf", "otf", "bin");
+
+    /** 根のテキストの項目が CR を含むか（{@code MANIFEST.MF} は JAR の仕様の CRLF なので見ない）。 */
+    static boolean hasCarriageReturnInText(String name, byte[] bytes) {
+        if (name.equals("META-INF/MANIFEST.MF")) return false;
+        int dot = name.lastIndexOf('.');
+        if (dot > name.lastIndexOf('/') && BINARY_EXTENSIONS.contains(name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT))) return false;
+        boolean cr = false;
+        for (byte b : bytes) {
+            if (b == 0) return false;
+            if (b == '\r') cr = true;
+        }
+        if (!cr) return false;
+        try {
+            StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes));
+            return true;
+        } catch (java.nio.charset.CharacterCodingException e) {
+            return false;
+        }
     }
 
     static Map<String, byte[]> read(byte[] jar) throws IOException {
