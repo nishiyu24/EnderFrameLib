@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EnderFrameLib コンテナ・ゴーストの品物・IME テスト仕様書 · EnderFrameLib</title>
+<link rel="stylesheet" href="reader.css" />
+</head>
+<body id="top">
+<header><strong>EnderFrameLib</strong> / ドキュメント</header>
+<main>
+<nav aria-label="目次"><details open=""><summary>目次</summary>
+<a href="#section-1">1. 前提</a>
+<a href="#section-2">2. 操作と期待する結果</a>
+<a href="#section-3">3. 自動の試験との分担</a>
+</details></nav>
+<article>
+<h1>EnderFrameLib コンテナ・ゴーストの品物・IME テスト仕様書</h1>
+<p class="intro">コンテナ操作、JEI 連携、日本語入力を実際の画面で確認します。</p>
+<p>Web の頁で作ったコンテナの画面（<code>AbstractEnderContainerScreen</code>）の上で、品物の出し入れ・レシピビューア（JEI）からのゴーストの品物・レシピの表示・日本語の入力が効くかを人の手で確かめるための手順です。試験には、9 マスの箱と選別の 3 マスを持つ見本の画面（<code>/efdev container</code>）を使います（M6f-7H-7）。</p>
+<hr />
+<h2 id="section-1">1. 前提</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:left" scope="col">項目</th>
+<th style="text-align:left" scope="col">内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">起動</td>
+<td style="text-align:left">開発の起動だけ: <code>.\gradlew.bat -PefJei runClient</code>（<code>mod/</code> で）。見本（<code>mod/src/devTest</code> の <code>devtest/container</code>）と JEI の連携（<code>devtest/jei</code>）は配布の JAR に入りません。JEI は <code>-PefJei</code> を付けた時だけ載ります（配布の MOD は JEI に依存しません）</td>
+</tr>
+<tr>
+<td style="text-align:left">候補のエンジンで試す</td>
+<td style="text-align:left"><code>-Pbulix.repo=&lt;候補の置き場所の repo&gt; -Pbulix_version=&lt;版&gt;</code> を足す（例 <code>build/candidates/2.0.0-rc.3/repo</code>。<code>EFL_BULIX_CANDIDATE=&lt;版&gt; bash scripts/mod-standalone.sh</code> が照合して写した置き場所でもよい）</td>
+</tr>
+<tr>
+<td style="text-align:left">開き方</td>
+<td style="text-align:left">チャットで <code>/efdev container</code>（権限は要らない）。閉じるとサーバーが箱の中身を持ち主へ返す</td>
+</tr>
+<tr>
+<td style="text-align:left">設計の大きさ</td>
+<td style="text-align:left">320 × 200（CSS px）。窓の大きさに合わせて頁と品物の枠を同じ倍率で広げる</td>
+</tr>
+<tr>
+<td style="text-align:left">サーバーの記録</td>
+<td style="text-align:left">箱の中身が変わるたびに <code>[efl_sample] box [0=minecraft:cobblestone×40]</code> のような行をログに出す。ゴーストを落とすと <code>[efl_sample] ghost filter-0 = minecraft:oak_log</code>（クライアントの行）</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="section-2">2. 操作と期待する結果</h2>
+<h3>2.1 コンテナ</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:left" scope="col">操作</th>
+<th style="text-align:left" scope="col">期待する結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">窓の大きさ・GUI の倍率を変える</td>
+<td style="text-align:left">品物が頁の枠（灰色のマス）の中にぴったり収まったまま、頁と一緒に伸び縮みする。頁が縦や横にだけ伸びない</td>
+</tr>
+<tr>
+<td style="text-align:left">持ち物の品物を左クリックで拾い、箱のマスで左クリック</td>
+<td style="text-align:left">箱へ移り、サーバーの記録に <code>[efl_sample] box …</code> が出る</td>
+</tr>
+<tr>
+<td style="text-align:left">箱の品物を Shift＋左クリック</td>
+<td style="text-align:left">持ち物へ移る（逆も同じ）。カーソルに品物が付かない</td>
+</tr>
+<tr>
+<td style="text-align:left">品物を拾ったままマスの上を右クリック</td>
+<td style="text-align:left">1 個ずつ置ける（バニラと同じ）</td>
+</tr>
+<tr>
+<td style="text-align:left">枠の外（見出し・空いた所）をクリック</td>
+<td style="text-align:left">品物は動かない。頁がクリックを受ける</td>
+</tr>
+<tr>
+<td style="text-align:left">画面を閉じる</td>
+<td style="text-align:left">箱の中身が持ち物へ戻る</td>
+</tr>
+</tbody>
+</table></div>
+<h3>2.2 ゴーストの品物（JEI）</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:left" scope="col">操作</th>
+<th style="text-align:left" scope="col">期待する結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">右の JEI の一覧から品物を「選別」の紫のマスへドラッグする</td>
+<td style="text-align:left">マスに品物が薄く重ねて描かれ（ゴースト）、右の欄の <code>0:</code>〜<code>2:</code> に <code>minecraft:…</code> が出る。ログに <code>[efl_sample] ghost filter-N = …</code>。持ち物は減らない</td>
+</tr>
+<tr>
+<td style="text-align:left">品物を紫のマス以外（箱のマス・見出し）へ落とす</td>
+<td style="text-align:left">何も起きない（的は <code>data-ghost-slot</code> を持つ要素だけ）</td>
+</tr>
+<tr>
+<td style="text-align:left">JEI の一覧が頁と重ならない</td>
+<td style="text-align:left">JEI の一覧は頁の右側に並び、頁の上に品物が出ない（頁の全体を除外領域として渡す）</td>
+</tr>
+</tbody>
+</table></div>
+<h3>2.3 レシピの表示</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:left" scope="col">操作</th>
+<th style="text-align:left" scope="col">期待する結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">右の欄のダイヤの上にポインターを置いて R</td>
+<td style="text-align:left">JEI のダイヤのレシピ（ダイヤのブロックから 9 個）が開く。Esc で見本の画面へ戻る</td>
+</tr>
+<tr>
+<td style="text-align:left">同じ所で U</td>
+<td style="text-align:left">ダイヤを使うレシピが開く</td>
+</tr>
+<tr>
+<td style="text-align:left">見出しの上で R</td>
+<td style="text-align:left">何も開かない（品物の印 <code>data-item</code>・<code>item:</code> の画像の上だけ）</td>
+</tr>
+</tbody>
+</table></div>
+<h3>2.4 IME（日本語の入力）</h3>
+<p>Minecraft の窓（GLFW）は確定した文字だけを <code>charTyped</code> で渡し、変換中の文字（未確定の文字列）はエンジンへ渡しません（MOD は <code>compositionstart</code>・<code>compositionupdate</code>・<code>compositionend</code> を起こしません）。変換中の文字は OS の IME の窓に出ます。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:left" scope="col">操作</th>
+<th style="text-align:left" scope="col">期待する結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">右の欄の入力欄をクリックし、IME を ON にして「にほんご」と打つ</td>
+<td style="text-align:left">変換中の文字は OS の IME の窓（入力欄の近くとは限らない）に出る。入力欄はまだ変わらない</td>
+</tr>
+<tr>
+<td style="text-align:left">変換して Enter で確定する</td>
+<td style="text-align:left">入力欄に「日本語」が入り、カーソルがその後ろに来る。画面は閉じない</td>
+</tr>
+<tr>
+<td style="text-align:left">欄の編集中に E・Esc 以外の文字キーを打つ</td>
+<td style="text-align:left">文字として入り、画面（インベントリ）は閉じない</td>
+</tr>
+<tr>
+<td style="text-align:left">Backspace</td>
+<td style="text-align:left">1 文字ずつ消える</td>
+</tr>
+<tr>
+<td style="text-align:left">欄の外をクリックしてから E</td>
+<td style="text-align:left">画面が閉じる（欄の編集が終わっているので E はバニラのキーに戻る）</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="section-3">3. 自動の試験との分担</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:left" scope="col">範囲</th>
+<th style="text-align:left" scope="col">確かめる所</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">品物の枠と頁の枠の位置・押下の当たり・押下の振り分け・ゴーストの的・除外領域・ゴーストを落とした時の頁とサーバーへの知らせ・ポインターの下の品物の問い</td>
+<td style="text-align:left"><code>mod/src/test</code> の <code>SampleContainerScreenTest</code>・<code>WebScreenJeiHandlersTest</code>（JUnit。Minecraft の品物の登録表は使えないので、品物は資源の名前で渡す）</td>
+</tr>
+<tr>
+<td style="text-align:left">品物の解決（<code>ItemStack</code> ⇔ <code>minecraft:…</code>）・JEI の実物のドラッグ・Shift＋クリック・IME の変換</td>
+<td style="text-align:left">この手順（ゲームの中）</td>
+</tr>
+</tbody>
+</table></div>
+<p>窓へ <code>PostMessage</code> で入力を送る道具では Shift の状態が GLFW に届かず、素のインベントリでも Shift＋クリックが普通のクリックになります。Shift＋クリックは人の手で確かめてください。</p>
+</article>
+</main>
+<footer><a href="#top">↑ 先頭に戻る</a></footer>
+</body>
+</html>

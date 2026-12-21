@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Client-Driven UI &amp; Hybrid Execution Model · EnderFrameLib</title>
+<link rel="stylesheet" href="reader.css" />
+</head>
+<body id="top">
+<header><strong>EnderFrameLib</strong> / Docs</header>
+<main>
+<nav aria-label="Contents"><details open=""><summary>Contents</summary>
+<a href="#section-1">Client-driven screens &amp; HUDs</a>
+<a href="#section-2">Client scheduler</a>
+<a href="#section-3">Server-sent HTML: ownership model &amp; mutation sync</a>
+</details></nav>
+<article>
+<h1>Client-Driven UI &amp; Hybrid Execution Model</h1>
+<p class="intro">Decide which side owns each document and how to handle clicks and server updates.</p>
+<p>EnderFrameLib 1.0+ supports a <strong>hybrid execution model</strong> where documents can be opened
+and mutated entirely on the client side without network communication, while seamlessly
+interoperating with server-driven sessions.</p>
+<h2 id="section-1">Client-driven screens &amp; HUDs</h2>
+<pre><code class="language-java">import com.nishiyu.enderframelib.api.ClientSession;
+import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
+import com.nishiyu.enderframelib.api.Ui;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+
+// Open a client-only screen; the session gives the live Document and its timers
+ClientSession session = EnderFrameClientAPI.get().open(Ui.html(&quot;&quot;&quot;
+    &lt;div id=&quot;container&quot;&gt;
+      &lt;h1 id=&quot;title&quot;&gt;Client Panel&lt;/h1&gt;
+      &lt;button id=&quot;actionBtn&quot;&gt;Click&lt;/button&gt;
+    &lt;/div&gt;
+    &quot;&quot;&quot;).size(400, 300).session(&quot;mymod:client_menu&quot;));
+Document doc = session.document();
+
+// Mutate the live DOM directly via standard DOM API
+Element title = doc.getElementById(&quot;title&quot;);
+title.setTextContent(&quot;Updated by Client!&quot;);
+
+// Client listeners run first; calling preventDefault() prevents server transfer
+Element btn = doc.getElementById(&quot;actionBtn&quot;);
+btn.addEventListener(&quot;click&quot;, evt -&gt; {
+    System.out.println(&quot;Handled on client!&quot;);
+    evt.preventDefault(); // Do not transfer to server even if onclick=&quot;server:...&quot; or data-forward is present
+});
+</code></pre>
+<h2 id="section-2">Client scheduler</h2>
+<p>Client-driven documents can schedule rendering and game-tick tasks. All tasks are
+automatically cancelled when the document session is closed.</p>
+<pre><code class="language-java">// Run on the next render frame (equivalent to requestAnimationFrame)
+int frameTaskId = session.requestAnimationFrame(timestamp -&gt; {
+    // High-frequency animation or rendering update
+});
+
+// Run after a delay in milliseconds, measured in client ticks
+int timerId = session.setTimeout(() -&gt; {
+    doc.getElementById(&quot;title&quot;).setTextContent(&quot;Delayed update&quot;);
+}, 1000);
+
+// setInterval works the same way; session.cancel(handle) cancels any of the three.
+</code></pre>
+<h2 id="section-3">Server-sent HTML: ownership model &amp; mutation sync</h2>
+<p>This applies to documents sent from the server as HTML (<code>Ui.html</code>, <code>Ui.datapack</code>, <code>hud</code>, <code>WebSessionHandle</code>). Headless-state UIs in <a href="headless-state.html">headless-state.html</a> are client-owned templates and need none of it.</p>
+<ul>
+<li><strong>Single DOM</strong>: Both client scripts and server packets operate on the single live DOM tree; there are no template/virtual copies and no diff engine.</li>
+<li><strong>Subtree Ownership</strong>: Every subtree is either server-owned or client-owned. Declare it with <code>data-owner=&quot;server|client&quot;</code> (inherited by descendants); without it the document default applies — <strong>server-owned</strong> for a document synced from the server, <strong>client-owned</strong> for one opened on the client only (<code>EnderFrameClientAPI.open</code> / <code>hud</code> / <code>loadLocalHtml</code>).
+<ul>
+<li>Client code <em>can</em> write into a server-owned subtree, but the next server mutation (or a full re-sync) wins and overwrites it.</li>
+<li>Server mutation records aimed at a client-owned subtree are dropped, and a re-sync keeps client-owned islands (moved to the same <code>id</code> in the new tree; they vanish only if the server removed their host).</li>
+<li>A client-opened document that the server also patches must mark those subtrees <code>data-owner=&quot;server&quot;</code>.</li>
+</ul>
+</li>
+<li><strong>Server Sync</strong> (also behind <code>/enderframe patch</code>): <code>WebSession.patchText / patchAttribute / patchStyle / patchClass / patchInnerHtml</code> generate fine-grained <code>DomMutationRecord</code> packets that apply directly to target nodes without tree-wide diffing.</li>
+<li><strong>Declared event forwarding</strong>: An element forwards events to the server with <code>data-forward=&quot;&lt;event&gt;[:&lt;payload&gt;] …&quot;</code> and <code>data-forward-action=&quot;&lt;name[:arg]&gt;&quot;</code> (payload: <code>value</code>, <code>key</code>, <code>point</code>, <code>target</code>, <code>none</code>). Client listeners run first; the event is sent only if nothing called <code>preventDefault()</code> and it reached the declaring element. <code>onclick=&quot;server:name&quot;</code> is sugar for the same declaration, and inputs/textareas/selects inside server-owned subtrees implicitly forward <code>input</code>/<code>change</code> values for write-back.</li>
+<li><strong>List Reuse</strong>: <code>data-for</code> reuses existing node instances by key (<code>data-row-key</code> or index) to preserve node identity and internal state.</li>
+</ul>
+<p>See also <a href="https://github.com/nishiyu24/EnderFrameLib/blob/dev/docs/ARCHITECTURE.html">ARCHITECTURE.html</a> for the internal synchronization design.</p>
+</article>
+</main>
+<footer><a href="#top">↑ Back to top</a></footer>
+</body>
+</html>

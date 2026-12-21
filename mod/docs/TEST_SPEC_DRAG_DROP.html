@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EnderFrameLib ドラッグ＆ドロップ テスト仕様書 · EnderFrameLib</title>
+<link rel="stylesheet" href="reader.css" />
+</head>
+<body id="top">
+<header><strong>EnderFrameLib</strong> / ドキュメント</header>
+<main>
+<nav aria-label="目次"><details open=""><summary>目次</summary>
+<a href="#section-1">1. 前提</a>
+<a href="#section-2">2. 頁の操作</a>
+<a href="#section-3">3. 手順</a>
+<a href="#section-4">4. 自動のテスト</a>
+<a href="#section-5">5. 制約</a>
+</details></nav>
+<article>
+<h1>EnderFrameLib ドラッグ＆ドロップ テスト仕様書</h1>
+<p class="intro">画面上とワールド内の両方で、ドラッグ元とドロップ先の動作を確認します。</p>
+<p>画面・ディスプレイブロック・フローティング画面の上で、HTML のドラッグ＆ドロップ（<code>draggable</code>・<code>dragstart</code>〜<code>drop</code>・<code>DataTransfer</code>）が効くかを人の手で確かめるための手順です。試験には、ブロックを並べてカメを動かす小さな見本（試験用サイト <code>enderframelib:blocks_test</code>）を使います。</p>
+<hr />
+<h2 id="section-1">1. 前提</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:left" scope="col">項目</th>
+<th style="text-align:left" scope="col">内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">起動</td>
+<td style="text-align:left">開発の起動だけ: <code>.\gradlew.bat runClient</code>（<code>mod/</code> で）（<code>runServer</code>・<code>runGameTestServer</code> も同じ）。配布の JAR には入りません</td>
+</tr>
+<tr>
+<td style="text-align:left">試験用サイト</td>
+<td style="text-align:left"><code>enderframelib:blocks_test</code>。頁はエンジンの見本 <code>core/demo/resources/blocks/blocks.html</code> をビルドが写したもの（手で写さない）。ブロックの動き（写す・並べる・消す・実行）は見本と同じ Java（<code>BlocksApp</code>）が受け持ち、頁の <code>&lt;body data-block-editor&gt;</code> の印で MOD のクライアントの文書につながる（<code>mod/src/devTest</code> の <code>BlocksTestSite</code>）</td>
+</tr>
+<tr>
+<td style="text-align:left">設計の大きさ</td>
+<td style="text-align:left">1000 × 600（CSS px）</td>
+</tr>
+<tr>
+<td style="text-align:left">権限</td>
+<td style="text-align:left">制御棒は OP 2 以上。シングルならチートを ON にする</td>
+</tr>
+<tr>
+<td style="text-align:left">ゲームモード</td>
+<td style="text-align:left">世界の面（ディスプレイブロック・フローティング画面）を試すときは<strong>アドベンチャー</strong>（<code>/gamemode adventure</code>）。クリエイティブでは左クリックがブロックを壊します</td>
+</tr>
+</tbody>
+</table></div>
+<p>制御棒の使い方（サイトの一覧・面の大きさ・向き）は <a href="COMMAND_GUIDE.html">COMMAND_GUIDE.html</a> を見てください。</p>
+<hr />
+<h2 id="section-2">2. 頁の操作</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:left" scope="col">操作</th>
+<th style="text-align:left" scope="col">期待する結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">左のパレットのブロックを中央の「スクリプト」へドラッグする</td>
+<td style="text-align:left">パレットのブロックは残り、写しがスクリプトの末尾（落とした位置のブロックの前）に入る</td>
+</tr>
+<tr>
+<td style="text-align:left">スクリプトのブロックをスクリプトの別のブロックの上へドラッグする</td>
+<td style="text-align:left">そのブロックの前へ並べ替わる</td>
+</tr>
+<tr>
+<td style="text-align:left">スクリプトのブロックをパレットへドラッグする</td>
+<td style="text-align:left">スクリプトから消える</td>
+</tr>
+<tr>
+<td style="text-align:left">スクリプトのブロックを頁の外へドラッグして離す</td>
+<td style="text-align:left">消えずに元の位置に残る</td>
+</tr>
+<tr>
+<td style="text-align:left">「実行」を押す</td>
+<td style="text-align:left">右のステージでカメがスクリプトのとおりに線を引く。「ペンの色を変える」で線の色が変わる</td>
+</tr>
+<tr>
+<td style="text-align:left">「ステージを消す」「スクリプトを消す」</td>
+<td style="text-align:left">それぞれ空になる</td>
+</tr>
+<tr>
+<td style="text-align:left">「書き出す」</td>
+<td style="text-align:left">スクリプトを文字にしてログに出す</td>
+</tr>
+<tr>
+<td style="text-align:left">パソコンのファイル（テキスト）を窓へドロップする</td>
+<td style="text-align:left">1 行ごとにブロックとして読み込む（画面で開いたときだけ。下の 3.1）</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="section-3">3. 手順</h2>
+<h3>3.1 自分の画面で開く（制御棒の「自分」）</h3>
+<ol>
+<li>制御棒を手に持ち、何も無い方向（空中）を右クリックする。</li>
+<li>メニューの「自分」のタブを選び、「画面で開く（操作できる）」のまま、サイトの一覧から <code>enderframelib:blocks_test</code> を選ぶ。</li>
+<li>メニューが閉じ、見本が画面として開く。2 の操作をマウスで確かめる。Esc で閉じる。</li>
+<li>ファイルのドロップ: OS のファイルの窓からテキストのファイルを Minecraft の窓へドロップし、ブロックが読み込まれることを確かめる。</li>
+</ol>
+<p><strong>期待:</strong> 2 の表のとおり。</p>
+<h3>3.2 自分の HUD に出す（制御棒の「自分」）</h3>
+<ol>
+<li>3.1 の 1〜2 で「HUD に出す」を選んでからサイトを選ぶ。</li>
+<li>見本が操作しない重ね表示として出る。メニューを閉じても残る。</li>
+<li>もう一度制御棒を空中で使い、「自分」のタブで「HUD を消す」を押すと消える。</li>
+</ol>
+<p><strong>期待:</strong> HUD はマウスの操作を受けない（ドラッグはできない）。消すまで出続ける。</p>
+<h3>3.3 ディスプレイブロックの面</h3>
+<ol>
+<li>ディスプレイブロックを横 5 × 縦 3 に並べる（例: <code>/fill -2 -60 -6 2 -58 -6 enderframelib:display_block</code>）。</li>
+<li>制御棒で面を右クリックし、メニューで <code>enderframelib:blocks_test</code> を選ぶ（面の大きさは並べたブロックに合わせる）。</li>
+<li><code>/gamemode adventure</code> にして、照準を合わせて押したまま視線を動かし、2 の操作を確かめる（左右どちらのクリックでも押す）。</li>
+</ol>
+<p><strong>期待:</strong> 2 の表のとおり（ファイルのドロップを除く）。</p>
+<h3>3.4 フローティング画面</h3>
+<ol>
+<li>制御棒を空中で使い、「フローティング」のタブで <code>enderframelib:blocks_test</code> を選ぶ。</li>
+<li>目の前に出た画面で、3.3 の 3 と同じに確かめる。</li>
+</ol>
+<p><strong>期待:</strong> 3.3 と同じ。</p>
+<hr />
+<h2 id="section-4">4. 自動のテスト</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:left" scope="col">テスト</th>
+<th style="text-align:left" scope="col">見ること</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>mod/src/test/.../devtest/BlocksTestSiteTest</code></td>
+<td style="text-align:left">頁の印で見本がつながり、写す・並べ替える・消す・実行が、画面の入力・世界の面の入力・サーバーから届いた木のそれぞれで効く</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>mod/src/test/.../client/WorldSurfaceDragDropTest</code></td>
+<td style="text-align:left">世界の面の入力（照準の押下・押したままの移動・離す）が <code>dragstart</code>〜<code>drop</code>〜<code>dragend</code> を起こす</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>mod/src/test/.../client/SessionFileDropTest</code></td>
+<td style="text-align:left">窓へ落としたファイルが頁の <code>drop</code> に <code>DataTransfer.files</code> として届く</td>
+</tr>
+<tr>
+<td style="text-align:left">GameTest <code>rodShowsASiteToYourself</code></td>
+<td style="text-align:left">開発の起動に <code>blocks_test</code> が載る。制御棒の「自分」で HUD に出す・消す・自分の画面で開く</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="section-5">5. 制約</h2>
+<ul>
+<li>試験用サイトの Java（ブロックの動き）はクライアントの文書の上で動きます。ディスプレイブロック・フローティング画面に出したときも、並べたブロックは<strong>そのクライアントの手元だけ</strong>の状態で、ほかのプレイヤーには写りません。</li>
+<li>ファイルのドロップは OS から Minecraft の窓へ入るもの（GLFW のドロップ）だけで、頁から OS へのドラッグはありません。世界の面へはファイルを落とせません。</li>
+</ul>
+</article>
+</main>
+<footer><a href="#top">↑ 先頭に戻る</a></footer>
+</body>
+</html>

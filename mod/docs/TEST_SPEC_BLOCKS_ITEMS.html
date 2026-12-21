@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EnderFrameLib ブロック＆アイテム描画テスト仕様書 · EnderFrameLib</title>
+<link rel="stylesheet" href="reader.css" />
+</head>
+<body id="top">
+<header><strong>EnderFrameLib</strong> / ドキュメント</header>
+<main>
+<nav aria-label="目次"><details open=""><summary>目次</summary>
+<a href="#section-1">1. テスト環境・前提条件</a>
+<a href="#section-2">2. テスト実行手順</a>
+<a href="#section-3">3. テスト項目一覧</a>
+<a href="#section-4">4. 判定ログ記録シート (Checklist Matrix)</a>
+</details></nav>
+<article>
+<h1>EnderFrameLib ブロック＆アイテム描画テスト仕様書</h1>
+<p class="intro">描画の見本を開き、アイテムやブロックの見え方と操作を確認します。</p>
+<p>本ドキュメントは、EnderFrameLib における「ブロックおよびアイテムの描画機能」（HTML/CSS内でのMinecraftアイテム・ブロック・流体・エンティティ描画、3Dブロックシーンコンポーネント、ならびにワールド内ブロックや手持ちアイテム表面へのWeb画面描画）の検証項目とテスト手順を定めた仕様書です。</p>
+<hr />
+<h2 id="section-1">1. テスト環境・前提条件</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">項目</th>
+<th scope="col">要件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Minecraft / NeoForge</strong></td>
+<td>1.21.1 / NeoForge 21.1.248+</td>
+</tr>
+<tr>
+<td><strong>Java バージョン</strong></td>
+<td>Java 21 (x86_64)</td>
+</tr>
+<tr>
+<td><strong>推奨クライアント解像度</strong></td>
+<td>1280 × 720 以上 (GUIスケール: 自動または2〜3)</td>
+</tr>
+<tr>
+<td><strong>テスト用サイト/リソース</strong></td>
+<td>1. ゲーム内UI: <code>enderframelib:item_block_test</code>&lt;br&gt;2. スタンドアロンサイト: <code>test-site/index.html</code></td>
+</tr>
+<tr>
+<td><strong>テスト実行権限</strong></td>
+<td>シングルプレイ (チートON) または 権限レベル 2 (OP)</td>
+</tr>
+<tr>
+<td><strong>連携MOD (任意)</strong></td>
+<td>JEI (Just Enough Items) / REI (Roughly Enough Items) / EMI (レシピ連携検証時)</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="section-2">2. テスト実行手順</h2>
+<h3>手順 A: ゲーム内GUIとしてテストスイートを開く</h3>
+<ol>
+<li><code>./gradlew runClient</code>（<code>mod/</code> で） で開発クライアントを起動、または通常プレイ環境で起動。</li>
+<li>ワールドに入り、チャット欄で以下のコマンドを実行：<pre><code class="language-mcfunction">/enderframe open @s enderframelib:item_block_test 1280 720
+</code></pre>
+</li>
+<li>画面上に「<strong>EnderFrame Block &amp; Item Lab</strong>」が表示されます。</li>
+</ol>
+<hr />
+<h3>手順 B: HUD（常時表示オーバーレイ）としてテスト</h3>
+<p>ゲームプレイ中の視界でアイテムやブロックの描画、スタック数表示、アニメーションをテストする場合：</p>
+<pre><code class="language-mcfunction">/enderframe hud set @s enderframelib:item_block_test
+</code></pre>
+<p>（解除時: <code>/enderframe hud clear @s</code>）</p>
+<hr />
+<h3>手順 C: ワールド内ブロック画面としてのテスト (<code>WebBlockRenderer</code>)</h3>
+<ol>
+<li><code>WebScreenBlockEntity</code> を実装したブロック（または対応アドオンMODのディスプレイブロック）をワールドに設置。</li>
+<li>セッションIDまたはデータパックUIとして <code>enderframelib:item_block_test</code> をバインド。</li>
+<li>プレイヤーがブロックから離れたり近づいたりして、<strong>LOD（Level of Detail）</strong> の変化、視線レイキャストによるホバー、3D音響の減衰を検証します。</li>
+</ol>
+<hr />
+<h3>手順 D: 手持ちアイテム画面としてのテスト (<code>WebItemRendererHelper</code>)</h3>
+<ol>
+<li>Web画面描画機能を持つアイテム（携帯端末、スマートタブレット等）を手に持つ。</li>
+<li>一人称視点で視線を上下に動かし、<strong>視線下向き補正 (<code>applyFirstPersonHandShift</code>)</strong> を確認。</li>
+<li>メインハンドとオフハンドの両方に持った際の <strong>Zオフセット分離</strong> を確認。</li>
+</ol>
+<hr />
+<h3>手順 E: スタンドアロンサイト（ブラウザ）で事前確認</h3>
+<pre><code class="language-bash">cd test-site
+python server.py
+# ブラウザで http://localhost:8080 を開いて動作確認
+</code></pre>
+<hr />
+<h2 id="section-3">3. テスト項目一覧</h2>
+<h3>カテゴリ 1: アイテム描画 (<code>item:</code> スキーム &amp; <code>data-item</code>) [I-01 〜 I-10]</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">テスト項目</th>
+<th scope="col">テスト手順</th>
+<th scope="col">期待される結果 (Pass基準)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>I-01</strong></td>
+<td>基本2Dアイテムの描画</td>
+<td><code>&lt;img src=&quot;item:minecraft:diamond_sword&quot;&gt;</code>, <code>golden_apple</code> 等を表示</td>
+<td>2Dアイテムスプライトが歪みなく正しくレンダリングされること</td>
+</tr>
+<tr>
+<td><strong>I-02</strong></td>
+<td>3Dブロックアイテムの描画</td>
+<td><code>&lt;img src=&quot;item:minecraft:chest&quot;&gt;</code>, <code>furnace</code>, <code>beacon</code>, <code>glass</code> 等を表示</td>
+<td>MinecraftのItemRendererにより、ブロックが固定アイソメトリック3Dモデルとして立体描画されること</td>
+</tr>
+<tr>
+<td><strong>I-03</strong></td>
+<td>スタック数バッジ表示</td>
+<td><code>item:minecraft:iron_ingot*64</code>, <code>ender_pearl*16</code>, <code>apple*1</code> を指定</td>
+<td>数量が 2 以上のとき、アイテムアイコン右下にMinecraft標準フォントでスタック数が重なって描画されること（1の場合は数値非表示）</td>
+</tr>
+<tr>
+<td><strong>I-04</strong></td>
+<td>アイコンサイズと解像度追従</td>
+<td>16px, 24px, 32px, 48px, 64px, 128px の各サイズで配置</td>
+<td>指定した幅・高さに合わせてスケールされ、スタック数バッジのフォントサイズも自動スケール追従すること</td>
+</tr>
+<tr>
+<td><strong>I-05</strong></td>
+<td>インベントリスロット内での描画</td>
+<td><code>&lt;mc-slot&gt;</code>, <code>&lt;mc-slot-grid&gt;</code>, <code>&lt;mc-inventory&gt;</code> の中にアイテムを配置</td>
+<td>スロットの中央に綺麗に収まり、スロット枠（バニラ/ダーク/真鍮テーマ）と重なり順が正常であること</td>
+</tr>
+<tr>
+<td><strong>I-06</strong></td>
+<td>アニメーションテクスチャの更新</td>
+<td><code>item:minecraft:clock</code>, <code>item:minecraft:compass</code> を配置</td>
+<td>ゲーム内時間の経過やプレイヤーの向きに応じてテクスチャがリアルタイムに更新されること</td>
+</tr>
+<tr>
+<td><strong>I-07</strong></td>
+<td>CSS Transform &amp; Hover</td>
+<td>アイテム画像に <code>:hover { transform: scale(1.2); }</code> を適用</td>
+<td>マウスホバー時にアイテムがスムーズに拡大し、他のUI要素とのZ深度の破綻がないこと</td>
+</tr>
+<tr>
+<td><strong>I-08</strong></td>
+<td>無効アイテムIDのフォールバック</td>
+<td>存在しないID <code>item:minecraft:non_existent_item_99</code> を指定</td>
+<td>ゲームがクラッシュせず、エラーログを安全に抑制し、空描画（またはフォールバック）となること</td>
+</tr>
+<tr>
+<td><strong>I-09</strong></td>
+<td>前後空白・大文字小文字の正規化</td>
+<td><code>item: minecraft:diamond </code>, <code>item:MINECRAFT:GOLD_INGOT</code> を指定</td>
+<td>トリムおよび小文字正規化が行われ、正常にアイテムが表示されること</td>
+</tr>
+<tr>
+<td><strong>I-10</strong></td>
+<td>JEI / REI / EMI レシピ連携</td>
+<td><code>data-item=&quot;minecraft:diamond&quot;</code> を付与した要素にマウスを合わせ、Rキー/Uキーを押下</td>
+<td>レシピビューワーが反応し、ダイヤモンドのレシピまたは用途画面が開くこと</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h3>カテゴリ 2: 3Dブロックシーン描画 (<code>&lt;mc-scene&gt;</code>) [S-01 〜 S-08]</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">テスト項目</th>
+<th scope="col">テスト手順</th>
+<th scope="col">期待される結果 (Pass基準)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>S-01</strong></td>
+<td>単一ブロックの配置描画</td>
+<td><code>&lt;mc-scene data-blocks=&quot;0,0,0:minecraft:furnace&quot;&gt;</code> を表示</td>
+<td>3D空間にかまどが立体レンダリングされ、テクスチャが鮮明に表示されること</td>
+</tr>
+<tr>
+<td><strong>S-02</strong></td>
+<td>複数ブロック・マルチブロック</td>
+<td><code>data-blocks=&quot;0,0,0:minecraft:bricks;0,1,0:minecraft:glass;...&quot;</code> を指定</td>
+<td>複数ブロックが指定座標通りに組み合わさって正しくレンダリングされること</td>
+</tr>
+<tr>
+<td><strong>S-03</strong></td>
+<td>マウス左ボタンドラッグによる回転</td>
+<td><code>&lt;mc-scene&gt;</code> 内をマウス左クリックしたままドラッグ</td>
+<td>ピッチ（上下）およびヨー（左右）方向にブロック構造がスムーズに3D回転すること</td>
+</tr>
+<tr>
+<td><strong>S-04</strong></td>
+<td>マウス右ボタンドラッグによるパン</td>
+<td><code>&lt;mc-scene&gt;</code> 内をマウス右クリックしたままドラッグ</td>
+<td>カメラが平行移動（パン）し、中心からずらして観察できること</td>
+</tr>
+<tr>
+<td><strong>S-05</strong></td>
+<td>マウスホイールによるズーム</td>
+<td><code>&lt;mc-scene&gt;</code> 上でマウスホイールを回転</td>
+<td>最小 0.35倍 から 最大 3.0倍 の範囲で滑らかに拡大・縮小できること</td>
+</tr>
+<tr>
+<td><strong>S-06</strong></td>
+<td>マウス中ボタンによるカメラリセット</td>
+<td>回転・ズーム・パンさせた状態で中ボタン（ホイールクリック）を押下</td>
+<td>初期カメラ位置（Pitch: 25°, Yaw: -45°, Zoom: 1.0, Pan: 0）に即座に戻ること</td>
+</tr>
+<tr>
+<td><strong>S-07</strong></td>
+<td>自動スピン回転 (<code>data-auto-rotate</code>)</td>
+<td><code>data-auto-rotate=&quot;true&quot;</code> を指定したシーンを観察</td>
+<td>ユーザーがドラッグ操作していなくても、Y軸を中心に一定速度で自動的に回転し続けること</td>
+</tr>
+<tr>
+<td><strong>S-08</strong></td>
+<td>断面スライス表示 (<code>data-slice-y</code>)</td>
+<td><code>data-slice-y=&quot;1&quot;</code> を指定（または動的に変更）</td>
+<td>指定した Y 座標より上のブロックが非表示になり、構造の内部断面を確認できること</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h3>カテゴリ 3: 流体 (<code>fluid:</code>) &amp; 3Dエンティティ・プレイヤースキン [F-01 〜 F-03, E-01 〜 E-03]</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">テスト項目</th>
+<th scope="col">テスト手順</th>
+<th scope="col">期待される結果 (Pass基準)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>F-01</strong></td>
+<td>流体描画 (<code>fluid:</code>)</td>
+<td><code>background: url(fluid:minecraft:water) 0 0 / 16px 16px repeat</code>（溶岩も同じ）の角丸の箱を配置</td>
+<td>水と溶岩の流体静止テクスチャと固有のティントカラー（水の色、溶岩の発光色）が 16 px ごとに敷き詰められ、角丸で切れること（<code>fluid:</code> の画像は 16 CSS px の 1 枚。<code>&lt;img&gt;</code> は箱へ引き伸ばす。M6f-7G-1）</td>
+</tr>
+<tr>
+<td><strong>F-02</strong></td>
+<td>流体の16pxタイリング</td>
+<td>幅・高さが16pxより大きいコンテナ（例: 64×64）に配置</td>
+<td>16pxごとに継ぎ目なくテクスチャがタイリング（反復描画）されること</td>
+</tr>
+<tr>
+<td><strong>F-03</strong></td>
+<td>角丸クリッピング</td>
+<td><code>border-radius: 8px;</code> を適用した流体ボックスを表示</td>
+<td>四隅の角丸に合わせて流体テクスチャが綺麗にクリップされること</td>
+</tr>
+<tr>
+<td><strong>E-01</strong></td>
+<td>3Dエンティティ自動回転プレビュー</td>
+<td><code>&lt;mc-entity entity=&quot;minecraft:zombie&quot;&gt;</code>, <code>entity:minecraft:allay</code> を配置</td>
+<td>3Dエンティティが枠内に適切なスケールで収まり、12秒周期でY軸自動回転すること</td>
+</tr>
+<tr>
+<td><strong>E-02</strong></td>
+<td>プレイヤースキン頭部描画</td>
+<td><code>&lt;img src=&quot;player:@self&quot;&gt;</code>, <code>player:Steve</code> を配置</td>
+<td>プレイヤーの顔テクスチャと外層帽子レイヤー（Hat Layer）の2層が立体的に合成描画されること</td>
+</tr>
+<tr>
+<td><strong>E-03</strong></td>
+<td>ステータス効果アイコン</td>
+<td><code>&lt;img src=&quot;effect:minecraft:speed&quot;&gt;</code>, <code>effect:minecraft:regeneration</code> を配置</td>
+<td>ポーション効果のスプライトアイコンが鮮明に描画されること</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h3>カテゴリ 4: ワールド内ブロック表面へのWeb画面描画 (<code>WebBlockRenderer</code>) [B-01 〜 B-06]</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">テスト項目</th>
+<th scope="col">テスト手順</th>
+<th scope="col">期待される結果 (Pass基準)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>B-01</strong></td>
+<td>水平Facing追従</td>
+<td>ブロックを北(NORTH)、南(SOUTH)、東(EAST)、西(WEST)に向けて配置</td>
+<td>画面がブロックの正面に正しく貼り付き、文字や画像が反転せずに正立表示されること</td>
+</tr>
+<tr>
+<td><strong>B-02</strong></td>
+<td>大型マルチブロック画面</td>
+<td><code>screenWidth = 3</code>, <code>screenHeight = 2</code> の画面を構成</td>
+<td>3×2ブロックの巨大スクリーン全体にUIがアスペクト比を維持して拡大描画されること</td>
+</tr>
+<tr>
+<td><strong>B-03</strong></td>
+<td>近距離描画 (距離 &lt; 16m)</td>
+<td>画面から 15m 以内に近づく</td>
+<td>アイテム (<code>renderItems</code>)、テキスト (<code>renderText</code>)、角丸 (<code>renderRounded</code>) のすべてが最高品質で描画されること</td>
+</tr>
+<tr>
+<td><strong>B-04</strong></td>
+<td>中距離描画 (16m 〜 32m)</td>
+<td>画面から 20m 離れる</td>
+<td>パフォーマンス最適化のためテキストと角丸の描画が省略され、アイテムと主要ボックスのみが描画されること</td>
+</tr>
+<tr>
+<td><strong>B-05</strong></td>
+<td>遠距離描画 &amp; LOD (32m 〜 64m+)</td>
+<td>画面から 40m、および 65m 離れる</td>
+<td>32m超でアイテムが省略されZステップが拡大（Z-fighting防止）。64m超で <code>lodColor</code> の単色プレビューに切り替わること</td>
+</tr>
+<tr>
+<td><strong>B-06</strong></td>
+<td>視線レイキャスト・ホバー</td>
+<td>クロスヘアをブロック画面上のボタンに合わせる</td>
+<td>ボタンの <code>:hover</code> スタイルが反応し、右クリックでアクションが実行されること</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h3>カテゴリ 5: 手持ちアイテム表面へのWeb画面描画 (<code>WebItemRendererHelper</code>) [H-01 〜 H-05]</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">テスト項目</th>
+<th scope="col">テスト手順</th>
+<th scope="col">期待される結果 (Pass基準)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>H-01</strong></td>
+<td>メインハンド・オフハンド画面表示</td>
+<td>アイテムを右手、または左手（オフハンド）に持つ</td>
+<td>一人称視点の手元でアイテム表面にWeb画面がクリアに描画されること</td>
+</tr>
+<tr>
+<td><strong>H-02</strong></td>
+<td>一人称視線下向き補正 (<code>HandShift</code>)</td>
+<td>一人称視点で視線を水平から真下（足元）に向けて動かす</td>
+<td>視線を下げるにつれて手持ち位置が上方向（Y+0.3f）にシフトし、画面が隠れず見やすくなること</td>
+</tr>
+<tr>
+<td><strong>H-03</strong></td>
+<td>両手持ち時のZオフセット</td>
+<td>メインハンドとオフハンドの両方に画面アイテムを持つ</td>
+<td>右手が手前（Z+0.08f）、左手が奥（Z-0.08f）にオフセットされ、左右の手が重ならず自然に配置されること</td>
+</tr>
+<tr>
+<td><strong>H-04</strong></td>
+<td>三人称視点での描画</td>
+<td>F5キーで三人称視点（後方・前方）に切り替える</td>
+<td>プレイヤーモデルの手元に小型化された画面が同期描画されること</td>
+</tr>
+<tr>
+<td><strong>H-05</strong></td>
+<td>手持ちアイテムUIのステレオ音響</td>
+<td>手持ちアイテムで動画または音声を再生する</td>
+<td>3D空間減衰ではなく、ヘッドフォン左右から等量で聞こえる2Dクリア音響（<code>is2DAudio = true</code>）となること</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="section-4">4. 判定ログ記録シート (Checklist Matrix)</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">テストID</th>
+<th scope="col">テスト概要</th>
+<th style="text-align:center" scope="col">判定 (Pass/Fail)</th>
+<th scope="col">備考・実行日時</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>I-01</strong></td>
+<td>基本2Dアイテム描画</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>I-02</strong></td>
+<td>3Dブロックアイテム描画</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>I-03</strong></td>
+<td>スタック数バッジ表示 (*64等)</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>I-04</strong></td>
+<td>サイズスケーリング (16px〜128px)</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>I-05</strong></td>
+<td>インベントリスロット内描画</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>I-06</strong></td>
+<td>時計・コンパスアニメーション</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>I-07</strong></td>
+<td>CSS Transform &amp; Hover</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>I-08</strong></td>
+<td>無効IDフォールバック安全性</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>I-09</strong></td>
+<td>トリム・大文字小文字正規化</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>I-10</strong></td>
+<td>JEI/REI/EMI レシピ連携</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>S-01</strong></td>
+<td>単一ブロックシーン描画</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>S-02</strong></td>
+<td>マルチブロックシーン描画</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>S-03</strong></td>
+<td>マウス左ドラッグ回転</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>S-04</strong></td>
+<td>マウス右ドラッグパン移動</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>S-05</strong></td>
+<td>マウスホイールズーム</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>S-06</strong></td>
+<td>中ボタンドラッグリセット</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>S-07</strong></td>
+<td>シーン自動回転 (<code>data-auto-rotate</code>)</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>S-08</strong></td>
+<td>断面スライス (<code>data-slice-y</code>)</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>F-01</strong></td>
+<td>水・溶岩流体描画 (<code>fluid:</code>)</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>F-02</strong></td>
+<td>流体16pxタイリング</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>F-03</strong></td>
+<td>流体角丸クリッピング</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>E-01</strong></td>
+<td>3Dエンティティ自動回転プレビュー</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>E-02</strong></td>
+<td>プレイヤースキン2層頭部描画</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>E-03</strong></td>
+<td>ステータス効果アイコン描画</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>B-01</strong></td>
+<td>ブロック画面Facing追従</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>B-02</strong></td>
+<td>大型マルチブロックスクリーン</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>B-03</strong></td>
+<td>近距離フル描画 (&lt;16m)</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>B-04</strong></td>
+<td>中距離描画最適化 (16m-32m)</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>B-05</strong></td>
+<td>遠距離描画 &amp; LOD (32m-64m+)</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>B-06</strong></td>
+<td>視線レイキャスト・ホバー</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>H-01</strong></td>
+<td>手持ちアイテム画面描画</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>H-02</strong></td>
+<td>一人称視線下向き補正 (<code>HandShift</code>)</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>H-03</strong></td>
+<td>両手持ちZオフセット分離</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>H-04</strong></td>
+<td>三人称視点手持ち描画</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>H-05</strong></td>
+<td>手持ち2Dステレオ音響</td>
+<td style="text-align:center">[ ]</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+</article>
+</main>
+<footer><a href="#top">↑ 先頭に戻る</a></footer>
+</body>
+</html>
