@@ -26,9 +26,9 @@
 <p>各項目に<strong>起動</strong>（配布 = 配布の JAR、開発 = 開発の起動）を書いています。開発の起動にしかない見本（<code>/efdev</code>・<code>/efdevc</code>）で確かめた結果は、配布 JAR の結果と分けて記録します。</p>
 <hr />
 <h2 id="section-1">1. 準備</h2>
-<p>Windows の Git Bash でリポジトリ直下から実行します。ここでは検査済みの <code>2.0.0-rc.7</code> を使います。別の候補を検査するときは <code>version</code> を変えてください。</p>
+<p>Windows の Git Bash でリポジトリ直下から実行します。ここでは検査済みの <code>2.0.0-rc.8</code> を使います。別の候補を検査するときは <code>version</code> を変えてください。</p>
 <blockquote><p>通常の <code>publishForMod</code> は版が異なります。候補の <code>manifest.tsv</code> と <code>repo/</code> がそろっていることを確認し、開発と配布で同じ版を指定してください。</p></blockquote>
-<pre><code class="language-bash">version=2.0.0-rc.7
+<pre><code class="language-bash">version=2.0.0-rc.8
 repo="$(pwd -W)/build/candidates/$version/repo"
 EFL_BULIX_CANDIDATE="$version" bash scripts/mod-standalone.sh
 </code></pre>
