@@ -1,8 +1,7 @@
 package com.nishiyu.enderframelib.client.media;
 
-import io.github.bulixengine.core.net.SafeHttpClient;
+import io.github.bulixengine.host.HttpFetcher;
 
-import io.github.bulixengine.core.kernel.Clock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -20,6 +19,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
 
 /**
  * YouTube 再生用 yt-dlp 実行ファイルの自動配置。
@@ -102,14 +102,24 @@ public final class YtDlpProvisioner {
      * 設定で許可されていれば yt-dlp を用意し、実行可能なファイルを返す。
      * 取得に失敗した場合は {@code null}（60 秒間は同じパスへの再試行を抑止する）。
      */
-    public static File ensureAvailable(File gameDirectory, SafeHttpClient client, BooleanSupplier enabled) {
-        return ensureAvailable(gameDirectory, (target, asset) -> installOfficial(client, target, asset), enabled);
+    public static File ensureAvailable(File gameDirectory, HttpFetcher client, BooleanSupplier enabled) {
+        return ensureAvailable(gameDirectory, client, enabled, System::currentTimeMillis);
+    }
+
+    /** {@link #ensureAvailable(File, HttpFetcher, BooleanSupplier)} の、再試行の抑止を時計 {@code nowMs}（壁時計の ms）で測る版（試験が時刻を進める）。 */
+    static File ensureAvailable(File gameDirectory, HttpFetcher client, BooleanSupplier enabled, LongSupplier nowMs) {
+        return ensureAvailable(gameDirectory, (target, asset) -> installOfficial(client, target, asset), enabled, nowMs);
+    }
+
+    static File ensureAvailable(File gameDirectory, Installer installer, BooleanSupplier enabled) {
+        return ensureAvailable(gameDirectory, installer, enabled, System::currentTimeMillis);
     }
 
     /**
      * @param enabled 設定で許可されているか（呼ぶたびに読む。外部メディアの許可と yt-dlp の同意ゲートの両方を含める）
+     * @param nowMs   失敗の後の再試行の抑止（60 秒）を測る時計（M6f-7G-4: 以前はエンジンの内部の時計を読んだ）
      */
-    static File ensureAvailable(File gameDirectory, Installer installer, BooleanSupplier enabled) {
+    static File ensureAvailable(File gameDirectory, Installer installer, BooleanSupplier enabled, LongSupplier nowMs) {
         if (gameDirectory == null || installer == null || enabled == null) return null;
         if (!enabled.getAsBoolean()) return null;
 
@@ -127,7 +137,7 @@ public final class YtDlpProvisioner {
                 return target.toFile();
             }
 
-            long now = Clock.SYSTEM.millis();
+            long now = nowMs.getAsLong();
             if (target.equals(lastFailureTarget) && now - lastFailureAt < RETRY_COOLDOWN_MS) {
                 return null;
             }
@@ -151,7 +161,7 @@ public final class YtDlpProvisioner {
         }
     }
 
-    private static void installOfficial(SafeHttpClient client, Path target, Asset asset) throws IOException {
+    private static void installOfficial(HttpFetcher client, Path target, Asset asset) throws IOException {
         install(client, target, asset.assetName(), RELEASE_BASE + asset.assetName(),
                 CHECKSUMS_URL, DOWNLOAD_HOSTS);
     }
@@ -160,7 +170,7 @@ public final class YtDlpProvisioner {
      * 公式リリースの資産とチェックサムを取得し、検証してから {@code target} へ置く。
      * テストから差し替えられるよう、URL と信頼ホストを引数にしている。
      */
-    static void install(SafeHttpClient client, Path target, String assetName, String assetUrl, String checksumsUrl,
+    static void install(HttpFetcher client, Path target, String assetName, String assetUrl, String checksumsUrl,
                         Set<String> trustedHosts) throws IOException {
         Path absoluteTarget = target.toAbsolutePath().normalize();
         Path parent = absoluteTarget.getParent();

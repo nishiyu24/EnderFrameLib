@@ -1,9 +1,7 @@
 package com.nishiyu.enderframelib.client.media;
 
-import io.github.bulixengine.core.net.MediaUrls;
-import io.github.bulixengine.core.net.SafeHttpClient;
+import io.github.bulixengine.host.HttpFetcher;
 
-import io.github.bulixengine.core.kernel.Clock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,6 +21,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
 import java.util.function.Function;
 
 /**
@@ -49,7 +48,10 @@ public final class YtDlpResolver {
 
     /** 古いキャッシュを捨てる。 */
     public static void expire() {
-        long now = Clock.SYSTEM.millis();
+        expire(System.currentTimeMillis());
+    }
+
+    private static void expire(long now) {
         CACHE.entrySet().removeIf(e -> (now - e.getValue().timestamp) > SUCCESS_TTL_MS);
     }
 
@@ -79,13 +81,22 @@ public final class YtDlpResolver {
      * @return 再生用の http(s) URL。使えなければ null
      */
     public static String resolve(String youtubeUrl, Function<String, Boolean> isUrlSafe, File ytDlpDir,
-                                 SafeHttpClient client, BooleanSupplier enabled) {
+                                 HttpFetcher client, BooleanSupplier enabled) {
+        return resolve(youtubeUrl, isUrlSafe, ytDlpDir, client, enabled, System::currentTimeMillis);
+    }
+
+    /**
+     * {@link #resolve(String, Function, File, HttpFetcher, BooleanSupplier)} の、覚えた答えの寿命（成功 1 時間・失敗 60 秒）と yt-dlp の
+     * 用意の再試行の抑止を時計 {@code nowMs}（壁時計の ms）で測る版（試験が時刻を進める。M6f-7G-4: 以前はエンジンの内部の時計を読んだ）。
+     */
+    static String resolve(String youtubeUrl, Function<String, Boolean> isUrlSafe, File ytDlpDir,
+                          HttpFetcher client, BooleanSupplier enabled, LongSupplier nowMs) {
         if (!enabled.getAsBoolean()) return null;
-        expire(); // 古い答えを忘れる（以前は動画の一覧が毎ティック呼んだ。M6f-7G-3）
+        long now = nowMs.getAsLong();
+        expire(now); // 古い答えを忘れる（以前は動画の一覧が毎ティック呼んだ。M6f-7G-3）
         // 外部プロセスに渡す URL は YouTube のホストに限定する（任意 URL でのプロセス起動を防ぐ）
         if (!isYouTubeUrl(youtubeUrl) || !isUrlSafe.apply(youtubeUrl)) return null;
 
-        long now = Clock.SYSTEM.millis();
         Cached cache = CACHE.get(youtubeUrl);
         if (cache != null) {
             if (cache.resolvedUrl != null && (now - cache.timestamp < SUCCESS_TTL_MS)) return cache.resolvedUrl;
@@ -94,11 +105,11 @@ public final class YtDlpResolver {
 
         Process process = null;
         try {
-            File ytDlpFile = YtDlpProvisioner.ensureAvailable(ytDlpDir, client, enabled);
+            File ytDlpFile = YtDlpProvisioner.ensureAvailable(ytDlpDir, client, enabled, nowMs);
             if (ytDlpFile == null) {
                 LOGGER.warn("yt-dlp is enabled but could not be prepared at {}; YouTube playback is skipped",
                         YtDlpProvisioner.binaryPath(ytDlpDir));
-                fail(youtubeUrl);
+                fail(youtubeUrl, nowMs);
                 return null;
             }
 
@@ -119,7 +130,7 @@ public final class YtDlpResolver {
                 process.destroyForcibly();
                 output.cancel(true);
                 LOGGER.warn("yt-dlp process timed out while resolving YouTube URL: {}", youtubeUrl);
-                fail(youtubeUrl);
+                fail(youtubeUrl, nowMs);
                 return null;
             }
 
@@ -132,20 +143,20 @@ public final class YtDlpResolver {
             }
 
             // yt-dlp の出力も、分離器へ渡す前に HTTP(S) の絶対 URL であることだけ確認する。
-            // 実際の取得時の SSRF・許可ドメイン検査は範囲取得の SafeHttpClient が行う。
-            if (rawUrl != null && MediaUrls.isSupportedExternalVideoUrl(rawUrl)) {
-                CACHE.put(youtubeUrl, new Cached(rawUrl, Clock.SYSTEM.millis()));
+            // 実際の取得時の SSRF・許可ドメイン検査は範囲取得の取得の口（MediaHttp）が行う。
+            if (rawUrl != null && isHttpUrl(rawUrl)) {
+                CACHE.put(youtubeUrl, new Cached(rawUrl, nowMs.getAsLong()));
                 return rawUrl;
             }
             LOGGER.warn("yt-dlp gave no stream URL for {}: {}", youtubeUrl, lastOther[0]);
-            fail(youtubeUrl);
+            fail(youtubeUrl, nowMs);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             LOGGER.warn("Interrupted while running yt-dlp: {}", e.getMessage());
-            fail(youtubeUrl);
+            fail(youtubeUrl, nowMs);
         } catch (Exception e) {
             LOGGER.warn("Exception running yt-dlp: {}", e.getMessage());
-            fail(youtubeUrl);
+            fail(youtubeUrl, nowMs);
         } finally {
             if (process != null && process.isAlive()) {
                 process.destroyForcibly();
@@ -154,8 +165,19 @@ public final class YtDlpResolver {
         return null;
     }
 
-    private static void fail(String url) {
-        CACHE.put(url, new Cached(null, Clock.SYSTEM.millis()));
+    private static void fail(String url, LongSupplier nowMs) {
+        CACHE.put(url, new Cached(null, nowMs.getAsLong()));
+    }
+
+    /** ホストのある {@code http(s)} の絶対 URL か（{@code file:} などを分離器へ渡さない）。 */
+    static boolean isHttpUrl(String url) {
+        try {
+            java.net.URI uri = java.net.URI.create(url);
+            String scheme = uri.getScheme();
+            return scheme != null && (scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https")) && uri.getHost() != null;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     /** yt-dlp の出力から最初の http(s) の行を取る。 */

@@ -1,9 +1,6 @@
 package com.nishiyu.enderframelib.client.boot;
 
 
-import io.github.bulixengine.core.text.font.LoadedFace;
-import io.github.bulixengine.core.text.font.SystemFonts;
-import io.github.bulixengine.core.text.model.*;
 
 
 import com.nishiyu.enderframelib.EnderFrameLib;
@@ -83,14 +80,14 @@ public class EnderFrameClientInit {
         modEventBus.addListener((RegisterClientReloadListenersEvent event) -> {
             event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
                 McFonts.clearCache();
-                LoadedFace.releaseIdle(0);
                 MinecraftHostSurface.release();
                 ClientTemplateManager.clearCache();
-                com.nishiyu.enderframelib.client.ClientViews.resourcesReloaded(); // 資源パックの画像はビューごとの画像の口が覚える（M6f-7G-1）
+                // 資源パックの画像はビューごとの画像の口が覚える（M6f-7G-1）。使っていない書体のファイルもエンジンの予算の trim で閉じる（M6f-7G-4）
+                com.nishiyu.enderframelib.client.ClientViews.resourcesReloaded();
             });
         });
         // システムの書体の一覧は最初の画面を開くときに要る。読み込み（数十〜百数十ミリ秒）を起動中に裏で済ませておく
-        SystemFonts.warmUpAsync();
+        io.github.bulixengine.host.BulixEngine.preloadSystemFonts(); // 公開の口（M6f-7G-4。以前は内部の SystemFonts を直に温めた）
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             ClientScheduler.clearAll();
             StateNbtConverter.clearReceivedKeyTables();

@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client.media;
 
-import io.github.bulixengine.core.net.HttpPolicy;
-import io.github.bulixengine.core.net.SafeHttpClient;
+import io.github.bulixengine.host.HttpFetcher;
+import io.github.bulixengine.host.NetworkPolicy;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -48,7 +48,7 @@ public class YtDlpProvisionerTest {
 
     private HttpServer server;
     private String baseUrl;
-    private final SafeHttpClient client = new SafeHttpClient(HttpPolicy.permissive());
+    private final HttpFetcher client = HttpFetcher.create(NetworkPolicy.permissive());
     private volatile boolean allowExternal;
     private volatile boolean allowYtDlp;
 

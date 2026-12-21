@@ -32,6 +32,56 @@ class YtDlpResolverTest {
         assertNull(YtDlpResolver.readFirstHttpUrl(new ByteArrayInputStream("none".getBytes(StandardCharsets.UTF_8))));
     }
 
+    /** 配布元からの取得の回数を数え、いつも失敗する取得の口（公開の HttpFetcher。M6f-7G-4）。 */
+    private static final class FailingFetcher implements io.github.bulixengine.host.HttpFetcher {
+        final java.util.concurrent.atomic.AtomicInteger trusted = new java.util.concurrent.atomic.AtomicInteger();
+
+        @Override public boolean isUrlAllowed(String url) { return true; }
+        @Override public byte[] fetchBytes(String url, long maxBytes) throws java.io.IOException { throw new java.io.IOException("offline"); }
+
+        @Override
+        public byte[] fetchBytesFromTrustedHosts(String url, long maxBytes, java.util.Set<String> hosts) throws java.io.IOException {
+            trusted.incrementAndGet();
+            throw new java.io.IOException("offline");
+        }
+
+        @Override
+        public void downloadFromTrustedHosts(String url, long maxBytes, java.util.Set<String> hosts, java.nio.file.Path target) throws java.io.IOException {
+            trusted.incrementAndGet();
+            throw new java.io.IOException("offline");
+        }
+
+        @Override
+        public void streamRange(String url, long maxBytes, String range, StreamConsumer consumer) throws java.io.IOException {
+            throw new java.io.IOException("offline");
+        }
+    }
+
+    @Test @DisplayName("失敗した答えは 60 秒覚え、時計を進めると取り直す（MOD の時計で再現できる。M6f-7G-4）")
+    void failuresAreRememberedForAMinuteOnTheInjectedClock(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
+        FailingFetcher http = new FailingFetcher();
+        java.util.concurrent.atomic.AtomicLong now = new java.util.concurrent.atomic.AtomicLong(1_000_000L);
+        String url = "https://youtu.be/clock-" + System.identityHashCode(dir);
+        java.io.File ytDlpDir = dir.toFile();
+
+        // 許可の問いの回数: 解く側が 1 回、yt-dlp の用意へ進むと用意する側がさらに 2 回読む（覚えた答えで返せば用意へ進まない）
+        java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.function.BooleanSupplier enabled = () -> { asked.incrementAndGet(); return true; };
+
+        assertNull(YtDlpResolver.resolve(url, u -> true, ytDlpDir, http, enabled, now::get));
+        assertEquals(1, http.trusted.get(), "初回は yt-dlp を用意しに行く");
+        assertEquals(3, asked.get());
+
+        now.addAndGet(30_000L);
+        assertNull(YtDlpResolver.resolve(url, u -> true, ytDlpDir, http, enabled, now::get));
+        assertEquals(1, http.trusted.get(), "60 秒の間は失敗を覚えていて取りに行かない");
+        assertEquals(4, asked.get(), "覚えた失敗で答え、用意へ進まない（解く側の時計で測る）");
+
+        now.addAndGet(31_000L);
+        assertNull(YtDlpResolver.resolve(url, u -> true, ytDlpDir, http, enabled, now::get));
+        assertEquals(2, http.trusted.get(), "60 秒を過ぎたら取り直す（用意の再試行の抑止も同じ時計で過ぎる）");
+    }
+
     @Test @DisplayName("無効・YouTube 以外・安全でない URL では yt-dlp を起動しない")
     void resolverGuards() {
         assertNull(YtDlpResolver.resolve("https://e.test/x", u -> true, new java.io.File("."), null, () -> true));

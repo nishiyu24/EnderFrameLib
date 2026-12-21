@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.client.media;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import io.github.bulixengine.core.media.UnsupportedVideoException;
+import io.github.bulixengine.platform.media.UnsupportedVideoException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -12,8 +12,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * MOD の動画の復号の口 {@link OsVideoDecoder}: 入れ物の形式が分からないファイルは、OS のデコーダを呼ぶ前に {@link UnsupportedVideoException}
- * （取得の失敗と分けた「再生できない」）で断る（どの OS でも同じ）。M6f-1 の台帳で動画の復号の型
- * （{@code core.media.*}・{@code core.media.os.OsVideoSource}）は platform の契約へ移す（M6f-7）ので、そのときこの試験で移した口を確かめる。
+ * （取得の失敗と分けた「再生できない」）で断る（どの OS でも同じ）。M6f-7G-4 で OS のデコーダは公開の作り手
+ * {@code OfficialDecoders#osVideo}、例外は公開の {@code platform.media.UnsupportedVideoException} へ移した（内部の型を名指さない）。
  */
 class OsVideoDecoderTest {
 

@@ -1,21 +1,20 @@
 package com.nishiyu.enderframelib.client.media;
 
-import io.github.bulixengine.core.net.HttpPolicy;
+import io.github.bulixengine.host.HttpFetcher;
+import io.github.bulixengine.host.NetworkPolicy;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.InetAddress;
-import java.nio.file.Path;
 import java.util.Set;
 
 /**
- * 外部メディア取得の入口。実体は core の {@link io.github.bulixengine.core.net.SafeHttpClient}
- * （SSRF 対策・リダイレクト検査・DNS 固定接続）で、ここは {@link MediaSettings} の設定値を
- * {@link HttpPolicy} として注入するだけ。画像・SVG・動画の範囲取得・yt-dlp 取得が同じ検査を通る。
+ * 外部メディア取得の入口。実体はエンジンの公開の取得の口 {@link HttpFetcher}（SSRF 対策・転送の 1 段ごとの確かめ・DNS を引き直さない接続。
+ * M6f-7G-4 で内部の {@code SafeHttpClient} から移した）で、ここは {@link MediaSettings} の設定値を {@link NetworkPolicy} として渡すだけ。
+ * 画像・SVG・動画の範囲取得・yt-dlp 取得が同じ検査を通る。
  */
 final class MediaHttp {
 
-    private static final HttpPolicy POLICY = new HttpPolicy() {
+    /** MOD の通信の規則（設定を取得のたびに読む）: 外部メディアの許可・私設網の遮断・許可ドメイン（API と設定。どちらも空なら全て許す）。 */
+    private static final NetworkPolicy POLICY = new NetworkPolicy() {
         @Override public boolean allowExternal() { return MediaSettings.allowExternalMedia; }
         @Override public boolean blockPrivate() { return MediaSettings.blockPrivateNetworkAccess; }
 
@@ -24,22 +23,21 @@ final class MediaHttp {
             Set<String> configRules = MediaSettings.CONFIG_ALLOWED_DOMAINS;
             boolean any = !MediaSettings.ALLOWED_DOMAINS.isEmpty() || !configRules.isEmpty();
             for (String rule : MediaSettings.ALLOWED_DOMAINS) {
-                if (io.github.bulixengine.core.net.SafeHttpClient.matchesDomainRule(rule, host)) return true;
+                if (NetworkPolicy.matchesDomain(rule, host)) return true;
             }
             for (String rule : configRules) {
-                if (io.github.bulixengine.core.net.SafeHttpClient.matchesDomainRule(rule, host)) return true;
+                if (NetworkPolicy.matchesDomain(rule, host)) return true;
             }
             return !any;
         }
     };
 
-    private static final io.github.bulixengine.core.net.SafeHttpClient CLIENT =
-            new io.github.bulixengine.core.net.SafeHttpClient(POLICY);
+    private static final HttpFetcher CLIENT = HttpFetcher.create(POLICY);
 
     private MediaHttp() {}
 
-    /** 動画の範囲取得・yt-dlp 取得など、core のクラスへ渡す共有クライアント（設定値は呼び出しごとに読む）。 */
-    static io.github.bulixengine.core.net.SafeHttpClient shared() {
+    /** 動画の範囲取得・yt-dlp 取得などへ渡す共有の取得の口（設定値は呼び出しごとに読む）。 */
+    static HttpFetcher shared() {
         return CLIENT;
     }
 
@@ -51,32 +49,9 @@ final class MediaHttp {
         return CLIENT.fetchBytes(urlString, maxBytes);
     }
 
-    static byte[] fetchBytesFromTrustedHosts(String urlString, long maxBytes, Set<String> trustedHosts)
+    /** 本文をメモリに持たずに流す（動画の範囲取得。転送を解いた最終の URL は短い間覚える）。 */
+    static void streamRange(String urlString, long maxBytes, String rangeHeader, HttpFetcher.StreamConsumer consumer)
             throws IOException {
-        return CLIENT.fetchBytesFromTrustedHosts(urlString, maxBytes, trustedHosts);
-    }
-
-    static void downloadFromTrustedHosts(String urlString, long maxBytes, Set<String> trustedHosts, Path target)
-            throws IOException {
-        CLIENT.downloadFromTrustedHosts(urlString, maxBytes, trustedHosts, target);
-    }
-
-    static void streamRange(String urlString, long maxBytes, String rangeHeader, StreamConsumer consumer)
-            throws IOException {
-        CLIENT.streamRange(urlString, maxBytes, rangeHeader,
-                (head, body) -> consumer.accept(new StreamHead(head.status(), head.contentLength(),
-                        head.contentRange(), head.contentType(), head.acceptRanges()), body));
-    }
-
-    static boolean isPublicAddress(InetAddress address) {
-        return io.github.bulixengine.core.net.SafeHttpClient.isPublicAddress(address);
-    }
-
-    record StreamHead(int status, long contentLength, String contentRange,
-                      String contentType, String acceptRanges) {}
-
-    @FunctionalInterface
-    interface StreamConsumer {
-        void accept(StreamHead head, InputStream body) throws IOException;
+        CLIENT.streamRange(urlString, maxBytes, rangeHeader, consumer);
     }
 }

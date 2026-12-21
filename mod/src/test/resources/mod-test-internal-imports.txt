@@ -1,4 +1,1 @@
 # MOD の test・devTest が参照するエンジンの非公開型（ModHealthRatchetTest）。形式: ソースセット/相対パス | 非公開型の数 | 段 | 理由
-test/client/media/OsVideoDecoderTest.java | 1 | M6f-7G-4 | MOD 本体の OsVideoDecoder#open が OS のデコーダの UnsupportedVideoException を投げる（OS のデコーダの公開の作り手は 7G-4）
-test/client/media/YtDlpProvisionerTest.java | 2 | M6f-7G-4 | MOD 本体の YtDlpProvisioner#install が SafeHttpClient を受ける
-test/client/media/YtDlpResolverTest.java | 1 | M6f-7G-4 | MOD 本体の YtDlpResolver#resolve が記述子に SafeHttpClient を持つ

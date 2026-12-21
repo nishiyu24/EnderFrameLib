@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.client.media;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import io.github.bulixengine.core.net.MediaUrls;
 import io.github.bulixengine.extension.EncodedImage;
 import io.github.bulixengine.extension.HostImage;
 import io.github.bulixengine.extension.SurfaceImage;
@@ -94,7 +93,7 @@ public final class WebImages {
     }
 
     private static HostImage fetch(String url) throws Exception {
-        String direct = MediaUrls.convertToDirectLink(url);
+        String direct = directLink(url);
         if (isSvgName(url)) {
             byte[] bytes = MediaHttp.fetchBytes(direct, Math.min(MediaSettings.maxImageDownloadBytes, MAX_SVG_BYTES));
             return bytes.length == 0 ? null : new EncodedImage(bytes);
@@ -108,6 +107,16 @@ public final class WebImages {
      * ラスタの画像の中身 {@code bytes} を答えにする: Minecraft の復号器（PNG）で読めれば画素、読めなければ中身のまま（エンジンの復号器が
      * JPEG・GIF などを読む）。
      */
+    /** Google Drive の共有リンク（{@code drive.google.com/file/d/<id>/…}）を直接の取得の URL にする。それ以外はそのまま（MOD の取得の規則）。 */
+    static String directLink(String url) {
+        int at = url.indexOf("drive.google.com/file/d/");
+        if (at < 0) return url;
+        String rest = url.substring(at + "drive.google.com/file/d/".length());
+        int end = 0;
+        while (end < rest.length() && rest.charAt(end) != '/' && rest.charAt(end) != '?' && rest.charAt(end) != '#') end++;
+        return end == 0 ? url : "https://drive.google.com/uc?export=download&id=" + rest.substring(0, end);
+    }
+
     static HostImage decode(byte[] bytes) {
         try (NativeImage image = NativeImage.read(new ByteArrayInputStream(bytes))) {
             int w = image.getWidth(), h = image.getHeight();

@@ -1,9 +1,9 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.common.HostedViews;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.host.FrameSnapshot;
 import io.github.bulixengine.host.View;
+import io.github.bulixengine.host.ViewLifecycleListener;
 import io.github.bulixengine.web.Element;
 import net.minecraft.nbt.CompoundTag;
 
@@ -19,8 +19,8 @@ import java.util.function.Supplier;
  *
  * <p>DOM・スタイル・レイアウト・スクロール・フォーカス・入力・描画は公開の {@link View}（{@link #view()}。PUBLIC_API_DESIGN の M6f-7C）が持つ。
  * ここは Minecraft 側にしかないもの（論理の側の直列の列、サーバー同期、HUD、キャンバス、リアクティブ状態、テンプレート変数の記録）を足す。
- * 公開の口がまだ無いもの（束縛・インラインの動作名・宣言した転送・書体・画像・ホストが描く中身・計測器）は 7D の橋
- * {@link HostedViews} のフックで渡す。</p>
+ * 文書を結ぶ・外す知らせは公開の寿命の知らせ（{@link ViewLifecycleListener#onDocumentAttached}・{@code #onDocumentDetached}。
+ * M6f-7G-4 で内部の橋 {@code HostedViews} から移した）で受ける。</p>
  *
  * <p>論理の側（DOM・タイマー・入力の振り分け・組み立て）は全て {@link #post} の列の上で動く（決定 CE。共有の実行器の上でセッションごとに
  * 1 つずつ）。描画の側（Minecraft の描画スレッド）は確定したフレーム（{@link #frame}）と、ビューの描画（{@code render}・{@code texture}）だけを
@@ -82,7 +82,7 @@ public final class SessionContext {
         this.input = new SessionInput(this);
         this.view = ClientViews.create(DEFAULT_W, DEFAULT_H, 1f,
                 b -> {
-                    b.extension(HostedViews.extension(new Hooks()));
+                    b.lifecycleListener(new DocumentHooks()); // 最初の文書（最初のスクリプトの前）から結ぶ（M6f-7G-4）
                     // 動画の音はセッションが最後に描かれた場所で OpenAL から鳴らす（M6f-7G-3。再生はエンジンの標準の <video>）
                     b.audio(() -> new com.nishiyu.enderframelib.client.media.McAudioOutput(() -> audioPlace));
                     // Minecraft だけが描く中身（場面はこのセッションの WebSceneContext から引く。M6f-7F）
@@ -319,22 +319,24 @@ public final class SessionContext {
     }
 
     // ------------------------------------------------------------------
-    // ビューのフック（7D の橋 HostedViews）→ Minecraft 側の実装
+    // 文書の寿命（公開の寿命の知らせ。論理の側）→ Minecraft 側の実装
     // ------------------------------------------------------------------
 
-    private final class Hooks implements HostedViews.Hooks {
+    private final class DocumentHooks implements ViewLifecycleListener {
         @Override
-        public void documentAttached(io.github.bulixengine.web.Document document) {
+        public void onDocumentAttached(io.github.bulixengine.web.Document document) {
             sync.attach(document);
-            if (document != null) input.attach(document);
+            input.attach(document);
             bindings.attach(document);
         }
 
-        @Override public void closed() { onClose(); }
-
+        @Override
+        public void onDocumentDetached(io.github.bulixengine.web.Document document) {
+            onClose();
+        }
     }
 
-    /** ビューが文書の状態を全て捨てた: Minecraft 側の状態も捨てる。 */
+    /** ビューが文書を外した（文書の状態は全て捨てた。次の文書の前とビューを閉じるとき）: Minecraft 側の状態も捨てる。 */
     private void onClose() {
         boolean hadHudState = hudConfig != null || trackerEntry != null;
 

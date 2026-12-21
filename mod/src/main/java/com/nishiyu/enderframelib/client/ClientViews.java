@@ -100,11 +100,15 @@ public final class ClientViews {
      */
     public static void resourcesReloaded() {
         java.util.List<com.nishiyu.enderframelib.client.media.McImages> open;
+        BulixEngine e;
         synchronized (LOCK) {
             LIVE.keySet().removeIf(View::isClosed);
             open = java.util.List.copyOf(LIVE.values());
+            e = engine;
         }
         for (var images : open) images.resourcesReloaded();
+        // 保つ層と使っていない書体のファイルを返す（次に描く・使うときに作り直す。以前は内部の LoadedFace#releaseIdle を直に呼んだ。M6f-7G-4）
+        if (e != null && !e.isClosed()) e.budget().trim();
     }
 
     /** {@code <link href>}・{@code @import} の本文（MOD の資源の名前。無ければ null でエンジンの既定の解決へ回す）。 */

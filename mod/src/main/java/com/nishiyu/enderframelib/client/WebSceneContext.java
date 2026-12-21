@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.core.paint.model.*;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;

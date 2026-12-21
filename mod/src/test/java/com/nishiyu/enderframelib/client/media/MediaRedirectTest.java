@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>リダイレクト先は {@link MediaSettings#isUrlSafe} を通ってから辿られる。ここでは
  * 「リダイレクト先として現れ得る URL 表記」がすべて遮断されること、取得が検証済み IP へ
  * 直接接続する共通クライアントに一本化されていることを固定する（動画も同じクライアントの範囲取得で読む。M6i）。
- * :core の取得口（{@code SafeHttpClient}・{@code MediaUrls}）の形は :core の {@code SafeFetchSourceTest} が見る（M6a-2）。</p>
+ * :core の取得口（公開の {@code HttpFetcher}。実体の {@code SafeHttpClient}）の形は :core の {@code SafeFetchSourceTest} が見る（M6a-2・M6f-7G-4）。</p>
  */
 public class MediaRedirectTest {
 
@@ -133,7 +133,7 @@ public class MediaRedirectTest {
         // 画像と SVG は 1 つの取得（M6f-7G-1。SVG の名前なら中身のまま、ほかは復号した画素）
         String fetch = source.substring(source.indexOf("private static HostImage fetch"), source.indexOf("static HostImage decode"));
         assertTrue(fetch.contains("isSvgName(url)"), "SVG とラスタの画像を同じ取得で分ける");
-        assertEquals(2, fetch.split("MediaHttp.fetchBytes", -1).length - 1, "画像も SVG も MediaHttp（SafeHttpClient）経由で取得すること");
+        assertEquals(2, fetch.split("MediaHttp.fetchBytes", -1).length - 1, "画像も SVG も MediaHttp（公開の取得の口 HttpFetcher）経由で取得すること");
         assertFalse(source.contains("openConnection"), "画像・SVG の取得に openConnection を使わないこと");
     }
 
