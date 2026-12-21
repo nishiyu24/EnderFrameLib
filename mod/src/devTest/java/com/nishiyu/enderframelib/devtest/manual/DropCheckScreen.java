@@ -12,8 +12,8 @@ import net.minecraft.resources.ResourceLocation;
  */
 public class DropCheckScreen extends AbstractEnderScreen {
     public static final ResourceLocation PAGE = ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "devtest/drop_check.html");
-    public static final int WIDTH = 640;
-    public static final int HEIGHT = 360;
+    public static final int WIDTH = 520;
+    public static final int HEIGHT = 290;
 
     private int drops;
 

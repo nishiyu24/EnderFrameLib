@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ManualSamplesScreenTest {
     private static final String CANVAS = "devtest_canvas_test";
     private static final String DROP = "devtest_drop_test";
-    /** GUI の座標の画面の大きさ（頁 640×360 を 1 以外の倍率で描く）。 */
+    /** GUI の座標の画面の大きさ（頁 520×290 を 1 以外の倍率で描く）。 */
     private static final int SCREEN_W = 533, SCREEN_H = 300;
 
     @AfterEach
@@ -118,6 +118,9 @@ class ManualSamplesScreenTest {
         click(screen, s, center(screen, s, "#back"));
         assertNotNull(SessionTesting.read(s, () -> s.dom().querySelector("#board")), "戻した文書に canvas が無い");
         assertEquals(0xFFFFFFFF, canvasPixel(s, 80, 55), "文書を替えて戻した canvas に前の絵が残る");
+
+        click(screen, s, center(screen, s, "#draw"));
+        assertEquals("描いた回数: 2", text(s, "#count"), "文書を替えて戻した後の 1 回の押下で動作が重なって走る");
     }
 
     @Test

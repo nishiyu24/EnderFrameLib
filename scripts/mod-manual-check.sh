@@ -15,7 +15,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${1:?作業場所（EFL_MOD_WORK と同じ）を渡す}"
 WORLD="${2:-New World}"
-WORK="$(cd "$WORK" && pwd)"
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) WORK="$(cd "$WORK" && pwd -W)" ;; # D:/… の形（gradlew.bat に渡す --args の中の @ファイルは変換されない）
+  *) WORK="$(cd "$WORK" && pwd)" ;;
+esac
 [ -f "$WORK/mod-candidate.tsv" ] || { echo "[mod-manual] $WORK/mod-candidate.tsv が無い（先に EFL_BULIX_CANDIDATE を付けて mod-standalone.sh を回す）"; exit 2; }
 VERSION="$(head -1 "$WORK/mod-candidate.tsv" | sed -n 's/.*エンジン候補 \([^。]*\)。.*/\1/p')"
 [ -n "$VERSION" ] || { echo "[mod-manual] mod-candidate.tsv から候補の版を読めない"; exit 2; }

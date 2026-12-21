@@ -13,8 +13,8 @@ import net.minecraft.resources.ResourceLocation;
 public class CanvasCheckScreen extends AbstractEnderScreen {
     public static final ResourceLocation PAGE = ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "devtest/canvas_check.html");
     public static final ResourceLocation OTHER = ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "devtest/canvas_other.html");
-    public static final int WIDTH = 640;
-    public static final int HEIGHT = 360;
+    public static final int WIDTH = 520;
+    public static final int HEIGHT = 290;
     /** 描く canvas の id。 */
     static final String BOARD = "board";
 
@@ -43,14 +43,14 @@ public class CanvasCheckScreen extends AbstractEnderScreen {
         draws++;
         int accent = (draws % 2 == 1) ? 0xFF4A90D9 : 0xFFD9534F;
         getCanvas(BOARD).clear()
-                .fillRoundedRect(10, 10, 140, 90, 12, accent)
+                .fillRoundedRect(10, 10, 140, 80, 12, accent)
                 .drawLine(170, 20, 300, 90, 4, 0xFF2E7D32)
-                .drawBezier(170, 120, 210, 40, 260, 200, 300, 120, 3, 0xFF6A1B9A)
+                .drawBezier(170, 120, 210, 70, 260, 180, 300, 120, 3, 0xFF6A1B9A)
                 .drawArrow(320, 50, 460, 50, 3, 12, 0xFF000000)
-                .drawCircle(380, 140, 40, 0, accent)
-                .drawCircle(380, 140, 50, 3, 0xFF000000)
-                .drawSparkline(new float[]{0.1f, 0.6f, 0.3f, 0.9f, 0.5f, 0.8f}, 10, 120, 140, 80, 2, 0xFFE65100, 0x40E65100)
-                .drawText("Canvas 2D #" + draws, 10, 205, 0xFF000000, 1.0f);
+                .drawCircle(390, 120, 35, 0, accent)
+                .drawCircle(390, 120, 45, 3, 0xFF000000)
+                .drawSparkline(new float[]{0.1f, 0.6f, 0.3f, 0.9f, 0.5f, 0.8f}, 10, 100, 140, 60, 2, 0xFFE65100, 0x40E65100)
+                .drawText("Canvas 2D #" + draws, 10, 175, 0xFF000000, 1.0f);
         setElementText("count", "描いた回数: " + draws);
     }
 
