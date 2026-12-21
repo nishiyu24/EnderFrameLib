@@ -70,11 +70,6 @@ public class ClientWebManager {
         for (SessionContext ctx : SESSIONS.values()) ctx.view().invalidate().fonts(); // 全ての文字を測り直し、全面を描き直す（M6f-7B の口）
     }
 
-    /** 画像の読み込みなど箱の外の資源が変わった: 全てのセッションで全体を組み直す（同じ口。字形は変わらないが固有の大きさが変わる）。 */
-    public static void recomputeAllLayouts() {
-        for (SessionContext ctx : SESSIONS.values()) ctx.view().invalidate().fonts();
-    }
-
     /**
      * 1 フレームの論理の側の合図（M4-6b。描画が始まる前に 1 回、{@code RenderFrameEvent.Pre} から呼ぶ）: 全てのセッションの論理のスレッドに
      * 次のフレームを頼む（テンプレート変数・{@code requestAnimationFrame}・溜まった変更の組み立て・確定。{@code SessionContext#tick}）。

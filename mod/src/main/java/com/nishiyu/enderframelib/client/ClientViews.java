@@ -22,8 +22,11 @@ public final class ClientViews {
     private static BulixEngine engine;
     /** 作業スレッドの数（null ならエンジンの既定。起動引数 {@code -Denderframe.threads=N} をクライアントの起動が渡す）。 */
     private static volatile Integer workerThreads;
-    /** 作ったビュー（閉じたものは読むときに外す。計測器が全てのビューの段を集める。M6f-7F）。 */
-    private static final java.util.Set<View> LIVE = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    /**
+     * 作ったビューとその画像の口（閉じたものは読むときに外す。計測器が全てのビューの段を集める。M6f-7F。資源パックの再読込で画像の口の
+     * 覚えを捨てる。M6f-7G-1）。
+     */
+    private static final java.util.Map<View, com.nishiyu.enderframelib.client.media.McImages> LIVE = new java.util.WeakHashMap<>();
     /** Minecraft の窓（GLFW の窓の値を返す。null なら CPU で描く）。 */
     private static volatile LongSupplier hostWindow;
 
@@ -64,15 +67,19 @@ public final class ClientViews {
      * Minecraft の描画スレッドから呼ぶ。
      */
     public static View create(int width, int height, float dpr, java.util.function.Consumer<View.Builder> configure) {
+        // HTTP と資源パックの画像はビューごとの画像の口（M6f-7G-1。以前は global の文脈の固有サイズの解決と SVG の取得元）
+        com.nishiyu.enderframelib.client.media.McImages images = new com.nishiyu.enderframelib.client.media.McImages(ClientViews::resourceBytes);
         View.Builder b = engine().createView().size(Math.max(1, width), Math.max(1, height)).devicePixelRatio(dpr).manualTime()
+                .images(images)
                 .resources(ClientViews::resourceText)
                 .i18n(ClientLocalEnvProvider::translateKey); // {{i18n:…}} はゲームの言語で訳す（M6f-7F。以前は global の文脈の欄）
         LongSupplier window = hostWindow;
         if (window != null) b.target(BulixEngine.Target.GPU).gpu(GpuApi.GL).hostDevice(HostGpu.openGl(window.getAsLong()));
         configure.accept(b);
         View view = b.build();
+        images.attach(view);
         synchronized (LOCK) {
-            LIVE.add(view);
+            LIVE.put(view, images);
         }
         InGameProfiler.viewCreated(view);
         return view;
@@ -81,15 +88,50 @@ public final class ClientViews {
     /** 今開いている MOD のビュー（写し）。 */
     public static java.util.List<View> live() {
         synchronized (LOCK) {
-            LIVE.removeIf(View::isClosed);
-            return java.util.List.copyOf(LIVE);
+            LIVE.keySet().removeIf(View::isClosed);
+            return java.util.List.copyOf(LIVE.keySet());
         }
+    }
+
+    /**
+     * 資源パックを読み直した: 開いている全てのビューの画像の口が資源の画像の覚えを捨て、画像の要素を組み直す（以前は global の画像の橋の覚えを
+     * 捨てていた。M6f-7G-1）。
+     */
+    public static void resourcesReloaded() {
+        java.util.List<com.nishiyu.enderframelib.client.media.McImages> open;
+        synchronized (LOCK) {
+            LIVE.keySet().removeIf(View::isClosed);
+            open = java.util.List.copyOf(LIVE.values());
+        }
+        for (var images : open) images.resourcesReloaded();
     }
 
     /** {@code <link href>}・{@code @import} の本文（MOD の資源の名前。無ければ null でエンジンの既定の解決へ回す）。 */
     private static String resourceText(String name) {
         String text = com.nishiyu.enderframelib.resource.McResourceText.read(name);
         return text.isEmpty() ? null : text;
+    }
+
+    /**
+     * 画像の資源（{@code 名前空間:パス}）の中身。Minecraft の資源パックから読む（無い・読めない・ゲームの外なら null）。
+     */
+    private static byte[] resourceBytes(String name) {
+        net.minecraft.resources.ResourceLocation loc = net.minecraft.resources.ResourceLocation.tryParse(name);
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (loc == null || mc == null) return null;
+        var res = mc.getResourceManager().getResource(loc);
+        if (res.isEmpty()) return null;
+        try (java.io.InputStream in = res.get().open()) {
+            byte[] bytes = in.readNBytes(io.github.bulixengine.extension.EncodedImage.MAX_BYTES + 1);
+            return bytes.length > io.github.bulixengine.extension.EncodedImage.MAX_BYTES ? null : bytes;
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
+    /** 全ての開いている MOD のビューに、画像の答えが変わったことを知らせる（動画の固有の大きさが分かったとき。M6f-7G-1）。 */
+    public static void imagesChanged() {
+        for (View v : live()) v.invalidate().images();
     }
 
     /** エンジンを閉じる（全てのビューも閉じる。ゲームを終えるとき・試験の後）。 */

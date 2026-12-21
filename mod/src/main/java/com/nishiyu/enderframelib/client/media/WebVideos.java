@@ -78,12 +78,31 @@ public final class WebVideos {
     static volatile java.util.function.Consumer<Runnable> clientThreadExecutor =
             task -> Minecraft.getInstance().execute(task);
 
+    /** 分かった動画の固有の大きさ（URL → {@code [w, h]}。古いものから忘れる）。 */
+    private static final Map<String, int[]> VIDEO_SIZES = java.util.Collections.synchronizedMap(
+            new java.util.LinkedHashMap<String, int[]>(64, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, int[]> eldest) {
+                    return size() > 512;
+                }
+            });
+
+    /** 動画 {@code url} の固有の大きさ {@code [w, h]}（まだ分からなければ null）。ビューの画像の読み方が {@code <img>} の採寸に引く。 */
+    public static int[] videoSize(String url) {
+        return url == null ? null : VIDEO_SIZES.get(url);
+    }
+
     /**
-     * 動画の固有サイズを登録する。登録はレイアウトのやり直しを起動し、ボックスツリーを書き換えるので、
-     * 描画スレッドと競合しないよう必ずクライアントスレッドで行う（デコード用スレッドから直接呼ばない）。
+     * 動画の固有サイズを登録して、開いているビューに画像を引き直させる（{@code invalidate().images()}。M6f-7G-1。以前は global の固有サイズの
+     * 登録簿 {@code ClientImageRegistry}）。登録と知らせはクライアントスレッドで行う（デコード用スレッドから直接呼ばない）。
      */
     static void publishVideoSize(String url, int width, int height) {
-        clientThreadExecutor.accept(() -> ClientImageRegistry.setSize(url, width, height));
+        clientThreadExecutor.accept(() -> {
+            int[] was = VIDEO_SIZES.get(url);
+            if (was != null && was[0] == width && was[1] == height) return;
+            VIDEO_SIZES.put(url, new int[]{width, height});
+            com.nishiyu.enderframelib.client.ClientViews.imagesChanged();
+        });
     }
 
     /**

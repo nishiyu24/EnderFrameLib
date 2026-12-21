@@ -103,12 +103,17 @@ class MinecraftHostSurfaceTest {
         assertTrue(MinecraftMediaBridge.canvasImage(ctx, seen).pixmap().version() > v1, "描き足せば版が進む");
     }
 
+    /** 流体の色（{@code fluid:} の画像。M6f-7G-1 で {@link SpritePixels} へ移した）: 各色に掛け、色のアルファ 0 は不透明扱い。 */
     @Test
     void fluidTintMultipliesChannelsAndTreatsZeroAlphaAsOpaque() {
-        // ABGR(白・不透明) × ARGB(0xFF336699) → 0xFF336699
-        assertEquals(0xFF336699, MinecraftMediaBridge.tintArgb(0xFFFFFFFF, 0xFF336699));
-        assertEquals(0xFF336699, MinecraftMediaBridge.tintArgb(0xFFFFFFFF, 0x00336699), "アルファ 0 は不透明扱い");
-        assertEquals(0x80000000, MinecraftMediaBridge.tintArgb(0x80000000, 0xFFFFFFFF));
+        assertEquals(0xFF336699, SpritePixels.tint(0xFFFFFFFF, 0xFF336699));
+        assertEquals(0xFF336699, SpritePixels.tint(0xFFFFFFFF, 0x00336699), "アルファ 0 は不透明扱い");
+        assertEquals(0x80000000, SpritePixels.tint(0x80000000, 0xFFFFFFFF));
+        // NativeImage の ABGR（赤 = 0xFF0000FF）を ARGB にしてから掛ける。色 0 は掛けない（状態効果のアイコン）
+        SpritePixels px = SpritePixels.fromAbgr(2, 1, new int[] {0xFF0000FF, 0x80FF0000}, 0);
+        assertEquals(0xFFFF0000, px.argb()[0]);
+        assertEquals(0x800000FF, px.argb()[1]);
+        assertEquals(0xFF800000, SpritePixels.fromAbgr(1, 1, new int[] {0xFF0000FF}, 0xFF808080).argb()[0], "流体の色を掛ける");
     }
 
     @Test

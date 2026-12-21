@@ -37,6 +37,9 @@ import net.minecraft.world.item.Items;
  *       同期を添えて返す（{@link McDrawing}）。動くもの（回る場面・待機の動き）は {@code LiveHostContent} がビューに描き直させる。</li>
  *   <li>{@code item:}・{@code player:} の画像: 画像の口（{@code ImageSource}）。描画スレッドで読み戻した画素を覚えて同じ配列で返す（エンジンは
  *       同じ配列を変換し直さない）。描画スレッドの外（論理の側の採寸）は覚えた画素か、まだなら透明の仮の画素。</li>
+ *   <li>{@code effect:}・{@code fluid:} の画像: 同じ口で、状態効果のアイコンと流体の静止テクスチャ（色を掛けた 1 枚目）を描画スレッドで画素に
+ *       する（M6f-7G。以前はエンジンの内部の画像の読み方 {@code MinecraftMediaBridge} が描く項目ごとに引き、角丸の無い流体は箱の大きさで敷き
+ *       詰めた。敷き詰めは CSS の {@code background-repeat} で書く）。</li>
  *   <li>Minecraft の書体の文字: 書体の口（{@link McHostFont}）。</li>
  * </ul>
  *
@@ -50,6 +53,8 @@ public final class McContent implements McHostElements.ClientContent {
     private static final int MAX_IMAGES = 256;
     /** 品物・頭の固有の大きさ（CSS px）。 */
     private static final float ITEM_CSS = 16f, PLAYER_CSS = 8f;
+    /** 状態効果のアイコンの固有の大きさ（CSS px。Minecraft の効果のスプライトの大きさ）。 */
+    private static final float EFFECT_CSS = 18f;
 
     private final String sessionId;
     /** {@code src} → 読み戻した画素（描画スレッドだけが書く）。 */
@@ -74,6 +79,8 @@ public final class McContent implements McHostElements.ClientContent {
         ctx.resources().fonts(McHostFont::of);
         ctx.resources().register("item", this::item);
         ctx.resources().register("player", this::player);
+        ctx.resources().register("effect", this::effect);
+        ctx.resources().register("fluid", this::fluid);
     }
 
     @Override
@@ -137,10 +144,63 @@ public final class McContent implements McHostElements.ClientContent {
 
     private static final SurfaceImage PLACEHOLDER_ITEM = new SurfaceImage(1, 1, new int[1], ITEM_CSS, ITEM_CSS);
     private static final SurfaceImage PLACEHOLDER_PLAYER = new SurfaceImage(1, 1, new int[1], PLAYER_CSS, PLAYER_CSS);
+    private static final SurfaceImage PLACEHOLDER_EFFECT = new SurfaceImage(1, 1, new int[1], EFFECT_CSS, EFFECT_CSS);
 
     private static SurfaceImage placeholder(float css) {
-        return css == ITEM_CSS ? PLACEHOLDER_ITEM : PLACEHOLDER_PLAYER;
+        return css == ITEM_CSS ? PLACEHOLDER_ITEM : css == EFFECT_CSS ? PLACEHOLDER_EFFECT : PLACEHOLDER_PLAYER;
     }
+
+    /** {@code effect:<id>}: 状態効果のアイコン（スプライトの 1 枚目）。無い効果は画像が無い。 */
+    private SurfaceImage effect(String src) {
+        return sprite(src, EFFECT_CSS, () -> {
+            var holder = BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(src.substring(7).trim()));
+            return holder.isEmpty() ? null : new Sprite(Minecraft.getInstance().getMobEffectTextures().get(holder.get()), 0);
+        });
+    }
+
+    /**
+     * {@code fluid:<id>}: 流体の静止テクスチャの 1 枚目に流体の色を掛けたもの（固有の大きさは 16 CSS px。敷き詰めは CSS の
+     * {@code background-repeat}）。無い流体は画像が無い。
+     */
+    private SurfaceImage fluid(String src) {
+        return sprite(src, ITEM_CSS, () -> {
+            var fluid = BuiltInRegistries.FLUID.get(ResourceLocation.parse(src.substring(6).trim()));
+            if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) return null;
+            var ext = net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid);
+            ResourceLocation still = ext.getStillTexture();
+            return still == null ? null : new Sprite(
+                    Minecraft.getInstance().getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS).apply(still), ext.getTintColor());
+        });
+    }
+
+    /**
+     * スプライトの画像 {@code src}（固有の大きさ {@code css}）。描画スレッドでスプライトを引き（{@code find}。無ければ null）、覚えたスプライトと
+     * 同じなら覚えた画素を返し、違えば（資源パックの再読込でスプライトが替わった）1 枚目に色を掛けた画素にして覚え直す（無ければ「無い」を
+     * 覚える）。ほかのスレッドは覚えた画素か仮の画素（Minecraft の登録簿とアトラスは描画スレッドでだけ引く）。
+     */
+    private SurfaceImage sprite(String src, float css, java.util.function.Supplier<Sprite> find) {
+        Cached c = images.get(src);
+        if (!McDrawing.onRenderThread()) return c != null ? c.image() : placeholder(css);
+        Sprite found;
+        try {
+            found = find.get();
+        } catch (RuntimeException e) {
+            found = null; // 名前として読めない・資源が無い
+        }
+        Object stamp = found == null ? null : found.sprite();
+        if (c != null && c.stamp() == stamp) return c.image();
+        SurfaceImage img = null;
+        if (found != null) {
+            var contents = found.sprite().contents();
+            SpritePixels px = SpritePixels.firstFrame(contents.getOriginalImage(), contents.width(), contents.height(), found.tint());
+            img = new SurfaceImage(px.width(), px.height(), px.argb(), css, css);
+        }
+        images.put(src, new Cached(stamp, img));
+        return img;
+    }
+
+    /** 引いたスプライトと掛ける色（0 なら掛けない）。覚えの印はスプライトの個体（資源パックの再読込で替わる）。 */
+    private record Sprite(net.minecraft.client.renderer.texture.TextureAtlasSprite sprite, int tint) {}
 
     /** GUI の品物の描き方（インベントリと同じ見た目）を箱の大きさへ拡げる。 */
     private static void drawItem(GuiGraphics g, String spec, float w, float h) {

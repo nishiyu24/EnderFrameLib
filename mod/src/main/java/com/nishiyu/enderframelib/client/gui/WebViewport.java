@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
-import io.github.bulixengine.core.layout.model.LayoutMetrics;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import net.minecraft.client.Minecraft;
@@ -31,11 +30,9 @@ public class WebViewport {
         if (fullscreenResponsive) {
             // ブラウザと同じく、ビューポート（CSS px）= 実ピクセル ÷ デバイスピクセル比（OS の拡大率 × ズーム）。
             // 以前は 854×480 を下限にした固定の大きさを画面いっぱいに引き伸ばしていた
-            var viewport = LayoutMetrics.DeviceViewport.of(
-                    (int) Math.round(screenW * marginRatio * guiScale), (int) Math.round(screenH * marginRatio * guiScale),
-                    LayoutMetrics.DeviceViewport.devicePixelRatio(osContentScale(), EnderFrameBuiltInConfig.uiZoomPercent));
-            targetW = viewport.cssWidth();
-            targetH = viewport.cssHeight();
+            float ratio = devicePixelRatio(osContentScale(), EnderFrameBuiltInConfig.uiZoomPercent);
+            targetW = cssLength((int) Math.round(screenW * marginRatio * guiScale), ratio);
+            targetH = cssLength((int) Math.round(screenH * marginRatio * guiScale), ratio);
         }
 
         float scaleX = (screenW * marginRatio) / Math.max(1, targetW);
@@ -56,6 +53,24 @@ public class WebViewport {
         this.guiScaleFactor = scale;
         this.offsetX = Math.round((screenW - targetW * this.guiScaleFactor) / 2.0f);
         this.offsetY = Math.round((screenH - targetH * this.guiScaleFactor) / 2.0f);
+    }
+
+    /** デバイスピクセル比の下限（0 や負の値〈取得の失敗〉から守る）。 */
+    static final float MIN_DEVICE_PIXEL_RATIO = 0.25f;
+
+    /**
+     * OS の拡大率とズーム（%）からデバイスピクセル比を求める（M6f-7G-1 でエンジンの内部の {@code LayoutMetrics.DeviceViewport} から MOD へ
+     * 移した。ビューへは {@code View#resize(w, h, dpr)} で渡す）。
+     */
+    static float devicePixelRatio(float osContentScale, int zoomPercent) {
+        float os = Float.isFinite(osContentScale) && osContentScale > 0 ? osContentScale : 1.0f;
+        return Math.max(MIN_DEVICE_PIXEL_RATIO, os * Math.max(1, zoomPercent) / 100f);
+    }
+
+    /** 実ピクセルの長さ {@code devicePixels} を比 {@code ratio} で割った CSS px（1 以上）。 */
+    static int cssLength(int devicePixels, float ratio) {
+        float dpr = Float.isFinite(ratio) ? Math.max(MIN_DEVICE_PIXEL_RATIO, ratio) : 1.0f;
+        return Math.max(1, Math.round(devicePixels / dpr));
     }
 
     /**

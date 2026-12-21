@@ -1,0 +1,201 @@
+package com.nishiyu.enderframelib.client.media;
+
+import com.sun.net.httpserver.HttpServer;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+import io.github.bulixengine.web.DOMRect;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.io.ByteArrayOutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * MOD のビューの画像の口（{@link McImages}。M6f-7G-1）を公開の {@code View} で確かめる: 資源パックの画像と SVG はビューごとの読み手から引いて
+ * エンジンが採寸・描画する、{@code http(s)} の画像は MOD の通信の規則で 1 度だけ取り、届いたら待っていた開いているビューだけが組み直す、
+ * 閉じたビューへの遅い知らせ・取得の失敗で何も壊れず取り直さない。以前は MOD の起動が global の文脈へ固有サイズの解決と SVG の取得元を
+ * 入れ、全てのビューが同じ名前を同じ資源に解き、届くたびに全てのビューを組み直した。
+ */
+class McImagesTest {
+    private static final int W = 120, H = 60;
+
+    private boolean savedAllow;
+    private boolean savedBlock;
+    private Set<String> savedConfigAllowed;
+    private HttpServer server;
+    private final Map<String, AtomicInteger> requests = new ConcurrentHashMap<>();
+    private final CountDownLatch release = new CountDownLatch(1);
+
+    @BeforeEach
+    void setUp() throws Exception {
+        savedAllow = MediaSettings.allowExternalMedia;
+        savedBlock = MediaSettings.blockPrivateNetworkAccess;
+        savedConfigAllowed = MediaSettings.CONFIG_ALLOWED_DOMAINS;
+        MediaSettings.allowExternalMedia = true;
+        MediaSettings.blockPrivateNetworkAccess = false; // 試験の取得先は手元の 127.0.0.1
+        MediaSettings.CONFIG_ALLOWED_DOMAINS = Set.of();
+        byte[] png = png(4, 3, 0xFF00FF00);
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", ex -> {
+            String path = ex.getRequestURI().getPath();
+            requests.computeIfAbsent(path, k -> new AtomicInteger()).incrementAndGet();
+            try {
+                if (path.startsWith("/slow")) release.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            if (path.endsWith(".png") && !path.contains("missing")) {
+                ex.getResponseHeaders().add("Content-Type", "image/png");
+                ex.sendResponseHeaders(200, png.length);
+                ex.getResponseBody().write(png);
+            } else {
+                ex.sendResponseHeaders(404, -1);
+            }
+            ex.close();
+        });
+        server.start();
+    }
+
+    @AfterEach
+    void tearDown() {
+        release.countDown();
+        server.stop(0);
+        MediaSettings.allowExternalMedia = savedAllow;
+        MediaSettings.blockPrivateNetworkAccess = savedBlock;
+        MediaSettings.CONFIG_ALLOWED_DOMAINS = savedConfigAllowed;
+    }
+
+    private String url(String path) {
+        return "http://127.0.0.1:" + server.getAddress().getPort() + path + "?t=" + System.nanoTime();
+    }
+
+    private static byte[] png(int w, int h, int argb) throws Exception {
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) img.setRGB(x, y, argb);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(img, "png", out);
+        return out.toByteArray();
+    }
+
+    private static View view(String body, McImages images) {
+        View v = BulixEngine.html("<html><body style='margin:0;background:#fff'>" + body + "</body></html>").size(W, H)
+                .clearColor(0xFFFFFFFF).images(images).build();
+        images.attach(v);
+        return v;
+    }
+
+    private static DOMRect rect(View v, String id) {
+        AtomicReference<DOMRect> r = new AtomicReference<>();
+        v.post(w -> r.set(w.getDocument().getElementById(id).getBoundingClientRect())).join();
+        return r.get();
+    }
+
+    /** 画像の取得のスレッドが答え（か失敗）を覚えるまで待つ（条件で待つ。時刻は進めない）。 */
+    private static void awaitFetched(String url) throws InterruptedException {
+        for (int i = 0; i < 1000 && WebImages.pending(url); i++) Thread.sleep(10);
+        assertTrue(!WebImages.pending(url), "取得が終わらない: " + url);
+    }
+
+    @Test
+    void eachViewReadsResourcePackImagesThroughItsOwnReader() throws Exception {
+        byte[] small = png(4, 3, 0xFFFF0000), wide = png(6, 2, 0xFF0000FF);
+        byte[] svg = "<svg xmlns='http://www.w3.org/2000/svg' width='30' height='15'><rect width='30' height='15' fill='red'/></svg>"
+                .getBytes(StandardCharsets.UTF_8);
+        String body = "<img id='p' src='enderframelib:textures/pic.png'><img id='s' src='enderframelib:icons/b.svg'>";
+        try (View a = view(body, new McImages(name -> name.endsWith(".png") ? small : name.endsWith(".svg") ? svg : null));
+             View b = view(body, new McImages(name -> name.endsWith(".png") ? wide : null))) {
+            a.frame(0, true);
+            b.frame(0, true);
+            assertEquals(4.0, rect(a, "p").getWidth(), 0.01, "資源パックの PNG の固有の大きさ");
+            assertEquals(3.0, rect(a, "p").getHeight(), 0.01);
+            assertEquals(6.0, rect(b, "p").getWidth(), 0.01, "同じ名前を別のビューは自分の読み手で解く");
+            assertEquals(30.0, rect(a, "s").getWidth(), 0.01, "資源パックの SVG はエンジンが文書の寸法で読む");
+            assertEquals(15.0, rect(a, "s").getHeight(), 0.01);
+        }
+    }
+
+    @Test
+    void aResourcePackReloadMakesTheViewReadTheNewContents() throws Exception {
+        AtomicReference<byte[]> pack = new AtomicReference<>(png(4, 3, 0xFFFF0000));
+        McImages images = new McImages(name -> pack.get());
+        try (View v = view("<img id='p' src='enderframelib:textures/pic.png'>", images)) {
+            v.frame(0, true);
+            assertEquals(4.0, rect(v, "p").getWidth(), 0.01);
+            pack.set(png(6, 2, 0xFF0000FF));
+            v.frame(16, true);
+            assertEquals(4.0, rect(v, "p").getWidth(), 0.01, "読み直すまでは覚えた画像のまま（描くたびに資源を読まない）");
+            images.resourcesReloaded(); // ClientViews#resourcesReloaded が開いている全てのビューの口へ渡す
+            v.frame(32, true);
+            assertEquals(6.0, rect(v, "p").getWidth(), 0.01, "資源パックを読み直したら同じ名前の新しい中身で組み直す");
+            assertEquals(2.0, rect(v, "p").getHeight(), 0.01);
+        }
+    }
+
+    @Test
+    void anHttpImageIsFetchedOnceAndArrivesInTheOpenViewsThatAskedForIt() throws Exception {
+        String url = url("/slow/a.png");
+        View a = view("<img id='i' src='" + url + "'>", new McImages(n -> null));
+        View b = view("<img id='i' src='" + url + "'>", new McImages(n -> null));
+        try {
+            a.frame(0, true);
+            b.frame(0, true);
+            double pending = rect(a, "i").getWidth();
+            assertNotEquals(4.0, pending, "届くまでは固有の大きさが無い");
+            b.close(); // 届く前に閉じたビューへの知らせは何もしない
+            release.countDown();
+            awaitFetched(url);
+            assertEquals(1, requests.get("/slow/a.png").get(), "2 つのビューが待っても取得は 1 度");
+            boolean arrived = false;
+            for (int i = 0; i < 200 && !arrived; i++) { // 知らせ（invalidate().images()）は取得のスレッドから。届いた次のフレームで組み直す
+                a.frame(16L * (i + 1), true);
+                arrived = rect(a, "i").getWidth() == 4.0;
+                if (!arrived) Thread.sleep(5);
+            }
+            assertTrue(arrived, "待っていたビューは届いた画像の固有の大きさで組み直す");
+            assertEquals(3.0, rect(a, "i").getHeight(), 0.01);
+            try (View c = view("<img id='i' src='" + url + "'>", new McImages(n -> null))) {
+                c.frame(0, true);
+                assertEquals(4.0, rect(c, "i").getWidth(), 0.01, "後から開いたビューは覚えた画像をすぐ使う");
+            }
+            assertEquals(1, requests.get("/slow/a.png").get());
+        } finally {
+            a.close();
+            b.close();
+        }
+    }
+
+    @Test
+    void aFailedFetchIsRememberedAndNotRetriedEveryFrame() throws Exception {
+        String url = url("/missing.png");
+        try (View v = view("<img id='i' src='" + url + "'>", new McImages(n -> null))) {
+            v.frame(0, true);
+            awaitFetched(url);
+            for (int i = 1; i <= 5; i++) v.frame(16L * i, true);
+            assertEquals(1, requests.get("/missing.png").get(), "失敗した画像を描くたびに取り直さない");
+            assertNull(WebImages.get(url, null));
+        }
+    }
+
+    @Test
+    void remoteGifsAreLeftToTheVideoPlayback() {
+        McImages images = new McImages(n -> null);
+        assertNull(images.load(url("/anim.gif")), "遠くの GIF は動画の再生が動かす");
+        assertTrue(WebImages.isSvgName("https://e.test/a.SVG?x=1#f"));
+        assertTrue(WebImages.isGifName("https://e.test/a.gif?x"));
+        assertEquals(false, WebImages.isSvgName("https://e.test/a.svg.png"));
+    }
+}

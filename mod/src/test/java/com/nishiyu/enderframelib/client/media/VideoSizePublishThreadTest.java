@@ -12,14 +12,13 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 動画の固有サイズの登録がレイアウトのやり直しを起動するのは、必ずクライアントスレッドの上でなければならない。
- * デコード用スレッドから直接 setSize を呼ぶと、描画中のボックスツリーを書き換えて
- * ConcurrentModificationException でクラッシュした。
+ * 動画の固有サイズの登録（{@link WebVideos#videoSize}）とビューへの知らせ（{@code ClientViews.imagesChanged()} →
+ * {@code invalidate().images()}）は、クライアントスレッドの上で行う。デコード用スレッドから直接登録すると、以前は global の登録簿が
+ * 描画中のボックスツリーを書き換えて ConcurrentModificationException でクラッシュした（M6f-7G-1 で登録簿を MOD の動画の表へ移した）。
  */
 public class VideoSizePublishThreadTest {
 
@@ -43,22 +42,13 @@ public class VideoSizePublishThreadTest {
     }
 
     @Test
-    @DisplayName("デコード用スレッドから公開しても、リフロー通知はクライアントスレッドで走る")
-    void reflowRunsOnClientThread() throws Exception {
+    @DisplayName("デコード用スレッドから公開しても、登録はクライアントスレッドで行う")
+    void sizeIsRegisteredOnClientThread() throws Exception {
         String url = "https://example.test/vsize-thread-" + System.nanoTime() + ".gif";
-        AtomicReference<String> reflowThread = new AtomicReference<>();
-        Runnable listener = () -> reflowThread.compareAndSet(null, Thread.currentThread().getName());
-        ClientImageRegistry.addReflowListener(listener);
-        try {
-            decodeThread.submit(() -> WebVideos.publishVideoSize(url, 64, 48)).get(5, TimeUnit.SECONDS);
-            // クライアントスレッドの処理が終わるのを待つ
-            clientThread.submit(() -> { }).get(5, TimeUnit.SECONDS);
-
-            assertEquals("test-client", reflowThread.get(), "リフローはクライアントスレッドで通知される");
-            assertArrayEquals(new int[]{64, 48}, ClientImageRegistry.getSize(url));
-        } finally {
-            ClientImageRegistry.removeReflowListener(listener);
-        }
+        decodeThread.submit(() -> WebVideos.publishVideoSize(url, 64, 48)).get(5, TimeUnit.SECONDS);
+        AtomicReference<int[]> seenByClient = new AtomicReference<>();
+        clientThread.submit(() -> seenByClient.set(WebVideos.videoSize(url))).get(5, TimeUnit.SECONDS);
+        assertArrayEquals(new int[]{64, 48}, seenByClient.get(), "クライアントスレッドの処理が終われば登録されている");
     }
 
     @Test
@@ -71,9 +61,9 @@ public class VideoSizePublishThreadTest {
         decodeThread.submit(() -> WebVideos.publishVideoSize(url, 10, 20)).get(5, TimeUnit.SECONDS);
 
         assertTrue(deferred.get() != null, "処理がクライアントスレッドへ渡されている");
-        assertNull(ClientImageRegistry.getSize(url), "渡した処理が走るまでは登録されない");
+        assertNull(WebVideos.videoSize(url), "渡した処理が走るまでは登録されない");
 
         deferred.get().run();
-        assertArrayEquals(new int[]{10, 20}, ClientImageRegistry.getSize(url));
+        assertArrayEquals(new int[]{10, 20}, WebVideos.videoSize(url));
     }
 }

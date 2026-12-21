@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -129,14 +130,11 @@ public class MediaRedirectTest {
     @DisplayName("画像・SVG の取得は検証済み IP へ接続する共通クライアントだけを使う")
     void mediaDownloadsUsePinnedSafeClient() throws IOException {
         String source = Files.readString(SOURCE);
-        String imageDownload = source.substring(source.indexOf("private static void downloadImageAsync"));
-        String svgDownload = source.substring(source.indexOf("private static void downloadSvgAsync"),
-                source.indexOf("private static void downloadImageAsync"));
-
-        assertTrue(imageDownload.contains("MediaHttp.fetchBytes"), "画像は MediaHttp（SafeHttpClient）経由で取得すること");
-        assertTrue(svgDownload.contains("MediaHttp.fetchBytes"), "SVG は MediaHttp（SafeHttpClient）経由で取得すること");
-        assertFalse(imageDownload.contains("openConnection"), "画像取得に openConnection を使わないこと");
-        assertFalse(svgDownload.contains("openConnection"), "SVG 取得に openConnection を使わないこと");
+        // 画像と SVG は 1 つの取得（M6f-7G-1。SVG の名前なら中身のまま、ほかは復号した画素）
+        String fetch = source.substring(source.indexOf("private static HostImage fetch"), source.indexOf("static HostImage decode"));
+        assertTrue(fetch.contains("isSvgName(url)"), "SVG とラスタの画像を同じ取得で分ける");
+        assertEquals(2, fetch.split("MediaHttp.fetchBytes", -1).length - 1, "画像も SVG も MediaHttp（SafeHttpClient）経由で取得すること");
+        assertFalse(source.contains("openConnection"), "画像・SVG の取得に openConnection を使わないこと");
     }
 
     @Test

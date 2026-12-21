@@ -13,12 +13,10 @@ import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
-import io.github.bulixengine.core.raster.svg.SvgSources;
 import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
 import com.nishiyu.enderframelib.client.McFonts;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
-import com.nishiyu.enderframelib.client.media.ClientImageRegistry;
 import com.nishiyu.enderframelib.client.media.MediaSettings;
 import com.nishiyu.enderframelib.client.media.WebVideos;
 import java.util.ArrayList;
@@ -88,6 +86,7 @@ public class EnderFrameClientInit {
                 LoadedFace.releaseIdle(0);
                 MinecraftHostSurface.release();
                 ClientTemplateManager.clearCache();
+                com.nishiyu.enderframelib.client.ClientViews.resourcesReloaded(); // 資源パックの画像はビューごとの画像の口が覚える（M6f-7G-1）
             });
         });
         // システムの書体の一覧は最初の画面を開くときに要る。読み込み（数十〜百数十ミリ秒）を起動中に裏で済ませておく
@@ -129,19 +128,7 @@ public class EnderFrameClientInit {
         }
         EnderConfigScreen.registerForMod(EnderFrameLib.MODID);
 
-        // 表示リスト生成は core/paint に移したので、Minecraft のリソース・書体・セッション状態だけをここで繋ぐ
-        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h
-                .withSvgHttpSource(com.nishiyu.enderframelib.client.media.WebImages::getSvg)
-                .withSvgResourceReader((name, max) -> {
-                    var loc = net.minecraft.resources.ResourceLocation.tryParse(name);
-                    if (loc == null) return null;
-                    var res = net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(loc);
-                    if (res.isEmpty()) return null;
-                    try (java.io.InputStream in = res.get().open()) {
-                        return in.readNBytes(max);
-                    }
-                })
-                .withSvgSource(SvgSources::get));
+        // 画像（HTTP・資源パック・SVG）はビューごとの画像の口（ClientViews の McImages。M6f-7G-1）。global の文脈へは入れない
 
         // 組み込みテーマと jar に同梱した UI は MOD の資源（McResources。以前は :core の既定の解決にあった。M6a-3）
         com.nishiyu.enderframelib.resource.McResourceText.client(
@@ -159,10 +146,6 @@ public class EnderFrameClientInit {
             ResourceLocation loc = ResourceLocation.tryParse(id);
             return loc == null ? null : AbstractEnderScreen.findHtmlResource(loc).orElse(null);
         });
-        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withIntrinsicSizeResolver(ClientImageRegistry.RESOLVER_ADAPTER));
-
-        ClientImageRegistry.addReflowListener(ClientWebManager::recomputeAllLayouts);
-
         ClientPubSubManager.subscriptionSender = channel ->
                 PacketDistributor.sendToServer(new SubscribeC2SPacket(channel));
 

@@ -5,10 +5,7 @@
 # 利用例の試験は MOD の試験のクラスで、その型か、型を使う MOD のクラス（またはそのクラスを直に使う MOD のクラス）を名指す。移すときはこの試験で確かめる。
 common.CanvasSurface | 1 | M6f-7 | extension の描画内容（2D の描画命令を HostDrawSlot で渡す置換要素）。Canvas2DContext は拡張の renderer にする。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | Canvas2DContextTest
 common.HostedViews | 4 | M6f-7 | 削除: MOD の画面のセッションを公開の View へ移す間の橋（M6f-7C）。M6f-7F で書体・Minecraft が描く中身・段の時間を公開の口へ移した。残りは画像の読み方の基〔SessionPaint〕・文書の結び・閉じ・動画の操作で、M6f-7G で消す | SessionViewSmokeTest
-core.EngineContext | 1 | M6f-7 | host の BulixEngine.builder()（作業スレッド・総予算をエンジンが持ち、資源の解決をビューが持つ。M6f-2 で用意した。MOD は M6f-7 で移す）。McHostElements の installGlobal は MOD の起動が global の文脈へ語彙を入れる口（M6f-5A。画面が View になれば View.Builder#extension） | HeadlessClientStateSyncTest
 core.kernel.Clock | 3 | M6f-7 | host の時計（ビューごとに注入する単調な時計。View.Builder#manualTime）。MOD の取得の時刻は MOD の時計へ（OsVideoSource の口と一緒に M6f-7） | YtDlpProvisionerTest
-core.layout.model.IntrinsicSizeResolver | 1 | M6f-7 | extension の intrinsicSize（置換要素の固有の寸法）。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | VideoSizePublishThreadTest
-core.layout.model.LayoutMetrics | 1 | M6f-7 | inspect（断片）と FrameSnapshot#bounds・View の大きさと DPR（M6f-4C で口を用意した） | WebControlInteractionTest
 core.media.MediaControls | 2 | M6f-7 | extension の動画の復号の口（BulixEngine.builder の復号器）と web の HTMLMediaElement（M6f-3A で済み）。MOD は OS の復号器と OpenAL を差し込む。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | VideoSizePublishThreadTest
 core.media.UnsupportedVideoException | 1 | M6f-7 | platform の動画の復号の契約（M6f-7A で api.spi から移した platform.media.VideoDecoder の後継） | OsVideoDecoderTest
 core.media.VideoFeed | 1 | M6f-7 | platform の動画の復号の契約 | OsVideoDecoderTest
@@ -26,8 +23,6 @@ core.paint.model.VideoContent | 1 | M6f-7 | extension の HostDrawSlot（動画�
 core.paint.resource.ImageProvider | 2 | M6f-7 | extension の資源の解決口。M6f-5B で資源の解決口 ctx.resources().register(scheme, …) を用意した（MOD の画面が View になる M6f-7 で移す） | MinecraftHostSurfaceTest
 core.paint.resource.VideoPlaceholder | 1 | M6f-7 | extension の HostDrawSlot。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | MinecraftHostSurfaceTest
 core.raster.Pixmap | 2 | M6f-7 | extension の画像の参照（画素の供給）。M6f-5B で資源の解決口の値 SurfaceImage を用意した（MOD の画面が View になる M6f-7 で移す） | MinecraftHostSurfaceTest
-core.raster.svg.SvgImage | 2 | M6f-7 | extension の資源の解決口（画像の復号はエンジン）。M6f-5B で資源の解決口を用意した（MOD の画面が View になる M6f-7 で移す） | VideoSizePublishThreadTest
-core.raster.svg.SvgSources | 2 | M6f-7 | extension の資源の解決口（画像の復号はエンジン）。M6f-5B で資源の解決口を用意した（MOD の画面が View になる M6f-7 で移す） | VideoSizePublishThreadTest
 core.text.font.LoadedFace | 1 | M6f-7 | platform の書体の復号 | HeadlessClientStateSyncTest
 core.text.font.SystemFonts | 2 | M6f-7 | platform の書体の発見 | LinuxDesktopHtmlTest
 core.text.model.* | 2 | M6f-7 | platform の書体の契約 | HeadlessClientStateSyncTest

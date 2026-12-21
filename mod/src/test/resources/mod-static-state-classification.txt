@@ -35,8 +35,6 @@ client/McFonts.java#cachedGetFontSetMethod | PURE_MEMO | 反射で 1 度引い�
 client/McFonts.java#cachedUniformFont | PROCESS_RESOURCE | 1 度作った既定の書体
 client/McHostFont.java#FONTS | PROCESS_RESOURCE | 書体の名前ごとの字の送り幅の表（資源の再読み込みで捨てる。M6f-7F）
 client/SessionExtensions.java#ALL | IMMUTABLE_TABLE | クラスパスにあるセッションの拡張の提供元（ServiceLoader で 1 度だけ探す不変の一覧。開発の起動の試験用サイトだけが提供する）
-client/media/ClientImageRegistry.java#REFLOW_LISTENERS | CLIENT_STATE | 画像の寸法が届いたら組み直す受け手
-client/media/ClientImageRegistry.java#SIZES | PROCESS_RESOURCE | 取得した画像の寸法
 client/media/MediaSettings.java#ALLOWED_DOMAINS | HOST_CONFIG | 設定（取得を許すドメイン）
 client/media/MediaSettings.java#CONFIG_ALLOWED_DOMAINS | HOST_CONFIG | 設定（設定ファイルのドメイン）
 client/media/MediaSettings.java#allowExternalMedia | HOST_CONFIG | 設定（外のメディアを許すか）
@@ -45,13 +43,12 @@ client/media/MediaSettings.java#blockPrivateNetworkAccess | HOST_CONFIG | 設定
 client/media/MediaSettings.java#externalContext | HOST_CONFIG | 差し込み口（外の動画の文脈）
 client/media/MediaSettings.java#maxImageDownloadBytes | HOST_CONFIG | 設定（画像の上限）
 client/media/MediaSettings.java#maxVideoDownloadBytes | HOST_CONFIG | 設定（動画の上限）
-client/media/WebImages.java#IMG_CACHE | PROCESS_RESOURCE | 取得した画像
-client/media/WebImages.java#IMG_DOWNLOADING | PROCESS_RESOURCE | 取得中の画像
-client/media/WebImages.java#SVG_CACHE | PROCESS_RESOURCE | 取得した SVG
-client/media/WebImages.java#SVG_DOWNLOADING | PROCESS_RESOURCE | 取得中の SVG
+client/media/WebImages.java#CACHE | PROCESS_RESOURCE | 取得した画像と SVG（エンジンへ渡す答え。失敗も覚える。上限つき。M6f-7G-1）
+client/media/WebImages.java#WAITING | PROCESS_RESOURCE | 取得中の画像と、届いたら知らせるビューの画像の口（届けば外す。M6f-7G-1）
 client/media/WebVideos.java#ACTIVE_VIDEOS | PROCESS_RESOURCE | 再生中の動画
 client/media/WebVideos.java#SCREEN_AUDIO_LINKS | CLIENT_STATE | 面と音の出どころの結び
 client/media/WebVideos.java#VIDEO_RETRY_AT | PROCESS_RESOURCE | 動画の取り直しの時刻
+client/media/WebVideos.java#VIDEO_SIZES | PROCESS_RESOURCE | 分かった動画の固有の大きさ（遠くの GIF の <img> の採寸。上限つき。M6f-7G-1 で ClientImageRegistry から移した）
 client/media/WebVideos.java#YT_DLP_PREFETCH_SCHEDULED | PROCESS_RESOURCE | 外部のプログラムの用意を 1 度だけ頼んだ
 client/media/WebVideos.java#clientThreadExecutor | HOST_CONFIG | 差し込み口（クライアントのスレッドで動かす口）
 client/media/YtDlpProvisioner.java#lastFailureAt | PROCESS_RESOURCE | yt-dlp の取得に失敗した時刻（取り直しを待つ。実行ファイルはプロセスに 1 つ。synchronized (LOCK) の中でだけ読み書き）

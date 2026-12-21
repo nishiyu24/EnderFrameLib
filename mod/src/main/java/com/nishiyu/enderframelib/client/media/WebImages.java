@@ -2,24 +2,29 @@ package com.nishiyu.enderframelib.client.media;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.bulixengine.core.net.MediaUrls;
-import io.github.bulixengine.core.raster.svg.SvgImage;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.ResourceLocation;
+import io.github.bulixengine.extension.EncodedImage;
+import io.github.bulixengine.extension.HostImage;
+import io.github.bulixengine.extension.SurfaceImage;
 
 import java.io.ByteArrayInputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * {@code http(s)://} の画像と SVG の取得と記憶（M6e で {@code WebMediaManager} から分けた）。取得は共有のスレッドで行い、
- * 届いたら Minecraft のスレッドでテクスチャを登録して、固有の寸法を {@link ClientImageRegistry} に置く（レイアウトをやり直す合図）。
+ * {@code http(s)://} の画像と SVG の取得と記憶（M6e で {@code WebMediaManager} から分けた）。取得は共有のスレッドで MOD の通信の規則
+ * （{@link MediaHttp}・{@link MediaSettings}）に従って行い、エンジンへ渡す答え（{@link HostImage}）にして覚える。待っていたビューの画像の口
+ * （{@link McImages}）へ届いたことを知らせ、そのビューだけが画像の要素を組み直す（M6f-7G-1。以前は Minecraft のテクスチャに登録し、
+ * global の固有サイズの登録簿 {@code ClientImageRegistry} から全てのビューを組み直していた）。
+ *
+ * <p>ラスタの画像は取得のスレッドで復号した画素（{@link SurfaceImage}。PNG 以外で Minecraft の復号器が読めない形式はファイルの中身のまま
+ * {@link EncodedImage} で渡し、エンジンが復号する）、SVG の名前の URL は中身（{@link EncodedImage}。エンジンが描く大きさでラスタライズする）。
+ * 取得に失敗した URL は覚えて取り直さない（同じ文書を描くたびに取り直さない）。</p>
  */
 public final class WebImages {
 
@@ -38,106 +43,114 @@ public final class WebImages {
         };
     }
 
-    public record ImageInfo(ResourceLocation textureId, int width, int height) {}
-
+    /** 画像としての SVG の本文の上限（エンジンが読む SVG の文書の上限と同じ 4 MiB）。 */
+    static final int MAX_SVG_BYTES = 4 * 1024 * 1024;
     private static final int MAX_CACHED_IMAGES = 256;
-    private static final Map<String, ImageInfo> IMG_CACHE = Collections.synchronizedMap(
-            new LinkedHashMap<String, ImageInfo>(128, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<String, ImageInfo> eldest) {
-                    if (size() > MAX_CACHED_IMAGES) {
-                        ImageInfo removed = eldest.getValue();
-                        if (removed != null && removed.textureId() != null) {
-                            try {
-                                Minecraft.getInstance().getTextureManager().release(removed.textureId());
-                            } catch (Exception ignored) {}
-                        }
-                        return true;
-                    }
-                    return false;
-                }
-            }
-    );
-    private static final ConcurrentHashMap<String, Boolean> IMG_DOWNLOADING = new ConcurrentHashMap<>();
+    private static final HostImage FAILED = new EncodedImage(new byte[] {0});
 
-    /** 取得済みの画像。未取得なら取りに行って null（届いたら固有サイズを登録してレイアウトし直す）。 */
-    public static ImageInfo getImage(String urlString) {
-        if (urlString == null || urlString.isEmpty() || !MediaSettings.allowExternalMedia) return null;
-        ImageInfo cached = IMG_CACHE.get(urlString);
-        if (cached != null) return cached;
-        if (IMG_DOWNLOADING.putIfAbsent(urlString, Boolean.TRUE) == null) {
-            downloadImageAsync(urlString);
-        }
-        return null;
-    }
-
-    // ==========================================
-    // SVG（画像としての SVG はビットマップではなく、描く大きさで毎回ラスタライズする）
-    // ==========================================
-    private static final Map<String, SvgImage> SVG_CACHE = Collections.synchronizedMap(
-            new LinkedHashMap<String, SvgImage>(32, 0.75f, true) {
+    /** URL → 答え（取得に失敗したものは {@link #FAILED}）。 */
+    private static final Map<String, HostImage> CACHE = Collections.synchronizedMap(
+            new LinkedHashMap<String, HostImage>(128, 0.75f, true) {
                 @Override
-                protected boolean removeEldestEntry(Map.Entry<String, SvgImage> eldest) {
-                    return size() > 64;
+                protected boolean removeEldestEntry(Map.Entry<String, HostImage> eldest) {
+                    return size() > MAX_CACHED_IMAGES;
                 }
             });
-    private static final ConcurrentHashMap<String, Boolean> SVG_DOWNLOADING = new ConcurrentHashMap<>();
+    /** 取得中の URL → 届いたら知らせる待ち手（ビューの画像の口。同じ待ち手は 1 度だけ）。 */
+    private static final ConcurrentHashMap<String, Set<Runnable>> WAITING = new ConcurrentHashMap<>();
 
-    /** 取得済みの SVG。未取得なら取りに行って null（届いたら固有サイズを登録してレイアウトし直す）。 */
-    public static SvgImage getSvg(String urlString) {
-        if (urlString == null || urlString.isEmpty() || !MediaSettings.allowExternalMedia) return null;
-        SvgImage cached = SVG_CACHE.get(urlString);
-        if (cached != null) return cached;
-        if (SVG_DOWNLOADING.putIfAbsent(urlString, Boolean.TRUE) == null) {
-            downloadSvgAsync(urlString);
-        }
+    /**
+     * 取得済みの画像。未取得なら取りに行って null を返し、届いたら {@code onArrival} を呼ぶ（取得のスレッドから。失敗したときは呼ばない）。
+     * 外部の画像が無効なら null。
+     */
+    public static HostImage get(String url, Runnable onArrival) {
+        if (url == null || url.isEmpty() || !MediaSettings.allowExternalMedia) return null;
+        HostImage cached = CACHE.get(url);
+        if (cached != null) return cached == FAILED ? null : cached;
+        boolean[] started = {false};
+        WAITING.compute(url, (k, waiters) -> {
+            if (waiters == null) {
+                waiters = ConcurrentHashMap.newKeySet();
+                started[0] = true;
+            }
+            if (onArrival != null) waiters.add(onArrival);
+            return waiters;
+        });
+        if (started[0]) MEDIA_IO_EXECUTOR.submit(() -> download(url));
         return null;
     }
 
-    private static void downloadSvgAsync(String originalUrl) {
-        MEDIA_IO_EXECUTOR.submit(() -> {
-            try {
-                String directUrl = MediaUrls.convertToDirectLink(originalUrl);
-                long limit = Math.min(MediaSettings.maxImageDownloadBytes, SvgImage.MAX_BYTES);
-                byte[] bytes = MediaHttp.fetchBytes(directUrl, limit);
-                SvgImage svg = SvgImage.parse(new String(bytes, StandardCharsets.UTF_8));
-                if (svg == null) return;
-                Minecraft.getInstance().execute(() -> {
-                    SVG_CACHE.put(originalUrl, svg);
-                    ClientImageRegistry.setSize(originalUrl, (int) Math.max(1, Math.round(svg.width())),
-                            (int) Math.max(1, Math.round(svg.height())));
-                });
-            } catch (Exception ignored) {
-                // 取れない SVG は描かない（再試行は SVG_DOWNLOADING を外した次回の参照）
-            } finally {
-                SVG_DOWNLOADING.remove(originalUrl);
-            }
-        });
+    private static void download(String url) {
+        HostImage answer = FAILED;
+        try {
+            answer = fetch(url);
+        } catch (Exception | LinkageError ignored) {
+            // 取れない画像は描かない（失敗を覚えて取り直さない）
+        }
+        CACHE.put(url, answer == null ? FAILED : answer);
+        Set<Runnable> waiters = WAITING.remove(url);
+        if (answer == null || answer == FAILED || waiters == null) return;
+        for (Runnable r : waiters) r.run();
     }
 
-    private static void downloadImageAsync(String originalUrl) {
-        MEDIA_IO_EXECUTOR.submit(() -> {
-            try {
-                String directUrlString = MediaUrls.convertToDirectLink(originalUrl);
-                byte[] bytes = MediaHttp.fetchBytes(directUrlString, MediaSettings.maxImageDownloadBytes);
+    private static HostImage fetch(String url) throws Exception {
+        String direct = MediaUrls.convertToDirectLink(url);
+        if (isSvgName(url)) {
+            byte[] bytes = MediaHttp.fetchBytes(direct, Math.min(MediaSettings.maxImageDownloadBytes, MAX_SVG_BYTES));
+            return bytes.length == 0 ? null : new EncodedImage(bytes);
+        }
+        byte[] bytes = MediaHttp.fetchBytes(direct, MediaSettings.maxImageDownloadBytes);
+        if (bytes.length == 0) return null;
+        return decode(bytes);
+    }
 
-                NativeImage nativeImage = NativeImage.read(new ByteArrayInputStream(bytes));
-                int imgW = nativeImage.getWidth();
-                int imgH = nativeImage.getHeight();
-                String safeHash = MediaUrls.urlHash(originalUrl);
-
-                Minecraft.getInstance().execute(() -> {
-                    DynamicTexture texture = new DynamicTexture(nativeImage);
-                    ResourceLocation id = ResourceLocation.fromNamespaceAndPath("enderframelib", "webimg_" + safeHash);
-                    Minecraft.getInstance().getTextureManager().register(id, texture);
-
-                    IMG_CACHE.put(originalUrl, new ImageInfo(id, imgW, imgH));
-                    IMG_DOWNLOADING.remove(originalUrl);
-                    ClientImageRegistry.setSize(originalUrl, imgW, imgH);
-                });
-            } catch (Exception e) {
-                IMG_DOWNLOADING.remove(originalUrl);
+    /**
+     * ラスタの画像の中身 {@code bytes} を答えにする: Minecraft の復号器（PNG）で読めれば画素、読めなければ中身のまま（エンジンの復号器が
+     * JPEG・GIF などを読む）。
+     */
+    static HostImage decode(byte[] bytes) {
+        try (NativeImage image = NativeImage.read(new ByteArrayInputStream(bytes))) {
+            int w = image.getWidth(), h = image.getHeight();
+            int[] argb = new int[w * h];
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int abgr = image.getPixelRGBA(x, y);
+                    argb[y * w + x] = (abgr & 0xFF00FF00) | ((abgr & 0xFF) << 16) | ((abgr >> 16) & 0xFF);
+                }
             }
-        });
+            return SurfaceImage.of(w, h, argb);
+        } catch (Exception | LinkageError e) {
+            return bytes.length <= EncodedImage.MAX_BYTES ? new EncodedImage(bytes) : null;
+        }
+    }
+
+    /** SVG の名前の URL か（パスが {@code .svg} で終わる。問い合わせ・断片は見ない。エンジンが画像を SVG と判定する規則と同じ）。 */
+    static boolean isSvgName(String url) {
+        return pathEndsWith(url, ".svg");
+    }
+
+    /** GIF の名前の URL か（動画の再生 {@link WebVideos} が動かすので、画像としては取らない）。 */
+    static boolean isGifName(String url) {
+        return pathEndsWith(url, ".gif");
+    }
+
+    private static boolean pathEndsWith(String url, String suffix) {
+        if (url == null) return false;
+        int end = url.length();
+        int q = url.indexOf('?');
+        if (q >= 0) end = q;
+        int f = url.indexOf('#');
+        if (f >= 0 && f < end) end = f;
+        return end >= suffix.length() && url.regionMatches(true, end - suffix.length(), suffix, 0, suffix.length());
+    }
+
+    /** {@code url} を取得中か（届くか失敗するまで）。 */
+    static boolean pending(String url) {
+        return WAITING.containsKey(url);
+    }
+
+    /** 覚えた答えと取得の失敗を忘れる（資源の再読込・試験）。取得中のものは届けば覚える。 */
+    static void clear() {
+        CACHE.clear();
     }
 }

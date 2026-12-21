@@ -33,8 +33,8 @@ import org.junit.jupiter.api.Test;
  */
 class ModStaticStateRatchetTest {
 
-    /** 表の行数の上限（M3f-9a の実測。M3f-9b で論理のスレッドの実行器と Minecraft のスレッドへ戻す実行器を足した。M6i ④ で動画の中継の 4 行を消した。M6a-3 で :core から設定の 14 欄〔EnderConfigManager・EnderFrameBuiltInConfig〕を移した〔:core の上限は同じだけ下げた〕。M6f-7C で画面のセッションを公開の View へ移し、世界の面の入力を個体へ・API のタイマーをセッションへ移して 121 に下げた。M6f-7F で書体の登録の世代・@font-face の表を消し、Minecraft が描く中身の置き場を 1 つの個体の欄にして 118 に下げた。減ったら下げる。増やすなら、面・セッションの欄にできないかを先に考える）。 */
-    static final int MAX_CLASSIFIED = 118;
+    /** 表の行数の上限（M3f-9a の実測。M3f-9b で論理のスレッドの実行器と Minecraft のスレッドへ戻す実行器を足した。M6i ④ で動画の中継の 4 行を消した。M6a-3 で :core から設定の 14 欄〔EnderConfigManager・EnderFrameBuiltInConfig〕を移した〔:core の上限は同じだけ下げた〕。M6f-7C で画面のセッションを公開の View へ移し、世界の面の入力を個体へ・API のタイマーをセッションへ移して 121 に下げた。M6f-7F で書体の登録の世代・@font-face の表を消し、Minecraft が描く中身の置き場を 1 つの個体の欄にして 118 に下げた。M6f-7G-1 で画像の寸法の登録簿〔ClientImageRegistry〕を消し、画像と SVG の取得の 4 欄を 2 欄にして 115 に下げた。減ったら下げる。増やすなら、面・セッションの欄にできないかを先に考える）。 */
+    static final int MAX_CLASSIFIED = 115;
 
     static final List<String> CATEGORIES = List.of("IMMUTABLE_TABLE", "PURE_MEMO", "PROCESS_RESOURCE", "HOST_CONFIG",
             "GAME_REGISTRY", "CLIENT_STATE", "SERVER_STATE", "DIAGNOSTIC", "TEST_SUPPORT", "PENDING");

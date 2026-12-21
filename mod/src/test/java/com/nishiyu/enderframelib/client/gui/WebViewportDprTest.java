@@ -52,4 +52,23 @@ class WebViewportDprTest {
             }
         }
     }
+
+    /**
+     * ビューポート（CSS px）= 実ピクセル ÷ デバイスピクセル比（ブラウザの innerWidth と同じ。M6f-7G-1 でエンジンの内部の
+     * {@code LayoutMetrics.DeviceViewport} と {@code DeviceViewportTest} から MOD へ移した）。以前は 16:9 の画面なら常に 854×480 で、
+     * それを画面いっぱいに引き伸ばしていた。
+     */
+    @Test
+    void theCssViewportIsTheDevicePixelsDividedByTheRatio() {
+        assertEquals(1920, WebViewport.cssLength(1920, WebViewport.devicePixelRatio(1.0f, 100)), "Full HD・OS の拡大率 100%");
+        assertEquals(2560, WebViewport.cssLength(3840, WebViewport.devicePixelRatio(1.5f, 100)), "4K・150%");
+        assertEquals(1440, WebViewport.cssLength(2160, WebViewport.devicePixelRatio(1.5f, 100)));
+        float zoomed = WebViewport.devicePixelRatio(1.25f, 200);
+        assertEquals(2.5f, zoomed, 1e-6, "ズームはブラウザのズームと同じに比へ掛かる");
+        assertEquals(1024, WebViewport.cssLength(2560, zoomed));
+        assertEquals(2 * WebViewport.cssLength(1280, 1f), WebViewport.cssLength(2560, 1f), "大きな窓ほど多くの CSS px が入る");
+        assertEquals(1.0f, WebViewport.devicePixelRatio(Float.NaN, 100), "取れない拡大率は 1");
+        assertEquals(1.0f, WebViewport.devicePixelRatio(0f, 100));
+        assertEquals(3200, WebViewport.cssLength(800, 0f), "比の下限 0.25");
+    }
 }
