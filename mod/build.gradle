@@ -33,29 +33,21 @@ base {
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 // 開発の起動（runClient・runGameTestServer ほか。下の mods の束）だけに載せる試験用サイト（mod/docs/TEST_SPEC_DRAG_DROP.md）。
-// 頁はエンジンの見本（core/demo）を写し、振る舞いは見本のクラスをそのまま使う（MOD へ写さない）。MOD の JAR は main の出力だけを
-// 取り込むので、ここと :core の見本は配布物に入らない（提供元が無いので、配布物のセッションには何も足されない）
+// 頁・振る舞いとも MOD の devTest 側で完結させ、公開 API（web・extension）だけを使う（M6f-7T）。MOD の JAR は main の出力だけを
+// 取り込むので、ここは配布物に入らない（提供元が無いので、配布物のセッションには何も足されない）
 sourceSets {
     devTest {
-        compileClasspath += sourceSets.main.output + project(':core').sourceSets.demo.output
-        runtimeClasspath += sourceSets.main.output + project(':core').sourceSets.demo.output
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
     }
 }
 configurations {
     devTestCompileClasspath.extendsFrom compileClasspath
     devTestRuntimeClasspath.extendsFrom runtimeClasspath
 }
-// 試験用サイトの頁: ブロックの見本の頁を enderframelib:blocks_test として写す（写しをリポジトリに置かない）
-tasks.named('processDevTestResources', ProcessResources) {
-    from(project(':core').file('demo/resources/blocks/blocks.html')) {
-        into 'data/enderframelib/enderframe_ui'
-        rename { 'blocks_test.html' }
-    }
-}
 dependencies {
     // 試験用サイトの振る舞いを MOD のセッションで確かめる（BlocksTestSiteTest）
     testImplementation files(sourceSets.devTest.output)
-    testImplementation files(rootProject.project(':core').sourceSets.demo.output)
 }
 
 neoForge {
@@ -129,7 +121,6 @@ neoForge {
             sourceSet(project(':core-lwjgl').sourceSets.main)
             // 開発の起動だけの試験用サイト（上の devTest。JAR には入らない）
             sourceSet(sourceSets.devTest)
-            sourceSet(project(':core').sourceSets.demo)
         }
     }
 }
@@ -262,6 +253,10 @@ tasks.register('verifyModJarServices') {
                 def missing = lines.findAll { !(it in actual) }
                 if (!missing.isEmpty()) throw new GradleException("JAR の ${path} に ${missing} が無い")
             }
+            def leakedDev = names.findAll {
+                it.startsWith('com/nishiyu/enderframelib/devtest/') || it.endsWith('/blocks_test.html') || it.startsWith('io/github/bulixengine/demo/')
+            }
+            if (!leakedDev.isEmpty()) throw new GradleException("配布 JAR に devTest・見本のクラスや資源が混入: ${leakedDev}")
         } finally {
             zip.close()
         }
@@ -296,7 +291,7 @@ tasks.named('test', Test) {
     // ArchitectureTest・ModHealthRatchetTest などがクラスパスの外から読む MOD のファイル（ソース・資源・文書・ビルドの設定）。
     // 入力に申告しないと、ソースや文書だけを直したときに test が UP-TO-DATE で素通りする
     inputs.files(files({ projectDir.listFiles().findAll { it.isFile() && (it.name.endsWith('.md') || it.name == 'build.gradle') } },
-            ['src/main/java', 'src/main/resources', 'src/test/java', 'docs'].collect { file(it) }.findAll { it.exists() }))
+            ['src/main/java', 'src/main/resources', 'src/test/java', 'src/test/resources', 'src/devTest/java', 'src/devTest/resources', 'docs'].collect { file(it) }.findAll { it.exists() }))
             .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('modFilesReadByTests')
 
     testLogging {

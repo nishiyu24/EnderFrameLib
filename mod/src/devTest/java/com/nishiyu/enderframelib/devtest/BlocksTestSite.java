@@ -1,18 +1,17 @@
 package com.nishiyu.enderframelib.devtest;
 
 import com.nishiyu.enderframelib.client.SessionExtensions;
-import io.github.bulixengine.demo.blocks.BlocksApp;
 import io.github.bulixengine.extension.ElementBehavior;
 import io.github.bulixengine.extension.Extension;
 import io.github.bulixengine.web.Element;
 
 /**
  * 試験用サイト {@code enderframelib:blocks_test}（ブロックを並べるドラッグ＆ドロップの見本。{@code mod/docs/TEST_SPEC_DRAG_DROP.md}）の
- * 振る舞い。頁の {@code <body data-block-editor>} がクライアントのセッションの文書につながったら、エンジンの見本と同じ
+ * 振る舞い。頁の {@code <body data-block-editor>} がクライアントのセッションの文書につながったら、MOD の {@code devTest} 内に持つ
  * {@link BlocksApp#wire} で部品をつなぐ。制御棒でどこに出しても（ディスプレイの面・フローティング画面・自分の画面）同じに動く。
  *
  * <p>処理はクライアントのセッションの中だけで動く（サーバーの文書は変えない）。同じ面を見る他のプレイヤーとは並べたブロックを
- * 分け合わない。開発の起動だけにあり（{@code mod/build.gradle} の {@code devTest}）、配布物には入らない。</p>
+ * 分け合わない。開発の起動だけにあり（{@code mod/build.gradle} の {@code devTest}）、配布物にもエンジンの見本にも依存しない（M6f-7T）。</p>
  */
 public final class BlocksTestSite implements SessionExtensions {
 
