@@ -1,7 +1,4 @@
 # MOD の test・devTest が参照するエンジンの非公開型（ModHealthRatchetTest）。形式: ソースセット/相対パス | 非公開型の数 | 段 | 理由
-test/client/Canvas2DContextTest.java | 6 | M6f-7G-2 | 未接触の Canvas2DContext 移行対象
-test/client/media/OsVideoDecoderTest.java | 2 | M6f-7G-3 | MOD 本体の OsVideoDecoder#open が VideoFeed と UnsupportedVideoException を返す
+test/client/media/OsVideoDecoderTest.java | 1 | M6f-7G-4 | MOD 本体の OsVideoDecoder#open が OS のデコーダの UnsupportedVideoException を投げる（OS のデコーダの公開の作り手は 7G-4）
 test/client/media/YtDlpProvisionerTest.java | 2 | M6f-7G-4 | MOD 本体の YtDlpProvisioner#install が SafeHttpClient を受ける
 test/client/media/YtDlpResolverTest.java | 1 | M6f-7G-4 | MOD 本体の YtDlpResolver#resolve が記述子に SafeHttpClient を持つ
-test/client/renderer/MinecraftHostSurfaceTest.java | 17 | M6f-7G-2 | 未接触の MinecraftHostSurface 移行対象（testFixtures の TestItem/TestItems もこれのみ）
-test/content/McTestContext.java | 4 | M6f-7G-2 | 未接触の MinecraftHostSurfaceTest のみが使用

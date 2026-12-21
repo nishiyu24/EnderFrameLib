@@ -1,9 +1,5 @@
 package com.nishiyu.enderframelib.client.renderer;
 
-import io.github.bulixengine.common.TestItems;
-import io.github.bulixengine.common.SoftwareRendering;
-import io.github.bulixengine.common.TestItem;
-import io.github.bulixengine.core.paint.model.ElementType;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -11,8 +7,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -22,14 +16,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class MinecraftHostSurfaceTest {
 
-    private static List<TestItem> items(String body) {
-        // Minecraft の独自タグはエンジンの既定の拡張で入る（M6f-7E）。ここでは同じ拡張を入れた文脈で組む
-        return com.nishiyu.enderframelib.content.McTestContext.call(
-                () -> TestItems.displayList("<html><body style='margin:0'>" + body + "</body></html>", 300, 200));
-    }
-
-    private static TestItem first(List<TestItem> list, ElementType type) {
-        return list.stream().filter(i -> i.type() == type).findFirst().orElseThrow(() -> new AssertionError(type + " の項目が無い"));
+    /**
+     * セッションのビューに {@code body} を読み（白の地）、{@code act} の後に描いた画素（公開の {@code View#pixels}。行の順の ARGB）。
+     */
+    private static int[] drawn(String body, java.util.function.Consumer<com.nishiyu.enderframelib.client.SessionContext> act) {
+        String id = "host_content_pixels";
+        try {
+            com.nishiyu.enderframelib.client.SessionContext s = com.nishiyu.enderframelib.client.ClientWebManager.getOrCreateSession(id);
+            s.loadLocalHtml("<body style='margin:0;background:#fff'>" + body + "</body>", 200, 100);
+            com.nishiyu.enderframelib.client.SessionTesting.step(s, 1000);
+            act.accept(s);
+            com.nishiyu.enderframelib.client.SessionFrame f = com.nishiyu.enderframelib.client.SessionTesting.step(s, 1016);
+            s.view().render(f.committed(), 1016, List.of());
+            return s.view().pixels();
+        } finally {
+            com.nishiyu.enderframelib.client.ClientWebManager.clearSession(id);
+        }
     }
 
     /** セッションのビューに {@code body} を読み、要素 {@code ids} の外形を測る。 */
@@ -80,11 +82,10 @@ class MinecraftHostSurfaceTest {
     }
 
     @Test
-    void mcSceneWithoutADrawerHasNoCoreContent() {
-        TestItem mc = first(items("<mc-scene id='s' data-blocks='0,0,0:minecraft:stone' style='display:block;width:80px;height:60px'></mc-scene>"),
-                ElementType.SCENE);
-        // 試験の文脈は描き手を持たない（サーバーと同じ）: コアは中身を持たない枠だけを描く（以前はホストが読む属性の写しを載せた）
-        assertNull(mc.content(), "描き手の無い <mc-scene> はコアの中身を持たない");
+    void mcSceneWithoutMinecraftDrawsNothingOfItsOwn() {
+        // Minecraft の無い試験（サーバーと同じ）: 場面の描き手は何も描かず、コアも中身を描かない（以前はホストが読む属性の写しを載せた）
+        int[] px = drawn("<mc-scene id='s' data-blocks='0,0,0:minecraft:stone' style='display:block;width:80px;height:60px'></mc-scene>", s -> { });
+        assertEquals(0xFFFFFFFF, px[30 * 200 + 40], "描き手の無い <mc-scene> の中は地のまま");
     }
 
     /** 流体の色（{@code fluid:} の画像。M6f-7G-1 で {@link SpritePixels} へ移した）: 各色に掛け、色のアルファ 0 は不透明扱い。 */
@@ -101,18 +102,11 @@ class MinecraftHostSurfaceTest {
     }
 
     @Test
-    void hoverStateIsReflectedInItemsSoCoreDrawsTheHoveredLook() {
-        io.github.bulixengine.common.UiDocumentCompiler parser = new io.github.bulixengine.common.UiDocumentCompiler();
-        io.github.bulixengine.common.Document doc = parser.parseDocument(
-                "<style>#b{width:20px;height:20px;background:#ff0000}#b:hover{background:#00ff00}</style><div id='b'></div>", "", 200, 100);
-        io.github.bulixengine.core.dom.InteractionState state = new io.github.bulixengine.core.dom.InteractionState();
-        var scroll = new io.github.bulixengine.common.ScrollState();
-        parser.layoutDocument(doc, 200, 100, java.util.Map.of(), scroll, io.github.bulixengine.core.text.model.FontResolver.FALLBACK, state);
-        state.setHoveredNode(doc.root.getElementById("b"));
-        List<TestItem> hovered = TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 200, 100, java.util.Map.of(), scroll,
-                io.github.bulixengine.core.text.model.FontResolver.FALLBACK, state));
-        assertTrue(hovered.stream().anyMatch(i -> "b".equals(i.baseId()) && (i.bgColor() & 0xFFFFFF) == 0x00FF00),
-                "ホバー中は緑の背景の項目が出る（コアはその項目をそのまま描く）");
+    void hoverStateIsDrawnByTheEngineFromTheSessionsPointer() {
+        String page = "<style>#b{width:20px;height:20px;background:#ff0000}#b:hover{background:#00ff00}</style><div id='b'></div>";
+        assertEquals(0xFFFF0000, drawn(page, s -> { })[10 * 200 + 10], "指の無いときは赤");
+        assertEquals(0xFF00FF00, drawn(page, s -> s.input().move(10, 10))[10 * 200 + 10],
+                "セッションの指が乗ると、エンジンがホバーの見た目で描く（MOD は描かない）");
     }
 
     @Test

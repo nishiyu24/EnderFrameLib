@@ -120,7 +120,7 @@ class ModHealthRatchetTest {
      * 未検出だった既存の SCC をラチェット化。減ったらここも絞る）。
      */
     static final List<Set<String>> KNOWN_PACKAGE_CYCLES = List.of(
-            Set.of("client", "client.gui", "client.media", "client.renderer", "client.renderer.surface"),
+            Set.of("client", "client.gui", "client.renderer", "client.renderer.surface"), // client.media は M6f-7G-3 で抜けた
             Set.of("content", "server", "server.display"));
 
     @Test

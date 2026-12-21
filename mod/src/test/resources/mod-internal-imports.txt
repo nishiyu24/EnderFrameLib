@@ -13,5 +13,5 @@ core.net.MediaUrls | 2 | M6f-7 | extension の資源の解決口（スキーム�
 core.net.SafeHttpClient | 3 | M6f-7 | host の資源の取得（安全な HTTP）。MOD 固有の通信は MOD 側へ | YtDlpProvisionerTest
 core.paint.model.* | 1 | M6f-7 | extension の HostDrawSlot（描画内容の提供。PaintItem は渡さない）。M6f-5C で公開の口（ElementSpec#intrinsicSize・renderer と HostDrawSlot・HostDrawing）を用意した（MOD の画面が View になる M6f-7 で移す） | WebSceneContextAttributesTest
 core.text.font.LoadedFace | 1 | M6f-7 | platform の書体の復号 | HeadlessClientStateSyncTest
-core.text.font.SystemFonts | 1 | M6f-7 | platform の書体の発見 | LinuxDesktopHtmlTest
+core.text.font.SystemFonts | 1 | M6f-7 | platform の書体の発見（EnderFrameClientInit が起動時に温める） | HeadlessClientStateSyncTest
 core.text.model.* | 2 | M6f-7 | platform の書体の契約 | HeadlessClientStateSyncTest

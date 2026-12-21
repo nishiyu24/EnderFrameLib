@@ -139,9 +139,6 @@ dependencies {
     // Vulkan（:core-vulkan）は Java 25 の FFM のモジュールなので MOD（Java 21）は使わない（計画書 §3.8 M6c ⑤。LWJGL 版の Vulkan は残さない）
     api project(':core-lwjgl')
 
-    // 未接触の MinecraftHostSurfaceTest（TestItem・TestItems）だけが残っている（M6f-7G-2 マージ後に削除する。M6f-7T）
-    testImplementation testFixtures(project(':core'))
-
     implementation 'net.java.dev.jna:jna:5.14.0'
 
     // core/ は slf4j でログを出すため、ヘッドレステストの実行にも必要
@@ -276,8 +273,8 @@ idea {
 }
 
 // --- 追加: JUnitを実行するための設定 ---
-// MOD のテストはリポジトリ直下から相対パスで MOD のファイル（mod/src/...・mod/docs）を読む。:core のファイルは道で読まず、
-// :core の testFixtures の資料（実文書・WPT の manifest）をクラスパスで読む（M6a-2。ModHealthRatchetTest が見張る）。
+// MOD のテストはリポジトリ直下から相対パスで MOD のファイル（mod/src/...・mod/docs）を読む。:core のファイル・testFixtures は読まない
+// （M6f-7T で資料は MOD のテスト資源へ移し、公開 API だけで書く。ModHealthRatchetTest が見張る）。
 // MOD に固有のゴールデンは無い（MOD の型に触れないテストは :core に置く）
 tasks.withType(Test).configureEach {
     workingDir = rootProject.projectDir
