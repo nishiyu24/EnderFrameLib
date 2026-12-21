@@ -211,7 +211,9 @@ def mergeServices = tasks.register('mergeServiceFiles') {
 tasks.named('jar', Jar) {
     dependsOn mergeServices
     serviceModules.each { path ->
-        from(project(path).sourceSets.main.output) { exclude 'META-INF/services/**' }
+        // エンジンの明示のモジュールの記述子（M6f-7H-4）は持ち込まない。クラスを展開した MOD の JAR が bulix-core を名乗ってしまう
+        // （jarJar で JAR ごと内包する正式な形は M6f-7H-5）
+        from(project(path).sourceSets.main.output) { exclude 'META-INF/services/**', 'module-info.class' }
     }
     from(mergedServicesDir)
     from(file('LICENSE')) { into 'META-INF' }
@@ -250,6 +252,8 @@ tasks.register('verifyModJarServices') {
                 def missing = lines.findAll { !(it in actual) }
                 if (!missing.isEmpty()) throw new GradleException("JAR の ${path} に ${missing} が無い")
             }
+            // エンジンの module-info.class を展開すると MOD の JAR が bulix-core を名乗る（M6f-7H-4。jarJar の内包は M6f-7H-5）
+            if (names.contains('module-info.class')) throw new GradleException("MOD の JAR の根に module-info.class がある（エンジンの記述子の持ち込み）")
             def leakedDev = names.findAll {
                 it.startsWith('com/nishiyu/enderframelib/devtest/') || it.endsWith('/blocks_test.html') || it.startsWith('io/github/bulixengine/demo/')
             }
