@@ -8,21 +8,22 @@
 
 ## 1. 準備
 
-リポジトリの直下（Git Bash）で次を順に回します。作業場所はリポジトリの外に置きます（例 `D:/Dev/Personal/efl-manual-7h7`）。
+リポジトリの直下（Git Bash）で次を回します。MOD はリポジトリの `mod/` をそのまま使います（別の作業場所は作りません）。
 
 ```bash
-# 1. 候補のエンジンで MOD を組み、試験・GameTest を通す（候補 2.0.0-rc.3 の例）
-EFL_MOD_WORK=D:/Dev/Personal/efl-manual-7h7 EFL_BULIX_CANDIDATE=2.0.0-rc.3 bash scripts/mod-standalone.sh
-# 2. 2 つのゲームのディレクトリに世界・確認用のパック・設定を置き、起動のスクリプトを書く
-bash scripts/mod-manual-check.sh D:/Dev/Personal/efl-manual-7h7
-# 3. 起動（どちらも世界 efcheck へ直接入る。終えるときは「保存してタイトルへ戻る」→ 窓を閉じる）
-bash D:/Dev/Personal/efl-manual-7h7/run-packaged.sh   # 配布 JAR
-bash D:/Dev/Personal/efl-manual-7h7/run-dev.sh        # 開発の起動（JEI と見本が載る）
+# 1. エンジンをローカル Maven へ（MOD が版 2.0.0 で引く。候補 2.0.0-rc.3 とエンジンのソースは同じ）
+./gradlew.bat publishForMod
+# 2. 開発の起動（mod/run）と配布 JAR の起動（mod/build/packagedRun/client）に世界・確認用のパック・設定を置く
+bash scripts/mod-manual-check.sh
 ```
 
-**IntelliJ で開くとき**: `<作業場所>/mod`（例 `D:/Dev/Personal/efl-manual-7h7/mod`）を「開く」で開き、Gradle の読み込みを待つ（Gradle の JVM は JDK 21）。候補の版と置き場所は準備のスクリプトが作業場所の `gradle.properties` に書くので、`-P` は要らない。実行の一覧に「EFL 7H-7 配布 JAR」「EFL 7H-7 開発（JEI・見本）」「EFL 7H-7 MOD の試験」が出る（上の 2 つのスクリプトと同じ起動）。`mod-standalone.sh` を回し直したら `mod-manual-check.sh` も回し直す（`gradle.properties` と実行の設定を書き直す。IntelliJ の `.idea` は残る）。
+**起動（IntelliJ）**: リポジトリを開いた IntelliJ で、Gradle のツールウィンドウから `mod/` を Gradle のプロジェクトとして繋ぎ（`+` → `mod/build.gradle`。リポジトリの `.idea` には繋いだ設定を書いてある）、Gradle を読み直す。実行の一覧に NeoForge の起動「Client」「Server」「GameTestServer」「Data」「Client (Profile)」が出る（`net.neoforged.devlaunch.Main`。引数は `mod/build/moddev/*RunProgramArgs.txt`・`*RunVmArgs.txt` を読む）。
 
-`mod-manual-check.sh` が置くもの（ゲームのディレクトリは、配布が `<作業場所>/mod/build/packagedRun/client`、開発が `<作業場所>/mod/run`）:
+- 開発の起動: 実行の設定「Client」。タイトルから「シングルプレイ」→ 世界 `efcheck`。開発用の見本（`/efdev`・`/efdevc`）が載る（JEI は載らない。JEI が要るときは `mod/` で `./gradlew.bat runClient -PefJei`）。
+- 配布 JAR の起動: Gradle のツールウィンドウの `enderframelib` → Tasks → `mod development` → `runPackagedClient`（または `mod/` で `./gradlew.bat runPackagedClient`）。MOD の JAR を組んで mods に置いてから起動する。
+- 終えるときは「保存してタイトルへ戻る」→ 窓を閉じる。古い実行の設定「mod - Client」など（MOD がルートのビルドの一部だった頃のもの）が残っていたら消す。
+
+`mod-manual-check.sh` が置くもの（ゲームのディレクトリは、配布が `mod/build/packagedRun/client`、開発が `mod/run`）:
 
 | 置くもの | 中身 |
 | :--- | :--- |
@@ -31,7 +32,7 @@ bash D:/Dev/Personal/efl-manual-7h7/run-dev.sh        # 開発の起動（JEI �
 | 資源パック `efcheck` | `resourcepacks/efcheck`（有効にしてある）。`efcheck:textures/check.png`（青）・`check.svg`（緑）。読み直しの確認に使う赤の版をゲームのディレクトリの `check_v2.png` に置く |
 | 設定 | `config/enderframelib.json` の `enableExternalWebMedia` を `true`（YouTube の `allowYtDlp` は既定の `false` のまま） |
 
-**記録すること**: 実行日・OS・GPU・JDK・候補の版（`<作業場所>/mod-candidate.tsv` の 1 行目）・起動（配布 / 開発）・項目ごとの合否と気づいたこと。ログは `<ゲームのディレクトリ>/logs/latest.log`。
+**記録すること**: 実行日・OS・GPU・JDK・リポジトリのコミット（`git log -1`）・起動（配布 / 開発）・項目ごとの合否と気づいたこと。ログは `<ゲームのディレクトリ>/logs/latest.log`。
 
 **前提**: チートは有効、クリエイティブ。世界の面（ブロックの画面）を押すときは `/gamemode adventure`（クリエイティブの左クリックはブロックを壊す）。画面の外でコマンドを打つ必要がある項目は、画面を閉じてから打つ。世界の画面は暗いと見えにくいので、最初に `/time set noon`・`/weather clear`・`/gamerule doDaylightCycle false` を打っておく。
 
