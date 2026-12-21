@@ -14,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import com.nishiyu.enderframelib.client.Canvas2DContext;
 
 /**
  * Minecraft の中の面をコアだけで描くための振り分け（M3a）: Minecraft だけが描ける中身はエンジンの公開の拡張の口（{@link McContent}。
@@ -86,21 +85,6 @@ class MinecraftHostSurfaceTest {
                 ElementType.SCENE);
         // 試験の文脈は描き手を持たない（サーバーと同じ）: コアは中身を持たない枠だけを描く（以前はホストが読む属性の写しを載せた）
         assertNull(mc.content(), "描き手の無い <mc-scene> はコアの中身を持たない");
-    }
-
-    @Test
-    void canvasPixelsAreHandedToTheCoreAndRefreshedOnChange() {
-        Canvas2DContext ctx = new Canvas2DContext();
-        java.util.Map<io.github.bulixengine.core.raster.Pixmap, Long> seen = new java.util.WeakHashMap<>();
-        assertNull(MinecraftMediaBridge.canvasImage(ctx, seen), "何も描いていなければ描かない");
-        ctx.fillRect(0, 0, 4, 4, 0xFFFF0000);
-        var img = MinecraftMediaBridge.canvasImage(ctx, seen);
-        assertNotNull(img);
-        assertEquals(300f, img.cssW());
-        int v1 = img.pixmap().version();
-        assertEquals(v1, MinecraftMediaBridge.canvasImage(ctx, seen).pixmap().version(), "変わっていなければ版は進まない");
-        ctx.fillRect(4, 4, 2, 2, 0xFF00FF00);
-        assertTrue(MinecraftMediaBridge.canvasImage(ctx, seen).pixmap().version() > v1, "描き足せば版が進む");
     }
 
     /** 流体の色（{@code fluid:} の画像。M6f-7G-1 で {@link SpritePixels} へ移した）: 各色に掛け、色のアルファ 0 は不透明扱い。 */

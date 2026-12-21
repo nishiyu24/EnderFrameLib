@@ -364,7 +364,6 @@ public final class MinecraftHostSurface {
         SURFACES.clear();
         DENSITY.clear();
         REPORTED.clear();
-        MinecraftMediaBridge.INSTANCE.clear();
         if (RenderSystem.isOnRenderThread()) McDrawing.clear();
     }
 

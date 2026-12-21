@@ -17,7 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class SessionContextCleanupTest {
 
     private static void dirty(SessionContext session) {
-        session.canvases().put("target", new Canvas2DContext());
         session.scenes().put("target", new WebSceneContext());
         session.bindings().tickVariables(Map.of("@key", "value"), 42L); // 最後に写した時刻を残す
         session.setHudConfig(new HudTemplateConfig());
@@ -26,7 +25,6 @@ public class SessionContextCleanupTest {
     }
 
     private static void assertClean(SessionContext session) {
-        assertTrue(session.canvases().isEmpty(), "キャンバス");
         assertTrue(session.scenes().isEmpty(), "3D の場面");
         assertTrue(session.wantsEnv(100L), "テンプレート変数の間引きの時刻も捨てる（42 ms のまま残れば 100 ms では写さない）");
         assertNull(session.hudConfig());

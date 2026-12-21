@@ -38,7 +38,6 @@ public final class SessionContext {
     private final ReactiveStateStore stateStore;
     /** Minecraft のサーバーとの同期（所有・ヘッドレス・受けた木・画面の大きさ。M4-6b で分けた）。 */
     private final ServerSync sync = new ServerSync(this);
-    private final Map<String, Canvas2DContext> canvases = new ConcurrentHashMap<>();
     private final Map<String, WebSceneContext> scenes = new ConcurrentHashMap<>();
     /** ゴーストの品物とエンティティの上に描く要素（論理の側。文書の変化だけで覚え直す）。 */
     private final MarkedElements ghosts = new MarkedElements(MarkedElements.GHOST_ITEM);
@@ -339,7 +338,6 @@ public final class SessionContext {
     private void onClose() {
         boolean hadHudState = hudConfig != null || trackerEntry != null;
 
-        canvases.clear();
         scenes.clear();
         bindings.clear();
 
@@ -380,10 +378,6 @@ public final class SessionContext {
     /** このセッションの入力処理（S4: ホストごとの座標変換の先にある唯一の入口）。 */
     public SessionInput input() {
         return input;
-    }
-
-    public Map<String, Canvas2DContext> canvases() {
-        return canvases;
     }
 
     public Map<String, WebSceneContext> scenes() {

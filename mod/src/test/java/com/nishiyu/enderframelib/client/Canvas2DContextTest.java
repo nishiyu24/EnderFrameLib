@@ -1,106 +1,149 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.core.paint.model.CanvasContent;
+import io.github.bulixengine.web.CanvasGradient;
+import io.github.bulixengine.web.HTMLCanvasElement;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+import java.util.function.Consumer;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** {@code <canvas>} の描画面。補助関数は標準の Canvas 2D の上に載り、大きさは width / height 属性に従う。 */
+/**
+ * 画面の {@code <canvas>} へ描く MOD の口（M6f-7G-2）: 補助関数は公開の標準の 2D の文脈（{@code HTMLCanvasElement#getContext}）の上に載り、
+ * 描いた画素はセッションのビューのフレームに出る。中身は要素のもので、文書を替えれば消える。要素の無い間の描画は捨てる。
+ * 以前は MOD がエンジンの内部の {@code CanvasSurface} を継いで画素を持ち、描画の橋が内部の画像の口へ渡していた。
+ */
 class Canvas2DContextTest {
 
-    private static int px(Canvas2DContext c, int x, int y) {
-        return c.context2d().bitmap().getStraight(x, y);
+    private static final int W = 100, H = 100;
+    private static final int WHITE = 0xFFFFFFFF;
+
+    private static void withCanvas(String attrs, Consumer<SessionContext> body) {
+        String id = "canvas2dSession";
+        SessionContext session = ClientWebManager.getOrCreateSession(id);
+        try {
+            session.loadLocalHtml("<html><body style='margin:0;background:#fff'><canvas id='c' " + attrs
+                    + " style='display:block'></canvas></body></html>", W, H);
+            body.accept(session);
+        } finally {
+            ClientWebManager.clearSession(id);
+        }
+    }
+
+    private static int[] pixels(SessionContext session) {
+        SessionFrame f = SessionTesting.step(session);
+        assertTrue(session.view().render(f.committed(), session.nowMs(), List.of()));
+        return session.view().pixels();
+    }
+
+    private static int px(int[] pixels, int x, int y) {
+        return pixels[y * W + x];
     }
 
     @Test
-    void defaultsTo300By150() {
-        Canvas2DContext c = new Canvas2DContext();
-        assertEquals(300, c.width());
-        assertEquals(150, c.height());
-        assertEquals(0, c.context2d().modCount());
+    void helpersDrawIntoTheStandardCanvasOfTheView() {
+        withCanvas("width='100' height='100'", s -> {
+            Canvas2DContext c = Canvas2DContext.of(s, "c_canvas"); // 末尾の _canvas は除く
+            c.fillRect(10, 10, 20, 20, 0xFFFF0000)
+                    .fillRoundedRect(50, 10, 30, 30, 15, 0xFF00FF00)
+                    .drawLine(0, 60, 100, 60, 4, 0xFF0000FF)
+                    .drawCircle(50, 80, 10, 0, 0xFFFFFF00)
+                    .drawCircle(20, 80, 10, 2, 0xFF00FFFF);
+            int[] p = pixels(s);
+            assertEquals(0xFFFF0000, px(p, 15, 15));
+            assertEquals(WHITE, px(p, 35, 35), "描いていない所は透明（背景）");
+            assertEquals(0xFF00FF00, px(p, 65, 25));
+            assertEquals(WHITE, px(p, 50, 10), "角は丸い");
+            assertEquals(0xFF0000FF, px(p, 50, 60));
+            assertEquals(0xFFFFFF00, px(p, 50, 80), "塗りつぶした円");
+            assertEquals(WHITE, px(p, 20, 80), "輪の中は抜ける");
+            assertEquals(0xFF00FFFF, px(p, 20, 71));
+        });
     }
 
     @Test
-    void helpersDrawIntoTheStandardBitmap() {
-        Canvas2DContext c = new Canvas2DContext().resize(100, 100);
-        c.fillRect(10, 10, 20, 20, 0xFFFF0000);
-        assertEquals(0xFFFF0000, px(c, 15, 15));
-        assertEquals(0, px(c, 35, 35));
+    void arrowSparklineBezierAndClear() {
+        withCanvas("width='100' height='100'", s -> {
+            Canvas2DContext c = Canvas2DContext.of(s, "c");
+            c.drawArrow(5, 30, 90, 30, 3, 10, 0xFF000000);
+            int[] p = pixels(s);
+            assertEquals(0xFF000000, px(p, 40, 30));
+            assertNotEquals(WHITE, px(p, 84, 25), "矢じりの羽");
+            c.clear();
+            assertEquals(WHITE, px(pixels(s), 40, 30), "clear は透明に戻す");
 
-        c.fillRoundedRect(50, 10, 30, 30, 15, 0xFF00FF00);
-        assertEquals(0xFF00FF00, px(c, 65, 25));
-        assertEquals(0, px(c, 50, 10));
-
-        c.drawLine(0, 60, 100, 60, 4, 0xFF0000FF);
-        assertEquals(0xFF0000FF, px(c, 50, 60));
-        assertEquals(0, px(c, 50, 66));
-
-        c.drawCircle(50, 80, 10, 0, 0xFFFFFF00);   // 塗りつぶし
-        assertEquals(0xFFFFFF00, px(c, 50, 80));
-        c.drawCircle(20, 80, 10, 2, 0xFF00FFFF);    // 輪
-        assertEquals(0, px(c, 20, 80));
-        assertEquals(0xFF00FFFF, px(c, 20, 71));
+            c.drawSparkline(new float[]{0f, 1f, 0f, 1f}, 0, 0, 90, 50, 2, 0xFFFF0000, 0x400000FF);
+            c.drawNodeLink(5, 55, 95, 95, 3, 0xFF00AA00);
+            p = pixels(s);
+            assertNotEquals(WHITE, px(p, 15, 45), "スパークラインの塗り（下側）");
+            assertEquals(0xFF00AA00, px(p, 50, 75), "S 字の中点");
+        });
     }
 
     @Test
-    void arrowSparklineAndBezierAreDrawn() {
-        Canvas2DContext c = new Canvas2DContext().resize(100, 60);
-        c.drawArrow(5, 30, 90, 30, 3, 10, 0xFF000000);
-        assertEquals(0xFF000000, px(c, 40, 30));
-        assertNotEquals(0, px(c, 84, 25));           // 矢じりの羽
-        c.clear();
-        assertEquals(0, px(c, 40, 30));
-
-        c.drawSparkline(new float[]{0f, 1f, 0f, 1f}, 0, 0, 90, 50, 2, 0xFFFF0000, 0x400000FF);
-        assertNotEquals(0, px(c, 15, 25));           // 折れ線か塗りのどちらか
-        assertNotEquals(0, px(c, 15, 45));           // 塗り（下側）
-
-        Canvas2DContext n = new Canvas2DContext().resize(100, 40);
-        n.drawNodeLink(5, 5, 95, 35, 3, 0xFF00AA00);
-        assertEquals(0xFF00AA00, px(n, 50, 20));     // S 字の中点
+    void theStandardContextIsReachableAndTextUsesTheViewFonts() {
+        withCanvas("width='100' height='100'", s -> {
+            Canvas2DContext c = Canvas2DContext.of(s, "c");
+            assertNotNull(c.context2d(), "論理の側から標準の文脈");
+            c.draw(g -> {
+                CanvasGradient grad = g.createLinearGradient(0, 0, 100, 0);
+                grad.addColorStop(0, "black");
+                grad.addColorStop(1, "white");
+                g.setFillStyle(grad);
+                g.fillRect(0, 0, 100, 20);
+            });
+            c.drawText("Hi", 0, 40, 0xFF000000, 2f);
+            int[] p = pixels(s);
+            assertTrue((px(p, 2, 5) & 0xFF) < (px(p, 97, 5) & 0xFF), "グラデーション");
+            boolean inked = false;
+            for (int y = 40; y < 60 && !inked; y++) for (int x = 0; x < 20; x++) if (px(p, x, y) != WHITE) inked = true;
+            assertTrue(inked, "補助の文字はビューの書体で描く");
+            assertTrue(c.context2d().measureText("Hi").getWidth() > 0);
+        });
     }
 
     @Test
-    void invalidArgumentsAreIgnored() {
-        Canvas2DContext c = new Canvas2DContext().resize(20, 20);
-        c.fillRect(Float.NaN, 0, 5, 5, 0xFF000000);
-        c.fillRect(0, 0, -5, 5, 0xFF000000);
-        c.drawLine(0, 0, Float.POSITIVE_INFINITY, 5, 2, 0xFF000000);
-        c.drawText(null, 0, 0, 0xFF000000, 1);
-        c.drawText("x", 0, 0, 0xFF000000, 0);
-        c.drawCircle(5, 5, 0, 0, 0xFF000000);
-        c.drawSparkline(new float[]{1f}, 0, 0, 10, 10, 1, 0xFF000000, 0);
-        assertEquals(0, c.context2d().modCount() - 1, "resize の 1 回だけ");
+    void resizeFollowsTheAttributesAndTheContentBelongsToTheDocument() {
+        withCanvas("", s -> {
+            Canvas2DContext c = Canvas2DContext.of(s, "c");
+            HTMLCanvasElement el = (HTMLCanvasElement) s.element("c");
+            assertEquals(300, el.getWidth(), "既定の大きさ");
+            assertEquals(150, el.getHeight());
+            c.resize(64, 32).fillRect(0, 0, 64, 32, 0xFFFF0000);
+            assertEquals(64, el.getWidth());
+            assertEquals(32, el.getHeight());
+            assertEquals(0xFFFF0000, px(pixels(s), 10, 10));
+            c.resize(64, 32);
+            assertEquals(WHITE, px(pixels(s), 10, 10), "大きさの属性を書けば中身は消える");
+
+            c.fillRect(0, 0, 64, 32, 0xFFFF0000);
+            s.loadLocalHtml("<html><body style='margin:0;background:#fff'><canvas id='c' style='display:block'></canvas></body></html>", W, H);
+            assertEquals(WHITE, px(pixels(s), 10, 10), "文書を替えれば新しい canvas（透明）");
+            assertNotEquals(el, s.element("c"));
+        });
     }
 
     @Test
-    void adoptSizeFollowsAttributesAndClearsOnChange() {
-        Canvas2DContext c = new Canvas2DContext();
-        c.fillRect(2, 2, 4, 4, 0xFFFF0000);   // まだレイアウトから大きさを受ける前に描いた内容
-        c.adoptSize(new CanvasContent(64, 32));
-        assertEquals(64, c.width());
-        assertEquals(32, c.height());
-        assertEquals(0xFFFF0000, px(c, 3, 3), "最初の採用では内容を左上へ残す");
-        c.adoptSize(new CanvasContent(64, 32));
-        assertEquals(0xFFFF0000, px(c, 3, 3), "同じ大きさなら消えない");
-        c.adoptSize(new CanvasContent(10, 10));
-        assertEquals(10, c.width());
-        assertEquals(0, px(c, 3, 3), "属性が変わると仕様どおり内容は消える");
-        c.adoptSize(CanvasContent.of(Float.NaN, Float.NaN)); // 読めない属性は箱の組み立てで既定の大きさ
-        assertEquals(300, c.width());
-        assertEquals(150, c.height());
-    }
-
-    @Test
-    void standardContextIsAvailableForArbitraryDrawing() {
-        Canvas2DContext c = new Canvas2DContext().resize(30, 30);
-        var g = c.context2d();
-        var grad = g.createLinearGradient(0, 0, 30, 0);
-        grad.addColorStop(0, 0xFF000000);
-        grad.addColorStop(1, 0xFFFFFFFF);
-        g.fillStyle(grad);
-        g.fillRect(0, 0, 30, 30);
-        assertTrue((px(c, 2, 5) & 0xFF) < (px(c, 27, 5) & 0xFF));
+    void drawingWithoutTheElementOrWithInvalidArgumentsIsDropped() {
+        withCanvas("width='20' height='20'", s -> {
+            Canvas2DContext missing = Canvas2DContext.of(s, "nope");
+            assertNull(missing.context2d());
+            missing.fillRect(0, 0, 5, 5, 0xFF000000).resize(5, 5).clear(); // 要素が無ければ何もしない
+            Canvas2DContext c = Canvas2DContext.of(s, "c");
+            c.fillRect(Float.NaN, 0, 5, 5, 0xFF000000)
+                    .fillRect(0, 0, -5, 5, 0xFF000000)
+                    .drawLine(0, 0, Float.POSITIVE_INFINITY, 5, 2, 0xFF000000)
+                    .drawText(null, 0, 0, 0xFF000000, 1)
+                    .drawText("x", 0, 0, 0xFF000000, 0)
+                    .drawCircle(5, 5, 0, 0, 0xFF000000)
+                    .drawSparkline(new float[]{1f}, 0, 0, 10, 10, 1, 0xFF000000, 0);
+            int[] p = pixels(s);
+            for (int y = 0; y < 20; y++) for (int x = 0; x < 20; x++) assertEquals(WHITE, px(p, x, y), "何も描かない");
+        });
     }
 }

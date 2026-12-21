@@ -180,7 +180,6 @@ public final class McFonts {
         }
         CREATED_FONT_SETS.clear();
         McHostFont.clear();
-        McFontResolver.INSTANCE.clear();
         ClientWebManager.fontsChanged();
     }
 }

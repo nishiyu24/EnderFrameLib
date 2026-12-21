@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.client.renderer;
 
 import io.github.bulixengine.core.paint.model.PaintItem;
 import io.github.bulixengine.core.paint.model.ElementType;
-import io.github.bulixengine.core.paint.model.CanvasContent;
 import io.github.bulixengine.core.paint.model.VideoContent;
 import com.nishiyu.enderframelib.client.media.MediaSettings;
 import com.nishiyu.enderframelib.client.media.WebVideo;
@@ -13,12 +12,10 @@ import io.github.bulixengine.core.paint.resource.VideoPlaceholder;
 import io.github.bulixengine.core.raster.Pixmap;
 import net.minecraft.core.BlockPos;
 
-import java.util.Map;
-import com.nishiyu.enderframelib.client.Canvas2DContext;
 
 /**
- * 描画コアの {@link ImageProvider} の Minecraft 版（M6f-7C の橋 {@code HostedViews} の画像の読み方の基。<b>M6f-7G-2・3 で消す</b>）。
- * 動画とキャンバスを、コアが読める画素（{@link Pixmap}）にして渡す。画像（HTTP・資源パック・状態効果・流体）は M6f-7G-1 で公開の画像の口
+ * 描画コアの {@link ImageProvider} の Minecraft 版（M6f-7C の橋 {@code HostedViews} の画像の読み方の基。<b>M6f-7G-3 で消す</b>）。
+ * 動画を、コアが読める画素（{@link Pixmap}）にして渡す（{@code <canvas>} はエンジンの標準の要素が描く。M6f-7G-2）。画像（HTTP・資源パック・状態効果・流体）は M6f-7G-1 で公開の画像の口
  * （{@code McImages}・{@code McContent} のスキーム）へ移したので、ここは {@code data:}・クラスパスを標準の解決に任せるだけ。
  *
  * <p>動画は、再生の維持（音声の位置・{@code keepAlive}）とフレームの更新をここで行い、
@@ -47,10 +44,6 @@ final class MinecraftMediaBridge implements ImageProvider {
         this.audioPos = pass.audioPos();
     }
 
-    void clear() {
-        canvasMods.clear();
-    }
-
     /** 画像の名前は標準の解決（{@code data:}・クラスパス）だけ。ホストの画像はビューの画像の口が先に答える（M6f-7G-1）。 */
     @Override
     public Image load(String src, int boxW, int boxH) {
@@ -67,37 +60,7 @@ final class MinecraftMediaBridge implements ImageProvider {
     @Override
     public Image load(PaintItem item, int boxW, int boxH) {
         if (item.type() == ElementType.VIDEO) return video(item, boxW, boxH);
-        if (item.type() == ElementType.CANVAS) return canvas(item);
         return load(item.text(), boxW, boxH);
-    }
-
-    /** 描いた回数（{@code modCount}）を最後に {@code Pixmap} へ知らせた時点。キャンバスごと。 */
-    private final Map<Pixmap, Long> canvasMods = new java.util.WeakHashMap<>();
-
-    /**
-     * {@code <canvas>}: 2D コンテキストの画素（{@code Pixmap}）をそのまま渡す。描き足されたら版を進めて GPU に上げ直させる。
-     * 何も描いていなければ描かない。
-     */
-    private Image canvas(PaintItem el) {
-        String session = sessionId.isEmpty() ? "unknown" : sessionId;
-        Canvas2DContext ctx = Canvas2DContext.get(session, el.baseId());
-        if (ctx == null) return null;
-        if (el.content() instanceof CanvasContent size) ctx.adoptSize(size);
-        return canvasImage(ctx, canvasMods);
-    }
-
-    static Image canvasImage(Canvas2DContext ctx, Map<Pixmap, Long> seen) {
-        synchronized (ctx) {
-            if (ctx.context2d().modCount() == 0) return null;
-            Pixmap bitmap = ctx.context2d().bitmap();
-            Long last = seen.get(bitmap);
-            long now = ctx.context2d().modCount();
-            if (last == null || last != now) {
-                bitmap.markChanged();
-                seen.put(bitmap, now);
-            }
-            return new Image(bitmap, ctx.width(), ctx.height());
-        }
     }
 
     /**
