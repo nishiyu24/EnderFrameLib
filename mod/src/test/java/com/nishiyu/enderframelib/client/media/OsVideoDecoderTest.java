@@ -224,14 +224,16 @@ class OsVideoDecoderTest {
         assumeTrue(official.supported(), "この OS にデコーダが無い（macOS ほか）");
         MediaSettings.allowExternalMedia = false;
         OsVideoDecoder decoder = new OsVideoDecoder(official, OsVideoDecoderTest::classpathResource, () -> cache);
+        boolean windows = System.getProperty("os.name").startsWith("Windows");
+        int played = 0;
         for (String name : List.of("enderframelib:media/h264_aac.mp4", "enderframelib:media/vp9_opus.webm",
                 "enderframelib:media/vp8_vorbis.webm")) {
             VideoStream s;
             try {
                 s = decoder.open(name);
             } catch (UnsupportedVideoException e) {
-                if (name.endsWith(".mp4")) throw e; // H.264 は公式の復号器が対応する全ての OS で解ける
-                continue; // OS に VP8・VP9 のデコーダが無い環境（映像の形式ごとの有無は OS の側）
+                if (windows && name.endsWith(".mp4")) throw e; // H.264 と AAC は Windows に入っている（N エディションを除く）
+                continue; // 形式ごとのデコーダの有無は OS の側（Linux は入れたライブラリに依る。GitHub の Ubuntu には H.264 も無い）
             }
             assertNotNull(s, name);
             try (s) {
@@ -239,6 +241,8 @@ class OsVideoDecoderTest {
                 assertEquals(90, s.height(), name);
                 assertTrue(s.hasAudio(), name + " は音を持つ");
             }
+            played++;
         }
+        assumeTrue(played > 0, "この環境に見本の形式のデコーダが無い");
     }
 }
