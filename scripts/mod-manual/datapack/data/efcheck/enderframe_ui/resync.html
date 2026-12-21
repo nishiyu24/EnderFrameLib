@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!-- サーバーの画面の再同期（7E・7G-4）。/function efcheck:patch がサーバーの木を書き換えると、変わった所だけが写り、
+     スクロールの位置・チェックボックス・入力欄の文字は残る -->
+<html lang="ja">
+<head><meta charset="utf-8">
+<style>
+  body { margin: 0; padding: 12px; background: #1b2433; color: #e6edf6; font: 14px sans-serif; display: flex; gap: 16px; }
+  #list { width: 260px; height: 300px; overflow-y: scroll; background: #263447; }
+  #list div { height: 40px; border-bottom: 1px solid #3a4a60; padding: 0 8px; line-height: 40px; }
+  #status { font-size: 18px; color: #ffd54f; }
+  #box { width: 120px; height: 60px; background: #4a90d9; }
+  #box.hot { background: #d9534f; }
+  input[type=text] { width: 220px; font: 14px sans-serif; }
+</style>
+</head>
+<body>
+  <div id="list">
+    <div>行 01</div><div>行 02</div><div>行 03</div><div>行 04</div><div>行 05</div><div>行 06</div>
+    <div>行 07</div><div>行 08</div><div>行 09</div><div>行 10</div><div>行 11</div><div>行 12</div>
+    <div>行 13</div><div>行 14</div><div>行 15</div><div>行 16</div><div>行 17</div><div>行 18</div>
+  </div>
+  <div>
+    <p id="status">サーバーの文: 初め</p>
+    <div id="box"></div>
+    <p><label><input type="checkbox" id="check"> チェック</label></p>
+    <p><input type="text" id="memo" placeholder="ここに書く"></p>
+  </div>
+</body>
+</html>

@@ -57,6 +57,10 @@ From the engine checkout, `bash scripts/mod-standalone.sh` publishes the engine 
 place outside the checkout and runs the build, the tests and both GameTest servers there. With
 `EFL_BULIX_CANDIDATE=<version>` it uses a published candidate from `build/candidates/<version>` instead (checked against its
 `manifest.tsv`) and writes the MOD JAR's and the bundled JARs' SHA-256 to `mod-candidate.tsv` in the work directory.
+`bash scripts/mod-manual-check.sh <work dir>` then prepares that work directory for the hands-on checks of a candidate
+(a world with the `efcheck` data pack and resource pack, external media allowed, and `run-packaged.sh` / `run-dev.sh`; the
+dev-only samples are `/efdev container`, `/efdev speaker`, `/efdevc canvas` and `/efdevc drop`). The steps are in
+`docs/TEST_SPEC_MANUAL_7H7.md`.
 
 ## Tests
 
