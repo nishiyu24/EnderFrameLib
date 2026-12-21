@@ -1,44 +1,106 @@
-package com.nishiyu.enderframelib.wpt;
-import io.github.bulixengine.web.MouseEvent;
-import io.github.bulixengine.wpt.WptBehaviorTest;
-import io.github.bulixengine.wpt.WptHarness;
+package io.github.bulixengine.wpt;
 
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.HostInput;
+import io.github.bulixengine.host.MouseButton;
+import io.github.bulixengine.host.View;
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Event;
-import com.nishiyu.enderframelib.client.UiEventFixture;
-import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.web.MouseEvent;
 import io.github.bulixengine.wpt.WptHarness.WptCase;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
-import static com.nishiyu.enderframelib.client.UiEventFixture.MC_LEFT;
 import static io.github.bulixengine.wpt.WptHarness.assertEqualsWpt;
 import static io.github.bulixengine.wpt.WptHarness.assertFalseWpt;
 import static io.github.bulixengine.wpt.WptHarness.assertTrueWpt;
 import static io.github.bulixengine.wpt.WptHarness.test;
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.core.paint.*;
-import io.github.bulixengine.core.text.*;
-import io.github.bulixengine.core.text.model.*;
-import io.github.bulixengine.common.ScrollState;
-import io.github.bulixengine.core.layout.model.Viewport;
-import io.github.bulixengine.core.layout.model.LayoutMetrics;
-import io.github.bulixengine.core.css.model.Overflow;
-import io.github.bulixengine.core.css.model.TextAlign;
-import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
- * WPT の {@code uievents/} 領域から採用したケースの移植。ブラウザのポインタ操作（{@code test_driver.Actions}）の代わりに、
- * 本物のヒットテストを通る {@link UiEventFixture} の押下・解放・ホバーで同じ操作を再現する。
- * 採用の基準は他の WPT ケースと同じ（仕様に依存しない・エンジンのスコープ外）。
+ * WPT の {@code uievents/} 領域から採用したケースの移植。公開の {@link View} / {@link HostInput} を通る
+ * ヒットテスト・押下・解放・ホバーで同じ操作を再現する（M6f-7T で MOD テストから :core へ移設）。
  */
 public class WptUiEventsBehaviorTest extends WptBehaviorTest {
 
-    private static final String SESSION = "wpt-uievents";
+    private static final class Fixture implements AutoCloseable {
+        private final View view;
+        private final Document doc;
+        private final List<String> log = new ArrayList<>();
+        private long nowMs = 1000L;
+
+        Fixture(String bodyHtml) {
+            String html = "<html><body style=\"margin:0\">" + bodyHtml + "</body></html>";
+            this.view = BulixEngine.html(html).size(400, 300).manualTime().build();
+            this.view.frame(nowMs, true);
+            this.doc = view.window().getDocument();
+        }
+
+        List<String> log() { return log; }
+
+        Element element(String id) {
+            Element el = doc.getElementById(id);
+            if (el == null) throw new AssertionError("要素 #" + id + " が無い");
+            return el;
+        }
+
+        void record(Element target, String name, String... types) {
+            for (String type : types) target.addEventListener(type, e -> log.add(name + ":" + type));
+        }
+
+        double[] center(String id) {
+            DOMRect r = element(id).getBoundingClientRect();
+            return new double[] {r.getX() + r.getWidth() / 2.0, r.getY() + r.getHeight() / 2.0};
+        }
+
+        double[] insetCorner(String id, double inset) {
+            DOMRect r = element(id).getBoundingClientRect();
+            return new double[] {r.getX() + inset, r.getY() + inset};
+        }
+
+        void hover(String id) { hoverAt(center(id)); }
+
+        void hoverAt(double[] p) {
+            view.input().dispatch(HostInput.pointerMove(p[0], p[1]));
+            step();
+        }
+
+        void hoverOutside() { hoverAt(new double[] {-1, -1}); }
+
+        void press(String id, MouseButton button) {
+            double[] p = center(id);
+            view.input().dispatch(HostInput.pointerMove(p[0], p[1]));
+            view.input().dispatch(HostInput.pointerButton(button, true));
+            step();
+        }
+
+        void release(String id, MouseButton button) {
+            double[] p = center(id);
+            view.input().dispatch(HostInput.pointerMove(p[0], p[1]));
+            view.input().dispatch(HostInput.pointerButton(button, false));
+            step();
+        }
+
+        void click(String id, MouseButton button) {
+            press(id, button);
+            release(id, button);
+        }
+
+        private void step() {
+            nowMs += 16;
+            view.frame(nowMs, false);
+        }
+
+        @Override
+        public void close() {
+            view.close();
+        }
+    }
 
     @Test
     @DisplayName("uievents/mouse/attributes.html")
@@ -48,17 +110,17 @@ public class WptUiEventsBehaviorTest extends WptBehaviorTest {
             description = "Mouse events are trusted MouseEvents; bubbles/cancelable/composed are true except for mouseenter and mouseleave"
     )
     public void testMouseEventAttributes() {
-        try (UiEventFixture fixture = new UiEventFixture(SESSION)) {
-            fixture.load("<span id=\"left\" style=\"display:block;width:100px;height:40px\"></span>"
-                    + "<span id=\"right\" style=\"display:block;width:100px;height:40px\"></span>");
+        try (Fixture fixture = new Fixture(
+                "<span id=\"left\" style=\"display:block;width:100px;height:40px\"></span>"
+                        + "<span id=\"right\" style=\"display:block;width:100px;height:40px\"></span>")) {
             Map<String, Event> captured = new TreeMap<>();
             for (String type : List.of("mouseover", "mouseenter", "mousemove", "mousedown", "mouseup", "mouseout", "mouseleave")) {
-                fixture.node("right").addEventListener(type, (Event event) -> captured.putIfAbsent(type, event));
+                fixture.element("right").addEventListener(type, (Event event) -> captured.putIfAbsent(type, event));
             }
 
             fixture.hover("left");
-            fixture.press("right", MC_LEFT);
-            fixture.release("right", MC_LEFT);
+            fixture.press("right", MouseButton.LEFT);
+            fixture.release("right", MouseButton.LEFT);
             fixture.hover("left");
 
             test("every mouse event type is observed", () -> {
@@ -89,13 +151,12 @@ public class WptUiEventsBehaviorTest extends WptBehaviorTest {
             description = "Double click yields mousedown, mouseup, click, mousedown, mouseup, click, dblclick (mousemove optional)"
     )
     public void testClickOrder() {
-        try (UiEventFixture fixture = new UiEventFixture(SESSION)) {
-            fixture.load("<div id=\"blue\" style=\"width:300px;height:200px\"></div>");
-            fixture.record(fixture.node("blue"), "blue", "mousedown", "mouseup", "mousemove", "click", "dblclick");
+        try (Fixture fixture = new Fixture("<div id=\"blue\" style=\"width:300px;height:200px\"></div>")) {
+            fixture.record(fixture.element("blue"), "blue", "mousedown", "mouseup", "mousemove", "click", "dblclick");
 
             fixture.hover("blue");
-            fixture.click("blue", MC_LEFT);
-            fixture.click("blue", MC_LEFT);
+            fixture.click("blue", MouseButton.LEFT);
+            fixture.click("blue", MouseButton.LEFT);
 
             test("events arrive in the expected order, ignoring optional mousemove", () -> {
                 List<String> withoutMoves = fixture.log().stream().filter(e -> !e.endsWith(":mousemove")).toList();
@@ -105,8 +166,8 @@ public class WptUiEventsBehaviorTest extends WptBehaviorTest {
                         "click order");
             });
             test("every recorded event bubbles", () -> {
-                fixture.node("blue").addEventListener("click", (Event event) -> assertTrueWpt(event.isBubbles(), "click.bubbles"));
-                fixture.click("blue", MC_LEFT);
+                fixture.element("blue").addEventListener("click", (Event event) -> assertTrueWpt(event.isBubbles(), "click.bubbles"));
+                fixture.click("blue", MouseButton.LEFT);
             });
         }
     }
@@ -119,14 +180,14 @@ public class WptUiEventsBehaviorTest extends WptBehaviorTest {
             description = "mouseover/mouseout order while moving between an outer element, its inner child and a sibling"
     )
     public void testMouseOverOut() {
-        try (UiEventFixture fixture = new UiEventFixture(SESSION)) {
-            fixture.load("<div id=\"outer\" style=\"padding:10px;width:200px;height:60px\">"
-                    + "<div id=\"inner\" style=\"height:40px\"></div></div>"
-                    + "<div id=\"released\" style=\"height:40px\"></div>");
+        try (Fixture fixture = new Fixture(
+                "<div id=\"outer\" style=\"padding:10px;width:200px;height:60px\">"
+                        + "<div id=\"inner\" style=\"height:40px\"></div></div>"
+                        + "<div id=\"released\" style=\"height:40px\"></div>")) {
             List<String> events = new ArrayList<>();
             for (String type : List.of("mouseover", "mouseout")) {
-                fixture.node("inner").addEventListener(type, (Event e) -> events.add("inner:" + type + "/" + targetId(e)));
-                fixture.node("outer").addEventListener(type, (Event e) -> events.add("outer:" + type + "/" + targetId(e)));
+                fixture.element("inner").addEventListener(type, (Event e) -> events.add("inner:" + type + "/" + targetId(e)));
+                fixture.element("outer").addEventListener(type, (Event e) -> events.add("outer:" + type + "/" + targetId(e)));
             }
             double[] outerPadding = fixture.insetCorner("outer", 3);
 
@@ -157,18 +218,18 @@ public class WptUiEventsBehaviorTest extends WptBehaviorTest {
             description = "Default action is canceled if the click event is canceled"
     )
     public void testClickCancel() {
-        try (UiEventFixture fixture = new UiEventFixture(SESSION)) {
-            fixture.load("<input id=\"checkbox\" type=\"checkbox\" style=\"width:30px;height:30px\">"
-                    + "<button id=\"button\" type=\"button\" style=\"width:80px;height:30px\">Button</button>");
-            HtmlNode box = fixture.node("checkbox");
+        try (Fixture fixture = new Fixture(
+                "<input id=\"checkbox\" type=\"checkbox\" style=\"width:30px;height:30px\">"
+                        + "<button id=\"button\" type=\"button\" style=\"width:80px;height:30px\">Button</button>")) {
+            Element box = fixture.element("checkbox");
             boolean[] boxClicked = {false};
             box.addEventListener("click", (Event event) -> {
                 boxClicked[0] = true;
                 event.preventDefault();
             });
 
-            fixture.click("checkbox", MC_LEFT);
-            fixture.click("button", MC_LEFT);
+            fixture.click("checkbox", MouseButton.LEFT);
+            fixture.click("button", MouseButton.LEFT);
 
             test("the canceled click leaves the checkbox unchecked", () -> {
                 assertTrueWpt(boxClicked[0], "the checkbox click listener ran");
@@ -178,6 +239,6 @@ public class WptUiEventsBehaviorTest extends WptBehaviorTest {
     }
 
     private static String targetId(Event event) {
-        return event.getTarget() instanceof HtmlNode node ? node.getId() : "?";
+        return event.getTarget() instanceof Element el ? el.getId() : "?";
     }
 }
