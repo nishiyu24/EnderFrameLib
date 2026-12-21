@@ -22,6 +22,12 @@ class OsVideoDecoderTest {
         Path notAVideo = dir.resolve("note.mp4");
         Files.writeString(notAVideo, "this is not a video container", StandardCharsets.US_ASCII);
         OsVideoDecoder decoder = new OsVideoDecoder();
-        assertThrows(UnsupportedVideoException.class, () -> decoder.open(notAVideo.toUri().toString()));
+        boolean was = MediaSettings.allowExternalMedia;
+        MediaSettings.allowExternalMedia = true; // 外部メディアを許さない間は開かない（M6f-7G-3）
+        try {
+            assertThrows(UnsupportedVideoException.class, () -> decoder.open(notAVideo.toUri().toString()));
+        } finally {
+            MediaSettings.allowExternalMedia = was;
+        }
     }
 }

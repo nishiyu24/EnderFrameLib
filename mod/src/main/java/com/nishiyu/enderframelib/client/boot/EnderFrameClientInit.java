@@ -18,7 +18,7 @@ import com.nishiyu.enderframelib.client.McFonts;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.client.media.MediaSettings;
-import com.nishiyu.enderframelib.client.media.WebVideos;
+import com.nishiyu.enderframelib.client.media.OsVideoDecoder;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -117,7 +117,7 @@ public class EnderFrameClientInit {
             // 外部メディアと yt-dlp の両方が有効なときだけ、公式リリースの配置を裏で始める。
             // 取得に失敗しても設定変更や起動を妨げず、YouTube 再生時に再試行される。
             if (MediaSettings.allowExternalMedia && MediaSettings.allowYtDlp) {
-                WebVideos.ensureYtDlpAvailableAsync();
+                OsVideoDecoder.prepareYtDlp();
             }
         };
         EnderFrameBuiltInConfig.applyToRuntime();

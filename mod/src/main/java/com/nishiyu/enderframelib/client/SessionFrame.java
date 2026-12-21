@@ -13,23 +13,19 @@ import java.util.List;
  * @param committed 確定したフレーム（まだ確定していなければ null）
  * @param width     ビューの幅（CSS px）
  * @param height    ビューの高さ
- * @param videos    文書の動画（{@code <video src>}）
  * @param mounted   エンティティの上に描く要素（{@link MarkedElements#MOUNT_ENTITY}）。HUD はこれを描かない
  * @param ghosts    ゴーストの品物（要素と品物の名前。面は貼ったテクスチャの上に描く）
  * @param editing   テキスト欄を編集中か一覧が開いている（キーと文字を画面が消費するかの答え）
  */
 public record SessionFrame(FrameSnapshot committed, int width, int height, List<ElementHandle> mounted, List<Ghost> ghosts,
-                           boolean editing, List<Video> videos) {
+                           boolean editing) {
 
     /** ゴーストの品物 1 つ。 */
     public record Ghost(ElementHandle element, String item) {}
 
-    /** 文書の動画 1 つ（{@code <video src>}。再生を保つ・音を合わせるために Minecraft のスレッドが読む）。 */
-    public record Video(String src, boolean loop, boolean muted) {}
-
     /** まだ何も確定していないセッションの事実。 */
     static SessionFrame empty(int width, int height) {
-        return new SessionFrame(null, width, height, List.of(), List.of(), false, List.of());
+        return new SessionFrame(null, width, height, List.of(), List.of(), false);
     }
 
     /** 描くシーンがあるか。 */

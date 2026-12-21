@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * MOD の外部メディア（画像・SVG・動画・yt-dlp）の設定。設定の画面と設定ファイルが {@code EnderFrameClientInit} 経由で書き、
- * 取得（{@link MediaHttp}）・画像（{@link WebImages}）・動画（{@link WebVideos}・{@link OsVideoDecoder}）が読む。
+ * 取得（{@link MediaHttp}）・画像（{@link WebImages}）・動画（{@link OsVideoDecoder}。再生はエンジンの標準の {@code <video>}）が読む。
  * M6e で {@code WebMediaManager} から分けた。
  */
 public final class MediaSettings {

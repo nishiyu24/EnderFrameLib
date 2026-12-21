@@ -53,7 +53,7 @@ public final class ClientViews {
             if (engine == null || engine.isClosed()) {
                 // MOD の独自要素（mc-*）は全てのビューの既定の拡張（M6f-7E。以前はビューごとに足し、ビューの外の文書のために global へも入れた）
                 // Minecraft だけが描く中身（書体・品物・実体）は全てのビューの既定。セッションのビューは場面を引くセッションを持つ拡張に替える（M6f-7F）
-                BulixEngine.Builder b = BulixEngine.builder().extension(() -> new McHostElements(new com.nishiyu.enderframelib.client.renderer.McContent(null)));
+                BulixEngine.Builder b = BulixEngine.builder().videoDecoder(new com.nishiyu.enderframelib.client.media.OsVideoDecoder()).extension(() -> new McHostElements(new com.nishiyu.enderframelib.client.renderer.McContent(null)));
                 Integer threads = workerThreads;
                 if (threads != null) b.workerThreads(threads);
                 engine = b.build();
@@ -71,6 +71,7 @@ public final class ClientViews {
         com.nishiyu.enderframelib.client.media.McImages images = new com.nishiyu.enderframelib.client.media.McImages(ClientViews::resourceBytes);
         View.Builder b = engine().createView().size(Math.max(1, width), Math.max(1, height)).devicePixelRatio(dpr).manualTime()
                 .images(images)
+                .videos(true) // <video> はエンジンの標準の再生（復号は MOD の口。M6f-7G-3）。HTTP の画像は MOD の画像の口が引く
                 .resources(ClientViews::resourceText)
                 .i18n(ClientLocalEnvProvider::translateKey); // {{i18n:…}} はゲームの言語で訳す（M6f-7F。以前は global の文脈の欄）
         LongSupplier window = hostWindow;
@@ -127,11 +128,6 @@ public final class ClientViews {
         } catch (java.io.IOException e) {
             return null;
         }
-    }
-
-    /** 全ての開いている MOD のビューに、画像の答えが変わったことを知らせる（動画の固有の大きさが分かったとき。M6f-7G-1）。 */
-    public static void imagesChanged() {
-        for (View v : live()) v.invalidate().images();
     }
 
     /** エンジンを閉じる（全てのビューも閉じる。ゲームを終えるとき・試験の後）。 */

@@ -129,7 +129,7 @@ public final class WebImages {
         return pathEndsWith(url, ".svg");
     }
 
-    /** GIF の名前の URL か（動画の再生 {@link WebVideos} が動かすので、画像としては取らない）。 */
+    /** GIF の名前の URL か（動画だけの面のエンジンが復号の口 {@link OsVideoDecoder} へ動画として渡すので、画像としては取らない。M6f-7G-3）。 */
     static boolean isGifName(String url) {
         return pathEndsWith(url, ".gif");
     }

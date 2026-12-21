@@ -120,6 +120,7 @@ public final class MinecraftHostSurface {
     /** 追加の出力と、Minecraft が描いた中身をすべて捨てる（資源の再読み込み・ワールドを離れるとき）。 */
     public static void release() {
         clear();
+        com.nishiyu.enderframelib.client.media.ScreenSpeakers.clear(); // 画面とスピーカーの結び（描くたびに結び直す）
     }
 
     /** 面を描く。描いたら {@code true}。描画スレッドでない・テクスチャが無い・描けなかったなら何も描かず {@code false}。 */
@@ -136,7 +137,7 @@ public final class MinecraftHostSurface {
             float wanted = pass.screenSpaceText() ? Math.max(1f, devicePixelRatio(pass)) : worldDensity(pass, id, w, h);
             float dpr = Math.min(wanted, (float) MAX_TEXTURE_SIDE / Math.max(view.width(), view.height()));
             Surface surface = surfaceFor(session, dpr);
-            MinecraftMediaBridge.INSTANCE.begin(pass);
+            session.audioPlace(new com.nishiyu.enderframelib.client.media.AudioPlace(pass.playAudio(), pass.is2DAudio(), pass.audioPos()));
             McDrawing.pass(!pass.screenSpaceText());
             McDrawing.hostContext(); // 描き手が Minecraft の中身を描くときに戻る文脈（エンジンは自分の文脈で描く）
             flushPending(pass.buffer());

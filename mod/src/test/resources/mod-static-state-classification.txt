@@ -45,12 +45,8 @@ client/media/MediaSettings.java#maxImageDownloadBytes | HOST_CONFIG | 設定（�
 client/media/MediaSettings.java#maxVideoDownloadBytes | HOST_CONFIG | 設定（動画の上限）
 client/media/WebImages.java#CACHE | PROCESS_RESOURCE | 取得した画像と SVG（エンジンへ渡す答え。失敗も覚える。上限つき。M6f-7G-1）
 client/media/WebImages.java#WAITING | PROCESS_RESOURCE | 取得中の画像と、届いたら知らせるビューの画像の口（届けば外す。M6f-7G-1）
-client/media/WebVideos.java#ACTIVE_VIDEOS | PROCESS_RESOURCE | 再生中の動画
-client/media/WebVideos.java#SCREEN_AUDIO_LINKS | CLIENT_STATE | 面と音の出どころの結び
-client/media/WebVideos.java#VIDEO_RETRY_AT | PROCESS_RESOURCE | 動画の取り直しの時刻
-client/media/WebVideos.java#VIDEO_SIZES | PROCESS_RESOURCE | 分かった動画の固有の大きさ（遠くの GIF の <img> の採寸。上限つき。M6f-7G-1 で ClientImageRegistry から移した）
-client/media/WebVideos.java#YT_DLP_PREFETCH_SCHEDULED | PROCESS_RESOURCE | 外部のプログラムの用意を 1 度だけ頼んだ
-client/media/WebVideos.java#clientThreadExecutor | HOST_CONFIG | 差し込み口（クライアントのスレッドで動かす口）
+client/media/ScreenSpeakers.java#LINKS | CLIENT_STATE | 画面とスピーカーの結び（描くたびに写し、ワールドを離れたら忘れる。M6f-7G-3 で WebVideos から移した）
+client/media/OsVideoDecoder.java#YT_DLP_PREFETCH | PROCESS_RESOURCE | 外部のプログラムの用意を重ねて頼まない（M6f-7G-3 で WebVideos から移した）
 client/media/YtDlpProvisioner.java#lastFailureAt | PROCESS_RESOURCE | yt-dlp の取得に失敗した時刻（取り直しを待つ。実行ファイルはプロセスに 1 つ。synchronized (LOCK) の中でだけ読み書き）
 client/media/YtDlpProvisioner.java#lastFailureTarget | PROCESS_RESOURCE | 取得に失敗した置き場（取り直しを待つ。synchronized (LOCK) の中でだけ読み書き）
 client/media/YtDlpResolver.java#CACHE | PURE_MEMO | 動画の URL → 実体の URL（期限つき。外部のプログラムを呼ぶ費用を省く）

@@ -81,6 +81,7 @@ public final class YtDlpResolver {
     public static String resolve(String youtubeUrl, Function<String, Boolean> isUrlSafe, File ytDlpDir,
                                  SafeHttpClient client, BooleanSupplier enabled) {
         if (!enabled.getAsBoolean()) return null;
+        expire(); // 古い答えを忘れる（以前は動画の一覧が毎ティック呼んだ。M6f-7G-3）
         // 外部プロセスに渡す URL は YouTube のホストに限定する（任意 URL でのプロセス起動を防ぐ）
         if (!isYouTubeUrl(youtubeUrl) || !isUrlSafe.apply(youtubeUrl)) return null;
 

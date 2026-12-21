@@ -143,7 +143,7 @@ public class MediaRedirectTest {
         String init = Files.readString(CLIENT_INIT_SOURCE);
         assertTrue(init.contains("MediaSettings.allowExternalMedia && MediaSettings.allowYtDlp"),
                 "外部メディアと yt-dlp の両方が有効なときだけ自動配置すること");
-        assertTrue(init.contains("WebVideos.ensureYtDlpAvailableAsync()"),
+        assertTrue(init.contains("OsVideoDecoder.prepareYtDlp()"),
                 "設定反映時に自動配置を開始すること");
 
         String provisioner = Files.readString(YT_DLP_SOURCE);

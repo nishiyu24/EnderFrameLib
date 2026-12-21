@@ -87,7 +87,7 @@ class ModHealthRatchetTest {
     static final Set<String> PROCESS_SWITCH_HOLDERS = Set.of(
             "api/EnderFrameAPI.java", "api/EnderFrameClientAPI.java", "api/config/EnderConfigManager.java", "client/ClientLogicThreads.java", "client/ClientViews.java",
             "client/ClientScreenInteractionManager.java", "client/McFonts.java",
-            "client/media/MediaSettings.java", "client/media/WebVideos.java", "config/EnderFrameBuiltInConfig.java",
+            "client/media/MediaSettings.java", "config/EnderFrameBuiltInConfig.java",
             "network/OpenUiS2CPacket.java", "network/StateDeltaS2CPacket.java", "server/ServerTargetSyncHandler.java",
             "resource/McResourceText.java", "server/display/FloatingScreens.java");
 

@@ -42,10 +42,10 @@ public final class SessionContext {
     /** ゴーストの品物とエンティティの上に描く要素（論理の側。文書の変化だけで覚え直す）。 */
     private final MarkedElements ghosts = new MarkedElements(MarkedElements.GHOST_ITEM);
     private final MarkedElements mounts = new MarkedElements(MarkedElements.MOUNT_ENTITY);
-    private final MarkedElements videoElements = new MarkedElements("src", "video[src]");
     private final LiveHostContent liveContent;
-    private long videosVersion = -1;
-    private List<SessionFrame.Video> videos = List.of();
+    /** 動画の音を鳴らす場所（描き手が描くたびに写し、描画のスレッドの音の出口が読む。M6f-7G-3）。 */
+    private volatile com.nishiyu.enderframelib.client.media.AudioPlace audioPlace =
+            com.nishiyu.enderframelib.client.media.AudioPlace.NONE;
     private long mountsVersion = -1;
     private List<ElementHandle> mountHandles = List.of();
 
@@ -83,12 +83,19 @@ public final class SessionContext {
         this.view = ClientViews.create(DEFAULT_W, DEFAULT_H, 1f,
                 b -> {
                     b.extension(HostedViews.extension(new Hooks()));
+                    // 動画の音はセッションが最後に描かれた場所で OpenAL から鳴らす（M6f-7G-3。再生はエンジンの標準の <video>）
+                    b.audio(() -> new com.nishiyu.enderframelib.client.media.McAudioOutput(() -> audioPlace));
                     // Minecraft だけが描く中身（場面はこのセッションの WebSceneContext から引く。M6f-7F）
                     b.withoutDefaultExtension(com.nishiyu.enderframelib.content.McHostElements.class)
                             .extension(new com.nishiyu.enderframelib.content.McHostElements(new com.nishiyu.enderframelib.client.renderer.McContent(sessionId)));
                     for (SessionExtensions p : SessionExtensions.provided()) b.extension(p.extension(sessionId)); // 開発の起動の試験用サイト
                 });
         input.viewCreated();
+    }
+
+    /** 動画の音を鳴らす場所を写す（描き手が描くたびに。描画のスレッド）。 */
+    public void audioPlace(com.nishiyu.enderframelib.client.media.AudioPlace place) {
+        this.audioPlace = place;
     }
 
     /** このセッションの公開のビュー（大きさ・描画・入力・当たり・フレーム）。DOM は論理の側（{@link #post}）から触る。 */
@@ -234,15 +241,8 @@ public final class SessionContext {
             for (Element el : mounted) handles.add(view.elements().handle(el));
             mountHandles = List.copyOf(handles);
         }
-        List<Element> videoList = videoElements.elements(doc);
-        if (videoElements.version() != videosVersion) { // 動画の要素が出入りしたときだけ作り直す（属性の loop・muted は出入りの時の値）
-            videosVersion = videoElements.version();
-            List<SessionFrame.Video> out = new ArrayList<>(videoList.size());
-            for (Element el : videoList) out.add(new SessionFrame.Video(el.getAttribute("src"), el.hasAttribute("loop"), el.hasAttribute("muted")));
-            videos = List.copyOf(out);
-        }
         boolean editing = view.input().focus().map(io.github.bulixengine.host.FocusInfo::textEntry).orElse(false);
-        SessionFrame next = new SessionFrame(committed, view.width(), view.height(), mountHandles, List.copyOf(ghostList), editing, videos);
+        SessionFrame next = new SessionFrame(committed, view.width(), view.height(), mountHandles, List.copyOf(ghostList), editing);
         if (!next.equals(frame)) frame = next; // 同じ事実なら前の値を保つ（描画の側は同じフレームを読み続ける）
     }
 
@@ -322,7 +322,7 @@ public final class SessionContext {
     // ビューのフック（7D の橋 HostedViews）→ Minecraft 側の実装
     // ------------------------------------------------------------------
 
-    private final class Hooks extends com.nishiyu.enderframelib.client.renderer.SessionPaint.Hooks {
+    private final class Hooks implements HostedViews.Hooks {
         @Override
         public void documentAttached(io.github.bulixengine.web.Document document) {
             sync.attach(document);
