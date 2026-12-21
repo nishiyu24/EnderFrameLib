@@ -209,9 +209,9 @@ candidate=("-Pbulix.repo=$repo" "-Pbulix_version=$version")
 </tr>
 <tr>
 <td style="text-align:left">E-2</td>
-<td style="text-align:left">配布</td>
-<td style="text-align:left"><code>/ef screen place 200 -60 -8 south 3 2 efcheck:resync 768 512 board</code>。<code>/function efcheck:patch</code> を打つ。次に「保存してタイトルへ戻る」→ 世界に入り直す</td>
-<td style="text-align:left">画面の文が「書き換えた」・四角が赤。入り直しても同じ内容で出る（サーバーから再同期される）</td>
+<td style="text-align:left">配布（a）／配布のクライアントと開発のサーバー（b）</td>
+<td style="text-align:left">（a）1 人用: <code>/ef screen place 200 -60 -8 south 3 2 efcheck:resync 768 512 board</code>。<code>/function efcheck:patch</code> を打つ。次に「保存してタイトルへ戻る」→ 世界に入り直す。（b）下の「E-2（b）の専用サーバー」でサーバーを起動し、配布のクライアントの「マルチプレイ」→「ダイレクト接続」で <code>localhost</code> へ入る。（a）と同じ 2 つのコマンドを打ち、「切断」→ 同じサーバーへ入り直す。最後にサーバーを動かしているターミナルで <code>Ctrl+C</code></td>
+<td style="text-align:left">（a）patch の直後に画面の文が「書き換えた」・四角が赤になり、配置はずれない。入り直すと初めの内容（「初め」・青）に戻る（<code>ef patch</code> の書き換えはサーバーの記憶だけにあり、1 人用の「保存してタイトルへ戻る」はサーバーごと止めるため。保存はしない）。（b）入り直しても「書き換えた」・赤で出る（動き続けるサーバーから再同期される）</td>
 </tr>
 <tr>
 <td style="text-align:left">E-3</td>
@@ -227,6 +227,14 @@ candidate=("-Pbulix.repo=$repo" "-Pbulix_version=$version")
 </tr>
 </tbody>
 </table></div>
+<p><strong>E-2（b）の専用サーバー</strong>: 配布のクライアントとはゲームのディレクトリが別（サーバーは <code>mod/run</code>）なので同時に動かせる。準備の 1 度だけ、リポジトリ直下の Git Bash で次を打つ（確認用の世界をサーバーの世界として写し、オフラインの名前 <code>Dev</code> を管理者にする。<code>380df991-…</code> は名前 <code>Dev</code> のオフラインの UUID）。</p>
+<pre><code>cp -R mod/build/packagedRun/client/saves/efcheck mod/run/efcheck-server
+echo &quot;eula=true&quot; &gt; mod/run/eula.txt
+f=mod/run/server.properties; touch &quot;$f&quot;
+for kv in level-name=efcheck-server online-mode=false; do k=${kv%%=*}; grep -q &quot;^$k=&quot; &quot;$f&quot; &amp;&amp; sed -i &quot;s/^$k=.*/$kv/&quot; &quot;$f&quot; || echo &quot;$kv&quot; &gt;&gt; &quot;$f&quot;; done
+echo &#x27;[{&quot;uuid&quot;:&quot;380df991-f603-344c-a090-369bad2a924a&quot;,&quot;name&quot;:&quot;Dev&quot;,&quot;level&quot;:4,&quot;bypassesPlayerLimit&quot;:false}]&#x27; &gt; mod/run/ops.json
+./mod/gradlew.bat -p mod &quot;${candidate[@]}&quot; runServer</code></pre>
+<p>サーバーのターミナルに <code>Done</code> が出てからクライアントで接続する。終えたら <code>mod/run/server.properties</code> の <code>level-name</code> を元の値（既定は <code>world</code>）へ戻し、<code>mod/run/efcheck-server</code> を消してよい（次の準備で写し直す。既にある <code>server.properties</code> は上書きせず、2 つの値だけを書き換える）。</p>
 <h2 id="section-5">5. 7G-1 画像・7G-2 Canvas</h2>
 <div class="table"><table>
 <thead>
@@ -298,7 +306,7 @@ candidate=("-Pbulix.repo=$repo" "-Pbulix_version=$version")
 <td style="text-align:left">V-6</td>
 <td style="text-align:left">配布</td>
 <td style="text-align:left">設定で yt-dlp（<code>allowYtDlp</code>）を入れる（GitHub から yt-dlp を <code>&lt;ゲームのディレクトリ&gt;/enderframelib</code> へ取得することへの同意）。<code>media_test</code> の YouTube の札を見る</td>
-<td style="text-align:left">YouTube の動画が再生される。ログに yt-dlp の取得</td>
+<td style="text-align:left">YouTube の動画が 720p までの画質で、映像と音がそろって流れる（別々の 2 本を組んでいる。始めの数秒は URL を解く間の黒）。1 分を過ぎても映像と音が続き、札を画面の外へ出しても音が鳴り続け、戻すと 1 秒ほどでそろう。ログに <code>Video open failed</code>・<code>Video plays without sound</code> が出ない（<code>Stream URL refused past its start</code> は解き直しの印で、続けて再生されればよい）。YouTube の側の変化で取れなくなることがあるので、結果に日付を書く</td>
 </tr>
 <tr>
 <td style="text-align:left">V-7</td>

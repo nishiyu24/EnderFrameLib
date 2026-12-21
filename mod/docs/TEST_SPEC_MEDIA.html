@@ -74,7 +74,7 @@
 <tr>
 <td><strong>YouTube 動画</strong></td>
 <td><code>https://www.youtube.com/watch?v=aqz-KE-bpKQ</code> (Big Buck Bunny 4K 60fps)</td>
-<td><code>allowExternalMedia</code> と <code>allowYtDlp</code> が true の場合、公式 GitHub リリースから <code>&lt;ゲームフォルダ&gt;/enderframelib/</code> へ <code>yt-dlp</code> を自動配置（<code>SHA2-256SUMS</code> と照合）して実行し、ストリームURLを抽出。既に手動配置されたバイナリがあればそれを使用する。抽出 URL も Java 側で検証し、範囲取得で直接読んで再生する（一時ファイル化しない）</td>
+<td><code>allowExternalMedia</code> と <code>allowYtDlp</code> が true の場合、公式 GitHub リリースから <code>&lt;ゲームフォルダ&gt;/enderframelib/</code> へ <code>yt-dlp</code> を自動配置（<code>SHA2-256SUMS</code> と照合）して実行し、映像だけ（H.264・720p まで）と音だけ（AAC）の 2 本の URL を抽出（1 本にまとまった形式しか無い動画はその 1 本）。続きまで読めない URL は解き直す。2 本は別々に開き、音を基準に映像を合わせて流す。既に手動配置されたバイナリがあればそれを使用する。抽出 URL も Java 側で検証し、範囲取得で直接読んで再生する（一時ファイル化しない）</td>
 </tr>
 <tr>
 <td><strong>ユーザー指定画像 (Google Drive)</strong></td>
@@ -135,7 +135,7 @@ python server.py
 <td><strong>U-02</strong></td>
 <td>YouTube 動画ストリーミング</td>
 <td><code>allowExternalMedia = true</code> と <code>allowYtDlp = true</code> に設定の上、YouTube動画カードを再生</td>
-<td><code>enderframelib/yt-dlp.exe</code> が無ければ公式 GitHub リリースから自動配置され、<code>SHA2-256SUMS</code> と一致したバイナリだけが実行されること。<code>yt-dlp</code> により動画ストリームが正常に解決され、OS のデコーダでスムーズに再生すること。ディスクへ全編保存されないこと</td>
+<td><code>enderframelib/yt-dlp.exe</code> が無ければ公式 GitHub リリースから自動配置され、<code>SHA2-256SUMS</code> と一致したバイナリだけが実行されること。<code>yt-dlp</code> により映像と音の 2 本が解決され、OS のデコーダで映像と音がそろって再生すること（音が 1 分を過ぎても続くこと）。ディスクへ全編保存されないこと</td>
 </tr>
 <tr>
 <td><strong>U-03</strong></td>

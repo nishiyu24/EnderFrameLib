@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -141,6 +142,60 @@ class OsVideoDecoderTest {
         MediaSettings.allowExternalMedia = true;
         decoder.open("https://media.test/clip.mp4");
         assertEquals(List.of("https://media.test/clip.mp4"), inner.opened, "許せば URL のまま公式の復号器へ渡す");
+    }
+
+    private static final String YOUTUBE = "https://www.youtube.com/watch?v=x", PICTURE = "https://cdn.test/v.mp4", SOUND = "https://cdn.test/a.m4a";
+
+    /** YouTube の URL が {@code streams} に解ける復号の口。公式の復号器は {@code opens} の答え（無ければ失敗）を返し、開いた順を {@code opened} に覚える。 */
+    private static OsVideoDecoder youtube(YtDlpResolver.Streams streams, java.util.Map<String, VideoStream> opens, List<String> opened, Path cache) {
+        MediaSettings.allowExternalMedia = true;
+        return new OsVideoDecoder(src -> {
+            opened.add(src);
+            if (!opens.containsKey(src)) throw new IOException("HTTP 403");
+            return opens.get(src);
+        }, OsVideoDecoderTest::classpathResource, () -> cache, src -> YOUTUBE.equals(src) ? streams : null);
+    }
+
+    @Test
+    void aYouTubeVideoWithSeparateSoundOpensBothAndPairsThem(@TempDir Path cache) throws IOException {
+        PairedVideoStreamTest.Fake video = new PairedVideoStreamTest.Fake(false), audio = new PairedVideoStreamTest.Fake(true);
+        List<String> opened = new ArrayList<>();
+        VideoStream s = youtube(new YtDlpResolver.Streams(PICTURE, SOUND), java.util.Map.of(PICTURE, video, SOUND, audio), opened, cache).open(YOUTUBE);
+
+        assertEquals(List.of(PICTURE, SOUND), opened);
+        assertNotNull(s);
+        assertEquals(160, s.width());
+        assertTrue(s.hasAudio(), "映像の流れに無い音は、音の流れから出る");
+        s.close();
+        assertTrue(video.closed && audio.closed);
+    }
+
+    @Test
+    void aYouTubeVideoStillPlaysWhenItsSoundCannotBeOpened(@TempDir Path cache) throws IOException {
+        PairedVideoStreamTest.Fake video = new PairedVideoStreamTest.Fake(false);
+        assertSame(video, youtube(new YtDlpResolver.Streams(PICTURE, SOUND), java.util.Map.of(PICTURE, video), new ArrayList<>(), cache).open(YOUTUBE));
+
+        PairedVideoStreamTest.Fake mute = new PairedVideoStreamTest.Fake(false); // 開けたが音の無い流れ
+        assertSame(video, youtube(new YtDlpResolver.Streams(PICTURE, SOUND), java.util.Map.of(PICTURE, video, SOUND, mute), new ArrayList<>(), cache).open(YOUTUBE));
+        assertTrue(mute.closed, "使わない流れを開いたままにしない");
+        assertTrue(!video.closed);
+    }
+
+    @Test
+    void aYouTubeVideoWhosePictureFailsDoesNotPlayTheSoundAlone(@TempDir Path cache) {
+        List<String> opened = new ArrayList<>();
+        OsVideoDecoder decoder = youtube(new YtDlpResolver.Streams(PICTURE, SOUND), java.util.Map.of(SOUND, new PairedVideoStreamTest.Fake(true)), opened, cache);
+        assertThrows(IOException.class, () -> decoder.open(YOUTUBE));
+        assertEquals(List.of(PICTURE), opened, "映像を開けなければ音は取りに行かない");
+    }
+
+    @Test
+    void aYouTubeVideoInOnePieceOpensOnce(@TempDir Path cache) throws IOException {
+        PairedVideoStreamTest.Fake whole = new PairedVideoStreamTest.Fake(false);
+        List<String> opened = new ArrayList<>();
+        assertSame(whole, youtube(new YtDlpResolver.Streams(PICTURE, null), java.util.Map.of(PICTURE, whole), opened, cache).open(YOUTUBE));
+        assertEquals(List.of(PICTURE), opened);
+        assertNull(youtube(null, java.util.Map.of(), opened, cache).open(YOUTUBE), "解けなければ何も開かない");
     }
 
     @Test
