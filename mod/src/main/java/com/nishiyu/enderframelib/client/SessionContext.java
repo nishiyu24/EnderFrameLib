@@ -46,6 +46,8 @@ public final class SessionContext {
     /** 動画の音を鳴らす場所（描き手が描くたびに写し、描画のスレッドの音の出口が読む。M6f-7G-3）。 */
     private volatile com.nishiyu.enderframelib.client.media.AudioPlace audioPlace =
             com.nishiyu.enderframelib.client.media.AudioPlace.NONE;
+    /** 前の {@link #takeUnseenAudio} の後に描かれたか（描画のスレッドだけ）。 */
+    private boolean drawnSince;
     private long mountsVersion = -1;
     private List<ElementHandle> mountHandles = List.of();
 
@@ -112,6 +114,14 @@ public final class SessionContext {
     /** 動画の音を鳴らす場所を写す（描き手が描くたびに。描画のスレッド）。 */
     public void audioPlace(com.nishiyu.enderframelib.client.media.AudioPlace place) {
         this.audioPlace = place;
+        this.drawnSince = true;
+    }
+
+    /** フレームの終わりに 1 回: このフレームに描かれなかったセッションの、最後に音を鳴らした場所（描かれていれば null。描画のスレッド）。 */
+    com.nishiyu.enderframelib.client.media.@org.jetbrains.annotations.Nullable AudioPlace takeUnseenAudio() {
+        boolean drawn = drawnSince;
+        drawnSince = false;
+        return drawn ? null : audioPlace;
     }
 
     /** このセッションの公開のビュー（大きさ・描画・入力・当たり・フレーム）。DOM は論理の側（{@link #post}）から触る。 */

@@ -288,19 +288,19 @@ echo &#x27;[{&quot;uuid&quot;:&quot;380df991-f603-344c-a090-369bad2a924a&quot;,&
 <td style="text-align:left">V-3</td>
 <td style="text-align:left">配布</td>
 <td style="text-align:left"><code>/ef screen place 195 -60 -5 south 2 1 efcheck:video 768 384 vid_a</code>。画面の前で首を左右へ回し、次に南へ離れていく</td>
-<td style="text-align:left">音が画面の位置から聞こえる（首を回すと左右が入れ替わる）。離れると弱まり、遠くで聞こえなくなる</td>
+<td style="text-align:left">音が画面の位置から聞こえる（首を回すと左右が入れ替わる）。画面に背を向けても、裏へ回っても途切れない。離れると弱まり、10 ブロックで聞こえなくなる</td>
 </tr>
 <tr>
 <td style="text-align:left">V-4</td>
 <td style="text-align:left">開発</td>
 <td style="text-align:left"><code>/fill 200 -60 -14 201 -60 -14 enderframelib:devtest_speaker_screen</code>、<code>/ef screen draw 200 -60 -14 south</code>、<code>/ef screen load 200 -60 -14 efcheck:video 768 384 vid_spk</code>。<code>/setblock 200 -60 12 minecraft:note_block</code> の後、<code>/efdev speaker 200 -60 -14 200 -60 12</code>。画面のそばと音符ブロックのそばで聞き比べる。最後に <code>/efdev speaker 200 -60 -14 clear</code></td>
-<td style="text-align:left">結ぶと音が音符ブロックの位置から聞こえる。届くのは音の出る所から 10 ブロックまでで、画面から 26 ブロック離れているので、画面のそばでは聞こえない。音符ブロックの 10 ブロック以内で、画面の方（北）を向いて聞く（ブロックの画面は、視界に入っている間だけ動画と音が進む）。外すと画面の位置に戻る</td>
+<td style="text-align:left">結ぶと音が音符ブロックの位置から聞こえる。届くのは音の出る所から 10 ブロックまでで、画面から 26 ブロック離れているので、画面のそばでは聞こえない。音符ブロックの 10 ブロック以内なら、画面に背を向けても、画面が視界に無くても鳴り続ける（始めに 1 度は画面を見て、動画を開いておく）。外すと画面の位置に戻る</td>
 </tr>
 <tr>
 <td style="text-align:left">V-5</td>
 <td style="text-align:left">配布</td>
 <td style="text-align:left">タイトル画面の「Mods」→ EnderFrameLib →「設定」で外部メディアを切り、<code>/ef open enderframelib:media_test</code>。次に設定で入れ直して開き直す</td>
-<td style="text-align:left">切ると外部の画像と「External HTTP Stream」の札・Drive・YouTube は黒（取りに行かない）。同梱の動画（1. の札・音の札）は流れる。入れると外部の札も再生する</td>
+<td style="text-align:left">切ると外部の画像と「External HTTP Stream」の札・Drive・YouTube は黒（取りに行かない）。同梱の動画（1. の札・音の札）は流れる。入れると外部の札も再生する。Google Drive の札は 1 分ほど見ても、数秒ごとに止まらず、途中で終わらない（始めの数秒は取得を待つ間の黒）</td>
 </tr>
 <tr>
 <td style="text-align:left">V-6</td>

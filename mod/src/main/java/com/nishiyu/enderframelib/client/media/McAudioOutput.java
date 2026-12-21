@@ -150,6 +150,20 @@ public final class McAudioOutput implements AudioOutput {
         return out;
     }
 
+    /** ブロック {@code speaker} の音の、聞き手 {@code listener} での大きさ（0〜1。届く距離の外は 0）。 */
+    static float gain(BlockPos speaker, BlockPos listener, @Nullable MediaSettings.ExternalVideoContext ctx) {
+        float max = ctx != null ? ctx.getSpeakerMaxDistance(speaker) : 10f;
+        double d = Math.sqrt(listener.distSqr(speaker));
+        return max > 0f && d <= max ? 1f - (float) (d / max) : 0f;
+    }
+
+    /** 世界の中の場所 {@code where} の音が、聞き手 {@code listener} に届くか（2D の音と鳴らさない場所は false）。 */
+    public static boolean reaches(AudioPlace where, BlockPos listener) {
+        MediaSettings.ExternalVideoContext ctx = MediaSettings.externalContext;
+        for (BlockPos sp : positions(where, ctx)) if (gain(sp, listener, ctx) > 0f) return true;
+        return false;
+    }
+
     private void place(MediaSettings.ExternalVideoContext ctx) {
         int i = 0;
         if (twoD && i < sources.size()) {
@@ -164,13 +178,7 @@ public final class McAudioOutput implements AudioOutput {
             int s = sources.get(i++);
             AL10.alSourcei(s, AL10.AL_SOURCE_RELATIVE, 0);
             AL10.alSource3f(s, AL10.AL_POSITION, sp.getX() + 0.5f, sp.getY() + 0.5f, sp.getZ() + 0.5f);
-            float maxDist = mc.level != null && ctx != null ? ctx.getSpeakerMaxDistance(sp) : 10f;
-            float gain = 0f;
-            if (maxDist > 0f && mc.player != null) {
-                double d = Math.sqrt(mc.player.blockPosition().distSqr(sp));
-                if (d <= maxDist) gain = 1f - (float) (d / maxDist);
-            }
-            AL10.alSourcef(s, AL10.AL_GAIN, gain);
+            AL10.alSourcef(s, AL10.AL_GAIN, mc.player != null ? gain(sp, mc.player.blockPosition(), ctx) : 0f);
         }
     }
 
