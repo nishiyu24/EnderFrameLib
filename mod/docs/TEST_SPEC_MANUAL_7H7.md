@@ -15,17 +15,19 @@
 EFL_MOD_WORK=D:/Dev/Personal/efl-manual-7h7 EFL_BULIX_CANDIDATE=2.0.0-rc.3 bash scripts/mod-standalone.sh
 # 2. 2 つのゲームのディレクトリに世界・確認用のパック・設定を置き、起動のスクリプトを書く
 bash scripts/mod-manual-check.sh D:/Dev/Personal/efl-manual-7h7
-# 3. 起動（どちらも世界「New World」へ直接入る。終えるときは「保存してタイトルへ戻る」→ 窓を閉じる）
+# 3. 起動（どちらも世界 efcheck へ直接入る。終えるときは「保存してタイトルへ戻る」→ 窓を閉じる）
 bash D:/Dev/Personal/efl-manual-7h7/run-packaged.sh   # 配布 JAR
 bash D:/Dev/Personal/efl-manual-7h7/run-dev.sh        # 開発の起動（JEI と見本が載る）
 ```
+
+**IntelliJ で開くとき**: `<作業場所>/mod`（例 `D:/Dev/Personal/efl-manual-7h7/mod`）を「開く」で開き、Gradle の読み込みを待つ（Gradle の JVM は JDK 21）。候補の版と置き場所は準備のスクリプトが作業場所の `gradle.properties` に書くので、`-P` は要らない。実行の一覧に「EFL 7H-7 配布 JAR」「EFL 7H-7 開発（JEI・見本）」「EFL 7H-7 MOD の試験」が出る（上の 2 つのスクリプトと同じ起動）。`mod-standalone.sh` を回し直したら `mod-manual-check.sh` も回し直す（`gradle.properties` と実行の設定を書き直す。IntelliJ の `.idea` は残る）。
 
 `mod-manual-check.sh` が置くもの（ゲームのディレクトリは、配布が `<作業場所>/mod/build/packagedRun/client`、開発が `<作業場所>/mod/run`）:
 
 | 置くもの | 中身 |
 | :--- | :--- |
-| 世界 | `mod/run/saves/New World` の写し（既にあれば触らない） |
-| データパック `efcheck` | `saves/New World/datapacks/efcheck`。頁 `efcheck:hello`・`efcheck:resync`・`efcheck:video`・`efcheck:images` と関数 `efcheck:patch`（元は `scripts/mod-manual/datapack`） |
+| 世界 | `mod/run/saves/New World` を `saves/efcheck` へ写したもの（既にあれば触らない。起動はこの世界へ直接入る） |
+| データパック `efcheck` | `saves/efcheck/datapacks/efcheck`。頁 `efcheck:hello`・`efcheck:resync`・`efcheck:video`・`efcheck:images` と関数 `efcheck:patch`（元は `scripts/mod-manual/datapack`） |
 | 資源パック `efcheck` | `resourcepacks/efcheck`（有効にしてある）。`efcheck:textures/check.png`（青）・`check.svg`（緑）。読み直しの確認に使う赤の版をゲームのディレクトリの `check_v2.png` に置く |
 | 設定 | `config/enderframelib.json` の `enableExternalWebMedia` を `true`（YouTube の `allowYtDlp` は既定の `false` のまま） |
 
@@ -71,7 +73,7 @@ bash D:/Dev/Personal/efl-manual-7h7/run-dev.sh        # 開発の起動（JEI �
 | E-1 | 配布 | `/schedule function efcheck:patch 200t` を打ち、すぐ `/ef open @s efcheck:resync 640 360 resync`。10 秒以内に、左の一覧を少しスクロールし、チェックを入れ、下の欄に文字を書く | 10 秒後に右上の文が「書き換えた」、四角が赤になる。スクロールの位置・チェック・書いた文字は残る |
 | E-2 | 配布 | `/ef screen place 200 -60 -8 south 3 2 efcheck:resync 768 512 board`。`/function efcheck:patch` を打つ。次に「保存してタイトルへ戻る」→ 世界に入り直す | 画面の文が「書き換えた」・四角が赤。入り直しても同じ内容で出る（サーバーから再同期される） |
 | E-3 | 配布 | `/efl_dev state open 203 -60 0 @s`（その位置にかまどを置き、かまどの状態でテンプレート `enderframelib:state_test` を開く）。Toggle を押し、欄に文字を打つ。閉じて `/efl_dev state set 203 -60 0 status hello` の後、もう一度開く | Toggle で status と clicks が変わり、打った文字が typed に写る。開き直すと status が hello |
-| E-4 | 配布 | `/ef open efcheck:hello`（版 v1）。閉じて、ゲームのディレクトリの `saves/New World/datapacks/efcheck/data/efcheck/enderframe_ui/hello.html` の `v1` を `v2` に書き換え、`/reload` してから開き直す | 版が v2 になる |
+| E-4 | 配布 | `/ef open efcheck:hello`（版 v1）。閉じて、ゲームのディレクトリの `saves/efcheck/datapacks/efcheck/data/efcheck/enderframe_ui/hello.html` の `v1` を `v2` に書き換え、`/reload` してから開き直す | 版が v2 になる |
 
 ## 5. 7G-1 画像・7G-2 Canvas
 
