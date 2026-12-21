@@ -129,9 +129,9 @@ public final class MinecraftHostSurface {
         SessionContext session = pass.session();
         String id = session.sessionId();
         View view = session.view();
-        // 面の大きさはブロック数。項目の座標は RESOLUTION 倍の px
-        int w = Math.round(pass.screenWidth() * com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
-        int h = Math.round(pass.screenHeight() * com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
+        // 面の大きさ（姿勢の単位）。テクスチャ（ビューの CSS px）をこの大きさに貼る
+        int w = pass.width();
+        int h = pass.height();
         if (w <= 0 || h <= 0 || view.isClosed()) return false;
         try {
             float wanted = pass.screenSpaceText() ? Math.max(1f, devicePixelRatio(pass)) : worldDensity(pass, id, w, h);

@@ -305,11 +305,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
             poseStack.scale(guiScaleFactor, guiScaleFactor, 1.0f);
 
             var bufferSource = Minecraft.getInstance().renderBuffers().bufferSource();
-            int logicW = (int) Math.ceil(virtualWidth / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
-            int logicH = (int) Math.ceil(virtualHeight / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
-
-            SurfaceRenderer.draw(sessionId, logicW, logicH,
-                    SurfaceStyle.gui(true), poseStack, bufferSource);
+            SurfaceRenderer.drawView(sessionId, SurfaceStyle.gui(true), poseStack, bufferSource); // 頁の CSS px のまま（引き伸ばさない）
             bufferSource.endBatch();
 
             this.uiSupport.renderOverlays(guiGraphics, this.font, (int) webX, (int) webY, virtualWidth, virtualHeight, devToolsEnabled);

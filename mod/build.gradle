@@ -35,6 +35,11 @@ repositories {
         }
         filter { includeGroup bulixGroup }
     }
+    // レシピビューア JEI（開発の起動の見本だけ。下の devTest。配布 JAR は JEI に依存しない。M6f-7H-7）
+    exclusiveContent {
+        forRepository { maven { name = 'jei'; url = 'https://maven.blamejared.com' } }
+        filter { includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' }
+    }
     // JNA はここから解決する。ModDevGradle が NeoForge / Parchment 用の
     // リポジトリを足すが、通常の依存の出所は明示しておく
     mavenCentral()
@@ -62,6 +67,9 @@ configurations {
 dependencies {
     // 試験用サイトの振る舞いを MOD のセッションで確かめる（BlocksTestSiteTest）
     testImplementation files(sourceSets.devTest.output)
+    // コンテナの見本の JEI の口（devTest の DevTestJeiPlugin。M6f-7H-7）。API だけでコンパイルし、試験も API の型で組む
+    devTestCompileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    testImplementation "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
 }
 
 neoForge {
@@ -187,6 +195,10 @@ dependencies {
     }
 
     implementation 'net.java.dev.jna:jna:5.14.0'
+
+    // -PefJei: JEI 本体を開発の起動に載せる（runClient で見本〈devTest〉のゴーストの品物とレシピの表示を確かめるときだけ。既定の起動・
+    // GameTest・試験・配布 JAR の起動〈packaged*〉には載せない。M6f-7H-7）
+    if (project.hasProperty('efJei')) localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
 
     // core/ は slf4j でログを出すため、ヘッドレステストの実行にも必要
     testImplementation 'org.slf4j:slf4j-api:2.0.9'

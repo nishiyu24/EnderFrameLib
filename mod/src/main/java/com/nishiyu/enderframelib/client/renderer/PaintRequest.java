@@ -16,14 +16,15 @@ import java.util.Collection;
  * @param session      描くセッション（公開のビューを持つ）
  * @param frame        論理の側が確定したフレーム（{@link SessionFrame#committed} を描く）
  * @param hidden       塗りを除く要素（エンティティの上に別に描く要素。{@code View#render} の {@code hidden}）
- * @param screenWidth  面の幅（ブロック数。テクスチャは {@code × RESOLUTION} の CSS px）
+ * @param width        面の幅（姿勢の単位。ブロックの面はブロック数 × {@code RESOLUTION}、画面の空間の面はビューの CSS px）
+ * @param height       面の高さ
  */
 record PaintRequest(
         SessionContext session,
         SessionFrame frame,
         Collection<ElementHandle> hidden,
-        int screenWidth,
-        int screenHeight,
+        int width,
+        int height,
         PoseStack poseStack,
         MultiBufferSource buffer,
         int packedLight,

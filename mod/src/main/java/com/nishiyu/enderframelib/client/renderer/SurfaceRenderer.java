@@ -48,14 +48,47 @@ public final class SurfaceRenderer {
      */
     public static boolean draw(String sessionId, int widthBlocks, int heightBlocks,
                                SurfaceStyle style, PoseStack poseStack, MultiBufferSource buffer) {
-        if (style.lodActive()) return drawLod(style.lodColor(), widthBlocks, heightBlocks, poseStack, buffer);
+        int w = Math.round(widthBlocks * SurfaceGeometry.RESOLUTION), h = Math.round(heightBlocks * SurfaceGeometry.RESOLUTION);
+        if (style.lodActive()) return drawLod(style.lodColor(), w, h, poseStack, buffer);
         SessionContext session = ClientWebManager.getSession(sessionId);
         SessionFrame committed = session != null ? session.frame() : null;
         if (committed == null || !committed.hasScene()) return false;
-        // 描くのは論理の側が確定したフレームだけ（M3f-9b）。描く時刻は描画の側の時刻（ビューの補間はこの時刻で進む）
+        return paint(request(session, committed, w, h, style, poseStack, buffer));
+    }
+
+    /**
+     * 画面の空間の面（GUI の画面・コンテナ画面・HUD）: セッションが確定したフレームを、そのビューの大きさ（CSS px）のまま姿勢の原点から
+     * 描く。{@code poseStack} は CSS px 1 つが 1 単位（倍率は呼び手が掛ける）。ブロック数の {@link #draw(String, int, int, SurfaceStyle,
+     * PoseStack, MultiBufferSource)} は大きさを 32 px の倍数に切り上げて頁を引き伸ばすので、押下を頁の CSS px へ戻す画面には使わない
+     * （M6f-7H-7。高さ 200 の頁を 224 に伸ばし、下の要素ほど描いた所と押下がずれた）。
+     *
+     * @return 何かを描いたか
+     */
+    public static boolean drawView(String sessionId, SurfaceStyle style, PoseStack poseStack, MultiBufferSource buffer) {
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        PaintRequest request = session != null ? viewRequest(session, style, poseStack, buffer) : null;
+        if (request == null) return false;
+        if (style.lodActive()) return drawLod(style.lodColor(), request.width(), request.height(), poseStack, buffer);
+        return paint(request);
+    }
+
+    /** {@link #drawView} の描く指定（確定したフレームが無ければ null）: 大きさはフレームのビューの CSS px。 */
+    static @Nullable PaintRequest viewRequest(SessionContext session, SurfaceStyle style, PoseStack poseStack, MultiBufferSource buffer) {
+        SessionFrame committed = session.frame();
+        if (committed == null || !committed.hasScene()) return null;
+        return request(session, committed, committed.width(), committed.height(), style, poseStack, buffer);
+    }
+
+    /** 描く指定（大きさは姿勢の単位。描くのは論理の側が確定したフレームだけ。M3f-9b）。 */
+    static PaintRequest request(SessionContext session, SessionFrame committed, int width, int height, SurfaceStyle style,
+                                PoseStack poseStack, MultiBufferSource buffer) {
         SurfaceStyle.Audio audio = style.audio();
-        PaintRequest request = new PaintRequest(session, committed, style.hideMounted() ? committed.mounted() : List.of(),
-                widthBlocks, heightBlocks, poseStack, buffer, style.light(), audio.play(), audio.twoD(), audio.pos(), style.screenSpaceText());
+        return new PaintRequest(session, committed, style.hideMounted() ? committed.mounted() : List.of(),
+                width, height, poseStack, buffer, style.light(), audio.play(), audio.twoD(), audio.pos(), style.screenSpaceText());
+    }
+
+    /** 描く（描く時刻は描画の側の時刻。ビューの補間はこの時刻で進む）。 */
+    private static boolean paint(PaintRequest request) {
         long tSurface = InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.SURFACE);
         try {
             return MinecraftHostSurface.draw(request);
@@ -65,9 +98,8 @@ public final class SurfaceRenderer {
     }
 
     /** 遠距離の面: 全体を 1 色で塗る（アルファ 0 なら何も描かない）。 */
-    private static boolean drawLod(int argb, int widthBlocks, int heightBlocks, PoseStack poseStack, MultiBufferSource buffer) {
+    private static boolean drawLod(int argb, float w, float h, PoseStack poseStack, MultiBufferSource buffer) {
         if ((argb >>> 24) == 0) return false;
-        float w = widthBlocks * SurfaceGeometry.RESOLUTION, h = heightBlocks * SurfaceGeometry.RESOLUTION;
         Matrix4f m = poseStack.last().pose();
         VertexConsumer b = buffer.getBuffer(RenderType.gui());
         b.addVertex(m, 0, 0, 0).setColor(argb);

@@ -193,11 +193,8 @@ public class WebHudRenderer {
         poseStack.scale(screenScale, screenScale, 1.0f);
 
         var bufferSource = mc.renderBuffers().bufferSource();
-        // 板の大きさは確定したフレームのビューポート（論理の側が HudLogic#frameStart で画面に合わせた値。M3f-9a・M3f-9b）
-        int logicWidth = (int) Math.ceil((float) committed.width() / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
-        int logicHeight = (int) Math.ceil((float) committed.height() / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
-
-        SurfaceRenderer.draw(screenKey, logicWidth, logicHeight, SurfaceStyle.hud(), poseStack, bufferSource);
+        // 板の大きさは確定したフレームのビューポート（論理の側が HudLogic#frameStart で画面に合わせた値。M3f-9a・M3f-9b）のまま
+        SurfaceRenderer.drawView(screenKey, SurfaceStyle.hud(), poseStack, bufferSource);
 
         bufferSource.endBatch();
         poseStack.popPose();

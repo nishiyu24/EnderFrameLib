@@ -95,14 +95,16 @@ public class WebRecipeViewerBridge {
     }
 
     /**
-     * コンテナ画面内の全除外領域（メインビューポート矩形 + DOM内の {@code <aside>}, {@code <dialog open>},
-     * {@code role="complementary"}, {@code data-jei-exclude="true"} 要素）をスクリーン座標系の {@link Rect2i} リストとして返す。
+     * コンテナ画面内の全除外領域（DOM内の {@code <aside>}, {@code <dialog open>}, {@code role="complementary"},
+     * {@code data-jei-exclude="true"} 要素と、大きさの決まった画面〈またはそれらが無い画面〉では描いた頁の全体）をスクリーン座標系の
+     * {@link Rect2i} リストとして返す。大きさの決まった頁は倍率を掛けて描くので、バニラの {@code imageWidth}（枠の座標の幅）だけでは
+     * レシピビューアが頁の右と下を覆う（M6f-7H-7）。
      */
     public static List<Rect2i> getExclusionZones(AbstractEnderContainerScreen<?> screen) {
         List<Rect2i> zones = new ArrayList<>();
         if (screen == null) return zones;
         for (Box b : boxes(screen, EXCLUSIONS)) zones.add(screen.toScreenRect(b.x(), b.y(), b.w(), b.h()));
-        if (zones.isEmpty()) zones.add(screen.getWebViewportBounds());
+        if (zones.isEmpty() || !screen.isFullscreenResponsive()) zones.add(screen.getWebViewportBounds());
         return zones;
     }
 
@@ -125,18 +127,25 @@ public class WebRecipeViewerBridge {
      * {@code src="item:..."} だけでなく、任意のHTML要素の {@code data-item="minecraft:diamond"} や {@code data-fluid="minecraft:water"} にも対応。
      */
     public static Object resolveIngredientAt(String sessionId, double webX, double webY) {
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session == null) return null;
-        var hit = session.input().hitAt(webX, webY).orElse(null); // 描いたフレームの当たり
-        if (hit == null) return null;
-        // 要素と祖先の指定（"item:…" / "fluid:…"）を探すのは論理の側。すぐ答えられなければ無し。品物に直すのはここ（Minecraft のスレッド）
-        List<String> specs = session.answer(() -> ingredientSpecs(session.view().elements().resolve(hit.element()).orElse(null)), List::of);
-        for (String spec : specs) {
+        // 品物に直すのはここ（Minecraft のスレッド）
+        for (String spec : ingredientSpecsAt(sessionId, webX, webY)) {
             Object found = spec.startsWith("item:") ? parseItemSpec(spec.substring(5)) : parseFluidSpec(spec.substring(6));
             if (found instanceof ItemStack stack && !stack.isEmpty()) return stack;
             if (found instanceof FluidStack fluid && !fluid.isEmpty()) return fluid;
         }
         return null;
+    }
+
+    /**
+     * 頁の点 ({@code webX}, {@code webY}) の下の要素と祖先の、品物・液体の指定（{@code "item:…"}・{@code "fluid:…"}）を近い順に。当たりは
+     * 描いたフレームで決め、指定を探すのは論理の側（すぐ答えられなければ空）。
+     */
+    public static List<String> ingredientSpecsAt(String sessionId, double webX, double webY) {
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        if (session == null) return List.of();
+        var hit = session.input().hitAt(webX, webY).orElse(null); // 描いたフレームの当たり
+        if (hit == null) return List.of();
+        return session.answer(() -> ingredientSpecs(session.view().elements().resolve(hit.element()).orElse(null)), List::of);
     }
 
     /** 要素 {@code el} と祖先の、品物・液体の指定を前から順に（論理の側。公開の DOM）。 */

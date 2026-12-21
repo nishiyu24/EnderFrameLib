@@ -50,10 +50,13 @@ Run in this directory:
 ./gradlew runGameTestServer           # server-side GameTests on the sources
 ./gradlew runPackagedGameTestServer   # the same GameTests on the built JAR, loaded from mods/ (engine only from jarjar)
 ./gradlew runPackagedClient           # client that loads only the built JAR from mods/
+./gradlew -PefJei runClient           # dev client with JEI (dev-only container sample `/efdev container`; docs/TEST_SPEC_CONTAINER_IME.md)
 ```
 
 From the engine checkout, `bash scripts/mod-standalone.sh` publishes the engine to an empty repository, copies this directory to a
-place outside the checkout and runs the build, the tests and both GameTest servers there.
+place outside the checkout and runs the build, the tests and both GameTest servers there. With
+`EFL_BULIX_CANDIDATE=<version>` it uses a published candidate from `build/candidates/<version>` instead (checked against its
+`manifest.tsv`) and writes the MOD JAR's and the bundled JARs' SHA-256 to `mod-candidate.tsv` in the work directory.
 
 ## Tests
 

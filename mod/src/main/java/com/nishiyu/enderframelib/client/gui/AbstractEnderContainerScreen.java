@@ -260,25 +260,33 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     }
 
     public void acceptGhostIngredientDrop(String elementId, Object ingredient) {
-        String idStr = "";
         if (ingredient instanceof ItemStack stack && !stack.isEmpty()) {
-            idStr = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-            setAttribute(elementId, "data-ghost-item", idStr);
-            setAttribute(elementId, "data-item", idStr);
+            acceptGhostResource(elementId, false, BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), ingredient);
         } else if (ingredient instanceof FluidStack fluidStack && !fluidStack.isEmpty()) {
-            idStr = BuiltInRegistries.FLUID.getKey(fluidStack.getFluid()).toString();
-            setAttribute(elementId, "data-fluid", idStr);
+            acceptGhostResource(elementId, true, BuiltInRegistries.FLUID.getKey(fluidStack.getFluid()).toString(), ingredient);
         }
-        if (!idStr.isEmpty()) {
-            SessionContext session = ClientWebManager.getSession(sessionId);
-            String item = idStr;
-            if (session != null) session.onLogic(() -> { // 要素の data-model は論理のスレッドで読む（M3f-9b）
-                io.github.bulixengine.web.Element node = session.element(elementId);
-                if (node != null && node.hasAttribute("data-model")) this.state.set(node.getAttribute("data-model").trim(), item);
-            });
-            sendServerAction("ghost_drop:" + elementId, idStr);
-            onWebGhostDrop(elementId, ingredient, idStr);
+    }
+
+    /**
+     * 名前 {@code resourceId} の品物（{@code fluid} なら液体）を的 {@code elementId} が受けた: 頁へ写し（品物は {@code data-ghost-item}・
+     * {@code data-item}、液体は {@code data-fluid}、要素の {@code data-model} の状態）、サーバーへ {@code ghost_drop:<id>} を知らせ、
+     * {@link #onWebGhostDrop} を呼ぶ。{@code ingredient} はレシピビューアが渡した元の品物（そのまま {@link #onWebGhostDrop} へ）。
+     */
+    protected void acceptGhostResource(String elementId, boolean fluid, String resourceId, Object ingredient) {
+        if (resourceId == null || resourceId.isEmpty()) return;
+        if (fluid) {
+            setAttribute(elementId, "data-fluid", resourceId);
+        } else {
+            setAttribute(elementId, "data-ghost-item", resourceId);
+            setAttribute(elementId, "data-item", resourceId);
         }
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        if (session != null) session.onLogic(() -> { // 要素の data-model は論理のスレッドで読む（M3f-9b）
+            io.github.bulixengine.web.Element node = session.element(elementId);
+            if (node != null && node.hasAttribute("data-model")) this.state.set(node.getAttribute("data-model").trim(), resourceId);
+        });
+        sendServerAction("ghost_drop:" + elementId, resourceId);
+        onWebGhostDrop(elementId, ingredient, resourceId);
     }
 
     public Object getHoveredWebIngredient(double mouseX, double mouseY) {
@@ -296,6 +304,13 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     protected void onWebDrop(String draggedId, String dropTargetId, String dropAction) {}
     protected void onWebGhostDrop(String elementId, Object ingredient, String resourceId) {}
 
+    /**
+     * 頁を置く変換（原点 {@link #offsetX}・{@link #offsetY} と倍率 {@link #guiScaleFactor}）を決め、バニラのコンテナ画面の原点と大きさを
+     * それに合わせる: 原点（{@code leftPos}・{@code topPos}）は頁の原点、大きさ（{@code imageWidth}・{@code imageHeight}）は枠の座標
+     * （頁の CSS px）の頁の大きさ。品物の枠は {@link #render} が原点を中心に倍率を掛けて描き、押下は {@link #toSlotSpaceX} で同じ座標へ
+     * 戻すので、頁・品物の枠・押下・画面の外の判定が同じ変換になる（M6f-7H-7。以前は原点を {@code (width - imageWidth) / 2} のまま
+     * にし、頁を等倍で描いていたので、倍率が 1 でないと品物が頁の枠からずれ、押下も別の枠に当たった）。
+     */
     protected void updateViewportTransform() {
         this.uiSupport.updateViewport(this.width, this.height, this.virtualWidth, this.virtualHeight, this.fullscreenResponsive, this.viewportMarginRatio);
         this.virtualWidth = this.uiSupport.getVirtualWidth();
@@ -303,6 +318,15 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         this.guiScaleFactor = this.uiSupport.getGuiScaleFactor();
         this.offsetX = this.uiSupport.getOffsetX();
         this.offsetY = this.uiSupport.getOffsetY();
+        this.leftPos = Math.round(this.offsetX);
+        this.topPos = Math.round(this.offsetY);
+        this.imageWidth = this.virtualWidth;
+        this.imageHeight = this.virtualHeight;
+    }
+
+    /** 頁を画面いっぱいに広げる（大きさを決めずに作った）画面か。大きさの決まった画面は頁を倍率で拡げて中央に置く。 */
+    public boolean isFullscreenResponsive() {
+        return this.fullscreenResponsive;
     }
 
     /** 論理のスレッドが最後に決めた、スロットの番号ごとの位置（{x, y}。見えない枠は null）。 */
@@ -421,7 +445,8 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     @Override
     protected void renderBg(@NotNull GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        // 描画の側（M4-6b）: ホバーは描く前の論理の側（render）で決めてある。ここはビューのフレームの値を読むだけ
+        // 描画の側（M4-6b）: ホバーは描く前の論理の側（render）で決めてある。ここはビューのフレームの値を読むだけ。
+        // ここは倍率を掛けない姿勢で呼ばれる（render が先に呼ぶ renderBackground）ので、頁の原点へ移して倍率を掛ける
         double webX = toWebX(mouseX);
         double webY = toWebY(mouseY);
 
@@ -430,14 +455,11 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         if (uiSession != null && uiSession.frame() != null && uiSession.frame().hasScene()) { // 確定したフレームがある（M3f-9b）
             PoseStack poseStack = guiGraphics.pose();
             poseStack.pushPose();
-            poseStack.translate(this.leftPos, this.topPos, 0);
+            poseStack.translate(this.offsetX, this.offsetY, 0);
+            poseStack.scale(this.guiScaleFactor, this.guiScaleFactor, 1.0f);
 
             var bufferSource = Minecraft.getInstance().renderBuffers().bufferSource();
-            int logicW = (int) Math.ceil(virtualWidth / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
-            int logicH = (int) Math.ceil(virtualHeight / com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry.RESOLUTION);
-
-            SurfaceRenderer.draw(sessionId, logicW, logicH,
-                    SurfaceStyle.gui(false), poseStack, bufferSource);
+            SurfaceRenderer.drawView(sessionId, SurfaceStyle.gui(false), poseStack, bufferSource); // 頁の CSS px のまま（引き伸ばさない）
             bufferSource.endBatch();
 
             this.uiSupport.renderOverlays(guiGraphics, this.font, (int) webX, (int) webY, virtualWidth, virtualHeight, devToolsEnabled);
@@ -486,8 +508,25 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         this.renderTooltip(guiGraphics, mouseX, mouseY);
     }
 
+    /** 今の押下を品物の枠（バニラのコンテナ画面）へ渡しているか（押した点に枠があった。離すまで頁へ渡さない）。 */
+    private boolean slotPress;
+
+    /**
+     * 画面の点 ({@code mouseX}, {@code mouseY}) にある品物の枠（無ければ null）。品物の枠は頁の上に描くので、そこの押下は頁より先に
+     * 枠が受ける（M6f-7H-7。頁は全面を塗るので、頁へ先に渡すと押下は全て「描いた所の上」として頁が使い、品物を動かせなかった）。
+     */
+    protected @Nullable Slot slotAt(double mouseX, double mouseY) {
+        double sx = toSlotSpaceX(mouseX), sy = toSlotSpaceY(mouseY);
+        for (Slot slot : this.menu.slots) {
+            if (slot.isActive() && isHovering(slot.x, slot.y, 16, 16, sx, sy)) return slot;
+        }
+        return null;
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        slotPress = slotAt(mouseX, mouseY) != null;
+        if (slotPress) return super.mouseClicked(toSlotSpaceX(mouseX), toSlotSpaceY(mouseY), button);
         if (this.uiSupport.handleMouseClicked(this, this.font, toWebX(mouseX), toWebY(mouseY), button, this::notifyInputChanged, this::onWebAction)) {
             return true;
         }
@@ -500,7 +539,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (this.uiSupport.handleMouseDragged(toWebX(mouseX), toWebY(mouseY), dragX, dragY, guiScaleFactor, this::notifyInputChanged)) {
+        if (!slotPress && this.uiSupport.handleMouseDragged(toWebX(mouseX), toWebY(mouseY), dragX, dragY, guiScaleFactor, this::notifyInputChanged)) {
             return true;
         }
         return super.mouseDragged(toSlotSpaceX(mouseX), toSlotSpaceY(mouseY), button, dragX / guiScaleFactor, dragY / guiScaleFactor);
@@ -508,7 +547,8 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        this.uiSupport.handleMouseReleased(toWebX(mouseX), toWebY(mouseY), button);
+        if (slotPress) slotPress = false; // 押下は枠が受けた: 頁は押されていない（離しも渡さない）
+        else this.uiSupport.handleMouseReleased(toWebX(mouseX), toWebY(mouseY), button);
         return super.mouseReleased(toSlotSpaceX(mouseX), toSlotSpaceY(mouseY), button);
     }
 
