@@ -1,17 +1,11 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.core.dom.node.NodeBuild;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Event;
-import io.github.bulixengine.common.UiDocumentCompiler;
-import io.github.bulixengine.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.dom.Ownership;
-import io.github.bulixengine.core.dom.node.CoreEvent;
-import io.github.bulixengine.core.dom.node.CoreEvent;
 import com.nishiyu.enderframelib.network.DomMutationRecord;
-import io.github.bulixengine.core.dom.node.CoreUIEvent;
-import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
 import com.nishiyu.enderframelib.network.WebActionC2SPacket;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.Event;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import org.junit.jupiter.api.AfterEach;
@@ -23,19 +17,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import io.github.bulixengine.core.paint.*;
-import io.github.bulixengine.core.text.*;
-import io.github.bulixengine.core.text.model.*;
-import io.github.bulixengine.common.ScrollState;
-import io.github.bulixengine.core.layout.model.Viewport;
-import io.github.bulixengine.core.layout.model.LayoutMetrics;
-import io.github.bulixengine.core.css.model.Overflow;
-import io.github.bulixengine.core.css.model.TextAlign;
-import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
  * R3: 所有権（サーバー所有 / クライアント所有）と、イベントのサーバー転送の宣言を、
  * セッション・ネットワークの境界（同期パケット・変異パケット・送出パケット）を通して確かめる。
+ * （M6f-7T で公開 API のみを使用するように書き換え）
  */
 public class ServerOwnershipAndForwardingTest {
 
@@ -60,7 +46,6 @@ public class ServerOwnershipAndForwardingTest {
         ClientScheduler.clearAll();
     }
 
-    /** サーバーが {@code dom_sync} で送る形に直したタグ。 */
     private static CompoundTag syncPacketFor(String html) {
         return ServerTrees.syncPacket(html, "", WIDTH, HEIGHT);
     }
@@ -81,11 +66,11 @@ public class ServerOwnershipAndForwardingTest {
         ClientWebManager.getOrCreateSession(SESSION).loadLocalHtml("<html><body>" + bodyHtml + "</body></html>", WIDTH, HEIGHT);
     }
 
-    private HtmlNode node(String id) {
+    private Element node(String id) {
         SessionContext session = ClientWebManager.getSession(SESSION);
-        HtmlNode root = session != null ? com.nishiyu.enderframelib.client.SessionTesting.root(session) : null;
+        Document root = session != null ? session.dom() : null;
         assertNotNull(root, "セッションに文書があること");
-        HtmlNode found = root.getNodeById(id);
+        Element found = root.getElementById(id);
         assertNotNull(found, "要素 #" + id + " が文書にあること");
         return found;
     }
@@ -144,37 +129,55 @@ public class ServerOwnershipAndForwardingTest {
         syncServerDocument("<p id=\"title\">old</p>"
                 + "<div id=\"slot\" data-owner=\"client\"><span id=\"note\">draft</span></div>");
         SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
-        HtmlNode documentHandle = com.nishiyu.enderframelib.client.SessionTesting.root(session);
+        Document documentHandle = session.dom();
         node("note").setTextContent("my edited note");
 
         syncServerDocument("<p id=\"title\">new</p><section id=\"wrapper\">"
                 + "<div id=\"slot\" data-owner=\"client\"><span id=\"note\">server draft</span></div></section>");
 
-        assertSame(documentHandle, com.nishiyu.enderframelib.client.SessionTesting.root(ClientWebManager.getOrCreateSession(SESSION)), "文書のハンドルは変わらない");
+        assertSame(documentHandle, ClientWebManager.getOrCreateSession(SESSION).dom(), "文書のハンドルは変わらない");
         assertEquals("new", node("title").getTextContent());
         assertEquals("my edited note", node("note").getTextContent(), "島の中身はクライアントの書き込みのまま");
-        assertEquals("wrapper", node("slot").parent().getId(), "島はサーバーが置いた位置へ移る");
+        assertEquals("wrapper", node("slot").getParentElement().getId(), "島はサーバーが置いた位置へ移る");
         assertTrue(documentHandle.contains(node("slot")), "島は生きている文書に接続し直される");
     }
 
     @Test
     @DisplayName("再同期は同じ id の要素を作り直さずに写すので、スクロール位置・フォーカス・ホバーはその要素が持ち続ける（M6f-7E）")
     void resyncCarriesScrollFocusAndHoverByElementId() {
-        syncServerDocument("<div id=\"list\"><p id=\"row\">a</p></div><input id=\"name\"><button id=\"btn\">b</button>");
+        String body1 = "<style>#list{width:100px;height:40px;overflow:auto}#row{width:200px;height:200px}"
+                + "#btn{display:block;width:80px;height:30px}</style>"
+                + "<div id=\"list\"><p id=\"row\">a</p></div><input id=\"name\"><button id=\"btn\">b</button>";
+        String body2 = "<style>#list{width:100px;height:40px;overflow:auto}#row{width:200px;height:200px}"
+                + "#btn{display:block;width:80px;height:30px}</style>"
+                + "<div id=\"list\"><p id=\"row\">a</p><p id=\"row2\">b</p></div><input id=\"name\"><button id=\"btn\">b</button>";
+        syncServerDocument(body1);
         SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
-        io.github.bulixengine.common.ViewInternals.engine(session.view()).scrollState().setScroll(node("list"), 3, 42);
-        io.github.bulixengine.common.ViewInternals.engine(session.view()).interactionState().setFocusedNode(node("name"), true);
-        io.github.bulixengine.common.ViewInternals.engine(session.view()).interactionState().setHoveredNode(node("btn"));
-        HtmlNode oldList = node("list");
+        SessionTesting.step(session);
+        SessionTesting.read(session, () -> {
+            node("list").scrollTo(3, 42);
+            node("name").focus();
+            return null;
+        });
+        SessionTesting.step(session);
+        var btnRect = SessionTesting.read(session, () -> node("btn").getBoundingClientRect());
+        session.input().move(btnRect.getX() + 10, btnRect.getY() + 10);
+        SessionTesting.step(session);
+        Element oldList = node("list");
+        assertEquals(3, SessionTesting.read(session, () -> node("list").getScrollLeft()), 0.5);
+        assertEquals(42, SessionTesting.read(session, () -> node("list").getScrollTop()), 0.5);
+        assertSame(node("name"), SessionTesting.read(session, () -> session.dom().getActiveElement()));
+        assertTrue(SessionTesting.read(session, () -> node("btn").matches(":hover")));
 
-        syncServerDocument("<div id=\"list\"><p id=\"row\">a</p><p id=\"row2\">b</p></div><input id=\"name\"><button id=\"btn\">b</button>");
+        syncServerDocument(body2);
+        SessionTesting.step(session);
 
         assertSame(oldList, node("list"), "要素は作り直さない（中身だけを写す）");
         assertNotNull(node("row2"), "増えた子は入る");
-        assertEquals(3, io.github.bulixengine.common.ViewInternals.engine(session.view()).scrollState().getScrollX(node("list")));
-        assertEquals(42, io.github.bulixengine.common.ViewInternals.engine(session.view()).scrollState().getScrollY(node("list")));
-        assertSame(node("name"), io.github.bulixengine.common.ViewInternals.engine(session.view()).interactionState().focusedNode(), "フォーカスが戻る");
-        assertSame(node("btn"), io.github.bulixengine.common.ViewInternals.engine(session.view()).interactionState().hoveredNode(), "ホバーが戻る");
+        assertEquals(3, SessionTesting.read(session, () -> node("list").getScrollLeft()), 0.5);
+        assertEquals(42, SessionTesting.read(session, () -> node("list").getScrollTop()), 0.5);
+        assertSame(node("name"), SessionTesting.read(session, () -> session.dom().getActiveElement()), "フォーカスが残る");
+        assertTrue(SessionTesting.read(session, () -> node("btn").matches(":hover")), "ホバーが残る");
     }
 
     // --- 宣言による転送 ---
@@ -185,7 +188,7 @@ public class ServerOwnershipAndForwardingTest {
         loadClientDocument("<button id=\"buy\" data-forward=\"click:target\" data-forward-action=\"buy:sword\">"
                 + "<span id=\"label\">Buy</span></button>");
 
-        node("label").dispatchEvent(CoreEvent.click(3, 4, 0));
+        node("label").dispatchEvent(SessionTesting.clickEvent(node("label").getOwnerDocument()));
 
         assertEquals(1, sentPackets.size());
         WebActionC2SPacket packet = sentPackets.get(0);
@@ -203,7 +206,7 @@ public class ServerOwnershipAndForwardingTest {
         loadClientDocument("<button id=\"buy\" data-forward=\"click\" data-forward-action=\"buy\">Buy</button>");
         node("buy").addEventListener("click", Event::preventDefault);
 
-        node("buy").dispatchEvent(CoreEvent.click(1, 1, 0));
+        node("buy").dispatchEvent(SessionTesting.clickEvent(node("buy").getOwnerDocument()));
 
         assertTrue(sentPackets.isEmpty());
     }
@@ -213,7 +216,7 @@ public class ServerOwnershipAndForwardingTest {
     void undeclaredEventTypesAreNotForwarded() {
         loadClientDocument("<button id=\"buy\" data-forward=\"dblclick\" data-forward-action=\"buy\">Buy</button>");
 
-        node("buy").dispatchEvent(CoreEvent.click(1, 1, 0));
+        node("buy").dispatchEvent(SessionTesting.clickEvent(node("buy").getOwnerDocument()));
 
         assertTrue(sentPackets.isEmpty());
     }
@@ -224,10 +227,11 @@ public class ServerOwnershipAndForwardingTest {
         syncServerDocument("<input id=\"name\" type=\"text\">"
                 + "<div data-owner=\"client\"><input id=\"search\" type=\"text\"></div>");
 
-        NodeBuild.putAttribute(node("name"), "value", "Alex");
-        node("name").dispatchEvent(new CoreUIEvent("input", true, false, 0));
-        NodeBuild.putAttribute(node("search"), "value", "diamond");
-        node("search").dispatchEvent(new CoreUIEvent("input", true, false, 0));
+        Document doc = node("name").getOwnerDocument();
+        node("name").setAttribute("value", "Alex");
+        node("name").dispatchEvent(SessionTesting.event(doc, "input"));
+        node("search").setAttribute("value", "diamond");
+        node("search").dispatchEvent(SessionTesting.event(doc, "input"));
 
         assertEquals(1, sentPackets.size(), "クライアント所有の入力は送らない");
         WebActionC2SPacket packet = sentPackets.get(0);
@@ -242,7 +246,7 @@ public class ServerOwnershipAndForwardingTest {
     void serverPrefixedInlineActionIsSugarForDeclaration() {
         loadClientDocument("<button id=\"go\" onclick=\"server:teleport:spawn\">Go</button>");
 
-        node("go").dispatchEvent(CoreEvent.click(1, 1, 0));
+        node("go").dispatchEvent(SessionTesting.clickEvent(node("go").getOwnerDocument()));
 
         assertEquals(1, sentPackets.size());
         assertEquals("server:teleport:spawn", field(sentPackets.get(0), "ActionName"));
@@ -260,7 +264,7 @@ public class ServerOwnershipAndForwardingTest {
         try {
             loadClientDocument("<button id=\"go\" onclick=\"server:teleport\">Go</button>");
 
-            node("go").dispatchEvent(CoreEvent.click(1, 1, 0));
+            node("go").dispatchEvent(SessionTesting.clickEvent(node("go").getOwnerDocument()));
 
             assertEquals(List.of("server:teleport"), localActions);
             assertTrue(sentPackets.isEmpty());
@@ -274,7 +278,7 @@ public class ServerOwnershipAndForwardingTest {
     void unhandledLocalActionsStayOnTheClient() {
         loadClientDocument("<button id=\"b\" onclick=\"open_inventory\">Go</button>");
 
-        node("b").dispatchEvent(CoreEvent.click(1, 1, 0));
+        node("b").dispatchEvent(SessionTesting.clickEvent(node("b").getOwnerDocument()));
 
         assertTrue(sentPackets.isEmpty());
     }

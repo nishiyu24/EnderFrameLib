@@ -1,10 +1,9 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.common.TestItems;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
-import io.github.bulixengine.common.UiDocumentCompiler;
-import io.github.bulixengine.common.TestItem;
-import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import net.minecraft.nbt.CompoundTag;
@@ -77,23 +76,23 @@ public class HeadlessClientStateSyncTest {
         assertTrue(session.sync().isHeadlessState(), "HeadlessState フラグが true であること");
         assertFalse(session.sync().isServerManaged(), "Headless State では DOM はクライアントローカルであること");
 
-        HtmlNode root = com.nishiyu.enderframelib.client.SessionTesting.root(session);
+        Document root = session.dom();
         assertNotNull(root, "DOM ツリーが展開されていること");
 
         // 初期 State のバインディングを検証
-        HtmlNode statusNode = root.getElementById("machine-status");
+        Element statusNode = root.getElementById("machine-status");
         assertNotNull(statusNode);
         assertEquals("Running", statusNode.getTextContent());
 
-        HtmlNode progressNode = root.getElementById("progress-val");
+        Element progressNode = root.getElementById("progress-val");
         assertNotNull(progressNode);
         assertEquals("0.35", progressNode.getTextContent());
 
-        HtmlNode energyNode = root.getElementById("energy-val");
+        Element energyNode = root.getElementById("energy-val");
         assertNotNull(energyNode);
         assertEquals("Energy: 48000", energyNode.getTextContent());
 
-        HtmlNode conditional = root.getElementById("conditional");
+        Element conditional = root.getElementById("conditional");
         assertNotNull(conditional);
         assertFalse(conditional.hasAttribute("hidden"), "running=true のため hidden 属性が付かないこと");
     }
@@ -111,7 +110,7 @@ public class HeadlessClientStateSyncTest {
 
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session);
-        HtmlNode progressNode = com.nishiyu.enderframelib.client.SessionTesting.root(session).getElementById("progress-val");
+        Element progressNode = session.dom().getElementById("progress-val");
         assertEquals("0.0", progressNode.getTextContent());
 
         // 2. 稼働中の差分更新（progress と energy のみが変更）
@@ -125,8 +124,8 @@ public class HeadlessClientStateSyncTest {
 
         // DOM が更新されていることを検証
         assertEquals("0.65", progressNode.getTextContent());
-        assertEquals("Energy: 45000", com.nishiyu.enderframelib.client.SessionTesting.root(session).getElementById("energy-val").getTextContent());
-        assertEquals("Working", com.nishiyu.enderframelib.client.SessionTesting.root(session).getElementById("machine-status").getTextContent());
+        assertEquals("Energy: 45000", session.dom().getElementById("energy-val").getTextContent());
+        assertEquals("Working", session.dom().getElementById("machine-status").getTextContent());
 
         // ReactiveStateStore の値も整合していること
         assertEquals("0.65", session.stateStore().get("progress"));
@@ -179,15 +178,16 @@ public class HeadlessClientStateSyncTest {
             EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta);
 
             SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
-            TestItem status = item(session, "status");
-            TestItem next = item(session, "next");
-            assertEquals(next.height(), status.height(), 0.01, "状態表示が 2 行になった");
-            assertEquals(next.y(), status.y(), 0.01, "隣の要素の縦位置がずれた");
+            SessionTesting.step(session);
+            DOMRect status = rect(session, "status");
+            DOMRect next = rect(session, "next");
+            assertEquals(next.getHeight(), status.getHeight(), 0.01, "状態表示が 2 行になった");
+            assertEquals(next.getY(), status.getY(), 0.01, "隣の要素の縦位置がずれた");
         } finally {
         }
     }
 
-    private static TestItem item(SessionContext session, String id) {
-        return io.github.bulixengine.common.TestItems.absolute(TestItems.of(session.view())).stream().filter(i -> id.equals(i.id())).findFirst().orElseThrow();
+    private static DOMRect rect(SessionContext session, String id) {
+        return SessionTesting.read(session, () -> session.element(id).getBoundingClientRect());
     }
 }

@@ -32,13 +32,10 @@ class HudTemplateTest {
         return s;
     }
 
-    /** 確定したフレームに描く文字（DOM ではなく描く中身。内部の口で書いた DOM をビューが組み直したかまで見る）。 */
+    /** 確定したフレームに描く文字（公開 DOM の本文と描画の実行）。 */
     private static String text(SessionContext s) {
-        StringBuilder out = new StringBuilder();
-        for (var item : io.github.bulixengine.common.TestItems.of(s.view())) {
-            if (item.text() != null && !item.text().isEmpty()) out.append(item.text()).append(' ');
-        }
-        return out.toString().replaceAll("\\s+", " ");
+        String raw = SessionTesting.read(s, () -> s.dom().getBody().getTextContent());
+        return raw == null ? "" : raw.replaceAll("\\s+", " ");
     }
 
     private static Map<String, String> env(String fps) {
@@ -55,6 +52,7 @@ class HudTemplateTest {
         assertTrue(shown.contains("60 FPS"), shown);
         assertTrue(shown.contains("Held: Stone"), shown);
         assertFalse(shown.contains("{{@"), "変数は全て置き換わる: " + shown);
+        int[] fps60 = drawn(s);
 
         // 2 回目以降も値を写す（M6f-7D で穴②を直した。以前は表示の木そのものを雛形として書き換え、1 回目で原文が消えた）
         s.requestTick(1_400, env("30"));
@@ -62,6 +60,7 @@ class HudTemplateTest {
         shown = text(s);
         assertTrue(shown.contains("30 FPS"), "2 回目の値: " + shown);
         assertFalse(shown.contains("60 FPS"), shown);
+        assertFalse(java.util.Arrays.equals(fps60, drawn(s)), "2 回目の値で描いた絵も替わる");
         s.requestTick(1_450, env("15"));
         SessionTesting.step(s);
         assertTrue(text(s).contains("30 FPS"), "写す間隔（100 ms）より短ければ写さない: " + text(s));
@@ -85,18 +84,21 @@ class HudTemplateTest {
     }
 
     @Test
-    void variablesRegisteredFromAViewContextReachTheGameThread() {
+    void variablesRegisteredFromAViewContextReachTheGameThread() throws Exception {
         // セッションの論理のスレッドはビューの文脈の中で動く。そこで登録しても、Minecraft のスレッド（全体の文脈）が写す値に入る
-        io.github.bulixengine.core.EngineContext.runWith(new io.github.bulixengine.core.EngineContext(),
-                () -> ClientLocalEnvProvider.registerCustomVariable("hud_test_mana", () -> "42"));
-        try {
-            Map<String, String>[] inView = new Map[1];
-            io.github.bulixengine.core.EngineContext.runWith(new io.github.bulixengine.core.EngineContext(),
-                    () -> inView[0] = ClientLocalEnvProvider.captureCurrentEnv());
-            assertEquals("42", ClientLocalEnvProvider.captureCurrentEnv().get("@hud_test_mana"));
-            assertEquals("42", inView[0].get("@hud_test_mana"), "どのスレッド・文脈から写しても全体の文脈の値");
-        } finally {
-            ClientLocalEnvProvider.clearCustomVariables();
+        try (var view = io.github.bulixengine.host.BulixEngine.empty().manualTime().build()) {
+            view.post(w -> ClientLocalEnvProvider.registerCustomVariable("hud_test_mana", () -> "42")).get();
+            view.frame(0, false);
+            try {
+                @SuppressWarnings("unchecked")
+                Map<String, String>[] inView = new Map[1];
+                view.post(w -> inView[0] = ClientLocalEnvProvider.captureCurrentEnv()).get();
+                view.frame(16, false);
+                assertEquals("42", ClientLocalEnvProvider.captureCurrentEnv().get("@hud_test_mana"));
+                assertEquals("42", inView[0].get("@hud_test_mana"), "どのスレッド・文脈から写しても全体の文脈の値");
+            } finally {
+                ClientLocalEnvProvider.clearCustomVariables();
+            }
         }
     }
 

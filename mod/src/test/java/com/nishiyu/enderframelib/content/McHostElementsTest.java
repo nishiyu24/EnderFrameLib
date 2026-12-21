@@ -2,51 +2,87 @@ package com.nishiyu.enderframelib.content;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.dom.element.ReplacedContent;
-import io.github.bulixengine.core.dom.node.ElementRegistry;
-import io.github.bulixengine.core.dom.parser.HtmlParser;
+import io.github.bulixengine.extension.HostImage;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
-import java.util.Map;
-import org.junit.jupiter.api.BeforeAll;
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Document;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Minecraft ホストの独自タグが、拡張（{@link McHostElements}）の語彙でエンジンへ届くこと（M6f-7E からはエンジンの既定の拡張。それまでは MOD の
- * 起動が global の文脈へ入れた）。以前は
- * ServiceLoader の宣言がクラスパスにあるだけで全ての面に効いた。
+ * Minecraft ホストの独自タグが、公開の拡張（{@link McHostElements}）の口だけでエンジンへ届くこと。
+ * （M6f-7T で公開 API のみを使用するように書き換え）
  */
 class McHostElementsTest {
 
     @Test
     void engineSeesTheMinecraftTags() {
-        for (String t : new String[] {"mc-fluid", "mc-entity", "mc-scene"}) assertTrue(McTestContext.call(() -> ElementRegistry.of(t, null).atomic()), t);
-        for (String t : new String[] {"mc-slot", "mc-slot-grid", "mc-inventory", "mc-bar"}) { // 独自の空要素は無い（M6f-5B）
-            var root = HtmlParser.parseFragment("<" + t + "/>after", "div");
-            assertEquals(1, root.children().size(), t + " の自己終了の印は標準どおり無視する（後ろの文字は子）");
-            assertEquals("after", root.children().get(0).getTextContent());
+        String html = "<body style='margin:0'>"
+                + "<mc-fluid id='f' fluid='minecraft:water' style='display:block'></mc-fluid>"
+                + "<mc-entity id='e' entity='minecraft:pig' style='display:block'></mc-entity>"
+                + "<mc-scene id='s' data-blocks='0,0,0:minecraft:stone' style='display:block;width:80px;height:60px'></mc-scene>"
+                + "</body>";
+        try (View v = BulixEngine.html(html).size(200, 200).withoutDefaultExtensions()
+                .extension(new McHostElements()).manualTime().build()) {
+            v.frame(0, true);
+            Document doc = v.window().getDocument();
+            DOMRect scene = doc.getElementById("s").getBoundingClientRect();
+            assertEquals(80, scene.getWidth(), 0.01);
+            assertEquals(60, scene.getHeight(), 0.01);
+            DOMRect entity = doc.getElementById("e").getBoundingClientRect();
+            assertEquals(48, entity.getWidth(), 0.01, "<mc-entity> は 48x48 の固有寸法");
+            assertEquals(48, entity.getHeight(), 0.01);
         }
-        assertTrue(McTestContext.call(() -> ElementRegistry.of("mc-scene", null).replaced() == ReplacedContent.HOST_SCENE));
-        assertTrue(McTestContext.call(() -> ElementRegistry.of("mc-fluid", null).replaced() == ReplacedContent.HOST_IMAGE));
+
+        // 独自の空要素は無い（M6f-5B）: 自己終了の印は標準どおり無視し、後ろの文字は子に入る
+        try (BulixEngine e = BulixEngine.builder().workerThreads(1).build();
+             View v = e.createView().size(100, 100).withoutDefaultExtensions().manualTime().build()) {
+            for (String t : new String[]{"mc-slot", "mc-slot-grid", "mc-inventory", "mc-bar"}) {
+                v.load("<div id='box'><" + t + "/>after</div>");
+                v.frame(0, true);
+                var box = v.window().getDocument().getElementById("box");
+                assertEquals(1, box.getChildren().getLength(), t + " は空要素にしない");
+                assertEquals("after", box.getChildren().item(0).getTextContent(), t + " の後ろの文字が子に入る");
+            }
+        }
     }
 
     @Test
     void srcResolutionKeepsTheLegacyRules() {
-        var fluid = McTestContext.call(() -> ElementRegistry.of("mc-fluid", null).host());
-        assertEquals("fluid:minecraft:water", fluid.resolveSrc(Map.of("fluid", "minecraft:water"), ""));
-        assertEquals("fluid:", fluid.resolveSrc(Map.of(), ""));
-        assertEquals("fluid:x", fluid.resolveSrc(Map.of(), "fluid:x"));
-        // <mc-entity> は画像でなく描き手を持つ置換要素（M6f-7F。実体の指定は描き手が属性から読む。McContent#entitySpec）
-        assertTrue(McTestContext.call(() -> ElementRegistry.of("mc-entity", null).atomic()), "<mc-entity> は置換要素");
+        List<String> requested = new ArrayList<>();
+        String html = "<body style='margin:0'>"
+                + "<mc-fluid fluid='minecraft:water'></mc-fluid>"
+                + "<mc-fluid></mc-fluid>"
+                + "<mc-fluid src='fluid:x'></mc-fluid>"
+                + "</body>";
+        try (View v = BulixEngine.html(html).size(100, 100).withoutDefaultExtensions()
+                .extension(new McHostElements())
+                .images(uri -> {
+                    requested.add(uri);
+                    return (HostImage) null;
+                })
+                .manualTime().build()) {
+            v.frame(0, true);
+            assertTrue(requested.contains("fluid:minecraft:water"), requested.toString());
+            assertTrue(requested.contains("fluid:x"), requested.toString());
+        }
+        assertEquals("fluid:minecraft:water", McHostElements.prefixed("fluid:", "fluid", "").resolve(java.util.Map.of("fluid", "minecraft:water"), ""));
+        assertEquals("fluid:", McHostElements.prefixed("fluid:", "fluid", "").resolve(java.util.Map.of(), ""));
+        assertEquals("fluid:x", McHostElements.prefixed("fluid:", "fluid", "").resolve(java.util.Map.of(), "fluid:x"));
     }
 
-    /** 拡張を入れていない文脈（エンジンの global）には MOD の独自要素が無い（プロセスへの登録をやめた。M6f-7E）。 */
     @Test
     void theGlobalContextDoesNotKnowTheMinecraftTags() {
-        assertFalse(ElementRegistry.of("mc-scene", null).atomic(), "global の文脈へは入れない");
+        String html = "<body style='margin:0'><mc-scene id='s' style='display:block'></mc-scene></body>";
+        try (View v = BulixEngine.html(html).size(200, 200).withoutDefaultExtensions().manualTime().build()) {
+            v.frame(0, true);
+            DOMRect r = v.window().getDocument().getElementById("s").getBoundingClientRect();
+            assertEquals(0, r.getHeight(), 0.01, "拡張を入れていないビューは mc-scene を知らない");
+        }
     }
 
-    /** エンジンの既定の拡張にすれば、ビューごとに足さなくても全てのビューで展開される（MOD の ClientViews の形）。 */
     @Test
     void anEngineDefaultExtensionReachesEveryView() {
         try (BulixEngine engine = BulixEngine.builder().workerThreads(1).extension(McHostElements::new).build();
@@ -58,7 +94,6 @@ class McHostElementsTest {
         }
     }
 
-    /** 同じ拡張を公開の口だけで Bulix のビューに入れられる（MOD の画面が View になる M6f-7 の形）。 */
     @Test
     void theSameExtensionInstallsIntoAPublicView() {
         String html = "<html><body style='margin:0'><mc-bar value='5' max='10'></mc-bar></body></html>";

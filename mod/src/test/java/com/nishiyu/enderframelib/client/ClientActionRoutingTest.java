@@ -1,11 +1,9 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.gui.EnderScreenDelegate;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.CoreEvent;
+import io.github.bulixengine.web.Element;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import com.nishiyu.enderframelib.network.WebActionC2SPacket;
@@ -77,11 +75,11 @@ public class ClientActionRoutingTest {
         assertNotNull(session);
         assertTrue(session.sync().isHeadlessState());
 
-        HtmlNode powerBtn = com.nishiyu.enderframelib.client.SessionTesting.root(session).getElementById("power-btn");
+        Element powerBtn = session.dom().getElementById("power-btn");
         assertNotNull(powerBtn);
 
         // クリックイベントを発火
-        powerBtn.dispatchEvent(CoreEvent.click(0, 0, 0));
+        powerBtn.dispatchEvent(SessionTesting.clickEvent(session.dom()));
 
         UiActionC2SPacket packet = lastUiAction.get();
         assertNotNull(packet, "UiActionC2SPacket が送出されていること");
@@ -111,9 +109,9 @@ public class ClientActionRoutingTest {
             }
         };
         try {
-            HtmlNode input = com.nishiyu.enderframelib.client.SessionTesting.root(session).getElementById("name-input");
-            NodeBuild.putAttribute(input, "value", "Crusher #2");
-            input.dispatchEvent(CoreEvent.input("Crusher #2"));
+            Element input = session.dom().getElementById("name-input");
+            input.setAttribute("value", "Crusher #2");
+            input.dispatchEvent(SessionTesting.event(session.dom(), "input"));
 
             UiActionC2SPacket typed = lastUiAction.get();
             assertNotNull(typed);
@@ -122,7 +120,7 @@ public class ClientActionRoutingTest {
             assertEquals("oninput", typed.payload().getString("EventName"));
             assertEquals("Crusher #2", typed.payload().getString("Value"));
 
-            com.nishiyu.enderframelib.client.SessionTesting.root(session).getElementById("power-btn").dispatchEvent(CoreEvent.click(0, 0, 0));
+            session.dom().getElementById("power-btn").dispatchEvent(SessionTesting.clickEvent(session.dom()));
             UiActionC2SPacket clicked = lastUiAction.get();
             assertEquals("toggle_power", clicked.actionName());
             assertEquals("power-btn", clicked.payload().getString("ElementId"));
@@ -139,10 +137,10 @@ public class ClientActionRoutingTest {
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session);
 
-        HtmlNode forwardBtn = com.nishiyu.enderframelib.client.SessionTesting.root(session).getElementById("forward-btn");
+        Element forwardBtn = session.dom().getElementById("forward-btn");
         assertNotNull(forwardBtn);
 
-        forwardBtn.dispatchEvent(CoreEvent.click(0, 0, 0));
+        forwardBtn.dispatchEvent(SessionTesting.clickEvent(session.dom()));
 
         UiActionC2SPacket packet = lastUiAction.get();
         assertNotNull(packet, "UiActionC2SPacket が送出されていること");
@@ -198,10 +196,10 @@ public class ClientActionRoutingTest {
         String legacyHtml = "<div><button id='legacy-btn' onclick='server:do_something'>Legacy</button></div>";
         session.loadLocalHtml(legacyHtml, 800, 600);
 
-        HtmlNode btn = com.nishiyu.enderframelib.client.SessionTesting.root(session).getElementById("legacy-btn");
+        Element btn = session.dom().getElementById("legacy-btn");
         assertNotNull(btn);
 
-        btn.dispatchEvent(CoreEvent.click(0, 0, 0));
+        btn.dispatchEvent(SessionTesting.clickEvent(session.dom()));
 
         WebActionC2SPacket packet = lastWebAction.get();
         assertNotNull(packet, "従来の WebActionC2SPacket が送出されていること");
@@ -240,15 +238,15 @@ public class ClientActionRoutingTest {
         EnderScreenDelegate guiDelegate = new EnderScreenDelegate(guiId, gui.stateStore());
         guiDelegate.onAction("do_it", guiHits::incrementAndGet);
         try {
-            com.nishiyu.enderframelib.client.SessionTesting.root(hud).getElementById("go").dispatchEvent(CoreEvent.click(0, 0, 0));
+            hud.dom().getElementById("go").dispatchEvent(SessionTesting.clickEvent(hud.dom()));
             assertEquals(1, hudHits.get(), "後から GUI 画面を作っても HUD のアクションが届くこと");
             assertEquals(0, guiHits.get());
 
-            com.nishiyu.enderframelib.client.SessionTesting.root(gui).getElementById("go").dispatchEvent(CoreEvent.click(0, 0, 0));
+            gui.dom().getElementById("go").dispatchEvent(SessionTesting.clickEvent(gui.dom()));
             assertEquals(1, guiHits.get());
 
             guiDelegate.onClose();
-            com.nishiyu.enderframelib.client.SessionTesting.root(hud).getElementById("go").dispatchEvent(CoreEvent.click(0, 0, 0));
+            hud.dom().getElementById("go").dispatchEvent(SessionTesting.clickEvent(hud.dom()));
             assertEquals(2, hudHits.get(), "GUI 画面を閉じても HUD のイベント配送が壊れないこと");
         } finally {
             hudDelegate.onClose();

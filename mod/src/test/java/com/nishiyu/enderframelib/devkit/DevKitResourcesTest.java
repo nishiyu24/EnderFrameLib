@@ -6,8 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.resource.McResources;
-import io.github.bulixengine.core.css.CssParser;
-import io.github.bulixengine.core.css.StyleSheet.CascadeOrigin;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+import io.github.bulixengine.web.CSSRule;
+import io.github.bulixengine.web.CSSStyleRule;
+import io.github.bulixengine.web.CSSStyleSheet;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -43,12 +46,18 @@ class DevKitResourcesTest {
     @Test
     public void testDevKitPreviewStyleSheetHasNoUserAgentDeclarations() {
         List<String> typeSelectors = new ArrayList<>();
-        for (var rule : CssParser.parse(WebDevKitExporter.readResource(DEV_KIT), 1920, CascadeOrigin.AUTHOR).rules()) {
-            for (String simple : rule.selector.split("[\\s,>+~]+")) {
-                if (simple.isEmpty()) continue;
-                char head = simple.charAt(0);
-                if (head != '.' && head != '#' && head != '[' && head != '*' && head != ':') {
-                    typeSelectors.add(rule.selector);
+        try (View view = BulixEngine.empty().manualTime().build()) {
+            CSSStyleSheet sheet = view.window().newCSSStyleSheet();
+            sheet.replaceSync(WebDevKitExporter.readResource(DEV_KIT));
+            for (CSSRule rule : sheet.getCssRules()) {
+                if (!(rule instanceof CSSStyleRule styleRule)) continue;
+                String selector = styleRule.getSelectorText();
+                for (String simple : selector.split("[\\s,>+~]+")) {
+                    if (simple.isEmpty()) continue;
+                    char head = simple.charAt(0);
+                    if (head != '.' && head != '#' && head != '[' && head != '*' && head != ':') {
+                        typeSelectors.add(selector);
+                    }
                 }
             }
         }

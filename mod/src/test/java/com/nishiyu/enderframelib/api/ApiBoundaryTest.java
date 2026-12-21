@@ -12,16 +12,6 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.core.paint.*;
-import io.github.bulixengine.core.text.*;
-import io.github.bulixengine.core.text.model.*;
-import io.github.bulixengine.common.ScrollState;
-import io.github.bulixengine.core.layout.model.Viewport;
-import io.github.bulixengine.core.layout.model.LayoutMetrics;
-import io.github.bulixengine.core.css.model.Overflow;
-import io.github.bulixengine.core.css.model.TextAlign;
-import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
  * api/ が実装（server・common・network・client）に依存しないことを守る番人。

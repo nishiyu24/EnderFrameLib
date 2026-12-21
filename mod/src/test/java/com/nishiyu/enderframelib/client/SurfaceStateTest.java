@@ -137,7 +137,7 @@ public class SurfaceStateTest {
         assertEquals(640, session.view().width());
         assertEquals(360, session.view().height());
         assertTrue(session.sync().isHeadlessState());
-        assertEquals("shown", com.nishiyu.enderframelib.client.SessionTesting.root(session).getElementById("v").getTextContent());
+        assertEquals("shown", session.dom().getElementById("v").getTextContent());
     }
 
     @Test
@@ -151,6 +151,6 @@ public class SurfaceStateTest {
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         SessionTesting.step(session);
         assertEquals(320, session.view().width());
-        assertEquals("shown", com.nishiyu.enderframelib.client.SessionTesting.root(session).getElementById("v").getTextContent());
+        assertEquals("shown", session.dom().getElementById("v").getTextContent());
     }
 }

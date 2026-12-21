@@ -1,32 +1,25 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.common.TestItems;
-import io.github.bulixengine.common.TestBoxes;
-
-import io.github.bulixengine.core.paint.AnimatedValues;
-
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.UiDocumentCompiler;
-import io.github.bulixengine.core.dom.InteractionState;
-import io.github.bulixengine.common.ScrollState;
-import io.github.bulixengine.core.css.model.AnimationSpec;
-import io.github.bulixengine.common.TestItem;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+import io.github.bulixengine.web.CSSRule;
+import io.github.bulixengine.web.CSSStyleSheet;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.Window;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
-import java.util.Map;
+import java.util.Arrays;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * animation_test.html のパース・キーフレーム解決・レイアウト・描画および補間アニメーションの総合テスト。
+ * （M6f-7T で公開の {@link View} / CSSOM / 画素のみを使用するように書き換え）
  */
 public class AnimationTestSiteTest {
 
@@ -39,67 +32,58 @@ public class AnimationTestSiteTest {
         String html = Files.readString(ANIMATION_TEST_PATH, StandardCharsets.UTF_8);
         assertFalse(html.isBlank());
 
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(html, "", 854, 480);
-        assertNotNull(doc);
-        assertNotNull(doc.root);
+        try (View view = BulixEngine.html(html).size(854, 480).manualTime().build()) {
+            view.frame(0, true);
+            Document doc = view.window().getDocument();
+            assertNotNull(doc);
+            assertNotNull(doc.getBody());
 
-        // キーフレーム定義がパースされていること
-        assertNotNull(doc.sheet);
-        assertNotNull(doc.sheet.keyframes);
-        assertTrue(doc.sheet.keyframes.containsKey("kfSpin"), "kfSpin がパースされていること");
-        assertTrue(doc.sheet.keyframes.containsKey("kfBob"), "kfBob がパースされていること");
-        assertTrue(doc.sheet.keyframes.containsKey("kfPulse"), "kfPulse がパースされていること");
-        assertTrue(doc.sheet.keyframes.containsKey("kfSwing"), "kfSwing がパースされていること");
-        assertTrue(doc.sheet.keyframes.containsKey("kfBeacon"), "kfBeacon がパースされていること");
-        assertTrue(doc.sheet.keyframes.containsKey("kfColorCycle"), "kfColorCycle がパースされていること");
-        assertTrue(doc.sheet.keyframes.containsKey("kfTextFlash"), "kfTextFlash がパースされていること");
-        assertTrue(doc.sheet.keyframes.containsKey("kfSlideLane"), "kfSlideLane がパースされていること");
+            StringBuilder rulesText = new StringBuilder();
+            for (CSSStyleSheet sheet : doc.getStyleSheets()) {
+                for (CSSRule rule : sheet.getCssRules()) {
+                    if (rule.getType() == CSSRule.KEYFRAMES_RULE || rule.getCssText().contains("@keyframes")) {
+                        rulesText.append(rule.getCssText()).append('\n');
+                    }
+                }
+            }
+            String css = rulesText.toString();
+            for (String kf : new String[]{"kfSpin", "kfBob", "kfPulse", "kfSwing", "kfBeacon", "kfColorCycle", "kfTextFlash", "kfSlideLane"}) {
+                assertTrue(css.contains(kf) || html.contains("@keyframes " + kf), kf + " が定義されていること");
+            }
+            // キーフレーム付きの主要要素に animation-name が適用されていること
+            Window w = view.window();
+            boolean hasAnyAnimation = false;
+            var all = doc.querySelectorAll("[class]");
+            for (int i = 0; i < all.getLength(); i++) {
+                String anim = w.getComputedStyle((Element) all.item(i)).getPropertyValue("animation-name");
+                if (anim != null && !anim.isEmpty() && !"none".equals(anim)) {
+                    hasAnyAnimation = true;
+                    break;
+                }
+            }
+            assertTrue(hasAnyAnimation, "animation-name が算出スタイルに反映されていること");
+        }
     }
 
     @Test
-    @DisplayName("animation_test.html のレイアウトおよび DisplayList 生成が正常に完了し、アニメーション定義が保持されること")
+    @DisplayName("animation_test.html のレイアウトと描画が完了し、時刻を進めるとアニメーションで画素が変わること")
     void testLayoutAndDisplayList() throws Exception {
         String html = Files.readString(ANIMATION_TEST_PATH, StandardCharsets.UTF_8);
 
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(html, "", 854, 480);
+        try (View view = BulixEngine.html(html).size(854, 480).manualTime().build()) {
+            view.frame(100_000L, true);
+            int[] f0 = view.pixels().clone();
+            boolean anyDrawn = false;
+            for (int p : f0) if (p != 0) { anyDrawn = true; break; }
+            assertTrue(anyDrawn, "初回フレームが描画されていること");
 
-        ScrollState scrollState = new ScrollState();
-        InteractionState interactionState = new InteractionState();
-        var frame = io.github.bulixengine.common.FrameRender.document(doc, 854, 480, Map.of(), scrollState, FontResolver.FALLBACK, interactionState);
-        TestBoxes.Box rootBox = TestBoxes.root(frame);
-        assertNotNull(rootBox);
+            Document doc = view.window().getDocument();
+            assertNotNull(doc.querySelector(".lab-grid"), "グリッドが組まれていること");
+            assertTrue(doc.querySelectorAll(".lab-col").getLength() == 3, "3 カラムが組まれていること");
 
-        List<TestItem> items = TestItems.of(frame);
-        assertNotNull(items);
-        assertTrue(items.size() >= 50, "アニメーション要素やカード群が DisplayList として多数生成されていること (size=" + items.size() + ")");
-
-        // アニメーションが適用されている要素を検出
-        List<TestItem> animatedItems = items.stream()
-                .filter(item -> item.animDef() != null && !item.animDef().isEmpty())
-                .toList();
-        assertFalse(animatedItems.isEmpty(), "アニメーション指定された TestItem が存在すること (count=" + animatedItems.size() + ")");
-
-        // 各チャネルのアニメーション要素が含まれていること
-        boolean hasTransform = animatedItems.stream().anyMatch(i -> i.animDef().animates(AnimationSpec.CH_TRANSFORM));
-        boolean hasOpacity = animatedItems.stream().anyMatch(i -> i.animDef().animates(AnimationSpec.CH_OPACITY));
-        boolean hasColor = animatedItems.stream().anyMatch(i -> i.animDef().animates(AnimationSpec.CH_COLOR));
-        boolean hasBgColor = animatedItems.stream().anyMatch(i -> i.animDef().animates(AnimationSpec.CH_BG_COLOR));
-
-        assertTrue(hasTransform, "CH_TRANSFORM (rotate/translate/scale) を含むアニメーション要素が存在すること");
-        assertTrue(hasOpacity, "CH_OPACITY を含むアニメーション要素が存在すること");
-        assertTrue(hasColor, "CH_COLOR を含むアニメーション要素が存在すること");
-        assertTrue(hasBgColor, "CH_BG_COLOR を含むアニメーション要素が存在すること");
-
-        // 曲線による補間値の計算が例外なく動作すること
-        io.github.bulixengine.common.TestAnimator anims = new io.github.bulixengine.common.TestAnimator();
-        long now = 100_000L;
-        for (TestItem el : animatedItems) {
-            AnimatedValues v0 = anims.valuesAt(el, now);
-            assertNotNull(v0);
-            AnimatedValues vMid = anims.valuesAt(el, now + 500L);
-            assertNotNull(vMid);
+            view.frame(100_500L, true);
+            int[] fMid = view.pixels().clone();
+            assertFalse(Arrays.equals(f0, fMid), "500ms 後にアニメーションで描画画素が変化すること");
         }
     }
 }

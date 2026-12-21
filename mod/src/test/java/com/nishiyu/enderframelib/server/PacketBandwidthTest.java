@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.server;
 
-import io.github.bulixengine.core.TestDocuments;
 import com.nishiyu.enderframelib.network.DomMutationRecord;
 import com.nishiyu.enderframelib.network.WebSyncS2CPacket;
 import io.netty.buffer.Unpooled;
@@ -35,8 +34,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class PacketBandwidthTest {
 
     private static final Path BASELINE_PATH = Path.of("mod/src/test/resources/benchmark/server_baseline.txt");
-    /** 機械 UI の文書（:core の testFixtures の資料 {@code TestDocuments}。MOD の試験はクラスパスから読む）。 */
-    private static final String MACHINE_UI_RESOURCE = TestDocuments.CLASSPATH_DIR + "machine_ui.html";
+    /** 機械 UI の文書（MOD のテスト資源。M6f-7T で :core の testFixtures から移した）。 */
+    private static final String MACHINE_UI_RESOURCE = "/fixtures/machine_ui.html";
 
     public record BandwidthBenchmarkResult(
             int initialOpenBytes,

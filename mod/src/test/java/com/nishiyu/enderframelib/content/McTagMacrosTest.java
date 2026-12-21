@@ -1,161 +1,141 @@
 package com.nishiyu.enderframelib.content;
 
-import io.github.bulixengine.core.dom.node.CustomTagExpander;
-
-import io.github.bulixengine.core.css.SelectorMatcher.SelectorEngine;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.parser.HtmlParser;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.NodeList;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.core.paint.*;
-import io.github.bulixengine.core.text.*;
-import io.github.bulixengine.core.text.model.*;
-import io.github.bulixengine.common.ScrollState;
-import io.github.bulixengine.core.layout.model.Viewport;
-import io.github.bulixengine.core.layout.model.LayoutMetrics;
-import io.github.bulixengine.core.css.model.Overflow;
-import io.github.bulixengine.core.css.model.TextAlign;
-import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
- * カスタムタグのマクロ展開が、正規表現による文字列置換から DOM の部分木差し替えに
- * 移っても同じ構造を作ることの確認。
+ * カスタムタグのマクロ展開が、DOM の部分木差し替えで同じ構造を作ることの確認。
+ * （M6f-7T で公開の {@link McHostElements#documentParser()} と {@code web.Document} のみを使用）
  */
 public class McTagMacrosTest {
 
-    private static HtmlNode expanded(String html) {
-        HtmlNode root = HtmlParser.parse(html);
-        CustomTagExpander.expand(root, McTestContext.VOCABULARY.tagMacros()); // 表は文書を作る側が渡す（M6f-7E）
-        return root;
+    private static Document expanded(String html) {
+        return McHostElements.documentParser().parseFromString(html, "text/html");
     }
 
-    private static List<HtmlNode> slots(HtmlNode root) {
-        return SelectorEngine.querySelectorAll(root, SelectorEngine.parse(".mc-slot"), null);
+    private static NodeList slots(Document doc) {
+        return doc.querySelectorAll(".mc-slot");
     }
 
     @Test
     public void testSlotKeepsIndexClassStyleAndId() {
-        HtmlNode root = expanded("<mc-slot id=\"s1\" index=\"7\" class=\"big\" style=\"margin:2px\"></mc-slot>");
-        HtmlNode slot = root.children().get(0);
+        Document doc = expanded("<mc-slot id=\"s1\" index=\"7\" class=\"big\" style=\"margin:2px\"></mc-slot>");
+        Element slot = doc.getBody().getChildren().item(0);
 
-        assertEquals("div", slot.tag);
+        assertEquals("div", slot.getLocalName());
         assertEquals("s1", slot.getId());
         assertEquals("7", slot.getAttribute("data-slot"));
-        assertTrue(slot.hasClass("mc-slot"));
-        assertTrue(slot.hasClass("big"));
+        assertTrue(slot.getClassList().contains("mc-slot"));
+        assertTrue(slot.getClassList().contains("big"));
         assertEquals("margin:2px", slot.getAttribute("style"));
     }
 
     @Test
     public void testSlotFallsBackToSlotAttributeThenZero() {
-        assertEquals("3", expanded("<mc-slot slot=\"3\"></mc-slot>").children().get(0).getAttribute("data-slot"));
-        assertEquals("0", expanded("<mc-slot></mc-slot>").children().get(0).getAttribute("data-slot"));
+        assertEquals("3", expanded("<mc-slot slot=\"3\"></mc-slot>").getBody().getChildren().item(0).getAttribute("data-slot"));
+        assertEquals("0", expanded("<mc-slot></mc-slot>").getBody().getChildren().item(0).getAttribute("data-slot"));
     }
 
     @Test
     public void testSlotGridProducesRowsAndSequentialIndices() {
-        HtmlNode root = expanded("<mc-slot-grid cols=\"3\" rows=\"2\" start=\"10\" gap=\"4\"></mc-slot-grid>");
-        HtmlNode container = root.children().get(0);
+        Document doc = expanded("<mc-slot-grid cols=\"3\" rows=\"2\" start=\"10\" gap=\"4\"></mc-slot-grid>");
+        Element container = doc.getBody().getChildren().item(0);
 
-        assertEquals(2, container.children().size(), "行数が合わない");
+        assertEquals(2, container.getChildren().getLength(), "行数が合わない");
         assertTrue(container.getAttribute("style").contains("gap:4px"));
 
-        List<HtmlNode> all = slots(root);
-        assertEquals(6, all.size());
-        for (int i = 0; i < all.size(); i++) {
-            assertEquals(String.valueOf(10 + i), all.get(i).getAttribute("data-slot"));
+        NodeList all = slots(doc);
+        assertEquals(6, all.getLength());
+        for (int i = 0; i < all.getLength(); i++) {
+            assertEquals(String.valueOf(10 + i), ((Element) all.item(i)).getAttribute("data-slot"));
         }
     }
 
     @Test
     public void testInventoryHasThirtySixSlotsWithHotbarLast() {
-        HtmlNode root = expanded("<mc-inventory start=\"9\"></mc-inventory>");
-        List<HtmlNode> all = slots(root);
+        Document doc = expanded("<mc-inventory start=\"9\"></mc-inventory>");
+        NodeList all = slots(doc);
 
-        assertEquals(36, all.size());
-        // メイン領域は start から 27 個、ホットバーは start+27 から 9 個
-        assertEquals("9", all.get(0).getAttribute("data-slot"));
-        assertEquals("35", all.get(26).getAttribute("data-slot"));
-        assertEquals("36", all.get(27).getAttribute("data-slot"));
+        assertEquals(36, all.getLength());
+        assertEquals("9", ((Element) all.item(0)).getAttribute("data-slot"));
+        assertEquals("35", ((Element) all.item(26)).getAttribute("data-slot"));
+        assertEquals("36", ((Element) all.item(27)).getAttribute("data-slot"));
     }
 
     @Test
     public void testInventoryHotbarFirstReordersIndices() {
-        HtmlNode root = expanded("<mc-inventory start=\"0\" hotbar-first=\"true\"></mc-inventory>");
-        List<HtmlNode> all = slots(root);
+        Document doc = expanded("<mc-inventory start=\"0\" hotbar-first=\"true\"></mc-inventory>");
+        NodeList all = slots(doc);
 
-        assertEquals("9", all.get(0).getAttribute("data-slot"), "メイン領域は start+9 から");
-        assertEquals("0", all.get(27).getAttribute("data-slot"), "ホットバーは start から");
+        assertEquals("9", ((Element) all.item(0)).getAttribute("data-slot"), "メイン領域は start+9 から");
+        assertEquals("0", ((Element) all.item(27)).getAttribute("data-slot"), "ホットバーは start から");
     }
 
     @Test
     public void testBarProducesProgressAndLabel() {
-        HtmlNode root = expanded("<mc-bar value=\"30\" max=\"60\" color=\"#ff0000\" label=\"HP\"></mc-bar>");
-        HtmlNode bar = root.children().get(0);
+        Document doc = expanded("<mc-bar value=\"30\" max=\"60\" color=\"#ff0000\" label=\"HP\"></mc-bar>");
+        Element bar = doc.getBody().getChildren().item(0);
 
-        assertTrue(bar.hasClass("mc-bar"));
-        HtmlNode progress = bar.children().get(0);
-        assertEquals("progress", progress.tag);
+        assertTrue(bar.getClassList().contains("mc-bar"));
+        Element progress = bar.getChildren().item(0);
+        assertEquals("progress", progress.getLocalName());
         assertEquals("30", progress.getAttribute("value"));
         assertEquals("60", progress.getAttribute("max"));
         assertTrue(progress.getAttribute("style").contains("#ff0000"));
 
-        HtmlNode label = bar.children().get(1);
-        assertEquals("span", label.tag);
-        assertEquals("HP", label.children().get(0).text());
+        Element label = bar.getChildren().item(1);
+        assertEquals("span", label.getLocalName());
+        assertEquals("HP", label.getTextContent());
     }
 
     @Test
     public void testBarWithoutLabelHasNoSpan() {
-        HtmlNode bar = expanded("<mc-bar value=\"1\"></mc-bar>").children().get(0);
-        assertEquals(1, bar.children().size());
+        Element bar = expanded("<mc-bar value=\"1\"></mc-bar>").getBody().getChildren().item(0);
+        assertEquals(1, bar.getChildren().getLength());
     }
 
-    /**
-     * 正規表現版はカスタムタグが入れ子の中にあると取りこぼしたり、
-     * 属性値に含まれる '>' で壊れたりしていた。
-     */
     @Test
     public void testNestedCustomTagsAndAngleBracketInAttributeValue() {
-        HtmlNode root = expanded(
+        Document doc = expanded(
                 "<div><section><mc-slot index=\"1\" style=\"content:'a>b'\"></mc-slot></section></div>");
 
-        List<HtmlNode> all = slots(root);
-        assertEquals(1, all.size());
-        assertEquals("1", all.get(0).getAttribute("data-slot"));
-        assertNotNull(all.get(0).parent());
-        assertEquals("section", all.get(0).parent().tag);
+        NodeList all = slots(doc);
+        assertEquals(1, all.getLength());
+        Element slot = (Element) all.item(0);
+        assertEquals("1", slot.getAttribute("data-slot"));
+        assertNotNull(slot.getParentElement());
+        assertEquals("section", slot.getParentElement().getLocalName());
     }
 
     @Test
     public void testExpansionIsStableAcrossReparse() {
         String html = "<div><mc-slot-grid cols=\"2\" rows=\"2\"></mc-slot-grid></div>";
-        assertEquals(expanded(html).getOuterHTML(), expanded(html).getOuterHTML(),
+        assertEquals(expanded(html).getBody().getOuterHTML(), expanded(html).getBody().getOuterHTML(),
                 "同じ入力から同じ DOM（ID を含む）が得られない");
     }
 
     @Test
     public void testEnergyBarKeepsBindingsAndDefaultsLabel() {
-        HtmlNode root = expanded("<mc-energy value=\"{{energy}}\" max=\"{{cap}}\"></mc-energy>");
-        HtmlNode bar = root.children().get(0);
-        assertTrue(bar.hasClass("mc-bar"));
-        HtmlNode progress = SelectorEngine.querySelectorAll(root, SelectorEngine.parse("progress"), null).get(0);
+        Document doc = expanded("<mc-energy value=\"{{energy}}\" max=\"{{cap}}\"></mc-energy>");
+        Element bar = doc.getBody().getChildren().item(0);
+        assertTrue(bar.getClassList().contains("mc-bar"));
+        Element progress = doc.querySelector("progress");
         assertEquals("{{energy}}", progress.getAttribute("value"));
         assertTrue(progress.getAttribute("style").contains("#d62828"));
-        assertEquals("{{energy}} / {{cap}} FE", SelectorEngine.querySelectorAll(root, SelectorEngine.parse("span"), null).get(0).children().get(0).getTextContent());
+        assertEquals("{{energy}} / {{cap}} FE", doc.querySelector("span").getTextContent());
     }
 
     @Test
     public void testFluidBarColorFollowsFluidAndLabelCanBeHidden() {
-        HtmlNode root = expanded("<mc-tank value=\"5\" max=\"10\" fluid=\"minecraft:lava\" label=\"none\"></mc-tank>");
-        HtmlNode progress = SelectorEngine.querySelectorAll(root, SelectorEngine.parse("progress"), null).get(0);
+        Document doc = expanded("<mc-tank value=\"5\" max=\"10\" fluid=\"minecraft:lava\" label=\"none\"></mc-tank>");
+        Element progress = doc.querySelector("progress");
         assertTrue(progress.getAttribute("style").contains("#ff7a00"));
-        assertTrue(SelectorEngine.querySelectorAll(root, SelectorEngine.parse("span"), null).isEmpty());
+        assertEquals(0, doc.querySelectorAll("span").getLength());
     }
 }

@@ -25,8 +25,13 @@ public final class SessionTesting {
         });
     }
 
-    /** セッションの文書の根（試験だけが内部の節として読む。M6f-7E で SessionContext#rootNode を消した）。 */
-    public static io.github.bulixengine.core.dom.node.HtmlNode root(SessionContext session) {
-        return (io.github.bulixengine.core.dom.node.HtmlNode) session.dom();
+    /** 公開 API のバブリング・取消可能な合成イベントを作る。 */
+    public static io.github.bulixengine.web.Event event(io.github.bulixengine.web.Document doc, String type) {
+        return doc.getDefaultView().newEvent(type, new io.github.bulixengine.web.EventInit().setBubbles(true).setCancelable(true));
+    }
+
+    /** 公開 API のクリック相当（バブリング・取消可能）の合成イベントを作る。 */
+    public static io.github.bulixengine.web.Event clickEvent(io.github.bulixengine.web.Document doc) {
+        return event(doc, "click");
     }
 }

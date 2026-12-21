@@ -11,16 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.core.paint.*;
-import io.github.bulixengine.core.text.*;
-import io.github.bulixengine.core.text.model.*;
-import io.github.bulixengine.common.ScrollState;
-import io.github.bulixengine.core.layout.model.Viewport;
-import io.github.bulixengine.core.layout.model.LayoutMetrics;
-import io.github.bulixengine.core.css.model.Overflow;
-import io.github.bulixengine.core.css.model.TextAlign;
-import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
  * STRUCTURE_PLAN T3（S4）: GUI 画面とワールド内で、同じ入力が同じ順序で DOM に届くことを確かめる。
@@ -224,13 +214,13 @@ public class SessionInputPipelineTest {
             assertEquals("updated", fixture.node("box").getTextContent());
 
             host.addClass("box", "extra");
-            assertTrue(fixture.node("box").hasClass("extra"));
+            assertTrue(fixture.node("box").getClassList().contains("extra"));
 
             host.removeClass("box", "initial");
-            assertFalse(fixture.node("box").hasClass("initial"));
+            assertFalse(fixture.node("box").getClassList().contains("initial"));
 
             host.toggleClass("box", "toggled", true);
-            assertTrue(fixture.node("box").hasClass("toggled"));
+            assertTrue(fixture.node("box").getClassList().contains("toggled"));
 
             assertNotNull(host.getCanvas("c1"));
             assertNotNull(host.getScene("s1"));

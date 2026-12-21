@@ -2,8 +2,8 @@ package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.client.template.ClientTemplate;
-import io.github.bulixengine.core.dom.node.HtmlDocument;
-import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import com.nishiyu.enderframelib.server.state.TestServerPlayerHelper;
@@ -100,18 +100,18 @@ public class ClientMultiViewerDomSyncTest {
         EnderFrameClientInit.applyCompoundTagToStore(aliceSession.stateStore(), aliceOpenPkt.initialState());
         aliceSession.stateStore().syncToDom();
 
-        HtmlNode aliceRoot = com.nishiyu.enderframelib.client.SessionTesting.root(aliceSession);
+        Document aliceRoot = aliceSession.dom();
         assertNotNull(aliceRoot);
         assertEquals("0.3", aliceRoot.getElementById("progress-val").getTextContent());
 
         // Alice がローカルで編集した状態（ノートの変更）をシミュレート
-        HtmlNode aliceInput = aliceRoot.getElementById("note-input");
+        Element aliceInput = aliceRoot.getElementById("note-input");
         assertNotNull(aliceInput);
         aliceInput.setAttribute("value", "Alice-Private-Note");
         assertEquals("Alice-Private-Note", aliceInput.getAttribute("value"));
 
         // Alice の DOM インスタンスの参照を保持
-        HtmlDocument aliceOriginalDoc = (HtmlDocument) aliceRoot;
+        Document aliceOriginalDoc = aliceRoot;
 
         // --- 3. Bob が同時に同じ機械を開く ---
         serverState.addViewer(bob);
@@ -130,12 +130,12 @@ public class ClientMultiViewerDomSyncTest {
         EnderFrameClientInit.applyCompoundTagToStore(bobSession.stateStore(), bobOpenPkt.initialState());
         bobSession.stateStore().syncToDom();
 
-        HtmlNode bobRoot = com.nishiyu.enderframelib.client.SessionTesting.root(bobSession);
+        Document bobRoot = bobSession.dom();
         assertNotNull(bobRoot);
         assertEquals("0.3", bobRoot.getElementById("progress-val").getTextContent());
 
         // ★ 検証: Alice の DOM インスタンスとローカル入力状態が完全に維持されていること！
-        assertSame(aliceOriginalDoc, com.nishiyu.enderframelib.client.SessionTesting.root(aliceSession), "Alice の DOM 木は再生成されず同一オブジェクトであること");
+        assertSame(aliceOriginalDoc, aliceSession.dom(), "Alice の DOM 木は再生成されず同一オブジェクトであること");
         assertEquals("Alice-Private-Note", aliceInput.getAttribute("value"), "Alice の入力値が白紙化されていないこと");
 
         // --- 4. 機械が tick 稼働（進捗 0.3 -> 0.7） ---

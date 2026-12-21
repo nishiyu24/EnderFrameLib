@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.client.gui.EnderScreenDelegate;
-import com.nishiyu.enderframelib.client.ReactiveStateStore;
+import io.github.bulixengine.web.HTMLSelectElement;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;
@@ -9,9 +9,14 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Minecraft 側の画面のフォーカスの移動・textarea の編集・選択の一覧が、スタンドアロンと同じ core の部品と規則で動くこと（M4-3）。 */
+/**
+ * Minecraft 側の画面のフォーカスの移動・textarea の編集・選択の一覧が、スタンドアロンと同じコアの部品と規則で動くこと（M4-3）。
+ * （M6f-7T で公開 API のみを使用するように書き換え。{@code SelectPopup} 単体は :core の {@code InteractionPipelineTest} へ移設）
+ */
 public class CoreDelegationTest {
 
     @Test
@@ -26,7 +31,6 @@ public class CoreDelegationTest {
                     + "<button id=\"skip\" tabindex=\"-1\" style=\"width:80px;height:20px\">s</button>"
                     + "<button id=\"off\" disabled style=\"width:80px;height:20px\">o</button>"
                     + "</div>");
-            // Tab キーはビューの入力へ渡し、エンジンの既定動作がフォーカスを動かす（M6f-7C。スタンドアロンと同じ経路）
             var input = ClientWebManager.getSession(sessionId).input();
             List<String> visited = new ArrayList<>();
             for (int i = 0; i < 4; i++) {
@@ -57,13 +61,23 @@ public class CoreDelegationTest {
                 double[] center = fixture.center("s");
                 delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
                 delegate.handleMouseReleased(center[0], center[1], 0);
-                var widget = io.github.bulixengine.common.ViewInternals.input(ClientWebManager.getSession(sessionId).view()).select().popup();
-                assertTrue(widget.isOpen());
-                assertEquals(0, widget.highlightedIndex());
-                widget.moveHighlight(1);
-                assertEquals(2, widget.highlightedIndex(), "無効な B は飛ばして、optgroup の C へ");
-                widget.setHighlightedIndex(1);
-                assertEquals(2, widget.highlightedIndex(), "無効な項目は直接指定もできない");
+                // 矢印下で 1 回進むと無効な B を飛ばして optgroup の C が選ばれ、Enter で確定する
+                delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_DOWN, 0, 0, false, null, null, null);
+                delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_ENTER, 0, 0, false, null, null, null);
+                String selected = SessionTesting.read(ClientWebManager.getSession(sessionId),
+                        () -> ((HTMLSelectElement) fixture.node("s")).getValue());
+                assertEquals("c", selected, "無効な B は飛ばして optgroup の C を選択");
+
+                // ポップアップから無効な B（2 行目）をクリックしても値は変わらない
+                delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
+                delegate.handleMouseReleased(center[0], center[1], 0);
+                double optBX = center[0];
+                double optBY = center[1] + 25 / 2.0 + 2 + 18 + 9;
+                delegate.handleMouseClicked(null, null, optBX, optBY, 0, null, null);
+                delegate.handleMouseReleased(optBX, optBY, 0);
+                String afterClickB = SessionTesting.read(ClientWebManager.getSession(sessionId),
+                        () -> ((HTMLSelectElement) fixture.node("s")).getValue());
+                assertEquals("c", afterClickB, "無効な項目はクリックでも選べない");
             } finally {
                 delegate.onClose();
             }
@@ -83,7 +97,7 @@ public class CoreDelegationTest {
                 var hit = session.input().hitAt(50, 50).orElse(null);
                 assertNotNull(hit);
                 assertEquals("ta", SessionTesting.read(session, () -> session.view().elements().resolve(hit.element()).map(e -> e.getId()).orElse("")));
-                delegate.focusWebInput(null, "ta", "foo bar"); // 画面の口は今の文字で欄を開く（値を書くとキャレットは末尾）
+                delegate.focusWebInput(null, "ta", "foo bar");
                 List<String> changes = new ArrayList<>();
 
                 assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_BACKSPACE, 0, GLFW.GLFW_MOD_CONTROL, false,
@@ -91,14 +105,14 @@ public class CoreDelegationTest {
                 assertEquals("foo ", delegate.getTextareaValue("ta"), "Ctrl+Backspace で単語ごと消える");
                 assertEquals(List.of("foo "), changes, "変わった値を画面へ知らせる");
 
-                delegate.setTextareaValue("ta", "  ab"); // 値を書くとキャレットは末尾へ（HTML の値の設定）
+                delegate.setTextareaValue("ta", "  ab");
                 assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_ENTER, 0, 0, false, (id, v) -> changes.add(v), null, null));
-                assertEquals("  ab\n", delegate.getTextareaValue("ta"), "Enter は改行を入れる（Chrome と同じく自動のインデントはしない。M6f-7C でエンジンの既定動作へ）");
+                assertEquals("  ab\n", delegate.getTextareaValue("ta"), "Enter は改行を入れる");
 
                 assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_LEFT, 0, 0, false, null, null, null));
                 assertEquals(4, session.view().input().edit().orElseThrow().selectionStart());
                 assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_F5, 0, 0, false, null, null, null),
-                        "編集中の欄はキーを全て受ける（ゲームの操作へ渡さない。ビューの InputResult#consumed）");
+                        "編集中の欄はキーを全て受ける");
 
                 assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_ESCAPE, 0, 0, false, null, null, null));
                 assertTrue(fixture.focusedId().isEmpty(), "Esc で編集を抜ける");

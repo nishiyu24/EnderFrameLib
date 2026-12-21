@@ -4,10 +4,10 @@ import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.SessionTesting;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.CoreEvent;
-import io.github.bulixengine.common.UiDocumentCompiler;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import net.minecraft.SharedConstants;
@@ -179,7 +179,7 @@ public class HeadlessContainerScreenTest {
         assertTrue(session.sync().isHeadlessState(), "HeadlessState であること");
         assertFalse(session.sync().isServerManaged(), "DOM はクライアントローカルであること");
 
-        HtmlNode root = com.nishiyu.enderframelib.client.SessionTesting.root(session);
+        Document root = session.dom();
         assertNotNull(root, "DOM ツリーが展開されていること");
         assertNotNull(root.getElementById("slot-input"));
         assertNotNull(root.getElementById("slot-output"));
@@ -228,8 +228,8 @@ public class HeadlessContainerScreenTest {
         screen.state.set("progress", "25%");
         screen.state.syncToDom();
 
-        HtmlNode statusNode = com.nishiyu.enderframelib.client.SessionTesting.root(session).getElementById("machine-status");
-        HtmlNode progressNode = com.nishiyu.enderframelib.client.SessionTesting.root(session).getElementById("progress-text");
+        Element statusNode = session.dom().getElementById("machine-status");
+        Element progressNode = session.dom().getElementById("progress-text");
 
         assertEquals("Heating", statusNode.getTextContent());
         assertEquals("25%", progressNode.getTextContent());
@@ -256,11 +256,11 @@ public class HeadlessContainerScreenTest {
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session);
 
-        HtmlNode btn = com.nishiyu.enderframelib.client.SessionTesting.root(session).getElementById("action-btn");
+        Element btn = session.dom().getElementById("action-btn");
         assertNotNull(btn);
 
         // クリックイベントを発火
-        btn.dispatchEvent(CoreEvent.click(0, 0, 0));
+        btn.dispatchEvent(SessionTesting.clickEvent(session.dom()));
 
         UiActionC2SPacket action = lastUiAction.get();
         assertNotNull(action, "UiActionC2SPacket が送出されていること");

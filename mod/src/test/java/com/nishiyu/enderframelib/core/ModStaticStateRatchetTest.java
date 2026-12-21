@@ -1,5 +1,5 @@
 package com.nishiyu.enderframelib.core;
-import io.github.bulixengine.core.StaticFieldScan;
+import com.nishiyu.enderframelib.ModStaticFieldScan;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -48,13 +48,13 @@ class ModStaticStateRatchetTest {
     private static Map<String, String[]> readTable() throws IOException {
         try (InputStream in = ModStaticStateRatchetTest.class.getResourceAsStream("/mod-static-state-classification.txt")) {
             assertTrue(in != null, "mod-static-state-classification.txt がテストのリソースに無い");
-            return StaticFieldScan.readTable(in);
+            return ModStaticFieldScan.readTable(in);
         }
     }
 
     @Test
     void everyMutableLookingStaticFieldIsClassified() throws IOException {
-        StaticFieldScan.Scan scan = StaticFieldScan.scan(mainRoot());
+        ModStaticFieldScan.Scan scan = ModStaticFieldScan.scan(mainRoot());
         Map<String, String[]> table = readTable();
         List<String> unclassified = new ArrayList<>();
         for (var e : scan.needsClass.entrySet()) if (!table.containsKey(e.getKey())) unclassified.add(e.getKey() + "    // " + e.getValue());
@@ -93,7 +93,7 @@ class ModStaticStateRatchetTest {
      */
     @Test
     void drawSideStateStaysOnSurfacesAndSessions() throws IOException {
-        StaticFieldScan.Scan scan = StaticFieldScan.scan(mainRoot());
+        ModStaticFieldScan.Scan scan = ModStaticFieldScan.scan(mainRoot());
         List<String> found = new ArrayList<>();
         for (String key : scan.needsClass.keySet()) {
             String file = key.substring(0, key.indexOf('#'));

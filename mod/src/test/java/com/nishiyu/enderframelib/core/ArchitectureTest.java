@@ -21,9 +21,6 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
-import io.github.bulixengine.core.paint.*;
-import io.github.bulixengine.core.text.*;
-import io.github.bulixengine.core.text.model.*;
 
 /**
  * MOD 側（client・server・network）の構造の番人。MOD のソースだけを数える（M6a-2・決定 DL: MOD の試験は :core のファイルを読まない）。

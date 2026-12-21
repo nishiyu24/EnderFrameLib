@@ -1,10 +1,8 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.UiDocumentCompiler;
-import io.github.bulixengine.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.dom.Ownership;
-import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
 import net.minecraft.nbt.CompoundTag;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,8 +41,8 @@ public class SessionSyncStateTest {
         return ClientWebManager.getOrCreateSession(SESSION);
     }
 
-    private static HtmlNode node(String id) {
-        HtmlNode found = com.nishiyu.enderframelib.client.SessionTesting.root(session()).getNodeById(id);
+    private static Element node(String id) {
+        Element found = session().dom().getElementById(id);
         assertNotNull(found, "要素 #" + id + " が文書にあること");
         return found;
     }
@@ -54,8 +52,8 @@ public class SessionSyncStateTest {
     void identicalResyncIsSkippedAndChangedResyncIsAdopted() {
         CompoundTag first = syncPacketFor("<p id=\"title\">old</p>", WIDTH, HEIGHT);
         session().sync().applySync(first);
-        HtmlNode documentHandle = com.nishiyu.enderframelib.client.SessionTesting.root(session());
-        HtmlNode title = node("title");
+        Document documentHandle = session().dom();
+        Element title = node("title");
 
         session().sync().applySync(syncPacketFor("<p id=\"title\">old</p>", WIDTH, HEIGHT));
         assertSame(title, node("title"), "同じ木の再送では作り直さない");
@@ -63,7 +61,7 @@ public class SessionSyncStateTest {
         session().sync().applySync(syncPacketFor("<p id=\"title\">new</p>", WIDTH, HEIGHT));
         assertSame(title, node("title"), "違う木も同じ id の要素は作り直さず、中身だけを写す（M6f-7E の morph）");
         assertEquals("new", node("title").getTextContent());
-        assertSame(documentHandle, com.nishiyu.enderframelib.client.SessionTesting.root(session()), "再同期は同じ文書のハンドルへ採用する");
+        assertSame(documentHandle, session().dom(), "再同期は同じ文書のハンドルへ採用する");
     }
 
     @Test

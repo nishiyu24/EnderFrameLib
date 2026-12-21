@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.common.LogicLoop;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -58,7 +57,7 @@ class McGlyphAdvancesTest {
                     "§l から太字、§ と書式の字は幅に入れない");
             assertEquals(expected("a", true) + expected("b", false), table.width("a§cb", true), 0f, "色は太字を外す");
         } finally {
-            ClientLogicThreads.useGame(LogicLoop.CALLER);
+            ClientLogicThreads.useGame(Runnable::run);
             game.shutdownNow();
         }
     }

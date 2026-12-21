@@ -1,12 +1,11 @@
 package com.nishiyu.enderframelib.client;
 
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.Event;
+import io.github.bulixengine.web.HTMLInputElement;
 import io.github.bulixengine.web.InputEvent;
 import io.github.bulixengine.web.MouseEvent;
-import io.github.bulixengine.web.Event;
-import io.github.bulixengine.common.UiDocumentCompiler;
-import io.github.bulixengine.core.dom.node.HtmlDocument;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.common.TestItem;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -16,16 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import io.github.bulixengine.core.paint.*;
-import io.github.bulixengine.core.paint.model.*;
-import io.github.bulixengine.core.text.*;
-import io.github.bulixengine.core.text.model.*;
-import io.github.bulixengine.common.ScrollState;
-import io.github.bulixengine.core.layout.model.Viewport;
-import io.github.bulixengine.core.layout.model.LayoutMetrics;
-import io.github.bulixengine.core.css.model.Overflow;
-import io.github.bulixengine.core.css.model.TextAlign;
-import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
  * R2: 入力経路の DOM イベント化。実際の文書を解析・レイアウト・描画してヒットテストの対象にし、
@@ -41,7 +30,7 @@ public class UiEventPipelineTest {
 
     private UiEventFixture fixture;
     private List<String> log;
-    private io.github.bulixengine.core.dom.node.HtmlNode document;
+    private Document document;
 
     @BeforeEach
     void setUp() {
@@ -59,7 +48,7 @@ public class UiEventPipelineTest {
         document = fixture.document();
     }
 
-    private HtmlNode node(String id) {
+    private Element node(String id) {
         return fixture.node(id);
     }
 
@@ -67,7 +56,7 @@ public class UiEventPipelineTest {
         return fixture.center(id);
     }
 
-    private void record(HtmlNode target, String name, String... types) {
+    private void record(Element target, String name, String... types) {
         fixture.record(target, name, types);
     }
 
@@ -91,12 +80,10 @@ public class UiEventPipelineTest {
     @DisplayName("文書の送り先が結ばれ、node.dispatchEvent だけで on* 属性のアクション名が呼ばれる")
     void inlineActionReachesCallbackThroughDocumentSink() {
         load("<div id=\"a\" onclick=\"doA\" style=\"width:100px;height:50px\"></div>");
-        assertInstanceOf(HtmlDocument.class, document);
-        assertNotNull(((HtmlDocument) document).inlineActionSink());
 
-        node("a").dispatchEvent(io.github.bulixengine.core.dom.node.CoreEvent.click(3, 4, 0));
+        node("a").dispatchEvent(SessionTesting.clickEvent(document));
 
-        assertEquals(List.of("action:onclick=doA@a[a|3.0,4.0]"), log);
+        assertEquals(List.of("action:onclick=doA@a[]"), log);
     }
 
     @Test
@@ -133,7 +120,7 @@ public class UiEventPipelineTest {
     @DisplayName("右クリックは contextmenu → auxclick(button=2)、中クリックは auxclick(button=1)。click は出ない")
     void secondaryButtonsProduceContextMenuAndAuxClick() {
         load("<div id=\"t\" oncontextmenu=\"menu\" style=\"width:100px;height:50px\"></div>");
-        HtmlNode target = node("t");
+        Element target = node("t");
         List<String> buttons = new ArrayList<>();
         for (String type : List.of("contextmenu", "auxclick", "click")) {
             target.addEventListener(type, (Event event) ->
@@ -218,7 +205,7 @@ public class UiEventPipelineTest {
     @DisplayName("打鍵: beforeinput を止めれば値は変わらず、通れば input が 1 回、確定では change だけが続く")
     void typingProducesBeforeInputThenInputThenChange() {
         load("<input id=\"name\" type=\"text\" oninput=\"typed\" onchange=\"done\" style=\"width:120px;height:30px\">");
-        HtmlNode input = node("name");
+        Element input = node("name");
         record(input, "name", "beforeinput", "input", "change");
         input.addEventListener("beforeinput", event -> {
             if ("x".equals(((InputEvent) event).getData())) {
@@ -237,7 +224,7 @@ public class UiEventPipelineTest {
                 "name:beforeinput", "name:beforeinput",
                 "name:input", "action:oninput=typed@name[a]",
                 "name:change", "action:onchange=done@name[a]"), log);
-        assertEquals("a", ((io.github.bulixengine.web.HTMLInputElement) input).getValue());
+        assertEquals("a", ((HTMLInputElement) input).getValue());
     }
 
     @Test
@@ -286,7 +273,7 @@ public class UiEventPipelineTest {
     @DisplayName("スライダー: 押下で input、解放で input と change（値は DOM の value に入る）")
     void rangeSliderEmitsInputOnPressAndChangeOnRelease() {
         load("<input id=\"vol\" type=\"range\" min=\"0\" max=\"100\" value=\"10\" style=\"width:200px;height:20px\">");
-        HtmlNode slider = node("vol");
+        Element slider = node("vol");
         record(slider, "vol", "input", "change");
 
         double[] point = center("vol");

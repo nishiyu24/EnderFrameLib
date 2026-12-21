@@ -1,12 +1,9 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.web.MouseEvent;
-import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit.EnderFrameClientAPIImpl;
-import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.Event;
 import com.nishiyu.enderframelib.network.WebActionC2SPacket;
-import io.github.bulixengine.core.dom.node.CoreEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,16 +14,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
-import io.github.bulixengine.core.paint.*;
-import io.github.bulixengine.core.text.*;
-import io.github.bulixengine.core.text.model.*;
-import io.github.bulixengine.common.ScrollState;
-import io.github.bulixengine.core.layout.model.Viewport;
-import io.github.bulixengine.core.layout.model.LayoutMetrics;
-import io.github.bulixengine.core.css.model.Overflow;
-import io.github.bulixengine.core.css.model.TextAlign;
-import io.github.bulixengine.core.css.model.BorderStyle;
-import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
+import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
+import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit.EnderFrameClientAPIImpl;
 
 /**
  * R3: クライアント駆動 API (EnderFrameClientAPI) およびスケジューラ (rAF, setTimeout, setInterval)、
@@ -165,7 +154,7 @@ public class ClientDrivenApiTest {
                 evt.preventDefault();
             });
 
-            MouseEvent cancelled = CoreEvent.click(10, 10, 0);
+            Event cancelled = SessionTesting.clickEvent(doc);
             btn.dispatchEvent(cancelled);
 
             assertTrue(clientListenerRan.get(), "クライアントの DOM リスナーが先に実行されること");
@@ -174,7 +163,8 @@ public class ClientDrivenApiTest {
 
             // 取り消すリスナーが無ければ、同じ要素のクリックはサーバーへ転送される
             ClientWebManager.getOrCreateSession(SESSION_ID).loadLocalHtml(html, 800, 600);
-            ClientWebManager.getOrCreateSession(SESSION_ID).dom().getElementById("btn").dispatchEvent(CoreEvent.click(10, 10, 0));
+            Document doc2 = ClientWebManager.getOrCreateSession(SESSION_ID).dom();
+            doc2.getElementById("btn").dispatchEvent(SessionTesting.clickEvent(doc2));
             assertEquals(1, sentPackets.size());
             assertEquals("server:doSomething", sentPackets.get(0).payload().getString("ActionName"));
         } finally {

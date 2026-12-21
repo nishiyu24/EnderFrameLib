@@ -6,13 +6,15 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.ServerTrees;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
-import io.github.bulixengine.core.GoldenFiles;
-import io.github.bulixengine.common.TestItem;
-import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Node;
 import io.github.bulixengine.web.NodeList;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -32,9 +34,18 @@ public class HtmlNodeSerializerTest {
         return client;
     }
 
+    private static String fixture(String name) {
+        try (InputStream is = HtmlNodeSerializerTest.class.getResourceAsStream("/fixtures/" + name)) {
+            assertNotNull(is, "fixture がクラスパスに無い: " + name);
+            return new String(is.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     @Test
     void showcaseRoundTripsToTheSameMarkup() {
-        Document server = ServerTrees.parse(GoldenFiles.readFixture("showcase.html"));
+        Document server = ServerTrees.parse(fixture("showcase.html"));
         Document client = roundTrip(server);
         assertEquals(server.getDocumentElement().getOuterHTML().replaceAll("<!--.*?-->", ""),
                 client.getDocumentElement().getOuterHTML(), "注釈の節は運ばない。それ以外は同じ木");
@@ -71,11 +82,21 @@ public class HtmlNodeSerializerTest {
         String id = "serializer-layout";
         try {
             SessionContext session = ClientWebManager.getOrCreateSession(id);
-            session.sync().applySync(ServerTrees.syncPacket(GoldenFiles.readFixture("showcase.html"), "", 800, 600));
+            session.sync().applySync(ServerTrees.syncPacket(fixture("showcase.html"), "", 800, 600));
             SessionTesting.step(session);
-            List<TestItem> items = SessionTesting.read(session, () -> TestItems.of(session.view()));
-            assertTrue(items.stream().anyMatch(i -> i.text() != null && i.text().contains("EnderFrame")),
-                    "サーバーから受けた showcase.html の見出しが描く列にある");
+            String title = SessionTesting.read(session, () -> {
+                Element h = session.dom().querySelector("h1, .title, body");
+                assertNotNull(h);
+                DOMRect r = h.getBoundingClientRect();
+                assertTrue(r.getWidth() > 0 && r.getHeight() > 0, "見出しが配置されていること");
+                return session.dom().getBody().getTextContent();
+            });
+            assertTrue(title.contains("EnderFrame"), "サーバーから受けた showcase.html の見出しが文書にある");
+            session.view().render(session.frame().committed(), session.nowMs());
+            int[] pixels = session.view().pixels();
+            boolean anyDrawn = false;
+            for (int px : pixels) if (px != 0) { anyDrawn = true; break; }
+            assertTrue(anyDrawn, "サーバーから受けた showcase.html が描かれている");
         } finally {
             ClientWebManager.clearSession(id);
         }
