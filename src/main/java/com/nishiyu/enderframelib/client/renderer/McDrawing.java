@@ -98,21 +98,25 @@ public final class McDrawing {
      */
     public static HostDrawing draw(Object content, long version, float w, float h, int pw, int ph, boolean linear, Consumer<GuiGraphics> body) {
         if (!onRenderThread() || !(w > 0f) || !(h > 0f)) return null;
-        int tw = Math.min(MAX_SIDE, Math.max(1, pw)), th = Math.min(MAX_SIDE, Math.max(1, ph));
+        return draw(content, version, Math.min(MAX_SIDE, Math.max(1, pw)), Math.min(MAX_SIDE, Math.max(1, ph)), linear, t -> render(t, w, h, body));
+    }
+
+    /** {@link #draw(Object, long, float, float, int, int, boolean, Consumer)} の、テクスチャの用意と同期（中身は {@code paint} が描く）。 */
+    static HostDrawing draw(Object content, long version, int tw, int th, boolean linear, Consumer<TextureTarget> paint) {
         Slot slot = INSTANCE.slots.computeIfAbsent(new SlotKey(content, tw, th), k -> new Slot());
         slot.lastUsed = INSTANCE.frames;
         long fence = 0L;
         if (slot.target == null || slot.version != version) {
             long[] out = new long[1];
-            inHostContext(() -> {
+            inHostContext(() -> keepingTarget(() -> {
                 if (slot.target == null) {
                     slot.target = new TextureTarget(tw, th, true, Minecraft.ON_OSX);
                     if (linear) slot.target.setFilterMode(GL11.GL_LINEAR);
                 }
-                render(slot.target, w, h, body);
+                paint.accept(slot.target);
                 out[0] = GL32.glFenceSync(GL32.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
                 GL11.glFlush();
-            });
+            }));
             slot.version = version;
             fence = out[0];
             if (fence != 0L) INSTANCE.fences.add(fence);
@@ -124,12 +128,16 @@ public final class McDrawing {
      * {@code w × h}（CSS px）の中身を {@code pw × ph} 画素へ描いて読み戻す（上から下へ並ぶ ARGB。画像の口が使う）。描画スレッドでなければ null。
      */
     public static int[] pixels(float w, float h, int pw, int ph, Consumer<GuiGraphics> body) {
-        if (!onRenderThread()) return null;
+        return onRenderThread() ? pixels(pw, ph, t -> render(t, w, h, body)) : null;
+    }
+
+    /** {@link #pixels(float, float, int, int, Consumer)} の、描画先の用意と読み戻し（中身は {@code paint} が描く）。 */
+    static int[] pixels(int pw, int ph, Consumer<TextureTarget> paint) {
         int[][] out = new int[1][];
-        inHostContext(() -> {
+        inHostContext(() -> keepingTarget(() -> {
             TextureTarget target = new TextureTarget(pw, ph, true, Minecraft.ON_OSX);
             try {
-                render(target, w, h, body);
+                paint.accept(target);
                 target.bindRead();
                 java.nio.ByteBuffer buf = BufferUtils.createByteBuffer(pw * ph * 4);
                 GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, target.frameBufferId);
@@ -147,7 +155,7 @@ public final class McDrawing {
             } finally {
                 target.destroyBuffers();
             }
-        });
+        }));
         return out[0];
     }
 
@@ -163,7 +171,7 @@ public final class McDrawing {
         while (it.hasNext()) {
             Slot s = it.next();
             if (INSTANCE.frames - s.lastUsed > IDLE_FRAMES) {
-                if (s.target != null) s.target.destroyBuffers();
+                if (s.target != null) keepingTarget(s.target::destroyBuffers);
                 it.remove();
             }
         }
@@ -171,7 +179,7 @@ public final class McDrawing {
 
     /** 全部のテクスチャを捨てる（資源の再読み込み・ワールドを離れるとき。描画スレッド）。 */
     static void clear() {
-        for (Slot s : INSTANCE.slots.values()) if (s.target != null) s.target.destroyBuffers();
+        for (Slot s : INSTANCE.slots.values()) if (s.target != null) keepingTarget(s.target::destroyBuffers);
         INSTANCE.slots.clear();
         for (long f : INSTANCE.fences) GL32.glDeleteSync(f);
         INSTANCE.fences.clear();
@@ -192,6 +200,24 @@ public final class McDrawing {
         } finally {
             GLFW.glfwMakeContextCurrent(cur);
             GL.setCapabilities(caps);
+        }
+    }
+
+    /**
+     * {@code task} の後に、Minecraft の描画先と視野を前のものへ戻す。{@code RenderTarget} は作る・消す・捨てるときに窓（0）を描画先にして
+     * 戻さないので、テクスチャを作る前から捨てた後までを囲む。戻さないと、続けて貼る頁が窓へ描かれて Minecraft の画面の転送で消え、
+     * 新しい文字・品物が見えたフレームだけ画面が光る。
+     */
+    private static void keepingTarget(Runnable task) {
+        int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING), read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        int[] viewport = new int[4];
+        GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
+        try {
+            task.run();
+        } finally {
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+            GlStateManager._viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
         }
     }
 
@@ -241,15 +267,11 @@ public final class McDrawing {
         return d.buffers;
     }
 
-    /** 描く前の GL の状態（描画先・視野・射影・霧・シザー）。描いた後に戻す。 */
-    private record GlState(int drawFbo, int readFbo, int[] viewport, boolean scissor, float fogStart, float fogEnd,
-                           float[] fogColor, com.mojang.blaze3d.shaders.FogShape fogShape) {
+    /** 描く前の GL の状態（射影・霧・シザー。描画先と視野は {@link #keepingTarget}）。描いた後に戻す。 */
+    private record GlState(boolean scissor, float fogStart, float fogEnd, float[] fogColor, com.mojang.blaze3d.shaders.FogShape fogShape) {
         static GlState save() {
-            int[] vp = new int[4];
-            GL11.glGetIntegerv(GL11.GL_VIEWPORT, vp);
             boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-            GlState s = new GlState(GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING), GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING),
-                    vp, scissor, RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd(),
+            GlState s = new GlState(scissor, RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd(),
                     RenderSystem.getShaderFogColor().clone(), RenderSystem.getShaderFogShape());
             RenderSystem.backupProjectionMatrix();
             if (scissor) GlStateManager._disableScissorTest();
@@ -258,9 +280,6 @@ public final class McDrawing {
         }
 
         void restore(boolean worldLighting) {
-            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
-            GlStateManager._viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
             if (scissor) GlStateManager._enableScissorTest();
             RenderSystem.restoreProjectionMatrix();
             RenderSystem.setShaderFogStart(fogStart);
