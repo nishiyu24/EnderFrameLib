@@ -1,12 +1,11 @@
 # 利用者ガイドの生成と公開
 
-Bulix のガイドと技術資料を、検索・目次・コードのコピー機能付きのサイトにまとめる。[site.json](site.json) が名前・一覧・掲載順を決める。生成の [build.py](build.py) は EnderFrameLib と同じものを両方のリポジトリに置く（直すときは両方を直す）。掲載言語は原稿に従う。計画書と調査資料は含めない。
+EnderFrameLib のガイドと動作確認の手順を、検索・目次・コードのコピー機能付きのサイトにまとめる。[site.json](site.json) が名前・一覧・掲載順を決める。生成の [build.py](build.py) は Bulix と同じものを両方のリポジトリに置く（直すときは両方を直す）。掲載言語は原稿に従う。
 
 ## 原稿の編集
 
 - `docs/` 直下の HTML はブラウザーで直接開ける。本文は `main > article` に置き、見出しを変更するときは目次のリンクも確認する。タグは閉じ、属性値を引用符で囲み、空要素は `<br />` のように書く。生成時に XML として読み込む。
-- 対応表の第1〜4節は [生成スクリプト](../gen-coverage.py) で更新する。下記の依存を用意し、`./gradlew :core:compileJava` の後に `python scripts/gen-coverage.py` を実行する。手書きの第5・6節はそのまま残る。
-- Java API とデモは `core/README.md` と `core/demo/README.md` を使う。新しいページは `site.json` の `guides` に追加する。
+- 新しいページは `site.json` の `guides` に追加する。
 
 ## ローカルで確認する
 
@@ -23,7 +22,7 @@ python -m http.server 8000 --bind 127.0.0.1 --directory build/docs-site
 
 ## GitHub Pages
 
-公開先は `bulixengine/bulix` の Pages（分割の M6a-5C で初めて公開する。それまで[今の公開サイト](https://nishiyu24.github.io/EnderFrameLib/)に分割前の版が残る）。[公開ワークフロー](../../.github/workflows/docs-pages.yml) は開発者本人の手動実行に限定する。push やプルリクエストでは公開されない。
+[公開サイト](https://nishiyu24.github.io/EnderFrameLib/) は誰でも閲覧できる。[公開ワークフロー](../../.github/workflows/docs-pages.yml) は開発者本人の手動実行に限定する。push やプルリクエストでは公開されない。
 
 1. 公開する原稿と生成コードを確認し、既定ブランチ `dev` に反映する。
 2. 開発者が **Actions → Documentation → Run workflow** で `dev` を選ぶ。

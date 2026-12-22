@@ -1,12 +1,5 @@
-# シェルスクリプト・フックは常に LF（CRLF のままだと WSL / Linux / CI で `bad interpreter` になる）
+# シェルスクリプトは常に LF（CRLF のままだと Linux と CI で `bad interpreter` になる）
 *.sh text eol=lf
-.githooks/* text eol=lf
 *.py text eol=lf
 gradlew text eol=lf
-# 圧縮・書体のテストの資料はバイト列のまま（改行を変えると展開の期待と合わない）
-*.bin binary
-*.br binary
-*.woff2 binary
-*.ttf binary
-# WPT の原文の写し（M6f-3C の :core:wptJsSmoke）はバイト列のまま（試験を改変しない）
-core/src/wptJs/tree/** -text
+*.tsv text eol=lf

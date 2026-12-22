@@ -1,13 +1,10 @@
 name: build
 
-# 毎回の CI は「クリーンな checkout でビルド・パッケージ・各種検査が通るか」に加えて、環境に依らない回帰の番を回す:
-#   - :core のテスト（GPU・OS の書体に依るテストは、無い環境では自分で中断＝skip する。ソフトウェア描画と内蔵書体の部分が走る）。
-#     実時間で合否を決めるテスト（@Tag("timing")）は共有ランナーの混み具合で揺れるので -Ptest.excludeTags=timing で外す（開発機では流す）
-#   - 確保量と近道の経路の回数の回帰ゲート（:core:costGate。時間は機械ごとに揺れるので見ない）
-# 時間の基準値（benchmark）は、手動・夜間の full-tests ワークフローと開発機（pre-push フック・scripts/ci-linux.ps1）で回す。
-# 走らせてよいのは決めたリポジトリ（1506292885 = bulixengine/bulix、1418302315 = 分割前の nishiyu24/EnderFrameLib。後者は M6a-5C で外す）で、
-# 開発者本人（actor_id）が起こした実行だけ。所有者の名前とは比べない（bulix の所有者は組織なので、比べると全てのジョブが飛ばされる）。
-# 条件に合わないジョブは失敗でなく skip になる。知らないリポジトリへ写したら build.yml の repository のジョブが落ちて知らせる
+# MOD の検査: 固定したエンジンの成果物（engine.lock.tsv。SHA-256 を照合）だけで組み、試験（配布 JAR の検査を含む）と、ソース・配布 JAR の
+# 両方の GameTest サーバーを回す。エンジンのソースは要らない。手元では bash scripts/check.sh が同じことをする。
+#
+# 走らせてよいのは決めたリポジトリ（1418302315 = nishiyu24/EnderFrameLib）で、開発者本人（actor_id）が起こした実行だけ。
+# 条件に合わないジョブは失敗でなく skip になるので、知らないリポジトリへ写したら repository のジョブが落ちて知らせる
 permissions:
   contents: read
 
@@ -21,11 +18,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # 上の条件は、知らないリポジトリでは全ジョブを黙って飛ばす。開発者本人の実行なのにリポジトリが一覧に無ければ、ここで落とす
   repository:
-    if: >-
-      github.actor_id == '183931123' &&
-      !(github.repository_id == '1506292885' || github.repository_id == '1418302315')
+    if: github.actor_id == '183931123' && !(github.repository_id == '1418302315')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -35,74 +29,34 @@ jobs:
 
   build:
     if: >-
-      (github.repository_id == '1506292885' || github.repository_id == '1418302315') &&
+      github.repository_id == '1418302315' &&
       github.actor_id == '183931123' && github.triggering_actor == github.actor
     runs-on: ubuntu-latest
     timeout-minutes: 30
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '21'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
-
-      # gradlew は Windows 上でコミットされており実行ビットが立っていないため、ここで付与する
-      - name: Make gradlew executable
-        run: chmod +x ./gradlew
-
-      # テストを除く全て: 全モジュールのコンパイル・JAR（サービスファイルの結合と検査）・ビルド時 SPIR-V 検証・
-      # :core の依存グラフ検査（GL/GLFW/Vulkan が入っていないこと）・:core 単独のスモーク・デモ/計測のコンパイル
-      - name: Build and verify (no tests)
-        run: ./gradlew build -x test --stacktrace
-
-      # :core のテスト。作った .md のリンク・README のコード例のコンパイル（DocConsistencyTest）、層の依存・移植性のラチェット、
-      # 差分 / 並列 / ワーカー数の一致テストを含む
-      - name: Core tests
-        run: ./gradlew :core:test -Ptest.excludeTags=timing --stacktrace --continue
-
-      # M6f-7H-4: GL の描画器の試験（:core から :core-gl へ移した。GPU の無い機械では自分で中断する）
-      - name: GL renderer tests
-        run: ./gradlew :core-gl:test -Ptest.excludeTags=timing --stacktrace --continue
-
-      # M6f-7H-4: 5 成果物の明示の JPMS（記述子・export・requires・サービス・外のモジュールからのコンパイル・モジュールパスでの描画）
-      - name: JPMS descriptors
-        run: ./gradlew :core-desktop:test --tests 'io.github.bulixengine.desktop.JpmsDescriptorTest' -Ptest.excludeTags=timing --stacktrace
-
-      # M6j: Wayland のホストの試験（core-desktop の desktop.wayland）を、ヘッドレスの Weston に繋いで回す（画面の無い CI でも
-      # xdg_toplevel の窓・wl_shm の画素・最大化の configure までコンポジタと通す。入力の機器は無いので入力は出来事を組み立てて渡す）。
-      # 窓 × 描画 {SOFTWARE, GL, VULKAN} の直交の試験（M6j ③）は GPU の無い機械でも Mesa の llvmpipe（EGL）と lavapipe（Vulkan）が
-      # wl_shm で絵を渡すので、その 2 つを入れる
-      - name: Wayland host tests (headless Weston)
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq weston libegl1 libegl-mesa0 libgl1-mesa-dri libwayland-egl1 libvulkan1 mesa-vulkan-drivers
-          bash scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'io.github.bulixengine.desktop.wayland.*' -Ptest.excludeTags=timing --stacktrace
-
-      # M6f-3C: 固定した WPT の原文（同期 DOM・非同期・CSSOM・動的 reftest）を、テスト専用の GraalJS から公開 API で動かす。
-      # 全サブテスト PASS・参照と画素一致・JS を止めた対照は不合格。木は同じ版から写した core/src/wptJs/tree。結果は core/build/wpt-js/results.tsv
-      - name: JS WPT (GraalJS)
-        run: ./gradlew :core:wptJsSmoke --stacktrace
+      # サーバー側のセッションの寿命（ログアウト・停止で静的な表が空に戻るか）は Minecraft を起動しないと確かめられない
+      - name: Build, tests and GameTest servers
+        run: bash scripts/check.sh
 
       - name: Summarize test failures
         if: failure()
         run: java scripts/CiSummarizeTests.java
 
-      # 新しい JVM・ワーカー 1 本・内蔵書体・描画なしで、1 フレームの確保量と経路の回数（完全一致）を基準値と比べる（memo* カウンタ判定は M0 で撤去）。
-      # 確保量の許容は手元が ±5%、ここは ±12%（2 コアの機械では JIT の進み方で実行ごとに ±8% ほど揺れた。近道を 1 つ切ると +100% 以上）。
-      # 赤になったら: 意図した変化なら ./gradlew :core:costGate -Pcostgate.update で基準値を更新してコミットする
-      - name: Cost gate (allocation and fast-path counters)
-        run: ./gradlew :core:costGate -Pcostgate.tolerance=0.12 --stacktrace
-
-      # M0 で新設したメモリ保持量（MB）の回帰ゲート。交互 A/B 遅延（ms）の比は共有ランナーでは同じコミットでも
-      # 合否が入れ替わる（4 コアで 0.56〜0.81 倍・0.91〜1.16 倍と揺れた）ので、ここではヒープだけを見る。
-      # A/B は開発機の scripts/ci-linux.ps1 -Full・scripts/ab-gate.ps1 で見る
-      - name: Memory gate (retained heap)
-        run: ./gradlew :core:memoryAndLatencyGate -Pgate.only=heap --stacktrace
+      - name: Upload the mod JAR and its digests
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: mod-jar
+          path: |
+            build/libs/*.jar
+            build/mod-jar.tsv
+          if-no-files-found: error
+          retention-days: 14

@@ -1,14 +1,337 @@
-// ルートは素の Gradle（プラグインなし）。エンジンは :core 系。Minecraft の MOD（mod/）はこのビルドに含めない単独のビルド（mod/settings.gradle）。
-// ルートに設定を足すと全プロジェクトの設定に効くので、共通の設定は各モジュールか gradle/ の適用スクリプトに置く。
-tasks.named('wrapper', Wrapper).configure {
-    distributionType = Wrapper.DistributionType.BIN
+// エンジン（Bulix）の利用者の 1 つである NeoForge の MOD。単独の Gradle のビルド（settings.gradle。計画書 PUBLIC_API_DESIGN の M6f-7H-5）で、
+// エンジンのチェックアウト（project・sourceSets・出力・サービス定義・includeBuild）を参照しない。エンジンは公開した成果物
+// bulix-{core,gl,lwjgl} を版（gradle.properties の bulix_version）だけで解決し、配布 JAR には jarJar で JAR ごと内包する。
+// テストの作業ディレクトリはこのディレクトリ（パスは src/...・docs/... と書く）
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.148'
+    id 'idea'
 }
 
-// MOD（mod/。このビルドに含めない別のビルド。M6f-7H-5）が版で引くエンジンの 3 成果物を、ローカル Maven（~/.m2）へ公開する。
-// MOD はこの後 mod/ で `./gradlew test` などを走らせる。置き場所を分けたいときは :core:publishMavenJavaPublicationToLocalRepoRepository
-// ほかで build/repo/ へ出し、MOD に -Pbulix.repo=<そのディレクトリ> を渡す（scripts/mod-standalone.sh はこちら）
-tasks.register('publishForMod') {
-    group = 'publishing'
-    description = 'MOD が引くエンジンの成果物 bulix-{core,gl,lwjgl} をローカル Maven へ公開する'
-    dependsOn ':core:publishToMavenLocal', ':core-gl:publishToMavenLocal', ':core-lwjgl:publishToMavenLocal'
+version = mod_version
+group = mod_group_id
+
+sourceSets.main.resources {
+    srcDir('src/generated/resources')
+    exclude("**/*.bbmodel")
+    exclude("src/generated/**/.cache")
+}
+
+// エンジンの成果物の置き場所。既定は scripts/engine-repo.sh が engine.lock.tsv の SHA-256 と照合して作る build/engine-repo で、
+// -Pbulix.repo=<ディレクトリか URL> を渡すとそこだけから引く。どちらも io.github.bulixengine の群だけを受け持ち（exclusiveContent）、他の依存がそこから混ざらず、エンジンが Maven Central から来ることもない
+def bulixGroup = 'io.github.bulixengine'
+def bulixRepo = providers.gradleProperty('bulix.repo').getOrElse('build/engine-repo')
+if (!bulixRepo.contains('://') && !file(bulixRepo).directory) {
+    logger.warn("エンジンの置き場所 ${bulixRepo} が無い。先に bash scripts/engine-repo.sh build/engine-repo を実行する（clean の後も）")
+}
+// エンジンの 3 成果物。bulix-core（Minecraft に依存しない描画コア）・bulix-gl（OpenGL の描画器）・bulix-lwjgl（Minecraft の LWJGL で GL と窓を使う口）。
+// Vulkan と OS 直の装置（bulix-vulkan・bulix-desktop）は Java 25 の FFM のモジュールなので MOD（Java 21）は使わない（計画書 §3.8 M6c ⑤）
+def bulixArtifacts = ['bulix-core', 'bulix-gl', 'bulix-lwjgl']
+def bulixMajor = bulix_version.tokenize('.-')[0].toInteger()
+// jarJar の範囲（M6f-7H-7B）。正式の版は同じ長版の新しい版を受ける（別の MOD が 3 成果物を新しい版で内包すれば NeoForge はそちらに
+// 揃える。一部だけ新しい版の混ざりは EngineVersions が起動時に止める）。プレリリースの版は版どうしの互換を約束しないので、その版だけに
+// 固める（違う版を持つ MOD とは NeoForge の版選びが止める）。BundledEngineSelectionTest が NeoForge の選び手で確かめる
+def bulixRange = bulix_version.contains('-') ? "[${bulix_version}]" : "[${bulix_version},${bulixMajor + 1}.0.0)"
+repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'bulix'; url = bulixRepo.contains('://') ? uri(bulixRepo) : file(bulixRepo).toURI() } }
+        filter { includeGroup bulixGroup }
+    }
+    // レシピビューア JEI（開発の起動の見本だけ。下の devTest。配布 JAR は JEI に依存しない。M6f-7H-7）
+    exclusiveContent {
+        forRepository { maven { name = 'jei'; url = 'https://maven.blamejared.com' } }
+        filter { includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' }
+    }
+    // JNA はここから解決する。ModDevGradle が NeoForge / Parchment 用の
+    // リポジトリを足すが、通常の依存の出所は明示しておく
+    mavenCentral()
+}
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// 開発の起動（runClient・runGameTestServer ほか。下の mods の束）だけに載せる試験用サイト（docs/TEST_SPEC_DRAG_DROP.html）。
+// 頁・振る舞いとも MOD の devTest 側で完結させ、公開 API（web・extension）だけを使う（M6f-7T）。MOD の JAR は main の出力だけを
+// 取り込むので、ここは配布物に入らない（提供元が無いので、配布物のセッションには何も足されない）
+sourceSets {
+    devTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations {
+    devTestCompileClasspath.extendsFrom compileClasspath
+    devTestRuntimeClasspath.extendsFrom runtimeClasspath
+}
+dependencies {
+    // 試験用サイトの振る舞いを MOD のセッションで確かめる（BlocksTestSiteTest）
+    testImplementation files(sourceSets.devTest.output)
+    // コンテナの見本の JEI の口（devTest の DevTestJeiPlugin。M6f-7H-7）。API だけでコンパイルし、試験も API の型で組む
+    devTestCompileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    testImplementation "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+}
+
+neoForge {
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    runs {
+        // 普段の起動。計測の -P は読まない。IDE の「Client」は Gradle が書く引数ファイル（build/moddev/clientRun*.txt）を
+        // 読むため、ここで -P を読むと最後にコマンドラインで渡した計測の設定（自動終了など）が IDE の起動にも残ってしまう
+        client {
+            client()
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        // 計測用の起動（runProfileClient、IDE では「Client (Profile)」）。段ごとの計測を起動時から有効にし、
+        // 30 秒ごとに FPS と表をログへ出す（InGameProfiler）。引数ファイルは client と別なので、普段の起動には影響しない
+        profileClient {
+            client()
+            ideName = 'Client (Profile)'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'enderframe.profile', 'true'
+            // -PefQuickPlay=<ワールド名> でそのワールドへ直接入る
+            if (project.hasProperty('efQuickPlay')) {
+                programArguments.addAll '--quickPlaySingleplayer', project.property('efQuickPlay').toString()
+            }
+            // -PefProfile=N なら N 回目の表（30 秒ごと）を出したところでゲームを閉じる（数字なしなら閉じない）
+            if (project.hasProperty('efProfile')) {
+                def exitAfter = project.property('efProfile').toString()
+                if (exitAfter.isInteger()) systemProperty 'enderframe.profile.exitAfter', exitAfter
+            }
+            // 切り分け用に描画のスイッチを渡す（例: -PefJvm=enderframe.surface.worldFrameMs=0,enderframe.surface.fixedDpr=true）
+            if (project.hasProperty('efJvm')) {
+                project.property('efJvm').toString().split(',').each { kv ->
+                    def i = kv.indexOf('=')
+                    if (i > 0) systemProperty kv.substring(0, i).trim(), kv.substring(i + 1).trim()
+                }
+            }
+        }
+
+        server {
+            server()
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServer {
+            type = "gameTestServer"
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        data {
+            data()
+            programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+        }
+
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+
+        // 配布 JAR（jarJar でエンジンを内包したもの）を NeoForge に mods/ から読ませる起動（M6f-7H-5）。MOD のソースは MOD として
+        // 読まず（loadedMods が空）、エンジンも起動の追加のクラスパスに載せない。エンジンの型は内包した JAR からだけ来る
+        packagedGameTestServer {
+            type = "gameTestServer"
+            loadedMods = []
+            gameDirectory = layout.buildDirectory.dir('packagedRun/server')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            ideName = ''
+        }
+        packagedClient {
+            client()
+            loadedMods = []
+            gameDirectory = layout.buildDirectory.dir('packagedRun/client')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            ideName = ''
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+            // 開発の起動だけの試験用サイト（上の devTest。JAR には入らない）
+            sourceSet(sourceSets.devTest)
+        }
+    }
+}
+
+// 配布 JAR を各 packaged 起動の mods/ に置く（他の JAR は残さない）
+['packagedGameTestServer', 'packagedClient'].each { runName ->
+    def stage = tasks.register("stage${runName.capitalize()}Mods", Sync) {
+        from(tasks.named('jar'))
+        into(neoForge.runs.getByName(runName).gameDirectory.dir('mods'))
+    }
+    neoForge.runs.getByName(runName).taskBefore(stage)
+}
+
+// 開発の起動（client・server・gameTestServer ほか。packaged の 2 つを除く）では、エンジンの 3 JAR を NeoForge の起動の層に載せる
+// （1.21.1 の NeoForge は MOD でない JAR を起動のクラスパスからは読まない。推移させないのは jarJar と同じ形にするため）
+neoForge.runs.configureEach { run ->
+    if (run.name.startsWith('packaged')) return
+    bulixArtifacts.each { a ->
+        project.dependencies.add(run.additionalRuntimeClasspathConfiguration.name, "${bulixGroup}:${a}:${bulix_version}") { transitive = false }
+    }
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+    testCompileClasspath.extendsFrom compileClasspath
+    testRuntimeClasspath.extendsFrom runtimeClasspath
+}
+
+dependencies {
+    bulixArtifacts.each { a ->
+        def coordinates = "${bulixGroup}:${a}:${bulix_version}"
+        api coordinates
+        // 配布 JAR の META-INF/jarjar/ へ JAR ごと内包する（クラスを展開しない。jarJar の構成は推移しないので、Minecraft が持つ
+        // LWJGL・Gson・SLF4J は入らない）。範囲は上の bulixRange
+        jarJar(coordinates) { version { strictly bulixRange; prefer bulix_version } }
+    }
+
+    implementation 'net.java.dev.jna:jna:5.14.0'
+
+    // -PefJei: JEI 本体を開発の起動に載せる（runClient で見本〈devTest〉のゴーストの品物とレシピの表示を確かめるときだけ。既定の起動・
+    // GameTest・試験・配布 JAR の起動〈packaged*〉には載せない。M6f-7H-7）
+    if (project.hasProperty('efJei')) localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+
+    // core/ は slf4j でログを出すため、ヘッドレステストの実行にも必要
+    testImplementation 'org.slf4j:slf4j-api:2.0.9'
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            from components.java
+        }
+    }
+    repositories {
+        maven {
+            url = layout.buildDirectory.dir('repo')
+        }
+    }
+}
+
+// 配布 JAR: MOD のクラスと資源、META-INF/jarjar/ に内包したエンジンの 3 JAR（モジュールの記述子・サービス登録・LICENSE・NOTICE は
+// 各 JAR の中にそのまま残る）、MOD の LICENSE（MIT）と NOTICE（内包物の一覧）
+tasks.named('jar', Jar) {
+    from(file('LICENSE')) { into 'META-INF' }
+    from(file('NOTICE')) { into 'META-INF' }
+}
+
+// 配布 JAR のテキストの項目の改行を LF にそろえる（M6f-7H-8）。作業木の改行（Windows の core.autocrlf では CRLF）と、jarJar の一覧
+// （META-INF/jarjar/metadata.json）を OS の改行で書く NeoForge に依らず、同じコミットからどの OS でも同じバイト列にする。内包した
+// エンジンの JAR は触らない（候補とバイト一致）。MANIFEST.MF は JAR の仕様の CRLF のまま。漏れは ModJarPackagingTest が落とす。
+// エンジンの gradle/reproducible-publication.gradle と同じ決まり（MOD は単独のビルドなので写しを持つ）
+def lfTextEntries = ['**/*.java', '**/*.html', '**/*.css', '**/*.js', '**/*.json', '**/*.txt', '**/*.svg', '**/*.xml', '**/*.md',
+                     '**/*.properties', '**/*.toml', '**/*.mcmeta', '**/META-INF/services/**', '**/LICENSE', '**/NOTICE']
+tasks.withType(Jar).configureEach {
+    filteringCharset = 'UTF-8'
+    // 形は写す元からの相対の道に当てる（into 'META-INF' で足した LICENSE は LICENSE）。Gradle は filter の変更を最新の判定に数えないので、
+    // 決まりを入力にする（変えたら組み直す）
+    inputs.property('lfTextEntries', lfTextEntries.join(','))
+    filesMatching(lfTextEntries) {
+        // 既定の値は OS ごとに違うので全て明示する（改行だけを LF に。末尾の改行・Ctrl-Z・タブは触らない）
+        filter(org.apache.tools.ant.filters.FixCrLfFilter,
+                eol: org.apache.tools.ant.filters.FixCrLfFilter.CrLf.newInstance('lf'),
+                eof: org.apache.tools.ant.filters.FixCrLfFilter.AddAsisRemove.newInstance('asis'),
+                tab: org.apache.tools.ant.filters.FixCrLfFilter.AddAsisRemove.newInstance('asis'), fixlast: false, javafiles: false)
+    }
+}
+
+// 配布 JAR の検査（ModJarPackagingTest）に、完成した JAR と内包の入力（jarJar の構成が解決した JAR）を渡す
+def jarJarInputs = configurations.named('jarJar')
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}
+
+// --- 追加: JUnitを実行するための設定 ---
+// MOD のテストはこのディレクトリから相対パスで MOD のファイル（src/...・docs）を読む。エンジンのファイルは読まない
+// （M6f-7T で資料は MOD のテスト資源へ移し、公開 API だけで書く。ModHealthRatchetTest が見張る）。
+// MOD に固有のゴールデンは無い（MOD の型に触れないテストはエンジンに置く）
+tasks.withType(Test).configureEach {
+    workingDir = projectDir
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    // :core と同じく、テストのクラスを JVM ごとに振り分けて並列に流す（-Ptest.forks=N。既定はコア数 / 6、1〜4）
+    maxParallelForks = project.hasProperty('test.forks') ? project.property('test.forks').toString().toInteger()
+            : Math.max(1, Math.min(4, Runtime.runtime.availableProcessors().intdiv(6)))
+    // ArchitectureTest・ModHealthRatchetTest などがクラスパスの外から読む MOD のファイル（ソース・資源・文書・ビルドの設定）。
+    // 入力に申告しないと、ソースや文書だけを直したときに test が UP-TO-DATE で素通りする
+    inputs.files(files({ projectDir.listFiles().findAll { it.isFile() && (it.name.endsWith('.md') || it.name in ['build.gradle', 'settings.gradle', 'gradle.properties', 'engine.lock.tsv']) } },
+            ['src/main/java', 'src/main/resources', 'src/test/java', 'src/test/resources', 'src/devTest/java', 'src/devTest/resources', 'docs', '.github'].collect { file(it) }.findAll { it.exists() }))
+            .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('modFilesReadByTests')
+
+    // 配布 JAR の検査（ModJarPackagingTest）。完成した JAR と、内包の入力（座標ごとの JAR）と選ぶべき版を渡す
+    // （項目の区切りは「|」。座標の「:」と Windows のドライブの「:」に当たらない）
+    def modJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    def embedded = jarJarInputs
+    inputs.files(modJar).withPropertyName('modJar')
+    inputs.files(embedded).withPropertyName('jarJarInputs')
+    def bulixVersion = bulix_version
+    // 公開する POM（第三者の MOD が版で引くときの依存。BundledEngineSelectionTest の隣の ThirdPartyModCompileTest が読む。M6f-7H-7B）
+    def modPom = tasks.named('generatePomFileForMavenJavaPublication').map { it.destination }
+    inputs.files(modPom).withPropertyName('modPom')
+    jvmArgumentProviders.add({ ["-Dmodpom.path=${modPom.get().absolutePath}".toString()] } as CommandLineArgumentProvider)
+    jvmArgumentProviders.add({
+        def resolved = embedded.get().incoming.artifacts.artifacts.collect {
+            def id = it.id.componentIdentifier
+            "${id.group}:${id.module}:${id.version}=${it.file.absolutePath}"
+        }
+        ["-Dmodjar.path=${modJar.get().asFile.absolutePath}".toString(), "-Dmodjar.inputs=${resolved.join('|')}".toString(),
+         "-Dmodjar.version=${bulixVersion}".toString()]
+    } as CommandLineArgumentProvider)
+
+    testLogging {
+        showStandardStreams = true
+    }
+    // -D で渡したフラグは Gradle デーモンのプロパティになるだけで、テスト JVM には伝わらない。
+    // CONTRIBUTING に書いてある -Dgolden.update=true が黙って無効になっていたため明示的に渡す。
+    // inputs.property があるのは、フラグを変えただけでは UP-TO-DATE で素通りしてしまうため。
+    ['golden.update', 'ratchet.update'].each { key ->
+        def value = System.getProperty(key)
+        if (value != null) systemProperty key, value
+        inputs.property key, value ?: ''
+    }
 }

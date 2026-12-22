@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!-- onWebDrop の見本（M6f-7H-7。開発の起動だけ。DropCheckScreen。手順は docs/TEST_SPEC_MANUAL_7H7.html）。
+     札（draggable）を箱へ落とすと、画面の onWebDrop が「運んだ札 → 箱（箱の ondrop の動作名）」を #last と回数に写し、ログへ出す -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; }
+  body { box-sizing: border-box; padding: 12px; background: #1b2433; color: #e6edf6; font: 13px sans-serif;
+         display: flex; flex-direction: column; gap: 8px; }
+  h1 { font-size: 16px; margin: 0; }
+  .row { display: flex; gap: 10px; }
+  .card { width: 90px; padding: 10px 0; text-align: center; background: #4a90d9; border-radius: 6px; }
+  .zone { flex: 1; height: 80px; border: 2px dashed #9fb3c8; border-radius: 8px; display: flex;
+          align-items: center; justify-content: center; }
+  #trash { border-color: #d9534f; }
+</style>
+</head>
+<body>
+  <h1 id="title">onWebDrop の見本</h1>
+  <div class="row">
+    <div class="card" id="card-red" draggable="true">赤の札</div>
+    <div class="card" id="card-blue" draggable="true">青の札</div>
+  </div>
+  <div class="row">
+    <div class="zone" id="keep" ondrop="keep">残す箱（ondrop="keep"）</div>
+    <div class="zone" id="trash" ondrop="trash">捨てる箱（ondrop="trash"）</div>
+  </div>
+  <p id="last">まだ落としていない</p>
+  <p id="count">落とした回数: 0</p>
+</body>
+</html>

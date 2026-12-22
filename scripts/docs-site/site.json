@@ -1,80 +1,84 @@
 {
-  "name": "Bulix",
-  "repository": "https://github.com/bulixengine/bulix",
-  "hero": "<section class=\"hero\"><div class=\"eyebrow\">Java 21+</div><h1>HTML と CSS で<br />Java の UI をつくる。</h1><p>デスクトップでの描画から、画面を使わない画像の出力まで。<br />使いたい環境に合わせてガイドを選べます。</p><a class=\"start\" href=\"viewer.html\">HTML を表示する →</a> <a class=\"alt\" href=\"engine.html\">Java API を見る →</a></section>",
+  "name": "EnderFrameLib",
+  "repository": "https://github.com/nishiyu24/EnderFrameLib",
+  "hero": "<section class=\"hero\"><div class=\"eyebrow\">NeoForge 1.21.1</div><h1>HTML と CSS で<br />Minecraft の画面をつくる。</h1><p>ゲーム画面、HUD、ワールドに置く画面まで。<br />描画には Java の UI エンジン Bulix を使います。</p><a class=\"start\" href=\"minecraft.html\">Getting started →</a> <a class=\"alt\" href=\"commands.html\">ゲーム内で試す →</a></section>",
   "subtitles": {
-    "Bulix": "Java アプリ・画像出力"
+    "EnderFrameLib": "Minecraft MOD"
   },
   "guides": {
-    "Bulix": [
+    "EnderFrameLib": [
       [
-        "viewer",
-        "docs/standalone-viewer.html",
-        "ja",
-        "HTML を表示する",
-        "JDK 21 でウィンドウを開くか、画面を使わずに PNG を出力します。"
-      ],
-      [
-        "engine",
-        "core/README.md",
+        "minecraft",
+        "docs/getting-started.html",
         "en",
-        "Java API",
-        "Embed a view, render a frame and forward user input from your application."
+        "Getting started",
+        "Install the NeoForge mod and open your first server-driven interface."
       ],
       [
-        "demos",
-        "core/demo/README.md",
+        "commands",
+        "docs/COMMAND_GUIDE.html",
         "ja",
-        "デモを動かす",
-        "HTML と Java のサンプルで、描画や入力の動作を確かめます。"
+        "コマンドとデータパック",
+        "ゲーム内で画面を開き、HUD やホログラムを操作します。"
       ],
       [
-        "migration",
-        "docs/migration.html",
+        "state",
+        "docs/headless-state.html",
         "en",
-        "Migration",
-        "Check changes to CSS rendering, live documents and UI state before upgrading."
+        "UIState",
+        "Bind machine data to client templates and in-world displays."
+      ],
+      [
+        "client",
+        "docs/client-and-hybrid.html",
+        "en",
+        "Client & hybrid UI",
+        "Choose which side owns the document and handles input."
+      ],
+      [
+        "devkit",
+        "docs/commands-and-devkit.html",
+        "en",
+        "Commands & DevKit",
+        "Preview a page in your browser and try it in game."
       ]
     ],
-    "技術資料": [
+    "MOD の動作確認": [
       [
-        "coverage",
-        "docs/COVERAGE.html",
+        "test-blocks",
+        "docs/TEST_SPEC_BLOCKS_ITEMS.html",
         "ja",
-        "HTML・CSS 対応表",
-        "機能名から対応状況とブラウザとの違いを調べます。"
+        "ブロックとアイテム",
+        "描画見本の表示を確認します。"
       ],
       [
-        "architecture",
-        "docs/ARCHITECTURE.html",
+        "test-input",
+        "docs/TEST_SPEC_CONTAINER_IME.html",
         "ja",
-        "アーキテクチャ",
-        "エンジンの構成と、クライアント・サーバーの役割を確認します。"
+        "コンテナと IME",
+        "スロット操作、JEI 連携、日本語入力を試します。"
       ],
       [
-        "algorithms",
-        "docs/ENGINE_ALGORITHMS.html",
+        "test-drag",
+        "docs/TEST_SPEC_DRAG_DROP.html",
         "ja",
-        "データ構造とアルゴリズム",
-        "HTML が画素になるまでを、レイアウトや描画の実装から追います。"
+        "ドラッグ＆ドロップ",
+        "画面上とワールド内でドロップ先の挙動を確認します。"
       ],
       [
-        "benchmark",
-        "docs/BENCHMARK.html",
+        "test-media",
+        "docs/TEST_SPEC_MEDIA.html",
         "ja",
-        "ベンチマーク",
-        "測定条件、描画時間、メモリ、通信量の記録を比較します。"
+        "画像・動画・音声",
+        "メディアの再生条件とトラブルの再現手順を確認します。"
       ],
       [
-        "measurement",
-        "docs/LOW_END_PC_MEASUREMENT.html",
+        "test-candidate",
+        "docs/TEST_SPEC_MANUAL_7H7.html",
         "ja",
-        "低性能 PC での計測",
-        "テスト環境の準備から結果の保存までを説明します。"
+        "配布候補の実機確認",
+        "開発起動と配布 JAR の操作を区別して記録します。"
       ]
     ]
-  },
-  "scripts": [
-    "docs/table-filter.js"
-  ]
+  }
 }

@@ -1,4 +1,4 @@
-:root { --accent: #006c60; --wash: #eaf6f2 }
+:root { --accent: #2851a4; --wash: #eef4ff }
 
 * { box-sizing: border-box }
 body { margin: auto; max-width: 1360px; padding: 0 4vw; color: #203640; font: 16px/1.85 system-ui, "Yu Gothic UI", sans-serif; overflow-wrap: anywhere }
@@ -39,10 +39,5 @@ th:first-child,td:first-child { min-width: 132px }
   th,td { min-width: 0; white-space: normal }
 }
 
-.flow { padding: 0; list-style-position: inside }
-.flow li { border-left: 3px solid var(--accent); padding: 12px 16px; margin: 6px 0; background: var(--wash) }
-.flow li::marker { font-weight: bold; color: var(--accent) }
-
-.filter { display: flex; align-items: center; gap: 14px; margin: 20px 0 8px }
-.filter input { min-width: 0; width: min(350px, 72%); font: inherit; font-size: 15px; border: 1px solid #a5bcb8; border-radius: 7px; padding: 8px 12px }
-.filter output { color: #496461; white-space: nowrap; font: 14px/1.5 monospace }
+td:nth-child(n+2) { min-width: 200px }
+td:first-child { font-weight: 600 }

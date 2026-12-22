@@ -1,5 +1,0 @@
-# シェルスクリプトは常に LF（CRLF のままだと Linux と CI で `bad interpreter` になる）
-*.sh text eol=lf
-*.py text eol=lf
-gradlew text eol=lf
-*.tsv text eol=lf

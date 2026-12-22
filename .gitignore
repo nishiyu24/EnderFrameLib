@@ -1,65 +1,18 @@
-# ---- ビルド成果物 ----
-/.gradle/
 /build/
-/core/build/
-/core-gl/build/
-/core-vulkan/build/
-/core-lwjgl/build/
-/core-desktop/build/
-/mod/build/
-/mod/.gradle/
-/mod/logs/
-/out/
-/bin/
-# 公開物だけを読む単独のビルド（scripts/consumer-check・scripts/wpt-js。M6f-7H-6）の生成物
-/scripts/consumer-check/.gradle/
-/scripts/consumer-check/build/
-/scripts/wpt-js/.gradle/
-/scripts/wpt-js/build/
-/core/src/bench-crossengine/px27/
-# 旧来の公開先（今は build/repo/）
-/repo/
-
-# ---- 生成物・実行時の出力 ----
-# データジェネレータの出力（mod/build.gradle が srcDir として読むが、生成物なので追跡しない）
-/mod/src/generated/
-# 開発用の Minecraft 実行ディレクトリ（ワールド・設定・ログ・DL キャッシュ）
-/mod/run/
-# LWJGL が実行時に展開するネイティブライブラリ
-.lwjgl/
-# GPU 出力の基準画像（フォント依存なのでマシンごとに生成）
-/core/baseline/
-# ログ・クラッシュダンプ
+/.gradle/
 /logs/
+# データジェネレータの出力（build.gradle が srcDir として読むが、生成物なので追跡しない）
+/src/generated/
+# 開発用の Minecraft の実行ディレクトリ（世界・設定・ログ）
+/run/
+.lwjgl/
 *.log
 *.log.gz
 hs_err_pid*.log
-
-# ---- 文書 ----
-# 文書は docs/（エンジン）と mod/docs/（MOD）に置く。core 配下の .md はモジュールの README 以外を追跡しない（作業メモ用）
-/core/**/*.md
-/acmart-primary/
-!/core/**/README.md
-# WPT のスモークの組に複製した WPT のライセンス（再配布の条件。WptSmokeTest が在ることを確かめる）
-!/core/src/test/resources/wpt/smoke/tree/LICENSE.md
-# 試験と計測が読む実文書の Markdown（TestDocuments。M6a-2 で MOD の同梱文書から写した）
-!/core/src/testFixtures/resources/documents/*.md
-# 自分用の学習の教材（追跡しない）
-/docs/study/
-
-# ---- IDE・ツール ----
 /.idea/
 *.iml
 /.vscode/
 /.eclipse/
-/.agents/
-/.gemini/
 /.claude/
 /CLAUDE.md
-# 動画のデモ（:core-desktop:runVideo）の素材は利用者が置く
-/core/demo/resources/video/media/
-
-# IntelliJ のデモの実行の設定（:core-desktop が Gradle の同期で core/demo から作る）
-/.run/demo - *.run.xml
-/docs/report/
 __pycache__/
