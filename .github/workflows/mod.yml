@@ -1,0 +1,41 @@
+name: mod
+
+# 分割までのつなぎ（M6a-5C で消す）: 今のエンジンのソースから公開した 3 成果物で、mod/ をチェックアウトの外へ写して検査する。
+# 分割後の MOD の CI は mod/.github/workflows/build.yml（固定した版のエンジンを使う）
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mod:
+    if: >-
+      github.repository_id == '1418302315' &&
+      github.actor_id == '183931123' && github.triggering_actor == github.actor
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      - name: MOD standalone (build, tests, GameTest servers)
+        env:
+          EFL_MOD_WORK: ${{ runner.temp }}/efl-mod
+        run: bash scripts/mod-standalone.sh
+
+      - name: Summarize test failures
+        if: failure()
+        run: java scripts/CiSummarizeTests.java "${{ runner.temp }}/efl-mod/mod"

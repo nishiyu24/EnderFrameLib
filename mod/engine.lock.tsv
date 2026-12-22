@@ -1,0 +1,13 @@
+# MOD の検査が使うエンジン（Bulix）の成果物。scripts/engine-repo.sh がこの一覧と大きさ・SHA-256 を照合して置き場所を作る
+# version	2.0.0-rc.9
+# commit	cb4ee9e0a75e22b43a24e1146a46fa91f5bd30cd
+# 座標	ファイル	バイト	SHA-256
+io.github.bulixengine:bulix-core:2.0.0-rc.9	bulix-core-2.0.0-rc.9.jar	5196582	f7978b9ca50f77e64928d52f585786f7ca4def1f2f97f111ef9c109927899fe1
+io.github.bulixengine:bulix-core:2.0.0-rc.9	bulix-core-2.0.0-rc.9.pom	2041	4cb7bc579943cd934f1230de19ce56f9b958669d1d8be949f1363601e0fd47a1
+io.github.bulixengine:bulix-core:2.0.0-rc.9	bulix-core-2.0.0-rc.9.module	4374	9dafb4347e10f03a54e337ab95f96cc64942fb875c3064e24ad37b2df5d5726a
+io.github.bulixengine:bulix-gl:2.0.0-rc.9	bulix-gl-2.0.0-rc.9.jar	44241	0342ae1b430930cfd23ee68f2658d46f35b3a284cad2bbe691cde2012ab1a5e2
+io.github.bulixengine:bulix-gl:2.0.0-rc.9	bulix-gl-2.0.0-rc.9.pom	1738	a68c235b40848dcd5cf3ece13d5964761da0f7935678a18c0591a6239794417d
+io.github.bulixengine:bulix-gl:2.0.0-rc.9	bulix-gl-2.0.0-rc.9.module	3905	e10d9fc18073b3e0a30c9da2500a18ae5cb3c769a01fa6dd9790503392775d51
+io.github.bulixengine:bulix-lwjgl:2.0.0-rc.9	bulix-lwjgl-2.0.0-rc.9.jar	30848	57249fec22a54e08e2d75a76432c5f14b02e77cf0d4b14442cba5fc2d6b0b86d
+io.github.bulixengine:bulix-lwjgl:2.0.0-rc.9	bulix-lwjgl-2.0.0-rc.9.pom	2437	4779d5983ee1f209d9be7991764f30532d201bc359a9fa276e19b2edc4872603
+io.github.bulixengine:bulix-lwjgl:2.0.0-rc.9	bulix-lwjgl-2.0.0-rc.9.module	5188	80056132d33cc7583197a25f494ea01a8cf015704c57c53e7ff6d5f48bff7029

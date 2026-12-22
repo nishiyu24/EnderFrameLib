@@ -55,7 +55,7 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-// 開発の起動（runClient・runGameTestServer ほか。下の mods の束）だけに載せる試験用サイト（mod/docs/TEST_SPEC_DRAG_DROP.html）。
+// 開発の起動（runClient・runGameTestServer ほか。下の mods の束）だけに載せる試験用サイト（docs/TEST_SPEC_DRAG_DROP.html）。
 // 頁・振る舞いとも MOD の devTest 側で完結させ、公開 API（web・extension）だけを使う（M6f-7T）。MOD の JAR は main の出力だけを
 // 取り込むので、ここは配布物に入らない（提供元が無いので、配布物のセッションには何も足されない）
 sourceSets {
@@ -301,7 +301,7 @@ tasks.named('test', Test) {
     // ArchitectureTest・ModHealthRatchetTest などがクラスパスの外から読む MOD のファイル（ソース・資源・文書・ビルドの設定）。
     // 入力に申告しないと、ソースや文書だけを直したときに test が UP-TO-DATE で素通りする
     inputs.files(files({ projectDir.listFiles().findAll { it.isFile() && (it.name.endsWith('.md') || it.name in ['build.gradle', 'settings.gradle', 'gradle.properties']) } },
-            ['src/main/java', 'src/main/resources', 'src/test/java', 'src/test/resources', 'src/devTest/java', 'src/devTest/resources', 'docs'].collect { file(it) }.findAll { it.exists() }))
+            ['src/main/java', 'src/main/resources', 'src/test/java', 'src/test/resources', 'src/devTest/java', 'src/devTest/resources', 'docs', '.github'].collect { file(it) }.findAll { it.exists() }))
             .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('modFilesReadByTests')
 
     // 配布 JAR の検査（ModJarPackagingTest）。完成した JAR と、内包の入力（座標ごとの JAR）と選ぶべき版を渡す
