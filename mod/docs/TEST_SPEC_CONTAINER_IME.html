@@ -30,11 +30,11 @@
 <tbody>
 <tr>
 <td style="text-align:left">起動</td>
-<td style="text-align:left">開発の起動だけ: <code>.\gradlew.bat -PefJei runClient</code>（<code>mod/</code> で）。見本（<code>mod/src/devTest</code> の <code>devtest/container</code>）と JEI の連携（<code>devtest/jei</code>）は配布の JAR に入りません。JEI は <code>-PefJei</code> を付けた時だけ載ります（配布の MOD は JEI に依存しません）</td>
+<td style="text-align:left">開発の起動だけ: <code>.\gradlew.bat -PefJei runClient</code>。見本（<code>src/devTest</code> の <code>devtest/container</code>）と JEI の連携（<code>devtest/jei</code>）は配布の JAR に入りません。JEI は <code>-PefJei</code> を付けた時だけ載ります（配布の MOD は JEI に依存しません）</td>
 </tr>
 <tr>
 <td style="text-align:left">候補のエンジンで試す</td>
-<td style="text-align:left"><code>-Pbulix.repo=&lt;候補の置き場所の repo&gt; -Pbulix_version=&lt;版&gt;</code> を足す（例 <code>build/candidates/2.0.0-rc.4/repo</code>。<code>EFL_BULIX_CANDIDATE=&lt;版&gt; bash scripts/mod-standalone.sh</code> が照合して写した置き場所でもよい）</td>
+<td style="text-align:left"><code>-Pbulix.repo=&lt;候補の置き場所の repo&gt; -Pbulix_version=&lt;版&gt;</code> を足す（<code>bash scripts/engine-repo.sh build/engine-repo</code> が照合して作る置き場所と、<code>bash scripts/engine-repo.sh --version</code> の版）</td>
 </tr>
 <tr>
 <td style="text-align:left">開き方</td>
@@ -177,7 +177,7 @@
 <tbody>
 <tr>
 <td style="text-align:left">品物の枠と頁の枠の位置・押下の当たり・押下の振り分け・ゴーストの的・除外領域・ゴーストを落とした時の頁とサーバーへの知らせ・ポインターの下の品物の問い</td>
-<td style="text-align:left"><code>mod/src/test</code> の <code>SampleContainerScreenTest</code>・<code>WebScreenJeiHandlersTest</code>（JUnit。Minecraft の品物の登録表は使えないので、品物は資源の名前で渡す）</td>
+<td style="text-align:left"><code>src/test</code> の <code>SampleContainerScreenTest</code>・<code>WebScreenJeiHandlersTest</code>（JUnit。Minecraft の品物の登録表は使えないので、品物は資源の名前で渡す）</td>
 </tr>
 <tr>
 <td style="text-align:left">品物の解決（<code>ItemStack</code> ⇔ <code>minecraft:…</code>）・JEI の実物のドラッグ・Shift＋クリック・IME の変換</td>

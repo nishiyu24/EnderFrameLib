@@ -81,7 +81,7 @@ int timerId = session.setTimeout(() -&gt; {
 <li><strong>Declared event forwarding</strong>: An element forwards events to the server with <code>data-forward=&quot;&lt;event&gt;[:&lt;payload&gt;] …&quot;</code> and <code>data-forward-action=&quot;&lt;name[:arg]&gt;&quot;</code> (payload: <code>value</code>, <code>key</code>, <code>point</code>, <code>target</code>, <code>none</code>). Client listeners run first; the event is sent only if nothing called <code>preventDefault()</code> and it reached the declaring element. <code>onclick=&quot;server:name&quot;</code> is sugar for the same declaration, and inputs/textareas/selects inside server-owned subtrees implicitly forward <code>input</code>/<code>change</code> values for write-back.</li>
 <li><strong>List Reuse</strong>: <code>data-for</code> reuses existing node instances by key (<code>data-row-key</code> or index) to preserve node identity and internal state.</li>
 </ul>
-<p>See also <a href="https://github.com/nishiyu24/EnderFrameLib/blob/dev/docs/ARCHITECTURE.html">ARCHITECTURE.html</a> for the internal synchronization design.</p>
+<p>See also <a href="https://github.com/bulixengine/bulix/blob/dev/docs/ARCHITECTURE.html">ARCHITECTURE.html</a> for the internal synchronization design.</p>
 </article>
 </main>
 <footer><a href="#top">↑ Back to top</a></footer>

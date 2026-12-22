@@ -1,20 +1,41 @@
-# EnderFrameLib — Minecraft integration (NeoForge mod)
+# EnderFrameLib
 
-This directory is the **optional NeoForge 1.21.1 mod** built on the Bulix engine. It is a **standalone Gradle build**
-(`settings.gradle`, its own Gradle wrapper): it does not read the engine checkout. The engine (`bulix-core`, `bulix-gl`,
-`bulix-lwjgl`) is resolved from a Maven repository by version only (`bulix_version` in `gradle.properties`) and embedded
-unchanged in the mod JAR with NeoForge Jar-in-Jar (`META-INF/jarjar/`). The mod runs on Java 21; the Java 25 engine modules
+**EnderFrameLib** is a NeoForge 1.21.1 mod that puts HTML/CSS documents into the game, rendered by the pure-Java engine
+[Bulix](https://github.com/bulixengine/bulix). The engine (`bulix-core`, `bulix-gl`, `bulix-lwjgl`) is resolved from a Maven
+repository by version only (`bulix_version` in `gradle.properties`) and embedded unchanged in the mod JAR with NeoForge
+Jar-in-Jar (`META-INF/jarjar/`). The build reads no engine sources. The mod runs on Java 21; the Java 25 engine modules
 (`bulix-vulkan`, `bulix-desktop`) are not used. Dependencies point one way: the mod → the engine's public API.
 
-For what the mod offers (GUI screens, HUDs, in-world block / hologram / item surfaces, `UIState` sync,
-`/enderframe` commands, `<mc-*>` elements), see the [repository README](https://github.com/nishiyu24/EnderFrameLib/blob/dev/README.md#optional-minecraft-integration-neoforge-mod)
-and the documents below. Engine documents (architecture, benchmarks, fidelity, the plan) are in the
-[engine docs](https://github.com/nishiyu24/EnderFrameLib/blob/dev/docs/README.md).
+[Guides](https://nishiyu24.github.io/EnderFrameLib/) · [Contributing (Japanese)](CONTRIBUTING.md) ·
+[Engine docs](https://github.com/bulixengine/bulix/blob/dev/docs/README.md)
+
+## Features
+
+- **Unified Document Surfaces:** Render the exact same HTML/CSS as player GUI screens, persistent HUD overlays, multiblock in-world block screens (`EnderScreenBlockEntity`), floating holograms (including interactive billboard menus), or held-item displays (`EnderScreenItem`).
+- **Headless Server State (`UIState`):** For machine/block UIs, keep HTML templates on the client (`assets/<modid>/enderframe_ui/`) and hold only typed key/value state on the server. Only changed keys are synced per server tick; viewers automatically close when the owner block is removed.
+- **Hybrid Client/Server Execution:** Drive documents locally on the client via `EnderFrameClientAPI` with zero network overhead, or mix server-owned and client-owned subtrees (`data-owner="server|client"`) with declared event forwarding (`data-forward`, `onclick="server:..."`) and `data-channel` pub/sub.
+- **Minecraft Custom Elements & Data Binding:** Built-in `<mc-slot>`, `<mc-slot-grid>`, `<mc-inventory>`, `<mc-bar>`, `<mc-energy>`, `<mc-tank>`, `<mc-entity>`, `<mc-scene>`, `<mc-fluid>`, `<img src="item:...">`, game `lang/*.json` i18n (`{{i18n:key}}`), and reactive `data-*` attributes.
+- **In-Game Tooling:** `/enderframe` commands for live opening/patching/publishing, plus `/enderframe devkit` to export a standalone browser preview kit (sharing the exact `ua.css`, the mod's element styles and built-in themes) so UI authors can iterate in Chrome/Edge/VS Code without launching the game.
+
+### Entry Points Overview
+
+1. **Server-driven HTML & HUDs (`EnderFrameAPI`)** — Open ad-hoc HTML strings (`Ui.html(...)`) or datapack UIs (`Ui.datapack("mymod:menu")`), attach persistent HUDs (`hud(...)`), and push live updates via pub/sub channels (`publish(...)`) with ACL checks (`addSubscriptionCheck(...)`).
+2. **Machine UIs & In-World Surfaces with Headless `UIState` (Recommended)** — Ship the HTML template on the client (`assets/<modid>/enderframe_ui/<name>.html`), hold only key/value `UIState` on the server (`EnderFrameAPI.get().stateOf(blockEntity, "mymod:crusher")`), and bind values declaratively with `data-bind="key"` / `{{key}}` / `data-if`. The exact same model powers multiblock `EnderScreenBlockEntity` screens, interactive billboards (`Surfaces.hologram(...)`), and `EnderScreenItem` displays.
+3. **Client-Driven UI & Hybrid Ownership (`EnderFrameClientAPI`)** — Open client-only documents with `ClientSession`, mutate the live `Document` directly, schedule `requestAnimationFrame` / `setTimeout` / `setInterval`, and combine client-owned and server-owned subtrees (`data-owner="server|client"`, `data-forward`, `onclick="server:name"`).
+4. **In-Game Commands & Browser DevKit** — Use `/enderframe open`, `/enderframe hud`, `/enderframe patch`, `/enderframe publish`, `/enderframe desktop`, and `/enderframe devkit` (exports `<gameDir>/enderframe_devkit/` for live authoring in a regular browser). See [COMMAND_GUIDE.html](docs/COMMAND_GUIDE.html).
+
+### Minecraft elements and attributes
+
+- **Custom Elements:** `<mc-slot>`, `<mc-slot-grid>`, `<mc-inventory>`, `<mc-bar>`, `<mc-energy>`, `<mc-tank>`, `<mc-entity>`, `<mc-scene>`, `<mc-fluid>`, `<img src="item:...">`, plus `var(--mc-*)` chat palette variables and `minecraft:default` / `minecraft:uniform` / `minecraft:alt` font families. Their default styles and the palette are the mod's user-origin stylesheet, so a document's own CSS overrides them.
+- **Built-in Themes:** `enderframelib:dark.css`, `enderframelib:vanilla.css`, `enderframelib:brass.css`.
+- **Reactive Attributes & i18n:** `data-model`, `data-bind`, `data-if`, `data-show`, `data-for`, `data-key`, `data-row-key`, `data-class`, `data-channel`, `data-list`, `data-i18n` (`{{i18n:key}}`), `data-item`, `data-sound`, `data-syntax`, `data-hud`, `data-tracker`, `data-dropzone`, `data-slot`, `data-owner`, `data-forward`, `data-forward-action`. Tooltips use the standard `title` attribute; item and fluid images (`<img src="item:...">`) get the item name as their `title` unless the page sets one. Drag and drop uses the standard `draggable` attribute; `ondrop` names the screen action that receives the drop.
+
+To use the mod from your own mod, follow [Getting started](docs/getting-started.html).
 
 ## Layout
 
 ```text
-mod/
+./
   settings.gradle      standalone build (no engine projects, no includeBuild)
   build.gradle         NeoForge (ModDevGradle) build; resolves the engine by version and embeds it with jarJar
   gradle.properties    Gradle settings, Minecraft / NeoForge / mod metadata, bulix_version
@@ -53,13 +74,16 @@ Run in this directory:
 ./gradlew -PefJei runClient           # dev client with JEI (dev-only container sample `/efdev container`; docs/TEST_SPEC_CONTAINER_IME.html)
 ```
 
-From the engine checkout, `bash scripts/mod-standalone.sh` publishes the engine to an empty repository, copies this directory to a
-place outside the checkout and runs the build, the tests and both GameTest servers there. With
-`EFL_BULIX_CANDIDATE=<version>` it uses a published candidate from `build/candidates/<version>` instead (checked against its
-`manifest.tsv`) and writes the MOD JAR's and the bundled JARs' SHA-256 to `mod-candidate.tsv` in the work directory.
-`bash scripts/mod-manual-check.sh` prepares `mod/run` and `mod/build/packagedRun/client` for the hands-on checks
-(a world `efcheck` with the `efcheck` data pack and resource pack, external media allowed).
-For candidate runs follow the [release checklist](docs/TEST_SPEC_MANUAL_7H7.html) and pin the repository and version in both launch modes.
+### Checks with the pinned engine
+
+`engine.lock.tsv` pins one engine version with the size and SHA-256 of every artifact. `bash scripts/check.sh` downloads those
+files, verifies them, then runs the build, the tests and both GameTest servers against them only; CI runs the same script. Set
+`BULIX_SOURCE=<directory or URL>` to take the files from somewhere else (they are verified the same way). The digests of the mod
+JAR and of the embedded JARs are written to `build/mod-jar.tsv`.
+
+`bash scripts/manual-check.sh` prepares `run` and `build/packagedRun/client` for the hands-on checks (a world `efcheck` with the
+`efcheck` data pack and resource pack, external media allowed). For release candidates follow the
+[checklist](docs/TEST_SPEC_MANUAL_7H7.html).
 The dev-only samples are `/efdev container`, `/efdev speaker`, `/efdevc canvas` and `/efdevc drop`.
 
 ## Tests

@@ -17,12 +17,12 @@
 <h1>Getting Started (Minecraft 1.21.1 NeoForge Mod)</h1>
 <p class="intro">Install the NeoForge mod and open a server-driven UI on Minecraft 1.21.1.</p>
 <blockquote>
-<p>Looking for the <strong>standalone pure-Java engine</strong> (<code>:core</code> and its GPU, window, and desktop modules; no Minecraft required)? See <a href="https://github.com/nishiyu24/EnderFrameLib/blob/dev/core/README.md">core/README.md</a> and <a href="https://github.com/nishiyu24/EnderFrameLib/blob/dev/docs/standalone-viewer.html">standalone-viewer.html</a>.</p>
+<p>Looking for the <strong>standalone pure-Java engine</strong> (<code>:core</code> and its GPU, window, and desktop modules; no Minecraft required)? See <a href="https://github.com/bulixengine/bulix/blob/dev/core/README.md">core/README.md</a> and <a href="https://github.com/bulixengine/bulix/blob/dev/docs/standalone-viewer.html">standalone-viewer.html</a>.</p>
 </blockquote>
 <h2 id="section-1">Installation</h2>
-<p>From the repository root, run <code>./gradlew publishForMod</code> to install the three Bulix modules in your local Maven repository. Then run <code>./gradlew publish</code> in <code>mod/</code> to publish EnderFrameLib to <code>mod/build/repo</code>. On Windows use <code>gradlew.bat</code>. In your own mod project, point Gradle to both repositories.</p>
+<p>In a Bulix checkout, run <code>./gradlew publishForMod</code> to install the three Bulix modules in your local Maven repository. Then run <code>./gradlew publish</code> in the EnderFrameLib checkout to publish the mod to <code>build/repo</code>. On Windows use <code>gradlew.bat</code>. In your own mod project, point Gradle to both repositories.</p>
 <pre><code class="language-gradle">repositories {
-    maven { url = &quot;file:///path/to/EnderFrameLib/mod/build/repo&quot; }
+    maven { url = &quot;file:///path/to/EnderFrameLib/build/repo&quot; }
     mavenLocal { content { includeGroup &quot;io.github.bulixengine&quot; } }
     mavenCentral()
 }

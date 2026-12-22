@@ -32,11 +32,11 @@
 <tbody>
 <tr>
 <td style="text-align:left">起動</td>
-<td style="text-align:left">開発の起動だけ: <code>.\gradlew.bat runClient</code>（<code>mod/</code> で）（<code>runServer</code>・<code>runGameTestServer</code> も同じ）。配布の JAR には入りません</td>
+<td style="text-align:left">開発の起動だけ: <code>.\gradlew.bat runClient</code>（<code>runServer</code>・<code>runGameTestServer</code> も同じ）。配布の JAR には入りません</td>
 </tr>
 <tr>
 <td style="text-align:left">試験用サイト</td>
-<td style="text-align:left"><code>enderframelib:blocks_test</code>。頁はエンジンの見本 <code>core/demo/resources/blocks/blocks.html</code> をビルドが写したもの（手で写さない）。ブロックの動き（写す・並べる・消す・実行）は見本と同じ Java（<code>BlocksApp</code>）が受け持ち、頁の <code>&lt;body data-block-editor&gt;</code> の印で MOD のクライアントの文書につながる（<code>mod/src/devTest</code> の <code>BlocksTestSite</code>）</td>
+<td style="text-align:left"><code>enderframelib:blocks_test</code>。頁は <code>src/devTest/resources/data/enderframelib/enderframe_ui/blocks_test.html</code>。ブロックの動き（写す・並べる・消す・実行）は <code>devTest</code> の <code>BlocksApp</code> が受け持ち、頁の <code>&lt;body data-block-editor&gt;</code> の印で MOD のクライアントの文書につながる（<code>src/devTest</code> の <code>BlocksTestSite</code>）</td>
 </tr>
 <tr>
 <td style="text-align:left">設計の大きさ</td>
@@ -138,15 +138,15 @@
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left"><code>mod/src/test/.../devtest/BlocksTestSiteTest</code></td>
+<td style="text-align:left"><code>src/test/.../devtest/BlocksTestSiteTest</code></td>
 <td style="text-align:left">頁の印で見本がつながり、写す・並べ替える・消す・実行が、画面の入力・世界の面の入力・サーバーから届いた木のそれぞれで効く</td>
 </tr>
 <tr>
-<td style="text-align:left"><code>mod/src/test/.../client/WorldSurfaceDragDropTest</code></td>
+<td style="text-align:left"><code>src/test/.../client/WorldSurfaceDragDropTest</code></td>
 <td style="text-align:left">世界の面の入力（照準の押下・押したままの移動・離す）が <code>dragstart</code>〜<code>drop</code>〜<code>dragend</code> を起こす</td>
 </tr>
 <tr>
-<td style="text-align:left"><code>mod/src/test/.../client/SessionFileDropTest</code></td>
+<td style="text-align:left"><code>src/test/.../client/SessionFileDropTest</code></td>
 <td style="text-align:left">窓へ落としたファイルが頁の <code>drop</code> に <code>DataTransfer.files</code> として届く</td>
 </tr>
 <tr>
