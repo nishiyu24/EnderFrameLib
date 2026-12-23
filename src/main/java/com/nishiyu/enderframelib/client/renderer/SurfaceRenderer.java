@@ -1,5 +1,10 @@
 package com.nishiyu.enderframelib.client.renderer;
 
+import net.minecraft.network.chat.Component;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
@@ -22,6 +27,8 @@ import java.util.List;
  * 描くのは {@link MinecraftHostSurface} だけ。
  */
 public final class SurfaceRenderer {
+
+    private static final int FAILURE_BACKGROUND = 0xE0202028;
 
     private SurfaceRenderer() {}
 
@@ -91,10 +98,33 @@ public final class SurfaceRenderer {
     private static boolean paint(PaintRequest request) {
         long tSurface = InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.SURFACE);
         try {
-            return MinecraftHostSurface.draw(request);
+            if (MinecraftHostSurface.draw(request)) return true;
+            if (!RenderSystem.isOnRenderThread() || !MinecraftHostSurface.isFailing(request)) return false;
+            drawFailure(request);
+            return true;
         } finally {
             InGameProfiler.PROFILER.end(com.nishiyu.enderframelib.client.HostStageTimes.Stage.SURFACE, tSurface);
         }
+    }
+
+    /**
+     * 描けない面の代わりの板: 地の色と「表示できません」（EF1-10）。世界の面は全体を塗り、画面・HUD は文字の周りだけを塗る（HUD の失敗で
+     * ゲームの画面を隠さない）。
+     */
+    private static void drawFailure(PaintRequest request) {
+        Font font = Minecraft.getInstance().font;
+        Component text = Component.translatable("enderframelib.message.surface_failed");
+        float textW = font.width(text), scale = Math.min(2f, request.width() * 0.9f / textW);
+        boolean screen = request.screenSpaceText();
+        float w = screen ? (textW + 8) * scale : request.width(), h = screen ? (font.lineHeight + 8) * scale : request.height();
+        PoseStack pose = request.poseStack();
+        drawLod(FAILURE_BACKGROUND, w, h, pose, request.buffer());
+        pose.pushPose();
+        pose.translate((w - textW * scale) / 2, (h - font.lineHeight * scale) / 2, 0);
+        pose.scale(scale, scale, 1f);
+        font.drawInBatch(text, 0, 0, 0xFFFFFFFF, false, pose.last().pose(), request.buffer(), Font.DisplayMode.POLYGON_OFFSET, 0,
+                LightTexture.FULL_BRIGHT);
+        pose.popPose();
     }
 
     /** 遠距離の面: 全体を 1 色で塗る（アルファ 0 なら何も描かない）。 */

@@ -55,7 +55,7 @@ client/media/YtDlpResolver.java#THREADS | PROCESS_RESOURCE | 外部のプログ�
 client/renderer/HologramRenderer.java#HOLOGRAMS | CLIENT_STATE | クライアントのホログラムの登録簿
 client/renderer/HologramRenderer.java#registered | HOST_CONFIG | イベントの受け手を 1 度だけ登録した
 client/renderer/MinecraftHostSurface.java#DENSITY | PROCESS_RESOURCE | ワールドの面の細かさ（同じセッション・同じ大きさの面の単位。描画スレッドだけ）
-client/renderer/MinecraftHostSurface.java#REPORTED | DIAGNOSTIC | 描けなかったことを記録済みのセッション（ログを埋めない）
+client/renderer/MinecraftHostSurface.java#FAILED | DIAGNOSTIC | 描けなかったことを記録済みのセッション（ログを埋めない）
 client/renderer/MinecraftHostSurface.java#SURFACES | PROCESS_RESOURCE | セッションと細かさごとの描き先（ビューの描画の側か ViewOutput。描画スレッドだけ。M6f-7C）
 client/renderer/MinecraftHostSurface.java#anisotropy | PURE_MEMO | GL の異方性フィルタの上限を 1 度引く
 client/renderer/WebHudRenderer.java#activeHudSessionResolver | HOST_CONFIG | 差し込み口（今の HUD のセッション）

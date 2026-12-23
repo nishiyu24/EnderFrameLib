@@ -39,7 +39,8 @@ import java.util.Optional;
  * {@code <mc-scene>}・ビットマップ書体）はビューが描く途中に公開の拡張の口（{@link McContent}・{@code McHostFont}）が Minecraft の文脈でテクスチャへ描く（{@link McDrawing}。M6f-7F）。キャレット・選択・一覧・ツールチップは
  * エンジンが描く。ゴーストの品物（{@code data-ghost-item}）は板の上に Minecraft の品物として重ねる（{@link #drawGhosts}）。
  *
- * <p>描けなかった（GL の失敗など）フレームは何も描かず、原因をセッションごとに 1 度だけ記録する。
+ * <p>描けなかった（GL の失敗など）面は、間を空けて試し直し（{@link SurfaceRetry}）、その間は「表示できません」の板を出す
+ * （{@link SurfaceRenderer}）。原因は同じ文書につき 1 度だけ記録する。
  */
 public final class MinecraftHostSurface {
     /**
@@ -69,7 +70,7 @@ public final class MinecraftHostSurface {
     static final float GHOST_OPACITY = 0.85f;
 
     private record Key(String sessionId, int dprMilli) {}
-    /** 細かさを決める単位（同じセッション・同じ大きさの面）。 */
+    /** 細かさと試し直しを決める単位（同じセッション・同じ大きさの面）。 */
     private record DensityKey(String sessionId, int w, int h) {}
 
     /**
@@ -106,8 +107,11 @@ public final class MinecraftHostSurface {
 
     private static final double NEVER = Double.NEGATIVE_INFINITY;
     private static final Map<Key, Surface> SURFACES = new LinkedHashMap<>(16, 0.75f, true);
-    /** 描けなかったことを記録済みのセッション（ログを埋めない）。 */
-    private static final java.util.Set<String> REPORTED = new java.util.HashSet<>();
+    /** 描けなかった面と、次に試す時刻。描けたら消す。 */
+    private static final Map<DensityKey, SurfaceRetry> FAILED = new java.util.HashMap<>();
+
+    /** 描くもの: ビューと、その文書の版。替わったらすぐ試し直す。 */
+    private record Subject(SessionContext session, int document) {}
     /** ワールドの面をミップマップで読むか（切り分け用に {@code -Denderframe.surface.mipmaps=false} で以前の最近傍）。 */
     private static final boolean MIPMAPS = !"false".equals(System.getProperty("enderframe.surface.mipmaps"));
     /** 斜めから見たときの異方性フィルタの上限（使えなければ 0）。 */
@@ -132,7 +136,7 @@ public final class MinecraftHostSurface {
         // 面の大きさ（姿勢の単位）。テクスチャ（ビューの CSS px）をこの大きさに貼る
         int w = pass.width();
         int h = pass.height();
-        if (w <= 0 || h <= 0 || view.isClosed()) return false;
+        if (w <= 0 || h <= 0 || view.isClosed() || isFailing(pass)) return false;
         try {
             float wanted = pass.screenSpaceText() ? Math.max(1f, devicePixelRatio(pass)) : worldDensity(pass, id, w, h);
             float dpr = Math.min(wanted, (float) MAX_TEXTURE_SIDE / Math.max(view.width(), view.height()));
@@ -166,13 +170,21 @@ public final class MinecraftHostSurface {
                 InGameProfiler.PROFILER.end(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_BLIT, tBlit);
             }
             drawGhosts(pass, w / (float) view.width(), h / (float) view.height());
-            REPORTED.remove(id);
+            FAILED.remove(new DensityKey(id, w, h));
             return true;
         } catch (Throwable t) {
-            if (REPORTED.add(id)) EnderFrameLib.LOGGER.error("[EnderFrameLib] failed to draw surface '{}'", id, t);
+            boolean report = FAILED.computeIfAbsent(new DensityKey(id, w, h), k -> new SurfaceRetry())
+                    .failed(new Subject(session, session.documentVersion()), com.nishiyu.enderframelib.client.ClientFrameClock.now(), t);
+            if (report) EnderFrameLib.LOGGER.error("[EnderFrameLib] failed to draw surface '{}'", id, t);
             dropSession(id);
             return false;
         }
+    }
+
+    /** 面 {@code pass} は描けなかったばかりで、まだ試し直さないか（描画スレッド）。 */
+    static boolean isFailing(PaintRequest pass) {
+        SurfaceRetry retry = FAILED.get(new DensityKey(pass.sessionId(), pass.width(), pass.height()));
+        return retry != null && !retry.due(new Subject(pass.session(), pass.session().documentVersion()), com.nishiyu.enderframelib.client.ClientFrameClock.now());
     }
 
     /**
@@ -346,7 +358,9 @@ public final class MinecraftHostSurface {
 
     /** セッション {@code sessionId} を閉じた: その面の状態を捨てる（描画スレッド）。 */
     public static void sessionClosed(String sessionId) {
-        if (RenderSystem.isOnRenderThread()) dropSession(sessionId);
+        if (!RenderSystem.isOnRenderThread()) return;
+        dropSession(sessionId);
+        FAILED.keySet().removeIf(k -> k.sessionId().equals(sessionId));
     }
 
     private static void closeQuietly(Surface s) {
@@ -361,7 +375,7 @@ public final class MinecraftHostSurface {
         for (Surface s : SURFACES.values()) closeQuietly(s);
         SURFACES.clear();
         DENSITY.clear();
-        REPORTED.clear();
+        FAILED.clear();
         if (RenderSystem.isOnRenderThread()) McDrawing.clear();
     }
 

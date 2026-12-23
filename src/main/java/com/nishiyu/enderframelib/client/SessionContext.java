@@ -316,9 +316,20 @@ public final class SessionContext {
     /** MOD が文書を入れた（読み込み・テンプレート・サーバーの木）。閉じるまで戻さない（文書の差し替えでも入れた後の状態のまま）。 */
     void documentLoaded() {
         localHtml = null;
-        documentLoaded = true;
+        markDocumentLoaded();
     }
 
+    private void markDocumentLoaded() {
+        documentLoaded = true;
+        documentVersion++; // 書くのは論理の側だけ
+    }
+
+    /** 文書を入れた回数（描けなかった面が、文書の差し替えを知って試し直す）。どのスレッドから読んでもよい。 */
+    public int documentVersion() {
+        return documentVersion;
+    }
+
+    private volatile int documentVersion;
     private volatile boolean documentLoaded;
     /** {@link #loadLocalHtml} で今の文書にした HTML（同じ頁での結び直しを読み直さないため。他の経路で文書を替えたら null）。 */
     private String localHtml;
@@ -446,7 +457,7 @@ public final class SessionContext {
     public void loadLocalHtml(String html, int width, int height) {
         sync.markExplicitSize();
         requestResize(width, height);
-        documentLoaded = true;
+        markDocumentLoaded();
         localHtml = html;
         view.load(html);
     }
@@ -459,7 +470,7 @@ public final class SessionContext {
         if (html == null) return;
         sync.setHeadlessState(true);
         if (width > 0 && height > 0) requestResize(width, height);
-        documentLoaded = true;
+        markDocumentLoaded();
         localHtml = null;
         view.load(html);
         sync.useClientOwnership(); // テンプレートの文書はクライアントが正
