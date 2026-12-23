@@ -58,5 +58,6 @@ EF1-9 | NbtPathFilterTest#secretsOfContainersAreNotReadable | HUD が読める N
 EF1-10 | SurfaceRetryTest#attemptsBackOff, SurfaceRetryTest#retriesAtOnceWhenTheSubjectChanges | 描けない面を毎フレーム試し直し、ゲームごと重くなった。0.5 秒から最大 30 秒まで間を空け、文書が替わればすぐ試す
 EF2-2 | HeadlessContainerScreenTest#screenBindingsSurviveTheDocumentLoad | コンテナ画面の registerWebActions で結んだ値が、直後の文書の読み込みで消えた。文書を外すときに画面の結びを消さない
 EF2-10 | TargetSyncTest#aTrackerOnlyUpdateKeepsTheTarget | 追跡のデータだけが届くと、照準の HUD が「対象なし」になってちらついた。届いた鍵だけを変え、null で届いた方だけを消す
+EF2-12 | McContentReloadTest#itemsAreRepaintedAfterAReload | 資源パックを読み直しても、開いたままの画面の品物の絵が古いままだった。絵の印を名前から資源の個体に替えた
 EF3-8 | SessionLoopTest#syncedSurfacesPostNothing | 同期済みの面を描くたびに、論理の列へ仕事を 1 つ入れていた。文書があれば入れない
 EF6-4 | StateRobustnessTest#mutatedCollectionsAreSentAgain | 同じ一覧に足してから入れ直すと、前の値と同じ物なので「変わっていない」と判定し、黙って送らなかった。入れるときに中身まで写す

@@ -61,7 +61,9 @@ public final class McContent implements McHostElements.ClientContent {
     private final Map<String, Cached> images = java.util.Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Cached> e) { return size() > MAX_IMAGES; }
     });
+    /** 指定 → 見本の実体。{@link #previewLevel} のもの（ワールドが替わったら空にする。実体は前のワールドを丸ごと持ち続ける）。 */
     private final Map<String, Entity> previewEntities = new HashMap<>();
+    private net.minecraft.world.level.Level previewLevel;
 
     private record Cached(Object stamp, SurfaceImage image) {}
 
@@ -69,9 +71,44 @@ public final class McContent implements McHostElements.ClientContent {
 
     private record EntityKey(McContent owner, long element) {}
 
+    /** 画像の中身を画素にする口（Minecraft の描画。試験は偽物を渡す）。 */
+    interface Painter {
+        boolean onRenderThread();
+
+        /** {@link McDrawing#pixels(float, float, int, int, java.util.function.Consumer)}。 */
+        int[] pixels(float w, float h, int pw, int ph, java.util.function.Consumer<GuiGraphics> body);
+
+        /** 今の資源の個体（資源パックを読み直すと替わる。描画スレッドで読む）。 */
+        Object resources();
+    }
+
+    private static final class GamePainter implements Painter {
+        @Override
+        public boolean onRenderThread() {
+            return McDrawing.onRenderThread();
+        }
+
+        @Override
+        public int[] pixels(float w, float h, int pw, int ph, java.util.function.Consumer<GuiGraphics> body) {
+            return McDrawing.pixels(w, h, pw, ph, body);
+        }
+
+        @Override
+        public Object resources() {
+            return Minecraft.getInstance().getModelManager().getMissingModel(); // 読み直すたびに全ての模型を作り直す
+        }
+    }
+
+    private final Painter painter;
+
     /** @param sessionId 場面を引くセッション（null なら場面を描かない） */
     public McContent(String sessionId) {
+        this(sessionId, new GamePainter());
+    }
+
+    McContent(String sessionId, Painter painter) {
         this.sessionId = sessionId;
+        this.painter = painter;
     }
 
     @Override
@@ -113,15 +150,15 @@ public final class McContent implements McHostElements.ClientContent {
         return spec.isEmpty() ? "@self" : spec;
     }
 
-    /** {@code item:<id>[*<個数>]}。 */
-    private SurfaceImage item(String src) {
-        return image(src, src, ITEM_CSS, g -> drawItem(g, src.substring(5).trim(), ITEM_CSS, ITEM_CSS));
+    /** {@code item:<id>[*<個数>]}。資源パックを読み直したら描き直す（EF2-12）。 */
+    SurfaceImage item(String src) {
+        return image(src, painter.onRenderThread() ? painter.resources() : null, ITEM_CSS, g -> drawItem(g, src.substring(5).trim(), ITEM_CSS, ITEM_CSS));
     }
 
     /** {@code player:<名前|UUID|@self>}。皮膚が届いたら描き直す（皮膚の場所が変わる）。 */
     private SurfaceImage player(String src) {
         String target = src.substring(7).trim();
-        if (!McDrawing.onRenderThread()) return image(src, null, PLAYER_CSS, null);
+        if (!painter.onRenderThread()) return image(src, null, PLAYER_CSS, null);
         ResourceLocation skin = playerSkin(target);
         return image(src, skin, PLAYER_CSS, g -> drawPlayer(g, skin, PLAYER_CSS, PLAYER_CSS));
     }
@@ -132,10 +169,10 @@ public final class McContent implements McHostElements.ClientContent {
      */
     private SurfaceImage image(String src, Object stamp, float css, java.util.function.Consumer<GuiGraphics> body) {
         Cached c = images.get(src);
-        if (!McDrawing.onRenderThread() || body == null) return c != null ? c.image() : placeholder(css);
+        if (!painter.onRenderThread() || body == null) return c != null ? c.image() : placeholder(css);
         if (c != null && java.util.Objects.equals(c.stamp(), stamp)) return c.image();
         int px = Math.round(css * IMAGE_SCALE);
-        int[] argb = McDrawing.pixels(css, css, px, px, body);
+        int[] argb = painter.pixels(css, css, px, px, body);
         if (argb == null) return c != null ? c.image() : placeholder(css);
         SurfaceImage img = new SurfaceImage(px, px, argb, css, css);
         images.put(src, new Cached(stamp, img));
@@ -180,7 +217,7 @@ public final class McContent implements McHostElements.ClientContent {
      */
     private SurfaceImage sprite(String src, float css, java.util.function.Supplier<Sprite> find) {
         Cached c = images.get(src);
-        if (!McDrawing.onRenderThread()) return c != null ? c.image() : placeholder(css);
+        if (!painter.onRenderThread()) return c != null ? c.image() : placeholder(css);
         Sprite found;
         try {
             found = find.get();
@@ -268,10 +305,14 @@ public final class McContent implements McHostElements.ClientContent {
 
     private Entity previewEntity(String spec) {
         Minecraft mc = Minecraft.getInstance();
+        if (previewLevel != mc.level) {
+            previewEntities.clear();
+            previewLevel = mc.level;
+        }
         if (mc.level == null) return null;
         if (spec.isEmpty() || "@self".equalsIgnoreCase(spec)) return mc.player;
         Entity cached = previewEntities.get(spec);
-        if (cached != null && cached.level() == mc.level) return cached;
+        if (cached != null) return cached;
         Entity created = null;
         ResourceLocation id = ResourceLocation.tryParse(spec);
         if (id != null && BuiltInRegistries.ENTITY_TYPE.containsKey(id)) {
