@@ -548,7 +548,7 @@ public class WebSessionManager {
         }
     }
 
-    private static boolean isValueEvent(String eventName) {
+    static boolean isValueEvent(String eventName) {
         return "oninput".equalsIgnoreCase(eventName) || "onchange".equalsIgnoreCase(eventName);
     }
 

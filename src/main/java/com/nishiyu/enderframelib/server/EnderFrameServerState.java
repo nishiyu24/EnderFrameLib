@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.server;
 
-import com.nishiyu.enderframelib.server.ServerPayloadHandler.PlayerRateLimiter;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.EnderFrameScriptingBridge;
@@ -34,6 +33,8 @@ public final class EnderFrameServerState {
 
     /** サーバーの tick から呼ばれる定期処理。 */
     public static void onServerTick() {
+        PlayerRateLimiter.runWaiting(PlayerRateLimiter.now()); // 回数の上限で待たせた入力の値
+
         // Headless State の変更差分を一括配信
         UIStateManager.tickAll();
 
@@ -104,6 +105,7 @@ public final class EnderFrameServerState {
                 + " subscribers=" + ServerPubSubManager.subscriberMapSize()
                 + " arSubscriptions=" + ServerTargetSyncHandler.subscriptionCount()
                 + " rateLimited=" + PlayerRateLimiter.trackedPlayerCount()
+                + " droppedActions=" + PlayerRateLimiter.droppedCount()
                 + " datapackUis=" + EnderFrameDataPackManager.entryCount()
                 + " uiStates=" + UIStateManager.stateCount()
                 + " uiViewers=" + UIStateManager.viewerCount()

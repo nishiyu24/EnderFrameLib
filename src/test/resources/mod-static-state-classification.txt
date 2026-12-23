@@ -98,7 +98,7 @@ server/EnderFrameDataPackManager.java#LOADED_UIS | SERVER_STATE | データパ�
 server/EnderFrameServerState.java#tickCounter | SERVER_STATE | サーバーの tick の数
 server/HologramRegistry.java#ACTIVE | SERVER_STATE | サーバーのホログラムの登録簿
 server/HologramRegistry.java#COMMAND_REMOVAL_LISTENERS | HOST_CONFIG | ほかの MOD が登録した受け手
-server/ServerPayloadHandler.java#RATE_LIMITS | SERVER_STATE | プレイヤーごとの送信の間隔
+server/PlayerRateLimiter.java#RATE_LIMITS | SERVER_STATE | プレイヤーごとの送信の間隔
 server/ServerPubSubManager.java#ACCESS_CHECKS | HOST_CONFIG | ほかの MOD が登録した購読の許可
 server/ServerPubSubManager.java#channelData | SERVER_STATE | 購読の流れの値
 server/ServerPubSubManager.java#channelLastPublish | SERVER_STATE | 購読の流れを最後に出した時刻
