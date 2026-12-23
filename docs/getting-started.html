@@ -81,8 +81,15 @@ the wire):</p>
 <pre><code class="language-java">EnderFrameAPI.get().publish(&quot;mymod:stats&quot;, Map.of(&quot;kills&quot;, 12, &quot;coins&quot;, 300));
 // In the document: &lt;span data-channel=&quot;mymod:stats&quot; data-bind=&quot;kills&quot;&gt;&lt;/span&gt;
 
+// Once, from your mod's setup:
 EnderFrameAPI.get().addSubscriptionCheck((player, channel) -&gt; player.hasPermissions(2));
 </code></pre>
+<p>Checks and session providers registered this way last for the whole game, across worlds. Code that runs again for every
+server (a script, a server-started handler) must pass <code>RegistrationScope.SERVER</code> as the second argument; those
+registrations are dropped when the server stops.</p>
+<p>A page is sent to a player as one packet of at most 2,000,000 bytes. A larger page is not sent: the server log names the
+session, its size and the limit, and the player gets a short chat message. Serve large images and data through resources
+or channels instead of inlining them.</p>
 </article>
 </main>
 <footer><a href="#top">↑ Back to top</a></footer>

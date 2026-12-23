@@ -47,6 +47,10 @@ EnderFrameAPI.get().open(player, Ui.template(&quot;mymod:crusher&quot;).at(block
 // From the block entity's tick: unchanged values are not sent.
 state.set(&quot;progress&quot;, 0.42).set(&quot;status&quot;, &quot;Crushing&quot;);
 </code></pre>
+<p>Lists and maps are copied when they are set, so changing the original has no effect until you set it again, and the
+collections returned by <code>state.get(...)</code> cannot be modified. A list may mix types: numbers are widened to a
+common type (<code>List.of(1, 2.5)</code> arrives as <code>1.0, 2.5</code>), other mixtures keep the type of each element.
+A value that cannot be sent is skipped and logged once; the other keys still arrive.</p>
 <p>Inside a headless session every action that client code did not handle is sent
 to the server, and only players who are viewing the state can trigger it. A state
 from <code>stateOf</code> is closed on the tick after its block entity is

@@ -68,8 +68,14 @@ bash scripts/manual-check.sh       # 実機の確認用の世界とパックを�
   `ServerPayloadHandler` のレート制限の後、`UIStateManager.handleAction` が送り主が
   その `UIState` の閲覧者かを確かめてから `onAction` のハンドラへ渡す。この検査を迂回する入口を作らない。
   ペイロード（`CompoundTag`）の中身はクライアントの値なので、ハンドラ側で信用しない。
+- **レート制限は `PlayerRateLimiter` を通す。** 1 秒ぶんまで続けて受け、長い時間の平均を抑える。キーにクライアントが選べる値（要素の ID など）を
+  混ぜない。
+- **パケットの NBT は `WireTags` で読み書きする。** `FriendlyByteBuf` の `readNbt` / `writeNbt` は、65,535 バイトを超える文字列・2 MiB の勘定・
+  512 段で例外になり、受け手が切断される。上限は `WireLimit`。大きさが決まらないものは、送る前に `WireTags.measure` で確かめる。新しいパケットは
+  `PacketWireTest` でバイト列に通す（シングルプレイは直列化を通らないので気づけない）。
 - **PubSub のチャンネルは ACL を通る。** `EnderFrameAPI.addSubscriptionCheck`
-  で登録された検査はすべて通過しなければならない。
+  で登録された検査はすべて通過しなければならない。登録の期間は `RegistrationScope`（既定の `GAME` はサーバーの停止でも残る。
+  サーバーごとに動くコードからは `SERVER`）。
 - 外部プロセスの起動（`yt-dlp` の実行）と、公式 GitHub リリースからの自動配置
   （`SHA2-256SUMS` による SHA-256 検証）は MOD の `client.media` の `YtDlpProvisioner` / `YtDlpResolver` の 1 箇所だけ。
   自己更新（`-U`）はしない。増やす場合は `NOTICE` の第三者表記も更新する。

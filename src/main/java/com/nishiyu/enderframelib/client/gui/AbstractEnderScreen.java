@@ -83,13 +83,11 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
     }
 
     /**
-     * HTML 繝ｪ繧ｽ繝ｼ繧ｹ繧定ｪｭ縺ｿ霎ｼ繧縲りｦ九▽縺九ｉ縺ｪ縺代ｌ縺ｰ遨ｺ縺ｮ {@link Optional} 繧定ｿ斐☆縲・
+     * Reads an HTML resource from the resource packs, falling back to the assets inside the jar.
      *
-     * <p>莉･蜑阪・繧ｨ繝ｩ繝ｼ繧・HTML 譁・ｭ怜・縺ｧ霑斐＠縺ｦ縺翫ｊ縲∝他縺ｳ蜃ｺ縺怜・縺・
-     * {@code contains("Failed to load HTML resource:")} 縺ｧ驛ｨ蛻・枚蟄怜・辣ｧ蜷医＠縺ｦ
-     * 螟ｱ謨励ｒ蛻､螳壹＠縺ｦ縺・◆縲よｭ｣隕上・ HTML 縺後◎縺ｮ譁・ｒ蜷ｫ繧縺�縺代〒螟ｱ謨玲桶縺・↓縺ｪ繧九◆繧√・
-     * 謌仙凄縺ｯ蝙九〒陦ｨ縺吶り｡ｨ遉ｺ逕ｨ縺ｮ繧ｨ繝ｩ繝ｼ HTML 縺悟ｿ・ｦ√↑蝣ｴ蜷医・
-     * {@link #errorHtml(ResourceLocation)} 繧剃ｽｿ縺・・
+     * @param loc the location of the resource
+     * @return the text, or an empty {@link Optional} when the resource is missing or unreadable. To show the failure
+     *         on a screen, use {@link #errorHtml(ResourceLocation)}
      */
     public static Optional<String> findHtmlResource(ResourceLocation loc) {
         try {
@@ -102,7 +100,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
         } catch (Exception e) {
             EnderFrameLib.LOGGER.debug("Resource manager could not read HTML resource {}: {}", loc, e.getMessage());
         }
-        // 繝ｪ繧ｽ繝ｼ繧ｹ繝代ャ繧ｯ縺ｫ辟｡縺・�ｴ蜷医・ jar 蜀・・ assets 縺九ｉ逶ｴ謗･隱ｭ繧縲・
+        // リソースパックに無い場合は jar の中の assets から直接読む
         try (InputStream is = AbstractEnderScreen.class.getResourceAsStream("/assets/" + loc.getNamespace() + "/" + loc.getPath())) {
             if (is != null) {
                 return Optional.of(new String(is.readAllBytes(), StandardCharsets.UTF_8));
@@ -114,19 +112,17 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
         return Optional.empty();
     }
 
-    /** 隱ｭ縺ｿ霎ｼ縺ｿ縺ｫ螟ｱ謨励＠縺溘％縺ｨ繧堤判髱｢荳翫↓遉ｺ縺吶◆繧√・ HTML縲・*/
+    /** A small HTML document that says that {@code loc} could not be loaded. */
     public static String errorHtml(ResourceLocation loc) {
         return "<html><body><div style='padding:20px;color:#f38ba8;'>Failed to load HTML resource: " + loc + "</div></body></html>";
     }
 
     /**
-     * 謖・ｮ壹＆繧後◆繝ｪ繧ｽ繝ｼ繧ｹ菴咲ｽｮ・・@link ResourceLocation}・峨°繧・HTML 繝輔ぃ繧､繝ｫ縺ｮ蜀・ｮｹ繧呈枚蟄怜・縺ｨ縺励※隱ｭ縺ｿ霎ｼ繧縲・
-     * <p>
-     * 繝ｪ繧ｽ繝ｼ繧ｹ縺悟ｭ伜惠縺励↑縺・√∪縺溘・隱ｭ縺ｿ霎ｼ縺ｿ縺ｫ螟ｱ謨励＠縺溷�ｴ蜷医・ {@link #errorHtml(ResourceLocation)}
-     * 縺ｫ繧医ｋ繧ｨ繝ｩ繝ｼ陦ｨ遉ｺ逕ｨ HTML 繧定ｿ斐☆縲ら判髱｢縺ｮ蛻晄悄蛹悶ｄ繝ｪ繝ｭ繝ｼ繝画凾縺ｫ繧｢繧ｻ繝・ヨ繧偵Ο繝ｼ繝峨☆繧九◆繧√・蟾ｮ縺苓ｾｼ縺ｿ蜿｣縲・
+     * Reads an HTML resource like {@link #findHtmlResource}, but returns {@link #errorHtml(ResourceLocation)} when it is
+     * missing or unreadable.
      *
-     * @param loc 隱ｭ縺ｿ霎ｼ繧 HTML 繝ｪ繧ｽ繝ｼ繧ｹ縺ｮ菴咲ｽｮ
-     * @return 隱ｭ縺ｿ霎ｼ繧薙□ HTML 譁・ｭ怜・縲√∪縺溘・繝輔か繝ｼ繝ｫ繝舌ャ繧ｯ逕ｨ縺ｮ繧ｨ繝ｩ繝ｼ HTML
+     * @param loc the location of the resource
+     * @return the text of the resource, or the error document
      */
     public static String loadHtmlResource(ResourceLocation loc) {
         return findHtmlResource(loc).orElseGet(() -> errorHtml(loc));
@@ -157,7 +153,6 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
         }
     }
 
-    /** 読み込み済みの文書があれば大きさだけを変えて true。無ければ false（通常の読み込みに任せる）。 */
     /** セッションのビューの窓（公開の DOM）に論理の側で当たる（セッションが無ければ何もしない）。 */
     protected void onView(java.util.function.Consumer<io.github.bulixengine.web.Window> task) {
         SessionContext session = ClientWebManager.getSession(this.sessionId);
@@ -180,6 +175,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
         return session != null ? session.frame() : null;
     }
 
+    /** 読み込み済みの文書があれば大きさだけを変えて true。無ければ false（通常の読み込みに任せる）。 */
     private boolean resizeWebUI() {
         if (ClientWebManager.getSession(this.sessionId) == null) return false;
         updateViewportTransform();
