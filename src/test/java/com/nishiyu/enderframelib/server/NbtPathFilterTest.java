@@ -93,4 +93,13 @@ public class NbtPathFilterTest {
         assertEquals(List.of("Health"), NbtPathFilter.sanitize(java.util.Arrays.asList(null, "Health")));
         assertEquals(List.of(), NbtPathFilter.sanitize(Collections.singletonList(null)));
     }
+
+    /** 鍵の名前・戦利品の表の名前と種は、読めると守りや中身が分かる。改造したクライアントが近くのコンテナから読めていた。 */
+    @Test
+    public void secretsOfContainersAreNotReadable() {
+        for (String secret : List.of("Lock", "lock", "LootTable", "LootTableSeed", "Items", "Inventory", "EnderItems", "Command", "components")) {
+            assertFalse(NbtPathFilter.isRootAllowed(secret, false), secret);
+            assertFalse(NbtPathFilter.isRootAllowed(secret, true), secret);
+        }
+    }
 }

@@ -265,7 +265,8 @@ public final class ServerTargetSyncHandler {
 
         /**
          * 一般のエンティティ / BlockEntity で読み出しを許すルートキー。
-         * ここに無いキー（Inventory・Items・EnderItems・abilities など）は読めない。
+         * ここに無いキー（Inventory・Items・EnderItems・abilities など）は読めない。鍵（Lock）と戦利品の表（LootTable）は、読めると守りや
+         * 中身が分かるので載せない。
          */
         private static final Set<String> ALLOWED_ROOTS = ConcurrentHashMap.newKeySet();
         /** プレイヤーを対象にした場合の、より狭い許可リスト。 */
@@ -280,7 +281,7 @@ public final class ServerTargetSyncHandler {
                     "Invisible", "Team", "Leash", "PortalCooldown",
                     // BlockEntity 側（進捗バーや燃料の表示に使う範囲）
                     "Progress", "progress", "fuel", "BurnTime", "CookTime", "CookTimeTotal",
-                    "RecipesUsed", "energy", "Energy", "Lock", "LootTable", "Level", "Levels"
+                    "RecipesUsed", "energy", "Energy", "Level", "Levels"
             ));
             PLAYER_ALLOWED_ROOTS.addAll(Set.of(
                     "id", "UUID", "CustomName", "Pos", "Motion", "Rotation",
