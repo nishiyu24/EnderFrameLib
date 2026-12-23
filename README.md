@@ -9,6 +9,8 @@ Jar-in-Jar (`META-INF/jarjar/`). The build reads no engine sources. The mod runs
 [Guides](https://nishiyu24.github.io/EnderFrameLib/) · [Contributing (Japanese)](CONTRIBUTING.md) ·
 [Engine docs](https://github.com/bulixengine/bulix/blob/dev/docs/README.md)
 
+> **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
+
 ## Features
 
 - **Unified Document Surfaces:** Render the exact same HTML/CSS as player GUI screens, persistent HUD overlays, multiblock in-world block screens (`EnderScreenBlockEntity`), floating holograms (including interactive billboard menus), or held-item displays (`EnderScreenItem`).
