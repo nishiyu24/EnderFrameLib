@@ -79,19 +79,19 @@ public final class MinecraftHostSurface {
         final SessionContext owner;
         /** 追加の出力（null ならビューの描画器）。 */
         final ViewOutput output;
-        long lastUsed;
+        double lastUsed;
         /** 最後に描き直した時刻（{@link #WORLD_FRAME_MS} の間引き用。まだ描いていなければ {@link #NEVER}）。 */
-        long lastPaint = NEVER;
+        double lastPaint = NEVER;
         /** 描き直した後、まだミップマップを作り直していない（ワールドで貼る前に作る）。 */
         boolean mipsStale;
 
-        Surface(SessionContext owner, ViewOutput output, long now) {
+        Surface(SessionContext owner, ViewOutput output, double now) {
             this.owner = owner;
             this.output = output;
             this.lastUsed = now;
         }
 
-        boolean render(FrameSnapshot frame, long now, java.util.Collection<io.github.bulixengine.host.ElementHandle> hidden) {
+        boolean render(FrameSnapshot frame, double now, java.util.Collection<io.github.bulixengine.host.ElementHandle> hidden) {
             return output != null ? output.render(frame, now, hidden) : owner.view().render(frame, now, hidden);
         }
 
@@ -104,7 +104,7 @@ public final class MinecraftHostSurface {
         }
     }
 
-    private static final long NEVER = Long.MIN_VALUE;
+    private static final double NEVER = Double.NEGATIVE_INFINITY;
     private static final Map<Key, Surface> SURFACES = new LinkedHashMap<>(16, 0.75f, true);
     /** 描けなかったことを記録済みのセッション（ログを埋めない）。 */
     private static final java.util.Set<String> REPORTED = new java.util.HashSet<>();
@@ -141,7 +141,7 @@ public final class MinecraftHostSurface {
             McDrawing.pass(!pass.screenSpaceText());
             McDrawing.hostContext(); // 描き手が Minecraft の中身を描くときに戻る文脈（エンジンは自分の文脈で描く）
             flushPending(pass.buffer());
-            long now = net.minecraft.Util.getMillis();
+            double now = com.nishiyu.enderframelib.client.ClientFrameClock.now();
             if (!pass.screenSpaceText() && surface.lastPaint != NEVER && now - surface.lastPaint < WORLD_FRAME_MS) {
                 // ワールドの面を描き直してから間もない: 描かずに前のテクスチャを貼る（動くページの毎フレームの描き直しを間引く）
                 InGameProfiler.PROFILER.end(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_SKIPPED, InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_SKIPPED));
@@ -203,7 +203,7 @@ public final class MinecraftHostSurface {
         double fov = Math.toRadians(Math.max(30, mc.options.fov().get()));
         double screenPxPerUnit = mc.getWindow().getHeight() / (2.0 * distance * Math.tan(fov / 2.0));
         float needed = (float) (unitsPerPx * screenPxPerUnit);
-        long now = net.minecraft.Util.getMillis();
+        double now = com.nishiyu.enderframelib.client.ClientFrameClock.now();
         SurfaceDensity density = DENSITY.computeIfAbsent(new DensityKey(session, w, h), k -> {
             SurfaceDensity created = new SurfaceDensity(SurfaceDensity.levelFor(needed));
             EnderFrameLib.LOGGER.debug("[EnderFrameLib] surface '{}' {}x{} starts at density {}x (needed {})", session, w, h,
@@ -286,7 +286,7 @@ public final class MinecraftHostSurface {
         McDrawing.pass(false);
         McDrawing.hostContext();
         try {
-            view.render(snap, net.minecraft.Util.getMillis());
+            view.render(snap, com.nishiyu.enderframelib.client.ClientFrameClock.now());
         } finally {
             McDrawing.frameDone();
         }
@@ -298,7 +298,7 @@ public final class MinecraftHostSurface {
 
     /** セッション {@code session} の細かさ {@code dpr} の描画先（ビューの細かさならビューの描画器、違えば追加の出力）。 */
     private static Surface surfaceFor(SessionContext session, float dpr) {
-        long now = net.minecraft.Util.getMillis();
+        double now = com.nishiyu.enderframelib.client.ClientFrameClock.now();
         Key key = new Key(session.sessionId(), Math.round(dpr * 1000));
         Surface s = SURFACES.get(key);
         if (s != null && s.owner == session && (s.output == null || !s.output.isClosed())) {
@@ -370,12 +370,12 @@ public final class MinecraftHostSurface {
      * それでも {@link #HARD_MAX} を超えるときだけ、描いている面も古い順に閉じる。{@code keep}（今作った面）は閉じない。表は項目を 1 度だけ
      * 写して決め、引かない（使った順の表は引くと並びが変わり、回している途中なら {@code ConcurrentModificationException}。7H-7D）。
      */
-    static <K, V> java.util.List<K> evictions(Map<K, V> table, java.util.function.ToLongFunction<V> lastUsed, long now, K keep) {
+    static <K, V> java.util.List<K> evictions(Map<K, V> table, java.util.function.ToDoubleFunction<V> lastUsed, double now, K keep) {
         java.util.List<K> lruOrder = new java.util.ArrayList<>(table.size());
-        Map<K, Long> used = new java.util.HashMap<>();
+        Map<K, Double> used = new java.util.HashMap<>();
         for (Map.Entry<K, V> e : table.entrySet()) {
             lruOrder.add(e.getKey());
-            used.put(e.getKey(), lastUsed.applyAsLong(e.getValue()));
+            used.put(e.getKey(), lastUsed.applyAsDouble(e.getValue()));
         }
         java.util.List<K> out = new java.util.ArrayList<>();
         int size = lruOrder.size();

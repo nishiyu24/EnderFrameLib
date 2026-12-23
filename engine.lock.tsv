@@ -1,13 +1,13 @@
 # MOD の検査が使うエンジン（Bulix）の成果物。scripts/engine-repo.sh がこの一覧と大きさ・SHA-256 を照合して置き場所を作る
-# version	2.0.0-rc.9
-# commit	cb4ee9e0a75e22b43a24e1146a46fa91f5bd30cd
+# version	2.0.0-rc.10
+# commit	3df0525e1386b1a3ec4a1f59cc1576ab0f768f6d
 # 座標	ファイル	バイト	SHA-256
-io.github.bulixengine:bulix-core:2.0.0-rc.9	bulix-core-2.0.0-rc.9.jar	5196582	f7978b9ca50f77e64928d52f585786f7ca4def1f2f97f111ef9c109927899fe1
-io.github.bulixengine:bulix-core:2.0.0-rc.9	bulix-core-2.0.0-rc.9.pom	2041	4cb7bc579943cd934f1230de19ce56f9b958669d1d8be949f1363601e0fd47a1
-io.github.bulixengine:bulix-core:2.0.0-rc.9	bulix-core-2.0.0-rc.9.module	4374	9dafb4347e10f03a54e337ab95f96cc64942fb875c3064e24ad37b2df5d5726a
-io.github.bulixengine:bulix-gl:2.0.0-rc.9	bulix-gl-2.0.0-rc.9.jar	44241	0342ae1b430930cfd23ee68f2658d46f35b3a284cad2bbe691cde2012ab1a5e2
-io.github.bulixengine:bulix-gl:2.0.0-rc.9	bulix-gl-2.0.0-rc.9.pom	1738	a68c235b40848dcd5cf3ece13d5964761da0f7935678a18c0591a6239794417d
-io.github.bulixengine:bulix-gl:2.0.0-rc.9	bulix-gl-2.0.0-rc.9.module	3905	e10d9fc18073b3e0a30c9da2500a18ae5cb3c769a01fa6dd9790503392775d51
-io.github.bulixengine:bulix-lwjgl:2.0.0-rc.9	bulix-lwjgl-2.0.0-rc.9.jar	30848	57249fec22a54e08e2d75a76432c5f14b02e77cf0d4b14442cba5fc2d6b0b86d
-io.github.bulixengine:bulix-lwjgl:2.0.0-rc.9	bulix-lwjgl-2.0.0-rc.9.pom	2437	4779d5983ee1f209d9be7991764f30532d201bc359a9fa276e19b2edc4872603
-io.github.bulixengine:bulix-lwjgl:2.0.0-rc.9	bulix-lwjgl-2.0.0-rc.9.module	5188	80056132d33cc7583197a25f494ea01a8cf015704c57c53e7ff6d5f48bff7029
+io.github.bulixengine:bulix-core:2.0.0-rc.10	bulix-core-2.0.0-rc.10.jar	5256349	5b8e6e526e496a359437c4a86cff890f3595890cde4466a16d48b689dfff9400
+io.github.bulixengine:bulix-core:2.0.0-rc.10	bulix-core-2.0.0-rc.10.pom	2018	1a8e0515fefbcf3ff308fb1a6a27884acf0fbf86712628b815871f5aaea91857
+io.github.bulixengine:bulix-core:2.0.0-rc.10	bulix-core-2.0.0-rc.10.module	4230	edc6a248216078983ea7a3d189f95a96c9a6038bd674d88b628af283447f84ce
+io.github.bulixengine:bulix-gl:2.0.0-rc.10	bulix-gl-2.0.0-rc.10.jar	44242	c91757ff2f05f8dc815e11026c3986f831a771a99c8aac32bff8034edb30a030
+io.github.bulixengine:bulix-gl:2.0.0-rc.10	bulix-gl-2.0.0-rc.10.pom	1716	0a664b8544911aacfd28dee244db83d2644c9215b74aafc12d837dee31e49119
+io.github.bulixengine:bulix-gl:2.0.0-rc.10	bulix-gl-2.0.0-rc.10.module	3916	7b87d8935e79dfb79c3bc075f4fc8f1417a0329d916c5e71ab46ab1993b3df16
+io.github.bulixengine:bulix-lwjgl:2.0.0-rc.10	bulix-lwjgl-2.0.0-rc.10.jar	31084	0a6f69f194fb2c3704a29bd1aa76da4ffaf0555da209ef3130ad52aa087551e5
+io.github.bulixengine:bulix-lwjgl:2.0.0-rc.10	bulix-lwjgl-2.0.0-rc.10.pom	2416	e80dd9d098c8164cbbd0cf51778ed2f2c5a79c35cc4195e7a5018c41a59fca72
+io.github.bulixengine:bulix-lwjgl:2.0.0-rc.10	bulix-lwjgl-2.0.0-rc.10.module	5201	40f605fad3702783d8e11ac2b9f5371cf8f574a74abcdace4b34ca1f88b981c0

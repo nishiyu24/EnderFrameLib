@@ -13,7 +13,7 @@ public final class SessionTesting {
     }
 
     /** 時刻 {@code nowMs} の論理の 1 フレームを進める。 */
-    public static SessionFrame step(SessionContext session, long nowMs) {
+    public static SessionFrame step(SessionContext session, double nowMs) {
         session.requestTick(nowMs, null);
         return session.frame();
     }

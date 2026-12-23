@@ -81,7 +81,7 @@ public class ClientWebManager {
 
     /** 全てのセッションに次のフレームを頼む（画面が自分の状態を DOM へ写した直後にも呼ぶ）。 */
     public static void processRenderQueue() {
-        long now = net.minecraft.Util.getMillis(); // ビューの時刻はゲームの時刻（manualTime。M6f-7C）
+        double now = ClientFrameClock.now(); // ビューの時刻はゲームの時刻（manualTime。M6f-7C）
         Map<String, String> env = null; // テンプレート変数は Minecraft の状態なのでここ（Minecraft のスレッド）で写して渡す（M3f-9b）
         for (SessionContext session : SESSIONS.values()) {
             if (env == null && session.wantsEnv(now)) env = ClientLocalEnvProvider.captureCurrentEnv();

@@ -63,9 +63,9 @@ public final class SessionContext {
     private volatile Map<String, String> env = null;
     /** フレームの頼み（{@link #requestTick}）を列へ入れ済みか（1 つにまとめる）と、その時刻。 */
     private final AtomicBoolean tickQueued = new AtomicBoolean();
-    private volatile long tickAt;
+    private volatile double tickAt;
     /** ビューの時刻（最後にビューへ渡したゲームの時刻。ミリ秒）。 */
-    private volatile long nowMs;
+    private volatile double nowMs;
     /** ビューの細かさ（1 CSS px の画素数。最後に頼んだ値）。 */
     private volatile float dpr = 1f;
     /** ビューに最後に渡した細かさ（Minecraft のスレッドだけが読み書きする）。 */
@@ -91,7 +91,7 @@ public final class SessionContext {
                 b -> {
                     b.lifecycleListener(new DocumentHooks()); // 最初の文書（最初のスクリプトの前）から結ぶ（M6f-7G-4）
                     // 動画の音はセッションが最後に描かれた場所で OpenAL から鳴らす（M6f-7G-3。再生はエンジンの標準の <video>）
-                    b.audio(() -> new com.nishiyu.enderframelib.client.media.McAudioOutput(() -> audioPlace));
+                    b.audio(video -> new com.nishiyu.enderframelib.client.media.McAudioOutput(() -> audioPlace));
                     // Minecraft だけが描く中身（場面はこのセッションの WebSceneContext から引く。M6f-7F）
                     b.withoutDefaultExtension(com.nishiyu.enderframelib.content.McHostElements.class)
                             .extension(new com.nishiyu.enderframelib.content.McHostElements(new com.nishiyu.enderframelib.client.renderer.McContent(sessionId)));
@@ -209,7 +209,7 @@ public final class SessionContext {
     }
 
     /** ビューの時刻（最後にビューへ渡したゲームの時刻）。 */
-    public long nowMs() {
+    public double nowMs() {
         return nowMs;
     }
 
@@ -217,7 +217,7 @@ public final class SessionContext {
      * 次のフレームを論理の側に頼む（Minecraft の描画の合図ごと。溜まった頼みは 1 回の {@link #tick} にまとめる）。{@code timestampMs} は
      * ゲームの時刻（{@code requestAnimationFrame} とタイマーの時刻）。
      */
-    void requestTick(long timestampMs, Map<String, String> env) {
+    void requestTick(double timestampMs, Map<String, String> env) {
         applyPendingSize(); // 論理の仕事が頼んだ大きさ（フレームの始め。論理の外）
         tickAt = timestampMs;
         if (env != null) this.env = env;
@@ -228,7 +228,7 @@ public final class SessionContext {
      * Minecraft のスレッドが今テンプレート変数を写して渡すべきか（文書が変数を使っていないと分かっていれば写さない。写すのは 100 ms に
      * 1 回まで）。論理の側が書く欄を読むだけの見込みで、外れても次のフレームで直る。
      */
-    boolean wantsEnv(long nowMs) {
+    boolean wantsEnv(double nowMs) {
         return bindings.wantsEnv(nowMs);
     }
 
@@ -243,7 +243,7 @@ public final class SessionContext {
      */
     private void tick() {
         tickQueued.set(false);
-        long at = tickAt;
+        double at = tickAt;
         nowMs = at;
         inView(() -> {
             tickTemplateVariables();

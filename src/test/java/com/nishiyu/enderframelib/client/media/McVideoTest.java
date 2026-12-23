@@ -53,7 +53,7 @@ class McVideoTest {
         // MOD のビューと同じ組み立て（画像は MOD の口・動画だけをエンジンが再生）。復号の口が開けなければ何も描かない
         try (BulixEngine engine = BulixEngine.builder().videoDecoder(counting).build();
              View v = engine.createView().size(40, 40).videos(true).images(src -> null)
-                     .audio(() -> new McAudioOutput(() -> AudioPlace.NONE))
+                     .audio(video -> new McAudioOutput(() -> AudioPlace.NONE))
                      .html("<video src='https://media.test/clip.mp4' style='display:block;width:20px;height:20px'></video>").build()) {
             long end = System.nanoTime() + 10_000_000_000L;
             for (long t = 0; asked.get() == 0; t += 16) {

@@ -1,9 +1,11 @@
 package com.nishiyu.enderframelib.client;
 
 import io.github.bulixengine.host.HostInput;
+import io.github.bulixengine.host.KeyMods;
 import io.github.bulixengine.host.MouseButton;
 
 import java.util.Locale;
+import net.minecraft.client.gui.screens.Screen;
 
 /**
  * Minecraft（GLFW）のキーとボタンを、ビューの入力の名前（DOM の {@code key}・{@code code}。UI Events KeyboardEvent）へ写す
@@ -14,7 +16,21 @@ public final class GlfwKeys {
 
     /** GLFW のキー {@code key}（{@code scancode} は印字キーの名前を引くため）の押下・解放。 */
     public static HostInput.Key key(int key, int scancode, int mods, boolean down, boolean repeat) {
-        return new HostInput.Key(down, domKey(key, scancode, mods), domCode(key), mods & 0xF, repeat);
+        return HostInput.key(down, domKey(key, scancode, mods), domCode(key), mods & 0xF, repeat);
+    }
+
+    /** Minecraft が今押していると知っている修飾キー（{@link KeyMods} のビット。Minecraft のスレッドで読む。ゲームの外では 0）。 */
+    public static int heldModifiers() {
+        return (safe(Screen::hasControlDown) ? KeyMods.CONTROL : 0) | (safe(Screen::hasShiftDown) ? KeyMods.SHIFT : 0)
+                | (safe(Screen::hasAltDown) ? KeyMods.ALT : 0);
+    }
+
+    private static boolean safe(java.util.function.BooleanSupplier read) {
+        try {
+            return read.getAsBoolean();
+        } catch (Throwable headless) {
+            return false;
+        }
     }
 
     /** GLFW のボタンの番号（0 左・1 右・2 中）。ほかは null。 */

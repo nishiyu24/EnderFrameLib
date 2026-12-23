@@ -117,7 +117,7 @@ public class BlocksTestSiteTest {
         assertEquals(List.of("move 60", "pen 0"), script(s));
 
         click(s, p, "#run");
-        long now = s.nowMs();
+        double now = s.nowMs();
         for (int i = 0; i < 20; i++) SessionTesting.step(s, now += 50);
         assertEquals(1, SessionTesting.read(s, () -> s.dom().querySelectorAll("#stage .seg").getLength()), "実行すると線を 1 本引く");
     }

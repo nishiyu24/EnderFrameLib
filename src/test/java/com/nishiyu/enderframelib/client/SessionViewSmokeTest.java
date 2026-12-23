@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
 import io.github.bulixengine.host.ElementHandle;
+import io.github.bulixengine.host.KeyMods;
 import io.github.bulixengine.web.DOMRect;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -65,5 +66,31 @@ public class SessionViewSmokeTest {
         } finally {
             ClientScreenInteractionManager.removeClientEventCallback(cb);
         }
+    }
+
+    /** Minecraft が押していると知っている修飾キーが、クリックとホイールのイベントに載る（M6f-9。以前はいつも押していないことになった）。 */
+    @Test
+    void theHeldModifierKeysReachClicksAndTheWheel() {
+        SessionContext s = ClientWebManager.getOrCreateSession(ID);
+        s.loadLocalHtml("<body style='margin:0'><div id=b style='width:80px;height:30px'></div></body>", 200, 100);
+        s.requestTick(16, null);
+        List<String> log = new ArrayList<>();
+        SessionTesting.read(s, () -> {
+            for (String type : List.of("mousedown", "click", "wheel")) {
+                s.element("b").addEventListener(type, e -> {
+                    var m = (io.github.bulixengine.web.MouseEvent) e;
+                    log.add(type + (m.isCtrlKey() ? " ctrl" : "") + (m.isShiftKey() ? " shift" : ""));
+                });
+            }
+            return null;
+        });
+        s.input().modifiers = () -> KeyMods.CONTROL;
+        s.input().press(10, 10, 0);
+        s.input().release(10, 10, 0);
+        s.input().modifiers = () -> KeyMods.CONTROL | KeyMods.SHIFT;
+        s.input().wheel(10, 10, 0, 1);
+        s.input().modifiers = () -> 0;
+        s.input().press(10, 10, 0);
+        assertEquals(List.of("mousedown ctrl", "click ctrl", "wheel ctrl shift", "mousedown"), log);
     }
 }

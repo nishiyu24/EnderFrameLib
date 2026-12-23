@@ -310,7 +310,7 @@ public class WebHudRenderer {
     private static boolean renderTrackerBillboard(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, Camera camera, Minecraft mc, LivingEntity le, String screenKey, TrackerCache cache, TrackerTemplateConfig config) {
         com.nishiyu.enderframelib.client.TrackerBoard board = cache.board;
         if (board == null) return false;
-        board.step(net.minecraft.Util.getMillis());
+        board.step(com.nishiyu.enderframelib.client.ClientFrameClock.now());
         var size = board.size().orElse(null);
         if (size == null) return false; // 論理の側がまだ組んでいない
         float bw = (float) Math.ceil(size.getRight()), bh = (float) Math.ceil(size.getBottom());

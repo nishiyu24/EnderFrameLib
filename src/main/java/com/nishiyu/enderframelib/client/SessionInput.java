@@ -12,6 +12,7 @@ import io.github.bulixengine.host.HitResult;
 import io.github.bulixengine.host.HostInput;
 import io.github.bulixengine.host.InputResult;
 import io.github.bulixengine.host.MouseButton;
+import io.github.bulixengine.host.PointerState;
 import io.github.bulixengine.platform.window.Clipboard;
 import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DragFile;
@@ -25,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -56,6 +58,8 @@ public final class SessionInput {
     private final SessionContext session;
     private final SceneGestures scenes;
     private volatile Gui gui = Gui.NONE;
+    /** 今押している修飾キーの読み口（Minecraft のマウスの知らせは修飾キーを運ばない。試験は替える）。 */
+    IntSupplier modifiers = GlfwKeys::heldModifiers;
 
     SessionInput(SessionContext session) {
         this.session = session;
@@ -81,14 +85,19 @@ public final class SessionInput {
     // ホストの入力（Minecraft のスレッド）
     // ------------------------------------------------------------------
 
+    /** 今の修飾キーを添えたポインターの状態（Ctrl＋クリック・Shift＋クリック・Ctrl＋ホイールを文書へ届ける。M6f-9）。 */
+    private PointerState held() {
+        return PointerState.builder().modifiers(modifiers.getAsInt()).build();
+    }
+
     /** ポインターの移動（ビューの CSS px）。 */
     public void move(double x, double y) {
-        session.dispatch(HostInput.pointerMove(x, y), () -> InputResult.IGNORED);
+        session.dispatch(HostInput.pointerMove(x, y, held()), () -> InputResult.IGNORED);
     }
 
     /** ポインターが面を離れた。 */
     public void leave() {
-        session.dispatch(HostInput.pointerLeave(), () -> InputResult.IGNORED);
+        session.dispatch(HostInput.pointerLeave(held()), () -> InputResult.IGNORED);
     }
 
     /**
@@ -98,23 +107,23 @@ public final class SessionInput {
     public boolean press(double x, double y, int button) {
         MouseButton b = GlfwKeys.button(button);
         if (b == null) return false;
-        session.dispatch(HostInput.pointerMove(x, y), () -> InputResult.IGNORED);
-        return session.dispatch(HostInput.pointerButton(b, true), () -> fromFrame(x, y)).consumed();
+        session.dispatch(HostInput.pointerMove(x, y, held()), () -> InputResult.IGNORED);
+        return session.dispatch(HostInput.pointerButton(b, true, held()), () -> fromFrame(x, y)).consumed();
     }
 
     /** {@code (x, y)} で GLFW のボタン {@code button} を離す。 */
     public void release(double x, double y, int button) {
         MouseButton b = GlfwKeys.button(button);
         if (b == null) return;
-        session.dispatch(HostInput.pointerMove(x, y), () -> InputResult.IGNORED);
-        session.dispatch(HostInput.pointerButton(b, false), () -> InputResult.IGNORED);
+        session.dispatch(HostInput.pointerMove(x, y, held()), () -> InputResult.IGNORED);
+        session.dispatch(HostInput.pointerButton(b, false, held()), () -> InputResult.IGNORED);
     }
 
     /** ホイール（Minecraft の目盛り。上・左が正。ビューの口と同じ向き）。画面が使ったかを返す。 */
     public boolean wheel(double x, double y, double dx, double dy) {
         float step = com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig.scrollSensitivity / 30f; // 1 目盛りの量は利用者の設定
-        session.dispatch(HostInput.pointerMove(x, y), () -> InputResult.IGNORED);
-        return session.dispatch(HostInput.wheel(dx * step, dy * step), () -> fromFrame(x, y)).consumed();
+        session.dispatch(HostInput.pointerMove(x, y, held()), () -> InputResult.IGNORED);
+        return session.dispatch(HostInput.wheel(dx * step, dy * step, held()), () -> fromFrame(x, y)).consumed();
     }
 
     /** GLFW のキーの押下・解放。ビューが使ったか（論理の側が塞がっていれば、欄を編集中か）を返す。 */
@@ -139,22 +148,22 @@ public final class SessionInput {
         List<DragFile> files = new ArrayList<>();
         for (Path p : paths) files.add(DragFile.ofPath(p));
         DragData data = DragData.ofFiles(files);
-        session.dispatch(HostInput.pointerMove(x, y), () -> InputResult.IGNORED);
+        session.dispatch(HostInput.pointerMove(x, y, held()), () -> InputResult.IGNORED);
         session.dispatch(HostInput.dragEnter(x, y, 0, data), () -> InputResult.IGNORED);
         session.dispatch(HostInput.dragOver(x, y, 0, data), () -> InputResult.IGNORED);
         session.dispatch(HostInput.dragDrop(x, y, 0, data), () -> InputResult.IGNORED);
     }
 
     public void compositionStart() {
-        session.dispatch(new HostInput.CompositionStart(), () -> InputResult.IGNORED);
+        session.dispatch(HostInput.compositionStart(), () -> InputResult.IGNORED);
     }
 
     public void compositionUpdate(String data, int cursor) {
-        session.dispatch(new HostInput.CompositionUpdate(data, cursor), () -> InputResult.IGNORED);
+        session.dispatch(HostInput.compositionUpdate(data, cursor), () -> InputResult.IGNORED);
     }
 
     public void compositionEnd(String data) {
-        session.dispatch(new HostInput.CompositionEnd(data), () -> InputResult.IGNORED);
+        session.dispatch(HostInput.compositionEnd(data), () -> InputResult.IGNORED);
     }
 
     /** 描いたフレームで点 {@code (x, y)} の下の要素（無ければ空。論理の側を待たない）。 */

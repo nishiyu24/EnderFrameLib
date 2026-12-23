@@ -55,13 +55,13 @@ public final class TrackerBoard implements AutoCloseable {
                     Element first = w.getDocument().getBody() != null ? w.getDocument().getBody().getFirstElementChild() : null;
                     root = first != null ? view.elements().handle(first) : null;
                 });
-                view.stepLogic(net.minecraft.Util.getMillis());
+                view.stepLogic(ClientFrameClock.now());
             });
         });
     }
 
     /** 板の論理の 1 フレームを頼む（描画の合図ごと。動く中身・読み込み中の画像があるときだけ進める）。 */
-    public void step(long nowMs) {
+    public void step(double nowMs) {
         if (view.isClosed() || view.untilNextFrameMs() > 0) return;
         loop.post(() -> {
             if (!view.isClosed()) view.stepLogic(nowMs);

@@ -23,7 +23,7 @@ public final class SurfaceDensity {
 
     private float level;
     private float pending;
-    private long pendingSince;
+    private double pendingSince;
 
     /** @param initial 最初の倍率（{@link #levelFor} で選んだもの） */
     public SurfaceDensity(float initial) {
@@ -51,7 +51,7 @@ public final class SurfaceDensity {
      * @param needed 面の 1 px が画面の何画素か
      * @param nowMs  今の時刻（ミリ秒）
      */
-    public float update(float needed, long nowMs) {
+    public float update(float needed, double nowMs) {
         float target = levelFor(needed);
         if (target < level) {
             // 粗くするのは、余裕を見込んでも（必要量を DOWN_MARGIN で割っても）下の段階で足りるときだけ。

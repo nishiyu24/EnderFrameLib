@@ -26,7 +26,7 @@ public final class ServerSync {
     /** 最後に適用した dom_sync の要約（同じ木の再送を読み飛ばす）。 */
     private int domHash = 0;
     /** 最後に同期を頼んだゲームの時刻（まだ頼んでいなければ、どの時刻からも 2 秒より前）。 */
-    private long lastSyncRequestTime = Long.MIN_VALUE / 2;
+    private double lastSyncRequestTime = Double.NEGATIVE_INFINITY;
     /**
      * GUI など、クライアントが画面の大きさを自分で決めているセッションか。そうでない（ブロック・アイテム・ホログラムの
      * ように世界に貼る）セッションは、サーバーが読み込んだときの解像度を画面の大きさとして使う。
@@ -74,7 +74,7 @@ public final class ServerSync {
 
     /** 同期要求を送る間隔を空ける（2 秒）。送るべきなら true。 */
     public boolean shouldRequestSync() {
-        long now = session.nowMs();
+        double now = session.nowMs();
         if (now - lastSyncRequestTime > 2000) {
             lastSyncRequestTime = now;
             return true;

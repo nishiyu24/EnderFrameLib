@@ -32,7 +32,7 @@ final class SessionBindings implements DeclarationSink {
     private final List<ListBinding> lists = new ArrayList<>();
     private MutationObserver observer;
     /** テンプレート変数を最後に写した時刻（ゲームの時刻）と、文書が変数を使わないと分かったか（Minecraft のスレッドが読む見込み）。 */
-    private volatile long envLastUpdate;
+    private volatile double envLastUpdate = Double.NEGATIVE_INFINITY;
     private volatile boolean noVariables;
 
     private record DataBinding(Element target, String channel, String path, String attribute) {}
@@ -67,7 +67,7 @@ final class SessionBindings implements DeclarationSink {
         data.clear();
         lists.clear();
         variables.clear();
-        envLastUpdate = 0L;
+        envLastUpdate = Double.NEGATIVE_INFINITY;
         noVariables = false;
     }
 
@@ -84,12 +84,12 @@ final class SessionBindings implements DeclarationSink {
     // ---- テンプレート変数 ----
 
     /** Minecraft のスレッドが今テンプレート変数を写して渡すべきか（使わない文書には写さない。写すのは 100 ms に 1 回まで）。 */
-    boolean wantsEnv(long nowMs) {
+    boolean wantsEnv(double nowMs) {
         return !noVariables && nowMs - envLastUpdate >= ClientLocalEnvProvider.ENV_INTERVAL_MS;
     }
 
     /** テンプレート変数を値 {@code env} で書き直す（論理の側。前に写してから間が短ければ何もしない）。 */
-    void tickVariables(Map<String, String> env, long nowMs) {
+    void tickVariables(Map<String, String> env, double nowMs) {
         if (env == null || noVariables || nowMs - envLastUpdate < ClientLocalEnvProvider.ENV_INTERVAL_MS) return;
         envLastUpdate = nowMs;
         if (variables.apply(env)) session.view().requestFrame();

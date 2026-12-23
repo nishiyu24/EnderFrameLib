@@ -70,6 +70,6 @@ public class SessionAnimationFlowTest {
         stepAndRender(session, now += 500);
         stepAndRender(session, now += 16);
         assertEquals(300f, widthOf(session, "box"));
-        assertEquals(Long.MAX_VALUE, session.view().untilNextFrameMs(), "終了後は次のフレーム要求が残らない");
+        assertEquals(Double.POSITIVE_INFINITY, session.view().untilNextFrameMs(), "終了後は次のフレーム要求が残らない");
     }
 }
