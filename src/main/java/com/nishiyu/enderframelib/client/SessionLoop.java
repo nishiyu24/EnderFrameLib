@@ -32,6 +32,11 @@ final class SessionLoop {
         if (start) executor.execute(this::drain);
     }
 
+    /** まだ始まっていない仕事の数。 */
+    synchronized int pending() {
+        return queue.size();
+    }
+
     private void drain() {
         synchronized (this) {
             running = Thread.currentThread();
@@ -48,14 +53,23 @@ final class SessionLoop {
                 }
                 try {
                     next.run();
-                } catch (RuntimeException e) {
-                    com.nishiyu.enderframelib.EnderFrameLib.LOGGER.error("[EnderFrameLib] session logic task failed", e);
+                } catch (Throwable t) { // Error でも列は続ける（抜けると scheduled が立ったままになり、画面が固まって仕事だけが溜まる。EF1-2）
+                    report(t);
                 }
             }
         } finally {
             synchronized (this) {
                 running = null;
             }
+        }
+    }
+
+    /** 失敗を記録する（メモリ不足では記録そのものも失敗しうる。それでも列は止めない）。 */
+    private static void report(Throwable t) {
+        try {
+            com.nishiyu.enderframelib.EnderFrameLib.LOGGER.error("[EnderFrameLib] session logic task failed", t);
+        } catch (Throwable ignored) {
+            // 記録できない
         }
     }
 
@@ -66,7 +80,7 @@ final class SessionLoop {
 
     /**
      * 論理の側の答え: 列の上からならその場で、列が空いていれば呼び手のスレッドで列を片付けてから答え、塞がっていれば {@code fromFrame}
-     * （確定したフレームからの答え。待たない）。
+     * （確定したフレームからの答え。待たない）。{@code logic} が失敗したら、記録して {@code fromFrame} で答える。
      */
     <T> T answer(Supplier<T> logic, Supplier<T> fromFrame) {
         if (onLogicThread()) return logic.get();
@@ -75,10 +89,15 @@ final class SessionLoop {
             scheduled = true;
         }
         Object[] out = new Object[1];
+        boolean[] answered = new boolean[1];
         synchronized (this) {
-            queue.addFirst(() -> out[0] = logic.get());
+            queue.addFirst(() -> {
+                out[0] = logic.get();
+                answered[0] = true;
+            });
         }
         drain();
+        if (!answered[0]) return fromFrame.get();
         @SuppressWarnings("unchecked") T t = (T) out[0];
         return t;
     }

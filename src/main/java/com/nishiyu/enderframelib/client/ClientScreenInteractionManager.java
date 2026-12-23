@@ -166,10 +166,15 @@ public class ClientScreenInteractionManager {
         return itemRangeValidator != null ? itemRangeValidator.test(mc, stack) : defaultIsItemInRange(mc, stack);
     }
 
+    /** 品物の {@code CUSTOM_DATA}（写さない。読むだけで、書き換えない）。描画がフレームごとに読む（EF3-8）。 */
+    @SuppressWarnings("deprecation") // 読むだけなら写しは要らない
+    private static CompoundTag customData(ItemStack stack) {
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).getUnsafe();
+    }
+
     public static boolean defaultIsItemInRange(Minecraft mc, ItemStack stack) {
         if (mc.player == null || mc.level == null) return false;
-        CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        CompoundTag tag = customData.copyTag();
+        CompoundTag tag = customData(stack);
         if (!tag.contains("RouterPos")) return true;
 
         double maxDist = tag.getDouble("RouterRange");
@@ -186,7 +191,8 @@ public class ClientScreenInteractionManager {
 
     public static void ensureSynced(String sessionId) {
         SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
-        session.post(session::requestSyncIfEmpty); // 文書の有無は論理のスレッドで見る（M3f-9b）
+        if (session.hasDocument()) return; // 面を描くたびに呼ばれる。文書があれば論理の列に何も入れない（EF3-8）
+        session.post(session::requestSyncIfEmpty);
     }
 
     public static String getSessionIdFromItem(ItemStack stack) {
@@ -194,8 +200,7 @@ public class ClientScreenInteractionManager {
     }
 
     public static String defaultGetSessionIdFromItem(ItemStack stack) {
-        CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        CompoundTag tag = customData.copyTag();
+        CompoundTag tag = customData(stack);
         if (tag.contains("SessionId")) return tag.getString("SessionId");
         if (tag.contains("IPAddress")) {
             String ip = tag.getString("IPAddress");

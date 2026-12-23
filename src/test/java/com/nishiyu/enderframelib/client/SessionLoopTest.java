@@ -1,0 +1,64 @@
+package com.nishiyu.enderframelib.client;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/** 仕事が {@code Error} を投げても、セッションの論理の列は続く（EF1-2。以前は列が止まり、画面が固まったまま仕事だけが溜まった）。 */
+class SessionLoopTest {
+
+    private final List<String> ran = new ArrayList<>();
+    private final SessionLoop loop = new SessionLoop(Runnable::run);
+
+    @Test
+    @DisplayName("post: Error の後に入れた仕事も、同じ片付けの中の次の仕事も動く")
+    void postContinuesAfterAnError() {
+        assertDoesNotThrow(() -> loop.post(() -> {
+            loop.post(() -> ran.add("queued behind"));
+            throw new StackOverflowError("test");
+        }));
+        assertDoesNotThrow(() -> loop.post(() -> {
+            throw new OutOfMemoryError("test");
+        }));
+        loop.post(() -> ran.add("later"));
+        assertEquals(List.of("queued behind", "later"), ran);
+        assertFalse(loop.onLogicThread());
+    }
+
+    @Test
+    @DisplayName("文書のある面の同期の確かめは、論理の列に仕事を入れない（EF3-8）")
+    void syncedSurfacesPostNothing() {
+        String id = "loop_test:synced";
+        SessionContext session = ClientWebManager.getOrCreateSession(id);
+        try {
+            session.post(() -> session.loadLocalHtml("<p>x", 100, 100));
+            int[] waiting = new int[1];
+            session.post(() -> { // 列を片付けている途中なので、入れた仕事は待つ
+                for (int i = 0; i < 10; i++) ClientScreenInteractionManager.ensureSynced(id);
+                waiting[0] = session.pendingLogic();
+            });
+            assertEquals(0, waiting[0]);
+        } finally {
+            ClientWebManager.clearSession(id);
+        }
+    }
+
+    @Test
+    @DisplayName("answer: 論理の側が失敗したら確定したフレームから答え、列は続く")
+    void answerFallsBackAndContinues() {
+        assertEquals("frame", assertDoesNotThrow(() -> loop.<String>answer(() -> {
+            throw new StackOverflowError("test");
+        }, () -> "frame")));
+        assertEquals("frame", loop.<String>answer(() -> {
+            throw new IllegalStateException("test");
+        }, () -> "frame"));
+        assertEquals("logic", loop.answer(() -> "logic", () -> "frame"));
+        loop.post(() -> ran.add("later"));
+        assertEquals(List.of("later"), ran);
+    }
+}

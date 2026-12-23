@@ -142,6 +142,11 @@ public final class SessionContext {
         loop.post(() -> inView(task));
     }
 
+    /** まだ始まっていない論理の仕事の数。 */
+    int pendingLogic() {
+        return loop.pending();
+    }
+
     /** 論理の側で {@code task} を動かす: 論理の側の上からならそのまま、ほかのスレッドからなら入れて順に動かす。 */
     public void onLogic(Runnable task) {
         if (loop.onLogicThread()) task.run();
