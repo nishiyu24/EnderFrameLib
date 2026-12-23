@@ -426,28 +426,33 @@ public class WebHudRenderer {
 
 
     public static void handleBinaryTargetDataSync(Map<String, Object> data) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) return;
-        try {
-            JsonObject rootObj = mapToJson(data);
+        if (Minecraft.getInstance().player != null) applyTargetSync(data);
+    }
 
-            if (rootObj.has("tracker_data")) {
-                JsonObject trackerDataObj = rootObj.getAsJsonObject("tracker_data");
+    /** 今の照準の先のデータ（無ければ null）。 */
+    static JsonObject syncedTarget() {
+        return latestTargetData;
+    }
+
+    static int syncedTrackerCount() {
+        return serverSyncedTrackerData.size();
+    }
+
+    /** 照準と追跡の差分。届くのは変わった鍵だけ: 無い鍵は「変わっていない」、null は「無くなった」（EF2-10）。 */
+    static void applyTargetSync(Map<String, Object> data) {
+        try {
+            if (data.containsKey("tracker_data")) {
                 serverSyncedTrackerData.clear();
-                for (String entityIdStr : trackerDataObj.keySet()) {
-                    try {
-                        int entityId = Integer.parseInt(entityIdStr);
-                        serverSyncedTrackerData.put(entityId, trackerDataObj.getAsJsonObject(entityIdStr));
-                    } catch (NumberFormatException ignored) {}
+                if (toJsonElement(data.get("tracker_data")) instanceof JsonObject entities) {
+                    for (String entityIdStr : entities.keySet()) {
+                        try {
+                            serverSyncedTrackerData.put(Integer.parseInt(entityIdStr), entities.getAsJsonObject(entityIdStr));
+                        } catch (NumberFormatException ignored) {}
+                    }
                 }
             }
-
-            if (rootObj.has("target") && !rootObj.get("target").isJsonNull()) {
-                latestTargetData = rootObj.getAsJsonObject("target");
-            } else {
-                latestTargetData = null;
-            }
-        } catch (Exception e) {
+            if (data.containsKey("target")) latestTargetData = toJsonElement(data.get("target")) instanceof JsonObject target ? target : null;
+        } catch (RuntimeException e) {
             latestTargetData = null;
             serverSyncedTrackerData.clear();
         }
@@ -509,11 +514,6 @@ public class WebHudRenderer {
                 return null;
             }
         }
-    }
-
-    private static JsonObject mapToJson(Map<String, Object> map) {
-        JsonElement el = toJsonElement(map);
-        return el != null && el.isJsonObject() ? el.getAsJsonObject() : new JsonObject();
     }
 
     private static class TrackerCache {
