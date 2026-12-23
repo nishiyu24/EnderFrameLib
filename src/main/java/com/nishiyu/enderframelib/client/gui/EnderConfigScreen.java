@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
+import io.github.bulixengine.web.Element;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -20,6 +21,8 @@ public class EnderConfigScreen extends AbstractEnderScreen {
     private final String modId;
     private final EnderConfigManager.RegisteredConfig config;
     private String currentSearchFilter = "";
+    /** 下書き（{@link #state}）に設定の今の値を入れたか。入れるのは画面を開いたときの 1 度だけ。 */
+    private boolean draftFilled;
 
     public EnderConfigScreen(Screen parentScreen, String modId) {
         super(
@@ -56,8 +59,12 @@ public class EnderConfigScreen extends AbstractEnderScreen {
         if (this.config == null) {
             return "<html><body style=\"padding:24px;color:#f38ba8;\">No @EnderConfig registered for mod: " + modId + "</body></html>";
         }
-        for (EnderConfigManager.FieldSpec spec : this.config.fields) {
-            this.state.set(spec.key(), spec.getCurrentValueAsString());
+        // 頁を読み直しても（F5 ほか）下書きを今の設定で上書きしない（EF1-6）。欄へはこの後の状態の同期（data-model）が写す
+        if (!this.draftFilled) {
+            this.draftFilled = true;
+            for (EnderConfigManager.FieldSpec spec : this.config.fields) {
+                this.state.set(spec.key(), spec.getCurrentValueAsString());
+            }
         }
         if (this.config.configMeta != null && !this.config.configMeta.customTemplate().isEmpty()) {
             String customHtml = com.nishiyu.enderframelib.resource.McResourceText.read(this.config.configMeta.customTemplate());
@@ -82,10 +89,30 @@ public class EnderConfigScreen extends AbstractEnderScreen {
             String clean = newText != null ? newText : "";
             if (!Objects.equals(this.currentSearchFilter, clean)) {
                 this.currentSearchFilter = clean;
-                reloadWebUI(true);
-                focusWebInput("cfg_search", this.currentSearchFilter);
+                applySearchFilter();
             }
         }
+    }
+
+    /** 検索に合わない行と、合う行の無い区分を隠す。頁は読み直さない（入力中の値・フォーカス・日本語の変換を失わない）。 */
+    private void applySearchFilter() {
+        if (this.config == null) return;
+        String filter = this.currentSearchFilter;
+        onView(window -> this.config.getFieldsByCategory().forEach((category, specs) -> {
+            boolean any = false;
+            for (EnderConfigManager.FieldSpec spec : specs) {
+                boolean matches = EnderConfigManager.matchesFilter(spec, filter);
+                any |= matches;
+                show(window.getDocument().getElementById(EnderConfigManager.rowElementId(spec)), matches);
+            }
+            show(window.getDocument().getElementById(EnderConfigManager.categoryElementId(category)), any);
+        }));
+    }
+
+    private static void show(Element element, boolean visible) {
+        if (element == null) return; // 独自のテンプレートには無い
+        if (visible) element.removeAttribute("hidden");
+        else element.setAttribute("hidden", "");
     }
 
     private static String formatDefaultValue(EnderConfigManager.FieldSpec spec) {
@@ -100,9 +127,7 @@ public class EnderConfigScreen extends AbstractEnderScreen {
         if (this.config == null || fieldKey == null) return;
         for (EnderConfigManager.FieldSpec spec : this.config.fields) {
             if (spec.key().equals(fieldKey)) {
-                String defStr = formatDefaultValue(spec);
-                this.state.set(spec.key(), defStr);
-                setInputValue("field_" + spec.key(), defStr);
+                this.state.set(spec.key(), formatDefaultValue(spec));
                 break;
             }
         }
@@ -113,14 +138,14 @@ public class EnderConfigScreen extends AbstractEnderScreen {
         for (EnderConfigManager.FieldSpec spec : this.config.fields) {
             this.state.set(spec.key(), formatDefaultValue(spec));
         }
-        reloadWebUI(true);
     }
 
     private void saveAndClose() {
         if (this.config != null) {
             for (EnderConfigManager.FieldSpec spec : this.config.fields) {
                 String val = this.state.get(spec.key());
-                if (val != null && !val.isEmpty()) {
+                // 空にできるのは文字の項目だけ（数の欄の空は「まだ打っていない」なので今の値のまま）
+                if (!val.isEmpty() || spec.field().getType() == String.class) {
                     spec.setFromString(val);
                 }
             }

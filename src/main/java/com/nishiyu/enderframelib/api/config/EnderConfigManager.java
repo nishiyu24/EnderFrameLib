@@ -9,12 +9,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.Reader;
-import java.io.Writer;
+import java.io.IOException;
+import java.io.StringWriter;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -223,9 +226,9 @@ public class EnderConfigManager {
         synchronized (WRITE_LOCK) {
             RegisteredConfig reg = buildRegistration(modId, configClass, instance);
             CONFIGS.put(modId, reg);
-            // 以前は load() と save() がそれぞれ通知していたため、登録だけで 2 回発火していた
-            loadInternal(modId, false);
-            saveInternal(modId, false);
+            // 以前は load() と save() がそれぞれ通知していたため、登録だけで 2 回発火していた。
+            // 読めないファイルの写しも取れないときは書かない（利用者の設定を既定値で潰さない。EF1-4）
+            if (loadInternal(modId, false)) saveInternal(modId, false);
             reg.notifyListeners();
             return reg;
         }
@@ -299,40 +302,72 @@ public class EnderConfigManager {
         }
     }
 
-    private static void loadInternal(String modId, boolean notify) {
+    /**
+     * ファイルを読む。全体か一部の項目が読めないときは、次の保存で消える前に {@code <名前>.json.broken} へ写しを取る。
+     *
+     * @return この後ファイルを書き換えてよいか（写しが要るのに取れなかったときだけ false）
+     */
+    private static boolean loadInternal(String modId, boolean notify) {
         RegisteredConfig reg = CONFIGS.get(modId);
-        if (reg == null || !Files.exists(reg.filePath)) return;
+        if (reg == null || !Files.exists(reg.filePath)) return true;
 
+        JsonObject root;
         try (Reader reader = Files.newBufferedReader(reg.filePath, StandardCharsets.UTF_8)) {
-            JsonElement rootEl = JsonParser.parseReader(reader);
-            if (!rootEl.isJsonObject()) return;
-            JsonObject root = rootEl.getAsJsonObject();
-
-            for (FieldSpec spec : reg.fields) {
-                JsonElement valEl = null;
-                if (root.has(spec.category()) && root.get(spec.category()).isJsonObject()) {
-                    JsonObject catObj = root.getAsJsonObject(spec.category());
-                    if (catObj.has(spec.key())) {
-                        valEl = catObj.get(spec.key());
-                    }
-                } else if (root.has(spec.key())) {
-                    valEl = root.get(spec.key());
-                }
-
-                if (valEl != null && !valEl.isJsonNull()) {
-                    // 型が合わない値を黙って捨てると、設定ファイルを直接編集した利用者が
-                    // 「保存したのに反映されない」状態に気づけない
-                    if (!spec.setFromString(valEl.getAsString())) {
-                        LOGGER.warn(
-                                "設定 {} の値 \"{}\" を {} として解釈できなかったため、既定値 {} を使います ({})",
-                                spec.key(), valEl.getAsString(), spec.field().getType().getSimpleName(),
-                                spec.defaultValue(), reg.filePath.getFileName());
-                    }
-                }
-            }
-            if (notify) reg.notifyListeners();
+            root = JsonParser.parseReader(reader).getAsJsonObject(); // オブジェクトでなければ例外
         } catch (Exception e) {
             LOGGER.warn("Failed to load config for {}: {}", modId, e.getMessage());
+            return keepBroken(reg);
+        }
+        boolean allRead = true;
+        for (FieldSpec spec : reg.fields) {
+            JsonElement valEl = root.get(spec.category()) instanceof JsonObject category ? category.get(spec.key()) : root.get(spec.key());
+            if (valEl == null || valEl.isJsonNull()) continue;
+            // 型が合わない値を黙って捨てると、設定ファイルを直接編集した利用者が
+            // 「保存したのに反映されない」状態に気づけない。1 つの項目のために残りを捨てない
+            if (!valEl.isJsonPrimitive() || !spec.setFromString(valEl.getAsString())) {
+                allRead = false;
+                LOGGER.warn(
+                        "設定 {} の値 {} を {} として解釈できなかったため、今の値 {} のままにします ({})",
+                        spec.key(), valEl, spec.field().getType().getSimpleName(),
+                        spec.getCurrentValueAsString(), reg.filePath.getFileName());
+            }
+        }
+        boolean safe = allRead || keepBroken(reg);
+        if (notify) reg.notifyListeners();
+        return safe;
+    }
+
+    /** 読めなかった設定ファイルの写しを隣に残し、両方の場所を記録する。残せたら true。 */
+    private static boolean keepBroken(RegisteredConfig reg) {
+        Path copy = reg.filePath.resolveSibling(reg.filePath.getFileName() + ".broken");
+        try {
+            Files.copy(reg.filePath, copy, StandardCopyOption.REPLACE_EXISTING);
+            LOGGER.warn("Config {} could not be read completely; the original was kept as {}", reg.filePath.toAbsolutePath(), copy.toAbsolutePath());
+            return true;
+        } catch (IOException e) {
+            LOGGER.error("Config {} could not be read, and could not be copied to {}. It is left untouched: {}",
+                    reg.filePath.toAbsolutePath(), copy.toAbsolutePath(), e.toString());
+            return false;
+        }
+    }
+
+    /**
+     * 一時ファイルへ全部を書いてから置き換える（途中で落ちても、前のファイルか新しいファイルのどちらかが完全な形で残る）。
+     * JSON に無い数（NaN・無限大）は例外にする（書くと、次に読めない）。
+     */
+    private static void writeAtomically(Path file, JsonObject root) throws IOException {
+        StringWriter text = new StringWriter();
+        GSON.getAdapter(JsonElement.class).write(GSON.newJsonWriter(text), root);
+        Path temp = file.resolveSibling(file.getFileName() + ".tmp");
+        try {
+            Files.writeString(temp, text.toString(), StandardCharsets.UTF_8);
+            try {
+                Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temp);
         }
     }
 
@@ -369,9 +404,7 @@ public class EnderConfigManager {
                 root.add(entry.getKey(), catObj);
             }
 
-            try (Writer writer = Files.newBufferedWriter(reg.filePath, StandardCharsets.UTF_8)) {
-                GSON.toJson(root, writer);
-            }
+            writeAtomically(reg.filePath, root);
 
             if (notify) reg.notifyListeners();
         } catch (Exception e) {
@@ -394,7 +427,10 @@ public class EnderConfigManager {
     /**
      * Generates a semantic HTML5 document for a mod's configuration class.
      *
-     * @param searchFilter free-text filter; only matching entries are emitted
+     * <p>Every entry is emitted. Entries that do not match the filter carry the {@code hidden} attribute, so a
+     * later change of the filter only has to toggle it ({@link #matchesFilter}) and never rebuilds the form.</p>
+     *
+     * @param searchFilter free-text filter
      */
     public static String generateStandardHtml5Config(RegisteredConfig reg, String searchFilter) {
         String custom = resolveCustomTemplate(reg);
@@ -404,10 +440,9 @@ public class EnderConfigManager {
         appendHead(html, reg);
         appendHeader(html, reg, searchFilter);
 
-        html.append("<form id=\"cfg_form\" class=\"cfg-form\" onsubmit=\"save_config\" onreset=\"reset_all\">");
-        String filterLower = searchFilter != null ? searchFilter.trim().toLowerCase(Locale.ROOT) : "";
+        html.append("<form id=\"cfg_form\" class=\"cfg-form\" onsubmit=\"save_config\">");
         for (Map.Entry<String, List<FieldSpec>> catEntry : reg.getFieldsByCategory().entrySet()) {
-            appendCategory(html, catEntry.getKey(), catEntry.getValue(), filterLower);
+            appendCategory(html, catEntry.getKey(), catEntry.getValue(), searchFilter);
         }
         appendFooter(html);
         html.append("</form></body></html>");
@@ -451,35 +486,43 @@ public class EnderConfigManager {
         html.append("</header>");
     }
 
-    private static void appendCategory(StringBuilder html, String category, List<FieldSpec> specs, String filterLower) {
-        List<FieldSpec> matchedSpecs = new ArrayList<>();
-        for (FieldSpec spec : specs) {
-            if (matchesFilter(spec, category, filterLower)) matchedSpecs.add(spec);
-        }
-        if (matchedSpecs.isEmpty()) return;
-
-        String catId = "cat_" + category.replaceAll("[^a-zA-Z0-9_]", "_");
-        html.append("<details id=\"").append(catId).append("\" class=\"cfg-category\" open=\"true\">");
+    private static void appendCategory(StringBuilder html, String category, List<FieldSpec> specs, String searchFilter) {
+        boolean anyVisible = specs.stream().anyMatch(spec -> matchesFilter(spec, searchFilter));
+        html.append("<details id=\"").append(categoryElementId(category)).append("\" class=\"cfg-category\" open=\"true\"")
+                .append(anyVisible ? "" : " hidden=\"\"").append(">");
         html.append("<summary class=\"cfg-summary\">").append(escapeHtml(category)).append("</summary>");
-        for (FieldSpec spec : matchedSpecs) {
-            appendRow(html, spec);
+        for (FieldSpec spec : specs) {
+            appendRow(html, spec, matchesFilter(spec, searchFilter));
         }
         html.append("</details>");
     }
 
-    private static boolean matchesFilter(FieldSpec spec, String category, String filterLower) {
+    /** The id of the element that groups the entries of {@code category} in the generated form. */
+    public static String categoryElementId(String category) {
+        return "cat_" + category.replaceAll("[^a-zA-Z0-9_]", "_");
+    }
+
+    /** The id of the element that holds one entry (label, control, reset button) in the generated form. */
+    public static String rowElementId(FieldSpec spec) {
+        return "row_" + spec.key();
+    }
+
+    /** Whether an entry matches the free-text filter of the config screen (an empty filter matches everything). */
+    public static boolean matchesFilter(FieldSpec spec, String searchFilter) {
+        String filterLower = searchFilter != null ? searchFilter.trim().toLowerCase(Locale.ROOT) : "";
         if (filterLower.isEmpty()) return true;
         return spec.label().toLowerCase(Locale.ROOT).contains(filterLower)
                 || spec.key().toLowerCase(Locale.ROOT).contains(filterLower)
                 || spec.description().toLowerCase(Locale.ROOT).contains(filterLower)
-                || category.toLowerCase(Locale.ROOT).contains(filterLower);
+                || spec.category().toLowerCase(Locale.ROOT).contains(filterLower);
     }
 
-    private static void appendRow(StringBuilder html, FieldSpec spec) {
+    private static void appendRow(StringBuilder html, FieldSpec spec, boolean visible) {
         String inputId = "field_" + spec.key();
         String tooltipAttr = spec.description().isEmpty() ? "" : " title=\"" + escapeHtml(spec.description()) + "\"";
 
-        html.append("<div class=\"cfg-row\"").append(tooltipAttr).append(">");
+        html.append("<div id=\"").append(rowElementId(spec)).append("\" class=\"cfg-row\"").append(tooltipAttr)
+                .append(visible ? "" : " hidden=\"\"").append(">");
         html.append("<div class=\"cfg-label-col\">");
         html.append("<label class=\"cfg-label\" for=\"").append(inputId).append("\">")
                 .append(escapeHtml(spec.label()));
@@ -503,7 +546,7 @@ public class EnderConfigManager {
 
     private static void appendFooter(StringBuilder html) {
         html.append("<footer class=\"cfg-footer\">");
-        html.append("<button type=\"reset\" class=\"mc-btn\" onclick=\"reset_all\">Reset All</button>");
+        html.append("<button type=\"button\" class=\"mc-btn\" onclick=\"reset_all\">Reset All</button>");
         html.append("<button type=\"button\" class=\"mc-btn\" onclick=\"cancel_config\">Cancel</button>");
         html.append("<button type=\"submit\" class=\"mc-btn mc-btn-primary\" onclick=\"save_config\">Save &amp; Apply</button>");
         html.append("</footer>");

@@ -11,6 +11,7 @@ details.cfg-category { background-color: var(--bg-base, #1e1e2e); border: 1px so
 summary.cfg-summary { font-weight: bold; font-size: 1.05rem; color: var(--accent, #89b4fa); padding: 4px 0; cursor: pointer; display: block; }
 .cfg-row { display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: 8px 6px; border-top: 1px solid #313244; gap: 12px; }
 .cfg-row:hover { background-color: rgba(255, 255, 255, 0.04); border-radius: 4px; }
+.cfg-row[hidden], details.cfg-category[hidden] { display: none; }
 .cfg-label-col { display: flex; flex-direction: column; gap: 2px; width: 58%; }
 .cfg-label { font-weight: bold; color: var(--text-main, #cdd6f4); }
 .cfg-desc { font-size: 0.78rem; color: var(--text-sub, #a6adc8); }
