@@ -95,6 +95,7 @@ public final class SessionContext {
                     // Minecraft だけが描く中身（場面はこのセッションの WebSceneContext から引く。M6f-7F）
                     b.withoutDefaultExtension(com.nishiyu.enderframelib.content.McHostElements.class)
                             .extension(new com.nishiyu.enderframelib.content.McHostElements(new com.nishiyu.enderframelib.client.renderer.McContent(sessionId)));
+                    b.extension(io.github.bulixengine.host.OfficialExtensions.scene3d()); // 頁の <scene-3d>（エンジンの公式の 3D 拡張）
                     for (SessionExtensions p : SessionExtensions.provided()) b.extension(p.extension(sessionId)); // 開発の起動の試験用サイト
                 });
         input.viewCreated();
