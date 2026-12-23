@@ -146,13 +146,36 @@ public interface EnderFrameAPI {
     /**
      * Installs a check that decides whether a player may subscribe to a channel.
      * Checks are consulted in registration order and all of them must accept.
+     *
+     * <p>The check lasts for the whole game ({@link RegistrationScope#GAME}), across worlds. Register it once
+     * from mod setup.</p>
      */
-    void addSubscriptionCheck(SubscriptionCheck check);
+    default void addSubscriptionCheck(SubscriptionCheck check) {
+        addSubscriptionCheck(check, RegistrationScope.GAME);
+    }
+
+    /**
+     * Installs a subscription check for the given scope. Code that runs again for every server (a script, a
+     * server-started handler) must use {@link RegistrationScope#SERVER}, or its checks pile up.
+     */
+    void addSubscriptionCheck(SubscriptionCheck check, RegistrationScope scope);
+
+    /** Removes a check installed with {@link #addSubscriptionCheck}. */
+    void removeSubscriptionCheck(SubscriptionCheck check);
 
     // --------------------------------------------------------------- providers
 
-    /** Registers a host that owns sessions (a block entity, a script runtime, …). */
-    void registerProvider(WebSessionProvider provider);
+    /**
+     * Registers a host that owns sessions (a block entity, a script runtime, …). The registration lasts for the
+     * whole game ({@link RegistrationScope#GAME}), across worlds; the provider must not hold on to objects of one
+     * server.
+     */
+    default void registerProvider(WebSessionProvider provider) {
+        registerProvider(provider, RegistrationScope.GAME);
+    }
+
+    /** Registers a session host for the given scope. */
+    void registerProvider(WebSessionProvider provider, RegistrationScope scope);
 
     /** Unregisters a host registered with {@link #registerProvider(WebSessionProvider)}. */
     void unregisterProvider(WebSessionProvider provider);

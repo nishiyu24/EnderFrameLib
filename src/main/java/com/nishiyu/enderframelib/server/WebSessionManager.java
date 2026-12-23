@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.server;
 
 import com.nishiyu.enderframelib.network.ServerPacketSender;
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.api.RegistrationScope;
 import com.nishiyu.enderframelib.api.WebActionReceiver;
 import com.nishiyu.enderframelib.api.WebSessionProvider;
 import com.nishiyu.enderframelib.api.WebSessionHandle;
@@ -54,14 +55,9 @@ public class WebSessionManager {
 
     private static final Map<String, WebSession> STANDALONE_SESSIONS = new ConcurrentHashMap<>();
 
-    public static void registerProvider(WebSessionProvider provider) {
-        WebSessionProviders.add(provider);
-    }
-
-    /** 常駐のプロバイダを登録する（MOD の構築時に 1 回）。{@link #clearAll()} でも外れない。 */
-    @ApiStatus.Internal
-    public static void registerBuiltInProvider(WebSessionProvider provider) {
-        WebSessionProviders.addBuiltIn(provider);
+    /** プロバイダを登録する。{@link RegistrationScope#GAME} の登録は {@link #clearAll()} でも外れない。 */
+    public static void registerProvider(WebSessionProvider provider, RegistrationScope scope) {
+        WebSessionProviders.add(provider, scope);
     }
 
     public static void unregisterProvider(WebSessionProvider provider) {

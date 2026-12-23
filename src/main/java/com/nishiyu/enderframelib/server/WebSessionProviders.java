@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.server;
 
+import com.nishiyu.enderframelib.api.RegistrationScope;
 import com.nishiyu.enderframelib.api.WebSessionProvider;
 
 import java.util.Map;
@@ -10,14 +11,16 @@ import java.util.concurrent.CopyOnWriteArraySet;
 /**
  * セッションのプロバイダの登録簿（{@link WebSessionManager} から分けた。公開の入口は {@link WebSessionManager} の
  * {@code register*}・{@code unregister*}）。登録の種類は 3 つ: ほかの MOD の普通の登録・スクリプティングブリッジの接頭辞ごとの登録
- * （同じ接頭辞を登録し直すと古いものを外す）・MOD 自身の常駐の登録（制御棒のメニュー・サイトのセッション。状態を持たない窓口なので
- * サーバーを止めても外さず、後片付けの確認 {@link #countRemovable()} にも数えない）。
+ * （同じ接頭辞を登録し直すと古いものを外す）・MOD 自身の常駐の登録（制御棒のメニュー・サイトのセッション）。
+ * ゲームの間続く登録（{@link RegistrationScope#GAME}。常駐のものを含む）はサーバーを止めても外さず、後片付けの確認
+ * {@link #countRemovable()} にも数えない。
  */
 final class WebSessionProviders {
 
     private static final Set<WebSessionProvider> ALL = new CopyOnWriteArraySet<>();
     private static final Map<String, WebSessionProvider> BY_PREFIX = new ConcurrentHashMap<>();
-    private static final Set<WebSessionProvider> BUILT_IN = new CopyOnWriteArraySet<>();
+    /** サーバーを止めても残す登録。 */
+    private static final Set<WebSessionProvider> KEPT = new CopyOnWriteArraySet<>();
 
     private WebSessionProviders() {}
 
@@ -26,17 +29,15 @@ final class WebSessionProviders {
         return ALL;
     }
 
-    static void add(WebSessionProvider provider) {
-        if (provider != null) ALL.add(provider);
-    }
-
-    static void addBuiltIn(WebSessionProvider provider) {
+    static void add(WebSessionProvider provider, RegistrationScope scope) {
         if (provider == null) return;
-        BUILT_IN.add(provider);
+        if (scope == RegistrationScope.GAME) KEPT.add(provider);
+        else KEPT.remove(provider);
         ALL.add(provider);
     }
 
     static void remove(WebSessionProvider provider) {
+        KEPT.remove(provider);
         ALL.remove(provider);
     }
 
@@ -53,15 +54,14 @@ final class WebSessionProviders {
         if (old != null) ALL.remove(old);
     }
 
-    /** サーバーの停止: 常駐のもの以外を外す。 */
+    /** サーバーの停止: サーバーごとの登録（スクリプトの接頭辞の登録を含む）を外す。 */
     static void clearRemovable() {
         BY_PREFIX.clear();
-        ALL.clear();
-        ALL.addAll(BUILT_IN);
+        ALL.removeIf(p -> !KEPT.contains(p));
     }
 
-    /** 常駐のもの以外の登録の数（後片付けの確認）。 */
+    /** サーバーごとの登録の数（後片付けの確認）。 */
     static int countRemovable() {
-        return (int) ALL.stream().filter(p -> !BUILT_IN.contains(p)).count();
+        return (int) ALL.stream().filter(p -> !KEPT.contains(p)).count();
     }
 }

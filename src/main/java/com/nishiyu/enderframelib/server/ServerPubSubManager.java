@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.network.ServerPacketSender;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.network.PubSubUpdateS2CPacket;
+import com.nishiyu.enderframelib.api.RegistrationScope;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -52,14 +53,24 @@ public class ServerPubSubManager {
     /** 購読時に全状態を再生しないチャンネル。 */
     private static final Set<String> noReplayChannels = ConcurrentHashMap.newKeySet();
 
-    private static final List<EnderFrameAPI.SubscriptionCheck> ACCESS_CHECKS = new CopyOnWriteArrayList<>();
+    /** 購読の検査と、それが続く期間。 */
+    private record AccessCheck(EnderFrameAPI.SubscriptionCheck check, RegistrationScope scope) {}
+
+    private static final List<AccessCheck> ACCESS_CHECKS = new CopyOnWriteArrayList<>();
 
     /**
      * 購読の可否を決めるフックを登録する。
-     * 登録順に全て呼ばれ、1 つでも拒否したら購読は成立しない。
+     * 登録順に全て呼ばれ、1 つでも拒否したら購読は成立しない。同じものを登録し直すと、期間だけを替える。
      */
-    public static void addAccessCheck(EnderFrameAPI.SubscriptionCheck check) {
-        if (check != null) ACCESS_CHECKS.add(check);
+    public static void addAccessCheck(EnderFrameAPI.SubscriptionCheck check, RegistrationScope scope) {
+        if (check == null) return;
+        AccessCheck added = new AccessCheck(check, scope);
+        ACCESS_CHECKS.add(added); // 足してから古い方を外す（間に検査の無い時を作らない）
+        ACCESS_CHECKS.removeIf(c -> c.check() == check && c != added);
+    }
+
+    public static void removeAccessCheck(EnderFrameAPI.SubscriptionCheck check) {
+        ACCESS_CHECKS.removeIf(c -> c.check() == check);
     }
 
     public static void subscribe(ServerPlayer player, String channel) {
@@ -170,9 +181,9 @@ public class ServerPubSubManager {
             }
         }
 
-        for (EnderFrameAPI.SubscriptionCheck check : ACCESS_CHECKS) {
+        for (AccessCheck c : ACCESS_CHECKS) {
             try {
-                if (!check.allows(player, channel)) return false;
+                if (!c.check().allows(player, channel)) return false;
             } catch (Exception e) {
                 EnderFrameLib.LOGGER.warn("購読チェックが例外を投げたため購読を拒否しました: channel={}", channel, e);
                 return false;
@@ -228,13 +239,13 @@ public class ServerPubSubManager {
     // ライフサイクル
     // ==========================================
 
-    /** サーバー停止時に全ての static 状態を捨てる（I-6）。 */
+    /** サーバー停止時に、サーバーごとの static 状態を捨てる（I-6）。 */
     static void clearAll() {
         channelData.clear();
         subscribers.clear();
         channelLastPublish.clear();
         noReplayChannels.clear();
-        ACCESS_CHECKS.clear();
+        ACCESS_CHECKS.removeIf(c -> c.scope() == RegistrationScope.SERVER); // MOD の初期化の登録は残す（起動で 1 回しか動かない。EF1-5）
     }
 
     static int channelCount() {

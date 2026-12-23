@@ -111,7 +111,7 @@ server/ServerTargetSyncHandler.java#SUBSCRIPTIONS | SERVER_STATE | プレイヤ�
 server/ServerTargetSyncHandler.java#initialized | HOST_CONFIG | 1 度だけ初期化した
 server/WebSessionManager.java#STANDALONE_SESSIONS | SERVER_STATE | サーバーのセッションの登録簿
 server/WebSessionProviders.java#ALL | HOST_CONFIG | 登録したセッションの出どころ
-server/WebSessionProviders.java#BUILT_IN | HOST_CONFIG | 組み込みのセッションの出どころ
+server/WebSessionProviders.java#KEPT | HOST_CONFIG | 組み込みのセッションの出どころ
 server/WebSessionProviders.java#BY_PREFIX | HOST_CONFIG | 接頭辞で引くセッションの出どころ
 server/display/DisplayRodMenu.java#CONTEXTS | SERVER_STATE | プレイヤーごとのメニューの文脈
 server/display/FloatingScreens.java#store | SERVER_STATE | 浮かぶ面の保存先（ワールドを開いたときに結ぶ）

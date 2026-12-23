@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.server;
 
 import com.nishiyu.enderframelib.network.ServerPacketSender;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.RegistrationScope;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.WebSessionProvider;
 import com.nishiyu.enderframelib.api.WebSessionHandle;
@@ -182,13 +183,18 @@ final class EnderFrameAPIImpl implements EnderFrameAPI {
     }
 
     @Override
-    public void addSubscriptionCheck(SubscriptionCheck check) {
-        ServerPubSubManager.addAccessCheck(check);
+    public void addSubscriptionCheck(SubscriptionCheck check, RegistrationScope scope) {
+        ServerPubSubManager.addAccessCheck(check, Objects.requireNonNull(scope, "scope cannot be null"));
     }
 
     @Override
-    public void registerProvider(WebSessionProvider provider) {
-        WebSessionManager.registerProvider(provider);
+    public void removeSubscriptionCheck(SubscriptionCheck check) {
+        ServerPubSubManager.removeAccessCheck(check);
+    }
+
+    @Override
+    public void registerProvider(WebSessionProvider provider, RegistrationScope scope) {
+        WebSessionManager.registerProvider(provider, Objects.requireNonNull(scope, "scope cannot be null"));
     }
 
     @Override
