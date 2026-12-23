@@ -602,6 +602,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     public void removed() {
         // サーバー側からのコンテナクローズ（ブロック破壊など）でも onClose は通らずここに来る
         this.uiSupport.onScreenRemoved();
+        this.state.clearBindings(); // 店はセッションのもので、画面より長く残る
         super.removed();
     }
 }

@@ -125,6 +125,40 @@ public class HeadlessContainerScreenTest {
         }
     }
 
+    /** 以前は、コンテナ画面の {@code state} がセッションの店そのものなので、直後の文書の入れ替えで結びが消えた（EF2-2）。 */
+    @Test
+    @DisplayName("registerWebActions で結んだ値と見張りは、テンプレートの読み込みの後も届く")
+    void screenBindingsSurviveTheDocumentLoad() {
+        AtomicReference<String> status = new AtomicReference<>("IDLE");
+        AtomicReference<String> watched = new AtomicReference<>();
+        AbstractEnderContainerScreen<DummyMenu> screen = new AbstractEnderContainerScreen<>(
+                menu, inventory, Component.literal("Test"), TEMPLATE_ID, INSTANCE_ID) {
+            @Override
+            protected void registerWebActions() {
+                this.state.bind("status", status::get);
+                this.state.watch("progress", watched::set);
+            }
+        };
+        screen.reloadWebUI(true);
+        var session = ClientWebManager.getSession(INSTANCE_ID);
+        com.nishiyu.enderframelib.client.SessionTesting.step(session, 1000);
+        status.set("RUNNING");
+        screen.state.syncToDom();
+        com.nishiyu.enderframelib.client.SessionTesting.step(session);
+        assertEquals("RUNNING", com.nishiyu.enderframelib.client.SessionTesting.read(session, () -> session.element("machine-status").getTextContent()));
+        screen.state.set("progress", 5);
+        assertEquals("5", watched.get());
+
+        try {
+            screen.removed(); // 画面が外れたら、セッションが残っていても結びを残さない
+        } catch (NullPointerException ignored) {
+            // Minecraft の無い試験: 上位クラスの後始末
+        }
+        status.set("STOPPED");
+        screen.state.syncToDom();
+        assertEquals("RUNNING", screen.state.get("status"));
+    }
+
     @AfterEach
     void tearDown() {
         ClientScreenInteractionManager.setUiActionSender(null);
