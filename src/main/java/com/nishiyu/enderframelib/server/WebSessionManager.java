@@ -8,15 +8,20 @@ import com.nishiyu.enderframelib.api.WebSessionProvider;
 import com.nishiyu.enderframelib.api.WebSessionHandle;
 import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
 import com.nishiyu.enderframelib.network.WebSyncS2CPacket;
+import com.nishiyu.enderframelib.network.WireLimit;
+import com.nishiyu.enderframelib.network.WireSize;
+import com.nishiyu.enderframelib.network.WireTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -326,11 +331,33 @@ public class WebSessionManager {
         if (session == null) return;
         session.viewers().removeIf(ServerPlayer::hasDisconnected);
         if (!session.hasViewers()) return;
-        CompoundTag tag = null;
-        for (ServerPlayer player : session.viewers()) {
-            if (tag == null) tag = packDom(session);
-            ServerPacketSender.send(player, new WebSyncS2CPacket(session.getSessionId(), "dom_sync", tag));
+        deliver(session, session.viewers(), "dom_sync", packDom(session));
+    }
+
+    /**
+     * セッションの木か差分を {@code players} へ送る。1 パケットの上限（{@link WireLimit#TO_CLIENT}）を超えるものは、送ると受け手が
+     * 切断されるので送らず、記録して、見ようとした人へ短く伝える（どちらも同じ文書につき 1 度。EF1-3）。シングルプレイも同じ扱いにする
+     * （直列化を通らないので動いてしまい、マルチプレイに出すまで気づけない）。
+     *
+     * @return 上限に収まっていたら true
+     */
+    private static boolean deliver(WebSession session, Iterable<ServerPlayer> players, String action, CompoundTag tag) {
+        WireSize size = WireTags.measure(tag);
+        if (!size.fits(WireLimit.TO_CLIENT)) {
+            if (session.toldTooLarge().isEmpty()) {
+                EnderFrameLib.LOGGER.error("[EnderFrameLib] session '{}' is too large to send as {}: {}", session.getSessionId(), action,
+                        size.describe(WireLimit.TO_CLIENT));
+            }
+            for (ServerPlayer player : players) {
+                if (session.toldTooLarge().add(player.getUUID()) && player.connection != null) {
+                    player.sendSystemMessage(Component.translatable("enderframelib.message.page_too_large", session.getSessionId()));
+                }
+            }
+            return false;
         }
+        WebSyncS2CPacket packet = new WebSyncS2CPacket(session.getSessionId(), action, tag);
+        for (ServerPlayer player : players) ServerPacketSender.send(player, packet);
+        return true;
     }
 
     public static void broadcastMutations(String sessionId, java.util.List<com.nishiyu.enderframelib.network.DomMutationRecord> mutations) {
@@ -345,9 +372,7 @@ public class WebSessionManager {
         }
         CompoundTag payload = new CompoundTag();
         payload.put("Mutations", list);
-        for (ServerPlayer player : session.viewers()) {
-            ServerPacketSender.send(player, new WebSyncS2CPacket(sessionId, "dom_mutations", payload));
-        }
+        deliver(session, session.viewers(), "dom_mutations", payload);
     }
 
     public static void broadcastMutation(String sessionId, com.nishiyu.enderframelib.network.DomMutationRecord mutation) {
@@ -358,27 +383,29 @@ public class WebSessionManager {
     /**
      * クライアントの同期要求。
      * 閲覧者への登録は「そのセッションが存在し、かつ本人に見せて良い」と分かってから行う（I-7）。
+     *
+     * @return 文書が大きすぎて送れなかったときだけ false（{@link #deliver}）
      */
-    public static void forceSyncToPlayer(ServerPlayer player, String sessionId) {
+    public static boolean forceSyncToPlayer(ServerPlayer player, String sessionId) {
         if (!canAccess(player, sessionId, false)) {
             EnderFrameLib.LOGGER.debug("セッション同期要求を拒否しました: session={} player={}",
                     sessionId, player != null ? player.getGameProfile().getName() : "null");
-            return;
+            return true;
         }
 
         WebSession standalone = STANDALONE_SESSIONS.get(sessionId);
         if (standalone != null) {
             standalone.markAccessed();
             standalone.addViewer(player);
-            ServerPacketSender.send(player, new WebSyncS2CPacket(sessionId, "dom_sync", packDom(standalone)));
-            return;
+            return deliver(standalone, List.of(player), "dom_sync", packDom(standalone));
         }
 
         WebSession resolved = resolveFromProviders(player, sessionId);
         if (resolved != null) {
             resolved.addViewer(player);
-            ServerPacketSender.send(player, new WebSyncS2CPacket(sessionId, "dom_sync", packDom(resolved)));
+            return deliver(resolved, List.of(player), "dom_sync", packDom(resolved));
         }
+        return true;
     }
 
     /** プロバイダ経由の解決。プロバイダは信頼するが、本人への可視性だけは聞く。 */

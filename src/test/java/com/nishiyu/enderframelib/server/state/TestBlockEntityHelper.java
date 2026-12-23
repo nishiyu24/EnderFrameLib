@@ -32,6 +32,19 @@ public final class TestBlockEntityHelper {
         public DummyBlockEntity() {
             super(null, BlockPos.ZERO, null);
         }
+
+        /** 保存が要ると伝えられた回数（{@code setChanged}）。 */
+        private int changes;
+
+        @Override
+        public void setChanged() {
+            changes++;
+        }
+    }
+
+    /** {@link #createMockBlockEntity} の作ったものに {@code setChanged} が呼ばれた回数。 */
+    public static int changesOf(BlockEntity be) {
+        return ((DummyBlockEntity) be).changes;
     }
 
     public static BlockEntity createMockBlockEntity(BlockPos pos) {

@@ -1,8 +1,6 @@
 package com.nishiyu.enderframelib.network;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
-import io.netty.buffer.ByteBufInputStream;
-import io.netty.buffer.ByteBufOutputStream;
 import io.netty.handler.codec.DecoderException;
 import io.netty.handler.codec.EncoderException;
 import net.minecraft.nbt.ByteArrayTag;
@@ -15,8 +13,7 @@ import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.nbt.LongTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NumericTag;
 import net.minecraft.nbt.ShortTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
@@ -25,7 +22,6 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -130,18 +126,87 @@ public final class StateNbtConverter {
     }
 
     /**
-     * List を {@link ListTag} に変換します。
+     * 値の写し: 配列・一覧・表は中身まで写す（一覧と表の写しは書き換えられない）。ほかの値はそのまま返す。入れた後の書き換えが、送った値と
+     * 比べる「前の値」まで変えないようにする（EF6-4）。
+     */
+    public static @Nullable Object snapshot(@Nullable Object value) {
+        return switch (value) {
+            case byte[] a -> a.clone();
+            case int[] a -> a.clone();
+            case long[] a -> a.clone();
+            case List<?> list -> {
+                List<Object> copy = new ArrayList<>(list.size());
+                for (Object item : list) copy.add(snapshot(item));
+                yield Collections.unmodifiableList(copy);
+            }
+            case Map<?, ?> map -> {
+                Map<Object, Object> copy = new LinkedHashMap<>();
+                map.forEach((k, v) -> copy.put(k, snapshot(v)));
+                yield Collections.unmodifiableMap(copy);
+            }
+            case null, default -> value;
+        };
+    }
+
+    /**
+     * List を {@link ListTag} に変換します（{@code null} の要素は落とす）。
+     *
+     * <p>{@link ListTag} は 1 つの型の要素しか持てない。数だけが混ざった一覧は広い方の型（整数どうしは大きい方の整数、小数が混ざれば
+     * {@code double}）にそろえ、それ以外が混ざった一覧は、表でない要素を名前が空の 1 項目の表 {@code {"": 値}} に包む（Minecraft 1.21.5 からの
+     * 書き方と同じ）。{@link #fromTag} が包みを外す。</p>
      */
     @NotNull
     public static ListTag toListTag(@NotNull List<?> list) {
-        ListTag tag = new ListTag();
+        List<Tag> items = new ArrayList<>(list.size());
         for (Object item : list) {
             Tag t = toTag(item);
-            if (t != null) {
-                tag.add(t);
-            }
+            if (t != null) items.add(t);
+        }
+        byte type = commonType(items);
+        ListTag tag = new ListTag();
+        for (Tag t : items) {
+            tag.add(switch (type) {
+                case Tag.TAG_COMPOUND -> t instanceof CompoundTag c && !isWrapper(c) ? c : wrap(t);
+                default -> t.getId() == type ? t : widen((NumericTag) t, type);
+            });
         }
         return tag;
+    }
+
+    /** 一覧の要素をそろえる型（空なら {@link Tag#TAG_END}、数でないものが混ざれば {@link Tag#TAG_COMPOUND}）。 */
+    private static byte commonType(List<Tag> items) {
+        byte type = Tag.TAG_END;
+        for (Tag t : items) {
+            byte id = t.getId();
+            if (type == Tag.TAG_END || type == id) type = id;
+            else if (!isNumber(type) || !isNumber(id)) return Tag.TAG_COMPOUND;
+            else if (type >= Tag.TAG_FLOAT || id >= Tag.TAG_FLOAT) type = Tag.TAG_DOUBLE; // int と float は float では崩れる
+            else type = (byte) Math.max(type, id);
+        }
+        return type;
+    }
+
+    private static boolean isNumber(byte type) {
+        return type >= Tag.TAG_BYTE && type <= Tag.TAG_DOUBLE;
+    }
+
+    private static Tag widen(NumericTag t, byte type) {
+        return switch (type) {
+            case Tag.TAG_SHORT -> ShortTag.valueOf(t.getAsShort());
+            case Tag.TAG_INT -> IntTag.valueOf(t.getAsInt());
+            case Tag.TAG_LONG -> LongTag.valueOf(t.getAsLong());
+            default -> DoubleTag.valueOf(t.getAsDouble());
+        };
+    }
+
+    private static CompoundTag wrap(Tag t) {
+        CompoundTag wrapper = new CompoundTag();
+        wrapper.put("", t);
+        return wrapper;
+    }
+
+    private static boolean isWrapper(CompoundTag tag) {
+        return tag.size() == 1 && tag.contains("");
     }
 
     /**
@@ -180,7 +245,8 @@ public final class StateNbtConverter {
         } else if (tag instanceof ListTag listTag) {
             List<Object> list = new ArrayList<>(listTag.size());
             for (int i = 0; i < listTag.size(); i++) {
-                list.add(fromTag(listTag.get(i)));
+                Tag item = listTag.get(i);
+                list.add(fromTag(item instanceof CompoundTag c && isWrapper(c) ? c.get("") : item));
             }
             return list;
         }
@@ -209,9 +275,6 @@ public final class StateNbtConverter {
     /** キー名の最大長（文字数）。 */
     static final int MAX_KEY_LENGTH = 32767;
 
-    /** 1 パケットぶんの NBT の上限（{@code FriendlyByteBuf#readNbt} と同じ 2MiB）。 */
-    static final long NBT_QUOTA = 2097152L;
-
     /** {@code values} の全キー（{@link #REMOVED_KEY} を除く）を番号付きで書く。 */
     static void writeEntries(FriendlyByteBuf buf, KeyTable keys, CompoundTag values) {
         List<String> entryKeys = new ArrayList<>(values.size());
@@ -221,7 +284,7 @@ public final class StateNbtConverter {
         buf.writeVarInt(entryKeys.size());
         for (String key : entryKeys) {
             buf.writeVarInt(requireIndex(keys, key));
-            writeTag(buf, values.get(key));
+            WireTags.write(buf, values.get(key));
         }
     }
 
@@ -231,10 +294,10 @@ public final class StateNbtConverter {
      */
     static void readEntries(FriendlyByteBuf buf, KeyTable keys, CompoundTag out) {
         int count = readCount(buf);
-        NbtAccounter accounter = NbtAccounter.create(NBT_QUOTA);
+        WireTags.Reader tags = new WireTags.Reader(buf, WireLimit.TO_CLIENT);
         for (int i = 0; i < count; i++) {
             int index = buf.readVarInt();
-            Tag tag = readTag(buf, accounter);
+            Tag tag = tags.next();
             String name = keys.nameAt(index);
             if (name != null) out.put(name, tag);
         }
@@ -270,22 +333,6 @@ public final class StateNbtConverter {
             names.add(buf.readUtf(MAX_KEY_LENGTH));
         }
         return names;
-    }
-
-    private static void writeTag(FriendlyByteBuf buf, Tag tag) {
-        try {
-            NbtIo.writeAnyTag(tag, new ByteBufOutputStream(buf));
-        } catch (IOException e) {
-            throw new EncoderException("Headless State の値を書けませんでした", e);
-        }
-    }
-
-    private static Tag readTag(FriendlyByteBuf buf, NbtAccounter accounter) {
-        try {
-            return NbtIo.readAnyTag(new ByteBufInputStream(buf), accounter);
-        } catch (IOException e) {
-            throw new DecoderException("Headless State の値を読めませんでした", e);
-        }
     }
 
     /**

@@ -8,9 +8,9 @@
 
 # [Packet Bandwidth]
 # 典型的な機械 UI（Electric Crusher）での測定値（単位: バイト）
-initial_open_bytes=4548
-single_update_bytes=166
-updates_100_cumulative_bytes=16584
+initial_open_bytes=3229
+single_update_bytes=148
+updates_100_cumulative_bytes=14784
 
 # [Server Heap Memory & Retained DOM]
 # 100 個の機械セッションをサーバー上に常駐させた際の測定値

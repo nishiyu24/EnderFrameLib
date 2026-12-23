@@ -40,13 +40,13 @@ public record UiActionC2SPacket(
     );
 
     public UiActionC2SPacket(FriendlyByteBuf buf) {
-        this(buf.readUtf(256), buf.readUtf(64), buf.readNbt());
+        this(buf.readUtf(256), buf.readUtf(64), WireTags.read(buf, WireLimit.TO_SERVER) instanceof CompoundTag tag ? tag : new CompoundTag());
     }
 
     public void write(FriendlyByteBuf buf) {
         buf.writeUtf(instanceId != null ? instanceId : "", 256);
         buf.writeUtf(actionName != null ? actionName : "", 64);
-        buf.writeNbt(payload != null ? payload : new CompoundTag());
+        WireTags.write(buf, payload != null ? payload : new CompoundTag());
     }
 
     @Override

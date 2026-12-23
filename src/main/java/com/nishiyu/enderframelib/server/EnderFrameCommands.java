@@ -414,7 +414,7 @@ public class EnderFrameCommands {
         payload.putString("ResourceLocation", uiId.toString());
 
         for (ServerPlayer player : targets) {
-            if (html != null) WebSessionManager.forceSyncToPlayer(player, sessionId);
+            if (html != null && !WebSessionManager.forceSyncToPlayer(player, sessionId)) continue; // 大きすぎて送れない
             ServerPacketSender.send(player, new WebSyncS2CPacket(sessionId, "open_screen", payload));
         }
         source.sendSuccess(() -> Component.literal("Opened Web UI '" + uiId + "' for " + targets.size() + " player(s)."), false);
@@ -432,7 +432,7 @@ public class EnderFrameCommands {
         payload.putInt("Height", 0);
 
         for (ServerPlayer player : targets) {
-            WebSessionManager.forceSyncToPlayer(player, sessionId);
+            if (!WebSessionManager.forceSyncToPlayer(player, sessionId)) continue;
             ServerPacketSender.send(player, new WebSyncS2CPacket(sessionId, "open_screen", payload));
         }
         return targets.size();
@@ -458,7 +458,7 @@ public class EnderFrameCommands {
         payload.putString("ResourceLocation", uiId.toString());
 
         for (ServerPlayer player : targets) {
-            if (html != null) WebSessionManager.forceSyncToPlayer(player, sessionId);
+            if (html != null && !WebSessionManager.forceSyncToPlayer(player, sessionId)) continue; // 大きすぎて送れない
             ServerPacketSender.send(player, new WebSyncS2CPacket(sessionId, "set_hud", payload));
         }
         source.sendSuccess(() -> Component.literal("Set Web HUD '" + uiId + "' for " + targets.size() + " player(s)."), true);

@@ -6,5 +6,7 @@
   "item.enderframelib.display_rod.tip.air": "空中を右クリック: フローティング画面／手に持った空アイテム",
   "item.enderframelib.blank_item": "空アイテム",
   "item.enderframelib.blank_item.site": "サイト: %s",
-  "item.enderframelib.blank_item.empty": "サイト未設定。制御棒と一緒に持って空中を右クリック"
+  "item.enderframelib.blank_item.empty": "サイト未設定。制御棒と一緒に持って空中を右クリック",
+  "enderframelib.message.page_too_large": "画面「%s」は大きすぎるため表示できません（詳しくはサーバーのログ）",
+  "enderframelib.message.surface_failed": "表示できません"
 }

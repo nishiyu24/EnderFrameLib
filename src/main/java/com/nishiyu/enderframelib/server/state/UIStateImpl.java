@@ -8,9 +8,14 @@ import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import com.nishiyu.enderframelib.network.StateNbtConverter.KeyTable;
 import com.nishiyu.enderframelib.network.StateNbtConverter;
+import com.nishiyu.enderframelib.network.WireLimit;
+import com.nishiyu.enderframelib.network.WireSize;
+import com.nishiyu.enderframelib.network.WireTags;
+import com.nishiyu.enderframelib.EnderFrameLib;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -57,6 +62,8 @@ public class UIStateImpl implements UIState {
     private final Map<String, Object> values = new ConcurrentHashMap<>();
     private final Set<String> dirtyKeys = ConcurrentHashMap.newKeySet();
     private final Set<String> removedKeys = ConcurrentHashMap.newKeySet();
+    /** 書けない・大きすぎることを記録済みの鍵。 */
+    private final Set<String> reportedKeys = ConcurrentHashMap.newKeySet();
     private final Set<ServerPlayer> viewers = ConcurrentHashMap.newKeySet();
     private final Map<String, BiConsumer<ServerPlayer, CompoundTag>> actionHandlers = new ConcurrentHashMap<>();
 
@@ -151,8 +158,15 @@ public class UIStateImpl implements UIState {
         Objects.requireNonNull(key, "key cannot be null");
         if (closed.get()) return this;
 
-        Object previous = values.get(key);
-        if (Objects.deepEquals(previous, value)) {
+        // 配列・一覧・表は、呼び出し側が中身を書き換えて同じ参照を set し直すことがあるので、写しを持つ（EF6-4）
+        Object copy;
+        try {
+            copy = StateNbtConverter.snapshot(value);
+        } catch (RuntimeException | StackOverflowError e) {
+            reportOnce(key, "cannot be copied; the value is ignored", e);
+            return this;
+        }
+        if (Objects.deepEquals(values.get(key), copy)) {
             // 値が変わっていない場合は dirty にしない
             return this;
         }
@@ -161,9 +175,7 @@ public class UIStateImpl implements UIState {
             values.remove(key);
             removedKeys.add(key);
         } else {
-            // 配列は呼び出し側が中身を書き換えて同じ参照を set し直すことがあるので、複製して持つ
-            values.put(key, value instanceof byte[] a ? a.clone() : value instanceof int[] a ? a.clone()
-                    : value instanceof long[] a ? a.clone() : value);
+            values.put(key, copy);
             removedKeys.remove(key);
         }
         dirtyKeys.add(key);
@@ -275,7 +287,42 @@ public class UIStateImpl implements UIState {
 
     @Override
     public @NotNull CompoundTag toCompoundTag() {
-        return StateNbtConverter.toCompoundTag(values);
+        return encode(values.keySet(), null);
+    }
+
+    /**
+     * 鍵 {@code keys} の今の値を NBT にする。書けない値（利用者の一覧が例外を投げる・自分を含む）と、{@code limit}（送るときの 1 パケットの
+     * 上限。保存では null）に収まらない値は、鍵ごとに 1 度だけ記録して飛ばす。1 つの値のためにサーバーの tick・保存・接続を失わない。
+     */
+    private CompoundTag encode(Iterable<String> keys, @Nullable WireLimit limit) {
+        CompoundTag out = new CompoundTag();
+        WireSize total = WireTags.measure(out);
+        for (String key : keys) {
+            Object value = values.get(key);
+            if (value == null) continue;
+            try {
+                Tag tag = StateNbtConverter.toTag(value);
+                if (limit != null) {
+                    WireSize next = total.plus(WireTags.measure(tag));
+                    if (!next.fits(limit)) {
+                        reportOnce(key, "is too large to send (" + next.describe(limit) + ")", null);
+                        continue;
+                    }
+                    total = next;
+                }
+                out.put(key, tag);
+            } catch (RuntimeException | StackOverflowError e) {
+                reportOnce(key, "cannot be written", e);
+            }
+        }
+        return out;
+    }
+
+    /** 状態の失敗を、鍵ごとに 1 度だけ記録する（tick ごとに起きるので、毎回は出さない）。 */
+    void reportOnce(String key, String what, @Nullable Throwable error) {
+        if (reportedKeys.add(key)) {
+            EnderFrameLib.LOGGER.error("[EnderFrameLib] UI state '{}': key '{}' {} (reported once)", instanceId, key, what, error);
+        }
     }
 
     @Override
@@ -307,7 +354,7 @@ public class UIStateImpl implements UIState {
         synchronized (this) {
             boolean firstViewer = viewers.isEmpty();
             viewers.add(player);
-            CompoundTag snapshot = toCompoundTag();
+            CompoundTag snapshot = encode(values.keySet(), WireLimit.TO_CLIENT);
             for (String key : snapshot.getAllKeys()) {
                 keyTable = keyTable.with(key);
             }
@@ -359,6 +406,9 @@ public class UIStateImpl implements UIState {
             return;
         }
 
+        // 保存が要ることは tick に 1 度だけ伝える（set のたびに setChanged しない）。誰も見ていなくても値は変わっている（EF1-8）
+        markOwnerChanged();
+
         if (viewers.isEmpty()) {
             // 閲覧者がいなくても dirty はリセットしてメモリ肥大化を防止
             dirtyKeys.clear();
@@ -368,17 +418,8 @@ public class UIStateImpl implements UIState {
             return;
         }
 
-        // 保存が要ることは tick に 1 度だけ伝える（set のたびに setChanged しない）
-        markOwnerChanged();
-
-        CompoundTag deltas = new CompoundTag();
-        for (String key : dirtyKeys) {
-            keyTable = keyTable.with(key);
-            Object val = values.get(key);
-            if (val != null) {
-                StateNbtConverter.putValue(deltas, key, val);
-            }
-        }
+        for (String key : dirtyKeys) keyTable = keyTable.with(key);
+        CompoundTag deltas = encode(dirtyKeys, WireLimit.TO_CLIENT);
         if (!removedKeys.isEmpty()) {
             ListTag removedList = new ListTag();
             for (String rem : removedKeys) {

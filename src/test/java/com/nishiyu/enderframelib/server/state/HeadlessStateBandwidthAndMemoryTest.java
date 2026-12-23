@@ -46,9 +46,9 @@ public class HeadlessStateBandwidthAndMemoryTest {
         return Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
     }
 
-    private static final int DUAL_DOM_INITIAL_OPEN_BYTES = 4548;
-    private static final int DUAL_DOM_SINGLE_UPDATE_BYTES = 166;
-    private static final int DUAL_DOM_100_UPDATES_BYTES = 16584;
+    private static final int DUAL_DOM_INITIAL_OPEN_BYTES = 3229;
+    private static final int DUAL_DOM_SINGLE_UPDATE_BYTES = 148;
+    private static final int DUAL_DOM_100_UPDATES_BYTES = 14784;
     private static final int DUAL_DOM_100_SESSIONS_NODES = 3000;
 
     @BeforeEach

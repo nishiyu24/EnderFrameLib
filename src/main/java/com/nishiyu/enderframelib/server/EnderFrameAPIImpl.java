@@ -122,7 +122,7 @@ final class EnderFrameAPIImpl implements EnderFrameAPI {
         session.loadHtml(ui.html());
 
         // DOMが同期されるので、open_screenパケットにはHTMLを含めず通信量を削減
-        WebSessionManager.forceSyncToPlayer(player, sid);
+        if (!WebSessionManager.forceSyncToPlayer(player, sid)) return; // 大きすぎて送れない。空の画面を開かない
 
         CompoundTag tag = new CompoundTag();
         tag.putString("Title", sid);
@@ -143,11 +143,10 @@ final class EnderFrameAPIImpl implements EnderFrameAPI {
         WebSession session = WebSessionManager.getOrCreateStandaloneSession(sid, w, h);
         if (perPlayer) WebSessionManager.setSessionOwner(sid, player);
         session.loadHtml(ui.html());
-        WebSessionManager.forceSyncToPlayer(player, sid);
+        if (!WebSessionManager.forceSyncToPlayer(player, sid)) return;
 
-        CompoundTag tag = new CompoundTag();
-        tag.putString("Html", ui.html());
-        ServerPacketSender.send(player, new WebSyncS2CPacket(sid, "set_hud", tag));
+        // 文書は直前の同期で届いている（以前は同じ HTML をここにも入れ、長い HTML では切断になった。EF1-3）
+        ServerPacketSender.send(player, new WebSyncS2CPacket(sid, "set_hud", new CompoundTag()));
     }
 
     @Override

@@ -18,13 +18,13 @@ public record WebActionC2SPacket(String sessionId, String action, CompoundTag pa
     );
 
     public WebActionC2SPacket(FriendlyByteBuf buf) {
-        this(buf.readUtf(256), buf.readUtf(64), buf.readNbt());
+        this(buf.readUtf(256), buf.readUtf(64), WireTags.read(buf, WireLimit.TO_SERVER) instanceof CompoundTag tag ? tag : new CompoundTag());
     }
 
     public void write(FriendlyByteBuf buf) {
         buf.writeUtf(sessionId, 256);
         buf.writeUtf(action, 64);
-        buf.writeNbt(payload != null ? payload : new CompoundTag());
+        WireTags.write(buf, payload != null ? payload : new CompoundTag());
     }
 
     @Override

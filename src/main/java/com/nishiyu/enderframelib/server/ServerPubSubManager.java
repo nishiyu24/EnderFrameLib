@@ -1,11 +1,12 @@
 package com.nishiyu.enderframelib.server;
 
+import com.nishiyu.enderframelib.network.StateNbtConverter;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
-import com.nishiyu.enderframelib.network.PubSubUpdateS2CPacket;
 import com.nishiyu.enderframelib.api.RegistrationScope;
+import com.nishiyu.enderframelib.network.PubSubUpdateS2CPacket;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -121,7 +122,7 @@ public class ServerPubSubManager {
 
         for (Map.Entry<String, Object> entry : newData.entrySet()) {
             String key = entry.getKey();
-            Object newVal = entry.getValue();
+            Object newVal = StateNbtConverter.snapshot(entry.getValue()); // 送った後の書き換えで「前の値」が変わらないように（EF6-4）
             if (!current.containsKey(key) && current.size() >= MAX_ENTRIES_PER_CHANNEL) {
                 EnderFrameLib.LOGGER.debug("チャンネル {} のエントリ上限 {} を超えたキーを無視しました: {}",
                         channel, MAX_ENTRIES_PER_CHANNEL, key);

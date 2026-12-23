@@ -27,13 +27,13 @@ public record WebSyncS2CPacket(String sessionId, String action, CompoundTag data
     );
 
     public WebSyncS2CPacket(FriendlyByteBuf buf) {
-        this(buf.readUtf(), buf.readUtf(), buf.readNbt());
+        this(buf.readUtf(), buf.readUtf(), WireTags.read(buf, WireLimit.TO_CLIENT) instanceof CompoundTag tag ? tag : new CompoundTag());
     }
 
     public void write(FriendlyByteBuf buf) {
         buf.writeUtf(sessionId);
         buf.writeUtf(action);
-        buf.writeNbt(data != null ? data : new CompoundTag());
+        WireTags.write(buf, data != null ? data : new CompoundTag());
     }
 
     @Override

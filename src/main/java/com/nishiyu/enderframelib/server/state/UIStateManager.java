@@ -122,11 +122,12 @@ public final class UIStateManager {
      */
     public static void tickAll() {
         for (UIStateImpl state : STATES.values()) {
-            if (state.isOwnerGone()) {
-                state.close();
-                continue;
+            try {
+                if (state.isOwnerGone()) state.close();
+                else state.flush();
+            } catch (RuntimeException | StackOverflowError e) { // 1 つの状態の失敗で、残りの状態とサーバーの tick を止めない（EF1-1）
+                state.reportOnce("*", "failed to flush", e);
             }
-            state.flush();
         }
     }
 

@@ -126,9 +126,11 @@ public class PacketBandwidthTest {
         // 2026-12-18（M6g-1）: 4451 → 4807。パーサが要素の先頭の空白だけの文字を捨てなくなった（WHATWG HTML §13.2.6.4.7。pre の空白の行が高さを持つ）
         // 2026-12-21（M6f-7E）: 4807 → 3650。木を公開の DOM で直列化し、節の番号（nid・nstatic）を運ばなくなった（要素は id で指す）。
         // 属性は順を保つ名前と値の並び
-        assertEquals(3650, result.initialOpenBytes(), "初回オープンのパケットサイズがベースラインと一致すること");
-        assertEquals(166, result.singleMutationBytes(), "単一更新のパケットサイズがベースラインと一致すること");
-        assertEquals(16584, result.total100UpdatesBytes(), "100 回更新の総パケットバイト数がベースラインと一致すること");
+        // 2026-12-23（EF1-3）: 3650 → 3229、166 → 148、16584 → 14784。NBT を MOD の書き方（WireTags）で書く。文字列の長さ・表と一覧の件数が
+        // 固定の 2・4 バイトから VarInt になり、表の終わりの印が要らなくなった
+        assertEquals(3229, result.initialOpenBytes(), "初回オープンのパケットサイズがベースラインと一致すること");
+        assertEquals(148, result.singleMutationBytes(), "単一更新のパケットサイズがベースラインと一致すること");
+        assertEquals(14784, result.total100UpdatesBytes(), "100 回更新の総パケットバイト数がベースラインと一致すること");
 
         // ベースライン結果のレポート出力
         Path outReport = Path.of("build/reports/packet-bandwidth-baseline.txt");

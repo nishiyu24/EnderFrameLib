@@ -49,6 +49,10 @@ public interface UIState extends AutoCloseable {
      * {@link java.util.List}s are sent as their NBT counterparts; any other object is
      * sent as its {@code toString()}.</p>
      *
+     * <p>Arrays, maps and lists are copied, nested ones included. Changing the original afterwards has no
+     * effect until it is set again. The copies returned by {@link #get(String)} cannot be modified: build a
+     * new collection and set that.</p>
+     *
      * @param key   the key (not null)
      * @param value the new value, or {@code null} to remove the key
      * @return this state, for chaining

@@ -64,6 +64,8 @@ public class WebSession implements WebSessionHandle {
      * 所有者が居るセッションは、その本人以外が同期要求もアクション送出もできない（I-2）。
      */
     private volatile UUID owner = null;
+    /** 今の文書が大きすぎて送れないことを伝えたプレイヤー（文書を読み込み直したら忘れる）。 */
+    private final Set<UUID> toldTooLarge = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public WebSession(String sessionId) {
         this(sessionId, WebSessionManager::broadcastDom);
@@ -109,7 +111,12 @@ public class WebSession implements WebSessionHandle {
         requestReRender();
     }
 
-    private static Document parse(String html) {
+    Set<UUID> toldTooLarge() {
+        return toldTooLarge;
+    }
+
+    private Document parse(String html) {
+        toldTooLarge.clear();
         return McHostElements.documentParser().parseFromString(html != null ? html : "", "text/html");
     }
 
