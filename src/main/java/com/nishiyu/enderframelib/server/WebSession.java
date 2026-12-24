@@ -64,6 +64,8 @@ public class WebSession implements WebSessionHandle {
      * 所有者が居るセッションは、その本人以外が同期要求もアクション送出もできない（I-2）。
      */
     private volatile UUID owner = null;
+    /** サーバーがこのセッションを開いた・見せたプレイヤー。ワールドの画面から離れていても使える（EF2-7）。 */
+    private final Set<UUID> invited = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** 今の文書が大きすぎて送れないことを伝えたプレイヤー（文書を読み込み直したら忘れる）。 */
     private final Set<UUID> toldTooLarge = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -260,6 +262,18 @@ public class WebSession implements WebSessionHandle {
 
     public void setOwner(@Nullable ServerPlayer owner) {
         this.owner = owner != null ? owner.getUUID() : null;
+    }
+
+    void invite(ServerPlayer player) {
+        invited.add(player.getUUID());
+    }
+
+    void revokeInvitation(ServerPlayer player) {
+        invited.remove(player.getUUID());
+    }
+
+    boolean isInvited(ServerPlayer player) {
+        return invited.contains(player.getUUID());
     }
 
     public boolean isOwnedBy(@Nullable ServerPlayer player) {

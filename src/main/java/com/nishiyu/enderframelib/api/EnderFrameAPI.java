@@ -21,9 +21,10 @@ import java.util.Map;
  * <p>Sessions opened through {@link #open} and {@link #hud} without a session id are
  * <em>owned</em> by the player they were opened for: no other player can request
  * a sync of them or dispatch actions into them. Sessions created with
- * {@link #getOrCreateSession} have no owner and are reachable by anyone who can
- * legitimately see them (a world screen, or a session a registered
- * {@link WebSessionProvider} vouches for).</p>
+ * {@link #getOrCreateSession} have no owner. While a world screen shows such a session, only
+ * players near that screen, and players the server opened or showed the session to, can view it
+ * and dispatch actions into it. A session a {@link WebSessionProvider} resolves is guarded by
+ * that provider.</p>
  */
 @ApiStatus.AvailableSince("1.0")
 public interface EnderFrameAPI {
@@ -121,16 +122,19 @@ public interface EnderFrameAPI {
     void hideSurface(@NotNull ServerPlayer player, @NotNull Ui.Template ui);
 
     /**
-     * Discards the state of a block entity's template screen: viewers are told to drop their session and the
-     * values are forgotten. The next {@code stateOf} starts empty.
+     * Discards the screen of a block entity that is going away. For a template screen, viewers are told to drop
+     * their session and the values are forgotten; the next {@code stateOf} starts empty. A server-held session
+     * ({@link WebScreenBlockEntity#getSessionId()}) is no longer tied to this block; close it with {@link #closeSession}.
      */
     void discardSurface(@NotNull BlockEntity be);
 
     /**
-     * Shows the template screen of a {@link WebScreenBlockEntity} (one whose
-     * {@link WebScreenBlockEntity#getTemplateId()} is not {@code null}) to every player tracking its
-     * chunk. Players who start tracking the chunk later see it without another call, so you only need
-     * this when the screen's shape changes. Does nothing for other block entities.
+     * Tells the library that the shape or the session id of a {@link WebScreenBlockEntity} changed. A template
+     * screen (one whose {@link WebScreenBlockEntity#getTemplateId()} is not {@code null}) is shown again to every
+     * player tracking its chunk; for a server-held session, the library learns which screen shows it, which decides
+     * who may view and use it and which block entity receives its actions. Screens are also read each time their
+     * chunk is sent to a player, so you only need this for later changes ({@code EnderScreenBlockEntity} calls it
+     * itself). Does nothing for other block entities.
      */
     void refreshSurface(@NotNull BlockEntity be);
 

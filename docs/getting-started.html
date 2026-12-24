@@ -62,6 +62,7 @@ EnderFrameAPI.get().open(player, Ui.html(&quot;&quot;&quot;
 <pre><code class="language-java">// onclick=&quot;server:&lt;name&gt;[:&lt;value&gt;]&quot; arrives here on the menu or block entity
 // (a WebActionReceiver) that owns the session. The server only accepts action
 // names that the document it sent declared.
+// On a block screen (EnderScreenBlockEntity), sessionId is getSessionId().
 @Override
 public void onWebServerAction(ServerPlayer player, String action, String value, CompoundTag payload) {
     if (action.equals(&quot;collect&quot;)) {
@@ -69,6 +70,12 @@ public void onWebServerAction(ServerPlayer player, String action, String value, 
     }
 }
 </code></pre>
+<p>While a block screen shows a session, only players near the screen can view it (72 blocks) and use it (12 blocks), measured
+to the nearest point of the screen and in the same dimension. The action goes to the master block of the screen; if several
+screens show the same session, to the nearest one. A player the server opened the session for (<code>open</code>, <code>hud</code>,
+the <code>/ef</code> commands) can use it from anywhere until they log out, but those actions do not reach the block. If you implement
+<code>WebScreenBlockEntity</code> yourself, call <code>EnderFrameAPI.get().refreshSurface(blockEntity)</code> when the shape or the session
+id changes and <code>discardSurface(blockEntity)</code> when the screen goes away; <code>EnderScreenBlockEntity</code> does both.</p>
 <p>A UI shipped in a datapack at <code>data/mymod/enderframe_ui/menu.html</code>:</p>
 <pre><code class="language-java">EnderFrameAPI.get().open(player, Ui.datapack(&quot;mymod:menu&quot;).size(320, 200));
 </code></pre>

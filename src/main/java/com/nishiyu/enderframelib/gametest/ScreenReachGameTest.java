@@ -1,0 +1,194 @@
+package com.nishiyu.enderframelib.gametest;
+
+import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.api.WebActionReceiver;
+import com.nishiyu.enderframelib.api.state.UIState;
+import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
+import com.nishiyu.enderframelib.content.DisplayBlockEntity;
+import com.nishiyu.enderframelib.content.EnderFrameContent;
+import com.nishiyu.enderframelib.server.EnderFrameServerState;
+import com.nishiyu.enderframelib.server.WebSession;
+import com.nishiyu.enderframelib.server.WebSessionManager;
+import com.nishiyu.enderframelib.server.state.UIStateManager;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.concurrent.atomic.AtomicInteger;
+
+/** 置いた HTML の画面を、近くの人だけが見て操作でき、操作がその画面のブロックエンティティへ届くこと（EF2-7）。 */
+@GameTestHolder(EnderFrameLib.MODID)
+@PrefixGameTestTemplate(false)
+public class ScreenReachGameTest {
+
+    private static final String PAGE = "<p>Diamonds: <span id='count'>%d</span></p><button id='go' onclick='server:collect'>Collect</button>";
+
+    /** 導入の文書（{@code docs/getting-started.html}）の例のとおりに操作を受ける画面。 */
+    private static final class Panel extends DisplayBlockEntity implements WebActionReceiver {
+        private int diamonds;
+
+        private Panel(BlockPos pos, BlockState state) {
+            super(pos, state);
+        }
+
+        @Override
+        public void onWebServerAction(ServerPlayer player, String action, String value, CompoundTag payload) {
+            if (action.equals("collect")) {
+                EnderFrameAPI.get().findSession(getSessionId()).loadHtml(PAGE.formatted(++diamonds));
+            }
+        }
+    }
+
+    @GameTest(template = "empty_floor", batch = "screen_reach_near", timeoutTicks = 100)
+    public static void anActionReachesTheBlockEntityOfTheScreen(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        Panel panel = screen(helper.getLevel(), pos, 1);
+        WebSession session = load(panel.getSessionId());
+        ServerPlayer player = playerAt(helper, Vec3.atCenterOf(pos).add(0, 0, 3));
+
+        WebSessionManager.handleSyncRequest(player, panel.getSessionId());
+        helper.assertTrue(session.hasViewers(), "a player in front of the screen cannot view it");
+        click(player, panel.getSessionId());
+        helper.assertTrue(panel.diamonds == 1, "the action did not reach the block entity");
+        helper.assertTrue("1".equals(session.getDocument().getElementById("count").getTextContent()), "the page was not updated");
+
+        finish(helper, panel, player);
+    }
+
+    @GameTest(template = "empty_floor", batch = "screen_reach_far", timeoutTicks = 100)
+    public static void aScreenIsClosedToThoseWhoAreNotThere(GameTestHelper helper) {
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        Panel panel = screen(helper.getLevel(), pos, 1);
+        WebSession session = load(panel.getSessionId());
+        Vec3 near = Vec3.atCenterOf(pos);
+        ServerPlayer player = playerAt(helper, near.add(200, 0, 0));
+
+        WebSessionManager.handleSyncRequest(player, panel.getSessionId());
+        click(player, panel.getSessionId());
+        helper.assertTrue(!session.hasViewers() && panel.diamonds == 0, "a player 200 blocks away used the screen");
+
+        player.setPos(near.add(40, 0, 0)); // 見える距離だが、手は届かない
+        click(player, panel.getSessionId());
+        helper.assertTrue(!session.hasViewers() && panel.diamonds == 0, "a player 40 blocks away clicked the screen");
+        WebSessionManager.handleSyncRequest(player, panel.getSessionId());
+        helper.assertTrue(session.hasViewers(), "a player 40 blocks away cannot view the screen");
+        session.removeViewer(player);
+
+        player.setPos(near);
+        player.setServerLevel(nether);
+        WebSessionManager.handleSyncRequest(player, panel.getSessionId());
+        click(player, panel.getSessionId());
+        helper.assertTrue(!session.hasViewers() && panel.diamonds == 0, "a player in another dimension used the screen");
+        player.setServerLevel(helper.getLevel());
+
+        finish(helper, panel, player);
+    }
+
+    @GameTest(template = "empty_floor", batch = "screen_reach_large", timeoutTicks = 100)
+    public static void theFarCornerOfALargeScreenIsInReach(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(BlockPos.ZERO).above(20);
+        int size = EnderScreenBlockEntity.MAX_SIZE;
+        Panel panel = screen(helper.getLevel(), pos, size);
+        helper.assertTrue(panel.getScreenWidth() == size && panel.getScreenHeight() == size, "the screen was not formed");
+        load(panel.getSessionId());
+        Vec3 corner = Vec3.atCenterOf(pos.relative(Direction.EAST, size - 1).above(size - 1));
+        ServerPlayer player = playerAt(helper, corner.add(0, 0, 3)); // 左下のブロックから 21 ブロック
+
+        // テンプレートの画面（状態の持ち主）も同じ端で届く
+        AtomicInteger toggles = new AtomicInteger();
+        UIState state = EnderFrameAPI.get().stateOf(panel, "enderframelib:reach_test");
+        state.onAction("toggle", (p, payload) -> toggles.incrementAndGet());
+        state.addViewer(player);
+        UIStateManager.handleAction(state.instanceId(), "toggle", player, new CompoundTag());
+        helper.assertTrue(toggles.get() == 1, "the far corner of a 16x16 template screen is out of reach");
+        player.setPos(corner.add(20, 0, 0));
+        UIStateManager.handleAction(state.instanceId(), "toggle", player, new CompoundTag());
+        helper.assertTrue(toggles.get() == 1, "an action 20 blocks beside the template screen was accepted");
+        state.close();
+
+        click(player, panel.getSessionId());
+        helper.assertTrue(panel.diamonds == 0, "an action 20 blocks beside the screen was accepted");
+        player.setPos(corner.add(0, 0, 3));
+        click(player, panel.getSessionId());
+        helper.assertTrue(panel.diamonds == 1, "the far corner of a 16x16 screen is out of reach");
+
+        finish(helper, panel, player);
+    }
+
+    @GameTest(template = "empty_floor", batch = "screen_reach_opened", timeoutTicks = 100)
+    public static void aSessionTheServerOpenedIsUsableFromAnywhere(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        Panel panel = screen(helper.getLevel(), pos, 1);
+        panel.setCustomSessionId("reach_shared");
+        ServerPlayer player = playerAt(helper, Vec3.atCenterOf(pos).add(200, 0, 0));
+
+        // 同じセッションを、サーバーが遠くのプレイヤーの画面としても開く
+        EnderFrameAPI.get().open(player, Ui.html("<input id='name'>" + PAGE.formatted(0)).session("reach_shared"));
+        WebSession session = WebSessionManager.findStandaloneSession("reach_shared");
+        helper.assertTrue(session.hasViewers(), "the player the server opened it for cannot view it");
+        WebSessionManager.handleClientEvent(player, "reach_shared", "name", "onchange", "", "Alex");
+        helper.assertTrue("Alex".equals(session.getDocument().getElementById("name").getAttribute("value")), "the input was refused");
+        click(player, "reach_shared");
+        helper.assertTrue(panel.diamonds == 0, "a far player reached the block entity");
+
+        finish(helper, panel, player);
+    }
+
+    /** {@code pos} を左下にした {@code size}×{@code size} の南向きの画面。左下（master）が {@link Panel}。 */
+    private static Panel screen(ServerLevel level, BlockPos pos, int size) {
+        for (int x = 0; x < size; x++) {
+            for (int y = 0; y < size; y++) {
+                BlockPos at = pos.relative(Direction.EAST, x).above(y);
+                level.setBlockAndUpdate(at, EnderFrameContent.DISPLAY_BLOCK.defaultBlockState());
+                if (x == 0 && y == 0) level.setBlockEntity(new Panel(at, level.getBlockState(at)));
+                ((EnderScreenBlockEntity) level.getBlockEntity(at)).setFacing(Direction.SOUTH);
+            }
+        }
+        EnderScreenBlockEntity.draw(level, pos);
+        return (Panel) level.getBlockEntity(pos);
+    }
+
+    private static WebSession load(String sessionId) {
+        WebSession session = WebSessionManager.getOrCreateStandaloneSession(sessionId, 100, 100);
+        session.loadHtml(PAGE.formatted(0));
+        return session;
+    }
+
+    @SuppressWarnings({"deprecation", "removal"}) // 1.21.1 時点でこれしかない
+    private static ServerPlayer playerAt(GameTestHelper helper, Vec3 at) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setPos(at);
+        return player;
+    }
+
+    private static void click(ServerPlayer player, String sessionId) {
+        WebSessionManager.handleClientEvent(player, sessionId, "go", "click", "server:collect", "");
+    }
+
+    private static void finish(GameTestHelper helper, Panel panel, ServerPlayer player) {
+        BlockPos pos = panel.getBlockPos();
+        int w = panel.getScreenWidth();
+        int h = panel.getScreenHeight();
+        panel.clearScreen();
+        for (int x = 0; x < w; x++) {
+            for (int y = 0; y < h; y++) helper.getLevel().removeBlock(pos.relative(Direction.EAST, x).above(y), false);
+        }
+        EnderFrameServerState.onPlayerLogout(player);
+        player.connection.disconnect(Component.literal("gametest done"));
+        helper.assertTrue(EnderFrameServerState.isEmpty(), "left over: " + EnderFrameServerState.describeState());
+        helper.succeed();
+    }
+}

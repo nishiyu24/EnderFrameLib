@@ -144,6 +144,7 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     public void setCustomSessionId(@Nullable String sessionId) {
         this.customSessionId = (sessionId != null && !sessionId.isEmpty()) ? sessionId : null;
         markChangedAndSync();
+        if (getTemplateId() == null) refreshSurface(); // テンプレートの画面の ID は変わらない
     }
 
     public @Nullable String getCustomSessionId() {
@@ -330,9 +331,9 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
         for (EnderScreenBlockEntity m : members) m.apply(master, w, h);
     }
 
-    /** この画面の閲覧を、見ていたプレイヤーから外す（master でなくなった・閉じた）。 */
-    private void dropSurface() {
-        if (getTemplateId() != null && level != null && !level.isClientSide) EnderFrameAPI.get().refreshSurface(this);
+    /** 映しているセッションと閲覧者を、今の形に合わせる（master でなくなっていれば、見ていたプレイヤーから外す）。 */
+    private void refreshSurface() {
+        if (level != null && !level.isClientSide) EnderFrameAPI.get().refreshSurface(this);
     }
 
     /** 初期化する。何も映さず、入力も受けず、画面のセッションも持たない。{@link #apply} で再び画面になる。 */
@@ -351,8 +352,8 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
         savedState = null;
         liveState = null;
         if (level == null || level.isClientSide) return;
-        if (getTemplateId() != null) EnderFrameAPI.get().discardSurface(this);
-        else EnderFrameAPI.get().closeSession(getSessionId());
+        if (getTemplateId() == null) EnderFrameAPI.get().closeSession(getSessionId());
+        EnderFrameAPI.get().discardSurface(this);
     }
 
     private void apply(BlockPos master, int w, int h) {
@@ -362,11 +363,10 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
         width = w;
         height = h;
         markChangedAndSync();
-        if (wasMaster && !isMaster()) dropSurface();
+        if (wasMaster && !isMaster()) refreshSurface();
         if (isMaster()) {
             onScreenFormed(w, h);
-            // 大きさが変わったので、見ているプレイヤーのセッションを作り直させる
-            if (getTemplateId() != null && level != null && !level.isClientSide) EnderFrameAPI.get().refreshSurface(this);
+            refreshSurface(); // 大きさが変わったので、テンプレートの面を見ているプレイヤーのセッションを作り直させる
         }
     }
 

@@ -12,6 +12,7 @@ import com.nishiyu.enderframelib.network.WebSyncS2CPacket;
 import com.nishiyu.enderframelib.network.WireLimit;
 import com.nishiyu.enderframelib.network.WireSize;
 import com.nishiyu.enderframelib.network.WireTags;
+import com.nishiyu.enderframelib.server.state.ScreenReach;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
@@ -50,16 +51,6 @@ public class WebSessionManager {
 
     /** ブロックのセッション ID の頭（{@code Ui.Template#blockInstanceId}）。 */
     private static final String BLOCK_PREFIX = "block:";
-
-    /** 閲覧を許す距離（ワールド内画面は離れた場所から見えるので操作距離より広い）。 */
-    private static final double VIEW_RANGE_SQR = 48.0 * 48.0;
-    /**
-     * 操作を許す距離。
-     * セッション ID が指すのはマルチブロック画面の master 1 点なので、
-     * プレイヤーの操作距離（約 5）＋ 大きな画面の master からの距離分をマージンに取る。
-     * 以前は 64 ブロック（distSqr <= 4096）で、見えない画面すら操作できた。
-     */
-    private static final double INTERACT_RANGE_SQR = 12.0 * 12.0;
 
     private static final int MAX_STANDALONE_SESSIONS = 256;
     private static final long SESSION_IDLE_TIMEOUT_MS = 10 * 60 * 1000L;
@@ -269,16 +260,37 @@ public class WebSessionManager {
         });
     }
 
+    /** ログアウトしたプレイヤーへの招き（{@link #forceSyncToPlayer}）を取り消す。 */
+    static void revokeInvitations(ServerPlayer player) {
+        for (WebSession session : STANDALONE_SESSIONS.values()) session.revokeInvitation(player);
+    }
+
     // ==========================================
     // アクセス検証（I-2 / I-3）
     // ==========================================
 
     /**
-     * {@code player} がこのセッションを閲覧・操作できるか。
+     * クライアントの要求で、{@code player} がこのセッションを閲覧・操作できるか。
+     *
+     * <p>ワールドの画面に映っているセッションは、その画面の近くにいる人（{@link ScreenReach}）と、サーバーがその人に開いた・見せた人
+     * （{@link WebSession#isInvited}）だけに許す。{@code block:} の ID は場所そのものなので、招いた人にも距離を求める。</p>
      *
      * @param interacting 操作（アクション送出）なら true、閲覧（同期要求）なら false
      */
     private static boolean canAccess(ServerPlayer player, String sessionId, boolean interacting) {
+        if (!canBeShown(player, sessionId)) return false;
+        double range = interacting ? ScreenReach.INTERACT : ScreenReach.VIEW;
+        if (isBlockSession(sessionId)) {
+            BlockPos pos = blockSessionPosIn(player.level(), sessionId);
+            return pos != null && ScreenReach.within(player, player.level(), pos, range);
+        }
+        WebSession session = findStandaloneSession(sessionId);
+        if (session == null || session.isInvited(player) || !PlacedScreens.isPlaced(sessionId)) return true;
+        return PlacedScreens.nearest(player, sessionId, range) != null;
+    }
+
+    /** 場所に依らない条件: ID の形・接続・所有者。 */
+    private static boolean canBeShown(ServerPlayer player, String sessionId) {
         if (player == null || !isValidSessionId(sessionId)) return false;
         if (player.hasDisconnected()) return false;
 
@@ -289,15 +301,12 @@ public class WebSessionManager {
                 return false;
             }
         }
-
-        if (sessionId.startsWith(BLOCK_PREFIX)) {
-            BlockPos pos = blockSessionPosIn(player.level(), sessionId);
-            if (pos == null || !player.level().isLoaded(pos)) return false;
-            double limit = interacting ? INTERACT_RANGE_SQR : VIEW_RANGE_SQR;
-            return player.blockPosition().distSqr(pos) <= limit;
-        }
-
         return true;
+    }
+
+    /** 場所を含む ID（{@code Ui.Template#blockInstanceId}）か。 */
+    static boolean isBlockSession(String sessionId) {
+        return sessionId != null && sessionId.startsWith(BLOCK_PREFIX);
     }
 
     /**
@@ -306,7 +315,7 @@ public class WebSessionManager {
      */
     @Nullable
     static GlobalPos parseBlockSession(String sessionId) {
-        if (sessionId == null || !sessionId.startsWith(BLOCK_PREFIX)) return null;
+        if (!isBlockSession(sessionId)) return null;
         int slash = sessionId.lastIndexOf('/');
         if (slash < BLOCK_PREFIX.length()) return null;
         ResourceLocation dimension = ResourceLocation.tryParse(sessionId.substring(BLOCK_PREFIX.length(), slash));
@@ -403,18 +412,35 @@ public class WebSessionManager {
     /**
      * クライアントの同期要求。
      * 閲覧者への登録は「そのセッションが存在し、かつ本人に見せて良い」と分かってから行う（I-7）。
+     */
+    public static void handleSyncRequest(ServerPlayer player, String sessionId) {
+        if (canAccess(player, sessionId, false)) sync(player, sessionId, false);
+        else logRefusedSync(player, sessionId);
+    }
+
+    /**
+     * サーバーの側（API・コマンド・ホログラム）が決めて、{@code player} にセッションを見せる。クライアントの要求には使わない:
+     * ワールドの画面に映っているセッションでも、見せた人には離れた場所からの閲覧と操作を許す（ログアウトまで）。
      *
      * @return 文書が大きすぎて送れなかったときだけ false（{@link #deliver}）
      */
     public static boolean forceSyncToPlayer(ServerPlayer player, String sessionId) {
-        if (!canAccess(player, sessionId, false)) {
-            EnderFrameLib.LOGGER.debug("セッション同期要求を拒否しました: session={} player={}",
-                    sessionId, player != null ? player.getGameProfile().getName() : "null");
-            return true;
+        if (isBlockSession(sessionId) ? canAccess(player, sessionId, false) : canBeShown(player, sessionId)) {
+            return sync(player, sessionId, true);
         }
+        logRefusedSync(player, sessionId);
+        return true;
+    }
 
+    private static void logRefusedSync(ServerPlayer player, String sessionId) {
+        EnderFrameLib.LOGGER.debug("セッションの同期を拒否しました: session={} player={}",
+                sessionId, player != null ? player.getGameProfile().getName() : "null");
+    }
+
+    private static boolean sync(ServerPlayer player, String sessionId, boolean invite) {
         WebSession standalone = STANDALONE_SESSIONS.get(sessionId);
         if (standalone != null) {
+            if (invite) standalone.invite(player);
             standalone.markAccessed();
             standalone.addViewer(player);
             return deliver(standalone, List.of(player), "dom_sync", packDom(standalone));
@@ -615,23 +641,24 @@ public class WebSessionManager {
     }
 
     /**
-     * ブロックのセッションの BlockEntity へのディスパッチ。
-     * 距離は {@link #canAccess} で既に操作距離まで絞られている。
+     * セッションを映している画面（{@code block:} の ID ならそのブロック）の BlockEntity へのディスパッチ。手の届く画面だけに渡し、
+     * 同じセッションの画面が複数あれば最も近いものに渡す。離れた場所で開いた画面（招いた人）の操作は渡さない。
      */
     private static void dispatchToBlockEntity(ServerPlayer player, String sessionId, String elementId, String eventName, ParsedAction action) {
-        BlockPos pos = blockSessionPosIn(player.level(), sessionId);
-        if (pos == null) return;
-        BlockEntity be = player.level().getBlockEntity(pos);
+        BlockEntity be;
+        if (isBlockSession(sessionId)) {
+            BlockPos pos = blockSessionPosIn(player.level(), sessionId); // 距離は canAccess で確かめてある
+            be = pos != null ? player.level().getBlockEntity(pos) : null;
+        } else {
+            be = PlacedScreens.nearest(player, sessionId, ScreenReach.INTERACT);
+        }
         if (!(be instanceof WebActionReceiver beReceiver)) return;
-
-        // セッション ID が指す座標と BlockEntity の実座標が一致していることを確かめる
-        if (!be.getBlockPos().equals(pos)) return;
 
         try {
             beReceiver.onWebServerAction(player, action.name(), action.param(),
                     buildRpcPayload(sessionId, elementId, eventName, action));
         } catch (Exception e) {
-            EnderFrameLib.LOGGER.warn("BlockEntity のアクション処理が例外を投げました: pos={} action={}", pos, action.name(), e);
+            EnderFrameLib.LOGGER.warn("BlockEntity のアクション処理が例外を投げました: pos={} action={}", be.getBlockPos(), action.name(), e);
         }
     }
 

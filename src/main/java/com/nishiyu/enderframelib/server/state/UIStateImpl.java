@@ -80,9 +80,6 @@ public class UIStateImpl implements UIState {
      */
     private volatile WeakReference<BlockEntity> owner;
 
-    /** 操作を許す持ち主ブロックからの距離（{@code WebSessionManager} の操作距離と同じ）。 */
-    private static final double OWNER_INTERACT_RANGE_SQR = 12.0 * 12.0;
-
     private volatile Predicate<ServerPlayer> accessValidator;
 
     public UIStateImpl(@NotNull String templateId, @NotNull String instanceId) {
@@ -138,11 +135,7 @@ public class UIStateImpl implements UIState {
         if (ref != null) {
             BlockEntity be = ref.get();
             if (be == null || be.isRemoved()) return false;
-            net.minecraft.world.level.Level level = be.getLevel();
-            if (level == null || player.level() != level) return false;
-            if (player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(be.getBlockPos())) > OWNER_INTERACT_RANGE_SQR) {
-                return false;
-            }
+            if (!ScreenReach.within(player, be.getLevel(), be.getBlockPos(), ScreenReach.INTERACT)) return false;
         }
         Predicate<ServerPlayer> validator = accessValidator;
         return validator == null || validator.test(player);

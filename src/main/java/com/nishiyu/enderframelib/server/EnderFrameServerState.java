@@ -64,6 +64,7 @@ public final class EnderFrameServerState {
     public static void onPlayerLogout(ServerPlayer player) {
         if (player == null) return;
         WebSessionManager.removePlayerAll(player);
+        WebSessionManager.revokeInvitations(player);
         ServerPubSubManager.removePlayerAll(player);
         ServerTargetSyncHandler.removePlayer(player.getUUID());
         PlayerRateLimiter.clearPlayer(player.getUUID());
@@ -85,6 +86,7 @@ public final class EnderFrameServerState {
     /** サーバー停止。全ての static 状態を捨てる。 */
     public static void clearAll() {
         WebSessionManager.clearAll();
+        PlacedScreens.clearAll();
         ServerPubSubManager.clearAll();
         ServerTargetSyncHandler.clearAll();
         PlayerRateLimiter.clearAll();
@@ -100,6 +102,7 @@ public final class EnderFrameServerState {
     public static String describeState() {
         return "sessions=" + WebSessionManager.standaloneSessionCount()
                 + " viewers=" + WebSessionManager.viewerMapSize()
+                + " placedSessions=" + PlacedScreens.count()
                 + " providers=" + WebSessionManager.providerCount()
                 + " channels=" + ServerPubSubManager.channelCount()
                 + " subscribers=" + ServerPubSubManager.subscriberMapSize()
@@ -116,6 +119,7 @@ public final class EnderFrameServerState {
     public static boolean isEmpty() {
         return WebSessionManager.standaloneSessionCount() == 0
                 && WebSessionManager.viewerMapSize() == 0
+                && PlacedScreens.count() == 0
                 && WebSessionManager.providerCount() == 0
                 && ServerPubSubManager.channelCount() == 0
                 && ServerPubSubManager.subscriberMapSize() == 0

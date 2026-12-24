@@ -8,6 +8,11 @@ import org.jetbrains.annotations.ApiStatus;
  * Interface implemented by an {@code AbstractContainerMenu} or {@code BlockEntity}
  * to directly receive client-side server actions (such as {@code <button onclick="server:action_name">}
  * or {@code sendServerAction(...)}) without requiring custom network packet definitions.
+ *
+ * <p>A block entity receives the actions of the session its screen shows
+ * ({@link WebScreenBlockEntity#getSessionId()}, on the master block), and of the session named by
+ * {@link Ui.Template#blockInstanceId}. Only players within reach of the screen get through. When several screens
+ * show the same session, the one nearest to the player receives the action.</p>
  */
 @ApiStatus.AvailableSince("1.1")
 public interface WebActionReceiver {

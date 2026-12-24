@@ -162,6 +162,7 @@ final class EnderFrameAPIImpl implements EnderFrameAPI {
         Objects.requireNonNull(be, "be cannot be null");
         UIState state = UIStateManager.findState(Ui.Template.blockInstanceId(be));
         if (state != null) state.close();
+        PlacedScreens.forget(be);
     }
 
     @Override

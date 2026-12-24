@@ -65,7 +65,7 @@ public class ServerPayloadHandler {
         switch (packet.action()) {
             case "request_sync" -> {
                 if (PlayerRateLimiter.allow(player, "sync_" + packet.sessionId(), SYNC, nowMs)) {
-                    WebSessionManager.forceSyncToPlayer(player, packet.sessionId());
+                    WebSessionManager.handleSyncRequest(player, packet.sessionId());
                 }
             }
             case "fetch" -> {

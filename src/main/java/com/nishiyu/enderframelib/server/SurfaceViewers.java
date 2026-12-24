@@ -21,8 +21,12 @@ final class SurfaceViewers {
 
     private SurfaceViewers() {}
 
-    /** 面のブロックエンティティを、そのチャンクを追跡している全プレイヤーに（送り直して）見せる。 */
+    /**
+     * 画面の形かセッションが変わった。映しているセッションを覚え直し、テンプレートの面なら、そのチャンクを追跡している
+     * 全プレイヤーに（送り直して）見せる。
+     */
     static void show(BlockEntity be) {
+        PlacedScreens.refresh(be);
         if (!(be.getLevel() instanceof ServerLevel level)) return;
         if (surfaceOf(be) == null) {
             // 画面でなくなった（閉じた・master でなくなった）。見ていたプレイヤーのセッションを捨てさせる
@@ -40,6 +44,7 @@ final class SurfaceViewers {
     /** チャンクがプレイヤーに送られた。中の面を見せる。 */
     static void onChunkSent(ServerPlayer player, LevelChunk chunk) {
         for (BlockEntity be : chunk.getBlockEntities().values()) {
+            PlacedScreens.refresh(be);
             if (!be.isRemoved() && be instanceof EnderScreenBlockEntity screenBe
                     && screenBe.isMaster() && screenBe.isActive()
                     && screenBe.getTemplateId() == null && screenBe.getDatapackUiId() != null) {

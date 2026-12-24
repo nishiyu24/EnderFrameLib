@@ -1,7 +1,9 @@
 package com.nishiyu.enderframelib.server.state;
 
+import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
@@ -70,9 +72,28 @@ public final class TestBlockEntityHelper {
 
     /** {@code dimension} の {@code pos} に置いたブロックエンティティ。レベルはディメンションの名前だけを答える。 */
     public static BlockEntity createMockBlockEntity(ResourceKey<Level> dimension, BlockPos pos) {
-        BlockEntity be = allocate(pos);
+        BlockEntity be = allocate(DummyBlockEntity.class, pos);
         be.setLevel(LEVELS.computeIfAbsent(dimension, TestBlockEntityHelper::createMockLevel));
         return be;
+    }
+
+    /** オーバーワールドの {@code pos} に置いた、セッション {@code sessionId} を映す 1×1 の画面。 */
+    public static BlockEntity createMockScreen(BlockPos pos, String sessionId) {
+        DummyScreen be = (DummyScreen) allocate(DummyScreen.class, pos);
+        be.setLevel(LEVELS.computeIfAbsent(Level.OVERWORLD, TestBlockEntityHelper::createMockLevel));
+        be.sessionId = sessionId;
+        return be;
+    }
+
+    private static final class DummyScreen extends DummyBlockEntity implements WebScreenBlockEntity {
+        private String sessionId;
+
+        @Override public boolean isMaster() { return true; }
+        @Override public BlockPos getScreenMasterPos() { return getBlockPos(); }
+        @Override public Direction getFacing() { return Direction.SOUTH; }
+        @Override public int getScreenWidth() { return 1; }
+        @Override public int getScreenHeight() { return 1; }
+        @Override public String getSessionId() { return sessionId; }
     }
 
     private static Level createMockLevel(ResourceKey<Level> dimension) {
@@ -87,9 +108,9 @@ public final class TestBlockEntityHelper {
         }
     }
 
-    private static BlockEntity allocate(BlockPos pos) {
+    private static BlockEntity allocate(Class<? extends DummyBlockEntity> type, BlockPos pos) {
         try {
-            DummyBlockEntity be = (DummyBlockEntity) UNSAFE.allocateInstance(DummyBlockEntity.class);
+            DummyBlockEntity be = (DummyBlockEntity) UNSAFE.allocateInstance(type);
             Class<?> clazz = BlockEntity.class;
             while (clazz != null && clazz != Object.class) {
                 for (Field f : clazz.getDeclaredFields()) {

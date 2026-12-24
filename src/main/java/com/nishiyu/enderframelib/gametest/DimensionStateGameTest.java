@@ -67,9 +67,9 @@ public class DimensionStateGameTest {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         Vec3 near = Vec3.atCenterOf(pos);
         player.setPos(near);
-        WebSessionManager.forceSyncToPlayer(player, idThere);
+        WebSessionManager.handleSyncRequest(player, idThere);
         helper.assertFalse(sessionThere.hasViewers(), "a player in the overworld views the nether machine");
-        WebSessionManager.forceSyncToPlayer(player, idHere);
+        WebSessionManager.handleSyncRequest(player, idHere);
         helper.assertTrue(sessionHere.hasViewers(), "a player next to the machine cannot view it");
         click(player, idThere);
         helper.assertTrue(here.actions == 0 && there.actions == 0, "an action crossed the dimensions");

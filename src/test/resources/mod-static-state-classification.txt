@@ -98,6 +98,7 @@ server/EnderFrameDataPackManager.java#LOADED_UIS | SERVER_STATE | データパ�
 server/EnderFrameServerState.java#tickCounter | SERVER_STATE | サーバーの tick の数
 server/HologramRegistry.java#ACTIVE | SERVER_STATE | サーバーのホログラムの登録簿
 server/HologramRegistry.java#COMMAND_REMOVAL_LISTENERS | HOST_CONFIG | ほかの MOD が登録した受け手
+server/PlacedScreens.java#BY_SESSION | SERVER_STATE | ワールドの画面に映っているセッションと、その場所
 server/PlayerRateLimiter.java#RATE_LIMITS | SERVER_STATE | プレイヤーごとの送信の間隔
 server/ServerPubSubManager.java#ACCESS_CHECKS | HOST_CONFIG | ほかの MOD が登録した購読の許可
 server/ServerPubSubManager.java#channelData | SERVER_STATE | 購読の流れの値
