@@ -2,8 +2,11 @@ package com.nishiyu.enderframelib.gametest;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.RegistrationScope;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.WebActionReceiver;
+import com.nishiyu.enderframelib.api.WebSessionHandle;
+import com.nishiyu.enderframelib.api.WebSessionProvider;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
 import com.nishiyu.enderframelib.content.DisplayBlockEntity;
@@ -143,6 +146,46 @@ public class ScreenReachGameTest {
         helper.assertTrue("Alex".equals(session.getDocument().getElementById("name").getAttribute("value")), "the input was refused");
         click(player, "reach_shared");
         helper.assertTrue(panel.diamonds == 0, "a far player reached the block entity");
+
+        finish(helper, panel, player);
+    }
+
+    /** 提供元の {@code allowsPlayer} が断る人は、画面の目の前にいても見られず、操作はブロックへ届かない（EF1-11）。 */
+    @GameTest(template = "empty_floor", batch = "screen_reach_refused", timeoutTicks = 100)
+    public static void aProviderCanRefuseAPlayerInFrontOfTheScreen(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        Panel panel = screen(helper.getLevel(), pos, 1);
+        String id = panel.getSessionId();
+        WebSession session = load(id);
+        ServerPlayer player = playerAt(helper, Vec3.atCenterOf(pos).add(0, 0, 3));
+        boolean[] allowed = {false};
+        WebSessionProvider provider = new WebSessionProvider() {
+            @Override
+            public boolean matchesSession(String sessionId) {
+                return sessionId.equals(id);
+            }
+
+            @Override
+            public WebSessionHandle getSessionForClient(String sessionId) {
+                return WebSessionManager.findStandaloneSession(sessionId);
+            }
+
+            @Override
+            public boolean allowsPlayer(ServerPlayer p, String sessionId) {
+                return allowed[0];
+            }
+        };
+        EnderFrameAPI.get().registerProvider(provider, RegistrationScope.SERVER);
+        try {
+            WebSessionManager.handleSyncRequest(player, id);
+            click(player, id);
+            helper.assertTrue(!session.hasViewers() && panel.diamonds == 0, "a player the provider refuses used the screen");
+            allowed[0] = true;
+            click(player, id);
+            helper.assertTrue(session.hasViewers() && panel.diamonds == 1, "a player the provider allows cannot use the screen");
+        } finally {
+            EnderFrameAPI.get().unregisterProvider(provider);
+        }
 
         finish(helper, panel, player);
     }

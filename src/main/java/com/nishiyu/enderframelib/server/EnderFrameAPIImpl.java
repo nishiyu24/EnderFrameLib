@@ -117,7 +117,7 @@ final class EnderFrameAPIImpl implements EnderFrameAPI {
         session.loadHtml(ui.html());
 
         // DOMが同期されるので、open_screenパケットにはHTMLを含めず通信量を削減
-        if (!WebSessionManager.forceSyncToPlayer(player, sid)) return; // 大きすぎて送れない。空の画面を開かない
+        if (!WebSessionManager.forceSyncToPlayer(player, sid)) return; // 見せられない（大きすぎる・断られた）。空の画面を開かない
 
         CompoundTag tag = new CompoundTag();
         tag.putString("Title", sid);

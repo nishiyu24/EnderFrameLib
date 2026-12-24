@@ -289,7 +289,7 @@ public class WebSessionManager {
         return PlacedScreens.nearest(player, sessionId, range) != null;
     }
 
-    /** 場所に依らない条件: ID の形・接続・所有者。 */
+    /** 場所に依らない条件: ID の形・接続・所有者・プロバイダの許可（EF1-11。入口ごとに聞かず、ここだけで聞く）。 */
     private static boolean canBeShown(ServerPlayer player, String sessionId) {
         if (player == null || !isValidSessionId(sessionId)) return false;
         if (player.hasDisconnected()) return false;
@@ -301,7 +301,7 @@ public class WebSessionManager {
                 return false;
             }
         }
-        return true;
+        return WebSessionProviders.allow(player, sessionId);
     }
 
     /** 場所を含む ID（{@code Ui.Template#blockInstanceId}）か。 */
@@ -421,15 +421,16 @@ public class WebSessionManager {
     /**
      * サーバーの側（API・コマンド・ホログラム）が決めて、{@code player} にセッションを見せる。クライアントの要求には使わない:
      * ワールドの画面に映っているセッションでも、見せた人には離れた場所からの閲覧と操作を許す（ログアウトまで）。
+     * 所有者とプロバイダが断る人には、サーバーが決めても見せない。
      *
-     * @return 文書が大きすぎて送れなかったときだけ false（{@link #deliver}）
+     * @return 断ったときと、文書が大きすぎて送れなかったとき（{@link #deliver}）は false。呼び手は、画面や HUD を開かせない
      */
     public static boolean forceSyncToPlayer(ServerPlayer player, String sessionId) {
         if (isBlockSession(sessionId) ? canAccess(player, sessionId, false) : canBeShown(player, sessionId)) {
             return sync(player, sessionId, true);
         }
         logRefusedSync(player, sessionId);
-        return true;
+        return false;
     }
 
     private static void logRefusedSync(ServerPlayer player, String sessionId) {
@@ -437,6 +438,7 @@ public class WebSessionManager {
                 sessionId, player != null ? player.getGameProfile().getName() : "null");
     }
 
+    /** {@link #canAccess} か {@link #canBeShown} を通ってから呼ぶ。 */
     private static boolean sync(ServerPlayer player, String sessionId, boolean invite) {
         WebSession standalone = STANDALONE_SESSIONS.get(sessionId);
         if (standalone != null) {
@@ -446,7 +448,7 @@ public class WebSessionManager {
             return deliver(standalone, List.of(player), "dom_sync", packDom(standalone));
         }
 
-        WebSession resolved = resolveFromProviders(player, sessionId);
+        WebSession resolved = resolveFromProviders(sessionId);
         if (resolved != null) {
             resolved.addViewer(player);
             return deliver(resolved, List.of(player), "dom_sync", packDom(resolved));
@@ -454,12 +456,11 @@ public class WebSessionManager {
         return true;
     }
 
-    /** プロバイダ経由の解決。プロバイダは信頼するが、本人への可視性だけは聞く。 */
+    /** プロバイダ経由の解決（本人に見せてよいかは {@link #canBeShown} で確かめてある）。 */
     @Nullable
-    private static WebSession resolveFromProviders(ServerPlayer player, String sessionId) {
+    private static WebSession resolveFromProviders(String sessionId) {
         for (WebSessionProvider provider : WebSessionProviders.all()) {
             if (!provider.matchesSession(sessionId)) continue;
-            if (!provider.allowsPlayer(player, sessionId)) continue;
             WebSessionHandle handle = provider.getSessionForClient(sessionId);
             if (handle instanceof WebSession session) {
                 return session;
@@ -478,7 +479,6 @@ public class WebSessionManager {
         if (!canAccess(player, sessionId, true)) return;
         for (WebSessionProvider provider : WebSessionProviders.all()) {
             if (provider.matchesSession(sessionId)) {
-                if (!provider.allowsPlayer(player, sessionId)) return;
                 addViewer(sessionId, player);
                 provider.onFetchRequest(player, sessionId, requestId, endpoint, jsonPayload);
                 return;
@@ -541,7 +541,6 @@ public class WebSessionManager {
 
         for (WebSessionProvider provider : WebSessionProviders.all()) {
             if (provider.matchesSession(sessionId)) {
-                if (!provider.allowsPlayer(player, sessionId)) return;
                 provider.onClientEvent(player, sessionId, elementId, eventName, actionName, value);
                 return;
             }

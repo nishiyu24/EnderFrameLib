@@ -94,6 +94,30 @@ EnderFrameAPI.get().addSubscriptionCheck((player, channel) -&gt; player.hasPermi
 <p>Checks and session providers registered this way last for the whole game, across worlds. Code that runs again for every
 server (a script, a server-started handler) must pass <code>RegistrationScope.SERVER</code> as the second argument; those
 registrations are dropped when the server stops.</p>
+<p>To decide who may use a session whose id you chose, register a <code>WebSessionProvider</code> and override
+<code>allowsPlayer</code>:</p>
+<pre><code class="language-java">// Once, from your mod's setup:
+EnderFrameAPI.get().registerProvider(new WebSessionProvider() {
+    @Override
+    public boolean matchesSession(String sessionId) {
+        return sessionId.startsWith(&quot;mymod:admin/&quot;);
+    }
+
+    @Override
+    public WebSessionHandle getSessionForClient(String sessionId) {
+        return EnderFrameAPI.get().findSession(sessionId); // must not create one
+    }
+
+    @Override
+    public boolean allowsPlayer(ServerPlayer player, String sessionId) {
+        return player.hasPermissions(2);
+    }
+});
+</code></pre>
+<p>A refused player does not receive the page, and their input and actions reach neither the document, the menu nor the
+block. This also applies when the server opens the page: <code>open</code> and <code>hud</code> do nothing for that player.
+If several providers match the id, all of them must allow the player. The check runs for every request, not for every
+update: a player who is already viewing keeps receiving updates after the answer changes to <code>false</code>.</p>
 <p>A page is sent to a player as one packet of at most 2,000,000 bytes. A larger page is not sent: the server log names the
 session, its size and the limit, and the player gets a short chat message. Serve large images and data through resources
 or channels instead of inlining them.</p>

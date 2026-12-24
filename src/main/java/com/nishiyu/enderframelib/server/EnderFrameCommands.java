@@ -413,12 +413,15 @@ public class EnderFrameCommands {
         payload.putInt("Height", h);
         payload.putString("ResourceLocation", uiId.toString());
 
+        int opened = 0;
         for (ServerPlayer player : targets) {
-            if (html != null && !WebSessionManager.forceSyncToPlayer(player, sessionId)) continue; // 大きすぎて送れない
+            if (html != null && !WebSessionManager.forceSyncToPlayer(player, sessionId)) continue; // 見せられない（大きすぎる・断られた）
             ServerPacketSender.send(player, new WebSyncS2CPacket(sessionId, "open_screen", payload));
+            opened++;
         }
-        source.sendSuccess(() -> Component.literal("Opened Web UI '" + uiId + "' for " + targets.size() + " player(s)."), false);
-        return targets.size();
+        int shown = opened;
+        source.sendSuccess(() -> Component.literal("Opened Web UI '" + uiId + "' for " + shown + " player(s)."), false);
+        return shown;
     }
 
     static int openInlineUi(CommandSourceStack source, Collection<ServerPlayer> targets, String html) {
@@ -431,11 +434,13 @@ public class EnderFrameCommands {
         payload.putInt("Width", 0);
         payload.putInt("Height", 0);
 
+        int opened = 0;
         for (ServerPlayer player : targets) {
             if (!WebSessionManager.forceSyncToPlayer(player, sessionId)) continue;
             ServerPacketSender.send(player, new WebSyncS2CPacket(sessionId, "open_screen", payload));
+            opened++;
         }
-        return targets.size();
+        return opened;
     }
 
     static int setPlayerHud(CommandSourceStack source, Collection<ServerPlayer> targets, ResourceLocation uiId, String customSessionId) {
@@ -457,12 +462,15 @@ public class EnderFrameCommands {
         CompoundTag payload = new CompoundTag();
         payload.putString("ResourceLocation", uiId.toString());
 
+        int opened = 0;
         for (ServerPlayer player : targets) {
-            if (html != null && !WebSessionManager.forceSyncToPlayer(player, sessionId)) continue; // 大きすぎて送れない
+            if (html != null && !WebSessionManager.forceSyncToPlayer(player, sessionId)) continue; // 見せられない（大きすぎる・断られた）
             ServerPacketSender.send(player, new WebSyncS2CPacket(sessionId, "set_hud", payload));
+            opened++;
         }
-        source.sendSuccess(() -> Component.literal("Set Web HUD '" + uiId + "' for " + targets.size() + " player(s)."), true);
-        return targets.size();
+        int shown = opened;
+        source.sendSuccess(() -> Component.literal("Set Web HUD '" + uiId + "' for " + shown + " player(s)."), true);
+        return shown;
     }
 
     static int clearPlayerHud(CommandSourceStack source, Collection<ServerPlayer> targets) {

@@ -1,7 +1,9 @@
 package com.nishiyu.enderframelib.server;
 
+import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.RegistrationScope;
 import com.nishiyu.enderframelib.api.WebSessionProvider;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Map;
 import java.util.Set;
@@ -27,6 +29,22 @@ final class WebSessionProviders {
     /** 登録されている全てのプロバイダ（走査してよい。登録の変更と並行しても壊れない）。 */
     static Iterable<WebSessionProvider> all() {
         return ALL;
+    }
+
+    /**
+     * {@code sessionId} を受け持つ全てのプロバイダが {@code player} を許すか（受け持つものが無ければ許す）。登録の順で結果が変わらないように
+     * 全員に聞き、例外は断ったとみなす。どちらも購読の検査（{@link ServerPubSubManager}）と同じ決まり。
+     */
+    static boolean allow(ServerPlayer player, String sessionId) {
+        for (WebSessionProvider provider : ALL) {
+            try {
+                if (provider.matchesSession(sessionId) && !provider.allowsPlayer(player, sessionId)) return false;
+            } catch (Exception e) {
+                EnderFrameLib.LOGGER.warn("プロバイダが例外を投げたためアクセスを拒否しました: session={}", sessionId, e);
+                return false;
+            }
+        }
+        return true;
     }
 
     static void add(WebSessionProvider provider, RegistrationScope scope) {

@@ -66,7 +66,9 @@ bash scripts/manual-check.sh       # 実機の確認用の世界とパックを�
   新しいパケットやコマンドを足すときは必ずここを通す。ブロックの ID（`block:<ディメンション>/x,y,z`）は
   `Ui.Template.blockInstanceId` でだけ作り、同じディメンションの近くのプレイヤーにだけ許す。ワールドの画面に映っている
   ほかのセッションは `PlacedScreens` が場所を覚え、距離は `ScreenReach` で測る。クライアントの同期の要求は `handleSyncRequest` で受ける
-  （`forceSyncToPlayer` はサーバーが見せると決めたときだけ。見せた人は離れていても使えるようになる）。
+  （`forceSyncToPlayer` はサーバーが見せると決めたときだけ。見せた人は離れていても使えるようになる。断ったときも false なので、
+  画面や HUD を開かせない）。提供元の `allowsPlayer` もこの中の `canBeShown` で聞くので、入口ごとに聞かない。ID を受け持つ提供元が
+  複数あれば全員の許可が要り、例外は断ったとみなす。
 - **Headless State のアクションは閲覧者だけが起こせる。** `UiActionC2SPacket` は
   `ServerPayloadHandler` のレート制限の後、`UIStateManager.handleAction` が送り主が
   その `UIState` の閲覧者かを確かめてから `onAction` のハンドラへ渡す。この検査を迂回する入口を作らない。

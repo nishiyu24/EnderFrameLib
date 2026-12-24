@@ -23,8 +23,8 @@ import java.util.Map;
  * a sync of them or dispatch actions into them. Sessions created with
  * {@link #getOrCreateSession} have no owner. While a world screen shows such a session, only
  * players near that screen, and players the server opened or showed the session to, can view it
- * and dispatch actions into it. A session a {@link WebSessionProvider} resolves is guarded by
- * that provider.</p>
+ * and dispatch actions into it. On top of that, every {@link WebSessionProvider} that
+ * matches the session id must allow the player.</p>
  */
 @ApiStatus.AvailableSince("1.0")
 public interface EnderFrameAPI {
@@ -74,7 +74,8 @@ public interface EnderFrameAPI {
      * string ({@link Ui#html}).
      *
      * <p>HTML and datapack UIs create a session if needed. When no session id is given the session
-     * is owned by {@code player}: no other player can request a sync of it or dispatch actions into it.</p>
+     * is owned by {@code player}: no other player can request a sync of it or dispatch actions into it.
+     * Nothing opens when the session belongs to another player or a {@link WebSessionProvider} refuses this one.</p>
      */
     void open(@NotNull ServerPlayer player, @NotNull Ui ui);
 
