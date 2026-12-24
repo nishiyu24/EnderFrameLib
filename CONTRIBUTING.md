@@ -73,8 +73,9 @@ bash scripts/manual-check.sh       # 実機の確認用の世界とパックを�
   `ServerPayloadHandler` のレート制限の後、`UIStateManager.handleAction` が送り主が
   その `UIState` の閲覧者かを確かめてから `onAction` のハンドラへ渡す。この検査を迂回する入口を作らない。
   ペイロード（`CompoundTag`）の中身はクライアントの値なので、ハンドラ側で信用しない。
-- **レート制限は `PlayerRateLimiter` を通す。** 1 秒ぶんまで続けて受け、長い時間の平均を抑える。キーにクライアントが選べる値（要素の ID など）を
-  混ぜない。
+- **レート制限は `PlayerRateLimiter` を通す。** 1 秒ぶんまで続けて受け、長い時間の平均を抑える。数える ID にクライアントが選べる値（要素の ID、
+  登録簿に無いセッションの ID など）を渡さない。種類ごとに 1 人の合計の上限（`Limit#total`）も置く。落とすと直らない「最後の 1 つ」は、`submit` で
+  待たせて渡す。
 - **パケットの NBT は `WireTags` で読み書きする。** `FriendlyByteBuf` の `readNbt` / `writeNbt` は、65,535 バイトを超える文字列・2 MiB の勘定・
   512 段で例外になり、受け手が切断される。上限は `WireLimit`。大きさが決まらないものは、送る前に `WireTags.measure` で確かめる。新しいパケットは
   `PacketWireTest` でバイト列に通す（シングルプレイは直列化を通らないので気づけない）。
