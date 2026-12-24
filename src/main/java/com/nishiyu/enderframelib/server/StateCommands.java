@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.server;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
@@ -61,7 +62,7 @@ final class StateCommands {
                                                             ? screenBe.getScreenMasterPos() : pos;
                                                     return setUiStateValue(
                                                             ctx.getSource(),
-                                                            UIStateManager.blockInstanceId(targetPos),
+                                                            Ui.Template.blockInstanceId(ctx.getSource().getLevel().dimension(), targetPos),
                                                             CommandArgs.str(ctx, "key"),
                                                             CommandArgs.str(ctx, "value"));
                                                 })
@@ -108,7 +109,7 @@ final class StateCommands {
                                     BlockEntity be = ctx.getSource().getLevel().getBlockEntity(pos);
                                     BlockPos targetPos = (be instanceof EnderScreenBlockEntity screenBe && screenBe.getScreenMasterPos() != null)
                                             ? screenBe.getScreenMasterPos() : pos;
-                                    return infoUiState(ctx.getSource(), UIStateManager.blockInstanceId(targetPos));
+                                    return infoUiState(ctx.getSource(), Ui.Template.blockInstanceId(ctx.getSource().getLevel().dimension(), targetPos));
                                 })
                         )
                 )

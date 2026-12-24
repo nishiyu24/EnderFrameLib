@@ -9,6 +9,7 @@ import com.nishiyu.enderframelib.server.EnderFrameServerState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,7 +50,7 @@ public class MachineStateApiTest {
     }
 
     @Test
-    @DisplayName("stateOf: BlockEntity の座標から block:x,y,z 形式の instanceId で UIState が取得・作成されること")
+    @DisplayName("stateOf: BlockEntity のディメンションと座標から決まる instanceId で UIState が取得・作成されること")
     void testCreateBlockEntityState() {
         EnderFrameAPI api = EnderFrameAPI.get();
         BlockPos posA = new BlockPos(100, 64, 200);
@@ -60,7 +61,7 @@ public class MachineStateApiTest {
 
         assertNotNull(stateA, "UIState が生成されること");
         assertEquals(templateId, stateA.templateId(), "templateId が一致すること");
-        assertEquals("block:100,64,200", stateA.instanceId(), "instanceId が block:x,y,z 形式であること");
+        assertEquals("block:minecraft:overworld/100,64,200", stateA.instanceId(), "instanceId がディメンションと座標から決まること");
 
         // 状態を設定
         stateA.set("energy", 10000);
@@ -77,8 +78,22 @@ public class MachineStateApiTest {
         UIState stateB = api.stateOf(beB, templateId);
 
         assertNotSame(stateA, stateB, "別座標の BlockEntity は別インスタンスとなること");
-        assertEquals("block:105,64,200", stateB.instanceId());
+        assertEquals("block:minecraft:overworld/105,64,200", stateB.instanceId());
         assertNull(stateB.get("energy"), "別インスタンスの状態値は独立していること");
+    }
+
+    @Test
+    @DisplayName("stateOf: 別のディメンションの同じ座標は別の状態になること")
+    void sameCoordinatesInAnotherDimensionAreAnotherState() {
+        EnderFrameAPI api = EnderFrameAPI.get();
+        BlockPos pos = new BlockPos(100, 64, 200);
+        UIState overworld = api.stateOf(TestBlockEntityHelper.createMockBlockEntity(Level.OVERWORLD, pos), "mymod:crusher");
+        overworld.set("energy", 10000);
+        UIState nether = api.stateOf(TestBlockEntityHelper.createMockBlockEntity(Level.NETHER, pos), "mymod:crusher");
+
+        assertNotSame(overworld, nether);
+        assertEquals("block:minecraft:the_nether/100,64,200", nether.instanceId());
+        assertNull(nether.get("energy"), "先に開いた機械の値が見えないこと");
     }
 
     @Test
@@ -139,7 +154,7 @@ public class MachineStateApiTest {
         assertEquals(1, getPackets(player).size());
 
         OpenUiS2CPacket openPkt = (OpenUiS2CPacket) getPackets(player).get(0);
-        assertEquals("block:12,64,48", openPkt.instanceId());
+        assertEquals("block:minecraft:overworld/12,64,48", openPkt.instanceId());
         assertEquals(200, openPkt.initialState().getInt("temperature"));
 
         // 稼働中の状態更新と flush
@@ -151,7 +166,7 @@ public class MachineStateApiTest {
         assertTrue(getPackets(player).get(1) instanceof StateDeltaS2CPacket);
 
         StateDeltaS2CPacket deltaPkt = (StateDeltaS2CPacket) getPackets(player).get(1);
-        assertEquals("block:12,64,48", deltaPkt.instanceId());
+        assertEquals("block:minecraft:overworld/12,64,48", deltaPkt.instanceId());
         assertEquals(350, deltaPkt.deltas().getInt("temperature"));
         assertEquals(0.45, deltaPkt.deltas().getDouble("progress"), 0.0001);
     }

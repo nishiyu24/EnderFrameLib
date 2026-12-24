@@ -88,7 +88,7 @@ public interface EnderFrameAPI {
 
     /**
      * Returns the {@link UIState} of a block entity, creating it on first use.
-     * Its instance id is {@code "block:x,y,z"}, from the block entity's position.
+     * Its instance id is {@link Ui.Template#blockInstanceId(BlockEntity)}, from the block entity's dimension and position.
      *
      * <p>The state is closed automatically on the server tick after the block entity is
      * removed (broken or unloaded), which also closes the screen of every viewer. A block

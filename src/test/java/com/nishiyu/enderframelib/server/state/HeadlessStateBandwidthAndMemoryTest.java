@@ -85,7 +85,7 @@ public class HeadlessStateBandwidthAndMemoryTest {
     @DisplayName("パケット帯域幅検証: Dual DOM と比較して初回 90% 以上、更新 70% 以上の帯域削減を達成すること")
     void testBandwidthReductionOverBaseline() throws IOException {
         String templateId = "mymod:crusher";
-        String instanceId = "block:100,64,200";
+        String instanceId = "block:minecraft:overworld/100,64,200"; // 実際に使う ID の長さで測る
 
         // 実際の UIStateImpl が送るパケットを測る（キー辞書と番号は状態側が振る）
         List<CustomPacketPayload> sent = new ArrayList<>();

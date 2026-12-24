@@ -61,3 +61,4 @@ EF2-10 | TargetSyncTest#aTrackerOnlyUpdateKeepsTheTarget | 追跡のデータだ
 EF2-12 | McContentReloadTest#itemsAreRepaintedAfterAReload | 資源パックを読み直しても、開いたままの画面の品物の絵が古いままだった。絵の印を名前から資源の個体に替えた
 EF3-8 | SessionLoopTest#syncedSurfacesPostNothing | 同期済みの面を描くたびに、論理の列へ仕事を 1 つ入れていた。文書があれば入れない
 EF6-4 | StateRobustnessTest#mutatedCollectionsAreSentAgain | 同じ一覧に足してから入れ直すと、前の値と同じ物なので「変わっていない」と判定し、黙って送らなかった。入れるときに中身まで写す
+EF2-6 | MachineStateApiTest#sameCoordinatesInAnotherDimensionAreAnotherState, BlockSessionIdTest#theDimensionAndPositionRoundTrip, BlockSessionIdTest#otherShapesAreRefused | ブロックの UI の ID にディメンションが無く、オーバーワールドとネザーの同じ座標の機械が 1 つの状態を分け合い、操作は送り手のいる側のブロックへ届いた。ID を block:<ディメンション>/x,y,z にし、閲覧と操作は同じディメンションだけに許す（本物のワールドでは GameTest の DimensionStateGameTest）

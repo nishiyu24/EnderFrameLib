@@ -1,9 +1,9 @@
 package com.nishiyu.enderframelib.server.state;
 
+import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
-import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -60,7 +60,7 @@ public final class UIStateManager {
     }
 
     /**
-     * ブロックエンティティの {@link UIState} を取得するか、無ければ作ります（インスタンス ID は {@code block:x,y,z}）。
+     * ブロックエンティティの {@link UIState} を取得するか、無ければ作ります（インスタンス ID は {@link Ui.Template#blockInstanceId}）。
      *
      * <p>作った状態はブロックエンティティを持ち主として覚え、破壊・アンロードされたら次の tick で閉じます。
      * 同じ座標に残っている状態の持ち主が既に消えていれば（ブロックを置き直した場合）、使い回さずに作り直します。
@@ -70,7 +70,7 @@ public final class UIStateManager {
     public static UIState getOrCreateBlockEntityState(@NotNull String templateId, @NotNull BlockEntity be) {
         Objects.requireNonNull(templateId, "templateId cannot be null");
         Objects.requireNonNull(be, "be cannot be null");
-        String instanceId = blockInstanceId(be.getBlockPos());
+        String instanceId = Ui.Template.blockInstanceId(be);
 
         UIStateImpl existing = STATES.get(instanceId);
         if (existing != null) {
@@ -85,12 +85,6 @@ public final class UIStateManager {
         STATES.put(instanceId, created);
         if (be instanceof WebScreenBlockEntity screen) screen.onStateCreated(created);
         return created;
-    }
-
-    /** ブロックの UI のインスタンス ID（{@code block:x,y,z}）。 */
-    @NotNull
-    public static String blockInstanceId(@NotNull BlockPos pos) {
-        return "block:" + pos.getX() + "," + pos.getY() + "," + pos.getZ();
     }
 
     /**
@@ -144,7 +138,7 @@ public final class UIStateManager {
     /**
      * クライアントから受信した UI アクションを該当する UIState にルーティングして実行します。
      *
-     * <p>instanceId（例: {@code block:x,y,z}）はクライアントが自由に指定できるため、
+     * <p>instanceId（例: {@code block:minecraft:overworld/x,y,z}）はクライアントが自由に指定できるため、
      * 送信者がその UIState の閲覧者で、かつ {@link UIStateImpl#canAct} を満たす場合のみ実行します。予約アクション
      * {@link UiActionC2SPacket#CLOSE_ACTION} は画面クローズ通知として閲覧者から外します。</p>
      *

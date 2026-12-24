@@ -63,7 +63,8 @@ bash scripts/manual-check.sh       # 実機の確認用の世界とパックを�
   NBT パスは `NbtPathFilter`、セッション ID とアクション名は
   `WebSessionManager` の正規表現で検証している。検証を迂回する経路を作らない。
 - **セッションのアクセス制御は `WebSessionManager.canAccess` に集約されている。**
-  新しいパケットやコマンドを足すときは必ずここを通す。
+  新しいパケットやコマンドを足すときは必ずここを通す。ブロックの ID（`block:<ディメンション>/x,y,z`）は
+  `Ui.Template.blockInstanceId` でだけ作り、同じディメンションの近くのプレイヤーにだけ許す。
 - **Headless State のアクションは閲覧者だけが起こせる。** `UiActionC2SPacket` は
   `ServerPayloadHandler` のレート制限の後、`UIStateManager.handleAction` が送り主が
   その `UIState` の閲覧者かを確かめてから `onAction` のハンドラへ渡す。この検査を迂回する入口を作らない。

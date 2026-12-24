@@ -104,12 +104,12 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     /**
      * 画面のセッション ID。既定は master の位置から作る（画面ごとに別のセッション）。
      * 固定のセッションを使いたい MOD は上書きする。{@link #getTemplateId()} を返すときは、テンプレートの状態の
-     * インスタンス ID（master の位置から決まる）になる。
+     * インスタンス ID（ディメンションと master の位置から決まる）になる。
      */
     @Override
     public String getSessionId() {
         BlockPos master = getScreenMasterPos();
-        if (getTemplateId() != null) return Ui.Template.blockInstanceId(master);
+        if (level != null && getTemplateId() != null) return Ui.Template.blockInstanceId(level.dimension(), master);
         if (level != null && !master.equals(worldPosition)
                 && level.getBlockEntity(master) instanceof EnderScreenBlockEntity masterBe
                 && masterBe.customSessionId != null && !masterBe.customSessionId.isEmpty()) {

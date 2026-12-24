@@ -58,7 +58,7 @@ public interface WebScreenBlockEntity {
      * <p>With a template, the screen is fed by the {@link com.nishiyu.enderframelib.api.state.UIState}
      * of the master block entity ({@link EnderFrameAPI#stateOf}): players who track its chunk see it,
      * clicks reach the state's {@code onAction} handlers, and nothing is held on the server but key-value
-     * state. {@link #getSessionId()} must then be {@link Ui.Template#blockInstanceId} of the master position.</p>
+     * state. {@link #getSessionId()} must then be {@link Ui.Template#blockInstanceId} of the dimension and the master position.</p>
      */
     @Nullable
     default String getTemplateId() {

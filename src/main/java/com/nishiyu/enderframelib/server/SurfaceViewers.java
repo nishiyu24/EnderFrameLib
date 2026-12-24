@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.server;
 
+import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
@@ -25,7 +26,7 @@ final class SurfaceViewers {
         if (!(be.getLevel() instanceof ServerLevel level)) return;
         if (surfaceOf(be) == null) {
             // 画面でなくなった（閉じた・master でなくなった）。見ていたプレイヤーのセッションを捨てさせる
-            UIState state = UIStateManager.findState(UIStateManager.blockInstanceId(be.getBlockPos()));
+            UIState state = UIStateManager.findState(Ui.Template.blockInstanceId(be));
             if (state != null && be instanceof WebScreenBlockEntity) {
                 for (ServerPlayer player : new java.util.ArrayList<>(state.viewers())) state.removeSurfaceViewer(player);
             }
@@ -54,7 +55,7 @@ final class SurfaceViewers {
         if (chunk == null) return;
         for (BlockEntity be : chunk.getBlockEntities().values()) {
             if (surfaceOf(be) == null) continue;
-            UIState state = UIStateManager.findState(UIStateManager.blockInstanceId(be.getBlockPos()));
+            UIState state = UIStateManager.findState(Ui.Template.blockInstanceId(be));
             if (state != null) state.removeSurfaceViewer(player);
         }
     }

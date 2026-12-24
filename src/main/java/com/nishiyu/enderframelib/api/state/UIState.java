@@ -36,7 +36,7 @@ public interface UIState extends AutoCloseable {
     String templateId();
 
     /**
-     * The id of this UI instance, e.g. {@code "block:100,64,200"}.
+     * The id of this UI instance, e.g. {@code "block:minecraft:overworld/100,64,200"}.
      */
     @NotNull
     String instanceId();

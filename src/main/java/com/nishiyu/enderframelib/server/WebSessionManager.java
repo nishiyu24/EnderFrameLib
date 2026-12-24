@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.server;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.RegistrationScope;
+import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.WebActionReceiver;
 import com.nishiyu.enderframelib.api.WebSessionProvider;
 import com.nishiyu.enderframelib.api.WebSessionHandle;
@@ -12,10 +13,15 @@ import com.nishiyu.enderframelib.network.WireLimit;
 import com.nishiyu.enderframelib.network.WireSize;
 import com.nishiyu.enderframelib.network.WireTags;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
@@ -41,6 +47,9 @@ public class WebSessionManager {
     private static final Pattern VALID_SESSION_ID = Pattern.compile("[A-Za-z0-9_.:,/\\-]{1,128}");
     /** アクション名の文字種。 */
     private static final Pattern VALID_ACTION_NAME = Pattern.compile("[A-Za-z0-9_.:/\\-]{1,128}");
+
+    /** ブロックのセッション ID の頭（{@code Ui.Template#blockInstanceId}）。 */
+    private static final String BLOCK_PREFIX = "block:";
 
     /** 閲覧を許す距離（ワールド内画面は離れた場所から見えるので操作距離より広い）。 */
     private static final double VIEW_RANGE_SQR = 48.0 * 48.0;
@@ -281,10 +290,9 @@ public class WebSessionManager {
             }
         }
 
-        if (sessionId.startsWith("block:")) {
-            BlockPos pos = parseBlockSessionPos(sessionId);
-            if (pos == null) return false;
-            if (player.level() == null || !player.level().isLoaded(pos)) return false;
+        if (sessionId.startsWith(BLOCK_PREFIX)) {
+            BlockPos pos = blockSessionPosIn(player.level(), sessionId);
+            if (pos == null || !player.level().isLoaded(pos)) return false;
             double limit = interacting ? INTERACT_RANGE_SQR : VIEW_RANGE_SQR;
             return player.blockPosition().distSqr(pos) <= limit;
         }
@@ -292,20 +300,32 @@ public class WebSessionManager {
         return true;
     }
 
-    /** {@code "block:x,y,z"} 形式のセッション ID から座標を取り出す。 */
+    /**
+     * ブロックのセッション ID（{@code Ui.Template#blockInstanceId}）を、ディメンションと座標に戻す。ID はクライアントの値なので、
+     * 作る側が出す形そのものだけを受け付ける（同じ場所を別の文字列で指せないように）。ディメンションの名前にも {@code /} がありうる。
+     */
     @Nullable
-    static BlockPos parseBlockSessionPos(String sessionId) {
-        if (sessionId == null || !sessionId.startsWith("block:")) return null;
-        String[] coords = sessionId.substring(6).split(",");
-        if (coords.length < 3) return null;
+    static GlobalPos parseBlockSession(String sessionId) {
+        if (sessionId == null || !sessionId.startsWith(BLOCK_PREFIX)) return null;
+        int slash = sessionId.lastIndexOf('/');
+        if (slash < BLOCK_PREFIX.length()) return null;
+        ResourceLocation dimension = ResourceLocation.tryParse(sessionId.substring(BLOCK_PREFIX.length(), slash));
+        String[] coords = sessionId.substring(slash + 1).split(",", -1);
+        if (dimension == null || coords.length != 3) return null;
         try {
-            return new BlockPos(
-                    Integer.parseInt(coords[0].trim()),
-                    Integer.parseInt(coords[1].trim()),
-                    Integer.parseInt(coords[2].trim()));
+            BlockPos pos = new BlockPos(Integer.parseInt(coords[0]), Integer.parseInt(coords[1]), Integer.parseInt(coords[2]));
+            ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, dimension);
+            return sessionId.equals(Ui.Template.blockInstanceId(key, pos)) ? GlobalPos.of(key, pos) : null;
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    /** ブロックのセッション ID が {@code level} の中を指していればその座標。別のディメンション・形の違う ID なら null（EF2-6）。 */
+    @Nullable
+    private static BlockPos blockSessionPosIn(@Nullable Level level, String sessionId) {
+        GlobalPos at = parseBlockSession(sessionId);
+        return at != null && level != null && at.dimension() == level.dimension() ? at.pos() : null;
     }
 
     // ==========================================
@@ -595,12 +615,12 @@ public class WebSessionManager {
     }
 
     /**
-     * {@code block:x,y,z} セッションの BlockEntity へのディスパッチ。
+     * ブロックのセッションの BlockEntity へのディスパッチ。
      * 距離は {@link #canAccess} で既に操作距離まで絞られている。
      */
     private static void dispatchToBlockEntity(ServerPlayer player, String sessionId, String elementId, String eventName, ParsedAction action) {
-        BlockPos pos = parseBlockSessionPos(sessionId);
-        if (pos == null || player.level() == null) return;
+        BlockPos pos = blockSessionPosIn(player.level(), sessionId);
+        if (pos == null) return;
         BlockEntity be = player.level().getBlockEntity(pos);
         if (!(be instanceof WebActionReceiver beReceiver)) return;
 

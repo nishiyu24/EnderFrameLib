@@ -656,7 +656,7 @@ public final class WebScreenGameTest {
         }
 
         private static int setState(CommandSourceStack source, BlockPos pos, String key, String value) {
-            UIState state = UIStateManager.findState(UIStateManager.blockInstanceId(pos));
+            UIState state = UIStateManager.findState(Ui.Template.blockInstanceId(source.getLevel().dimension(), pos));
             if (state == null) {
                 source.sendFailure(Component.literal("[efl_dev] no state at " + pos));
                 return 0;
@@ -676,7 +676,7 @@ public final class WebScreenGameTest {
         }
 
         private static int info(CommandSourceStack source, BlockPos pos) {
-            UIState state = UIStateManager.findState(UIStateManager.blockInstanceId(pos));
+            UIState state = UIStateManager.findState(Ui.Template.blockInstanceId(source.getLevel().dimension(), pos));
             String text = state == null
                     ? "[efl_dev] no state at " + pos
                     : "[efl_dev] " + state.instanceId()

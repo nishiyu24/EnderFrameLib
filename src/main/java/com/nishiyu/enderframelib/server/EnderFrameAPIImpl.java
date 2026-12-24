@@ -80,17 +80,12 @@ final class EnderFrameAPIImpl implements EnderFrameAPI {
     }
 
     private static UIState resolveState(Ui.Template t) {
-        UIState state = t.state();
-        String instanceId = t.instanceId();
-        if (t.blockEntity() != null) {
-            instanceId = Ui.Template.blockInstanceId(t.blockEntity().getBlockPos());
-            if (state == null) state = UIStateManager.getOrCreateBlockEntityState(t.templateId(), t.blockEntity());
-        }
-        if (instanceId == null) {
+        if (t.blockEntity() == null && t.instanceId() == null) {
             throw new IllegalArgumentException("a template UI needs an instance id or a block entity: " + t.templateId());
         }
-        if (state == null) state = UIStateManager.getOrCreateState(t.templateId(), instanceId);
-        return state;
+        if (t.state() != null) return t.state();
+        if (t.blockEntity() != null) return UIStateManager.getOrCreateBlockEntityState(t.templateId(), t.blockEntity());
+        return UIStateManager.getOrCreateState(t.templateId(), t.instanceId());
     }
 
     private static void openDatapack(ServerPlayer player, Ui.Datapack d) {
@@ -165,7 +160,7 @@ final class EnderFrameAPIImpl implements EnderFrameAPI {
     @Override
     public void discardSurface(@NotNull BlockEntity be) {
         Objects.requireNonNull(be, "be cannot be null");
-        UIState state = UIStateManager.findState(UIStateManager.blockInstanceId(be.getBlockPos()));
+        UIState state = UIStateManager.findState(Ui.Template.blockInstanceId(be));
         if (state != null) state.close();
     }
 

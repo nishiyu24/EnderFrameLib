@@ -36,7 +36,8 @@ attribute values.</p>
 <p>On the server:</p>
 <pre><code class="language-java">import com.nishiyu.enderframelib.api.state.UIState;
 
-// One state per block entity; its instance id is &quot;block:x,y,z&quot;.
+// One state per block entity; its instance id is &quot;block:&lt;dimension&gt;/x,y,z&quot;,
+// e.g. &quot;block:minecraft:overworld/100,64,200&quot;.
 UIState state = EnderFrameAPI.get().stateOf(blockEntity, &quot;mymod:crusher&quot;);
 state.onAction(&quot;toggle_power&quot;, (player, payload) -&gt;
         state.set(&quot;running&quot;, !state.getBoolean(&quot;running&quot;, false)));
@@ -47,6 +48,10 @@ EnderFrameAPI.get().open(player, Ui.template(&quot;mymod:crusher&quot;).at(block
 // From the block entity's tick: unchanged values are not sent.
 state.set(&quot;progress&quot;, 0.42).set(&quot;status&quot;, &quot;Crushing&quot;);
 </code></pre>
+<p>Do not write the id by hand. Where you need it, for example to name the session of a container screen on the client, use
+<code>Ui.Template.blockInstanceId(level.dimension(), pos)</code> (or <code>blockInstanceId(blockEntity)</code>); it gives the same
+id on both sides. A player can view and use a <code>block:</code> session only from the dimension it names, and an id without
+a dimension (<code>block:x,y,z</code>) is refused.</p>
 <p>Lists and maps are copied when they are set, so changing the original has no effect until you set it again, and the
 collections returned by <code>state.get(...)</code> cannot be modified. A list may mix types: numbers are widened to a
 common type (<code>List.of(1, 2.5)</code> arrives as <code>1.0, 2.5</code>), other mixtures keep the type of each element.

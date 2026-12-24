@@ -98,7 +98,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
      * @param playerInventory プレイヤーインベントリ
      * @param title           画面タイトル
      * @param templateId      テンプレート識別子（例: `"mymod:crusher"`）
-     * @param instanceId      UI インスタンス識別子（例: `"block:100,64,200"`）
+     * @param instanceId      UI インスタンス識別子（ブロックなら {@code Ui.Template.blockInstanceId(level.dimension(), pos)}）
      */
     public AbstractEnderContainerScreen(T menu, Inventory playerInventory, Component title, String templateId, String instanceId) {
         this(menu, playerInventory, title, templateId, instanceId, 0, 0);
@@ -111,7 +111,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
      * @param playerInventory プレイヤーインベントリ
      * @param title           画面タイトル
      * @param templateId      テンプレート識別子（例: `"mymod:crusher"`）
-     * @param instanceId      UI インスタンス識別子（例: `"block:100,64,200"`）
+     * @param instanceId      UI インスタンス識別子（ブロックなら {@code Ui.Template.blockInstanceId(level.dimension(), pos)}）
      * @param virtualWidth    仮想キャンバス幅
      * @param virtualHeight   仮想キャンバス高さ
      */

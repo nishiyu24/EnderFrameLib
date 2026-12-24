@@ -2,6 +2,8 @@ package com.nishiyu.enderframelib.api;
 
 import com.nishiyu.enderframelib.api.state.UIState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -54,7 +56,7 @@ public sealed interface Ui permits Ui.Template, Ui.Datapack, Ui.Html {
                     @Nullable BlockEntity blockEntity) implements Ui {
 
         /**
-         * The UI of a block entity. The instance id is {@code "block:x,y,z"} from its position, and unless
+         * The UI of a block entity. The instance id is {@link #blockInstanceId(BlockEntity)}, and unless
          * {@link #state} is given the state is the block entity's own (see {@link EnderFrameAPI#stateOf}).
          */
         public Template at(@NotNull BlockEntity blockEntity) {
@@ -69,9 +71,24 @@ public sealed interface Ui permits Ui.Template, Ui.Datapack, Ui.Html {
             return new Template(templateId, instanceId, state, blockEntity);
         }
 
-        /** The instance id the library uses for a block entity. */
-        public static String blockInstanceId(BlockPos pos) {
-            return "block:" + pos.getX() + "," + pos.getY() + "," + pos.getZ();
+        /**
+         * The instance id the library uses for the block at {@code pos} in {@code dimension}:
+         * {@code "block:<dimension>/x,y,z"}, e.g. {@code "block:minecraft:the_nether/100,64,200"}. It is the same on the
+         * client and the server, so a client screen can build it from its own level ({@code level.dimension()}).
+         */
+        public static String blockInstanceId(@NotNull ResourceKey<Level> dimension, @NotNull BlockPos pos) {
+            return "block:" + dimension.location() + "/" + pos.getX() + "," + pos.getY() + "," + pos.getZ();
+        }
+
+        /**
+         * The instance id the library uses for a block entity.
+         *
+         * @throws IllegalStateException if the block entity is not in a level
+         */
+        public static String blockInstanceId(@NotNull BlockEntity blockEntity) {
+            Level level = blockEntity.getLevel();
+            if (level == null) throw new IllegalStateException("the block entity is not in a level: " + blockEntity.getBlockPos());
+            return blockInstanceId(level.dimension(), blockEntity.getBlockPos());
         }
     }
 

@@ -1,10 +1,17 @@
 package com.nishiyu.enderframelib.server.state;
 
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import sun.misc.Unsafe;
 
 import java.lang.reflect.Field;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * ユニットテスト用: ワールドやブロックエンティティタイプを初期化せずに BlockEntity を生成するヘルパー。
@@ -14,6 +21,8 @@ public final class TestBlockEntityHelper {
     private static final Unsafe UNSAFE;
 
     static {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
         try {
             Field f = Unsafe.class.getDeclaredField("theUnsafe");
             f.setAccessible(true);
@@ -22,6 +31,8 @@ public final class TestBlockEntityHelper {
             throw new RuntimeException("Failed to obtain Unsafe", e);
         }
     }
+
+    private static final Map<ResourceKey<Level>, Level> LEVELS = new ConcurrentHashMap<>();
 
     private TestBlockEntityHelper() {}
 
@@ -40,6 +51,11 @@ public final class TestBlockEntityHelper {
         public void setChanged() {
             changes++;
         }
+
+        /** 仮のレベルは能力の表を持たない。 */
+        @Override
+        public void invalidateCapabilities() {
+        }
     }
 
     /** {@link #createMockBlockEntity} の作ったものに {@code setChanged} が呼ばれた回数。 */
@@ -47,7 +63,31 @@ public final class TestBlockEntityHelper {
         return ((DummyBlockEntity) be).changes;
     }
 
+    /** オーバーワールドの {@code pos} に置いたブロックエンティティ。 */
     public static BlockEntity createMockBlockEntity(BlockPos pos) {
+        return createMockBlockEntity(Level.OVERWORLD, pos);
+    }
+
+    /** {@code dimension} の {@code pos} に置いたブロックエンティティ。レベルはディメンションの名前だけを答える。 */
+    public static BlockEntity createMockBlockEntity(ResourceKey<Level> dimension, BlockPos pos) {
+        BlockEntity be = allocate(pos);
+        be.setLevel(LEVELS.computeIfAbsent(dimension, TestBlockEntityHelper::createMockLevel));
+        return be;
+    }
+
+    private static Level createMockLevel(ResourceKey<Level> dimension) {
+        try {
+            Level level = (Level) UNSAFE.allocateInstance(ServerLevel.class);
+            Field f = Level.class.getDeclaredField("dimension");
+            f.setAccessible(true);
+            f.set(level, dimension);
+            return level;
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException("Failed to allocate Level mock", e);
+        }
+    }
+
+    private static BlockEntity allocate(BlockPos pos) {
         try {
             DummyBlockEntity be = (DummyBlockEntity) UNSAFE.allocateInstance(DummyBlockEntity.class);
             Class<?> clazz = BlockEntity.class;

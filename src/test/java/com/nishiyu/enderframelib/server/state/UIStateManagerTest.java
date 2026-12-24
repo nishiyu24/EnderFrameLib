@@ -206,12 +206,12 @@ public class UIStateManagerTest {
         ServerPlayer alice = TestServerPlayerHelper.createMockPlayer("Alice");
         state.addViewer(alice);
 
-        // モックの BlockEntity はレベルに属さないため、同一ディメンション・距離を証明できず拒否される
-        assertFalse(UIStateManager.handleAction("block:5,64,5", "toggle_power", alice, new CompoundTag()));
+        // モックのプレイヤーはレベルに属さないため、同一ディメンション・距離を証明できず拒否される
+        assertFalse(UIStateManager.handleAction(state.instanceId(), "toggle_power", alice, new CompoundTag()));
         assertEquals(0, invoked.get());
 
         be.setRemoved();
-        assertFalse(UIStateManager.handleAction("block:5,64,5", "toggle_power", alice, new CompoundTag()),
+        assertFalse(UIStateManager.handleAction(state.instanceId(), "toggle_power", alice, new CompoundTag()),
                 "破壊済みブロックへのアクションは拒否されること");
         assertEquals(0, invoked.get());
     }
