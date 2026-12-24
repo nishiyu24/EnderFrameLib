@@ -159,14 +159,14 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
         if (session != null) session.onLogic(() -> task.accept(session.view().window()));
     }
 
-    /** 要素 {@code id} の外形（{@code getBoundingClientRect}。論理の側で読む。無い・すぐ答えられなければ null）。 */
+    /** 要素 {@code id} の外形（{@code getBoundingClientRect}。論理の側で読む。すぐ答えられなければ前に答えた外形。無い・まだ読めていなければ null）。 */
     protected io.github.bulixengine.web.DOMRect elementBounds(String id) {
         SessionContext session = ClientWebManager.getSession(this.sessionId);
         if (session == null) return null;
-        return session.answer(() -> {
+        return session.answerOrLast("bounds:" + id, () -> {
             var el = session.element(id);
             return el != null ? el.getBoundingClientRect() : null;
-        }, () -> null);
+        });
     }
 
     /** セッションが確定したフレーム（描画の側・Minecraft のスレッドが読む。セッションが無ければ null。M3f-9b）。 */

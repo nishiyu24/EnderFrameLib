@@ -138,14 +138,15 @@ public class WebRecipeViewerBridge {
 
     /**
      * 頁の点 ({@code webX}, {@code webY}) の下の要素と祖先の、品物・液体の指定（{@code "item:…"}・{@code "fluid:…"}）を近い順に。当たりは
-     * 描いたフレームで決め、指定を探すのは論理の側（すぐ答えられなければ空）。
+     * 描いたフレームで決め、指定を探すのは論理の側（すぐ答えられなければ同じ要素への前の答え。まだ聞いていなければ空）。
      */
     public static List<String> ingredientSpecsAt(String sessionId, double webX, double webY) {
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null) return List.of();
         var hit = session.input().hitAt(webX, webY).orElse(null); // 描いたフレームの当たり
         if (hit == null) return List.of();
-        return session.answer(() -> ingredientSpecs(session.view().elements().resolve(hit.element()).orElse(null)), List::of);
+        List<String> specs = session.answerOrLast(hit.element(), () -> ingredientSpecs(session.view().elements().resolve(hit.element()).orElse(null)));
+        return specs != null ? specs : List.of();
     }
 
     /** 要素 {@code el} と祖先の、品物・液体の指定を前から順に（論理の側。公開の DOM）。 */

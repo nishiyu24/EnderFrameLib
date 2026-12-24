@@ -7,6 +7,9 @@ import com.nishiyu.enderframelib.client.WebSceneContext;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.Rect2i;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.function.Consumer;
 
 /**
  * {@link AbstractEnderScreen} と {@link AbstractEnderContainerScreen} が共有する公開操作（STRUCTURE_PLAN S5）。
@@ -59,7 +62,8 @@ public interface EnderScreenHost extends com.nishiyu.enderframelib.client.WebSes
         getUiDelegate().setTextareaValue(id, value);
     }
 
-    default String getTextareaValue(String id) {
+    /** Same as {@link #getInputValue}. */
+    default @Nullable String getTextareaValue(String id) {
         return getUiDelegate().getTextareaValue(id);
     }
 
@@ -79,8 +83,24 @@ public interface EnderScreenHost extends com.nishiyu.enderframelib.client.WebSes
         getUiDelegate().setInputValue(id, value);
     }
 
-    default String getInputValue(String id) {
+    /**
+     * The value of a field now, for display and quick checks. While the page is busy this is the last known
+     * value, without input that is still queued; use {@link #readInputValue} before saving or sending.
+     *
+     * @return the value, {@code ""} for an empty field, or {@code null} when there is nothing to read
+     *         (no such element, the page has not loaded yet, or the session is closed)
+     */
+    default @Nullable String getInputValue(String id) {
         return getUiDelegate().getInputValue(id);
+    }
+
+    /**
+     * Reads a field after all input and changes requested so far have been applied, and passes the value to
+     * {@code receiver} on the Minecraft thread. It is called exactly once, usually not before this method
+     * returns, with {@code null} when there is no such element or the session was closed first.
+     */
+    default void readInputValue(String id, Consumer<@Nullable String> receiver) {
+        getUiDelegate().readInputValue(id, receiver);
     }
 
     default void setInnerHtml(String id, String html) {

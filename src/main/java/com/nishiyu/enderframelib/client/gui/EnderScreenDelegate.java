@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.dom.DocumentDragDrop;
 import com.nishiyu.enderframelib.dom.DropSink;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.ReactiveStateStore;
@@ -18,6 +19,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.Rect2i;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.function.BiConsumer;
@@ -168,15 +170,6 @@ public class EnderScreenDelegate {
         else if (el != null) el.setAttribute("value", value);
     }
 
-    private static String valueOf(Element el) {
-        if (el instanceof HTMLInputElement in) return in.getValue();
-        if (el instanceof HTMLTextAreaElement ta) return ta.getValue();
-        if (el instanceof HTMLSelectElement sel) return sel.getValue();
-        if (el == null) return "";
-        String v = el.getAttribute("value");
-        return v != null ? v : el.getTextContent();
-    }
-
     /** 欄 {@code id} に値 {@code currentText} を入れてフォーカスする（キャレットは末尾。エンジンが編集する）。 */
     public void focusWebInput(Screen screen, String id, String currentText) {
         String clean = currentText != null ? currentText : "";
@@ -227,14 +220,22 @@ public class EnderScreenDelegate {
         syncInputValueToDomNodes(id, value != null ? value.replace("\r\n", "\n") : "");
     }
 
-    /** 欄の値（読むのは論理の側。すぐ答えられなければ空）。 */
-    public String getTextareaValue(String id) {
+    /** {@link #getInputValue} と同じ。 */
+    public @Nullable String getTextareaValue(String id) {
         return getInputValue(id);
     }
 
-    public String getInputValue(String id) {
-        SessionContext s = session();
-        return s.answer(() -> valueOf(s.element(id)), () -> "");
+    /** 欄の今の値（{@link EnderScreenHost#getInputValue}）。閉じたセッションは作り直さない。 */
+    public @Nullable String getInputValue(String id) {
+        SessionContext s = ClientWebManager.getSession(sessionId);
+        return s != null ? s.fieldValue(id) : null;
+    }
+
+    /** 欄の確かな値を読んで渡す（{@link EnderScreenHost#readInputValue}）。 */
+    public void readInputValue(String id, Consumer<@Nullable String> receiver) {
+        SessionContext s = ClientWebManager.getSession(sessionId);
+        if (s != null) s.readFieldValue(id, receiver);
+        else ClientLogicThreads.toGame(() -> receiver.accept(null));
     }
 
     public void addClass(String id, String cls) {

@@ -47,6 +47,19 @@ btn.addEventListener(&quot;click&quot;, evt -&gt; {
     evt.preventDefault(); // Do not transfer to server even if onclick=&quot;server:...&quot; or data-forward is present
 });
 </code></pre>
+<p>Reading a field from your own screen (<code>AbstractEnderScreen</code>, <code>AbstractEnderContainerScreen</code>):</p>
+<pre><code class="language-java">// For display and quick checks: the value now. &quot;&quot; is an empty field, null means there is nothing to read
+// (no such element, the page has not loaded yet, or the screen is closed).
+String shown = getInputValue(&quot;name&quot;);
+
+// Before saving or sending: called once on the Minecraft thread, after everything typed or set so far is applied.
+readInputValue(&quot;name&quot;, value -&gt; {
+    if (value != null) save(value);
+});
+</code></pre>
+<p>The page runs on its own thread. While it is busy, <code>getInputValue</code> returns the last known value, which does not
+include input that is still queued. When the screen closes before the value is read, <code>readInputValue</code> passes
+<code>null</code>; in <code>onClose</code>, use <code>getInputValue</code> before calling <code>super.onClose()</code>.</p>
 <p>A session you open with <code>EnderFrameClientAPI</code> stays until you call <code>close()</code>, also when the
 player leaves a world, and its timers keep running. Sessions the server or a block opened (screens, HUDs, world
 surfaces) belong to the world: leaving it closes them with their videos, sound and GPU resources, and the next world

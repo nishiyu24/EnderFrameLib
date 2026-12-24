@@ -42,6 +42,15 @@ public final class SessionContext {
     /** ゴーストの品物とエンティティの上に描く要素（論理の側。文書の変化だけで覚え直す）。 */
     private final MarkedElements ghosts = new MarkedElements(MarkedElements.GHOST_ITEM);
     private final MarkedElements mounts = new MarkedElements(MarkedElements.MOUNT_ENTITY);
+    /** 欄の最後の値の写し（EF1-13）。 */
+    private final FieldValues fields = new FieldValues();
+    /** 問い合わせごとの前の答え（{@link #answerOrLast}。使った順に 64 件まで。文書が替わると忘れる）。 */
+    private final Map<Object, Object> lastAnswers = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Object, Object> eldest) {
+            return size() > 64;
+        }
+    });
     private final LiveHostContent liveContent;
     /** 動画の音を鳴らす場所（描き手が描くたびに写し、描画のスレッドの音の出口が読む。M6f-7G-3）。 */
     private volatile com.nishiyu.enderframelib.client.media.AudioPlace audioPlace =
@@ -140,7 +149,15 @@ public final class SessionContext {
 
     /** 論理の側で {@code task} を動かす（入れた順。Minecraft のスレッド・ネットワーク・API から DOM とビューを触る口）。 */
     public void post(Runnable task) {
-        loop.post(() -> inView(task));
+        loop.post(() -> {
+            inView(task);
+            copyFields();
+        });
+    }
+
+    /** 仕事が変えたかもしれない欄の値を写す（論理の側。仕事のマイクロタスクが済んだ後）。 */
+    private void copyFields() {
+        inView(() -> fields.copy(view.window().getDocument()));
     }
 
     /** まだ始まっていない論理の仕事の数。 */
@@ -159,7 +176,10 @@ public final class SessionContext {
         return loop.onLogicThread();
     }
 
-    /** 論理の側の答え（すぐ答えられなければ {@code fromFrame}。確定したフレームから答える）。 */
+    /**
+     * 論理の側の答え（すぐ答えられなければ {@code fromFrame}。確定したフレームから答える）。{@code fromFrame} は、「無い」「空」と区別の付く
+     * 答えにする（EF1-13。前の答えでよければ {@link #answerOrLast}）。
+     */
     public <T> T answer(Supplier<T> logic, Supplier<T> fromFrame) {
         if (loop.onLogicThread()) return logic.get();
         return loop.answer(() -> {
@@ -175,6 +195,55 @@ public final class SessionContext {
     }
 
     /**
+     * 論理の側の答え。すぐ答えられなければ、同じ {@code key} に前に答えた値（この文書でまだ答えていなければ null）。
+     */
+    public <T> @org.jetbrains.annotations.Nullable T answerOrLast(Object key, Supplier<T> logic) {
+        return answer(() -> {
+            T value = logic.get();
+            if (value != null) lastAnswers.put(key, value);
+            else lastAnswers.remove(key);
+            return value;
+        }, () -> {
+            @SuppressWarnings("unchecked") T value = (T) lastAnswers.get(key);
+            return value;
+        });
+    }
+
+    /**
+     * 欄 {@code id} の値（ほかの要素は {@code value} 属性か中の文字）。論理の側が塞がっていれば最後に写した値で、列で待っている入力は
+     * まだ入っていない（確かな値は {@link #readFieldValue}）。空の欄は空文字、読める値が無ければ null。
+     */
+    public @org.jetbrains.annotations.Nullable String fieldValue(String id) {
+        Object key = "value:" + id;
+        return answer(() -> {
+            Element el = element(id);
+            String value = FieldValues.valueOf(el);
+            if (value != null && !FieldValues.isField(el)) lastAnswers.put(key, value); // 欄でない要素は写していない
+            else lastAnswers.remove(key);
+            return value;
+        }, () -> {
+            String value = fields.last(id);
+            return value != null ? value : (String) lastAnswers.get(key);
+        });
+    }
+
+    /**
+     * 欄 {@code id} の値を、先に頼んだ入力と変更を全て済ませてから読み、{@code receiver} へ Minecraft のスレッドで 1 度だけ渡す。要素が無い・
+     * 読む前にセッションを閉じたときは null。
+     */
+    public void readFieldValue(String id, java.util.function.Consumer<@org.jetbrains.annotations.Nullable String> receiver) {
+        String[] value = new String[1];
+        Runnable read = () -> view.post(w -> value[0] = FieldValues.valueOf(element(id))).whenComplete((v, e) -> {
+            if (e != null && !(e instanceof java.util.concurrent.CancellationException)) {
+                com.nishiyu.enderframelib.EnderFrameLib.LOGGER.error("[EnderFrameLib] session '{}' could not read field '{}'", sessionId, id, e);
+            }
+            ClientLogicThreads.toGame(() -> receiver.accept(value[0]));
+        });
+        if (loop.onLogicThread()) read.run();
+        else loop.post(read);
+    }
+
+    /**
      * 入力 {@code e} をビューへ渡す（ホストのスレッドから）。論理の側が空いていればその場で処理して結果を返し、塞がっていれば列に入れて
      * {@code fromFrame}（確定したフレームからの答え）を返す。
      */
@@ -187,10 +256,14 @@ public final class SessionContext {
         io.github.bulixengine.host.InputResult[] out = new io.github.bulixengine.host.InputResult[1];
         boolean ran = loop.answer(() -> {
             out[0] = view.input().dispatch(e).toCompletableFuture().getNow(null);
+            copyFields();
             return true;
         }, () -> false);
         if (!ran) {
-            loop.post(() -> view.input().dispatch(e));
+            loop.post(() -> {
+                view.input().dispatch(e);
+                copyFields();
+            });
             return fromFrame.get();
         }
         return out[0] != null ? out[0] : fromFrame.get();
@@ -276,6 +349,7 @@ public final class SessionContext {
         boolean editing = view.input().focus().map(io.github.bulixengine.host.FocusInfo::textEntry).orElse(false);
         SessionFrame next = new SessionFrame(committed, view.width(), view.height(), mountHandles, List.copyOf(ghostList), editing);
         if (!next.equals(frame)) frame = next; // 同じ事実なら前の値を保つ（描画の側は同じフレームを読み続ける）
+        fields.copy(doc);
     }
 
     /**
@@ -385,6 +459,8 @@ public final class SessionContext {
 
         scenes.clear();
         bindings.clear();
+        fields.clear();
+        lastAnswers.clear();
 
         hudConfig = null;
         lastHudData = null;

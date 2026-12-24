@@ -367,7 +367,7 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
         syncAllStates();
     }
 
-    /** 要素の外形（変形・平行移動を含む {@code getBoundingClientRect}。無い・すぐ答えられなければ null）。 */
+    /** 要素の外形（変形・平行移動を含む {@code getBoundingClientRect}。無ければ null）。 */
     private DesktopLayout.Rect elementRect(String elementId) {
         return DesktopLayout.Rect.of(elementBounds(elementId));
     }
