@@ -10,7 +10,7 @@ import java.util.TreeSet;
 /**
  * 内包したエンジンの 3 成果物（bulix-core・bulix-gl・bulix-lwjgl）が同じ版で読み込まれたかを起動時に照合する（M6f-7H-7B）。
  *
- * <p>公式の装置は core と同じ版とだけ組む約束（PUBLIC_API_DESIGN の M6f-1）。NeoForge の jarJar は成果物ごとに別々に版を選ぶ
+ * <p>公式の装置は core と同じ版とだけ組む約束（エンジンの計画書 §2.5 の M6f-1）。NeoForge の jarJar は成果物ごとに別々に版を選ぶ
  * （範囲の重なりに入る版。最も高い版ではない）ので、別の MOD が新しい core だけを内包すると、core は新しい版・gl と lwjgl は
  * この MOD の版という組み合わせが読み込まれる。そのまま動かすと版の違う型の間で深いところで壊れるので、MOD を作る最初に止めて、
  * 理由を NeoForge の読み込みの失敗の画面に出す。プレリリースの版は jarJar の範囲をその版だけに固めるので、違う版を持つ MOD とは

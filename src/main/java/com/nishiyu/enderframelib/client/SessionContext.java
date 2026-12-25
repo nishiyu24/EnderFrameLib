@@ -17,7 +17,7 @@ import java.util.function.Supplier;
 /**
  * 1つのWebセッション（GUI画面、コンテナ画面、ブロック面、HUD、アイテム等）に関するクライアント状態。
  *
- * <p>DOM・スタイル・レイアウト・スクロール・フォーカス・入力・描画は公開の {@link View}（{@link #view()}。PUBLIC_API_DESIGN の M6f-7C）が持つ。
+ * <p>DOM・スタイル・レイアウト・スクロール・フォーカス・入力・描画は公開の {@link View}（{@link #view()}。エンジンの計画書 §2.5 の M6f-7C）が持つ。
  * ここは Minecraft 側にしかないもの（論理の側の直列の列、サーバー同期、HUD、キャンバス、リアクティブ状態、テンプレート変数の記録）を足す。
  * 文書を結ぶ・外す知らせは公開の寿命の知らせ（{@link ViewLifecycleListener#onDocumentAttached}・{@code #onDocumentDetached}。
  * M6f-7G-4 で内部の橋 {@code HostedViews} から移した）で受ける。</p>
@@ -104,7 +104,7 @@ public final class SessionContext {
                     // Minecraft だけが描く中身（場面はこのセッションの WebSceneContext から引く。M6f-7F）
                     b.withoutDefaultExtension(com.nishiyu.enderframelib.content.McHostElements.class)
                             .extension(new com.nishiyu.enderframelib.content.McHostElements(new com.nishiyu.enderframelib.client.renderer.McContent(sessionId)));
-                    b.extension(io.github.bulixengine.host.OfficialExtensions.scene3d()); // 頁の <scene-3d>（エンジンの公式の 3D 拡張）
+                    b.extension(io.github.bulixengine.host.OfficialExtensions.scene3d()); // 頁の窓 <viewport-3d> と、それに映す場面を作る Java の API（エンジンの公式の 3D 拡張）
                     for (SessionExtensions p : SessionExtensions.provided()) b.extension(p.extension(sessionId)); // 開発の起動の試験用サイト
                 });
         input.viewCreated();

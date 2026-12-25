@@ -1,4 +1,4 @@
-// エンジン（Bulix）の利用者の 1 つである NeoForge の MOD。単独の Gradle のビルド（settings.gradle。計画書 PUBLIC_API_DESIGN の M6f-7H-5）で、
+// エンジン（Bulix）の利用者の 1 つである NeoForge の MOD。単独の Gradle のビルド（settings.gradle。計画書の記録 18 の M6f-7H-5）で、
 // エンジンのチェックアウト（project・sourceSets・出力・サービス定義・includeBuild）を参照しない。エンジンは公開した成果物
 // bulix-{core,gl,lwjgl} を版（gradle.properties の bulix_version）だけで解決し、配布 JAR には jarJar で JAR ごと内包する。
 // テストの作業ディレクトリはこのディレクトリ（パスは src/...・docs/... と書く）

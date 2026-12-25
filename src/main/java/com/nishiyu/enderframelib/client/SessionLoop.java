@@ -5,7 +5,7 @@ import java.util.concurrent.Executor;
 import java.util.function.Supplier;
 
 /**
- * 1 つのセッションの論理の側の直列の列（PUBLIC_API_DESIGN の M6f-7C。計画書 §1.18 決定 CE）。ビューは呼び手の方式で、MOD はセッションの仕事を
+ * 1 つのセッションの論理の側の直列の列（エンジンの計画書 §2.5 の M6f-7C。計画書 §1.18 決定 CE）。ビューは呼び手の方式で、MOD はセッションの仕事を
  * 共有の実行器（{@link ClientLogicThreads#executor()}。ゲームはワーカー、試験は呼び手のスレッド）の上で 1 つずつ順に動かす。セッションが何枚
  * あっても、スレッドの数は実行器が決める。
  */

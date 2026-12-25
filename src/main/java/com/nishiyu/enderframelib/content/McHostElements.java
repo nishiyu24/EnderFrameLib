@@ -8,7 +8,7 @@ import java.util.Map;
 
 /**
  * Minecraft ホストが持ち込む独自タグ（{@code mc-fluid} / {@code mc-entity} の画像の置換要素、{@code mc-slot} などの展開）と既定の
- * スタイルを、公開の拡張の口（{@code extension}）で登録する拡張（計画書 PUBLIC_API_DESIGN の M6f-5A）。エンジン本体（core）はこれらの
+ * スタイルを、公開の拡張の口（{@code extension}）で登録する拡張（計画書 §2.5 の M6f-5A）。エンジン本体（core）はこれらの
  * タグ名を知らない。クラスパスにあるだけでは効かず、MOD のエンジン（{@code ClientViews}）の既定の拡張として明示して入れる。ビューに属さない
  * 文書（サーバーのセッション・クライアントのテンプレート）は {@link #documentParser} の {@code DOMParser} で読み、同じ独自要素を展開する。
  *

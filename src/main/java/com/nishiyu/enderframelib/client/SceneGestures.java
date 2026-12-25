@@ -7,7 +7,7 @@ import io.github.bulixengine.web.MouseEvent;
 import io.github.bulixengine.web.WheelEvent;
 
 /**
- * {@code <mc-scene>}（Minecraft の場面）のカメラの操作（PUBLIC_API_DESIGN の M6f-7C。以前は画面のポインタの既定動作が内部の当たりを
+ * {@code <mc-scene>}（Minecraft の場面）のカメラの操作（エンジンの計画書 §2.5 の M6f-7C。以前は画面のポインタの既定動作が内部の当たりを
  * 読んでいた）。文書の DOM のイベントで受ける: 左ドラッグで回す・右ドラッグで動かす・右クリックで戻す・ホイールで寄る。押した場面へ
  * ポインターを捕捉し（{@code setPointerCapture}）、ほかの要素へイベントを流さない。論理の側だけが使う。
  */

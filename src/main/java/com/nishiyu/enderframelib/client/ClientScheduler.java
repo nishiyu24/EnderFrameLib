@@ -5,7 +5,7 @@ import java.util.function.Consumer;
 
 /**
  * クライアントのセッションの {@code requestAnimationFrame}・{@code setTimeout}・{@code setInterval} の入口（MOD の API 用）。実体は各セッションの
- * ビューの {@code Window} のタイマーで（PUBLIC_API_DESIGN の M6f-7C。以前は MOD が内部の {@code UiTimers} を描画と tick で回していた）、
+ * ビューの {@code Window} のタイマーで（エンジンの計画書 §2.5 の M6f-7C。以前は MOD が内部の {@code UiTimers} を描画と tick で回していた）、
  * ビューの時計（ゲームの時刻）で動く。番号は MOD の全セッションで一意で、どのセッションの番号でも {@link #cancel} で取り消せる。生きている登録は
  * セッションが持つ（{@link SessionContext#apiTimers}。セッションを閉じれば共に消える）。
  */

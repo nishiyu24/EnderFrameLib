@@ -172,7 +172,7 @@ public class ReactiveStateStoreTest {
         assertEquals(30, rect("bar").getWidth(), 0.01, "初回の値が反映される");
         assertEquals(50, rect("pct").getWidth(), 0.01, "% も反映される（200 の 25%）");
         Element bar = session().dom().getElementById("bar");
-        assertTrue(bar.getAttribute("style").isBlank(), "属性には書き戻さない: " + bar.getAttribute("style"));
+        assertEquals("width: 30px", bar.getAttribute("style"), "値は DOM の API と同じ口で書く（属性に見える）");
 
         for (int w = 31; w <= 60; w += 7) {
             store.set("w", String.valueOf(w));

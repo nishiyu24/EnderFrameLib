@@ -31,7 +31,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Minecraft の中の面を描く唯一の描画: セッションのビュー（公開の {@link View}。PUBLIC_API_DESIGN の M6f-7C）が確定したフレームを、ビューの
+ * Minecraft の中の面を描く唯一の描画: セッションのビュー（公開の {@link View}。エンジンの計画書 §2.5 の M6f-7C）が確定したフレームを、ビューの
  * 描画器か、別の細かさの追加の出力（{@link View#openOutput}）で描き、結果の共有テクスチャ（{@link View#texture()}）を 1 枚の板として貼る。
  *
  * <p>ビューの描画器は Minecraft の GL コンテキストとテクスチャを共有する見えないコンテキストで動く（{@code View.Builder#hostDevice}）。

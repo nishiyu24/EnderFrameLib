@@ -14,7 +14,7 @@ import org.jetbrains.annotations.NotNull;
  * コンテナ画面（{@code AbstractEnderContainerScreen} を継ぐもの）に、頁の除外領域・ポインターの下の品物（{@link WebScreenContainerHandler}）と
  * ゴーストの品物の的（{@link WebScreenGhostHandler}）を結ぶ。JEI が無ければこのクラスは読まれない（JEI が {@link JeiPlugin} を探して作る）。
  *
- * <p>配布する MOD は JEI に依存しない。連携を配布物に入れるかは決めていない（計画書 PUBLIC_API_DESIGN の 7H-7 の記録）。</p>
+ * <p>配布する MOD は JEI に依存しない。連携を配布物に入れるかは決めていない（計画書の記録 18 の 7H-7 の記録）。</p>
  */
 @JeiPlugin
 public final class DevTestJeiPlugin implements IModPlugin {

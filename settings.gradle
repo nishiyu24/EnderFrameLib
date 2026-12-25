@@ -1,4 +1,4 @@
-// EnderFrameLib の MOD は単独の Gradle のビルド（計画書 PUBLIC_API_DESIGN の M6f-7H-5）。エンジン（Bulix）のチェックアウトを
+// EnderFrameLib の MOD は単独の Gradle のビルド（計画書の記録 18 の M6f-7H-5）。エンジン（Bulix）のチェックアウトを
 // 参照しない: エンジンは公開した成果物 bulix-{core,gl,lwjgl} を Maven の座標と版（gradle.properties の bulix_version）だけで解決する。
 // 置き場所は build.gradle の repositories（既定は照合済みの build/engine-repo、-Pbulix.repo=<ディレクトリか URL> で差し替える）。
 pluginManagement {

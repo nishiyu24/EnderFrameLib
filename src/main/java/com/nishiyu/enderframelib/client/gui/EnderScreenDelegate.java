@@ -26,7 +26,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
- * Minecraft の画面（{@code AbstractEnderScreen}・{@code AbstractEnderContainerScreen}）とセッションのビューの間の口（PUBLIC_API_DESIGN の
+ * Minecraft の画面（{@code AbstractEnderScreen}・{@code AbstractEnderContainerScreen}）とセッションのビューの間の口（エンジンの計画書 §2.5 の
  * M6f-7C）。ポインター・ホイール・キー・文字はビューの入力の口へ渡し（{@link SessionInput}）、当たり・押下とクリックの合成・フォーカスと
  * Tab の移動・文字の欄の編集と選択・{@code <select>} の一覧・range のつまみ・コピーはエンジンが行う（以前の画面のポインタとキーボードの
  * 振り分け〈{@code ScreenPointer}・{@code ScreenKeyboard} の大半〉と内部の部品を消した）。ここに残るのは Minecraft の画面の作法だけ:

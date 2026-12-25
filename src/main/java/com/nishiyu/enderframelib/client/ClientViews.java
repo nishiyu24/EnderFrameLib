@@ -10,7 +10,7 @@ import java.util.Objects;
 import java.util.function.LongSupplier;
 
 /**
- * MOD の画面のセッションのビューを作るエンジン（PUBLIC_API_DESIGN の M6f-7C）。MOD に 1 つの {@link BulixEngine} を持ち、セッションごとに公開の
+ * MOD の画面のセッションのビューを作るエンジン（エンジンの計画書 §2.5 の M6f-7C）。MOD に 1 つの {@link BulixEngine} を持ち、セッションごとに公開の
  * {@link View} を作る。ゲームの中では Minecraft の GL の文脈と共有して描き（{@link #useHostWindow}）、試験とゲームの外は CPU で描く。
  *
  * <p>ビューは時刻を MOD が渡す（{@code manualTime}）。論理の側は呼び手の方式で、MOD のセッションごとの直列の列（{@link SessionLoop}）から

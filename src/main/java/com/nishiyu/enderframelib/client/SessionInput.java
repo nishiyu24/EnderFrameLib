@@ -30,7 +30,7 @@ import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 /**
- * 1 セッション分の入力の Minecraft 側（PUBLIC_API_DESIGN の M6f-7C）。ポインター・ホイール・キー・文字はビューの入力の口
+ * 1 セッション分の入力の Minecraft 側（エンジンの計画書 §2.5 の M6f-7C）。ポインター・ホイール・キー・文字はビューの入力の口
  * {@code view.input().dispatch(HostInput)} へ渡し、当たり・押下・フォーカス・編集・一覧・既定動作はエンジンが行う（以前の {@code UiInput} の
  * 下位クラスと、画面ごとの編集・一覧・フォーカスの部品を消した）。ここには Minecraft にしかないもの（クリップボード・GUI の受け皿・グローバル
  * ハンドラ・パケットの送信）だけを足す。

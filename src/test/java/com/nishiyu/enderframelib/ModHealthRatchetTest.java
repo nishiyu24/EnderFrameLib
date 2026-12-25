@@ -234,7 +234,7 @@ class ModHealthRatchetTest {
     private static final Pattern ENGINE_INTERNAL = Pattern.compile(
             "io\\.github\\.bulixengine\\.((?:core|common)(?:\\.[a-z]\\w*)*)\\.(?:([A-Z]\\w*)|\\*)");
 
-    /** 台帳の「段」の欄に書ける値（計画書 PUBLIC_API_DESIGN の M6f-1 の後で移す段。:core の PublicFaces#STAGES のうち済んでいない段）。 */
+    /** 台帳の「段」の欄に書ける値（計画書 §2.5 の M6f-1 の後で移す段。:core の PublicFaces#STAGES のうち済んでいない段）。 */
     static final Set<String> STAGES = Set.of("M6f-7"); // M6f-2・M6f-3A・M6f-4A・M6f-4B・M6f-4C・M6f-5A・M6f-5B・M6f-5C・M6f-6A・M6f-6B は済んだ（残る内部の参照は後の段の行）
 
     /** 利用例の試験の置き場（MOD の試験と、ゲームの中で回す GameTest）。 */

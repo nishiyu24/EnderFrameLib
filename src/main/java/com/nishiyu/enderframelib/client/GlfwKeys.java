@@ -9,7 +9,7 @@ import net.minecraft.client.gui.screens.Screen;
 
 /**
  * Minecraft（GLFW）のキーとボタンを、ビューの入力の名前（DOM の {@code key}・{@code code}。UI Events KeyboardEvent）へ写す
- * （PUBLIC_API_DESIGN の M6f-7C。埋め込むホストはキーを DOM の名前で渡す）。修飾のビットは GLFW と {@code KeyMods} で同じ値。
+ * （エンジンの計画書 §2.5 の M6f-7C。埋め込むホストはキーを DOM の名前で渡す）。修飾のビットは GLFW と {@code KeyMods} で同じ値。
  */
 public final class GlfwKeys {
     private GlfwKeys() {}
