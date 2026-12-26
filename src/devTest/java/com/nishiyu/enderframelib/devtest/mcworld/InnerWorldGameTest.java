@@ -2,8 +2,10 @@ package com.nishiyu.enderframelib.devtest.mcworld;
 
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -11,6 +13,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.LastSeenMessages;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
@@ -95,12 +99,34 @@ public final class InnerWorldGameTest {
 
         ServerPlayer inner() { return InnerWorld.player(outer.getUUID()); }
 
+        /** 中のチャットに届いた、{@code part} を含む人の言葉の数。 */
+        long heard(String part) {
+            read();
+            return inside.stream().filter(p -> p instanceof ClientboundSystemChatPacket c && c.content().getContents() instanceof TranslatableContents t && t.getKey().equals("chat.type.text") && c.content().getString().contains(part)).count();
+        }
+
         <T> T last(Class<T> type) {
             read();
             for (int i = inside.size() - 1; i >= 0; i--) if (type.isInstance(inside.get(i))) return type.cast(inside.get(i));
             return null;
         }
     }
+
+    /** チャットは、検査を通った物だけが、中にいる人へ届く。命令は実行しない（外へ漏れないことは、最後の {@code leaked} が見る）。 */
+    private static void talk(GameTestHelper helper, Someone a, Someone b) {
+        a.send(say("  hello  "));
+        helper.assertTrue(a.heard("hello") == 1 && b.heard("hello") == 1, "the chat did not reach both guests: " + a.heard("hello") + ", " + b.heard("hello"));
+        a.send(say("\u00a7cred"), say("line\nbreak"), say("   "));
+        helper.assertTrue(b.heard("") == 1, "a chat with characters the game refuses was delivered: " + b.heard(""));
+        for (int i = 0; i < 40; i++) a.send(say("spam" + i));
+        helper.assertTrue(b.heard("spam") > 0 && b.heard("spam") <= 5, "the chat is not limited: " + b.heard("spam"));
+        ServerLevel outside = helper.getLevel();
+        long time = outside.getDayTime();
+        b.send(new ServerboundChatCommandPacket("time set 12345"), new ServerboundChatCommandPacket("say leaked"));
+        helper.assertTrue(outside.getDayTime() == time && b.last(ClientboundSystemChatPacket.class).content().getString().contains("命令は使えません"), "a command ran from the inner world");
+    }
+
+    private static ServerboundChatPacket say(String text) { return new ServerboundChatPacket(text, Instant.EPOCH, 0, null, new LastSeenMessages.Update(0, new BitSet())); }
 
     @GameTest(template = "empty_floor", batch = "mcworld_inner", timeoutTicks = 4_000)
     public static void aGuestDigsPlacesLeavesAndComesBack(GameTestHelper helper) {
@@ -164,6 +190,7 @@ public final class InnerWorldGameTest {
             helper.assertTrue(b.inside.stream().anyMatch(p -> p instanceof ClientboundAddEntityPacket e && e.getId() == mine.getId()), "b does not see a");
             helper.assertTrue(b.last(ClientboundLevelChunkWithLightPacket.class) != null, "no chunk reached b");
             helper.assertTrue(other.level().players().size() == 2, "both guests are not in the same world");
+            talk(helper, a, b);
             a.ask(false);
 
             // 全員が出ると、保存して次元を外す。入り直すと続きから

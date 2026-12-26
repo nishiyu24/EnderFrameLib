@@ -22,7 +22,9 @@ import java.util.stream.Stream;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.core.BlockPos;
@@ -43,6 +45,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * 中の世界の実機の確認（{@code -Dmcworld.check=inner}）: 開く・歩く・掘る・置く・仕掛け・倒される・門・保存・外への漏れ・重さを、画面とキーの口から順に試す。
@@ -51,22 +54,22 @@ import org.jetbrains.annotations.Nullable;
  */
 final class InnerCheck {
     private static final Minecraft MC = Minecraft.getInstance();
-    private static final String SAVE = "mcworld-check", NAMED = "execute in mcworld:inner ";
+    static final String SAVE = "mcworld-check", NAMED = "execute in mcworld:inner ";
     /** 試す台の高さ（地形の上の空中）。 */
-    private static final int Y = 200;
+    static final int Y = 200;
 
-    private static int bad;
+    static int bad;
     /** 外の人。中の処理の間は {@code Minecraft.player} が中の人に替わるので、入る前に Minecraft のスレッドで読んでおく。 */
     private static volatile GameProfile outer;
 
     private InnerCheck() {}
 
-    private static void result(boolean ok, String what, Object... values) {
+    static void result(boolean ok, String what, Object... values) {
         if (!ok) bad++;
         McWorld.LOG.info("[inner] {} {} {}", ok ? "合" : "否", what, values.length == 0 ? "" : java.util.Arrays.toString(values));
     }
 
-    private static <T> T server(Callable<T> task) {
+    static <T> T server(Callable<T> task) {
         return MC.getSingleplayerServer().submit(() -> {
             try {
                 return task.call();
@@ -78,10 +81,10 @@ final class InnerCheck {
 
 
     /** 中のプレイヤーとして命令を実行する（{@code @a} と {@code type=player} は、一覧に載る外の人だけを指す）。 */
-    private static void as(String line) { command(NAMED + "as @e[name=" + Tunnel.inner(outer).getName() + "] at @s run " + line); }
+    static void as(String line) { command(NAMED + "as @e[name=" + Tunnel.inner(outer).getName() + "] at @s run " + line); }
 
     /** 中の世界の時刻・湧き・難しさ（{@code /time}・{@code /gamerule}・{@code /difficulty} は外の世界を変える）。 */
-    private static void world(long time, boolean spawning, Difficulty difficulty) {
+    static void world(long time, boolean spawning, Difficulty difficulty) {
         server(() -> {
             var data = InnerWorld.level().data();
             data.setDayTime(time);
@@ -91,7 +94,7 @@ final class InnerCheck {
         });
     }
 
-    private static ServerPlayer me() { return InnerWorld.player(outer.getId()); }
+    static ServerPlayer me() { return InnerWorld.player(outer.getId()); }
 
     // ------------------------------------------------------------------ 画面の側
 
@@ -107,12 +110,20 @@ final class InnerCheck {
         until(() -> on(() -> s.view() != null || s.client() != null && s.client().why() != null), 120_000, "中の世界");
         String why = on(() -> s.client() == null ? "中の世界が無い" : s.client().why());
         if (why != null) throw new IllegalStateException(why);
-        settle(s, 90_000, "中の世界の形");
+        if (!on(() -> s.client().player().isDeadOrDying())) unhurt(s);
         return s;
     }
 
+    /** 形が揃うまで待つ。その間に、溺れたり襲われたりしない。 */
+    private static void unhurt(McWorldScreen s) {
+        boolean here = MC.getSingleplayerServer() != null; // 専用サーバーの側には触れない
+        if (here) server(() -> { me().setInvulnerable(true); return null; });
+        settle(s, 90_000, "中の世界の形");
+        if (here) server(() -> { me().setInvulnerable(false); return null; });
+    }
+
     /** 形が揃うまで待つ。5 秒ごとに、まだ揃わない物を出す。 */
-    private static boolean settle(McWorldScreen s, long most, String what) {
+    static boolean settle(McWorldScreen s, long most, String what) {
         long end = System.currentTimeMillis() + most;
         while (System.currentTimeMillis() < end) {
             if (until(() -> on(() -> s.client().ready() && s.view() != null && s.view().settled()), Math.min(5_000, end - System.currentTimeMillis()), what)) return true;
@@ -127,9 +138,9 @@ final class InnerCheck {
         until(() -> server(() -> InnerWorld.level() == null), 60_000, "中の世界を閉じる");
     }
 
-    private static void press(McWorldScreen s, KeyMapping key) { doing(() -> s.view().body.press(key.getKey())); }
+    static void press(McWorldScreen s, KeyMapping key) { doing(() -> s.view().body.press(key.getKey())); }
 
-    private static void look(McWorldScreen s, BlockPos at, double dx, double dy, double dz) {
+    static void look(McWorldScreen s, BlockPos at, double dx, double dy, double dz) {
         doing(() -> {
             var p = s.client().player();
             var to = at.getCenter().add(dx, dy, dz).subtract(p.getEyePosition());
@@ -140,7 +151,7 @@ final class InnerCheck {
     }
 
     /** 持ち物の枠（手前の 9 つ）から選ぶ。 */
-    private static void hold(McWorldScreen s, Item item) {
+    static void hold(McWorldScreen s, Item item) {
         int slot = on(() -> s.client().player().getInventory().findSlotMatchingItem(item.getDefaultInstance()));
         if (slot < 0 || slot > 8) throw new IllegalStateException(item + " が手前の枠に無い: " + slot);
         press(s, MC.options.keyHotbarSlots[slot]);
@@ -150,7 +161,7 @@ final class InnerCheck {
     private static int count(Inventory in, Item item) { return in.countItem(item); }
 
     /** クライアントとサーバーの中の世界で、ブロックが条件に合うまで待つ。 */
-    private static boolean both(McWorldScreen s, BlockPos at, Predicate<BlockState> want) {
+    static boolean both(McWorldScreen s, BlockPos at, Predicate<BlockState> want) {
         return until(() -> server(() -> want.test(InnerWorld.level().getBlockState(at))) && on(() -> want.test(s.client().world().getBlockState(at))), 5_000, at.toShortString());
     }
 
@@ -166,6 +177,7 @@ final class InnerCheck {
             idle = tickMillis();
         }
         if (asked("things")) hands();
+        if (asked("look")) DeskCheck.real();
         long t0 = System.currentTimeMillis();
         McWorldScreen s = open();
         McWorld.LOG.info("[inner] 開いてから全ての形が出るまで {} ms、場所 {}、見える塊 {}", System.currentTimeMillis() - t0, on(() -> s.client().player().position()), on(() -> s.view().radius));
@@ -176,23 +188,28 @@ final class InnerCheck {
         if (asked("machines")) machines(s);
         if (asked("things")) things(s);
         if (asked("play") || asked("machines")) same(s);
-        if (asked("death")) death(s);
-        if (asked("doors")) doors(s);
-        if (asked("weigh")) weigh(s, idle);
-        if (asked("crowd")) crowd(s);
-        if (asked("perf")) perf(s);
-        if (asked("far")) far(s);
-        if (asked("keep")) keep(s);
+        McWorldScreen now = s;
+        if (asked("death")) {
+            death(s);
+            now = rejoin(s);
+        }
+        if (asked("doors")) doors(now);
+        DeskCheck.run(now);
+        if (asked("weigh")) weigh(now, idle);
+        if (asked("crowd")) crowd(now);
+        if (asked("perf")) perf(now);
+        if (asked("far")) far(now);
+        if (asked("keep")) keep(now);
         McWorld.LOG.info("[inner] 終わり: 否 {} 件", bad);
     }
 
-    private static boolean asked(String part) {
+    static boolean asked(String part) {
         String only = System.getProperty("mcworld.only", "");
         return only.isEmpty() || List.of(only.split("\\+")).contains(part);
     }
 
     /** 平らな台を作り、中のプレイヤーを置く。 */
-    private static void stage(McWorldScreen s) {
+    static void stage(McWorldScreen s) {
         as("gamemode spectator @s"); // 台ができるまで落ちない
         as("tp @s 0.5 " + Y + " 0.5 0 0");
         until(() -> on(() -> s.client().player().blockPosition().distManhattan(new BlockPos(0, Y, 0)) < 12 && s.client().ready() && s.view().settled()), 60_000, "台の周りの塊");
@@ -336,7 +353,7 @@ final class InnerCheck {
         look(s, new BlockPos(3, Y, 6), 0, 0, 0);
         as("tp @s 2.5 " + Y + " 3.5");
         look(s, new BlockPos(3, Y, 6), 0, 0, 0);
-        // 使うと開くが、容れ物の画面は段 4 なのですぐ閉じる。蓋の絵は、開いた知らせが届いた形にして撮る
+        // 使うと、画面が手前に出て蓋が見えない。開いた知らせだけが届いた形にして撮る
         BlockPos chest = new BlockPos(3, Y, 6);
         doing(() -> s.client().world().getBlockEntity(chest).triggerEvent(1, 1));
         result(until(() -> on(() -> ((net.minecraft.world.level.block.entity.ChestBlockEntity) s.client().world().getBlockEntity(chest)).getOpenNess(1)) > 0.95, 3_000, "蓋"), "チェストの蓋が開く");
@@ -411,8 +428,9 @@ final class InnerCheck {
         boolean chest = both(s, box.above(), b -> b.is(Blocks.CHEST));
         look(s, box.above(), 0, 0, 0);
         press(s, MC.options.keyUse);
-        boolean asked = until(() -> on(() -> InnerClient.dropped().containsKey("容れ物の画面")), 3_000, "チェスト");
-        result(chest && asked && until(() -> server(() -> me().containerMenu == me().inventoryMenu), 3_000, "チェストを閉じる"), "チェストを置いて開ける（画面は段 4。すぐ閉じる）");
+        boolean opened = until(() -> on(() -> s.client().screen() instanceof ContainerScreen), 3_000, "チェスト");
+        doing(() -> s.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0));
+        result(chest && opened && until(() -> server(() -> me().containerMenu == me().inventoryMenu), 3_000, "チェストを閉じる") && on(() -> s.client().screen() == null && MC.screen == s), "チェストを置いて開け、Esc で閉じる");
 
         command(NAMED + "run setblock -2 " + (Y - 1) + " 1 minecraft:dirt");
         BlockPos soil = new BlockPos(-2, Y - 1, 1);
@@ -447,14 +465,37 @@ final class InnerCheck {
         for (int i = 0; i < 4; i++) command(NAMED + "run summon minecraft:zombie " + (i - 1) + " " + Y + " 4");
         boolean seen = until(() -> on(() -> s.client().world().getEntityCount()) >= 5, 3_000, "ゾンビが見える");
         boolean hurt = until(() -> on(() -> s.client().player().getHealth()) < 20, 20_000, "襲われる");
-        boolean back = until(() -> on(() -> s.client().player() != old && s.client().player().getHealth() == 20), 40_000, "復活");
+        boolean shown = until(() -> on(() -> s.client().screen() instanceof DeathScreen), 40_000, "死亡の画面");
+        sleep(1500); // ボタンは 1 秒押せない
+        shot("inner-death");
+        boolean stays = on(() -> s.client().screen() instanceof DeathScreen);
+        DeskCheck.button(s, 0);
+        boolean back = until(() -> on(() -> s.client().player() != old && s.client().player().getHealth() == 20 && s.client().screen() == null), 10_000, "復活");
         sleep(1000);
         result(seen && hurt, "ゾンビが見えて、襲ってくる");
+        result(shown && stays, "倒されると死亡の画面が出て、押すまで待つ");
         result(back && server(() -> me().level() == InnerWorld.level() && me().isAlive()) && server(() -> !MC.getSingleplayerServer().getPlayerList().getPlayers().contains(me())),
-                "倒されると中の世界で復活する。一覧にも載らない", on(() -> s.client().player().position()));
+                "ボタンで中の世界に復活する。一覧にも載らない", on(() -> s.client().player().position()));
         result(on(() -> MC.player.getHealth()) == health && on(() -> MC.screen == s), "外のプレイヤーと画面はそのまま");
         command(NAMED + "run kill @e[type=minecraft:zombie]");
         until(() -> on(() -> s.view().settled()), 30_000, "復活した所の形");
+    }
+
+    /** 死んだまま出て入り直すと（本物と同じく、塊は届かない）、死亡の画面から復活できる。 */
+    private static McWorldScreen rejoin(McWorldScreen before) {
+        as("kill @s");
+        until(() -> on(() -> before.client().screen() instanceof DeathScreen), 5_000, "死亡の画面");
+        sleep(1500); // サーバーが、死んだプレイヤーを片付けるまで
+        close();
+        McWorldScreen s = open();
+        boolean shown = until(() -> on(() -> s.client().screen() instanceof DeathScreen), 10_000, "入り直した後の死亡の画面");
+        sleep(1500);
+        shot("inner-death-again");
+        DeskCheck.button(s, 0);
+        boolean back = until(() -> on(() -> s.client().player().getHealth() == 20 && s.client().screen() == null), 10_000, "復活");
+        if (back) unhurt(s);
+        result(shown && back && on(() -> s.client().ready() && s.view().settled()), "死んだまま入り直しても、死亡の画面から復活して、周りが見える");
+        return s;
     }
 
     /** 門は働かず、外のネザーとエンドを変えない。 */
@@ -533,7 +574,6 @@ final class InnerCheck {
         doing(() -> s.script(Body.Keys.NONE));
     }
 
-    /** 遠くへ移ると、そこの塊が届き、元の塊は下りる。外のプレイヤーは動かない。 */
     /** 中の世界だけの天気を替え、替わり切るのを待つ（{@code /weather} は外の世界の天気を替える）。世界の種によらず降るように、台の周りを平原にする。 */
     private static boolean rain(McWorldScreen s, boolean on) {
         if (on) command(NAMED + "run fillbiome -16 " + (Y - 7) + " -16 15 " + (Y + 24) + " 15 minecraft:plains");
@@ -595,6 +635,7 @@ final class InnerCheck {
         as("gamemode survival @s");
     }
 
+    /** 遠くへ移ると、そこの塊が届き、元の塊は下りる。外のプレイヤーは動かない。 */
     private static void far(McWorldScreen s) {
         int before = server(() -> InnerWorld.level().getChunkSource().getLoadedChunksCount());
         as("gamemode spectator @s"); // 塊が届くまで落ちない
@@ -611,7 +652,7 @@ final class InnerCheck {
 
     // ------------------------------------------------------------------ 専用サーバー
 
-    /** 別に動かした専用サーバー（{@code gradlew runMcworldServer}）につなぎ、画面の側だけで歩く・掘る・拾う・置く・入り直す（{@code -Dmcworld.check=remote}）。 */
+    /** 別に動かした専用サーバー（{@code gradlew runMcworldServer}）につなぎ、画面の側だけで歩く・掘る・拾う・置く・チェストを使う・話す・入り直す（{@code -Dmcworld.check=remote}）。 */
     static void remote(String address) {
         doing(() -> ConnectScreen.startConnecting(new TitleScreen(), MC, ServerAddress.parseString(address), new ServerData(address, address, ServerData.Type.OTHER), false, null));
         if (!until(() -> on(() -> MC.level != null && MC.player != null && MC.screen == null), 60_000, "専用サーバー")) throw new IllegalStateException("つながらない: " + on(() -> String.valueOf(MC.screen)));
@@ -667,9 +708,10 @@ final class InnerCheck {
             sleep(800);
             ran = Math.max(ran, on(() -> s.client().player().position()).distanceTo(from));
         }
-        var to = on(() -> s.client().player().position());
         result(ran > 3, "専用サーバー: 走って跳ぶ", ran);
         shot("inner-remote");
+        DeskCheck.wire(s);
+        var to = on(() -> s.client().player().position());
         doing(() -> MC.setScreen(null));
         sleep(4000);
         McWorldScreen again = open();

@@ -89,7 +89,7 @@ final class McWorldCheck {
         if (ASKED.isEmpty()) return;
         FRAMES.incrementAndGet();
         Times t = measuring;
-        long now = System.nanoTime(), ui = McWorldScreen.uiNanos(), host = MC.screen instanceof McWorldScreen s && s.view() != null ? s.view().hostNanos() : 0;
+        long now = System.nanoTime(), ui = McWorldScreen.uiNanos(), host = MC.screen instanceof McWorldScreen s ? s.hostNanos() : 0;
         if (t != null && lastFrame != 0 && host >= lastHost) t.add(ui - lastUi, host - lastHost, now - lastFrame);
         lastFrame = t == null ? 0 : now;
         lastUi = ui;
@@ -570,6 +570,9 @@ final class McWorldCheck {
             host[n] = hostNs;
             frame[n++] = frameNs;
         }
+
+        /** 一番長い「UI と 3D」（ms）。 */
+        double most() { return Arrays.stream(ui, 0, n).max().orElse(0) / 1e6; }
 
         String rows() {
             long[] both = new long[n];

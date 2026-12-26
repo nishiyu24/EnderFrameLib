@@ -156,6 +156,9 @@ final class WorldView implements AutoCloseable {
 
     Eye eye() { return eye; }
 
+    /** 映す窓の、画面のうちの場所。 */
+    Part part() { return part; }
+
     @Override
     public void close() {
         if (closed) return;

@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.devtest.mcworld;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
@@ -9,6 +10,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
@@ -16,7 +18,9 @@ import java.util.SortedSet;
 import net.minecraft.client.Camera;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.MouseHandler;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.particle.Particle;
@@ -35,15 +39,26 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
+import net.neoforged.neoforge.client.gui.GuiLayerManager;
 import org.joml.Vector3f;
 
 /** クライアントの側で触る、Minecraft の非公開の所の全て。正式に出すときは、ここを access transformer に替える。 */
 final class ClientParts {
     /** 外の世界の物と入れ替える欄。 */
     static final Field RENDERER = of(Minecraft.class, "levelRenderer"), PARTICLES = of(Minecraft.class, "particleEngine"), MISS = of(Minecraft.class, "missTime"),
-            USE_DELAY = of(Minecraft.class, "rightClickDelay"), GRABBED = of(MouseHandler.class, "mouseGrabbed"), DOWN = of(KeyMapping.class, "isDown"),
+            USE_DELAY = of(Minecraft.class, "rightClickDelay"), DOWN = of(KeyMapping.class, "isDown"),
             CLICKS = of(KeyMapping.class, "clickCount"), BUFFERS = of(Minecraft.class, "renderBuffers"), SOUNDS = of(Minecraft.class, "soundManager"),
             CAMERA = of(GameRenderer.class, "mainCamera"), HANDS = of(GameRenderer.class, "itemInHandRenderer");
+    /** HUD・文字・マウス・チャットの受け手（中の世界は自分の物を持つ）と、不死のトーテムの動き。 */
+    static final Field GUI = of(Minecraft.class, "gui"), FONT = of(Minecraft.class, "font"), MOUSE = of(Minecraft.class, "mouseHandler"), CHAT = of(Minecraft.class, "chatListener"),
+            TOTEM = of(GameRenderer.class, "itemActivationItem"), TOTEM_TICKS = of(GameRenderer.class, "itemActivationTicks"), TOTEM_X = of(GameRenderer.class, "itemActivationOffX"),
+            TOTEM_Y = of(GameRenderer.class, "itemActivationOffY");
+    /** 書体の、字形の引き方。 */
+    static final Field FONTS = of(Font.class, "fonts"), FISHY = of(Font.class, "filterFishyGlyphs");
+    private static final Field LAYER_MANAGER = of(Gui.class, "layerManager"), LAYERS = of(GuiLayerManager.class, "layers");
+    /** 奥行きを比べているか（{@code RenderSystem} が覚えている状態。GL には聞かない）。 */
+    private static final Object DEPTH_MODE = depthMode();
+    private static final Field ENABLED = of(DEPTH_MODE.getClass(), "enabled");
     /** 直接描く処理が頂点を書く口。 */
     static final Field TESSELATOR = of(Tesselator.class, "instance");
     /** {@code EntityRenderDispatcher} の世界（外の世界の描画と共有する）。 */
@@ -59,11 +74,12 @@ final class ClientParts {
             HURT = method(GameRenderer.class, "bobHurt", PoseStack.class, float.class), WALK = method(GameRenderer.class, "bobView", PoseStack.class, float.class),
             OUTLINED = method(GameRenderer.class, "shouldRenderBlockOutline"), OUTLINE = method(LevelRenderer.class, "renderHitOutline", PoseStack.class, VertexConsumer.class,
             Entity.class, double.class, double.class, double.class, BlockPos.class, BlockState.class),
-            WEATHER = method(LevelRenderer.class, "renderSnowAndRain", LightTexture.class, float.class, double.class, double.class, double.class), BORDER = method(LevelRenderer.class, "renderWorldBorder", Camera.class);
+            WEATHER = method(LevelRenderer.class, "renderSnowAndRain", LightTexture.class, float.class, double.class, double.class, double.class), BORDER = method(LevelRenderer.class, "renderWorldBorder", Camera.class),
+            TOTEM_DRAW = method(GameRenderer.class, "renderItemActivationAnimation", GuiGraphics.class, float.class);
 
     private ClientParts() {}
 
-    private static Field of(Class<?> in, String name) { return ObfuscationReflectionHelper.findField(in, name); }
+    static Field of(Class<?> in, String name) { return ObfuscationReflectionHelper.findField(in, name); }
 
     private static Method method(Class<?> in, String name, Class<?>... of) { return ObfuscationReflectionHelper.findMethod(in, name, of); }
 
@@ -129,6 +145,19 @@ final class ClientParts {
     static void weather(LevelRenderer r, LightTexture light, float partial, Vec3 at) { call(WEATHER, r, light, partial, at.x, at.y, at.z); }
 
     static void border(LevelRenderer r, Camera eye) { call(BORDER, r, eye); }
+
+    private static Object depthMode() {
+        Object depth = get(of(GlStateManager.class, "DEPTH"), null);
+        return get(of(depth.getClass(), "mode"), depth);
+    }
+
+    static boolean depthTested() { return get(ENABLED, DEPTH_MODE); }
+
+    /** HUD の層（下から）。 */
+    static List<GuiLayerManager.NamedLayer> layers(Gui of) { return get(LAYERS, get(LAYER_MANAGER, of)); }
+
+    /** 不死のトーテムが働いたときの、画面いっぱいの動き。 */
+    static void totem(GameRenderer r, GuiGraphics to, float partial) { call(TOTEM_DRAW, r, to, partial); }
 
     /** ひびの入ったブロックの表。 */
     static Long2ObjectMap<SortedSet<BlockDestructionProgress>> cracks(LevelRenderer r) { return get(CRACKS, r); }

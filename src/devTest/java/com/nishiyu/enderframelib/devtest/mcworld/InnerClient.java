@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Consumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -20,7 +21,6 @@ import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.api.distmarker.Dist;
@@ -42,8 +42,6 @@ import org.jetbrains.annotations.Nullable;
 final class InnerClient implements Body, AutoCloseable {
     /** 1 フレームに、届いたパケットの処理に使ってよい時間（ns）。 */
     private static final long HANDLING = 2_000_000;
-    /** 死んでから、自分で復活を頼むまでの長さ（刻み）。死んだときの画面は段 4 で作る。 */
-    private static final int DEAD = 20;
 
     @Nullable
     private static InnerClient now;
@@ -58,8 +56,9 @@ final class InnerClient implements Body, AutoCloseable {
         Entity camera, pick;
         HitResult hit;
         Screen screen;
-        Object renderer, particles, buffers, sounds, eye, hands;
-        int miss, delay;
+        Object renderer, particles, buffers, sounds, eye, hands, gui, font, mouse, chat, totem;
+        int miss, delay, totemTicks;
+        float totemX, totemY;
 
         static Held of(Minecraft mc) {
             Held h = new Held();
@@ -76,6 +75,14 @@ final class InnerClient implements Body, AutoCloseable {
             h.sounds = ClientParts.get(ClientParts.SOUNDS, mc);
             h.eye = ClientParts.get(ClientParts.CAMERA, mc.gameRenderer);
             h.hands = ClientParts.get(ClientParts.HANDS, mc.gameRenderer);
+            h.gui = mc.gui;
+            h.font = mc.font;
+            h.mouse = mc.mouseHandler;
+            h.chat = mc.getChatListener();
+            h.totem = ClientParts.get(ClientParts.TOTEM, mc.gameRenderer);
+            h.totemTicks = ClientParts.get(ClientParts.TOTEM_TICKS, mc.gameRenderer);
+            h.totemX = ClientParts.get(ClientParts.TOTEM_X, mc.gameRenderer);
+            h.totemY = ClientParts.get(ClientParts.TOTEM_Y, mc.gameRenderer);
             h.miss = ClientParts.get(ClientParts.MISS, mc);
             h.delay = ClientParts.get(ClientParts.USE_DELAY, mc);
             return h;
@@ -95,6 +102,14 @@ final class InnerClient implements Body, AutoCloseable {
             ClientParts.set(ClientParts.SOUNDS, mc, sounds);
             ClientParts.set(ClientParts.CAMERA, mc.gameRenderer, eye);
             ClientParts.set(ClientParts.HANDS, mc.gameRenderer, hands);
+            ClientParts.set(ClientParts.GUI, mc, gui);
+            ClientParts.set(ClientParts.FONT, mc, font);
+            ClientParts.set(ClientParts.MOUSE, mc, mouse);
+            ClientParts.set(ClientParts.CHAT, mc, chat);
+            ClientParts.set(ClientParts.TOTEM, mc.gameRenderer, totem);
+            ClientParts.set(ClientParts.TOTEM_TICKS, mc.gameRenderer, totemTicks);
+            ClientParts.set(ClientParts.TOTEM_X, mc.gameRenderer, totemX);
+            ClientParts.set(ClientParts.TOTEM_Y, mc.gameRenderer, totemY);
             ClientParts.set(ClientParts.MISS, mc, miss);
             ClientParts.set(ClientParts.USE_DELAY, mc, delay);
         }
@@ -108,12 +123,12 @@ final class InnerClient implements Body, AutoCloseable {
     private final LightTexture light;
     private final Camera eye = new Camera();
     private final InnerSounds sounds;
+    private final InnerGui gui;
     /** 粒子とひびを溜めている世界。 */
     @Nullable
     private ClientLevel drawn;
     /** 次の刻みで渡す「押した」。 */
     private final List<KeyMapping> pressed = new ArrayList<>();
-    private int dead;
     @Nullable
     private String why;
     private boolean closed;
@@ -124,6 +139,11 @@ final class InnerClient implements Body, AutoCloseable {
         wire = new Wire(PacketFlow.CLIENTBOUND, Tunnel.UP, outer.registryAccess(), outer.getConnectionType(), outer.getConnection());
         link = new InnerLink(mc, wire, name, outer, reason -> { if (why == null) why = reason; });
         sounds = new InnerSounds(mc, eye);
+        gui = new InnerGui(mc);
+        mine.gui = gui.gui;
+        mine.font = gui.pen;
+        mine.mouse = gui.mouse;
+        mine.chat = gui.chat;
         mine.renderer = Quiet.levels();
         mine.particles = Quiet.particles();
         mine.buffers = Quiet.buffers();
@@ -159,15 +179,19 @@ final class InnerClient implements Body, AutoCloseable {
             why = "中の世界の処理が落ちました（ログを見てください）";
         } finally {
             mine = Held.of(mc);
-            mine.screen = null;
             theirs.put(mc);
             inside = false;
         }
+        if (gui.mouse.turned) mc.updateTitle(); // 中の画面の開閉で、窓の題が中の接続の物になっている
+        gui.mouse.turned = false;
         if (outer.getConnection().isConnected()) wire.drain(b -> outer.send(new Tunnel.Up(b)));
         nanos += System.nanoTime() - t0;
     }
 
-    /** 中の世界の、まだ見せられない物を数える。 */
+    /** {@link #inside} のうち、画面と HUD が動く処理。窓の大きさも中の窓の物にする。 */
+    private void framed(Runnable task) { inside(() -> gui.framed(task)); }
+
+    /** 中の世界の、見せない物を数える。 */
     static void drop(String what) { DROPPED.merge(what, 1, Integer::sum); }
 
     static Map<String, Integer> dropped() { return DROPPED; }
@@ -190,25 +214,26 @@ final class InnerClient implements Body, AutoCloseable {
     @Override
     public void step(Keys k) {
         if (gone()) return;
-        inside(() -> {
+        framed(() -> {
             deliver(Long.MAX_VALUE);
             if (mc.player == null) return;
             if (drawn != mc.level) Quiet.world(drawn = mc.level);
             countDown(ClientParts.USE_DELAY);
+            gui.tick();
             mc.gameRenderer.pick(1);
             mc.gameMode.tick();
-            Map<KeyMapping, Boolean> before = hold(k);
-            boolean grabbed = ClientParts.get(ClientParts.GRABBED, mc.mouseHandler);
-            ClientParts.set(ClientParts.GRABBED, mc.mouseHandler, true);
+            gui.tickScreen();
+            Map<KeyMapping, Boolean> before = hold(mc.screen == null ? k : Keys.NONE);
             try {
-                ClientParts.keys(mc);
-                countDown(ClientParts.MISS);
+                if (mc.screen == null) {
+                    ClientParts.keys(mc);
+                    countDown(ClientParts.MISS);
+                }
                 mc.gameRenderer.itemInHandRenderer.tick();
                 if (mc.level.tickRateManager().runsNormally()) mc.levelRenderer.tickRain(eye);
                 mc.levelRenderer.tick();
                 mc.level.tickEntities();
             } finally {
-                ClientParts.set(ClientParts.GRABBED, mc.mouseHandler, grabbed);
                 before.forEach((key, down) -> {
                     ClientParts.set(ClientParts.DOWN, key, down);
                     ClientParts.set(ClientParts.CLICKS, key, 0);
@@ -219,8 +244,6 @@ final class InnerClient implements Body, AutoCloseable {
             mc.particleEngine.tick();
             sounds.forget();
             light.tick();
-            dead = mc.player.isDeadOrDying() ? dead + 1 : 0;
-            if (dead % (DEAD * 5) == DEAD) link.send(new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
         });
     }
 
@@ -255,7 +278,7 @@ final class InnerClient implements Body, AutoCloseable {
     @Override
     public void frame(float partial) {
         if (gone()) return;
-        inside(() -> {
+        framed(() -> {
             deliver(System.nanoTime() + HANDLING);
             if (mc.player == null) return;
             mc.level.pollLightUpdates();
@@ -275,15 +298,37 @@ final class InnerClient implements Body, AutoCloseable {
         }
     }
 
-    /** 中で働くキー（持ち物・チャット・進捗などの、画面を開くキーは段 4）。 */
+    // ------------------------------------------------------------------ HUD と画面
+
+    /** HUD と画面を描かせる。まだ見せられなければ null（前に出した物をそのまま見せる）。 */
+    @Nullable
+    InnerGui.Drawn paint(Stamps stamps) {
+        InnerGui.Drawn[] out = {null};
+        if (!gone() && mine.player != null) framed(() -> { if (mc.player != null) out[0] = gui.paint(stamps); });
+        return gone() ? null : out[0];
+    }
+
+    InnerGui gui() { return gui; }
+
+    /** 開いている中の画面（無ければ null）。 */
+    @Nullable
+    Screen screen() { return mine.screen; }
+
+    /** 開いている中の画面に、マウスかキーを渡す。 */
+    void act(Consumer<Screen> what) { if (!gone()) framed(() -> gui.act(what)); }
+
+    /** 中で働くキー。 */
     private List<KeyMapping> known() {
         var o = mc.options;
         List<KeyMapping> all = new ArrayList<>(List.of(o.keyHotbarSlots));
-        all.addAll(List.of(o.keyAttack, o.keyUse, o.keyPickItem, o.keyDrop, o.keySwapOffhand));
+        all.addAll(List.of(o.keyAttack, o.keyUse, o.keyPickItem, o.keyDrop, o.keySwapOffhand, o.keyInventory, o.keyChat, o.keyCommand, o.keyAdvancements));
         return all;
     }
 
-    @Override public void press(InputConstants.Key key) { for (KeyMapping k : known()) if (k.getKey().equals(key)) pressed.add(k); }
+    @Override
+    public void press(InputConstants.Key key) {
+        if (screen() == null) for (KeyMapping k : known()) if (k.getKey().equals(key)) pressed.add(k);
+    }
 
     @Override public void scroll(double by) { if (ready()) mine.player.getInventory().swapPaint(by); }
 
@@ -342,11 +387,7 @@ final class InnerClient implements Body, AutoCloseable {
     // ------------------------------------------------------------------ 外へ出さない
 
     @SubscribeEvent
-    static void onScreen(ScreenEvent.Opening e) {
-        if (!inside) return;
-        e.setCanceled(true);
-        drop("画面 " + e.getNewScreen().getClass().getSimpleName());
-    }
+    static void onScreen(ScreenEvent.Init.Post e) { if (inside) now.gui.opened(e); }
 
     @SubscribeEvent
     static void onToast(ToastAddEvent e) {

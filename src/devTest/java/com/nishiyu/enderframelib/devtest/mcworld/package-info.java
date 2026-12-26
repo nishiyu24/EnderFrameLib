@@ -12,5 +12,11 @@
  *
  * <p><b>単位</b>: 写して組むのは 16×16×16 の区画ごと（変わった区画だけ）、描くのは 2×2×2 区画のまとまり
  * （{@link com.nishiyu.enderframelib.devtest.mcworld.Region}。描画の命令を減らすため）。</p>
+ *
+ * <p><b>HUD と画面</b>（中の世界だけ）: 本物の {@code Gui} と {@code Screen} に描かせ（{@link com.nishiyu.enderframelib.devtest.mcworld.InnerGui}）、描く命令を
+ * {@link com.nishiyu.enderframelib.devtest.mcworld.Brush} が受けて {@link com.nishiyu.enderframelib.devtest.mcworld.Mark}（塗り・絵・文字）の並びにし、
+ * {@link com.nishiyu.enderframelib.devtest.mcworld.Board} が頁の要素の、変わった所だけを直す。絵は {@link com.nishiyu.enderframelib.devtest.mcworld.Stamps} が
+ * Minecraft に描かせて読み戻す。絵の置き場（{@link com.nishiyu.enderframelib.devtest.mcworld.Album}）は、{@code META-INF/services} の
+ * {@code SessionExtensions} から頁へ入る。</p>
  */
 package com.nishiyu.enderframelib.devtest.mcworld;

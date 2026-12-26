@@ -17,6 +17,13 @@
   .full .bar { display: none; }
   #world { position: absolute; inset: 0; width: 100%; height: 100%; }
   .hud { pointer-events: none; }
+  .off { display: none; }
+  /* 中の世界の HUD と画面。中身は、本物が描く命令から 1 つずつ作る（場所と大きさは要素の style） */
+  .sheet { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  /* 毎フレーム描き直される 3D の上で、HUD と画面は変わったときだけ描き直す（層に保つ） */
+  .kept { will-change: transform; }
+  .sheet > * { position: absolute; display: block; }
+  .sheet > span { font-family: 'minecraft:default'; line-height: 1; white-space: pre; }
   .cross { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; }
   .cross::before, .cross::after { content: ""; position: absolute; background: #ffffffc0; }
   .cross::before { left: 8px; top: 0; width: 2px; height: 18px; }
@@ -36,9 +43,12 @@
 <div class="game">
   <viewport-3d id="world"></viewport-3d>
   <div class="hud cross" id="cross"></div>
+  <div class="hud sheet" id="sight"></div>
+  <div class="hud sheet kept" id="hud"></div>
+  <div class="hud sheet kept" id="desk"></div>
   <div class="hud" id="status"></div>
   <div class="hud" id="note"></div>
-  <div class="hud" id="help"><b>クリックして続ける</b>歩く・跳ぶ・しゃがむ・走るは Minecraft のキー設定のまま<br>跳ぶを 2 度押すと飛ぶ ・ F3 で量の表示 ・ Esc で閉じる</div>
+  <div class="hud" id="help"><b>クリックして続ける</b>操作は Minecraft のキー設定のまま<br>跳ぶを 2 度押すと飛ぶ ・ F3 で量の表示 ・ Esc で閉じる</div>
 </div>
 </div>
 </body>
