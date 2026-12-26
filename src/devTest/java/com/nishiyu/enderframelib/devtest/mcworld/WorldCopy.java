@@ -1,0 +1,304 @@
+package com.nishiyu.enderframelib.devtest.mcworld;
+
+import io.netty.buffer.Unpooled;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Consumer;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ChunkTrackingView;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.chunk.DataLayer;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.ClientHooks;
+import net.neoforged.neoforge.client.event.AddSectionGeometryEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.ChunkEvent;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * クライアントの世界を見張り、区画の写しと、組み直す区画の仕事を作る（Minecraft のスレッドだけ）。
+ *
+ * <p>クライアントには「ブロックが変わった」の公開の知らせが無いので、次の 3 つから拾う。どれも Minecraft の動きを変えない。</p>
+ * <ul>
+ *   <li>ブロック: 塊の保存の印（{@code LevelChunk#isUnsaved}）。{@code setBlockState} が立て、保存をしないクライアントでは誰も読まず下ろさない。
+ *       立った塊だけ、区画の中身の指紋を比べる。</li>
+ *   <li>塊の届き直し: {@link ChunkEvent.Load}。</li>
+ *   <li>光: 光の層は書き換えられず差し替わるので、実体が替わったかを順に見る。</li>
+ * </ul>
+ */
+final class WorldCopy implements AutoCloseable {
+    /** 組み立てる区画 1 つの仕事（不変。別のスレッドが読む）。 */
+    record Job(int x, int y, int z, RegionView region, List<AddSectionGeometryEvent.AdditionalSectionRenderer> extra, Runnable done) {
+        BlockPos corner() { return new BlockPos(x << 4, y << 4, z << 4); }
+    }
+
+    /** 作った仕事の届け先（組み立てる側）。 */
+    interface Sink {
+        void build(Job job);
+
+        /** 何も無い区画（空気だけ）。 */
+        void empty(int x, int y, int z);
+
+        /** 見える範囲から外れた塊の柱。 */
+        void remove(int x, int z);
+
+        /** 今、仕事を足してよい数。 */
+        int room();
+    }
+
+    private static final class Part {
+        @Nullable
+        SectionCopy copy;
+        /** 写したときの、ブロックの指紋と光の層の実体。 */
+        long print;
+        @Nullable
+        DataLayer block, sky;
+        /** 組み立ててほしい番号と、最後に仕事にした番号。 */
+        int wanted = 1, sent;
+        boolean busy;
+    }
+
+    private static final class Column {
+        final int x, z;
+        final LevelChunk chunk;
+        /** 世界の下の 1 段から上の 1 段まで。 */
+        final Part[] parts;
+        /** 塊の中身が変わったかもしれない。 */
+        boolean touched;
+        boolean lit;
+
+        Column(LevelChunk chunk) {
+            this.chunk = chunk;
+            this.x = chunk.getPos().x;
+            this.z = chunk.getPos().z;
+            this.parts = new Part[chunk.getSectionsCount() + 2];
+            for (int i = 0; i < parts.length; i++) parts[i] = new Part();
+        }
+    }
+
+    /** 1 フレームに見回る柱の割合の逆数。 */
+    private static final int SLICES = 8;
+
+    private final ClientLevel level;
+    private final int radius;
+    private final Sink sink;
+    private final RegionView.Rules rules;
+    private final Long2ObjectOpenHashMap<Column> columns = new Long2ObjectOpenHashMap<>();
+    /** 中心からの距離の順の、見える範囲の柱の位置。 */
+    private final List<int[]> offsets = new ArrayList<>();
+    /** 組み立て終えた区画（別のスレッドが入れる）。 */
+    private final ConcurrentLinkedQueue<Part> done = new ConcurrentLinkedQueue<>();
+    private final FriendlyByteBuf scratch = new FriendlyByteBuf(Unpooled.buffer(16384));
+    private final IEventBus bus = NeoForge.EVENT_BUS;
+    private final Consumer<ChunkEvent.Load> onLoad = this::loaded;
+    private int centerX = Integer.MIN_VALUE, centerZ, slice;
+    private boolean pending = true;
+
+    WorldCopy(ClientLevel level, int radius, int blend, Sink sink) {
+        this.level = level;
+        this.radius = radius;
+        this.sink = sink;
+        this.rules = RegionView.Rules.of(level, blend);
+        for (int z = -radius - 1; z <= radius + 1; z++) for (int x = -radius - 1; x <= radius + 1; x++) {
+            if (ChunkTrackingView.isWithinDistance(0, 0, radius, x, z, true)) offsets.add(new int[] {x, z});
+        }
+        offsets.sort((a, b) -> Integer.compare(a[0] * a[0] + a[1] * a[1], b[0] * b[0] + b[1] * b[1]));
+        bus.addListener(onLoad);
+    }
+
+    ClientLevel level() { return level; }
+
+    @Override
+    public void close() {
+        bus.unregister(onLoad);
+        columns.clear();
+        scratch.release();
+    }
+
+    private void loaded(ChunkEvent.Load e) {
+        if (e.getLevel() != level) return;
+        Column c = columns.get(e.getChunk().getPos().toLong());
+        if (c != null) c.touched = true;
+    }
+
+    /**
+     * 1 フレーム分の見回り。変化を写しへ取り込み、近い区画から仕事にする。
+     *
+     * @param budget 使ってよい時間（ns）。残りは次のフレームに回す
+     */
+    void update(double eyeX, double eyeY, double eyeZ, long budget) {
+        long until = System.nanoTime() + budget;
+        for (Part p; (p = done.poll()) != null; ) p.busy = false;
+        int cx = SectionPos.blockToSectionCoord(eyeX), cz = SectionPos.blockToSectionCoord(eyeZ);
+        if (cx != centerX || cz != centerZ) {
+            centerX = cx;
+            centerZ = cz;
+            pending = true;
+            columns.values().removeIf(c -> {
+                if (ChunkTrackingView.isWithinDistance(cx, cz, radius, c.x, c.z, true)) return false;
+                sink.remove(c.x, c.z);
+                return true;
+            });
+        }
+        slice = (slice + 1) % SLICES;
+        for (int i = slice; i < offsets.size(); i += SLICES) watch(cx + offsets.get(i)[0], cz + offsets.get(i)[1], until);
+        if (pending && sink.room() > 0) schedule(eyeX, eyeY, eyeZ, until);
+    }
+
+    // ------------------------------------------------------------------ 変化を拾う
+
+    private void watch(int x, int z, long until) {
+        long key = ChunkPos.asLong(x, z);
+        LevelChunk now = level.getChunkSource().getChunk(x, z, ChunkStatus.FULL, false);
+        Column c = columns.get(key);
+        if (c != null && c.chunk != now) {
+            columns.remove(key);
+            sink.remove(x, z);
+            c = null;
+        }
+        if (now == null) return;
+        if (c == null) {
+            columns.put(key, c = new Column(now));
+            now.setUnsaved(false);
+            pending = true;
+        }
+        if (!c.lit) {
+            c.lit = level.getLightEngine().lightOnInSection(SectionPos.of(x, now.getMinSection(), z));
+            pending |= c.lit;
+        }
+        if (now.isUnsaved()) {
+            now.setUnsaved(false);
+            c.touched = true;
+        }
+        if (c.touched && System.nanoTime() < until) {
+            c.touched = false;
+            for (int i = 0; i < c.parts.length; i++) if (c.parts[i].copy != null) refresh(c, i, true);
+        } else {
+            for (int i = 0; i < c.parts.length; i++) if (c.parts[i].copy != null) refresh(c, i, false);
+        }
+    }
+
+    /** 写しと今の世界を比べ、違えば写し直して、影響の届く区画を組み直しに回す。 */
+    private void refresh(Column c, int i, boolean blocks) {
+        Part p = c.parts[i];
+        int y = c.chunk.getMinSection() - 1 + i;
+        boolean sameBlocks = !blocks || print(c.chunk, i) == p.print;
+        SectionPos at = SectionPos.of(c.x, y, c.z);
+        if (sameBlocks && layer(LightLayer.SKY, at) == p.sky && layer(LightLayer.BLOCK, at) == p.block) return;
+        SectionCopy before = p.copy;
+        copy(c, i, sameBlocks);
+        int touched = p.copy.affected(before);
+        for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
+            if ((touched >> SectionCopy.bit(dx, dy, dz) & 1) == 0) continue;
+            Column n = columns.get(ChunkPos.asLong(c.x + dx, c.z + dz));
+            if (n == null || i + dy < 0 || i + dy >= n.parts.length) continue;
+            n.parts[i + dy].wanted++;
+            pending = true;
+        }
+    }
+
+    @Nullable
+    private DataLayer layer(LightLayer type, SectionPos at) { return level.getLightEngine().getLayerListener(type).getDataLayerData(at); }
+
+    private void copy(Column c, int i, boolean sameBlocks) {
+        Part p = c.parts[i];
+        int y = c.chunk.getMinSection() - 1 + i;
+        SectionPos at = SectionPos.of(c.x, y, c.z);
+        p.block = layer(LightLayer.BLOCK, at);
+        p.sky = layer(LightLayer.SKY, at);
+        p.copy = SectionCopy.of(level, c.chunk, y, p.copy, sameBlocks);
+        if (!sameBlocks) p.print = print(c.chunk, i);
+    }
+
+    /** 区画のブロックの並びの指紋。 */
+    private long print(LevelChunk chunk, int i) {
+        if (i == 0 || i > chunk.getSectionsCount()) return 0;
+        scratch.clear();
+        chunk.getSection(i - 1).getStates().write(scratch);
+        long h = 0x243F6A8885A308D3L;
+        while (scratch.readableBytes() >= 8) h = Long.rotateLeft((h ^ scratch.readLong()) * 0x9E3779B97F4A7C15L, 31);
+        while (scratch.isReadable()) h = (h ^ scratch.readByte()) * 0x9E3779B97F4A7C15L;
+        return h;
+    }
+
+    // ------------------------------------------------------------------ 仕事にする
+
+    /** 周りの柱が全て届き、光も届いた柱か（端の区画の面と陰が、後から変わらない）。 */
+    private boolean ready(Column c) {
+        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
+            Column n = columns.get(ChunkPos.asLong(c.x + dx, c.z + dz));
+            if (n == null || !n.lit) return false;
+        }
+        return true;
+    }
+
+    private void schedule(double eyeX, double eyeY, double eyeZ, long until) {
+        int eye = SectionPos.blockToSectionCoord(eyeY);
+        boolean left = false;
+        for (int[] o : offsets) {
+            Column c = columns.get(ChunkPos.asLong(centerX + o[0], centerZ + o[1]));
+            if (c == null || !ChunkTrackingView.isInViewDistance(centerX, centerZ, radius, c.x, c.z)) continue;
+            boolean waits = false;
+            for (int i = 1; i < c.parts.length - 1 && !waits; i++) waits = c.parts[i].wanted != c.parts[i].sent;
+            if (!waits) continue;
+            if (!ready(c)) continue; // 届いたら watch が知らせる
+            int at = Math.clamp(eye - c.chunk.getMinSection() + 1, 1, c.parts.length - 2);
+            for (int k = 0; k < 2 * c.parts.length; k++) { // 目の高さから上下へ
+                int i = at + ((k & 1) == 0 ? k >> 1 : -(k + 1 >> 1));
+                if (i < 1 || i >= c.parts.length - 1) continue;
+                Part p = c.parts[i];
+                if (p.wanted == p.sent) continue;
+                if (p.busy) {
+                    left = true;
+                    continue;
+                }
+                if (sink.room() <= 0 || System.nanoTime() > until) return;
+                send(c, i);
+            }
+        }
+        pending = left;
+    }
+
+    private void send(Column c, int i) {
+        Part p = c.parts[i];
+        p.sent = p.wanted;
+        if (p.copy == null) copy(c, i, false);
+        int y = c.chunk.getMinSection() - 1 + i;
+        BlockPos corner = new BlockPos(c.x << 4, y << 4, c.z << 4);
+        var extra = List.copyOf(ClientHooks.gatherAdditionalRenderers(corner, level));
+        if (p.copy.isAir() && extra.isEmpty()) {
+            sink.empty(c.x, y, c.z);
+            return;
+        }
+        SectionCopy[] around = new SectionCopy[27];
+        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
+            Column n = columns.get(ChunkPos.asLong(c.x + dx, c.z + dz));
+            for (int dy = -1; dy <= 1; dy++) {
+                Part q = n.parts[i + dy];
+                if (q.copy == null) copy(n, i + dy, false);
+                around[SectionCopy.bit(dx, dy, dz)] = q.copy;
+            }
+        }
+        var manager = level.getModelDataManager();
+        var data = manager.snapshotSectionRegion(c.x - 1, y - 1, c.z - 1, c.x + 1, y + 1, c.z + 1);
+        p.busy = true;
+        sink.build(new Job(c.x, y, c.z, new RegionView(rules, around, c.x, y, c.z, data), extra, () -> done.add(p)));
+    }
+
+    /** 見える範囲に、まだ仕事にしていない区画があるか（計測が読み込みの終わりを待つ）。 */
+    boolean settled() {
+        if (pending || columns.size() < offsets.size()) return false;
+        for (Column c : columns.values()) for (Part p : c.parts) if (p.busy) return false;
+        return true;
+    }
+
+    int columns() { return columns.size(); }
+}

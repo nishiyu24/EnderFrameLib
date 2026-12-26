@@ -1,0 +1,16 @@
+/**
+ * 本物の Minecraft の世界を写し取り、画面の中の 3D の場面（エンジンの 3D 拡張）に映して歩き回る見本（EF9。開発の起動だけ。{@code /efdevc mc}）。
+ *
+ * <p><b>別のリポジトリへ移せる形に保つ。</b>このパッケージが使ってよいのは、Minecraft・NeoForge・エンジンの公開 API と、画面の土台
+ * {@link com.nishiyu.enderframelib.devtest.mcworld.McWorldScreen} が引く EnderFrameLib の型だけ。外の名前（持ち主の MOD の ID・資源の名前空間・命令）は
+ * {@link com.nishiyu.enderframelib.devtest.mcworld.McWorld} にまとめる。境界は {@code McWorldBoundaryTest} が見張る。</p>
+ *
+ * <p><b>スレッド</b>: 世界を読む（{@link com.nishiyu.enderframelib.devtest.mcworld.WorldCopy}・{@link com.nishiyu.enderframelib.devtest.mcworld.EyeTracker}）のは
+ * Minecraft のスレッド、形を組む（{@link com.nishiyu.enderframelib.devtest.mcworld.SectionBuilder}・{@link com.nishiyu.enderframelib.devtest.mcworld.MeshFiller}）のは
+ * 別のスレッド（{@link com.nishiyu.enderframelib.devtest.mcworld.Workers}）、場面を変える（{@link com.nishiyu.enderframelib.devtest.mcworld.WorldScene}）のは
+ * セッションの論理の側。渡すのは書き換えない写しだけで、3 つをつなぐのは {@link com.nishiyu.enderframelib.devtest.mcworld.WorldView}。</p>
+ *
+ * <p><b>単位</b>: 写して組むのは 16×16×16 の区画ごと（変わった区画だけ）、描くのは 2×2×2 区画のまとまり
+ * （{@link com.nishiyu.enderframelib.devtest.mcworld.Region}。描画の命令を減らすため）。</p>
+ */
+package com.nishiyu.enderframelib.devtest.mcworld;

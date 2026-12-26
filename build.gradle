@@ -116,6 +116,20 @@ neoForge {
             }
         }
 
+        // 写しの世界（devTest の mcworld。/efdevc mc）を試す起動。run/ の世界と設定に触らないよう、ゲームのディレクトリを分ける。
+        // 例: gradlew runMcworldClient -PefJvm=mcworld.check=shots+models+perf（世界を作り、撮って測って閉じる。McWorldCheck）
+        mcworldClient {
+            client()
+            ideName = 'Client (mcworld)'
+            gameDirectory = layout.buildDirectory.dir('mcworldRun')
+            if (project.hasProperty('efJvm')) {
+                project.property('efJvm').toString().split(',').each { kv ->
+                    def i = kv.indexOf('=')
+                    if (i > 0) systemProperty kv.substring(0, i).trim(), kv.substring(i + 1).trim()
+                }
+            }
+        }
+
         server {
             server()
             programArgument '--nogui'
