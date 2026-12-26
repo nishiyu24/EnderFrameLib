@@ -23,13 +23,18 @@ public final class McWorld {
 
     private McWorld() {}
 
-    /** 命令 {@code /efdevc mc}（同じ根へ別の登録を重ねられる）。チャットの画面が閉じた後に開く。 */
+    /**
+     * 命令 {@code /efdevc mc}（外の世界の写しを歩く）と {@code /efdevc mc inner}（中の世界で遊ぶ）。同じ根へ別の登録を重ねられる。
+     * チャットの画面が閉じた後に開く。
+     */
     @SubscribeEvent
     static void onRegisterClientCommands(RegisterClientCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("efdevc").then(Commands.literal("mc").executes(ctx -> {
-            Minecraft mc = Minecraft.getInstance();
-            mc.tell(() -> mc.setScreen(new McWorldScreen()));
-            return Command.SINGLE_SUCCESS;
-        })));
+        event.getDispatcher().register(Commands.literal("efdevc").then(Commands.literal("mc").executes(ctx -> open(false)).then(Commands.literal("inner").executes(ctx -> open(true)))));
+    }
+
+    private static int open(boolean inner) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.tell(() -> mc.setScreen(new McWorldScreen(inner)));
+        return Command.SINGLE_SUCCESS;
     }
 }

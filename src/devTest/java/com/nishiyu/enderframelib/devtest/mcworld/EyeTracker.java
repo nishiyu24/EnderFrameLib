@@ -7,11 +7,11 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.client.renderer.FogRenderer;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.material.FogType;
@@ -24,40 +24,37 @@ import org.joml.Vector3f;
  * 聞くときに変わる描画の状態（霧の色と距離）は元へ戻す。
  */
 final class EyeTracker {
-    /** {@code LightTexture} が登録した光の表。 */
-    private static final ResourceLocation LIGHT = ResourceLocation.withDefaultNamespace("dynamic/light_map_1");
-
     private final Minecraft mc = Minecraft.getInstance();
     private final ClientLevel level;
-    private final Walker walker;
+    private final Body body;
     private final Camera camera = new Camera();
     /** 見える遠さ（ブロック）。 */
     private final int sight;
     private float fov = 1, oldFov = 1;
     private double[] light = new double[256 * 3];
 
-    EyeTracker(ClientLevel level, Walker walker, int radius) {
-        this.level = level;
-        this.walker = walker;
+    EyeTracker(Body body, int radius) {
+        this.level = body.world();
+        this.body = body;
         this.sight = radius * 16;
         settle();
     }
 
     /** 目の高さと画角を、今の姿勢に落ち着かせる（置き直した後）。 */
     void settle() {
-        camera.setup(level, walker, false, false, 1);
+        camera.setup(level, body.self(), false, false, 1);
         for (int i = 0; i < 24; i++) tick();
     }
 
-    /** 1 刻み（{@link Walker#step} の後）。 */
+    /** 1 刻み（{@link Body#step} の後）。 */
     void tick() {
         camera.tick();
         oldFov = fov;
-        fov = Mth.clamp(fov + (walker.getFieldOfViewModifier() - fov) * 0.5f, 0.1f, 1.5f);
+        fov = Mth.clamp(fov + (body.self().getFieldOfViewModifier() - fov) * 0.5f, 0.1f, 1.5f);
     }
 
     Eye look(float partial, long tick) {
-        camera.setup(level, walker, false, false, partial);
+        camera.setup(level, body.self(), false, false, partial);
         Vec3 at = camera.getPosition();
         FogType in = camera.getFluidInCamera();
         double angle = mc.options.fov().get() * Mth.lerp(partial, oldFov, fov);
@@ -77,7 +74,7 @@ final class EyeTracker {
         FogRenderer.setupFog(camera, FogRenderer.FogMode.FOG_TERRAIN, Math.max(sight, 32), foggy, partial);
         float[] fog = {c[0], c[1], c[2], RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd()};
         if (in == FogType.WATER) {
-            water(fog);
+            if (!(body.self() instanceof LocalPlayer)) water(fog);
             skyFog = new float[] {fog[3], fog[4]};
         }
         RenderSystem.setShaderFogColor(before[0], before[1], before[2], before[3]);
@@ -93,27 +90,27 @@ final class EyeTracker {
 
     /** 水の中の霧の、目の慣れとバイオームで変わる分（{@code FogRenderer} は {@code LocalPlayer} のときだけ掛ける）。 */
     private void water(float[] fog) {
-        float vision = walker.waterVision();
+        float vision = body.waterVision();
         int own = level.getBiome(BlockPos.containing(camera.getPosition())).value().getWaterFogColor();
         float most = Math.max(Math.max(own >> 16 & 255, own >> 8 & 255), own & 255) / 255f, k = most + (1 - most) * vision;
         for (int c = 0; c < 3; c++) fog[c] *= k;
         fog[3] = -8;
-        fog[4] = Math.min(sight, 96 * Math.max(0.25f, vision) * (level.getBiome(walker.blockPosition()).is(BiomeTags.HAS_CLOSER_WATER_FOG) ? 0.85f : 1));
+        fog[4] = Math.min(sight, 96 * Math.max(0.25f, vision) * (level.getBiome(body.self().blockPosition()).is(BiomeTags.HAS_CLOSER_WATER_FOG) ? 0.85f : 1));
     }
 
     /** 歩くときの揺れ（{@code GameRenderer#bobView} と同じ動き）。向き {@code q} を直し、目の位置のずれを返す。 */
     private Vector3f bob(Quaternionf q, float partial) {
-        float walked = -(walker.walkDist + (walker.walkDist - walker.walkDistO) * partial) * Mth.PI, size = Mth.lerp(partial, walker.oBob, walker.bob);
+        AbstractClientPlayer p = body.self();
+        float walked = -(p.walkDist + (p.walkDist - p.walkDistO) * partial) * Mth.PI, size = Mth.lerp(partial, p.oBob, p.bob);
         Quaternionf turn = new Quaternionf().rotateZ(Mth.sin(walked) * size * 3 * Mth.DEG_TO_RAD).rotateX(Math.abs(Mth.cos(walked - 0.2f) * size) * 5 * Mth.DEG_TO_RAD).conjugate();
         Vector3f shift = new Vector3f(-Mth.sin(walked) * size * 0.5f, Math.abs(Mth.cos(walked) * size), 0).rotate(turn).rotate(q);
         q.mul(turn);
         return shift;
     }
 
-    /** 本物の光の表（描画のたびに Minecraft が更新する）。無ければ前のまま。 */
+    /** 光の表（刻みごとに Minecraft の処理が更新する）。無ければ前のまま。 */
     private double[] table() {
-        if (!(mc.getTextureManager().getTexture(LIGHT, null) instanceof DynamicTexture t)) return light;
-        NativeImage p = t.getPixels();
+        NativeImage p = body.light();
         if (p == null) return light;
         double[] out = new double[256 * 3];
         for (int e = 0; e < 256; e++) {

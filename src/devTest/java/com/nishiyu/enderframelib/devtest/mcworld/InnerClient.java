@@ -1,0 +1,317 @@
+package com.nishiyu.enderframelib.devtest.mcworld;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.NativeImage;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.client.event.ToastAddEvent;
+import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * 中の世界で遊ぶ 1 人の、クライアントの側の全て（Minecraft のスレッドだけ）。2 つ目の {@link ClientLevel} と本物の {@link LocalPlayer} を持つ。
+ *
+ * <p>Minecraft の処理は {@code Minecraft.getInstance()} の世界とプレイヤーを見るので、中の処理の間だけそれを中の物に入れ替え、必ず元へ戻す
+ * （{@link #inside}）。歩く・掘る・置くは、キーの割り当ての「押した」を渡して Minecraft 自身のキーの処理に決めさせる。</p>
+ */
+@EventBusSubscriber(modid = McWorld.OWNER, value = Dist.CLIENT)
+final class InnerClient implements Body, AutoCloseable {
+    /** 1 フレームに、届いたパケットの処理に使ってよい時間（ns）。 */
+    private static final long HANDLING = 2_000_000;
+    /** 死んでから、自分で復活を頼むまでの長さ（刻み）。死んだときの画面は段 4 で作る。 */
+    private static final int DEAD = 20;
+
+    @Nullable
+    private static InnerClient now;
+    private static boolean inside;
+    private static final Map<String, Integer> DROPPED = new TreeMap<>();
+
+    /** {@code Minecraft} から借りる欄の中身。 */
+    private static final class Held {
+        ClientLevel level;
+        LocalPlayer player;
+        MultiPlayerGameMode mode;
+        Entity camera, pick;
+        HitResult hit;
+        Screen screen;
+        Object renderer, particles;
+        int miss, delay;
+
+        static Held of(Minecraft mc) {
+            Held h = new Held();
+            h.level = mc.level;
+            h.player = mc.player;
+            h.mode = mc.gameMode;
+            h.camera = mc.cameraEntity;
+            h.pick = mc.crosshairPickEntity;
+            h.hit = mc.hitResult;
+            h.screen = mc.screen;
+            h.renderer = ClientParts.get(ClientParts.RENDERER, mc);
+            h.particles = ClientParts.get(ClientParts.PARTICLES, mc);
+            h.miss = ClientParts.get(ClientParts.MISS, mc);
+            h.delay = ClientParts.get(ClientParts.USE_DELAY, mc);
+            return h;
+        }
+
+        void put(Minecraft mc) {
+            mc.level = level;
+            mc.player = player;
+            mc.gameMode = mode;
+            mc.cameraEntity = camera;
+            mc.crosshairPickEntity = pick;
+            mc.hitResult = hit;
+            mc.screen = screen;
+            ClientParts.set(ClientParts.RENDERER, mc, renderer);
+            ClientParts.set(ClientParts.PARTICLES, mc, particles);
+            ClientParts.set(ClientParts.MISS, mc, miss);
+            ClientParts.set(ClientParts.USE_DELAY, mc, delay);
+        }
+    }
+
+    private final Minecraft mc = Minecraft.getInstance();
+    private final ClientPacketListener outer = mc.getConnection();
+    private final Wire wire;
+    private final InnerLink link;
+    private Held mine = new Held();
+    private final LightTexture light;
+    /** 次の刻みで渡す「押した」。 */
+    private final List<KeyMapping> pressed = new ArrayList<>();
+    private int dead;
+    @Nullable
+    private String why;
+    private boolean closed;
+    private long nanos;
+
+    private InnerClient() {
+        var name = Tunnel.inner(mc.player.getGameProfile());
+        wire = new Wire(PacketFlow.CLIENTBOUND, Tunnel.UP, outer.registryAccess(), outer.getConnectionType(), outer.getConnection());
+        link = new InnerLink(mc, wire, name, outer, reason -> { if (why == null) why = reason; });
+        mine.renderer = Quiet.levels();
+        mine.particles = Quiet.particles();
+        light = new LightTexture(mc.gameRenderer, mc);
+    }
+
+    /** 中の世界へ入るよう頼む。入れたかは {@link #ready} と {@link #why} で見る。 */
+    static InnerClient enter() {
+        if (now != null) now.close();
+        DROPPED.clear();
+        now = new InnerClient();
+        if (now.outer.hasChannel(Tunnel.Ask.TYPE)) now.outer.send(new Tunnel.Ask(true));
+        else now.why = "このサーバーには、中の世界の見本がありません";
+        return now;
+    }
+
+    // ------------------------------------------------------------------ 入れ替え
+
+    /** 中の世界の処理をする。その間だけ {@code Minecraft} の世界とプレイヤーは中の物になる。落ちたら中の世界だけをやめる。 */
+    private void inside(Runnable task) {
+        if (inside || closed) throw new IllegalStateException("入れ子か、閉じた後の処理");
+        long t0 = System.nanoTime();
+        Held theirs = Held.of(mc);
+        inside = true;
+        mine.put(mc);
+        try {
+            task.run();
+        } catch (RuntimeException e) {
+            McWorld.LOG.error("中の世界の、クライアントの側の処理が落ちた", e);
+            why = "中の世界の処理が落ちました（ログを見てください）";
+        } finally {
+            mine = Held.of(mc);
+            mine.screen = null;
+            theirs.put(mc);
+            inside = false;
+        }
+        if (outer.getConnection().isConnected()) wire.drain(b -> outer.send(new Tunnel.Up(b)));
+        nanos += System.nanoTime() - t0;
+    }
+
+    /** 中の世界の、まだ見せられない物を数える。 */
+    static void drop(String what) { DROPPED.merge(what, 1, Integer::sum); }
+
+    static Map<String, Integer> dropped() { return DROPPED; }
+
+    static void receive(byte[] bytes) { if (now != null) now.wire.receive(bytes); }
+
+    static void shut(String why) { if (now != null && now.why == null) now.why = why; }
+
+    // ------------------------------------------------------------------ 1 刻みと 1 フレーム（順は Minecraft#tick と同じ）
+
+    private void deliver(long until) {
+        try {
+            wire.deliver(Integer.MAX_VALUE, until);
+        } catch (RuntimeException e) {
+            McWorld.LOG.error("中の世界から読めないパケットが届いた", e);
+            why = "読めないパケットが届きました";
+        }
+    }
+
+    @Override
+    public void step(Keys k) {
+        if (gone()) return;
+        inside(() -> {
+            deliver(Long.MAX_VALUE);
+            if (mc.player == null) return;
+            countDown(ClientParts.USE_DELAY);
+            mc.gameRenderer.pick(1);
+            mc.gameMode.tick();
+            Map<KeyMapping, Boolean> before = hold(k);
+            boolean grabbed = ClientParts.get(ClientParts.GRABBED, mc.mouseHandler);
+            ClientParts.set(ClientParts.GRABBED, mc.mouseHandler, true);
+            try {
+                ClientParts.keys(mc);
+                countDown(ClientParts.MISS);
+                mc.level.tickEntities();
+            } finally {
+                ClientParts.set(ClientParts.GRABBED, mc.mouseHandler, grabbed);
+                before.forEach((key, down) -> {
+                    ClientParts.set(ClientParts.DOWN, key, down);
+                    ClientParts.set(ClientParts.CLICKS, key, 0);
+                });
+            }
+            mc.level.tick(() -> true);
+            light.tick();
+            dead = mc.player.isDeadOrDying() ? dead + 1 : 0;
+            if (dead % (DEAD * 5) == DEAD) link.send(new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
+        });
+    }
+
+    private void countDown(java.lang.reflect.Field f) {
+        int n = ClientParts.get(f, mc);
+        if (n > 0) ClientParts.set(f, mc, n - 1);
+    }
+
+    /** キーの割り当てを、渡された押し方にする。元の「押している」を返す。 */
+    private Map<KeyMapping, Boolean> hold(Keys k) {
+        var o = mc.options;
+        Map<KeyMapping, Boolean> want = new java.util.IdentityHashMap<>(), before = new java.util.IdentityHashMap<>();
+        want.put(o.keyUp, k.up());
+        want.put(o.keyDown, k.down());
+        want.put(o.keyLeft, k.left());
+        want.put(o.keyRight, k.right());
+        want.put(o.keyJump, k.jump());
+        want.put(o.keyShift, k.sneak());
+        want.put(o.keySprint, k.sprint());
+        want.put(o.keyAttack, k.attack());
+        want.put(o.keyUse, k.use());
+        for (KeyMapping p : pressed) want.putIfAbsent(p, false);
+        want.forEach((key, down) -> {
+            before.put(key, ClientParts.get(ClientParts.DOWN, key));
+            ClientParts.set(ClientParts.DOWN, key, down);
+        });
+        for (KeyMapping p : pressed) ClientParts.set(ClientParts.CLICKS, p, ClientParts.<Integer>get(ClientParts.CLICKS, p) + 1);
+        pressed.clear();
+        return before;
+    }
+
+    @Override
+    public void frame(float partial) {
+        if (gone()) return;
+        inside(() -> {
+            deliver(System.nanoTime() + HANDLING);
+            if (mc.player == null) return;
+            mc.level.pollLightUpdates();
+            mc.level.getChunkSource().getLightEngine().runLightUpdates();
+            light.updateLightTexture(partial);
+        });
+    }
+
+    /** 中で働くキー（持ち物・チャット・進捗などの、画面を開くキーは段 4）。 */
+    private List<KeyMapping> known() {
+        var o = mc.options;
+        List<KeyMapping> all = new ArrayList<>(List.of(o.keyHotbarSlots));
+        all.addAll(List.of(o.keyAttack, o.keyUse, o.keyPickItem, o.keyDrop, o.keySwapOffhand));
+        return all;
+    }
+
+    @Override public void press(InputConstants.Key key) { for (KeyMapping k : known()) if (k.getKey().equals(key)) pressed.add(k); }
+
+    @Override public void scroll(double by) { if (ready()) mine.player.getInventory().swapPaint(by); }
+
+    // ------------------------------------------------------------------ 見る側へ
+
+    /** 参加が済み、足元の塊が届いた。 */
+    boolean ready() { return mine.player != null && mine.level.hasChunkAt(mine.player.blockPosition()); }
+
+    /** 入れない・出された理由（無ければ null）。 */
+    @Nullable
+    String why() { return why; }
+
+    /** 届く塊の数。 */
+    int radius() { return Math.min(mc.options.getEffectiveRenderDistance(), ClientParts.chunks(link)); }
+
+    LocalPlayer player() { return mine.player; }
+
+    @Nullable HitResult hit() { return mine.hit; }
+
+    /** ここまでに、描画のスレッドで中の世界の処理に使った時間（ns）。 */
+    long nanos() { return nanos; }
+
+    @Override public ClientLevel world() { return mine.level; }
+
+    @Override public AbstractClientPlayer self() { return mine.player; }
+
+    @Override public float waterVision() { return mine.player.getWaterVision(); }
+
+    @Override public NativeImage light() { return ClientParts.pixels(light); }
+
+    @Override public boolean gone() { return closed || why != null; }
+
+    @Override
+    public void close() {
+        if (closed) return;
+        if (outer.getConnection().isConnected() && outer.hasChannel(Tunnel.Ask.TYPE)) outer.send(new Tunnel.Ask(false));
+        if (mine.level != null) inside(() -> NeoForge.EVENT_BUS.post(new LevelEvent.Unload(mc.level)));
+        closed = true;
+        wire.disconnect(Component.empty());
+        link.close();
+        mc.getTextureManager().release(ClientParts.location(light));
+        light.close();
+        mine = new Held();
+        if (now == this) now = null;
+    }
+
+    // ------------------------------------------------------------------ 外へ出さない
+
+    @SubscribeEvent
+    static void onScreen(ScreenEvent.Opening e) {
+        if (!inside) return;
+        e.setCanceled(true);
+        drop("画面 " + e.getNewScreen().getClass().getSimpleName());
+    }
+
+    @SubscribeEvent
+    static void onToast(ToastAddEvent e) {
+        if (!inside) return;
+        e.setCanceled(true);
+        drop("お知らせ");
+    }
+
+    @SubscribeEvent
+    static void onSound(PlaySoundEvent e) {
+        if (!inside) return;
+        e.setSound(null);
+        drop("音");
+    }
+}

@@ -69,3 +69,5 @@ EF1-12 | RateLimitKeyTest#syncsAreCappedButAWorldFullOfScreensLoads | 鍵 64 個
 EF1-13 | BusyLogicAnswersTest#fieldValuesAreKept, BusyLogicAnswersTest#typedTextIsKept, BusyLogicAnswersTest#assignedValuesAreKept, BusyLogicAnswersTest#addedFieldsAreKept, BusyLogicAnswersTest#emptyAndMissingAreDifferent, BusyLogicAnswersTest#anotherPageForgetsTheValues, BusyLogicAnswersTest#theReceiverGetsTheValueAfterQueuedChanges | getInputValue が、論理の列に仕事が 1 つでもあると空文字を返し、呼び手は空の欄と区別できなかった。仕事が終わるたびに欄の値を写し、塞がっている間はそれを返す。読める値が無ければ null。確かな値は readInputValue で受け取る
 EF1-13 | BusyLogicAnswersTest#boundsAndIngredientsAreKept | 論理の側が塞がっていると、elementBounds は null（無い要素と同じ）、レシピの品物は「無い」と答えた。前の答えを返す
 EF1-13 | BusyLogicAnswersTest#readingAClosedScreenDoesNotReviveIt | 閉じた画面の欄の値を読むと、空のセッションを作り直した。無ければ null を返す
+EF9-1 | ListeningTest#closingLetsGoOfTheWorldAtOnce | 写しの世界（devTest の mcworld）を閉じて催しの受け手を外しても、NeoForge のバスは次に塊が読み込まれるまで受け手の配列を持ち続けるので、閉じた世界が丸ごとメモリに残った。閉じるときに受け手の側から行き先の手を離す
+EF9-1 | RoundsTest#slowLooksStopInTimeAndGoOnFromThere | 写しの世界の見回りに時間の区切りが無く、見える塊 12 では 1 フレームの持ち時間を見回りだけで使い切って、区画を写す番が来なかった（全部の形が出るまで 25〜120 秒以上かかり、15 秒以上 1 つも進まない間があった）。見回りは持ち時間の半分で止め、次は続きから見る

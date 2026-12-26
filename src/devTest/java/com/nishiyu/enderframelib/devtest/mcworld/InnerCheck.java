@@ -1,0 +1,629 @@
+package com.nishiyu.enderframelib.devtest.mcworld;
+
+import com.mojang.authlib.GameProfile;
+import static com.nishiyu.enderframelib.devtest.mcworld.McWorldCheck.command;
+import static com.nishiyu.enderframelib.devtest.mcworld.McWorldCheck.doing;
+import static com.nishiyu.enderframelib.devtest.mcworld.McWorldCheck.frames;
+import static com.nishiyu.enderframelib.devtest.mcworld.McWorldCheck.on;
+import static com.nishiyu.enderframelib.devtest.mcworld.McWorldCheck.shot;
+import static com.nishiyu.enderframelib.devtest.mcworld.McWorldCheck.sleep;
+import static com.nishiyu.enderframelib.devtest.mcworld.McWorldCheck.until;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * 中の世界の実機の確認（{@code -Dmcworld.check=inner}）: 開く・歩く・掘る・置く・仕掛け・倒される・門・保存・外への漏れ・重さを、画面とキーの口から順に試す。
+ * 結果は {@code [inner] 合} か {@code [inner] 否} で出す。中の世界は毎回新しく作る（{@code mcworld.keep=true} なら前のものを使う）。
+ * {@code mcworld.only=play+machines+…} で段を選べる。
+ */
+final class InnerCheck {
+    private static final Minecraft MC = Minecraft.getInstance();
+    private static final String SAVE = "mcworld-check", NAMED = "execute in mcworld:inner ";
+    /** 試す台の高さ（地形の上の空中）。 */
+    private static final int Y = 200;
+
+    private static int bad;
+    /** 外の人。中の処理の間は {@code Minecraft.player} が中の人に替わるので、入る前に Minecraft のスレッドで読んでおく。 */
+    private static volatile GameProfile outer;
+
+    private InnerCheck() {}
+
+    private static void result(boolean ok, String what, Object... values) {
+        if (!ok) bad++;
+        McWorld.LOG.info("[inner] {} {} {}", ok ? "合" : "否", what, values.length == 0 ? "" : java.util.Arrays.toString(values));
+    }
+
+    private static <T> T server(Callable<T> task) {
+        return MC.getSingleplayerServer().submit(() -> {
+            try {
+                return task.call();
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }).join();
+    }
+
+
+    /** 中のプレイヤーとして命令を実行する（{@code @a} と {@code type=player} は、一覧に載る外の人だけを指す）。 */
+    private static void as(String line) { command(NAMED + "as @e[name=" + Tunnel.inner(outer).getName() + "] at @s run " + line); }
+
+    /** 中の世界の時刻・湧き・難しさ（{@code /time}・{@code /gamerule}・{@code /difficulty} は外の世界を変える）。 */
+    private static void world(long time, boolean spawning, Difficulty difficulty) {
+        server(() -> {
+            var data = InnerWorld.level().data();
+            data.setDayTime(time);
+            data.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(spawning, null);
+            data.setDifficulty(difficulty);
+            return null;
+        });
+    }
+
+    private static ServerPlayer me() { return InnerWorld.player(outer.getId()); }
+
+    // ------------------------------------------------------------------ 画面の側
+
+    private static McWorldScreen open() {
+        McWorldScreen s = on(() -> {
+            outer = MC.player.getGameProfile();
+            McWorldScreen w = new McWorldScreen(true);
+            w.script(Body.Keys.NONE);
+            MC.setScreen(w);
+            return w;
+        });
+        until(() -> on(() -> s.view() != null || s.client() != null && s.client().why() != null), 120_000, "中の世界");
+        String why = on(() -> s.client() == null ? "中の世界が無い" : s.client().why());
+        if (why != null) throw new IllegalStateException(why);
+        settle(s, 90_000, "中の世界の形");
+        return s;
+    }
+
+    /** 形が揃うまで待つ。5 秒ごとに、まだ揃わない物を出す。 */
+    private static boolean settle(McWorldScreen s, long most, String what) {
+        long end = System.currentTimeMillis() + most;
+        while (System.currentTimeMillis() < end) {
+            if (until(() -> on(() -> s.client().ready() && s.view() != null && s.view().settled()), Math.min(5_000, end - System.currentTimeMillis()), what)) return true;
+            McWorld.LOG.info("[inner] まだ: {}。クライアントの塊 {}、中の人 {}、サーバーの塊 {}", on(() -> s.view() == null ? "-" : s.view().left()), on(() -> s.client().world() == null ? 0 : s.client().world().getChunkSource().getLoadedChunksCount()),
+                    on(() -> s.client().player() == null ? "-" : s.client().player().position()), MC.getSingleplayerServer() == null ? "-" : server(() -> InnerWorld.level().getChunkSource().getLoadedChunksCount()));
+        }
+        return false;
+    }
+
+    private static void close() {
+        doing(() -> MC.setScreen(null));
+        until(() -> server(() -> InnerWorld.level() == null), 60_000, "中の世界を閉じる");
+    }
+
+    private static void press(McWorldScreen s, KeyMapping key) { doing(() -> s.view().body.press(key.getKey())); }
+
+    private static void look(McWorldScreen s, BlockPos at, double dx, double dy, double dz) {
+        doing(() -> {
+            var p = s.client().player();
+            var to = at.getCenter().add(dx, dy, dz).subtract(p.getEyePosition());
+            p.setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+            p.setXRot((float) Math.toDegrees(-Math.atan2(to.y, Math.hypot(to.x, to.z))));
+        });
+        sleep(150);
+    }
+
+    /** 持ち物の枠（手前の 9 つ）から選ぶ。 */
+    private static void hold(McWorldScreen s, Item item) {
+        int slot = on(() -> s.client().player().getInventory().findSlotMatchingItem(item.getDefaultInstance()));
+        if (slot < 0 || slot > 8) throw new IllegalStateException(item + " が手前の枠に無い: " + slot);
+        press(s, MC.options.keyHotbarSlots[slot]);
+        sleep(150);
+    }
+
+    private static int count(Inventory in, Item item) { return in.countItem(item); }
+
+    /** クライアントとサーバーの中の世界で、ブロックが条件に合うまで待つ。 */
+    private static boolean both(McWorldScreen s, BlockPos at, Predicate<BlockState> want) {
+        return until(() -> server(() -> want.test(InnerWorld.level().getBlockState(at))) && on(() -> want.test(s.client().world().getBlockState(at))), 5_000, at.toShortString());
+    }
+
+    // ------------------------------------------------------------------ 台本
+
+    static void run() throws Exception {
+        bad = 0;
+        if (!Boolean.getBoolean("mcworld.keep")) delete(Path.of("saves", SAVE, "dimensions", "mcworld"));
+        McWorldCheck.world(SAVE, WorldPresets.NORMAL);
+        double idle = 0;
+        if (asked("weigh")) {
+            sleep(6000); // 外の世界の刻みの平均が落ち着くまで
+            idle = tickMillis();
+        }
+        long t0 = System.currentTimeMillis();
+        McWorldScreen s = open();
+        McWorld.LOG.info("[inner] 開いてから全ての形が出るまで {} ms、場所 {}、見える塊 {}", System.currentTimeMillis() - t0, on(() -> s.client().player().position()), on(() -> s.view().radius));
+        frames(10);
+        shot("inner-spawn");
+        result(server(() -> me().gameMode.getGameModeForPlayer()) == GameType.SURVIVAL && on(() -> !s.client().player().isSpectator() && !s.client().player().isCreative()), "遊び方はサバイバル（外は観戦）");
+        if (asked("play")) play(s);
+        if (asked("machines")) machines(s);
+        if (asked("play") || asked("machines")) same(s);
+        if (asked("death")) death(s);
+        if (asked("doors")) doors(s);
+        if (asked("weigh")) weigh(s, idle);
+        if (asked("perf")) perf(s);
+        if (asked("far")) far(s);
+        if (asked("keep")) keep(s);
+        McWorld.LOG.info("[inner] 終わり: 否 {} 件", bad);
+    }
+
+    private static boolean asked(String part) {
+        String only = System.getProperty("mcworld.only", "");
+        return only.isEmpty() || List.of(only.split("\\+")).contains(part);
+    }
+
+    /** 平らな台を作り、中のプレイヤーを置く。 */
+    private static void stage(McWorldScreen s) {
+        as("gamemode spectator @s"); // 台ができるまで落ちない
+        as("tp @s 0.5 " + Y + " 0.5 0 0");
+        until(() -> on(() -> s.client().player().blockPosition().distManhattan(new BlockPos(0, Y, 0)) < 12 && s.client().ready() && s.view().settled()), 60_000, "台の周りの塊");
+        command(NAMED + "run fill -12 " + (Y - 1) + " -12 12 " + (Y - 1) + " 24 minecraft:stone", NAMED + "run fill -12 " + Y + " -12 12 " + (Y + 6) + " 24 minecraft:air",
+                NAMED + "run kill @e[type=item]");
+        world(6000, false, Difficulty.NORMAL);
+        as("gamemode survival @s");
+        as("tp @s 0.5 " + Y + " 0.5 0 0");
+        sleep(500);
+    }
+
+    private static void play(McWorldScreen s) {
+        stage(s);
+        double walk = speed(s, new Body.Keys(true, false, false, false, false, false, false)), run = speed(s, new Body.Keys(true, false, false, false, false, false, true)),
+                sneak = speed(s, new Body.Keys(true, false, false, false, false, true, false));
+        result(Math.abs(walk - 4.317) < 0.05 && Math.abs(run - 5.612) < 0.08 && Math.abs(sneak - 1.295) < 0.03, "歩く・走る・しゃがむ（4.317・5.612・1.295 ブロック/秒）", text(walk), text(run), text(sneak));
+        var there = on(() -> s.client().player().position());
+        result(server(() -> me().position()).distanceTo(there) < 0.3, "サーバーの位置と合う", there);
+
+        as("tp @s 0.5 " + Y + " 0.5 0 0");
+        BlockPos dirt = new BlockPos(0, Y, 3);
+        command(NAMED + "run setblock 0 " + Y + " 3 minecraft:dirt");
+        both(s, dirt, b -> b.is(Blocks.DIRT));
+        look(s, dirt, 0, 0, 0);
+        shot("inner-before-dig");
+        int from = on(() -> s.client().player().tickCount);
+        doing(() -> s.script(new Body.Keys(false, false, false, false, false, false, false, true, false)));
+        press(s, MC.options.keyAttack);
+        boolean dug = until(() -> on(() -> s.client().world().getBlockState(dirt).isAir()), 5_000, "掘る");
+        int took = on(() -> s.client().player().tickCount) - from;
+        doing(() -> s.script(Body.Keys.NONE));
+        result(dug && both(s, dirt, BlockState::isAir) && took >= 14 && took <= 20, "素手で土を掘る（本物は 15 刻み）", took);
+        doing(() -> s.script(new Body.Keys(true, false, false, false, false, false, false)));
+        until(() -> on(() -> count(s.client().player().getInventory(), Items.DIRT)) == 1, 4_000, "拾う");
+        doing(() -> s.script(Body.Keys.NONE));
+        result(on(() -> count(s.client().player().getInventory(), Items.DIRT)) == 1 && server(() -> count(me().getInventory(), Items.DIRT)) == 1, "落ちた土を拾う（両側の持ち物）");
+
+        as("tp @s 0.5 " + Y + " 0.5 0 0");
+        sleep(200);
+        hold(s, Items.DIRT);
+        BlockPos floor = new BlockPos(1, Y - 1, 3);
+        look(s, floor, 0, 0.5, 0);
+        press(s, MC.options.keyUse);
+        result(both(s, floor.above(), b -> b.is(Blocks.DIRT)) && server(() -> count(me().getInventory(), Items.DIRT)) == 0 && on(() -> count(s.client().player().getInventory(), Items.DIRT)) == 0,
+                "土を置く（両側のブロックと持ち物）");
+        shot("inner-after-place");
+
+        as("give @s minecraft:diamond_pickaxe");
+        command(NAMED + "run setblock 0 " + Y + " 3 minecraft:stone");
+        both(s, dirt, b -> b.is(Blocks.STONE));
+        hold(s, Items.DIAMOND_PICKAXE);
+        look(s, dirt, 0, 0, 0);
+        int at = on(() -> s.client().player().tickCount);
+        doing(() -> s.script(new Body.Keys(false, false, false, false, false, false, false, true, false)));
+        press(s, MC.options.keyAttack);
+        until(() -> on(() -> s.client().world().getBlockState(dirt).isAir()), 5_000, "石を掘る");
+        int stone = on(() -> s.client().player().tickCount) - at;
+        doing(() -> s.script(Body.Keys.NONE));
+        result(both(s, dirt, BlockState::isAir) && stone >= 10 && stone <= 13, "ダイヤのツルハシで石を掘る（本物は、前に掘った後の間 5 刻みと、6 刻み）", stone);
+        result(until(() -> server(() -> me().getMainHandItem().getDamageValue()) == 1, 2_000, "耐久"), "ツルハシの耐久が 1 減る");
+    }
+
+    private static String text(double v) { return String.format(Locale.ROOT, "%.3f", v); }
+
+    private static double speed(McWorldScreen s, Body.Keys keys) {
+        as("tp @s 0.5 " + Y + " 0.5 0 0");
+        sleep(300);
+        doing(() -> s.script(keys));
+        sleep(700);
+        double[] a = on(() -> new double[] {s.client().player().getZ(), s.client().player().tickCount});
+        sleep(1200);
+        double[] b = on(() -> new double[] {s.client().player().getZ(), s.client().player().tickCount});
+        doing(() -> s.script(Body.Keys.NONE));
+        sleep(300);
+        return (b[0] - a[0]) / (b[1] - a[1]) * 20;
+    }
+
+    /** レッドストーン・水・落ちる砂・容れ物。全て本物の規則に任せ、両側の結果だけを見る。 */
+    private static void machines(McWorldScreen s) {
+        stage(s);
+        as("clear @s");
+        for (String item : List.of("lever", "water_bucket", "sand", "chest", "oak_sapling", "bone_meal 64")) as("give @s minecraft:" + item);
+        sleep(300);
+        command(NAMED + "run setblock 2 " + Y + " 3 minecraft:piston[facing=up]", NAMED + "run setblock 2 " + (Y + 1) + " 3 minecraft:red_wool", NAMED + "run setblock 1 " + Y + " 3 minecraft:redstone_block",
+                NAMED + "run setblock 1 " + Y + " 3 minecraft:stone");
+        BlockPos stone = new BlockPos(1, Y, 3), lever = stone.above();
+        both(s, stone, b -> b.is(Blocks.STONE));
+        hold(s, Items.LEVER);
+        look(s, stone, 0, 0.45, 0);
+        press(s, MC.options.keyUse);
+        boolean put = both(s, lever, b -> b.is(Blocks.LEVER));
+        look(s, lever, 0, -0.35, 0);
+        press(s, MC.options.keyUse);
+        boolean on = both(s, lever, b -> b.is(Blocks.LEVER) && b.getValue(BlockStateProperties.POWERED));
+        result(put && on && both(s, new BlockPos(2, Y + 2, 3), b -> b.is(Blocks.RED_WOOL)), "レバーを置いて引くと、ピストンが羊毛を押す", put, on);
+
+        BlockPos under = new BlockPos(3, Y - 1, 1);
+        hold(s, Items.SAND);
+        look(s, under, 0, 0.5, 0);
+        press(s, MC.options.keyUse);
+        boolean sand = both(s, under.above(), b -> b.is(Blocks.SAND));
+        command(NAMED + "run fill 3 " + (Y - 4) + " 1 3 " + (Y - 4) + " 1 minecraft:stone", NAMED + "run setblock 3 " + (Y - 1) + " 1 minecraft:air");
+        result(sand && both(s, under.below(2), b -> b.is(Blocks.SAND)), "砂の下を抜くと落ちる");
+
+        BlockPos box = new BlockPos(0, Y - 1, 2);
+        hold(s, Items.CHEST);
+        look(s, box, 0, 0.5, 0);
+        press(s, MC.options.keyUse);
+        boolean chest = both(s, box.above(), b -> b.is(Blocks.CHEST));
+        look(s, box.above(), 0, 0, 0);
+        press(s, MC.options.keyUse);
+        boolean asked = until(() -> on(() -> InnerClient.dropped().containsKey("容れ物の画面")), 3_000, "チェスト");
+        result(chest && asked && until(() -> server(() -> me().containerMenu == me().inventoryMenu), 3_000, "チェストを閉じる"), "チェストを置いて開ける（画面は段 4。すぐ閉じる）");
+
+        command(NAMED + "run setblock -2 " + (Y - 1) + " 1 minecraft:dirt");
+        BlockPos soil = new BlockPos(-2, Y - 1, 1);
+        both(s, soil, b -> b.is(Blocks.DIRT));
+        hold(s, Items.OAK_SAPLING);
+        look(s, soil, 0, 0.5, 0);
+        press(s, MC.options.keyUse);
+        boolean sapling = both(s, soil.above(), b -> b.is(Blocks.OAK_SAPLING));
+        hold(s, Items.BONE_MEAL);
+        for (int i = 0; i < 60 && !on(() -> s.client().world().getBlockState(soil.above()).is(Blocks.OAK_LOG)); i++) {
+            look(s, soil.above(), 0, -0.2, 0);
+            press(s, MC.options.keyUse);
+            sleep(100);
+        }
+        result(sapling && both(s, soil.above(), b -> b.is(Blocks.OAK_LOG)), "苗木に骨粉をやると木になる");
+
+        BlockPos pool = new BlockPos(-2, Y - 1, 3);
+        hold(s, Items.WATER_BUCKET);
+        look(s, pool, 0, 0.5, 0);
+        press(s, MC.options.keyUse);
+        result(both(s, pool.above(), b -> b.is(Blocks.WATER)) && both(s, pool.above().west(2), b -> b.is(Blocks.WATER)), "水を流すと広がる");
+        sleep(1500);
+        shot("inner-machines");
+    }
+
+    /** ゾンビに倒され、中の初めの場所で復活する。外のプレイヤーは何も起きない。 */
+    private static void death(McWorldScreen s) {
+        stage(s);
+        world(18000, false, Difficulty.HARD);
+        double health = on(() -> MC.player.getHealth());
+        var old = on(() -> s.client().player());
+        for (int i = 0; i < 4; i++) command(NAMED + "run summon minecraft:zombie " + (i - 1) + " " + Y + " 4");
+        boolean seen = until(() -> on(() -> s.client().world().getEntityCount()) >= 5, 3_000, "ゾンビが見える");
+        boolean hurt = until(() -> on(() -> s.client().player().getHealth()) < 20, 20_000, "襲われる");
+        boolean back = until(() -> on(() -> s.client().player() != old && s.client().player().getHealth() == 20), 40_000, "復活");
+        sleep(1000);
+        result(seen && hurt, "ゾンビが見えて、襲ってくる");
+        result(back && server(() -> me().level() == InnerWorld.level() && me().isAlive()) && server(() -> !MC.getSingleplayerServer().getPlayerList().getPlayers().contains(me())),
+                "倒されると中の世界で復活する。一覧にも載らない", on(() -> s.client().player().position()));
+        result(on(() -> MC.player.getHealth()) == health && on(() -> MC.screen == s), "外のプレイヤーと画面はそのまま");
+        command(NAMED + "run kill @e[type=minecraft:zombie]");
+        until(() -> on(() -> s.view().settled()), 30_000, "復活した所の形");
+    }
+
+    /** 門は働かず、外のネザーとエンドを変えない。 */
+    private static void doors(McWorldScreen s) {
+        stage(s);
+        command(NAMED + "run fill 3 " + Y + " 3 6 " + (Y + 4) + " 3 minecraft:obsidian", NAMED + "run fill 4 " + (Y + 1) + " 3 5 " + (Y + 3) + " 3 minecraft:air");
+        as("clear @s");
+        as("give @s minecraft:flint_and_steel");
+        sleep(300);
+        hold(s, Items.FLINT_AND_STEEL);
+        BlockPos sill = new BlockPos(4, Y, 3);
+        as("tp @s 4.5 " + Y + " 0.5 0 0");
+        sleep(300);
+        look(s, sill, 0, 0.45, 0);
+        press(s, MC.options.keyUse);
+        sleep(500);
+        result(server(() -> !InnerWorld.level().getBlockState(sill.above()).is(Blocks.NETHER_PORTAL)), "ネザーの門は開かない", server(() -> InnerWorld.level().getBlockState(sill.above()).getBlock()));
+        int end = server(() -> MC.getSingleplayerServer().getLevel(Level.END).getChunkSource().getLoadedChunksCount());
+        command(NAMED + "run fill -3 " + (Y - 1) + " 1 -3 " + (Y - 1) + " 1 minecraft:end_portal");
+        as("tp @s -2.5 " + Y + " 1.5 0 0");
+        sleep(1500);
+        result(server(() -> me().level() == InnerWorld.level()) && server(() -> MC.getSingleplayerServer().getLevel(Level.END).getChunkSource().getLoadedChunksCount()) == end, "エンドの門に入っても、中に留まる");
+        command(NAMED + "run fill -3 " + (Y - 1) + " 1 -3 " + (Y - 1) + " 1 minecraft:stone");
+    }
+
+    /** 見える範囲の全てのブロックが、サーバーとクライアントで同じか。 */
+    private static void same(McWorldScreen s) {
+        int[] seen = new int[2];
+        until(() -> {
+            seen[0] = seen[1] = 0;
+            BlockPos at = on(() -> s.client().player().blockPosition());
+            int bottom = on(() -> s.client().world().getMinBuildHeight()), top = on(() -> s.client().world().getMaxBuildHeight());
+            for (int cx = -3; cx <= 3; cx++) for (int cz = -3; cz <= 3; cz++) {
+                int x0 = (at.getX() >> 4) + cx << 4, z0 = (at.getZ() >> 4) + cz << 4;
+                int[] a = server(() -> states(InnerWorld.level(), x0, z0, bottom, top)), b = on(() -> states(s.client().world(), x0, z0, bottom, top));
+                for (int i = 0; i < a.length; i++) if (a[i] != b[i]) seen[1]++;
+                seen[0] += a.length;
+            }
+            return seen[1] == 0;
+        }, 5_000, "両側の一致");
+        result(seen[1] == 0, "両側のブロック（7×7 塊）の違い", seen[1] + " / " + seen[0]);
+    }
+
+    private static int[] states(Level level, int x0, int z0, int bottom, int top) {
+        int[] out = new int[16 * 16 * (top - bottom)];
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int n = 0;
+        for (int y = bottom; y < top; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) out[n++] = Block.getId(level.getBlockState(p.set(x0 + x, y, z0 + z)));
+        return out;
+    }
+
+    // ------------------------------------------------------------------ 重さ
+
+    private static double tickMillis() { return MC.getSingleplayerServer().getAverageTickTimeNanos() / 1e6; }
+
+    /** 6 秒動かし、サーバーの刻みと、描画のスレッドの中の処理の時間を見る。 */
+    private static void weigh(McWorldScreen s, double idle) {
+        stage(s);
+        for (var phase : List.of(java.util.Map.entry("立つ", Body.Keys.NONE), java.util.Map.entry("走る", new Body.Keys(true, false, false, false, true, false, true)))) {
+            doing(() -> s.script(phase.getValue()));
+            sleep(500);
+            InnerWorld.Cost a = server(InnerWorld::cost);
+            long n = on(() -> s.client().nanos()), f = on(() -> (long) MC.getFps()), t0 = System.nanoTime();
+            sleep(6000);
+            InnerWorld.Cost b = server(InnerWorld::cost);
+            double sec = (System.nanoTime() - t0) / 1e9;
+            McWorld.LOG.info("[inner] 重さ {}: サーバーの刻み 平均 {} ms（中の世界の前は {} ms）、うち中の世界 {} ms。クライアントの中の処理 {} ms/秒（{} fps）。下り {} KB/秒、上り {} KB/秒", phase.getKey(), text(tickMillis()), text(idle),
+                    text((b.nanos() - a.nanos()) / 1e6 / (b.ticks() - a.ticks())), text((on(() -> s.client().nanos()) - n) / 1e6 / sec), f, text((b.down() - a.down()) / 1024.0 / sec), text((b.up() - a.up()) / 1024.0 / sec));
+        }
+        doing(() -> s.script(Body.Keys.NONE));
+    }
+
+    /** 遠くへ移ると、そこの塊が届き、元の塊は下りる。外のプレイヤーは動かない。 */
+    /** 描画のスレッドの時間。段 1 の {@code perf} と同じ測り方で、地形を作りながら動く。 */
+    private static void perf(McWorldScreen s) throws IOException {
+        world(6000, false, Difficulty.NORMAL);
+        as("gamemode creative @s");
+        var from = on(() -> s.client().player().position());
+        McWorldCheck.Times[] t = {new McWorldCheck.Times("立つ"), new McWorldCheck.Times("歩く・走る・見回す"), new McWorldCheck.Times("飛ぶ")};
+        for (int round = 0; round <= 2; round++) { // 最初の 1 回は暖機
+            boolean count = round > 0;
+            as(String.format(Locale.ROOT, "tp @s %.2f %.2f %.2f 0 10", from.x, from.y, from.z));
+            settle(s, 45_000, "初めの場所の形");
+            McWorldCheck.phase(count ? t[0] : null, 2000, s, Body.Keys.NONE, 0);
+            McWorldCheck.phase(count ? t[1] : null, 6000, s, new Body.Keys(true, false, false, false, true, false, true), 0.25f);
+            as("tp @s ~ ~25 ~ 0 15");
+            sleep(300);
+            doing(() -> {
+                s.client().player().getAbilities().flying = true;
+                s.client().player().onUpdateAbilities();
+            });
+            McWorldCheck.phase(count ? t[2] : null, 5000, s, new Body.Keys(true, false, false, false, false, false, true), 0.35f);
+        }
+        StringBuilder text = new StringBuilder("中の世界・" + on(() -> MC.getWindow().getWidth() + "x" + MC.getWindow().getHeight()) + "・見える塊 " + on(() -> s.view().radius) + "（ms。描画のスレッド）\n");
+        for (McWorldCheck.Times each : t) text.append(each.rows());
+        Files.writeString(Path.of("mcworld", "perf-inner.txt"), text);
+        McWorld.LOG.info("[inner] 時間 {}", text);
+        doing(() -> s.script(Body.Keys.NONE));
+        as("gamemode survival @s");
+    }
+
+    private static void far(McWorldScreen s) {
+        int before = server(() -> InnerWorld.level().getChunkSource().getLoadedChunksCount());
+        as("gamemode spectator @s"); // 塊が届くまで落ちない
+        long t0 = System.currentTimeMillis();
+        as("tp @s 3000.5 " + Y + " 3000.5 0 30");
+        until(() -> on(() -> s.client().player().getX() > 2900 && s.client().ready() && s.view().settled()), 120_000, "遠くの形");
+        long t1 = System.currentTimeMillis();
+        boolean less = until(() -> server(() -> !InnerWorld.level().hasChunk(0, 0)), 30_000, "元の塊が下りる");
+        result(less, "3000 ブロック先へ移ると、塊が入れ替わる", (t1 - t0) + " ms", before + " → " + server(() -> InnerWorld.level().getChunkSource().getLoadedChunksCount()) + " 塊");
+        frames(10);
+        shot("inner-far");
+        as("gamemode survival @s");
+    }
+
+    // ------------------------------------------------------------------ 専用サーバー
+
+    /** 別に動かした専用サーバー（{@code gradlew runMcworldServer}）につなぎ、画面の側だけで歩く・掘る・拾う・置く・入り直す（{@code -Dmcworld.check=remote}）。 */
+    static void remote(String address) {
+        doing(() -> ConnectScreen.startConnecting(new TitleScreen(), MC, ServerAddress.parseString(address), new ServerData(address, address, ServerData.Type.OTHER), false, null));
+        if (!until(() -> on(() -> MC.level != null && MC.player != null && MC.screen == null), 60_000, "専用サーバー")) throw new IllegalStateException("つながらない: " + on(() -> String.valueOf(MC.screen)));
+        frames(20);
+        long t0 = System.currentTimeMillis();
+        McWorldScreen s = open();
+        McWorld.LOG.info("[inner] 専用サーバー: 開いてから全ての形が出るまで {} ms、場所 {}、見える塊 {}", System.currentTimeMillis() - t0, on(() -> s.client().player().position()), on(() -> s.view().radius));
+        doing(() -> MC.getConnection().sendCommand(NAMED + "as @e[name=" + Tunnel.inner(outer).getName() + "] at @s align xz run tp @s ~0.5 ~1 ~0.5")); // ブロックの真ん中に立つ
+        sleep(1500);
+        until(() -> on(() -> s.client().player().onGround()), 5_000, "着地");
+        BlockPos under = on(() -> s.client().player().getOnPos());
+        BlockState ground = on(() -> s.client().world().getBlockState(under));
+        look(s, under, 0, 0.45, 0);
+        doing(() -> s.script(new Body.Keys(false, false, false, false, false, false, false, true, false)));
+        press(s, MC.options.keyAttack);
+        boolean dug = until(() -> on(() -> s.client().world().getBlockState(under).isAir()), 10_000, "掘る");
+        doing(() -> s.script(Body.Keys.NONE));
+        boolean got = until(() -> on(() -> !s.client().player().getInventory().getSelected().isEmpty()), 5_000, "拾う");
+        sleep(700); // 認められなければ、この間にサーバーが戻す
+        result(dug && got && on(() -> s.client().world().getBlockState(under).isAir()), "専用サーバー: 足元を掘って拾う", ground.getBlock(), on(() -> s.client().player().getInventory().getSelected()));
+        until(() -> on(() -> s.client().player().onGround()), 5_000, "着地");
+        double floor = on(() -> s.client().player().getY());
+        doing(() -> {
+            s.client().player().setXRot(90);
+            s.script(new Body.Keys(false, false, false, false, true, false, false, false, true)); // 跳びながら足元に置く
+        });
+        boolean put = until(() -> on(() -> s.client().player().getInventory().getSelected().isEmpty()), 5_000, "置く");
+        doing(() -> s.script(Body.Keys.NONE));
+        sleep(1000);
+        until(() -> on(() -> s.client().player().onGround()), 5_000, "着地");
+        double top = on(() -> s.client().player().getY());
+        BlockState placed = on(() -> s.client().world().getBlockState(s.client().player().getOnPos()));
+        result(put && placed.is(Blocks.DIRT) && top > floor + 0.9, "専用サーバー: 跳んで足元に置く", floor, top, placed.getBlock());
+        double ran = 0;
+        for (int turn = 0; turn < 4 && ran < 3; turn++) { // 壁なら、別の向きへ
+            float yaw = turn * 90;
+            var from = on(() -> s.client().player().position());
+            doing(() -> {
+                s.client().player().setYRot(yaw);
+                s.client().player().setXRot(0);
+                s.script(new Body.Keys(true, false, false, false, true, false, true));
+            });
+            sleep(2500);
+            doing(() -> s.script(Body.Keys.NONE));
+            sleep(800);
+            ran = Math.max(ran, on(() -> s.client().player().position()).distanceTo(from));
+        }
+        var to = on(() -> s.client().player().position());
+        result(ran > 3, "専用サーバー: 走って跳ぶ", ran);
+        shot("inner-remote");
+        doing(() -> MC.setScreen(null));
+        sleep(4000);
+        McWorldScreen again = open();
+        result(on(() -> again.client().player().position()).distanceTo(to) < 0.1, "専用サーバー: 入り直すと続きから", on(() -> again.client().player().position()));
+        doing(() -> MC.setScreen(null));
+        sleep(3000);
+        if (System.getProperty("mcworld.join") == null) { // 試し用のサーバーは、ここで止める
+            doing(() -> MC.getConnection().sendCommand("stop"));
+            until(() -> on(() -> MC.level == null), 30_000, "サーバーが止まる");
+        }
+        McWorldCheck.leave();
+        McWorld.LOG.info("[inner] 終わり: 否 {} 件", bad);
+    }
+
+    // ------------------------------------------------------------------ 保存と漏れ
+
+    private static void keep(McWorldScreen s) throws IOException {
+        var level = on(() -> MC.level);
+        var player = on(() -> MC.player);
+        var at = on(() -> player.position());
+        as("clear @s");
+        as("give @s minecraft:emerald 7");
+        as("tp @s 3000.5 " + (Y - 2) + " 3000.5 45 10");
+        until(() -> server(() -> InnerWorld.level().hasChunk(187, 187)), 60_000, "遠くの塊");
+        command(NAMED + "run setblock 3000 " + (Y - 3) + " 3000 minecraft:gold_block");
+        world(13000, false, Difficulty.NORMAL);
+        command("time set 1000"); // 外の命令は、中の時刻を変えない
+        as("tp @s 3000.5 " + (Y - 2) + " 3000.5 45 10");
+        sleep(500);
+        BlockPos gold = new BlockPos(3000, Y - 3, 3000);
+        String dropped = on(() -> InnerClient.dropped().toString());
+        close();
+        result(on(() -> MC.level == level && MC.player == player && player.position().equals(at) && MC.screen == null && MC.gameMode != null && MC.getCameraEntity() == player), "閉じると、外の世界の元の所に戻る");
+        McWorld.LOG.info("[inner] 見せられずに捨てた物 {}", dropped);
+        List<java.lang.ref.WeakReference<Level>> gone = new ArrayList<>();
+        McWorldScreen again = open();
+        gone.add(on(() -> new java.lang.ref.WeakReference<>(again.client().world())));
+        List<java.lang.ref.WeakReference<Object>> parts = on(() -> java.util.stream.Stream.of(again.client(), again.view(), again.client().player(), again.client().player().connection, again.view().body, again.client().world().getChunkSource())
+                .map(o -> new java.lang.ref.WeakReference<Object>(o)).toList());
+        gone.add(server(() -> new java.lang.ref.WeakReference<>(InnerWorld.level())));
+        result(kept(again, gold), "開き直しても、場所・持ち物・ブロック・時刻が残る", on(() -> again.client().player().position()));
+        close();
+
+        until(() -> {
+            System.gc();
+            sleep(200);
+            return gone.stream().allMatch(r -> r.get() == null);
+        }, 10_000, "放した中の世界の回収");
+        result(gone.stream().allMatch(r -> r.get() == null), "閉じた中の世界がメモリに残らない（クライアント・サーバー）", gone.get(0).get() == null, gone.get(1).get() == null);
+        McWorld.LOG.info("[inner] 残った物 {}", parts.stream().map(java.lang.ref.WeakReference::get).filter(java.util.Objects::nonNull).map(o -> o.getClass().getSimpleName()).toList());
+
+        UUID inner = Tunnel.inner(outer).getId();
+        McWorldCheck.leave();
+        traces(inner);
+        McWorldCheck.world(SAVE, WorldPresets.NORMAL);
+        McWorldScreen third = open();
+        result(kept(third, gold), "ワールドを出て入り直しても残る", on(() -> third.client().player().position()));
+        doing(() -> MC.setScreen(null));
+        McWorldCheck.leave(); // 中の世界を閉じ終える前に、ワールドを出る
+        McWorldCheck.world(SAVE, WorldPresets.NORMAL);
+        McWorldScreen fourth = open();
+        result(kept(fourth, gold), "閉じ切る前にワールドを出ても残る");
+        McWorldCheck.leave(); // 開いたまま出る
+        McWorldCheck.world(SAVE, WorldPresets.NORMAL);
+        McWorldScreen fifth = open();
+        result(kept(fifth, gold), "開いたままワールドを出ても残る");
+        close();
+    }
+
+    private static boolean kept(McWorldScreen s, BlockPos gold) {
+        sleep(500);
+        String at = on(() -> {
+            var p = s.client().player();
+            return String.format(Locale.ROOT, "%.1f %.1f %.1f 向き %.1f、エメラルド %d、%s", p.getX(), p.getY(), p.getZ(), p.getYRot(), count(p.getInventory(), Items.EMERALD), s.client().world().getBlockState(gold).getBlock());
+        });
+        long time = server(() -> InnerWorld.level().getDayTime());
+        boolean ok = at.equals("3000.5 198.0 3000.5 向き 45.0、エメラルド 7、Block{minecraft:gold_block}") && time >= 13000 && time < 14500;
+        if (!ok) McWorld.LOG.info("[inner] 残ったもの: {}、時刻 {}", at, time);
+        return ok;
+    }
+
+    /** 外のワールドのフォルダーに、中の世界の跡が無いか（{@code dimensions/mcworld} の中を除く）。 */
+    private static void traces(UUID inner) throws IOException {
+        Path root = Path.of("saves", SAVE), own = root.resolve("dimensions").resolve("mcworld");
+        List<String> found = new ArrayList<>();
+        try (Stream<Path> all = Files.walk(root)) {
+            for (Path p : all.filter(Files::isRegularFile).filter(p -> !p.startsWith(own)).toList()) {
+                String name = root.relativize(p).toString();
+                if (name.contains(inner.toString()) || name.contains("mcworld")) found.add(name);
+                if (name.endsWith(".dat") && text(p).contains("mcworld:")) found.add(name + " の中身");
+            }
+        }
+        result(found.isEmpty(), "外の level.dat・playerdata・stats・advancements・data に跡が無い", found);
+        long size = 0;
+        try (Stream<Path> all = Files.walk(own)) {
+            for (Path p : all.filter(Files::isRegularFile).toList()) size += Files.size(p);
+        }
+        McWorld.LOG.info("[inner] 中の世界のフォルダーの大きさ {} KB", size / 1024);
+    }
+
+    private static String text(Path dat) {
+        try {
+            return NbtIo.readCompressed(dat, NbtAccounter.unlimitedHeap()).toString();
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
+    private static void delete(@Nullable Path folder) throws IOException {
+        if (!Files.isDirectory(folder)) return;
+        try (Stream<Path> all = Files.walk(folder)) {
+            for (Path p : all.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(p);
+        }
+    }
+}

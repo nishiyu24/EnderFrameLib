@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1 枚の窓に映す写しの世界の全体: Minecraft のスレッドの側（{@link WorldCopy}・{@link Walker}・{@link EyeTracker}）と論理の側（{@link WorldScene}）をつなぐ。
+ * 1 枚の窓に映す写しの世界の全体: Minecraft のスレッドの側（{@link WorldCopy}・{@link Body}・{@link EyeTracker}）と論理の側（{@link WorldScene}）をつなぐ。
  * 画面の土台を知らない（要るのは、論理の側へ仕事を渡す口と {@link Scene3D} だけ）。{@link #close} で全て放す。
  */
 final class WorldView implements AutoCloseable {
@@ -25,7 +25,7 @@ final class WorldView implements AutoCloseable {
     private final EyeTracker tracker;
     /** アトラスを写したときの絵の 1 つ（リソースパックを読み直すと実体が替わる）。 */
     private final TextureAtlasSprite mark;
-    final Walker walker;
+    final Body body;
     final int radius;
     /** 論理の側が作る（作り終えるまで null）。 */
     private volatile WorldScene scene;
@@ -43,7 +43,7 @@ final class WorldView implements AutoCloseable {
      * @param viewport 映す {@code <viewport-3d>} の id
      * @param radius   見える塊の数（本物の「描画距離」）
      */
-    WorldView(ClientLevel level, Walker walker, Executor logic, java.util.function.Supplier<Scene3D> api, String viewport, int radius) {
+    WorldView(Body body, Executor logic, java.util.function.Supplier<Scene3D> api, String viewport, int radius) {
         this.logic = task -> logic.execute(() -> {
             try {
                 task.run();
@@ -51,7 +51,8 @@ final class WorldView implements AutoCloseable {
                 if (failures++ < 20) McWorld.LOG.error("論理の側の仕事が落ちた", e);
             }
         });
-        this.walker = walker;
+        ClientLevel level = body.world();
+        this.body = body;
         this.radius = radius;
         TextureAtlas blocks = mc.getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
         mark = mark(blocks);
@@ -59,7 +60,7 @@ final class WorldView implements AutoCloseable {
         SkyImages images = SkyImages.load(mc.getResourceManager());
         FloatPool pool = new FloatPool();
         workers = new Workers(mc.getBlockRenderer(), atlas, pool);
-        tracker = new EyeTracker(level, walker, radius);
+        tracker = new EyeTracker(body, radius);
         eye = tracker.look(1, 0);
         workers.eye(eye);
         LightBasis basis = new LightBasis(mc.options.gamma().get(), level.dimensionType().ambientLight());
@@ -86,10 +87,12 @@ final class WorldView implements AutoCloseable {
     }
 
     /** 1 刻み（Minecraft のスレッド。20 Hz）。 */
-    void tick(Walker.Keys keys) {
+    void tick(Body.Keys keys) {
+        long t0 = System.nanoTime();
         tick++;
-        walker.step(keys);
-        tracker.tick();
+        body.step(keys);
+        if (!body.gone()) tracker.tick();
+        hostNanos += System.nanoTime() - t0;
     }
 
     /** 置き直した後に、目の高さを落ち着かせる。 */
@@ -98,6 +101,8 @@ final class WorldView implements AutoCloseable {
     /** 1 フレーム（Minecraft のスレッド）。 */
     void frame(float partial) {
         long t0 = System.nanoTime();
+        body.frame(partial);
+        if (body.gone()) return;
         eye = tracker.look(partial, tick);
         workers.eye(eye);
         if (scene != null) world.update(eye.x(), eye.y(), eye.z(), BUDGET);
@@ -111,11 +116,14 @@ final class WorldView implements AutoCloseable {
     }
 
     /** 画面を閉じずに作り直しが要るか（リソースパックや次元が替わった）。 */
-    boolean stale() { return mc.level != world.level() || mark(mc.getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS)) != mark; }
+    boolean stale() { return body.gone() || body.world() != world.level() || mark(mc.getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS)) != mark; }
 
     private static TextureAtlasSprite mark(TextureAtlas atlas) { return atlas.getSprite(MissingTextureAtlasSprite.getLocation()); }
 
     /** 見える範囲を組み終え、場面へ取り込み終えたか。 */
+    /** まだ揃っていない物（試しの記録用）。 */
+    String left() { return world.left() + (workers.idle() ? "" : "、組み立てのスレッドが動いている") + (scene != null && scene.calm() ? "" : "、画面へ渡し終えていない"); }
+
     boolean settled() { return scene != null && world.settled() && workers.idle() && scene.calm(); }
 
     /** ここまでに描画のスレッドで使った時間の合計（ns。計測）。 */

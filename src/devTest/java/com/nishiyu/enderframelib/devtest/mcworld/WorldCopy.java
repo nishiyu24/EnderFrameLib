@@ -5,7 +5,6 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.function.Consumer;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -16,7 +15,6 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.event.AddSectionGeometryEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -74,6 +72,8 @@ final class WorldCopy implements AutoCloseable {
         /** 塊の中身が変わったかもしれない。 */
         boolean touched;
         boolean lit;
+        /** 仕事にしていない区画があるかもしれない。 */
+        boolean waits = true;
 
         Column(LevelChunk chunk) {
             this.chunk = chunk;
@@ -97,9 +97,9 @@ final class WorldCopy implements AutoCloseable {
     /** 組み立て終えた区画（別のスレッドが入れる）。 */
     private final ConcurrentLinkedQueue<Part> done = new ConcurrentLinkedQueue<>();
     private final FriendlyByteBuf scratch = new FriendlyByteBuf(Unpooled.buffer(16384));
-    private final IEventBus bus = NeoForge.EVENT_BUS;
-    private final Consumer<ChunkEvent.Load> onLoad = this::loaded;
-    private int centerX = Integer.MIN_VALUE, centerZ, slice;
+    private final Listening<ChunkEvent.Load> loads;
+    private final Rounds rounds = new Rounds();
+    private int centerX = Integer.MIN_VALUE, centerZ;
     private boolean pending = true;
 
     WorldCopy(ClientLevel level, int radius, int blend, Sink sink) {
@@ -111,14 +111,14 @@ final class WorldCopy implements AutoCloseable {
             if (ChunkTrackingView.isWithinDistance(0, 0, radius, x, z, true)) offsets.add(new int[] {x, z});
         }
         offsets.sort((a, b) -> Integer.compare(a[0] * a[0] + a[1] * a[1], b[0] * b[0] + b[1] * b[1]));
-        bus.addListener(onLoad);
+        this.loads = new Listening<>(NeoForge.EVENT_BUS, ChunkEvent.Load.class, this::loaded);
     }
 
     ClientLevel level() { return level; }
 
     @Override
     public void close() {
-        bus.unregister(onLoad);
+        loads.close();
         columns.clear();
         scratch.release();
     }
@@ -135,7 +135,7 @@ final class WorldCopy implements AutoCloseable {
      * @param budget 使ってよい時間（ns）。残りは次のフレームに回す
      */
     void update(double eyeX, double eyeY, double eyeZ, long budget) {
-        long until = System.nanoTime() + budget;
+        long now = System.nanoTime(), until = now + budget;
         for (Part p; (p = done.poll()) != null; ) p.busy = false;
         int cx = SectionPos.blockToSectionCoord(eyeX), cz = SectionPos.blockToSectionCoord(eyeZ);
         if (cx != centerX || cz != centerZ) {
@@ -148,14 +148,14 @@ final class WorldCopy implements AutoCloseable {
                 return true;
             });
         }
-        slice = (slice + 1) % SLICES;
-        for (int i = slice; i < offsets.size(); i += SLICES) watch(cx + offsets.get(i)[0], cz + offsets.get(i)[1], until);
+        // 見回りは時間の半分まで。残りで必ず、待っている区画を仕事にする
+        rounds.go(offsets.size(), offsets.size() / SLICES + 1, now + budget / 2, i -> watch(cx + offsets.get(i)[0], cz + offsets.get(i)[1]));
         if (pending && sink.room() > 0) schedule(eyeX, eyeY, eyeZ, until);
     }
 
     // ------------------------------------------------------------------ 変化を拾う
 
-    private void watch(int x, int z, long until) {
+    private void watch(int x, int z) {
         long key = ChunkPos.asLong(x, z);
         LevelChunk now = level.getChunkSource().getChunk(x, z, ChunkStatus.FULL, false);
         Column c = columns.get(key);
@@ -178,12 +178,9 @@ final class WorldCopy implements AutoCloseable {
             now.setUnsaved(false);
             c.touched = true;
         }
-        if (c.touched && System.nanoTime() < until) {
-            c.touched = false;
-            for (int i = 0; i < c.parts.length; i++) if (c.parts[i].copy != null) refresh(c, i, true);
-        } else {
-            for (int i = 0; i < c.parts.length; i++) if (c.parts[i].copy != null) refresh(c, i, false);
-        }
+        boolean blocks = c.touched;
+        c.touched = false;
+        for (int i = 0; i < c.parts.length; i++) if (c.parts[i].copy != null) refresh(c, i, blocks);
     }
 
     /** 写しと今の世界を比べ、違えば写し直して、影響の届く区画を組み直しに回す。 */
@@ -201,6 +198,7 @@ final class WorldCopy implements AutoCloseable {
             Column n = columns.get(ChunkPos.asLong(c.x + dx, c.z + dz));
             if (n == null || i + dy < 0 || i + dy >= n.parts.length) continue;
             n.parts[i + dy].wanted++;
+            n.waits = true;
             pending = true;
         }
     }
@@ -245,24 +243,24 @@ final class WorldCopy implements AutoCloseable {
         boolean left = false;
         for (int[] o : offsets) {
             Column c = columns.get(ChunkPos.asLong(centerX + o[0], centerZ + o[1]));
-            if (c == null || !ChunkTrackingView.isInViewDistance(centerX, centerZ, radius, c.x, c.z)) continue;
-            boolean waits = false;
-            for (int i = 1; i < c.parts.length - 1 && !waits; i++) waits = c.parts[i].wanted != c.parts[i].sent;
-            if (!waits) continue;
+            if (c == null || !c.waits || !ChunkTrackingView.isInViewDistance(centerX, centerZ, radius, c.x, c.z)) continue;
             if (!ready(c)) continue; // 届いたら watch が知らせる
             int at = Math.clamp(eye - c.chunk.getMinSection() + 1, 1, c.parts.length - 2);
+            boolean busy = false;
             for (int k = 0; k < 2 * c.parts.length; k++) { // 目の高さから上下へ
                 int i = at + ((k & 1) == 0 ? k >> 1 : -(k + 1 >> 1));
                 if (i < 1 || i >= c.parts.length - 1) continue;
                 Part p = c.parts[i];
                 if (p.wanted == p.sent) continue;
                 if (p.busy) {
-                    left = true;
+                    busy = true;
                     continue;
                 }
                 if (sink.room() <= 0 || System.nanoTime() > until) return;
                 send(c, i);
             }
+            c.waits = busy;
+            left |= busy;
         }
         pending = left;
     }
@@ -301,4 +299,24 @@ final class WorldCopy implements AutoCloseable {
     }
 
     int columns() { return columns.size(); }
+
+    /** まだ揃っていない物（試しの記録用）。 */
+    String left() {
+        int busy = 0, waits = 0, unready = 0;
+        List<String> missing = new ArrayList<>();
+        for (int[] o : offsets) {
+            int x = centerX + o[0], z = centerZ + o[1];
+            Column c = columns.get(ChunkPos.asLong(x, z));
+            if (c == null) {
+                if (missing.size() < 6) missing.add(o[0] + "," + o[1]);
+                continue;
+            }
+            for (Part p : c.parts) {
+                if (p.busy) busy++;
+                if (p.wanted != p.sent) waits++;
+            }
+            if (!ready(c)) unready++;
+        }
+        return "塊 " + columns.size() + "/" + offsets.size() + "（無い所 " + missing + "）、周りが揃わない塊 " + unready + "、組み立て中 " + busy + "、待ち " + waits + (pending ? "、見回りが残る" : "");
+    }
 }

@@ -49,9 +49,9 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 実機の確認（{@code -Dmcworld.check=shots+live+hand+perf+models}。gradlew runMcworldClient）: 試す世界を作り、本物の画面と写しの画面を同じ視点で
- * 撮り（shots）、変化への追い付き・歩く速さ・後片付けを見て（live）、命令とキーで開け閉めし（hand）、時間を測り（perf）、模型の欠けを数えて（models）、
- * ゲームを閉じる。結果は起動先の {@code mcworld/} に置く。台本は自分のスレッドで進み、Minecraft に触る所だけを
+ * 実機の確認（{@code -Dmcworld.check=shots+live+hand+perf+models+inner}。gradlew runMcworldClient）: 試す世界を作り、本物の画面と写しの画面を同じ視点で
+ * 撮り（shots）、変化への追い付き・歩く速さ・後片付けを見て（live）、命令とキーで開け閉めし（hand）、時間を測り（perf）、模型の欠けを数え（models）、
+ * 中の世界で遊んで（inner。{@link InnerCheck}）、ゲームを閉じる。結果は起動先の {@code mcworld/} に置く。台本は自分のスレッドで進み、Minecraft に触る所だけを
  * Minecraft のスレッドへ渡す。
  */
 @EventBusSubscriber(modid = McWorld.OWNER, value = Dist.CLIENT)
@@ -68,7 +68,7 @@ final class McWorldCheck {
     private static boolean started;
     /** 今測っている段（無ければ null）と、前のフレームまでの時間。 */
     @Nullable
-    private static volatile Times measuring;
+    static volatile Times measuring;
     private static long lastUi, lastHost, lastFrame;
 
     private McWorldCheck() {}
@@ -96,7 +96,7 @@ final class McWorldCheck {
 
     // ------------------------------------------------------------------ 台本の道具
 
-    private static <T> T on(Callable<T> task) {
+    static <T> T on(Callable<T> task) {
         return MC.submit(() -> {
             try {
                 return task.call();
@@ -106,14 +106,14 @@ final class McWorldCheck {
         }).join();
     }
 
-    private static void doing(Runnable task) { MC.submit(task).join(); }
+    static void doing(Runnable task) { MC.submit(task).join(); }
 
-    private static void frames(int n) { until(new BooleanSupplier() {
+    static void frames(int n) { until(new BooleanSupplier() {
         private final long to = FRAMES.get() + n;
         @Override public boolean getAsBoolean() { return FRAMES.get() >= to; }
     }, 60_000, "フレーム"); }
 
-    private static void sleep(long ms) {
+    static void sleep(long ms) {
         try {
             Thread.sleep(ms);
         } catch (InterruptedException e) {
@@ -121,7 +121,7 @@ final class McWorldCheck {
         }
     }
 
-    private static boolean until(BooleanSupplier done, long ms, String what) {
+    static boolean until(BooleanSupplier done, long ms, String what) {
         long end = System.currentTimeMillis() + ms;
         while (!done.getAsBoolean()) {
             if (System.currentTimeMillis() > end) {
@@ -133,7 +133,7 @@ final class McWorldCheck {
         return true;
     }
 
-    private static void command(String... lines) {
+    static void command(String... lines) {
         MinecraftServer server = MC.getSingleplayerServer();
         server.submit(() -> { for (String l : lines) server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), l); }).join();
     }
@@ -151,6 +151,8 @@ final class McWorldCheck {
             if (ASKED.contains("live")) live();
             if (ASKED.contains("hand")) hand();
             if (ASKED.contains("perf")) perf();
+            if (ASKED.contains("inner")) InnerCheck.run();
+            if (ASKED.contains("remote")) InnerCheck.remote(System.getProperty("mcworld.join", "127.0.0.1:25599"));
             if (ASKED.contains("models")) {
                 leave();
                 world("mcworld-blocks", WorldPresets.DEBUG);
@@ -183,7 +185,7 @@ final class McWorldCheck {
         McWorldScreen.measure();
     }
 
-    private static void world(String name, ResourceKey<WorldPreset> kind) {
+    static void world(String name, ResourceKey<WorldPreset> kind) {
         boolean there = Files.isDirectory(Path.of("saves", name));
         MC.execute(() -> {
             if (there) {
@@ -205,7 +207,7 @@ final class McWorldCheck {
         frames(60);
     }
 
-    private static void leave() {
+    static void leave() {
         doing(() -> {
             if (MC.level == null) return;
             MC.level.disconnect();
@@ -216,7 +218,7 @@ final class McWorldCheck {
     }
 
     /** 本物の世界の塊と形が落ち着くまで待つ。 */
-    private static void settled() {
+    static void settled() {
         long[] calm = {System.currentTimeMillis()};
         int[] last = {-1};
         until(() -> {
@@ -317,7 +319,7 @@ final class McWorldCheck {
         frames(5);
     }
 
-    private static void shot(String name) {
+    static void shot(String name) {
         doing(() -> {
             try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
                 img.writeToFile(OUT.resolve(name + ".png"));
@@ -357,18 +359,18 @@ final class McWorldCheck {
 
         McWorldScreen walk = open(false);
         until(() -> on(() -> walk.view() != null && walk.view().settled()), 30_000, "写し");
-        doing(() -> walk.view().walker.getAbilities().flying = false);
+        doing(() -> walk.walker().getAbilities().flying = false);
         double[] at = {x + 0.5, y, z - 18};
-        String speeds = String.format(Locale.ROOT, "歩く %.3f（本物 4.317） 走る %.3f（5.612） しゃがむ %.3f（1.295） ブロック/秒", speed(walk, at, new Walker.Keys(true, false, false, false, false, false, false)),
-                speed(walk, at, new Walker.Keys(true, false, false, false, false, false, true)), speed(walk, at, new Walker.Keys(true, false, false, false, false, true, false)));
-        doing(() -> walk.view().walker.place(at[0], at[1], at[2], 0, 0));
+        String speeds = String.format(Locale.ROOT, "歩く %.3f（本物 4.317） 走る %.3f（5.612） しゃがむ %.3f（1.295） ブロック/秒", speed(walk, at, new Body.Keys(true, false, false, false, false, false, false)),
+                speed(walk, at, new Body.Keys(true, false, false, false, false, false, true)), speed(walk, at, new Body.Keys(true, false, false, false, false, true, false)));
+        doing(() -> walk.walker().place(at[0], at[1], at[2], 0, 0));
         double[] top = {0};
-        doing(() -> walk.script(new Walker.Keys(false, false, false, false, true, false, false)));
-        for (long end = System.currentTimeMillis() + 500; System.currentTimeMillis() < end; sleep(5)) top[0] = Math.max(top[0], on(() -> walk.view().walker.getY()) - y);
-        doing(() -> walk.script(new Walker.Keys(true, false, false, false, false, false, true)));
+        doing(() -> walk.script(new Body.Keys(false, false, false, false, true, false, false)));
+        for (long end = System.currentTimeMillis() + 500; System.currentTimeMillis() < end; sleep(5)) top[0] = Math.max(top[0], on(() -> walk.walker().getY()) - y);
+        doing(() -> walk.script(new Body.Keys(true, false, false, false, false, false, true)));
         sleep(7500);
         McWorld.LOG.info("[check] {} 跳ぶ高さ {}（1.252） 壁の前で止まる z {}（{}）", speeds, String.format(Locale.ROOT, "%.3f", top[0]),
-                String.format(Locale.ROOT, "%.3f", on(() -> walk.view().walker.getZ())), z + 18 - 0.3);
+                String.format(Locale.ROOT, "%.3f", on(() -> walk.walker().getZ())), z + 18 - 0.3);
         doing(() -> MC.setScreen(null));
 
         List<java.lang.ref.WeakReference<WorldView>> gone = new ArrayList<>();
@@ -390,16 +392,16 @@ final class McWorldCheck {
     }
 
     /** 平らな所を 2 秒歩いた速さ（ブロック/秒。走り出しの 0.5 秒を除く）。 */
-    private static double speed(McWorldScreen screen, double[] at, Walker.Keys keys) {
+    private static double speed(McWorldScreen screen, double[] at, Body.Keys keys) {
         doing(() -> {
-            screen.view().walker.place(at[0], at[1], at[2], 0, 0);
+            screen.walker().place(at[0], at[1], at[2], 0, 0);
             screen.script(keys);
         });
         sleep(500);
-        double[] from = on(() -> new double[] {screen.view().walker.getZ(), screen.view().walker.tickCount});
+        double[] from = on(() -> new double[] {screen.walker().getZ(), screen.walker().tickCount});
         sleep(1500);
-        double[] to = on(() -> new double[] {screen.view().walker.getZ(), screen.view().walker.tickCount});
-        doing(() -> screen.script(Walker.Keys.NONE));
+        double[] to = on(() -> new double[] {screen.walker().getZ(), screen.walker().tickCount});
+        doing(() -> screen.script(Body.Keys.NONE));
         sleep(150); // 走りが次の測りに残らないように
         return (to[0] - from[0]) / (to[1] - from[1]) * 20;
     }
@@ -425,7 +427,7 @@ final class McWorldCheck {
 
         McWorldScreen swim = open(false);
         until(() -> on(() -> swim.view() != null && swim.view().settled()), 30_000, "写し");
-        doing(() -> swim.view().walker.getAbilities().flying = false);
+        doing(() -> swim.walker().getAbilities().flying = false);
         doing(swim::bare);
         frames(5);
         shot("reload-before");
@@ -438,12 +440,12 @@ final class McWorldCheck {
         shot("reload-after");
         McWorld.LOG.info("[check] 資源の読み直し: 作り直した {}、失敗 {}", on(() -> swim.view() != old), on(() -> swim.view().failures()));
 
-        doing(() -> swim.script(new Walker.Keys(true, false, false, false, false, false, true)));
+        doing(() -> swim.script(new Body.Keys(true, false, false, false, false, false, true)));
         sleep(1500);
-        double[] from = on(() -> new double[] {swim.view().walker.getX(), swim.view().walker.getZ(), swim.view().walker.tickCount});
+        double[] from = on(() -> new double[] {swim.walker().getX(), swim.walker().getZ(), swim.walker().tickCount});
         sleep(1000);
-        double[] to = on(() -> new double[] {swim.view().walker.getX(), swim.view().walker.getZ(), swim.view().walker.tickCount});
-        McWorld.LOG.info("[check] 泳ぐ: 姿勢 {}、{} ブロック/秒、失敗 {}", on(() -> swim.view().walker.getPose()),
+        double[] to = on(() -> new double[] {swim.walker().getX(), swim.walker().getZ(), swim.walker().tickCount});
+        McWorld.LOG.info("[check] 泳ぐ: 姿勢 {}、{} ブロック/秒、失敗 {}", on(() -> swim.walker().getPose()),
                 String.format(Locale.ROOT, "%.3f", Math.hypot(to[0] - from[0], to[1] - from[1]) / (to[2] - from[2]) * 20), on(() -> swim.view().failures()));
         doing(() -> MC.setScreen(null));
         frames(5);
@@ -524,7 +526,7 @@ final class McWorldCheck {
     // ------------------------------------------------------------------ 時間
 
     /** 1 つの段の値（ns。Minecraft のスレッドが足す）。 */
-    private static final class Times {
+    static final class Times {
         final String name;
         private long[] ui = new long[1 << 15], host = new long[1 << 15], frame = new long[1 << 15];
         private int n;
@@ -574,13 +576,13 @@ final class McWorldCheck {
             frames(5);
             WorldScene.Counts before = on(() -> screen.view().counts());
             McWorld.LOG.info("[check] {} 回目 窓 {}x{} 量 {}", round, MC.getWindow().getWidth(), MC.getWindow().getHeight(), before);
-            phase(count ? with[1] : null, 2000 * LONG, screen, Walker.Keys.NONE, 0);
-            phase(count ? with[2] : null, 6000 * LONG, screen, new Walker.Keys(true, false, false, false, true, false, true), 0.25f);
+            phase(count ? with[1] : null, 2000 * LONG, screen, Body.Keys.NONE, 0);
+            phase(count ? with[2] : null, 6000 * LONG, screen, new Body.Keys(true, false, false, false, true, false, true), 0.25f);
             doing(() -> {
-                screen.view().walker.place(screen.view().walker.getX(), screen.view().walker.getY() + 25, screen.view().walker.getZ(), 0, 15);
-                screen.view().walker.getAbilities().flying = true;
+                screen.walker().place(screen.walker().getX(), screen.walker().getY() + 25, screen.walker().getZ(), 0, 15);
+                screen.walker().getAbilities().flying = true;
             });
-            phase(count ? with[3] : null, 5000 * LONG, screen, new Walker.Keys(true, false, false, false, false, false, true), 0.35f);
+            phase(count ? with[3] : null, 5000 * LONG, screen, new Body.Keys(true, false, false, false, false, false, true), 0.35f);
             Thread sunset = new Thread(() -> {
                 for (int t = 11000; t <= 14000; t += 40 / LONG) {
                     command("time set " + t);
@@ -589,7 +591,7 @@ final class McWorldCheck {
             }, "mcworld-sunset");
             sunset.setDaemon(true);
             sunset.start();
-            phase(count ? with[4] : null, 5000 * LONG, screen, Walker.Keys.NONE, 0.05f);
+            phase(count ? with[4] : null, 5000 * LONG, screen, Body.Keys.NONE, 0.05f);
             sunset.join();
             command("time set 6000");
             doing(() -> screen.view().count());
@@ -599,7 +601,7 @@ final class McWorldCheck {
             frames(30);
             McWorldScreen plain = open(true);
             frames(60);
-            phase(count ? without[0] : null, 2500 * LONG, plain, Walker.Keys.NONE, 0);
+            phase(count ? without[0] : null, 2500 * LONG, plain, Body.Keys.NONE, 0);
             doing(() -> MC.setScreen(null));
             frames(30);
         }
@@ -612,15 +614,15 @@ final class McWorldCheck {
 
     private static McWorldScreen open(boolean empty) {
         return on(() -> {
-            McWorldScreen w = new McWorldScreen();
+            McWorldScreen w = new McWorldScreen(false);
             if (empty) w.empty();
-            w.script(Walker.Keys.NONE);
+            w.script(Body.Keys.NONE);
             MC.setScreen(w);
             return w;
         });
     }
 
-    private static void phase(@Nullable Times to, long ms, McWorldScreen screen, Walker.Keys keys, float turn) {
+    static void phase(@Nullable Times to, long ms, McWorldScreen screen, Body.Keys keys, float turn) {
         doing(() -> screen.script(keys));
         measuring = to;
         long end = System.currentTimeMillis() + ms, t0 = System.nanoTime(), frame = FRAMES.get();
@@ -630,7 +632,7 @@ final class McWorldCheck {
                 frame = FRAMES.get();
                 float want = (System.nanoTime() - t0) / 1e9f * 144 * turn, d = want - turned[0];
                 turned[0] = want;
-                doing(() -> { if (screen.view() != null) screen.view().walker.turn(d / 0.15, 0); });
+                doing(() -> { if (screen.view() != null) screen.view().body.self().turn(d / 0.15, 0); });
             }
             sleep(1);
         }

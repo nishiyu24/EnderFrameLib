@@ -121,13 +121,22 @@ neoForge {
         mcworldClient {
             client()
             ideName = 'Client (mcworld)'
-            gameDirectory = layout.buildDirectory.dir('mcworldRun')
+            // 同時に 2 つ動かすときは -PefDir=<別の名前> で分ける
+            gameDirectory = layout.buildDirectory.dir(project.findProperty('efDir')?.toString() ?: 'mcworldRun')
             if (project.hasProperty('efJvm')) {
                 project.property('efJvm').toString().split(',').each { kv ->
                     def i = kv.indexOf('=')
                     if (i > 0) systemProperty kv.substring(0, i).trim(), kv.substring(i + 1).trim()
                 }
             }
+        }
+
+        // 上の相手をする専用サーバー（中の世界のマルチプレイの確かめ）。build/mcworldServer に eula.txt・server.properties・ops.json を置いて使う
+        mcworldServer {
+            server()
+            ideName = 'Server (mcworld)'
+            gameDirectory = layout.buildDirectory.dir('mcworldServer')
+            programArgument '--nogui'
         }
 
         server {

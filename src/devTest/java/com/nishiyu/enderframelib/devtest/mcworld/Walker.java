@@ -1,10 +1,14 @@
 package com.nishiyu.enderframelib.devtest.mcworld;
 
 import com.mojang.authlib.GameProfile;
+import com.mojang.blaze3d.platform.NativeImage;
 import java.util.UUID;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -17,15 +21,13 @@ import net.neoforged.neoforge.common.NeoForgeMod;
  * Minecraft 自身の実体の処理（{@code LivingEntity#aiStep} → {@code travel} → {@code move}）が決める。ここが持つのは、入力をその引数にする所
  * （本物では通信と一体の {@code LocalPlayer} にあり、呼べない）だけ。
  */
-final class Walker extends AbstractClientPlayer {
-    /** 押しているキー。 */
-    record Keys(boolean up, boolean down, boolean left, boolean right, boolean jump, boolean sneak, boolean sprint) {
-        static final Keys NONE = new Keys(false, false, false, false, false, false, false);
-    }
-
+final class Walker extends AbstractClientPlayer implements Body {
+    /** {@code LightTexture} が登録した、外の世界の光の表。 */
+    private static final ResourceLocation LIGHT = ResourceLocation.withDefaultNamespace("dynamic/light_map_1");
     /** 2 度押しと数える間隔（刻み。{@code LocalPlayer} と同じ）。 */
     private static final int DOUBLE_TAP = 7;
 
+    private final Minecraft mc = Minecraft.getInstance();
     private float side, ahead;
     private boolean wantsJump;
     private Keys before = Keys.NONE;
@@ -46,8 +48,8 @@ final class Walker extends AbstractClientPlayer {
         setDeltaMovement(0, 0, 0);
     }
 
-    /** 1 刻み進める（20 Hz）。 */
-    void step(Keys k) {
+    @Override
+    public void step(Keys k) {
         setOldPosAndRot();
         oBob = bob;
         if (!level().hasChunkAt(blockPosition())) return; // 読み込まれた世界の外へは出ない
@@ -55,11 +57,11 @@ final class Walker extends AbstractClientPlayer {
         baseTick();
         updateIsUnderwater();
         adapted = Math.clamp(adapted + (isEyeInFluid(FluidTags.WATER) ? 1 : -10), 0, 600);
-        setShiftKeyDown(k.sneak);
+        setShiftKeyDown(k.sneak());
         double slow = isCrouching() || isVisuallyCrawling() ? getAttributeValue(Attributes.SNEAKING_SPEED) : 1;
-        ahead = (float) (((k.up ? 1 : 0) - (k.down ? 1 : 0)) * slow);
-        side = (float) (((k.left ? 1 : 0) - (k.right ? 1 : 0)) * slow);
-        wantsJump = k.jump;
+        ahead = (float) (((k.up() ? 1 : 0) - (k.down() ? 1 : 0)) * slow);
+        side = (float) (((k.left() ? 1 : 0) - (k.right() ? 1 : 0)) * slow);
+        wantsJump = k.jump();
         run(k);
         fly(k);
         before = k;
@@ -68,8 +70,9 @@ final class Walker extends AbstractClientPlayer {
         updatePlayerPose();
     }
 
-    /** 水の中の見通し（0〜1。{@code LocalPlayer#getWaterVision} と同じ）。 */
-    float waterVision() {
+    /** {@code LocalPlayer#getWaterVision} と同じ。 */
+    @Override
+    public float waterVision() {
         if (!isEyeInFluid(FluidTags.WATER)) return 0;
         return Math.min(adapted / 100f, 1) * 0.6f + Math.max(0, (adapted - 100) / 500f) * 0.4f;
     }
@@ -77,17 +80,17 @@ final class Walker extends AbstractClientPlayer {
     private void run(Keys k) {
         boolean enough = isUnderWater() ? ahead > 0 : ahead >= 0.8f;
         if (runTap > 0) runTap--;
-        if (k.sneak) runTap = 0;
+        if (k.sneak()) runTap = 0;
         if (!isSprinting() && enough && (!isInWater() || isUnderWater())) {
-            if (k.sprint || !before.up && runTap > 0) setSprinting(true);
-            else if (!before.up) runTap = DOUBLE_TAP;
+            if (k.sprint() || !before.up() && runTap > 0) setSprinting(true);
+            else if (!before.up()) runTap = DOUBLE_TAP;
         }
         if (isSprinting() && (ahead <= 0 || !isSwimming() && (horizontalCollision && !minorHorizontalCollision || isInWater() && !isUnderWater()))) setSprinting(false);
     }
 
     private void fly(Keys k) {
         if (jumpTap > 0) jumpTap--;
-        if (k.jump && !before.jump) {
+        if (k.jump() && !before.jump()) {
             if (jumpTap == 0) {
                 jumpTap = DOUBLE_TAP;
             } else if (!isSwimming()) {
@@ -96,12 +99,23 @@ final class Walker extends AbstractClientPlayer {
             }
         }
         if (getAbilities().flying) {
-            int up = (k.jump ? 1 : 0) - (k.sneak ? 1 : 0);
+            int up = (k.jump() ? 1 : 0) - (k.sneak() ? 1 : 0);
             if (up != 0) setDeltaMovement(getDeltaMovement().add(0, up * getAbilities().getFlyingSpeed() * 3, 0));
-        } else if (k.sneak && isInWater() && isEyeInFluid(FluidTags.WATER)) {
+        } else if (k.sneak() && isInWater() && isEyeInFluid(FluidTags.WATER)) {
             sinkInFluid(NeoForgeMod.WATER_TYPE.value());
         }
     }
+
+    // ------------------------------------------------------------------ 見る側へ
+
+    @Override public ClientLevel world() { return clientLevel; }
+
+    @Override public AbstractClientPlayer self() { return this; }
+
+    @Override
+    public NativeImage light() { return mc.getTextureManager().getTexture(LIGHT, null) instanceof DynamicTexture t ? t.getPixels() : null; }
+
+    @Override public boolean gone() { return mc.level != clientLevel; }
 
     // ------------------------------------------------------------------ 自分で動く実体として振る舞う
 

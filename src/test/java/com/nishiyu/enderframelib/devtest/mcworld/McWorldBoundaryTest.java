@@ -17,9 +17,9 @@ import org.junit.jupiter.api.Test;
 class McWorldBoundaryTest {
     private static final String HERE = "com.nishiyu.enderframelib.devtest.mcworld", MOD = "com.nishiyu.enderframelib.";
     private static final Path ROOT = Path.of("src/devTest/java/com/nishiyu/enderframelib/devtest/mcworld"), ASSETS = Path.of("src/devTest/resources/assets/mcworld");
-    /** 使ってよい外の型。 */
+    /** 使ってよい外の型（Netty は、中の世界のパケットをバイトにする所と、その接続の開閉の状態だけ）。 */
     private static final List<String> ALLOWED = List.of("java.", "com.mojang.", "net.minecraft.", "net.neoforged.", "org.joml.", "org.lwjgl.", "org.slf4j.",
-            "org.jetbrains.annotations.", "it.unimi.dsi.fastutil.", "io.netty.buffer.", "io.github.bulixengine.extension.", "io.github.bulixengine.host.", "io.github.bulixengine.web.");
+            "org.jetbrains.annotations.", "it.unimi.dsi.fastutil.", "io.netty.buffer.", "io.netty.channel.embedded.", "io.netty.handler.codec.DecoderException", "io.github.bulixengine.extension.", "io.github.bulixengine.host.", "io.github.bulixengine.web.");
     private static final Pattern IMPORT = Pattern.compile("^import (?:static )?([\\w.]+);", Pattern.MULTILINE);
 
     private static List<Path> sources(Path root) throws IOException {
@@ -34,7 +34,7 @@ class McWorldBoundaryTest {
         for (Path p : sources(ROOT)) {
             String text = Files.readString(p), name = p.getFileName().toString();
             Matcher m = IMPORT.matcher(text);
-            while (m.find()) if (ALLOWED.stream().noneMatch(m.group(1)::startsWith) && !(name.equals("McWorldScreen.java") && m.group(1).startsWith(MOD + "client."))) wrong.add(name + ": " + m.group(1));
+            while (m.find()) if (ALLOWED.stream().noneMatch(m.group(1)::startsWith) && !m.group(1).startsWith(HERE + ".") && !(name.equals("McWorldScreen.java") && m.group(1).startsWith(MOD + "client."))) wrong.add(name + ": " + m.group(1));
             String rest = IMPORT.matcher(text).replaceAll("").replace(HERE, "");
             if (rest.contains(MOD) || rest.contains("io.github.bulixengine.core") || rest.contains("io.github.bulixengine.common")) wrong.add(name + ": 完全な名前での参照");
         }
