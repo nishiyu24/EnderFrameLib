@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.devtest.mcworld;
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.util.UUID;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -28,6 +29,7 @@ final class Walker extends AbstractClientPlayer implements Body {
     private static final int DOUBLE_TAP = 7;
 
     private final Minecraft mc = Minecraft.getInstance();
+    private final Camera camera = new Camera();
     private float side, ahead;
     private boolean wantsJump;
     private Keys before = Keys.NONE;
@@ -111,6 +113,8 @@ final class Walker extends AbstractClientPlayer implements Body {
     @Override public ClientLevel world() { return clientLevel; }
 
     @Override public AbstractClientPlayer self() { return this; }
+
+    @Override public Camera camera() { return camera; }
 
     @Override
     public NativeImage light() { return mc.getTextureManager().getTexture(LIGHT, null) instanceof DynamicTexture t ? t.getPixels() : null; }

@@ -224,7 +224,7 @@ final class InnerLink extends ClientPacketListener {
 
     @Override public void handleBossUpdate(ClientboundBossEventPacket p) { InnerClient.drop("ボスの体力"); }
 
-    @Override public void handleStopSoundEvent(ClientboundStopSoundPacket p) { InnerClient.drop("音を止める"); }
+    @Override public void handleStopSoundEvent(ClientboundStopSoundPacket p) { mc.getSoundManager().stop(p.getName(), p.getSource()); }
 
     @Override public void handleSetCamera(ClientboundSetCameraPacket p) { InnerClient.drop("観戦"); }
 

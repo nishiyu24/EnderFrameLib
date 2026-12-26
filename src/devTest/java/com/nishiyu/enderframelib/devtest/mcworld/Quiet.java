@@ -1,39 +1,63 @@
 package com.nishiyu.enderframelib.devtest.mcworld;
 
 import java.util.Collection;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.particle.Particle;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleEngine;
+import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderBuffers;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 中の世界の処理の間、外の世界の描画と粒子の代わりに置く、何もしない受け手。中の変化が、外の世界の同じ座標を組み直させたり、外に粒子を出したり
- * しないようにする。描くのは {@link WorldScene}。
+ * 中の世界の処理をする間だけ {@code Minecraft} に入れる、GL へ描かない描画の部品。ひび・粒子・音の処理は Minecraft のまま動かして溜め、{@link Things} が集める。
+ * 地形は {@link WorldCopy} が世界を直接見るので、知らせは捨てる。作るときに GL の置き場を取るので、1 つだけ作って使い回す。
  */
 final class Quiet {
     private static Levels levels;
-    private static Particles particles;
+    private static ParticleEngine particles;
+    private static Buffers buffers;
 
     private Quiet() {}
 
-    /** 作るときに空の形を GL へ置くので、1 つだけ作って使い回す。 */
     static LevelRenderer levels() { return levels == null ? levels = new Levels(Minecraft.getInstance()) : levels; }
 
-    static ParticleEngine particles() { return particles == null ? particles = new Particles(Minecraft.getInstance()) : particles; }
+    /** 粒子の絵のアトラスを登録し直さないよう自分だけの登録先を渡し、絵を持つ作り手は本物の物を使う。 */
+    static ParticleEngine particles() {
+        Minecraft mc = Minecraft.getInstance();
+        if (particles == null) particles = new ParticleEngine(null, new TextureManager(mc.getResourceManager()));
+        Map<ResourceLocation, ParticleProvider<?>> mine = ClientParts.get(ClientParts.PROVIDERS, particles), theirs = ClientParts.get(ClientParts.PROVIDERS, mc.particleEngine);
+        mine.clear();
+        mine.putAll(theirs);
+        return particles;
+    }
+
+    static Buffers buffers() { return buffers == null ? buffers = new Buffers() : buffers; }
+
+    /** 中の世界が替わった（null なら無くなった）。前の世界の粒子とひびを捨てる。 */
+    static void world(@Nullable ClientLevel level) {
+        ClientParts.set(ClientParts.RENDERER_LEVEL, levels(), level);
+        levels.forget();
+        particles.setLevel(level);
+    }
 
     private static final class Levels extends LevelRenderer {
         Levels(Minecraft mc) { super(mc, mc.getEntityRenderDispatcher(), mc.getBlockEntityRenderDispatcher(), mc.renderBuffers()); }
+
+        void forget() {
+            for (var s : ClientParts.cracks(this).values().toArray(java.util.SortedSet[]::new)) {
+                for (Object p : s.toArray()) destroyBlockProgress(((net.minecraft.server.level.BlockDestructionProgress) p).getId(), BlockPos.ZERO, -1);
+            }
+        }
 
         @Override public void allChanged() { }
 
@@ -54,39 +78,17 @@ final class Quiet {
         @Override public boolean isSectionCompiled(BlockPos pos) { return true; }
 
         @Override public void updateGlobalBlockEntities(Collection<BlockEntity> removed, Collection<BlockEntity> added) { }
-
-        @Override public void destroyBlockProgress(int breaker, BlockPos pos, int progress) { }
-
-        @Override public void globalLevelEvent(int type, BlockPos pos, int data) { InnerClient.drop("世界の音と粒子"); }
-
-        @Override public void levelEvent(int type, BlockPos pos, int data) { InnerClient.drop("世界の音と粒子"); }
-
-        @Override public void addParticle(ParticleOptions o, boolean force, double x, double y, double z, double dx, double dy, double dz) { InnerClient.drop("粒子"); }
-
-        @Override public void addParticle(ParticleOptions o, boolean force, boolean always, double x, double y, double z, double dx, double dy, double dz) { InnerClient.drop("粒子"); }
     }
 
-    /** 粒子の絵のアトラスを登録し直さないよう、自分だけの登録先を渡す。 */
-    private static final class Particles extends ParticleEngine {
-        Particles(Minecraft mc) { super(null, new TextureManager(mc.getResourceManager())); }
-
-        @Override public void add(Particle p) { InnerClient.drop("粒子"); }
-
+    /** 自分で {@code Minecraft#renderBuffers} へ描く処理（拾った品物が飛ぶ粒子など）も、{@link Things} へ届ける。 */
+    static final class Buffers extends RenderBuffers {
         @Nullable
-        @Override
-        public Particle createParticle(ParticleOptions o, double x, double y, double z, double dx, double dy, double dz) {
-            InnerClient.drop("粒子");
-            return null;
-        }
+        Things to;
 
-        @Override public void createTrackingEmitter(Entity on, ParticleOptions o) { InnerClient.drop("粒子"); }
+        Buffers() { super(1); }
 
-        @Override public void createTrackingEmitter(Entity on, ParticleOptions o, int life) { InnerClient.drop("粒子"); }
+        @Override public MultiBufferSource.BufferSource bufferSource() { return to == null ? super.bufferSource() : to.now(); }
 
-        @Override public void destroy(BlockPos pos, BlockState state) { InnerClient.drop("粒子"); }
-
-        @Override public void crack(BlockPos pos, Direction side) { InnerClient.drop("粒子"); }
-
-        @Override public void addBlockHitEffects(BlockPos pos, BlockHitResult at) { InnerClient.drop("粒子"); }
+        @Override public MultiBufferSource.BufferSource crumblingBufferSource() { return bufferSource(); }
     }
 }

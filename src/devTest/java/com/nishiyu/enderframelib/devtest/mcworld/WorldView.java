@@ -23,6 +23,7 @@ final class WorldView implements AutoCloseable {
     private final Workers workers;
     private final WorldCopy world;
     private final EyeTracker tracker;
+    private final Things things;
     /** アトラスを写したときの絵の 1 つ（リソースパックを読み直すと実体が替わる）。 */
     private final TextureAtlasSprite mark;
     final Body body;
@@ -61,7 +62,8 @@ final class WorldView implements AutoCloseable {
         FloatPool pool = new FloatPool();
         workers = new Workers(mc.getBlockRenderer(), atlas, pool);
         tracker = new EyeTracker(body, radius);
-        eye = tracker.look(1, 0);
+        things = new Things(atlas);
+        body.draw(things, () -> eye = tracker.look(1, 0));
         workers.eye(eye);
         LightBasis basis = new LightBasis(mc.options.gamma().get(), level.dimensionType().ambientLight());
         int minSection = level.getMinSection(), sections = level.getSectionsCount();
@@ -103,13 +105,20 @@ final class WorldView implements AutoCloseable {
         long t0 = System.nanoTime();
         body.frame(partial);
         if (body.gone()) return;
-        eye = tracker.look(partial, tick);
+        boolean free = scene != null && asked.compareAndSet(false, true);
+        Things.Drawn[] drawn = {null};
+        body.draw(things, () -> {
+            eye = tracker.look(partial, tick);
+            if (free) drawn[0] = things.collect(body, eye, partial, radius);
+        });
+        if (body.gone()) return;
         workers.eye(eye);
         if (scene != null) world.update(eye.x(), eye.y(), eye.z(), BUDGET);
-        if (scene != null && asked.compareAndSet(false, true)) {
+        if (free) {
+            Eye e = eye;
             logic.execute(() -> {
                 asked.set(false);
-                if (!closed) scene.frame(eye);
+                if (!closed) scene.frame(e, drawn[0]);
             });
         }
         hostNanos += System.nanoTime() - t0;
@@ -128,6 +137,8 @@ final class WorldView implements AutoCloseable {
 
     /** ここまでに描画のスレッドで使った時間の合計（ns。計測）。 */
     long hostNanos() { return hostNanos; }
+
+    Things things() { return things; }
 
     int failures() { return failures + workers.failures(); }
 

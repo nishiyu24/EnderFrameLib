@@ -164,6 +164,7 @@ final class InnerCheck {
             sleep(6000); // 外の世界の刻みの平均が落ち着くまで
             idle = tickMillis();
         }
+        if (asked("things")) hands();
         long t0 = System.currentTimeMillis();
         McWorldScreen s = open();
         McWorld.LOG.info("[inner] 開いてから全ての形が出るまで {} ms、場所 {}、見える塊 {}", System.currentTimeMillis() - t0, on(() -> s.client().player().position()), on(() -> s.view().radius));
@@ -172,10 +173,12 @@ final class InnerCheck {
         result(server(() -> me().gameMode.getGameModeForPlayer()) == GameType.SURVIVAL && on(() -> !s.client().player().isSpectator() && !s.client().player().isCreative()), "遊び方はサバイバル（外は観戦）");
         if (asked("play")) play(s);
         if (asked("machines")) machines(s);
+        if (asked("things")) things(s);
         if (asked("play") || asked("machines")) same(s);
         if (asked("death")) death(s);
         if (asked("doors")) doors(s);
         if (asked("weigh")) weigh(s, idle);
+        if (asked("crowd")) crowd(s);
         if (asked("perf")) perf(s);
         if (asked("far")) far(s);
         if (asked("keep")) keep(s);
@@ -249,6 +252,113 @@ final class InnerCheck {
         doing(() -> s.script(Body.Keys.NONE));
         result(both(s, dirt, BlockState::isAir) && stone >= 10 && stone <= 13, "ダイヤのツルハシで石を掘る（本物は、前に掘った後の間 5 刻みと、6 刻み）", stone);
         result(until(() -> server(() -> me().getMainHandItem().getDamageValue()) == 1, 2_000, "耐久"), "ツルハシの耐久が 1 減る");
+    }
+
+    /** 手に持つ物（本物の画面と中の世界で、同じ順に撮る）。 */
+    private static final List<String> HELD = List.of("air", "diamond_sword", "grass_block", "golden_pickaxe[enchantments={levels:{\"minecraft:efficiency\":1}}]", "shield");
+
+    /** 本物の手。外の人に同じ物を持たせて空を見上げる。 */
+    private static void hands() {
+        command("time set 6000", "weather clear", "gamemode creative @a", "execute as @a at @s run tp @s ~ 200 ~ 0 -60", "effect clear @a");
+        doing(() -> {
+            MC.options.hideGui = false;
+            MC.player.getAbilities().flying = true;
+            MC.player.onUpdateAbilities();
+            MC.player.setDeltaMovement(0, 0, 0);
+        });
+        for (int i = 0; i < HELD.size(); i++) {
+            command("item replace entity @a weapon.mainhand with " + HELD.get(i));
+            sleep(1200);
+            shot("hand" + i + "-real");
+            for (int k = 1; i == 3 && k < 4; k++) {
+                sleep(3000);
+                shot("hand3-real" + k);
+            }
+        }
+        command("gamemode spectator @a", "clear @a");
+    }
+
+    /** モブ・品物・手・ひび・枠線・粒子・音を、中の世界で出す。 */
+    private static void things(McWorldScreen s) {
+        stage(s);
+        doing(() -> MC.options.hideGui = false);
+        doing(s::bare);
+        as("gamemode creative @s");
+        as("tp @s 0.5 " + Y + " 0.5 0 -60");
+        for (int i = 0; i < HELD.size(); i++) {
+            as("item replace entity @s weapon.mainhand with " + HELD.get(i));
+            sleep(1200);
+            shot("hand" + i + "-ours");
+            for (int k = 1; i == 3 && k < 4; k++) { // 付呪の輝きの帯が動く
+                sleep(3000);
+                shot("hand3-ours" + k);
+            }
+        }
+        as("item replace entity @s weapon.mainhand with air");
+        as("gamemode survival @s");
+        as("tp @s 0.5 " + Y + " 0.5 0 20");
+        BlockPos stone = new BlockPos(0, Y, 3);
+        command(NAMED + "run setblock 0 " + Y + " 3 minecraft:stone", NAMED + "run summon item 2 " + Y + " 4 {Item:{id:\"diamond\",count:3},PickupDelay:32767}",
+                NAMED + "run summon cow -2 " + Y + " 5 {NoAI:1b,Rotation:[180f,0f],CustomName:'\"うし\"',CustomNameVisible:1b}", NAMED + "run setblock 3 " + Y + " 6 minecraft:chest[facing=north]",
+                NAMED + "run setblock -4 " + Y + " 6 minecraft:campfire");
+        both(s, stone, b -> b.is(Blocks.STONE));
+        look(s, stone, 0, 0.3, 0);
+        sleep(600);
+        shot("inner-outline");
+        int sounds = on(() -> s.client().sounds().asked());
+        var volume = MC.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER);
+        doing(() -> volume.set(0.004)); // 0 だと鳴らし始めない
+        doing(() -> s.script(new Body.Keys(false, false, false, false, false, false, false, true, false)));
+        press(s, MC.options.keyAttack);
+        sleep(2500);
+        shot("inner-crack");
+        var heard = on(() -> s.client().sounds().heard());
+        int parts = on(() -> s.client().particles());
+        result(on(() -> s.client().sounds().asked()) - sounds >= 5 && heard.stream().anyMatch(v -> v.z < -1 && v.z > -5 && Math.abs(v.x) < 2), "石を叩く音が、目の前から鳴る", heard);
+        result(parts > 0, "叩いた所から破片が飛ぶ", parts);
+        doing(() -> {
+            volume.set(0.0);
+            s.script(Body.Keys.NONE);
+        });
+        command(NAMED + "run setblock 0 " + Y + " 3 minecraft:air");
+        look(s, new BlockPos(-2, Y, 5), 0, 0.5, 0);
+        command(NAMED + "run damage @e[type=cow,name=\"うし\",limit=1] 1 minecraft:generic");
+        result(until(() -> on(() -> {
+            for (var e : s.client().world().entitiesForRendering()) {
+                if (!(e instanceof net.minecraft.world.entity.animal.Cow cow) || cow.hurtTime == 0 || !cow.hasCustomName()) continue; // 地上の、別の牛ではない
+                cow.hurtTime = 100; // 赤いのは 0.5 秒だけなので、撮り終わるまで延ばす
+                return true;
+            }
+            return false;
+        }), 3_000, "傷つく"), "牛が傷つく（赤くなる絵は inner-cow）");
+        shot("inner-cow");
+        look(s, new BlockPos(3, Y, 6), 0, 0, 0);
+        as("tp @s 2.5 " + Y + " 3.5");
+        look(s, new BlockPos(3, Y, 6), 0, 0, 0);
+        // 使うと開くが、容れ物の画面は段 4 なのですぐ閉じる。蓋の絵は、開いた知らせが届いた形にして撮る
+        BlockPos chest = new BlockPos(3, Y, 6);
+        doing(() -> s.client().world().getBlockEntity(chest).triggerEvent(1, 1));
+        result(until(() -> on(() -> ((net.minecraft.world.level.block.entity.ChestBlockEntity) s.client().world().getBlockEntity(chest)).getOpenNess(1)) > 0.95, 3_000, "蓋"), "チェストの蓋が開く");
+        shot("inner-chest-open");
+        result(on(() -> s.view().things().counts()).contains("描けない") == false, "描けない種類が無い", on(() -> s.view().things().counts()));
+        as("tp @s 0.5 " + Y + " 0.5 0 0");
+        command(NAMED + "run fill -2 " + Y + " -2 2 " + (Y + 3) + " 3 minecraft:water");
+        sleep(1200);
+        shot("inner-water");
+        command(NAMED + "run fill -12 " + Y + " -12 12 " + (Y + 6) + " 24 minecraft:air", NAMED + "run setblock 0 " + Y + " 0 minecraft:fire");
+        sleep(700);
+        shot("inner-fire");
+        command(NAMED + "run setblock 0 " + Y + " 0 minecraft:air", NAMED + "run fill 0 " + Y + " 0 0 " + (Y + 1) + " 0 minecraft:stone");
+        as("tp @s 0.5 " + Y + " 0.5 0 0");
+        sleep(250);
+        shot("inner-wall");
+        McWorld.LOG.info("[inner] 壁の中: 目 {}、ブロック {}", on(() -> s.client().player().getEyePosition()), on(() -> s.client().world().getBlockState(new BlockPos(0, Y + 1, 0))));
+        command(NAMED + "run fill 0 " + Y + " 0 0 " + (Y + 1) + " 0 minecraft:air", NAMED + "run kill @e[type=!player]");
+        as("tp @s 0.5 " + Y + " 0.5 0 0");
+        result(rain(s, true), "中の世界に雨が降る", on(() -> s.client().world().getRainLevel(1)), on(() -> s.client().world().getBiome(s.client().player().blockPosition()).getRegisteredName()));
+        shot("inner-rain");
+        rain(s, false);
+        as("gamemode survival @s");
     }
 
     private static String text(double v) { return String.format(Locale.ROOT, "%.3f", v); }
@@ -372,19 +482,25 @@ final class InnerCheck {
     /** 見える範囲の全てのブロックが、サーバーとクライアントで同じか。 */
     private static void same(McWorldScreen s) {
         int[] seen = new int[2];
+        List<String> where = new java.util.ArrayList<>();
         until(() -> {
             seen[0] = seen[1] = 0;
+            where.clear();
             BlockPos at = on(() -> s.client().player().blockPosition());
             int bottom = on(() -> s.client().world().getMinBuildHeight()), top = on(() -> s.client().world().getMaxBuildHeight());
             for (int cx = -3; cx <= 3; cx++) for (int cz = -3; cz <= 3; cz++) {
                 int x0 = (at.getX() >> 4) + cx << 4, z0 = (at.getZ() >> 4) + cz << 4;
                 int[] a = server(() -> states(InnerWorld.level(), x0, z0, bottom, top)), b = on(() -> states(s.client().world(), x0, z0, bottom, top));
-                for (int i = 0; i < a.length; i++) if (a[i] != b[i]) seen[1]++;
+                for (int i = 0; i < a.length; i++) {
+                    if (a[i] == b[i]) continue;
+                    seen[1]++;
+                    if (where.size() < 4) where.add("塊 " + (x0 >> 4) + "," + (z0 >> 4) + " の " + i + " 番: " + net.minecraft.world.level.block.Block.stateById(a[i]) + " / " + net.minecraft.world.level.block.Block.stateById(b[i]));
+                }
                 seen[0] += a.length;
             }
             return seen[1] == 0;
         }, 5_000, "両側の一致");
-        result(seen[1] == 0, "両側のブロック（7×7 塊）の違い", seen[1] + " / " + seen[0]);
+        result(seen[1] == 0, "両側のブロック（7×7 塊）の違い", seen[1] + " / " + seen[0], where);
     }
 
     private static int[] states(Level level, int x0, int z0, int bottom, int top) {
@@ -417,6 +533,39 @@ final class InnerCheck {
     }
 
     /** 遠くへ移ると、そこの塊が届き、元の塊は下りる。外のプレイヤーは動かない。 */
+    /** 中の世界だけの天気を替え、替わり切るのを待つ（{@code /weather} は外の世界の天気を替える）。世界の種によらず降るように、台の周りを平原にする。 */
+    private static boolean rain(McWorldScreen s, boolean on) {
+        if (on) command(NAMED + "run fillbiome -16 " + (Y - 7) + " -16 15 " + (Y + 24) + " 15 minecraft:plains");
+        server(() -> {
+            InnerWorld.level().setWeatherParameters(on ? 0 : 6000, on ? 6000 : 0, on, false);
+            return null;
+        });
+        return until(() -> on(() -> s.client().world().getRainLevel(1) > 0.95 == on && (!on || s.client().world().getBiome(s.client().player().blockPosition()).is(net.minecraft.world.level.biome.Biomes.PLAINS))), 15_000, "雨");
+    }
+
+    /** モブ 40 体（鎧つき）が見える所と、そこに雨が降るときの時間。 */
+    private static void crowd(McWorldScreen s) {
+        stage(s);
+        sleep(1000);
+        stage(s);
+        String[] kinds = {"cow", "zombie", "skeleton", "sheep"};
+        for (int i = 0; i < 40; i++) command(NAMED + "run summon " + kinds[i % 4] + " " + (i % 8 * 2 - 7) + " " + Y + " " + (5 + i / 8 * 2) + " {NoAI:1b,Silent:1b,Rotation:[180f,0f],ArmorItems:[{},{},{id:\"iron_chestplate\",count:1},{id:\"iron_helmet\",count:1}]}");
+        settle(s, 45_000, "台の形");
+        sleep(1500);
+        McWorldCheck.Times t = new McWorldCheck.Times("モブ 40 体の前に立つ");
+        McWorldCheck.phase(null, 3000, s, Body.Keys.NONE, 0);
+        McWorldCheck.phase(t, 10_000, s, Body.Keys.NONE, 0);
+        shot("inner-mobs");
+        result(on(() -> s.view().things().counts()).startsWith("実体 40"), "モブ 40 体を描く", on(() -> s.view().things().counts()));
+        result(rain(s, true), "モブの所に雨が降る");
+        McWorldCheck.Times wet = new McWorldCheck.Times("モブ 40 体の前に立つ・雨");
+        McWorldCheck.phase(wet, 8000, s, Body.Keys.NONE, 0);
+        shot("inner-mobs-rain");
+        rain(s, false);
+        command(NAMED + "run kill @e[type=!player]");
+        McWorld.LOG.info("[inner] 時間（ms。描画のスレッド）\n{}{}", t.rows(), wet.rows());
+    }
+
     /** 描画のスレッドの時間。段 1 の {@code perf} と同じ測り方で、地形を作りながら動く。 */
     private static void perf(McWorldScreen s) throws IOException {
         world(6000, false, Difficulty.NORMAL);
@@ -479,7 +628,15 @@ final class InnerCheck {
         press(s, MC.options.keyAttack);
         boolean dug = until(() -> on(() -> s.client().world().getBlockState(under).isAir()), 10_000, "掘る");
         doing(() -> s.script(Body.Keys.NONE));
-        boolean got = until(() -> on(() -> !s.client().player().getInventory().getSelected().isEmpty()), 5_000, "拾う");
+        // 上に生えていた草の種なども拾うので、土を選んで持つ
+        boolean got = until(() -> on(() -> {
+            var bag = s.client().player().getInventory();
+            int slot = bag.findSlotMatchingItem(new net.minecraft.world.item.ItemStack(Blocks.DIRT));
+            if (slot < 0 || slot > 8) return false;
+            bag.selected = slot;
+            return true;
+        }), 5_000, "拾う");
+        int had = on(() -> s.client().player().getInventory().countItem(Blocks.DIRT.asItem()));
         sleep(700); // 認められなければ、この間にサーバーが戻す
         result(dug && got && on(() -> s.client().world().getBlockState(under).isAir()), "専用サーバー: 足元を掘って拾う", ground.getBlock(), on(() -> s.client().player().getInventory().getSelected()));
         until(() -> on(() -> s.client().player().onGround()), 5_000, "着地");
@@ -488,7 +645,7 @@ final class InnerCheck {
             s.client().player().setXRot(90);
             s.script(new Body.Keys(false, false, false, false, true, false, false, false, true)); // 跳びながら足元に置く
         });
-        boolean put = until(() -> on(() -> s.client().player().getInventory().getSelected().isEmpty()), 5_000, "置く");
+        boolean put = until(() -> on(() -> s.client().player().getInventory().countItem(Blocks.DIRT.asItem())) < had, 5_000, "置く");
         doing(() -> s.script(Body.Keys.NONE));
         sleep(1000);
         until(() -> on(() -> s.client().player().onGround()), 5_000, "着地");

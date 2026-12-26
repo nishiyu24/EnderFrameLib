@@ -146,8 +146,9 @@ final class McWorldCheck {
             doing(McWorldCheck::settings);
             frames(5);
             Files.createDirectories(OUT);
-            if (ASKED.contains("shots") || ASKED.contains("live") || ASKED.contains("hand") || ASKED.contains("perf")) world("mcworld-check", WorldPresets.NORMAL);
+            if (ASKED.contains("shots") || ASKED.contains("live") || ASKED.contains("hand") || ASKED.contains("perf") || ASKED.contains("things")) world("mcworld-check", WorldPresets.NORMAL);
             if (ASKED.contains("shots")) shots();
+            if (ASKED.contains("things")) ThingsCheck.run();
             if (ASKED.contains("live")) live();
             if (ASKED.contains("hand")) hand();
             if (ASKED.contains("perf")) perf();
@@ -166,7 +167,7 @@ final class McWorldCheck {
         if (!ASKED.contains("stay")) MC.execute(MC::stop);
     }
 
-    private static void settings() {
+    static void settings() {
         var o = MC.options;
         o.ambientOcclusion().set(true);
         o.graphicsMode().set(GraphicsStatus.FANCY);
@@ -178,6 +179,7 @@ final class McWorldCheck {
         o.framerateLimit().set(HZ);
         o.pauseOnLostFocus = false;
         o.bobView().set(true);
+        o.glintSpeed().set(0.5);
         o.tutorialStep = net.minecraft.client.tutorial.TutorialSteps.NONE;
         o.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(0.0);
         MC.getWindow().setFramerateLimit(HZ);
@@ -237,7 +239,7 @@ final class McWorldCheck {
     /** 撮る所。{@code at} は {@code tp} の引数（座標と向き）を作る。 */
     private record Spot(String name, String dimension, long time, Callable<String> at) { }
 
-    private static String near(String biome, int above, float yaw, float pitch) {
+    static String near(String biome, int above, float yaw, float pitch) {
         MinecraftServer server = MC.getSingleplayerServer();
         return server.submit(() -> {
             ServerLevel level = server.overworld();
@@ -304,7 +306,7 @@ final class McWorldCheck {
     }
 
     /** 今の本物のプレイヤーの視点で、本物の画面と写しの画面を撮る。 */
-    private static void pair(String name) {
+    static void pair(String name) {
         shot(name + "-real");
         McWorldScreen screen = open(false);
         long t0 = System.currentTimeMillis();

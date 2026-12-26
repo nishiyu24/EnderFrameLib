@@ -9,6 +9,7 @@ import io.github.bulixengine.extension.scene3d.PerspectiveCamera;
 import io.github.bulixengine.extension.scene3d.Quaternion;
 import io.github.bulixengine.extension.scene3d.Scene;
 import io.github.bulixengine.extension.scene3d.Scene3D;
+import io.github.bulixengine.extension.scene3d.Texture;
 import io.github.bulixengine.extension.scene3d.TextureFilter;
 import io.github.bulixengine.extension.scene3d.Viewport3D;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -46,6 +47,10 @@ final class WorldScene {
     private final Sky sky;
     private final Clouds clouds;
     private final Sight sight;
+    private final ThingScene things;
+    /** 動く絵の、今の 1 枚。 */
+    @Nullable
+    private Texture moving;
     private final int minSection, sections;
 
     /** 近くのまとまりと遠くのまとまり（番号ごと）、その全部、遠くのまとまりだけ。 */
@@ -101,6 +106,7 @@ final class WorldScene {
             looks[g] = scene.createMaterial().setMetalness(1).setRoughness(1).setAlphaTest(layer.alphaTest).setTransparent(layer == Layer.TRANSLUCENT);
             if ((g & 1) == 0) looks[g].setMap(page);
         }
+        things = new ThingScene(scene, atlas, page);
         sky = new Sky(scene, images);
         clouds = new Clouds(scene, images);
         window = api.viewport(viewport).orElseThrow();
@@ -140,18 +146,22 @@ final class WorldScene {
 
     // ------------------------------------------------------------------ 毎フレーム
 
-    void frame(Eye eye) {
+    /** @param drawn 地形のほかの物（無ければ前のまま） */
+    void frame(Eye eye, Things.@Nullable Drawn drawn) {
         place(eye);
         light(eye);
         look(eye);
         if (eye.tick() != lastTick) {
             lastTick = eye.tick();
+            things.use(used, 1);
             int[] page = atlas.animated.at(lastTick, used);
+            things.use(used, -1);
             if (page != null) {
-                var t = scene.createTexture(atlas.animated.pageWidth, atlas.animated.pageHeight, page).withFilter(TextureFilter.NEAREST);
-                for (int g = 1; g < looks.length; g += 2) looks[g].setMap(t);
+                moving = scene.createTexture(atlas.animated.pageWidth, atlas.animated.pageHeight, page).withFilter(TextureFilter.NEAREST);
+                for (int g = 1; g < looks.length; g += 2) looks[g].setMap(moving);
             }
         }
+        if (drawn != null) things.update(drawn, eye, ox, oz, moving, tint);
         for (Built b; (b = built.poll()) != null; ) {
             builtCount.decrementAndGet();
             take(b);

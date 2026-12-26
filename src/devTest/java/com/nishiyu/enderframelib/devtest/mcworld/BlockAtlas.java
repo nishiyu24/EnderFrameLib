@@ -187,6 +187,14 @@ final class BlockAtlas {
         return x < 0 || y < 0 || x >= across || y * across + x >= cells.length ? -1 : cells[y * across + x] - 1;
     }
 
+    /** 並べた最も細かい段の画素の色（{@code 0xRRGGBB}。描かれていなければ -1）。動く絵は {@link #page} に無いので、平均の色。 */
+    int texel(int x, int y) {
+        int p = page[y * pageWidth + x];
+        if (p >>> 24 > 25) return p & 0xFFFFFF;
+        int i = find((x + 0.5f) * (1 << finest) / width, (y + 0.5f) * (1 << finest) / height);
+        return i >= 0 && sprites[i].animated >= 0 ? Srgb.rgb(sprites[i].r, sprites[i].g, sprites[i].b) : -1;
+    }
+
     /** 動かない絵の uv を、段 {@code level} の 1 枚の中の位置へ直す。 */
     float pageU(float u, int level) {
         int k = Math.max(level, finest) - finest;

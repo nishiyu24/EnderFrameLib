@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.devtest.mcworld;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
@@ -27,7 +28,7 @@ final class EyeTracker {
     private final Minecraft mc = Minecraft.getInstance();
     private final ClientLevel level;
     private final Body body;
-    private final Camera camera = new Camera();
+    private final Camera camera;
     /** 見える遠さ（ブロック）。 */
     private final int sight;
     private float fov = 1, oldFov = 1;
@@ -36,6 +37,7 @@ final class EyeTracker {
     EyeTracker(Body body, int radius) {
         this.level = body.world();
         this.body = body;
+        this.camera = body.camera();
         this.sight = radius * 16;
         settle();
     }
@@ -53,6 +55,7 @@ final class EyeTracker {
         fov = Mth.clamp(fov + (body.self().getFieldOfViewModifier() - fov) * 0.5f, 0.1f, 1.5f);
     }
 
+    /** 今の見え方。{@link Body#draw} の中で呼ぶ。 */
     Eye look(float partial, long tick) {
         camera.setup(level, body.self(), false, false, partial);
         Vec3 at = camera.getPosition();
@@ -60,7 +63,7 @@ final class EyeTracker {
         double angle = mc.options.fov().get() * Mth.lerp(partial, oldFov, fov);
         if (in == FogType.LAVA || in == FogType.WATER) angle *= Mth.lerp(mc.options.fovEffectScale().get(), 1.0, 0.85714287);
         Quaternionf q = new Quaternionf(camera.rotation());
-        Vector3f shift = mc.options.bobView().get() ? bob(q, partial) : new Vector3f();
+        Vector3f shift = body.self() == mc.getCameraEntity() ? sway(q, partial) : mc.options.bobView().get() ? bob(q, partial) : new Vector3f();
 
         float[] before = RenderSystem.getShaderFogColor().clone();
         float start = RenderSystem.getShaderFogStart(), end = RenderSystem.getShaderFogEnd();
@@ -98,7 +101,17 @@ final class EyeTracker {
         fog[4] = Math.min(sight, 96 * Math.max(0.25f, vision) * (level.getBiome(body.self().blockPosition()).is(BiomeTags.HAS_CLOSER_WATER_FOG) ? 0.85f : 1));
     }
 
-    /** 歩くときの揺れ（{@code GameRenderer#bobView} と同じ動き）。向き {@code q} を直し、目の位置のずれを返す。 */
+    /** 傷ついたときの傾きと、歩くときの揺れ（Minecraft 自身の処理）。向き {@code q} を直し、目の位置のずれを返す。 */
+    private Vector3f sway(Quaternionf q, float partial) {
+        PoseStack pose = new PoseStack();
+        ClientParts.sway(mc.gameRenderer, pose, partial, mc.options.bobView().get());
+        Quaternionf back = pose.last().pose().getNormalizedRotation(new Quaternionf()).conjugate();
+        Vector3f shift = pose.last().pose().getTranslation(new Vector3f()).negate().rotate(back).rotate(q);
+        q.mul(back);
+        return shift;
+    }
+
+    /** 歩くときの揺れ（{@code GameRenderer#bobView} と同じ動き。Minecraft の目の持ち主ではない体の分）。向き {@code q} を直し、目の位置のずれを返す。 */
     private Vector3f bob(Quaternionf q, float partial) {
         AbstractClientPlayer p = body.self();
         float walked = -(p.walkDist + (p.walkDist - p.walkDistO) * partial) * Mth.PI, size = Mth.lerp(partial, p.oBob, p.bob);

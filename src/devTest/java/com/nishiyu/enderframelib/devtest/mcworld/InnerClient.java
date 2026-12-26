@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import net.minecraft.client.Camera;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -14,6 +15,8 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.particle.ParticleEngine;
+import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
@@ -25,7 +28,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.event.ToastAddEvent;
-import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import org.jetbrains.annotations.Nullable;
@@ -56,7 +58,7 @@ final class InnerClient implements Body, AutoCloseable {
         Entity camera, pick;
         HitResult hit;
         Screen screen;
-        Object renderer, particles;
+        Object renderer, particles, buffers, sounds, eye, hands;
         int miss, delay;
 
         static Held of(Minecraft mc) {
@@ -70,6 +72,10 @@ final class InnerClient implements Body, AutoCloseable {
             h.screen = mc.screen;
             h.renderer = ClientParts.get(ClientParts.RENDERER, mc);
             h.particles = ClientParts.get(ClientParts.PARTICLES, mc);
+            h.buffers = ClientParts.get(ClientParts.BUFFERS, mc);
+            h.sounds = ClientParts.get(ClientParts.SOUNDS, mc);
+            h.eye = ClientParts.get(ClientParts.CAMERA, mc.gameRenderer);
+            h.hands = ClientParts.get(ClientParts.HANDS, mc.gameRenderer);
             h.miss = ClientParts.get(ClientParts.MISS, mc);
             h.delay = ClientParts.get(ClientParts.USE_DELAY, mc);
             return h;
@@ -85,6 +91,10 @@ final class InnerClient implements Body, AutoCloseable {
             mc.screen = screen;
             ClientParts.set(ClientParts.RENDERER, mc, renderer);
             ClientParts.set(ClientParts.PARTICLES, mc, particles);
+            ClientParts.set(ClientParts.BUFFERS, mc, buffers);
+            ClientParts.set(ClientParts.SOUNDS, mc, sounds);
+            ClientParts.set(ClientParts.CAMERA, mc.gameRenderer, eye);
+            ClientParts.set(ClientParts.HANDS, mc.gameRenderer, hands);
             ClientParts.set(ClientParts.MISS, mc, miss);
             ClientParts.set(ClientParts.USE_DELAY, mc, delay);
         }
@@ -96,6 +106,11 @@ final class InnerClient implements Body, AutoCloseable {
     private final InnerLink link;
     private Held mine = new Held();
     private final LightTexture light;
+    private final Camera eye = new Camera();
+    private final InnerSounds sounds;
+    /** 粒子とひびを溜めている世界。 */
+    @Nullable
+    private ClientLevel drawn;
     /** 次の刻みで渡す「押した」。 */
     private final List<KeyMapping> pressed = new ArrayList<>();
     private int dead;
@@ -108,8 +123,13 @@ final class InnerClient implements Body, AutoCloseable {
         var name = Tunnel.inner(mc.player.getGameProfile());
         wire = new Wire(PacketFlow.CLIENTBOUND, Tunnel.UP, outer.registryAccess(), outer.getConnectionType(), outer.getConnection());
         link = new InnerLink(mc, wire, name, outer, reason -> { if (why == null) why = reason; });
+        sounds = new InnerSounds(mc, eye);
         mine.renderer = Quiet.levels();
         mine.particles = Quiet.particles();
+        mine.buffers = Quiet.buffers();
+        mine.sounds = sounds;
+        mine.eye = eye;
+        mine.hands = new ItemInHandRenderer(mc, mc.getEntityRenderDispatcher(), mc.getItemRenderer());
         light = new LightTexture(mc.gameRenderer, mc);
     }
 
@@ -173,6 +193,7 @@ final class InnerClient implements Body, AutoCloseable {
         inside(() -> {
             deliver(Long.MAX_VALUE);
             if (mc.player == null) return;
+            if (drawn != mc.level) Quiet.world(drawn = mc.level);
             countDown(ClientParts.USE_DELAY);
             mc.gameRenderer.pick(1);
             mc.gameMode.tick();
@@ -182,6 +203,9 @@ final class InnerClient implements Body, AutoCloseable {
             try {
                 ClientParts.keys(mc);
                 countDown(ClientParts.MISS);
+                mc.gameRenderer.itemInHandRenderer.tick();
+                if (mc.level.tickRateManager().runsNormally()) mc.levelRenderer.tickRain(eye);
+                mc.levelRenderer.tick();
                 mc.level.tickEntities();
             } finally {
                 ClientParts.set(ClientParts.GRABBED, mc.mouseHandler, grabbed);
@@ -191,6 +215,9 @@ final class InnerClient implements Body, AutoCloseable {
                 });
             }
             mc.level.tick(() -> true);
+            mc.level.animateTick(mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ());
+            mc.particleEngine.tick();
+            sounds.forget();
             light.tick();
             dead = mc.player.isDeadOrDying() ? dead + 1 : 0;
             if (dead % (DEAD * 5) == DEAD) link.send(new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
@@ -237,6 +264,17 @@ final class InnerClient implements Body, AutoCloseable {
         });
     }
 
+    @Override
+    public void draw(Things things, Runnable task) {
+        if (gone()) return;
+        Quiet.buffers().to = things;
+        try {
+            inside(task);
+        } finally {
+            Quiet.buffers().to = null;
+        }
+    }
+
     /** 中で働くキー（持ち物・チャット・進捗などの、画面を開くキーは段 4）。 */
     private List<KeyMapping> known() {
         var o = mc.options;
@@ -272,6 +310,13 @@ final class InnerClient implements Body, AutoCloseable {
 
     @Override public AbstractClientPlayer self() { return mine.player; }
 
+    @Override public Camera camera() { return eye; }
+
+    InnerSounds sounds() { return sounds; }
+
+    /** 今ある粒子の数（試し）。 */
+    int particles() { return ClientParts.particles((ParticleEngine) mine.particles).values().stream().mapToInt(java.util.Collection::size).sum(); }
+
     @Override public float waterVision() { return mine.player.getWaterVision(); }
 
     @Override public NativeImage light() { return ClientParts.pixels(light); }
@@ -284,6 +329,8 @@ final class InnerClient implements Body, AutoCloseable {
         if (outer.getConnection().isConnected() && outer.hasChannel(Tunnel.Ask.TYPE)) outer.send(new Tunnel.Ask(false));
         if (mine.level != null) inside(() -> NeoForge.EVENT_BUS.post(new LevelEvent.Unload(mc.level)));
         closed = true;
+        sounds.hush();
+        Quiet.world(null);
         wire.disconnect(Component.empty());
         link.close();
         mc.getTextureManager().release(ClientParts.location(light));
@@ -306,12 +353,5 @@ final class InnerClient implements Body, AutoCloseable {
         if (!inside) return;
         e.setCanceled(true);
         drop("お知らせ");
-    }
-
-    @SubscribeEvent
-    static void onSound(PlaySoundEvent e) {
-        if (!inside) return;
-        e.setSound(null);
-        drop("音");
     }
 }

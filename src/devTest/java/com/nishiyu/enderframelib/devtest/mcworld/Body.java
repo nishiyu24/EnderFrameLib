@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.devtest.mcworld;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import org.jetbrains.annotations.Nullable;
@@ -38,6 +39,12 @@ interface Body {
     /** 光の表（16×16。横がブロックの光、縦が空の光）。まだ無ければ null。 */
     @Nullable
     NativeImage light();
+
+    /** この世界の目（実体や音の処理が「見ている所」として読む）。 */
+    Camera camera();
+
+    /** 描く処理 {@code task} を、この世界の中で走らせる。{@code things} は、Minecraft の描く処理の頂点の受け手。 */
+    default void draw(Things things, Runnable task) { task.run(); }
 
     /** この世界が無くなった（{@link #world()} の替わりは来ない）。 */
     boolean gone();
