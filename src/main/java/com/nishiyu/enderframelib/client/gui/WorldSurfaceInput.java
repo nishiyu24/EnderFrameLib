@@ -139,7 +139,8 @@ public final class WorldSurfaceInput {
                     ? mc.player.getEyePosition().distanceTo(mc.hitResult.getLocation()) : Double.MAX_VALUE;
             if (holoHit.distance() < blockDistance) hit = holoHit;
         }
-        if (hit != null) {
+        // 頁の無い面は、何も指していないのと同じ（EF3-13）。覚えると、次の tick に「閉じたセッション」として、隣の面への押下まで捨てる
+        if (hit != null && ClientWebManager.getSession(hit.sessionId()) != null) {
             String sessionId = hit.sessionId();
             lastHoveredSession = sessionId;
 

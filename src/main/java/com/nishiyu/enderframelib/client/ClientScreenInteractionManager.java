@@ -187,7 +187,7 @@ public class ClientScreenInteractionManager {
     }
 
     // 世界の面・見えない入力の画面の入力の口（M6f-7C。ビューの入力の口 {@link SessionInput} へ渡す。答えは論理の側が空いていればその場で、
-    // 塞がっていれば描いたフレームから）
+    // 塞がっていれば描いたフレームから）。頁の無い面への入力は捨てる: 入力は頁を作らない（EF3-13。作るのは、面を描く側と開く側だけ）
 
     public static void ensureSynced(String sessionId) {
         SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
@@ -212,7 +212,8 @@ public class ClientScreenInteractionManager {
 
     /** ポインターの移動（ビューの CSS px）。 */
     public static void handleHover(String sessionId, double pixelX, double pixelY) {
-        ClientWebManager.getOrCreateSession(sessionId).input().move(pixelX, pixelY);
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        if (session != null) session.input().move(pixelX, pixelY);
     }
 
     public static boolean handleClick(String sessionId, double pixelX, double pixelY) {
@@ -221,19 +222,22 @@ public class ClientScreenInteractionManager {
 
     /** GLFW のボタン {@code button} の押下。面が押下を使ったか。 */
     public static boolean handleClick(String sessionId, double pixelX, double pixelY, int button) {
-        return ClientWebManager.getOrCreateSession(sessionId).input().press(pixelX, pixelY, button);
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        return session != null && session.input().press(pixelX, pixelY, button);
     }
 
     /** 押したままの移動。押下を捕捉している・要素の上なら使った。 */
     public static boolean handleDrag(String sessionId, double pixelX, double pixelY) {
-        SessionContext s = ClientWebManager.getOrCreateSession(sessionId);
+        SessionContext s = ClientWebManager.getSession(sessionId);
+        if (s == null) return false;
         s.input().move(pixelX, pixelY);
         return s.view().input().pointerCapture().isPresent() || s.input().hitAt(pixelX, pixelY).isPresent();
     }
 
     /** 左ボタンを {@code (pixelX, pixelY)} で離す。 */
     public static void handleRelease(String sessionId, double pixelX, double pixelY, int hostButton) {
-        ClientWebManager.getOrCreateSession(sessionId).input().release(pixelX, pixelY, hostButton);
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        if (session != null) session.input().release(pixelX, pixelY, hostButton);
     }
 
     /** ホイール（Minecraft の目盛り）。面が使ったか。 */

@@ -73,3 +73,4 @@ EF9-1 | ListeningTest#closingLetsGoOfTheWorldAtOnce | 写しの世界（devTest 
 EF9-1 | RoundsTest#slowLooksStopInTimeAndGoOnFromThere | 写しの世界の見回りに時間の区切りが無く、見える塊 12 では 1 フレームの持ち時間を見回りだけで使い切って、区画を写す番が来なかった（全部の形が出るまで 25〜120 秒以上かかり、15 秒以上 1 つも進まない間があった）。見回りは持ち時間の半分で止め、次は続きから見る
 EF9-3 | ThingsTest#hidesTheOuterBodyUntilTheEyeLeavesIt | 写しの世界（/efdevc mc）を観戦以外の遊び方で開くと、外の自分の体も描くので、顔の内側から始まって前が見えなかった。目が体から離れるまで描かない
 EF9-5 | WorldSurfaceSizeTest#thePageCoversExactlyItsBlocks | 世界の面（ブロック・ホログラム・品物）の大きさを 32 px の倍数に切り上げて貼っていたので、頁の大きさが 32 の倍数でないと、頁が引き伸ばされて面からはみ出し、照準の当たる所とずれた（680×340 の頁を 4×2 ブロックに貼ると 4.14×2.07 ブロック）。頁の大きさのまま貼る
+EF3-13 | InputWithoutPageTest#noInputMakesAPage | 世界の面への入力（照準の移動・押す・押したままの移動・離す）がセッションを「無ければ作る」で引いていたので、頁の無い画面（自分で絵を描くブロック）は、照準が重なっただけで空の頁を作り、初めての 1 つでは描画のスレッドが 0.5 秒ほど止まった。頁があるときだけ渡す
