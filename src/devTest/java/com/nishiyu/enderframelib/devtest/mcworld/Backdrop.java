@@ -49,7 +49,7 @@ final class Backdrop {
     Backdrop(BlockAtlas atlas) { this.atlas = atlas; }
 
     /** 続きを調べ、今の升の写しを返す（Minecraft のスレッド）。 */
-    int[] look(ClientLevel level, Eye eye, float aspect) {
+    int[] look(ClientLevel level, Eye eye) {
         float high = (float) Math.tan(Math.toRadians(eye.fov()) / 2) * 1.1f;
         Vector3f way = new Vector3f();
         double dx = eye.x() - x, dy = eye.y() - y, dz = eye.z() - z;
@@ -64,7 +64,7 @@ final class Backdrop {
         for (int i = 0; i < RAYS; i++) {
             turn = turn + 1 & 0xFFFF;
             double a = turn * 0.7548776662466927 % 1, b = turn * 0.5698402909980532 % 1; // 画面をむらなく回る点の列
-            way.set((float) (a * 2 - 1) * high * aspect, (float) (b * 2 - 1) * high, -1).normalize().rotate(eye.rotation());
+            way.set((float) (a * 2 - 1) * high * eye.aspect(), (float) (b * 2 - 1) * high, -1).normalize().rotate(eye.rotation());
             int at = cell(way);
             cells[at] = soften(cells[at], color(level, eye, way));
         }

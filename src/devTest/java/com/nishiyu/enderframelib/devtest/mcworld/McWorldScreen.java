@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 世界（{@link WorldView}）を画面いっぱいに映し、キーとマウスを中の体（{@link Body}）へ渡す画面。外の世界の写しと、中の世界の 2 つの使い方がある。EnderFrameLib に触るのはこの型だけ。
+ * 世界（{@link WorldView}）を、外の世界の手前に置いた窓に映し、キーとマウスを中の体（{@link Body}）へ渡す画面。外の世界の写しと、中の世界の 2 つの使い方がある。EnderFrameLib に触るのはこの型だけ。
  * 頁（{@code assets/mcworld/world.html}）が読めてから世界を作り、閉じたら全て放す。
  */
 final class McWorldScreen extends AbstractEnderScreen {
@@ -31,7 +31,11 @@ final class McWorldScreen extends AbstractEnderScreen {
     private InnerClient client;
     private String note = "";
     private boolean asked;
-    private volatile boolean loaded;
+    /** 読めた頁の、世界を映す窓の大きさ（読めるまで null）。 */
+    @Nullable
+    private volatile Part part;
+    private volatile boolean full;
+    private boolean empty;
     @Nullable
     private WorldView view;
     /** マウスを捕捉している（カーソルを隠して窓に閉じ込め、動きを視点に使う）。 */
@@ -65,15 +69,19 @@ final class McWorldScreen extends AbstractEnderScreen {
     WorldView view() {
         SessionContext session = session();
         if (view != null || session == null || minecraft.level == null || minecraft.player == null) return view;
-        if (!loaded) {
+        if (part == null) {
             if (asked) return null;
             asked = true;
             session.post(() -> {
-                loaded = session.view().window().getDocument().getElementById("world") != null;
+                var w = session.view().window();
+                Element world = w.getDocument().getElementById("world");
+                if (world != null && full) w.getDocument().getBody().getClassList().add("full");
+                if (world != null) part = Part.of(world, w);
                 asked = false;
             });
             return null;
         }
+        if (empty) return null;
         if (!inner) {
             open(session, new Walker(minecraft.level, minecraft.player), minecraft.options.getEffectiveRenderDistance());
         } else if (client == null) {
@@ -90,7 +98,7 @@ final class McWorldScreen extends AbstractEnderScreen {
     }
 
     private void open(SessionContext session, Body body, int radius) {
-        view = new WorldView(body, session::post, () -> session.view().extensions().require(Scene3D.class), "world", radius);
+        view = new WorldView(body, session::post, () -> session.view().extensions().require(Scene3D.class), "world", part, radius);
         note("");
         if (script == null) capture(true);
     }
@@ -244,7 +252,7 @@ final class McWorldScreen extends AbstractEnderScreen {
         view = null;
         if (client != null) client.close();
         client = null;
-        loaded = false;
+        part = null;
         asked = true; // 閉じた後に作り直さない
     }
 
@@ -270,7 +278,10 @@ final class McWorldScreen extends AbstractEnderScreen {
     static void measure() { InGameProfiler.PROFILER.enable(true); }
 
     /** 世界を作らずに頁だけを動かす（3D の費用を比べる相手）。 */
-    void empty() { asked = true; }
+    void empty() { empty = true; }
+
+    /** 窓を画面いっぱいに広げ、枠を消す（本物の画面と比べるとき。画面を開く前に呼ぶ）。 */
+    void full() { full = true; }
 
     /** 本物の画面と並べるときに、照準を消す。 */
     void bare() { page("cross", e -> e.setAttribute("style", "display: none")); }

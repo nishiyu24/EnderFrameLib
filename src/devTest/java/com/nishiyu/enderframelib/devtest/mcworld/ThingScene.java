@@ -166,9 +166,9 @@ final class ThingScene {
         float high = (float) Math.tan(Math.toRadians(eye.fov()) / 2);
         Vector3f from = new Vector3f((float) (eye.x() - d.x()), (float) (eye.y() - d.y()), (float) (eye.z() - d.z()));
         if (key.paint().stars() != 0) {
-            Cells.screened(b, 6, from, eye.rotation(), high * d.aspect(), high, pieces);
+            Cells.screened(b, 6, from, eye.rotation(), high * eye.aspect(), high, pieces);
         } else if (against(key)) {
-            Cells.seen(b, from, eye.rotation(), high * d.aspect(), high, pieces);
+            Cells.seen(b, from, eye.rotation(), high * eye.aspect(), high, pieces);
         } else if (under == null) {
             return b;
         } else if (under.blocks()) {

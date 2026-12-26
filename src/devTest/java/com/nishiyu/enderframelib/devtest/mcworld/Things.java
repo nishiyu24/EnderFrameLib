@@ -56,11 +56,10 @@ final class Things {
      * @param x        置く所の原点（16 ブロックごとに動く。動かない物の頂点は、目が動いても変わらない）
      * @param pictures GL の絵の番号ごとの中身
      * @param over     重ねる色の表（番号は {@code u + v * 16}。{@code 0xAARRGGBB}）
-     * @param aspect   画面の縦横の比（幅 ÷ 高さ）
      * @param behind   目から見た向きごとの、向こうの色（{@link Backdrop#at}）
      * @param light0   面の向きの陰の、2 つの光の向き
      */
-    record Drawn(double x, double y, double z, Map<Catcher.Key, Catcher.Batch> batches, Map<Integer, Picture> pictures, int[] over, float aspect, int[] behind, Vector3f light0, Vector3f light1) { }
+    record Drawn(double x, double y, double z, Map<Catcher.Key, Catcher.Batch> batches, Map<Integer, Picture> pictures, int[] over, int[] behind, Vector3f light0, Vector3f light1) { }
 
     /** 手を目の前へ縮めて置く倍率（見える大きさは変わらず、近くの壁に埋もれない）。 */
     private static final float HAND = 0.3f;
@@ -147,13 +146,12 @@ final class Things {
         double x = Math.floor(at.x / 16) * 16, y = Math.floor(at.y / 16) * 16, z = Math.floor(at.z / 16) * 16;
         double half = Math.tan(Math.toRadians(eye.fov()) / 2);
         Catcher to = turns[turn = 1 - turn];
-        var window = mc.getWindow();
         to.begin(new Vector3f((float) (at.x - x), (float) (at.y - y), (float) (at.z - z)), new Vector3f((float) (eye.x() - at.x), (float) (eye.y() - at.y), (float) (eye.z() - at.z)), new Vector3f(0, 0, -1).rotate(eye.rotation()),
-                (float) (2 * half / eye.pixels() * Math.max(2.5, window.getWidth() / 1920.0 * 2.5)));
+                (float) (2 * half / eye.pixels() * Math.max(2.5, eye.pixels() * eye.aspect() / 1920.0 * 2.5)));
         to.glint(RenderSystem.getShaderGlintAlpha());
         gallery.next();
         Matrix4f view = new Matrix4f().rotation(new Quaternionf(camera.rotation()).conjugate());
-        Frustum frustum = new Frustum(view, new Matrix4f().perspective((float) Math.toRadians(eye.fov()) * 1.05f, (float) window.getWidth() / window.getHeight(), 0.05f, radius * 64f));
+        Frustum frustum = new Frustum(view, new Matrix4f().perspective((float) Math.toRadians(eye.fov()) * 1.05f, eye.aspect(), 0.05f, radius * 64f));
         frustum.prepare(at.x, at.y, at.z);
 
         entities = blockEntities = particles = 0;
@@ -165,8 +163,7 @@ final class Things {
         direct("雨と雪", to, pose -> ClientParts.weather(mc.levelRenderer, mc.gameRenderer.lightTexture(), partial, at));
         direct("世界の境界", to, pose -> ClientParts.border(mc.levelRenderer, camera));
         hand(camera, eye, partial, half, to);
-        float aspect = (float) window.getWidth() / window.getHeight();
-        draw("向こうの色", pose -> behind = backdrop.look(level, eye, aspect));
+        draw("向こうの色", pose -> behind = backdrop.look(level, eye));
 
         Map<Catcher.Key, Catcher.Batch> batches = to.end();
         Map<Integer, Picture> pictures = new HashMap<>();
@@ -181,7 +178,7 @@ final class Things {
                 if (table != null) over = table.argb;
             }
         }
-        return new Drawn(x, y, z, batches, pictures, over, aspect, behind, new Vector3f(lights[0]), new Vector3f(lights[1]));
+        return new Drawn(x, y, z, batches, pictures, over, behind, new Vector3f(lights[0]), new Vector3f(lights[1]));
     }
 
     /** Minecraft が GL へ直接描く物。 */
@@ -220,6 +217,7 @@ final class Things {
             if (!dispatcher.shouldRender(e, frustum, at.x, at.y, at.z) && !e.hasIndirectPassenger(mc.player)) continue;
             if (e == self && !camera.isDetached() && !(self instanceof LivingEntity l && l.isSleeping())) continue;
             if (e instanceof LocalPlayer && self != e && !(e == mc.player && !mc.player.isSpectator())) continue;
+            if (e == mc.player && e != self && wraps(e.getBoundingBox(), at)) continue; // 写しの世界は、外の人の目の位置から始まる
             if (e.tickCount == 0) {
                 e.xOld = e.getX();
                 e.yOld = e.getY();
@@ -231,6 +229,9 @@ final class Things {
             entities++;
         }
     }
+
+    /** 目 {@code eye} が、体 {@code body}（伸ばした腕を含む）の中にあるか。 */
+    static boolean wraps(AABB body, Vec3 eye) { return body.inflate(0.3).contains(eye); }
 
     private void blockEntities(ClientLevel level, Vec3 at, float partial, int radius, Frustum frustum, Catcher to) {
         var dispatcher = mc.getBlockEntityRenderDispatcher();

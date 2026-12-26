@@ -126,6 +126,9 @@ final class WorldScene {
 
     Viewport3D window() { return window; }
 
+    /** 窓が、画面のうちに占める割合。 */
+    Part part() { return Part.of(window.getElement(), window.getElement().getOwnerDocument().getDefaultView()); }
+
     // ------------------------------------------------------------------ 別のスレッドから（どのスレッドからでも）
 
     void offer(Built b) {

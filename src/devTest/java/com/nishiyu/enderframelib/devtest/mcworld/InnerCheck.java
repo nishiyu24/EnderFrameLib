@@ -99,6 +99,7 @@ final class InnerCheck {
         McWorldScreen s = on(() -> {
             outer = MC.player.getGameProfile();
             McWorldScreen w = new McWorldScreen(true);
+            if (!McWorldCheck.WINDOWED) w.full();
             w.script(Body.Keys.NONE);
             MC.setScreen(w);
             return w;

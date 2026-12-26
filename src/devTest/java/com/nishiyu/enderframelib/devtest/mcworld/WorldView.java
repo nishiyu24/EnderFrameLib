@@ -31,6 +31,8 @@ final class WorldView implements AutoCloseable {
     /** 論理の側が作る（作り終えるまで null）。 */
     private volatile WorldScene scene;
     private volatile Eye eye;
+    /** 映す窓の大きさ（論理の側が毎フレーム測る）。 */
+    private volatile Part part;
     private final AtomicBoolean asked = new AtomicBoolean();
     private volatile boolean closed;
     private long tick, hostNanos;
@@ -42,9 +44,10 @@ final class WorldView implements AutoCloseable {
     /**
      * @param logic    論理の側の列
      * @param viewport 映す {@code <viewport-3d>} の id
+     * @param part     その要素が、画面のうちに占める割合
      * @param radius   見える塊の数（本物の「描画距離」）
      */
-    WorldView(Body body, Executor logic, java.util.function.Supplier<Scene3D> api, String viewport, int radius) {
+    WorldView(Body body, Executor logic, java.util.function.Supplier<Scene3D> api, String viewport, Part part, int radius) {
         this.logic = task -> logic.execute(() -> {
             try {
                 task.run();
@@ -54,6 +57,7 @@ final class WorldView implements AutoCloseable {
         });
         ClientLevel level = body.world();
         this.body = body;
+        this.part = part;
         this.radius = radius;
         TextureAtlas blocks = mc.getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
         mark = mark(blocks);
@@ -63,7 +67,7 @@ final class WorldView implements AutoCloseable {
         workers = new Workers(mc.getBlockRenderer(), atlas, pool);
         tracker = new EyeTracker(body, radius);
         things = new Things(atlas);
-        body.draw(things, () -> eye = tracker.look(1, 0));
+        body.draw(things, () -> eye = tracker.look(1, 0, part));
         workers.eye(eye);
         LightBasis basis = new LightBasis(mc.options.gamma().get(), level.dimensionType().ambientLight());
         int minSection = level.getMinSection(), sections = level.getSectionsCount();
@@ -108,7 +112,7 @@ final class WorldView implements AutoCloseable {
         boolean free = scene != null && asked.compareAndSet(false, true);
         Things.Drawn[] drawn = {null};
         body.draw(things, () -> {
-            eye = tracker.look(partial, tick);
+            eye = tracker.look(partial, tick, this.part);
             if (free) drawn[0] = things.collect(body, eye, partial, radius);
         });
         if (body.gone()) return;
@@ -118,7 +122,9 @@ final class WorldView implements AutoCloseable {
             Eye e = eye;
             logic.execute(() -> {
                 asked.set(false);
-                if (!closed) scene.frame(e, drawn[0]);
+                if (closed) return;
+                part = scene.part();
+                scene.frame(e, drawn[0]);
             });
         }
         hostNanos += System.nanoTime() - t0;

@@ -61,6 +61,8 @@ final class McWorldCheck {
     private static final int RADIUS = Integer.getInteger("mcworld.radius", 12), ROUNDS = Integer.getInteger("mcworld.rounds", 3), HZ = Integer.getInteger("mcworld.hz", 144);
     /** 段の長さの倍率（1 = 手早い確かめ、2 = 報告に使う計測）。 */
     private static final int LONG = Integer.getInteger("mcworld.long", 1);
+    /** 窓のまま確かめる（既定は、本物の画面と同じ大きさに広げる）。 */
+    static final boolean WINDOWED = Boolean.getBoolean("mcworld.window");
     private static final Path OUT = Path.of("mcworld");
 
     private static final Minecraft MC = Minecraft.getInstance();
@@ -146,8 +148,9 @@ final class McWorldCheck {
             doing(McWorldCheck::settings);
             frames(5);
             Files.createDirectories(OUT);
-            if (ASKED.contains("shots") || ASKED.contains("live") || ASKED.contains("hand") || ASKED.contains("perf") || ASKED.contains("things")) world("mcworld-check", WorldPresets.NORMAL);
+            if (ASKED.contains("shots") || ASKED.contains("live") || ASKED.contains("hand") || ASKED.contains("perf") || ASKED.contains("things") || ASKED.contains("window")) world("mcworld-check", WorldPresets.NORMAL);
             if (ASKED.contains("shots")) shots();
+            if (ASKED.contains("window")) window();
             if (ASKED.contains("things")) ThingsCheck.run();
             if (ASKED.contains("live")) live();
             if (ASKED.contains("hand")) hand();
@@ -319,6 +322,32 @@ final class McWorldCheck {
         if (screen == MC.screen) doing(() -> McWorld.LOG.info("[check] {}: 組み終わるまで {} ms、失敗 {}、{}", name, t1 - t0, screen.view().failures(), screen.view().counts()));
         doing(() -> MC.setScreen(null));
         frames(5);
+    }
+
+    /** 窓のまま開いて、窓の大きさが正しく伝わるかを確かめ、外の世界ごと撮る。続けて、同じ視点を画面いっぱいで撮る（縮めれば窓の中と同じ絵になる）。 */
+    private static void window() {
+        command("time set 6000", "weather clear", "gamemode survival @a", "effect give @a minecraft:resistance infinite 5 true", "tp @a " + near(PLACE, 1, 0, 5));
+        doing(() -> MC.options.hideGui = false);
+        sleep(1500);
+        settled();
+        for (boolean whole : new boolean[] {false, true}) {
+            McWorldScreen s = on(() -> {
+                McWorldScreen w = new McWorldScreen(false);
+                if (whole) w.full();
+                w.script(Body.Keys.NONE);
+                MC.setScreen(w);
+                return w;
+            });
+            until(() -> on(() -> s.view() != null && s.view().settled()), 30_000, "窓の写し");
+            frames(20);
+            Eye eye = on(() -> s.view().eye());
+            boolean right = eye.pixels() == (whole ? 720 : 504) && Math.abs(eye.aspect() - 16 / 9f) < 0.01;
+            McWorld.LOG.info("[check] {} 窓の大きさ{} 高さ {} 画素、縦横の比 {}", right ? "合" : "否", whole ? "（画面いっぱい）" : "", eye.pixels(), eye.aspect());
+            shot(whole ? "window-full" : "window");
+            doing(() -> MC.setScreen(null));
+            frames(5);
+        }
+        command("gamemode spectator @a", "effect clear @a");
     }
 
     static void shot(String name) {
@@ -617,6 +646,7 @@ final class McWorldCheck {
     private static McWorldScreen open(boolean empty) {
         return on(() -> {
             McWorldScreen w = new McWorldScreen(false);
+            if (!WINDOWED) w.full();
             if (empty) w.empty();
             w.script(Body.Keys.NONE);
             MC.setScreen(w);
