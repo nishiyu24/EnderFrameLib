@@ -57,6 +57,14 @@ class McWorldBoundaryTest {
         assertEquals(List.of(), wrong);
     }
 
+    /** 塊を下ろす時間は必ず限る（限らないと、作られている途中の塊を待ち続けて、サーバーが止まる）。止まらないことは {@code InnerWorldGameTest} が見る。 */
+    @Test
+    void chunksAreUnloadedInLimitedTime() throws IOException {
+        List<String> wrong = new ArrayList<>();
+        for (Path p : sources(ROOT)) if (Pattern.compile("[cC]hunk\\w*(\\(\\))?\\.tick\\(\\s*\\(\\)\\s*->\\s*true").matcher(Files.readString(p)).find()) wrong.add(p.getFileName().toString());
+        assertEquals(List.of(), wrong);
+    }
+
     /** Minecraft の絵・音・模型はリポジトリに入れない（実行時に、遊ぶ人の Minecraft から読む）。ブロックの見た目は、Minecraft の模型と絵の名前だけを書く。 */
     @Test
     void theAssetsAreOnlyPagesAndNames() throws IOException {

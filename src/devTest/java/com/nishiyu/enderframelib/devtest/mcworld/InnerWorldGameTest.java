@@ -8,6 +8,9 @@ import java.util.Arrays;
 import java.util.BitSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.locks.LockSupport;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -20,6 +23,9 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.game.*;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.GenerationChunkHolder;
+import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -36,6 +42,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 import net.neoforged.neoforge.network.registration.ChannelAttributes;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.LoggerFactory;
 
 /**
  * 中の世界のサーバーの側を、画面無しで確かめる。パケットは本物と同じく、外の接続の荷としてバイトで往復させる。中の世界はサーバーに 1 つなので、
@@ -219,5 +226,61 @@ public final class InnerWorldGameTest {
                 helper.assertTrue(a.shut.size() == 1, "a was not told why: " + a.shut);
             }).thenSucceed();
         });
+    }
+
+    /**
+     * 地形を作っている途中で抜けても、閉じるのにサーバーが止まらない。下ろすと決めた塊が、また要るようになって作られている所（作り終わるまで
+     * 下ろせず、同じ列に並び直す）を作って、閉じさせる。続けて、新しい所へ動き続けたまま、外のワールドごと終わるときの手順を呼ぶ。
+     */
+    @GameTest(template = "empty_floor", batch = "mcworld_hurry", timeoutTicks = 4_000)
+    public static void leavingWhileTheLandGrowsDoesNotFreezeTheServer(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        Someone s = new Someone(server, helper.getLevel(), "hurry", true);
+        watch(helper);
+        s.ask(true);
+        ChunkMap[] map = new ChunkMap[1];
+        GenerationChunkHolder[] busy = new GenerationChunkHolder[1];
+        helper.startSequence().thenIdle(20).thenExecute(() -> {
+            ServerChunkCache chunks = InnerWorld.level().getChunkSource();
+            map[0] = chunks.chunkMap;
+            busy[0] = map[0].acquireGeneration(s.inner().chunkPosition().toLong());
+            map[0].releaseGeneration(busy[0]);
+            s.ask(false);
+            for (long until = System.nanoTime() + 20_000_000_000L; chunks.getLoadedChunksCount() > 0 && System.nanoTime() < until; ) {
+                chunks.removeTicketsOnClosing();
+                chunks.tick(() -> false, false); // 下ろすと決めて、列に並べるだけ
+                while (chunks.pollTask()) { }
+            }
+            helper.assertTrue(chunks.getLoadedChunksCount() == 0 && map[0].hasWork(), "the chunks are not waiting to be unloaded: " + chunks.getLoadedChunksCount());
+            busy[0].increaseGenerationRefCount();
+        }).thenIdle(5).thenExecute(() -> {
+            helper.assertTrue(InnerWorld.level() != null, "the inner world closed over a chunk that was still being made");
+            map[0].releaseGeneration(busy[0]);
+        }).thenWaitUntil(() -> helper.assertTrue(InnerWorld.level() == null, "the inner world is still open")).thenExecute(() -> s.ask(true)).thenExecuteFor(12, () -> {
+            ServerPlayer p = s.inner();
+            p.setInvulnerable(true);
+            p.absMoveTo(p.getX() + 64, 150, p.getZ());
+            p.connection.resetPosition();
+            InnerWorld.level().getChunkSource().move(p);
+        }).thenExecute(() -> {
+            InnerWorld.shut();
+            helper.assertTrue(InnerWorld.level() == null && s.inner() == null, "the inner world was not closed with the outer one");
+            server.getPlayerList().remove(s.outer);
+        }).thenSucceed();
+    }
+
+    /** サーバーが止まると、試験の時間切れも来ない。この試験の間に刻みが 40 秒進まなければ、止まっている所を出して終わらせる。 */
+    private static void watch(GameTestHelper helper) {
+        AtomicLong beat = new AtomicLong(System.nanoTime());
+        helper.onEachTick(() -> beat.set(System.nanoTime()));
+        Thread server = Thread.currentThread(), dog = new Thread(() -> {
+            for (; !helper.testInfo.isDone(); LockSupport.parkNanos(200_000_000)) {
+                if (System.nanoTime() - beat.get() < 40_000_000_000L) continue;
+                LoggerFactory.getLogger("mcworld").error("the server froze at {}", String.join("\n  ", Stream.of(server.getStackTrace()).map(Object::toString).toList()));
+                Runtime.getRuntime().halt(1);
+            }
+        }, "mcworld-watch");
+        dog.setDaemon(true);
+        dog.start();
     }
 }

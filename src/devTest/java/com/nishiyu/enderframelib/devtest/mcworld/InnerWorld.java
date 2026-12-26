@@ -80,6 +80,8 @@ final class InnerWorld {
     private static final int PACKETS = 400, BACKLOG = 2 << 20;
     /** 1 人のパケットに 1 度に使ってよい時間（ns）。残りは次の刻みに回す。 */
     private static final long HANDLING = 10_000_000;
+    /** 閉じるときに 1 刻みで使う時間と、外のワールドを終えるときに閉じ切るのを待つ長さ（ns）。 */
+    private static final long CLOSING = 10_000_000, SHUT = 30_000_000_000L;
     private static final String REFUSED = "中の世界に入る権限がありません", TAKEN = "ほかの人が遊んでいます", ELSEWHERE = "別のモニターで遊んでいます", HURT = "傷ついたので、中の世界から出ました", UNFIT = "今は遊べません";
     /** モニターで続けられない理由（クライアントも同じ言葉を使う）。 */
     static final String BROKEN = "モニターが映っていません", FAR = "モニターから離れました";
@@ -379,11 +381,16 @@ final class InnerWorld {
         });
     }
 
-    /** 誰もいない: 塊を下ろし切るまで少しずつ進め、保存して閉じる（{@code MinecraftServer#stopServer} と同じ手順）。 */
+    /**
+     * 誰もいない: 塊を下ろし切るまで少しずつ進め、保存して閉じる（{@code MinecraftServer#stopServer} と同じ手順）。時間を限るのは、下ろすと決めた後に
+     * 人が戻って地形を作り始めた塊が、作り終わるまで同じ列に並び直すため。列が空くまで回すと、作るのを進める番が来ず、サーバーが止まる。
+     */
     private void closing() {
         var chunks = level.getChunkSource();
+        long until = System.nanoTime() + CLOSING;
+        level.noSave = false; // /save-off の間は、塊を下ろせない
         chunks.removeTicketsOnClosing();
-        chunks.tick(() -> true, false);
+        chunks.tick(() -> System.nanoTime() < until, false);
         if (chunks.chunkMap.hasWork()) return;
         long t0 = System.nanoTime();
         level.save(null, true, false);
@@ -483,8 +490,21 @@ final class InnerWorld {
     }
 
     @SubscribeEvent
-    static void onStopping(ServerStoppingEvent e) {
-        if (open != null) for (Guest g : List.copyOf(open.guests.values())) open.leave(g, null);
+    static void onStopping(ServerStoppingEvent e) { shut(); }
+
+    /** 全員を出し、閉じ切る。Minecraft に任せると、時間を限らずに塊を下ろすので止まりうる（{@link #closing}）。 */
+    static void shut() {
+        InnerWorld w = open;
+        if (w == null) return;
+        for (Guest g : List.copyOf(w.guests.values())) w.leave(g, null);
+        w.settle();
+        long until = System.nanoTime() + SHUT;
+        while (open == w && System.nanoTime() < until) {
+            w.closing();
+            while (open == w && w.level.getChunkSource().pollTask()) { }
+            Thread.yield();
+        }
+        if (open == w) LOG.warn("中の世界を閉じ切れないまま、外のワールドを終える");
     }
 
     @SubscribeEvent static void onStopped(ServerStoppedEvent e) { open = null; }
