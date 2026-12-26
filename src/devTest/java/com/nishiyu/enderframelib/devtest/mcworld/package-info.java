@@ -16,6 +16,8 @@
  * （{@link com.nishiyu.enderframelib.devtest.mcworld.McWorldScreen}）と、世界に置いたモニター（{@link com.nishiyu.enderframelib.devtest.mcworld.MonitorView}。
  * 操作は、見えない画面 {@link com.nishiyu.enderframelib.devtest.mcworld.MonitorScreen} が渡す）の 2 つ。</p>
  *
+ * <p><b>物の受け渡し</b>: 外と中のどちらにも置ける {@link com.nishiyu.enderframelib.devtest.mcworld.Gate}（{@code mcworld:gate}）。中身は外の世界が持つ。</p>
+ *
  * <p><b>単位</b>: 写して組むのは 16×16×16 の区画ごと（変わった区画だけ）、描くのは 2×2×2 区画のまとまり
  * （{@link com.nishiyu.enderframelib.devtest.mcworld.Region}。描画の命令を減らすため）。</p>
  *

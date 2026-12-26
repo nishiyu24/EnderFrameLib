@@ -239,7 +239,7 @@ final class DeskCheck {
     private static void click(McWorldScreen s, int slot, int button) { click(s, slot(s, slot), button, 1); }
 
     /** 画面の判定は Shift を実際のキーに聞くので、自分の窓にだけ、押した知らせを送る。 */
-    private static void shift(boolean on) {
+    static void shift(boolean on) {
         long window = GLFWNativeWin32.glfwGetWin32Window(MC.getWindow().getWindow());
         User32.SendMessage(window, on ? User32.WM_KEYDOWN : User32.WM_KEYUP, 0x10, on ? 0x002A0001L : 0xC02A0001L);
     }

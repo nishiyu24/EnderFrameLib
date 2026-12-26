@@ -60,6 +60,7 @@ final class MonitorCheck {
         if (asked("watch")) watch();
         if (asked("shots")) shots();
         if (asked("play")) play();
+        if (asked("gate")) gate();
         if (asked("hold")) hold();
         if (asked("exits")) exits();
         if (asked("mouse")) mouse();
@@ -299,6 +300,21 @@ final class MonitorCheck {
         result(until(() -> on(() -> v.client().screen() == null), 2_000, "チェストを閉じる") && on(() -> MC.screen instanceof MonitorScreen && MonitorView.now() == v), "Esc 1 回目は、中のチェストだけを閉じる");
     }
 
+    /** 受け渡しチェスト: 外の手で置いて入れ、モニターの中で取り出す。 */
+    private static void gate() {
+        BlockPos at = new BlockPos(-3, Y, 1);
+        GateCheck.byHand(at);
+        MonitorView v = enter();
+        InnerCheck.stage(v);
+        GateCheck.run(v, "monitor", at, true, g -> {
+            double[] p = v.over(v.play.spot(g[0], g[1]));
+            return new double[] {p[0] * MC.screen.width, p[1] * MC.screen.height};
+        });
+        leave(v);
+        command(HOME);
+        sleep(300);
+    }
+
     // ------------------------------------------------------------------ 本物のマウス
 
     private static double[] pointer() {
@@ -378,6 +394,8 @@ final class MonitorCheck {
         say("gamemode survival @a", "item replace entity @s weapon.mainhand with minecraft:air");
         sleep(1000);
         MonitorView v = enter();
+        say(NAMED + "as @e[name=" + on(() -> v.client().player().getScoreboardName()) + "] run effect give @s minecraft:water_breathing infinite", // 前の検査が水の中に残していても、溺れて死の画面にならない
+                NAMED + "as @e[name=" + on(() -> v.client().player().getScoreboardName()) + "] run effect give @s minecraft:resistance infinite 4");
         shot("duo-player");
         sleep(20_000); // その間に、もう 1 人が見て、入ろうとして断られる
         result(on(() -> MonitorView.now() == v && v.client().why() == null), "もう 1 人が押しても、遊び続けられる");
@@ -431,7 +449,9 @@ final class MonitorCheck {
         List<java.lang.ref.WeakReference<Object>> parts = on(() -> Stream.of(far, far.view(), far.client().world(), far.client().player()).map(o -> new java.lang.ref.WeakReference<Object>(o)).toList());
         command("tp @a 0.0 " + Y + " -12 0 0");
         over(far, "離れる", InnerWorld.FAR);
-        result(!playing.isEmpty() && on(() -> playing.stream().noneMatch(MC.getSoundManager()::isActive)), "中の世界の音が残らない", playing.size());
+        long t0 = System.nanoTime(); // 止めた音は、Minecraft の次の刻みの後に一覧から消える
+        boolean silent = until(() -> on(() -> playing.stream().noneMatch(MC.getSoundManager()::isActive)), 1_000, "音が消える");
+        result(!playing.isEmpty() && silent, "中の世界の音が残らない", playing.stream().map(p -> p.getLocation().getPath()).distinct().toList(), (System.nanoTime() - t0) / 1_000_000 + " ms");
         command(HOME);
         sleep(500);
         return parts;

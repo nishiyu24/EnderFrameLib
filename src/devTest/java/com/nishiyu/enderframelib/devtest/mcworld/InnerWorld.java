@@ -38,6 +38,7 @@ import net.minecraft.server.players.PlayerList;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -46,6 +47,7 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.level.storage.PrimaryLevelData;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
@@ -83,6 +85,8 @@ final class InnerWorld {
     static final String BROKEN = "モニターが映っていません", FAR = "モニターから離れました";
     /** モニターで遊び始められる・続けられる遠さの、手の届く長さへの足し分（Minecraft の、ブロックを使うとき・容れ物を開いたままにするときと同じ）。 */
     static final double REACH = 1, STAY = 4;
+    /** {@code level.dat} の、{@link #creative} の欄（{@code Data} の隣）。 */
+    private static final String CREATIVE = "mcworldCreative";
 
     /** 計測: 中の世界に使った刻みの数と時間（ns）、送った・受けた大きさ。 */
     record Cost(long ticks, long nanos, long down, long up) { }
@@ -125,6 +129,10 @@ final class InnerWorld {
     private final Path folder;
     private final Map<UUID, Guest> guests = new LinkedHashMap<>();
     private boolean inside;
+    /** この世界で、誰かが 1 度でもクリエイティブになったか（{@link Gate} が見る。サバイバルに戻しても消えない）。 */
+    boolean creative;
+    /** 誰かが出た後、受け渡しチェストの中身をまだ書いていないかもしれない。 */
+    private boolean left;
     private long ticks, nanos;
 
     // ------------------------------------------------------------------ 開く
@@ -159,7 +167,8 @@ final class InnerWorld {
             LevelSettings settings = new LevelSettings(McWorld.NAMESPACE, GameType.SURVIVAL, false, Difficulty.NORMAL, false, new GameRules(), config);
             return new PrimaryLevelData(settings, new WorldOptions(Long.getLong("mcworld.innerSeed", WorldOptions.randomSeed()), true, false), PrimaryLevelData.SpecialWorldProperty.NONE, Lifecycle.stable());
         }
-        CompoundTag tag = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()).getCompound("Data");
+        CompoundTag root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()), tag = root.getCompound("Data");
+        creative = root.getBoolean(CREATIVE);
         Dynamic<?> d = DataFixTypes.LEVEL.updateToCurrentVersion(server.getFixerUpper(), new Dynamic<>(NbtOps.INSTANCE, tag), NbtUtils.getDataVersion(tag, -1));
         WorldOptions options = WorldOptions.CODEC.codec().parse(d.get("WorldGenSettings").orElseEmptyMap()).getOrThrow();
         return PrimaryLevelData.parse(d, LevelSettings.parse(d, config), PrimaryLevelData.SpecialWorldProperty.NONE, options, Lifecycle.stable());
@@ -267,6 +276,7 @@ final class InnerWorld {
         }
         p.setServerLevel(level);
         p.loadGameTypes(saved);
+        if (p.isCreative()) creative();
         Wire wire = new Wire(PacketFlow.SERVERBOUND, Tunnel.DOWN, server.registryAccess(), type, outer.connection.getConnection());
         Guest[] me = new Guest[1];
         GuestLink link = new GuestLink(server, wire, p, new CommonListenerCookie(name, 0, outer.clientInformation(), false, type), why -> leave(me[0], why));
@@ -301,6 +311,7 @@ final class InnerWorld {
         if (guests.remove(g.outer) == null) return;
         ServerPlayer p = g.link.player;
         inside(() -> {
+            p.doCloseContainer(); // つまんでいる物と、作る枠の物は、地面でなく持ち物へ戻す
             p.disconnect();
             p.stopRiding();
             write(p);
@@ -308,6 +319,7 @@ final class InnerWorld {
             p.getAdvancements().stopListening();
             list.broadcastAll(new ClientboundPlayerInfoRemovePacket(List.of(p.getUUID())));
         });
+        left = true;
         ServerParts.forget(list, p.getUUID());
         g.wire.disconnect(Component.empty());
         var at = g.seat == null ? null : server.getLevel(g.seat.level);
@@ -347,6 +359,7 @@ final class InnerWorld {
             String why = outer == null || !allowed(outer) ? REFUSED : g.seat == null ? null : g.seat.lost(outer, STAY); // 入った後に権限を取り上げられた人と、モニターから離れた人
             if (why != null) leave(g, why);
         }
+        settle();
         if (guests.isEmpty()) {
             closing();
             return;
@@ -389,10 +402,34 @@ final class InnerWorld {
     // ------------------------------------------------------------------ 保存（次元のフォルダーの中だけ）
 
     void save() {
+        writeData();
+        for (Guest g : guests.values()) write(g.link.player);
+    }
+
+    private void writeData() {
         CompoundTag root = new CompoundTag();
         root.put("Data", level.data().createTag(server.registryAccess(), null));
+        root.putBoolean(CREATIVE, creative);
         write(root, folder.resolve("level.dat"));
-        for (Guest g : guests.values()) write(g.link.player);
+    }
+
+    /**
+     * 出た人の持ち物は、もう書いてある。受け渡しチェストの中身と、その向こうの外の世界が前の保存のままだと、ここでゲームが落ちたときに物が増えるか消えるので、
+     * 自動保存と同じ手順で全てを書く（中身が前の保存から変わっていなければ、何もしない）。
+     */
+    private void settle() {
+        if (!left) return;
+        left = false;
+        if (!Gate.Store.of(server).isDirty()) return;
+        long t0 = System.nanoTime();
+        server.saveEverything(true, false, false);
+        LOG.info("受け渡しチェストの中身と、両方の世界を保存した（{} ms）", (System.nanoTime() - t0) / 1_000_000);
+    }
+
+    private void creative() {
+        if (creative) return;
+        creative = true;
+        writeData(); // 人の持ち物だけが先に書かれると、落ちたときに印が無くなる
     }
 
     private Path file(ServerPlayer p) { return folder.resolve("playerdata").resolve(p.getStringUUID() + ".dat"); }
@@ -435,6 +472,9 @@ final class InnerWorld {
         if (g != null) open.leave(g, null);
     }
 
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onGameMode(PlayerEvent.PlayerChangeGameModeEvent e) { if (e.getNewGameMode() == GameType.CREATIVE && e.getEntity().level() instanceof InnerLevel l) l.owner().creative(); }
+
     /** モニターで遊んでいる人は、外の体を守れない。傷ついたら出す。 */
     @SubscribeEvent
     static void onHurt(LivingDamageEvent.Post e) {
@@ -464,7 +504,14 @@ final class InnerWorld {
     /** ネザーの門は、くぐると外のネザーに門を建てるので、開かせない。 */
     @SubscribeEvent static void onPortal(BlockEvent.PortalSpawnEvent e) { if (e.getLevel() instanceof InnerLevel) e.setCanceled(true); }
 
-    // ------------------------------------------------------------------ 計測
+    // ------------------------------------------------------------------ 引く・計測
+
+    /** 中のプレイヤー {@code inner} の、外の人（中の世界にいる人でなければ null）。 */
+    @Nullable
+    static UUID outer(Player inner) {
+        if (open != null) for (Guest g : open.guests.values()) if (g.link.player == inner) return g.outer;
+        return null;
+    }
 
     /** 開いている中の世界（無ければ null）。 */
     @Nullable static InnerLevel level() { return open == null ? null : open.level; }

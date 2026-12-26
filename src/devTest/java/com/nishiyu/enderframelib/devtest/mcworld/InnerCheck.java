@@ -57,6 +57,8 @@ final class InnerCheck {
     static final String SAVE = "mcworld-check", NAMED = "execute in mcworld:inner ";
     /** 試す台の高さ（地形の上の空中）。 */
     static final int Y = 200;
+    /** 外の世界の、受け渡しチェストの場所。 */
+    private static final BlockPos GATE = new BlockPos(0, Y, 6);
 
     static int bad;
     /** 外の人。中の処理の間は {@code Minecraft.player} が中の人に替わるので、入る前に Minecraft のスレッドで読んでおく。 */
@@ -203,6 +205,18 @@ final class InnerCheck {
         }
         if (asked("doors")) doors(now);
         DeskCheck.run(now);
+        if (asked("gate")) {
+            stage(now);
+            GateCheck.outside(GATE);
+            McWorldScreen at = now;
+            GateCheck.run(now, "window", GATE, false, g -> at.at(g[0], g[1]));
+            GateCheck.permission(now, GATE, g -> at.at(g[0], g[1]));
+        }
+        if (only("gatekept")) GateCheck.kept();
+        if (only("gatecrash")) {
+            stage(now);
+            GateCheck.crash(now, GATE);
+        }
         if (asked("weigh")) weigh(now, idle);
         if (asked("crowd")) crowd(now);
         if (asked("perf")) perf(now);
@@ -215,6 +229,9 @@ final class InnerCheck {
         String only = System.getProperty("mcworld.only", "");
         return only.isEmpty() || List.of(only.split("\\+")).contains(part);
     }
+
+    /** 名指しされたときだけの段。 */
+    private static boolean only(String part) { return List.of(System.getProperty("mcworld.only", "").split("\\+")).contains(part); }
 
     /** 平らな台を作り、中のプレイヤーを置く。 */
     static void stage(Playing s) {
@@ -723,9 +740,11 @@ final class InnerCheck {
         result(ran > 3, "専用サーバー: 走って跳ぶ", ran);
         shot("inner-remote");
         DeskCheck.wire(s);
+        GateCheck.wire(s);
         var to = on(() -> s.client().player().position());
         doing(() -> MC.setScreen(null));
         sleep(4000);
+        GateCheck.wireOutside();
         McWorldScreen again = open();
         result(on(() -> again.client().player().position()).distanceTo(to) < 0.1, "専用サーバー: 入り直すと続きから", on(() -> again.client().player().position()));
         doing(() -> MC.setScreen(null));
@@ -805,13 +824,15 @@ final class InnerCheck {
         return ok;
     }
 
-    /** 外のワールドのフォルダーに、中の世界の跡が無いか（{@code dimensions/mcworld} の中を除く）。 */
+    /** 外のワールドのフォルダーに、中の世界の跡が無いか（{@code dimensions/mcworld} の中と、使った受け渡しチェストの中身を除く）。 */
     private static void traces(UUID inner) throws IOException {
         Path root = Path.of("saves", SAVE), own = root.resolve("dimensions").resolve("mcworld");
+        Path gate = asked("gate") ? root.resolve("data").resolve("mcworld_gate.dat") : null;
         List<String> found = new ArrayList<>();
         try (Stream<Path> all = Files.walk(root)) {
             for (Path p : all.filter(Files::isRegularFile).filter(p -> !p.startsWith(own)).toList()) {
                 String name = root.relativize(p).toString();
+                if (p.equals(gate)) continue;
                 if (name.contains(inner.toString()) || name.contains("mcworld")) found.add(name);
                 if (name.endsWith(".dat") && text(p).contains("mcworld:")) found.add(name + " の中身");
             }

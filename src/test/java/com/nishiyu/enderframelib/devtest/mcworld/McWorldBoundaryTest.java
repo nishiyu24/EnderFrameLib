@@ -20,6 +20,8 @@ class McWorldBoundaryTest {
     /** 使ってよい外の型（Netty は、中の世界のパケットをバイトにする所と、その接続の開閉の状態だけ）。 */
     private static final List<String> ALLOWED = List.of("java.", "com.mojang.", "net.minecraft.", "net.neoforged.", "org.joml.", "org.lwjgl.", "org.slf4j.",
             "org.jetbrains.annotations.", "it.unimi.dsi.fastutil.", "io.netty.buffer.", "io.netty.channel.embedded.", "io.netty.handler.codec.DecoderException", "io.github.bulixengine.extension.", "io.github.bulixengine.host.", "io.github.bulixengine.web.");
+    /** 模型と絵の名前だけを書いてよいファイル。 */
+    private static final List<String> NAMED = List.of("blockstates/monitor.json", "models/item/monitor.json", "blockstates/gate.json", "models/block/gate.json", "models/item/gate.json");
     private static final Pattern IMPORT = Pattern.compile("^import (?:static )?([\\w.]+);", Pattern.MULTILINE);
 
     private static List<Path> sources(Path root) throws IOException {
@@ -55,15 +57,15 @@ class McWorldBoundaryTest {
         assertEquals(List.of(), wrong);
     }
 
-    /** Minecraft の絵・音・模型はリポジトリに入れない（実行時に、遊ぶ人の Minecraft から読む）。モニターのブロックの見た目は、Minecraft の模型の名前だけを書く。 */
+    /** Minecraft の絵・音・模型はリポジトリに入れない（実行時に、遊ぶ人の Minecraft から読む）。ブロックの見た目は、Minecraft の模型と絵の名前だけを書く。 */
     @Test
     void theAssetsAreOnlyPagesAndNames() throws IOException {
         List<String> wrong = new ArrayList<>();
         try (Stream<Path> s = Files.walk(ASSETS)) {
             for (Path p : s.filter(Files::isRegularFile).toList()) {
                 String name = ASSETS.relativize(p).toString().replace('\\', '/');
-                boolean named = name.equals("blockstates/monitor.json") || name.equals("models/item/monitor.json");
-                if (!name.endsWith(".html") && !name.endsWith(".css") && !(named && Files.size(p) < 200 && Files.readString(p).contains("\"minecraft:block/"))) wrong.add(name);
+                boolean named = NAMED.contains(name) && Files.size(p) < 200 && Pattern.compile("\"(minecraft|mcworld):block/").matcher(Files.readString(p)).find();
+                if (!name.endsWith(".html") && !name.endsWith(".css") && !named) wrong.add(name);
             }
         }
         assertEquals(List.of(), wrong);
