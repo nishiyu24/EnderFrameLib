@@ -69,15 +69,6 @@ public record SurfaceGeometry(float widthBlocks, float heightBlocks, float pixel
         return 1.0e-3f * pixelsPerBlock;
     }
 
-    /** {@link PaintRequest} に渡す画面の大きさ。ブロック数の単位だが、描画範囲の判定は 32 px/ブロックで行うため、仮想ピクセルから逆算する。 */
-    public int paintBlocksW() {
-        return (int) Math.ceil(virtualW() / RESOLUTION);
-    }
-
-    public int paintBlocksH() {
-        return (int) Math.ceil(virtualH() / RESOLUTION);
-    }
-
     /** 仮想ピクセル 1 つ分の大きさ（ブロック単位）。 */
     public float scale() {
         return 1.0f / pixelsPerBlock;

@@ -46,7 +46,11 @@ public final class SurfaceRenderer {
      */
     public static boolean draw(String sessionId, SurfaceGeometry geometry, SurfaceStyle style,
                                PoseStack poseStack, MultiBufferSource buffer) {
-        return draw(sessionId, geometry.paintBlocksW(), geometry.paintBlocksH(), style, poseStack, buffer);
+        if (style.lodActive()) return drawLod(style.lodColor(), geometry.virtualW(), geometry.virtualH(), poseStack, buffer);
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        SessionFrame committed = session != null ? session.frame() : null;
+        if (committed == null || !committed.hasScene()) return false;
+        return paint(worldRequest(session, committed, geometry, style, poseStack, buffer));
     }
 
     /**
@@ -55,18 +59,13 @@ public final class SurfaceRenderer {
      */
     public static boolean draw(String sessionId, int widthBlocks, int heightBlocks,
                                SurfaceStyle style, PoseStack poseStack, MultiBufferSource buffer) {
-        int w = Math.round(widthBlocks * SurfaceGeometry.RESOLUTION), h = Math.round(heightBlocks * SurfaceGeometry.RESOLUTION);
-        if (style.lodActive()) return drawLod(style.lodColor(), w, h, poseStack, buffer);
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        SessionFrame committed = session != null ? session.frame() : null;
-        if (committed == null || !committed.hasScene()) return false;
-        return paint(request(session, committed, w, h, style, poseStack, buffer));
+        return draw(sessionId, SurfaceGeometry.ofBlocks(widthBlocks, heightBlocks), style, poseStack, buffer);
     }
 
     /**
      * 画面の空間の面（GUI の画面・コンテナ画面・HUD）: セッションが確定したフレームを、そのビューの大きさ（CSS px）のまま姿勢の原点から
      * 描く。{@code poseStack} は CSS px 1 つが 1 単位（倍率は呼び手が掛ける）。ブロック数の {@link #draw(String, int, int, SurfaceStyle,
-     * PoseStack, MultiBufferSource)} は大きさを 32 px の倍数に切り上げて頁を引き伸ばすので、押下を頁の CSS px へ戻す画面には使わない
+     * PoseStack, MultiBufferSource)} は大きさが 32 px の倍数になり頁を引き伸ばすので、押下を頁の CSS px へ戻す画面には使わない
      * （M6f-7H-7。高さ 200 の頁を 224 に伸ばし、下の要素ほど描いた所と押下がずれた）。
      *
      * @return 何かを描いたか
@@ -84,6 +83,11 @@ public final class SurfaceRenderer {
         SessionFrame committed = session.frame();
         if (committed == null || !committed.hasScene()) return null;
         return request(session, committed, committed.width(), committed.height(), style, poseStack, buffer);
+    }
+
+    /** 世界の面を描く指定: 大きさは {@code geometry} の仮想ピクセル（姿勢の 1 単位）。 */
+    static PaintRequest worldRequest(SessionContext session, SessionFrame committed, SurfaceGeometry geometry, SurfaceStyle style, PoseStack poseStack, MultiBufferSource buffer) {
+        return request(session, committed, geometry.virtualW(), geometry.virtualH(), style, poseStack, buffer);
     }
 
     /** 描く指定（大きさは姿勢の単位。描くのは論理の側が確定したフレームだけ。M3f-9b）。 */
