@@ -95,7 +95,7 @@ public final class SurfaceRenderer {
                                 PoseStack poseStack, MultiBufferSource buffer) {
         SurfaceStyle.Audio audio = style.audio();
         return new PaintRequest(session, committed, style.hideMounted() ? committed.mounted() : List.of(),
-                width, height, poseStack, buffer, style.light(), audio.play(), audio.twoD(), audio.pos(), style.screenSpaceText());
+                width, height, poseStack, buffer, style.light(), audio.play(), audio.twoD(), audio.pos(), style.screenSpaceText(), style.frameMs());
     }
 
     /** 描く（描く時刻は描画の側の時刻。ビューの補間はこの時刻で進む）。 */

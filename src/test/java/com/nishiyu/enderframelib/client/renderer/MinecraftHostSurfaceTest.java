@@ -132,4 +132,14 @@ class MinecraftHostSurfaceTest {
             com.nishiyu.enderframelib.client.ClientWebManager.clearSession(id);
         }
     }
+
+    /** EF9-5: 前に描き直してから、面の間隔だけ経つまでは描き直さない。まだ描いていない面と、間隔の無い面は、いつでも描く。 */
+    @Test
+    void aSurfaceIsRepaintedAfterItsInterval() {
+        assertTrue(MinecraftHostSurface.due(100, Double.NEGATIVE_INFINITY, 33));
+        assertFalse(MinecraftHostSurface.due(120, 100, 33));
+        assertTrue(MinecraftHostSurface.due(133, 100, 33));
+        assertTrue(MinecraftHostSurface.due(120, 100, 16));
+        assertTrue(MinecraftHostSurface.due(100, 100, 0));
+    }
 }

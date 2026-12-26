@@ -94,6 +94,15 @@ public interface WebScreenBlockEntity {
     }
 
     /**
+     * Returns the shortest time in milliseconds between two repaints of a page that keeps changing, or {@code 0} for the
+     * default of in-world screens (33, about 30 repaints a second). A smaller value makes a moving page smoother and costs
+     * that much more drawing. Called every frame on the client, so the answer may change while the screen is in use.
+     */
+    default int getFrameIntervalMs() {
+        return 0;
+    }
+
+    /**
      * Returns block positions of linked audio speakers, if any.
      */
     default List<BlockPos> getLinkedSpeakers() {

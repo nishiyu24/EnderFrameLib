@@ -76,9 +76,7 @@ public class WebBlockRenderer<T extends BlockEntity & WebScreenBlockEntity> impl
 
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         double distSqr = Vec3.atCenterOf(be.getBlockPos()).distanceToSqr(camera.getPosition());
-        SurfaceStyle style = SurfaceStyle.world(packedLight)
-                .withAudio(SurfaceStyle.Audio.at(be.getBlockPos()))
-                .withLod(lodColor, distSqr, be.getLodDistance());
+        SurfaceStyle style = style(be, be.getBlockPos(), packedLight, distSqr);
 
         Direction facing = be.getFacing();
         if (facing == null) facing = Direction.NORTH;
@@ -96,5 +94,13 @@ public class WebBlockRenderer<T extends BlockEntity & WebScreenBlockEntity> impl
         SurfaceRenderer.draw(sessionId, geometry, style, poseStack, buffer);
 
         poseStack.popPose();
+    }
+
+    /** 画面 {@code screen} の面の描き方（音の位置・遠くの塗り・描き直しの間隔は、ブロックエンティティが答える）。 */
+    static SurfaceStyle style(WebScreenBlockEntity screen, BlockPos pos, int packedLight, double distSqr) {
+        return SurfaceStyle.world(packedLight)
+                .withAudio(SurfaceStyle.Audio.at(pos))
+                .withLod(screen.getLodColor(), distSqr, screen.getLodDistance())
+                .withFrameInterval(screen.getFrameIntervalMs());
     }
 }

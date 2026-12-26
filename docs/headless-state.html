@@ -87,6 +87,8 @@ click on the surface reaches <code>onAction</code> like it does in a screen. The
 the screen size in blocks. On an in-world surface, both the attack (left) and use (right) buttons produce <code>click</code>, so
 players can press buttons without breaking the block. Inside a screen the mouse follows the browser: only the left button
 produces <code>click</code>, the right button produces <code>contextmenu</code>.</p>
+<p>A page that keeps moving is repainted about 30 times a second on an in-world surface. A screen that needs smoother motion
+overrides <code>getFrameIntervalMs()</code> (for example <code>16</code>); it costs that much more drawing, so return it only while it matters.</p>
 <p>The state of a template screen is saved in the master block entity's NBT and restored when the chunk loads. Override
 <code>onScreenState(UIState)</code> to set defaults for missing keys and to register <code>onAction</code> handlers; it runs every time the
 state is created, after the saved values are back:</p>

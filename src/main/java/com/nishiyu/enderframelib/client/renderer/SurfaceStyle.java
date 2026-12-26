@@ -18,14 +18,20 @@ import org.jetbrains.annotations.Nullable;
  * @param lodActive       遠距離の塗りだけで描くか
  * @param hideMounted     エンティティの上に描く要素（{@code data-mount-entity}。{@link com.nishiyu.enderframelib.client.SessionFrame#mounted}）を
  *                        描かないか（HUD。ビューの {@code render} の {@code hidden} で省くので、レイアウトと当たり判定は変わらない）
+ * @param frameMs         動く頁を描き直す最短の間隔（ms。これより短い間は、前に描いたテクスチャを貼る。0 なら毎フレーム）
  *
  * <p>ホバー中の要素の {@code title} のツールチップはエンジンが描く（M6f-7C。以前の面の上の Minecraft の飾りと、それを止める
  * {@code withHovered} は無くした）。</p>
  */
 public record SurfaceStyle(int light, Audio audio, boolean screenSpaceText,
-                           int lodColor, boolean lodActive, boolean hideMounted) {
+                           int lodColor, boolean lodActive, boolean hideMounted, int frameMs) {
 
     private static final int FULL_BRIGHT = 0xF000F0;
+    /**
+     * ワールドの中の面（ブロック・ホログラム・手に持った面）の、描き直しの既定の間隔（約 30 回/秒）。切り分け用に
+     * {@code -Denderframe.surface.worldFrameMs=0} で止められる。
+     */
+    private static final int WORLD_FRAME_MS = Integer.getInteger("enderframe.surface.worldFrameMs", 33);
 
     /** メディアの音を鳴らすか・2D（画面）か・鳴らす位置。 */
     public record Audio(boolean play, boolean twoD, @Nullable BlockPos pos) {
@@ -38,24 +44,24 @@ public record SurfaceStyle(int light, Audio audio, boolean screenSpaceText,
     // ------------------------------------------------------------------ 場所ごとの既定
 
     public static SurfaceStyle gui(boolean playAudio) {
-        return new SurfaceStyle(FULL_BRIGHT, new Audio(playAudio, true, null), true, 0, false, false);
+        return new SurfaceStyle(FULL_BRIGHT, new Audio(playAudio, true, null), true, 0, false, false, 0);
     }
 
     public static SurfaceStyle hud() {
-        return new SurfaceStyle(FULL_BRIGHT, Audio.NONE, true, 0, false, true);
+        return new SurfaceStyle(FULL_BRIGHT, Audio.NONE, true, 0, false, true, 0);
     }
 
     public static SurfaceStyle billboard() {
-        return new SurfaceStyle(FULL_BRIGHT, Audio.NONE, true, 0, false, false);
+        return new SurfaceStyle(FULL_BRIGHT, Audio.NONE, true, 0, false, false, 0);
     }
 
     /** ワールドに置いた面（ブロック・ホログラム）。 */
     public static SurfaceStyle world(int light) {
-        return new SurfaceStyle(light, Audio.NONE, false, 0, false, false);
+        return new SurfaceStyle(light, Audio.NONE, false, 0, false, false, WORLD_FRAME_MS);
     }
 
     public static SurfaceStyle item(int light) {
-        return new SurfaceStyle(light, Audio.NONE, false, 0, false, false);
+        return new SurfaceStyle(light, Audio.NONE, false, 0, false, false, WORLD_FRAME_MS);
     }
 
     public static SurfaceStyle overlay(int light) {
@@ -65,7 +71,7 @@ public record SurfaceStyle(int light, Audio audio, boolean screenSpaceText,
     // ------------------------------------------------------------------ 1 項目ずつ変える
 
     public SurfaceStyle withAudio(Audio audio) {
-        return new SurfaceStyle(light, audio, screenSpaceText, lodColor, lodActive, hideMounted);
+        return new SurfaceStyle(light, audio, screenSpaceText, lodColor, lodActive, hideMounted, frameMs);
     }
 
     /** 遠距離（64 ブロック超）では {@code color} で全体を塗る。 */
@@ -75,6 +81,11 @@ public record SurfaceStyle(int light, Audio audio, boolean screenSpaceText,
 
     /** {@code lodDistance} ブロックより遠ければ {@code color} で全体を塗る。 */
     public SurfaceStyle withLod(int color, double distSqr, double lodDistance) {
-        return new SurfaceStyle(light, audio, screenSpaceText, color, distSqr > lodDistance * lodDistance, hideMounted);
+        return new SurfaceStyle(light, audio, screenSpaceText, color, distSqr > lodDistance * lodDistance, hideMounted, frameMs);
+    }
+
+    /** 動く頁を描き直す最短の間隔を {@code ms} にする（0 以下なら、面の既定のまま）。 */
+    public SurfaceStyle withFrameInterval(int ms) {
+        return ms <= 0 ? this : new SurfaceStyle(light, audio, screenSpaceText, lodColor, lodActive, hideMounted, ms);
     }
 }

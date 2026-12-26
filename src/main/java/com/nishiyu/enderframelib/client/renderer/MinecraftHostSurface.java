@@ -54,11 +54,6 @@ public final class MinecraftHostSurface {
     static final long IDLE_MS = 2000;
     private static final int MAX_TEXTURE_SIDE = 4096;
     /**
-     * ワールドの中の面（ブロック・ホログラム・手に持った面）を描き直す最短の間隔。動くページは、これより短い間隔では描かず前のテクスチャを
-     * 貼る（約 30 回/秒）。切り分け用に {@code -Denderframe.surface.worldFrameMs=0} で止められる。
-     */
-    static final long WORLD_FRAME_MS = Long.getLong("enderframe.surface.worldFrameMs", 33L);
-    /**
      * ワールドの面の細かさを見た目に合わせるか（{@code -Denderframe.surface.adaptiveDpr=true}）。既定は切り（2 倍固定）:
      * 細かさを落とすと小さい文字がつぶれて見えた（ミップマップの無いテクスチャを拡大・縮小して貼るため）。
      */
@@ -81,7 +76,7 @@ public final class MinecraftHostSurface {
         /** 追加の出力（null ならビューの描画器）。 */
         final ViewOutput output;
         double lastUsed;
-        /** 最後に描き直した時刻（{@link #WORLD_FRAME_MS} の間引き用。まだ描いていなければ {@link #NEVER}）。 */
+        /** 最後に描き直した時刻（{@link #due} の間引き用。まだ描いていなければ {@link #NEVER}）。 */
         double lastPaint = NEVER;
         /** 描き直した後、まだミップマップを作り直していない（ワールドで貼る前に作る）。 */
         boolean mipsStale;
@@ -146,8 +141,8 @@ public final class MinecraftHostSurface {
             McDrawing.hostContext(); // 描き手が Minecraft の中身を描くときに戻る文脈（エンジンは自分の文脈で描く）
             flushPending(pass.buffer());
             double now = com.nishiyu.enderframelib.client.ClientFrameClock.now();
-            if (!pass.screenSpaceText() && surface.lastPaint != NEVER && now - surface.lastPaint < WORLD_FRAME_MS) {
-                // ワールドの面を描き直してから間もない: 描かずに前のテクスチャを貼る（動くページの毎フレームの描き直しを間引く）
+            if (!due(now, surface.lastPaint, pass.frameMs())) {
+                // 描き直してから間もない: 描かずに前のテクスチャを貼る（動くページの毎フレームの描き直しを間引く）
                 InGameProfiler.PROFILER.end(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_SKIPPED, InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_SKIPPED));
             } else {
                 long tRender = InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_RENDER);
@@ -179,6 +174,11 @@ public final class MinecraftHostSurface {
             dropSession(id);
             return false;
         }
+    }
+
+    /** 時刻 {@code last} に描き直した面を、今 {@code now} 描き直すか（間隔は {@link SurfaceStyle#frameMs}）。 */
+    static boolean due(double now, double last, int frameMs) {
+        return now - last >= frameMs;
     }
 
     /** 面 {@code pass} は描けなかったばかりで、まだ試し直さないか（描画スレッド）。 */
