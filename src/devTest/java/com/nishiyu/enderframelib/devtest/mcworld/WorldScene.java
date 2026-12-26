@@ -15,6 +15,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
@@ -29,9 +30,6 @@ final class WorldScene {
     private static final int VERTICES_PER_FRAME = 12_000;
     /** 場面の原点から目がこれだけ離れたら、原点を移す（座標の桁を保つ）。 */
     private static final double REACH = 1024;
-
-    /** 新しいまとまりの、まだ届かない区画を待つ長さ（ns）。 */
-    private static final long PATIENCE = 250_000_000;
 
     /** 組み立ての結果。 */
     record Built(int x, int y, int z, SectionMesh mesh) { }
@@ -50,8 +48,9 @@ final class WorldScene {
     private final Sight sight;
     private final int minSection, sections;
 
-    private final Long2ObjectOpenHashMap<Region> regions = new Long2ObjectOpenHashMap<>();
-    private final List<Region> order = new ArrayList<>();
+    /** 近くのまとまりと遠くのまとまり（番号ごと）、その全部、遠くのまとまりだけ。 */
+    private final Long2ObjectOpenHashMap<Region> regions = new Long2ObjectOpenHashMap<>(), wide = new Long2ObjectOpenHashMap<>();
+    private final List<Region> order = new ArrayList<>(), far = new ArrayList<>();
     private final ConcurrentLinkedQueue<Built> built = new ConcurrentLinkedQueue<>();
     private final ConcurrentLinkedQueue<Region.Filled> filled = new ConcurrentLinkedQueue<>();
     private final AtomicInteger builtCount = new AtomicInteger(), filledCount = new AtomicInteger();
@@ -114,7 +113,9 @@ final class WorldScene {
         built.clear();
         filled.clear();
         regions.clear();
+        wide.clear();
         order.clear();
+        far.clear();
     }
 
     Viewport3D window() { return window; }
@@ -156,6 +157,7 @@ final class WorldScene {
             take(b);
         }
         trace(eye);
+        for (Region p : far) if (p.turn(p.gap(eye.x(), eye.y(), eye.z()), System.nanoTime())) turned(p);
         schedule(eye);
         send();
         calm = built.isEmpty() && sending == null && filled.isEmpty() && workers.idle() && !graphChanged && nothingDirty();
@@ -174,7 +176,7 @@ final class WorldScene {
         if (Math.abs(camera.getFov() - eye.fov()) > 1e-4) camera.setFov(eye.fov());
     }
 
-    private void put(Mesh m, Region r) { m.setPosition(r.x * Region.BLOCKS - ox, r.y * Region.BLOCKS, r.z * Region.BLOCKS - oz); }
+    private void put(Mesh m, Region r) { m.setPosition(r.x * r.blocks - ox, r.y * r.blocks, r.z * r.blocks - oz); }
 
     private void look(Eye eye) {
         float[] f = eye.fog();
@@ -288,7 +290,14 @@ final class WorldScene {
         long key = BlockPos.asLong(b.x >> 1, b.y >> 1, b.z >> 1);
         Region r = regions.get(key);
         if (r == null) {
-            regions.put(key, r = new Region(b.x >> 1, b.y >> 1, b.z >> 1));
+            long at = BlockPos.asLong(b.x >> 2, b.y >> 2, b.z >> 2);
+            Region p = wide.get(at);
+            if (p == null) {
+                wide.put(at, p = new Region(b.x >> 2, b.y >> 2, b.z >> 2));
+                order.add(p);
+                far.add(p);
+            }
+            regions.put(key, r = new Region(b.x >> 1, b.y >> 1, b.z >> 1, p));
             order.add(r);
             for (int i = 0; i < r.parts.length; i++) { // 世界の上と下の外は届かない
                 int y = r.y * 2 + (i >> 2);
@@ -302,9 +311,7 @@ final class WorldScene {
         else for (int s : before.animated) used[s]--;
         for (int s : b.mesh.animated) used[s]++;
         if (before == null || before.sight != b.mesh.sight) graphChanged = true;
-        if (b.mesh.quads == 0 && (before == null || before.quads == 0)) return;
-        r.dirty = true;
-        r.changed = System.nanoTime();
+        if (b.mesh.quads > 0 || before != null && before.quads > 0) r.changeAll();
     }
 
     /** 柱 1 つ分の区画を外す。 */
@@ -319,26 +326,50 @@ final class WorldScene {
                 r.parts[slot] = null;
                 sectionCount--;
             }
-            r.dirty = true;
-            r.changed = System.nanoTime();
-            if (r.quads() > 0 || !empty(r)) continue;
-            r.gone = true;
+            r.changeAll();
+            if (!r.empty()) continue;
             regions.remove(BlockPos.asLong(r.x, r.y, r.z));
-            order.remove(r);
-            for (int g = 0; g < Layer.GROUPS; g++) drop(r, g);
+            forget(r);
+            Region p = r.parent;
+            p.children[Region.slot(r.x, r.y, r.z)] = null;
+            if (Arrays.stream(p.children).anyMatch(Objects::nonNull)) continue;
+            wide.remove(BlockPos.asLong(p.x, p.y, p.z));
+            far.remove(p);
+            forget(p);
         }
         graphChanged = true;
     }
 
-    private boolean empty(Region r) {
-        for (SectionMesh m : r.parts) if (m != null && m != SectionMesh.EMPTY) return false;
-        return true;
+    /** まとまりを場面から外し、忘れる。 */
+    private void forget(Region r) {
+        order.remove(r);
+        clear(r);
+    }
+
+    private void clear(Region r) {
+        r.reset();
+        for (int g = 0; g < Layer.GROUPS; g++) drop(r, g);
     }
 
     private boolean nothingDirty() {
         for (Region r : order) if (r.dirty && r.visible) return false;
+        for (Region p : far) if (p.turning()) return false;
         return true;
     }
+
+    /** 近くと遠くのまとまりの役が替わった: 置かなくなった方の形を放し、置く方の形を頼み、見せる方を替える。 */
+    private void turned(Region p) {
+        turned(p, p);
+        for (Region c : p.children) if (c != null) turned(p, c);
+    }
+
+    private void turned(Region p, Region r) {
+        if (!r.active()) clear(r);
+        else if (r.bake < 0 && !r.busy) r.change();
+        show(r);
+    }
+
+    private static void show(Region r) { for (Mesh m : r.meshes) if (m != null) m.setVisible(r.visible && r.current()); }
 
     /**
      * 見えるまとまりのうち、中身の変わったもの（近い順）と、目が動いて段や順が変わりうるもの・前の光で焼いたものを、別のスレッドへ頼む。
@@ -351,8 +382,8 @@ final class WorldScene {
             Region best = null;
             double near = Double.MAX_VALUE;
             for (Region r : order) {
-                if (!r.dirty || r.busy || !r.visible || !r.whole() && now - r.changed < PATIENCE) continue;
-                double d = r.distance(eye.x(), eye.y(), eye.z());
+                if (!r.due(now)) continue;
+                double d = r.gap(eye.x(), eye.y(), eye.z());
                 if (d >= near) continue;
                 near = d;
                 best = r;
@@ -368,7 +399,7 @@ final class WorldScene {
         for (int i = 0; i < turn && room > 0; i++) {
             Region r = order.get(cursor = (cursor + 1) % order.size());
             if (r.busy || r.dirty || !r.visible || r.bake < 0) continue;
-            double mx = eye.x() - r.ex, my = eye.y() - r.ey, mz = eye.z() - r.ez, limit = Math.max(2, 0.12 * (r.distance(eye.x(), eye.y(), eye.z()) - 27));
+            double mx = eye.x() - r.ex, my = eye.y() - r.ey, mz = eye.z() - r.ez, limit = Math.max(2, 0.12 * r.gap(eye.x(), eye.y(), eye.z()));
             if (r.bake == bake.number && mx * mx + my * my + mz * mz < limit * limit) continue;
             ask(r, r.bake == bake.number ? r.applied : null);
             room--;
@@ -378,7 +409,7 @@ final class WorldScene {
     private void ask(Region r, MeshFiller.Applied @Nullable [] before) {
         r.busy = true;
         refills++;
-        workers.fill(new Region.Fill(r, r.parts.clone(), before), this);
+        workers.fill(new Region.Fill(r, r.epoch, r.inside(before == null), before), this);
     }
 
     /** 届いた結果を、1 フレームに送る量を区切りながら場面へ入れる。 */
@@ -395,10 +426,12 @@ final class WorldScene {
             while (nextGroup < Layer.GROUPS && room > 0) {
                 int g = nextGroup++;
                 MeshFiller.Filled f = sending.filled()[g];
-                if (sending.applied()[g] == null) {
+                if (sending.epoch() != r.epoch) { // 頼んだ後に外した
+                    if (f != null) filler.recycle(f);
+                } else if (sending.applied()[g] == null) {
                     drop(r, g);
                 } else if (f != null) {
-                    if (!r.gone) send(r, g, f);
+                    send(r, g, f);
                     room -= f.quads() * 4;
                     vertices += f.quads() * 4L;
                     uploads++;
@@ -406,12 +439,14 @@ final class WorldScene {
                 }
             }
             if (nextGroup < Layer.GROUPS) return;
-            r.busy = false;
-            r.applied = sending.applied();
-            r.bake = sending.bake();
-            r.ex = sending.ex();
-            r.ey = sending.ey();
-            r.ez = sending.ez();
+            if (sending.epoch() == r.epoch) {
+                r.busy = false;
+                r.applied = sending.applied();
+                r.bake = sending.bake();
+                r.ex = sending.ex();
+                r.ey = sending.ey();
+                r.ez = sending.ez();
+            }
             sending = null;
         }
     }
@@ -429,7 +464,7 @@ final class WorldScene {
         r.meshes[g] = m = scene.createMesh(to, looks[g]);
         m.setCastShadow(false);
         m.setReceiveShadow(false);
-        m.setVisible(r.visible);
+        m.setVisible(r.visible && r.current());
         put(m, r);
         scene.add(m);
     }
@@ -473,6 +508,7 @@ final class WorldScene {
             sight.trace(y);
         }
         for (Region r : order) {
+            if (r.parent == null) continue;
             boolean any = false;
             for (int i = 0; i < r.parts.length; i++) {
                 int at = sight.at(r.x * 2 + (i & 1) - x, r.y * 2 + (i >> 2) - minSection, r.z * 2 + (i >> 1 & 1) - z);
@@ -481,7 +517,12 @@ final class WorldScene {
             }
             if (any == r.visible) continue;
             r.visible = any;
-            for (Mesh m : r.meshes) if (m != null) m.setVisible(any);
+            show(r);
+        }
+        for (Region p : far) {
+            boolean before = p.visible;
+            p.look();
+            if (before != p.visible) show(p);
         }
     }
 
@@ -495,7 +536,7 @@ final class WorldScene {
         long quads = 0;
         for (Region r : order) {
             quads += r.quads();
-            if (r.visible) visible++;
+            if (r.visible && r.current()) visible++;
             for (boolean b : r.seen) if (b) shown++;
             for (Mesh m : r.meshes) if (m != null) meshes++;
         }

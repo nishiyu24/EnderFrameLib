@@ -171,7 +171,7 @@ final class QuadSink {
         BlockAtlas.Sprite s = number < 0 ? null : atlas.sprites[number];
         boolean moves = s != null && s.animated >= 0;
         if (moves) animated.add(s.animated);
-        int group = Layer.of(type, s == null || s.solid).group(moves);
+        int group = Layer.of(type, s).group(moves);
         Grown g = groups[group];
         if (g == null) g = groups[group] = new Grown();
         g.room();
@@ -200,7 +200,7 @@ final class QuadSink {
             g.behind[n * 4 + k] = unknown ? -1 : behind[corner];
             g.behindLight[n * 4 + k] = unknown ? 0 : behindLight[corner];
         }
-        g.density[n] = (float) Math.sqrt(texels * inv);
+        g.density[n] = type == RenderType.cutout() ? 0 : (float) Math.sqrt(texels * inv); // 0 なら、いつも元の大きさの絵
         g.normal[n * 3] = nx;
         g.normal[n * 3 + 1] = ny;
         g.normal[n * 3 + 2] = nz;

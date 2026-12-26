@@ -28,12 +28,14 @@ final class BlockAtlas {
         final float alpha, densest;
         /** 全ての画素が不透明か（切り抜きの下限を掛けても絵が変わらない）。 */
         final boolean solid;
+        /** 薄い画素が無いか（切り抜きの下限が 0.1 でも 0.5 でも同じ絵になる）。 */
+        final boolean sharp;
         /** 使える縮小の段の上限。 */
         final int levels;
         /** 動く絵なら {@link AnimatedSprites} の番号、動かなければ -1。 */
         final int animated;
 
-        Sprite(String name, int x, int y, int w, int h, float[] mean, boolean solid, int levels, int animated) {
+        Sprite(String name, int x, int y, int w, int h, float[] mean, boolean solid, boolean sharp, int levels, int animated) {
             this.name = name;
             this.x = x;
             this.y = y;
@@ -45,6 +47,7 @@ final class BlockAtlas {
             this.alpha = mean[3];
             this.densest = mean[4];
             this.solid = solid;
+            this.sharp = sharp;
             this.levels = levels;
             this.animated = animated;
         }
@@ -108,7 +111,7 @@ final class BlockAtlas {
             float[] mean = new float[5];
             boolean solid = measure(c, mean);
             int number = moving.add(c, motion, most, mean[4]);
-            sprites[i] = new Sprite(c.name().toString(), s.getX(), s.getY(), c.width(), c.height(), mean, solid, most, number);
+            sprites[i] = new Sprite(c.name().toString(), s.getX(), s.getY(), c.width(), c.height(), mean, solid, sharp(c.getOriginalImage()), most, number);
             for (int k = finest; k <= most && number < 0; k++) {
                 int w = c.width() >> k, h = c.height() >> k;
                 int ox = originX(baseW, k - finest) + (s.getX() >> k), oy = originY(baseH, k - finest) + (s.getY() >> k);
@@ -142,6 +145,15 @@ final class BlockAtlas {
     }
 
     static int argb(int abgr) { return abgr & 0xFF00FF00 | (abgr & 255) << 16 | abgr >> 16 & 255; }
+
+    /** 全てのコマに、{@link Layer#CUTOUT} の下限と {@link Layer#MIPPED} の下限の間の画素が無いか。 */
+    private static boolean sharp(NativeImage img) {
+        for (int y = 0; y < img.getHeight(); y++) for (int x = 0; x < img.getWidth(); x++) {
+            double a = (img.getPixelRGBA(x, y) >>> 24) / 255.0;
+            if (a >= Layer.CUTOUT.alphaTest && a < Layer.MIPPED.alphaTest) return false;
+        }
+        return true;
+    }
 
     private static boolean measure(SpriteContents c, float[] mean) {
         NativeImage img = c.getOriginalImage();

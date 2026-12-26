@@ -9,16 +9,16 @@ import org.jetbrains.annotations.Nullable;
  */
 final class MeshFiller {
     /**
-     * 見る側の条件。位置はまとまりの角から（ブロック）。{@code pixel} は 1 ブロック先で 1 画素が覆う長さ、{@code fog} と {@code fogEnd} は霧の明るさ
-     * （表示の値）と終わりの距離。
+     * 見る側の条件。位置はまとまりの角から（ブロック）、{@code gap} はまとまりまでの距離。{@code pixel} は 1 ブロック先で 1 画素が覆う長さ、
+     * {@code fog} と {@code fogEnd} は霧の明るさ（表示の値）と終わりの距離。
      */
-    record Look(double x, double y, double z, double pixel, LightBasis.Bake bake, float fog, double fogEnd) { }
+    record Look(double x, double y, double z, double gap, double pixel, LightBasis.Bake bake, float fog, double fogEnd) { }
 
     /** 1 つの組の、エンジンへ渡す中身（{@code index} が null なら四角形の順のまま）。 */
     record Filled(int quads, float[] position, float[] uv, float[] color, float[] light, int @Nullable [] index) { }
 
-    /** 1 つの組に当てた段と順（どちらも四角形ごと）と、透ける面の霧の段。 */
-    record Applied(byte @Nullable [] level, int @Nullable [] order, int fog) { }
+    /** 1 つの組に当てた段と順（どちらも四角形ごと）と、透ける面の霧の段（区画ごと）。 */
+    record Applied(byte @Nullable [] level, int @Nullable [] order, byte @Nullable [] fog) { }
 
     /**
      * 段の境目（√2 なら四捨五入。小さいほど細かい段を長く使う）。本物は 2 つの段を混ぜるので、絵の細かさが本物と同じになる値を並べて決めた。
@@ -28,7 +28,7 @@ final class MeshFiller {
     private static final double SLACK = 0.2;
     private static final int WORTH = 12;
     /** 透ける面を並べ直す距離の上限（ブロック）と、霧の段の数。 */
-    private static final double SORTED = 72;
+    private static final double SORTED = 48;
     private static final int FOG_STEPS = 6;
 
     private final BlockAtlas atlas;
@@ -60,7 +60,7 @@ final class MeshFiller {
         for (int s = 0; s < parts.length; s++) {
             SectionMesh.Quads q = parts[s] == null ? null : parts[s].groups[group];
             if (q == null) continue;
-            double lx = look.x - offset(s, 0), ly = look.y - offset(s, 1), lz = look.z - offset(s, 2);
+            double lx = look.x - Region.offset(s, 0), ly = look.y - Region.offset(s, 1), lz = look.z - Region.offset(s, 2);
             for (int i = 0; i < q.count(); i++, at++) {
                 int p = i * 12;
                 double dx = (q.position[p] + q.position[p + 6]) / 2 - lx, dy = (q.position[p + 1] + q.position[p + 7]) / 2 - ly,
@@ -72,27 +72,25 @@ final class MeshFiller {
                 if (!clear) continue;
                 keys[at] = (long) (Integer.MAX_VALUE - Float.floatToIntBits((float) d2)) << 32 | at;
                 upright &= Math.abs(q.normal[i * 3 + 1]) > 0.9f;
-                float y = q.position[p + 1] + offset(s, 1);
+                float y = q.position[p + 1] + Region.offset(s, 1);
                 lowest = Math.min(lowest, y);
                 highest = Math.max(highest, y);
             }
         }
         boolean same = before != null && changed * WORTH <= n;
-        if (!clear) return same ? before : new Applied(level, null, 0);
-        int fog = (int) Math.round(FOG_STEPS * thick(look));
+        if (!clear) return same ? before : new Applied(level, null, null);
+        byte[] fog = new byte[parts.length];
+        for (int s = 0; s < fog.length; s++) if (parts[s] != null && parts[s].groups[group] != null) fog[s] = (byte) Math.round(FOG_STEPS * thick(look, s));
         // 水面だけなら、面どうしは重ならないので順は要らない
         boolean flat = upright && highest - lowest < 0.3f;
-        boolean far = Math.hypot(Math.hypot(look.x - Region.BLOCKS / 2.0, look.z - Region.BLOCKS / 2.0), look.y - Region.BLOCKS / 2.0) > SORTED;
-        int[] order = flat ? null : same && far ? before.order : order(keys);
-        return same && fog == before.fog && Arrays.equals(order, before.order) ? before : new Applied(level, order, fog);
+        int[] order = flat ? null : same && look.gap > SORTED ? before.order : order(keys);
+        return same && Arrays.equals(fog, before.fog) && Arrays.equals(order, before.order) ? before : new Applied(level, order, fog);
     }
 
-    /** 透ける面の向こうに見える霧の濃さ（まとまりの中心で。霧の端の 4 割の所から、しだいに）。 */
-    private static double thick(Look look) {
-        return Math.clamp((Math.hypot(look.x - Region.BLOCKS / 2.0, look.z - Region.BLOCKS / 2.0) / look.fogEnd - 0.4) / 0.45, 0, 1);
+    /** 透ける面の向こうに見える霧の濃さ（区画 {@code s} の中心で。霧の端の 4 割の所から、しだいに）。 */
+    private static double thick(Look look, int s) {
+        return Math.clamp((Math.hypot(look.x - Region.offset(s, 0) - 8, look.z - Region.offset(s, 2) - 8) / look.fogEnd - 0.4) / 0.45, 0, 1);
     }
-
-    static int offset(int slot, int axis) { return (axis == 0 ? slot & 1 : axis == 1 ? slot >> 2 : slot >> 1 & 1) * 16; }
 
     /**
      * 四角形の縮小の段: 画面の 1 画素に入る絵の画素の数（最も詰まる向き）の log2 に近い段。本物は画素ごとに決めて隣の段と混ぜる。
@@ -123,11 +121,11 @@ final class MeshFiller {
     Filled fill(SectionMesh[] parts, int group, Applied how, Look look) {
         int n = count(parts, group), at = 0;
         float[] position = pool.take(n * 12), uv = pool.take(n * 8), color = pool.take(n * 16), light = pool.take(n * 8);
-        float fog = (float) (look.fog * how.fog / FOG_STEPS);
         for (int s = 0; s < parts.length; s++) {
             SectionMesh.Quads q = parts[s] == null ? null : parts[s].groups[group];
             if (q == null) continue;
-            int ox = offset(s, 0), oy = offset(s, 1), oz = offset(s, 2);
+            int ox = Region.offset(s, 0), oy = Region.offset(s, 1), oz = Region.offset(s, 2);
+            float fog = how.fog == null ? 0 : look.fog * how.fog[s] / FOG_STEPS;
             for (int i = 0, p = at * 12; i < q.count() * 12; i += 3, p += 3) {
                 position[p] = q.position[i] + ox;
                 position[p + 1] = q.position[i + 1] + oy;

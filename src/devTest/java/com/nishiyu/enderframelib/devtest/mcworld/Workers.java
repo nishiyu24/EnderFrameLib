@@ -84,7 +84,7 @@ final class Workers implements AutoCloseable {
         Eye e = eye;
         LightBasis.Bake b = bake;
         Region r = job.region();
-        MeshFiller.Look look = new MeshFiller.Look(e.x() - r.x * Region.BLOCKS, e.y() - r.y * Region.BLOCKS, e.z() - r.z * Region.BLOCKS,
+        MeshFiller.Look look = new MeshFiller.Look(e.x() - r.x * r.blocks, e.y() - r.y * r.blocks, e.z() - r.z * r.blocks, r.gap(e.x(), e.y(), e.z()),
                 2 * Math.tan(Math.toRadians(e.fov()) / 2) / e.pixels(), b, (e.fog()[0] + e.fog()[1] + e.fog()[2]) / 3, Math.max(1, e.fog()[4]));
         MeshFiller.Applied[] applied = new MeshFiller.Applied[Layer.GROUPS];
         MeshFiller.Filled[] filled = new MeshFiller.Filled[Layer.GROUPS];
@@ -94,6 +94,6 @@ final class Workers implements AutoCloseable {
             applied[g] = filler.decide(job.parts(), g, look, before);
             if (applied[g] != before) filled[g] = filler.fill(job.parts(), g, applied[g], look);
         }
-        return new Region.Filled(r, job.parts(), applied, filled, b.number, e.x(), e.y(), e.z());
+        return new Region.Filled(r, job.epoch(), applied, filled, b.number, e.x(), e.y(), e.z());
     }
 }
