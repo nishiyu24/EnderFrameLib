@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.Util;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
@@ -49,6 +50,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -76,19 +78,39 @@ final class InnerWorld {
     private static final int PACKETS = 400, BACKLOG = 2 << 20;
     /** 1 人のパケットに 1 度に使ってよい時間（ns）。残りは次の刻みに回す。 */
     private static final long HANDLING = 10_000_000;
-    private static final String REFUSED = "中の世界に入る権限がありません";
+    private static final String REFUSED = "中の世界に入る権限がありません", TAKEN = "ほかの人が遊んでいます", ELSEWHERE = "別のモニターで遊んでいます", HURT = "傷ついたので、中の世界から出ました", UNFIT = "今は遊べません";
+    /** モニターで続けられない理由（クライアントも同じ言葉を使う）。 */
+    static final String BROKEN = "モニターが映っていません", FAR = "モニターから離れました";
+    /** モニターで遊び始められる・続けられる遠さの、手の届く長さへの足し分（Minecraft の、ブロックを使うとき・容れ物を開いたままにするときと同じ）。 */
+    static final double REACH = 1, STAY = 4;
 
     /** 計測: 中の世界に使った刻みの数と時間（ns）、送った・受けた大きさ。 */
     record Cost(long ticks, long nanos, long down, long up) { }
 
+    /** 遊んでいるモニター。 */
+    private record Seat(ResourceKey<Level> level, Face face) {
+        /** {@code p} がここで遊べない理由（遊べれば null）。サーバーが見えている物だけで決める。 */
+        @Nullable
+        String lost(ServerPlayer p, double slack) {
+            if (!p.isAlive() || p.isSpectator()) return UNFIT;
+            Monitor m = p.level().dimension() == level ? Monitor.at(p.level(), face.master()) : null;
+            if (m == null || !m.face().equals(face)) return BROKEN;
+            return face.reaches(p.getEyePosition(), p.blockInteractionRange() + slack) ? null : FAR;
+        }
+    }
+
     private static final class Guest {
         final UUID outer;
+        /** 遊んでいるモニター（画面で遊んでいれば null）。 */
+        @Nullable
+        final Seat seat;
         final Wire wire;
         final GuestLink link;
         int handled;
 
-        Guest(UUID outer, Wire wire, GuestLink link) {
+        Guest(UUID outer, @Nullable Seat seat, Wire wire, GuestLink link) {
             this.outer = outer;
+            this.seat = seat;
             this.wire = wire;
             this.link = link;
         }
@@ -192,25 +214,40 @@ final class InnerWorld {
     /** 入ってよい人: 1 人遊びの持ち主か、命令を使える人。 */
     private static boolean allowed(ServerPlayer p) { return p.server.isSingleplayerOwner(p.getGameProfile()) || p.hasPermissions(2); }
 
-    static void ask(ServerPlayer outer, boolean enter) {
+    private static void refuse(ServerPlayer outer, String why) { PacketDistributor.sendToPlayer(outer, new Tunnel.Shut(why)); }
+
+    /**
+     * 中の世界へ入る・出る。
+     *
+     * @param at 遊ぶモニターの左下のブロック（画面で遊ぶなら null）。クライアントの申告なので、信じるのは「どれか」だけ
+     */
+    static void ask(ServerPlayer outer, boolean enter, @Nullable BlockPos at) {
         if (outer.connection instanceof GuestLink) return; // 中の中へは入れない
         Guest g = open == null ? null : open.guests.get(outer.getUUID());
         if (!enter) {
             if (g != null) open.leave(g, null);
             return;
         }
-        if (g != null) return;
-        if (!allowed(outer)) {
-            PacketDistributor.sendToPlayer(outer, new Tunnel.Shut(REFUSED));
+        if (g != null) {
+            if (at != null && (g.seat == null || !g.seat.face.master().equals(at))) refuse(outer, ELSEWHERE);
+            return;
+        }
+        Monitor monitor = at == null ? null : Monitor.at(outer.level(), at);
+        Seat seat = monitor == null ? null : new Seat(outer.level().dimension(), monitor.face());
+        String why = !allowed(outer) ? REFUSED : at == null ? null : seat == null ? BROKEN : seat.lost(outer, REACH);
+        if (why == null && seat != null && open != null && open.guests.values().stream().anyMatch(o -> seat.equals(o.seat))) why = TAKEN;
+        if (why != null) {
+            refuse(outer, why);
             return;
         }
         try {
             if (open == null) open = new InnerWorld(outer.server);
-            open.inside(() -> open.enter(outer));
+            open.inside(() -> open.enter(outer, seat));
             open.flush(open.guests.get(outer.getUUID()));
+            if (monitor != null) monitor.player(outer.getGameProfile().getName());
         } catch (IOException | RuntimeException e) {
             LOG.error("{} を中の世界に入れられない", outer.getScoreboardName(), e);
-            PacketDistributor.sendToPlayer(outer, new Tunnel.Shut("中の世界を開けません: " + e.getMessage()));
+            refuse(outer, "中の世界を開けません: " + e.getMessage());
         }
     }
 
@@ -218,7 +255,7 @@ final class InnerWorld {
      * {@code PlayerList#placeNewPlayer} と同じ順で参加させる。あちらは、外のフォルダーから読み、外のオーバーワールドへ出し、外の全員へ知らせるので使えない。
      * 参加の催し（{@code PlayerLoggedInEvent}・{@code OnDatapackSyncEvent}）は送らない。
      */
-    private void enter(ServerPlayer outer) {
+    private void enter(ServerPlayer outer, @Nullable Seat seat) {
         long t0 = System.nanoTime();
         GameProfile name = Tunnel.inner(outer.getGameProfile());
         var type = outer.connection.getConnectionType();
@@ -233,7 +270,7 @@ final class InnerWorld {
         Wire wire = new Wire(PacketFlow.SERVERBOUND, Tunnel.DOWN, server.registryAccess(), type, outer.connection.getConnection());
         Guest[] me = new Guest[1];
         GuestLink link = new GuestLink(server, wire, p, new CommonListenerCookie(name, 0, outer.clientInformation(), false, type), why -> leave(me[0], why));
-        me[0] = new Guest(outer.getUUID(), wire, link);
+        me[0] = new Guest(outer.getUUID(), seat, wire, link);
         GameRules rules = level.getGameRules();
         var data = level.getLevelData();
         link.send(new ClientboundLoginPacket(p.getId(), data.isHardcore(), server.levelKeys(), list.getMaxPlayers(), list.getViewDistance(), list.getSimulationDistance(),
@@ -273,8 +310,11 @@ final class InnerWorld {
         });
         ServerParts.forget(list, p.getUUID());
         g.wire.disconnect(Component.empty());
+        var at = g.seat == null ? null : server.getLevel(g.seat.level);
+        Monitor monitor = at == null ? null : Monitor.at(at, g.seat.face.master());
+        if (monitor != null) monitor.player(null);
         ServerPlayer outer = list.getPlayer(g.outer);
-        if (outer != null && why != null) PacketDistributor.sendToPlayer(outer, new Tunnel.Shut(why));
+        if (outer != null && why != null) refuse(outer, why);
         LOG.info("{} が中の世界から出た: {}", p.getScoreboardName(), why == null ? "自分で" : why);
     }
 
@@ -304,7 +344,8 @@ final class InnerWorld {
     private void tick() {
         for (Guest g : List.copyOf(guests.values())) {
             ServerPlayer outer = list.getPlayer(g.outer);
-            if (outer == null || !allowed(outer)) leave(g, REFUSED); // 入った後に権限を取り上げられた人
+            String why = outer == null || !allowed(outer) ? REFUSED : g.seat == null ? null : g.seat.lost(outer, STAY); // 入った後に権限を取り上げられた人と、モニターから離れた人
+            if (why != null) leave(g, why);
         }
         if (guests.isEmpty()) {
             closing();
@@ -392,6 +433,13 @@ final class InnerWorld {
     static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
         Guest g = open == null ? null : open.guests.get(e.getEntity().getUUID());
         if (g != null) open.leave(g, null);
+    }
+
+    /** モニターで遊んでいる人は、外の体を守れない。傷ついたら出す。 */
+    @SubscribeEvent
+    static void onHurt(LivingDamageEvent.Post e) {
+        Guest g = open == null ? null : open.guests.get(e.getEntity().getUUID());
+        if (g != null && g.seat != null) open.leave(g, HURT);
     }
 
     @SubscribeEvent

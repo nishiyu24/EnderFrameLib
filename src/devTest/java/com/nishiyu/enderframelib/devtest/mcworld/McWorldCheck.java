@@ -49,9 +49,9 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 実機の確認（{@code -Dmcworld.check=shots+live+hand+perf+models+inner}。gradlew runMcworldClient）: 試す世界を作り、本物の画面と写しの画面を同じ視点で
+ * 実機の確認（{@code -Dmcworld.check=shots+live+hand+perf+models+inner+monitor}。gradlew runMcworldClient）: 試す世界を作り、本物の画面と写しの画面を同じ視点で
  * 撮り（shots）、変化への追い付き・歩く速さ・後片付けを見て（live）、命令とキーで開け閉めし（hand）、時間を測り（perf）、模型の欠けを数え（models）、
- * 中の世界で遊んで（inner。{@link InnerCheck}）、ゲームを閉じる。結果は起動先の {@code mcworld/} に置く。台本は自分のスレッドで進み、Minecraft に触る所だけを
+ * 中の世界で遊んで（inner。{@link InnerCheck}）、モニターで遊んで（monitor。{@link MonitorCheck}）、ゲームを閉じる。結果は起動先の {@code mcworld/} に置く。台本は自分のスレッドで進み、Minecraft に触る所だけを
  * Minecraft のスレッドへ渡す。
  */
 @EventBusSubscriber(modid = McWorld.OWNER, value = Dist.CLIENT)
@@ -71,7 +71,13 @@ final class McWorldCheck {
     /** 今測っている段（無ければ null）と、前のフレームまでの時間。 */
     @Nullable
     static volatile Times measuring;
-    private static long lastUi, lastHost, lastFrame;
+    /** 描き直しと数える時間（ns）。変わっていない頁も「描くか」を確かめるので、0 より大きいだけでは見分けられない（確かめるだけなら数 µs）。 */
+    private static final long PAINTED = 150_000;
+    /** 1 つ前のフレームの、こちらの仕事・フレームの長さ（ns）・頁を描き直したか。 */
+    private record Frame(long host, long frame, boolean painted) { }
+    @Nullable
+    private static Frame before;
+    private static long lastUi, lastHost, lastFrame, lastPaint;
 
     private McWorldCheck() {}
 
@@ -89,11 +95,15 @@ final class McWorldCheck {
         if (ASKED.isEmpty()) return;
         FRAMES.incrementAndGet();
         Times t = measuring;
-        long now = System.nanoTime(), ui = McWorldScreen.uiNanos(), host = MC.screen instanceof McWorldScreen s ? s.hostNanos() : 0;
-        if (t != null && lastFrame != 0 && host >= lastHost) t.add(ui - lastUi, host - lastHost, now - lastFrame);
+        long now = System.nanoTime(), ui = McWorldScreen.uiNanos(), paint = McWorldScreen.paintNanos();
+        long host = MC.screen instanceof McWorldScreen s ? s.hostNanos() : MonitorView.now() != null ? MonitorView.now().play.hostNanos() : 0;
+        // 前のフレームの UI の時間は、この後（フレームの初めの受け渡し）で足される。ほかの値は 1 つ取っておき、同じフレームの物どうしを組にする
+        if (t != null && before != null) t.add(ui - lastUi, before.host, before.frame, before.painted);
+        before = t != null && lastFrame != 0 && host >= lastHost ? new Frame(host - lastHost, now - lastFrame, paint - lastPaint > PAINTED) : null;
         lastFrame = t == null ? 0 : now;
         lastUi = ui;
         lastHost = host;
+        lastPaint = paint;
     }
 
     // ------------------------------------------------------------------ 台本の道具
@@ -156,6 +166,8 @@ final class McWorldCheck {
             if (ASKED.contains("hand")) hand();
             if (ASKED.contains("perf")) perf();
             if (ASKED.contains("inner")) InnerCheck.run();
+            if (ASKED.contains("monitor")) MonitorCheck.run();
+            if (ASKED.contains("duo")) MonitorCheck.duo(System.getProperty("mcworld.join", "127.0.0.1:25599"));
             if (ASKED.contains("remote")) InnerCheck.remote(System.getProperty("mcworld.join", "127.0.0.1:25599"));
             if (ASKED.contains("models")) {
                 leave();
@@ -483,7 +495,7 @@ final class McWorldCheck {
     }
 
     /** 本物のキーの受け口（GLFW の知らせと同じ所）へ、押して離す。 */
-    private static void press(int key) {
+    static void press(int key) {
         long window = MC.getWindow().getWindow();
         doing(() -> {
             MC.keyboardHandler.keyPress(window, key, 0, org.lwjgl.glfw.GLFW.GLFW_PRESS, 0);
@@ -559,15 +571,18 @@ final class McWorldCheck {
     /** 1 つの段の値（ns。Minecraft のスレッドが足す）。 */
     static final class Times {
         final String name;
-        private long[] ui = new long[1 << 15], host = new long[1 << 15], frame = new long[1 << 15];
+        private final long[] ui = new long[1 << 15], host = new long[1 << 15], frame = new long[1 << 15];
+        /** そのフレームに頁を描き直したか（世界に貼った面は、間のフレームでは前の絵を貼る）。 */
+        private final boolean[] drawn = new boolean[1 << 15];
         private int n;
 
         Times(String name) { this.name = name; }
 
-        void add(long uiNs, long hostNs, long frameNs) {
+        void add(long uiNs, long hostNs, long frameNs, boolean painted) {
             if (n == ui.length) return;
             ui[n] = uiNs;
             host[n] = hostNs;
+            drawn[n] = painted;
             frame[n++] = frameNs;
         }
 
@@ -577,11 +592,13 @@ final class McWorldCheck {
         String rows() {
             long[] both = new long[n];
             for (int i = 0; i < n; i++) both[i] = ui[i] + host[i];
-            return name + "（" + n + " フレーム）\n    UI と 3D   " + row(ui) + "\n    写しの仕事  " + row(host) + "\n    合わせて    " + row(both) + "\n    フレーム    " + row(frame) + "\n";
+            long[] some = java.util.stream.IntStream.range(0, n).filter(i -> drawn[i]).mapToLong(i -> ui[i]).toArray();
+            return name + "（" + n + " フレーム）\n    UI と 3D   " + row(ui) + (some.length == n ? "" : "\n    描き直しだけ " + row(some) + "（" + some.length + " フレーム）") + "\n    写しの仕事  " + row(host) + "\n    合わせて    " + row(both) + "\n    フレーム    " + row(frame) + "\n";
         }
 
         private String row(long[] v) {
-            long[] s = Arrays.copyOf(v, n);
+            long[] s = Arrays.copyOf(v, Math.min(v.length, n));
+            int n = s.length;
             Arrays.sort(s);
             return n == 0 ? "-" : String.format(Locale.ROOT, "p50 %7.3f  p95 %7.3f  p99 %7.3f  max %7.3f", s[n / 2] / 1e6, s[n * 95 / 100] / 1e6, s[n * 99 / 100] / 1e6, s[n - 1] / 1e6);
         }
@@ -657,7 +674,7 @@ final class McWorldCheck {
         });
     }
 
-    static void phase(@Nullable Times to, long ms, McWorldScreen screen, Body.Keys keys, float turn) {
+    static void phase(@Nullable Times to, long ms, Playing screen, Body.Keys keys, float turn) {
         doing(() -> screen.script(keys));
         measuring = to;
         long end = System.currentTimeMillis() + ms, t0 = System.nanoTime(), frame = FRAMES.get();

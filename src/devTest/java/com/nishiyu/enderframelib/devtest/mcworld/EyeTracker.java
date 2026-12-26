@@ -58,9 +58,9 @@ final class EyeTracker {
     /**
      * 今の見え方。{@link Body#draw} の中で呼ぶ。
      *
-     * @param part 映す窓が、Minecraft の画面のうちに占める割合
+     * @param part 映す窓が、頁 {@code sheet} のうちに占める割合
      */
-    Eye look(float partial, long tick, Part part) {
+    Eye look(float partial, long tick, Part part, Sheet sheet) {
         camera.setup(level, body.self(), false, false, partial);
         Vec3 at = camera.getPosition();
         FogType in = camera.getFluidInCamera();
@@ -91,7 +91,7 @@ final class EyeTracker {
 
         boolean hidden = foggy || in == FogType.LAVA || in == FogType.POWDER_SNOW;
         boolean inside = level.getBlockState(camera.getBlockPosition()).isSolidRender(level, camera.getBlockPosition());
-        return new Eye(at.x + shift.x, at.y + shift.y, at.z + shift.z, q, (float) angle, part.pixels(mc.getWindow().getHeight()), part.aspect(mc.getWindow().getWidth(), mc.getWindow().getHeight()), tick, table(), fog,
+        return new Eye(at.x + shift.x, at.y + shift.y, at.z + shift.z, q, (float) angle, part.pixels(sheet.height()), part.aspect(sheet.width(), sheet.height()), tick, table(), fog,
                 sky(at, partial, skyFog, hidden), inside, in == FogType.WATER);
     }
 

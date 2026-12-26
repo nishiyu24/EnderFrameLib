@@ -105,8 +105,11 @@ final class InnerSounds extends SoundManager {
 
     int asked() { return asked; }
 
+    /** 今鳴っている音（試し）。 */
+    List<SoundInstance> live() { return all.values().stream().filter(real::isActive).map(h -> (SoundInstance) h).toList(); }
+
     /** 今鳴っている音の、耳から見た場所（試し）。 */
-    List<Vec3> heard() { return all.values().stream().filter(real::isActive).map(h -> new Vec3(h.getX(), h.getY(), h.getZ())).toList(); }
+    List<Vec3> heard() { return live().stream().map(h -> new Vec3(h.getX(), h.getY(), h.getZ())).toList(); }
 
     /** 1 刻み: 鳴り終えた音を忘れる。 */
     void forget() {

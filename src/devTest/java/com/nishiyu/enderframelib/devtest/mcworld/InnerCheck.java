@@ -98,24 +98,32 @@ final class InnerCheck {
 
     // ------------------------------------------------------------------ 画面の側
 
+    /** 外の人を覚える（入る前に呼ぶ）。 */
+    static void begin() { doing(() -> outer = MC.player.getGameProfile()); }
+
     private static McWorldScreen open() {
+        begin();
         McWorldScreen s = on(() -> {
-            outer = MC.player.getGameProfile();
             McWorldScreen w = new McWorldScreen(true);
             if (!McWorldCheck.WINDOWED) w.full();
             w.script(Body.Keys.NONE);
             MC.setScreen(w);
             return w;
         });
+        ready(s);
+        return s;
+    }
+
+    /** 入れて、形が揃うまで待つ。 */
+    static void ready(Playing s) {
         until(() -> on(() -> s.view() != null || s.client() != null && s.client().why() != null), 120_000, "中の世界");
         String why = on(() -> s.client() == null ? "中の世界が無い" : s.client().why());
         if (why != null) throw new IllegalStateException(why);
         if (!on(() -> s.client().player().isDeadOrDying())) unhurt(s);
-        return s;
     }
 
     /** 形が揃うまで待つ。その間に、溺れたり襲われたりしない。 */
-    private static void unhurt(McWorldScreen s) {
+    private static void unhurt(Playing s) {
         boolean here = MC.getSingleplayerServer() != null; // 専用サーバーの側には触れない
         if (here) server(() -> { me().setInvulnerable(true); return null; });
         settle(s, 90_000, "中の世界の形");
@@ -123,7 +131,7 @@ final class InnerCheck {
     }
 
     /** 形が揃うまで待つ。5 秒ごとに、まだ揃わない物を出す。 */
-    static boolean settle(McWorldScreen s, long most, String what) {
+    static boolean settle(Playing s, long most, String what) {
         long end = System.currentTimeMillis() + most;
         while (System.currentTimeMillis() < end) {
             if (until(() -> on(() -> s.client().ready() && s.view() != null && s.view().settled()), Math.min(5_000, end - System.currentTimeMillis()), what)) return true;
@@ -138,9 +146,9 @@ final class InnerCheck {
         until(() -> server(() -> InnerWorld.level() == null), 60_000, "中の世界を閉じる");
     }
 
-    static void press(McWorldScreen s, KeyMapping key) { doing(() -> s.view().body.press(key.getKey())); }
+    static void press(Playing s, KeyMapping key) { doing(() -> s.view().body.press(key.getKey())); }
 
-    static void look(McWorldScreen s, BlockPos at, double dx, double dy, double dz) {
+    static void look(Playing s, BlockPos at, double dx, double dy, double dz) {
         doing(() -> {
             var p = s.client().player();
             var to = at.getCenter().add(dx, dy, dz).subtract(p.getEyePosition());
@@ -151,7 +159,7 @@ final class InnerCheck {
     }
 
     /** 持ち物の枠（手前の 9 つ）から選ぶ。 */
-    static void hold(McWorldScreen s, Item item) {
+    static void hold(Playing s, Item item) {
         int slot = on(() -> s.client().player().getInventory().findSlotMatchingItem(item.getDefaultInstance()));
         if (slot < 0 || slot > 8) throw new IllegalStateException(item + " が手前の枠に無い: " + slot);
         press(s, MC.options.keyHotbarSlots[slot]);
@@ -161,7 +169,7 @@ final class InnerCheck {
     private static int count(Inventory in, Item item) { return in.countItem(item); }
 
     /** クライアントとサーバーの中の世界で、ブロックが条件に合うまで待つ。 */
-    static boolean both(McWorldScreen s, BlockPos at, Predicate<BlockState> want) {
+    static boolean both(Playing s, BlockPos at, Predicate<BlockState> want) {
         return until(() -> server(() -> want.test(InnerWorld.level().getBlockState(at))) && on(() -> want.test(s.client().world().getBlockState(at))), 5_000, at.toShortString());
     }
 
@@ -209,7 +217,7 @@ final class InnerCheck {
     }
 
     /** 平らな台を作り、中のプレイヤーを置く。 */
-    static void stage(McWorldScreen s) {
+    static void stage(Playing s) {
         as("gamemode spectator @s"); // 台ができるまで落ちない
         as("tp @s 0.5 " + Y + " 0.5 0 0");
         until(() -> on(() -> s.client().player().blockPosition().distManhattan(new BlockPos(0, Y, 0)) < 12 && s.client().ready() && s.view().settled()), 60_000, "台の周りの塊");
@@ -381,7 +389,7 @@ final class InnerCheck {
 
     private static String text(double v) { return String.format(Locale.ROOT, "%.3f", v); }
 
-    private static double speed(McWorldScreen s, Body.Keys keys) {
+    static double speed(Playing s, Body.Keys keys) {
         as("tp @s 0.5 " + Y + " 0.5 0 0");
         sleep(300);
         doing(() -> s.script(keys));
@@ -494,7 +502,7 @@ final class InnerCheck {
         DeskCheck.button(s, 0);
         boolean back = until(() -> on(() -> s.client().player().getHealth() == 20 && s.client().screen() == null), 10_000, "復活");
         if (back) unhurt(s);
-        result(shown && back && on(() -> s.client().ready() && s.view().settled()), "死んだまま入り直しても、死亡の画面から復活して、周りが見える");
+        result(shown && back && settle(s, 20_000, "復活した所の形"), "死んだまま入り直しても、死亡の画面から復活して、周りが見える");
         return s;
     }
 
@@ -652,11 +660,15 @@ final class InnerCheck {
 
     // ------------------------------------------------------------------ 専用サーバー
 
-    /** 別に動かした専用サーバー（{@code gradlew runMcworldServer}）につなぎ、画面の側だけで歩く・掘る・拾う・置く・チェストを使う・話す・入り直す（{@code -Dmcworld.check=remote}）。 */
-    static void remote(String address) {
+    static void join(String address) {
         doing(() -> ConnectScreen.startConnecting(new TitleScreen(), MC, ServerAddress.parseString(address), new ServerData(address, address, ServerData.Type.OTHER), false, null));
         if (!until(() -> on(() -> MC.level != null && MC.player != null && MC.screen == null), 60_000, "専用サーバー")) throw new IllegalStateException("つながらない: " + on(() -> String.valueOf(MC.screen)));
         frames(20);
+    }
+
+    /** 別に動かした専用サーバー（{@code gradlew runMcworldServer}）につなぎ、画面の側だけで歩く・掘る・拾う・置く・チェストを使う・話す・入り直す（{@code -Dmcworld.check=remote}）。 */
+    static void remote(String address) {
+        join(address);
         long t0 = System.currentTimeMillis();
         McWorldScreen s = open();
         McWorld.LOG.info("[inner] 専用サーバー: 開いてから全ての形が出るまで {} ms、場所 {}、見える塊 {}", System.currentTimeMillis() - t0, on(() -> s.client().player().position()), on(() -> s.view().radius));
@@ -820,7 +832,7 @@ final class InnerCheck {
         }
     }
 
-    private static void delete(@Nullable Path folder) throws IOException {
+    static void delete(@Nullable Path folder) throws IOException {
         if (!Files.isDirectory(folder)) return;
         try (Stream<Path> all = Files.walk(folder)) {
             for (Path p : all.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(p);

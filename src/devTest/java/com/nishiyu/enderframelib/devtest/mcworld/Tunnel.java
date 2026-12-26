@@ -2,7 +2,9 @@ package com.nishiyu.enderframelib.devtest.mcworld;
 
 import com.mojang.authlib.GameProfile;
 import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -20,10 +22,14 @@ final class Tunnel {
     /** 荷の大きさの上限（Minecraft の上限 1 MiB・32 KiB の内側）。 */
     static final int DOWN = 900_000, UP = 30_000;
 
-    /** 中の世界へ入る・出る。 */
-    record Ask(boolean enter) implements CustomPacketPayload {
+    /**
+     * 中の世界へ入る・出る。
+     *
+     * @param at 遊ぶモニターの左下のブロック（画面で遊ぶなら空）。使ってよいかは、サーバーが自分の世界を見て決める
+     */
+    record Ask(boolean enter, Optional<BlockPos> at) implements CustomPacketPayload {
         static final Type<Ask> TYPE = named("ask");
-        static final StreamCodec<RegistryFriendlyByteBuf, Ask> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, Ask::enter, Ask::new);
+        static final StreamCodec<RegistryFriendlyByteBuf, Ask> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, Ask::enter, ByteBufCodecs.optional(BlockPos.STREAM_CODEC), Ask::at, Ask::new);
 
         @Override public Type<Ask> type() { return TYPE; }
     }
@@ -59,8 +65,8 @@ final class Tunnel {
     /** 見本を持たない相手ともつながる（無ければ、画面がそう言う）。処理は両側とも Minecraft のスレッド。 */
     @SubscribeEvent
     static void onRegister(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").optional()
-                .playToServer(Ask.TYPE, Ask.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer s) InnerWorld.ask(s, p.enter); })
+        event.registrar("2").optional()
+                .playToServer(Ask.TYPE, Ask.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer s) InnerWorld.ask(s, p.enter, p.at.orElse(null)); })
                 .playToServer(Up.TYPE, Up.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer s) InnerWorld.up(s, p.bytes); })
                 .playToClient(Down.TYPE, Down.CODEC, Tunnel::down)
                 .playToClient(Shut.TYPE, Shut.CODEC, Tunnel::shut);

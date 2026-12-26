@@ -123,6 +123,8 @@ neoForge {
             ideName = 'Client (mcworld)'
             // 同時に 2 つ動かすときは -PefDir=<別の名前> で分ける
             gameDirectory = layout.buildDirectory.dir(project.findProperty('efDir')?.toString() ?: 'mcworldRun')
+            // 専用サーバーに 2 人でつなぐときは -PefUser=<別の名前> で分ける（既定は Dev）
+            if (project.hasProperty('efUser')) programArguments.addAll '--username', project.property('efUser').toString()
             if (project.hasProperty('efJvm')) {
                 project.property('efJvm').toString().split(',').each { kv ->
                     def i = kv.indexOf('=')

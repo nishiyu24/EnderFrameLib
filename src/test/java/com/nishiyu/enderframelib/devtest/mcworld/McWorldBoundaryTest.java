@@ -1,13 +1,13 @@
 package com.nishiyu.enderframelib.devtest.mcworld;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -28,13 +28,16 @@ class McWorldBoundaryTest {
         }
     }
 
+    /** EnderFrameLib に触ってよい型と、そこから使ってよいパッケージ（画面・頁はクライアント、モニターのブロックは公開 API）。 */
+    private static final Map<String, String> TOUCHES = Map.of("McWorldScreen.java", MOD + "client.", "Monitor.java", MOD + "api.");
+
     @Test
-    void onlyTheScreenTouchesTheMod() throws IOException {
+    void onlyTheScreenAndTheMonitorTouchTheMod() throws IOException {
         List<String> wrong = new ArrayList<>();
         for (Path p : sources(ROOT)) {
             String text = Files.readString(p), name = p.getFileName().toString();
             Matcher m = IMPORT.matcher(text);
-            while (m.find()) if (ALLOWED.stream().noneMatch(m.group(1)::startsWith) && !m.group(1).startsWith(HERE + ".") && !(name.equals("McWorldScreen.java") && m.group(1).startsWith(MOD + "client."))) wrong.add(name + ": " + m.group(1));
+            while (m.find()) if (ALLOWED.stream().noneMatch(m.group(1)::startsWith) && !m.group(1).startsWith(HERE + ".") && !(TOUCHES.containsKey(name) && m.group(1).startsWith(TOUCHES.get(name)))) wrong.add(name + ": " + m.group(1));
             String rest = IMPORT.matcher(text).replaceAll("").replace(HERE, "");
             if (rest.contains(MOD) || rest.contains("io.github.bulixengine.core") || rest.contains("io.github.bulixengine.common")) wrong.add(name + ": 完全な名前での参照");
         }
@@ -52,12 +55,17 @@ class McWorldBoundaryTest {
         assertEquals(List.of(), wrong);
     }
 
-    /** Minecraft の絵・音・模型はリポジトリに入れない（実行時に、遊ぶ人の Minecraft から読む）。 */
+    /** Minecraft の絵・音・模型はリポジトリに入れない（実行時に、遊ぶ人の Minecraft から読む）。モニターのブロックの見た目は、Minecraft の模型の名前だけを書く。 */
     @Test
-    void theAssetsAreOnlyThePage() throws IOException {
+    void theAssetsAreOnlyPagesAndNames() throws IOException {
+        List<String> wrong = new ArrayList<>();
         try (Stream<Path> s = Files.walk(ASSETS)) {
-            List<String> files = s.filter(Files::isRegularFile).map(p -> ASSETS.relativize(p).toString().replace('\\', '/')).toList();
-            assertTrue(files.stream().allMatch(f -> f.endsWith(".html") || f.endsWith(".css")), files::toString);
+            for (Path p : s.filter(Files::isRegularFile).toList()) {
+                String name = ASSETS.relativize(p).toString().replace('\\', '/');
+                boolean named = name.equals("blockstates/monitor.json") || name.equals("models/item/monitor.json");
+                if (!name.endsWith(".html") && !name.endsWith(".css") && !(named && Files.size(p) < 200 && Files.readString(p).contains("\"minecraft:block/"))) wrong.add(name);
+            }
         }
+        assertEquals(List.of(), wrong);
     }
 }

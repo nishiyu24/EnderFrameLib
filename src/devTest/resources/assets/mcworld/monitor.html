@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>モニター</title>
+<!-- 誰も遊んでいない・ほかの人が遊んでいるモニターに出す頁。値（who・playing・idle）はサーバーが持つ -->
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: sans-serif; background: #101318; color: #e6e9ee; }
+  [hidden] { display: none !important; } /* data-if は hidden を付けるだけなので、下の display に負けないように */
+  .panel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; text-align: center; border: 4px solid #2a303a; }
+  .title { font-size: 30px; line-height: 1.3; }
+  .hint { font-size: 18px; line-height: 1.4; color: #aab3c0; }
+  /* 本人が別のモニターで遊んでいる間だけ、本人のクライアントが付ける */
+  .other { display: none; }
+  .elsewhere .other { display: flex; background: #101318; }
+</style>
+</head>
+<body>
+<div class="panel" data-if="idle"><div class="title">Minecraft</div><div class="hint">右クリックで遊ぶ</div></div>
+<div class="panel" data-if="playing"><div class="title">{{who}} が遊んでいます</div></div>
+<div class="panel other"><div class="title">別のモニターで遊んでいます</div></div>
+</body>
+</html>

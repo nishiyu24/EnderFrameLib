@@ -12,13 +12,14 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 1 枚の窓に映す写しの世界の全体: Minecraft のスレッドの側（{@link WorldCopy}・{@link Body}・{@link EyeTracker}）と論理の側（{@link WorldScene}）をつなぐ。
- * 画面の土台を知らない（要るのは、論理の側へ仕事を渡す口と {@link Scene3D} だけ）。{@link #close} で全て放す。
+ * 画面の土台を知らない（要るのは、頁（{@link Sheet}）と {@link Scene3D} だけ）。{@link #close} で全て放す。
  */
 final class WorldView implements AutoCloseable {
     /** 描画のスレッドで、写しと仕事作りに 1 フレームで使ってよい時間（ns）。 */
     private static final long BUDGET = 400_000;
 
     private final Minecraft mc = Minecraft.getInstance();
+    private final Sheet sheet;
     private final Executor logic;
     private final Workers workers;
     private final WorldCopy world;
@@ -42,13 +43,14 @@ final class WorldView implements AutoCloseable {
     private volatile WorldScene.Counts counts;
 
     /**
-     * @param logic    論理の側の列
+     * @param sheet    映す頁
      * @param viewport 映す {@code <viewport-3d>} の id
-     * @param part     その要素が、画面のうちに占める割合
+     * @param part     その要素が、頁のうちに占める割合
      * @param radius   見える塊の数（本物の「描画距離」）
      */
-    WorldView(Body body, Executor logic, java.util.function.Supplier<Scene3D> api, String viewport, Part part, int radius) {
-        this.logic = task -> logic.execute(() -> {
+    WorldView(Body body, Sheet sheet, java.util.function.Supplier<Scene3D> api, String viewport, Part part, int radius) {
+        this.sheet = sheet;
+        this.logic = task -> sheet.execute(() -> {
             try {
                 task.run();
             } catch (RuntimeException | Error e) {
@@ -67,7 +69,7 @@ final class WorldView implements AutoCloseable {
         workers = new Workers(mc.getBlockRenderer(), atlas, pool);
         tracker = new EyeTracker(body, radius);
         things = new Things(atlas);
-        body.draw(things, () -> eye = tracker.look(1, 0, part));
+        body.draw(things, () -> eye = tracker.look(1, 0, part, sheet));
         workers.eye(eye);
         LightBasis basis = new LightBasis(mc.options.gamma().get(), level.dimensionType().ambientLight());
         int minSection = level.getMinSection(), sections = level.getSectionsCount();
@@ -112,7 +114,7 @@ final class WorldView implements AutoCloseable {
         boolean free = scene != null && asked.compareAndSet(false, true);
         Things.Drawn[] drawn = {null};
         body.draw(things, () -> {
-            eye = tracker.look(partial, tick, this.part);
+            eye = tracker.look(partial, tick, this.part, sheet);
             if (free) drawn[0] = things.collect(body, eye, partial, radius);
         });
         if (body.gone()) return;
@@ -156,7 +158,7 @@ final class WorldView implements AutoCloseable {
 
     Eye eye() { return eye; }
 
-    /** 映す窓の、画面のうちの場所。 */
+    /** 映す窓の、頁のうちの場所。 */
     Part part() { return part; }
 
     @Override

@@ -35,6 +35,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 import net.neoforged.neoforge.network.registration.ChannelAttributes;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 中の世界のサーバーの側を、画面無しで確かめる。パケットは本物と同じく、外の接続の荷としてバイトで往復させる。中の世界はサーバーに 1 つなので、
@@ -46,7 +47,7 @@ public final class InnerWorldGameTest {
     private InnerWorldGameTest() {}
 
     /** 外のプレイヤーと、その人の画面の代わり。 */
-    private static final class Someone {
+    static final class Someone {
         final ServerPlayer outer;
         final EmbeddedChannel channel;
         final List<String> shut = new ArrayList<>();
@@ -70,9 +71,11 @@ public final class InnerWorldGameTest {
             outside.clear();
         }
 
-        void ask(boolean enter) {
+        void ask(boolean enter) { ask(enter, null); }
+
+        void ask(boolean enter, @Nullable BlockPos at) {
             if (enter) wire = new Wire(PacketFlow.CLIENTBOUND, Tunnel.UP, outer.server.registryAccess(), ConnectionType.OTHER, outer.connection.getConnection());
-            InnerWorld.ask(outer, enter);
+            InnerWorld.ask(outer, enter, at);
             read();
         }
 
@@ -145,7 +148,7 @@ public final class InnerWorldGameTest {
         helper.assertTrue(me != null && me.level() == InnerWorld.level() && me.level() != helper.getLevel(), "the guest is not in the inner world: " + a.shut);
         helper.assertTrue(a.last(ClientboundLoginPacket.class) != null && a.last(ClientboundLoginPacket.class).commonPlayerSpawnInfo().dimension() == InnerWorld.KEY, "no login packet");
         helper.assertFalse(server.getPlayerList().getPlayers().contains(me) || server.getPlayerList().getPlayer(me.getUUID()) != null, "the guest is on the server's player list");
-        InnerWorld.ask(me, true); // 中の中へは入れない
+        InnerWorld.ask(me, true, null); // 中の中へは入れない
         helper.assertTrue(InnerWorld.player(me.getUUID()) == null, "a guest entered from inside");
         b.ask(true);
         a.send(new ServerboundAcceptTeleportationPacket(a.last(ClientboundPlayerPositionPacket.class).getId()));

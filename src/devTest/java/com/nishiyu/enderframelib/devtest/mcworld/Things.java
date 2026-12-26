@@ -247,7 +247,7 @@ final class Things {
         for (LevelChunk chunk : near) {
             if (chunk.getLevel() != level) continue;
             for (BlockEntity b : chunk.getBlockEntities().values()) {
-                if (!ClientHooks.isBlockEntityRendererVisible(dispatcher, b, frustum)) continue;
+                if (Monitor.screen(b) || !ClientHooks.isBlockEntityRendererVisible(dispatcher, b, frustum)) continue;
                 BlockPos p = b.getBlockPos();
                 draw(b.getType(), pose -> {
                     pose.translate(p.getX() - at.x, p.getY() - at.y, p.getZ() - at.z);

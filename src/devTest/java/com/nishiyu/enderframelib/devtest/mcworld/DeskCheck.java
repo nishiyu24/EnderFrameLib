@@ -587,6 +587,7 @@ final class DeskCheck {
     private static void perf(McWorldScreen s) throws IOException {
         var t = PHASES.stream().map(McWorldCheck.Times::new).toList();
         InnerCheck.world(6000, false, net.minecraft.world.Difficulty.NORMAL);
+        falls(false); // 自然の地形を走るので、崖から落ちて死ぬと、後の画面が開かない
         String first = first(s);
         for (String i : ITEMS) as("item replace entity @s " + i);
         var from = server(() -> net.minecraft.world.phys.Vec3.atBottomCenterOf(InnerWorld.level().getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, InnerWorld.level().getSharedSpawnPos())));
@@ -649,6 +650,15 @@ final class DeskCheck {
         Files.writeString(Path.of("mcworld", "perf-desk.txt"), text);
         McWorld.LOG.info("[inner] 時間 {}", text);
         doing(() -> s.script(Body.Keys.NONE));
+        falls(true);
+    }
+
+    /** 中の世界で、落ちたときに傷つくか。 */
+    private static void falls(boolean hurt) {
+        server(() -> {
+            InnerWorld.level().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_FALL_DAMAGE).set(hurt, null);
+            return null;
+        });
     }
 
     /** 初めて出す品物 36 種（数も全て違う）の持ち物を開いた瞬間。1 フレームの一番長い時間を、36 種ずつ 3 回。 */

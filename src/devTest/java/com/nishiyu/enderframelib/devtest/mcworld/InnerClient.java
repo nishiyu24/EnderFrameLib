@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.function.Consumer;
 import net.minecraft.client.Camera;
@@ -19,6 +20,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.world.entity.Entity;
@@ -153,12 +155,16 @@ final class InnerClient implements Body, AutoCloseable {
         light = new LightTexture(mc.gameRenderer, mc);
     }
 
-    /** 中の世界へ入るよう頼む。入れたかは {@link #ready} と {@link #why} で見る。 */
-    static InnerClient enter() {
+    /**
+     * 中の世界へ入るよう頼む。入れたかは {@link #ready} と {@link #why} で見る。
+     *
+     * @param at 遊ぶモニターの左下のブロック（画面で遊ぶなら null）
+     */
+    static InnerClient enter(@Nullable BlockPos at) {
         if (now != null) now.close();
         DROPPED.clear();
         now = new InnerClient();
-        if (now.outer.hasChannel(Tunnel.Ask.TYPE)) now.outer.send(new Tunnel.Ask(true));
+        if (now.outer.hasChannel(Tunnel.Ask.TYPE)) now.outer.send(new Tunnel.Ask(true, Optional.ofNullable(at)));
         else now.why = "このサーバーには、中の世界の見本がありません";
         return now;
     }
@@ -187,6 +193,9 @@ final class InnerClient implements Body, AutoCloseable {
         if (outer.getConnection().isConnected()) wire.drain(b -> outer.send(new Tunnel.Up(b)));
         nanos += System.nanoTime() - t0;
     }
+
+    /** 今、中の世界の処理の間か（{@code Minecraft} の世界とプレイヤーが、中の物になっている）。 */
+    static boolean busy() { return inside; }
 
     /** {@link #inside} のうち、画面と HUD が動く処理。窓の大きさも中の窓の物にする。 */
     private void framed(Runnable task) { inside(() -> gui.framed(task)); }
@@ -371,7 +380,7 @@ final class InnerClient implements Body, AutoCloseable {
     @Override
     public void close() {
         if (closed) return;
-        if (outer.getConnection().isConnected() && outer.hasChannel(Tunnel.Ask.TYPE)) outer.send(new Tunnel.Ask(false));
+        if (outer.getConnection().isConnected() && outer.hasChannel(Tunnel.Ask.TYPE)) outer.send(new Tunnel.Ask(false, Optional.empty()));
         if (mine.level != null) inside(() -> NeoForge.EVENT_BUS.post(new LevelEvent.Unload(mc.level)));
         closed = true;
         sounds.hush();
