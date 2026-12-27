@@ -42,15 +42,17 @@ class ScreenSessionLifecycleTest {
         try (UiEventFixture fixture = new UiEventFixture(sessionId)) {
             fixture.load(BODY);
             EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
-            delegate.closeScreen(false);
-            assertNotNull(ClientWebManager.getSession(sessionId), "画面が読み込んでいない文書は残す");
+            ClientWebManager.getSession(sessionId).use().take(SessionUser.HUD);
+            delegate.closeScreen();
+            assertNotNull(ClientWebManager.getSession(sessionId), "HUD が使っている文書は残す");
+            ClientWebManager.getSession(sessionId).use().giveBack(SessionUser.HUD);
 
-            ClientWebManager.getSession(sessionId).sync().setServerManaged(true);
-            delegate.closeScreen(true);
+            ClientWebManager.getSession(sessionId).setKind(SessionKind.SERVER);
+            delegate.closeScreen();
             assertNotNull(ClientWebManager.getSession(sessionId), "サーバーが持つ文書は残す");
 
-            ClientWebManager.getSession(sessionId).sync().setServerManaged(false);
-            delegate.closeScreen(true);
+            ClientWebManager.getSession(sessionId).setKind(SessionKind.LOCAL);
+            delegate.closeScreen();
             assertNull(ClientWebManager.getSession(sessionId), "画面が読み込んだ文書は消す");
         }
     }
@@ -73,7 +75,7 @@ class ScreenSessionLifecycleTest {
             while (!logic.isEmpty()) logic.poll().run();
             EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, session.stateStore());
             ClientLogicThreads.useGame(game::add); // ビューを閉じる仕事は Minecraft のスレッドの次の番（論理の仕事が先に回る）
-            delegate.closeScreen(true);
+            delegate.closeScreen();
             assertNull(ClientWebManager.getSession(sessionId), "画面が読み込んだ文書は登録簿から外す");
             while (!logic.isEmpty()) logic.poll().run();
             assertNull(ClientWebManager.getSession(sessionId), "閉じた後に回る論理の仕事はセッションを作り直さない");
@@ -103,7 +105,7 @@ class ScreenSessionLifecycleTest {
             com.nishiyu.enderframelib.client.boot.EnderFrameClientInit.handleOpenUiPacket("mymod:busy_close", sessionId, new net.minecraft.nbt.CompoundTag());
             EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, ClientWebManager.getSession(sessionId).stateStore());
             delegate.bindScreen();
-            delegate.closeScreen(true);
+            delegate.closeScreen();
             assertNull(ClientWebManager.getSession(sessionId));
             while (!logic.isEmpty()) logic.poll().run();
             org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of(com.nishiyu.enderframelib.network.UiActionC2SPacket.CLOSE_ACTION),
@@ -126,7 +128,7 @@ class ScreenSessionLifecycleTest {
             com.nishiyu.enderframelib.client.boot.EnderFrameClientInit.handleOpenUiPacket("mymod:no_connection", sessionId, new net.minecraft.nbt.CompoundTag());
             EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, ClientWebManager.getSession(sessionId).stateStore());
             delegate.bindScreen();
-            org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> delegate.closeScreen(true));
+            org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> delegate.closeScreen());
             assertNull(ClientWebManager.getSession(sessionId));
         } finally {
             ClientScreenInteractionManager.setUiActionSender(null);

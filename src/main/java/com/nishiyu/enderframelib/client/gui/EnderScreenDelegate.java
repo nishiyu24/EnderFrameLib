@@ -11,6 +11,8 @@ import com.nishiyu.enderframelib.client.ReactiveStateStore;
 import com.nishiyu.enderframelib.client.ScreenHold;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionInput;
+import com.nishiyu.enderframelib.client.SessionKind;
+import com.nishiyu.enderframelib.client.SessionUser;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLInputElement;
@@ -72,15 +74,16 @@ public class EnderScreenDelegate {
             if (!this.sessionId.equals(sid)) return false;
             return router.dispatch(actionName, elementId, eventName, value);
         };
-        session().input().setLocalEventCallback(this.eventCallback);
+        ClientWebManager.getOrCreateSession(sessionId).input().setLocalEventCallback(this.eventCallback);
     }
 
     String sessionId() { return sessionId; }
 
     ReactiveStateStore state() { return state; }
 
-    private SessionContext session() {
-        return ClientWebManager.getOrCreateSession(sessionId);
+    /** 画面のセッション。閉じていれば null（開くのは {@link #bindScreen} だけ。触っただけで空のセッションを作らない。EF8-1）。 */
+    private @Nullable SessionContext session() {
+        return ClientWebManager.getSession(sessionId);
     }
 
     /**
@@ -89,7 +92,7 @@ public class EnderScreenDelegate {
      */
     private void onLogic(java.util.function.Consumer<SessionContext> task) {
         SessionContext s = session();
-        s.onLogic(() -> task.accept(s));
+        if (s != null) s.onLogic(() -> task.accept(s));
     }
 
     /** 画面の受け皿を覚え、セッションの入力へ渡す（null の受け皿は前のものを保つ）。 */
@@ -97,12 +100,14 @@ public class EnderScreenDelegate {
         if (changed != null) inputChanged = ScreenThreads.toGame(changed);
         if (submitted != null) inputSubmitted = ScreenThreads.toGame(submitted);
         if (action != null) actions = ScreenThreads.toGame(action);
+        SessionContext session = session();
+        if (session == null) return;
         BiConsumer<String, String> notify = inputChanged;
         BiConsumer<String, String> withState = (id, value) -> {
             if (state != null) state.notifyElementModelChanged(id, value);
             if (notify != null) notify.accept(id, value);
         };
-        session().input().setGui(new SessionInput.Gui(actions, withState, inputSubmitted, dropped));
+        session.input().setGui(new SessionInput.Gui(actions, withState, inputSubmitted, dropped));
     }
 
     public WebViewport viewport() { return viewport; }
@@ -110,13 +115,15 @@ public class EnderScreenDelegate {
 
     /** ポインターの移動（描く前の論理の側のホバー）。ホバーはエンジンが持ち、ここは何も返さない（互換のため空）。 */
     public String hoverAt(String sessionId, double webX, double webY) {
-        session().input().move(webX, webY);
+        SessionContext s = session();
+        if (s != null) s.input().move(webX, webY);
         return "";
     }
 
     /** OS から画面へ落としたファイル（{@code Screen#onFilesDrop}。位置は Web の座標）。 */
     public void dropFiles(double webX, double webY, java.util.List<java.nio.file.Path> paths) {
-        session().input().dropFiles(webX, webY, paths);
+        SessionContext s = session();
+        if (s != null) s.input().dropFiles(webX, webY, paths);
     }
 
     /** 今のマウスの位置（GUI の座標）を Web の座標にする（{@code onFilesDrop} は位置を持たない）。 */
@@ -150,6 +157,7 @@ public class EnderScreenDelegate {
     /** 点の下の要素を調べる（すぐ答えられなければ前に調べた結果を描く）。 */
     private WebDevTools.Inspection inspectAt(int webX, int webY) {
         SessionContext s = session();
+        if (s == null) return null;
         return s.answer(() -> inspection = WebDevTools.inspect(s, webX, webY), () -> inspection);
     }
 
@@ -282,15 +290,18 @@ public class EnderScreenDelegate {
                                       BiConsumer<String, String> onInputChanged, SessionInput.ActionCallback onWebAction) {
         bindGui(onInputChanged, null, onWebAction);
         suppressNextClick = false;
-        return session().input().press(webX, webY, button);
+        SessionContext s = session();
+        return s != null && s.input().press(webX, webY, button);
     }
 
     /** ドラッグ（押したままの移動）。押下を捕捉している・要素の上なら使った。 */
     public boolean handleMouseDragged(double webX, double webY, double dragX, double dragY, float guiScaleFactor, BiConsumer<String, String> onInputChanged) {
         bindGui(onInputChanged, null, null);
-        SessionInput in = session().input();
+        SessionContext s = session();
+        if (s == null) return false;
+        SessionInput in = s.input();
         in.move(webX, webY);
-        return session().view().input().pointerCapture().isPresent() || in.hitAt(webX, webY).isPresent();
+        return s.view().input().pointerCapture().isPresent() || in.hitAt(webX, webY).isPresent();
     }
 
     /** 次の解放でクリックを合成しない（画面が押下をドラッグとして扱ったとき）。 */
@@ -299,7 +310,9 @@ public class EnderScreenDelegate {
     }
 
     public void handleMouseReleased(double webX, double webY, int button) {
-        SessionInput in = session().input();
+        SessionContext s = session();
+        if (s == null) return;
+        SessionInput in = s.input();
         if (suppressNextClick) { // 押した要素の外で離したことにする（DOM の作法でクリックは出ない）
             suppressNextClick = false;
             in.release(-1e6, -1e6, button);
@@ -310,7 +323,8 @@ public class EnderScreenDelegate {
     }
 
     public boolean handleMouseScrolled(double webX, double webY, double scrollX, double scrollY) {
-        return session().input().wheel(webX, webY, scrollX, scrollY);
+        SessionContext s = session();
+        return s != null && s.input().wheel(webX, webY, scrollX, scrollY);
     }
 
     // ------------------------------------------------------------------
@@ -320,11 +334,13 @@ public class EnderScreenDelegate {
     public boolean handleCharTyped(char codePoint, int modifiers, BiConsumer<String, String> onInputChanged) {
         bindGui(onInputChanged, null, null);
         if (codePoint < 0x20 || codePoint == 0x7F) return false;
-        return session().input().text(String.valueOf(codePoint));
+        SessionContext s = session();
+        return s != null && s.input().text(String.valueOf(codePoint));
     }
 
     public boolean handleKeyReleased(int keyCode, int modifiers) {
-        return session().input().key(keyCode, 0, ScreenKeyboard.hostModifiers(modifiers), false, false);
+        SessionContext s = session();
+        return s != null && s.input().key(keyCode, 0, ScreenKeyboard.hostModifiers(modifiers), false, false);
     }
 
     /**
@@ -338,6 +354,7 @@ public class EnderScreenDelegate {
                                     SessionInput.ActionCallback onWebAction) {
         bindGui(onInputChanged, onInputSubmitted, onWebAction);
         SessionContext s = session();
+        if (s == null) return false;
         boolean editing = s.view().input().focus().map(io.github.bulixengine.host.FocusInfo::textEntry).orElse(false);
         if (editing && keyCode == GLFW.GLFW_KEY_ESCAPE) {
             unfocusWebInput();
@@ -373,9 +390,16 @@ public class EnderScreenDelegate {
      * 出し直したときも、作り直したセッションへここで結び直す。
      */
     public void bindScreen() {
-        SessionContext session = session();
+        SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
         session.input().setLocalEventCallback(eventCallback);
         session.screenHold(hold);
+        session.use().take(SessionUser.SCREEN);
+    }
+
+    /** サーバーの文書を映す画面なら、まだ届いていない文書を頼む（描く前に毎フレーム呼ぶ）。 */
+    void ensureSynced() {
+        SessionContext s = session();
+        if (s != null && s.kind() == SessionKind.SERVER) ClientScreenInteractionManager.ensureSynced(sessionId);
     }
 
     /**
@@ -391,27 +415,28 @@ public class EnderScreenDelegate {
     }
 
     /**
-     * 画面を閉じる（Esc・コンテナのメニューが閉じた・隠れたまま戻らない）: 入力の状態を片付け、サーバーの状態を見ていたら閉じたと送る。画面が
-     * 自分で読み込んだ文書（{@code localHtmlSession}）とテンプレートの文書は、セッションも消す（サーバーが持つ文書は残す）。別の画面が同じセッションを使っていれば
-     * 触らない。世界の面にも映していれば、セッションも閲覧もそのまま残す（サーバーの閲覧者は面と画面で 1 つ）。
+     * 画面を閉じる（Esc・コンテナのメニューが閉じた・隠れたまま戻らない）: 入力の状態を片付け、セッションを返す。HUD か世界の面にも映して
+     * いれば、セッションも閲覧もそのまま残す（サーバーの閲覧者は面と画面で 1 つ）。誰も使っていなければ閉じる: 手元の文書はすぐ、テンプレートは
+     * 閉じたとサーバーへ送ってすぐ、サーバーの文書は少し待ってから（{@link ClientWebManager#closeUnused}）。別の画面が同じセッションを使って
+     * いれば触らない。
      */
-    public void closeScreen(boolean localHtmlSession) {
+    public void closeScreen() {
         hold.release();
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session != null && session.screenHold() != null && session.screenHold() != hold) return;
         onClose();
         if (session == null) return;
         session.screenHold(null);
-        if (session.onSurface()) return;
-        boolean template = session.sync().isHeadlessState();
-        if (template) {
+        session.use().giveBack(SessionUser.SCREEN);
+        if (!session.use().unused() || session.kind() == SessionKind.SERVER) return;
+        if (session.kind() == SessionKind.TEMPLATE) {
             try {
                 ClientScreenInteractionManager.sendToServer(UiActionC2SPacket.close(sessionId));
             } catch (RuntimeException ignored) {
                 // 切断の途中で接続が無い。サーバーはログアウトで閲覧者を外すので、こちらの片付けだけを続ける
             }
         }
-        if (template || localHtmlSession && !session.sync().isServerManaged()) ClientWebManager.clearSession(sessionId);
+        ClientWebManager.clearSession(sessionId);
     }
 
     /** 画面の受け皿とフォーカスをセッションから外す。 */

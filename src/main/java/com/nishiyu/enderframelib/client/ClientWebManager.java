@@ -46,7 +46,7 @@ public class ClientWebManager {
      * ローカル HTML・サーバー同期のどちらでも使う画面の入口。既存のサーバー管理セッションがあれば
      * サイズだけ合わせて再利用し、そうでなければ HTML を読み込むかサーバー同期を待つ。
      */
-    public static boolean initOrBindSession(String sessionId, String rawHtml, ResourceLocation htmlResource, int width, int height, boolean forceReload) {
+    public static void initOrBindSession(String sessionId, String rawHtml, ResourceLocation htmlResource, int width, int height, boolean forceReload) {
         int targetW = width > 0 ? width : 854;
         int targetH = height > 0 ? height : 480;
         String html = rawHtml;
@@ -54,15 +54,15 @@ public class ClientWebManager {
             html = com.nishiyu.enderframelib.resource.McResourceText.read(htmlResource.toString());
         }
         boolean existed = getSession(sessionId) != null;
-        boolean local = html != null && !html.isEmpty();
         String text = html;
         SessionContext session = getOrCreateSession(sessionId);
-        // 結ぶのは論理のスレッド（M3f-9b）。すぐ答えられない（ワーカーが仕事中）なら「渡した HTML を読む」と答える。サーバー所有の文書へ
-        // 結び直したときだけ外れるが、画面はその答えでサーバーへ同期を頼まないだけで、閉じるときの片付けはサーバー所有かを見直す
-        Boolean bound = session.answer(() -> session.bind(text, targetW, targetH, forceReload, existed), () -> null);
-        if (bound != null) return bound;
-        session.post(() -> session.bind(text, targetW, targetH, forceReload, existed)); // 塞がっていれば列に入れて後で結ぶ
-        return local;
+        // 結ぶのは論理のスレッド（M3f-9b）。空いていればここで結び終え、塞がっていれば列に入れて後で結ぶ
+        Runnable bind = () -> session.bind(text, targetW, targetH, forceReload, existed);
+        boolean done = session.answer(() -> {
+            bind.run();
+            return true;
+        }, () -> false);
+        if (!done) session.post(bind);
     }
 
     /**
@@ -99,6 +99,19 @@ public class ClientWebManager {
     static void closeWorldSessions() {
         for (SessionContext session : sessions()) {
             if (!session.clientOwned()) clearSession(session.sessionId());
+        }
+    }
+
+    /**
+     * 誰も使わなくなったサーバーの文書を閉じ、もう見ていないとサーバーに知らせる（ゲームの tick ごと。EF2-3）。ほかの種類は、使う側が返した
+     * とき・サーバーが捨てさせたときに閉じる。閉じた文書をまた映すと、サーバーから取り直す。
+     */
+    static void closeUnused(double now) {
+        for (SessionContext session : SESSIONS.values()) {
+            if (session.clientOwned() || session.kind() != SessionKind.SERVER || !session.use().expired(now)) continue;
+            clearSession(session.sessionId());
+            ClientScreenInteractionManager.sendToServer(com.nishiyu.enderframelib.network.WebActionC2SPacket.stopViewing(
+                    session.sessionId(), session.sync().lastReceived()));
         }
     }
 

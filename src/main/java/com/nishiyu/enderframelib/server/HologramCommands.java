@@ -194,6 +194,11 @@ public final class HologramCommands {
         };
     }
 
+    /** {@code /ef hologram spawn} が、そのホログラムのために作るセッションの ID。 */
+    private static String ownSession(String hologramId) {
+        return "holo_" + hologramId.replaceAll("[^a-zA-Z0-9_\\-:.]", "_");
+    }
+
     public static int spawnHologramUi(
             CommandSourceStack source,
             String id,
@@ -206,19 +211,15 @@ public final class HologramCommands {
             int pxW,
             int pxH
     ) {
-        String html = EnderFrameCommands.resolveServerHtml(uiId);
-        if (html == null) {
-            source.sendFailure(Component.literal("Datapack UI not found: " + uiId));
-            return 0;
-        }
-        String sessionId = "holo_" + id.replaceAll("[^a-zA-Z0-9_\\-:.]", "_");
+        String sessionId = ownSession(id);
         if (!WebSessionManager.isValidSessionId(sessionId)) {
             source.sendFailure(Component.literal("Invalid hologram id: " + id));
             return 0;
         }
-        WebSession session = WebSessionManager.getOrCreateStandaloneSession(sessionId, pxW, pxH);
-        session.loadHtml(html);
-
+        if (EnderFrameCommands.loadSavedUi(source.getServer(), sessionId, uiId, pxW, pxH) == null) {
+            source.sendFailure(Component.literal("Datapack UI not found: " + uiId));
+            return 0;
+        }
         return registerAndBroadcastHologram(source, id, pos, sessionId, widthBlocks, heightBlocks, orientationStr, interactive);
     }
 
@@ -267,6 +268,8 @@ public final class HologramCommands {
                 interactive
         );
         registerAndBroadcast(level, holo);
+        SavedDisplays saved = SavedDisplays.of(level.getServer());
+        if (saved != null) saved.putHologram(holo); // 起動し直しても残る（EF2-8）
 
         source.sendSuccess(() -> Component.literal(
                 "Spawned hologram '" + id + "' at (" + String.format(Locale.ROOT, "%.1f, %.1f, %.1f", pos.x, pos.y, pos.z)
@@ -307,6 +310,12 @@ public final class HologramCommands {
     public static int removeHologramCmd(CommandSourceStack source, String id) {
         // 制御棒で出した画面はワールドに保存されているので、保存からも外させる（外さないと再起動で戻る）
         HologramRegistry.notifyCommandRemoved(id);
+        SavedDisplays saved = SavedDisplays.of(source.getServer());
+        if (saved != null) {
+            saved.removeHologram(id);
+            saved.removePage(ownSession(id));
+        }
+        WebSessionManager.removeStandaloneSession(ownSession(id));
         if (removeAndBroadcast(source.getServer(), id) == null) {
             source.sendFailure(Component.literal("Hologram not found: " + id));
             return 0;
@@ -317,6 +326,12 @@ public final class HologramCommands {
 
     public static int clearHologramsCmd(CommandSourceStack source) {
         HologramRegistry.notifyCommandCleared();
+        SavedDisplays saved = SavedDisplays.of(source.getServer());
+        if (saved != null) saved.removeAllHolograms();
+        for (String id : HologramRegistry.ids()) {
+            if (saved != null) saved.removePage(ownSession(id));
+            WebSessionManager.removeStandaloneSession(ownSession(id));
+        }
         int count = HologramRegistry.clear();
         CompoundTag payload = new CompoundTag();
         MinecraftServer server = source.getServer();

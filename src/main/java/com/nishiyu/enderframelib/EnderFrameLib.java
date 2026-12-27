@@ -15,6 +15,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.level.ChunkWatchEvent;
@@ -60,6 +61,7 @@ public class EnderFrameLib {
         NeoForge.EVENT_BUS.addListener(this::onChunkSent);
         NeoForge.EVENT_BUS.addListener(this::onChunkUnwatched);
         // 統合サーバーでワールドを読み直すと static 状態が丸ごと残っていた（I-6）
+        NeoForge.EVENT_BUS.addListener(this::onServerStarted);
         NeoForge.EVENT_BUS.addListener(this::onServerStopping);
         NeoForge.EVENT_BUS.addListener(this::onServerStopped);
 
@@ -115,6 +117,10 @@ public class EnderFrameLib {
 
     private void onServerTick(ServerTickEvent.Post event) {
         EnderFrameServerState.onServerTick();
+    }
+
+    private void onServerStarted(ServerStartedEvent event) {
+        EnderFrameServerState.onServerStarted(event.getServer());
     }
 
     private void onServerStopping(ServerStoppingEvent event) {

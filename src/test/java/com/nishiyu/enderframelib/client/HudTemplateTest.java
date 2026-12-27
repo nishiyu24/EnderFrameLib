@@ -26,7 +26,7 @@ class HudTemplateTest {
 
     private static SessionContext open() throws Exception {
         String html = Files.readString(Path.of("src/main/resources/data/enderframelib/enderframe_ui/hud_test.html"));
-        assertTrue(ClientWebManager.initOrBindSession(SESSION, html, null, 1280, 720, false));
+        ClientWebManager.initOrBindSession(SESSION, html, null, 1280, 720, false);
         SessionContext s = ClientWebManager.getSession(SESSION);
         SessionTesting.step(s, 1_000);
         return s;
@@ -72,7 +72,7 @@ class HudTemplateTest {
     @Test
     void theFirstFrameCarriesTheEnvironmentBeforeTheDocumentArrives() throws Exception {
         String html = Files.readString(Path.of("src/main/resources/data/enderframelib/enderframe_ui/hud_test.html"));
-        assertTrue(ClientWebManager.initOrBindSession(SESSION, html, null, 1280, 720, false));
+        ClientWebManager.initOrBindSession(SESSION, html, null, 1280, 720, false);
         SessionContext s = ClientWebManager.getSession(SESSION);
         // ゲームの毎フレームの合図（ClientWebManager#processRenderQueue）と同じく、最初のフレームからテンプレート変数の値を渡す。時刻はゲームの時刻で、実時間より遥かに小さい
         for (long t = 5_000; t <= 5_500; t += 50) {

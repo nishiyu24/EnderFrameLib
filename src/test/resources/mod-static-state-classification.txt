@@ -56,12 +56,11 @@ client/media/YtDlpResolver.java#CACHE | PURE_MEMO | 動画の URL → 実体の 
 client/media/YtDlpResolver.java#THREADS | PROCESS_RESOURCE | 外部のプログラムを待つスレッドの名前の通し番号
 client/renderer/HologramRenderer.java#HOLOGRAMS | CLIENT_STATE | クライアントのホログラムの登録簿
 client/renderer/HologramRenderer.java#registered | HOST_CONFIG | イベントの受け手を 1 度だけ登録した
+client/renderer/HudList.java#SHOWN | CLIENT_STATE | 出している HUD の一覧（クライアントの画面は 1 つ。EF2-9）
 client/renderer/MinecraftHostSurface.java#DENSITY | PROCESS_RESOURCE | ワールドの面の細かさ（同じセッション・同じ大きさの面の単位。描画スレッドだけ）
 client/renderer/MinecraftHostSurface.java#FAILED | DIAGNOSTIC | 描けなかったことを記録済みのセッション（ログを埋めない）
 client/renderer/MinecraftHostSurface.java#SURFACES | PROCESS_RESOURCE | セッションと細かさごとの描き先（ビューの描画の側か ViewOutput。描画スレッドだけ。M6f-7C）
 client/renderer/MinecraftHostSurface.java#anisotropy | PURE_MEMO | GL の異方性フィルタの上限を 1 度引く
-client/renderer/WebHudRenderer.java#activeHudSessionResolver | HOST_CONFIG | 差し込み口（今の HUD のセッション）
-client/renderer/WebHudRenderer.java#customActiveHudSessionId | HOST_CONFIG | 設定（API が選んだ HUD のセッション）
 client/renderer/WebHudRenderer.java#latestTargetData | CLIENT_STATE | 照準の先のデータ（クライアントの照準は 1 つ）
 client/renderer/WebHudRenderer.java#packetSender | HOST_CONFIG | パケットを送る口（テストが差し替える）
 client/renderer/WebHudRenderer.java#serverSyncedTrackerData | CLIENT_STATE | サーバーから届いた追跡表示のデータ

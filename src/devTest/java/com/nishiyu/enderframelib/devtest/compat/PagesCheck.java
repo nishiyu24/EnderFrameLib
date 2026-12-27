@@ -1,0 +1,193 @@
+package com.nishiyu.enderframelib.devtest.compat;
+
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.average;
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.command;
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.doing;
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.frames;
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.key;
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.near;
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.on;
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.pixel;
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.say;
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.shot;
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.sleep;
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import com.nishiyu.enderframelib.api.ClientSession;
+import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
+import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.client.ClientFrameClock;
+import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.HiddenScreens;
+import com.nishiyu.enderframelib.client.SessionUse;
+import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
+import com.nishiyu.enderframelib.server.WebSession;
+import com.nishiyu.enderframelib.server.WebSessionManager;
+import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import org.lwjgl.glfw.GLFW;
+
+/** 頁の寿命の実機の確認（{@code -Dcompat.check=pages}）: HUD の重なりと持ち主・閉じるときの固まり・見終わった頁の片付けと復帰・起動し直し。 */
+final class PagesCheck {
+    private static final Minecraft MC = Minecraft.getInstance();
+    private static final int[] RED = {192, 0, 0}, GREEN = {0, 192, 0}, BLUE = {0, 0, 192};
+    private static final String SWATCHES = "enderframelib:devtest_swatches";
+
+    private PagesCheck() {}
+
+    static void run() {
+        huds();
+        templates();
+        busy();
+        world();
+    }
+
+    private static void server(Consumer<ServerPlayer> task) {
+        MinecraftServer server = MC.getSingleplayerServer();
+        server.submit(() -> task.accept(server.getPlayerList().getPlayers().getFirst())).join();
+    }
+
+    private static int viewers(String sessionId) {
+        int[] n = new int[1];
+        server(p -> {
+            WebSession s = WebSessionManager.findStandaloneSession(sessionId);
+            n[0] = s == null ? -1 : s.viewerCount();
+        });
+        return n[0];
+    }
+
+    private static boolean open(String sessionId) {
+        return on(() -> ClientWebManager.getSession(sessionId) != null);
+    }
+
+    // ------------------------------------------------------------------ HUD（EF2-9）
+
+    /** 720 px の高さの HUD は、1280×720 の窓では画素と 1 対 1。 */
+    private static Ui.Html box(String id, int[] c, int x, int size) {
+        return Ui.html("<body style='margin:0;background:transparent'><div style='position:absolute;left:%dpx;top:100px;width:%dpx;height:%dpx;background:rgb(%d,%d,%d)'></div></body>"
+                .formatted(x, size, size, c[0], c[1], c[2])).session(id);
+    }
+
+    private static void hud(String what, int x, int y, int[] want, boolean shown) {
+        doing(() -> {
+            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+                int[] got = average(img, x * img.getWidth() / 1280, y * img.getHeight() / 720);
+                say(near(got, want, 6) == shown, "HUD %s: 画面 %d,%d,%d", what, got[0], got[1], got[2]);
+            }
+        });
+    }
+
+    private static void huds() {
+        server(p -> {
+            EnderFrameAPI.get().hud(p, box("pages:red", RED, 100, 200));
+            EnderFrameAPI.get().hud(p, box("pages:green", GREEN, 200, 200));
+        });
+        until(() -> open("pages:green"), 5000);
+        ClientSession own = on(() -> EnderFrameClientAPI.get().hud(box("pages:blue", BLUE, 350, 200)));
+        frames(30);
+        sleep(500);
+        shot("huds");
+        hud("赤だけの所", 150, 200, RED, true);
+        hud("後から出した緑が、赤に重なる", 250, 200, GREEN, true);
+        hud("クライアントの MOD の青が、緑に重なる", 375, 200, BLUE, true);
+        server(p -> EnderFrameAPI.get().clearHud(p, "pages:red"));
+        frames(30);
+        hud("赤だけを消した", 150, 200, RED, false);
+        hud("緑は残る", 250, 200, GREEN, true);
+        command("ef hud clear @a");
+        frames(30);
+        hud("サーバーの HUD を全部消した", 250, 200, GREEN, false);
+        hud("クライアントの MOD の青は残る", 500, 200, BLUE, true);
+        doing(own::close);
+        sleep(1500);
+        hud("閉じた青", 500, 200, BLUE, false);
+        say(!open("pages:blue"), "閉じた HUD は復活しない");
+        say(until(() -> viewers("pages:red") == 0 && viewers("pages:green") == 0, 15_000), "消した HUD の閲覧者が残らない（赤 %d 人・緑 %d 人）",
+                viewers("pages:red"), viewers("pages:green"));
+    }
+
+    // ------------------------------------------------------------------ テンプレートの画面（EF2-15）と、忙しい頁（EF1-14）
+
+    private static void templates() {
+        doing(() -> ClientTemplateManager.registerTemplate("pages:panel", "<p>{{n}}</p>"));
+        int good = 0;
+        for (int i = 0; i < 20; i++) {
+            server(p -> EnderFrameAPI.get().open(p, Ui.template("pages:panel").instance("pages:panel")));
+            if (!until(() -> MC.screen != null && open("pages:panel"), 5000)) break;
+            frames(3);
+            doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+            if (until(() -> MC.screen == null && !open("pages:panel"), 3000)) good++;
+        }
+        int[] left = new int[1];
+        server(p -> left[0] = EnderFrameAPI.get().stateOf("pages:panel", "pages:panel").viewers().size());
+        say(good == 20 && left[0] == 0, "テンプレートの画面を 20 回開け閉めしても、セッションも見ている人も残らない（%d 回・%d 人）", good, left[0]);
+    }
+
+    private static void busy() {
+        ClientSession page = on(() -> EnderFrameClientAPI.get().open(Ui.html("<p>busy</p>").session("pages:busy")));
+        until(() -> MC.screen != null, 5000);
+        frames(30);
+        page.post(() -> sleep(3000)); // MOD の重い処理が、頁の論理のスレッドで動いている
+        sleep(200);
+        CompatCheck.longestGap.set(0);
+        doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+        doing(page::close);
+        sleep(3500);
+        long ms = CompatCheck.longestGap.get() / 1_000_000;
+        say(MC.screen == null && !open("pages:busy") && ms < 500, "3 秒かかる仕事が動いている頁を閉じても、ゲームが止まらない（最も長いフレーム %d ms）", ms);
+    }
+
+    // ------------------------------------------------------------------ 世界の画面（EF2-3・EF2-8）
+
+    private static void swatches(String when) {
+        doing(() -> MC.options.hideGui = true); // チャットの背景が画面に重なる
+        frames(60);
+        sleep(1500);
+        doing(() -> {
+            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+                int[] wall = pixel(img, 0.5, -59.5, 8), hologram = pixel(img, 3.5, -58.75, 8);
+                say(near(wall, RED, 6), "%s、置いた画面が映る（%d,%d,%d）", when, wall[0], wall[1], wall[2]);
+                say(near(hologram, RED, 6), "%s、ホログラムが映る（%d,%d,%d）", when, hologram[0], hologram[1], hologram[2]);
+            }
+        });
+        doing(() -> MC.options.hideGui = false);
+    }
+
+    private static void world() {
+        command("ef screen place 1 -60 8 north 3 2 " + SWATCHES + " 96 64 pages_wall",
+                "ef hologram spawn pages_holo 3.5 -58.5 8.0 " + SWATCHES + " 1.5 1 north");
+        swatches("出した直後");
+        say(viewers("pages_wall") == 1 && viewers("holo_pages_holo") == 1, "見ている間は、閲覧者が 1 人");
+
+        command("tp @a 0.5 -60 0.5 180 0");
+        frames(30);
+        doing(() -> { // 見えなくなって 2 分と 10 秒が過ぎたことにする（実際に待たない）
+            HiddenScreens later = new HiddenScreens();
+            double now = ClientFrameClock.now() + SessionUse.SURFACE_IDLE_MS + 1000;
+            later.tick(MC.screen, now);
+            later.tick(MC.screen, now + SessionUse.GRACE_MS + 1000);
+        });
+        say(until(() -> viewers("pages_wall") == 0 && viewers("holo_pages_holo") == 0, 5000) && !open("pages_wall"), "背を向けたまま時間が過ぎると、閲覧者が 0 人");
+        server(p -> WebSessionManager.evictIdleSessions(System.currentTimeMillis() + 11 * 60 * 1000L)); // さらに 10 分
+        command("tp @a 0.5 -60 0.5 0 0");
+        swatches("放置した後に振り向くと");
+        shot("back");
+
+        CompatCheck.reopen();
+        swatches("ワールドを開き直しても");
+        shot("reopened");
+        command("ef hologram remove pages_holo");
+        CompatCheck.reopen();
+        doing(() -> {
+            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+                int[] got = pixel(img, 3.5, -58.75, 8);
+                say(!near(got, RED, 24), "消したホログラムは、開き直しても戻らない（%d,%d,%d）", got[0], got[1], got[2]);
+            }
+        });
+    }
+}

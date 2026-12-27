@@ -12,7 +12,6 @@ import com.google.gson.JsonPrimitive;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.nishiyu.enderframelib.client.ClientLocalEnvProvider;
-import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.HudBindings;
 import com.nishiyu.enderframelib.client.HudTemplateConfig;
@@ -34,7 +33,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Monster;
@@ -55,17 +53,17 @@ import org.joml.Vector3f;
 import java.lang.reflect.Array;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
 
 public class WebHudRenderer {
 
     private static final float VIRTUAL_HEIGHT = 720.0f;
 
-    public static String customActiveHudSessionId = "";
-    public static Function<Minecraft, String> activeHudSessionResolver = WebHudRenderer::defaultResolveActiveHudSession;
     public static java.util.function.Consumer<SubscribeC2SPacket> packetSender = PacketDistributor::sendToServer;
 
-    private static final Map<UUID, TrackerCache> trackerCaches = new ConcurrentHashMap<>();
+    /** 追跡表示の板 1 枚（HUD ごと・エンティティごと）。 */
+    private record TrackerKey(String sessionId, UUID entity) {}
+
+    private static final Map<TrackerKey, TrackerCache> trackerCaches = new ConcurrentHashMap<>();
     private static final Map<Integer, JsonObject> serverSyncedTrackerData = new ConcurrentHashMap<>();
     private static JsonObject latestTargetData = null;
 
@@ -79,19 +77,6 @@ public class WebHudRenderer {
             EnderFrameLib.LOGGER.error("Failed to register WebHudRenderer render listeners; "
                     + "HUD templates and entity trackers will not be drawn", t);
         }
-    }
-
-    public static String defaultResolveActiveHudSession(Minecraft mc) {
-        if (mc.player == null || mc.options.hideGui) return null;
-        if (customActiveHudSessionId != null && !customActiveHudSessionId.isEmpty()) {
-            return customActiveHudSessionId;
-        }
-        ItemStack headItem = mc.player.getItemBySlot(EquipmentSlot.HEAD);
-        if (headItem.isEmpty()) return null;
-        String sessionId = ClientScreenInteractionManager.getSessionIdFromItem(headItem);
-        if (sessionId == null || sessionId.isEmpty()) return null;
-        if (!ClientScreenInteractionManager.isItemInRange(mc, headItem)) return null;
-        return sessionId;
     }
 
     /** サーバーへの購読を次の描画で送り直す（{@link HudBindings#requestSubscriptionSync}）。 */
@@ -108,17 +93,17 @@ public class WebHudRenderer {
         trackerCaches.clear();
         serverSyncedTrackerData.clear();
         latestTargetData = null;
-        String hud = customActiveHudSessionId;
-        if (hud != null && !hud.isEmpty() && ClientWebManager.getSession(hud) == null) customActiveHudSessionId = "";
+        HudList.leaveWorld();
     }
 
-    /** 追跡表示を結んだセッションが残っていなければ、追跡表示の記憶を捨てる（購読を送り直すときに見る）。 */
-    private static void dropTrackerCachesIfUnused() {
-        for (SessionContext session : ClientWebManager.sessions()) {
-            if (session.trackerEntry() != null) return;
-        }
-        trackerCaches.values().forEach(TrackerCache::close);
-        trackerCaches.clear();
+    /** 追跡表示を結んでいないセッションの板を捨てる（購読を送り直すときに見る）。 */
+    private static void dropUnusedTrackerCaches() {
+        trackerCaches.entrySet().removeIf(e -> {
+            SessionContext session = ClientWebManager.getSession(e.getKey().sessionId());
+            if (session != null && session.trackerEntry() != null) return false;
+            e.getValue().close();
+            return true;
+        });
     }
 
     private static void executeSubscriptionSync() {
@@ -158,15 +143,17 @@ public class WebHudRenderer {
      */
     public static void onFrameStart(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre event) {
         if (HudBindings.takeSubscriptionSync()) {
-            dropTrackerCachesIfUnused();
+            dropUnusedTrackerCaches();
             executeSubscriptionSync();
         }
         Minecraft mc = Minecraft.getInstance();
-        String screenKey = activeHudSessionResolver != null ? activeHudSessionResolver.apply(mc) : null;
-        if (screenKey == null || screenKey.isEmpty()) return;
-        ClientScreenInteractionManager.ensureSynced(screenKey);
-        SessionContext session = ClientWebManager.getSession(screenKey);
-        if (session == null) return;
+        for (String id : HudList.visible(mc)) {
+            SessionContext session = HudList.open(id);
+            if (session != null) startFrame(mc, session);
+        }
+    }
+
+    private static void startFrame(Minecraft mc, SessionContext session) {
         int screenWidth = mc.getWindow().getGuiScaledWidth();
         int screenHeight = mc.getWindow().getGuiScaledHeight();
         int virtualHeight = (int) VIRTUAL_HEIGHT;
@@ -188,9 +175,7 @@ public class WebHudRenderer {
     /** HUD の描画の側（M4-6b）: ビューの不変のフレームの値を描くだけ。 */
     public static void onRenderGui(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        String screenKey = activeHudSessionResolver != null ? activeHudSessionResolver.apply(mc) : null;
-        if (screenKey == null || screenKey.isEmpty()) return;
-        renderHudElements(event.getGuiGraphics().pose(), mc, screenKey);
+        for (String id : HudList.visible(mc)) renderHudElements(event.getGuiGraphics().pose(), mc, id);
     }
 
     private static void renderHudElements(PoseStack poseStack, Minecraft mc, String screenKey) {
@@ -217,13 +202,10 @@ public class WebHudRenderer {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
 
         Minecraft mc = Minecraft.getInstance();
-        String screenKey = activeHudSessionResolver != null ? activeHudSessionResolver.apply(mc) : null;
-        if (screenKey == null || screenKey.isEmpty()) return;
-
-        SessionContext session = ClientWebManager.getSession(screenKey);
-        TrackerEntry entry = session != null ? session.trackerEntry() : null;
-        if (entry != null) {
-            renderTrackersInWorld(event.getPoseStack(), mc, screenKey, entry);
+        for (String id : HudList.visible(mc)) {
+            SessionContext session = ClientWebManager.getSession(id);
+            TrackerEntry entry = session != null ? session.trackerEntry() : null;
+            if (entry != null) renderTrackersInWorld(event.getPoseStack(), mc, id, entry);
         }
     }
 
@@ -248,7 +230,7 @@ public class WebHudRenderer {
 
         if (trackerCaches.size() > activeUuids.size() + 10) {
             trackerCaches.entrySet().removeIf(e -> {
-                if (activeUuids.contains(e.getKey())) return false;
+                if (!e.getKey().sessionId().equals(screenKey) || activeUuids.contains(e.getKey().entity())) return false;
                 e.getValue().close(); // 板のビューは描画スレッドで閉じる
                 return true;
             });
@@ -339,18 +321,18 @@ public class WebHudRenderer {
     }
 
     private static boolean processAndRenderSingleTracker(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, Camera camera, Minecraft mc, LivingEntity le, String screenKey, TrackerEntry entry) {
-        UUID uuid = le.getUUID();
+        TrackerKey key = new TrackerKey(screenKey, le.getUUID());
         Map<String, String> dataMap = new HashMap<>();
         populateLivingEntityData(le, dataMap);
         populateSyncedTrackerData(le, dataMap, entry.config);
 
-        TrackerCache cache = trackerCaches.get(uuid);
+        TrackerCache cache = trackerCaches.get(key);
         if (cache == null || cache.isChanged(dataMap)) {
             TrackerCache fresh = new TrackerCache();
             fresh.data.putAll(dataMap);
             fresh.board = cache != null ? cache.board : com.nishiyu.enderframelib.client.TrackerBoard.open(screenKey); // 板のビューは使い回す
             cache = fresh;
-            trackerCaches.put(uuid, fresh);
+            trackerCaches.put(key, fresh);
             // 中身を写すのはセッションの論理のスレッド。テンプレート変数はここ（Minecraft のスレッド）で写して渡す（M3f-9b）
             SessionContext session = ClientWebManager.getSession(screenKey);
             if (session != null) fresh.board.update(session, entry, dataMap, ClientLocalEnvProvider.captureCurrentEnv());

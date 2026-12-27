@@ -81,24 +81,24 @@ public class SessionSyncStateTest {
     @DisplayName("サーバー所有かどうかを切り替えると、生きている文書の既定の所有者も切り替わる")
     void serverManagedFlagDrivesTheDefaultOwnershipOfTheLiveDocument() {
         session().loadLocalHtml("<html><body><p id=\"p\">x</p></body></html>", WIDTH, HEIGHT);
-        assertFalse(session().sync().isServerManaged());
+        assertNotEquals(SessionKind.SERVER, session().kind());
         assertEquals(Ownership.CLIENT, Ownership.of(node("p"), session().sync().defaultOwnership()));
 
-        session().sync().setServerManaged(true);
+        session().setKind(SessionKind.SERVER);
         assertEquals(Ownership.SERVER, Ownership.of(node("p"), session().sync().defaultOwnership()));
 
-        session().sync().setServerManaged(false);
+        session().setKind(SessionKind.LOCAL);
         assertEquals(Ownership.CLIENT, Ownership.of(node("p"), session().sync().defaultOwnership()));
     }
 
     @Test
     @DisplayName("テンプレートから作った文書はヘッドレスでクライアント所有（サーバー所有のセッションでも）")
     void templateDocumentIsHeadlessAndClientOwned() {
-        session().sync().setServerManaged(true);
+        session().setKind(SessionKind.SERVER);
         session().loadTemplate("<html><body><p id=\"p\">x</p></body></html>", WIDTH, HEIGHT);
         SessionTesting.step(session());
 
-        assertTrue(session().sync().isHeadlessState());
+        assertEquals(SessionKind.TEMPLATE, session().kind());
         assertEquals(Ownership.CLIENT, Ownership.of(node("p"), session().sync().defaultOwnership()));
     }
 

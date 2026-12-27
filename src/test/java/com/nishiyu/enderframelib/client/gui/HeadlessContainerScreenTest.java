@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client.gui;
 
+import com.nishiyu.enderframelib.client.SessionKind;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
@@ -210,8 +211,8 @@ public class HeadlessContainerScreenTest {
 
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session, "セッションが作成されていること");
-        assertTrue(session.sync().isHeadlessState(), "HeadlessState であること");
-        assertFalse(session.sync().isServerManaged(), "DOM はクライアントローカルであること");
+        assertEquals(SessionKind.TEMPLATE, session.kind(), "HeadlessState であること");
+        assertNotEquals(SessionKind.SERVER, session.kind(), "DOM はクライアントローカルであること");
 
         Document root = session.dom();
         assertNotNull(root, "DOM ツリーが展開されていること");

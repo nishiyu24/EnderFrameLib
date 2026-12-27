@@ -73,7 +73,7 @@ public class ClientActionRoutingTest {
 
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session);
-        assertTrue(session.sync().isHeadlessState());
+        assertEquals(SessionKind.TEMPLATE, session.kind());
 
         Element powerBtn = session.dom().getElementById("power-btn");
         assertNotNull(powerBtn);
@@ -178,7 +178,7 @@ public class ClientActionRoutingTest {
         SessionContext session = ClientWebManager.getOrCreateSession(legacySessionId);
         session.loadLocalHtml("<div>legacy</div>", 800, 600);
 
-        new EnderScreenDelegate(legacySessionId, session.stateStore()).closeScreen(true);
+        new EnderScreenDelegate(legacySessionId, session.stateStore()).closeScreen();
 
         assertNull(lastUiAction.get());
         ClientWebManager.clearSession(legacySessionId);
@@ -191,7 +191,7 @@ public class ClientActionRoutingTest {
         ClientWebManager.clearSession(legacySessionId);
 
         SessionContext session = ClientWebManager.getOrCreateSession(legacySessionId);
-        assertFalse(session.sync().isHeadlessState(), "通常のセッションは headlessState=false");
+        assertNotEquals(SessionKind.TEMPLATE, session.kind(), "通常のセッションは headlessState=false");
 
         String legacyHtml = "<div><button id='legacy-btn' onclick='server:do_something'>Legacy</button></div>";
         session.loadLocalHtml(legacyHtml, 800, 600);

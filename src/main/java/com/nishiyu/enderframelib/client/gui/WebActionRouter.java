@@ -50,7 +50,7 @@ public class WebActionRouter {
         tag.putString("Value", value != null ? String.valueOf(value) : "");
 
         SessionContext session = ClientWebManager.getSession(this.sessionId);
-        if (session != null && session.sync().isHeadlessState()) {
+        if (session != null && session.kind() == com.nishiyu.enderframelib.client.SessionKind.TEMPLATE) {
             String cleanAction = actionName != null && actionName.startsWith("server:")
                     ? actionName.substring(7)
                     : (actionName != null ? actionName : "");

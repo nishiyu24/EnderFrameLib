@@ -141,8 +141,7 @@ class ClientFrameBoundaryTest {
         try {
             String html = "<html><body><span id='hp' data-channel='m3f9b_stats' data-bind='hp'>0</span></body></html>";
             ClientWebManager.getOrCreateSession(SESSION).post(() -> {}); // 論理の側に回っていない仕事がある（塞がっている）
-            assertTrue(ClientWebManager.initOrBindSession(SESSION, html, null, 200, 100, false),
-                    "論理のスレッドがまだ答えられなければ、渡した HTML を読むと答える");
+            ClientWebManager.initOrBindSession(SESSION, html, null, 200, 100, false);
             SessionContext session = ClientWebManager.getSession(SESSION);
             assertNull(session.element("hp"), "結ぶのは論理のスレッド（まだ回っていない。ビューは空の文書を持つ）");
             while (!pending.isEmpty()) pending.poll().run();

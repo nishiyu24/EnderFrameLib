@@ -137,11 +137,6 @@ final class ItemCommands {
             int pxH,
             String customSessionId
     ) {
-        String html = EnderFrameCommands.resolveServerHtml(uiId);
-        if (html == null) {
-            source.sendFailure(Component.literal("Datapack UI not found: " + uiId));
-            return 0;
-        }
         String sessionId = (customSessionId == null || customSessionId.isEmpty())
                 ? ("item_" + uiId.getNamespace() + "_" + uiId.getPath().replace('/', '_'))
                 : customSessionId;
@@ -150,8 +145,10 @@ final class ItemCommands {
             return 0;
         }
 
-        WebSession session = WebSessionManager.getOrCreateStandaloneSession(sessionId, pxW, pxH);
-        session.loadHtml(html);
+        if (EnderFrameCommands.loadSavedUi(source.getServer(), sessionId, uiId, pxW, pxH) == null) {
+            source.sendFailure(Component.literal("Datapack UI not found: " + uiId));
+            return 0;
+        }
 
         Item item = BuiltInRegistries.ITEM.containsKey(EnderFrameCommands.SCREEN_ITEM_ID)
                 ? BuiltInRegistries.ITEM.get(EnderFrameCommands.SCREEN_ITEM_ID)
@@ -180,11 +177,6 @@ final class ItemCommands {
             int pxH,
             String customSessionId
     ) {
-        String html = EnderFrameCommands.resolveServerHtml(uiId);
-        if (html == null) {
-            source.sendFailure(Component.literal("Datapack UI not found: " + uiId));
-            return 0;
-        }
         String sessionId = (customSessionId == null || customSessionId.isEmpty())
                 ? ("item_" + uiId.getNamespace() + "_" + uiId.getPath().replace('/', '_'))
                 : customSessionId;
@@ -193,8 +185,10 @@ final class ItemCommands {
             return 0;
         }
 
-        WebSession session = WebSessionManager.getOrCreateStandaloneSession(sessionId, pxW, pxH);
-        session.loadHtml(html);
+        if (EnderFrameCommands.loadSavedUi(source.getServer(), sessionId, uiId, pxW, pxH) == null) {
+            source.sendFailure(Component.literal("Datapack UI not found: " + uiId));
+            return 0;
+        }
 
         int updated = bindSessionToHeldItems(source, targets, sessionId);
         if (updated > 0) {

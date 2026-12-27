@@ -8,6 +8,7 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.ReactiveStateStore; // ★これが必須です
 import com.nishiyu.enderframelib.client.ScreenHold;
 import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.SessionKind;
 import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
 import com.nishiyu.enderframelib.client.renderer.SurfaceStyle;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
@@ -51,7 +52,6 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     protected String hoveredId = "";
     private boolean inScaledSuperRender = false;
 
-    protected boolean isLocalHtmlSession = true;
     protected boolean devToolsEnabled = false;
     protected ResourceLocation htmlResourceLocation = null;
 
@@ -210,13 +210,11 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         updateViewportTransform();
 
         if (this.templateId != null && !this.templateId.isEmpty()) {
-            this.isLocalHtmlSession = true;
             SessionContext session = ClientWebManager.getOrCreateSession(this.sessionId);
             String templateId = this.templateId;
             int w = this.virtualWidth, h = this.virtualHeight;
-            session.sync().setHeadlessState(true); // 閉じるときに、論理の側を待たずに見る（EF2-1）
+            session.setKind(SessionKind.TEMPLATE); // 閉じるときに、論理の側を待たずに見る（EF2-1）
             session.post(() -> { // 文書を組むのはセッションの論理のスレッド（M3f-9b）
-                session.sync().setServerManaged(false);
                 if (!forceReload && session.hasDocument()) return;
                 com.nishiyu.enderframelib.client.template.ClientTemplate template = ClientTemplateManager.getTemplate(templateId);
                 if (template != null) {
@@ -226,7 +224,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
                 }
             });
         } else {
-            this.isLocalHtmlSession = ClientWebManager.initOrBindSession(
+            ClientWebManager.initOrBindSession(
                     this.sessionId,
                     buildInitialHtml(),
                     this.htmlResourceLocation,
@@ -481,9 +479,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     public void render(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         this.state.syncToDom();
         ClientWebManager.processRenderQueue();
-        if (!isLocalHtmlSession) {
-            ClientScreenInteractionManager.ensureSynced(sessionId);
-        }
+        this.uiSupport.ensureSynced();
         updateViewportTransform();
         syncVanillaSlotsToDom();
         hoveredId = this.uiSupport.hoverAt(sessionId, toWebX(mouseX), toWebY(mouseY)); // 描く前の論理の側（M4-6b）
@@ -596,7 +592,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     @Override
     public void onClose() {
-        this.uiSupport.closeScreen(isLocalHtmlSession);
+        this.uiSupport.closeScreen();
         super.onClose();
     }
 
@@ -611,7 +607,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     @Override
     public void removed() {
         // サーバーがコンテナを閉じたとき（ブロックの破壊など）は onClose を通らずここに来る。メニューが開いたままなら閉じない
-        this.uiSupport.screenRemoved(this, this::comeback, () -> this.uiSupport.closeScreen(isLocalHtmlSession));
+        this.uiSupport.screenRemoved(this, this::comeback, this.uiSupport::closeScreen);
         this.state.clearBindings(); // 店はセッションのもので、画面より長く残る
         super.removed();
     }

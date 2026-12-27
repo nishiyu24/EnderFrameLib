@@ -47,6 +47,11 @@ public class ScreenReachGameTest {
         }
 
         @Override
+        protected void onScreenFormed(int width, int height) {
+            EnderFrameAPI.get().getOrCreateSession(getSessionId(), 100, 100).loadHtml(PAGE.formatted(diamonds));
+        }
+
+        @Override
         public void onWebServerAction(ServerPlayer player, String action, String value, CompoundTag payload) {
             if (action.equals("collect")) {
                 EnderFrameAPI.get().findSession(getSessionId()).loadHtml(PAGE.formatted(++diamonds));
@@ -67,6 +72,27 @@ public class ScreenReachGameTest {
         helper.assertTrue(panel.diamonds == 1, "the action did not reach the block entity");
         helper.assertTrue("1".equals(session.getDocument().getElementById("count").getTextContent()), "the page was not updated");
 
+        finish(helper, panel, player);
+    }
+
+    /** 誰も見ないまま時間が過ぎても、サーバーを起動し直しても、近づけばブロックの作った頁が出る（EF2-8）。 */
+    @GameTest(template = "empty_floor", batch = "screen_left_alone", timeoutTicks = 100)
+    public static void aScreenLeftAloneStillShowsItsPage(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        Panel panel = screen(helper.getLevel(), pos, 1);
+        String id = panel.getSessionId();
+        ServerPlayer player = playerAt(helper, Vec3.atCenterOf(pos).add(0, 0, 3));
+        WebSessionManager.evictIdleSessions(System.currentTimeMillis() + 11 * 60 * 1000L);
+        WebSessionManager.handleSyncRequest(player, id);
+        helper.assertTrue(WebSessionManager.findStandaloneSession(id) != null, "the page of a placed screen was thrown away");
+
+        panel.diamonds = 7;
+        WebSessionManager.removeStandaloneSession(id); // 起動し直した後と同じ
+        EnderFrameServerState.onChunkSent(player, helper.getLevel().getChunkAt(pos));
+        WebSessionManager.handleSyncRequest(player, id);
+        WebSession session = WebSessionManager.findStandaloneSession(id);
+        helper.assertTrue(session != null && session.hasViewers(), "the page did not come back with the chunk");
+        helper.assertTrue("7".equals(session.getDocument().getElementById("count").getTextContent()), "the page is out of date");
         finish(helper, panel, player);
     }
 

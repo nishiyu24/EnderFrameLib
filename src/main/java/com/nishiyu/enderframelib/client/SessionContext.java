@@ -117,7 +117,7 @@ public final class SessionContext {
     }
 
     /** 利用者の MOD がクライアントの API で開いたか（ワールドを離れても残す）。 */
-    boolean clientOwned() {
+    public boolean clientOwned() {
         return clientOwned;
     }
 
@@ -132,15 +132,22 @@ public final class SessionContext {
         screenHold = hold;
     }
 
-    /** 世界の面にも映しているか（サーバーが面として開いた。面が無くなるとサーバーがセッションを捨てさせる）。 */
-    private volatile boolean onSurface;
+    /** 文書の種類。開く側（Minecraft のスレッド）か文書を入れる論理の側が書き、画面が閉じるときに待たずに読む。 */
+    private volatile SessionKind kind = SessionKind.LOCAL;
 
-    public boolean onSurface() {
-        return onSurface;
+    public SessionKind kind() {
+        return kind;
     }
 
-    public void markOnSurface() {
-        onSurface = true;
+    public void setKind(SessionKind kind) {
+        this.kind = kind;
+    }
+
+    private final SessionUse use = new SessionUse();
+
+    /** このセッションを使っている側の記録。 */
+    public SessionUse use() {
+        return use;
     }
 
     /** 動画の音を鳴らす場所を写す（描き手が描くたびに。描画のスレッド）。 */
@@ -376,36 +383,36 @@ public final class SessionContext {
     }
 
     /**
-     * 画面をこのセッションに結ぶ（論理の側。{@link ClientWebManager#initOrBindSession}）: サーバー所有の文書があれば大きさだけ合わせて
-     * 使い、なければ {@code html} を読むかサーバーの同期を待つ。{@code html} を読んだら {@code true}。
+     * 画面をこのセッションに結ぶ（論理の側。{@link ClientWebManager#initOrBindSession}）: サーバーの文書があれば大きさだけ合わせて使う。
+     * なければ {@code html} を読む。{@code html} も無ければ、手元の文書やテンプレートはそのまま使い、何も無ければサーバーの同期を待つ。
      */
-    boolean bind(String html, int w, int h, boolean forceReload, boolean existed) {
+    void bind(String html, int w, int h, boolean forceReload, boolean existed) {
         if (existed) sync.markExplicitSize();
-        if (!forceReload && existed && html != null && html.equals(localHtml) && !sync.isServerManaged()) {
+        if (!forceReload && existed && html != null && html.equals(localHtml)) {
             // 同じ頁をもう読んでいる（クライアント API の open の後に画面の init が結ぶ）: 読み直すと Java でつないだリスナーと DOM の状態が消える
             requestResize(w, h);
             view.requestFrame();
-            return true;
+            return;
         }
-        if (!forceReload && existed && sync.isServerManaged() && hasDocument()) {
+        if (!forceReload && existed && kind == SessionKind.SERVER && hasDocument()) {
             requestResize(w, h);
             view.requestFrame();
-            return false;
+            return;
         }
         if (html != null && !html.isEmpty()) {
             loadLocalHtml(html, w, h);
-            return true;
+            return;
         }
-        if (sync.isHeadlessState()) { // テンプレートの画面。文書は開いたパケットが入れる（サーバーの文書を待つ種類に変えない。EF2-15）
+        // テンプレートの文書は開いたパケットが、手元の文書は読み込んだ側が入れる（サーバーの文書を待つ種類に変えない。EF2-15）
+        if (kind == SessionKind.TEMPLATE || kind == SessionKind.LOCAL && hasDocument()) {
             requestResize(w, h);
             view.requestFrame();
-            return false;
+            return;
         }
         sync.markExplicitSize();
-        sync.setServerManaged(true);
+        kind = SessionKind.SERVER;
         requestSyncIfEmpty();
         if (hasDocument()) requestResize(w, h);
-        return false;
     }
 
     /**
@@ -563,6 +570,7 @@ public final class SessionContext {
 
     /** ローカルの HTML を文書にする（論理の側。画面の大きさはクライアントが決める）。 */
     public void loadLocalHtml(String html, int width, int height) {
+        kind = SessionKind.LOCAL;
         sync.markExplicitSize();
         requestResize(width, height);
         markDocumentLoaded();
@@ -576,12 +584,11 @@ public final class SessionContext {
      */
     public void loadTemplate(String html, int width, int height) {
         if (html == null) return;
-        sync.setHeadlessState(true);
+        kind = SessionKind.TEMPLATE;
         if (width > 0 && height > 0) requestResize(width, height);
         markDocumentLoaded();
         localHtml = null;
         view.load(html);
-        sync.useClientOwnership(); // テンプレートの文書はクライアントが正
     }
 
     /**

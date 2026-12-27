@@ -29,8 +29,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class WebSceneContext {
 
+    /** 開いているセッションの場面（無ければ作る）。セッションが閉じていれば、どこにも描かれない場面を返す。 */
     public static WebSceneContext getOrCreate(String sessionId, String sceneId) {
-        SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        if (session == null) return new WebSceneContext();
         return session.scenes().computeIfAbsent(stripSceneSuffix(sceneId), k -> new WebSceneContext());
     }
 

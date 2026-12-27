@@ -18,6 +18,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -43,13 +44,15 @@ public class InvisibleInputScreen extends Screen {
         this.swallowNextMouseEvent = swallowNextMouseEvent;
     }
 
-    private SessionContext session() {
-        return ClientWebManager.getOrCreateSession(sessionId);
+    /** 編集している頁。閉じていれば null（作り直さない。EF8-1）。 */
+    private @Nullable SessionContext session() {
+        return ClientWebManager.getSession(sessionId);
     }
 
     /** ビューのフォーカスが文字の欄か。 */
     private boolean editing() {
-        return session().view().input().focus().map(FocusInfo::textEntry).orElse(false);
+        SessionContext s = session();
+        return s != null && s.view().input().focus().map(FocusInfo::textEntry).orElse(false);
     }
 
     @Override
@@ -60,6 +63,10 @@ public class InvisibleInputScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
+        if (session() == null) { // 編集している間に頁が閉じた
+            this.onClose();
+            return;
+        }
         // 世界内のUIを操作している場合、プレイヤーが画面から離れすぎたら自動で閉じる
         if (this.minecraft != null && this.minecraft.player != null && this.minecraft.level != null) {
             if (distanceSqrToScreen() > MAX_INTERACTION_DIST_SQR) {
@@ -147,7 +154,8 @@ public class InvisibleInputScreen extends Screen {
             this.onClose();
             return true;
         }
-        session().input().key(keyCode, scanCode, ScreenKeyboard.hostModifiers(modifiers), true, false);
+        SessionContext s = session();
+        if (s != null) s.input().key(keyCode, scanCode, ScreenKeyboard.hostModifiers(modifiers), true, false);
         if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) && !multiline()) this.onClose();
         return true; // 文字の入力の画面なので画面のショートカットへ流さない
     }
@@ -155,19 +163,21 @@ public class InvisibleInputScreen extends Screen {
     /** 編集中の欄が textarea か（Enter で閉じない）。すぐ答えられなければ閉じない側。 */
     private boolean multiline() {
         SessionContext s = session();
-        return s.answer(() -> s.dom().getActiveElement() instanceof HTMLTextAreaElement, () -> true);
+        return s != null && s.answer(() -> s.dom().getActiveElement() instanceof HTMLTextAreaElement, () -> true);
     }
 
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        session().input().key(keyCode, scanCode, ScreenKeyboard.hostModifiers(modifiers), false, false);
+        SessionContext s = session();
+        if (s != null) s.input().key(keyCode, scanCode, ScreenKeyboard.hostModifiers(modifiers), false, false);
         return true;
     }
 
     @Override
     public boolean charTyped(char codePoint, int modifiers) {
         if (codePoint < 0x20 || codePoint == 0x7F) return super.charTyped(codePoint, modifiers);
-        session().input().text(String.valueOf(codePoint));
+        SessionContext s = session();
+        if (s != null) s.input().text(String.valueOf(codePoint));
         return true;
     }
 
@@ -175,7 +185,7 @@ public class InvisibleInputScreen extends Screen {
     @Override
     public void onClose() {
         SessionContext s = session();
-        s.onLogic(() -> {
+        if (s != null) s.onLogic(() -> {
             Element active = s.dom().getActiveElement();
             if (active != null) active.blur();
         });

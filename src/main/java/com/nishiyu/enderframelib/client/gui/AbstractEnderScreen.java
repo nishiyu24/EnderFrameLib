@@ -41,7 +41,6 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
     protected float offsetX = 0.0f;
     protected float offsetY = 0.0f;
     protected String hoveredId = "";
-    private boolean isLocalHtmlSession = false;
 
     protected boolean devToolsEnabled = false;
     protected ResourceLocation htmlResourceLocation = null;
@@ -199,7 +198,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
         registerWebActions();
         updateViewportTransform();
 
-        this.isLocalHtmlSession = ClientWebManager.initOrBindSession(
+        ClientWebManager.initOrBindSession(
                 this.sessionId,
                 buildInitialHtml(),
                 this.htmlResourceLocation,
@@ -285,9 +284,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
     private void updateFrame(int mouseX, int mouseY) {
         this.state.syncToDom();
         ClientWebManager.processRenderQueue(); // 写した状態をこのフレームの絵に入れる
-        if (!isLocalHtmlSession) {
-            ClientScreenInteractionManager.ensureSynced(sessionId);
-        }
+        this.uiSupport.ensureSynced();
         updateViewportTransform();
         hoveredId = this.uiSupport.hoverAt(sessionId, toWebX(mouseX), toWebY(mouseY));
     }
@@ -390,7 +387,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
 
     /** 頁を閉じる（画面の切り替えはしない）。 */
     final void closeWebUI() {
-        this.uiSupport.closeScreen(isLocalHtmlSession);
+        this.uiSupport.closeScreen();
     }
 
     /** 表示から外れただけでは頁を閉じない（別の画面から戻ることがある。戻らなければ少し後に閉じる。{@code HiddenScreens}）。 */

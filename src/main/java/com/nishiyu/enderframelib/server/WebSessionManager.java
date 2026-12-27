@@ -124,7 +124,7 @@ public class WebSessionManager {
 
     public static void removeStandaloneSession(String sessionId) {
         WebSession session = STANDALONE_SESSIONS.remove(sessionId);
-        if (session != null) session.clear();
+        if (session != null) session.close();
     }
 
     static Set<String> standaloneSessionIds() {
@@ -132,7 +132,7 @@ public class WebSessionManager {
     }
 
     static void clearStandaloneSessions() {
-        STANDALONE_SESSIONS.values().forEach(WebSession::clear);
+        STANDALONE_SESSIONS.values().forEach(WebSession::close);
         STANDALONE_SESSIONS.clear();
     }
 
@@ -175,18 +175,16 @@ public class WebSessionManager {
         if (STANDALONE_SESSIONS.size() < MAX_STANDALONE_SESSIONS) return;
         long now = System.currentTimeMillis();
         // まず期限切れを落とし、それでも空かなければ最も古いものを落とす
-        STANDALONE_SESSIONS.entrySet().removeIf(e -> {
-            WebSession s = e.getValue();
-            return !s.hasViewers() && (now - s.lastAccessMillis()) > SESSION_IDLE_TIMEOUT_MS;
-        });
+        evictIdleSessions(now);
         while (STANDALONE_SESSIONS.size() >= MAX_STANDALONE_SESSIONS) {
             String oldest = STANDALONE_SESSIONS.entrySet().stream()
-                    .filter(e -> !e.getValue().hasViewers())
-                    .min(Comparator.comparingLong(e -> e.getValue().lastAccessMillis()))
+                    .filter(e -> !e.getValue().hasViewers() && !e.getValue().isPinned())
+                    .min(Comparator.<Map.Entry<String, WebSession>, Boolean>comparing(e -> PlacedScreens.isPlaced(e.getKey()))
+                            .thenComparingLong(e -> e.getValue().lastAccessMillis())) // 置いた画面の頁は最後に
                     .map(Map.Entry::getKey)
                     .orElse(null);
             if (oldest == null) {
-                EnderFrameLib.LOGGER.warn("スタンドアロンセッションが上限 {} に達し、全てに閲覧者が居るため追い出せません。",
+                EnderFrameLib.LOGGER.warn("スタンドアロンセッションが上限 {} に達し、全てに閲覧者が居るか固定されているため追い出せません。",
                         MAX_STANDALONE_SESSIONS);
                 return;
             }
@@ -195,13 +193,16 @@ public class WebSessionManager {
         }
     }
 
-    /** アイドルなセッションの定期掃除（サーバー tick から呼ばれる）。 */
-    static void evictIdleSessions() {
-        long now = System.currentTimeMillis();
-        STANDALONE_SESSIONS.entrySet().removeIf(e -> {
-            WebSession s = e.getValue();
-            if (s.hasViewers()) return false;
-            return (now - s.lastAccessMillis()) > SESSION_IDLE_TIMEOUT_MS;
+    /**
+     * 見る人も更新も無いまま時間が過ぎたセッションの定期掃除（サーバー tick から呼ばれる）。元から読み直せるものは文書だけを手放し、
+     * 次に見る人が来たら読み直す（EF2-8）。
+     */
+    public static void evictIdleSessions(long now) {
+        STANDALONE_SESSIONS.values().removeIf(s -> {
+            if (s.hasViewers() || s.isPinned() || now - s.lastAccessMillis() <= SESSION_IDLE_TIMEOUT_MS || s.sleep()) return false;
+            if (PlacedScreens.isPlaced(s.getSessionId())) return false; // 置いた画面に戻ってきた人へ、読み直せない頁を空で見せない
+            s.close();
+            return true;
         });
     }
 
@@ -246,6 +247,23 @@ public class WebSessionManager {
         }
     }
 
+    /**
+     * クライアントが、このセッションの頁を閉じたと知らせた（{@code sync} は最後に受け取った木の番号）。本人専用の頁は、もう誰も見ないので
+     * 捨てる。提供元には聞かない（聞くと、ID を送るだけで作らせられる）。
+     */
+    static void stopViewing(ServerPlayer player, String sessionId, long sync) {
+        WebSession session = findStandaloneSession(sessionId);
+        if (session != null && session.leave(player, sync) && player.getUUID().equals(session.getOwner())) removeStandaloneSession(sessionId);
+    }
+
+    /** {@code player} の画面を閉じさせ、持っている頁を捨てさせる（{@link WebSession#hideFrom}）。 */
+    static void closeFor(ServerPlayer player, String sessionId) {
+        CompoundTag empty = new CompoundTag();
+        empty.putBoolean("IsEmpty", true);
+        ServerPacketSender.send(player, new WebSyncS2CPacket(sessionId, "close_screen", new CompoundTag()));
+        ServerPacketSender.send(player, new WebSyncS2CPacket(sessionId, "dom_sync", empty));
+    }
+
     public static void removePlayerAll(ServerPlayer player) {
         if (player == null) return;
         UUID uuid = player.getUUID();
@@ -253,7 +271,7 @@ public class WebSessionManager {
         STANDALONE_SESSIONS.values().removeIf(session -> {
             session.removeViewer(player);
             if (uuid.equals(session.getOwner())) {
-                session.clear();
+                session.close();
                 return true;
             }
             return false;
@@ -285,7 +303,8 @@ public class WebSessionManager {
             return pos != null && ScreenReach.within(player, player.level(), pos, range);
         }
         WebSession session = findStandaloneSession(sessionId);
-        if (session == null || session.isInvited(player) || !PlacedScreens.isPlaced(sessionId)) return true;
+        // 片付けた・起動し直した後のセッションは登録簿に無いが、見せれば読み直すので、場所の条件は同じ
+        if (session != null && session.isInvited(player) || !PlacedScreens.isPlaced(sessionId)) return true;
         return PlacedScreens.nearest(player, sessionId, range) != null;
     }
 
@@ -353,6 +372,7 @@ public class WebSessionManager {
         } else {
             tag.putBoolean("IsEmpty", true);
         }
+        tag.putLong("Sync", System.nanoTime()); // 閉じた知らせとの行き違いを見分ける番号（増えるだけ。WebSession#leave）
         return tag;
     }
 
@@ -385,14 +405,15 @@ public class WebSessionManager {
             return false;
         }
         WebSyncS2CPacket packet = new WebSyncS2CPacket(session.getSessionId(), action, tag);
-        for (ServerPlayer player : players) ServerPacketSender.send(player, packet);
+        for (ServerPlayer player : players) {
+            if (tag.contains("Sync")) session.sent(player, tag.getLong("Sync"));
+            ServerPacketSender.send(player, packet);
+        }
         return true;
     }
 
-    public static void broadcastMutations(String sessionId, java.util.List<com.nishiyu.enderframelib.network.DomMutationRecord> mutations) {
-        if (mutations == null || mutations.isEmpty()) return;
-        WebSession session = findSession(sessionId);
-        if (session == null) return;
+    /** {@code session} の閲覧者だけへ送る。以前は ID で引き直していたので、片付けた handle の差分が、作り直したセッションの閲覧者へ届いた（EF2-8）。 */
+    static void broadcastMutations(WebSession session, java.util.List<com.nishiyu.enderframelib.network.DomMutationRecord> mutations) {
         session.viewers().removeIf(ServerPlayer::hasDisconnected);
         if (!session.hasViewers()) return;
         ListTag list = new ListTag();
@@ -402,11 +423,6 @@ public class WebSessionManager {
         CompoundTag payload = new CompoundTag();
         payload.put("Mutations", list);
         deliver(session, session.viewers(), "dom_mutations", payload);
-    }
-
-    public static void broadcastMutation(String sessionId, com.nishiyu.enderframelib.network.DomMutationRecord mutation) {
-        if (mutation == null) return;
-        broadcastMutations(sessionId, java.util.List.of(mutation));
     }
 
     /**
@@ -440,7 +456,7 @@ public class WebSessionManager {
 
     /** {@link #canAccess} か {@link #canBeShown} を通ってから呼ぶ。 */
     private static boolean sync(ServerPlayer player, String sessionId, boolean invite) {
-        WebSession standalone = STANDALONE_SESSIONS.get(sessionId);
+        WebSession standalone = findOrRestore(player, sessionId);
         if (standalone != null) {
             if (invite) standalone.invite(player);
             standalone.markAccessed();
@@ -454,6 +470,16 @@ public class WebSessionManager {
             return deliver(resolved, List.of(player), "dom_sync", packDom(resolved));
         }
         return true;
+    }
+
+    /** 登録簿のセッション。無ければ、コマンドで出した頁の保存（{@link SavedDisplays}）から戻す（保存にある ID だけ）。 */
+    @Nullable
+    private static WebSession findOrRestore(ServerPlayer player, String sessionId) {
+        WebSession session = STANDALONE_SESSIONS.get(sessionId);
+        if (session != null) return session;
+        SavedDisplays saved = SavedDisplays.of(player.server);
+        SavedDisplays.Page page = saved != null ? saved.page(sessionId) : null;
+        return page != null ? EnderFrameCommands.loadUi(sessionId, page.ui(), page.width(), page.height()) : null;
     }
 
     /** プロバイダ経由の解決（本人に見せてよいかは {@link #canBeShown} で確かめてある）。 */
@@ -672,7 +698,7 @@ public class WebSessionManager {
     static void clearAll() {
         // clear() ではなく discard()。停止中に空の DOM を配信しようとすると、
         // 畳まれた接続への送信例外が ServerStoppingEvent のリスナから抜けてしまう
-        STANDALONE_SESSIONS.values().forEach(WebSession::discard);
+        STANDALONE_SESSIONS.values().forEach(WebSession::closeQuietly);
         STANDALONE_SESSIONS.clear();
         WebSessionProviders.clearRemovable();
     }

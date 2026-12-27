@@ -94,7 +94,7 @@ public class ServerArchitectureAndNetworkTest {
 
         // 閲覧者がいない状態でも例外を投げずに処理できること
         assertDoesNotThrow(() -> {
-            WebSessionManager.broadcastMutation(sessionId, DomMutationRecord.text("p1", "new"));
+            session.sendMutation(DomMutationRecord.text("p1", "new"));
             session.patchText("p1", "patched");
         });
     }

@@ -12,6 +12,7 @@ import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
 import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
 import com.nishiyu.enderframelib.client.McFonts;
+import com.nishiyu.enderframelib.client.renderer.HudList;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.client.media.MediaSettings;
@@ -19,7 +20,6 @@ import com.nishiyu.enderframelib.client.media.OsVideoDecoder;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import com.nishiyu.enderframelib.network.SubscribeC2SPacket;
 import com.nishiyu.enderframelib.network.PubSubUpdateS2CPacket;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
@@ -52,6 +52,8 @@ import com.nishiyu.enderframelib.client.InGameProfiler;
 import com.nishiyu.enderframelib.client.ReactiveStateStore;
 import com.nishiyu.enderframelib.client.ServerState;
 import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.SessionKind;
+import com.nishiyu.enderframelib.client.SessionUser;
 import com.nishiyu.enderframelib.client.renderer.Surfaces;
 
 public class EnderFrameClientInit {
@@ -139,8 +141,7 @@ public class EnderFrameClientInit {
             ResourceLocation loc = ResourceLocation.tryParse(id);
             return loc == null ? null : AbstractEnderScreen.findHtmlResource(loc).orElse(null);
         });
-        ClientPubSubManager.subscriptionSender = channel ->
-                PacketDistributor.sendToServer(new SubscribeC2SPacket(channel));
+        ClientPubSubManager.subscriptionSender = PacketDistributor::sendToServer;
 
         PubSubUpdateS2CPacket.clientHandler = (channel, isFull, diff) -> { // 予約チャンネル ar_sync は追跡表示の描画の側へも渡す（S11）
             if (ClientPubSubManager.AR_SYNC.equals(channel)) WebHudRenderer.handleBinaryTargetDataSync(diff);
@@ -179,6 +180,7 @@ public class EnderFrameClientInit {
                     ClientWebManager.clearSession(sessionId);
                 } else if (data.contains("DomTree")) {
                     SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
+                    session.sync().received(data);
                     session.post(() -> session.sync().applySync(data)); // サーバーの変更はセッションの論理のスレッドで当てる（M3f-9b）
                 }
             }
@@ -229,15 +231,10 @@ public class EnderFrameClientInit {
                 ResourceLocation resLoc = !resLocStr.isEmpty() ? ResourceLocation.tryParse(resLocStr) : null;
                 Minecraft.getInstance().execute(() -> {
                     ClientWebManager.initOrBindSession(sessionId, inlineHtml, resLoc, 1280, 720, false);
-                    WebHudRenderer.customActiveHudSessionId = sessionId;
+                    HudList.show(sessionId);
                 });
             }
-            case "clear_hud" -> Minecraft.getInstance().execute(() -> {
-                if (!WebHudRenderer.customActiveHudSessionId.isEmpty()) {
-                    ClientWebManager.clearSession(WebHudRenderer.customActiveHudSessionId);
-                    WebHudRenderer.customActiveHudSessionId = "";
-                }
-            });
+            case "clear_hud" -> Minecraft.getInstance().execute(() -> HudList.clearFromServer(sessionId));
             case "set_hologram" -> {
                 if (data == null) break;
                 // サーバーは "HologramId" で送る。以前は "Id" を読んでいたため ID が常に空になり、ホログラムが 1 つしか出せなかった
@@ -285,10 +282,9 @@ public class EnderFrameClientInit {
 
         SessionContext session = ClientWebManager.getOrCreateSession(instanceId);
         boolean surface = surfaceWidth > 0 && surfaceHeight > 0;
-        if (surface) session.markOnSurface();
-        session.sync().setHeadlessState(true); // 閉じるときに、論理の側を待たずに見る（EF2-1）
+        if (surface) session.use().take(SessionUser.SURFACE);
+        session.setKind(SessionKind.TEMPLATE); // 閉じるときに、論理の側を待たずに見る（EF2-1）
         session.post(() -> { // 文書を組むのはセッションの論理のスレッド（M3f-9b）
-            session.sync().setServerManaged(false);
             int w0 = surface ? surfaceWidth : session.width(), h0 = surface ? surfaceHeight : session.height();
             session.loadTemplate(template.html(), w0, h0);
 
@@ -379,10 +375,7 @@ public class EnderFrameClientInit {
 
             SessionContext session = ClientWebManager.getOrCreateSession(id);
             session.markClientOwned(); // 持ち主が閉じるまで残す（ワールドを離れても。M6f-7H-7B）
-            session.post(() -> { // 文書を読むのはセッションの論理のスレッド（M3f-9b）
-                session.loadLocalHtml(html, targetW, targetH);
-                session.sync().setServerManaged(false);
-            });
+            session.post(() -> session.loadLocalHtml(html, targetW, targetH)); // 文書を読むのはセッションの論理のスレッド（M3f-9b）
 
             Minecraft mc = Minecraft.getInstance();
             if (mc != null) {
@@ -404,11 +397,8 @@ public class EnderFrameClientInit {
             String id = sanitizeSessionId(ui.sessionId(), "client_hud");
             SessionContext session = ClientWebManager.getOrCreateSession(id);
             session.markClientOwned(); // 持ち主が閉じるまで残す（ワールドを離れても。M6f-7H-7B）
-            session.post(() -> {
-                session.loadLocalHtml(ui.html(), ui.width() > 0 ? ui.width() : 1280, ui.height() > 0 ? ui.height() : 720);
-                session.sync().setServerManaged(false);
-            });
-            WebHudRenderer.customActiveHudSessionId = id;
+            session.post(() -> session.loadLocalHtml(ui.html(), ui.width() > 0 ? ui.width() : 1280, ui.height() > 0 ? ui.height() : 720));
+            HudList.show(id);
             return new Handle(id);
         }
 

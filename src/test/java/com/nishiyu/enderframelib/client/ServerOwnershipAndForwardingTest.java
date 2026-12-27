@@ -89,7 +89,7 @@ public class ServerOwnershipAndForwardingTest {
 
         ClientWebManager.clearSession(SESSION);
         syncServerDocument("<p id=\"theirs\">x</p>");
-        assertTrue(ClientWebManager.getOrCreateSession(SESSION).sync().isServerManaged());
+        assertEquals(SessionKind.SERVER, ClientWebManager.getOrCreateSession(SESSION).kind());
         assertEquals(Ownership.SERVER, Ownership.of(node("theirs"), ClientWebManager.getOrCreateSession(SESSION).sync().defaultOwnership()));
     }
 
@@ -290,7 +290,7 @@ public class ServerOwnershipAndForwardingTest {
     void clientOnlyHudUpdatedEveryFrameSendsNoPackets() {
         loadClientDocument("<div id=\"hud\"><span id=\"fps\">0</span><div id=\"bar\" style=\"width:10px;height:4px\"></div></div>");
         SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
-        session.sync().setServerManaged(false);
+        session.setKind(SessionKind.LOCAL);
         Document document = session.dom();
         assertNotNull(document);
 

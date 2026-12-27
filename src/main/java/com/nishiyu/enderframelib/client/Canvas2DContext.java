@@ -20,21 +20,22 @@ public final class Canvas2DContext {
     /** 補助の文字の基準の高さ（{@code scale} 1 のとき）。 */
     private static final float TEXT_PX = 9f;
 
-    private final SessionContext session;
+    /** 描く先（無ければ何も描かない）。 */
+    private final @Nullable SessionContext session;
     private final String canvasId;
 
-    private Canvas2DContext(SessionContext session, String canvasId) {
+    private Canvas2DContext(@Nullable SessionContext session, String canvasId) {
         this.session = session;
         this.canvasId = canvasId;
     }
 
-    /** セッション {@code sessionId} の {@code <canvas id=canvasId>}（末尾の {@code _canvas} は除く）へ描く口。 */
+    /** セッション {@code sessionId} の {@code <canvas id=canvasId>}（末尾の {@code _canvas} は除く）へ描く口。閉じていれば何も描かない。 */
     public static Canvas2DContext getOrCreate(String sessionId, String canvasId) {
-        return of(ClientWebManager.getOrCreateSession(sessionId), canvasId);
+        return of(ClientWebManager.getSession(sessionId), canvasId);
     }
 
     /** セッション {@code session} の canvas へ描く口。 */
-    public static Canvas2DContext of(SessionContext session, String canvasId) {
+    public static Canvas2DContext of(@Nullable SessionContext session, String canvasId) {
         return new Canvas2DContext(session, stripCanvasSuffix(canvasId));
     }
 
@@ -44,7 +45,7 @@ public final class Canvas2DContext {
 
     /** 論理の側で標準の 2D の文脈に描く（要素が無い・canvas でなければ何もしない）。 */
     public Canvas2DContext draw(Consumer<? super CanvasRenderingContext2D> painter) {
-        session.onLogic(() -> {
+        if (session != null) session.onLogic(() -> {
             CanvasRenderingContext2D c = context2d();
             if (c != null) painter.accept(c);
         });
@@ -53,13 +54,13 @@ public final class Canvas2DContext {
 
     /** 今の文書の要素の 2D の文脈（論理の側のスレッドから。無ければ null）。 */
     public @Nullable CanvasRenderingContext2D context2d() {
-        Element el = session.element(canvasId);
+        Element el = session != null ? session.element(canvasId) : null;
         return el instanceof HTMLCanvasElement canvas ? canvas.getContext("2d") : null;
     }
 
     /** ビットマップの大きさを変える（{@code width}・{@code height} 属性を書く。中身は消える）。 */
     public Canvas2DContext resize(int width, int height) {
-        session.onLogic(() -> {
+        if (session != null) session.onLogic(() -> {
             if (session.element(canvasId) instanceof HTMLCanvasElement canvas) {
                 canvas.setWidth(width);
                 canvas.setHeight(height);

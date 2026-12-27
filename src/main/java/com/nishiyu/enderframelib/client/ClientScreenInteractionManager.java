@@ -189,9 +189,10 @@ public class ClientScreenInteractionManager {
     // 世界の面・見えない入力の画面の入力の口（M6f-7C。ビューの入力の口 {@link SessionInput} へ渡す。答えは論理の側が空いていればその場で、
     // 塞がっていれば描いたフレームから）。頁の無い面への入力は捨てる: 入力は頁を作らない（EF3-13。作るのは、面を描く側と開く側だけ）
 
+    /** 開いているセッションに文書がまだ無ければ、サーバーへ同期を頼む。閉じたセッションは作り直さない（EF8-1）。 */
     public static void ensureSynced(String sessionId) {
-        SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
-        if (session.hasDocument()) return; // 面を描くたびに呼ばれる。文書があれば論理の列に何も入れない（EF3-8）
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        if (session == null || session.hasDocument()) return; // 面を描くたびに呼ばれる。文書があれば論理の列に何も入れない（EF3-8）
         session.post(session::requestSyncIfEmpty);
     }
 

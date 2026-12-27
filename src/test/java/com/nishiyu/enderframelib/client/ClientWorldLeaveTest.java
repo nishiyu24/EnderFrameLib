@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
+import com.nishiyu.enderframelib.client.renderer.HudList;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import io.github.bulixengine.host.View;
 import java.util.List;
@@ -27,7 +28,7 @@ class ClientWorldLeaveTest {
     void cleanUp() {
         for (SessionContext s : ClientWebManager.sessions()) ClientWebManager.clearSession(s.sessionId());
         ClientPubSubManager.clearAll();
-        WebHudRenderer.customActiveHudSessionId = "";
+        WebHudRenderer.leaveWorld();
     }
 
     private static int openViews() {
@@ -40,7 +41,7 @@ class ClientWorldLeaveTest {
         SessionContext screen = ClientWebManager.getOrCreateSession("world-a:screen");
         SessionContext hud = ClientWebManager.getOrCreateSession("world-a:hud");
         ClientPubSubManager.onReceiveUpdate("world-a:counter", true, Map.of("players", 3));
-        WebHudRenderer.customActiveHudSessionId = hud.sessionId();
+        HudList.show(hud.sessionId());
         View screenView = screen.view(), hudView = hud.view();
         assertEquals(before + 2, openViews());
 
@@ -50,7 +51,7 @@ class ClientWorldLeaveTest {
         assertTrue(screenView.isClosed() && hudView.isClosed(), "セッションのビュー（動画・音・GPU の資源）を閉じる");
         assertEquals(before, openViews(), "開いているビューの数が入る前に戻る");
         assertEquals(Map.of(), ClientPubSubManager.getChannelData("world-a:counter"), "前のワールドのチャンネルの値が残った");
-        assertEquals("", WebHudRenderer.customActiveHudSessionId, "前のワールドの HUD の宛先が残った");
+        assertEquals(List.of(), HudList.shown(), "前のワールドの HUD の宛先が残った");
     }
 
     @Test
@@ -81,7 +82,7 @@ class ClientWorldLeaveTest {
         assertTrue(world.view().isClosed(), "ワールドのセッションは閉じる");
         SessionContext kept = ClientWebManager.getSession("client-hud-kept");
         assertTrue(kept != null && !kept.view().isClosed(), "クライアントの API の HUD は持ち主が閉じるまで残る");
-        assertEquals("client-hud-kept", WebHudRenderer.customActiveHudSessionId, "残った HUD の宛先は外さない");
+        assertEquals(List.of("client-hud-kept"), HudList.shown(), "残った HUD の宛先は外さない");
         assertEquals(1, kept.apiTimers.size(), "残ったセッションの時計は止めない");
         hud.close();
         assertTrue(kept.view().isClosed());

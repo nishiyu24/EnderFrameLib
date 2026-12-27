@@ -43,11 +43,11 @@ public class ClientDrivenApiTest {
         String html = "<div id='container'><h1 id='title'>Original Title</h1></div>";
         ClientWebManager.getOrCreateSession(SESSION_ID).loadLocalHtml(html, 800, 600);
         SessionContext session = ClientWebManager.getOrCreateSession(SESSION_ID);
-        session.sync().setServerManaged(false);
+        session.setKind(SessionKind.LOCAL);
 
         Document doc = session.dom();
         assertNotNull(doc, "クライアント駆動の Document ハンドルが取得できること");
-        assertFalse(session.sync().isServerManaged(), "クライアント駆動セッションは serverManaged が false");
+        assertNotEquals(SessionKind.SERVER, session.kind(), "クライアント駆動セッションは serverManaged が false");
 
         // DOM API による直接操作
         Element title = doc.getElementById("title");

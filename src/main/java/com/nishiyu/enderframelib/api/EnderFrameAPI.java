@@ -63,7 +63,7 @@ public interface EnderFrameAPI {
     @Nullable
     WebSessionHandle findSession(String sessionId);
 
-    /** Drops a session, its viewer list and its owner. */
+    /** Closes a session: its viewers lose the page, and handles to it stop working ({@link WebSessionHandle#isClosed}). */
     void closeSession(String sessionId);
 
     // --------------------------------------------------------------------- ui
@@ -80,13 +80,18 @@ public interface EnderFrameAPI {
     void open(@NotNull ServerPlayer player, @NotNull Ui ui);
 
     /**
-     * Installs a persistent HUD overlay for one player from an HTML UI. Without a session id the
-     * session is owned by {@code player}. Replaces the previous HUD.
+     * Shows a persistent HUD overlay to one player from an HTML UI. Overlays with different session ids are drawn on
+     * top of each other in the order they were first shown, so give yours a session id of its own (one per player if the
+     * content differs). Showing the same id again replaces its page. Without a session id the player's unnamed overlay is
+     * replaced; it is owned by {@code player}.
      */
     void hud(@NotNull ServerPlayer player, @NotNull Ui.Html ui);
 
-    /** Removes the HUD overlay installed with {@link #hud}. */
+    /** Removes the unnamed overlay, the one {@link #hud} showed without a session id. */
     void clearHud(@NotNull ServerPlayer player);
+
+    /** Removes the overlay {@link #hud} showed with this session id. Overlays of other mods stay. */
+    void clearHud(@NotNull ServerPlayer player, @NotNull String sessionId);
 
     /**
      * Returns the {@link UIState} of a block entity, creating it on first use.

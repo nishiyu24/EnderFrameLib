@@ -1,0 +1,112 @@
+package com.nishiyu.enderframelib.client;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.nishiyu.enderframelib.client.gui.EnderScreenDelegate;
+import com.nishiyu.enderframelib.client.gui.InvisibleInputScreen;
+import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
+import com.nishiyu.enderframelib.client.renderer.HudList;
+import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
+import java.util.List;
+import java.util.stream.Stream;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.api.function.Executable;
+
+/** セッションを作るのは「開く」口だけ。閉じたセッションは、触っても空で復活しない（EF8-1・EF2-9）。 */
+class SessionOpenersTest {
+    private static final String ID = "openers_test:page";
+
+    static {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
+    @AfterEach
+    void close() {
+        ClientWebManager.clearSession(ID);
+        WebHudRenderer.leaveWorld();
+    }
+
+    @TestFactory
+    @DisplayName("閉じたセッションに触っても、作り直さず、例外にもならない")
+    Stream<DynamicTest> touchingAClosedSessionDoesNotReviveIt() {
+        SessionContext opened = ClientWebManager.getOrCreateSession(ID);
+        EnderScreenDelegate screen = new EnderScreenDelegate(ID, opened.stateStore());
+        InvisibleInputScreen typing = new InvisibleInputScreen(ID, null, () -> {});
+        return Stream.of(
+                touch("サーバーとの同期の確かめ", () -> ClientScreenInteractionManager.ensureSynced(ID)),
+                touch("タイマー", () -> {
+                    assertEquals(-1, ClientScheduler.setTimeout(ID, () -> {}, 10));
+                    assertEquals(-1, ClientScheduler.setInterval(ID, () -> {}, 10));
+                    assertEquals(-1, ClientScheduler.requestAnimationFrame(ID, t -> {}));
+                }),
+                touch("canvas", () -> Canvas2DContext.getOrCreate(ID, "c").resize(10, 10).fillRect(0, 0, 5, 5, -1).clear()),
+                touch("3D の場面", () -> assertNotNull(WebSceneContext.getOrCreate(ID, "s"))),
+                touch("画面のポインター", () -> {
+                    screen.hoverAt(ID, 5, 5);
+                    assertFalse(screen.handleMouseClicked(null, null, 5, 5, 0, null, null));
+                    assertFalse(screen.handleMouseDragged(5, 5, 1, 1, 1f, null));
+                    screen.handleMouseReleased(5, 5, 0);
+                    assertFalse(screen.handleMouseScrolled(5, 5, 0, 1));
+                    screen.dropFiles(5, 5, List.of());
+                }),
+                touch("画面のキー", () -> {
+                    assertFalse(screen.handleKeyPressed(null, null, 65, 0, 0, false, null, null, null));
+                    assertFalse(screen.handleCharTyped('a', 0, null));
+                    assertFalse(screen.handleKeyReleased(65, 0));
+                }),
+                touch("画面の DOM の補助", () -> {
+                    screen.setElementText("a", "b");
+                    screen.setInputValue("a", "b");
+                    screen.addClass("a", "b");
+                    screen.unfocusWebInput();
+                }),
+                touch("見えない入力の画面", () -> {
+                    typing.charTyped('a', 0);
+                    typing.keyReleased(65, 0, 0);
+                }));
+    }
+
+    private static DynamicTest touch(String name, Executable touch) {
+        return DynamicTest.dynamicTest(name, () -> {
+            ClientWebManager.clearSession(ID);
+            assertDoesNotThrow(touch);
+            assertNull(ClientWebManager.getSession(ID));
+        });
+    }
+
+    @Test
+    @DisplayName("世界の面を描く側は開く。ID の無い面は何も作らない")
+    void drawingASurfaceOpensItsSession() {
+        assertNotNull(SurfaceRenderer.open(ID));
+        int before = ClientWebManager.sessions().size();
+        assertNull(SurfaceRenderer.open(""));
+        assertEquals(before, ClientWebManager.sessions().size());
+    }
+
+    @Test
+    @DisplayName("閉じた HUD は宛先も外れ、復活しない。頭の品物の HUD は開く（EF2-9）")
+    void aClosedHudIsForgotten() {
+        ClientWebManager.getOrCreateSession(ID);
+        HudList.show(ID);
+        assertNotNull(HudList.open(ID));
+
+        ClientWebManager.clearSession(ID);
+        assertNull(HudList.open(ID));
+        assertNull(ClientWebManager.getSession(ID));
+        assertTrue(HudList.shown().isEmpty());
+
+        assertNotNull(HudList.open(ID), "頭に着けた品物の画面");
+    }
+}

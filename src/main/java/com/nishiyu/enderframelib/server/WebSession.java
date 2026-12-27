@@ -20,6 +20,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * サーバー側セッションの実装（Dual DOM / Ad-hoc Session 互換モード）。公開面は {@link WebSessionHandle}。
@@ -41,7 +42,13 @@ public class WebSession implements WebSessionHandle {
     /** 読み込んだ文書（ビューに属さない公開の DOM。{@link McHostElements#documentParser} で読む。M6f-7E）。 */
     private Document currentDocument;
     private String currentCss = "";
-    private RenderSource lastSource;
+    /** 文書の元（まだ読んでいない・{@link #clear} の後は null）。 */
+    private @Nullable Source source;
+    /** 登録簿から外れた。更新しても誰にも届かない（EF2-8）。 */
+    private volatile boolean closed;
+    private boolean warnedClosed;
+    /** 見る人がいないまま時間が過ぎても片付けない（{@link #setPinned}）。 */
+    private volatile boolean pinned;
 
     /**
      * 送った DOM が宣言していたサーバーアクション名。
@@ -64,6 +71,8 @@ public class WebSession implements WebSessionHandle {
 
     /** このセッションを現在閲覧・購読しているプレイヤーの追跡用セット（S11）。 */
     private final Set<ServerPlayer> viewers = new CopyOnWriteArraySet<>();
+    /** 人ごとの、最後に送った木の番号（{@link #leave}）。 */
+    private final Map<UUID, Long> lastSync = new java.util.concurrent.ConcurrentHashMap<>();
     /**
      * プレイヤー専用に開いたセッションの所有者（S11）。
      * 所有者が居るセッションは、その本人以外が同期要求もアクション送出もできない（I-2）。
@@ -87,10 +96,16 @@ public class WebSession implements WebSessionHandle {
     @Override public int getWidth() { return width; }
     @Override public int getHeight() { return height; }
     public String getCurrentCss() { return currentCss; }
-    @Override public @Nullable Document getDocument() { return currentDocument; }
+
+    @Override
+    public @Nullable Document getDocument() {
+        wake();
+        return currentDocument;
+    }
 
     @Override
     public void updateSize(int newWidth, int newHeight) {
+        if (refusesUpdate()) return;
         if (this.width != newWidth || this.height != newHeight) {
             this.width = newWidth;
             this.height = newHeight;
@@ -102,18 +117,30 @@ public class WebSession implements WebSessionHandle {
 
     @Override
     public void loadHtml(String html) {
-        this.lastSource = new RenderSource(SourceType.STRING, html, "");
-        this.currentCss = "";
-        this.currentDocument = parse(html);
-        requestReRender();
+        load(new Source(() -> html, "", false));
     }
 
     @Override
     public void loadWithCss(String html, String css) {
-        this.lastSource = new RenderSource(SourceType.STRING_WITH_CSS, html, css);
-        this.currentCss = css != null ? css : "";
-        this.currentDocument = parse(html);
+        load(new Source(() -> html, css != null ? css : "", false));
+    }
+
+    @Override
+    public void loadFrom(Supplier<String> html) {
+        load(new Source(java.util.Objects.requireNonNull(html, "html"), "", true));
+    }
+
+    private void load(Source from) {
+        if (refusesUpdate()) return;
+        source = from;
+        read(from);
         requestReRender();
+    }
+
+    private void read(Source from) {
+        currentCss = from.css();
+        currentDocument = parse(from.html().get());
+        indexStale = true;
     }
 
     Set<UUID> toldTooLarge() {
@@ -127,15 +154,12 @@ public class WebSession implements WebSessionHandle {
 
     @Override
     public void reload() {
-        if (lastSource == null) return;
-        switch (lastSource.type) {
-            case STRING -> loadHtml(lastSource.data1);
-            case STRING_WITH_CSS -> loadWithCss(lastSource.data1, lastSource.data2);
-        }
+        if (source != null) load(source);
     }
 
     @Override
     public void clear() {
+        if (refusesUpdate()) return;
         // discard() は閲覧者も空にするので、空になったことを伝える相手を先に控えておく。
         // 以前は控えずに配信していたため誰にも届かず、クライアントは古い文書を持ち続けた。同じ ID のセッションを
         // 作り直しても（ブロック画面に別のサイトを割り当て直すなど）クライアントは同期を求めず、前の画面が映り続けた
@@ -159,18 +183,81 @@ public class WebSession implements WebSessionHandle {
      * 相手がもういない場面で「空になった」と伝える意味も無い。</p>
      */
     void discard() {
+        this.source = null;
+        dropDocument();
+        this.viewers.clear();
+        this.lastSync.clear();
+        this.owner = null;
+    }
+
+    private void dropDocument() {
         this.currentDocument = null;
-        this.lastSource = null;
         this.currentCss = "";
         this.declaredActions = Set.of();
         this.valueTargets = Set.of();
-        this.viewers.clear();
-        this.owner = null;
+    }
+
+    // ==========================================
+    // 寿命（EF2-8）
+    // ==========================================
+
+    @Override
+    public boolean isClosed() {
+        return closed;
+    }
+
+    @Override
+    public void setPinned(boolean pinned) {
+        this.pinned = pinned;
+    }
+
+    boolean isPinned() {
+        return pinned;
+    }
+
+    /** 登録簿から外れた: 空になったと閲覧者へ伝え、以後の更新を受け付けない。登録を外す所は、必ずこれか {@link #closeQuietly} を呼ぶ。 */
+    void close() {
+        if (closed) return;
+        clear();
+        closed = true;
+    }
+
+    /** {@link #close} と同じ。ただし誰にも伝えない（サーバーの停止。{@link #discard}）。 */
+    void closeQuietly() {
+        discard();
+        closed = true;
+    }
+
+    /**
+     * 見る人がいない間、文書を手放す。読み直せる元（{@link #loadFrom}）が無ければ何もせず false（文書を捨てると元に戻せない）。
+     */
+    boolean sleep() {
+        if (source == null || !source.lasting()) return false;
+        dropDocument();
+        return true;
+    }
+
+    /** 手放した文書を、元から読み直す。 */
+    private void wake() {
+        if (currentDocument != null || source == null) return;
+        read(source);
+        markAccessed();
+    }
+
+    /** 片付けた後の handle なら、更新が届かないと 1 度だけ記録して true。 */
+    private boolean refusesUpdate() {
+        if (closed && !warnedClosed) {
+            warnedClosed = true;
+            com.nishiyu.enderframelib.EnderFrameLib.LOGGER.warn("[EnderFrameLib] session '{}' was already closed; updates through this handle reach nobody. "
+                    + "Get it again with getOrCreateSession, load it with loadFrom, or call setPinned(true) to keep it (logged once)", sessionId);
+        }
+        return closed;
     }
 
     @Override
     public void requestReRender() {
-        if (currentDocument == null) return;
+        if (refusesUpdate() || currentDocument == null) return;
+        markAccessed(); // MOD が更新し続けている頁は、見る人がいなくても使われている
         indexStale = true;
         if (broadcastCallback != null) broadcastCallback.accept(this);
     }
@@ -251,7 +338,33 @@ public class WebSession implements WebSessionHandle {
     public void removeViewer(@Nullable ServerPlayer player) {
         if (player != null) {
             viewers.remove(player);
+            lastSync.remove(player.getUUID());
         }
+    }
+
+    /** {@code player} へ、番号 {@code sync} の木を送った。 */
+    void sent(ServerPlayer player, long sync) {
+        lastSync.put(player.getUUID(), sync);
+    }
+
+    /**
+     * {@code player} が頁を閉じた。{@code sync} はその人が最後に受け取った木の番号。その後に送った木があれば、開き直した頁と行き違った
+     * 知らせなので、外さずに false。
+     */
+    boolean leave(ServerPlayer player, long sync) {
+        Long last = lastSync.get(player.getUUID());
+        if (last != null && sync - last < 0) return false;
+        removeViewer(player);
+        return true;
+    }
+
+    @Override
+    public void hideFrom(ServerPlayer player) {
+        if (player == null) return;
+        invited.remove(player.getUUID());
+        if (!viewers.contains(player)) return;
+        removeViewer(player);
+        WebSessionManager.closeFor(player, sessionId);
     }
 
     public boolean hasViewers() {
@@ -313,7 +426,9 @@ public class WebSession implements WebSessionHandle {
 
     /** id {@code elementId} の要素（文書が無いか見つからなければ null）。 */
     private @Nullable Element element(String elementId) {
-        return currentDocument != null && elementId != null ? currentDocument.getElementById(elementId) : null;
+        if (refusesUpdate()) return null;
+        Document doc = getDocument();
+        return doc != null && elementId != null ? doc.getElementById(elementId) : null;
     }
 
     // ==========================================
@@ -371,21 +486,19 @@ public class WebSession implements WebSessionHandle {
      * 単一の DOM 変異レコードを全閲覧者へ配信する。
      */
     public void sendMutation(com.nishiyu.enderframelib.network.DomMutationRecord mutation) {
-        if (mutation == null) return;
-        indexStale = true; // 替えた部分木・属性が、動作と欄を持ち込む・消すことがある
-        WebSessionManager.broadcastMutation(this.sessionId, mutation);
+        if (mutation != null) sendMutations(java.util.List.of(mutation));
     }
 
     /**
      * 複数の DOM 変異レコードをまとめて全閲覧者へ配信する。
      */
     public void sendMutations(java.util.List<com.nishiyu.enderframelib.network.DomMutationRecord> mutations) {
-        if (mutations == null || mutations.isEmpty()) return;
-        indexStale = true;
-        WebSessionManager.broadcastMutations(this.sessionId, mutations);
+        if (mutations == null || mutations.isEmpty() || refusesUpdate()) return;
+        markAccessed();
+        indexStale = true; // 替えた部分木・属性が、動作と欄を持ち込む・消すことがある
+        WebSessionManager.broadcastMutations(this, mutations);
     }
 
-    public enum SourceType {STRING, STRING_WITH_CSS, FILE, URL}
-
-    public record RenderSource(SourceType type, String data1, String data2) {}
+    /** 文書の元。{@code lasting} なら、文書を手放した後にここから読み直せる（文書への書き込みは元に入っていないので、文字列で渡されたものは違う）。 */
+    private record Source(Supplier<String> html, String css, boolean lasting) {}
 }

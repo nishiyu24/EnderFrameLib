@@ -82,7 +82,23 @@ id changes and <code>discardSurface(blockEntity)</code> when the screen goes awa
 <p>A persistent HUD overlay:</p>
 <pre><code class="language-java">EnderFrameAPI.get().hud(player, Ui.html(hudHtml));
 EnderFrameAPI.get().clearHud(player);
+
+// An overlay with a session id of its own is drawn together with the overlays of other mods
+String id = &quot;mymod:quests/&quot; + player.getStringUUID();
+EnderFrameAPI.get().hud(player, Ui.html(questHtml).session(id));
+EnderFrameAPI.get().clearHud(player, id);
 </code></pre>
+<p>Overlays are stacked in the order they were first shown. <code>clearHud(player)</code> removes only the overlay shown without a
+session id; <code>/ef hud clear</code> removes every overlay the server showed.</p>
+<p>A session nobody has looked at or updated for ten minutes is closed: <code>isClosed()</code> returns <code>true</code>, and updates
+through the old handle reach nobody. A page that must still be there when a player comes back is loaded with <code>loadFrom</code>,
+which reads the HTML again when it is needed, or kept with <code>setPinned(true)</code>:</p>
+<pre><code class="language-java">WebSessionHandle board = EnderFrameAPI.get().getOrCreateSession(&quot;mymod:board&quot;, 512, 256);
+board.loadFrom(() -&gt; renderBoard(server));  // the current content, every time it is asked
+</code></pre>
+<p>Holograms and items made with the <code>/ef</code> commands are saved with the world, together with the UI they show. When a player
+loses the right to see a page, call <code>hideFrom(player)</code> on its session and refuse the player in
+<code>WebSessionProvider.allowsPlayer</code>.</p>
 <p>Pushing live values to every subscriber of a channel (only changed keys go on
 the wire):</p>
 <pre><code class="language-java">EnderFrameAPI.get().publish(&quot;mymod:stats&quot;, Map.of(&quot;kills&quot;, 12, &quot;coins&quot;, 300));

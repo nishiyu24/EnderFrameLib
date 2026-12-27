@@ -286,7 +286,7 @@ public final class SessionInput {
         if (!handledLocally) {
             handledLocally = ClientScreenInteractionManager.dispatchGlobalEvent(session.sessionId(), elementId, eventName, actionName, value);
         }
-        if (!handledLocally && (actionName.startsWith("server:") || session.sync().isHeadlessState())) {
+        if (!handledLocally && (actionName.startsWith("server:") || session.kind() == SessionKind.TEMPLATE)) {
             sendUiEvent(elementId, eventName, actionName, value);
         }
     }
@@ -298,7 +298,7 @@ public final class SessionInput {
         tag.putString("ActionName", actionName != null ? actionName : "");
         tag.putString("Value", value != null ? value : "");
 
-        if (session.sync().isHeadlessState()) {
+        if (session.kind() == SessionKind.TEMPLATE) {
             String cleanAction = actionName != null && actionName.startsWith("server:")
                     ? actionName.substring(7)
                     : (actionName != null ? actionName : "");

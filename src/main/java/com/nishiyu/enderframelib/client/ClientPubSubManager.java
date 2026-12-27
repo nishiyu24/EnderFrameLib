@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.network.SubscribeC2SPacket;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -14,10 +16,10 @@ import java.util.function.Consumer;
  * から MOD へ移した（文書への写しはセッションごとの {@link SessionBindings}）。値はクライアントに 1 つで、どのスレッドから読んでもよい。
  */
 public class ClientPubSubManager {
-    /** 購読要求の送信口（Minecraft のスレッドで呼ぶ）。{@code null} の間は送らない。 */
-    public static Consumer<String> subscriptionSender = null;
+    /** 購読と、その取り消しの送信口（Minecraft のスレッドで呼ぶ）。{@code null} の間は送らない。 */
+    public static Consumer<SubscribeC2SPacket> subscriptionSender = null;
 
-    /** チャンネル → 値の写し。 */
+    /** 購読しているチャンネル → 値の写し（まだ届いていなければ空）。 */
     private static final Map<String, Map<String, Object>> CACHE = new ConcurrentHashMap<>();
     /** 予約チャンネル（照準の先の追跡表示のデータ。届いたらパケットの受け口が描画の側へも渡す。S11）。 */
     public static final String AR_SYNC = "ar_sync";
@@ -25,11 +27,28 @@ public class ClientPubSubManager {
     private ClientPubSubManager() {}
 
     /** チャンネル {@code channel} の購読をサーバーへ頼む（どのスレッドからでもよい。送るのは Minecraft のスレッド）。 */
-    public static void requestSubscribe(String channel) {
+    static void requestSubscribe(String channel) {
         ClientLogicThreads.toGame(() -> {
-            Consumer<String> sender = subscriptionSender;
-            if (sender != null) sender.accept(channel);
+            CACHE.computeIfAbsent(channel, k -> new ConcurrentHashMap<>());
+            send(new SubscribeC2SPacket(channel));
         });
+    }
+
+    private static void send(SubscribeC2SPacket packet) {
+        Consumer<SubscribeC2SPacket> sender = subscriptionSender;
+        if (sender != null) sender.accept(packet);
+    }
+
+    /**
+     * どの頁にも結ばれていないチャンネルの購読をやめ、値の写しも捨てる（Minecraft のスレッド。{@link HiddenScreens} がときどき呼ぶ。EF2-3）。
+     * 結びが消えるたびには送らない: 中身を入れ替え続ける頁が購読と取り消しを繰り返すと、サーバーの回数の制限で購読が落ちる。
+     */
+    static void dropUnused() {
+        for (String channel : CACHE.keySet()) {
+            if (AR_SYNC.equals(channel) || ClientWebManager.sessions().stream().anyMatch(s -> s.bindings().uses(channel))) continue;
+            CACHE.remove(channel);
+            send(new SubscribeC2SPacket(channel, true));
+        }
     }
 
     /** チャンネルの値の読み取り専用の写し（無ければ空）。 */

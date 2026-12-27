@@ -71,6 +71,8 @@ public class ServerPayloadHandler {
                     WebSessionManager.handleSyncRequest(player, packet.sessionId());
                 }
             }
+            // 自分を閲覧者から外すだけなので、回数で落とさない（落とすと、閉じた頁の更新が届き続ける）
+            case WebActionC2SPacket.STOP_VIEWING -> WebSessionManager.stopViewing(player, packet.sessionId(), tag.getLong("Sync"));
             case "fetch" -> {
                 if (PlayerRateLimiter.allow(player, FETCH, sessionKey(packet.sessionId()), nowMs)) {
                     WebSessionManager.handleFetchRequest(

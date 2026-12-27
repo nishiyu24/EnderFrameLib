@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.EnderFrameScriptingBridge;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -40,7 +41,13 @@ public final class EnderFrameServerState {
 
         if (++tickCounter < CLEANUP_INTERVAL_TICKS) return;
         tickCounter = 0;
-        WebSessionManager.evictIdleSessions();
+        WebSessionManager.evictIdleSessions(System.currentTimeMillis());
+    }
+
+    /** サーバーが始まった。コマンドで出したホログラムを、ワールドの保存から出し直す（EF2-8）。 */
+    public static void onServerStarted(MinecraftServer server) {
+        SavedDisplays saved = SavedDisplays.of(server);
+        if (saved != null) saved.registerHolograms();
     }
 
     /** チャンクがプレイヤーに送られた。中のテンプレート面を見せる。 */

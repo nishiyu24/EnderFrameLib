@@ -132,7 +132,7 @@ final class EnderFrameAPIImpl implements EnderFrameAPI {
         // 既定の HUD は 1 人分。以前は全員が "custom_hud" を共有していたため、
         // 誰かの HUD を別のプレイヤーが同期要求で読み出せた
         boolean perPlayer = isBlank(ui.sessionId());
-        String sid = perPlayer ? "custom_hud_" + player.getStringUUID() : ui.sessionId();
+        String sid = perPlayer ? unnamedHud(player) : ui.sessionId();
         int w = ui.width() > 0 ? ui.width() : DEFAULT_HUD_WIDTH;
         int h = ui.height() > 0 ? ui.height() : DEFAULT_HUD_HEIGHT;
         WebSession session = WebSessionManager.getOrCreateStandaloneSession(sid, w, h);
@@ -146,8 +146,21 @@ final class EnderFrameAPIImpl implements EnderFrameAPI {
 
     @Override
     public void clearHud(@NotNull ServerPlayer player) {
-        if (player == null) return;
-        ServerPacketSender.send(player, new WebSyncS2CPacket("", "clear_hud", new CompoundTag()));
+        if (player != null) clearHud(player, unnamedHud(player));
+    }
+
+    @Override
+    public void clearHud(@NotNull ServerPlayer player, @NotNull String sessionId) {
+        if (player == null || isBlank(sessionId)) return;
+        ServerPacketSender.send(player, new WebSyncS2CPacket(sessionId, "clear_hud", new CompoundTag()));
+        // 本人専用の頁はもう誰も見ない。共有の頁は、クライアントがほかの所（画面・世界の面）に映していなければ、見終わったと知らせてくる
+        WebSession session = WebSessionManager.findStandaloneSession(sessionId);
+        if (session != null && player.getUUID().equals(session.getOwner())) WebSessionManager.removeStandaloneSession(sessionId);
+    }
+
+    /** ID を付けずに出した HUD のセッション。 */
+    private static String unnamedHud(ServerPlayer player) {
+        return "custom_hud_" + player.getStringUUID();
     }
 
     @Override

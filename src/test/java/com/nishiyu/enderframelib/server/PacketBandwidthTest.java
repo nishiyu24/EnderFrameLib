@@ -128,7 +128,8 @@ public class PacketBandwidthTest {
         // 属性は順を保つ名前と値の並び
         // 2026-12-23（EF1-3）: 3650 → 3229、166 → 148、16584 → 14784。NBT を MOD の書き方（WireTags）で書く。文字列の長さ・表と一覧の件数が
         // 固定の 2・4 バイトから VarInt になり、表の終わりの印が要らなくなった
-        assertEquals(3229, result.initialOpenBytes(), "初回オープンのパケットサイズがベースラインと一致すること");
+        // 2026-12-27（EF2-3）: 3229 → 3243。閉じた知らせとの行き違いを見分ける番号（Sync。long 1 つ）を木に添えた。差分は変わらない
+        assertEquals(3243, result.initialOpenBytes(), "初回オープンのパケットサイズがベースラインと一致すること");
         assertEquals(148, result.singleMutationBytes(), "単一更新のパケットサイズがベースラインと一致すること");
         assertEquals(14784, result.total100UpdatesBytes(), "100 回更新の総パケットバイト数がベースラインと一致すること");
 

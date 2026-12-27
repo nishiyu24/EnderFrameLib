@@ -46,9 +46,9 @@ final class SurfaceViewers {
         for (BlockEntity be : chunk.getBlockEntities().values()) {
             PlacedScreens.refresh(be);
             if (!be.isRemoved() && be instanceof EnderScreenBlockEntity screenBe
-                    && screenBe.isMaster() && screenBe.isActive()
-                    && screenBe.getTemplateId() == null && screenBe.getDatapackUiId() != null) {
-                ScreenCommands.ensureBlockScreenSessionLoaded(screenBe);
+                    && screenBe.isMaster() && screenBe.isActive() && screenBe.getTemplateId() == null) {
+                if (screenBe.getDatapackUiId() != null) ScreenCommands.ensureBlockScreenSessionLoaded(screenBe);
+                else if (WebSessionManager.findStandaloneSession(screenBe.getSessionId()) == null) screenBe.formScreenAgain();
             }
             showTo(player, be);
         }

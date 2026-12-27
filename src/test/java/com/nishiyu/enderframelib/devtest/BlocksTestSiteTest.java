@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.devtest;
 
+import com.nishiyu.enderframelib.client.SessionKind;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -97,7 +98,7 @@ public class BlocksTestSiteTest {
         SessionContext s = ClientWebManager.getOrCreateSession(SERVER);
         s.sync().applySync(WebSessionManager.packDom(server));
         SessionTesting.step(s);
-        assertTrue(s.sync().isServerManaged());
+        assertEquals(SessionKind.SERVER, s.kind());
         exercise(s, world(SERVER));
     }
 

@@ -227,8 +227,17 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     /**
      * 画面の形が決まったとき（置いた・壊した・隣が変わった後）に、master だけに呼ばれる。
      * セッションを読み込む、または大きさを合わせ直す場所。幅・高さはブロック数。
+     *
+     * <p>サーバーを起動し直した後は、画面のチャンクが初めてプレイヤーに送られるときにも呼ばれる（セッションがまだ無ければ）。
+     * 何度呼ばれてもよいように、ブロックの保存した値から頁を作る。</p>
      */
     protected void onScreenFormed(int width, int height) {
+    }
+
+    /** 映すセッションが無くなっているので、もう一度 {@link #onScreenFormed} を呼ぶ（以前は、起動し直すと画面が空のままになった。EF2-8）。 */
+    @ApiStatus.Internal
+    public final void formScreenAgain() {
+        if (level != null && !level.isClientSide && isMaster() && isActive()) onScreenFormed(getScreenWidth(), getScreenHeight());
     }
 
     // ------------------------------------------------------------------

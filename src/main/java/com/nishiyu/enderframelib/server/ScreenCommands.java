@@ -363,11 +363,7 @@ public final class ScreenCommands {
             return true;
         }
 
-        String html = EnderFrameCommands.resolveServerHtml(uiId);
-        if (html == null) return false;
-        WebSession session = WebSessionManager.getOrCreateStandaloneSession(sessionId, w, h);
-        session.loadHtml(html);
-        return true;
+        return EnderFrameCommands.loadUi(sessionId, uiId, w, h) != null;
     }
 
     static int drawBlockScreen(CommandSourceStack source, BlockPos pos, String facingStr) {

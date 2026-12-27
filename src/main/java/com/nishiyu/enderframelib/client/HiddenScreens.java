@@ -23,6 +23,10 @@ public final class HiddenScreens {
     /** 今の画面の下に残す画面の数の上限。 */
     public static final int MAX_BEHIND = 8;
 
+    /** 使わなくなったチャンネルを探す間隔（ミリ秒）。 */
+    private static final double CHANNEL_CHECK_MS = 10_000;
+
+    private double channelsCheckedAt = Double.NEGATIVE_INFINITY;
     /** 今の画面に来るまでに開いた画面（最後が今の画面。戻ったらその先を捨てる。画面が無ければ空）。 */
     private final List<WeakReference<Screen>> path = new ArrayList<>();
 
@@ -35,6 +39,11 @@ public final class HiddenScreens {
     /** 1 tick 進める。{@code current} は今表示している画面（無ければ null）、{@code now} は今の時刻（ミリ秒）。 */
     public void tick(@Nullable Screen current, double now) {
         follow(current);
+        ClientWebManager.closeUnused(now);
+        if (now - channelsCheckedAt >= CHANNEL_CHECK_MS) {
+            channelsCheckedAt = now;
+            ClientPubSubManager.dropUnused();
+        }
         for (SessionContext session : ClientWebManager.sessions()) {
             ScreenHold hold = session.screenHold();
             if (hold == null || session.clientOwned()) continue;

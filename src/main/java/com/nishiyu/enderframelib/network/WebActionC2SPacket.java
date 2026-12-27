@@ -12,6 +12,16 @@ import org.jetbrains.annotations.NotNull;
 public record WebActionC2SPacket(String sessionId, String action, CompoundTag payload) implements CustomPacketPayload {
     public static final Type<WebActionC2SPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("enderframelib", "web_action"));
 
+    /** {@code action}: このセッションをもう見ていない（送った人を閲覧者から外す）。 */
+    public static final String STOP_VIEWING = "stop_viewing";
+
+    /** @param sync 最後に受け取った木の番号（開き直した頁と行き違ったら、サーバーが見分ける） */
+    public static WebActionC2SPacket stopViewing(String sessionId, long sync) {
+        CompoundTag payload = new CompoundTag();
+        payload.putLong("Sync", sync);
+        return new WebActionC2SPacket(sessionId, STOP_VIEWING, payload);
+    }
+
     public static final StreamCodec<FriendlyByteBuf, WebActionC2SPacket> STREAM_CODEC = StreamCodec.of(
             (buf, packet) -> packet.write(buf),
             WebActionC2SPacket::new

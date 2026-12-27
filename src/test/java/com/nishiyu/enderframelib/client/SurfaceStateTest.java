@@ -136,7 +136,7 @@ public class SurfaceStateTest {
         SessionTesting.step(session); // 論理の側が頼んだ大きさはフレームの始めにビューへ当たる
         assertEquals(640, session.view().width());
         assertEquals(360, session.view().height());
-        assertTrue(session.sync().isHeadlessState());
+        assertEquals(SessionKind.TEMPLATE, session.kind());
         assertEquals("shown", session.dom().getElementById("v").getTextContent());
     }
 

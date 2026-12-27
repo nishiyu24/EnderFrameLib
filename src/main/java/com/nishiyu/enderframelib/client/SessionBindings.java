@@ -14,8 +14,11 @@ import io.github.bulixengine.web.Node;
 import io.github.bulixengine.web.NodeList;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 1 つのセッションの文書の MOD の束縛（論理の側。M6f-7D でエンジンのフック {@code initializeBindings}・{@code tickLocalVariables} と
@@ -30,6 +33,8 @@ final class SessionBindings implements DeclarationSink {
     private final TemplateVariables variables = new TemplateVariables(ClientLocalEnvProvider::translateKey);
     private final List<DataBinding> data = new ArrayList<>();
     private final List<ListBinding> lists = new ArrayList<>();
+    /** 今の文書が結んでいるチャンネル（{@link ClientPubSubManager#dropUnused} が Minecraft のスレッドで読む）。 */
+    private final Set<String> channels = ConcurrentHashMap.newKeySet();
     private MutationObserver observer;
     /** テンプレート変数を最後に写した時刻（ゲームの時刻）と、文書が変数を使わないと分かったか（Minecraft のスレッドが読む見込み）。 */
     private volatile double envLastUpdate = Double.NEGATIVE_INFINITY;
@@ -49,11 +54,16 @@ final class SessionBindings implements DeclarationSink {
         if (doc == null) return;
         observer = doc.getDefaultView() != null ? doc.getDefaultView().newMutationObserver(this::added) : null;
         if (observer != null) observer.observe(doc, MutationObserverInit.builder().childList(true).subtree(true).build());
-        rescan(doc.getDocumentElement());
+        scan(doc.getDocumentElement());
     }
 
     /** 部分木 {@code root} を読み直す（公開の DOM を経ずに中身を入れ替えた後）。 */
     void rescan(Node root) {
+        scan(root);
+        dropDetached();
+    }
+
+    private void scan(Node root) {
         if (root == null) return;
         variables.collect(root);
         noVariables = variables.keys().isEmpty();
@@ -66,6 +76,7 @@ final class SessionBindings implements DeclarationSink {
         observer = null;
         data.clear();
         lists.clear();
+        channels.clear();
         variables.clear();
         envLastUpdate = Double.NEGATIVE_INFINITY;
         noVariables = false;
@@ -76,9 +87,30 @@ final class SessionBindings implements DeclarationSink {
             NodeList nodes = r.getAddedNodes();
             for (int i = 0; i < nodes.getLength(); i++) {
                 Node n = nodes.item(i);
-                if (n.isConnected()) rescan(n);
+                if (n.isConnected()) scan(n);
             }
         }
+        dropDetached();
+    }
+
+    /** 文書から外れた要素の結びを捨てる（また入れば、{@link #added} が結び直す）。 */
+    private void dropDetached() {
+        boolean gone = data.removeIf(b -> !b.target.isConnected()) | lists.removeIf(b -> !b.target.isConnected());
+        if (!gone) return;
+        Set<String> bound = new HashSet<>();
+        for (DataBinding b : data) bound.add(b.channel);
+        for (ListBinding b : lists) bound.add(b.channel);
+        channels.retainAll(bound);
+    }
+
+    /** 文書がチャンネル {@code channel} を結んでいるか（どのスレッドからでもよい）。 */
+    boolean uses(String channel) {
+        return channels.contains(channel);
+    }
+
+    private void use(String channel) {
+        if (channels.add(channel)) ClientPubSubManager.requestSubscribe(channel);
+        refresh(channel);
     }
 
     // ---- テンプレート変数 ----
@@ -106,16 +138,14 @@ final class SessionBindings implements DeclarationSink {
     public void bindData(Element el, String channel, String path, String attribute) {
         data.removeIf(b -> b.target == el && b.attribute.equals(attribute));
         data.add(new DataBinding(el, channel, path, attribute));
-        ClientPubSubManager.requestSubscribe(channel);
-        refresh(channel);
+        use(channel);
     }
 
     @Override
     public void bindVirtualList(Element el, String channel, HTMLTemplateElement template, int itemW, int itemH) {
         lists.removeIf(b -> b.target == el);
         lists.add(new ListBinding(el, channel, template, itemW, itemH));
-        ClientPubSubManager.requestSubscribe(channel);
-        refresh(channel);
+        use(channel);
     }
 
     /** チャンネル {@code channel} の値を結んだ要素へ写す（論理の側）。 */

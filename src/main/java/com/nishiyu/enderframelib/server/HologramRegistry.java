@@ -6,6 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Map;
@@ -50,6 +51,25 @@ public final class HologramRegistry {
             tag.putDouble("MaxDistance", maxDistance);
             tag.putBoolean("Interactive", interactive);
             return tag;
+        }
+
+        /** ワールドの保存（{@link SavedDisplays}）。 */
+        CompoundTag save() {
+            CompoundTag tag = toPayload();
+            tag.putString("Dimension", dimension.toString());
+            tag.putString("Session", sessionId);
+            return tag;
+        }
+
+        /** {@link #save} の逆。読めない記録は null。 */
+        static @Nullable ServerHologram load(CompoundTag tag) {
+            String id = tag.getString("HologramId");
+            String session = tag.getString("Session");
+            ResourceLocation dimension = ResourceLocation.tryParse(tag.getString("Dimension"));
+            if (id.isEmpty() || dimension == null || !WebSessionManager.isValidSessionId(session)) return null;
+            return new ServerHologram(id, dimension, session, tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z"),
+                    tag.getFloat("WidthBlocks"), tag.getFloat("HeightBlocks"), tag.getFloat("Yaw"), tag.getBoolean("Billboard"),
+                    tag.getDouble("MaxDistance"), tag.getBoolean("Interactive"));
         }
     }
 

@@ -39,7 +39,8 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * ほかの MOD と一緒に動かしたときの実機の確認（EF7-2。{@code -Dcompat.check=recipe+world}。開発の起動だけ）: 平らな世界を作り、機械の画面から
- * レシピの画面へ行って戻り（recipe。JEI が要る）、世界に貼った画面の色と前後関係を画素で見て、描き直しの回数を数える（world）。結果は
+ * レシピの画面へ行って戻り（recipe。JEI が要る）、世界に貼った画面の色と前後関係を画素で見て、描き直しの回数を数える（world）。頁の寿命
+ * （{@link PagesCheck}。pages。ほかの MOD は要らない）も見る。結果は
  * ログの {@code [compat] 合／否} と、起動先の {@code compat/} の画像。相手の MOD は、起動先の {@code mods/} に置く。
  */
 @EventBusSubscriber(modid = EnderFrameLib.MODID, value = Dist.CLIENT)
@@ -48,9 +49,13 @@ public final class CompatCheck {
     private static final Path OUT = Path.of("compat");
     private static final Minecraft MC = Minecraft.getInstance();
     private static final AtomicLong FRAMES = new AtomicLong();
+    /** フレームの間の、最も長い時間（ナノ秒。台本が 0 に戻して測る）。 */
+    static final AtomicLong longestGap = new AtomicLong();
+    private static long lastFrame = System.nanoTime();
     /** レシピの画面を開く口（JEI があれば {@code DevTestJeiPlugin} が入れる）。 */
     public static volatile @Nullable Runnable recipes;
     private static boolean started;
+    private static String world = "";
 
     private CompatCheck() {}
 
@@ -65,12 +70,16 @@ public final class CompatCheck {
 
     @SubscribeEvent
     static void onFrame(RenderFrameEvent.Post event) {
-        if (started) FRAMES.incrementAndGet();
+        if (!started) return;
+        long now = System.nanoTime();
+        longestGap.accumulateAndGet(now - lastFrame, Math::max);
+        lastFrame = now;
+        FRAMES.incrementAndGet();
     }
 
     // ------------------------------------------------------------------ 道具（台本のスレッドから、Minecraft に触る所だけを渡す）
 
-    private static <T> T on(Callable<T> task) {
+    static <T> T on(Callable<T> task) {
         return MC.submit(() -> {
             try {
                 return task.call();
@@ -80,9 +89,9 @@ public final class CompatCheck {
         }).join();
     }
 
-    private static void doing(Runnable task) { MC.submit(task).join(); }
+    static void doing(Runnable task) { MC.submit(task).join(); }
 
-    private static void sleep(long ms) {
+    static void sleep(long ms) {
         try {
             Thread.sleep(ms);
         } catch (InterruptedException e) {
@@ -90,22 +99,22 @@ public final class CompatCheck {
         }
     }
 
-    private static boolean until(BooleanSupplier done, long ms) {
+    static boolean until(BooleanSupplier done, long ms) {
         for (long end = System.currentTimeMillis() + ms; !done.getAsBoolean(); sleep(20)) if (System.currentTimeMillis() > end) return false;
         return true;
     }
 
-    private static void frames(int n) {
+    static void frames(int n) {
         long to = FRAMES.get() + n;
         until(() -> FRAMES.get() >= to, 60_000);
     }
 
-    private static void command(String... lines) {
+    static void command(String... lines) {
         MinecraftServer server = MC.getSingleplayerServer();
         server.submit(() -> { for (String l : lines) server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), l); }).join();
     }
 
-    private static void say(boolean good, String what, Object... args) {
+    static void say(boolean good, String what, Object... args) {
         EnderFrameLib.LOGGER.info("[compat] {} {}", good ? "合" : "否", String.format(Locale.ROOT, what, args));
     }
 
@@ -117,6 +126,7 @@ public final class CompatCheck {
             }
             Files.createDirectories(OUT);
             world();
+            if (ASKED.contains("pages")) PagesCheck.run();
             if (ASKED.contains("recipe")) recipe();
             if (ASKED.contains("world")) surfaces();
             if (ASKED.contains("recipe")) {
@@ -150,11 +160,27 @@ public final class CompatCheck {
             rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
             rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
             var settings = new LevelSettings("compat", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT);
-            MC.createWorldOpenFlows().createFreshLevel("compat-" + System.currentTimeMillis(), settings, new WorldOptions(1, false, false),
+            MC.createWorldOpenFlows().createFreshLevel(world = "compat-" + System.currentTimeMillis(), settings, new WorldOptions(1, false, false),
                     r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), MC.screen);
         });
-        if (!until(() -> MC.level != null && MC.player != null && MC.screen == null && MC.getOverlay() == null, 180_000)) throw new IllegalStateException("世界が開かない");
+        entered();
         command("time set 6000", "weather clear", "tp @a 0.5 -60 0.5 0 0");
+        frames(60);
+    }
+
+    private static void entered() {
+        if (!until(() -> MC.level != null && MC.player != null && MC.screen == null && MC.getOverlay() == null, 180_000)) throw new IllegalStateException("世界が開かない");
+    }
+
+    /** 今のワールドを閉じて（サーバーも止まる）、同じものを開き直す。 */
+    static void reopen() {
+        doing(() -> {
+            MC.level.disconnect();
+            MC.disconnect(new TitleScreen());
+        });
+        until(() -> MC.level == null && MC.screen instanceof TitleScreen, 30_000);
+        MC.execute(() -> MC.createWorldOpenFlows().openWorld(world, () -> {}));
+        entered();
         frames(60);
     }
 
@@ -231,7 +257,7 @@ public final class CompatCheck {
     }
 
     /** キーを押して離す（本物の入力の口）。 */
-    private static void key(int key) {
+    static void key(int key) {
         long window = MC.getWindow().getWindow();
         MC.keyboardHandler.keyPress(window, key, 0, GLFW.GLFW_PRESS, 0);
         MC.keyboardHandler.keyPress(window, key, 0, GLFW.GLFW_RELEASE, 0);
@@ -333,7 +359,7 @@ public final class CompatCheck {
 
     private static int light(int[] c) { return (c[0] + c[1] + c[2]) / 3; }
 
-    private static boolean near(int[] a, int[] b, int by) {
+    static boolean near(int[] a, int[] b, int by) {
         for (int i = 0; i < 3; i++) if (Math.abs(a[i] - b[i]) > by) return false;
         return true;
     }
@@ -347,10 +373,15 @@ public final class CompatCheck {
     }
 
     /** 世界の点が映る所の 5×5 の平均（目は {@code (0.5, 目の高さ, 0.5)}、南を向いている）。 */
-    private static int[] pixel(NativeImage img, double x, double y, double z) {
+    static int[] pixel(NativeImage img, double x, double y, double z) {
         var eye = MC.gameRenderer.getMainCamera().getPosition();
         double f = img.getHeight() / 2.0 / Math.tan(Math.toRadians(MC.options.fov().get() / 2.0)), depth = z - eye.z;
         int px = (int) Math.round(img.getWidth() / 2.0 + (eye.x - x) / depth * f), py = (int) Math.round(img.getHeight() / 2.0 + (eye.y - y) / depth * f);
+        return average(img, px, py);
+    }
+
+    /** 画面の点 {@code px, py} の 5×5 の平均。 */
+    static int[] average(NativeImage img, int px, int py) {
         int[] sum = new int[3];
         for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) {
             int abgr = img.getPixelRGBA(Math.clamp(px + dx, 0, img.getWidth() - 1), Math.clamp(py + dy, 0, img.getHeight() - 1));
@@ -381,7 +412,7 @@ public final class CompatCheck {
         }
     }
 
-    private static void shot(String name) {
+    static void shot(String name) {
         doing(() -> {
             try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
                 img.writeToFile(OUT.resolve(name + ".png"));

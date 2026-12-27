@@ -34,9 +34,9 @@ public class EnderFrameScriptingBridge {
         EnderFrameAPI.get().hud(player, Ui.html(html).session(sessionId));
     }
 
-    /** Removes the HUD overlay installed with {@link #setCustomHud}. */
-    public static void clearCustomHud(ServerPlayer player) {
-        EnderFrameAPI.get().clearHud(player);
+    /** Removes the HUD overlay installed with {@link #setCustomHud} under the same session id. */
+    public static void clearCustomHud(ServerPlayer player, String sessionId) {
+        EnderFrameAPI.get().clearHud(player, sessionId);
     }
 
     /** Publishes data onto a pub/sub channel (a script map can be passed straight through). */
