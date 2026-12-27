@@ -16,15 +16,20 @@ import com.mojang.blaze3d.platform.NativeImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import org.joml.Matrix4d;
+import org.joml.Vector4d;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 遊ぶのをやめた後に残る景色の、実機の確認（{@link MonitorCheck} の段）: 窓としての見え方と「画面を消す」（pane）、やめた直後に急いで何かをしたとき（hurry・again）、重さ（still）。
+ * 遊ぶのをやめた後に残る景色の、実機の確認（{@link MonitorCheck} の段）: 窓としての見え方と「画面を消す」（pane）、歩く・しゃがむときの見え方（sway）、やめた直後に急いで何かをしたとき（hurry・again）、重さ（still）。
  */
 final class PaneCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -152,6 +157,147 @@ final class PaneCheck {
             return new int[] {seen, bad};
         });
         result(n[0] > 100 && n[1] == 0, where + ": 切り口が、窓の端まで隙間なく続く", "見た点 " + n[0], "赤くない " + n[1]);
+    }
+
+    // ------------------------------------------------------------------ 歩く・しゃがむ
+
+    /** 奥の赤い目印の、真ん中（中の世界）。 */
+    private static final Vec3 MARK = new Vec3(0, Y + 2, 16);
+
+    private static void mark() {
+        red();
+        String run = InnerCheck.NAMED + "run fill ";
+        command(run + "-14 " + Y + " -5 -1 " + (Y + 8) + " 3 minecraft:air", run + "-1 " + (Y + 1) + " 16 0 " + (Y + 2) + " 16 minecraft:red_concrete");
+        sleep(600);
+    }
+
+    /**
+     * 動いている間の、フレームごとのずれ: 窓の計算に使った目と、Minecraft がそのフレームで本当に使った目（描いた行列から逆算する）のずれ（ブロック）と、
+     * 奥の目印が写った所と、本物の窓なら見える所のずれ（画素。写真を撮るのは 7 フレームに 1 度。目印の端が窓の枠か画面の外に隠れるときは測らない）。
+     */
+    private static final class Drift {
+        final MonitorView v;
+        int frames, shots;
+        double eye, mark, high = -1e9, low = 1e9;
+
+        Drift(MonitorView v) { this.v = v; }
+
+        /** 窓の中の点（窓の真ん中から、右・上・手前）を、外の世界の場所にする。 */
+        private Vec3 out(Vec3 inside, Pane.Window w) {
+            var into = w.cut().into();
+            var out = v.face.facing();
+            var side = out.getCounterClockWise();
+            Vec3 p = inside.subtract(w.at());
+            double a = -p.x * into.getStepZ() + p.z * into.getStepX(), d = -(p.x * into.getStepX() + p.z * into.getStepZ());
+            return v.face.center().add(side.getStepX() * a + out.getStepX() * d, p.y, side.getStepZ() * a + out.getStepZ() * d);
+        }
+
+        /** 目 {@code eye} から、窓の奥の点 {@code far} が、窓の枠と画面の端に隠れずに見えるか。 */
+        private boolean clear(Vec3 eye, Vec3 camera, Matrix4d clip, Vec3 far) {
+            Vec3 c = v.face.center(), n = Vec3.atLowerCornerOf(v.face.facing().getNormal());
+            double near = eye.subtract(c).dot(n), t = near / (near - far.subtract(c).dot(n));
+            Vec3 at = eye.lerp(far, t).subtract(c);
+            Vector4d s = clip.transform(new Vector4d(far.x - camera.x, far.y - camera.y, far.z - camera.z, 1));
+            return Math.hypot(at.x, at.z) < v.face.width() / 2.0 - 0.02 && Math.abs(at.y) < v.face.height() / 2.0 - 0.02 && Math.abs(s.x / s.w) < 0.98 && Math.abs(s.y / s.w) < 0.98;
+        }
+
+        void look(RenderLevelStageEvent e) {
+            if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+            Pane p = v.view().pane();
+            Matrix4d clip = new Matrix4d(e.getProjectionMatrix()).mul(new Matrix4d(e.getModelViewMatrix()));
+            Vec3 camera = e.getCamera().getPosition();
+            Vector4d at = new Matrix4d(clip).invert().transform(new Vector4d(0, 0, 1, 0));
+            Vec3 real = camera.add(at.x / at.w, at.y / at.w, at.z / at.w);
+            eye = Math.max(eye, real.distanceTo(out(new Vec3(p.x(), p.y(), p.z()), p.window())));
+            high = Math.max(high, real.y);
+            low = Math.min(low, real.y);
+            if (frames++ % 7 != 0) return;
+            for (int k = 0; k < 4; k++) if (!clear(real, camera, clip, out(MARK.add(k % 2 * 2 - 1, k / 2 * 2 - 1, 0), p.window()))) return;
+            Vec3 m = out(MARK, p.window()).subtract(camera);
+            Vector4d to = clip.transform(new Vector4d(m.x, m.y, m.z, 1));
+            double sx = 0, sy = 0;
+            int n = 0;
+            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+                for (int y = 0; y < img.getHeight(); y++) for (int x = 0; x < img.getWidth(); x++) {
+                    int c = img.getPixelRGBA(x, y), r = c & 255;
+                    if (r < 60 || r < 2 * (c >> 8 & 255) || r < 2 * (c >> 16 & 255)) continue;
+                    sx += x + 0.5;
+                    sy += y + 0.5;
+                    n++;
+                }
+                if (n < 20) return;
+                shots++;
+                mark = Math.max(mark, Math.hypot(sx / n - (to.x / to.w + 1) / 2 * img.getWidth(), sy / n - (1 - to.y / to.w) / 2 * img.getHeight()));
+            }
+        }
+    }
+
+    /** @param marked 目印も測るか（後ろからの視点では、自分の体が目印を隠す） */
+    private static void drift(MonitorView v, String what, boolean marked, Runnable move) {
+        Drift d = new Drift(v);
+        java.util.function.Consumer<RenderLevelStageEvent> look = d::look;
+        doing(() -> NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, look));
+        move.run();
+        doing(() -> NeoForge.EVENT_BUS.unregister(look));
+        result(d.frames > 20 && d.eye < 0.002 && (!marked || d.shots > 4 && d.mark < 2), what + ": 奥の景色が、本物の窓と同じに見える", String.format(Locale.ROOT, "目のずれ %.4f ブロック、目印のずれ %s、目の高さの幅 %.3f、%d フレーム・写真 %d 枚", d.eye, marked ? String.format(Locale.ROOT, "%.1f 画素", d.mark) : "-", d.high - d.low, d.frames, d.shots));
+    }
+
+    private static void press(KeyMapping k, long ms) {
+        doing(() -> KeyMapping.set(k.getKey(), true));
+        sleep(ms);
+        doing(() -> KeyMapping.set(k.getKey(), false));
+    }
+
+    /** 窓の前で歩く・しゃがむ・傷つくと、目が揺れる。窓の奥は、その目から見えるとおりに動くか（枠と一緒に揺れると、貼った絵に見える）。 */
+    static void sway() {
+        MonitorView v = quit(PaneCheck::mark, () -> { });
+        stops(v);
+        ended();
+        doing(() -> MC.options.hideGui = true);
+        stand(0, 1.2);
+        sleep(1000);
+        drift(v, "立つ", true, () -> sleep(500));
+        drift(v, "左右に歩く", true, () -> {
+            for (int i = 0; i < 4; i++) press(i % 2 == 0 ? MC.options.keyLeft : MC.options.keyRight, i == 0 ? 300 : 600);
+        });
+        stand(0, -2);
+        drift(v, "前後に歩く", true, () -> {
+            for (int i = 0; i < 2; i++) press(i % 2 == 0 ? MC.options.keyUp : MC.options.keyDown, 700);
+        });
+        stand(0, 1.2);
+        sleep(500);
+        drift(v, "しゃがむ・立つ", true, () -> {
+            for (int i = 0; i < 2; i++) {
+                press(MC.options.keyShift, 500);
+                sleep(500);
+            }
+        });
+        drift(v, "跳ぶ", true, () -> {
+            press(MC.options.keyJump, 100);
+            sleep(900);
+        });
+        drift(v, "歩きながら傷つく", true, () -> {
+            command("damage @p 1 minecraft:generic");
+            press(MC.options.keyLeft, 300);
+            press(MC.options.keyRight, 300);
+        });
+        for (CameraType t : new CameraType[] {CameraType.THIRD_PERSON_BACK, CameraType.FIRST_PERSON}) {
+            doing(() -> MC.options.setCameraType(t));
+            if (t != CameraType.FIRST_PERSON) drift(v, "後ろからの視点で歩く", false, () -> {
+                press(MC.options.keyLeft, 400);
+                press(MC.options.keyRight, 400);
+            });
+        }
+        doing(() -> MC.options.bobView().set(false));
+        drift(v, "揺れを切って歩く", true, () -> {
+            for (int i = 0; i < 2; i++) press(i % 2 == 0 ? MC.options.keyLeft : MC.options.keyRight, i == 0 ? 300 : 600);
+        });
+        doing(() -> {
+            MC.options.bobView().set(true);
+            MC.options.hideGui = false;
+            v.close();
+        });
+        command(MonitorCheck.HOME);
     }
 
     // ------------------------------------------------------------------ やめた直後に急ぐ

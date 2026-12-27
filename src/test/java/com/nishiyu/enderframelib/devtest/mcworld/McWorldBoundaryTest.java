@@ -74,6 +74,17 @@ class McWorldBoundaryTest {
         assertTrue(write > 0 && off > write, "write " + write + ", stopRiding " + off);
     }
 
+    /**
+     * 残した景色の窓は、外の世界を描く目（なめらかに下がり、歩くと揺れる）から見る。体の目の場所から見ると、奥が枠と一緒に揺れて、貼った絵に見える。
+     * 見え方そのものは、実機の {@code mcworld.only=sway} が見張る。
+     */
+    @Test
+    void theWindowIsSeenByTheEyeThatDraws() throws IOException {
+        String s = Files.readString(ROOT.resolve("MonitorView.java"));
+        int at = s.indexOf("Pane.of(");
+        assertTrue(at > 0 && s.startsWith("Pane.of(face, w, EyeTracker.outer(),", at) && s.indexOf("Pane.of(", at + 1) < 0, s.substring(Math.max(at, 0), at + 90));
+    }
+
     /** Minecraft の絵・音・模型はリポジトリに入れない（実行時に、遊ぶ人の Minecraft から読む）。ブロックの見た目は、Minecraft の模型と絵の名前だけを書く。 */
     @Test
     void theAssetsAreOnlyPagesAndNames() throws IOException {

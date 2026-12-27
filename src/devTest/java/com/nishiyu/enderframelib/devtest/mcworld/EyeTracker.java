@@ -5,6 +5,7 @@ import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -15,8 +16,10 @@ import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -105,12 +108,32 @@ final class EyeTracker {
         fog[4] = Math.min(sight, 96 * Math.max(0.25f, vision) * (level.getBiome(body.self().blockPosition()).is(BiomeTags.HAS_CLOSER_WATER_FOG) ? 0.85f : 1));
     }
 
+    /**
+     * このフレームで Minecraft が外の世界を描く、本当の目（描く直前と同じ準備を、先にする。中の処理の間には呼ばない）。体の目の場所とは違う: しゃがむときの高さは
+     * なめらかに変わり、歩く揺れは絵でなく目を動かす（{@code GameRenderer#renderLevel}）。
+     */
+    static Vec3 outer() {
+        Minecraft mc = Minecraft.getInstance();
+        Entity of = mc.getCameraEntity() == null ? mc.player : mc.getCameraEntity();
+        Camera camera = mc.gameRenderer.getMainCamera();
+        CameraType type = mc.options.getCameraType();
+        float partial = mc.level.tickRateManager().isEntityFrozen(of) ? 1 : mc.getTimer().getGameTimeDeltaPartialTick(true);
+        camera.setup(mc.level, of, !type.isFirstPerson(), type.isMirrored(), partial);
+        return camera.getPosition().add(new Vec3(sway(new Quaternionf(camera.rotation()), partial)));
+    }
+
     /** 傷ついたときの傾きと、歩くときの揺れ（Minecraft 自身の処理）。向き {@code q} を直し、目の位置のずれを返す。 */
-    private Vector3f sway(Quaternionf q, float partial) {
+    private static Vector3f sway(Quaternionf q, float partial) {
+        Minecraft mc = Minecraft.getInstance();
         PoseStack pose = new PoseStack();
         ClientParts.sway(mc.gameRenderer, pose, partial, mc.options.bobView().get());
-        Quaternionf back = pose.last().pose().getNormalizedRotation(new Quaternionf()).conjugate();
-        Vector3f shift = pose.last().pose().getTranslation(new Vector3f()).negate().rotate(back).rotate(q);
+        return shift(q, pose.last().pose());
+    }
+
+    /** Minecraft がカメラの向き {@code q} の手前に掛ける揺れ {@code pose} を、向き（{@code q} を直す）と、目の位置のずれ（返す）に分ける。 */
+    static Vector3f shift(Quaternionf q, Matrix4f pose) {
+        Quaternionf back = pose.getNormalizedRotation(new Quaternionf()).conjugate();
+        Vector3f shift = pose.getTranslation(new Vector3f()).negate().rotate(back).rotate(q);
         q.mul(back);
         return shift;
     }

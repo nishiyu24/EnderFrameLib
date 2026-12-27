@@ -201,7 +201,7 @@ final class MonitorView implements Playing, AutoCloseable {
         calm = 0;
         v.window(w, () -> {
             double t = Math.min(1, (System.nanoTime() - left) / (double) EASE);
-            return Pane.of(face, w, mc.player.getEyePosition(mc.getTimer().getGameTimeDeltaPartialTick(true)), from, t * t * (3 - 2 * t));
+            return Pane.of(face, w, EyeTracker.outer(), from, t * t * (3 - 2 * t));
         });
     }
 

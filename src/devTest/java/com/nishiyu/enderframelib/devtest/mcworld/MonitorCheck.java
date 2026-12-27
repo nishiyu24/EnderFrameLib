@@ -42,7 +42,7 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * モニターの実機の確認（{@code -Dmcworld.check=monitor}）: 外の世界の空中に台とモニターを作り、見るだけの重さ（watch）・見た目（shots）・遊ぶ（play）・抜け方（exits）・
- * 遊んでいる間の重さ（hold）・本物のマウス（mouse。窓が前に出ているときだけ）を順に試す。やめた後の景色（pane・hurry・again・still）は {@link PaneCheck}、手で置く重さと
+ * 遊んでいる間の重さ（hold）・本物のマウス（mouse。窓が前に出ているときだけ）を順に試す。やめた後の景色（pane・sway・hurry・again・still）は {@link PaneCheck}、手で置く重さと
  * 押し方（place。{@code mcworld.only} に書いたときだけ、1 人で動かす）は {@link PlaceCheck}。段は {@code mcworld.only=watch+…} で選べる。
  */
 final class MonitorCheck {
@@ -73,6 +73,7 @@ final class MonitorCheck {
         if (asked("hold")) hold();
         if (asked("exits")) exits();
         if (asked("pane")) PaneCheck.look();
+        if (asked("sway")) PaneCheck.sway();
         if (asked("hurry")) PaneCheck.hurry();
         if (asked("again")) PaneCheck.again();
         if (asked("still")) PaneCheck.weigh();

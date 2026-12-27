@@ -43,7 +43,7 @@ record Pane(double x, double y, double z, Quaternionf rotation, double fov, doub
     }
 
     /**
-     * @param eye  外の目
+     * @param eye  外の目（{@link EyeTracker#outer}。枠を描く目と少しでも違うと、奥が枠と一緒に揺れて、貼った絵に見える）
      * @param from 直前まで見ていた中の目（{@code k} が 1 になるまで、そこから動く）
      */
     static Pane of(Face face, Window w, Vec3 eye, Eye from, double k) {
