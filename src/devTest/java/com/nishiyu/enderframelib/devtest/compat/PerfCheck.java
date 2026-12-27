@@ -291,6 +291,10 @@ final class PerfCheck {
             value("参考 品物の無い頁 longest", plain.longest());
             doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
             emptied();
+            Opening pictures = PerfMeter.opening("perf_pictures", () -> server(p -> EnderFrameAPI.get().open(p, Ui.html(PerfContainer.pictures(now + 2 * ROUNDS)).size(178, 222).session("perf_pictures"))));
+            value("参考 品物の絵 54 個の頁 longest", pictures.longest());
+            doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+            emptied();
             value("参考 ビューを作る", on(() -> {
                 long from = System.nanoTime();
                 var view = ClientViews.create(178, 222, 2f, x -> { });

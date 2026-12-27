@@ -40,6 +40,7 @@ public final class SessionContext {
     /** ゴーストの品物とエンティティの上に描く要素（論理の側。文書の変化だけで覚え直す）。 */
     private final MarkedElements ghosts = new MarkedElements(MarkedElements.GHOST_ITEM);
     private final MarkedElements mounts = new MarkedElements(MarkedElements.MOUNT_ENTITY);
+    private final MarkedElements menuSlots = new MarkedElements("data-slot", "[data-slot], slot");
     /** 欄の最後の値の写し（EF1-13）。 */
     private final FieldValues fields = new FieldValues();
     /** 問い合わせごとの前の答え（{@link #answerOrLast}。使った順に 64 件まで。文書が替わると忘れる）。 */
@@ -231,6 +232,17 @@ public final class SessionContext {
     }
 
     /**
+     * 見えているフレームの写し（論理の側を待たない）: 最後に確定したものを、描いた時刻の姿勢で。描いたのが前のフレームなら、確定したもの。
+     * 追加の出力（画面と世界の両方に出す・開いたまま GUI の倍率を変えた）に描いても {@code drawn} は進まず、頁を入れ替えた直後は前の頁のまま。
+     */
+    public java.util.Optional<FrameSnapshot> shownFrame() {
+        java.util.Optional<FrameSnapshot> latest = view.frames().committed();
+        return view.frames().drawn()
+                .filter(d -> latest.isEmpty() || d.frameNumber() == latest.get().frameNumber() && d.documentGeneration() == latest.get().documentGeneration())
+                .or(() -> latest);
+    }
+
+    /**
      * 論理の側の答え。すぐ答えられなければ、同じ {@code key} に前に答えた値（この文書でまだ答えていなければ null）。
      */
     public <T> @org.jetbrains.annotations.Nullable T answerOrLast(Object key, Supplier<T> logic) {
@@ -385,9 +397,23 @@ public final class SessionContext {
             mountHandles = List.copyOf(handles);
         }
         boolean editing = view.input().focus().map(io.github.bulixengine.host.FocusInfo::textEntry).orElse(false);
-        SessionFrame next = new SessionFrame(committed, view.width(), view.height(), mountHandles, List.copyOf(ghostList), editing);
+        SessionFrame next = new SessionFrame(committed, view.width(), view.height(), mountHandles, List.copyOf(ghostList), menuSlots(doc), editing);
         if (!next.equals(frame)) frame = next; // 同じ事実なら前の値を保つ（描画の側は同じフレームを読み続ける）
         fields.copy(doc);
+    }
+
+    /** 頁にあるメニューの枠（{@code data-slot}、または {@code <slot>} の {@code index}・{@code id}。番号でないものは除く）。 */
+    private List<SessionFrame.MenuSlot> menuSlots(io.github.bulixengine.web.Document doc) {
+        List<SessionFrame.MenuSlot> out = new ArrayList<>();
+        for (Element el : menuSlots.elements(doc)) {
+            String index = el.getAttribute(el.hasAttribute("data-slot") ? "data-slot" : el.hasAttribute("index") ? "index" : "id");
+            try {
+                if (index != null) out.add(new SessionFrame.MenuSlot(view.elements().handle(el), Integer.parseInt(index.trim())));
+            } catch (NumberFormatException ignored) {
+                // 番号でない枠は置かない
+            }
+        }
+        return List.copyOf(out);
     }
 
     /**

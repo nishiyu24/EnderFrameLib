@@ -42,6 +42,14 @@ final class PerfContainer {
         return box;
     }
 
+    /** {@link #filled} と同じ 54 個を、{@code item:} の絵で並べた頁（品物を Minecraft が直に描く枠と違い、絵を作って貼る）。 */
+    static String pictures(int round) {
+        StringBuilder b = new StringBuilder("<style>body{margin:7px;background:#c6c6c6}main{display:grid;grid-template-columns:repeat(9,18px)}</style><main>");
+        Container box = filled(round);
+        for (int i = 0; i < BOX; i++) b.append("<img src='item:").append(BuiltInRegistries.ITEM.getKey(box.getItem(i).getItem())).append("'>");
+        return b.append("</main>").toString();
+    }
+
     static void open(ServerPlayer player, int round) {
         player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new Menu(id, inventory, filled(round)), Component.literal("perf")));
     }

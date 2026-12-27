@@ -111,12 +111,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     /** Reads the page again. Typed text and scroll positions are lost. The F5 key calls it. */
     public void reloadWebUI() {
-        load(true);
-    }
-
-    private void load(boolean force) {
-        support.load(force);
-        placeSlots();
+        support.load(true);
     }
 
     /** Closes the page without changing the screen. Call it in {@link #removed} when the screen is never shown again. */
@@ -230,7 +225,8 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     /**
      * Puts the slots of the menu on the page: each one in the middle of the element whose {@code data-slot} is its index, or out of
-     * sight when that element is hidden. Called when the page has loaded, after a change of size and before every frame. Override it
+     * sight when that element is hidden or a scroll box cuts the item. Follows the page as it is on the screen, so a change of the
+     * document counts from the next frame. Called in every frame, after the page is drawn and before the items are. Override it
      * to place slots yourself, usually after {@code super.placeSlots()}, with {@link #moveSlot}.
      */
     protected void placeSlots() {
@@ -262,8 +258,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         this.titleLabelX = 10000;
         this.inventoryLabelY = 10000;
         // 大きさが変わっただけなら文書を保つ（読み直すと、つかんで広げている間は毎フレーム解析し、打った文字とスクロールも消える）
-        if (resizing && support.resize()) placeSlots();
-        else load(false);
+        if (!resizing || !support.resize()) support.load(false);
     }
 
     @Override
@@ -294,10 +289,10 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     public void render(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         support.beforeFrame();
         updateViewportTransform();
-        placeSlots();
         support.hover(toWebX(mouseX), toWebY(mouseY));
 
-        super.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
+        super.renderBackground(guiGraphics, mouseX, mouseY, partialTick); // 頁を描く（renderBg）
+        placeSlots(); // 品物は、今描いた頁の枠に合わせる
 
         int slotMouseX = (int) Math.round(toSlotSpaceX(mouseX));
         int slotMouseY = (int) Math.round(toSlotSpaceY(mouseY));

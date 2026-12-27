@@ -6,7 +6,6 @@ import com.nishiyu.enderframelib.dom.DropSink;
 import com.nishiyu.enderframelib.dom.ImageTitles;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import io.github.bulixengine.host.ElementHandle;
-import io.github.bulixengine.host.FrameSnapshot;
 import io.github.bulixengine.host.HitResult;
 import io.github.bulixengine.host.HostInput;
 import io.github.bulixengine.host.InputResult;
@@ -166,8 +165,7 @@ public final class SessionInput {
 
     /** 描いたフレームで点 {@code (x, y)} の下の要素（無ければ空。論理の側を待たない）。 */
     public Optional<HitResult> hitAt(double x, double y) {
-        return session.view().frames().drawn().flatMap(f -> f.hitTest(x, y))
-                .or(() -> session.view().frames().committed().flatMap(f -> f.hitTest(x, y)));
+        return session.shownFrame().flatMap(f -> f.hitTest(x, y));
     }
 
     /** 論理の側を待たない答え: 点の下に押せる要素・欄・スクロールバーがあれば使った。 */
@@ -314,11 +312,6 @@ public final class SessionInput {
             });
         }
     };
-
-    /** 描いたフレームの写し（論理の側を待たない。無ければ確定したもの）。 */
-    public Optional<FrameSnapshot> drawnFrame() {
-        return session.view().frames().drawn().or(() -> session.view().frames().committed());
-    }
 
     /** 確定したフレームから引く答え（試験・画面の補助）。 */
     static <T> T orElse(Optional<T> v, Supplier<T> other) {

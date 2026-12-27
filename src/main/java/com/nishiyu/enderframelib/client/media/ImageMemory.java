@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>強く持つのは、合計のバイトが上限に収まる分だけ。溢れた分は弱い参照で覚える: エンジンは、頁が使っている画像の配列を握り続けるので、使っている
  * 画像は取り直さずに済み、使う頁が無くなれば消える。以前は大きさに関わらず 256 枚まで持った（4K なら 1 枚 33 MB）。</p>
  */
-final class ImageMemory {
+public final class ImageMemory {
     /** 覚える名前の数の上限（名前はサーバーの頁が決めるので、失敗だけでも溜まる）。 */
     static final int MAX_NAMES = 4096;
     /** 失敗した画像を取り直すまでの時間。続けて失敗するほど長く待つ。 */
@@ -29,6 +29,7 @@ final class ImageMemory {
         /** 画素（{@code int[]}）かファイルの中身（{@code byte[]}）。エンジンが握るのは、画像の型ではなくこの配列。 */
         WeakReference<Object> data = new WeakReference<>(null);
         int width, height;
+        float cssWidth, cssHeight;
         int failures;
         long retryAt;
         /** 取得中なら、届いたら知らせる相手。 */
@@ -39,6 +40,8 @@ final class ImageMemory {
             if (image instanceof SurfaceImage pixels) {
                 width = pixels.width();
                 height = pixels.height();
+                cssWidth = pixels.cssWidth();
+                cssHeight = pixels.cssHeight();
                 data = new WeakReference<>(pixels.argb());
             } else if (image instanceof EncodedImage file) {
                 data = new WeakReference<>(file.data());
@@ -47,7 +50,7 @@ final class ImageMemory {
 
         @Nullable HostImage image() {
             Object d = data.get();
-            if (d instanceof int[] pixels) return SurfaceImage.of(width, height, pixels);
+            if (d instanceof int[] pixels) return new SurfaceImage(width, height, pixels, cssWidth, cssHeight);
             return d instanceof byte[] file ? new EncodedImage(file) : null;
         }
     }
@@ -58,7 +61,8 @@ final class ImageMemory {
     private final LinkedHashMap<String, Known> names = new LinkedHashMap<>(16, 0.75f, true);
     private long held;
 
-    ImageMemory(long limit) {
+    /** @param limit 強く持つ合計（バイト） */
+    public ImageMemory(long limit) {
         this(limit, () -> System.nanoTime() / 1_000_000);
     }
 
@@ -68,13 +72,13 @@ final class ImageMemory {
     }
 
     /** 覚えている画像（無ければ null）。 */
-    synchronized @Nullable HostImage get(String name) {
+    public synchronized @Nullable HostImage get(String name) {
         Known k = names.get(name);
         return k == null ? null : k.image();
     }
 
     /** 失敗して間もないので、まだ取り直さないか。 */
-    synchronized boolean failed(String name) {
+    public synchronized boolean failed(String name) {
         Known k = names.get(name);
         return k != null && k.failures > 0 && clockMs.getAsLong() < k.retryAt;
     }
@@ -95,7 +99,7 @@ final class ImageMemory {
     }
 
     /** 画像が届いた（取れなければ null）。待っていた相手を返すので、呼び手が知らせる。同時に読んだほかのスレッドが先なら、先の画像を使い続ける。 */
-    synchronized Set<Runnable> arrived(String name, @Nullable HostImage image) {
+    public synchronized Set<Runnable> arrived(String name, @Nullable HostImage image) {
         Known k = names.computeIfAbsent(name, n -> new Known());
         if (k.waiters == null && k.data.get() != null) return Set.of();
         Set<Runnable> waiters = k.waiters == null ? Set.of() : k.waiters;
@@ -131,7 +135,7 @@ final class ImageMemory {
     }
 
     /** 全て忘れる（取得中のものは、届けば覚える）。 */
-    synchronized void clear() {
+    public synchronized void clear() {
         names.values().removeIf(k -> {
             loosen(k);
             k.data = new WeakReference<>(null);

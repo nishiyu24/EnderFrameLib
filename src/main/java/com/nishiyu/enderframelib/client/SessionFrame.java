@@ -15,17 +15,21 @@ import java.util.List;
  * @param height    ビューの高さ
  * @param mounted   エンティティの上に描く要素（{@link MarkedElements#MOUNT_ENTITY}）。HUD はこれを描かない
  * @param ghosts    ゴーストの品物（要素と品物の名前。面は貼ったテクスチャの上に描く）
+ * @param slots     メニューの枠の要素（同じ番号は後のものが勝つ）
  * @param editing   テキスト欄を編集中か一覧が開いている（キーと文字を画面が消費するかの答え）
  */
-public record SessionFrame(FrameSnapshot committed, int width, int height, List<ElementHandle> mounted, List<Ghost> ghosts,
+public record SessionFrame(FrameSnapshot committed, int width, int height, List<ElementHandle> mounted, List<Ghost> ghosts, List<MenuSlot> slots,
                            boolean editing) {
 
     /** ゴーストの品物 1 つ。 */
     public record Ghost(ElementHandle element, String item) {}
 
+    /** メニューの枠の要素 1 つと、枠の番号。 */
+    public record MenuSlot(ElementHandle element, int index) {}
+
     /** まだ何も確定していないセッションの事実。 */
     static SessionFrame empty(int width, int height) {
-        return new SessionFrame(null, width, height, List.of(), List.of(), false);
+        return new SessionFrame(null, width, height, List.of(), List.of(), List.of(), false);
     }
 
     /** 描くシーンがあるか。 */

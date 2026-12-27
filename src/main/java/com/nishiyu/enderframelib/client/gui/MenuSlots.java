@@ -2,90 +2,76 @@ package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.SessionFrame;
+import io.github.bulixengine.host.ElementHandle;
+import io.github.bulixengine.host.FrameSnapshot;
 import io.github.bulixengine.web.DOMRect;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.NodeList;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Field;
 import java.util.HashMap;
-import java.util.Locale;
+import java.util.List;
 import java.util.Map;
 
 /**
- * メニューの枠（バニラの {@link Slot}）を、頁の枠の要素（{@code data-slot}）の位置へ置く。位置を決めるのは論理のスレッド（DOM と箱を読む）で、
- * Minecraft のスレッドは決まった位置を枠へ書くだけ（M3f-9b）。
+ * メニューの枠（バニラの {@link Slot}）を、頁の枠の要素（{@code data-slot}）の位置へ置く。見えているフレームだけから決め、同じフレームの間は前に
+ * 決めた位置を使う（EF3-5。以前は毎フレーム、文書に問い合わせ、枠ごとに祖先の {@code style} の文字を調べた）。
  */
 final class MenuSlots {
     /** 見えない枠を置く場所。 */
     private static final int HIDDEN = -10000;
+    /** 品物の大きさ。 */
+    private static final int ITEM = 16;
     /** 枠の座標は final なので反射で書く。 */
     private static final @Nullable Field SLOT_X = coordinate("x", "xPos"), SLOT_Y = coordinate("y", "yPos");
 
-    /** 最後に決めた、枠の番号ごとの位置（{x, y}。見えない枠は null）。 */
-    private volatile Map<Integer, int[]> placements = Map.of();
+    private @Nullable FrameSnapshot frame;
+    private List<SessionFrame.MenuSlot> elements = List.of();
+    /** 枠の番号 → 位置（{x, y}。見えない枠は null）。頁が 1 度も置いていない枠は無い（画面が自分で置く）。 */
+    private final Map<Integer, int[]> placements = new HashMap<>();
+    /** 頁が出るまで隠している間の、メニューが決めた位置。 */
+    private @Nullable List<int[]> own;
 
-    /** 枠を置く。すぐ答えられなければ前に決めた位置へ。 */
+    /** 枠を置く。画面が動かした枠も戻すので、毎フレーム書く。 */
     void place(SessionContext session, @Nullable AbstractContainerMenu menu) {
-        if (menu == null || menu.slots.isEmpty()) return;
-        int count = menu.slots.size();
-        Map<Integer, int[]> decided = session.answer(() -> placements = decide(session, count), () -> placements);
-        decided.forEach((index, at) -> {
+        if (menu == null) return;
+        FrameSnapshot shown = session.shownFrame().orElse(null);
+        if (shown == null) { // 頁がまだ出ていない: 品物だけを先に見せない
+            if (own == null) own = menu.slots.stream().map(slot -> new int[] {slot.x, slot.y}).toList();
+            menu.slots.forEach(slot -> move(slot, HIDDEN, HIDDEN));
+            return;
+        }
+        if (own != null) for (int i = 0; i < own.size(); i++) move(menu.slots.get(i), own.get(i)[0], own.get(i)[1]);
+        own = null;
+        List<SessionFrame.MenuSlot> now = session.frame().slots();
+        if (shown != frame || now != elements) {
+            frame = shown;
+            elements = now;
+            placements.replaceAll((index, at) -> null);
+            for (SessionFrame.MenuSlot slot : now) placements.put(slot.index(), position(shown, slot.element()));
+        }
+        placements.forEach((index, at) -> {
+            if (index < 0 || index >= menu.slots.size()) return;
             Slot slot = menu.slots.get(index);
             if (at != null) move(slot, at[0], at[1]);
             else move(slot, HIDDEN, HIDDEN);
         });
     }
 
-    /** 枠の位置を決める（論理のスレッド。番号が {@code count} の外の枠は無視する）。 */
-    private static Map<Integer, int[]> decide(SessionContext session, int count) {
-        if (!session.hasDocument()) return Map.of();
-        Map<Integer, int[]> out = new HashMap<>();
-        elements(session.dom()).forEach((index, el) -> {
-            if (index < 0 || index >= count) return;
-            DOMRect box = el.getBoundingClientRect();
-            boolean shown = box != null && box.getWidth() > 0 && box.getHeight() > 0 && isVisible(el);
-            out.put(index, !shown ? null : new int[] {
-                    (int) Math.round(box.getX() + (box.getWidth() - 16.0) / 2.0),
-                    (int) Math.round(box.getY() + (box.getHeight() - 16.0) / 2.0)});
-        });
-        return out;
+    /** 要素の中央に置く品物の位置。要素が見えないか、品物が切り抜き（スクロールの箱・頁の端）に掛かれば null（Minecraft は品物を切り抜けない）。 */
+    private static int @Nullable [] position(FrameSnapshot frame, ElementHandle element) {
+        DOMRect box = frame.bounds(element).orElse(null), seen = frame.visibleBounds(element).orElse(null);
+        if (box == null || seen == null || seen.getWidth() <= 0 || seen.getHeight() <= 0) return null;
+        int x = (int) Math.round(box.getX() + (box.getWidth() - ITEM) / 2), y = (int) Math.round(box.getY() + (box.getHeight() - ITEM) / 2);
+        return cut(box.getLeft(), box.getRight(), seen.getLeft(), seen.getRight(), x) || cut(box.getTop(), box.getBottom(), seen.getTop(), seen.getBottom(), y)
+                ? null : new int[] {x, y};
     }
 
-    /** 枠の番号 → 要素（{@code data-slot}、または {@code <slot>} の {@code index}・{@code id}。後に出たものが勝つ。M6f-7E）。 */
-    private static Map<Integer, Element> elements(Document doc) {
-        Map<Integer, Element> out = new HashMap<>();
-        NodeList found = doc.querySelectorAll("[data-slot], slot");
-        for (int i = 0, n = found.getLength(); i < n; i++) {
-            if (!(found.item(i) instanceof Element el)) continue;
-            String index = el.getAttribute("data-slot");
-            if (index == null && "slot".equals(el.getLocalName())) {
-                index = el.hasAttribute("index") ? el.getAttribute("index") : el.getAttribute("id");
-            }
-            if (index == null) continue;
-            try {
-                out.put(Integer.parseInt(index.trim()), el);
-            } catch (NumberFormatException ignored) {
-                // 番号でない枠は置かない
-            }
-        }
-        return out;
-    }
-
-    private static boolean isVisible(Element el) {
-        for (Element cur = el; cur != null; cur = cur.getParentElement()) {
-            if (cur.hasAttribute("hidden")) return false;
-            Element parent = cur.getParentElement();
-            if (parent != null && "details".equals(parent.getLocalName()) && !parent.hasAttribute("open") && !"summary".equals(cur.getLocalName())) {
-                return false;
-            }
-            String style = cur.hasAttribute("style") ? cur.getAttribute("style") : "";
-            if (style.replaceAll("\\s+", "").toLowerCase(Locale.ROOT).contains("display:none")) return false;
-        }
-        return true;
+    /** 要素（{@code from}〜{@code to}）の見える所（{@code start}〜{@code end}）が切られていて、{@code item} からの品物に掛かるか。 */
+    private static boolean cut(double from, double to, double start, double end, int item) {
+        return start > from + 0.5 && start > item + 0.5 || end < to - 0.5 && end < item + ITEM - 0.5;
     }
 
     private static @Nullable Field coordinate(String... names) {

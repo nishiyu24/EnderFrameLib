@@ -3,6 +3,8 @@ package com.nishiyu.enderframelib.client;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import net.minecraft.client.gui.Font;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -14,7 +16,7 @@ import java.util.function.Supplier;
  * 組は同期していない）なので、セッションの論理のスレッドからは測らない。字の送り幅を 256 字の塊ごとに Minecraft のスレッドで写し、論理の
  * スレッドは写した表を足して幅を出す（Minecraft の {@code Font#width} も字ごとの送り幅の和の切り上げ。カーニングは無い）。
  *
- * <p>よく出る塊は、Minecraft のスレッドが刻みごとに少しずつ写しておく（{@link #fill}）。ほかの塊は、Minecraft のスレッドへ 1 回頼んで待つ。
+ * <p>よく出る塊は、Minecraft のスレッドが刻みごとに少しずつ写しておく（{@link #fill}）。ほかの塊は、文字列ごとにまとめて Minecraft のスレッドへ 1 回頼んで待つ。
  * ビューを描く間の Minecraft のスレッドは、論理の側を待っていることがあり（画像の知らせ）、そのときは互いに待ち合う（EF3-14）ので、
  * 答えが無いまま待つのは合わせて {@link #PATIENCE} までにし、過ぎたら「分からない」と答えて、届いてから測り直す。Minecraft のスレッドの上か、
  * 戻す口が呼び手のスレッドなら、その場で写す。表は書体の登録が変わると面ごと捨てる（{@link McHostFont#clear}）。</p>
@@ -81,6 +83,7 @@ final class McGlyphAdvances {
      * {@code text} の幅（Minecraft の {@code Font#width} と同じく和の切り上げ）。書体がまだ無い（Minecraft が無い・答えない）なら負の値。
      */
     float width(String text, boolean bold) {
+        ask(text);
         float sum = 0f;
         boolean b = bold;
         for (int i = 0; i < text.length(); ) {
@@ -101,11 +104,27 @@ final class McGlyphAdvances {
         return (float) Math.ceil(sum);
     }
 
-    /** 塊の送り幅（論理の側。まだ分からなければ null）。 */
+    /** {@code text} の字の塊のうち、まだ頼んでいないものを、1 回で全て頼む（塊ごとに頼んで待つと、その数だけ Minecraft のスレッドを待つ）。 */
+    private void ask(String text) {
+        Map<Integer, Block> missing = null;
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i), index = cp / BLOCK;
+            i += Character.charCount(cp);
+            if (blocks.containsKey(index)) continue;
+            Block mine = new Block();
+            if (blocks.putIfAbsent(index, mine) != null) continue;
+            if (missing == null) missing = new LinkedHashMap<>();
+            missing.put(index, mine);
+        }
+        if (missing == null) return;
+        Map<Integer, Block> all = missing;
+        ClientLogicThreads.toGame(() -> all.forEach(this::copyTo));
+    }
+
+    /** 頼んである塊の送り幅（論理の側。まだ分からなければ null）。 */
     private float[] block(int index) {
-        Block mine = new Block(), got = blocks.putIfAbsent(index, mine);
-        Block b = got == null ? mine : got;
-        if (got == null) ClientLogicThreads.toGame(() -> copyTo(index, mine));
+        Block b = blocks.get(index);
+        if (b == null) return null; // 写せなかった。次に測るときに、また頼む
         if (b.copied.isDone()) return b.copied.join();
         long t0 = System.nanoTime();
         float[] answer = ClientLogicThreads.await(b.copied, patience.get(), null);

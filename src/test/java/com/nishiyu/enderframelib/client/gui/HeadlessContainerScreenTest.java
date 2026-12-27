@@ -236,8 +236,8 @@ public class HeadlessContainerScreenTest {
         assertEquals(0, outputSlot.x);
         assertEquals(0, outputSlot.y);
 
-        // UI をロード（枠も置く）
         screen.reloadWebUI();
+        ScreenTesting.placeSlots(screen);
 
         // 期待スロット位置:
         // inputSlot (slot 0): left=60, top=100, width=18, height=18
@@ -273,6 +273,7 @@ public class HeadlessContainerScreenTest {
         screen.width = 800;
         screen.height = 600;
         screen.reloadWebUI();
+        ScreenTesting.placeSlots(screen);
         assertEquals(12, inputSlot.x, "頁が決める枠は、そのまま");
         assertEquals(300, outputSlot.x);
         assertEquals(40, outputSlot.y);

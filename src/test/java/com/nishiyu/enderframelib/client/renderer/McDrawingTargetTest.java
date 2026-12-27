@@ -2,11 +2,13 @@ package com.nishiyu.enderframelib.client.renderer;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.lang.reflect.Field;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
@@ -97,17 +99,89 @@ class McDrawingTargetTest {
 
     @Test
     void readingAnImageBackLeavesTheScreenAsTheTarget() {
-        int[] argb = McDrawing.pixels(4, 4, McDrawingTargetTest::paint);
+        int[] argb = McDrawing.sheet(new int[] {4}, (t, cells) -> paint(t)).getFirst();
         assertEquals(0xFFFF0000, argb[5], "描いた画素を読み戻す");
         assertScreenIsStillTheTarget("画像の画素を読み戻した");
     }
 
+    /** 1 枚に並べた絵は、それぞれ自分の場所から、上の行を先に読む（EF3-7）。 */
+    @Test
+    void picturesOnOneSheetAreReadFromTheirOwnPlace() {
+        int[] sides = new int[20]; // 横に 16 個ずつ
+        for (int i = 0; i < sides.length; i++) sides[i] = i % 3 == 0 ? 4 : 8;
+        List<int[]> read = McDrawing.sheet(sides, (t, cells) -> {
+            t.setClearColor(0f, 0f, 0f, 0f);
+            t.clear(false);
+            t.bindWrite(true);
+            GL11.glEnable(GL11.GL_SCISSOR_TEST);
+            for (int i = 0; i < sides.length; i++) {
+                cells.accept(i);
+                int[] at = new int[4];
+                GL11.glGetIntegerv(GL11.GL_VIEWPORT, at);
+                fill(at[0], at[1], at[2], at[3], 100 + i, 0); // 全体
+                fill(at[0], at[1] + at[3] - 1, 1, 1, 100 + i, 255); // 左上の角（GL は下が 0）
+            }
+            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+        });
+        for (int i = 0; i < sides.length; i++) {
+            int[] argb = read.get(i);
+            assertEquals(sides[i] * sides[i], argb.length);
+            assertEquals(0xFF0000FF | 100 + i << 16, argb[0], "左上の角 " + i);
+            for (int k = 1; k < argb.length; k++) assertEquals(0xFF000000 | 100 + i << 16, argb[k], i + " の画素 " + k);
+        }
+        assertScreenIsStillTheTarget("絵をまとめて読み戻した");
+    }
+
+    private static void fill(int x, int y, int w, int h, int red, int blue) {
+        GL11.glScissor(x, y, w, h);
+        GL11.glClearColor(red / 255f, 0f, blue / 255f, 1f);
+        GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+    }
+
+    /** 面が何枚あっても、捨てるまでの時間は同じ（以前は面を描いた回数で数えた。EF3-7）。 */
+    @Test
+    void contentIsKeptForTheSameTimeHoweverManySurfacesAreDrawn() {
+        int[] painted = {0};
+        Runnable text = () -> McDrawing.draw("text", 0L, 16, 8, true, t -> painted[0]++);
+        McDrawing.pass(false, 1_000);
+        text.run();
+        for (int i = 0; i < 5_000; i++) {
+            McDrawing.pass(false, 1_000 + i);
+            McDrawing.frameDone();
+        }
+        text.run();
+        assertEquals(1, painted[0], "5 秒の間に面を 5000 回描いても、残っている");
+        McDrawing.pass(false, 6_000 + McDrawing.IDLE_MS + 1);
+        McDrawing.frameDone();
+        text.run();
+        assertEquals(2, painted[0], "使わないまま 10 秒を過ぎたら捨てる");
+    }
+
+    @Test
+    void contentThatIsNoLongerSeenIsDroppedOverTheLimit() {
+        for (int i = 0; i < 30; i++) { // 1 つ 4 MB
+            McDrawing.pass(false, i * 100);
+            McDrawing.draw("text" + i, 0L, 1024, 1024, true, t -> { });
+            McDrawing.frameDone();
+        }
+        assertTrue(McDrawing.held() <= McDrawing.LIMIT, "見えなくなった分から捨てる: " + McDrawing.held());
+        McDrawing.pass(false, 10_000);
+        for (int i = 0; i < 20; i++) McDrawing.draw("seen" + i, 0L, 1024, 1024, true, t -> { });
+        McDrawing.frameDone();
+        int[] painted = {0};
+        for (int i = 0; i < 20; i++) McDrawing.draw("seen" + i, 0L, 1024, 1024, true, t -> painted[0]++);
+        assertEquals(0, painted[0], "見えている間は、上限を超えても捨てない");
+    }
+
     @Test
     void droppingIdleContentLeavesTheScreenAsTheTarget() {
+        McDrawing.pass(false, 0);
         McDrawing.draw("old", 0L, 16, 8, true, McDrawingTargetTest::paint);
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, screen.frameBufferId);
         GlStateManager._viewport(VIEWPORT[0], VIEWPORT[1], VIEWPORT[2], VIEWPORT[3]);
-        for (int i = 0; i < 700; i++) McDrawing.frameDone(); // 600 回使わなければ捨てる
+        McDrawing.pass(false, McDrawing.IDLE_MS + 1);
+        McDrawing.frameDone();
+        assertEquals(0, McDrawing.held());
         assertScreenIsStillTheTarget("使わないテクスチャを捨てた");
 
         McDrawing.draw("reload", 0L, 16, 8, true, McDrawingTargetTest::paint);

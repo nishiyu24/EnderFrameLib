@@ -22,7 +22,7 @@ public class WebDevTools {
         if (hit == null) return null;
         Element el = session.view().elements().resolve(hit.element()).orElse(null);
         if (el == null || "html".equalsIgnoreCase(el.getLocalName())) return null;
-        var rect = session.input().drawnFrame().flatMap(f -> f.bounds(hit.element())).orElse(null);
+        var rect = session.shownFrame().flatMap(f -> f.bounds(hit.element())).orElse(null);
         if (rect == null) return null;
         int x = (int) Math.round(rect.getX()), y = (int) Math.round(rect.getY());
         int w = (int) Math.round(rect.getWidth()), h = (int) Math.round(rect.getHeight());

@@ -141,10 +141,10 @@ public final class MinecraftHostSurface {
             float dpr = withinTexture(wanted, view.width(), view.height());
             Surface surface = surfaceFor(session, dpr);
             session.audioPlace(new com.nishiyu.enderframelib.client.media.AudioPlace(pass.playAudio(), pass.is2DAudio(), pass.audioPos()));
-            McDrawing.pass(!pass.screenSpaceText());
+            double now = com.nishiyu.enderframelib.client.ClientFrameClock.now();
+            McDrawing.pass(!pass.screenSpaceText(), now);
             McDrawing.hostContext(); // 描き手が Minecraft の中身を描くときに戻る文脈（エンジンは自分の文脈で描く）
             flushPending(pass.buffer());
-            double now = com.nishiyu.enderframelib.client.ClientFrameClock.now();
             if (!due(now, surface.lastPaint, pass.frameMs())) {
                 // 描き直してから間もない: 描かずに前のテクスチャを貼る（動くページの毎フレームの描き直しを間引く）
                 InGameProfiler.PROFILER.end(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_SKIPPED, InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_SKIPPED));
@@ -253,7 +253,7 @@ public final class MinecraftHostSurface {
     private static void drawGhosts(PaintRequest pass, float sx, float sy) {
         SessionFrame f = pass.frame();
         if (f.ghosts().isEmpty() || !pass.screenSpaceText() || !(pass.buffer() instanceof MultiBufferSource.BufferSource bs)) return;
-        FrameSnapshot snap = pass.session().view().frames().drawn().orElse(f.committed());
+        FrameSnapshot snap = pass.session().shownFrame().orElse(f.committed());
         GuiGraphics g = new GuiGraphics(Minecraft.getInstance(), bs);
         g.pose().last().pose().mul(pass.poseStack().last().pose());
         g.pose().scale(sx, sy, 1f);
@@ -310,10 +310,11 @@ public final class MinecraftHostSurface {
         FrameSnapshot snap = board.committed().orElse(null);
         if (snap == null || view.isClosed()) return false;
         flushPending(buffer);
-        McDrawing.pass(false);
+        double now = com.nishiyu.enderframelib.client.ClientFrameClock.now();
+        McDrawing.pass(false, now);
         McDrawing.hostContext();
         try {
-            view.render(snap, com.nishiyu.enderframelib.client.ClientFrameClock.now());
+            view.render(snap, now);
         } finally {
             McDrawing.frameDone();
         }
@@ -392,6 +393,7 @@ public final class MinecraftHostSurface {
         DENSITY.clear();
         FAILED.clear();
         if (RenderSystem.isOnRenderThread()) McDrawing.clear();
+        McPictures.forget();
     }
 
     /**

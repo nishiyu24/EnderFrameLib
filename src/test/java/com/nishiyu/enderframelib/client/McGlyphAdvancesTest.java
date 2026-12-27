@@ -116,6 +116,28 @@ class McGlyphAdvancesTest {
         }
     }
 
+    /** 漢字の多い文字列は塊が多い。塊ごとに待つと、その数だけゲームのスレッドを行き来する（EF3-7）。 */
+    @Test
+    void theMissingBlocksOfATextAreAskedForAtOnce() throws Exception {
+        ExecutorService game = Executors.newSingleThreadExecutor();
+        List<Runnable> asked = Collections.synchronizedList(new ArrayList<>());
+        ClientLogicThreads.useGame(task -> {
+            asked.add(task);
+            game.execute(task);
+        });
+        try {
+            McGlyphAdvances table = new McGlyphAdvances(McGlyphAdvancesTest::block, () -> { });
+            String text = "機械の温度と圧力を調整する";
+            assertEquals(expected(text, false), table.width(text, false));
+            assertEquals(1, asked.size());
+            assertEquals(expected(text, true), table.width(text, true));
+            assertEquals(1, asked.size(), "写した塊は聞かない");
+        } finally {
+            ClientLogicThreads.useGame(Runnable::run);
+            game.shutdownNow();
+        }
+    }
+
     /** 書体がまだ無い間は、写したことにしない。 */
     @Test
     void fillingWaitsForTheFont() {

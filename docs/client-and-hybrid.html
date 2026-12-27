@@ -74,7 +74,8 @@ with item slots. Both are in <code>com.nishiyu.enderframelib.api.client</code>:<
 <code>getHoveredWebIngredient(x, y)</code> and <code>getGhostTargets()</code>. The settings screen of a mod that uses
 <code>EnderConfigManager</code> is registered with <code>ConfigScreens.register(modContainer)</code>.</p>
 <p>In a container screen, each slot sits on the element whose <code>data-slot</code> is its index, and a slot takes a press before the
-page does. Override <code>placeSlots()</code> to put slots elsewhere, and <code>slotAt(x, y)</code> to let the page have the press:</p>
+page does. A slot is hidden while its element is not shown or a scroll box cuts the item.
+Override <code>placeSlots()</code>, which runs in every frame, to put slots elsewhere, and <code>slotAt(x, y)</code> to let the page have the press:</p>
 <pre><code class="language-java">@Override protected void placeSlots() {
     super.placeSlots();
     moveSlot(menu.getSlot(0), 120, 40);     // CSS pixels on the page

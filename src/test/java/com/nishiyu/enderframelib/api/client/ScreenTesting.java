@@ -36,4 +36,10 @@ public final class ScreenTesting {
             return menuOpen ? ScreenSupport.Comeback.EXPECTED : ScreenSupport.Comeback.NEVER;
         }
     }
+
+    /** 1 フレーム進め、描くときと同じように枠を置く。 */
+    public static void placeSlots(AbstractEnderContainerScreen<?> screen) {
+        com.nishiyu.enderframelib.client.SessionTesting.step(com.nishiyu.enderframelib.client.ClientWebManager.getSession(screen.getWebSessionId()));
+        screen.placeSlots();
+    }
 }

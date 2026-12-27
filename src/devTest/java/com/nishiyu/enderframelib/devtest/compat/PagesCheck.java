@@ -36,6 +36,7 @@ import com.nishiyu.enderframelib.server.state.UIStateManager;
 import io.github.bulixengine.extension.ElementBehavior;
 import io.github.bulixengine.extension.Extension;
 import io.github.bulixengine.web.Element;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -63,6 +64,7 @@ final class PagesCheck {
         broken();
         once();
         images();
+        itemPictures();
         huds();
         templates();
         update();
@@ -257,6 +259,55 @@ final class PagesCheck {
             doing(() -> ClientWebManager.clearSession(id));
         }
         say(until(() -> pictures() <= before, 5000), "頁を閉じると、画像の画素が残らない（%d バイト）", pictures() - before);
+    }
+
+    /** {@code item:} の絵は、まとめて 1 枚に描いても、それぞれ自分の絵になる。資源パックを読み直しても（EF3-7）。 */
+    private static void itemPictures() {
+        List<String> names = List.of("diamond", "emerald", "iron_ingot", "gold_ingot", "redstone", "coal", "apple", "bread", "stick", "paper",
+                "book", "feather", "wheat", "brick", "bone", "sugar", "egg", "string", "clay_ball", "flint"); // 1 行 16 個より多く
+        StringBuilder html = new StringBuilder();
+        for (int i = 0; i < names.size(); i++) {
+            html.append("<img src='item:minecraft:").append(names.get(i)).append("' style='position:absolute;left:").append(100 + i % 10 * 80)
+                    .append("px;top:").append(200 + i / 10 * 80).append("px;width:64px;height:64px;image-rendering:pixelated'>");
+        }
+        doing(() -> EnderFrameClientAPI.get().hud(Ui.html(html.toString()).session("item_pictures")));
+        until(() -> on(() -> ClientWebManager.getSession("item_pictures").stats().repaints() > 0), 10_000);
+        sleep(500);
+        shot("pages-items");
+        sameAsTheTextures("初めて描いた", names);
+        long one = pictures();
+        doing(() -> EnderFrameClientAPI.get().hud(Ui.html(html.toString()).session("item_again")));
+        until(() -> on(() -> ClientWebManager.getSession("item_again").stats().repaints() > 0), 10_000);
+        sleep(500);
+        say(pictures() == one, "同じ品物の別の頁は、画素を分け合う（%d バイト増えた）", pictures() - one);
+        doing(() -> ClientWebManager.clearSession("item_again"));
+        on(MC::reloadResourcePacks).join();
+        until(() -> on(() -> MC.getOverlay() == null), 20_000);
+        sleep(1000);
+        sameAsTheTextures("資源パックを読み直した", names);
+        doing(() -> ClientWebManager.clearSession("item_pictures"));
+    }
+
+    private static void sameAsTheTextures(String when, List<String> names) {
+        List<String> wrong = on(() -> {
+            List<String> out = new java.util.ArrayList<>();
+            try (NativeImage screen = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+                for (int i = 0; i < names.size(); i++) {
+                    var file = net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/item/" + names.get(i) + ".png");
+                    try (var in = MC.getResourceManager().open(file); NativeImage texture = NativeImage.read(in)) {
+                        int[] texel = opaqueTexel(texture);
+                        int x = 100 + i % 10 * 80 + texel[0] * 4 + 2, y = 200 + i / 10 * 80 + texel[1] * 4 + 2;
+                        int want = texture.getPixelRGBA(texel[0], texel[1]), got = screen.getPixelRGBA(x * screen.getWidth() / 1280, y * screen.getHeight() / 720);
+                        for (int c = 0; c < 24; c += 8) if (Math.abs((want >> c & 255) - (got >> c & 255)) > 8) {
+                            out.add(String.format("%s 画面 %06x 素材 %06x", names.get(i), got & 0xFFFFFF, want & 0xFFFFFF));
+                            break;
+                        }
+                    }
+                }
+            }
+            return out;
+        });
+        say(wrong.isEmpty(), "%s品物の絵 %d 個が、それぞれの素材と同じ色: 違うもの %s", when, names.size(), wrong);
     }
 
     /** エンジンが CPU に持つ、画像の画素のバイト数。 */

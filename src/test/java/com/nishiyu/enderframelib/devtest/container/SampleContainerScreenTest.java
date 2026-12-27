@@ -117,9 +117,7 @@ public class SampleContainerScreenTest {
         screen.open(SCREEN_W, SCREEN_H);
         SessionContext session = ClientWebManager.getSession(SESSION);
         assertNotNull(session, "見本の頁のセッションが無い");
-        SessionTesting.step(session);
-        screen.reloadWebUI(); // 組んだ後の箱で枠を置き直す（画面は描くたびに置き直す）
-        SessionTesting.step(session);
+        ScreenTesting.placeSlots(screen);
         return screen;
     }
 
