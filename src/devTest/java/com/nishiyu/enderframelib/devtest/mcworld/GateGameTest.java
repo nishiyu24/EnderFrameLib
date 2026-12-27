@@ -219,6 +219,7 @@ public final class GateGameTest {
         List<List<ItemStack>> bags = List.of(List.of(new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.COBBLESTONE, 40), map(), box(map())),
                 List.of(new ItemStack(Items.DIAMOND, 33), sword, new ItemStack(Items.ENDER_PEARL, 16), bundle(marked(map()))),
                 List.of(new ItemStack(Items.DIAMOND, 50), new ItemStack(Items.COBBLESTONE, 7), box(new ItemStack(Items.EMERALD, 7)), map(), bundle(marked(new ItemStack(Items.ENDER_PEARL, 5)))));
+        List<Someone> all = List.of(a, b, c);
         List<ServerPlayer> people = List.of(a.inner(), b.inner(), c.outer);
         for (int i = 0; i < 3; i++) for (int k = 0; k < bags.get(i).size(); k++) people.get(i).getInventory().setItem(9 + k, marked(bags.get(i).get(k)));
         a.send(use(in));
@@ -228,11 +229,15 @@ public final class GateGameTest {
         Map<String, Integer> before = total(level, a, people);
 
         Random random = new Random(20261227);
-        int[] crossed = new int[2];
+        int[] crossed = new int[2], turn = {0};
         Runnable round = () -> {
             pickUp(InnerWorld.level(), people.get(random.nextInt(2)));
             pickUp(level, c.outer);
             helper.assertTrue(total(level, a, people).equals(before), "picking up changed the items: " + total(level, a, people));
+            // 1 人ずつ順に、入っている物を全部取り出す（でたらめなクリックだけでは、片方へ 1 度も渡らないことがある）
+            int taker = turn[0]++ % 3;
+            for (int slot = 0; slot < Gate.SIZE; slot++) click(all.get(taker), taker < 2, slot, 0, ClickType.QUICK_MOVE);
+            helper.assertTrue(total(level, a, people).equals(before), "taking everything out by " + taker + " changed the items: " + total(level, a, people));
             for (int i = 0; i < 200; i++) {
                 ClickType type = ClickType.values()[random.nextInt(ClickType.values().length)];
                 boolean away = (type == ClickType.PICKUP || type == ClickType.QUICK_CRAFT || type == ClickType.THROW) && random.nextInt(8) == 0; // ほかの種類は、Minecraft が例外にして送った人を切る
@@ -242,8 +247,7 @@ public final class GateGameTest {
                     case QUICK_CRAFT -> random.nextInt(11);
                     default -> random.nextInt(2);
                 };
-                Someone s = List.of(a, b, c).get(who);
-                click(s, who < 2, slot, button, type);
+                click(all.get(who), who < 2, slot, button, type);
                 Map<String, Integer> now = total(level, a, people);
                 helper.assertTrue(now.equals(before), type + " " + slot + " " + button + " by " + who + " changed the items:\n" + before + "\n" + now);
                 helper.assertTrue(stored(a).stream().noneMatch(Gate::tied), type + " " + slot + " " + button + " by " + who + " put a map into the chest");
