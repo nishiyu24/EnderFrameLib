@@ -142,4 +142,26 @@ class MinecraftHostSurfaceTest {
         assertTrue(MinecraftHostSurface.due(120, 100, 16));
         assertTrue(MinecraftHostSurface.due(100, 100, 0));
     }
+
+    /**
+     * シェーダーパックの下では、世界の頁を看板の字と同じ形（明るさつき。最大の明るさ）で描く。粒子の形で描くと、パックが光を足しすぎて灰色が
+     * ほぼ白になっていた（EF7-2。実機で見つけた）。
+     */
+    @Test
+    void pagesUnderAShaderPackAreDrawnLikeSignText() {
+        org.joml.Matrix4f pose = new org.joml.Matrix4f();
+        var tesselator = new com.mojang.blaze3d.vertex.Tesselator();
+        try (com.mojang.blaze3d.vertex.MeshData plain = MinecraftHostSurface.quad(tesselator, pose, 32, 16, 1f, 1f, false)) {
+            assertEquals(com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR, plain.drawState().format(), "シェーダーが無ければ、頁の色のまま");
+        }
+        try (com.mojang.blaze3d.vertex.MeshData text = MinecraftHostSurface.quad(tesselator, pose, 32, 16, 1f, 1f, true)) {
+            var format = com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP;
+            assertEquals(format, text.drawState().format());
+            var vertices = text.vertexBuffer().order(java.nio.ByteOrder.nativeOrder());
+            int light = format.getOffset(com.mojang.blaze3d.vertex.VertexFormatElement.UV2);
+            for (int i = 0; i < 4; i++) {
+                assertEquals(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, vertices.getInt(i * format.getVertexSize() + light));
+            }
+        }
+    }
 }

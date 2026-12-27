@@ -87,7 +87,7 @@ JAR and of the embedded JARs are written to `build/mod-jar.tsv`.
 `bash scripts/manual-check.sh` prepares `run` and `build/packagedRun/client` for the hands-on checks (a world `efcheck` with the
 `efcheck` data pack and resource pack, external media allowed). For release candidates follow the
 [checklist](docs/TEST_SPEC_MANUAL_7H7.html).
-The dev-only samples are `/efdev container`, `/efdev speaker`, `/efdevc canvas` and `/efdevc drop`.
+The dev-only samples are `/efdev container`, `/efdev machine`, `/efdev speaker`, `/efdevc canvas` and `/efdevc drop`.
 
 ## Tests
 
@@ -109,6 +109,7 @@ Guides (English):
 Reference and in-game test specifications (Japanese):
 
 - [docs/COMMAND_GUIDE.html](docs/COMMAND_GUIDE.html) — all `/enderframe` (`/ef`) commands and datapack integration
+- [docs/MOD_COMPATIBILITY.md](docs/MOD_COMPATIBILITY.md) — results with JEI, Sodium and Iris, and how to repeat them (Japanese)
 - [docs/TEST_SPEC_DRAG_DROP.html](docs/TEST_SPEC_DRAG_DROP.html) — drag and drop on screens, display blocks and floating screens (dev-run test site)
 - [docs/TEST_SPEC_BLOCKS_ITEMS.html](docs/TEST_SPEC_BLOCKS_ITEMS.html) — block and item rendering
 - [docs/TEST_SPEC_MEDIA.html](docs/TEST_SPEC_MEDIA.html) — video, audio and images

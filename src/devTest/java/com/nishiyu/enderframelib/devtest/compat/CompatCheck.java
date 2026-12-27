@@ -1,0 +1,393 @@
+package com.nishiyu.enderframelib.devtest.compat;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.InGameProfiler;
+import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.devtest.container.SampleMachine;
+import io.github.bulixengine.web.DOMRect;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.Callable;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BooleanSupplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * ほかの MOD と一緒に動かしたときの実機の確認（EF7-2。{@code -Dcompat.check=recipe+world}。開発の起動だけ）: 平らな世界を作り、機械の画面から
+ * レシピの画面へ行って戻り（recipe。JEI が要る）、世界に貼った画面の色と前後関係を画素で見て、描き直しの回数を数える（world）。結果は
+ * ログの {@code [compat] 合／否} と、起動先の {@code compat/} の画像。相手の MOD は、起動先の {@code mods/} に置く。
+ */
+@EventBusSubscriber(modid = EnderFrameLib.MODID, value = Dist.CLIENT)
+public final class CompatCheck {
+    private static final String ASKED = System.getProperty("compat.check", "");
+    private static final Path OUT = Path.of("compat");
+    private static final Minecraft MC = Minecraft.getInstance();
+    private static final AtomicLong FRAMES = new AtomicLong();
+    /** レシピの画面を開く口（JEI があれば {@code DevTestJeiPlugin} が入れる）。 */
+    public static volatile @Nullable Runnable recipes;
+    private static boolean started;
+
+    private CompatCheck() {}
+
+    @SubscribeEvent
+    static void onScreen(ScreenEvent.Opening event) {
+        if (ASKED.isEmpty() || started || !(event.getNewScreen() instanceof TitleScreen || event.getNewScreen() instanceof AccessibilityOnboardingScreen)) return;
+        started = true;
+        Thread t = new Thread(CompatCheck::run, "compat-check");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    @SubscribeEvent
+    static void onFrame(RenderFrameEvent.Post event) {
+        if (started) FRAMES.incrementAndGet();
+    }
+
+    // ------------------------------------------------------------------ 道具（台本のスレッドから、Minecraft に触る所だけを渡す）
+
+    private static <T> T on(Callable<T> task) {
+        return MC.submit(() -> {
+            try {
+                return task.call();
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }).join();
+    }
+
+    private static void doing(Runnable task) { MC.submit(task).join(); }
+
+    private static void sleep(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static boolean until(BooleanSupplier done, long ms) {
+        for (long end = System.currentTimeMillis() + ms; !done.getAsBoolean(); sleep(20)) if (System.currentTimeMillis() > end) return false;
+        return true;
+    }
+
+    private static void frames(int n) {
+        long to = FRAMES.get() + n;
+        until(() -> FRAMES.get() >= to, 60_000);
+    }
+
+    private static void command(String... lines) {
+        MinecraftServer server = MC.getSingleplayerServer();
+        server.submit(() -> { for (String l : lines) server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), l); }).join();
+    }
+
+    private static void say(boolean good, String what, Object... args) {
+        EnderFrameLib.LOGGER.info("[compat] {} {}", good ? "合" : "否", String.format(Locale.ROOT, what, args));
+    }
+
+    private static void run() {
+        try {
+            until(() -> MC.getOverlay() == null, 120_000);
+            for (String mod : List.of("jei", "sodium", "iris")) {
+                ModList.get().getModContainerById(mod).ifPresent(m -> EnderFrameLib.LOGGER.info("[compat] {} {}", mod, m.getModInfo().getVersion()));
+            }
+            Files.createDirectories(OUT);
+            world();
+            if (ASKED.contains("recipe")) recipe();
+            if (ASKED.contains("world")) surfaces();
+            if (ASKED.contains("recipe")) {
+                leave(false);
+                world();
+                leave(true);
+            }
+            EnderFrameLib.LOGGER.info("[compat] 終わり");
+        } catch (Throwable e) {
+            EnderFrameLib.LOGGER.error("[compat] 止まった", e);
+        }
+        if (!ASKED.contains("stay")) MC.execute(MC::stop);
+    }
+
+    private static void world() {
+        doing(() -> {
+            var o = MC.options;
+            o.pauseOnLostFocus = false;
+            o.renderDistance().set(8);
+            o.fov().set(70);
+            o.bobView().set(false);
+            o.enableVsync().set(false);
+            o.framerateLimit().set(120);
+            o.tutorialStep = net.minecraft.client.tutorial.TutorialSteps.NONE;
+            o.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(0.0);
+            MC.getWindow().setWindowed(1280, 720);
+        });
+        MC.execute(() -> {
+            GameRules rules = new GameRules();
+            rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+            rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+            rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+            var settings = new LevelSettings("compat", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT);
+            MC.createWorldOpenFlows().createFreshLevel("compat-" + System.currentTimeMillis(), settings, new WorldOptions(1, false, false),
+                    r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), MC.screen);
+        });
+        if (!until(() -> MC.level != null && MC.player != null && MC.screen == null && MC.getOverlay() == null, 180_000)) throw new IllegalStateException("世界が開かない");
+        command("time set 6000", "weather clear", "tp @a 0.5 -60 0.5 0 0");
+        frames(60);
+    }
+
+    // ------------------------------------------------------------------ レシピの画面へ行って戻る
+
+    private static void recipe() {
+        MC.execute(() -> MC.player.connection.sendCommand("efdev machine"));
+        if (!until(() -> MC.screen instanceof SampleMachine.MachineScreen, 10_000)) {
+            say(false, "機械の画面が開かない");
+            return;
+        }
+        var machine = MC.screen;
+        say(until(() -> number("count") >= 2, 10_000), "機械の値が動く（%d）", number("count"));
+        press();
+        say(until(() -> number("pressed") == 1, 5000), "ボタンが効く（%d）", number("pressed"));
+        shot("machine");
+        if (recipes == null) {
+            say(false, "レシピを見る MOD が無い");
+            return;
+        }
+        for (int round = 1; round <= 2; round++) {
+            doing(recipes);
+            say(until(() -> MC.screen != null && MC.screen != machine, 5000), "レシピの画面が開く: %s", MC.screen == null ? "無し" : MC.screen.getClass().getName());
+            frames(5);
+            if (round == 1) shot("recipe");
+            sleep(7000); // 隠れた画面を片付ける時間（5 秒）より長く見る
+            say(viewers() == 1, "レシピを見ている間も、サーバーは機械を見ている人と数える（%d 人）", viewers());
+            doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+            say(until(() -> MC.screen == machine, 5000), "Esc で機械の画面へ戻る");
+            int back = number("count");
+            say(until(() -> number("count") >= back + 2, 3000), "戻った後も値が動く（%d → %d）", back, number("count"));
+            int want = round + 1;
+            press();
+            say(until(() -> number("pressed") == want, 5000), "戻った後もボタンが効く（%d）", number("pressed"));
+        }
+        shot("machine-back");
+        // レシピを見ている間に、サーバーがコンテナを閉じる
+        doing(recipes);
+        until(() -> MC.screen != machine, 5000);
+        MinecraftServer server = MC.getSingleplayerServer();
+        server.submit(() -> server.getPlayerList().getPlayers().forEach(p -> p.closeContainer())).join();
+        say(until(() -> MC.screen == null && viewers() == 0 && ClientWebManager.getSession(SampleMachine.INSTANCE) == null, 5000),
+                "レシピの裏でコンテナが閉じたら、見ている人もセッションも残らない（%d 人）", viewers());
+        // Esc で閉じる
+        MC.execute(() -> MC.player.connection.sendCommand("efdev machine"));
+        until(() -> MC.screen instanceof SampleMachine.MachineScreen && viewers() == 1, 5000);
+        sleep(500);
+        doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+        say(until(() -> MC.screen == null && viewers() == 0 && ClientWebManager.getSession(SampleMachine.INSTANCE) == null, 5000),
+                "Esc で閉じたら、見ている人もセッションも残らない（%d 人）", viewers());
+    }
+
+    /** 機械を開いたまま（{@code behind} なら、その上でレシピを見たまま）ワールドを離れても、落ちず、セッションが残らない。 */
+    private static void leave(boolean behind) {
+        MC.execute(() -> MC.player.connection.sendCommand("efdev machine"));
+        until(() -> MC.screen instanceof SampleMachine.MachineScreen, 5000);
+        sleep(500);
+        if (behind && recipes != null) {
+            doing(recipes);
+            until(() -> !(MC.screen instanceof SampleMachine.MachineScreen), 5000);
+        }
+        MC.execute(() -> {
+            MC.level.disconnect();
+            MC.disconnect(new TitleScreen());
+        });
+        boolean left = until(() -> MC.level == null && MC.screen instanceof TitleScreen, 30_000);
+        frames(20);
+        say(left && ClientWebManager.getSession(SampleMachine.INSTANCE) == null, "%sワールドを離れても、落ちず、セッションが残らない", behind ? "レシピを見たまま" : "機械を開いたまま");
+    }
+
+    private static int viewers() {
+        MinecraftServer server = MC.getSingleplayerServer();
+        return server.submit(() -> SampleMachine.state().viewers().size()).join();
+    }
+
+    /** キーを押して離す（本物の入力の口）。 */
+    private static void key(int key) {
+        long window = MC.getWindow().getWindow();
+        MC.keyboardHandler.keyPress(window, key, 0, GLFW.GLFW_PRESS, 0);
+        MC.keyboardHandler.keyPress(window, key, 0, GLFW.GLFW_RELEASE, 0);
+    }
+
+    /** 機械の頁の数（まだ無ければ -1）。 */
+    private static int number(String id) {
+        return on(() -> {
+            SessionContext s = ClientWebManager.getSession(SampleMachine.INSTANCE);
+            if (s == null) return -1;
+            String text = s.answer(() -> s.element(id) == null ? "" : s.element(id).getTextContent(), () -> "");
+            return text.matches("\\d+") ? Integer.parseInt(text) : -1;
+        });
+    }
+
+    /** 頁のボタンを画面の上から押す。 */
+    private static void press() {
+        doing(() -> {
+            if (!(MC.screen instanceof SampleMachine.MachineScreen screen)) return;
+            SessionContext s = ClientWebManager.getSession(SampleMachine.INSTANCE);
+            DOMRect r = s.answer(() -> s.element("press").getBoundingClientRect(), () -> null);
+            if (r == null) return;
+            var at = screen.toScreenRect((int) r.getX(), (int) r.getY(), (int) r.getWidth(), (int) r.getHeight());
+            double x = at.getX() + at.getWidth() / 2.0, y = at.getY() + at.getHeight() / 2.0;
+            screen.mouseClicked(x, y, 0);
+            screen.mouseReleased(x, y, 0);
+        });
+    }
+
+    // ------------------------------------------------------------------ 世界に貼った画面
+
+    private static final String SWATCHES = "enderframelib:devtest_swatches";
+
+    private static void surfaces() {
+        command("ef screen place 1 -60 8 north 3 2 " + SWATCHES + " 96 64 compat_wall",
+                "ef screen place -4 -57 10 north 3 2 enderframelib:animation_test 320 240 compat_moving",
+                "ef hologram spawn compat_near 3.5 -58.5 8.0 " + SWATCHES + " 1.5 1 north",
+                "ef hologram spawn compat_hidden -4.5 -58.5 8.0 " + SWATCHES + " 1.5 1 north",
+                // 素の Minecraft が最大の明るさで描く灰色の板（シェーダーの下での色の比べ相手）
+                "summon minecraft:text_display 6.0 -59.5 8.0 {text:'\"          \"',background:-8355712,line_width:200,brightness:{block:15,sky:15},Rotation:[180f,0f],transformation:{translation:[0f,0f,0f],scale:[4f,4f,4f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f]}}",
+                "setblock 1 -60 5 minecraft:gold_block", // 画面の左下の前
+                "setblock -1 -59 5 minecraft:light_blue_stained_glass", // 画面の右上の前
+                "fill -5 -60 6 -3 -58 6 minecraft:stone"); // 奥のホログラムを隠す壁
+        frames(120);
+        sleep(2000);
+        boolean shaders = shaders();
+        EnderFrameLib.LOGGER.info("[compat] シェーダー {}", shaders ? "あり" : "なし");
+        for (int time : new int[] {6000, 18000}) {
+            command("time set " + time);
+            frames(90);
+            sleep(1500);
+            String when = time == 6000 ? "day" : "night";
+            doing(() -> MC.options.hideGui = true);
+            frames(3);
+            probe(when, shaders);
+            shot("world-" + when);
+            doing(() -> MC.options.hideGui = false);
+        }
+        paints("置いた画面 2 とホログラム 2");
+        command("ef item give @a " + SWATCHES, "ef hud set @a enderframelib:hud_test", "time set 6000");
+        frames(90);
+        shot("hand-hud");
+        command("ef hud clear @a");
+        frames(5);
+        paints("手に持った画面も");
+    }
+
+    /** 画素で見る点: 名前・世界の点・頁の色（{@code null} なら頁の色でないこと）。 */
+    private record Spot(String name, double x, double y, double z, int @Nullable [] page, int @Nullable [] not) {}
+
+    private static void probe(String when, boolean shaders) {
+        doing(() -> {
+            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+                int[] plain = pixel(img, 6.0, -59.0, 8), page = pixel(img, 0.5, -58.5, 8);
+                // 白飛びを見る: シェーダーの下でも、素の Minecraft が光らせた物より明るくならない
+                say(shaders ? light(page) <= light(plain) + 24 : near(page, plain, 6), "%s 頁の灰色 %d,%d,%d は、素の Minecraft が光らせた同じ灰色の板 %d,%d,%d より明るく飛ばない", when,
+                        page[0], page[1], page[2], plain[0], plain[1], plain[2]);
+            }
+        });
+        int[] white = {255, 255, 255}, gray = {128, 128, 128}, green = {0, 192, 0}, red = {192, 0, 0}, blue = {0, 0, 192};
+        Spot[] spots = {
+                new Spot("画面 左上 白", 1.5, -58.5, 8, white, null), new Spot("画面 中上 灰", 0.5, -58.5, 8, gray, null),
+                new Spot("画面 中下 赤", 0.5, -59.5, 8, red, null), new Spot("画面 右下 青", -0.5, -59.5, 8, blue, null),
+                new Spot("手前の金の塊が画面を隠す", 1.5, -59.5, 8, null, green), new Spot("手前の色ガラスが画面に重なる", -0.5, -58.5, 8, null, white),
+                new Spot("ホログラム 中下 赤", 3.5, -58.75, 8, red, null), new Spot("ホログラム 右下 青", 3.0, -58.75, 8, blue, null),
+                new Spot("壁が奥のホログラムを隠す", -4.5, -58.75, 8, null, red)};
+        doing(() -> {
+            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+                for (Spot s : spots) {
+                    int[] got = pixel(img, s.x, s.y, s.z);
+                    // シェーダーは光と色を作り替えるので、値は控えるだけにして、黒くつぶれていないかと色の順だけを見る
+                    boolean good = s.page != null ? (shaders ? alike(got, s.page) : near(got, s.page, 6)) : !near(got, s.not, shaders ? 5 : 24);
+                    say(good, "%s %s: 画面 %d,%d,%d%s", when, s.name, got[0], got[1], got[2],
+                            s.page != null ? String.format(Locale.ROOT, "（頁 %d,%d,%d）", s.page[0], s.page[1], s.page[2]) : "");
+                }
+            }
+        });
+    }
+
+    private static int light(int[] c) { return (c[0] + c[1] + c[2]) / 3; }
+
+    private static boolean near(int[] a, int[] b, int by) {
+        for (int i = 0; i < 3; i++) if (Math.abs(a[i] - b[i]) > by) return false;
+        return true;
+    }
+
+    /** 明るさは違ってよいが、強い成分と弱い成分の順が頁と同じで、見える明るさか。 */
+    private static boolean alike(int[] got, int[] page) {
+        int max = Math.max(got[0], Math.max(got[1], got[2]));
+        if (max < 24) return false;
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) if (page[i] > page[j] + 60 && got[i] <= got[j]) return false;
+        return true;
+    }
+
+    /** 世界の点が映る所の 5×5 の平均（目は {@code (0.5, 目の高さ, 0.5)}、南を向いている）。 */
+    private static int[] pixel(NativeImage img, double x, double y, double z) {
+        var eye = MC.gameRenderer.getMainCamera().getPosition();
+        double f = img.getHeight() / 2.0 / Math.tan(Math.toRadians(MC.options.fov().get() / 2.0)), depth = z - eye.z;
+        int px = (int) Math.round(img.getWidth() / 2.0 + (eye.x - x) / depth * f), py = (int) Math.round(img.getHeight() / 2.0 + (eye.y - y) / depth * f);
+        int[] sum = new int[3];
+        for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) {
+            int abgr = img.getPixelRGBA(Math.clamp(px + dx, 0, img.getWidth() - 1), Math.clamp(py + dy, 0, img.getHeight() - 1));
+            for (int c = 0; c < 3; c++) sum[c] += abgr >> (8 * c) & 255;
+        }
+        return new int[] {sum[0] / 25, sum[1] / 25, sum[2] / 25};
+    }
+
+    /** 3 秒の間に、面を貼った回数と描き直した回数（1 フレームあたり）。影の描画も面を貼ると、1 枚につき 2 回になる。 */
+    private static void paints(String what) {
+        doing(() -> {
+            InGameProfiler.PROFILER.reset();
+            InGameProfiler.PROFILER.enable(true);
+        });
+        long from = FRAMES.get();
+        sleep(3000);
+        String table = on(InGameProfiler.PROFILER::report);
+        EnderFrameLib.LOGGER.info("[compat] {}: {} フレーム、{} fps\n{}", what, FRAMES.get() - from, MC.getFps(), table);
+        doing(() -> InGameProfiler.PROFILER.enable(false));
+    }
+
+    private static boolean shaders() {
+        try {
+            Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+            return (boolean) api.getMethod("isShaderPackInUse").invoke(api.getMethod("getInstance").invoke(null));
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
+    }
+
+    private static void shot(String name) {
+        doing(() -> {
+            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+                img.writeToFile(OUT.resolve(name + ".png"));
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        });
+    }
+}

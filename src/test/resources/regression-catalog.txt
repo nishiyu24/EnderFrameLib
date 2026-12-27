@@ -78,3 +78,4 @@ EF9-2 | McWorldBoundaryTest#chunksAreUnloadedInLimitedTime | 中の世界（devT
 EF2-1 | ScreenComebackTest#aMachineKeepsWorkingAfterARecipeScreen, ScreenComebackTest#aMachineClosesWhenItsMenuEndsBehindAnotherScreen | コンテナ画面は、別の画面（JEI のレシピなど）に差し替わるだけでサーバーへ「閉じた」と送っていたので、戻ると値が止まり、ボタンも断られた。自分のメニューが終わったときにだけ送る
 EF2-1 | ScreenComebackTest#aLeftScreenIsClosedAfterAShortWait, ScreenComebackTest#replacingScreensDoesNotPileUpSessions, EnderConfigScreenTest#savingAndCancellingCloseTheSession | 差し替えられたまま戻らない画面と、保存・取り消しで閉じた設定画面のセッションが残り、毎フレームの仕事の対象であり続けた
 EF2-1 | ScreenComebackTest#closingAMachineTellsTheServerOnce, ScreenSessionLifecycleTest#closingTellsTheServerEvenWhenTheLogicSideIsBusy | テンプレートのコンテナ画面を Esc で閉じても「閉じた」がサーバーに届かず、閉じた画面へ値を送り続けた（先にセッションを消し、送る仕事も論理のスレッドごと捨てていた）
+EF7-2 | MinecraftHostSurfaceTest#pagesUnderAShaderPackAreDrawnLikeSignText | Iris のシェーダーパックの下で、世界の頁を粒子の形で描いていたので、光を足されて灰色がほぼ白に飛んだ。看板の字と同じ形（明るさつき）で描く

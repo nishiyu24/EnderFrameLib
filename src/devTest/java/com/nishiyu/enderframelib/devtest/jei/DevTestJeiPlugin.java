@@ -2,11 +2,17 @@ package com.nishiyu.enderframelib.devtest.jei;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.gui.AbstractEnderContainerScreen;
+import com.nishiyu.enderframelib.devtest.compat.CompatCheck;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
+import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
+import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -30,5 +36,17 @@ public final class DevTestJeiPlugin implements IModPlugin {
     public void registerGuiHandlers(IGuiHandlerRegistration registration) {
         registration.addGenericGuiContainerHandler(AbstractEnderContainerScreen.class, new WebScreenContainerHandler());
         registration.addGhostIngredientHandler((Class) AbstractEnderContainerScreen.class, (IGhostIngredientHandler) new WebScreenGhostHandler());
+    }
+
+    /** 実機の確認（{@link CompatCheck}）に、レシピの画面を開く口を渡す。 */
+    @Override
+    public void onRuntimeAvailable(IJeiRuntime runtime) {
+        CompatCheck.recipes = () -> runtime.getRecipesGui().show(runtime.getJeiHelpers().getFocusFactory()
+                .createFocus(RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, new ItemStack(Items.DIAMOND_PICKAXE)));
+    }
+
+    @Override
+    public void onRuntimeUnavailable() {
+        CompatCheck.recipes = null;
     }
 }

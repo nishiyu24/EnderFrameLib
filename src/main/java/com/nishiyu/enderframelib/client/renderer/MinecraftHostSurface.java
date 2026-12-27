@@ -11,6 +11,7 @@ import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.InGameProfiler;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionFrame;
+import com.nishiyu.enderframelib.client.renderer.surface.ShaderPack;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDensity;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.host.FrameSnapshot;
@@ -420,7 +421,10 @@ public final class MinecraftHostSurface {
 
     /** テクスチャの左上の {@code u1 × v1}（0〜1）を {@code w × h} の板に貼る。 */
     private static void drawTexture(Surface surface, int tex, Matrix4f pose, float w, float h, float u1, float v1, boolean world) {
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        // シェーダーパックは板を頂点の形で見分ける。色だけの板は粒子として光を足されて白く飛ぶので、世界では看板の字の形で渡す（EF7-2）
+        boolean asText = world && ShaderPack.inUse();
+        if (asText) Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
+        RenderSystem.setShader(asText ? GameRenderer::getRendertypeTextShader : GameRenderer::getPositionTexColorShader);
         if (world && MIPMAPS && surface != null) useMipmaps(surface, tex);
         RenderSystem.setShaderTexture(0, tex);
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
@@ -429,17 +433,30 @@ public final class MinecraftHostSurface {
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.disableCull();
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        // テクスチャの行は上から（v = 0 が上の辺。描画コアの GL も行を上から持つ）
-        builder.addVertex(pose, 0f, h, 0f).setUv(0f, v1).setColor(-1);
-        builder.addVertex(pose, w, h, 0f).setUv(u1, v1).setColor(-1);
-        builder.addVertex(pose, w, 0f, 0f).setUv(u1, 0f).setColor(-1);
-        builder.addVertex(pose, 0f, 0f, 0f).setUv(0f, 0f).setColor(-1);
-        MeshData mesh = builder.build();
-        if (mesh != null) BufferUploader.drawWithShader(mesh);
+        BufferUploader.drawWithShader(quad(Tesselator.getInstance(), pose, w, h, u1, v1, asText));
+        if (asText) Minecraft.getInstance().gameRenderer.lightTexture().turnOffLightLayer();
         if (world && MIPMAPS) restoreNearest(tex);
         RenderSystem.defaultBlendFunc();
         RenderSystem.enableCull();
+    }
+
+    /**
+     * 頁を貼る板。テクスチャの行は上から（v = 0 が上の辺。描画コアの GL も行を上から持つ）。{@code asText} なら、Minecraft が光る看板の字や
+     * 地図を描くのと同じ頂点の形（明るさつき。最大の明るさ）。
+     */
+    static MeshData quad(Tesselator tesselator, Matrix4f pose, float w, float h, float u1, float v1, boolean asText) {
+        BufferBuilder builder = tesselator.begin(VertexFormat.Mode.QUADS,
+                asText ? DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP : DefaultVertexFormat.POSITION_TEX_COLOR);
+        corner(builder.addVertex(pose, 0f, h, 0f), 0f, v1, asText);
+        corner(builder.addVertex(pose, w, h, 0f), u1, v1, asText);
+        corner(builder.addVertex(pose, w, 0f, 0f), u1, 0f, asText);
+        corner(builder.addVertex(pose, 0f, 0f, 0f), 0f, 0f, asText);
+        return builder.buildOrThrow();
+    }
+
+    private static void corner(com.mojang.blaze3d.vertex.VertexConsumer vertex, float u, float v, boolean asText) {
+        vertex.setUv(u, v).setColor(-1);
+        if (asText) vertex.setLight(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
     }
 
     /**
