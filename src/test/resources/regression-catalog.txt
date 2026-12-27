@@ -79,3 +79,4 @@ EF2-1 | ScreenComebackTest#aMachineKeepsWorkingAfterARecipeScreen, ScreenComebac
 EF2-1 | ScreenComebackTest#aLeftScreenIsClosedAfterAShortWait, ScreenComebackTest#replacingScreensDoesNotPileUpSessions, EnderConfigScreenTest#savingAndCancellingCloseTheSession | 差し替えられたまま戻らない画面と、保存・取り消しで閉じた設定画面のセッションが残り、毎フレームの仕事の対象であり続けた
 EF2-1 | ScreenComebackTest#closingAMachineTellsTheServerOnce, ScreenSessionLifecycleTest#closingTellsTheServerEvenWhenTheLogicSideIsBusy | テンプレートのコンテナ画面を Esc で閉じても「閉じた」がサーバーに届かず、閉じた画面へ値を送り続けた（先にセッションを消し、送る仕事も論理のスレッドごと捨てていた）
 EF7-2 | MinecraftHostSurfaceTest#pagesUnderAShaderPackAreDrawnLikeSignText | Iris のシェーダーパックの下で、世界の頁を粒子の形で描いていたので、光を足されて灰色がほぼ白に飛んだ。看板の字と同じ形（明るさつき）で描く
+EF5-7 | OsVideoDecoderTest#theSameVideoOpensForEveryPlaybackThatStartsAtOnce | 1 つの頁に同じ動画（MOD か資源パックのもの）を並べると、写しがまだ無い初回だけ、いくつもの再生が同時に写しへ名前を付け、Windows が付け替えを断って（AccessDeniedException）、遅れた再生が黒いままになった。名前を付けるのは 1 つずつにする

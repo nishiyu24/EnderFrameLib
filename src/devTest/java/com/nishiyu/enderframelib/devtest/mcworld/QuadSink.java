@@ -11,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
 /** Minecraft の組み立てが出す頂点を、描き方の組ごとの四角形に集める（1 つの組み立てが 1 つのスレッドで使う）。 */
 final class QuadSink {
     /** 1 つの組の、伸びる置き場。 */
-    private static final class Grown {
+    static final class Grown {
         float[] position = new float[12 * 64], uv = new float[8 * 64], density = new float[64], normal = new float[3 * 64];
         int[] color = new int[4 * 64], light = new int[4 * 64];
         short[] sprite = new short[64];
@@ -32,26 +32,10 @@ final class QuadSink {
             behindLight = Arrays.copyOf(behindLight, to * 4);
         }
 
-        /**
-         * 詰めた写し。{@code backward} なら後ろから順に置く: エンジンの深さの比べ方は「より手前」だけを通すので、同じ所に重なる面は先に描いた方が残る。
-         * Minecraft は「同じか手前」を通して後に描いた方が残る（草ブロックの側面の、色の付いた上の面）ので、順を逆にして同じ絵にする。
-         */
-        SectionMesh.Quads trimmed(boolean backward) {
-            if (!backward) {
-                return new SectionMesh.Quads(Arrays.copyOf(position, n * 12), Arrays.copyOf(uv, n * 8), Arrays.copyOf(color, n * 4), Arrays.copyOf(light, n * 4),
-                        Arrays.copyOf(sprite, n), Arrays.copyOf(density, n), Arrays.copyOf(normal, n * 3), Arrays.copyOf(behind, n * 4), Arrays.copyOf(behindLight, n * 4));
-            }
-            SectionMesh.Quads q = new SectionMesh.Quads(new float[n * 12], new float[n * 8], new int[n * 4], new int[n * 4], new short[n], new float[n], new float[n * 3], null, null);
-            for (int i = 0, o = n - 1; i < n; i++, o--) {
-                System.arraycopy(position, i * 12, q.position, o * 12, 12);
-                System.arraycopy(uv, i * 8, q.uv, o * 8, 8);
-                System.arraycopy(color, i * 4, q.color, o * 4, 4);
-                System.arraycopy(light, i * 4, q.light, o * 4, 4);
-                System.arraycopy(normal, i * 3, q.normal, o * 3, 3);
-                q.sprite[o] = sprite[i];
-                q.density[o] = density[i];
-            }
-            return q;
+        /** 詰めた写し（順は Minecraft が出したまま。同じ所に重なる面は、後の方が見える）。{@code clear} なら、向こうに見える物も持つ。 */
+        SectionMesh.Quads trimmed(boolean clear) {
+            return new SectionMesh.Quads(Arrays.copyOf(position, n * 12), Arrays.copyOf(uv, n * 8), Arrays.copyOf(color, n * 4), Arrays.copyOf(light, n * 4),
+                    Arrays.copyOf(sprite, n), Arrays.copyOf(density, n), Arrays.copyOf(normal, n * 3), clear ? Arrays.copyOf(behind, n * 4) : null, clear ? Arrays.copyOf(behindLight, n * 4) : null);
         }
     }
 
@@ -210,7 +194,7 @@ final class QuadSink {
     SectionMesh mesh(@Nullable VisibilitySet sight) {
         for (Consumer c : consumers) c.finish();
         SectionMesh.Quads[] out = new SectionMesh.Quads[groups.length];
-        for (int i = 0; i < out.length; i++) if (groups[i] != null) out[i] = groups[i].trimmed(Layer.ofGroup(i) != Layer.TRANSLUCENT);
+        for (int i = 0; i < out.length; i++) if (groups[i] != null) out[i] = groups[i].trimmed(Layer.ofGroup(i) == Layer.TRANSLUCENT);
         return new SectionMesh(out, sight, animated.toIntArray());
     }
 }

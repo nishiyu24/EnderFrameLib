@@ -100,7 +100,7 @@ class CatcherTest {
         assertTrue(Arrays.stream(only().color, 0, 4).allMatch(c -> c == -1));
     }
 
-    /** 1 つの物の中では、後に描いた面ほど目に近い（エンジンは、同じ奥行きなら先に描いた方を残す）。次の物は初めから。 */
+    /** 1 つの物の中では、後に描いた面ほど目に近い（見せ方の違う面は別の形になり、エンジンが描く順は決まっていない）。次の物は初めから。 */
     @Test
     void bringsLaterLayersNearer() {
         begin();
@@ -265,7 +265,7 @@ class CatcherTest {
         }
     }
 
-    /** 同じ受け口で、不透明な面のすぐ後に重ねた薄い面は、手前に出る（旗の地の色と模様。奥行きが同じだとエンジンでは消える）。 */
+    /** 同じ受け口で、不透明な面のすぐ後に重ねた薄い面は、手前に出る（旗の地の色と模様。別の形になるので、奥行きが同じだと、どちらが見えるか決まらない）。 */
     @Test
     void putsAFaintLayerInFrontOfTheOpaqueOneBelow() {
         Paint mix = new Paint(4, false, false, Paint.Blend.MIX, false, false, false, 0, 1, 0.1f, false, 0);

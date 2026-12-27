@@ -263,7 +263,8 @@ final class Catcher extends MultiBufferSource.BufferSource {
     }
 
     /**
-     * 1 つの物の中で、描いた順に目へ寄せる割合と、その上限。本物は「同じ奥行きなら後に描いた方」が残る（村人の服・旗の模様）が、エンジンは「より手前」だけを通す。
+     * 1 つの物の中で、描いた順に目へ寄せる割合と、その上限。本物は「同じ奥行きなら後に描いた方」が見える（村人の服・旗の模様）。エンジンも同じだが、
+     * それは 1 つの形の中だけで、見せ方（{@link Key}）の違う面は別の形になり、形どうしの描く順は決まっていない。
      */
     private static final float STEP = 1.5e-4f;
     private static final int RANKS = 16;

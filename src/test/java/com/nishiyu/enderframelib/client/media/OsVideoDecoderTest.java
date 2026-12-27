@@ -16,11 +16,19 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -95,6 +103,51 @@ class OsVideoDecoderTest {
         Path file = Path.of(uri);
         assertTrue(file.startsWith(cache), "取り出した写しは MOD の置き場所の下: " + file);
         assertArrayEquals(bundled("enderframelib:media/h264_aac.mp4"), Files.readAllBytes(file), "中身は資源のまま");
+    }
+
+    /**
+     * 1 つの頁に同じ動画を並べると、写しがまだ無いときに、いくつもの再生が同時に写しを作って開く。どれも同じ写しを開ける（Windows は、ほかの再生が
+     * 開いている写しへの付け替えを断るので、遅れた再生だけが黒いままになっていた）。
+     */
+    @Test
+    void theSameVideoOpensForEveryPlaybackThatStartsAtOnce(@TempDir Path cache) throws Exception {
+        byte[] content = "video".repeat(2000).getBytes(StandardCharsets.UTF_8);
+        int playbacks = 6;
+        try (ExecutorService threads = Executors.newFixedThreadPool(playbacks)) {
+            for (int round = 0; round < 40; round++) {
+                Path dir = cache.resolve("round" + round);
+                CyclicBarrier together = new CyclicBarrier(playbacks);
+                List<FileChannel> held = Collections.synchronizedList(new ArrayList<>());
+                VideoDecoder engine = src -> {
+                    FileChannel file = FileChannel.open(Path.of(URI.create(src)), StandardOpenOption.READ); // エンジンと同じ開き方で、再生の間は持つ
+                    held.add(file);
+                    assertEquals(content.length, file.size());
+                    return null;
+                };
+                Function<String, InputStream> resources = name -> new ByteArrayInputStream(content) {
+                    @Override
+                    public void close() {
+                        try {
+                            together.await(10, TimeUnit.SECONDS); // 全員が書き終えてから、写しの名前を付けに行く
+                        } catch (Exception e) {
+                            throw new IllegalStateException(e);
+                        }
+                    }
+                };
+                OsVideoDecoder decoder = new OsVideoDecoder(engine, resources, () -> dir, url -> null);
+                List<Future<VideoStream>> opened = new ArrayList<>();
+                try {
+                    for (int i = 0; i < playbacks; i++) opened.add(threads.submit(() -> decoder.open("efcheck:media/a.mp4")));
+                    for (Future<VideoStream> f : opened) f.get(20, TimeUnit.SECONDS);
+                    assertEquals(playbacks, held.size());
+                } finally {
+                    for (FileChannel f : held) f.close();
+                }
+                try (var files = Files.list(dir)) {
+                    assertEquals(1, files.count(), "写しは 1 つで、書きかけは残らない");
+                }
+            }
+        }
     }
 
     @Test

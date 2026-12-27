@@ -59,7 +59,8 @@ public final class WebImages {
     private static final ConcurrentHashMap<String, Set<Runnable>> WAITING = new ConcurrentHashMap<>();
 
     /**
-     * 取得済みの画像。未取得なら取りに行って null を返し、届いたら {@code onArrival} を呼ぶ（取得のスレッドから。失敗したときは呼ばない）。
+     * 取得済みの画像。未取得なら取りに行って null を返し、届くか失敗したら {@code onArrival} を呼ぶ（取得のスレッドから。失敗も知らせないと、
+     * 待っている {@code <img>} に {@code error} が届かない）。
      * 外部の画像が無効なら null。
      */
     public static HostImage get(String url, Runnable onArrival) {
@@ -88,7 +89,7 @@ public final class WebImages {
         }
         CACHE.put(url, answer == null ? FAILED : answer);
         Set<Runnable> waiters = WAITING.remove(url);
-        if (answer == null || answer == FAILED || waiters == null) return;
+        if (waiters == null) return;
         for (Runnable r : waiters) r.run();
     }
 
@@ -156,6 +157,17 @@ public final class WebImages {
     /** {@code url} を取得中か（届くか失敗するまで）。 */
     static boolean pending(String url) {
         return WAITING.containsKey(url);
+    }
+
+    /**
+     * {@link #get} が null を返した {@code url} の答えを、待ち手に知らせるところか（取得の途中か、{@code null} を返した直後に届いた）。失敗したものと、
+     * 外部の画像が無効のときは待たない。
+     */
+    static boolean awaited(String url) {
+        if (!MediaSettings.allowExternalMedia) return false;
+        if (pending(url)) return true;
+        HostImage arrived = CACHE.get(url);
+        return arrived != null && arrived != FAILED;
     }
 
     /** 覚えた答えと取得の失敗を忘れる（資源の再読込・試験）。取得中のものは届けば覚える。 */

@@ -3,7 +3,10 @@ package com.nishiyu.enderframelib.client.media;
 import com.sun.net.httpserver.HttpServer;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
+import io.github.bulixengine.platform.media.VideoDecoder;
+import io.github.bulixengine.platform.media.VideoStream;
 import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Element;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -11,9 +14,11 @@ import org.junit.jupiter.api.Test;
 import java.io.ByteArrayOutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -188,6 +193,114 @@ class McImagesTest {
             assertEquals(1, requests.get("/missing.png").get(), "失敗した画像を描くたびに取り直さない");
             assertNull(WebImages.get(url, null));
         }
+    }
+
+    /** 頁の Java が {@code <img>} を足し、届いた成否のイベントを順に書く。 */
+    private static List<String> watched(View v, String url) {
+        List<String> events = new CopyOnWriteArrayList<>();
+        v.post(w -> {
+            Element img = w.getDocument().createElement("img");
+            for (String type : List.of("load", "error")) img.addEventListener(type, e -> events.add(type));
+            img.setAttribute("src", url);
+            w.getDocument().getBody().appendChild(img);
+        }).join();
+        return events;
+    }
+
+    /** {@code events} に何か届くまでフレームを進め、その後の数フレームも見る。 */
+    private static void framesUntilAnEvent(View v, List<String> events) throws InterruptedException {
+        long t = 100;
+        for (int i = 0; i < 400 && events.isEmpty(); i++) {
+            v.frame(16 * t++, true);
+            if (events.isEmpty()) Thread.sleep(5);
+        }
+        for (int i = 0; i < 5; i++) v.frame(16 * t++, true);
+    }
+
+    /** 取得の途中は、成否を決めない。届いたら {@code load} が 1 度だけ届く（途中だと答えなければ、エンジンはすぐに {@code error} を送る）。 */
+    @Test
+    void anImageStillBeingFetchedIsNotReportedAsBroken() throws Exception {
+        String url = url("/slow/b.png");
+        try (View v = view("", new McImages(n -> null))) {
+            List<String> events = watched(v, url);
+            for (int i = 0; i < 5; i++) v.frame(16L * i, true);
+            assertEquals(List.of(), events, "取得の途中で成否を知らせた");
+            release.countDown();
+            framesUntilAnEvent(v, events);
+            assertEquals(List.of("load"), events);
+        }
+    }
+
+    /**
+     * 取得に失敗したら、待っていたビューに {@code error} が 1 度だけ届く。覚えた失敗は、後から開いたビューにもすぐ届く。外部の画像を許さなければ、
+     * 取りに行かずに {@code error} になる。
+     */
+    @Test
+    void aFailedFetchIsReportedOnce() throws Exception {
+        String url = url("/slow/missing.png");
+        try (View v = view("", new McImages(n -> null))) {
+            List<String> events = watched(v, url);
+            for (int i = 0; i < 5; i++) v.frame(16L * i, true);
+            assertEquals(List.of(), events, "取得の途中で成否を知らせた");
+            release.countDown();
+            framesUntilAnEvent(v, events);
+            assertEquals(List.of("error"), events);
+        }
+        try (View v = view("", new McImages(n -> null))) {
+            List<String> again = watched(v, url);
+            framesUntilAnEvent(v, again);
+            assertEquals(List.of("error"), again, "覚えた失敗");
+            MediaSettings.allowExternalMedia = false;
+            List<String> off = watched(v, url("/slow/c.png"));
+            framesUntilAnEvent(v, off);
+            assertEquals(List.of("error"), off, "外部の画像を許さない");
+        }
+        assertEquals(1, requests.get("/slow/missing.png").get());
+        assertNull(requests.get("/slow/c.png"));
+    }
+
+    /** 映像の 1 枚だけの動画。 */
+    private static final class Still implements VideoStream {
+        @Override public int width() { return 4; }
+
+        @Override public int height() { return 3; }
+
+        @Override
+        public boolean readFrame(int[] argb) {
+            java.util.Arrays.fill(argb, 0xFF00FF00);
+            return true;
+        }
+
+        @Override public void close() { }
+    }
+
+    /** 遠くの GIF は動画として開くので、画像の口が答えなくても、開くまでは成否を決めない。開けたら {@code load}、開けなければ {@code error}。 */
+    @Test
+    void aRemoteGifIsReportedByItsPlayback() throws Exception {
+        for (boolean opens : new boolean[] {true, false}) {
+            CountDownLatch opened = new CountDownLatch(1);
+            VideoDecoder decoder = src -> {
+                try {
+                    opened.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return opens ? new Still() : null;
+            };
+            McImages images = new McImages(n -> null);
+            // MOD のビューと同じ組み立て（ClientViews）: 画像は MOD の口、動画だけをエンジンが再生
+            try (BulixEngine engine = BulixEngine.builder().videoDecoder(decoder).build();
+                 View v = engine.createView().size(W, H).videos(true).images(images).html("<body></body>").build()) {
+                images.attach(v);
+                List<String> events = watched(v, url("/anim.gif"));
+                for (int i = 0; i < 5; i++) v.frame(16L * i, true);
+                assertEquals(List.of(), events, "開く前に成否を知らせた");
+                opened.countDown();
+                framesUntilAnEvent(v, events);
+                assertEquals(List.of(opens ? "load" : "error"), events);
+            }
+        }
+        assertNull(requests.get("/anim.gif"), "画像としては取らない");
     }
 
     @Test

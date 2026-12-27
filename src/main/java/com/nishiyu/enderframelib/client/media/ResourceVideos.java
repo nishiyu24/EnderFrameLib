@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -78,13 +77,13 @@ final class ResourceVideos {
                 }
             }
             Path target = dir.resolve(HexFormat.of().formatHex(sha.digest(), 0, 16) + extension(name));
-            if (Files.isRegularFile(target) && Files.size(target) == total) return target; // 同じ中身の写しがある
-            try {
-                Files.move(part, target, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(part, target);
-            } catch (FileAlreadyExistsException e) {
-                // 他の再生が同じ中身を先に書いた（Windows は置き換えを断る）
+            synchronized (this) { // 1 つの頁の同じ動画は、同時に開かれる。名前を付けるのは初めの 1 つだけ
+                if (Files.isRegularFile(target) && Files.size(target) == total) return target; // 同じ中身の写しがある
+                try {
+                    Files.move(part, target, StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException e) {
+                    Files.move(part, target);
+                }
             }
             return target;
         } finally {

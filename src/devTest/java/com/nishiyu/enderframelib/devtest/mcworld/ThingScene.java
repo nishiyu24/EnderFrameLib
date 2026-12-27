@@ -341,11 +341,11 @@ final class ThingScene {
         return (float) table[((Math.min(packed & 0xFFFF, 240) >> 4 & 15) << 4 | Math.min(packed >>> 16, 240) >> 4 & 15) * 3 + channel];
     }
 
-    /** 透けるものは奥から順に、ほかは後ろから並べる（同じ奥行きなら先に描いた方が残るので、本物と逆の順にする）。 */
+    /** 透けるものは奥から順に、ほかは届いた順に並べる（同じ奥行きなら、本物と同じく後の方が見える）。 */
     private void order(Paint paint, Catcher.Batch b, double x, double y, double z) {
         int n = b.quads;
         if (paint.blend() == Paint.Blend.NONE) {
-            for (int i = 0; i < n; i++) MeshFiller.quad(index, i * 6, (n - 1 - i) * 4);
+            for (int i = 0; i < n; i++) MeshFiller.quad(index, i * 6, i * 4);
             return;
         }
         for (int i = 0; i < n; i++) {

@@ -66,7 +66,8 @@ final class BlockAtlas {
     private final short[] cells;
     private final int cell, across;
 
-    private BlockAtlas(int width, int height, int[] page, int pageWidth, int pageHeight, int levels, int finest, Sprite[] sprites, AnimatedSprites animated,
+    /** {@link #capture} と試験が使う。 */
+    BlockAtlas(int width, int height, int[] page, int pageWidth, int pageHeight, int levels, int finest, Sprite[] sprites, AnimatedSprites animated,
                        short[] cells, int cell) {
         this.width = width;
         this.height = height;
