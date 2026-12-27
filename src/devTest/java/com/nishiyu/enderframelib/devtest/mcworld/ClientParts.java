@@ -21,6 +21,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.particle.Particle;
@@ -29,12 +30,14 @@ import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.entity.EnderDragonRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.BlockDestructionProgress;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -48,7 +51,7 @@ final class ClientParts {
     static final Field RENDERER = of(Minecraft.class, "levelRenderer"), PARTICLES = of(Minecraft.class, "particleEngine"), MISS = of(Minecraft.class, "missTime"),
             USE_DELAY = of(Minecraft.class, "rightClickDelay"), DOWN = of(KeyMapping.class, "isDown"),
             CLICKS = of(KeyMapping.class, "clickCount"), BUFFERS = of(Minecraft.class, "renderBuffers"), SOUNDS = of(Minecraft.class, "soundManager"),
-            CAMERA = of(GameRenderer.class, "mainCamera"), HANDS = of(GameRenderer.class, "itemInHandRenderer");
+            MUSIC = of(Minecraft.class, "musicManager"), CAMERA = of(GameRenderer.class, "mainCamera"), HANDS = of(GameRenderer.class, "itemInHandRenderer");
     /** HUD・文字・マウス・チャットの受け手（中の世界は自分の物を持つ）と、不死のトーテムの動き。 */
     static final Field GUI = of(Minecraft.class, "gui"), FONT = of(Minecraft.class, "font"), MOUSE = of(Minecraft.class, "mouseHandler"), CHAT = of(Minecraft.class, "chatListener"),
             TOTEM = of(GameRenderer.class, "itemActivationItem"), TOTEM_TICKS = of(GameRenderer.class, "itemActivationTicks"), TOTEM_X = of(GameRenderer.class, "itemActivationOffX"),
@@ -61,6 +64,8 @@ final class ClientParts {
     private static final Field ENABLED = of(DEPTH_MODE.getClass(), "enabled");
     /** 直接描く処理が頂点を書く口。 */
     static final Field TESSELATOR = of(Tesselator.class, "instance");
+    /** 実体のいる世界。 */
+    static final Field WHERE = of(Entity.class, "level");
     /** {@code EntityRenderDispatcher} の世界（外の世界の描画と共有する）。 */
     static final Field DISPATCHER_LEVEL = of(EntityRenderDispatcher.class, "level");
     /** 中の世界の {@code LevelRenderer} の世界と、{@code ParticleEngine} の作り手の表。 */
@@ -77,7 +82,16 @@ final class ClientParts {
             WEATHER = method(LevelRenderer.class, "renderSnowAndRain", LightTexture.class, float.class, double.class, double.class, double.class), BORDER = method(LevelRenderer.class, "renderWorldBorder", Camera.class),
             TOTEM_DRAW = method(GameRenderer.class, "renderItemActivationAnimation", GuiGraphics.class, float.class);
 
+    private static final Field RENDERERS = of(EntityRenderDispatcher.class, "renderers"), DRAGON_MODEL = of(EnderDragonRenderer.class, "model"), DRAGON = of(EnderDragonRenderer.DragonModel.class, "entity");
+    /** 読み込みの画面の、閉じてよいかの聞き先。 */
+    static final Field RECEIVED = of(ReceivingLevelScreen.class, "levelReceived");
+
     private ClientParts() {}
+
+    /** 竜の模型は、最後に描いた竜を覚えている（その世界ごとメモリに残る）。次に描くときに入れ直されるので、放してよい。 */
+    static void forgetDragon(Minecraft mc) {
+        if (ClientParts.<Map<?, ?>>get(RENDERERS, mc.getEntityRenderDispatcher()).get(EntityType.ENDER_DRAGON) instanceof EnderDragonRenderer r) set(DRAGON, get(DRAGON_MODEL, r), null);
+    }
 
     static Field of(Class<?> in, String name) { return ObfuscationReflectionHelper.findField(in, name); }
 
@@ -112,12 +126,16 @@ final class ClientParts {
     }
 
     /** {@code handleLogin} が決める欄（親の他の処理が読む）。 */
-    static void login(ClientPacketListener to, ClientLevel level, ClientLevel.ClientLevelData data, Set<ResourceKey<Level>> levels, int chunks, int simulated) {
-        set(LEVEL, to, level);
-        set(DATA, to, data);
+    static void login(ClientPacketListener to, Set<ResourceKey<Level>> levels, int chunks, int simulated) {
         set(LEVELS, to, levels);
         set(CHUNKS, to, chunks);
         set(SIMULATED, to, simulated);
+    }
+
+    /** 受け手の、今の世界。 */
+    static void level(ClientPacketListener to, ClientLevel level, ClientLevel.ClientLevelData data) {
+        set(LEVEL, to, level);
+        set(DATA, to, data);
     }
 
     /** サーバーが送る塊の半径。 */

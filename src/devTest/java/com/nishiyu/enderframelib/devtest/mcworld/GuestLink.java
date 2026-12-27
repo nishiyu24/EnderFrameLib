@@ -5,6 +5,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.network.protocol.game.ServerboundChatCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket;
 import net.minecraft.network.protocol.game.ServerboundChatPacket;
@@ -17,7 +18,7 @@ import net.minecraft.util.StringUtil;
 
 /**
  * 中のプレイヤーの、サーバーの側の受け手。届いた値の検査（動ける速さ・手の届く距離・持ち物）は、全て親の本物の処理がする。ここで足すのは、
- * 外の世界へ届く口（チャット・命令・観戦の移動・切断の後始末）を塞ぐことだけ。チャットは、中にいる人だけに届け直す。
+ * 外の世界へ届く口（チャット・命令・観戦の移動・MOD の荷・切断の後始末）を塞ぐことだけ。チャットは、中にいる人だけに届け直す。
  */
 final class GuestLink extends ServerGamePacketListenerImpl {
     /** 続けて送れるチャットの数と、1 つ分が戻るまでの刻み。 */
@@ -65,4 +66,6 @@ final class GuestLink extends ServerGamePacketListenerImpl {
     @Override public void handleSignedChatCommand(ServerboundChatCommandSignedPacket packet) { refuse(); }
 
     @Override public void handleTeleportToEntityPacket(ServerboundTeleportToEntityPacket packet) { }
+
+    @Override public void handleCustomPayload(ServerboundCustomPayloadPacket packet) { if (Tunnel.passes(packet.payload())) super.handleCustomPayload(packet); }
 }

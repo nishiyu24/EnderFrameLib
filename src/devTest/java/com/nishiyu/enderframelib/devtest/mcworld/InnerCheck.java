@@ -10,11 +10,13 @@ import static com.nishiyu.enderframelib.devtest.mcworld.McWorldCheck.sleep;
 import static com.nishiyu.enderframelib.devtest.mcworld.McWorldCheck.until;
 
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.function.Predicate;
@@ -30,8 +32,10 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
@@ -54,7 +58,7 @@ import org.lwjgl.glfw.GLFW;
  */
 final class InnerCheck {
     private static final Minecraft MC = Minecraft.getInstance();
-    static final String SAVE = "mcworld-check", NAMED = "execute in mcworld:inner ";
+    static final String SAVE = "mcworld-check", NAMED = "mcworld run execute in overworld ";
     /** 試す台の高さ（地形の上の空中）。 */
     static final int Y = 200;
     /** 外の世界の、受け渡しチェストの場所。 */
@@ -160,6 +164,15 @@ final class InnerCheck {
         sleep(150);
     }
 
+    /** マウスと同じ道で右へ 45 度向き、サーバーにも届くか。 */
+    private static void turns(Playing s, String where) {
+        float from = on(() -> s.client().player().getYRot());
+        doing(() -> s.view().body.self().turn(300, 0));
+        sleep(400);
+        float now = on(() -> s.client().player().getYRot()), told = server(() -> me().getYRot());
+        result(Math.abs(Mth.degreesDifference(from, now) - 45) < 0.1 && Math.abs(Mth.degreesDifference(now, told)) < 0.1, where + "で見回せる", from, now, told);
+    }
+
     /** 持ち物の枠（手前の 9 つ）から選ぶ。 */
     static void hold(Playing s, Item item) {
         int slot = on(() -> s.client().player().getInventory().findSlotMatchingItem(item.getDefaultInstance()));
@@ -181,6 +194,10 @@ final class InnerCheck {
         bad = 0;
         if (!Boolean.getBoolean("mcworld.keep")) delete(Path.of("saves", SAVE, "dimensions", "mcworld"));
         McWorldCheck.world(SAVE, WorldPresets.NORMAL);
+        far = server(() -> {
+            MC.getSingleplayerServer().saveEverything(true, true, true);
+            return InnerTravelGameTest.files(Path.of("saves", SAVE));
+        });
         double idle = 0;
         if (asked("weigh")) {
             sleep(6000); // 外の世界の刻みの平均が落ち着くまで
@@ -203,7 +220,11 @@ final class InnerCheck {
             death(s);
             now = rejoin(s);
         }
-        if (asked("doors")) doors(now);
+        if (only("old")) result(kept(now, new BlockPos(3000, Y - 3, 3000)) && where(now) == Level.OVERWORLD, "前の版の中の世界（mcworld:inner）が、場所と持ち物ごと続きから開く", on(() -> s.client().player().position()));
+        if (asked("doors")) {
+            doors(now);
+            now = open;
+        }
         DeskCheck.run(now);
         if (asked("gate")) {
             stage(now);
@@ -243,6 +264,7 @@ final class InnerCheck {
         world(6000, false, Difficulty.NORMAL);
         as("gamemode survival @s");
         as("tp @s 0.5 " + Y + " 0.5 0 0");
+        until(() -> on(() -> !s.client().player().isSpectator() && s.client().player().position().distanceTo(new net.minecraft.world.phys.Vec3(0.5, Y, 0.5)) < 0.1), 10_000, "台の上");
         sleep(500);
     }
 
@@ -523,10 +545,57 @@ final class InnerCheck {
         return s;
     }
 
-    /** 門は働かず、外のネザーとエンドを変えない。 */
-    private static void doors(McWorldScreen s) {
+    // ------------------------------------------------------------------ 門
+
+    /** 訪れた次元の、クライアントとサーバーの世界（閉じた後に残っていないかを {@link #keep} が見る）。 */
+    private static final List<WeakReference<Level>> VISITED = new ArrayList<>();
+    /** 中の世界に入る前の、外のネザーとエンドのファイル。 */
+    private static Map<String, String> far = Map.of();
+
+    private static ResourceKey<Level> where(Playing s) { return on(() -> s.client().world().dimension()); }
+
+    /** 次元を移り、着いた所の形が揃うまで待つ。 */
+    private static boolean arrive(Playing s, ResourceKey<Level> name, long most) {
+        long t0 = System.currentTimeMillis();
+        boolean moved = until(() -> on(() -> s.client().world().dimension() == name && s.client().player().level() == s.client().world()), most, name.location() + " へ移る");
+        long t1 = System.currentTimeMillis();
+        if (on(() -> s.client().screen() instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen)) {
+            frames(4);
+            shot("inner-loading-" + name.location().getPath());
+        }
+        boolean shown = moved && settle(s, 90_000, name.location() + " の形") && until(() -> on(() -> s.client().screen() == null), 35_000, "読み込みの画面が閉じる");
+        McWorld.LOG.info("[inner] {} へ: 移るまで {} ms、形が揃うまで {} ms、場所 {}、塊 {}、外の次元の塊 {}", name.location(), t1 - t0, System.currentTimeMillis() - t1, on(() -> s.client().player().position()),
+                on(() -> s.client().world().getChunkSource().getLoadedChunksCount()), outerChunks());
+        VISITED.add(on(() -> new WeakReference<>(s.client().world())));
+        VISITED.add(server(() -> new WeakReference<>(me().level())));
+        return shown && server(() -> me().level() instanceof InnerLevel l && l.dimension() == name);
+    }
+
+    private static List<Integer> outerChunks() { return server(() -> Stream.of(Level.NETHER, Level.END).map(MC.getSingleplayerServer()::getLevel).map(l -> l.getChunkSource().getLoadedChunksCount()).toList()); }
+
+    /** 中のプレイヤーのいる次元で、中の人の周りの {@code block} を探す。 */
+    private static BlockPos find(Block block, int around, int high) {
+        return server(() -> BlockPos.findClosestMatch(me().blockPosition(), around, high, p -> me().level().getBlockState(p).is(block)).map(BlockPos::immutable).orElse(null));
+    }
+
+    private static String middle(BlockPos at) { return String.format(Locale.ROOT, "%.1f %.1f %.1f", at.getX() + 0.5, at.getY() + 0.2, at.getZ() + 0.5); }
+
+    /** ネザーとエンドへ行って戻る。外の世界の描画・画面・ネザー・エンドは、そのまま。 */
+    private static void doors(McWorldScreen s) throws IOException {
         stage(s);
+        var level = on(() -> MC.level);
+        List<Integer> outer = outerChunks();
+        as("effect give @s minecraft:resistance infinite 4");
+        as("effect give @s minecraft:fire_resistance infinite 0 true");
         command(NAMED + "run fill 3 " + Y + " 3 6 " + (Y + 4) + " 3 minecraft:obsidian", NAMED + "run fill 4 " + (Y + 1) + " 3 5 " + (Y + 3) + " 3 minecraft:air");
+        // 門が遠くにできる地形だと、戻るときに元の門が探す範囲（128 ブロック）から外れ、本物でも新しい門が建つ
+        server(() -> {
+            InnerWorld.level().owner().guard(() -> {
+                InnerLevel nether = InnerWorld.level().owner().levels().get(Level.NETHER);
+                for (BlockPos p : BlockPos.betweenClosed(-3, 119, -3, 3, 125, 3)) nether.setBlockAndUpdate(p, (p.getY() == 119 ? Blocks.NETHERRACK : Blocks.AIR).defaultBlockState());
+            });
+            return null;
+        });
         as("clear @s");
         as("give @s minecraft:flint_and_steel");
         sleep(300);
@@ -536,14 +605,119 @@ final class InnerCheck {
         sleep(300);
         look(s, sill, 0, 0.45, 0);
         press(s, MC.options.keyUse);
-        sleep(500);
-        result(server(() -> !InnerWorld.level().getBlockState(sill.above()).is(Blocks.NETHER_PORTAL)), "ネザーの門は開かない", server(() -> InnerWorld.level().getBlockState(sill.above()).getBlock()));
-        int end = server(() -> MC.getSingleplayerServer().getLevel(Level.END).getChunkSource().getLoadedChunksCount());
-        command(NAMED + "run fill -3 " + (Y - 1) + " 1 -3 " + (Y - 1) + " 1 minecraft:end_portal");
-        as("tp @s -2.5 " + Y + " 1.5 0 0");
+        result(both(s, sill.above(), b -> b.is(Blocks.NETHER_PORTAL)), "火打ち石で、ネザーの門が開く");
+        as("tp @s 5 " + Y + " 0.5 0 0");
+        sleep(800);
+        shot("inner-portal");
+        int sounds = on(() -> s.client().sounds().asked());
+        as("tp @s 5 " + (Y + 1) + " 3.5 0 0");
+        sleep(2500);
+        shot("inner-portal-in"); // 歪みと、紫の絵
+        boolean nether = arrive(s, Level.NETHER, 20_000);
+        result(nether && on(() -> s.client().sounds().asked()) > sounds, "門をくぐると、中のネザーに着く", on(() -> s.client().player().position()));
+        frames(10);
+        shot("inner-nether");
+        BlockPos there = server(() -> me().blockPosition());
+        for (int turn = 1; turn < 4; turn++) {
+            as("tp @s ~ ~ ~ " + turn * 90 + " 10");
+            sleep(700);
+            shot("inner-nether" + turn);
+        }
+        result(on(() -> MC.level == level && MC.player.level() == level && MC.screen == s) && outerChunks().equals(outer), "外の世界の描画と、外のネザー・エンドはそのまま", outer, outerChunks());
+        weighed(s, "ネザーに立つ");
+
+        // 門の外に出てから入り直すと、元の門に戻る
+        as("tp @s ~ ~ ~2.5");
         sleep(1500);
-        result(server(() -> me().level() == InnerWorld.level()) && server(() -> MC.getSingleplayerServer().getLevel(Level.END).getChunkSource().getLoadedChunksCount()) == end, "エンドの門に入っても、中に留まる");
-        command(NAMED + "run fill -3 " + (Y - 1) + " 1 -3 " + (Y - 1) + " 1 minecraft:stone");
+        as("tp @s " + middle(there) + " 0 0");
+        boolean back = arrive(s, Level.OVERWORLD, 20_000);
+        result(back && on(() -> s.client().player().position()).distanceTo(sill.above().getBottomCenter()) < 3, "戻ると、元の門に出る", on(() -> s.client().player().position()));
+        frames(5);
+        shot("inner-portal-back");
+
+        // 中のネザーにいるまま出て、入り直す
+        as("tp @s 0.5 " + Y + " 0.5 0 0");
+        sleep(500);
+        as("tp @s 5 " + (Y + 1) + " 3.5 0 0");
+        arrive(s, Level.NETHER, 20_000);
+        as("tp @s ~ ~ ~2.5 0 10");
+        sleep(500);
+        turns(s, "ネザー");
+        close();
+        McWorldScreen again = open();
+        result(where(again) == Level.NETHER && server(() -> me().level() instanceof InnerLevel l && l.dimension() == Level.NETHER), "ネザーで出ると、ネザーの続きから始まる", on(() -> again.client().player().position()));
+        frames(5);
+        shot("inner-nether-again");
+        as("tp @s " + middle(there) + " 0 0");
+        arrive(again, Level.OVERWORLD, 20_000);
+        end(again);
+        result(on(() -> MC.level == level && MC.screen == again) && outerChunks().equals(outer), "エンドから戻っても、外の世界の描画と、外のネザー・エンドはそのまま", outer, outerChunks());
+        close();
+        ready(open = open());
+    }
+
+    /** {@link #doors} が開き直した画面。 */
+    private static McWorldScreen open;
+
+    /** エンドで竜に会い、倒して、出口から終わりの画面を通って戻る。 */
+    private static void end(McWorldScreen s) {
+        stage(s);
+        as("effect give @s minecraft:resistance infinite 4");
+        command(NAMED + "run fill -3 " + (Y - 1) + " 1 -3 " + (Y - 1) + " 1 minecraft:end_portal");
+        sleep(500);
+        turns(s, "ネザーから戻ったオーバーワールド");
+        look(s, new BlockPos(-3, Y - 1, 1), 0, 0, 0);
+        shot("inner-end-portal");
+        as("tp @s -2.5 " + (Y - 0.5) + " 1.5 0 0");
+        boolean there = arrive(s, Level.END, 20_000);
+        result(there && on(() -> s.client().world().getBlockState(new BlockPos(100, 48, 0)).is(Blocks.OBSIDIAN)), "エンドの門で、中のエンドの足場に着く", on(() -> s.client().player().position()));
+        turns(s, "エンド");
+        boolean dragon = until(() -> server(() -> !((InnerLevel) me().level()).getDragons().isEmpty()), 60_000, "竜");
+        as("gamemode creative @s");
+        as("tp @s 60 90 0 90 10");
+        doing(() -> {
+            s.client().player().getAbilities().flying = true;
+            s.client().player().onUpdateAbilities();
+        });
+        settle(s, 60_000, "島の形");
+        frames(10);
+        shot("inner-end");
+        boolean seen = until(() -> on(() -> java.util.stream.StreamSupport.stream(s.client().world().entitiesForRendering().spliterator(), false).anyMatch(e -> e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon)), 30_000, "竜が見える");
+        for (int i = 0; i < 6; i++) { // 竜の方を向いて撮る
+            server(() -> {
+                var d = ((InnerLevel) me().level()).getDragons();
+                if (!d.isEmpty()) me().lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, d.getFirst().position());
+                return null;
+            });
+            sleep(300);
+            shot("inner-dragon" + i);
+            sleep(1200);
+        }
+        as("execute at @e[type=ender_dragon,limit=1] run tp @s ~12 ~2 ~12 facing entity @e[type=ender_dragon,limit=1]");
+        sleep(150);
+        shot("inner-dragon-near");
+        result(dragon && seen && !on(() -> s.view().things().counts()).contains("描けない"), "竜がいる", on(() -> s.view().things().counts()));
+        weighed(s, "エンドで竜の前");
+        as("tp @s 0 100 20 180 30");
+        command(NAMED + "as @e[name=" + Tunnel.inner(outer).getName() + "] in the_end run damage @e[type=ender_dragon,limit=1] 10000 minecraft:player_attack by @s");
+        sleep(6000);
+        shot("inner-dragon-dies");
+        boolean open = until(() -> find(Blocks.END_PORTAL, 40, 100) != null, 120_000, "出口が開く");
+        shot("inner-end-exit");
+        BlockPos exit = open ? find(Blocks.END_PORTAL, 40, 100) : BlockPos.ZERO;
+        as("gamemode survival @s");
+        as("tp @s " + middle(exit) + " 0 0");
+        boolean credits = until(() -> on(() -> s.client().screen() instanceof net.minecraft.client.gui.screens.WinScreen), 10_000, "終わりの画面");
+        sleep(6000);
+        shot("inner-credits");
+        result(open && credits && on(() -> MC.screen == s), "竜を倒すと出口が開き、入ると終わりの画面が出る", exit);
+        doing(() -> s.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0));
+        boolean home = arrive(s, Level.OVERWORLD, 20_000);
+        result(home && server(() -> me().isAlive() && InnerWorld.level().owner().levels().get(Level.END).getDragonFight().hasPreviouslyKilledDragon()) && !server(() -> MC.getSingleplayerServer().getWorldData().endDragonFightData().dragonKilled()),
+                "終わりの画面を閉じると、中のオーバーワールドに戻る。外の竜は倒れていない", on(() -> s.client().player().position()));
+        frames(5);
+        shot("inner-home");
+        as("effect clear @s");
     }
 
     /** 見える範囲の全てのブロックが、サーバーとクライアントで同じか。 */
@@ -559,7 +733,7 @@ final class InnerCheck {
                 int x0 = (at.getX() >> 4) + cx << 4, z0 = (at.getZ() >> 4) + cz << 4;
                 int[] a = server(() -> states(InnerWorld.level(), x0, z0, bottom, top)), b = on(() -> states(s.client().world(), x0, z0, bottom, top));
                 for (int i = 0; i < a.length; i++) {
-                    if (a[i] == b[i]) continue;
+                    if (a[i] == b[i] || grown(Block.stateById(a[i]), Block.stateById(b[i]))) continue;
                     seen[1]++;
                     if (where.size() < 4) where.add("塊 " + (x0 >> 4) + "," + (z0 >> 4) + " の " + i + " 番: " + net.minecraft.world.level.block.Block.stateById(a[i]) + " / " + net.minecraft.world.level.block.Block.stateById(b[i]));
                 }
@@ -569,6 +743,9 @@ final class InnerCheck {
         }, 5_000, "両側の一致");
         result(seen[1] == 0, "両側のブロック（7×7 塊）の違い", seen[1] + " / " + seen[0], where);
     }
+
+    /** サトウキビとサボテンの育ち具合だけの違いか。Minecraft は、これをクライアントへ送らない。 */
+    private static boolean grown(BlockState a, BlockState b) { return a.getBlock() == b.getBlock() && (a.is(Blocks.SUGAR_CANE) || a.is(Blocks.CACTUS)); }
 
     private static int[] states(Level level, int x0, int z0, int bottom, int top) {
         int[] out = new int[16 * 16 * (top - bottom)];
@@ -585,18 +762,23 @@ final class InnerCheck {
     /** 6 秒動かし、サーバーの刻みと、描画のスレッドの中の処理の時間を見る。 */
     private static void weigh(McWorldScreen s, double idle) {
         stage(s);
-        for (var phase : List.of(java.util.Map.entry("立つ", Body.Keys.NONE), java.util.Map.entry("走る", new Body.Keys(true, false, false, false, true, false, true)))) {
-            doing(() -> s.script(phase.getValue()));
-            sleep(500);
-            InnerWorld.Cost a = server(InnerWorld::cost);
-            long n = on(() -> s.client().nanos()), f = on(() -> (long) MC.getFps()), t0 = System.nanoTime();
-            sleep(6000);
-            InnerWorld.Cost b = server(InnerWorld::cost);
-            double sec = (System.nanoTime() - t0) / 1e9;
-            McWorld.LOG.info("[inner] 重さ {}: サーバーの刻み 平均 {} ms（中の世界の前は {} ms）、うち中の世界 {} ms。クライアントの中の処理 {} ms/秒（{} fps）。下り {} KB/秒、上り {} KB/秒", phase.getKey(), text(tickMillis()), text(idle),
-                    text((b.nanos() - a.nanos()) / 1e6 / (b.ticks() - a.ticks())), text((on(() -> s.client().nanos()) - n) / 1e6 / sec), f, text((b.down() - a.down()) / 1024.0 / sec), text((b.up() - a.up()) / 1024.0 / sec));
-        }
+        McWorld.LOG.info("[inner] 重さ 中の世界の前: サーバーの刻み 平均 {} ms", text(idle));
+        weighed(s, "立つ");
+        doing(() -> s.script(new Body.Keys(true, false, false, false, true, false, true)));
+        weighed(s, "走る");
         doing(() -> s.script(Body.Keys.NONE));
+    }
+
+    private static void weighed(Playing s, String what) {
+        sleep(500);
+        InnerWorld.Cost a = server(InnerWorld::cost);
+        long n = on(() -> s.client().nanos()), f = on(() -> (long) MC.getFps()), t0 = System.nanoTime();
+        sleep(6000);
+        InnerWorld.Cost b = server(InnerWorld::cost);
+        double sec = (System.nanoTime() - t0) / 1e9, ticks = b.ticks() - a.ticks();
+        McWorld.LOG.info("[inner] 重さ {}: サーバーの刻み 平均 {} ms、うち中の世界 {} ms、刻みの合間の塊の仕事 {} ms/刻み。クライアントの中の処理 {} ms/秒（{} fps）。下り {} KB/秒、上り {} KB/秒", what, text(tickMillis()),
+                text((b.nanos() - a.nanos()) / 1e6 / ticks), text((b.chunks() - a.chunks()) / 1e6 / ticks), text((on(() -> s.client().nanos()) - n) / 1e6 / sec), f, text((b.down() - a.down()) / 1024.0 / sec),
+                text((b.up() - a.up()) / 1024.0 / sec));
     }
 
     /** 中の世界だけの天気を替え、替わり切るのを待つ（{@code /weather} は外の世界の天気を替える）。世界の種によらず降るように、台の周りを平原にする。 */
@@ -744,6 +926,7 @@ final class InnerCheck {
         shot("inner-remote");
         DeskCheck.wire(s);
         GateCheck.wire(s);
+        wire(s);
         var to = on(() -> s.client().player().position());
         doing(() -> MC.setScreen(null));
         sleep(4000);
@@ -758,6 +941,19 @@ final class InnerCheck {
         }
         McWorldCheck.leave();
         McWorld.LOG.info("[inner] 終わり: 否 {} 件", bad);
+    }
+
+    /** 専用サーバー越しに、中のネザーへ移って戻る。サーバーの中身は見られないので、画面の側だけで確かめる。 */
+    private static void wire(McWorldScreen s) {
+        var home = on(() -> s.client().player().position());
+        String me = NAMED + "as @e[name=" + Tunnel.inner(outer).getName() + "] in ";
+        doing(() -> MC.getConnection().sendCommand(me + "the_nether run tp @s 8.5 128 8.5")); // 天井の岩盤の上
+        boolean there = until(() -> where(s) == Level.NETHER, 30_000, "ネザーへ移る") && settle(s, 60_000, "ネザーの形");
+        shot("inner-remote-nether");
+        result(there && on(() -> MC.level.dimension() == Level.OVERWORLD && s.client().world().getBlockState(new BlockPos(8, 127, 8)).is(Blocks.BEDROCK)), "専用サーバー: 中のネザーへ移る。外の人はそのまま", on(() -> s.client().player().position()));
+        doing(() -> MC.getConnection().sendCommand(me + "overworld run tp @s " + String.format(Locale.ROOT, "%.3f %.3f %.3f", home.x, home.y, home.z)));
+        boolean back = until(() -> where(s) == Level.OVERWORLD, 30_000, "戻る") && settle(s, 60_000, "戻った所の形");
+        result(back && until(() -> on(() -> s.client().player().onGround()), 5_000, "着地") && on(() -> s.client().player().position()).distanceTo(home) < 0.1, "専用サーバー: 戻る", on(() -> s.client().player().position()));
     }
 
     // ------------------------------------------------------------------ 保存と漏れ
@@ -780,12 +976,12 @@ final class InnerCheck {
         close();
         result(on(() -> MC.level == level && MC.player == player && player.position().equals(at) && MC.screen == null && MC.gameMode != null && MC.getCameraEntity() == player), "閉じると、外の世界の元の所に戻る");
         McWorld.LOG.info("[inner] 見せられずに捨てた物 {}", dropped);
-        List<java.lang.ref.WeakReference<Level>> gone = new ArrayList<>();
+        List<WeakReference<Level>> gone = new ArrayList<>(VISITED);
         McWorldScreen again = open();
-        gone.add(on(() -> new java.lang.ref.WeakReference<>(again.client().world())));
-        List<java.lang.ref.WeakReference<Object>> parts = on(() -> java.util.stream.Stream.of(again.client(), again.view(), again.client().player(), again.client().player().connection, again.view().body, again.client().world().getChunkSource())
-                .map(o -> new java.lang.ref.WeakReference<Object>(o)).toList());
-        gone.add(server(() -> new java.lang.ref.WeakReference<>(InnerWorld.level())));
+        gone.add(on(() -> new WeakReference<>(again.client().world())));
+        List<WeakReference<Object>> parts = on(() -> java.util.stream.Stream.of(again.client(), again.view(), again.client().player(), again.client().player().connection, again.view().body, again.client().world().getChunkSource())
+                .map(o -> new WeakReference<Object>(o)).toList());
+        for (ResourceKey<Level> name : List.of(Level.OVERWORLD, Level.NETHER, Level.END)) gone.add(server(() -> new WeakReference<>(InnerWorld.level().owner().levels().get(name))));
         result(kept(again, gold), "開き直しても、場所・持ち物・ブロック・時刻が残る", on(() -> again.client().player().position()));
         close();
 
@@ -794,8 +990,8 @@ final class InnerCheck {
             sleep(200);
             return gone.stream().allMatch(r -> r.get() == null);
         }, 10_000, "放した中の世界の回収");
-        result(gone.stream().allMatch(r -> r.get() == null), "閉じた中の世界がメモリに残らない（クライアント・サーバー）", gone.get(0).get() == null, gone.get(1).get() == null);
-        McWorld.LOG.info("[inner] 残った物 {}", parts.stream().map(java.lang.ref.WeakReference::get).filter(java.util.Objects::nonNull).map(o -> o.getClass().getSimpleName()).toList());
+        result(gone.stream().allMatch(r -> r.get() == null), "閉じた中の世界がメモリに残らない（クライアント・サーバー。3 つの次元）", gone.size(), gone.stream().map(WeakReference::get).filter(java.util.Objects::nonNull).map(l -> l.getClass().getSimpleName() + " " + l.dimension().location()).toList());
+        McWorld.LOG.info("[inner] 残った物 {}", parts.stream().map(WeakReference::get).filter(java.util.Objects::nonNull).map(o -> o.getClass().getSimpleName()).toList());
 
         UUID inner = Tunnel.inner(outer).getId();
         McWorldCheck.leave();
@@ -841,6 +1037,8 @@ final class InnerCheck {
             }
         }
         result(found.isEmpty(), "外の level.dat・playerdata・stats・advancements・data に跡が無い", found);
+        Map<String, String> now = InnerTravelGameTest.files(root);
+        result(now.equals(far), "外のネザーとエンドのファイルが、入る前と同じ", now.size(), InnerTravelGameTest.changed(far, now));
         long size = 0;
         try (Stream<Path> all = Files.walk(own)) {
             for (Path p : all.filter(Files::isRegularFile).toList()) size += Files.size(p);

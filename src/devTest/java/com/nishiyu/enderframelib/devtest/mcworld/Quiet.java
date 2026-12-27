@@ -48,6 +48,7 @@ final class Quiet {
         ClientParts.set(ClientParts.RENDERER_LEVEL, levels(), level);
         levels.forget();
         particles.setLevel(level);
+        ClientParts.forgetDragon(Minecraft.getInstance());
     }
 
     private static final class Levels extends LevelRenderer {

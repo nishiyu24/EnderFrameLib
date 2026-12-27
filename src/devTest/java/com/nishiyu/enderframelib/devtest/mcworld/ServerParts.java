@@ -5,23 +5,27 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
+import net.minecraft.util.thread.BlockableEventLoop;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.levelgen.structure.StructureCheck;
-import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
 
 /** サーバーの側で触る、Minecraft の非公開の所の全て。正式に出すときは、ここを access transformer に替える。 */
 final class ServerParts {
-    private static final Field STORAGE = ObfuscationReflectionHelper.findField(MinecraftServer.class, "storageSource"), PLAYERS = ObfuscationReflectionHelper.findField(PlayerList.class, "players"),
+    private static final Field PLAYERS = ObfuscationReflectionHelper.findField(PlayerList.class, "players"),
             BY_ID = ObfuscationReflectionHelper.findField(PlayerList.class, "playersByUUID"), STATS = ObfuscationReflectionHelper.findField(PlayerList.class, "stats"),
             ADVANCEMENTS = ObfuscationReflectionHelper.findField(PlayerList.class, "advancements"), CHECK = ObfuscationReflectionHelper.findField(ServerLevel.class, "structureCheck"),
-            STRUCTURES = ObfuscationReflectionHelper.findField(ServerLevel.class, "structureManager");
+            STRUCTURES = ObfuscationReflectionHelper.findField(ServerLevel.class, "structureManager"), CHUNK_WORK = ObfuscationReflectionHelper.findField(ServerChunkCache.class, "mainThreadProcessor"),
+            TASKS = ObfuscationReflectionHelper.findField(BlockableEventLoop.class, "pendingRunnables");
     private static final Method SPAWN = ObfuscationReflectionHelper.findMethod(MinecraftServer.class, "setInitialSpawn", ServerLevel.class, ServerLevelData.class, boolean.class, boolean.class);
 
     private ServerParts() {}
@@ -34,8 +38,6 @@ final class ServerParts {
             throw new IllegalStateException(e);
         }
     }
-
-    static LevelStorageAccess storage(MinecraftServer server) { return get(STORAGE, server); }
 
     /** サーバーのプレイヤーの一覧（書き換えられる実体）。 */
     static List<ServerPlayer> roster(PlayerList list) { return get(PLAYERS, list); }
@@ -50,14 +52,31 @@ final class ServerParts {
         ServerParts.<Map<UUID, ?>>get(ADVANCEMENTS, list).remove(id);
     }
 
-    /** 構造物の場所を、外の世界の種でなく、この世界の種で調べさせる。 */
-    static void structures(ServerLevel level, StructureCheck check, StructureManager manager) {
+    private static void set(Field f, Object of, Object value) {
         try {
-            CHECK.set(level, check);
-            STRUCTURES.set(level, manager);
+            f.set(of, value);
         } catch (IllegalAccessException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** 構造物の場所を、外の世界の種でなく、この世界の種で調べさせる。 */
+    static void structures(ServerLevel level, StructureCheck check, StructureManager manager) {
+        set(CHECK, level, check);
+        set(STRUCTURES, level, manager);
+    }
+
+    /** 塊の仕事が列に入るたびに知らせる（どのスレッドからでも）。列が空くのを待つ仕組みが、表に載った次元の分しか無いため。 */
+    static void onTask(ServerChunkCache chunks, Runnable heard) {
+        Object loop = get(CHUNK_WORK, chunks);
+        set(TASKS, loop, new ConcurrentLinkedQueue<>(ServerParts.<Queue<Runnable>>get(TASKS, loop)) {
+            @Override
+            public boolean add(Runnable task) {
+                super.add(task);
+                heard.run();
+                return true;
+            }
+        });
     }
 
     /** 新しい世界の、初めの立つ所を Minecraft に決めさせる。 */

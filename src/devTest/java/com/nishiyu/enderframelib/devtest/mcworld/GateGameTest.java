@@ -77,7 +77,10 @@ public final class GateGameTest {
         s.inner().setInvulnerable(true);
         s.inner().getInventory().clearContent();
         BlockPos at = s.inner().blockPosition().south(2);
-        for (int y = 0; y < 3; y++) InnerWorld.level().setBlockAndUpdate(at.above(y), Blocks.AIR.defaultBlockState());
+        for (int y = 0; y < 3; y++) { // 途中で落ちた回の物が残っていることがある
+            if (InnerWorld.level().getBlockEntity(at.above(y)) instanceof Container c) c.clearContent();
+            InnerWorld.level().setBlockAndUpdate(at.above(y), Blocks.AIR.defaultBlockState());
+        }
         InnerWorld.level().setBlockAndUpdate(at.below(), Blocks.STONE.defaultBlockState());
         return at;
     }
@@ -104,6 +107,13 @@ public final class GateGameTest {
     private static int count(Iterable<ItemStack> items, Item item) {
         int n = 0;
         for (ItemStack i : items) if (i.is(item)) n += i.getCount();
+        return n;
+    }
+
+    /** この起動の試験の印が付いた {@code item} の数。ホッパーは、前の試験の落とし物も吸う。 */
+    private static int marked(Iterable<ItemStack> items, Item item) {
+        int n = 0;
+        for (ItemStack i : items) if (i.is(item) && ours(i)) n += i.getCount();
         return n;
     }
 
@@ -345,7 +355,7 @@ public final class GateGameTest {
             // 1 度クリエイティブになると、サバイバルに戻っても、許可が無ければ入らない
             InnerWorld.level().owner().guard(() -> a.inner().setGameMode(GameType.CREATIVE));
             InnerWorld.level().owner().guard(() -> a.inner().setGameMode(GameType.SURVIVAL));
-            inside[0] = hopper(InnerWorld.level(), feeder, new ItemStack(Items.EMERALD, 2), new ItemStack(Items.DIRT, 2));
+            inside[0] = hopper(InnerWorld.level(), feeder, marked(new ItemStack(Items.EMERALD, 2)), new ItemStack(Items.DIRT, 2));
             a.inner().getInventory().setItem(BAG, new ItemStack(Items.DIRT, 10));
             a.send(use(in));
             helper.assertTrue(title(a).contains("取り出しだけ"), "the title does not say that nothing goes in: " + title(a));
@@ -364,10 +374,10 @@ public final class GateGameTest {
             }
             helper.assertTrue(count(stored(a), Items.DIAMOND) == 0 && a.inner().getInventory().countItem(Items.DIAMOND) == 2, "the items cannot be taken out: " + stored(a));
         }).thenIdle(30).thenExecute(() -> {
-            helper.assertTrue(count(stored(a), Items.EMERALD) == 0 && count(list(inside[0]), Items.EMERALD) == 2 && count(stored(a), Items.DIRT) == 3, "items went out by a hopper: " + stored(a));
+            helper.assertTrue(marked(stored(a), Items.EMERALD) == 0 && marked(list(inside[0]), Items.EMERALD) == 2 && count(stored(a), Items.DIRT) == 3, "items went out by a hopper: " + list(inside[0]) + " -> " + stored(a));
             helper.assertTrue(outer.canPlaceItem(0, new ItemStack(Items.DIRT)), "the chest outside is closed, too");
             Gate.CREATIVE.set(true);
-        }).thenWaitUntil(() -> helper.assertTrue(count(stored(a), Items.EMERALD) == 2, "the permission does not open the chest")).thenExecute(() -> {
+        }).thenWaitUntil(() -> helper.assertTrue(marked(stored(a), Items.EMERALD) == 2, "the permission does not open the chest")).thenExecute(() -> {
             Gate.CREATIVE.set(false);
             // 印は、中の世界を閉じても残る
             a.ask(false);
@@ -378,11 +388,11 @@ public final class GateGameTest {
             // 命令でブロックを替えても、壊しても、中身は残る
             String at = " " + out.getX() + " " + out.getY() + " " + out.getZ();
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "setblock" + at + " minecraft:stone");
-            helper.assertTrue(level.getBlockState(out).is(Blocks.STONE) && count(stored(a), Items.EMERALD) == 2, "/setblock emptied the chest: " + stored(a));
+            helper.assertTrue(level.getBlockState(out).is(Blocks.STONE) && marked(stored(a), Items.EMERALD) == 2, "/setblock emptied the chest: " + stored(a));
             outside(level, a, out);
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "fill" + at + at + " minecraft:air destroy");
             InnerWorld.level().destroyBlock(in, false);
-            helper.assertTrue(level.getBlockState(out).isAir() && count(stored(a), Items.EMERALD) == 2, "breaking emptied the chest: " + stored(a));
+            helper.assertTrue(level.getBlockState(out).isAir() && marked(stored(a), Items.EMERALD) == 2, "breaking emptied the chest: " + stored(a));
             for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, new AABB(out).inflate(4))) e.discard();
             InnerWorld.level().owner().creative = false;
             above.clearContent();
@@ -422,7 +432,7 @@ public final class GateGameTest {
         a.outer.moveTo(out.getX() + 0.5, out.getY(), out.getZ() - 1.5, 0, 0);
         a.outer.getInventory().clearContent();
         a.outer.getInventory().setItem(BAG, new ItemStack(Items.DIAMOND, 12));
-        Path root = server.getWorldPath(LevelResource.ROOT), inner = ServerParts.storage(server).getDimensionPath(InnerWorld.KEY).resolve("playerdata").resolve(a.inner().getStringUUID() + ".dat"),
+        Path root = server.getWorldPath(LevelResource.ROOT), inner = InnerWorld.folder(server).resolve("playerdata").resolve(a.inner().getStringUUID() + ".dat"),
                 outer = root.resolve("playerdata").resolve(a.outer.getStringUUID() + ".dat"), store = root.resolve("data").resolve("mcworld_gate.dat");
         server.saveEverything(true, true, true); // 前の自動保存
         IOUtilities.waitUntilIOWorkerComplete();

@@ -87,7 +87,7 @@ final class Gate extends BlockEntity implements Container, MenuProvider {
         private static final Factory<Store> FACTORY = new Factory<>(Store::new, Store::load);
         private final Map<UUID, NonNullList<ItemStack>> all = new HashMap<>();
 
-        static Store of(MinecraftServer server) { return server.overworld().getDataStorage().computeIfAbsent(FACTORY, McWorld.NAMESPACE + "_gate"); }
+        static Store of(MinecraftServer server) { return InnerWorld.outside(server).getDataStorage().computeIfAbsent(FACTORY, McWorld.NAMESPACE + "_gate"); }
 
         private static Store load(CompoundTag tag, HolderLookup.Provider registries) {
             Store s = new Store();

@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.devtest.mcworld;
 import com.mojang.authlib.GameProfile;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -21,6 +22,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 final class Tunnel {
     /** 荷の大きさの上限（Minecraft の上限 1 MiB・32 KiB の内側）。 */
     static final int DOWN = 900_000, UP = 30_000;
+    /** 中の接続を通す荷の名前空間。ほかの MOD の荷は、次元の名前や人で物を覚える外の世界の控えを書き換えうるので、どちらの向きも通さない。 */
+    private static final Set<String> PASSED = Set.of("minecraft", "neoforge", "c");
 
     /**
      * 中の世界へ入る・出る。
@@ -57,6 +60,8 @@ final class Tunnel {
     }
 
     private Tunnel() {}
+
+    static boolean passes(CustomPacketPayload p) { return PASSED.contains(p.type().id().getNamespace()); }
 
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> named(String path) {
         return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(McWorld.NAMESPACE, path));

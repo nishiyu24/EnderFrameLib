@@ -20,6 +20,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.sounds.MusicManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
@@ -58,7 +59,7 @@ final class InnerClient implements Body, AutoCloseable {
         Entity camera, pick;
         HitResult hit;
         Screen screen;
-        Object renderer, particles, buffers, sounds, eye, hands, gui, font, mouse, chat, totem;
+        Object renderer, particles, buffers, sounds, music, eye, hands, gui, font, mouse, chat, totem;
         int miss, delay, totemTicks;
         float totemX, totemY;
 
@@ -75,6 +76,7 @@ final class InnerClient implements Body, AutoCloseable {
             h.particles = ClientParts.get(ClientParts.PARTICLES, mc);
             h.buffers = ClientParts.get(ClientParts.BUFFERS, mc);
             h.sounds = ClientParts.get(ClientParts.SOUNDS, mc);
+            h.music = mc.getMusicManager();
             h.eye = ClientParts.get(ClientParts.CAMERA, mc.gameRenderer);
             h.hands = ClientParts.get(ClientParts.HANDS, mc.gameRenderer);
             h.gui = mc.gui;
@@ -102,6 +104,7 @@ final class InnerClient implements Body, AutoCloseable {
             ClientParts.set(ClientParts.PARTICLES, mc, particles);
             ClientParts.set(ClientParts.BUFFERS, mc, buffers);
             ClientParts.set(ClientParts.SOUNDS, mc, sounds);
+            ClientParts.set(ClientParts.MUSIC, mc, music);
             ClientParts.set(ClientParts.CAMERA, mc.gameRenderer, eye);
             ClientParts.set(ClientParts.HANDS, mc.gameRenderer, hands);
             ClientParts.set(ClientParts.GUI, mc, gui);
@@ -150,6 +153,7 @@ final class InnerClient implements Body, AutoCloseable {
         mine.particles = Quiet.particles();
         mine.buffers = Quiet.buffers();
         mine.sounds = sounds;
+        mine.music = new MusicManager(mc); // エンドの終わりの画面が、自分の曲を鳴らして止める。ほかの曲は鳴らさない
         mine.eye = eye;
         mine.hands = new ItemInHandRenderer(mc, mc.getEntityRenderDispatcher(), mc.getItemRenderer());
         light = new LightTexture(mc.gameRenderer, mc);
@@ -218,6 +222,7 @@ final class InnerClient implements Body, AutoCloseable {
             McWorld.LOG.error("中の世界から読めないパケットが届いた", e);
             why = "読めないパケットが届きました";
         }
+        if (drawn != mc.level) Quiet.world(drawn = mc.level); // 参加したか、次元を移った
     }
 
     @Override
@@ -226,7 +231,6 @@ final class InnerClient implements Body, AutoCloseable {
         framed(() -> {
             deliver(Long.MAX_VALUE);
             if (mc.player == null) return;
-            if (drawn != mc.level) Quiet.world(drawn = mc.level);
             countDown(ClientParts.USE_DELAY);
             gui.tick();
             mc.gameRenderer.pick(1);
@@ -384,7 +388,7 @@ final class InnerClient implements Body, AutoCloseable {
         if (mine.level != null) inside(() -> NeoForge.EVENT_BUS.post(new LevelEvent.Unload(mc.level)));
         closed = true;
         sounds.hush();
-        Quiet.world(null);
+        Quiet.world(drawn = null);
         wire.disconnect(Component.empty());
         link.close();
         mc.getTextureManager().release(ClientParts.location(light));

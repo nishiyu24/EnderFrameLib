@@ -100,16 +100,13 @@ final class Monitor extends EnderScreenBlockEntity {
     // ------------------------------------------------------------------ ブロック
 
     static final class Case extends EnderScreenBlock {
-        /** 中の世界に置いたモニターか。いつも消えたままにする（中の世界の中で、もう 1 つの中の世界は開けない）。 */
-        private static boolean nested(Level level) { return level.dimension() == InnerWorld.KEY; }
-
         Case() { super(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(1.5f, 6).sound(SoundType.GLASS), () -> type); }
 
         /** 置くたびに、つながったモニターを 1 枚に組み直す（四角く並んでいない間は、1 つずつの画面になる）。 */
         @Override
         public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
             super.setPlacedBy(level, pos, state, placer, stack);
-            if (!nested(level)) draw(level, pos);
+            draw(level, pos);
         }
 
         /**
@@ -118,7 +115,7 @@ final class Monitor extends EnderScreenBlockEntity {
          */
         @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-            if (!(level.getBlockEntity(pos) instanceof Monitor m) || hit.getDirection() != m.getFacing() || nested(level)) return InteractionResult.PASS;
+            if (!(level.getBlockEntity(pos) instanceof Monitor m) || hit.getDirection() != m.getFacing()) return InteractionResult.PASS;
             if (!m.isActive()) draw(level, pos);
             return InteractionResult.sidedSuccess(level.isClientSide);
         }

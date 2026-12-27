@@ -67,7 +67,6 @@ public final class MonitorGameTest {
         Someone a = new Someone(server, level, "monitor-a", true), b = new Someone(server, level, "monitor-b", true), c = new Someone(server, level, "monitor-c", false);
         for (Someone s : List.of(a, b, c)) {
             s.outer.setGameMode(GameType.SURVIVAL);
-            s.outer.setHealth(s.outer.getMaxHealth()); // 前の回に死んだまま保存されている
             stand(s, first, 2);
         }
         helper.assertTrue(Monitor.at(level, first).face().equals(new Face(first, Direction.NORTH, 2, 1)), "the monitor did not become one screen: " + Monitor.at(level, first).face());
@@ -140,9 +139,9 @@ public final class MonitorGameTest {
         }).thenSucceed();
     }
 
-    /** 中の世界に置いたモニターは映らない（中の世界の中で、もう 1 つの画面を持たない）。 */
+    /** 中の世界には、モニターを置けない（中の世界の中で、もう 1 つの画面を持たない。場所と次元の名前で覚えるので、外の同じ場所の画面とも混ざる）。 */
     @GameTest(template = "empty_floor", batch = "mcworld_monitor_nested", timeoutTicks = 4_000)
-    public static void aMonitorInsideStaysOff(GameTestHelper helper) {
+    public static void aMonitorCannotBePlacedInside(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         MinecraftServer server = level.getServer();
         Someone a = new Someone(server, level, "monitor-n", true);
@@ -150,10 +149,10 @@ public final class MonitorGameTest {
         a.send(new ServerboundAcceptTeleportationPacket(a.last(ClientboundPlayerPositionPacket.class).getId()));
         BlockPos at = a.inner().blockPosition().above(3);
         InnerWorld.level().owner().guard(() -> {
+            InnerWorld.level().setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
             InnerWorld.level().setBlockAndUpdate(at, Monitor.block.defaultBlockState());
-            Monitor.block.setPlacedBy(InnerWorld.level(), at, InnerWorld.level().getBlockState(at), a.inner(), Monitor.block.asItem().getDefaultInstance());
         });
-        helper.assertTrue(InnerWorld.level().getBlockEntity(at) instanceof Monitor m && !m.isActive(), "a monitor inside the inner world was turned on");
+        helper.assertTrue(InnerWorld.level().getBlockState(at).is(Blocks.STONE) && InnerWorld.level().getBlockEntity(at) == null, "a monitor was placed inside the inner world");
         a.ask(false);
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(InnerWorld.level() == null, "the inner world is still open")).thenExecute(() -> server.getPlayerList().remove(a.outer)).thenSucceed();
     }

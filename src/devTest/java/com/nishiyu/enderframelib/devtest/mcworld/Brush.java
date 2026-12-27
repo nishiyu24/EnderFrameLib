@@ -32,7 +32,8 @@ final class Brush extends GuiGraphics {
     private static final int EDGE = 4;
     /** これより大きく広げる絵は、小さく描いて CSS で広げる（画素の数。本物も線形に広げる、画面いっぱいの絵）。 */
     private static final int WIDE = 512, SMALL = 256;
-    private static final ResourceLocation VIGNETTE = ResourceLocation.withDefaultNamespace("textures/misc/vignette.png");
+    /** 明るい所ほど、下の絵を暗くする絵（画面の周りの陰と、エンドの終わりの画面の陰）。 */
+    private static final Set<ResourceLocation> SHADES = Set.of(ResourceLocation.withDefaultNamespace("textures/misc/vignette.png"), ResourceLocation.withDefaultNamespace("textures/misc/credits_vignette.png"));
     /** 下の絵の色を裏返す絵。 */
     private static final Set<ResourceLocation> INVERTED = Set.of(ResourceLocation.withDefaultNamespace("hud/crosshair"), ResourceLocation.withDefaultNamespace("hud/crosshair_attack_indicator_full"),
             ResourceLocation.withDefaultNamespace("hud/crosshair_attack_indicator_background"), ResourceLocation.withDefaultNamespace("hud/crosshair_attack_indicator_progress"));
@@ -240,7 +241,7 @@ final class Brush extends GuiGraphics {
 
     private void sheet(ResourceLocation at, int x, int y, int z, int w, int h, float u, float v, int uw, int vh, int tw, int th) {
         boolean whole = u == 0 && v == 0 && uw == tw && vh == th;
-        image(new Sheet(at, w, h, u, v, uw, vh, tw, th), x, y, z, w, h, whole, at.equals(VIGNETTE) ? Stamps.Kind.SHADE : Stamps.Kind.RAW, Mark.Mix.OVER, 1, g -> g.blit(at, 0, 0, w, h, u, v, uw, vh, tw, th));
+        image(new Sheet(at, w, h, u, v, uw, vh, tw, th), x, y, z, w, h, whole, SHADES.contains(at) ? Stamps.Kind.SHADE : Stamps.Kind.RAW, Mark.Mix.OVER, 1, g -> g.blit(at, 0, 0, w, h, u, v, uw, vh, tw, th));
     }
 
     @Override

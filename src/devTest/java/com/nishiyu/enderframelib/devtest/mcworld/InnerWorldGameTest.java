@@ -2,6 +2,9 @@ package com.nishiyu.enderframelib.devtest.mcworld;
 
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -13,9 +16,11 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.LastSeenMessages;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.Packet;
@@ -35,6 +40,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -67,6 +73,18 @@ public final class InnerWorldGameTest {
         Someone(MinecraftServer server, ServerLevel level, String name, boolean trusted) {
             this.trusted = trusted;
             CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name), false);
+            // 前の試験が途中で落ちて残した人がいると、この試験まで落ちる（どの試験も、初めに人を作る）
+            InnerWorld.shut();
+            ServerPlayer left = server.getPlayerList().getPlayer(cookie.gameProfile().getId());
+            if (left != null) server.getPlayerList().remove(left);
+            // 前の回の場所から始めると、そこに残った画面まで読み込んで、ほかの試験の「何も残っていない」を落とす
+            for (String end : List.of(".dat", ".dat_old")) {
+                try {
+                    Files.deleteIfExists(server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(cookie.gameProfile().getId() + end));
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            }
             outer = new ServerPlayer(server, level, cookie.gameProfile(), cookie.clientInformation()) {
                 @Override public boolean hasPermissions(int level) { return Someone.this.trusted; }
             };
@@ -153,7 +171,7 @@ public final class InnerWorldGameTest {
         a.ask(true);
         ServerPlayer me = a.inner();
         helper.assertTrue(me != null && me.level() == InnerWorld.level() && me.level() != helper.getLevel(), "the guest is not in the inner world: " + a.shut);
-        helper.assertTrue(a.last(ClientboundLoginPacket.class) != null && a.last(ClientboundLoginPacket.class).commonPlayerSpawnInfo().dimension() == InnerWorld.KEY, "no login packet");
+        helper.assertTrue(a.last(ClientboundLoginPacket.class) != null && a.last(ClientboundLoginPacket.class).commonPlayerSpawnInfo().dimension() == Level.OVERWORLD, "no login packet");
         helper.assertFalse(server.getPlayerList().getPlayers().contains(me) || server.getPlayerList().getPlayer(me.getUUID()) != null, "the guest is on the server's player list");
         InnerWorld.ask(me, true, null); // 中の中へは入れない
         helper.assertTrue(InnerWorld.player(me.getUUID()) == null, "a guest entered from inside");
@@ -179,7 +197,9 @@ public final class InnerWorldGameTest {
         a.send(new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
         helper.assertTrue(a.inner() != me && a.inner().isAlive() && a.inner().level() == InnerWorld.level(), "the guest did not come back to life inside");
         helper.assertFalse(server.getPlayerList().getPlayers().contains(a.inner()) || server.getPlayerList().getPlayer(a.inner().getUUID()) != null, "the revived guest is on the server's player list");
-        a.inner().getInventory().setItem(3, new ItemStack(Items.EMERALD, 5));
+        ItemStack kept = new ItemStack(Items.EMERALD, 5); // 前の回に倒れた所の落とし物と、混ざらないように印を付ける
+        kept.set(DataComponents.CUSTOM_NAME, Component.literal(UUID.randomUUID().toString()));
+        a.inner().getInventory().setItem(3, kept.copy());
         Vec3 left = a.inner().position();
 
         // 読めない荷と、大きすぎる長さを送った人だけが出される
@@ -208,9 +228,8 @@ public final class InnerWorldGameTest {
                 helper.assertTrue(b.last(ClientboundPlayerInfoRemovePacket.class) != null && a.inner() == null, "b was not told that a left");
                 b.ask(false);
             }).thenWaitUntil(() -> helper.assertTrue(InnerWorld.level() == null, "the inner world is still open")).thenExecute(() -> {
-                helper.assertTrue(server.getLevel(InnerWorld.KEY) == null, "the dimension is still registered");
                 a.ask(true);
-                helper.assertTrue(a.inner().position().equals(left) && a.inner().getInventory().getItem(3).is(Items.EMERALD) && a.inner().getInventory().getItem(3).getCount() == 5, "the guest was not kept: " + a.inner().position());
+                helper.assertTrue(a.inner().position().equals(left) && ItemStack.matches(a.inner().getInventory().getItem(3), kept), "the guest was not kept: " + left + " -> " + a.inner().position() + ", " + a.inner().getInventory().getItem(3));
                 helper.assertTrue(InnerWorld.level().getBlockState(under.above()).is(Blocks.TORCH), "the torch was not kept");
                 a.shut.clear();
                 a.trusted = false; // 権限を取り上げると、次の刻みで出される
@@ -230,7 +249,7 @@ public final class InnerWorldGameTest {
 
     /**
      * 地形を作っている途中で抜けても、閉じるのにサーバーが止まらない。下ろすと決めた塊が、また要るようになって作られている所（作り終わるまで
-     * 下ろせず、同じ列に並び直す）を作って、閉じさせる。続けて、新しい所へ動き続けたまま、外のワールドごと終わるときの手順を呼ぶ。
+     * 下ろせず、同じ列に並び直す）を作って、閉じさせる。閉じ切る前に入り直せることも見る。続けて、新しい所へ動き続けたまま、外のワールドごと終わるときの手順を呼ぶ。
      */
     @GameTest(template = "empty_floor", batch = "mcworld_hurry", timeoutTicks = 4_000)
     public static void leavingWhileTheLandGrowsDoesNotFreezeTheServer(GameTestHelper helper) {
@@ -255,8 +274,10 @@ public final class InnerWorldGameTest {
             busy[0].increaseGenerationRefCount();
         }).thenIdle(5).thenExecute(() -> {
             helper.assertTrue(InnerWorld.level() != null, "the inner world closed over a chunk that was still being made");
+            s.ask(true); // 閉じ切る前に入り直すと、閉じるのをやめて続きから動く
             map[0].releaseGeneration(busy[0]);
-        }).thenWaitUntil(() -> helper.assertTrue(InnerWorld.level() == null, "the inner world is still open")).thenExecute(() -> s.ask(true)).thenExecuteFor(12, () -> {
+        }).thenWaitUntil(() -> helper.assertTrue(s.inner() != null && InnerWorld.level().getChunkSource().chunkMap == map[0] && InnerWorld.level().isPositionEntityTicking(s.inner().blockPosition()),
+                "a guest who came back while the world was closing stands in land that does not move")).thenExecute(() -> s.ask(false)).thenWaitUntil(() -> helper.assertTrue(InnerWorld.level() == null, "the inner world is still open")).thenExecute(() -> s.ask(true)).thenExecuteFor(12, () -> {
             ServerPlayer p = s.inner();
             p.setInvulnerable(true);
             p.absMoveTo(p.getX() + 64, 150, p.getZ());

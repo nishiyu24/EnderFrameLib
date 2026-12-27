@@ -19,6 +19,12 @@
  * <p><b>遊んでいないモニター</b>: 頁を作らず、Minecraft の絵だけで描く（{@link com.nishiyu.enderframelib.devtest.mcworld.Idle}）。遊ぶのをやめた後は、最後の場面を
  * 止めて残し、カメラだけを動かす（{@link com.nishiyu.enderframelib.devtest.mcworld.Pane}・{@link com.nishiyu.enderframelib.devtest.mcworld.Cut}）。</p>
  *
+ * <p><b>中の世界</b>: {@link com.nishiyu.enderframelib.devtest.mcworld.InnerWorld} が、そこにいる人と、3 つの次元
+ * {@link com.nishiyu.enderframelib.devtest.mcworld.InnerLevels}（オーバーワールド・ネザー・エンド）を持つ。次元の名前は本物と同じなので、サーバーの次元の表には、
+ * 中の処理の間だけ載せる。中の次元かどうかは、名前でなく型 {@link com.nishiyu.enderframelib.devtest.mcworld.InnerLevel} で見分ける。外と中の境は
+ * {@link com.nishiyu.enderframelib.devtest.mcworld.InnerBounds}、中で命令を使う口は {@link com.nishiyu.enderframelib.devtest.mcworld.InnerCommand}
+ * （{@code /mcworld run}）、前の版の続きは {@link com.nishiyu.enderframelib.devtest.mcworld.OldName}。</p>
+ *
  * <p><b>物の受け渡し</b>: 外と中のどちらにも置ける {@link com.nishiyu.enderframelib.devtest.mcworld.Gate}（{@code mcworld:gate}）。中身は外の世界が持つ。</p>
  *
  * <p><b>単位</b>: 写して組むのは 16×16×16 の区画ごと（変わった区画だけ）、描くのは 2×2×2 区画のまとまり
