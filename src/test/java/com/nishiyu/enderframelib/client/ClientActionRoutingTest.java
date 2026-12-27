@@ -3,10 +3,11 @@ package com.nishiyu.enderframelib.client;
 import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.gui.EnderScreenDelegate;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
+import com.nishiyu.enderframelib.network.StopViewingC2SPacket;
 import io.github.bulixengine.web.Element;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
-import com.nishiyu.enderframelib.network.WebActionC2SPacket;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.AfterEach;
@@ -14,31 +15,31 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 
 /**
- * フェーズ H2: クライアント側アクションルーティングテスト。
- * Headless State セッションでの `server:action` や `data-forward` が UiActionC2SPacket に正しくルーティングされ、
- * かつ従来の Dual DOM セッションでは WebActionC2SPacket が維持される後方互換性を検証。
+ * 頁の動作がサーバーへ届く形。テンプレートの状態でも、手元の HTML でも、同じ {@link UiActionC2SPacket} になる（EF8-2。以前は 2 種類の
+ * パケットがあり、名前と引数の分け方も違っていた）。
  */
 public class ClientActionRoutingTest {
 
     private static final String TEMPLATE_ID = "mymod:crusher_ctrl";
     private static final String INSTANCE_ID = "block:10,20,30";
 
-    private final AtomicReference<UiActionC2SPacket> lastUiAction = new AtomicReference<>();
-    private final AtomicReference<WebActionC2SPacket> lastWebAction = new AtomicReference<>();
+    private final List<CustomPacketPayload> sent = new ArrayList<>();
+
+    /** 最後に送った動作。 */
+    private UiActionC2SPacket last() {
+        assertFalse(sent.isEmpty(), "動作が送られていること");
+        return assertInstanceOf(UiActionC2SPacket.class, sent.getLast());
+    }
 
     @BeforeEach
     void setUp() {
-        lastUiAction.set(null);
-        lastWebAction.set(null);
-
-        ClientScreenInteractionManager.setUiActionSender(lastUiAction::set);
-        ClientScreenInteractionManager.setServerActionSender(lastWebAction::set);
+        ClientScreenInteractionManager.setServerSender(sent::add);
 
         ClientTemplateManager.clearCache();
         ClientWebManager.clearSession(INSTANCE_ID);
@@ -59,8 +60,7 @@ public class ClientActionRoutingTest {
 
     @AfterEach
     void tearDown() {
-        ClientScreenInteractionManager.setUiActionSender(null);
-        ClientScreenInteractionManager.setServerActionSender(null);
+        ClientScreenInteractionManager.setServerSender(null);
         ClientWebManager.clearSession(INSTANCE_ID);
         ClientTemplateManager.clearCache();
     }
@@ -69,7 +69,7 @@ public class ClientActionRoutingTest {
     @DisplayName("Headless State 上で server:action が UiActionC2SPacket にルーティングされること")
     void testHeadlessStateButtonActionRouting() {
         // 画面をオープン
-        EnderFrameClientInit.handleOpenUiPacket(TEMPLATE_ID, INSTANCE_ID, new CompoundTag());
+        FromServer.open(TEMPLATE_ID, INSTANCE_ID, new CompoundTag());
 
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session);
@@ -81,15 +81,7 @@ public class ClientActionRoutingTest {
         // クリックイベントを発火
         powerBtn.dispatchEvent(SessionTesting.clickEvent(session.dom()));
 
-        UiActionC2SPacket packet = lastUiAction.get();
-        assertNotNull(packet, "UiActionC2SPacket が送出されていること");
-        assertEquals(INSTANCE_ID, packet.instanceId());
-        assertEquals("toggle_power", packet.actionName(), "server: 接頭辞が除去されて cleanAction になっていること");
-        assertNotNull(packet.payload());
-        assertEquals("power-btn", packet.payload().getString("ElementId"));
-
-        // 従来の WebActionC2SPacket は送出されていないこと
-        assertNull(lastWebAction.get());
+        assertEquals(List.of(new UiActionC2SPacket(INSTANCE_ID, "toggle_power", "power-btn", "onclick", "")), sent, "server: は外して送る");
     }
 
     /**
@@ -99,7 +91,7 @@ public class ClientActionRoutingTest {
     @Test
     @DisplayName("画面を開いた状態でも server:action に要素 ID・イベント名・入力値が付くこと")
     void testScreenRouterKeepsEventContext() {
-        EnderFrameClientInit.handleOpenUiPacket(TEMPLATE_ID, INSTANCE_ID, new CompoundTag());
+        FromServer.open(TEMPLATE_ID, INSTANCE_ID, new CompoundTag());
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session);
         AbstractEnderScreen screen = new AbstractEnderScreen(Component.literal("t"), INSTANCE_ID, 800, 600) {
@@ -113,18 +105,10 @@ public class ClientActionRoutingTest {
             input.setAttribute("value", "Crusher #2");
             input.dispatchEvent(SessionTesting.event(session.dom(), "input"));
 
-            UiActionC2SPacket typed = lastUiAction.get();
-            assertNotNull(typed);
-            assertEquals("rename", typed.actionName());
-            assertEquals("name-input", typed.payload().getString("ElementId"));
-            assertEquals("oninput", typed.payload().getString("EventName"));
-            assertEquals("Crusher #2", typed.payload().getString("Value"));
+            assertEquals(new UiActionC2SPacket(INSTANCE_ID, "rename", "name-input", "oninput", "Crusher #2"), last());
 
             session.dom().getElementById("power-btn").dispatchEvent(SessionTesting.clickEvent(session.dom()));
-            UiActionC2SPacket clicked = lastUiAction.get();
-            assertEquals("toggle_power", clicked.actionName());
-            assertEquals("power-btn", clicked.payload().getString("ElementId"));
-            assertEquals("onclick", clicked.payload().getString("EventName"));
+            assertEquals(new UiActionC2SPacket(INSTANCE_ID, "toggle_power", "power-btn", "onclick", ""), last());
         } finally {
             screen.getUiDelegate().onClose();
         }
@@ -133,7 +117,7 @@ public class ClientActionRoutingTest {
     @Test
     @DisplayName("Headless State 上で data-forward が UiActionC2SPacket にルーティングされること")
     void testHeadlessStateDataForwardActionRouting() {
-        EnderFrameClientInit.handleOpenUiPacket(TEMPLATE_ID, INSTANCE_ID, new CompoundTag());
+        FromServer.open(TEMPLATE_ID, INSTANCE_ID, new CompoundTag());
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session);
 
@@ -142,17 +126,15 @@ public class ClientActionRoutingTest {
 
         forwardBtn.dispatchEvent(SessionTesting.clickEvent(session.dom()));
 
-        UiActionC2SPacket packet = lastUiAction.get();
-        assertNotNull(packet, "UiActionC2SPacket が送出されていること");
-        assertEquals(INSTANCE_ID, packet.instanceId());
-        assertEquals("switch_mode", packet.actionName());
+        assertEquals(INSTANCE_ID, last().instanceId());
+        assertEquals("switch_mode", last().action());
     }
 
     /** 差し替えて後で戻すもの（JEI など）があるので、外れただけでは送らない（EF2-1）。 */
     @Test
-    @DisplayName("Headless State 画面が表示から外れたまま戻らないと、クローズ通知（CLOSE_ACTION）がサーバーへ送出されること")
-    void testHeadlessScreenThatDoesNotComeBackSendsCloseAction() {
-        EnderFrameClientInit.handleOpenUiPacket(TEMPLATE_ID, INSTANCE_ID, new CompoundTag());
+    @DisplayName("Headless State 画面が表示から外れたまま戻らないと、見終わったとサーバーへ知らせること")
+    void aTemplateScreenThatDoesNotComeBackStopsViewing() {
+        FromServer.open(TEMPLATE_ID, INSTANCE_ID, new CompoundTag());
         assertNotNull(ClientWebManager.getSession(INSTANCE_ID));
         AbstractEnderScreen screen = new AbstractEnderScreen(Component.literal("t"), INSTANCE_ID, 800, 600);
         screen.reloadWebUI();
@@ -161,56 +143,36 @@ public class ClientActionRoutingTest {
 
         screen.removed();
         screens.tick(null, 1050);
-        assertNull(lastUiAction.get(), "外れただけでは閉じない");
+        assertEquals(List.of(), sent, "外れただけでは閉じない");
 
         screens.tick(null, 1050 + HiddenScreens.GRACE_MS);
-        UiActionC2SPacket packet = lastUiAction.get();
-        assertNotNull(packet, "クローズ通知が送出されていること");
-        assertEquals(INSTANCE_ID, packet.instanceId());
-        assertEquals(UiActionC2SPacket.CLOSE_ACTION, packet.actionName());
+        assertEquals(List.of(new StopViewingC2SPacket(INSTANCE_ID, FromServer.lastSync())), sent);
     }
 
     @Test
-    @DisplayName("非 HeadlessState の通常セッションを閉じてもクローズ通知は送出されないこと")
-    void testDualDomScreenCloseSendsNothing() {
-        String legacySessionId = "legacy_session_close";
-        ClientWebManager.clearSession(legacySessionId);
-        SessionContext session = ClientWebManager.getOrCreateSession(legacySessionId);
-        session.loadLocalHtml("<div>legacy</div>", 800, 600);
+    @DisplayName("手元の HTML の画面を閉じても、サーバーへ何も送らないこと")
+    void closingALocalPageSendsNothing() {
+        String localId = "local_session_close";
+        ClientWebManager.clearSession(localId);
+        SessionContext session = ClientWebManager.getOrCreateSession(localId);
+        session.loadLocalHtml("<div>local</div>", 800, 600);
 
-        new EnderScreenDelegate(legacySessionId, session.stateStore()).closeScreen();
+        new EnderScreenDelegate(localId, session.stateStore()).closeScreen();
 
-        assertNull(lastUiAction.get());
-        ClientWebManager.clearSession(legacySessionId);
+        assertEquals(List.of(), sent);
+        ClientWebManager.clearSession(localId);
     }
 
     @Test
-    @DisplayName("非 HeadlessState の通常セッションでは従来の WebActionC2SPacket が送出されること（後方互換性）")
-    void testDualDomBackwardCompatibility() {
-        String legacySessionId = "legacy_session_1";
-        ClientWebManager.clearSession(legacySessionId);
-
-        SessionContext session = ClientWebManager.getOrCreateSession(legacySessionId);
-        assertNotEquals(SessionKind.TEMPLATE, session.kind(), "通常のセッションは headlessState=false");
-
-        String legacyHtml = "<div><button id='legacy-btn' onclick='server:do_something'>Legacy</button></div>";
-        session.loadLocalHtml(legacyHtml, 800, 600);
-
-        Element btn = session.dom().getElementById("legacy-btn");
-        assertNotNull(btn);
-
-        btn.dispatchEvent(SessionTesting.clickEvent(session.dom()));
-
-        WebActionC2SPacket packet = lastWebAction.get();
-        assertNotNull(packet, "従来の WebActionC2SPacket が送出されていること");
-        assertEquals(legacySessionId, packet.sessionId());
-        assertEquals("ui_event", packet.action());
-        assertEquals("server:do_something", packet.payload().getString("ActionName"));
-
-        // 新しい UiActionC2SPacket は送出されていないこと
-        assertNull(lastUiAction.get());
-
-        ClientWebManager.clearSession(legacySessionId);
+    @DisplayName("手元の HTML の動作も、同じ形で届くこと")
+    void aLocalPageSendsTheSamePacket() {
+        String id = "local_session_1";
+        ClientWebManager.clearSession(id);
+        SessionContext session = ClientWebManager.getOrCreateSession(id);
+        session.loadLocalHtml("<div><button id='btn' onclick='server:do_something'>Local</button></div>", 800, 600);
+        session.dom().getElementById("btn").dispatchEvent(SessionTesting.clickEvent(session.dom()));
+        assertEquals(List.of(new UiActionC2SPacket(id, "do_something", "btn", "onclick", "")), sent);
+        ClientWebManager.clearSession(id);
     }
 
     /**

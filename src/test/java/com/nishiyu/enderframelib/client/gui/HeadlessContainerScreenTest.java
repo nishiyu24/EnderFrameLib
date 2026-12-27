@@ -1,16 +1,18 @@
 package com.nishiyu.enderframelib.client.gui;
 
-import com.nishiyu.enderframelib.client.SessionKind;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
+import com.nishiyu.enderframelib.client.FromServer;
 import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.SessionKind;
 import com.nishiyu.enderframelib.client.SessionTesting;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
+import com.nishiyu.enderframelib.network.StopViewingC2SPacket;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
@@ -63,7 +65,7 @@ public class HeadlessContainerScreenTest {
         }
     }
 
-    private final AtomicReference<UiActionC2SPacket> lastUiAction = new AtomicReference<>();
+    private final AtomicReference<CustomPacketPayload> lastSent = new AtomicReference<>();
 
     private DummyMenu menu;
     private Inventory inventory;
@@ -73,8 +75,8 @@ public class HeadlessContainerScreenTest {
 
     @BeforeEach
     void setUp() {
-        lastUiAction.set(null);
-        ClientScreenInteractionManager.setUiActionSender(lastUiAction::set);
+        lastSent.set(null);
+        ClientScreenInteractionManager.setServerSender(lastSent::set);
 
         ClientTemplateManager.clearCache();
         ClientWebManager.clearSession(INSTANCE_ID);
@@ -162,7 +164,7 @@ public class HeadlessContainerScreenTest {
 
     @AfterEach
     void tearDown() {
-        ClientScreenInteractionManager.setUiActionSender(null);
+        ClientScreenInteractionManager.setServerSender(null);
         ClientWebManager.clearSession(INSTANCE_ID);
         ClientTemplateManager.clearCache();
     }
@@ -274,7 +276,7 @@ public class HeadlessContainerScreenTest {
         delta.putString("status", "Crushing");
         delta.putString("progress", "80%");
 
-        EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta, java.util.List.of());
+        FromServer.change(INSTANCE_ID, delta);
 
         assertEquals("Crushing", statusNode.getTextContent());
         assertEquals("80%", progressNode.getTextContent());
@@ -297,15 +299,12 @@ public class HeadlessContainerScreenTest {
         // クリックイベントを発火
         btn.dispatchEvent(SessionTesting.clickEvent(session.dom()));
 
-        UiActionC2SPacket action = lastUiAction.get();
-        assertNotNull(action, "UiActionC2SPacket が送出されていること");
-        assertEquals(INSTANCE_ID, action.instanceId());
-        assertEquals("start_process", action.actionName());
+        assertEquals(new UiActionC2SPacket(INSTANCE_ID, "start_process", "action-btn", "onclick", ""), lastSent.get());
     }
 
     @Test
-    @DisplayName("メニューがもう開いていないのに Screen#removed() が呼ばれると（サーバーが閉じた）クローズ通知が送信されること")
-    void testContainerScreenRemovedSendsCloseAction() {
+    @DisplayName("メニューがもう開いていないのに Screen#removed() が呼ばれると（サーバーが閉じた）見終わったと知らせること")
+    void aRemovedContainerScreenStopsViewing() {
         TestMachineContainerScreen screen = new TestMachineContainerScreen(
                 menu, inventory, Component.literal("Test Machine"), TEMPLATE_ID, INSTANCE_ID);
         screen.reloadWebUI();
@@ -314,12 +313,9 @@ public class HeadlessContainerScreenTest {
             screen.removed();
         } catch (NullPointerException ignored) {
             // AbstractContainerScreen#removed は Minecraft インスタンスを参照する。
-            // ヘッドレス環境では未初期化だが、クローズ通知はその前に送出済み
+            // ヘッドレス環境では未初期化だが、知らせはその前に送出済み
         }
 
-        UiActionC2SPacket action = lastUiAction.get();
-        assertNotNull(action, "クローズ通知が送出されていること");
-        assertEquals(INSTANCE_ID, action.instanceId());
-        assertEquals(UiActionC2SPacket.CLOSE_ACTION, action.actionName());
+        assertEquals(new StopViewingC2SPacket(INSTANCE_ID, 0), lastSent.get());
     }
 }

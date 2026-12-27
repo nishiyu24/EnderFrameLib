@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.client.template;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
-import com.nishiyu.enderframelib.dom.Ownership;
 import io.github.bulixengine.web.Element;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -105,8 +104,6 @@ public class ClientTemplateManagerTest {
             assertNotNull(txtA);
             assertNotNull(txtB);
             assertNotSame(txtA, txtB);
-            assertNull(txtA.closest("[data-owner]"), "所有者の印は付けない（既定はセッションの側）");
-            assertEquals(Ownership.CLIENT, a.sync().defaultOwnership());
 
             // a の文書を変えても b には波及しない
             SessionTesting.read(a, () -> { txtA.setTextContent("Modified"); return null; });

@@ -50,9 +50,8 @@ bash scripts/manual-check.sh       # 実機の確認用の世界とパックを�
   と `describeState()` にも足すこと。破棄の経路は
   `EnderFrameServerState` の 1 箇所に集める（Headless State の `UIStateManager` もここから
   tick の flush・閲覧者の除去・全消去を呼ばれる）。
-- サーバー側の基準値（互換モードのパケット量）は `src/test/resources/benchmark/server_baseline.txt` にあり、
-  `PacketBandwidthTest` が完全一致で、`HeadlessStateBandwidthAndMemoryTest` が
-  Headless State との削減率で使う。実測と経緯は [エンジンの BENCHMARK](https://github.com/bulixengine/bulix/blob/dev/docs/BENCHMARK.html)。
+- サーバーが頁と値を送る量は `HeadlessStateBandwidthAndMemoryTest` が上限を見張る（比べる相手の、以前の方式の実測値も
+  この試験の定数にある）。
 
 ## セキュリティ
 
@@ -60,19 +59,21 @@ bash scripts/manual-check.sh       # 実機の確認用の世界とパックを�
 次の経路を触るときは特に注意する。
 
 - **クライアント指定のパス・ID を、そのままファイルやリソースの参照に使わない。**
-  NBT パスは `NbtPathFilter`、セッション ID とアクション名は
-  `WebSessionManager` の正規表現で検証している。検証を迂回する経路を作らない。
-- **セッションのアクセス制御は `WebSessionManager.canAccess` に集約されている。**
-  新しいパケットやコマンドを足すときは必ずここを通す。ブロックの ID（`block:<ディメンション>/x,y,z`）は
-  `Ui.Template.blockInstanceId` でだけ作り、同じディメンションの近くのプレイヤーにだけ許す。ワールドの画面に映っている
-  ほかのセッションは `PlacedScreens` が場所を覚え、距離は `ScreenReach` で測る。クライアントの同期の要求は `handleSyncRequest` で受ける
-  （`forceSyncToPlayer` はサーバーが見せると決めたときだけ。見せた人は離れていても使えるようになる。断ったときも false なので、
-  画面や HUD を開かせない）。提供元の `allowsPlayer` もこの中の `canBeShown` で聞くので、入口ごとに聞かない。ID を受け持つ提供元が
+  NBT パスは `NbtPathFilter`、UI の ID と動作の名前は
+  `UiIds` で検証している。検証を迂回する経路を作らない。
+- **だれに見せ、だれの操作を受けるかは `UiAccess` の 1 か所で決める。** 新しいパケットやコマンドを足すときは必ずここを通す:
+  クライアントの要求は `mayRequest`、操作は `mayAct`、サーバーが決めて見せるときは `mayShow`（`UiRequests`・`UiOpener` が呼ぶ）。
+  本人専用の UI の持ち主と、提供元の `UiProvider.allowsPlayer` もこの中で聞くので、入口ごとに聞かない。ID を受け持つ提供元が
   複数あれば全員の許可が要り、例外は断ったとみなす。
-- **Headless State のアクションは閲覧者だけが起こせる。** `UiActionC2SPacket` は
-  `ServerPayloadHandler` のレート制限の後、`UIStateManager.handleAction` が送り主が
-  その `UIState` の閲覧者かを確かめてから `onAction` のハンドラへ渡す。この検査を迂回する入口を作らない。
-  ペイロード（`CompoundTag`）の中身はクライアントの値なので、ハンドラ側で信用しない。
+- **ブロックの ID（`block:<ディメンション>/x,y,z`）は `Ui.Template.blockInstanceId` でだけ作る。** 同じディメンションの近くの
+  プレイヤーにだけ許す。ワールドの画面に映っているほかの頁は `PlacedScreens` が場所を覚え、距離は `ScreenReach` で測る。サーバーが
+  見せた人は離れていても使える。
+- **テンプレートの状態は、サーバーが見せた閲覧者だけのもの。** ID を言い当てても、見ることも操作もできない。操作（`UiActionC2SPacket`）は、
+  頁に書いてある動作か `onAction` に登録した動作だけを受け、値はクライアントが決めるので、受け手で信用しない。
+- **サーバーは頁を文書として持たない**（`ArchitectureTest#theServerHoldsNoDocument`）。頁は文字列のまま扱い、動作の一覧は `PageText` が
+  1 度読んで捨てる。プレイヤーが書いた文字を HTML へ混ぜず、値として渡す（`{{鍵}}` は値の字句になる）。
+- **パケットの受け手は、サーバーは `ServerPayloadHandler`、クライアントは `ClientReceiver` の 1 か所。** 中身は型のある欄にし、
+  `CompoundTag` は値を運ぶときだけ使う（`PacketWireTest#packetsHaveTypedFields`）。
 - **レート制限は `PlayerRateLimiter` を通す。** 1 秒ぶんまで続けて受け、長い時間の平均を抑える。数える ID にクライアントが選べる値（要素の ID、
   登録簿に無いセッションの ID など）を渡さない。種類ごとに 1 人の合計の上限（`Limit#total`）も置く。落とすと直らない「最後の 1 つ」は、`submit` で
   待たせて渡す。

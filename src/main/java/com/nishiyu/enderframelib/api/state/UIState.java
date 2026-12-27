@@ -10,29 +10,29 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
- * Headless server state: the values behind one UI instance, kept on the server
- * without any HTML or DOM.
+ * One UI on the server: its values, the page they are shown in, and the players who see it.
  *
- * <p>The HTML is a client-side template (see {@link #templateId()}); the server only
- * keeps key/value pairs, tracks which keys changed, and sends those keys to the
- * viewers. Changes are sent at the end of each server tick, or immediately with
- * {@link #flush()}. In the template, values are read with {@code {{key}}},
- * {@code data-bind}, {@code data-if} and the other binding attributes.</p>
+ * <p>The page is either a client-side template ({@link #templateId()}) or HTML the server supplies
+ * ({@link #loadHtml}, {@link #loadFrom}). Either way the server keeps no document: it keeps key/value pairs, tracks
+ * which keys changed, and sends those keys to the viewers. Changes are sent at the end of each server tick, or
+ * immediately with {@link #flush()}. In the page, values are read with {@code {{key}}}, {@code data-bind},
+ * {@code data-if} and the other binding attributes.</p>
  *
- * <p>Obtain one through {@code EnderFrameAPI.stateOf} and show it with
- * {@code EnderFrameAPI.openUi} / {@code openBlockEntityUi}. All methods are expected
- * to be called from the server thread.</p>
+ * <p>Obtain one through {@code EnderFrameAPI.stateOf}, or from {@code EnderFrameAPI.open} and {@code hud}, which show
+ * it. All methods are expected to be called from the server thread.</p>
  */
 @ApiStatus.AvailableSince("1.0")
+@ApiStatus.NonExtendable
 public interface UIState extends AutoCloseable {
 
     /**
      * The client-side template this UI uses, e.g. {@code "mymod:crusher"} for
-     * {@code assets/mymod/enderframe_ui/crusher.html}.
+     * {@code assets/mymod/enderframe_ui/crusher.html}, or {@code null} when the server supplies the page.
      */
-    @NotNull
+    @Nullable
     String templateId();
 
     /**
@@ -126,9 +126,58 @@ public interface UIState extends AutoCloseable {
     @NotNull
     UIState load(@NotNull CompoundTag tag);
 
+    // ------------------------------------------------------------------ page
+
     /**
-     * Adds a viewer. The player immediately receives the template id and the current
-     * state, and from then on every change.
+     * Shows {@code html} as the page. Viewers receive it at the end of the tick; what stays the same in the page
+     * (typed text, scroll positions, focus) is kept on their side. The values are kept too. Prefer {@link #set} for
+     * anything that changes often: it sends the value only.
+     *
+     * <p>{@code {{key}}} in the page is a placeholder for a value, so do not paste text from players into the HTML:
+     * set it as a value and bind it.</p>
+     *
+     * @return this state, for chaining
+     * @throws IllegalStateException if this state shows a client template
+     */
+    @NotNull
+    UIState loadHtml(@NotNull String html);
+
+    /**
+     * Like {@link #loadHtml}, but remembers where the page comes from: when nobody has looked at or updated the UI for
+     * ten minutes the page is let go, and read again from {@code html} for the next viewer. Use it for pages that must
+     * still be there when a player comes back to them (a sign, a wall screen). Called on the server thread. Call this
+     * again to show new content to the current viewers.
+     *
+     * @return this state, for chaining
+     * @throws IllegalStateException if this state shows a client template
+     */
+    @NotNull
+    UIState loadFrom(@NotNull Supplier<String> html);
+
+    /**
+     * Sets the size of the page in CSS pixels; {@code 0} leaves it to the client (a screen fills the window).
+     *
+     * @return this state, for chaining
+     * @throws IllegalStateException if this state shows a client template
+     */
+    @NotNull
+    UIState resize(int width, int height);
+
+    /**
+     * Keeps a UI with a page of its own until it is closed, even when nobody looks at it. Without this (or
+     * {@link #loadFrom}), it is closed after ten minutes without viewers and updates.
+     *
+     * @return this state, for chaining
+     * @throws IllegalStateException if this state shows a client template (those are never closed for being idle)
+     */
+    @NotNull
+    UIState setPinned(boolean pinned);
+
+    // ------------------------------------------------------------------ viewers
+
+    /**
+     * Opens this UI as a screen for a player. The player immediately receives the page and the current values, and from
+     * then on every change. Nothing opens when the UI belongs to another player or a {@code UiProvider} refuses this one.
      *
      * @param player the player who views this UI
      */
@@ -150,8 +199,12 @@ public interface UIState extends AutoCloseable {
      */
     void addSurfaceViewer(@NotNull ServerPlayer player, int width, int height);
 
-    /** Removes a viewer added with {@link #addSurfaceViewer} and tells its client to drop the session. */
-    void removeSurfaceViewer(@NotNull ServerPlayer player);
+    /**
+     * Stops showing this UI to {@code player}: its screen, HUD or surface goes away and no more updates are sent. Call it
+     * when the player loses the right to see it. The player's client can ask for a page again, so also refuse the player
+     * in {@code UiProvider.allowsPlayer}.
+     */
+    void hideFrom(@NotNull ServerPlayer player);
 
     /**
      * Returns the current viewers.
@@ -173,11 +226,15 @@ public interface UIState extends AutoCloseable {
     /**
      * Registers a handler for an action sent from the UI, such as a button with
      * {@code onclick="server:<actionName>"}. Only players who are viewers of this state
-     * can trigger it, and the payload comes from the client, so do not trust it.
+     * can trigger it (a page in the world: also players near its screen), and the payload comes from the client, so do
+     * not trust it. An action with a handler is given to the handler only; one without goes to the open menu, the
+     * block entity of the screen and the {@code UiProvider} of the id.
      *
-     * @param actionName the action name
-     * @param handler    receives the player and the action's payload
+     * @param actionName the action name, without a value: for {@code onclick="server:buy:sword"} it is {@code "buy"}
+     * @param handler    receives the player and the payload: {@code Value} ({@code "sword"} above, or the value of the
+     *                   event), {@code ElementId}, {@code EventName} and {@code SessionId}
      * @return this state, for chaining
+     * @throws IllegalArgumentException if the name contains anything but letters, digits and {@code _ . - /}
      */
     @NotNull
     UIState onAction(@NotNull String actionName, @NotNull BiConsumer<ServerPlayer, CompoundTag> handler);
@@ -214,4 +271,11 @@ public interface UIState extends AutoCloseable {
      */
     @Override
     void close();
+
+    /**
+     * Returns whether this state has been closed: by {@link #close}, by the player it belonged to leaving, or because
+     * nobody used its page. A closed state never works again and its updates reach nobody; get a new one with
+     * {@code EnderFrameAPI.stateOf}.
+     */
+    boolean isClosed();
 }

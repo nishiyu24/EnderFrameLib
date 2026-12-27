@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * MOD の動作名と転送の宣言（M6f-7D でエンジンの内部の経路から MOD の {@link DocumentActions} へ移した）を、公開のビューと入力で確かめる。
- * 動作名・転送・押下の順と中身、頁の {@code preventDefault}、所有者による暗黙の値の転送。
+ * 動作名・転送・押下の順と中身、頁の {@code preventDefault}、宣言した値の転送。
  */
 class DocumentActionsTest {
 
@@ -52,10 +52,10 @@ class DocumentActionsTest {
         }
     }
 
-    private static View open(String html, Recorder sink, Ownership owner) {
+    private static View open(String html, Recorder sink) {
         View v = BulixEngine.html(html).size(300, 200).manualTime().build();
         v.frame(0, true);
-        DocumentActions.attach(v.window().getDocument(), sink, () -> owner);
+        DocumentActions.attach(v.window().getDocument(), sink);
         return v;
     }
 
@@ -69,7 +69,7 @@ class DocumentActionsTest {
     @Test
     void clicksDeliverInlineActionsFromTheTargetOutward() {
         Recorder sink = new Recorder();
-        try (View v = open(PAGE, sink, Ownership.CLIENT)) {
+        try (View v = open(PAGE, sink)) {
             click(v, 10, 10);
             assertEquals(List.of("inline buy onclick buy:sword buy|10.0,10.0 b0", "inline panel onclick panel_click buy|10.0,10.0 b0"),
                     sink.starting("inline"), "的から根へ、動作名を持つ要素ごとに 1 回（送る値は的の id と位置）");
@@ -80,7 +80,7 @@ class DocumentActionsTest {
     @Test
     void aPageThatCancelsTheEventKeepsTheActionInTheDocument() {
         Recorder sink = new Recorder();
-        try (View v = open(PAGE, sink, Ownership.CLIENT)) {
+        try (View v = open(PAGE, sink)) {
             Document doc = v.window().getDocument();
             doc.getElementById("buy").addEventListener("click", e -> e.preventDefault(), false);
             click(v, 10, 10);
@@ -91,7 +91,7 @@ class DocumentActionsTest {
     @Test
     void forwardDeclarationsReachTheSinkWithTheirAction() {
         Recorder sink = new Recorder();
-        try (View v = open(PAGE, sink, Ownership.CLIENT)) {
+        try (View v = open(PAGE, sink)) {
             click(v, 10, 40);
             assertEquals(List.of("forward fwd onclick server_buy fwd|10.0,40.0"), sink.starting("forward"));
             assertEquals(List.of("inline panel onclick panel_click fwd|10.0,40.0 b0"), sink.starting("inline"));
@@ -101,32 +101,32 @@ class DocumentActionsTest {
     @Test
     void elementsWithASoundArePressedEvenWithoutAnAction() {
         Recorder sink = new Recorder();
-        try (View v = open(PAGE, sink, Ownership.CLIENT)) {
+        try (View v = open(PAGE, sink)) {
             click(v, 10, 70);
             assertEquals(List.of("pressed silent"), sink.starting("pressed"));
         }
     }
 
     @Test
-    void serverOwnedValueControlsForwardTheirValueImplicitly() {
-        Recorder client = new Recorder();
-        try (View v = open(PAGE, client, Ownership.CLIENT)) {
-            Element name = v.window().getDocument().getElementById("name");
-            name.dispatchEvent(v.window().newEvent("change", new io.github.bulixengine.web.EventInit().setBubbles(true)));
-            assertTrue(client.starting("forward").isEmpty(), "クライアント所有の欄は暗黙に送らない");
-        }
-        Recorder server = new Recorder();
-        try (View v = open(PAGE, server, Ownership.SERVER)) {
-            Element name = v.window().getDocument().getElementById("name");
-            name.dispatchEvent(v.window().newEvent("change", new io.github.bulixengine.web.EventInit().setBubbles(true)));
-            assertEquals(List.of("forward name onchange  a"), server.starting("forward"), "サーバー所有の欄は値を書き戻す（アクション名なし）");
+    void onlyDeclaredControlsForwardTheirValue() {
+        String page = "<input id='plain' value='a'><input id='name' value='b' data-forward='change' data-forward-action='rename'>"
+                + "<button id='buy' data-forward='click' data-forward-action='server:buy:sword'>b</button>";
+        Recorder sink = new Recorder();
+        try (View v = open(page, sink)) {
+            for (String id : List.of("plain", "name")) {
+                v.window().getDocument().getElementById(id).dispatchEvent(v.window().newEvent("change", new io.github.bulixengine.web.EventInit().setBubbles(true)));
+            }
+            assertEquals(List.of("forward name onchange rename b"), sink.starting("forward"), "宣言の無い欄の値は送らない");
+            sink.calls.clear();
+            ((HTMLElement) v.window().getDocument().getElementById("buy")).click();
+            assertEquals(List.of("forward buy onclick buy:sword "), sink.starting("forward"), "書いた引数が、クリックの位置に勝つ");
         }
     }
 
     @Test
     void nonBubblingEventsReachThePageBeforeTheAction() {
         Recorder sink = new Recorder();
-        try (View v = open(PAGE, sink, Ownership.CLIENT)) {
+        try (View v = open(PAGE, sink)) {
             Element name = v.window().getDocument().getElementById("name");
             AtomicReference<Integer> seenBefore = new AtomicReference<>();
             name.addEventListener("focus", e -> seenBefore.set(sink.calls.size()), false);

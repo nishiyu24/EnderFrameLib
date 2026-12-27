@@ -4,7 +4,6 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import java.util.concurrent.atomic.AtomicInteger;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
-import com.nishiyu.enderframelib.network.WebActionC2SPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -12,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -53,8 +53,8 @@ public class ClientScreenInteractionManager {
      * 別の画面を開いても互いに上書きしない。
      */
     private static final java.util.Map<String, IClientEventCallback> SESSION_EVENT_CALLBACKS = new java.util.concurrent.ConcurrentHashMap<>();
-    private static volatile Consumer<WebActionC2SPacket> serverActionSender = PacketDistributor::sendToServer;
-    private static volatile Consumer<UiActionC2SPacket> uiActionSender = PacketDistributor::sendToServer;
+    /** サーバーへの出口（試験は替える）。 */
+    private static volatile Consumer<CustomPacketPayload> serverSender = PacketDistributor::sendToServer;
     private static volatile Function<ItemStack, String> itemSessionIdExtractor = ClientScreenInteractionManager::defaultGetSessionIdFromItem;
     private static volatile BiPredicate<Minecraft, ItemStack> itemRangeValidator = ClientScreenInteractionManager::defaultIsItemInRange;
 
@@ -77,11 +77,17 @@ public class ClientScreenInteractionManager {
         }
         return false;
     }
-    public static void setServerActionSender(Consumer<WebActionC2SPacket> sender) { serverActionSender = sender != null ? sender : PacketDistributor::sendToServer; }
-    /** 送るのは Minecraft のスレッド（論理のスレッドからも呼ばれる。M3f-9b。決定 CE ④）。 */
-    public static void sendToServer(WebActionC2SPacket packet) { ClientLogicThreads.toGame(() -> serverActionSender.accept(packet)); }
-    public static void setUiActionSender(Consumer<UiActionC2SPacket> sender) { uiActionSender = sender != null ? sender : PacketDistributor::sendToServer; }
-    public static void sendToServer(UiActionC2SPacket packet) { ClientLogicThreads.toGame(() -> uiActionSender.accept(packet)); }
+    /** サーバーへの出口を替える（{@code null} で既定に戻す）。 */
+    public static void setServerSender(Consumer<CustomPacketPayload> sender) { serverSender = sender != null ? sender : PacketDistributor::sendToServer; }
+    /** 送るのは Minecraft のスレッド（論理のスレッドからも呼ばれる。M3f-9b。決定 CE ④）。1 つのパケットに書けない長さの操作は送らない。 */
+    public static void sendToServer(CustomPacketPayload packet) {
+        if (packet instanceof UiActionC2SPacket action && !action.fits()) {
+            EnderFrameLib.LOGGER.warn("[EnderFrameLib] the action '{}' of UI '{}' is too long to send ({} characters)",
+                    action.action(), action.instanceId(), action.value().length());
+            return;
+        }
+        ClientLogicThreads.toGame(() -> serverSender.accept(packet));
+    }
     /**
      * ボタンクリックなどの対話時に Minecraft の既定 UI 効果音（クリック音など）を再生するかどうかを設定する。
      *
@@ -189,7 +195,7 @@ public class ClientScreenInteractionManager {
     // 世界の面・見えない入力の画面の入力の口（M6f-7C。ビューの入力の口 {@link SessionInput} へ渡す。答えは論理の側が空いていればその場で、
     // 塞がっていれば描いたフレームから）。頁の無い面への入力は捨てる: 入力は頁を作らない（EF3-13。作るのは、面を描く側と開く側だけ）
 
-    /** 開いているセッションに文書がまだ無ければ、サーバーへ同期を頼む。閉じたセッションは作り直さない（EF8-1）。 */
+    /** 開いているセッションに文書がまだ無ければ、サーバーへ頁を頼む。閉じたセッションは作り直さない（EF8-1）。 */
     public static void ensureSynced(String sessionId) {
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null || session.hasDocument()) return; // 面を描くたびに呼ばれる。文書があれば論理の列に何も入れない（EF3-8）

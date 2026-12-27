@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.client.gui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -9,16 +10,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.FromServer;
 import com.nishiyu.enderframelib.client.HiddenScreens;
 import com.nishiyu.enderframelib.client.ScreenHold;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
-import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
+import com.nishiyu.enderframelib.network.StopViewingC2SPacket;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import io.github.bulixengine.web.HTMLInputElement;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
@@ -48,7 +51,7 @@ class ScreenComebackTest {
         Bootstrap.bootStrap();
     }
 
-    private final List<UiActionC2SPacket> sent = new ArrayList<>();
+    private final List<CustomPacketPayload> sent = new ArrayList<>();
     private final HiddenScreens hidden = new HiddenScreens();
     /** 今 Minecraft が表示している画面（{@code Minecraft#screen} の代わり）と、その時刻。 */
     private Screen shown;
@@ -56,14 +59,14 @@ class ScreenComebackTest {
 
     @BeforeEach
     void setUp() {
-        ClientScreenInteractionManager.setUiActionSender(sent::add);
+        ClientScreenInteractionManager.setServerSender(sent::add);
         ClientTemplateManager.registerTemplate(TEMPLATE, """
                 <html><body><span id="status">{{status}}</span><button id="start" onclick="server:start">Start</button></body></html>""");
     }
 
     @AfterEach
     void tearDown() {
-        ClientScreenInteractionManager.setUiActionSender(null);
+        ClientScreenInteractionManager.setServerSender(null);
         ClientTemplateManager.clearCache();
         ClientWebManager.sessions().forEach(s -> ClientWebManager.clearSession(s.sessionId()));
     }
@@ -104,7 +107,7 @@ class ScreenComebackTest {
     }
 
     private long closes() {
-        return sent.stream().filter(p -> UiActionC2SPacket.CLOSE_ACTION.equals(p.actionName())).count();
+        return sent.stream().filter(StopViewingC2SPacket.class::isInstance).count();
     }
 
     private static final class Menu extends AbstractContainerMenu {
@@ -174,7 +177,7 @@ class ScreenComebackTest {
     private static void delta(String status) {
         CompoundTag tag = new CompoundTag();
         tag.putString("status", status);
-        EnderFrameClientInit.handleStateDeltaPacket(MACHINE, tag, java.util.List.of());
+        FromServer.change(MACHINE, tag);
     }
 
     private static String status() {
@@ -205,7 +208,7 @@ class ScreenComebackTest {
         delta("60%");
         assertEquals("60%", status());
         before.onLogic(() -> before.element("start").dispatchEvent(SessionTesting.clickEvent(before.dom())));
-        assertEquals("start", sent.getLast().actionName());
+        assertEquals("start", assertInstanceOf(UiActionC2SPacket.class, sent.getLast()).action());
         assertEquals(0, closes());
     }
 
@@ -309,9 +312,9 @@ class ScreenComebackTest {
         assertEquals(before, ClientWebManager.sessions().size());
     }
 
-    /** サーバーが {@code openUi} で開いた画面（{@code EnderFrameClientInit#openTemplateScreen} と同じ）。 */
+    /** サーバーが {@code openUi} で開いた画面（{@code ServerPackets} が開くものと同じ）。 */
     private static AbstractEnderScreen openTemplate(String id) {
-        EnderFrameClientInit.handleOpenUiPacket(TEMPLATE, id, new CompoundTag());
+        FromServer.open(TEMPLATE, id, new CompoundTag());
         return new AbstractEnderScreen(Component.literal("EnderFrame UI"), id, 200, 100);
     }
 
@@ -339,7 +342,7 @@ class ScreenComebackTest {
     @Test
     @DisplayName("ブロックに貼った状態の画面は、同じ状態の GUI を閉じても残る（EF2-15）")
     void closingATemplateScreenKeepsTheSurface() {
-        EnderFrameClientInit.handleOpenUiPacket(TEMPLATE, MACHINE, new CompoundTag(), 200, 100);
+        FromServer.openSurface(TEMPLATE, MACHINE, new CompoundTag(), 200, 100);
         AbstractEnderScreen screen = openTemplate(MACHINE);
         screen.init();
         esc(screen);
@@ -355,7 +358,7 @@ class ScreenComebackTest {
     @Test
     @DisplayName("先に開いた画面の片付けは、同じセッションを使う後の画面に触らない")
     void anOlderScreenDoesNotCloseTheSessionOfANewerOne() {
-        EnderFrameClientInit.handleOpenUiPacket(TEMPLATE, MACHINE, new CompoundTag());
+        FromServer.open(TEMPLATE, MACHINE, new CompoundTag());
         AbstractEnderScreen plain = new AbstractEnderScreen(Component.literal("plain"), MACHINE, 200, 100); // openUi が開く画面
         plain.init();
         shown = plain;
@@ -371,7 +374,7 @@ class ScreenComebackTest {
     @Test
     @DisplayName("世界の画面にも映している状態は、機械の画面を閉じても残る")
     void closingAMachineKeepsTheSurfaceInTheWorld() {
-        EnderFrameClientInit.handleOpenUiPacket(TEMPLATE, MACHINE, new CompoundTag(), 200, 100);
+        FromServer.openSurface(TEMPLATE, MACHINE, new CompoundTag(), 200, 100);
         Machine machine = new Machine();
         setScreen(machine);
         machine.menuOpen = false;

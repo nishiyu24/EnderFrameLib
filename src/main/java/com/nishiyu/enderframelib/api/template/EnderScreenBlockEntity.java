@@ -127,9 +127,8 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     // ------------------------------------------------------------------
 
     /**
-     * 画面を動かすクライアント側のテンプレート（例: {@code "mymod:panel"}）。上書きすると、サーバーは HTML のセッションを持たず、
-     * {@link #screenState()} の Key-Value だけでこの画面を動かす。{@code null}（既定）なら、{@link #getSessionId()} の
-     * セッションを映す従来の画面になる。
+     * 画面を動かすクライアント側のテンプレート（例: {@code "mymod:panel"}）。上書きすると、{@link #screenState()} の値だけでこの画面を
+     * 動かす。{@code null}（既定）なら、サーバーが頁を渡す {@link #getSessionId()} の UI を映す。
      */
     @Override
     public @Nullable String getTemplateId() {
@@ -374,7 +373,8 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
         savedState = null;
         liveState = null;
         if (level == null || level.isClientSide) return;
-        if (getTemplateId() == null) EnderFrameAPI.get().closeSession(getSessionId());
+        UIState page = getTemplateId() == null ? EnderFrameAPI.get().findState(getSessionId()) : null;
+        if (page != null) page.close();
         EnderFrameAPI.get().discardSurface(this);
     }
 

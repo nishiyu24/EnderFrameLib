@@ -3,14 +3,16 @@ package com.nishiyu.enderframelib.gametest;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.network.StopViewingC2SPacket;
 import com.nishiyu.enderframelib.network.SubscribeC2SPacket;
-import com.nishiyu.enderframelib.network.WebActionC2SPacket;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
 import com.nishiyu.enderframelib.server.HologramRegistry;
 import com.nishiyu.enderframelib.server.ServerPayloadHandler;
 import com.nishiyu.enderframelib.server.ServerPubSubManager;
-import com.nishiyu.enderframelib.server.WebSession;
-import com.nishiyu.enderframelib.server.WebSessionManager;
+import com.nishiyu.enderframelib.server.UiRequests;
+import com.nishiyu.enderframelib.server.state.UIStateImpl;
+import com.nishiyu.enderframelib.server.state.UIStateManager;
+import com.nishiyu.enderframelib.server.state.UiIds;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -39,15 +41,37 @@ public class SessionLifecycleGameTest {
 
         restart(server);
         helper.assertTrue(HologramRegistry.ids().contains("saved_holo"), "the hologram was not saved");
-        WebSessionManager.handleSyncRequest(player, "holo_saved_holo");
-        WebSession page = WebSessionManager.findStandaloneSession("holo_saved_holo");
-        helper.assertTrue(page != null && page.getDocument() != null && page.viewers().contains(player), "the page did not come back");
+        UiRequests.request(player, "holo_saved_holo");
+        UIStateImpl page = UIStateManager.find("holo_saved_holo");
+        helper.assertTrue(page != null && page.isLoaded() && page.isViewer(player), "the page did not come back");
 
         run(server, "ef hologram remove saved_holo");
         restart(server);
         helper.assertTrue(HologramRegistry.count() == 0, "a removed hologram came back");
-        WebSessionManager.handleSyncRequest(player, "holo_saved_holo");
-        helper.assertTrue(WebSessionManager.findStandaloneSession("holo_saved_holo") == null, "the page of a removed hologram came back");
+        UiRequests.request(player, "holo_saved_holo");
+        helper.assertTrue(UIStateManager.find("holo_saved_holo") == null, "the page of a removed hologram came back");
+        finish(helper, player);
+    }
+
+    /** {@code docs/COMMAND_GUIDE.html} の 3.6: 頁の値を命令で替え、片付ける（EF6-2・EF8-2）。 */
+    @GameTest(template = "empty_floor", batch = "state_commands", timeoutTicks = 100)
+    public static void commandsChangeTheValuesOfAPage(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerPlayer player = player(helper);
+        run(server, "ef open " + player.getGameProfile().getName() + " enderframelib:showcase 640 360 gametest_values");
+        UIStateImpl page = UIStateManager.find("gametest_values");
+        helper.assertTrue(page != null && page.isViewer(player), "the page was not opened");
+
+        run(server, "ef state set gametest_values title \"WAVE 1 - START!\"");
+        run(server, "ef state set gametest_values hp 450");
+        run(server, "ef state set gametest_values danger true");
+        helper.assertTrue(page.snapshot().equals(java.util.Map.of("title", "WAVE 1 - START!", "hp", 450, "danger", true)), "values: " + page.snapshot());
+
+        run(server, "ef state set gametest_missing title x");
+        helper.assertTrue(UIStateManager.find("gametest_missing") == null, "a command made a UI for an unknown id");
+
+        run(server, "ef state clear gametest_values");
+        helper.assertTrue(page.isClosed() && page.viewers().isEmpty() && UIStateManager.find("gametest_values") == null, "the page was not closed for its viewers");
         finish(helper, player);
     }
 
@@ -59,26 +83,27 @@ public class SessionLifecycleGameTest {
         api.hud(player, Ui.html("<p>shared</p>").session("gametest:hud"));
         api.hud(player, Ui.html("<p>own</p>"));
         ServerPubSubManager.subscribe(player, "gametest:stats");
-        String screen = "script_" + player.getStringUUID(), unnamed = "custom_hud_" + player.getStringUUID();
-        WebSession shared = WebSessionManager.findStandaloneSession("gametest:hud");
-        helper.assertTrue(WebSessionManager.findStandaloneSession(screen).hasViewers() && shared.hasViewers(), "nobody views the opened pages");
+        String screen = UiIds.personal("script", player), unnamed = UiIds.personal("custom_hud", player);
+        UIStateImpl shared = UIStateManager.find("gametest:hud");
+        helper.assertTrue(UIStateManager.find(screen).isViewer(player) && shared.isViewer(player), "nobody views the opened pages");
 
         // クライアントが送るもの（閉じた頁と、使わなくなったチャンネル）
-        ServerPayloadHandler.handleWebAction(WebActionC2SPacket.stopViewing(screen, System.nanoTime()), context(player));
-        ServerPayloadHandler.handleWebAction(WebActionC2SPacket.stopViewing("gametest:hud", System.nanoTime()), context(player));
+        ServerPayloadHandler.handleStopViewing(new StopViewingC2SPacket(screen, Integer.MAX_VALUE), context(player));
+        ServerPayloadHandler.handleStopViewing(new StopViewingC2SPacket("gametest:hud", Integer.MAX_VALUE), context(player));
+        ServerPayloadHandler.handleStopViewing(new StopViewingC2SPacket(unnamed, Integer.MAX_VALUE), context(player));
         ServerPayloadHandler.handleSubscribe(new SubscribeC2SPacket("gametest:stats", true), context(player));
         api.clearHud(player);
-        helper.assertTrue(WebSessionManager.findStandaloneSession(screen) == null, "the player's own page is still there");
-        helper.assertTrue(WebSessionManager.findStandaloneSession(unnamed) == null, "the player's own HUD is still there");
-        helper.assertTrue(!shared.hasViewers() && !shared.isClosed(), "the shared page still has a viewer, or was closed for everyone");
+        helper.assertTrue(UIStateManager.find(screen) == null, "the player's own page is still there");
+        helper.assertTrue(UIStateManager.find(unnamed) == null, "the player's own HUD is still there");
+        helper.assertTrue(!shared.isViewer(player) && !shared.isClosed(), "the shared page still has a viewer, or was closed for everyone");
         helper.assertTrue(EnderFrameServerState.describeState().contains(" subscribers=0 "), "left over: " + EnderFrameServerState.describeState());
-        api.closeSession("gametest:hud");
+        shared.close();
         finish(helper, player);
     }
 
     /** 起動し直した後と同じく、登録簿を空にして始める（ワールドの保存は残る。データパックの読み込みはほかの試験と共有なので触らない）。 */
     private static void restart(MinecraftServer server) {
-        WebSessionManager.removeStandaloneSession("holo_saved_holo");
+        UIStateManager.close("holo_saved_holo");
         HologramRegistry.clear();
         EnderFrameServerState.onServerStarted(server);
     }

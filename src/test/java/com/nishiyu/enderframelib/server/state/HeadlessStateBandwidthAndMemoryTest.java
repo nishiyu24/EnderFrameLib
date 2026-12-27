@@ -3,8 +3,8 @@ package com.nishiyu.enderframelib.server.state;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
+import com.nishiyu.enderframelib.network.UiPlacement;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
-import com.nishiyu.enderframelib.server.PacketBandwidthTest;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * フェーズ H1（BENCHMARK.html「サーバー状態とパケット帯域」）:
  * Headless Server State モデルにおけるパケット帯域幅およびサーバーメモリ消費量の改善検証テスト。
  *
- * <p>フェーズ H0 で測定・固定された Dual DOM ベースライン（server_baseline.txt）と比較し、
+ * <p>以前の方式（サーバーも文書を持ち、木と変異を送る Dual DOM。EF8-2 で消した）を H0 で測った値と比較し、
  * 通信帯域（初回オープン 90% 以上削減、稼働中更新 70% 以上削減）および
  * サーバー側ヒープ（DOM ノード保持 0、メモリ大幅削減）の達成を実測アサートする。</p>
  */
@@ -46,6 +46,7 @@ public class HeadlessStateBandwidthAndMemoryTest {
         return Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
     }
 
+    // 典型的な機械 UI（machine_ui.html）で測った値。測る対象はもう無いので、数だけを残す
     private static final int DUAL_DOM_INITIAL_OPEN_BYTES = 3229;
     private static final int DUAL_DOM_SINGLE_UPDATE_BYTES = 148;
     private static final int DUAL_DOM_100_UPDATES_BYTES = 14784;
@@ -165,6 +166,20 @@ public class HeadlessStateBandwidthAndMemoryTest {
                 "initialOpenBytes=%d%nsingleUpdateBytes=%d%ntotal100UpdatesBytes=%d%nopenReductionRate=%.4f%nupdateReductionRate=%.4f%n",
                 initialOpenBytes, singleUpdateBytes, total100UpdatesBytes, openReductionRate, singleUpdateReductionRate);
         Files.writeString(outReport, report, StandardCharsets.UTF_8);
+    }
+
+    @Test
+    @DisplayName("HTML の頁を開くパケットは本文とほぼ同じ大きさで、同じ機械 UI を木で送っていた頃より小さい（EF8-2）")
+    void openingAPageCostsItsText() throws IOException {
+        String html = Files.readString(Path.of("src/test/resources/fixtures/machine_ui.html"), StandardCharsets.UTF_8);
+        UIStateImpl state = UIStateManager.getOrCreatePage("bandwidth:page");
+        SentPackets sent = SentPackets.of(state);
+        var viewer = TestServerPlayerHelper.createMockPlayer("Viewer");
+        state.loadHtml(html);
+        state.show(viewer, UiPlacement.SCREEN);
+        int bytes = measurePacketSize(sent.pagesTo(viewer).getFirst());
+        assertTrue(bytes <= html.getBytes(StandardCharsets.UTF_8).length + 40, "開くパケット " + bytes + " bytes");
+        assertTrue(bytes < DUAL_DOM_INITIAL_OPEN_BYTES, "開くパケット " + bytes + " bytes");
     }
 
     @Test

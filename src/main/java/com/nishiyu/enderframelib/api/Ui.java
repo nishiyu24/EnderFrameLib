@@ -19,12 +19,12 @@ import org.jetbrains.annotations.Nullable;
  * api.open(player, Ui.template("mymod:menu").instance("main").state(s));   // shared state
  * api.open(player, Ui.datapack("mymod:help"));                             // data/<ns>/enderframe_ui/help.html
  * api.open(player, Ui.html(html).size(640, 360));                          // ad hoc
- * api.hud(player, Ui.html(hudHtml));
+ * UIState hud = api.hud(player, Ui.html(hudHtml));                         // then hud.set("gold", 12)
  * }</pre>
  *
- * <p>{@link Template} is the recommended form: the server only keeps a {@link UIState}
- * and the client renders the template. {@link Html} and {@link Datapack} keep a document
- * on the server and broadcast its DOM, which suits one-off screens and in-world screens.</p>
+ * <p>All of them are fed by a {@link UIState}; they differ in where the page comes from. {@link Template} is the
+ * cheapest: the page is a client resource and only values are sent. For {@link Html} and {@link Datapack} the server
+ * sends the page when it is shown, which suits one-off screens and in-world screens.</p>
  */
 @ApiStatus.AvailableSince("1.2")
 public sealed interface Ui permits Ui.Template, Ui.Datapack, Ui.Html {
@@ -95,9 +95,10 @@ public sealed interface Ui permits Ui.Template, Ui.Datapack, Ui.Html {
     /**
      * A datapack UI.
      *
-     * @param width     layout width in CSS pixels; 0 for the default
-     * @param height    layout height in CSS pixels; 0 for the default
-     * @param sessionId session id; {@code null} to derive one from the UI id
+     * @param width     layout width in CSS pixels; 0 to leave it to the client (a screen fills the window)
+     * @param height    layout height in CSS pixels; 0 to leave it to the client
+     * @param sessionId the id of its {@link UIState}; {@code null} for one that belongs to the player it is opened for.
+     *                  Give an id to share one UI between players
      */
     record Datapack(@NotNull String uiId, int width, int height, @Nullable String sessionId) implements Ui {
 
@@ -113,10 +114,10 @@ public sealed interface Ui permits Ui.Template, Ui.Datapack, Ui.Html {
     /**
      * An ad hoc HTML UI.
      *
-     * @param width     layout width in CSS pixels; 0 for the default
-     * @param height    layout height in CSS pixels; 0 for the default
-     * @param sessionId session id; {@code null} for a per-player session owned by that player. Give an id to share one
-     *                  session between players
+     * @param width     layout width in CSS pixels; 0 to leave it to the client (a screen fills the window)
+     * @param height    layout height in CSS pixels; 0 to leave it to the client
+     * @param sessionId the id of its {@link UIState}; {@code null} for one that belongs to the player it is opened for.
+     *                  Give an id to share one UI between players
      */
     record Html(@NotNull String html, int width, int height, @Nullable String sessionId) implements Ui {
 

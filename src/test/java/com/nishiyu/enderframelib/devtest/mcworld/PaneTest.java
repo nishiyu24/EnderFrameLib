@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.FromServer;
 import com.nishiyu.enderframelib.client.SessionTesting;
-import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import io.github.bulixengine.web.DOMRect;
 import java.nio.file.Files;
@@ -120,7 +120,7 @@ class PaneTest {
         String template = "mcworld:pane_test", id = "pane_test";
         ClientTemplateManager.registerTemplate(template, Files.readString(Path.of("src/devTest/resources/assets/mcworld/world.html")));
         try {
-            EnderFrameClientInit.handleOpenUiPacket(template, id, new CompoundTag());
+            FromServer.open(template, id, new CompoundTag());
             var s = ClientWebManager.getSession(id);
             s.requestResize(FACE.width() * FACE.pageUnits(), FACE.height() * FACE.pageUnits());
             s.dom().getBody().getClassList().add("full");

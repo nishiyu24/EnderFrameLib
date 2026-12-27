@@ -1,6 +1,8 @@
 package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
+import com.nishiyu.enderframelib.network.UiActionC2SPacket;
+import com.nishiyu.enderframelib.server.UiRequests;
 import io.github.bulixengine.web.Element;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
@@ -20,7 +22,6 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
-import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 
 /**
  * フェーズ H2: クライアント視点での機械インスタンス分離テスト。
@@ -40,8 +41,8 @@ public class ClientMachineIsolationTest {
         ClientTemplateManager.clearCache();
         ClientWebManager.clearSession(INSTANCE_A);
         ClientWebManager.clearSession(INSTANCE_B);
-        UIStateManager.removeState(INSTANCE_A);
-        UIStateManager.removeState(INSTANCE_B);
+        UIStateManager.close(INSTANCE_A);
+        UIStateManager.close(INSTANCE_B);
 
         String html = """
                 <html>
@@ -60,8 +61,8 @@ public class ClientMachineIsolationTest {
     void tearDown() {
         ClientWebManager.clearSession(INSTANCE_A);
         ClientWebManager.clearSession(INSTANCE_B);
-        UIStateManager.removeState(INSTANCE_A);
-        UIStateManager.removeState(INSTANCE_B);
+        UIStateManager.close(INSTANCE_A);
+        UIStateManager.close(INSTANCE_B);
         ClientTemplateManager.clearCache();
     }
 
@@ -93,8 +94,8 @@ public class ClientMachineIsolationTest {
         OpenUiS2CPacket openA = (OpenUiS2CPacket) packetsA.get(0);
         OpenUiS2CPacket openB = (OpenUiS2CPacket) packetsB.get(0);
 
-        EnderFrameClientInit.handleOpenUiPacket(openA.templateId(), openA.instanceId(), openA.initialState());
-        EnderFrameClientInit.handleOpenUiPacket(openB.templateId(), openB.instanceId(), openB.initialState());
+        FromServer.receive(openA);
+        FromServer.receive(openB);
 
         SessionContext sessionA = ClientWebManager.getSession(INSTANCE_A);
         SessionContext sessionB = ClientWebManager.getSession(INSTANCE_B);
@@ -115,7 +116,7 @@ public class ClientMachineIsolationTest {
         assertEquals(1, packetsB.size(), "機械 B 側にはパケットが送出されないこと");
 
         StateDeltaS2CPacket deltaA = (StateDeltaS2CPacket) packetsA.get(1);
-        EnderFrameClientInit.handleStateDeltaPacket(deltaA.instanceId(), deltaA.deltas(), deltaA.removed());
+        FromServer.receive(deltaA);
 
         // ★ 検証: 機械 A のみ燃料が 80 になり、機械 B は 500 のまま維持されていること
         assertEquals("80", sessionA.dom().getElementById("fuel-level").getTextContent());
@@ -128,9 +129,7 @@ public class ClientMachineIsolationTest {
         stateA.onAction("burn", (p, payload) -> actionsReceivedA.incrementAndGet());
         stateB.onAction("burn", (p, payload) -> actionsReceivedB.incrementAndGet());
 
-        ClientScreenInteractionManager.setUiActionSender(pkt -> {
-            UIStateManager.handleAction(pkt.instanceId(), pkt.actionName(), playerA, pkt.payload());
-        });
+        ClientScreenInteractionManager.setServerSender(pkt -> UiRequests.act(playerA, (UiActionC2SPacket) pkt));
 
         // 機械 A のボタンをクリック
         Element burnBtnA = sessionA.dom().getElementById("burn-btn");
@@ -140,7 +139,7 @@ public class ClientMachineIsolationTest {
         assertEquals(1, actionsReceivedA.get(), "機械 A のアクションハンドラが実行されたこと");
         assertEquals(0, actionsReceivedB.get(), "機械 B のアクションハンドラは実行されていないこと");
 
-        ClientScreenInteractionManager.setUiActionSender(null);
+        ClientScreenInteractionManager.setServerSender(null);
         stateA.close();
         stateB.close();
     }

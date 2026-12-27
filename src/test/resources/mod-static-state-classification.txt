@@ -18,8 +18,7 @@ client/ClientScreenInteractionManager.java#GLOBAL_EVENT_CALLBACKS | HOST_CONFIG 
 client/ClientScreenInteractionManager.java#SESSION_EVENT_CALLBACKS | CLIENT_STATE | セッションごとのイベントの受け手の登録簿（セッションの ID が鍵）
 client/ClientScreenInteractionManager.java#itemRangeValidator | HOST_CONFIG | 差し込み口（手に持った面の届く範囲の判定）
 client/ClientScreenInteractionManager.java#itemSessionIdExtractor | HOST_CONFIG | 差し込み口（アイテムからセッションの ID を引く）
-client/ClientScreenInteractionManager.java#serverActionSender | HOST_CONFIG | パケットを送る口（テストが差し替える）
-client/ClientScreenInteractionManager.java#uiActionSender | HOST_CONFIG | パケットを送る口（テストが差し替える）
+client/ClientScreenInteractionManager.java#serverSender | HOST_CONFIG | パケットを送る口（テストが差し替える）
 client/ClientViews.java#CLOSING | PROCESS_RESOURCE | 閉じ始めて閉じ終えていない MOD のエンジン（終了の待ちが割り込まれた。次の終了が続きを閉じる。M6f-7H-7B）
 client/ClientViews.java#LIVE | CLIENT_STATE | 作った MOD のビュー（弱く持つ。計測器が全てのビューの段を集める。M6f-7F）
 client/ClientViews.java#engine | PROCESS_RESOURCE | MOD のセッションのビューを作るエンジン（MOD に 1 つ。作業スレッド・総予算を持つ。M6f-7C）
@@ -36,8 +35,8 @@ client/McFonts.java#FONT_CACHE | PROCESS_RESOURCE | 開いた Minecraft の書�
 client/McFonts.java#cachedGetFontSetMethod | PURE_MEMO | 反射で 1 度引いたメソッド
 client/McFonts.java#cachedUniformFont | PROCESS_RESOURCE | 1 度作った既定の書体
 client/McHostFont.java#FONTS | PROCESS_RESOURCE | 書体の名前ごとの字の送り幅の表（資源の再読み込みで捨てる。M6f-7F）
-client/SessionLoop.java#CLOSING | CLIENT_STATE | 閉じ始めて、まだビューを閉じていない論理の列（ワールドを離れるときに待つ。EF1-14）
 client/SessionExtensions.java#ALL | IMMUTABLE_TABLE | クラスパスにあるセッションの拡張の提供元（ServiceLoader で 1 度だけ探す不変の一覧。開発の起動の試験用サイトだけが提供する）
+client/SessionLoop.java#CLOSING | CLIENT_STATE | 閉じ始めて、まだビューを閉じていない論理の列（ワールドを離れるときに待つ。EF1-14）
 client/media/MediaSettings.java#ALLOWED_DOMAINS | HOST_CONFIG | 設定（取得を許すドメイン）
 client/media/MediaSettings.java#CONFIG_ALLOWED_DOMAINS | HOST_CONFIG | 設定（設定ファイルのドメイン）
 client/media/MediaSettings.java#allowExternalMedia | HOST_CONFIG | 設定（外のメディアを許すか）
@@ -46,10 +45,10 @@ client/media/MediaSettings.java#blockPrivateNetworkAccess | HOST_CONFIG | 設定
 client/media/MediaSettings.java#externalContext | HOST_CONFIG | 差し込み口（外の動画の文脈）
 client/media/MediaSettings.java#maxImageDownloadBytes | HOST_CONFIG | 設定（画像の上限）
 client/media/MediaSettings.java#maxVideoDownloadBytes | HOST_CONFIG | 設定（動画の上限）
+client/media/OsVideoDecoder.java#YT_DLP_PREFETCH | PROCESS_RESOURCE | 外部のプログラムの用意を重ねて頼まない（M6f-7G-3 で WebVideos から移した）
+client/media/ScreenSpeakers.java#LINKS | CLIENT_STATE | 画面とスピーカーの結び（描くたびに写し、ワールドを離れたら忘れる。M6f-7G-3 で WebVideos から移した）
 client/media/WebImages.java#CACHE | PROCESS_RESOURCE | 取得した画像と SVG（エンジンへ渡す答え。失敗も覚える。上限つき。M6f-7G-1）
 client/media/WebImages.java#WAITING | PROCESS_RESOURCE | 取得中の画像と、届いたら知らせるビューの画像の口（届けば外す。M6f-7G-1）
-client/media/ScreenSpeakers.java#LINKS | CLIENT_STATE | 画面とスピーカーの結び（描くたびに写し、ワールドを離れたら忘れる。M6f-7G-3 で WebVideos から移した）
-client/media/OsVideoDecoder.java#YT_DLP_PREFETCH | PROCESS_RESOURCE | 外部のプログラムの用意を重ねて頼まない（M6f-7G-3 で WebVideos から移した）
 client/media/YtDlpProvisioner.java#lastFailureAt | PROCESS_RESOURCE | yt-dlp の取得に失敗した時刻（取り直しを待つ。実行ファイルはプロセスに 1 つ。synchronized (LOCK) の中でだけ読み書き）
 client/media/YtDlpProvisioner.java#lastFailureTarget | PROCESS_RESOURCE | 取得に失敗した置き場（取り直しを待つ。synchronized (LOCK) の中でだけ読み書き）
 client/media/YtDlpResolver.java#CACHE | PURE_MEMO | 動画の URL → 実体の URL（期限つき。外部のプログラムを呼ぶ費用を省く）
@@ -86,12 +85,8 @@ content/EnderFrameContent.java#DISPLAY_BLOCK_ITEM | GAME_REGISTRY | NeoForge に
 content/EnderFrameContent.java#DISPLAY_ROD | GAME_REGISTRY | NeoForge に登録したアイテム
 dom/TemplateText.java#NO_I18N | IMMUTABLE_TABLE | 訳さない翻訳（キーをそのまま返す不変の関数）
 gametest/WebScreenGameTest.java#RECEIVED | TEST_SUPPORT | ゲーム内テストが受けたパケットの数
-network/OpenUiS2CPacket.java#clientHandler | HOST_CONFIG | クライアントの受け手を起動で結ぶ口（共有のコードからクライアントのクラスを参照しない）
-network/PubSubUpdateS2CPacket.java#clientHandler | HOST_CONFIG | クライアントの受け手を起動で結ぶ口
-network/StateDeltaS2CPacket.java#clientCloseHandler | HOST_CONFIG | クライアントの受け手を起動で結ぶ口
-network/StateDeltaS2CPacket.java#clientHandler | HOST_CONFIG | クライアントの受け手を起動で結ぶ口
+network/EnderFrameNetwork.java#clientReceiver | HOST_CONFIG | クライアントの受け手を起動で結ぶ口（共有のコードからクライアントのクラスを参照しない）
 network/StateNbtConverter.java#TABLES | CLIENT_STATE | 受けた状態の鍵の表（画面を開いたときに登録する）
-network/WebSyncS2CPacket.java#clientHandler | HOST_CONFIG | クライアントの受け手を起動で結ぶ口
 resource/McResourceText.java#client | HOST_CONFIG | クライアントの資源の解決口（起動で 1 度結ぶ。以前は :core の DocumentLoader の global の差し込み口。M6f-7E）
 resource/McResourceText.java#datapack | HOST_CONFIG | データパックの資源の解決口（サーバーの起動で結ぶ。M6f-7E）
 resource/McResources.java#THEME_TEXT | IMMUTABLE_TABLE | 組み込みテーマの本文（起動のときに読む不変の表。以前は :core の CssResources の記憶。M6a-3）
@@ -99,7 +94,6 @@ server/EnderFrameDataPackManager.java#LOADED_UIS | SERVER_STATE | データパ�
 server/EnderFrameServerState.java#tickCounter | SERVER_STATE | サーバーの tick の数
 server/HologramRegistry.java#ACTIVE | SERVER_STATE | サーバーのホログラムの登録簿
 server/HologramRegistry.java#COMMAND_REMOVAL_LISTENERS | HOST_CONFIG | ほかの MOD が登録した受け手
-server/PlacedScreens.java#BY_SESSION | SERVER_STATE | ワールドの画面に映っているセッションと、その場所
 server/PlayerRateLimiter.java#RATE_LIMITS | SERVER_STATE | プレイヤーごとの送信の間隔
 server/ServerPubSubManager.java#ACCESS_CHECKS | HOST_CONFIG | ほかの MOD が登録した購読の許可
 server/ServerPubSubManager.java#channelData | SERVER_STATE | 購読の流れの値
@@ -111,11 +105,12 @@ server/ServerTargetSyncHandler.java#LAST_SYNC_STATE | SERVER_STATE | プレイ�
 server/ServerTargetSyncHandler.java#PLAYER_ALLOWED_ROOTS | HOST_CONFIG | プレイヤーの同期を許す根
 server/ServerTargetSyncHandler.java#SUBSCRIPTIONS | SERVER_STATE | プレイヤーごとの購読
 server/ServerTargetSyncHandler.java#initialized | HOST_CONFIG | 1 度だけ初期化した
-server/WebSessionManager.java#STANDALONE_SESSIONS | SERVER_STATE | サーバーのセッションの登録簿
-server/WebSessionProviders.java#ALL | HOST_CONFIG | 登録したセッションの出どころ
-server/WebSessionProviders.java#KEPT | HOST_CONFIG | 組み込みのセッションの出どころ
-server/WebSessionProviders.java#BY_PREFIX | HOST_CONFIG | 接頭辞で引くセッションの出どころ
 server/display/DisplayRodMenu.java#CONTEXTS | SERVER_STATE | プレイヤーごとのメニューの文脈
 server/display/FloatingScreens.java#store | SERVER_STATE | 浮かぶ面の保存先（ワールドを開いたときに結ぶ）
-server/state/UIStateImpl.java#NEXT_WIRE_ID | SERVER_STATE | 状態の番号の振り出し
+server/state/PageText.java#READ | SERVER_STATE | 使われている間だけ覚える、読んだ頁（鍵は本文。弱参照）
+server/state/PlacedScreens.java#BY_SESSION | SERVER_STATE | ワールドの画面に映っている頁と、その場所
+server/state/UIStateImpl.java#NEXT_NUMBER | SERVER_STATE | 状態と「開く」の番号の振り出し
 server/state/UIStateManager.java#STATES | SERVER_STATE | サーバーの UI の状態の登録簿
+server/state/UiProviders.java#ALL | HOST_CONFIG | 登録した UI の提供元
+server/state/UiProviders.java#BY_PREFIX | HOST_CONFIG | 接頭辞で引く UI の提供元
+server/state/UiProviders.java#KEPT | HOST_CONFIG | サーバーを止めても残す UI の提供元

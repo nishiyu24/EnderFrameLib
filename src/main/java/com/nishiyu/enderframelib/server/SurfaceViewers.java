@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
+import com.nishiyu.enderframelib.server.state.PlacedScreens;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,7 +33,7 @@ final class SurfaceViewers {
             // 画面でなくなった（閉じた・master でなくなった）。見ていたプレイヤーのセッションを捨てさせる
             UIState state = UIStateManager.findState(Ui.Template.blockInstanceId(be));
             if (state != null && be instanceof WebScreenBlockEntity) {
-                for (ServerPlayer player : new java.util.ArrayList<>(state.viewers())) state.removeSurfaceViewer(player);
+                for (ServerPlayer player : new java.util.ArrayList<>(state.viewers())) state.hideFrom(player);
             }
             return;
         }
@@ -47,8 +48,8 @@ final class SurfaceViewers {
             PlacedScreens.refresh(be);
             if (!be.isRemoved() && be instanceof EnderScreenBlockEntity screenBe
                     && screenBe.isMaster() && screenBe.isActive() && screenBe.getTemplateId() == null) {
-                if (screenBe.getDatapackUiId() != null) ScreenCommands.ensureBlockScreenSessionLoaded(screenBe);
-                else if (WebSessionManager.findStandaloneSession(screenBe.getSessionId()) == null) screenBe.formScreenAgain();
+                if (screenBe.getDatapackUiId() != null) ScreenCommands.ensureBlockScreenPageLoaded(screenBe);
+                else if (UIStateManager.find(screenBe.getSessionId()) == null) screenBe.formScreenAgain();
             }
             showTo(player, be);
         }
@@ -61,7 +62,7 @@ final class SurfaceViewers {
         for (BlockEntity be : chunk.getBlockEntities().values()) {
             if (surfaceOf(be) == null) continue;
             UIState state = UIStateManager.findState(Ui.Template.blockInstanceId(be));
-            if (state != null) state.removeSurfaceViewer(player);
+            if (state != null) state.hideFrom(player);
         }
     }
 

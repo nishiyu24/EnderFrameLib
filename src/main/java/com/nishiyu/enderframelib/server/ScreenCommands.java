@@ -4,9 +4,11 @@ import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
-import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
+import com.nishiyu.enderframelib.server.state.UIStateImpl;
+import com.nishiyu.enderframelib.server.state.UIStateManager;
+import com.nishiyu.enderframelib.server.state.UiIds;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
@@ -23,7 +25,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Locale;
-import java.util.Set;
 
 /** {@code /ef screen}（ブロックに貼った画面）の木の組み立てと実装。{@link EnderFrameCommands} から分けた（M5-9b）。 */
 @org.jetbrains.annotations.ApiStatus.Internal
@@ -138,19 +139,6 @@ public final class ScreenCommands {
                                                 ResourceLocationArgument.getId(ctx, "template_id").toString())))
                         )
                 )
-                // /ef screen patch <pos> text|html|style|attr|class ...
-                .then(Commands.literal("patch")
-                        .then(Commands.argument("pos", BlockPosArgument.blockPos())
-                                .then(buildScreenSingleArgPatch("text", (s, el, arg) -> s.patchText(el, arg)))
-                                .then(buildScreenSingleArgPatch("html", (s, el, arg) -> s.patchInnerHtml(el, arg)))
-                                .then(buildScreenKeyedPatch("style", "property", "value", null,
-                                        (s, el, key, arg) -> s.patchStyle(el, key, arg)))
-                                .then(buildScreenKeyedPatch("attr", "attr_name", "attr_value", null,
-                                        (s, el, key, arg) -> s.patchAttribute(el, key, arg, false)))
-                                .then(buildScreenKeyedPatch("class", "mode", "class_name", EnderFrameCommands.SUGGEST_PATCH_MODES,
-                                        (s, el, mode, className) -> s.patchClass(el, className, mode)))
-                        )
-                )
                 // /ef screen info <pos>
                 .then(Commands.literal("info")
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
@@ -166,42 +154,6 @@ public final class ScreenCommands {
                                                 ctx.getSource(),
                                                 BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
                                                 BoolArgumentType.getBool(ctx, "destroy_blocks"))))
-                        )
-                );
-    }
-
-    static ArgumentBuilder<CommandSourceStack, ?> buildScreenSingleArgPatch(String name, CommandArgs.PatchAction action) {
-        return Commands.literal(name)
-                .then(Commands.argument("element_id", StringArgumentType.word())
-                        .suggests(EnderFrameCommands.SUGGEST_SCREEN_ELEMENTS)
-                        .then(Commands.argument("arg", StringArgumentType.greedyString())
-                                .executes(ctx -> {
-                                    WebSession session = CommandArgs.screenSessionOf(ctx);
-                                    if (session == null) return 0;
-                                    action.apply(session, CommandArgs.str(ctx, "element_id"), CommandArgs.str(ctx, "arg"));
-                                    return 1;
-                                })
-                        )
-                );
-    }
-
-    static ArgumentBuilder<CommandSourceStack, ?> buildScreenKeyedPatch(
-            String name, String keyArg, String valueArg,
-            SuggestionProvider<CommandSourceStack> keySuggestions, CommandArgs.KeyedPatchAction action) {
-        var keyNode = Commands.argument(keyArg, StringArgumentType.word());
-        if (keySuggestions != null) keyNode.suggests(keySuggestions);
-        return Commands.literal(name)
-                .then(Commands.argument("element_id", StringArgumentType.word())
-                        .suggests(EnderFrameCommands.SUGGEST_SCREEN_ELEMENTS)
-                        .then(keyNode
-                                .then(Commands.argument(valueArg, StringArgumentType.greedyString())
-                                        .executes(ctx -> {
-                                            WebSession session = CommandArgs.screenSessionOf(ctx);
-                                            if (session == null) return 0;
-                                            action.apply(session, CommandArgs.str(ctx, "element_id"), CommandArgs.str(ctx, keyArg), CommandArgs.str(ctx, valueArg));
-                                            return 1;
-                                        })
-                                )
                         )
                 );
     }
@@ -262,16 +214,13 @@ public final class ScreenCommands {
             BlockPos masterPos = be.getScreenMasterPos() != null ? be.getScreenMasterPos() : origin;
             if (level.getBlockEntity(masterPos) instanceof EnderScreenBlockEntity master) {
                 if (customSessionId != null && !customSessionId.isEmpty()) {
-                    if (!WebSessionManager.isValidSessionId(customSessionId)) {
-                        source.sendFailure(Component.literal("Invalid session id: " + customSessionId));
-                        return 0;
-                    }
+                    if (!CommandArgs.isValidId(source, customSessionId)) return 0;
                     master.setCustomSessionId(customSessionId);
                 }
                 int resolvedW = pxW > 0 ? pxW : Math.max(EnderFrameCommands.MIN_SIZE, master.getScreenWidth() * master.getPixelsPerBlock());
                 int resolvedH = pxH > 0 ? pxH : Math.max(EnderFrameCommands.MIN_SIZE, master.getScreenHeight() * master.getPixelsPerBlock());
                 master.setDatapackUi(uiId.toString(), resolvedW, resolvedH);
-                reloadBlockScreenSession(master);
+                reloadBlockScreenPage(master);
             }
         }
 
@@ -304,10 +253,7 @@ public final class ScreenCommands {
             return 0;
         }
         if (customSessionId != null && !customSessionId.isEmpty()) {
-            if (!WebSessionManager.isValidSessionId(customSessionId)) {
-                source.sendFailure(Component.literal("Invalid session id: " + customSessionId));
-                return 0;
-            }
+            if (!CommandArgs.isValidId(source, customSessionId)) return 0;
             master.setCustomSessionId(customSessionId);
         }
         int resolvedW = pxW > 0 ? pxW : Math.max(EnderFrameCommands.MIN_SIZE, master.getScreenWidth() * master.getPixelsPerBlock());
@@ -315,7 +261,7 @@ public final class ScreenCommands {
         master.setCustomTemplateId(null);
         master.setDatapackUi(uiId.toString(), resolvedW, resolvedH);
 
-        if (!reloadBlockScreenSession(master)) {
+        if (!reloadBlockScreenPage(master)) {
             source.sendFailure(Component.literal("Datapack UI not found: " + uiId));
             return 0;
         }
@@ -333,16 +279,16 @@ public final class ScreenCommands {
      * <p>以前はここで毎回 HTML を読み直していた。そのためプレイヤーがチャンクに入るたびにページが初期状態へ戻り、
      * 見ている全員へ文書全体が送り直されて、クライアントが組み直しで重くなっていた。</p>
      */
-    public static boolean ensureBlockScreenSessionLoaded(EnderScreenBlockEntity be) {
-        return loadBlockScreenSession(be, false);
+    public static boolean ensureBlockScreenPageLoaded(EnderScreenBlockEntity be) {
+        return loadBlockScreenPage(be, false);
     }
 
     /** {@code datapackUiId} の HTML を今読み込む（サイトを割り当て直したとき・コマンドで読み込むとき）。 */
-    public static boolean reloadBlockScreenSession(EnderScreenBlockEntity be) {
-        return loadBlockScreenSession(be, true);
+    public static boolean reloadBlockScreenPage(EnderScreenBlockEntity be) {
+        return loadBlockScreenPage(be, true);
     }
 
-    private static boolean loadBlockScreenSession(EnderScreenBlockEntity be, boolean force) {
+    private static boolean loadBlockScreenPage(EnderScreenBlockEntity be, boolean force) {
         if (be == null || !be.isMaster()) return false;
         String uiIdStr = be.getDatapackUiId();
         if (uiIdStr == null || uiIdStr.isEmpty()) return false;
@@ -350,20 +296,18 @@ public final class ScreenCommands {
         if (uiId == null) return false;
 
         String sessionId = be.getSessionId();
-        if (!WebSessionManager.isValidSessionId(sessionId)) return false;
+        if (!UiIds.isValid(sessionId)) return false;
 
         int w = be.getUiWidth() > 0 ? be.getUiWidth() : Math.max(EnderFrameCommands.MIN_SIZE, be.getScreenWidth() * be.getPixelsPerBlock());
         int h = be.getUiHeight() > 0 ? be.getUiHeight() : Math.max(EnderFrameCommands.MIN_SIZE, be.getScreenHeight() * be.getPixelsPerBlock());
 
-        WebSession existing = WebSessionManager.findStandaloneSession(sessionId);
-        boolean loaded = existing != null && existing.getDocument() != null;
-        if (loaded && !force) {
-            existing.updateSize(w, h);
-            existing.markAccessed();
+        UIStateImpl existing = UIStateManager.find(sessionId);
+        if (existing != null && !existing.hasPage()) existing.close(); // 同じ ID がテンプレートだった画面を、頁に替えた
+        else if (existing != null && existing.isLoaded() && !force) {
+            existing.resize(w, h);
             return true;
         }
-
-        return EnderFrameCommands.loadUi(sessionId, uiId, w, h) != null;
+        return UiOpener.loadUi(sessionId, uiId, w, h) != null;
     }
 
     static int drawBlockScreen(CommandSourceStack source, BlockPos pos, String facingStr) {
@@ -383,7 +327,7 @@ public final class ScreenCommands {
         EnderScreenBlockEntity.draw(level, pos);
         BlockPos masterPos = screenBe.getScreenMasterPos() != null ? screenBe.getScreenMasterPos() : pos;
         if (level.getBlockEntity(masterPos) instanceof EnderScreenBlockEntity master && master.getDatapackUiId() != null) {
-            ensureBlockScreenSessionLoaded(master);
+            ensureBlockScreenPageLoaded(master);
         }
         source.sendSuccess(() -> Component.literal("Formed block screen at " + masterPos.toShortString()
                 + " (" + screenBe.getScreenWidth() + "x" + screenBe.getScreenHeight() + " blocks, session=" + screenBe.getSessionId() + ")"), true);

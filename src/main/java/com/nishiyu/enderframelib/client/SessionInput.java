@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.dom.DocumentDragDrop;
 import com.nishiyu.enderframelib.dom.DropSink;
 import com.nishiyu.enderframelib.dom.ImageTitles;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
-import com.nishiyu.enderframelib.network.WebActionC2SPacket;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.host.FrameSnapshot;
 import io.github.bulixengine.host.HitResult;
@@ -19,7 +18,6 @@ import io.github.bulixengine.platform.window.DragFile;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Event;
 import io.github.bulixengine.web.KeyboardEvent;
-import net.minecraft.nbt.CompoundTag;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -211,7 +209,7 @@ public final class SessionInput {
             public void pressed(Element element) {
                 ClientScreenInteractionManager.playElementSound(element);
             }
-        }, () -> session.sync().defaultOwnership());
+        });
         DocumentDragDrop.attach(doc, (dragged, target, action) -> {
             DropSink sink = gui.dropped();
             if (sink != null) sink.dropped(dragged, target, action);
@@ -286,26 +284,13 @@ public final class SessionInput {
         if (!handledLocally) {
             handledLocally = ClientScreenInteractionManager.dispatchGlobalEvent(session.sessionId(), elementId, eventName, actionName, value);
         }
-        if (!handledLocally && (actionName.startsWith("server:") || session.kind() == SessionKind.TEMPLATE)) {
-            sendUiEvent(elementId, eventName, actionName, value);
+        if (!handledLocally && (UiActionC2SPacket.isForServer(actionName) || session.kind() == SessionKind.TEMPLATE)) {
+            sendUiEvent(elementId, eventName, actionName, UiActionC2SPacket.hasArgument(actionName) ? "" : value);
         }
     }
 
     void sendUiEvent(String elementId, String eventName, String actionName, String value) {
-        CompoundTag tag = new CompoundTag();
-        tag.putString("ElementId", elementId != null ? elementId : "");
-        tag.putString("EventName", eventName != null ? eventName : "");
-        tag.putString("ActionName", actionName != null ? actionName : "");
-        tag.putString("Value", value != null ? value : "");
-
-        if (session.kind() == SessionKind.TEMPLATE) {
-            String cleanAction = actionName != null && actionName.startsWith("server:")
-                    ? actionName.substring(7)
-                    : (actionName != null ? actionName : "");
-            ClientScreenInteractionManager.sendToServer(new UiActionC2SPacket(session.sessionId(), cleanAction, tag));
-        } else {
-            ClientScreenInteractionManager.sendToServer(new WebActionC2SPacket(session.sessionId(), "ui_event", tag));
-        }
+        ClientScreenInteractionManager.sendToServer(UiActionC2SPacket.of(session.sessionId(), actionName, elementId, eventName, value));
     }
 
     /**

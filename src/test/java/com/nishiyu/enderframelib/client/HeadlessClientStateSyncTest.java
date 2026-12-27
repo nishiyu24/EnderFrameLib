@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 
 /**
  * フェーズ H2: クライアント側 Headless State 同期テスト。
@@ -70,7 +69,7 @@ public class HeadlessClientStateSyncTest {
         initialState.putBoolean("running", true);
 
         // パケット受信ハンドラを実行
-        EnderFrameClientInit.handleOpenUiPacket(TEMPLATE_ID, INSTANCE_ID, initialState);
+        FromServer.open(TEMPLATE_ID, INSTANCE_ID, initialState);
 
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session, "セッションが作成されていること");
@@ -107,7 +106,7 @@ public class HeadlessClientStateSyncTest {
         initialState.putDouble("progress", 0.0);
         initialState.putInt("energy", 50000);
         initialState.putBoolean("running", false);
-        EnderFrameClientInit.handleOpenUiPacket(TEMPLATE_ID, INSTANCE_ID, initialState);
+        FromServer.open(TEMPLATE_ID, INSTANCE_ID, initialState);
 
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session);
@@ -121,7 +120,7 @@ public class HeadlessClientStateSyncTest {
         delta.putString("status", "Working");
         delta.putBoolean("running", true);
 
-        EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta, List.of());
+        FromServer.change(INSTANCE_ID, delta);
 
         // DOM が更新されていることを検証
         assertEquals("0.65", progressNode.getTextContent());
@@ -139,7 +138,7 @@ public class HeadlessClientStateSyncTest {
         CompoundTag initialState = new CompoundTag();
         initialState.putString("status", "Active");
         initialState.putString("extraInfo", "Overclocked");
-        EnderFrameClientInit.handleOpenUiPacket(TEMPLATE_ID, INSTANCE_ID, initialState);
+        FromServer.open(TEMPLATE_ID, INSTANCE_ID, initialState);
 
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertEquals("Overclocked", session.stateStore().get("extraInfo"));
@@ -147,7 +146,7 @@ public class HeadlessClientStateSyncTest {
         // extraInfo を削除する差分パケット
         CompoundTag delta = new CompoundTag();
 
-        EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta, List.of("extraInfo"));
+        FromServer.change(INSTANCE_ID, delta, "extraInfo");
 
         assertEquals("", session.stateStore().get("extraInfo"), "削除されたキーは空になること");
     }
@@ -174,11 +173,11 @@ public class HeadlessClientStateSyncTest {
         ClientTemplateManager.registerTemplate("mymod:rows", "<div data-for='item in items'><p class='row'>{{item.name}}</p></div>");
         CompoundTag state = new CompoundTag();
         state.put("items", rows("a", "b"));
-        EnderFrameClientInit.handleOpenUiPacket("mymod:rows", INSTANCE_ID, state);
+        FromServer.open("mymod:rows", INSTANCE_ID, state);
         assertEquals(2, shownRows());
 
         CompoundTag delta = new CompoundTag();
-        EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta, List.of("items"));
+        FromServer.change(INSTANCE_ID, delta, "items");
         assertEquals(0, shownRows());
     }
 
@@ -190,12 +189,12 @@ public class HeadlessClientStateSyncTest {
         CompoundTag state = new CompoundTag();
         state.putString("note", "sold");
         state.put("items", rows("a", "b"));
-        EnderFrameClientInit.handleOpenUiPacket("mymod:rows", INSTANCE_ID, state);
+        FromServer.open("mymod:rows", INSTANCE_ID, state);
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         session.stateStore().set("tab", "2");
         assertEquals(2, shownRows());
 
-        EnderFrameClientInit.handleOpenUiPacket("mymod:rows", INSTANCE_ID, new CompoundTag());
+        FromServer.open("mymod:rows", INSTANCE_ID, new CompoundTag());
         assertEquals(0, shownRows());
         assertEquals("", SessionTesting.read(session, () -> session.element("note").getTextContent()));
         assertEquals("2", SessionTesting.read(session, () -> session.element("tab").getTextContent()));
@@ -218,11 +217,11 @@ public class HeadlessClientStateSyncTest {
                     """);
             CompoundTag initialState = new CompoundTag();
             initialState.putString("status", "running");
-            EnderFrameClientInit.handleOpenUiPacket(templateId, INSTANCE_ID, initialState);
+            FromServer.open(templateId, INSTANCE_ID, initialState);
 
             CompoundTag delta = new CompoundTag();
             delta.putString("status", "two-viewers");
-            EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta, List.of());
+            FromServer.change(INSTANCE_ID, delta);
 
             SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
             SessionTesting.step(session);
@@ -253,7 +252,7 @@ public class HeadlessClientStateSyncTest {
             initialState.putString("status", "Idle");
             initialState.putDouble("progress", 0.25);
             initialState.putInt("energy", 50000);
-            EnderFrameClientInit.handleOpenUiPacket(TEMPLATE_ID, INSTANCE_ID, initialState);
+            FromServer.open(TEMPLATE_ID, INSTANCE_ID, initialState);
             SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
             while (!pending.isEmpty()) pending.poll().run();
             // 開いた画面（AbstractEnderScreen#init）は HTML を持たずにセッションへ結ぶ
@@ -268,7 +267,7 @@ public class HeadlessClientStateSyncTest {
 
             CompoundTag delta = new CompoundTag();
             delta.putInt("energy", 42);
-            EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta, List.of());
+            FromServer.change(INSTANCE_ID, delta);
             ClientWebManager.beginFrame();
             while (!pending.isEmpty()) pending.poll().run();
             assertEquals("Energy: 42", session.element("energy-val").getTextContent(), "差分も {{key}} に写る");

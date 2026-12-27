@@ -12,9 +12,9 @@
  * <h2>Entry points</h2>
  * <ul>
  *   <li>{@link com.nishiyu.enderframelib.api.EnderFrameAPI} — open screens and HUDs,
- *       create sessions, publish pub/sub data, register providers.</li>
- *   <li>{@link com.nishiyu.enderframelib.api.WebSessionHandle} — a live session: load a
- *       document, patch single elements, resize.</li>
+ *       publish pub/sub data, register providers.</li>
+ *   <li>{@link com.nishiyu.enderframelib.api.state.UIState} — one UI on the server: its values,
+ *       its page, its viewers and its actions.</li>
  *   <li>{@link com.nishiyu.enderframelib.api.WebActionReceiver} — receive
  *       {@code onclick="server:…"} actions on a menu or block entity.</li>
  *   <li>{@link com.nishiyu.enderframelib.api.WebScreenBlockEntity} — expose a

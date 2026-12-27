@@ -18,13 +18,13 @@ import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.client.ClientFrameClock;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.HiddenScreens;
 import com.nishiyu.enderframelib.client.SessionUse;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
-import com.nishiyu.enderframelib.server.WebSession;
-import com.nishiyu.enderframelib.server.WebSessionManager;
+import com.nishiyu.enderframelib.server.state.UIStateManager;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -43,6 +43,7 @@ final class PagesCheck {
     static void run() {
         huds();
         templates();
+        update();
         busy();
         world();
     }
@@ -55,8 +56,8 @@ final class PagesCheck {
     private static int viewers(String sessionId) {
         int[] n = new int[1];
         server(p -> {
-            WebSession s = WebSessionManager.findStandaloneSession(sessionId);
-            n[0] = s == null ? -1 : s.viewerCount();
+            UIState s = UIStateManager.findState(sessionId);
+            n[0] = s == null ? -1 : s.viewers().size();
         });
         return n[0];
     }
@@ -128,6 +129,48 @@ final class PagesCheck {
         say(good == 20 && left[0] == 0, "テンプレートの画面を 20 回開け閉めしても、セッションも見ている人も残らない（%d 回・%d 人）", good, left[0]);
     }
 
+    // ------------------------------------------------------------------ 頁の差し替え（EF8-2）
+
+    private static String form(int[] c, String title) {
+        return "<body style='margin:0;background:rgb(%d,%d,%d)'><p id='title'>%s</p><p id='count'>{{count}}</p><input id='name' oninput='server:rename'></body>"
+                .formatted(c[0], c[1], c[2], title);
+    }
+
+    private static String text(String id) {
+        return on(() -> {
+            var session = ClientWebManager.getSession("pages:form");
+            return session == null ? "" : session.answerOrLast("text:" + id, () -> session.element(id).getTextContent());
+        });
+    }
+
+    private static String typed() {
+        return on(() -> ClientWebManager.getSession("pages:form").fieldValue("name"));
+    }
+
+    private static void update() {
+        String[] name = {""};
+        server(p -> EnderFrameAPI.get().open(p, Ui.html(form(RED, "one")).session("pages:form")).set("count", 1)
+                .onAction("rename", (who, payload) -> name[0] = payload.getString("Value")));
+        until(() -> MC.screen != null && "1".equals(text("count")), 5000);
+        frames(30);
+        doing(() -> {
+            ClientWebManager.getSession("pages:form").onLogic(() -> ClientWebManager.getSession("pages:form").element("name").focus());
+            MC.screen.charTyped('a', 0);
+            MC.screen.charTyped('b', 0);
+        });
+        say(until(() -> "ab".equals(name[0]), 3000), "打った値がサーバーの動作に届く（%s）", name[0]);
+        server(p -> UIStateManager.findState("pages:form").set("count", 2).loadHtml(form(GREEN, "two")));
+        until(() -> "two".equals(text("title")), 5000);
+        doing(() -> MC.screen.charTyped('c', 0));
+        frames(30);
+        say("two".equals(text("title")) && "2".equals(text("count")) && "abc".equals(typed()),
+                "開いたまま頁を替えても、打った値とフォーカスが残る（%s・%s・%s）", text("title"), text("count"), typed());
+        hud("替えた頁の背景", 640, 600, GREEN, true);
+        shot("update");
+        server(p -> UIStateManager.close("pages:form"));
+        say(until(() -> MC.screen == null && !open("pages:form"), 3000), "サーバーが閉じると、画面も閉じる");
+    }
+
     private static void busy() {
         ClientSession page = on(() -> EnderFrameClientAPI.get().open(Ui.html("<p>busy</p>").session("pages:busy")));
         until(() -> MC.screen != null, 5000);
@@ -173,7 +216,7 @@ final class PagesCheck {
             later.tick(MC.screen, now + SessionUse.GRACE_MS + 1000);
         });
         say(until(() -> viewers("pages_wall") == 0 && viewers("holo_pages_holo") == 0, 5000) && !open("pages_wall"), "背を向けたまま時間が過ぎると、閲覧者が 0 人");
-        server(p -> WebSessionManager.evictIdleSessions(System.currentTimeMillis() + 11 * 60 * 1000L)); // さらに 10 分
+        server(p -> UIStateManager.evictIdlePages(System.currentTimeMillis() + 11 * 60 * 1000L)); // さらに 10 分
         command("tp @a 0.5 -60 0.5 0 0");
         swatches("放置した後に振り向くと");
         shot("back");

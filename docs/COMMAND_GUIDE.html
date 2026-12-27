@@ -109,28 +109,21 @@
 # 3. 並べたスクリーンブロックを1枚の画面として結合（手動配置後など）
 /ef screen draw &lt;pos&gt; [&lt;facing&gt;]
 
-# 4. スクリーン内の DOM 要素を座標指定で直接書き換え（element_id も Tab 補完対応）
-/ef screen patch &lt;pos&gt; text &lt;element_id&gt; &lt;text...&gt;
-/ef screen patch &lt;pos&gt; html &lt;element_id&gt; &lt;raw_html...&gt;
-/ef screen patch &lt;pos&gt; style &lt;element_id&gt; &lt;property&gt; &lt;value...&gt;
-/ef screen patch &lt;pos&gt; attr &lt;element_id&gt; &lt;attr_name&gt; &lt;attr_value...&gt;
-/ef screen patch &lt;pos&gt; class &lt;element_id&gt; add|remove|toggle &lt;class_name&gt;
-
-# 5. クライアントテンプレート（UIState 駆動）を割り当て
+# 4. クライアントテンプレート（UIState 駆動）を割り当て
 /ef screen template &lt;pos&gt; &lt;template_id&gt;
 
-# 6. スクリーンの状態確認（サイズ・master座標・セッションID・UI ID を表示）
+# 5. スクリーンの状態確認（サイズ・master座標・セッションID・UI ID を表示）
 /ef screen info &lt;pos&gt;
 
-# 7. スクリーンの表示をクリア（destroy_blocks=true でブロック自体も撤去）
+# 6. スクリーンの表示をクリア（destroy_blocks=true でブロック自体も撤去）
 /ef screen clear &lt;pos&gt; [&lt;destroy_blocks&gt;]
 </code></pre>
 <p><strong>使用例:</strong></p>
 <pre><code class="language-mcfunction"># 座標 (100, 65, 200) を左下に、南向きで横3×縦2ブロックのモニターを設置
 /ef screen place 100 65 200 south 3 2 mypack:lobby_board 768 512 main_board
 
-# モニター内の id=&quot;headline&quot; のテキストを書き換え
-/ef screen patch 100 65 200 text headline &quot;第2ウェーブ開始！&quot;
+# モニターの頁の &lt;span data-bind=&quot;headline&quot;&gt; に出す値を替える（main_board は上で付けたセッションID）
+/ef state set main_board headline &quot;第2ウェーブ開始！&quot;
 
 # モニターをブロックごと撤去
 /ef screen clear 100 65 200 true
@@ -167,8 +160,8 @@
 # 北向き固定の案内板ホログラムを設置
 /ef hologram spawn sign_north 100.5 66.5 198.0 mypack:map_sign 3.0 2.0 north true
 
-# ホログラムの文字を更新（spawn 時は &quot;holo_&lt;id&gt;&quot; というセッションIDが自動作成されます）
-/ef patch text holo_guide_1 message &quot;次の目的地へ進んでください&quot;
+# 頁の &lt;span data-bind=&quot;message&quot;&gt; に出す値を替える（spawn 時は &quot;holo_&lt;id&gt;&quot; というセッションIDが自動作成されます）
+/ef state set holo_guide_1 message &quot;次の目的地へ進んでください&quot;
 
 # 削除
 /ef hologram remove guide_1
@@ -193,33 +186,23 @@
 /ef item session shared_radar @s
 </code></pre>
 <hr />
-<h3>3.6 DOM の部分更新（<code>patch</code>）</h3>
-<p>開いている画面・HUD・ブロックスクリーン・ホログラム・手持ちアイテムのどれであっても、同じ <code>&lt;session_id&gt;</code> に対してサーバーから差分更新（DOM ミューテーション）を送ることができます。
-<code>&lt;session_id&gt;</code> と <code>&lt;element_id&gt;</code> はどちらも <strong>Tab 補完</strong>されます。</p>
-<pre><code class="language-mcfunction"># テキスト内容の更新
-/ef patch text &lt;session_id&gt; &lt;element_id&gt; &lt;text...&gt;
-
-# 内部 HTML の更新
-/ef patch html &lt;session_id&gt; &lt;element_id&gt; &lt;raw_html...&gt;
-
-# インライン CSS スタイルの更新
-/ef patch style &lt;session_id&gt; &lt;element_id&gt; &lt;property&gt; &lt;value...&gt;
-
-# HTML 属性の更新
-/ef patch attr &lt;session_id&gt; &lt;element_id&gt; &lt;attr_name&gt; &lt;attr_value...&gt;
-
-# CSS クラスの追加・削除・トグル
-/ef patch class &lt;session_id&gt; add|remove|toggle &lt;class_name&gt;
-</code></pre>
-<p><strong>使用例:</strong></p>
-<pre><code class="language-mcfunction">/ef patch text boss_hud_session hp_label &quot;HP: 450 / 1000&quot;
-/ef patch style boss_hud_session hp_bar width 45%
-/ef patch class boss_hud_session phase2_badge add visible
-</code></pre>
-<hr />
-<h3>3.7 テンプレート駆動 <code>UIState</code> 操作（<code>state</code>）</h3>
-<p>クライアントテンプレート（<code>{{key}}</code>, <code>data-bind=&quot;key&quot;</code>, <code>data-if=&quot;key&quot;</code>）と連動する軽量 Key-Value ステート（<code>UIState</code>）を操作します。</p>
-<pre><code class="language-mcfunction"># 1. インスタンスIDを指定して値をセット（true/false/数値/文字列を自動判別）
+<h3>3.6 頁に出す値（<code>state</code>）</h3>
+<p>開いている画面・HUD・ブロックスクリーン・ホログラム・手持ちアイテムのどれでも、頁が持つ値（<code>UIState</code>）を同じ命令で替えます。頁の HTML は書き換えず、値を出す所を頁に書いておきます。替えた値だけがクライアントへ届きます。</p>
+<div class="table"><table>
+<thead>
+<tr><th style="text-align:left" scope="col">頁に書くもの</th><th style="text-align:left" scope="col">値を替えると</th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align:left"><code>&lt;p data-bind=&quot;title&quot;&gt;待機中&lt;/p&gt;</code></td><td style="text-align:left">文字が替わる（値が無い間は、書いた文のまま）</td></tr>
+<tr><td style="text-align:left"><code>&lt;p&gt;HP: {{hp}}&lt;/p&gt;</code></td><td style="text-align:left">字句の所に入る</td></tr>
+<tr><td style="text-align:left"><code>data-bind=&quot;style.width:bar&quot;</code>・<code>data-bind=&quot;src:icon&quot;</code></td><td style="text-align:left">CSS のプロパティ・属性が替わる</td></tr>
+<tr><td style="text-align:left"><code>data-class=&quot;alert:danger&quot;</code></td><td style="text-align:left"><code>danger</code> が <code>true</code> の間だけ、クラス <code>alert</code> が付く</td></tr>
+<tr><td style="text-align:left"><code>data-if=&quot;running&quot;</code></td><td style="text-align:left"><code>running</code> が <code>true</code> の間だけ出る</td></tr>
+</tbody>
+</table></div>
+<p><code>&lt;instance_id&gt;</code> には、開くときに付けたセッションID（<code>hud set</code>・<code>screen place</code> などの <code>&lt;session_id&gt;</code>）も使えます。値はサーバーの記憶だけにあり、サーバーを止めると消えます（クライアントテンプレートのブロックスクリーンの値は、ブロックに保存されます）。</p>
+<p>以前の <code>/ef patch</code> と <code>/ef screen patch</code> は無くなりました。</p>
+<pre><code class="language-mcfunction"># 1. ID を指定して値をセット（true/false/数値/文字列を自動判別）
 /ef state set &lt;instance_id&gt; &lt;key&gt; &lt;value&gt;
 
 # 2. ブロック座標から対応する UIState (&quot;block:minecraft:overworld/x,y,z&quot;。コマンドを実行したディメンション) の値をセット
@@ -234,9 +217,15 @@
 /ef state clear &lt;instance_id&gt;
 /ef state list
 </code></pre>
+<p><strong>使用例:</strong></p>
+<pre><code class="language-mcfunction"># 頁: &lt;p&gt;HP: {{hp}} / 1000&lt;/p&gt; &lt;div data-bind=&quot;style.width:bar&quot;&gt;&lt;/div&gt; &lt;b data-class=&quot;visible:phase2&quot;&gt;第2形態&lt;/b&gt;
+/ef state set boss_hud_session hp 450
+/ef state set boss_hud_session bar 45%
+/ef state set boss_hud_session phase2 true
+</code></pre>
 <hr />
-<h3>3.8 セッション管理・Pub/Sub・開発ツール（<code>session</code> / <code>publish</code> / <code>dev</code>）</h3>
-<pre><code class="language-mcfunction"># セッション単体の事前読み込み・破棄・一覧・詳細（要素ID一覧の確認）
+<h3>3.7 セッション管理・Pub/Sub・開発ツール（<code>session</code> / <code>publish</code> / <code>dev</code>）</h3>
+<pre><code class="language-mcfunction"># セッション単体の事前読み込み・破棄・一覧・詳細（大きさ・見ている人数・値）
 /ef session load &lt;session_id&gt; &lt;ui_id&gt; [&lt;width&gt; &lt;height&gt;]
 /ef session clear &lt;session_id&gt;
 /ef session clear_all
@@ -268,9 +257,9 @@
   .status.alert { color: #ef4444; }
 &lt;/style&gt;
 &lt;div&gt;
-  &lt;div id=&quot;title&quot; class=&quot;title&quot;&gt;ARENA MATCH&lt;/div&gt;
-  &lt;div id=&quot;timer&quot; class=&quot;timer&quot;&gt;03:00&lt;/div&gt;
-  &lt;div id=&quot;status&quot; class=&quot;status&quot;&gt;待機中...&lt;/div&gt;
+  &lt;div class=&quot;title&quot; data-bind=&quot;title&quot;&gt;ARENA MATCH&lt;/div&gt;
+  &lt;div class=&quot;timer&quot; data-bind=&quot;timer&quot;&gt;03:00&lt;/div&gt;
+  &lt;div class=&quot;status&quot; data-bind=&quot;status&quot; data-class=&quot;alert:danger&quot;&gt;待機中...&lt;/div&gt;
 &lt;/div&gt;
 </code></pre>
 <p><strong>2. <code>data/mypack/function/setup_stage.mcfunction</code>（初期設置）:</strong></p>
@@ -281,10 +270,10 @@ ef screen place 0 70 10 south 4 3 mypack:scoreboard 640 480 arena_board
 ef hologram bind arena_holo 0.5 72.5 0.5 arena_board 2.5 1.8 billboard false
 </code></pre>
 <p><strong>3. <code>data/mypack/function/start_wave.mcfunction</code>（進行時の更新）:</strong></p>
-<pre><code class="language-mcfunction"># セッション arena_board を書き換えると、壁面スクリーンと空中ホログラムの両方が同時に更新される
-ef patch text arena_board title &quot;WAVE 1 - START!&quot;
-ef patch text arena_board status &quot;敵が出現しました！&quot;
-ef patch class arena_board status add alert
+<pre><code class="language-mcfunction"># arena_board の値を替えると、壁面スクリーンと空中ホログラムの両方が同時に更新される
+ef state set arena_board title &quot;WAVE 1 - START!&quot;
+ef state set arena_board status &quot;敵が出現しました！&quot;
+ef state set arena_board danger true
 </code></pre>
 </article>
 </main>

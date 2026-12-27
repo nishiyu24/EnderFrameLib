@@ -24,10 +24,7 @@
 /enderframe hud clear &lt;players&gt;
 /enderframe session load &lt;session_id&gt; &lt;ui_id&gt; [&lt;width&gt; &lt;height&gt;]
 /enderframe session clear &lt;session_id&gt;
-/enderframe patch text|html &lt;session_id&gt; &lt;element_id&gt; &lt;value…&gt;
-/enderframe patch style &lt;session_id&gt; &lt;element_id&gt; &lt;property&gt; &lt;value…&gt;
-/enderframe patch attr &lt;session_id&gt; &lt;element_id&gt; &lt;name&gt; &lt;value…&gt;
-/enderframe patch class &lt;session_id&gt; &lt;element_id&gt; add|remove|toggle &lt;class&gt;
+/enderframe state set &lt;session_id&gt; &lt;key&gt; &lt;value…&gt;   # the page shows it with data-bind=&quot;key&quot; or {{key}}
 /enderframe publish &lt;channel&gt; &lt;snbt&gt;
 /enderframe desktop [&lt;players&gt;]    # open the bundled desktop demo
 /enderframe devkit                 # export the browser preview kit

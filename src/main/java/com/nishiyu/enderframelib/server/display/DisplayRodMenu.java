@@ -1,15 +1,12 @@
 package com.nishiyu.enderframelib.server.display;
 
-import com.nishiyu.enderframelib.api.EnderFrameAPI;
-import com.nishiyu.enderframelib.api.Ui;
-import com.nishiyu.enderframelib.api.WebSessionHandle;
-import com.nishiyu.enderframelib.api.WebSessionProvider;
+import com.nishiyu.enderframelib.api.UiProvider;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
-import com.nishiyu.enderframelib.network.ServerPacketSender;
-import com.nishiyu.enderframelib.network.WebSyncS2CPacket;
+import com.nishiyu.enderframelib.network.UiPlacement;
 import com.nishiyu.enderframelib.server.ScreenCommands;
-import com.nishiyu.enderframelib.server.WebSession;
-import com.nishiyu.enderframelib.server.WebSessionManager;
+import com.nishiyu.enderframelib.server.UiOpener;
+import com.nishiyu.enderframelib.server.state.UIStateImpl;
+import com.nishiyu.enderframelib.server.state.UIStateManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -32,9 +29,9 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * ディスプレイ制御棒のメニュー。サーバーが HTML を組み立て、プレイヤー専用のセッションで開く（EnderFrame 自身の UI）。
+ * ディスプレイ制御棒のメニュー。サーバーが HTML を組み立て、プレイヤー専用の頁で開く（EnderFrame 自身の UI）。
  *
- * <p>ボタンは {@code server:<名前>:<値>} のアクションを送り、{@link #onClientEvent} に届く。値はクライアントが
+ * <p>ボタンは {@code server:<名前>:<値>} のアクションを送り、{@link #onAction} に届く。値はクライアントが
  * 書き換えられるので、サイトは選べる一覧にあるか、ホログラムは近くにあるか、ブロックは届く距離にあるかを、
  * 毎回ここで確かめる。</p>
  *
@@ -46,7 +43,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * </ul>
  */
 @ApiStatus.Internal
-public final class DisplayRodMenu implements WebSessionProvider {
+public final class DisplayRodMenu implements UiProvider {
 
     static final String SESSION_PREFIX = "efrod_";
     static final DisplayRodMenu INSTANCE = new DisplayRodMenu();
@@ -127,23 +124,21 @@ public final class DisplayRodMenu implements WebSessionProvider {
 
     private static void open(ServerPlayer player, Context ctx) {
         String sessionId = sessionId(player);
-        EnderFrameAPI.get().open(player, Ui.html(render(player, ctx)).size(WIDTH, HEIGHT).session(sessionId));
-        // ID をこちらで決めたので所有者を立てる（他のプレイヤーは同期も操作もできない。ログアウトで捨てられる）
-        WebSessionManager.setSessionOwner(sessionId, player);
+        UIStateImpl state = UIStateManager.getOrCreatePage(sessionId);
+        state.setPersonal(player); // ID をこちらで決めたので、本人だけのものにする（ログアウトと、見終わったときに捨てられる）
+        state.loadHtml(render(player, ctx)).resize(WIDTH, HEIGHT);
+        state.show(player, UiPlacement.SCREEN);
     }
 
     private static void refresh(ServerPlayer player, Context ctx) {
-        WebSession session = WebSessionManager.findStandaloneSession(sessionId(player));
-        if (session == null) {
-            open(player, ctx);
-            return;
-        }
-        session.loadHtml(render(player, ctx));
+        UIStateImpl state = UIStateManager.find(sessionId(player));
+        if (state == null) open(player, ctx);
+        else state.loadHtml(render(player, ctx));
     }
 
     private static void close(ServerPlayer player) {
         CONTEXTS.remove(player.getUUID());
-        ServerPacketSender.send(player, new WebSyncS2CPacket(sessionId(player), "close_screen", new CompoundTag()));
+        UIStateManager.close(sessionId(player));
     }
 
     static String sessionId(ServerPlayer player) {
@@ -162,13 +157,8 @@ public final class DisplayRodMenu implements WebSessionProvider {
     // ------------------------------------------------------------------ アクション
 
     @Override
-    public boolean matchesSession(String sessionId) {
-        return sessionId != null && sessionId.startsWith(SESSION_PREFIX);
-    }
-
-    @Override
-    public @Nullable WebSessionHandle getSessionForClient(String sessionId) {
-        return WebSessionManager.findStandaloneSession(sessionId);
+    public boolean matches(String id) {
+        return id != null && id.startsWith(SESSION_PREFIX);
     }
 
     @Override
@@ -177,23 +167,13 @@ public final class DisplayRodMenu implements WebSessionProvider {
     }
 
     @Override
-    public void onClientEvent(ServerPlayer player, String sessionId, String elementId, String eventName,
-                              String actionName, String payload) {
+    public void onAction(ServerPlayer player, String sessionId, String action, String value, CompoundTag payload) {
         if (!sessionId(player).equals(sessionId)) return;
         Context ctx = CONTEXTS.get(player.getUUID());
         if (ctx == null) return;
 
-        String name = actionName == null ? "" : actionName;
-        if (name.startsWith("server:")) name = name.substring(7);
-        String value = payload == null ? "" : payload;
-        int colon = name.indexOf(':');
-        if (colon >= 0) {
-            if (value.isEmpty()) value = name.substring(colon + 1);
-            name = name.substring(0, colon);
-        }
-
         ctx.notice = null;
-        switch (name) {
+        switch (action) {
             case "close" -> close(player);
             case "tab" -> {
                 if (ctx.kind == Kind.AIR) ctx.tab = switch (value) {
@@ -304,7 +284,7 @@ public final class DisplayRodMenu implements WebSessionProvider {
         int[] size = blockLayoutSize(master);
         master.setCustomTemplateId(null);
         master.setDatapackUi(site.toString(), size[0], size[1]);
-        if (!ScreenCommands.reloadBlockScreenSession(master)) {
+        if (!ScreenCommands.reloadBlockScreenPage(master)) {
             return t(player, "サイトを読み込めませんでした。", "Could not load the site.");
         }
         return null;
@@ -324,7 +304,7 @@ public final class DisplayRodMenu implements WebSessionProvider {
         String sessionId = SiteSessions.itemSession(site);
         if (SiteSessions.ensureLoaded(sessionId) == null) return t(player, "サイトを読み込めませんでした。", "Could not load the site.");
         BlankDisplaySite.setSite(stack, site, sessionId);
-        WebSessionManager.forceSyncToPlayer(player, sessionId);
+        UiOpener.showContent(player, sessionId);
         return null;
     }
 

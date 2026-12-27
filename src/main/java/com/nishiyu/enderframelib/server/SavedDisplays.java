@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.server;
 
 import com.nishiyu.enderframelib.server.HologramRegistry.ServerHologram;
+import com.nishiyu.enderframelib.server.state.UiIds;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -22,7 +23,7 @@ final class SavedDisplays extends SavedData {
     private static final String DATA_NAME = "enderframelib_displays";
     private static final Factory<SavedDisplays> FACTORY = new Factory<>(SavedDisplays::new, SavedDisplays::read, null);
 
-    /** データパックの UI を読み込んだセッション。 */
+    /** データパックの UI を映す頁。 */
     record Page(ResourceLocation ui, int width, int height) {}
 
     private final Map<String, Page> pages = new LinkedHashMap<>();
@@ -39,7 +40,7 @@ final class SavedDisplays extends SavedData {
             CompoundTag page = (CompoundTag) t;
             ResourceLocation ui = ResourceLocation.tryParse(page.getString("Ui"));
             String id = page.getString("Session");
-            if (ui != null && WebSessionManager.isValidSessionId(id)) saved.pages.put(id, new Page(ui, page.getInt("W"), page.getInt("H")));
+            if (ui != null && UiIds.isValid(id)) saved.pages.put(id, new Page(ui, page.getInt("W"), page.getInt("H")));
         }
         for (Tag t : tag.getList("Holograms", Tag.TAG_COMPOUND)) {
             ServerHologram hologram = ServerHologram.load((CompoundTag) t);

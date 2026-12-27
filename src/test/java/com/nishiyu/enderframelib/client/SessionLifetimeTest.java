@@ -2,17 +2,12 @@ package com.nishiyu.enderframelib.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.gui.EnderScreenDelegate;
 import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
 import com.nishiyu.enderframelib.client.renderer.HudList;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
-import com.nishiyu.enderframelib.network.UiActionC2SPacket;
-import com.nishiyu.enderframelib.network.WebActionC2SPacket;
-import com.nishiyu.enderframelib.server.WebSession;
-import com.nishiyu.enderframelib.server.WebSessionManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -42,8 +37,7 @@ class SessionLifetimeTest {
 
     @BeforeEach
     void setUp() {
-        ClientScreenInteractionManager.setUiActionSender((UiActionC2SPacket p) -> sent.add(p.actionName()));
-        ClientScreenInteractionManager.setServerActionSender((WebActionC2SPacket p) -> sent.add(p.action()));
+        ClientScreenInteractionManager.setServerSender(p -> sent.add(p.type().id().getPath()));
         ClientTemplateManager.registerTemplate("mymod:lifetime", "<p>{{a}}</p>");
     }
 
@@ -51,21 +45,15 @@ class SessionLifetimeTest {
     void tearDown() {
         ClientWebManager.sessions().forEach(s -> ClientWebManager.clearSession(s.sessionId()));
         WebHudRenderer.leaveWorld();
-        ClientScreenInteractionManager.setUiActionSender(null);
-        ClientScreenInteractionManager.setServerActionSender(null);
+        ClientScreenInteractionManager.setServerSender(null);
         ClientTemplateManager.clearCache();
     }
 
     private void open(SessionKind kind) {
         switch (kind) {
             case LOCAL -> ClientWebManager.initOrBindSession(ID, "<p>x</p>", null, 200, 100, false);
-            case TEMPLATE -> EnderFrameClientInit.handleOpenUiPacket("mymod:lifetime", ID, new CompoundTag());
-            case SERVER -> {
-                WebSession page = new WebSession(ID, s -> {});
-                page.loadHtml("<p>x</p>");
-                SessionContext session = ClientWebManager.getOrCreateSession(ID);
-                session.post(() -> session.sync().applySync(WebSessionManager.packDom(page)));
-            }
+            case TEMPLATE -> FromServer.open("mymod:lifetime", ID, new CompoundTag());
+            case SERVER -> FromServer.page(ID, "<p>x</p>", 200, 100);
         }
         assertEquals(kind, ClientWebManager.getSession(ID).kind());
     }
@@ -89,8 +77,8 @@ class SessionLifetimeTest {
     Stream<DynamicTest> aClosedScreenGivesItsSessionBack() {
         return Stream.of(
                 DynamicTest.dynamicTest("LOCAL", () -> closeScreen(SessionKind.LOCAL, false, List.of())),
-                DynamicTest.dynamicTest("TEMPLATE", () -> closeScreen(SessionKind.TEMPLATE, false, List.of(UiActionC2SPacket.CLOSE_ACTION))),
-                DynamicTest.dynamicTest("SERVER", () -> closeScreen(SessionKind.SERVER, true, List.of(WebActionC2SPacket.STOP_VIEWING))));
+                DynamicTest.dynamicTest("TEMPLATE", () -> closeScreen(SessionKind.TEMPLATE, false, List.of("stop_viewing"))),
+                DynamicTest.dynamicTest("SERVER", () -> closeScreen(SessionKind.SERVER, true, List.of("stop_viewing"))));
     }
 
     private void closeScreen(SessionKind kind, boolean atOnce, List<String> told) {
@@ -127,7 +115,7 @@ class SessionLifetimeTest {
     }
 
     @Test
-    @DisplayName("すぐ開き直した画面は、届いているサーバーの文書を使う")
+    @DisplayName("すぐ開き直した画面は、届いているサーバーの頁を使う")
     void reopeningSoonKeepsTheServerDocument() {
         open(SessionKind.SERVER);
         screen().closeScreen();
@@ -155,19 +143,19 @@ class SessionLifetimeTest {
 
         SurfaceRenderer.open(ID);
         assertEquals(SessionKind.SERVER, ClientWebManager.getSession(ID).kind());
-        assertEquals(List.of("stop_viewing", "request_sync"), sent);
+        assertEquals(List.of("stop_viewing", "request_ui"), sent);
     }
 
     @Test
     @DisplayName("面として開いたテンプレートは、描かれなくても残る（捨てさせるのはサーバー）")
     void aTemplateSurfaceStaysUntilTheServerDropsIt() {
-        EnderFrameClientInit.handleOpenUiPacket("mymod:lifetime", ID, new CompoundTag(), 200, 100);
+        FromServer.openSurface("mymod:lifetime", ID, new CompoundTag(), 200, 100);
         SurfaceRenderer.open(ID);
         screen().closeScreen();
         pass(SessionUse.SURFACE_IDLE_MS * 2);
         assertEquals(true, alive());
         assertEquals(List.of(), sent);
-        EnderFrameClientInit.handleStateClosed(ID);
+        FromServer.close(ID);
         assertEquals(false, alive());
     }
 

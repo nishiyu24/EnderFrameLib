@@ -23,16 +23,16 @@ public class ApiContractTest {
         // Verify standardized public interfaces exist and are valid interfaces
         assertTrue(WebActionReceiver.class.isInterface(), "WebActionReceiver must be an interface");
         assertTrue(WebScreenBlockEntity.class.isInterface(), "WebScreenBlockEntity must be an interface");
-        assertTrue(WebSessionProvider.class.isInterface(), "WebSessionProvider must be an interface");
+        assertTrue(UiProvider.class.isInterface(), "UiProvider must be an interface");
     }
 
     @Test
     public void testEnderFrameApiProviderRegistrationSignatures() throws NoSuchMethodException {
-        // Verify that EnderFrameAPI exposes clean WebSessionProvider registration methods
-        Method register = EnderFrameAPI.class.getMethod("registerProvider", WebSessionProvider.class);
+        // Verify that EnderFrameAPI exposes clean UiProvider registration methods
+        Method register = EnderFrameAPI.class.getMethod("registerProvider", UiProvider.class);
         assertNotNull(register);
 
-        Method unregister = EnderFrameAPI.class.getMethod("unregisterProvider", WebSessionProvider.class);
+        Method unregister = EnderFrameAPI.class.getMethod("unregisterProvider", UiProvider.class);
         assertNotNull(unregister);
     }
 

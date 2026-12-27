@@ -12,9 +12,6 @@ import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.Ui;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
-import com.nishiyu.enderframelib.api.WebSessionHandle;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlock;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
@@ -24,11 +21,13 @@ import com.nishiyu.enderframelib.client.renderer.surface.ItemSurfaceSpec;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import com.nishiyu.enderframelib.network.StateNbtConverter;
+import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import com.nishiyu.enderframelib.server.EnderFrameCommands;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
-import com.nishiyu.enderframelib.server.WebSessionManager;
+import com.nishiyu.enderframelib.server.UiRequests;
 import com.nishiyu.enderframelib.server.state.UIStateImpl;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
+import com.nishiyu.enderframelib.server.state.UiIds;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
@@ -137,17 +136,17 @@ public final class WebScreenGameTest {
         requireCleanState(helper, "テスト開始前");
 
         ServerPlayer player = mockPlayer(helper);
-        String screenId = "script_" + player.getStringUUID();
-        String hudId = "custom_hud_" + player.getStringUUID();
+        String screenId = UiIds.personal("script", player);
+        String hudId = UiIds.personal("custom_hud", player);
 
         EnderFrameAPI api = EnderFrameAPI.get();
         api.open(player, Ui.html("<div id='root'>hello</div>").size(320, 200));
         api.hud(player, Ui.html("<div id='hud'>hud</div>"));
 
-        if (api.findSession(screenId) == null) {
+        if (api.findState(screenId) == null) {
             helper.fail("open 後にセッションが見つかりません: " + screenId);
         }
-        if (api.findSession(hudId) == null) {
+        if (api.findState(hudId) == null) {
             helper.fail("setHud 後に HUD セッションが見つかりません: " + hudId);
         }
         if (EnderFrameServerState.isEmpty()) {
@@ -160,10 +159,10 @@ public final class WebScreenGameTest {
         EnderFrameServerState.onPlayerLogout(player);
         player.connection.disconnect(Component.literal("gametest done"));
 
-        if (api.findSession(screenId) != null) {
+        if (api.findState(screenId) != null) {
             helper.fail("ログアウト後もセッションが残っています: " + screenId);
         }
-        if (api.findSession(hudId) != null) {
+        if (api.findState(hudId) != null) {
             helper.fail("ログアウト後も HUD セッションが残っています: " + hudId);
         }
         requireCleanState(helper, "ログアウト後");
@@ -171,50 +170,31 @@ public final class WebScreenGameTest {
         helper.succeed();
     }
 
-    /**
-     * サーバー側で HTML が実際に文書になり、id で要素が引けて、patch が通る。
-     * 描画の一歩手前までをここで押さえる。
-     */
+    /** 開いた HTML の本文と値が 1 つのパケットで届き、頁を替えると、替えた頁だけがもう一度届く（EF8-2）。 */
     @GameTest(template = TEMPLATE, batch = BATCH_DOCUMENT, timeoutTicks = 200)
-    public static void screenHtmlBecomesADocument(GameTestHelper helper) {
+    public static void screenHtmlReachesThePlayer(GameTestHelper helper) {
         requireCleanState(helper, "テスト開始前");
 
         ServerPlayer player = mockPlayer(helper);
-        EnderFrameAPI api = EnderFrameAPI.get();
-        api.open(player, Ui.html("""
-                <style>#count { color: #ff0000; }</style>
-                <p>Diamonds: <span id="count" class="value">0</span></p>
-                """).size(320, 200));
-
-        WebSessionHandle session = api.findSession("script_" + player.getStringUUID());
-        if (session == null) {
-            helper.fail("open 後にセッションが見つかりません");
-            return;
+        String html = "<style>#count { color: #ff0000; }</style><p>Diamonds: <span id='count'>{{count}}</span></p>";
+        UIStateImpl state = (UIStateImpl) EnderFrameAPI.get().stateOf(Ui.html(html).size(320, 200).session("gametest:page"));
+        Map<UUID, List<CustomPacketPayload>> sent = new ConcurrentHashMap<>();
+        state.setPacketSender((p, packet) -> sent.computeIfAbsent(p.getUUID(), k -> new ArrayList<>()).add(packet));
+        state.set("count", 7);
+        state.flush();
+        state.addViewer(player);
+        OpenUiS2CPacket opened = roundTrip(helper, sent, player, 0, OpenUiS2CPacket.class);
+        if (!html.equals(opened.page().html()) || opened.initialState().getInt("count") != 7 || opened.width() != 320) {
+            helper.fail("開いた頁が違います: " + opened);
         }
 
-        Document document = session.getDocument();
-        Element count = document != null ? document.getElementById("count") : null;
-        if (count == null) {
-            helper.fail("id=count の要素が文書にありません（HTML がパースされていない）");
-            return;
-        }
-        if (!"span".equals(count.getLocalName())) {
-            helper.fail("id=count のタグが span ではありません: " + count.getLocalName());
-        }
-        if (!"value".equals(count.getAttribute("class"))) {
-            helper.fail("id=count の class が拾えていません: " + count.getAttribute("class"));
-        }
-        if (!com.nishiyu.enderframelib.dom.DocumentCss.authorCss(session.getDocument()).contains("#count")) {
-            helper.fail("インライン <style> が文書の CSS に残っていません");
-        }
-
-        // 文書が差分更新できること。ここで落ちると patch 経路が壊れている。
-        com.nishiyu.enderframelib.server.WebSession internal = (com.nishiyu.enderframelib.server.WebSession) session;
-        internal.patchText("count", "42");
-        internal.patchAttribute("count", "data-ready", "1", false);
-        if (!"1".equals(session.getDocument().getElementById("count").getAttribute("data-ready"))) {
-            helper.fail("patchAttribute が文書に反映されていません");
-        }
+        state.loadHtml(html); // 同じ本文は送り直さない
+        state.flush();
+        if (sent.get(player.getUUID()).size() != 1) helper.fail("同じ頁を送り直しました");
+        state.loadHtml("<p>closed</p>");
+        state.flush();
+        if (!"<p>closed</p>".equals(roundTrip(helper, sent, player, 1, OpenUiS2CPacket.class).page().html())) helper.fail("替えた頁が届いていません");
+        state.close();
 
         EnderFrameServerState.onPlayerLogout(player);
         player.connection.disconnect(Component.literal("gametest done"));
@@ -288,14 +268,14 @@ public final class WebScreenGameTest {
 
                     // 閲覧者でも、ブロックから遠く離れていればアクションは届かない
                     bob.setPos(helper.absoluteVec(net.minecraft.world.phys.Vec3.atCenterOf(pos)).add(200, 0, 0));
-                    if (UIStateManager.handleAction(instanceId, "toggle", bob, new CompoundTag()) || toggles.get() != 0) {
+                    if (UiRequests.act(bob, UiActionC2SPacket.of(instanceId, "toggle", "", "onclick", "")) || toggles.get() != 0) {
                         helper.fail("離れた閲覧者のアクションが通りました");
                     }
                     bob.setPos(helper.absoluteVec(net.minecraft.world.phys.Vec3.atCenterOf(pos)));
-                    if (!UIStateManager.handleAction(instanceId, "toggle", bob, new CompoundTag()) || toggles.get() != 1) {
+                    if (!UiRequests.act(bob, UiActionC2SPacket.of(instanceId, "toggle", "", "onclick", "")) || toggles.get() != 1) {
                         helper.fail("閲覧者のアクションが届きません");
                     }
-                    if (UIStateManager.handleAction(instanceId, "toggle", stranger, new CompoundTag()) || toggles.get() != 1) {
+                    if (UiRequests.act(stranger, UiActionC2SPacket.of(instanceId, "toggle", "", "onclick", "")) || toggles.get() != 1) {
                         helper.fail("閲覧者でないプレイヤーのアクションが通りました");
                     }
                     EnderFrameServerState.onPlayerLogout(bob);
@@ -416,7 +396,7 @@ public final class WebScreenGameTest {
             }
         }
 
-        // 統合コマンド (/ef screen load / patch / clear, /ef hologram spawn / clear) と権限チェックの検証
+        // 統合コマンド (/ef screen load / clear, /ef hologram spawn / clear) と権限チェックの検証
         CommandSourceStack adminSrc = helper.getLevel().getServer().createCommandSourceStack().withSuppressedOutput();
         if (!EnderFrameCommands.canUseCommand(adminSrc)) {
             helper.fail("管理者権限の CommandSourceStack で canUseCommand が false になりました");
@@ -496,38 +476,37 @@ public final class WebScreenGameTest {
     @SuppressWarnings({"deprecation", "removal"}) // makeMockServerPlayerInLevel は 1.21.1 時点でこれしかない
     /**
      * 制御棒のメニューの「自分」: 選んだサイトを自分の HUD に出し、HUD を消し、自分の画面として開く。ボタンの操作はクライアントからの
-     * イベントと同じ口（{@link WebSessionManager#handleClientEvent}。頁が宣言したアクションかも確かめる）で渡す。
+     * イベントと同じ口（{@link UiRequests#act}。頁が宣言したアクションかも確かめる）で渡す。
      */
     @GameTest(template = TEMPLATE, batch = BATCH_ROD, timeoutTicks = 100)
     public static void rodShowsASiteToYourself(GameTestHelper helper) {
         requireCleanState(helper, "テスト開始前");
         ServerPlayer player = mockPlayer(helper);
         String rod = "efrod_" + player.getUUID().toString().replace("-", ""); // DisplayRodMenu のプレイヤーごとのメニュー
-        String hudId = "custom_hud_" + player.getStringUUID();
+        String hudId = UiIds.personal("custom_hud", player);
         String site = "enderframelib:showcase";
-        String screenId = "dp_enderframelib_showcase";
+        String screenId = UiIds.personal("dp_ui_enderframelib_showcase", player); // ID を書かずに開いた頁は、その人だけのもの
 
         PackagingProbe.requireExpectedPackaging(helper); // エンジンの載り方と試験用サイトの有無（開発の起動と配布 JAR。M6f-7H-5）
         EnderFrameAPI api = EnderFrameAPI.get();
         reopenRod(player);
-        if (api.findSession(rod) == null) helper.fail("制御棒のメニューが開いていません");
-        WebSessionManager.handleClientEvent(player, rod, "tab-self", "click", "server:tab:self", "");
-        WebSessionManager.handleClientEvent(player, rod, "self-hud", "click", "server:self:hud", "");
-        WebSessionManager.handleClientEvent(player, rod, "site", "click", "server:pick:" + site, "");
-        if (api.findSession(hudId) == null) helper.fail("「自分」の HUD にサイトが出ていません");
+        if (api.findState(rod) == null) helper.fail("制御棒のメニューが開いていません");
+        UiRequests.act(player, UiActionC2SPacket.of(rod, "server:tab:self", "tab-self", "onclick", ""));
+        UiRequests.act(player, UiActionC2SPacket.of(rod, "server:self:hud", "self-hud", "onclick", ""));
+        UiRequests.act(player, UiActionC2SPacket.of(rod, "server:pick:" + site, "site", "onclick", ""));
+        if (api.findState(hudId) == null) helper.fail("「自分」の HUD にサイトが出ていません");
 
         reopenRod(player); // サイトを選ぶとメニューは閉じる
-        WebSessionManager.handleClientEvent(player, rod, "tab-self", "click", "server:tab:self", "");
-        WebSessionManager.handleClientEvent(player, rod, "clear", "click", "server:clear", "");
-        if (api.findSession(rod) == null) helper.fail("HUD を消した後もメニューは開いたまま（知らせを出す）");
+        UiRequests.act(player, UiActionC2SPacket.of(rod, "server:tab:self", "tab-self", "onclick", ""));
+        UiRequests.act(player, UiActionC2SPacket.of(rod, "server:clear", "clear", "onclick", ""));
+        if (api.findState(rod) == null) helper.fail("HUD を消した後もメニューは開いたまま（知らせを出す）");
 
-        WebSessionManager.handleClientEvent(player, rod, "self-screen", "click", "server:self:screen", "");
-        WebSessionManager.handleClientEvent(player, rod, "site", "click", "server:pick:" + site, "");
-        if (api.findSession(screenId) == null) helper.fail("「自分」の画面でサイトが開いていません");
+        UiRequests.act(player, UiActionC2SPacket.of(rod, "server:self:screen", "self-screen", "onclick", ""));
+        UiRequests.act(player, UiActionC2SPacket.of(rod, "server:pick:" + site, "site", "onclick", ""));
+        if (api.findState(screenId) == null) helper.fail("「自分」の画面でサイトが開いていません");
 
         EnderFrameServerState.onPlayerLogout(player);
         player.connection.disconnect(Component.literal("gametest done"));
-        WebSessionManager.removeStandaloneSession(screenId); // サイトの画面は ID を共有する（所有者が無い）
         requireCleanState(helper, "ログアウト後");
         helper.succeed();
     }

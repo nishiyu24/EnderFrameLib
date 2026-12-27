@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.content.McHostElements;
+import com.nishiyu.enderframelib.dom.McHostElements;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.platform.GpuApi;

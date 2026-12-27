@@ -6,11 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.RegistrationScope;
 import com.nishiyu.enderframelib.api.WebActionReceiver;
-import com.nishiyu.enderframelib.api.WebSessionHandle;
-import com.nishiyu.enderframelib.api.WebSessionProvider;
+import com.nishiyu.enderframelib.network.RequestUiC2SPacket;
 import com.nishiyu.enderframelib.network.SubscribeC2SPacket;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
-import com.nishiyu.enderframelib.network.WebActionC2SPacket;
 import com.nishiyu.enderframelib.server.state.TestServerPlayerHelper;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import java.util.ArrayList;
@@ -25,7 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** クライアントが決める値（セッション ID・チャンネル・購読の内容）を変えても、回数の制限を抜けられないこと（EF1-12）。 */
+/** クライアントが決める値（UI の ID・チャンネル・購読の内容）を変えても、回数の制限を抜けられないこと（EF1-12）。 */
 class RateLimitKeyTest {
 
     private static final long T0 = 1_000_000L;
@@ -70,20 +68,15 @@ class RateLimitKeyTest {
     }
 
     private void event(String sessionId, String element, String event, String action, String value, long now) {
-        CompoundTag tag = new CompoundTag();
-        tag.putString("ElementId", element);
-        tag.putString("EventName", event);
-        tag.putString("ActionName", action);
-        tag.putString("Value", value);
-        ServerPayloadHandler.webAction(player, new WebActionC2SPacket(sessionId, "ui_event", tag), now);
+        ServerPayloadHandler.uiAction(player, new UiActionC2SPacket(sessionId, action, element, event, value), now);
     }
 
     private void click(String sessionId, long now) {
-        event(sessionId, "go", "onclick", "server:go", "", now);
+        event(sessionId, "go", "onclick", "go", "", now);
     }
 
     private void page(String sessionId) {
-        api.getOrCreateSession(sessionId, 100, 100).loadHtml(PAGE);
+        UIStateManager.getOrCreatePage(sessionId).loadHtml(PAGE);
     }
 
     private void subscribeAr(boolean wanted, double radius, long now) {
@@ -91,14 +84,14 @@ class RateLimitKeyTest {
     }
 
     @Test
-    @DisplayName("無いセッションの ID を回しても、届く回数は ID が 1 つのときと同じ")
+    @DisplayName("無い UI の ID を回しても、届く回数は ID が 1 つのときと同じ")
     void rotatingUnknownIdsDoesNotHelp() {
         for (int i = 0; i < 5000; i++) click("nowhere_" + i % 64, T0);
         assertEquals(34, got.size());
     }
 
     @Test
-    @DisplayName("在るセッションの ID を回しても、画面 3 枚ぶんの合計で止まる")
+    @DisplayName("在る UI の ID を回しても、画面 3 枚ぶんの合計で止まる")
     void rotatingKnownIdsIsCappedInTotal() {
         for (int i = 0; i < 100; i++) page("known_" + i);
         for (int i = 0; i < 5000; i++) click("known_" + i % 100, T0);
@@ -120,7 +113,7 @@ class RateLimitKeyTest {
         for (int i = 0; i < 30; i++) {
             click("left", T0);
             click("right", T0);
-            ServerPayloadHandler.uiAction(player, new UiActionC2SPacket("inst:form", "send", new CompoundTag()), T0);
+            ServerPayloadHandler.uiAction(player, new UiActionC2SPacket("inst:form", "send", "", "onclick", ""), T0);
         }
         assertEquals(60, got.size());
         assertEquals(30, state.size());
@@ -131,42 +124,11 @@ class RateLimitKeyTest {
     @DisplayName("制限を超えた値は、ID を知らない画面どうしでも混ざらず、それぞれの最後の値が届く")
     void waitingValuesOfDifferentUnknownScreensStayApart() {
         for (int i = 0; i < 100; i++) {
-            event("client_a", "name", "oninput", "server:name", "a" + i, T0);
-            event("client_b", "name", "oninput", "server:name", "b" + i, T0);
+            event("client_a", "name", "oninput", "name", "a" + i, T0);
+            event("client_b", "name", "oninput", "name", "b" + i, T0);
         }
         PlayerRateLimiter.runWaiting(T0 + 5_000);
         assertEquals(List.of("name=a99", "name=b99"), got.subList(got.size() - 2, got.size()));
-    }
-
-    @Test
-    @DisplayName("取得の要求も、ID を回して増やせない")
-    void rotatingIdsDoesNotHelpFetches() {
-        List<String> fetched = new ArrayList<>();
-        api.registerProvider(new WebSessionProvider() {
-            @Override
-            public boolean matchesSession(String sessionId) {
-                return true;
-            }
-
-            @Override
-            public WebSessionHandle getSessionForClient(String sessionId) {
-                return null;
-            }
-
-            @Override
-            public void onFetchRequest(ServerPlayer p, String sessionId, String requestId, String endpoint, String json) {
-                fetched.add(sessionId);
-            }
-        }, RegistrationScope.SERVER);
-        for (int i = 0; i < 50; i++) page("known_" + i);
-        for (int i = 0; i < 2000; i++) {
-            ServerPayloadHandler.webAction(player, new WebActionC2SPacket("nowhere_" + i % 50, "fetch", new CompoundTag()), T0);
-        }
-        assertEquals(25, fetched.size());
-        for (int i = 0; i < 2000; i++) {
-            ServerPayloadHandler.webAction(player, new WebActionC2SPacket("known_" + i % 50, "fetch", new CompoundTag()), T0);
-        }
-        assertEquals(3 * 25, fetched.size());
     }
 
     @Test
@@ -177,14 +139,14 @@ class RateLimitKeyTest {
         click("wall_0", T0);
         assertEquals(0, PlayerRateLimiter.droppedCount());
         assertEquals(1, got.size());
-        assertEquals(64, WebSessionManager.viewerMapSize());
+        assertEquals(64, UIStateManager.viewerCount());
 
         for (int i = 0; i < 5000; i++) sync("nowhere_" + i, T0 + i / 5); // 1 秒に 5,000 回
         assertTrue(5000 - PlayerRateLimiter.droppedCount() <= 1000 / 30 + 1, "受けた数 " + (5000 - PlayerRateLimiter.droppedCount()));
     }
 
     private void sync(String sessionId, long now) {
-        ServerPayloadHandler.webAction(player, new WebActionC2SPacket(sessionId, "request_sync", new CompoundTag()), now);
+        ServerPayloadHandler.requestUi(player, new RequestUiC2SPacket(sessionId), now);
     }
 
     @Test

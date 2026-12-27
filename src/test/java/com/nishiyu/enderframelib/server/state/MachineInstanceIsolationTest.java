@@ -2,8 +2,9 @@ package com.nishiyu.enderframelib.server.state;
 
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
+import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
-import net.minecraft.nbt.CompoundTag;
+import com.nishiyu.enderframelib.server.UiRequests;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import org.junit.jupiter.api.AfterEach;
@@ -103,12 +104,12 @@ public class MachineInstanceIsolationTest {
         assertEquals(4500, deltaB.deltas().getInt("energy"));
 
         // 3. アクションの分離検証
-        UIStateManager.handleAction(posA, "toggle_power", alice, new CompoundTag());
+        UiRequests.act(alice, new UiActionC2SPacket(posA, "toggle_power", "", "onclick", ""));
         assertTrue(machineAActionCalled.get(), "機械 A のアクションハンドラが実行されること");
         assertFalse(machineBActionCalled.get(), "機械 B のアクションハンドラは影響を受けないこと");
 
         machineAActionCalled.set(false);
-        UIStateManager.handleAction(posB, "toggle_power", bob, new CompoundTag());
+        UiRequests.act(bob, new UiActionC2SPacket(posB, "toggle_power", "", "onclick", ""));
         assertFalse(machineAActionCalled.get(), "機械 A のアクションハンドラは影響を受けないこと");
         assertTrue(machineBActionCalled.get(), "機械 B のアクションハンドラが実行されること");
     }

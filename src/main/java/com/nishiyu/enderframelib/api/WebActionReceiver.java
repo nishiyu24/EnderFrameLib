@@ -9,7 +9,8 @@ import org.jetbrains.annotations.ApiStatus;
  * to directly receive client-side server actions (such as {@code <button onclick="server:action_name">}
  * or {@code sendServerAction(...)}) without requiring custom network packet definitions.
  *
- * <p>A block entity receives the actions of the session its screen shows
+ * <p>Actions with a handler of their own ({@link com.nishiyu.enderframelib.api.state.UIState#onAction}) do not come
+ * here. A block entity receives the actions of the UI its screen shows
  * ({@link WebScreenBlockEntity#getSessionId()}, on the master block), and of the session named by
  * {@link Ui.Template#blockInstanceId}. Only players within reach of the screen get through. When several screens
  * show the same session, the one nearest to the player receives the action.</p>

@@ -5,15 +5,16 @@ import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.RegistrationScope;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.WebActionReceiver;
-import com.nishiyu.enderframelib.api.WebSessionHandle;
-import com.nishiyu.enderframelib.api.WebSessionProvider;
+import com.nishiyu.enderframelib.api.UiProvider;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
 import com.nishiyu.enderframelib.content.DisplayBlockEntity;
 import com.nishiyu.enderframelib.content.EnderFrameContent;
+import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
+import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
-import com.nishiyu.enderframelib.server.WebSession;
-import com.nishiyu.enderframelib.server.WebSessionManager;
+import com.nishiyu.enderframelib.server.UiRequests;
+import com.nishiyu.enderframelib.server.state.UIStateImpl;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,6 +31,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** 置いた HTML の画面を、近くの人だけが見て操作でき、操作がその画面のブロックエンティティへ届くこと（EF2-7）。 */
 @GameTestHolder(EnderFrameLib.MODID)
@@ -48,13 +50,13 @@ public class ScreenReachGameTest {
 
         @Override
         protected void onScreenFormed(int width, int height) {
-            EnderFrameAPI.get().getOrCreateSession(getSessionId(), 100, 100).loadHtml(PAGE.formatted(diamonds));
+            EnderFrameAPI.get().stateOf(Ui.html(PAGE.formatted(diamonds)).session(getSessionId()).size(100, 100));
         }
 
         @Override
         public void onWebServerAction(ServerPlayer player, String action, String value, CompoundTag payload) {
             if (action.equals("collect")) {
-                EnderFrameAPI.get().findSession(getSessionId()).loadHtml(PAGE.formatted(++diamonds));
+                EnderFrameAPI.get().findState(getSessionId()).loadHtml(PAGE.formatted(++diamonds));
             }
         }
     }
@@ -63,14 +65,16 @@ public class ScreenReachGameTest {
     public static void anActionReachesTheBlockEntityOfTheScreen(GameTestHelper helper) {
         BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
         Panel panel = screen(helper.getLevel(), pos, 1);
-        WebSession session = load(panel.getSessionId());
+        UIStateImpl session = load(panel.getSessionId());
         ServerPlayer player = playerAt(helper, Vec3.atCenterOf(pos).add(0, 0, 3));
 
-        WebSessionManager.handleSyncRequest(player, panel.getSessionId());
-        helper.assertTrue(session.hasViewers(), "a player in front of the screen cannot view it");
+        AtomicReference<String> page = watch(session);
+        UiRequests.request(player, panel.getSessionId());
+        helper.assertTrue(session.isViewer(player), "a player in front of the screen cannot view it");
         click(player, panel.getSessionId());
         helper.assertTrue(panel.diamonds == 1, "the action did not reach the block entity");
-        helper.assertTrue("1".equals(session.getDocument().getElementById("count").getTextContent()), "the page was not updated");
+        session.flush();
+        helper.assertTrue(PAGE.formatted(1).equals(page.get()), "the page was not updated: " + page.get());
 
         finish(helper, panel, player);
     }
@@ -82,17 +86,19 @@ public class ScreenReachGameTest {
         Panel panel = screen(helper.getLevel(), pos, 1);
         String id = panel.getSessionId();
         ServerPlayer player = playerAt(helper, Vec3.atCenterOf(pos).add(0, 0, 3));
-        WebSessionManager.evictIdleSessions(System.currentTimeMillis() + 11 * 60 * 1000L);
-        WebSessionManager.handleSyncRequest(player, id);
-        helper.assertTrue(WebSessionManager.findStandaloneSession(id) != null, "the page of a placed screen was thrown away");
+        UIStateManager.evictIdlePages(System.currentTimeMillis() + 11 * 60 * 1000L);
+        UiRequests.request(player, id);
+        helper.assertTrue(UIStateManager.findState(id) != null, "the page of a placed screen was thrown away");
 
         panel.diamonds = 7;
-        WebSessionManager.removeStandaloneSession(id); // 起動し直した後と同じ
+        UIStateManager.close(id); // 起動し直した後と同じ
         EnderFrameServerState.onChunkSent(player, helper.getLevel().getChunkAt(pos));
-        WebSessionManager.handleSyncRequest(player, id);
-        WebSession session = WebSessionManager.findStandaloneSession(id);
-        helper.assertTrue(session != null && session.hasViewers(), "the page did not come back with the chunk");
-        helper.assertTrue("7".equals(session.getDocument().getElementById("count").getTextContent()), "the page is out of date");
+        UIStateImpl session = UIStateManager.find(id);
+        helper.assertTrue(session != null, "the page did not come back with the chunk");
+        AtomicReference<String> page = watch(session);
+        UiRequests.request(player, id);
+        helper.assertTrue(session.isViewer(player), "a player in front of the screen cannot view the page that came back");
+        helper.assertTrue(PAGE.formatted(7).equals(page.get()), "the page is out of date: " + page.get());
         finish(helper, panel, player);
     }
 
@@ -101,26 +107,26 @@ public class ScreenReachGameTest {
         ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
         BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
         Panel panel = screen(helper.getLevel(), pos, 1);
-        WebSession session = load(panel.getSessionId());
+        UIStateImpl session = load(panel.getSessionId());
         Vec3 near = Vec3.atCenterOf(pos);
         ServerPlayer player = playerAt(helper, near.add(200, 0, 0));
 
-        WebSessionManager.handleSyncRequest(player, panel.getSessionId());
+        UiRequests.request(player, panel.getSessionId());
         click(player, panel.getSessionId());
-        helper.assertTrue(!session.hasViewers() && panel.diamonds == 0, "a player 200 blocks away used the screen");
+        helper.assertTrue(!session.isViewer(player) && panel.diamonds == 0, "a player 200 blocks away used the screen");
 
         player.setPos(near.add(40, 0, 0)); // 見える距離だが、手は届かない
         click(player, panel.getSessionId());
-        helper.assertTrue(!session.hasViewers() && panel.diamonds == 0, "a player 40 blocks away clicked the screen");
-        WebSessionManager.handleSyncRequest(player, panel.getSessionId());
-        helper.assertTrue(session.hasViewers(), "a player 40 blocks away cannot view the screen");
+        helper.assertTrue(!session.isViewer(player) && panel.diamonds == 0, "a player 40 blocks away clicked the screen");
+        UiRequests.request(player, panel.getSessionId());
+        helper.assertTrue(session.isViewer(player), "a player 40 blocks away cannot view the screen");
         session.removeViewer(player);
 
         player.setPos(near);
         player.setServerLevel(nether);
-        WebSessionManager.handleSyncRequest(player, panel.getSessionId());
+        UiRequests.request(player, panel.getSessionId());
         click(player, panel.getSessionId());
-        helper.assertTrue(!session.hasViewers() && panel.diamonds == 0, "a player in another dimension used the screen");
+        helper.assertTrue(!session.isViewer(player) && panel.diamonds == 0, "a player in another dimension used the screen");
         player.setServerLevel(helper.getLevel());
 
         finish(helper, panel, player);
@@ -141,10 +147,10 @@ public class ScreenReachGameTest {
         UIState state = EnderFrameAPI.get().stateOf(panel, "enderframelib:reach_test");
         state.onAction("toggle", (p, payload) -> toggles.incrementAndGet());
         state.addViewer(player);
-        UIStateManager.handleAction(state.instanceId(), "toggle", player, new CompoundTag());
+        act(player, state.instanceId(), "toggle");
         helper.assertTrue(toggles.get() == 1, "the far corner of a 16x16 template screen is out of reach");
         player.setPos(corner.add(20, 0, 0));
-        UIStateManager.handleAction(state.instanceId(), "toggle", player, new CompoundTag());
+        act(player, state.instanceId(), "toggle");
         helper.assertTrue(toggles.get() == 1, "an action 20 blocks beside the template screen was accepted");
         state.close();
 
@@ -165,11 +171,13 @@ public class ScreenReachGameTest {
         ServerPlayer player = playerAt(helper, Vec3.atCenterOf(pos).add(200, 0, 0));
 
         // 同じセッションを、サーバーが遠くのプレイヤーの画面としても開く
-        EnderFrameAPI.get().open(player, Ui.html("<input id='name'>" + PAGE.formatted(0)).session("reach_shared"));
-        WebSession session = WebSessionManager.findStandaloneSession("reach_shared");
-        helper.assertTrue(session.hasViewers(), "the player the server opened it for cannot view it");
-        WebSessionManager.handleClientEvent(player, "reach_shared", "name", "onchange", "", "Alex");
-        helper.assertTrue("Alex".equals(session.getDocument().getElementById("name").getAttribute("value")), "the input was refused");
+        AtomicReference<String> name = new AtomicReference<>();
+        EnderFrameAPI.get().open(player, Ui.html("<input id='name' onchange='server:rename'>" + PAGE.formatted(0)).session("reach_shared"))
+                .onAction("rename", (p, payload) -> name.set(payload.getString("Value")));
+        UIStateImpl session = UIStateManager.find("reach_shared");
+        helper.assertTrue(session.isViewer(player), "the player the server opened it for cannot view it");
+        UiRequests.act(player, UiActionC2SPacket.of("reach_shared", "server:rename", "name", "onchange", "Alex"));
+        helper.assertTrue("Alex".equals(name.get()), "the input was refused");
         click(player, "reach_shared");
         helper.assertTrue(panel.diamonds == 0, "a far player reached the block entity");
 
@@ -182,18 +190,13 @@ public class ScreenReachGameTest {
         BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
         Panel panel = screen(helper.getLevel(), pos, 1);
         String id = panel.getSessionId();
-        WebSession session = load(id);
+        UIStateImpl session = load(id);
         ServerPlayer player = playerAt(helper, Vec3.atCenterOf(pos).add(0, 0, 3));
         boolean[] allowed = {false};
-        WebSessionProvider provider = new WebSessionProvider() {
+        UiProvider provider = new UiProvider() {
             @Override
-            public boolean matchesSession(String sessionId) {
-                return sessionId.equals(id);
-            }
-
-            @Override
-            public WebSessionHandle getSessionForClient(String sessionId) {
-                return WebSessionManager.findStandaloneSession(sessionId);
+            public boolean matches(String uiId) {
+                return uiId.equals(id);
             }
 
             @Override
@@ -203,12 +206,12 @@ public class ScreenReachGameTest {
         };
         EnderFrameAPI.get().registerProvider(provider, RegistrationScope.SERVER);
         try {
-            WebSessionManager.handleSyncRequest(player, id);
+            UiRequests.request(player, id);
             click(player, id);
-            helper.assertTrue(!session.hasViewers() && panel.diamonds == 0, "a player the provider refuses used the screen");
+            helper.assertTrue(!session.isViewer(player) && panel.diamonds == 0, "a player the provider refuses used the screen");
             allowed[0] = true;
             click(player, id);
-            helper.assertTrue(session.hasViewers() && panel.diamonds == 1, "a player the provider allows cannot use the screen");
+            helper.assertTrue(session.isViewer(player) && panel.diamonds == 1, "a player the provider allows cannot use the screen");
         } finally {
             EnderFrameAPI.get().unregisterProvider(provider);
         }
@@ -266,10 +269,19 @@ public class ScreenReachGameTest {
         return (Panel) level.getBlockEntity(pos);
     }
 
-    private static WebSession load(String sessionId) {
-        WebSession session = WebSessionManager.getOrCreateStandaloneSession(sessionId, 100, 100);
+    private static UIStateImpl load(String sessionId) {
+        UIStateImpl session = UIStateManager.getOrCreatePage(sessionId);
         session.loadHtml(PAGE.formatted(0));
         return session;
+    }
+
+    /** {@code session} がこれから送る頁の、最後の本文。 */
+    private static AtomicReference<String> watch(UIStateImpl session) {
+        AtomicReference<String> html = new AtomicReference<>();
+        session.setPacketSender((player, packet) -> {
+            if (packet instanceof OpenUiS2CPacket open) html.set(open.page().html());
+        });
+        return html;
     }
 
     @SuppressWarnings({"deprecation", "removal"}) // 1.21.1 時点でこれしかない
@@ -280,7 +292,11 @@ public class ScreenReachGameTest {
     }
 
     private static void click(ServerPlayer player, String sessionId) {
-        WebSessionManager.handleClientEvent(player, sessionId, "go", "click", "server:collect", "");
+        act(player, sessionId, "server:collect");
+    }
+
+    private static void act(ServerPlayer player, String sessionId, String action) {
+        UiRequests.act(player, UiActionC2SPacket.of(sessionId, action, "go", "onclick", ""));
     }
 
     private static void finish(GameTestHelper helper, Panel panel, ServerPlayer player) {

@@ -68,6 +68,7 @@ public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Ma
     protected void apply(@NotNull Map<ResourceLocation, String> prepared, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
         LOADED_UIS.clear();
         LOADED_UIS.putAll(prepared);
+        com.nishiyu.enderframelib.server.state.PageText.forgetAll();
         // MOD の資源の名前の解決へデータパックの読み口を渡す（組み込みテーマと jar に同梱した UI は McResources が包む。M6a-3・M6f-7E）
         com.nishiyu.enderframelib.resource.McResourceText.datapack(com.nishiyu.enderframelib.resource.McResources.around(
                 EnderFrameDataPackManager::getHtml, !net.neoforged.fml.loading.FMLEnvironment.dist.isClient()));

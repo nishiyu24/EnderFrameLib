@@ -193,7 +193,13 @@ final class StateCommands {
             source.sendFailure(Component.literal("This screen shows the template '" + shown + "'. Change it with /ef screen template first."));
             return 0;
         }
-        UIState state = UIStateManager.getOrCreateBlockEntityState(templateId, be);
+        UIState state;
+        try {
+            state = UIStateManager.getOrCreateBlockEntityState(templateId, be);
+        } catch (IllegalStateException e) { // このブロックの画面は、サーバーの HTML の頁を映している
+            source.sendFailure(Component.literal(e.getMessage()));
+            return 0;
+        }
         for (ServerPlayer player : targets) {
             state.addViewer(player);
         }
@@ -211,18 +217,19 @@ final class StateCommands {
         }
         source.sendSuccess(() -> Component.literal(
                 "§b[UIState Info]§r id=" + state.instanceId()
-                        + " template=" + state.templateId()
+                        + (state.templateId() != null ? " template=" + state.templateId() : " page")
                         + " viewers=" + state.viewers().size()
                         + " data=" + state.snapshot()), false);
         return 1;
     }
 
     static int clearUiState(CommandSourceStack source, String instanceId) {
-        if (UIStateManager.findState(instanceId) == null) {
+        UIState state = UIStateManager.findState(instanceId);
+        if (state == null) {
             source.sendFailure(Component.literal("UIState not found: " + instanceId));
             return 0;
         }
-        UIStateManager.removeState(instanceId);
+        state.close(); // 登録を外すだけでは、見ている人の画面が、値の届かないまま残る
         source.sendSuccess(() -> Component.literal("Cleared UIState: " + instanceId), true);
         return 1;
     }

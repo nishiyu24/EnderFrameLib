@@ -1,13 +1,13 @@
 package com.nishiyu.enderframelib.server.state;
 
-import com.nishiyu.enderframelib.network.ServerPacketSender;
-
-import com.nishiyu.enderframelib.api.WebSessionHandle;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
+import com.nishiyu.enderframelib.network.PageContent;
+import com.nishiyu.enderframelib.network.ServerPacketSender;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import com.nishiyu.enderframelib.network.StateNbtConverter.KeyTable;
 import com.nishiyu.enderframelib.network.StateNbtConverter;
+import com.nishiyu.enderframelib.network.UiPlacement;
 import com.nishiyu.enderframelib.network.WireLimit;
 import com.nishiyu.enderframelib.network.WireSize;
 import com.nishiyu.enderframelib.network.WireTags;
@@ -27,28 +27,33 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
- * {@link UIState} の標準実装。
- *
- * <p>DOM ノードを一切保持せず、純粋なスレッドセーフな Key-Value マップと変更差分（dirtyKeys）のみを管理します。
- * 初回オープン時は {@link OpenUiS2CPacket}、稼働中の flush 時は最小差分の {@link StateDeltaS2CPacket} を配信します。</p>
+ * {@link UIState} の実装。サーバーが持つのは値（鍵と値の表）と、頁の元だけで、文書は持たない: 頁はクライアントのテンプレートの名前か、
+ * HTML の本文（{@link UiPage}）。見せるときに {@link OpenUiS2CPacket} で頁と値の全部を、以後は tick ごとに {@link StateDeltaS2CPacket} で
+ * 変わった値だけを送る。頁を替えたら、古い頁を持つ人にだけ全部を送り直す。
  */
 @ApiStatus.Internal
 public class UIStateImpl implements UIState {
 
-    /** パケット上でインスタンスを指す番号の採番。作り直した状態は別の番号になる。 */
-    private static final AtomicInteger NEXT_WIRE_ID = new AtomicInteger();
+    /** パケットの番号の採番: インスタンスの番号（作り直した状態は別になる）と、「開く」の順の番号。 */
+    private static final AtomicInteger NEXT_NUMBER = new AtomicInteger();
+    /** テンプレートの頁の版（替わらない）。 */
+    private static final int TEMPLATE_VERSION = 1;
+    /** 大きさを決めずに開いたテンプレートの画面（CSS px。窓に合わせて拡大・縮小する）。 */
+    private static final int TEMPLATE_SCREEN_W = 854, TEMPLATE_SCREEN_H = 480;
 
-    private final String templateId;
+    private final @Nullable String templateId;
+    /** HTML の頁（テンプレートの状態なら null）。{@code this} で同期する。 */
+    private final @Nullable UiPage page;
     private final String instanceId;
-    private final int wireId = NEXT_WIRE_ID.incrementAndGet();
+    private final int wireId = NEXT_NUMBER.incrementAndGet();
 
     /**
      * キー辞書。追記だけで、{@link #addViewer} と {@link #flush} が {@code this} で同期して更新する。
@@ -63,7 +68,7 @@ public class UIStateImpl implements UIState {
     private final Set<String> removedKeys = ConcurrentHashMap.newKeySet();
     /** 書けない・大きすぎることを記録済みの鍵。 */
     private final Set<String> reportedKeys = ConcurrentHashMap.newKeySet();
-    private final Set<ServerPlayer> viewers = ConcurrentHashMap.newKeySet();
+    private final UiViewers viewers = new UiViewers();
     private final Map<String, BiConsumer<ServerPlayer, CompoundTag>> actionHandlers = new ConcurrentHashMap<>();
 
     private volatile BiConsumer<ServerPlayer, CustomPacketPayload> packetSender = (player, payload) -> {
@@ -71,6 +76,7 @@ public class UIStateImpl implements UIState {
     };
 
     private final AtomicBoolean closed = new AtomicBoolean(false);
+    private final AtomicBoolean warnedClosed = new AtomicBoolean(false);
 
     /**
      * 持ち主のブロックエンティティ（{@code createBlockEntityState} で作った状態だけ）。破壊・アンロードで
@@ -81,9 +87,20 @@ public class UIStateImpl implements UIState {
 
     private volatile Predicate<ServerPlayer> accessValidator;
 
+    /** テンプレートの状態。 */
     public UIStateImpl(@NotNull String templateId, @NotNull String instanceId) {
-        this.templateId = Objects.requireNonNull(templateId, "templateId cannot be null");
+        this(Objects.requireNonNull(templateId, "templateId cannot be null"), instanceId, null);
+    }
+
+    private UIStateImpl(@Nullable String templateId, String instanceId, @Nullable UiPage page) {
+        this.templateId = templateId;
         this.instanceId = Objects.requireNonNull(instanceId, "instanceId cannot be null");
+        this.page = page;
+    }
+
+    /** HTML の頁の状態（本文はまだ無い）。 */
+    static UIStateImpl ofPage(String instanceId) {
+        return new UIStateImpl(null, instanceId, new UiPage(instanceId));
     }
 
     /**
@@ -94,7 +111,7 @@ public class UIStateImpl implements UIState {
     }
 
     @Override
-    public @NotNull String templateId() {
+    public @Nullable String templateId() {
         return templateId;
     }
 
@@ -148,7 +165,7 @@ public class UIStateImpl implements UIState {
     @Override
     public @NotNull UIState set(@NotNull String key, @Nullable Object value) {
         Objects.requireNonNull(key, "key cannot be null");
-        if (closed.get()) return this;
+        if (refusesUpdate()) return this;
 
         // 配列・一覧・表は、呼び出し側が中身を書き換えて同じ参照を set し直すことがあるので、写しを持つ（EF6-4）
         Object copy;
@@ -317,89 +334,222 @@ public class UIStateImpl implements UIState {
         }
     }
 
+    // ------------------------------------------------------------------ 頁
+
+    /** HTML の頁の状態か（テンプレートの状態でなければ真）。 */
+    public boolean hasPage() {
+        return page != null;
+    }
+
+    @Override
+    public @NotNull UIState loadHtml(@NotNull String html) {
+        Objects.requireNonNull(html, "html cannot be null");
+        return load(() -> html, false);
+    }
+
+    @Override
+    public @NotNull UIState loadFrom(@NotNull Supplier<String> html) {
+        return load(Objects.requireNonNull(html, "html cannot be null"), true);
+    }
+
+    private UIState load(Supplier<String> html, boolean lasting) {
+        UiPage target = requirePage();
+        if (refusesUpdate()) return this;
+        synchronized (this) {
+            target.load(html, lasting);
+        }
+        return this;
+    }
+
+    @Override
+    public @NotNull UIState resize(int width, int height) {
+        UiPage target = requirePage();
+        if (refusesUpdate()) return this;
+        synchronized (this) {
+            target.resize(width, height);
+        }
+        return this;
+    }
+
+    @Override
+    public @NotNull UIState setPinned(boolean pinned) {
+        requirePage().setPinned(pinned);
+        return this;
+    }
+
+    private UiPage requirePage() {
+        if (page == null) {
+            throw new IllegalStateException("UI state '" + instanceId + "' shows the template '" + templateId + "'; its page is the client's");
+        }
+        return page;
+    }
+
+    /** 頁の本文がもう決まっているか。 */
+    public synchronized boolean isLoaded() {
+        return page != null && page.hasSource();
+    }
+
+    /** 頁の幅と高さ（{@code 640x360}。決めていなければ 0）。 */
+    public String describeSize() {
+        return page != null ? page.width() + "x" + page.height() : "template";
+    }
+
+    /** 今の版の頁を送ったことにする番号。 */
+    private int pageVersion() {
+        return page != null ? page.version() : TEMPLATE_VERSION;
+    }
+
+    /** 別の頁を開く前に、前の頁の値と操作を捨てる（見ている人はそのまま）。次に見せるときと次の tick に、全部を送り直す。 */
+    public synchronized void startOver() {
+        values.clear();
+        dirtyKeys.clear();
+        removedKeys.clear();
+        actionHandlers.clear();
+        accessValidator = null;
+        for (UiViewers.Viewer viewer : viewers.all()) viewer.skip(0);
+    }
+
+    // ------------------------------------------------------------------ 見せる
+
     @Override
     public void addViewer(@NotNull ServerPlayer player) {
-        open(player, 0, 0);
+        show(player, UiPlacement.SCREEN);
     }
 
     @Override
     public void addSurfaceViewer(@NotNull ServerPlayer player, int width, int height) {
-        open(player, Math.max(1, width), Math.max(1, height));
+        show(player, UiPlacement.SURFACE, Math.max(1, width), Math.max(1, height));
     }
 
-    @Override
-    public void removeSurfaceViewer(@NotNull ServerPlayer player) {
-        if (player == null) return;
-        boolean wasViewer = isViewer(player);
-        removeViewer(player);
-        if (wasViewer && !closed.get() && !player.hasDisconnected()) {
-            sendPacket(player, StateDeltaS2CPacket.closed(wireId, instanceId));
-        }
+    /** {@link #show(ServerPlayer, UiPlacement, int, int)} を、頁の大きさで。 */
+    public boolean show(@NotNull ServerPlayer player, @NotNull UiPlacement placement) {
+        if (page != null) return show(player, placement, page.width(), page.height());
+        boolean screen = placement == UiPlacement.SCREEN;
+        return show(player, placement, screen ? TEMPLATE_SCREEN_W : 0, screen ? TEMPLATE_SCREEN_H : 0);
     }
 
-    private void open(@NotNull ServerPlayer player, int surfaceWidth, int surfaceHeight) {
+    /**
+     * サーバーが決めて {@code player} に見せる: 閲覧者に足し、頁と今の値を全部送る。ワールドの画面に映っている頁でも、見せた人には離れた
+     * 場所からの閲覧と操作を許す（ログアウトまで）。
+     *
+     * @return 見せられなければ（本人専用・提供元が断った・頁が大きすぎる・閉じた）false
+     */
+    public boolean show(@NotNull ServerPlayer player, @NotNull UiPlacement placement, int width, int height) {
         Objects.requireNonNull(player, "player cannot be null");
-        if (closed.get()) return;
+        if (refusesUpdate()) return false;
+        if (!UiAccess.mayShow(player, instanceId, hasPage())) {
+            EnderFrameLib.LOGGER.debug("UI を見せられません: {} player={}", instanceId, player.getUUID());
+            return false;
+        }
+        viewers.invite(player);
+        return send(player, placement, width, height);
+    }
 
-        // 新規閲覧者には現在の最新スナップショットを OpenUiS2CPacket で即時送信
+    /** クライアントの頼み（{@link UiAccess#mayRequest} で確かめた後）に答えて、頁と値の全部を渡す。招かない。 */
+    public void answer(@NotNull ServerPlayer player) {
+        if (!closed.get()) send(player, UiPlacement.CONTENT, page != null ? page.width() : 0, page != null ? page.height() : 0);
+    }
+
+    /** 操作を送ってきた人（{@link UiAccess#mayAct} で確かめた後）を閲覧者にする。頁と値は次の {@link #flush} で送る。 */
+    public void join(@NotNull ServerPlayer player) {
+        if (!closed.get() && !isViewer(player)) viewers.join(player);
+    }
+
+    private boolean send(ServerPlayer player, UiPlacement placement, int width, int height) {
         OpenUiS2CPacket packet;
         synchronized (this) {
-            boolean firstViewer = viewers.isEmpty();
-            viewers.add(player);
-            CompoundTag snapshot = encode(values.keySet(), WireLimit.TO_CLIENT);
-            for (String key : snapshot.getAllKeys()) {
-                keyTable = keyTable.with(key);
+            PageContent content = PageContent.template(templateId);
+            WireLimit room = WireLimit.TO_CLIENT;
+            if (page != null) {
+                page.markUsed();
+                content = page.content();
+                if (content == null || !page.fits(content, player)) return false;
+                room = new WireLimit(room.bytes() - (int) content.bytes(), room.tags(), room.depth()); // 頁と値を合わせて 1 つのパケット
             }
-            packet = new OpenUiS2CPacket(templateId, instanceId, wireId, keyTable, snapshot, surfaceWidth, surfaceHeight);
+            boolean firstViewer = viewers.isEmpty();
+            CompoundTag snapshot = encode(values.keySet(), room);
+            for (String key : snapshot.getAllKeys()) keyTable = keyTable.with(key);
+            int sync = NEXT_NUMBER.incrementAndGet();
+            viewers.join(player).sent(pageVersion(), sync);
+            packet = new OpenUiS2CPacket(content, instanceId, wireId, keyTable, snapshot, placement, width, height, sync);
             // 他に閲覧者がいなければ、辞書の全体を知っているのはこの閲覧者だけで、差分で名前を添え直す必要はない
             if (firstViewer) announcedKeys = keyTable.size();
         }
         sendPacket(player, packet);
+        return true;
     }
 
     @Override
     public void removeViewer(@NotNull ServerPlayer player) {
+        if (player != null && viewers.remove(player) && page != null) page.markUsed();
+    }
+
+    @Override
+    public void hideFrom(@NotNull ServerPlayer player) {
         if (player == null) return;
-        // リスポーン等で ServerPlayer インスタンスが差し替わっても外せるよう UUID で照合する
-        viewers.removeIf(v -> isSamePlayer(v, player));
+        viewers.revokeInvitation(player);
+        if (!viewers.remove(player)) return;
+        if (!closed.get() && !player.hasDisconnected()) sendPacket(player, StateDeltaS2CPacket.closed(wireId, instanceId));
     }
 
-    /**
-     * 指定プレイヤーがこの UI の閲覧者かどうかを返します（UUID で照合）。
-     * クライアントからのアクション受付可否の判定に使用します。
-     */
+    /** クライアントが見終わったと知らせた（{@code sync} は最後に受け取った番号）。その人だけの UI は、もう誰も見ないので閉じる。 */
+    void leave(ServerPlayer player, int sync) {
+        if (!viewers.leave(player, sync)) return;
+        if (page != null) page.markUsed();
+        if (viewers.hasOwner()) close();
+    }
+
+    /** {@code player} だけの UI にする（ほかの人は要求も操作もできない。見終わるかログアウトで閉じる）。 */
+    public void setPersonal(@NotNull ServerPlayer player) {
+        viewers.setOwner(player);
+    }
+
+    boolean isPersonal() {
+        return viewers.hasOwner();
+    }
+
+    boolean belongsTo(ServerPlayer player) {
+        return viewers.belongsTo(player);
+    }
+
+    boolean isInvited(ServerPlayer player) {
+        return viewers.isInvited(player);
+    }
+
+    void revokeInvitation(ServerPlayer player) {
+        viewers.revokeInvitation(player);
+    }
+
+    /** {@code player} がこの UI の閲覧者か（UUID で照合）。 */
     public boolean isViewer(@Nullable ServerPlayer player) {
-        if (player == null) return false;
-        for (ServerPlayer v : viewers) {
-            if (isSamePlayer(v, player)) return true;
-        }
-        return false;
-    }
-
-    private static boolean isSamePlayer(ServerPlayer a, ServerPlayer b) {
-        if (a == b) return true;
-        UUID ua = a.getUUID();
-        return ua != null && ua.equals(b.getUUID());
+        return player != null && viewers.contains(player);
     }
 
     @Override
     public @NotNull Set<ServerPlayer> viewers() {
-        return Collections.unmodifiableSet(viewers);
+        return Collections.unmodifiableSet(viewers.players());
     }
+
+    // ------------------------------------------------------------------ 変わった分を送る
 
     @Override
     public boolean hasChanges() {
-        return !dirtyKeys.isEmpty();
+        if (!dirtyKeys.isEmpty()) return true;
+        int version = pageVersion();
+        for (UiViewers.Viewer viewer : viewers.all()) if (!viewer.has(version)) return true;
+        return false;
     }
 
     @Override
     public synchronized void flush() {
-        if (closed.get() || dirtyKeys.isEmpty()) {
+        if (closed.get() || !hasChanges()) {
             return;
         }
 
         // 保存が要ることは tick に 1 度だけ伝える（set のたびに setChanged しない）。誰も見ていなくても値は変わっている（EF1-8）
-        markOwnerChanged();
+        if (!dirtyKeys.isEmpty()) markOwnerChanged();
+        if (page != null) page.markUsed(); // MOD が更新し続けている頁は、見る人がいなくても使われている
+        viewers.dropDisconnected();
 
         if (viewers.isEmpty()) {
             // 閲覧者がいなくても dirty はリセットしてメモリ肥大化を防止
@@ -410,29 +560,37 @@ public class UIStateImpl implements UIState {
             return;
         }
 
+        StateDeltaS2CPacket delta = dirtyKeys.isEmpty() ? null : takeDelta();
+        int version = pageVersion();
+        for (UiViewers.Viewer viewer : viewers.all()) {
+            if (!viewer.has(version)) {
+                if (send(viewer.player(), UiPlacement.CONTENT, page != null ? page.width() : 0, page != null ? page.height() : 0)) continue;
+                viewer.skip(pageVersion()); // 大きすぎて送れない。前の頁のまま、値だけを送り続ける
+            }
+            if (delta != null) sendPacket(viewer.player(), delta);
+        }
+    }
+
+    /** 溜まった変更を差分のパケットにし、送ったことにする。 */
+    private StateDeltaS2CPacket takeDelta() {
         for (String key : dirtyKeys) keyTable = keyTable.with(key);
         CompoundTag deltas = encode(dirtyKeys, WireLimit.TO_CLIENT);
         List<String> removed = List.copyOf(removedKeys);
-
         dirtyKeys.clear();
         removedKeys.clear();
-
         StateDeltaS2CPacket packet = new StateDeltaS2CPacket(wireId, instanceId, keyTable, announcedKeys, deltas, removed, false);
         announcedKeys = keyTable.size();
-
-        // 切断済みプレイヤーを自動パージ
-        viewers.removeIf(ServerPlayer::hasDisconnected);
-
-        for (ServerPlayer viewer : viewers) {
-            sendPacket(viewer, packet);
-        }
+        return packet;
     }
 
     @Override
     public @NotNull UIState onAction(@NotNull String actionName, @NotNull BiConsumer<ServerPlayer, CompoundTag> handler) {
         Objects.requireNonNull(actionName, "actionName cannot be null");
         Objects.requireNonNull(handler, "handler cannot be null");
-        actionHandlers.put(actionName, handler);
+        if (!UiIds.isValidAction(actionName)) {
+            throw new IllegalArgumentException("invalid action name '" + actionName + "': use letters, digits and _ . - / (what follows ':' in the page is the value)");
+        }
+        if (!closed.get()) actionHandlers.put(actionName, handler);
         return this;
     }
 
@@ -448,6 +606,21 @@ public class UIStateImpl implements UIState {
         }
     }
 
+    /** {@code actionName} の handler が登録されているか。 */
+    public boolean handles(String actionName) {
+        return actionHandlers.containsKey(actionName);
+    }
+
+    /** 送った頁に書いてある動作か、handler のある動作か（I-3）。違えば 1 度だけ警告する。テンプレートはサーバーに無いので確かめられない。 */
+    public boolean declares(String actionName) {
+        if (page == null || handles(actionName)) return true;
+        synchronized (this) {
+            if (page.declares(actionName)) return true;
+            page.refuse(actionName);
+            return false;
+        }
+    }
+
     private void sendPacket(ServerPlayer player, CustomPacketPayload packet) {
         try {
             packetSender.accept(player, packet);
@@ -456,21 +629,61 @@ public class UIStateImpl implements UIState {
         }
     }
 
+    // ------------------------------------------------------------------ 寿命
+
+    /** HTML の頁だけが、使われないと片付く。 */
+    boolean isIdle(long now, long timeoutMillis) {
+        return page != null && viewers.isEmpty() && !page.isPinned() && now - page.lastUsedMillis() > timeoutMillis;
+    }
+
+    /** 上限を超えたときに片付けてよいか。 */
+    boolean isEvictable() {
+        return page != null && viewers.isEmpty() && !page.isPinned() && !isPersonal();
+    }
+
+    long lastUsedMillis() {
+        return page != null ? page.lastUsedMillis() : Long.MAX_VALUE;
+    }
+
+    /** 見る人がいない間、頁の本文を手放す（値は残す）。読み直せなければ false。 */
+    synchronized boolean sleep() {
+        return page != null && page.sleep();
+    }
+
+    @Override
+    public boolean isClosed() {
+        return closed.get();
+    }
+
+    /** 閉じた後の更新か。頁を持つ状態は放置で閉じることがあるので、届かないことを 1 度だけ記録する。 */
+    private boolean refusesUpdate() {
+        if (!closed.get()) return false;
+        if (page != null && warnedClosed.compareAndSet(false, true)) {
+            EnderFrameLib.LOGGER.warn("[EnderFrameLib] UI '{}' was already closed; updates through this state reach nobody. Get it again with stateOf, "
+                    + "load it with loadFrom, or call setPinned(true) to keep it (logged once)", instanceId);
+        }
+        return true;
+    }
+
     @Override
     public void close() {
-        if (closed.compareAndSet(false, true)) {
-            // 画面を開いたままの閲覧者に破棄を知らせて閉じさせる（知らせないと古い値の画面が残り、操作も届かない）
-            StateDeltaS2CPacket closedPacket = StateDeltaS2CPacket.closed(wireId, instanceId);
-            for (ServerPlayer viewer : viewers) {
-                if (!viewer.hasDisconnected()) sendPacket(viewer, closedPacket);
-            }
-            viewers.clear();
-            values.clear();
-            dirtyKeys.clear();
-            removedKeys.clear();
-            actionHandlers.clear();
-            owner = null;
-            UIStateManager.unregister(this);
+        close(true);
+    }
+
+    /** {@code tell} が偽なら誰にも知らせない（サーバーの停止: 畳まれた接続へ送ると、例外が停止の処理から抜ける）。 */
+    void close(boolean tell) {
+        if (!closed.compareAndSet(false, true)) return;
+        // 画面を開いたままの閲覧者に破棄を知らせて閉じさせる（知らせないと古い値の画面が残り、操作も届かない）
+        StateDeltaS2CPacket closedPacket = StateDeltaS2CPacket.closed(wireId, instanceId);
+        for (ServerPlayer viewer : viewers.players()) {
+            if (tell && !viewer.hasDisconnected()) sendPacket(viewer, closedPacket);
         }
+        viewers.clear();
+        values.clear();
+        dirtyKeys.clear();
+        removedKeys.clear();
+        actionHandlers.clear();
+        owner = null;
+        UIStateManager.unregister(this);
     }
 }

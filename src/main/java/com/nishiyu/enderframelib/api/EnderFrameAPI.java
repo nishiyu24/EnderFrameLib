@@ -18,13 +18,12 @@ import java.util.Map;
  * downstream code that compiles against {@code api} keeps compiling when those
  * change.</p>
  *
- * <p>Sessions opened through {@link #open} and {@link #hud} without a session id are
- * <em>owned</em> by the player they were opened for: no other player can request
- * a sync of them or dispatch actions into them. Sessions created with
- * {@link #getOrCreateSession} have no owner. While a world screen shows such a session, only
- * players near that screen, and players the server opened or showed the session to, can view it
- * and dispatch actions into it. On top of that, every {@link WebSessionProvider} that
- * matches the session id must allow the player.</p>
+ * <p>Every UI is a {@link UIState} with an id. One opened through {@link #open} or {@link #hud} without an id
+ * <em>belongs</em> to the player it was opened for: no other player can see it or send actions to it, and it is closed
+ * when the player closes it. A UI with an id is shared. A template can only be seen and used by the players the server
+ * showed it to. An HTML page with an id can also be requested by a client that knows the id; while a world screen shows
+ * it, only by players near that screen. On top of that, every {@link UiProvider} that matches the id must allow the
+ * player.</p>
  */
 @ApiStatus.AvailableSince("1.0")
 public interface EnderFrameAPI {
@@ -54,44 +53,54 @@ public interface EnderFrameAPI {
         Holder.INSTANCE = implementation;
     }
 
-    // ---------------------------------------------------------------- sessions
-
-    /** Returns the session with this id, creating an unowned one at the given size when it does not exist. */
-    WebSessionHandle getOrCreateSession(String sessionId, int width, int height);
-
-    /** Returns the session with this id, or {@code null} when it does not exist. */
-    @Nullable
-    WebSessionHandle findSession(String sessionId);
-
-    /** Closes a session: its viewers lose the page, and handles to it stop working ({@link WebSessionHandle#isClosed}). */
-    void closeSession(String sessionId);
-
     // --------------------------------------------------------------------- ui
 
     /**
-     * Opens a UI for one player. {@link Ui} says what to show: a client template driven by a
-     * {@link UIState} ({@link Ui#template}), a datapack UI ({@link Ui#datapack}) or an HTML
-     * string ({@link Ui#html}).
+     * Opens a UI as a screen for one player. {@link Ui} says what to show: a client template
+     * ({@link Ui#template}), a datapack UI ({@link Ui#datapack}) or an HTML string ({@link Ui#html}).
      *
-     * <p>HTML and datapack UIs create a session if needed. When no session id is given the session
-     * is owned by {@code player}: no other player can request a sync of it or dispatch actions into it.
-     * Nothing opens when the session belongs to another player or a {@link WebSessionProvider} refuses this one.</p>
+     * <p>An HTML or datapack UI without a session id belongs to {@code player}. Opening another one the same way replaces
+     * it, with its values and action handlers.</p>
+     *
+     * @return the state that feeds the UI (set values and handlers on it), or {@code null} when nothing was shown: the UI
+     *         belongs to another player, a {@link UiProvider} refused this one, or the page is too large to send
+     * @throws IllegalStateException if the id already belongs to a UI with another kind of page
      */
-    void open(@NotNull ServerPlayer player, @NotNull Ui ui);
+    @Nullable
+    UIState open(@NotNull ServerPlayer player, @NotNull Ui ui);
 
     /**
-     * Shows a persistent HUD overlay to one player from an HTML UI. Overlays with different session ids are drawn on
-     * top of each other in the order they were first shown, so give yours a session id of its own (one per player if the
-     * content differs). Showing the same id again replaces its page. Without a session id the player's unnamed overlay is
-     * replaced; it is owned by {@code player}.
+     * Shows a persistent HUD overlay to one player. Overlays with different ids are drawn on top of each other in the
+     * order they were first shown, so give yours an id of its own (one per player if the content differs). Showing the
+     * same id again replaces its page. Without an id the player's unnamed overlay is replaced; it belongs to
+     * {@code player}.
+     *
+     * @return the state that feeds the overlay, or {@code null} when nothing was shown (see {@link #open})
      */
-    void hud(@NotNull ServerPlayer player, @NotNull Ui.Html ui);
+    @Nullable
+    UIState hud(@NotNull ServerPlayer player, @NotNull Ui ui);
 
-    /** Removes the unnamed overlay, the one {@link #hud} showed without a session id. */
+    /** Removes the unnamed overlay, the one {@link #hud} showed without an id. */
     void clearHud(@NotNull ServerPlayer player);
 
-    /** Removes the overlay {@link #hud} showed with this session id. Overlays of other mods stay. */
-    void clearHud(@NotNull ServerPlayer player, @NotNull String sessionId);
+    /** Removes the overlay {@link #hud} showed with this id. Overlays of other mods stay. */
+    void clearHud(@NotNull ServerPlayer player, @NotNull String id);
+
+    // ------------------------------------------------------------------ states
+
+    /**
+     * Returns the state of a UI without showing it, creating it when missing. An HTML or datapack UI needs a session id
+     * ({@code Ui.html(html).session("mymod:board")}); if it exists, its page is replaced by the given one.
+     *
+     * @throws IllegalArgumentException if the UI has no id
+     * @throws IllegalStateException    if the id already belongs to a UI with another kind of page
+     */
+    @NotNull
+    UIState stateOf(@NotNull Ui ui);
+
+    /** Returns the state with this id, or {@code null} when there is none. Close a UI with {@code findState(id).close()}. */
+    @Nullable
+    UIState findState(@NotNull String id);
 
     /**
      * Returns the {@link UIState} of a block entity, creating it on first use.
@@ -105,8 +114,8 @@ public interface EnderFrameAPI {
      * @param be         the block entity that owns the UI
      * @param templateId the client-side template, e.g. {@code "mymod:crusher"} for
      *                   {@code assets/mymod/enderframe_ui/crusher.html}
-     * @throws IllegalStateException if the block is a screen showing another template; give the other UI its
-     *                               own instance id instead
+     * @throws IllegalStateException if the block is a screen showing another template or an HTML page; give the other
+     *                               UI its own instance id instead
      */
     @NotNull
     UIState stateOf(@NotNull BlockEntity be, @NotNull String templateId);
@@ -134,15 +143,15 @@ public interface EnderFrameAPI {
 
     /**
      * Discards the screen of a block entity that is going away. For a template screen, viewers are told to drop
-     * their session and the values are forgotten; the next {@code stateOf} starts empty. A server-held session
-     * ({@link WebScreenBlockEntity#getSessionId()}) is no longer tied to this block; close it with {@link #closeSession}.
+     * their session and the values are forgotten; the next {@code stateOf} starts empty. A page with an id of its own
+     * ({@link WebScreenBlockEntity#getSessionId()}) is no longer tied to this block; close it with {@link UIState#close}.
      */
     void discardSurface(@NotNull BlockEntity be);
 
     /**
      * Tells the library that the shape or the session id of a {@link WebScreenBlockEntity} changed. A template
      * screen (one whose {@link WebScreenBlockEntity#getTemplateId()} is not {@code null}) is shown again to every
-     * player tracking its chunk; for a server-held session, the library learns which screen shows it, which decides
+     * player tracking its chunk; for a page the server supplies, the library learns which screen shows it, which decides
      * who may view and use it and which block entity receives its actions. Screens are also read each time their
      * chunk is sent to a player, so you only need this for later changes ({@code EnderScreenBlockEntity} calls it
      * itself). Does nothing for other block entities.
@@ -181,28 +190,26 @@ public interface EnderFrameAPI {
     // --------------------------------------------------------------- providers
 
     /**
-     * Registers a host that owns sessions (a block entity, a script runtime, …). The registration lasts for the
-     * whole game ({@link RegistrationScope#GAME}), across worlds; the provider must not hold on to objects of one
-     * server.
+     * Registers a {@link UiProvider}. The registration lasts for the whole game ({@link RegistrationScope#GAME}), across
+     * worlds; the provider must not hold on to objects of one server.
      */
-    default void registerProvider(WebSessionProvider provider) {
+    default void registerProvider(UiProvider provider) {
         registerProvider(provider, RegistrationScope.GAME);
     }
 
-    /** Registers a session host for the given scope. */
-    void registerProvider(WebSessionProvider provider, RegistrationScope scope);
+    /** Registers a provider for the given scope. */
+    void registerProvider(UiProvider provider, RegistrationScope scope);
 
-    /** Unregisters a host registered with {@link #registerProvider(WebSessionProvider)}. */
-    void unregisterProvider(WebSessionProvider provider);
+    /** Unregisters a provider. */
+    void unregisterProvider(UiProvider provider);
 
     /** Registers a prefix-keyed provider. Internal bridge implementation. */
     @ApiStatus.Internal
-    default void registerPrefixProvider(String prefix, WebSessionProvider provider) {}
+    default void registerPrefixProvider(String prefix, UiProvider provider) {}
 
     /** Unregisters a prefix-keyed provider. Internal bridge implementation. */
     @ApiStatus.Internal
     default void unregisterPrefixProvider(String prefix) {}
-
 
     /** Decides whether a player may subscribe to a pub/sub channel. */
     @FunctionalInterface

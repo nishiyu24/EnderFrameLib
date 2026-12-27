@@ -14,7 +14,6 @@ import io.github.bulixengine.web.WheelEvent;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Supplier;
 
 /**
  * MOD の文書の動作名と転送（M6f-7D。以前はエンジンの内部の {@code HostedInput} と {@code InlineActionSink} の転送が担った）。文書の公開の
@@ -23,7 +22,7 @@ import java.util.function.Supplier;
  * <ul>
  *   <li><b>インラインの動作名</b>: {@code on<type>="動作名"} の属性（スクリプトではない。MOD の HTML の決まり）を持つ要素で起きたイベント。
  *       的から根へ（泡立ち）の順に、属性を持つ要素ごとに 1 回。</li>
- *   <li><b>転送の宣言</b>: {@link ForwardDeclarations}（{@code data-forward} とサーバー所有の値の部品の暗黙の宣言）。</li>
+ *   <li><b>転送の宣言</b>: {@link ForwardDeclarations}（{@code data-forward}）。</li>
  *   <li><b>押した音</b>: 押した要素（{@code data-sound} を持つか、押すと動く最も近い要素）。</li>
  * </ul>
  *
@@ -63,19 +62,14 @@ public final class DocumentActions {
             "focus", "blur", "load", "error", "scroll", "mouseenter", "mouseleave", "pointerenter", "pointerleave");
 
     private final Sink sink;
-    private final Supplier<Ownership> documentOwnership;
 
-    private DocumentActions(Sink sink, Supplier<Ownership> documentOwnership) {
+    private DocumentActions(Sink sink) {
         this.sink = sink;
-        this.documentOwnership = documentOwnership;
     }
 
-    /**
-     * 文書 {@code doc} にリスナーを付ける。{@code documentOwnership} は属性で所有者を宣言していない部分木の所有者（セッションの既定。
-     * イベントのたびに読む）。
-     */
-    public static void attach(Document doc, Sink sink, Supplier<Ownership> documentOwnership) {
-        DocumentActions actions = new DocumentActions(sink, documentOwnership);
+    /** 文書 {@code doc} にリスナーを付ける。 */
+    public static void attach(Document doc, Sink sink) {
+        DocumentActions actions = new DocumentActions(sink);
         for (String type : BUBBLING) doc.addEventListener(type, actions::bubbled, false);
         for (String type : NON_BUBBLING) doc.addEventListener(type, actions::atTarget, true);
         doc.addEventListener("mousedown", actions::pressed, true);
@@ -106,9 +100,9 @@ public final class DocumentActions {
         if (action != null && !action.isEmpty()) {
             sink.inlineAction(el, eventName, action, defaultPayload(el, e), e instanceof MouseEvent m ? m.getButton() : 0);
         }
-        if (el.getAttribute(ForwardDeclarations.ATTRIBUTE) == null && !ForwardDeclarations.isValueControl(el)) return;
-        for (ForwardDeclarations d : ForwardDeclarations.declaredOn(el, type, Ownership.of(el, documentOwnership.get()))) {
-            sink.forward(el, eventName, d.action(), payload(el, e, d.payload()));
+        for (ForwardDeclarations d : ForwardDeclarations.declaredOn(el, type)) {
+            boolean written = d.payload() == ForwardDeclarations.Payload.DEFAULT && d.hasArgument(); // 送る値を選んでいなければ、書いた引数を送る
+            sink.forward(el, eventName, d.action(), written ? "" : payload(el, e, d.payload()));
         }
     }
 

@@ -16,13 +16,6 @@ import java.util.Map;
 public record PubSubUpdateS2CPacket(String channel, boolean isFull, Map<String, Object> diffData) implements CustomPacketPayload {
     public static final Type<PubSubUpdateS2CPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("enderframelib", "pubsub_update"));
 
-    @FunctionalInterface
-    public interface IClientPubSubHandler {
-        void onUpdate(String channel, boolean isFull, Map<String, Object> diffData);
-    }
-
-    public static IClientPubSubHandler clientHandler = null;
-
     public static final StreamCodec<FriendlyByteBuf, PubSubUpdateS2CPacket> STREAM_CODEC = StreamCodec.of(
             (buf, packet) -> packet.write(buf),
             PubSubUpdateS2CPacket::new
@@ -50,11 +43,7 @@ public record PubSubUpdateS2CPacket(String channel, boolean isFull, Map<String, 
     public @NotNull Type<? extends CustomPacketPayload> type() { return TYPE; }
 
     public void handle(IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (clientHandler != null) {
-                clientHandler.onUpdate(channel(), isFull(), diffData());
-            }
-        });
+        EnderFrameNetwork.onClient(context, client -> client.pubSub(channel(), isFull(), diffData()));
     }
 
     /** 送信側も受信側と同じ上限を守る。守らないと自分が送った物を相手が復号できない。 */

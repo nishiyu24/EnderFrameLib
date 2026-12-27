@@ -4,13 +4,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.client.ServerTrees;
-import com.nishiyu.enderframelib.server.WebSession;
-import com.nishiyu.enderframelib.server.WebSessionManager;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -35,44 +39,37 @@ class PacketWireTest {
         }
     }
 
-    private static CompoundTag page(String html) {
-        WebSession session = new WebSession("wire", s -> {});
-        session.loadHtml(html);
-        return WebSessionManager.packDom(session);
+    private static OpenUiS2CPacket open(PageContent page, StateNbtConverter.KeyTable keys, CompoundTag values) {
+        return new OpenUiS2CPacket(page, "wire:1", 9001, keys, values, UiPlacement.HUD, 320, 200, 7);
     }
 
-    private static void survives(CompoundTag tree) {
-        WebSyncS2CPacket back = roundTrip(WebSyncS2CPacket.STREAM_CODEC, new WebSyncS2CPacket("wire", "dom_sync", tree));
-        assertEquals("dom_sync", back.action());
-        assertEquals(tree, back.data());
+    private static void survives(PageContent page) {
+        OpenUiS2CPacket packet = open(page, StateNbtConverter.KeyTable.EMPTY, new CompoundTag());
+        assertEquals(packet, roundTrip(OpenUiS2CPacket.STREAM_CODEC, packet));
+        StateNbtConverter.clearReceivedKeyTables();
     }
 
     @Test
-    @DisplayName("70 KB の CSS を持つ頁が往復する")
-    void aLargeStylesheetSurvives() {
-        CompoundTag tag = page("<p>x</p>");
+    @DisplayName("70 KB の CSS・5,000 要素・深い入れ子を持つ頁が往復する")
+    void largePagesSurvive() {
         String css = ".あ{color:red}".repeat(5000); // UTF-8 で 70 KB を超える
-        tag.putString("CssString", css);
-        survives(tag);
-        survives(page("<style>" + css + "</style><p>x</p>"));
-    }
-
-    @Test
-    @DisplayName("5,000 要素の頁が往復し、文書に戻せる")
-    void aPageWithThousandsOfElementsSurvives() {
+        survives(PageContent.html("<p>x</p>", css));
+        survives(PageContent.html("<style>" + css + "</style><p>x</p>", ""));
         StringBuilder html = new StringBuilder("<ul>");
         for (int i = 0; i < 5000; i++) html.append("<li id=r").append(i).append(" class='row odd'>row ").append(i).append("</li>");
-        CompoundTag tag = page(html + "</ul>");
-        survives(tag);
-        CompoundTag back = roundTrip(WebSyncS2CPacket.STREAM_CODEC, new WebSyncS2CPacket("wire", "dom_sync", tag)).data();
-        var target = ServerTrees.parse("");
-        assertEquals(1, HtmlNodeSerializer.deserializeChildren(back.getCompound("DomTree"), target).size());
+        survives(PageContent.html(html + "</ul>", ""));
+        survives(PageContent.html("<div>".repeat(5000) + "deep", ""));
+        survives(PageContent.template("mymod:crusher"));
     }
 
     @Test
-    @DisplayName("深い入れ子の頁が往復する")
-    void aDeepPageSurvives() {
-        survives(page("<div>".repeat(400) + "deep"));
+    @DisplayName("頁の本文は、書いたバイト数で上限を確かめられる")
+    void theMeasuredPageIsTheWrittenPage() {
+        PageContent page = PageContent.html("<p>日本語</p>", ".あ::before{content:'😀'}");
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        page.write(buf);
+        assertTrue(buf.readableBytes() >= page.bytes() && buf.readableBytes() <= page.bytes() + 16, buf.readableBytes() + " / " + page.bytes());
+        buf.release();
     }
 
     @Test
@@ -83,7 +80,7 @@ class PacketWireTest {
         StateNbtConverter.putValue(values, "rows", java.util.stream.IntStream.range(0, 5000)
                 .mapToObj(i -> Map.of("id", i, "name", "row " + i, "count", i * 2)).toList());
         StateNbtConverter.KeyTable keys = StateNbtConverter.KeyTable.of(List.of("text", "rows"));
-        OpenUiS2CPacket open = roundTrip(OpenUiS2CPacket.STREAM_CODEC, new OpenUiS2CPacket("mymod:t", "wire:1", 9001, keys, values));
+        OpenUiS2CPacket open = roundTrip(OpenUiS2CPacket.STREAM_CODEC, open(PageContent.template("mymod:t"), keys, values));
         assertEquals(values, open.initialState());
         StateDeltaS2CPacket delta = roundTrip(StateDeltaS2CPacket.STREAM_CODEC,
                 new StateDeltaS2CPacket(9001, "wire:1", keys, keys.size(), values, java.util.List.of(), false));
@@ -94,7 +91,8 @@ class PacketWireTest {
     @Test
     @DisplayName("先に測った大きさは、実際に書いたバイト数と同じ")
     void theMeasuredSizeIsTheWrittenSize() {
-        CompoundTag tag = page("<style>.あ::before{content:'😀'}</style><p title='日本語'>x</p>".repeat(20));
+        CompoundTag tag = new CompoundTag();
+        tag.putString("text", "<style>.あ::before{content:'😀'}</style>".repeat(20));
         tag.putIntArray("ints", new int[] {1, 2, 3});
         tag.putLongArray("longs", new long[] {1, 2});
         tag.putByteArray("bytes", new byte[] {1});
@@ -142,12 +140,15 @@ class PacketWireTest {
     @Test
     @DisplayName("ほかのパケットも往復する")
     void everyOtherPacketSurvives() {
-        CompoundTag payload = new CompoundTag();
-        payload.putString("Value", "日本語");
-        assertEquals(new WebActionC2SPacket("s", "ui_event", payload),
-                roundTrip(WebActionC2SPacket.STREAM_CODEC, new WebActionC2SPacket("s", "ui_event", payload)));
-        assertEquals(new UiActionC2SPacket("block:1,2,3", "go", payload),
-                roundTrip(UiActionC2SPacket.STREAM_CODEC, new UiActionC2SPacket("block:1,2,3", "go", payload)));
+        UiActionC2SPacket action = new UiActionC2SPacket("block:1,2,3", "go", "button", "onclick", "日本語");
+        assertEquals(action, roundTrip(UiActionC2SPacket.STREAM_CODEC, action));
+        assertEquals(new RequestUiC2SPacket("s"), roundTrip(RequestUiC2SPacket.STREAM_CODEC, new RequestUiC2SPacket("s")));
+        assertEquals(new StopViewingC2SPacket("s", 9), roundTrip(StopViewingC2SPacket.STREAM_CODEC, new StopViewingC2SPacket("s", 9)));
+        assertEquals(new ClearHudS2CPacket(""), roundTrip(ClearHudS2CPacket.STREAM_CODEC, new ClearHudS2CPacket("")));
+        assertEquals(new RemoveHologramS2CPacket("h"), roundTrip(RemoveHologramS2CPacket.STREAM_CODEC, new RemoveHologramS2CPacket("h")));
+        HologramS2CPacket hologram = new HologramS2CPacket("h", "s", 1.5, -2, 3, 2f, 1f, 90f, true, 32, false);
+        assertEquals(hologram, roundTrip(HologramS2CPacket.STREAM_CODEC, hologram));
+        assertEquals(new OpenDesktopS2CPacket("notes"), roundTrip(OpenDesktopS2CPacket.STREAM_CODEC, new OpenDesktopS2CPacket("notes")));
         SubscribeC2SPacket ar = new SubscribeC2SPacket("", false, true, false, 8.0, "all", List.of("Health"), List.of());
         assertEquals(ar.toString(), roundTrip(SubscribeC2SPacket.STREAM_CODEC, ar).toString());
         Map<String, Object> data = Map.of("a", 1, "b", 2.5, "c", List.of("x", true), "d", Map.of("e", 5L));
@@ -158,5 +159,27 @@ class PacketWireTest {
         removed.put("target", null); // 無くなった鍵。「届かなかった」と区別する
         PubSubUpdateS2CPacket gone = roundTrip(PubSubUpdateS2CPacket.STREAM_CODEC, new PubSubUpdateS2CPacket("ar_sync", false, removed));
         assertTrue(gone.diffData().containsKey("target"));
+    }
+
+    /**
+     * 中身の形の無い表（{@code CompoundTag}）を丸ごと運ぶパケットを増やさない（EF8-3）。運んでよいのは、鍵も値も利用者の MOD が決める
+     * {@code UIState} の値だけ。以前は動作の名前と表の組で何でも送り、鍵の綴りを両側で合わせるだけだった。
+     */
+    @Test
+    @DisplayName("パケットは型の付いた欄を持つ。表を運ぶのは状態の値だけで、全てのパケットをこの試験が往復させる")
+    void packetsHaveTypedFields() throws IOException {
+        List<String> carryingTags = new ArrayList<>(), untested = new ArrayList<>();
+        String thisTest = Files.readString(Path.of("src/test/java/com/nishiyu/enderframelib/network/PacketWireTest.java"));
+        try (Stream<Path> files = Files.list(Path.of("src/main/java/com/nishiyu/enderframelib/network"))) {
+            for (Path file : files.filter(f -> f.toString().endsWith("Packet.java")).sorted().toList()) {
+                String name = file.getFileName().toString().replace(".java", "");
+                Matcher fields = Pattern.compile("record \\w+\\((.*?)\\) implements", Pattern.DOTALL).matcher(Files.readString(file));
+                assertTrue(fields.find(), name + " は record にする");
+                if (fields.group(1).contains("CompoundTag")) carryingTags.add(name);
+                if (!thisTest.contains(name + ".STREAM_CODEC")) untested.add(name);
+            }
+        }
+        assertEquals(List.of("OpenUiS2CPacket", "StateDeltaS2CPacket"), carryingTags);
+        assertEquals(List.of(), untested, "往復を確かめていないパケット");
     }
 }

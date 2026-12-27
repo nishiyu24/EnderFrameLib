@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.api;
 
+import com.nishiyu.enderframelib.api.state.UIState;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.ApiStatus;
@@ -19,7 +20,7 @@ public class EnderFrameScriptingBridge {
 
     private EnderFrameScriptingBridge() {}
 
-    /** Opens a screen for one player from an HTML string. The session is owned by that player. */
+    /** Opens a screen for one player from an HTML string. Without an id it belongs to that player. */
     public static void openHtmlScreen(ServerPlayer player, String sessionId, String html, int width, int height) {
         EnderFrameAPI.get().open(player, Ui.html(html).size(width, height).session(sessionId));
     }
@@ -45,41 +46,33 @@ public class EnderFrameScriptingBridge {
     }
 
     /**
-     * Registers a listener for {@code onclick="server:…"} events of every session
-     * whose id starts with {@code sessionIdPrefix}.
-     *
-     * <p>The provider installed here only resolves sessions that already exist:
-     * a client request for an unknown id no longer creates one.</p>
+     * Returns the state of a UI by its id, or {@code null}. A script sets values on it ({@code state.set("gold", 5)}),
+     * replaces its page ({@code state.loadHtml(html)}) or closes it.
+     */
+    public static UIState getState(String sessionId) {
+        return sessionId != null ? EnderFrameAPI.get().findState(sessionId) : null;
+    }
+
+    /**
+     * Registers a listener for the {@code onclick="server:…"} actions of every UI whose id starts with
+     * {@code sessionIdPrefix}. It receives {@code SessionId}, {@code ElementId}, {@code EventName}, {@code ActionName}
+     * (the name only: {@code "buy"} for {@code server:buy:sword}) and {@code Value} ({@code "sword"}).
      */
     public static void onGlobalServerAction(String sessionIdPrefix, BiConsumer<ServerPlayer, CompoundTag> handler) {
         if (sessionIdPrefix == null || handler == null) return;
-        EnderFrameAPI api = EnderFrameAPI.get();
-
-        WebSessionProvider provider = new WebSessionProvider() {
+        EnderFrameAPI.get().registerPrefixProvider(sessionIdPrefix, new UiProvider() {
             @Override
-            public boolean matchesSession(String sessionId) {
-                return sessionId != null && sessionId.startsWith(sessionIdPrefix);
+            public boolean matches(String id) {
+                return id != null && id.startsWith(sessionIdPrefix);
             }
 
             @Override
-            public WebSessionHandle getSessionForClient(String sessionId) {
-                // クライアントの要求でセッションを作らない。スクリプトが先に作ったものだけを返す
-                return EnderFrameAPI.get().findSession(sessionId);
-            }
-
-            @Override
-            public void onClientEvent(ServerPlayer player, String sessionId, String elementId, String eventName, String actionName, String payload) {
-                CompoundTag tag = new CompoundTag();
-                tag.putString("SessionId", sessionId != null ? sessionId : "");
-                tag.putString("ElementId", elementId != null ? elementId : "");
-                tag.putString("EventName", eventName != null ? eventName : "");
-                tag.putString("ActionName", actionName != null ? actionName : "");
-                tag.putString("Value", payload != null ? payload : "");
+            public void onAction(ServerPlayer player, String id, String action, String value, CompoundTag payload) {
+                CompoundTag tag = payload.copy();
+                tag.putString("ActionName", action);
                 handler.accept(player, tag);
             }
-        };
-
-        api.registerPrefixProvider(sessionIdPrefix, provider);
+        });
     }
 
     /** Unregisters a listener installed with {@link #onGlobalServerAction}. */
@@ -87,12 +80,6 @@ public class EnderFrameScriptingBridge {
         if (sessionIdPrefix != null && EnderFrameAPI.isAvailable()) {
             EnderFrameAPI.get().unregisterPrefixProvider(sessionIdPrefix);
         }
-    }
-
-    /** Drops every script-registered provider. Called when the server stops. */
-    @ApiStatus.Internal
-    public static void clearAll() {
-        // State is managed centrally by WebSessionManager.
     }
 
     // ==========================================

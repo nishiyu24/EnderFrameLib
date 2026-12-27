@@ -1,11 +1,12 @@
 package com.nishiyu.enderframelib.server.display;
 
-import com.nishiyu.enderframelib.api.WebSessionHandle;
-import com.nishiyu.enderframelib.api.WebSessionProvider;
-import com.nishiyu.enderframelib.server.EnderFrameCommands;
+import com.nishiyu.enderframelib.api.UiProvider;
+import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.server.EnderFrameDataPackManager;
-import com.nishiyu.enderframelib.server.WebSession;
-import com.nishiyu.enderframelib.server.WebSessionManager;
+import com.nishiyu.enderframelib.server.UiOpener;
+import com.nishiyu.enderframelib.server.state.UIStateImpl;
+import com.nishiyu.enderframelib.server.state.UIStateManager;
+import com.nishiyu.enderframelib.server.state.UiIds;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
@@ -14,11 +15,11 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * 制御棒で設定したサイトを映すセッション（空アイテムとフローティング画面）。
+ * 制御棒で設定したサイトを映す頁（空アイテムとフローティング画面）。
  *
  * <p>セッション ID にサイトを埋め込む（{@code efsite:<key>:<namespace>:<path>}）。サーバーの再起動や
- * アイドルでの追い出しでセッションが消えていても、クライアントの同期要求が来た時点でこのプロバイダが
- * サイトの HTML を読み直す。そのため、アイテムやホログラムの側はサイトの ID だけを覚えておけばよい。</p>
+ * 放置での片付けで頁が無くなっていても、クライアントが頼んできたときにこの提供元が
+ * サイトの HTML から作り直す。そのため、アイテムやホログラムの側はサイトの ID だけを覚えておけばよい。</p>
  *
  * <ul>
  *   <li>{@code key = "item"}: 空アイテム。同じサイトの空アイテムは 1 つのセッションを共有する（表示専用）。</li>
@@ -26,7 +27,7 @@ import java.util.List;
  * </ul>
  */
 @ApiStatus.Internal
-public final class SiteSessions implements WebSessionProvider {
+public final class SiteSessions implements UiProvider {
 
     public static final String PREFIX = "efsite:";
     static final String ITEM_KEY = "item";
@@ -72,12 +73,12 @@ public final class SiteSessions implements WebSessionProvider {
 
     // ------------------------------------------------------------------ セッション
 
-    /** セッションにサイトが読み込まれていなければ読み込む。分からない ID なら null。 */
-    public static @Nullable WebSession ensureLoaded(String sessionId) {
-        WebSession existing = WebSessionManager.findStandaloneSession(sessionId);
-        if (existing != null && existing.getDocument() != null) return existing;
-        Parsed parsed = parse(sessionId);
-        if (parsed == null || !WebSessionManager.isValidSessionId(sessionId)) return null;
+    /** サイトの頁。無ければ作る。分からない ID なら null。 */
+    public static @Nullable UIState ensureLoaded(String id) {
+        UIStateImpl existing = UIStateManager.find(id);
+        if (existing != null) return existing;
+        Parsed parsed = parse(id);
+        if (parsed == null || !UiIds.isValid(id)) return null;
 
         int width;
         int height;
@@ -90,20 +91,16 @@ public final class SiteSessions implements WebSessionProvider {
             width = entry.pixelWidth();
             height = entry.pixelHeight();
         }
-        String html = EnderFrameCommands.resolveServerHtml(parsed.site());
-        if (html == null) return null;
-        WebSession session = WebSessionManager.getOrCreateStandaloneSession(sessionId, width, height);
-        session.loadHtml(html);
-        return session;
+        return UiOpener.loadUi(id, parsed.site(), width, height);
     }
 
     @Override
-    public boolean matchesSession(String sessionId) {
-        return sessionId != null && sessionId.startsWith(PREFIX);
+    public boolean matches(String id) {
+        return id != null && id.startsWith(PREFIX);
     }
 
     @Override
-    public @Nullable WebSessionHandle getSessionForClient(String sessionId) {
-        return ensureLoaded(sessionId);
+    public @Nullable UIState provide(String id) {
+        return ensureLoaded(id);
     }
 }

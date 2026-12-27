@@ -3,7 +3,8 @@ package com.nishiyu.enderframelib.client;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Event;
-import com.nishiyu.enderframelib.network.WebActionC2SPacket;
+import com.nishiyu.enderframelib.network.UiActionC2SPacket;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -137,8 +138,8 @@ public class ClientDrivenApiTest {
 
     @Test
     public void testPreventDefaultStopsServerActionTransfer() {
-        List<WebActionC2SPacket> sentPackets = new ArrayList<>();
-        ClientScreenInteractionManager.setServerActionSender(sentPackets::add);
+        List<CustomPacketPayload> sentPackets = new ArrayList<>();
+        ClientScreenInteractionManager.setServerSender(sentPackets::add);
         try {
             String html = "<div id='root'><button id='btn' onclick='server:doSomething'>Click</button></div>";
             ClientWebManager.getOrCreateSession(SESSION_ID).loadLocalHtml(html, 800, 600);
@@ -166,9 +167,9 @@ public class ClientDrivenApiTest {
             Document doc2 = ClientWebManager.getOrCreateSession(SESSION_ID).dom();
             doc2.getElementById("btn").dispatchEvent(SessionTesting.clickEvent(doc2));
             assertEquals(1, sentPackets.size());
-            assertEquals("server:doSomething", sentPackets.get(0).payload().getString("ActionName"));
+            assertEquals(new UiActionC2SPacket(SESSION_ID, "doSomething", "btn", "onclick", ""), sentPackets.get(0));
         } finally {
-            ClientScreenInteractionManager.setServerActionSender(null);
+            ClientScreenInteractionManager.setServerSender(null);
         }
     }
 }

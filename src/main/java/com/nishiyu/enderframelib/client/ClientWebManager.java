@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.network.StopViewingC2SPacket;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.*;
@@ -103,15 +104,30 @@ public class ClientWebManager {
     }
 
     /**
-     * 誰も使わなくなったサーバーの文書を閉じ、もう見ていないとサーバーに知らせる（ゲームの tick ごと。EF2-3）。ほかの種類は、使う側が返した
-     * とき・サーバーが捨てさせたときに閉じる。閉じた文書をまた映すと、サーバーから取り直す。
+     * 誰も使わなくなったサーバーの UI を閉じ、もう見ていないとサーバーに知らせる（ゲームの tick ごと。EF2-3）。閉じた UI をまた映すと、
+     * サーバーから取り直す。
      */
     static void closeUnused(double now) {
         for (SessionContext session : SESSIONS.values()) {
-            if (session.clientOwned() || session.kind() != SessionKind.SERVER || !session.use().expired(now)) continue;
-            clearSession(session.sessionId());
-            ClientScreenInteractionManager.sendToServer(com.nishiyu.enderframelib.network.WebActionC2SPacket.stopViewing(
-                    session.sessionId(), session.sync().lastReceived()));
+            if (!session.clientOwned() && session.kind() != SessionKind.LOCAL && session.use().expired(now)) close(session);
+        }
+    }
+
+    /**
+     * 使う側が返した。ほかに誰も使っていなければ閉じる。サーバーの HTML だけは、すぐ開き直したときに取り直さずに済むように、少し待つ
+     * （{@link #closeUnused}）。
+     */
+    public static void closeIfUnused(SessionContext session) {
+        if (session.use().unused() && session.kind() != SessionKind.SERVER) close(session);
+    }
+
+    private static void close(SessionContext session) {
+        clearSession(session.sessionId());
+        if (session.kind() == SessionKind.LOCAL) return;
+        try {
+            ClientScreenInteractionManager.sendToServer(new StopViewingC2SPacket(session.sessionId(), session.sync().lastReceived()));
+        } catch (RuntimeException ignored) {
+            // 切断の途中で接続が無い。サーバーはログアウトで閲覧者を外す
         }
     }
 

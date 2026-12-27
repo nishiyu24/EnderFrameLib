@@ -12,7 +12,7 @@
 <nav aria-label="Contents"><details open=""><summary>Contents</summary>
 <a href="#section-1">Client-driven screens &amp; HUDs</a>
 <a href="#section-2">Client scheduler</a>
-<a href="#section-3">Server-sent HTML: ownership model &amp; mutation sync</a>
+<a href="#section-3">Client code on pages the server sent</a>
 </details></nav>
 <article>
 <h1>Client-Driven UI &amp; Hybrid Execution Model</h1>
@@ -83,22 +83,30 @@ int timerId = session.setTimeout(() -&gt; {
 
 // setInterval works the same way; session.cancel(handle) cancels any of the three.
 </code></pre>
-<h2 id="section-3">Server-sent HTML: ownership model &amp; mutation sync</h2>
-<p>This applies to documents sent from the server as HTML (<code>Ui.html</code>, <code>Ui.datapack</code>, <code>hud</code>, <code>WebSessionHandle</code>). Headless-state UIs in <a href="headless-state.html">headless-state.html</a> are client-owned templates and need none of it.</p>
+<h2 id="section-3">Client code on pages the server sent</h2>
+<p>This applies to pages the server supplies as HTML (<code>Ui.html</code>, <code>Ui.datapack</code>, shown with <code>open</code>, <code>hud</code> or
+on a surface). The server keeps the HTML text and the values, never a document. The client reads the HTML, and client code works on
+that one live document, as it does on a page it opened itself.</p>
 <ul>
-<li><strong>Single DOM</strong>: Both client scripts and server packets operate on the single live DOM tree; there are no template/virtual copies and no diff engine.</li>
-<li><strong>Subtree Ownership</strong>: Every subtree is either server-owned or client-owned. Declare it with <code>data-owner=&quot;server|client&quot;</code> (inherited by descendants); without it the document default applies — <strong>server-owned</strong> for a document synced from the server, <strong>client-owned</strong> for one opened on the client only (<code>EnderFrameClientAPI.open</code> / <code>hud</code> / <code>loadLocalHtml</code>).
+<li><strong>Values</strong>: <code>UIState.set</code> sends the changed keys. <code>data-bind</code>, <code>data-if</code>, <code>data-class</code>, <code>data-for</code> and <code>{{key}}</code>
+show them, exactly as in a <a href="headless-state.html">client template</a>.</li>
+<li><strong>A new page</strong>: <code>UIState.loadHtml</code> sends the whole HTML again. The client compares it with the HTML it received before
+and changes only what differs. Within the same parent, an element is found again by its tag and <code>id</code>;
+elements without an <code>id</code> are matched in order. Give an <code>id</code> to elements that move or that players type into.
 <ul>
-<li>Client code <em>can</em> write into a server-owned subtree, but the next server mutation (or a full re-sync) wins and overwrites it.</li>
-<li>Server mutation records aimed at a client-owned subtree are dropped, and a re-sync keeps client-owned islands (moved to the same <code>id</code> in the new tree; they vanish only if the server removed their host).</li>
-<li>A client-opened document that the server also patches must mark those subtrees <code>data-owner=&quot;server&quot;</code>.</li>
+<li>Where the HTML is the same, everything stays: typed text, scroll positions, focus, listeners, and what client code wrote or added.</li>
+<li>Where the HTML differs, the server's page wins over what client code wrote.</li>
 </ul>
 </li>
-<li><strong>Server Sync</strong> (also behind <code>/enderframe patch</code>): <code>WebSession.patchText / patchAttribute / patchStyle / patchClass / patchInnerHtml</code> generate fine-grained <code>DomMutationRecord</code> packets that apply directly to target nodes without tree-wide diffing.</li>
-<li><strong>Declared event forwarding</strong>: An element forwards events to the server with <code>data-forward=&quot;&lt;event&gt;[:&lt;payload&gt;] …&quot;</code> and <code>data-forward-action=&quot;&lt;name[:arg]&gt;&quot;</code> (payload: <code>value</code>, <code>key</code>, <code>point</code>, <code>target</code>, <code>none</code>). Client listeners run first; the event is sent only if nothing called <code>preventDefault()</code> and it reached the declaring element. <code>onclick=&quot;server:name&quot;</code> is sugar for the same declaration, and inputs/textareas/selects inside server-owned subtrees implicitly forward <code>input</code>/<code>change</code> values for write-back.</li>
-<li><strong>List Reuse</strong>: <code>data-for</code> reuses existing node instances by key (<code>data-row-key</code> or index) to preserve node identity and internal state.</li>
+<li><strong>Events for the server</strong>: an element sends an event with <code>data-forward=&quot;&lt;event&gt;[:&lt;payload&gt;] …&quot;</code> and <code>data-forward-action=&quot;&lt;name[:value]&gt;&quot;</code> (payload: <code>value</code>, <code>key</code>, <code>point</code>, <code>target</code>, <code>none</code>).
+<code>onclick=&quot;server:name[:value]&quot;</code> is the short form. Client listeners run first; the event is sent only if nothing called
+<code>preventDefault()</code>. A value written after the name is sent instead of the default value of the event, such as the position of
+a click; a payload you choose is sent instead of the written one.</li>
+<li><strong>Input fields</strong> send nothing on their own. To send what the player typed, declare it:
+<code>&lt;input data-forward=&quot;change&quot; data-forward-action=&quot;rename&quot;&gt;</code>.</li>
+<li><strong>List reuse</strong>: <code>data-for</code> reuses the elements of a row by key (<code>data-row-key</code> or index).</li>
 </ul>
-<p>See also <a href="https://github.com/bulixengine/bulix/blob/dev/docs/ARCHITECTURE.html">ARCHITECTURE.html</a> for the internal synchronization design.</p>
+<p>See also <a href="https://github.com/bulixengine/bulix/blob/dev/docs/ARCHITECTURE.html">ARCHITECTURE.html</a> for the internal design of the engine.</p>
 </article>
 </main>
 <footer><a href="#top">↑ Back to top</a></footer>

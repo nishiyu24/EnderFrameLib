@@ -12,12 +12,11 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 
 /**
  * Headless Server State: 変更された状態（Key-Value）のみを通知する高頻度・最小フットプリント S2C パケット。
  *
- * <p>DOM 変異レコードやタグ全体ではなく、直前の tick から変化したキーとプリミティブ値のみを転送します。
+ * <p>値の全体ではなく、直前の tick から変化したキーとプリミティブ値のみを転送します。
  * インスタンスは {@link OpenUiS2CPacket} で渡した番号（{@code wireId}）、キーは辞書の番号で送り、
  * 前回の差分以降に辞書へ増えたキー（番号 {@code newKeysFrom} 以降）だけ名前を添えます。</p>
  *
@@ -46,21 +45,6 @@ public record StateDeltaS2CPacket(
     public static final Type<StateDeltaS2CPacket> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath("enderframelib", "state_delta")
     );
-
-    @FunctionalInterface
-    public interface IClientDeltaHandler {
-        void onDelta(String instanceId, CompoundTag deltas, List<String> removed);
-    }
-
-    /**
-     * クライアント起動時（EnderFrameClientInit）に注入されるハンドラ。
-     */
-    public static volatile IClientDeltaHandler clientHandler = null;
-
-    /**
-     * サーバーで状態が破棄されたときに、そのインスタンス ID を受け取るハンドラ（EnderFrameClientInit が注入）。
-     */
-    public static volatile Consumer<String> clientCloseHandler = null;
 
     public static final StreamCodec<FriendlyByteBuf, StateDeltaS2CPacket> STREAM_CODEC = StreamCodec.of(
             (buf, packet) -> packet.write(buf),
@@ -137,13 +121,10 @@ public record StateDeltaS2CPacket(
     }
 
     public void handle(IPayloadContext context) {
-        context.enqueueWork(() -> {
+        EnderFrameNetwork.onClient(context, client -> {
             if (instanceId == null || instanceId.isEmpty()) return;
-            if (closed) {
-                if (clientCloseHandler != null) clientCloseHandler.accept(instanceId);
-            } else if (clientHandler != null) {
-                clientHandler.onDelta(instanceId, deltas != null ? deltas : new CompoundTag(), removed != null ? removed : List.of());
-            }
+            if (closed) client.closeUi(instanceId);
+            else client.changeState(instanceId, deltas, removed);
         });
     }
 }

@@ -1,5 +1,5 @@
-# サーバーの木を書き換える（セッション resync・board。7E の再同期）
-ef patch text resync status サーバーの文: 書き換えた
-ef patch class resync box toggle hot
-ef patch text board status サーバーの文: 書き換えた
-ef patch class board box toggle hot
+# サーバーの頁の値を替える（セッション resync・board。値だけが届き、打った文字とスクロールは残る）
+ef state set resync status サーバーの文: 書き換えた
+ef state set resync hot true
+ef state set board status サーバーの文: 書き換えた
+ef state set board hot true

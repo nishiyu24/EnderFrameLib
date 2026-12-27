@@ -5,7 +5,6 @@ import static com.nishiyu.enderframelib.server.display.DisplayRodMenu.t;
 
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.Ui;
-import com.nishiyu.enderframelib.server.EnderFrameCommands;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.ApiStatus;
@@ -28,18 +27,18 @@ final class SelfDisplay {
 
     private SelfDisplay() {}
 
-    /** 自分の画面として開く（呼ぶ前にメニューを閉じる）。 */
+    /** 自分の画面として開く（呼ぶ前にメニューを閉じる）。失敗ならメッセージ。 */
     static @Nullable String openScreen(ServerPlayer player, ResourceLocation site) {
-        EnderFrameAPI.get().open(player, Ui.datapack(site.toString()).size(WIDTH, HEIGHT));
-        return null;
+        return EnderFrameAPI.get().open(player, Ui.datapack(site.toString()).size(WIDTH, HEIGHT)) == null ? failed(player) : null;
     }
 
     /** 自分の HUD に出す。失敗ならメッセージ。 */
     static @Nullable String showHud(ServerPlayer player, ResourceLocation site) {
-        String html = EnderFrameCommands.resolveServerHtml(site);
-        if (html == null) return t(player, "サイトを読み込めませんでした。", "Could not load the site.");
-        EnderFrameAPI.get().hud(player, Ui.html(html).size(WIDTH, HEIGHT));
-        return null;
+        return EnderFrameAPI.get().hud(player, Ui.datapack(site.toString()).size(WIDTH, HEIGHT)) == null ? failed(player) : null;
+    }
+
+    private static String failed(ServerPlayer player) {
+        return t(player, "サイトを読み込めませんでした。", "Could not load the site.");
     }
 
     static void clearHud(ServerPlayer player) {

@@ -128,7 +128,7 @@ public class MachineStateApiTest {
         assertTrue(packets.get(0) instanceof OpenUiS2CPacket);
 
         OpenUiS2CPacket openPkt = (OpenUiS2CPacket) packets.get(0);
-        assertEquals(templateId, openPkt.templateId());
+        assertEquals(templateId, openPkt.page().templateId());
         assertEquals(instanceId, openPkt.instanceId());
         assertEquals(500, openPkt.initialState().getInt("power"));
     }

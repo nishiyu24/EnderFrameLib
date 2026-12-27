@@ -1,6 +1,8 @@
 package com.nishiyu.enderframelib.server;
 
-import com.nishiyu.enderframelib.network.WebSyncS2CPacket;
+import com.nishiyu.enderframelib.network.HologramS2CPacket;
+import com.nishiyu.enderframelib.network.RemoveHologramS2CPacket;
+import com.nishiyu.enderframelib.server.state.UiIds;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -38,9 +40,16 @@ public final class HologramRegistry {
             double maxDistance,
             boolean interactive
     ) {
-        public CompoundTag toPayload() {
+        HologramS2CPacket toPacket() {
+            return new HologramS2CPacket(id, sessionId, x, y, z, widthBlocks, heightBlocks, yaw, billboard, maxDistance, interactive);
+        }
+
+        /** ワールドの保存（{@link SavedDisplays}）。 */
+        CompoundTag save() {
             CompoundTag tag = new CompoundTag();
             tag.putString("HologramId", id);
+            tag.putString("Dimension", dimension.toString());
+            tag.putString("Session", sessionId);
             tag.putDouble("X", x);
             tag.putDouble("Y", y);
             tag.putDouble("Z", z);
@@ -53,20 +62,12 @@ public final class HologramRegistry {
             return tag;
         }
 
-        /** ワールドの保存（{@link SavedDisplays}）。 */
-        CompoundTag save() {
-            CompoundTag tag = toPayload();
-            tag.putString("Dimension", dimension.toString());
-            tag.putString("Session", sessionId);
-            return tag;
-        }
-
         /** {@link #save} の逆。読めない記録は null。 */
         static @Nullable ServerHologram load(CompoundTag tag) {
             String id = tag.getString("HologramId");
             String session = tag.getString("Session");
             ResourceLocation dimension = ResourceLocation.tryParse(tag.getString("Dimension"));
-            if (id.isEmpty() || dimension == null || !WebSessionManager.isValidSessionId(session)) return null;
+            if (id.isEmpty() || dimension == null || !UiIds.isValid(session)) return null;
             return new ServerHologram(id, dimension, session, tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z"),
                     tag.getFloat("WidthBlocks"), tag.getFloat("HeightBlocks"), tag.getFloat("Yaw"), tag.getBoolean("Billboard"),
                     tag.getDouble("MaxDistance"), tag.getBoolean("Interactive"));
@@ -137,15 +138,12 @@ public final class HologramRegistry {
     /** プレイヤーのログインまたはディメンション移動時に、現在ディメンションのホログラムを同期する。 */
     public static void syncToPlayer(ServerPlayer player) {
         if (player == null) return;
-        ServerPacketSender.send(player, new WebSyncS2CPacket("", "clear_holograms", new CompoundTag()));
+        ServerPacketSender.send(player, new RemoveHologramS2CPacket(""));
         ResourceLocation dim = player.level().dimension().location();
         for (ServerHologram holo : ACTIVE.values()) {
-            if (dim.equals(holo.dimension())) {
-                if (WebSessionManager.findStandaloneSession(holo.sessionId()) != null) {
-                    WebSessionManager.forceSyncToPlayer(player, holo.sessionId());
-                }
-                ServerPacketSender.send(player, new WebSyncS2CPacket(holo.sessionId(), "set_hologram", holo.toPayload()));
-            }
+            if (!dim.equals(holo.dimension())) continue;
+            UiOpener.showContent(player, holo.sessionId());
+            ServerPacketSender.send(player, holo.toPacket());
         }
     }
 }

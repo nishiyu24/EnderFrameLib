@@ -13,7 +13,6 @@ import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionInput;
 import com.nishiyu.enderframelib.client.SessionKind;
 import com.nishiyu.enderframelib.client.SessionUser;
-import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLInputElement;
 import io.github.bulixengine.web.HTMLSelectElement;
@@ -396,7 +395,7 @@ public class EnderScreenDelegate {
         session.use().take(SessionUser.SCREEN);
     }
 
-    /** サーバーの文書を映す画面なら、まだ届いていない文書を頼む（描く前に毎フレーム呼ぶ）。 */
+    /** サーバーの頁を映す画面なら、まだ届いていない頁を頼む（描く前に毎フレーム呼ぶ）。 */
     void ensureSynced() {
         SessionContext s = session();
         if (s != null && s.kind() == SessionKind.SERVER) ClientScreenInteractionManager.ensureSynced(sessionId);
@@ -416,9 +415,8 @@ public class EnderScreenDelegate {
 
     /**
      * 画面を閉じる（Esc・コンテナのメニューが閉じた・隠れたまま戻らない）: 入力の状態を片付け、セッションを返す。HUD か世界の面にも映して
-     * いれば、セッションも閲覧もそのまま残す（サーバーの閲覧者は面と画面で 1 つ）。誰も使っていなければ閉じる: 手元の文書はすぐ、テンプレートは
-     * 閉じたとサーバーへ送ってすぐ、サーバーの文書は少し待ってから（{@link ClientWebManager#closeUnused}）。別の画面が同じセッションを使って
-     * いれば触らない。
+     * いれば、セッションも閲覧もそのまま残す（サーバーの閲覧者は面と画面で 1 つ）。誰も使っていなければ閉じる
+     * （{@link ClientWebManager#closeIfUnused}）。別の画面が同じセッションを使っていれば触らない。
      */
     public void closeScreen() {
         hold.release();
@@ -428,15 +426,7 @@ public class EnderScreenDelegate {
         if (session == null) return;
         session.screenHold(null);
         session.use().giveBack(SessionUser.SCREEN);
-        if (!session.use().unused() || session.kind() == SessionKind.SERVER) return;
-        if (session.kind() == SessionKind.TEMPLATE) {
-            try {
-                ClientScreenInteractionManager.sendToServer(UiActionC2SPacket.close(sessionId));
-            } catch (RuntimeException ignored) {
-                // 切断の途中で接続が無い。サーバーはログアウトで閲覧者を外すので、こちらの片付けだけを続ける
-            }
-        }
-        ClientWebManager.clearSession(sessionId);
+        ClientWebManager.closeIfUnused(session);
     }
 
     /** 画面の受け皿とフォーカスをセッションから外す。 */

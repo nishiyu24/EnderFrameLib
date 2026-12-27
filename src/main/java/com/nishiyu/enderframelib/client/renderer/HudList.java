@@ -42,8 +42,7 @@ public final class HudList {
             SHOWN.remove(id);
             if (session == null) continue;
             session.use().giveBack(SessionUser.HUD);
-            // サーバーの文書は、少し待ってから、見終わったと知らせて閉じる（ClientWebManager#closeUnused）
-            if (session.use().unused() && session.kind() != SessionKind.SERVER) ClientWebManager.clearSession(id);
+            ClientWebManager.closeIfUnused(session);
         }
     }
 
@@ -71,7 +70,7 @@ public final class HudList {
 
     /**
      * 描く HUD のセッション。サーバーか MOD が出した HUD は、出した側が開く。閉じていれば一覧からも外して null を返す（空で復活させて
-     * サーバーへ同期を頼み続けない）。頭に着けた品物の HUD は、世界の面と同じく描く側が開く。
+     * サーバーへ頁を頼み続けない）。頭に着けた品物の HUD は、世界の面と同じく描く側が開く。
      */
     public static @Nullable SessionContext open(String sessionId) {
         if (!SHOWN.contains(sessionId)) return SurfaceRenderer.open(sessionId);

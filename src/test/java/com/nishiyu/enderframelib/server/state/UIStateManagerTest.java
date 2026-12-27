@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
-import net.minecraft.nbt.CompoundTag;
+import com.nishiyu.enderframelib.server.UiRequests;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import org.junit.jupiter.api.AfterEach;
@@ -26,6 +26,13 @@ import static org.junit.jupiter.api.Assertions.*;
  * フェーズ H1: UIStateManager のライフサイクル管理および EnderFrameServerState 連携テスト。
  */
 public class UIStateManagerTest {
+
+    /** 最後に受け取った「開く」より後の番号（行き違いの検査は StopViewingTest）。 */
+    private static final int LATEST = Integer.MAX_VALUE / 2;
+
+    private static boolean act(ServerPlayer player, String instanceId, String action) {
+        return UiRequests.act(player, new UiActionC2SPacket(instanceId, action, "", "onclick", ""));
+    }
 
     @BeforeEach
     void setUp() {
@@ -51,9 +58,9 @@ public class UIStateManagerTest {
         UIState s1Again = UIStateManager.getOrCreateState("mymod:crusher", "block:1,2,3");
         assertSame(s1, s1Again);
 
-        // removeState
-        UIState removed = UIStateManager.removeState("block:1,2,3");
-        assertSame(s1, removed);
+        // close
+        UIStateManager.close("block:1,2,3");
+        assertTrue(s1.isClosed());
         assertEquals(0, UIStateManager.stateCount());
         assertNull(UIStateManager.findState("block:1,2,3"));
     }
@@ -119,7 +126,7 @@ public class UIStateManagerTest {
     }
 
     @Test
-    @DisplayName("removePlayerAll により全アクティブ状態から対象プレイヤーが除外されること")
+    @DisplayName("ログアウトで全アクティブ状態から対象プレイヤーが除外されること")
     void testRemovePlayerAllRemovesViewerFromAllStates() {
         UIState s1 = UIStateManager.createState("mod:t1", "inst:1");
         UIState s2 = UIStateManager.createState("mod:t2", "inst:2");
@@ -135,8 +142,8 @@ public class UIStateManagerTest {
         assertEquals(1, s2.viewers().size());
         assertEquals(3, UIStateManager.viewerCount());
 
-        // Player1 がログアウトまたはディメンション移動
-        UIStateManager.removePlayerAll(p1);
+        // Player1 がログアウト
+        UIStateManager.removePlayer(p1);
 
         assertEquals(1, s1.viewers().size());
         assertFalse(s1.viewers().contains(p1));
@@ -147,7 +154,7 @@ public class UIStateManagerTest {
     }
 
     @Test
-    @DisplayName("handleAction による該当 UIState へのアクションルーティング")
+    @DisplayName("UiRequests.act による該当 UIState へのアクションルーティング")
     void testHandleActionRouting() {
         UIState s1 = UIStateManager.createState("mod:t1", "inst:target");
         AtomicBoolean actionInvoked = new AtomicBoolean(false);
@@ -160,11 +167,11 @@ public class UIStateManagerTest {
         s1.addViewer(player);
 
         // 存在しない instanceId へのアクションは安全に無視
-        assertDoesNotThrow(() -> UIStateManager.handleAction("inst:unknown", "press_button", player, new CompoundTag()));
+        assertDoesNotThrow(() -> act(player, "inst:unknown", "press_button"));
         assertFalse(actionInvoked.get());
 
         // 正しい instanceId へのアクション実行
-        assertTrue(UIStateManager.handleAction("inst:target", "press_button", player, new CompoundTag()));
+        assertTrue(act(player, "inst:target", "press_button"));
         assertTrue(actionInvoked.get());
     }
 
@@ -180,15 +187,15 @@ public class UIStateManagerTest {
         ServerPlayer intruder = TestServerPlayerHelper.createMockPlayer("Intruder");
         state.addViewer(owner);
 
-        assertFalse(UIStateManager.handleAction("block:1,2,3", "toggle_power", intruder, new CompoundTag()),
+        assertFalse(act(intruder, "block:1,2,3", "toggle_power"),
                 "画面を開いていないプレイヤーの instanceId 指定アクションは拒否されること");
         assertEquals(0, invoked.get());
 
-        // 予約アクション（close）も非閲覧者からは何も起こさない
-        assertFalse(UIStateManager.handleAction("block:1,2,3", UiActionC2SPacket.CLOSE_ACTION, intruder, new CompoundTag()));
+        // 見終わった知らせも、非閲覧者からは何も起こさない
+        UIStateManager.stopViewing(intruder, "block:1,2,3", LATEST);
         assertTrue(state.isViewer(owner), "他人のクローズ通知で正規の閲覧者が外されないこと");
 
-        assertTrue(UIStateManager.handleAction("block:1,2,3", "toggle_power", owner, new CompoundTag()));
+        assertTrue(act(owner, "block:1,2,3", "toggle_power"));
         assertEquals(1, invoked.get());
     }
 
@@ -204,20 +211,20 @@ public class UIStateManagerTest {
 
         AtomicBoolean inReach = new AtomicBoolean(true);
         state.setAccessValidator(p -> inReach.get());
-        assertTrue(UIStateManager.handleAction("block:10,64,10", "toggle_power", alice, new CompoundTag()));
+        assertTrue(act(alice, "block:10,64,10", "toggle_power"));
         assertEquals(1, invoked.get());
 
         inReach.set(false);
-        assertFalse(UIStateManager.handleAction("block:10,64,10", "toggle_power", alice, new CompoundTag()));
+        assertFalse(act(alice, "block:10,64,10", "toggle_power"));
         assertEquals(1, invoked.get(), "範囲外の閲覧者のアクションはハンドラへ届かないこと");
 
         // 画面を閉じる通知は検証に関わらず通る（閲覧者から外せなくなるのを防ぐ）
-        assertTrue(UIStateManager.handleAction("block:10,64,10", UiActionC2SPacket.CLOSE_ACTION, alice, new CompoundTag()));
+        UIStateManager.stopViewing(alice, "block:10,64,10", LATEST);
         assertFalse(state.isViewer(alice));
 
         state.setAccessValidator(null);
         state.addViewer(alice);
-        assertTrue(UIStateManager.handleAction("block:10,64,10", "toggle_power", alice, new CompoundTag()));
+        assertTrue(act(alice, "block:10,64,10", "toggle_power"));
         assertEquals(2, invoked.get());
     }
 
@@ -234,11 +241,11 @@ public class UIStateManagerTest {
         state.addViewer(alice);
 
         // モックのプレイヤーはレベルに属さないため、同一ディメンション・距離を証明できず拒否される
-        assertFalse(UIStateManager.handleAction(state.instanceId(), "toggle_power", alice, new CompoundTag()));
+        assertFalse(act(alice, state.instanceId(), "toggle_power"));
         assertEquals(0, invoked.get());
 
         be.setRemoved();
-        assertFalse(UIStateManager.handleAction(state.instanceId(), "toggle_power", alice, new CompoundTag()),
+        assertFalse(act(alice, state.instanceId(), "toggle_power"),
                 "破壊済みブロックへのアクションは拒否されること");
         assertEquals(0, invoked.get());
     }
@@ -257,8 +264,8 @@ public class UIStateManagerTest {
         state.addViewer(alice);
         state.addViewer(bob);
 
-        // Alice が画面を閉じる（クライアントから CLOSE_ACTION が届く）
-        assertTrue(UIStateManager.handleAction("block:4,5,6", UiActionC2SPacket.CLOSE_ACTION, alice, new CompoundTag()));
+        // Alice が画面を閉じる（クライアントから見終わった知らせが届く）
+        UIStateManager.stopViewing(alice, "block:4,5,6", LATEST);
         assertFalse(state.isViewer(alice));
         assertTrue(state.isViewer(bob));
         assertEquals(0, invoked.get(), "クローズ通知はユーザー定義ハンドラへディスパッチされないこと");
@@ -271,7 +278,7 @@ public class UIStateManagerTest {
         assertInstanceOf(StateDeltaS2CPacket.class, sent.get(bob).get(1));
 
         // 閉じた後のアクションは拒否される
-        assertFalse(UIStateManager.handleAction("block:4,5,6", "toggle_power", alice, new CompoundTag()));
+        assertFalse(act(alice, "block:4,5,6", "toggle_power"));
         assertEquals(0, invoked.get());
     }
 
@@ -286,7 +293,7 @@ public class UIStateManagerTest {
         state.addViewer(before);
 
         assertTrue(state.isViewer(afterRespawn));
-        assertTrue(UIStateManager.handleAction("block:7,8,9", UiActionC2SPacket.CLOSE_ACTION, afterRespawn, new CompoundTag()));
+        UIStateManager.stopViewing(afterRespawn, "block:7,8,9", LATEST);
         assertTrue(state.viewers().isEmpty(), "差し替え後のインスタンスからのクローズでも閲覧者から外れること");
     }
 

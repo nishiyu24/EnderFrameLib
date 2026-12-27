@@ -47,13 +47,13 @@ public interface WebScreenBlockEntity {
     int getScreenHeight();
 
     /**
-     * Returns the session id associated with this screen.
+     * Returns the id of the UI this screen shows.
      */
     String getSessionId();
 
     /**
-     * Returns the client-side template that drives this screen, or {@code null} when the screen shows a
-     * server-held session ({@link #getSessionId()}).
+     * Returns the client-side template that drives this screen, or {@code null} when the screen shows a page the
+     * server supplies (the {@link com.nishiyu.enderframelib.api.state.UIState} with the id {@link #getSessionId()}).
      *
      * <p>With a template, the screen is fed by the {@link com.nishiyu.enderframelib.api.state.UIState}
      * of the master block entity ({@link EnderFrameAPI#stateOf}): players who track its chunk see it,

@@ -7,6 +7,7 @@ import com.nishiyu.enderframelib.network.EnderFrameNetwork;
 import com.nishiyu.enderframelib.server.EnderFrameCommands;
 import com.nishiyu.enderframelib.server.EnderFrameDataPackManager;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
+import com.nishiyu.enderframelib.server.ServerPayloadHandler;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -44,9 +45,8 @@ public class EnderFrameLib {
 
         // 2. ネットワークペイロード登録
         modEventBus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) -> EnderFrameNetwork.registerPayloads(e,
-                new EnderFrameNetwork.ServerHandlers(com.nishiyu.enderframelib.server.ServerPayloadHandler::handleWebAction,
-                        com.nishiyu.enderframelib.server.ServerPayloadHandler::handleSubscribe,
-                        com.nishiyu.enderframelib.server.ServerPayloadHandler::handleUiAction)));
+                new EnderFrameNetwork.ServerHandlers(ServerPayloadHandler::handleUiAction, ServerPayloadHandler::handleRequestUi,
+                        ServerPayloadHandler::handleStopViewing, ServerPayloadHandler::handleSubscribe)));
 
         // 3. サーバー側の static 状態の初期化（以前は各クラスの static イニシャライザ任せだった）
         EnderFrameServerState.init();

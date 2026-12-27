@@ -1,15 +1,11 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
-import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.client.SessionContext;
 import java.util.function.Consumer;
-import com.nishiyu.enderframelib.network.WebActionC2SPacket;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import net.minecraft.nbt.CompoundTag;
 
 public class WebActionRouter {
     private final String sessionId;
@@ -34,34 +30,21 @@ public class WebActionRouter {
     }
 
     public void sendServerAction(String actionName, Object value) {
-        sendServerAction(actionName, value, "", "rpc");
+        sendServerAction(actionName, value, "", UiActionC2SPacket.RPC);
     }
 
     /**
-     * DOM のイベントから来たアクションは、要素 ID・イベント名・値（入力欄の値など）を付けて送る。
-     * 以前は文脈を捨てて {@code rpc} と空の値で送っていたため、{@code oninput="server:…"} で
-     * サーバーが入力値を受け取れなかった（実機で確認）。
+     * 動作 {@code [server:]名前[:引数]} をサーバーへ送る。値が空なら、書かれた引数が値になる。DOM のイベントから来た動作には、要素 ID と
+     * イベントの名前を付ける。
      */
     public void sendServerAction(String actionName, Object value, String elementId, String eventName) {
-        CompoundTag tag = new CompoundTag();
-        tag.putString("ElementId", elementId != null ? elementId : "");
-        tag.putString("EventName", eventName != null && !eventName.isEmpty() ? eventName : "rpc");
-        tag.putString("ActionName", actionName != null ? actionName : "");
-        tag.putString("Value", value != null ? String.valueOf(value) : "");
-
-        SessionContext session = ClientWebManager.getSession(this.sessionId);
-        if (session != null && session.kind() == com.nishiyu.enderframelib.client.SessionKind.TEMPLATE) {
-            String cleanAction = actionName != null && actionName.startsWith("server:")
-                    ? actionName.substring(7)
-                    : (actionName != null ? actionName : "");
-            ClientScreenInteractionManager.sendToServer(new UiActionC2SPacket(this.sessionId, cleanAction, tag));
-        } else {
-            ClientScreenInteractionManager.sendToServer(new WebActionC2SPacket(this.sessionId, "ui_event", tag));
-        }
+        if (actionName == null || actionName.isEmpty()) return;
+        ClientScreenInteractionManager.sendToServer(UiActionC2SPacket.of(sessionId, actionName, elementId, eventName,
+                value != null ? String.valueOf(value) : ""));
     }
 
     public boolean dispatch(String action) {
-        return dispatch(action, "", "rpc", "");
+        return dispatch(action, "", UiActionC2SPacket.RPC, "");
     }
 
     /**
@@ -71,14 +54,8 @@ public class WebActionRouter {
     public boolean dispatch(String action, String elementId, String eventName, String eventValue) {
         if (action == null || action.isEmpty()) return false;
 
-        if (action.startsWith("server:")) {
-            String rest = action.substring(7);
-            if (rest.contains(":")) {
-                String[] sp = rest.split(":", 2);
-                sendServerAction(sp[0], sp[1], elementId, eventName);
-            } else {
-                sendServerAction(rest, eventValue != null ? eventValue : "", elementId, eventName);
-            }
+        if (UiActionC2SPacket.isForServer(action)) {
+            sendServerAction(action, UiActionC2SPacket.hasArgument(action) ? "" : eventValue, elementId, eventName);
             return true;
         }
 

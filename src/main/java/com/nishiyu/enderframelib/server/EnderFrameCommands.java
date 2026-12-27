@@ -7,18 +7,20 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.nishiyu.enderframelib.EnderFrameLib;
-import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
+import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.devkit.WebDevKitExporter;
-import com.nishiyu.enderframelib.network.WebSyncS2CPacket;
+import com.nishiyu.enderframelib.network.ClearHudS2CPacket;
+import com.nishiyu.enderframelib.network.OpenDesktopS2CPacket;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
+import com.nishiyu.enderframelib.network.UiPlacement;
+import com.nishiyu.enderframelib.server.state.UIStateImpl;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
+import com.nishiyu.enderframelib.server.state.UiIds;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
-import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
-import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NumericTag;
@@ -27,19 +29,17 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.fml.loading.FMLPaths;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 @org.jetbrains.annotations.ApiStatus.Internal
 public class EnderFrameCommands {
@@ -76,45 +76,9 @@ public class EnderFrameCommands {
     static final SuggestionProvider<CommandSourceStack> SUGGEST_DATAPACK_UIS = (ctx, builder) ->
             SharedSuggestionProvider.suggestResource(EnderFrameDataPackManager.getAvailableShortIds(), builder);
 
-    static final SuggestionProvider<CommandSourceStack> SUGGEST_PATCH_MODES = (ctx, builder) ->
-            SharedSuggestionProvider.suggest(new String[]{"add", "remove", "toggle"}, builder);
-
-    static final SuggestionProvider<CommandSourceStack> SUGGEST_SESSIONS = (ctx, builder) -> {
-        Set<String> all = new LinkedHashSet<>(WebSessionManager.standaloneSessionIds());
-        all.addAll(UIStateManager.stateIds());
-        return SharedSuggestionProvider.suggest(all, builder);
-    };
-
-    static final SuggestionProvider<CommandSourceStack> SUGGEST_ELEMENTS = (ctx, builder) -> {
-        try {
-            String sessionId = StringArgumentType.getString(ctx, "session_id");
-            WebSession session = WebSessionManager.findStandaloneSession(sessionId);
-            if (session != null && session.getDocument() != null) {
-                Set<String> ids = new LinkedHashSet<>();
-                collectElementIds(session.getDocument(), ids);
-                return SharedSuggestionProvider.suggest(ids, builder);
-            }
-        } catch (Exception ignored) {
-        }
-        return builder.buildFuture();
-    };
-
-    static final SuggestionProvider<CommandSourceStack> SUGGEST_SCREEN_ELEMENTS = (ctx, builder) -> {
-        try {
-            BlockPos pos = BlockPosArgument.getLoadedBlockPos(ctx, "pos");
-            BlockEntity be = ctx.getSource().getLevel().getBlockEntity(pos);
-            if (be instanceof WebScreenBlockEntity screenBe) {
-                WebSession session = WebSessionManager.findStandaloneSession(screenBe.getSessionId());
-                if (session != null && session.getDocument() != null) {
-                    Set<String> ids = new LinkedHashSet<>();
-                    collectElementIds(session.getDocument(), ids);
-                    return SharedSuggestionProvider.suggest(ids, builder);
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return builder.buildFuture();
-    };
+    /** HTML の頁の ID。 */
+    static final SuggestionProvider<CommandSourceStack> SUGGEST_SESSIONS = (ctx, builder) ->
+            SharedSuggestionProvider.suggest(UIStateManager.pageIds(), builder);
 
     static final SuggestionProvider<CommandSourceStack> SUGGEST_HOLOGRAMS = (ctx, builder) ->
             SharedSuggestionProvider.suggest(HologramRegistry.ids(), builder);
@@ -130,15 +94,6 @@ public class EnderFrameCommands {
 
     static final SuggestionProvider<CommandSourceStack> SUGGEST_ORIENTATION = (ctx, builder) ->
             SharedSuggestionProvider.suggest(new String[]{"billboard", "north", "south", "east", "west", "0", "90", "180", "270"}, builder);
-
-    /** 文書 {@code doc} の id を持つ要素の id（文書順。公開の DOM）。 */
-    static void collectElementIds(io.github.bulixengine.web.@org.jetbrains.annotations.Nullable Document doc, Set<String> out) {
-        if (doc == null) return;
-        io.github.bulixengine.web.NodeList found = doc.querySelectorAll("[id]");
-        for (int i = 0, n = found.getLength(); i < n; i++) {
-            if (found.item(i) instanceof io.github.bulixengine.web.Element el && !el.getId().isEmpty()) out.add(el.getId());
-        }
-    }
 
     // ==========================================
     // コマンドツリー登録 (/enderframe および /ef)
@@ -161,7 +116,6 @@ public class EnderFrameCommands {
                 .then(HologramCommands.buildHologram())
                 .then(ItemCommands.buildItem())
                 .then(buildSession())
-                .then(buildPatch())
                 .then(StateCommands.buildState())
                 .then(buildPublish())
                 .then(buildDev())
@@ -304,22 +258,6 @@ public class EnderFrameCommands {
     }
 
     // ==========================================
-    // 6. patch — サーバー権威 DOM の部分更新
-    // ==========================================
-
-    static ArgumentBuilder<CommandSourceStack, ?> buildPatch() {
-        return Commands.literal("patch")
-                .then(CommandArgs.buildSingleArgPatch("text", (s, el, arg) -> s.patchText(el, arg)))
-                .then(CommandArgs.buildSingleArgPatch("html", (s, el, arg) -> s.patchInnerHtml(el, arg)))
-                .then(CommandArgs.buildKeyedPatch("style", "property", "value",
-                        (s, el, key, arg) -> s.patchStyle(el, key, arg)))
-                .then(CommandArgs.buildKeyedPatch("attr", "attr_name", "attr_value",
-                        (s, el, key, arg) -> s.patchAttribute(el, key, arg, false)))
-                .then(CommandArgs.buildKeyedPatch("class", "mode", "class_name", SUGGEST_PATCH_MODES,
-                        (s, el, mode, className) -> s.patchClass(el, className, mode)));
-    }
-
-    // ==========================================
     // 8. publish — Pub/Sub チャンネル配信
     // ==========================================
 
@@ -338,7 +276,12 @@ public class EnderFrameCommands {
     // ==========================================
 
     static int removeSessionCmd(CommandSourceStack source, String sessionId) {
-        WebSessionManager.removeStandaloneSession(sessionId);
+        UIStateImpl state = UIStateManager.find(sessionId);
+        if (state != null && !state.hasPage()) {
+            source.sendFailure(Component.literal("'" + sessionId + "' is a template state. Use /ef state clear"));
+            return 0;
+        }
+        if (state != null) state.close();
         SavedDisplays saved = SavedDisplays.of(source.getServer());
         if (saved != null) saved.removePage(sessionId);
         source.sendSuccess(() -> Component.literal("Cleared session: " + sessionId), true);
@@ -346,36 +289,33 @@ public class EnderFrameCommands {
     }
 
     static int clearAllSessionsCmd(CommandSourceStack source) {
-        int count = WebSessionManager.standaloneSessionCount();
-        WebSessionManager.clearStandaloneSessions();
+        Set<String> ids = UIStateManager.pageIds();
+        ids.forEach(UIStateManager::close);
         SavedDisplays saved = SavedDisplays.of(source.getServer());
         if (saved != null) saved.removeAllPages();
-        source.sendSuccess(() -> Component.literal("Cleared all " + count + " standalone session(s)."), true);
-        return count;
+        source.sendSuccess(() -> Component.literal("Cleared all " + ids.size() + " session(s)."), true);
+        return ids.size();
     }
 
     static int listSessionsCmd(CommandSourceStack source) {
-        Set<String> ids = WebSessionManager.standaloneSessionIds();
+        Set<String> ids = UIStateManager.pageIds();
         if (ids.isEmpty()) {
-            source.sendSuccess(() -> Component.literal("No standalone sessions."), false);
+            source.sendSuccess(() -> Component.literal("No active sessions."), false);
             return 0;
         }
-        source.sendSuccess(() -> Component.literal("§b[Active Sessions (" + ids.size() + ")]§r " + String.join(", ", ids)), false);
+        source.sendSuccess(() -> Component.literal("§b[Active Sessions (" + ids.size() + ")]§r " + String.join(", ", new TreeSet<>(ids))), false);
         return ids.size();
     }
 
     static int infoSessionCmd(CommandSourceStack source, String sessionId) {
-        WebSession session = WebSessionManager.findStandaloneSession(sessionId);
-        if (session == null) {
+        UIStateImpl state = UIStateManager.find(sessionId);
+        if (state == null || !state.hasPage()) {
             source.sendFailure(Component.literal("Session not found: " + sessionId));
             return 0;
         }
-        Set<String> elementIds = new LinkedHashSet<>();
-        collectElementIds(session.getDocument(), elementIds);
         source.sendSuccess(() -> Component.literal(
-                "§b[Session Info]§r id=" + session.getSessionId()
-                        + " size=" + session.getWidth() + "x" + session.getHeight()
-                        + " elements=" + (elementIds.isEmpty() ? "(none)" : String.join(", ", elementIds))), false);
+                "§b[Session Info]§r id=" + sessionId + " size=" + state.describeSize()
+                        + " viewers=" + state.viewers().size() + " data=" + state.snapshot()), false);
         return 1;
     }
 
@@ -390,121 +330,51 @@ public class EnderFrameCommands {
         }
     }
 
-    public static String resolveServerHtml(ResourceLocation uiId) {
-        String html = EnderFrameDataPackManager.getHtml(uiId);
-        if ((html == null || html.isEmpty())) {
-            html = com.nishiyu.enderframelib.resource.McResourceText.read(uiId.toString());
+    /** {@code ui} を {@code targets} に見せて、見せられた人数を返す。ID を省いた UI は、その人だけのもの（EF2-4）。 */
+    private static int show(CommandSourceStack source, Collection<ServerPlayer> targets, Ui.Datapack ui, String unnamed, UiPlacement placement) {
+        if (!ui.sessionId().isEmpty() && !CommandArgs.isValidId(source, ui.sessionId())) return -1;
+        int shown = 0;
+        try {
+            for (ServerPlayer player : targets) if (UiOpener.showDatapack(player, ui, unnamed, placement) != null) shown++;
+        } catch (IllegalStateException e) { // 同じ ID が、別の種類の UI のもの
+            source.sendFailure(Component.literal(e.getMessage()));
+            return -1;
         }
-        return (html != null && !html.isEmpty()) ? html : null;
-    }
-
-    /**
-     * UI {@code uiId} の頁を読み込んだセッション。UI が無ければ null。見る人がいない間は文書を手放し、見る人が来たら UI から読み直す。
-     */
-    static @org.jetbrains.annotations.Nullable WebSession loadUi(String sessionId, ResourceLocation uiId, int w, int h) {
-        if (resolveServerHtml(uiId) == null) return null;
-        WebSession session = WebSessionManager.getOrCreateStandaloneSession(sessionId, w, h);
-        session.loadFrom(() -> resolveServerHtml(uiId));
-        return session;
-    }
-
-    /** {@link #loadUi} に加えて、サーバーを起動し直しても同じ ID で見られるように、ワールドに覚える（アイテム・ホログラムなど、ID だけが世界に残るもの）。 */
-    static @org.jetbrains.annotations.Nullable WebSession loadSavedUi(MinecraftServer server, String sessionId, ResourceLocation uiId, int w, int h) {
-        WebSession session = loadUi(sessionId, uiId, w, h);
-        SavedDisplays saved = session != null ? SavedDisplays.of(server) : null;
-        if (saved != null) saved.putPage(sessionId, new SavedDisplays.Page(uiId, w, h));
-        return session;
+        return shown;
     }
 
     static int openDatapackUi(CommandSourceStack source, Collection<ServerPlayer> targets, ResourceLocation uiId, String customSessionId, int w, int h) {
-        String sessionId = (customSessionId == null || customSessionId.isEmpty())
-                ? ("dp_ui_" + uiId.getNamespace() + "_" + uiId.getPath().replace('/', '_'))
-                : customSessionId;
-
-        if (!WebSessionManager.isValidSessionId(sessionId)) {
-            source.sendFailure(Component.literal("Invalid session id: " + sessionId));
-            return 0;
-        }
-
-        boolean onServer = loadUi(sessionId, uiId, w > 0 ? w : DEFAULT_WIDTH, h > 0 ? h : DEFAULT_HEIGHT) != null;
-
-        CompoundTag payload = new CompoundTag();
-        payload.putString("Title", uiId.toString());
-        payload.putInt("Width", w);
-        payload.putInt("Height", h);
-        payload.putString("ResourceLocation", uiId.toString());
-
-        int opened = 0;
-        for (ServerPlayer player : targets) {
-            if (onServer && !WebSessionManager.forceSyncToPlayer(player, sessionId)) continue; // 見せられない（大きすぎる・断られた）
-            ServerPacketSender.send(player, new WebSyncS2CPacket(sessionId, "open_screen", payload));
-            opened++;
-        }
-        int shown = opened;
+        int shown = show(source, targets, new Ui.Datapack(uiId.toString(), w, h, customSessionId), null, UiPlacement.SCREEN);
+        if (shown < 0) return 0;
         source.sendSuccess(() -> Component.literal("Opened Web UI '" + uiId + "' for " + shown + " player(s)."), false);
         return shown;
     }
 
     static int openInlineUi(CommandSourceStack source, Collection<ServerPlayer> targets, String html) {
-        String sessionId = "inline_ui_" + Math.abs(html.hashCode());
-        WebSession session = WebSessionManager.getOrCreateStandaloneSession(sessionId, DEFAULT_WIDTH, DEFAULT_HEIGHT);
-        session.loadHtml(html);
-
-        CompoundTag payload = new CompoundTag();
-        payload.putString("Title", "EnderFrame UI");
-        payload.putInt("Width", 0);
-        payload.putInt("Height", 0);
-
         int opened = 0;
-        for (ServerPlayer player : targets) {
-            if (!WebSessionManager.forceSyncToPlayer(player, sessionId)) continue;
-            ServerPacketSender.send(player, new WebSyncS2CPacket(sessionId, "open_screen", payload));
-            opened++;
-        }
+        for (ServerPlayer player : targets) if (UiOpener.show(player, Ui.html(html), UiPlacement.SCREEN) != null) opened++;
         return opened;
     }
 
     static int setPlayerHud(CommandSourceStack source, Collection<ServerPlayer> targets, ResourceLocation uiId, String customSessionId) {
-        String sessionId = (customSessionId == null || customSessionId.isEmpty())
-                ? ("hud_" + uiId.getNamespace() + "_" + uiId.getPath().replace('/', '_'))
-                : customSessionId;
-
-        if (!WebSessionManager.isValidSessionId(sessionId)) {
-            source.sendFailure(Component.literal("Invalid session id: " + sessionId));
-            return 0;
-        }
-
-        boolean onServer = loadUi(sessionId, uiId, HUD_WIDTH, HUD_HEIGHT) != null;
-
-        CompoundTag payload = new CompoundTag();
-        payload.putString("ResourceLocation", uiId.toString());
-
-        int opened = 0;
-        for (ServerPlayer player : targets) {
-            if (onServer && !WebSessionManager.forceSyncToPlayer(player, sessionId)) continue; // 見せられない（大きすぎる・断られた）
-            ServerPacketSender.send(player, new WebSyncS2CPacket(sessionId, "set_hud", payload));
-            opened++;
-        }
-        int shown = opened;
+        int shown = show(source, targets, new Ui.Datapack(uiId.toString(), HUD_WIDTH, HUD_HEIGHT, customSessionId), UiOpener.nameOf("hud_", uiId), UiPlacement.HUD);
+        if (shown < 0) return 0;
         source.sendSuccess(() -> Component.literal("Set Web HUD '" + uiId + "' for " + shown + " player(s)."), true);
         return shown;
     }
 
     static int clearPlayerHud(CommandSourceStack source, Collection<ServerPlayer> targets, String sessionId) {
-        CompoundTag payload = new CompoundTag();
         for (ServerPlayer player : targets) {
-            ServerPacketSender.send(player, new WebSyncS2CPacket(sessionId, "clear_hud", payload));
+            String own = UiIds.personal(sessionId, player); // ID を省いて出した HUD は、UI の名前（hud_<名前空間>_<名前>）で指せる
+            ServerPacketSender.send(player, new ClearHudS2CPacket(!sessionId.isEmpty() && UIStateManager.find(own) != null ? own : sessionId));
         }
         source.sendSuccess(() -> Component.literal("Cleared Web HUD for " + targets.size() + " player(s)."), true);
         return targets.size();
     }
 
     static int loadSessionFromDatapack(CommandSourceStack source, String sessionId, ResourceLocation uiId, int w, int h) {
-        if (!WebSessionManager.isValidSessionId(sessionId)) {
-            source.sendFailure(Component.literal("Invalid session id: " + sessionId));
-            return 0;
-        }
-        if (loadSavedUi(source.getServer(), sessionId, uiId, w, h) == null) {
+        if (!CommandArgs.isValidId(source, sessionId)) return 0;
+        if (UiOpener.loadSavedUi(source.getServer(), sessionId, uiId, w, h) == null) {
             source.sendFailure(Component.literal("Datapack UI not found: " + uiId + " (Place at data/" + uiId.getNamespace() + "/enderframe_ui/" + uiId.getPath() + ".html)"));
             return 0;
         }
@@ -556,12 +426,8 @@ public class EnderFrameCommands {
     }
 
     static int openDesktopScreen(CommandSourceStack source, Collection<ServerPlayer> targets, String initialWindow) {
-        CompoundTag payload = new CompoundTag();
-        if (initialWindow != null && !initialWindow.isEmpty()) {
-            payload.putString("InitialWindow", initialWindow);
-        }
         for (ServerPlayer player : targets) {
-            ServerPacketSender.send(player, new WebSyncS2CPacket("", "open_desktop", payload));
+            ServerPacketSender.send(player, new OpenDesktopS2CPacket(initialWindow != null ? initialWindow : ""));
         }
         source.sendSuccess(() -> Component.literal("Opened EnderFrame UI (" + (initialWindow != null ? initialWindow : "default") + ") for " + targets.size() + " player(s)."), false);
         return targets.size();

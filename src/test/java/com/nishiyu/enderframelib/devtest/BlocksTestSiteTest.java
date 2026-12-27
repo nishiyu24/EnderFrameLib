@@ -9,8 +9,7 @@ import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
-import com.nishiyu.enderframelib.server.WebSession;
-import com.nishiyu.enderframelib.server.WebSessionManager;
+import com.nishiyu.enderframelib.client.FromServer;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Element;
@@ -39,7 +38,6 @@ public class BlocksTestSiteTest {
         ClientWebManager.clearSession(SCREEN);
         ClientWebManager.clearSession(WORLD);
         ClientWebManager.clearSession(SERVER);
-        WebSessionManager.removeStandaloneSession(SERVER);
     }
 
     /** 開発の起動の MOD が読む頁（devTest の資源。ビルドがエンジンの見本から写す）。 */
@@ -92,11 +90,9 @@ public class BlocksTestSiteTest {
     }
 
     @Test
-    void theSiteWiresItselfWhenTheTreeComesFromTheServer() throws IOException {
-        WebSession server = WebSessionManager.getOrCreateStandaloneSession(SERVER, W, H);
-        server.loadHtml(page()); // 制御棒がサイトを映すときと同じ: サーバーが頁を読み、クライアントは木を受ける
-        SessionContext s = ClientWebManager.getOrCreateSession(SERVER);
-        s.sync().applySync(WebSessionManager.packDom(server));
+    void theSiteWiresItselfWhenThePageComesFromTheServer() throws IOException {
+        FromServer.page(SERVER, page(), W, H); // 制御棒がサイトを映すときと同じ: サーバーが頁の本文を送る
+        SessionContext s = ClientWebManager.getSession(SERVER);
         SessionTesting.step(s);
         assertEquals(SessionKind.SERVER, s.kind());
         exercise(s, world(SERVER));

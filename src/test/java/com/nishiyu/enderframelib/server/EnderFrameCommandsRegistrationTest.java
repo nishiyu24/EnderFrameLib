@@ -5,6 +5,7 @@ import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.nishiyu.enderframelib.server.display.FloatingScreens;
 import com.nishiyu.enderframelib.server.display.SiteSessions;
+import com.nishiyu.enderframelib.server.state.UiIds;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -40,11 +41,13 @@ public class EnderFrameCommandsRegistrationTest {
         assertNotNull(ef, "短縮形 ef コマンドがルートに登録されている必要があります");
 
         // enderframe の主要カテゴリチェック
-        for (String name : new String[]{"hud", "hologram", "block", "screen", "item", "session", "patch",
+        for (String name : new String[]{"hud", "hologram", "block", "screen", "item", "session",
                 "state", "publish", "dev", "devkit", "open", "open_inline", "desktop"}) {
             assertHasChild(enderframe, name);
             assertHasChild(ef, name);
         }
+
+        assertNull(enderframe.getChild("patch"), "頁の書き換えは無くした（値は UIState で渡す。EF8-2）");
 
         CommandNode<CommandSourceStack> hud = enderframe.getChild("hud");
         assertHasChild(hud, "set");
@@ -60,7 +63,7 @@ public class EnderFrameCommandsRegistrationTest {
         // block は screen と同じ構造
         for (String name : new String[]{"screen", "block"}) {
             CommandNode<CommandSourceStack> node = enderframe.getChild(name);
-            for (String sub : new String[]{"place", "load", "draw", "template", "patch", "info", "clear"}) {
+            for (String sub : new String[]{"place", "load", "draw", "template", "info", "clear"}) {
                 assertHasChild(node, sub);
             }
         }
@@ -87,7 +90,7 @@ public class EnderFrameCommandsRegistrationTest {
         ResourceLocation site = ResourceLocation.fromNamespaceAndPath("testmod", "pages/screen_ui");
 
         String itemSession = SiteSessions.itemSession(site);
-        assertTrue(WebSessionManager.isValidSessionId(itemSession), itemSession);
+        assertTrue(UiIds.isValid(itemSession), itemSession);
         SiteSessions.Parsed item = SiteSessions.parse(itemSession);
         assertNotNull(item);
         assertEquals("item", item.key());

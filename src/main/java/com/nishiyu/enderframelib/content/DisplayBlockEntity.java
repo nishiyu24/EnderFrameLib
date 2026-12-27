@@ -41,7 +41,7 @@ public class DisplayBlockEntity extends EnderScreenBlockEntity {
     @Override
     protected void onScreenFormed(int width, int height) {
         if (getDatapackUiId() != null) {
-            ScreenCommands.ensureBlockScreenSessionLoaded(this);
+            ScreenCommands.ensureBlockScreenPageLoaded(this);
         }
     }
 }

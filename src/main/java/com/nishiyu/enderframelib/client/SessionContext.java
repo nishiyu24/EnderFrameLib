@@ -5,7 +5,6 @@ import io.github.bulixengine.host.FrameSnapshot;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.host.ViewLifecycleListener;
 import io.github.bulixengine.web.Element;
-import net.minecraft.nbt.CompoundTag;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +35,7 @@ public final class SessionContext {
     private final View view;
     private final SessionInput input;
     private final ReactiveStateStore stateStore;
-    /** Minecraft のサーバーとの同期（所有・ヘッドレス・受けた木・画面の大きさ。M4-6b で分けた）。 */
+    /** サーバーの UI との同期（届いた頁と値・頼む間隔・画面の大きさ。M4-6b で分けた）。 */
     private final ServerSync sync = new ServerSync(this);
     private final Map<String, WebSceneContext> scenes = new ConcurrentHashMap<>();
     /** ゴーストの品物とエンティティの上に描く要素（論理の側。文書の変化だけで覚え直す）。 */
@@ -94,7 +93,7 @@ public final class SessionContext {
         this.liveContent = new LiveHostContent(sessionId);
         // ストアを先に作る: ビューは作る途中で空の文書を入れ、その前の文書の片付け（{@link #onClose}）を呼ぶ
         this.stateStore = new ReactiveStateStore(sessionId, this::view, this::onLogic);
-        // 入力の部品も先に作る: ビューが作る途中で入れる最初の空の文書にもリスナーを付ける（サーバーの木はその文書へ写す。M6f-7E）
+        // 入力の部品も先に作る: ビューが作る途中で入れる最初の空の文書にもリスナーを付ける（M6f-7E）
         this.input = new SessionInput(this);
         this.view = ClientViews.create(DEFAULT_W, DEFAULT_H, 1f,
                 b -> {
@@ -102,8 +101,8 @@ public final class SessionContext {
                     // 動画の音はセッションが最後に描かれた場所で OpenAL から鳴らす（M6f-7G-3。再生はエンジンの標準の <video>）
                     b.audio(video -> new com.nishiyu.enderframelib.client.media.McAudioOutput(() -> audioPlace));
                     // Minecraft だけが描く中身（場面はこのセッションの WebSceneContext から引く。M6f-7F）
-                    b.withoutDefaultExtension(com.nishiyu.enderframelib.content.McHostElements.class)
-                            .extension(new com.nishiyu.enderframelib.content.McHostElements(new com.nishiyu.enderframelib.client.renderer.McContent(sessionId)));
+                    b.withoutDefaultExtension(com.nishiyu.enderframelib.dom.McHostElements.class)
+                            .extension(new com.nishiyu.enderframelib.dom.McHostElements(new com.nishiyu.enderframelib.client.renderer.McContent(sessionId)));
                     b.extension(io.github.bulixengine.host.OfficialExtensions.scene3d()); // 頁の窓 <viewport-3d> と、それに映す場面を作る Java の API（エンジンの公式の 3D 拡張）
                     for (SessionExtensions p : SessionExtensions.provided()) b.extension(p.extension(sessionId)); // 開発の起動の試験用サイト
                 });
@@ -356,7 +355,6 @@ public final class SessionContext {
         nowMs = at;
         inView(() -> {
             tickTemplateVariables();
-            sync.reapplyLocalValues(); // サーバーの変異が上書きした、まだ送っていない入力の文字を戻す
             liveContent.invalidate(view, view.window().getDocument()); // 時刻で動く Minecraft の中身を描き直させる
         });
         view.stepLogic(at);
@@ -383,8 +381,8 @@ public final class SessionContext {
     }
 
     /**
-     * 画面をこのセッションに結ぶ（論理の側。{@link ClientWebManager#initOrBindSession}）: サーバーの文書があれば大きさだけ合わせて使う。
-     * なければ {@code html} を読む。{@code html} も無ければ、手元の文書やテンプレートはそのまま使い、何も無ければサーバーの同期を待つ。
+     * 画面をこのセッションに結ぶ（論理の側。{@link ClientWebManager#initOrBindSession}）: サーバーの頁があれば大きさだけ合わせて使う。
+     * なければ {@code html} を読む。{@code html} も無ければ、手元の文書やテンプレートはそのまま使い、何も無ければサーバーの頁を待つ。
      */
     void bind(String html, int w, int h, boolean forceReload, boolean existed) {
         if (existed) sync.markExplicitSize();
@@ -403,7 +401,7 @@ public final class SessionContext {
             loadLocalHtml(html, w, h);
             return;
         }
-        // テンプレートの文書は開いたパケットが、手元の文書は読み込んだ側が入れる（サーバーの文書を待つ種類に変えない。EF2-15）
+        // テンプレートの文書は開いたパケットが、手元の文書は読み込んだ側が入れる（サーバーの頁を待つ種類に変えない。EF2-15）
         if (kind == SessionKind.TEMPLATE || kind == SessionKind.LOCAL && hasDocument()) {
             requestResize(w, h);
             view.requestFrame();
@@ -416,16 +414,21 @@ public final class SessionContext {
     }
 
     /**
-     * MOD が文書を入れたか（読み込み・テンプレート・サーバーの木）。ビューは作ったときから空の文書を持つので、セッションが覚える
+     * MOD が文書を入れたか（読み込み・テンプレート・サーバーの頁）。ビューは作ったときから空の文書を持つので、セッションが覚える
      * （{@link #documentLoaded}）。文書は {@link #dom()}。
      */
     public boolean hasDocument() {
         return documentLoaded;
     }
 
-    /** MOD が文書を入れた（読み込み・テンプレート・サーバーの木）。閉じるまで戻さない（文書の差し替えでも入れた後の状態のまま）。 */
+    /** サーバーの頁を今の文書に映した。閉じるまで戻さない（文書の差し替えでも入れた後の状態のまま）。 */
     void documentLoaded() {
-        localHtml = null;
+        loaded(null, null);
+    }
+
+    private void loaded(String local, String template) {
+        localHtml = local;
+        templateHtml = template;
         markDocumentLoaded();
     }
 
@@ -441,8 +444,8 @@ public final class SessionContext {
 
     private volatile int documentVersion;
     private volatile boolean documentLoaded;
-    /** {@link #loadLocalHtml} で今の文書にした HTML（同じ頁での結び直しを読み直さないため。他の経路で文書を替えたら null）。 */
-    private String localHtml;
+    /** 今の文書にした HTML（{@link #loadLocalHtml} と {@link #loadTemplate} の別に。同じ頁を読み直さないため。他の経路で文書を替えたら null）。 */
+    private String localHtml, templateHtml;
 
     /** 公開の DOM の文書（論理の側）。 */
     public io.github.bulixengine.web.Document dom() {
@@ -454,12 +457,11 @@ public final class SessionContext {
         return id == null || id.isEmpty() ? null : dom().getElementById(id);
     }
 
-    /** 文書がまだ無く、サーバーへ同期を頼んでよければ頼む（論理の側。送るのは Minecraft のスレッド）。 */
+    /** 文書がまだ無く、サーバーへ頁を頼んでよければ頼む（論理の側。送るのは Minecraft のスレッド）。 */
     void requestSyncIfEmpty() {
         if (hasDocument() || !sync.shouldRequestSync()) return;
         String id = sessionId;
-        ClientLogicThreads.toGame(() -> ClientScreenInteractionManager.sendToServer(
-                new com.nishiyu.enderframelib.network.WebActionC2SPacket(id, "request_sync", new CompoundTag())));
+        ClientScreenInteractionManager.sendToServer(new com.nishiyu.enderframelib.network.RequestUiC2SPacket(id));
     }
 
     /**
@@ -477,7 +479,7 @@ public final class SessionContext {
     private final class DocumentHooks implements ViewLifecycleListener {
         @Override
         public void onDocumentAttached(io.github.bulixengine.web.Document document) {
-            sync.attach(document);
+            sync.documentReplaced();
             input.attach(document);
             bindings.attach(document);
         }
@@ -529,7 +531,7 @@ public final class SessionContext {
         return stateStore;
     }
 
-    /** Minecraft のサーバーとの同期（{@link ServerSync}）。 */
+    /** サーバーの UI との同期（{@link ServerSync}）。 */
     public ServerSync sync() {
         return sync;
     }
@@ -573,8 +575,7 @@ public final class SessionContext {
         kind = SessionKind.LOCAL;
         sync.markExplicitSize();
         requestResize(width, height);
-        markDocumentLoaded();
-        localHtml = html;
+        loaded(html, null);
         view.load(html);
     }
 
@@ -586,9 +587,13 @@ public final class SessionContext {
         if (html == null) return;
         kind = SessionKind.TEMPLATE;
         if (width > 0 && height > 0) requestResize(width, height);
-        markDocumentLoaded();
-        localHtml = null;
+        loaded(null, html);
         view.load(html);
+    }
+
+    /** テンプレート {@code html} を、もう文書にしているか（論理の側）。 */
+    boolean showsTemplate(String html) {
+        return html.equals(templateHtml);
     }
 
     /**

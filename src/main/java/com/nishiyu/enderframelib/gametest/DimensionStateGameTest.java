@@ -4,9 +4,10 @@ import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.WebActionReceiver;
 import com.nishiyu.enderframelib.api.state.UIState;
+import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
-import com.nishiyu.enderframelib.server.WebSession;
-import com.nishiyu.enderframelib.server.WebSessionManager;
+import com.nishiyu.enderframelib.server.UiRequests;
+import com.nishiyu.enderframelib.server.state.UIStateManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -61,16 +62,19 @@ public class DimensionStateGameTest {
         String idHere = stateHere.instanceId();
         String idThere = stateThere.instanceId();
 
-        // 閲覧（48 ブロック）と操作（12 ブロック）は、その座標でなく、そのディメンションのその座標の近くにいる人だけ
-        WebSession sessionHere = session(idHere);
-        WebSession sessionThere = session(idThere);
+        // 同じ ID を HTML の頁として使うと、閲覧（48 ブロック）と操作（12 ブロック）は、その座標でなく、そのディメンションのその座標の近くにいる
+        // 人だけ
+        stateHere.close();
+        stateThere.close();
+        UIState pageHere = page(idHere);
+        UIState pageThere = page(idThere);
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         Vec3 near = Vec3.atCenterOf(pos);
         player.setPos(near);
-        WebSessionManager.handleSyncRequest(player, idThere);
-        helper.assertFalse(sessionThere.hasViewers(), "a player in the overworld views the nether machine");
-        WebSessionManager.handleSyncRequest(player, idHere);
-        helper.assertTrue(sessionHere.hasViewers(), "a player next to the machine cannot view it");
+        UiRequests.request(player, idThere);
+        helper.assertTrue(pageThere.viewers().isEmpty(), "a player in the overworld views the nether machine");
+        UiRequests.request(player, idHere);
+        helper.assertTrue(pageHere.viewers().contains(player), "a player next to the machine cannot view it");
         click(player, idThere);
         helper.assertTrue(here.actions == 0 && there.actions == 0, "an action crossed the dimensions");
         click(player, idHere);
@@ -85,10 +89,8 @@ public class DimensionStateGameTest {
 
         EnderFrameServerState.onPlayerLogout(player);
         player.connection.disconnect(Component.literal("gametest done"));
-        WebSessionManager.removeStandaloneSession(idHere);
-        WebSessionManager.removeStandaloneSession(idThere);
-        stateHere.close();
-        stateThere.close();
+        pageHere.close();
+        pageThere.close();
         overworld.removeBlock(pos, false);
         nether.removeBlock(pos, false);
         helper.assertTrue(EnderFrameServerState.isEmpty(), "left over: " + EnderFrameServerState.describeState());
@@ -102,13 +104,11 @@ public class DimensionStateGameTest {
         return machine;
     }
 
-    private static WebSession session(String id) {
-        WebSession session = WebSessionManager.getOrCreateStandaloneSession(id, 100, 100);
-        session.loadHtml("<button id='go' onclick='server:go'>go</button>");
-        return session;
+    private static UIState page(String id) {
+        return UIStateManager.getOrCreatePage(id).loadHtml("<button id='go' onclick='server:go'>go</button>");
     }
 
     private static void click(ServerPlayer player, String sessionId) {
-        WebSessionManager.handleClientEvent(player, sessionId, "go", "click", "server:go", "");
+        UiRequests.act(player, UiActionC2SPacket.of(sessionId, "server:go", "go", "onclick", ""));
     }
 }

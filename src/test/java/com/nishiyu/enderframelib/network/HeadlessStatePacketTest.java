@@ -40,9 +40,6 @@ public class HeadlessStatePacketTest {
 
     @AfterEach
     void tearDown() {
-        OpenUiS2CPacket.clientHandler = null;
-        StateDeltaS2CPacket.clientHandler = null;
-        StateDeltaS2CPacket.clientCloseHandler = null;
         ReceivedKeyTables.clear();
         EnderFrameServerState.clearAll();
     }
@@ -77,6 +74,10 @@ public class HeadlessStatePacketTest {
         throw new AssertionError("想定外のパケット: " + packet);
     }
 
+    private static OpenUiS2CPacket open(String templateId, String instanceId, int wireId, KeyTable keys, CompoundTag values) {
+        return new OpenUiS2CPacket(PageContent.template(templateId), instanceId, wireId, keys, values, UiPlacement.SCREEN, 0, 0, 1);
+    }
+
     private static KeyTable table(String... names) {
         return KeyTable.of(List.of(names));
     }
@@ -89,10 +90,10 @@ public class HeadlessStatePacketTest {
         initial.putInt("energy", 50000);
         initial.putString("status", "running");
 
-        OpenUiS2CPacket decoded = roundTrip(new OpenUiS2CPacket("mymod:crusher", "block:100,64,200", 7,
+        OpenUiS2CPacket decoded = roundTrip(open("mymod:crusher", "block:100,64,200", 7,
                 table("progress", "energy", "status"), initial));
 
-        assertEquals("mymod:crusher", decoded.templateId());
+        assertEquals("mymod:crusher", decoded.page().templateId());
         assertEquals("block:100,64,200", decoded.instanceId());
         assertEquals(7, decoded.wireId());
         assertEquals(0.75, decoded.initialState().getDouble("progress"), 0.0001);
@@ -103,21 +104,10 @@ public class HeadlessStatePacketTest {
     }
 
     @Test
-    @DisplayName("OpenUiS2CPacket の null ペイロード安全性")
-    void testOpenUiS2CPacketNullSafety() {
-        OpenUiS2CPacket decoded = roundTrip(new OpenUiS2CPacket(null, null, 0, null, null));
-
-        assertEquals("", decoded.templateId());
-        assertEquals("", decoded.instanceId());
-        assertNotNull(decoded.initialState());
-        assertTrue(decoded.initialState().isEmpty());
-    }
-
-    @Test
     @DisplayName("StateDeltaS2CPacket は開いたときの辞書で番号から名前に戻ること")
     void testStateDeltaS2CPacketSerialization() {
         KeyTable keys = table("progress", "status");
-        roundTrip(new OpenUiS2CPacket("mymod:crusher", "block:100,64,200", 3, keys, new CompoundTag()));
+        roundTrip(open("mymod:crusher", "block:100,64,200", 3, keys, new CompoundTag()));
 
         CompoundTag deltas = new CompoundTag();
         deltas.putDouble("progress", 0.42);
@@ -133,7 +123,7 @@ public class HeadlessStatePacketTest {
     @DisplayName("差分で増えたキーの定義と削除が往復すること")
     void testStateDeltaNewKeysAndRemoval() {
         KeyTable opened = table("progress");
-        roundTrip(new OpenUiS2CPacket("mymod:crusher", "block:1,2,3", 4, opened, new CompoundTag()));
+        roundTrip(open("mymod:crusher", "block:1,2,3", 4, opened, new CompoundTag()));
 
         KeyTable grown = opened.with("status").with("energy");
         CompoundTag deltas = new CompoundTag();
@@ -151,7 +141,7 @@ public class HeadlessStatePacketTest {
         KeyTable keys = table("__removed");
         CompoundTag values = new CompoundTag();
         values.putString("__removed", "3 items");
-        roundTrip(new OpenUiS2CPacket("mymod:crusher", "block:1,2,3", 5, keys, values));
+        roundTrip(open("mymod:crusher", "block:1,2,3", 5, keys, values));
         StateDeltaS2CPacket decoded = roundTrip(new StateDeltaS2CPacket(5, "block:1,2,3", keys, keys.size(), values, List.of(), false));
         assertEquals("3 items", decoded.deltas().getString("__removed"));
         assertEquals(List.of(), decoded.removed());
@@ -174,7 +164,7 @@ public class HeadlessStatePacketTest {
     @Test
     @DisplayName("状態の破棄通知が往復し、受信側の辞書から外れること")
     void testClosedPacket() {
-        roundTrip(new OpenUiS2CPacket("mymod:crusher", "block:5,5,5", 11, table("a"), new CompoundTag()));
+        roundTrip(open("mymod:crusher", "block:5,5,5", 11, table("a"), new CompoundTag()));
         assertEquals(1, ReceivedKeyTables.size());
 
         StateDeltaS2CPacket decoded = roundTrip(StateDeltaS2CPacket.closed(11, "block:5,5,5"));
@@ -182,16 +172,6 @@ public class HeadlessStatePacketTest {
         assertTrue(decoded.closed());
         assertEquals("block:5,5,5", decoded.instanceId());
         assertEquals(0, ReceivedKeyTables.size());
-    }
-
-    @Test
-    @DisplayName("StateDeltaS2CPacket の null ペイロード安全性")
-    void testStateDeltaS2CPacketNullSafety() {
-        StateDeltaS2CPacket decoded = roundTrip(new StateDeltaS2CPacket(0, null, null, 0, null, null, false));
-
-        assertEquals("", decoded.instanceId());
-        assertNotNull(decoded.deltas());
-        assertTrue(decoded.deltas().isEmpty());
     }
 
     /**
@@ -256,46 +236,14 @@ public class HeadlessStatePacketTest {
     }
 
     @Test
-    @DisplayName("UiActionC2SPacket のシリアライズとデシリアライズの完全性検証")
-    void testUiActionC2SPacketSerialization() {
-        CompoundTag payload = new CompoundTag();
-        payload.putString("recipe", "iron_dust");
-        payload.putBoolean("boost", true);
-
-        UiActionC2SPacket original = new UiActionC2SPacket("block:100,64,200", "select_recipe", payload);
-
-        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        try {
-            UiActionC2SPacket.STREAM_CODEC.encode(buf, original);
-            UiActionC2SPacket decoded = UiActionC2SPacket.STREAM_CODEC.decode(buf);
-
-            assertEquals("block:100,64,200", decoded.instanceId());
-            assertEquals("select_recipe", decoded.actionName());
-            assertNotNull(decoded.payload());
-            assertEquals("iron_dust", decoded.payload().getString("recipe"));
-            assertTrue(decoded.payload().getBoolean("boost"));
-            assertEquals(ResourceLocation.fromNamespaceAndPath("enderframelib", "ui_action"), decoded.type().id());
-        } finally {
-            buf.release();
-        }
-    }
-
-    @Test
-    @DisplayName("UiActionC2SPacket の null ペイロード安全性")
-    void testUiActionC2SPacketNullSafety() {
-        UiActionC2SPacket packet = new UiActionC2SPacket(null, null, null);
-
-        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        try {
-            UiActionC2SPacket.STREAM_CODEC.encode(buf, packet);
-            UiActionC2SPacket decoded = UiActionC2SPacket.STREAM_CODEC.decode(buf);
-
-            assertEquals("", decoded.instanceId());
-            assertEquals("", decoded.actionName());
-            assertNotNull(decoded.payload());
-            assertTrue(decoded.payload().isEmpty());
-        } finally {
-            buf.release();
-        }
+    @DisplayName("動作の字句は、送る側の 1 か所で名前と引数に分ける")
+    void actionsAreSplitOnce() {
+        assertEquals(new UiActionC2SPacket("s", "buy", "b", "onclick", "sword"), UiActionC2SPacket.of("s", "server:buy:sword", "b", "onclick", ""));
+        assertEquals("a:b", UiActionC2SPacket.of("s", "buy:a:b", "", "", null).value(), "引数の中の : はそのまま");
+        assertEquals("typed", UiActionC2SPacket.of("s", "server:name", "name", "oninput", "typed").value());
+        UiActionC2SPacket fromCode = UiActionC2SPacket.of(null, "go", null, null, null);
+        assertEquals(new UiActionC2SPacket("", "go", "", UiActionC2SPacket.RPC, ""), fromCode);
+        assertFalse(UiActionC2SPacket.of("s", "go", "", "", "x".repeat(UiActionC2SPacket.MAX_VALUE + 1)).fits());
+        assertTrue(UiActionC2SPacket.of("s", "go", "", "", "x".repeat(UiActionC2SPacket.MAX_VALUE)).fits());
     }
 }

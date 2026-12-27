@@ -140,12 +140,9 @@ final class ItemCommands {
         String sessionId = (customSessionId == null || customSessionId.isEmpty())
                 ? ("item_" + uiId.getNamespace() + "_" + uiId.getPath().replace('/', '_'))
                 : customSessionId;
-        if (!WebSessionManager.isValidSessionId(sessionId)) {
-            source.sendFailure(Component.literal("Invalid session id: " + sessionId));
-            return 0;
-        }
+        if (!CommandArgs.isValidId(source, sessionId)) return 0;
 
-        if (EnderFrameCommands.loadSavedUi(source.getServer(), sessionId, uiId, pxW, pxH) == null) {
+        if (UiOpener.loadSavedUi(source.getServer(), sessionId, uiId, pxW, pxH) == null) {
             source.sendFailure(Component.literal("Datapack UI not found: " + uiId));
             return 0;
         }
@@ -161,7 +158,7 @@ final class ItemCommands {
             if (!player.getInventory().add(stack)) {
                 player.drop(stack, false);
             }
-            WebSessionManager.forceSyncToPlayer(player, sessionId);
+            UiOpener.showContent(player, sessionId);
         }
 
         source.sendSuccess(() -> Component.literal(
@@ -180,12 +177,9 @@ final class ItemCommands {
         String sessionId = (customSessionId == null || customSessionId.isEmpty())
                 ? ("item_" + uiId.getNamespace() + "_" + uiId.getPath().replace('/', '_'))
                 : customSessionId;
-        if (!WebSessionManager.isValidSessionId(sessionId)) {
-            source.sendFailure(Component.literal("Invalid session id: " + sessionId));
-            return 0;
-        }
+        if (!CommandArgs.isValidId(source, sessionId)) return 0;
 
-        if (EnderFrameCommands.loadSavedUi(source.getServer(), sessionId, uiId, pxW, pxH) == null) {
+        if (UiOpener.loadSavedUi(source.getServer(), sessionId, uiId, pxW, pxH) == null) {
             source.sendFailure(Component.literal("Datapack UI not found: " + uiId));
             return 0;
         }
@@ -193,7 +187,7 @@ final class ItemCommands {
         int updated = bindSessionToHeldItems(source, targets, sessionId);
         if (updated > 0) {
             for (ServerPlayer player : targets) {
-                WebSessionManager.forceSyncToPlayer(player, sessionId);
+                UiOpener.showContent(player, sessionId);
             }
         }
         return updated;
@@ -204,10 +198,7 @@ final class ItemCommands {
             Collection<ServerPlayer> targets,
             String sessionId
     ) {
-        if (!WebSessionManager.isValidSessionId(sessionId)) {
-            source.sendFailure(Component.literal("Invalid session id: " + sessionId));
-            return 0;
-        }
+        if (!CommandArgs.isValidId(source, sessionId)) return 0;
         return bindSessionToHeldItems(source, targets, sessionId);
     }
 

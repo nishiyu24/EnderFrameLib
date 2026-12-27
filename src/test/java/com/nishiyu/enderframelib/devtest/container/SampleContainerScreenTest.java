@@ -11,7 +11,8 @@ import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
 import com.nishiyu.enderframelib.client.gui.WebRecipeViewerBridge;
 import com.nishiyu.enderframelib.client.gui.WebRecipeViewerBridge.GhostDropTarget;
-import com.nishiyu.enderframelib.network.WebActionC2SPacket;
+import com.nishiyu.enderframelib.network.UiActionC2SPacket;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Element;
 import java.lang.reflect.Field;
@@ -45,17 +46,17 @@ public class SampleContainerScreenTest {
     /** GUI の座標の画面の大きさ（頁 320×200 を 1 以外の倍率で描く）。 */
     static final int SCREEN_W = 640, SCREEN_H = 360;
 
-    private final AtomicReference<WebActionC2SPacket> sent = new AtomicReference<>();
+    private final AtomicReference<CustomPacketPayload> sent = new AtomicReference<>();
 
     @BeforeEach
     void setUp() {
-        ClientScreenInteractionManager.setServerActionSender(sent::set);
+        ClientScreenInteractionManager.setServerSender(sent::set);
         ClientWebManager.clearSession(SESSION);
     }
 
     @AfterEach
     void tearDown() {
-        ClientScreenInteractionManager.setServerActionSender(null);
+        ClientScreenInteractionManager.setServerSender(null);
         ClientWebManager.clearSession(SESSION);
     }
 
@@ -226,10 +227,7 @@ public class SampleContainerScreenTest {
         assertEquals("minecraft:redstone", screen.state.get("filter1"), "data-model の値");
         assertEquals("minecraft:redstone", SessionTesting.read(session, () -> session.dom().getElementById("picked-1").getTextContent()), "data-bind の表示");
         assertEquals(1, session.frame().ghosts().size(), "重ね描きするゴーストの品物");
-        WebActionC2SPacket action = sent.get();
-        assertNotNull(action, "サーバーへの通知");
-        assertEquals(List.of(SESSION, "ghost_drop:filter-1", "minecraft:redstone"),
-                List.of(action.sessionId(), action.payload().getString("ActionName"), action.payload().getString("Value")));
+        assertEquals(new UiActionC2SPacket(SESSION, "ghost_drop", "filter-1", "ghost_drop", "minecraft:redstone"), sent.get(), "サーバーへの通知");
     }
 
     @Test

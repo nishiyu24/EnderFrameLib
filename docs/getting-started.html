@@ -58,18 +58,27 @@ EnderFrameAPI.get().open(player, Ui.html(&quot;&quot;&quot;
         &lt;button onclick=&quot;server:collect&quot;&gt;Collect&lt;/button&gt;
         &quot;&quot;&quot;).size(320, 200));
 </code></pre>
-<p>Reacting to a click, and updating the open document (the state-driven form in <a href="headless-state.html">headless-state.html</a> sends only what changed):</p>
-<pre><code class="language-java">// onclick=&quot;server:&lt;name&gt;[:&lt;value&gt;]&quot; arrives here on the menu or block entity
-// (a WebActionReceiver) that owns the session. The server only accepts action
-// names that the document it sent declared.
-// On a block screen (EnderScreenBlockEntity), sessionId is getSessionId().
-@Override
-public void onWebServerAction(ServerPlayer player, String action, String value, CompoundTag payload) {
-    if (action.equals(&quot;collect&quot;)) {
-        EnderFrameAPI.get().findSession(sessionId).loadHtml(updatedHtml);
-    }
+<p>Reacting to a click, and changing what the open page shows (<a href="headless-state.html">headless-state.html</a> keeps the HTML on the client as well):</p>
+<pre><code class="language-java">// open returns the state behind the page, or null when the page was not shown.
+UIState ui = EnderFrameAPI.get().open(player, Ui.html(&quot;&quot;&quot;
+        &lt;p&gt;Diamonds: &lt;span data-bind=&quot;count&quot;&gt;0&lt;/span&gt;&lt;/p&gt;
+        &lt;button onclick=&quot;server:collect:1&quot;&gt;Collect&lt;/button&gt;
+        &quot;&quot;&quot;));
+if (ui != null) {
+    ui.set(&quot;count&quot;, countOf(player));
+    // onclick=&quot;server:&lt;name&gt;[:&lt;value&gt;]&quot;. The value comes from the client: check it.
+    ui.onAction(&quot;collect&quot;, (sender, payload) -&gt; {
+        collect(sender, payload.getString(&quot;Value&quot;));
+        ui.set(&quot;count&quot;, countOf(sender));
+    });
 }
 </code></pre>
+<p>An action without an <code>onAction</code> handler goes to the open menu and to the block entity of the screen, if they implement
+<code>WebActionReceiver</code> (<code>onWebServerAction(player, action, value, payload)</code>). The server accepts only action names that
+the page it sent declares, and names with an <code>onAction</code> handler.</p>
+<p><code>ui.loadHtml(html)</code> replaces the whole page while it is open. The client changes only the parts that differ, so typed text,
+scroll positions and focus stay. For anything that changes often, set a value instead: only the value is sent. Text from players
+also belongs in a value, never in the HTML, because <code>{{key}}</code> in the page is a placeholder.</p>
 <p>While a block screen shows a session, only players near the screen can view it (72 blocks) and use it (12 blocks), measured
 to the nearest point of the screen and in the same dimension. The action goes to the master block of the screen; if several
 screens show the same session, to the nearest one. A player the server opened the session for (<code>open</code>, <code>hud</code>,
@@ -90,15 +99,15 @@ EnderFrameAPI.get().clearHud(player, id);
 </code></pre>
 <p>Overlays are stacked in the order they were first shown. <code>clearHud(player)</code> removes only the overlay shown without a
 session id; <code>/ef hud clear</code> removes every overlay the server showed.</p>
-<p>A session nobody has looked at or updated for ten minutes is closed: <code>isClosed()</code> returns <code>true</code>, and updates
-through the old handle reach nobody. A page that must still be there when a player comes back is loaded with <code>loadFrom</code>,
+<p>A page nobody has looked at or updated for ten minutes is closed: <code>isClosed()</code> returns <code>true</code>, and changes
+to the old state reach nobody. A page that must still be there when a player comes back is loaded with <code>loadFrom</code>,
 which reads the HTML again when it is needed, or kept with <code>setPinned(true)</code>:</p>
-<pre><code class="language-java">WebSessionHandle board = EnderFrameAPI.get().getOrCreateSession(&quot;mymod:board&quot;, 512, 256);
+<pre><code class="language-java">UIState board = EnderFrameAPI.get().stateOf(Ui.html(renderBoard(server)).session(&quot;mymod:board&quot;).size(512, 256));
 board.loadFrom(() -&gt; renderBoard(server));  // the current content, every time it is asked
 </code></pre>
 <p>Holograms and items made with the <code>/ef</code> commands are saved with the world, together with the UI they show. When a player
-loses the right to see a page, call <code>hideFrom(player)</code> on its session and refuse the player in
-<code>WebSessionProvider.allowsPlayer</code>.</p>
+loses the right to see a page, call <code>hideFrom(player)</code> on its state and refuse the player in
+<code>UiProvider.allowsPlayer</code>.</p>
 <p>Pushing live values to every subscriber of a channel (only changed keys go on
 the wire):</p>
 <pre><code class="language-java">EnderFrameAPI.get().publish(&quot;mymod:stats&quot;, Map.of(&quot;kills&quot;, 12, &quot;coins&quot;, 300));
@@ -107,35 +116,30 @@ the wire):</p>
 // Once, from your mod's setup:
 EnderFrameAPI.get().addSubscriptionCheck((player, channel) -&gt; player.hasPermissions(2));
 </code></pre>
-<p>Checks and session providers registered this way last for the whole game, across worlds. Code that runs again for every
+<p>Checks and UI providers registered this way last for the whole game, across worlds. Code that runs again for every
 server (a script, a server-started handler) must pass <code>RegistrationScope.SERVER</code> as the second argument; those
 registrations are dropped when the server stops.</p>
-<p>To decide who may use a session whose id you chose, register a <code>WebSessionProvider</code> and override
-<code>allowsPlayer</code>:</p>
+<p>To decide who may use a UI whose id you chose, register a <code>UiProvider</code> and override
+<code>allowsPlayer</code>. A page opened without an id belongs to the player it was opened for and needs none of this:</p>
 <pre><code class="language-java">// Once, from your mod's setup:
-EnderFrameAPI.get().registerProvider(new WebSessionProvider() {
+EnderFrameAPI.get().registerProvider(new UiProvider() {
     @Override
-    public boolean matchesSession(String sessionId) {
-        return sessionId.startsWith(&quot;mymod:admin/&quot;);
+    public boolean matches(String id) {
+        return id.startsWith(&quot;mymod:admin/&quot;);
     }
 
     @Override
-    public WebSessionHandle getSessionForClient(String sessionId) {
-        return EnderFrameAPI.get().findSession(sessionId); // must not create one
-    }
-
-    @Override
-    public boolean allowsPlayer(ServerPlayer player, String sessionId) {
+    public boolean allowsPlayer(ServerPlayer player, String id) {
         return player.hasPermissions(2);
     }
 });
 </code></pre>
-<p>A refused player does not receive the page, and their input and actions reach neither the document, the menu nor the
+<p>A refused player does not receive the page, and their actions reach neither the state, the menu nor the
 block. This also applies when the server opens the page: <code>open</code> and <code>hud</code> do nothing for that player.
 If several providers match the id, all of them must allow the player. The check runs for every request, not for every
 update: a player who is already viewing keeps receiving updates after the answer changes to <code>false</code>.</p>
 <p>A page is sent to a player as one packet of at most 2,000,000 bytes. A larger page is not sent: the server log names the
-session, its size and the limit, and the player gets a short chat message. Serve large images and data through resources
+UI, its size and the limit, and the player gets a short chat message. Serve large images and data through resources
 or channels instead of inlining them.</p>
 </article>
 </main>

@@ -1,45 +1,36 @@
 package com.nishiyu.enderframelib.client;
 
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
+import com.nishiyu.enderframelib.dom.ServerPage;
+import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
+import com.nishiyu.enderframelib.network.UiPlacement;
 import org.jetbrains.annotations.Nullable;
-import com.nishiyu.enderframelib.dom.Ownership;
-import com.nishiyu.enderframelib.network.DomMutationRecord;
-import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
 
 /**
- * 1 つのセッションの Minecraft のサーバーとの同期（M4-6b で {@link SessionContext} から分けた。M4-1 でコアから MOD へ移した状態）: 文書が
- * サーバー所有か（文書の既定の所有者）・ヘッドレスか・受けた木の要約・同期要求の間隔・画面の大きさを誰が決めるかと、サーバーから届いた
- * 木（{@code dom_sync}）と変異（{@code dom_mutations}）の適用。
+ * 1 つのセッションの、サーバーの UI（{@code UIState}）との同期: 届いた頁と値を文書へ当てる・まだ届いていない頁を頼む間隔・画面の大きさを
+ * 誰が決めるか（M4-6b で {@link SessionContext} から分けた。EF8-2 で、サーバーは文書を持たず、頁の本文を送るようになった）。
  */
 public final class ServerSync {
-    /** 最後に適用した dom_sync の要約（同じ木の再送を読み飛ばす）。 */
-    private int domHash = 0;
-    /** 最後に受け取った木の、サーバーが付けた番号（{@link ClientWebManager#closeUnused} が、閉じた知らせに添える）。 */
-    private volatile long received;
-    /** 最後に同期を頼んだゲームの時刻（まだ頼んでいなければ、どの時刻からも 2 秒より前）。 */
-    private double lastSyncRequestTime = Double.NEGATIVE_INFINITY;
-    /**
-     * GUI など、クライアントが画面の大きさを自分で決めているセッションか。そうでない（ブロック・アイテム・ホログラムの
-     * ように世界に貼る）セッションは、サーバーが読み込んだときの解像度を画面の大きさとして使う。
-     */
-    private boolean explicitSize;
+    /** 頁を頼み直すまでの間隔（ミリ秒）。 */
+    private static final double REQUEST_INTERVAL_MS = 2000;
+    /** 大きさを決めずに出した HUD（CSS px）。 */
+    private static final int HUD_W = 1280, HUD_H = 720;
 
     private final SessionContext session;
+    /** 映しているサーバーの HTML（論理の側）。 */
+    private final ServerPage page = new ServerPage();
+    /** 最後に受け取った「開く」の番号（{@link ClientWebManager#closeUnused} が、見終わった知らせに添える）。 */
+    private volatile int received;
+    /** 最後に頁を頼んだゲームの時刻（まだ頼んでいなければ、どの時刻からも十分に前）。 */
+    private double requestedAt = Double.NEGATIVE_INFINITY;
+    /**
+     * GUI など、クライアントが画面の大きさを自分で決めているセッションか。そうでない（ブロック・アイテム・ホログラムの
+     * ように世界に貼る）セッションは、サーバーが決めた頁の大きさを使う。
+     */
+    private boolean explicitSize;
 
     ServerSync(SessionContext session) {
         this.session = session;
     }
-
-    // ------------------------------------------------------------------
-    // サーバー同期の状態
-    // ------------------------------------------------------------------
 
     /** 画面の大きさをクライアントが自分で決めているか。 */
     public boolean isExplicitSize() {
@@ -50,112 +41,63 @@ public final class ServerSync {
         explicitSize = true;
     }
 
-    /** 木 {@code tag} が届いた（パケットを受けたスレッド。論理の側が当てるのは後）。 */
-    public void received(CompoundTag tag) {
-        received = tag.getLong("Sync");
+    /** 「開く」が届いた（Minecraft のスレッド。論理の側が当てるのは後）。 */
+    public void received(int sync) {
+        received = sync;
     }
 
-    long lastReceived() {
+    int lastReceived() {
         return received;
     }
 
-    /** 同期要求を送る間隔を空ける（2 秒）。送るべきなら true。 */
+    /** 頁を頼む間隔を空ける。頼むべきなら true。 */
     public boolean shouldRequestSync() {
         double now = session.nowMs();
-        if (now - lastSyncRequestTime > 2000) {
-            lastSyncRequestTime = now;
-            return true;
+        if (now - requestedAt <= REQUEST_INTERVAL_MS) return false;
+        requestedAt = now;
+        return true;
+    }
+
+    /** 文書が替わった（論理の側）。 */
+    void documentReplaced() {
+        page.forget();
+    }
+
+    /**
+     * 届いた頁と値の全体を当てる（論理の側）。同じ頁をもう映していれば、文書はそのままで値だけを合わせる。
+     *
+     * @param template テンプレートの HTML（サーバーの HTML の頁なら null）
+     */
+    public void show(OpenUiS2CPacket packet, @Nullable String template) {
+        fit(packet);
+        ReactiveStateStore store = session.stateStore();
+        if (template != null) {
+            if (!session.showsTemplate(template)) {
+                session.loadTemplate(template, 0, 0);
+                store.markAllDirty(); // ストアは前の値を覚えたまま。値が同じでも、新しい文書に当て直す
+            }
+            ServerState.open(store, packet.initialState());
+            store.applyToDom();
+            return;
         }
-        return false;
-    }
-
-    /**
-     * 属性で所有者を宣言していない部分木の所有者（{@code data-owner} の宣言はそちらが勝つ。M6f-7D でエンジンの文書の欄から MOD へ移した）。
-     * サーバーの文書はサーバー、ほかはクライアント。
-     */
-    public Ownership defaultOwnership() {
-        return session.kind() == SessionKind.SERVER ? Ownership.SERVER : Ownership.CLIENT;
-    }
-
-    // ------------------------------------------------------------------
-    // サーバー同期（NBT）
-    // ------------------------------------------------------------------
-
-    /** 打ったがサーバーがまだ返していない入力の値（論理の側）。 */
-    private final LocalInputValues localValues = new LocalInputValues();
-
-    /** 文書を結んだ（論理の側）: 打った値の覚えを新しい文書で始める。 */
-    void attach(@Nullable Document doc) {
-        localValues.attach(doc);
-    }
-
-    /** サーバーの変異・木が上書きした、まだ送っていない入力の文字を戻す（論理の側。サーバー所有の文書のフレームごと）。 */
-    void reapplyLocalValues() {
-        if (session.kind() == SessionKind.SERVER && session.hasDocument()) localValues.reapply(session.dom());
-    }
-
-    /**
-     * サーバーから届いた dom_sync をこのセッションへ適用する（論理の側）。届いた木は今の文書へ公開の DOM で写す（{@link ServerTreeAdoption}。
-     * 文書は替えないので、スクロール・フォーカス・補間・キャンバスの画素は残った要素が持ち続ける。M6f-7E）。
-     */
-    public void applySync(CompoundTag tag) {
-        if (tag == null || tag.getBoolean("IsEmpty")) return;
-        if (!tag.contains("DomTree")) return;
-        session.setKind(SessionKind.SERVER);
-        CompoundTag domTag = tag.getCompound("DomTree");
-        String cssString = tag.getString("CssString");
-
-        boolean serverSize = !isExplicitSize() && tag.getInt("RootW") > 0 && tag.getInt("RootH") > 0;
-        int currentHash = Objects.hash(domTag.hashCode(), cssString.hashCode(),
-                serverSize ? tag.getInt("RootW") : 0, serverSize ? tag.getInt("RootH") : 0);
-        boolean loaded = session.hasDocument();
-        if (domHash == currentHash && loaded) return;
-        domHash = currentHash;
-
-        // 世界に貼る画面は、サーバーが読み込んだときの解像度がそのまま画面の大きさ（メニューモードと同じレイアウト）
-        boolean sized = isExplicitSize() || loaded; // 大きさを決めた後はビューの大きさ
-        int w = serverSize ? tag.getInt("RootW") : (sized ? session.width() : (tag.contains("RootW") ? tag.getInt("RootW") : session.width()));
-        int h = serverSize ? tag.getInt("RootH") : (sized ? session.height() : (tag.contains("RootH") ? tag.getInt("RootH") : session.height()));
-        if (w != session.width() || h != session.height()) session.resize(w, h, session.devicePixelRatio());
-
-        Document doc = session.dom();
-        ServerTreeAdoption.adopt(doc, HtmlNodeSerializer.deserializeChildren(domTag, doc), cssString);
+        boolean changed = page.show(session.dom(), packet.page());
+        ServerState.open(store, packet.initialState());
+        store.applyToDom();
+        if (!changed) return;
         session.documentLoaded();
-        localValues.reapply(doc); // サーバーの木が上書きした、まだ送っていない入力の文字を戻す
-        session.bindings().rescan(doc.getDocumentElement());
+        store.reapply();
+        session.bindings().rescan(session.dom().getDocumentElement());
+        session.bindings().applyVariablesNow(session.env());
         session.view().requestFrame();
     }
 
-    /** サーバーから届いた dom_mutations をこのセッションへ適用する（論理の側）。 */
-    public void applyMutations(CompoundTag data) {
-        if (data == null || !session.hasDocument()) return;
-        Document doc = session.dom();
-
-        List<DomMutationRecord> mutations = new ArrayList<>();
-        String key = data.contains("Mutations", Tag.TAG_LIST) ? "Mutations" : data.contains("Patches", Tag.TAG_LIST) ? "Patches" : null;
-        if (key != null) {
-            ListTag list = data.getList(key, Tag.TAG_COMPOUND);
-            for (int i = 0; i < list.size(); i++) mutations.add(DomMutationRecord.fromTag(list.getCompound(i)));
+    /** サーバーが決めた大きさにする。画面が自分で決めた大きさは、面として開くときだけ替える。 */
+    private void fit(OpenUiS2CPacket packet) {
+        int w = packet.width(), h = packet.height();
+        if (packet.placement() == UiPlacement.HUD && (w <= 0 || h <= 0)) {
+            w = HUD_W;
+            h = HUD_H;
         }
-
-        boolean anyChanged = false;
-        for (DomMutationRecord mut : mutations) {
-            // クライアント所有の部分木はサーバー変異の宛先にならない。サーバー所有なら、クライアントの書き込みを上書きして正になる。
-            Element target = mut.getTargetId().isEmpty() ? null : doc.getElementById(mut.getTargetId());
-            if (target != null && Ownership.of(target, defaultOwnership()) == Ownership.CLIENT) continue;
-            Element changed = mut.applyTo(doc);
-            if (changed == null) continue;
-            anyChanged = true;
-            if (mut.getType() == DomMutationRecord.Type.ATTRIBUTE && "value".equalsIgnoreCase(mut.getName())) {
-                localValues.serverValue(mut.getTargetId(), "remove".equalsIgnoreCase(mut.getMode()) ? "" : mut.getValue());
-            } else if (mut.getType() == DomMutationRecord.Type.INNER_HTML) {
-                session.bindings().rescan(changed);
-            }
-        }
-
-        if (anyChanged) {
-            session.bindings().applyVariablesNow(session.env());
-            session.view().requestFrame();
-        }
+        if (w > 0 && h > 0 && (!explicitSize || packet.placement() == UiPlacement.SURFACE)) session.resize(w, h, session.devicePixelRatio());
     }
 }

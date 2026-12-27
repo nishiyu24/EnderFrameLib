@@ -1,9 +1,6 @@
 package com.nishiyu.enderframelib.dom;
 
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.HTMLInputElement;
-import io.github.bulixengine.web.HTMLSelectElement;
-import io.github.bulixengine.web.HTMLTextAreaElement;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -22,14 +19,14 @@ import java.util.Set;
  * </pre>
  *
  * <p>{@code data-forward} は空白（またはカンマ）区切りの {@code イベント種別[:送る値]}。送る値は {@link Payload} の名前（既定は
- * {@link Payload#DEFAULT}）。{@code data-forward-action} がサーバーのレシーバへ渡るアクション名（{@code name:arg} の形も可）。宣言した要素の
+ * {@link Payload#DEFAULT}）。{@code data-forward-action} がサーバーのレシーバへ渡るアクション名（{@code name:arg} の形も可。送る値を選んで
+ * いなければ、書いた引数が値になる）。宣言した要素の
  * 子孫で起きたイベントも、泡立って届けば転送される。{@code onclick="server:アクション名"} はこの宣言の糖衣で、{@link #declaredActionNames} は
- * 両方を数える。サーバー所有の部分木（{@link Ownership#SERVER}）の値の部品は、値の書き戻しのために {@code input:value} と
- * {@code change:value} をアクション名なしで暗黙に宣言した扱いになる。</p>
+ * 両方を数える。アクション名の無い宣言は宛先が無いので、何も送らない。</p>
  *
  * @param eventType 小文字のイベント種別
  * @param payload   送る値の取り方
- * @param action    サーバーのレシーバへ渡すアクション名（値の書き戻しだけの宣言は空）
+ * @param action    サーバーのレシーバへ渡すアクション名（{@code name:arg} の形もある。頭の {@code server:} は外す）
  */
 public record ForwardDeclarations(String eventType, Payload payload, String action) {
 
@@ -65,42 +62,25 @@ public record ForwardDeclarations(String eventType, Payload payload, String acti
 
     public ForwardDeclarations {
         eventType = eventType.toLowerCase(Locale.ROOT);
-        action = action != null ? action : "";
+        action = withoutPrefix(action.trim());
     }
 
-    /** サーバーのレシーバへ渡すアクション名を持つか（値の書き戻しだけの宣言は持たない）。 */
-    public boolean hasAction() {
-        return !action.isEmpty();
+    /** アクション名に引数が書いてあるか（{@code name:arg}）。 */
+    public boolean hasArgument() {
+        return action.indexOf(':') >= 0;
     }
 
-    /**
-     * 要素 {@code el} 自身に宣言された転送のうち {@code eventType} のもの（明示 → 暗黙の順。同じ種別は明示が勝つ）。暗黙の宣言は
-     * {@code el} の所有者 {@code ownership} がサーバーの値の部品だけ。
-     */
-    public static List<ForwardDeclarations> declaredOn(Element el, String eventType, Ownership ownership) {
+    /** 要素 {@code el} 自身に宣言された転送のうち {@code eventType} のもの。 */
+    public static List<ForwardDeclarations> declaredOn(Element el, String eventType) {
+        String spec = el.getAttribute(ATTRIBUTE), action = el.getAttribute(ACTION_ATTRIBUTE);
+        if (spec == null || spec.isBlank() || action == null || action.isBlank()) return List.of();
         String type = eventType.toLowerCase(Locale.ROOT);
         List<ForwardDeclarations> out = new ArrayList<>(1);
-        String spec = el.getAttribute(ATTRIBUTE);
-        boolean explicitType = false;
-        if (spec != null && !spec.isBlank()) {
-            String action = el.getAttribute(ACTION_ATTRIBUTE);
-            action = action != null ? action.trim() : "";
-            for (String token : spec.trim().split("[\\s,]+")) {
-                int colon = token.indexOf(':');
-                String t = (colon >= 0 ? token.substring(0, colon) : token).toLowerCase(Locale.ROOT);
-                Payload payload = Payload.parse(colon >= 0 ? token.substring(colon + 1) : "");
-                if (t.isEmpty() || payload == null || !t.equals(type)) continue;
-                ForwardDeclarations d = new ForwardDeclarations(t, payload, action);
-                // アクション名の無い宣言は、フォームの値の書き戻し以外には宛先が無い
-                boolean valueSync = isValueControl(el) && (t.equals("input") || t.equals("change"));
-                if (d.hasAction() || valueSync) {
-                    out.add(d);
-                    explicitType = true;
-                }
-            }
-        }
-        if (!explicitType && ownership == Ownership.SERVER && isValueControl(el) && (type.equals("input") || type.equals("change"))) {
-            out.add(new ForwardDeclarations(type, Payload.VALUE, ""));
+        for (String token : spec.trim().split("[\\s,]+")) {
+            int colon = token.indexOf(':');
+            String t = (colon >= 0 ? token.substring(0, colon) : token).toLowerCase(Locale.ROOT);
+            Payload payload = Payload.parse(colon >= 0 ? token.substring(colon + 1) : "");
+            if (payload != null && t.equals(type)) out.add(new ForwardDeclarations(t, payload, action));
         }
         return out;
     }
@@ -115,19 +95,18 @@ public record ForwardDeclarations(String eventType, Payload payload, String acti
         for (String name : el.getAttributeNames()) {
             if (!name.regionMatches(true, 0, "on", 0, 2)) continue;
             String value = el.getAttribute(name);
-            if (value != null && value.startsWith(SERVER_ACTION_PREFIX)) addActionHead(names, value.substring(SERVER_ACTION_PREFIX.length()));
+            if (value != null && value.startsWith(SERVER_ACTION_PREFIX)) addActionHead(names, value);
         }
         return names;
     }
 
-    /** 値を持つフォームの部品か（{@code input}・{@code textarea}・{@code select}）。 */
-    public static boolean isValueControl(Element el) {
-        return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
+    private static String withoutPrefix(String action) {
+        return action.startsWith(SERVER_ACTION_PREFIX) ? action.substring(SERVER_ACTION_PREFIX.length()) : action;
     }
 
     private static void addActionHead(Set<String> names, @Nullable String action) {
         if (action == null || action.isBlank()) return;
-        String trimmed = action.trim();
+        String trimmed = withoutPrefix(action.trim());
         int colon = trimmed.indexOf(':');
         String head = colon >= 0 ? trimmed.substring(0, colon) : trimmed;
         if (!head.isEmpty()) names.add(head);

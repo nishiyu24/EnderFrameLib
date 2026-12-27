@@ -99,7 +99,7 @@ class ModHealthRatchetTest {
             "api/EnderFrameAPI.java", "api/EnderFrameClientAPI.java", "api/config/EnderConfigManager.java", "client/ClientLogicThreads.java", "client/ClientViews.java",
             "client/ClientScreenInteractionManager.java", "client/McFonts.java",
             "client/media/MediaSettings.java", "config/EnderFrameBuiltInConfig.java",
-            "network/OpenUiS2CPacket.java", "network/StateDeltaS2CPacket.java", "server/ServerTargetSyncHandler.java",
+            "network/EnderFrameNetwork.java", "server/ServerTargetSyncHandler.java",
             "resource/McResourceText.java", "server/display/FloatingScreens.java");
 
     @Test
@@ -120,8 +120,7 @@ class ModHealthRatchetTest {
      * 未検出だった既存の SCC をラチェット化。減ったらここも絞る）。
      */
     static final List<Set<String>> KNOWN_PACKAGE_CYCLES = List.of(
-            Set.of("client", "client.gui", "client.renderer", "client.renderer.surface"), // client.media は M6f-7G-3 で抜けた
-            Set.of("content", "server", "server.display"));
+            Set.of("client", "client.gui", "client.renderer", "client.renderer.surface")); // client.media は M6f-7G-3、content・server は EF8-2 で抜けた
 
     @Test
     void packagesHaveNoCycles() throws IOException {
@@ -176,7 +175,7 @@ class ModHealthRatchetTest {
     }
 
     /** セッションを作ってよいファイル（開く口: パケットとクライアントの API・画面の結び・面を描く側。EF8-1）。ほかは {@code getSession} で引く。 */
-    static final Set<String> SESSION_OPENERS = Set.of("client/ClientWebManager.java", "client/boot/EnderFrameClientInit.java",
+    static final Set<String> SESSION_OPENERS = Set.of("client/ClientWebManager.java", "client/boot/EnderFrameClientInit.java", "client/boot/ServerPackets.java",
             "client/gui/EnderScreenDelegate.java", "client/gui/AbstractEnderContainerScreen.java", "client/renderer/SurfaceRenderer.java");
 
     @Test

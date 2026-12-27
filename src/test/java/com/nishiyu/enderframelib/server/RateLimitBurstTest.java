@@ -8,7 +8,6 @@ import com.nishiyu.enderframelib.server.state.TestServerPlayerHelper;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,18 +38,11 @@ class RateLimitBurstTest {
     }
 
     private void input(String field, String value, long now) {
-        CompoundTag tag = new CompoundTag();
-        tag.putString("ElementId", field);
-        tag.putString("EventName", "oninput");
-        tag.putString("Value", value);
-        ServerPayloadHandler.uiAction(player, new UiActionC2SPacket("inst:form", field, tag), now);
+        ServerPayloadHandler.uiAction(player, new UiActionC2SPacket("inst:form", field, field, "oninput", value), now);
     }
 
     private void click(long now) {
-        CompoundTag tag = new CompoundTag();
-        tag.putString("ElementId", "b");
-        tag.putString("EventName", "onclick");
-        ServerPayloadHandler.uiAction(player, new UiActionC2SPacket("inst:form", "send", tag), now);
+        ServerPayloadHandler.uiAction(player, new UiActionC2SPacket("inst:form", "send", "b", "onclick", ""), now);
     }
 
     @Test
@@ -102,13 +94,8 @@ class RateLimitBurstTest {
     void waitingValuesAreBounded() {
         for (int i = 0; i < 500; i++) input("name", "v", T0); // 使い切る
         got.clear();
-        CompoundTag tag = new CompoundTag();
         for (int i = 0; i < 500; i++) {
-            tag = tag.copy();
-            tag.putString("ElementId", "e" + i);
-            tag.putString("EventName", "oninput");
-            tag.putString("Value", "v");
-            ServerPayloadHandler.uiAction(player, new UiActionC2SPacket("inst:form", "note", tag), T0);
+            ServerPayloadHandler.uiAction(player, new UiActionC2SPacket("inst:form", "note", "e" + i, "oninput", "v"), T0);
         }
         PlayerRateLimiter.runWaiting(T0 + 60_000);
         assertTrue(got.size() <= 16, "待っていた値 " + got.size());

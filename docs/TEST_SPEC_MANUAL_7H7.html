@@ -207,7 +207,7 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 <td style="text-align:left">E-2</td>
 <td style="text-align:left">配布（a）／配布のクライアントと開発のサーバー（b）</td>
 <td style="text-align:left">（a）1 人用: <code>/ef screen place 200 -60 -8 south 3 2 efcheck:resync 768 512 board</code>。<code>/function efcheck:patch</code> を打つ。次に「保存してタイトルへ戻る」→ 世界に入り直す。（b）下の「E-2（b）の専用サーバー」でサーバーを起動し、配布のクライアントの「マルチプレイ」→「ダイレクト接続」で <code>localhost</code> へ入る。（a）と同じ 2 つのコマンドを打ち、「切断」→ 同じサーバーへ入り直す。最後にサーバーを動かしているターミナルで <code>Ctrl+C</code></td>
-<td style="text-align:left">（a）patch の直後に画面の文が「書き換えた」・四角が赤になり、配置はずれない。入り直すと初めの内容（「初め」・青）に戻る（<code>ef patch</code> の書き換えはサーバーの記憶だけにあり、1 人用の「保存してタイトルへ戻る」はサーバーごと止めるため。保存はしない）。（b）入り直しても「書き換えた」・赤で出る（動き続けるサーバーから再同期される）</td>
+<td style="text-align:left">（a）patch の直後に画面の文が「書き換えた」・四角が赤になり、配置はずれない。入り直すと初めの内容（「初め」・青）に戻る（<code>ef state set</code> の値はサーバーの記憶だけにあり、1 人用の「保存してタイトルへ戻る」はサーバーごと止めるため。保存はしない）。（b）入り直しても「書き換えた」・赤で出る（動き続けるサーバーから頁と値が届き直す）</td>
 </tr>
 <tr>
 <td style="text-align:left">E-3</td>

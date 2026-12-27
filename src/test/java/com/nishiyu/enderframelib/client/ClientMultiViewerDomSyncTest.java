@@ -21,7 +21,6 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
-import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 
 /**
  * フェーズ H2: クライアント視点でのマルチビューワー同時閲覧テスト。
@@ -39,7 +38,7 @@ public class ClientMultiViewerDomSyncTest {
     @BeforeEach
     void setUp() {
         ClientTemplateManager.clearCache();
-        UIStateManager.removeState(INSTANCE_ID);
+        UIStateManager.close(INSTANCE_ID);
 
         String html = """
                 <html>
@@ -59,7 +58,7 @@ public class ClientMultiViewerDomSyncTest {
     void tearDown() {
         ClientWebManager.clearSession(INSTANCE_ID + "_alice");
         ClientWebManager.clearSession(INSTANCE_ID + "_bob");
-        UIStateManager.removeState(INSTANCE_ID);
+        UIStateManager.close(INSTANCE_ID);
         ClientTemplateManager.clearCache();
     }
 
@@ -93,7 +92,7 @@ public class ClientMultiViewerDomSyncTest {
         SessionContext aliceSession = ClientWebManager.getOrCreateSession(aliceSessionId);
         OpenUiS2CPacket aliceOpenPkt = (OpenUiS2CPacket) alicePackets.get(0);
 
-        ClientTemplate template = ClientTemplateManager.getTemplate(aliceOpenPkt.templateId());
+        ClientTemplate template = ClientTemplateManager.getTemplate(aliceOpenPkt.page().templateId());
         assertNotNull(template);
         aliceSession.loadTemplate(template.html(), 854, 480);
         SessionTesting.step(aliceSession);
@@ -118,7 +117,7 @@ public class ClientMultiViewerDomSyncTest {
         assertEquals(1, bobPackets.size());
         assertTrue(bobPackets.get(0) instanceof OpenUiS2CPacket);
 
-        // ★ 検証: Alice 宛てには新しいパケット（dom_sync 等）は一切飛んでいない！
+        // ★ 検証: Alice 宛てには新しいパケットは一切飛んでいない！
         assertEquals(1, alicePackets.size(), "Alice の画面には合流時の再送パケットが飛ばないこと");
 
         // Bob のクライアントコンテキストに画面を展開

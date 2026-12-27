@@ -46,7 +46,7 @@ public class WebScreenJeiHandlersTest {
 
     @AfterEach
     void tearDown() {
-        ClientScreenInteractionManager.setUiActionSender(null);
+        ClientScreenInteractionManager.setServerSender(null);
         ClientWebManager.clearSession(SESSION);
     }
 
@@ -81,7 +81,7 @@ public class WebScreenJeiHandlersTest {
     }
 
     private static Probe open() throws ReflectiveOperationException {
-        ClientScreenInteractionManager.setUiActionSender(a -> {});
+        ClientScreenInteractionManager.setServerSender(a -> {});
         Field f = Unsafe.class.getDeclaredField("theUnsafe");
         f.setAccessible(true);
         Inventory inventory = (Inventory) ((Unsafe) f.get(null)).allocateInstance(Inventory.class);

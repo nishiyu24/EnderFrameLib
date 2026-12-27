@@ -6,7 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.nishiyu.enderframelib.client.McHostFont;
 import com.nishiyu.enderframelib.client.WebSceneContext;
-import com.nishiyu.enderframelib.content.McHostElements;
+import com.nishiyu.enderframelib.dom.McHostElements;
 import io.github.bulixengine.extension.ElementRenderer;
 import io.github.bulixengine.extension.ExtensionContext;
 import io.github.bulixengine.extension.HostDrawSlot;

@@ -1,31 +1,35 @@
 package com.nishiyu.enderframelib.server.state;
 
+import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.api.state.UIState;
-import com.nishiyu.enderframelib.network.UiActionC2SPacket;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Comparator;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 /**
- * サーバー側でアクティブな全 {@link UIState} を統括管理するレジストリ。
- *
- * <p>サーバー tick での全状態一括 flush、プレイヤー切断時の安全な viewer 除去、
- * およびクライアントからのアクションパケット（{@code UiActionC2SPacket}）のディスパッチを担当します。</p>
+ * サーバーの {@link UIState} の登録簿: 作る・探す・片付ける・tick ごとに変わった分を送る。だれに見せてよいかは {@link UiAccess}、
+ * クライアントから届いた要求は {@code server.UiRequests} が受け持つ。
  */
 @ApiStatus.Internal
 public final class UIStateManager {
 
     private static final Map<String, UIStateImpl> STATES = new ConcurrentHashMap<>();
+
+    /** 共有の HTML の頁の数の上限（本人だけの頁は、見終わると閉じるので数えない）。 */
+    private static final int MAX_PAGES = 256;
+    /** 見る人も更新も無い HTML の頁を片付けるまでの時間。 */
+    private static final long PAGE_IDLE_TIMEOUT_MS = 10 * 60 * 1000L;
 
     private UIStateManager() {}
 
@@ -59,10 +63,31 @@ public final class UIStateManager {
         Objects.requireNonNull(instanceId, "instanceId cannot be null");
 
         UIStateImpl state = STATES.computeIfAbsent(instanceId, id -> new UIStateImpl(templateId, id));
-        if (!state.templateId().equals(templateId)) {
-            throw new IllegalStateException("UI state '" + instanceId + "' already exists for the template '" + state.templateId()
-                    + "', not '" + templateId + "'. Close it first, or use another instance id");
+        if (!templateId.equals(state.templateId())) throw taken(state, "the template '" + templateId + "'");
+        return state;
+    }
+
+    private static IllegalStateException taken(UIStateImpl state, String wanted) {
+        return new IllegalStateException("UI state '" + state.instanceId() + "' already exists for "
+                + (state.hasPage() ? "an HTML page" : "the template '" + state.templateId() + "'") + ", not " + wanted
+                + ". Close it first, or use another id");
+    }
+
+    /**
+     * HTML の頁の {@link UIState}。無ければ作る（本文はまだ無い。呼んだ側がすぐ読み込ませる）。
+     *
+     * @throws IllegalArgumentException ID の形が違う
+     * @throws IllegalStateException    同じ ID の状態が、テンプレートのものとしてある
+     */
+    @NotNull
+    public static UIStateImpl getOrCreatePage(@NotNull String instanceId) {
+        if (!UiIds.isValid(instanceId)) throw new IllegalArgumentException("Invalid session id: " + instanceId);
+        UIStateImpl state = STATES.get(instanceId);
+        if (state == null) {
+            evictIfOverCapacity();
+            state = STATES.computeIfAbsent(instanceId, UIStateImpl::ofPage);
         }
+        if (!state.hasPage()) throw taken(state, "an HTML page");
         return state;
     }
 
@@ -74,7 +99,7 @@ public final class UIStateManager {
      * 持ち主の無い状態（{@code openUi} で先に作られたもの）は、このブロックエンティティを持ち主にして使います。
      * 別のテンプレートの状態が残っていれば、閉じて（見ている人の画面も閉じる）作り直します（EF2-17）。</p>
      *
-     * @throws IllegalStateException このブロックが、別のテンプレートの画面を映している（映している画面の値を捨てない）
+     * @throws IllegalStateException このブロックが、別のテンプレートか HTML の頁の画面を映している（映している画面の値を捨てない）
      */
     @NotNull
     public static UIState getOrCreateBlockEntityState(@NotNull String templateId, @NotNull BlockEntity be) {
@@ -89,7 +114,11 @@ public final class UIStateManager {
 
         UIStateImpl existing = STATES.get(instanceId);
         if (existing != null) {
-            if (!existing.isOwnerGone() && existing.templateId().equals(templateId)) {
+            if (shown == null && existing.hasPage() && be instanceof WebScreenBlockEntity screen && screen.isActive() && screen.isMaster()
+                    && instanceId.equals(screen.getSessionId())) {
+                throw taken(existing, "the template '" + templateId + "' (the screen at this block shows the page)");
+            }
+            if (!existing.isOwnerGone() && templateId.equals(existing.templateId())) {
                 if (!existing.hasOwner()) existing.setOwner(be);
                 return existing;
             }
@@ -111,13 +140,22 @@ public final class UIStateManager {
         return STATES.get(instanceId);
     }
 
-    /**
-     * 指定された instanceId の {@link UIState} を登録解除します。
-     */
+    /** {@link #findState} の、実装の型。無い ID・null なら null。 */
     @Nullable
-    public static UIState removeState(@NotNull String instanceId) {
-        Objects.requireNonNull(instanceId, "instanceId cannot be null");
-        return STATES.remove(instanceId);
+    public static UIStateImpl find(@Nullable String instanceId) {
+        return instanceId != null ? STATES.get(instanceId) : null;
+    }
+
+    /** {@code instanceId} の状態があれば閉じる（見ている人の画面も閉じる）。 */
+    public static void close(@Nullable String instanceId) {
+        UIStateImpl state = find(instanceId);
+        if (state != null) state.close();
+    }
+
+    /** クライアントが {@code instanceId} を見終わった（{@link UIStateImpl#leave}）。提供元には聞かない（聞くと、ID を送るだけで作らせられる）。 */
+    public static void stopViewing(@NotNull ServerPlayer player, @NotNull String instanceId, int sync) {
+        UIStateImpl state = find(instanceId);
+        if (state != null) state.leave(player, sync);
     }
 
     /** 閉じた状態の登録解除。同じ ID で作り直された新しい状態は外さない。 */
@@ -140,53 +178,63 @@ public final class UIStateManager {
         }
     }
 
-    /**
-     * プレイヤー切断時・ディメンション移動時に呼ばれ、全アクティブ状態の閲覧者リストから対象プレイヤーを除去します。
-     */
-    public static void removePlayerAll(@Nullable ServerPlayer player) {
+    /** ログアウト: 全ての状態の閲覧者と招きから外し、その人だけの UI を閉じる。 */
+    public static void removePlayer(@Nullable ServerPlayer player) {
         if (player == null) return;
         for (UIStateImpl state : STATES.values()) {
             state.removeViewer(player);
+            state.revokeInvitation(player);
+            if (state.isPersonal() && state.belongsTo(player)) state.close();
         }
     }
 
-    /**
-     * クライアントから受信した UI アクションを該当する UIState にルーティングして実行します。
-     *
-     * <p>instanceId（例: {@code block:minecraft:overworld/x,y,z}）はクライアントが自由に指定できるため、
-     * 送信者がその UIState の閲覧者で、かつ {@link UIStateImpl#canAct} を満たす場合のみ実行します。予約アクション
-     * {@link UiActionC2SPacket#CLOSE_ACTION} は画面クローズ通知として閲覧者から外します。</p>
-     *
-     * @return アクションを受け付けた場合 true（閲覧者でない・状態が存在しない・アクセス検証に通らない場合は false）
-     */
-    public static boolean handleAction(@NotNull String instanceId, @NotNull String actionName,
-                                       @NotNull ServerPlayer player, @Nullable CompoundTag payload) {
-        Objects.requireNonNull(instanceId, "instanceId cannot be null");
-        Objects.requireNonNull(actionName, "actionName cannot be null");
-        Objects.requireNonNull(player, "player cannot be null");
+    /** ディメンションの移動: 場所のある UI（ブロックの状態・ワールドの画面の頁）を閉じさせる。HUD・自分の画面・アイテムの頁はそのまま続く。 */
+    public static void leavePlaces(@Nullable ServerPlayer player) {
+        if (player == null) return;
+        for (UIStateImpl state : STATES.values()) {
+            if (state.hasOwner() || UiIds.isBlock(state.instanceId()) || PlacedScreens.isPlaced(state.instanceId())) state.hideFrom(player);
+        }
+    }
 
-        UIStateImpl state = STATES.get(instanceId);
-        if (state == null || !state.isViewer(player)) {
-            return false;
+    // ------------------------------------------------------------------ HTML の頁の片付け（EF2-8）
+
+    private static void evictIfOverCapacity() {
+        if (pageCount() < MAX_PAGES) return;
+        evictIdlePages(System.currentTimeMillis());
+        while (pageCount() >= MAX_PAGES) {
+            UIStateImpl oldest = STATES.values().stream().filter(UIStateImpl::isEvictable)
+                    .min(Comparator.<UIStateImpl, Boolean>comparing(s -> PlacedScreens.isPlaced(s.instanceId())) // 置いた画面の頁は最後に
+                            .thenComparingLong(UIStateImpl::lastUsedMillis))
+                    .orElse(null);
+            if (oldest == null) {
+                EnderFrameLib.LOGGER.warn("HTML の頁が上限 {} に達し、全てに閲覧者が居るか固定されているため片付けられません。", MAX_PAGES);
+                return;
+            }
+            EnderFrameLib.LOGGER.debug("使われていない HTML の頁を片付けました: {}", oldest.instanceId());
+            oldest.close();
         }
-        if (UiActionC2SPacket.CLOSE_ACTION.equals(actionName)) {
-            state.removeViewer(player);
-            return true;
-        }
-        // 画面を開いたまま遠くへ離れた・別ディメンションへ移った・持ち主が消えた閲覧者の操作は受け付けない
-        if (!state.canAct(player)) {
-            return false;
-        }
-        state.dispatchAction(actionName, player, payload != null ? payload : new CompoundTag());
-        return true;
+    }
+
+    private static long pageCount() {
+        return STATES.values().stream().filter(s -> s.hasPage() && !s.isPersonal()).count();
     }
 
     /**
-     * サーバー停止時に全状態を破棄し、静的マップを完全に初期化します。
+     * 見る人も更新も無いまま時間が過ぎた HTML の頁の定期の掃除。元から読み直せるものは本文だけを手放し（値は残る）、次に見る人が来たら
+     * 読み直す。テンプレートの状態は、持ち主が閉じるまで残す。
      */
+    public static void evictIdlePages(long now) {
+        for (UIStateImpl state : STATES.values()) {
+            if (!state.isIdle(now, PAGE_IDLE_TIMEOUT_MS) || state.sleep()) continue;
+            if (PlacedScreens.isPlaced(state.instanceId())) continue; // 置いた画面に戻ってきた人へ、読み直せない頁を空で見せない
+            state.close();
+        }
+    }
+
+    /** サーバーの停止: 全ての状態を、だれにも知らせずに捨てる。 */
     public static void clearAll() {
         for (UIStateImpl state : STATES.values()) {
-            state.close();
+            state.close(false);
         }
         STATES.clear();
     }
@@ -215,5 +263,11 @@ public final class UIStateManager {
             total += state.viewers().size();
         }
         return total;
+    }
+
+    /** HTML の頁を持つ状態の ID（コマンドの一覧と補完）。 */
+    @NotNull
+    public static Set<String> pageIds() {
+        return STATES.values().stream().filter(UIStateImpl::hasPage).map(UIStateImpl::instanceId).collect(Collectors.toUnmodifiableSet());
     }
 }

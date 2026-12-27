@@ -1,0 +1,39 @@
+package com.nishiyu.enderframelib.network;
+
+import net.minecraft.nbt.CompoundTag;
+import org.jetbrains.annotations.ApiStatus;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * クライアントへ届くパケットの受け手（EF8-3）。通信の定義はクライアントの実装を知らないので、クライアントの初期化が
+ * {@link EnderFrameNetwork#receiveOnClient} で渡す。呼ぶのは Minecraft のスレッド。
+ */
+@ApiStatus.Internal
+public interface ClientReceiver {
+
+    /** 頁と値の全体が届いた。 */
+    void openUi(OpenUiS2CPacket packet);
+
+    /** 値の差分が届いた。 */
+    void changeState(String instanceId, CompoundTag changed, List<String> removed);
+
+    /** サーバーがこの UI を閉じた・もう見せない。 */
+    void closeUi(String instanceId);
+
+    /** サーバーが出した HUD を消す（空なら、サーバーが出したもの全部）。 */
+    void clearHud(String instanceId);
+
+    /** ホログラムを出す（同じ ID は置き換える）。 */
+    void showHologram(HologramS2CPacket hologram);
+
+    /** ホログラムを消す（空なら全部）。 */
+    void removeHologram(String id);
+
+    /** 見本のデスクトップを開く（{@code window} は初めに開く窓。空なら開かない）。 */
+    void openDesktop(String window);
+
+    /** チャンネルの値が届いた。 */
+    void pubSub(String channel, boolean full, Map<String, Object> data);
+}

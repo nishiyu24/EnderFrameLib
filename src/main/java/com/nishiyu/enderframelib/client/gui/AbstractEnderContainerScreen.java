@@ -269,7 +269,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     /**
      * 名前 {@code resourceId} の品物（{@code fluid} なら液体）を的 {@code elementId} が受けた: 頁へ写し（品物は {@code data-ghost-item}・
-     * {@code data-item}、液体は {@code data-fluid}、要素の {@code data-model} の状態）、サーバーへ {@code ghost_drop:<id>} を知らせ、
+     * {@code data-item}、液体は {@code data-fluid}、要素の {@code data-model} の状態）、サーバーへ {@code ghost_drop}（値は名前、要素は的）を知らせ、
      * {@link #onWebGhostDrop} を呼ぶ。{@code ingredient} はレシピビューアが渡した元の品物（そのまま {@link #onWebGhostDrop} へ）。
      */
     protected void acceptGhostResource(String elementId, boolean fluid, String resourceId, Object ingredient) {
@@ -285,7 +285,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
             io.github.bulixengine.web.Element node = session.element(elementId);
             if (node != null && node.hasAttribute("data-model")) this.state.set(node.getAttribute("data-model").trim(), resourceId);
         });
-        sendServerAction("ghost_drop:" + elementId, resourceId);
+        uiSupport.router().sendServerAction("ghost_drop", resourceId, elementId, "ghost_drop");
         onWebGhostDrop(elementId, ingredient, resourceId);
     }
 

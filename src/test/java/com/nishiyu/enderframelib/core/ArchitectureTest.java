@@ -18,6 +18,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -146,7 +147,6 @@ public class ArchitectureTest {
         List<String> found = new ArrayList<>();
         for (Path path : javaFiles(MAIN)) {
             String rel = mainRelative(path);
-            if (rel.equals("network/HtmlNodeSerializer.java")) continue; // 受け取った木の復元（M6a-7 C1 で DomMutationRecord の写しを消した）
             String[] lines = Files.readString(path).split("\n", -1);
             for (int i = 0; i < lines.length; i++) {
                 if (write.matcher(lines[i]).find()) found.add(rel + ":" + (i + 1));
@@ -342,37 +342,23 @@ public class ArchitectureTest {
     // ------------------------------------------------------------------
 
     @Test
-    public void testServerSessionAttributesAreNotParallelMaps() throws IOException {
-        Path sessionManagerPath = MAIN.resolve("server/WebSessionManager.java");
-        assertTrue(Files.isRegularFile(sessionManagerPath));
-        String content = Files.readString(sessionManagerPath);
-        assertFalse(content.contains("SESSION_VIEWERS"),
-                "SESSION_VIEWERS は WebSession のフィールドへ集約してください（STRUCTURE_PLAN S11）。");
-        assertFalse(content.contains("SESSION_OWNERS"),
-                "SESSION_OWNERS は WebSession のフィールドへ集約してください（STRUCTURE_PLAN S11）。");
-    }
-
-    @Test
     public void testScriptingBridgeHoldsNoGlobalProviderMap() throws IOException {
         Path bridgePath = MAIN.resolve("api/EnderFrameScriptingBridge.java");
         assertTrue(Files.isRegularFile(bridgePath));
         String content = Files.readString(bridgePath);
         assertFalse(content.contains("GLOBAL_PROVIDERS"),
-                "GLOBAL_PROVIDERS は WebSessionManager へ集約し、窓口クラスはステートレスにしてください（STRUCTURE_PLAN S11）。");
+                "GLOBAL_PROVIDERS は UiProviders へ集約し、窓口クラスはステートレスにしてください（STRUCTURE_PLAN S11）。");
     }
 
+    /** サーバーは文書を持たない（EF8-2）: 頁は読んだら捨て（{@code PageText}・{@code DocumentCss}）、文書を触るのはクライアントだけ。 */
     @Test
-    public void testSingleMutationPipelineWithoutDomPatch() throws IOException {
-        List<String> violations = new ArrayList<>();
+    public void theServerHoldsNoDocument() throws IOException {
+        List<String> holders = new ArrayList<>();
         for (Path path : javaFiles(MAIN)) {
-            String content = Files.readString(path);
-            if (content.contains("\"dom_patch\"")) {
-                violations.add(mainRelative(path) + " が \"dom_patch\" を参照しています");
-            }
+            String rel = mainRelative(path);
+            if ((rel.startsWith("server/") || rel.startsWith("network/")) && Files.readString(path).contains("import io.github.bulixengine.web.")) holders.add(rel);
         }
-        assertTrue(violations.isEmpty(),
-                "差分の送り方は dom_mutations 1 系統にしてください（STRUCTURE_PLAN S11）:\n  "
-                        + String.join("\n  ", violations));
+        assertEquals(List.of("server/state/PageText.java"), holders, "サーバーと通信は、頁を文字列のまま扱ってください（EF8-2）。");
     }
 
     // ------------------------------------------------------------------

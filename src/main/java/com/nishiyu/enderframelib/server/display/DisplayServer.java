@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.server.display;
 
 import com.nishiyu.enderframelib.server.HologramRegistry;
 import com.nishiyu.enderframelib.api.RegistrationScope;
-import com.nishiyu.enderframelib.server.WebSessionManager;
+import com.nishiyu.enderframelib.server.state.UiProviders;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -22,8 +22,8 @@ public final class DisplayServer {
     private DisplayServer() {}
 
     public static void init() {
-        WebSessionManager.registerProvider(SiteSessions.INSTANCE, RegistrationScope.GAME);
-        WebSessionManager.registerProvider(DisplayRodMenu.INSTANCE, RegistrationScope.GAME);
+        UiProviders.add(SiteSessions.INSTANCE, RegistrationScope.GAME);
+        UiProviders.add(DisplayRodMenu.INSTANCE, RegistrationScope.GAME);
         HologramRegistry.onCommandRemoval(new HologramRegistry.CommandRemovalListener() {
             @Override public void removed(String id) { FloatingScreens.forget(id); }
 

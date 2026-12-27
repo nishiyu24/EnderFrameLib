@@ -1,12 +1,10 @@
 package com.nishiyu.enderframelib.core.dom;
 
-import com.nishiyu.enderframelib.content.McHostElements;
+import com.nishiyu.enderframelib.dom.McHostElements;
 import com.nishiyu.enderframelib.dom.VirtualList;
-import com.nishiyu.enderframelib.network.HtmlNodeSerializer;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLTemplateElement;
-import io.github.bulixengine.web.Node;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -14,36 +12,10 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * MOD 固有の {@code <template>} 連携テスト（ネットワーク直列化の往復・仮想リストの雛形描画）。
+ * MOD 固有の {@code <template>} 連携テスト（仮想リストの雛形描画）。
  * 純エンジンの {@code <template>} 試験は M6f-7T で :core の {@code TemplateElementTest} へ移設した。
  */
 public class TemplateElementTest {
-
-    @Test
-    public void networkSerializersRoundTripContent() {
-        var parser = McHostElements.documentParser();
-        Document server = parser.parseFromString(
-                "<template id=t><div id=inside>hi</div></template>", "text/html");
-        Document client = parser.parseFromString("", "text/html");
-
-        var children = HtmlNodeSerializer.deserializeChildren(HtmlNodeSerializer.serialize(server), client);
-        assertEquals(1, children.size());
-        client.replaceChildren(children.toArray(new Node[0]));
-        HTMLTemplateElement restored = (HTMLTemplateElement) client.getElementById("t");
-        assertNull(client.getElementById("inside"), "中身は文書の木に入らない");
-        assertEquals(0, restored.getChildren().getLength());
-        assertEquals(1, restored.getContent().getChildren().getLength());
-        Element inside = restored.getContent().getChildren().item(0);
-        assertEquals("div", inside.getLocalName());
-        assertEquals("inside", inside.getId());
-        assertEquals("hi", inside.getTextContent());
-
-        HTMLTemplateElement restoredByMutation = (HTMLTemplateElement) HtmlNodeSerializer.deserializeSubtree(
-                HtmlNodeSerializer.serializeSubtree(server.getElementById("t")), client);
-        assertEquals(0, restoredByMutation.getChildren().getLength());
-        assertEquals(1, restoredByMutation.getContent().getChildren().getLength());
-        assertEquals("inside", restoredByMutation.getContent().getChildren().item(0).getId());
-    }
 
     @Test
     public void virtualListRendersRowsFromTemplateContent() {

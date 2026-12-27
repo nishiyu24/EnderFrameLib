@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import com.nishiyu.enderframelib.network.StateNbtConverter;
+import com.nishiyu.enderframelib.network.UiPlacement;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
 import com.nishiyu.enderframelib.server.state.TestServerPlayerHelper;
 import com.nishiyu.enderframelib.server.state.UIStateImpl;
@@ -22,7 +23,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 
 /**
  * テンプレートで動く世界内の面: サーバーは閲覧者を「面の閲覧者」として足し、クライアントは画面を開かずに
@@ -57,7 +57,7 @@ public class SurfaceStateTest {
     }
 
     @Test
-    @DisplayName("面の閲覧者には、大きさ付きの OpenUi が届き、画面用のものは大きさ 0 のままであること")
+    @DisplayName("面の閲覧者には、貼る面の大きさが付いた OpenUi が届き、画面の閲覧者には画面として届くこと")
     void surfaceViewerGetsSizedOpenPacket() {
         UIStateImpl state = newState();
         state.set("value", "hello");
@@ -69,49 +69,22 @@ public class SurfaceStateTest {
 
         OpenUiS2CPacket forSurface = (OpenUiS2CPacket) sent.get(0);
         OpenUiS2CPacket forScreen = (OpenUiS2CPacket) sent.get(1);
-        assertTrue(forSurface.isSurface());
-        assertEquals(256, forSurface.surfaceWidth());
-        assertEquals(128, forSurface.surfaceHeight());
-        assertFalse(forScreen.isSurface());
+        assertEquals(UiPlacement.SURFACE, forSurface.placement());
+        assertEquals(256, forSurface.width());
+        assertEquals(128, forSurface.height());
+        assertEquals(UiPlacement.SCREEN, forScreen.placement());
         assertTrue(state.isViewer(alice), "面の閲覧者もアクションを送れる閲覧者であること");
     }
 
     @Test
-    @DisplayName("OpenUi の大きさは往復しても保たれ、画面用は 1 バイトしか増えないこと")
-    void surfaceSizeRoundTrips() {
-        OpenUiS2CPacket surface = new OpenUiS2CPacket(TEMPLATE_ID, INSTANCE_ID, 1,
-                StateNbtConverter.KeyTable.EMPTY, new CompoundTag(), 320, 240);
-        OpenUiS2CPacket screen = new OpenUiS2CPacket(TEMPLATE_ID, INSTANCE_ID, 1,
-                StateNbtConverter.KeyTable.EMPTY, new CompoundTag());
-
-        OpenUiS2CPacket decoded = roundTrip(surface);
-        assertEquals(320, decoded.surfaceWidth());
-        assertEquals(240, decoded.surfaceHeight());
-        OpenUiS2CPacket decodedScreen = roundTrip(screen);
-        assertFalse(decodedScreen.isSurface());
-    }
-
-    private static OpenUiS2CPacket roundTrip(OpenUiS2CPacket packet) {
-        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        try {
-            OpenUiS2CPacket.STREAM_CODEC.encode(buf, packet);
-            OpenUiS2CPacket decoded = OpenUiS2CPacket.STREAM_CODEC.decode(buf);
-            assertEquals(0, buf.readableBytes(), "読み残しが無いこと");
-            return decoded;
-        } finally {
-            buf.release();
-        }
-    }
-
-    @Test
-    @DisplayName("面の閲覧者を外すと closed が届き、画面用の閲覧者を外しても何も送られないこと")
+    @DisplayName("見せるのをやめると closed が届き、閲覧者でなければ何も送らないこと")
     void removingSurfaceViewerClosesItsSession() {
         UIStateImpl state = newState();
         ServerPlayer alice = TestServerPlayerHelper.createMockPlayer("Alice");
         state.addSurfaceViewer(alice, 128, 128);
         sent.clear();
 
-        state.removeSurfaceViewer(alice);
+        state.hideFrom(alice);
 
         assertEquals(1, sent.size());
         assertInstanceOf(StateDeltaS2CPacket.class, sent.get(0));
@@ -119,7 +92,7 @@ public class SurfaceStateTest {
         assertFalse(state.isViewer(alice));
 
         sent.clear();
-        state.removeSurfaceViewer(alice);
+        state.hideFrom(alice);
         assertTrue(sent.isEmpty(), "閲覧者でなければ何も送らないこと");
     }
 
@@ -129,7 +102,7 @@ public class SurfaceStateTest {
         CompoundTag initial = new CompoundTag();
         initial.putString("value", "shown");
 
-        EnderFrameClientInit.handleOpenUiPacket(TEMPLATE_ID, INSTANCE_ID, initial, 640, 360);
+        FromServer.openSurface(TEMPLATE_ID, INSTANCE_ID, initial, 640, 360);
 
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session);
@@ -145,8 +118,8 @@ public class SurfaceStateTest {
     void reopeningWithSameStateRebindsTheNewDocument() {
         CompoundTag initial = new CompoundTag();
         initial.putString("value", "shown");
-        EnderFrameClientInit.handleOpenUiPacket(TEMPLATE_ID, INSTANCE_ID, initial, 640, 360);
-        EnderFrameClientInit.handleOpenUiPacket(TEMPLATE_ID, INSTANCE_ID, initial, 320, 180);
+        FromServer.openSurface(TEMPLATE_ID, INSTANCE_ID, initial, 640, 360);
+        FromServer.openSurface(TEMPLATE_ID, INSTANCE_ID, initial, 320, 180);
 
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         SessionTesting.step(session);

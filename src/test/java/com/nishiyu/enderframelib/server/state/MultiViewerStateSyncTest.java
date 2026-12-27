@@ -74,7 +74,7 @@ public class MultiViewerStateSyncTest {
         assertEquals(1, alicePackets.size());
         assertInstanceOf(OpenUiS2CPacket.class, alicePackets.get(0));
         OpenUiS2CPacket aliceOpen = (OpenUiS2CPacket) alicePackets.get(0);
-        assertEquals(templateId, aliceOpen.templateId());
+        assertEquals(templateId, aliceOpen.page().templateId());
         assertEquals(instanceId, aliceOpen.instanceId());
         assertEquals(0.0, aliceOpen.initialState().getDouble("progress"));
 

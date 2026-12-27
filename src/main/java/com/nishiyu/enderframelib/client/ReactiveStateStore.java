@@ -190,6 +190,11 @@ public class ReactiveStateStore {
         });
     }
 
+    /** 文書の節が替わった: ビューの店の今の値（打った値を含む）を、文書の全体へ当て直す。 */
+    void reapply() {
+        toView(ViewState::forceSync);
+    }
+
     /** 文書を作り直したとき用。次の {@link #syncToDom()} で全ての値を渡し直し、全体を当て直させる。 */
     public void markAllDirty() {
         pushedTo = null;

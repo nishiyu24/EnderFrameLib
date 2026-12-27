@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.content.McHostElements;
+import com.nishiyu.enderframelib.dom.McHostElements;
 import com.nishiyu.enderframelib.dom.TemplateVariables;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Document;

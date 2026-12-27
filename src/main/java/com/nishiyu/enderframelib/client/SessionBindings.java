@@ -25,8 +25,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * 内部の {@code UiPubSub}・{@code DeclarativeBindings} から MOD へ移し、公開の DOM と {@link MutationObserver} で書いた）:
  * pub/sub の {@code data-bind}・{@code data-list}、HUD・追跡表示の雛形、テンプレート変数。
  *
- * <p>文書を結んだとき（{@link #attach}）に全体を読み、後から足した節は {@link MutationObserver} で読む。サーバーの変異のように公開の DOM を
- * 経ずに中身を入れ替えた部分木は、入れた側が {@link #rescan} を呼ぶ。</p>
+ * <p>文書を結んだとき（{@link #attach}）に全体を読み、後から足した節は {@link MutationObserver} で読む。サーバーの頁を当てた
+ * 後は、知らせを待たずに効くように {@link #rescan} を呼ぶ。</p>
  */
 final class SessionBindings implements DeclarationSink {
     private final SessionContext session;
@@ -127,7 +127,7 @@ final class SessionBindings implements DeclarationSink {
         if (variables.apply(env)) session.view().requestFrame();
     }
 
-    /** テンプレート変数を今すぐ書き直す（サーバーの変異で字句を足した後。間の制限を受けない）。 */
+    /** テンプレート変数を今すぐ書き直す（サーバーの頁を当てて字句を足した後。間の制限を受けない）。 */
     void applyVariablesNow(Map<String, String> env) {
         if (env != null && variables.apply(env)) session.view().requestFrame();
     }

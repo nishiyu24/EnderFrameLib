@@ -7,9 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.RegistrationScope;
-import com.nishiyu.enderframelib.api.WebSessionHandle;
-import com.nishiyu.enderframelib.api.WebSessionProvider;
+import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.api.UiProvider;
+import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.server.state.TestServerPlayerHelper;
+import com.nishiyu.enderframelib.server.state.UIStateManager;
+import com.nishiyu.enderframelib.server.state.UiProviders;
 import net.minecraft.server.level.ServerPlayer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,17 +30,17 @@ class RegistrationLifetimeTest {
         EnderFrameServerState.clearAll();
     }
 
-    /** {@code prefix} で始まるセッションを持つ提供元。 */
-    private static WebSessionProvider provider(String prefix, WebSession session) {
-        return new WebSessionProvider() {
+    /** {@code prefix} で始まる UI を、頼まれたら作る提供元。 */
+    private UiProvider provider(String prefix) {
+        return new UiProvider() {
             @Override
-            public boolean matchesSession(String sessionId) {
-                return sessionId.startsWith(prefix);
+            public boolean matches(String id) {
+                return id.startsWith(prefix);
             }
 
             @Override
-            public WebSessionHandle getSessionForClient(String sessionId) {
-                return session;
+            public UIState provide(String id) {
+                return api.stateOf(Ui.html("<p>x").session(id));
             }
         };
     }
@@ -64,13 +67,13 @@ class RegistrationLifetimeTest {
         ServerPlayer player = TestServerPlayerHelper.createMockPlayer("Alice");
         EnderFrameAPI.SubscriptionCheck check = (p, channel) -> !channel.startsWith("lifetime_script:");
         api.addSubscriptionCheck(check, RegistrationScope.SERVER);
-        api.registerProvider(provider("lifetime_s:", new WebSession("lifetime_s:1", s -> {})), RegistrationScope.SERVER);
+        api.registerProvider(provider("lifetime_s:"), RegistrationScope.SERVER);
         ServerPubSubManager.subscribe(player, "lifetime_script:a");
         assertEquals(0, ServerPubSubManager.subscriberMapSize());
-        assertNotNull(WebSessionManager.findSession("lifetime_s:1"));
+        assertNotNull(UiProviders.provide("lifetime_s:1"));
 
         EnderFrameServerState.clearAll();
-        assertNull(WebSessionManager.findSession("lifetime_s:1"));
+        assertNull(UiProviders.provide("lifetime_s:1"));
         ServerPubSubManager.subscribe(player, "lifetime_script:a");
         assertEquals(1, ServerPubSubManager.subscriberMapSize());
 
@@ -82,18 +85,18 @@ class RegistrationLifetimeTest {
     }
 
     @Test
-    @DisplayName("サーバーが止まった後も、登録したセッションの提供元が残り、状態は空と数える")
+    @DisplayName("サーバーが止まった後も、登録した UI の提供元が残り、状態は空と数える")
     void providersSurviveTheServer() {
-        WebSession session = new WebSession("lifetime_p:1", s -> {});
-        WebSessionProvider provider = provider("lifetime_p:", session);
+        UiProvider provider = provider("lifetime_p:");
         api.registerProvider(provider);
         try {
             EnderFrameServerState.clearAll();
-            assertNotNull(WebSessionManager.findSession("lifetime_p:1"), "2 つ目のワールドで提供元が消えている");
+            assertNotNull(UiProviders.provide("lifetime_p:1"), "2 つ目のワールドで提供元が消えている");
+            UIStateManager.close("lifetime_p:1");
             assertTrue(EnderFrameServerState.isEmpty(), "MOD の登録は後片付けの対象に数えない: " + EnderFrameServerState.describeState());
         } finally {
             api.unregisterProvider(provider);
         }
-        assertNull(WebSessionManager.findSession("lifetime_p:1"));
+        assertNull(UiProviders.provide("lifetime_p:1"));
     }
 }

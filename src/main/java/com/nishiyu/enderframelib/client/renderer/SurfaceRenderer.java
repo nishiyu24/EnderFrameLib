@@ -35,7 +35,7 @@ public final class SurfaceRenderer {
     private SurfaceRenderer() {}
 
     /**
-     * 世界の面・品物・頭の HUD のセッションを開いて返し、文書がまだ無ければサーバーへ同期を頼む。面には「開く」指示が無いので、描く側が開く。
+     * 世界の面・品物・頭の HUD のセッションを開いて返し、文書がまだ無ければサーバーへ頁を頼む。面には「開く」指示が無いので、描く側が開く。
      * ID が無ければ {@code null}。大きさを決めるために先に呼ぶ。
      */
     public static @Nullable SessionContext open(String sessionId) {
@@ -43,7 +43,7 @@ public final class SurfaceRenderer {
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null) {
             session = ClientWebManager.getOrCreateSession(sessionId);
-            session.setKind(SessionKind.SERVER); // 面が先に見えた。サーバーの文書を待つ
+            session.setKind(SessionKind.SERVER); // 面が先に見えた。サーバーの頁を待つ
         }
         session.use().drawn(ClientFrameClock.now());
         ClientScreenInteractionManager.ensureSynced(sessionId);

@@ -4,11 +4,11 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * セッションを使っている側の記録（EF8-1）。使う側は借りて返し、画面が返したときに誰も使っていなければ、その場で閉じる。サーバーの文書だけは
- * 少し待ってから閉じる（すぐ開き直した画面が、文書を取り直さずに済む。{@link ClientWebManager#closeUnused}）。
+ * セッションを使っている側の記録（EF8-1）。使う側は借りて返し、画面が返したときに誰も使っていなければ、その場で閉じる。サーバーの頁だけは
+ * 少し待ってから閉じる（すぐ開き直した画面が、頁を取り直さずに済む。{@link ClientWebManager#closeUnused}）。
  */
 public final class SessionUse {
-    /** 誰も使っていないサーバーの文書を閉じるまで（ミリ秒）。届いた文書を画面や面が使い始めるまでの間も、この時間だけ待つ。 */
+    /** 誰も使っていないサーバーの頁を閉じるまで（ミリ秒）。届いた頁を画面や面が使い始めるまでの間も、この時間だけ待つ。 */
     public static final double GRACE_MS = 10_000;
     /** 世界の面を最後に描いてから、見えなくなったとみなすまで（ミリ秒）。少し目を離しただけの面は閉じない。 */
     public static final double SURFACE_IDLE_MS = 120_000;
