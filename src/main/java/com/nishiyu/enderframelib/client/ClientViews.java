@@ -25,10 +25,11 @@ public final class ClientViews {
     /** 作業スレッドの数（null ならエンジンの既定。起動引数 {@code -Denderframe.threads=N} をクライアントの起動が渡す）。 */
     private static volatile Integer workerThreads;
     /**
-     * 作ったビューとその画像の口（閉じたものは読むときに外す。計測器が全てのビューの段を集める。M6f-7F。資源パックの再読込で画像の口の
-     * 覚えを捨てる。M6f-7G-1）。
+     * 作ったビューとその画像の口（閉じたものは読むときに外す。計測器が全てのビューの段を集める。M6f-7F。資源パックの再読込を画像の口へ
+     * 知らせる。M6f-7G-1）。
      */
     private static final java.util.Map<View, com.nishiyu.enderframelib.client.media.McImages> LIVE = new java.util.WeakHashMap<>();
+    private static final com.nishiyu.enderframelib.client.media.PackImages PACK_IMAGES = new com.nishiyu.enderframelib.client.media.PackImages(ClientViews::resourceBytes);
     /** Minecraft の窓（GLFW の窓の値を返す。null なら CPU で描く）。 */
     private static volatile LongSupplier hostWindow;
 
@@ -70,7 +71,7 @@ public final class ClientViews {
      */
     public static View create(int width, int height, float dpr, java.util.function.Consumer<View.Builder> configure) {
         // HTTP と資源パックの画像はビューごとの画像の口（M6f-7G-1。以前は global の文脈の固有サイズの解決と SVG の取得元）
-        com.nishiyu.enderframelib.client.media.McImages images = new com.nishiyu.enderframelib.client.media.McImages(ClientViews::resourceBytes);
+        com.nishiyu.enderframelib.client.media.McImages images = new com.nishiyu.enderframelib.client.media.McImages(PACK_IMAGES);
         View view;
         for (int attempt = 0; ; attempt++) {
             BulixEngine e = engine();
@@ -121,7 +122,7 @@ public final class ClientViews {
     }
 
     /**
-     * 資源パックを読み直した: 開いている全てのビューの画像の口が資源の画像の覚えを捨て、画像の要素を組み直す（以前は global の画像の橋の覚えを
+     * 資源パックを読み直した: 画像の覚えを捨て、開いている全てのビューの画像の要素を組み直す（以前は global の画像の橋の覚えを
      * 捨てていた。M6f-7G-1）。
      */
     public static void resourcesReloaded() {
@@ -132,6 +133,8 @@ public final class ClientViews {
             open = java.util.List.copyOf(LIVE.values());
             e = engine;
         }
+        PACK_IMAGES.forget();
+        com.nishiyu.enderframelib.client.media.WebImages.forget();
         for (var images : open) images.resourcesReloaded();
         // 保つ層と使っていない書体のファイルを返す（次に描く・使うときに作り直す。以前は内部の LoadedFace#releaseIdle を直に呼んだ。M6f-7G-4）
         if (e != null && !e.isClosed()) e.budget().trim();

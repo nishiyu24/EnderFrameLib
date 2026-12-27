@@ -130,8 +130,8 @@ public class MediaRedirectTest {
     @DisplayName("画像・SVG の取得は検証済み IP へ接続する共通クライアントだけを使う")
     void mediaDownloadsUsePinnedSafeClient() throws IOException {
         String source = Files.readString(SOURCE);
-        // 画像と SVG は 1 つの取得（M6f-7G-1。SVG の名前なら中身のまま、ほかは復号した画素）
-        String fetch = source.substring(source.indexOf("private static HostImage fetch"), source.indexOf("static HostImage decode"));
+        // 画像と SVG は 1 つの取得（M6f-7G-1）
+        String fetch = source.substring(source.indexOf("HostImage fetch("), source.indexOf("static String directLink"));
         assertTrue(fetch.contains("isSvgName(url)"), "SVG とラスタの画像を同じ取得で分ける");
         assertEquals(2, fetch.split("MediaHttp.fetchBytes", -1).length - 1, "画像も SVG も MediaHttp（公開の取得の口 HttpFetcher）経由で取得すること");
         assertFalse(source.contains("openConnection"), "画像・SVG の取得に openConnection を使わないこと");

@@ -62,6 +62,7 @@ final class PagesCheck {
         debug();
         broken();
         once();
+        images();
         huds();
         templates();
         update();
@@ -210,6 +211,66 @@ final class PagesCheck {
         say(!open("pages:blue"), "閉じた HUD は復活しない");
         say(until(() -> viewers("pages:red") == 0 && viewers("pages:green") == 0, 15_000), "消した HUD の閲覧者が残らない（赤 %d 人・緑 %d 人）",
                 viewers("pages:red"), viewers("pages:green"));
+    }
+
+    /** 資源パックの画像が Minecraft と同じ色で出て、何枚の頁で使っても画素は 1 組（EF4-1）。 */
+    private static void images() {
+        String[] names = {"block/anvil", "block/pink_petals_stem", "block/stone", "block/oak_planks", "item/diamond"}; // 白黒・白黒と透明・それ以外
+        StringBuilder html = new StringBuilder();
+        for (int i = 0; i < names.length; i++) {
+            html.append("<img src='minecraft:textures/").append(names[i]).append(".png' style='position:absolute;top:200px;left:").append(100 + 200 * i)
+                    .append("px;width:160px;height:160px;image-rendering:pixelated;background:#000'>");
+        }
+        long before = pictures();
+        doing(() -> EnderFrameClientAPI.get().hud(Ui.html(html.toString()).session("images_0")));
+        until(() -> on(() -> ClientWebManager.getSession("images_0").stats().repaints() > 0) && pictures() > before, 10_000);
+        sleep(1000);
+        shot("pages-images");
+        on(() -> {
+            try (NativeImage screen = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+                for (int i = 0; i < names.length; i++) {
+                    var file = net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/" + names[i] + ".png");
+                    try (var in = MC.getResourceManager().open(file); NativeImage texture = NativeImage.read(in)) {
+                        int[] texel = opaqueTexel(texture);
+                        int abgr = texture.getPixelRGBA(texel[0], texel[1]), size = 160 / texture.getWidth();
+                        int[] want = {abgr & 255, abgr >> 8 & 255, abgr >> 16 & 255};
+                        int x = 100 + 200 * i + texel[0] * size + size / 2, y = 200 + texel[1] * size + size / 2;
+                        int seen = screen.getPixelRGBA(x * screen.getWidth() / 1280, y * screen.getHeight() / 720);
+                        int[] got = {seen & 255, seen >> 8 & 255, seen >> 16 & 255};
+                        say(near(got, want, 3), "資源パックの画像 %s の色: 画面 %s、素材 %s", names[i], java.util.Arrays.toString(got), java.util.Arrays.toString(want));
+                    }
+                }
+            }
+            return null;
+        });
+        long one = pictures();
+        for (int i = 1; i < 6; i++) {
+            String id = "images_" + i;
+            doing(() -> EnderFrameClientAPI.get().hud(Ui.html(html.toString()).session(id)));
+        }
+        until(() -> on(() -> ClientWebManager.getSession("images_5").stats().repaints() > 0), 10_000);
+        sleep(1000);
+        long six = pictures();
+        say(one > before && six == one, "同じ画像を 6 枚の頁で使っても、画素は 1 組: 1 枚 %d バイト、6 枚 %d バイト", one - before, six - before);
+        for (int i = 0; i < 6; i++) {
+            String id = "images_" + i;
+            doing(() -> ClientWebManager.clearSession(id));
+        }
+        say(until(() -> pictures() <= before, 5000), "頁を閉じると、画像の画素が残らない（%d バイト）", pictures() - before);
+    }
+
+    /** エンジンが CPU に持つ、画像の画素のバイト数。 */
+    private static long pictures() {
+        return on(() -> com.nishiyu.enderframelib.client.ClientViews.usage().categories().getOrDefault("cpu.images", 0L));
+    }
+
+    /** 透けていない、中央に近い点。 */
+    private static int[] opaqueTexel(NativeImage texture) {
+        int w = texture.getWidth(), middle = w / 2;
+        for (int r = 0; r <= middle; r++) {
+            for (int y = middle - r; y <= middle + r; y++) for (int x = middle - r; x <= middle + r; x++) if (y < w && x < w && texture.getPixelRGBA(x, y) >>> 24 == 255) return new int[] {x, y};
+        }
+        throw new IllegalStateException("全て透けている");
     }
 
     // ------------------------------------------------------------------ テンプレートの画面（EF2-15）と、忙しい頁（EF1-14）

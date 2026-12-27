@@ -1,14 +1,8 @@
 package com.nishiyu.enderframelib.client.media;
 
-import io.github.bulixengine.extension.EncodedImage;
 import io.github.bulixengine.extension.HostImage;
 import io.github.bulixengine.extension.ImageSource;
 import io.github.bulixengine.host.View;
-
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.function.Function;
 
 /**
  * MOD のビューの画像の口（公開の {@code View.Builder#images}。M6f-7G-1）: {@code http(s)} の画像は MOD の通信の規則で取り寄せ
@@ -21,23 +15,14 @@ import java.util.function.Function;
  */
 public final class McImages implements ImageSource {
 
-    private static final int MAX_RESOURCES = 128;
-    private static final HostImage MISSING = new EncodedImage(new byte[] {0});
-
-    /** 資源の名前 → 中身（無い名前は null）。ゲームの資源の読み手。 */
-    private final Function<String, byte[]> resources;
-    /** 資源の名前 → 答え（読めなかったものは {@link #MISSING}）。同じ中身は同じ配列で返す（エンジンは変換し直さない）。 */
-    private final Map<String, HostImage> resourceImages = Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
-        @Override protected boolean removeEldestEntry(Map.Entry<String, HostImage> e) { return size() > MAX_RESOURCES; }
-    });
+    private final PackImages pack;
     /** 取得が終わったときの知らせ（同じ待ち手を何度渡しても 1 度だけ呼ばれるよう、1 つの参照を使い回す）。 */
     private final Runnable onArrival = this::arrived;
     /** 結んだビュー（弱い参照: ビューの一覧〈{@code ClientViews}〉がこの口を値に持つので、ビューを生かし続けない）。 */
     private volatile java.lang.ref.WeakReference<View> view = new java.lang.ref.WeakReference<>(null);
 
-    /** @param resources 資源の名前（{@code 名前空間:パス}）から中身を読む口（無ければ null。例外は「無い」扱い） */
-    public McImages(Function<String, byte[]> resources) {
-        this.resources = resources;
+    public McImages(PackImages pack) {
+        this.pack = pack;
     }
 
     /** このビューの画像として結ぶ（作ったビューを渡す。届いた知らせの宛先）。 */
@@ -52,7 +37,7 @@ public final class McImages implements ImageSource {
             // 遠くの GIF は動画の再生が動かす（固有の大きさも再生が知らせる）ので、画像としては取らない
             return WebImages.isGifName(src) ? null : WebImages.get(src, onArrival);
         }
-        return resource(src);
+        return pack.load(src);
     }
 
     /**
@@ -64,27 +49,8 @@ public final class McImages implements ImageSource {
         return src != null && WebImages.awaited(src);
     }
 
-    private HostImage resource(String src) {
-        HostImage hit = resourceImages.get(src);
-        if (hit != null) return hit == MISSING ? null : hit;
-        HostImage img = null;
-        try {
-            byte[] bytes = resources == null ? null : resources.apply(src);
-            if (bytes != null && bytes.length > 0) {
-                img = WebImages.isSvgName(src)
-                        ? (bytes.length <= WebImages.MAX_SVG_BYTES ? new EncodedImage(bytes) : null)
-                        : WebImages.decode(bytes);
-            }
-        } catch (RuntimeException e) {
-            img = null; // 名前として読めない・資源が無い
-        }
-        resourceImages.put(src, img == null ? MISSING : img);
-        return img;
-    }
-
-    /** 資源パックを読み直した: 資源の画像の覚えを捨て、ビューに画像を引き直させる（同じ名前が別の中身になりうる）。 */
+    /** 資源パックを読み直した: ビューに画像を引き直させる。 */
     public void resourcesReloaded() {
-        resourceImages.clear();
         arrived();
     }
 

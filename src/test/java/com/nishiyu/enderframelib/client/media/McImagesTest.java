@@ -1,6 +1,8 @@
 package com.nishiyu.enderframelib.client.media;
 
 import com.sun.net.httpserver.HttpServer;
+import io.github.bulixengine.extension.HostImage;
+import io.github.bulixengine.extension.SurfaceImage;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.platform.media.VideoDecoder;
@@ -25,6 +27,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -53,7 +56,7 @@ class McImagesTest {
         MediaSettings.allowExternalMedia = true;
         MediaSettings.blockPrivateNetworkAccess = false; // 試験の取得先は手元の 127.0.0.1
         MediaSettings.CONFIG_ALLOWED_DOMAINS = Set.of();
-        byte[] png = png(4, 3, 0xFF00FF00);
+        byte[] png = png(4, 3, 0xFF00FF00), huge = png(5000, 5000, 0xFF00FF00);
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", ex -> {
             String path = ex.getRequestURI().getPath();
@@ -65,8 +68,9 @@ class McImagesTest {
             }
             if (path.endsWith(".png") && !path.contains("missing")) {
                 ex.getResponseHeaders().add("Content-Type", "image/png");
-                ex.sendResponseHeaders(200, png.length);
-                ex.getResponseBody().write(png);
+                byte[] body = path.contains("huge") ? huge : png;
+                ex.sendResponseHeaders(200, body.length);
+                ex.getResponseBody().write(body);
             } else {
                 ex.sendResponseHeaders(404, -1);
             }
@@ -109,6 +113,10 @@ class McImagesTest {
         return r.get();
     }
 
+    private static McImages images(java.util.function.Function<String, byte[]> pack) {
+        return new McImages(new PackImages(pack));
+    }
+
     /** 画像の取得のスレッドが答え（か失敗）を覚えるまで待つ（条件で待つ。時刻は進めない）。 */
     private static void awaitFetched(String url) throws InterruptedException {
         for (int i = 0; i < 1000 && WebImages.pending(url); i++) Thread.sleep(10);
@@ -121,8 +129,8 @@ class McImagesTest {
         byte[] svg = "<svg xmlns='http://www.w3.org/2000/svg' width='30' height='15'><rect width='30' height='15' fill='red'/></svg>"
                 .getBytes(StandardCharsets.UTF_8);
         String body = "<img id='p' src='enderframelib:textures/pic.png'><img id='s' src='enderframelib:icons/b.svg'>";
-        try (View a = view(body, new McImages(name -> name.endsWith(".png") ? small : name.endsWith(".svg") ? svg : null));
-             View b = view(body, new McImages(name -> name.endsWith(".png") ? wide : null))) {
+        try (View a = view(body, images(name -> name.endsWith(".png") ? small : name.endsWith(".svg") ? svg : null));
+             View b = view(body, images(name -> name.endsWith(".png") ? wide : null))) {
             a.frame(0, true);
             b.frame(0, true);
             assertEquals(4.0, rect(a, "p").getWidth(), 0.01, "資源パックの PNG の固有の大きさ");
@@ -136,13 +144,15 @@ class McImagesTest {
     @Test
     void aResourcePackReloadMakesTheViewReadTheNewContents() throws Exception {
         AtomicReference<byte[]> pack = new AtomicReference<>(png(4, 3, 0xFFFF0000));
-        McImages images = new McImages(name -> pack.get());
+        PackImages files = new PackImages(name -> pack.get());
+        McImages images = new McImages(files);
         try (View v = view("<img id='p' src='enderframelib:textures/pic.png'>", images)) {
             v.frame(0, true);
             assertEquals(4.0, rect(v, "p").getWidth(), 0.01);
             pack.set(png(6, 2, 0xFF0000FF));
             v.frame(16, true);
             assertEquals(4.0, rect(v, "p").getWidth(), 0.01, "読み直すまでは覚えた画像のまま（描くたびに資源を読まない）");
+            files.forget();
             images.resourcesReloaded(); // ClientViews#resourcesReloaded が開いている全てのビューの口へ渡す
             v.frame(32, true);
             assertEquals(6.0, rect(v, "p").getWidth(), 0.01, "資源パックを読み直したら同じ名前の新しい中身で組み直す");
@@ -153,8 +163,8 @@ class McImagesTest {
     @Test
     void anHttpImageIsFetchedOnceAndArrivesInTheOpenViewsThatAskedForIt() throws Exception {
         String url = url("/slow/a.png");
-        View a = view("<img id='i' src='" + url + "'>", new McImages(n -> null));
-        View b = view("<img id='i' src='" + url + "'>", new McImages(n -> null));
+        View a = view("<img id='i' src='" + url + "'>", images(n -> null));
+        View b = view("<img id='i' src='" + url + "'>", images(n -> null));
         try {
             a.frame(0, true);
             b.frame(0, true);
@@ -172,7 +182,7 @@ class McImagesTest {
             }
             assertTrue(arrived, "待っていたビューは届いた画像の固有の大きさで組み直す");
             assertEquals(3.0, rect(a, "i").getHeight(), 0.01);
-            try (View c = view("<img id='i' src='" + url + "'>", new McImages(n -> null))) {
+            try (View c = view("<img id='i' src='" + url + "'>", images(n -> null))) {
                 c.frame(0, true);
                 assertEquals(4.0, rect(c, "i").getWidth(), 0.01, "後から開いたビューは覚えた画像をすぐ使う");
             }
@@ -186,7 +196,7 @@ class McImagesTest {
     @Test
     void aFailedFetchIsRememberedAndNotRetriedEveryFrame() throws Exception {
         String url = url("/missing.png");
-        try (View v = view("<img id='i' src='" + url + "'>", new McImages(n -> null))) {
+        try (View v = view("<img id='i' src='" + url + "'>", images(n -> null))) {
             v.frame(0, true);
             awaitFetched(url);
             for (int i = 1; i <= 5; i++) v.frame(16L * i, true);
@@ -221,7 +231,7 @@ class McImagesTest {
     @Test
     void anImageStillBeingFetchedIsNotReportedAsBroken() throws Exception {
         String url = url("/slow/b.png");
-        try (View v = view("", new McImages(n -> null))) {
+        try (View v = view("", images(n -> null))) {
             List<String> events = watched(v, url);
             for (int i = 0; i < 5; i++) v.frame(16L * i, true);
             assertEquals(List.of(), events, "取得の途中で成否を知らせた");
@@ -238,7 +248,7 @@ class McImagesTest {
     @Test
     void aFailedFetchIsReportedOnce() throws Exception {
         String url = url("/slow/missing.png");
-        try (View v = view("", new McImages(n -> null))) {
+        try (View v = view("", images(n -> null))) {
             List<String> events = watched(v, url);
             for (int i = 0; i < 5; i++) v.frame(16L * i, true);
             assertEquals(List.of(), events, "取得の途中で成否を知らせた");
@@ -246,7 +256,7 @@ class McImagesTest {
             framesUntilAnEvent(v, events);
             assertEquals(List.of("error"), events);
         }
-        try (View v = view("", new McImages(n -> null))) {
+        try (View v = view("", images(n -> null))) {
             List<String> again = watched(v, url);
             framesUntilAnEvent(v, again);
             assertEquals(List.of("error"), again, "覚えた失敗");
@@ -287,7 +297,7 @@ class McImagesTest {
                 }
                 return opens ? new Still() : null;
             };
-            McImages images = new McImages(n -> null);
+            McImages images = images(n -> null);
             // MOD のビューと同じ組み立て（ClientViews）: 画像は MOD の口、動画だけをエンジンが再生
             try (BulixEngine engine = BulixEngine.builder().videoDecoder(decoder).build();
                  View v = engine.createView().size(W, H).videos(true).images(images).html("<body></body>").build()) {
@@ -303,9 +313,59 @@ class McImagesTest {
         assertNull(requests.get("/anim.gif"), "画像としては取らない");
     }
 
+    /** 画像を引いて、届くまで待つ。 */
+    private static HostImage fetched(McImages images, String url) throws InterruptedException {
+        images.load(url);
+        awaitFetched(url);
+        return images.load(url);
+    }
+
+    /** 中身のまま渡すと、エンジンの復号が済むまで、描画のスレッドが待つ。 */
+    @Test
+    void aWebPngArrivesAsPixels() throws Exception {
+        assertInstanceOf(SurfaceImage.class, fetched(images(n -> null), url("/a.png")));
+    }
+
+    @Test
+    void pagesShareThePixelsOfAPackImage() throws Exception {
+        byte[] file = png(4, 3, 0xFF336699);
+        AtomicInteger reads = new AtomicInteger();
+        PackImages pack = new PackImages(name -> {
+            reads.incrementAndGet();
+            return file;
+        });
+        HostImage first = new McImages(pack).load("enderframelib:textures/pic.png");
+        assertEquals(first, new McImages(pack).load("enderframelib:textures/pic.png"), "同じ配列なら、エンジンは画素を 1 組だけ持つ");
+        assertEquals(1, reads.get());
+    }
+
+    @Test
+    void aHugeWebImageIsRefusedBeforeItIsDecoded() throws Exception {
+        assertNull(fetched(images(n -> null), url("/huge.png")), "5000×5000 は、画素にすると 100 MB");
+    }
+
+    /** エンジンの復号は、白黒の画像を明るくする。 */
+    @Test
+    void aGrayscalePngKeepsItsColour() throws Exception {
+        java.awt.image.BufferedImage gray = new java.awt.image.BufferedImage(8, 8, java.awt.image.BufferedImage.TYPE_BYTE_GRAY);
+        for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) gray.getRaster().setSample(x, y, 0, 61);
+        ByteArrayOutputStream file = new ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(gray, "png", file);
+        assertEquals(0, file.toByteArray()[25], "白黒の PNG");
+        try (View v = view("<img src='minecraft:textures/block/anvil.png' style='display:block'>", images(n -> file.toByteArray()))) {
+            int pixel = 0xFFFFFFFF;
+            for (int i = 0; i < 200 && pixel == 0xFFFFFFFF; i++) {
+                v.frame(16L * i, true);
+                pixel = v.pixels()[4 * W + 4];
+                if (pixel == 0xFFFFFFFF) Thread.sleep(5);
+            }
+            assertEquals("ff3d3d3d", Integer.toHexString(pixel));
+        }
+    }
+
     @Test
     void remoteGifsAreLeftToTheVideoPlayback() {
-        McImages images = new McImages(n -> null);
+        McImages images = images(n -> null);
         assertNull(images.load(url("/anim.gif")), "遠くの GIF は動画の再生が動かす");
         assertTrue(WebImages.isSvgName("https://e.test/a.SVG?x=1#f"));
         assertTrue(WebImages.isGifName("https://e.test/a.gif?x"));
