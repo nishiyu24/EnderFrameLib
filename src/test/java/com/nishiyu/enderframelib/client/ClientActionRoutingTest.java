@@ -148,22 +148,22 @@ public class ClientActionRoutingTest {
         assertEquals("switch_mode", packet.actionName());
     }
 
+    /** 差し替えて後で戻すもの（JEI など）があるので、外れただけでは送らない（EF2-1）。 */
     @Test
-    @DisplayName("Headless State 画面が表示から外れるとクローズ通知（CLOSE_ACTION）がサーバーへ送出されること")
-    void testHeadlessScreenRemovedSendsCloseAction() {
+    @DisplayName("Headless State 画面が表示から外れたまま戻らないと、クローズ通知（CLOSE_ACTION）がサーバーへ送出されること")
+    void testHeadlessScreenThatDoesNotComeBackSendsCloseAction() {
         EnderFrameClientInit.handleOpenUiPacket(TEMPLATE_ID, INSTANCE_ID, new CompoundTag());
-        SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
-        assertNotNull(session);
+        assertNotNull(ClientWebManager.getSession(INSTANCE_ID));
+        AbstractEnderScreen screen = new AbstractEnderScreen(Component.literal("t"), INSTANCE_ID, 800, 600);
+        screen.reloadWebUI();
+        HiddenScreens screens = new HiddenScreens();
+        screens.tick(screen, 1000);
 
-        // ESC 以外（別画面への差し替え等）でも呼ばれる Screen#removed() を経由する
-        AbstractEnderScreen screen = new AbstractEnderScreen(Component.literal("t"), INSTANCE_ID, 800, 600) {
-            @Override
-            protected String buildInitialHtml() {
-                return null;
-            }
-        };
         screen.removed();
+        screens.tick(null, 1050);
+        assertNull(lastUiAction.get(), "外れただけでは閉じない");
 
+        screens.tick(null, 1050 + HiddenScreens.GRACE_MS);
         UiActionC2SPacket packet = lastUiAction.get();
         assertNotNull(packet, "クローズ通知が送出されていること");
         assertEquals(INSTANCE_ID, packet.instanceId());
@@ -178,7 +178,7 @@ public class ClientActionRoutingTest {
         SessionContext session = ClientWebManager.getOrCreateSession(legacySessionId);
         session.loadLocalHtml("<div>legacy</div>", 800, 600);
 
-        new EnderScreenDelegate(legacySessionId, session.stateStore()).onScreenRemoved();
+        new EnderScreenDelegate(legacySessionId, session.stateStore()).closeScreen(true);
 
         assertNull(lastUiAction.get());
         ClientWebManager.clearSession(legacySessionId);

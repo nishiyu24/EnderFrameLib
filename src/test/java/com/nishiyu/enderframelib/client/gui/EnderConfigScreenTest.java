@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.client.gui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -93,6 +94,21 @@ class EnderConfigScreenTest {
         assertEquals("100", value("field_zoom"));
         assertFalse(((HTMLInputElement) el("field_enabled")).isChecked());
         assertEquals(150, Cfg.zoom, "保存するまで設定には触らない");
+    }
+
+    /** 以前は Esc だけがセッションを消し、保存と取り消しは親の画面へ差し替えるだけだった（EF2-1）。 */
+    @Test
+    @DisplayName("保存でも取り消しでも、画面のセッションを残さない")
+    void savingAndCancellingCloseTheSession() {
+        for (String action : new String[] {"save_config", "cancel_config"}) {
+            screen.reloadWebUI(false);
+            try {
+                screen.dispatchRoutedAction(action);
+            } catch (NullPointerException ignored) {
+                // 親の画面を出すところは Minecraft の実体が要る（試験には無い）
+            }
+            assertNull(ClientWebManager.getSession(screen.getWebSessionId()), action);
+        }
     }
 
     @Test

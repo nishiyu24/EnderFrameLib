@@ -121,6 +121,28 @@ public final class SessionContext {
         return clientOwned;
     }
 
+    /** このセッションを使っている画面の記録（最後に結んだ画面のもの。無ければ null。Minecraft のスレッド。EF2-1）。 */
+    private @org.jetbrains.annotations.Nullable ScreenHold screenHold;
+
+    public @org.jetbrains.annotations.Nullable ScreenHold screenHold() {
+        return screenHold;
+    }
+
+    public void screenHold(@org.jetbrains.annotations.Nullable ScreenHold hold) {
+        screenHold = hold;
+    }
+
+    /** 世界の面にも映しているか（サーバーが面として開いた。面が無くなるとサーバーがセッションを捨てさせる）。 */
+    private volatile boolean onSurface;
+
+    public boolean onSurface() {
+        return onSurface;
+    }
+
+    public void markOnSurface() {
+        onSurface = true;
+    }
+
     /** 動画の音を鳴らす場所を写す（描き手が描くたびに。描画のスレッド）。 */
     public void audioPlace(com.nishiyu.enderframelib.client.media.AudioPlace place) {
         this.audioPlace = place;

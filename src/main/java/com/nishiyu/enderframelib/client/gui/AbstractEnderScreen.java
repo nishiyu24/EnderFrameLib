@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.ReactiveStateStore;
+import com.nishiyu.enderframelib.client.ScreenHold;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
 import com.nishiyu.enderframelib.client.renderer.SurfaceStyle;
@@ -192,6 +193,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
     }
 
     protected void reloadWebUI(boolean forceReload) {
+        this.uiSupport.bindScreen();
         this.uiSupport.clearHandlers();
         this.state.clearBindings();
         registerWebActions();
@@ -382,13 +384,19 @@ public class AbstractEnderScreen extends Screen implements EnderScreenHost {
 
     @Override
     public void onClose() {
-        this.uiSupport.closeScreen(isLocalHtmlSession);
+        closeWebUI();
         super.onClose();
     }
 
+    /** 頁を閉じる（画面の切り替えはしない）。 */
+    final void closeWebUI() {
+        this.uiSupport.closeScreen(isLocalHtmlSession);
+    }
+
+    /** 表示から外れただけでは頁を閉じない（別の画面から戻ることがある。戻らなければ少し後に閉じる。{@code HiddenScreens}）。 */
     @Override
     public void removed() {
-        this.uiSupport.onScreenRemoved();
+        this.uiSupport.screenRemoved(this, () -> ScreenHold.Comeback.UNKNOWN, this::closeWebUI);
         super.removed();
     }
 

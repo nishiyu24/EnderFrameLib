@@ -85,4 +85,53 @@ class ScreenSessionLifecycleTest {
             ClientWebManager.clearSession(sessionId);
         }
     }
+
+    /**
+     * サーバーの状態を見ている画面を閉じると、論理の側の仕事が回る前にビューが閉じても、閉じたと送る。以前は論理の側で確かめてから送り、
+     * ゲームではビューが先に閉じて仕事ごと捨てられたので、サーバーは閉じた画面へ値を送り続けた（EF2-1。実機で見つけた）。
+     */
+    @Test
+    void closingTellsTheServerEvenWhenTheLogicSideIsBusy() {
+        String sessionId = "screen-lifecycle-busy-close";
+        java.util.ArrayDeque<Runnable> logic = new java.util.ArrayDeque<>();
+        java.util.List<com.nishiyu.enderframelib.network.UiActionC2SPacket> sent = new java.util.ArrayList<>();
+        java.util.concurrent.Executor wasLogic = ClientLogicThreads.executor();
+        com.nishiyu.enderframelib.client.template.ClientTemplateManager.registerTemplate("mymod:busy_close", BODY);
+        ClientScreenInteractionManager.setUiActionSender(sent::add);
+        ClientLogicThreads.use(logic::add);
+        try {
+            com.nishiyu.enderframelib.client.boot.EnderFrameClientInit.handleOpenUiPacket("mymod:busy_close", sessionId, new net.minecraft.nbt.CompoundTag());
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, ClientWebManager.getSession(sessionId).stateStore());
+            delegate.bindScreen();
+            delegate.closeScreen(true);
+            assertNull(ClientWebManager.getSession(sessionId));
+            while (!logic.isEmpty()) logic.poll().run();
+            org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of(com.nishiyu.enderframelib.network.UiActionC2SPacket.CLOSE_ACTION),
+                    sent.stream().map(com.nishiyu.enderframelib.network.UiActionC2SPacket::actionName).toList());
+        } finally {
+            ClientLogicThreads.use(wasLogic);
+            ClientScreenInteractionManager.setUiActionSender(null);
+            com.nishiyu.enderframelib.client.template.ClientTemplateManager.clearCache();
+            ClientWebManager.clearSession(sessionId);
+        }
+    }
+
+    /** 接続が切れた後に画面が閉じても、送れないだけで、セッションは片付く（ゲームも落ちない）。 */
+    @Test
+    void closingWithoutAConnectionStillClosesTheSession() {
+        String sessionId = "screen-lifecycle-no-connection";
+        com.nishiyu.enderframelib.client.template.ClientTemplateManager.registerTemplate("mymod:no_connection", BODY);
+        ClientScreenInteractionManager.setUiActionSender(packet -> { throw new NullPointerException("接続が無い"); });
+        try {
+            com.nishiyu.enderframelib.client.boot.EnderFrameClientInit.handleOpenUiPacket("mymod:no_connection", sessionId, new net.minecraft.nbt.CompoundTag());
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, ClientWebManager.getSession(sessionId).stateStore());
+            delegate.bindScreen();
+            org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> delegate.closeScreen(true));
+            assertNull(ClientWebManager.getSession(sessionId));
+        } finally {
+            ClientScreenInteractionManager.setUiActionSender(null);
+            com.nishiyu.enderframelib.client.template.ClientTemplateManager.clearCache();
+            ClientWebManager.clearSession(sessionId);
+        }
+    }
 }

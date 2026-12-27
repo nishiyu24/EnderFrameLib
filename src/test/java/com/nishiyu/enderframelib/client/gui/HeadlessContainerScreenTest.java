@@ -303,7 +303,7 @@ public class HeadlessContainerScreenTest {
     }
 
     @Test
-    @DisplayName("サーバー側からのコンテナクローズ等で Screen#removed() が呼ばれるとクローズ通知が送信されること")
+    @DisplayName("メニューがもう開いていないのに Screen#removed() が呼ばれると（サーバーが閉じた）クローズ通知が送信されること")
     void testContainerScreenRemovedSendsCloseAction() {
         TestMachineContainerScreen screen = new TestMachineContainerScreen(
                 menu, inventory, Component.literal("Test Machine"), TEMPLATE_ID, INSTANCE_ID);

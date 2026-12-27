@@ -60,6 +60,10 @@ readInputValue(&quot;name&quot;, value -&gt; {
 <p>The page runs on its own thread. While it is busy, <code>getInputValue</code> returns the last known value, which does not
 include input that is still queued. When the screen closes before the value is read, <code>readInputValue</code> passes
 <code>null</code>; in <code>onClose</code>, use <code>getInputValue</code> before calling <code>super.onClose()</code>.</p>
+<p>A screen that another screen replaces (a recipe viewer, a settings screen) is hidden, not closed. A container screen
+keeps receiving its values and tells the server it closed only when its menu ends. Any other screen stays while the player
+can still go back to it; after that it is closed about five seconds later. Showing a closed screen again rebuilds its page,
+so keep values that must survive on the server or in your own fields.</p>
 <p>A session you open with <code>EnderFrameClientAPI</code> stays until you call <code>close()</code>, also when the
 player leaves a world, and its timers keep running. Sessions the server or a block opened (screens, HUDs, world
 surfaces) belong to the world: leaving it closes them with their videos, sound and GPU resources, and the next world

@@ -1,0 +1,65 @@
+package com.nishiyu.enderframelib.client;
+
+import java.util.function.Supplier;
+import net.minecraft.client.gui.screens.Screen;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * 画面がセッションを使っている間の記録（{@link SessionContext#screenHold}。Minecraft のスレッド）。画面が表示から外れただけではセッションを
+ * 閉じない: JEI のレシピのように、別の画面へ差し替えて後で戻すものがある。いつ閉じるかは {@link HiddenScreens} が決める（EF2-1）。
+ */
+public final class ScreenHold {
+    /** 表示から外れた画面が、また表示されるか。 */
+    public enum Comeback {
+        /** 戻る（コンテナのメニューがまだ開いている）。戻るまで待つ。 */
+        EXPECTED,
+        /** 分からない。戻る先かもしれない間と、その後少しだけ待つ。 */
+        UNKNOWN,
+        /** 戻らない。すぐ閉じる。 */
+        NEVER
+    }
+
+    /** 隠れている画面と、閉じるときの仕事。 */
+    private record Hidden(Screen screen, Supplier<Comeback> comeback, Runnable close) {}
+
+    /** 表示から外れている間だけある。 */
+    private @Nullable Hidden hidden;
+    /** 戻る先でなくなったのを初めて見た時刻（まだなら NaN）。 */
+    private double leftAt = Double.NaN;
+
+    /** 画面が表示から外れた。戻らないと分かっていれば、ここで閉じる。 */
+    public void hide(Screen screen, Supplier<Comeback> comeback, Runnable close) {
+        hidden = new Hidden(screen, comeback, close);
+        leftAt = Double.NaN;
+        if (comeback.get() == Comeback.NEVER) close();
+    }
+
+    /** 画面を閉じた（もう待たない）。 */
+    public void release() {
+        hidden = null;
+    }
+
+    /** 隠れている画面が戻ったか、戻らないかを確かめる（{@link HiddenScreens} が tick ごとに呼ぶ）。 */
+    void check(HiddenScreens screens, @Nullable Screen current, double now) {
+        if (hidden == null) return;
+        if (hidden.screen == current) {
+            release();
+            return;
+        }
+        switch (hidden.comeback.get()) {
+            case EXPECTED -> leftAt = Double.NaN;
+            case NEVER -> close();
+            case UNKNOWN -> {
+                if (screens.leadsBackTo(hidden.screen)) leftAt = Double.NaN;
+                else if (Double.isNaN(leftAt)) leftAt = now;
+                else if (now - leftAt >= HiddenScreens.GRACE_MS) close();
+            }
+        }
+    }
+
+    private void close() {
+        Runnable close = hidden.close;
+        release();
+        close.run();
+    }
+}

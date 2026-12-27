@@ -74,6 +74,7 @@ public class EnderFrameClientInit {
         // セッションのビューは Minecraft の窓の GL の文脈と共有して描く（M6f-7C。ビューは描画スレッドで作り・描き・閉じる）
         com.nishiyu.enderframelib.client.ClientViews.useHostWindow(() -> net.minecraft.client.Minecraft.getInstance().getWindow().getWindow());
         com.nishiyu.enderframelib.client.gui.WorldSurfaceInput.register(); // 世界に貼った面へのマウスの入力（M4-6a。以前はセッションの操作の静的な初期化）
+        com.nishiyu.enderframelib.client.HiddenScreens.register(); // 差し替えられて戻らない画面の片付け（EF2-1）
         // 1 フレームの論理の側（テンプレート変数・描画キュー）を描画の前に 1 回（M4-6b。描画のコードは不変のフレームを読むだけ）
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 (net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> com.nishiyu.enderframelib.client.InGameProfiler.frame(ClientWebManager::beginFrame));
@@ -289,9 +290,10 @@ public class EnderFrameClientInit {
 
         SessionContext session = ClientWebManager.getOrCreateSession(instanceId);
         boolean surface = surfaceWidth > 0 && surfaceHeight > 0;
+        if (surface) session.markOnSurface();
+        session.sync().setHeadlessState(true); // 閉じるときに、論理の側を待たずに見る（EF2-1）
         session.post(() -> { // 文書を組むのはセッションの論理のスレッド（M3f-9b）
             session.sync().setServerManaged(false);
-            session.sync().setHeadlessState(true);
             int w0 = surface ? surfaceWidth : session.width(), h0 = surface ? surfaceHeight : session.height();
             session.loadTemplate(template.html(), w0, h0);
 

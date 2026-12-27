@@ -151,21 +151,24 @@ public class EnderConfigScreen extends AbstractEnderScreen {
             }
             EnderConfigManager.save(this.modId);
         }
-        Minecraft.getInstance().setScreen(this.parentScreen);
+        onClose();
     }
 
     private void cancelAndClose() {
         if (this.config != null) {
             EnderConfigManager.load(this.modId);
         }
-        Minecraft.getInstance().setScreen(this.parentScreen);
+        onClose();
     }
 
+    /** 保存・取り消し・Esc のどれでも、頁を閉じて親の画面へ戻る。 */
     @Override
     public void onClose() {
-        super.onClose();
-        if (Minecraft.getInstance().screen == null && this.parentScreen != null) {
-            Minecraft.getInstance().setScreen(this.parentScreen);
+        if (this.parentScreen == null) {
+            super.onClose();
+            return;
         }
+        closeWebUI();
+        Minecraft.getInstance().setScreen(this.parentScreen);
     }
 }

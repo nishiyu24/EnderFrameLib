@@ -8,6 +8,7 @@ import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.ReactiveStateStore;
+import com.nishiyu.enderframelib.client.ScreenHold;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionInput;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
@@ -24,6 +25,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Minecraft の画面（{@code AbstractEnderScreen}・{@code AbstractEnderContainerScreen}）とセッションのビューの間の口（エンジンの計画書 §2.5 の
@@ -42,6 +44,8 @@ public class EnderScreenDelegate {
     private final WebActionRouter router;
     private final DropSink dropped;
     private final ClientScreenInteractionManager.IClientEventCallback eventCallback;
+    /** この画面がセッションを使っている間の記録（{@link #bindScreen}）。 */
+    private final ScreenHold hold = new ScreenHold();
     /** 画面が最後に渡した受け皿（Minecraft のスレッドで呼ぶ形に包んだもの）。 */
     private SessionInput.ActionCallback actions;
     private BiConsumer<String, String> inputChanged, inputSubmitted;
@@ -365,17 +369,51 @@ public class EnderScreenDelegate {
     }
 
     /**
-     * 画面を閉じる（ESC など。{@code Screen#onClose}）: 入力の状態を片付け、画面が自分で読み込んだ文書（{@code localHtmlSession}）でサーバーが
-     * 持つ文書でなければセッションも消す。
+     * 画面をセッションに結ぶ（頁を読む・読み直すたび）。同じセッションを使う前の画面があれば、この画面が引き継ぐ。片付けた後に同じ画面を
+     * 出し直したときも、作り直したセッションへここで結び直す。
      */
-    public void closeScreen(boolean localHtmlSession) {
-        onClose();
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        if (localHtmlSession && (session == null || !session.sync().isServerManaged())) {
-            ClientWebManager.clearSession(sessionId);
-        }
+    public void bindScreen() {
+        SessionContext session = session();
+        session.input().setLocalEventCallback(eventCallback);
+        session.screenHold(hold);
     }
 
+    /**
+     * 画面が表示から外れた（{@code Screen#removed()}）。別の画面へ差し替えて後で戻すものがあるので、ここでは閉じない（EF2-1）。閉じた後・
+     * 別の画面がセッションを引き継いだ後なら何もしない。
+     *
+     * @param comeback この画面がまた表示されるか（隠れている間、tick ごとに聞く）
+     * @param close    戻らないと分かったときの仕事（{@link #closeScreen} を呼ぶ）
+     */
+    public void screenRemoved(Screen screen, Supplier<ScreenHold.Comeback> comeback, Runnable close) {
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        if (session != null && session.screenHold() == hold) hold.hide(screen, comeback, close);
+    }
+
+    /**
+     * 画面を閉じる（Esc・コンテナのメニューが閉じた・隠れたまま戻らない）: 入力の状態を片付け、サーバーの状態を見ていたら閉じたと送り、画面が
+     * 自分で読み込んだ文書（{@code localHtmlSession}）でサーバーが持つ文書でなければセッションも消す。別の画面が同じセッションを使っていれば
+     * 触らない。世界の面にも映していれば、セッションも閲覧もそのまま残す（サーバーの閲覧者は面と画面で 1 つ）。
+     */
+    public void closeScreen(boolean localHtmlSession) {
+        hold.release();
+        SessionContext session = ClientWebManager.getSession(sessionId);
+        if (session != null && session.screenHold() != null && session.screenHold() != hold) return;
+        onClose();
+        if (session == null) return;
+        session.screenHold(null);
+        if (session.onSurface()) return;
+        if (session.sync().isHeadlessState()) {
+            try {
+                ClientScreenInteractionManager.sendToServer(UiActionC2SPacket.close(sessionId));
+            } catch (RuntimeException ignored) {
+                // 切断の途中で接続が無い。サーバーはログアウトで閲覧者を外すので、こちらの片付けだけを続ける
+            }
+        }
+        if (localHtmlSession && !session.sync().isServerManaged()) ClientWebManager.clearSession(sessionId);
+    }
+
+    /** 画面の受け皿とフォーカスをセッションから外す。 */
     public void onClose() {
         ClientScreenInteractionManager.clearSessionEventCallback(sessionId, this.eventCallback);
         SessionContext session = ClientWebManager.getSession(sessionId);
@@ -383,22 +421,5 @@ public class EnderScreenDelegate {
         session.input().leave();
         session.input().setGui(null);
         unfocusWebInput();
-    }
-
-    /**
-     * 画面が表示から外れたとき（{@code Screen#removed()}）に呼ぶ。サーバーからのコンテナクローズや別画面への差し替えでも呼ばれるため、
-     * Headless State の閲覧者解除はここで行う。
-     */
-    public void onScreenRemoved() {
-        SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session == null) return;
-        session.onLogic(() -> {
-            if (!session.sync().isHeadlessState()) return;
-            try {
-                ClientScreenInteractionManager.sendToServer(UiActionC2SPacket.close(sessionId));
-            } catch (Exception ignored) {
-                // 切断処理中で接続が無い場合。サーバー側はログアウトで閲覧者を外す
-            }
-        });
     }
 }

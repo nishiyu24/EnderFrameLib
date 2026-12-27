@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.ReactiveStateStore; // ★これが必須です
+import com.nishiyu.enderframelib.client.ScreenHold;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
 import com.nishiyu.enderframelib.client.renderer.SurfaceStyle;
@@ -202,6 +203,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     }
 
     protected void reloadWebUI(boolean forceReload) {
+        this.uiSupport.bindScreen();
         this.uiSupport.clearHandlers();
         this.state.clearBindings();
         registerWebActions();
@@ -212,9 +214,9 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
             SessionContext session = ClientWebManager.getOrCreateSession(this.sessionId);
             String templateId = this.templateId;
             int w = this.virtualWidth, h = this.virtualHeight;
+            session.sync().setHeadlessState(true); // 閉じるときに、論理の側を待たずに見る（EF2-1）
             session.post(() -> { // 文書を組むのはセッションの論理のスレッド（M3f-9b）
                 session.sync().setServerManaged(false);
-                session.sync().setHeadlessState(true);
                 if (!forceReload && session.hasDocument()) return;
                 com.nishiyu.enderframelib.client.template.ClientTemplate template = ClientTemplateManager.getTemplate(templateId);
                 if (template != null) {
@@ -598,10 +600,18 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         super.onClose();
     }
 
+    /** 表示から外れたこの画面がまた出るか: 自分のメニューがまだ開いていれば戻る（JEI のレシピなど、別の画面が上に出ただけ）。 */
+    ScreenHold.Comeback comeback() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return ScreenHold.Comeback.NEVER;
+        if (this.menu == mc.player.inventoryMenu) return ScreenHold.Comeback.UNKNOWN; // 持ち物のメニューは閉じることが無い
+        return this.menu == mc.player.containerMenu ? ScreenHold.Comeback.EXPECTED : ScreenHold.Comeback.NEVER;
+    }
+
     @Override
     public void removed() {
-        // サーバー側からのコンテナクローズ（ブロック破壊など）でも onClose は通らずここに来る
-        this.uiSupport.onScreenRemoved();
+        // サーバーがコンテナを閉じたとき（ブロックの破壊など）は onClose を通らずここに来る。メニューが開いたままなら閉じない
+        this.uiSupport.screenRemoved(this, this::comeback, () -> this.uiSupport.closeScreen(isLocalHtmlSession));
         this.state.clearBindings(); // 店はセッションのもので、画面より長く残る
         super.removed();
     }

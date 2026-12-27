@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!-- サーバーの状態で動く機械の見本（SampleMachine。開発の起動だけ）。count はサーバーが 0.5 秒ごとに増やし、ボタンはサーバーの pressed を増やす -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; }
+  body { display: flex; flex-direction: column; gap: 8px; padding: 10px; box-sizing: border-box; background: #c6c6c6; color: #3f3f3f; font: 12px sans-serif; }
+  button { width: 90px; height: 24px; }
+  input { width: 140px; }
+</style>
+</head>
+<body>
+  <b>見本の機械</b>
+  <span>動いた回数 <span id="count">{{count}}</span></span>
+  <span>押した回数 <span id="pressed">{{pressed}}</span></span>
+  <button id="press" onclick="server:press">押す</button>
+  <input id="note" type="text" placeholder="メモ">
+</body>
+</html>
