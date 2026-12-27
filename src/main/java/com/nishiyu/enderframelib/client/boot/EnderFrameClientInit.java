@@ -44,6 +44,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import org.jetbrains.annotations.Nullable;
+import com.nishiyu.enderframelib.client.ClientDebug;
 import com.nishiyu.enderframelib.client.ClientLocalEnvProvider;
 import com.nishiyu.enderframelib.client.ClientPubSubManager;
 import com.nishiyu.enderframelib.client.ClientScheduler;
@@ -97,6 +98,7 @@ public class EnderFrameClientInit {
         Integer workerThreads = Integer.getInteger("enderframe.threads");
         if (workerThreads != null) com.nishiyu.enderframelib.client.ClientViews.workerThreads(workerThreads);
         InGameProfiler.init();
+        NeoForge.EVENT_BUS.addListener(ClientDebug::registerCommands);
 
         EnderFrameBuiltInConfig.runtimeApplier = () -> {
             MediaSettings.allowExternalMedia = EnderFrameBuiltInConfig.enableExternalWebMedia;

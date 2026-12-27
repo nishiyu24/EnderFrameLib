@@ -50,13 +50,13 @@ public class EnderFrameNetwork {
     public static void registerPayloads(final RegisterPayloadHandlersEvent event, ServerHandlers server) {
         final PayloadRegistrar registrar = event.registrar(EnderFrameLib.MODID).versioned(protocolVersion());
 
-        registrar.playToClient(OpenUiS2CPacket.TYPE, OpenUiS2CPacket.STREAM_CODEC, OpenUiS2CPacket::handle);
-        registrar.playToClient(StateDeltaS2CPacket.TYPE, StateDeltaS2CPacket.STREAM_CODEC, StateDeltaS2CPacket::handle);
-        registrar.playToClient(ClearHudS2CPacket.TYPE, ClearHudS2CPacket.STREAM_CODEC, ClearHudS2CPacket::handle);
-        registrar.playToClient(HologramS2CPacket.TYPE, HologramS2CPacket.STREAM_CODEC, HologramS2CPacket::handle);
-        registrar.playToClient(RemoveHologramS2CPacket.TYPE, RemoveHologramS2CPacket.STREAM_CODEC, RemoveHologramS2CPacket::handle);
-        registrar.playToClient(PubSubUpdateS2CPacket.TYPE, PubSubUpdateS2CPacket.STREAM_CODEC, PubSubUpdateS2CPacket::handle);
-        registrar.playToClient(OpenDesktopS2CPacket.TYPE, OpenDesktopS2CPacket.STREAM_CODEC, OpenDesktopS2CPacket::handle);
+        registrar.playToClient(OpenUiS2CPacket.TYPE, Traffic.counted(OpenUiS2CPacket.TYPE, OpenUiS2CPacket.STREAM_CODEC), OpenUiS2CPacket::handle);
+        registrar.playToClient(StateDeltaS2CPacket.TYPE, Traffic.counted(StateDeltaS2CPacket.TYPE, StateDeltaS2CPacket.STREAM_CODEC), StateDeltaS2CPacket::handle);
+        registrar.playToClient(ClearHudS2CPacket.TYPE, Traffic.counted(ClearHudS2CPacket.TYPE, ClearHudS2CPacket.STREAM_CODEC), ClearHudS2CPacket::handle);
+        registrar.playToClient(HologramS2CPacket.TYPE, Traffic.counted(HologramS2CPacket.TYPE, HologramS2CPacket.STREAM_CODEC), HologramS2CPacket::handle);
+        registrar.playToClient(RemoveHologramS2CPacket.TYPE, Traffic.counted(RemoveHologramS2CPacket.TYPE, RemoveHologramS2CPacket.STREAM_CODEC), RemoveHologramS2CPacket::handle);
+        registrar.playToClient(PubSubUpdateS2CPacket.TYPE, Traffic.counted(PubSubUpdateS2CPacket.TYPE, PubSubUpdateS2CPacket.STREAM_CODEC), PubSubUpdateS2CPacket::handle);
+        registrar.playToClient(OpenDesktopS2CPacket.TYPE, Traffic.counted(OpenDesktopS2CPacket.TYPE, OpenDesktopS2CPacket.STREAM_CODEC), OpenDesktopS2CPacket::handle);
 
         registrar.playToServer(UiActionC2SPacket.TYPE, UiActionC2SPacket.STREAM_CODEC, server.uiAction());
         registrar.playToServer(RequestUiC2SPacket.TYPE, RequestUiC2SPacket.STREAM_CODEC, server.requestUi());

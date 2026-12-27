@@ -416,6 +416,9 @@ public class WebHudRenderer {
         return latestTargetData;
     }
 
+    /** 追跡表示の板の数（1 体につき 1 つのビュー）。 */
+    public static int trackerBoards() { return trackerCaches.size(); }
+
     static int syncedTrackerCount() {
         return serverSyncedTrackerData.size();
     }

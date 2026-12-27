@@ -13,9 +13,11 @@ import com.nishiyu.enderframelib.client.gui.InvisibleInputScreen;
 import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
 import com.nishiyu.enderframelib.client.renderer.HudList;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.SharedConstants;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.AfterEach;
@@ -37,6 +39,7 @@ class SessionOpenersTest {
     @AfterEach
     void close() {
         ClientWebManager.clearSession(ID);
+        PageRequests.clear();
         WebHudRenderer.leaveWorld();
     }
 
@@ -92,16 +95,41 @@ class SessionOpenersTest {
     }
 
     @Test
-    @DisplayName("世界の面を描く側は開く。ID の無い面は何も作らない")
-    void drawingASurfaceOpensItsSession() {
-        assertNotNull(SurfaceRenderer.open(ID));
-        int before = ClientWebManager.sessions().size();
-        assertNull(SurfaceRenderer.open(""));
-        assertEquals(before, ClientWebManager.sessions().size());
+    @DisplayName("世界の面を描く側は、頁を頼むだけでセッションを作らない。ID の無い面は頼みもしない（EF2-18）")
+    void drawingASurfaceAsksForItsPage() {
+        List<String> sent = new ArrayList<>();
+        ClientScreenInteractionManager.setServerSender(p -> sent.add(p.type().id().getPath()));
+        try {
+            for (int frame = 0; frame < 3; frame++) assertNull(SurfaceRenderer.open(ID));
+            assertNull(SurfaceRenderer.open(""));
+            assertNull(HudList.open(ID), "頭に着けた品物の画面");
+            assertNull(ClientWebManager.getSession(ID));
+            assertEquals(List.of("request_ui"), sent, "答えを待つ間は送り直さない");
+            FromServer.page(ID, "<p>x</p>", 200, 100);
+            assertNotNull(SurfaceRenderer.open(ID));
+            assertNotNull(HudList.open(ID), "頭に着けた品物の画面");
+        } finally {
+            ClientScreenInteractionManager.setServerSender(null);
+        }
     }
 
     @Test
-    @DisplayName("閉じた HUD は宛先も外れ、復活しない。頭の品物の HUD は開く（EF2-9）")
+    @DisplayName("テンプレートが無くて断った頁を、描くたびに頼み直さない")
+    void aRefusedPageIsNotAskedForOnEveryFrame() {
+        List<String> sent = new ArrayList<>();
+        ClientScreenInteractionManager.setServerSender(p -> sent.add(p.type().id().getPath()));
+        try {
+            SurfaceRenderer.open(ID);
+            FromServer.openSurface("mymod:missing", ID, new CompoundTag(), 200, 100);
+            for (int frame = 0; frame < 3; frame++) SurfaceRenderer.open(ID);
+            assertEquals(List.of("request_ui", "stop_viewing"), sent);
+        } finally {
+            ClientScreenInteractionManager.setServerSender(null);
+        }
+    }
+
+    @Test
+    @DisplayName("閉じた HUD は宛先も外れ、復活しない（EF2-9）")
     void aClosedHudIsForgotten() {
         ClientWebManager.getOrCreateSession(ID);
         HudList.show(ID);
@@ -111,7 +139,5 @@ class SessionOpenersTest {
         assertNull(HudList.open(ID));
         assertNull(ClientWebManager.getSession(ID));
         assertTrue(HudList.shown().isEmpty());
-
-        assertNotNull(HudList.open(ID), "頭に着けた品物の画面");
     }
 }

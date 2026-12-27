@@ -118,6 +118,7 @@ public class EnderFrameCommands {
                 .then(StateCommands.buildState())
                 .then(buildPublish())
                 .then(buildDev())
+                .then(DebugCommands.buildDebug())
                 .then(Commands.literal("devkit")
                         .executes(ctx -> exportBrowserDevKit(ctx.getSource())));
     }

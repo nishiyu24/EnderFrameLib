@@ -34,6 +34,7 @@ client/McFonts.java#cachedGetFontSetMethod | PURE_MEMO | 反射で 1 度引い�
 client/McFonts.java#cachedUniformFont | PROCESS_RESOURCE | 1 度作った既定の書体
 client/McHostFont.java#FONTS | PROCESS_RESOURCE | 書体の名前ごとの字の送り幅の表（資源の再読み込みで捨てる。M6f-7F）
 client/PageExtensions.java#ADDED | HOST_CONFIG | ほかの MOD が頁に足した、エンジンの拡張（足す・外す。EF8-4）
+client/PageRequests.java#WAITING | CLIENT_STATE | 面が頼んで、答えを待っている頁（2 秒で消え、ワールドを離れると空にする）
 client/SessionLoop.java#CLOSING | CLIENT_STATE | 閉じ始めて、まだビューを閉じていない論理の列（ワールドを離れるときに待つ。EF1-14）
 client/media/MediaSettings.java#ALLOWED_DOMAINS | HOST_CONFIG | 設定（取得を許すドメイン）
 client/media/MediaSettings.java#CONFIG_ALLOWED_DOMAINS | HOST_CONFIG | 設定（設定ファイルのドメイン）
@@ -88,6 +89,7 @@ dom/TemplateText.java#NO_I18N | IMMUTABLE_TABLE | 訳さない翻訳（キーを
 gametest/WebScreenGameTest.java#RECEIVED | TEST_SUPPORT | ゲーム内テストが受けたパケットの数
 network/EnderFrameNetwork.java#clientReceiver | HOST_CONFIG | クライアントの受け手を起動で結ぶ口（共有のコードからクライアントのクラスを参照しない）
 network/StateNbtConverter.java#TABLES | CLIENT_STATE | 受けた状態の鍵の表（画面を開いたときに登録する）
+network/Traffic.java#COUNTERS | DIAGNOSTIC | サーバーが送ったパケットの数と量（サーバーが止まると 0 に戻す）
 resource/McResourceText.java#client | HOST_CONFIG | クライアントの資源の解決口（起動で 1 度結ぶ。以前は :core の DocumentLoader の global の差し込み口。M6f-7E）
 resource/McResourceText.java#datapack | HOST_CONFIG | データパックの資源の解決口（サーバーの起動で結ぶ。M6f-7E）
 resource/McResources.java#THEME_TEXT | IMMUTABLE_TABLE | 組み込みテーマの本文（起動のときに読む不変の表。以前は :core の CssResources の記憶。M6a-3）

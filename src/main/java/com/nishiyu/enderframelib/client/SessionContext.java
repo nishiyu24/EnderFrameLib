@@ -142,6 +142,9 @@ public final class SessionContext {
     }
 
     private final SessionUse use = new SessionUse();
+    private final SessionStats stats = new SessionStats();
+
+    public SessionStats stats() { return stats; }
 
     /** このセッションを使っている側の記録。 */
     public SessionUse use() {
@@ -302,6 +305,7 @@ public final class SessionContext {
         view.post(w -> task.run()).whenComplete((v, e) -> {
             if (e != null && !(e instanceof java.util.concurrent.CancellationException)) {
                 com.nishiyu.enderframelib.EnderFrameLib.LOGGER.error("[EnderFrameLib] session '{}' logic task failed", sessionId, e);
+                stats.failed(e);
             }
         });
     }
@@ -350,6 +354,7 @@ public final class SessionContext {
      */
     private void tick() {
         tickQueued.set(false);
+        stats.logicFrame();
         double at = tickAt;
         nowMs = at;
         inView(() -> {

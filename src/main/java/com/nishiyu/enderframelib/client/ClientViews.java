@@ -111,6 +111,15 @@ public final class ClientViews {
         }
     }
 
+    /** エンジンが持つ画素の量の合計（分け合う画像を含む。まだエンジンが無ければ null）。 */
+    public static io.github.bulixengine.host.@org.jetbrains.annotations.Nullable ResourceUsage usage() {
+        BulixEngine e;
+        synchronized (LOCK) {
+            e = engine;
+        }
+        return e == null || e.isClosed() ? null : e.budget().usage();
+    }
+
     /**
      * 資源パックを読み直した: 開いている全てのビューの画像の口が資源の画像の覚えを捨て、画像の要素を組み直す（以前は global の画像の橋の覚えを
      * 捨てていた。M6f-7G-1）。

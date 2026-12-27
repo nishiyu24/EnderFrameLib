@@ -151,6 +151,7 @@ public final class MinecraftHostSurface {
                     if (surface.render(pass.frame().committed(), now, pass.hidden())) { // 変わっていなければビューが描かない
                         surface.lastPaint = now;
                         surface.mipsStale = true;
+                        session.stats().repainted();
                     }
                 } finally {
                     McDrawing.frameDone();
@@ -167,11 +168,13 @@ public final class MinecraftHostSurface {
             }
             drawGhosts(pass, w / (float) view.width(), h / (float) view.height());
             FAILED.remove(new DensityKey(id, w, h));
+            session.stats().drawn(now, dpr);
             return true;
         } catch (Throwable t) {
             boolean report = FAILED.computeIfAbsent(new DensityKey(id, w, h), k -> new SurfaceRetry())
                     .failed(new Subject(session, session.documentVersion()), com.nishiyu.enderframelib.client.ClientFrameClock.now(), t);
             if (report) EnderFrameLib.LOGGER.error("[EnderFrameLib] failed to draw surface '{}'", id, t);
+            session.stats().failed(t);
             dropSession(id);
             return false;
         }

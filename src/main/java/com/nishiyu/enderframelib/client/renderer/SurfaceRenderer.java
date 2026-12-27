@@ -8,7 +8,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
-import com.nishiyu.enderframelib.client.SessionKind;
+import com.nishiyu.enderframelib.client.PageRequests;
 import com.nishiyu.enderframelib.client.ClientFrameClock;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
@@ -35,15 +35,15 @@ public final class SurfaceRenderer {
     private SurfaceRenderer() {}
 
     /**
-     * 世界の面・品物・頭の HUD のセッションを開いて返し、文書がまだ無ければサーバーへ頁を頼む。面には「開く」指示が無いので、描く側が開く。
-     * ID が無ければ {@code null}。大きさを決めるために先に呼ぶ。
+     * 世界の面・品物・頭の HUD のセッションを返す。面には「開く」指示が無いので、頁がまだ無ければ描く側がサーバーへ頼み、届くまでは
+     * {@code null}（ID が無いときも）。大きさを決めるために先に呼ぶ。
      */
     public static @Nullable SessionContext open(String sessionId) {
         if (sessionId == null || sessionId.isEmpty()) return null;
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null) {
-            session = ClientWebManager.getOrCreateSession(sessionId);
-            session.setKind(SessionKind.SERVER); // 面が先に見えた。サーバーの頁を待つ
+            PageRequests.ask(sessionId);
+            return null;
         }
         session.use().drawn(ClientFrameClock.now());
         ClientScreenInteractionManager.ensureSynced(sessionId);

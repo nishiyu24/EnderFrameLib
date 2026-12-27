@@ -42,12 +42,14 @@ public class EnderFrameCommandsRegistrationTest {
 
         // enderframe の主要カテゴリチェック
         for (String name : new String[]{"hud", "hologram", "block", "screen", "item", "session",
-                "state", "publish", "dev", "devkit", "open", "open_inline", "desktop"}) {
+                "state", "publish", "dev", "devkit", "open", "open_inline", "desktop", "debug"}) {
             assertHasChild(enderframe, name);
             assertHasChild(ef, name);
         }
 
         assertNull(enderframe.getChild("patch"), "頁の書き換えは無くした（値は UIState で渡す。EF8-2）");
+
+        assertHasChild(enderframe.getChild("debug"), "server");
 
         CommandNode<CommandSourceStack> hud = enderframe.getChild("hud");
         assertHasChild(hud, "set");

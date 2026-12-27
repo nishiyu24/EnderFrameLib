@@ -8,6 +8,7 @@ import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.ClientPubSubManager;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.PageRequests;
 import com.nishiyu.enderframelib.client.ReactiveStateStore;
 import com.nishiyu.enderframelib.client.ServerState;
 import com.nishiyu.enderframelib.client.SessionContext;
@@ -48,6 +49,7 @@ public final class ServerPackets implements ClientReceiver {
             return;
         }
         SessionContext session = ClientWebManager.getOrCreateSession(id);
+        PageRequests.answered(id); // テンプレートが無くて断ったときは呼ばない（描くたびに頼み直さない）
         session.setKind(template != null ? SessionKind.TEMPLATE : SessionKind.SERVER); // 閉じるときに、論理の側を待たずに見る（EF2-1）
         session.sync().received(packet.sync());
         if (packet.placement() == UiPlacement.SURFACE) session.use().take(SessionUser.SURFACE);

@@ -40,7 +40,7 @@ import org.lwjgl.glfw.GLFW;
 /**
  * ほかの MOD と一緒に動かしたときの実機の確認（EF7-2。{@code -Dcompat.check=recipe+world}。開発の起動だけ）: 平らな世界を作り、機械の画面から
  * レシピの画面へ行って戻り（recipe。JEI が要る）、世界に貼った画面の色と前後関係を画素で見て、描き直しの回数を数える（world）。頁の寿命
- * （{@link PagesCheck}。pages。ほかの MOD は要らない）も見る。結果は
+ * （{@link PagesCheck}。pages。ほかの MOD は要らない）も見る。perf は {@link PerfCheck}（実用に足るかの計測。EF0-1）。結果は
  * ログの {@code [compat] 合／否} と、起動先の {@code compat/} の画像。相手の MOD は、起動先の {@code mods/} に置く。
  */
 @EventBusSubscriber(modid = EnderFrameLib.MODID, value = Dist.CLIENT)
@@ -127,6 +127,7 @@ public final class CompatCheck {
             Files.createDirectories(OUT);
             world();
             if (ASKED.contains("pages")) PagesCheck.run();
+            if (ASKED.contains("perf")) PerfCheck.run();
             if (ASKED.contains("recipe")) recipe();
             if (ASKED.contains("world")) surfaces();
             if (ASKED.contains("recipe")) {

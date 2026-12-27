@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.server;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.network.Traffic;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.server.state.PlacedScreens;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
@@ -93,6 +94,7 @@ public final class EnderFrameServerState {
         PlayerRateLimiter.clearAll();
         EnderFrameDataPackManager.clearAll();
         HologramRegistry.clear();
+        Traffic.reset();
         tickCounter = 0;
         EnderFrameLib.LOGGER.debug("EnderFrameLib のサーバー側 static 状態を破棄しました。");
     }

@@ -44,6 +44,7 @@ class SessionLifetimeTest {
     @AfterEach
     void tearDown() {
         ClientWebManager.sessions().forEach(s -> ClientWebManager.clearSession(s.sessionId()));
+        PageRequests.clear();
         WebHudRenderer.leaveWorld();
         ClientScreenInteractionManager.setServerSender(null);
         ClientTemplateManager.clearCache();
@@ -142,8 +143,27 @@ class SessionLifetimeTest {
         assertEquals(List.of("stop_viewing"), sent);
 
         SurfaceRenderer.open(ID);
-        assertEquals(SessionKind.SERVER, ClientWebManager.getSession(ID).kind());
         assertEquals(List.of("stop_viewing", "request_ui"), sent);
+        open(SessionKind.SERVER);
+        assertEquals(ClientWebManager.getSession(ID), SurfaceRenderer.open(ID));
+    }
+
+    @Test
+    @DisplayName("見えている画面をサーバーが閉じても、空の頁を作り直さない。頁は、届いたときにだけ作る（EF2-18）")
+    void aClosedPageIsNotReplacedByAnEmptyOne() {
+        open(SessionKind.SERVER);
+        SurfaceRenderer.open(ID);
+        FromServer.close(ID);
+        // 壊したブロックが消える知らせは後の tick に届くので、それまでは面が描かれ続ける
+        for (int frame = 0; frame < 5; frame++) SurfaceRenderer.open(ID);
+        assertEquals(false, alive());
+        assertEquals(List.of("request_ui"), sent, "まだ在る面かもしれないので、1 度だけ頼む");
+
+        open(SessionKind.SERVER);
+        assertEquals(ClientWebManager.getSession(ID), SurfaceRenderer.open(ID), "在る面なら、答えの頁で続ける");
+        FromServer.close(ID);
+        SurfaceRenderer.open(ID);
+        assertEquals(List.of("request_ui", "request_ui"), sent, "答えが来た後は、待たずに頼み直せる");
     }
 
     @Test

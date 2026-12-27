@@ -50,7 +50,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.glfw.GLFW;
 
-/** 頁の寿命の実機の確認（{@code -Dcompat.check=pages}）: HUD の重なりと持ち主・閉じるときの固まり・手に持った品物の面・設定画面・自分の描き手から描く頁・見終わった頁の片付けと復帰・起動し直し。 */
+/** 頁の寿命の実機の確認（{@code -Dcompat.check=pages}）: {@code /ef debug}・HUD の重なりと持ち主・閉じるときの固まり・手に持った品物の面・設定画面・自分の描き手から描く頁・見終わった頁の片付けと復帰・起動し直し。 */
 final class PagesCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final int[] RED = {192, 0, 0}, GREEN = {0, 192, 0}, BLUE = {0, 0, 192};
@@ -59,6 +59,8 @@ final class PagesCheck {
     private PagesCheck() {}
 
     static void run() {
+        debug();
+        broken();
         huds();
         templates();
         update();
@@ -67,6 +69,54 @@ final class PagesCheck {
         settings();
         drawn();
         world();
+    }
+
+    /** {@code /ef debug} はクライアント、{@code /ef debug server} とほかの {@code /ef} はサーバーが答える（EF0-2）。 */
+    private static void debug() {
+        command("ef hud set @a " + SWATCHES + " debug_hud");
+        until(() -> on(() -> ClientWebManager.getSession("debug_hud") != null && ClientWebManager.getSession("debug_hud").stats().repaints() > 0), 10_000);
+        sleep(500);
+        String client = answer("ef debug", "[Copy"), server = answer("ef debug server", "[Copy"), list = answer("ef session list", "debug_hud"), wrong = answer("ef debug nothing", "nothing");
+        say(client.contains("EnderFrameLib client:") && client.matches("(?s).*debug_hud  server  \\d+x\\d+ @\\d.\\d  shown  logic \\d+/s  repaint 0/s  .*"), "/ef debug が自分の側を出す: %s", client);
+        say(server.contains("EnderFrameLib server:") && server.contains("debug_hud  page") && server.contains("viewers 1") && !server.contains("client:"), "/ef debug server がサーバーの側を出す: %s", server);
+        say(list.contains("debug_hud"), "ほかの /ef はサーバーへ届く: %s", list);
+        say(!wrong.contains("EnderFrameLib"), "知らない続きは断る: %s", wrong);
+        shot("pages-debug");
+        var ef = on(() -> MC.player.connection.getCommands().getRoot().getChild("ef"));
+        say(ef.getChild("debug") != null && ef.getChild("debug").getChild("server") != null && ef.getChild("screen") != null, "補完に両方の続きが出る: %s", ef.getChildren().stream().map(n -> n.getName()).toList());
+        command("ef hud clear @a");
+    }
+
+    /** 見えている画面を壊しても、空の頁が残らず、固まらない（EF2-18）。 */
+    private static void broken() {
+        CompatCheck.longestGap.set(0);
+        for (int i = 0; i < 3; i++) command("ef screen place " + (5 - 4 * i) + " -60 8 north 3 2 enderframelib:devtest_perf_still 1152 768 broken_" + i);
+        until(() -> on(() -> ClientWebManager.sessions().stream().filter(s -> s.sessionId().startsWith("broken_") && s.stats().repaints() > 0).count()) == 3, 20_000);
+        sleep(1000);
+        CompatCheck.longestGap.set(0);
+        command("fill -10 -60 8 10 -50 8 air");
+        sleep(1000);
+        long longest = CompatCheck.longestGap.get() / 1_000_000;
+        var left = on(() -> ClientWebManager.sessions().stream().map(s -> s.sessionId()).filter(id -> id.startsWith("broken_")).toList());
+        say(left.isEmpty(), "見えている画面を 3 枚壊すと頁が残らない（残り %s）。最も長いフレーム %d ms", left, longest);
+    }
+
+    /** 命令を打ち、{@code end} を含む行が出るまでに増えたチャットの行を返す。 */
+    private static String answer(String line, String end) {
+        doing(() -> {
+            MC.gui.getChat().clearMessages(false);
+            MC.player.connection.sendCommand(line);
+        });
+        until(() -> chat().contains(end), 5000);
+        return chat();
+    }
+
+    private static String chat() {
+        return on(() -> {
+            var all = net.minecraft.client.gui.components.ChatComponent.class.getDeclaredField("allMessages");
+            all.setAccessible(true);
+            return ((java.util.List<?>) all.get(MC.gui.getChat())).reversed().stream().map(m -> ((net.minecraft.client.GuiMessage) m).content().getString()).collect(java.util.stream.Collectors.joining(" / "));
+        });
     }
 
     private static void server(Consumer<ServerPlayer> task) {
@@ -291,6 +341,7 @@ final class PagesCheck {
         until(() -> open("pages:made"), 5000);
         doing(() -> NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, painter));
         until(() -> drew[0] && drew[1], 5000);
+        faceSouth();
         doing(() -> MC.options.hideGui = true);
         frames(60);
         doing(() -> {
@@ -319,7 +370,11 @@ final class PagesCheck {
 
     // ------------------------------------------------------------------ 世界の画面（EF2-3・EF2-8）
 
+    /** 色を読む位置は、この場所と向きで決めてある。途中でマウスが動くと向きがずれるので、読む前に戻す。 */
+    private static void faceSouth() { command("tp @a 0.5 -60 0.5 0 0"); }
+
     private static void swatches(String when) {
+        faceSouth();
         doing(() -> MC.options.hideGui = true); // チャットの背景が画面に重なる
         frames(60);
         sleep(1500);
@@ -337,6 +392,7 @@ final class PagesCheck {
         command("ef screen place 1 -60 8 north 3 2 " + SWATCHES + " 96 64 pages_wall",
                 "ef hologram spawn pages_holo 3.5 -58.5 8.0 " + SWATCHES + " 1.5 1 north");
         swatches("出した直後");
+        shot("placed");
         say(viewers("pages_wall") == 1 && viewers("holo_pages_holo") == 1, "見ている間は、閲覧者が 1 人");
 
         command("tp @a 0.5 -60 0.5 180 0");
@@ -349,7 +405,6 @@ final class PagesCheck {
         });
         say(until(() -> viewers("pages_wall") == 0 && viewers("holo_pages_holo") == 0, 5000) && !open("pages_wall"), "背を向けたまま時間が過ぎると、閲覧者が 0 人");
         server(p -> UIStateManager.evictIdlePages(System.currentTimeMillis() + 11 * 60 * 1000L)); // さらに 10 分
-        command("tp @a 0.5 -60 0.5 0 0");
         swatches("放置した後に振り向くと");
         shot("back");
 
@@ -358,6 +413,8 @@ final class PagesCheck {
         shot("reopened");
         command("ef hologram remove pages_holo");
         CompatCheck.reopen();
+        faceSouth(); // 向きがずれていると、残っていても見落とす
+        frames(60);
         doing(() -> {
             try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
                 int[] got = pixel(img, 3.5, -58.75, 8);

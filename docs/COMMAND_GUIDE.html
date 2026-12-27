@@ -239,6 +239,19 @@
 /ef desktop [&lt;targets&gt;]
 /ef devkit
 </code></pre>
+<h3>3.8 重い・表示されないときに状態を見る（<code>debug</code>）</h3>
+<pre><code class="language-mcfunction"># 自分の PC の側: 開いている頁ごとに、大きさ・細かさ・映っているか・1 秒あたりの論理のフレームと描き直しの数・画素の量・最後の失敗
+/ef debug
+
+# サーバーの側（権限レベル 2）: 状態と頁の数・見ている人の数・種類ごとに送ったパケットの数と量
+/ef debug server
+</code></pre>
+<p><code>/ef debug</code> は 1 秒数えてから結果を出します。最後の <code>[Copy]</code> を押すと全文をクリップボードへ写せるので、不具合の報告にそのまま貼れます。URL と、入力や状態の値は出しません。自分の PC の中だけで動くので、権限は要りません（専用サーバーの入力から打つと、サーバーの側を出します）。シングルプレイではパケットをバイトにせずに渡すので、送った量はいつも 0 です。</p>
+<ul>
+<li><strong>止まっているはずの頁の <code>repaint</code> が 0 でない</strong>: 動き続けるアニメーションや、毎 tick 変わる値を疑います。</li>
+<li><strong><code>hidden</code></strong>: 今は映っていない頁です。サーバーの頁は、使う所が無くなると自動で閉じます。</li>
+<li><strong><code>last error</code></strong>: 失敗の種類と起きた所です。詳しくは <code>logs/latest.log</code> を見てください。</li>
+</ul>
 <hr />
 <h2 id="section-4">4. データパック実践レシピ（<code>.mcfunction</code> 例）</h2>
 <h3>レシピ A: ロビーに巨大モニターと空中ホログラムを設置してスコアボード連動する</h3>

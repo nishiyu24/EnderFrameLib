@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!-- 計測の場面（EF0-1。PerfCheck。開発の起動だけ）: 工場の監視盤のような、文字・表・影・角丸のある 1152×768 の動く頁 -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; width: 1152px; height: 768px; box-sizing: border-box; padding: 24px; background: linear-gradient(160deg, #16202c, #0b1016); color: #dfe7ef; font: 20px sans-serif; overflow: hidden }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px } h1 { margin: 0; font-size: 34px }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 18px }
+  .card { background: #1d2a38; border-radius: 12px; padding: 14px 16px; box-shadow: 0 4px 12px rgba(0,0,0,.4) }
+  .card h2 { margin: 0 0 6px; font-size: 18px; color: #8fa6bd } .card b { font-size: 28px }
+  .bar { height: 10px; margin-top: 10px; border-radius: 5px; background: #0d151d; overflow: hidden } .bar i { display: block; height: 100%; background: linear-gradient(90deg, #2fb8ff, #4be3a4) }
+  .low { display: grid; grid-template-columns: 1fr 260px; gap: 18px }
+  table { width: 100%; border-collapse: collapse; font-size: 18px } td { padding: 5px 10px; border-bottom: 1px solid #26374a } .ok { color: #4be3a4 } .bad { color: #ff7a6b }
+  .dial { width: 220px; height: 220px; margin: 10px auto; border-radius: 50%; border: 10px solid #26374a; position: relative } .dial i { position: absolute; left: 106px; top: 14px; width: 8px; height: 96px; background: #ffb84b; border-radius: 4px; transform-origin: 4px 96px }
+  .ticker { margin-top: 12px; white-space: nowrap; overflow: hidden; color: #8fa6bd } .ticker span { display: inline-block }
+  .bar i { animation: fill 3s ease-in-out infinite alternate; transform-origin: 0 0 }
+  .dial i { animation: turn 2s linear infinite }
+  .ticker span { animation: run 9s linear infinite }
+  @keyframes fill { from { transform: scaleX(.2) } to { transform: scaleX(1) } }
+  @keyframes turn { to { transform: rotate(360deg) } }
+  @keyframes run { from { transform: translateX(1152px) } to { transform: translateX(-900px) } }
+</style>
+</head>
+<body>
+<header><h1>Factory monitor</h1><span>Sector 7</span></header>
+<div class="cards"><section class="card"><h2>Energy</h2><b>1.2 MFE</b><div class="bar"><i style="width:62%"></i></div></section><section class="card"><h2>Water</h2><b>48,000 mB</b><div class="bar"><i style="width:48%"></i></div></section><section class="card"><h2>Heat</h2><b>730 K</b><div class="bar"><i style="width:73%"></i></div></section><section class="card"><h2>Output</h2><b>128 / min</b><div class="bar"><i style="width:31%"></i></div></section></div>
+<div class="low"><table><tr><td>Line 1</td><td>37 %</td><td class="ok">running</td><td>1234 FE/t</td></tr><tr><td>Line 2</td><td>74 %</td><td class="ok">running</td><td>2468 FE/t</td></tr><tr><td>Line 3</td><td>11 %</td><td class="bad">stopped</td><td>3702 FE/t</td></tr><tr><td>Line 4</td><td>48 %</td><td class="ok">running</td><td>4936 FE/t</td></tr><tr><td>Line 5</td><td>85 %</td><td class="ok">running</td><td>6170 FE/t</td></tr><tr><td>Line 6</td><td>22 %</td><td class="bad">stopped</td><td>7404 FE/t</td></tr><tr><td>Line 7</td><td>59 %</td><td class="ok">running</td><td>8638 FE/t</td></tr><tr><td>Line 8</td><td>96 %</td><td class="ok">running</td><td>872 FE/t</td></tr><tr><td>Line 9</td><td>33 %</td><td class="bad">stopped</td><td>2106 FE/t</td></tr><tr><td>Line 10</td><td>70 %</td><td class="ok">running</td><td>3340 FE/t</td></tr><tr><td>Line 11</td><td>7 %</td><td class="ok">running</td><td>4574 FE/t</td></tr><tr><td>Line 12</td><td>44 %</td><td class="bad">stopped</td><td>5808 FE/t</td></tr></table><div><div class="dial"><i></i></div></div></div>
+<div class="ticker"><span>All lines are inside their limits. Next inspection in 40 minutes. Storage is 81 % full.</span></div>
+</body>
+</html>

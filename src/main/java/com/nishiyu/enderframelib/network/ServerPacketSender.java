@@ -45,6 +45,7 @@ public final class ServerPacketSender {
 
         try {
             PacketDistributor.sendToPlayer(player, payload);
+            Traffic.sent(payload);
             return true;
         } catch (RuntimeException e) {
             // ネゴシエーション後に接続が落ちた等。1 人の失敗で配信全体を止めない
