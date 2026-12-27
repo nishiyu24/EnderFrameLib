@@ -7,7 +7,7 @@ import io.github.bulixengine.web.Element;
 import java.util.Locale;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
+import java.util.function.Function;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -33,7 +33,11 @@ final class Play implements Playing, AutoCloseable {
     private final Cursor cursor;
     /** 中の世界へ入る口（null なら、外の世界の写しを歩く）。 */
     @Nullable
-    private final Supplier<InnerClient> door;
+    private final Function<Tunnel.Pick, InnerClient> door;
+    /** 開くワールド（まだ選んでいなければ null）と、それを選ぶ板・開く前の確認の板（出していなければ null）。 */
+    private Tunnel.@Nullable Pick pick;
+    @Nullable
+    private Chooser chooser;
     /** 中の世界（{@link #door} のとき、入るよう頼んでから閉じるまで）。 */
     @Nullable
     private InnerClient client;
@@ -63,10 +67,12 @@ final class Play implements Playing, AutoCloseable {
     /** 台本のキー（計測。null なら本物のキー）。 */
     private Body.@Nullable Keys script;
 
-    Play(Sheet sheet, Cursor cursor, @Nullable Supplier<InnerClient> door) {
+    /** @param pick 選ばせずに開くワールド（選ばせるなら null） */
+    Play(Sheet sheet, Cursor cursor, @Nullable Function<Tunnel.Pick, InnerClient> door, Tunnel.@Nullable Pick pick) {
         this.sheet = sheet;
         this.cursor = cursor;
         this.door = door;
+        this.pick = pick;
     }
 
     /** 頁の要素 {@code id} を論理の側で変える（まだ読めていなければ何もしない）。 */
@@ -102,17 +108,53 @@ final class Play implements Playing, AutoCloseable {
         if (door == null) {
             open(of, new Walker(mc.level, mc.player), mc.options.getEffectiveRenderDistance());
         } else if (client == null) {
-            client = door.get();
+            if (pick == null) choose(of);
+            else client = door.apply(pick);
         } else if (client.why() != null) {
             note(client.why());
+        } else if (client.question() != null) {
+            note("");
+            if (chooser == null) chooser = Chooser.ask(sheet, of, client.question(), this::answered);
         } else if (client.ready()) {
             open(of, client, client.radius());
         } else {
-            note("中の世界を用意しています");
+            note(client.said());
             client.step(Body.Keys.NONE);
         }
         return view;
     }
+
+    /** 開くワールドを選ばせる。台本で動かすときは、いつもの中の世界にする。 */
+    private void choose(View of) {
+        if (script != null) picked(Tunnel.Pick.USUAL);
+        else if (chooser == null) {
+            chooser = Chooser.list(sheet, of, this::picked);
+            if (pick != null) chooser = null; // 選ぶ物が無く、その場で決まった
+        }
+    }
+
+    private void picked(Tunnel.Pick p) {
+        if (chooser != null) chooser.close();
+        chooser = null;
+        pick = p;
+    }
+
+    /** 開く前の確認の答え。やめるなら、選び直させる。 */
+    private void answered(boolean yes) {
+        chooser = null;
+        if (client == null) return;
+        if (yes) {
+            client.agree();
+            return;
+        }
+        client.close();
+        client = null;
+        pick = null;
+        note("");
+    }
+
+    /** 選んだワールドの、続きから開く形（まだ選んでいなければ null）。 */
+    Tunnel.@Nullable Pick picked() { return pick == null ? null : pick.again(); }
 
     private void open(View of, Body body, int radius) {
         view = new WorldView(body, sheet, () -> of.extensions().require(Scene3D.class), "world", part, radius);
@@ -137,6 +179,7 @@ final class Play implements Playing, AutoCloseable {
     /** 1 フレーム（頁を描く前）。 */
     void frame() {
         WorldView v = view();
+        if (chooser != null && script == null) chooser.move(cursor.at());
         if (v != null && v.stale()) {
             shut();
             View of = sheet.view();
@@ -262,17 +305,24 @@ final class Play implements Playing, AutoCloseable {
     }
 
     void clicked(@Nullable Spot at, int button) {
+        if (chooser != null) chooser.button(at, button, true);
         if (view == null || pass(at, true, (s, m) -> s.mouseClicked(m.x, m.y, button)) || script != null) return;
         if (captured) view.body.press(InputConstants.Type.MOUSE.getOrCreate(button));
         else capture(true);
     }
 
-    void released(@Nullable Spot at, int button) { pass(at, false, (s, m) -> s.mouseReleased(m.x, m.y, button)); }
+    void released(@Nullable Spot at, int button) {
+        if (chooser != null) chooser.button(at, button, false);
+        pass(at, false, (s, m) -> s.mouseReleased(m.x, m.y, button));
+    }
 
     /** @param dx 頁の画素で動いた長さ */
     void dragged(@Nullable Spot at, int button, double dx, double dy) { pass(at, false, (s, m) -> s.mouseDragged(m.x, m.y, button, dx / client.gui().scale(), dy / client.gui().scale())); }
 
-    void scrolled(@Nullable Spot at, double sx, double sy) { if (!pass(at, true, (s, m) -> s.mouseScrolled(m.x, m.y, sx, sy)) && captured) view.body.scroll(sy); }
+    void scrolled(@Nullable Spot at, double sx, double sy) {
+        if (chooser != null) chooser.wheel(at, sx, sy);
+        else if (!pass(at, true, (s, m) -> s.mouseScrolled(m.x, m.y, sx, sy)) && captured) view.body.scroll(sy);
+    }
 
     void typed(char c, int modifiers) { if (client != null) client.act(s -> s.charTyped(c, modifiers)); }
 
@@ -300,6 +350,8 @@ final class Play implements Playing, AutoCloseable {
     @Override
     public void close() {
         capture(false);
+        if (chooser != null) chooser.close();
+        chooser = null;
         shut();
         if (client != null) client.close();
         client = null;
@@ -335,6 +387,8 @@ final class Play implements Playing, AutoCloseable {
     @Nullable @Override public InnerClient client() { return client; }
 
     @Nullable GuiView gui() { return gui; }
+
+    @Nullable Chooser chooser() { return chooser; }
 
     /** 写しと HUD・画面のために、描画のスレッドで使った時間の合計（ns）。 */
     long hostNanos() { return (view == null ? 0 : view.hostNanos()) + (gui == null ? 0 : gui.nanos()); }

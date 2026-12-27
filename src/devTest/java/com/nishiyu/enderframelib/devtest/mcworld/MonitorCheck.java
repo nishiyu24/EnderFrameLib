@@ -82,7 +82,7 @@ final class MonitorCheck {
 
     // ------------------------------------------------------------------ 台とモニター
 
-    private static void room() {
+    static void room() {
         command("difficulty peaceful", "time set 6000", "weather clear", "gamemode spectator @a", HOME);
         sleep(1000);
         command("fill -12 " + (Y - 1) + " -24 12 " + (Y - 1) + " 12 minecraft:smooth_stone", "fill -12 " + Y + " -24 12 " + (Y + 6) + " 12 minecraft:air", "gamemode survival @a", HOME);

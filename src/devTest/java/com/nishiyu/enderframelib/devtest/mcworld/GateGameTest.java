@@ -73,7 +73,7 @@ public final class GateGameTest {
         s.ask(true);
         helper.assertTrue(s.inner() != null, "could not enter: " + s.shut);
         s.send(new ServerboundAcceptTeleportationPacket(s.last(ClientboundPlayerPositionPacket.class).getId()));
-        InnerWorld.level().owner().creative = false; // 前の試験が付けた印
+        InnerWorld.level().owner().file().creative = false; // 前の試験が付けた印
         s.inner().setInvulnerable(true);
         s.inner().getInventory().clearContent();
         BlockPos at = s.inner().blockPosition().south(2);
@@ -384,7 +384,7 @@ public final class GateGameTest {
         }).thenWaitUntil(() -> helper.assertTrue(InnerWorld.level() == null, "the inner world is still open")).thenExecute(() -> {
             a.ask(true);
             Gate again = (Gate) InnerWorld.level().getBlockEntity(in);
-            helper.assertTrue(InnerWorld.level().owner().creative && !again.canPlaceItem(0, new ItemStack(Items.DIRT)) && a.outer.getUUID().equals(again.owner()), "the inner world forgot that someone was creative, or the owner");
+            helper.assertTrue(InnerWorld.level().owner().file().creative && !again.canPlaceItem(0, new ItemStack(Items.DIRT)) && a.outer.getUUID().equals(again.owner()), "the inner world forgot that someone was creative, or the owner");
             // 命令でブロックを替えても、壊しても、中身は残る
             String at = " " + out.getX() + " " + out.getY() + " " + out.getZ();
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "setblock" + at + " minecraft:stone");
@@ -394,7 +394,7 @@ public final class GateGameTest {
             InnerWorld.level().destroyBlock(in, false);
             helper.assertTrue(level.getBlockState(out).isAir() && marked(stored(a), Items.EMERALD) == 2, "breaking emptied the chest: " + stored(a));
             for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, new AABB(out).inflate(4))) e.discard();
-            InnerWorld.level().owner().creative = false;
+            InnerWorld.level().owner().file().creative = false;
             above.clearContent();
             end(helper, List.of(out.above(), out, loose), a, b);
         });

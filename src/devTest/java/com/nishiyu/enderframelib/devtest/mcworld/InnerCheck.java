@@ -935,6 +935,7 @@ final class InnerCheck {
         result(on(() -> again.client().player().position()).distanceTo(to) < 0.1, "専用サーバー: 入り直すと続きから", on(() -> again.client().player().position()));
         doing(() -> MC.setScreen(null));
         sleep(3000);
+        if (only("served")) ShelfCheck.served();
         if (System.getProperty("mcworld.join") == null) { // 試し用のサーバーは、ここで止める
             doing(() -> MC.getConnection().sendCommand("stop"));
             until(() -> on(() -> MC.level == null), 30_000, "サーバーが止まる");

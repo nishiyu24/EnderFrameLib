@@ -2,24 +2,19 @@ package com.nishiyu.enderframelib.devtest.mcworld;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.Dynamic;
-import com.mojang.serialization.Lifecycle;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
-import net.minecraft.Util;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundChangeDifficultyPacket;
@@ -36,15 +31,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.players.PlayerList;
-import net.minecraft.util.datafix.DataFixTypes;
-import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelSettings;
-import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
@@ -53,6 +45,7 @@ import net.minecraft.world.level.storage.PrimaryLevelData;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -80,19 +73,17 @@ final class InnerWorld {
     private static final long HANDLING = 10_000_000;
     /** 閉じるときに 1 刻みで使う時間と、外のワールドを終えるときに閉じ切るのを待つ長さ（ns）。 */
     private static final long CLOSING = 10_000_000, SHUT = 30_000_000_000L;
-    private static final String REFUSED = "中の世界に入る権限がありません", TAKEN = "ほかの人が遊んでいます", ELSEWHERE = "別のモニターで遊んでいます", HURT = "傷ついたので、中の世界から出ました", UNFIT = "今は遊べません";
+    private static final String REFUSED = "中の世界に入る権限がありません", TAKEN = "ほかの人が遊んでいます", ELSEWHERE = "別のモニターで遊んでいます", SAME = "同じ人の記録で、ほかの人が遊んでいます", HURT = "傷ついたので、中の世界から出ました", UNFIT = "今は遊べません";
     /** モニターで続けられない理由（クライアントも同じ言葉を使う）。 */
     static final String BROKEN = "モニターが映っていません", FAR = "モニターから離れました";
     /** モニターで遊び始められる・続けられる遠さの、手の届く長さへの足し分（Minecraft の、ブロックを使うとき・容れ物を開いたままにするときと同じ）。 */
     static final double REACH = 1, STAY = 4;
-    /** {@code level.dat} の、{@link #creative} の欄（{@code Data} の隣）。 */
-    private static final String CREATIVE = "mcworldCreative";
 
     /** 計測: 中の世界に使った刻みの数と時間（ns）、刻みの合間にした塊の仕事の時間（ns）、送った・受けた大きさ。 */
     record Cost(long ticks, long nanos, long chunks, long down, long up) { }
 
     /** 遊んでいるモニター。 */
-    private record Seat(ResourceKey<Level> level, Face face) {
+    record Seat(ResourceKey<Level> level, Face face) {
         /** {@code p} がここで遊べない理由（遊べれば null）。サーバーが見えている物だけで決める。 */
         @Nullable
         String lost(ServerPlayer p, double slack) {
@@ -105,6 +96,8 @@ final class InnerWorld {
 
     private static final class Guest {
         final UUID outer;
+        /** 中の世界での UUID と、ほかの MOD に見せる UUID（{@link #alias}）。 */
+        final UUID inner, alias;
         /** 遊んでいるモニター（画面で遊んでいれば null）。 */
         @Nullable
         final Seat seat;
@@ -112,8 +105,10 @@ final class InnerWorld {
         final GuestLink link;
         int handled;
 
-        Guest(UUID outer, @Nullable Seat seat, Wire wire, GuestLink link) {
-            this.outer = outer;
+        Guest(ServerPlayer outer, @Nullable Seat seat, Wire wire, GuestLink link) {
+            this.outer = outer.getUUID();
+            inner = link.player.getUUID();
+            alias = inner.equals(this.outer) ? Tunnel.inner(outer.getGameProfile()).getId() : inner;
             this.seat = seat;
             this.wire = wire;
             this.link = link;
@@ -125,66 +120,61 @@ final class InnerWorld {
 
     private final MinecraftServer server;
     private final PlayerList list;
-    private final Path folder;
+    private final WorldFile file;
+    private final Records records;
     private final InnerLevels levels;
     private final Map<UUID, Guest> guests = new LinkedHashMap<>();
     private boolean inside;
-    /** この世界で、誰かが 1 度でもクリエイティブになったか（{@link Gate} が見る。サバイバルに戻しても消えない）。 */
-    boolean creative;
+    /** {@code /mcworld run} の命令を実行している間か。 */
+    private boolean commanded;
     /** 誰かが出た後、受け渡しチェストの中身をまだ書いていないかもしれない。 */
     private boolean left;
     private long ticks, nanos, chunks;
 
     // ------------------------------------------------------------------ 開く
 
-    private InnerWorld(MinecraftServer server) throws IOException {
+    /** @param folder いつもの中の世界（{@link #folder(MinecraftServer)}）か、ほかのワールドの写し */
+    private InnerWorld(MinecraftServer server, Path folder) throws IOException {
         long t0 = System.nanoTime(), t1;
         this.server = server;
         this.list = server.getPlayerList();
-        folder = folder(server);
         LevelStorageAccess storage = LevelStorageSource.createDefault(folder.getParent()).createAccess(folder.getFileName().toString());
         try {
-            PrimaryLevelData data = readData();
-            GameType type = data.getGameType();
-            levels = new InnerLevels(this, server, storage, data);
-            data.setGameType(type); // 専用サーバーでは、次元を作ると外の遊び方で上書きされる
+            file = new WorldFile(server, folder, !folder.equals(folder(server)));
+            records = new Records(server, file);
+            GameType type = file.data.getGameType();
+            levels = new InnerLevels(this, server, storage, file);
+            file.data.setGameType(type); // 専用サーバーでは、次元を作ると外の遊び方で上書きされる
             t1 = System.nanoTime();
             inside(() -> {
                 levels.loaded();
-                if (data.isInitialized()) return;
-                ServerParts.spawn(levels.overworld(), data);
-                data.setInitialized(true);
+                if (file.data.isInitialized()) return;
+                ServerParts.spawn(levels.overworld(), file.data);
+                file.data.setInitialized(true);
             });
         } catch (IOException | RuntimeException e) {
             storage.safeClose();
             throw e;
         }
-        LOG.info("中の世界を開いた: 次元 {} ms、初めの場所 {} ms、種 {}", (t1 - t0) / 1_000_000, (System.nanoTime() - t1) / 1_000_000, data().worldGenOptions().seed());
+        LOG.info("中の世界を開いた: {}、次元 {} ms、初めの場所 {} ms、種 {}", folder.getFileName(), (t1 - t0) / 1_000_000, (System.nanoTime() - t1) / 1_000_000, file.terrain.options().seed());
     }
 
-    /** 中の世界のフォルダー。並びは普通のセーブと同じ（ネザーは {@code DIM-1}、エンドは {@code DIM1}）。 */
+    /** いつもの中の世界のフォルダー。並びは普通のセーブと同じ（ネザーは {@code DIM-1}、エンドは {@code DIM1}）。 */
     static Path folder(MinecraftServer server) {
         return DimensionType.getStorageFolder(ResourceKey.create(Registries.DIMENSION, OldName.NAME), server.getWorldPath(LevelResource.ROOT)).normalize();
     }
 
-    private PrimaryLevelData data() { return levels.overworld().data(); }
+    /** 開いている中の世界のフォルダー（無ければ null）。 */
+    @Nullable static Path opened() { return open == null ? null : open.file.folder; }
+
+    /** 中の世界が開いていて、人がいるか（いなければ、閉じている途中）。 */
+    static boolean busy() { return open != null && !open.guests.isEmpty(); }
 
     InnerLevels levels() { return levels; }
 
-    /** 本物の {@code level.dat} と同じ形で、次元のフォルダーに置く。 */
-    private PrimaryLevelData readData() throws IOException {
-        var config = server.getWorldData().getDataConfiguration();
-        Path file = folder.resolve("level.dat");
-        if (!Files.isRegularFile(file)) {
-            LevelSettings settings = new LevelSettings(McWorld.NAMESPACE, GameType.SURVIVAL, false, Difficulty.NORMAL, false, new GameRules(), config);
-            return new PrimaryLevelData(settings, new WorldOptions(Long.getLong("mcworld.innerSeed", WorldOptions.randomSeed()), true, false), PrimaryLevelData.SpecialWorldProperty.NONE, Lifecycle.stable());
-        }
-        CompoundTag root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()), tag = root.getCompound("Data");
-        creative = root.getBoolean(CREATIVE);
-        Dynamic<?> d = DataFixTypes.LEVEL.updateToCurrentVersion(server.getFixerUpper(), new Dynamic<>(NbtOps.INSTANCE, tag), NbtUtils.getDataVersion(tag, -1));
-        WorldOptions options = WorldOptions.CODEC.codec().parse(d.get("WorldGenSettings").orElseEmptyMap()).getOrThrow();
-        return PrimaryLevelData.parse(d, LevelSettings.parse(d, config), PrimaryLevelData.SpecialWorldProperty.NONE, options, Lifecycle.stable());
-    }
+    WorldFile file() { return file; }
+
+    boolean commanded() { return commanded; }
 
     boolean isEmpty() { return guests.isEmpty(); }
 
@@ -199,18 +189,14 @@ final class InnerWorld {
             return;
         }
         long t0 = System.nanoTime();
-        List<ServerPlayer> roster = ServerParts.roster(list), outer = List.copyOf(roster);
         inside = true;
-        roster.clear();
-        for (Guest g : guests.values()) roster.add(g.link.player);
+        records.swap(guests.values().stream().map(g -> g.link.player).toList());
         levels.swap();
         try {
             task.run();
         } finally {
             levels.restore();
-            for (ServerPlayer p : roster) if (p.level() instanceof InnerLevel) ServerParts.unlist(list, p.getUUID());
-            roster.clear();
-            for (ServerPlayer p : outer) if (!p.hasDisconnected()) roster.add(p);
+            records.restore();
             inside = false;
             nanos += System.nanoTime() - t0;
         }
@@ -243,45 +229,56 @@ final class InnerWorld {
     }
 
     private void flush(Guest g) {
-        ServerPlayer outer = list.getPlayer(g.outer);
+        ServerPlayer outer = records.outer(g.outer);
         if (outer != null) g.wire.drain(b -> PacketDistributor.sendToPlayer(outer, new Tunnel.Down(b)));
     }
 
     // ------------------------------------------------------------------ 入る・出る
 
     /** 入ってよい人: 1 人遊びの持ち主か、命令を使える人。 */
-    private static boolean allowed(ServerPlayer p) { return p.server.isSingleplayerOwner(p.getGameProfile()) || p.hasPermissions(2); }
+    static boolean allowed(ServerPlayer p) { return p.server.isSingleplayerOwner(p.getGameProfile()) || p.hasPermissions(2); }
 
-    private static void refuse(ServerPlayer outer, String why) { PacketDistributor.sendToPlayer(outer, new Tunnel.Shut(why)); }
+    static void refuse(ServerPlayer outer, String why) { PacketDistributor.sendToPlayer(outer, new Tunnel.Shut(why)); }
+
+    /** まだ入っていない {@code outer} が、今ここで遊び始められない理由（始められれば null）。 */
+    @Nullable
+    static String barred(ServerPlayer outer, @Nullable Seat seat) {
+        String why = !allowed(outer) ? REFUSED : seat == null ? null : seat.lost(outer, REACH);
+        return why == null && seat != null && open != null && open.guests.values().stream().anyMatch(o -> seat.equals(o.seat)) ? TAKEN : why;
+    }
 
     /**
      * 中の世界へ入る・出る。
      *
-     * @param at 遊ぶモニターの左下のブロック（画面で遊ぶなら null）。クライアントの申告なので、信じるのは「どれか」だけ
+     * @param at   遊ぶモニターの左下のブロック（画面で遊ぶなら null）。クライアントの申告なので、信じるのは「どれか」だけ
+     * @param pick 開くワールド。これも申告なので、{@link Visits} が棚と照らす
      */
-    static void ask(ServerPlayer outer, boolean enter, @Nullable BlockPos at) {
+    static void ask(ServerPlayer outer, boolean enter, @Nullable BlockPos at, Tunnel.Pick pick) {
         if (outer.connection instanceof GuestLink) return; // 中の中へは入れない
+        Visits.forget(outer.getUUID());
         Guest g = open == null ? null : open.guests.get(outer.getUUID());
         if (!enter) {
             if (g != null) open.leave(g, null);
             return;
         }
         if (g != null) {
-            if (at != null && (g.seat == null || !g.seat.face.master().equals(at))) refuse(outer, ELSEWHERE);
+            if (at != null && (g.seat == null || !g.seat.face.master().equals(at)) || !pick.usual()) refuse(outer, ELSEWHERE);
             return;
         }
         Monitor monitor = at == null ? null : Monitor.at(outer.level(), at);
         Seat seat = monitor == null ? null : new Seat(outer.level().dimension(), monitor.face());
-        String why = !allowed(outer) ? REFUSED : at == null ? null : seat == null ? BROKEN : seat.lost(outer, REACH);
-        if (why == null && seat != null && open != null && open.guests.values().stream().anyMatch(o -> seat.equals(o.seat))) why = TAKEN;
-        if (why != null) {
-            refuse(outer, why);
-            return;
-        }
+        String why = !allowed(outer) || at == null || seat != null ? barred(outer, seat) : BROKEN;
+        if (why != null) refuse(outer, why);
+        else Visits.ask(outer, seat, pick);
+    }
+
+    /** {@code outer} を、{@code folder} の中の世界に入れる。ほかの世界が開いていないことは、呼ぶ側が確かめてある。 */
+    static void admit(ServerPlayer outer, @Nullable Seat seat, Path folder) {
         try {
-            if (open == null) open = new InnerWorld(outer.server);
+            if (open == null) open = new InnerWorld(outer.server, folder);
             open.inside(() -> open.enter(outer, seat));
             open.flush(open.guests.get(outer.getUUID()));
+            Monitor monitor = seat == null ? null : Monitor.at(outer.level(), seat.face.master());
             if (monitor != null) monitor.player(outer.getGameProfile().getName());
         } catch (IOException | RuntimeException e) {
             LOG.error("{} を中の世界に入れられない", outer.getScoreboardName(), e);
@@ -295,24 +292,38 @@ final class InnerWorld {
      */
     private void enter(ServerPlayer outer, @Nullable Seat seat) {
         long t0 = System.nanoTime();
-        GameProfile name = Tunnel.inner(outer.getGameProfile());
+        GameProfile name = records.name(outer);
+        if (guests.values().stream().anyMatch(g -> g.inner.equals(name.getId()))) {
+            refuse(outer, SAME);
+            return;
+        }
         var type = outer.connection.getConnectionType();
+        records.prepare(name.getId());
         ServerPlayer p = new ServerPlayer(server, levels.overworld(), name, outer.clientInformation());
-        CompoundTag saved = load(p);
+        CompoundTag saved;
+        try {
+            saved = records.load(outer, p);
+        } catch (RuntimeException e) {
+            records.forget(name.getId());
+            throw e;
+        }
         InnerLevel level = levels.overworld();
         if (saved == null) {
             saved = new CompoundTag();
-            saved.putInt("playerGameType", data().getGameType().getId());
+            saved.putInt("playerGameType", file.data.getGameType().getId());
         } else {
-            level = levels.get(DimensionType.parseLegacy(new Dynamic<>(NbtOps.INSTANCE, saved.get("Dimension"))).result().orElse(Level.OVERWORLD));
+            var at = DimensionType.parseLegacy(new Dynamic<>(NbtOps.INSTANCE, saved.get("Dimension"))).result().orElse(Level.OVERWORLD);
+            level = levels.get(at);
+            if (level.dimension() != at) p.moveTo(level.getSharedSpawnPos().getBottomCenter()); // MOD の次元にいた人。そこの座標のまま出すと、地面に埋まる
         }
         p.setServerLevel(level);
         p.loadGameTypes(saved);
-        if (p.isCreative()) creative();
+        if (p.isCreative()) crowned();
         Wire wire = new Wire(PacketFlow.SERVERBOUND, Tunnel.DOWN, server.registryAccess(), type, outer.connection.getConnection());
         Guest[] me = new Guest[1];
         GuestLink link = new GuestLink(server, wire, p, new CommonListenerCookie(name, 0, outer.clientInformation(), false, type), why -> leave(me[0], why));
-        me[0] = new Guest(outer.getUUID(), seat, wire, link);
+        me[0] = new Guest(outer, seat, wire, link);
+        PacketDistributor.sendToPlayer(outer, new Tunnel.Named(name.getId(), name.getName()));
         GameRules rules = level.getGameRules();
         var data = level.getLevelData();
         link.send(new ClientboundLoginPacket(p.getId(), data.isHardcore(), server.levelKeys(), list.getMaxPlayers(), list.getViewDistance(), list.getSimulationDistance(),
@@ -326,37 +337,51 @@ final class InnerWorld {
         p.getStats().markAllDirty();
         p.getRecipeBook().sendInitialRecipeBook(p);
         link.teleport(p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot());
-        List<ServerPlayer> roster = ServerParts.roster(list);
-        link.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(roster));
-        roster.add(p);
+        link.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(list.getPlayers()));
+        records.list(p);
         guests.put(outer.getUUID(), me[0]);
         list.broadcastAll(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(p)));
         list.sendLevelInfo(p, level);
         level.addNewPlayer(p);
         list.sendActivePlayerEffects(p);
+        ride(p, level, saved);
         p.initInventoryMenu();
+        if (file.copied) p.sendSystemMessage(Component.literal("写しで開いています。ここで遊んだ分は、元のワールドには残りません"));
         LOG.info("{} が中の世界に入った（{} ms）: {}", name.getName(), (System.nanoTime() - t0) / 1_000_000, p.position());
+    }
+
+    /** 乗り物に乗ったまま保存した人は、乗り物が（ブロックの側でなく）その人の記録の中にある。{@code PlayerList#placeNewPlayer} と同じ。 */
+    private static void ride(ServerPlayer p, InnerLevel level, CompoundTag saved) {
+        if (!saved.contains("RootVehicle", Tag.TAG_COMPOUND)) return;
+        CompoundTag t = saved.getCompound("RootVehicle");
+        Entity root = EntityType.loadEntityRecursive(t.getCompound("Entity"), level, e -> level.addWithUUID(e) ? e : null);
+        if (root == null) return;
+        UUID seat = t.hasUUID("Attach") ? t.getUUID("Attach") : root.getUUID();
+        root.getSelfAndPassengers().filter(e -> e.getUUID().equals(seat)).findFirst().ifPresent(e -> p.startRiding(e, true));
     }
 
     private void leave(Guest g, @Nullable String why) {
         if (guests.remove(g.outer) == null) return;
         ServerPlayer p = g.link.player;
+        p.setUUID(g.inner); // ほかの MOD の催しの途中で落ちたとき
         inside(() -> {
             p.doCloseContainer(); // つまんでいる物と、作る枠の物は、地面でなく持ち物へ戻す
             p.disconnect();
+            if (records.write(p)) file.write(levels.overworld());
+            Entity mount = p.getRootVehicle(); // 1 人で乗っている乗り物は、上の記録と一緒に書かれた（PlayerList#remove と同じ）
+            boolean alone = mount != p && mount.hasExactlyOnePlayerPassenger();
             p.stopRiding();
-            write(p);
+            if (alone) mount.getPassengersAndSelf().forEach(e -> e.setRemoved(Entity.RemovalReason.UNLOADED_WITH_PLAYER));
             p.serverLevel().removePlayerImmediately(p, Entity.RemovalReason.UNLOADED_WITH_PLAYER);
-            p.getAdvancements().stopListening();
+            records.forget(p.getUUID());
             list.broadcastAll(new ClientboundPlayerInfoRemovePacket(List.of(p.getUUID())));
         });
         left = true;
-        ServerParts.forget(list, p.getUUID());
         g.wire.disconnect(Component.empty());
         var at = g.seat == null ? null : levels.outer(g.seat.level);
         Monitor monitor = at == null ? null : Monitor.at(at, g.seat.face.master());
         if (monitor != null) monitor.player(null);
-        ServerPlayer outer = list.getPlayer(g.outer);
+        ServerPlayer outer = records.outer(g.outer);
         if (outer != null && why != null) refuse(outer, why);
         LOG.info("{} が中の世界から出た: {}", p.getScoreboardName(), why == null ? "自分で" : why);
     }
@@ -386,7 +411,7 @@ final class InnerWorld {
 
     private void tick(BooleanSupplier time) {
         for (Guest g : List.copyOf(guests.values())) {
-            ServerPlayer outer = list.getPlayer(g.outer);
+            ServerPlayer outer = records.outer(g.outer);
             String why = outer == null || !allowed(outer) ? REFUSED : g.seat == null ? null : g.seat.lost(outer, STAY); // 入った後に権限を取り上げられた人と、モニターから離れた人
             if (why != null) leave(g, why);
         }
@@ -420,7 +445,7 @@ final class InnerWorld {
         long t0 = System.nanoTime();
         inside(() -> {
             levels.save(true);
-            writeData();
+            file.write(levels.overworld());
             try {
                 levels.close();
             } catch (IOException e) {
@@ -434,17 +459,11 @@ final class InnerWorld {
     // ------------------------------------------------------------------ 保存（中の世界のフォルダーの中だけ）
 
     private void save() {
-        inside(() -> levels.save(false));
-        writeData();
-        for (Guest g : guests.values()) write(g.link.player);
-    }
-
-    private void writeData() {
-        data().setWorldBorder(levels.overworld().getWorldBorder().createSettings());
-        CompoundTag root = new CompoundTag();
-        root.put("Data", data().createTag(server.registryAccess(), null));
-        root.putBoolean(CREATIVE, creative);
-        write(root, folder.resolve("level.dat"));
+        inside(() -> {
+            levels.save(false);
+            for (Guest g : guests.values()) records.write(g.link.player);
+        });
+        file.write(levels.overworld());
     }
 
     /**
@@ -460,40 +479,11 @@ final class InnerWorld {
         LOG.info("受け渡しチェストの中身と、両方の世界を保存した（{} ms）", (System.nanoTime() - t0) / 1_000_000);
     }
 
-    private void creative() {
-        if (creative) return;
-        creative = true;
-        writeData(); // 人の持ち物だけが先に書かれると、落ちたときに印が無くなる
-    }
-
-    private Path file(ServerPlayer p) { return folder.resolve("playerdata").resolve(p.getStringUUID() + ".dat"); }
-
-    private void write(ServerPlayer p) { write(p.saveWithoutId(new CompoundTag()), file(p)); }
-
-    private static void write(CompoundTag tag, Path to) {
-        try {
-            Files.createDirectories(to.getParent());
-            Path part = Files.createTempFile(to.getParent(), "mcworld", ".part");
-            NbtIo.writeCompressed(tag, part);
-            Util.safeReplaceFile(to, part, to.resolveSibling(to.getFileName() + "_old"));
-        } catch (IOException e) {
-            LOG.error("{} を保存できない", to, e);
-        }
-    }
-
-    /** 保存した中のプレイヤーを読む。無ければ null。読めないファイルは上書きせず、入らせない。 */
-    @Nullable
-    private CompoundTag load(ServerPlayer p) {
-        Path f = file(p);
-        if (!Files.isRegularFile(f)) return null;
-        try {
-            CompoundTag t = OldName.fix(NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap()));
-            t = DataFixTypes.PLAYER.updateToCurrentVersion(server.getFixerUpper(), t, NbtUtils.getDataVersion(t, -1));
-            p.load(t);
-            return t;
-        } catch (IOException e) {
-            throw new IllegalStateException(f + " を読めません", e);
-        }
+    /** 誰かがクリエイティブになった。 */
+    private void crowned() {
+        if (file.creative) return;
+        file.creative = true;
+        file.write(levels.overworld()); // 人の持ち物だけが先に書かれると、落ちたときに印が無くなる
     }
 
     // ------------------------------------------------------------------ 命令
@@ -507,7 +497,12 @@ final class InnerWorld {
         InnerLevel first = w.levels.overworld();
         CommandSourceStack as = me == null ? weak.withLevel(first).withPosition(first.getSharedSpawnPos().getBottomCenter())
                 : weak.withEntity(me).withLevel(me.serverLevel()).withPosition(me.position()).withRotation(me.getRotationVector());
-        w.guard(() -> w.server.getCommands().performPrefixedCommand(as, line));
+        w.commanded = true;
+        try {
+            w.guard(() -> w.server.getCommands().performPrefixedCommand(as, line));
+        } finally {
+            w.commanded = false;
+        }
     }
 
     // ------------------------------------------------------------------ 催し
@@ -524,12 +519,15 @@ final class InnerWorld {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    static void onGameMode(PlayerEvent.PlayerChangeGameModeEvent e) { if (e.getNewGameMode() == GameType.CREATIVE && e.getEntity().level() instanceof InnerLevel l) l.owner().creative(); }
+    static void onGameMode(PlayerEvent.PlayerChangeGameModeEvent e) { if (e.getNewGameMode() == GameType.CREATIVE && e.getEntity().level() instanceof InnerLevel l) l.owner().crowned(); }
+
+    /** {@code /reload} の後（人が指していなければ、全員の分）。 */
+    @SubscribeEvent static void onReload(OnDatapackSyncEvent e) { if (open != null && e.getPlayer() == null) open.records.reload(); }
 
     /** モニターで遊んでいる人は、外の体を守れない。傷ついたら出す。 */
     @SubscribeEvent
     static void onHurt(LivingDamageEvent.Post e) {
-        Guest g = open == null ? null : open.guests.get(e.getEntity().getUUID());
+        Guest g = open == null || e.getEntity().level() instanceof InnerLevel ? null : open.guests.get(e.getEntity().getUUID()); // 中の人は、外の人と同じ UUID のことがある
         if (g != null && g.seat != null) open.leave(g, HURT);
     }
 
@@ -555,11 +553,23 @@ final class InnerWorld {
 
     // ------------------------------------------------------------------ 引く・計測
 
+    @Nullable
+    private static Guest guest(Player inner) {
+        if (open != null) for (Guest g : open.guests.values()) if (g.link.player == inner) return g;
+        return null;
+    }
+
     /** 中のプレイヤー {@code inner} の、外の人（中の世界にいる人でなければ null）。 */
     @Nullable
     static UUID outer(Player inner) {
-        if (open != null) for (Guest g : open.guests.values()) if (g.link.player == inner) return g.outer;
-        return null;
+        Guest g = guest(inner);
+        return g == null ? null : g.outer;
+    }
+
+    /** 中の人 {@code p} が外の人と同じ UUID を使っていれば、別の UUID に見せる（{@code on}）・戻す。{@link InnerBounds} が、ほかの MOD の催しの間だけ使う。 */
+    static void alias(Player p, boolean on) {
+        Guest g = p.level() instanceof InnerLevel ? guest(p) : null;
+        if (g != null && !g.alias.equals(g.inner)) p.setUUID(on ? g.alias : g.inner);
     }
 
     /** 開いている中の世界のオーバーワールド（無ければ null）。 */

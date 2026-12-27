@@ -74,13 +74,15 @@ final class InnerLevel extends ServerLevel {
     /** @param first オーバーワールド（それ自身を作るときは null） */
     @SuppressWarnings("deprecation")
     InnerLevel(MinecraftServer server, Executor workers, LevelStorageAccess storage, PrimaryLevelData data, ResourceKey<Level> name, LevelStem stem, @Nullable InnerLevel first) {
-        super(server, workers, storage, first == null ? data : new Shared(data), name, stem, SILENT, false, BiomeManager.obfuscateSeed(data.worldGenOptions().seed()),
+        super(server, workers, storage, first == null ? data : new Shared(data), name, stem, SILENT, data.isDebugWorld(), BiomeManager.obfuscateSeed(data.worldGenOptions().seed()),
                 first == null ? List.of(new PhantomSpawner(), new PatrolSpawner(), new CatSpawner(), new VillageSiege(), new WanderingTraderSpawner(data)) : List.of(), first == null,
                 first == null ? null : first.getRandomSequences());
         var chunks = getChunkSource();
         StructureCheck check = new StructureCheck(chunks.chunkScanner(), registryAccess(), server.getStructureManager(), dimension(), chunks.getGenerator(), chunks.randomState(), this,
                 chunks.getGenerator().getBiomeSource(), getSeed(), server.getFixerUpper());
         ServerParts.structures(this, check, new StructureManager(this, data.worldGenOptions(), check));
+        ServerParts.oldStructures(this, (first == null ? this : first)::getDataStorage);
+        if (!data.worldGenOptions().generateStructures()) ServerParts.noBuildings(this);
         if (getDragonFight() != null) setDragonFight(new EndDragonFight(this, getSeed(), data.endDragonFightData())); // 親は、外の世界の竜の続きにする
         setSpawnSettings(true, true);
     }
@@ -93,6 +95,9 @@ final class InnerLevel extends ServerLevel {
 
     /** 生成器は親のコンストラクターの中で種を聞くので、欄でなく、先に入っている {@code levelData} から答える。 */
     @Override public long getSeed() { return data().worldGenOptions().seed(); }
+
+    /** 霧の始まる高さと、スライムの湧き方。親は外の世界の物を答える。 */
+    @Override public boolean isFlat() { return data().isFlatWorld(); }
 
     /** 親は、竜の続きを外の {@code level.dat} に書く。 */
     @SuppressWarnings("deprecation")

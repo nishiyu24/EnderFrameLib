@@ -25,6 +25,11 @@
  * {@link com.nishiyu.enderframelib.devtest.mcworld.InnerBounds}、中で命令を使う口は {@link com.nishiyu.enderframelib.devtest.mcworld.InnerCommand}
  * （{@code /mcworld run}）、前の版の続きは {@link com.nishiyu.enderframelib.devtest.mcworld.OldName}。</p>
  *
+ * <p><b>ほかのワールドを写しで開く</b>: 遊ぶ前に {@link com.nishiyu.enderframelib.devtest.mcworld.Chooser} で選ぶ。開けるワールドは
+ * {@link com.nishiyu.enderframelib.devtest.mcworld.Shelf} が {@code level.dat} を見て決め、待っている人は {@link com.nishiyu.enderframelib.devtest.mcworld.Visits}、写す仕事は
+ * {@link com.nishiyu.enderframelib.devtest.mcworld.Copying} が持つ。{@code level.dat} は {@link com.nishiyu.enderframelib.devtest.mcworld.WorldFile}（地形の作り方は
+ * {@link com.nishiyu.enderframelib.devtest.mcworld.Terrain}）、そこにいる人の名札と記録は {@link com.nishiyu.enderframelib.devtest.mcworld.Records}。元のワールドには書かない。</p>
+ *
  * <p><b>物の受け渡し</b>: 外と中のどちらにも置ける {@link com.nishiyu.enderframelib.devtest.mcworld.Gate}（{@code mcworld:gate}）。中身は外の世界が持つ。</p>
  *
  * <p><b>単位</b>: 写して組むのは 16×16×16 の区画ごと（変わった区画だけ）、描くのは 2×2×2 区画のまとまり

@@ -437,7 +437,7 @@ public final class InnerTravelGameTest {
         a.inner().getInventory().clearContent();
 
         // MOD の荷は、中の人としては届かない
-        Tunnel.Ask foreign = new Tunnel.Ask(false, Optional.empty());
+        Tunnel.Ask foreign = new Tunnel.Ask(false, Optional.empty(), Tunnel.Pick.USUAL);
         helper.assertFalse(Tunnel.passes(foreign), "a payload of a mod passes");
         a.inner().connection.handleCustomPayload(new ServerboundCustomPayloadPacket(foreign));
         helper.assertTrue(a.inner() != null, "a payload of a mod was handled");

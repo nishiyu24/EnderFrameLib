@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.devtest.mcworld;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -63,6 +64,14 @@ class McWorldBoundaryTest {
         List<String> wrong = new ArrayList<>();
         for (Path p : sources(ROOT)) if (Pattern.compile("[cC]hunk\\w*(\\(\\))?\\.tick\\(\\s*\\(\\)\\s*->\\s*true").matcher(Files.readString(p)).find()) wrong.add(p.getFileName().toString());
         assertEquals(List.of(), wrong);
+    }
+
+    /** 中の世界から抜ける人の記録は、乗り物から降ろす前に書く（乗っている物は、その人の記録の中にだけ残る）。続きから乗っていることは {@code ShelfGameTest} が見る。 */
+    @Test
+    void ridersAreWrittenBeforeTheyGetOff() throws IOException {
+        String s = Files.readString(ROOT.resolve("InnerWorld.java"));
+        int write = s.indexOf("records.write(p)"), off = s.indexOf("p.stopRiding()");
+        assertTrue(write > 0 && off > write, "write " + write + ", stopRiding " + off);
     }
 
     /** Minecraft の絵・音・模型はリポジトリに入れない（実行時に、遊ぶ人の Minecraft から読む）。ブロックの見た目は、Minecraft の模型と絵の名前だけを書く。 */

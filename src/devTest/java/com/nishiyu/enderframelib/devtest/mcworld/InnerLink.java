@@ -53,6 +53,7 @@ final class InnerLink extends ClientPacketListener {
     private final Minecraft mc;
     private final Wire wire;
     private final Consumer<String> gone;
+    private GameProfile name;
 
     InnerLink(Minecraft mc, Wire wire, GameProfile name, ClientPacketListener outer, Consumer<String> gone) {
         super(mc, wire, new CommonListenerCookie(name, new WorldSessionTelemetryManager(TelemetryEventSender.DISABLED, false, null, null), outer.registryAccess(), outer.enabledFeatures(),
@@ -60,8 +61,15 @@ final class InnerLink extends ClientPacketListener {
         this.mc = mc;
         this.wire = wire;
         this.gone = gone;
+        this.name = name;
         wire.listener(this);
     }
+
+    /** サーバーが決めた、中の人の名札。参加（{@link #handleLogin}）の前に呼ぶ。 */
+    void name(GameProfile name) { this.name = name; }
+
+    /** 体を作るとき（{@link LocalPlayer}）に読まれる。 */
+    @Override public GameProfile getLocalGameProfile() { return name; }
 
     // ------------------------------------------------------------------ 参加と切断
 

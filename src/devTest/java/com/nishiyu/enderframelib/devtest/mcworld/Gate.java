@@ -117,10 +117,15 @@ final class Gate extends BlockEntity implements Container, MenuProvider {
 
     // ------------------------------------------------------------------ 入れてよいか
 
-    /** 中の世界でクリエイティブを使ったので、許可が無い限り、中からは入れられない。 */
-    private boolean closed() { return level instanceof InnerLevel l && l.owner().creative && !CREATIVE.get(); }
+    /** ここからは外へ出せない理由（出せるなら null）。写しで開いたワールドの物は、元のワールドにも残っているので、出すと 2 つに増える。こちらは設定でも許さない。 */
+    @Nullable
+    private String closed() {
+        if (!(level instanceof InnerLevel l)) return null;
+        if (l.owner().file().copied) return "写しで開いたワールドからは、外へは出せません（元のワールドにも同じ物が残っているため）";
+        return l.owner().file().creative && !CREATIVE.get() ? "この世界ではクリエイティブを使ったので、外へは出せません（許可: " + FILE + " の " + OPTION + "）" : null;
+    }
 
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return owner != null && !closed() && !tied(stack); }
+    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return owner != null && closed() == null && !tied(stack); }
 
     /** 世界ごとの記録を番号で指すので、別の世界では違う物になる品物（地図）か。箱と袋の中も見る。 */
     static boolean tied(ItemStack stack) {
@@ -173,7 +178,7 @@ final class Gate extends BlockEntity implements Container, MenuProvider {
 
     // ------------------------------------------------------------------ 画面
 
-    @Override public Component getDisplayName() { return Component.literal(closed() ? "受け渡しチェスト（取り出しだけ）" : "受け渡しチェスト"); }
+    @Override public Component getDisplayName() { return Component.literal(closed() != null ? "受け渡しチェスト（取り出しだけ）" : "受け渡しチェスト"); }
 
     @Override public AbstractContainerMenu createMenu(int id, Inventory bag, Player player) { return new Menu(id, bag, this); }
 
@@ -233,7 +238,7 @@ final class Gate extends BlockEntity implements Container, MenuProvider {
             if (!level.isClientSide && level.getBlockEntity(pos) instanceof Gate g) {
                 if (g.owner == null) g.own(player);
                 player.openMenu(g);
-                if (g.closed()) player.displayClientMessage(Component.literal("この世界ではクリエイティブを使ったので、外へは出せません（許可: " + FILE + " の " + OPTION + "）"), false);
+                if (g.closed() != null) player.displayClientMessage(Component.literal(g.closed()), false);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }

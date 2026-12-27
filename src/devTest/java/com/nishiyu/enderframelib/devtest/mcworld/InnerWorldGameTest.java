@@ -64,6 +64,11 @@ public final class InnerWorldGameTest {
         final ServerPlayer outer;
         final EmbeddedChannel channel;
         final List<String> shut = new ArrayList<>();
+        /** 入れるまでの知らせと確認・ワールドの一覧（届くまで null）・中の人の名札（同じく null）。 */
+        final List<Tunnel.Say> said = new ArrayList<>();
+        @Nullable
+        List<Shelf.Row> rows;
+        Tunnel.@Nullable Named named;
         /** 外の接続に届いた、荷でないパケット。 */
         final List<Packet<?>> outside = new ArrayList<>();
         List<Packet<?>> inside = new ArrayList<>();
@@ -90,7 +95,7 @@ public final class InnerWorldGameTest {
             };
             Connection c = new Connection(PacketFlow.SERVERBOUND);
             channel = new EmbeddedChannel(c);
-            ChannelAttributes.getOrCreateAdHocChannels(c).addAll(List.of(Tunnel.Down.TYPE.id(), Tunnel.Shut.TYPE.id()));
+            ChannelAttributes.getOrCreateAdHocChannels(c).addAll(List.of(Tunnel.Down.TYPE.id(), Tunnel.Shut.TYPE.id(), Tunnel.Say.TYPE.id(), Tunnel.Named.TYPE.id(), Tunnel.Worlds.TYPE.id()));
             server.getPlayerList().placeNewPlayer(c, outer, cookie);
             read();
             outside.clear();
@@ -98,9 +103,20 @@ public final class InnerWorldGameTest {
 
         void ask(boolean enter) { ask(enter, null); }
 
-        void ask(boolean enter, @Nullable BlockPos at) {
+        void ask(boolean enter, @Nullable BlockPos at) { ask(enter, at, Tunnel.Pick.USUAL); }
+
+        /** ほかのワールドを開くよう頼む。 */
+        void ask(Tunnel.Pick pick) {
+            shut.clear();
+            said.clear();
+            inside.clear();
+            named = null;
+            ask(true, null, pick);
+        }
+
+        private void ask(boolean enter, @Nullable BlockPos at, Tunnel.Pick pick) {
             if (enter) wire = new Wire(PacketFlow.CLIENTBOUND, Tunnel.UP, outer.server.registryAccess(), ConnectionType.OTHER, outer.connection.getConnection());
-            InnerWorld.ask(outer, enter, at);
+            InnerWorld.ask(outer, enter, at, pick);
             read();
         }
 
@@ -119,6 +135,12 @@ public final class InnerWorldGameTest {
                     for (Packet<?> p; (p = wire.next()) != null; ) inside.add(p);
                 } else if (o instanceof ClientboundCustomPayloadPacket c && c.payload() instanceof Tunnel.Shut s) {
                     shut.add(s.why());
+                } else if (o instanceof ClientboundCustomPayloadPacket c && c.payload() instanceof Tunnel.Say s) {
+                    said.add(s);
+                } else if (o instanceof ClientboundCustomPayloadPacket c && c.payload() instanceof Tunnel.Named n) {
+                    named = n;
+                } else if (o instanceof ClientboundCustomPayloadPacket c && c.payload() instanceof Tunnel.Worlds w) {
+                    rows = w.rows();
                 } else if (o instanceof Packet<?> p) {
                     outside.add(p);
                 }
@@ -173,7 +195,7 @@ public final class InnerWorldGameTest {
         helper.assertTrue(me != null && me.level() == InnerWorld.level() && me.level() != helper.getLevel(), "the guest is not in the inner world: " + a.shut);
         helper.assertTrue(a.last(ClientboundLoginPacket.class) != null && a.last(ClientboundLoginPacket.class).commonPlayerSpawnInfo().dimension() == Level.OVERWORLD, "no login packet");
         helper.assertFalse(server.getPlayerList().getPlayers().contains(me) || server.getPlayerList().getPlayer(me.getUUID()) != null, "the guest is on the server's player list");
-        InnerWorld.ask(me, true, null); // 中の中へは入れない
+        InnerWorld.ask(me, true, null, Tunnel.Pick.USUAL); // 中の中へは入れない
         helper.assertTrue(InnerWorld.player(me.getUUID()) == null, "a guest entered from inside");
         b.ask(true);
         a.send(new ServerboundAcceptTeleportationPacket(a.last(ClientboundPlayerPositionPacket.class).getId()));
@@ -256,6 +278,7 @@ public final class InnerWorldGameTest {
         MinecraftServer server = helper.getLevel().getServer();
         Someone s = new Someone(server, helper.getLevel(), "hurry", true);
         watch(helper);
+        pace(helper);
         s.ask(true);
         ChunkMap[] map = new ChunkMap[1];
         GenerationChunkHolder[] busy = new GenerationChunkHolder[1];
@@ -289,6 +312,12 @@ public final class InnerWorldGameTest {
             server.getPlayerList().remove(s.outer);
         }).thenSucceed();
     }
+
+    /**
+     * 1 刻みを 2 ms より短くしない。試験のサーバーは刻みの間に休まないので、別のスレッドの仕事（地形・ファイル）を待つだけの試験は、
+     * 仕事が終わる前に、刻みで数える時間切れになることがある。
+     */
+    static void pace(GameTestHelper helper) { helper.onEachTick(() -> LockSupport.parkNanos(2_000_000)); }
 
     /** サーバーが止まると、試験の時間切れも来ない。この試験の間に刻みが 40 秒進まなければ、止まっている所を出して終わらせる。 */
     private static void watch(GameTestHelper helper) {

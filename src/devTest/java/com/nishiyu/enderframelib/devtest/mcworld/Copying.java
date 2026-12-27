@@ -1,0 +1,201 @@
+package com.nishiyu.enderframelib.devtest.mcworld;
+
+import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
+import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.util.Locale;
+import net.minecraft.Util;
+import org.jetbrains.annotations.Nullable;
+import org.slf4j.LoggerFactory;
+
+/**
+ * ワールドのフォルダーを写す仕事 1 つ。別のスレッドで仮の場所へ写し、写し終えた物だけを、サーバーのスレッドで本当の場所へ移す（{@link #finish}）ので、途中で
+ * やめても落ちても、半端な写しは開かれない。元のワールドは読むだけで、写す間はほかの Minecraft が開けないように、鍵のファイルを（書かずに）押さえておく。
+ */
+final class Copying {
+    private static final String LOCK = "session.lock";
+    /** 写した後に残しておく空き（今のワールドが保存できなくなるのを防ぐ）。 */
+    private static final long SPARE = 1L << 30;
+    /** 元のワールドの中の、写さない所（そのワールド自身の中の世界と、ほかのワールドの写し）。 */
+    private static final Path OURS = Path.of("dimensions", McWorld.NAMESPACE);
+
+    private static final class Stopped extends IOException { }
+
+    final Path from, to;
+    /** 仮の置き場所。今の写しを片付けるときも使う。前に落ちて残った物は、次に写すときに消す。 */
+    private final Path work, part;
+    private volatile long all, copied;
+    private volatile boolean stop, done;
+    /** 写せなかった理由（写せれば null）。 */
+    @Nullable
+    private volatile String bad;
+
+    private Copying(Path from, Path to, Path work) {
+        this.from = from;
+        this.to = to;
+        this.work = work;
+        part = work.resolve("part-" + System.nanoTime());
+    }
+
+    /** 写し始める。 */
+    static Copying start(Path from, Path to, Path work) {
+        Copying c = new Copying(from, to, work);
+        Util.ioPool().execute(c::run);
+        return c;
+    }
+
+    /** やめる（写しかけの物は、別のスレッドで消す）。 */
+    void cancel() {
+        synchronized (part) {
+            stop = true;
+            if (done) Util.ioPool().execute(() -> tidy(part));
+        }
+    }
+
+    boolean cancelled() { return stop; }
+
+    boolean done() { return done; }
+
+    @Nullable String bad() { return bad; }
+
+    String text() { return all == 0 ? "ワールドを写す用意をしています" : String.format(Locale.ROOT, "ワールドを写しています %d%%（%s / %s）", Math.min(99, copied * 100 / all), size(copied), size(all)); }
+
+    static String size(long bytes) { return bytes < 1L << 30 ? String.format(Locale.ROOT, "%.1f MB", bytes / 1048576.0) : String.format(Locale.ROOT, "%.1f GB", bytes / 1073741824.0); }
+
+    // ------------------------------------------------------------------ 別のスレッド
+
+    private void run() {
+        long t0 = System.nanoTime();
+        try {
+            wipe(work);
+            hold(this::copy);
+            LoggerFactory.getLogger(McWorld.NAMESPACE).info("{} を写した（{}、{} ms）", from.getFileName(), size(all), (System.nanoTime() - t0) / 1_000_000);
+        } catch (Stopped e) {
+            bad = "やめました";
+        } catch (IOException | RuntimeException e) {
+            LoggerFactory.getLogger(McWorld.NAMESPACE).error("{} を写せない", from, e);
+            if (bad == null) bad = "ワールドを写せません（ログを見てください）";
+        } finally {
+            if (bad != null) tidy(part);
+            synchronized (part) {
+                done = true;
+                if (stop) Util.ioPool().execute(() -> tidy(part)); // 写し終えてから、やめたと知った
+            }
+        }
+    }
+
+    private interface Task { void run() throws IOException; }
+
+    /** 鍵のファイルを押さえて {@code task} をする。中身も日付も変えない。鍵のファイルが無いワールド（人からもらった物など）は、そのまま。 */
+    private void hold(Task task) throws IOException {
+        FileChannel channel;
+        try {
+            channel = FileChannel.open(from.resolve(LOCK), StandardOpenOption.WRITE);
+        } catch (NoSuchFileException e) {
+            task.run();
+            return;
+        }
+        try (channel; FileLock lock = channel.tryLock()) {
+            if (lock == null) throw refuse("ほかで開いています");
+            task.run();
+        } catch (OverlappingFileLockException e) {
+            throw refuse("ほかで開いています");
+        }
+    }
+
+    private IOException refuse(String why) {
+        bad = why;
+        return new IOException(why);
+    }
+
+    private void copy() throws IOException {
+        long[] sum = {0};
+        walk((file, size) -> sum[0] += size);
+        Files.createDirectories(part);
+        long room = Files.getFileStore(part).getUsableSpace() - SPARE;
+        if (sum[0] > room) throw refuse("空きが足りません（要る " + size(sum[0]) + "、使える " + size(Math.max(0, room)) + "）");
+        all = Math.max(1, sum[0]);
+        walk((file, size) -> {
+            Path at = part.resolve(from.relativize(file));
+            Files.createDirectories(at.getParent());
+            Files.copy(file, at);
+            copied += size;
+        });
+    }
+
+    private interface Each { void file(Path file, long size) throws IOException; }
+
+    private void walk(Each each) throws IOException {
+        Files.walkFileTree(from, new SimpleFileVisitor<>() {
+            /** Windows のジャンクションは、フォルダーとしてここへ来る。 */
+            @Override
+            public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes a) throws IOException {
+                if (a.isOther()) throw refuse("リンクが混ざっているので写せません: " + from.relativize(dir));
+                return from.relativize(dir).equals(OURS) ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
+            }
+
+            /** リンクは、指す先がワールドの外かもしれないので写さない（たどらずに、ここへ来る）。 */
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes a) throws IOException {
+                if (stop) throw new Stopped();
+                if (!a.isRegularFile()) throw refuse("リンクが混ざっているので写せません: " + from.relativize(file));
+                if (!file.equals(from.resolve(LOCK))) each.file(file, a.size());
+                return FileVisitResult.CONTINUE;
+            }
+        });
+    }
+
+    /** 仮の置き場所の中の {@code folder} を消し、空になったら、仮の置き場所も消す。 */
+    private void tidy(Path folder) {
+        wipe(folder);
+        work.toFile().delete();
+    }
+
+    /** {@code root} を中身ごと消す。消せない物は残す（次に写すときに、また試す）。 */
+    static void wipe(Path root) {
+        if (!Files.exists(root)) return;
+        try {
+            Files.walkFileTree(root, new SimpleFileVisitor<>() {
+                @Override
+                public FileVisitResult visitFile(Path file, BasicFileAttributes a) {
+                    file.toFile().delete();
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override public FileVisitResult visitFileFailed(Path file, IOException e) { return FileVisitResult.CONTINUE; }
+
+                @Override
+                public FileVisitResult postVisitDirectory(Path dir, @Nullable IOException e) {
+                    dir.toFile().delete();
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+        } catch (IOException e) {
+            LoggerFactory.getLogger(McWorld.NAMESPACE).warn("{} を消せない", root, e);
+        }
+    }
+
+    // ------------------------------------------------------------------ サーバーのスレッド
+
+    /** 写し終えた物を、本当の場所へ移す（前の写しは捨てる）。名前を替えるだけなので、大きさによらずすぐ終わる。 */
+    void finish() throws IOException {
+        Path old = work.resolve("old-" + System.nanoTime());
+        Files.createDirectories(to.getParent());
+        if (Files.exists(to)) Files.move(to, old);
+        try {
+            Files.move(part, to);
+        } catch (IOException e) {
+            if (Files.exists(old)) Files.move(old, to);
+            throw e;
+        }
+        Util.ioPool().execute(() -> tidy(old));
+    }
+}

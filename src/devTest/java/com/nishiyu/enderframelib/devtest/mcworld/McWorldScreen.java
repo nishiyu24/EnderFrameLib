@@ -47,7 +47,7 @@ final class McWorldScreen extends AbstractEnderScreen implements Playing {
             @Override public Spot at() { return new Spot(minecraft.mouseHandler.xpos() * window().getWidth() / window().getScreenWidth(), minecraft.mouseHandler.ypos() * window().getHeight() / window().getScreenHeight()); }
 
             @Override public void to(Spot at) { GLFW.glfwSetCursorPos(window().getWindow(), at.x() * window().getScreenWidth() / window().getWidth(), at.y() * window().getScreenHeight() / window().getHeight()); }
-        }, inner ? () -> InnerClient.enter(null) : null);
+        }, inner ? pick -> InnerClient.enter(null, pick) : null, null);
         setHtmlResource(McWorld.PAGE);
     }
 
@@ -215,6 +215,8 @@ final class McWorldScreen extends AbstractEnderScreen implements Playing {
     @Nullable @Override public InnerClient client() { return play.client(); }
 
     @Nullable GuiView gui() { return play.gui(); }
+
+    @Nullable Chooser chooser() { return play.chooser(); }
 
     boolean captured() { return play.captured(); }
 

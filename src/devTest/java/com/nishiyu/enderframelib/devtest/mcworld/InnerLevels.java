@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.devtest.mcworld;
 
 import java.io.IOException;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -18,9 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.border.BorderChangeListener;
 import net.minecraft.world.level.dimension.LevelStem;
-import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
-import net.minecraft.world.level.storage.PrimaryLevelData;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -49,7 +46,7 @@ final class InnerLevels {
     private final AtomicBoolean asked = new AtomicBoolean();
     private int view;
 
-    InnerLevels(InnerWorld owner, MinecraftServer server, LevelStorageAccess storage, PrimaryLevelData data) {
+    InnerLevels(InnerWorld owner, MinecraftServer server, LevelStorageAccess storage, WorldFile file) {
         this.owner = owner;
         this.server = server;
         this.storage = storage;
@@ -63,16 +60,15 @@ final class InnerLevels {
                 call();
             }
         });
-        var stems = WorldPresets.createNormalWorldDimensions(server.registryAccess()).dimensions();
         InnerLevel first = null;
-        for (ResourceKey<LevelStem> stem : List.of(LevelStem.OVERWORLD, LevelStem.NETHER, LevelStem.END)) {
-            InnerLevel l = new InnerLevel(server, workers, storage, data, Registries.levelStemToLevel(stem), stems.get(stem), first);
+        for (ResourceKey<LevelStem> stem : Terrain.THREE) {
+            InnerLevel l = new InnerLevel(server, workers, storage, file.data, Registries.levelStemToLevel(stem), file.terrain.stems().get(stem), first);
             ServerParts.onTask(l.getChunkSource(), this::call);
             if (first == null) first = l;
             else first.getWorldBorder().addListener(new BorderChangeListener.DelegateBorderChangeListener(l.getWorldBorder()));
             levels.put(l.dimension(), l);
         }
-        first.getWorldBorder().applySettings(data.getWorldBorder());
+        first.getWorldBorder().applySettings(file.data.getWorldBorder());
         server.getPlayerList().addWorldborderListener(first);
     }
 

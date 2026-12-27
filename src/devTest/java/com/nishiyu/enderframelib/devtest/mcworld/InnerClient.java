@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.KeyMapping;
@@ -124,6 +125,10 @@ final class InnerClient implements Body, AutoCloseable {
     private final ClientPacketListener outer = mc.getConnection();
     private final Wire wire;
     private final InnerLink link;
+    /** 頼んだこと。 */
+    @Nullable
+    private BlockPos at;
+    private Tunnel.Pick pick;
     private Held mine = new Held();
     private final LightTexture light;
     private final Camera eye = new Camera();
@@ -136,6 +141,10 @@ final class InnerClient implements Body, AutoCloseable {
     private final List<KeyMapping> pressed = new ArrayList<>();
     @Nullable
     private String why;
+    /** 入れるまでの、サーバーからの知らせと、答えを待っている確認（無ければ null）。 */
+    private String said = "中の世界を用意しています";
+    @Nullable
+    private String question;
     private boolean closed;
     private long nanos;
 
@@ -164,13 +173,31 @@ final class InnerClient implements Body, AutoCloseable {
      *
      * @param at 遊ぶモニターの左下のブロック（画面で遊ぶなら null）
      */
-    static InnerClient enter(@Nullable BlockPos at) {
+    static InnerClient enter(@Nullable BlockPos at, Tunnel.Pick pick) {
         if (now != null) now.close();
         DROPPED.clear();
         now = new InnerClient();
-        if (now.outer.hasChannel(Tunnel.Ask.TYPE)) now.outer.send(new Tunnel.Ask(true, Optional.ofNullable(at)));
-        else now.why = "このサーバーには、中の世界の見本がありません";
+        now.ask(at, pick);
         return now;
+    }
+
+    private void ask(@Nullable BlockPos at, Tunnel.Pick pick) {
+        this.at = at;
+        this.pick = pick;
+        if (outer.hasChannel(Tunnel.Ask.TYPE)) outer.send(new Tunnel.Ask(true, Optional.ofNullable(at), pick));
+        else why = "このサーバーには、中の世界の見本がありません";
+    }
+
+    /** 入れるまでの知らせ。 */
+    String said() { return said; }
+
+    /** 開く前の確認（無ければ null）。 */
+    @Nullable String question() { return question; }
+
+    /** 確認に「はい」と答える。 */
+    void agree() {
+        question = null;
+        ask(at, pick.yes());
     }
 
     // ------------------------------------------------------------------ 入れ替え
@@ -212,6 +239,14 @@ final class InnerClient implements Body, AutoCloseable {
     static void receive(byte[] bytes) { if (now != null) now.wire.receive(bytes); }
 
     static void shut(String why) { if (now != null && now.why == null) now.why = why; }
+
+    static void say(String text, boolean question) {
+        if (now == null) return;
+        if (question) now.question = text;
+        else now.said = text;
+    }
+
+    static void entered(UUID id, String name) { if (now != null) now.link.name(Tunnel.inner(now.mc.player.getGameProfile(), id, name)); }
 
     // ------------------------------------------------------------------ 1 刻みと 1 フレーム（順は Minecraft#tick と同じ）
 
@@ -384,7 +419,7 @@ final class InnerClient implements Body, AutoCloseable {
     @Override
     public void close() {
         if (closed) return;
-        if (outer.getConnection().isConnected() && outer.hasChannel(Tunnel.Ask.TYPE)) outer.send(new Tunnel.Ask(false, Optional.empty()));
+        if (outer.getConnection().isConnected() && outer.hasChannel(Tunnel.Ask.TYPE)) outer.send(new Tunnel.Ask(false, Optional.empty(), Tunnel.Pick.USUAL));
         if (mine.level != null) inside(() -> NeoForge.EVENT_BUS.post(new LevelEvent.Unload(mc.level)));
         closed = true;
         sounds.hush();

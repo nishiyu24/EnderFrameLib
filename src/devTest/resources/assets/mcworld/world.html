@@ -39,6 +39,21 @@
   #note { position: absolute; left: 0; right: 0; top: 45%; padding: 8px; text-align: center; font-size: 16px; display: none; }
   #note.on { display: block; }
   #help b { display: block; font-size: 18px; margin-bottom: 4px; }
+  /* 開くワールドを選ぶ板と、開く前の確認の板（中身は Chooser が入れる）。小さいモニターでは、一覧の中だけが巻ける */
+  .board { position: absolute; left: 0; right: 0; top: 3%; max-height: 94%; width: 96%; max-width: 600px; margin: 0 auto; padding: 10px 12px; background: #14181ff2; border: 1px solid #56606f; border-radius: 6px; display: none; flex-direction: column; }
+  .board.on { display: flex; }
+  .board h1 { margin: 0 0 8px; font-size: 15px; line-height: 20px; }
+  .board button { margin: 6px 8px 0 0; padding: 4px 14px; font-size: 13px; line-height: 18px; color: #fff; background: #3a4558; border: 1px solid #6b7890; border-radius: 4px; cursor: pointer; }
+  .board button:hover { background: #4e6590; border-color: #a9c4ff; }
+  #worlds { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  .world { margin: 0 0 6px; padding: 7px 10px; background: #262c36; border: 1px solid #262c36; border-radius: 4px; cursor: pointer; }
+  .world:hover { background: #303b50; border-color: #8fb4ff; }
+  .world b { display: block; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+  .world span { display: block; font-size: 12px; line-height: 17px; color: #aab4c3; }
+  .world p { margin: 2px 0 0; font-size: 12px; line-height: 17px; color: #e0c98a; overflow-wrap: anywhere; }
+  .world.shut { color: #8d96a3; background: #1c2027; border-color: #1c2027; cursor: default; }
+  .world.shut p { color: #d08a80; }
+  #ask p { margin: 0 0 4px; font-size: 14px; line-height: 21px; }
   .window #cross, .window #sight, .window #hud, .window #desk, .window #status, .window #note, .window #help { display: none; }
 </style>
 </head>
@@ -53,6 +68,8 @@
   <div class="hud sheet kept" id="desk"></div>
   <div class="hud" id="status"></div>
   <div class="hud" id="note"></div>
+  <div class="board" id="choose"><h1>開くワールドを選ぶ</h1><div id="worlds"></div></div>
+  <div class="board" id="ask"></div>
   <div class="menu" id="menu"><div>画面を消す</div></div>
   <div class="hud" id="help"><b>クリックして続ける</b>操作は Minecraft のキー設定のまま<br>跳ぶを 2 度押すと飛ぶ ・ F3 で量の表示 ・ Esc で閉じる</div>
 </div>

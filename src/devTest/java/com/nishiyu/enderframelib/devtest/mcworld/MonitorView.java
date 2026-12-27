@@ -64,7 +64,7 @@ final class MonitorView implements Playing, AutoCloseable {
     private long left;
     private int calm;
 
-    private MonitorView(Monitor monitor) {
+    private MonitorView(Monitor monitor, Tunnel.@Nullable Pick pick) {
         this.monitor = monitor;
         face = monitor.face();
         sheet = new McWorldScreen.Loose(face.width() * face.pageUnits(), face.height() * face.pageUnits(), Face.DENSITY);
@@ -76,17 +76,18 @@ final class MonitorView implements Playing, AutoCloseable {
                 double[] p = resting() ? null : over(at);
                 if (p != null) GLFW.glfwSetCursorPos(window().getWindow(), p[0] * window().getScreenWidth(), p[1] * window().getScreenHeight());
             }
-        }, () -> InnerClient.enter(face.master()));
+        }, to -> InnerClient.enter(face.master(), to), pick);
         play.full();
         monitor.page = sheet.session;
         monitor.interval = Monitor.LIVELY;
         mc.options.setCameraType(CameraType.FIRST_PERSON);
     }
 
-    /** {@code monitor} に映し始める（前に映していた物は閉じる）。 */
+    /** {@code monitor} に映し始める（前に映していた物は閉じる）。景色を残してあるモニターなら、選ばせずに、そのワールドの続きを開く。 */
     static MonitorView start(Monitor monitor) {
+        var pick = now != null && now.monitor == monitor && now.resting() ? now.play.picked() : null;
         if (now != null) now.close();
-        return now = new MonitorView(monitor);
+        return now = new MonitorView(monitor, pick);
     }
 
     /** 今映している物（無ければ null）。 */
