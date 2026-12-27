@@ -1,6 +1,8 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.gui.EnderScreenDelegate;
+import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -162,8 +164,8 @@ public class SessionInputPipelineTest {
             double dragY = start[1];
 
             gui.hoverAt(start);
-            guiDelegate.handleMouseClicked(null, null, start[0], start[1], UiEventFixture.MC_LEFT, null, null);
-            guiDelegate.handleMouseDragged(dragX, dragY, 50.0, 0.0, 1.0f, null);
+            guiDelegate.handleMouseClicked(start[0], start[1], UiEventFixture.MC_LEFT, null, null);
+            guiDelegate.handleMouseDragged(dragX, dragY, null);
             guiDelegate.handleMouseReleased(dragX, dragY, UiEventFixture.MC_LEFT);
 
             guiValue = gui.node("slider").getAttribute("value");
@@ -178,29 +180,10 @@ public class SessionInputPipelineTest {
     }
 
     @Test
-    @DisplayName("EnderScreenHost のデフォルトメソッドが正しく委譲される")
-    void enderScreenHostDefaultMethodsWork() {
+    @DisplayName("画面の公開の口（EnderScreen）が DOM に届く")
+    void screenMethodsReachTheDom() {
         String sessionId = "host-test";
-        ReactiveStateStore state = new ReactiveStateStore(sessionId);
-        EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, state);
-
-        com.nishiyu.enderframelib.client.gui.EnderScreenHost host = new com.nishiyu.enderframelib.client.gui.EnderScreenHost() {
-            @Override
-            public String getWebSessionId() {
-                return sessionId;
-            }
-
-            @Override
-            public EnderScreenDelegate getUiDelegate() {
-                return delegate;
-            }
-
-            @Override
-            public net.minecraft.client.gui.screens.Screen getWebScreen() {
-                return null;
-            }
-        };
-
+        AbstractEnderScreen host = new AbstractEnderScreen(Component.literal("t"), sessionId);
         try (UiEventFixture fixture = new UiEventFixture(sessionId)) {
             fixture.load("<div id=\"box\" class=\"initial\" style=\"color:red\">text</div>");
 
@@ -225,7 +208,7 @@ public class SessionInputPipelineTest {
             assertNotNull(host.getCanvas("c1"));
             assertNotNull(host.getScene("s1"));
         } finally {
-            delegate.onClose();
+            host.support().close();
         }
     }
 
@@ -280,7 +263,7 @@ public class SessionInputPipelineTest {
                 ClientScreenInteractionManager.handleClick(sessionId, point[0], point[1], button);
                 ClientScreenInteractionManager.handleRelease(sessionId, point[0], point[1], button);
             } else {
-                assertTrue(guiDelegate.handleMouseClicked(null, null, point[0], point[1], button, null, null),
+                assertTrue(guiDelegate.handleMouseClicked(point[0], point[1], button, null, null),
                         "#" + id + " の押下が GUI に届いていない");
                 guiDelegate.handleMouseReleased(point[0], point[1], button);
             }
@@ -294,7 +277,7 @@ public class SessionInputPipelineTest {
                 ClientScreenInteractionManager.handleClick(sessionId, point[0], point[1], button);
                 ClientScreenInteractionManager.handleRelease(sessionId, point[0], point[1], button);
             } else {
-                guiDelegate.handleMouseClicked(null, null, point[0], point[1], button, null, null);
+                guiDelegate.handleMouseClicked(point[0], point[1], button, null, null);
                 guiDelegate.handleMouseReleased(point[0], point[1], button);
             }
         }

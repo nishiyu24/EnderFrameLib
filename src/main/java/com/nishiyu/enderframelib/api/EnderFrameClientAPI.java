@@ -1,8 +1,12 @@
 package com.nishiyu.enderframelib.api;
 
+import io.github.bulixengine.extension.Extension;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * Public entry point for Client-Driven UI.
@@ -52,6 +56,41 @@ public interface EnderFrameClientAPI {
     /** Returns the session with this id, or {@code null} when there is none. */
     @Nullable
     ClientSession find(String sessionId);
+
+    /**
+     * Adds a variable that every page of this client can show with {@code {{@key}}}. It replaces a variable with the same
+     * key, also a built-in one.
+     *
+     * @param key   the name, with or without the leading {@code @}
+     * @param value reads the value now; called on the Minecraft thread about ten times a second while an open page uses a variable
+     */
+    void registerVariable(@NotNull String key, @NotNull Supplier<String> value);
+
+    /** Removes a variable added with {@link #registerVariable}. */
+    void unregisterVariable(@NotNull String key);
+
+    /**
+     * Adds an extension of the engine (custom elements, attributes with behavior, styles) to the pages of this client, those of other
+     * mods included. Call it from mod setup: pages that are already open do not get it.
+     *
+     * @param factory called on the Minecraft thread with the session id when a page is created; {@code null} leaves that page alone
+     */
+    void addPageExtension(@NotNull Function<String, @Nullable Extension> factory);
+
+    /** Removes what {@link #addPageExtension} added. Pages that are already open keep it. */
+    void removePageExtension(@NotNull Function<String, @Nullable Extension> factory);
+
+    /**
+     * Adds a source of client templates that are not files, such as pages built by code. It is asked with the id of the template
+     * ({@code "mymod:panel"}) when no resource pack or mod has a file for it, so a resource pack can still replace the page. The
+     * answer is kept until resources are reloaded.
+     *
+     * @param source returns the HTML, or {@code null} for a template it does not know; called on the Minecraft thread
+     */
+    void addTemplateSource(@NotNull Function<String, @Nullable String> source);
+
+    /** Removes what {@link #addTemplateSource} added, with the templates it answered. Pages that are already open stay. */
+    void removeTemplateSource(@NotNull Function<String, @Nullable String> source);
 
     @ApiStatus.Internal
     final class Holder {

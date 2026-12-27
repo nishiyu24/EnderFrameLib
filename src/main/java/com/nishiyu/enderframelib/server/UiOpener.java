@@ -12,16 +12,12 @@ import com.nishiyu.enderframelib.server.state.UiProviders;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.function.Supplier;
 
 /**
  * {@link Ui} の宣言から {@link UIState} を用意して見せる（EF8-2。API とコマンドの両方がここを使う）。ID を付けずに開いた HTML・データパックの
  * UI は、その人だけのもの（EF2-4。以前のコマンドは、同じ UI を開いた全員で 1 つを共有していた）。共有するときは ID を書く。
  */
-@ApiStatus.Internal
 public final class UiOpener {
 
     /** ID を付けずに出した HUD。 */

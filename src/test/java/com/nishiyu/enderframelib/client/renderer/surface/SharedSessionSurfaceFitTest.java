@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client.renderer.surface;
 
+import com.nishiyu.enderframelib.api.client.ItemSurfaceSpec;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -53,12 +54,12 @@ public class SharedSessionSurfaceFitTest {
     @DisplayName("手持ちアイテムの一人称は、仕様の最大幅を超えず視界の外へ広がらない")
     void firstPersonWidthIsClamped() {
         ItemSurfaceSpec spec = new ItemSurfaceSpec(320, 240, 0.8f, 0.6f, ItemSurfaceSpec.Anchor.CENTER, 0f);
-        assertEquals(0.6f, spec.physicalWidth(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND), 1e-6f);
-        assertEquals(0.6f, spec.physicalWidth(ItemDisplayContext.FIRST_PERSON_LEFT_HAND), 1e-6f);
-        assertEquals(0.8f, spec.physicalWidth(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND), 1e-6f);
-        float[] origin = spec.origin(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND);
-        float w = spec.physicalWidth(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND);
-        float h = spec.physicalHeight(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND);
+        assertEquals(0.6f, ItemSurfacePlacement.width(spec, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND), 1e-6f);
+        assertEquals(0.6f, ItemSurfacePlacement.width(spec, ItemDisplayContext.FIRST_PERSON_LEFT_HAND), 1e-6f);
+        assertEquals(0.8f, ItemSurfacePlacement.width(spec, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND), 1e-6f);
+        float[] origin = ItemSurfacePlacement.origin(spec, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, 240f / 320f);
+        float w = ItemSurfacePlacement.width(spec, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND);
+        float h = w * 240f / 320f;
         assertTrue(origin[0] >= 0f && origin[0] + w <= 1f, "アイテム空間の 0..1 に収まる(横)");
         assertTrue(origin[1] - h >= 0f && origin[1] <= 1f, "アイテム空間の 0..1 に収まる(縦)");
     }

@@ -4,10 +4,10 @@
  * <h2>Stability</h2>
  * Types in this package and its subpackages are the supported surface and carry
  * {@link org.jetbrains.annotations.ApiStatus.AvailableSince}. Everything else in
- * {@code com.nishiyu.enderframelib} is implementation: the classes that are most
- * likely to be reached for by mistake are marked
+ * {@code com.nishiyu.enderframelib} is implementation: its packages are marked
  * {@link org.jetbrains.annotations.ApiStatus.Internal} and may change or
- * disappear in any release.
+ * disappear in any release. The same holds for the few members and types in here
+ * that carry that mark; they connect the API to the implementation.
  *
  * <h2>Entry points</h2>
  * <ul>
@@ -24,11 +24,17 @@
  * </ul>
  *
  * <h2>Client side</h2>
- * {@code AbstractEnderScreen} and {@code AbstractEnderContainerScreen} (in
- * {@code com.nishiyu.enderframelib.client.gui}) are the intended base classes for
- * downstream screens and are treated as API for compatibility purposes even though
- * they live outside this package, because they must extend Minecraft's own
- * {@code Screen} hierarchy.
+ * {@code com.nishiyu.enderframelib.api.client} must not be loaded on a dedicated server.
+ * <ul>
+ *   <li>{@link com.nishiyu.enderframelib.api.EnderFrameClientAPI} — open pages without a server; add template
+ *       variables, templates and page extensions.</li>
+ *   <li>{@link com.nishiyu.enderframelib.api.client.AbstractEnderScreen} and
+ *       {@link com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen} — base classes for your own screens.</li>
+ *   <li>{@link com.nishiyu.enderframelib.api.client.Surfaces} — pages on blocks, items, maps and as holograms,
+ *       and from your own renderers.</li>
+ *   <li>{@link com.nishiyu.enderframelib.api.client.ConfigScreens} — the settings screen of a mod that uses
+ *       {@link com.nishiyu.enderframelib.api.config.EnderConfigManager}.</li>
+ * </ul>
  *
  * <h2>Comment language</h2>
  * Javadoc in this package is written in English so that it is usable from outside

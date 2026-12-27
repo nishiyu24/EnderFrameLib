@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.gui.EnderScreenDelegate;
 import com.nishiyu.enderframelib.client.gui.InvisibleInputScreen;
 import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
@@ -15,6 +16,7 @@ import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.SharedConstants;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -43,6 +45,7 @@ class SessionOpenersTest {
     Stream<DynamicTest> touchingAClosedSessionDoesNotReviveIt() {
         SessionContext opened = ClientWebManager.getOrCreateSession(ID);
         EnderScreenDelegate screen = new EnderScreenDelegate(ID, opened.stateStore());
+        AbstractEnderScreen page = new AbstractEnderScreen(Component.literal("t"), ID);
         InvisibleInputScreen typing = new InvisibleInputScreen(ID, null, () -> {});
         return Stream.of(
                 touch("サーバーとの同期の確かめ", () -> ClientScreenInteractionManager.ensureSynced(ID)),
@@ -51,26 +54,28 @@ class SessionOpenersTest {
                     assertEquals(-1, ClientScheduler.setInterval(ID, () -> {}, 10));
                     assertEquals(-1, ClientScheduler.requestAnimationFrame(ID, t -> {}));
                 }),
-                touch("canvas", () -> Canvas2DContext.getOrCreate(ID, "c").resize(10, 10).fillRect(0, 0, 5, 5, -1).clear()),
-                touch("3D の場面", () -> assertNotNull(WebSceneContext.getOrCreate(ID, "s"))),
+                touch("canvas", () -> page.getCanvas("c").resize(10, 10).fillRect(0, 0, 5, 5, -1).clear()),
+                touch("3D の場面", () -> assertNotNull(page.getScene("s"))),
                 touch("画面のポインター", () -> {
-                    screen.hoverAt(ID, 5, 5);
-                    assertFalse(screen.handleMouseClicked(null, null, 5, 5, 0, null, null));
-                    assertFalse(screen.handleMouseDragged(5, 5, 1, 1, 1f, null));
+                    page.support().hover(5, 5);
+                    assertFalse(screen.handleMouseClicked(5, 5, 0, null, null));
+                    assertFalse(screen.handleMouseDragged(5, 5, null));
                     screen.handleMouseReleased(5, 5, 0);
                     assertFalse(screen.handleMouseScrolled(5, 5, 0, 1));
                     screen.dropFiles(5, 5, List.of());
                 }),
                 touch("画面のキー", () -> {
-                    assertFalse(screen.handleKeyPressed(null, null, 65, 0, 0, false, null, null, null));
+                    assertFalse(screen.handleKeyPressed(65, 0, 0, null, null, null));
                     assertFalse(screen.handleCharTyped('a', 0, null));
                     assertFalse(screen.handleKeyReleased(65, 0));
                 }),
                 touch("画面の DOM の補助", () -> {
-                    screen.setElementText("a", "b");
-                    screen.setInputValue("a", "b");
-                    screen.addClass("a", "b");
-                    screen.unfocusWebInput();
+                    page.setElementText("a", "b");
+                    page.setInputValue("a", "b");
+                    page.addClass("a", "b");
+                    page.unfocusWebInput();
+                    assertNull(page.getInputValue("a"));
+                    assertNull(page.elementBounds("a"));
                 }),
                 touch("見えない入力の画面", () -> {
                     typing.charTyped('a', 0);

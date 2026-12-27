@@ -5,7 +5,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -22,7 +21,6 @@ import org.jetbrains.annotations.Nullable;
  * サーバーがクラッシュしていた。送信は「できる相手にだけ送る」操作であって、
  * 失敗が呼び出し元の処理を壊してよい操作ではない。</p>
  */
-@ApiStatus.Internal
 public final class ServerPacketSender {
 
     private ServerPacketSender() {}

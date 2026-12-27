@@ -1,0 +1,152 @@
+package com.nishiyu.enderframelib.api.client;
+
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Window;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+/**
+ * The page behind one screen, as the two base classes see it. The implementation is outside {@code api}, so nothing here
+ * is for other mods. Positions named {@code webX} and {@code webY} are CSS pixels on the page.
+ */
+@ApiStatus.Internal
+public interface ScreenSupport {
+
+    /** Whether a screen that is no longer shown will be shown again. */
+    enum Comeback {
+        /** It will (the menu of a container is still open). The page waits for it. */
+        EXPECTED,
+        /** Not known. The page waits while the player can still go back to it, and a little longer. */
+        UNKNOWN,
+        /** It will not. The page is closed at once. */
+        NEVER
+    }
+
+    String sessionId();
+
+    ScreenState state();
+
+    // ---- placement
+
+    /** Places the page on a screen of this size (GUI units). */
+    void fit(int screenWidth, int screenHeight);
+
+    void setMarginRatio(float ratio);
+
+    /** Whether the page fills the window without a margin, so that nothing behind it can be seen. */
+    boolean coversScreen();
+
+    int width();
+
+    int height();
+
+    float scale();
+
+    float offsetX();
+
+    float offsetY();
+
+    double toWebX(double mouseX);
+
+    double toWebY(double mouseY);
+
+    Rect2i toScreenRect(int webX, int webY, int webW, int webH);
+
+    Rect2i bounds();
+
+    // ---- the page
+
+    void setHtmlResource(@Nullable ResourceLocation location);
+
+    /** Reads the page, or shows the one that is already there unless {@code force} is set. */
+    void load(boolean force);
+
+    /** Changes only the size of a page that has been read. Returns false when there is none. */
+    boolean resize();
+
+    void onView(Consumer<Window> task);
+
+    @Nullable DOMRect elementBounds(String id);
+
+    @Nullable String inputValue(String id);
+
+    void readInputValue(String id, Consumer<@Nullable String> receiver);
+
+    Canvas2DContext canvas(String id);
+
+    BlockScene scene(String id);
+
+    void onAction(String action, Runnable handler);
+
+    void onActionPrefix(String prefix, Consumer<String> handler);
+
+    void sendServerAction(String action, @Nullable Object value);
+
+    // ---- one frame
+
+    /** Writes the values to the page before it is drawn, and asks the server for a page that has not arrived. */
+    void beforeFrame();
+
+    void hover(double webX, double webY);
+
+    void draw(GuiGraphics graphics, Font font, double webX, double webY);
+
+    // ---- input: each returns whether the page used it
+
+    boolean mousePressed(double webX, double webY, int button);
+
+    boolean mouseDragged(double webX, double webY);
+
+    void mouseReleased(double webX, double webY, int button);
+
+    boolean mouseScrolled(double webX, double webY, double scrollX, double scrollY);
+
+    boolean keyPressed(int keyCode, int scanCode, int modifiers);
+
+    boolean keyReleased(int keyCode, int modifiers);
+
+    boolean charTyped(char codePoint, int modifiers);
+
+    /** Files dropped from the operating system at the mouse. */
+    void dropFiles(List<Path> paths);
+
+    /** The next release of the mouse is not a click: the screen used the press for a drag of its own. */
+    void suppressNextClick();
+
+    /** The mouse on the page, before it is rounded to GUI units. */
+    double[] mouse();
+
+    // ---- life
+
+    void removed(Supplier<Comeback> comeback);
+
+    void close();
+
+    // ---- containers
+
+    /** Moves the slots of the menu to the {@code data-slot} elements. */
+    void placeSlots(AbstractContainerMenu menu);
+
+    void moveSlot(Slot slot, int webX, int webY);
+
+    List<Rect2i> exclusionZones();
+
+    List<GhostDropTarget> ghostTargets(BiConsumer<String, Object> onDrop);
+
+    @Nullable Object ingredientAt(double webX, double webY);
+
+    /** Writes a dropped ingredient to the page and tells the server. */
+    void ghostDropped(String elementId, boolean fluid, String resourceId);
+}

@@ -4,7 +4,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -12,7 +11,6 @@ import org.jetbrains.annotations.NotNull;
  *
  * @param sync 最後に受け取った {@link OpenUiS2CPacket#sync}（開き直した頁と行き違ったら、サーバーが見分ける）
  */
-@ApiStatus.Internal
 public record StopViewingC2SPacket(String instanceId, int sync) implements CustomPacketPayload {
 
     public static final Type<StopViewingC2SPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("enderframelib", "stop_viewing"));

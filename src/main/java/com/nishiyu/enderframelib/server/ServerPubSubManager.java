@@ -8,7 +8,6 @@ import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.RegistrationScope;
 import com.nishiyu.enderframelib.network.PubSubUpdateS2CPacket;
 import net.minecraft.server.level.ServerPlayer;
-import org.jetbrains.annotations.ApiStatus;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -33,7 +32,6 @@ import org.jetbrains.annotations.Nullable;
  * アクセス制御を通す（I-4）。{@code player:<uuid>} で始まるチャンネルは
  * その本人だけが購読できる名前空間として予約している。</p>
  */
-@ApiStatus.Internal
 public class ServerPubSubManager {
 
     /** チャンネル名の文字種。 */

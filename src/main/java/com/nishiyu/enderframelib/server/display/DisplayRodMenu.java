@@ -19,7 +19,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -42,7 +41,6 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>空中・自分: 自分の画面として開く／自分の HUD に出す・消す（{@link SelfDisplay}）。</li>
  * </ul>
  */
-@ApiStatus.Internal
 public final class DisplayRodMenu implements UiProvider {
 
     static final String SESSION_PREFIX = "efrod_";

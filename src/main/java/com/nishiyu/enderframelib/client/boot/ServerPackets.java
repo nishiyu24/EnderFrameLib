@@ -1,21 +1,21 @@
 package com.nishiyu.enderframelib.client.boot;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
+import com.nishiyu.enderframelib.api.client.EnderScreen;
+import com.nishiyu.enderframelib.api.client.Hologram;
 import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.ClientPubSubManager;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.client.Hologram;
 import com.nishiyu.enderframelib.client.ReactiveStateStore;
 import com.nishiyu.enderframelib.client.ServerState;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionKind;
 import com.nishiyu.enderframelib.client.SessionUser;
-import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
-import com.nishiyu.enderframelib.client.gui.EnderScreenHost;
 import com.nishiyu.enderframelib.client.gui.desktop.LinuxDesktopScreen;
+import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 import com.nishiyu.enderframelib.client.renderer.HudList;
-import com.nishiyu.enderframelib.client.renderer.Surfaces;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.client.template.ClientTemplate;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
@@ -29,13 +29,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.ApiStatus;
 
 import java.util.List;
 import java.util.Map;
 
 /** サーバーから届いたパケットを、セッション・画面・HUD・面へ渡す（Minecraft のスレッド。EF8-3）。 */
-@ApiStatus.Internal
 public final class ServerPackets implements ClientReceiver {
 
     /** 頁と値を当て、頼まれた所に出す。文書を触るのはセッションの論理のスレッド（M3f-9b）。 */
@@ -64,12 +62,12 @@ public final class ServerPackets implements ClientReceiver {
     private static void openScreen(String id, int width, int height) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || shows(mc, id)) return;
-        mc.setScreen(new AbstractEnderScreen(Component.literal("EnderFrame UI"), id, width, height) {});
+        mc.setScreen(new AbstractEnderScreen(Component.literal("EnderFrame UI"), id, width, height));
     }
 
     /** 前面の画面が {@code id} の UI か。 */
     private static boolean shows(Minecraft mc, String id) {
-        return mc.screen instanceof EnderScreenHost host && id.equals(host.getWebSessionId());
+        return mc.screen instanceof EnderScreen shown && id.equals(shown.getWebSessionId());
     }
 
     @Override
@@ -98,14 +96,14 @@ public final class ServerPackets implements ClientReceiver {
 
     @Override
     public void showHologram(HologramS2CPacket h) {
-        Surfaces.hologram(h.id(), new Hologram(h.instanceId(), new Vec3(h.x(), h.y(), h.z()), h.widthBlocks(), h.heightBlocks(),
+        HologramRenderer.show(h.id(), new Hologram(h.instanceId(), new Vec3(h.x(), h.y(), h.z()), h.widthBlocks(), h.heightBlocks(),
                 h.yaw(), h.billboard(), h.maxDistance(), h.interactive()));
     }
 
     @Override
     public void removeHologram(String id) {
-        if (id.isEmpty()) Surfaces.clearHolograms();
-        else Surfaces.removeHologram(id);
+        if (id.isEmpty()) HologramRenderer.clear();
+        else HologramRenderer.hide(id);
     }
 
     @Override

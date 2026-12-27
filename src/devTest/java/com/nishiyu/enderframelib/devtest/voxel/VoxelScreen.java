@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.devtest.voxel;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
-import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import io.github.bulixengine.extension.scene3d.Scene3D;
 import io.github.bulixengine.host.HostInput;
 import java.util.concurrent.Executor;
@@ -85,10 +85,10 @@ public final class VoxelScreen extends AbstractEnderScreen {
 
     /** 捕捉の間は、GUI の升に丸める前のマウスの位置を使う（視点の回転が段にならない）。 */
     @Override
-    protected double toWebX(double mouseX) { return captured ? uiSupport.mouseInWeb()[0] : super.toWebX(mouseX); }
+    protected double toWebX(double mouseX) { return captured ? support().mouse()[0] : super.toWebX(mouseX); }
 
     @Override
-    protected double toWebY(double mouseY) { return captured ? uiSupport.mouseInWeb()[1] : super.toWebY(mouseY); }
+    protected double toWebY(double mouseY) { return captured ? support().mouse()[1] : super.toWebY(mouseY); }
 
     /** 捕捉の間の Esc は捕捉を解く（頁がメニューを開く）。捕捉していなければ画面を閉じる。 */
     @Override
@@ -108,9 +108,9 @@ public final class VoxelScreen extends AbstractEnderScreen {
     }
 
     /** 頁の大きさ（CSS px）。 */
-    int pageWidth() { return virtualWidth; }
+    int pageWidth() { return getVirtualWidth(); }
 
-    int pageHeight() { return virtualHeight; }
+    int pageHeight() { return getVirtualHeight(); }
 
     /** 台本の入力を渡す（Minecraft のスレッド）。 */
     void input(HostInput e) {

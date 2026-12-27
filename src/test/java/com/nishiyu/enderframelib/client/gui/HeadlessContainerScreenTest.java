@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.client.gui;
 
+import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
+import com.nishiyu.enderframelib.api.client.ScreenTesting;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.FromServer;
@@ -138,18 +140,18 @@ public class HeadlessContainerScreenTest {
                 menu, inventory, Component.literal("Test"), TEMPLATE_ID, INSTANCE_ID) {
             @Override
             protected void registerWebActions() {
-                this.state.bind("status", status::get);
-                this.state.watch("progress", watched::set);
+                state().bind("status", status::get);
+                state().watch("progress", watched::set);
             }
         };
-        screen.reloadWebUI(true);
+        screen.reloadWebUI();
         var session = ClientWebManager.getSession(INSTANCE_ID);
         com.nishiyu.enderframelib.client.SessionTesting.step(session, 1000);
         status.set("RUNNING");
-        screen.state.syncToDom();
+        ScreenTesting.syncToDom(screen);
         com.nishiyu.enderframelib.client.SessionTesting.step(session);
         assertEquals("RUNNING", com.nishiyu.enderframelib.client.SessionTesting.read(session, () -> session.element("machine-status").getTextContent()));
-        screen.state.set("progress", 5);
+        screen.state().set("progress", 5);
         assertEquals("5", watched.get());
 
         try {
@@ -158,8 +160,8 @@ public class HeadlessContainerScreenTest {
             // Minecraft の無い試験: 上位クラスの後始末
         }
         status.set("STOPPED");
-        screen.state.syncToDom();
-        assertEquals("RUNNING", screen.state.get("status"));
+        ScreenTesting.syncToDom(screen);
+        assertEquals("RUNNING", screen.state().get("status"));
     }
 
     @AfterEach
@@ -223,7 +225,7 @@ public class HeadlessContainerScreenTest {
     }
 
     @Test
-    @DisplayName("Vanilla スロット位置が DOM の要素位置に自動同期されること (syncVanillaSlotsToDom)")
+    @DisplayName("Vanilla スロット位置が DOM の要素位置に自動同期されること ")
     void testVanillaSlotSynchronization() {
         TestMachineContainerScreen screen = new TestMachineContainerScreen(
                 menu, inventory, Component.literal("Test Machine"), TEMPLATE_ID, INSTANCE_ID);
@@ -234,7 +236,7 @@ public class HeadlessContainerScreenTest {
         assertEquals(0, outputSlot.x);
         assertEquals(0, outputSlot.y);
 
-        // UI をロード（内部で syncVanillaSlotsToDom() が実行される）
+        // UI をロード（枠も置く）
         screen.reloadWebUI();
 
         // 期待スロット位置:
@@ -250,6 +252,41 @@ public class HeadlessContainerScreenTest {
         assertEquals(101, outputSlot.y, "Slot 1 の Y 座標が DOM 要素の位置に同期していること");
     }
 
+    /** EF8-4: 枠の置き方と、枠が押下を取るかは、画面を継ぐ MOD が変えられる。 */
+    @Test
+    @DisplayName("画面を継ぐ MOD は、枠を自分で置き、枠の上の押下を頁へ渡せる")
+    void aScreenCanPlaceItsSlotsAndLetThePageHaveThePress() {
+        ClientTemplateManager.registerTemplate(TEMPLATE_ID, """
+                <body style="margin:0"><div data-slot="0" onclick="server:under" style="width:40px;height:40px"></div></body>""");
+        TestMachineContainerScreen screen = new TestMachineContainerScreen(menu, inventory, Component.literal("Test"), TEMPLATE_ID, INSTANCE_ID) {
+            @Override
+            protected void placeSlots() {
+                super.placeSlots();
+                moveSlot(outputSlot, 300, 40);
+            }
+
+            @Override
+            protected Slot slotAt(double mouseX, double mouseY) {
+                return null;
+            }
+        };
+        screen.width = 800;
+        screen.height = 600;
+        screen.reloadWebUI();
+        assertEquals(12, inputSlot.x, "頁が決める枠は、そのまま");
+        assertEquals(300, outputSlot.x);
+        assertEquals(40, outputSlot.y);
+
+        SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
+        SessionTesting.step(session);
+        var at = screen.toScreenRect(20, 20, 0, 0);
+        assertTrue(screen.mouseClicked(at.getX(), at.getY(), 0), "枠の上でも、頁が押下を受ける");
+        screen.support().mouseReleased(20, 20, 0);
+        SessionTesting.step(session);
+        assertInstanceOf(UiActionC2SPacket.class, lastSent.get());
+        assertEquals("under", ((UiActionC2SPacket) lastSent.get()).action());
+    }
+
     @Test
     @DisplayName("screen.state とパケット受信による UIState バインディングが DOM へ自動反映されること")
     void testStateBindingSynchronization() {
@@ -260,10 +297,10 @@ public class HeadlessContainerScreenTest {
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         assertNotNull(session);
 
-        // 1. screen.state.set による更新
-        screen.state.set("status", "Heating");
-        screen.state.set("progress", "25%");
-        screen.state.syncToDom();
+        // 1. screen.state().set による更新
+        screen.state().set("status", "Heating");
+        screen.state().set("progress", "25%");
+        ScreenTesting.syncToDom(screen);
 
         Element statusNode = session.dom().getElementById("machine-status");
         Element progressNode = session.dom().getElementById("progress-text");
@@ -280,7 +317,7 @@ public class HeadlessContainerScreenTest {
 
         assertEquals("Crushing", statusNode.getTextContent());
         assertEquals("80%", progressNode.getTextContent());
-        assertEquals("Crushing", screen.state.get("status"), "screen.state にも値が同期されていること");
+        assertEquals("Crushing", screen.state().get("status"), "screen.state にも値が同期されていること");
     }
 
     @Test

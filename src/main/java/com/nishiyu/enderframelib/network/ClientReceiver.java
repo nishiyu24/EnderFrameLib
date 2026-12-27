@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.network;
 
 import net.minecraft.nbt.CompoundTag;
-import org.jetbrains.annotations.ApiStatus;
 
 import java.util.List;
 import java.util.Map;
@@ -10,7 +9,6 @@ import java.util.Map;
  * クライアントへ届くパケットの受け手（EF8-3）。通信の定義はクライアントの実装を知らないので、クライアントの初期化が
  * {@link EnderFrameNetwork#receiveOnClient} で渡す。呼ぶのは Minecraft のスレッド。
  */
-@ApiStatus.Internal
 public interface ClientReceiver {
 
     /** 頁と値の全体が届いた。 */

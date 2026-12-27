@@ -14,25 +14,43 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.sleep;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.api.client.ConfigScreens;
+import com.nishiyu.enderframelib.api.client.EnderScreen;
+import com.nishiyu.enderframelib.api.client.ItemSurfaceSpec;
+import com.nishiyu.enderframelib.api.client.Surfaces;
+import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.client.ClientFrameClock;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.HiddenScreens;
 import com.nishiyu.enderframelib.client.SessionUse;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
+import com.nishiyu.enderframelib.content.EnderFrameContent;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
+import io.github.bulixengine.extension.ElementBehavior;
+import io.github.bulixengine.extension.Extension;
+import io.github.bulixengine.web.Element;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.glfw.GLFW;
 
-/** 頁の寿命の実機の確認（{@code -Dcompat.check=pages}）: HUD の重なりと持ち主・閉じるときの固まり・見終わった頁の片付けと復帰・起動し直し。 */
+/** 頁の寿命の実機の確認（{@code -Dcompat.check=pages}）: HUD の重なりと持ち主・閉じるときの固まり・手に持った品物の面・設定画面・自分の描き手から描く頁・見終わった頁の片付けと復帰・起動し直し。 */
 final class PagesCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final int[] RED = {192, 0, 0}, GREEN = {0, 192, 0}, BLUE = {0, 0, 192};
@@ -45,6 +63,9 @@ final class PagesCheck {
         templates();
         update();
         busy();
+        item();
+        settings();
+        drawn();
         world();
     }
 
@@ -183,6 +204,117 @@ final class PagesCheck {
         sleep(3500);
         long ms = CompatCheck.longestGap.get() / 1_000_000;
         say(MC.screen == null && !open("pages:busy") && ms < 500, "3 秒かかる仕事が動いている頁を閉じても、ゲームが止まらない（最も長いフレーム %d ms）", ms);
+    }
+
+    // ------------------------------------------------------------------ 品物の面と設定画面（EF8-4。公開の口だけから出す）
+
+    /** 手に持った品物の面の色の画素の数。 */
+    private static int held() {
+        frames(30);
+        sleep(500);
+        return on(() -> {
+            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+                int n = 0;
+                for (int y = 0; y < img.getHeight(); y += 2) for (int x = 0; x < img.getWidth(); x += 2) {
+                    int abgr = img.getPixelRGBA(x, y), red = abgr & 255, green = abgr >> 8 & 255, blue = abgr >> 16 & 255;
+                    if (red > 90 && blue > 90 && green < 40 && Math.abs(red - blue) < 12) n++;
+                }
+                return n;
+            }
+        });
+    }
+
+    private static void item() {
+        doing(() -> ClientTemplateManager.registerTemplate("pages:held", "<body style='margin:0;background:rgb(192,0,192)'></body>"));
+        server(p -> EnderFrameAPI.get().showSurface(p, Ui.template("pages:held").instance("pages:held"), 512, 384));
+        command("item replace entity @a weapon.mainhand with enderframelib:blank_item");
+        until(() -> open("pages:held"), 5000);
+        int before = held();
+        Function<ItemStack, String> finder = stack -> stack.is(EnderFrameContent.BLANK_ITEM) ? "pages:held" : null;
+        Predicate<ItemStack> never = stack -> false;
+        doing(() -> Surfaces.addItemSessionFinder(finder));
+        int found = held();
+        shot("held");
+        doing(() -> Surfaces.addItemCondition(never));
+        int refused = held();
+        doing(() -> Surfaces.removeItemCondition(never));
+        int again = held();
+        doing(() -> Surfaces.removeItemSessionFinder(finder));
+        int after = held();
+        say(before == 0 && found > 500 && refused == 0 && again > 500 && after == 0,
+                "手に持った品物に、探し方を足すと映り、条件が偽の間と外した後は映らない（%d・%d・%d・%d・%d 画素）", before, found, refused, again, after);
+        server(p -> EnderFrameAPI.get().hideSurface(p, Ui.template("pages:held").instance("pages:held")));
+        command("item replace entity @a weapon.mainhand with minecraft:air");
+    }
+
+    private static void settings() {
+        EnderConfigManager.RegisteredConfig config = EnderConfigManager.getConfig("enderframelib");
+        String row = EnderConfigManager.rowElementId(config.fields.getFirst());
+        doing(() -> MC.setScreen(ConfigScreens.create(null, "enderframelib")));
+        String id = on(() -> ((EnderScreen) MC.screen).getWebSessionId());
+        boolean shown = until(() -> on(() -> ((EnderScreen) MC.screen).elementBounds(row) != null), 5000);
+        frames(30);
+        shot("settings");
+        doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+        say(shown && until(() -> MC.screen == null && !open(id), 3000), "設定画面が開き、Esc で閉じるとセッションが残らない");
+    }
+
+    /** ほかの MOD の描き手から描く頁と品物の面。頁の HTML は Java から渡し（青）、色は頁の拡張が替える（緑）。 */
+    private static void drawn() {
+        Function<String, String> source = id -> id.equals("pages:made") ? "<body style='margin:0;background:rgb(0,0,192)' data-pages-green></body>" : null;
+        Function<String, Extension> green = id -> id.equals("pages:made") ? ctx -> ctx.behaviors().register("data-pages-green", Green::new) : null;
+        Function<ItemStack, String> finder = stack -> stack.is(EnderFrameContent.BLANK_ITEM) ? "pages:made" : null;
+        ItemStack item = new ItemStack(EnderFrameContent.BLANK_ITEM);
+        ItemSurfaceSpec whole = ItemSurfaceSpec.centered(64, 64, 1f);
+        boolean[] drew = new boolean[2];
+        Consumer<RenderLevelStageEvent> painter = e -> {
+            if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) return;
+            PoseStack pose = e.getPoseStack();
+            var eye = e.getCamera().getPosition();
+            var buffer = MC.renderBuffers().bufferSource();
+            pose.pushPose();
+            pose.translate(-eye.x, -eye.y, -eye.z);
+            pose.translate(2.0, -58.0, 8.0); // 北（カメラの方）を向けるので、頁の右は西
+            pose.mulPose(Axis.YP.rotationDegrees(180));
+            drew[0] = Surfaces.drawPage("pages:made", 1f, pose, buffer, LightTexture.FULL_BRIGHT);
+            pose.translate(2.0, -1.0, 0.0); // 品物の空間は左下が原点
+            drew[1] = Surfaces.drawItem(item, ItemDisplayContext.FIXED, pose, buffer, LightTexture.FULL_BRIGHT, whole);
+            pose.popPose();
+            buffer.endBatch();
+        };
+        doing(() -> {
+            EnderFrameClientAPI.get().addTemplateSource(source);
+            EnderFrameClientAPI.get().addPageExtension(green);
+            Surfaces.addItemSessionFinder(finder);
+        });
+        server(p -> EnderFrameAPI.get().showSurface(p, Ui.template("pages:made").instance("pages:made"), 64, 64));
+        until(() -> open("pages:made"), 5000);
+        doing(() -> NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, painter));
+        until(() -> drew[0] && drew[1], 5000);
+        doing(() -> MC.options.hideGui = true);
+        frames(60);
+        doing(() -> {
+            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+                int[] page = pixel(img, 1.5, -58.5, 8), held = pixel(img, -0.5, -58.5, 7.5), beside = pixel(img, 0.5, -58.5, 8);
+                say(drew[0] && near(page, GREEN, 6), "自分の描き手から描いた頁が映る（Java のテンプレートと頁の拡張。%d,%d,%d）", page[0], page[1], page[2]);
+                say(drew[1] && near(held, GREEN, 6), "自分の描き手から描いた品物の面が映る（%d,%d,%d）", held[0], held[1], held[2]);
+                say(!near(beside, GREEN, 24), "面の外には何も描かない（%d,%d,%d）", beside[0], beside[1], beside[2]);
+            }
+        });
+        shot("drawn");
+        doing(() -> {
+            MC.options.hideGui = false;
+            NeoForge.EVENT_BUS.unregister(painter);
+            Surfaces.removeItemSessionFinder(finder);
+            EnderFrameClientAPI.get().removePageExtension(green);
+            EnderFrameClientAPI.get().removeTemplateSource(source);
+        });
+        server(p -> EnderFrameAPI.get().hideSurface(p, Ui.template("pages:made").instance("pages:made")));
+        say(on(() -> ClientTemplateManager.getTemplate("pages:made")) == null, "外した取得元のテンプレートは残らない");
+    }
+
+    private record Green(Element element) implements ElementBehavior {
+        @Override public void connected() { element.setAttribute("style", "margin:0;background:rgb(0,192,0)"); }
     }
 
     // ------------------------------------------------------------------ 世界の画面（EF2-3・EF2-8）

@@ -43,8 +43,7 @@ class ScreenSpaceSurfaceTest {
     @Test
     void screenSpaceHostsDoNotRoundThePageToBlocks() throws IOException {
         List<String> bad = new ArrayList<>();
-        for (String file : List.of("src/main/java/com/nishiyu/enderframelib/client/gui/AbstractEnderScreen.java",
-                "src/main/java/com/nishiyu/enderframelib/client/gui/AbstractEnderContainerScreen.java",
+        for (String file : List.of("src/main/java/com/nishiyu/enderframelib/client/gui/ScreenPage.java",
                 "src/main/java/com/nishiyu/enderframelib/client/renderer/WebHudRenderer.java")) {
             String src = Files.readString(Path.of(file));
             if (!src.contains("SurfaceRenderer.drawView(")) bad.add(file + ": drawView を使わない");

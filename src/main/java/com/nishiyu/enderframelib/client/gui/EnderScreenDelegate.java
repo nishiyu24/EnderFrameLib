@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.client.gui;
 import com.nishiyu.enderframelib.dom.DocumentDragDrop;
 import com.nishiyu.enderframelib.dom.DropSink;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.nishiyu.enderframelib.api.client.ScreenSupport;
 import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
@@ -14,13 +14,7 @@ import com.nishiyu.enderframelib.client.SessionInput;
 import com.nishiyu.enderframelib.client.SessionKind;
 import com.nishiyu.enderframelib.client.SessionUser;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.HTMLInputElement;
-import io.github.bulixengine.web.HTMLSelectElement;
-import io.github.bulixengine.web.HTMLTextAreaElement;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.Rect2i;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -41,7 +35,6 @@ import java.util.function.Supplier;
 public class EnderScreenDelegate {
     private final String sessionId;
     private final ReactiveStateStore state;
-    private final WebViewport viewport;
     private final WebActionRouter router;
     private final DropSink dropped;
     private final ClientScreenInteractionManager.IClientEventCallback eventCallback;
@@ -52,8 +45,6 @@ public class EnderScreenDelegate {
     private BiConsumer<String, String> inputChanged, inputSubmitted;
     /** 次の解放でクリックを合成しない（画面が押下をドラッグとして扱った）。 */
     private boolean suppressNextClick;
-    /** DevTools のインスペクタが最後に調べた結果（まだ無ければ null）。 */
-    private volatile WebDevTools.Inspection inspection;
 
     /** 落とした結果を受けない画面の受け皿。 */
     public EnderScreenDelegate(String sessionId, ReactiveStateStore state) {
@@ -66,7 +57,6 @@ public class EnderScreenDelegate {
     public EnderScreenDelegate(String sessionId, ReactiveStateStore state, DropSink onDrop) {
         this.sessionId = sessionId;
         this.state = state;
-        this.viewport = new WebViewport();
         this.router = new WebActionRouter(sessionId);
         this.dropped = ScreenThreads.toGame(onDrop);
         this.eventCallback = (sid, elementId, eventName, actionName, value) -> {
@@ -75,10 +65,6 @@ public class EnderScreenDelegate {
         };
         ClientWebManager.getOrCreateSession(sessionId).input().setLocalEventCallback(this.eventCallback);
     }
-
-    String sessionId() { return sessionId; }
-
-    ReactiveStateStore state() { return state; }
 
     /** 画面のセッション。閉じていれば null（開くのは {@link #bindScreen} だけ。触っただけで空のセッションを作らない。EF8-1）。 */
     private @Nullable SessionContext session() {
@@ -109,14 +95,10 @@ public class EnderScreenDelegate {
         session.input().setGui(new SessionInput.Gui(actions, withState, inputSubmitted, dropped));
     }
 
-    public WebViewport viewport() { return viewport; }
-    public WebActionRouter router() { return router; }
-
-    /** ポインターの移動（描く前の論理の側のホバー）。ホバーはエンジンが持ち、ここは何も返さない（互換のため空）。 */
-    public String hoverAt(String sessionId, double webX, double webY) {
+    /** ポインターの移動（描く前の論理の側のホバー。ホバー中の要素はエンジンが持つ）。 */
+    void hoverAt(double webX, double webY) {
         SessionContext s = session();
         if (s != null) s.input().move(webX, webY);
-        return "";
     }
 
     /** OS から画面へ落としたファイル（{@code Screen#onFilesDrop}。位置は Web の座標）。 */
@@ -125,159 +107,33 @@ public class EnderScreenDelegate {
         if (s != null) s.input().dropFiles(webX, webY, paths);
     }
 
-    /** 今のマウスの位置（GUI の座標）を Web の座標にする（{@code onFilesDrop} は位置を持たない）。 */
-    public double[] mouseInWeb() {
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        var w = mc.getWindow();
-        double gx = mc.mouseHandler.xpos() * w.getGuiScaledWidth() / Math.max(1, w.getScreenWidth());
-        double gy = mc.mouseHandler.ypos() * w.getGuiScaledHeight() / Math.max(1, w.getScreenHeight());
-        return new double[] {toWebX(gx), toWebY(gy)};
-    }
+    WebActionRouter router() { return router; }
 
-    public int getVirtualWidth() { return viewport.virtualWidth(); }
-    public int getVirtualHeight() { return viewport.virtualHeight(); }
-    public float getGuiScaleFactor() { return viewport.guiScaleFactor(); }
-    public float getOffsetX() { return viewport.offsetX(); }
-    public float getOffsetY() { return viewport.offsetY(); }
-    public double toWebX(double mouseX) { return viewport.toWebX(mouseX); }
-    public double toWebY(double mouseY) { return viewport.toWebY(mouseY); }
-    public Rect2i toScreenRect(int webX, int webY, int webW, int webH) { return viewport.toScreenRect(webX, webY, webW, webH); }
-    public Rect2i getViewportBounds() { return viewport.getViewportBounds(); }
-    public void clearHandlers() { router.clear(); }
+    void clearHandlers() { router.clear(); }
+
     public void onAction(String actionName, Runnable handler) { router.onAction(actionName, handler); }
-    public void onActionPrefix(String prefix, Consumer<String> payloadHandler) { router.onActionPrefix(prefix, payloadHandler); }
-    public void sendServerAction(String actionName, Object value) { router.sendServerAction(actionName, value); }
-    public boolean dispatchRoutedAction(String action) { return router.dispatch(action); }
 
-    public void renderDevToolsInspector(GuiGraphics guiGraphics, Font font, int webX, int webY, int virtualWidth, int virtualHeight) {
-        WebDevTools.renderInspector(guiGraphics, font, webX, webY, virtualWidth, virtualHeight, inspectAt(webX, webY));
-    }
-
-    /** 点の下の要素を調べる（すぐ答えられなければ前に調べた結果を描く）。 */
-    private WebDevTools.Inspection inspectAt(int webX, int webY) {
-        SessionContext s = session();
-        if (s == null) return null;
-        return s.answer(() -> inspection = WebDevTools.inspect(s, webX, webY), () -> inspection);
-    }
-
-    public void updateViewport(int screenW, int screenH, int currentVirtualW, int currentVirtualH, boolean fullscreenResponsive, float marginRatio) {
-        viewport.update(screenW, screenH, currentVirtualW, currentVirtualH, fullscreenResponsive, marginRatio, session());
-    }
-
-    // ------------------------------------------------------------------
-    // DOM の操作（論理の側。公開の DOM）
-    // ------------------------------------------------------------------
-
-    /** 欄 {@code id} の値を {@code value} にする（input・textarea・select。ほかは {@code value} 属性）。 */
-    public void syncInputValueToDomNodes(String id, String value) {
-        String clean = value != null ? value : "";
-        onLogic(s -> setValue(s.element(id), clean));
-    }
-
-    private static void setValue(Element el, String value) {
-        if (el instanceof HTMLInputElement in) in.setValue(value);
-        else if (el instanceof HTMLTextAreaElement ta) ta.setValue(value);
-        else if (el instanceof HTMLSelectElement sel) sel.setValue(value);
-        else if (el != null) el.setAttribute("value", value);
-    }
-
-    /** 欄 {@code id} に値 {@code currentText} を入れてフォーカスする（キャレットは末尾。エンジンが編集する）。 */
-    public void focusWebInput(Screen screen, String id, String currentText) {
-        String clean = currentText != null ? currentText : "";
-        onLogic(s -> {
-            Element el = s.element(id);
-            if (el == null) return;
-            setValue(el, clean);
-            el.focus();
-        });
-    }
+    void onActionPrefix(String prefix, Consumer<String> payloadHandler) { router.onActionPrefix(prefix, payloadHandler); }
 
     /** 編集中の欄からフォーカスを外す（値は打つたびに入っている。{@code change} はエンジンが送る）。 */
-    public void unfocusWebInput() {
+    private void unfocus() {
         onLogic(s -> {
             Element active = s.dom().getActiveElement();
             if (active != null) active.blur();
         });
     }
 
-    public void setFocusedDomElement(String id) {
-        setFocusedDomElement(id, false);
-    }
-
-    /** 要素 {@code id} へフォーカスする（空なら外す）。 */
-    public void setFocusedDomElement(String id, boolean focusVisible) {
-        if (id == null || id.isEmpty()) {
-            unfocusWebInput();
-            return;
-        }
-        onLogic(s -> {
-            Element el = s.element(id);
-            if (el != null) el.focus();
-        });
-    }
-
-    public void setElementText(String id, String text) {
-        onLogic(s -> {
-            Element el = s.element(id);
-            if (el != null) el.setTextContent(text);
-        });
-    }
-
-    public void setInputValue(String id, String value) {
-        syncInputValueToDomNodes(id, value);
-    }
-
-    public void setTextareaValue(String id, String value) {
-        syncInputValueToDomNodes(id, value != null ? value.replace("\r\n", "\n") : "");
-    }
-
-    /** {@link #getInputValue} と同じ。 */
-    public @Nullable String getTextareaValue(String id) {
-        return getInputValue(id);
-    }
-
-    /** 欄の今の値（{@link EnderScreenHost#getInputValue}）。閉じたセッションは作り直さない。 */
+    /** 欄の今の値（{@code EnderScreen#getInputValue}）。閉じたセッションは作り直さない。 */
     public @Nullable String getInputValue(String id) {
         SessionContext s = ClientWebManager.getSession(sessionId);
         return s != null ? s.fieldValue(id) : null;
     }
 
-    /** 欄の確かな値を読んで渡す（{@link EnderScreenHost#readInputValue}）。 */
+    /** 欄の確かな値を読んで渡す（{@code EnderScreen#readInputValue}）。 */
     public void readInputValue(String id, Consumer<@Nullable String> receiver) {
         SessionContext s = ClientWebManager.getSession(sessionId);
         if (s != null) s.readFieldValue(id, receiver);
         else ClientLogicThreads.toGame(() -> receiver.accept(null));
-    }
-
-    public void addClass(String id, String cls) {
-        onLogic(s -> {
-            Element el = s.element(id);
-            if (el != null) el.getClassList().add(cls);
-        });
-    }
-
-    public void removeClass(String id, String cls) {
-        onLogic(s -> {
-            Element el = s.element(id);
-            if (el != null) el.getClassList().remove(cls);
-        });
-    }
-
-    public void toggleClass(String id, String cls, boolean enable) {
-        if (enable) addClass(id, cls);
-        else removeClass(id, cls);
-    }
-
-    public void renderOverlays(GuiGraphics guiGraphics, Font font,
-                               int webX, int webY, int virtualWidth, int virtualHeight, boolean devToolsEnabled) {
-        RenderSystem.disableDepthTest();
-        try {
-            if (devToolsEnabled) {
-                WebDevTools.renderInspector(guiGraphics, font, webX, webY, virtualWidth, virtualHeight, inspectAt(webX, webY));
-            }
-        } finally {
-            RenderSystem.enableDepthTest();
-        }
     }
 
     // ------------------------------------------------------------------
@@ -285,7 +141,7 @@ public class EnderScreenDelegate {
     // ------------------------------------------------------------------
 
     /** 押下。画面が押下を使ったか（GUI のコンテナ画面は使わなかった押下をスロットへ渡す）。 */
-    public boolean handleMouseClicked(Screen screen, Font font, double webX, double webY, int button,
+    public boolean handleMouseClicked(double webX, double webY, int button,
                                       BiConsumer<String, String> onInputChanged, SessionInput.ActionCallback onWebAction) {
         bindGui(onInputChanged, null, onWebAction);
         suppressNextClick = false;
@@ -294,7 +150,7 @@ public class EnderScreenDelegate {
     }
 
     /** ドラッグ（押したままの移動）。押下を捕捉している・要素の上なら使った。 */
-    public boolean handleMouseDragged(double webX, double webY, double dragX, double dragY, float guiScaleFactor, BiConsumer<String, String> onInputChanged) {
+    public boolean handleMouseDragged(double webX, double webY, BiConsumer<String, String> onInputChanged) {
         bindGui(onInputChanged, null, null);
         SessionContext s = session();
         if (s == null) return false;
@@ -346,8 +202,7 @@ public class EnderScreenDelegate {
      * キーの押下。Minecraft の作法: 文字の欄の編集中は Esc で編集を抜け（画面は閉じない）、インベントリーのキー（{@code E}）でも画面を
      * 閉じない。ほかはビューへ渡し、ビューが使ったかを返す。
      */
-    public boolean handleKeyPressed(Screen screen, Font font, int keyCode, int scanCode, int modifiers,
-                                    boolean blockInventoryKey,
+    public boolean handleKeyPressed(int keyCode, int scanCode, int modifiers,
                                     BiConsumer<String, String> onInputChanged,
                                     BiConsumer<String, String> onInputSubmitted,
                                     SessionInput.ActionCallback onWebAction) {
@@ -356,7 +211,7 @@ public class EnderScreenDelegate {
         if (s == null) return false;
         boolean editing = s.view().input().focus().map(io.github.bulixengine.host.FocusInfo::textEntry).orElse(false);
         if (editing && keyCode == GLFW.GLFW_KEY_ESCAPE) {
-            unfocusWebInput();
+            unfocus();
             return true;
         }
         boolean used = s.input().key(keyCode, scanCode, ScreenKeyboard.hostModifiers(modifiers), true, false);
@@ -408,7 +263,7 @@ public class EnderScreenDelegate {
      * @param comeback この画面がまた表示されるか（隠れている間、tick ごとに聞く）
      * @param close    戻らないと分かったときの仕事（{@link #closeScreen} を呼ぶ）
      */
-    public void screenRemoved(Screen screen, Supplier<ScreenHold.Comeback> comeback, Runnable close) {
+    public void screenRemoved(Screen screen, Supplier<ScreenSupport.Comeback> comeback, Runnable close) {
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session != null && session.screenHold() == hold) hold.hide(screen, comeback, close);
     }
@@ -436,6 +291,6 @@ public class EnderScreenDelegate {
         if (session == null) return;
         session.input().leave();
         session.input().setGui(null);
-        unfocusWebInput();
+        unfocus();
     }
 }

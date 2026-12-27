@@ -1,8 +1,8 @@
 package com.nishiyu.enderframelib.client.content;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
-import com.nishiyu.enderframelib.client.renderer.Surfaces;
-import com.nishiyu.enderframelib.client.renderer.surface.ItemSurfaceSpec;
+import com.nishiyu.enderframelib.api.client.Surfaces;
+import com.nishiyu.enderframelib.api.client.ItemSurfaceSpec;
 import com.nishiyu.enderframelib.content.BlankDisplayItem;
 import com.nishiyu.enderframelib.content.EnderFrameContent;
 import net.minecraft.resources.ResourceLocation;

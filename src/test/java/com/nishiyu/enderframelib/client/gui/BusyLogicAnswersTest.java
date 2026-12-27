@@ -5,9 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.client.ReactiveStateStore;
 import com.nishiyu.enderframelib.client.SessionContext;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -35,19 +35,13 @@ class BusyLogicAnswersTest {
     private final ArrayDeque<Runnable> pending = new ArrayDeque<>();
     private Executor was;
     private SessionContext session;
-    private EnderScreenDelegate delegate;
-
-    private static final class Probe extends AbstractEnderScreen {
-        private Probe() {
-            super(Component.literal("probe"), SESSION);
-        }
-    }
+    private AbstractEnderScreen screen;
 
     @BeforeEach
     void open() {
         was = ClientLogicThreads.executor();
         ClientLogicThreads.use(pending::add);
-        delegate = new EnderScreenDelegate(SESSION, new ReactiveStateStore(SESSION));
+        screen = new AbstractEnderScreen(Component.literal("probe"), SESSION);
         session = ClientWebManager.getSession(SESSION);
         load(PAGE);
     }
@@ -83,28 +77,28 @@ class BusyLogicAnswersTest {
     @DisplayName("欄の値は、塞がっていても最後の値を返す")
     void fieldValuesAreKept() {
         busy();
-        assertEquals("hello", delegate.getInputValue("name"));
-        assertEquals("line", delegate.getTextareaValue("note"));
-        assertEquals("b", delegate.getInputValue("pick"));
+        assertEquals("hello", screen.getInputValue("name"));
+        assertEquals("line", screen.getTextareaValue("note"));
+        assertEquals("b", screen.getInputValue("pick"));
     }
 
     @Test
     @DisplayName("打った文字は、次のフレームを待たずに最後の値になる")
     void typedTextIsKept() {
-        delegate.focusWebInput(null, "name", "hi");
+        screen.focusWebInput("name", "hi");
         drain();
-        delegate.handleCharTyped('!', 0, null);
+        screen.charTyped('!', 0);
         busy();
-        assertEquals("hi!", delegate.getInputValue("name"));
+        assertEquals("hi!", screen.getInputValue("name"));
     }
 
     @Test
     @DisplayName("Java やスクリプトが入れた値も、最後の値になる")
     void assignedValuesAreKept() {
-        delegate.setInputValue("name", "set");
+        screen.setInputValue("name", "set");
         drain();
         busy();
-        assertEquals("set", delegate.getInputValue("name"));
+        assertEquals("set", screen.getInputValue("name"));
     }
 
     @Test
@@ -113,15 +107,15 @@ class BusyLogicAnswersTest {
         session.post(() -> session.dom().querySelector("body").setInnerHTML("<p><input id='late' value='added'></p>"));
         frame();
         busy();
-        assertEquals("added", delegate.getInputValue("late"));
+        assertEquals("added", screen.getInputValue("late"));
     }
 
     @Test
     @DisplayName("空の欄は空文字、読める値が無ければ null で、塞がっていても答えが変わらない")
     void emptyAndMissingAreDifferent() {
         for (int i = 0; i < 2; i++) {
-            assertEquals("", delegate.getInputValue("blank"));
-            assertNull(delegate.getInputValue("nothing"));
+            assertEquals("", screen.getInputValue("blank"));
+            assertNull(screen.getInputValue("nothing"));
             busy();
         }
     }
@@ -129,31 +123,31 @@ class BusyLogicAnswersTest {
     @Test
     @DisplayName("欄でない要素は、塞がっている間、前に読めた文字を返す")
     void otherElementsAnswerWhatWasReadBefore() {
-        assertEquals("shown", delegate.getInputValue("gem"));
+        assertEquals("shown", screen.getInputValue("gem"));
         busy();
-        assertEquals("shown", delegate.getInputValue("gem"));
+        assertEquals("shown", screen.getInputValue("gem"));
     }
 
     @Test
     @DisplayName("頁を替えたら、前の頁の値を返さない")
     void anotherPageForgetsTheValues() {
-        assertEquals("shown", delegate.getInputValue("gem"));
+        assertEquals("shown", screen.getInputValue("gem"));
         load("<input id='other' value='x'>");
         busy();
-        assertNull(delegate.getInputValue("name"));
-        assertNull(delegate.getInputValue("gem"));
-        assertEquals("x", delegate.getInputValue("other"));
+        assertNull(screen.getInputValue("name"));
+        assertNull(screen.getInputValue("gem"));
+        assertEquals("x", screen.getInputValue("other"));
     }
 
     @Test
     @DisplayName("受け手つきの口は、待っている変更を済ませた後の値を 1 度だけ渡す")
     void theReceiverGetsTheValueAfterQueuedChanges() {
         List<String> got = new ArrayList<>();
-        delegate.setInputValue("name", "queued"); // まだ動いていない
-        delegate.readInputValue("name", got::add);
-        delegate.readInputValue("nothing", got::add);
-        delegate.setInputValue("name", "later");
-        assertEquals("hello", delegate.getInputValue("name"));
+        screen.setInputValue("name", "queued"); // まだ動いていない
+        screen.readInputValue("name", got::add);
+        screen.readInputValue("nothing", got::add);
+        screen.setInputValue("name", "later");
+        assertEquals("hello", screen.getInputValue("name"));
         assertEquals(List.of(), got);
         drain();
         assertEquals(Arrays.asList("queued", null), got);
@@ -165,10 +159,10 @@ class BusyLogicAnswersTest {
     @DisplayName("読む前に画面を閉じたら、受け手には null を渡す（黙って捨てない）")
     void theReceiverIsToldWhenTheScreenClosesFirst() {
         List<String> got = new ArrayList<>();
-        delegate.readInputValue("name", got::add);
+        screen.readInputValue("name", got::add);
         ClientWebManager.clearSession(SESSION);
         drain();
-        delegate.readInputValue("name", got::add);
+        screen.readInputValue("name", got::add);
         assertEquals(Arrays.asList(null, null), got);
     }
 
@@ -176,14 +170,13 @@ class BusyLogicAnswersTest {
     @DisplayName("閉じた画面の値を読んでも、セッションを作り直さない")
     void readingAClosedScreenDoesNotReviveIt() {
         ClientWebManager.clearSession(SESSION);
-        assertNull(delegate.getInputValue("name"));
+        assertNull(screen.getInputValue("name"));
         assertNull(ClientWebManager.getSession(SESSION));
     }
 
     @Test
     @DisplayName("要素の外形と、レシピの品物も、塞がっている間は前の答えを返す")
     void boundsAndIngredientsAreKept() {
-        Probe screen = new Probe();
         var box = screen.elementBounds("gem");
         assertNotNull(box);
         double x = box.getX() + 5, y = box.getY() + 5;

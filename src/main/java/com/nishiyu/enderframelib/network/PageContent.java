@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.network;
 
 import io.netty.buffer.ByteBufUtil;
 import net.minecraft.network.FriendlyByteBuf;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -13,7 +12,6 @@ import org.jetbrains.annotations.Nullable;
  * @param html       HTML の本文（テンプレートなら空）
  * @param css        頁の {@code <link>} の先のうち、サーバーで読めた CSS（クライアントに無いことがある。無ければ空）
  */
-@ApiStatus.Internal
 public record PageContent(@Nullable String templateId, String html, String css) {
 
     public static PageContent template(String templateId) {

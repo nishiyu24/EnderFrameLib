@@ -1,8 +1,6 @@
 package com.nishiyu.enderframelib.client.gui.desktop;
 
-import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.client.SessionContext;
-import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -61,10 +59,6 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
                 ResourceLocation.fromNamespaceAndPath("enderframelib", "enderframe_ui/linux_desktop.html")
         );
 
-        // 全画面レスポンシブモード
-        this.fullscreenResponsive = true;
-        this.viewportMarginRatio = 1.0f;
-
         // ウィンドウ登録 (位置は init() で仮想解像度に合わせて DesktopLayout が決める)
         windowManager.registerWindow("docs", "How-To & Documentation", 112, 76, 600, 340);
         windowManager.registerWindow("terminal", "Terminal", 366, 36, 480, 270);
@@ -77,14 +71,14 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
 
         terminalHistory.append("EnderFrame Linux 6.8.0-generic (x86_64)\n")
                 .append("Type 'help' or 'howto' for available commands.\n\n");
-        this.state.set("sys_java", "Java " + System.getProperty("java.version") + " (" + System.getProperty("os.arch") + ")");
+        state().set("sys_java", "Java " + System.getProperty("java.version") + " (" + System.getProperty("os.arch") + ")");
     }
 
     @Override
     protected void init() {
         super.init();
         if (!initialLayoutDone) {
-            layoutInitialWindows(this.virtualWidth, this.virtualHeight);
+            layoutInitialWindows(getVirtualWidth(), getVirtualHeight());
         }
         syncAllStates();
     }
@@ -124,7 +118,7 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
             syncAllStates();
         });
         onActionPrefix("win:max:", id -> {
-            windowManager.toggleMaximize(id, this.virtualWidth, this.virtualHeight, 28, 48);
+            windowManager.toggleMaximize(id, getVirtualWidth(), getVirtualHeight(), 28, 48);
             syncAllStates();
         });
 
@@ -141,11 +135,11 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
     }
 
     private void syncDocTabStates() {
-        this.state.set("doc_tab_overview", "overview".equals(activeDocTab));
-        this.state.set("doc_tab_desktop", "desktop".equals(activeDocTab));
-        this.state.set("doc_tab_terminal", "terminal".equals(activeDocTab));
-        this.state.set("doc_tab_web", "web".equals(activeDocTab));
-        this.state.set("doc_tab_commands", "commands".equals(activeDocTab));
+        state().set("doc_tab_overview", "overview".equals(activeDocTab));
+        state().set("doc_tab_desktop", "desktop".equals(activeDocTab));
+        state().set("doc_tab_terminal", "terminal".equals(activeDocTab));
+        state().set("doc_tab_web", "web".equals(activeDocTab));
+        state().set("doc_tab_commands", "commands".equals(activeDocTab));
     }
 
     public void openAndFocusWindow(String windowId) {
@@ -175,13 +169,13 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
 
     private void toggleAppMenu() {
         this.appMenuOpen = !this.appMenuOpen;
-        this.state.set("app_menu_open", this.appMenuOpen);
+        state().set("app_menu_open", this.appMenuOpen);
     }
 
     private void closeAppMenu() {
         if (this.appMenuOpen) {
             this.appMenuOpen = false;
-            this.state.set("app_menu_open", false);
+            state().set("app_menu_open", false);
         }
     }
 
@@ -203,9 +197,9 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
         boolean onTopBar = webY < DesktopLayout.TOP_BAR_HEIGHT;
         DesktopLayout.Rect dockRect = elementRect("dock");
         boolean onDock = dockRect != null ? dockRect.contains(webX, webY)
-                : webY >= (this.virtualHeight - DesktopLayout.DOCK_HEIGHT)
-                && webX >= (this.virtualWidth / 2.0 - 150)
-                && webX <= (this.virtualWidth / 2.0 + 150);
+                : webY >= (getVirtualHeight() - DesktopLayout.DOCK_HEIGHT)
+                && webX >= (getVirtualWidth() / 2.0 - 150)
+                && webX <= (getVirtualWidth() / 2.0 + 150);
 
         // ここに来た時点でメニューが開いていれば、押下はメニュー上（最前面）にある
         boolean onAppMenu = appMenuOpen;
@@ -228,7 +222,7 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
                     long now = System.currentTimeMillis();
                     if (now - lastTitlebarClickTime < 350 && topWin.id.equals(lastTitlebarClickWinId)) {
                         // タイトルバーのダブルクリック -> 最大化 / 元に戻す を切り替え
-                        windowManager.toggleMaximize(topWin.id, this.virtualWidth, this.virtualHeight, 28, 48);
+                        windowManager.toggleMaximize(topWin.id, getVirtualWidth(), getVirtualHeight(), 28, 48);
                         syncAllStates();
                         this.draggingWindowId = null;
                         this.lastTitlebarClickTime = 0;
@@ -269,10 +263,10 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
                 if (win.isMaximized || win.isTiled) restoreForDrag(win, webX, webY);
             }
 
-            win.x = DesktopWindowManager.clampX(win, webX - grabOffsetX, this.virtualWidth);
-            win.y = DesktopWindowManager.clampY(webY - grabOffsetY, this.virtualHeight, DesktopLayout.TOP_BAR_HEIGHT);
+            win.x = DesktopWindowManager.clampX(win, webX - grabOffsetX, getVirtualWidth());
+            win.y = DesktopWindowManager.clampY(webY - grabOffsetY, getVirtualHeight(), DesktopLayout.TOP_BAR_HEIGHT);
             updateDragPaintOffset(win);
-            updateSnapPreview(DesktopLayout.snapZoneAt(webX, webY, this.virtualWidth), win);
+            updateSnapPreview(DesktopLayout.snapZoneAt(webX, webY, getVirtualWidth()), win);
             return true;
         }
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
@@ -282,7 +276,7 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (this.draggingWindowId != null && button == 0 && this.dragMoved) {
             // ウィンドウを動かした解放はドラッグの終わりであってクリックではない
-            this.uiSupport.suppressNextClick();
+            support().suppressNextClick();
             finishWindowDrag();
         }
         this.draggingWindowId = null;
@@ -311,8 +305,8 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
         windowManager.restore(win.id);
         this.grabOffsetX = ratio * win.width;
         this.grabOffsetY = Math.min(grabOffsetY, 16.0);
-        win.x = DesktopWindowManager.clampX(win, webX - grabOffsetX, this.virtualWidth);
-        win.y = DesktopWindowManager.clampY(webY - grabOffsetY, this.virtualHeight, DesktopLayout.TOP_BAR_HEIGHT);
+        win.x = DesktopWindowManager.clampX(win, webX - grabOffsetX, getVirtualWidth());
+        win.y = DesktopWindowManager.clampY(webY - grabOffsetY, getVirtualHeight(), DesktopLayout.TOP_BAR_HEIGHT);
         // 大きさが変わるので、ここだけは一度レイアウトし直す
         syncAllStates();
     }
@@ -330,15 +324,15 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
     private void updateSnapPreview(DesktopLayout.SnapZone zone, DesktopWindowManager.WindowState win) {
         if (zone == dragSnapZone) return;
         this.dragSnapZone = zone;
-        DesktopLayout.Rect r = DesktopLayout.snapRect(zone, this.virtualWidth, this.virtualHeight);
-        this.state.set("snap_preview_visible", r != null);
+        DesktopLayout.Rect r = DesktopLayout.snapRect(zone, getVirtualWidth(), getVirtualHeight());
+        state().set("snap_preview_visible", r != null);
         if (r != null) {
-            this.state.set("snap_x", (int) r.x() + "px");
-            this.state.set("snap_y", (int) r.y() + "px");
-            this.state.set("snap_w", (int) r.width() + "px");
-            this.state.set("snap_h", (int) r.height() + "px");
+            state().set("snap_x", (int) r.x() + "px");
+            state().set("snap_y", (int) r.y() + "px");
+            state().set("snap_w", (int) r.width() + "px");
+            state().set("snap_h", (int) r.height() + "px");
             // ドラッグ中のウィンドウと同じ z-index。DOM ではウィンドウより前にあるので、その真下に描かれる
-            this.state.set("snap_z", win.zIndex);
+            state().set("snap_z", win.zIndex);
         }
     }
 
@@ -348,14 +342,14 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
         DesktopLayout.SnapZone zone = this.dragSnapZone;
         this.draggingWindowId = null;
         this.dragSnapZone = DesktopLayout.SnapZone.NONE;
-        this.state.set("snap_preview_visible", false);
+        state().set("snap_preview_visible", false);
         // ドラッグの直後の押下はダブルクリックの 2 回目として数えない
         this.lastTitlebarClickTime = 0;
         this.lastTitlebarClickWinId = null;
 
-        DesktopLayout.Rect r = DesktopLayout.snapRect(zone, this.virtualWidth, this.virtualHeight);
+        DesktopLayout.Rect r = DesktopLayout.snapRect(zone, getVirtualWidth(), getVirtualHeight());
         if (zone == DesktopLayout.SnapZone.MAXIMIZE) {
-            windowManager.maximize(id, this.virtualWidth, this.virtualHeight, DesktopLayout.TOP_BAR_HEIGHT, DesktopLayout.DOCK_HEIGHT);
+            windowManager.maximize(id, getVirtualWidth(), getVirtualHeight(), DesktopLayout.TOP_BAR_HEIGHT, DesktopLayout.DOCK_HEIGHT);
         } else if (r != null) {
             windowManager.tile(id, (int) r.x(), (int) r.y(), (int) r.width(), (int) r.height());
         }
@@ -430,7 +424,7 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
                                           Theme: Catppuccin Mocha
                                           Terminal: ender-term
                                           Memory: %dMB / %dMB
-                        """, uptimeSec, virtualWidth, virtualHeight, usedMem, maxMem));
+                        """, uptimeSec, getVirtualWidth(), getVirtualHeight(), usedMem, maxMem));
             }
             case "clear" -> {
                 terminalHistory.setLength(0);
@@ -483,7 +477,7 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
             }
         }
 
-        this.state.set("terminal_output", terminalHistory.toString());
+        state().set("terminal_output", terminalHistory.toString());
     }
 
     @Override
@@ -491,12 +485,12 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
         super.tick();
 
         // 時計更新
-        this.state.set("clock_time", LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm")));
+        state().set("clock_time", LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm")));
 
         // プレイヤー名
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
-            this.state.set("user_name", mc.player.getGameProfile().getName());
+            state().set("user_name", mc.player.getGameProfile().getName());
         }
 
         // システムメトリクス更新 (System Monitor の表示中のみ、1 秒ごと)
@@ -507,8 +501,8 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
             long maxMem = Runtime.getRuntime().maxMemory() / (1024 * 1024);
             long usedMem = totalMem - freeMem;
 
-            this.state.set("sys_mem", usedMem + " MB / " + maxMem + " MB (" + (usedMem * 100 / Math.max(1, maxMem)) + "%)");
-            this.state.set("sys_fps", mc.getFps() + " FPS");
+            state().set("sys_mem", usedMem + " MB / " + maxMem + " MB (" + (usedMem * 100 / Math.max(1, maxMem)) + "%)");
+            state().set("sys_fps", mc.getFps() + " FPS");
         }
     }
 
@@ -523,31 +517,31 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
 
     void syncAllStates() {
         syncDocTabStates();
-        this.state.set("app_menu_open", this.appMenuOpen);
-        this.state.set("terminal_output", terminalHistory.toString());
+        state().set("app_menu_open", this.appMenuOpen);
+        state().set("terminal_output", terminalHistory.toString());
 
         String active = windowManager.activeWindowId();
         DesktopWindowManager.WindowState activeWin = windowManager.get(active);
-        this.state.set("active_app_title", (activeWin != null && activeWin.isVisible()) ? activeWin.title : "Desktop");
+        state().set("active_app_title", (activeWin != null && activeWin.isVisible()) ? activeWin.title : "Desktop");
 
         for (DesktopWindowManager.WindowState win : windowManager.allWindows()) {
             boolean isVisible = win.isVisible();
-            this.state.set(win.id + "_open", isVisible);
-            this.state.set(win.id + "_active", win.id.equals(active) && isVisible);
+            state().set(win.id + "_open", isVisible);
+            state().set(win.id + "_active", win.id.equals(active) && isVisible);
             // タイル中も画面の端に接するので、最大化と同じく角を丸めない
-            this.state.set(win.id + "_max", win.isMaximized || win.isTiled);
-            this.state.set(win.id + "_x", win.x + "px");
-            this.state.set(win.id + "_y", win.y + "px");
-            this.state.set(win.id + "_w", win.width + "px");
-            this.state.set(win.id + "_h", win.height + "px");
-            this.state.set(win.id + "_z", win.zIndex);
+            state().set(win.id + "_max", win.isMaximized || win.isTiled);
+            state().set(win.id + "_x", win.x + "px");
+            state().set(win.id + "_y", win.y + "px");
+            state().set(win.id + "_w", win.width + "px");
+            state().set(win.id + "_h", win.height + "px");
+            state().set(win.id + "_z", win.zIndex);
 
             // ドックのアクティブインジケータ
-            this.state.set(win.id + "_dock_active", isVisible);
+            state().set(win.id + "_dock_active", isVisible);
         }
 
         if (draggingWindowId == null) {
-            this.state.set("snap_preview_visible", false);
+            state().set("snap_preview_visible", false);
         } else {
             // ドラッグ中に配置を DOM へ流したら、そこを新しい基準にして平行移動を 0 に戻す
             DesktopWindowManager.WindowState dragged = windowManager.get(draggingWindowId);

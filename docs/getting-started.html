@@ -42,6 +42,8 @@ side = &quot;BOTH&quot;
 <p>Requires Minecraft 1.21.1, NeoForge 21.1.248+, Java 21.</p>
 <hr />
 <h2 id="section-2">Minimal example</h2>
+<p>Use only the types below <code>com.nishiyu.enderframelib.api</code>. Every other package is marked
+<code>@ApiStatus.Internal</code> and can change in any release. The types in <code>api.client</code> exist only on the client.</p>
 <p>Everything server-side goes through <code>EnderFrameAPI</code>. Call it from mod setup or
 later — never from a static initializer.</p>
 <pre><code class="language-java">import com.nishiyu.enderframelib.api.EnderFrameAPI;

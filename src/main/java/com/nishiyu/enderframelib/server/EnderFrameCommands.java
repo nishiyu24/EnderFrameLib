@@ -41,7 +41,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
-@org.jetbrains.annotations.ApiStatus.Internal
 public class EnderFrameCommands {
 
     static final int DEFAULT_WIDTH = 854;

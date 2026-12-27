@@ -32,7 +32,7 @@ class McWorldBoundaryTest {
     }
 
     /** EnderFrameLib に触ってよい型と、そこから使ってよいパッケージ（画面・頁はクライアント、モニターのブロックは公開 API）。 */
-    private static final Map<String, String> TOUCHES = Map.of("McWorldScreen.java", MOD + "client.", "Monitor.java", MOD + "api.");
+    private static final Map<String, List<String>> TOUCHES = Map.of("McWorldScreen.java", List.of(MOD + "api.", MOD + "client."), "Monitor.java", List.of(MOD + "api."));
 
     @Test
     void onlyTheScreenAndTheMonitorTouchTheMod() throws IOException {
@@ -40,7 +40,7 @@ class McWorldBoundaryTest {
         for (Path p : sources(ROOT)) {
             String text = Files.readString(p), name = p.getFileName().toString();
             Matcher m = IMPORT.matcher(text);
-            while (m.find()) if (ALLOWED.stream().noneMatch(m.group(1)::startsWith) && !m.group(1).startsWith(HERE + ".") && !(TOUCHES.containsKey(name) && m.group(1).startsWith(TOUCHES.get(name)))) wrong.add(name + ": " + m.group(1));
+            while (m.find()) if (ALLOWED.stream().noneMatch(m.group(1)::startsWith) && !m.group(1).startsWith(HERE + ".") && TOUCHES.getOrDefault(name, List.of()).stream().noneMatch(m.group(1)::startsWith)) wrong.add(name + ": " + m.group(1));
             String rest = IMPORT.matcher(text).replaceAll("").replace(HERE, "");
             if (rest.contains(MOD) || rest.contains("io.github.bulixengine.core") || rest.contains("io.github.bulixengine.common")) wrong.add(name + ": 完全な名前での参照");
         }

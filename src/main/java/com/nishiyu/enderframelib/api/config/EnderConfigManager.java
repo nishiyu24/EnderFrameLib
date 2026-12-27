@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import org.jetbrains.annotations.ApiStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -48,6 +49,7 @@ import java.util.function.Supplier;
  * Declare annotated fields {@code volatile} — the write path here is synchronized, but a
  * non-volatile field gives the reader no happens-before guarantee.
  */
+@ApiStatus.AvailableSince("1.0")
 public class EnderConfigManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("enderframelib-config");
@@ -218,6 +220,7 @@ public class EnderConfigManager {
      * インスタンス（または static クラス）を登録し、configディレクトリから即時ロードする。
      */
     /** 設定ファイルの置き場。Minecraft 側は起動時に FMLPaths.CONFIGDIR を差し込む。既定は作業ディレクトリの config。 */
+    @ApiStatus.Internal
     public static volatile Supplier<Path> configDirProvider = () -> Path.of("config");
 
     public static RegisteredConfig register(String modId, Class<?> configClass, Object instance) {
@@ -422,6 +425,7 @@ public class EnderConfigManager {
      * Installed by the library at startup; defaults to resolving nothing so that this
      * package does not depend on the parser implementation.
      */
+    @ApiStatus.Internal
     public static Function<String, String> resourceResolver = path -> "";
 
     /**
@@ -432,6 +436,7 @@ public class EnderConfigManager {
      *
      * @param searchFilter free-text filter
      */
+    @ApiStatus.Internal
     public static String generateStandardHtml5Config(RegisteredConfig reg, String searchFilter) {
         String custom = resolveCustomTemplate(reg);
         if (custom != null) return custom;
@@ -498,16 +503,19 @@ public class EnderConfigManager {
     }
 
     /** The id of the element that groups the entries of {@code category} in the generated form. */
+    @ApiStatus.Internal
     public static String categoryElementId(String category) {
         return "cat_" + category.replaceAll("[^a-zA-Z0-9_]", "_");
     }
 
     /** The id of the element that holds one entry (label, control, reset button) in the generated form. */
+    @ApiStatus.Internal
     public static String rowElementId(FieldSpec spec) {
         return "row_" + spec.key();
     }
 
     /** Whether an entry matches the free-text filter of the config screen (an empty filter matches everything). */
+    @ApiStatus.Internal
     public static boolean matchesFilter(FieldSpec spec, String searchFilter) {
         String filterLower = searchFilter != null ? searchFilter.trim().toLowerCase(Locale.ROOT) : "";
         if (filterLower.isEmpty()) return true;
@@ -643,6 +651,7 @@ public class EnderConfigManager {
         return String.valueOf(d);
     }
 
+    @ApiStatus.Internal
     public static String humanizeFieldName(String name) {
         if (name == null || name.isEmpty()) return "";
         String spaced = name.replaceAll("([a-z])([A-Z])", "$1 $2").replace('_', ' ');

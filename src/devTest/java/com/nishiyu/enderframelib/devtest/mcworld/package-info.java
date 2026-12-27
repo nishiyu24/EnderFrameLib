@@ -38,7 +38,7 @@
  * <p><b>HUD と画面</b>（中の世界だけ）: 本物の {@code Gui} と {@code Screen} に描かせ（{@link com.nishiyu.enderframelib.devtest.mcworld.InnerGui}）、描く命令を
  * {@link com.nishiyu.enderframelib.devtest.mcworld.Brush} が受けて {@link com.nishiyu.enderframelib.devtest.mcworld.Mark}（塗り・絵・文字）の並びにし、
  * {@link com.nishiyu.enderframelib.devtest.mcworld.Board} が頁の要素の、変わった所だけを直す。絵は {@link com.nishiyu.enderframelib.devtest.mcworld.Stamps} が
- * Minecraft に描かせて読み戻す。絵の置き場（{@link com.nishiyu.enderframelib.devtest.mcworld.Album}）は、{@code META-INF/services} の
- * {@code SessionExtensions} から頁へ入る。</p>
+ * Minecraft に描かせて読み戻す。絵の置き場（{@link com.nishiyu.enderframelib.devtest.mcworld.Album}）は、
+ * {@code EnderFrameClientAPI.addPageExtension} で頁へ入る。</p>
  */
 package com.nishiyu.enderframelib.devtest.mcworld;

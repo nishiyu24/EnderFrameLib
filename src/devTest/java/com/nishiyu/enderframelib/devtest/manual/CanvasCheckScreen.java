@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.devtest.manual;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
-import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
@@ -57,6 +57,6 @@ public class CanvasCheckScreen extends AbstractEnderScreen {
     /** 文書を {@code page} に替える（canvas の中身は要素と一緒に消える）。 */
     void show(ResourceLocation page) {
         setHtmlResource(page);
-        reloadWebUI(true);
+        reloadWebUI();
     }
 }

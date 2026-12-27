@@ -6,7 +6,6 @@ import com.nishiyu.enderframelib.api.UiProvider;
 import com.nishiyu.enderframelib.api.state.UIState;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -19,7 +18,6 @@ import java.util.concurrent.CopyOnWriteArraySet;
  * 直すと古いものを外す）・MOD 自身の常駐の登録（制御棒のメニュー・サイトの頁）。ゲームの間続く登録（{@link RegistrationScope#GAME}。常駐の
  * ものを含む）はサーバーを止めても外さず、後片付けの確認 {@link #countRemovable()} にも数えない。
  */
-@ApiStatus.Internal
 public final class UiProviders {
 
     private static final Set<UiProvider> ALL = new CopyOnWriteArraySet<>();

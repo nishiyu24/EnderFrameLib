@@ -6,7 +6,6 @@ import com.nishiyu.enderframelib.dom.McHostElements;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.NodeList;
-import org.jetbrains.annotations.ApiStatus;
 
 import java.lang.ref.WeakReference;
 import java.util.HashSet;
@@ -22,7 +21,6 @@ import java.util.WeakHashMap;
  * @param css     {@code <link>} の先の CSS（クライアントに無いデータパックの CSS がある）
  * @param actions 頁に書いてあるサーバーの動作の名前（操作の検査に使う）
  */
-@ApiStatus.Internal
 public record PageText(String html, String css, Set<String> actions) {
 
     /** 使われている間だけ覚える（鍵は {@link #html} と同じ文字列なので、頁が手放すと消える）。 */

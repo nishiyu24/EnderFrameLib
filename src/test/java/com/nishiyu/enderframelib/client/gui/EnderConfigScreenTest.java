@@ -49,7 +49,7 @@ class EnderConfigScreenTest {
         Cfg.enabled = true;
         Cfg.zoom = 150;
         screen = new EnderConfigScreen(null, MOD);
-        screen.reloadWebUI(false);
+        screen.support().load(false);
         session = ClientWebManager.getSession(screen.getWebSessionId());
         SessionTesting.step(session, 1000);
     }
@@ -77,9 +77,18 @@ class EnderConfigScreenTest {
         SessionTesting.step(session);
     }
 
+    /** 動作 {@code action} のボタンを押す。 */
+    private void press(String action) {
+        try {
+            click("[onclick='" + action + "']");
+        } catch (NullPointerException ignored) {
+            // 親の画面を出すところは Minecraft の実体が要る（試験には無い）
+        }
+    }
+
     /** 欄 {@code id} の値を打ち替える（画面のキーの経路を通す）。 */
     private void type(String id, String text) {
-        screen.getUiDelegate().focusWebInput(screen, id, "");
+        screen.focusWebInput(id, "");
         SessionTesting.step(session);
         for (char c : text.toCharArray()) screen.charTyped(c, 0);
         SessionTesting.step(session);
@@ -101,12 +110,9 @@ class EnderConfigScreenTest {
     @DisplayName("保存でも取り消しでも、画面のセッションを残さない")
     void savingAndCancellingCloseTheSession() {
         for (String action : new String[] {"save_config", "cancel_config"}) {
-            screen.reloadWebUI(false);
-            try {
-                screen.dispatchRoutedAction(action);
-            } catch (NullPointerException ignored) {
-                // 親の画面を出すところは Minecraft の実体が要る（試験には無い）
-            }
+            screen.support().load(false);
+            session = ClientWebManager.getSession(screen.getWebSessionId());
+            press(action);
             assertNull(ClientWebManager.getSession(screen.getWebSessionId()), action);
         }
     }
@@ -127,16 +133,12 @@ class EnderConfigScreenTest {
     @Test
     @DisplayName("文字の欄を空にして保存できる")
     void aTextEntryCanBeCleared() throws Exception {
-        screen.getUiDelegate().focusWebInput(screen, "field_domains", "x");
+        screen.focusWebInput("field_domains", "x");
         SessionTesting.step(session);
         screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE, 0, 0);
         SessionTesting.step(session);
         assertEquals("", value("field_domains"));
-        try {
-            screen.getUiDelegate().dispatchRoutedAction("save_config");
-        } catch (NullPointerException ignored) {
-            // Minecraft の無い試験: 保存の後に画面を閉じるところ
-        }
+        press("save_config");
         assertEquals("", Cfg.domains);
         assertTrue(Files.readString(dir.resolve("config_screen_cfg.json")).contains("\"domains\": \"\""));
         assertEquals(150, Cfg.zoom, "触っていない項目は変わらない");

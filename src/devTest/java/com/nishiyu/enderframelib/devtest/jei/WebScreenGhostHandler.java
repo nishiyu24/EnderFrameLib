@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.devtest.jei;
 
-import com.nishiyu.enderframelib.client.gui.AbstractEnderContainerScreen;
-import com.nishiyu.enderframelib.client.gui.WebRecipeViewerBridge.GhostDropTarget;
+import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
+import com.nishiyu.enderframelib.api.client.GhostDropTarget;
 import java.util.ArrayList;
 import java.util.List;
 import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
@@ -12,7 +12,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
  * JEI のゴーストの品物を MOD のコンテナ画面の頁へ落とす（{@link DevTestJeiPlugin}）。的は頁の {@code data-ghost-slot}・{@code data-dropzone}・
- * {@code data-ghost-item} の要素で、外形と受け取りは MOD の {@code WebRecipeViewerBridge} が決める。品物と液体だけを受ける。
+ * {@code data-ghost-item} の要素で、外形と受け取りは画面の {@code getGhostTargets} が決める。品物と液体だけを受ける。
  */
 public final class WebScreenGhostHandler implements IGhostIngredientHandler<AbstractEnderContainerScreen<?>> {
 

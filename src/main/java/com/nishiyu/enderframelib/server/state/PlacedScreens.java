@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -22,7 +21,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>チャンクがアンロードされても覚えておく（誰も近くにいない画面を、遠くから開けるようにしないため）。忘れるのは、画面が壊れた・
  * 画面でなくなったとき。1 つのセッションを複数の画面に映してもよい。{@code block:} の ID は場所を含むので、ここには載せない。</p>
  */
-@ApiStatus.Internal
 public final class PlacedScreens {
 
     private static final Map<String, Set<GlobalPos>> BY_SESSION = new ConcurrentHashMap<>();

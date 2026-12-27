@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
+import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -81,6 +83,26 @@ class HudTemplateTest {
         SessionTesting.step(s);
         String shown = text(s);
         assertFalse(shown.contains("{{@"), "文書が届いた後のフレームで変数が置き換わる: " + shown);
+    }
+
+    @Test
+    void anotherModCanAddAndRemoveAVariable() {
+        // EF8-4: 以前は内部の型を呼ぶしかなく、1 つだけを外す口が無かった
+        EnderFrameClientAPI api = EnderFrameClientInit.EnderFrameClientAPIImpl.INSTANCE;
+        api.registerVariable("ef84_mana", () -> "42");
+        api.registerVariable("@ef84_rank", () -> "gold");
+        try {
+            Map<String, String> env = ClientLocalEnvProvider.captureCurrentEnv();
+            assertEquals("42", env.get("@ef84_mana"));
+            assertEquals("gold", env.get("@ef84_rank"));
+            api.unregisterVariable("@ef84_mana");
+            env = ClientLocalEnvProvider.captureCurrentEnv();
+            assertFalse(env.containsKey("@ef84_mana"));
+            assertEquals("gold", env.get("@ef84_rank"), "ほかの変数は残る");
+        } finally {
+            api.unregisterVariable("ef84_mana");
+            api.unregisterVariable("ef84_rank");
+        }
     }
 
     @Test

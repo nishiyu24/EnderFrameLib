@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.gui.EnderScreenDelegate;
 import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
 import com.nishiyu.enderframelib.client.renderer.HudList;

@@ -24,7 +24,6 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Locale;
 
 /** {@code /ef hologram}（ワールドの中のホログラム）の木の組み立てと実装。{@link EnderFrameCommands} から分けた（M5-9b）。 */
-@org.jetbrains.annotations.ApiStatus.Internal
 public final class HologramCommands {
 
     private HologramCommands() {}

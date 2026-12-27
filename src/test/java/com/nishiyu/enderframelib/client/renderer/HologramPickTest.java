@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client.renderer;
 
-import com.nishiyu.enderframelib.client.Hologram;
+import com.nishiyu.enderframelib.api.client.Hologram;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SurfaceHit;
 import net.minecraft.world.phys.Vec3;

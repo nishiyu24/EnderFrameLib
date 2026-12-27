@@ -8,11 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
+import com.nishiyu.enderframelib.api.client.ScreenTesting;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.FromServer;
 import com.nishiyu.enderframelib.client.HiddenScreens;
-import com.nishiyu.enderframelib.client.ScreenHold;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
@@ -79,8 +81,8 @@ class ScreenComebackTest {
     private void setScreen(Screen next) {
         if (shown != null && shown != next) removed(shown);
         shown = next;
-        if (next instanceof Machine m) m.init();
-        else if (next instanceof Page p) p.init();
+        if (next instanceof AbstractEnderContainerScreen<?> machine) ScreenTesting.init(machine);
+        else if (next instanceof AbstractEnderScreen page) ScreenTesting.init(page);
         tick(50);
     }
 
@@ -127,17 +129,9 @@ class ScreenComebackTest {
     }
 
     /** 機械の画面（テンプレートと、サーバーの状態）。 */
-    private static final class Machine extends AbstractEnderContainerScreen<Menu> {
-        /** サーバーが開いたメニューが、まだプレイヤーのメニューか。 */
-        boolean menuOpen = true;
-
+    private static final class Machine extends ScreenTesting.MenuScreen<Menu> {
         Machine() {
             super(new Menu(), inventory(), Component.literal("machine"), TEMPLATE, MACHINE, 200, 100);
-        }
-
-        @Override
-        ScreenHold.Comeback comeback() {
-            return menuOpen ? ScreenHold.Comeback.EXPECTED : ScreenHold.Comeback.NEVER;
         }
 
         private static Inventory inventory() {
@@ -332,7 +326,7 @@ class ScreenComebackTest {
         int before = ClientWebManager.sessions().size();
         for (int i = 0; i < 100; i++) {
             AbstractEnderScreen screen = openTemplate("comeback-template-" + i);
-            screen.init();
+            ScreenTesting.init(screen);
             esc(screen);
         }
         assertEquals(before, ClientWebManager.sessions().size());
@@ -344,7 +338,7 @@ class ScreenComebackTest {
     void closingATemplateScreenKeepsTheSurface() {
         FromServer.openSurface(TEMPLATE, MACHINE, new CompoundTag(), 200, 100);
         AbstractEnderScreen screen = openTemplate(MACHINE);
-        screen.init();
+        ScreenTesting.init(screen);
         esc(screen);
         assertNotNull(session(MACHINE));
         delta("90%");
@@ -360,7 +354,7 @@ class ScreenComebackTest {
     void anOlderScreenDoesNotCloseTheSessionOfANewerOne() {
         FromServer.open(TEMPLATE, MACHINE, new CompoundTag());
         AbstractEnderScreen plain = new AbstractEnderScreen(Component.literal("plain"), MACHINE, 200, 100); // openUi が開く画面
-        plain.init();
+        ScreenTesting.init(plain);
         shown = plain;
         tick(50);
         Machine machine = new Machine(); // 続けてサーバーがコンテナを開いた

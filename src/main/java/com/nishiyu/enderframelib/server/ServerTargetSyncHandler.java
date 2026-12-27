@@ -23,7 +23,6 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import org.jetbrains.annotations.ApiStatus;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -45,7 +44,6 @@ import org.jetbrains.annotations.Nullable;
  * ルートキーの、スカラー値（数値・文字列）だけを返す。部分木をまるごと
  * 文字列化して返す経路は持たない（I-1）。</p>
  */
-@ApiStatus.Internal
 public final class ServerTargetSyncHandler {
 
     public record ArSubscription(
@@ -254,7 +252,6 @@ public final class ServerTargetSyncHandler {
      * 購読要求は <b>サーバー NBT の読み出し要求</b>として扱う必要がある。ここが唯一の判定箇所。
      * Minecraft に依存しないので単体テストできる。</p>
      */
-    @ApiStatus.Internal
     public static final class NbtPathFilter {
 
         /** パス 1 セグメントの文字種。NBT のキーに使える範囲だけを許す。 */
@@ -292,15 +289,11 @@ public final class ServerTargetSyncHandler {
 
         private NbtPathFilter() {}
 
-        /**
-         * 読み出しを許可するルートキーを追加する。
-         * 下流 Mod が自分の BlockEntity のキーを HUD に出したい場合の入口。
-         *
-         * @return 追加できたら true（文字種が不正なら false）
-         */
+        /** 読み出しを許すルートキーを足す（公開の口は {@code EnderFrameAPI#allowTargetNbt}）。鍵にならない文字があれば false。 */
         public static boolean allowRoot(String rootKey) {
-            if (rootKey == null || !VALID_SEGMENT.matcher(rootKey).matches()) return false;
-            return ALLOWED_ROOTS.add(rootKey);
+            if (rootKey == null || rootKey.contains(".") || !VALID_SEGMENT.matcher(rootKey).matches()) return false;
+            ALLOWED_ROOTS.add(rootKey);
+            return true;
         }
 
         /** 購読時に一度だけ検証し、通ったパスだけを保持する。tick ごとの検証を避けるため。 */

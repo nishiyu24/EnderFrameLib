@@ -97,3 +97,4 @@ EF2-4 | UiPageTest#theSamePageIsReadOnce, UiPageTest#sharedPagesAreBounded | 同
 EF8-3 | ActionForwardingTest#theWrittenArgumentArrives, ActionForwardingTest#theDeclaredArgumentArrives, DocumentActionsTest#onlyDeclaredControlsForwardTheirValue | ワールドの画面と HUD で、onclick="server:buy:sword" と data-forward-action="buy:sword" の引数が、クリックの位置の値に替わって失われた。操作の名前・引数・値は 1 か所（UiActionC2SPacket.of）で分ける
 EF8-3 | ActionForwardingTest#aTemplateSurfaceSplitsItsActions | テンプレートのワールドの画面では、操作が buy:sword のまま届き、buy の受け手が呼ばれなかった
 EF8-3 | SampleContainerScreenTest#aDroppedGhostItemIsWrittenToThePageAndTheServer | JEI から落とした品物の知らせに、落とした先の要素の ID が付かなかった
+EF8-4 | ItemSessionsTest#theFirstFinderThatKnowsTheItemAnswers, ItemSessionsTest#anItemIsShownWhileEveryConditionHolds | 品物から頁を引く差し込み口が欄 1 つで、2 つ目の MOD が差し替えると、前の MOD の品物が映らなくなった。足す・外す形にし、足した順に聞く

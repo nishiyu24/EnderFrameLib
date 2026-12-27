@@ -8,7 +8,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -21,7 +20,6 @@ import org.jetbrains.annotations.NotNull;
  * @param height 文書の高さ（同じ決まり）
  * @param sync   送った順の番号（{@link StopViewingC2SPacket} が、最後に受け取った番号を添える）
  */
-@ApiStatus.Internal
 public record OpenUiS2CPacket(
         PageContent page,
         String instanceId,

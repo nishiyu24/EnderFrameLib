@@ -1,0 +1,155 @@
+package com.nishiyu.enderframelib.api.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.bus.api.IEventBus;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+
+/**
+ * Shows pages in the world: on blocks, items, maps and as holograms. Call it on the client only.
+ *
+ * <pre>{@code
+ * Surfaces.block(modBus, () -> SCREEN_ENTITY);
+ * Surfaces.item(modBus, () -> TABLET, ItemSurfaceSpec.centered(320, 240, 0.8f));
+ * Surfaces.item(modBus, () -> PAPER, spec, paperModel);                 // on top of a model
+ * Surfaces.map(stack -> stack.is(Items.FILLED_MAP), ItemSurfaceSpec.onTexture(320, 240, 128, 128, 8, 16, 112));
+ * Surfaces.hologram("lobby", Hologram.at(sessionId, new Vec3(x, y, z), 2f, 1.5f).asBillboard());
+ * }</pre>
+ */
+@ApiStatus.AvailableSince("2.0")
+public final class Surfaces {
+
+    private Surfaces() {}
+
+    /**
+     * Draws the screens of a block entity that implements {@link WebScreenBlockEntity}. Aiming and clicking work without
+     * further setup. To draw more than the page, register an {@link EnderScreenRenderer} of your own instead.
+     *
+     * @param modEventBus the event bus of the calling mod
+     * @param type        the block entity type, resolved after registration
+     */
+    public static <T extends BlockEntity & WebScreenBlockEntity> void block(
+            IEventBus modEventBus, Supplier<? extends BlockEntityType<T>> type) {
+        ClientSupport.get().block(modEventBus, type);
+    }
+
+    /**
+     * Draws a page on an item. The session is the one that {@link #addItemSessionFinder} names, or else the
+     * {@code SessionId} in the {@code CustomData} of the stack. The item needs a {@code builtin/entity} model.
+     */
+    public static void item(IEventBus modEventBus, Supplier<? extends Item> item, ItemSurfaceSpec spec) {
+        item(modEventBus, item, spec, null);
+    }
+
+    /**
+     * Like {@link #item(IEventBus, Supplier, ItemSurfaceSpec)}, with a model under the page (paper, a map). The position
+     * comes from the {@code display} of the parent item's model file.
+     *
+     * @param baseModel the location of the model (below {@code models/}, without extension), or {@code null} for none
+     */
+    public static void item(IEventBus modEventBus, Supplier<? extends Item> item, ItemSurfaceSpec spec,
+                            @Nullable ResourceLocation baseModel) {
+        item(modEventBus, item, spec, baseModel, context -> true);
+    }
+
+    /**
+     * Like {@link #item(IEventBus, Supplier, ItemSurfaceSpec, ResourceLocation)}, but draws the page only where
+     * {@code drawPage} allows it, and only the model elsewhere. Leaving out places where the text cannot be read, such as
+     * inventory slots and items on the ground, saves drawing.
+     *
+     * @param drawPage where to draw the page
+     */
+    public static void item(IEventBus modEventBus, Supplier<? extends Item> item, ItemSurfaceSpec spec,
+                            @Nullable ResourceLocation baseModel, Predicate<ItemDisplayContext> drawPage) {
+        ClientSupport.get().item(modEventBus, item, spec, baseModel, drawPage);
+    }
+
+    /**
+     * Draws a page over an open {@code filled_map} in first person. Item frames and third person are not covered. The
+     * coordinates are those of the 128x128 map texture: pass 128 as the texture size to {@link ItemSurfaceSpec#onTexture}.
+     *
+     * @param predicate the maps to draw on. The session is found as for {@link #item}
+     */
+    public static void map(Predicate<ItemStack> predicate, ItemSurfaceSpec spec) {
+        ClientSupport.get().map(predicate, spec);
+    }
+
+    // ------------------------------------------------------------------ from your own renderer
+
+    /**
+     * Draws the page of an item from your own item renderer ({@code BlockEntityWithoutLevelRenderer#renderByItem}), for an item that
+     * draws more than a model and a page. {@link #item} needs no renderer of your own. The session is found as for {@link #item}.
+     *
+     * @param poseStack as the renderer receives it; it is left unchanged
+     * @return whether something was drawn; {@code false} until the page has loaded or when a condition forbids it
+     */
+    public static boolean drawItem(ItemStack stack, ItemDisplayContext context, PoseStack poseStack, MultiBufferSource buffer, int packedLight,
+                                   ItemSurfaceSpec spec) {
+        return ClientSupport.get().drawItem(stack, context, poseStack, buffer, packedLight, spec);
+    }
+
+    /**
+     * Draws a page as a flat surface from any renderer of the world, such as the renderer of an entity. The top left corner is the
+     * origin of {@code poseStack}, x points right, y points up, and the page faces +z. Its height follows from the shape of the
+     * page. A block entity with a screen has {@link EnderScreenRenderer}, which also takes aiming and clicking; this takes no input
+     * and plays no sound.
+     *
+     * @param sessionId   the page. If the client does not have it yet, it is requested from the server
+     * @param widthBlocks the width in blocks
+     * @return whether something was drawn; {@code false} until the page has loaded
+     */
+    public static boolean drawPage(String sessionId, float widthBlocks, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        return ClientSupport.get().drawPage(sessionId, widthBlocks, poseStack, buffer, packedLight);
+    }
+
+    // ------------------------------------------------------------------ what an item shows
+
+    /**
+     * Adds a way to find the session of an item, for mods that keep it in their own data component. Finders are asked in the
+     * order they were added; the first answer that is not {@code null} is used. It is called for every item that is
+     * drawn, so it must be fast.
+     */
+    public static void addItemSessionFinder(Function<ItemStack, @Nullable String> finder) {
+        ClientSupport.get().addItemSessionFinder(finder);
+    }
+
+    public static void removeItemSessionFinder(Function<ItemStack, @Nullable String> finder) {
+        ClientSupport.get().removeItemSessionFinder(finder);
+    }
+
+    /** Adds a condition for drawing pages on items (such as a router in range). A page is drawn while every condition is true. */
+    public static void addItemCondition(Predicate<ItemStack> condition) {
+        ClientSupport.get().addItemCondition(condition);
+    }
+
+    public static void removeItemCondition(Predicate<ItemStack> condition) {
+        ClientSupport.get().removeItemCondition(condition);
+    }
+
+    // ------------------------------------------------------------------ holograms
+
+    /** Shows a page in the air, replacing the hologram with the same {@code id}. It is gone when the player leaves the world. */
+    public static void hologram(String id, Hologram hologram) {
+        ClientSupport.get().showHologram(id, hologram);
+    }
+
+    public static void removeHologram(String id) {
+        ClientSupport.get().removeHologram(id);
+    }
+
+    public static void clearHolograms() {
+        ClientSupport.get().clearHolograms();
+    }
+}

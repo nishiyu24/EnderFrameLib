@@ -11,16 +11,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class ClientLocalEnvProvider {
 
@@ -45,18 +40,17 @@ public class ClientLocalEnvProvider {
         }
     }
 
-    /**
-     * クライアント固有のカスタム環境変数サプライヤを登録する。
-     * <p>
-     * 登録された変数は、HTML/CSS テンプレート中のプレースホルダ（{@code {{@key}}}）や
-     * スタイルシートのローカル変数として参照できる。キーの先頭に {@code @} が付いていても内部で正規化される。
-     *
-     * @param key 変数名（例: {@code "player_mana"} または {@code "@player_mana"}）
-     * @param supplier 変数の現在値を返すサプライヤ。null の場合は登録を無視する
-     */
+    /** ほかの MOD の変数を足す・外す（公開の口は {@code EnderFrameClientAPI#registerVariable}）。キーの先頭の {@code @} は有っても無くてもよい。 */
     public static void registerCustomVariable(String key, Supplier<String> supplier) {
-        if (key == null || supplier == null) return;
-        CUSTOM.put(key.startsWith("@") ? key.substring(1) : key, supplier);
+        CUSTOM.put(bareKey(key), supplier);
+    }
+
+    public static void unregisterCustomVariable(String key) {
+        CUSTOM.remove(bareKey(key));
+    }
+
+    private static String bareKey(String key) {
+        return key.startsWith("@") ? key.substring(1) : key;
     }
 
     /** 登録した変数を全て外す（試験用）。 */

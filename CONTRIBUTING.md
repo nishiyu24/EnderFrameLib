@@ -40,6 +40,10 @@ bash scripts/manual-check.sh       # 実機の確認用の世界とパックを�
 [Bulix の CONTRIBUTING](https://github.com/bulixengine/bulix/blob/dev/CONTRIBUTING.md) に合わせる。上限の表（行数・static・内部参照）は下げる方向にだけ動かす。
 
 - **エンジンの公開 API だけを使う。** 内部の型（`core.*`・`common.*`）を新しく使うと `src/test/resources/mod-internal-imports.txt` の番人が落ちる。
+- **ほかの MOD が使う型は `api/` に置く。** `api/` は実装の型を出さない。実装へは interface（`EnderFrameAPI`・`ClientSupport`）で届く。
+  公開の型には `@ApiStatus.AvailableSince` を、`api/` の外のパッケージには `package-info.java` に `@ApiStatus.Internal` を付ける。
+  公開の `protected` の欄と、書き換えられる static の欄は作らない（`ApiBoundaryTest`）。公開の型を足したら
+  `ThirdPartyModCompileTest` の見本の MOD にも使い方を足す。
 - **テストのパッケージは本体に合わせる。** `src/test/java` に本体の無いパッケージを作らない（`ArchitectureTest`）。作業ディレクトリは
   リポジトリ直下で、パスは `src/...` と書く。試験の補助は MOD の中に持つ。
 - Minecraft の型にも MOD の登録にも触れないテストは、エンジンの側に置く。

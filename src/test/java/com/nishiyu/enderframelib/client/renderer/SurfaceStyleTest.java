@@ -44,13 +44,13 @@ class SurfaceStyleTest {
     /** EF9-5: ブロックの面は、ブロックエンティティが答えた間隔で描き直す。 */
     @Test
     void aBlockScreenChoosesItsInterval() {
-        assertEquals(33, WebBlockRenderer.style(screen(0), BlockPos.ZERO, 7, 1.0).frameMs());
-        SurfaceStyle s = WebBlockRenderer.style(screen(16), new BlockPos(1, 2, 3), 7, 1.0);
+        assertEquals(33, WorldPagePainter.style(screen(0), BlockPos.ZERO, 7, 1.0).frameMs());
+        SurfaceStyle s = WorldPagePainter.style(screen(16), new BlockPos(1, 2, 3), 7, 1.0);
         assertEquals(16, s.frameMs());
         assertEquals(7, s.light());
         assertEquals(SurfaceStyle.Audio.at(new BlockPos(1, 2, 3)), s.audio());
         assertFalse(s.lodActive());
-        assertTrue(WebBlockRenderer.style(screen(16), BlockPos.ZERO, 7, 65 * 65).lodActive());
+        assertTrue(WorldPagePainter.style(screen(16), BlockPos.ZERO, 7, 65 * 65).lodActive());
     }
 
     private static com.nishiyu.enderframelib.api.WebScreenBlockEntity screen(int interval) {

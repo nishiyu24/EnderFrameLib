@@ -9,7 +9,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import net.minecraft.server.level.ServerPlayer;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * プレイヤー単位の回数の制限。C2S パケットの共通の入口。
@@ -23,7 +22,6 @@ import org.jetbrains.annotations.ApiStatus;
  * 無いセッションの ID を変えるだけで制限を抜けられた。{@code total} は、在る ID を回されたときの歯止めで、覚える {@code id} の数もこれで決まる
  * （どの種類でも、受けた分しか覚えず、およそ 1 秒で忘れる）。</p>
  */
-@ApiStatus.Internal
 final class PlayerRateLimiter {
 
     /**

@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.api.client.ScreenSupport.Comeback;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
@@ -9,16 +10,6 @@ import org.jetbrains.annotations.Nullable;
  * 閉じない: JEI のレシピのように、別の画面へ差し替えて後で戻すものがある。いつ閉じるかは {@link HiddenScreens} が決める（EF2-1）。
  */
 public final class ScreenHold {
-    /** 表示から外れた画面が、また表示されるか。 */
-    public enum Comeback {
-        /** 戻る（コンテナのメニューがまだ開いている）。戻るまで待つ。 */
-        EXPECTED,
-        /** 分からない。戻る先かもしれない間と、その後少しだけ待つ。 */
-        UNKNOWN,
-        /** 戻らない。すぐ閉じる。 */
-        NEVER
-    }
-
     /** 隠れている画面と、閉じるときの仕事。 */
     private record Hidden(Screen screen, Supplier<Comeback> comeback, Runnable close) {}
 

@@ -14,13 +14,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * クライアントから届いた、UI の頼みと操作（EF8-2）。届く値は全て「検証前の入力」で、ここが {@link UiAccess} で確かめてから配る。
  * 回数の上限は {@link ServerPayloadHandler} が先に見る。
  */
-@ApiStatus.Internal
 public final class UiRequests {
 
     private static final int MAX_ELEMENT_ID_LENGTH = 64;

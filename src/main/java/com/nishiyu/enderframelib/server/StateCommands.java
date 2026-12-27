@@ -24,7 +24,6 @@ import java.util.List;
 import java.util.Set;
 
 /** {@code /ef state}（テンプレート駆動の UIState）の木の組み立てと実装。{@link EnderFrameCommands} から分けた（M5-9b）。 */
-@org.jetbrains.annotations.ApiStatus.Internal
 final class StateCommands {
 
     private StateCommands() {}

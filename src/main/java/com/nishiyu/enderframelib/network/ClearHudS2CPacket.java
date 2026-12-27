@@ -5,11 +5,9 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
 /** サーバーが出した HUD を消す（{@code instanceId} が空なら、サーバーが出したもの全部）。 */
-@ApiStatus.Internal
 public record ClearHudS2CPacket(String instanceId) implements CustomPacketPayload {
 
     public static final Type<ClearHudS2CPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("enderframelib", "clear_hud"));

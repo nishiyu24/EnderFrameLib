@@ -1,0 +1,95 @@
+package com.nishiyu.enderframelib.client.boot;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
+import com.nishiyu.enderframelib.api.client.ClientSupport;
+import com.nishiyu.enderframelib.api.client.Hologram;
+import com.nishiyu.enderframelib.api.client.ItemSurfaceSpec;
+import com.nishiyu.enderframelib.api.client.ScreenHooks;
+import com.nishiyu.enderframelib.api.client.ScreenSupport;
+import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
+import com.nishiyu.enderframelib.client.gui.ScreenPage;
+import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
+import com.nishiyu.enderframelib.client.renderer.ItemSessions;
+import com.nishiyu.enderframelib.client.renderer.SurfaceRegistration;
+import com.nishiyu.enderframelib.client.renderer.WebItemRendererHelper;
+import com.nishiyu.enderframelib.client.renderer.WorldPagePainter;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.bus.api.IEventBus;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+
+/** 公開の {@code api.client} が実装へ届く口（{@code META-INF/services} に載せる。EF8-4）。 */
+public final class ClientSupportImpl implements ClientSupport {
+
+    @Override
+    public ScreenSupport screen(ScreenHooks hooks, String sessionId, int width, int height) {
+        return ScreenPage.screen(hooks, sessionId, width, height);
+    }
+
+    @Override
+    public ScreenSupport containerScreen(ScreenHooks hooks, String sessionId, @Nullable String templateId, int width, int height) {
+        return ScreenPage.container(hooks, sessionId, templateId, width, height);
+    }
+
+    @Override
+    public Screen configScreen(@Nullable Screen parent, String modId) {
+        return new EnderConfigScreen(parent, modId);
+    }
+
+    @Override
+    public <T extends BlockEntity & WebScreenBlockEntity> void block(IEventBus modEventBus, Supplier<? extends BlockEntityType<T>> type) {
+        SurfaceRegistration.block(modEventBus, type);
+    }
+
+    @Override
+    public void item(IEventBus modEventBus, Supplier<? extends Item> item, ItemSurfaceSpec spec, @Nullable ResourceLocation baseModel,
+                     Predicate<ItemDisplayContext> drawPage) {
+        SurfaceRegistration.item(modEventBus, item, spec, baseModel, drawPage);
+    }
+
+    @Override
+    public void map(Predicate<ItemStack> predicate, ItemSurfaceSpec spec) {
+        WebItemRendererHelper.registerMapOverlay(predicate, spec);
+    }
+
+    @Override
+    public boolean drawScreen(WebScreenBlockEntity screen, BlockPos pos, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        return WorldPagePainter.drawScreen(screen, pos, poseStack, buffer, packedLight);
+    }
+
+    @Override
+    public boolean drawItem(ItemStack stack, ItemDisplayContext context, PoseStack poseStack, MultiBufferSource buffer, int packedLight, ItemSurfaceSpec spec) {
+        return WebItemRendererHelper.renderSurface(stack, context, poseStack, buffer, packedLight, spec);
+    }
+
+    @Override
+    public boolean drawPage(String sessionId, float widthBlocks, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        return WorldPagePainter.drawPage(sessionId, widthBlocks, poseStack, buffer, packedLight);
+    }
+
+    @Override public void addItemSessionFinder(Function<ItemStack, @Nullable String> finder) { ItemSessions.addFinder(finder); }
+
+    @Override public void removeItemSessionFinder(Function<ItemStack, @Nullable String> finder) { ItemSessions.removeFinder(finder); }
+
+    @Override public void addItemCondition(Predicate<ItemStack> condition) { ItemSessions.addCondition(condition); }
+
+    @Override public void removeItemCondition(Predicate<ItemStack> condition) { ItemSessions.removeCondition(condition); }
+
+    @Override public void showHologram(String id, Hologram hologram) { HologramRenderer.show(id, hologram); }
+
+    @Override public void removeHologram(String id) { HologramRenderer.hide(id); }
+
+    @Override public void clearHolograms() { HologramRenderer.clear(); }
+}

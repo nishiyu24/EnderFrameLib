@@ -7,14 +7,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * ワールドに置いた画面とプレイヤーの距離（EF2-7）。閲覧と操作の検査が全てここを使う。
  * 距離は、画面が占める箱の最も近い点まで測る（画面は 16×16 ブロックまであるので、左下の 1 点では反対の端が遠くなる）。
  */
-@ApiStatus.Internal
 public final class ScreenReach {
 
     /** 閲覧を許す距離。ブロックエンティティを描く距離（64）に、カメラとプレイヤーの位置の差の分を足す。 */

@@ -5,7 +5,7 @@ import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.state.UIState;
-import com.nishiyu.enderframelib.client.gui.AbstractEnderContainerScreen;
+import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;

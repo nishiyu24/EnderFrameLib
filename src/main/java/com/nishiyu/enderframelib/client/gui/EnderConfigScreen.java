@@ -1,19 +1,17 @@
 package com.nishiyu.enderframelib.client.gui;
 
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import io.github.bulixengine.web.Element;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
 import java.util.Objects;
 
 /**
  * {@link EnderConfigManager} に登録された設定モデルを、Web標準HTML5フォームとして描画・編集するConfig画面。
- * NeoForgeの {@code IConfigScreenFactory} に1行で登録でき、カスタムHTMLテンプレートやリアルタイム検索にも対応する。
+ * カスタムHTMLテンプレートやリアルタイム検索にも対応する。ほかの MOD は公開の {@code ConfigScreens} から出す。
  */
 public class EnderConfigScreen extends AbstractEnderScreen {
 
@@ -43,17 +41,6 @@ public class EnderConfigScreen extends AbstractEnderScreen {
         return modId + " Settings";
     }
 
-    public static void registerModConfigScreen(ModContainer container) {
-        container.registerExtensionPoint(
-                IConfigScreenFactory.class,
-                (mc, parent) -> new EnderConfigScreen(parent, container.getModId())
-        );
-    }
-
-    public static void registerForMod(String modId) {
-        ModList.get().getModContainerById(modId).ifPresent(EnderConfigScreen::registerModConfigScreen);
-    }
-
     @Override
     protected String buildInitialHtml() {
         if (this.config == null) {
@@ -63,7 +50,7 @@ public class EnderConfigScreen extends AbstractEnderScreen {
         if (!this.draftFilled) {
             this.draftFilled = true;
             for (EnderConfigManager.FieldSpec spec : this.config.fields) {
-                this.state.set(spec.key(), spec.getCurrentValueAsString());
+                state().set(spec.key(), spec.getCurrentValueAsString());
             }
         }
         if (this.config.configMeta != null && !this.config.configMeta.customTemplate().isEmpty()) {
@@ -127,7 +114,7 @@ public class EnderConfigScreen extends AbstractEnderScreen {
         if (this.config == null || fieldKey == null) return;
         for (EnderConfigManager.FieldSpec spec : this.config.fields) {
             if (spec.key().equals(fieldKey)) {
-                this.state.set(spec.key(), formatDefaultValue(spec));
+                state().set(spec.key(), formatDefaultValue(spec));
                 break;
             }
         }
@@ -136,14 +123,14 @@ public class EnderConfigScreen extends AbstractEnderScreen {
     private void resetAllFields() {
         if (this.config == null) return;
         for (EnderConfigManager.FieldSpec spec : this.config.fields) {
-            this.state.set(spec.key(), formatDefaultValue(spec));
+            state().set(spec.key(), formatDefaultValue(spec));
         }
     }
 
     private void saveAndClose() {
         if (this.config != null) {
             for (EnderConfigManager.FieldSpec spec : this.config.fields) {
-                String val = this.state.get(spec.key());
+                String val = state().get(spec.key());
                 // 空にできるのは文字の項目だけ（数の欄の空は「まだ打っていない」なので今の値のまま）
                 if (!val.isEmpty() || spec.field().getType() == String.class) {
                     spec.setFromString(val);

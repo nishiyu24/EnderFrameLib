@@ -8,7 +8,6 @@ import com.nishiyu.enderframelib.server.state.UIStateImpl;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import com.nishiyu.enderframelib.server.state.UiIds;
 import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
@@ -26,7 +25,6 @@ import java.util.List;
  *   <li>それ以外: フローティング画面の ID。大きさはその画面の設定から決まる。</li>
  * </ul>
  */
-@ApiStatus.Internal
 public final class SiteSessions implements UiProvider {
 
     public static final String PREFIX = "efsite:";

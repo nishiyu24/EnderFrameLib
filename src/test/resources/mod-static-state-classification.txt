@@ -16,8 +16,6 @@ client/ClientPubSubManager.java#subscriptionSender | HOST_CONFIG | 購読の要�
 client/ClientScheduler.java#NEXT | CLIENT_STATE | 利用者の API に返す時計の番号の通し番号（MOD に 1 つ）
 client/ClientScreenInteractionManager.java#GLOBAL_EVENT_CALLBACKS | HOST_CONFIG | ほかの MOD が登録したイベントの受け手
 client/ClientScreenInteractionManager.java#SESSION_EVENT_CALLBACKS | CLIENT_STATE | セッションごとのイベントの受け手の登録簿（セッションの ID が鍵）
-client/ClientScreenInteractionManager.java#itemRangeValidator | HOST_CONFIG | 差し込み口（手に持った面の届く範囲の判定）
-client/ClientScreenInteractionManager.java#itemSessionIdExtractor | HOST_CONFIG | 差し込み口（アイテムからセッションの ID を引く）
 client/ClientScreenInteractionManager.java#serverSender | HOST_CONFIG | パケットを送る口（テストが差し替える）
 client/ClientViews.java#CLOSING | PROCESS_RESOURCE | 閉じ始めて閉じ終えていない MOD のエンジン（終了の待ちが割り込まれた。次の終了が続きを閉じる。M6f-7H-7B）
 client/ClientViews.java#LIVE | CLIENT_STATE | 作った MOD のビュー（弱く持つ。計測器が全てのビューの段を集める。M6f-7F）
@@ -35,7 +33,7 @@ client/McFonts.java#FONT_CACHE | PROCESS_RESOURCE | 開いた Minecraft の書�
 client/McFonts.java#cachedGetFontSetMethod | PURE_MEMO | 反射で 1 度引いたメソッド
 client/McFonts.java#cachedUniformFont | PROCESS_RESOURCE | 1 度作った既定の書体
 client/McHostFont.java#FONTS | PROCESS_RESOURCE | 書体の名前ごとの字の送り幅の表（資源の再読み込みで捨てる。M6f-7F）
-client/SessionExtensions.java#ALL | IMMUTABLE_TABLE | クラスパスにあるセッションの拡張の提供元（ServiceLoader で 1 度だけ探す不変の一覧。開発の起動の試験用サイトだけが提供する）
+client/PageExtensions.java#ADDED | HOST_CONFIG | ほかの MOD が頁に足した、エンジンの拡張（足す・外す。EF8-4）
 client/SessionLoop.java#CLOSING | CLIENT_STATE | 閉じ始めて、まだビューを閉じていない論理の列（ワールドを離れるときに待つ。EF1-14）
 client/media/MediaSettings.java#ALLOWED_DOMAINS | HOST_CONFIG | 設定（取得を許すドメイン）
 client/media/MediaSettings.java#CONFIG_ALLOWED_DOMAINS | HOST_CONFIG | 設定（設定ファイルのドメイン）
@@ -56,6 +54,8 @@ client/media/YtDlpResolver.java#THREADS | PROCESS_RESOURCE | 外部のプログ�
 client/renderer/HologramRenderer.java#HOLOGRAMS | CLIENT_STATE | クライアントのホログラムの登録簿
 client/renderer/HologramRenderer.java#registered | HOST_CONFIG | イベントの受け手を 1 度だけ登録した
 client/renderer/HudList.java#SHOWN | CLIENT_STATE | 出している HUD の一覧（クライアントの画面は 1 つ。EF2-9）
+client/renderer/ItemSessions.java#CONDITIONS | HOST_CONFIG | ほかの MOD が足した、品物に映してよい条件（足す・外す。EF8-4）
+client/renderer/ItemSessions.java#FINDERS | HOST_CONFIG | ほかの MOD が足した、品物からセッションの ID を引く探し方（足す・外す。EF8-4）
 client/renderer/MinecraftHostSurface.java#DENSITY | PROCESS_RESOURCE | ワールドの面の細かさ（同じセッション・同じ大きさの面の単位。描画スレッドだけ）
 client/renderer/MinecraftHostSurface.java#FAILED | DIAGNOSTIC | 描けなかったことを記録済みのセッション（ログを埋めない）
 client/renderer/MinecraftHostSurface.java#SURFACES | PROCESS_RESOURCE | セッションと細かさごとの描き先（ビューの描画の側か ViewOutput。描画スレッドだけ。M6f-7C）
@@ -66,6 +66,7 @@ client/renderer/WebHudRenderer.java#serverSyncedTrackerData | CLIENT_STATE | サ
 client/renderer/WebHudRenderer.java#trackerCaches | CLIENT_STATE | 追跡表示の対象ごとの組んだ値
 client/renderer/WebItemRendererHelper.java#MAP_OVERLAYS | CLIENT_STATE | 地図に重ねる面の登録簿
 client/template/ClientTemplateManager.java#CACHE | PURE_MEMO | 取り出したテンプレートの HTML（名前だけで決まる。解析はビューが読み込むとき。M6f-7E）
+client/template/ClientTemplateManager.java#FALLBACKS | HOST_CONFIG | ほかの MOD が足した、テンプレートの取得元（足す・外す。EF8-4）
 client/template/ClientTemplateManager.java#SOURCES | HOST_CONFIG | テンプレートの取り出し先
 config/EnderFrameBuiltInConfig.java#accentColor | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ
 config/EnderFrameBuiltInConfig.java#allowYtDlp | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ

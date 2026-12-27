@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.devtest.jei;
 
-import com.nishiyu.enderframelib.client.gui.AbstractEnderContainerScreen;
+import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
 import java.util.List;
 import java.util.Optional;
 import mezz.jei.api.gui.builder.IClickableIngredientFactory;

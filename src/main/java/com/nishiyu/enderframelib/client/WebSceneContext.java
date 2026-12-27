@@ -4,8 +4,7 @@ package com.nishiyu.enderframelib.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.api.client.BlockScene;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
@@ -27,7 +26,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-public class WebSceneContext {
+/** 場面の中身と描き方。ほかの MOD には {@link BlockScene} として渡す。 */
+public class WebSceneContext implements BlockScene {
 
     /** 開いているセッションの場面（無ければ作る）。セッションが閉じていれば、どこにも描かれない場面を返す。 */
     public static WebSceneContext getOrCreate(String sessionId, String sceneId) {
@@ -62,6 +62,7 @@ public class WebSceneContext {
     private final float autoRotateSpeed = 20.0f;
     private String lastParsedSpec = "";
 
+    @Override
     public WebSceneContext clear() {
         changes.incrementAndGet();
         blocks.clear();
@@ -71,6 +72,7 @@ public class WebSceneContext {
         return this;
     }
 
+    @Override
     public WebSceneContext setBlock(int x, int y, int z, BlockState state) {
         changes.incrementAndGet();
         BlockPos pos = new BlockPos(x, y, z);
@@ -79,6 +81,7 @@ public class WebSceneContext {
         return this;
     }
 
+    @Override
     public WebSceneContext setBlock(int x, int y, int z, String blockId) {
         changes.incrementAndGet();
         try {
@@ -94,6 +97,7 @@ public class WebSceneContext {
         return this;
     }
 
+    @Override
     public WebSceneContext fillBlocks(int x1, int y1, int z1, int x2, int y2, int z2, BlockState state) {
         changes.incrementAndGet();
         int minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
@@ -109,18 +113,21 @@ public class WebSceneContext {
         return this;
     }
 
+    @Override
     public WebSceneContext highlightBlock(int x, int y, int z, int argbColor) {
         changes.incrementAndGet();
         highlights.put(new BlockPos(x, y, z), argbColor);
         return this;
     }
 
+    @Override
     public WebSceneContext clearHighlights() {
         changes.incrementAndGet();
         highlights.clear();
         return this;
     }
 
+    @Override
     public WebSceneContext setBlockLabel(int x, int y, int z, String labelText) {
         changes.incrementAndGet();
         BlockPos pos = new BlockPos(x, y, z);
@@ -129,16 +136,19 @@ public class WebSceneContext {
         return this;
     }
 
+    @Override
     public WebSceneContext setMaxVisibleY(int maxY) {
         changes.incrementAndGet();
         this.maxVisibleY = maxY;
         return this;
     }
 
+    @Override
     public int getMaxVisibleY() {
         return maxVisibleY;
     }
 
+    @Override
     public WebSceneContext setRotation(float pitch, float yaw) {
         changes.incrementAndGet();
         this.rotationX = Math.clamp(pitch, -85.0f, 85.0f);
@@ -146,6 +156,7 @@ public class WebSceneContext {
         return this;
     }
 
+    @Override
     public WebSceneContext addRotation(float deltaPitch, float deltaYaw) {
         changes.incrementAndGet();
         this.rotationX = Math.clamp(this.rotationX + deltaPitch, -85.0f, 85.0f);
@@ -153,18 +164,21 @@ public class WebSceneContext {
         return this;
     }
 
+    @Override
     public WebSceneContext setZoom(float zoom) {
         changes.incrementAndGet();
         this.zoom = Math.clamp(zoom, 0.35f, 3.0f);
         return this;
     }
 
+    @Override
     public WebSceneContext addZoom(float deltaZoom) {
         changes.incrementAndGet();
         this.zoom = Math.clamp(this.zoom + deltaZoom, 0.35f, 3.0f);
         return this;
     }
 
+    @Override
     public WebSceneContext addPan(float dx, float dy) {
         changes.incrementAndGet();
         this.panX = Math.clamp(this.panX + dx, -80.0f, 80.0f);
@@ -172,6 +186,7 @@ public class WebSceneContext {
         return this;
     }
 
+    @Override
     public WebSceneContext resetCamera() {
         changes.incrementAndGet();
         this.rotationX = 25.0f;
@@ -182,6 +197,7 @@ public class WebSceneContext {
         return this;
     }
 
+    @Override
     public WebSceneContext setAutoRotate(boolean enable) {
         changes.incrementAndGet();
         this.autoRotate = enable;

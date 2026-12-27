@@ -8,13 +8,11 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.regex.Pattern;
 
 /** UI の ID と動作の名前の形。クライアントから届いた字句をそのまま鍵にしないための、最低の条件もここ。 */
-@ApiStatus.Internal
 public final class UiIds {
 
     private static final int MAX_LENGTH = 128;

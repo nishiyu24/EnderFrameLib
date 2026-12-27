@@ -65,7 +65,7 @@ class ManualSamplesScreenTest {
     }
 
     /** 頁の {@code selector} の中心の、画面（GUI の座標）の点。 */
-    private static double[] center(com.nishiyu.enderframelib.client.gui.AbstractEnderScreen screen, SessionContext s, String selector) {
+    private static double[] center(com.nishiyu.enderframelib.api.client.AbstractEnderScreen screen, SessionContext s, String selector) {
         DOMRect r = SessionTesting.read(s, () -> {
             Element el = s.dom().querySelector(selector);
             assertNotNull(el, "頁に " + selector + " が無い");
@@ -76,7 +76,7 @@ class ManualSamplesScreenTest {
         return new double[]{sr.getX() + sr.getWidth() / 2.0, sr.getY() + sr.getHeight() / 2.0};
     }
 
-    private static void click(com.nishiyu.enderframelib.client.gui.AbstractEnderScreen screen, SessionContext s, double[] p) {
+    private static void click(com.nishiyu.enderframelib.api.client.AbstractEnderScreen screen, SessionContext s, double[] p) {
         screen.mouseMoved(p[0], p[1]);
         SessionTesting.step(s);
         screen.mouseClicked(p[0], p[1], 0);

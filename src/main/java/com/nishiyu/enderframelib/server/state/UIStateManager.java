@@ -6,7 +6,6 @@ import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.api.state.UIState;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -21,7 +20,6 @@ import java.util.stream.Collectors;
  * サーバーの {@link UIState} の登録簿: 作る・探す・片付ける・tick ごとに変わった分を送る。だれに見せてよいかは {@link UiAccess}、
  * クライアントから届いた要求は {@code server.UiRequests} が受け持つ。
  */
-@ApiStatus.Internal
 public final class UIStateManager {
 
     private static final Map<String, UIStateImpl> STATES = new ConcurrentHashMap<>();

@@ -18,7 +18,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagTypes;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.VarInt;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * パケットの中の NBT の読み書きと、その上限（MOD の改善計画の EF1-3）。
@@ -27,7 +26,6 @@ import org.jetbrains.annotations.ApiStatus;
  * ので送る側では受けられず、受け手が切断される。ここでは文字列の長さと件数を VarInt で書き（65,535 バイトの上限が無い）、上限を
  * {@link WireLimit} に明示する。送る側は {@link #measure} で先に大きさを確かめ、超えるものを送らない。</p>
  */
-@ApiStatus.Internal
 public final class WireTags {
 
     private WireTags() {}

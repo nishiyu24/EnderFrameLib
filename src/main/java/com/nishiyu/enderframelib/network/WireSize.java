@@ -1,9 +1,7 @@
 package com.nishiyu.enderframelib.network;
 
-import org.jetbrains.annotations.ApiStatus;
 
 /** NBT を {@link WireTags} で書いたときの量（{@link WireTags#measure}）。{@link WireLimit} と比べる。 */
-@ApiStatus.Internal
 public record WireSize(long bytes, long tags, int depth) {
 
     public WireSize plus(WireSize other) {

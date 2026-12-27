@@ -45,6 +45,27 @@ public class ClientTemplateManagerTest {
         assertNull(ClientTemplateManager.getTemplate("mymod:missing_one"));
     }
 
+    /** EF8-4: ほかの MOD が Java から渡すテンプレート。資源パックで差し替えられるように、ファイルが先。 */
+    @Test
+    @DisplayName("Java の取得元はファイルが無いときだけ聞かれ、外すと答えたテンプレートも消える")
+    void aModCanProvideTemplatesFromCode() {
+        var api = com.nishiyu.enderframelib.client.boot.EnderFrameClientInit.EnderFrameClientAPIImpl.INSTANCE;
+        java.util.function.Function<String, String> broken = id -> { throw new IllegalStateException("boom"); };
+        java.util.function.Function<String, String> source = id -> id.startsWith("mymod:") ? "<p>code " + id + "</p>" : null;
+        ClientTemplateManager.addSource(id -> id.equals("mymod:enderframe_ui/file.html") ? "<p>file</p>" : null);
+        api.addTemplateSource(broken);
+        api.addTemplateSource(source);
+        try {
+            assertEquals("<p>code mymod:made</p>", ClientTemplateManager.getTemplate("mymod:made").html(), "ほかの MOD の取得元が失敗しても、次へ進む");
+            assertEquals("<p>file</p>", ClientTemplateManager.getTemplate("mymod:file").html());
+            assertNull(ClientTemplateManager.getTemplate("other:made"));
+        } finally {
+            api.removeTemplateSource(broken);
+            api.removeTemplateSource(source);
+        }
+        assertNull(ClientTemplateManager.getTemplate("mymod:made"));
+    }
+
     @Test
     @DisplayName("名前空間なしは enderframelib 名前空間として扱う")
     void testDefaultNamespace() {

@@ -13,7 +13,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
@@ -29,7 +28,6 @@ import java.util.UUID;
  * <p>表示はライブラリのホログラム（{@link HologramRegistry}）にそのまま乗せる。ここが持つのは
  * 「どこに・どのサイトを・どの大きさで」だけで、セッションは {@link SiteSessions} が必要なときに作る。</p>
  */
-@ApiStatus.Internal
 public final class FloatingScreens {
 
     /** ホログラムのレイアウトの、1 ブロックあたりの画素数。 */

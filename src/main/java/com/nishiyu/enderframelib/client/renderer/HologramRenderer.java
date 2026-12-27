@@ -7,9 +7,8 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceHitResolver;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
-import com.nishiyu.enderframelib.client.Hologram;
+import com.nishiyu.enderframelib.api.client.Hologram;
 import net.minecraft.client.Camera;
-import org.jetbrains.annotations.ApiStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -21,8 +20,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** 空中に浮かぶ画面（ホログラム）の描画。登録は {@link com.nishiyu.enderframelib.client.renderer.Surfaces#hologram}。クライアントだけの状態で、保存・同期はしない。 */
-@ApiStatus.Internal
+/** 空中に浮かぶ画面（ホログラム）の描画。登録は {@link com.nishiyu.enderframelib.api.client.Surfaces#hologram}。クライアントだけの状態で、保存・同期はしない。 */
 public final class HologramRenderer {
 
     private static final Map<String, Hologram> HOLOGRAMS = new ConcurrentHashMap<>();

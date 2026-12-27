@@ -6,10 +6,9 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.HostStageTimes;
 import com.nishiyu.enderframelib.client.InGameProfiler;
 import com.nishiyu.enderframelib.client.SessionContext;
-import com.nishiyu.enderframelib.client.SessionExtensions;
-import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
-import com.nishiyu.enderframelib.client.renderer.WebBlockRenderer;
-import io.github.bulixengine.extension.Extension;
+import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
+import com.nishiyu.enderframelib.api.client.EnderScreenRenderer;
 import io.github.bulixengine.host.View;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -18,6 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -131,7 +131,7 @@ final class McWorldScreen extends AbstractEnderScreen implements Playing {
     public void removed() {
         play.close();
         super.removed();
-        ClientWebManager.clearSession(sessionId); // 別の画面に替わったときも、頁を残さない（開くたびに新しい頁を作る）
+        closeWebUI(); // 別の画面に替わったときも、頁を残さない（開くたびに新しい頁を作る）
     }
 
     // ------------------------------------------------------------------ モニターに映す頁
@@ -184,26 +184,23 @@ final class McWorldScreen extends AbstractEnderScreen implements Playing {
         private Renderers() {}
 
         @SubscribeEvent static void onRegister(EntityRenderersEvent.RegisterRenderers e) { e.registerBlockEntityRenderer(Monitor.type, Surface::new); }
+
+        /** 頁に、中の世界の絵の置き場を足す。 */
+        @SubscribeEvent static void onSetup(FMLClientSetupEvent e) { EnderFrameClientAPI.get().addPageExtension(id -> id.startsWith(SESSION) ? Album.extension() : null); }
     }
 
     /** モニターの面: 頁があればそれを貼る。頁が無い間と、頁の最初の絵ができるまでは {@link Idle}。 */
-    private static final class Surface extends WebBlockRenderer<Monitor> {
+    private static final class Surface extends EnderScreenRenderer<Monitor> {
         Surface(BlockEntityRendererProvider.Context context) { super(context); }
 
         @Override
         public void render(Monitor m, float partial, @NotNull PoseStack pose, @NotNull MultiBufferSource buffer, int light, int overlay) {
-            if (!m.isMaster()) return;
+            if (!m.isMaster() || !facesCamera(m)) return;
             if (m.page != null) {
-                super.render(m, partial, pose, buffer, light, overlay);
-                if (painted(m.page)) return;
+                if (drawScreen(m, pose, buffer, light) || painted(m.page)) return;
             }
             Idle.draw(m, pose, buffer);
         }
-    }
-
-    /** セッションの頁に、中の世界の絵の置き場を足す（{@code META-INF/services} から引かれる）。 */
-    public static final class Pictures implements SessionExtensions {
-        @Override public Extension extension(String sessionId) { return sessionId.startsWith(SESSION) ? Album.extension() : ctx -> { }; }
     }
 
     // ------------------------------------------------------------------ 計測

@@ -7,7 +7,6 @@ import com.nishiyu.enderframelib.server.state.UIStateManager;
 import com.nishiyu.enderframelib.server.state.UiProviders;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * サーバー側の static 状態の初期化と一括破棄。
@@ -17,7 +16,6 @@ import org.jetbrains.annotations.ApiStatus;
  * 前のワールドのセッションとプレイヤー参照がそのまま残っていた（I-6）。
  * 破棄の経路はここ 1 箇所にまとめる。</p>
  */
-@ApiStatus.Internal
 public final class EnderFrameServerState {
 
     /** アイドルセッションの掃除間隔（tick）。 */

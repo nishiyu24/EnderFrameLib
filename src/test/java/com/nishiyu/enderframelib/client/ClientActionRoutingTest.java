@@ -1,11 +1,10 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.gui.EnderScreenDelegate;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.network.StopViewingC2SPacket;
 import io.github.bulixengine.web.Element;
-import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.nbt.CompoundTag;
@@ -110,7 +109,7 @@ public class ClientActionRoutingTest {
             session.dom().getElementById("power-btn").dispatchEvent(SessionTesting.clickEvent(session.dom()));
             assertEquals(new UiActionC2SPacket(INSTANCE_ID, "toggle_power", "power-btn", "onclick", ""), last());
         } finally {
-            screen.getUiDelegate().onClose();
+            screen.support().close();
         }
     }
 

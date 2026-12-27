@@ -17,7 +17,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -39,7 +38,6 @@ import java.util.function.Supplier;
  * HTML の本文（{@link UiPage}）。見せるときに {@link OpenUiS2CPacket} で頁と値の全部を、以後は tick ごとに {@link StateDeltaS2CPacket} で
  * 変わった値だけを送る。頁を替えたら、古い頁を持つ人にだけ全部を送り直す。
  */
-@ApiStatus.Internal
 public class UIStateImpl implements UIState {
 
     /** パケットの番号の採番: インスタンスの番号（作り直した状態は別になる）と、「開く」の順の番号。 */

@@ -1,9 +1,14 @@
 package com.nishiyu.enderframelib.devtest;
 
-import com.nishiyu.enderframelib.client.SessionExtensions;
+import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import io.github.bulixengine.extension.ElementBehavior;
 import io.github.bulixengine.extension.Extension;
 import io.github.bulixengine.web.Element;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
 /**
  * 試験用サイト {@code enderframelib:blocks_test}（ブロックを並べるドラッグ＆ドロップの見本。{@code docs/TEST_SPEC_DRAG_DROP.html}）の
@@ -13,13 +18,20 @@ import io.github.bulixengine.web.Element;
  * <p>処理はクライアントのセッションの中だけで動く（サーバーの文書は変えない）。同じ面を見る他のプレイヤーとは並べたブロックを
  * 分け合わない。開発の起動だけにあり（{@code build.gradle} の {@code devTest}）、配布物にもエンジンの見本にも依存しない（M6f-7T）。</p>
  */
-public final class BlocksTestSite implements SessionExtensions {
+@EventBusSubscriber(modid = EnderFrameLib.MODID, value = Dist.CLIENT)
+public final class BlocksTestSite {
 
     /** 頁の印の属性。 */
     public static final String ATTRIBUTE = "data-block-editor";
 
-    @Override
-    public Extension extension(String sessionId) {
+    private BlocksTestSite() {}
+
+    @SubscribeEvent
+    static void onClientSetup(FMLClientSetupEvent event) {
+        EnderFrameClientAPI.get().addPageExtension(BlocksTestSite::extension);
+    }
+
+    static Extension extension(String sessionId) {
         return ctx -> ctx.behaviors().register(ATTRIBUTE, Wiring::new);
     }
 

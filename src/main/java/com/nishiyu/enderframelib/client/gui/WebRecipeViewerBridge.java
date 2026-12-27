@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client.gui;
 
-import com.nishiyu.enderframelib.client.gui.AbstractEnderContainerScreen;
+import com.nishiyu.enderframelib.api.client.GhostDropTarget;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Element;
 import net.minecraft.client.renderer.Rect2i;
@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * JEI / REI / EMI などのレシピビューアMODと、Web標準DOM要素をシームレスに統合するブリッジヘルパー。
@@ -28,18 +29,6 @@ import com.nishiyu.enderframelib.client.SessionContext;
  * </ul>
  */
 public class WebRecipeViewerBridge {
-
-    public record GhostDropTarget(
-            String elementId,
-            Rect2i screenBounds,
-            BiConsumer<String, Object> onDropHandler
-    ) {
-        public void accept(Object ingredient) {
-            if (onDropHandler != null) {
-                onDropHandler.accept(elementId, ingredient);
-            }
-        }
-    }
 
     /** 要素の外形（CSS px）と、ゴーストの的なら id（論理の側で公開の DOM から集めた値）。 */
     private record Box(String id, int x, int y, int w, int h) {}
@@ -52,10 +41,8 @@ public class WebRecipeViewerBridge {
      * 文書の中でセレクター {@code selector} に合う、見えている要素の外形（論理の側で集める。すぐ答えられなければ空）。レシピビューアは
      * Minecraft のスレッドから聞く（M6f-7C: 以前は確定したフレームのシーンを走査していた）。
      */
-    private static List<Box> boxes(AbstractEnderContainerScreen<?> screen, String selector) {
-        SessionContext session = ClientWebManager.getSession(screen.getWebSessionId());
-        if (session == null) return List.of();
-        return screen.recipeBoxes.get(session, selector);
+    private static List<Box> boxes(@Nullable SessionContext session, BoxCache cache, String selector) {
+        return session != null ? cache.get(session, selector) : List.of();
     }
 
     /**
@@ -94,30 +81,19 @@ public class WebRecipeViewerBridge {
         }, () -> null);
     }
 
-    /**
-     * コンテナ画面内の全除外領域（DOM内の {@code <aside>}, {@code <dialog open>}, {@code role="complementary"},
-     * {@code data-jei-exclude="true"} 要素と、大きさの決まった画面〈またはそれらが無い画面〉では描いた頁の全体）をスクリーン座標系の
-     * {@link Rect2i} リストとして返す。大きさの決まった頁は倍率を掛けて描くので、バニラの {@code imageWidth}（枠の座標の幅）だけでは
-     * レシピビューアが頁の右と下を覆う（M6f-7H-7）。
-     */
-    public static List<Rect2i> getExclusionZones(AbstractEnderContainerScreen<?> screen) {
+    /** 除外する要素（{@link #EXCLUSIONS}）の外形（GUI の座標）。 */
+    static List<Rect2i> exclusionZones(@Nullable SessionContext session, BoxCache cache, WebViewport viewport) {
         List<Rect2i> zones = new ArrayList<>();
-        if (screen == null) return zones;
-        for (Box b : boxes(screen, EXCLUSIONS)) zones.add(screen.toScreenRect(b.x(), b.y(), b.w(), b.h()));
-        if (zones.isEmpty() || !screen.isFullscreenResponsive()) zones.add(screen.getWebViewportBounds());
+        for (Box b : boxes(session, cache, EXCLUSIONS)) zones.add(viewport.toScreenRect(b.x(), b.y(), b.w(), b.h()));
         return zones;
     }
 
-    /**
-     * レシピビューア（JEI/EMI/REI）からアイテムや液体をドラッグ＆ドロップ可能なゴーストスロットターゲット一覧を返す。
-     * Web標準の {@code data-dropzone="item"} または {@code data-ghost-slot="true"} 属性を持つ要素を自動検出する。
-     */
-    public static List<GhostDropTarget> getGhostTargets(AbstractEnderContainerScreen<?> screen) {
+    /** レシピビューアから品物・液体を落とせる要素（{@link #GHOST_TARGETS} のうち ID のあるもの）。 */
+    static List<GhostDropTarget> ghostTargets(@Nullable SessionContext session, BoxCache cache, WebViewport viewport,
+                                              BiConsumer<String, Object> onDrop) {
         List<GhostDropTarget> targets = new ArrayList<>();
-        if (screen == null) return targets;
-        for (Box b : boxes(screen, GHOST_TARGETS)) {
-            if (b.id().isEmpty()) continue;
-            targets.add(new GhostDropTarget(b.id(), screen.toScreenRect(b.x(), b.y(), b.w(), b.h()), screen::acceptGhostIngredientDrop));
+        for (Box b : boxes(session, cache, GHOST_TARGETS)) {
+            if (!b.id().isEmpty()) targets.add(new GhostDropTarget(b.id(), viewport.toScreenRect(b.x(), b.y(), b.w(), b.h()), onDrop));
         }
         return targets;
     }

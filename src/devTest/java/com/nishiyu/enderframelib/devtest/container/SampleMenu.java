@@ -47,7 +47,7 @@ public final class SampleMenu extends AbstractContainerMenu {
         checkContainerSize(box, BOX_SLOTS);
         this.box = box;
         box.startOpen(inventory.player);
-        // 位置は頁の枠（data-slot）が決める（AbstractEnderContainerScreen#syncVanillaSlotsToDom）。ここの 0 は仮の値
+        // 位置は頁の枠（data-slot）が決める（AbstractEnderContainerScreen）。ここの 0 は仮の値
         for (int i = 0; i < BOX_SLOTS; i++) addSlot(new Slot(box, i, 0, 0));
         for (int i = 0; i < 27; i++) addSlot(new Slot(inventory, 9 + i, 0, 0));
         for (int i = 0; i < 9; i++) addSlot(new Slot(inventory, i, 0, 0));

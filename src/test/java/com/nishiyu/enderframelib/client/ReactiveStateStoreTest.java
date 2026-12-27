@@ -320,8 +320,8 @@ public class ReactiveStateStoreTest {
         MutationObserver observer = input.getOwnerDocument().getDefaultView().newMutationObserver((records, obs) -> received.addAll(records));
         observeAttributes(observer, input);
 
-        new com.nishiyu.enderframelib.client.gui.EnderScreenDelegate(SESSION_ID, session().stateStore())
-                .syncInputValueToDomNodes("name", "typed");
+        new com.nishiyu.enderframelib.api.client.AbstractEnderScreen(net.minecraft.network.chat.Component.literal("t"), SESSION_ID)
+                .setInputValue("name", "typed");
         received.addAll(observer.takeRecords());
 
         assertEquals("typed", input.getAttribute("value"));

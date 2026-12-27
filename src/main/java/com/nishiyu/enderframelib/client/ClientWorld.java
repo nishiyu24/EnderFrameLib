@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
-import com.nishiyu.enderframelib.client.renderer.Surfaces;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.network.StateNbtConverter;
 
@@ -26,7 +26,7 @@ public final class ClientWorld {
         WebHudRenderer.leaveWorld();
         ClientPubSubManager.clearAll();
         StateNbtConverter.clearReceivedKeyTables();
-        Surfaces.clearHolograms();
+        HologramRenderer.clear();
         MinecraftHostSurface.release();
         if (!SessionLoop.awaitClosed(CLOSE_WAIT_MS)) {
             com.nishiyu.enderframelib.EnderFrameLib.LOGGER.warn("Some EnderFrame pages are still running a task; they will be closed when it ends");

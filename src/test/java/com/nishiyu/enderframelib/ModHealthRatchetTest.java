@@ -176,7 +176,7 @@ class ModHealthRatchetTest {
 
     /** セッションを作ってよいファイル（開く口: パケットとクライアントの API・画面の結び・面を描く側。EF8-1）。ほかは {@code getSession} で引く。 */
     static final Set<String> SESSION_OPENERS = Set.of("client/ClientWebManager.java", "client/boot/EnderFrameClientInit.java", "client/boot/ServerPackets.java",
-            "client/gui/EnderScreenDelegate.java", "client/gui/AbstractEnderContainerScreen.java", "client/renderer/SurfaceRenderer.java");
+            "client/gui/EnderScreenDelegate.java", "client/gui/ScreenPage.java", "client/renderer/SurfaceRenderer.java");
 
     @Test
     void sessionsAreCreatedOnlyByTheOpeners() throws IOException {

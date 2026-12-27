@@ -4,11 +4,9 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
 /** 映そうとしている UI の頁がまだ届いていない。見せてよければ、サーバーが {@link OpenUiS2CPacket} で答える。 */
-@ApiStatus.Internal
 public record RequestUiC2SPacket(String instanceId) implements CustomPacketPayload {
 
     public static final Type<RequestUiC2SPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("enderframelib", "request_ui"));

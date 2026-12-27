@@ -1,23 +1,25 @@
-package com.nishiyu.enderframelib.client;
+package com.nishiyu.enderframelib.api.client;
 
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
- * ホログラム 1 枚の設定。ブロックを持たず、発光で描く。
+ * A page that floats in the world without a block ({@link Surfaces#hologram}). It is drawn at full brightness.
  *
- * @param sessionId    映すセッションの ID
- * @param center       画面の中心（ワールド座標）
- * @param widthBlocks  幅（ブロック数。小数可）
- * @param heightBlocks 高さ（ブロック数。小数可）
- * @param yawDegrees   Y 軸回りの向き。0 は南向き（+Z 側に正面）。ビルボードのときは無視される
- * @param billboard    真なら、常にカメラの方を向く（Y 軸回りのみ）
- * @param maxDistance  この距離（ブロック）より遠くでは描かない
- * @param interactive  真なら、照準を合わせてクリック・ホバーできる（既定は表示専用）
+ * @param sessionId    the session to show
+ * @param center       the center of the page in the world
+ * @param widthBlocks  the width in blocks
+ * @param heightBlocks the height in blocks
+ * @param yawDegrees   the turn around the vertical axis. 0 faces south (+Z). Not used by a billboard
+ * @param billboard    whether it always turns to the camera, around the vertical axis only
+ * @param maxDistance  it is not drawn farther away than this, in blocks
+ * @param interactive  whether players can aim at it and click
  */
+@ApiStatus.AvailableSince("2.0")
 public record Hologram(String sessionId, Vec3 center, float widthBlocks, float heightBlocks,
                        float yawDegrees, boolean billboard, double maxDistance, boolean interactive) {
 
-    /** 南向き・32 ブロックまで。 */
+    /** Faces south, is drawn up to 32 blocks away and cannot be clicked. */
     public static Hologram at(String sessionId, Vec3 center, float widthBlocks, float heightBlocks) {
         return new Hologram(sessionId, center, widthBlocks, heightBlocks, 0f, false, 32.0, false);
     }
@@ -34,7 +36,7 @@ public record Hologram(String sessionId, Vec3 center, float widthBlocks, float h
         return new Hologram(sessionId, center, widthBlocks, heightBlocks, yawDegrees, billboard, maxDistance, interactive);
     }
 
-    /** 照準を合わせてクリック・ホバーできるようにする（空中のメニュー）。ブロックより手前にあるときだけ当たる。 */
+    /** Lets players aim at it and click, as on a menu. Only where no block is in front of it. */
     public Hologram asInteractive() {
         return new Hologram(sessionId, center, widthBlocks, heightBlocks, yawDegrees, billboard, maxDistance, true);
     }

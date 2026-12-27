@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.api.client.ScreenState;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.host.ViewState;
 import io.github.bulixengine.web.Element;
@@ -26,7 +27,7 @@ import java.util.function.Supplier;
  * DOM へ写すのはビューの論理の側（{@link ViewState} の約束）。値はどのスレッドから変えてもよく、サプライヤは {@link #syncToDom} を呼んだ
  * スレッドで読む。</p>
  */
-public class ReactiveStateStore {
+public class ReactiveStateStore implements ScreenState {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ReactiveStateStore.class);
 
@@ -62,6 +63,7 @@ public class ReactiveStateStore {
         this.onLogic = Objects.requireNonNull(onLogic, "onLogic");
     }
 
+    @Override
     public ReactiveStateStore set(String key, Object value) {
         return setInternal(key, value, true);
     }
@@ -83,6 +85,7 @@ public class ReactiveStateStore {
     }
 
     /** 鍵 {@code key} の値と一覧を消す（文書では空の値・0 行になる）。 */
+    @Override
     public ReactiveStateStore remove(String key) {
         if (key == null) return this;
         serverKeys.remove(key);
@@ -114,6 +117,7 @@ public class ReactiveStateStore {
         for (String key : serverKeys) if (!keep.contains(key)) remove(key);
     }
 
+    @Override
     public ReactiveStateStore bind(String key, Supplier<?> supplier) {
         if (key != null && supplier != null) {
             boundSuppliers.put(key, supplier);
@@ -124,6 +128,7 @@ public class ReactiveStateStore {
         return this;
     }
 
+    @Override
     public ReactiveStateStore watch(String key, Consumer<String> listener) {
         if (key != null && listener != null) watchers.computeIfAbsent(key, k -> new CopyOnWriteArrayList<>()).add(listener);
         return this;
@@ -147,6 +152,7 @@ public class ReactiveStateStore {
     }
 
     /** 値（無ければビューの店が文書の {@code data-model} から取った初めの値。どちらも無ければ空）。 */
+    @Override
     public String get(String key) {
         String v = values.get(key);
         if (v != null) return v;
@@ -154,6 +160,7 @@ public class ReactiveStateStore {
         return current != null && !current.isClosed() ? current.state().get(key) : "";
     }
 
+    @Override
     public int getInt(String key, int defaultVal) {
         try {
             String v = get(key);
@@ -161,6 +168,7 @@ public class ReactiveStateStore {
         } catch (NumberFormatException e) { return defaultVal; }
     }
 
+    @Override
     public float getFloat(String key, float defaultVal) {
         try {
             String v = get(key);
@@ -168,11 +176,13 @@ public class ReactiveStateStore {
         } catch (NumberFormatException e) { return defaultVal; }
     }
 
+    @Override
     public boolean getBoolean(String key) {
         String v = get(key).trim();
         return "true".equalsIgnoreCase(v) || "1".equals(v);
     }
 
+    @Override
     public ReactiveStateStore setList(String key, List<Map<String, String>> items) {
         if (key == null) return this;
         List<Map<String, String>> copy = new ArrayList<>();

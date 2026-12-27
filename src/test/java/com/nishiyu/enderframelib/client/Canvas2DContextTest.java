@@ -1,7 +1,10 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
+import com.nishiyu.enderframelib.api.client.Canvas2DContext;
 import io.github.bulixengine.web.CanvasGradient;
 import io.github.bulixengine.web.HTMLCanvasElement;
+import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -48,7 +51,7 @@ class Canvas2DContextTest {
     @Test
     void helpersDrawIntoTheStandardCanvasOfTheView() {
         withCanvas("width='100' height='100'", s -> {
-            Canvas2DContext c = Canvas2DContext.of(s, "c_canvas"); // 末尾の _canvas は除く
+            Canvas2DContext c = new AbstractEnderScreen(Component.literal("t"), s.sessionId()).getCanvas("c_canvas"); // 末尾の _canvas は除く
             c.fillRect(10, 10, 20, 20, 0xFFFF0000)
                     .fillRoundedRect(50, 10, 30, 30, 15, 0xFF00FF00)
                     .drawLine(0, 60, 100, 60, 4, 0xFF0000FF)
@@ -69,7 +72,7 @@ class Canvas2DContextTest {
     @Test
     void arrowSparklineBezierAndClear() {
         withCanvas("width='100' height='100'", s -> {
-            Canvas2DContext c = Canvas2DContext.of(s, "c");
+            Canvas2DContext c = new AbstractEnderScreen(Component.literal("t"), s.sessionId()).getCanvas("c");
             c.drawArrow(5, 30, 90, 30, 3, 10, 0xFF000000);
             int[] p = pixels(s);
             assertEquals(0xFF000000, px(p, 40, 30));
@@ -88,7 +91,7 @@ class Canvas2DContextTest {
     @Test
     void theStandardContextIsReachableAndTextUsesTheViewFonts() {
         withCanvas("width='100' height='100'", s -> {
-            Canvas2DContext c = Canvas2DContext.of(s, "c");
+            Canvas2DContext c = new AbstractEnderScreen(Component.literal("t"), s.sessionId()).getCanvas("c");
             assertNotNull(c.context2d(), "論理の側から標準の文脈");
             c.draw(g -> {
                 CanvasGradient grad = g.createLinearGradient(0, 0, 100, 0);
@@ -110,7 +113,7 @@ class Canvas2DContextTest {
     @Test
     void resizeFollowsTheAttributesAndTheContentBelongsToTheDocument() {
         withCanvas("", s -> {
-            Canvas2DContext c = Canvas2DContext.of(s, "c");
+            Canvas2DContext c = new AbstractEnderScreen(Component.literal("t"), s.sessionId()).getCanvas("c");
             HTMLCanvasElement el = (HTMLCanvasElement) s.element("c");
             assertEquals(300, el.getWidth(), "既定の大きさ");
             assertEquals(150, el.getHeight());
@@ -131,10 +134,10 @@ class Canvas2DContextTest {
     @Test
     void drawingWithoutTheElementOrWithInvalidArgumentsIsDropped() {
         withCanvas("width='20' height='20'", s -> {
-            Canvas2DContext missing = Canvas2DContext.of(s, "nope");
+            Canvas2DContext missing = new AbstractEnderScreen(Component.literal("t"), s.sessionId()).getCanvas("nope");
             assertNull(missing.context2d());
             missing.fillRect(0, 0, 5, 5, 0xFF000000).resize(5, 5).clear(); // 要素が無ければ何もしない
-            Canvas2DContext c = Canvas2DContext.of(s, "c");
+            Canvas2DContext c = new AbstractEnderScreen(Component.literal("t"), s.sessionId()).getCanvas("c");
             c.fillRect(Float.NaN, 0, 5, 5, 0xFF000000)
                     .fillRect(0, 0, -5, 5, 0xFF000000)
                     .drawLine(0, 0, Float.POSITIVE_INFINITY, 5, 2, 0xFF000000)

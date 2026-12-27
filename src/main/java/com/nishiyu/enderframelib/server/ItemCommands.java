@@ -24,7 +24,6 @@ import java.util.Collection;
 import java.util.List;
 
 /** {@code /ef item}（手持ちのスクリーンアイテム）の木の組み立てと実装。{@link EnderFrameCommands} から分けた（M5-9b）。 */
-@org.jetbrains.annotations.ApiStatus.Internal
 final class ItemCommands {
 
     private ItemCommands() {}

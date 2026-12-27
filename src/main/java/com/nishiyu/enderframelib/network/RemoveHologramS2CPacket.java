@@ -5,11 +5,9 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
 /** ホログラムを消す（{@code id} が空なら全部）。 */
-@ApiStatus.Internal
 public record RemoveHologramS2CPacket(String id) implements CustomPacketPayload {
 
     public static final Type<RemoveHologramS2CPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("enderframelib", "remove_hologram"));

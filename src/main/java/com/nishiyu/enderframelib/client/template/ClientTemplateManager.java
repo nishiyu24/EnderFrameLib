@@ -32,7 +32,19 @@ public final class ClientTemplateManager {
     /** テンプレートの取得元。{@code "namespace:path"} を受け取り、HTML を返す（無ければ null）。先に登録したものから試す。 */
     private static final List<Function<String, String>> SOURCES = new CopyOnWriteArrayList<>();
 
+    /** ほかの MOD が Java から渡す取得元（EF8-4。公開の口は {@code EnderFrameClientAPI#addTemplateSource}）。ファイルが無いときだけ、テンプレートの ID で聞く。 */
+    private static final List<Function<String, @Nullable String>> FALLBACKS = new CopyOnWriteArrayList<>();
+
     private ClientTemplateManager() {}
+
+    public static void addFallback(@NotNull Function<String, @Nullable String> source) {
+        FALLBACKS.add(Objects.requireNonNull(source, "source cannot be null"));
+    }
+
+    /** 外す。外した取得元が答えたテンプレートを残さないように、読んだものを忘れる（ファイルの分は次に読み直す）。 */
+    public static void removeFallback(@NotNull Function<String, @Nullable String> source) {
+        if (FALLBACKS.remove(source)) clearCache();
+    }
 
     /**
      * テンプレートの取得元を足します。Minecraft 上ではリソースマネージャー、窓ではファイルなどを渡します。
@@ -129,6 +141,14 @@ public final class ClientTemplateManager {
             String html = tryReadHtml(candidate);
             if (html != null && !html.isEmpty()) {
                 return html;
+            }
+        }
+        for (Function<String, @Nullable String> source : FALLBACKS) {
+            try {
+                String html = source.apply(templateId);
+                if (html != null && !html.isEmpty()) return html;
+            } catch (RuntimeException e) {
+                LOGGER.error("A template source failed for {}", templateId, e);
             }
         }
         return null;

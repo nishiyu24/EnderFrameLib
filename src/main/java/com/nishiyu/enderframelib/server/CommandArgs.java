@@ -15,7 +15,6 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.Collection;
 
 /** コマンドの引数の取り出し（{@link EnderFrameCommands} と各サブコマンドが共有する）。M5-9b で分けた。 */
-@org.jetbrains.annotations.ApiStatus.Internal
 final class CommandArgs {
 
     private CommandArgs() {}

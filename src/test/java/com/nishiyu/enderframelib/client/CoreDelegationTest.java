@@ -1,7 +1,9 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.gui.EnderScreenDelegate;
 import io.github.bulixengine.web.HTMLSelectElement;
+import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;
@@ -59,21 +61,21 @@ public class CoreDelegationTest {
             EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
             try {
                 double[] center = fixture.center("s");
-                delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
+                delegate.handleMouseClicked(center[0], center[1], 0, null, null);
                 delegate.handleMouseReleased(center[0], center[1], 0);
                 // 矢印下で 1 回進むと無効な B を飛ばして optgroup の C が選ばれ、Enter で確定する
-                delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_DOWN, 0, 0, false, null, null, null);
-                delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_ENTER, 0, 0, false, null, null, null);
+                delegate.handleKeyPressed(GLFW.GLFW_KEY_DOWN, 0, 0, null, null, null);
+                delegate.handleKeyPressed(GLFW.GLFW_KEY_ENTER, 0, 0, null, null, null);
                 String selected = SessionTesting.read(ClientWebManager.getSession(sessionId),
                         () -> ((HTMLSelectElement) fixture.node("s")).getValue());
                 assertEquals("c", selected, "無効な B は飛ばして optgroup の C を選択");
 
                 // ポップアップから無効な B（2 行目）をクリックしても値は変わらない
-                delegate.handleMouseClicked(null, null, center[0], center[1], 0, null, null);
+                delegate.handleMouseClicked(center[0], center[1], 0, null, null);
                 delegate.handleMouseReleased(center[0], center[1], 0);
                 double optBX = center[0];
                 double optBY = center[1] + 25 / 2.0 + 2 + 18 + 9;
-                delegate.handleMouseClicked(null, null, optBX, optBY, 0, null, null);
+                delegate.handleMouseClicked(optBX, optBY, 0, null, null);
                 delegate.handleMouseReleased(optBX, optBY, 0);
                 String afterClickB = SessionTesting.read(ClientWebManager.getSession(sessionId),
                         () -> ((HTMLSelectElement) fixture.node("s")).getValue());
@@ -97,24 +99,25 @@ public class CoreDelegationTest {
                 var hit = session.input().hitAt(50, 50).orElse(null);
                 assertNotNull(hit);
                 assertEquals("ta", SessionTesting.read(session, () -> session.view().elements().resolve(hit.element()).map(e -> e.getId()).orElse("")));
-                delegate.focusWebInput(null, "ta", "foo bar");
+                AbstractEnderScreen page = new AbstractEnderScreen(Component.literal("t"), sessionId);
+                page.focusWebInput("ta", "foo bar");
                 List<String> changes = new ArrayList<>();
 
-                assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_BACKSPACE, 0, GLFW.GLFW_MOD_CONTROL, false,
+                assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_BACKSPACE, 0, GLFW.GLFW_MOD_CONTROL,
                         (id, v) -> changes.add(v), null, null));
-                assertEquals("foo ", delegate.getTextareaValue("ta"), "Ctrl+Backspace で単語ごと消える");
+                assertEquals("foo ", page.getTextareaValue("ta"), "Ctrl+Backspace で単語ごと消える");
                 assertEquals(List.of("foo "), changes, "変わった値を画面へ知らせる");
 
-                delegate.setTextareaValue("ta", "  ab");
-                assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_ENTER, 0, 0, false, (id, v) -> changes.add(v), null, null));
-                assertEquals("  ab\n", delegate.getTextareaValue("ta"), "Enter は改行を入れる");
+                page.setTextareaValue("ta", "  ab");
+                assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_ENTER, 0, 0, (id, v) -> changes.add(v), null, null));
+                assertEquals("  ab\n", page.getTextareaValue("ta"), "Enter は改行を入れる");
 
-                assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_LEFT, 0, 0, false, null, null, null));
+                assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_LEFT, 0, 0, null, null, null));
                 assertEquals(4, session.view().input().edit().orElseThrow().selectionStart());
-                assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_F5, 0, 0, false, null, null, null),
+                assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_F5, 0, 0, null, null, null),
                         "編集中の欄はキーを全て受ける");
 
-                assertTrue(delegate.handleKeyPressed(null, null, GLFW.GLFW_KEY_ESCAPE, 0, 0, false, null, null, null));
+                assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0, null, null, null));
                 assertTrue(fixture.focusedId().isEmpty(), "Esc で編集を抜ける");
             } finally {
                 delegate.onClose();

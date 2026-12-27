@@ -44,6 +44,7 @@ To use the mod from your own mod, follow [Getting started](docs/getting-started.
   gradle.properties    Gradle settings, Minecraft / NeoForge / mod metadata, bulix_version
   gradlew, gradle/     Gradle wrapper
   src/main/java        api/ client/ server/ network/ content/ gametest/ mixin/
+                       (other mods may use api/ only; the rest is marked @ApiStatus.Internal)
   src/main/resources   assets, datapack UIs (data/enderframelib/enderframe_ui/*.html), mixins
   src/main/templates   neoforge.mods.toml template
   src/devTest          test site loaded only by development runs (never packaged)

@@ -42,7 +42,7 @@ final class LiveHostContent {
         for (int i = 0; i < handles.size(); i++) {
             Element el = live.get(i);
             // 場面は auto-rotate（data-auto-rotate）が true の間だけ（値はフレームごとに見る。操作で動いたときは SceneGestures が知らせる）
-            // Java の口（EnderScreenHost#getScene）や操作で場面を変えたときも 1 回描き直させる
+            // Java の口（EnderScreen#getScene）や操作で場面を変えたときも 1 回描き直させる
             if ("mc-scene".equalsIgnoreCase(el.getLocalName())) {
                 String key = sceneKey(el);
                 WebSceneContext scene = key.isEmpty() ? null : WebSceneContext.get(sessionId, key);

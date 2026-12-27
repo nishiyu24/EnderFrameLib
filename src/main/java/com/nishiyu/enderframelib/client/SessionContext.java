@@ -104,13 +104,12 @@ public final class SessionContext {
                     b.withoutDefaultExtension(com.nishiyu.enderframelib.dom.McHostElements.class)
                             .extension(new com.nishiyu.enderframelib.dom.McHostElements(new com.nishiyu.enderframelib.client.renderer.McContent(sessionId)));
                     b.extension(io.github.bulixengine.host.OfficialExtensions.scene3d()); // 頁の窓 <viewport-3d> と、それに映す場面を作る Java の API（エンジンの公式の 3D 拡張）
-                    for (SessionExtensions p : SessionExtensions.provided()) b.extension(p.extension(sessionId)); // 開発の起動の試験用サイト
+                    PageExtensions.forEach(sessionId, b::extension);
                 });
         input.viewCreated();
     }
 
     /** 利用者の MOD がクライアントの API で開いたセッションにする（ワールドを離れても残す）。 */
-    @org.jetbrains.annotations.ApiStatus.Internal
     public void markClientOwned() {
         clientOwned = true;
     }

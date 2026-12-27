@@ -4,7 +4,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -20,7 +19,6 @@ import org.jetbrains.annotations.Nullable;
  * @param eventName  イベントの名前（{@code onclick} ほか。コードから送った動作は {@code rpc}）
  * @param value      値（書かれた引数か、イベントの値）
  */
-@ApiStatus.Internal
 public record UiActionC2SPacket(String instanceId, String action, String elementId, String eventName, String value) implements CustomPacketPayload {
 
     /** コードから送った動作のイベントの名前。 */

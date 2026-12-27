@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.server.state;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -15,7 +14,6 @@ import org.jetbrains.annotations.Nullable;
  *       場所そのものなので、見せた人にも距離を求める。どこにも映っていない頁は、ID を知っている人なら見られる。</li>
  * </ul>
  */
-@ApiStatus.Internal
 public final class UiAccess {
 
     private UiAccess() {}

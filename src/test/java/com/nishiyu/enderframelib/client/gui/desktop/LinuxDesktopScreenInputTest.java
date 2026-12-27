@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client.gui.desktop;
 
+import com.nishiyu.enderframelib.api.client.ScreenTesting;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
@@ -53,7 +54,7 @@ public class LinuxDesktopScreenInputTest {
     }
 
     private void refresh() {
-        screen.state.syncToDom();
+        ScreenTesting.syncToDom(screen);
         SessionTesting.step(session);
     }
 
@@ -65,7 +66,7 @@ public class LinuxDesktopScreenInputTest {
     }
 
     private boolean menuOpen() {
-        return "true".equals(screen.state.get("app_menu_open"));
+        return "true".equals(screen.state().get("app_menu_open"));
     }
 
     private DOMRect rect(String id) {
@@ -120,7 +121,7 @@ public class LinuxDesktopScreenInputTest {
         assertTrue(y > 260, "4 番目の項目は旧判定の境界 y=260 より下にある: y=" + y);
         click(x, y);
 
-        assertEquals("true", screen.state.get("sysmon_open"), "System Monitor が起動すること");
+        assertEquals("true", screen.state().get("sysmon_open"), "System Monitor が起動すること");
         assertFalse(menuOpen(), "起動後はメニューが閉じること");
     }
 
@@ -139,10 +140,10 @@ public class LinuxDesktopScreenInputTest {
         click(x, y);
 
         assertFalse(menuOpen(), "メニュー外のクリックで閉じること");
-        assertEquals("false", screen.state.get("editor_open"), "閉じるためのクリックが背面のドックに届かないこと");
+        assertEquals("false", screen.state().get("editor_open"), "閉じるためのクリックが背面のドックに届かないこと");
 
         click(x, y);
-        assertEquals("true", screen.state.get("editor_open"), "同じ位置のクリックはドックの Notes に当たること");
+        assertEquals("true", screen.state().get("editor_open"), "同じ位置のクリックはドックの Notes に当たること");
     }
 
     private int[] countClicksOnDesktop() {
@@ -209,7 +210,7 @@ public class LinuxDesktopScreenInputTest {
     @Test
     public void dragMovesWindowByPaintOffsetWithoutTouchingDom() {
         LinuxDesktopScreen.DesktopWindowManager.WindowState docs = win("docs");
-        String domXBefore = screen.state.get("docs_x");
+        String domXBefore = screen.state().get("docs_x");
         double pressX = docs.x + 60;
         double pressY = docs.y + 12;
         int startX = docs.x;
@@ -218,7 +219,7 @@ public class LinuxDesktopScreenInputTest {
         pressAndDrag("docs", pressX + 200, pressY + 50, 20);
         refresh();
 
-        assertEquals(domXBefore, screen.state.get("docs_x"), "ドラッグ中は窓の位置の状態を変えない");
+        assertEquals(domXBefore, screen.state().get("docs_x"), "ドラッグ中は窓の位置の状態を変えない");
         assertFalse(translateOf("win-docs").isEmpty(), "描画上は CSS の translate でカーソルに付いて動く");
         assertEquals(before.getX() + 200, rect("win-docs").getX(), 0.5, "描画上はカーソルに付いて動いていること");
         assertEquals(before.getY() + 50, rect("win-docs").getY(), 0.5);
@@ -229,7 +230,7 @@ public class LinuxDesktopScreenInputTest {
         assertTrue(isInside(hitEl, "win-docs"), "動かしたウィンドウに当たること");
 
         release(pressX + 200, pressY + 50);
-        assertEquals((startX + 200) + "px", screen.state.get("docs_x"), "離したら DOM に位置を確定する");
+        assertEquals((startX + 200) + "px", screen.state().get("docs_x"), "離したら DOM に位置を確定する");
         assertEquals("", translateOf("win-docs"), "確定後は描画上の平行移動を外す");
         assertEquals(before.getX() + 200, rect("win-docs").getX(), 1.0, "レイアウト上の位置が移動先になっていること");
     }
@@ -255,9 +256,9 @@ public class LinuxDesktopScreenInputTest {
         int origW = docs.width;
         pressAndDrag("docs", 1, 200, 20);
         refresh();
-        assertEquals("true", screen.state.get("snap_preview_visible"), "端に触れたらプレビュー枠を出す");
-        assertEquals("0px", screen.state.get("snap_x"));
-        assertEquals("427px", screen.state.get("snap_w"), "左半分");
+        assertEquals("true", screen.state().get("snap_preview_visible"), "端に触れたらプレビュー枠を出す");
+        assertEquals("0px", screen.state().get("snap_x"));
+        assertEquals("427px", screen.state().get("snap_w"), "左半分");
         assertTrue(isDrawn("snap-preview"), "プレビュー枠が描画されていること");
 
         release(1, 200);
@@ -266,7 +267,7 @@ public class LinuxDesktopScreenInputTest {
         assertEquals(DesktopLayout.TOP_BAR_HEIGHT, docs.y);
         assertEquals(427, docs.width);
         assertEquals(480 - DesktopLayout.TOP_BAR_HEIGHT - DesktopLayout.DOCK_HEIGHT, docs.height);
-        assertEquals("false", screen.state.get("snap_preview_visible"), "離したらプレビュー枠を消す");
+        assertEquals("false", screen.state().get("snap_preview_visible"), "離したらプレビュー枠を消す");
         assertFalse(isDrawn("snap-preview"), "プレビュー枠は描画されない");
         assertEquals(origW, docs.prevW, "元の大きさを復元用に覚えている");
     }
@@ -285,22 +286,22 @@ public class LinuxDesktopScreenInputTest {
     public void dragToTopEdgeMaximizes() {
         pressAndDrag("docs", 400, 5, 20);
         refresh();
-        assertEquals("true", screen.state.get("snap_preview_visible"));
-        assertEquals("854px", screen.state.get("snap_w"));
+        assertEquals("true", screen.state().get("snap_preview_visible"));
+        assertEquals("854px", screen.state().get("snap_w"));
         release(400, 5);
         LinuxDesktopScreen.DesktopWindowManager.WindowState docs = win("docs");
         assertTrue(docs.isMaximized);
-        assertEquals("true", screen.state.get("docs_max"));
+        assertEquals("true", screen.state().get("docs_max"));
     }
 
     @Test
     public void leavingEdgeCancelsPreview() {
         pressAndDrag("docs", 1, 200, 10);
         refresh();
-        assertEquals("true", screen.state.get("snap_preview_visible"));
+        assertEquals("true", screen.state().get("snap_preview_visible"));
         screen.mouseDragged(300, 200, 0, 0, 0);
         refresh();
-        assertEquals("false", screen.state.get("snap_preview_visible"), "端から離れたらプレビューを消す");
+        assertEquals("false", screen.state().get("snap_preview_visible"), "端から離れたらプレビューを消す");
         release(300, 200);
         assertFalse(win("docs").isTiled, "端から離れて離したら吸着しない");
     }
@@ -333,7 +334,7 @@ public class LinuxDesktopScreenInputTest {
 
         release(pressX, cursorY);
         assertFalse(docs.isMaximized);
-        assertEquals(docs.x + "px", screen.state.get("docs_x"));
+        assertEquals(docs.x + "px", screen.state().get("docs_x"));
     }
 
     @Test
@@ -354,7 +355,7 @@ public class LinuxDesktopScreenInputTest {
     public void boundTextsFollowTheirWindowWhileDragging() {
         screen.windowManager().open("sysmon");
         screen.syncAllStates();
-        screen.state.set("sys_mem", "433 MB / 16320 MB (2%)");
+        screen.state().set("sys_mem", "433 MB / 16320 MB (2%)");
         refresh();
 
         Element memEl = SessionTesting.read(session, () -> session.dom().querySelector("[data-bind*='sys_mem']"));
@@ -395,8 +396,8 @@ public class LinuxDesktopScreenInputTest {
         screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0);
         refresh();
         refresh();
-        assertTrue(screen.state.get("terminal_output").contains("user@enderframe:~$ help"),
-                "打った命令がターミナルで動く: " + screen.state.get("terminal_output"));
+        assertTrue(screen.state().get("terminal_output").contains("user@enderframe:~$ help"),
+                "打った命令がターミナルで動く: " + screen.state().get("terminal_output"));
         assertFalse(Arrays.equals(before, terminalPixels()), "出力の欄の絵が替わる");
     }
 

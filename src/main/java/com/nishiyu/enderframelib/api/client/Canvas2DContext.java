@@ -1,67 +1,58 @@
-package com.nishiyu.enderframelib.client;
+package com.nishiyu.enderframelib.api.client;
 
 import io.github.bulixengine.web.CanvasRenderingContext2D;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLCanvasElement;
-import java.util.Locale;
-import java.util.function.Consumer;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Locale;
+import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
 /**
- * 画面の {@code <canvas id="...">} へ描く口（M6f-7G-2）。画素と描く文脈はエンジンの標準の {@code <canvas>}（公開の
- * {@link CanvasRenderingContext2D}）が持ち、ここはセッションの論理の側へ描く仕事を渡すだけ（どのスレッドから呼んでもよい。順に動く）。
- * 矢印・スパークライン・ノード間の曲線のような補助は標準の文脈の上の薄い関数。色は直の ARGB。座標は canvas の画素。
+ * Draws on a {@code <canvas>} of a page ({@link EnderScreen#getCanvas}). {@link #draw} gives the standard
+ * {@link CanvasRenderingContext2D}; the other methods are shorthands for it. They may be called from any thread and run in
+ * order on the page's logic thread. Colors are ARGB, coordinates are canvas pixels.
  *
- * <p>描いた中身は要素のもので、文書を替えれば消える（以前はセッションが id ごとの画素を文書と別に持ち、描画の橋が毎フレーム画像の口へ
- * 渡していた）。要素がまだ無い・canvas でない間の描画は捨てる。文字はビューの書体で測って描く（Minecraft の書体は字形の輪郭を持たないので
- * 描かない）。</p>
+ * <p>The drawing belongs to the element: it is gone when the page is read again. While there is no such element, drawing does
+ * nothing.</p>
  */
+@ApiStatus.AvailableSince("1.1")
 public final class Canvas2DContext {
-    /** 補助の文字の基準の高さ（{@code scale} 1 のとき）。 */
+    /** The text height for {@code scale} 1. */
     private static final float TEXT_PX = 9f;
 
-    /** 描く先（無ければ何も描かない）。 */
-    private final @Nullable SessionContext session;
-    private final String canvasId;
+    /** ページの論理の側で仕事を動かす口と、今の文書の要素を引く口（論理の側で呼ぶ）。 */
+    private final Consumer<Runnable> onLogic;
+    private final Supplier<@Nullable Element> element;
 
-    private Canvas2DContext(@Nullable SessionContext session, String canvasId) {
-        this.session = session;
-        this.canvasId = canvasId;
+    /** Used by the implementation: how to run a task on the logic thread, and how to find the element there. */
+    @ApiStatus.Internal
+    public Canvas2DContext(Consumer<Runnable> onLogic, Supplier<@Nullable Element> element) {
+        this.onLogic = Objects.requireNonNull(onLogic, "onLogic");
+        this.element = Objects.requireNonNull(element, "element");
     }
 
-    /** セッション {@code sessionId} の {@code <canvas id=canvasId>}（末尾の {@code _canvas} は除く）へ描く口。閉じていれば何も描かない。 */
-    public static Canvas2DContext getOrCreate(String sessionId, String canvasId) {
-        return of(ClientWebManager.getSession(sessionId), canvasId);
-    }
-
-    /** セッション {@code session} の canvas へ描く口。 */
-    public static Canvas2DContext of(@Nullable SessionContext session, String canvasId) {
-        return new Canvas2DContext(session, stripCanvasSuffix(canvasId));
-    }
-
-    private static String stripCanvasSuffix(String id) {
-        return (id != null && id.endsWith("_canvas")) ? id.substring(0, id.length() - 7) : id;
-    }
-
-    /** 論理の側で標準の 2D の文脈に描く（要素が無い・canvas でなければ何もしない）。 */
+    /** Draws with the standard 2D context. */
     public Canvas2DContext draw(Consumer<? super CanvasRenderingContext2D> painter) {
-        if (session != null) session.onLogic(() -> {
+        onLogic.accept(() -> {
             CanvasRenderingContext2D c = context2d();
             if (c != null) painter.accept(c);
         });
         return this;
     }
 
-    /** 今の文書の要素の 2D の文脈（論理の側のスレッドから。無ければ null）。 */
+    /** The 2D context, or {@code null} when there is no such canvas. Call it on the page's logic thread. */
     public @Nullable CanvasRenderingContext2D context2d() {
-        Element el = session != null ? session.element(canvasId) : null;
-        return el instanceof HTMLCanvasElement canvas ? canvas.getContext("2d") : null;
+        return element.get() instanceof HTMLCanvasElement canvas ? canvas.getContext("2d") : null;
     }
 
-    /** ビットマップの大きさを変える（{@code width}・{@code height} 属性を書く。中身は消える）。 */
+    /** Changes the size in pixels ({@code width} and {@code height}). This clears the canvas. */
     public Canvas2DContext resize(int width, int height) {
-        if (session != null) session.onLogic(() -> {
-            if (session.element(canvasId) instanceof HTMLCanvasElement canvas) {
+        onLogic.accept(() -> {
+            if (element.get() instanceof HTMLCanvasElement canvas) {
                 canvas.setWidth(width);
                 canvas.setHeight(height);
             }
@@ -118,6 +109,7 @@ public final class Canvas2DContext {
         });
     }
 
+    /** A curve from the right side of one node to the left side of another. */
     public Canvas2DContext drawNodeLink(float x1, float y1, float x2, float y2, float thickness, int argbColor) {
         float curvature = Math.max(30.0f, Math.abs(x2 - x1) * 0.5f);
         return drawBezier(x1, y1, x1 + curvature, y1, x2 - curvature, y2, x2, y2, thickness, argbColor);
@@ -135,6 +127,7 @@ public final class Canvas2DContext {
         });
     }
 
+    /** A small line chart of values between 0 and 1. A {@code fillColor} with alpha 0 leaves the area below it empty. */
     public Canvas2DContext drawSparkline(float[] normalizedValues, float areaX, float areaY, float areaW, float areaH, float thickness, int lineColor, int fillColor) {
         if (normalizedValues == null || normalizedValues.length < 2 || areaW <= 0f || areaH <= 0f) return this;
         float[] values = normalizedValues.clone();
@@ -167,7 +160,7 @@ public final class Canvas2DContext {
         }
     }
 
-    /** {@code thickness} が 0 以下なら塗りつぶした円、そうでなければ外半径 {@code radius} の輪。 */
+    /** A filled circle when {@code thickness} is 0 or less, otherwise a ring with the outer radius {@code radius}. */
     public Canvas2DContext drawCircle(float cx, float cy, float radius, float thickness, int argbColor) {
         if (radius <= 0f || !Float.isFinite(cx) || !Float.isFinite(cy)) return this;
         return draw(c -> {
@@ -186,7 +179,7 @@ public final class Canvas2DContext {
         });
     }
 
-    /** {@code scale} 倍の基準の文字の高さ（9px・ビューの {@code sans-serif}）で、左上を {@code (x, y)} に置く。 */
+    /** Text with its top left at {@code (x, y)}: 9px {@code sans-serif}, times {@code scale}. */
     public Canvas2DContext drawText(String text, float x, float y, int argbColor, float scale) {
         if (text == null || text.isEmpty() || scale <= 0f || !Float.isFinite(x) || !Float.isFinite(y)) return this;
         return draw(c -> {
@@ -221,7 +214,7 @@ public final class Canvas2DContext {
         return true;
     }
 
-    /** 直の ARGB を CSS の色に。 */
+    /** ARGB を CSS の色に。 */
     static String css(int argb) {
         return String.format(Locale.ROOT, "rgba(%d, %d, %d, %.4f)", (argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF, (argb >>> 24) / 255.0);
     }

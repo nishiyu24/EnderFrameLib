@@ -33,8 +33,17 @@ public class BlocksTestSiteTest {
     private static final String SERVER = "blocks_test_server";
     private static final int W = 1000, H = 600;
 
+    /** 開発の起動では、クライアントの MOD の準備で足す。 */
+    private static final java.util.function.Function<String, io.github.bulixengine.extension.Extension> SITE = BlocksTestSite::extension;
+
+    @org.junit.jupiter.api.BeforeEach
+    void addTheSite() {
+        com.nishiyu.enderframelib.client.PageExtensions.add(SITE);
+    }
+
     @AfterEach
     void tearDown() {
+        com.nishiyu.enderframelib.client.PageExtensions.remove(SITE);
         ClientWebManager.clearSession(SCREEN);
         ClientWebManager.clearSession(WORLD);
         ClientWebManager.clearSession(SERVER);

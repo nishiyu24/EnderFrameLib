@@ -72,7 +72,7 @@ selected tab, stay as long as the session lives.</p>
 <h2 id="section-2">In-world screens driven by state</h2>
 <p>A block screen can be fed by the same template and <code>UIState</code> instead of a server-held HTML session. Extend
 <code>EnderScreenBlockEntity</code> (see <code>api/template</code>) and return the template id; register the renderer on the client with
-<code>Surfaces.block(modEventBus, () -&gt; TYPE)</code> (<code>com.nishiyu.enderframelib.client.renderer.Surfaces</code>).</p>
+<code>Surfaces.block(modEventBus, () -&gt; TYPE)</code> (<code>com.nishiyu.enderframelib.api.client.Surfaces</code>).</p>
 <pre><code class="language-java">public class PanelEntity extends EnderScreenBlockEntity {
     public PanelEntity(BlockPos pos, BlockState state) { super(TYPE.get(), pos, state); }
 
@@ -120,6 +120,31 @@ Surfaces.hologram(&quot;lobby&quot;, Hologram.at(&quot;lobby&quot;, new Vec3(x, 
 // make the hologram a menu you aim at and click (hover, buttons, drags; a text field opens the same invisible input as on a block screen)
 Surfaces.hologram(&quot;lobby&quot;, Hologram.at(&quot;lobby&quot;, pos, 2f, 1.125f).asBillboard().asInteractive());
 </code></pre>
+<p>An item shows the page named by the <code>SessionId</code> in its <code>CustomData</code>, which <code>createStack</code> writes. If your
+item keeps the id somewhere else, tell <code>Surfaces</code> how to find it. Several mods can add their own finders and conditions:</p>
+<pre><code class="language-java">Surfaces.addItemSessionFinder(stack -&gt; stack.get(MyComponents.PAGE)); // null: not my item
+Surfaces.addItemCondition(stack -&gt; inRange(stack));                    // drawn only while every condition is true
+</code></pre>
+<h3>From your own renderer</h3>
+<p>To draw more than the page on a block, extend <code>EnderScreenRenderer</code> and register it yourself instead of calling
+<code>Surfaces.block</code>. <code>render</code> is called for every block of the screen, and also from behind;
+<code>drawScreen</code> draws only on the master and from the front, and returns whether it drew:</p>
+<pre><code class="language-java">public class MachineRenderer extends EnderScreenRenderer&lt;MachineEntity&gt; {
+    public MachineRenderer(BlockEntityRendererProvider.Context context) { super(context); }
+
+    @Override
+    public void render(MachineEntity machine, float partialTick, PoseStack pose, MultiBufferSource buffer, int light, int overlay) {
+        drawScreen(machine, pose, buffer, light);
+        renderGears(machine, partialTick, pose, buffer, light, overlay);
+    }
+}
+</code></pre>
+<p>From any other renderer, such as that of an entity or an item, call <code>Surfaces</code>. Both methods return
+<code>false</code> until the page has loaded:</p>
+<pre><code class="language-java">Surfaces.drawPage(&quot;lobby&quot;, 1.5f, pose, buffer, light);              // 1.5 blocks wide, from its top left corner, facing +z
+Surfaces.drawItem(stack, displayContext, pose, buffer, light, spec); // from renderByItem; spec is an ItemSurfaceSpec
+</code></pre>
+<p><code>drawPage</code> only draws. For a page that players aim at and click, use a block screen or an interactive hologram.</p>
 <p><code>showSurface</code> is for players you choose (who is near, who holds the item). Chunk-tracking players are handled
 automatically only for block screens.</p>
 </article>

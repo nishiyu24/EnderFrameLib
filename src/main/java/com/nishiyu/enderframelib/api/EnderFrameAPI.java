@@ -187,6 +187,22 @@ public interface EnderFrameAPI {
     /** Removes a check installed with {@link #addSubscriptionCheck}. */
     void removeSubscriptionCheck(SubscriptionCheck check);
 
+    // ------------------------------------------------------------ HUD targets
+
+    /**
+     * Lets HUDs show one more NBT key of the block or entity a player looks at. A HUD asks for it with
+     * {@code data-hud-require-nbt="Key"} on its {@code data-hud} element and shows it with {@code {{nbt.Key}}}. Without this only
+     * common keys such as {@code Health}, {@code Progress} and {@code Energy} are sent; the keys of other players are not
+     * extended.
+     *
+     * <p>From then on every player can read this key on every block and entity they look at, until the game ends. Do not allow
+     * keys that hold contents, owners or locks.</p>
+     *
+     * @param key a key at the top of the NBT, with everything below it
+     * @throws IllegalArgumentException if the key contains characters other than letters, digits, {@code _}, {@code +} and {@code -}
+     */
+    void allowTargetNbt(@NotNull String key);
+
     // --------------------------------------------------------------- providers
 
     /**

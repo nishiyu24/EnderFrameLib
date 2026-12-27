@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.client.renderer;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
-import com.nishiyu.enderframelib.client.SessionKind;
 import com.nishiyu.enderframelib.client.SessionUser;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -63,8 +62,8 @@ public final class HudList {
     /** 頭に着けた品物の HUD のセッション（無ければ null）。 */
     private static @Nullable String worn(Minecraft mc) {
         ItemStack head = mc.player.getItemBySlot(EquipmentSlot.HEAD);
-        if (head.isEmpty() || !ClientScreenInteractionManager.isItemInRange(mc, head)) return null;
-        String id = ClientScreenInteractionManager.getSessionIdFromItem(head);
+        if (head.isEmpty() || !ItemSessions.mayShow(mc, head)) return null;
+        String id = ItemSessions.sessionOf(head);
         return id == null || id.isEmpty() ? null : id;
     }
 

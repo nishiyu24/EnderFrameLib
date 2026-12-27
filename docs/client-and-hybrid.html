@@ -11,8 +11,10 @@
 <main>
 <nav aria-label="Contents"><details open=""><summary>Contents</summary>
 <a href="#section-1">Client-driven screens &amp; HUDs</a>
+<a href="#section-4">Your own screens</a>
 <a href="#section-2">Client scheduler</a>
 <a href="#section-3">Client code on pages the server sent</a>
+<a href="#section-5">What your mod can add to every page</a>
 </details></nav>
 <article>
 <h1>Client-Driven UI &amp; Hybrid Execution Model</h1>
@@ -47,7 +49,42 @@ btn.addEventListener(&quot;click&quot;, evt -&gt; {
     evt.preventDefault(); // Do not transfer to server even if onclick=&quot;server:...&quot; or data-forward is present
 });
 </code></pre>
-<p>Reading a field from your own screen (<code>AbstractEnderScreen</code>, <code>AbstractEnderContainerScreen</code>):</p>
+<h2 id="section-4">Your own screens</h2>
+<p>For a screen with Java behind it, extend <code>AbstractEnderScreen</code>, or <code>AbstractEnderContainerScreen</code> for a menu
+with item slots. Both are in <code>com.nishiyu.enderframelib.api.client</code>:</p>
+<pre><code class="language-java">public class ShopScreen extends AbstractEnderScreen {
+    private int count;
+
+    public ShopScreen() {
+        super(Component.literal(&quot;Shop&quot;), &quot;mymod_shop&quot;, 640, 360);
+        setHtmlResource(ResourceLocation.fromNamespaceAndPath(&quot;mymod&quot;, &quot;ui/shop.html&quot;));
+    }
+
+    @Override
+    protected void registerWebActions() {
+        onAction(&quot;add&quot;, () -&gt; state().set(&quot;count&quot;, ++count));         // &lt;button onclick=&quot;add&quot;&gt; and {{count}}
+        onActionPrefix(&quot;buy:&quot;, item -&gt; sendServerAction(&quot;buy&quot;, item)); // &lt;button onclick=&quot;buy:sword&quot;&gt;
+    }
+}
+</code></pre>
+<p>The library changes your page only on the page's own thread. From a screen, use the methods of <code>EnderScreen</code>
+(<code>setElementText</code>, <code>addClass</code>, <code>getCanvas</code>, <code>getScene</code>), or
+<code>onView(window -&gt; …)</code> for anything else in the DOM.</p>
+<p>Recipe viewers ask a container screen for its areas and drop targets with <code>getWebExclusionZones()</code>,
+<code>getHoveredWebIngredient(x, y)</code> and <code>getGhostTargets()</code>. The settings screen of a mod that uses
+<code>EnderConfigManager</code> is registered with <code>ConfigScreens.register(modContainer)</code>.</p>
+<p>In a container screen, each slot sits on the element whose <code>data-slot</code> is its index, and a slot takes a press before the
+page does. Override <code>placeSlots()</code> to put slots elsewhere, and <code>slotAt(x, y)</code> to let the page have the press:</p>
+<pre><code class="language-java">@Override protected void placeSlots() {
+    super.placeSlots();
+    moveSlot(menu.getSlot(0), 120, 40);     // CSS pixels on the page
+}
+
+@Override protected Slot slotAt(double mouseX, double mouseY) {
+    return dialogOpen ? null : super.slotAt(mouseX, mouseY);
+}
+</code></pre>
+<p>Reading a field from your screen:</p>
 <pre><code class="language-java">// For display and quick checks: the value now. &quot;&quot; is an empty field, null means there is nothing to read
 // (no such element, the page has not loaded yet, or the screen is closed).
 String shown = getInputValue(&quot;name&quot;);
@@ -106,6 +143,34 @@ a click; a payload you choose is sent instead of the written one.</li>
 <code>&lt;input data-forward=&quot;change&quot; data-forward-action=&quot;rename&quot;&gt;</code>.</li>
 <li><strong>List reuse</strong>: <code>data-for</code> reuses the elements of a row by key (<code>data-row-key</code> or index).</li>
 </ul>
+<h2 id="section-5">What your mod can add to every page</h2>
+<p>Several mods can add their own; none replaces that of another.</p>
+<h3>Values</h3>
+<p>A template variable is a client value that any page can show with <code>{{@key}}</code>:</p>
+<pre><code class="language-java">// client
+EnderFrameClientAPI.get().registerVariable(&quot;mymod_mana&quot;, () -&gt; Integer.toString(ClientMana.now())); // {{@mymod_mana}}
+EnderFrameClientAPI.get().unregisterVariable(&quot;mymod_mana&quot;);
+</code></pre>
+<p>A <code>data-hud</code> element can show NBT of the block or entity the player looks at. The server sends only common keys such as
+<code>Health</code> or <code>Progress</code>. Allow a key of your own block from mod setup:</p>
+<pre><code class="language-java">// server: every player can then read this key on every block and entity they look at
+EnderFrameAPI.get().allowTargetNbt(&quot;MyHeat&quot;);
+</code></pre>
+<pre><code class="language-html">&lt;div data-hud data-hud-require-nbt=&quot;MyHeat&quot;&gt;{{name}}: {{nbt.MyHeat}}&lt;/div&gt;
+</code></pre>
+<h3>Elements and attributes with Java behind them</h3>
+<p>An extension of the engine can define custom elements, attributes with behavior and styles. Add it from client setup. Pages that
+are already open do not get it:</p>
+<pre><code class="language-java">// client; the id is that of the session. Return null to leave a page alone
+EnderFrameClientAPI.get().addPageExtension(id -&gt; ctx -&gt;
+        ctx.behaviors().register(&quot;data-mymod-chart&quot;, ChartBehavior::new)); // class ChartBehavior implements ElementBehavior
+</code></pre>
+<h3>Templates built by code</h3>
+<p>A client template is normally the file <code>assets/&lt;namespace&gt;/enderframe_ui/&lt;path&gt;.html</code>. For an id without a file, the
+library asks the sources that mods added. A resource pack can therefore still replace the page:</p>
+<pre><code class="language-java">// client; the answer is kept until resources are reloaded
+EnderFrameClientAPI.get().addTemplateSource(id -&gt; id.equals(&quot;mymod:recipes&quot;) ? RecipePage.html() : null);
+</code></pre>
 <p>See also <a href="https://github.com/bulixengine/bulix/blob/dev/docs/ARCHITECTURE.html">ARCHITECTURE.html</a> for the internal design of the engine.</p>
 </article>
 </main>

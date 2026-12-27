@@ -1,6 +1,8 @@
 package com.nishiyu.enderframelib.api.config;
 
 
+import org.jetbrains.annotations.ApiStatus;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -10,6 +12,7 @@ import java.lang.annotation.Target;
  * Marks a configuration class (a POJO or a class with static fields) to automatically bind
  * it to an HTML5/CSS3 configuration screen and JSON persistence.
  */
+@ApiStatus.AvailableSince("1.0")
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
 public @interface EnderConfig {

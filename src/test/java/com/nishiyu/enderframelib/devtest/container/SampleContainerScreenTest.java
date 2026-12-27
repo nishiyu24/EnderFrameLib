@@ -4,13 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.api.client.ScreenTesting;
 import com.nishiyu.enderframelib.MinecraftTestBootstrap;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
 import com.nishiyu.enderframelib.client.gui.WebRecipeViewerBridge;
-import com.nishiyu.enderframelib.client.gui.WebRecipeViewerBridge.GhostDropTarget;
+import com.nishiyu.enderframelib.api.client.GhostDropTarget;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import io.github.bulixengine.web.DOMRect;
@@ -77,11 +78,11 @@ public class SampleContainerScreenTest {
 
         int top() { return topPos; }
 
-        float scale() { return guiScaleFactor; }
+        float scale() { return getGuiScaleFactor(); }
 
         /** バニラが枠を描く画面の位置（{@code render} は leftPos・topPos を中心に倍率を掛けてから枠を leftPos + x に描く）。 */
         double[] drawnSlot(Slot slot) {
-            return new double[]{leftPos + slot.x * guiScaleFactor, topPos + slot.y * guiScaleFactor};
+            return new double[]{leftPos + slot.x * getGuiScaleFactor(), topPos + slot.y * getGuiScaleFactor()};
         }
 
         /** レシピビューアが名前 {@code id} の品物を的 {@code target} に落とした（品物への解決は Minecraft のレジストリが要るので後）。 */
@@ -95,7 +96,7 @@ public class SampleContainerScreenTest {
 
         /** 画面の点 (x, y) の押下でバニラが選ぶ枠か（{@code mouseClicked} が渡す枠の座標で判定する）。 */
         boolean hovers(Slot slot, double x, double y) {
-            return isHovering(slot.x, slot.y, 16, 16, toSlotSpaceX(x), toSlotSpaceY(y));
+            return slotAt(x, y) == slot;
         }
     }
 
@@ -221,10 +222,10 @@ public class SampleContainerScreenTest {
         Probe screen = openScreen();
         SessionContext session = ClientWebManager.getSession(SESSION);
         screen.dropGhost("filter-1", "minecraft:redstone");
-        screen.state.syncToDom();
+        ScreenTesting.syncToDom(screen);
         SessionTesting.step(session);
         assertEquals("minecraft:redstone", SessionTesting.read(session, () -> session.dom().getElementById("filter-1").getAttribute("data-ghost-item")));
-        assertEquals("minecraft:redstone", screen.state.get("filter1"), "data-model の値");
+        assertEquals("minecraft:redstone", screen.state().get("filter1"), "data-model の値");
         assertEquals("minecraft:redstone", SessionTesting.read(session, () -> session.dom().getElementById("picked-1").getTextContent()), "data-bind の表示");
         assertEquals(1, session.frame().ghosts().size(), "重ね描きするゴーストの品物");
         assertEquals(new UiActionC2SPacket(SESSION, "ghost_drop", "filter-1", "ghost_drop", "minecraft:redstone"), sent.get(), "サーバーへの通知");

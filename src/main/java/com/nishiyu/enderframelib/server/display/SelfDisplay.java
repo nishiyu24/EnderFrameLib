@@ -7,7 +7,6 @@ import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.Ui;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -18,7 +17,6 @@ import org.jetbrains.annotations.Nullable;
  *   <li>HUD: 操作しない重ね表示として出し続ける（{@link EnderFrameAPI#hud}。「HUD を消す」まで残る）。</li>
  * </ul>
  */
-@ApiStatus.Internal
 final class SelfDisplay {
 
     /** 自分の画面・HUD の大きさ（CSS px。窓の大きさへ合わせて縮める）。 */

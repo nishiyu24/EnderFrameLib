@@ -81,9 +81,11 @@ public class NbtPathFilterTest {
         assertFalse(NbtPathFilter.allowRoot("my key"));
         assertFalse(NbtPathFilter.allowRoot("../etc"));
         assertFalse(NbtPathFilter.allowRoot(null));
+        assertFalse(NbtPathFilter.allowRoot("a.b"), "点は道の区切りなので、鍵には使えない（許しても読めない）");
 
         String custom = "EnderFrameTestRoot";
         assertTrue(NbtPathFilter.allowRoot(custom));
+        assertTrue(NbtPathFilter.allowRoot(custom), "2 度目も失敗にしない");
         assertTrue(NbtPathFilter.isRootAllowed(custom, false));
         assertFalse(NbtPathFilter.isRootAllowed(custom, true), "プレイヤー側の許可リストには追加しない");
     }

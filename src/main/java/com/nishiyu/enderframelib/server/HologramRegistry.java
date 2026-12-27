@@ -7,7 +7,6 @@ import com.nishiyu.enderframelib.network.ServerPacketSender;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
@@ -22,7 +21,6 @@ import java.util.concurrent.CopyOnWriteArraySet;
  * <p>コマンドクラスにあった状態をここへ移した。破棄は {@link EnderFrameServerState#clearAll} が呼ぶ。
  * コマンド側は検証とメッセージ、プレイヤーへの配信だけを受け持つ。</p>
  */
-@ApiStatus.Internal
 public final class HologramRegistry {
 
     /** サーバー側で管理するホログラム定義。 */
@@ -81,7 +79,6 @@ public final class HologramRegistry {
      * 保存する側（{@code server.display.FloatingScreens}）は {@code server} の上にあるので、こちらから呼ばずに登録してもらう
      * （MOD のパッケージの向き）。コマンドの経路だけで知らせる（サーバーの停止で登録簿を空にしても保存は消さない）。
      */
-    @ApiStatus.Internal
     public interface CommandRemovalListener {
         void removed(String id);
 
@@ -92,7 +89,6 @@ public final class HologramRegistry {
     private static final Set<CommandRemovalListener> COMMAND_REMOVAL_LISTENERS = new CopyOnWriteArraySet<>();
 
     /** {@link CommandRemovalListener} を登録する（MOD の構築時に 1 回）。 */
-    @ApiStatus.Internal
     public static void onCommandRemoval(CommandRemovalListener listener) {
         if (listener != null) COMMAND_REMOVAL_LISTENERS.add(listener);
     }

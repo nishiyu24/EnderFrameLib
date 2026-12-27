@@ -5,69 +5,96 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 /**
- * api/ が実装（server・common・network・client）に依存しないことを守る番人。
+ * 公開（{@code api/}）と実装の境界の番人。下流の MOD は {@code api/} だけを見てビルドする。
  *
- * <p>以前は提供元の型が具象 {@code server.WebSession} を返し、
- * {@code EnderFrameScriptingBridge} が server を 5 本・network を 1 本 import していた。
- * 下流 Mod は api だけを見てビルドするので、ここが漏れると内部変更が全て破壊的変更になる。</p>
+ * <p>{@code api/} が実装の型を出すと、内部の変更が全て破壊的な変更になる。実装の側の公開の型には、使ってよいと読めないように内部の印を
+ * 付ける（EF8-4。以前は付いている型と付いていない型があった）。</p>
  */
 public class ApiBoundaryTest {
 
-    private static final Path API = Paths.get("src/main/java/com/nishiyu/enderframelib/api");
-
-    /** api/ から参照してはいけないパッケージ（import でも完全修飾名でも禁止） */
-    private static final String[] FORBIDDEN = {
-            "com.nishiyu.enderframelib.server.",
-            "com.nishiyu.enderframelib.client.",
-            "io.github.bulixengine.common.",
-            "com.nishiyu.enderframelib.network.",
-            "io.github.bulixengine.core.",
-    };
+    private static final Path MAIN = Path.of("src/main/java/com/nishiyu/enderframelib");
+    private static final Path API = MAIN.resolve("api");
+    /** 型の宣言。1 つ目の組が前に付く印。型は行の頭から始まる（中の型は字下げがあるので当たらない）。 */
+    private static final Pattern PUBLIC_TYPE = Pattern.compile("(?m)((?:^@.*\\R)*)^public (?:[a-z-]+ )*(?:@?interface|class|record|enum) (\\w+)");
+    private static final Pattern IMPLEMENTATION = Pattern.compile("com\\.nishiyu\\.enderframelib\\.(?!api\\b)\\w+|io\\.github\\.bulixengine\\.(?:core|common)\\b");
+    /** 誰でも書ける static の欄（前の行が 1 つ目の組）。 */
+    private static final Pattern WRITABLE_STATIC = Pattern.compile("(?m)^(.*)\\R\\s+public static (?!final\\b)(?:volatile )?[\\w.<>, \\[\\]]+ (\\w+)\\s*[=;]");
+    private static final Pattern PROTECTED_FIELD = Pattern.compile("(?m)^\\s+protected [\\w.<>, @?\\[\\]]+ (\\w+)\\s*[=;]");
 
     @Test
-    public void testApiDoesNotDependOnImplementation() throws IOException {
-        assertTrue(Files.isDirectory(API),
-                "api パッケージが見つかりません: " + API.toAbsolutePath()
-                        + " (テストはプロジェクトルートを作業ディレクトリとして実行してください)");
-
-        List<String> violations = new ArrayList<>();
-        // MOD の api だけを見る（:core の api と生成する型付き API は :core の CoreApiBoundaryTest が見る。M6a-2）
-        List<Path> all;
-        try (Stream<Path> w = Files.walk(API)) {
-            all = w.filter(Files::isRegularFile).filter(p -> p.toString().endsWith(".java")).toList();
+    void theApiDoesNotNameTheImplementation() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (Path file : sources(API)) {
+            Matcher m = IMPLEMENTATION.matcher(code(file));
+            while (m.find()) bad.add(API.relativize(file) + " → " + m.group());
         }
-        {
-            for (Path path : all) {
-                // Javadoc は実装クラスに言及して良い（下流に「ここが基底クラス」と伝える必要がある）
-                String content = stripComments(Files.readString(path));
-                for (String forbidden : FORBIDDEN) {
-                    if (content.contains(forbidden)) {
-                        violations.add(path.getFileName() + " → " + forbidden);
-                    }
-                }
+        assertEquals(List.of(), bad, "api の側に interface を置き、実装から入れる（EnderFrameAPI・ClientSupport と同じ形）");
+    }
+
+    @Test
+    void everyPublicTypeOutsideTheApiIsMarkedInternal() throws IOException {
+        List<String> bad = new ArrayList<>();
+        int seen = 0;
+        for (Path file : sources(MAIN)) {
+            if (file.startsWith(API)) continue;
+            Path info = file.resolveSibling("package-info.java");
+            boolean marked = Files.exists(info) && code(info).contains("@ApiStatus.Internal");
+            Matcher m = PUBLIC_TYPE.matcher(code(file));
+            while (m.find()) {
+                seen++;
+                if (!marked && !m.group(1).contains("ApiStatus.Internal")) bad.add(MAIN.relativize(file).toString());
             }
         }
+        assertTrue(seen > 100, "型の宣言を読めていない: " + seen);
+        assertEquals(List.of(), bad, "パッケージの package-info.java に @ApiStatus.Internal を付ける。下流が使う型は api へ移す");
+    }
 
-        if (!violations.isEmpty()) {
-            fail("【API 境界違反】 api/ が実装パッケージに依存しています:\n  "
-                    + String.join("\n  ", violations)
-                    + "\napi 側にインターフェースを定義し、実装から注入してください"
-                    + "（EnderFrameAPI / UIState と同じ形）。");
+    @Test
+    void everyApiTypeSaysSinceWhenOrThatItIsInternal() throws IOException {
+        List<String> bad = new ArrayList<>();
+        int seen = 0;
+        for (Path file : sources(API)) {
+            Matcher m = PUBLIC_TYPE.matcher(code(file));
+            while (m.find()) {
+                seen++;
+                if (!m.group(1).contains("@ApiStatus.AvailableSince") && !m.group(1).contains("@ApiStatus.Internal")) bad.add(m.group(2));
+            }
+        }
+        assertTrue(seen > 25, "型の宣言を読めていない: " + seen);
+        assertEquals(List.of(), bad);
+    }
+
+    @Test
+    void theApiHasNoFieldsThatOthersCanWriteOrInherit() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (Path file : sources(API)) {
+            String code = code(file);
+            Matcher m = WRITABLE_STATIC.matcher(code);
+            while (m.find()) if (!m.group(1).contains("@ApiStatus.Internal")) bad.add(API.relativize(file) + "#" + m.group(2));
+            m = PROTECTED_FIELD.matcher(code);
+            while (m.find()) bad.add(API.relativize(file) + "#" + m.group(1));
+        }
+        assertEquals(List.of(), bad, "static は登録と取り消しの口に、protected の欄はメソッドにする（公開した欄は名前も型も変えられない）");
+    }
+
+    private static List<Path> sources(Path root) throws IOException {
+        try (Stream<Path> w = Files.walk(root)) {
+            return w.filter(p -> p.toString().endsWith(".java")).sorted().toList();
         }
     }
 
-    /** ブロックコメントと行コメントを落とす（文字列リテラル中の "//" は対象外でも実害が無い）。 */
-    private static String stripComments(String source) {
-        String withoutBlocks = source.replaceAll("(?s)/\\*.*?\\*/", "");
-        return withoutBlocks.replaceAll("(?m)//.*$", "");
+    /** コメントを除いた本文（Javadoc は実装の型に触れてよい）。 */
+    private static String code(Path file) throws IOException {
+        return Files.readString(file).replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("(?m)//.*$", "");
     }
 }

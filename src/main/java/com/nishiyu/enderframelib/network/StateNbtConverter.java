@@ -18,7 +18,6 @@ import net.minecraft.nbt.ShortTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -37,7 +36,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>パケット上の表現（キー辞書 {@link KeyTable} による番号化、受信側の辞書 {@link ReceivedKeyTables}、
  * 番号付きの値の読み書き）もここに置く。</p>
  */
-@ApiStatus.Internal
 public final class StateNbtConverter {
 
     private StateNbtConverter() {}

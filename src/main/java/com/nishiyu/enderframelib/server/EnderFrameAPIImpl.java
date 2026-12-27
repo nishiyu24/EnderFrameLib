@@ -14,7 +14,6 @@ import com.nishiyu.enderframelib.server.state.UiIds;
 import com.nishiyu.enderframelib.server.state.UiProviders;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,7 +25,6 @@ import java.util.Map;
  * {@link EnderFrameAPI} の実装。
  * api パッケージが server / network / common を import しないようにするための橋。
  */
-@ApiStatus.Internal
 final class EnderFrameAPIImpl implements EnderFrameAPI {
 
     @Override
@@ -115,6 +113,11 @@ final class EnderFrameAPIImpl implements EnderFrameAPI {
     @Override
     public void removeSubscriptionCheck(SubscriptionCheck check) {
         ServerPubSubManager.removeAccessCheck(check);
+    }
+
+    @Override
+    public void allowTargetNbt(@NotNull String key) {
+        if (!ServerTargetSyncHandler.NbtPathFilter.allowRoot(key)) throw new IllegalArgumentException("not a key: " + key);
     }
 
     @Override

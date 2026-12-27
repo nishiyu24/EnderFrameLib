@@ -1,6 +1,8 @@
 package com.nishiyu.enderframelib.api.config;
 
 
+import org.jetbrains.annotations.ApiStatus;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -11,6 +13,7 @@ import java.lang.annotation.Target;
  * ({@code <input>}, {@code <select>}, {@code <fieldset>}, etc.) and validation attributes
  * ({@code min}, {@code max}, {@code step}, {@code pattern}, {@code placeholder}).
  */
+@ApiStatus.AvailableSince("1.0")
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.FIELD)
 public @interface ConfigEntry {

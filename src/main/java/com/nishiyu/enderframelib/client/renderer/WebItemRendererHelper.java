@@ -3,10 +3,10 @@ package com.nishiyu.enderframelib.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
+import com.nishiyu.enderframelib.api.client.ItemSurfaceSpec;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
-import com.nishiyu.enderframelib.client.renderer.surface.ItemSurfaceSpec;
+import com.nishiyu.enderframelib.client.renderer.surface.ItemSurfacePlacement;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -51,49 +51,50 @@ public class WebItemRendererHelper {
 
     /**
      * {@link ItemSurfaceSpec} どおりに面を置いて描画する（一人称の見やすさ補正を含む）。
-     * BEWLR の {@code renderByItem} からはこれを呼ぶだけでよい。
+     * BEWLR の {@code renderByItem} からはこれを呼ぶだけでよい（公開の口は {@code Surfaces.drawItem}）。
+     *
+     * @return 何かを描いたか
      */
-    public static void renderSurface(
+    public static boolean renderSurface(
             ItemStack stack, ItemDisplayContext displayContext,
-            PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay,
+            PoseStack poseStack, MultiBufferSource buffer, int packedLight,
             ItemSurfaceSpec spec
     ) {
+        poseStack.pushPose(); // 見やすさの補正を、呼び手が後に描くものへ残さない
         // GUI（ホットバー・インベントリのスロット）にも描く。入力は受けないのでホバーや音は抜き、アニメーションだけ動かす
         if (spec.handShift()) applyFirstPersonHandShift(stack, displayContext, poseStack);
         // 画面の大きさはセッションを読み込んだときの解像度。仕様の解像度は、セッションがまだ無いときの代わり
-        String sessionId = ClientScreenInteractionManager.getSessionIdFromItem(stack);
+        String sessionId = ItemSessions.sessionOf(stack);
         SessionContext session = sessionId != null ? ClientWebManager.getSession(sessionId) : null;
         com.nishiyu.enderframelib.client.SessionFrame committed = session != null ? session.frame() : null; // 確定したフレームの大きさ（M3f-9b）
         float aspect = committed != null && committed.width() > 0
                 ? (float) committed.height() / committed.width()
                 : (float) spec.virtualHeight() / spec.virtualWidth();
-        float[] origin = spec.origin(displayContext, aspect);
-        renderWebOnItem(stack, displayContext, poseStack, buffer, packedLight, packedOverlay,
-                spec.virtualWidth(), spec.virtualHeight(),
+        float[] origin = ItemSurfacePlacement.origin(spec, displayContext, aspect);
+        boolean drawn = renderWebOnItem(stack, displayContext, poseStack, buffer, packedLight,
                 origin[0], origin[1], origin[2],
-                spec.yRotDegrees(), spec.physicalWidth(displayContext));
+                spec.yRotDegrees(), ItemSurfacePlacement.width(spec, displayContext));
+        poseStack.popPose();
+        return drawn;
     }
 
-    /**
-     * アイテムの指定位置・サイズにWebセッションのUIを描画する
-     */
-    public static void renderWebOnItem(
+    /** アイテムの指定位置・サイズにWebセッションのUIを描画する */
+    private static boolean renderWebOnItem(
             ItemStack stack, ItemDisplayContext displayContext,
-            PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay,
-            int virtualWidth, int virtualHeight,
+            PoseStack poseStack, MultiBufferSource buffer, int packedLight,
             float screenOriginX, float screenOriginY, float screenOriginZ,
             float yRotDegrees, float physicalWidthInBlocks
     ) {
         Minecraft mc = Minecraft.getInstance();
-        if (!ClientScreenInteractionManager.isItemInRange(mc, stack)) return;
+        if (!ItemSessions.mayShow(mc, stack)) return false;
 
-        String sessionId = ClientScreenInteractionManager.getSessionIdFromItem(stack);
-        if (sessionId == null || sessionId.isEmpty()) return;
+        String sessionId = ItemSessions.sessionOf(stack);
+        if (sessionId == null || sessionId.isEmpty()) return false;
 
         SessionContext session = SurfaceRenderer.open(sessionId);
-        // レイアウトの画面サイズはセッションを読み込んだときの解像度。渡された解像度は、セッションがまだ無いときだけ使う
+        // レイアウトの画面サイズはセッションを読み込んだときの解像度
         com.nishiyu.enderframelib.client.SessionFrame committed = session != null ? session.frame() : null; // 確定したフレームの大きさ（M3f-9b）
-        if (committed == null || !committed.hasScene()) return;
+        if (committed == null || !committed.hasScene()) return false;
         int layoutW = committed.width();
         int layoutH = committed.height();
 
@@ -115,9 +116,10 @@ public class WebItemRendererHelper {
         SurfaceStyle style = SurfaceStyle.item(packedLight)
                 .withAudio(new SurfaceStyle.Audio(playAudio, true, null));
         // GUI（ホットバー・インベントリのスロット）は入力を受けないのでホバーを抜く
-        SurfaceRenderer.draw(sessionId, geometry, style, poseStack, buffer);
+        boolean drawn = SurfaceRenderer.draw(sessionId, geometry, style, poseStack, buffer);
 
         poseStack.popPose();
+        return drawn;
     }
 
     /** 開いた地図に重ねる面の登録。{@code predicate} に合う地図に {@code spec} の面を描く。先に登録した方が優先。 */
@@ -142,10 +144,10 @@ public class WebItemRendererHelper {
         }
         if (spec == null) return;
 
-        String sessionId = ClientScreenInteractionManager.getSessionIdFromItem(stack);
+        String sessionId = ItemSessions.sessionOf(stack);
         if (sessionId == null || sessionId.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (!ClientScreenInteractionManager.isItemInRange(mc, stack)) return;
+        if (!ItemSessions.mayShow(mc, stack)) return;
 
         SessionContext session = SurfaceRenderer.open(sessionId);
         com.nishiyu.enderframelib.client.SessionFrame committed = session != null ? session.frame() : null; // 確定したフレームの大きさ（M3f-9b）
@@ -155,7 +157,7 @@ public class WebItemRendererHelper {
         int layoutH = committed.height();
         float aspect = (float) layoutH / layoutW;
         float physicalWidth = spec.widthBlocks();
-        float[] origin = spec.origin(ItemDisplayContext.NONE, aspect);
+        float[] origin = ItemSurfacePlacement.origin(spec, ItemDisplayContext.NONE, aspect);
         float scale = physicalWidth / layoutW;
         SurfaceGeometry geometry = SurfaceGeometry.ofVirtual(layoutW, layoutH, physicalWidth);
 

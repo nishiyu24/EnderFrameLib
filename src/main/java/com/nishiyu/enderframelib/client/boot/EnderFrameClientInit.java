@@ -7,9 +7,9 @@ import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
+import com.nishiyu.enderframelib.api.client.ConfigScreens;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
-import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
-import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
 import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
 import com.nishiyu.enderframelib.client.McFonts;
 import com.nishiyu.enderframelib.client.renderer.HudList;
@@ -20,27 +20,39 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.network.EnderFrameNetwork;
+import com.nishiyu.enderframelib.resource.McResources;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import io.github.bulixengine.web.Document;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
-import org.jetbrains.annotations.ApiStatus;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import org.jetbrains.annotations.Nullable;
+import com.nishiyu.enderframelib.client.ClientLocalEnvProvider;
 import com.nishiyu.enderframelib.client.ClientPubSubManager;
 import com.nishiyu.enderframelib.client.ClientScheduler;
 import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.InGameProfiler;
+import com.nishiyu.enderframelib.client.PageExtensions;
 import com.nishiyu.enderframelib.client.SessionContext;
+import io.github.bulixengine.extension.Extension;
 
 public class EnderFrameClientInit {
 
@@ -107,7 +119,7 @@ public class EnderFrameClientInit {
         if (builtInCfg != null) {
             builtInCfg.addChangeListener(cfg -> EnderFrameBuiltInConfig.applyToRuntime());
         }
-        EnderConfigScreen.registerForMod(EnderFrameLib.MODID);
+        ModList.get().getModContainerById(EnderFrameLib.MODID).ifPresent(ConfigScreens::register);
 
         // 画像（HTTP・資源パック・SVG）はビューごとの画像の口（ClientViews の McImages。M6f-7G-1）。global の文脈へは入れない
 
@@ -119,17 +131,34 @@ public class EnderFrameClientInit {
                         EnderFrameLib.LOGGER.warn("Not a valid resource location, ignoring include: {}", path);
                         return "";
                     }
-                    return AbstractEnderScreen.findHtmlResource(loc).orElse("");
+                    return readResource(loc).orElse("");
                 }, true));
 
         ClientTemplateManager.clearSources();
         ClientTemplateManager.addSource(id -> {
             ResourceLocation loc = ResourceLocation.tryParse(id);
-            return loc == null ? null : AbstractEnderScreen.findHtmlResource(loc).orElse(null);
+            return loc == null ? null : readResource(loc).orElse(null);
         });
         ClientPubSubManager.subscriptionSender = PacketDistributor::sendToServer;
 
         EnderFrameNetwork.receiveOnClient(new ServerPackets());
+    }
+
+    /** 資源パックの本文（無ければ jar の {@code assets}）。 */
+    private static Optional<String> readResource(ResourceLocation loc) {
+        try {
+            Optional<Resource> found = Minecraft.getInstance().getResourceManager().getResource(loc);
+            if (found.isPresent()) {
+                try (InputStream in = found.get().open()) {
+                    return Optional.of(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            EnderFrameLib.LOGGER.debug("Resource manager could not read {}: {}", loc, e.getMessage());
+        }
+        Optional<String> bundled = Optional.ofNullable(McResources.readClasspath("/assets/" + loc.getNamespace() + "/" + loc.getPath()));
+        if (bundled.isEmpty()) EnderFrameLib.LOGGER.warn("Resource not found: {}", loc);
+        return bundled;
     }
 
     /**
@@ -150,7 +179,6 @@ public class EnderFrameClientInit {
         return Set.copyOf(domains);
     }
 
-    @ApiStatus.Internal
     public static class EnderFrameClientAPIImpl implements EnderFrameClientAPI {
 
         public static final EnderFrameClientAPIImpl INSTANCE = new EnderFrameClientAPIImpl();
@@ -206,6 +234,24 @@ public class EnderFrameClientInit {
             if (sessionId == null || sessionId.isEmpty() || ClientWebManager.getSession(sessionId) == null) return null;
             return new Handle(sessionId);
         }
+
+        @Override
+        public void registerVariable(String key, Supplier<String> value) {
+            ClientLocalEnvProvider.registerCustomVariable(Objects.requireNonNull(key, "key"), Objects.requireNonNull(value, "value"));
+        }
+
+        @Override
+        public void unregisterVariable(String key) {
+            ClientLocalEnvProvider.unregisterCustomVariable(Objects.requireNonNull(key, "key"));
+        }
+
+        @Override public void addPageExtension(Function<String, @Nullable Extension> factory) { PageExtensions.add(factory); }
+
+        @Override public void removePageExtension(Function<String, @Nullable Extension> factory) { PageExtensions.remove(factory); }
+
+        @Override public void addTemplateSource(Function<String, @Nullable String> source) { ClientTemplateManager.addFallback(source); }
+
+        @Override public void removeTemplateSource(Function<String, @Nullable String> source) { ClientTemplateManager.removeFallback(source); }
 
         /** セッション ID に結びついた操作の束。DOM は呼ぶたびにセッションから引く（再読み込みで差し替わるため）。 */
         private record Handle(String id) implements ClientSession {

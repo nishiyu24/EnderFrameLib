@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.devtest.manual;
 
 import com.mojang.brigadier.Command;
 import com.nishiyu.enderframelib.EnderFrameLib;
-import com.nishiyu.enderframelib.client.renderer.WebBlockRenderer;
+import com.nishiyu.enderframelib.api.client.EnderScreenRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.commands.Commands;
@@ -45,7 +45,7 @@ public final class ManualSamplesClient {
 
         @SubscribeEvent
         static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-            event.registerBlockEntityRenderer(ManualSamples.SPEAKER_SCREEN_ENTITY, WebBlockRenderer::new);
+            event.registerBlockEntityRenderer(ManualSamples.SPEAKER_SCREEN_ENTITY, EnderScreenRenderer::new);
         }
     }
 }

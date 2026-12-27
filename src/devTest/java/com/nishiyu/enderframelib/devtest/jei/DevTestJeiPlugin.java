@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.devtest.jei;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
-import com.nishiyu.enderframelib.client.gui.AbstractEnderContainerScreen;
+import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
 import com.nishiyu.enderframelib.devtest.compat.CompatCheck;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
