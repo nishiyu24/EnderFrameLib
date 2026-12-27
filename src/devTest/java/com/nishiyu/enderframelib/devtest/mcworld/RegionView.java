@@ -53,8 +53,13 @@ final class RegionView implements BlockAndTintGetter {
     @Nullable
     private LevelLightEngine noLight;
 
+    /** 窓の面（窓として映さないなら null）。手前のブロックは無いものとする。 */
+    @Nullable
+    private final Cut cut;
+
     /** @param x 区画の番号 */
-    RegionView(Rules rules, SectionCopy[] around, int x, int y, int z, Long2ObjectFunction<ModelData> data) {
+    RegionView(Rules rules, SectionCopy[] around, int x, int y, int z, Long2ObjectFunction<ModelData> data, @Nullable Cut cut) {
+        this.cut = cut;
         this.rules = rules;
         this.around = around;
         this.cx = x;
@@ -74,6 +79,7 @@ final class RegionView implements BlockAndTintGetter {
 
     @Override
     public BlockState getBlockState(BlockPos p) {
+        if (cut != null && cut.front(p.getX(), p.getZ())) return SectionCopy.AIR;
         SectionCopy s = at(p.getX() >> 4, p.getY() >> 4, p.getZ() >> 4);
         return s == null ? SectionCopy.AIR : s.state(p.getX(), p.getY(), p.getZ());
     }
@@ -99,7 +105,9 @@ final class RegionView implements BlockAndTintGetter {
     @Override
     public int getBrightness(LightLayer type, BlockPos p) {
         SectionCopy s = at(p.getX() >> 4, p.getY() >> 4, p.getZ() >> 4);
-        return s == null ? type == LightLayer.SKY ? 15 : 0 : s.light(type, p.getX(), p.getY(), p.getZ());
+        int light = s == null ? type == LightLayer.SKY ? 15 : 0 : s.light(type, p.getX(), p.getY(), p.getZ());
+        // 切り口は、窓のこちらから光が当たる（埋まっていたマスには光が無く、真っ黒になる）
+        return cut != null && type == LightLayer.SKY && s != null && light < 12 && cut.front(p.getX(), p.getZ()) && !s.state(p.getX(), p.getY(), p.getZ()).isAir() ? 12 : light;
     }
 
     @Override

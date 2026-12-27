@@ -46,15 +46,15 @@ class FaceTest {
         assertFalse(NORTH.reaches(new Vec3(Double.NaN, 65, 2), 4.5), "数でない位置");
     }
 
-    /** 目から面の真ん中への向き（Minecraft の横の向きと縦の向き。南が 0 度、下が正）。 */
+    /** 面の上の点（照準が当たった所）の、頁の中の場所。左上が 0, 0。 */
     @Test
-    void looksAtTheMiddle() {
-        float[] ahead = NORTH.gaze(new Vec3(9, 65, 2));
-        assertEquals(0, ahead[0], 1e-3);
-        assertEquals(0, ahead[1], 1e-3);
-        float[] side = NORTH.gaze(new Vec3(12, 68, 2));
-        assertEquals(45, side[0], 1e-3);
-        assertEquals(Math.toDegrees(Math.atan2(3, Math.hypot(3, 3))), side[1], 1e-3);
+    void aPointOnTheFaceIsAPlaceOnTheSheet() {
+        int px = NORTH.pagePixels();
+        for (double[] p : new double[][] {{11, 66, 0, 0}, {7, 64, 4, 2}, {9, 65, 2, 1}, {10.25, 64.5, 0.75, 1.5}}) {
+            Spot s = NORTH.at(new Vec3(p[0], p[1], 5));
+            assertEquals(p[2] * px, s.x(), 1e-6);
+            assertEquals(p[3] * px, s.y(), 1e-6);
+        }
     }
 
     private static final Vector3f SOUTH = new Vector3f(0, 0, 1), UP = new Vector3f(0, 1, 0), EAST = new Vector3f(1, 0, 0);

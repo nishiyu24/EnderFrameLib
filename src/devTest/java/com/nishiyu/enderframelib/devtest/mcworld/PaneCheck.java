@@ -1,0 +1,276 @@
+package com.nishiyu.enderframelib.devtest.mcworld;
+
+import static com.nishiyu.enderframelib.devtest.mcworld.InnerCheck.Y;
+import static com.nishiyu.enderframelib.devtest.mcworld.InnerCheck.as;
+import static com.nishiyu.enderframelib.devtest.mcworld.InnerCheck.result;
+import static com.nishiyu.enderframelib.devtest.mcworld.InnerCheck.server;
+import static com.nishiyu.enderframelib.devtest.mcworld.McWorldCheck.command;
+import static com.nishiyu.enderframelib.devtest.mcworld.McWorldCheck.doing;
+import static com.nishiyu.enderframelib.devtest.mcworld.McWorldCheck.frames;
+import static com.nishiyu.enderframelib.devtest.mcworld.McWorldCheck.on;
+import static com.nishiyu.enderframelib.devtest.mcworld.McWorldCheck.shot;
+import static com.nishiyu.enderframelib.devtest.mcworld.McWorldCheck.sleep;
+import static com.nishiyu.enderframelib.devtest.mcworld.McWorldCheck.until;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.phys.Vec3;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * 遊ぶのをやめた後に残る景色の、実機の確認（{@link MonitorCheck} の段）: 窓としての見え方と「画面を消す」（pane）、やめた直後に急いで何かをしたとき（hurry・again）、重さ（still）。
+ */
+final class PaneCheck {
+    private static final Minecraft MC = Minecraft.getInstance();
+    /** 見る場所（x, z。モニターの面は z = 4）: 正面・遠く・近く・斜め。 */
+    private static final double[][] PLACES = {{0, 2.4}, {0, 0.5}, {0, -4}, {-3, 2}, {3, 2}, {-5, 2.8}, {5, 2.8}};
+
+    private PaneCheck() {}
+
+    /** {@code (x, z)} に立って、モニターの真ん中を見る。 */
+    private static void stand(double x, double z) {
+        PlaceCheck.look(x, z, new Vec3(0, Y + 1, 4));
+        frames(5);
+    }
+
+    /** 遊んで、形が揃ったらやめる。景色が止まるのを待たずに {@code then} をする。 */
+    private static MonitorView quit(Runnable before, Runnable then) {
+        command(MonitorCheck.HOME);
+        sleep(300);
+        doing(() -> MC.options.hideGui = false);
+        MonitorView v = MonitorCheck.enter();
+        InnerCheck.world(6000, false, Difficulty.PEACEFUL);
+        before.run();
+        InnerCheck.settle(v, 60_000, "形");
+        doing(() -> MC.setScreen(null));
+        then.run();
+        return v;
+    }
+
+    private static boolean stops(MonitorView v) { return until(() -> on(v::still), 15_000, "止まる"); }
+
+    private static boolean ended() { return until(() -> server(() -> InnerWorld.level() == null), 60_000, "中の世界を閉じる"); }
+
+    // ------------------------------------------------------------------ 見え方
+
+    /** 窓の右半分を、赤い塊が横切る場面。切り口は、窓の面にちょうど重なる。 */
+    private static void red() {
+        as("gamemode spectator @s");
+        as("tp @s 0 " + Y + " 0 0 0");
+        sleep(1500);
+        String run = InnerCheck.NAMED + "run fill ";
+        command(run + "-16 " + Y + " -6 16 " + (Y + 11) + " 18 minecraft:air", run + "-16 " + (Y - 1) + " -6 16 " + (Y - 1) + " 18 minecraft:grass_block", run + "-14 " + Y + " -5 -1 " + (Y + 8) + " 3 minecraft:red_concrete");
+        as("tp @s 0 " + Y + " 0.5 0 0");
+        as("item replace entity @s weapon.mainhand with minecraft:diamond_sword");
+        as("gamemode creative @s");
+        sleep(600);
+    }
+
+    static void look() {
+        MonitorView v = quit(PaneCheck::red, () -> { });
+        long left = System.nanoTime();
+        result(on(() -> MC.screen == null && MC.mouseHandler.isMouseGrabbed() || !MC.isWindowActive()), "やめると、操作は外へ戻る");
+        boolean still = stops(v);
+        double took = (System.nanoTime() - left) / 1e9;
+        result(still && ended(), "揃ってから止まり、中の世界は閉じる", String.format(Locale.ROOT, "%.1f 秒で止まった", took));
+        doing(() -> MC.options.hideGui = true); // 外の手が、窓の縁に重なる
+        for (int i = 0; i < PLACES.length; i++) {
+            stand(PLACES[i][0], PLACES[i][1]);
+            shot("pane-" + i);
+            corners(v, "場所 " + i);
+            edges(v, "場所 " + i);
+        }
+        head(v);
+        doing(() -> MC.options.hideGui = false);
+
+        double u = 1.0 / v.face.pageUnits();
+        PlaceCheck.look(0, 1.8, new Vec3(-2 + 56 * u, Y + 22 * u, 4)); // 見る人の右下の「画面を消す」
+        frames(5);
+        shot("pane-off");
+        result(MonitorCheck.button(GLFW.GLFW_MOUSE_BUTTON_LEFT) && on(() -> MonitorView.now() == null && MC.screen == null && McWorldScreen.pages() == 0), "「画面を消す」を押すと、消える");
+    }
+
+    /** 窓の面の上の点を通る視線の先の点が、どの奥行きでも、頁の同じ所に映るか（CSS px のずれ。窓の四隅を含む）。 */
+    private static void corners(MonitorView v, String where) {
+        Pane p = on(() -> v.view().pane());
+        double u = v.face.pageUnits(), worst = 0;
+        for (double[] at : new double[][] {{0, 0}, {1, 0}, {0, 1}, {1, 1}, {0.5, 0.5}, {0.1, 0.9}, {0.9, 0.3}}) for (double k : new double[] {1, 1.5, 8, 60}) {
+            double[] g = v.view().shown(p.beyond(at[0], at[1], k)).join();
+            worst = Math.max(worst, Math.hypot(g[0] - at[0] * v.face.width() * u, g[1] - at[1] * v.face.height() * u));
+        }
+        result(worst < 1, where + ": 奥の物が、目と窓を結ぶ線の上に映る", String.format(Locale.ROOT, "ずれ %.3f CSS px、画角 %.0f", worst, p.fov()));
+    }
+
+    /** 立ったまま首を左右に振っても、奥の景色が窓の中でずれないか（壁に開いた穴と同じ）。 */
+    private static void head(MonitorView v) {
+        stand(0, 1.6);
+        float yaw = on(() -> MC.player.getYRot());
+        Vec3 far = on(() -> v.view().pane()).beyond(0.5, 0.5, 12);
+        double[] at = new double[3];
+        for (int i = 0; i < 3; i++) {
+            float turn = 28 * (i - 1);
+            doing(() -> MC.player.setYRot(yaw + turn));
+            sleep(150);
+            frames(5);
+            at[i] = v.view().shown(far).join()[0];
+        }
+        doing(() -> MC.player.setYRot(yaw));
+        result(Math.abs(at[0] - at[1]) < 0.5 && Math.abs(at[2] - at[1]) < 0.5, "立ったまま首を振っても、奥の景色は窓の中で動かない", String.format(Locale.ROOT, "ずれ %.3f・%.3f CSS px", at[0] - at[1], at[2] - at[1]));
+    }
+
+    /** 画面の写真の、窓のうちの割合の場所の色（写っていなければ null）。 */
+    private static int[] pixel(NativeImage img, double[] at) {
+        if (at[0] < 0.01 || at[0] > 0.99 || at[1] < 0.01 || at[1] > 0.99) return null;
+        int c = img.getPixelRGBA((int) (at[0] * img.getWidth()), (int) (at[1] * img.getHeight()));
+        return new int[] {c & 255, c >> 8 & 255};
+    }
+
+    /** {@link #red} の切り口は、どこから見ても頁の同じ所が端まで赤いか（隙間・枠・穴が無い）。 */
+    private static void edges(MonitorView v, String where) {
+        int[] n = on(() -> {
+            int seen = 0, bad = 0;
+            double pp = v.face.pagePixels(), right = v.face.width() - 0.03, bottom = v.face.height() - 0.8;
+            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+                for (int i = 0; i < 900; i++) {
+                    double[] o = v.over(new Spot((3.06 + (right - 3.06) * (i % 30) / 29) * pp, (0.03 + (bottom - 0.03) * (i / 30) / 29) * pp));
+                    if (o == null || pixel(img, o) == null) continue;
+                    seen++;
+                    boolean red = false; // 斜めでは、縁までの幅が 1 画素に満たないので、すぐ隣の画素までに赤があればよい
+                    for (int k = 0; k < 9; k++) {
+                        int[] c = pixel(img, new double[] {o[0] + (k % 3 - 1.0) / img.getWidth(), o[1] + (k / 3 - 1.0) / img.getHeight()});
+                        red |= c != null && c[0] >= 60 && c[0] >= 2 * c[1];
+                    }
+                    if (!red) bad++;
+                }
+            }
+            return new int[] {seen, bad};
+        });
+        result(n[0] > 100 && n[1] == 0, where + ": 切り口が、窓の端まで隙間なく続く", "見た点 " + n[0], "赤くない " + n[1]);
+    }
+
+    // ------------------------------------------------------------------ やめた直後に急ぐ
+
+    /** 待ってから見たときの、描く三角形の数。 */
+    private static long whole;
+
+    private static MonitorView hurry(Runnable then) { return quit(PaneCheck::red, then); }
+
+    /** 正面へ戻って見る: 景色が残り、描く量が、待ってから見たときと同じか。 */
+    private static void kept(MonitorView v, String how) {
+        boolean still = stops(v), out = ended();
+        doing(() -> MC.options.hideGui = true);
+        stand(0, 1.6);
+        if (!still || on(MonitorView::now) != v) {
+            result(false, "急ぐ: " + how, "止まった " + still, on(v::why));
+            return;
+        }
+        doing(() -> v.view().count());
+        sleep(200);
+        long triangles = on(() -> v.view().counts()).triangles();
+        if (whole == 0) whole = triangles;
+        result(out && Math.abs(triangles - whole) < whole / 50, "急ぐ: " + how, "三角形 " + triangles + " / " + whole, "中の世界を閉じた " + out);
+        edges(v, how);
+        doing(v::close);
+    }
+
+    private static void gone(MonitorView v, String how) {
+        result(until(() -> on(() -> MonitorView.now() == null && McWorldScreen.pages() == 0), 10_000, how) && ended(), "急ぐ: " + how + "（景色は残らない）", on(v::why));
+    }
+
+    static void hurry() {
+        // 1 度入って、続きの場所をそろえる（初めの出現場所は毎回違い、隣の塊から移ると、Minecraft が端の柱を 1 列多く持つ）
+        MonitorView v = hurry(() -> { });
+        stops(v);
+        doing(v::close);
+        ended();
+        kept(hurry(() -> { }), "そのまま待つ");
+        kept(hurry(() -> command("tp @a 0.0 " + Y + " -12 0 0")), "すぐに離れる");
+        kept(hurry(() -> command("tp @a 0.0 " + Y + " 8 0 0")), "すぐに裏へ回る");
+        kept(hurry(() -> command("damage @p 1 minecraft:generic")), "すぐに傷つく");
+        kept(hurry(() -> on(() -> MC.reloadResourcePacks()).join()), "すぐに資源を読み直す");
+        kept(hurry(() -> {
+            until(() -> on(() -> MonitorView.now().still()), 15_000, "止まる");
+            on(() -> MC.reloadResourcePacks()).join();
+            sleep(500);
+        }), "止まった後に資源を読み直す");
+        doing(() -> MC.options.hideGui = false);
+    }
+
+    /** やめた直後に、また遊ぶ・壊す。入る前にやめる。 */
+    static void again() {
+        MonitorView[] again = new MonitorView[1];
+        MonitorView first = hurry(() -> again[0] = MonitorCheck.enter());
+        InnerCheck.settle(again[0], 60_000, "形");
+        doing(() -> MC.setScreen(null));
+        result(again[0] != first, "急ぐ: すぐにまた遊ぶ");
+        kept(again[0], "すぐにまた遊んで、またやめる");
+        gone(hurry(() -> command("setblock -1 " + (Y + 1) + " 4 minecraft:air")), "すぐに壊す");
+        MonitorCheck.build(MonitorCheck.MAIN, 4, 2);
+        command(MonitorCheck.HOME);
+        sleep(500);
+        MonitorView early = MonitorCheck.click();
+        doing(() -> MC.setScreen(null));
+        gone(early, "入る前にやめる");
+        doing(() -> MC.options.hideGui = false);
+    }
+
+    // ------------------------------------------------------------------ 重さ
+
+    /** 誰も遊んでいないモニターと、残した景色の前で、立つ・見回す・左右に歩く・目をそらす。 */
+    static void weigh() throws Exception {
+        McWorldCheck.Times[] t = {new McWorldCheck.Times("誰も遊んでいないモニターの前で左右に歩く"), new McWorldCheck.Times("景色の前に立つ"), new McWorldCheck.Times("景色の前で見回す"), new McWorldCheck.Times("景色の前で左右に歩く"),
+                new McWorldCheck.Times("景色から目をそらす")};
+        stand(0, 1.6);
+        strafe(null);
+        strafe(t[0]);
+        MonitorView v = quit(() -> as("gamemode creative @s"), () -> { });
+        stops(v);
+        ended();
+        for (int round = 0; round < 3; round++) { // 最初の 1 回は暖機
+            boolean count = round > 0;
+            stand(0, 1.6);
+            turning(count ? t[1] : null, 0, 0);
+            turning(count ? t[2] : null, 0, 20);
+            strafe(count ? t[3] : null);
+            stand(0, 1.6);
+            turning(count ? t[4] : null, 180, 0);
+        }
+        StringBuilder text = new StringBuilder("モニター（残した景色）・4×2 ブロック・頁 " + v.face.pagePixels() * 4 + "x" + v.face.pagePixels() * 2 + "・窓 " + on(() -> MC.getWindow().getWidth() + "x" + MC.getWindow().getHeight()) + "（ms。描画のスレッド）\n");
+        for (McWorldCheck.Times each : t) text.append(each.rows());
+        Files.writeString(Path.of("mcworld", "monitor-still.txt"), text);
+        McWorld.LOG.info("[inner] 時間 {}", text);
+        doing(v::close);
+        command(MonitorCheck.HOME);
+    }
+
+    private static void turning(McWorldCheck.Times to, float away, float swing) {
+        float from = on(() -> MC.player.getYRot()) + away;
+        doing(() -> MC.player.setYRot(from));
+        frames(5);
+        McWorldCheck.measuring = to;
+        for (long t0 = System.nanoTime(), t; (t = System.nanoTime() - t0) < 2_500_000_000L; ) {
+            float yaw = from + swing * (float) Math.sin(t / 4e8);
+            doing(() -> MC.player.setYRot(yaw));
+            sleep(4);
+        }
+        McWorldCheck.measuring = null;
+    }
+
+    private static void strafe(McWorldCheck.Times to) {
+        stand(0, 1.6);
+        McWorldCheck.measuring = to;
+        for (int i = 0; i < 6; i++) {
+            KeyMapping k = i % 2 == 0 ? MC.options.keyLeft : MC.options.keyRight;
+            doing(() -> KeyMapping.set(k.getKey(), true));
+            sleep(i == 0 ? 400 : 800);
+            doing(() -> KeyMapping.set(k.getKey(), false));
+        }
+        McWorldCheck.measuring = null;
+    }
+}

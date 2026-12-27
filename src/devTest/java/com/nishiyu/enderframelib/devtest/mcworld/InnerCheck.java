@@ -231,7 +231,7 @@ final class InnerCheck {
     }
 
     /** 名指しされたときだけの段。 */
-    private static boolean only(String part) { return List.of(System.getProperty("mcworld.only", "").split("\\+")).contains(part); }
+    static boolean only(String part) { return List.of(System.getProperty("mcworld.only", "").split("\\+")).contains(part); }
 
     /** 平らな台を作り、中のプレイヤーを置く。 */
     static void stage(Playing s) {
@@ -693,6 +693,9 @@ final class InnerCheck {
         sleep(1500);
         until(() -> on(() -> s.client().player().onGround()), 5_000, "着地");
         BlockPos under = on(() -> s.client().player().getOnPos());
+        // 砂や葉の上に出ることもあるので、いつも土が取れるようにする
+        doing(() -> MC.getConnection().sendCommand(NAMED + "run setblock " + under.getX() + " " + under.getY() + " " + under.getZ() + " minecraft:grass_block"));
+        until(() -> on(() -> s.client().world().getBlockState(under).is(Blocks.GRASS_BLOCK)), 5_000, "草ブロック");
         BlockState ground = on(() -> s.client().world().getBlockState(under));
         look(s, under, 0, 0.45, 0);
         doing(() -> s.script(new Body.Keys(false, false, false, false, false, false, false, true, false)));

@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.devtest.mcworld;
 import io.github.bulixengine.extension.scene3d.AmbientLight;
 import io.github.bulixengine.extension.scene3d.BufferAttribute;
 import io.github.bulixengine.extension.scene3d.BufferGeometry;
+import io.github.bulixengine.extension.scene3d.Group;
 import io.github.bulixengine.extension.scene3d.Material;
 import io.github.bulixengine.extension.scene3d.Mesh;
 import io.github.bulixengine.extension.scene3d.PerspectiveCamera;
@@ -11,6 +12,7 @@ import io.github.bulixengine.extension.scene3d.Scene;
 import io.github.bulixengine.extension.scene3d.Scene3D;
 import io.github.bulixengine.extension.scene3d.Texture;
 import io.github.bulixengine.extension.scene3d.TextureFilter;
+import io.github.bulixengine.extension.scene3d.Vector3;
 import io.github.bulixengine.extension.scene3d.Viewport3D;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
@@ -20,8 +22,11 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
-import org.joml.Quaternionf;
+import net.minecraft.core.Direction;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaterniond;
+import org.joml.Quaternionf;
+import org.joml.Vector3d;
 
 /** 写した世界の 3D の場面（{@link #offer} のほかは論理の側だけ）。区画の形・光・動く絵・空・カメラを、届いた {@link Eye} に合わせて毎フレーム進める。 */
 final class WorldScene {
@@ -39,6 +44,8 @@ final class WorldScene {
     private final Viewport3D window;
     private final PerspectiveCamera camera;
     private final AmbientLight air;
+    /** 世界の全ての物の親（窓を斜めから見るときの、せん断を掛ける。{@link Pane}）。 */
+    private final Group outer, inner;
     private final Material[] looks = new Material[Layer.GROUPS];
     private final BlockAtlas atlas;
     private final MeshFiller filler;
@@ -99,6 +106,8 @@ final class WorldScene {
         scene.add(camera);
         air = scene.createAmbientLight(0xFFFFFF, 1);
         scene.add(air);
+        scene.add(outer = scene.createGroup());
+        outer.add(inner = scene.createGroup());
         var page = scene.createTexture(atlas.pageWidth, atlas.pageHeight, atlas.page).withFilter(TextureFilter.NEAREST);
         for (int g = 0; g < looks.length; g++) {
             Layer layer = Layer.ofGroup(g);
@@ -106,9 +115,9 @@ final class WorldScene {
             looks[g] = scene.createMaterial().setMetalness(1).setRoughness(1).setAlphaTest(layer.alphaTest).setTransparent(layer == Layer.TRANSLUCENT);
             if ((g & 1) == 0) looks[g].setMap(page);
         }
-        things = new ThingScene(scene, atlas, page);
-        sky = new Sky(scene, images);
-        clouds = new Clouds(scene, images);
+        things = new ThingScene(scene, inner, atlas, page);
+        sky = new Sky(scene, inner, images);
+        clouds = new Clouds(scene, inner, images);
         window = api.viewport(viewport).orElseThrow();
         window.setScene(scene);
         window.setCamera(camera);
@@ -149,9 +158,23 @@ final class WorldScene {
 
     // ------------------------------------------------------------------ 毎フレーム
 
-    /** @param drawn 地形のほかの物（無ければ前のまま） */
-    void frame(Eye eye, Things.@Nullable Drawn drawn) {
+    /**
+     * @param drawn 地形のほかの物（無ければ前のまま）
+     * @param pane  窓として映すときのカメラ（中の人の目で映すなら null。1 度窓にしたら、戻らない）
+     */
+    void frame(Eye eye, Things.@Nullable Drawn drawn, @Nullable Pane pane) {
+        if (still) {
+            pane(pane);
+            sky.update(eye, pane.x() - ox, pane.y(), pane.z() - oz);
+            return;
+        }
+        if (pane != null && cut == null) {
+            cut = pane.window().cut();
+            placed = false; // 原点を窓のそばへ
+            sightX = Integer.MIN_VALUE;
+        }
         place(eye);
+        pane(pane);
         light(eye);
         look(eye);
         if (eye.tick() != lastTick) {
@@ -184,9 +207,59 @@ final class WorldScene {
             for (Region r : order) for (Mesh m : r.meshes) if (m != null) put(m, r);
         }
         camera.setPosition(eye.x() - ox, eye.y(), eye.z() - oz);
-        Quaternionf q = eye.rotation();
-        camera.setQuaternion(new Quaternion(q.x, q.y, q.z, q.w));
+        camera.setQuaternion(turn(eye.rotation()));
         if (Math.abs(camera.getFov() - eye.fov()) > 1e-4) camera.setFov(eye.fov());
+    }
+
+    // ------------------------------------------------------------------ 窓
+
+    /** 窓の面（窓として映していなければ null）と、今のカメラ。 */
+    @Nullable
+    private Cut cut;
+    @Nullable
+    private Pane pane;
+    /** 中の世界の霧の範囲と色（窓では、斜めに見るほど視線が伸びるので、範囲を縮めて合わせる）。 */
+    private double[] fogRange;
+    private int fogRgb;
+    private boolean still;
+
+    /** もう変えず、カメラだけを動かす。組み立ての元を手放す。 */
+    void still() {
+        still = true;
+        for (Region r : order) Arrays.fill(r.parts, null);
+        built.clear();
+        filled.clear();
+        sending = null;
+    }
+
+    private void pane(@Nullable Pane p) {
+        Pane before = pane;
+        pane = p;
+        if (p == null) return;
+        double x = p.x() - ox, y = p.y(), z = p.z() - oz;
+        camera.setPosition(x, y, z);
+        camera.setQuaternion(turn(p.rotation()));
+        camera.setFov(p.fov());
+        camera.setClipping(p.near(), FAR);
+        outer.setPosition(x, y, z);
+        outer.setQuaternion(turn(p.outer()));
+        outer.setScale(p.long1(), p.long2(), 1);
+        var v = new Vector3d(x, y, z).rotate(new Quaterniond(p.inner()));
+        inner.setPosition(-v.x, -v.y, -v.z);
+        inner.setQuaternion(turn(p.inner()));
+        if (fogRange != null) scene.setFog(fogRgb, fogRange[0] * p.fog(), fogRange[1] * p.fog());
+        if (before != null) return;
+        var page = window.getElement().getOwnerDocument();
+        page.getBody().getClassList().add("window"); // 中の HUD と照準を出さない（作り直されても）
+        page.getElementById("menu").getClassList().add("on");
+    }
+
+    private static Quaternion turn(Quaternionf q) { return new Quaternion(q.x, q.y, q.z, q.w); }
+
+    /** 中の世界の点が映る、頁の場所（CSS px。試し）。 */
+    double[] shown(double x, double y, double z) {
+        var v = window.worldToDocument(inner.localToWorld(new Vector3(x - ox, y, z - oz)));
+        return new double[] {v.x(), v.y(), v.z()};
     }
 
     private void put(Mesh m, Region r) { m.setPosition(r.x * r.blocks - ox, r.y * r.blocks, r.z * r.blocks - oz); }
@@ -199,12 +272,14 @@ final class WorldScene {
             fogStart = f[3];
             fogEnd = f[4];
             double[] range = fog(f, eye.light(), eye.water());
-            scene.setFog(rgb, range[0], range[1]);
+            fogRange = range;
+            fogRgb = rgb;
+            scene.setFog(rgb, range[0] * (pane == null ? 1 : pane.fog()), range[1] * (pane == null ? 1 : pane.fog()));
             System.arraycopy(range, 2, tint, 0, 3);
             if (lamps != null) lamps(lamps);
             scene.setBackground(0xFF000000 | rgb);
         }
-        sky.update(eye, eye.x() - ox, eye.y(), eye.z() - oz);
+        sky.update(eye, (pane == null ? eye.x() : pane.x()) - ox, pane == null ? eye.y() : pane.y(), (pane == null ? eye.z() : pane.z()) - oz);
         clouds.update(eye, ox, oz);
     }
 
@@ -479,7 +554,7 @@ final class WorldScene {
         m.setReceiveShadow(false);
         m.setVisible(r.visible && r.current());
         put(m, r);
-        scene.add(m);
+        inner.add(m);
     }
 
     private void shared(int quads) {
@@ -515,17 +590,18 @@ final class WorldScene {
         if (!eye.inside()) {
             sight.clear();
             for (Region r : order) for (int i = 0; i < r.parts.length; i++) {
-                int at = r.parts[i] == null ? -1 : sight.at(r.x * 2 + (i & 1) - x, r.y * 2 + (i >> 2) - minSection, r.z * 2 + (i >> 1 & 1) - z);
+                int at = r.parts[i] == null || front(r, i) ? -1 : sight.at(r.x * 2 + (i & 1) - x, r.y * 2 + (i >> 2) - minSection, r.z * 2 + (i >> 1 & 1) - z);
                 if (at >= 0) sight.put(at, r.parts[i]);
             }
-            sight.trace(y);
+            if (pane == null) sight.trace(y);
+            else sight.trace(starts(pane.window(), x, z), cut.into());
         }
         for (Region r : order) {
             if (r.parent == null) continue;
             boolean any = false;
             for (int i = 0; i < r.parts.length; i++) {
                 int at = sight.at(r.x * 2 + (i & 1) - x, r.y * 2 + (i >> 2) - minSection, r.z * 2 + (i >> 1 & 1) - z);
-                r.seen[i] = r.parts[i] != null && r.parts[i].quads > 0 && (eye.inside() || at >= 0 && sight.sees(at));
+                r.seen[i] = !front(r, i) && r.parts[i] != null && r.parts[i].quads > 0 && (eye.inside() || at >= 0 && sight.sees(at));
                 any |= r.seen[i];
             }
             if (any == r.visible) continue;
@@ -537,6 +613,25 @@ final class WorldScene {
             p.look();
             if (before != p.visible) show(p);
         }
+    }
+
+    /** 区画の全部が、窓より手前か。 */
+    private boolean front(Region r, int i) { return cut != null && cut.frontSection(r.x * 2 + (i & 1), r.z * 2 + (i >> 1 & 1)); }
+
+    /** 窓の掛かる区画（目の柱から見た番号）。 */
+    private List<Integer> starts(Pane.Window w, int x, int z) {
+        List<Integer> out = new ArrayList<>();
+        boolean ax = w.cut().into().getAxis() == Direction.Axis.X;
+        double mid = ax ? w.at().z : w.at().x;
+        for (double a = -w.width() / 2.0 + 0.01; ; a = Math.min(a + 16, w.width() / 2.0 - 0.01)) {
+            for (double b = -w.height() / 2.0 + 0.01; ; b = Math.min(b + 16, w.height() / 2.0 - 0.01)) {
+                int across = (int) Math.floor((mid + a) / 16), f = w.cut().first();
+                out.add(sight.at((ax ? f : across) - x, (int) Math.floor((w.at().y + b) / 16) - minSection, (ax ? across : f) - z));
+                if (b >= w.height() / 2.0 - 0.02) break;
+            }
+            if (a >= w.width() / 2.0 - 0.02) break;
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------ 量

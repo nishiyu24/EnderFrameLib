@@ -32,9 +32,14 @@
   #status.on { display: block; }
   #help { position: absolute; left: 50%; top: 30%; width: 460px; margin-left: -230px; padding: 14px 18px; background: #000000a0; font-size: 13px; line-height: 1.7; text-align: center; display: none; }
   #help.on { display: block; }
+  /* 遊ぶのをやめた後の、残した景色の隅（場所と大きさは Idle が当たりを見る） */
+  .menu { position: absolute; right: 10px; bottom: 10px; width: 92px; display: none; }
+  .menu.on { display: block; }
+  .menu div { height: 24px; font-size: 13px; line-height: 22px; text-align: center; background: #14181fd0; border: 1px solid #56606f; border-radius: 4px; }
   #note { position: absolute; left: 0; right: 0; top: 45%; padding: 8px; text-align: center; font-size: 16px; display: none; }
   #note.on { display: block; }
   #help b { display: block; font-size: 18px; margin-bottom: 4px; }
+  .window #cross, .window #sight, .window #hud, .window #desk, .window #status, .window #note, .window #help { display: none; }
 </style>
 </head>
 <body>
@@ -48,6 +53,7 @@
   <div class="hud sheet kept" id="desk"></div>
   <div class="hud" id="status"></div>
   <div class="hud" id="note"></div>
+  <div class="menu" id="menu"><div>画面を消す</div></div>
   <div class="hud" id="help"><b>クリックして続ける</b>操作は Minecraft のキー設定のまま<br>跳ぶを 2 度押すと飛ぶ ・ F3 で量の表示 ・ Esc で閉じる</div>
 </div>
 </div>

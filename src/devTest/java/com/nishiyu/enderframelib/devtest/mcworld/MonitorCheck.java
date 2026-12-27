@@ -36,18 +36,20 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.ClientHooks;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
  * モニターの実機の確認（{@code -Dmcworld.check=monitor}）: 外の世界の空中に台とモニターを作り、見るだけの重さ（watch）・見た目（shots）・遊ぶ（play）・抜け方（exits）・
- * 遊んでいる間の重さ（hold）・本物のマウス（mouse。窓が前に出ているときだけ）を順に試す。段は {@code mcworld.only=watch+…} で選べる。
+ * 遊んでいる間の重さ（hold）・本物のマウス（mouse。窓が前に出ているときだけ）を順に試す。やめた後の景色（pane・hurry・again・still）は {@link PaneCheck}、手で置く重さと
+ * 押し方（place。{@code mcworld.only} に書いたときだけ、1 人で動かす）は {@link PlaceCheck}。段は {@code mcworld.only=watch+…} で選べる。
  */
 final class MonitorCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     /** 4×2 のモニター（左下）と、その左に離して置く 2×1 のモニター。どちらも北を向く。 */
-    private static final BlockPos MAIN = new BlockPos(1, Y, 4), OTHER = new BlockPos(5, Y, 4);
-    private static final String HOME = "tp @a 0.0 " + Y + " 1.0 0 0";
+    static final BlockPos MAIN = new BlockPos(1, Y, 4), OTHER = new BlockPos(5, Y, 4);
+    static final String HOME = "tp @a 0.0 " + Y + " 1.0 0 0";
 
     private MonitorCheck() {}
 
@@ -56,6 +58,13 @@ final class MonitorCheck {
         InnerCheck.delete(Path.of("saves", SAVE, "dimensions", "mcworld"));
         McWorldCheck.world(SAVE, WorldPresets.NORMAL);
         InnerCheck.begin();
+        // いつも同じ地形で確かめる（洞窟の水や溶岩が流れ続ける地形では、形がいつまでも揃わず、待つ所が長くなる）
+        if (System.getProperty("mcworld.innerSeed") == null) System.setProperty("mcworld.innerSeed", "6055585896255084726");
+        if (InnerCheck.only("place")) {
+            PlaceCheck.run();
+            McWorld.LOG.info("[inner] 終わり: 否 {} 件", InnerCheck.bad);
+            return;
+        }
         room();
         if (asked("watch")) watch();
         if (asked("shots")) shots();
@@ -63,6 +72,10 @@ final class MonitorCheck {
         if (asked("gate")) gate();
         if (asked("hold")) hold();
         if (asked("exits")) exits();
+        if (asked("pane")) PaneCheck.look();
+        if (asked("hurry")) PaneCheck.hurry();
+        if (asked("again")) PaneCheck.again();
+        if (asked("still")) PaneCheck.weigh();
         if (asked("mouse")) mouse();
         McWorld.LOG.info("[inner] 終わり: 否 {} 件", InnerCheck.bad);
     }
@@ -81,7 +94,7 @@ final class MonitorCheck {
     }
 
     /** 北を向いたモニターを置く（{@code left} は見る人から見て左下）。 */
-    private static void build(BlockPos left, int width, int height) {
+    static void build(BlockPos left, int width, int height) {
         server(() -> {
             ServerLevel level = MC.getSingleplayerServer().overworld();
             for (int x = 0; x < width; x++) for (int y = 0; y < height; y++) {
@@ -95,20 +108,32 @@ final class MonitorCheck {
         until(() -> on(() -> Monitor.at(MC.level, left) != null), 5_000, "モニターが映る");
     }
 
-    private static Object shown(BlockPos at) { return server(() -> Monitor.at(MC.getSingleplayerServer().overworld(), at) instanceof Monitor m ? m.screenState().get("who") : "（消えている）"); }
+    private static Object shown(BlockPos at) { return server(() -> Monitor.at(MC.getSingleplayerServer().overworld(), at) instanceof Monitor m ? m.who() : "（消えている）"); }
 
-    /** 本物の「使う」のキーで、照準の先のモニターに入る（台本のキーで動かす）。 */
-    private static MonitorView enter() {
+    /** 本物の「使う」のボタンで、照準の先のモニターに入る（台本のキーで動かす）。 */
+    static MonitorView enter() {
         MonitorView v = click();
         doing(() -> v.script(Body.Keys.NONE));
         InnerCheck.ready(v);
         return v;
     }
 
-    private static MonitorView click() {
-        doing(() -> KeyMapping.click(MC.options.keyUse.getKey()));
-        if (!until(() -> on(() -> MC.screen instanceof MonitorScreen && MonitorView.now() != null), 5_000, "右クリックで開く")) throw new IllegalStateException("モニターに入れない: " + on(() -> MC.screen + " " + MC.hitResult));
-        return on(MonitorView::now);
+    /** 押した瞬間に開いた物を返す（権限が無ければ、すぐに断られて閉じる）。 */
+    static MonitorView click() {
+        MonitorView v = on(() -> ClientHooks.onMouseButtonPre(GLFW.GLFW_MOUSE_BUTTON_RIGHT, GLFW.GLFW_PRESS, 0) && MC.screen instanceof MonitorScreen m ? m.view : null);
+        String state = on(() -> MC.screen + " " + MC.hitResult);
+        on(() -> ClientHooks.onMouseButtonPre(GLFW.GLFW_MOUSE_BUTTON_RIGHT, GLFW.GLFW_RELEASE, 0));
+        if (v == null) throw new IllegalStateException("モニターに入れない: " + state);
+        return v;
+    }
+
+    /** 本物のマウスの催しで、ボタンを押して放す。モニターが受け取れば（外の操作にならなければ）true。 */
+    static boolean button(int button) {
+        boolean down = on(() -> ClientHooks.onMouseButtonPre(button, GLFW.GLFW_PRESS, 0));
+        sleep(60);
+        boolean up = on(() -> ClientHooks.onMouseButtonPre(button, GLFW.GLFW_RELEASE, 0));
+        if (down != up) throw new IllegalStateException("「押した」と「放した」の片方だけを受け取った: " + down + " " + up);
+        return down;
     }
 
     // ------------------------------------------------------------------ 重さ
@@ -158,26 +183,24 @@ final class MonitorCheck {
         sleep(1000);
         shot("monitor-idle");
         MonitorView v = enter();
-        sleep(1200); // 視線を寄せ終え、ほかのモニターに印が付く
-        float turned = on(() -> MC.player.getYRot());
+        sleep(500);
         corners(v, "monitor-front");
         doing(v::close);
         over(v, "閉じる", null);
         command("tp @a 3.5 " + Y + " 1.5 40 0");
         sleep(500);
         MonitorView side = enter();
-        shot("monitor-oblique-start");
-        sleep(1200);
+        sleep(500);
         corners(side, "monitor-oblique");
-        result(Math.abs(on(() -> MC.player.getYRot()) - 40) < 0.1 && Math.abs(turned) < 0.1, "目を寄せても、外の体の向きは変わらない", on(() -> MC.player.getYRot()));
+        float eye = on(() -> MC.gameRenderer.getMainCamera().getYRot());
+        result(Math.abs(eye - 40) < 0.1 && Math.abs(on(() -> MC.player.getYRot()) - 40) < 0.1, "遊び始めても、外の目の向きは変わらない", eye);
         leave(side);
         command("tp @a 0.0 " + Y + " -0.3 0 0"); // 隣のモニターも入る所から
         sleep(500);
         MonitorView two = enter();
-        sleep(1200);
         shot("monitor-elsewhere");
         leave(two);
-        sleep(1200);
+        sleep(500);
         shot("monitor-idle-both");
         unseen();
         command(HOME);
@@ -364,7 +387,7 @@ final class MonitorCheck {
     private static void say(String... commands) { doing(() -> { for (String c : commands) MC.getConnection().sendCommand(c); }); }
 
     private static boolean reads(String part, long most) {
-        return until(() -> on(() -> Monitor.at(MC.level, PLACED) instanceof Monitor m ? McWorldScreen.text(m.idlePage()) : java.util.concurrent.CompletableFuture.completedFuture("")).join().contains(part), most, "頁の文 " + part);
+        return until(() -> on(() -> Monitor.at(MC.level, PLACED) instanceof Monitor m && (part.isEmpty() ? Idle.why(m).isEmpty() : Idle.why(m).contains(part))), most, "モニターの文 " + part);
     }
 
     /** 別に動かした専用サーバーに 2 人でつなぐ（{@code -Dmcworld.check=duo}）。{@code Dev}（権限あり）が台とモニターを作って遊び、{@value #WATCHER}（権限なし）が横で見る。 */
@@ -397,11 +420,11 @@ final class MonitorCheck {
         say(NAMED + "as @e[name=" + on(() -> v.client().player().getScoreboardName()) + "] run effect give @s minecraft:water_breathing infinite", // 前の検査が水の中に残していても、溺れて死の画面にならない
                 NAMED + "as @e[name=" + on(() -> v.client().player().getScoreboardName()) + "] run effect give @s minecraft:resistance infinite 4");
         shot("duo-player");
-        sleep(20_000); // その間に、もう 1 人が見て、入ろうとして断られる
+        sleep(20_000); // その間に、もう 1 人が見て、押す
         result(on(() -> MonitorView.now() == v && v.client().why() == null), "もう 1 人が押しても、遊び続けられる");
         McWorldCheck.press(GLFW.GLFW_KEY_ESCAPE);
-        result(until(() -> on(() -> MonitorView.now() == null && MC.screen == null && McWorldScreen.pages() == 0), 5_000, "抜ける"), "抜ける");
-        sleep(6000);
+        result(until(() -> on(() -> v.still() && MC.screen == null && MonitorView.now() == v), 15_000, "抜ける"), "抜けると、景色が残る");
+        sleep(8000); // もう 1 人が押して、断られる
         enter();
         sleep(6000);
         McWorldCheck.leave(); // いきなり切る
@@ -410,24 +433,42 @@ final class MonitorCheck {
 
     private static void watcher() {
         result(until(() -> on(() -> Monitor.at(MC.level, PLACED) instanceof Monitor m && m.getScreenWidth() == 2 && m.getScreenHeight() == 2), 60_000, "モニター"), "ほかの人が置いたモニターが見える");
-        result(reads("右クリックで遊ぶ", 10_000), "誰も遊んでいない頁");
+        result(reads("", 10_000), "誰も遊んでいないモニター");
         result(reads("Dev が遊んでいます", 60_000), "遊んでいる人の名前が出る");
         shot("duo-watcher-playing");
+        boolean mine = button(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        sleep(500);
+        result(mine && on(() -> MonitorView.now() == null && MC.screen == null), "ほかの人が遊んでいる間は、押しても始まらない");
+        result(reads("Dev が遊んでいます", 2_000), "押した後も、遊んでいる人の名前のまま");
+        result(reads("", 60_000), "抜けると、誰も遊んでいないモニターに戻る");
+        shot("duo-watcher-idle");
         MonitorView v = click();
         result(until(() -> on(() -> MonitorView.now() == null && MC.screen == null), 10_000, "断られる") && "中の世界に入る権限がありません".equals(on(v::why)), "権限の無い人は断られ、理由が出る", on(v::why));
-        result(reads("Dev が遊んでいます", 2_000), "断られた後も、遊んでいる人の名前のまま");
-        result(reads("右クリックで遊ぶ", 60_000), "抜けると、誰も遊んでいない頁に戻る");
-        shot("duo-watcher-idle");
         result(reads("Dev が遊んでいます", 60_000), "入り直すと、また名前が出る");
-        result(reads("右クリックで遊ぶ", 60_000), "いきなり切断しても、誰も遊んでいない頁に戻る");
+        result(reads("", 60_000), "いきなり切断しても、誰も遊んでいないモニターに戻る");
     }
 
     // ------------------------------------------------------------------ 抜ける
 
+    /** Esc でやめ、残った景色を消す。 */
     private static void leave(MonitorView v) {
         McWorldCheck.press(GLFW.GLFW_KEY_ESCAPE);
-        over(v, "Esc", null);
+        rests(v, "Esc");
+        doing(v::close);
+        over(v, "景色を消す", null);
     }
+
+    /** やめた後に、景色だけが残り、中の世界・組み立てのスレッドは残らず、外の操作に戻るか。 */
+    private static void rests(MonitorView v, String how) {
+        boolean still = until(() -> on(v::still), 15_000, how);
+        boolean here = on(() -> MonitorView.now() == v && v.why() == null && McWorldScreen.pages() == 1 && !(MC.screen instanceof MonitorScreen));
+        boolean world = until(() -> server(() -> InnerWorld.level() == null), 60_000, "中の世界を閉じる");
+        boolean idle = List.of("", "（消えている）").contains(shown(MAIN));
+        boolean threads = until(MonitorCheck::threads, 3_000, "組み立てのスレッド");
+        result(still && here && world && idle && threads, "やめる: " + how + "（景色が残る）", "止まった " + still, "景色と操作 " + here, "中の世界 " + world, "名前が消えた " + idle, "スレッド " + threads);
+    }
+
+    private static boolean threads() { return Thread.getAllStackTraces().keySet().stream().noneMatch(t -> t.getName().equals("mcworld-build")); }
 
     /** 抜けた後に、中の世界・頁・音・組み立てのスレッドが残らず、モニターが「誰も遊んでいない」に戻るか。 */
     private static void over(MonitorView v, String how, @Nullable String why) {
@@ -436,7 +477,7 @@ final class MonitorCheck {
         boolean page = until(() -> on(McWorldScreen::pages) == 0, 3_000, "頁が無くなる");
         boolean world = until(() -> server(() -> InnerWorld.level() == null), 60_000, "中の世界を閉じる");
         boolean idle = List.of("", "（消えている）").contains(shown(MAIN));
-        boolean threads = until(() -> Thread.getAllStackTraces().keySet().stream().noneMatch(t -> t.getName().equals("mcworld-build")), 3_000, "組み立てのスレッド");
+        boolean threads = until(MonitorCheck::threads, 3_000, "組み立てのスレッド");
         result(shut && said && page && world && idle && threads, "抜ける: " + how, "閉じた " + shut, "理由 " + on(v::why), "頁 " + page, "中の世界 " + world, "名前が消えた " + idle, "スレッド " + threads);
     }
 
@@ -476,9 +517,10 @@ final class MonitorCheck {
 
         MonitorView other = enter();
         doing(() -> MC.setScreen(new InventoryScreen(MC.player)));
-        over(other, "別の画面が開く", null);
+        rests(other, "別の画面が開く");
         result(on(() -> MC.screen instanceof InventoryScreen), "替わった先の画面は残る");
         doing(() -> MC.setScreen(null));
+        doing(other::close);
         frames(5);
 
         MonitorView dead = enter();
@@ -500,14 +542,30 @@ final class MonitorCheck {
         until(() -> on(() -> Monitor.at(MC.level, MAIN) != null), 10_000, "保存したモニター");
         result("".equals(shown(MAIN)), "開き直しても、名前は残っていない", shown(MAIN));
         McWorldCheck.settled();
-        leave(enter());
+        List<java.lang.ref.WeakReference<Object>> inner = watching();
+        forgotten(inner, "景色を残している間も、中の世界はメモリに残らない");
+        MonitorView v = on(MonitorView::now);
+        doing(v::close);
+        over(v, "景色を消す", null);
+        forgotten(parts, "抜けた中の世界がメモリに残らない");
+        doing(() -> volume.set(0.0));
+    }
 
+    /** やめて、景色だけにする。残っていてはいけない物を返す。 */
+    private static List<java.lang.ref.WeakReference<Object>> watching() {
+        MonitorView v = enter();
+        List<java.lang.ref.WeakReference<Object>> parts = on(() -> Stream.of(v.client().world(), v.client().player()).map(o -> new java.lang.ref.WeakReference<Object>(o)).toList());
+        McWorldCheck.press(GLFW.GLFW_KEY_ESCAPE);
+        rests(v, "Esc");
+        return parts;
+    }
+
+    private static void forgotten(List<java.lang.ref.WeakReference<Object>> parts, String what) {
         until(() -> {
             System.gc();
             sleep(200);
             return parts.stream().allMatch(r -> r.get() == null);
         }, 8_000, "メモリから消える");
-        result(parts.stream().allMatch(r -> r.get() == null), "抜けた中の世界がメモリに残らない", parts.stream().map(java.lang.ref.WeakReference::get).filter(java.util.Objects::nonNull).map(o -> o.getClass().getSimpleName()).toList());
-        doing(() -> volume.set(0.0));
+        result(parts.stream().allMatch(r -> r.get() == null), what, parts.stream().map(java.lang.ref.WeakReference::get).filter(java.util.Objects::nonNull).map(o -> o.getClass().getSimpleName()).toList());
     }
 }

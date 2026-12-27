@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.devtest.mcworld;
 import io.github.bulixengine.extension.scene3d.BufferGeometry;
 import io.github.bulixengine.extension.scene3d.Mesh;
 import io.github.bulixengine.extension.scene3d.Scene;
+import io.github.bulixengine.extension.scene3d.SceneNode;
 import org.joml.Vector3f;
 
 /**
@@ -25,19 +26,19 @@ final class Clouds {
     private double atX, atY, atZ;
     private String colors = "";
 
-    Clouds(Scene scene, SkyImages images) {
+    Clouds(Scene scene, SceneNode to, SkyImages images) {
         map = images.clouds();
-        solid = add(scene, false);
-        clear = add(scene, true);
+        solid = add(scene, to, false);
+        clear = add(scene, to, true);
     }
 
-    private Mesh add(Scene scene, boolean transparent) {
+    private Mesh add(Scene scene, SceneNode to, boolean transparent) {
         BufferGeometry g = scene.createBufferGeometry();
         work.clear();
         work.commit(g);
         Mesh m = scene.createMesh(g, scene.createMaterial().setUnlit(true).setFog(false).setDoubleSided(true).setTransparent(transparent));
         m.setVisible(false);
-        scene.add(m);
+        to.add(m);
         return m;
     }
 

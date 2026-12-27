@@ -534,7 +534,7 @@ final class McWorldCheck {
                         && MC.getBlockEntityRenderDispatcher().getRenderer(made) != null) note(found, "模型に加えて、ブロックエンティティも描く", id);
                 SectionCopy[] around = new SectionCopy[27];
                 around[13] = SectionCopy.lone(s, 8, 8, 8, biomes);
-                RegionView region = new RegionView(rules, around, 0, 4, 0, k -> net.neoforged.neoforge.client.model.data.ModelData.EMPTY);
+                RegionView region = new RegionView(rules, around, 0, 4, 0, k -> net.neoforged.neoforge.client.model.data.ModelData.EMPTY, null);
                 try {
                     SectionMesh mesh = SectionBuilder.build(MC.getBlockRenderer(), atlas, region, new BlockPos(0, 64, 0), List.of());
                     if (mesh.quads == 0) note(found, "模型はあるが面が 1 つも出ない", id);
@@ -588,6 +588,9 @@ final class McWorldCheck {
 
         /** 一番長い「UI と 3D」（ms）。 */
         double most() { return Arrays.stream(ui, 0, n).max().orElse(0) / 1e6; }
+
+        /** 一番長いフレーム（ms）。 */
+        double longest() { return Arrays.stream(frame, 0, n).max().orElse(0) / 1e6; }
 
         String rows() {
             long[] both = new long[n];

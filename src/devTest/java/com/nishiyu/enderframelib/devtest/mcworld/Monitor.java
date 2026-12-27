@@ -1,12 +1,13 @@
 package com.nishiyu.enderframelib.devtest.mcworld;
 
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
-import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlock;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionResult;
@@ -16,6 +17,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -32,20 +34,25 @@ import org.jetbrains.annotations.Nullable;
  * 中の世界で遊べるモニター（{@code mcworld:monitor}）。並べて置くと 1 枚の画面になり、表を右クリックすると、その場で中の世界に入る。EnderFrameLib のブロックの画面を
  * 継ぐので、{@link McWorldScreen} のほかに EnderFrameLib に触ってよい、ただ 1 つの型（ブロックも、このファイルの中に置く）。サーバーとクライアントの両方で動く。
  *
- * <p>遊んでいる本人のクライアントだけが {@link #page} に中の世界を映す。ほかの人には、サーバーの持つ値から「○○ が遊んでいます」の頁（{@code monitor.html}）が出る。</p>
+ * <p>遊んでいる本人のクライアントだけが {@link #page} に中の世界を映す。それまでは、本人にもほかの人にも頁を作らない（{@link Idle} が、Minecraft の絵と文字だけで描く）。
+ * 置く・並べるだけなら、何も重くならない。</p>
  */
 @EventBusSubscriber(modid = McWorld.OWNER)
 final class Monitor extends EnderScreenBlockEntity {
     static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(McWorld.NAMESPACE, "monitor");
-    /** 遊んでいる間の、描き直しの間隔（ms）。 */
-    private static final int LIVELY = Integer.getInteger("mcworld.interval", 16);
+    /** 描き直しの間隔（ms）: 遊んでいる間と、やめた後の景色（見る位置に、毎フレーム合わせる）。 */
+    static final int LIVELY = Integer.getInteger("mcworld.interval", 16), EVERY = 1;
     /** 登録の催しの中で作る。 */
     static Case block;
     static BlockEntityType<Monitor> type;
 
-    /** この画面に映している、クライアントだけの頁（遊んでいる間だけ。サーバーでは常に null）。 */
+    /** この画面に映している、クライアントだけの頁（遊び始めてから、景色を消すまで。サーバーでは常に null）と、その描き直しの間隔。 */
     @Nullable
     String page;
+    int interval = LIVELY;
+
+    /** 遊んでいる人の名前（いなければ空）。サーバーが決めて届ける。保存しない（遊んでいる間にサーバーが落ちると、名前が残る）。 */
+    private String who = "";
 
     Monitor(BlockPos pos, BlockState state) { super(type, pos, state); }
 
@@ -60,24 +67,35 @@ final class Monitor extends EnderScreenBlockEntity {
 
     // ------------------------------------------------------------------ 映す頁
 
-    @Override public String getTemplateId() { return ID.toString(); }
-
     @Override public String getSessionId() { return page != null ? page : super.getSessionId(); }
-
-    /** 遊んでいないときに映している頁。 */
-    String idlePage() { return super.getSessionId(); }
 
     @Override public int getPixelsPerBlock() { return face().pageUnits(); }
 
-    @Override public int getFrameIntervalMs() { return page != null ? LIVELY : super.getFrameIntervalMs(); }
+    @Override public int getFrameIntervalMs() { return page != null ? interval : super.getFrameIntervalMs(); }
 
-    /** 状態は作るたびに空にする（保存した名前を戻さない。遊んでいる間にサーバーが落ちると、名前が残る）。 */
-    @Override protected void onScreenState(UIState state) { show(state, null); }
+    String who() { return who; }
 
     /** 遊んでいる人の名前を出す（サーバー。null なら、誰も遊んでいない）。 */
-    void player(@Nullable String name) { show(screenState(), name); }
+    void player(@Nullable String name) {
+        who = name == null ? "" : name;
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
 
-    private static void show(UIState to, @Nullable String name) { to.set("who", name == null ? "" : name).set("playing", name != null).set("idle", name == null); }
+    /** 組み直したら、遊んでいた人はもう出されている。 */
+    @Override protected void onScreenFormed(int width, int height) { if (!who.isEmpty()) player(null); }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        tag.putString("Who", who);
+        return tag;
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        who = tag.getString("Who");
+    }
 
     // ------------------------------------------------------------------ ブロック
 
@@ -94,12 +112,14 @@ final class Monitor extends EnderScreenBlockEntity {
             if (!nested(level)) draw(level, pos);
         }
 
-        /** 表は遊ぶ。ほかの面は、隣にモニターを足せるように、何もしない。消えていれば（一部が壊れた後）映し直す。 */
+        /**
+         * 表には、何も置かせない（押し続けて置くと、置いたばかりのモニターの前に次を置いてしまう）。遊び始めるのは、押した瞬間だけを見る {@link MonitorView}。
+         * ほかの面は、隣にモニターを足せるように、何もしない。消えていれば（一部が壊れた後）映し直す。
+         */
         @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
             if (!(level.getBlockEntity(pos) instanceof Monitor m) || hit.getDirection() != m.getFacing() || nested(level)) return InteractionResult.PASS;
             if (!m.isActive()) draw(level, pos);
-            else if (level.isClientSide) MonitorScreen.open(m.getScreenMasterPos());
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
     }

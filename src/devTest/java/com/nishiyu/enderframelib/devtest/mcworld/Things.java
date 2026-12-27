@@ -41,6 +41,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.ClientHooks;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -109,8 +110,13 @@ final class Things {
     /** 最後のフレームに描いた数。 */
     String counts() { return "実体 " + entities + "、ブロックエンティティ " + blockEntities + "、粒子 " + particles + (broken.isEmpty() ? "" : "、描けない " + broken); }
 
-    /** 今のフレームの物を集める（{@link Body#draw} の中で呼ぶ）。{@code radius} は見る塊の数。 */
-    Drawn collect(Body body, Eye eye, float partial, int radius) {
+    /**
+     * 今のフレームの物を集める（{@link Body#draw} の中で呼ぶ）。
+     *
+     * @param radius 見る塊の数
+     * @param cut    窓として止める姿を集めるなら、その窓の面（中の人の視界の外の物も集め、手と枠線、宙に止まって見える粒子と雨は入れない）。中の人の目で見るなら null
+     */
+    Drawn collect(Body body, Eye eye, float partial, int radius, @Nullable Cut cut) {
         ClientLevel level = body.world();
         Camera camera = body.camera();
         var entityDispatcher = mc.getEntityRenderDispatcher();
@@ -128,7 +134,7 @@ final class Things {
             blockDispatcher.prepare(level, camera, mc.hitResult);
             if (level.effects().constantAmbientLight()) Lighting.setupNetherLevel();
             else Lighting.setupLevel();
-            return collect(level, camera, eye, partial, radius, lights);
+            return collect(level, camera, eye, partial, radius, cut, lights);
         } finally {
             ClientParts.set(ClientParts.DISPATCHER_LEVEL, entityDispatcher, heldLevel);
             entityDispatcher.camera = heldCamera;
@@ -141,7 +147,7 @@ final class Things {
         }
     }
 
-    private Drawn collect(ClientLevel level, Camera camera, Eye eye, float partial, int radius, Vector3f[] lights) {
+    private Drawn collect(ClientLevel level, Camera camera, Eye eye, float partial, int radius, @Nullable Cut cut, Vector3f[] lights) {
         Vec3 at = camera.getPosition();
         double x = Math.floor(at.x / 16) * 16, y = Math.floor(at.y / 16) * 16, z = Math.floor(at.z / 16) * 16;
         double half = Math.tan(Math.toRadians(eye.fov()) / 2);
@@ -153,16 +159,19 @@ final class Things {
         Matrix4f view = new Matrix4f().rotation(new Quaternionf(camera.rotation()).conjugate());
         Frustum frustum = new Frustum(view, new Matrix4f().perspective((float) Math.toRadians(eye.fov()) * 1.05f, eye.aspect(), 0.05f, radius * 64f));
         frustum.prepare(at.x, at.y, at.z);
+        if (cut != null) frustum = new Frustum(view, new Matrix4f()) { @Override public boolean isVisible(AABB b) { return b.isInfinite() || cut.behind(b.getCenter()); } };
 
         entities = blockEntities = particles = 0;
         entities(level, camera, at, frustum, to);
         blockEntities(level, at, partial, radius, frustum, to);
         cracks(level, at, to);
-        outline(level, camera, at, to);
-        particles(camera, at, partial, to);
-        direct("雨と雪", to, pose -> ClientParts.weather(mc.levelRenderer, mc.gameRenderer.lightTexture(), partial, at));
+        if (cut == null) {
+            outline(level, camera, at, to);
+            particles(camera, at, partial, to);
+            direct("雨と雪", to, pose -> ClientParts.weather(mc.levelRenderer, mc.gameRenderer.lightTexture(), partial, at));
+        }
         direct("世界の境界", to, pose -> ClientParts.border(mc.levelRenderer, camera));
-        hand(camera, eye, partial, half, to);
+        if (cut == null) hand(camera, eye, partial, half, to);
         draw("向こうの色", pose -> behind = backdrop.look(level, eye));
 
         Map<Catcher.Key, Catcher.Batch> batches = to.end();

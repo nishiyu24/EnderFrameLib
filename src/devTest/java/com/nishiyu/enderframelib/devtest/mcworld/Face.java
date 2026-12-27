@@ -59,12 +59,6 @@ record Face(BlockPos master, Direction facing, int width, int height) {
     /** 目 {@code eye} が映る側にいて、一番近い所まで {@code most} ブロックより近いか。 */
     boolean reaches(Vec3 eye, double most) { return before(eye) && box().distanceToSqr(eye) < most * most; }
 
-    /** 面の真ん中を見る向き（横・縦。度）。 */
-    float[] gaze(Vec3 eye) {
-        Vec3 to = center().subtract(eye);
-        return new float[] {(float) Math.toDegrees(Math.atan2(-to.x, to.z)), (float) Math.toDegrees(-Math.atan2(to.y, Math.hypot(to.x, to.z)))};
-    }
-
     // ------------------------------------------------------------------ カーソル
 
     /** 画面の場所（真ん中が 0、右と上が 1）が指す、頁の中の場所。面を正面の側から見ていなければ null。面の外も答える。 */
@@ -79,6 +73,12 @@ record Face(BlockPos master, Direction facing, int width, int height) {
         double t = -(from.x * facing.getStepX() + from.z * facing.getStepZ()) / toward;
         double across = (from.x + dx * t) * right().getStepX() + (from.z + dz * t) * right().getStepZ();
         return new Spot(across * pagePixels(), (height - (from.y + dy * t)) * pagePixels());
+    }
+
+    /** 面の上の点の、頁の中の場所。 */
+    Spot at(Vec3 on) {
+        Vec3 from = on.subtract(corner());
+        return new Spot((from.x * right().getStepX() + from.z * right().getStepZ()) * pagePixels(), (height - from.y) * pagePixels());
     }
 
     /** 頁の中の場所が見える、画面の場所（{@link #under} の逆）。目の後ろなら null。 */

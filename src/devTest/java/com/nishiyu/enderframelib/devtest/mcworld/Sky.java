@@ -6,6 +6,7 @@ import io.github.bulixengine.extension.scene3d.Material;
 import io.github.bulixengine.extension.scene3d.Mesh;
 import io.github.bulixengine.extension.scene3d.Quaternion;
 import io.github.bulixengine.extension.scene3d.Scene;
+import io.github.bulixengine.extension.scene3d.SceneNode;
 import io.github.bulixengine.extension.scene3d.TextureFilter;
 import net.minecraft.util.RandomSource;
 import org.joml.Quaternionf;
@@ -36,11 +37,11 @@ final class Sky {
     private int starQuads;
     private String shownDome = "", shownSun = "", shownStars = "";
 
-    Sky(Scene scene, SkyImages images) {
+    Sky(Scene scene, SceneNode to, SkyImages images) {
         this.scene = scene;
         this.images = images;
         all = scene.createGroup();
-        scene.add(all);
+        to.add(all);
         turning = scene.createGroup();
         all.add(turning);
         dome = add(all, look());

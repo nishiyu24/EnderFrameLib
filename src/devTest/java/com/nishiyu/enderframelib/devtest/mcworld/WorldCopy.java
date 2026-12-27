@@ -101,6 +101,9 @@ final class WorldCopy implements AutoCloseable {
     private final Rounds rounds = new Rounds();
     private int centerX = Integer.MIN_VALUE, centerZ;
     private boolean pending = true;
+    /** 窓の面（窓として映さないなら null）。 */
+    @Nullable
+    private Cut cut;
 
     WorldCopy(ClientLevel level, int radius, int blend, Sink sink) {
         this.level = level;
@@ -268,6 +271,10 @@ final class WorldCopy implements AutoCloseable {
     private void send(Column c, int i) {
         Part p = c.parts[i];
         p.sent = p.wanted;
+        if (cut != null && cut.frontSection(c.x, c.z)) {
+            sink.empty(c.x, c.chunk.getMinSection() - 1 + i, c.z);
+            return;
+        }
         if (p.copy == null) copy(c, i, false);
         int y = c.chunk.getMinSection() - 1 + i;
         BlockPos corner = new BlockPos(c.x << 4, y << 4, c.z << 4);
@@ -288,12 +295,28 @@ final class WorldCopy implements AutoCloseable {
         var manager = level.getModelDataManager();
         var data = manager.snapshotSectionRegion(c.x - 1, y - 1, c.z - 1, c.x + 1, y + 1, c.z + 1);
         p.busy = true;
-        sink.build(new Job(c.x, y, c.z, new RegionView(rules, around, c.x, y, c.z, data), extra, () -> done.add(p)));
+        sink.build(new Job(c.x, y, c.z, new RegionView(rules, around, c.x, y, c.z, data, cut), extra, () -> done.add(p)));
+    }
+
+    /** 窓より手前のブロックを無いものとし、切り口の区画を組み直す。 */
+    void cut(Cut by) {
+        cut = by;
+        for (Column c : columns.values()) {
+            if (!by.touches(c.x, c.z)) continue;
+            for (int i = 1; i < c.parts.length - 1; i++) c.parts[i].wanted++;
+            c.waits = true;
+        }
+        pending = true;
     }
 
     /** 見える範囲に、まだ仕事にしていない区画があるか（計測が読み込みの終わりを待つ）。 */
     boolean settled() {
-        if (pending || columns.size() < offsets.size()) return false;
+        return columns.size() >= offsets.size() && done();
+    }
+
+    /** 届いている分は、仕事にし終えたか。 */
+    boolean done() {
+        if (pending) return false;
         for (Column c : columns.values()) for (Part p : c.parts) if (p.busy) return false;
         return true;
     }

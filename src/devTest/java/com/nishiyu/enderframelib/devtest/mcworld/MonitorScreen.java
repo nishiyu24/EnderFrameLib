@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
-/** モニターで遊んでいる間だけ開く、何も描かない画面。外の人に行くはずのキーとマウスを、全て中の世界へ渡す。閉じると、中の世界からも出る。 */
+/** モニターで遊んでいる間だけ開く、何も描かない画面。外の人に行くはずのキーとマウスを、全て中の世界へ渡す。閉じると、中の世界から出て、最後の景色だけが残る。 */
 final class MonitorScreen extends Screen {
     final MonitorView view;
     /** 別の画面に替わった（自分で閉じると、替わった先を消してしまう）。 */
@@ -84,6 +84,6 @@ final class MonitorScreen extends Screen {
     @Override
     public void removed() {
         gone = true;
-        view.close();
+        view.rest();
     }
 }

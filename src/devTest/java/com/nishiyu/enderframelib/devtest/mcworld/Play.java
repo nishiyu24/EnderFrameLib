@@ -192,6 +192,12 @@ final class Play implements Playing, AutoCloseable {
 
     boolean captured() { return captured; }
 
+    /** 操作を外へ返す（映すのは続ける）。 */
+    void rest() {
+        capture(false);
+        resume = false;
+    }
+
     void capture(boolean on) {
         if (captured == on) return;
         captured = on;
@@ -299,6 +305,15 @@ final class Play implements Playing, AutoCloseable {
         client = null;
         part = null;
         asked = true; // 閉じた後に作り直さない
+    }
+
+    /** 中の世界から出て、最後の姿だけを {@link #view} に残す。中の世界と中の人は、もう指さない（指していると、景色を消すまでメモリに残る）。 */
+    void freeze() {
+        client.close();
+        client = null;
+        if (gui != null) gui.close();
+        gui = null;
+        view.freeze();
     }
 
     private void shut() {

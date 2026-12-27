@@ -16,6 +16,9 @@
  * （{@link com.nishiyu.enderframelib.devtest.mcworld.McWorldScreen}）と、世界に置いたモニター（{@link com.nishiyu.enderframelib.devtest.mcworld.MonitorView}。
  * 操作は、見えない画面 {@link com.nishiyu.enderframelib.devtest.mcworld.MonitorScreen} が渡す）の 2 つ。</p>
  *
+ * <p><b>遊んでいないモニター</b>: 頁を作らず、Minecraft の絵だけで描く（{@link com.nishiyu.enderframelib.devtest.mcworld.Idle}）。遊ぶのをやめた後は、最後の場面を
+ * 止めて残し、カメラだけを動かす（{@link com.nishiyu.enderframelib.devtest.mcworld.Pane}・{@link com.nishiyu.enderframelib.devtest.mcworld.Cut}）。</p>
+ *
  * <p><b>物の受け渡し</b>: 外と中のどちらにも置ける {@link com.nishiyu.enderframelib.devtest.mcworld.Gate}（{@code mcworld:gate}）。中身は外の世界が持つ。</p>
  *
  * <p><b>単位</b>: 写して組むのは 16×16×16 の区画ごと（変わった区画だけ）、描くのは 2×2×2 区画のまとまり

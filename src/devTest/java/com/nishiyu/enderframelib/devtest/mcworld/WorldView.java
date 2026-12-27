@@ -1,13 +1,16 @@
 package com.nishiyu.enderframelib.devtest.mcworld;
 
 import io.github.bulixengine.extension.scene3d.Scene3D;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -22,12 +25,13 @@ final class WorldView implements AutoCloseable {
     private final Sheet sheet;
     private final Executor logic;
     private final Workers workers;
-    private final WorldCopy world;
-    private final EyeTracker tracker;
-    private final Things things;
+    /** ここからの 4 つは、{@link #freeze} で手放す（null）。 */
+    private WorldCopy world;
+    private EyeTracker tracker;
+    private Things things;
+    Body body;
     /** アトラスを写したときの絵の 1 つ（リソースパックを読み直すと実体が替わる）。 */
     private final TextureAtlasSprite mark;
-    final Body body;
     final int radius;
     /** 論理の側が作る（作り終えるまで null）。 */
     private volatile WorldScene scene;
@@ -36,6 +40,15 @@ final class WorldView implements AutoCloseable {
     private volatile Part part;
     private final AtomicBoolean asked = new AtomicBoolean();
     private volatile boolean closed;
+    /** 窓として映すときの、カメラの作り手（中の人の目で映すなら null）と、最後に頼んだカメラ。 */
+    @Nullable
+    private Supplier<Pane> panes;
+    @Nullable
+    private Pane pane;
+    /** 窓の正面の、いつもの見る人。 */
+    private Eye seat;
+    /** 窓としての姿を、もう集めたか・止めたか。 */
+    private boolean posed, frozen;
     private long tick, hostNanos;
     /** 落ちた論理の側の仕事の数。 */
     private volatile int failures;
@@ -48,7 +61,7 @@ final class WorldView implements AutoCloseable {
      * @param part     その要素が、頁のうちに占める割合
      * @param radius   見える塊の数（本物の「描画距離」）
      */
-    WorldView(Body body, Sheet sheet, java.util.function.Supplier<Scene3D> api, String viewport, Part part, int radius) {
+    WorldView(Body body, Sheet sheet, Supplier<Scene3D> api, String viewport, Part part, int radius) {
         this.sheet = sheet;
         this.logic = task -> sheet.execute(() -> {
             try {
@@ -106,42 +119,88 @@ final class WorldView implements AutoCloseable {
     /** 置き直した後に、目の高さを落ち着かせる。 */
     void settle() { tracker.settle(); }
 
+    // ------------------------------------------------------------------ 窓
+
+    /** ここから、中の人の目でなく、窓 {@code w} として映す。景色が揃ったら {@link #freeze} で止める。 */
+    void window(Pane.Window w, Supplier<Pane> from) {
+        panes = from;
+        pane = from.get(); // 初めの 1 枚から、手を入れない
+        world.cut(w.cut());
+    }
+
+    /** 止めた姿だけを残し、世界の写し・組み立ての元・中の体を手放す（形は GPU とエンジンが持つ）。この後の {@link #frame} は、カメラだけを動かす。 */
+    void freeze() {
+        frozen = true;
+        workers.close();
+        world.close();
+        world = null;
+        tracker = null;
+        things = null;
+        body = null;
+        logic.execute(() -> { if (!closed && scene != null) scene.still(); });
+    }
+
+    boolean posed() { return posed; }
+
+    boolean frozen() { return frozen; }
+
+    @Nullable Pane pane() { return pane; }
+
+    /** 中の世界の点が映る、頁の場所（CSS px。試し）。 */
+    CompletableFuture<double[]> shown(Vec3 at) { return CompletableFuture.supplyAsync(() -> scene.shown(at.x, at.y, at.z), logic); }
+
     /** 1 フレーム（Minecraft のスレッド）。 */
     void frame(float partial) {
         long t0 = System.nanoTime();
+        if (frozen) {
+            Pane p = panes.get();
+            if (scene != null && !p.equals(pane) && asked.compareAndSet(false, true)) {
+                pane = p;
+                Eye e = seat;
+                logic.execute(() -> {
+                    asked.set(false);
+                    if (!closed) scene.frame(e, null, p);
+                });
+            }
+            hostNanos += System.nanoTime() - t0;
+            return;
+        }
         body.frame(partial);
-        if (body.gone()) return;
+        if (body.gone() && panes == null) return; // 窓なら、体が無くなっても、届いていた世界で組み立てを続ける
         boolean free = scene != null && asked.compareAndSet(false, true);
         Things.Drawn[] drawn = {null};
-        body.draw(things, () -> {
+        if (!body.gone()) body.draw(things, () -> {
             eye = tracker.look(partial, tick, this.part, sheet);
-            if (free) drawn[0] = things.collect(body, eye, partial, radius);
+            if (free) drawn[0] = things.collect(body, eye, partial, radius, pane == null ? null : pane.window().cut());
         });
-        if (body.gone()) return;
-        workers.eye(eye);
+        posed |= panes != null && drawn[0] != null;
+        if (body.gone() && panes == null) return;
+        Pane p = panes == null ? null : panes.get();
+        Eye e = seat = p == null ? eye : p.window().seat(eye);
+        workers.eye(e);
         if (scene != null) world.update(eye.x(), eye.y(), eye.z(), BUDGET);
         if (free) {
-            Eye e = eye;
+            pane = p;
             logic.execute(() -> {
                 asked.set(false);
                 if (closed) return;
-                part = scene.part();
-                scene.frame(e, drawn[0]);
+                if (p == null) part = scene.part();
+                scene.frame(e, drawn[0], p);
             });
         }
         hostNanos += System.nanoTime() - t0;
     }
 
     /** 画面を閉じずに作り直しが要るか（リソースパックや次元が替わった）。 */
-    boolean stale() { return body.gone() || body.world() != world.level() || mark(mc.getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS)) != mark; }
+    boolean stale() { return (body.gone() ? panes == null : body.world() != world.level()) || mark(mc.getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS)) != mark; }
 
     private static TextureAtlasSprite mark(TextureAtlas atlas) { return atlas.getSprite(MissingTextureAtlasSprite.getLocation()); }
 
-    /** 見える範囲を組み終え、場面へ取り込み終えたか。 */
     /** まだ揃っていない物（試しの記録用）。 */
     String left() { return world.left() + (workers.idle() ? "" : "、組み立てのスレッドが動いている") + (scene != null && scene.calm() ? "" : "、画面へ渡し終えていない"); }
 
-    boolean settled() { return scene != null && world.settled() && workers.idle() && scene.calm(); }
+    /** 見える範囲を組み終え、場面へ取り込み終えたか（中の世界から出た後は、届いていた分だけで見る）。 */
+    boolean settled() { return scene != null && (body.gone() ? world.done() : world.settled()) && workers.idle() && scene.calm(); }
 
     /** ここまでに描画のスレッドで使った時間の合計（ns。計測）。 */
     long hostNanos() { return hostNanos; }
@@ -165,8 +224,10 @@ final class WorldView implements AutoCloseable {
     public void close() {
         if (closed) return;
         closed = true;
-        workers.close();
-        world.close();
+        if (world != null) {
+            workers.close();
+            world.close();
+        }
         logic.execute(() -> {
             if (scene != null) scene.dispose();
             scene = null;

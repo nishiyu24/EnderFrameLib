@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.devtest.mcworld;
 
 import java.util.Arrays;
+import java.util.List;
 import net.minecraft.client.renderer.chunk.VisibilitySet;
 import net.minecraft.core.Direction;
 
@@ -50,12 +51,27 @@ final class Sight {
 
     boolean sees(int at) { return seen[at]; }
 
+    /** 窓から見通す。窓の掛かる区画 {@code starts} から入り、奥の向き {@code into} の逆へは戻らない。 */
+    void trace(List<Integer> starts, Direction into) {
+        Arrays.fill(seen, false);
+        Arrays.fill(from, (byte) 0);
+        Arrays.fill(gone, (byte) 0);
+        int tail = 0;
+        for (int s : starts) {
+            if (s < 0 || seen[s]) continue;
+            seen[s] = true;
+            gone[s] = (byte) (1 << into.ordinal());
+            queue[tail++] = s;
+        }
+        go(tail);
+    }
+
     /** @param eyeY 目のある段（世界の上や下に出ていてよい） */
     void trace(int eyeY) {
         Arrays.fill(seen, false);
         Arrays.fill(from, (byte) 0);
         Arrays.fill(gone, (byte) 0);
-        int head = 0, tail = 0, start = at(0, eyeY, 0);
+        int tail = 0, start = at(0, eyeY, 0);
         if (start >= 0) {
             seen[start] = true;
             queue[tail++] = start;
@@ -68,6 +84,11 @@ final class Sight {
                 queue[tail++] = i;
             }
         }
+        go(tail);
+    }
+
+    private void go(int tail) {
+        int head = 0;
         while (head < tail) {
             int i = queue[head++], x = i % wide, z = i / wide % wide, y = i / (wide * wide);
             for (Direction d : SIDES) {

@@ -5,6 +5,7 @@ import io.github.bulixengine.extension.scene3d.BufferGeometry;
 import io.github.bulixengine.extension.scene3d.Material;
 import io.github.bulixengine.extension.scene3d.Mesh;
 import io.github.bulixengine.extension.scene3d.Scene;
+import io.github.bulixengine.extension.scene3d.SceneNode;
 import io.github.bulixengine.extension.scene3d.Texture;
 import io.github.bulixengine.extension.scene3d.TextureFilter;
 import java.util.Arrays;
@@ -65,8 +66,12 @@ final class ThingScene {
     /** 今見せている、ブロックのアトラスの動く絵。 */
     private final boolean[] used;
 
+    /** 形を足す親。 */
+    private final SceneNode to;
+
     /** @param blocks ブロックのアトラスの動かない 1 枚 */
-    ThingScene(Scene scene, BlockAtlas atlas, Texture blocks) {
+    ThingScene(Scene scene, SceneNode to, BlockAtlas atlas, Texture blocks) {
+        this.to = to;
         this.scene = scene;
         this.atlas = atlas;
         this.blocks = blocks;
@@ -209,7 +214,7 @@ final class ThingScene {
         s.mesh = scene.createMesh(s.shape, s.material);
         s.mesh.setCastShadow(false);
         s.mesh.setReceiveShadow(false);
-        scene.add(s.mesh);
+        to.add(s.mesh);
         return true;
     }
 

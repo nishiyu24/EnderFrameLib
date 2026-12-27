@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.devtest.mcworld;
 
 import com.mojang.blaze3d.platform.Window;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.HostStageTimes;
 import com.nishiyu.enderframelib.client.InGameProfiler;
@@ -10,15 +11,15 @@ import com.nishiyu.enderframelib.client.gui.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.renderer.WebBlockRenderer;
 import io.github.bulixengine.extension.Extension;
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.Node;
-import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -171,23 +172,10 @@ final class McWorldScreen extends AbstractEnderScreen implements Playing {
         @Override public void close() { ClientWebManager.clearSession(session); }
     }
 
-    /** 頁 {@code session} の印（{@code body} のクラス）を付ける・外す。頁が無ければ何もしない。 */
-    static void mark(String session, String name, boolean on) {
+    /** 頁 {@code session} の最初の絵ができているか。 */
+    private static boolean painted(String session) {
         SessionContext s = ClientWebManager.getSession(session);
-        if (s != null) s.post(() -> { if (s.dom().getBody() != null) s.dom().getBody().getClassList().toggle(name, on); });
-    }
-
-    /** 頁 {@code session} で今見えている文（試し。頁が無ければ空）。 */
-    static CompletableFuture<String> text(String session) {
-        CompletableFuture<String> out = new CompletableFuture<>();
-        SessionContext s = ClientWebManager.getSession(session);
-        if (s == null || !s.hasDocument()) return CompletableFuture.completedFuture("");
-        s.post(() -> {
-            StringBuilder t = new StringBuilder();
-            for (Node n : s.dom().querySelectorAll(".panel")) if (((Element) n).getBoundingClientRect().getWidth() > 0) t.append(n.getTextContent().strip()).append('\n');
-            out.complete(t.toString());
-        });
-        return out;
+        return s != null && s.frame() != null && s.frame().hasScene();
     }
 
     /** モニターの面を描く。 */
@@ -195,7 +183,22 @@ final class McWorldScreen extends AbstractEnderScreen implements Playing {
     static final class Renderers {
         private Renderers() {}
 
-        @SubscribeEvent static void onRegister(EntityRenderersEvent.RegisterRenderers e) { e.registerBlockEntityRenderer(Monitor.type, WebBlockRenderer::new); }
+        @SubscribeEvent static void onRegister(EntityRenderersEvent.RegisterRenderers e) { e.registerBlockEntityRenderer(Monitor.type, Surface::new); }
+    }
+
+    /** モニターの面: 頁があればそれを貼る。頁が無い間と、頁の最初の絵ができるまでは {@link Idle}。 */
+    private static final class Surface extends WebBlockRenderer<Monitor> {
+        Surface(BlockEntityRendererProvider.Context context) { super(context); }
+
+        @Override
+        public void render(Monitor m, float partial, @NotNull PoseStack pose, @NotNull MultiBufferSource buffer, int light, int overlay) {
+            if (!m.isMaster()) return;
+            if (m.page != null) {
+                super.render(m, partial, pose, buffer, light, overlay);
+                if (painted(m.page)) return;
+            }
+            Idle.draw(m, pose, buffer);
+        }
     }
 
     /** セッションの頁に、中の世界の絵の置き場を足す（{@code META-INF/services} から引かれる）。 */

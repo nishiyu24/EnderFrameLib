@@ -37,7 +37,7 @@ public final class MonitorGameTest {
 
     private static void stand(Someone s, BlockPos monitor, double away) { s.outer.moveTo(monitor.getX(), monitor.getY() - 1, monitor.getZ() - away, 0, 0); }
 
-    private static Object shown(GameTestHelper helper, BlockPos at) { return Monitor.at(helper.getLevel(), at).screenState().get("who"); }
+    private static Object shown(GameTestHelper helper, BlockPos at) { return Monitor.at(helper.getLevel(), at).who(); }
 
     /** {@code s} が {@code at} で遊ぼうとして、理由 {@code why} で断られるか。 */
     private static void refused(GameTestHelper helper, Someone s, BlockPos at, String why, String what) {
