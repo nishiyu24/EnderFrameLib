@@ -61,6 +61,7 @@ final class PagesCheck {
     static void run() {
         debug();
         broken();
+        once();
         huds();
         templates();
         update();
@@ -99,6 +100,34 @@ final class PagesCheck {
         long longest = CompatCheck.longestGap.get() / 1_000_000;
         var left = on(() -> ClientWebManager.sessions().stream().map(s -> s.sessionId()).filter(id -> id.startsWith("broken_")).toList());
         say(left.isEmpty(), "見えている画面を 3 枚壊すと頁が残らない（残り %s）。最も長いフレーム %d ms", left, longest);
+    }
+
+    /** どこに映す頁も、描画器を 1 度しか作らない（EF3-15）。 */
+    private static void once() {
+        command("ef hud set @a " + SWATCHES + " once_hud", "ef screen place 1 -60 8 north 3 2 " + SWATCHES + " 96 64 once_wall",
+                "ef hologram spawn once_holo 3.5 -58.5 8.0 " + SWATCHES + " 1.5 1 north");
+        doing(() -> EnderFrameClientAPI.get().hud(Ui.html("<p>a</p>").session("once_api_hud")));
+        rebuilt("HUD と世界の面", "once_hud", "once_api_hud", "once_wall", "holo_once_holo");
+        command("ef hologram remove once_holo", "fill -10 -60 8 10 -50 8 air", "ef hud clear @a");
+        doing(() -> ClientWebManager.clearSession("once_api_hud"));
+        server(p -> EnderFrameAPI.get().open(p, Ui.html("<p>a</p>").session("once_full")));
+        rebuilt("窓いっぱいの画面", "once_full");
+        server(p -> EnderFrameAPI.get().open(p, Ui.html("<p>a</p>").size(300, 200).session("once_fixed")));
+        rebuilt("大きさの決まった画面", "once_fixed");
+        doing(() -> EnderFrameClientAPI.get().open(Ui.html("<p>a</p>").size(300, 200).session("once_api")));
+        rebuilt("クライアントの API の画面", "once_api");
+        doing(() -> ClientWebManager.clearSession("once_api"));
+        server(p -> PerfContainer.open(p, 1));
+        rebuilt("コンテナの画面", PerfContainer.SESSION);
+        doing(() -> MC.screen.onClose());
+        until(() -> MC.screen == null, 3000);
+    }
+
+    private static void rebuilt(String what, String... ids) {
+        boolean shown = until(() -> on(() -> java.util.Arrays.stream(ids).map(ClientWebManager::getSession).allMatch(s -> s != null && s.stats().repaints() > 0)), 10_000);
+        sleep(300);
+        var counts = on(() -> java.util.Arrays.stream(ids).map(ClientWebManager::getSession).map(s -> s == null ? -1 : s.stats().rebuilds()).toList());
+        say(shown && counts.stream().allMatch(n -> n == 0), "%s: 描画器を作り直した回数 %s", what, counts);
     }
 
     /** 命令を打ち、{@code end} を含む行が出るまでに増えたチャットの行を返す。 */

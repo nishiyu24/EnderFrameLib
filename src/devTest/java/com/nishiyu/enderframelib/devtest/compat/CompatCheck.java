@@ -55,6 +55,8 @@ public final class CompatCheck {
     /** レシピの画面を開く口（JEI があれば {@code DevTestJeiPlugin} が入れる）。 */
     public static volatile @Nullable Runnable recipes;
     private static boolean started;
+    /** 起動からタイトル画面までの時間（ms）。 */
+    static volatile long titleMs;
     private static String world = "";
 
     private CompatCheck() {}
@@ -63,6 +65,7 @@ public final class CompatCheck {
     static void onScreen(ScreenEvent.Opening event) {
         if (ASKED.isEmpty() || started || !(event.getNewScreen() instanceof TitleScreen || event.getNewScreen() instanceof AccessibilityOnboardingScreen)) return;
         started = true;
+        titleMs = java.lang.management.ManagementFactory.getRuntimeMXBean().getUptime();
         Thread t = new Thread(CompatCheck::run, "compat-check");
         t.setDaemon(true);
         t.start();

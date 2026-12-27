@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.InGameProfiler;
+import com.nishiyu.enderframelib.client.PageSize;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionFrame;
 import com.nishiyu.enderframelib.client.renderer.surface.ShaderPack;
@@ -101,6 +102,8 @@ public final class MinecraftHostSurface {
         }
     }
 
+    /** 世界の面の細かさ（見る距離に依らない）。 */
+    private static final float WORLD_DPR = 2f;
     private static final double NEVER = Double.NEGATIVE_INFINITY;
     private static final Map<Key, Surface> SURFACES = new LinkedHashMap<>(16, 0.75f, true);
     /** 描けなかった面と、次に試す時刻。描けたら消す。 */
@@ -135,7 +138,7 @@ public final class MinecraftHostSurface {
         if (w <= 0 || h <= 0 || view.isClosed() || isFailing(pass)) return false;
         try {
             float wanted = pass.screenSpaceText() ? Math.max(1f, devicePixelRatio(pass)) : worldDensity(pass, id, w, h);
-            float dpr = Math.min(wanted, (float) MAX_TEXTURE_SIDE / Math.max(view.width(), view.height()));
+            float dpr = withinTexture(wanted, view.width(), view.height());
             Surface surface = surfaceFor(session, dpr);
             session.audioPlace(new com.nishiyu.enderframelib.client.media.AudioPlace(pass.playAudio(), pass.is2DAudio(), pass.audioPos()));
             McDrawing.pass(!pass.screenSpaceText());
@@ -191,13 +194,21 @@ public final class MinecraftHostSurface {
         return retry != null && !retry.due(new Subject(pass.session(), pass.session().documentVersion()), com.nishiyu.enderframelib.client.ClientFrameClock.now());
     }
 
+    private static float withinTexture(float dpr, int width, int height) { return Math.min(dpr, (float) MAX_TEXTURE_SIDE / Math.max(width, height)); }
+
+    /** 世界の面に初めて描くときの、頁の大きさ。 */
+    public static PageSize pageSize(int width, int height) {
+        PageSize size = PageSize.of(width, height, FORCED_DPR > 0f ? FORCED_DPR : WORLD_DPR);
+        return new PageSize(size.width(), size.height(), withinTexture(size.dpr(), size.width(), size.height()));
+    }
+
     /**
      * 面の 1 px が画面の何画素か。画面に平行な面（GUI・HUD）は姿勢の倍率 × GUI の倍率で、テクスチャを画面と 1 対 1 で貼る
      * （GUI の倍率だけを使うと、1 CSS px が画面の 1 画素の画面では 3 倍などで描いてから縮めて貼ることになり、
      * 最近傍で縮めたときにビットマップ書体の細い画素の列が落ちていた）。ワールドの面は見る距離が決まらないので 2 倍に固定する。
      */
     static float devicePixelRatio(PaintRequest pass) {
-        if (!pass.screenSpaceText()) return 2f;
+        if (!pass.screenSpaceText()) return WORLD_DPR;
         Matrix4f pose = pass.poseStack().last().pose();
         float scale = (float) Math.hypot(pose.m00(), pose.m01());
         return (float) (scale * Minecraft.getInstance().getWindow().getGuiScale());
@@ -209,8 +220,8 @@ public final class MinecraftHostSurface {
      */
     private static float worldDensity(PaintRequest pass, String session, int w, int h) {
         if (FORCED_DPR > 0f) return FORCED_DPR;
-        if (!ADAPTIVE_DPR) return 2f;
-        if (RenderSystem.getProjectionMatrix().m33() != 0f) return 2f; // 正射影
+        if (!ADAPTIVE_DPR) return WORLD_DPR;
+        if (RenderSystem.getProjectionMatrix().m33() != 0f) return WORLD_DPR; // 正射影
         Matrix4f pose = pass.poseStack().last().pose();
         float unitsPerPx = (float) Math.sqrt(pose.m00() * pose.m00() + pose.m01() * pose.m01() + pose.m02() * pose.m02());
         org.joml.Vector3f center = pose.transformPosition(w / 2f, h / 2f, 0f, new org.joml.Vector3f());

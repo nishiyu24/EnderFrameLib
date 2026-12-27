@@ -28,7 +28,6 @@ import java.util.function.Supplier;
 public final class SessionContext {
 
     /** 文書が大きさを決める前の既定の大きさ（CSS px）。 */
-    static final int DEFAULT_W = 854, DEFAULT_H = 480;
 
     private final String sessionId;
     private final SessionLoop loop = new SessionLoop(ClientLogicThreads.executor());
@@ -75,9 +74,9 @@ public final class SessionContext {
     /** ビューの時刻（最後にビューへ渡したゲームの時刻。ミリ秒）。 */
     private volatile double nowMs;
     /** ビューの細かさ（1 CSS px の画素数。最後に頼んだ値）。 */
-    private volatile float dpr = 1f;
+    private volatile float dpr;
     /** ビューに最後に渡した細かさ（Minecraft のスレッドだけが読み書きする）。 */
-    private float viewDpr = 1f;
+    private float viewDpr;
     /** 利用者の API が登録した時計（番号 → 登録。{@link ClientScheduler}。セッションと共に消える）。 */
     final java.util.Map<Integer, ClientScheduler.Entry> apiTimers = new java.util.concurrent.ConcurrentHashMap<>();
     /**
@@ -86,16 +85,23 @@ public final class SessionContext {
      */
     private volatile boolean clientOwned;
     /** 論理の側が最後に確定したフレームと事実（描画の側が読む唯一の欄）。 */
-    private volatile SessionFrame frame = SessionFrame.empty(DEFAULT_W, DEFAULT_H);
+    private volatile SessionFrame frame;
 
     public SessionContext(String sessionId) {
+        this(sessionId, PageSize.UNKNOWN);
+    }
+
+    SessionContext(String sessionId, PageSize size) {
         this.sessionId = sessionId;
+        this.dpr = size.dpr();
+        this.viewDpr = size.dpr();
+        this.frame = SessionFrame.empty(size.width(), size.height());
         this.liveContent = new LiveHostContent(sessionId);
         // ストアを先に作る: ビューは作る途中で空の文書を入れ、その前の文書の片付け（{@link #onClose}）を呼ぶ
         this.stateStore = new ReactiveStateStore(sessionId, this::view, this::onLogic);
         // 入力の部品も先に作る: ビューが作る途中で入れる最初の空の文書にもリスナーを付ける（M6f-7E）
         this.input = new SessionInput(this);
-        this.view = ClientViews.create(DEFAULT_W, DEFAULT_H, 1f,
+        this.view = ClientViews.create(size.width(), size.height(), size.dpr(),
                 b -> {
                     b.lifecycleListener(new DocumentHooks()); // 最初の文書（最初のスクリプトの前）から結ぶ（M6f-7G-4）
                     // 動画の音はセッションが最後に描かれた場所で OpenAL から鳴らす（M6f-7G-3。再生はエンジンの標準の <video>）
@@ -624,33 +630,32 @@ public final class SessionContext {
     public void resize(int width, int height, float dpr) {
         if (width <= 0 || height <= 0 || !(dpr > 0f)) return;
         this.dpr = dpr;
-        pendingSize.set(new PendingSize(width, height, dpr));
+        pendingSize.set(new PageSize(width, height, dpr));
         // ビューの大きさは描画の側で変える（HostGpu の約束）。論理の側の仕事の中からは、次のフレームの始め（requestTick）で当てる
         if (!loop.onLogicThread()) ClientLogicThreads.toGame(this::applyPendingSize);
     }
 
     /** 文書の幅（CSS px。頼んでまだビューへ当てていない大きさがあればその値）。 */
     public int width() {
-        PendingSize p = pendingSize.get();
+        PageSize p = pendingSize.get();
         return p != null ? p.width() : view.width();
     }
 
     /** 文書の高さ（CSS px。{@link #width} と同じ）。 */
     public int height() {
-        PendingSize p = pendingSize.get();
+        PageSize p = pendingSize.get();
         return p != null ? p.height() : view.height();
     }
 
     /** 頼まれた大きさ・細かさ（まだ当てていなければ。Minecraft のスレッドが論理の外で当てる）。 */
-    private record PendingSize(int width, int height, float dpr) {}
-
-    private final java.util.concurrent.atomic.AtomicReference<PendingSize> pendingSize = new java.util.concurrent.atomic.AtomicReference<>();
+    private final java.util.concurrent.atomic.AtomicReference<PageSize> pendingSize = new java.util.concurrent.atomic.AtomicReference<>();
 
     /** 頼まれた大きさを当てる（Minecraft のスレッド。論理の側の仕事の外）。同じ大きさ・細かさなら何もしない（描画器を作り直さない）。 */
     void applyPendingSize() {
-        PendingSize p = pendingSize.getAndSet(null);
+        PageSize p = pendingSize.getAndSet(null);
         if (p == null || view.isClosed() || (view.width() == p.width() && view.height() == p.height() && viewDpr == p.dpr())) return;
         viewDpr = p.dpr();
         view.resize(p.width(), p.height(), p.dpr());
+        stats.rebuilt();
     }
 }

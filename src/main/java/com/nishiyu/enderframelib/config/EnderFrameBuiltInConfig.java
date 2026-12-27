@@ -37,6 +37,13 @@ public class EnderFrameBuiltInConfig {
     public static volatile int uiZoomPercent = 100;
 
     @ConfigEntry(
+            category = "Rendering",
+            label = "Prepare Pages at Startup",
+            description = "Load the page engine while the game starts, so that the first page opens without a freeze. Turn this off only if startup itself is a problem. Takes effect at the next start."
+    )
+    public static volatile boolean prepareAtStartup = true;
+
+    @ConfigEntry(
             category = "Interaction",
             label = "Enable Default UI Sounds",
             description = "Play standard click sounds when interacting with buttons, selects, and toggles."

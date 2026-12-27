@@ -49,7 +49,8 @@ public interface EnderFrameClientAPI {
     ClientSession open(@NotNull Ui.Html ui);
 
     /**
-     * Installs a persistent HUD overlay. Without a session id one is generated. The default size is 1280x720.
+     * Installs a persistent HUD overlay. Without a session id one is generated. The page is always 720 CSS pixels high and
+     * as wide as the shape of the window makes it.
      */
     ClientSession hud(@NotNull Ui.Html ui);
 

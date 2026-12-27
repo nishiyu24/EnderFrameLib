@@ -76,7 +76,7 @@ class HudTemplateTest {
         String html = Files.readString(Path.of("src/main/resources/data/enderframelib/enderframe_ui/hud_test.html"));
         ClientWebManager.initOrBindSession(SESSION, html, null, 1280, 720, false);
         SessionContext s = ClientWebManager.getSession(SESSION);
-        // ゲームの毎フレームの合図（ClientWebManager#processRenderQueue）と同じく、最初のフレームからテンプレート変数の値を渡す。時刻はゲームの時刻で、実時間より遥かに小さい
+        // ゲームの毎フレームの合図（ClientWebManager#beginFrame）と同じく、最初のフレームからテンプレート変数の値を渡す。時刻はゲームの時刻で、実時間より遥かに小さい
         for (long t = 5_000; t <= 5_500; t += 50) {
             s.requestTick(t, s.wantsEnv(t) ? env(String.valueOf(t)) : null);
         }

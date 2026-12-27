@@ -95,7 +95,7 @@ public sealed interface Ui permits Ui.Template, Ui.Datapack, Ui.Html {
     /**
      * A datapack UI.
      *
-     * @param width     layout width in CSS pixels; 0 to leave it to the client (a screen fills the window)
+     * @param width     layout width in CSS pixels; 0 to leave it to the client (a screen fills the window). A HUD always fits the window
      * @param height    layout height in CSS pixels; 0 to leave it to the client
      * @param sessionId the id of its {@link UIState}; {@code null} for one that belongs to the player it is opened for.
      *                  Give an id to share one UI between players
@@ -114,7 +114,7 @@ public sealed interface Ui permits Ui.Template, Ui.Datapack, Ui.Html {
     /**
      * An ad hoc HTML UI.
      *
-     * @param width     layout width in CSS pixels; 0 to leave it to the client (a screen fills the window)
+     * @param width     layout width in CSS pixels; 0 to leave it to the client (a screen fills the window). A HUD always fits the window
      * @param height    layout height in CSS pixels; 0 to leave it to the client
      * @param sessionId the id of its {@link UIState}; {@code null} for one that belongs to the player it is opened for.
      *                  Give an id to share one UI between players

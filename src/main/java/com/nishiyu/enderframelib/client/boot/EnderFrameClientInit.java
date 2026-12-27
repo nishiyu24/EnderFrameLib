@@ -13,6 +13,7 @@ import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
 import com.nishiyu.enderframelib.client.McFonts;
 import com.nishiyu.enderframelib.client.renderer.HudList;
+import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.client.media.MediaSettings;
 import com.nishiyu.enderframelib.client.media.OsVideoDecoder;
@@ -53,6 +54,7 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.InGameProfiler;
 import com.nishiyu.enderframelib.client.PageExtensions;
 import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.gui.ScreenPage;
 import io.github.bulixengine.extension.Extension;
 
 public class EnderFrameClientInit {
@@ -86,8 +88,6 @@ public class EnderFrameClientInit {
                 com.nishiyu.enderframelib.client.ClientViews.resourcesReloaded();
             });
         });
-        // システムの書体の一覧は最初の画面を開くときに要る。読み込み（数十〜百数十ミリ秒）を起動中に裏で済ませておく
-        io.github.bulixengine.host.BulixEngine.preloadSystemFonts(); // 公開の口（M6f-7G-4。以前は内部の SystemFonts を直に温めた）
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.nishiyu.enderframelib.client.ClientWorld.leave());
         // ゲームの終了: GL の文脈が有効な描画スレッドでエンジンを閉じる（M6f-7H-7B。以前は誰も閉じなかった）
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.GameShuttingDownEvent event) -> com.nishiyu.enderframelib.client.ClientWorld.exitGame());
@@ -98,6 +98,7 @@ public class EnderFrameClientInit {
         Integer workerThreads = Integer.getInteger("enderframe.threads");
         if (workerThreads != null) com.nishiyu.enderframelib.client.ClientViews.workerThreads(workerThreads);
         InGameProfiler.init();
+        WarmUp.start(); // エンジンの設定（窓・ワーカー数）が決まった後
         NeoForge.EVENT_BUS.addListener(ClientDebug::registerCommands);
 
         EnderFrameBuiltInConfig.runtimeApplier = () -> {
@@ -201,7 +202,7 @@ public class EnderFrameClientInit {
             int targetH = ui.height() > 0 ? ui.height() : 480;
             String html = ui.html();
 
-            SessionContext session = ClientWebManager.getOrCreateSession(id);
+            SessionContext session = ClientWebManager.getOrCreateSession(id, () -> ScreenPage.firstSize(targetW, targetH, false));
             session.markClientOwned(); // 持ち主が閉じるまで残す（ワールドを離れても。M6f-7H-7B）
             session.post(() -> session.loadLocalHtml(html, targetW, targetH)); // 文書を読むのはセッションの論理のスレッド（M3f-9b）
 
@@ -223,9 +224,9 @@ public class EnderFrameClientInit {
         @Override
         public ClientSession hud(Ui.Html ui) {
             String id = sanitizeSessionId(ui.sessionId(), "client_hud");
-            SessionContext session = ClientWebManager.getOrCreateSession(id);
+            SessionContext session = ClientWebManager.getOrCreateSession(id, WebHudRenderer::pageSize);
             session.markClientOwned(); // 持ち主が閉じるまで残す（ワールドを離れても。M6f-7H-7B）
-            session.post(() -> session.loadLocalHtml(ui.html(), ui.width() > 0 ? ui.width() : 1280, ui.height() > 0 ? ui.height() : 720));
+            session.post(() -> session.loadLocalHtml(ui.html(), session.width(), session.height())); // HUD は窓に合わせる（大きさの指定は効かない）
             HudList.show(id);
             return new Handle(id);
         }

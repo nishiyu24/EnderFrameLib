@@ -17,6 +17,7 @@ import com.nishiyu.enderframelib.client.HudBindings;
 import com.nishiyu.enderframelib.client.HudTemplateConfig;
 import com.nishiyu.enderframelib.client.ReactiveStateStore;
 import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.PageSize;
 import com.nishiyu.enderframelib.client.TrackerEntry;
 import com.nishiyu.enderframelib.client.TrackerTemplateConfig;
 import com.nishiyu.enderframelib.network.SubscribeC2SPacket;
@@ -153,11 +154,18 @@ public class WebHudRenderer {
         }
     }
 
+    /** 今の窓での HUD の頁の大きさ: 高さを {@link #VIRTUAL_HEIGHT} に決め、幅を窓の形に合わせる。 */
+    public static PageSize pageSize() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.getWindow() == null) return PageSize.of(1280, (int) VIRTUAL_HEIGHT, 1f);
+        int height = mc.getWindow().getGuiScaledHeight();
+        float dpr = (float) (height / VIRTUAL_HEIGHT * mc.getWindow().getGuiScale());
+        return PageSize.of((int) (VIRTUAL_HEIGHT * ((float) mc.getWindow().getGuiScaledWidth() / height)), (int) VIRTUAL_HEIGHT, Math.max(1f, dpr));
+    }
+
     private static void startFrame(Minecraft mc, SessionContext session) {
-        int screenWidth = mc.getWindow().getGuiScaledWidth();
-        int screenHeight = mc.getWindow().getGuiScaledHeight();
-        int virtualHeight = (int) VIRTUAL_HEIGHT;
-        int virtualWidth = (int) (VIRTUAL_HEIGHT * ((float) screenWidth / screenHeight));
+        PageSize size = pageSize();
+        int virtualWidth = size.width(), virtualHeight = size.height();
         // 照準の先のデータとテンプレート変数は Minecraft のスレッドで集め、変わったときだけ渡す。DOM を書くのはセッションの論理のスレッド（M3f-9b）
         Map<String, String> data = null, env = null;
         if (session.hudConfig() != null) {

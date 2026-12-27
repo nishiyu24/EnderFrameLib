@@ -9,14 +9,17 @@ import com.nishiyu.enderframelib.client.ClientPubSubManager;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.PageRequests;
+import com.nishiyu.enderframelib.client.PageSize;
 import com.nishiyu.enderframelib.client.ReactiveStateStore;
 import com.nishiyu.enderframelib.client.ServerState;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionKind;
 import com.nishiyu.enderframelib.client.SessionUser;
+import com.nishiyu.enderframelib.client.gui.ScreenPage;
 import com.nishiyu.enderframelib.client.gui.desktop.LinuxDesktopScreen;
 import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 import com.nishiyu.enderframelib.client.renderer.HudList;
+import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.client.template.ClientTemplate;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
@@ -48,7 +51,7 @@ public final class ServerPackets implements ClientReceiver {
             if (ClientWebManager.getSession(id) == null) ClientScreenInteractionManager.sendToServer(new StopViewingC2SPacket(id, packet.sync()));
             return;
         }
-        SessionContext session = ClientWebManager.getOrCreateSession(id);
+        SessionContext session = ClientWebManager.getOrCreateSession(id, () -> firstSize(packet));
         PageRequests.answered(id); // テンプレートが無くて断ったときは呼ばない（描くたびに頼み直さない）
         session.setKind(template != null ? SessionKind.TEMPLATE : SessionKind.SERVER); // 閉じるときに、論理の側を待たずに見る（EF2-1）
         session.sync().received(packet.sync());
@@ -59,6 +62,15 @@ public final class ServerPackets implements ClientReceiver {
             session.sync().show(packet, html);
             if (packet.placement() == UiPlacement.SCREEN) ClientLogicThreads.toGame(() -> openScreen(id, packet.width(), packet.height()));
         });
+    }
+
+    /** これから映す所での頁の大きさ（中身だけの頁は、世界の面が頼んだもの）。 */
+    private static PageSize firstSize(OpenUiS2CPacket packet) {
+        return switch (packet.placement()) {
+            case SCREEN -> ScreenPage.firstSize(packet.width(), packet.height(), false);
+            case HUD -> WebHudRenderer.pageSize();
+            case SURFACE, CONTENT -> MinecraftHostSurface.pageSize(packet.width(), packet.height());
+        };
     }
 
     private static void openScreen(String id, int width, int height) {

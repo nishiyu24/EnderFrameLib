@@ -12,8 +12,6 @@ import org.jetbrains.annotations.Nullable;
 public final class ServerSync {
     /** 頁を頼み直すまでの間隔（ミリ秒）。 */
     private static final double REQUEST_INTERVAL_MS = 2000;
-    /** 大きさを決めずに出した HUD（CSS px）。 */
-    private static final int HUD_W = 1280, HUD_H = 720;
 
     private final SessionContext session;
     /** 映しているサーバーの HTML（論理の側）。 */
@@ -91,13 +89,10 @@ public final class ServerSync {
         session.view().requestFrame();
     }
 
-    /** サーバーが決めた大きさにする。画面が自分で決めた大きさは、面として開くときだけ替える。 */
+    /** サーバーが決めた大きさにする。画面が自分で決めた大きさは、面として開くときだけ替える。HUD はいつも窓に合わせる。 */
     private void fit(OpenUiS2CPacket packet) {
         int w = packet.width(), h = packet.height();
-        if (packet.placement() == UiPlacement.HUD && (w <= 0 || h <= 0)) {
-            w = HUD_W;
-            h = HUD_H;
-        }
+        if (packet.placement() == UiPlacement.HUD) markExplicitSize();
         if (w > 0 && h > 0 && (!explicitSize || packet.placement() == UiPlacement.SURFACE)) session.resize(w, h, session.devicePixelRatio());
     }
 }

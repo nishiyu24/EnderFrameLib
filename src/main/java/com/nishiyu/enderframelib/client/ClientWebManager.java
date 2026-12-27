@@ -5,6 +5,7 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 /**
  * セッションの登録簿。取得・作成・破棄・描画キューだけを持ち、
@@ -29,13 +30,18 @@ public class ClientWebManager {
      * 引いたときは Minecraft のスレッドで作るのを待つ。
      */
     public static SessionContext getOrCreateSession(String sessionId) {
+        return getOrCreateSession(sessionId, () -> PageSize.UNKNOWN);
+    }
+
+    /** {@code size} は、作るときだけ Minecraft のスレッドで聞く。もうあるセッションの大きさは変えない。 */
+    public static SessionContext getOrCreateSession(String sessionId, Supplier<PageSize> size) {
         String safeId = (sessionId != null && !sessionId.isEmpty()) ? sessionId : "unknown";
         SessionContext found = SESSIONS.get(safeId);
         if (found != null) return found;
         // 時間切れの後に出来たビューは、登録しないので閉じる
         SessionContext made = ClientViews.gpu()
-                ? ClientLogicThreads.fromGame(() -> new SessionContext(safeId), null, ClientLogicThreads.FROM_GAME_WAIT_MS, SessionContext::close)
-                : new SessionContext(safeId);
+                ? ClientLogicThreads.fromGame(() -> new SessionContext(safeId, size.get()), null, ClientLogicThreads.FROM_GAME_WAIT_MS, SessionContext::close)
+                : new SessionContext(safeId, size.get());
         if (made == null) throw new IllegalStateException("セッション '" + safeId + "' のビューを Minecraft のスレッドで作れなかった");
         SessionContext raced = SESSIONS.putIfAbsent(safeId, made);
         if (raced == null) return made;
@@ -78,13 +84,9 @@ public class ClientWebManager {
      * 1 フレームの論理の側の合図（M4-6b。描画が始まる前に 1 回、{@code RenderFrameEvent.Pre} から呼ぶ）: 全てのセッションの論理のスレッドに
      * 次のフレームを頼む（テンプレート変数・{@code requestAnimationFrame}・溜まった変更の組み立て・確定。{@code SessionContext#tick}）。
      * この後に描く画面・HUD・世界の面は、セッションが確定したフレーム（{@link SessionContext#frame}）を読むだけで、論理の側を待たない（M3f-9b）。
+     * 画面が自分の状態を DOM へ写した直後にも呼ぶ。
      */
     public static void beginFrame() {
-        processRenderQueue();
-    }
-
-    /** 全てのセッションに次のフレームを頼む（画面が自分の状態を DOM へ写した直後にも呼ぶ）。 */
-    public static void processRenderQueue() {
         double now = ClientFrameClock.now(); // ビューの時刻はゲームの時刻（manualTime。M6f-7C）
         Map<String, String> env = null; // テンプレート変数は Minecraft の状態なのでここ（Minecraft のスレッド）で写して渡す（M3f-9b）
         for (SessionContext session : SESSIONS.values()) {

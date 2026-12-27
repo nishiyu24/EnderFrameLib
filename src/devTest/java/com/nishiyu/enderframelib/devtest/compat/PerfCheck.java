@@ -99,7 +99,12 @@ final class PerfCheck {
                 Runtime.getRuntime().maxMemory() >> 20, on(GlUtil::getRenderer));
         doing(() -> MC.options.hideGui = false);
         command("gamerule sendCommandFeedback false", "gamerule logAdminCommands false");
+        value("参考 起動からタイトルまで", CompatCheck.titleMs);
         first();
+        if (SCENES.equals("F")) { // 最初の画面だけ
+            report();
+            return;
+        }
         PerfMeter.measure(0, 3000, false); // 暖機（捨てる）
         full = PerfMeter.loadFor(GPU_MS);
         note("GPU を詰まらせる四角\t%d 枚\t%.0f ms", full, GPU_MS);

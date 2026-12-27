@@ -12,6 +12,7 @@ import com.nishiyu.enderframelib.api.client.ScreenState;
 import com.nishiyu.enderframelib.api.client.ScreenSupport;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.ReactiveStateStore;
+import com.nishiyu.enderframelib.client.PageSize;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionKind;
 import com.nishiyu.enderframelib.client.WebSceneContext;
@@ -71,12 +72,27 @@ public final class ScreenPage implements ScreenSupport {
         this.templateId = templateId;
         this.container = container;
         this.state = state;
-        this.input = new EnderScreenDelegate(sessionId, state, hooks::dropped);
-        this.responsive = width <= 0 || height <= 0;
+        this.responsive = responsive(width, height);
         this.viewport = responsive
                 ? new WebViewport(AbstractEnderScreen.DEFAULT_WIDTH, AbstractEnderScreen.DEFAULT_HEIGHT)
                 : new WebViewport(width, height);
-        this.marginRatio = responsive && !container ? 1.0f : 0.94f;
+        this.marginRatio = margin(width, height, container);
+        openSession();
+        this.input = new EnderScreenDelegate(sessionId, state, hooks::dropped);
+    }
+
+    private static boolean responsive(int width, int height) { return width <= 0 || height <= 0; }
+
+    private static float margin(int width, int height, boolean container) { return responsive(width, height) && !container ? 1.0f : 0.94f; }
+
+    /** 今の窓でこの大きさの画面を開くと決まる、頁の大きさ（画面を作る前にセッションを作る側が聞く）。 */
+    public static PageSize firstSize(int width, int height, boolean container) {
+        return WebViewport.sizeInWindow(width, height, responsive(width, height), margin(width, height, container));
+    }
+
+    /** この画面のセッション（無ければ、今の窓での大きさで作る）。 */
+    private SessionContext openSession() {
+        return ClientWebManager.getOrCreateSession(sessionId, () -> WebViewport.sizeInWindow(width(), height(), responsive, marginRatio));
     }
 
     public static ScreenPage screen(ScreenHooks hooks, String sessionId, int width, int height) {
@@ -84,7 +100,8 @@ public final class ScreenPage implements ScreenSupport {
     }
 
     public static ScreenPage container(ScreenHooks hooks, String sessionId, @Nullable String templateId, int width, int height) {
-        return new ScreenPage(hooks, sessionId, templateId, true, ClientWebManager.getOrCreateSession(sessionId).stateStore(), width, height);
+        return new ScreenPage(hooks, sessionId, templateId, true,
+                ClientWebManager.getOrCreateSession(sessionId, () -> firstSize(width, height, true)).stateStore(), width, height);
     }
 
     private @Nullable SessionContext session() {
@@ -133,6 +150,7 @@ public final class ScreenPage implements ScreenSupport {
 
     @Override
     public void load(boolean force) {
+        openSession();
         input.bindScreen();
         input.clearHandlers();
         state.clearBindings();
@@ -144,7 +162,7 @@ public final class ScreenPage implements ScreenSupport {
     }
 
     private void loadTemplate(String templateId, boolean force) {
-        SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
+        SessionContext session = openSession();
         int w = width(), h = height();
         session.setKind(SessionKind.TEMPLATE); // 閉じるときに、論理の側を待たずに見る（EF2-1）
         session.post(() -> { // 文書を組むのはセッションの論理のスレッド（M3f-9b）
@@ -206,7 +224,7 @@ public final class ScreenPage implements ScreenSupport {
     @Override
     public void beforeFrame() {
         state.syncToDom();
-        ClientWebManager.processRenderQueue();
+        ClientWebManager.beginFrame();
         input.ensureSynced();
     }
 

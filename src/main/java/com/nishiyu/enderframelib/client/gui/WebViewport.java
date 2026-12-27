@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
-import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.PageSize;
 import com.nishiyu.enderframelib.client.SessionContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Rect2i;
@@ -23,23 +23,11 @@ public class WebViewport {
 
     public void update(int screenW, int screenH, int currentVirtualW, int currentVirtualH,
                        boolean fullscreenResponsive, float marginRatio, SessionContext session) {
-        int targetW = currentVirtualW;
-        int targetH = currentVirtualH;
-
-        double guiScale = guiScale();
-        if (fullscreenResponsive) {
-            // ブラウザと同じく、ビューポート（CSS px）= 実ピクセル ÷ デバイスピクセル比（OS の拡大率 × ズーム）。
-            // 以前は 854×480 を下限にした固定の大きさを画面いっぱいに引き伸ばしていた
-            float ratio = devicePixelRatio(osContentScale(), EnderFrameBuiltInConfig.uiZoomPercent);
-            targetW = cssLength((int) Math.round(screenW * marginRatio * guiScale), ratio);
-            targetH = cssLength((int) Math.round(screenH * marginRatio * guiScale), ratio);
-        }
-
-        float scaleX = (screenW * marginRatio) / Math.max(1, targetW);
-        float scaleY = (screenH * marginRatio) / Math.max(1, targetH);
-        float scale = Math.min(scaleX, scaleY);
+        Fit fit = fit(screenW, screenH, currentVirtualW, currentVirtualH, fullscreenResponsive, marginRatio);
+        int targetW = fit.width(), targetH = fit.height();
+        float scale = fit.scale();
         if (session != null) {
-            float dpr = (float) (scale * guiScale);
+            float dpr = fit.dpr();
             boolean resize = fullscreenResponsive && (currentVirtualW != targetW || currentVirtualH != targetH);
             int w = targetW, h = targetH;
             // 1 CSS px が実際に何ピクセルで描かれるか（@media (resolution) の値）と大きさを、変わったときだけビューへ渡す（M6f-7C。
@@ -53,6 +41,35 @@ public class WebViewport {
         this.guiScaleFactor = scale;
         this.offsetX = Math.round((screenW - targetW * this.guiScaleFactor) / 2.0f);
         this.offsetY = Math.round((screenH - targetH * this.guiScaleFactor) / 2.0f);
+    }
+
+    /** 窓に置いた頁の大きさ（CSS px）と、GUI の単位への倍率。 */
+    private record Fit(int width, int height, float scale) {
+        float dpr() { return (float) (scale * guiScale()); }
+    }
+
+    private static Fit fit(int screenW, int screenH, int virtualW, int virtualH, boolean fullscreenResponsive, float marginRatio) {
+        int targetW = virtualW;
+        int targetH = virtualH;
+        if (fullscreenResponsive) {
+            // ブラウザと同じく、ビューポート（CSS px）= 実ピクセル ÷ デバイスピクセル比（OS の拡大率 × ズーム）。
+            // 以前は 854×480 を下限にした固定の大きさを画面いっぱいに引き伸ばしていた
+            double guiScale = guiScale();
+            float ratio = devicePixelRatio(osContentScale(), EnderFrameBuiltInConfig.uiZoomPercent);
+            targetW = cssLength((int) Math.round(screenW * marginRatio * guiScale), ratio);
+            targetH = cssLength((int) Math.round(screenH * marginRatio * guiScale), ratio);
+        }
+        float scaleX = (screenW * marginRatio) / Math.max(1, targetW);
+        float scaleY = (screenH * marginRatio) / Math.max(1, targetH);
+        return new Fit(targetW, targetH, Math.min(scaleX, scaleY));
+    }
+
+    /** 今の窓に置くと {@link #update} が決める大きさ（ビューを作る前に聞く。窓が無ければ、渡した大きさのまま）。 */
+    static PageSize sizeInWindow(int virtualW, int virtualH, boolean fullscreenResponsive, float marginRatio) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.getWindow() == null) return PageSize.of(virtualW, virtualH, 1f);
+        Fit fit = fit(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), virtualW, virtualH, fullscreenResponsive, marginRatio);
+        return PageSize.of(fit.width(), fit.height(), fit.dpr());
     }
 
     /** デバイスピクセル比の下限（0 や負の値〈取得の失敗〉から守る）。 */

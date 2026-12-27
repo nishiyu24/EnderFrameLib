@@ -99,3 +99,4 @@ EF8-3 | ActionForwardingTest#theWrittenArgumentArrives, ActionForwardingTest#the
 EF8-3 | ActionForwardingTest#aTemplateSurfaceSplitsItsActions | テンプレートのワールドの画面では、操作が buy:sword のまま届き、buy の受け手が呼ばれなかった
 EF8-3 | SampleContainerScreenTest#aDroppedGhostItemIsWrittenToThePageAndTheServer | JEI から落とした品物の知らせに、落とした先の要素の ID が付かなかった
 EF8-4 | ItemSessionsTest#theFirstFinderThatKnowsTheItemAnswers, ItemSessionsTest#anItemIsShownWhileEveryConditionHolds | 品物から頁を引く差し込み口が欄 1 つで、2 つ目の MOD が差し替えると、前の MOD の品物が映らなくなった。足す・外す形にし、足した順に聞く
+EF3-15 | FirstPageSizeTest#openingAServerPageBuildsItsViewOnce, FirstPageSizeTest#aScreenCreatesItsPageAtItsSize | 頁を仮の大きさで作ってから、頁の大きさと細かさに変えたので、開くたびに描画器を 2〜3 回作り、1 回につき約 20 ms ゲームが止まった

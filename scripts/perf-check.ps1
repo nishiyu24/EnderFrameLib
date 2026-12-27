@@ -76,15 +76,15 @@ try {
             $rows[$c[0]] += ,$c
         }
     }
-    # F is measured once per start, so its median is taken here. Everything else is already the median of three rounds
+    # The startup time and F are measured once per start, so their median is taken here. Everything else is already the median of three rounds
     $table = @("item`tmedian`tleast`tmost`tline`tresult")
     foreach ($k in $rows.Keys) {
         $c = $rows[$k][0]
-        if ($rows[$k].Count -gt 1 -and $k.StartsWith("F")) {
+        if ($rows[$k].Count -gt 1) {
             $v = @($rows[$k] | ForEach-Object { [double]::Parse($_[1], [cultureinfo]::InvariantCulture) } | Sort-Object)
-            $limit = [double]::Parse($c[4], [cultureinfo]::InvariantCulture)
             $m = $v[[int][math]::Floor($v.Count / 2)]
-            $verdict = if ([math]::Abs($limit - $m) -lt $v[-1] - $v[0]) { "undecided" } elseif ($m -le $limit) { "pass" } else { "FAIL" }
+            $limit = if ($c[4] -eq "-") { "-" } else { [double]::Parse($c[4], [cultureinfo]::InvariantCulture) }
+            $verdict = if ($limit -eq "-") { "-" } elseif ([math]::Abs($limit - $m) -lt $v[-1] - $v[0]) { "undecided" } elseif ($m -le $limit) { "pass" } else { "FAIL" }
             $c = @($k, $m, $v[0], $v[-1], $limit, $verdict)
         }
         $table += $c -join "`t"
