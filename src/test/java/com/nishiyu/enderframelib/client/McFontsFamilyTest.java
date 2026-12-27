@@ -26,6 +26,7 @@ class McFontsFamilyTest {
     void theHostFontAnswersOnlyMinecraftNamesAndIsSharedPerName() {
         assertNotNull(McHostFont.of("Minecraft"), "大文字小文字を区別しない");
         assertSame(McHostFont.of("minecraft"), McHostFont.of("MINECRAFT"), "同じ名前は同じ書体（字の送り幅の表を共有）");
+        assertSame(McHostFont.of("minecraft"), McHostFont.of("minecraft:default"), "別の名前でも、同じ書体なら表は 1 つ");
         assertNull(McHostFont.of("sans-serif"), "ほかの名前はエンジンの書体へ回す");
         assertNull(McHostFont.of(null));
         var f = McHostFont.of("minecraft");

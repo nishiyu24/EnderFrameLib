@@ -46,7 +46,7 @@ class McGlyphAdvancesTest {
                 copiedOn.add(Thread.currentThread().getName());
                 copied.add(index);
                 return block(index);
-            });
+            }, () -> { });
             String latinAndKana = "Hello あいう";
             assertEquals(expected(latinAndKana, false), table.width(latinAndKana, false));
             assertEquals(expected(latinAndKana, true), table.width(latinAndKana, true), "太字は後半の表");
@@ -62,9 +62,74 @@ class McGlyphAdvancesTest {
         }
     }
 
+    /**
+     * Minecraft のスレッドが答えられない間（ビューが描く途中で論理の側を待っている。EF3-14）、待つのは合わせて 1 秒まで。答えが届けば、測り直して
+     * 正しい幅になる。
+     */
+    @Test
+    void aGameThreadThatCannotAnswerIsNotWaitedForAgainAndAgain() {
+        List<Runnable> later = Collections.synchronizedList(new ArrayList<>());
+        ClientLogicThreads.useGame(later::add);
+        try {
+            int[] again = {0};
+            McGlyphAdvances table = new McGlyphAdvances(McGlyphAdvancesTest::block, () -> again[0]++);
+            long t0 = System.nanoTime();
+            for (String s : List.of("あ", "あ", "開く", "世界", "가", "a")) assertTrue(table.width(s, false) < 0f, "まだ分からない");
+            long ms = (System.nanoTime() - t0) / 1_000_000;
+            assertTrue(ms < 3_000, "字を測るたびに待った: " + ms + " ms");
+            assertEquals(0, again[0]);
+            List.copyOf(later).forEach(Runnable::run);
+            assertEquals(1, again[0], "届いたら、測り直しを 1 度頼む");
+            assertEquals(expected("世い", false), table.width("世い", false), "答えが届いた塊は、待たずに使う");
+        } finally {
+            ClientLogicThreads.useGame(Runnable::run);
+        }
+    }
+
+    /** 先に写しておけば、論理の側は聞かない。既に待っている分は、そこで起きる。 */
+    @Test
+    void commonCharactersAreCopiedBeforeTheyAreAskedFor() throws Exception {
+        List<Runnable> never = Collections.synchronizedList(new ArrayList<>());
+        ClientLogicThreads.useGame(never::add);
+        ExecutorService logic = Executors.newSingleThreadExecutor();
+        try {
+            List<Integer> copied = Collections.synchronizedList(new ArrayList<>());
+            McGlyphAdvances table = new McGlyphAdvances(index -> {
+                copied.add(index);
+                return block(index);
+            }, () -> { });
+            var waiting = logic.submit(() -> table.width("a", false));
+            while (never.isEmpty()) Thread.onSpinWait();
+            table.fill(System.nanoTime());
+            assertEquals(1, copied.size(), "時間が無くても 1 つは進み、そこで止まる");
+            assertEquals(expected("a", false), waiting.get(900, java.util.concurrent.TimeUnit.MILLISECONDS), "待っていた側が、時間切れを待たずに起きる");
+            table.fill(Long.MAX_VALUE / 2 + System.nanoTime());
+            int all = copied.size();
+            assertEquals(expected("Hello 開く…「世界」😀", true), table.width("Hello 開く…「世界」😀", true));
+            table.fill(System.nanoTime());
+            assertEquals(all, copied.size(), "写すのは 1 度だけ");
+            assertEquals(all, copied.stream().distinct().count(), "同じ塊を 2 度写さない");
+            assertEquals(1, never.size(), "先に写した後は、聞かない");
+        } finally {
+            logic.shutdownNow();
+            ClientLogicThreads.useGame(Runnable::run);
+        }
+    }
+
+    /** 書体がまだ無い間は、写したことにしない。 */
+    @Test
+    void fillingWaitsForTheFont() {
+        boolean[] there = {false};
+        McGlyphAdvances table = new McGlyphAdvances(index -> there[0] ? block(index) : McGlyphAdvances.NO_FONT, () -> { });
+        table.fill(Long.MAX_VALUE / 2 + System.nanoTime());
+        there[0] = true;
+        table.fill(Long.MAX_VALUE / 2 + System.nanoTime());
+        assertEquals(expected("a世界", false), table.width("a世界", false));
+    }
+
     @Test
     void withoutAFontTheWidthIsUnknown() {
-        McGlyphAdvances table = new McGlyphAdvances(index -> McGlyphAdvances.NO_FONT);
+        McGlyphAdvances table = new McGlyphAdvances(index -> McGlyphAdvances.NO_FONT, () -> { });
         assertTrue(table.width("abc", false) < 0f, "書体が無ければ負の値（呼び手が既定の測りへ落とす）");
     }
 }

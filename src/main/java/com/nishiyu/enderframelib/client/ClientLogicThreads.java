@@ -53,9 +53,10 @@ public final class ClientLogicThreads {
     private static final long FROM_GAME_WAIT_MS = 1_000L;
 
     /**
-     * Minecraft の状態を 1 つ読んで返す（論理の側が値を要るとき。Minecraft のスレッドで {@code read} を呼び、答えを待つ）。Minecraft の
-     * スレッドは論理の側を待たないので詰まらない。待つのは利用者の操作（貼り付け）と、文書に初めて出た字の塊（{@code McGlyphAdvances}）
-     * だけにする。答えが無い・投げたときは {@code fallback}。
+     * Minecraft の状態を 1 つ読んで返す（論理の側が値を要るとき。Minecraft のスレッドで {@code read} を呼び、答えを待つ）。ビューを描く間の
+     * Minecraft のスレッドは、論理の側を待っていることがあり（画像の知らせ）、そのときは上限まで互いに待ち合う（EF3-14）。使うのは利用者の
+     * 操作（貼り付け）とビューを作るときだけにし、組むたびに要る値は先に写しておく（{@code McGlyphAdvances}）。答えが無い・投げたときは
+     * {@code fallback}。
      */
     public static <T> T fromGame(java.util.function.Supplier<T> read, T fallback) {
         java.util.concurrent.CompletableFuture<T> done = new java.util.concurrent.CompletableFuture<>();
@@ -66,8 +67,14 @@ public final class ClientLogicThreads {
                 done.completeExceptionally(t);
             }
         });
+        return await(done, FROM_GAME_WAIT_MS * 1_000_000, fallback);
+    }
+
+    /** Minecraft のスレッドの答えを {@code nanos} まで待つ（0 以下なら、届いている分だけを見る）。 */
+    static <T> T await(java.util.concurrent.CompletableFuture<T> answer, long nanos, T fallback) {
+        if (nanos <= 0 && !answer.isDone()) return fallback;
         try {
-            T value = done.get(FROM_GAME_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
+            T value = answer.get(Math.max(0, nanos), java.util.concurrent.TimeUnit.NANOSECONDS);
             return value != null ? value : fallback;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

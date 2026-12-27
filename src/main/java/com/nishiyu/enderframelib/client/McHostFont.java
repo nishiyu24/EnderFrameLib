@@ -25,6 +25,10 @@ public final class McHostFont implements HostFont {
     private static final float UNITS_PER_EM = 9f, ASCENT = 7f, DESCENT = 2f;
     /** 文字を何倍で描いて縮めるか。 */
     private static final int SUPERSAMPLE = 2;
+    /** Minecraft のいつもの書体の名前。 */
+    private static final String USUAL = "minecraft";
+    /** 1 刻みに、字の送り幅を写してよい時間。 */
+    private static final long FILL_NANOS = 2_000_000;
     /** 書体の名前（小文字）→ 書体（資源の再読み込みで捨てる）。 */
     private static final Map<String, McHostFont> FONTS = new ConcurrentHashMap<>();
 
@@ -40,12 +44,24 @@ public final class McHostFont implements HostFont {
     public static HostFont of(String family) {
         if (family == null) return null;
         String lower = family.toLowerCase(Locale.ROOT);
+        if (lower.equals("minecraft:default") || lower.equals("pixel")) lower = USUAL; // 同じ書体
         return McFonts.names(lower) ? FONTS.computeIfAbsent(lower, McHostFont::new) : null;
     }
 
     /** 覚えた書体を捨てる（資源の再読み込み）。 */
     static void clear() {
         FONTS.clear();
+    }
+
+    /**
+     * 字の送り幅を少しずつ写しておく（ゲームの 1 刻みに 1 度、Minecraft のスレッド）。いつもの書体は、頁を開く前から写す: 頁に初めて字が出たときに
+     * 論理の側が聞きに来ても、描いている途中なら答えられない（{@link McGlyphAdvances}）。
+     */
+    public static void tick() {
+        if (Minecraft.getInstance().getOverlay() != null) return; // 資源の読み込みの間は、書体がまだ揃っていない
+        long until = System.nanoTime() + FILL_NANOS;
+        FONTS.computeIfAbsent(USUAL, McHostFont::new);
+        for (McHostFont f : FONTS.values()) f.advances.fill(until);
     }
 
     /** 書体の名前の Minecraft の書体（Minecraft のスレッド。無ければ既定の書体）。 */

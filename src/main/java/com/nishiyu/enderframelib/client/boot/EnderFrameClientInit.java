@@ -75,6 +75,7 @@ public class EnderFrameClientInit {
         com.nishiyu.enderframelib.client.ClientViews.useHostWindow(() -> net.minecraft.client.Minecraft.getInstance().getWindow().getWindow());
         com.nishiyu.enderframelib.client.gui.WorldSurfaceInput.register(); // 世界に貼った面へのマウスの入力（M4-6a。以前はセッションの操作の静的な初期化）
         com.nishiyu.enderframelib.client.HiddenScreens.register(); // 差し替えられて戻らない画面の片付け（EF2-1）
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> com.nishiyu.enderframelib.client.McHostFont.tick()); // 字の送り幅（EF3-14）
         // 1 フレームの論理の側（テンプレート変数・描画キュー）を描画の前に 1 回（M4-6b。描画のコードは不変のフレームを読むだけ）
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 (net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> com.nishiyu.enderframelib.client.InGameProfiler.frame(ClientWebManager::beginFrame));
