@@ -524,7 +524,10 @@ public class WebSessionManager {
         if (standalone != null && standalone.getDocument() != null
                 && !action.declared().isEmpty()
                 && !standalone.declaresAction(action.declared())) {
-            EnderFrameLib.LOGGER.debug("送出 DOM に無いアクション名を拒否しました: session={} action={}", sessionId, actionName);
+            if (standalone.firstRefusal(action.name())) {
+                EnderFrameLib.LOGGER.warn("[EnderFrameLib] refused the action '{}' of session '{}': no element of the page the server sent declares it "
+                        + "(after changing getDocument(), call requestReRender(); logged once)", action.name(), sessionId);
+            }
             return;
         }
 

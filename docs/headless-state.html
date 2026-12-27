@@ -61,6 +61,13 @@ to the server, and only players who are viewing the state can trigger it. A stat
 from <code>stateOf</code> is closed on the tick after its block entity is
 removed (broken or unloaded), and the viewers' screens close with it; call
 <code>state.close()</code> yourself for any other owner.</p>
+<p>A state belongs to one template. Asking for a block entity's state with another template closes the old state (its values are
+forgotten and its viewers' screens close) and starts an empty one. Two cases throw <code>IllegalStateException</code> instead: an
+instance id that already belongs to another template, and a block screen that is showing another template. If a block needs a
+second UI, give that UI its own instance id. To change what a block screen shows, call
+<code>setCustomTemplateId</code>; players nearby see the new template at once.</p>
+<p>When a screen opens again, values the server has removed since then are gone. Values the page set itself, such as the
+selected tab, stay as long as the session lives.</p>
 <hr />
 <h2 id="section-2">In-world screens driven by state</h2>
 <p>A block screen can be fed by the same template and <code>UIState</code> instead of a server-held HTML session. Extend

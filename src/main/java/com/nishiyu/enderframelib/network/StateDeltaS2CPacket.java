@@ -3,9 +3,6 @@ package com.nishiyu.enderframelib.network;
 import com.nishiyu.enderframelib.network.StateNbtConverter.KeyTable;
 import com.nishiyu.enderframelib.network.StateNbtConverter.ReceivedKeyTables;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -13,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -27,7 +25,7 @@ import java.util.function.Consumer;
  * [VarInt 件数, VarInt 削除した番号...]}。flags は {@link #FLAG_NEW_KEYS} / {@link #FLAG_REMOVED} /
  * {@link #FLAG_CLOSED}。</p>
  *
- * <p>{@code instanceId} と {@code deltas}（キー名の {@link CompoundTag}。削除は {@code __removed} の一覧）は
+ * <p>{@code instanceId}・{@code deltas}（キー名の {@link CompoundTag}）・{@code removed}（削除したキー名）は
  * 送信側では元の値、受信側ではデコード時に辞書で名前へ戻した値です。</p>
  */
 public record StateDeltaS2CPacket(
@@ -36,6 +34,7 @@ public record StateDeltaS2CPacket(
         KeyTable keys,
         int newKeysFrom,
         CompoundTag deltas,
+        List<String> removed,
         boolean closed
 ) implements CustomPacketPayload {
 
@@ -50,7 +49,7 @@ public record StateDeltaS2CPacket(
 
     @FunctionalInterface
     public interface IClientDeltaHandler {
-        void onDelta(String instanceId, CompoundTag deltas);
+        void onDelta(String instanceId, CompoundTag deltas, List<String> removed);
     }
 
     /**
@@ -70,7 +69,7 @@ public record StateDeltaS2CPacket(
 
     /** 状態の破棄を閲覧者へ知らせるパケット。 */
     public static StateDeltaS2CPacket closed(int wireId, String instanceId) {
-        return new StateDeltaS2CPacket(wireId, instanceId, KeyTable.EMPTY, 0, new CompoundTag(), true);
+        return new StateDeltaS2CPacket(wireId, instanceId, KeyTable.EMPTY, 0, new CompoundTag(), List.of(), true);
     }
 
     public static StateDeltaS2CPacket read(FriendlyByteBuf buf) {
@@ -92,19 +91,18 @@ public record StateDeltaS2CPacket(
         CompoundTag deltas = new CompoundTag();
         StateNbtConverter.readEntries(buf, keys, deltas);
 
+        List<String> removed = new ArrayList<>();
         if ((flags & FLAG_REMOVED) != 0) {
             int count = StateNbtConverter.readCount(buf);
-            ListTag removed = new ListTag();
             for (int i = 0; i < count; i++) {
                 String name = keys.nameAt(buf.readVarInt());
-                if (name != null) removed.add(StringTag.valueOf(name));
+                if (name != null) removed.add(name);
             }
-            deltas.put(StateNbtConverter.REMOVED_KEY, removed);
         }
 
         boolean closed = (flags & FLAG_CLOSED) != 0;
         if (closed) ReceivedKeyTables.drop(wireId);
-        return new StateDeltaS2CPacket(wireId, instanceId, keys, keys.size(), deltas, closed);
+        return new StateDeltaS2CPacket(wireId, instanceId, keys, keys.size(), deltas, List.copyOf(removed), closed);
     }
 
     public void write(FriendlyByteBuf buf) {
@@ -113,11 +111,11 @@ public record StateDeltaS2CPacket(
         List<String> newKeys = newKeysFrom < table.size()
                 ? table.names().subList(Math.max(0, newKeysFrom), table.size())
                 : List.of();
-        ListTag removed = values.getList(StateNbtConverter.REMOVED_KEY, Tag.TAG_STRING);
+        List<String> gone = removed != null ? removed : List.of();
 
         int flags = 0;
         if (!newKeys.isEmpty()) flags |= FLAG_NEW_KEYS;
-        if (!removed.isEmpty()) flags |= FLAG_REMOVED;
+        if (!gone.isEmpty()) flags |= FLAG_REMOVED;
         if (closed) flags |= FLAG_CLOSED;
 
         buf.writeVarInt(wireId);
@@ -127,11 +125,9 @@ public record StateDeltaS2CPacket(
             StateNbtConverter.writeNames(buf, newKeys);
         }
         StateNbtConverter.writeEntries(buf, table, values);
-        if (!removed.isEmpty()) {
-            buf.writeVarInt(removed.size());
-            for (int i = 0; i < removed.size(); i++) {
-                buf.writeVarInt(StateNbtConverter.requireIndex(table, removed.getString(i)));
-            }
+        if (!gone.isEmpty()) {
+            buf.writeVarInt(gone.size());
+            for (String key : gone) buf.writeVarInt(StateNbtConverter.requireIndex(table, key));
         }
     }
 
@@ -146,7 +142,7 @@ public record StateDeltaS2CPacket(
             if (closed) {
                 if (clientCloseHandler != null) clientCloseHandler.accept(instanceId);
             } else if (clientHandler != null) {
-                clientHandler.onDelta(instanceId, deltas != null ? deltas : new CompoundTag());
+                clientHandler.onDelta(instanceId, deltas != null ? deltas : new CompoundTag(), removed != null ? removed : List.of());
             }
         });
     }

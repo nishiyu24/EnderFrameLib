@@ -409,7 +409,6 @@ public final class ScreenCommands {
             return 0;
         }
         master.setCustomTemplateId(templateId);
-        SurfaceViewers.show(master);
         source.sendSuccess(() -> Component.literal("Set template '" + templateId + "' on block screen at " + masterPos.toShortString()), true);
         return 1;
     }

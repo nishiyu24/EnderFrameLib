@@ -16,12 +16,8 @@ import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.client.media.MediaSettings;
 import com.nishiyu.enderframelib.client.media.OsVideoDecoder;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import com.nishiyu.enderframelib.network.SubscribeC2SPacket;
 import com.nishiyu.enderframelib.network.PubSubUpdateS2CPacket;
@@ -29,9 +25,6 @@ import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import com.nishiyu.enderframelib.network.WebSyncS2CPacket;
-import com.nishiyu.enderframelib.network.StateNbtConverter;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -57,6 +50,7 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.Hologram;
 import com.nishiyu.enderframelib.client.InGameProfiler;
 import com.nishiyu.enderframelib.client.ReactiveStateStore;
+import com.nishiyu.enderframelib.client.ServerState;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.renderer.Surfaces;
 
@@ -301,7 +295,7 @@ public class EnderFrameClientInit {
             ReactiveStateStore store = session.stateStore();
             // 同じインスタンスを開き直すと、ストアは前の値を覚えたまま。値が同じでも、新しい文書に当て直す
             store.markAllDirty();
-            if (initialState != null && !initialState.isEmpty()) applyCompoundTagToStore(store, initialState);
+            ServerState.open(store, initialState);
             store.applyToDom();
             if (surface) return;
             int w = w0, h = h0;
@@ -333,14 +327,14 @@ public class EnderFrameClientInit {
         }
     }
 
-    public static void handleStateDeltaPacket(String instanceId, CompoundTag deltas) {
+    public static void handleStateDeltaPacket(String instanceId, CompoundTag deltas, List<String> removed) {
         if (instanceId == null || deltas == null) return;
         SessionContext session = ClientWebManager.getSession(instanceId);
         if (session == null) return;
 
         session.post(() -> { // 状態の差分を DOM へ写すのはセッションの論理のスレッド（M3f-9b）
             ReactiveStateStore store = session.stateStore();
-            applyCompoundTagToStore(store, deltas);
+            ServerState.change(store, deltas, removed);
             store.applyToDom();
         });
     }
@@ -360,44 +354,6 @@ public class EnderFrameClientInit {
             // ヘッドレス環境・テスト環境での Minecraft 未初期化に対応
         }
         ClientWebManager.clearSession(instanceId);
-    }
-
-    public static void applyCompoundTagToStore(ReactiveStateStore store, CompoundTag tag) {
-        if (tag == null || store == null) return;
-
-        if (tag.contains("__removed")) {
-            ListTag removedList = tag.getList("__removed", Tag.TAG_STRING);
-            for (int i = 0; i < removedList.size(); i++) {
-                store.set(removedList.getString(i), "");
-            }
-        }
-
-        for (String key : tag.getAllKeys()) {
-            if ("__removed".equals(key)) continue;
-            Tag rawTag = tag.get(key);
-            Object obj = StateNbtConverter.fromTag(rawTag);
-            if (obj instanceof List<?> rawList) {
-                List<Map<String, String>> items = new ArrayList<>();
-                for (Object item : rawList) {
-                    if (item instanceof Map<?, ?> m) {
-                        Map<String, String> strMap = new HashMap<>();
-                        for (Map.Entry<?, ?> e : m.entrySet()) {
-                            if (e.getKey() != null) {
-                                strMap.put(String.valueOf(e.getKey()), e.getValue() != null ? String.valueOf(e.getValue()) : "");
-                            }
-                        }
-                        items.add(strMap);
-                    } else if (item != null) {
-                        Map<String, String> strMap = new HashMap<>();
-                        strMap.put("_value", String.valueOf(item));
-                        items.add(strMap);
-                    }
-                }
-                store.setList(key, items);
-            } else {
-                store.set(key, obj);
-            }
-        }
     }
 
     @ApiStatus.Internal

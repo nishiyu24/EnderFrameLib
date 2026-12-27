@@ -31,11 +31,14 @@ public class ClientWebManager {
         String safeId = (sessionId != null && !sessionId.isEmpty()) ? sessionId : "unknown";
         SessionContext found = SESSIONS.get(safeId);
         if (found != null) return found;
-        SessionContext made = ClientViews.gpu() ? ClientLogicThreads.fromGame(() -> new SessionContext(safeId), null) : new SessionContext(safeId);
+        // 時間切れの後に出来たビューは、登録しないので閉じる
+        SessionContext made = ClientViews.gpu()
+                ? ClientLogicThreads.fromGame(() -> new SessionContext(safeId), null, ClientLogicThreads.FROM_GAME_WAIT_MS, SessionContext::close)
+                : new SessionContext(safeId);
         if (made == null) throw new IllegalStateException("セッション '" + safeId + "' のビューを Minecraft のスレッドで作れなかった");
         SessionContext raced = SESSIONS.putIfAbsent(safeId, made);
         if (raced == null) return made;
-        ClientLogicThreads.toGame(made::close); // 同時に作った方を閉じる
+        made.close(); // 同時に作った方を閉じる
         return raced;
     }
 
@@ -89,7 +92,6 @@ public class ClientWebManager {
         }
     }
 
-    /** セッションの登録を外し、そのセッションが持つ全状態を片付ける。 */
     /**
      * ワールドのセッションを全て閉じる（ワールドを離れたとき。{@link ClientWorld#leave}）。サーバー・画面・ブロック・HUD の指示が開いた
      * セッションはワールドのもので、次のワールドへ持ち越さない。利用者の MOD がクライアントの API で開いたセッションは持ち主が閉じるまで残す。
@@ -100,15 +102,15 @@ public class ClientWebManager {
         }
     }
 
+    /**
+     * セッションの登録を外し、そのセッションが持つ全状態を片付ける。動いている論理の仕事は待たない（ビューはその後で閉じる。EF1-14）。
+     */
     public static void clearSession(String sessionId) {
         if (sessionId == null) return;
         SessionContext ctx = SESSIONS.remove(sessionId);
-        if (ctx != null) {
-            ClientLogicThreads.toGame(() -> {
-                com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface.sessionClosed(ctx.sessionId());
-                ctx.close();
-            });
-        } // ビューは Minecraft の描画スレッドで閉じる（GPU の資源。HostGpu の約束）
+        if (ctx == null) return;
+        ClientLogicThreads.toGame(() -> com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface.sessionClosed(sessionId));
+        ctx.close();
     }
 
 }

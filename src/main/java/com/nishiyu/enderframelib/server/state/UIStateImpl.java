@@ -13,8 +13,6 @@ import com.nishiyu.enderframelib.network.WireSize;
 import com.nishiyu.enderframelib.network.WireTags;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -413,18 +412,12 @@ public class UIStateImpl implements UIState {
 
         for (String key : dirtyKeys) keyTable = keyTable.with(key);
         CompoundTag deltas = encode(dirtyKeys, WireLimit.TO_CLIENT);
-        if (!removedKeys.isEmpty()) {
-            ListTag removedList = new ListTag();
-            for (String rem : removedKeys) {
-                removedList.add(StringTag.valueOf(rem));
-            }
-            deltas.put("__removed", removedList);
-        }
+        List<String> removed = List.copyOf(removedKeys);
 
         dirtyKeys.clear();
         removedKeys.clear();
 
-        StateDeltaS2CPacket packet = new StateDeltaS2CPacket(wireId, instanceId, keyTable, announcedKeys, deltas, false);
+        StateDeltaS2CPacket packet = new StateDeltaS2CPacket(wireId, instanceId, keyTable, announcedKeys, deltas, removed, false);
         announcedKeys = keyTable.size();
 
         // 切断済みプレイヤーを自動パージ

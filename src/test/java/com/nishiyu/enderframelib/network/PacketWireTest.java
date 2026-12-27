@@ -86,7 +86,7 @@ class PacketWireTest {
         OpenUiS2CPacket open = roundTrip(OpenUiS2CPacket.STREAM_CODEC, new OpenUiS2CPacket("mymod:t", "wire:1", 9001, keys, values));
         assertEquals(values, open.initialState());
         StateDeltaS2CPacket delta = roundTrip(StateDeltaS2CPacket.STREAM_CODEC,
-                new StateDeltaS2CPacket(9001, "wire:1", keys, keys.size(), values, false));
+                new StateDeltaS2CPacket(9001, "wire:1", keys, keys.size(), values, java.util.List.of(), false));
         assertEquals(values, delta.deltas());
         StateNbtConverter.clearReceivedKeyTables();
     }

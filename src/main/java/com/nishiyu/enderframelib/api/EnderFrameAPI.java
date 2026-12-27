@@ -94,11 +94,14 @@ public interface EnderFrameAPI {
      *
      * <p>The state is closed automatically on the server tick after the block entity is
      * removed (broken or unloaded), which also closes the screen of every viewer. A block
-     * placed again at the same position gets a fresh state.</p>
+     * placed again at the same position gets a fresh state. A block entity has one state: asking for
+     * another template closes the previous one, with its values and its viewers' screens.</p>
      *
      * @param be         the block entity that owns the UI
      * @param templateId the client-side template, e.g. {@code "mymod:crusher"} for
      *                   {@code assets/mymod/enderframe_ui/crusher.html}
+     * @throws IllegalStateException if the block is a screen showing another template; give the other UI its
+     *                               own instance id instead
      */
     @NotNull
     UIState stateOf(@NotNull BlockEntity be, @NotNull String templateId);
@@ -106,6 +109,8 @@ public interface EnderFrameAPI {
     /**
      * Returns the state of a template instance that has no block entity (a hologram, an item, a shared menu),
      * creating it when missing. It lives until {@link UIState#close()} or the server stops.
+     *
+     * @throws IllegalStateException if {@code instanceId} already belongs to another template
      */
     @NotNull
     UIState stateOf(@NotNull String templateId, @NotNull String instanceId);

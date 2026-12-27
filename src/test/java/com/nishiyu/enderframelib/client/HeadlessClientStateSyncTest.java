@@ -8,11 +8,12 @@ import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
@@ -120,7 +121,7 @@ public class HeadlessClientStateSyncTest {
         delta.putString("status", "Working");
         delta.putBoolean("running", true);
 
-        EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta);
+        EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta, List.of());
 
         // DOM が更新されていることを検証
         assertEquals("0.65", progressNode.getTextContent());
@@ -133,7 +134,7 @@ public class HeadlessClientStateSyncTest {
     }
 
     @Test
-    @DisplayName("StateDeltaS2CPacket でのキー削除（__removed）が反映されること")
+    @DisplayName("StateDeltaS2CPacket でのキー削除が反映されること")
     void testStateDeltaKeyRemoval() {
         CompoundTag initialState = new CompoundTag();
         initialState.putString("status", "Active");
@@ -145,13 +146,59 @@ public class HeadlessClientStateSyncTest {
 
         // extraInfo を削除する差分パケット
         CompoundTag delta = new CompoundTag();
-        ListTag removed = new ListTag();
-        removed.add(StringTag.valueOf("extraInfo"));
-        delta.put("__removed", removed);
 
-        EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta);
+        EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta, List.of("extraInfo"));
 
         assertEquals("", session.stateStore().get("extraInfo"), "削除されたキーは空になること");
+    }
+
+    private static ListTag rows(String... names) {
+        ListTag rows = new ListTag();
+        for (String name : names) {
+            CompoundTag row = new CompoundTag();
+            row.putString("name", name);
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    private static int shownRows() {
+        SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
+        SessionTesting.step(session);
+        return SessionTesting.read(session, () -> session.dom().querySelectorAll(".row").getLength());
+    }
+
+    @Test
+    @DisplayName("状態から一覧を消すと、画面の行も消えること（EF2-16）")
+    void removingAListRemovesItsRows() {
+        ClientTemplateManager.registerTemplate("mymod:rows", "<div data-for='item in items'><p class='row'>{{item.name}}</p></div>");
+        CompoundTag state = new CompoundTag();
+        state.put("items", rows("a", "b"));
+        EnderFrameClientInit.handleOpenUiPacket("mymod:rows", INSTANCE_ID, state);
+        assertEquals(2, shownRows());
+
+        CompoundTag delta = new CompoundTag();
+        EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta, List.of("items"));
+        assertEquals(0, shownRows());
+    }
+
+    @Test
+    @DisplayName("離れている間にサーバーで消えた値は、開き直した画面に出ないこと。画面が自分で入れた値は残ること（EF2-16）")
+    void openingAgainReplacesWhatTheServerSent() {
+        ClientTemplateManager.registerTemplate("mymod:rows",
+                "<p id='note'>{{note}}</p><p id='tab'>{{tab}}</p><div data-for='item in items'><p class='row'>{{item.name}}</p></div>");
+        CompoundTag state = new CompoundTag();
+        state.putString("note", "sold");
+        state.put("items", rows("a", "b"));
+        EnderFrameClientInit.handleOpenUiPacket("mymod:rows", INSTANCE_ID, state);
+        SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
+        session.stateStore().set("tab", "2");
+        assertEquals(2, shownRows());
+
+        EnderFrameClientInit.handleOpenUiPacket("mymod:rows", INSTANCE_ID, new CompoundTag());
+        assertEquals(0, shownRows());
+        assertEquals("", SessionTesting.read(session, () -> session.element("note").getTextContent()));
+        assertEquals("2", SessionTesting.read(session, () -> session.element("tab").getTextContent()));
     }
 
     /**
@@ -175,7 +222,7 @@ public class HeadlessClientStateSyncTest {
 
             CompoundTag delta = new CompoundTag();
             delta.putString("status", "two-viewers");
-            EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta);
+            EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta, List.of());
 
             SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
             SessionTesting.step(session);
@@ -221,7 +268,7 @@ public class HeadlessClientStateSyncTest {
 
             CompoundTag delta = new CompoundTag();
             delta.putInt("energy", 42);
-            EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta);
+            EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta, List.of());
             ClientWebManager.beginFrame();
             while (!pending.isEmpty()) pending.poll().run();
             assertEquals("Energy: 42", session.element("energy-val").getTextContent(), "差分も {{key}} に写る");

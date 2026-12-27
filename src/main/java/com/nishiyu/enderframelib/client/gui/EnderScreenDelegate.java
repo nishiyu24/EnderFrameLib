@@ -391,8 +391,8 @@ public class EnderScreenDelegate {
     }
 
     /**
-     * 画面を閉じる（Esc・コンテナのメニューが閉じた・隠れたまま戻らない）: 入力の状態を片付け、サーバーの状態を見ていたら閉じたと送り、画面が
-     * 自分で読み込んだ文書（{@code localHtmlSession}）でサーバーが持つ文書でなければセッションも消す。別の画面が同じセッションを使っていれば
+     * 画面を閉じる（Esc・コンテナのメニューが閉じた・隠れたまま戻らない）: 入力の状態を片付け、サーバーの状態を見ていたら閉じたと送る。画面が
+     * 自分で読み込んだ文書（{@code localHtmlSession}）とテンプレートの文書は、セッションも消す（サーバーが持つ文書は残す）。別の画面が同じセッションを使っていれば
      * 触らない。世界の面にも映していれば、セッションも閲覧もそのまま残す（サーバーの閲覧者は面と画面で 1 つ）。
      */
     public void closeScreen(boolean localHtmlSession) {
@@ -403,14 +403,15 @@ public class EnderScreenDelegate {
         if (session == null) return;
         session.screenHold(null);
         if (session.onSurface()) return;
-        if (session.sync().isHeadlessState()) {
+        boolean template = session.sync().isHeadlessState();
+        if (template) {
             try {
                 ClientScreenInteractionManager.sendToServer(UiActionC2SPacket.close(sessionId));
             } catch (RuntimeException ignored) {
                 // 切断の途中で接続が無い。サーバーはログアウトで閲覧者を外すので、こちらの片付けだけを続ける
             }
         }
-        if (localHtmlSession && !session.sync().isServerManaged()) ClientWebManager.clearSession(sessionId);
+        if (template || localHtmlSession && !session.sync().isServerManaged()) ClientWebManager.clearSession(sessionId);
     }
 
     /** 画面の受け皿とフォーカスをセッションから外す。 */

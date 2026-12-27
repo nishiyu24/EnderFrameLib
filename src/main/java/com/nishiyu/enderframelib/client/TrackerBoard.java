@@ -80,9 +80,9 @@ public final class TrackerBoard implements AutoCloseable {
         return view.frames().committed();
     }
 
-    /** 板を閉じる（Minecraft の描画スレッド）。 */
+    /** 板を閉じる（待たない。{@link SessionLoop#close}）。 */
     @Override
     public void close() {
-        if (!view.isClosed()) view.close();
+        loop.close(view::close);
     }
 }

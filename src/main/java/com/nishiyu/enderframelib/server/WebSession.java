@@ -44,12 +44,17 @@ public class WebSession implements WebSessionHandle {
     private RenderSource lastSource;
 
     /**
-     * 直近に送出した DOM が宣言していたサーバーアクション名。
+     * 送った DOM が宣言していたサーバーアクション名。
      * クライアントは任意の文字列を送れるので、ここに無い名前のディスパッチは拒否する（I-3）。
      */
-    private volatile Set<String> declaredActions = Set.of();
+    private Set<String> declaredActions = Set.of();
     /** 値の書き戻しを許可する要素 ID（input/textarea/select のみ）。 */
-    private volatile Set<String> valueTargets = Set.of();
+    private Set<String> valueTargets = Set.of();
+    /** 上の 2 つを集めた後に、文書を替えて送った。次に操作が届いたときに集め直す（EF2-14）。 */
+    private boolean indexStale;
+    /** 断ったと警告したアクション名（名前はクライアントが決めるので、数を限る）。 */
+    private final Set<String> warnedActions = new HashSet<>();
+    private static final int MAX_WARNED_ACTIONS = 16;
     /**
      * 画面側が DOM に無いアクション名を {@code sendServerAction} で直接送る設計の場合、
      * サーバーには検証材料が無いのでホストが明示的に検証を外す。
@@ -100,7 +105,6 @@ public class WebSession implements WebSessionHandle {
         this.lastSource = new RenderSource(SourceType.STRING, html, "");
         this.currentCss = "";
         this.currentDocument = parse(html);
-        indexDocument();
         requestReRender();
     }
 
@@ -109,7 +113,6 @@ public class WebSession implements WebSessionHandle {
         this.lastSource = new RenderSource(SourceType.STRING_WITH_CSS, html, css);
         this.currentCss = css != null ? css : "";
         this.currentDocument = parse(html);
-        indexDocument();
         requestReRender();
     }
 
@@ -168,6 +171,7 @@ public class WebSession implements WebSessionHandle {
     @Override
     public void requestReRender() {
         if (currentDocument == null) return;
+        indexStale = true;
         if (broadcastCallback != null) broadcastCallback.accept(this);
     }
 
@@ -179,7 +183,7 @@ public class WebSession implements WebSessionHandle {
         Element target = element(elementId);
         if (target != null) {
             domPatcher.accept(target);
-            if (broadcastCallback != null) broadcastCallback.accept(this);
+            requestReRender();
         }
     }
 
@@ -195,11 +199,18 @@ public class WebSession implements WebSessionHandle {
         if (!actionValidation) return true;
         if (actionName == null || actionName.isEmpty()) return false;
         String head = actionName.contains(":") ? actionName.substring(0, actionName.indexOf(':')) : actionName;
+        refreshIndex();
         return declaredActions.contains(head);
+    }
+
+    /** 送った DOM に無いアクションを断った。初めての名前なら true（警告する。{@value #MAX_WARNED_ACTIONS} 個まで）。 */
+    boolean firstRefusal(String actionName) {
+        return warnedActions.size() < MAX_WARNED_ACTIONS && warnedActions.add(actionName);
     }
 
     /** 値の書き戻し先として妥当な要素 ID か（input/textarea/select のみ）。 */
     public boolean allowsValueWrite(String elementId) {
+        refreshIndex();
         return elementId != null && valueTargets.contains(elementId);
     }
 
@@ -280,8 +291,10 @@ public class WebSession implements WebSessionHandle {
         return owner == null || (player != null && owner.equals(player.getUUID()));
     }
 
-    /** 送出予定の DOM からアクション名と値の書き戻し先を収集する。 */
-    private void indexDocument() {
+    /** 送った後に替わっていれば、DOM からアクション名と値の書き戻し先を集め直す。 */
+    private void refreshIndex() {
+        if (!indexStale) return;
+        indexStale = false;
         Set<String> actions = new HashSet<>();
         Set<String> inputs = new HashSet<>();
         if (currentDocument != null) {
@@ -350,8 +363,6 @@ public class WebSession implements WebSessionHandle {
         Element target = element(elementId);
         if (target != null) {
             target.setInnerHTML(htmlFragment);
-            // 差し替えた部分木が新たなアクションや入力要素を持ち込むので索引を取り直す
-            indexDocument();
             sendMutation(com.nishiyu.enderframelib.network.DomMutationRecord.innerHtml(elementId, htmlFragment != null ? htmlFragment : ""));
         }
     }
@@ -361,6 +372,7 @@ public class WebSession implements WebSessionHandle {
      */
     public void sendMutation(com.nishiyu.enderframelib.network.DomMutationRecord mutation) {
         if (mutation == null) return;
+        indexStale = true; // 替えた部分木・属性が、動作と欄を持ち込む・消すことがある
         WebSessionManager.broadcastMutation(this.sessionId, mutation);
     }
 
@@ -369,6 +381,7 @@ public class WebSession implements WebSessionHandle {
      */
     public void sendMutations(java.util.List<com.nishiyu.enderframelib.network.DomMutationRecord> mutations) {
         if (mutations == null || mutations.isEmpty()) return;
+        indexStale = true;
         WebSessionManager.broadcastMutations(this.sessionId, mutations);
     }
 

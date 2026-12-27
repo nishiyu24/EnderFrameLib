@@ -1,35 +1,112 @@
 package com.nishiyu.enderframelib.client;
 
 import java.util.ArrayDeque;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 /**
  * 1 つのセッションの論理の側の直列の列（エンジンの計画書 §2.5 の M6f-7C。計画書 §1.18 決定 CE）。ビューは呼び手の方式で、MOD はセッションの仕事を
  * 共有の実行器（{@link ClientLogicThreads#executor()}。ゲームはワーカー、試験は呼び手のスレッド）の上で 1 つずつ順に動かす。セッションが何枚
  * あっても、スレッドの数は実行器が決める。
+ *
+ * <p>閉じるとき（{@link #close}）、Minecraft のスレッドは動いている仕事を待たない（EF1-14）。まだ始まっていない仕事を捨て、動いている仕事が
+ * 終わってから、Minecraft のスレッドの番でビューを閉じる。</p>
  */
 final class SessionLoop {
+    /** 閉じ始めて、まだビューを閉じていない列。 */
+    private static final Set<SessionLoop> CLOSING = ConcurrentHashMap.newKeySet();
+
+    /** 仕事と、動かさずに捨てたときにすること。 */
+    private record Job(Runnable task, Runnable dropped) {}
+
+    private static final Runnable NOTHING = () -> { };
+
     private final Executor executor;
-    private final ArrayDeque<Runnable> queue = new ArrayDeque<>();
+    private final ArrayDeque<Job> queue = new ArrayDeque<>();
     /** 列を片付けている途中のスレッド（片付けていなければ null）。 */
     private Thread running;
     /** 実行器へ片付けを頼んだ（まだ始まっていない・片付けている途中）。 */
     private boolean scheduled;
+    /** 閉じ始めた後の仕事（{@link #close} の {@code closer}）。閉じ始めていなければ null。 */
+    private Runnable closer;
+    /** 閉じ始めた後、動いている仕事も終わった。 */
+    private final CountDownLatch stopped = new CountDownLatch(1);
 
     SessionLoop(Executor executor) {
         this.executor = executor;
     }
 
-    /** {@code task} を入れる（入れた順に動く）。 */
+    /** {@code task} を入れる（入れた順に動く。閉じ始めた後なら捨てる）。 */
     void post(Runnable task) {
-        boolean start;
+        post(task, NOTHING);
+    }
+
+    /** {@code task} を入れる。動かさずに捨てたら、代わりに {@code dropped} を 1 度呼ぶ（閉じる側か、入れた側のスレッド）。 */
+    void post(Runnable task, Runnable dropped) {
+        boolean start, late;
         synchronized (this) {
-            queue.add(task);
-            start = !scheduled;
-            scheduled = true;
+            late = closer != null;
+            if (!late) queue.add(new Job(task, dropped));
+            start = !late && !scheduled;
+            if (start) scheduled = true;
         }
+        if (late) dropped.run();
         if (start) executor.execute(this::drain);
+    }
+
+    /**
+     * 閉じる（どのスレッドからでもよく、待たない。列の上の仕事の中からでもよい）: まだ始まっていない仕事を捨て、動いている仕事が終わったら
+     * （無ければすぐ）、Minecraft のスレッドで {@code closer} を 1 度だけ呼ぶ。2 度目からは何もしない。
+     */
+    void close(Runnable closer) {
+        List<Job> left;
+        boolean idle;
+        synchronized (this) {
+            if (this.closer != null) return;
+            this.closer = closer;
+            CLOSING.add(this);
+            left = List.copyOf(queue);
+            queue.clear();
+            idle = running == null;
+        }
+        for (Job job : left) runSafely(job.dropped);
+        if (idle) stop();
+    }
+
+    /** 動いている仕事が終わった。ビューを閉じる番を Minecraft のスレッドに頼む。 */
+    private void stop() {
+        if (stopped.getCount() == 0) return;
+        stopped.countDown();
+        ClientLogicThreads.toGame(this::finish);
+    }
+
+    /** 閉じ終える（Minecraft のスレッド。頼んだ番と {@link #awaitClosed} の早い方が行う）。 */
+    private void finish() {
+        if (CLOSING.remove(this)) runSafely(closer);
+    }
+
+    /**
+     * 閉じ始めた全ての列を、合わせて {@code millis} ミリ秒まで待って閉じ終える（Minecraft のスレッド。ワールドを離れるとき・ゲームを終えるとき）。
+     * 間に合わなかった列は、仕事が終わったときに閉じる。全て閉じ終えたら true。
+     */
+    static boolean awaitClosed(long millis) {
+        long until = System.nanoTime() + millis * 1_000_000;
+        ClientLogicThreads.waitForLogic(() -> {
+            for (SessionLoop loop : CLOSING) {
+                try {
+                    if (loop.stopped.await(Math.max(0, until - System.nanoTime()), TimeUnit.NANOSECONDS)) loop.finish();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+        });
+        return CLOSING.isEmpty();
     }
 
     /** まだ始まっていない仕事の数。 */
@@ -43,7 +120,7 @@ final class SessionLoop {
         }
         try {
             while (true) {
-                Runnable next;
+                Job next;
                 synchronized (this) {
                     next = queue.poll();
                     if (next == null) {
@@ -51,16 +128,24 @@ final class SessionLoop {
                         return;
                     }
                 }
-                try {
-                    next.run();
-                } catch (Throwable t) { // Error でも列は続ける（抜けると scheduled が立ったままになり、画面が固まって仕事だけが溜まる。EF1-2）
-                    report(t);
-                }
+                runSafely(next.task);
             }
         } finally {
+            boolean ended;
             synchronized (this) {
                 running = null;
+                ended = closer != null;
             }
+            if (ended) stop();
+        }
+    }
+
+    /** 仕事を動かす。{@code Error} でも列は続ける（抜けると scheduled が立ったままになり、画面が固まって仕事だけが溜まる。EF1-2）。 */
+    private static void runSafely(Runnable task) {
+        try {
+            task.run();
+        } catch (Throwable t) {
+            report(t);
         }
     }
 
@@ -80,22 +165,25 @@ final class SessionLoop {
 
     /**
      * 論理の側の答え: 列の上からならその場で、列が空いていれば呼び手のスレッドで列を片付けてから答え、塞がっていれば {@code fromFrame}
-     * （確定したフレームからの答え。待たない）。{@code logic} が失敗したら、記録して {@code fromFrame} で答える。
+     * （確定したフレームからの答え。待たない）。{@code logic} が失敗したら、記録して {@code fromFrame} で答える。閉じ始めた後は、いつも
+     * {@code fromFrame}。
      */
     <T> T answer(Supplier<T> logic, Supplier<T> fromFrame) {
         if (onLogicThread()) return logic.get();
-        synchronized (this) {
-            if (scheduled) return fromFrame.get();
-            scheduled = true;
-        }
         Object[] out = new Object[1];
         boolean[] answered = new boolean[1];
+        boolean busy;
         synchronized (this) {
-            queue.addFirst(() -> {
-                out[0] = logic.get();
-                answered[0] = true;
-            });
+            busy = scheduled || closer != null;
+            if (!busy) {
+                scheduled = true;
+                queue.addFirst(new Job(() -> {
+                    out[0] = logic.get();
+                    answered[0] = true;
+                }, NOTHING));
+            }
         }
+        if (busy) return fromFrame.get();
         drain();
         if (!answered[0]) return fromFrame.get();
         @SuppressWarnings("unchecked") T t = (T) out[0];

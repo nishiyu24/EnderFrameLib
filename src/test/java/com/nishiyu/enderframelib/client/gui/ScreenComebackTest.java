@@ -174,7 +174,7 @@ class ScreenComebackTest {
     private static void delta(String status) {
         CompoundTag tag = new CompoundTag();
         tag.putString("status", status);
-        EnderFrameClientInit.handleStateDeltaPacket(MACHINE, tag);
+        EnderFrameClientInit.handleStateDeltaPacket(MACHINE, tag, java.util.List.of());
     }
 
     private static String status() {
@@ -307,6 +307,45 @@ class ScreenComebackTest {
         setScreen(null);
         pass(10_000);
         assertEquals(before, ClientWebManager.sessions().size());
+    }
+
+    /** サーバーが {@code openUi} で開いた画面（{@code EnderFrameClientInit#openTemplateScreen} と同じ）。 */
+    private static AbstractEnderScreen openTemplate(String id) {
+        EnderFrameClientInit.handleOpenUiPacket(TEMPLATE, id, new CompoundTag());
+        return new AbstractEnderScreen(Component.literal("EnderFrame UI"), id, 200, 100);
+    }
+
+    private static void esc(Screen screen) {
+        try {
+            screen.onClose();
+        } catch (NullPointerException ignored) {
+            // 上位のクラスは Minecraft の実体を見る
+        }
+    }
+
+    @Test
+    @DisplayName("テンプレートの画面を開いて閉じるのをくり返しても、セッションが増えない（EF2-15）")
+    void closingATemplateScreenClosesItsSession() {
+        int before = ClientWebManager.sessions().size();
+        for (int i = 0; i < 100; i++) {
+            AbstractEnderScreen screen = openTemplate("comeback-template-" + i);
+            screen.init();
+            esc(screen);
+        }
+        assertEquals(before, ClientWebManager.sessions().size());
+        assertEquals(100, closes(), "閉じたとサーバーに知らせる");
+    }
+
+    @Test
+    @DisplayName("ブロックに貼った状態の画面は、同じ状態の GUI を閉じても残る（EF2-15）")
+    void closingATemplateScreenKeepsTheSurface() {
+        EnderFrameClientInit.handleOpenUiPacket(TEMPLATE, MACHINE, new CompoundTag(), 200, 100);
+        AbstractEnderScreen screen = openTemplate(MACHINE);
+        screen.init();
+        esc(screen);
+        assertNotNull(session(MACHINE));
+        delta("90%");
+        assertEquals("90%", status());
     }
 
     // ------------------------------------------------------------------

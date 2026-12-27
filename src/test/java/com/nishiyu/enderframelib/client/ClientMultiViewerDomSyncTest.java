@@ -97,7 +97,7 @@ public class ClientMultiViewerDomSyncTest {
         assertNotNull(template);
         aliceSession.loadTemplate(template.html(), 854, 480);
         SessionTesting.step(aliceSession);
-        EnderFrameClientInit.applyCompoundTagToStore(aliceSession.stateStore(), aliceOpenPkt.initialState());
+        ServerState.open(aliceSession.stateStore(), aliceOpenPkt.initialState());
         aliceSession.stateStore().syncToDom();
 
         Document aliceRoot = aliceSession.dom();
@@ -127,7 +127,7 @@ public class ClientMultiViewerDomSyncTest {
         OpenUiS2CPacket bobOpenPkt = (OpenUiS2CPacket) bobPackets.get(0);
         bobSession.loadTemplate(template.html(), 854, 480);
         SessionTesting.step(bobSession);
-        EnderFrameClientInit.applyCompoundTagToStore(bobSession.stateStore(), bobOpenPkt.initialState());
+        ServerState.open(bobSession.stateStore(), bobOpenPkt.initialState());
         bobSession.stateStore().syncToDom();
 
         Document bobRoot = bobSession.dom();
@@ -151,10 +151,10 @@ public class ClientMultiViewerDomSyncTest {
         StateDeltaS2CPacket bobDelta = (StateDeltaS2CPacket) bobPackets.get(1);
 
         // 双方のクライアントで差分を適用
-        EnderFrameClientInit.applyCompoundTagToStore(aliceSession.stateStore(), aliceDelta.deltas());
+        ServerState.change(aliceSession.stateStore(), aliceDelta.deltas(), aliceDelta.removed());
         aliceSession.stateStore().syncToDom();
 
-        EnderFrameClientInit.applyCompoundTagToStore(bobSession.stateStore(), bobDelta.deltas());
+        ServerState.change(bobSession.stateStore(), bobDelta.deltas(), bobDelta.removed());
         bobSession.stateStore().syncToDom();
 
         // ★ 検証: 両方のプレイヤーの DOM 上で進捗が 0.7 に同時に更新されていること

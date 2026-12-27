@@ -115,7 +115,7 @@ public class ClientMachineIsolationTest {
         assertEquals(1, packetsB.size(), "機械 B 側にはパケットが送出されないこと");
 
         StateDeltaS2CPacket deltaA = (StateDeltaS2CPacket) packetsA.get(1);
-        EnderFrameClientInit.handleStateDeltaPacket(deltaA.instanceId(), deltaA.deltas());
+        EnderFrameClientInit.handleStateDeltaPacket(deltaA.instanceId(), deltaA.deltas(), deltaA.removed());
 
         // ★ 検証: 機械 A のみ燃料が 80 になり、機械 B は 500 のまま維持されていること
         assertEquals("80", sessionA.dom().getElementById("fuel-level").getTextContent());

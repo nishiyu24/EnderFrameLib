@@ -36,6 +36,8 @@ public class ReactiveStateStore {
     private final Consumer<Runnable> onLogic;
     private final Map<String, String> values = new ConcurrentHashMap<>();
     private final Map<String, List<Map<String, String>>> lists = new ConcurrentHashMap<>();
+    /** サーバーが送った鍵（画面が自分で入れた鍵と分ける。{@link #dropServerKeysExcept}）。 */
+    private final Set<String> serverKeys = ConcurrentHashMap.newKeySet();
     private final Map<String, Supplier<?>> boundSuppliers = new ConcurrentHashMap<>();
     private final Map<String, List<Consumer<String>>> watchers = new ConcurrentHashMap<>();
     private final Set<String> loggedCallbackFailures = ConcurrentHashMap.newKeySet();
@@ -69,16 +71,47 @@ public class ReactiveStateStore {
         String strVal = value != null ? String.valueOf(value) : "";
         String prev = values.put(key, strVal);
         if (Objects.equals(prev, strVal)) return this;
-        if (notifyWatchers) {
-            List<Consumer<String>> list = watchers.get(key);
-            if (list != null) {
-                for (Consumer<String> listener : list) {
-                    try { listener.accept(strVal); } catch (RuntimeException e) { warnOnce("watcher", key, e); }
-                }
-            }
-        }
+        if (notifyWatchers) notifyWatchers(key, strVal);
         toView(state -> state.set(key, strVal));
         return this;
+    }
+
+    private void notifyWatchers(String key, String value) {
+        for (Consumer<String> listener : watchers.getOrDefault(key, List.of())) {
+            try { listener.accept(value); } catch (RuntimeException e) { warnOnce("watcher", key, e); }
+        }
+    }
+
+    /** 鍵 {@code key} の値と一覧を消す（文書では空の値・0 行になる）。 */
+    public ReactiveStateStore remove(String key) {
+        if (key == null) return this;
+        serverKeys.remove(key);
+        String prev = values.remove(key);
+        if (prev != null) {
+            if (!prev.isEmpty()) notifyWatchers(key, "");
+            toView(state -> state.set(key, ""));
+        }
+        if (lists.remove(key) != null) toView(state -> state.setList(key, List.of()));
+        return this;
+    }
+
+    /** サーバーが送った値を入れる（同じ鍵の一覧は消す）。 */
+    void setServerValue(String key, Object value) {
+        if (lists.containsKey(key)) remove(key);
+        serverKeys.add(key);
+        set(key, value);
+    }
+
+    /** サーバーが送った一覧を入れる（同じ鍵の値は消す）。 */
+    void setServerList(String key, List<Map<String, String>> rows) {
+        if (values.containsKey(key)) remove(key);
+        serverKeys.add(key);
+        setList(key, rows);
+    }
+
+    /** 前にサーバーが送った鍵のうち、{@code keep} に無いものを消す（画面が自分で入れた値は残す）。 */
+    void dropServerKeysExcept(Set<String> keep) {
+        for (String key : serverKeys) if (!keep.contains(key)) remove(key);
     }
 
     public ReactiveStateStore bind(String key, Supplier<?> supplier) {

@@ -50,13 +50,20 @@ public final class UIStateManager {
 
     /**
      * 既存の {@link UIState} を取得するか、存在しない場合は新しく作成します。
+     *
+     * @throws IllegalStateException 同じ ID の状態が、別のテンプレートのものとしてある（別の画面の状態を渡さない。EF2-17）
      */
     @NotNull
     public static UIState getOrCreateState(@NotNull String templateId, @NotNull String instanceId) {
         Objects.requireNonNull(templateId, "templateId cannot be null");
         Objects.requireNonNull(instanceId, "instanceId cannot be null");
 
-        return STATES.computeIfAbsent(instanceId, id -> new UIStateImpl(templateId, id));
+        UIStateImpl state = STATES.computeIfAbsent(instanceId, id -> new UIStateImpl(templateId, id));
+        if (!state.templateId().equals(templateId)) {
+            throw new IllegalStateException("UI state '" + instanceId + "' already exists for the template '" + state.templateId()
+                    + "', not '" + templateId + "'. Close it first, or use another instance id");
+        }
+        return state;
     }
 
     /**
@@ -64,17 +71,25 @@ public final class UIStateManager {
      *
      * <p>作った状態はブロックエンティティを持ち主として覚え、破壊・アンロードされたら次の tick で閉じます。
      * 同じ座標に残っている状態の持ち主が既に消えていれば（ブロックを置き直した場合）、使い回さずに作り直します。
-     * 持ち主の無い状態（{@code openUi} で先に作られたもの）は、このブロックエンティティを持ち主にして使います。</p>
+     * 持ち主の無い状態（{@code openUi} で先に作られたもの）は、このブロックエンティティを持ち主にして使います。
+     * 別のテンプレートの状態が残っていれば、閉じて（見ている人の画面も閉じる）作り直します（EF2-17）。</p>
+     *
+     * @throws IllegalStateException このブロックが、別のテンプレートの画面を映している（映している画面の値を捨てない）
      */
     @NotNull
     public static UIState getOrCreateBlockEntityState(@NotNull String templateId, @NotNull BlockEntity be) {
         Objects.requireNonNull(templateId, "templateId cannot be null");
         Objects.requireNonNull(be, "be cannot be null");
         String instanceId = Ui.Template.blockInstanceId(be);
+        String shown = be instanceof WebScreenBlockEntity screen ? screen.getTemplateId() : null;
+        if (shown != null && !shown.equals(templateId)) {
+            throw new IllegalStateException("the block at " + instanceId + " shows the template '" + shown + "', so it cannot hold a state for '"
+                    + templateId + "'. Give the other UI its own instance id (Ui.template(id).instance(...))");
+        }
 
         UIStateImpl existing = STATES.get(instanceId);
         if (existing != null) {
-            if (!existing.isOwnerGone()) {
+            if (!existing.isOwnerGone() && existing.templateId().equals(templateId)) {
                 if (!existing.hasOwner()) existing.setOwner(be);
                 return existing;
             }

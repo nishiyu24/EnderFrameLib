@@ -178,11 +178,20 @@ final class StateCommands {
             if (master != null) be = master;
         }
         String templateId = explicitTemplateId;
+        if (templateId == null || templateId.isEmpty()) {
+            UIState open = UIStateManager.findState(com.nishiyu.enderframelib.api.Ui.Template.blockInstanceId(be));
+            if (open != null) templateId = open.templateId(); // 名前を省いたら、今ある状態を開く（別の名前で作り直さない）
+        }
         if ((templateId == null || templateId.isEmpty()) && be instanceof WebScreenBlockEntity webBe) {
             templateId = webBe.getTemplateId();
         }
         if (templateId == null || templateId.isEmpty()) {
             templateId = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType()).toString();
+        }
+        String shown = be instanceof WebScreenBlockEntity webBe ? webBe.getTemplateId() : null;
+        if (shown != null && !shown.equals(templateId)) {
+            source.sendFailure(Component.literal("This screen shows the template '" + shown + "'. Change it with /ef screen template first."));
+            return 0;
         }
         UIState state = UIStateManager.getOrCreateBlockEntityState(templateId, be);
         for (ServerPlayer player : targets) {

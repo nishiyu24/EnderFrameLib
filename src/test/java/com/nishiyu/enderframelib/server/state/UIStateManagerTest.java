@@ -59,6 +59,33 @@ public class UIStateManagerTest {
     }
 
     @Test
+    @DisplayName("同じ ID を別のテンプレートで頼むと、前のテンプレートの状態を渡さずに断る（EF2-17）")
+    void anotherTemplateDoesNotGetTheOldState() {
+        UIState one = UIStateManager.getOrCreateState("m:one", "shop");
+        assertThrows(IllegalStateException.class, () -> UIStateManager.getOrCreateState("m:two", "shop"));
+        assertSame(one, UIStateManager.getOrCreateState("m:one", "shop"));
+    }
+
+    @Test
+    @DisplayName("ブロックのテンプレートを替えると、前の状態を閉じて作り直す（EF2-17）")
+    void aBlockGetsAFreshStateForAnotherTemplate() {
+        net.minecraft.world.level.block.entity.BlockEntity be =
+                TestBlockEntityHelper.createMockBlockEntity(new net.minecraft.core.BlockPos(9, 64, 9));
+        UIStateImpl one = (UIStateImpl) UIStateManager.getOrCreateBlockEntityState("m:one", be);
+        one.set("mode", "old");
+        List<CustomPacketPayload> sent = new ArrayList<>();
+        one.setPacketSender((p, packet) -> sent.add(packet));
+        one.addViewer(TestServerPlayerHelper.createMockPlayer("Alice"));
+
+        UIState two = UIStateManager.getOrCreateBlockEntityState("m:two", be);
+        assertEquals("m:two", two.templateId());
+        assertNull(two.get("mode"), "前のテンプレートの値");
+        assertTrue(((StateDeltaS2CPacket) sent.getLast()).closed(), "見ていた人の画面は閉じる");
+        assertSame(two, UIStateManager.getOrCreateBlockEntityState("m:two", be));
+        assertEquals(1, UIStateManager.stateCount());
+    }
+
+    @Test
     @DisplayName("同一 instanceId での createState は旧インスタンスを close して置換する")
     void testRecreateReplacesAndClosesOld() {
         UIState oldState = UIStateManager.createState("mymod:crusher", "block:1,2,3");

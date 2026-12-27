@@ -8,9 +8,6 @@ import com.nishiyu.enderframelib.server.state.UIStateImpl;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -124,7 +121,7 @@ public class HeadlessStatePacketTest {
 
         CompoundTag deltas = new CompoundTag();
         deltas.putDouble("progress", 0.42);
-        StateDeltaS2CPacket decoded = roundTrip(new StateDeltaS2CPacket(3, "block:100,64,200", keys, keys.size(), deltas, false));
+        StateDeltaS2CPacket decoded = roundTrip(new StateDeltaS2CPacket(3, "block:100,64,200", keys, keys.size(), deltas, List.of(), false));
 
         assertEquals("block:100,64,200", decoded.instanceId());
         assertEquals(0.42, decoded.deltas().getDouble("progress"), 0.0001);
@@ -133,7 +130,7 @@ public class HeadlessStatePacketTest {
     }
 
     @Test
-    @DisplayName("差分で増えたキーの定義と削除（__removed）が往復すること")
+    @DisplayName("差分で増えたキーの定義と削除が往復すること")
     void testStateDeltaNewKeysAndRemoval() {
         KeyTable opened = table("progress");
         roundTrip(new OpenUiS2CPacket("mymod:crusher", "block:1,2,3", 4, opened, new CompoundTag()));
@@ -141,16 +138,23 @@ public class HeadlessStatePacketTest {
         KeyTable grown = opened.with("status").with("energy");
         CompoundTag deltas = new CompoundTag();
         deltas.putString("status", "running");
-        ListTag removed = new ListTag();
-        removed.add(StringTag.valueOf("energy"));
-        removed.add(StringTag.valueOf("progress"));
-        deltas.put("__removed", removed);
 
-        StateDeltaS2CPacket decoded = roundTrip(new StateDeltaS2CPacket(4, "block:1,2,3", grown, opened.size(), deltas, false));
+        StateDeltaS2CPacket decoded = roundTrip(new StateDeltaS2CPacket(4, "block:1,2,3", grown, opened.size(), deltas, List.of("energy", "progress"), false));
 
         assertEquals("running", decoded.deltas().getString("status"));
-        ListTag decodedRemoved = decoded.deltas().getList("__removed", Tag.TAG_STRING);
-        assertEquals(List.of("energy", "progress"), List.of(decodedRemoved.getString(0), decodedRemoved.getString(1)));
+        assertEquals(List.of("energy", "progress"), decoded.removed());
+    }
+
+    @Test
+    @DisplayName("__removed という名前の鍵も、ほかの鍵と同じに届くこと（EF2-16）")
+    void aKeyNamedLikeTheOldReservedOneArrives() {
+        KeyTable keys = table("__removed");
+        CompoundTag values = new CompoundTag();
+        values.putString("__removed", "3 items");
+        roundTrip(new OpenUiS2CPacket("mymod:crusher", "block:1,2,3", 5, keys, values));
+        StateDeltaS2CPacket decoded = roundTrip(new StateDeltaS2CPacket(5, "block:1,2,3", keys, keys.size(), values, List.of(), false));
+        assertEquals("3 items", decoded.deltas().getString("__removed"));
+        assertEquals(List.of(), decoded.removed());
     }
 
     @Test
@@ -161,7 +165,7 @@ public class HeadlessStatePacketTest {
         deltas.putDouble("progress", 0.5);
         deltas.putString("label", "x");
 
-        StateDeltaS2CPacket decoded = roundTrip(new StateDeltaS2CPacket(99, "block:0,0,0", keys, keys.size(), deltas, false));
+        StateDeltaS2CPacket decoded = roundTrip(new StateDeltaS2CPacket(99, "block:0,0,0", keys, keys.size(), deltas, List.of(), false));
 
         assertEquals("", decoded.instanceId());
         assertTrue(decoded.deltas().isEmpty());
@@ -183,7 +187,7 @@ public class HeadlessStatePacketTest {
     @Test
     @DisplayName("StateDeltaS2CPacket の null ペイロード安全性")
     void testStateDeltaS2CPacketNullSafety() {
-        StateDeltaS2CPacket decoded = roundTrip(new StateDeltaS2CPacket(0, null, null, 0, null, false));
+        StateDeltaS2CPacket decoded = roundTrip(new StateDeltaS2CPacket(0, null, null, 0, null, null, false));
 
         assertEquals("", decoded.instanceId());
         assertNotNull(decoded.deltas());

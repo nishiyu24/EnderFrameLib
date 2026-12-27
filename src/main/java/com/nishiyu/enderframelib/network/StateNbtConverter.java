@@ -266,23 +266,16 @@ public final class StateNbtConverter {
         ReceivedKeyTables.clear();
     }
 
-    /** 削除されたキーの一覧を入れる予約キー（クライアントの適用側と共通）。 */
-    static final String REMOVED_KEY = "__removed";
-
     /** 1 パケットで受け付ける件数の上限。壊れた長さで巨大な配列を作らないため。 */
     static final int MAX_COUNT = 1 << 16;
 
     /** キー名の最大長（文字数）。 */
     static final int MAX_KEY_LENGTH = 32767;
 
-    /** {@code values} の全キー（{@link #REMOVED_KEY} を除く）を番号付きで書く。 */
+    /** {@code values} の全キーを番号付きで書く。 */
     static void writeEntries(FriendlyByteBuf buf, KeyTable keys, CompoundTag values) {
-        List<String> entryKeys = new ArrayList<>(values.size());
+        buf.writeVarInt(values.size());
         for (String key : values.getAllKeys()) {
-            if (!REMOVED_KEY.equals(key)) entryKeys.add(key);
-        }
-        buf.writeVarInt(entryKeys.size());
-        for (String key : entryKeys) {
             buf.writeVarInt(requireIndex(keys, key));
             WireTags.write(buf, values.get(key));
         }

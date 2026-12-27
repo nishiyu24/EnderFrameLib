@@ -190,6 +190,42 @@ public class ScreenReachGameTest {
         finish(helper, panel, player);
     }
 
+    /** テンプレートを替えると、近くの人は新しいテンプレートを見る。前の値は引き継がない（EF2-17）。 */
+    @GameTest(template = "empty_floor", batch = "screen_template_change", timeoutTicks = 100)
+    public static void changingTheTemplateShowsTheNewOne(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        Panel panel = screen(helper.getLevel(), pos, 1);
+        String id = Ui.Template.blockInstanceId(panel);
+        ServerPlayer player = playerAt(helper, Vec3.atCenterOf(pos).add(0, 0, 3));
+        // 仮のプレイヤーは移動もチャンクの受け取りも知らせないので、代わりに知らせて、チャンクの追跡を始めさせる
+        helper.getLevel().getChunkSource().move(player);
+        helper.onEachTick(() -> player.connection.chunkSender.onChunkBatchReceivedByClient(64f));
+        helper.runAfterDelay(20, () -> {
+            panel.setCustomTemplateId("enderframelib:one");
+            UIState one = UIStateManager.findState(id);
+            helper.assertTrue(one != null && one.viewers().contains(player), "a player nearby does not see the first template");
+            one.set("mode", "old");
+
+            panel.setCustomTemplateId("enderframelib:two");
+            UIState two = UIStateManager.findState(id);
+            helper.assertTrue(two != null && two.templateId().equals("enderframelib:two"), "the screen still has the old template");
+            helper.assertTrue(two.viewers().contains(player), "a player nearby does not see the new template");
+            helper.assertTrue(two.get("mode") == null, "the new template got a value of the old one");
+
+            two.set("mode", "new");
+            try { // 映している画面の状態を、別のテンプレートの頼みで捨てない
+                EnderFrameAPI.get().stateOf(panel, "enderframelib:one");
+                helper.fail("a state for another template was given");
+            } catch (IllegalStateException expected) {
+                helper.assertTrue("new".equals(two.get("mode")), "the values of the shown screen were lost");
+            }
+
+            panel.setCustomTemplateId(null);
+            helper.assertTrue(UIStateManager.findState(id) == null, "the state is left after the template was removed");
+            finish(helper, panel, player);
+        });
+    }
+
     /** {@code pos} を左下にした {@code size}×{@code size} の南向きの画面。左下（master）が {@link Panel}。 */
     private static Panel screen(ServerLevel level, BlockPos pos, int size) {
         for (int x = 0; x < size; x++) {

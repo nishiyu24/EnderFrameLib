@@ -61,6 +61,8 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     private int uiHeight;
     /** 読み込んだ（または最後に保存した）テンプレートの状態。状態が作られるときに戻す。 */
     private CompoundTag savedState;
+    /** {@link #savedState} のテンプレート（null なら分からない。この欄の無い版で保存したもの）。 */
+    private String savedTemplate;
     private UIState liveState;
 
     public EnderScreenBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
@@ -151,10 +153,21 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
         return customSessionId;
     }
 
-    /** 画面のクライアントテンプレート ID を設定する（null または空文字で解除）。 */
+    /**
+     * 画面のクライアントテンプレート ID を設定する（null または空文字で解除）。前と違えば、前のテンプレートの状態（値も）を捨て、画面を
+     * 見ているプレイヤーに新しいものを見せる。
+     */
     public void setCustomTemplateId(@Nullable String templateId) {
+        String before = getTemplateId();
         this.customTemplateId = (templateId != null && !templateId.isEmpty()) ? templateId : null;
         markChangedAndSync();
+        if (level == null || level.isClientSide) return;
+        if (before != null && !before.equals(getTemplateId())) {
+            savedState = null;
+            liveState = null;
+            EnderFrameAPI.get().discardSurface(this);
+        }
+        refreshSurface();
     }
 
     /** データパック UI の ID とレイアウト解像度を設定する。 */
@@ -207,7 +220,7 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     @Override
     public final void onStateCreated(UIState state) {
         liveState = state;
-        if (savedState != null) state.load(savedState);
+        if (savedState != null && (savedTemplate == null || savedTemplate.equals(state.templateId()))) state.load(savedState);
         onScreenState(state);
     }
 
@@ -420,8 +433,14 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
         if (isMaster() && getTemplateId() != null) {
             // 閉じた状態は空になるので、中身のある最後の保存を残す
             CompoundTag live = liveState != null ? liveState.toCompoundTag() : null;
-            if (live != null && !live.isEmpty()) savedState = live;
-            if (savedState != null) tag.put("State", savedState);
+            if (live != null && !live.isEmpty()) {
+                savedState = live;
+                savedTemplate = liveState.templateId();
+            }
+            if (savedState != null) {
+                tag.put("State", savedState);
+                if (savedTemplate != null) tag.putString("StateTemplate", savedTemplate);
+            }
         }
     }
 
@@ -440,12 +459,14 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
         uiWidth = tag.getInt("UiW");
         uiHeight = tag.getInt("UiH");
         savedState = tag.contains("State", 10) ? tag.getCompound("State") : null;
+        savedTemplate = tag.contains("StateTemplate") ? tag.getString("StateTemplate") : null;
     }
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = saveWithoutMetadata(registries);
         tag.remove("State"); // 状態はパケットで届く。ブロック更新には載せない
+        tag.remove("StateTemplate");
         return tag;
     }
 

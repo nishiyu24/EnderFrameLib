@@ -273,7 +273,7 @@ public class HeadlessContainerScreenTest {
         delta.putString("status", "Crushing");
         delta.putString("progress", "80%");
 
-        EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta);
+        EnderFrameClientInit.handleStateDeltaPacket(INSTANCE_ID, delta, java.util.List.of());
 
         assertEquals("Crushing", statusNode.getTextContent());
         assertEquals("80%", progressNode.getTextContent());

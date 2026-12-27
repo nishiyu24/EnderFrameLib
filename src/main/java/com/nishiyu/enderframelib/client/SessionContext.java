@@ -255,14 +255,15 @@ public final class SessionContext {
      */
     public void readFieldValue(String id, java.util.function.Consumer<@org.jetbrains.annotations.Nullable String> receiver) {
         String[] value = new String[1];
+        Runnable tell = () -> ClientLogicThreads.toGame(() -> receiver.accept(value[0]));
         Runnable read = () -> view.post(w -> value[0] = FieldValues.valueOf(element(id))).whenComplete((v, e) -> {
             if (e != null && !(e instanceof java.util.concurrent.CancellationException)) {
                 com.nishiyu.enderframelib.EnderFrameLib.LOGGER.error("[EnderFrameLib] session '{}' could not read field '{}'", sessionId, id, e);
             }
-            ClientLogicThreads.toGame(() -> receiver.accept(value[0]));
+            tell.run();
         });
         if (loop.onLogicThread()) read.run();
-        else loop.post(read);
+        else loop.post(read, tell);
     }
 
     /**
@@ -395,6 +396,11 @@ public final class SessionContext {
             loadLocalHtml(html, w, h);
             return true;
         }
+        if (sync.isHeadlessState()) { // テンプレートの画面。文書は開いたパケットが入れる（サーバーの文書を待つ種類に変えない。EF2-15）
+            requestResize(w, h);
+            view.requestFrame();
+            return false;
+        }
         sync.markExplicitSize();
         sync.setServerManaged(true);
         requestSyncIfEmpty();
@@ -495,9 +501,12 @@ public final class SessionContext {
         }
     }
 
-    /** ビューを閉じる（Minecraft の描画スレッド。GPU の資源をホストの文脈で放す）。 */
+    /**
+     * 閉じる（待たない。どのスレッドからでもよい）: 残りの仕事を捨て、動いている仕事が終わってから、Minecraft の描画スレッドでビューを閉じる
+     * （GPU の資源をホストの文脈で放す。{@link SessionLoop#close}）。
+     */
     void close() {
-        view.close();
+        loop.close(view::close);
     }
 
     // ------------------------------------------------------------------
