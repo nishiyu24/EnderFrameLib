@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
 import com.nishiyu.enderframelib.client.media.Refusal;
-import com.nishiyu.enderframelib.client.media.RefusalReason;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -62,7 +61,7 @@ public final class PageNotices {
     }
 
     /** 許せば出るもの（見つかった順。設定の画面が並べる）。 */
-    public List<Refusal> allowable() { return refused.stream().filter(r -> r.why() != RefusalReason.YOUTUBE_FAILED).toList(); }
+    public List<Refusal> allowable() { return refused.stream().filter(r -> r.why().allowable()).toList(); }
 
     /** 設定の画面を開く: 出ている知らせを引っ込める（右上の「Allow」を隠さない）。 */
     public void dismiss() { SystemToast.forceHide(Minecraft.getInstance().getToasts(), TOAST); }

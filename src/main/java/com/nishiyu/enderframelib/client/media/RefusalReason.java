@@ -7,5 +7,10 @@ public enum RefusalReason {
     /** YouTube の再生（yt-dlp）を許していないか、動画を流すサイトが許す一覧に無い。 */
     YOUTUBE,
     /** 許してあるが、yt-dlp が動画の URL を出さなかった。 */
-    YOUTUBE_FAILED
+    YOUTUBE_FAILED,
+    /** {@link #YOUTUBE_FAILED} のうち、利用者が置いた yt-dlp が古い。消せば、新しいものを EnderFrameLib が置く（EF5-4）。 */
+    YOUTUBE_OLD;
+
+    /** 設定の画面で許せば出るか。 */
+    public boolean allowable() { return this == SITE || this == YOUTUBE; }
 }

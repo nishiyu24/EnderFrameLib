@@ -149,7 +149,7 @@ public class EnderFrameBuiltInConfig {
     @ConfigEntry(
             category = "Media",
             label = "Enable YouTube Playback (yt-dlp)",
-            description = "Allow EnderFrameLib to download the official yt-dlp executable from GitHub (SHA-256 verified) and run it to resolve YouTube video streams. Requires Allow External Web Media. An existing binary in <game dir>/enderframelib/ is used as-is. Only YouTube URLs are passed to the process; self-update is disabled."
+            description = "Allow EnderFrameLib to download the official yt-dlp executable from GitHub (SHA-256 verified) and run it to resolve YouTube video streams. Requires Allow External Web Media. While this is on, EnderFrameLib looks for a newer official release when the game starts (at most once a day) and when a video cannot be read, and replaces the old one. A yt-dlp you put in <game dir>/enderframelib/ yourself is used as it is and never replaced. Only YouTube URLs are passed to the program."
     )
     public volatile boolean allowYtDlp = false;
 

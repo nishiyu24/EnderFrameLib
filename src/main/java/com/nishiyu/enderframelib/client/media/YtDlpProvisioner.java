@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.client.media;
 
 import io.github.bulixengine.host.HttpFetcher;
 
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -18,6 +19,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 
@@ -31,6 +33,9 @@ import java.util.function.LongSupplier;
  *
  * <p>既に {@code <game dir>/enderframelib/} に実行ファイルがある場合は、それを
  * そのまま使う（利用者による手動配置も引き続き有効）。</p>
+ *
+ * <p>YouTube の仕様が変わると古い yt-dlp では解けなくなるので、ゲームの起動と、解けなかったときに、新しい公式リリースに取り直す（EF5-4）。
+ * 取り直すのは EnderFrameLib が置いたファイル（{@link Placed} の控えと中身が合うもの）だけ。</p>
  */
 public final class YtDlpProvisioner {
 
@@ -53,8 +58,11 @@ public final class YtDlpProvisioner {
     private static final long MAX_CHECKSUM_BYTES = 1024L * 1024L;
     private static final long MAX_BINARY_BYTES = 128L * 1024L * 1024L;
     private static final long RETRY_COOLDOWN_MS = 60_000L;
+    /** 新しいリリースが出たかを、また尋ねるまでの時間（取るのは数 KB の一覧）。ゲームの起動では 1 日、動画を解けなかったときは 1 時間。 */
+    static final long CHECK_AT_START_MS = 24 * 3_600_000L, CHECK_ON_FAILURE_MS = 3_600_000L;
 
-    private static final Object LOCK = new Object();
+    /** 走らせる間は読みの錠、置くときは書きの錠（Windows は、走っている実行ファイルを入れ替えられない）。 */
+    static final ReentrantReadWriteLock IN_USE = new ReentrantReadWriteLock();
     /** 最後に失敗した取得（無ければ null）。 */
     private static Failure lastFailure;
 
@@ -64,9 +72,40 @@ public final class YtDlpProvisioner {
 
     record Asset(String assetName, String fileName) {}
 
-    @FunctionalInterface
-    interface Installer {
-        void install(Path target, Asset asset) throws IOException;
+    /** 取り直しの結果。 */
+    enum Refresh {
+        /** 解き始めた後に入れ替わった。もう 1 度解く値打ちがある。 */
+        REPLACED,
+        /** そのまま（もう一番新しい・今日はもう確かめた・取れなかった）。 */
+        KEPT,
+        /** 利用者が置いたファイルなので、触らない。 */
+        NOT_OURS
+    }
+
+    /**
+     * EnderFrameLib が置いたファイルの控え。実行ファイルの隣に 1 行で書く。
+     *
+     * @param sha256  置いた中身。今の中身と違えば、利用者が置き換えたとみなす
+     * @param at      置いた時刻
+     * @param checked 一番新しいリリースかを、最後に確かめた時刻
+     */
+    private record Placed(String sha256, long at, long checked) {
+        static Path file(Path target) { return target.resolveSibling(target.getFileName() + ".placed"); }
+
+        /** {@code target} が控えのとおりなら控え、利用者のファイルなら null。 */
+        static @Nullable Placed of(Path target) throws IOException {
+            Path file = file(target);
+            if (!Files.isRegularFile(file) || Files.size(file) > 256) return null;
+            String[] parts = Files.readString(file, StandardCharsets.ISO_8859_1).trim().split(" ");
+            if (parts.length != 3 || !parts[0].equals(YtDlpProvisioner.sha256(target))) return null;
+            try {
+                return new Placed(parts[0], Long.parseLong(parts[1]), Long.parseLong(parts[2]));
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+
+        void write(Path target) throws IOException { Files.writeString(file(target), sha256 + " " + at + " " + checked + "\n"); }
     }
 
     /** 実行中の OS / CPU に合う公式リリース資産と、ローカルでのファイル名を返す。 */
@@ -94,107 +133,129 @@ public final class YtDlpProvisioner {
         return new Asset("yt-dlp", "yt-dlp");
     }
 
-    public static Path binaryPath(File gameDirectory) {
-        return gameDirectory.toPath().toAbsolutePath().normalize()
-                .resolve("enderframelib")
-                .resolve(assetForCurrentPlatform().fileName());
+    /** @param directory yt-dlp の置き場（{@link MediaSettings#dataDirectory()}） */
+    public static Path binaryPath(File directory) {
+        return directory.toPath().toAbsolutePath().normalize().resolve(assetForCurrentPlatform().fileName());
     }
 
     /**
      * 設定で許可されていれば yt-dlp を用意し、実行可能なファイルを返す。
      * 取得に失敗した場合は {@code null}（60 秒間は同じパスへの再試行を抑止する）。
+     *
+     * @param enabled 設定で許可されているか（呼ぶたびに読む。外部メディアの許可と yt-dlp の同意ゲートの両方を含める）
      */
-    public static File ensureAvailable(File gameDirectory, HttpFetcher client, BooleanSupplier enabled) {
-        return ensureAvailable(gameDirectory, client, enabled, System::currentTimeMillis);
+    public static @Nullable File ensureAvailable(File directory, HttpFetcher client, BooleanSupplier enabled) {
+        return ensureAvailable(directory, client, enabled, System::currentTimeMillis);
     }
 
     /** {@link #ensureAvailable(File, HttpFetcher, BooleanSupplier)} の、再試行の抑止を時計 {@code nowMs}（壁時計の ms）で測る版（試験が時刻を進める）。 */
-    static File ensureAvailable(File gameDirectory, HttpFetcher client, BooleanSupplier enabled, LongSupplier nowMs) {
-        return ensureAvailable(gameDirectory, (target, asset) -> installOfficial(client, target, asset), enabled, nowMs);
-    }
-
-    static File ensureAvailable(File gameDirectory, Installer installer, BooleanSupplier enabled) {
-        return ensureAvailable(gameDirectory, installer, enabled, System::currentTimeMillis);
-    }
-
-    /**
-     * @param enabled 設定で許可されているか（呼ぶたびに読む。外部メディアの許可と yt-dlp の同意ゲートの両方を含める）
-     * @param nowMs   失敗の後の再試行の抑止（60 秒）を測る時計（M6f-7G-4: 以前はエンジンの内部の時計を読んだ）
-     */
-    static File ensureAvailable(File gameDirectory, Installer installer, BooleanSupplier enabled, LongSupplier nowMs) {
-        if (gameDirectory == null || installer == null || enabled == null) return null;
+    static @Nullable File ensureAvailable(File directory, HttpFetcher client, BooleanSupplier enabled, LongSupplier nowMs) {
+        if (directory == null || client == null || enabled == null) return null;
         if (!enabled.getAsBoolean()) return null;
 
-        Asset asset = assetForCurrentPlatform();
-        Path target = binaryPath(gameDirectory);
+        Path target = binaryPath(directory);
         if (isUsable(target)) {
             makeExecutable(target);
             return target.toFile();
         }
 
-        synchronized (LOCK) {
+        IN_USE.writeLock().lock();
+        try {
             if (!enabled.getAsBoolean()) return null;
             if (isUsable(target)) {
                 makeExecutable(target);
                 return target.toFile();
             }
-
-            long now = nowMs.getAsLong();
-            if (lastFailure != null && target.equals(lastFailure.target) && now - lastFailure.at < RETRY_COOLDOWN_MS) {
-                return null;
-            }
-
-            try {
-                Path parent = target.getParent();
-                if (parent == null) throw new IOException("yt-dlp target has no parent directory");
-                Files.createDirectories(parent);
-                installer.install(target, asset);
-                if (!isUsable(target)) throw new IOException("yt-dlp installer produced no file");
-                makeExecutable(target);
-                lastFailure = null;
-                LOGGER.info("yt-dlp is ready at {}", target);
-                return target.toFile();
-            } catch (Exception e) {
-                lastFailure = new Failure(target, now);
-                LOGGER.warn("Could not prepare yt-dlp at {}: {}", target, e.getMessage());
-                return null;
-            }
+            if (failedJustNow(target, nowMs.getAsLong())) return null;
+            Asset asset = assetForCurrentPlatform();
+            String latest = latestHash(client, asset.assetName(), CHECKSUMS_URL, DOWNLOAD_HOSTS);
+            place(client, target, latest, RELEASE_BASE + asset.assetName(), DOWNLOAD_HOSTS, nowMs);
+            LOGGER.info("yt-dlp is ready at {}", target);
+            return target.toFile();
+        } catch (IOException | RuntimeException e) {
+            failed(nowMs, target, "Could not prepare yt-dlp at {}: {}", e);
+            return null;
+        } finally {
+            IN_USE.writeLock().unlock();
         }
     }
 
-    private static void installOfficial(HttpFetcher client, Path target, Asset asset) throws IOException {
-        install(client, target, asset.assetName(), RELEASE_BASE + asset.assetName(),
-                CHECKSUMS_URL, DOWNLOAD_HOSTS);
+    /** ゲームの起動と、設定で許したとき: 無ければ置き、あれば新しい公式リリースに取り直す（EF5-4）。取得を待つので、裏のスレッドで呼ぶ。 */
+    static void prepare(File directory, HttpFetcher client, BooleanSupplier enabled, LongSupplier nowMs) {
+        if (ensureAvailable(directory, client, enabled, nowMs) != null) refresh(directory, client, enabled, nowMs, nowMs.getAsLong(), CHECK_AT_START_MS);
+    }
+
+    /** 動画を解けなかった後に、新しい公式リリースがあれば取り直す（EF5-4）。{@code since} は解き始めた時刻。 */
+    static Refresh refreshAfterFailure(File directory, HttpFetcher client, BooleanSupplier enabled, LongSupplier nowMs, long since) {
+        return refresh(directory, client, enabled, nowMs, since, CHECK_ON_FAILURE_MS);
     }
 
     /**
-     * 公式リリースの資産とチェックサムを取得し、検証してから {@code target} へ置く。
+     * 置いてある yt-dlp より新しい公式リリースがあれば取り直す。前に確かめてから {@code interval} たつまでは、確かめない。取り直しに失敗したら、
+     * 前のファイルを残す。
+     *
+     * @param since この後に置かれたファイルなら、取らずに {@link Refresh#REPLACED}（並んだ動画が、1 度の取り直しを分け合う）
+     */
+    private static Refresh refresh(File directory, HttpFetcher client, BooleanSupplier enabled, LongSupplier nowMs, long since, long interval) {
+        Path target = binaryPath(directory);
+        IN_USE.writeLock().lock();
+        try {
+            Placed placed = Placed.of(target);
+            if (placed == null) return Refresh.NOT_OURS;
+            if (placed.at > since) return Refresh.REPLACED;
+            long now = nowMs.getAsLong();
+            // 時計が戻されていても、確かめられなくならないように、差の大きさで見る
+            if (!enabled.getAsBoolean() || Math.abs(now - placed.checked) < interval || failedJustNow(target, now)) return Refresh.KEPT;
+            Asset asset = assetForCurrentPlatform();
+            String latest = latestHash(client, asset.assetName(), CHECKSUMS_URL, DOWNLOAD_HOSTS);
+            if (latest.equals(placed.sha256)) {
+                new Placed(latest, placed.at, now).write(target);
+                LOGGER.info("yt-dlp at {} is already the newest release", target);
+                return Refresh.KEPT;
+            }
+            place(client, target, latest, RELEASE_BASE + asset.assetName(), DOWNLOAD_HOSTS, nowMs);
+            LOGGER.info("yt-dlp at {} was replaced with the newest release", target);
+            return Refresh.REPLACED;
+        } catch (IOException | RuntimeException e) {
+            failed(nowMs, target, "Could not look for a newer yt-dlp; the one at {} stays: {}", e);
+            return Refresh.KEPT;
+        } finally {
+            IN_USE.writeLock().unlock();
+        }
+    }
+
+    private static boolean failedJustNow(Path target, long now) {
+        return lastFailure != null && target.equals(lastFailure.target) && now - lastFailure.at < RETRY_COOLDOWN_MS;
+    }
+
+    private static void failed(LongSupplier nowMs, Path target, String message, Exception e) {
+        lastFailure = new Failure(target, nowMs.getAsLong());
+        LOGGER.warn(message, target, e.toString());
+    }
+
+    /** 公式のチェックサムの一覧から、一番新しいリリースの資産 {@code assetName} の SHA-256 を読む。 */
+    static String latestHash(HttpFetcher client, String assetName, String checksumsUrl, Set<String> trustedHosts) throws IOException {
+        byte[] sums = client.fetchBytesFromTrustedHosts(checksumsUrl, MAX_CHECKSUM_BYTES, trustedHosts);
+        String hash = parseChecksum(new String(sums, StandardCharsets.UTF_8), assetName);
+        if (hash == null) throw new IOException("SHA2-256SUMS has no entry for " + assetName);
+        return hash;
+    }
+
+    /**
+     * 資産を取り、SHA-256 が {@code expected} と合うものだけを {@code target} へ置き、控えを書く。
      * テストから差し替えられるよう、URL と信頼ホストを引数にしている。
      */
-    static void install(HttpFetcher client, Path target, String assetName, String assetUrl, String checksumsUrl,
-                        Set<String> trustedHosts) throws IOException {
-        Path absoluteTarget = target.toAbsolutePath().normalize();
-        Path parent = absoluteTarget.getParent();
-        if (parent == null) throw new IOException("yt-dlp target has no parent directory");
+    static void place(HttpFetcher client, Path target, String expected, String assetUrl, Set<String> trustedHosts, LongSupplier nowMs) throws IOException {
+        Path parent = target.getParent();
         Files.createDirectories(parent);
-
-        byte[] checksumBytes = client.fetchBytesFromTrustedHosts(
-                checksumsUrl, MAX_CHECKSUM_BYTES, trustedHosts);
-        String expected = parseChecksum(new String(checksumBytes, StandardCharsets.UTF_8), assetName);
-        if (expected == null) {
-            throw new IOException("SHA2-256SUMS has no entry for " + assetName);
-        }
-
         Path temp = Files.createTempFile(parent, "yt-dlp-", ".part");
         try {
             client.downloadFromTrustedHosts(assetUrl, MAX_BINARY_BYTES, trustedHosts, temp);
-            String actual = sha256(temp);
-            if (!MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII),
-                    actual.getBytes(StandardCharsets.US_ASCII))) {
-                throw new IOException("yt-dlp checksum mismatch");
-            }
-            move(temp, absoluteTarget);
-            makeExecutable(absoluteTarget);
+            if (!expected.equals(sha256(temp))) throw new IOException("yt-dlp checksum mismatch");
+            move(temp, target);
+            makeExecutable(target);
+            long now = nowMs.getAsLong();
+            new Placed(expected, now, now).write(target);
         } finally {
             Files.deleteIfExists(temp);
         }

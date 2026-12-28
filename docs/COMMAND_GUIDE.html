@@ -274,7 +274,8 @@
 <ul>
 <li><strong>画像・動画を止めています</strong>: <code>/ef settings</code> を開くと、頁が使おうとしたサイトが一番上に並びます。<strong>Allow</strong> を押して保存すると、そのサイトだけを許します。開いたままの頁にも、読み直さずに映ります。</li>
 <li><strong>YouTube の動画を止めています</strong>: 同じ所の <strong>YouTube videos</strong> の Allow で許します。公式の yt-dlp を GitHub から取って動かすことへの同意になります。</li>
-<li><strong>YouTube の動画を開けませんでした</strong>: 許してあるのに、yt-dlp が動画を読めませんでした。理由は <code>logs/latest.log</code> にあります。</li>
+<li><strong>YouTube の動画を開けませんでした</strong>: 許してあるのに、yt-dlp が動画を読めませんでした。理由は <code>logs/latest.log</code> にあります。EnderFrameLib が置いた yt-dlp は、ゲームの起動のとき（1 日に 1 度まで）と、動画を読めなかったとき（1 時間に 1 度まで）に、新しい公式の版が出ていれば自動で取り直します。</li>
+<li><strong>置いてある yt-dlp が古いです</strong>: 自分で <code>&lt;ゲームのフォルダ&gt;/enderframelib/</code> に置いた yt-dlp は、勝手に置き換えません。消すと、次に YouTube の動画を開いたときに新しいものを入れ直し、その後は自動で新しくします。</li>
 <li><strong>画面を表示できません</strong>: サーバーが指したテンプレートが、自分の MOD とリソースパックにありません。版がサーバーと違うことが多いです。</li>
 </ul>
 <p>知らせは 1 つの画面につき 1 度、1 つのワールドで 3 度までで、同じサイトはゲームを終えるまで 1 度だけです。設定の画面の一覧には、知らせなかったサイトも並びます。画像が無い（404）などの、設定では直らない失敗は知らせず、<code>logs/latest.log</code> にだけ書きます。</p>

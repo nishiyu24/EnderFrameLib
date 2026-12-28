@@ -141,10 +141,19 @@ public class MediaRedirectTest {
     @DisplayName("yt-dlp の自動配置は両方の同意設定が揃ったときだけ始まり、取得元は固定ホストに限る")
     void ytDlpProvisioningIsGatedAndPinned() throws IOException {
         String init = Files.readString(CLIENT_INIT_SOURCE);
-        assertTrue(init.contains("MediaSettings.allowExternalMedia && MediaSettings.allowYtDlp"),
-                "外部メディアと yt-dlp の両方が有効なときだけ自動配置すること");
-        assertTrue(init.contains("OsVideoDecoder.prepareYtDlp()"),
-                "設定反映時に自動配置を開始すること");
+        assertTrue(init.contains("engineReady.thenRun(OsVideoDecoder::prepareYtDlp)"), "ゲームの起動で、エンジンの準備の後に始めること");
+        assertTrue(init.contains("OsVideoDecoder.prepareYtDlp()"), "設定で許したときに始めること");
+        boolean external = MediaSettings.allowExternalMedia, ytDlp = MediaSettings.allowYtDlp;
+        try {
+            for (int i = 0; i < 4; i++) {
+                MediaSettings.allowExternalMedia = (i & 1) != 0;
+                MediaSettings.allowYtDlp = (i & 2) != 0;
+                assertEquals(i == 3, MediaSettings.ytDlpEnabled(), "外部メディアと yt-dlp の両方が有効なときだけ");
+            }
+        } finally {
+            MediaSettings.allowExternalMedia = external;
+            MediaSettings.allowYtDlp = ytDlp;
+        }
 
         String provisioner = Files.readString(YT_DLP_SOURCE);
         assertTrue(provisioner.contains("client.fetchBytesFromTrustedHosts"),

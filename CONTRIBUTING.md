@@ -95,7 +95,9 @@ powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1   # 時間を測
   （`/ef settings` は画面を開くだけ）。頁やサーバーが決めた文字を知らせに出すときは、使える文字と長さを絞り、回数を抑える（`PageNotices`）。
 - 外部プロセスの起動（`yt-dlp` の実行）と、公式 GitHub リリースからの自動配置
   （`SHA2-256SUMS` による SHA-256 検証）は MOD の `client.media` の `YtDlpProvisioner` / `YtDlpResolver` の 1 箇所だけ。
-  自己更新（`-U`）はしない。増やす場合は `NOTICE` の第三者表記も更新する。
+  自己更新（`-U`）はしない。許してあれば、ゲームの起動（エンジンの準備の後。1 日に 1 度まで）と、動画を解けなかったとき（1 時間に 1 度まで）に公式の
+  一覧を見て、EnderFrameLib が置いたファイル（隣の `.placed` の控えと中身が合うもの）を新しいリリースに取り直す。利用者が置いたファイルは触らず、
+  解けないときに古ければ知らせる（`YtDlpProvisioner#refresh`）。増やす場合は `NOTICE` の第三者表記も更新する。
 
 ## ライセンス
 

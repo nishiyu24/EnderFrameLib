@@ -60,8 +60,8 @@ public final class MediaSettings {
         return allowExternalMedia && allowYtDlp && (ctx == null || ctx.isYouTubeSupportEnabled());
     }
 
-    /** yt-dlp を置くディレクトリ（ゲームのディレクトリの {@code enderframelib}）。 */
-    static File dataDirectory() {
-        return new File(Minecraft.getInstance().gameDirectory, "enderframelib");
-    }
+    /** yt-dlp と動画の写しを置くディレクトリ（ゲームのディレクトリの {@code enderframelib}）。 */
+    static File dataDirectory() { return dataDirectory(Minecraft.getInstance().gameDirectory); }
+
+    static File dataDirectory(File gameDirectory) { return new File(gameDirectory, "enderframelib"); }
 }

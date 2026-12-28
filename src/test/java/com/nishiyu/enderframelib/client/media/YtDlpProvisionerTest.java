@@ -22,7 +22,6 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -91,8 +90,7 @@ public class YtDlpProvisionerTest {
     void installsVerifiedBinary() throws IOException {
         Path target = tempDir.resolve("enderframelib").resolve("yt-dlp.exe");
 
-        YtDlpProvisioner.install(client, target, "yt-dlp.exe", baseUrl + "/yt-dlp.exe",
-                baseUrl + "/SHA2-256SUMS", Set.of("127.0.0.1"));
+        install(target, "/SHA2-256SUMS");
 
         assertTrue(Files.isRegularFile(target));
         assertArrayEquals(BINARY, Files.readAllBytes(target));
@@ -103,9 +101,7 @@ public class YtDlpProvisionerTest {
     void rejectsChecksumMismatch() throws IOException {
         Path target = tempDir.resolve("enderframelib").resolve("yt-dlp.exe");
 
-        assertThrows(IOException.class, () -> YtDlpProvisioner.install(client, 
-                target, "yt-dlp.exe", baseUrl + "/yt-dlp.exe",
-                baseUrl + "/mismatched-sums", Set.of("127.0.0.1")));
+        assertThrows(IOException.class, () -> install(target, "/mismatched-sums"));
 
         assertFalse(Files.exists(target));
         try (Stream<Path> entries = Files.list(target.getParent())) {
@@ -119,9 +115,7 @@ public class YtDlpProvisionerTest {
     void rejectsMissingChecksumEntry() {
         Path target = tempDir.resolve("enderframelib").resolve("yt-dlp.exe");
 
-        assertThrows(IOException.class, () -> YtDlpProvisioner.install(client, 
-                target, "yt-dlp.exe", baseUrl + "/yt-dlp.exe",
-                baseUrl + "/missing-sums", Set.of("127.0.0.1")));
+        assertThrows(IOException.class, () -> install(target, "/missing-sums"));
 
         assertFalse(Files.exists(target));
     }
@@ -129,26 +123,174 @@ public class YtDlpProvisionerTest {
     @Test
     @DisplayName("同意ゲートが片方でも無効なら配置せず、有効なら自動配置する")
     void ensureAvailableHonorsConsentGate() throws IOException {
-        AtomicBoolean installerCalled = new AtomicBoolean(false);
+        FakeReleases releases = new FakeReleases("first");
         allowExternal = false;
         allowYtDlp = true;
 
-        assertNull(YtDlpProvisioner.ensureAvailable(tempDir.toFile(), (target, asset) -> {
-            installerCalled.set(true);
-            Files.write(target, BINARY);
-        }, () -> allowExternal && allowYtDlp));
-        assertFalse(installerCalled.get(), "外部メディアが無効ならダウンロードしないこと");
+        assertNull(YtDlpProvisioner.ensureAvailable(tempDir.toFile(), releases, () -> allowExternal && allowYtDlp));
+        assertEquals(0, releases.sums + releases.downloads, "外部メディアが無効ならダウンロードしないこと");
 
         allowExternal = true;
-        File installed = YtDlpProvisioner.ensureAvailable(tempDir.toFile(), (target, asset) -> {
-            installerCalled.set(true);
-            Files.write(target, BINARY);
-        }, () -> allowExternal && allowYtDlp);
+        File installed = YtDlpProvisioner.ensureAvailable(tempDir.toFile(), releases, () -> allowExternal && allowYtDlp);
 
-        assertTrue(installerCalled.get());
         assertNotNull(installed);
+        assertEquals(1, releases.downloads);
         assertEquals(YtDlpProvisioner.assetForCurrentPlatform().fileName(), installed.getName());
-        assertArrayEquals(BINARY, Files.readAllBytes(installed.toPath()));
+        assertArrayEquals(releases.binary, Files.readAllBytes(installed.toPath()));
+    }
+
+    @Test
+    @DisplayName("文書に書いた <ゲームのフォルダ>/enderframelib/ に手で置いたファイルを使う（EF5-4）")
+    void aFileInTheDocumentedFolderIsUsed() throws IOException {
+        Path documented = tempDir.resolve("enderframelib").resolve(YtDlpProvisioner.assetForCurrentPlatform().fileName());
+        Files.createDirectories(documented.getParent());
+        Files.write(documented, BINARY);
+        FakeReleases releases = new FakeReleases("official");
+        assertEquals(documented.toFile(), YtDlpProvisioner.ensureAvailable(MediaSettings.dataDirectory(tempDir.toFile()), releases, () -> true));
+        assertEquals(0, releases.sums + releases.downloads);
+    }
+
+    private static final long DAY = 24 * 3_600_000L, HOUR = 3_600_000L;
+    private long now = 1_700_000_000_000L;
+
+    private YtDlpProvisioner.Refresh refresh(FakeReleases releases) { return YtDlpProvisioner.refreshAfterFailure(tempDir.toFile(), releases, () -> true, () -> now, now); }
+
+    private String placedText() throws IOException { return Files.readString(YtDlpProvisioner.binaryPath(tempDir.toFile())); }
+
+    /** EnderFrameLib が今置く。 */
+    private FakeReleases placed(String text) {
+        FakeReleases releases = new FakeReleases(text);
+        assertNotNull(YtDlpProvisioner.ensureAvailable(tempDir.toFile(), releases, () -> true, () -> now));
+        releases.sums = releases.downloads = 0;
+        return releases;
+    }
+
+    @Test
+    @DisplayName("ゲームの起動では、無ければ置き、1 日に 1 度まで確かめて、動画を開く前に新しいリリースに取り直す（EF5-4）")
+    void theFileIsBroughtUpToDateWhenTheGameStarts() throws IOException {
+        FakeReleases releases = new FakeReleases("old");
+        startGame(releases, false);
+        assertEquals(0, releases.sums, "許していない");
+        startGame(releases, true);
+        assertEquals("old", placedText());
+        assertEquals(1, releases.sums, "置いたばかりのものを、確かめ直さない");
+        releases.release("new");
+        now += DAY - 1;
+        startGame(releases, true);
+        assertEquals(1, releases.sums, "今日はもう確かめた");
+        now += 1;
+        startGame(releases, false);
+        assertEquals(1, releases.sums, "許しを切った");
+        startGame(releases, true);
+        assertEquals("new", placedText());
+        now += DAY;
+        releases.offline = true;
+        startGame(releases, true);
+        assertEquals("new", placedText(), "網が無ければ、前のファイルのまま");
+
+        Files.writeString(YtDlpProvisioner.binaryPath(tempDir.toFile()), "mine");
+        releases.offline = false;
+        releases.sums = 0;
+        now += DAY;
+        startGame(releases, true);
+        assertEquals("mine", placedText());
+        assertEquals(0, releases.sums, "利用者のファイル");
+    }
+
+    private void startGame(FakeReleases releases, boolean allowed) { YtDlpProvisioner.prepare(tempDir.toFile(), releases, () -> allowed, () -> now); }
+
+    @Test
+    @DisplayName("起動の後に解けなくなったら、1 時間に 1 度まで確かめて取り直す。同じなら本体は取らない（EF5-4）")
+    void anOldFileIsReplacedAfterAFailure() throws IOException {
+        FakeReleases releases = placed("old");
+        releases.release("new");
+        now += HOUR - 1;
+        assertEquals(YtDlpProvisioner.Refresh.KEPT, refresh(releases));
+        assertEquals(0, releases.sums, "1 時間たつまでは尋ねない");
+        now += 1;
+        assertEquals(YtDlpProvisioner.Refresh.REPLACED, refresh(releases));
+        assertEquals("new", placedText());
+
+        releases.sums = releases.downloads = 0;
+        now += HOUR;
+        assertEquals(YtDlpProvisioner.Refresh.KEPT, refresh(releases), "もう一番新しい");
+        now += HOUR - 1;
+        assertEquals(YtDlpProvisioner.Refresh.KEPT, refresh(releases));
+        assertEquals(1, releases.sums, "確かめた時刻から 1 時間");
+        assertEquals(0, releases.downloads, "同じ中身は取らない");
+        releases.release("newer");
+        now += 1;
+        assertEquals(YtDlpProvisioner.Refresh.REPLACED, refresh(releases), "確かめた後も、EnderFrameLib のファイルのまま");
+    }
+
+    @Test
+    @DisplayName("利用者が置いたファイルと、EnderFrameLib のものを置き換えたファイルは、取り直さない（EF5-4）")
+    void aFileFromThePlayerIsNeverReplaced() throws IOException {
+        Path file = YtDlpProvisioner.binaryPath(tempDir.toFile());
+        FakeReleases releases = new FakeReleases("new");
+        Files.writeString(file, "mine");
+        assertEquals(YtDlpProvisioner.Refresh.NOT_OURS, refresh(releases));
+
+        Files.delete(file);
+        releases = placed("old");
+        releases.release("new");
+        Files.writeString(file, "mine");
+        now += 9 * DAY;
+        assertEquals(YtDlpProvisioner.Refresh.NOT_OURS, refresh(releases));
+        assertEquals("mine", placedText());
+        assertEquals(0, releases.sums, "尋ねもしない");
+    }
+
+    @Test
+    @DisplayName("取り直しに失敗したら前のファイルを残し、1 分は取りに行かない。直れば取り直す（EF5-4）")
+    void aFailedReplacementKeepsTheOldFile() throws IOException {
+        FakeReleases releases = placed("old");
+        releases.release("new");
+        now += DAY;
+        releases.offline = true;
+        assertEquals(YtDlpProvisioner.Refresh.KEPT, refresh(releases));
+        now += 59_000;
+        assertEquals(YtDlpProvisioner.Refresh.KEPT, refresh(releases));
+        assertEquals(1, releases.sums);
+        now += 1_000;
+        releases.offline = false;
+        releases.broken = true;
+        assertEquals(YtDlpProvisioner.Refresh.KEPT, refresh(releases), "中身が一覧と違う");
+        assertEquals("old", placedText());
+        now += 60_000;
+        releases.broken = false;
+        assertEquals(YtDlpProvisioner.Refresh.REPLACED, refresh(releases));
+        assertEquals("new", placedText());
+    }
+
+    @Test
+    @DisplayName("並べた動画が一斉に失敗しても、取り直すのは 1 度（EF5-4）")
+    void videosThatFailTogetherShareOneReplacement() {
+        FakeReleases releases = placed("old");
+        releases.release("new");
+        now += DAY;
+        long since = now;
+        now += 5_000; // 解けないと分かるまで
+        for (int i = 0; i < 4; i++) assertEquals(YtDlpProvisioner.Refresh.REPLACED, YtDlpProvisioner.refreshAfterFailure(tempDir.toFile(), releases, () -> true, () -> now, since));
+        assertEquals(1, releases.downloads);
+        assertEquals(YtDlpProvisioner.Refresh.KEPT, refresh(releases), "新しいファイルで解けなかった動画は、もう待たない");
+    }
+
+    @Test
+    @DisplayName("許しを切った後は、取り直さない。時計が戻っても、確かめられなくならない（EF5-4）")
+    void theConsentAndTheClockAreChecked() {
+        FakeReleases releases = placed("old");
+        releases.release("new");
+        now += DAY;
+        assertEquals(YtDlpProvisioner.Refresh.KEPT, YtDlpProvisioner.refreshAfterFailure(tempDir.toFile(), releases, () -> false, () -> now, now));
+        assertEquals(0, releases.sums);
+        now -= 100 * DAY;
+        assertEquals(YtDlpProvisioner.Refresh.REPLACED, YtDlpProvisioner.refreshAfterFailure(tempDir.toFile(), releases, () -> true, () -> now, Long.MAX_VALUE));
+    }
+
+    private void install(Path target, String sums) throws IOException {
+        Set<String> local = Set.of("127.0.0.1");
+        YtDlpProvisioner.place(client, target, YtDlpProvisioner.latestHash(client, "yt-dlp.exe", baseUrl + sums, local), baseUrl + "/yt-dlp.exe", local, System::currentTimeMillis);
     }
 
     @Test

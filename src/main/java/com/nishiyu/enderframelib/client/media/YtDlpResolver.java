@@ -12,6 +12,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.time.DateTimeException;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +31,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * YouTube の URL を yt-dlp で再生用の直リンク（映像と音の 2 本か、1 本）にする（結果は成功 1 時間・失敗 1 分キャッシュ）。
@@ -50,6 +56,11 @@ public final class YtDlpResolver {
      */
     private static final String FORMAT = "bv*[vcodec^=avc1][height<=720][protocol=https]+ba[acodec^=mp4a][protocol=https]/b[protocol=https]";
 
+    /** 版の名前（出した日。{@code 2026.01.31}。同じ日の 2 つ目からは後ろに番号が付く）。 */
+    private static final Pattern VERSION = Pattern.compile("(\\d{4})\\.(\\d{1,2})\\.(\\d{1,2})(\\.\\d+)*");
+    /** 利用者が置いた yt-dlp を古いとみなす日数。公式のリリースは、およそ月に 1 度出る。 */
+    private static final int OLD_DAYS = 30;
+
     /** 続きまで読める URL が出るまで尋ねる回数と、確かめる位置（先頭の約 1 MiB より後）。 */
     private static final int ATTEMPTS = 4;
     private static final long PROBE_AT = 2L << 20;
@@ -62,7 +73,8 @@ public final class YtDlpResolver {
      */
     public record Streams(String video, @Nullable String audio) {}
 
-    private record Cached(@Nullable Streams streams, long timestamp) {}
+    /** @param why 出なかった理由（{@code streams} があれば null） */
+    private record Cached(@Nullable Streams streams, @Nullable RefusalReason why, long timestamp) {}
 
     private static final Map<String, Cached> CACHE = new ConcurrentHashMap<>();
 
@@ -113,6 +125,12 @@ public final class YtDlpResolver {
      */
     static @Nullable Streams resolve(String youtubeUrl, Function<String, Boolean> isUrlSafe, File ytDlpDir,
                                      HttpFetcher client, BooleanSupplier enabled, LongSupplier nowMs) {
+        return resolve(youtubeUrl, isUrlSafe, ytDlpDir, client, enabled, nowMs, Executable::new);
+    }
+
+    /** 上の、yt-dlp の走らせ方も {@code programs} に替えられる版（試験は、外部のプロセスを起こさない）。 */
+    static @Nullable Streams resolve(String youtubeUrl, Function<String, Boolean> isUrlSafe, File ytDlpDir,
+                                     HttpFetcher client, BooleanSupplier enabled, LongSupplier nowMs, Function<File, Program> programs) {
         if (!enabled.getAsBoolean()) return null;
         long now = nowMs.getAsLong();
         expire(now); // 古い答えを忘れる（以前は動画の一覧が毎ティック呼んだ。M6f-7G-3）
@@ -125,18 +143,34 @@ public final class YtDlpResolver {
             if (cache.streams == null && (now - cache.timestamp < FAILURE_TTL_MS)) return null;
         }
 
+        RefusalReason why = RefusalReason.YOUTUBE_FAILED;
         try {
             File ytDlpFile = YtDlpProvisioner.ensureAvailable(ytDlpDir, client, enabled, nowMs);
             if (ytDlpFile == null) {
                 LOGGER.warn("yt-dlp is enabled but could not be prepared at {}; YouTube playback is skipped",
                         YtDlpProvisioner.binaryPath(ytDlpDir));
-                fail(youtubeUrl, nowMs);
+                fail(youtubeUrl, why, nowMs);
                 return null;
             }
 
-            Streams streams = firstReadable(() -> run(ytDlpFile, youtubeUrl), client);
+            Program program = programs.apply(ytDlpFile);
+            long since = nowMs.getAsLong();
+            Streams streams = firstReadable(() -> program.ask(youtubeUrl), client);
+            if (streams == null) {
+                switch (YtDlpProvisioner.refreshAfterFailure(ytDlpDir, client, enabled, nowMs, since)) {
+                    case REPLACED -> streams = firstReadable(() -> program.ask(youtubeUrl), client);
+                    case NOT_OURS -> {
+                        String version = program.version();
+                        if (isOld(version, nowMs.getAsLong())) {
+                            why = RefusalReason.YOUTUBE_OLD;
+                            LOGGER.warn("yt-dlp {} at {} is old, and EnderFrameLib does not replace a file it did not place. Delete the file to get the newest one", version, ytDlpFile);
+                        }
+                    }
+                    case KEPT -> {}
+                }
+            }
             if (streams != null) {
-                CACHE.put(youtubeUrl, new Cached(streams, nowMs.getAsLong()));
+                CACHE.put(youtubeUrl, new Cached(streams, null, nowMs.getAsLong()));
                 return streams;
             }
         } catch (InterruptedException e) {
@@ -145,8 +179,29 @@ public final class YtDlpResolver {
         } catch (Exception e) {
             LOGGER.warn("Exception running yt-dlp: {}", e.getMessage());
         }
-        fail(youtubeUrl, nowMs);
+        fail(youtubeUrl, why, nowMs);
         return null;
+    }
+
+    /** 置いてある yt-dlp。 */
+    interface Program {
+        /** 動画の URL を 1 度尋ねる（URL が出なければ null）。 */
+        @Nullable Streams ask(String youtubeUrl) throws IOException, InterruptedException;
+
+        /** 版の名前（答えなければ null）。 */
+        @Nullable String version() throws IOException, InterruptedException;
+    }
+
+    /** 版の名前が、{@link #OLD_DAYS} 日より前の日付か（日付でなければ false）。 */
+    static boolean isOld(@Nullable String version, long nowMs) {
+        Matcher m = version == null ? null : VERSION.matcher(version);
+        if (m == null || !m.matches()) return false;
+        try {
+            LocalDate released = LocalDate.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)));
+            return released.isBefore(LocalDate.ofInstant(Instant.ofEpochMilli(nowMs), ZoneOffset.UTC).minusDays(OLD_DAYS));
+        } catch (DateTimeException e) {
+            return false;
+        }
     }
 
     /** yt-dlp に URL を 1 度尋ねる。 */
@@ -182,45 +237,66 @@ public final class YtDlpResolver {
         }
     }
 
-    /** yt-dlp を 1 度走らせて URL を読む。時間切れ・URL が出ないときは理由をログに書いて null。 */
-    private static @Nullable Streams run(File ytDlpFile, String youtubeUrl) throws IOException, InterruptedException {
-        ProcessBuilder builder = new ProcessBuilder(
-                ytDlpFile.getAbsolutePath(), "-f", FORMAT,
-                "--no-warnings", "--no-playlist", "--no-progress", "-g", youtubeUrl
-        );
-        // stderr を別に読まないと、エラー出力でパイプが詰まったときにタイムアウトできない。
-        builder.redirectErrorStream(true);
-        Process process = builder.start();
-        try {
+    /** 実行ファイル {@code file} を外部のプロセスで走らせる。 */
+    private record Executable(File file) implements Program {
+        /** 時間切れ・URL が出ないときは、理由をログに書いて null。 */
+        @Override
+        public @Nullable Streams ask(String youtubeUrl) throws IOException, InterruptedException {
             String[] lastOther = new String[1]; // URL でない最後の行（失敗したときの yt-dlp の理由。Future の完了で読める）
-            Future<Streams> output = CompletableFuture.supplyAsync(
-                    () -> readStreams(process.getInputStream(), lastOther), OUTPUT_EXECUTOR);
-            if (!process.waitFor(15, TimeUnit.SECONDS)) {
-                output.cancel(true);
-                LOGGER.warn("yt-dlp process timed out while resolving YouTube URL: {}", youtubeUrl);
-                return null;
-            }
-            Streams streams = null;
-            try {
-                streams = output.get(2, TimeUnit.SECONDS);
-            } catch (TimeoutException | ExecutionException e) {
-                output.cancel(true);
-            }
+            Streams streams = run(out -> readStreams(out, lastOther), "-f", FORMAT, "--no-warnings", "--no-playlist", "--no-progress", "-g", youtubeUrl);
             if (streams == null) LOGGER.warn("yt-dlp gave no stream URL for {}: {}", youtubeUrl, lastOther[0]);
             return streams;
-        } finally {
-            if (process.isAlive()) process.destroyForcibly();
+        }
+
+        @Override
+        public @Nullable String version() throws IOException, InterruptedException {
+            return run(out -> {
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(out, StandardCharsets.UTF_8))) {
+                    return reader.readLine();
+                } catch (IOException e) {
+                    return null;
+                }
+            }, "--version");
+        }
+
+        /** 1 度走らせて、出力を {@code reader} で読む（15 秒で打ち切る）。走っている間は、実行ファイルを入れ替えさせない。 */
+        private <T> @Nullable T run(Function<InputStream, T> reader, String... args) throws IOException, InterruptedException {
+            List<String> command = new ArrayList<>(List.of(args));
+            command.addFirst(file.getAbsolutePath());
+            YtDlpProvisioner.IN_USE.readLock().lock();
+            try {
+                // stderr を別に読まないと、エラー出力でパイプが詰まったときにタイムアウトできない。
+                Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
+                try {
+                    Future<T> output = CompletableFuture.supplyAsync(() -> reader.apply(process.getInputStream()), OUTPUT_EXECUTOR);
+                    if (!process.waitFor(15, TimeUnit.SECONDS)) {
+                        output.cancel(true);
+                        LOGGER.warn("yt-dlp process timed out: {}", args[args.length - 1]);
+                        return null;
+                    }
+                    try {
+                        return output.get(2, TimeUnit.SECONDS);
+                    } catch (TimeoutException | ExecutionException e) {
+                        output.cancel(true);
+                        return null;
+                    }
+                } finally {
+                    if (process.isAlive()) process.destroyForcibly();
+                }
+            } finally {
+                YtDlpProvisioner.IN_USE.readLock().unlock();
+            }
         }
     }
 
-    /** 前に尋ねて、再生用の URL が出なかったか（EF5-3）。 */
-    static boolean failed(String url) {
+    /** 前に尋ねて、再生用の URL が出なかった理由（出たか、まだ尋ねていなければ null。EF5-3）。 */
+    static @Nullable RefusalReason failure(String url) {
         Cached cached = CACHE.get(url);
-        return cached != null && cached.streams == null;
+        return cached == null ? null : cached.why;
     }
 
-    private static void fail(String url, LongSupplier nowMs) {
-        CACHE.put(url, new Cached(null, nowMs.getAsLong()));
+    private static void fail(String url, RefusalReason why, LongSupplier nowMs) {
+        CACHE.put(url, new Cached(null, why, nowMs.getAsLong()));
     }
 
     /** ホストのある {@code http(s)} の絶対 URL か（{@code file:} などを分離器へ渡さない）。 */

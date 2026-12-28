@@ -126,6 +126,59 @@ class YtDlpResolverTest {
         assertEquals(2, http.trusted.get(), "60 秒を過ぎたら取り直す（用意の再試行の抑止も同じ時計で過ぎる）");
     }
 
+    /** 置いてあるファイルの中身が {@code works} のときだけ URL を出す yt-dlp。 */
+    private record FakeProgram(java.io.File file, String works, String version, java.util.List<String> asked) implements YtDlpResolver.Program {
+        @Override
+        public YtDlpResolver.Streams ask(String url) throws java.io.IOException {
+            String text = java.nio.file.Files.readString(file.toPath());
+            asked.add(text);
+            return text.equals(works) ? new YtDlpResolver.Streams("https://cdn.test/v", null) : null;
+        }
+
+        @Override public String version() { return version; }
+    }
+
+    @Test @DisplayName("古い yt-dlp で解けなければ取り直し、その場でもう 1 度解く。新しくても解けなければ諦める（EF5-4）")
+    void anOldProgramIsReplacedAndAskedAgain(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
+        java.util.concurrent.atomic.AtomicLong now = new java.util.concurrent.atomic.AtomicLong(1_700_000_000_000L);
+        FakeReleases releases = new FakeReleases("old");
+        java.util.List<String> asked = new java.util.ArrayList<>();
+        java.util.function.Function<String, YtDlpResolver.Streams> resolve = id -> YtDlpResolver.resolve("https://youtu.be/" + id + System.identityHashCode(dir), u -> true, dir.toFile(),
+                releases, () -> true, now::get, file -> new FakeProgram(file, "new", "2020.01.01", asked));
+        assertNull(resolve.apply("first"));
+        assertEquals(java.util.List.of("old"), asked, "置いたばかりのものは、取り直さない");
+        assertEquals(RefusalReason.YOUTUBE_FAILED, YtDlpResolver.failure("https://youtu.be/first" + System.identityHashCode(dir)), "EnderFrameLib のファイルは、消してもらわない");
+        asked.clear();
+        now.addAndGet(YtDlpProvisioner.CHECK_ON_FAILURE_MS);
+        releases.release("new");
+        assertEquals("https://cdn.test/v", resolve.apply("second").video());
+        assertEquals(java.util.List.of("old", "new"), asked);
+        assertNull(YtDlpResolver.failure("https://youtu.be/second" + System.identityHashCode(dir)));
+        asked.clear();
+        now.addAndGet(YtDlpProvisioner.CHECK_ON_FAILURE_MS);
+        releases.release("newer");
+        assertEquals("https://cdn.test/v", resolve.apply("third").video());
+        assertEquals(java.util.List.of("new"), asked, "解けている間は、新しいリリースが出ても取りに行かない");
+        assertEquals(2, releases.downloads);
+    }
+
+    @Test @DisplayName("利用者が置いた yt-dlp は取り直さず、30 日より古いときだけ、古いことを伝える（EF5-4）")
+    void anOldProgramFromThePlayerIsReported(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        java.nio.file.Files.writeString(YtDlpProvisioner.binaryPath(dir.toFile()), "mine");
+        FakeReleases releases = new FakeReleases("new");
+        long now = java.time.Instant.parse("2026-03-31T00:00:00Z").toEpochMilli();
+        for (var c : java.util.Map.of("2026.02.28", RefusalReason.YOUTUBE_OLD, "2026.03.01", RefusalReason.YOUTUBE_FAILED).entrySet()) {
+            String url = "https://youtu.be/mine" + c.getKey() + System.identityHashCode(dir);
+            java.util.List<String> asked = new java.util.ArrayList<>();
+            assertNull(YtDlpResolver.resolve(url, u -> true, dir.toFile(), releases, () -> true, () -> now, file -> new FakeProgram(file, "new", c.getKey(), asked)));
+            assertEquals(c.getValue(), YtDlpResolver.failure(url), c.getKey());
+            assertEquals(java.util.List.of("mine"), asked);
+        }
+        assertEquals(0, releases.sums + releases.downloads);
+        assertTrue(YtDlpResolver.isOld("2026.02.28.232815", now), "毎晩の版の名前");
+        for (String odd : new String[] {null, "", "stable", "2026.13.45", "Traceback (most recent call last):", "2020.01.01; rm"}) assertFalse(YtDlpResolver.isOld(odd, now), odd);
+    }
+
     @Test @DisplayName("無効・YouTube 以外・安全でない URL では yt-dlp を起動しない")
     void resolverGuards() {
         assertNull(YtDlpResolver.resolve("https://e.test/x", u -> true, new java.io.File("."), null, () -> true));

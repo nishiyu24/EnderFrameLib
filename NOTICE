@@ -31,10 +31,12 @@ Components used but not bundled
    EnderFrameLib downloads the official yt-dlp release binary for the
    current platform from GitHub, verifies its SHA-256 digest against the
    release's SHA2-256SUMS file, places it in <game directory>/enderframelib/,
-   and runs it as an external process to resolve YouTube stream URLs. An
-   existing binary placed there by the user is used as-is. yt-dlp is not
-   distributed as part of this mod, and EnderFrameLib does not self-update
-   it (-U is not used).
+   and runs it as an external process to resolve YouTube stream URLs. When
+   the game starts (at most once a day) and when a video cannot be resolved
+   (at most once an hour), a binary that EnderFrameLib placed is replaced
+   with the newest official release, verified the same way. A binary placed
+   there by the user is used as-is and never replaced. yt-dlp is not
+   distributed as part of this mod, and its self-update (-U) is not used.
 
 3. Java Native Access (JNA), LWJGL, Gson, SLF4J
 

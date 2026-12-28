@@ -18,6 +18,8 @@
   "enderframelib.notice.youtube.text": "この画面は %s の動画を使います。許可するには /ef settings を開いてください",
   "enderframelib.notice.youtube_failed": "YouTube の動画を開けませんでした",
   "enderframelib.notice.youtube_failed.text": "yt-dlp が %s の動画を読めませんでした。理由はゲームのログにあります",
+  "enderframelib.notice.youtube_old": "置いてある yt-dlp が古いです",
+  "enderframelib.notice.youtube_old.text": "%s の動画を読めませんでした。enderframelib フォルダの yt-dlp を消すと、新しいものを入れ直します",
   "enderframelib.notice.template": "画面を表示できません",
   "enderframelib.notice.template.text": "テンプレート %s がありません。MOD かリソースパックの版が、サーバーと違うかもしれません",
   "key.categories.enderframelib": "EnderFrameLib",

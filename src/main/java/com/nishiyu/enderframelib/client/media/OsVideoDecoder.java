@@ -151,15 +151,16 @@ public final class OsVideoDecoder implements VideoDecoder {
     }
 
     /**
-     * 設定で YouTube の再生を許したときに、yt-dlp の配置を裏で始める（設定の反映のたび。走っている間は重ねない）。実際の取得は
-     * {@link YtDlpProvisioner} が直列にするので、動画を開く途中の配置と重なっても 2 度は取らない。
+     * YouTube の再生を許してあれば、yt-dlp を裏で用意する: 無ければ置き、古ければ新しくする（ゲームの起動と、設定で許したとき。走っている間は
+     * 重ねない）。取得は {@link YtDlpProvisioner} が直列にするので、動画を開く途中の配置と重なっても 2 度は取らない。失敗しても、動画を開くときに
+     * 試し直す。
      */
     public static void prepareYtDlp() {
         if (!MediaSettings.ytDlpEnabled() || !YT_DLP_PREFETCH.compareAndSet(false, true)) return;
         Thread t = new Thread(() -> {
             try {
                 if (MediaSettings.ytDlpEnabled()) {
-                    YtDlpProvisioner.ensureAvailable(MediaSettings.dataDirectory(), MediaHttp.shared(), MediaSettings::ytDlpEnabled);
+                    YtDlpProvisioner.prepare(MediaSettings.dataDirectory(), MediaHttp.shared(), MediaSettings::ytDlpEnabled, System::currentTimeMillis);
                 }
             } catch (Throwable e) {
                 LOGGER.warn("Failed to prepare yt-dlp: {}", e.getMessage());

@@ -12,6 +12,7 @@ import com.nishiyu.enderframelib.client.renderer.SurfaceStyle;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import io.github.bulixengine.host.BulixEngine;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
@@ -49,11 +50,16 @@ final class WarmUp {
         this.draw = draw;
     }
 
-    /** クライアントの起動で 1 度呼ぶ。 */
-    static void start() {
+    /**
+     * クライアントの起動で 1 度呼ぶ。
+     *
+     * @return エンジンの準備が済むと完了する（設定で切ってあれば、すぐ）
+     */
+    static CompletableFuture<?> start() {
         BulixEngine.preloadSystemFonts(); // 書体の一覧だけは、切ってあっても裏で読む
-        if (!EnderFrameBuiltInConfig.CURRENT.prepareAtStartup) return;
-        WarmUp warmUp = new WarmUp(BulixEngine.prewarm(), WarmUp::drawOffScreen);
+        if (!EnderFrameBuiltInConfig.CURRENT.prepareAtStartup) return CompletableFuture.completedFuture(null);
+        CompletableFuture<?> engineReady = BulixEngine.prewarm();
+        WarmUp warmUp = new WarmUp(engineReady, WarmUp::drawOffScreen);
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Post.class, new Consumer<>() {
             @Override
             public void accept(RenderFrameEvent.Post event) {
@@ -61,6 +67,7 @@ final class WarmUp {
                 if (warmUp.step(mc.isGameLoadFinished(), mc.level != null)) NeoForge.EVENT_BUS.unregister(this);
             }
         });
+        return engineReady;
     }
 
     /**

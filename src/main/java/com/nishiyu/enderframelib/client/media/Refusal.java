@@ -31,7 +31,8 @@ public record Refusal(RefusalReason why, String site) {
         MediaSettings.ExternalVideoContext context = MediaSettings.externalContext;
         if (context != null && !context.isYouTubeSupportEnabled()) return null; // ほかの MOD が切っている
         if (!MediaSettings.ytDlpEnabled() || !allowed(site) || !allowed(YOUTUBE_STREAMS)) return new Refusal(RefusalReason.YOUTUBE, YOUTUBE_SITE);
-        return YtDlpResolver.failed(src) ? new Refusal(RefusalReason.YOUTUBE_FAILED, YOUTUBE_SITE) : null;
+        RefusalReason why = YtDlpResolver.failure(src);
+        return why == null ? null : new Refusal(why, YOUTUBE_SITE);
     }
 
     private static boolean allowed(String site) { return MediaSettings.allowExternalMedia && MediaHttp.allowsSite(site); }

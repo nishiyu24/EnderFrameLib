@@ -45,6 +45,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -109,16 +110,18 @@ public class EnderFrameClientInit {
         Integer workerThreads = Integer.getInteger("enderframe.threads");
         if (workerThreads != null) com.nishiyu.enderframelib.client.ClientViews.workerThreads(workerThreads);
         InGameProfiler.init();
-        WarmUp.start(); // エンジンの設定（窓・ワーカー数）が決まった後
+        CompletableFuture<?> engineReady = WarmUp.start(); // エンジンの設定（窓・ワーカー数）が決まった後
         NeoForge.EVENT_BUS.addListener(ClientDebug::registerCommands);
 
         HudKey.register(modEventBus);
         PageNotices notices = new PageNotices();
         notices.register(NeoForge.EVENT_BUS);
         applyMediaSettings(EnderFrameBuiltInConfig.CURRENT);
+        engineReady.thenRun(OsVideoDecoder::prepareYtDlp); // YouTube を許してあれば、yt-dlp を裏で新しくする。エンジンの準備と取り合わないよう、後に（EF5-4）
         EnderConfigManager.RegisteredConfig builtInCfg = EnderConfigManager.getConfig(EnderFrameLib.MODID);
         if (builtInCfg != null) builtInCfg.addChangeListener(cfg -> {
             if (!applyMediaSettings(EnderFrameBuiltInConfig.CURRENT)) return;
+            OsVideoDecoder.prepareYtDlp();
             notices.allowanceChanged();
             com.nishiyu.enderframelib.client.ClientViews.mediaAllowanceChanged();
         });
@@ -192,9 +195,6 @@ public class EnderFrameClientInit {
         MediaSettings.blockPrivateNetworkAccess = config.blockPrivateNetworkAccess;
         MediaSettings.maxVideoDownloadBytes = Math.max(1, config.maxVideoDownloadMb) * 1024L * 1024L;
         MediaSettings.CONFIG_ALLOWED_DOMAINS = parseAllowedMediaDomains(config.allowedMediaDomains);
-        // 外部メディアと yt-dlp の両方が有効なときだけ、公式リリースの配置を裏で始める。
-        // 取得に失敗しても設定変更や起動を妨げず、YouTube 再生時に再試行される。
-        if (MediaSettings.allowExternalMedia && MediaSettings.allowYtDlp) OsVideoDecoder.prepareYtDlp();
         return !before.equals(Allowance.now());
     }
 

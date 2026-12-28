@@ -77,9 +77,23 @@ class PageNoticesTest {
     }
 
     @Test
+    @DisplayName("どの理由にも、2 つの言語の文がある")
+    void everyReasonHasItsText() throws Exception {
+        for (String language : List.of("en_us", "ja_jp")) {
+            String texts;
+            try (var in = PageNotices.class.getResourceAsStream("/assets/enderframelib/lang/" + language + ".json")) { texts = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8); }
+            for (RefusalReason why : RefusalReason.values()) {
+                String key = "\"enderframelib.notice." + why.name().toLowerCase(java.util.Locale.ROOT);
+                assertTrue(texts.contains(key + "\":") && texts.contains(key + ".text\":"), language + " " + why);
+            }
+        }
+    }
+
+    @Test
     @DisplayName("yt-dlp の失敗は知らせるが、許して直るものではないので設定の画面には並べない")
     void aYtDlpFailureIsNotListed() {
         assertEquals(new Notice("youtube_failed", "youtube.com", 0), notices.look("a", List.of(new Refusal(RefusalReason.YOUTUBE_FAILED, "youtube.com")), null, 0));
+        assertEquals(new Notice("youtube_old", "youtube.com", 0), notices.look("b", List.of(new Refusal(RefusalReason.YOUTUBE_OLD, "youtube.com")), null, GAP));
         assertEquals(List.of(), notices.allowable());
     }
 }

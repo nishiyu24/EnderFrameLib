@@ -15,6 +15,7 @@ import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
@@ -25,9 +26,13 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.toasts.SystemToast;
@@ -61,6 +66,7 @@ final class NoticesCheck {
         try {
             images("http://127.0.0.1:" + server.getAddress().getPort() + "/pic.png", asked);
             template();
+            ownProgram();
         } finally {
             server.stop(0);
         }
@@ -113,6 +119,27 @@ final class NoticesCheck {
         say(until(() -> toast("template"), 30_000), "無いテンプレートを知らせる（%s）", on(NoticesCheck::toasts));
         sleep(800);
         shot("notices-template");
+    }
+
+    /** 文書に書いた場所に手で置いた yt-dlp を、取り直さずに使う（EF5-4）。動画の URL を出さない小さなプログラムを置き、失敗の知らせまでを見る。 */
+    private static void ownProgram() throws IOException {
+        Path folder = MC.gameDirectory.toPath().resolve("enderframelib"), mine = folder.resolve("yt-dlp.exe");
+        Files.createDirectories(folder);
+        Files.copy(Path.of(System.getenv("SystemRoot"), "System32", "where.exe"), mine, StandardCopyOption.REPLACE_EXISTING);
+        long size = Files.size(mine);
+        CONFIG.enableExternalWebMedia = CONFIG.allowYtDlp = true;
+        CONFIG.allowedMediaDomains = "youtube.com,googlevideo.com";
+        doing(EnderConfigManager.getConfig("enderframelib")::notifyListeners);
+        ClientSession page = on(() -> EnderFrameClientAPI.get().hud(Ui.html("<video autoplay src='https://www.youtube.com/watch?v=notices' style='width:80px;height:60px'></video>").session("notices_video")));
+        say(until(() -> toast("youtube_failed"), 30_000), "手で置いた yt-dlp を走らせ、失敗を知らせる（%s）", on(NoticesCheck::toasts));
+        try (Stream<Path> files = Files.list(folder)) {
+            List<String> names = files.map(f -> f.getFileName().toString()).filter(n -> n.startsWith("yt-dlp") || n.equals("enderframelib")).toList();
+            say(names.equals(List.of("yt-dlp.exe")) && Files.size(mine) == size, "手で置いたファイルは変わらず、ほかに何も置かない（%s）", names);
+        }
+        doing(page::close);
+        CONFIG.enableExternalWebMedia = CONFIG.allowYtDlp = false; // 消した後に、本物を取りに行かせない
+        doing(EnderConfigManager.getConfig("enderframelib")::notifyListeners);
+        Files.delete(mine);
     }
 
     private static SessionContext settings() { return ClientWebManager.getSession("ender_config_enderframelib"); }

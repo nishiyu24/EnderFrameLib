@@ -99,7 +99,7 @@
 YouTube URL は外部プロセス（yt-dlp）の実行を伴うため、既定で同意ゲート（<code>allowYtDlp = false</code>）が有効になっています。
 設定画面（Mods → EnderFrameLib → Config）の「<strong>Media</strong>」カテゴリで
 「<strong>Allow External Web Media</strong>」と「<strong>Enable YouTube Playback (yt-dlp)</strong>」の両方を <code>true</code> にしてください。
-両方が有効になると、公式 GitHub リリースから <code>yt-dlp.exe</code> が自動配置されます（初回のみ、SHA-256 検証付き）。
+両方が有効になると、公式 GitHub リリースから <code>yt-dlp.exe</code> が自動配置されます（SHA-256 検証付き）。その後は、ゲームの起動のとき（1 日に 1 度まで）と、動画を解けなかったとき（1 時間に 1 度まで）に確かめ、新しいリリースがあれば取り直します。
 <code>Allowed Media Domains</code> を空以外にする場合は、<code>youtube.com</code>（または <code>youtu.be</code>）と解決後の <code>googlevideo.com</code> を含めてください。
 GitHub は公式バイナリの取得専用の固定ホストを使うため、この許可ドメイン一覧へ追加する必要はありません。</p>
 </blockquote>
@@ -564,6 +564,12 @@ python server.py
 <td>yt-dlp 配布元の固定</td>
 <td>公式 GitHub リリースの取得経路を確認する</td>
 <td>取得先が <code>github.com</code> / <code>release-assets.githubusercontent.com</code> などの固定ホストに限定され、<code>Allowed Media Domains</code> を変更しても任意ホストから実行ファイルを取得できないこと。<code>127.0.0.1</code> など私設網は信頼ホスト指定でも遮断されること</td>
+</tr>
+<tr>
+<td><strong>G-18</strong></td>
+<td>古い yt-dlp の取り直し</td>
+<td>自動: <code>YtDlpProvisionerTest</code>・<code>YtDlpResolverTest</code>。手で見るときは、<code>enderframelib/yt-dlp.exe.placed</code> の 3 つ目の数（最後に確かめた時刻、ms）を 1 日より前にして、ゲームを起動する</td>
+<td>新しいリリースがあれば裏で取り直し、同じなら <code>SHA2-256SUMS</code> だけを見て終わること。起動の後に解けなくなった動画は、取り直してからもう 1 度解くこと。手で置いたファイルは変わらず、30 日より古い版なら右上に知らせが出ること</td>
 </tr>
 <tr>
 <td><strong>G-17</strong></td>

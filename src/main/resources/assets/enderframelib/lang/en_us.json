@@ -18,6 +18,8 @@
   "enderframelib.notice.youtube.text": "This page plays a video of %s. To allow it, open /ef settings",
   "enderframelib.notice.youtube_failed": "YouTube video not opened",
   "enderframelib.notice.youtube_failed.text": "yt-dlp could not read a video of %s. The game log has the reason",
+  "enderframelib.notice.youtube_old": "Your yt-dlp is old",
+  "enderframelib.notice.youtube_old.text": "It could not read a video of %s. Delete yt-dlp in the enderframelib folder to get the newest one",
   "enderframelib.notice.template": "Page not shown",
   "enderframelib.notice.template.text": "The template %s is missing. Your mods or resource packs may not match the server",
   "key.categories.enderframelib": "EnderFrameLib",
