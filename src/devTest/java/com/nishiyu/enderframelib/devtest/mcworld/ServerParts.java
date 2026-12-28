@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Supplier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.PlayerAdvancements;
+import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
@@ -21,10 +22,12 @@ import net.minecraft.stats.ServerStatsCounter;
 import net.minecraft.util.thread.BlockableEventLoop;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.entity.PersistentEntitySectionManager;
 import net.minecraft.world.level.levelgen.structure.StructureCheck;
 import net.minecraft.world.level.storage.DimensionDataStorage;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
+import org.jetbrains.annotations.Nullable;
 
 /** サーバーの側で触る、Minecraft の非公開の所の全て。正式に出すときは、ここを access transformer に替える。 */
 final class ServerParts {
@@ -33,7 +36,9 @@ final class ServerParts {
             ADVANCEMENTS = ObfuscationReflectionHelper.findField(PlayerList.class, "advancements"), CHECK = ObfuscationReflectionHelper.findField(ServerLevel.class, "structureCheck"),
             STRUCTURES = ObfuscationReflectionHelper.findField(ServerLevel.class, "structureManager"), CHUNK_WORK = ObfuscationReflectionHelper.findField(ServerChunkCache.class, "mainThreadProcessor"),
             TASKS = ObfuscationReflectionHelper.findField(BlockableEventLoop.class, "pendingRunnables"), OLD_STRUCTURES = ObfuscationReflectionHelper.findField(ChunkMap.class, "overworldDataStorage"),
-            BUILDINGS = ObfuscationReflectionHelper.findField(ChunkGeneratorStructureState.class, "possibleStructureSets");
+            BUILDINGS = ObfuscationReflectionHelper.findField(ChunkGeneratorStructureState.class, "possibleStructureSets"), HOLDERS = ObfuscationReflectionHelper.findField(ChunkMap.class, "visibleChunkMap"),
+            ENTITIES = ObfuscationReflectionHelper.findField(ServerLevel.class, "entityManager"), ENTITY_CHUNKS = ObfuscationReflectionHelper.findField(PersistentEntitySectionManager.class, "chunkLoadStatuses"),
+            ENTITIES_READ = ObfuscationReflectionHelper.findField(PersistentEntitySectionManager.class, "loadingInbox");
     private static final Method SPAWN = ObfuscationReflectionHelper.findMethod(MinecraftServer.class, "setInitialSpawn", ServerLevel.class, ServerLevelData.class, boolean.class, boolean.class);
 
     private ServerParts() {}
@@ -96,9 +101,12 @@ final class ServerParts {
     /** 新しい塊に、構造物を建てない（建てるかを、Minecraft は外の世界の設定で決める）。 */
     static void noBuildings(ServerLevel level) { set(BUILDINGS, level.getChunkSource().getGeneratorState(), List.of()); }
 
+    /** この次元の塊の仕事の列（サーバーのスレッドが片付ける）。 */
+    static BlockableEventLoop<Runnable> tasks(ServerChunkCache chunks) { return get(CHUNK_WORK, chunks); }
+
     /** 塊の仕事が列に入るたびに知らせる（どのスレッドからでも）。列が空くのを待つ仕組みが、表に載った次元の分しか無いため。 */
     static void onTask(ServerChunkCache chunks, Runnable heard) {
-        Object loop = get(CHUNK_WORK, chunks);
+        Object loop = tasks(chunks);
         set(TASKS, loop, new ConcurrentLinkedQueue<>(ServerParts.<Queue<Runnable>>get(TASKS, loop)) {
             @Override
             public boolean add(Runnable task) {
@@ -107,6 +115,18 @@ final class ServerParts {
                 return true;
             }
         });
+    }
+
+    /** まだ用意の済んでいない塊か、まだ読み終えていない物の数（無ければ null）。読み終えた物は、次の刻みで世界に出る。 */
+    @Nullable
+    static String loading(ServerLevel level) {
+        for (ChunkHolder h : ServerParts.<Map<Long, ChunkHolder>>get(HOLDERS, level.getChunkSource().chunkMap).values()) {
+            if (!h.getSaveSyncFuture().isDone() || !h.getSendSyncFuture().isDone()) return "chunk " + h.getPos();
+        }
+        Object entities = get(ENTITIES, level);
+        long asked = ServerParts.<Map<Long, Enum<?>>>get(ENTITY_CHUNKS, entities).values().stream().filter(s -> s.name().equals("PENDING")).count();
+        int read = ServerParts.<Queue<?>>get(ENTITIES_READ, entities).size();
+        return asked > read ? "entities of " + (asked - read) + " chunks" : null;
     }
 
     /** 新しい世界の、初めの立つ所を Minecraft に決めさせる。 */

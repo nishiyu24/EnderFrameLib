@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.Semaphore;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -113,6 +114,7 @@ public final class ShelfGameTest {
     /** 前の回と、この回が置いた物を消す。 */
     private static void clean(MinecraftServer server) {
         InnerWorld.shut();
+        go();
         for (Path root : List.of(Shelf.root(server), Shelf.copies(server))) {
             if (!Files.isDirectory(root)) continue;
             io(() -> {
@@ -124,6 +126,13 @@ public final class ShelfGameTest {
                 }
             });
         }
+    }
+
+    /** 途中で止めた写しを、進ませる。 */
+    private static void go() {
+        Semaphore held = Copying.turns;
+        Copying.turns = null;
+        if (held != null) held.release(1 << 20);
     }
 
     static Map<String, String> files(Path root) {
@@ -206,7 +215,6 @@ public final class ShelfGameTest {
         });
 
         Someone a = new Someone(server, helper.getLevel(), "shelf-a", true), c = new Someone(server, helper.getLevel(), "shelf-c", false);
-        InnerWorldGameTest.pace(helper);
         for (Someone s : List.of(a, c)) Visits.look(s.outer);
         var q = helper.startSequence().thenWaitUntil(() -> {
             a.read();
@@ -341,7 +349,7 @@ public final class ShelfGameTest {
         out(q, helper, a).thenExecute(() -> remove(server, a)).thenSucceed();
     }
 
-    /** 写している最中にやめると、写しも、写しかけの物も残らない。もう 1 度頼むと、初めから写して入れる。 */
+    /** 写している最中（128 個のうち 64 個を写した所で止める）にやめると、写しも、写しかけの物も残らない。もう 1 度頼むと、初めから写して入れる。 */
     @GameTest(template = "empty_floor", batch = "mcworld_copy_stop", timeoutTicks = 40_000)
     public static void leavingWhileTheWorldIsCopiedLeavesNothing(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
@@ -349,16 +357,18 @@ public final class ShelfGameTest {
         Path big = put(server, "big", WorldPresets.FLAT, t -> { }), copy = Shelf.copies(server).resolve(PREFIX + "big");
         io(() -> {
             Files.createDirectories(big.resolve("data"));
-            for (int k = 0; k < 128; k++) Files.write(big.resolve("data").resolve("part" + k + ".bin"), new byte[1 << 20]);
+            for (int k = 0; k < 128; k++) Files.write(big.resolve("data").resolve("part" + k + ".bin"), new byte[1 << 10]);
         });
+        Copying.turns = new Semaphore(64);
         Someone a = new Someone(server, helper.getLevel(), "copy-stop", true);
         var q = helper.startSequence().thenExecute(() -> a.ask(pick("big"))).thenWaitUntil(() -> {
             a.read();
-            helper.assertTrue(a.said.stream().anyMatch(s -> s.text().contains("写し")) && a.inner() == null, "not copying yet: " + a.said);
+            helper.assertTrue(a.said.stream().anyMatch(s -> s.text().contains("写しています")) && a.inner() == null, "not copying yet: " + a.said);
         }).thenExecute(() -> {
-            helper.assertTrue(Visits.waiting(a.outer.getUUID()), "the copy is already over");
+            helper.assertTrue(Visits.waiting(a.outer.getUUID()) && Copying.held() && !Files.exists(copy), "the copy is already over");
             a.ask(false);
             helper.assertTrue(!Visits.waiting(a.outer.getUUID()), "still waiting");
+            go();
         }).thenWaitUntil(() -> helper.assertTrue(!Files.exists(Shelf.work(server)), "a part of the copy is left")).thenExecute(() -> {
             helper.assertTrue(!Files.exists(copy) && a.inner() == null && InnerWorld.level() == null, "a stopped copy was opened");
             a.ask(pick("big"));

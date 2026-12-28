@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.Util;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -91,7 +90,7 @@ final class Visits {
                 LoggerFactory.getLogger(McWorld.NAMESPACE).error("ワールドの一覧を作れない", e);
                 return List.<Shelf.Row>of();
             }
-        }, Util.ioPool()).thenAcceptAsync(rows -> {
+        }, Errands::run).thenAcceptAsync(rows -> {
             LOOKING.remove(id);
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             if (p != null) PacketDistributor.sendToPlayer(p, new Tunnel.Worlds(rows));
@@ -109,7 +108,7 @@ final class Visits {
             v.folder = InnerWorld.folder(server);
         } else {
             Path opened = InnerWorld.opened();
-            v = new Visit(seat, pick, CompletableFuture.supplyAsync(() -> find(server, pick, opened), Util.ioPool()));
+            v = new Visit(seat, pick, CompletableFuture.supplyAsync(() -> find(server, pick, opened), Errands::run));
         }
         WAITING.put(outer.getUUID(), v);
         step(outer, v);

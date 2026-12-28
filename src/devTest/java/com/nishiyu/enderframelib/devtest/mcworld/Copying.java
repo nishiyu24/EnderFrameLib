@@ -12,7 +12,7 @@ import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Locale;
-import net.minecraft.Util;
+import java.util.concurrent.Semaphore;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.LoggerFactory;
 
@@ -28,6 +28,16 @@ final class Copying {
     private static final Path OURS = Path.of("dimensions", McWorld.NAMESPACE);
 
     private static final class Stopped extends IOException { }
+
+    /** 試験だけが置く: 1 つ写すたびに 1 枚取り、無くなると、そこで止まって待つ（ふだんは null）。 */
+    @Nullable
+    static volatile Semaphore turns;
+
+    /** 写す途中で、{@link #turns} を待って止まっている。 */
+    static boolean held() {
+        Semaphore t = turns;
+        return t != null && t.hasQueuedThreads();
+    }
 
     final Path from, to;
     /** 仮の置き場所。今の写しを片付けるときも使う。前に落ちて残った物は、次に写すときに消す。 */
@@ -48,7 +58,7 @@ final class Copying {
     /** 写し始める。 */
     static Copying start(Path from, Path to, Path work) {
         Copying c = new Copying(from, to, work);
-        Util.ioPool().execute(c::run);
+        Errands.run(c::run);
         return c;
     }
 
@@ -56,7 +66,7 @@ final class Copying {
     void cancel() {
         synchronized (part) {
             stop = true;
-            if (done) Util.ioPool().execute(() -> tidy(part));
+            if (done) Errands.run(() -> tidy(part));
         }
     }
 
@@ -87,7 +97,7 @@ final class Copying {
             if (bad != null) tidy(part);
             synchronized (part) {
                 done = true;
-                if (stop) Util.ioPool().execute(() -> tidy(part)); // 写し終えてから、やめたと知った
+                if (stop) Errands.run(() -> tidy(part)); // 写し終えてから、やめたと知った
             }
         }
     }
@@ -124,6 +134,12 @@ final class Copying {
         if (sum[0] > room) throw refuse("空きが足りません（要る " + size(sum[0]) + "、使える " + size(Math.max(0, room)) + "）");
         all = Math.max(1, sum[0]);
         walk((file, size) -> {
+            Semaphore t = turns;
+            try {
+                if (t != null) t.acquire();
+            } catch (InterruptedException e) {
+                throw new Stopped();
+            }
             Path at = part.resolve(from.relativize(file));
             Files.createDirectories(at.getParent());
             Files.copy(file, at);
@@ -196,6 +212,6 @@ final class Copying {
             if (Files.exists(old)) Files.move(old, to);
             throw e;
         }
-        Util.ioPool().execute(() -> tidy(old));
+        Errands.run(() -> tidy(old));
     }
 }

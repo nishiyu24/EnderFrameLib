@@ -11,9 +11,11 @@ import java.util.Arrays;
 import java.util.BitSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.LockSupport;
 import java.util.stream.Stream;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -35,6 +37,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -234,6 +237,8 @@ public final class InnerWorldGameTest {
             helper.assertTrue(b.inner() != null, "the sender cannot come back: " + b.shut);
         }
 
+        TestTicks.stall(300); // 地形が遅れて届いても、何刻み目に届くかは変わらない（TestTicks）
+        nest(under);
         helper.runAfterDelay(5, () -> {
             // 刻みの間に、互いの姿と、相手の変えたブロックが届く
             b.send(new ServerboundAcceptTeleportationPacket(b.last(ClientboundPlayerPositionPacket.class).getId()));
@@ -242,6 +247,8 @@ public final class InnerWorldGameTest {
             helper.assertTrue(b.inside.stream().anyMatch(p -> p instanceof ClientboundAddEntityPacket e && e.getId() == mine.getId()), "b does not see a");
             helper.assertTrue(b.last(ClientboundLevelChunkWithLightPacket.class) != null, "no chunk reached b");
             helper.assertTrue(other.level().players().size() == 2, "both guests are not in the same world");
+            helper.assertTrue(InnerWorld.level().getPoiManager().existsAtPosition(PoiTypes.BEE_NEST, under), "a nest of the land is not known to the world");
+            InnerWorld.level().getPoiManager().remove(under);
             talk(helper, a, b);
             a.ask(false);
 
@@ -278,7 +285,6 @@ public final class InnerWorldGameTest {
         MinecraftServer server = helper.getLevel().getServer();
         Someone s = new Someone(server, helper.getLevel(), "hurry", true);
         watch(helper);
-        pace(helper);
         s.ask(true);
         ChunkMap[] map = new ChunkMap[1];
         GenerationChunkHolder[] busy = new GenerationChunkHolder[1];
@@ -307,24 +313,29 @@ public final class InnerWorldGameTest {
             map[0].releaseGeneration(busy[0]);
             helper.assertTrue(longest[0] < 5_000_000_000L, "a tick waited for a chunk that was still being made: " + longest[0] / 1_000_000 + " ms");
         }).thenWaitUntil(() -> helper.assertTrue(s.inner() != null && InnerWorld.level().getChunkSource().chunkMap == map[0] && InnerWorld.level().isPositionEntityTicking(s.inner().blockPosition()),
-                "a guest who came back while the world was closing stands in land that does not move")).thenExecute(() -> s.ask(false)).thenWaitUntil(() -> helper.assertTrue(InnerWorld.level() == null, "the inner world is still open")).thenExecute(() -> s.ask(true)).thenExecuteFor(12, () -> {
-            ServerPlayer p = s.inner();
-            p.setInvulnerable(true);
-            p.absMoveTo(p.getX() + 64, 150, p.getZ());
-            p.connection.resetPosition();
-            InnerWorld.level().getChunkSource().move(p);
-        }).thenExecute(() -> {
+                "a guest who came back while the world was closing stands in land that does not move")).thenExecute(() -> s.ask(false)).thenWaitUntil(() -> helper.assertTrue(InnerWorld.level() == null, "the inner world is still open")).thenExecute(() -> s.ask(true)).thenIdle(1).thenExecute(() -> {
+            // 1 刻みの中で続けて動き、着いた先の地形を裏で作っている最中に終わらせる（刻みをまたぐと、作り終えてから次が始まる）
+            for (int i = 0; i < 4; i++) {
+                ServerPlayer p = s.inner();
+                p.setInvulnerable(true);
+                p.absMoveTo(p.getX() + 64, 150, p.getZ());
+                p.connection.resetPosition();
+                InnerWorld.level().getChunkSource().move(p);
+                InnerWorld.level().owner().work(System.nanoTime() + 2_000_000);
+            }
+            helper.assertTrue(TestTicks.unfinished(server) != null, "no land is being made");
+            nest(s.inner().blockPosition()).join(); // 登録が残ったまま閉じると、閉じた保存先を待って、次の刻みが始まらない
             InnerWorld.shut();
             helper.assertTrue(InnerWorld.level() == null && s.inner() == null, "the inner world was not closed with the outer one");
             server.getPlayerList().remove(s.outer);
-        }).thenSucceed();
+        }).thenIdle(2).thenSucceed();
     }
 
-    /**
-     * 1 刻みを 2 ms より短くしない。試験のサーバーは刻みの間に休まないので、別のスレッドの仕事（地形・ファイル）を待つだけの試験は、
-     * 仕事が終わる前に、刻みで数える時間切れになることがある。
-     */
-    static void pace(GameTestHelper helper) { helper.onEachTick(() -> LockSupport.parkNanos(2_000_000)); }
+    /** 地形を作るスレッドが、蜂の巣（Minecraft が場所を登録するブロック）を置いたことにする。 */
+    private static CompletableFuture<Void> nest(BlockPos at) {
+        InnerLevel level = InnerWorld.level();
+        return CompletableFuture.runAsync(() -> level.onBlockStateChange(at, Blocks.AIR.defaultBlockState(), Blocks.BEE_NEST.defaultBlockState()), Util.backgroundExecutor());
+    }
 
     /** サーバーが止まると、試験の時間切れも来ない。この試験の間に刻みが 40 秒進まなければ、止まっている所を出して終わらせる。 */
     private static void watch(GameTestHelper helper) {

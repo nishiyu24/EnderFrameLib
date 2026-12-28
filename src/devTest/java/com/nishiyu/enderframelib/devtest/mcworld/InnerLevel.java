@@ -14,6 +14,7 @@ import net.minecraft.server.level.progress.ChunkProgressListener;
 import net.minecraft.util.ProgressListener;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.ai.village.VillageSiege;
 import net.minecraft.world.entity.npc.CatSpawner;
 import net.minecraft.world.entity.npc.WanderingTraderSpawner;
@@ -117,6 +118,24 @@ final class InnerLevel extends ServerLevel {
     @Override public void setSpawnSettings(boolean hostile, boolean peaceful) { super.setSpawnSettings(getDifficulty() != Difficulty.PEACEFUL, peaceful); }
 
     @Override public ServerScoreboard getScoreboard() { return owner == null ? super.getScoreboard() : owner.levels().scores; }
+
+    /**
+     * ベッド・蜂の巣・門などの場所の登録。親はサーバー全体の列に頼むので、地形を作るスレッドが頼んだ登録が残ったままこの世界を閉じると、もう答えない保存先を待って、
+     * サーバーが止まる。この次元の塊の仕事の列に頼み、列が空くまで閉じない（{@link InnerLevels#unload}）。
+     */
+    @Override
+    public void onBlockStateChange(BlockPos pos, BlockState was, BlockState now) {
+        var before = PoiTypes.forState(was);
+        var after = PoiTypes.forState(now);
+        if (before.equals(after)) return;
+        BlockPos at = pos.immutable();
+        Runnable change = () -> {
+            if (before.isPresent()) getPoiManager().remove(at);
+            after.ifPresent(type -> getPoiManager().add(at, type));
+        };
+        if (getServer().isSameThread()) change.run();
+        else ServerParts.tasks(getChunkSource()).tell(change);
+    }
 
     // ------------------------------------------------------------------ 地図（3 つの次元で、番号を分け合う）
 

@@ -74,6 +74,25 @@ class McWorldBoundaryTest {
         assertTrue(at > 0 && s.startsWith("levels.tick(() -> time.getAsBoolean() && System.nanoTime() < until)", at), s.substring(Math.max(at, 0), at + 80));
     }
 
+    /**
+     * 中の世界の仕事の続きは、中の世界の列にだけ積み、列が空くまで閉じない。サーバー全体の列に積むと、閉じた後に回って来た続きが、もう答えない保存先を待ってサーバーを
+     * 止める。止まらないことは {@code InnerWorldGameTest} が見る。
+     */
+    @Test
+    void theWorldIsNotClosedWhileItsOwnWorkIsLeft() throws IOException {
+        String level = Files.readString(ROOT.resolve("InnerLevel.java")), levels = Files.readString(ROOT.resolve("InnerLevels.java"));
+        assertTrue(level.contains("public void onBlockStateChange(") && !level.contains("super.onBlockStateChange(") && level.contains("ServerParts.tasks(getChunkSource()).tell("), "the places of beds and nests");
+        assertTrue(levels.contains("done &= !chunks.chunkMap.hasWork() && ServerParts.tasks(chunks).getPendingTasksCount() == 0"), "unload");
+    }
+
+    /** サーバーの側のファイルの仕事は、残りを数える {@code Errands} に頼む。数えていない仕事があると、GameTest の刻みがその終わりを待てず、試験が機械の速さで落ちる。 */
+    @Test
+    void workOnFilesIsCounted() throws IOException {
+        List<String> found = new ArrayList<>();
+        for (Path p : sources(ROOT)) if (Files.readString(p).matches("(?s).*[iI]oPool\\(\\).*")) found.add(p.getFileName().toString());
+        assertEquals(List.of("Errands.java"), found);
+    }
+
     /** 中の世界から抜ける人の記録は、乗り物から降ろす前に書く（乗っている物は、その人の記録の中にだけ残る）。続きから乗っていることは {@code ShelfGameTest} が見る。 */
     @Test
     void ridersAreWrittenBeforeTheyGetOff() throws IOException {

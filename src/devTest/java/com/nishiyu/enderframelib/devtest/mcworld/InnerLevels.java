@@ -144,7 +144,7 @@ final class InnerLevels {
             l.noSave = false; // /save-off の間は、塊を下ろせない
             chunks.removeTicketsOnClosing();
             chunks.tick(() -> System.nanoTime() < until, false);
-            done &= !chunks.chunkMap.hasWork();
+            done &= !chunks.chunkMap.hasWork() && ServerParts.tasks(chunks).getPendingTasksCount() == 0;
         }
         return done;
     }
