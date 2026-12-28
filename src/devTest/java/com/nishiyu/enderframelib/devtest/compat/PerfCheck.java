@@ -161,9 +161,9 @@ final class PerfCheck {
     }
 
     private static void note(String name, String how, Reading r) {
-        note("%s\t%s\t%.0f fps\tCPU p50 %.3f p95 %.3f p99 %.3f\t受け手 %.4f\t20 ms 超 %.2f%%\t間隔 p50 %.3f 最長 %.1f\t論理 %.0f/秒\t描き直し %.0f/秒\ttick %.2f p95 %.2f\tCPU の合計 %.1f コア\t画素 %.1f MB",
+        note("%s\t%s\t%.0f fps\tCPU p50 %.3f p95 %.3f p99 %.3f\t受け手 %.4f\t20 ms 超 %.2f%%\t間隔 p50 %.3f 最長 %.1f\t論理 %.0f/秒\t描き直し %.0f/秒\ttick %.2f p95 %.2f\tCPU の合計 %.1f コア（論理のワーカー %.2f・エンジンの作業スレッド %.2f）\t画素 %.1f MB",
                 name, how, r.fps(), r.cpuP50(), r.cpuP95(), r.cpuP99(), r.events(), r.lateShare() * 100, r.gap(), r.longest(),
-                r.logicPerSecond(), r.repaintsPerSecond(), r.tick(), r.tickP95(), r.cores(), r.pixelBytes() / 1048576.0);
+                r.logicPerSecond(), r.repaintsPerSecond(), r.tick(), r.tickP95(), r.cores(), r.logicCores(), r.painterCores(), r.pixelBytes() / 1048576.0);
     }
 
     /** 前に見ている画面の値: 描いたり描かなかったりを切り替えて、隣どうしを比べる。 */

@@ -38,7 +38,7 @@ final class PerfMeter {
 
     /** 1 つの段の値。時間は ms。 */
     record Reading(int frames, double seconds, double cpuP50, double cpuP95, double cpuP99, double lateShare, double longest, double events, double tick, double tickP95,
-                   double gap, double loadMs, double logicPerSecond, double repaintsPerSecond, double cores, long pixelBytes) {
+                   double gap, double loadMs, double logicPerSecond, double repaintsPerSecond, double cores, double logicCores, double painterCores, long pixelBytes) {
         double fps() { return frames / seconds; }
     }
 
@@ -157,7 +157,7 @@ final class PerfMeter {
 
     // ------------------------------------------------------------------ 段
 
-    private record Work(long logic, long repaints, long cpu, long at) {
+    private record Work(long logic, long repaints, long cpu, long logicCpu, long painterCpu, long at) {
         static Work now() {
             long logic = 0, repaints = 0;
             for (SessionContext s : ClientWebManager.sessions()) {
@@ -165,7 +165,7 @@ final class PerfMeter {
                 repaints += s.stats().repaints();
             }
             long cpu = ((com.sun.management.OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean()).getProcessCpuTime();
-            return new Work(logic, repaints, cpu, System.nanoTime());
+            return new Work(logic, repaints, cpu, ThreadUse.nanos(ThreadUse.LOGIC), ThreadUse.nanos(ThreadUse.PAINTERS), System.nanoTime());
         }
     }
 
@@ -209,6 +209,7 @@ final class PerfMeter {
         return new Reading(p.frames, seconds, at(busy, 50), at(busy, 95), at(busy, 99), Arrays.stream(gaps).filter(g -> g > 20_000_000).count() / (double) Math.max(1, gaps.length),
                 at(gaps, 100), p.events / 1e6 / Math.max(1, p.frames), Arrays.stream(ticks).average().orElse(0) / 1e6, at(ticks, 95),
                 at(gaps, 50), p.load / 1e6 / Math.max(1, p.frames), (to.logic - from.logic) / seconds, (to.repaints - from.repaints) / seconds, (to.cpu - from.cpu) / 1e9 / seconds,
+                (to.logicCpu - from.logicCpu) / 1e9 / seconds, (to.painterCpu - from.painterCpu) / 1e9 / seconds,
                 use == null ? 0 : use.cpuBytes() + use.gpuBytes());
     }
 

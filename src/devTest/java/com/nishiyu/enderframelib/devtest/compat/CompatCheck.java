@@ -133,6 +133,7 @@ public final class CompatCheck {
                 ModList.get().getModContainerById(mod).ifPresent(m -> EnderFrameLib.LOGGER.info("[compat] {} {}", mod, m.getModInfo().getVersion()));
             }
             Files.createDirectories(OUT);
+            ThreadUse.watch();
             world();
             if (ASKED.contains("pages")) PagesCheck.run();
             if (ASKED.contains("trackers")) TrackersCheck.run();
@@ -149,6 +150,9 @@ public final class CompatCheck {
                 world();
                 leave(true);
             }
+            EnderFrameLib.LOGGER.info("[compat] スレッド{}", ThreadUse.report());
+            // 使われ始めたら、数（論理コア数 − 1）が Minecraft のスレッドと取り合うので、EF3-9 を見直す
+            say(ThreadUse.count(ThreadUse.PAINTERS) == 0, "エンジンの作業スレッドは使われない（%d 本）", ThreadUse.count(ThreadUse.PAINTERS));
             EnderFrameLib.LOGGER.info("[compat] 終わり");
         } catch (Throwable e) {
             EnderFrameLib.LOGGER.error("[compat] 止まった", e);
