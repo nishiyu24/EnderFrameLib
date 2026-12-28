@@ -162,6 +162,17 @@ public final class ClientViews {
         PageMemory.trim();
     }
 
+    /** 外部のメディアの許可が変わった: 開いている頁で出なかった画像と動画を、引き直す（EF5-3）。 */
+    public static void mediaAllowanceChanged() {
+        java.util.List<com.nishiyu.enderframelib.client.media.McImages> open;
+        synchronized (LOCK) {
+            LIVE.keySet().removeIf(View::isClosed);
+            open = java.util.List.copyOf(LIVE.values());
+        }
+        com.nishiyu.enderframelib.client.media.WebImages.forgetFailures();
+        for (var images : open) images.allowanceChanged();
+    }
+
     /** {@code <link href>}・{@code @import} の本文（MOD の資源の名前。無ければ null でエンジンの既定の解決へ回す）。 */
     private static String resourceText(String name) {
         String text = com.nishiyu.enderframelib.resource.McResourceText.read(name);

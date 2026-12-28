@@ -156,6 +156,13 @@ public final class SessionContext {
         this.kind = kind;
     }
 
+    /** 読めなかったテンプレート（読めていれば null。EF5-3）。 */
+    private volatile @org.jetbrains.annotations.Nullable String missingTemplate;
+
+    @org.jetbrains.annotations.Nullable String missingTemplate() { return missingTemplate; }
+
+    public void missingTemplate(@org.jetbrains.annotations.Nullable String templateId) { missingTemplate = templateId; }
+
     private final PageElements elements;
 
     /** 要素の数の上限と、今の数。 */

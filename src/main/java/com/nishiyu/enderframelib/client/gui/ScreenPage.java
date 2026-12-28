@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.client.gui;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.api.client.BlockScene;
 import com.nishiyu.enderframelib.api.client.Canvas2DContext;
@@ -166,8 +165,8 @@ public final class ScreenPage implements ScreenSupport {
         session.post(() -> { // 文書を組むのはセッションの論理のスレッド（M3f-9b）
             if (!force && session.hasDocument()) return;
             ClientTemplate template = ClientTemplateManager.getTemplate(templateId);
+            session.missingTemplate(template == null ? templateId : null);
             if (template != null) session.loadTemplate(template.html(), w, h);
-            else EnderFrameLib.LOGGER.warn("Template not found for templateId: {}", templateId);
         });
     }
 

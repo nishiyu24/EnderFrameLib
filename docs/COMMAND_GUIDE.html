@@ -256,7 +256,7 @@
 <li><strong><code>last error</code></strong>: 失敗の種類と起きた所です。詳しくは <code>logs/latest.log</code> を見てください。</li>
 </ul>
 <h3>3.9 遊ぶ人の設定</h3>
-<p>世界の画面・HUD・音・メモリに効く設定です。Mods → EnderFrameLib → Config で開きます。保存すると、開いている画面にもすぐ効きます。値はその人の PC の <code>config/enderframelib.json</code> に入り、サーバーからは変えられません。</p>
+<p>世界の画面・HUD・音・メモリに効く設定です。<code>/ef settings</code>（自分の PC の中だけで動くので、権限は要りません）か、Mods → EnderFrameLib → Config で開きます。保存すると、開いている画面にもすぐ効きます。値はその人の PC の <code>config/enderframelib.json</code> に入り、サーバーからは変えられません。</p>
 <div class="table"><table>
 <thead><tr><th scope="col">設定</th><th scope="col">既定</th><th scope="col">効くこと</th></tr></thead>
 <tbody>
@@ -269,6 +269,15 @@
 <tr><td>Rendering: <strong>Page Memory (MB)</strong></td><td>512</td><td>全ての頁が使う画素の量の目安。超えると、見えていない世界の画面から閉じます。</td></tr>
 </tbody>
 </table></div>
+<h3>3.10 画像や動画が出ないとき</h3>
+<p>頁が使う外部（<code>http(s)</code>）の画像と動画は、その人が許すまで読み込みません。読み込むと、相手のサイトに IP アドレスが分かるためです。止めたときは、画面の右上に理由が出ます。</p>
+<ul>
+<li><strong>画像・動画を止めています</strong>: <code>/ef settings</code> を開くと、頁が使おうとしたサイトが一番上に並びます。<strong>Allow</strong> を押して保存すると、そのサイトだけを許します。開いたままの頁にも、読み直さずに映ります。</li>
+<li><strong>YouTube の動画を止めています</strong>: 同じ所の <strong>YouTube videos</strong> の Allow で許します。公式の yt-dlp を GitHub から取って動かすことへの同意になります。</li>
+<li><strong>YouTube の動画を開けませんでした</strong>: 許してあるのに、yt-dlp が動画を読めませんでした。理由は <code>logs/latest.log</code> にあります。</li>
+<li><strong>画面を表示できません</strong>: サーバーが指したテンプレートが、自分の MOD とリソースパックにありません。版がサーバーと違うことが多いです。</li>
+</ul>
+<p>知らせは 1 つの画面につき 1 度、1 つのワールドで 3 度までで、同じサイトはゲームを終えるまで 1 度だけです。設定の画面の一覧には、知らせなかったサイトも並びます。画像が無い（404）などの、設定では直らない失敗は知らせず、<code>logs/latest.log</code> にだけ書きます。</p>
 <hr />
 <h2 id="section-4">4. データパック実践レシピ（<code>.mcfunction</code> 例）</h2>
 <h3>レシピ A: ロビーに巨大モニターと空中ホログラムを設置してスコアボード連動する</h3>

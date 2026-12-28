@@ -32,6 +32,8 @@ public final class ImageMemory {
         float cssWidth, cssHeight;
         int failures;
         long retryAt;
+        /** 失敗したとき、許すサイトの一覧で止まったホスト。 */
+        @Nullable String refusedHost;
         /** 取得中なら、届いたら知らせる相手。 */
         @Nullable Set<Runnable> waiters;
 
@@ -99,11 +101,15 @@ public final class ImageMemory {
     }
 
     /** 画像が届いた（取れなければ null）。待っていた相手を返すので、呼び手が知らせる。同時に読んだほかのスレッドが先なら、先の画像を使い続ける。 */
-    public synchronized Set<Runnable> arrived(String name, @Nullable HostImage image) {
+    public synchronized Set<Runnable> arrived(String name, @Nullable HostImage image) { return arrived(name, image, null); }
+
+    /** {@link #arrived(String, HostImage)} の、許すサイトの一覧で止まったホスト {@code refusedHost} も覚える版。 */
+    synchronized Set<Runnable> arrived(String name, @Nullable HostImage image, @Nullable String refusedHost) {
         Known k = names.computeIfAbsent(name, n -> new Known());
         if (k.waiters == null && k.data.get() != null) return Set.of();
         Set<Runnable> waiters = k.waiters == null ? Set.of() : k.waiters;
         k.waiters = null;
+        k.refusedHost = refusedHost;
         loosen(k);
         if (image == null) {
             k.retryAt = clockMs.getAsLong() + RETRY_MS[Math.min(k.failures++, RETRY_MS.length - 1)];
@@ -115,6 +121,14 @@ public final class ImageMemory {
         trim();
         return waiters;
     }
+
+    synchronized @Nullable String refusedHost(String name) {
+        Known k = names.get(name);
+        return k == null ? null : k.refusedHost;
+    }
+
+    /** 失敗だけを忘れる（次に引かれたら、すぐ取り直す）。 */
+    synchronized void forgetFailures() { names.values().removeIf(k -> k.failures > 0 && k.waiters == null); }
 
     /** 取得中か。 */
     synchronized boolean pending(String name) {

@@ -438,6 +438,16 @@ public class EnderConfigManager {
      */
     @ApiStatus.Internal
     public static String generateStandardHtml5Config(RegisteredConfig reg, String searchFilter) {
+        return generateStandardHtml5Config(reg, searchFilter, "");
+    }
+
+    /**
+     * {@link #generateStandardHtml5Config(RegisteredConfig, String)} with extra HTML between the header and the entries.
+     *
+     * @param above trusted HTML, or an empty text
+     */
+    @ApiStatus.Internal
+    public static String generateStandardHtml5Config(RegisteredConfig reg, String searchFilter, String above) {
         String custom = resolveCustomTemplate(reg);
         if (custom != null) return custom;
 
@@ -445,6 +455,7 @@ public class EnderConfigManager {
         appendHead(html, reg);
         appendHeader(html, reg, searchFilter);
 
+        html.append(above);
         html.append("<form id=\"cfg_form\" class=\"cfg-form\" onsubmit=\"save_config\">");
         for (Map.Entry<String, List<FieldSpec>> catEntry : reg.getFieldsByCategory().entrySet()) {
             appendCategory(html, catEntry.getKey(), catEntry.getValue(), searchFilter);

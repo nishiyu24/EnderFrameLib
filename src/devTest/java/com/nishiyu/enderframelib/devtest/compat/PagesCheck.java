@@ -151,7 +151,7 @@ final class PagesCheck {
         });
     }
 
-    private static void server(Consumer<ServerPlayer> task) {
+    static void server(Consumer<ServerPlayer> task) {
         MinecraftServer server = MC.getSingleplayerServer();
         server.submit(() -> task.accept(server.getPlayerList().getPlayers().getFirst())).join();
     }
@@ -562,5 +562,6 @@ final class PagesCheck {
                 say(!near(got, RED, 24), "消したホログラムは、開き直しても戻らない（%d,%d,%d）", got[0], got[1], got[2]);
             }
         });
+        command("fill -10 -60 8 10 -50 8 air"); // 続けて流す台本の前に立たせない
     }
 }

@@ -14,7 +14,7 @@ import java.util.List;
 /** 試験の補助: サーバーから届いたパケットを、ゲームと同じ受け手（{@link ServerPackets}）へ渡す。 */
 public final class FromServer {
 
-    private static final ServerPackets CLIENT = new ServerPackets();
+    private static final ServerPackets CLIENT = new ServerPackets(new PageNotices());
     private static int sync;
 
     private FromServer() {}

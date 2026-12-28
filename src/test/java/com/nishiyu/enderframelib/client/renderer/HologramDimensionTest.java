@@ -36,7 +36,7 @@ class HologramDimensionTest {
     /** サーバーは移動と復活のたびに「全部消す」を送る。以前は、クライアントの MOD が出したものまで消えて戻らなかった。 */
     @Test
     void theServerClearsOnlyItsOwn() {
-        ServerPackets server = new ServerPackets();
+        ServerPackets server = new ServerPackets(new com.nishiyu.enderframelib.client.PageNotices());
         HologramRenderer.show("menu", NETHER);
         server.showHologram(new HologramS2CPacket("sign", "sign", Level.NETHER, 0, 64, 5, 2, 1, 0, false, 32, false));
         assertEquals(2, HologramRenderer.in(Level.NETHER).size());

@@ -91,6 +91,8 @@ powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1   # 時間を測
 - **PubSub のチャンネルは ACL を通る。** `EnderFrameAPI.addSubscriptionCheck`
   で登録された検査はすべて通過しなければならない。登録の期間は `RegistrationScope`（既定の `GAME` はサーバーの停止でも残る。
   サーバーごとに動くコードからは `SERVER`）。
+- **外部のメディアを許す操作は、設定の画面だけに置く。** サーバーは、押すとコマンドが走る文をチャットに出せるので、許すコマンドを作らない
+  （`/ef settings` は画面を開くだけ）。頁やサーバーが決めた文字を知らせに出すときは、使える文字と長さを絞り、回数を抑える（`PageNotices`）。
 - 外部プロセスの起動（`yt-dlp` の実行）と、公式 GitHub リリースからの自動配置
   （`SHA2-256SUMS` による SHA-256 検証）は MOD の `client.media` の `YtDlpProvisioner` / `YtDlpResolver` の 1 箇所だけ。
   自己更新（`-U`）はしない。増やす場合は `NOTICE` の第三者表記も更新する。

@@ -53,12 +53,14 @@ public final class WebImages {
 
     private static void download(String url) {
         HostImage image = null;
+        String refused = null;
         try {
             image = fetch(url);
-        } catch (Exception | LinkageError | OutOfMemoryError ignored) {
-            // 取れない画像は描かない（しばらく取り直さない）
+        } catch (Exception | LinkageError | OutOfMemoryError e) { // 取れない画像は描かない（しばらく取り直さない）
+            if (e instanceof MediaHttp.SiteRefused r) refused = r.host;
+            EnderFrameLib.LOGGER.warn("[EnderFrameLib] web image not loaded ({}): {}", e.toString(), url);
         }
-        for (Runnable waiter : MEMORY.arrived(url, image)) waiter.run();
+        for (Runnable waiter : MEMORY.arrived(url, image, refused)) waiter.run();
     }
 
     private static @Nullable HostImage fetch(String url) throws Exception {
@@ -114,6 +116,12 @@ public final class WebImages {
     static boolean awaited(String url) {
         return MediaSettings.allowExternalMedia && MEMORY.expected(url);
     }
+
+    /** 取りに行って、許すサイトの一覧で止まったホスト（転送の先のことがある。止まっていなければ null）。 */
+    static @Nullable String refusedRedirect(String url) { return MEMORY.refusedHost(url); }
+
+    /** 外部のメディアの許可が変わった: 失敗だけを忘れ、次に引かれたら取り直す。 */
+    public static void forgetFailures() { MEMORY.forgetFailures(); }
 
     /** 資源の再読込: 失敗も含めて忘れ、次に引かれたら取り直す。 */
     public static void forget() {

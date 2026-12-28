@@ -213,6 +213,12 @@ public final class YtDlpResolver {
         }
     }
 
+    /** 前に尋ねて、再生用の URL が出なかったか（EF5-3）。 */
+    static boolean failed(String url) {
+        Cached cached = CACHE.get(url);
+        return cached != null && cached.streams == null;
+    }
+
     private static void fail(String url, LongSupplier nowMs) {
         CACHE.put(url, new Cached(null, nowMs.getAsLong()));
     }

@@ -1,0 +1,11 @@
+package com.nishiyu.enderframelib.client.media;
+
+/** 頁の画像・動画が出ない理由のうち、遊ぶ人に知らせるもの（{@link Refusal}。EF5-3）。 */
+public enum RefusalReason {
+    /** 外部のメディアが切れているか、許すサイトの一覧に無い。どちらも、このサイトを許せば出る。 */
+    SITE,
+    /** YouTube の再生（yt-dlp）を許していないか、動画を流すサイトが許す一覧に無い。 */
+    YOUTUBE,
+    /** 許してあるが、yt-dlp が動画の URL を出さなかった。 */
+    YOUTUBE_FAILED
+}

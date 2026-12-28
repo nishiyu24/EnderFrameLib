@@ -18,6 +18,9 @@ public final class SessionTesting {
         return session.frame();
     }
 
+    /** 読めなかったテンプレート（読めていれば null）。 */
+    public static String missingTemplate(SessionContext session) { return session.missingTemplate(); }
+
     /** 論理の側で {@code read} を答える（試験では列はいつも空いている）。 */
     public static <T> T read(SessionContext session, java.util.function.Supplier<T> read) {
         return session.answer(read, () -> {

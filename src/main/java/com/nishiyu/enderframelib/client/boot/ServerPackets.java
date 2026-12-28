@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.client.boot;
 
-import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.api.client.Hologram;
@@ -17,6 +16,7 @@ import com.nishiyu.enderframelib.client.SessionKind;
 import com.nishiyu.enderframelib.client.SessionUser;
 import com.nishiyu.enderframelib.client.gui.ScreenPage;
 import com.nishiyu.enderframelib.client.gui.desktop.LinuxDesktopScreen;
+import com.nishiyu.enderframelib.client.PageNotices;
 import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 import com.nishiyu.enderframelib.client.renderer.HudList;
 import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
@@ -41,6 +41,10 @@ import java.util.Map;
 
 /** サーバーから届いたパケットを、セッション・画面・HUD・面へ渡す（Minecraft のスレッド。EF8-3）。 */
 public final class ServerPackets implements ClientReceiver {
+    private final PageNotices notices;
+
+    /** @param notices テンプレートが無い画面を知らせる先 */
+    public ServerPackets(PageNotices notices) { this.notices = notices; }
 
     /** 頁と値を当て、頼まれた所に出す。文書を触るのはセッションの論理のスレッド（M3f-9b）。 */
     @Override
@@ -49,7 +53,7 @@ public final class ServerPackets implements ClientReceiver {
         PageContent page = packet.page();
         ClientTemplate template = page.isTemplate() ? ClientTemplateManager.getTemplate(page.templateId()) : null;
         if (page.isTemplate() && template == null) {
-            EnderFrameLib.LOGGER.error("UI template not found for templateId: {}", page.templateId());
+            notices.templateMissing(id, page.templateId());
             if (ClientWebManager.getSession(id) == null) ClientScreenInteractionManager.sendToServer(new StopViewingC2SPacket(id, packet.sync()));
             return;
         }

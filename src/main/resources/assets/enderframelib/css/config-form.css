@@ -21,5 +21,8 @@ summary.cfg-summary { font-weight: bold; font-size: 1.05rem; color: var(--accent
 .cfg-range-val { width: 42px; text-align: right; font-size: 0.85rem; color: var(--accent, #89b4fa); }
 .cfg-reset-btn { background-color: #313244; color: #a6adc8; border: 1px solid #45475a; border-radius: 4px; padding: 3px 7px; font-size: 0.75rem; }
 .cfg-reset-btn:hover { background-color: #45475a; color: #ffffff; }
+.cfg-allow-btn { background-color: #313244; color: var(--text-main, #cdd6f4); border: 1px solid #585b70; border-radius: 4px; padding: 4px 12px; font-size: 0.85rem; }
+.cfg-allow-btn:hover { background-color: #45475a; }
+.cfg-allow-btn:disabled { color: #a6e3a1; border-color: #45475a; }
 .cfg-footer { display: flex; flex-direction: row; justify-content: flex-end; gap: 10px; padding-top: 10px; border-top: 1px solid #45475a; }
 .cfg-badge-restart { color: #f9e2af; font-size: 0.72rem; margin-left: 6px; }

@@ -118,7 +118,7 @@ public class EnderFrameBuiltInConfig {
     @ConfigEntry(
             category = "Media",
             label = "Allow External Web Media",
-            description = "Allow downloading and rendering images/videos from public HTTP/HTTPS URLs. Disabled by default: only mod:/mc: media works until this is enabled. Use Allowed Media Domains to restrict which hosts may be contacted."
+            description = "Allow downloading and rendering images/videos from public HTTP/HTTPS URLs. Disabled by default: only mod:/mc: media works until this is enabled. To allow single sites instead of all, use the Allow buttons at the top of this screen (they appear once a page has tried to use a blocked site) or list the sites in Allowed Media Domains."
     )
     public volatile boolean enableExternalWebMedia = false;
 

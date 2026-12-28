@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.EnderFrameLib;
 import io.github.bulixengine.extension.HostImage;
 import io.github.bulixengine.extension.ImageSource;
 import io.github.bulixengine.host.View;
+import io.github.bulixengine.web.HTMLMediaElement;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -25,6 +26,7 @@ public final class McImages implements ImageSource {
 
     private final PackImages pack;
     private final PageImages page;
+    private final RefusedMedia refused = new RefusedMedia();
     private volatile boolean told;
     /** 取得が終わったときの知らせ（同じ待ち手を何度渡しても 1 度だけ呼ばれるよう、1 つの参照を使い回す）。 */
     private final Runnable onArrival = () -> {
@@ -46,7 +48,14 @@ public final class McImages implements ImageSource {
         this.view = new java.lang.ref.WeakReference<>(view);
         view.addLifecycleListener(new io.github.bulixengine.host.ViewLifecycleListener() {
             @Override
-            public void onDocumentAttached(io.github.bulixengine.web.Document document) { page.clear(); }
+            public void onDocumentAttached(io.github.bulixengine.web.Document document) {
+                page.clear();
+                refused.clear();
+                // error は要素にだけ届くので、上から捕まえる
+                document.addEventListener("error", e -> {
+                    if (e.getTarget() instanceof HTMLMediaElement video) refused.missing(video.getAttribute("src"), Refusal::ofVideo);
+                }, true);
+            }
         });
     }
 
@@ -55,7 +64,9 @@ public final class McImages implements ImageSource {
         if (src == null || src.isBlank() || src.startsWith("data:")) return null;
         if (src.startsWith("http://") || src.startsWith("https://")) {
             // 遠くの GIF は動画の再生が動かす（固有の大きさも再生が知らせる）ので、画像としては取らない
-            return WebImages.isGifName(src) ? null : web(src);
+            HostImage image = WebImages.isGifName(src) ? null : web(src);
+            if (image == null && !isPending(src)) refused.missing(src, Refusal::ofImage);
+            return image;
         }
         return pack.load(src);
     }
@@ -106,6 +117,24 @@ public final class McImages implements ImageSource {
     @Override
     public boolean isPending(String src) {
         return src != null && !page.refused(src) && (page.waits(src) || WebImages.awaited(src));
+    }
+
+    /** 設定か yt-dlp のせいで出なかった画像・動画（EF5-3）。 */
+    public RefusedMedia refused() { return refused; }
+
+    /** 外部のメディアの許可が変わった: 出なかった画像と動画を、頁を読み直さずにもう 1 度引かせる（EF5-3）。 */
+    public void allowanceChanged() {
+        refused.clear();
+        arrived();
+        View v = view.get();
+        if (v == null || v.isClosed()) return;
+        v.post(w -> {
+            var videos = w.getDocument().querySelectorAll("video[src], audio[src]");
+            for (int i = 0; i < videos.getLength(); i++) {
+                // 失敗した再生は、同じ値を書くと開き直す
+                if (videos.item(i) instanceof HTMLMediaElement video && video.getError() != null) video.setAttribute("src", video.getAttribute("src"));
+            }
+        });
     }
 
     /** 資源パックを読み直した: ビューに画像を引き直させる。 */

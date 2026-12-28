@@ -8,7 +8,6 @@ import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
-import com.nishiyu.enderframelib.api.client.ConfigScreens;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
 import com.nishiyu.enderframelib.client.McFonts;
@@ -24,6 +23,8 @@ import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.network.EnderFrameNetwork;
 import com.nishiyu.enderframelib.resource.McResources;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
@@ -31,7 +32,9 @@ import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -45,6 +48,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import org.jetbrains.annotations.Nullable;
 import com.nishiyu.enderframelib.client.ClientDebug;
 import com.nishiyu.enderframelib.client.ClientLocalEnvProvider;
@@ -54,7 +58,10 @@ import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.InGameProfiler;
 import com.nishiyu.enderframelib.client.PageExtensions;
+import com.nishiyu.enderframelib.client.PageNotices;
 import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.gui.BlockedSites;
+import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
 import com.nishiyu.enderframelib.client.gui.ScreenPage;
 import io.github.bulixengine.extension.Extension;
 
@@ -106,10 +113,28 @@ public class EnderFrameClientInit {
         NeoForge.EVENT_BUS.addListener(ClientDebug::registerCommands);
 
         HudKey.register(modEventBus);
+        PageNotices notices = new PageNotices();
+        notices.register(NeoForge.EVENT_BUS);
         applyMediaSettings(EnderFrameBuiltInConfig.CURRENT);
         EnderConfigManager.RegisteredConfig builtInCfg = EnderConfigManager.getConfig(EnderFrameLib.MODID);
-        if (builtInCfg != null) builtInCfg.addChangeListener(cfg -> applyMediaSettings(EnderFrameBuiltInConfig.CURRENT));
-        ModList.get().getModContainerById(EnderFrameLib.MODID).ifPresent(ConfigScreens::register);
+        if (builtInCfg != null) builtInCfg.addChangeListener(cfg -> {
+            if (!applyMediaSettings(EnderFrameBuiltInConfig.CURRENT)) return;
+            notices.allowanceChanged();
+            com.nishiyu.enderframelib.client.ClientViews.mediaAllowanceChanged();
+        });
+        UnaryOperator<Screen> settings = parent -> {
+            notices.dismiss();
+            return new EnderConfigScreen(parent, EnderFrameLib.MODID, new BlockedSites(notices.allowable()));
+        };
+        ModList.get().getModContainerById(EnderFrameLib.MODID).ifPresent(mod ->
+                mod.registerExtensionPoint(IConfigScreenFactory.class, (container, parent) -> settings.apply(parent)));
+        // 開くだけで、許しはしない（サーバーは、押すとコマンドが走る文をチャットに出せる）
+        NeoForge.EVENT_BUS.addListener((RegisterClientCommandsEvent event) -> event.getDispatcher().register(
+                Commands.literal("ef").then(Commands.literal("settings").executes(c -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    mc.tell(() -> mc.setScreen(settings.apply(null))); // チャットの画面が閉じた後
+                    return 1;
+                }))));
 
         // 画像（HTTP・資源パック・SVG）はビューごとの画像の口（ClientViews の McImages。M6f-7G-1）。global の文脈へは入れない
 
@@ -132,7 +157,7 @@ public class EnderFrameClientInit {
         ClientPubSubManager.subscriptionSender = PacketDistributor::sendToServer;
         WatchedEntities.sender = PacketDistributor::sendToServer;
 
-        EnderFrameNetwork.receiveOnClient(new ServerPackets());
+        EnderFrameNetwork.receiveOnClient(new ServerPackets(notices));
     }
 
     /** 資源パックの本文（無ければ jar の {@code assets}）。 */
@@ -152,8 +177,16 @@ public class EnderFrameClientInit {
         return bundled;
     }
 
-    /** メディアの設定を、取得と再生が読む所へ写す（起動のときと、設定を保存したとき）。 */
-    private static void applyMediaSettings(EnderFrameBuiltInConfig config) {
+    /** 外部のメディアの許可。 */
+    private record Allowance(boolean external, boolean ytDlp, boolean blockPrivate, Set<String> sites) {
+        static Allowance now() {
+            return new Allowance(MediaSettings.allowExternalMedia, MediaSettings.allowYtDlp, MediaSettings.blockPrivateNetworkAccess, MediaSettings.CONFIG_ALLOWED_DOMAINS);
+        }
+    }
+
+    /** メディアの設定を、取得と再生が読む所へ写す（起動のときと、設定を保存したとき）。許可が変わったかを返す。 */
+    private static boolean applyMediaSettings(EnderFrameBuiltInConfig config) {
+        Allowance before = Allowance.now();
         MediaSettings.allowExternalMedia = config.enableExternalWebMedia;
         MediaSettings.allowYtDlp = config.allowYtDlp;
         MediaSettings.blockPrivateNetworkAccess = config.blockPrivateNetworkAccess;
@@ -162,6 +195,7 @@ public class EnderFrameClientInit {
         // 外部メディアと yt-dlp の両方が有効なときだけ、公式リリースの配置を裏で始める。
         // 取得に失敗しても設定変更や起動を妨げず、YouTube 再生時に再試行される。
         if (MediaSettings.allowExternalMedia && MediaSettings.allowYtDlp) OsVideoDecoder.prepareYtDlp();
+        return !before.equals(Allowance.now());
     }
 
     /**

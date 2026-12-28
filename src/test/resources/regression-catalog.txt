@@ -134,3 +134,4 @@ EF5-1 | BusyLogicAnswersTest#theWheelBelongsToTheListUnderIt | 頁の全体を�
 EF5-2 | BuiltInSettingsTest#everySettingIsRead | 設定画面の accentColor と defaultTheme は、変えてもどこも読まなかった
 EF5-2 | McVideoTest#theVolumeFollowsTheSettingAndTheJukeboxSlider | 頁の動画の音は、Minecraft の主音量のほかに小さくする方法が無かった
 EF5-2 | RepaintSequenceTest#soundIsFedWhileTheRepaintsAreSlow | 描き直しの間隔が長い動画の画面は、間隔ごとにしか音を足さず、緩衝（約 0.3 秒）より長いと音が途切れた
+EF5-3 | RefusedMediaTest#aSiteIsNamedWhileExternalMediaIsOff | 設定で止めた外部の画像は、画面にもログにも理由が出なかった

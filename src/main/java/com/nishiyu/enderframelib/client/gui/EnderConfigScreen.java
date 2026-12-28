@@ -8,6 +8,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.util.Objects;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * {@link EnderConfigManager} に登録された設定モデルを、Web標準HTML5フォームとして描画・編集するConfig画面。
@@ -21,8 +22,12 @@ public class EnderConfigScreen extends AbstractEnderScreen {
     private String currentSearchFilter = "";
     /** 下書き（{@link #state}）に設定の今の値を入れたか。入れるのは画面を開いたときの 1 度だけ。 */
     private boolean draftFilled;
+    /** 上に並べる、止めたサイト（この MOD の設定だけ。ほかは null）。 */
+    private final @Nullable BlockedSites blocked;
 
-    public EnderConfigScreen(Screen parentScreen, String modId) {
+    public EnderConfigScreen(Screen parentScreen, String modId) { this(parentScreen, modId, null); }
+
+    public EnderConfigScreen(Screen parentScreen, String modId, @Nullable BlockedSites blocked) {
         super(
                 Component.literal(resolveTitle(modId)),
                 "ender_config_" + modId,
@@ -30,6 +35,7 @@ public class EnderConfigScreen extends AbstractEnderScreen {
         );
         this.parentScreen = parentScreen;
         this.modId = modId;
+        this.blocked = blocked;
         this.config = EnderConfigManager.getConfig(modId);
     }
 
@@ -59,7 +65,7 @@ public class EnderConfigScreen extends AbstractEnderScreen {
                 return customHtml;
             }
         }
-        return EnderConfigManager.generateStandardHtml5Config(this.config, this.currentSearchFilter);
+        return EnderConfigManager.generateStandardHtml5Config(this.config, this.currentSearchFilter, this.blocked == null ? "" : this.blocked.html());
     }
 
     @Override
@@ -68,6 +74,10 @@ public class EnderConfigScreen extends AbstractEnderScreen {
         onAction("cancel_config", this::cancelAndClose);
         onAction("reset_all", this::resetAllFields);
         onActionPrefix("reset_field:", this::resetSingleField);
+        if (this.blocked != null) onActionPrefix(BlockedSites.ACTION, site -> {
+            this.blocked.allow(site, state());
+            onView(window -> BlockedSites.markAllowed(site, window));
+        });
     }
 
     @Override

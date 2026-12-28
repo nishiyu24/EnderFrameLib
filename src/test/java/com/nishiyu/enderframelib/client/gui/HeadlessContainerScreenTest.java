@@ -164,6 +164,21 @@ public class HeadlessContainerScreenTest {
         assertEquals("RUNNING", screen.state().get("status"));
     }
 
+    /** テンプレートが読めない画面は、前は何も映さず、ログにだけ書いた（EF5-3）。 */
+    @Test
+    void aMissingTemplateIsRememberedForTheNotice() {
+        ClientTemplateManager.clearCache();
+        TestMachineContainerScreen screen = new TestMachineContainerScreen(menu, inventory, Component.literal("x"), "nowhere:panel", INSTANCE_ID);
+        screen.support().load(true);
+        com.nishiyu.enderframelib.client.SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
+        com.nishiyu.enderframelib.client.SessionTesting.step(session);
+        assertEquals("nowhere:panel", com.nishiyu.enderframelib.client.SessionTesting.missingTemplate(session));
+        ClientTemplateManager.registerTemplate("nowhere:panel", "<p>here</p>");
+        screen.support().load(true);
+        com.nishiyu.enderframelib.client.SessionTesting.step(session);
+        org.junit.jupiter.api.Assertions.assertNull(com.nishiyu.enderframelib.client.SessionTesting.missingTemplate(session));
+    }
+
     @AfterEach
     void tearDown() {
         ClientScreenInteractionManager.setServerSender(null);
