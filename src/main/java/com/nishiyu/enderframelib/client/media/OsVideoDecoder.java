@@ -133,6 +133,23 @@ public final class OsVideoDecoder implements VideoDecoder {
         return !MediaSettings.allowExternalMedia || engine.supported();
     }
 
+    /** 資源を読み直した: 次に開くときに、中身を読み直す。 */
+    public void resourcesReloaded() { resources.forget(); }
+
+    /** 使わなくなった動画の写しを、裏で消す（エンジンを作ったときに 1 度。EF4-3）。 */
+    public void dropOldCopies() {
+        if (net.minecraft.client.Minecraft.getInstance() == null) return; // 試験: ゲームのフォルダーが無い
+        Thread t = new Thread(() -> {
+            try {
+                resources.dropOld(System.currentTimeMillis());
+            } catch (IOException | RuntimeException e) {
+                LOGGER.warn("Failed to remove old video copies", e);
+            }
+        }, "EnderFrameLib-VideoCopies");
+        t.setDaemon(true);
+        t.start();
+    }
+
     /**
      * 設定で YouTube の再生を許したときに、yt-dlp の配置を裏で始める（設定の反映のたび。走っている間は重ねない）。実際の取得は
      * {@link YtDlpProvisioner} が直列にするので、動画を開く途中の配置と重なっても 2 度は取らない。

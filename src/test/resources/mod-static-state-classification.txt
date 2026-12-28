@@ -19,7 +19,7 @@ client/ClientScreenInteractionManager.java#SESSION_EVENT_CALLBACKS | CLIENT_STAT
 client/ClientScreenInteractionManager.java#serverSender | HOST_CONFIG | パケットを送る口（テストが差し替える）
 client/ClientViews.java#CLOSING | PROCESS_RESOURCE | 閉じ始めて閉じ終えていない MOD のエンジン（終了の待ちが割り込まれた。次の終了が続きを閉じる。M6f-7H-7B）
 client/ClientViews.java#LIVE | CLIENT_STATE | 作った MOD のビュー（弱く持つ。計測器が全てのビューの段を集める。M6f-7F）
-client/ClientViews.java#engine | PROCESS_RESOURCE | MOD のセッションのビューを作るエンジン（MOD に 1 つ。作業スレッド・総予算を持つ。M6f-7C）
+client/ClientViews.java#running | PROCESS_RESOURCE | MOD のセッションのビューを作るエンジン（MOD に 1 つ。作業スレッド・総予算を持つ。M6f-7C）
 client/ClientViews.java#hostWindow | HOST_CONFIG | ビューを共有して描く Minecraft の窓（起動で 1 度結ぶ。M6f-7C）
 client/ClientViews.java#workerThreads | HOST_CONFIG | エンジンの作業スレッドの数（起動引数。以前はプロセスの既定の池を書き換えた。M6f-7E）
 client/ClientWebManager.java#SESSIONS | CLIENT_STATE | クライアントのセッションの登録簿（フレームの頼みはセッションの欄）

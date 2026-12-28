@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -105,6 +106,99 @@ class OsVideoDecoderTest {
         assertArrayEquals(bundled("enderframelib:media/h264_aac.mp4"), Files.readAllBytes(file), "中身は資源のまま");
     }
 
+    /** 名前ごとの中身を返し、開いた回数を数える資源。 */
+    private static final class Pack implements Function<String, InputStream> {
+        final java.util.Map<String, String> files = new java.util.HashMap<>();
+        int reads;
+
+        @Override
+        public InputStream apply(String name) {
+            reads++;
+            return new ByteArrayInputStream(files.get(name).getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    /** 2 回目に開くときは、資源もファイルも読み書きしない。資源を読み直したら、同じ名前でも中身を読み直す（EF4-3）。 */
+    @Test
+    void openingAgainReadsAndWritesNothing(@TempDir Path cache) throws IOException {
+        Pack pack = new Pack();
+        pack.files.put("efcheck:a.mp4", "first");
+        ResourceVideos videos = new ResourceVideos(pack, () -> cache, () -> 1000);
+        Path copy = videos.file("efcheck:a.mp4");
+        FileTime written = FileTime.fromMillis(1_000_000);
+        Files.setLastModifiedTime(copy, written);
+        for (int i = 0; i < 5; i++) assertEquals(copy, videos.file("efcheck:a.mp4"));
+        assertEquals(1, pack.reads);
+        assertEquals(written, Files.getLastModifiedTime(copy));
+
+        Files.delete(copy); // 利用者がフォルダーを空にした
+        assertEquals("first", Files.readString(videos.file("efcheck:a.mp4")));
+
+        pack.files.put("efcheck:a.mp4", "second");
+        videos.forget();
+        assertEquals("second", Files.readString(videos.file("efcheck:a.mp4")));
+    }
+
+    /** 消すのは、MOD が付けた名前の古いファイルだけ。この起動で開いたものは残す（EF4-3）。 */
+    @Test
+    void onlyOldCopiesAreRemoved(@TempDir Path cache) throws IOException {
+        Pack pack = new Pack();
+        pack.files.put("efcheck:a.mp4", "playing");
+        ResourceVideos videos = new ResourceVideos(pack, () -> cache, () -> 1000);
+        long now = 100 * ResourceVideos.KEEP_MS, old = now - ResourceVideos.KEEP_MS - 1;
+        Path playing = videos.file("efcheck:a.mp4"), sub = Files.createDirectory(cache.resolve("0".repeat(32) + ".dir"));
+        Files.setLastModifiedTime(playing, FileTime.fromMillis(old));
+        List<Path> kept = new ArrayList<>(List.of(playing, sub, stored(sub, "1".repeat(32) + ".mp4", old), stored(cache, "notes.txt", old),
+                stored(cache, "2".repeat(32) + ".mp4", now - ResourceVideos.KEEP_MS), stored(cache, "video12.part", now - 1000)));
+        List<Path> gone = List.of(stored(cache, "3".repeat(32) + ".mp4", old), stored(cache, "video34.part", now - ResourceVideos.KEEP_PART_MS - 1));
+
+        videos.dropOld(now);
+
+        for (Path p : kept) assertTrue(Files.exists(p), p + " を消した");
+        for (Path p : gone) assertTrue(Files.notExists(p), p + " が残った");
+        new ResourceVideos(pack, () -> cache.resolve("none"), () -> 1000).dropOld(now); // フォルダーがまだ無い
+    }
+
+    private static Path stored(Path dir, String name, long usedAt) throws IOException {
+        Path file = Files.writeString(dir.resolve(name), "x");
+        return Files.setLastModifiedTime(file, FileTime.fromMillis(usedAt));
+    }
+
+    /** 消せない写し（Windows でほかのプログラムが開いている）があっても、残りは消す（EF4-3）。 */
+    @Test
+    void aCopyThatCannotBeRemovedDoesNotStopTheRest(@TempDir Path cache) throws IOException {
+        long now = 100 * ResourceVideos.KEEP_MS, old = now - 2 * ResourceVideos.KEEP_MS;
+        Path busy = stored(cache, "1".repeat(32) + ".mp4", old + 1000), free = stored(cache, "2".repeat(32) + ".mp4", old);
+        try (var held = new java.io.RandomAccessFile(busy.toFile(), "r")) {
+            new ResourceVideos(name -> null, () -> cache, () -> 1000).dropOld(now);
+        }
+        assertTrue(Files.notExists(free));
+    }
+
+    /** 合計が上限を超えたら、使ったのが古いものから消す（EF4-3）。 */
+    @Test
+    void theLeastRecentlyUsedCopiesGoFirst() {
+        long half = ResourceVideos.KEEP_BYTES / 2;
+        ResourceVideos.Copy a = copy('a', half, 3000), b = copy('b', half, 1000), c = copy('c', half, 2000);
+        assertEquals(List.of(), ResourceVideos.old(List.of(a, b), 4000));
+        assertEquals(List.of(b), ResourceVideos.old(List.of(a, b, c), 4000));
+    }
+
+    private static ResourceVideos.Copy copy(char name, long bytes, long usedAt) {
+        return new ResourceVideos.Copy(Path.of(String.valueOf(name).repeat(32) + ".mp4"), bytes, usedAt);
+    }
+
+    /** 前の起動の写しをまた使ったら、使った時刻を新しくする（使い続けている写しを、作った日で消さない。EF4-3）。 */
+    @Test
+    void usingACopyKeepsItFresh(@TempDir Path cache) throws IOException {
+        Pack pack = new Pack();
+        pack.files.put("efcheck:a.mp4", "again");
+        Path copy = new ResourceVideos(pack, () -> cache, () -> 1000).file("efcheck:a.mp4");
+        Files.setLastModifiedTime(copy, FileTime.fromMillis(1_000_000));
+        assertEquals(copy, new ResourceVideos(pack, () -> cache, () -> 1000).file("efcheck:a.mp4"));
+        assertTrue(Files.getLastModifiedTime(copy).toMillis() > 1_000_000);
+    }
+
     /**
      * 1 つの頁に同じ動画を並べると、写しがまだ無いときに、いくつもの再生が同時に写しを作って開く。どれも同じ写しを開ける（Windows は、ほかの再生が
      * 開いている写しへの付け替えを断るので、遅れた再生だけが黒いままになっていた）。
@@ -158,7 +252,8 @@ class OsVideoDecoderTest {
 
         decoder.open("efcheck:media/clip.mp4");
         decoder.open("efcheck:media/clip.mp4");
-        content[0] = "second".getBytes(StandardCharsets.US_ASCII); // 資源パックを替えた
+        content[0] = "second".getBytes(StandardCharsets.US_ASCII);
+        decoder.resourcesReloaded(); // 資源パックを替えた
         decoder.open("efcheck:media/clip.mp4");
 
         assertEquals(inner.opened.get(0), inner.opened.get(1), "同じ中身は同じ写しを使う");

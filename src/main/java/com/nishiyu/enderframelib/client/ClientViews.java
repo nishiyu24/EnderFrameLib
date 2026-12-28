@@ -18,8 +18,11 @@ import java.util.function.LongSupplier;
  */
 public final class ClientViews {
     private static final Object LOCK = new Object();
+    /** エンジンと、それに渡した動画の口。 */
+    private record Running(BulixEngine engine, com.nishiyu.enderframelib.client.media.OsVideoDecoder videos) {}
+
     /** MOD のエンジン（最初のビューを作るときに作る）。 */
-    private static BulixEngine engine;
+    private static Running running;
     /** 閉じ始めて閉じ終えていないエンジン（閉じる待ちが割り込まれた。次の {@link #shutdown} が続きを閉じる。{@link #LOCK} で守る。M6f-7H-7B）。 */
     private static final java.util.List<BulixEngine> CLOSING = new java.util.ArrayList<>();
     /** 作業スレッドの数（null ならエンジンの既定。起動引数 {@code -Denderframe.threads=N} をクライアントの起動が渡す）。 */
@@ -53,15 +56,17 @@ public final class ClientViews {
 
     private static BulixEngine engine() {
         synchronized (LOCK) {
-            if (engine == null || engine.isClosed()) {
+            if (running == null || running.engine.isClosed()) {
+                var videos = new com.nishiyu.enderframelib.client.media.OsVideoDecoder();
                 // MOD の独自要素（mc-*）は全てのビューの既定の拡張（M6f-7E。以前はビューごとに足し、ビューの外の文書のために global へも入れた）
                 // Minecraft だけが描く中身（書体・品物・実体）は全てのビューの既定。セッションのビューは場面を引くセッションを持つ拡張に替える（M6f-7F）
-                BulixEngine.Builder b = BulixEngine.builder().videoDecoder(new com.nishiyu.enderframelib.client.media.OsVideoDecoder()).extension(() -> new McHostElements(new com.nishiyu.enderframelib.client.renderer.McContent(null)));
+                BulixEngine.Builder b = BulixEngine.builder().videoDecoder(videos).extension(() -> new McHostElements(new com.nishiyu.enderframelib.client.renderer.McContent(null)));
                 Integer threads = workerThreads;
                 if (threads != null) b.workerThreads(threads);
-                engine = b.build();
+                running = new Running(b.build(), videos);
+                videos.dropOldCopies();
             }
-            return engine;
+            return running.engine;
         }
     }
 
@@ -114,11 +119,14 @@ public final class ClientViews {
 
     /** エンジンが持つ画素の量の合計（分け合う画像を含む。まだエンジンが無ければ null）。 */
     public static io.github.bulixengine.host.@org.jetbrains.annotations.Nullable ResourceUsage usage() {
-        BulixEngine e;
+        Running r = current();
+        return r == null ? null : r.engine.budget().usage();
+    }
+
+    private static @org.jetbrains.annotations.Nullable Running current() {
         synchronized (LOCK) {
-            e = engine;
+            return running == null || running.engine.isClosed() ? null : running;
         }
-        return e == null || e.isClosed() ? null : e.budget().usage();
     }
 
     /**
@@ -127,17 +135,17 @@ public final class ClientViews {
      */
     public static void resourcesReloaded() {
         java.util.List<com.nishiyu.enderframelib.client.media.McImages> open;
-        BulixEngine e;
         synchronized (LOCK) {
             LIVE.keySet().removeIf(View::isClosed);
             open = java.util.List.copyOf(LIVE.values());
-            e = engine;
         }
         PACK_IMAGES.forget();
+        Running r = current();
+        if (r != null) r.videos.resourcesReloaded();
         com.nishiyu.enderframelib.client.media.WebImages.forget();
         for (var images : open) images.resourcesReloaded();
         // 保つ層と使っていない書体のファイルを返す（次に描く・使うときに作り直す。以前は内部の LoadedFace#releaseIdle を直に呼んだ。M6f-7G-4）
-        if (e != null && !e.isClosed()) e.budget().trim();
+        if (r != null) r.engine.budget().trim();
     }
 
     /** {@code <link href>}・{@code @import} の本文（MOD の資源の名前。無ければ null でエンジンの既定の解決へ回す）。 */
@@ -174,9 +182,9 @@ public final class ClientViews {
     public static void shutdown() {
         java.util.List<BulixEngine> targets;
         synchronized (LOCK) {
-            if (engine != null) {
-                CLOSING.add(engine);
-                engine = null;
+            if (running != null) {
+                CLOSING.add(running.engine);
+                running = null;
             }
             targets = java.util.List.copyOf(CLOSING);
         }
