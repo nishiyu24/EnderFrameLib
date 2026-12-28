@@ -151,10 +151,10 @@ class MinecraftHostSurfaceTest {
     void pagesUnderAShaderPackAreDrawnLikeSignText() {
         org.joml.Matrix4f pose = new org.joml.Matrix4f();
         var tesselator = new com.mojang.blaze3d.vertex.Tesselator();
-        try (com.mojang.blaze3d.vertex.MeshData plain = MinecraftHostSurface.quad(tesselator, pose, 32, 16, 1f, 1f, false)) {
+        try (com.mojang.blaze3d.vertex.MeshData plain = MinecraftHostSurface.quad(tesselator, pose, 32, 16, false)) {
             assertEquals(com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR, plain.drawState().format(), "シェーダーが無ければ、頁の色のまま");
         }
-        try (com.mojang.blaze3d.vertex.MeshData text = MinecraftHostSurface.quad(tesselator, pose, 32, 16, 1f, 1f, true)) {
+        try (com.mojang.blaze3d.vertex.MeshData text = MinecraftHostSurface.quad(tesselator, pose, 32, 16, true)) {
             var format = com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP;
             assertEquals(format, text.drawState().format());
             var vertices = text.vertexBuffer().order(java.nio.ByteOrder.nativeOrder());

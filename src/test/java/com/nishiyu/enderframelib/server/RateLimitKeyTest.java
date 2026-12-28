@@ -6,9 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.RegistrationScope;
 import com.nishiyu.enderframelib.api.WebActionReceiver;
+import com.nishiyu.enderframelib.network.EntitiesAround;
 import com.nishiyu.enderframelib.network.RequestUiC2SPacket;
 import com.nishiyu.enderframelib.network.SubscribeC2SPacket;
+import com.nishiyu.enderframelib.network.TrackedKind;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
+import com.nishiyu.enderframelib.network.WatchEntitiesC2SPacket;
 import com.nishiyu.enderframelib.server.state.TestServerPlayerHelper;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import java.util.ArrayList;
@@ -79,8 +82,9 @@ class RateLimitKeyTest {
         UIStateManager.getOrCreatePage(sessionId).loadHtml(PAGE);
     }
 
-    private void subscribeAr(boolean wanted, double radius, long now) {
-        ServerPayloadHandler.subscribe(player, new SubscribeC2SPacket("", false, wanted, wanted, radius, "living", List.of(), List.of()), now);
+    private void watch(double radius, long now) {
+        ServerPayloadHandler.watchEntities(player, radius == 0 ? WatchEntitiesC2SPacket.NOTHING : new WatchEntitiesC2SPacket(List.of(),
+                List.of(new EntitiesAround(TrackedKind.LIVING, radius, List.of("Health")))), now);
     }
 
     @Test
@@ -166,15 +170,15 @@ class RateLimitKeyTest {
     }
 
     @Test
-    @DisplayName("追跡表示の購読は、内容を変え続けても 1 拍に 1 回で、最後の内容は必ず届く")
-    void theLastArSubscriptionAlwaysArrives() {
-        subscribeAr(true, 20, T0);
-        assertEquals(1, ServerTargetSyncHandler.subscriptionCount());
-        for (int i = 21; i <= 60; i++) subscribeAr(true, i, T0);
-        subscribeAr(false, 0, T0); // 最後は、HUD を閉じて購読をやめる
-        assertEquals(1, ServerTargetSyncHandler.subscriptionCount(), "続けては受けない");
+    @DisplayName("実体の値の頼みは、内容を変え続けても 1 拍に 1 回で、最後の内容は必ず届く")
+    void theLastWatchAlwaysArrives() {
+        watch(20, T0);
+        assertEquals(1, ServerTargetSyncHandler.watchCount());
+        for (int i = 21; i <= 60; i++) watch(i, T0);
+        watch(0, T0); // 最後は、HUD を閉じて頼みをやめる
+        assertEquals(1, ServerTargetSyncHandler.watchCount(), "続けては受けない");
         PlayerRateLimiter.runWaiting(T0 + 100);
-        assertEquals(0, ServerTargetSyncHandler.subscriptionCount(), "最後の内容が届いていない");
+        assertEquals(0, ServerTargetSyncHandler.watchCount(), "最後の内容が届いていない");
     }
 
     @Test

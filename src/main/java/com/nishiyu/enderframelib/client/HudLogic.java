@@ -7,15 +7,15 @@ import io.github.bulixengine.web.Node;
 import java.util.Map;
 
 /**
- * HUD と追跡表示の論理の側（M3f-9b。計画書 §1.18 決定 CE。以前は描画のパッケージの {@code WebHudRenderer} が Minecraft の描画スレッドで
- * DOM を書き、板を組んでいた）。Minecraft のスレッドは画面の大きさ・照準の先のデータ・テンプレート変数の値を集めて渡すだけで、DOM を書くのと
+ * HUD の論理の側（M3f-9b。計画書 §1.18 決定 CE。以前は描画のパッケージの {@code WebHudRenderer} が Minecraft の描画スレッドで
+ * DOM を書いていた）。追跡表示の板は {@link TrackerBoards}。Minecraft のスレッドは画面の大きさ・照準の先のデータ・テンプレート変数の値を集めて渡すだけで、DOM を書くのと
  * 組むのはセッションの論理のスレッド（{@link SessionContext#post}）。
  */
 public final class HudLogic {
     private HudLogic() {}
 
     /** 雛形へ写す口（翻訳はゲームの言語、{@code data-list} の JSON は {@link JsonLists}）。 */
-    private static final HudTemplate TEMPLATE = new HudTemplate(ClientLocalEnvProvider::translateKey, JsonLists::parse);
+    static final HudTemplate TEMPLATE = new HudTemplate(ClientLocalEnvProvider::translateKey, JsonLists::parse);
 
     /**
      * 1 フレームの HUD の論理の側（論理のスレッド）: ビューポートを画面に合わせ、照準の先のデータが変わっていれば（{@code data} が null で
@@ -46,19 +46,5 @@ public final class HudLogic {
             container.replaceChildren(children.toArray(new Node[0]));
         }
         view.requestFrame();
-    }
-
-    /**
-     * 追跡表示の板 1 枚の HTML（論理のスレッド。テンプレートを写した部分木と、セッションの文書の作者の CSS。{@link TrackerBoard} が読む）。
-     * 文書がまだ無ければ null。
-     */
-    static String trackerHtml(SessionContext session, TrackerEntry entry, Map<String, String> data, Map<String, String> env) {
-        if (!session.hasDocument()) return null;
-        Element instance = (Element) entry.templateNode.cloneNode(true);
-        TEMPLATE.apply(instance, data, env);
-        String style = instance.getAttribute("style");
-        instance.setAttribute("style", (style != null ? style : "") + "; display: flex;");
-        String css = com.nishiyu.enderframelib.dom.DocumentCss.authorCss(session.dom());
-        return "<style>" + css.replace("</", "<\\/") + "</style></head><body>" + instance.getOuterHTML() + "</body>";
     }
 }

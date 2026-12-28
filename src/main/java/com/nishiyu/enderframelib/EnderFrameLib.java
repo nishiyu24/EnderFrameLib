@@ -46,7 +46,8 @@ public class EnderFrameLib {
         // 2. ネットワークペイロード登録
         modEventBus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) -> EnderFrameNetwork.registerPayloads(e,
                 new EnderFrameNetwork.ServerHandlers(ServerPayloadHandler::handleUiAction, ServerPayloadHandler::handleRequestUi,
-                        ServerPayloadHandler::handleStopViewing, ServerPayloadHandler::handleSubscribe)));
+                        ServerPayloadHandler::handleStopViewing, ServerPayloadHandler::handleSubscribe,
+                        ServerPayloadHandler::handleWatchEntities)));
 
         // 3. サーバー側の static 状態の初期化（以前は各クラスの static イニシャライザ任せだった）
         EnderFrameServerState.init();

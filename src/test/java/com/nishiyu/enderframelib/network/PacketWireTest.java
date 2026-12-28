@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -149,16 +150,23 @@ class PacketWireTest {
         HologramS2CPacket hologram = new HologramS2CPacket("h", "s", 1.5, -2, 3, 2f, 1f, 90f, true, 32, false);
         assertEquals(hologram, roundTrip(HologramS2CPacket.STREAM_CODEC, hologram));
         assertEquals(new OpenDesktopS2CPacket("notes"), roundTrip(OpenDesktopS2CPacket.STREAM_CODEC, new OpenDesktopS2CPacket("notes")));
-        SubscribeC2SPacket ar = new SubscribeC2SPacket("", false, true, false, 8.0, "all", List.of("Health"), List.of());
-        assertEquals(ar.toString(), roundTrip(SubscribeC2SPacket.STREAM_CODEC, ar).toString());
+        assertEquals(new SubscribeC2SPacket("mymod:stats", true), roundTrip(SubscribeC2SPacket.STREAM_CODEC, new SubscribeC2SPacket("mymod:stats", true)));
+        WatchEntitiesC2SPacket watch = new WatchEntitiesC2SPacket(List.of("Health"), List.of(
+                new EntitiesAround(TrackedKind.PLAYER, 8, List.of("Health", "XpLevel")), new EntitiesAround(TrackedKind.ANIMAL, 32.5, List.of("Age"))));
+        assertEquals(watch, roundTrip(WatchEntitiesC2SPacket.STREAM_CODEC, watch));
+        // 変わっていない（Optional が空）・見るものが無くなった（空の表）・もういない（空の表）を区別する
+        for (Optional<Map<String, String>> target : List.<Optional<Map<String, String>>>of(Optional.empty(), Optional.of(Map.of()), Optional.of(Map.of("Health", "20.0f")))) {
+            EntityValuesS2CPacket values = new EntityValuesS2CPacket(true, target, Map.of(7, Map.of("Age", "-24000"), 9, Map.of()));
+            assertEquals(values, roundTrip(EntityValuesS2CPacket.STREAM_CODEC, values));
+        }
         Map<String, Object> data = Map.of("a", 1, "b", 2.5, "c", List.of("x", true), "d", Map.of("e", 5L));
         PubSubUpdateS2CPacket pub = roundTrip(PubSubUpdateS2CPacket.STREAM_CODEC, new PubSubUpdateS2CPacket("mymod:stats", true, data));
         assertEquals(data, pub.diffData());
         assertTrue(pub.isFull());
         Map<String, Object> removed = new java.util.HashMap<>();
-        removed.put("target", null); // 無くなった鍵。「届かなかった」と区別する
-        PubSubUpdateS2CPacket gone = roundTrip(PubSubUpdateS2CPacket.STREAM_CODEC, new PubSubUpdateS2CPacket("ar_sync", false, removed));
-        assertTrue(gone.diffData().containsKey("target"));
+        removed.put("score", null); // 無くなった鍵。「届かなかった」と区別する
+        PubSubUpdateS2CPacket gone = roundTrip(PubSubUpdateS2CPacket.STREAM_CODEC, new PubSubUpdateS2CPacket("mymod:stats", false, removed));
+        assertTrue(gone.diffData().containsKey("score"));
     }
 
     /**

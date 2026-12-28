@@ -32,6 +32,9 @@ public interface ClientReceiver {
     /** 見本のデスクトップを開く（{@code window} は初めに開く窓。空なら開かない）。 */
     void openDesktop(String window);
 
+    /** 頼んだ実体とブロックの値の、変わった分が届いた。 */
+    void entityValues(EntityValuesS2CPacket packet);
+
     /** チャンネルの値が届いた。 */
     void pubSub(String channel, boolean full, Map<String, Object> data);
 }

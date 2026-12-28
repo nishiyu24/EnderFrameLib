@@ -17,6 +17,7 @@ import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.client.ClientViews;
 import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.TrackerBoards;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.devtest.compat.PerfMeter.Opening;
 import com.nishiyu.enderframelib.devtest.compat.PerfMeter.Reading;
@@ -335,9 +336,10 @@ final class PerfCheck {
             for (int round = 1; round <= ROUNDS; round++) {
                 CompatCheck.longestGap.set(0);
                 command("ef hud set @a enderframelib:devtest_perf_tracker perf_tracker");
-                if (!until(() -> on(WebHudRenderer::trackerBoards) >= count * 9 / 10, 20_000)) say(false, "板がそろわない（%d 枚）", on(WebHudRenderer::trackerBoards));
+                int least = Math.min(count, TrackerBoards.LIMIT) / 2; // 歩き回るので、画面の外にいる牛には出ない
+                if (!until(() -> on(WebHudRenderer::trackerBoards) >= least, 20_000)) say(false, "板がそろわない（%d 枚）", on(WebHudRenderer::trackerBoards));
                 sleep(1000);
-                value("参考 " + key + " 出す瞬間 longest", CompatCheck.longestGap.get() / 1e6); // 板を 1 体ずつ作る（線には無い）
+                value("参考 " + key + " 出す瞬間 longest", CompatCheck.longestGap.get() / 1e6); // 線には無い。目標は EF3-3
                 long packets = packets(), from = System.nanoTime();
                 Pair with = pair(key);
                 double perSecond = (packets() - packets) / ((System.nanoTime() - from) / 1e9);

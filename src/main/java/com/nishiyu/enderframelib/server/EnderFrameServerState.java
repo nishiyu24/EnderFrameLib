@@ -76,11 +76,10 @@ public final class EnderFrameServerState {
         PlayerRateLimiter.clearPlayer(player.getUUID());
     }
 
-    /** ディメンション移動。ワールドに置いた画面は移動先では見えないので閉じ、AR 購読の対象も作り直させ、移動先のホログラムを送る。 */
+    /** ディメンション移動。ワールドに置いた画面は移動先では見えないので閉じ、移動先のホログラムを送る。実体の値の頼みは続き、次からは移動先を見る。 */
     public static void onPlayerChangedDimension(ServerPlayer player) {
         if (player == null) return;
         UIStateManager.leavePlaces(player);
-        ServerTargetSyncHandler.removePlayer(player.getUUID());
         HologramRegistry.syncToPlayer(player);
     }
 
@@ -107,7 +106,7 @@ public final class EnderFrameServerState {
                 + " providers=" + UiProviders.countRemovable()
                 + " channels=" + ServerPubSubManager.channelCount()
                 + " subscribers=" + ServerPubSubManager.subscriberMapSize()
-                + " arSubscriptions=" + ServerTargetSyncHandler.subscriptionCount()
+                + " entityWatches=" + ServerTargetSyncHandler.watchCount()
                 + " rateLimited=" + PlayerRateLimiter.trackedPlayerCount()
                 + " droppedActions=" + PlayerRateLimiter.droppedCount()
                 + " datapackUis=" + EnderFrameDataPackManager.entryCount()
@@ -122,7 +121,7 @@ public final class EnderFrameServerState {
                 && UiProviders.countRemovable() == 0
                 && ServerPubSubManager.channelCount() == 0
                 && ServerPubSubManager.subscriberMapSize() == 0
-                && ServerTargetSyncHandler.subscriptionCount() == 0
+                && ServerTargetSyncHandler.watchCount() == 0
                 && PlayerRateLimiter.trackedPlayerCount() == 0
                 && HologramRegistry.count() == 0;
     }

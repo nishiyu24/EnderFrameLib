@@ -1,29 +1,13 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.network.TrackedKind;
 import io.github.bulixengine.web.Element;
 
 import java.util.List;
 
-/**
- * セッションの HUD テンプレートと追跡表示の結び（M4-6a。以前は描画の {@code WebHudRenderer} が持ち、セッション {@link SessionContext} が描画の
- * パッケージを呼んでいた）。結びはセッションが持ち、サーバーへの購読の送り直しの要求だけをここに立てる。描画の {@code WebHudRenderer} は
- * {@link #takeSubscriptionSync()} で要求を受け取って送る。
- */
-public final class HudBindings {
-    /** HUD・追跡表示の結びが変わったので、サーバーへの購読を送り直す。 */
-    private static final java.util.concurrent.atomic.AtomicBoolean pendingSubscriptionSync = new java.util.concurrent.atomic.AtomicBoolean();
-
+/** セッションの HUD テンプレートと追跡表示の結び（論理の側）。結びはセッションが持ち、描画の側がそれを読む。 */
+final class HudBindings {
     private HudBindings() {
-    }
-
-    /** サーバーへの購読を次の描画で送り直す。 */
-    public static void requestSubscriptionSync() {
-        pendingSubscriptionSync.set(true);
-    }
-
-    /** 送り直しの要求があったか（読むと下ろす）。 */
-    public static boolean takeSubscriptionSync() {
-        return pendingSubscriptionSync.getAndSet(false);
     }
 
     /** セッションに HUD テンプレートを結ぶ。 */
@@ -32,10 +16,10 @@ public final class HudBindings {
         config.container = container;
         config.origDisplay = origDisplay;
         config.templateRoot = (Element) container.cloneNode(true); // 器は写すたびに子を入れ替えるので、結んだ時の中身を写しで持つ
-        config.requireNbt.addAll(requireNbt);
+        config.use = TemplateUse.of(container);
+        config.requireNbt = paths(requireNbt);
         session.setHudConfig(config);
         session.setLastHudData(null);
-        requestSubscriptionSync();
     }
 
     /** セッションに追跡表示を結ぶ。 */
@@ -43,9 +27,14 @@ public final class HudBindings {
         TrackerTemplateConfig config = new TrackerTemplateConfig();
         config.radius = radius;
         config.yOffset = yOffset;
-        config.targetType = targetType;
-        config.requireNbt.addAll(requireNbt);
+        config.kind = TrackedKind.named(targetType);
+        config.use = TemplateUse.of(templateNode);
+        config.requireNbt = paths(requireNbt);
         session.setTrackerEntry(new TrackerEntry(config, (Element) templateNode.cloneNode(true)));
-        requestSubscriptionSync();
+    }
+
+    /** サーバーと同じ書き方に直す（{@code nbt.Health} と書いても {@code Health}）。 */
+    private static List<String> paths(List<String> written) {
+        return written.stream().map(String::trim).map(p -> p.startsWith("nbt.") ? p.substring(4) : p).filter(p -> !p.isEmpty()).distinct().toList();
     }
 }

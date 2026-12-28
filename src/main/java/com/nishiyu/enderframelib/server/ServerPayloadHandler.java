@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.network.RequestUiC2SPacket;
 import com.nishiyu.enderframelib.network.StopViewingC2SPacket;
 import com.nishiyu.enderframelib.network.SubscribeC2SPacket;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
+import com.nishiyu.enderframelib.network.WatchEntitiesC2SPacket;
 import com.nishiyu.enderframelib.server.PlayerRateLimiter.Limit;
 import com.nishiyu.enderframelib.server.PlayerRateLimiter.Rate;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
@@ -25,7 +26,7 @@ public class ServerPayloadHandler {
     /** 同じ画面のくり返しは続けて受けない。合計は、画面の多いワールドに入った瞬間の分（落としても 2 秒後に頼み直す）。 */
     private static final Limit SYNC = new Limit("sync", new Rate(500, 1), new Rate(30, 64));
     /** 1 人に 1 つの設定なので、続けて受けずに最後の内容だけを渡す。 */
-    private static final Limit AR_SUBSCRIBE = new Limit("ar_sub", new Rate(100, 1), new Rate(100, 1));
+    private static final Limit WATCH = new Limit("watch", new Rate(100, 1), new Rate(100, 1));
 
     /** 待たせてよい値の長さの上限（待っている値がメモリを使い切らない）。 */
     private static final int MAX_WAITING_VALUE = 32_767;
@@ -38,20 +39,24 @@ public class ServerPayloadHandler {
     }
 
     static void subscribe(ServerPlayer player, SubscribeC2SPacket packet, long nowMs) {
-        if (packet.channel() != null && !packet.channel().isEmpty()) {
-            if (!ServerPubSubManager.isValidChannel(packet.channel())) return;
-            if (!PlayerRateLimiter.allow(player, SUBSCRIBE, packet.channel(), nowMs)) return;
-            if (packet.isUnsubscribe()) {
-                ServerPubSubManager.unsubscribe(player, packet.channel());
-            } else {
-                ServerPubSubManager.subscribe(player, packet.channel());
-            }
+        if (!ServerPubSubManager.isValidChannel(packet.channel())) return;
+        if (!PlayerRateLimiter.allow(player, SUBSCRIBE, packet.channel(), nowMs)) return;
+        if (packet.isUnsubscribe()) {
+            ServerPubSubManager.unsubscribe(player, packet.channel());
         } else {
-            // 内容が変わった要求を落とすと HUD が止まるので、超えた分は最後の 1 つを待たせて渡す
-            PlayerRateLimiter.submit(player, AR_SUBSCRIBE, "", nowMs, "", () -> ServerPubSubManager.updateArSubscription(
-                    player, packet.needsHud(), packet.needsTracker(),
-                    packet.radius(), packet.targetType(), packet.hudNbtPaths(), packet.trackerNbtPaths()));
+            ServerPubSubManager.subscribe(player, packet.channel());
         }
+    }
+
+    public static void handleWatchEntities(WatchEntitiesC2SPacket packet, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (context.player() instanceof ServerPlayer player) watchEntities(player, packet, PlayerRateLimiter.now());
+        });
+    }
+
+    static void watchEntities(ServerPlayer player, WatchEntitiesC2SPacket packet, long nowMs) {
+        // 内容が変わった要求を落とすと HUD が止まるので、超えた分は最後の 1 つを待たせて渡す
+        PlayerRateLimiter.submit(player, WATCH, "", nowMs, "", () -> ServerTargetSyncHandler.watch(player, packet));
     }
 
     public static void handleRequestUi(RequestUiC2SPacket packet, IPayloadContext context) {

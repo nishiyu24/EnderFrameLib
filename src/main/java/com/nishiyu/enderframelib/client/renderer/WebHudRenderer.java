@@ -1,77 +1,40 @@
 package com.nishiyu.enderframelib.client.renderer;
 
-
-
-
-import com.nishiyu.enderframelib.EnderFrameLib;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import com.google.gson.JsonPrimitive;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.ClientLocalEnvProvider;
 import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.client.HudBindings;
 import com.nishiyu.enderframelib.client.HudTemplateConfig;
-import com.nishiyu.enderframelib.client.ReactiveStateStore;
-import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.PageSize;
+import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.TrackerEntry;
-import com.nishiyu.enderframelib.client.TrackerTemplateConfig;
-import com.nishiyu.enderframelib.network.SubscribeC2SPacket;
-import net.minecraft.client.Camera;
+import com.nishiyu.enderframelib.client.WatchedEntities;
+import com.nishiyu.enderframelib.network.EntitiesAround;
+import com.nishiyu.enderframelib.network.TrackedKind;
+import com.nishiyu.enderframelib.network.WatchEntitiesC2SPacket;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NumericTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.nbt.TagParser;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
-import org.joml.Vector3f;
 
-import java.lang.reflect.Array;
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public class WebHudRenderer {
 
     private static final float VIRTUAL_HEIGHT = 720.0f;
 
-    public static java.util.function.Consumer<SubscribeC2SPacket> packetSender = PacketDistributor::sendToServer;
-
-    /** 追跡表示の板 1 枚（HUD ごと・エンティティごと）。 */
-    private record TrackerKey(String sessionId, UUID entity) {}
-
-    private static final Map<TrackerKey, TrackerCache> trackerCaches = new ConcurrentHashMap<>();
-    private static final Map<Integer, JsonObject> serverSyncedTrackerData = new ConcurrentHashMap<>();
-    private static JsonObject latestTargetData = null;
-
     static {
         try {
             // HUD の論理（同期・大きさ・テンプレートのデータ・購読）は描画の前、描画キューの消化（ClientWebManager#beginFrame）より先（M4-6b）
             NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, WebHudRenderer::onFrameStart);
+            NeoForge.EVENT_BUS.addListener(WebHudRenderer::onClientTick);
             NeoForge.EVENT_BUS.addListener(WebHudRenderer::onRenderGui);
             NeoForge.EVENT_BUS.addListener(WebHudRenderer::onRenderLevelStage);
         } catch (Throwable t) {
@@ -80,78 +43,56 @@ public class WebHudRenderer {
         }
     }
 
-    /** サーバーへの購読を次の描画で送り直す（{@link HudBindings#requestSubscriptionSync}）。 */
-    public static void requestSubscriptionSync() {
-        HudBindings.requestSubscriptionSync();
-    }
-
     /**
      * ワールドを離れた（{@link com.nishiyu.enderframelib.client.ClientWorld#leave}。M6f-7H-7B）: 追跡表示の板（ビュー）を閉じ、サーバーが
-     * 送った追跡と照準の値を捨てる。HUD の宛先は、そのセッションがもう無いときだけ外す（クライアントの API の HUD は残る）。
+     * 送った値を捨てる。HUD の宛先は、そのセッションがもう無いときだけ外す（クライアントの API の HUD は残る）。
      */
     public static void leaveWorld() {
-        trackerCaches.values().forEach(TrackerCache::close);
-        trackerCaches.clear();
-        serverSyncedTrackerData.clear();
-        latestTargetData = null;
+        TrackerRenderer.leaveWorld();
+        WatchedEntities.leaveWorld();
         HudList.leaveWorld();
     }
 
-    /** 追跡表示を結んでいないセッションの板を捨てる（購読を送り直すときに見る）。 */
-    private static void dropUnusedTrackerCaches() {
-        trackerCaches.entrySet().removeIf(e -> {
-            SessionContext session = ClientWebManager.getSession(e.getKey().sessionId());
-            if (session != null && session.trackerEntry() != null) return false;
-            e.getValue().close();
-            return true;
-        });
+    /** 見えている HUD と追跡表示が要る値（EF3-12）。同じ種類の追跡表示は 1 つにまとめる。 */
+    static WatchEntitiesC2SPacket wanted(List<String> visible) {
+        Set<String> target = new LinkedHashSet<>();
+        Map<TrackedKind, Double> radius = new EnumMap<>(TrackedKind.class);
+        Map<TrackedKind, Set<String>> paths = new EnumMap<>(TrackedKind.class);
+        for (String id : visible) {
+            SessionContext session = ClientWebManager.getSession(id);
+            if (session == null) continue;
+            HudTemplateConfig hud = session.hudConfig();
+            if (hud != null) target.addAll(hud.requireNbt);
+            TrackerEntry tracker = session.trackerEntry();
+            if (tracker == null || tracker.config.requireNbt.isEmpty()) continue;
+            radius.merge(tracker.config.kind, tracker.config.radius, Math::max);
+            paths.computeIfAbsent(tracker.config.kind, k -> new LinkedHashSet<>()).addAll(tracker.config.requireNbt);
+        }
+        List<EntitiesAround> around = new ArrayList<>();
+        paths.forEach((kind, names) -> around.add(new EntitiesAround(kind, radius.get(kind), limited(names))));
+        return new WatchEntitiesC2SPacket(limited(target), around);
     }
 
-    private static void executeSubscriptionSync() {
-        boolean needsHud = false;
-        boolean needsTracker = false;
-        double radius = 24.0;
-        String type = "living";
-
-        List<String> trackerNbtPaths = new ArrayList<>();
-        List<String> hudNbtPaths = new ArrayList<>();
-        for (SessionContext session : ClientWebManager.sessions()) {
-            TrackerEntry te = session.trackerEntry();
-            if (te != null) {
-                needsTracker = true;
-                radius = Math.max(radius, te.config.radius);
-                type = te.config.targetType;
-                trackerNbtPaths.addAll(te.config.requireNbt);
-            }
-            HudTemplateConfig cfg = session.hudConfig();
-            if (cfg != null) {
-                needsHud = true;
-                hudNbtPaths.addAll(cfg.requireNbt);
-            }
-        }
-
-        SubscribeC2SPacket packet = new SubscribeC2SPacket("", false, needsHud, needsTracker, radius, type, hudNbtPaths, trackerNbtPaths);
-        if (packetSender != null) {
-            packetSender.accept(packet);
-        } else {
-            PacketDistributor.sendToServer(packet);
-        }
+    private static List<String> limited(Set<String> paths) {
+        return paths.stream().limit(WatchEntitiesC2SPacket.MAX_PATHS).toList();
     }
 
     /**
-     * 1 フレームの HUD の論理の側（M4-6b。描画の前に {@code RenderFrameEvent.Pre} から）: 購読の送り直し・サーバーとの同期の確認・画面の
-     * 大きさ・照準の先のデータをテンプレートへ写す。写した変更は同じフレームの描画キューの消化で絵になる。
+     * 1 フレームの HUD の論理の側（M4-6b。描画の前に {@code RenderFrameEvent.Pre} から）: サーバーとの同期の確認・画面の大きさ・
+     * 照準の先のデータをテンプレートへ写す。写した変更は同じフレームの描画キューの消化で絵になる。
      */
     public static void onFrameStart(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre event) {
-        if (HudBindings.takeSubscriptionSync()) {
-            dropUnusedTrackerCaches();
-            executeSubscriptionSync();
-        }
         Minecraft mc = Minecraft.getInstance();
         for (String id : HudList.visible(mc)) {
             SessionContext session = HudList.open(id);
             if (session != null) startFrame(mc, session);
         }
+    }
+
+    /** 見えている HUD と追跡表示が要る値を、変わったときだけサーバーに頼む。 */
+    private static void onClientTick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) WatchedEntities.want(wanted(HudList.visible(mc)));
     }
 
     /** 今の窓での HUD の頁の大きさ: 高さを {@link #VIRTUAL_HEIGHT} に決め、幅を窓の形に合わせる。 */
@@ -166,10 +107,11 @@ public class WebHudRenderer {
     private static void startFrame(Minecraft mc, SessionContext session) {
         PageSize size = pageSize();
         int virtualWidth = size.width(), virtualHeight = size.height();
-        // 照準の先のデータとテンプレート変数は Minecraft のスレッドで集め、変わったときだけ渡す。DOM を書くのはセッションの論理のスレッド（M3f-9b）
+        // 照準の先のデータとテンプレート変数は Minecraft のスレッドで tick ごとに集め、変わったときだけ渡す。DOM を書くのはセッションの論理のスレッド（M3f-9b）
         Map<String, String> data = null, env = null;
-        if (session.hudConfig() != null) {
-            Map<String, String> now = extractHudData(mc.hitResult);
+        HudTemplateConfig hud = session.hudConfig();
+        if (hud != null && session.nextHudTick(mc.gui.getGuiTicks())) {
+            Map<String, String> now = HudValues.target(mc, hud.use);
             if (!now.equals(session.lastHudData())) {
                 session.setLastHudData(new HashMap<>(now));
                 data = now;
@@ -208,312 +150,12 @@ public class WebHudRenderer {
 
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
-
         Minecraft mc = Minecraft.getInstance();
-        for (String id : HudList.visible(mc)) {
-            SessionContext session = ClientWebManager.getSession(id);
-            TrackerEntry entry = session != null ? session.trackerEntry() : null;
-            if (entry != null) renderTrackersInWorld(event.getPoseStack(), mc, id, entry);
-        }
+        TrackerRenderer.draw(event, mc, HudList.visible(mc));
     }
 
-    private static void renderTrackersInWorld(PoseStack poseStack, Minecraft mc, String screenKey, TrackerEntry entry) {
-        if (mc.player == null || mc.level == null) return;
-        Camera camera = mc.gameRenderer.getMainCamera();
-        var bufferSource = mc.renderBuffers().bufferSource();
-        boolean renderedAny = false;
-
-        AABB box = mc.player.getBoundingBox().inflate(entry.config.radius);
-        Class<? extends LivingEntity> targetClass = getTargetClass(entry.config.targetType);
-        List<? extends LivingEntity> entities = mc.level.getEntitiesOfClass(targetClass, box);
-
-        Set<UUID> activeUuids = new HashSet<>(entities.size());
-        for (LivingEntity le : entities) {
-            if (le == mc.player) continue;
-            activeUuids.add(le.getUUID());
-            if (processAndRenderSingleTracker(poseStack, bufferSource, camera, mc, le, screenKey, entry)) {
-                renderedAny = true;
-            }
-        }
-
-        if (trackerCaches.size() > activeUuids.size() + 10) {
-            trackerCaches.entrySet().removeIf(e -> {
-                if (!e.getKey().sessionId().equals(screenKey) || activeUuids.contains(e.getKey().entity())) return false;
-                e.getValue().close(); // 板のビューは描画スレッドで閉じる
-                return true;
-            });
-        }
-
-        if (renderedAny) {
-            bufferSource.endBatch();
-        }
-    }
-
-    private static void populateLivingEntityData(LivingEntity le, Map<String, String> dataMap) {
-        dataMap.put("name", le.getDisplayName().getString());
-        dataMap.put("hp", String.valueOf((int) le.getHealth()));
-        dataMap.put("max_hp", String.valueOf((int) le.getMaxHealth()));
-        dataMap.put("hp_percent", String.valueOf(Math.round((le.getHealth() / Math.max(1f, le.getMaxHealth())) * 100)));
-        dataMap.put("armor", String.valueOf(le.getArmorValue()));
-
-        JsonArray effectsArray = new JsonArray();
-        for (MobEffectInstance effect : le.getActiveEffects()) {
-            ResourceLocation id = BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect().value());
-            if (id != null) {
-                JsonObject obj = new JsonObject();
-                obj.addProperty("id", id.toString());
-                obj.addProperty("amplifier", effect.getAmplifier());
-                obj.addProperty("duration", effect.getDuration());
-                effectsArray.add(obj);
-            }
-        }
-        if (!effectsArray.isEmpty()) {
-            String json = effectsArray.toString();
-            dataMap.put("active_effects", json);
-            dataMap.put("nbt.active_effects", json);
-        }
-    }
-
-    private static void populateSyncedTrackerData(LivingEntity le, Map<String, String> dataMap, TrackerTemplateConfig config) {
-        JsonObject syncedData = serverSyncedTrackerData.get(le.getId());
-        if (syncedData == null) return;
-        Map<String, String> flatData = new HashMap<>();
-        flattenJsonToMap(syncedData, "", flatData);
-
-        for (String searchKey2 : config.requireNbt) {
-            String searchKey1 = "nbt." + searchKey2;
-            String rawValue = flatData.getOrDefault(searchKey1, flatData.get(searchKey2));
-
-            if (rawValue != null) {
-                if ((rawValue.startsWith("[") || rawValue.startsWith("{")) && !rawValue.startsWith("{\"")) {
-                    try {
-                        CompoundTag dummy = TagParser.parseTag("{data:" + rawValue + "}");
-                        JsonElement jsonElem = toJsonElement(dummy.get("data"));
-                        if (jsonElem != null) rawValue = jsonElem.toString();
-                    } catch (Exception ignored) {}
-                }
-                dataMap.put(searchKey1, rawValue);
-            }
-        }
-    }
-
-    private static boolean renderTrackerBillboard(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, Camera camera, Minecraft mc, LivingEntity le, String screenKey, TrackerCache cache, TrackerTemplateConfig config) {
-        com.nishiyu.enderframelib.client.TrackerBoard board = cache.board;
-        if (board == null) return false;
-        board.step(com.nishiyu.enderframelib.client.ClientFrameClock.now());
-        var size = board.size().orElse(null);
-        if (size == null) return false; // 論理の側がまだ組んでいない
-        float bw = (float) Math.ceil(size.getRight()), bh = (float) Math.ceil(size.getBottom());
-
-        double x = le.getX();
-        double y = le.getY() + le.getBbHeight() + config.yOffset;
-        double z = le.getZ();
-
-        Vec3 dir = new Vec3(x - camera.getPosition().x, y - camera.getPosition().y, z - camera.getPosition().z);
-        Vector3f viewVecF = camera.getLookVector();
-        Vec3 viewVec = new Vec3(viewVecF.x(), viewVecF.y(), viewVecF.z());
-        if (dir.dot(viewVec) <= 0) return false;
-
-        poseStack.pushPose();
-        poseStack.translate(x - camera.getPosition().x, y - camera.getPosition().y, z - camera.getPosition().z);
-        poseStack.mulPose(Axis.YP.rotationDegrees(-camera.getYRot()));
-        poseStack.mulPose(Axis.XP.rotationDegrees(camera.getXRot()));
-
-        float scale = 0.008f;
-        poseStack.scale(-scale, -scale, scale);
-        poseStack.translate(-bw / 2.0f, -bh, 0);
-
-        MinecraftHostSurface.drawBoard(board, bw, bh, poseStack, bufferSource);
-        poseStack.popPose();
-        return true;
-    }
-
-    private static boolean processAndRenderSingleTracker(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, Camera camera, Minecraft mc, LivingEntity le, String screenKey, TrackerEntry entry) {
-        TrackerKey key = new TrackerKey(screenKey, le.getUUID());
-        Map<String, String> dataMap = new HashMap<>();
-        populateLivingEntityData(le, dataMap);
-        populateSyncedTrackerData(le, dataMap, entry.config);
-
-        TrackerCache cache = trackerCaches.get(key);
-        if (cache == null || cache.isChanged(dataMap)) {
-            TrackerCache fresh = new TrackerCache();
-            fresh.data.putAll(dataMap);
-            fresh.board = cache != null ? cache.board : com.nishiyu.enderframelib.client.TrackerBoard.open(screenKey); // 板のビューは使い回す
-            cache = fresh;
-            trackerCaches.put(key, fresh);
-            // 中身を写すのはセッションの論理のスレッド。テンプレート変数はここ（Minecraft のスレッド）で写して渡す（M3f-9b）
-            SessionContext session = ClientWebManager.getSession(screenKey);
-            if (session != null) fresh.board.update(session, entry, dataMap, ClientLocalEnvProvider.captureCurrentEnv());
-        }
-
-        return renderTrackerBillboard(poseStack, bufferSource, camera, mc, le, screenKey, cache, entry.config);
-    }
-
-    private static Class<? extends LivingEntity> getTargetClass(String targetType) {
-        if ("player".equalsIgnoreCase(targetType)) return Player.class;
-        if ("monster".equalsIgnoreCase(targetType)) return Monster.class;
-        if ("animal".equalsIgnoreCase(targetType)) return Animal.class;
-        return LivingEntity.class;
-    }
-
-    private static Map<String, String> extractHudData(HitResult hitResult) {
-        Map<String, String> map = new HashMap<>();
-        if (hitResult == null || hitResult.getType() == HitResult.Type.MISS) return map;
-
-        Minecraft mc = Minecraft.getInstance();
-        if (hitResult.getType() == HitResult.Type.ENTITY) {
-            EntityHitResult ehr = (EntityHitResult) hitResult;
-            if (ehr.getEntity() instanceof LivingEntity le) {
-                populateLivingEntityData(le, map);
-                map.put("is_on_fire", String.valueOf(le.isOnFire()));
-                map.put("type", "entity");
-                map.put("is_entity", "true");
-            }
-        } else if (hitResult.getType() == HitResult.Type.BLOCK) {
-            BlockHitResult bhr = (BlockHitResult) hitResult;
-            if (mc.level != null) {
-                BlockState state = mc.level.getBlockState(bhr.getBlockPos());
-                map.put("name", state.getBlock().getName().getString());
-                map.put("icon", "minecraft:" + BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath());
-                map.put("hardness", String.valueOf(state.getDestroySpeed(mc.level, bhr.getBlockPos())));
-                map.put("type", "block");
-                map.put("is_block", "true");
-            }
-        }
-
-        if (latestTargetData != null) flattenJsonToMap(latestTargetData, "nbt.", map);
-        return map;
-    }
-
-    private static void flattenJsonToMap(JsonElement element, String prefix, Map<String, String> map) {
-        if (element.isJsonObject()) {
-            for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
-                JsonElement child = entry.getValue();
-                String newPrefix = prefix.isEmpty() ? entry.getKey() : prefix + entry.getKey();
-                if (child.isJsonPrimitive()) {
-                    map.put(newPrefix, child.getAsString());
-                } else {
-                    map.put(newPrefix, child.toString());
-                    flattenJsonToMap(child, newPrefix + ".", map);
-                }
-            }
-        } else if (element.isJsonArray()) {
-            int i = 0;
-            for (JsonElement child : element.getAsJsonArray()) {
-                String newPrefix = prefix + i;
-                if (child.isJsonPrimitive()) {
-                    map.put(newPrefix, child.getAsString());
-                } else {
-                    map.put(newPrefix, child.toString());
-                    flattenJsonToMap(child, newPrefix + ".", map);
-                }
-                i++;
-            }
-        }
-    }
-
-
-
-
-    public static void handleBinaryTargetDataSync(Map<String, Object> data) {
-        if (Minecraft.getInstance().player != null) applyTargetSync(data);
-    }
-
-    /** 今の照準の先のデータ（無ければ null）。 */
-    static JsonObject syncedTarget() {
-        return latestTargetData;
-    }
-
-    /** 追跡表示の板の数（1 体につき 1 つのビュー）。 */
-    public static int trackerBoards() { return trackerCaches.size(); }
-
-    static int syncedTrackerCount() {
-        return serverSyncedTrackerData.size();
-    }
-
-    /** 照準と追跡の差分。届くのは変わった鍵だけ: 無い鍵は「変わっていない」、null は「無くなった」（EF2-10）。 */
-    static void applyTargetSync(Map<String, Object> data) {
-        try {
-            if (data.containsKey("tracker_data")) {
-                serverSyncedTrackerData.clear();
-                if (toJsonElement(data.get("tracker_data")) instanceof JsonObject entities) {
-                    for (String entityIdStr : entities.keySet()) {
-                        try {
-                            serverSyncedTrackerData.put(Integer.parseInt(entityIdStr), entities.getAsJsonObject(entityIdStr));
-                        } catch (NumberFormatException ignored) {}
-                    }
-                }
-            }
-            if (data.containsKey("target")) latestTargetData = toJsonElement(data.get("target")) instanceof JsonObject target ? target : null;
-        } catch (RuntimeException e) {
-            latestTargetData = null;
-            serverSyncedTrackerData.clear();
-        }
-    }
-
-    private static JsonElement toJsonElement(Object v) {
-        switch (v) {
-            case null -> { return null; }
-            case String s -> { return new JsonPrimitive(s); }
-            case Number n -> { return new JsonPrimitive(n); }
-            case Boolean b -> { return new JsonPrimitive(b); }
-            case ResourceLocation rl -> { return new JsonPrimitive(rl.toString()); }
-            case CompoundTag tag -> {
-                JsonObject obj = new JsonObject();
-                for (String key : tag.getAllKeys()) {
-                    JsonElement child = toJsonElement(tag.get(key));
-                    if (child != null) obj.add(key, child);
-                }
-                return obj;
-            }
-            case ListTag listTag -> {
-                JsonArray arr = new JsonArray();
-                for (Tag child : listTag) {
-                    JsonElement element = toJsonElement(child);
-                    if (element != null) arr.add(element);
-                }
-                return arr;
-            }
-            case StringTag strTag -> { return new JsonPrimitive(strTag.getAsString()); }
-            case NumericTag numTag -> { return new JsonPrimitive(numTag.getAsNumber()); }
-            case Map<?, ?> m -> {
-                JsonObject obj = new JsonObject();
-                for (Map.Entry<?, ?> entry : m.entrySet()) {
-                    if (entry.getKey() instanceof String strKey) {
-                        JsonElement child = toJsonElement(entry.getValue());
-                        if (child != null) obj.add(strKey, child);
-                    }
-                }
-                return obj;
-            }
-            case Iterable<?> list -> {
-                JsonArray arr = new JsonArray();
-                for (Object item : list) {
-                    JsonElement child = toJsonElement(item);
-                    if (child != null) arr.add(child);
-                }
-                return arr;
-            }
-            default -> {
-                if (v.getClass().isArray()) {
-                    JsonArray arr = new JsonArray();
-                    int length = Array.getLength(v);
-                    for (int i = 0; i < length; i++) {
-                        JsonElement child = toJsonElement(Array.get(v, i));
-                        if (child != null) arr.add(child);
-                    }
-                    return arr;
-                }
-                return null;
-            }
-        }
-    }
-
-    private static class TrackerCache {
-        final Map<String, String> data = new HashMap<>();
-        /** 板のビュー（エンティティごとに 1 つ。データが変わっても使い回す）。 */
-        com.nishiyu.enderframelib.client.TrackerBoard board;
-        public boolean isChanged(Map<String, String> newData) { return !data.equals(newData); }
-        void close() { if (board != null) board.close(); }
+    /** 追跡表示の、出している板の数。 */
+    public static int trackerBoards() {
+        return TrackerRenderer.boards();
     }
 }

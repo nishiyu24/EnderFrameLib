@@ -528,8 +528,6 @@ public final class SessionContext {
 
     /** ビューが文書を外した（文書の状態は全て捨てた。次の文書の前とビューを閉じるとき）: Minecraft 側の状態も捨てる。 */
     private void onClose() {
-        boolean hadHudState = hudConfig != null || trackerEntry != null;
-
         scenes.clear();
         bindings.clear();
         fields.clear();
@@ -541,9 +539,6 @@ public final class SessionContext {
 
         // 店（stateStore）の結びと見張りは画面のもの。文書の入れ替えでは消さず、画面が読み直すとき・外れるときに画面が消す（EF2-2）
 
-        if (hadHudState) {
-            HudBindings.requestSubscriptionSync(); // 描画の側は送り直すときに、追跡表示の残っていない記憶を捨てる
-        }
     }
 
     /**
@@ -596,6 +591,15 @@ public final class SessionContext {
     public void setLastHudData(Map<String, String> lastHudData) {
         this.lastHudData = lastHudData;
     }
+
+    /** HUD の値をこの tick にまだ集めていなければ true（1 tick に 1 度だけ集める。まだ 1 度も写していなければ、いつも集める）。 */
+    public boolean nextHudTick(int tick) {
+        if (lastHudData != null && hudTick == tick) return false;
+        hudTick = tick;
+        return true;
+    }
+
+    private int hudTick;
 
     public TrackerEntry trackerEntry() {
         return trackerEntry;

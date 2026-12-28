@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.network.StopViewingC2SPacket;
 import com.nishiyu.enderframelib.network.SubscribeC2SPacket;
+import com.nishiyu.enderframelib.network.WatchEntitiesC2SPacket;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
 import com.nishiyu.enderframelib.server.HologramRegistry;
 import com.nishiyu.enderframelib.server.ServerPayloadHandler;
@@ -98,6 +99,15 @@ public class SessionLifecycleGameTest {
         helper.assertTrue(!shared.isViewer(player) && !shared.isClosed(), "the shared page still has a viewer, or was closed for everyone");
         helper.assertTrue(EnderFrameServerState.describeState().contains(" subscribers=0 "), "left over: " + EnderFrameServerState.describeState());
         shared.close();
+        finish(helper, player);
+    }
+
+    @GameTest(template = "empty_floor", batch = "watch_dimension", timeoutTicks = 100)
+    public static void aHudKeepsItsValuesInAnotherDimension(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        ServerPayloadHandler.handleWatchEntities(new WatchEntitiesC2SPacket(java.util.List.of("Health"), java.util.List.of()), context(player));
+        EnderFrameServerState.onPlayerChangedDimension(player);
+        helper.assertTrue(EnderFrameServerState.describeState().contains(" entityWatches=1 "), "the client was not told to ask again: " + EnderFrameServerState.describeState());
         finish(helper, player);
     }
 

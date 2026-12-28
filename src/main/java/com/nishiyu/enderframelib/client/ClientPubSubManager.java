@@ -21,8 +21,6 @@ public class ClientPubSubManager {
 
     /** 購読しているチャンネル → 値の写し（まだ届いていなければ空）。 */
     private static final Map<String, Map<String, Object>> CACHE = new ConcurrentHashMap<>();
-    /** 予約チャンネル（照準の先の追跡表示のデータ。届いたらパケットの受け口が描画の側へも渡す。S11）。 */
-    public static final String AR_SYNC = "ar_sync";
 
     private ClientPubSubManager() {}
 
@@ -45,7 +43,7 @@ public class ClientPubSubManager {
      */
     static void dropUnused() {
         for (String channel : CACHE.keySet()) {
-            if (AR_SYNC.equals(channel) || ClientWebManager.sessions().stream().anyMatch(s -> s.bindings().uses(channel))) continue;
+            if (ClientWebManager.sessions().stream().anyMatch(s -> s.bindings().uses(channel))) continue;
             CACHE.remove(channel);
             send(new SubscribeC2SPacket(channel, true));
         }

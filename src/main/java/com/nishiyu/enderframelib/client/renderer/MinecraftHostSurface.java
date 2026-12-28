@@ -299,29 +299,28 @@ public final class MinecraftHostSurface {
         return out;
     }
 
-    /**
-     * 追跡表示の板 {@code board} の確定したフレームを描き、左上の {@code w × h}（CSS px）を姿勢 {@code pose} の板に貼る（画面に平行な面。
-     * 描画スレッド）。描いたら {@code true}。
-     */
-    public static boolean drawBoard(com.nishiyu.enderframelib.client.TrackerBoard board, float w, float h, com.mojang.blaze3d.vertex.PoseStack pose,
-                                    MultiBufferSource buffer) {
-        if (!RenderSystem.isOnRenderThread() || w <= 0 || h <= 0) return false;
-        View view = board.view();
-        FrameSnapshot snap = board.committed().orElse(null);
-        if (snap == null || view.isClosed()) return false;
+    /** 頁の 1 部分を貼る所: 頁の {@code (x, y)} から {@code w × h}（CSS px）を、姿勢 {@code pose} の板に。 */
+    record Piece(Matrix4f pose, float x, float y, float w, float h) {}
+
+    /** ビュー {@code view} のフレーム {@code frame} を描き、その部分 {@code pieces} を世界へ並びの順に貼る（追跡表示の板。描画スレッド）。 */
+    static void drawPieces(View view, FrameSnapshot frame, List<Piece> pieces, MultiBufferSource buffer) {
+        if (!RenderSystem.isOnRenderThread() || view.isClosed()) return;
         flushPending(buffer);
         double now = com.nishiyu.enderframelib.client.ClientFrameClock.now();
         McDrawing.pass(false, now);
         McDrawing.hostContext();
         try {
-            view.render(snap, now);
+            view.render(frame, now);
         } finally {
             McDrawing.frameDone();
         }
         Optional<TextureHandle> tex = view.texture();
-        if (tex.isEmpty()) return false;
-        drawTexture(null, (int) tex.get().handle(), pose.last().pose(), w, h, Math.min(1f, w / view.width()), Math.min(1f, h / view.height()), false);
-        return true;
+        if (tex.isEmpty()) return;
+        boolean asText = ShaderPack.inUse();
+        float width = view.width(), height = view.height();
+        BufferBuilder builder = begin(Tesselator.getInstance(), asText);
+        for (Piece p : pieces) addQuad(builder, p.pose, p.w, p.h, p.x / width, p.y / height, (p.x + p.w) / width, (p.y + p.h) / height, asText);
+        paste((int) tex.get().handle(), builder.buildOrThrow(), asText);
     }
 
     /** セッション {@code session} の細かさ {@code dpr} の描画先（ビューの細かさならビューの描画器、違えば追加の出力）。 */
@@ -432,16 +431,17 @@ public final class MinecraftHostSurface {
 
     /** 共有テクスチャ {@code tex}（事前乗算・行は上から）を、面の左上を原点とする {@code w × h} の板に貼る。 */
     private static void drawTexture(Surface surface, int tex, Matrix4f pose, int w, int h, boolean world) {
-        drawTexture(surface, tex, pose, w, h, 1f, 1f, world);
-    }
-
-    /** テクスチャの左上の {@code u1 × v1}（0〜1）を {@code w × h} の板に貼る。 */
-    private static void drawTexture(Surface surface, int tex, Matrix4f pose, float w, float h, float u1, float v1, boolean world) {
         // シェーダーパックは板を頂点の形で見分ける。色だけの板は粒子として光を足されて白く飛ぶので、世界では看板の字の形で渡す（EF7-2）
         boolean asText = world && ShaderPack.inUse();
+        if (world && MIPMAPS) useMipmaps(surface, tex);
+        paste(tex, quad(Tesselator.getInstance(), pose, w, h, asText), asText);
+        if (world && MIPMAPS) restoreNearest(tex);
+    }
+
+    /** 板 {@code mesh} を、テクスチャ {@code tex} で描く。{@code asText} は {@link #begin} に渡した値。 */
+    private static void paste(int tex, MeshData mesh, boolean asText) {
         if (asText) Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
         RenderSystem.setShader(asText ? GameRenderer::getRendertypeTextShader : GameRenderer::getPositionTexColorShader);
-        if (world && MIPMAPS && surface != null) useMipmaps(surface, tex);
         RenderSystem.setShaderTexture(0, tex);
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         RenderSystem.enableBlend();
@@ -449,25 +449,30 @@ public final class MinecraftHostSurface {
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.disableCull();
-        BufferUploader.drawWithShader(quad(Tesselator.getInstance(), pose, w, h, u1, v1, asText));
+        BufferUploader.drawWithShader(mesh);
         if (asText) Minecraft.getInstance().gameRenderer.lightTexture().turnOffLightLayer();
-        if (world && MIPMAPS) restoreNearest(tex);
         RenderSystem.defaultBlendFunc();
         RenderSystem.enableCull();
     }
 
-    /**
-     * 頁を貼る板。テクスチャの行は上から（v = 0 が上の辺。描画コアの GL も行を上から持つ）。{@code asText} なら、Minecraft が光る看板の字や
-     * 地図を描くのと同じ頂点の形（明るさつき。最大の明るさ）。
-     */
-    static MeshData quad(Tesselator tesselator, Matrix4f pose, float w, float h, float u1, float v1, boolean asText) {
-        BufferBuilder builder = tesselator.begin(VertexFormat.Mode.QUADS,
-                asText ? DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP : DefaultVertexFormat.POSITION_TEX_COLOR);
-        corner(builder.addVertex(pose, 0f, h, 0f), 0f, v1, asText);
-        corner(builder.addVertex(pose, w, h, 0f), u1, v1, asText);
-        corner(builder.addVertex(pose, w, 0f, 0f), u1, 0f, asText);
-        corner(builder.addVertex(pose, 0f, 0f, 0f), 0f, 0f, asText);
+    /** 頁の全体を貼る板。 */
+    static MeshData quad(Tesselator tesselator, Matrix4f pose, float w, float h, boolean asText) {
+        BufferBuilder builder = begin(tesselator, asText);
+        addQuad(builder, pose, w, h, 0f, 0f, 1f, 1f, asText);
         return builder.buildOrThrow();
+    }
+
+    /** 板を並べ始める。{@code asText} なら、Minecraft が光る看板の字や地図を描くのと同じ頂点の形（明るさつき。最大の明るさ）。 */
+    private static BufferBuilder begin(Tesselator tesselator, boolean asText) {
+        return tesselator.begin(VertexFormat.Mode.QUADS, asText ? DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP : DefaultVertexFormat.POSITION_TEX_COLOR);
+    }
+
+    /** テクスチャの {@code (u0, v0)}〜{@code (u1, v1)} を貼る板を 1 枚足す。行は上から（v = 0 が上の辺。描画コアの GL も行を上から持つ）。 */
+    private static void addQuad(BufferBuilder builder, Matrix4f pose, float w, float h, float u0, float v0, float u1, float v1, boolean asText) {
+        corner(builder.addVertex(pose, 0f, h, 0f), u0, v1, asText);
+        corner(builder.addVertex(pose, w, h, 0f), u1, v1, asText);
+        corner(builder.addVertex(pose, w, 0f, 0f), u1, v0, asText);
+        corner(builder.addVertex(pose, 0f, 0f, 0f), u0, v0, asText);
     }
 
     private static void corner(com.mojang.blaze3d.vertex.VertexConsumer vertex, float u, float v, boolean asText) {

@@ -38,8 +38,6 @@ public class ServerPubSubManager {
     private static final Pattern VALID_CHANNEL = Pattern.compile("[A-Za-z0-9_.:/\\-]{1,128}");
     /** プレイヤー専用チャンネルの接頭辞。 */
     private static final String PLAYER_SCOPE_PREFIX = "player:";
-    /** サーバーが自分で配信するために予約しているチャンネル（クライアントからの購読は要らない）。 */
-    private static final Set<String> RESERVED_CHANNELS = Set.of("ar_sync");
 
     private static final int MAX_CHANNELS_PER_PLAYER = 64;
     private static final int MAX_CHANNELS = 256;
@@ -152,10 +150,6 @@ public class ServerPubSubManager {
         }
     }
 
-    public static void updateArSubscription(ServerPlayer player, boolean needsHud, boolean needsTracker, double radius, String targetType, List<String> hudPaths, List<String> trackerPaths) {
-        ServerTargetSyncHandler.setSubscription(player, needsHud, needsTracker, radius, targetType, hudPaths, trackerPaths);
-    }
-
     // ==========================================
     // ACL
     // ==========================================
@@ -165,8 +159,6 @@ public class ServerPubSubManager {
     }
 
     private static boolean canSubscribe(ServerPlayer player, String channel) {
-        if (RESERVED_CHANNELS.contains(channel)) return false;
-
         // player:<uuid>[:...] は本人専用の名前空間
         if (channel.startsWith(PLAYER_SCOPE_PREFIX)) {
             String rest = channel.substring(PLAYER_SCOPE_PREFIX.length());

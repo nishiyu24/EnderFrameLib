@@ -159,6 +159,26 @@ EnderFrameAPI.get().allowTargetNbt(&quot;MyHeat&quot;);
 </code></pre>
 <pre><code class="language-html">&lt;div data-hud data-hud-require-nbt=&quot;MyHeat&quot;&gt;{{name}}: {{nbt.MyHeat}}&lt;/div&gt;
 </code></pre>
+<h3>Boards over creatures</h3>
+<p>A <code>data-tracker</code> element is a template. While the page is shown as a HUD, the library draws a copy of it above every creature
+near the player, and never the element itself:</p>
+<pre><code class="language-html">&lt;div data-tracker data-tracker-type=&quot;monster&quot; data-tracker-radius=&quot;32&quot; data-tracker-y-offset=&quot;0.5&quot;
+     data-tracker-require-nbt=&quot;Health&quot; data-show=&quot;hp_percent &lt; 100&quot; style=&quot;display:none&quot;&gt;
+  &lt;b&gt;{{name}}&lt;/b&gt; {{hp}}/{{max_hp}}
+  &lt;ul data-list=&quot;{{active_effects}}&quot;&gt;&lt;template&gt;&lt;li&gt;{{id}} {{duration}}s&lt;/li&gt;&lt;/template&gt;&lt;/ul&gt;
+&lt;/div&gt;
+</code></pre>
+<ul>
+<li><code>data-tracker-type</code> is <code>living</code> (default), <code>player</code>, <code>monster</code> or <code>animal</code>. The radius is in
+blocks (default 24), and the offset is the height above the head (default 0.8).</li>
+<li>The values are <code>name</code>, <code>hp</code>, <code>max_hp</code>, <code>hp_percent</code>, <code>armor</code> and
+<code>active_effects</code>. In a row of the effects, <code>duration</code> is in whole seconds, or <code>-1</code> for an effect that does not end.</li>
+<li><code>data-tracker-require-nbt</code> lists the keys to ask the server for, shown with <code>{{nbt.Key}}</code>. The server sends them for
+creatures up to 64 blocks away, and only the keys it allows (see above).</li>
+<li><code>data-show</code> on the element itself chooses which creatures get a board. It compares one value with a constant.</li>
+<li>A page shows up to 64 boards at once. The nearest creatures on the screen come first, a few each frame. A board is cut at
+512&#215;256 CSS px.</li>
+</ul>
 <h3>Elements and attributes with Java behind them</h3>
 <p>An extension of the engine can define custom elements, attributes with behavior and styles. Add it from client setup. Pages that
 are already open do not get it:</p>

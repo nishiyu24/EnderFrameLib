@@ -20,7 +20,9 @@ import com.nishiyu.enderframelib.client.gui.desktop.LinuxDesktopScreen;
 import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 import com.nishiyu.enderframelib.client.renderer.HudList;
 import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
+import com.nishiyu.enderframelib.client.WatchedEntities;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
+import com.nishiyu.enderframelib.network.EntityValuesS2CPacket;
 import com.nishiyu.enderframelib.client.template.ClientTemplate;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.network.ClientReceiver;
@@ -128,8 +130,12 @@ public final class ServerPackets implements ClientReceiver {
     }
 
     @Override
+    public void entityValues(EntityValuesS2CPacket packet) {
+        WatchedEntities.receive(packet);
+    }
+
+    @Override
     public void pubSub(String channel, boolean full, Map<String, Object> data) {
-        if (ClientPubSubManager.AR_SYNC.equals(channel)) WebHudRenderer.handleBinaryTargetDataSync(data); // 追跡表示の描画の側へも渡す（S11）
         ClientPubSubManager.onReceiveUpdate(channel, full, data);
     }
 }

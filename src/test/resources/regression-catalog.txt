@@ -57,14 +57,14 @@ EF1-8 | StateRobustnessTest#ownerIsMarkedForSavingWithoutViewers | 閲覧者が 
 EF1-9 | NbtPathFilterTest#secretsOfContainersAreNotReadable | HUD が読める NBT の一覧に Lock と LootTable があり、改造したクライアントが近くのコンテナの鍵の名前を読めた。一覧から外した
 EF1-10 | SurfaceRetryTest#attemptsBackOff, SurfaceRetryTest#retriesAtOnceWhenTheSubjectChanges | 描けない面を毎フレーム試し直し、ゲームごと重くなった。0.5 秒から最大 30 秒まで間を空け、文書が替わればすぐ試す
 EF2-2 | HeadlessContainerScreenTest#screenBindingsSurviveTheDocumentLoad | コンテナ画面の registerWebActions で結んだ値が、直後の文書の読み込みで消えた。文書を外すときに画面の結びを消さない
-EF2-10 | TargetSyncTest#aTrackerOnlyUpdateKeepsTheTarget | 追跡のデータだけが届くと、照準の HUD が「対象なし」になってちらついた。届いた鍵だけを変え、null で届いた方だけを消す
+EF2-10 | WatchedEntitiesTest#onlyWhatArrivesChanges | 追跡のデータだけが届くと、照準の HUD が「対象なし」になってちらついた。届いたものだけを変え、空で届いたものだけを消す
 EF2-12 | McPicturesTest#itemsAreRepaintedAfterAReload | 資源パックを読み直しても、開いたままの画面の品物の絵が古いままだった。絵の印を名前から資源の個体に替えた
 EF3-8 | SessionLoopTest#syncedSurfacesPostNothing | 同期済みの面を描くたびに、論理の列へ仕事を 1 つ入れていた。文書があれば入れない
 EF6-4 | StateRobustnessTest#mutatedCollectionsAreSentAgain | 同じ一覧に足してから入れ直すと、前の値と同じ物なので「変わっていない」と判定し、黙って送らなかった。入れるときに中身まで写す
 EF2-6 | MachineStateApiTest#sameCoordinatesInAnotherDimensionAreAnotherState, UiIdsTest#theDimensionAndPositionRoundTrip, UiIdsTest#otherShapesAreRefused | ブロックの UI の ID にディメンションが無く、オーバーワールドとネザーの同じ座標の機械が 1 つの状態を分け合い、操作は送り手のいる側のブロックへ届いた。ID を block:<ディメンション>/x,y,z にし、閲覧と操作は同じディメンションだけに許す（本物のワールドでは GameTest の DimensionStateGameTest）
 EF2-7 | UiAccessTest#onlyInvitedPlayersSeeAPlacedPageFromAfar, UiAccessTest#aRemovedScreenNoLongerRestrictsItsPage, ScreenReachTest#theBoxCoversTheWholeScreen | 置いた HTML の画面は、ID を知っていれば遠くや別のディメンションから見て操作でき、操作は WebActionReceiver を実装したブロックへ届かなかった。大きい画面は左下からの距離で断られた。画面とセッションの組を覚え、画面の箱の最も近い点までの距離で許す（距離と届け先は GameTest の ScreenReachGameTest）
 EF1-11 | UiAccessTest#aRefusedPlayerNeitherViewsNorActs, UiAccessTest#everyResponsibleProviderMustAllow, UiAccessTest#aThrowingProviderRefuses, UiAccessTest#theServerCannotShowWhatTheProviderRefuses | 提供元の allowsPlayer が false を返しても、登録簿のセッションは見られ、欄の値を書け、操作がメニューとブロックへ届いた。止まるのは提供元の onClientEvent だけだった。canBeShown の 1 か所で聞き、全ての入口を同じ検査に通す（ブロックへの操作は GameTest の ScreenReachGameTest）
-EF1-12 | RateLimitKeyTest#rotatingUnknownIdsDoesNotHelp, RateLimitKeyTest#rotatingKnownIdsIsCappedInTotal, RateLimitKeyTest#subscriptionsAreCappedButAFullPageSubscribes, RateLimitKeyTest#theLastArSubscriptionAlwaysArrives, RateLimitKeyTest#malformedKeysAreNotRemembered | 回数の制限の鍵がクライアントの決めるセッション ID・チャンネル・購読の内容だったので、変え続けるだけで上限が 64 倍になった。知らないセッションは 1 つにまとめ、種類ごとに 1 人の合計の上限を置く
+EF1-12 | RateLimitKeyTest#rotatingUnknownIdsDoesNotHelp, RateLimitKeyTest#rotatingKnownIdsIsCappedInTotal, RateLimitKeyTest#subscriptionsAreCappedButAFullPageSubscribes, RateLimitKeyTest#theLastWatchAlwaysArrives, RateLimitKeyTest#malformedKeysAreNotRemembered | 回数の制限の鍵がクライアントの決めるセッション ID・チャンネル・購読の内容だったので、変え続けるだけで上限が 64 倍になった。知らないセッションは 1 つにまとめ、種類ごとに 1 人の合計の上限を置く
 EF1-12 | RateLimitKeyTest#syncsAreCappedButAWorldFullOfScreensLoads | 鍵 64 個の上限を全ての種類で分け合っていたので、画面が 64 枚あるワールドに入った直後は、普通のクリックまで捨てた。種類ごとの合計に替えた
 EF1-13 | BusyLogicAnswersTest#fieldValuesAreKept, BusyLogicAnswersTest#typedTextIsKept, BusyLogicAnswersTest#assignedValuesAreKept, BusyLogicAnswersTest#addedFieldsAreKept, BusyLogicAnswersTest#emptyAndMissingAreDifferent, BusyLogicAnswersTest#anotherPageForgetsTheValues, BusyLogicAnswersTest#theReceiverGetsTheValueAfterQueuedChanges | getInputValue が、論理の列に仕事が 1 つでもあると空文字を返し、呼び手は空の欄と区別できなかった。仕事が終わるたびに欄の値を写し、塞がっている間はそれを返す。読める値が無ければ null。確かな値は readInputValue で受け取る
 EF1-13 | BusyLogicAnswersTest#boundsAndIngredientsAreKept | 論理の側が塞がっていると、elementBounds は null（無い要素と同じ）、レシピの品物は「無い」と答えた。前の答えを返す
@@ -105,3 +105,7 @@ EF3-5 | MenuSlotsTest#slotsThatAScrollBoxCutsAreHidden, MenuSlotsTest#slotsWitho
 EF3-5 | MenuSlotsTest#aFrameDrawnToAnotherOutputIsFollowedToo | 画面と世界の両方に出す頁や、開いたまま GUI の倍率を変えた画面では、「最後に描いたフレーム」が古いまま進まず、当たりとゴーストの品物が前の配置で決まった
 EF3-7 | McPicturesTest#theFirstFrameReadsBackOnce, McPicturesTest#anotherPageUsesTheSamePictures | 品物の絵を 1 つずつ描いて読み戻し、頁ごとに覚えたので、54 個を並べた頁を開くたびに 45 ms 前後ゲームが止まった
 EF3-7 | McDrawingTargetTest#contentIsKeptForTheSameTimeHoweverManySurfacesAreDrawn | 使わない絵を捨てるまでを、面を描いた回数で数えたので、面が 20 枚あると 0.5 秒で捨てて描き直した
+EF3-3 | TrackerBoardsTest#theNearestComeFirst, TrackerBoardsTest#cellsAreReused | 追跡表示の板を 1 体につき 1 つのビューで作ったので、100 体が一度に範囲へ入ると約 1.7 秒ゲームが止まった。1 つのビューの升目に並べ、近い順に 1 フレーム 4 枚ずつ出す
+EF3-3 | TrackerRendererTest#effectTimesAreInSeconds, TrackerBoardsTest#aChangedValueKeepsTheElements | 効果の残り時間が毎 tick 変わり、効果の付いた実体の板を毎 tick 読み込み直した。使う雛形にだけ秒で渡し、変わった所だけを書き換える
+EF3-3 | TrackerBoardsTest#theTemplateMayHideItself | 追跡表示の雛形の一番外に data-show を書いても、板が隠れなかった
+EF3-12 | TrackerRendererTest#everyKindIsAskedFor, TrackerRendererTest#hiddenPagesAskForNothing | 種類の違う追跡表示が 2 つあると、サーバーの値は片方の種類にしか届かず、見えていない頁の分まで頼んでいた。見えている分を種類ごとに頼む

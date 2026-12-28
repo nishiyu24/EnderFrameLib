@@ -13,6 +13,7 @@ import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
 import com.nishiyu.enderframelib.client.McFonts;
 import com.nishiyu.enderframelib.client.renderer.HudList;
+import com.nishiyu.enderframelib.client.WatchedEntities;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.client.media.MediaSettings;
@@ -143,6 +144,7 @@ public class EnderFrameClientInit {
             return loc == null ? null : readResource(loc).orElse(null);
         });
         ClientPubSubManager.subscriptionSender = PacketDistributor::sendToServer;
+        WatchedEntities.sender = PacketDistributor::sendToServer;
 
         EnderFrameNetwork.receiveOnClient(new ServerPackets());
     }

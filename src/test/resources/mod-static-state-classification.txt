@@ -23,7 +23,6 @@ client/ClientViews.java#engine | PROCESS_RESOURCE | MOD のセッションのビ
 client/ClientViews.java#hostWindow | HOST_CONFIG | ビューを共有して描く Minecraft の窓（起動で 1 度結ぶ。M6f-7C）
 client/ClientViews.java#workerThreads | HOST_CONFIG | エンジンの作業スレッドの数（起動引数。以前はプロセスの既定の池を書き換えた。M6f-7E）
 client/ClientWebManager.java#SESSIONS | CLIENT_STATE | クライアントのセッションの登録簿（フレームの頼みはセッションの欄）
-client/HudBindings.java#pendingSubscriptionSync | CLIENT_STATE | クライアントの HUD の購読を送り直す頼み（HUD はクライアントに 1 つ）
 client/InGameProfiler.java#frameStartNs | DIAGNOSTIC | 計測: 今のフレームの初めの受け渡しの時間（描画スレッドだけが読み書き。M3f-9b）
 client/InGameProfiler.java#reports | DIAGNOSTIC | 計測の出力の数
 client/InGameProfiler.java#surfaceAtFrameStart | DIAGNOSTIC | 計測: フレームの初めの面の段の合計（描画スレッドだけが読み書き。M3f-9b）
@@ -36,6 +35,10 @@ client/McHostFont.java#FONTS | PROCESS_RESOURCE | 書体の名前ごとの字の
 client/PageExtensions.java#ADDED | HOST_CONFIG | ほかの MOD が頁に足した、エンジンの拡張（足す・外す。EF8-4）
 client/PageRequests.java#WAITING | CLIENT_STATE | 面が頼んで、答えを待っている頁（2 秒で消え、ワールドを離れると空にする）
 client/SessionLoop.java#CLOSING | CLIENT_STATE | 閉じ始めて、まだビューを閉じていない論理の列（ワールドを離れるときに待つ。EF1-14）
+client/WatchedEntities.java#ENTITIES | CLIENT_STATE | サーバーに頼んだ、周りの実体の値の写し（クライアントに 1 つ。EF3-3）
+client/WatchedEntities.java#asked | CLIENT_STATE | 最後に頼んだ値の一覧（同じ頼みを送り直さない。EF3-12）
+client/WatchedEntities.java#sender | HOST_CONFIG | 頼みを送る口（テストが差し替える）
+client/WatchedEntities.java#target | CLIENT_STATE | 照準の先の値の写し（クライアントの照準は 1 つ）
 client/media/MediaSettings.java#ALLOWED_DOMAINS | HOST_CONFIG | 設定（取得を許すドメイン）
 client/media/MediaSettings.java#CONFIG_ALLOWED_DOMAINS | HOST_CONFIG | 設定（設定ファイルのドメイン）
 client/media/MediaSettings.java#allowExternalMedia | HOST_CONFIG | 設定（外のメディアを許すか）
@@ -59,10 +62,7 @@ client/renderer/MinecraftHostSurface.java#DENSITY | PROCESS_RESOURCE | ワール
 client/renderer/MinecraftHostSurface.java#FAILED | DIAGNOSTIC | 描けなかったことを記録済みのセッション（ログを埋めない）
 client/renderer/MinecraftHostSurface.java#SURFACES | PROCESS_RESOURCE | セッションと細かさごとの描き先（ビューの描画の側か ViewOutput。描画スレッドだけ。M6f-7C）
 client/renderer/MinecraftHostSurface.java#anisotropy | PURE_MEMO | GL の異方性フィルタの上限を 1 度引く
-client/renderer/WebHudRenderer.java#latestTargetData | CLIENT_STATE | 照準の先のデータ（クライアントの照準は 1 つ）
-client/renderer/WebHudRenderer.java#packetSender | HOST_CONFIG | パケットを送る口（テストが差し替える）
-client/renderer/WebHudRenderer.java#serverSyncedTrackerData | CLIENT_STATE | サーバーから届いた追跡表示のデータ
-client/renderer/WebHudRenderer.java#trackerCaches | CLIENT_STATE | 追跡表示の対象ごとの組んだ値
+client/renderer/TrackerRenderer.java#OPEN | CLIENT_STATE | HUD のセッションごとの追跡表示の板（描画スレッドだけ。EF3-3）
 client/renderer/WebItemRendererHelper.java#MAP_OVERLAYS | CLIENT_STATE | 地図に重ねる面の登録簿
 client/template/ClientTemplateManager.java#CACHE | PURE_MEMO | 取り出したテンプレートの HTML（名前だけで決まる。解析はビューが読み込むとき。M6f-7E）
 client/template/ClientTemplateManager.java#FALLBACKS | HOST_CONFIG | ほかの MOD が足した、テンプレートの取得元（足す・外す。EF8-4）
@@ -87,8 +87,10 @@ content/EnderFrameContent.java#DISPLAY_ROD | GAME_REGISTRY | NeoForge に登録�
 dom/TemplateText.java#NO_I18N | IMMUTABLE_TABLE | 訳さない翻訳（キーをそのまま返す不変の関数）
 gametest/WebScreenGameTest.java#RECEIVED | TEST_SUPPORT | ゲーム内テストが受けたパケットの数
 network/EnderFrameNetwork.java#clientReceiver | HOST_CONFIG | クライアントの受け手を起動で結ぶ口（共有のコードからクライアントのクラスを参照しない）
+network/EntityValuesS2CPacket.java#VALUES | IMMUTABLE_TABLE | 値の表の読み書き
 network/StateNbtConverter.java#TABLES | CLIENT_STATE | 受けた状態の鍵の表（画面を開いたときに登録する）
 network/Traffic.java#COUNTERS | DIAGNOSTIC | サーバーが送ったパケットの数と量（サーバーが止まると 0 に戻す）
+network/WatchEntitiesC2SPacket.java#PATHS | IMMUTABLE_TABLE | パスの並びの読み書き
 resource/McResourceText.java#client | HOST_CONFIG | クライアントの資源の解決口（起動で 1 度結ぶ。以前は :core の DocumentLoader の global の差し込み口。M6f-7E）
 resource/McResourceText.java#datapack | HOST_CONFIG | データパックの資源の解決口（サーバーの起動で結ぶ。M6f-7E）
 resource/McResources.java#THEME_TEXT | IMMUTABLE_TABLE | 組み込みテーマの本文（起動のときに読む不変の表。以前は :core の CssResources の記憶。M6a-3）
@@ -103,9 +105,8 @@ server/ServerPubSubManager.java#channelLastPublish | SERVER_STATE | 購読の流
 server/ServerPubSubManager.java#noReplayChannels | SERVER_STATE | 送り直さない流れ
 server/ServerPubSubManager.java#subscribers | SERVER_STATE | 購読しているプレイヤー
 server/ServerTargetSyncHandler.java#ALLOWED_ROOTS | HOST_CONFIG | 同期を許す根
-server/ServerTargetSyncHandler.java#LAST_SYNC_STATE | SERVER_STATE | プレイヤーごとに最後に送った同期の値（送る差分を求める）
 server/ServerTargetSyncHandler.java#PLAYER_ALLOWED_ROOTS | HOST_CONFIG | プレイヤーの同期を許す根
-server/ServerTargetSyncHandler.java#SUBSCRIPTIONS | SERVER_STATE | プレイヤーごとの購読
+server/ServerTargetSyncHandler.java#WATCHES | SERVER_STATE | プレイヤーごとの、頼まれた値と最後に送った値
 server/ServerTargetSyncHandler.java#initialized | HOST_CONFIG | 1 度だけ初期化した
 server/display/DisplayRodMenu.java#CONTEXTS | SERVER_STATE | プレイヤーごとのメニューの文脈
 server/display/FloatingScreens.java#store | SERVER_STATE | 浮かぶ面の保存先（ワールドを開いたときに結ぶ）
