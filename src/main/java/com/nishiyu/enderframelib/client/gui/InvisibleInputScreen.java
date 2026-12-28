@@ -34,14 +34,13 @@ public class InvisibleInputScreen extends Screen {
     /** 入力欄のある面のブロック（master）。ブロックの無いホログラムでは {@code null}。 */
     private final BlockPos blockPos;
 
-    /** 閉じたときに、閉じる操作がワールドの面の入力に数えられないよう印を立てる口。 */
-    private final Runnable swallowNextMouseEvent;
+    /** この画面で押したボタン（押していなければ −1。開く前から押していたボタンの解放は、頁へ渡さない）。 */
+    private int pressed = -1;
 
-    public InvisibleInputScreen(String sessionId, BlockPos blockPos, Runnable swallowNextMouseEvent) {
+    public InvisibleInputScreen(String sessionId, BlockPos blockPos) {
         super(Component.empty());
         this.sessionId = sessionId;
         this.blockPos = blockPos;
-        this.swallowNextMouseEvent = swallowNextMouseEvent;
     }
 
     /** 編集している頁。閉じていれば null（作り直さない。EF8-1）。 */
@@ -120,7 +119,10 @@ public class InvisibleInputScreen extends Screen {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT && button != GLFW.GLFW_MOUSE_BUTTON_RIGHT) return false;
         SurfaceHit hit = cursorHit(mouseX, mouseY);
-        if (hit != null) ClientScreenInteractionManager.handleClick(sessionId, hit.pixelX(), hit.pixelY(), button);
+        if (hit != null && pressed < 0) {
+            ClientScreenInteractionManager.handleClick(sessionId, hit.pixelX(), hit.pixelY(), button);
+            pressed = button;
+        }
         return true;
     }
 
@@ -133,15 +135,22 @@ public class InvisibleInputScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT && button != GLFW.GLFW_MOUSE_BUTTON_RIGHT) return false;
-        SurfaceHit hit = cursorHit(mouseX, mouseY);
-        if (hit != null) ClientScreenInteractionManager.handleRelease(sessionId, hit.pixelX(), hit.pixelY(), button);
-        else ClientScreenInteractionManager.handleLeave(sessionId);
-        if (!editing()) { // 欄の外を押した（ボタンのクリックは届いた）: 閉じる
-            swallowNextMouseEvent.run();
-            this.onClose();
-        }
+        if (button != pressed || pressed < 0) return false;
+        release(cursorHit(mouseX, mouseY));
+        if (!editing()) this.onClose(); // 欄の外を押した（ボタンのクリックは届いた）: 閉じる
         return true;
+    }
+
+    /** 押しているボタンを {@code at} で離す。null なら頁の外で離す（何も押したことにしない）。 */
+    private void release(@Nullable SurfaceHit at) {
+        ClientScreenInteractionManager.handleRelease(sessionId, at != null ? at.pixelX() : -1, at != null ? at.pixelY() : -1, pressed);
+        pressed = -1;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        SurfaceHit hit = cursorHit(mouseX, mouseY);
+        return hit != null && ClientScreenInteractionManager.handleScroll(sessionId, hit.pixelX(), hit.pixelY(), scrollX, scrollY);
     }
 
     // ------------------------------------------------------------------
@@ -184,6 +193,7 @@ public class InvisibleInputScreen extends Screen {
     /** 編集を抜けて閉じる（フォーカスを外すと値の {@code change} はエンジンが送る）。 */
     @Override
     public void onClose() {
+        if (pressed >= 0) release(null);
         SessionContext s = session();
         if (s != null) s.onLogic(() -> {
             Element active = s.dom().getActiveElement();

@@ -126,3 +126,8 @@ EF4-4 | UnseenScreenAudioTest#aPageThatIsHeardIsNotClosedAsUnused | 音の聞こ
 EF4-3 | OsVideoDecoderTest#openingAgainReadsAndWritesNothing, OsVideoDecoderTest#onlyOldCopiesAreRemoved, OsVideoDecoderTest#theLeastRecentlyUsedCopiesGoFirst, OsVideoDecoderTest#usingACopyKeepsItFresh | 資源パックの動画を開くたびに全体を書いてハッシュを計算し、作った写しは消えずに増え続けた
 EF4-5 | PageElementsTest#aPageThatKeepsAddingStopsAtTheLimit, PageElementsTest#aPageUnderTheLimitIsLeftAlone | 要素を足し続けて消さない頁は、ヒープを使い切るまで大きくなった
 EF4-5 | McImagesTest#aPageUsesOnlySoManyWebImages, PageImagesTest#imagesInUseKeepTheirPlace | 1 つの頁が使う外部の画像の合計に上限が無く、大きな写真を並べた頁がヒープを使い切れた
+EF5-1 | SurfacePointerTest#aTapPressesOnce, SurfacePointerTest#aKeyHeldFromTheWorldDoesNotPressThePageItReaches, SurfaceHitResolverTest#onlyTheFrontOfADrawnScreenIsThePage | 世界の画面へのクリックがブロックにも届き、クリエイティブでは画面が壊れ、手に持ったブロックが置かれた。攻撃・使用をキーに割り当て直すと押せなかった
+EF5-1 | SurfacePointerTest#theWheelStaysWithAListEvenAtItsEnd, SurfacePointerTest#theWheelGoesBackToTheHotbarWhereNothingScrolls | 世界の画面の上でホイールが頁に届かず、ホットバーが切り替わった
+EF5-1 | SurfacePointerTest#lettingGoOutsideThePageIsNotAClick, SurfacePointerTest#aScreenThatOpensEndsThePress | 世界の画面のボタンを押したまま照準を外して離すと、頁では押したままになった
+EF5-1 | SurfacePointerTest#movingStraightToAnotherPageLeavesTheFirst | 隣り合う画面へ照準を直に移すと、前の画面の :hover が残った
+EF5-1 | BusyLogicAnswersTest#theWheelBelongsToTheListUnderIt | 頁の全体をスクロールさせない頁（body の overflow: hidden）では、頁の処理が塞がっている間、一覧の上のホイールを使わなかったと答えた

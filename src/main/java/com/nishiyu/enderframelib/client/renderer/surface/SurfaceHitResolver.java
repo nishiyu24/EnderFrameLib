@@ -25,15 +25,22 @@ public final class SurfaceHitResolver {
 
     private SurfaceHitResolver() {}
 
-    /** 照準が画面の正面の面に当たっているときだけ返す。 */
+    /** {@code screen} の面 {@code face} に照準が当たったとき、頁を操作できるか: 描いている画面の正面で、見るだけの画面でない。 */
+    static boolean usable(WebScreenBlockEntity screen, WebScreenBlockEntity master, Direction face) {
+        return screen.isActive() && master.isInteractive() && face == screen.getFacing();
+    }
+
+    /** 照準が、操作できる画面の正面の面に当たっているときだけ返す。 */
     public static SurfaceHit fromCrosshair(Minecraft mc) {
         if (mc.level == null || mc.hitResult == null || mc.hitResult.getType() != HitResult.Type.BLOCK) return null;
         BlockHitResult hitResult = (BlockHitResult) mc.hitResult;
         BlockPos pos = hitResult.getBlockPos();
-        if (!(mc.level.getBlockEntity(pos) instanceof WebScreenBlockEntity screen) || !screen.isActive()) return null;
+        if (!(mc.level.getBlockEntity(pos) instanceof WebScreenBlockEntity screen)) return null;
+        WebScreenBlockEntity master = screen.isMaster() ? screen :
+                (screen.getScreenMasterPos() != null && mc.level.getBlockEntity(screen.getScreenMasterPos()) instanceof WebScreenBlockEntity m ? m : screen);
+        if (!usable(screen, master, hitResult.getDirection())) return null;
 
         Direction facing = screen.getFacing();
-        if (facing == null || hitResult.getDirection() != facing) return null;
 
         double hitX = hitResult.getLocation().x - pos.getX();
         double hitY = hitResult.getLocation().y - pos.getY();
@@ -48,8 +55,6 @@ public final class SurfaceHitResolver {
         };
         double blockV = 1.0 - hitY;
 
-        WebScreenBlockEntity master = screen.isMaster() ? screen :
-                (screen.getScreenMasterPos() != null && mc.level.getBlockEntity(screen.getScreenMasterPos()) instanceof WebScreenBlockEntity m ? m : screen);
         BlockPos masterPos = master.getScreenMasterPos() != null ? master.getScreenMasterPos() : pos;
 
         SurfaceFit fit = SurfaceGeometry.fit(ClientWebManager.getSession(master.getSessionId()),

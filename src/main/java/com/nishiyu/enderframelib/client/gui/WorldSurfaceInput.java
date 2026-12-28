@@ -1,166 +1,106 @@
 package com.nishiyu.enderframelib.client.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SurfaceHit;
 import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceHitResolver;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import org.lwjgl.glfw.GLFW;
-
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static com.nishiyu.enderframelib.client.ClientScreenInteractionManager.handleClick;
-import static com.nishiyu.enderframelib.client.ClientScreenInteractionManager.handleDrag;
-import static com.nishiyu.enderframelib.client.ClientScreenInteractionManager.handleHover;
-import static com.nishiyu.enderframelib.client.ClientScreenInteractionManager.handleRelease;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * 世界に貼った面（ブロック・アイテム・ホログラム）へのマウスの入力（M4-6a で {@code ClientScreenInteractionManager} から出した）: 照準の先の面と
- * ホログラムを当て、押下・解放・ドラッグ・ホバーをセッションへ渡し、テキスト欄を押したら隠した入力画面を開く。画面とホログラムの描画を
- * 使うので画面のパッケージに置く（セッションの操作 {@code ClientScreenInteractionManager} は描画も画面も知らない）。
+ * 世界に貼った面（ブロック・ホログラム）への入力の、Minecraft の側（M4-6a で {@code ClientScreenInteractionManager} から出した）: 照準の先の頁を
+ * 探し、攻撃・使用のキーとホイールを、世界の代わりに頁へ渡す（何を渡すかは {@link SurfacePointer}）。画面とホログラムの描画を使うので画面の
+ * パッケージに置く（セッションの操作 {@code ClientScreenInteractionManager} は描画も画面も知らない）。
  *
- * <p>状態（クライアントのマウスは 1 つ）は {@link #register} が作る 1 つの実体が持ち、イベントの受け手に結ぶ（static の欄に置かない。M6f-7C）。</p>
+ * <p>頁へ渡すのは、照準が操作できる頁に当たっていて、しゃがんでいない間だけ（EF5-1）。しゃがめば普通に掘れて置ける。掘れなくする保護ではない。</p>
+ *
+ * <p>押下は、Minecraft が tick の中でキーの押下を使う前に、同じ所（{@link KeyMapping#consumeClick}）から取る。割り当て直したキーでも、ほかの MOD が
+ * キーを押したことにしても届き、取った押下は世界に効かない。押し続けている間に Minecraft が繰り返す掘る・使うは、
+ * {@code InteractionKeyMappingTriggered} で止める。</p>
  */
 public final class WorldSurfaceInput {
-    private static final int NO_PENDING_PRESS = -1;
-    /** 押下の後、文字の欄にフォーカスが移ったかを見る tick の数。 */
-    private static final int EDIT_CHECK_TICKS = 5;
+    private final SurfacePointer pointer = new SurfacePointer(at ->
+            Minecraft.getInstance().setScreen(new InvisibleInputScreen(at.sessionId(), at.masterPos())));
 
-    private String lastHoveredSession = "";
-    /** 最後に当てた点（離したときに使う。ビューの CSS px）。 */
-    private double lastX = -1, lastY = -1;
-    /** 押下の後、文字の欄にフォーカスが移ったかを見るセッションと面・残りの tick。 */
-    private String editCheckSession = "";
-    private BlockPos editCheckPos;
-    private int editCheckTicks;
-
-    // マウスのイベント（入力のスレッド）と tick（Minecraft のスレッド）の間で渡す印
-    private final AtomicInteger pendingPressButton = new AtomicInteger(NO_PENDING_PRESS);
-    private final AtomicBoolean pendingRelease = new AtomicBoolean();
-    private final AtomicBoolean leftHeld = new AtomicBoolean();
-    private final AtomicBoolean rightHeld = new AtomicBoolean();
-    /** 直前のマウス操作で GUI を閉じたとき、同じ操作がワールド側の入力として二重に数えられないようにする。 */
-    private final AtomicBoolean swallowNextMouseEvent = new AtomicBoolean();
-
-    WorldSurfaceInput() {
+    private WorldSurfaceInput() {
     }
 
-    /** ティックとマウスのイベントを受け始める（クライアントの初期化が 1 回呼ぶ）。 */
+    /** ティック・キー・ホイールの知らせを受け始める（クライアントの初期化が 1 回呼ぶ）。 */
     public static void register() {
         try {
             WorldSurfaceInput input = new WorldSurfaceInput();
-            NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> input.onClientTick());
-            NeoForge.EVENT_BUS.addListener((InputEvent.MouseButton.Post e) -> input.onMouseButton(e.getButton(), e.getAction()));
+            NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre e) -> input.tick(Minecraft.getInstance()));
+            NeoForge.EVENT_BUS.addListener(input::onInteraction);
+            NeoForge.EVENT_BUS.addListener(input::onWheel);
         } catch (Throwable t) {
             EnderFrameLib.LOGGER.error("Failed to register WorldSurfaceInput listeners; in-world screen interaction will not work", t);
         }
     }
 
-    void swallowNextMouseEvent() {
-        swallowNextMouseEvent.set(true);
-    }
-
-    void onMouseButton(int button, int action) {
-        if (swallowNextMouseEvent.getAndSet(false)) {
-            resetMouseLatches();
+    private void tick(Minecraft mc) {
+        if (mc.player == null || mc.level == null || mc.screen != null || mc.getOverlay() != null) {
+            pointer.interrupt();
             return;
         }
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null) return;
-        boolean isLeft = button == GLFW.GLFW_MOUSE_BUTTON_LEFT;
-        boolean isRight = button == GLFW.GLFW_MOUSE_BUTTON_RIGHT;
-        if (!isLeft && !isRight) return;
-        if (action == GLFW.GLFW_PRESS) {
-            (isLeft ? leftHeld : rightHeld).set(true);
-            // ワールド内の面では「使う操作（右クリック）」もクリック（DOM のボタン 0）として扱う。
-            // 画面内では SessionInput が DOM に忠実なまま（右 = contextmenu）。
-            pendingPressButton.compareAndSet(NO_PENDING_PRESS, 0);
-        } else if (action == GLFW.GLFW_RELEASE) {
-            (isLeft ? leftHeld : rightHeld).set(false);
-            pendingRelease.set(true);
-        }
+        SurfaceHit aim = usable(mc);
+        SurfaceHit held = pointer.held();
+        boolean pressed = pointer.tick(aim, held != null ? follow(mc, held) : null,
+                key(mc.options.keyAttack, aim != null), key(mc.options.keyUse, aim != null));
+        if (pressed && mc.player != null) mc.player.swing(InteractionHand.MAIN_HAND);
     }
 
-    private void resetMouseLatches() {
-        pendingPressButton.set(NO_PENDING_PRESS);
-        pendingRelease.set(false);
-        leftHeld.set(false);
-        rightHeld.set(false);
+    /** {@code key} の、前の tick からの分。{@code take} なら、押下を取って世界に効かなくする。 */
+    private static SurfacePointer.Key key(KeyMapping key, boolean take) {
+        int clicks = 0;
+        while (take && key.consumeClick()) clicks++;
+        return new SurfacePointer.Key(clicks, key.isDown(), key.getKey().getType() != InputConstants.Type.MOUSE);
     }
 
-    void onClientTick() {
+    /** 掘る・使うの始まりと、押し続けている間の繰り返し。 */
+    private void onInteraction(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null) return;
+        if (!event.isAttack() && !event.isUseItem() || !pointer.holding() && usable(mc) == null) return;
+        if (event.isAttack() && mc.gameMode != null) mc.gameMode.stopDestroyBlock(); // 掘っている途中で頁の上へ来た
+        event.setSwingHand(false);
+        event.setCanceled(true);
+    }
 
-        if (mc.screen != null) {
-            resetMouseLatches();
-            return;
-        }
+    private void onWheel(InputEvent.MouseScrollingEvent event) {
+        SurfaceHit aim = usable(Minecraft.getInstance());
+        if (aim != null && SurfacePointer.wheel(aim, event.getScrollDeltaX(), event.getScrollDeltaY())) event.setCanceled(true);
+    }
 
-        // セッションが破棄された後に、最後にホバーしていた ID を引きずらない
-        if (!lastHoveredSession.isEmpty() && ClientWebManager.getSession(lastHoveredSession) == null) {
-            lastHoveredSession = "";
-            resetMouseLatches();
-        }
+    /** 照準の先の、今操作できる頁の点。しゃがんでいる間は無い。 */
+    private static @Nullable SurfaceHit usable(Minecraft mc) {
+        return mc.player == null || mc.player.isSecondaryUseActive() ? null : aim(mc);
+    }
 
-        int pressedButton = pendingPressButton.getAndSet(NO_PENDING_PRESS);
-        boolean isMouseJustPressed = pressedButton != NO_PENDING_PRESS;
-        boolean isMouseJustReleased = pendingRelease.getAndSet(false);
-        boolean isMouseDown = leftHeld.get() || rightHeld.get() || mc.options.keyAttack.isDown() || mc.options.keyUse.isDown();
-
-        if (isMouseJustReleased && !lastHoveredSession.isEmpty()) {
-            handleRelease(lastHoveredSession, lastX, lastY, 0);
-        }
-        // 押下で文字の欄にフォーカスが移ったら、編集の画面を開く（押下は論理の側で処理されるので、数 tick のうちに確定したフレームで見る）
-        if (!editCheckSession.isEmpty() && editCheckTicks-- > 0) {
-            SessionContext editing = ClientWebManager.getSession(editCheckSession);
-            if (editing != null && editing.frame().editing()) {
-                mc.setScreen(new InvisibleInputScreen(editCheckSession, editCheckPos, this::swallowNextMouseEvent));
-                editCheckSession = "";
-                return;
-            }
-        } else {
-            editCheckSession = "";
-        }
-
+    /** 照準の先の頁の点。空中のホログラムは、照準の先のブロックや生き物より手前にあるときだけ当たる。頁の無い面は、何も指していないのと同じ（EF3-13）。 */
+    private static @Nullable SurfaceHit aim(Minecraft mc) {
         SurfaceHit hit = SurfaceHitResolver.fromCrosshair(mc);
-        // 空中のホログラムは、照準の先のブロックより手前にあるときだけ当たる
-        SurfaceHit holoHit = HologramRenderer.pick(mc);
-        if (holoHit != null) {
-            double blockDistance = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK
+        SurfaceHit floating = HologramRenderer.pick(mc);
+        if (floating != null) {
+            double target = mc.hitResult != null && mc.hitResult.getType() != HitResult.Type.MISS
                     ? mc.player.getEyePosition().distanceTo(mc.hitResult.getLocation()) : Double.MAX_VALUE;
-            if (holoHit.distance() < blockDistance) hit = holoHit;
+            if (floating.distance() < target) hit = floating;
         }
-        // 頁の無い面は、何も指していないのと同じ（EF3-13）。覚えると、次の tick に「閉じたセッション」として、隣の面への押下まで捨てる
-        if (hit != null && ClientWebManager.getSession(hit.sessionId()) != null) {
-            String sessionId = hit.sessionId();
-            lastHoveredSession = sessionId;
+        return hit != null && ClientWebManager.getSession(hit.sessionId()) != null ? hit : null;
+    }
 
-            lastX = hit.pixelX();
-            lastY = hit.pixelY();
-            handleHover(sessionId, hit.pixelX(), hit.pixelY());
-            if (isMouseJustPressed) {
-                handleClick(sessionId, hit.pixelX(), hit.pixelY(), pressedButton);
-                editCheckSession = sessionId; // 文字の欄を押したかはフォーカスで分かる（上で見る）
-                editCheckPos = hit.masterPos();
-                editCheckTicks = EDIT_CHECK_TICKS;
-            } else if (isMouseDown) {
-                handleDrag(sessionId, hit.pixelX(), hit.pixelY());
-            }
-            return;
-        }
-
-        if (!lastHoveredSession.isEmpty()) {
-            com.nishiyu.enderframelib.client.ClientScreenInteractionManager.handleLeave(lastHoveredSession);
-            lastHoveredSession = "";
-        }
+    /** 押している頁の、今の照準の点。照準が頁を外れていれば、頁の面を広げた先の点（面を向いていなければ null）。 */
+    private static @Nullable SurfaceHit follow(Minecraft mc, SurfaceHit held) {
+        SurfaceHit aim = aim(mc);
+        if (aim != null && aim.sessionId().equals(held.sessionId())) return aim;
+        double x = mc.getWindow().getGuiScaledWidth() / 2.0, y = mc.getWindow().getGuiScaledHeight() / 2.0;
+        return held.masterPos() != null ? SurfaceHitResolver.fromCursor(mc, held.masterPos(), x, y)
+                : HologramRenderer.pickAtCursor(mc, held.sessionId(), x, y);
     }
 }

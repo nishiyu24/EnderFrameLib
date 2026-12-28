@@ -27,6 +27,17 @@ public interface WebScreenBlockEntity {
     }
 
     /**
+     * Returns whether players can aim at the page and use it. While they aim at it, attack, use and the wheel go to the
+     * page and not to the block; a sneaking player reaches the block, to break it, to place something on it or to use it. Return
+     * {@code false} for a page that is only looked at, such as a gauge on a machine that opens its own screen when used: the block
+     * then behaves like any other. This decides what the client does with the input. It does not protect the block.
+     */
+    @ApiStatus.AvailableSince("2.0")
+    default boolean isInteractive() {
+        return true;
+    }
+
+    /**
      * Returns the position of the master block entity, or this position if this is master.
      */
     BlockPos getScreenMasterPos();

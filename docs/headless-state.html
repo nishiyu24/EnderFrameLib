@@ -91,9 +91,16 @@ the state's values are forgotten, viewers drop their session) and the remaining 
 <code>draw</code> is called again.</p>
 <p>Players who track the chunk see the screen; there is no &quot;open&quot; call. <code>state.set(...)</code> sends only the changed keys, and a
 click on the surface reaches <code>onAction</code> like it does in a screen. The layout resolution is <code>getPixelsPerBlock()</code> (64) times
-the screen size in blocks. On an in-world surface, both the attack (left) and use (right) buttons produce <code>click</code>, so
-players can press buttons without breaking the block. Inside a screen the mouse follows the browser: only the left button
-produces <code>click</code>, the right button produces <code>contextmenu</code>.</p>
+the screen size in blocks. On an in-world surface, both the attack (left) and use (right) buttons produce <code>click</code>, whatever
+keys they are bound to. Inside a screen the mouse follows the browser: only the left button produces <code>click</code>, the right
+button produces <code>contextmenu</code>.</p>
+<p>While the crosshair is on the front of a page, attack, use and the wheel go to the page and not to the block, so pressing a button does not
+break the screen or place the block in hand. The wheel changes the hotbar slot only where the page has nothing to scroll. <strong>A
+sneaking player reaches the block</strong>: to break it, to place something on it, or to use it or the item in hand. If your block does
+something of its own when used, such as a machine with a gauge on its front, return <code>false</code> from
+<code>isInteractive()</code>: the page is then only looked at, and the block behaves like any other. This is not a protection: a player who may
+break blocks can break the screen while sneaking. Interactive holograms take the input the same way when they are in front of what the
+player aims at.</p>
 <p>A page that keeps moving is repainted about 30 times a second on an in-world surface. A screen that needs smoother motion
 overrides <code>getFrameIntervalMs()</code> (for example <code>16</code>); it costs that much more drawing, so return it only while it matters.
 A screen that looks small (its longer side is under a tenth of the window height) is repainted about 15 times a second, and about 5

@@ -4,6 +4,7 @@ import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.host.FrameSnapshot;
 
 import java.util.List;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * セッションの論理の側が確定したフレームと、描画の側が要るその時の事実（M3f-9b。M6f-7C でエンジンの内部の型を公開の {@link FrameSnapshot} と
@@ -18,9 +19,10 @@ import java.util.List;
  * @param slots     メニューの枠の要素（同じ番号は後のものが勝つ）
  * @param editing   テキスト欄を編集中か一覧が開いている（キーと文字を画面が消費するかの答え）
  * @param video     頁に {@code <video>} がある（世界の面で小さく映っても、描き直しを減らさない）
+ * @param root      文書の根の要素（{@link FrameSnapshot#scrollContainersAt} が、頁の全体として返すもの。文書が無ければ null）
  */
 public record SessionFrame(FrameSnapshot committed, int width, int height, List<ElementHandle> mounted, List<Ghost> ghosts, List<MenuSlot> slots,
-                           boolean editing, boolean video) {
+                           boolean editing, boolean video, @Nullable ElementHandle root) {
 
     /** ゴーストの品物 1 つ。 */
     public record Ghost(ElementHandle element, String item) {}
@@ -30,7 +32,7 @@ public record SessionFrame(FrameSnapshot committed, int width, int height, List<
 
     /** まだ何も確定していないセッションの事実。 */
     static SessionFrame empty(int width, int height) {
-        return new SessionFrame(null, width, height, List.of(), List.of(), List.of(), false, false);
+        return new SessionFrame(null, width, height, List.of(), List.of(), List.of(), false, false, null);
     }
 
     /** 描くシーンがあるか。 */

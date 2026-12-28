@@ -495,7 +495,7 @@ public final class SessionContext {
         }
         boolean editing = view.input().focus().map(io.github.bulixengine.host.FocusInfo::textEntry).orElse(false);
         SessionFrame next = new SessionFrame(committed, view.width(), view.height(), mountHandles, List.copyOf(ghostList), menuSlots(doc), editing,
-                !videos.elements(doc).isEmpty());
+                !videos.elements(doc).isEmpty(), doc != null && doc.getDocumentElement() != null ? view.elements().handle(doc.getDocumentElement()) : null);
         if (!next.equals(frame)) frame = next; // 同じ事実なら前の値を保つ（描画の側は同じフレームを読み続ける）
         fields.copy(doc);
         lastAnswers.refresh();

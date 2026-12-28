@@ -133,7 +133,10 @@ public final class HologramRenderer {
         return null;
     }
 
-    /** GUI を開いてカーソルが自由なときの、{@code sessionId} のホログラム上の点（{@link #pick(Minecraft)} のカーソル版）。 */
+    /**
+     * GUI を開いてカーソルが自由なときの、{@code sessionId} のホログラム上の点（{@link #pick(Minecraft)} のカーソル版）。ブロックの面
+     * （{@link SurfaceHitResolver#fromCursor}）と同じに、面の外でも座標は返す（どの要素にも当たらないだけ）。
+     */
     public static SurfaceHit pickAtCursor(Minecraft mc, String sessionId, double guiX, double guiY) {
         if (mc.player == null || mc.level == null) return null;
         Hologram spec = find(mc.level.dimension(), sessionId);
@@ -141,7 +144,7 @@ public final class HologramRenderer {
         if (spec == null || session == null) return null;
         Camera camera = mc.gameRenderer.getMainCamera();
         // 入力中は画面から多少離れてもよいので、届く距離は maxDistance まで
-        return pick(spec, camera.getPosition(), SurfaceHitResolver.cursorRay(mc, camera, guiX, guiY), camera.getYRot(),
+        return onPlane(spec, camera.getPosition(), SurfaceHitResolver.cursorRay(mc, camera, guiX, guiY), camera.getYRot(),
                 session, spec.maxDistance());
     }
 
@@ -149,8 +152,15 @@ public final class HologramRenderer {
      * 視線（{@code origin} から {@code look} 向きの直線）とホログラムの面の交点を、セッションのピクセル座標で返す。
      * 裏側から・面の外・{@code reach} より遠くは {@code null}。{@link #render} の変換（Y 軸回り → 中心を原点）の逆。
      */
-    static SurfaceHit pick(Hologram spec, Vec3 origin, Vec3 look, float cameraYaw,
-                                              SessionContext session, double reach) {
+    static SurfaceHit pick(Hologram spec, Vec3 origin, Vec3 look, float cameraYaw, SessionContext session, double reach) {
+        SurfaceHit hit = onPlane(spec, origin, look, cameraYaw, session, reach);
+        if (hit == null || hit.pixelX() < 0 || hit.pixelY() < 0) return null;
+        SurfaceGeometry geometry = SurfaceGeometry.fit(session, spec.widthBlocks(), spec.heightBlocks()).content();
+        return hit.pixelX() > geometry.virtualW() || hit.pixelY() > geometry.virtualH() ? null : hit;
+    }
+
+    /** {@link #pick(Hologram, Vec3, Vec3, float, SessionContext, double)} の、面の外の点も返す形。 */
+    static SurfaceHit onPlane(Hologram spec, Vec3 origin, Vec3 look, float cameraYaw, SessionContext session, double reach) {
         look = look.normalize();
         double theta = Math.toRadians(spec.billboard() ? -cameraYaw - 180f : -spec.yawDegrees());
         // 面の正面（局所の +Z）と右（局所の +X）を、回した後のワールドの向きにしたもの
@@ -169,7 +179,6 @@ public final class HologramRenderer {
         double u = relX * ex + relZ * ez;
         double pixelX = u * geometry.pixelsPerBlock() + geometry.virtualW() / 2.0;
         double pixelY = geometry.virtualH() / 2.0 - relY * geometry.pixelsPerBlock();
-        if (pixelX < 0 || pixelY < 0 || pixelX > geometry.virtualW() || pixelY > geometry.virtualH()) return null;
         return new SurfaceHit(spec.sessionId(), pixelX, pixelY, null, t * look.length());
     }
 

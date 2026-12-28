@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -117,6 +118,18 @@ class BusyLogicAnswersTest {
             assertEquals("", screen.getInputValue("blank"));
             assertNull(screen.getInputValue("nothing"));
             busy();
+        }
+    }
+
+    @Test
+    @DisplayName("ホイールは、塞がっていても、下に一覧があれば頁の物（頁の全体がスクロールしなくても）")
+    void theWheelBelongsToTheListUnderIt() {
+        for (String body : List.of("margin:0;overflow:hidden", "margin:0")) {
+            load("<body style='" + body + "'><div style='height:100px;overflow:auto'><div style='height:900px'></div></div><p>x</p></body>");
+            busy();
+            assertTrue(session.input().wheel(50, 50, 0, -1), body);
+            assertFalse(session.input().wheel(50, 150, 0, -1), body + ": 一覧の外");
+            drain();
         }
     }
 

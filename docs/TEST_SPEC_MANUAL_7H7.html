@@ -68,7 +68,7 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 </tbody>
 </table></div>
 <p><strong>記録すること</strong>: 実行日・OS・GPU・JDK・リポジトリのコミット（<code>git log -1</code>）・起動（配布 / 開発）・項目ごとの合否と気づいたこと。ログは <code>&lt;ゲームのディレクトリ&gt;/logs/latest.log</code>。</p>
-<p><strong>前提</strong>: チートは有効、クリエイティブ。世界の面（ブロックの画面）を押すときは <code>/gamemode adventure</code>（クリエイティブの左クリックはブロックを壊す）。画面の外でコマンドを打つ必要がある項目は、画面を閉じてから打つ。世界の画面は暗いと見えにくいので、最初に <code>/time set noon</code>・<code>/weather clear</code>・<code>/gamerule doDaylightCycle false</code> を打っておく。</p>
+<p><strong>前提</strong>: チートは有効、クリエイティブ。世界の面（ブロックの画面）への左右のクリックとホイールは頁だけに届く（しゃがんでいる間だけ、ブロックを壊せる）。画面の外でコマンドを打つ必要がある項目は、画面を閉じてから打つ。世界の画面は暗いと見えにくいので、最初に <code>/time set noon</code>・<code>/weather clear</code>・<code>/gamerule doDaylightCycle false</code> を打っておく。</p>
 <p><strong>置き場所</strong>: 世界の画面は下の絶対座標に置く（<code>~</code> は歩くとずれるため）。最初に <code>/tp @s 200 -60 0 180 0</code>（地面の上・北向き）で基準の位置へ移る（写した世界の原点の近くには前の確認で置いた画面があるので、何も無い x = 200 の辺りを使う。画面の手前に別のブロックが無いことを確かめる）。画面は全て南（基準の位置の側）を向く。</p>
 <div class="table"><table>
 <thead>

@@ -152,6 +152,25 @@ public final class SessionInput {
         return session.dispatch(() -> used(captured() || overScroller(x, y)), HostInput.pointerMove(x, y, pointer()), HostInput.wheel(dx * step, dy * step, pointer())).consumed();
     }
 
+    /**
+     * 点の下の頁に、この向きのホイールを受けるものがあるか: スクロールできる箱（端に着いて、もう動かないものも）か、{@code onwheel} の動作。
+     * 世界の面では、{@link #wheel} が使わなかったホイールをホットバーに戻すかをこれで決める（EF5-1。一覧の端で持ち物が替わらないように）。
+     */
+    public boolean takesWheel(double x, double y, double dx, double dy) {
+        return session.answer(() -> {
+            if (hitAt(x, y).flatMap(h -> session.view().elements().resolve(h.element())).map(e -> e.closest("[onwheel]")).isPresent()) return true;
+            return session.shownFrame().map(f -> f.scrollContainersAt(x, y)).orElse(List.of()).stream()
+                    .flatMap(h -> session.view().elements().resolve(h.element()).stream())
+                    .anyMatch(e -> dy != 0 && e.getScrollHeight() > e.getClientHeight() && userScrolls(e, "overflow-y")
+                            || dx != 0 && e.getScrollWidth() > e.getClientWidth() && userScrolls(e, "overflow-x"));
+        }, () -> overScroller(x, y));
+    }
+
+    /** どちらかの軸はスクロールできる箱 {@code box} が、この軸を止めていないか。 */
+    private boolean userScrolls(Element box, String axis) {
+        return !"hidden".equals(session.view().window().getComputedStyle(box).getPropertyValue(axis));
+    }
+
     /** GLFW のキーの押下・解放。ビューが使ったか（論理の側が塞がっていれば、欄を編集中か）を返す。 */
     public boolean key(int key, int scancode, int mods, boolean down, boolean repeat) {
         return session.dispatch(this::editingFromFrame, GlfwKeys.key(key, scancode, mods, down, repeat)).consumed();
@@ -199,9 +218,10 @@ public final class SessionInput {
 
     private boolean captured() { return session.view().input().pointerCapture().isPresent(); }
 
-    /** 描いたフレームで、点の下にスクロールする箱があるか（最後の 1 つは、いつもある頁の全体）。 */
+    /** 描いたフレームで、点の下に、頁の全体のほかにスクロールする箱があるか。 */
     private boolean overScroller(double x, double y) {
-        return session.shownFrame().map(f -> f.scrollContainersAt(x, y).size() > 1).orElse(false);
+        ElementHandle page = session.frame().root();
+        return session.shownFrame().map(f -> f.scrollContainersAt(x, y).stream().anyMatch(h -> !h.element().equals(page))).orElse(false);
     }
 
     /** 論理の側を待たない答え: 欄を編集中（文字の入るフォーカス）なら使った。 */

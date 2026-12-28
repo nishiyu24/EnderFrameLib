@@ -42,6 +42,15 @@ public class HologramPickTest {
         assertNull(HologramRenderer.pick(HOLO, new Vec3(0, 64, 9), new Vec3(0, 0, -1), 0f, session(), 6), "届かない");
     }
 
+    /** 書いている間・押している間は、面の外の点も要る（外を押して閉じる・外で離す。EF5-1）。 */
+    @Test
+    void beyondTheEdgeThePlaneStillHasAPoint() {
+        SurfaceHit beyond = HologramRenderer.onPlane(HOLO, new Vec3(1.5, 64, 5), new Vec3(0, 0, -1), 0f, session(), 6);
+        assertEquals(800, beyond.pixelX(), 1e-6);
+        assertEquals(180, beyond.pixelY(), 1e-6);
+        assertNull(HologramRenderer.onPlane(HOLO, new Vec3(0, 64, -5), new Vec3(0, 0, 1), 0f, session(), 6), "裏側");
+    }
+
     @Test
     void yawRotatesTheFace() {
         // yaw 90 度: 描画は Y 軸回りに -90 度回すので、正面は -X 側を向く。-X 側から +X 向きに見て中心に当たる

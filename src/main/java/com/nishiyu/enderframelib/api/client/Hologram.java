@@ -18,7 +18,8 @@ import org.jetbrains.annotations.Nullable;
  * @param yawDegrees   the turn around the vertical axis. 0 faces south (+Z). Not used by a billboard
  * @param billboard    whether it always turns to the camera, around the vertical axis only
  * @param maxDistance  it is not drawn farther away than this, in blocks
- * @param interactive  whether players can aim at it and click
+ * @param interactive  whether players can aim at it and use it. While they aim at it, attack, use and the wheel go to the page and not
+ *                     to the world behind it, unless the player sneaks
  */
 @ApiStatus.AvailableSince("2.0")
 public record Hologram(String sessionId, @Nullable ResourceKey<Level> dimension, Vec3 center, float widthBlocks, float heightBlocks,

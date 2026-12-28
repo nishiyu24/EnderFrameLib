@@ -49,7 +49,7 @@ class SessionOpenersTest {
         SessionContext opened = ClientWebManager.getOrCreateSession(ID);
         EnderScreenDelegate screen = new EnderScreenDelegate(ID, opened.stateStore());
         AbstractEnderScreen page = new AbstractEnderScreen(Component.literal("t"), ID);
-        InvisibleInputScreen typing = new InvisibleInputScreen(ID, null, () -> {});
+        InvisibleInputScreen typing = new InvisibleInputScreen(ID, null);
         return Stream.of(
                 touch("サーバーとの同期の確かめ", () -> ClientScreenInteractionManager.ensureSynced(ID)),
                 touch("タイマー", () -> {

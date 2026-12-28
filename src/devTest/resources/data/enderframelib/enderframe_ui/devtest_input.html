@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<!-- 世界の画面への入力の見本（InputCheck。開発の起動だけ）。横 3 × 縦 2 ブロックに 384×256 で映すので、1 ブロックが 128 px。
+     左上がボタン、左下が文字の欄、中央がスクロールする一覧、右は何も無い所 -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; background: #203040; color: #fff; font-size: 16px; }
+  button, input, #list { position: absolute; box-sizing: border-box; }
+  button { left: 8px; top: 8px; width: 112px; height: 112px; }
+  button:active { background: #c00000; }
+  input { left: 8px; top: 136px; width: 112px; height: 112px; }
+  #list { left: 136px; top: 8px; width: 112px; height: 240px; overflow-y: auto; background: #405060; }
+  #list div { height: 600px; }
+</style>
+</head>
+<body>
+  <button id="press">press</button>
+  <input id="text" value="abc">
+  <div id="list"><div>list</div></div>
+</body>
+</html>
