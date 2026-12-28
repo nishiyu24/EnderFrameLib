@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
  * （{@link McImages}）へ届いたことを知らせ、そのビューだけが画像の要素を組み直す（M6f-7G-1。以前は Minecraft のテクスチャに登録し、
  * global の固有サイズの登録簿 {@code ClientImageRegistry} から全てのビューを組み直していた）。
  *
- * <p>PNG は取得のスレッドで画素にし、ほかの形式と SVG は中身のまま渡す（{@link ImageFile}）。覚える量は {@link ImageMemory} が抑える。</p>
+ * <p>PNG と JPEG は取得のスレッドで画素にし、ほかの形式と SVG は中身のまま渡す（{@link ImageFile}）。覚える量は {@link ImageMemory} が抑える。</p>
  */
 public final class WebImages {
 
@@ -55,7 +55,7 @@ public final class WebImages {
         HostImage image = null;
         try {
             image = fetch(url);
-        } catch (Exception | LinkageError ignored) {
+        } catch (Exception | LinkageError | OutOfMemoryError ignored) {
             // 取れない画像は描かない（しばらく取り直さない）
         }
         for (Runnable waiter : MEMORY.arrived(url, image)) waiter.run();

@@ -115,3 +115,4 @@ EF2-5 | LeavingPlacesTest#comingBackInAnotherDimensionLeavesThePlaces, LeavingPl
 EF2-5 | LeavingPlacesTest#aHudOnAPageThatIsAlsoInTheWorldGoesAlong | 世界の画面にも映っている頁を HUD に出していると、ディメンションの移動で HUD まで閉じた。サーバーが見せた頁は続ける
 EF2-5 | HologramDimensionTest#itIsNeitherDrawnNorClickedInAnotherDimension | ホログラムがディメンションを持たず、クライアントの MOD が出したものが、別のディメンションの同じ座標にも映って押せた
 EF2-5 | HologramDimensionTest#theServerClearsOnlyItsOwn | サーバーが移動のたびに送る「全部消す」が、クライアントの MOD が出したホログラムまで消した。サーバーが出したものだけを消す
+EF3-16 | ImageFileTest#aPhotoIsTurnedAsTheEngineTurnsIt, ImageFileTest#aGrayscaleJpegKeepsItsColour | 外部の JPEG を中身のままエンジンに渡したので、復号が済むまで描画のスレッドが待ち、4K の写真が届くと 1 フレームが 200 ms を超えた。取得のスレッドで画素にし、写真の向き（EXIF）も直す。PNG は前から画素で渡していて、向きを捨てていた
