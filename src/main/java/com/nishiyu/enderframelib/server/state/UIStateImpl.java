@@ -510,6 +510,11 @@ public class UIStateImpl implements UIState {
         return viewers.belongsTo(player);
     }
 
+    /** {@link UiViewers#respawned}。 */
+    @Nullable ServerPlayer respawned(ServerPlayer player) {
+        return viewers.respawned(player);
+    }
+
     boolean isInvited(ServerPlayer player) {
         return viewers.isInvited(player);
     }

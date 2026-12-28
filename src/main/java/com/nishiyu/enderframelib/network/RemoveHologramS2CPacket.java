@@ -7,7 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-/** ホログラムを消す（{@code id} が空なら全部）。 */
+/** サーバーが出したホログラムを消す（{@code id} が空なら全部）。 */
 public record RemoveHologramS2CPacket(String id) implements CustomPacketPayload {
 
     public static final Type<RemoveHologramS2CPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("enderframelib", "remove_hologram"));

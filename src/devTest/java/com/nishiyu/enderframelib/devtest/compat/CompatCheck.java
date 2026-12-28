@@ -42,7 +42,7 @@ import org.lwjgl.glfw.GLFW;
  * レシピの画面へ行って戻り（recipe。JEI が要る）、世界に貼った画面の色と前後関係を画素で見て、描き直しの回数を数える（world）。頁の寿命
  * （{@link PagesCheck}。pages。ほかの MOD は要らない）も見る。trackers は {@link TrackersCheck}（追跡表示。EF3-3）、screens は
  * {@link ScreensCheck}（世界に置いた画面の描き直しと細かさ。EF3-2）、resting は {@link RestCheck}（要らない頁を動かさないこと。EF3-1）、
- * busy は {@link BusyCheck}（重い頁があるときに待つ時間。EF3-10）、
+ * busy は {@link BusyCheck}（重い頁があるときに待つ時間。EF3-10）、travel は {@link TravelCheck}（ディメンションの移動と復活。EF2-5）、
  * perf は {@link PerfCheck}（実用に足るかの計測。EF0-1）。結果は
  * ログの {@code [compat] 合／否} と、起動先の {@code compat/} の画像。相手の MOD は、起動先の {@code mods/} に置く。
  */
@@ -140,6 +140,7 @@ public final class CompatCheck {
             if (ASKED.contains("sharpness")) ScreensCheck.sharpness();
             if (ASKED.contains("resting")) RestCheck.run();
             if (ASKED.contains("busy")) BusyCheck.run();
+            if (ASKED.contains("travel")) TravelCheck.run();
             if (ASKED.contains("perf")) PerfCheck.run();
             if (ASKED.contains("recipe")) recipe();
             if (ASKED.contains("world")) surfaces();

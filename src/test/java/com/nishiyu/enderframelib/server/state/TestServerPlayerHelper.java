@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import sun.misc.Unsafe;
 
 import java.lang.reflect.Field;
@@ -65,6 +66,12 @@ public final class TestServerPlayerHelper {
 
     public static ServerPlayer createMockPlayer(String name) {
         return createMockPlayer(name, UUID.randomUUID());
+    }
+
+    /** {@code player} を {@code level} にいることにする。 */
+    public static ServerPlayer in(ServerPlayer player, Level level) {
+        setFieldRecursively(player, "level", level);
+        return player;
     }
 
     private static boolean setFieldRecursively(Object target, String fieldName, Object value) {

@@ -79,7 +79,7 @@ public class InvisibleInputScreen extends Screen {
     private double distanceSqrToScreen() {
         Vec3 eye = this.minecraft.player.getEyePosition();
         if (blockPos == null) {
-            Hologram hologram = HologramRenderer.find(sessionId);
+            Hologram hologram = HologramRenderer.find(this.minecraft.level.dimension(), sessionId);
             // ホログラムが外された／置き換えられたら、離れたのと同じに扱って閉じる
             return hologram != null ? eye.distanceToSqr(hologram.center()) : Double.MAX_VALUE;
         }

@@ -186,12 +186,33 @@ public final class UIStateManager {
         }
     }
 
-    /** ディメンションの移動: 場所のある UI（ブロックの状態・ワールドの画面の頁）を閉じさせる。HUD・自分の画面・アイテムの頁はそのまま続く。 */
+    /** ディメンションの移動: 場所のある UI を閉じさせる。HUD・自分の画面・アイテムの頁はそのまま続く。 */
     public static void leavePlaces(@Nullable ServerPlayer player) {
         if (player == null) return;
         for (UIStateImpl state : STATES.values()) {
-            if (state.hasOwner() || UiIds.isBlock(state.instanceId()) || PlacedScreens.isPlaced(state.instanceId())) state.hideFrom(player);
+            if (isBoundToPlace(state, player)) state.hideFrom(player);
         }
+    }
+
+    /**
+     * 復活（死んだ後と、エンドからの帰還）: 見ている人を新しい {@link ServerPlayer} に替える。前のものはもう世界にいない。ディメンションが
+     * 変わっていれば、{@link #leavePlaces} と同じく場所のある UI を閉じさせる。
+     */
+    public static void respawned(@Nullable ServerPlayer player) {
+        if (player == null) return;
+        for (UIStateImpl state : STATES.values()) {
+            ServerPlayer before = state.respawned(player);
+            if (before != null && before.level() != player.level() && isBoundToPlace(state, player)) state.hideFrom(player);
+        }
+    }
+
+    /**
+     * {@code player} が、場所にいるから見ている UI か: ブロックの状態と、ワールドの画面の頁。画面の頁でも、サーバーがその人に見せたもの（HUD・
+     * 開いた画面・アイテム）は、場所に依らない（{@link UIStateImpl#show}）。
+     */
+    private static boolean isBoundToPlace(UIStateImpl state, ServerPlayer player) {
+        String id = state.instanceId();
+        return state.hasOwner() || UiIds.isBlock(id) || PlacedScreens.isPlaced(id) && !state.isInvited(player);
     }
 
     // ------------------------------------------------------------------ HTML の頁の片付け（EF2-8）

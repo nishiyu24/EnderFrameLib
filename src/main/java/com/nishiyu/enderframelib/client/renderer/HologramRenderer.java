@@ -13,49 +13,78 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** 空中に浮かぶ画面（ホログラム）の描画。登録は {@link com.nishiyu.enderframelib.api.client.Surfaces#hologram}。クライアントだけの状態で、保存・同期はしない。 */
 public final class HologramRenderer {
 
-    private static final Map<String, Hologram> HOLOGRAMS = new ConcurrentHashMap<>();
+    /** @param byServer サーバーが出したものか。サーバーは、自分が出したものだけを消せる（HUD の {@link HudList} と同じ） */
+    private record Shown(Hologram spec, boolean byServer) {}
+
+    private static final Map<String, Shown> HOLOGRAMS = new ConcurrentHashMap<>();
     private static boolean registered;
 
     private HologramRenderer() {}
 
-    /** {@code id} のホログラムを出す（同じ {@code id} は置き換える）。クライアントでだけ呼ぶこと。 */
-    public static synchronized void show(String id, Hologram spec) {
+    /** {@code id} のホログラムを出す（同じ {@code id} は置き換える）。ディメンションが書いてなければ、今いる所に置く。クライアントでだけ呼ぶこと。 */
+    public static void show(String id, Hologram spec) {
+        show(id, spec, false);
+    }
+
+    public static void showFromServer(String id, Hologram spec) {
+        show(id, spec, true);
+    }
+
+    private static synchronized void show(String id, Hologram spec, boolean byServer) {
         if (!registered) {
             NeoForge.EVENT_BUS.addListener(HologramRenderer::onRenderLevelStage);
             registered = true;
         }
-        HOLOGRAMS.put(id, spec);
+        Minecraft mc = Minecraft.getInstance();
+        boolean here = spec.dimension() == null && mc != null && mc.level != null;
+        HOLOGRAMS.put(id, new Shown(here ? spec.in(mc.level.dimension()) : spec, byServer));
     }
 
     public static void hide(String id) {
         HOLOGRAMS.remove(id);
     }
 
+    /** サーバーが、出したホログラムを消す（空なら、サーバーが出したもの全部）。クライアントの MOD のものには触らない。 */
+    public static void clearFromServer(String id) {
+        HOLOGRAMS.entrySet().removeIf(e -> e.getValue().byServer() && (id.isEmpty() || id.equals(e.getKey())));
+    }
+
     public static void clear() {
         HOLOGRAMS.clear();
     }
 
+    /** {@code dimension} に置いたホログラム（ワールドに入る前に出したものは、どこにでもある）。 */
+    static List<Hologram> in(ResourceKey<Level> dimension) {
+        if (HOLOGRAMS.isEmpty()) return List.of();
+        return HOLOGRAMS.values().stream().map(Shown::spec).filter(h -> h.dimension() == null || h.dimension() == dimension).toList();
+    }
+
     private static void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || HOLOGRAMS.isEmpty()) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
+        List<Hologram> holograms = in(mc.level.dimension());
+        if (holograms.isEmpty()) return;
         Camera camera = mc.gameRenderer.getMainCamera();
         MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
 
         Frustum frustum = event.getFrustum();
         boolean drew = false;
-        for (Hologram spec : HOLOGRAMS.values()) {
+        for (Hologram spec : holograms) {
             // 視錐台の外（背後・画面外）は描かない。ブロック画面は描画側（getRenderBoundingBox）で同じ判定を受けている
             if (frustum != null && !frustum.isVisible(bounds(spec))) continue;
             drew |= render(spec, event.getPoseStack(), buffer, camera, mc);
@@ -79,13 +108,13 @@ public final class HologramRenderer {
      * 届く距離はブロックと同じ（{@code blockInteractionRange}）。
      */
     public static SurfaceHit pick(Minecraft mc) {
-        if (HOLOGRAMS.isEmpty() || mc.player == null || mc.level == null) return null;
+        if (mc.player == null || mc.level == null) return null;
         Camera camera = mc.gameRenderer.getMainCamera();
         Vec3 origin = camera.getPosition();
         var look = camera.getLookVector();
         Vec3 dir = new Vec3(look.x(), look.y(), look.z());
         SurfaceHit best = null;
-        for (Hologram spec : HOLOGRAMS.values()) {
+        for (Hologram spec : in(mc.level.dimension())) {
             if (!spec.interactive() || spec.sessionId() == null) continue;
             SessionContext session = ClientWebManager.getSession(spec.sessionId());
             if (session == null) continue;
@@ -96,9 +125,9 @@ public final class HologramRenderer {
         return best;
     }
 
-    /** {@code sessionId} を映すインタラクティブなホログラム。無ければ {@code null}。 */
-    public static Hologram find(String sessionId) {
-        for (Hologram spec : HOLOGRAMS.values()) {
+    /** {@code dimension} に置いた、{@code sessionId} を映すインタラクティブなホログラム。無ければ {@code null}。 */
+    public static Hologram find(ResourceKey<Level> dimension, String sessionId) {
+        for (Hologram spec : in(dimension)) {
             if (spec.interactive() && sessionId.equals(spec.sessionId())) return spec;
         }
         return null;
@@ -106,9 +135,10 @@ public final class HologramRenderer {
 
     /** GUI を開いてカーソルが自由なときの、{@code sessionId} のホログラム上の点（{@link #pick(Minecraft)} のカーソル版）。 */
     public static SurfaceHit pickAtCursor(Minecraft mc, String sessionId, double guiX, double guiY) {
-        Hologram spec = find(sessionId);
+        if (mc.player == null || mc.level == null) return null;
+        Hologram spec = find(mc.level.dimension(), sessionId);
         SessionContext session = ClientWebManager.getSession(sessionId);
-        if (spec == null || session == null || mc.player == null) return null;
+        if (spec == null || session == null) return null;
         Camera camera = mc.gameRenderer.getMainCamera();
         // 入力中は画面から多少離れてもよいので、届く距離は maxDistance まで
         return pick(spec, camera.getPosition(), SurfaceHitResolver.cursorRay(mc, camera, guiX, guiY), camera.getYRot(),

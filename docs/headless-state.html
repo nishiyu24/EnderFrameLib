@@ -123,6 +123,10 @@ Surfaces.hologram(&quot;lobby&quot;, Hologram.at(&quot;lobby&quot;, new Vec3(x, 
 // make the hologram a menu you aim at and click (hover, buttons, drags; a text field opens the same invisible input as on a block screen)
 Surfaces.hologram(&quot;lobby&quot;, Hologram.at(&quot;lobby&quot;, pos, 2f, 1.125f).asBillboard().asInteractive());
 </code></pre>
+<p>A hologram stays in the dimension the player is in when you show it. Name another one with
+<code>Hologram.in(Level.NETHER)</code>. In every other dimension it is neither drawn nor clicked, and it is back when the player
+returns. When a player changes dimension or respawns, the server closes the pages that belong to a place there; HUDs and pages you
+showed to the player stay open.</p>
 <p>An item shows the page named by the <code>SessionId</code> in its <code>CustomData</code>, which <code>createStack</code> writes. If your
 item keeps the id somewhere else, tell <code>Surfaces</code> how to find it. Several mods can add their own finders and conditions:</p>
 <pre><code class="language-java">Surfaces.addItemSessionFinder(stack -&gt; stack.get(MyComponents.PAGE)); // null: not my item

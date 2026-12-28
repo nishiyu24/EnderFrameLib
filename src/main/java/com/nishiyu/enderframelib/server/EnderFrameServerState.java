@@ -83,6 +83,13 @@ public final class EnderFrameServerState {
         HologramRegistry.syncToPlayer(player);
     }
 
+    /** 復活（死んだ後と、エンドからの帰還）。別のディメンションへ出ることがあるが、移動の知らせは来ない。 */
+    public static void onPlayerRespawn(ServerPlayer player) {
+        if (player == null) return;
+        UIStateManager.respawned(player);
+        HologramRegistry.syncToPlayer(player);
+    }
+
     /** サーバー停止。全ての static 状態を捨てる。 */
     public static void clearAll() {
         UIStateManager.clearAll();

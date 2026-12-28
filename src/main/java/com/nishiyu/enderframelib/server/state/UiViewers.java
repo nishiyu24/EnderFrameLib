@@ -53,6 +53,15 @@ final class UiViewers {
         return viewer;
     }
 
+    /** {@code player} が復活して、新しい {@link ServerPlayer} になった。見ていれば入れ替えて前のものを返す（見ていなければ null）。 */
+    @Nullable ServerPlayer respawned(ServerPlayer player) {
+        Viewer viewer = viewers.get(player.getUUID());
+        if (viewer == null) return null;
+        ServerPlayer before = viewer.player;
+        viewer.player = player;
+        return before;
+    }
+
     boolean remove(ServerPlayer player) {
         return viewers.remove(player.getUUID()) != null;
     }

@@ -92,6 +92,7 @@ class ThirdPartyModCompileTest {
             import net.minecraft.world.item.ItemDisplayContext;
             import net.minecraft.world.item.ItemStack;
             import net.minecraft.world.item.Items;
+            import net.minecraft.world.level.Level;
             import net.minecraft.world.level.block.entity.BlockEntityType;
             import net.minecraft.world.level.block.state.BlockState;
             import net.minecraft.world.phys.Vec3;
@@ -210,7 +211,7 @@ class ThirdPartyModCompileTest {
                     Surfaces.map(stack -> stack.is(Items.FILLED_MAP), ItemSurfaceSpec.onTexture(320, 240, 128, 128, 8, 16, 112));
                     Surfaces.addItemSessionFinder(stack -> stack.is(Items.CLOCK) ? "example_clock" : null);
                     Surfaces.addItemCondition(stack -> stack.getCount() == 1);
-                    Surfaces.hologram("lobby", Hologram.at("example_lobby", new Vec3(0, 80, 0), 2f, 1.5f).asBillboard());
+                    Surfaces.hologram("lobby", Hologram.at("example_lobby", new Vec3(0, 80, 0), 2f, 1.5f).in(Level.OVERWORLD).asBillboard());
                     EnderFrameClientAPI.get().registerVariable("example_mana", () -> "42");
                     EnderFrameClientAPI.get().unregisterVariable("example_mana");
                     EnderFrameClientAPI.get().addTemplateSource(id -> id.equals("example:made") ? "<p>made</p>" : null);

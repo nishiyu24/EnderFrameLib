@@ -58,6 +58,7 @@ public class EnderFrameLib {
         NeoForge.EVENT_BUS.addListener(this::onPlayerLogin);
         NeoForge.EVENT_BUS.addListener(this::onPlayerLogout);
         NeoForge.EVENT_BUS.addListener(this::onPlayerChangedDimension);
+        NeoForge.EVENT_BUS.addListener(this::onPlayerRespawn);
         NeoForge.EVENT_BUS.addListener(this::onServerTick);
         NeoForge.EVENT_BUS.addListener(this::onChunkSent);
         NeoForge.EVENT_BUS.addListener(this::onChunkUnwatched);
@@ -104,6 +105,12 @@ public class EnderFrameLib {
     private void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
             EnderFrameServerState.onPlayerChangedDimension(sp);
+        }
+    }
+
+    private void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            EnderFrameServerState.onPlayerRespawn(sp);
         }
     }
 

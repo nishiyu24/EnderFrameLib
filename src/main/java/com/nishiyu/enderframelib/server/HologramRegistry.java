@@ -4,7 +4,9 @@ import com.nishiyu.enderframelib.network.HologramS2CPacket;
 import com.nishiyu.enderframelib.network.RemoveHologramS2CPacket;
 import com.nishiyu.enderframelib.server.state.UiIds;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
@@ -39,7 +41,7 @@ public final class HologramRegistry {
             boolean interactive
     ) {
         HologramS2CPacket toPacket() {
-            return new HologramS2CPacket(id, sessionId, x, y, z, widthBlocks, heightBlocks, yaw, billboard, maxDistance, interactive);
+            return new HologramS2CPacket(id, sessionId, ResourceKey.create(Registries.DIMENSION, dimension), x, y, z, widthBlocks, heightBlocks, yaw, billboard, maxDistance, interactive);
         }
 
         /** ワールドの保存（{@link SavedDisplays}）。 */
@@ -131,7 +133,7 @@ public final class HologramRegistry {
         return ACTIVE.size();
     }
 
-    /** プレイヤーのログインまたはディメンション移動時に、現在ディメンションのホログラムを同期する。 */
+    /** ログイン・ディメンションの移動・復活の後に、今いるディメンションのホログラムだけにする。 */
     public static void syncToPlayer(ServerPlayer player) {
         if (player == null) return;
         ServerPacketSender.send(player, new RemoveHologramS2CPacket(""));

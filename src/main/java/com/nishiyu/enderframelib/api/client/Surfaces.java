@@ -140,7 +140,10 @@ public final class Surfaces {
 
     // ------------------------------------------------------------------ holograms
 
-    /** Shows a page in the air, replacing the hologram with the same {@code id}. It is gone when the player leaves the world. */
+    /**
+     * Shows a page in the air, replacing the hologram with the same {@code id}. It stays in its dimension ({@link Hologram#in}), and is
+     * gone when the player leaves the world.
+     */
     public static void hologram(String id, Hologram hologram) {
         ClientSupport.get().showHologram(id, hologram);
     }
