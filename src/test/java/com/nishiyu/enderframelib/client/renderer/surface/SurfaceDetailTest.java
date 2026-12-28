@@ -1,0 +1,53 @@
+package com.nishiyu.enderframelib.client.renderer.surface;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+/** 世界の面の細かさと描き直しの間隔（EF3-2）。 */
+class SurfaceDetailTest {
+
+    /** 2 ブロックまで近づいても 1 倍で足りる頁だけを、1 倍で作る。 */
+    @Test
+    void onlyPagesDenserThanTheWindowCanShowStartCoarse() {
+        assertEquals(1f, SurfaceDetail.initial(1152, 768, 3, 2, 720, 70), "1 ブロック 384 px の頁。720p の窓では 257 画素に映る");
+        assertEquals(1f, SurfaceDetail.initial(1152, 768, 3, 2, 1080, 70));
+        assertEquals(2f, SurfaceDetail.initial(1152, 768, 3, 2, 1440, 70));
+        assertEquals(2f, SurfaceDetail.initial(192, 128, 3, 2, 720, 70), "1 ブロック 64 px の頁は、2 倍でも足りない");
+        assertEquals(2f, SurfaceDetail.initial(1152, 768, 3, 2, 1080, 30), "狭い視野角では大きく映る");
+        assertEquals(1f, SurfaceDetail.initial(1152, 100, 3, 2, 720, 70), "縦横比が違えば、詰まる方の辺で決める");
+        assertEquals(2f, SurfaceDetail.initial(1152, 768, 0, 0, 720, 70), "面の大きさが分からなければ 2 倍");
+    }
+
+    @Test
+    void aSmallShortageIsAccepted() {
+        assertTrue(SurfaceDetail.enough(1f, 1.1));
+        assertFalse(SurfaceDetail.enough(1f, 1.12));
+    }
+
+    /** 足りないまま映り続けたときだけ細かくする。通り過ぎただけなら数え直す。 */
+    @Test
+    void aScreenBecomesFinerOnlyWhileItIsStillLookedAt() {
+        SurfaceDetail d = new SurfaceDetail();
+        assertFalse(d.lacking(1000));
+        assertFalse(d.lacking(1090));
+        assertFalse(d.lacking(1180));
+        assertFalse(d.lacking(1400), "間が空いたので数え直す");
+        for (int t = 1450; t < 1650; t += 50) assertFalse(d.lacking(t), "" + t);
+        assertTrue(d.lacking(1650));
+    }
+
+    /** 小さく映る面だけ、描き直しを減らす。MOD が決めた長い間隔は縮めず、毎フレームの指定（0）はそのまま。 */
+    @Test
+    void screensThatLookSmallAreRepaintedLessOften() {
+        assertEquals(33, SurfaceDetail.frameMs(33, 0.5));
+        assertEquals(33, SurfaceDetail.frameMs(33, 0.10));
+        assertEquals(67, SurfaceDetail.frameMs(33, 0.099));
+        assertEquals(67, SurfaceDetail.frameMs(16, 0.03));
+        assertEquals(200, SurfaceDetail.frameMs(33, 0.029));
+        assertEquals(1000, SurfaceDetail.frameMs(1000, 0.05));
+        assertEquals(0, SurfaceDetail.frameMs(0, 0.01));
+    }
+}

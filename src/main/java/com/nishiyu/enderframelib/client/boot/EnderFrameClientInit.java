@@ -79,7 +79,10 @@ public class EnderFrameClientInit {
                 (net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> com.nishiyu.enderframelib.client.InGameProfiler.frame(ClientWebManager::beginFrame));
         // 視界に入っていない画面の音を、描かずに進める（M6f-7H-7）
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
-                (net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) -> com.nishiyu.enderframelib.client.UnseenScreenAudio.frameEnd());
+                (net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) -> {
+                    com.nishiyu.enderframelib.client.UnseenScreenAudio.frameEnd();
+                    MinecraftHostSurface.frameEnd(); // 描き直す順番（EF3-2）
+                });
         modEventBus.addListener((RegisterClientReloadListenersEvent event) -> {
             event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
                 McFonts.clearCache();

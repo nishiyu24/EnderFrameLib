@@ -306,19 +306,19 @@ python server.py
 <td><strong>B-03</strong></td>
 <td>近距離描画 (距離 &lt; 16m)</td>
 <td>画面から 15m 以内に近づく</td>
-<td>アイテム (<code>renderItems</code>)、テキスト (<code>renderText</code>)、角丸 (<code>renderRounded</code>) のすべてが最高品質で描画されること</td>
+<td>アイテム・テキスト・角丸・影がすべて描かれ、小さい文字まで読めること。鼻先（1.5 ブロック以内）まで寄っても文字がぼやけず、細かくなる瞬間に頁が消えないこと</td>
 </tr>
 <tr>
 <td><strong>B-04</strong></td>
 <td>中距離描画 (16m 〜 32m)</td>
 <td>画面から 20m 離れる</td>
-<td>パフォーマンス最適化のためテキストと角丸の描画が省略され、アイテムと主要ボックスのみが描画されること</td>
+<td>近くで見たときと同じ中身が、縮んで見えること（省かれる部品は無い）。動く頁は、3×2 の画面なら約 21 ブロックより遠くで 1 秒 約 15 回の描き直しになる。動画の頁は減らない</td>
 </tr>
 <tr>
 <td><strong>B-05</strong></td>
-<td>遠距離描画 &amp; LOD (32m 〜 64m+)</td>
-<td>画面から 40m、および 65m 離れる</td>
-<td>32m超でアイテムが省略されZステップが拡大（Z-fighting防止）。64m超で <code>lodColor</code> の単色プレビューに切り替わること</td>
+<td>遠距離描画 &amp; 撮り比べ (32m 〜 64m)</td>
+<td>画面から 40m 離れる。撮り比べは <code>./gradlew runMcworldClient -PefDir=sharp1 "-PefJvm=compat.check=sharpness,enderframe.surface.dpr=1"</code> と、<code>sharp2</code>・<code>dpr=2</code> の 2 回</td>
+<td>色と形が崩れず、ちらつかないこと。64m を超えると Minecraft が描かない。撮り比べは、2・3・8・16・32・48 ブロックの絵が <code>build/sharp1/compat/</code> と <code>build/sharp2/compat/</code> に出るので、1 倍と 2 倍で文字の読みやすさが変わらないこと</td>
 </tr>
 <tr>
 <td><strong>B-06</strong></td>
@@ -548,13 +548,13 @@ python server.py
 </tr>
 <tr>
 <td><strong>B-04</strong></td>
-<td>中距離描画最適化 (16m-32m)</td>
+<td>中距離描画 (16m-32m)</td>
 <td style="text-align:center">[ ]</td>
 <td></td>
 </tr>
 <tr>
 <td><strong>B-05</strong></td>
-<td>遠距離描画 &amp; LOD (32m-64m+)</td>
+<td>遠距離描画 &amp; 撮り比べ (32m-64m)</td>
 <td style="text-align:center">[ ]</td>
 <td></td>
 </tr>

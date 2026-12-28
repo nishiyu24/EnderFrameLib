@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.client.renderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
+import com.nishiyu.enderframelib.client.PageRequests;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionFrame;
 import com.nishiyu.enderframelib.client.media.ScreenSpeakers;
@@ -32,7 +33,7 @@ public final class WorldPagePainter {
         ScreenSpeakers.link(pos, screen.getLinkedSpeakers());
 
         String sessionId = screen.getSessionId();
-        SessionContext session = SurfaceRenderer.open(sessionId);
+        SessionContext session = SurfaceRenderer.open(sessionId, new PageRequests.Blocks(screen.getScreenWidth(), screen.getScreenHeight()));
         // レイアウトの画面サイズはセッションを読み込んだときの解像度。ブロックの縦×横は、それを貼る面の大きさ
         SurfaceFit fit = SurfaceGeometry.fit(session, screen.getScreenWidth(), screen.getScreenHeight());
         SurfaceGeometry geometry = fit.content();
@@ -67,7 +68,7 @@ public final class WorldPagePainter {
      * @return 何かを描いたか
      */
     public static boolean drawPage(String sessionId, float widthBlocks, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        SessionContext session = SurfaceRenderer.open(sessionId);
+        SessionContext session = SurfaceRenderer.open(sessionId, new PageRequests.Blocks(widthBlocks, Float.POSITIVE_INFINITY)); // 高さは頁が決める
         SessionFrame committed = session != null ? session.frame() : null;
         if (committed == null || !committed.hasScene() || committed.width() <= 0 || !(widthBlocks > 0)) return false;
         float scale = widthBlocks / committed.width();

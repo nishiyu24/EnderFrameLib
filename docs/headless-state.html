@@ -95,7 +95,10 @@ the screen size in blocks. On an in-world surface, both the attack (left) and us
 players can press buttons without breaking the block. Inside a screen the mouse follows the browser: only the left button
 produces <code>click</code>, the right button produces <code>contextmenu</code>.</p>
 <p>A page that keeps moving is repainted about 30 times a second on an in-world surface. A screen that needs smoother motion
-overrides <code>getFrameIntervalMs()</code> (for example <code>16</code>); it costs that much more drawing, so return it only while it matters.</p>
+overrides <code>getFrameIntervalMs()</code> (for example <code>16</code>); it costs that much more drawing, so return it only while it matters.
+A screen that looks small (its longer side is under a tenth of the window height) is repainted about 15 times a second, and about 5
+times when it is under 3 %; pages with a <code>&lt;video&gt;</code> are not slowed down. No more than two in-world pages are repainted in one frame, so when
+many screens move at once they take turns. The screen under the crosshair or being typed into never waits, even if that makes it one more.</p>
 <p>The state of a template screen is saved in the master block entity's NBT and restored when the chunk loads. Override
 <code>onScreenState(UIState)</code> to set defaults for missing keys and to register <code>onAction</code> handlers; it runs every time the
 state is created, after the saved values are back:</p>

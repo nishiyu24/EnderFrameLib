@@ -71,7 +71,7 @@ public final class ServerPackets implements ClientReceiver {
         return switch (packet.placement()) {
             case SCREEN -> ScreenPage.firstSize(packet.width(), packet.height(), false);
             case HUD -> WebHudRenderer.pageSize();
-            case SURFACE, CONTENT -> MinecraftHostSurface.pageSize(packet.width(), packet.height());
+            case SURFACE, CONTENT -> MinecraftHostSurface.pageSize(packet.width(), packet.height(), PageRequests.asker(packet.instanceId()));
         };
     }
 

@@ -17,9 +17,10 @@ import java.util.List;
  * @param ghosts    ゴーストの品物（要素と品物の名前。面は貼ったテクスチャの上に描く）
  * @param slots     メニューの枠の要素（同じ番号は後のものが勝つ）
  * @param editing   テキスト欄を編集中か一覧が開いている（キーと文字を画面が消費するかの答え）
+ * @param video     頁に {@code <video>} がある（世界の面で小さく映っても、描き直しを減らさない）
  */
 public record SessionFrame(FrameSnapshot committed, int width, int height, List<ElementHandle> mounted, List<Ghost> ghosts, List<MenuSlot> slots,
-                           boolean editing) {
+                           boolean editing, boolean video) {
 
     /** ゴーストの品物 1 つ。 */
     public record Ghost(ElementHandle element, String item) {}
@@ -29,7 +30,7 @@ public record SessionFrame(FrameSnapshot committed, int width, int height, List<
 
     /** まだ何も確定していないセッションの事実。 */
     static SessionFrame empty(int width, int height) {
-        return new SessionFrame(null, width, height, List.of(), List.of(), List.of(), false);
+        return new SessionFrame(null, width, height, List.of(), List.of(), List.of(), false, false);
     }
 
     /** 描くシーンがあるか。 */

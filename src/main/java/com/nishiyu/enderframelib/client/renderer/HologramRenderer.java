@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.client.SurfaceHit;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.PageRequests;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceHitResolver;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
@@ -150,7 +151,7 @@ public final class HologramRenderer {
         double distSqr = offset.lengthSqr();
         if (distSqr > spec.maxDistance() * spec.maxDistance()) return false;
 
-        SessionContext session = SurfaceRenderer.open(sessionId);
+        SessionContext session = SurfaceRenderer.open(sessionId, new PageRequests.Blocks(spec.widthBlocks(), spec.heightBlocks()));
         // レイアウトの画面サイズはセッションを読み込んだときの解像度。幅 × 高さは、それを収める面の大きさ
         SurfaceGeometry geometry = SurfaceGeometry.fit(session, spec.widthBlocks(), spec.heightBlocks()).content();
         if (session == null || session.frame() == null || !session.frame().hasScene()) return false;

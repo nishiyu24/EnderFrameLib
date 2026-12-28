@@ -38,11 +38,14 @@ public final class SurfaceRenderer {
      * 世界の面・品物・頭の HUD のセッションを返す。面には「開く」指示が無いので、頁がまだ無ければ描く側がサーバーへ頼み、届くまでは
      * {@code null}（ID が無いときも）。大きさを決めるために先に呼ぶ。
      */
-    public static @Nullable SessionContext open(String sessionId) {
+    public static @Nullable SessionContext open(String sessionId) { return open(sessionId, null); }
+
+    /** {@link #open(String)}。{@code blocks} は、頁を収める面の大きさ（届いた頁の細かさを決める）。 */
+    static @Nullable SessionContext open(String sessionId, PageRequests.@Nullable Blocks blocks) {
         if (sessionId == null || sessionId.isEmpty()) return null;
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null) {
-            PageRequests.ask(sessionId);
+            PageRequests.ask(sessionId, blocks);
             return null;
         }
         session.use().drawn(ClientFrameClock.now());

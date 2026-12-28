@@ -9,11 +9,13 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.InGameProfiler;
+import com.nishiyu.enderframelib.client.PageRequests;
 import com.nishiyu.enderframelib.client.PageSize;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionFrame;
+import com.nishiyu.enderframelib.client.renderer.surface.RepaintTurns;
 import com.nishiyu.enderframelib.client.renderer.surface.ShaderPack;
-import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDensity;
+import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDetail;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.host.FrameSnapshot;
 import io.github.bulixengine.host.TextureHandle;
@@ -55,20 +57,17 @@ public final class MinecraftHostSurface {
     /** この時間描いていない出力を「使っていない」とみなす。 */
     static final long IDLE_MS = 2000;
     private static final int MAX_TEXTURE_SIDE = 4096;
-    /**
-     * ワールドの面の細かさを見た目に合わせるか（{@code -Denderframe.surface.adaptiveDpr=true}）。既定は切り（2 倍固定）:
-     * 細かさを落とすと小さい文字がつぶれて見えた（ミップマップの無いテクスチャを拡大・縮小して貼るため）。
-     */
-    private static final boolean ADAPTIVE_DPR = Boolean.getBoolean("enderframe.surface.adaptiveDpr");
     /** 切り分け用: ワールドの面の倍率をこの値に固定する（0 以下なら使わない）。 */
     private static final float FORCED_DPR = Float.parseFloat(System.getProperty("enderframe.surface.dpr", "0"));
     /** ゴーストの品物の大きさ（CSS px）と不透明度（Minecraft のスロットの品物と同じく、ページの全ての上に重なる）。 */
     static final int GHOST_SIZE = 16;
     static final float GHOST_OPACITY = 0.85f;
 
-    private record Key(String sessionId, int dprMilli) {}
-    /** 細かさと試し直しを決める単位（同じセッション・同じ大きさの面）。 */
-    private record DensityKey(String sessionId, int w, int h) {}
+    private record Key(String sessionId, int dprMilli) {
+        static Key of(String sessionId, float dpr) { return new Key(sessionId, Math.round(dpr * 1000)); }
+    }
+    /** 試し直しを決める単位（同じセッション・同じ大きさの面）。 */
+    private record FailureKey(String sessionId, int w, int h) {}
 
     /**
      * 1 つの面の描画先（ビューの描画器か追加の出力）と、その面だけの描画の側の状態。描画スレッドだけが触る。
@@ -82,6 +81,12 @@ public final class MinecraftHostSurface {
         double lastPaint = NEVER;
         /** 描き直した後、まだミップマップを作り直していない（ワールドで貼る前に作る）。 */
         boolean mipsStale;
+        /** 前に渡したフレームの番号と、そのとき絵が変わったか（変わり続ける頁は、番号が同じでも補間で動く）。 */
+        long frame = -1;
+        boolean moving;
+        final SurfaceDetail detail = new SurfaceDetail();
+        /** 描く順番を待つ間に、音を進めた時刻。 */
+        double lastMedia = NEVER;
 
         Surface(SessionContext owner, ViewOutput output, double now) {
             this.owner = owner;
@@ -102,12 +107,10 @@ public final class MinecraftHostSurface {
         }
     }
 
-    /** 世界の面の細かさ（見る距離に依らない）。 */
-    private static final float WORLD_DPR = 2f;
     private static final double NEVER = Double.NEGATIVE_INFINITY;
     private static final Map<Key, Surface> SURFACES = new LinkedHashMap<>(16, 0.75f, true);
     /** 描けなかった面と、次に試す時刻。描けたら消す。 */
-    private static final Map<DensityKey, SurfaceRetry> FAILED = new java.util.HashMap<>();
+    private static final Map<FailureKey, SurfaceRetry> FAILED = new java.util.HashMap<>();
 
     /** 描くもの: ビューと、その文書の版。替わったらすぐ試し直す。 */
     private record Subject(SessionContext session, int document) {}
@@ -115,8 +118,8 @@ public final class MinecraftHostSurface {
     private static final boolean MIPMAPS = !"false".equals(System.getProperty("enderframe.surface.mipmaps"));
     /** 斜めから見たときの異方性フィルタの上限（使えなければ 0）。 */
     private static float anisotropy = -1f;
-    /** ワールドの面の細かさの状態。 */
-    private static final Map<DensityKey, SurfaceDensity> DENSITY = new java.util.HashMap<>();
+    /** ワールドの面を描き直す順番。 */
+    private static final RepaintTurns<Surface> TURNS = new RepaintTurns<>();
 
     private MinecraftHostSurface() {}
 
@@ -137,24 +140,34 @@ public final class MinecraftHostSurface {
         int h = pass.height();
         if (w <= 0 || h <= 0 || view.isClosed() || isFailing(pass)) return false;
         try {
-            float wanted = pass.screenSpaceText() ? Math.max(1f, devicePixelRatio(pass)) : worldDensity(pass, id, w, h);
+            boolean world = !pass.screenSpaceText();
+            Looks looks = world ? looks(pass, w, h) : null;
+            float wanted = world ? worldDensity(session, looks) : Math.max(1f, devicePixelRatio(pass));
             float dpr = withinTexture(wanted, view.width(), view.height());
             Surface surface = surfaceFor(session, dpr);
             session.audioPlace(new com.nishiyu.enderframelib.client.media.AudioPlace(pass.playAudio(), pass.is2DAudio(), pass.audioPos()));
             double now = com.nishiyu.enderframelib.client.ClientFrameClock.now();
-            McDrawing.pass(!pass.screenSpaceText(), now);
+            McDrawing.pass(world, now);
             McDrawing.hostContext(); // 描き手が Minecraft の中身を描くときに戻る文脈（エンジンは自分の文脈で描く）
             flushPending(pass.buffer());
-            if (!due(now, surface.lastPaint, pass.frameMs())) {
-                // 描き直してから間もない: 描かずに前のテクスチャを貼る（動くページの毎フレームの描き直しを間引く）
+            if (world ? !mayPaint(surface, pass, looks.share, now) : !due(now, surface.lastPaint, pass.frameMs())) {
+                // 描き直してから間もないか、順番待ち: 描かずに前のテクスチャを貼る（動くページの毎フレームの描き直しを間引く）
+                if (surface.lastPaint == NEVER) return false; // まだ 1 度も描いていない面は、順番が来たら出す
+                if (pass.frame().video() && now - Math.max(surface.lastPaint, surface.lastMedia) >= pass.frameMs()) {
+                    surface.lastMedia = now;
+                    view.stepMedia(); // 音は描くときに進むので、待つ間も途切れさせない
+                }
                 InGameProfiler.PROFILER.end(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_SKIPPED, InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_SKIPPED));
             } else {
                 long tRender = InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_RENDER);
                 try {
-                    if (surface.render(pass.frame().committed(), now, pass.hidden())) { // 変わっていなければビューが描かない
+                    surface.frame = pass.frame().committed().frameNumber();
+                    surface.moving = surface.render(pass.frame().committed(), now, pass.hidden()); // 変わっていなければビューが描かない
+                    if (surface.moving) {
                         surface.lastPaint = now;
                         surface.mipsStale = true;
                         session.stats().repainted();
+                        if (world) TURNS.painted();
                     }
                 } finally {
                     McDrawing.frameDone();
@@ -165,16 +178,16 @@ public final class MinecraftHostSurface {
             if (tex.isEmpty()) return false; // CPU のビュー（ゲームの外）
             long tBlit = InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_BLIT);
             try {
-                drawTexture(surface, (int) tex.get().handle(), pass.poseStack().last().pose(), w, h, !pass.screenSpaceText());
+                drawTexture(surface, (int) tex.get().handle(), pass.poseStack().last().pose(), w, h, world);
             } finally {
                 InGameProfiler.PROFILER.end(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_BLIT, tBlit);
             }
             drawGhosts(pass, w / (float) view.width(), h / (float) view.height());
-            FAILED.remove(new DensityKey(id, w, h));
+            FAILED.remove(new FailureKey(id, w, h));
             session.stats().drawn(now, dpr);
             return true;
         } catch (Throwable t) {
-            boolean report = FAILED.computeIfAbsent(new DensityKey(id, w, h), k -> new SurfaceRetry())
+            boolean report = FAILED.computeIfAbsent(new FailureKey(id, w, h), k -> new SurfaceRetry())
                     .failed(new Subject(session, session.documentVersion()), com.nishiyu.enderframelib.client.ClientFrameClock.now(), t);
             if (report) EnderFrameLib.LOGGER.error("[EnderFrameLib] failed to draw surface '{}'", id, t);
             session.stats().failed(t);
@@ -183,67 +196,86 @@ public final class MinecraftHostSurface {
         }
     }
 
-    /** 時刻 {@code last} に描き直した面を、今 {@code now} 描き直すか（間隔は {@link SurfaceStyle#frameMs}）。 */
+    /**
+     * 時刻 {@code last} に描き直した面を、今 {@code now} 描き直すか（間隔は {@link SurfaceStyle#frameMs}）。フレームの間隔は揺れるので、1 割
+     * 早くても描く（ちょうどで比べると、60 FPS の 2 フレームが 33 ms に足りずに 1 フレーム遅れる）。
+     */
     static boolean due(double now, double last, int frameMs) {
-        return now - last >= frameMs;
+        return now - last >= frameMs * 0.9;
     }
+
+    /**
+     * 世界の面を、このフレームで描き直してよいか: 小さく映るほど間を空け（{@link SurfaceDetail#frameMs}）、描き直すものがあれば順番を待つ
+     * （{@link RepaintTurns}）。動画の頁は間を空けない。照準が当たっている・入力中の頁と、前に見えていた頁の新しい描画器は、待たせない。
+     */
+    private static boolean mayPaint(Surface surface, PaintRequest pass, double share, double now) {
+        int ms = pass.frame().video() ? pass.frameMs() : SurfaceDetail.frameMs(pass.frameMs(), share);
+        if (!due(now, surface.lastPaint, ms)) return false;
+        if (!surface.moving && surface.frame == pass.frame().committed().frameNumber()) return true; // 変わっていない頁は描かないので、並ばせない
+        if (pass.session().inUse(now) || surface.lastPaint == NEVER && pass.session().stats().repaints() > 0) return true;
+        return TURNS.take(surface);
+    }
+
+    /** フレームの終わり（{@code RenderFrameEvent.Post}。描画スレッド）。 */
+    public static void frameEnd() { TURNS.endFrame(); }
 
     /** 面 {@code pass} は描けなかったばかりで、まだ試し直さないか（描画スレッド）。 */
     static boolean isFailing(PaintRequest pass) {
-        SurfaceRetry retry = FAILED.get(new DensityKey(pass.sessionId(), pass.width(), pass.height()));
+        SurfaceRetry retry = FAILED.get(new FailureKey(pass.sessionId(), pass.width(), pass.height()));
         return retry != null && !retry.due(new Subject(pass.session(), pass.session().documentVersion()), com.nishiyu.enderframelib.client.ClientFrameClock.now());
     }
 
     private static float withinTexture(float dpr, int width, int height) { return Math.min(dpr, (float) MAX_TEXTURE_SIDE / Math.max(width, height)); }
 
-    /** 世界の面に初めて描くときの、頁の大きさ。 */
-    public static PageSize pageSize(int width, int height) {
-        PageSize size = PageSize.of(width, height, FORCED_DPR > 0f ? FORCED_DPR : WORLD_DPR);
-        return new PageSize(size.width(), size.height(), withinTexture(size.dpr(), size.width(), size.height()));
+    /** 世界の面 {@code blocks}（頁を頼んだ面。分からなければ null）に初めて描くときの、頁の大きさ。 */
+    public static PageSize pageSize(int width, int height, PageRequests.@org.jetbrains.annotations.Nullable Blocks blocks) {
+        PageSize size = PageSize.of(width, height, SurfaceDetail.FINE);
+        Minecraft mc = Minecraft.getInstance();
+        float dpr = FORCED_DPR > 0f ? FORCED_DPR : blocks == null || mc == null ? SurfaceDetail.FINE
+                : SurfaceDetail.initial(size.width(), size.height(), blocks.width(), blocks.height(), mc.getWindow().getHeight(), mc.options.fov().get());
+        return new PageSize(size.width(), size.height(), withinTexture(dpr, size.width(), size.height()));
     }
 
     /**
      * 面の 1 px が画面の何画素か。画面に平行な面（GUI・HUD）は姿勢の倍率 × GUI の倍率で、テクスチャを画面と 1 対 1 で貼る
      * （GUI の倍率だけを使うと、1 CSS px が画面の 1 画素の画面では 3 倍などで描いてから縮めて貼ることになり、
-     * 最近傍で縮めたときにビットマップ書体の細い画素の列が落ちていた）。ワールドの面は見る距離が決まらないので 2 倍に固定する。
+     * 最近傍で縮めたときにビットマップ書体の細い画素の列が落ちていた）。ワールドの面は {@link #worldDensity}。
      */
     static float devicePixelRatio(PaintRequest pass) {
-        if (!pass.screenSpaceText()) return WORLD_DPR;
         Matrix4f pose = pass.poseStack().last().pose();
         float scale = (float) Math.hypot(pose.m00(), pose.m01());
         return (float) (scale * Minecraft.getInstance().getWindow().getGuiScale());
     }
 
+    /** 世界の面の映り方: 面の 1 px が窓の何画素か（{@code pixels}）と、長い辺が窓の高さの何割か（{@code share}）。 */
+    private record Looks(double pixels, double share) {
+        /** 距離が無い（正射影。GUI のスロットの品物・シェーダーの影）: 回数は減らさず、細かさは変えない。 */
+        static final Looks FLAT = new Looks(0, 1);
+    }
+
+    /** 今の射影（望遠鏡で覗いた倍率も入る）で、面の中心までの距離から求める。斜めから見た縮みは数えない。 */
+    private static Looks looks(PaintRequest pass, int w, int h) {
+        Matrix4f projection = RenderSystem.getProjectionMatrix(), pose = pass.poseStack().last().pose();
+        if (projection.m33() != 0f) return Looks.FLAT;
+        double unit = Math.sqrt(pose.m00() * pose.m00() + pose.m01() * pose.m01() + pose.m02() * pose.m02());
+        double distance = Math.max(0.05, pose.transformPosition(w / 2f, h / 2f, 0f, new org.joml.Vector3f()).length());
+        double share = unit * Math.abs(projection.m11()) / (2 * distance); // 面の 1 px が、窓の高さの何割か
+        return new Looks(share * Minecraft.getInstance().getWindow().getHeight(), share * Math.max(w, h));
+    }
+
     /**
-     * ワールドの面を描く倍率。面の 1 px が画面の何画素に映るか（面の中心までの距離・視野角・ウィンドウの高さから）を求め、
-     * {@link SurfaceDensity} の段階に丸める。正射影（GUI のスロットなど）は距離が無いので、以前と同じ 2 倍。
+     * ワールドの面を描く倍率: 頁を作ったときに選んだ細かさ（{@link #pageSize}）。1 倍の頁に寄って足りなくなったら 2 倍の出力を開き、
+     * あとは離れても戻さない（作るたびに止まるので）。
      */
-    private static float worldDensity(PaintRequest pass, String session, int w, int h) {
+    private static float worldDensity(SessionContext session, Looks looks) {
         if (FORCED_DPR > 0f) return FORCED_DPR;
-        if (!ADAPTIVE_DPR) return WORLD_DPR;
-        if (RenderSystem.getProjectionMatrix().m33() != 0f) return WORLD_DPR; // 正射影
-        Matrix4f pose = pass.poseStack().last().pose();
-        float unitsPerPx = (float) Math.sqrt(pose.m00() * pose.m00() + pose.m01() * pose.m01() + pose.m02() * pose.m02());
-        org.joml.Vector3f center = pose.transformPosition(w / 2f, h / 2f, 0f, new org.joml.Vector3f());
-        double distance = Math.max(0.25, center.length());
-        Minecraft mc = Minecraft.getInstance();
-        double fov = Math.toRadians(Math.max(30, mc.options.fov().get()));
-        double screenPxPerUnit = mc.getWindow().getHeight() / (2.0 * distance * Math.tan(fov / 2.0));
-        float needed = (float) (unitsPerPx * screenPxPerUnit);
-        double now = com.nishiyu.enderframelib.client.ClientFrameClock.now();
-        SurfaceDensity density = DENSITY.computeIfAbsent(new DensityKey(session, w, h), k -> {
-            SurfaceDensity created = new SurfaceDensity(SurfaceDensity.levelFor(needed));
-            EnderFrameLib.LOGGER.debug("[EnderFrameLib] surface '{}' {}x{} starts at density {}x (needed {})", session, w, h,
-                    created.level(), String.format(java.util.Locale.ROOT, "%.2f", needed));
-            return created;
-        });
-        float before = density.level();
-        float level = density.update(needed, now);
-        if (level != before) {
-            EnderFrameLib.LOGGER.debug("[EnderFrameLib] surface '{}' density {}x -> {}x (needed {})", session, before, level,
-                    String.format(java.util.Locale.ROOT, "%.2f", needed));
-        }
-        return level;
+        float own = session.devicePixelRatio(), fine = withinTexture(SurfaceDetail.FINE, session.view().width(), session.view().height());
+        if (own >= fine) return own; // GUI で開いた細かい頁も、そのまま使う（同じ頁を 2 つの描画器で描かない）
+        if (SURFACES.containsKey(Key.of(session.sessionId(), fine))) return fine;
+        Surface current = SURFACES.get(Key.of(session.sessionId(), own));
+        boolean enough = SurfaceDetail.enough(own, looks.pixels);
+        if (current == null) return enough ? own : fine;
+        return !enough && current.detail.lacking(com.nishiyu.enderframelib.client.ClientFrameClock.now()) && TURNS.rebuild() ? fine : own;
     }
 
     /**
@@ -326,7 +358,7 @@ public final class MinecraftHostSurface {
     /** セッション {@code session} の細かさ {@code dpr} の描画先（ビューの細かさならビューの描画器、違えば追加の出力）。 */
     private static Surface surfaceFor(SessionContext session, float dpr) {
         double now = com.nishiyu.enderframelib.client.ClientFrameClock.now();
-        Key key = new Key(session.sessionId(), Math.round(dpr * 1000));
+        Key key = Key.of(session.sessionId(), dpr);
         Surface s = SURFACES.get(key);
         if (s != null && s.owner == session && (s.output == null || !s.output.isClosed())) {
             s.lastUsed = now;
@@ -334,6 +366,7 @@ public final class MinecraftHostSurface {
         }
         if (s != null) { // セッションが作り直された: 前のビューの出力は閉じてある
             SURFACES.remove(key);
+            TURNS.forget(s);
             s.close();
         }
         View view = session.view();
@@ -348,6 +381,7 @@ public final class MinecraftHostSurface {
             Surface gone = SURFACES.get(old);
             if (gone != null && gone.output != null) { // ビュー自身の描画器はビューが持つ
                 SURFACES.remove(old);
+                TURNS.forget(gone);
                 closeQuietly(gone);
             }
         }
@@ -360,12 +394,12 @@ public final class MinecraftHostSurface {
     }
 
     private static void dropSession(String session) {
-        DENSITY.keySet().removeIf(d -> d.sessionId().equals(session));
         Iterator<Map.Entry<Key, Surface>> it = SURFACES.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<Key, Surface> e = it.next();
             if (e.getKey().sessionId().equals(session)) {
                 it.remove();
+                TURNS.forget(e.getValue());
                 closeQuietly(e.getValue());
             }
         }
@@ -389,7 +423,7 @@ public final class MinecraftHostSurface {
     static void clear() {
         for (Surface s : SURFACES.values()) closeQuietly(s);
         SURFACES.clear();
-        DENSITY.clear();
+        TURNS.clear();
         FAILED.clear();
         if (RenderSystem.isOnRenderThread()) McDrawing.clear();
         McPictures.forget();

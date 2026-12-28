@@ -2,6 +2,8 @@ package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.network.RequestUiC2SPacket;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -13,16 +15,27 @@ public final class PageRequests {
     /** 頼み直すまでの間隔（ミリ秒）。 */
     static final double INTERVAL_MS = 2000;
 
-    /** 答えを待っている UI の ID → 頼んだ時刻。 */
-    private static final Map<String, Double> WAITING = new HashMap<>();
+    /** 頁を頼んだ面の大きさ（ブロック）。届いた頁の細かさを決める。 */
+    public record Blocks(float width, float height) {}
+
+    private record Request(double at, @Nullable Blocks blocks) {}
+
+    /** 答えを待っている UI の ID → 頼み。 */
+    private static final Map<String, Request> WAITING = new HashMap<>();
 
     private PageRequests() {}
 
-    /** 頁を頼む（描くたびに呼ぶ。答えを待っている間は送らない）。 */
-    public static void ask(String id) {
+    /** 頁を頼む（描くたびに呼ぶ。答えを待っている間は送らない）。{@code blocks} は映す面（決まった大きさが無ければ null）。 */
+    public static void ask(String id, @Nullable Blocks blocks) {
         double now = ClientFrameClock.now();
-        WAITING.values().removeIf(at -> now - at > INTERVAL_MS);
-        if (WAITING.putIfAbsent(id, now) == null) ClientScreenInteractionManager.sendToServer(new RequestUiC2SPacket(id));
+        WAITING.values().removeIf(r -> now - r.at > INTERVAL_MS);
+        if (WAITING.putIfAbsent(id, new Request(now, blocks)) == null) ClientScreenInteractionManager.sendToServer(new RequestUiC2SPacket(id));
+    }
+
+    /** 頁 {@code id} を頼んだ面（頼んでいない・決まった大きさが無いなら null）。 */
+    public static @Nullable Blocks asker(String id) {
+        Request r = WAITING.get(id);
+        return r == null ? null : r.blocks;
     }
 
     /** 頁が届いた。閉じられたら、待たずに頼み直せる。 */

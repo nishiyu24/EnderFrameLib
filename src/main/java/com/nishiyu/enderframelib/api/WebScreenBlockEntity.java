@@ -97,6 +97,10 @@ public interface WebScreenBlockEntity {
      * Returns the shortest time in milliseconds between two repaints of a page that keeps changing, or {@code 0} for the
      * default of in-world screens (33, about 30 repaints a second). A smaller value makes a moving page smoother and costs
      * that much more drawing. Called every frame on the client, so the answer may change while the screen is in use.
+     * <p>This is the shortest time, not a promise: a screen that looks small is repainted less often (about 15 and then 5
+     * times a second; pages with a video are not slowed down), and no more than two in-world pages are repainted in one
+     * frame, so many moving screens take turns. The screen under the crosshair or being typed into never waits, even if that
+     * makes it one more.
      */
     default int getFrameIntervalMs() {
         return 0;

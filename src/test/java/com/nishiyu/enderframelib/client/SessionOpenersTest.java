@@ -105,6 +105,7 @@ class SessionOpenersTest {
             assertNull(HudList.open(ID), "頭に着けた品物の画面");
             assertNull(ClientWebManager.getSession(ID));
             assertEquals(List.of("request_ui"), sent, "答えを待つ間は送り直さない");
+            assertNull(PageRequests.asker(ID), "決まった大きさの無い面");
             FromServer.page(ID, "<p>x</p>", 200, 100);
             assertNotNull(SurfaceRenderer.open(ID));
             assertNotNull(HudList.open(ID), "頭に着けた品物の画面");

@@ -133,6 +133,57 @@ class MinecraftHostSurfaceTest {
         }
     }
 
+    /**
+     * EF3-2: フレームの間隔が少し揺れても、決めた回数だけ描き直す。60 FPS の 2 フレームは 33.3 ms なので、33 ms をちょうどで比べると、0.4 ms 早く来た
+     * だけで 3 フレーム待ち、約 30 回/秒のはずが約 22 回/秒になっていた。
+     */
+    @Test
+    void anUnevenFrameTimeDoesNotSkipARepaint() {
+        assertEquals(30, repaints(60, 33), 1);
+        assertEquals(15, repaints(60, 67), 1);
+        assertEquals(60, repaints(60, 16), 1);
+        assertEquals(30, repaints(120, 33), 1);
+        assertEquals(29, repaints(144, 33), 1);
+    }
+
+    /** {@code fps} で間隔が ±0.6 ms 揺れる 10 秒の間の、1 秒あたりの描き直しの回数。 */
+    private static double repaints(int fps, int frameMs) {
+        var random = new java.util.Random(1);
+        double last = Double.NEGATIVE_INFINITY;
+        int count = 0;
+        for (int i = 0; i < fps * 10; i++) {
+            double now = i * 1000.0 / fps + (random.nextDouble() - 0.5) * 1.2;
+            if (!MinecraftHostSurface.due(now, last, frameMs)) continue;
+            last = now;
+            count++;
+        }
+        return count / 10.0;
+    }
+
+    /** EF3-2: 動画のある頁と、照準の当たっている・入力したばかりの頁は、世界の面の描き直しを減らさない・待たせない。その印。 */
+    @Test
+    void videosAndPagesInUseAreKnown() {
+        String id = "surface_in_use";
+        try {
+            com.nishiyu.enderframelib.client.SessionContext s = com.nishiyu.enderframelib.client.ClientWebManager.getOrCreateSession(id);
+            s.loadLocalHtml("<div id=a>a</div>", 100, 100);
+            assertFalse(com.nishiyu.enderframelib.client.SessionTesting.step(s, 1000).video());
+            s.onLogic(() -> s.element("a").setInnerHTML("<video></video>"));
+            com.nishiyu.enderframelib.client.SessionTesting.step(s, 1016); // 出入りの知らせは、次のフレームの始めに届く
+            assertTrue(com.nishiyu.enderframelib.client.SessionTesting.step(s, 1032).video());
+            s.onLogic(() -> s.element("a").setInnerHTML(""));
+            assertFalse(com.nishiyu.enderframelib.client.SessionTesting.step(s, 1048).video());
+
+            assertFalse(s.inUse(com.nishiyu.enderframelib.client.ClientFrameClock.now()));
+            s.input().move(10, 10);
+            double now = com.nishiyu.enderframelib.client.ClientFrameClock.now();
+            assertTrue(s.inUse(now));
+            assertFalse(s.inUse(now + 1001), "見るのをやめて 1 秒で、ほかの面と同じになる");
+        } finally {
+            com.nishiyu.enderframelib.client.ClientWebManager.clearSession(id);
+        }
+    }
+
     /** EF9-5: 前に描き直してから、面の間隔だけ経つまでは描き直さない。まだ描いていない面と、間隔の無い面は、いつでも描く。 */
     @Test
     void aSurfaceIsRepaintedAfterItsInterval() {

@@ -41,6 +41,7 @@ public final class SessionContext {
     private final MarkedElements ghosts = new MarkedElements(MarkedElements.GHOST_ITEM);
     private final MarkedElements mounts = new MarkedElements(MarkedElements.MOUNT_ENTITY);
     private final MarkedElements menuSlots = new MarkedElements("data-slot", "[data-slot], slot");
+    private final MarkedElements videos = new MarkedElements("src", "video");
     /** 欄の最後の値の写し（EF1-13）。 */
     private final FieldValues fields = new FieldValues();
     /** 問い合わせごとの前の答え（{@link #answerOrLast}。使った順に 64 件まで。文書が替わると忘れる）。 */
@@ -292,12 +293,19 @@ public final class SessionContext {
         else loop.post(read, tell);
     }
 
+    /** 照準が当たっている（tick ごとに移動が届く）か、入力したばかりか。 */
+    public boolean inUse(double now) { return now - inputAt < IN_USE_MS; }
+
+    private static final double IN_USE_MS = 1000;
+    private volatile double inputAt = Double.NEGATIVE_INFINITY;
+
     /**
      * 入力 {@code e} をビューへ渡す（ホストのスレッドから）。論理の側が空いていればその場で処理して結果を返し、塞がっていれば列に入れて
      * {@code fromFrame}（確定したフレームからの答え）を返す。
      */
     public io.github.bulixengine.host.InputResult dispatch(io.github.bulixengine.host.HostInput e,
                                                            Supplier<io.github.bulixengine.host.InputResult> fromFrame) {
+        inputAt = com.nishiyu.enderframelib.client.ClientFrameClock.now();
         if (loop.onLogicThread()) { // ビューの仕事の中から: 今の仕事の後に処理する
             view.input().dispatch(e);
             return fromFrame.get();
@@ -397,7 +405,8 @@ public final class SessionContext {
             mountHandles = List.copyOf(handles);
         }
         boolean editing = view.input().focus().map(io.github.bulixengine.host.FocusInfo::textEntry).orElse(false);
-        SessionFrame next = new SessionFrame(committed, view.width(), view.height(), mountHandles, List.copyOf(ghostList), menuSlots(doc), editing);
+        SessionFrame next = new SessionFrame(committed, view.width(), view.height(), mountHandles, List.copyOf(ghostList), menuSlots(doc), editing,
+                !videos.elements(doc).isEmpty());
         if (!next.equals(frame)) frame = next; // 同じ事実なら前の値を保つ（描画の側は同じフレームを読み続ける）
         fields.copy(doc);
     }

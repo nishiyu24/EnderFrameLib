@@ -109,3 +109,4 @@ EF3-3 | TrackerBoardsTest#theNearestComeFirst, TrackerBoardsTest#cellsAreReused 
 EF3-3 | TrackerRendererTest#effectTimesAreInSeconds, TrackerBoardsTest#aChangedValueKeepsTheElements | 効果の残り時間が毎 tick 変わり、効果の付いた実体の板を毎 tick 読み込み直した。使う雛形にだけ秒で渡し、変わった所だけを書き換える
 EF3-3 | TrackerBoardsTest#theTemplateMayHideItself | 追跡表示の雛形の一番外に data-show を書いても、板が隠れなかった
 EF3-12 | TrackerRendererTest#everyKindIsAskedFor, TrackerRendererTest#hiddenPagesAskForNothing | 種類の違う追跡表示が 2 つあると、サーバーの値は片方の種類にしか届かず、見えていない頁の分まで頼んでいた。見えている分を種類ごとに頼む
+EF3-2 | MinecraftHostSurfaceTest#anUnevenFrameTimeDoesNotSkipARepaint | 世界の面を描き直す間隔をちょうどで比べていたので、60 FPS の 2 フレーム（33.3 ms）が少し早く来ると 1 フレーム遅れ、約 30 回/秒のはずの動く画面が約 22 回/秒だった
