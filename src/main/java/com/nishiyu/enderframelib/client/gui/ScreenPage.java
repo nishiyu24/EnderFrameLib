@@ -59,11 +59,9 @@ public final class ScreenPage implements ScreenSupport {
     private @Nullable ResourceLocation htmlResource;
 
     private final MenuSlots slots = new MenuSlots();
-    private final WebRecipeViewerBridge.BoxCache recipeBoxes = new WebRecipeViewerBridge.BoxCache();
 
-    /** DevTools のインスペクタを出しているか（F12）と、最後に調べた結果。 */
+    /** DevTools のインスペクタを出しているか（F12）。 */
     private boolean inspecting;
-    private volatile @Nullable WebDevTools.Inspection inspection;
 
     private ScreenPage(ScreenHooks hooks, String sessionId, @Nullable String templateId, boolean container,
                        ReactiveStateStore state, int width, int height) {
@@ -250,12 +248,11 @@ public final class ScreenPage implements ScreenSupport {
         pose.popPose();
     }
 
-    /** 点の下の要素を調べて重ねる（すぐ答えられなければ前に調べた結果）。 */
+    /** 点の下の要素を調べて重ねる。 */
     private void drawInspector(GuiGraphics graphics, Font font, SessionContext session, int webX, int webY) {
         RenderSystem.disableDepthTest();
         try {
-            WebDevTools.renderInspector(graphics, font, webX, webY, width(), height(),
-                    session.answer(() -> inspection = WebDevTools.inspect(session, webX, webY), () -> inspection));
+            WebDevTools.renderInspector(graphics, font, webX, webY, width(), height(), WebDevTools.inspect(session, webX, webY));
         } finally {
             RenderSystem.enableDepthTest();
         }
@@ -335,14 +332,14 @@ public final class ScreenPage implements ScreenSupport {
     /** 大きさの決まった頁は倍率を掛けて描くので、描いた頁の全体も除く（枠の座標の幅だけではレシピビューアが右と下を覆う。M6f-7H-7）。 */
     @Override
     public List<Rect2i> exclusionZones() {
-        List<Rect2i> zones = WebRecipeViewerBridge.exclusionZones(session(), recipeBoxes, viewport);
+        List<Rect2i> zones = WebRecipeViewerBridge.exclusionZones(session(), viewport);
         if (zones.isEmpty() || !responsive) zones.add(bounds());
         return zones;
     }
 
     @Override
     public List<GhostDropTarget> ghostTargets(BiConsumer<String, Object> onDrop) {
-        return WebRecipeViewerBridge.ghostTargets(session(), recipeBoxes, viewport, onDrop);
+        return WebRecipeViewerBridge.ghostTargets(session(), viewport, onDrop);
     }
 
     @Override public @Nullable Object ingredientAt(double webX, double webY) { return WebRecipeViewerBridge.resolveIngredientAt(sessionId, webX, webY); }

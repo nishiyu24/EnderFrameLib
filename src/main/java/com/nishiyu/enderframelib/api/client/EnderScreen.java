@@ -79,7 +79,7 @@ public interface EnderScreen {
     }
 
     /**
-     * The box of an element in CSS pixels. While the page is busy this is the box of the last answer.
+     * The box of an element in CSS pixels, as it is in the last frame of the page. A change to the page counts from the next frame.
      *
      * @return the box, or {@code null} when there is no such element or the page has not been read yet
      */

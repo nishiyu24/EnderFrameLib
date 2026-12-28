@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -28,6 +29,40 @@ class SessionLoopTest {
         loop.post(() -> ran.add("later"));
         assertEquals(List.of("queued behind", "later"), ran);
         assertFalse(loop.onLogicThread());
+    }
+
+    @Test
+    @DisplayName("answer: 呼び手のスレッドで動くのは頼んだ答えだけで、その間に積まれた仕事は実行器へ返す（EF3-11）")
+    void answerRunsNothingElseOnTheAskingThread() {
+        ArrayDeque<Runnable> worker = new ArrayDeque<>();
+        SessionLoop asked = new SessionLoop(worker::add, () -> false);
+        assertEquals("logic", asked.answer(() -> {
+            asked.post(() -> ran.add("first"));
+            asked.post(() -> ran.add("second"));
+            return "logic";
+        }, () -> "frame"));
+        assertEquals(List.of(), ran, "呼び手のスレッドで動いた");
+        assertEquals("frame", asked.answer(() -> "logic", () -> "frame"), "積まれた仕事を追い越さない");
+        assertEquals(1, worker.size(), "列は 1 度だけ並ぶ");
+        worker.poll().run();
+        assertEquals(List.of("first", "second"), ran);
+        assertEquals("logic", asked.answer(() -> "logic", () -> "frame"));
+        assertEquals(0, worker.size(), "残りが無ければ、並ばない");
+    }
+
+    @Test
+    @DisplayName("answer: 答えの途中で閉じたら、積まれた仕事は捨て、答えの後で閉じる")
+    void closingWhileAnswering() {
+        ArrayDeque<Runnable> worker = new ArrayDeque<>();
+        SessionLoop asked = new SessionLoop(worker::add, () -> false);
+        asked.answer(() -> {
+            asked.post(() -> ran.add("task"), () -> ran.add("dropped"));
+            asked.close(() -> ran.add("closed"));
+            ran.add("answered");
+            return null;
+        }, () -> null);
+        assertEquals(List.of("dropped", "answered", "closed"), ran);
+        assertEquals(0, worker.size());
     }
 
     @Test

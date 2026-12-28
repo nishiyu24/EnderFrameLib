@@ -114,7 +114,7 @@ public final class VoxelScreen extends AbstractEnderScreen {
 
     /** 台本の入力を渡す（Minecraft のスレッド）。 */
     void input(HostInput e) {
-        ClientWebManager.getSession(getWebSessionId()).dispatch(e, () -> null);
+        ClientWebManager.getSession(getWebSessionId()).send(e);
     }
 
     /** 場面（論理の側だけが触る）。 */

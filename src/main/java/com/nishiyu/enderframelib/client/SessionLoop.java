@@ -48,7 +48,7 @@ final class SessionLoop {
 
             @Override public boolean runFor(long nanos) { return drain(nanos); }
 
-            @Override public void run() { drain(Long.MAX_VALUE); }
+            @Override public void run() { while (drain(Long.MAX_VALUE)); }
         };
     }
 
@@ -131,27 +131,30 @@ final class SessionLoop {
         synchronized (this) {
             running = Thread.currentThread();
         }
-        try {
-            while (true) {
-                Job next;
-                synchronized (this) {
-                    if (queue.isEmpty()) {
-                        scheduled = false;
-                        return false;
-                    }
-                    if (System.nanoTime() - from >= nanos) return true;
-                    next = queue.poll();
-                }
-                runSafely(next.task);
-            }
-        } finally {
-            boolean ended;
+        while (true) {
+            Job next;
             synchronized (this) {
-                running = null;
-                ended = closer != null;
+                next = System.nanoTime() - from >= nanos ? null : queue.poll();
             }
-            if (ended) stop();
+            if (next == null) return leave();
+            runSafely(next.task);
         }
+    }
+
+    /**
+     * 今のスレッドが列を離れる。まだ仕事が残っていれば true（呼び手が続きの番を決める）。離れたことと、残りが無いことは、1 つの錠の中で決める:
+     * 分けると、間に始まった次の番の {@link #running} を消してしまう。
+     */
+    private boolean leave() {
+        boolean ended, more;
+        synchronized (this) {
+            running = null;
+            ended = closer != null;
+            more = !queue.isEmpty();
+            scheduled = more;
+        }
+        if (ended) stop();
+        return more;
     }
 
     /** 仕事を動かす。{@code Error} でも列は続ける（抜けると scheduled が立ったままになり、画面が固まって仕事だけが溜まる。EF1-2）。 */
@@ -178,27 +181,26 @@ final class SessionLoop {
     }
 
     /**
-     * 論理の側の答え: 列の上からならその場で、列が空いていれば呼び手のスレッドで列を片付けてから答え、塞がっていれば {@code fromFrame}
-     * （確定したフレームからの答え。待たない）。{@code logic} が失敗したら、記録して {@code fromFrame} で答える。閉じ始めた後は、いつも
-     * {@code fromFrame}。
+     * 論理の側の答え。列の上からか、列が空いていれば、今のスレッドで {@code logic} だけを動かす。その間に積まれた仕事は実行器へ返す（呼び手は
+     * 描画のスレッドなので、頼まれていない仕事はしない。EF3-11）。塞がっていれば {@code fromFrame}（確定したフレームからの答え。待たない）。
+     * {@code logic} が失敗したら、記録して {@code fromFrame} で答える。閉じ始めた後は、いつも {@code fromFrame}。
      */
     <T> T answer(Supplier<T> logic, Supplier<T> fromFrame) {
         if (onLogicThread()) return logic.get();
-        Object[] out = new Object[1];
-        boolean[] answered = new boolean[1];
-        boolean busy;
         synchronized (this) {
-            busy = scheduled || closer != null;
-            if (!busy) {
+            if (!scheduled && closer == null) {
                 scheduled = true;
-                queue.addFirst(new Job(() -> {
-                    out[0] = logic.get();
-                    answered[0] = true;
-                }, NOTHING));
+                running = Thread.currentThread();
             }
         }
-        if (busy) return fromFrame.get();
-        drain(Long.MAX_VALUE);
+        if (!onLogicThread()) return fromFrame.get();
+        Object[] out = new Object[1];
+        boolean[] answered = new boolean[1];
+        runSafely(() -> {
+            out[0] = logic.get();
+            answered[0] = true;
+        });
+        if (leave()) executor.execute(turn);
         if (!answered[0]) return fromFrame.get();
         @SuppressWarnings("unchecked") T t = (T) out[0];
         return t;

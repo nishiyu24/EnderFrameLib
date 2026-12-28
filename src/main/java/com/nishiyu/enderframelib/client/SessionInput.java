@@ -32,8 +32,9 @@ import java.util.function.Supplier;
  * 下位クラスと、画面ごとの編集・一覧・フォーカスの部品を消した）。ここには Minecraft にしかないもの（クリップボード・GUI の受け皿・グローバル
  * ハンドラ・パケットの送信）だけを足す。
  *
- * <p>入力はセッションの論理の側の列で処理する。答え（画面が入力を使ったか）は論理の側が空いていればその場で、塞がっていれば確定したフレームの
- * 事実（描いたフレームの当たり・編集中か）で答え、入力は列に入れて後で処理する（決定 CE。描画のスレッドは論理の側を待たない）。</p>
+ * <p>入力はセッションの論理の側の列で処理する。答え（画面が入力を使ったか）が要るもの（押す・ホイール・キー・文字）だけ、論理の側が空いていれば
+ * その場で処理し、塞がっていれば確定したフレームの事実（描いたフレームの当たり・編集中か）で答えて、列に入れる（決定 CE。描画のスレッドは論理の側を
+ * 待たない）。ほかの入力は、いつも列に入れるだけ（EF3-11）。</p>
  */
 public final class SessionInput {
 
@@ -114,25 +115,25 @@ public final class SessionInput {
     /** ポインターの移動（ビューの CSS px）。 */
     public void move(double x, double y) {
         hoverFrame = null;
-        session.dispatch(HostInput.pointerMove(x, y, pointer()), () -> InputResult.IGNORED);
+        session.send(HostInput.pointerMove(x, y, pointer()));
     }
 
     /** ポインターが面を離れた。 */
     public void leave() {
         hoverFrame = null;
-        session.dispatch(HostInput.pointerLeave(pointer()), () -> InputResult.IGNORED);
+        session.send(HostInput.pointerLeave(pointer()));
     }
 
     /**
      * {@code (x, y)} で GLFW のボタン {@code button} を押す。画面が押下を使ったか（論理の側が塞がっていれば、描いたフレームでその点に
-     * 押せる要素・欄・スクロールバーがあるか）を返す。
+     * 頁があるか。エンジンの答えと同じ）を返す。
      */
     public boolean press(double x, double y, int button) {
         MouseButton b = GlfwKeys.button(button);
         if (b == null) return false;
         held = true;
-        move(x, y);
-        return session.dispatch(HostInput.pointerButton(b, true, pointer()), () -> fromFrame(x, y)).consumed();
+        hoverFrame = null;
+        return session.dispatch(() -> used(captured() || hitAt(x, y).isPresent()), HostInput.pointerMove(x, y, pointer()), HostInput.pointerButton(b, true, pointer())).consumed();
     }
 
     /** {@code (x, y)} で GLFW のボタン {@code button} を離す。 */
@@ -140,26 +141,26 @@ public final class SessionInput {
         MouseButton b = GlfwKeys.button(button);
         if (b == null) return;
         held = false;
-        move(x, y);
-        session.dispatch(HostInput.pointerButton(b, false, pointer()), () -> InputResult.IGNORED);
+        hoverFrame = null;
+        session.send(HostInput.pointerMove(x, y, pointer()), HostInput.pointerButton(b, false, pointer()));
     }
 
     /** ホイール（Minecraft の目盛り。上・左が正。ビューの口と同じ向き）。画面が使ったかを返す。 */
     public boolean wheel(double x, double y, double dx, double dy) {
         float step = com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig.scrollSensitivity / 30f; // 1 目盛りの量は利用者の設定
-        move(x, y);
-        return session.dispatch(HostInput.wheel(dx * step, dy * step, pointer()), () -> fromFrame(x, y)).consumed();
+        hoverFrame = null;
+        return session.dispatch(() -> used(captured() || overScroller(x, y)), HostInput.pointerMove(x, y, pointer()), HostInput.wheel(dx * step, dy * step, pointer())).consumed();
     }
 
     /** GLFW のキーの押下・解放。ビューが使ったか（論理の側が塞がっていれば、欄を編集中か）を返す。 */
     public boolean key(int key, int scancode, int mods, boolean down, boolean repeat) {
-        return session.dispatch(GlfwKeys.key(key, scancode, mods, down, repeat), this::editingFromFrame).consumed();
+        return session.dispatch(this::editingFromFrame, GlfwKeys.key(key, scancode, mods, down, repeat)).consumed();
     }
 
     /** 文字の入力。ビューが使ったか（欄を編集中か）を返す。 */
     public boolean text(String text) {
         if (text == null || text.isEmpty()) return false;
-        return session.dispatch(HostInput.text(text), this::editingFromFrame).consumed();
+        return session.dispatch(this::editingFromFrame, HostInput.text(text)).consumed();
     }
 
     /** IME の変換の始まり・途中・確定。 */
@@ -174,21 +175,19 @@ public final class SessionInput {
         for (Path p : paths) files.add(DragFile.ofPath(p));
         DragData data = DragData.ofFiles(files);
         move(x, y);
-        session.dispatch(HostInput.dragEnter(x, y, 0, data), () -> InputResult.IGNORED);
-        session.dispatch(HostInput.dragOver(x, y, 0, data), () -> InputResult.IGNORED);
-        session.dispatch(HostInput.dragDrop(x, y, 0, data), () -> InputResult.IGNORED);
+        session.send(HostInput.dragEnter(x, y, 0, data), HostInput.dragOver(x, y, 0, data), HostInput.dragDrop(x, y, 0, data));
     }
 
     public void compositionStart() {
-        session.dispatch(HostInput.compositionStart(), () -> InputResult.IGNORED);
+        session.send(HostInput.compositionStart());
     }
 
     public void compositionUpdate(String data, int cursor) {
-        session.dispatch(HostInput.compositionUpdate(data, cursor), () -> InputResult.IGNORED);
+        session.send(HostInput.compositionUpdate(data, cursor));
     }
 
     public void compositionEnd(String data) {
-        session.dispatch(HostInput.compositionEnd(data), () -> InputResult.IGNORED);
+        session.send(HostInput.compositionEnd(data));
     }
 
     /** 描いたフレームで点 {@code (x, y)} の下の要素（無ければ空。論理の側を待たない）。 */
@@ -196,15 +195,18 @@ public final class SessionInput {
         return session.shownFrame().flatMap(f -> f.hitTest(x, y));
     }
 
-    /** 論理の側を待たない答え: 点の下に押せる要素・欄・スクロールバーがあれば使った。 */
-    private InputResult fromFrame(double x, double y) {
-        boolean over = hitAt(x, y).map(h -> h.interaction() != HitResult.Interaction.NONE).orElse(false);
-        return new InputResult(false, over || session.view().input().pointerCapture().isPresent());
+    private static InputResult used(boolean used) { return new InputResult(false, used); }
+
+    private boolean captured() { return session.view().input().pointerCapture().isPresent(); }
+
+    /** 描いたフレームで、点の下にスクロールする箱があるか（最後の 1 つは、いつもある頁の全体）。 */
+    private boolean overScroller(double x, double y) {
+        return session.shownFrame().map(f -> f.scrollContainersAt(x, y).size() > 1).orElse(false);
     }
 
     /** 論理の側を待たない答え: 欄を編集中（文字の入るフォーカス）なら使った。 */
     private InputResult editingFromFrame() {
-        return new InputResult(false, session.frame().editing());
+        return used(session.frame().editing());
     }
 
     // ------------------------------------------------------------------

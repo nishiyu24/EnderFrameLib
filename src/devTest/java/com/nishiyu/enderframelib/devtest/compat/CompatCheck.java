@@ -212,6 +212,7 @@ public final class CompatCheck {
         press();
         say(until(() -> number("pressed") == 1, 5000), "ボタンが効く（%d）", number("pressed"));
         shot("machine");
+        asked();
         if (recipes == null) {
             say(false, "レシピを見る MOD が無い");
             return;
@@ -246,6 +247,27 @@ public final class CompatCheck {
         doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
         say(until(() -> MC.screen == null && viewers() == 0 && ClientWebManager.getSession(SampleMachine.INSTANCE) == null, 5000),
                 "Esc で閉じたら、見ている人もセッションも残らない（%d 人）", viewers());
+    }
+
+    /** 毎フレーム動く頁に、レシピを見る MOD が毎フレーム範囲を聞いても、描画のスレッドでは文書を調べない（EF3-11）。 */
+    private static void asked() {
+        SessionContext s = ClientWebManager.getSession(SampleMachine.INSTANCE);
+        AtomicLong moves = new AtomicLong();
+        doing(() -> s.post(() -> move(s, moves)));
+        frames(30);
+        long[] from = on(() -> new long[] {FRAMES.get(), s.stats().logicFrames(), s.stats().answered()});
+        sleep(2000);
+        long[] to = on(() -> new long[] {FRAMES.get(), s.stats().logicFrames(), s.stats().answered()});
+        moves.set(Long.MIN_VALUE); // 止める
+        say(to[1] - from[1] > (to[0] - from[0]) / 2 && to[2] - from[2] <= 2, "動く頁に毎フレーム聞かれても、描画のスレッドで答えを作らない（%d フレーム、論理 %d フレーム、作った答え %d 個）",
+                to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+    }
+
+    private static void move(SessionContext s, AtomicLong moves) {
+        long n = moves.incrementAndGet();
+        if (n < 0) return;
+        s.element("press").getStyle().setProperty("outline", n % 2 == 0 ? "1px solid red" : "none");
+        s.view().window().requestAnimationFrame(t -> move(s, moves));
     }
 
     /** 機械を開いたまま（{@code behind} なら、その上でレシピを見たまま）ワールドを離れても、落ちず、セッションが残らない。 */

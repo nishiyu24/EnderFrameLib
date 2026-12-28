@@ -38,61 +38,39 @@ public class WebRecipeViewerBridge {
     private static final String GHOST_TARGETS = "[data-ghost-slot=true], [data-dropzone], [data-ghost-item]";
 
     /**
-     * 文書の中でセレクター {@code selector} に合う、見えている要素の外形（論理の側で集める。すぐ答えられなければ空）。レシピビューアは
-     * Minecraft のスレッドから聞く（M6f-7C: 以前は確定したフレームのシーンを走査していた）。
+     * セレクター {@code selector} に合う、見えている要素の外形（確定したフレームのもの。まだ答えられなければ空）。レシピビューアは毎フレーム聞く
+     * ので、論理の側が前もって集めておく（{@link SessionContext#answerOrLast}）。
      */
-    private static List<Box> boxes(@Nullable SessionContext session, BoxCache cache, String selector) {
-        return session != null ? cache.get(session, selector) : List.of();
+    private static List<Box> boxes(@Nullable SessionContext session, String selector) {
+        List<Box> boxes = session == null ? null : session.answerOrLast("boxes:" + selector, () -> collect(session, selector));
+        return boxes != null ? boxes : List.of();
     }
 
-    /**
-     * 画面ごとの、前に集めた外形（セレクターごと。確定したフレームが変わるまで使い回す。レシピビューアは毎フレーム聞くので、文書の走査は
-     * フレームが変わったときだけ）。Minecraft のスレッドだけが読み書きする。
-     */
-    static final class BoxCache {
-        private record Cached(SessionContext session, long frame, List<Box> boxes) {}
-
-        private final java.util.Map<String, Cached> bySelector = new java.util.HashMap<>();
-
-        List<Box> get(SessionContext session, String selector) {
-            var committed = session.frame().committed();
-            long frame = committed != null ? committed.frameNumber() : -1;
-            Cached cached = bySelector.get(selector);
-            if (cached != null && cached.frame() == frame && cached.session() == session) return cached.boxes();
-            List<Box> fresh = collect(session, selector);
-            if (fresh != null) bySelector.put(selector, new Cached(session, frame, fresh));
-            return fresh != null ? fresh : cached != null ? cached.boxes() : List.of();
-        }
-    }
-
-    /** 論理の側で集める（すぐ答えられなければ null）。 */
     private static List<Box> collect(SessionContext session, String selector) {
-        return session.answer(() -> {
-            List<Box> out = new ArrayList<>();
-            var found = session.dom().querySelectorAll(selector);
-            for (int i = 0, n = found.getLength(); i < n; i++) {
-                if (!(found.item(i) instanceof Element el)) continue;
-                DOMRect r = el.getBoundingClientRect();
-                if (r.getWidth() <= 0 || r.getHeight() <= 0) continue;
-                out.add(new Box(el.getId(), (int) Math.round(r.getX()), (int) Math.round(r.getY()),
-                        (int) Math.round(r.getWidth()), (int) Math.round(r.getHeight())));
-            }
-            return List.copyOf(out);
-        }, () -> null);
+        List<Box> out = new ArrayList<>();
+        var found = session.dom().querySelectorAll(selector);
+        for (int i = 0, n = found.getLength(); i < n; i++) {
+            if (!(found.item(i) instanceof Element el)) continue;
+            DOMRect r = el.getBoundingClientRect();
+            if (r.getWidth() <= 0 || r.getHeight() <= 0) continue;
+            out.add(new Box(el.getId(), (int) Math.round(r.getX()), (int) Math.round(r.getY()),
+                    (int) Math.round(r.getWidth()), (int) Math.round(r.getHeight())));
+        }
+        return List.copyOf(out);
     }
 
     /** 除外する要素（{@link #EXCLUSIONS}）の外形（GUI の座標）。 */
-    static List<Rect2i> exclusionZones(@Nullable SessionContext session, BoxCache cache, WebViewport viewport) {
+    static List<Rect2i> exclusionZones(@Nullable SessionContext session, WebViewport viewport) {
         List<Rect2i> zones = new ArrayList<>();
-        for (Box b : boxes(session, cache, EXCLUSIONS)) zones.add(viewport.toScreenRect(b.x(), b.y(), b.w(), b.h()));
+        for (Box b : boxes(session, EXCLUSIONS)) zones.add(viewport.toScreenRect(b.x(), b.y(), b.w(), b.h()));
         return zones;
     }
 
     /** レシピビューアから品物・液体を落とせる要素（{@link #GHOST_TARGETS} のうち ID のあるもの）。 */
-    static List<GhostDropTarget> ghostTargets(@Nullable SessionContext session, BoxCache cache, WebViewport viewport,
+    static List<GhostDropTarget> ghostTargets(@Nullable SessionContext session, WebViewport viewport,
                                               BiConsumer<String, Object> onDrop) {
         List<GhostDropTarget> targets = new ArrayList<>();
-        for (Box b : boxes(session, cache, GHOST_TARGETS)) {
+        for (Box b : boxes(session, GHOST_TARGETS)) {
             if (!b.id().isEmpty()) targets.add(new GhostDropTarget(b.id(), viewport.toScreenRect(b.x(), b.y(), b.w(), b.h()), onDrop));
         }
         return targets;

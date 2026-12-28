@@ -9,6 +9,7 @@ public final class SessionStats {
     private static final double SHOWN_MS = 500;
 
     private volatile long logicFrames;
+    private volatile long answered;
     private volatile long repaints;
     private volatile long rebuilds;
     private volatile double drawnAt = Double.NEGATIVE_INFINITY;
@@ -17,6 +18,9 @@ public final class SessionStats {
 
     /** 論理の 1 フレームを動かした（論理の側）。 */
     void logicFrame() { logicFrames++; }
+
+    /** 頼まれた答えを、頼んだスレッドで作った（Minecraft のスレッド。EF3-11）。 */
+    void answeredHere() { answered++; }
 
     /** 面を貼った（描画のスレッド。描き直さずに前の絵を貼ったときも）。 */
     public void drawn(double now, float density) {
@@ -37,6 +41,9 @@ public final class SessionStats {
     }
 
     public long logicFrames() { return logicFrames; }
+
+    /** 論理の側ではなく、頼んだスレッドで作った答えの数。毎フレーム増えるなら、描画のスレッドで論理の仕事をしている。 */
+    public long answered() { return answered; }
 
     public long repaints() { return repaints; }
 

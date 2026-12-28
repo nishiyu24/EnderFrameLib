@@ -7,38 +7,44 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import java.util.ArrayList;
 import java.util.List;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * F12 の DevTools のインスペクタ。点の下の要素を調べるのは論理の側（{@link #inspect}。描いたフレームの当たりと箱・公開の DOM を読む。M6f-7C）で、描画の側は調べた結果
- * （{@link Inspection}）を描くだけ（M3f-9b）。
+ * F12 の DevTools のインスペクタ。点の下の要素と箱は描いたフレームから、要素の名前と属性は、論理の側が文書から写した答えから読む（EF3-11）。
  */
 public class WebDevTools {
     /** 調べた要素の箱（CSS px）と、カードに出す行。 */
     public record Inspection(int x, int y, int w, int h, List<String> lines) {}
 
-    /** 点の下の要素を調べる（論理の側。描いたフレームの当たりと箱、公開の DOM。要素が無い・{@code <html>}・大きさが 0 なら null）。 */
-    public static Inspection inspect(SessionContext session, int webX, int webY) {
+    /** 点の下の要素を調べる（描く側。要素が無い・{@code <html>}・大きさが 0・まだ文書を読めていないなら null）。 */
+    public static @Nullable Inspection inspect(SessionContext session, int webX, int webY) {
         var hit = session.input().hitAt(webX, webY).orElse(null);
         if (hit == null) return null;
-        Element el = session.view().elements().resolve(hit.element()).orElse(null);
-        if (el == null || "html".equalsIgnoreCase(el.getLocalName())) return null;
         var rect = session.shownFrame().flatMap(f -> f.bounds(hit.element())).orElse(null);
         if (rect == null) return null;
         int x = (int) Math.round(rect.getX()), y = (int) Math.round(rect.getY());
         int w = (int) Math.round(rect.getWidth()), h = (int) Math.round(rect.getHeight());
         if (w <= 0 || h <= 0) return null;
-        List<String> infoLines = new ArrayList<>();
-        String tagLabel = "<" + el.getLocalName() + ">";
+        List<String> about = session.answerOrLast(List.of("inspect", hit.element()), () -> describe(session.view().elements().resolve(hit.element()).orElse(null)));
+        if (about == null || about.isEmpty()) return null;
+        List<String> lines = new ArrayList<>(about);
+        lines.add(1, "§7Rect: §f" + w + "x" + h + " §7at (" + x + ", " + y + ")");
+        return new Inspection(x, y, w, h, List.copyOf(lines));
+    }
+
+    /** 要素の名前と、MOD の属性（論理の側。見せない要素なら空）。 */
+    private static List<String> describe(@Nullable Element el) {
+        if (el == null || "html".equalsIgnoreCase(el.getLocalName())) return List.of();
+        List<String> lines = new ArrayList<>();
         String idLabel = !el.getId().isEmpty() ? "#" + el.getId() : "";
         String cls = el.getClassName() != null ? el.getClassName().trim() : "";
         String clsLabel = !cls.isEmpty() ? "." + String.join(".", cls.split("\\s+")) : "";
-        infoLines.add("§b" + tagLabel + " §e" + idLabel + "§a" + clsLabel);
-        infoLines.add("§7Rect: §f" + w + "x" + h + " §7at (" + x + ", " + y + ")");
-        if (el.hasAttribute("data-model")) infoLines.add("§ddata-model: §f" + el.getAttribute("data-model"));
-        if (el.hasAttribute("data-bind")) infoLines.add("§ddata-bind: §f" + el.getAttribute("data-bind"));
-        if (el.hasAttribute("data-slot")) infoLines.add("§6data-slot: §f#" + el.getAttribute("data-slot"));
-        if (el.hasAttribute("onclick")) infoLines.add("§conclick: §f" + el.getAttribute("onclick"));
-        return new Inspection(x, y, w, h, List.copyOf(infoLines));
+        lines.add("§b<" + el.getLocalName() + "> §e" + idLabel + "§a" + clsLabel);
+        if (el.hasAttribute("data-model")) lines.add("§ddata-model: §f" + el.getAttribute("data-model"));
+        if (el.hasAttribute("data-bind")) lines.add("§ddata-bind: §f" + el.getAttribute("data-bind"));
+        if (el.hasAttribute("data-slot")) lines.add("§6data-slot: §f#" + el.getAttribute("data-slot"));
+        if (el.hasAttribute("onclick")) lines.add("§conclick: §f" + el.getAttribute("onclick"));
+        return lines;
     }
 
     /** 帯と、調べた要素の枠とカードを描く（描画の側。{@code inspection} が null なら帯だけ）。 */

@@ -2,6 +2,8 @@ package com.nishiyu.enderframelib.client;
 
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.host.FrameSnapshot;
+import io.github.bulixengine.host.HostInput;
+import io.github.bulixengine.host.InputResult;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.host.ViewLifecycleListener;
 import io.github.bulixengine.web.Element;
@@ -44,13 +46,7 @@ public final class SessionContext {
     private final MarkedElements videos = new MarkedElements("src", "video");
     /** 欄の最後の値の写し（EF1-13）。 */
     private final FieldValues fields = new FieldValues();
-    /** 問い合わせごとの前の答え（{@link #answerOrLast}。使った順に 64 件まで。文書が替わると忘れる）。 */
-    private final Map<Object, Object> lastAnswers = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>(16, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Object, Object> eldest) {
-            return size() > 64;
-        }
-    });
+    private final LastAnswers lastAnswers = new LastAnswers();
     private final LiveHostContent liveContent;
     /** 動画の音を鳴らす場所（描き手が描くたびに写し、描画のスレッドの音の出口が読む。M6f-7G-3）。 */
     private volatile com.nishiyu.enderframelib.client.media.AudioPlace audioPlace =
@@ -244,6 +240,7 @@ public final class SessionContext {
     public <T> T answer(Supplier<T> logic, Supplier<T> fromFrame) {
         if (loop.onLogicThread()) return logic.get();
         return loop.answer(() -> {
+            stats.answeredHere();
             Object[] out = new Object[1];
             boolean[] ran = new boolean[1];
             inView(() -> {
@@ -267,18 +264,17 @@ public final class SessionContext {
     }
 
     /**
-     * 論理の側の答え。すぐ答えられなければ、同じ {@code key} に前に答えた値（この文書でまだ答えていなければ null）。
+     * 何度も聞く問いの答え。同じ {@code key} は、いつも同じ問い。初めて聞いたときだけここで答え、聞き続けている間は、論理の側がフレームを
+     * 確定するたびに答え直したものを返す（{@link LastAnswers}）。塞がっていれば前の答え、この文書でまだ答えていなければ null。
      */
     public <T> @org.jetbrains.annotations.Nullable T answerOrLast(Object key, Supplier<T> logic) {
-        return answer(() -> {
-            T value = logic.get();
-            if (value != null) lastAnswers.put(key, value);
-            else lastAnswers.remove(key);
-            return value;
-        }, () -> {
-            @SuppressWarnings("unchecked") T value = (T) lastAnswers.get(key);
-            return value;
-        });
+        if (loop.onLogicThread()) return logic.get();
+        if (!lastAnswers.ask(key)) answer(() -> {
+            lastAnswers.answer(key, logic);
+            return null;
+        }, () -> null);
+        @SuppressWarnings("unchecked") T value = (T) lastAnswers.last(key);
+        return value;
     }
 
     /**
@@ -286,17 +282,8 @@ public final class SessionContext {
      * まだ入っていない（確かな値は {@link #readFieldValue}）。空の欄は空文字、読める値が無ければ null。
      */
     public @org.jetbrains.annotations.Nullable String fieldValue(String id) {
-        Object key = "value:" + id;
-        return answer(() -> {
-            Element el = element(id);
-            String value = FieldValues.valueOf(el);
-            if (value != null && !FieldValues.isField(el)) lastAnswers.put(key, value); // 欄でない要素は写していない
-            else lastAnswers.remove(key);
-            return value;
-        }, () -> {
-            String value = fields.last(id);
-            return value != null ? value : (String) lastAnswers.get(key);
-        });
+        String copied = loop.onLogicThread() ? null : fields.last(id); // 欄は、仕事のたびに写してある
+        return copied != null ? copied : answerOrLast("value:" + id, () -> FieldValues.valueOf(element(id)));
     }
 
     /**
@@ -325,35 +312,37 @@ public final class SessionContext {
     private static final double IN_USE_MS = 1000;
     private volatile double inputAt = Double.NEGATIVE_INFINITY;
 
+    /** 入力を順にビューへ渡す。返事が要らないので、描画のスレッドでは動かさず、いつも列に入れる（EF3-11）。 */
+    public void send(HostInput... inputs) {
+        inputAt = ClientFrameClock.now();
+        pace.touch(); // 列が進むのを待たず、このフレームのうちに組み直しを頼む
+        if (loop.onLogicThread()) for (HostInput e : inputs) view.input().dispatch(e); // ビューの仕事の中から: 今の仕事の後に処理する
+        else loop.post(() -> give(inputs));
+    }
+
     /**
-     * 入力 {@code e} をビューへ渡す（ホストのスレッドから）。論理の側が空いていればその場で処理して結果を返し、塞がっていれば列に入れて
+     * 入力を順にビューへ渡し、最後の 1 つの結果を返す（ホストのスレッドから）。論理の側が空いていればその場で処理し、塞がっていれば列に入れて
      * {@code fromFrame}（確定したフレームからの答え）を返す。
      */
-    public io.github.bulixengine.host.InputResult dispatch(io.github.bulixengine.host.HostInput e,
-                                                           Supplier<io.github.bulixengine.host.InputResult> fromFrame) {
+    InputResult dispatch(Supplier<InputResult> fromFrame, HostInput... inputs) {
         inputAt = ClientFrameClock.now();
-        if (loop.onLogicThread()) { // ビューの仕事の中から: 今の仕事の後に処理する
-            view.input().dispatch(e);
-            return fromFrame.get();
-        }
-        io.github.bulixengine.host.InputResult[] out = new io.github.bulixengine.host.InputResult[1];
-        boolean ran = loop.answer(() -> {
-            catchUp();
-            out[0] = view.input().dispatch(e).toCompletableFuture().getNow(null);
-            copyFields();
-            pace.touch();
+        InputResult[] out = new InputResult[1];
+        boolean ran = !loop.onLogicThread() && loop.answer(() -> {
+            stats.answeredHere();
+            out[0] = give(inputs);
             return true;
         }, () -> false);
-        if (!ran) {
-            loop.post(() -> {
-                catchUp();
-                view.input().dispatch(e);
-                copyFields();
-                pace.touch();
-            });
-            return fromFrame.get();
-        }
+        if (!ran) send(inputs);
         return out[0] != null ? out[0] : fromFrame.get();
+    }
+
+    private InputResult give(HostInput... inputs) {
+        catchUp();
+        InputResult last = null;
+        for (HostInput e : inputs) last = view.input().dispatch(e).toCompletableFuture().getNow(null);
+        copyFields();
+        pace.touch();
+        return last;
     }
 
     /** ビューの論理の側の仕事として {@code task} を動かす（ビューの文脈・文書のマイクロタスクの checkpoint。閉じたビューでは動かない）。 */
@@ -496,6 +485,7 @@ public final class SessionContext {
                 !videos.elements(doc).isEmpty());
         if (!next.equals(frame)) frame = next; // 同じ事実なら前の値を保つ（描画の側は同じフレームを読み続ける）
         fields.copy(doc);
+        lastAnswers.refresh();
     }
 
     /** 頁にあるメニューの枠（{@code data-slot}、または {@code <slot>} の {@code index}・{@code id}。番号でないものは除く）。 */
