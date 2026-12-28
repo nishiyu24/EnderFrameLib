@@ -50,4 +50,13 @@ class SurfaceDetailTest {
         assertEquals(1000, SurfaceDetail.frameMs(1000, 0.05));
         assertEquals(0, SurfaceDetail.frameMs(0, 0.01));
     }
+
+    /** 視野角 70 度なら、高さ 3 ブロックの画面は約 2.14 ブロックの距離で窓いっぱいに映り、離れた分だけ小さくなる。 */
+    @Test
+    void aScreenLooksSmallerTheFartherItIs() {
+        double scale = 1 / Math.tan(Math.toRadians(70) / 2);
+        assertEquals(1, SurfaceDetail.share(3, scale, 2.142), 0.001);
+        assertEquals(0.1, SurfaceDetail.share(3, -scale, 21.42), 0.001, "上下が逆の射影でも同じ");
+        assertTrue(Double.isFinite(SurfaceDetail.share(3, scale, 0)));
+    }
 }

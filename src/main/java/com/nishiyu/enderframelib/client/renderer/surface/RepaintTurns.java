@@ -25,8 +25,11 @@ public final class RepaintTurns<K> {
     private int painted;
     private boolean rebuilt;
 
+    /** {@code step} と決まった面 {@code surface} を、このフレームで描くか。描いて絵が変わったら {@link #painted} を呼ぶ。 */
+    public boolean grants(K surface, Repaint.Step step) { return step == Repaint.Step.PAINT || step == Repaint.Step.TURN && take(surface); }
+
     /** 描き直したい面 {@code surface} が、このフレームで描いてよいか。だめなら列に並ぶ。 */
-    public boolean take(K surface) {
+    boolean take(K surface) {
         asked.add(surface);
         if (turn.remove(surface) || painted + turn.size() < PER_FRAME) {
             waiting.remove(surface);

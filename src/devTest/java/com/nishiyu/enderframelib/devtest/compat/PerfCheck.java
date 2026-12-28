@@ -46,8 +46,9 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * 実用に足るかの計測（EF0-1。{@code -Dcompat.check=perf,perf.scenes=B}）。場面と合格の線は {@code docs/MOD_IMPROVEMENT_PLAN.md} の EF0-1 にあり、
- * 線は測る前に決めた。ここの {@link #LINES} はその写しなので、片方だけを変えない。どの値も、同じ起動・同じ場所で画面を出していないときとの差で、
- * 3 回の中央値で決める。結果は起動先の {@code compat/perf-<場面>.tsv} とログ。場面ごとの起動に分けて順に回す（{@code scripts/perf-check.ps1}。並べると
+ * 線は測る前に決めた。ここの {@link #LINES} はその写しなので、片方だけを変えない。どの値も、同じ起動・同じ場所で画面を出していないときとの差。
+ * 前に見ている画面（B1・C）は、「あり」と「なし」を数フレームごとに切り替えて比べる（{@link PerfDiff}）。切り替えられないものは、出す前と後に比べ、
+ * 3 回の中央値で決める。描き直しの回数と枚数は、ここではなく単体試験（{@code RepaintSequenceTest}）が見る。結果は起動先の {@code compat/perf-<場面>.tsv} とログ。場面ごとの起動に分けて順に回す（{@code scripts/perf-check.ps1}。並べると
  * 値が狂う）。
  */
 final class PerfCheck {
@@ -91,6 +92,7 @@ final class PerfCheck {
     private static final Line LATE = new Line(1, 1);
 
     private static final Map<String, List<Double>> VALUES = new LinkedHashMap<>();
+    private static final Map<String, PerfDiff> DIFFS = new LinkedHashMap<>();
     private static final List<String> RAW = new ArrayList<>();
 
     private PerfCheck() {}
@@ -143,29 +145,42 @@ final class PerfCheck {
     /** 画面を出していないときの値。出した回の前と後の 2 回の平均（起動の直後ほど重いので、片方だけと比べると差がずれる）。 */
     private record Base(double cpu, double gpu, double late, double tick) {
         static Base of(Pair a, Pair b) {
-            return new Base((a.paced.cpuP95() + b.paced.cpuP95()) / 2, (a.full.gap() + b.full.gap()) / 2, (a.paced.lateShare() + b.paced.lateShare()) / 2,
+            return new Base((a.paced.cpuP50() + b.paced.cpuP50()) / 2, (a.full.gap() + b.full.gap()) / 2, (a.paced.lateShare() + b.paced.lateShare()) / 2,
                     (a.paced.tick() + b.paced.tick()) / 2);
         }
     }
 
     private static Pair pair(String name) {
-        Reading paced = EVERY_FRAME ? null : PerfMeter.measure(60, SPAN, false);
+        Reading paced = PerfMeter.measure(60, SPAN, false);
         PerfMeter.load = full;
         Reading loaded = PerfMeter.measure(0, GPU_SPAN, false);
         PerfMeter.load = 0;
-        Pair p = new Pair(paced == null ? loaded : paced, loaded); // 毎フレーム描き直す起動は GPU だけを取る
-        for (Reading r : EVERY_FRAME ? List.of(loaded) : List.of(paced, loaded)) {
-            note("%s\t%s\t%.0f fps\tCPU p50 %.3f p95 %.3f p99 %.3f\t受け手 %.4f\t20 ms 超 %.2f%%\t間隔 p50 %.3f 最長 %.1f\t論理 %.0f/秒\t描き直し %.0f/秒\ttick %.2f p95 %.2f\tCPU の合計 %.1f コア\t画素 %.1f MB",
-                    name, r == paced ? "60" : "GPU", r.fps(), r.cpuP50(), r.cpuP95(), r.cpuP99(), r.events(), r.lateShare() * 100, r.gap(), r.longest(),
-                    r.logicPerSecond(), r.repaintsPerSecond(), r.tick(), r.tickP95(), r.cores(), r.pixelBytes() / 1048576.0);
-        }
-        return p;
+        note(name, "60", paced);
+        note(name, "GPU", loaded);
+        return new Pair(paced, loaded);
+    }
+
+    private static void note(String name, String how, Reading r) {
+        note("%s\t%s\t%.0f fps\tCPU p50 %.3f p95 %.3f p99 %.3f\t受け手 %.4f\t20 ms 超 %.2f%%\t間隔 p50 %.3f 最長 %.1f\t論理 %.0f/秒\t描き直し %.0f/秒\ttick %.2f p95 %.2f\tCPU の合計 %.1f コア\t画素 %.1f MB",
+                name, how, r.fps(), r.cpuP50(), r.cpuP95(), r.cpuP99(), r.events(), r.lateShare() * 100, r.gap(), r.longest(),
+                r.logicPerSecond(), r.repaintsPerSecond(), r.tick(), r.tickP95(), r.cores(), r.pixelBytes() / 1048576.0);
+    }
+
+    /** 前に見ている画面の値: 描いたり描かなかったりを切り替えて、隣どうしを比べる。 */
+    private static Reading screens(String name, boolean gpu) {
+        PerfMeter.load = gpu ? full : 0;
+        PerfMeter.Alternated a = PerfMeter.alternate(gpu ? 0 : 60, SPAN * (gpu ? 4 : 5) / 2, on -> PerfGate.closed = !on);
+        PerfMeter.load = 0;
+        note(name, gpu ? "GPU" : "60", a.all());
+        DIFFS.put(name + (gpu ? " gpu" : " cpu"), gpu ? a.gap() : a.cpu());
+        if (!gpu) value(name + " late", a.lateShare() * 100);
+        return a.all();
     }
 
     /** 画面を出したときの値から、出していないときの値を引いて控える。 */
     private static void against(String key, Pair with, Base without) {
-        value(key + " cpu", with.paced.cpuP95() - without.cpu);
-        if (!key.startsWith("C")) value(key + " gpu", with.full.gap() - without.gpu);
+        value(key + " cpu", with.paced.cpuP50() - without.cpu);
+        value(key + " gpu", with.full.gap() - without.gpu);
         value(key + " late", (with.paced.lateShare() - without.late) * 100);
     }
 
@@ -196,51 +211,64 @@ final class PerfCheck {
 
     private static final String FRONT = "tp @a 0.5 -60 0.5 0 0", BACK = "tp @a 0.5 -60 0.5 180 0";
 
-    /** Z: GPU の測り方の校正。詰まらせる四角に、重さの分かる四角を足し、間隔が GL の計時と同じだけ延びるかを見る。 */
+    /** Z: 測り方の校正。同じものどうしは 0、重さの分かる仕事はその重さになるか。ほかの仕事（8 本のスレッド）があっても変わらないか。 */
     private static void calibration() {
         command(FRONT);
-        for (int round = 1; round <= ROUNDS; round++) {
-            double base = 0;
-            for (int more : new int[] {0, 17, 33, 67, 333, 0}) {
-                PerfMeter.load = full + more;
-                Reading r = PerfMeter.measure(0, GPU_SPAN, false);
-                if (more == 0) base = r.gap();
-                note("Z +%d 枚\t足した重さ %.3f\t間隔の差 %.3f\t間隔 %.3f\tCPU p95 %.3f", more, more * GPU_MS / full, r.gap() - base, r.gap(), r.cpuP95());
+        int quads = (int) Math.round(full * 0.2 / GPU_MS);
+        for (int others : new int[] {0, 8}) {
+            Thread[] busy = PerfMeter.others(others);
+            for (int round = 1; round <= ROUNDS; round++) {
+                for (int more : new int[] {0, quads}) {
+                    PerfMeter.load = full;
+                    note("Z ほかの仕事 %d 本\tGPU\t足した %.3f ms\t%s", others, more * GPU_MS / full, PerfMeter.alternate(0, SPAN * 2, on -> PerfMeter.load = full + (on ? more : 0)).gap());
+                    PerfMeter.load = 0;
+                }
+                for (int more : new int[] {0, 1}) {
+                    note("Z ほかの仕事 %d 本\tCPU\t足した %d ms\t%s", others, more, PerfMeter.alternate(60, SPAN * 5 / 2, on -> {
+                        for (long to = System.nanoTime() + (on ? more * 1_000_000L : 0); System.nanoTime() < to; ) Thread.onSpinWait();
+                    }).cpu());
+                }
             }
+            for (Thread t : busy) t.interrupt();
         }
-        PerfMeter.load = 0;
     }
 
     /** A と B: 3×2 の止まった画面 20 枚（5 列 4 段）を前に見て、次に背を向ける。隣り合うと 1 枚にまとまるので、1 ブロックずつ空ける。 */
     private static void still() {
-        Pair[] before = empty();
+        Pair before = empty();
         for (int round = 1; round <= ROUNDS; round++) {
             command(FRONT);
             settled(i -> command("ef screen place %d %d 16 north 3 2 %s 1152 768 perf_b%d".formatted(9 - 4 * (i % 5), -60 + 3 * (i / 5), STILL, i)), 20);
             if (round == 1) shot("perf-b");
-            Pair front = pair("B1");
+            Reading front = null;
+            if (round == ROUNDS) { // 切り替えて比べるので 1 度でよい。暖まった後に測る
+                front = screens("B1", false);
+                screens("B1", true);
+            }
             command(BACK);
             sleep(1500); // 頁は 1 秒で隠れる。隠れたと知らせる 1 度のフレームは数えない（EF3-1）
             Pair back = pair("B2");
-            if (front.paced.logicPerSecond() + back.paced.logicPerSecond() > 0)
-                say(false, "止まった画面の論理のフレームが動いた（前 %.1f・後ろ %.1f 回/秒）", front.paced.logicPerSecond(), back.paced.logicPerSecond());
-            if (front.paced.repaintsPerSecond() + back.paced.repaintsPerSecond() > 0) say(false, "止まった画面を描き直した");
+            for (Reading r : front == null ? List.of(back.paced) : List.of(front, back.paced)) {
+                if (r.logicPerSecond() > 0) say(false, "止まった画面の論理のフレームが動いた（%s %.1f 回/秒）", r == front ? "前" : "後ろ", r.logicPerSecond());
+                if (r.repaintsPerSecond() > 0) say(false, "止まった画面を描き直した");
+            }
             command("fill -10 -60 16 10 -48 16 air");
             emptied();
-            Pair[] after = empty();
-            against("B1", front, Base.of(before[0], after[0]));
-            against("B2", back, Base.of(before[1], after[1]));
+            Pair after = empty();
+            against("B2", back, Base.of(before, after));
             before = after;
         }
     }
 
-    private static Pair[] empty() {
+    /** 画面が無いとき: 前を向いて A を取り、背を向けた値（B2 と比べる）を返す。 */
+    private static Pair empty() {
         command(FRONT);
-        Pair front = pair("画面なし 前");
-        value("A cpu", front.paced.events());
-        if (front.paced.logicPerSecond() > 0) say(false, "画面が無いのに論理のフレームが動いた");
+        Reading front = PerfMeter.measure(60, SPAN, false);
+        note("画面なし 前", "60", front);
+        value("A cpu", front.events());
+        if (front.logicPerSecond() > 0) say(false, "画面が無いのに論理のフレームが動いた");
         command(BACK);
-        return new Pair[] {front, pair("画面なし 後ろ")};
+        return pair("画面なし 後ろ");
     }
 
     private static long packets() { return Traffic.totals().values().stream().mapToLong(Traffic.Sent::packets).sum(); }
@@ -248,34 +276,22 @@ final class PerfCheck {
     private static final int[] FAR = {3, 16, 48};
     private static final boolean EVERY_FRAME = Integer.getInteger("enderframe.surface.worldFrameMs", 33) == 0;
 
-    /** C: 動く 3×2 の画面 4 枚（2 列 2 段）を、3 つの距離から見る。 */
+    /**
+     * C: 動く 3×2 の画面 4 枚（2 列 2 段）を、3 つの距離から見る。世界の面は約 30 回/秒しか描き直さず、間隔の中央値に入らないので、GPU は毎フレーム
+     * 描き直す別の起動（worldFrameMs=0）で取る。
+     */
     private static void moving() {
-        Pair[] before = distances("画面なし ");
-        for (int round = 1; round <= ROUNDS; round++) {
-            command("tp @a 1.0 -60 57.0 0 0");
-            settled(i -> command("ef screen place %d %d 60 north 3 2 %s 1152 768 perf_c%d".formatted(4 - 4 * (i % 2), -60 + 3 * (i / 2), MOVING, i)), 4);
-            Pair[] with = distances("C");
-            if (round == 1) shot("perf-c48");
-            command("fill -10 -60 60 10 -50 60 air");
-            emptied();
-            Pair[] after = distances("画面なし ");
-            for (int i = 0; i < FAR.length; i++) {
-                Base base = Base.of(before[i], after[i]);
-                // 世界の面は約 30 回/秒しか描き直さず、間隔の中央値に入らない。GPU は、4 枚を毎フレーム描き直す別の起動（worldFrameMs=0）で取る
-                if (EVERY_FRAME) value("C" + FAR[i] + " gpu", with[i].full.gap() - base.gpu);
-                else against("C" + FAR[i], with[i], base);
-            }
-            before = after;
+        command("tp @a 1.0 -60 57.0 0 0");
+        settled(i -> command("ef screen place %d %d 60 north 3 2 %s 1152 768 perf_c%d".formatted(4 - 4 * (i % 2), -60 + 3 * (i / 2), MOVING, i)), 4);
+        PerfMeter.measure(0, SPAN * 3, false); // 暖機（捨てる）。初めの 10 秒ほどは、だんだん軽くなる
+        for (int far : new int[] {3, 16, 48}) {
+            command("tp @a 1.0 -60 " + (60 - far) + ".0 0 0");
+            sleep(1000);
+            screens("C" + far, EVERY_FRAME);
         }
-    }
-
-    private static Pair[] distances(String name) {
-        Pair[] out = new Pair[FAR.length];
-        for (int i = 0; i < FAR.length; i++) {
-            command("tp @a 1.0 -60 " + (60 - FAR[i]) + ".0 0 0");
-            out[i] = pair(name + FAR[i]);
-        }
-        return out;
+        shot("perf-c48");
+        command("fill -10 -60 60 10 -50 60 air");
+        emptied();
     }
 
     /** D: 54 枠の箱。回ごとに違う品物を入れるので、開くときの値には品物の絵を作る費用も入る。比べる相手に、同じ中身の Minecraft の箱も開く。 */
@@ -413,6 +429,10 @@ final class PerfCheck {
             Line line = key.startsWith("参考") ? null : key.endsWith(" late") ? LATE : LINES.get(key);
             double limit = line == null ? Double.NaN : LOW ? line.low : line.dev;
             out.add(String.format(Locale.ROOT, "%s\t%.3f\t%.3f\t%.3f\t%s\t%s", key, middle, least, most, line == null ? "-" : String.valueOf(limit), verdict(middle, most - least, limit)));
+        });
+        DIFFS.forEach((key, d) -> {
+            double limit = LOW ? LINES.get(key).low : LINES.get(key).dev;
+            out.add(String.format(Locale.ROOT, "%s\t%.3f\t%.3f\t%.3f\t%s\t%s", key, d.value(), d.low(), d.high(), limit, d.verdict(limit)));
         });
         for (String l : out) EnderFrameLib.LOGGER.info("[perf] {}", l);
         out.add("");

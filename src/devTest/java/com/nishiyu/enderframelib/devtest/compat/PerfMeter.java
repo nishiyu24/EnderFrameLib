@@ -6,6 +6,8 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import java.lang.management.ManagementFactory;
 import java.util.Arrays;
+import java.util.Random;
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -42,11 +44,17 @@ final class PerfMeter {
 
     private static final class Phase {
         final boolean finish;
+        /** フレームの始めに、「あり」か「なし」かを渡す（{@link #alternate}。無ければ null）。 */
+        @Nullable
+        final Consumer<Boolean> each;
         final long[] busy = new long[MOST], gaps = new long[MOST], ticks = new long[4096];
         int frames, gapCount, tickCount;
         long events, load;
 
-        Phase(boolean finish) { this.finish = finish; }
+        Phase(boolean finish, @Nullable Consumer<Boolean> each) {
+            this.finish = finish;
+            this.each = each;
+        }
     }
 
     /** 今の段（無ければ null）。フレームの値は Minecraft のスレッド、tick の値はサーバーのスレッドが足す。 */
@@ -71,7 +79,8 @@ final class PerfMeter {
         Phase p = phase;
         if (p != null && frameFrom != 0 && p.gapCount < MOST) p.gaps[p.gapCount++] = now - frameFrom;
         frameFrom = p == null ? 0 : now;
-        eventFrom = now;
+        if (p != null && p.each != null) p.each.accept(PerfDiff.on(p.frames));
+        eventFrom = System.nanoTime();
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -161,13 +170,32 @@ final class PerfMeter {
     }
 
     /** {@code ms} の間を測る。{@code fps} は上限（0 なら上限なし）。{@code finish} なら、毎フレームの終わりに GPU の完了を待つ。 */
-    static Reading measure(int fps, long ms, boolean finish) {
+    static Reading measure(int fps, long ms, boolean finish) { return read(fps, ms, new Phase(finish, null)); }
+
+    /** 交互に切り替えて測った値: 全体の値と、「あり」の分の CPU・フレームの間隔・20 ms を超えるフレームの割合。 */
+    record Alternated(Reading all, PerfDiff cpu, PerfDiff gap, double lateShare) {}
+
+    /** {@link #measure} と同じに測りながら、{@link PerfDiff#BLOCK} フレームごとに {@code each} へ「あり」（true）と「なし」を交互に渡す。 */
+    static Alternated alternate(int fps, long ms, Consumer<Boolean> each) {
+        Phase p = new Phase(false, each);
+        Reading all = read(fps, ms, p);
+        CompatCheck.doing(() -> each.accept(true));
+        double[] busy = Arrays.stream(p.busy, 0, p.frames).mapToDouble(v -> v / 1e6).toArray(), gaps = Arrays.stream(p.gaps, 0, p.gapCount).mapToDouble(v -> v / 1e6).toArray();
+        double[] late = new double[2], frames = new double[2];
+        for (int i = 0; i < gaps.length; i++) {
+            int at = PerfDiff.on(i) ? 1 : 0;
+            frames[at]++;
+            if (gaps[i] > 20) late[at]++;
+        }
+        return new Alternated(all, PerfDiff.of(busy, busy.length), PerfDiff.of(gaps, gaps.length), late[1] / Math.max(1, frames[1]) - late[0] / Math.max(1, frames[0]));
+    }
+
+    private static Reading read(int fps, long ms, Phase p) {
         CompatCheck.doing(() -> {
             MC.options.framerateLimit().set(fps == 0 ? 260 : fps);
             MC.getWindow().setFramerateLimit(fps == 0 ? 260 : fps);
         });
-        CompatCheck.sleep(load > 0 && !finish ? 1500 : 500); // 軽い回の間に落ちた GPU の周波数が戻るまで待つ
-        Phase p = new Phase(finish);
+        CompatCheck.sleep(load > 0 && !p.finish ? 1500 : 500); // 軽い回の間に落ちた GPU の周波数が戻るまで待つ
         Work from = CompatCheck.on(Work::now);
         phase = p;
         CompatCheck.sleep(ms);
@@ -184,6 +212,25 @@ final class PerfMeter {
                 use == null ? 0 : use.cpuBytes() + use.gpuBytes());
     }
 
+    /** 0.1〜0.6 秒ごとに動いたり休んだりする、ほかの仕事のまね（{@code n} 本。止めるには割り込む）。 */
+    static Thread[] others(int n) {
+        Thread[] out = new Thread[n];
+        for (int i = 0; i < n; i++) {
+            Random random = new Random(i);
+            out[i] = Thread.ofPlatform().daemon().name("perf-others-" + i).start(() -> {
+                while (!Thread.currentThread().isInterrupted()) {
+                    for (long to = System.nanoTime() + 100_000_000L + random.nextInt(500_000_000); System.nanoTime() < to; ) Thread.onSpinWait();
+                    try {
+                        Thread.sleep(100 + random.nextInt(500));
+                    } catch (InterruptedException e) {
+                        return;
+                    }
+                }
+            });
+        }
+        return out;
+    }
+
     /** GL の計時が {@code ms} になる四角の数を返す。 */
     static int loadFor(double ms) {
         load = 200;
@@ -198,7 +245,7 @@ final class PerfMeter {
     /** {@code sessionId} が null なら（Minecraft の画面）、画面が出るまでを待つ。 */
     static Opening opening(@Nullable String sessionId, Runnable open) {
         CompatCheck.frames(30);
-        Phase p = new Phase(false);
+        Phase p = new Phase(false, null);
         shownAt = 0;
         awaited = sessionId;
         phase = p;

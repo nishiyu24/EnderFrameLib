@@ -14,6 +14,7 @@ import com.nishiyu.enderframelib.client.PageRequests;
 import com.nishiyu.enderframelib.client.PageSize;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionFrame;
+import com.nishiyu.enderframelib.client.renderer.surface.Repaint;
 import com.nishiyu.enderframelib.client.renderer.surface.RepaintTurns;
 import com.nishiyu.enderframelib.client.renderer.surface.ShaderPack;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDetail;
@@ -78,16 +79,12 @@ public final class MinecraftHostSurface {
         /** 追加の出力（null ならビューの描画器）。 */
         final ViewOutput output;
         double lastUsed;
-        /** 最後に描き直した時刻（{@link ClientFrameClock#due} の間引き用。まだ描いていなければ {@link #NEVER}）。 */
-        double lastPaint = NEVER;
+        Repaint repaint = Repaint.NEVER;
         /** 描き直した後、まだミップマップを作り直していない（ワールドで貼る前に作る）。 */
         boolean mipsStale;
-        /** 前に渡したフレームの番号と、そのとき絵が変わったか（変わり続ける頁は、番号が同じでも補間で動く）。 */
-        long frame = -1;
-        boolean moving;
         final SurfaceDetail detail = new SurfaceDetail();
         /** 描く順番を待つ間に、音を進めた時刻。 */
-        double lastMedia = NEVER;
+        double lastMedia = Double.NEGATIVE_INFINITY;
 
         Surface(SessionContext owner, ViewOutput output, double now) {
             this.owner = owner;
@@ -108,7 +105,6 @@ public final class MinecraftHostSurface {
         }
     }
 
-    private static final double NEVER = Double.NEGATIVE_INFINITY;
     private static final Map<Key, Surface> SURFACES = new LinkedHashMap<>(16, 0.75f, true);
     /** 描けなかった面と、次に試す時刻。描けたら消す。 */
     private static final Map<FailureKey, SurfaceRetry> FAILED = new java.util.HashMap<>();
@@ -153,10 +149,11 @@ public final class MinecraftHostSurface {
             McDrawing.pass(world, now);
             McDrawing.hostContext(); // 描き手が Minecraft の中身を描くときに戻る文脈（エンジンは自分の文脈で描く）
             flushPending(pass.buffer());
-            if (!ClientFrameClock.due(now, surface.lastPaint, every) || world && !mayPaint(surface, pass, now)) {
+            long frame = pass.frame().committed().frameNumber();
+            if (!TURNS.grants(surface, surface.repaint.next(now, every, frame, world, session.inUse(now), session.stats().repaints() > 0))) {
                 // 描き直してから間もないか、順番待ち: 描かずに前のテクスチャを貼る（動くページの毎フレームの描き直しを間引く）
-                if (surface.lastPaint == NEVER) return false; // まだ 1 度も描いていない面は、順番が来たら出す
-                if (pass.frame().video() && now - Math.max(surface.lastPaint, surface.lastMedia) >= pass.frameMs()) {
+                if (!surface.repaint.painted()) return false; // まだ 1 度も描いていない面は、順番が来たら出す
+                if (pass.frame().video() && now - Math.max(surface.repaint.paintedAt(), surface.lastMedia) >= pass.frameMs()) {
                     surface.lastMedia = now;
                     view.stepMedia(); // 音は描くときに進むので、待つ間も途切れさせない
                 }
@@ -164,10 +161,9 @@ public final class MinecraftHostSurface {
             } else {
                 long tRender = InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_RENDER);
                 try {
-                    surface.frame = pass.frame().committed().frameNumber();
-                    surface.moving = surface.render(pass.frame().committed(), now, pass.hidden()); // 変わっていなければビューが描かない
-                    if (surface.moving) {
-                        surface.lastPaint = now;
+                    boolean changed = surface.render(pass.frame().committed(), now, pass.hidden()); // 変わっていなければビューが描かない
+                    surface.repaint = surface.repaint.after(now, frame, changed);
+                    if (changed) {
                         surface.mipsStale = true;
                         session.stats().repainted();
                         if (world) TURNS.painted();
@@ -197,16 +193,6 @@ public final class MinecraftHostSurface {
             dropSession(id);
             return false;
         }
-    }
-
-    /**
-     * 描く時刻になった世界の面を、このフレームで描き直してよいか: 描き直すものがあれば順番を待つ（{@link RepaintTurns}）。照準が当たっている・
-     * 入力中の頁と、前に見えていた頁の新しい描画器は、待たせない。
-     */
-    private static boolean mayPaint(Surface surface, PaintRequest pass, double now) {
-        if (!surface.moving && surface.frame == pass.frame().committed().frameNumber()) return true; // 変わっていない頁は描かないので、並ばせない
-        if (pass.session().inUse(now) || surface.lastPaint == NEVER && pass.session().stats().repaints() > 0) return true;
-        return TURNS.take(surface);
     }
 
     /** フレームの終わり（{@code RenderFrameEvent.Post}。描画スレッド）。 */
@@ -251,8 +237,7 @@ public final class MinecraftHostSurface {
         Matrix4f projection = RenderSystem.getProjectionMatrix(), pose = pass.poseStack().last().pose();
         if (projection.m33() != 0f) return Looks.FLAT;
         double unit = Math.sqrt(pose.m00() * pose.m00() + pose.m01() * pose.m01() + pose.m02() * pose.m02());
-        double distance = Math.max(0.05, pose.transformPosition(w / 2f, h / 2f, 0f, new org.joml.Vector3f()).length());
-        double share = unit * Math.abs(projection.m11()) / (2 * distance); // 面の 1 px が、窓の高さの何割か
+        double share = SurfaceDetail.share(unit, projection.m11(), pose.transformPosition(w / 2f, h / 2f, 0f, new org.joml.Vector3f()).length()); // 面の 1 px
         return new Looks(share * Minecraft.getInstance().getWindow().getHeight(), share * Math.max(w, h));
     }
 

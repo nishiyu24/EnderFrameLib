@@ -25,7 +25,7 @@ bash scripts/engine-repo.sh build/engine-repo
                                    # （-PefProfile=N は N 回目の表でゲームを閉じる、-PefJvm=k=v,k=v は描画のスイッチ）
 ./gradlew build                    # エンジンの 3 JAR を内包した MOD の JAR（build/libs）
 bash scripts/manual-check.sh       # 実機の確認用の世界とパックを置く（手順は docs/TEST_SPEC_MANUAL_7H7.html）
-powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1   # 速さを測る（場面・合格の線・低性能 PC での手順は docs/MOD_IMPROVEMENT_PLAN.md の EF0-1）
+powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1   # 時間を測る（低性能 PC での判断と、エンジンの版か描画そのものを変えたときだけ。場面・合格の線・手順は docs/MOD_IMPROVEMENT_PLAN.md の EF0-1）
 ```
 
 `run/`・`.idea/`・`build/`・`src/generated/` は追跡しない。生成物やワールドデータをコミットに混ぜない。
@@ -55,6 +55,9 @@ powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1   # 速さを測
   と `describeState()` にも足すこと。破棄の経路は
   `EnderFrameServerState` の 1 箇所に集める（Headless State の `UIStateManager` もここから
   tick の flush・閲覧者の除去・全消去を呼ばれる）。
+- **速さは、まず回数で確かめる。** 時間は機械とほかの仕事で揺れるので、普段の試験では合否を付けない。何枚・何回・何バイトの仕事をするかは、入力と
+  時刻だけを受け取る計算に分けて、フレームの並びを単体試験で進める（見本は `Repaint` と `RepaintSequenceTest`）。GL や Minecraft に触る
+  コードは、決まったとおりに描くだけにする。
 - サーバーが頁と値を送る量は `HeadlessStateBandwidthAndMemoryTest` が上限を見張る（比べる相手の、以前の方式の実測値も
   この試験の定数にある）。
 

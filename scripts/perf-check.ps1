@@ -76,7 +76,7 @@ try {
             $rows[$c[0]] += ,$c
         }
     }
-    # The startup time and F are measured once per start, so their median is taken here. Everything else is already the median of three rounds
+    # The startup time and F are measured once per start, so their median is taken here. Everything else is already decided within one start (median of three rounds; B1 and C: the 95 % range)
     $table = @("item`tmedian`tleast`tmost`tline`tresult")
     foreach ($k in $rows.Keys) {
         $c = $rows[$k][0]

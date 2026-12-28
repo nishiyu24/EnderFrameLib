@@ -36,6 +36,9 @@ public final class SurfaceDetail {
         return now - lackSince >= FINER_AFTER_MS;
     }
 
+    /** {@code distance} だけ離れた長さ {@code length} が、窓の高さの何割に映るか。{@code scale} は射影の縦の倍率（視野角の半分の正接の逆数）。 */
+    public static double share(double length, double scale, double distance) { return length * Math.abs(scale) / (2 * Math.max(0.05, distance)); }
+
     /** 1 CSS px が窓の {@code needed} 画素に映る面が、細かさ {@code density} で足りるか。 */
     public static boolean enough(float density, double needed) { return needed * TOLERANCE <= density; }
 
