@@ -36,6 +36,7 @@ public final class UnseenScreenAudio {
         ScreenSpeakers.link(place.pos(), screen.getLinkedSpeakers()); // 見ていない間に結び直した・外した
         if (!McAudioOutput.reaches(place, listener)) return false;
         session.view().stepMedia();
+        if (session.frame().video()) session.use().drawn(ClientFrameClock.now()); // 聞こえている間は、見えなくても使っている
         return true;
     }
 }

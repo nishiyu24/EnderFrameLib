@@ -25,8 +25,11 @@ public final class SessionUse {
 
     public boolean unused() { return users.isEmpty(); }
 
-    /** 世界の面として描いた（描画のスレッド。描くたびに呼ぶ）。 */
+    /** 世界の面として描いたか、見えない面の動画の音を鳴らした（描画のスレッド。そのたびに呼ぶ）。 */
     public void drawn(double now) { drawnAt = now; }
+
+    /** 世界の面として最後に使ってからの時間（使う側がいるか、まだ描いていなければ 0）。 */
+    double unseenFor(double now) { return users.isEmpty() && !Double.isNaN(drawnAt) ? now - drawnAt : 0; }
 
     /** 誰も使わなくなって、待つ時間も過ぎたか（tick ごとに聞く）。 */
     boolean expired(double now) {

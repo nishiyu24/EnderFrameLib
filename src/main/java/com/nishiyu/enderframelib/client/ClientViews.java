@@ -123,6 +123,13 @@ public final class ClientViews {
         return r == null ? null : r.engine.budget().usage();
     }
 
+    /** 描き直すときだけ要る層と、使っていない書体のファイルを返させる（{@link PageMemory#trim}）。まだエンジンが無ければ何もせず false。 */
+    static boolean trim() {
+        Running r = current();
+        if (r != null) r.engine.budget().trim();
+        return r != null;
+    }
+
     private static @org.jetbrains.annotations.Nullable Running current() {
         synchronized (LOCK) {
             return running == null || running.engine.isClosed() ? null : running;
@@ -145,7 +152,7 @@ public final class ClientViews {
         com.nishiyu.enderframelib.client.media.WebImages.forget();
         for (var images : open) images.resourcesReloaded();
         // 保つ層と使っていない書体のファイルを返す（次に描く・使うときに作り直す。以前は内部の LoadedFace#releaseIdle を直に呼んだ。M6f-7G-4）
-        if (r != null) r.engine.budget().trim();
+        PageMemory.trim();
     }
 
     /** {@code <link href>}・{@code @import} の本文（MOD の資源の名前。無ければ null でエンジンの既定の解決へ回す）。 */

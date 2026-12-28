@@ -120,4 +120,7 @@ EF3-11 | SessionLoopTest#answerRunsNothingElseOnTheAskingThread | 描画のス�
 EF3-11 | RenderThreadWorkTest#questionsAskedEveryFrameAreAnsweredBeforehand, RenderThreadWorkTest#inputsWithoutAReplyAreHandedOver | 動く頁では、レシピを見る MOD の範囲・要素の箱・欄の値を、毎フレーム描画のスレッドで文書から調べた。ポインターの移動と離す入力も、描画のスレッドで配った
 EF3-11 | RenderThreadWorkTest#aPressIsAnsweredTheSameWhileBusy, RenderThreadWorkTest#aWheelIsAnsweredTheSameWhileBusy | 論理の側が塞がっている間に、押せる部品でない所（文字・onclick の付いた div・スクロールする箱）を押すと「使わなかった」と答え、コンテナの画面では品物の枠にも押下が渡った
 EF9-2 | McWorldBoundaryTest#aTickIsLimitedInTime | 中の世界（devTest の mcworld）を閉じ切る前に入り直すと、作られている途中の塊が下ろす列に並び直し続け、サーバーの残り時間が尽きるまで刻みが終わらなかった。休まずに刻む GameTest のサーバーでは残り時間が何十秒も溜まり、CI が止まった。刻みも 50 ms に限る（止まらないことは GameTest の InnerWorldGameTest#leavingWhileTheLandGrowsDoesNotFreezeTheServer）
+EF4-2 | PageMemoryTest#sparePixelsGoBeforePages, PageMemoryTest#trimmingChangesNoPicture | 頁の画素の量に上限が無く、効果の多い頁は、止まっていても描き直すときだけ要る層（1 枚 約 95 MB）を持ち続けた
+EF4-4 | PageMemoryTest#theLongestUnseenPagesCloseUntilTheRestFits, PageMemoryTest#anUnseenWorldScreenGivesItsMemoryBack | 世界の画面は、どれだけ多くても見えなくなってから 130 秒は画素を持ち続けた。GPU のメモリの上限のはずの HARD_MAX は、追加の出力の数しか抑えていなかった
+EF4-4 | UnseenScreenAudioTest#aPageThatIsHeardIsNotClosedAsUnused | 音の聞こえる画面に背を向けていると、130 秒で頁ごと閉じて音が止まった
 EF4-3 | OsVideoDecoderTest#openingAgainReadsAndWritesNothing, OsVideoDecoderTest#onlyOldCopiesAreRemoved, OsVideoDecoderTest#theLeastRecentlyUsedCopiesGoFirst, OsVideoDecoderTest#usingACopyKeepsItFresh | 資源パックの動画を開くたびに全体を書いてハッシュを計算し、作った写しは消えずに増え続けた

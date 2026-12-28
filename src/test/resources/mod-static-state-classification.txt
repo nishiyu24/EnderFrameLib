@@ -49,8 +49,7 @@ client/media/MediaSettings.java#maxImageDownloadBytes | HOST_CONFIG | 設定（�
 client/media/MediaSettings.java#maxVideoDownloadBytes | HOST_CONFIG | 設定（動画の上限）
 client/media/OsVideoDecoder.java#YT_DLP_PREFETCH | PROCESS_RESOURCE | 外部のプログラムの用意を重ねて頼まない（M6f-7G-3 で WebVideos から移した）
 client/media/ScreenSpeakers.java#LINKS | CLIENT_STATE | 画面とスピーカーの結び（描くたびに写し、ワールドを離れたら忘れる。M6f-7G-3 で WebVideos から移した）
-client/media/YtDlpProvisioner.java#lastFailureAt | PROCESS_RESOURCE | yt-dlp の取得に失敗した時刻（取り直しを待つ。実行ファイルはプロセスに 1 つ。synchronized (LOCK) の中でだけ読み書き）
-client/media/YtDlpProvisioner.java#lastFailureTarget | PROCESS_RESOURCE | 取得に失敗した置き場（取り直しを待つ。synchronized (LOCK) の中でだけ読み書き）
+client/media/YtDlpProvisioner.java#lastFailure | PROCESS_RESOURCE | yt-dlp の取得に最後に失敗した置き場と時刻（取り直しを待つ。実行ファイルはプロセスに 1 つ。synchronized (LOCK) の中でだけ読み書き）
 client/media/YtDlpResolver.java#CACHE | PURE_MEMO | 動画の URL → 実体の URL（期限つき。外部のプログラムを呼ぶ費用を省く）
 client/media/YtDlpResolver.java#THREADS | PROCESS_RESOURCE | 外部のプログラムを待つスレッドの名前の通し番号
 client/renderer/HologramRenderer.java#HOLOGRAMS | CLIENT_STATE | クライアントのホログラムの登録簿
@@ -74,6 +73,7 @@ config/EnderFrameBuiltInConfig.java#defaultTheme | HOST_CONFIG | 組み込みの
 config/EnderFrameBuiltInConfig.java#enableDefaultUiSounds | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ
 config/EnderFrameBuiltInConfig.java#enableExternalWebMedia | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ
 config/EnderFrameBuiltInConfig.java#maxVideoDownloadMb | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ
+config/EnderFrameBuiltInConfig.java#pageMemoryMb | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。頁の画素の見張りが読むだけ
 config/EnderFrameBuiltInConfig.java#prepareAtStartup | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ
 config/EnderFrameBuiltInConfig.java#runtimeApplier | HOST_CONFIG | 設定を書き換えた後に MOD が反映する口。MOD の初期化が 1 回だけ書く
 config/EnderFrameBuiltInConfig.java#scrollSensitivity | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ

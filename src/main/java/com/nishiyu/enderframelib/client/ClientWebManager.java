@@ -110,8 +110,17 @@ public class ClientWebManager {
      */
     static void closeUnused(double now) {
         for (SessionContext session : SESSIONS.values()) {
-            if (!session.clientOwned() && session.kind() != SessionKind.LOCAL && session.use().expired(now)) close(session);
+            if (reopens(session) && session.use().expired(now)) close(session);
         }
+    }
+
+    /** 閉じても、また映すときにサーバーから取り直せる頁か。 */
+    static boolean reopens(SessionContext session) { return !session.clientOwned() && session.kind() != SessionKind.LOCAL; }
+
+    /** 見えていない頁を、待つ時間より早く閉じる（画素のメモリが足りない。{@link PageMemory}）。 */
+    static void closeUnseen(String sessionId) {
+        SessionContext session = getSession(sessionId);
+        if (session != null) close(session);
     }
 
     /**

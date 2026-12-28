@@ -250,6 +250,7 @@
 <ul>
 <li><strong>止まっているはずの頁の <code>repaint</code> が 0 でない</strong>: 動き続けるアニメーションや、毎 tick 変わる値を疑います。</li>
 <li><strong><code>hidden</code></strong>: 今は映っていない頁です。サーバーの頁は、使う所が無くなると自動で閉じます。</li>
+<li><strong>初めの行の <code>pixels</code></strong>: 全ての頁の画素の合計です。設定の <code>Page Memory (MB)</code>（既定 512）を超えると、見えていない世界の画面から閉じます。また見ると読み直します。</li>
 <li><strong><code>last error</code></strong>: 失敗の種類と起きた所です。詳しくは <code>logs/latest.log</code> を見てください。</li>
 </ul>
 <hr />

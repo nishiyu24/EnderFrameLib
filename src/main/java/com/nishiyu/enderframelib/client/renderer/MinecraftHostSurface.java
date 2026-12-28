@@ -54,7 +54,10 @@ public final class MinecraftHostSurface {
      * 描いている最中の出力はこの数に関係なく残す。
      */
     static final int KEEP_IDLE = 8;
-    /** 描いている出力でも、これを超えたら古い順に閉じる（GPU メモリの上限）。 */
+    /**
+     * 描いている出力でも、これを超えたら古い順に閉じる。追加の出力の数だけを抑える: ビュー自身の描画先は、ビューを閉じるまで返らない（GL は、追加の出力
+     * だけで描いても持つ）。画素の量は、頁ごと閉じて抑える（{@code PageMemory}）。
+     */
     static final int HARD_MAX = 32;
     /** この時間描いていない出力を「使っていない」とみなす。 */
     static final long IDLE_MS = 2000;
@@ -165,7 +168,7 @@ public final class MinecraftHostSurface {
                     surface.repaint = surface.repaint.after(now, frame, changed);
                     if (changed) {
                         surface.mipsStale = true;
-                        session.stats().repainted();
+                        session.stats().repainted(now);
                         if (world) TURNS.painted();
                     }
                 } finally {

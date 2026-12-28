@@ -44,6 +44,17 @@ public class EnderFrameBuiltInConfig {
     public static volatile boolean prepareAtStartup = true;
 
     @ConfigEntry(
+            category = "Rendering",
+            label = "Page Memory (MB)",
+            description = "Pixel memory for all open pages, mostly on the graphics card. When pages need more, pages out of sight are closed first and load again when you look back. Pages in view are always drawn, even above this value. Lower it on a computer with little graphics memory. /ef debug shows the current use.",
+            min = 128,
+            max = 4096,
+            step = 128,
+            slider = true
+    )
+    public static volatile int pageMemoryMb = 512;
+
+    @ConfigEntry(
             category = "Interaction",
             label = "Enable Default UI Sounds",
             description = "Play standard click sounds when interacting with buttons, selects, and toggles."

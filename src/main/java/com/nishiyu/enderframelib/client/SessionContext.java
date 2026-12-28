@@ -376,7 +376,7 @@ public final class SessionContext {
      */
     void beginFrame(double now, Supplier<Map<String, String>> env) {
         applyPendingSize(); // 論理の仕事が頼んだ大きさ（フレームの始め。論理の外）
-        pace.frame(now, frame.hasScene(), runsWhenHidden || screenRunsWhenHidden);
+        pace.frame(now, frame.hasScene(), keepsRunning());
         ask(now, env);
     }
 
@@ -412,6 +412,8 @@ public final class SessionContext {
         tickAt = now;
         resting = pace.idle(now, nowMs, until, live);
     }
+
+    boolean keepsRunning() { return runsWhenHidden || screenRunsWhenHidden; }
 
     /** 見えない間も、見えているときと同じに動かすか（クライアントの MOD が決める）。 */
     public void runsWhenHidden(boolean runs) { runsWhenHidden = runs; }

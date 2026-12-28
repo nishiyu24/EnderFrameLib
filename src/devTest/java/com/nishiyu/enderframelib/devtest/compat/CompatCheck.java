@@ -141,6 +141,7 @@ public final class CompatCheck {
             if (ASKED.contains("sharpness")) ScreensCheck.sharpness();
             if (ASKED.contains("resting")) RestCheck.run();
             if (ASKED.contains("busy")) BusyCheck.run();
+            if (ASKED.contains("memory")) MemoryCheck.run();
             if (ASKED.contains("travel")) TravelCheck.run();
             if (ASKED.contains("perf")) PerfCheck.run();
             if (ASKED.contains("recipe")) recipe();

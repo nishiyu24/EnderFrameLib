@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,6 +28,7 @@ public final class HiddenScreens {
     private static final double CHANNEL_CHECK_MS = 10_000;
 
     private double channelsCheckedAt = Double.NEGATIVE_INFINITY;
+    private final PageMemory memory = new PageMemory();
     /** 今の画面に来るまでに開いた画面（最後が今の画面。戻ったらその先を捨てる。画面が無ければ空）。 */
     private final List<WeakReference<Screen>> path = new ArrayList<>();
 
@@ -40,6 +42,7 @@ public final class HiddenScreens {
     public void tick(@Nullable Screen current, double now) {
         follow(current);
         ClientWebManager.closeUnused(now);
+        memory.tick(now, (long) EnderFrameBuiltInConfig.pageMemoryMb << 20);
         if (now - channelsCheckedAt >= CHANNEL_CHECK_MS) {
             channelsCheckedAt = now;
             ClientPubSubManager.dropUnused();

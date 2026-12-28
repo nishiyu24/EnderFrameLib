@@ -30,6 +30,7 @@ public final class ClientWorld {
         HologramRenderer.clear();
         MinecraftHostSurface.release();
         com.nishiyu.enderframelib.client.media.WebImages.leaveWorld();
+        PageMemory.trim();
         if (!SessionLoop.awaitClosed(CLOSE_WAIT_MS)) {
             com.nishiyu.enderframelib.EnderFrameLib.LOGGER.warn("Some EnderFrame pages are still running a task; they will be closed when it ends");
         }

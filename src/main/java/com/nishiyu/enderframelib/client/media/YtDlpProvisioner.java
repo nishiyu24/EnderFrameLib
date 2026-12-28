@@ -55,8 +55,10 @@ public final class YtDlpProvisioner {
     private static final long RETRY_COOLDOWN_MS = 60_000L;
 
     private static final Object LOCK = new Object();
-    private static long lastFailureAt;
-    private static Path lastFailureTarget;
+    /** 最後に失敗した取得（無ければ null）。 */
+    private static Failure lastFailure;
+
+    private record Failure(Path target, long at) {}
 
     private YtDlpProvisioner() {}
 
@@ -138,7 +140,7 @@ public final class YtDlpProvisioner {
             }
 
             long now = nowMs.getAsLong();
-            if (target.equals(lastFailureTarget) && now - lastFailureAt < RETRY_COOLDOWN_MS) {
+            if (lastFailure != null && target.equals(lastFailure.target) && now - lastFailure.at < RETRY_COOLDOWN_MS) {
                 return null;
             }
 
@@ -149,12 +151,11 @@ public final class YtDlpProvisioner {
                 installer.install(target, asset);
                 if (!isUsable(target)) throw new IOException("yt-dlp installer produced no file");
                 makeExecutable(target);
-                lastFailureTarget = null;
+                lastFailure = null;
                 LOGGER.info("yt-dlp is ready at {}", target);
                 return target.toFile();
             } catch (Exception e) {
-                lastFailureTarget = target;
-                lastFailureAt = now;
+                lastFailure = new Failure(target, now);
                 LOGGER.warn("Could not prepare yt-dlp at {}: {}", target, e.getMessage());
                 return null;
             }

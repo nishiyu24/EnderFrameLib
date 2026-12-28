@@ -12,7 +12,7 @@ public final class SessionStats {
     private volatile long answered;
     private volatile long repaints;
     private volatile long rebuilds;
-    private volatile double drawnAt = Double.NEGATIVE_INFINITY;
+    private volatile double drawnAt = Double.NEGATIVE_INFINITY, repaintedAt = Double.NEGATIVE_INFINITY;
     private volatile float density;
     private volatile String lastError = "";
 
@@ -29,7 +29,10 @@ public final class SessionStats {
     }
 
     /** 絵を描き直した（描画のスレッド）。 */
-    public void repainted() { repaints++; }
+    public void repainted(double now) {
+        repaints++;
+        repaintedAt = now;
+    }
 
     /** 大きさか細かさを変えて、描画器を作り直した（描画のスレッド。開発機で 1 回 約 20 ms。EF3-15）。 */
     void rebuilt() { rebuilds++; }
@@ -50,6 +53,9 @@ public final class SessionStats {
     public long rebuilds() { return rebuilds; }
 
     public boolean shown(double now) { return now - drawnAt <= SHOWN_MS; }
+
+    /** 最後に絵が変わってからの時間（まだなら無限大）。 */
+    double sinceRepaint(double now) { return now - repaintedAt; }
 
     /** 最後に描いた細かさ（1 CSS px の画素数。まだ描いていなければ 0）。 */
     public float density() { return density; }

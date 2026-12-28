@@ -61,6 +61,29 @@ class UnseenScreenAudioTest {
         }
     }
 
+    /** 音の聞こえる動画の頁は、背を向けたままでも閉じない。以前は 130 秒で頁ごと閉じ、音楽が止まった（EF4-4）。 */
+    @Test
+    void aPageThatIsHeardIsNotClosedAsUnused() {
+        assertFalse(closedWhileHeard("<video src='efcheck:none.mp4'></video>", 5));
+        assertTrue(closedWhileHeard("<p>silent</p>", 5), "鳴らすものが無い");
+        assertTrue(closedWhileHeard("<video src='efcheck:none.mp4'></video>", 10), "聞こえない距離");
+    }
+
+    private static boolean closedWhileHeard(String html, int distance) {
+        try (UiEventFixture fixture = new UiEventFixture(ID)) {
+            fixture.load(html);
+            SessionContext session = ClientWebManager.getSession(ID);
+            SessionTesting.step(session);
+            session.audioPlace(new AudioPlace(true, false, SCREEN));
+            session.takeUnseenAudio();
+            double now = ClientFrameClock.now();
+            session.use().drawn(now - SessionUse.SURFACE_IDLE_MS);
+            UnseenScreenAudio.step(session, SCREEN.south(distance), world(new Screen(ID, List.of())));
+            session.use().expired(now + 1);
+            return session.use().expired(now + 2 + SessionUse.GRACE_MS);
+        }
+    }
+
     @Test
     void aFarScreenIsHeardAtItsSpeakerAndFollowsTheLinkWhileUnseen() {
         try (UiEventFixture fixture = new UiEventFixture(ID)) {
