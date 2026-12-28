@@ -1,11 +1,13 @@
 package com.nishiyu.enderframelib.client.renderer.surface;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import com.nishiyu.enderframelib.config.WorldRepaints;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -15,7 +17,6 @@ import org.junit.jupiter.api.Test;
 class RepaintSequenceTest {
     /** 視野角 70 度の、射影の縦の倍率。 */
     private static final double SCALE = 1 / Math.tan(Math.toRadians(70) / 2);
-    private static final int WORLD_MS = 33;
 
     /** 幅 3 ブロックの画面 1 枚。 */
     private static final class Screen {
@@ -31,6 +32,7 @@ class RepaintSequenceTest {
     private final List<Screen> screens = new ArrayList<>();
     private int frame, most;
     private double time;
+    private WorldRepaints setting = WorldRepaints.AUTO;
 
     private Screen add(double distance) {
         Screen s = new Screen();
@@ -48,7 +50,7 @@ class RepaintSequenceTest {
             double now = time + (random.nextDouble() - 0.5) * 1.2;
             int painted = 0;
             for (Screen s : screens) {
-                int every = SurfaceDetail.frameMs(WORLD_MS, SurfaceDetail.share(3, SCALE, s.distance));
+                int every = SurfaceDetail.frameMs(setting.intervalMs(0), SurfaceDetail.share(3, SCALE, s.distance));
                 if (!turns.grants(s, s.repaint.next(now, every, s.content, true, s.inUse, s.shownBefore))) continue;
                 boolean changed = s.moving || s.drawn != s.content; // 変わっていなければビューは描かない
                 s.repaint = s.repaint.after(now, s.content, changed);
@@ -69,6 +71,32 @@ class RepaintSequenceTest {
         int out = 0;
         for (int i = 1; i < s.paints.size(); i++) out = Math.max(out, s.paints.get(i) - s.paints.get(i - 1));
         return out;
+    }
+
+    /** 遊ぶ人が選んだ回数で描き直す。フレームの間隔が揺れても、1 回おきに飛ばさない（EF5-2）。 */
+    @Test
+    void theChosenRateIsTheRateSeen() {
+        int[] perSecond = {5, 15, 30, 60, 60};
+        WorldRepaints[] settings = {WorldRepaints.FPS_5, WorldRepaints.FPS_15, WorldRepaints.FPS_30, WorldRepaints.FPS_60, WorldRepaints.UNLIMITED};
+        for (int i = 0; i < settings.length; i++) {
+            RepaintSequenceTest scene = new RepaintSequenceTest();
+            scene.setting = settings[i];
+            Screen s = scene.add(3);
+            scene.run(60, 10);
+            assertEquals(perSecond[i], s.paints.size() / 10.0, perSecond[i] * 0.1 + 0.05, settings[i] + "（60 FPS。1 割早くてもよい）");
+        }
+    }
+
+    /** 描き直しを待つ間も、音の緩衝（約 0.3 秒）が空になる前に音を足す（EF5-2。以前は描き直しの間隔ごとだった）。 */
+    @Test
+    void soundIsFedWhileTheRepaintsAreSlow() {
+        Repaint r = new Repaint(1000, 1, true);
+        double never = Double.NEGATIVE_INFINITY;
+        assertFalse(r.soundDue(1020, never, 200), "描いたばかり");
+        assertTrue(r.soundDue(1033, never, 200));
+        assertFalse(r.soundDue(1050, 1033, 200));
+        assertTrue(r.soundDue(1066, 1033, 200));
+        assertTrue(r.soundDue(1016, never, 16), "速く描き直す頁は、今までどおり");
     }
 
     /** 場面 C: 動く画面 4 枚。以前は 4 枚が同じフレームにそろって描き直した。 */

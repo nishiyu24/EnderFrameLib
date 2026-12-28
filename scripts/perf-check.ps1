@@ -56,7 +56,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "the build failed" }
     $common = "compat.check=perf" + $(if ($Low) { ",perf.machine=low" } else { "" }) + $(if ($Smoke) { ",perf.rounds=1,perf.ms=500" } else { "" })
     # scene name, scenes, extra properties. The second C repaints on every frame, which is how the GPU time of a repaint is read
-    $runs = @(@("B", "B", ""), @("C", "C", ""), @("Cgpu", "C", ",enderframe.surface.worldFrameMs=0"), @("D", "DG", ""), @("E", "E", ""))
+    $runs = @(@("B", "B", ""), @("C", "C", ""), @("Cgpu", "C", ",compat.set=worldRepaints=Unlimited"), @("D", "DG", ""), @("E", "E", ""))
     $rows = [ordered]@{}
     $raw = @()
     foreach ($r in $runs) {

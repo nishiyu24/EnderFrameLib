@@ -147,7 +147,7 @@ public final class SessionInput {
 
     /** ホイール（Minecraft の目盛り。上・左が正。ビューの口と同じ向き）。画面が使ったかを返す。 */
     public boolean wheel(double x, double y, double dx, double dy) {
-        float step = com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig.scrollSensitivity / 30f; // 1 目盛りの量は利用者の設定
+        float step = com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig.CURRENT.scrollSensitivity / 30f; // 1 目盛りの量は利用者の設定
         hoverFrame = null;
         return session.dispatch(() -> used(captured() || overScroller(x, y)), HostInput.pointerMove(x, y, pointer()), HostInput.wheel(dx * step, dy * step, pointer())).consumed();
     }

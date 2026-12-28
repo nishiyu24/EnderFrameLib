@@ -24,7 +24,7 @@ public final class ModStaticFieldScan {
             + "|AtomicInteger|AtomicLong|AtomicReference|AtomicBoolean|AtomicIntegerArray|AtomicLongArray|LongAdder|CopyOnWriteArrayList|CopyOnWriteArraySet)\\b");
     private static final Pattern SAFE_INIT = Pattern.compile("synchronizedMap|synchronizedList|synchronizedSet|ConcurrentHashMap|ConcurrentLinkedQueue|ThreadLocal|CopyOnWrite");
     private static final Pattern MUTABLE_TYPE = Pattern.compile("\\b(Map|HashMap|LinkedHashMap|TreeMap|WeakHashMap|IdentityHashMap|List|ArrayList|LinkedList|Set|HashSet|LinkedHashSet|TreeSet"
-            + "|Deque|ArrayDeque|Queue|StringBuilder|ByteBuffer|BitSet|ClassValue|Object|LongAdder)\\b");
+            + "|Deque|ArrayDeque|Queue|StringBuilder|ByteBuffer|BitSet|ClassValue|Object|LongAdder|EnderFrameBuiltInConfig)\\b");
     private static final Pattern IMMUTABLE_INIT = Pattern.compile("(List|Set|Map)\\.(of|copyOf|ofEntries)\\(|unmodifiable|Arrays\\.asList|new\\s+[\\w.<>]+\\[\\s*0\\s*\\]|new Object\\(\\)"
             + "|=\\s*\\{|new\\s+[\\w.<>]+(\\[\\s*\\])+\\s*\\{");
     private static final Pattern FINAL = Pattern.compile("\\bfinal\\b");

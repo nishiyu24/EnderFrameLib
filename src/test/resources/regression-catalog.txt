@@ -131,3 +131,6 @@ EF5-1 | SurfacePointerTest#theWheelStaysWithAListEvenAtItsEnd, SurfacePointerTes
 EF5-1 | SurfacePointerTest#lettingGoOutsideThePageIsNotAClick, SurfacePointerTest#aScreenThatOpensEndsThePress | 世界の画面のボタンを押したまま照準を外して離すと、頁では押したままになった
 EF5-1 | SurfacePointerTest#movingStraightToAnotherPageLeavesTheFirst | 隣り合う画面へ照準を直に移すと、前の画面の :hover が残った
 EF5-1 | BusyLogicAnswersTest#theWheelBelongsToTheListUnderIt | 頁の全体をスクロールさせない頁（body の overflow: hidden）では、頁の処理が塞がっている間、一覧の上のホイールを使わなかったと答えた
+EF5-2 | BuiltInSettingsTest#everySettingIsRead | 設定画面の accentColor と defaultTheme は、変えてもどこも読まなかった
+EF5-2 | McVideoTest#theVolumeFollowsTheSettingAndTheJukeboxSlider | 頁の動画の音は、Minecraft の主音量のほかに小さくする方法が無かった
+EF5-2 | RepaintSequenceTest#soundIsFedWhileTheRepaintsAreSlow | 描き直しの間隔が長い動画の画面は、間隔ごとにしか音を足さず、緩衝（約 0.3 秒）より長いと音が途切れた

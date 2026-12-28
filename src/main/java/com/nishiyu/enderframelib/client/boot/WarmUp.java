@@ -52,7 +52,7 @@ final class WarmUp {
     /** クライアントの起動で 1 度呼ぶ。 */
     static void start() {
         BulixEngine.preloadSystemFonts(); // 書体の一覧だけは、切ってあっても裏で読む
-        if (!EnderFrameBuiltInConfig.prepareAtStartup) return;
+        if (!EnderFrameBuiltInConfig.CURRENT.prepareAtStartup) return;
         WarmUp warmUp = new WarmUp(BulixEngine.prewarm(), WarmUp::drawOffScreen);
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Post.class, new Consumer<>() {
             @Override

@@ -8,5 +8,9 @@
   "item.enderframelib.blank_item.site": "サイト: %s",
   "item.enderframelib.blank_item.empty": "サイト未設定。制御棒と一緒に持って空中を右クリック",
   "enderframelib.message.page_too_large": "画面「%s」は大きすぎるため表示できません（詳しくはサーバーのログ）",
-  "enderframelib.message.surface_failed": "表示できません"
+  "enderframelib.message.surface_failed": "表示できません",
+  "enderframelib.message.hud_shown": "ページの HUD: 表示",
+  "enderframelib.message.hud_hidden": "ページの HUD: 非表示",
+  "key.categories.enderframelib": "EnderFrameLib",
+  "key.enderframelib.toggle_hud": "ページの HUD の表示／非表示"
 }

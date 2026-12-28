@@ -10,7 +10,7 @@ import java.util.function.Function;
  * あった（計画書 M6a-3）。MOD は資源の代替の読み口（データパック・クライアント）をこれで包む。
  */
 public final class McResources {
-    /** 組み込みテーマの名前。設定の選択肢（{@code EnderFrameBuiltInConfig#defaultTheme}）と開発キットの書き出しも同じ並び。 */
+    /** 組み込みテーマの名前。開発キットの書き出しも同じ並び。 */
     public static final java.util.List<String> THEMES = java.util.List.of("dark", "vanilla", "brass");
 
     /** 組み込みテーマの本文（起動のときに読む。3 つで数 KB）。 */

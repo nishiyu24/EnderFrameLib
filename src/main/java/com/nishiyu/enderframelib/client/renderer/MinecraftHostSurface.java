@@ -18,6 +18,8 @@ import com.nishiyu.enderframelib.client.renderer.surface.Repaint;
 import com.nishiyu.enderframelib.client.renderer.surface.RepaintTurns;
 import com.nishiyu.enderframelib.client.renderer.surface.ShaderPack;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDetail;
+import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
+import com.nishiyu.enderframelib.config.WorldSharpness;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.host.FrameSnapshot;
 import io.github.bulixengine.host.TextureHandle;
@@ -62,8 +64,6 @@ public final class MinecraftHostSurface {
     /** この時間描いていない出力を「使っていない」とみなす。 */
     static final long IDLE_MS = 2000;
     private static final int MAX_TEXTURE_SIDE = 4096;
-    /** 切り分け用: ワールドの面の倍率をこの値に固定する（0 以下なら使わない）。 */
-    private static final float FORCED_DPR = Float.parseFloat(System.getProperty("enderframe.surface.dpr", "0"));
     /** ゴーストの品物の大きさ（CSS px）と不透明度（Minecraft のスロットの品物と同じく、ページの全ての上に重なる）。 */
     static final int GHOST_SIZE = 16;
     static final float GHOST_OPACITY = 0.85f;
@@ -156,7 +156,7 @@ public final class MinecraftHostSurface {
             if (!TURNS.grants(surface, surface.repaint.next(now, every, frame, world, session.inUse(now), session.stats().repaints() > 0))) {
                 // 描き直してから間もないか、順番待ち: 描かずに前のテクスチャを貼る（動くページの毎フレームの描き直しを間引く）
                 if (!surface.repaint.painted()) return false; // まだ 1 度も描いていない面は、順番が来たら出す
-                if (pass.frame().video() && now - Math.max(surface.repaint.paintedAt(), surface.lastMedia) >= pass.frameMs()) {
+                if (pass.frame().video() && surface.repaint.soundDue(now, surface.lastMedia, pass.frameMs())) {
                     surface.lastMedia = now;
                     view.stepMedia(); // 音は描くときに進むので、待つ間も途切れさせない
                 }
@@ -213,8 +213,8 @@ public final class MinecraftHostSurface {
     public static PageSize pageSize(int width, int height, PageRequests.@org.jetbrains.annotations.Nullable Blocks blocks) {
         PageSize size = PageSize.of(width, height, SurfaceDetail.FINE);
         Minecraft mc = Minecraft.getInstance();
-        float dpr = FORCED_DPR > 0f ? FORCED_DPR : blocks == null || mc == null ? SurfaceDetail.FINE
-                : SurfaceDetail.initial(size.width(), size.height(), blocks.width(), blocks.height(), mc.getWindow().getHeight(), mc.options.fov().get());
+        float dpr = mc == null ? SurfaceDetail.FINE : SurfaceDetail.initial(EnderFrameBuiltInConfig.CURRENT.worldSharpness, size.width(), size.height(),
+                blocks == null ? 0 : blocks.width(), blocks == null ? 0 : blocks.height(), mc.getWindow().getHeight(), mc.options.fov().get());
         return new PageSize(size.width(), size.height(), withinTexture(dpr, size.width(), size.height()));
     }
 
@@ -246,17 +246,17 @@ public final class MinecraftHostSurface {
 
     /**
      * ワールドの面を描く倍率: 頁を作ったときに選んだ細かさ（{@link #pageSize}）。1 倍の頁に寄って足りなくなったら 2 倍の出力を開き、
-     * あとは離れても戻さない（作るたびに止まるので）。
+     * あとは離れても戻さない（作るたびに止まるので）。遊ぶ人が 1 倍か 2 倍に決めていれば、映り方では選ばない。
      */
     private static float worldDensity(SessionContext session, Looks looks) {
-        if (FORCED_DPR > 0f) return FORCED_DPR;
+        WorldSharpness choice = EnderFrameBuiltInConfig.CURRENT.worldSharpness;
         float own = session.devicePixelRatio(), fine = withinTexture(SurfaceDetail.FINE, session.view().width(), session.view().height());
-        if (own >= fine) return own; // GUI で開いた細かい頁も、そのまま使う（同じ頁を 2 つの描画器で描かない）
+        if (own >= fine || choice == WorldSharpness.ONE) return own; // GUI で開いた細かい頁も、そのまま使う（同じ頁を 2 つの描画器で描かない）
         if (SURFACES.containsKey(Key.of(session.sessionId(), fine))) return fine;
         Surface current = SURFACES.get(Key.of(session.sessionId(), own));
-        boolean enough = SurfaceDetail.enough(own, looks.pixels);
-        if (current == null) return enough ? own : fine;
-        return !enough && current.detail.lacking(ClientFrameClock.now()) && TURNS.rebuild() ? fine : own;
+        boolean finer = SurfaceDetail.finer(choice, own, looks.pixels);
+        if (current == null) return finer ? fine : own;
+        return finer && (choice == WorldSharpness.TWO || current.detail.lacking(ClientFrameClock.now())) && TURNS.rebuild() ? fine : own;
     }
 
     /**

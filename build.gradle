@@ -107,7 +107,7 @@ neoForge {
                 def exitAfter = project.property('efProfile').toString()
                 if (exitAfter.isInteger()) systemProperty 'enderframe.profile.exitAfter', exitAfter
             }
-            // 切り分け用に描画のスイッチを渡す（例: -PefJvm=enderframe.surface.worldFrameMs=0,enderframe.surface.fixedDpr=true）
+            // 切り分け用に描画のスイッチを渡す（例: -PefJvm=enderframe.surface.mipmaps=false）
             if (project.hasProperty('efJvm')) {
                 project.property('efJvm').toString().split(',').each { kv ->
                     def i = kv.indexOf('=')

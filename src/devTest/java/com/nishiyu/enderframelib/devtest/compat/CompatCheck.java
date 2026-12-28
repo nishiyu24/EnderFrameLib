@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.devtest.compat;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.InGameProfiler;
 import com.nishiyu.enderframelib.client.SessionContext;
@@ -42,9 +43,10 @@ import org.lwjgl.glfw.GLFW;
  * レシピの画面へ行って戻り（recipe。JEI が要る）、世界に貼った画面の色と前後関係を画素で見て、描き直しの回数を数える（world）。頁の寿命
  * （{@link PagesCheck}。pages。ほかの MOD は要らない）も見る。trackers は {@link TrackersCheck}（追跡表示。EF3-3）、screens は
  * {@link ScreensCheck}（世界に置いた画面の描き直しと細かさ。EF3-2）、resting は {@link RestCheck}（要らない頁を動かさないこと。EF3-1）、
- * input は {@link InputCheck}（世界の画面への入力。EF5-1）、
+ * input は {@link InputCheck}（世界の画面への入力。EF5-1）、settings は {@link SettingsCheck}（遊ぶ人の設定。EF5-2）、
  * busy は {@link BusyCheck}（重い頁があるときに待つ時間。EF3-10）、travel は {@link TravelCheck}（ディメンションの移動と復活。EF2-5）、
- * perf は {@link PerfCheck}（実用に足るかの計測。EF0-1）。結果は
+ * perf は {@link PerfCheck}（実用に足るかの計測。EF0-1）。遊ぶ人の設定は、どの起動でも既定にしてから始め、
+ * {@code -Dcompat.set=worldRepaints=Unlimited+worldSharpness=1x} の形で変えられる。結果は
  * ログの {@code [compat] 合／否} と、起動先の {@code compat/} の画像。相手の MOD は、起動先の {@code mods/} に置く。
  */
 @EventBusSubscriber(modid = EnderFrameLib.MODID, value = Dist.CLIENT)
@@ -135,6 +137,7 @@ public final class CompatCheck {
             }
             Files.createDirectories(OUT);
             ThreadUse.watch();
+            settings();
             world();
             if (ASKED.contains("pages")) PagesCheck.run();
             if (ASKED.contains("trackers")) TrackersCheck.run();
@@ -144,6 +147,7 @@ public final class CompatCheck {
             if (ASKED.contains("busy")) BusyCheck.run();
             if (ASKED.contains("memory")) MemoryCheck.run();
             if (ASKED.contains("input")) InputCheck.run();
+            if (ASKED.contains("settings")) SettingsCheck.run();
             if (ASKED.contains("travel")) TravelCheck.run();
             if (ASKED.contains("perf")) PerfCheck.run();
             if (ASKED.contains("recipe")) recipe();
@@ -161,6 +165,18 @@ public final class CompatCheck {
             EnderFrameLib.LOGGER.error("[compat] 止まった", e);
         }
         if (!ASKED.contains("stay")) MC.execute(MC::stop);
+    }
+
+    /** 前の起動が残した設定に左右されないよう既定に戻し、{@code compat.set} の値を入れる（設定ファイルには書かない）。 */
+    private static void settings() {
+        var config = EnderConfigManager.getConfig(EnderFrameLib.MODID);
+        config.fields.forEach(EnderConfigManager.FieldSpec::resetToDefault);
+        for (String pair : System.getProperty("compat.set", "").split("\\+")) {
+            if (pair.isEmpty()) continue;
+            String key = pair.substring(0, pair.indexOf('=')), value = pair.substring(pair.indexOf('=') + 1);
+            if (config.fields.stream().noneMatch(f -> f.key().equals(key) && f.setFromString(value))) throw new IllegalArgumentException("設定に無い: " + pair);
+        }
+        doing(config::notifyListeners);
     }
 
     private static void world() {

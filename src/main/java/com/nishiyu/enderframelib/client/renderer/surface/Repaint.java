@@ -16,6 +16,9 @@ public record Repaint(double paintedAt, long frame, boolean moving) {
     /** {@link #PAINT} 描く。{@link #TURN} 順番が来れば描く（{@link RepaintTurns}）。{@link #REUSE} 前の絵を貼る。 */
     public enum Step { PAINT, TURN, REUSE }
 
+    /** 待つ間に音を足す間隔の上限（ms）。音の緩衝は約 0.3 秒ぶん。 */
+    private static final int SOUND_MS = 33;
+
     public boolean painted() { return paintedAt != NEVER.paintedAt; }
 
     /**
@@ -30,6 +33,9 @@ public record Repaint(double paintedAt, long frame, boolean moving) {
         boolean unchanged = !moving && this.frame == frame; // ビューは何も描かないので、並ばせない
         return !world || inUse || unchanged || !painted() && shownBefore ? Step.PAINT : Step.TURN;
     }
+
+    /** 描かずに待つ間、音を進めるか。音は描くときに進むので、描き直しの間隔 {@code everyMs} が長くても途切れさせない。{@code soundAt} は前に音だけを進めた時刻。 */
+    public boolean soundDue(double now, double soundAt, int everyMs) { return now - Math.max(paintedAt, soundAt) >= Math.min(everyMs, SOUND_MS); }
 
     /** フレーム {@code frame} をビューへ渡した後。{@code changed} は絵が変わったか。 */
     public Repaint after(double now, long frame, boolean changed) { return new Repaint(changed ? now : paintedAt, frame, changed); }

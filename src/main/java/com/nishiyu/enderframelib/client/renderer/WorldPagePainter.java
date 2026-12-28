@@ -3,12 +3,14 @@ package com.nishiyu.enderframelib.client.renderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
+import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.PageRequests;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionFrame;
 import com.nishiyu.enderframelib.client.media.ScreenSpeakers;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceFit;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
+import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -32,16 +34,18 @@ public final class WorldPagePainter {
     public static boolean drawScreen(WebScreenBlockEntity screen, BlockPos pos, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         ScreenSpeakers.link(pos, screen.getLinkedSpeakers());
 
+        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        double distSqr = Vec3.atCenterOf(pos).distanceToSqr(camera.getPosition());
         String sessionId = screen.getSessionId();
-        SessionContext session = SurfaceRenderer.open(sessionId, new PageRequests.Blocks(screen.getScreenWidth(), screen.getScreenHeight()));
+        // 設定の距離より遠い画面の頁は、サーバーに頼まず、見えていない頁と同じく休ませる（EF5-2）
+        SessionContext session = isTooFar(distSqr) ? ClientWebManager.getSession(sessionId)
+                : SurfaceRenderer.open(sessionId, new PageRequests.Blocks(screen.getScreenWidth(), screen.getScreenHeight()));
         if (session != null) session.screenRunsWhenHidden(screen.runsWhenHidden());
         // レイアウトの画面サイズはセッションを読み込んだときの解像度。ブロックの縦×横は、それを貼る面の大きさ
         SurfaceFit fit = SurfaceGeometry.fit(session, screen.getScreenWidth(), screen.getScreenHeight());
         SurfaceGeometry geometry = fit.content();
         if ((session == null || session.frame() == null || !session.frame().hasScene()) && screen.getLodColor() == 0x00000000) return false;
 
-        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        double distSqr = Vec3.atCenterOf(pos).distanceToSqr(camera.getPosition());
         SurfaceStyle style = style(screen, pos, packedLight, distSqr);
 
         Direction facing = screen.getFacing();
@@ -81,11 +85,16 @@ public final class WorldPagePainter {
         return drawn;
     }
 
+    private static boolean isTooFar(double distSqr) {
+        double limit = EnderFrameBuiltInConfig.CURRENT.drawDistance(Double.POSITIVE_INFINITY);
+        return distSqr > limit * limit;
+    }
+
     /** 画面 {@code screen} の面の描き方（音の位置・遠くの塗り・描き直しの間隔は、ブロックエンティティが答える）。 */
     static SurfaceStyle style(WebScreenBlockEntity screen, BlockPos pos, int packedLight, double distSqr) {
         return SurfaceStyle.world(packedLight)
                 .withAudio(SurfaceStyle.Audio.at(pos))
-                .withLod(screen.getLodColor(), distSqr, screen.getLodDistance())
+                .withLod(screen.getLodColor(), distSqr, EnderFrameBuiltInConfig.CURRENT.drawDistance(screen.getLodDistance()))
                 .withFrameInterval(screen.getFrameIntervalMs());
     }
 }

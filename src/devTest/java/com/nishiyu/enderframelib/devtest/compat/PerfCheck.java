@@ -12,6 +12,8 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.platform.GlUtil;
+import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
+import com.nishiyu.enderframelib.config.WorldRepaints;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.Ui;
@@ -274,11 +276,11 @@ final class PerfCheck {
     private static long packets() { return Traffic.totals().values().stream().mapToLong(Traffic.Sent::packets).sum(); }
 
     private static final int[] FAR = {3, 16, 48};
-    private static final boolean EVERY_FRAME = Integer.getInteger("enderframe.surface.worldFrameMs", 33) == 0;
+    private static boolean everyFrame() { return EnderFrameBuiltInConfig.CURRENT.worldRepaints == WorldRepaints.UNLIMITED; }
 
     /**
      * C: 動く 3×2 の画面 4 枚（2 列 2 段）を、3 つの距離から見る。世界の面は約 30 回/秒しか描き直さず、間隔の中央値に入らないので、GPU は毎フレーム
-     * 描き直す別の起動（worldFrameMs=0）で取る。
+     * 描き直す別の起動（{@code compat.set=worldRepaints=Unlimited}）で取る。
      */
     private static void moving() {
         command("tp @a 1.0 -60 57.0 0 0");
@@ -287,7 +289,7 @@ final class PerfCheck {
         for (int far : new int[] {3, 16, 48}) {
             command("tp @a 1.0 -60 " + (60 - far) + ".0 0 0");
             sleep(1000);
-            screens("C" + far, EVERY_FRAME);
+            screens("C" + far, everyFrame());
         }
         shot("perf-c48");
         command("fill -10 -60 60 10 -50 60 air");
@@ -437,7 +439,7 @@ final class PerfCheck {
         for (String l : out) EnderFrameLib.LOGGER.info("[perf] {}", l);
         out.add("");
         out.addAll(RAW);
-        Files.write(Path.of("compat", "perf-" + SCENES + (EVERY_FRAME ? "-every" : "") + ".tsv"), out);
+        Files.write(Path.of("compat", "perf-" + SCENES + (everyFrame() ? "-every" : "") + ".tsv"), out);
     }
 
     /** 線までの余裕よりばらつきが大きければ、合否を付けない。 */

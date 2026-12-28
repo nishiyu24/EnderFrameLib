@@ -105,27 +105,10 @@ public class EnderFrameClientInit {
         WarmUp.start(); // エンジンの設定（窓・ワーカー数）が決まった後
         NeoForge.EVENT_BUS.addListener(ClientDebug::registerCommands);
 
-        EnderFrameBuiltInConfig.runtimeApplier = () -> {
-            MediaSettings.allowExternalMedia = EnderFrameBuiltInConfig.enableExternalWebMedia;
-            MediaSettings.allowYtDlp = EnderFrameBuiltInConfig.allowYtDlp;
-            MediaSettings.blockPrivateNetworkAccess = EnderFrameBuiltInConfig.blockPrivateNetworkAccess;
-            MediaSettings.maxVideoDownloadBytes = Math.max(1, EnderFrameBuiltInConfig.maxVideoDownloadMb)
-                    * 1024L * 1024L;
-
-            MediaSettings.CONFIG_ALLOWED_DOMAINS = parseAllowedMediaDomains(EnderFrameBuiltInConfig.allowedMediaDomains);
-
-            // 外部メディアと yt-dlp の両方が有効なときだけ、公式リリースの配置を裏で始める。
-            // 取得に失敗しても設定変更や起動を妨げず、YouTube 再生時に再試行される。
-            if (MediaSettings.allowExternalMedia && MediaSettings.allowYtDlp) {
-                OsVideoDecoder.prepareYtDlp();
-            }
-        };
-        EnderFrameBuiltInConfig.applyToRuntime();
-
+        HudKey.register(modEventBus);
+        applyMediaSettings(EnderFrameBuiltInConfig.CURRENT);
         EnderConfigManager.RegisteredConfig builtInCfg = EnderConfigManager.getConfig(EnderFrameLib.MODID);
-        if (builtInCfg != null) {
-            builtInCfg.addChangeListener(cfg -> EnderFrameBuiltInConfig.applyToRuntime());
-        }
+        if (builtInCfg != null) builtInCfg.addChangeListener(cfg -> applyMediaSettings(EnderFrameBuiltInConfig.CURRENT));
         ModList.get().getModContainerById(EnderFrameLib.MODID).ifPresent(ConfigScreens::register);
 
         // 画像（HTTP・資源パック・SVG）はビューごとの画像の口（ClientViews の McImages。M6f-7G-1）。global の文脈へは入れない
@@ -167,6 +150,18 @@ public class EnderFrameClientInit {
         Optional<String> bundled = Optional.ofNullable(McResources.readClasspath("/assets/" + loc.getNamespace() + "/" + loc.getPath()));
         if (bundled.isEmpty()) EnderFrameLib.LOGGER.warn("Resource not found: {}", loc);
         return bundled;
+    }
+
+    /** メディアの設定を、取得と再生が読む所へ写す（起動のときと、設定を保存したとき）。 */
+    private static void applyMediaSettings(EnderFrameBuiltInConfig config) {
+        MediaSettings.allowExternalMedia = config.enableExternalWebMedia;
+        MediaSettings.allowYtDlp = config.allowYtDlp;
+        MediaSettings.blockPrivateNetworkAccess = config.blockPrivateNetworkAccess;
+        MediaSettings.maxVideoDownloadBytes = Math.max(1, config.maxVideoDownloadMb) * 1024L * 1024L;
+        MediaSettings.CONFIG_ALLOWED_DOMAINS = parseAllowedMediaDomains(config.allowedMediaDomains);
+        // 外部メディアと yt-dlp の両方が有効なときだけ、公式リリースの配置を裏で始める。
+        // 取得に失敗しても設定変更や起動を妨げず、YouTube 再生時に再試行される。
+        if (MediaSettings.allowExternalMedia && MediaSettings.allowYtDlp) OsVideoDecoder.prepareYtDlp();
     }
 
     /**

@@ -33,7 +33,7 @@ public final class TrackerBoards implements AutoCloseable {
     static final int COLUMNS = 4;
     /** 初めの行の数。足りなくなったら倍にする。 */
     private static final int FIRST_ROWS = 4;
-    /** 一度に出す板の数の上限。升目の画素が 34 MB になる。 */
+    /** 一度に出せる板の数。升目の画素が 34 MB になる。遊ぶ人の設定（{@code trackerLimit}）で減らせる。 */
     public static final int LIMIT = 64;
     static final int NEW_PER_FRAME = 4;
 
@@ -137,7 +137,7 @@ public final class TrackerBoards implements AutoCloseable {
      * 出す板を決める（描画スレッド）。
      *
      * @param nearestFirst 出す板。近い順に、{@link #LIMIT} まで
-     * @param near         範囲の中の全ての実体。今は出さなくても、升が足りる間は板を残す
+     * @param near         板を残してよい実体（{@code nearestFirst} の全てと、範囲の中の画面の外の実体）。今は出さなくても、升が足りる間は板を残す
      * @param variables    テンプレート変数の値（前の頼みと違うときだけ呼ぶ）
      */
     public void want(List<Wanted> nearestFirst, Set<UUID> near, Supplier<Map<String, String>> variables) {

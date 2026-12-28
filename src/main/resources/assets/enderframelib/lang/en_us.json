@@ -8,5 +8,9 @@
   "item.enderframelib.blank_item.site": "Site: %s",
   "item.enderframelib.blank_item.empty": "No site. Hold it with a Display Control Rod and right-click the air",
   "enderframelib.message.page_too_large": "Screen \"%s\" is too large to display (see the server log)",
-  "enderframelib.message.surface_failed": "Cannot display"
+  "enderframelib.message.surface_failed": "Cannot display",
+  "enderframelib.message.hud_shown": "HUD pages: shown",
+  "enderframelib.message.hud_hidden": "HUD pages: hidden",
+  "key.categories.enderframelib": "EnderFrameLib",
+  "key.enderframelib.toggle_hud": "Show/Hide HUD Pages"
 }

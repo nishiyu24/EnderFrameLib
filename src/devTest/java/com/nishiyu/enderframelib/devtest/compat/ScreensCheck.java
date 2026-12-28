@@ -23,11 +23,11 @@ import net.minecraft.client.Screenshot;
 
 /**
  * 世界に置いた画面の描き直しと細かさの実機の確認（{@code -Dcompat.check=screens}。EF3-2）: 1 フレームの枚数・順番・小さく映るときの回数・寄ったときの
- * 細かさ。{@code sharpness} は、同じ頁を決まった距離から撮るだけ（{@code -Denderframe.surface.dpr=1} と {@code 2} の起動で撮り比べる）。
+ * 細かさ。{@code sharpness} は、同じ頁を決まった距離から撮るだけ（{@code -Dcompat.set=worldSharpness=1x} と {@code 2x} の起動で撮り比べる）。
  */
 final class ScreensCheck {
     private static final Minecraft MC = Minecraft.getInstance();
-    private static final String MOVING = "enderframelib:devtest_perf_moving", STILL = "enderframelib:devtest_perf_still", SWATCHES = "enderframelib:devtest_swatches";
+    static final String MOVING = "enderframelib:devtest_perf_moving", STILL = "enderframelib:devtest_perf_still", SWATCHES = "enderframelib:devtest_swatches";
     /** 見本の頁の中央（左下が緑・中下が赤）。頁を塗り替えた後の色。 */
     private static final int[] RED = {192, 0, 0}, PAINTED = {10, 20, 240};
 
@@ -43,17 +43,18 @@ final class ScreensCheck {
         doing(() -> MC.options.hideGui = false);
     }
 
-    private static void place(int x, int y, int z, String page, String size, String id) {
+    static void place(int x, int y, int z, String page, String size, String id) {
         command("ef screen place %d %d %d north 3 2 %s %s %s".formatted(x, y, z, page, size, id));
     }
 
-    private static boolean shown(int count) {
+    static boolean shown(int count) {
         boolean all = until(() -> on(() -> ClientWebManager.sessions().stream().filter(s -> s.stats().repaints() > 0).count()) == count, 20_000);
         sleep(1000);
         return all;
     }
 
-    private static void cleared() {
+    /** 台本が画面を置く奥行き（z = 3・5・12・48）を空にする。 */
+    static void cleared() {
         command("fill -12 -60 3 12 -48 3 air", "fill -12 -60 5 12 -48 5 air", "fill -12 -60 12 12 -48 12 air", "fill -12 -60 48 12 -48 48 air");
         until(() -> on(() -> ClientWebManager.sessions().isEmpty()), 10_000);
     }
@@ -67,7 +68,7 @@ final class ScreensCheck {
     }
 
     /** {@code ms} の間の、頁ごとの描き直しの回数（回/秒）と、1 フレームあたりの枚数（{@code ""}）。 */
-    private static Map<String, Double> rates(long ms) {
+    static Map<String, Double> rates(long ms) {
         Count from = on(Count::now);
         sleep(ms);
         Count to = on(Count::now);
@@ -189,7 +190,7 @@ final class ScreensCheck {
 
     private static SessionContext session(String id) { return ClientWebManager.getSession(id); }
 
-    private static float density(String id) { return on(() -> session(id).stats().density()); }
+    static float density(String id) { return on(() -> session(id).stats().density()); }
 
     private static int light(int[] c) { return (c[0] + c[1] + c[2]) / 3; }
 

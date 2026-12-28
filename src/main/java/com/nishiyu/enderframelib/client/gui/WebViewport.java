@@ -55,7 +55,7 @@ public class WebViewport {
             // ブラウザと同じく、ビューポート（CSS px）= 実ピクセル ÷ デバイスピクセル比（OS の拡大率 × ズーム）。
             // 以前は 854×480 を下限にした固定の大きさを画面いっぱいに引き伸ばしていた
             double guiScale = guiScale();
-            float ratio = devicePixelRatio(osContentScale(), EnderFrameBuiltInConfig.uiZoomPercent);
+            float ratio = devicePixelRatio(osContentScale(), EnderFrameBuiltInConfig.CURRENT.uiZoomPercent);
             targetW = cssLength((int) Math.round(screenW * marginRatio * guiScale), ratio);
             targetH = cssLength((int) Math.round(screenH * marginRatio * guiScale), ratio);
         }

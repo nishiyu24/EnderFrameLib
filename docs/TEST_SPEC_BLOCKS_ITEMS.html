@@ -317,7 +317,7 @@ python server.py
 <tr>
 <td><strong>B-05</strong></td>
 <td>遠距離描画 &amp; 撮り比べ (32m 〜 64m)</td>
-<td>画面から 40m 離れる。撮り比べは <code>./gradlew runMcworldClient -PefDir=sharp1 "-PefJvm=compat.check=sharpness,enderframe.surface.dpr=1"</code> と、<code>sharp2</code>・<code>dpr=2</code> の 2 回</td>
+<td>画面から 40m 離れる。撮り比べは <code>./gradlew runMcworldClient -PefDir=sharp1 "-PefJvm=compat.check=sharpness,compat.set=worldSharpness=1x"</code> と、<code>sharp2</code>・<code>worldSharpness=2x</code> の 2 回</td>
 <td>色と形が崩れず、ちらつかないこと。64m を超えると Minecraft が描かない。撮り比べは、2・3・8・16・32・48 ブロックの絵が <code>build/sharp1/compat/</code> と <code>build/sharp2/compat/</code> に出るので、1 倍と 2 倍で文字の読みやすさが変わらないこと</td>
 </tr>
 <tr>
@@ -325,6 +325,12 @@ python server.py
 <td>視線レイキャスト・ホバー・クリック</td>
 <td>クロスヘアをブロック画面上のボタンに合わせ、クリエイティブで左右のクリックをする。次に、しゃがんで左クリックする</td>
 <td>ボタンの <code>:hover</code> スタイルが反応し、左右どちらのクリックでもアクションが実行され、ブロックは壊れないこと。しゃがむとブロックが壊れること（自動の確認は <code>compat.check=input</code>）</td>
+</tr>
+<tr>
+<td><strong>B-07</strong></td>
+<td>遊ぶ人の設定</td>
+<td>動く画面を 1 枚置いて見ながら、Mods → EnderFrameLib → Config で World Screens の 3 つを変えて保存する。次に、キー割り当てで EnderFrameLib のキーを決め、HUD を出して押す</td>
+<td>回数・細かさ・距離が、画面を開き直さなくても変わること（2x で開いた頁だけは、読み直すまで 2x のまま）。キーで HUD が消え、もう一度押すと戻り、ゲームを起動し直しても覚えていること（自動の確認は <code>compat.check=settings</code>）</td>
 </tr>
 </tbody>
 </table></div>

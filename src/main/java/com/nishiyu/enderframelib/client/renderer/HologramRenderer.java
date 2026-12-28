@@ -9,6 +9,7 @@ import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceHitResolver;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
 import com.nishiyu.enderframelib.api.client.Hologram;
+import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -188,7 +189,8 @@ public final class HologramRenderer {
 
         Vec3 offset = spec.center().subtract(camera.getPosition());
         double distSqr = offset.lengthSqr();
-        if (distSqr > spec.maxDistance() * spec.maxDistance()) return false;
+        double far = EnderFrameBuiltInConfig.CURRENT.drawDistance(spec.maxDistance());
+        if (distSqr > far * far) return false;
 
         SessionContext session = SurfaceRenderer.open(sessionId, new PageRequests.Blocks(spec.widthBlocks(), spec.heightBlocks()));
         // レイアウトの画面サイズはセッションを読み込んだときの解像度。幅 × 高さは、それを収める面の大きさ

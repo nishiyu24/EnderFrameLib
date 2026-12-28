@@ -12,10 +12,16 @@ import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
+import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
+import com.nishiyu.enderframelib.config.WorldRepaints;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLInputElement;
+import io.github.bulixengine.web.HTMLSelectElement;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +39,7 @@ class EnderConfigScreenTest {
         @ConfigEntry(category = "Media") public static volatile String domains = "";
         @ConfigEntry(category = "Media") public static volatile boolean enabled = false;
         @ConfigEntry(category = "Look") public static volatile int zoom = 100;
+        @ConfigEntry(category = "Look") public static volatile WorldRepaints rate = WorldRepaints.AUTO;
     }
 
     @TempDir Path dir;
@@ -61,6 +68,7 @@ class EnderConfigScreenTest {
         Cfg.domains = "";
         Cfg.enabled = false;
         Cfg.zoom = 100;
+        Cfg.rate = WorldRepaints.AUTO;
     }
 
     private Element el(String id) {
@@ -103,6 +111,39 @@ class EnderConfigScreenTest {
         assertEquals("100", value("field_zoom"));
         assertFalse(((HTMLInputElement) el("field_enabled")).isChecked());
         assertEquals(150, Cfg.zoom, "保存するまで設定には触らない");
+    }
+
+    /** 選ぶ設定（EF5-2）は、名前の並びから 1 つを選び、保存で入る。 */
+    @Test
+    @DisplayName("選択肢の欄をキーで変えて保存でき、既定に戻すこともできる")
+    void aChoiceCanBeChangedAndReset() throws Exception {
+        assertEquals("Auto", choice());
+        screen.focusWebInput("field_rate", "");
+        SessionTesting.step(session);
+        choose(2);
+        assertEquals("15", choice());
+        click("[onclick='reset_field:rate']");
+        assertEquals("Auto", choice());
+        choose(1);
+        press("save_config");
+        assertEquals(WorldRepaints.FPS_5, Cfg.rate);
+        assertTrue(Files.readString(dir.resolve("config_screen_cfg.json")).contains("\"rate\": \"5\""));
+    }
+
+    /** フォーカスのある選択肢の一覧を開き、{@code down} 個下を選ぶ。 */
+    private void choose(int down) {
+        List<Integer> keys = new ArrayList<>(Collections.nCopies(down, org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN));
+        keys.addFirst(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE);
+        keys.add(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        for (int key : keys) {
+            screen.keyPressed(key, 0, 0);
+            screen.keyReleased(key, 0, 0);
+            SessionTesting.step(session);
+        }
+    }
+
+    private String choice() {
+        return ((HTMLSelectElement) el("field_rate")).getValue();
     }
 
     /** 以前は Esc だけがセッションを消し、保存と取り消しは親の画面へ差し替えるだけだった（EF2-1）。 */

@@ -32,14 +32,14 @@ final class MemoryCheck {
     private MemoryCheck() {}
 
     static void run() {
-        int was = EnderFrameBuiltInConfig.pageMemoryMb;
+        int was = EnderFrameBuiltInConfig.CURRENT.pageMemoryMb;
         doing(() -> MC.options.hideGui = true);
         try {
             trimmed();
-            EnderFrameBuiltInConfig.pageMemoryMb = LIMIT_MB;
+            EnderFrameBuiltInConfig.CURRENT.pageMemoryMb = LIMIT_MB;
             tour();
         } finally {
-            EnderFrameBuiltInConfig.pageMemoryMb = was;
+            EnderFrameBuiltInConfig.CURRENT.pageMemoryMb = was;
             doing(() -> MC.options.hideGui = false);
         }
     }
@@ -62,9 +62,9 @@ final class MemoryCheck {
         int[] picture = on(() -> session(id).view().pixels().clone());
         sleep(6500);
         say(full > 16 << 20 && work(id) == full, "上限の内では、層を持ち続ける（%d MB）", full >> 20);
-        EnderFrameBuiltInConfig.pageMemoryMb = 1;
+        EnderFrameBuiltInConfig.CURRENT.pageMemoryMb = 1;
         say(until(() -> work(id) == 0, 3000), "上限を超えると、止まった頁が層を返す（残り %d MB）", work(id) >> 20);
-        EnderFrameBuiltInConfig.pageMemoryMb = 4096;
+        EnderFrameBuiltInConfig.CURRENT.pageMemoryMb = 4096;
         long logic = on(() -> session(id).stats().logicFrames());
         sleep(1000);
         long after = on(() -> session(id).stats().logicFrames()) - logic;

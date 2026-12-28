@@ -42,7 +42,7 @@ public final class HiddenScreens {
     public void tick(@Nullable Screen current, double now) {
         follow(current);
         ClientWebManager.closeUnused(now);
-        memory.tick(now, (long) EnderFrameBuiltInConfig.pageMemoryMb << 20);
+        memory.tick(now, (long) EnderFrameBuiltInConfig.CURRENT.pageMemoryMb << 20);
         if (now - channelsCheckedAt >= CHANNEL_CHECK_MS) {
             channelsCheckedAt = now;
             ClientPubSubManager.dropUnused();

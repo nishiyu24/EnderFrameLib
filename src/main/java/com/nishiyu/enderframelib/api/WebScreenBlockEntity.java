@@ -98,7 +98,8 @@ public interface WebScreenBlockEntity {
 
     /**
      * Returns the distance in blocks beyond which the screen is drawn as the flat {@link #getLodColor()} instead
-     * of the page (only when that color is not fully transparent). Block entity renderers stop at 64 blocks.
+     * of the page (only when that color is not fully transparent). Block entity renderers stop at 64 blocks. Players can
+     * shorten this in the settings; farther away than that, a screen without a color is not drawn.
      */
     default double getLodDistance() {
         return 64.0;
@@ -112,6 +113,7 @@ public interface WebScreenBlockEntity {
      * times a second; pages with a video are not slowed down), and no more than two in-world pages are repainted in one
      * frame, so many moving screens take turns. The screen under the crosshair or being typed into never waits, even if that
      * makes it one more.
+     * <p>The player's setting for repaints per second, unless it is left at automatic, is an upper limit for this too.
      */
     default int getFrameIntervalMs() {
         return 0;

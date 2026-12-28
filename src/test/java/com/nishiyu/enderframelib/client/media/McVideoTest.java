@@ -77,6 +77,16 @@ class McVideoTest {
         assertNull(ScreenSpeakers.of(screen), "ワールドを離れたら忘れる");
     }
 
+    /** 以前は、主音量だけが効いた（EF5-2）。 */
+    @Test
+    void theVolumeFollowsTheSettingAndTheJukeboxSlider() {
+        assertEquals(1f, McAudioOutput.volume(100, 1f));
+        assertEquals(0.25f, McAudioOutput.volume(50, 0.5f));
+        assertEquals(0f, McAudioOutput.volume(0, 1f));
+        assertEquals(0f, McAudioOutput.volume(100, 0f));
+        assertEquals(1f, McAudioOutput.volume(900, 1f), "設定で大きくはしない");
+    }
+
     /** 文脈を差し込む MOD が無くても、結んだスピーカーから鳴る（以前は結ぶと全ての音源を捨て、どこからも鳴らなかった。7H-7D の V-4）。 */
     @Test
     void linkedSpeakersPlayWithoutAnExternalContext() {

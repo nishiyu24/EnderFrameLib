@@ -1,8 +1,11 @@
 package com.nishiyu.enderframelib.client.media;
 
+import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import io.github.bulixengine.platform.media.AudioOutput;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.AL11;
@@ -164,21 +167,30 @@ public final class McAudioOutput implements AudioOutput {
         return false;
     }
 
+    /**
+     * 頁の動画の大きさ（0〜1）: 設定の割合 {@code percent}（0〜100）と、Minecraft の「ジュークボックス/音符ブロック」の音量 {@code records}
+     * （0〜1）の積。主音量は、Minecraft が聞き手に掛けている。
+     */
+    static float volume(int percent, float records) {
+        return Mth.clamp(percent / 100f, 0f, 1f) * records;
+    }
+
     private void place(MediaSettings.ExternalVideoContext ctx) {
+        Minecraft mc = Minecraft.getInstance();
+        float volume = volume(EnderFrameBuiltInConfig.CURRENT.mediaVolume, mc.options.getSoundSourceVolume(SoundSource.RECORDS));
         int i = 0;
         if (twoD && i < sources.size()) {
             int s = sources.get(i++);
             AL10.alSourcei(s, AL10.AL_SOURCE_RELATIVE, 1);
             AL10.alSource3f(s, AL10.AL_POSITION, 0f, 0f, 0f);
-            AL10.alSourcef(s, AL10.AL_GAIN, 1f);
+            AL10.alSourcef(s, AL10.AL_GAIN, volume);
         }
-        Minecraft mc = Minecraft.getInstance();
         for (BlockPos sp : speakers) {
             if (i >= sources.size()) break;
             int s = sources.get(i++);
             AL10.alSourcei(s, AL10.AL_SOURCE_RELATIVE, 0);
             AL10.alSource3f(s, AL10.AL_POSITION, sp.getX() + 0.5f, sp.getY() + 0.5f, sp.getZ() + 0.5f);
-            AL10.alSourcef(s, AL10.AL_GAIN, mc.player != null ? gain(sp, mc.player.blockPosition(), ctx) : 0f);
+            AL10.alSourcef(s, AL10.AL_GAIN, mc.player != null ? gain(sp, mc.player.blockPosition(), ctx) * volume : 0f);
         }
     }
 

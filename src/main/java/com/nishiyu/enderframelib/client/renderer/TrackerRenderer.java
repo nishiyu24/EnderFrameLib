@@ -10,6 +10,7 @@ import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.TrackerBoards;
 import com.nishiyu.enderframelib.client.TrackerEntry;
 import com.nishiyu.enderframelib.client.TrackerTemplateConfig;
+import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -81,7 +82,7 @@ final class TrackerRenderer {
                 if (session.stats().repaints() == 0) continue; // 頁のビューを作ったのと同じフレームでは、板のビューを作らない（1 つに約 20 ms）
                 int around = mc.level.getEntitiesOfClass(entry.config.kind.type(), range(mc, entry), e -> e != mc.player).size();
                 if (around == 0) continue;
-                open = new Trackers(new TrackerBoards(session, entry, around), entry);
+                open = new Trackers(new TrackerBoards(session, entry, Math.min(around, EnderFrameBuiltInConfig.CURRENT.trackerLimit)), entry);
                 OPEN.put(id, open);
             }
             if (open.failed) continue;
@@ -108,19 +109,20 @@ final class TrackerRenderer {
         List<LivingEntity> near = new ArrayList<>(mc.level.getEntitiesOfClass(config.kind.type(), range(mc, open.entry), e -> e != mc.player));
         open.near = near;
         Vec3 eye = camera.getPosition();
-        Set<UUID> ids = new HashSet<>();
+        Set<UUID> kept = new HashSet<>();
         List<LivingEntity> inView = new ArrayList<>();
         for (LivingEntity entity : near) {
-            ids.add(entity.getUUID());
             Vec3 at = anchor(entity, entity.position(), config);
             if (inFront(camera, at) && frustum.isVisible(new AABB(at, at).inflate(REACH))) inView.add(entity);
+            else kept.add(entity.getUUID()); // 振り向いたときにすぐ出せるよう、升に残す
         }
         Set<UUID> held = open.boards.shown().boards().keySet();
         List<TrackerBoards.Wanted> wanted = new ArrayList<>();
-        for (LivingEntity entity : nearest(inView, e -> e.distanceToSqr(eye), e -> held.contains(e.getUUID()), TrackerBoards.LIMIT)) {
+        for (LivingEntity entity : nearest(inView, e -> e.distanceToSqr(eye), e -> held.contains(e.getUUID()), EnderFrameBuiltInConfig.CURRENT.trackerLimit)) {
+            kept.add(entity.getUUID()); // 画面に入っていて上限から外れた実体は、升にも残さない
             wanted.add(new TrackerBoards.Wanted(entity.getUUID(), HudValues.tracked(entity, config.use, config.requireNbt)));
         }
-        open.boards.want(wanted, ids, () -> config.use.variables() ? ClientLocalEnvProvider.captureCurrentEnv() : Map.of());
+        open.boards.want(wanted, kept, () -> config.use.variables() ? ClientLocalEnvProvider.captureCurrentEnv() : Map.of());
     }
 
     /** {@code all} のうち、近い順に {@code limit} 個まで。{@code held} のものは少し近いとみなす。 */

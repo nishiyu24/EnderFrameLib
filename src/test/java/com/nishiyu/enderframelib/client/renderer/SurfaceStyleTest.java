@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
+import com.nishiyu.enderframelib.config.WorldRepaints;
 import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
 
@@ -51,6 +53,26 @@ class SurfaceStyleTest {
         assertEquals(SurfaceStyle.Audio.at(new BlockPos(1, 2, 3)), s.audio());
         assertFalse(s.lodActive());
         assertTrue(WorldPagePainter.style(screen(16), BlockPos.ZERO, 7, 65 * 65).lodActive());
+    }
+
+    /** EF5-2: 世界の面は、遊ぶ人の設定に従う。画面に平行な面（GUI・HUD）には効かない。 */
+    @Test
+    void worldSurfacesFollowThePlayersSettings() {
+        EnderFrameBuiltInConfig config = EnderFrameBuiltInConfig.CURRENT;
+        assertFalse(WorldPagePainter.style(screen(16), BlockPos.ZERO, 7, 40 * 40).lodActive());
+        config.worldRepaints = WorldRepaints.FPS_5;
+        config.worldDistance = 32;
+        try {
+            for (SurfaceStyle s : new SurfaceStyle[]{SurfaceStyle.world(0), SurfaceStyle.item(0), SurfaceStyle.overlay(0)}) assertEquals(200, s.frameMs(), s.toString());
+            for (SurfaceStyle s : new SurfaceStyle[]{SurfaceStyle.gui(true), SurfaceStyle.hud(), SurfaceStyle.billboard()}) assertEquals(0, s.frameMs(), s.toString());
+            assertEquals(200, WorldPagePainter.style(screen(16), BlockPos.ZERO, 7, 1.0).frameMs());
+            assertEquals(1000, WorldPagePainter.style(screen(1000), BlockPos.ZERO, 7, 1.0).frameMs());
+            assertTrue(WorldPagePainter.style(screen(16), BlockPos.ZERO, 7, 40 * 40).lodActive(), "頁の代わりに、遠くの色だけを塗る");
+            assertFalse(WorldPagePainter.style(screen(16), BlockPos.ZERO, 7, 31 * 31).lodActive());
+        } finally {
+            config.worldRepaints = WorldRepaints.AUTO;
+            config.worldDistance = 64;
+        }
     }
 
     private static com.nishiyu.enderframelib.api.WebScreenBlockEntity screen(int interval) {

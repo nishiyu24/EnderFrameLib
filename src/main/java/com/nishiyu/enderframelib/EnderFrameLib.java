@@ -41,7 +41,7 @@ public class EnderFrameLib {
         };
 
         // 1. 組み込み設定クラスの登録（HTML5標準フォームによるMod設定画面自動生成）
-        EnderConfigManager.register(MODID, EnderFrameBuiltInConfig.class);
+        EnderConfigManager.register(MODID, EnderFrameBuiltInConfig.class, EnderFrameBuiltInConfig.CURRENT);
 
         // 2. ネットワークペイロード登録
         modEventBus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) -> EnderFrameNetwork.registerPayloads(e,

@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client.renderer;
 
+import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,11 +28,6 @@ public record SurfaceStyle(int light, Audio audio, boolean screenSpaceText,
                            int lodColor, boolean lodActive, boolean hideMounted, int frameMs) {
 
     private static final int FULL_BRIGHT = 0xF000F0;
-    /**
-     * ワールドの中の面（ブロック・ホログラム・手に持った面）の、描き直しの既定の間隔（約 30 回/秒）。切り分け用に
-     * {@code -Denderframe.surface.worldFrameMs=0} で止められる。
-     */
-    private static final int WORLD_FRAME_MS = Integer.getInteger("enderframe.surface.worldFrameMs", 33);
 
     /** メディアの音を鳴らすか・2D（画面）か・鳴らす位置。 */
     public record Audio(boolean play, boolean twoD, @Nullable BlockPos pos) {
@@ -57,11 +53,11 @@ public record SurfaceStyle(int light, Audio audio, boolean screenSpaceText,
 
     /** ワールドに置いた面（ブロック・ホログラム）。 */
     public static SurfaceStyle world(int light) {
-        return new SurfaceStyle(light, Audio.NONE, false, 0, false, false, WORLD_FRAME_MS);
+        return new SurfaceStyle(light, Audio.NONE, false, 0, false, false, frameMs(0));
     }
 
     public static SurfaceStyle item(int light) {
-        return new SurfaceStyle(light, Audio.NONE, false, 0, false, false, WORLD_FRAME_MS);
+        return new SurfaceStyle(light, Audio.NONE, false, 0, false, false, frameMs(0));
     }
 
     public static SurfaceStyle overlay(int light) {
@@ -84,8 +80,11 @@ public record SurfaceStyle(int light, Audio audio, boolean screenSpaceText,
         return new SurfaceStyle(light, audio, screenSpaceText, color, distSqr > lodDistance * lodDistance, hideMounted, frameMs);
     }
 
-    /** 動く頁を描き直す最短の間隔を {@code ms} にする（0 以下なら、面の既定のまま）。 */
+    /** ワールドの中の面（ブロック・ホログラム・手に持った面）の描き直しの間隔。面が決めた間隔（0 なら決めていない）と、遊ぶ人の設定で決まる。 */
+    private static int frameMs(int asked) { return EnderFrameBuiltInConfig.CURRENT.worldRepaints.intervalMs(asked); }
+
+    /** ワールドの中の面が、動く頁を描き直す最短の間隔を {@code ms} に決める（0 以下なら、面の既定のまま。遊ぶ人の設定が上限）。 */
     public SurfaceStyle withFrameInterval(int ms) {
-        return ms <= 0 ? this : new SurfaceStyle(light, audio, screenSpaceText, lodColor, lodActive, hideMounted, ms);
+        return ms <= 0 ? this : new SurfaceStyle(light, audio, screenSpaceText, lodColor, lodActive, hideMounted, frameMs(ms));
     }
 }

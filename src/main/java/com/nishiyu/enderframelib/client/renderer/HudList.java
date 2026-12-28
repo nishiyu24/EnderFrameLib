@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionUser;
+import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -52,7 +53,7 @@ public final class HudList {
 
     /** 今のフレームで描く HUD のセッション（下から上へ）。 */
     static List<String> visible(Minecraft mc) {
-        if (mc.player == null || mc.options.hideGui) return List.of();
+        if (mc.player == null || mc.options.hideGui || !EnderFrameBuiltInConfig.CURRENT.showHud) return List.of();
         List<String> ids = new ArrayList<>(SHOWN);
         String worn = worn(mc);
         if (worn != null && !ids.contains(worn)) ids.addFirst(worn);

@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client.renderer.surface;
 
+import com.nishiyu.enderframelib.config.WorldSharpness;
 import net.minecraft.util.Mth;
 
 /**
@@ -42,15 +43,26 @@ public final class SurfaceDetail {
     /** 1 CSS px が窓の {@code needed} 画素に映る面が、細かさ {@code density} で足りるか。 */
     public static boolean enough(float density, double needed) { return needed * TOLERANCE <= density; }
 
+    /** 細かさ {@code own} で作った頁の、1 CSS px が窓の {@code needed} 画素に映るとき、{@link #FINE} で描き直すか。 */
+    public static boolean finer(WorldSharpness choice, float own, double needed) {
+        return switch (choice) {
+            case AUTO -> !enough(own, needed);
+            case ONE -> false;
+            case TWO -> true;
+        };
+    }
+
     /**
-     * 頁を作るときの細かさ: {@code width × height}（CSS px）の頁を {@code blocksW × blocksH} ブロックの面に収めて、{@link #NEAR} から見たときに
-     * 足りる値。面の大きさが分からない（0）なら {@link #FINE}。
+     * 頁を作るときの細かさ。{@code choice} が自動なら、{@code width × height}（CSS px）の頁を {@code blocksW × blocksH} ブロックの面に収めて、
+     * {@link #NEAR} から見たときに足りる値。面の大きさが分からない（0）なら {@link #FINE}。
      *
+     * @param choice       遊ぶ人の設定
      * @param windowHeight 窓の高さ（画素）
      * @param fov          縦の視野角（度）
      */
-    public static float initial(int width, int height, float blocksW, float blocksH, int windowHeight, double fov) {
-        if (!(blocksW > 0 && blocksH > 0)) return FINE;
+    public static float initial(WorldSharpness choice, int width, int height, float blocksW, float blocksH, int windowHeight, double fov) {
+        if (choice == WorldSharpness.ONE) return COARSE;
+        if (choice == WorldSharpness.TWO || !(blocksW > 0 && blocksH > 0)) return FINE;
         double cssPerBlock = Math.max(width / blocksW, height / blocksH);
         double pixelsPerBlock = windowHeight / (2 * NEAR * Math.tan(Math.toRadians(Mth.clamp(fov, 1, 170)) / 2));
         return enough(COARSE, pixelsPerBlock / cssPerBlock) ? COARSE : FINE;

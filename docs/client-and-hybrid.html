@@ -123,7 +123,8 @@ int timerId = session.setTimeout(() -&gt; {
 </code></pre>
 <h3>Pages out of sight</h3>
 <p>A page that was not drawn for one second rests like a hidden browser tab. This happens to an in-world screen the player turned
-away from, a HUD hidden with F1, and a screen another screen covers.</p>
+away from or that is farther away than the player's <code>Distance (blocks)</code> setting, a HUD hidden with F1 or in the settings, and a
+screen another screen covers.</p>
 <ul>
 <li><code>document.isHidden()</code> turns true and <code>visibilitychange</code> fires, again when the page is back.</li>
 <li><code>requestAnimationFrame</code> and transitions stop. Timers run at most once a second, both
@@ -202,7 +203,7 @@ blocks (default 24), and the offset is the height above the head (default 0.8).<
 <li><code>data-tracker-require-nbt</code> lists the keys to ask the server for, shown with <code>{{nbt.Key}}</code>. The server sends them for
 creatures up to 64 blocks away, and only the keys it allows (see above).</li>
 <li><code>data-show</code> on the element itself chooses which creatures get a board. It compares one value with a constant.</li>
-<li>A page shows up to 64 boards at once. The nearest creatures on the screen come first, a few each frame. A board is cut at
+<li>A page shows up to 64 boards at once, or fewer if the player lowers <code>Boards over Creatures</code> in the settings. The nearest creatures on the screen come first, a few each frame. A board is cut at
 512&#215;256 CSS px.</li>
 </ul>
 <h3>Elements and attributes with Java behind them</h3>

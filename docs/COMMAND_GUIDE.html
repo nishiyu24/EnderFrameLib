@@ -255,6 +255,20 @@
 <li><strong>初めの行の <code>pixels</code></strong>: 全ての頁の画素の合計です。設定の <code>Page Memory (MB)</code>（既定 512）を超えると、見えていない世界の画面から閉じます。また見ると読み直します。</li>
 <li><strong><code>last error</code></strong>: 失敗の種類と起きた所です。詳しくは <code>logs/latest.log</code> を見てください。</li>
 </ul>
+<h3>3.9 遊ぶ人の設定</h3>
+<p>世界の画面・HUD・音・メモリに効く設定です。Mods → EnderFrameLib → Config で開きます。保存すると、開いている画面にもすぐ効きます。値はその人の PC の <code>config/enderframelib.json</code> に入り、サーバーからは変えられません。</p>
+<div class="table"><table>
+<thead><tr><th scope="col">設定</th><th scope="col">既定</th><th scope="col">効くこと</th></tr></thead>
+<tbody>
+<tr><td>World Screens: <strong>Repaints per Second</strong></td><td>Auto</td><td>動き続ける頁を、ブロック・ホログラム・品物の上で 1 秒に何回描き直すか。Auto は 30 回か、MOD が画面に決めた回数。ほかの値（5・15・30・60・Unlimited）は上限で、動画の頁にも効きます。重いときに下げます。</td></tr>
+<tr><td>World Screens: <strong>Sharpness</strong></td><td>Auto</td><td>1x は、寄っても細かくしないので軽い代わりに、近くの小さい文字がぼけます。2x はいつも細かく描きます。2x で開いた頁は、次に読み込むまで 2x のままです。</td></tr>
+<tr><td>World Screens: <strong>Distance (blocks)</strong></td><td>64</td><td>これより遠い画面とホログラムの頁を描きません。ディスプレイブロックは、代わりに 1 色で塗ります。16〜64 で、64 なら画面やホログラムが決めた距離のままです。</td></tr>
+<tr><td>HUD: <strong>Show HUD Pages</strong></td><td>on</td><td>MOD とサーバーが出す頁の HUD と、生き物の上の板を出すか。設定 → 操作設定 → キー割り当ての EnderFrameLib に、切り替えるキーもあります（初めは割り当て無し）。</td></tr>
+<tr><td>HUD: <strong>Boards over Creatures</strong></td><td>64</td><td>1 つの頁が、生き物の上に一度に出す板の数。近い順に出します。</td></tr>
+<tr><td>Media: <strong>Media Volume (%)</strong></td><td>100</td><td>頁の動画の音量。Minecraft の主音量と「ジュークボックス/音符ブロック」の音量も掛かります。</td></tr>
+<tr><td>Rendering: <strong>Page Memory (MB)</strong></td><td>512</td><td>全ての頁が使う画素の量の目安。超えると、見えていない世界の画面から閉じます。</td></tr>
+</tbody>
+</table></div>
 <hr />
 <h2 id="section-4">4. データパック実践レシピ（<code>.mcfunction</code> 例）</h2>
 <h3>レシピ A: ロビーに巨大モニターと空中ホログラムを設置してスコアボード連動する</h3>

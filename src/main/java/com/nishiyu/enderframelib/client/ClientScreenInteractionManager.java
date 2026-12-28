@@ -77,14 +77,14 @@ public class ClientScreenInteractionManager {
      *
      * @param enable 既定の効果音を有効にする場合は {@code true}
      */
-    public static void setEnableDefaultUiSounds(boolean enable) { com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig.enableDefaultUiSounds = enable; }
+    public static void setEnableDefaultUiSounds(boolean enable) { com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig.CURRENT.enableDefaultUiSounds = enable; }
 
     /**
      * ボタンクリックなどの対話時に Minecraft の既定 UI 効果音（クリック音など）を再生するかどうかを取得する。
      *
      * @return 既定の効果音が有効な場合は {@code true}
      */
-    public static boolean isEnableDefaultUiSounds() { return com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig.enableDefaultUiSounds; }
+    public static boolean isEnableDefaultUiSounds() { return com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig.CURRENT.enableDefaultUiSounds; }
 
     /** 要素 {@code el} を押した音（{@code data-sound}・{@code data-sound-pitch}。無ければ押せる要素だけ既定のクリック音）。論理の側から呼ぶ。 */
     public static void playElementSound(io.github.bulixengine.web.Element el) {

@@ -105,7 +105,9 @@ player aims at.</p>
 overrides <code>getFrameIntervalMs()</code> (for example <code>16</code>); it costs that much more drawing, so return it only while it matters.
 A screen that looks small (its longer side is under a tenth of the window height) is repainted about 15 times a second, and about 5
 times when it is under 3 %; pages with a <code>&lt;video&gt;</code> are not slowed down. No more than two in-world pages are repainted in one frame, so when
-many screens move at once they take turns. The screen under the crosshair or being typed into never waits, even if that makes it one more.</p>
+many screens move at once they take turns. The screen under the crosshair or being typed into never waits, even if that makes it one more.
+Players have the last word: <code>Repaints per Second</code> in the settings, unless it is left at <code>Auto</code>, limits every in-world page, with
+or without <code>getFrameIntervalMs()</code>.</p>
 <p>The state of a template screen is saved in the master block entity's NBT and restored when the chunk loads. Override
 <code>onScreenState(UIState)</code> to set defaults for missing keys and to register <code>onAction</code> handlers; it runs every time the
 state is created, after the saved values are back:</p>
@@ -158,7 +160,8 @@ Surfaces.addItemCondition(stack -&gt; inRange(stack));                    // dra
 <pre><code class="language-java">Surfaces.drawPage(&quot;lobby&quot;, 1.5f, pose, buffer, light);              // 1.5 blocks wide, from its top left corner, facing +z
 Surfaces.drawItem(stack, displayContext, pose, buffer, light, spec); // from renderByItem; spec is an ItemSurfaceSpec
 </code></pre>
-<p><code>drawPage</code> only draws. For a page that players aim at and click, use a block screen or an interactive hologram.</p>
+<p><code>drawPage</code> only draws, as far away as your renderer calls it: the player's <code>Distance (blocks)</code> setting is for block
+screens and holograms. For a page that players aim at and click, use a block screen or an interactive hologram.</p>
 <p><code>showSurface</code> is for players you choose (who is near, who holds the item). Chunk-tracking players are handled
 automatically only for block screens.</p>
 </article>
