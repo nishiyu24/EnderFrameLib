@@ -36,7 +36,7 @@ class SessionCloseTest {
     @BeforeEach
     void threadsLikeTheGame() {
         was = ClientLogicThreads.executor();
-        logic = (ExecutorService) ClientLogicThreads.workers(1);
+        logic = java.util.concurrent.Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().factory());
         ClientLogicThreads.use(logic);
         ClientLogicThreads.useGame(task -> {
             if (Thread.currentThread() == game) task.run();
@@ -131,7 +131,7 @@ class SessionCloseTest {
     @Test
     void closingABoardDoesNotWaitForItsTasks() throws Exception {
         CountDownLatch started = new CountDownLatch(1), go = new CountDownLatch(1);
-        SessionLoop loop = new SessionLoop(logic);
+        SessionLoop loop = new SessionLoop(logic, () -> false);
         boolean[] closed = new boolean[1];
         loop.post(() -> {
             started.countDown();

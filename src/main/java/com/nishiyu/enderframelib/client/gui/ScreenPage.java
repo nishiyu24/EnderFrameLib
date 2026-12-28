@@ -150,7 +150,7 @@ public final class ScreenPage implements ScreenSupport {
 
     @Override
     public void load(boolean force) {
-        openSession();
+        openSession().stillInUse(); // 最初の 1 フレームを描く前から、重い世界の画面より先に組む（EF3-10）
         input.bindScreen();
         input.clearHandlers();
         state.clearBindings();
@@ -225,7 +225,10 @@ public final class ScreenPage implements ScreenSupport {
     public void beforeFrame() {
         state.syncToDom();
         SessionContext session = session();
-        if (session != null) session.seen();
+        if (session != null) {
+            session.stillInUse();
+            session.seen();
+        }
         input.ensureSynced();
     }
 

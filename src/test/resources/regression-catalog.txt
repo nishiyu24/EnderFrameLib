@@ -110,3 +110,4 @@ EF3-3 | TrackerRendererTest#effectTimesAreInSeconds, TrackerBoardsTest#aChangedV
 EF3-3 | TrackerBoardsTest#theTemplateMayHideItself | 追跡表示の雛形の一番外に data-show を書いても、板が隠れなかった
 EF3-12 | TrackerRendererTest#everyKindIsAskedFor, TrackerRendererTest#hiddenPagesAskForNothing | 種類の違う追跡表示が 2 つあると、サーバーの値は片方の種類にしか届かず、見えていない頁の分まで頼んでいた。見えている分を種類ごとに頼む
 EF3-2 | MinecraftHostSurfaceTest#anUnevenFrameTimeDoesNotSkipARepaint | 世界の面を描き直す間隔をちょうどで比べていたので、60 FPS の 2 フレーム（33.3 ms）が少し早く来ると 1 フレーム遅れ、約 30 回/秒のはずの動く画面が約 22 回/秒だった
+EF3-10 | LogicWorkersTest#heavyPagesDoNotStarveTheOthers, LogicWorkersTest#aFrontPageDoesNotWaitForHeavyPagesBehind | 1 フレームの仕事が次のフレームより長い画面が世界に 2 枚あると、2 本のワーカーを手放さず、開いた画面と HUD の仕事が 1 つも動かなかった

@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class SessionLoopTest {
 
     private final List<String> ran = new ArrayList<>();
-    private final SessionLoop loop = new SessionLoop(Runnable::run);
+    private final SessionLoop loop = new SessionLoop(Runnable::run, () -> false);
 
     @Test
     @DisplayName("post: Error の後に入れた仕事も、同じ片付けの中の次の仕事も動く")

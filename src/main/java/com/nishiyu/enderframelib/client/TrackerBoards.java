@@ -73,7 +73,7 @@ public final class TrackerBoards implements AutoCloseable {
     }
 
     private final View view;
-    private final SessionLoop loop = new SessionLoop(ClientLogicThreads.executor());
+    private final SessionLoop loop = new SessionLoop(ClientLogicThreads.executor(), () -> false);
     private final AtomicBoolean busy = new AtomicBoolean();
     private volatile Request request = new Request(List.of(), Set.of(), Map.of());
     /** 全て済ませた頼み。 */

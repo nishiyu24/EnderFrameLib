@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -27,6 +28,8 @@ final class SessionLoop {
     private static final Runnable NOTHING = () -> { };
 
     private final Executor executor;
+    /** 実行器に渡す、この列の番（{@link LogicWorkers}）。 */
+    private final LogicWorkers.Turn turn;
     private final ArrayDeque<Job> queue = new ArrayDeque<>();
     /** 列を片付けている途中のスレッド（片付けていなければ null）。 */
     private Thread running;
@@ -37,8 +40,16 @@ final class SessionLoop {
     /** 閉じ始めた後、動いている仕事も終わった。 */
     private final CountDownLatch stopped = new CountDownLatch(1);
 
-    SessionLoop(Executor executor) {
+    /** @param front 手前の列か（{@link LogicWorkers}。どのスレッドからも聞く） */
+    SessionLoop(Executor executor, BooleanSupplier front) {
         this.executor = executor;
+        turn = new LogicWorkers.Turn() {
+            @Override public boolean front() { return front.getAsBoolean(); }
+
+            @Override public boolean runFor(long nanos) { return drain(nanos); }
+
+            @Override public void run() { drain(Long.MAX_VALUE); }
+        };
     }
 
     /** {@code task} を入れる（入れた順に動く。閉じ始めた後なら捨てる）。 */
@@ -56,7 +67,7 @@ final class SessionLoop {
             if (start) scheduled = true;
         }
         if (late) dropped.run();
-        if (start) executor.execute(this::drain);
+        if (start) executor.execute(turn);
     }
 
     /**
@@ -114,7 +125,9 @@ final class SessionLoop {
         return queue.size();
     }
 
-    private void drain() {
+    /** 列を片付ける。{@code nanos} を過ぎたら、次の仕事の前でやめる。まだ残っていれば true（呼び手が続きを動かす）。 */
+    private boolean drain(long nanos) {
+        long from = System.nanoTime();
         synchronized (this) {
             running = Thread.currentThread();
         }
@@ -122,11 +135,12 @@ final class SessionLoop {
             while (true) {
                 Job next;
                 synchronized (this) {
-                    next = queue.poll();
-                    if (next == null) {
+                    if (queue.isEmpty()) {
                         scheduled = false;
-                        return;
+                        return false;
                     }
+                    if (System.nanoTime() - from >= nanos) return true;
+                    next = queue.poll();
                 }
                 runSafely(next.task);
             }
@@ -184,7 +198,7 @@ final class SessionLoop {
             }
         }
         if (busy) return fromFrame.get();
-        drain();
+        drain(Long.MAX_VALUE);
         if (!answered[0]) return fromFrame.get();
         @SuppressWarnings("unchecked") T t = (T) out[0];
         return t;

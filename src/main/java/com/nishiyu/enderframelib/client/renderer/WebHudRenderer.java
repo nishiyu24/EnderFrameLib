@@ -86,6 +86,7 @@ public class WebHudRenderer {
         for (String id : HudList.visible(mc)) {
             SessionContext session = HudList.open(id);
             if (session == null) continue;
+            session.stillInUse();
             session.seen();
             startFrame(mc, session);
         }

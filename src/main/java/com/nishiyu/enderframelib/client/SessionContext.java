@@ -30,7 +30,7 @@ public final class SessionContext {
     /** 文書が大きさを決める前の既定の大きさ（CSS px）。 */
 
     private final String sessionId;
-    private final SessionLoop loop = new SessionLoop(ClientLogicThreads.executor());
+    private final SessionLoop loop = new SessionLoop(ClientLogicThreads.executor(), () -> inUse(ClientFrameClock.now()));
     private final View view;
     private final SessionInput input;
     private final ReactiveStateStore stateStore;
@@ -316,11 +316,11 @@ public final class SessionContext {
         else loop.post(read, tell);
     }
 
-    /** 照準が当たっている（tick ごとに移動が届く）か、入力したばかりか。 */
+    /** 手前にあるか: 照準が当たっている（tick ごとに移動が届く）・入力したばかり・開いている画面と HUD として出ている。 */
     public boolean inUse(double now) { return now - inputAt < IN_USE_MS; }
 
-    /** 同じ所に照準が当たったまま（入力は届けない）。 */
-    void stillInUse() { inputAt = ClientFrameClock.now(); }
+    /** 今、手前にある（{@link #inUse}。入力は届けない）。 */
+    public void stillInUse() { inputAt = ClientFrameClock.now(); }
 
     private static final double IN_USE_MS = 1000;
     private volatile double inputAt = Double.NEGATIVE_INFINITY;
