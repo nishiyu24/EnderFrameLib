@@ -66,6 +66,14 @@ class McWorldBoundaryTest {
         assertEquals(List.of(), wrong);
     }
 
+    /** 人がいる間の刻みも、自分で時間を限る（サーバーの残り時間は、休まずに刻む GameTest のサーバーでは何十秒も溜まる）。 */
+    @Test
+    void aTickIsLimitedInTime() throws IOException {
+        String s = Files.readString(ROOT.resolve("InnerWorld.java"));
+        int at = s.indexOf("levels.tick(");
+        assertTrue(at > 0 && s.startsWith("levels.tick(() -> time.getAsBoolean() && System.nanoTime() < until)", at), s.substring(Math.max(at, 0), at + 80));
+    }
+
     /** 中の世界から抜ける人の記録は、乗り物から降ろす前に書く（乗っている物は、その人の記録の中にだけ残る）。続きから乗っていることは {@code ShelfGameTest} が見る。 */
     @Test
     void ridersAreWrittenBeforeTheyGetOff() throws IOException {

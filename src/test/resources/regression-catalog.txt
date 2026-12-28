@@ -119,3 +119,4 @@ EF3-16 | ImageFileTest#aPhotoIsTurnedAsTheEngineTurnsIt, ImageFileTest#aGrayscal
 EF3-11 | SessionLoopTest#answerRunsNothingElseOnTheAskingThread | 描画のスレッドで論理の答えを 1 つ作ると、その間にほかのスレッドが積んだ仕事まで、続けて描画のスレッドで片付けた
 EF3-11 | RenderThreadWorkTest#questionsAskedEveryFrameAreAnsweredBeforehand, RenderThreadWorkTest#inputsWithoutAReplyAreHandedOver | 動く頁では、レシピを見る MOD の範囲・要素の箱・欄の値を、毎フレーム描画のスレッドで文書から調べた。ポインターの移動と離す入力も、描画のスレッドで配った
 EF3-11 | RenderThreadWorkTest#aPressIsAnsweredTheSameWhileBusy, RenderThreadWorkTest#aWheelIsAnsweredTheSameWhileBusy | 論理の側が塞がっている間に、押せる部品でない所（文字・onclick の付いた div・スクロールする箱）を押すと「使わなかった」と答え、コンテナの画面では品物の枠にも押下が渡った
+EF9-2 | McWorldBoundaryTest#aTickIsLimitedInTime | 中の世界（devTest の mcworld）を閉じ切る前に入り直すと、作られている途中の塊が下ろす列に並び直し続け、サーバーの残り時間が尽きるまで刻みが終わらなかった。休まずに刻む GameTest のサーバーでは残り時間が何十秒も溜まり、CI が止まった。刻みも 50 ms に限る（止まらないことは GameTest の InnerWorldGameTest#leavingWhileTheLandGrowsDoesNotFreezeTheServer）

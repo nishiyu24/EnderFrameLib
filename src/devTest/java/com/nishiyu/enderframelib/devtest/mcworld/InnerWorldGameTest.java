@@ -282,6 +282,7 @@ public final class InnerWorldGameTest {
         s.ask(true);
         ChunkMap[] map = new ChunkMap[1];
         GenerationChunkHolder[] busy = new GenerationChunkHolder[1];
+        long[] beat = new long[1], longest = new long[1];
         helper.startSequence().thenIdle(20).thenExecute(() -> {
             ServerChunkCache chunks = InnerWorld.level().getChunkSource();
             map[0] = chunks.chunkMap;
@@ -298,7 +299,13 @@ public final class InnerWorldGameTest {
         }).thenIdle(5).thenExecute(() -> {
             helper.assertTrue(InnerWorld.level() != null, "the inner world closed over a chunk that was still being made");
             s.ask(true); // 閉じ切る前に入り直すと、閉じるのをやめて続きから動く
+            beat[0] = System.nanoTime();
+        }).thenExecuteFor(5, () -> { // 人がいる間の刻みでも、作っている塊が下ろす列に並び直し続ける。試験のサーバーは休まないので、刻みの残り時間が何十秒も溜まっている
+            longest[0] = Math.max(longest[0], System.nanoTime() - beat[0]);
+            beat[0] = System.nanoTime();
+        }).thenExecute(() -> {
             map[0].releaseGeneration(busy[0]);
+            helper.assertTrue(longest[0] < 5_000_000_000L, "a tick waited for a chunk that was still being made: " + longest[0] / 1_000_000 + " ms");
         }).thenWaitUntil(() -> helper.assertTrue(s.inner() != null && InnerWorld.level().getChunkSource().chunkMap == map[0] && InnerWorld.level().isPositionEntityTicking(s.inner().blockPosition()),
                 "a guest who came back while the world was closing stands in land that does not move")).thenExecute(() -> s.ask(false)).thenWaitUntil(() -> helper.assertTrue(InnerWorld.level() == null, "the inner world is still open")).thenExecute(() -> s.ask(true)).thenExecuteFor(12, () -> {
             ServerPlayer p = s.inner();

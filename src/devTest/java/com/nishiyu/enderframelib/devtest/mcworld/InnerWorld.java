@@ -71,6 +71,8 @@ final class InnerWorld {
     private static final int PACKETS = 400, BACKLOG = 2 << 20;
     /** 1 人のパケットに 1 度に使ってよい時間（ns）。残りは次の刻みに回す。 */
     private static final long HANDLING = 10_000_000;
+    /** 1 刻みに使ってよい時間（ns）。本物のサーバーの 1 刻みと同じ。 */
+    private static final long TICK = 50_000_000;
     /** 閉じるときに 1 刻みで使う時間と、外のワールドを終えるときに閉じ切るのを待つ長さ（ns）。 */
     private static final long CLOSING = 10_000_000, SHUT = 30_000_000_000L;
     private static final String REFUSED = "中の世界に入る権限がありません", TAKEN = "ほかの人が遊んでいます", ELSEWHERE = "別のモニターで遊んでいます", SAME = "同じ人の記録で、ほかの人が遊んでいます", HURT = "傷ついたので、中の世界から出ました", UNFIT = "今は遊べません";
@@ -421,8 +423,10 @@ final class InnerWorld {
             return;
         }
         ticks++;
+        // 外の残り時間だけに任せない: 休まずに刻むサーバー（GameTest）では何十秒も溜まり、作られている途中の塊が下ろす列に並び直す間、戻って来ない
+        long until = System.nanoTime() + TICK;
         guard(() -> {
-            levels.tick(time);
+            levels.tick(() -> time.getAsBoolean() && System.nanoTime() < until);
             for (Guest g : List.copyOf(guests.values())) {
                 g.handled = 0;
                 handle(g);
