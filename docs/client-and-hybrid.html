@@ -141,7 +141,12 @@ the value on the server or in your own code.</p>
 in-world screens nobody has looked at for five seconds close, the longest unseen first. They load again from the server when they are seen,
 so scroll positions and unsent text on them are lost. Without this pressure they close after about two minutes. Pages in view, screens, HUDs,
 sessions you opened and pages that run when hidden never close this way.</li>
+<li><strong>Elements</strong>: one page can grow to 100,000 elements. After that, newly added elements are removed again; old ones are kept. Remove
+old rows from a log that never ends.</li>
+<li><strong>Web images</strong>: the <code>http(s)</code> images one page uses at a time can take an eighth of the Java heap, between 128 and 512 MB (a 4K photo
+takes 33 MB). An image that does not fit is not shown, and its <code>&lt;img&gt;</code> gets <code>error</code>.</li>
 </ul>
+<p><code>/ef debug</code> shows these numbers for every open page.</p>
 <h2 id="section-3">Client code on pages the server sent</h2>
 <p>This applies to pages the server supplies as HTML (<code>Ui.html</code>, <code>Ui.datapack</code>, shown with <code>open</code>, <code>hud</code> or
 on a surface). The server keeps the HTML text and the values, never a document. The client reads the HTML, and client code works on

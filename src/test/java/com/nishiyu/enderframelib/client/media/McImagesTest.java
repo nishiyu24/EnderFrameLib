@@ -371,4 +371,54 @@ class McImagesTest {
         assertTrue(WebImages.isGifName("https://e.test/a.gif?x"));
         assertEquals(false, WebImages.isSvgName("https://e.test/a.svg.png"));
     }
+
+    /** 頁が今使っている外部の画像の合計を抑える（EF4-5）: 超えた画像は {@code error} になり、要らなくなった画像の分はまた使える。 */
+    @Test
+    void aPageUsesOnlySoManyWebImages() throws Exception {
+        McImages images = new McImages(new PackImages(name -> null), 2 * 4 * 3 * 4); // 4×3 の画像 2 枚
+        List<String> events = new CopyOnWriteArrayList<>();
+        String[] urls = {url("/a.png"), url("/b.png"), url("/c.png"), url("/d.png"), url("/e.png"), url("/f.png"), url("/g.png")};
+        double[] now = {0};
+        try (View v = BulixEngine.html("<div style='height:500px'></div>").size(W, H).manualTime().images(images).build()) { // 待つ時間も試験が進める
+            images.attach(v);
+            for (int i = 0; i < 3; i++) show(v, images, urls[i], events, now);
+            assertEquals(List.of("load a", "load b", "error c"), events);
+            assertTrue(images.full());
+            assertEquals(2 * 48, images.bytes());
+
+            show(v, images, urls[3], events, now);
+            assertEquals(List.of("load a", "load b", "error c", "error d"), events, "断った画像に、もう 1 度は知らせない");
+            WebImages.forget(); // 使わせない画像は、溢れた記憶から消えていく
+            v.post(w -> v.invalidate().images()).join();
+            v.frame(now[0] += 16, false);
+            for (String used : List.of(urls[0], urls[1])) awaitFetched(used);
+            for (int i = 0; i < 6; i++) v.frame(now[0] += McImages.RECOUNT_MS / 2, false);
+            assertEquals(List.of(2, 2, 1, 1), java.util.stream.Stream.of("a", "b", "c", "d").map(n -> requests.get("/" + n + ".png").get()).toList(), "断った画像は取り直さない");
+            for (int i = 0; i < 2; i++) v.post(w -> w.getDocument().querySelector("img:last-child").remove()).join();
+            for (int round = 0; round < 6; round++) { // 1 枚ずつ替え続ける。使っているのは、いつも 2 枚まで
+                events.clear();
+                v.post(w -> w.getDocument().querySelector("img").remove()).join();
+                String next = urls[new int[]{4, 5, 6, 0, 1, 4}[round]];
+                show(v, images, next, events, now);
+                assertEquals(List.of("load " + name(next)), events, "round " + round);
+            }
+            assertTrue(images.bytes() <= 2 * 48);
+        }
+    }
+
+    private static String name(String url) { return url.replaceAll(".*/(\\w+)\\.png.*", "$1"); }
+
+    /** 画像を頁の終わりに足し、成否が決まるまで進める。 */
+    private static void show(View v, McImages images, String url, List<String> events, double[] now) throws Exception {
+        v.post(w -> {
+            Element img = w.getDocument().createElement("img");
+            for (String type : List.of("load", "error")) img.addEventListener(type, e -> events.add(type + " " + name(url)));
+            img.setAttribute("src", url);
+            w.getDocument().getBody().append(img);
+            images.swapped(); // 頁の見張り（PageElements）の代わり
+        }).join();
+        v.frame(now[0] += 16, false);
+        awaitFetched(url);
+        for (int i = 0; i < 6; i++) v.frame(now[0] += McImages.RECOUNT_MS / 2, false);
+    }
 }

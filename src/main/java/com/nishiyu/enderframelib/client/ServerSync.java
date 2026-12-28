@@ -83,6 +83,7 @@ public final class ServerSync {
         store.applyToDom();
         if (!changed) return;
         session.documentLoaded();
+        session.elements().loaded();
         store.reapply();
         session.bindings().rescan(session.dom().getDocumentElement());
         session.bindings().applyVariablesNow(session.env());

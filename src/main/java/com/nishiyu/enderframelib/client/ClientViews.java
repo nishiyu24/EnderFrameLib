@@ -117,6 +117,13 @@ public final class ClientViews {
         }
     }
 
+    /** ビューの画像の口（閉じて忘れていれば null）。 */
+    static com.nishiyu.enderframelib.client.media.@org.jetbrains.annotations.Nullable McImages images(View view) {
+        synchronized (LOCK) {
+            return LIVE.get(view);
+        }
+    }
+
     /** エンジンが持つ画素の量の合計（分け合う画像を含む。まだエンジンが無ければ null）。 */
     public static io.github.bulixengine.host.@org.jetbrains.annotations.Nullable ResourceUsage usage() {
         Running r = current();

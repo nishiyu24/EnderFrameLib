@@ -31,11 +31,14 @@ public final class ClientDebug {
 
     /** 1 つの頁の 1 行。回数は 1 秒あたり。 */
     record Row(String id, SessionKind kind, int width, int height, float density, boolean shown, long logicPerSec, long repaintsPerSec, long pixelBytes,
-               String error) {
+               int elements, boolean elementsFull, long imageBytes, boolean imagesFull, String error) {
         String text() {
-            return String.format(Locale.ROOT, "%s  %s  %dx%d @%.1f  %s  logic %d/s  repaint %d/s  %s%s", id, kind.name().toLowerCase(Locale.ROOT), width, height, density,
-                    shown ? "shown" : "hidden", logicPerSec, repaintsPerSec, mega(pixelBytes), error.isEmpty() ? "" : "  last error: " + error);
+            return String.format(Locale.ROOT, "%s  %s  %dx%d @%.1f  %s  logic %d/s  repaint %d/s  %s  %d elements%s%s%s", id, kind.name().toLowerCase(Locale.ROOT), width, height, density,
+                    shown ? "shown" : "hidden", logicPerSec, repaintsPerSec, mega(pixelBytes),
+                    elements, limit(elementsFull), imageBytes == 0 && !imagesFull ? "" : "  web images " + mega(imageBytes) + limit(imagesFull), error.isEmpty() ? "" : "  last error: " + error);
         }
+
+        private static String limit(boolean reached) { return reached ? " (limit reached)" : ""; }
     }
 
     private record Count(long logic, long repaints) {
@@ -71,9 +74,12 @@ public final class ClientDebug {
         for (SessionContext s : ClientWebManager.sessions()) {
             Count then = before.getOrDefault(s.sessionId(), new Count(0, 0)), count = Count.of(s);
             ResourceUsage use = s.view().isClosed() ? null : Inspector.of(s.view()).resources();
+            var images = ClientViews.images(s.view());
+            int elements = s.answer(s.elements()::recount, s.elements()::count);
             rows.add(new Row(s.sessionId(), s.kind(), s.width(), s.height(), s.stats().density(), s.stats().shown(now),
                     Math.round((count.logic - then.logic) / seconds), Math.round((count.repaints - then.repaints) / seconds),
-                    use == null ? 0 : use.cpuBytes() + use.gpuBytes(), s.stats().lastError()));
+                    use == null ? 0 : use.cpuBytes() + use.gpuBytes(), elements, s.elements().full(),
+                    images == null ? 0 : images.bytes(), images != null && images.full(), s.stats().lastError()));
         }
         ResourceUsage all = ClientViews.usage();
         return lines(rows, WebHudRenderer.trackerBoards(), all == null ? 0 : all.cpuBytes(), all == null ? 0 : all.gpuBytes(), Minecraft.getInstance().getFps());

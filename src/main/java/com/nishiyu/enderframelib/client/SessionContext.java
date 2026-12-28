@@ -109,6 +109,7 @@ public final class SessionContext {
         this.stateStore = new ReactiveStateStore(sessionId, this::view, this::onLogic);
         // 入力の部品も先に作る: ビューが作る途中で入れる最初の空の文書にもリスナーを付ける（M6f-7E）
         this.input = new SessionInput(this);
+        this.elements = new PageElements(sessionId, PageElements.LIMIT, this::imagesSwapped);
         this.view = ClientViews.create(size.width(), size.height(), size.dpr(),
                 b -> {
                     b.lifecycleListener(new DocumentHooks()); // 最初の文書（最初のスクリプトの前）から結ぶ（M6f-7G-4）
@@ -153,6 +154,16 @@ public final class SessionContext {
 
     public void setKind(SessionKind kind) {
         this.kind = kind;
+    }
+
+    private final PageElements elements;
+
+    /** 要素の数の上限と、今の数。 */
+    PageElements elements() { return elements; }
+
+    private void imagesSwapped() {
+        var images = view == null ? null : ClientViews.images(view); // 最初の文書は、ビューを作る途中で入る
+        if (images != null) images.swapped();
     }
 
     private final SessionUse use = new SessionUse();
@@ -604,6 +615,7 @@ public final class SessionContext {
         @Override
         public void onDocumentAttached(io.github.bulixengine.web.Document document) {
             sync.documentReplaced();
+            elements.attach(document); // 上限を超えた要素を、ほかの見張りより先に外す
             input.attach(document);
             bindings.attach(document);
         }

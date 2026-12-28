@@ -240,7 +240,7 @@
 /ef devkit
 </code></pre>
 <h3>3.8 重い・表示されないときに状態を見る（<code>debug</code>）</h3>
-<pre><code class="language-mcfunction"># 自分の PC の側: 開いている頁ごとに、大きさ・細かさ・映っているか・1 秒あたりの論理のフレームと描き直しの数・画素の量・最後の失敗
+<pre><code class="language-mcfunction"># 自分の PC の側: 開いている頁ごとに、大きさ・細かさ・映っているか・1 秒あたりの論理のフレームと描き直しの数・画素の量・要素の数・外部の画像の量・最後の失敗
 /ef debug
 
 # サーバーの側（権限レベル 2）: 状態と頁の数・見ている人の数・種類ごとに送ったパケットの数と量
@@ -250,6 +250,7 @@
 <ul>
 <li><strong>止まっているはずの頁の <code>repaint</code> が 0 でない</strong>: 動き続けるアニメーションや、毎 tick 変わる値を疑います。</li>
 <li><strong><code>hidden</code></strong>: 今は映っていない頁です。サーバーの頁は、使う所が無くなると自動で閉じます。</li>
+<li><strong><code>(limit reached)</code></strong>: 1 つの頁の上限（要素 10 万個、外部の画像はヒープの 1/8 で 128〜512 MB）に届き、新しい分を出していません。古い要素や画像を消すと、また足せます。</li>
 <li><strong>初めの行の <code>pixels</code></strong>: 全ての頁の画素の合計です。設定の <code>Page Memory (MB)</code>（既定 512）を超えると、見えていない世界の画面から閉じます。また見ると読み直します。</li>
 <li><strong><code>last error</code></strong>: 失敗の種類と起きた所です。詳しくは <code>logs/latest.log</code> を見てください。</li>
 </ul>

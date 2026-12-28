@@ -124,3 +124,5 @@ EF4-2 | PageMemoryTest#sparePixelsGoBeforePages, PageMemoryTest#trimmingChangesN
 EF4-4 | PageMemoryTest#theLongestUnseenPagesCloseUntilTheRestFits, PageMemoryTest#anUnseenWorldScreenGivesItsMemoryBack | 世界の画面は、どれだけ多くても見えなくなってから 130 秒は画素を持ち続けた。GPU のメモリの上限のはずの HARD_MAX は、追加の出力の数しか抑えていなかった
 EF4-4 | UnseenScreenAudioTest#aPageThatIsHeardIsNotClosedAsUnused | 音の聞こえる画面に背を向けていると、130 秒で頁ごと閉じて音が止まった
 EF4-3 | OsVideoDecoderTest#openingAgainReadsAndWritesNothing, OsVideoDecoderTest#onlyOldCopiesAreRemoved, OsVideoDecoderTest#theLeastRecentlyUsedCopiesGoFirst, OsVideoDecoderTest#usingACopyKeepsItFresh | 資源パックの動画を開くたびに全体を書いてハッシュを計算し、作った写しは消えずに増え続けた
+EF4-5 | PageElementsTest#aPageThatKeepsAddingStopsAtTheLimit, PageElementsTest#aPageUnderTheLimitIsLeftAlone | 要素を足し続けて消さない頁は、ヒープを使い切るまで大きくなった
+EF4-5 | McImagesTest#aPageUsesOnlySoManyWebImages, PageImagesTest#imagesInUseKeepTheirPlace | 1 つの頁が使う外部の画像の合計に上限が無く、大きな写真を並べた頁がヒープを使い切れた

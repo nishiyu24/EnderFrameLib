@@ -149,7 +149,7 @@ public final class ImageMemory {
         return held;
     }
 
-    private static long bytes(HostImage image) {
+    static long bytes(HostImage image) {
         return switch (image) {
             case SurfaceImage pixels -> 4L * pixels.argb().length;
             case EncodedImage file -> file.data().length;
