@@ -12,4 +12,12 @@ public final class ClientFrameClock {
     public static double now() {
         return net.minecraft.Util.getNanos() / 1e6;
     }
+
+    /**
+     * 時刻 {@code last} にした仕事を、{@code everyMs} ごとにするなら今 {@code now} するか。フレームの間隔は揺れるので、1 割早くてもする（ちょうどで
+     * 比べると、60 FPS の 2 フレームが 33 ms に足りずに 1 フレーム遅れる）。
+     */
+    public static boolean due(double now, double last, int everyMs) {
+        return now - last >= everyMs * 0.9;
+    }
 }

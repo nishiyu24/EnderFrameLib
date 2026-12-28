@@ -98,7 +98,7 @@ public class EnderScreenDelegate {
     /** ポインターの移動（描く前の論理の側のホバー。ホバー中の要素はエンジンが持つ）。 */
     void hoverAt(double webX, double webY) {
         SessionContext s = session();
-        if (s != null) s.input().move(webX, webY);
+        if (s != null) s.input().hover(webX, webY);
     }
 
     /** OS から画面へ落としたファイル（{@code Screen#onFilesDrop}。位置は Web の座標）。 */

@@ -27,8 +27,9 @@ final class LiveHostContent {
         this.sessionId = sessionId;
     }
 
-    /** 文書 {@code doc} の動く中身の要素を、ビュー {@code view} の次のフレームで描き直させる。 */
-    void invalidate(View view, Document doc) {
+    /** 文書 {@code doc} の動く中身の要素を、ビュー {@code view} の次のフレームで描き直させる。次のフレームもまた動くものがあれば true。 */
+    boolean invalidate(View view, Document doc) {
+        boolean moving = false;
         List<Element> now = elements.elements(doc);
         if (elements.version() != version) { // 要素が出入りしたときだけハンドルを作り直す
             version = elements.version();
@@ -49,10 +50,15 @@ final class LiveHostContent {
                 long changes = scene != null ? scene.changes() : 0L;
                 boolean changed = changes != seen[i];
                 seen[i] = changes;
-                if (!changed && !WebSceneContext.autoRotates(el.getAttribute("auto-rotate"), el.getAttribute("data-auto-rotate"))) continue;
+                boolean rotates = WebSceneContext.autoRotates(el.getAttribute("auto-rotate"), el.getAttribute("data-auto-rotate"));
+                moving |= rotates;
+                if (!changed && !rotates) continue;
+            } else {
+                moving = true;
             }
             view.invalidate().paint(handles.get(i));
         }
+        return moving;
     }
 
     /**

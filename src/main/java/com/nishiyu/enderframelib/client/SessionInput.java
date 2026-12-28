@@ -83,18 +83,44 @@ public final class SessionInput {
     // ------------------------------------------------------------------
 
     /** 今の修飾キーを添えたポインターの状態（Ctrl＋クリック・Shift＋クリック・Ctrl＋ホイールを文書へ届ける。M6f-9）。 */
-    private PointerState held() {
+    private PointerState pointer() {
         return PointerState.builder().modifiers(modifiers.getAsInt()).build();
     }
 
+    /**
+     * 当たっている点（描くたび・tick ごとに呼ぶ）。動かず、頁も変わっていなければ届けない: 届けるたびに論理の側が 1 フレーム動く（EF3-1）。
+     * 頁が変わったら、動かないポインターの下の要素も変わりうるので届ける。
+     */
+    public void hover(double x, double y) {
+        int keys = modifiers.getAsInt();
+        SessionFrame frame = session.frame();
+        if (!held && frame == hoverFrame && x == hoverX && y == hoverY && keys == hoverKeys) {
+            session.stillInUse();
+            return;
+        }
+        move(x, y);
+        hoverFrame = frame;
+        hoverX = x;
+        hoverY = y;
+        hoverKeys = keys;
+    }
+
+    /** 最後に {@link #hover} で届けた点と、そのときの頁（ほかの入力が来たら、頁を null にして忘れる）。Minecraft のスレッドだけ。 */
+    private double hoverX, hoverY;
+    private int hoverKeys;
+    private @org.jetbrains.annotations.Nullable SessionFrame hoverFrame;
+    private boolean held;
+
     /** ポインターの移動（ビューの CSS px）。 */
     public void move(double x, double y) {
-        session.dispatch(HostInput.pointerMove(x, y, held()), () -> InputResult.IGNORED);
+        hoverFrame = null;
+        session.dispatch(HostInput.pointerMove(x, y, pointer()), () -> InputResult.IGNORED);
     }
 
     /** ポインターが面を離れた。 */
     public void leave() {
-        session.dispatch(HostInput.pointerLeave(held()), () -> InputResult.IGNORED);
+        hoverFrame = null;
+        session.dispatch(HostInput.pointerLeave(pointer()), () -> InputResult.IGNORED);
     }
 
     /**
@@ -104,23 +130,25 @@ public final class SessionInput {
     public boolean press(double x, double y, int button) {
         MouseButton b = GlfwKeys.button(button);
         if (b == null) return false;
-        session.dispatch(HostInput.pointerMove(x, y, held()), () -> InputResult.IGNORED);
-        return session.dispatch(HostInput.pointerButton(b, true, held()), () -> fromFrame(x, y)).consumed();
+        held = true;
+        move(x, y);
+        return session.dispatch(HostInput.pointerButton(b, true, pointer()), () -> fromFrame(x, y)).consumed();
     }
 
     /** {@code (x, y)} で GLFW のボタン {@code button} を離す。 */
     public void release(double x, double y, int button) {
         MouseButton b = GlfwKeys.button(button);
         if (b == null) return;
-        session.dispatch(HostInput.pointerMove(x, y, held()), () -> InputResult.IGNORED);
-        session.dispatch(HostInput.pointerButton(b, false, held()), () -> InputResult.IGNORED);
+        held = false;
+        move(x, y);
+        session.dispatch(HostInput.pointerButton(b, false, pointer()), () -> InputResult.IGNORED);
     }
 
     /** ホイール（Minecraft の目盛り。上・左が正。ビューの口と同じ向き）。画面が使ったかを返す。 */
     public boolean wheel(double x, double y, double dx, double dy) {
         float step = com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig.scrollSensitivity / 30f; // 1 目盛りの量は利用者の設定
-        session.dispatch(HostInput.pointerMove(x, y, held()), () -> InputResult.IGNORED);
-        return session.dispatch(HostInput.wheel(dx * step, dy * step, held()), () -> fromFrame(x, y)).consumed();
+        move(x, y);
+        return session.dispatch(HostInput.wheel(dx * step, dy * step, pointer()), () -> fromFrame(x, y)).consumed();
     }
 
     /** GLFW のキーの押下・解放。ビューが使ったか（論理の側が塞がっていれば、欄を編集中か）を返す。 */
@@ -145,7 +173,7 @@ public final class SessionInput {
         List<DragFile> files = new ArrayList<>();
         for (Path p : paths) files.add(DragFile.ofPath(p));
         DragData data = DragData.ofFiles(files);
-        session.dispatch(HostInput.pointerMove(x, y, held()), () -> InputResult.IGNORED);
+        move(x, y);
         session.dispatch(HostInput.dragEnter(x, y, 0, data), () -> InputResult.IGNORED);
         session.dispatch(HostInput.dragOver(x, y, 0, data), () -> InputResult.IGNORED);
         session.dispatch(HostInput.dragDrop(x, y, 0, data), () -> InputResult.IGNORED);

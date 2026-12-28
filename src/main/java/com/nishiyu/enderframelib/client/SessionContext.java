@@ -75,6 +75,16 @@ public final class SessionContext {
     private volatile double tickAt;
     /** ビューの時刻（最後にビューへ渡したゲームの時刻。ミリ秒）。 */
     private volatile double nowMs;
+    private final SessionPace pace = new SessionPace();
+    /** ビューが休んでいる（時計も止まっている。{@link #catchUp}）。 */
+    private volatile boolean resting;
+    /** 頁に、時刻で動く Minecraft の中身がある。 */
+    private volatile boolean live;
+    /** ビューに最後に知らせた、見えるか（論理の側）。 */
+    private boolean visible = true;
+    /** 見えなくても動かすか（{@code ClientSession} と、映している画面のブロックが別々に決める）。 */
+    private volatile boolean runsWhenHidden;
+    private boolean screenRunsWhenHidden;
     /** ビューの細かさ（1 CSS px の画素数。最後に頼んだ値）。 */
     private volatile float dpr;
     /** ビューに最後に渡した細かさ（Minecraft のスレッドだけが読み書きする）。 */
@@ -188,9 +198,22 @@ public final class SessionContext {
     /** 論理の側で {@code task} を動かす（入れた順。Minecraft のスレッド・ネットワーク・API から DOM とビューを触る口）。 */
     public void post(Runnable task) {
         loop.post(() -> {
+            catchUp();
             inView(task);
             copyFields();
+            pace.touch();
         });
+    }
+
+    /** 次のフレームで論理の側を動かす（列を通さずに変えたもの。どのスレッドからでもよい）。 */
+    void touch() { pace.touch(); }
+
+    /**
+     * 休んでいたビューの時計を、今へ進める（論理の側。仕事の前）。止まった時計のまま {@code setTimeout} を登録すると、休んでいた時間だけ早く動く。
+     * 休んでいるビューには溜まった仕事が無いので、ほとんど何もしない。
+     */
+    private void catchUp() {
+        if (resting) tick();
     }
 
     /** 仕事が変えたかもしれない欄の値を写す（論理の側。仕事のマイクロタスクが済んだ後）。 */
@@ -296,6 +319,9 @@ public final class SessionContext {
     /** 照準が当たっている（tick ごとに移動が届く）か、入力したばかりか。 */
     public boolean inUse(double now) { return now - inputAt < IN_USE_MS; }
 
+    /** 同じ所に照準が当たったまま（入力は届けない）。 */
+    void stillInUse() { inputAt = ClientFrameClock.now(); }
+
     private static final double IN_USE_MS = 1000;
     private volatile double inputAt = Double.NEGATIVE_INFINITY;
 
@@ -305,21 +331,25 @@ public final class SessionContext {
      */
     public io.github.bulixengine.host.InputResult dispatch(io.github.bulixengine.host.HostInput e,
                                                            Supplier<io.github.bulixengine.host.InputResult> fromFrame) {
-        inputAt = com.nishiyu.enderframelib.client.ClientFrameClock.now();
+        inputAt = ClientFrameClock.now();
         if (loop.onLogicThread()) { // ビューの仕事の中から: 今の仕事の後に処理する
             view.input().dispatch(e);
             return fromFrame.get();
         }
         io.github.bulixengine.host.InputResult[] out = new io.github.bulixengine.host.InputResult[1];
         boolean ran = loop.answer(() -> {
+            catchUp();
             out[0] = view.input().dispatch(e).toCompletableFuture().getNow(null);
             copyFields();
+            pace.touch();
             return true;
         }, () -> false);
         if (!ran) {
             loop.post(() -> {
+                catchUp();
                 view.input().dispatch(e);
                 copyFields();
+                pace.touch();
             });
             return fromFrame.get();
         }
@@ -351,14 +381,66 @@ public final class SessionContext {
     }
 
     /**
-     * 次のフレームを論理の側に頼む（Minecraft の描画の合図ごと。溜まった頼みは 1 回の {@link #tick} にまとめる）。{@code timestampMs} は
+     * Minecraft の描画の合図ごと（EF3-1）: 論理のフレームが要るときだけ頼む。
+     *
+     * @param env テンプレート変数の値（使う頁があるときだけ呼ぶ）
+     */
+    void beginFrame(double now, Supplier<Map<String, String>> env) {
+        applyPendingSize(); // 論理の仕事が頼んだ大きさ（フレームの始め。論理の外）
+        pace.frame(now, frame.hasScene(), runsWhenHidden || screenRunsWhenHidden);
+        ask(now, env);
+    }
+
+    /**
+     * このフレームで描く（描く側が、描く前に呼ぶ）。見えなかった頁と、フレームが始まってから変わった頁の論理のフレームを、次のフレームを待たずに
+     * 頼む。描く側は待たないので、見えなかった頁の新しい絵は次のフレームから出る。
+     */
+    public void seen() { seenAt(ClientFrameClock.now()); }
+
+    void seenAt(double now) {
+        pace.seen(now);
+        if (pace.touched()) ask(now, ClientLocalEnvProvider::captureCurrentEnv);
+    }
+
+    /**
+     * 面を描く（全ての面が通る所から呼ぶ）。次に描き直すのは {@code everyMs} 後（0 なら毎フレーム）なので、論理の側もその拍で動かす。
+     * 先に {@link #seen} を呼び忘れた面も、ここで見えていることになる（隠れていた頁が動き出すのは次のフレーム）。
+     */
+    public void drawn(double now, int everyMs) {
+        pace.seen(now);
+        pace.drawn(everyMs);
+    }
+
+    boolean touched() { return pace.touched(); }
+
+    private void ask(double now, Supplier<Map<String, String>> env) {
+        Map<String, String> values = !pace.hidden() && bindings.wantsEnv(now) ? env.get() : null;
+        double until = view.untilNextFrameMs();
+        if (values != null || pace.due(now, nowMs, until, live)) {
+            requestTick(now, values);
+            return;
+        }
+        tickAt = now;
+        resting = pace.idle(now, nowMs, until, live);
+    }
+
+    /** 見えない間も、見えているときと同じに動かすか（クライアントの MOD が決める）。 */
+    public void runsWhenHidden(boolean runs) { runsWhenHidden = runs; }
+
+    /** {@link #runsWhenHidden} と同じ（映しているブロックの画面が、描くたびに決める）。 */
+    public void screenRunsWhenHidden(boolean runs) { screenRunsWhenHidden = runs; }
+
+    /**
+     * 次のフレームを論理の側に頼む（溜まった頼みは 1 回の {@link #tick} にまとめる）。{@code timestampMs} は
      * ゲームの時刻（{@code requestAnimationFrame} とタイマーの時刻）。
      */
     void requestTick(double timestampMs, Map<String, String> env) {
         applyPendingSize(); // 論理の仕事が頼んだ大きさ（フレームの始め。論理の外）
         tickAt = timestampMs;
         if (env != null) this.env = env;
-        if (tickQueued.compareAndSet(false, true)) loop.post(this::tick);
+        if (tickQueued.compareAndSet(false, true)) loop.post(() -> {
+            if (tickQueued.get()) tick(); // 先に並んだ仕事が、もう動かしていれば要らない（catchUp）
+        });
     }
 
     /**
@@ -380,12 +462,17 @@ public final class SessionContext {
      */
     private void tick() {
         tickQueued.set(false);
+        pace.take();
+        resting = false;
         stats.logicFrame();
         double at = tickAt;
         nowMs = at;
+        boolean shown = !pace.hidden();
+        if (visible != shown) view.setVisible(shown);
+        visible = shown;
         inView(() -> {
             tickTemplateVariables();
-            liveContent.invalidate(view, view.window().getDocument()); // 時刻で動く Minecraft の中身を描き直させる
+            if (shown) live = liveContent.invalidate(view, view.window().getDocument()); // 時刻で動く Minecraft の中身を描き直させる
         });
         view.stepLogic(at);
         inView(this::publish);
@@ -695,6 +782,7 @@ public final class SessionContext {
         if (p == null || view.isClosed() || (view.width() == p.width() && view.height() == p.height() && viewDpr == p.dpr())) return;
         viewDpr = p.dpr();
         view.resize(p.width(), p.height(), p.dpr());
+        pace.touch();
         stats.rebuilt();
     }
 }

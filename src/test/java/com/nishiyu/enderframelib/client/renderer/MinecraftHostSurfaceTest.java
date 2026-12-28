@@ -153,7 +153,7 @@ class MinecraftHostSurfaceTest {
         int count = 0;
         for (int i = 0; i < fps * 10; i++) {
             double now = i * 1000.0 / fps + (random.nextDouble() - 0.5) * 1.2;
-            if (!MinecraftHostSurface.due(now, last, frameMs)) continue;
+            if (!com.nishiyu.enderframelib.client.ClientFrameClock.due(now, last, frameMs)) continue;
             last = now;
             count++;
         }
@@ -187,11 +187,11 @@ class MinecraftHostSurfaceTest {
     /** EF9-5: 前に描き直してから、面の間隔だけ経つまでは描き直さない。まだ描いていない面と、間隔の無い面は、いつでも描く。 */
     @Test
     void aSurfaceIsRepaintedAfterItsInterval() {
-        assertTrue(MinecraftHostSurface.due(100, Double.NEGATIVE_INFINITY, 33));
-        assertFalse(MinecraftHostSurface.due(120, 100, 33));
-        assertTrue(MinecraftHostSurface.due(133, 100, 33));
-        assertTrue(MinecraftHostSurface.due(120, 100, 16));
-        assertTrue(MinecraftHostSurface.due(100, 100, 0));
+        assertTrue(com.nishiyu.enderframelib.client.ClientFrameClock.due(100, Double.NEGATIVE_INFINITY, 33));
+        assertFalse(com.nishiyu.enderframelib.client.ClientFrameClock.due(120, 100, 33));
+        assertTrue(com.nishiyu.enderframelib.client.ClientFrameClock.due(133, 100, 33));
+        assertTrue(com.nishiyu.enderframelib.client.ClientFrameClock.due(120, 100, 16));
+        assertTrue(com.nishiyu.enderframelib.client.ClientFrameClock.due(100, 100, 0));
     }
 
     /**

@@ -107,6 +107,18 @@ public interface WebScreenBlockEntity {
     }
 
     /**
+     * Returns whether the page keeps running while nobody sees the screen. By default a page that was not drawn for a second
+     * rests like a hidden browser tab: {@code document.isHidden()} turns true, {@code requestAnimationFrame} and transitions
+     * stop, and timers run at most once a second. State from the server still arrives, sound keeps playing, and the page
+     * catches up when it is seen again. Return {@code true} only when the page itself has to work out of sight, because it
+     * then costs as much as a visible one. Called on the client each time the screen is drawn.
+     */
+    @ApiStatus.AvailableSince("2.0")
+    default boolean runsWhenHidden() {
+        return false;
+    }
+
+    /**
      * Returns block positions of linked audio speakers, if any.
      */
     default List<BlockPos> getLinkedSpeakers() {

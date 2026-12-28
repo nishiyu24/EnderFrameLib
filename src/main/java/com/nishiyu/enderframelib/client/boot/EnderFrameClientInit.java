@@ -299,6 +299,12 @@ public class EnderFrameClientInit {
             }
 
             @Override
+            public void setRunsWhenHidden(boolean runs) {
+                SessionContext session = ClientWebManager.getSession(id);
+                if (session != null) session.runsWhenHidden(runs);
+            }
+
+            @Override
             public void close() {
                 ClientWebManager.clearSession(id);
             }

@@ -35,7 +35,10 @@ public interface ClientSession {
     /** Runs {@code callback} before the next paint frame (like {@code window.requestAnimationFrame}). Returns a handle for {@link #cancel}. */
     int requestAnimationFrame(Consumer<Double> callback);
 
-    /** Runs {@code task} once after {@code delayMs} (like {@code setTimeout}). Returns a handle for {@link #cancel}. */
+    /**
+     * Runs {@code task} once after {@code delayMs} (like {@code setTimeout}). Returns a handle for {@link #cancel}. While the page
+     * is out of sight, timers run at most once a second (see {@link #setRunsWhenHidden}).
+     */
     int setTimeout(Runnable task, long delayMs);
 
     /** Runs {@code task} every {@code intervalMs} (like {@code setInterval}). Returns a handle for {@link #cancel}. */
@@ -43,6 +46,15 @@ public interface ClientSession {
 
     /** Cancels a frame callback, timeout or interval by the handle its call returned. */
     boolean cancel(int handle);
+
+    /**
+     * Sets whether the page keeps running while it is not drawn (another screen is open over it, or the HUD is hidden with F1).
+     * The default is {@code false}: after a second out of sight the page rests like a hidden browser tab.
+     * {@code document().isHidden()} turns true, frame callbacks wait until the page is drawn again, and timers run at most once a
+     * second. {@link #post} still runs at once.
+     */
+    @ApiStatus.AvailableSince("2.0")
+    void setRunsWhenHidden(boolean runs);
 
     /** Closes the session, dropping its DOM and timers. */
     void close();

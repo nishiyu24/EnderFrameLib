@@ -33,7 +33,7 @@ public class WebSceneContext implements BlockScene {
     public static WebSceneContext getOrCreate(String sessionId, String sceneId) {
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session == null) return new WebSceneContext();
-        return session.scenes().computeIfAbsent(stripSceneSuffix(sceneId), k -> new WebSceneContext());
+        return session.scenes().computeIfAbsent(stripSceneSuffix(sceneId), k -> new WebSceneContext(session::touch));
     }
 
     public static WebSceneContext get(String sessionId, String sceneId) {
@@ -48,6 +48,18 @@ public class WebSceneContext implements BlockScene {
 
     /** 場面を変えた回数（Java の口と操作で変えるたびに増える。セッションの論理の側が見て、ビューに描き直させる。M6f-7F）。 */
     private final java.util.concurrent.atomic.AtomicLong changes = new java.util.concurrent.atomic.AtomicLong();
+    /** 変えたことを、映している頁に知らせる（休んでいる頁は、知らせが無ければ変更を見に来ない。EF3-1）。 */
+    private final Runnable onChange;
+
+    WebSceneContext() { this(() -> { }); }
+
+    private WebSceneContext(Runnable onChange) { this.onChange = onChange; }
+
+    private void changed() {
+        changes.incrementAndGet();
+        onChange.run();
+    }
+
     private final Map<BlockPos, BlockState> blocks = new ConcurrentHashMap<>();
     private final Map<BlockPos, Integer> highlights = new ConcurrentHashMap<>();
     private final Map<BlockPos, String> labels = new ConcurrentHashMap<>();
@@ -64,7 +76,7 @@ public class WebSceneContext implements BlockScene {
 
     @Override
     public WebSceneContext clear() {
-        changes.incrementAndGet();
+        changed();
         blocks.clear();
         highlights.clear();
         labels.clear();
@@ -74,7 +86,7 @@ public class WebSceneContext implements BlockScene {
 
     @Override
     public WebSceneContext setBlock(int x, int y, int z, BlockState state) {
-        changes.incrementAndGet();
+        changed();
         BlockPos pos = new BlockPos(x, y, z);
         if (state == null || state.isAir()) blocks.remove(pos);
         else blocks.put(pos, state);
@@ -83,7 +95,7 @@ public class WebSceneContext implements BlockScene {
 
     @Override
     public WebSceneContext setBlock(int x, int y, int z, String blockId) {
-        changes.incrementAndGet();
+        changed();
         try {
             String cleanId = blockId.trim().toLowerCase(Locale.ROOT);
             Block b = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(cleanId));
@@ -99,7 +111,7 @@ public class WebSceneContext implements BlockScene {
 
     @Override
     public WebSceneContext fillBlocks(int x1, int y1, int z1, int x2, int y2, int z2, BlockState state) {
-        changes.incrementAndGet();
+        changed();
         int minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
         int minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
         int minZ = Math.min(z1, z2), maxZ = Math.max(z1, z2);
@@ -115,21 +127,21 @@ public class WebSceneContext implements BlockScene {
 
     @Override
     public WebSceneContext highlightBlock(int x, int y, int z, int argbColor) {
-        changes.incrementAndGet();
+        changed();
         highlights.put(new BlockPos(x, y, z), argbColor);
         return this;
     }
 
     @Override
     public WebSceneContext clearHighlights() {
-        changes.incrementAndGet();
+        changed();
         highlights.clear();
         return this;
     }
 
     @Override
     public WebSceneContext setBlockLabel(int x, int y, int z, String labelText) {
-        changes.incrementAndGet();
+        changed();
         BlockPos pos = new BlockPos(x, y, z);
         if (labelText == null || labelText.isEmpty()) labels.remove(pos);
         else labels.put(pos, labelText);
@@ -138,7 +150,7 @@ public class WebSceneContext implements BlockScene {
 
     @Override
     public WebSceneContext setMaxVisibleY(int maxY) {
-        changes.incrementAndGet();
+        changed();
         this.maxVisibleY = maxY;
         return this;
     }
@@ -150,7 +162,7 @@ public class WebSceneContext implements BlockScene {
 
     @Override
     public WebSceneContext setRotation(float pitch, float yaw) {
-        changes.incrementAndGet();
+        changed();
         this.rotationX = Math.clamp(pitch, -85.0f, 85.0f);
         this.rotationY = yaw;
         return this;
@@ -158,7 +170,7 @@ public class WebSceneContext implements BlockScene {
 
     @Override
     public WebSceneContext addRotation(float deltaPitch, float deltaYaw) {
-        changes.incrementAndGet();
+        changed();
         this.rotationX = Math.clamp(this.rotationX + deltaPitch, -85.0f, 85.0f);
         this.rotationY = (this.rotationY + deltaYaw) % 360.0f;
         return this;
@@ -166,21 +178,21 @@ public class WebSceneContext implements BlockScene {
 
     @Override
     public WebSceneContext setZoom(float zoom) {
-        changes.incrementAndGet();
+        changed();
         this.zoom = Math.clamp(zoom, 0.35f, 3.0f);
         return this;
     }
 
     @Override
     public WebSceneContext addZoom(float deltaZoom) {
-        changes.incrementAndGet();
+        changed();
         this.zoom = Math.clamp(this.zoom + deltaZoom, 0.35f, 3.0f);
         return this;
     }
 
     @Override
     public WebSceneContext addPan(float dx, float dy) {
-        changes.incrementAndGet();
+        changed();
         this.panX = Math.clamp(this.panX + dx, -80.0f, 80.0f);
         this.panY = Math.clamp(this.panY + dy, -60.0f, 60.0f);
         return this;
@@ -188,7 +200,7 @@ public class WebSceneContext implements BlockScene {
 
     @Override
     public WebSceneContext resetCamera() {
-        changes.incrementAndGet();
+        changed();
         this.rotationX = 25.0f;
         this.rotationY = -45.0f;
         this.zoom = 1.0f;
@@ -199,7 +211,7 @@ public class WebSceneContext implements BlockScene {
 
     @Override
     public WebSceneContext setAutoRotate(boolean enable) {
-        changes.incrementAndGet();
+        changed();
         this.autoRotate = enable;
         return this;
     }

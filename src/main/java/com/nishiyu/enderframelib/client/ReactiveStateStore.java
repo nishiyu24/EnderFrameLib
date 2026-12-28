@@ -217,7 +217,7 @@ public class ReactiveStateStore implements ScreenState {
                 setInternal(entry.getKey(), entry.getValue().get(), false);
             } catch (RuntimeException e) { warnOnce("bind supplier", entry.getKey(), e); }
         }
-        toView(state -> {}); // ビューが替わっていれば全てを渡し直す
+        if (pushedTo == null || pushedTo != view.get()) toView(state -> {}); // ビューが替わっていれば全てを渡し直す（毎フレーム呼ばれる。替わっていなければ列に入れない）
     }
 
     /** 変わった値を文書へ写させる（{@link #syncToDom} と同じ。写すのはビューの論理の側）。 */

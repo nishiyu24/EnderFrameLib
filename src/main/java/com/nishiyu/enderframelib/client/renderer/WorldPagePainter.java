@@ -34,6 +34,7 @@ public final class WorldPagePainter {
 
         String sessionId = screen.getSessionId();
         SessionContext session = SurfaceRenderer.open(sessionId, new PageRequests.Blocks(screen.getScreenWidth(), screen.getScreenHeight()));
+        if (session != null) session.screenRunsWhenHidden(screen.runsWhenHidden());
         // レイアウトの画面サイズはセッションを読み込んだときの解像度。ブロックの縦×横は、それを貼る面の大きさ
         SurfaceFit fit = SurfaceGeometry.fit(session, screen.getScreenWidth(), screen.getScreenHeight());
         SurfaceGeometry geometry = fit.content();

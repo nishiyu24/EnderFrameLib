@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.client.ClientFrameClock;
 import com.nishiyu.enderframelib.client.InGameProfiler;
 import com.nishiyu.enderframelib.client.PageRequests;
 import com.nishiyu.enderframelib.client.PageSize;
@@ -77,7 +78,7 @@ public final class MinecraftHostSurface {
         /** 追加の出力（null ならビューの描画器）。 */
         final ViewOutput output;
         double lastUsed;
-        /** 最後に描き直した時刻（{@link #due} の間引き用。まだ描いていなければ {@link #NEVER}）。 */
+        /** 最後に描き直した時刻（{@link ClientFrameClock#due} の間引き用。まだ描いていなければ {@link #NEVER}）。 */
         double lastPaint = NEVER;
         /** 描き直した後、まだミップマップを作り直していない（ワールドで貼る前に作る）。 */
         boolean mipsStale;
@@ -142,15 +143,17 @@ public final class MinecraftHostSurface {
         try {
             boolean world = !pass.screenSpaceText();
             Looks looks = world ? looks(pass, w, h) : null;
+            int every = world && !pass.frame().video() ? SurfaceDetail.frameMs(pass.frameMs(), looks.share) : pass.frameMs(); // 動画の頁は間を空けない
             float wanted = world ? worldDensity(session, looks) : Math.max(1f, devicePixelRatio(pass));
             float dpr = withinTexture(wanted, view.width(), view.height());
             Surface surface = surfaceFor(session, dpr);
             session.audioPlace(new com.nishiyu.enderframelib.client.media.AudioPlace(pass.playAudio(), pass.is2DAudio(), pass.audioPos()));
-            double now = com.nishiyu.enderframelib.client.ClientFrameClock.now();
+            double now = ClientFrameClock.now();
+            session.drawn(now, every);
             McDrawing.pass(world, now);
             McDrawing.hostContext(); // 描き手が Minecraft の中身を描くときに戻る文脈（エンジンは自分の文脈で描く）
             flushPending(pass.buffer());
-            if (world ? !mayPaint(surface, pass, looks.share, now) : !due(now, surface.lastPaint, pass.frameMs())) {
+            if (!ClientFrameClock.due(now, surface.lastPaint, every) || world && !mayPaint(surface, pass, now)) {
                 // 描き直してから間もないか、順番待ち: 描かずに前のテクスチャを貼る（動くページの毎フレームの描き直しを間引く）
                 if (surface.lastPaint == NEVER) return false; // まだ 1 度も描いていない面は、順番が来たら出す
                 if (pass.frame().video() && now - Math.max(surface.lastPaint, surface.lastMedia) >= pass.frameMs()) {
@@ -188,7 +191,7 @@ public final class MinecraftHostSurface {
             return true;
         } catch (Throwable t) {
             boolean report = FAILED.computeIfAbsent(new FailureKey(id, w, h), k -> new SurfaceRetry())
-                    .failed(new Subject(session, session.documentVersion()), com.nishiyu.enderframelib.client.ClientFrameClock.now(), t);
+                    .failed(new Subject(session, session.documentVersion()), ClientFrameClock.now(), t);
             if (report) EnderFrameLib.LOGGER.error("[EnderFrameLib] failed to draw surface '{}'", id, t);
             session.stats().failed(t);
             dropSession(id);
@@ -197,20 +200,10 @@ public final class MinecraftHostSurface {
     }
 
     /**
-     * 時刻 {@code last} に描き直した面を、今 {@code now} 描き直すか（間隔は {@link SurfaceStyle#frameMs}）。フレームの間隔は揺れるので、1 割
-     * 早くても描く（ちょうどで比べると、60 FPS の 2 フレームが 33 ms に足りずに 1 フレーム遅れる）。
+     * 描く時刻になった世界の面を、このフレームで描き直してよいか: 描き直すものがあれば順番を待つ（{@link RepaintTurns}）。照準が当たっている・
+     * 入力中の頁と、前に見えていた頁の新しい描画器は、待たせない。
      */
-    static boolean due(double now, double last, int frameMs) {
-        return now - last >= frameMs * 0.9;
-    }
-
-    /**
-     * 世界の面を、このフレームで描き直してよいか: 小さく映るほど間を空け（{@link SurfaceDetail#frameMs}）、描き直すものがあれば順番を待つ
-     * （{@link RepaintTurns}）。動画の頁は間を空けない。照準が当たっている・入力中の頁と、前に見えていた頁の新しい描画器は、待たせない。
-     */
-    private static boolean mayPaint(Surface surface, PaintRequest pass, double share, double now) {
-        int ms = pass.frame().video() ? pass.frameMs() : SurfaceDetail.frameMs(pass.frameMs(), share);
-        if (!due(now, surface.lastPaint, ms)) return false;
+    private static boolean mayPaint(Surface surface, PaintRequest pass, double now) {
         if (!surface.moving && surface.frame == pass.frame().committed().frameNumber()) return true; // 変わっていない頁は描かないので、並ばせない
         if (pass.session().inUse(now) || surface.lastPaint == NEVER && pass.session().stats().repaints() > 0) return true;
         return TURNS.take(surface);
@@ -222,7 +215,7 @@ public final class MinecraftHostSurface {
     /** 面 {@code pass} は描けなかったばかりで、まだ試し直さないか（描画スレッド）。 */
     static boolean isFailing(PaintRequest pass) {
         SurfaceRetry retry = FAILED.get(new FailureKey(pass.sessionId(), pass.width(), pass.height()));
-        return retry != null && !retry.due(new Subject(pass.session(), pass.session().documentVersion()), com.nishiyu.enderframelib.client.ClientFrameClock.now());
+        return retry != null && !retry.due(new Subject(pass.session(), pass.session().documentVersion()), ClientFrameClock.now());
     }
 
     private static float withinTexture(float dpr, int width, int height) { return Math.min(dpr, (float) MAX_TEXTURE_SIDE / Math.max(width, height)); }
@@ -275,7 +268,7 @@ public final class MinecraftHostSurface {
         Surface current = SURFACES.get(Key.of(session.sessionId(), own));
         boolean enough = SurfaceDetail.enough(own, looks.pixels);
         if (current == null) return enough ? own : fine;
-        return !enough && current.detail.lacking(com.nishiyu.enderframelib.client.ClientFrameClock.now()) && TURNS.rebuild() ? fine : own;
+        return !enough && current.detail.lacking(ClientFrameClock.now()) && TURNS.rebuild() ? fine : own;
     }
 
     /**
@@ -338,7 +331,7 @@ public final class MinecraftHostSurface {
     static void drawPieces(View view, FrameSnapshot frame, List<Piece> pieces, MultiBufferSource buffer) {
         if (!RenderSystem.isOnRenderThread() || view.isClosed()) return;
         flushPending(buffer);
-        double now = com.nishiyu.enderframelib.client.ClientFrameClock.now();
+        double now = ClientFrameClock.now();
         McDrawing.pass(false, now);
         McDrawing.hostContext();
         try {
@@ -357,7 +350,7 @@ public final class MinecraftHostSurface {
 
     /** セッション {@code session} の細かさ {@code dpr} の描画先（ビューの細かさならビューの描画器、違えば追加の出力）。 */
     private static Surface surfaceFor(SessionContext session, float dpr) {
-        double now = com.nishiyu.enderframelib.client.ClientFrameClock.now();
+        double now = ClientFrameClock.now();
         Key key = Key.of(session.sessionId(), dpr);
         Surface s = SURFACES.get(key);
         if (s != null && s.owner == session && (s.output == null || !s.output.isClosed())) {

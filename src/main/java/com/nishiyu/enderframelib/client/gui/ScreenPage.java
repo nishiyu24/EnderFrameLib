@@ -220,11 +220,12 @@ public final class ScreenPage implements ScreenSupport {
 
     // ------------------------------------------------------------------ 1 フレーム
 
-    /** 描く前の論理の側（M4-6b）: 画面の値を DOM へ写し、このフレームの絵に入れる。サーバーの頁がまだ無ければ頼む。 */
+    /** 描く前の論理の側（M4-6b）: 画面の値を DOM へ写し、変わっていれば組ませる。サーバーの頁がまだ無ければ頼む。 */
     @Override
     public void beforeFrame() {
         state.syncToDom();
-        ClientWebManager.beginFrame();
+        SessionContext session = session();
+        if (session != null) session.seen();
         input.ensureSynced();
     }
 

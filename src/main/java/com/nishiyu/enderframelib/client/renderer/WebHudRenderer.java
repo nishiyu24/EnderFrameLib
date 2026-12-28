@@ -85,7 +85,9 @@ public class WebHudRenderer {
         Minecraft mc = Minecraft.getInstance();
         for (String id : HudList.visible(mc)) {
             SessionContext session = HudList.open(id);
-            if (session != null) startFrame(mc, session);
+            if (session == null) continue;
+            session.seen();
+            startFrame(mc, session);
         }
     }
 
@@ -118,6 +120,7 @@ public class WebHudRenderer {
                 env = ClientLocalEnvProvider.captureCurrentEnv();
             }
         }
+        if (data == null && session.width() == virtualWidth && session.height() == virtualHeight) return; // 変わらない HUD は休ませる（EF3-1）
         Map<String, String> d = data, e = env;
         session.post(() -> com.nishiyu.enderframelib.client.HudLogic.frameStart(session, virtualWidth, virtualHeight, d, e));
     }

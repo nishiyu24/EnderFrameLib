@@ -103,7 +103,7 @@ keeps receiving its values and tells the server it closed only when its menu end
 can still go back to it; after that it is closed about five seconds later. Showing a closed screen again rebuilds its page,
 so keep values that must survive on the server or in your own fields.</p>
 <p>A session you open with <code>EnderFrameClientAPI</code> stays until you call <code>close()</code>, also when the
-player leaves a world, and its timers keep running. Sessions the server or a block opened (screens, HUDs, world
+player leaves a world. While nothing draws it, its page rests (see <a href="#section-2">Pages out of sight</a>). Sessions the server or a block opened (screens, HUDs, world
 surfaces) belong to the world: leaving it closes them with their videos, sound and GPU resources, and the next world
 starts from fresh sessions. When the game exits, every session and the engine are closed.</p>
 <h2 id="section-2">Client scheduler</h2>
@@ -121,6 +121,20 @@ int timerId = session.setTimeout(() -&gt; {
 
 // setInterval works the same way; session.cancel(handle) cancels any of the three.
 </code></pre>
+<h3>Pages out of sight</h3>
+<p>A page that was not drawn for one second rests like a hidden browser tab. This happens to an in-world screen the player turned
+away from, a HUD hidden with F1, and a screen another screen covers.</p>
+<ul>
+<li><code>document.isHidden()</code> turns true and <code>visibilitychange</code> fires, again when the page is back.</li>
+<li><code>requestAnimationFrame</code> and transitions stop. Timers run at most once a second, both
+<code>session.setTimeout</code> / <code>setInterval</code> and those of <code>window</code>.</li>
+<li>Values from the server and <code>session.post</code> still change the document at once, and the sound of a <code>&lt;video&gt;</code>
+keeps playing. The changes are laid out when the page is seen again; its last picture can show for a frame or a few before
+the new one.</li>
+</ul>
+<p>When a page has to work out of sight, call <code>session.setRunsWhenHidden(true)</code>. For an in-world screen, override
+<code>WebScreenBlockEntity.runsWhenHidden()</code>. Such a page then costs about as much as a visible one, so prefer keeping
+the value on the server or in your own code.</p>
 <h2 id="section-3">Client code on pages the server sent</h2>
 <p>This applies to pages the server supplies as HTML (<code>Ui.html</code>, <code>Ui.datapack</code>, shown with <code>open</code>, <code>hud</code> or
 on a surface). The server keeps the HTML text and the values, never a document. The client reads the HTML, and client code works on

@@ -70,6 +70,7 @@ public class ClientWebManager {
             return true;
         }, () -> false);
         if (!done) session.post(bind);
+        session.touch(); // 結んだ頁を次のフレームで組む
     }
 
     /**
@@ -81,18 +82,16 @@ public class ClientWebManager {
     }
 
     /**
-     * 1 フレームの論理の側の合図（M4-6b。描画が始まる前に 1 回、{@code RenderFrameEvent.Pre} から呼ぶ）: 全てのセッションの論理のスレッドに
-     * 次のフレームを頼む（テンプレート変数・{@code requestAnimationFrame}・溜まった変更の組み立て・確定。{@code SessionContext#tick}）。
-     * この後に描く画面・HUD・世界の面は、セッションが確定したフレーム（{@link SessionContext#frame}）を読むだけで、論理の側を待たない（M3f-9b）。
-     * 画面が自分の状態を DOM へ写した直後にも呼ぶ。
+     * 1 フレームの論理の側の合図（M4-6b。描画が始まる前に 1 回、{@code RenderFrameEvent.Pre} から呼ぶ）: 要るセッションの論理のスレッドに
+     * 次のフレームを頼む（テンプレート変数・{@code requestAnimationFrame}・溜まった変更の組み立て・確定。{@code SessionContext#tick}。要るかは
+     * {@link SessionPace}）。この後に描く画面・HUD・世界の面は、セッションが確定したフレーム（{@link SessionContext#frame}）を読むだけで、論理の
+     * 側を待たない（M3f-9b）。
      */
     public static void beginFrame() {
         double now = ClientFrameClock.now(); // ビューの時刻はゲームの時刻（manualTime。M6f-7C）
-        Map<String, String> env = null; // テンプレート変数は Minecraft の状態なのでここ（Minecraft のスレッド）で写して渡す（M3f-9b）
-        for (SessionContext session : SESSIONS.values()) {
-            if (env == null && session.wantsEnv(now)) env = ClientLocalEnvProvider.captureCurrentEnv();
-            session.requestTick(now, session.wantsEnv(now) ? env : null);
-        }
+        // テンプレート変数は Minecraft の状態なのでここ（Minecraft のスレッド）で写して渡す（M3f-9b。使う頁があるときに 1 度だけ）
+        Supplier<Map<String, String>> env = com.google.common.base.Suppliers.memoize(ClientLocalEnvProvider::captureCurrentEnv);
+        for (SessionContext session : SESSIONS.values()) session.beginFrame(now, env);
     }
 
     /**

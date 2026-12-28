@@ -220,7 +220,10 @@ final class PerfCheck {
             if (round == 1) shot("perf-b");
             Pair front = pair("B1");
             command(BACK);
+            sleep(1500); // 頁は 1 秒で隠れる。隠れたと知らせる 1 度のフレームは数えない（EF3-1）
             Pair back = pair("B2");
+            if (front.paced.logicPerSecond() + back.paced.logicPerSecond() > 0)
+                say(false, "止まった画面の論理のフレームが動いた（前 %.1f・後ろ %.1f 回/秒）", front.paced.logicPerSecond(), back.paced.logicPerSecond());
             if (front.paced.repaintsPerSecond() + back.paced.repaintsPerSecond() > 0) say(false, "止まった画面を描き直した");
             command("fill -10 -60 16 10 -48 16 air");
             emptied();

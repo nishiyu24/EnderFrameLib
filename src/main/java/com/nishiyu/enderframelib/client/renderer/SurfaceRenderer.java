@@ -49,6 +49,7 @@ public final class SurfaceRenderer {
             return null;
         }
         session.use().drawn(ClientFrameClock.now());
+        session.seen();
         ClientScreenInteractionManager.ensureSynced(sessionId);
         return session;
     }

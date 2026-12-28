@@ -141,10 +141,10 @@ public class ClientScreenInteractionManager {
         session.post(session::requestSyncIfEmpty);
     }
 
-    /** ポインターの移動（ビューの CSS px）。 */
+    /** 照準の当たっている点（tick ごと。ビューの CSS px）。 */
     public static void handleHover(String sessionId, double pixelX, double pixelY) {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session != null) session.input().move(pixelX, pixelY);
+        if (session != null) session.input().hover(pixelX, pixelY);
     }
 
     public static boolean handleClick(String sessionId, double pixelX, double pixelY) {
