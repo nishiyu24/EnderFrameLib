@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.server;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.nishiyu.enderframelib.api.template.EnderScreenItem;
 import net.minecraft.commands.CommandSourceStack;
@@ -61,7 +60,7 @@ final class ItemCommands {
                                                                 CommandArgs.targets(ctx),
                                                                 CommandArgs.uiId(ctx),
                                                                 CommandArgs.num(ctx, "px_w"), CommandArgs.num(ctx, "px_h"), ""))
-                                                        .then(Commands.argument("session_id", StringArgumentType.word())
+                                                        .then(Commands.argument("session_id", IdArgument.id())
                                                                 .executes(ctx -> giveScreenItem(
                                                                         ctx.getSource(),
                                                                         CommandArgs.targets(ctx),
@@ -95,7 +94,7 @@ final class ItemCommands {
                                                                 CommandArgs.targets(ctx),
                                                                 CommandArgs.uiId(ctx),
                                                                 CommandArgs.num(ctx, "px_w"), CommandArgs.num(ctx, "px_h"), ""))
-                                                        .then(Commands.argument("session_id", StringArgumentType.word())
+                                                        .then(Commands.argument("session_id", IdArgument.id())
                                                                 .executes(ctx -> bindHeldItemUi(
                                                                         ctx.getSource(),
                                                                         CommandArgs.targets(ctx),
@@ -109,7 +108,7 @@ final class ItemCommands {
                 )
                 // /ef item session <session_id> [<targets>]
                 .then(Commands.literal("session")
-                        .then(Commands.argument("session_id", StringArgumentType.string())
+                        .then(Commands.argument("session_id", IdArgument.id())
                                 .suggests(EnderFrameCommands.SUGGEST_SESSIONS)
                                 .executes(ctx -> bindHeldItemSession(
                                         ctx.getSource(),
@@ -136,14 +135,9 @@ final class ItemCommands {
             int pxH,
             String customSessionId
     ) {
-        String sessionId = (customSessionId == null || customSessionId.isEmpty())
-                ? ("item_" + uiId.getNamespace() + "_" + uiId.getPath().replace('/', '_'))
-                : customSessionId;
-        if (!CommandArgs.isValidId(source, sessionId)) return 0;
-
-        if (UiOpener.loadSavedUi(source.getServer(), sessionId, uiId, pxW, pxH) == null) {
-            return Replies.noUi(source, uiId);
-        }
+        String sessionId = sessionFor(uiId, customSessionId);
+        if (!CommandArgs.canLoad(source, sessionId, uiId)) return 0;
+        UiOpener.loadSavedUi(source.getServer(), sessionId, uiId, pxW, pxH);
 
         Item item = BuiltInRegistries.ITEM.containsKey(EnderFrameCommands.SCREEN_ITEM_ID)
                 ? BuiltInRegistries.ITEM.get(EnderFrameCommands.SCREEN_ITEM_ID)
@@ -171,34 +165,22 @@ final class ItemCommands {
             int pxH,
             String customSessionId
     ) {
-        String sessionId = (customSessionId == null || customSessionId.isEmpty())
-                ? ("item_" + uiId.getNamespace() + "_" + uiId.getPath().replace('/', '_'))
-                : customSessionId;
-        if (!CommandArgs.isValidId(source, sessionId)) return 0;
+        String sessionId = sessionFor(uiId, customSessionId);
+        if (targets.stream().allMatch(p -> p.getMainHandItem().isEmpty())) return Replies.fail(source, "item.not_held");
+        if (!CommandArgs.canLoad(source, sessionId, uiId)) return 0;
+        UiOpener.loadSavedUi(source.getServer(), sessionId, uiId, pxW, pxH);
 
-        if (UiOpener.loadSavedUi(source.getServer(), sessionId, uiId, pxW, pxH) == null) {
-            return Replies.noUi(source, uiId);
-        }
-
-        int updated = bindSessionToHeldItems(source, targets, sessionId);
-        if (updated > 0) {
-            for (ServerPlayer player : targets) {
-                UiOpener.showContent(player, sessionId);
-            }
-        }
+        int updated = bindHeldItemSession(source, targets, sessionId);
+        for (ServerPlayer player : targets) UiOpener.showContent(player, sessionId);
         return updated;
     }
 
-    static int bindHeldItemSession(
-            CommandSourceStack source,
-            Collection<ServerPlayer> targets,
-            String sessionId
-    ) {
-        if (!CommandArgs.isValidId(source, sessionId)) return 0;
-        return bindSessionToHeldItems(source, targets, sessionId);
+    /** 渡すアイテムに映す頁の ID。省けば UI の名前から作る。 */
+    private static String sessionFor(ResourceLocation uiId, String customSessionId) {
+        return customSessionId.isEmpty() ? UiOpener.nameOf("item_", uiId) : customSessionId;
     }
 
-    static int bindSessionToHeldItems(CommandSourceStack source, Collection<ServerPlayer> targets, String sessionId) {
+    static int bindHeldItemSession(CommandSourceStack source, Collection<ServerPlayer> targets, String sessionId) {
         int count = 0;
         for (ServerPlayer player : targets) {
             ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);

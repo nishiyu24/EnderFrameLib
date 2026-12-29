@@ -22,7 +22,7 @@
 <pre><code>/enderframe open &lt;players&gt; &lt;ui_id&gt; [&lt;session_id&gt; [&lt;width&gt; &lt;height&gt;]]
 /enderframe open_inline &lt;players&gt; &lt;html…&gt;
 /enderframe hud set &lt;players&gt; &lt;ui_id&gt;
-/enderframe hud clear &lt;players&gt;
+/enderframe hud clear &lt;players&gt; [&lt;session_id&gt;]
 /enderframe session load &lt;session_id&gt; &lt;ui_id&gt; [&lt;width&gt; &lt;height&gt;]
 /enderframe session clear &lt;session_id&gt;
 /enderframe state set &lt;session_id&gt; &lt;key&gt; &lt;value…&gt;   # the page shows it with data-bind=&quot;key&quot; or {{key}}
@@ -30,7 +30,9 @@
 /enderframe desktop [&lt;players&gt;]    # open the bundled desktop demo
 /enderframe devkit                 # export the browser preview kit
 </code></pre>
-<p>Everything except <code>desktop</code> without a target needs permission level 2.</p>
+<p>Session ids and channel names may contain letters, digits and <code>_ - . : /</code> (ids also <code>,</code>), up to 128
+characters, without quotes. Start them with your own name, such as <code>mymod:board</code>, so that they do not collide.
+Every command here needs permission level 2.</p>
 <hr />
 <h2 id="section-2">Browser preview</h2>
 <p><code>/enderframe devkit</code> writes <code>&lt;gameDir&gt;/enderframe_devkit/</code> with a standalone

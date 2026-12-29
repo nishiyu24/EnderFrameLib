@@ -35,7 +35,7 @@ final class StateCommands {
         return Commands.literal("state")
                 // /ef state set <instance_id> <key> <value>
                 .then(Commands.literal("set")
-                        .then(Commands.argument("instance_id", StringArgumentType.string())
+                        .then(Commands.argument("instance_id", IdArgument.id())
                                 .suggests(EnderFrameCommands.SUGGEST_STATES)
                                 .then(Commands.argument("key", StringArgumentType.word())
                                         .then(Commands.argument("value", StringArgumentType.greedyString())
@@ -94,7 +94,7 @@ final class StateCommands {
                 )
                 // /ef state info <instance_id>
                 .then(Commands.literal("info")
-                        .then(Commands.argument("instance_id", StringArgumentType.string())
+                        .then(Commands.argument("instance_id", IdArgument.id())
                                 .suggests(EnderFrameCommands.SUGGEST_STATES)
                                 .executes(ctx -> infoUiState(ctx.getSource(), CommandArgs.str(ctx, "instance_id")))
                         )
@@ -113,7 +113,7 @@ final class StateCommands {
                 )
                 // /ef state clear <instance_id>
                 .then(Commands.literal("clear")
-                        .then(Commands.argument("instance_id", StringArgumentType.string())
+                        .then(Commands.argument("instance_id", IdArgument.id())
                                 .suggests(EnderFrameCommands.SUGGEST_STATES)
                                 .executes(ctx -> clearUiState(ctx.getSource(), CommandArgs.str(ctx, "instance_id")))
                         )

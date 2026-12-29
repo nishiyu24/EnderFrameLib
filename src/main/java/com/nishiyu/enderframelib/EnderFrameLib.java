@@ -7,6 +7,7 @@ import com.nishiyu.enderframelib.network.EnderFrameNetwork;
 import com.nishiyu.enderframelib.server.EnderFrameCommands;
 import com.nishiyu.enderframelib.server.EnderFrameDataPackManager;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
+import com.nishiyu.enderframelib.server.IdArgument;
 import com.nishiyu.enderframelib.server.ServerPayloadHandler;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
@@ -57,6 +58,7 @@ public class EnderFrameLib {
         NeoForge.EVENT_BUS.addListener(this::onAddReloadListeners);
         NeoForge.EVENT_BUS.addListener((OnDatapackSyncEvent e) -> { if (e.getPlayer() == null) EnderFrameServerState.onDatapacksReloaded(); }); // 人が居れば、その人のログイン
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
+        IdArgument.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(this::onPlayerLogin);
         NeoForge.EVENT_BUS.addListener(this::onPlayerLogout);
         NeoForge.EVENT_BUS.addListener(this::onPlayerChangedDimension);

@@ -58,6 +58,8 @@
 </ul>
 <hr />
 <h2 id="section-3">3. コマンド一覧・構文リファレンス</h2>
+<p><strong>ID とチャンネルの名前</strong>（<code>&lt;session_id&gt;</code>・<code>&lt;instance_id&gt;</code>・ホログラムの <code>&lt;id&gt;</code>・<code>&lt;channel&gt;</code>）には、半角の英数字と <code>_</code> <code>-</code> <code>.</code> <code>:</code> <code>/</code> <code>,</code> を 128 文字まで使えます（チャンネルに <code>,</code> は使えません）。引用符では囲みません。ほかの MOD やデータパックと重ならないように、<code>mypack:main_board</code> のように頭に自分の名前を付けてください。</p>
+<p>できない命令は、理由を赤い字で返し、世界も開いている画面も替えません。</p>
 <h3>3.1 GUI 画面を開く（<code>open</code> / <code>open_inline</code>）</h3>
 <p>プレイヤーにマウス操作可能なフルスクリーン GUI として HTML を開きます。</p>
 <pre><code class="language-mcfunction"># 1. 省略形（実行者 @s に対してデフォルトサイズ 854x480 で開く）
@@ -77,7 +79,7 @@
 </code></pre>
 <p><strong>使用例:</strong></p>
 <pre><code class="language-mcfunction">/ef open mypack:shop_menu
-/ef open @a mypack:event_notice 640 400 shared_notice
+/ef open @a mypack:event_notice 640 400 mypack:notice
 /ef open_inline @s &lt;div style=&quot;padding:16px;background:#222;color:#fff;&quot;&gt;&lt;h1&gt;Hello!&lt;/h1&gt;&lt;/div&gt;
 </code></pre>
 <hr />
@@ -89,8 +91,8 @@
 # 2. 対象プレイヤー・カスタムセッションIDを指定してセット
 /ef hud set &lt;targets&gt; &lt;ui_id&gt; [&lt;session_id&gt;]
 
-# 3. HUD を消去（省略時は @s）
-/ef hud clear [&lt;targets&gt;]
+# 3. HUD を消去（対象の省略時は @s、セッションIDの省略時はサーバーが出した HUD を全部）
+/ef hud clear [&lt;targets&gt; [&lt;session_id&gt;]]
 </code></pre>
 <p><strong>使用例:</strong></p>
 <pre><code class="language-mcfunction">/ef hud set @a mypack:boss_hud boss_hud_session
@@ -123,10 +125,10 @@
 </code></pre>
 <p><strong>使用例:</strong></p>
 <pre><code class="language-mcfunction"># 座標 (100, 65, 200) を左下に、南向きで横3×縦2ブロックのモニターを設置
-/ef screen place 100 65 200 south 3 2 mypack:lobby_board 768 512 main_board
+/ef screen place 100 65 200 south 3 2 mypack:lobby_board 768 512 mypack:main_board
 
-# モニターの頁の &lt;span data-bind=&quot;headline&quot;&gt; に出す値を替える（main_board は上で付けたセッションID）
-/ef state set main_board headline &quot;第2ウェーブ開始！&quot;
+# モニターの頁の &lt;span data-bind=&quot;headline&quot;&gt; に出す値を替える（mypack:main_board は上で付けたセッションID）
+/ef state set mypack:main_board headline &quot;第2ウェーブ開始！&quot;
 
 # モニターをブロックごと撤去
 /ef screen clear 100 65 200 true
@@ -208,7 +210,7 @@
 <pre><code class="language-mcfunction"># 1. ID を指定して値をセット（true/false/数値/文字列を自動判別）
 /ef state set &lt;instance_id&gt; &lt;key&gt; &lt;value&gt;
 
-# 2. ブロック座標から対応する UIState (&quot;block:minecraft:overworld/x,y,z&quot;。コマンドを実行したディメンション) の値をセット
+# 2. ブロック座標から対応する UIState (block:minecraft:overworld/x,y,z。コマンドを実行したディメンション) の値をセット
 /ef state set_block &lt;pos&gt; &lt;key&gt; &lt;value&gt;
 
 # 3. 指定座標のブロック UIState をプレイヤーに GUI として開く
@@ -241,6 +243,10 @@
 # 組み込みデスクトップ画面を開く / ブラウザプレビュー用 DevKit を書き出す
 /ef desktop [&lt;targets&gt;]
 /ef devkit
+</code></pre>
+<p><strong>使用例:</strong></p>
+<pre><code class="language-mcfunction"># 頁の &lt;p data-channel=&quot;mypack:stats&quot;&gt;&lt;b data-bind=&quot;kills&quot;&gt;&lt;/b&gt;&lt;/p&gt; に出す値を送る
+/ef publish mypack:stats {kills:12, leader:&quot;Steve&quot;}
 </code></pre>
 <h3>3.8 重い・表示されないときに状態を見る（<code>debug</code>）</h3>
 <pre><code class="language-mcfunction"># 自分の PC の側: 開いている頁ごとに、大きさ・細かさ・映っているか・1 秒あたりの論理のフレームと描き直しの数・画素の量・要素の数・外部の画像の量・最後の失敗

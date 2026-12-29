@@ -104,9 +104,9 @@ YouTube URL は外部プロセス（yt-dlp）の実行を伴うため、既定�
 GitHub は公式バイナリの取得専用の固定ホストを使うため、この許可ドメイン一覧へ追加する必要はありません。</p>
 </blockquote>
 <h3>手順 B: HUDオーバーレイとしてテスト</h3>
-<pre><code class="language-mcfunction">/enderframe hud @s enderframelib:media_test
+<pre><code class="language-mcfunction">/enderframe hud set @s enderframelib:media_test
 </code></pre>
-<p>（解除時: <code>/enderframe hud @s clear</code>）</p>
+<p>（解除時: <code>/enderframe hud clear @s</code>）</p>
 <h3>手順 C: スタンドアロンサイト（ブラウザ）で事前確認</h3>
 <pre><code class="language-bash">cd test-site
 python server.py

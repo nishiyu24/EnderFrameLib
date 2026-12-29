@@ -74,7 +74,7 @@ public final class ScreenCommands {
                                                                                         CommandArgs.num(ctx, "px_w"),
                                                                                         CommandArgs.num(ctx, "px_h"),
                                                                                         ""))
-                                                                                .then(Commands.argument("session_id", StringArgumentType.word())
+                                                                                .then(Commands.argument("session_id", IdArgument.id())
                                                                                         .executes(ctx -> placeBlockScreen(
                                                                                                 ctx.getSource(),
                                                                                                 BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
@@ -108,7 +108,7 @@ public final class ScreenCommands {
                                                                 ctx.getSource(),
                                                                 BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
                                                                 CommandArgs.uiId(ctx), CommandArgs.num(ctx, "px_w"), CommandArgs.num(ctx, "px_h"), ""))
-                                                        .then(Commands.argument("session_id", StringArgumentType.word())
+                                                        .then(Commands.argument("session_id", IdArgument.id())
                                                                 .executes(ctx -> loadBlockScreenUi(
                                                                         ctx.getSource(),
                                                                         BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
@@ -190,8 +190,9 @@ public final class ScreenCommands {
         if (!BuiltInRegistries.BLOCK.containsKey(EnderFrameCommands.SCREEN_BLOCK_ID)) {
             return Replies.fail(source, "screen.no_block", EnderFrameCommands.SCREEN_BLOCK_ID);
         }
-        Block screenBlock = BuiltInRegistries.BLOCK.get(EnderFrameCommands.SCREEN_BLOCK_ID);
         ServerLevel level = source.getLevel();
+        if (!CommandArgs.canLoad(source, pageId(level, origin, customSessionId), uiId)) return 0;
+        Block screenBlock = BuiltInRegistries.BLOCK.get(EnderFrameCommands.SCREEN_BLOCK_ID);
         Direction right = facing.getCounterClockWise();
         BlockState state = screenBlock.defaultBlockState();
 
@@ -207,20 +208,9 @@ public final class ScreenCommands {
 
         EnderScreenBlockEntity.draw(level, origin);
 
-        if (level.getBlockEntity(origin) instanceof EnderScreenBlockEntity be) {
-            BlockPos masterPos = be.getScreenMasterPos() != null ? be.getScreenMasterPos() : origin;
-            if (level.getBlockEntity(masterPos) instanceof EnderScreenBlockEntity master) {
-                if (customSessionId != null && !customSessionId.isEmpty()) {
-                    if (!CommandArgs.isValidId(source, customSessionId)) return 0;
-                    master.setCustomSessionId(customSessionId);
-                }
-                int resolvedW = pxW > 0 ? pxW : Math.max(EnderFrameCommands.MIN_SIZE, master.getScreenWidth() * master.getPixelsPerBlock());
-                int resolvedH = pxH > 0 ? pxH : Math.max(EnderFrameCommands.MIN_SIZE, master.getScreenHeight() * master.getPixelsPerBlock());
-                master.setDatapackUi(uiId.toString(), resolvedW, resolvedH);
-                reloadBlockScreenPage(master);
-            }
-        }
-
+        if (level.getBlockEntity(origin) instanceof EnderScreenBlockEntity be
+                && level.getBlockEntity(be.getScreenMasterPos()) instanceof EnderScreenBlockEntity master
+                && !showPage(source, master, uiId, pxW, pxH, customSessionId)) return 0;
         Replies.done(source, "screen.placed", blocksW, blocksH, origin.toShortString(), facing.getName(), uiId);
         return 1;
     }
@@ -238,6 +228,7 @@ public final class ScreenCommands {
         if (!(rawBe instanceof EnderScreenBlockEntity screenBe)) {
             return Replies.fail(source, "screen.none", pos.toShortString());
         }
+        if (!CommandArgs.canLoad(source, pageId(level, pos, customSessionId), uiId)) return 0;
         if (!screenBe.isActive()) {
             EnderScreenBlockEntity.draw(level, pos);
         }
@@ -245,21 +236,29 @@ public final class ScreenCommands {
         if (!(level.getBlockEntity(masterPos) instanceof EnderScreenBlockEntity master)) {
             return Replies.fail(source, "screen.no_master", masterPos.toShortString());
         }
-        if (customSessionId != null && !customSessionId.isEmpty()) {
-            if (!CommandArgs.isValidId(source, customSessionId)) return 0;
-            master.setCustomSessionId(customSessionId);
-        }
-        int resolvedW = pxW > 0 ? pxW : Math.max(EnderFrameCommands.MIN_SIZE, master.getScreenWidth() * master.getPixelsPerBlock());
-        int resolvedH = pxH > 0 ? pxH : Math.max(EnderFrameCommands.MIN_SIZE, master.getScreenHeight() * master.getPixelsPerBlock());
-        master.setCustomTemplateId(null);
-        master.setDatapackUi(uiId.toString(), resolvedW, resolvedH);
+        if (!showPage(source, master, uiId, pxW, pxH, customSessionId)) return 0;
 
-        if (!reloadBlockScreenPage(master)) {
-            return Replies.noUi(source, uiId);
-        }
-
-        Replies.done(source, "screen.loaded", uiId, masterPos.toShortString(), master.getSessionId(), resolvedW, resolvedH);
+        Replies.done(source, "screen.loaded", uiId, masterPos.toShortString(), master.getSessionId(), master.getUiWidth(), master.getUiHeight());
         return 1;
+    }
+
+    /** {@code pos} の画面に映す頁の ID。省けば、今の画面に付けてある ID。それも無ければ空（置く場所から決まる）。 */
+    private static String pageId(ServerLevel level, BlockPos pos, String customSessionId) {
+        if (!customSessionId.isEmpty() || !(level.getBlockEntity(pos) instanceof EnderScreenBlockEntity be)
+                || !(level.getBlockEntity(be.getScreenMasterPos()) instanceof EnderScreenBlockEntity master) || master.getCustomSessionId() == null) return customSessionId;
+        return master.getCustomSessionId();
+    }
+
+    /** 画面（master）に頁を映す。テンプレートを映していた画面も頁に替える。 */
+    private static boolean showPage(CommandSourceStack source, EnderScreenBlockEntity master, ResourceLocation uiId, int pxW, int pxH, String customSessionId) {
+        if (!customSessionId.isEmpty()) master.setCustomSessionId(customSessionId);
+        master.setCustomTemplateId(null);
+        master.setDatapackUi(uiId.toString(),
+                pxW > 0 ? pxW : Math.max(EnderFrameCommands.MIN_SIZE, master.getScreenWidth() * master.getPixelsPerBlock()),
+                pxH > 0 ? pxH : Math.max(EnderFrameCommands.MIN_SIZE, master.getScreenHeight() * master.getPixelsPerBlock()));
+        if (reloadBlockScreenPage(master)) return true;
+        Replies.fail(source, "ui.conflict", master.getSessionId());
+        return false;
     }
 
     /**
@@ -292,8 +291,8 @@ public final class ScreenCommands {
         int h = be.getUiHeight() > 0 ? be.getUiHeight() : Math.max(EnderFrameCommands.MIN_SIZE, be.getScreenHeight() * be.getPixelsPerBlock());
 
         UIStateImpl existing = UIStateManager.find(sessionId);
-        if (existing != null && !existing.hasPage()) existing.close(); // 同じ ID がテンプレートだった画面を、頁に替えた
-        else if (existing != null && existing.isLoaded() && !force) {
+        if (existing != null && !existing.hasPage()) return false; // 同じ ID の、ほかのテンプレートの状態。消さない（EF6-2）
+        if (existing != null && existing.isLoaded() && !force) {
             existing.resize(w, h);
             return true;
         }

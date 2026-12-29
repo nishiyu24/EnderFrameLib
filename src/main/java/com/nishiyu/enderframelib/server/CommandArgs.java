@@ -4,6 +4,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.nishiyu.enderframelib.server.state.UIStateManager;
 import com.nishiyu.enderframelib.server.state.UiIds;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -38,10 +39,22 @@ final class CommandArgs {
         return IntegerArgumentType.getInteger(ctx, name);
     }
 
-    /** ID の形を確かめる。違えば知らせて false。 */
-    static boolean isValidId(CommandSourceStack source, String id) {
-        if (UiIds.isValid(id)) return true;
-        Replies.fail(source, "session.invalid", id);
+    /**
+     * データパックの UI {@code uiId} を、{@code id} の頁に読み込めるか。読み込めなければ、理由を知らせて false。世界や状態に触る前に呼ぶ
+     * （できないと言いながら、ブロックや別の画面を替えたままにしない。EF6-2）。{@code id} が空なら、置く場所から決まる ID なので UI だけを見る。
+     */
+    static boolean canLoad(CommandSourceStack source, String id, ResourceLocation uiId) {
+        if (UiOpener.resolveServerHtml(uiId) == null) {
+            Replies.noUi(source, uiId);
+        } else if (id.isEmpty()) {
+            return true;
+        } else if (!UiIds.isValid(id)) { // 長い UI の名前から作った ID
+            Replies.fail(source, "ui.invalid_id", id);
+        } else if (UIStateManager.find(id) != null && !UIStateManager.find(id).hasPage()) {
+            Replies.fail(source, "ui.conflict", id);
+        } else {
+            return true;
+        }
         return false;
     }
 }

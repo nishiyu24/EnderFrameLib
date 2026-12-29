@@ -157,13 +157,13 @@ public class EnderFrameCommands {
                                         .then(Commands.argument("height", IntegerArgumentType.integer(0, MAX_HEIGHT))
                                                 .executes(ctx -> openDatapackUi(ctx.getSource(), CommandArgs.targets(ctx), CommandArgs.uiId(ctx),
                                                         "", CommandArgs.num(ctx, "width"), CommandArgs.num(ctx, "height")))
-                                                .then(Commands.argument("session_id", StringArgumentType.word())
+                                                .then(Commands.argument("session_id", IdArgument.id())
                                                         .executes(ctx -> openDatapackUi(ctx.getSource(), CommandArgs.targets(ctx), CommandArgs.uiId(ctx),
                                                                 CommandArgs.str(ctx, "session_id"), CommandArgs.num(ctx, "width"), CommandArgs.num(ctx, "height"))))
                                         )
                                 )
                                 // 既存互換: /ef open <targets> <ui_id> <session_id> [<width> <height>]
-                                .then(Commands.argument("session_id", StringArgumentType.word())
+                                .then(Commands.argument("session_id", IdArgument.id())
                                         .executes(ctx -> openDatapackUi(ctx.getSource(), CommandArgs.targets(ctx), CommandArgs.uiId(ctx), CommandArgs.str(ctx, "session_id"), 0, 0))
                                         .then(Commands.argument("width", IntegerArgumentType.integer(0, MAX_WIDTH))
                                                 .then(Commands.argument("height", IntegerArgumentType.integer(0, MAX_HEIGHT))
@@ -198,7 +198,7 @@ public class EnderFrameCommands {
                                 .then(Commands.argument("ui_id", ResourceLocationArgument.id())
                                         .suggests(SUGGEST_DATAPACK_UIS)
                                         .executes(ctx -> setPlayerHud(ctx.getSource(), CommandArgs.targets(ctx), CommandArgs.uiId(ctx), ""))
-                                        .then(Commands.argument("session_id", StringArgumentType.word())
+                                        .then(Commands.argument("session_id", IdArgument.id())
                                                 .executes(ctx -> setPlayerHud(ctx.getSource(), CommandArgs.targets(ctx), CommandArgs.uiId(ctx), CommandArgs.str(ctx, "session_id"))))
                                 )
                         )
@@ -208,7 +208,7 @@ public class EnderFrameCommands {
                         // /ef hud clear <targets> [<session_id>]（省くと、サーバーが出した HUD を全部）
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(ctx -> clearPlayerHud(ctx.getSource(), CommandArgs.targets(ctx), ""))
-                                .then(Commands.argument("session_id", StringArgumentType.word())
+                                .then(Commands.argument("session_id", IdArgument.id())
                                         .executes(ctx -> clearPlayerHud(ctx.getSource(), CommandArgs.targets(ctx), CommandArgs.str(ctx, "session_id"))))
                         )
                 );
@@ -221,7 +221,7 @@ public class EnderFrameCommands {
     static ArgumentBuilder<CommandSourceStack, ?> buildSession() {
         return Commands.literal("session")
                 .then(Commands.literal("load")
-                        .then(Commands.argument("session_id", StringArgumentType.string())
+                        .then(Commands.argument("session_id", IdArgument.id())
                                 .suggests(SUGGEST_SESSIONS)
                                 .then(Commands.argument("ui_id", ResourceLocationArgument.id())
                                         .suggests(SUGGEST_DATAPACK_UIS)
@@ -237,7 +237,7 @@ public class EnderFrameCommands {
                         )
                 )
                 .then(Commands.literal("clear")
-                        .then(Commands.argument("session_id", StringArgumentType.string())
+                        .then(Commands.argument("session_id", IdArgument.id())
                                 .suggests(SUGGEST_SESSIONS)
                                 .executes(ctx -> removeSessionCmd(ctx.getSource(), CommandArgs.str(ctx, "session_id")))
                         )
@@ -249,7 +249,7 @@ public class EnderFrameCommands {
                         .executes(ctx -> listSessionsCmd(ctx.getSource()))
                 )
                 .then(Commands.literal("info")
-                        .then(Commands.argument("session_id", StringArgumentType.string())
+                        .then(Commands.argument("session_id", IdArgument.id())
                                 .suggests(SUGGEST_SESSIONS)
                                 .executes(ctx -> infoSessionCmd(ctx.getSource(), CommandArgs.str(ctx, "session_id")))
                         )
@@ -262,7 +262,7 @@ public class EnderFrameCommands {
 
     static ArgumentBuilder<CommandSourceStack, ?> buildPublish() {
         return Commands.literal("publish")
-                .then(Commands.argument("channel", StringArgumentType.word())
+                .then(Commands.argument("channel", IdArgument.id())
                         .suggests(SUGGEST_CHANNELS)
                         .then(Commands.argument("snbt", StringArgumentType.greedyString())
                                 .executes(ctx -> publishChannelData(ctx.getSource(), CommandArgs.str(ctx, "channel"), CommandArgs.str(ctx, "snbt")))
@@ -279,8 +279,11 @@ public class EnderFrameCommands {
         if (state != null && !state.hasPage()) {
             return Replies.fail(source, "session.template", sessionId);
         }
-        if (state != null) state.close();
         SavedDisplays saved = SavedDisplays.of(source.getServer());
+        if (state == null && (saved == null || saved.page(sessionId) == null)) {
+            return Replies.fail(source, "session.none", sessionId);
+        }
+        if (state != null) state.close();
         if (saved != null) saved.removePage(sessionId);
         Replies.done(source, "session.cleared", sessionId);
         return 1;
@@ -326,7 +329,6 @@ public class EnderFrameCommands {
 
     /** {@code ui} を {@code targets} に見せて、見せられた人数を返す。ID を省いた UI は、その人だけのもの（EF2-4）。 */
     private static int show(CommandSourceStack source, Collection<ServerPlayer> targets, Ui.Datapack ui, String unnamed, UiPlacement placement) {
-        if (!ui.sessionId().isEmpty() && !CommandArgs.isValidId(source, ui.sessionId())) return -1;
         int shown = 0;
         try {
             for (ServerPlayer player : targets) if (UiOpener.showDatapack(player, ui, unnamed, placement) != null) shown++;
@@ -358,24 +360,28 @@ public class EnderFrameCommands {
     }
 
     static int clearPlayerHud(CommandSourceStack source, Collection<ServerPlayer> targets, String sessionId) {
+        int cleared = 0;
         for (ServerPlayer player : targets) {
             String own = UiIds.personal(sessionId, player); // ID を省いて出した HUD は、UI の名前（hud_<名前空間>_<名前>）で指せる
-            ServerPacketSender.send(player, new ClearHudS2CPacket(!sessionId.isEmpty() && UIStateManager.find(own) != null ? own : sessionId));
+            String id = !sessionId.isEmpty() && UIStateManager.find(own) != null ? own : sessionId;
+            if (!id.isEmpty() && UIStateManager.find(id) == null) continue; // サーバーが出した HUD には、出ている間ずっと状態がある
+            ServerPacketSender.send(player, new ClearHudS2CPacket(id));
+            cleared++;
         }
-        Replies.done(source, "hud.cleared", targets.size());
-        return targets.size();
+        if (cleared == 0 && !targets.isEmpty()) return Replies.fail(source, "session.none", sessionId);
+        Replies.done(source, "hud.cleared", cleared);
+        return cleared;
     }
 
     static int loadSessionFromDatapack(CommandSourceStack source, String sessionId, ResourceLocation uiId, int w, int h) {
-        if (!CommandArgs.isValidId(source, sessionId)) return 0;
-        if (UiOpener.loadSavedUi(source.getServer(), sessionId, uiId, w, h) == null) {
-            return Replies.noUi(source, uiId);
-        }
+        if (!CommandArgs.canLoad(source, sessionId, uiId)) return 0;
+        UiOpener.loadSavedUi(source.getServer(), sessionId, uiId, w, h);
         Replies.done(source, "session.loaded", uiId, sessionId);
         return 1;
     }
 
     static int publishChannelData(CommandSourceStack source, String channel, String snbt) {
+        if (!ServerPubSubManager.isValidChannel(channel)) return Replies.fail(source, "publish.invalid_channel", channel);
         try {
             CompoundTag parsed = TagParser.parseTag(snbt);
             Object converted = convertNbtToObject(parsed);

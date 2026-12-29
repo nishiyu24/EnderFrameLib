@@ -147,3 +147,5 @@ EF5-6 | PageTranslationTest#argumentsAreFilledIn, PageTranslationTest#aPlainPerc
 EF6-1 | DeveloperKeysTest#onlyADeveloperReadsThePageAgain | 遊ぶ人でも F5 で頁を読み直せて、打った文字と Java でつないだリスナーが消えた。F12 もいつも開いた
 EF6-1 | DeveloperKeysTest#f5ReadsATemplateTheServerOpened, HeadlessContainerScreenTest#f5ReadsTheTemplateFileAgain | テンプレートの画面の F5 は、覚えた HTML を使い回し、直したファイルを読まなかった
 EF6-1 | DatapackReloadTest#onlyChangedPagesAreSentAgain | /reload は、開いている画面と置いた画面に効かず、開き直すまで前の頁が出た
+EF6-2 | CommandLinesTest#documentedSyntaxRuns, CommandLinesTest#suggestionsRun | コマンドの ID とチャンネルに : と / と , を打てず、mymod:stats も、Tab の候補に出た ID も「余分な字がある」で断られた
+EF6-2 | CommandLinesTest#impossibleCommandsChangeNothing | 無い ID の session clear と使えない名前への publish が成功と言い、ID が別の種類の UI のものだと「予期しない誤り」と出た。できない hologram spawn が頁を残した。無いホログラムの remove が、同じ ID のほかの状態を閉じてから「無い」と言った

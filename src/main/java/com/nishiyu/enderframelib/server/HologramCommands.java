@@ -8,6 +8,7 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.nishiyu.enderframelib.network.RemoveHologramS2CPacket;
 import com.nishiyu.enderframelib.server.HologramRegistry.ServerHologram;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
+import com.nishiyu.enderframelib.server.state.UIStateImpl;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import com.nishiyu.enderframelib.server.state.UiIds;
 import net.minecraft.commands.CommandSourceStack;
@@ -20,6 +21,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
 
@@ -36,7 +38,7 @@ public final class HologramCommands {
         return Commands.literal("hologram")
                 // /ef hologram spawn <id> <pos> <ui_id> [<width_blocks> <height_blocks> [<orientation> [<interactive> [<px_w> <px_h>]]]]
                 .then(Commands.literal("spawn")
-                        .then(Commands.argument("id", StringArgumentType.word())
+                        .then(Commands.argument("id", IdArgument.id())
                                 .suggests(EnderFrameCommands.SUGGEST_HOLOGRAMS)
                                 .then(Commands.argument("pos", Vec3Argument.vec3())
                                         .then(Commands.argument("ui_id", ResourceLocationArgument.id())
@@ -104,10 +106,10 @@ public final class HologramCommands {
                 )
                 // /ef hologram bind <id> <pos> <session_id> [<width_blocks> <height_blocks> [<orientation> [<interactive>]]]
                 .then(Commands.literal("bind")
-                        .then(Commands.argument("id", StringArgumentType.word())
+                        .then(Commands.argument("id", IdArgument.id())
                                 .suggests(EnderFrameCommands.SUGGEST_HOLOGRAMS)
                                 .then(Commands.argument("pos", Vec3Argument.vec3())
-                                        .then(Commands.argument("session_id", StringArgumentType.string())
+                                        .then(Commands.argument("session_id", IdArgument.id())
                                                 .suggests(EnderFrameCommands.SUGGEST_SESSIONS)
                                                 .executes(ctx -> bindHologramSession(
                                                         ctx.getSource(),
@@ -154,7 +156,7 @@ public final class HologramCommands {
                 )
                 // /ef hologram remove <id>
                 .then(Commands.literal("remove")
-                        .then(Commands.argument("id", StringArgumentType.word())
+                        .then(Commands.argument("id", IdArgument.id())
                                 .suggests(EnderFrameCommands.SUGGEST_HOLOGRAMS)
                                 .executes(ctx -> removeHologramCmd(ctx.getSource(), CommandArgs.str(ctx, "id")))
                         )
@@ -196,7 +198,7 @@ public final class HologramCommands {
 
     /** {@code /ef hologram spawn} が、そのホログラムのために作る頁の ID。 */
     private static String ownSession(String hologramId) {
-        return "holo_" + hologramId.replaceAll("[^a-zA-Z0-9_\\-:.]", "_");
+        return "holo_" + hologramId;
     }
 
     public static int spawnHologramUi(
@@ -215,27 +217,16 @@ public final class HologramCommands {
         if (!UiIds.isValid(sessionId)) {
             return Replies.fail(source, "hologram.invalid", id);
         }
-        if (UiOpener.loadSavedUi(source.getServer(), sessionId, uiId, pxW, pxH) == null) {
-            return Replies.noUi(source, uiId);
+        OrientationSpec orient = parseOrientation(orientationStr);
+        if (orient == null) {
+            return Replies.fail(source, "hologram.orientation", orientationStr);
         }
-        return registerAndBroadcastHologram(source, id, pos, sessionId, widthBlocks, heightBlocks, orientationStr, interactive);
+        if (!CommandArgs.canLoad(source, sessionId, uiId)) return 0;
+        UiOpener.loadSavedUi(source.getServer(), sessionId, uiId, pxW, pxH);
+        return registerAndBroadcastHologram(source, id, pos, sessionId, widthBlocks, heightBlocks, orient, interactive);
     }
 
     public static int bindHologramSession(
-            CommandSourceStack source,
-            String id,
-            Vec3 pos,
-            String sessionId,
-            float widthBlocks,
-            float heightBlocks,
-            String orientationStr,
-            boolean interactive
-    ) {
-        if (!CommandArgs.isValidId(source, sessionId)) return 0;
-        return registerAndBroadcastHologram(source, id, pos, sessionId, widthBlocks, heightBlocks, orientationStr, interactive);
-    }
-
-    static int registerAndBroadcastHologram(
             CommandSourceStack source,
             String id,
             Vec3 pos,
@@ -249,6 +240,19 @@ public final class HologramCommands {
         if (orient == null) {
             return Replies.fail(source, "hologram.orientation", orientationStr);
         }
+        return registerAndBroadcastHologram(source, id, pos, sessionId, widthBlocks, heightBlocks, orient, interactive);
+    }
+
+    static int registerAndBroadcastHologram(
+            CommandSourceStack source,
+            String id,
+            Vec3 pos,
+            String sessionId,
+            float widthBlocks,
+            float heightBlocks,
+            OrientationSpec orient,
+            boolean interactive
+    ) {
         ServerLevel level = source.getLevel();
         ServerHologram holo = new ServerHologram(
                 id,
@@ -294,18 +298,22 @@ public final class HologramCommands {
         return removed;
     }
 
+    /** ホログラム {@code id} のために作った頁を片付ける。同じ ID がテンプレートの状態のものなら触らない（EF6-2）。 */
+    private static void discardOwnPage(@Nullable SavedDisplays saved, String id) {
+        if (saved != null) saved.removePage(ownSession(id));
+        UIStateImpl state = UIStateManager.find(ownSession(id));
+        if (state != null && state.hasPage()) state.close();
+    }
+
     public static int removeHologramCmd(CommandSourceStack source, String id) {
-        // 制御棒で出した画面はワールドに保存されているので、保存からも外させる（外さないと再起動で戻る）
-        HologramRegistry.notifyCommandRemoved(id);
-        SavedDisplays saved = SavedDisplays.of(source.getServer());
-        if (saved != null) {
-            saved.removeHologram(id);
-            saved.removePage(ownSession(id));
-        }
-        UIStateManager.close(ownSession(id));
         if (removeAndBroadcast(source.getServer(), id) == null) {
             return Replies.fail(source, "hologram.none", id);
         }
+        // 制御棒で出した画面はワールドに保存されているので、保存からも外させる（外さないと再起動で戻る）
+        HologramRegistry.notifyCommandRemoved(id);
+        SavedDisplays saved = SavedDisplays.of(source.getServer());
+        if (saved != null) saved.removeHologram(id);
+        discardOwnPage(saved, id);
         Replies.done(source, "hologram.removed", id);
         return 1;
     }
@@ -314,10 +322,7 @@ public final class HologramCommands {
         HologramRegistry.notifyCommandCleared();
         SavedDisplays saved = SavedDisplays.of(source.getServer());
         if (saved != null) saved.removeAllHolograms();
-        for (String id : HologramRegistry.ids()) {
-            if (saved != null) saved.removePage(ownSession(id));
-            UIStateManager.close(ownSession(id));
-        }
+        for (String id : HologramRegistry.ids()) discardOwnPage(saved, id);
         int count = HologramRegistry.clear();
         sendToAll(source.getServer(), "");
         Replies.done(source, "hologram.cleared", count);

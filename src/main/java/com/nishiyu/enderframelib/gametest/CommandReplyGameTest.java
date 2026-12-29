@@ -23,7 +23,7 @@ public class CommandReplyGameTest {
         reply(helper, "ef hologram remove nobody_has_this", "Hologram not found: nobody_has_this");
         reply(helper, "ef session info nobody_has_this", "Session not found: nobody_has_this");
         reply(helper, "ef hologram spawn reply_check 0 -60 0 mymod:menu/shop", "Datapack UI not found: mymod:menu/shop (place it at data/mymod/enderframe_ui/menu/shop.html)");
-        reply(helper, "ef publish reply_check {a:1}", "Published data to channel 'reply_check'");
+        reply(helper, "ef publish mymod:stats {a:1}", "Published data to channel 'mymod:stats'");
         helper.succeed();
     }
 

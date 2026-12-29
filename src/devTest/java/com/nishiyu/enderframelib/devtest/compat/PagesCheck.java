@@ -61,6 +61,7 @@ final class PagesCheck {
 
     static void run() {
         debug();
+        names();
         broken();
         once();
         images();
@@ -89,6 +90,23 @@ final class PagesCheck {
         var ef = on(() -> MC.player.connection.getCommands().getRoot().getChild("ef"));
         say(ef.getChild("debug") != null && ef.getChild("debug").getChild("server") != null && ef.getChild("screen") != null, "補完に両方の続きが出る: %s", ef.getChildren().stream().map(n -> n.getName()).toList());
         command("ef hud clear @a");
+    }
+
+    /** Tab の候補から選んだ ID を、そのまま打てる。打つ所の赤い字は、クライアントが自分で決める（EF6-2）。 */
+    private static void names() {
+        command("ef session load mymod:board/1 " + SWATCHES);
+        String asked = "ef session info mymod:b";
+        var dispatcher = on(() -> MC.player.connection.getCommands());
+        var source = on(() -> MC.player.connection.getSuggestionsProvider());
+        var offered = dispatcher.getCompletionSuggestions(dispatcher.parse(asked, source)).join().getList();
+        String picked = offered.isEmpty() ? asked : offered.getFirst().apply(asked);
+        var parsed = dispatcher.parse(picked, source);
+        String said = answer(picked, "mymod:board/1 ");
+        say(picked.equals("ef session info mymod:board/1") && !parsed.getReader().canRead() && parsed.getExceptions().isEmpty() && said.contains("=mymod:board/1 "),
+                "Tab で選んだ ID がそのまま打てる: %s → %s", picked, said);
+        String wrong = answer("ef session info mymod+board", "mymod+board");
+        say(wrong.contains("ID が正しくありません") || wrong.contains("Invalid id"), "使えない字は、どの字が使えるかを言って断る: %s", wrong);
+        command("ef session clear mymod:board/1");
     }
 
     /** 見えている画面を壊しても、空の頁が残らず、固まらない（EF2-18）。 */
