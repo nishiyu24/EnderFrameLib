@@ -1,10 +1,8 @@
 package com.nishiyu.enderframelib.client.renderer;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionFrame;
 import io.github.bulixengine.host.ElementHandle;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 
 import java.util.Collection;
@@ -18,6 +16,7 @@ import java.util.Collection;
  * @param hidden       塗りを除く要素（エンティティの上に別に描く要素。{@code View#render} の {@code hidden}）
  * @param width        面の幅（姿勢の単位。ブロックの面はブロック数 × {@code RESOLUTION}、画面の空間の面はビューの CSS px）
  * @param height       面の高さ
+ * @param canvas       貼る先と、その姿勢
  * @param opacity      どれだけ濃く描くか（{@link SurfaceStyle#opacity}）
  * @param frameMs      描き直す最短の間隔（{@link SurfaceStyle#frameMs}）
  */
@@ -27,8 +26,7 @@ record PaintRequest(
         Collection<ElementHandle> hidden,
         int width,
         int height,
-        PoseStack poseStack,
-        MultiBufferSource buffer,
+        PageCanvas canvas,
         int packedLight,
         boolean playAudio,
         boolean is2DAudio,

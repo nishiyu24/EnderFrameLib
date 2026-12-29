@@ -5,12 +5,26 @@
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev' version '2.0.152'
     id 'idea'
 }
 
 version = mod_version
 group = mod_group_id
+
+// -Pmc=<版>: 組む Minecraft の版（省略すると gradle.properties の minecraft_version）。ほかの版の値は src/mc/<版>.properties に書く。
+// ソースは src/main が全ての版の元で、そのまま 1.21.1 で組める。ほかの版は、違う所だけを src/mc に置く（下の mcSources）。
+// 作る物は build/mc-<版> に分ける
+def mc = project.findProperty('mc')?.toString() ?: minecraft_version
+def otherMc = mc != minecraft_version
+def mcValues = new Properties()
+if (otherMc) {
+    def values = file("src/mc/${mc}.properties")
+    if (!values.file) throw new GradleException("Minecraft ${mc} の設定 ${values} が無い")
+    values.withReader('UTF-8') { mcValues.load(it) }
+    layout.buildDirectory = file("build/mc-${mc}")
+}
+def mcValue = { String key -> mcValues.getProperty(key) ?: project.property(key).toString() }
 
 // -PefNeo=<版>: 組んである配布 JAR（build/libs）を、別の版の NeoForge で動かす（runPackagedGameTestServer・runPackagedClient。EF7-1）。
 // 配布 JAR は neo_version で組んだまま替えない。作る物は build/neo-<版> に分け、普段の NeoForge の成果物を作り直させない
@@ -55,10 +69,10 @@ repositories {
 }
 
 base {
-    archivesName = mod_id
+    archivesName = otherMc ? "${mod_id}-mc${mc}" : mod_id
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(otherMc ? mcValue('java').toInteger() : 21)
 
 // 開発の起動（runClient・runGameTestServer ほか。下の mods の束）だけに載せる試験用サイト（docs/TEST_SPEC_DRAG_DROP.html）。
 // 頁・振る舞いとも MOD の devTest 側で完結させ、公開 API（web・extension）だけを使う（M6f-7T）。MOD の JAR は main の出力だけを
@@ -77,14 +91,14 @@ dependencies {
     // 試験用サイトの振る舞いを MOD のセッションで確かめる（BlocksTestSiteTest）
     testImplementation files(sourceSets.devTest.output)
     // JEI との連携（client/jei）と、その実機の確認（devTest の JeiCheck）。API だけでコンパイルし、試験も API の型で組む
-    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_api_version}"
-    testImplementation "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_api_version}"
+    compileOnly "mezz.jei:jei-${mc}-neoforge-api:${mcValue('jei_api_version')}"
+    testImplementation "mezz.jei:jei-${mc}-neoforge-api:${mcValue('jei_api_version')}"
 }
 
 neoForge {
-    version = otherNeo ?: project.neo_version
+    version = otherNeo ?: mcValue('neo_version')
 
-    parchment {
+    if (!otherMc) parchment {
         mappingsVersion = project.parchment_mappings_version
         minecraftVersion = project.parchment_minecraft_version
     }
@@ -208,7 +222,7 @@ neoForge {
 // 開発の起動（client・server・gameTestServer ほか。packaged の 2 つを除く）では、エンジンの 3 JAR を NeoForge の起動の層に載せる
 // （1.21.1 の NeoForge は MOD でない JAR を起動のクラスパスからは読まない。推移させないのは jarJar と同じ形にするため）
 neoForge.runs.configureEach { run ->
-    if (run.name.startsWith('packaged')) return
+    if (run.name.startsWith('packaged') || otherMc) return // 1.21.9 からは、起動の層の追加が要らない（下の localRuntime）
     bulixArtifacts.each { a ->
         project.dependencies.add(run.additionalRuntimeClasspathConfiguration.name, "${bulixGroup}:${a}:${bulix_version}") { transitive = false }
     }
@@ -233,7 +247,7 @@ dependencies {
 
     // -PefJei: JEI 本体を開発の起動に載せる（連携を確かめるときだけ。版は -Pjei_version=… で替えられる。既定の起動・
     // GameTest・試験・配布 JAR の起動〈packaged*〉には載せない。M6f-7H-7）
-    if (project.hasProperty('efJei')) localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    if (project.hasProperty('efJei')) localRuntime "mezz.jei:jei-${mc}-neoforge:${otherMc ? mcValue('jei_api_version') : jei_version}"
 
     // core/ は slf4j でログを出すため、ヘッドレステストの実行にも必要
     testImplementation 'org.slf4j:slf4j-api:2.0.9'
@@ -242,11 +256,58 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// ほかの版のソース: 層（src/mc/<層>/java）を重ね、名前を替えたもの。層は 1 つ前の層（src/main は 1.21.1）の名前で書き、その層の
+// 改名の表（src/mc/<層>.renames）で次の名前になる。表の 1 行は「古いクラス 新しいクラス」か「~ 正規表現 => 替えた後」（~[道] なら、その
+// 道を含むファイルだけ）。行の数は変わらないので、エラーの行はそのまま元のファイルの行
+if (otherMc) {
+    def layers = mcValue('layers').split(',').collect { it.trim() } // 新しい順
+    def rulesOf = { String layer ->
+        def table = file("src/mc/${layer}.renames")
+        (table.file ? table.readLines('UTF-8') : []).findAll { it.trim() && !it.startsWith('#') }.collectMany { row ->
+            def member = row =~ /^~(?:\[(.+?)\])? (.+?) => ?(.*)$/
+            if (member.matches()) return [[in: member.group(1), find: ~member.group(2), put: member.group(3)]]
+            def (from, to) = row.trim().split(/\s+/)
+            def simple = { String name -> name.substring(name.lastIndexOf('.') + 1) }
+            def word = { String name -> ~('(?<![\\w$])' + java.util.regex.Pattern.quote(name) + '(?![\\w$])') }
+            [[find: word(from), put: to]] + (simple(from) == simple(to) ? [] : [[find: word(simple(from)), put: simple(to)]])
+        }
+    }
+    def rules = layers.reverse().collect { rulesOf(it) } // 古い順
+    // set: main か devTest（devTest の元は 1.21.1 だけで使い、ほかの版は層の src/mc/<層>/devTest だけを使う）
+    ['main', 'devTest'].each { set ->
+        def mine = { String layer, String kind -> set == 'main' ? "src/mc/${layer}/${kind}" : "src/mc/${layer}/${set}/${kind}" }
+        def sources = tasks.register(set == 'main' ? 'mcSources' : 'mcDevSources', Sync) {
+            def add = { String dir, int first -> // first: この場所のソースに当てる、最初の表
+                def table = rules.drop(first).flatten()
+                from(dir) {
+                    eachFile { source ->
+                        def rows = table.findAll { it.in == null || source.path.contains(it.in) }
+                        source.filter { String line -> rows.inject(line) { text, rule -> rule.find.matcher(text).replaceAll(rule.put) } }
+                    }
+                }
+            }
+            layers.eachWithIndex { layer, i -> add(mine(layer, 'java'), layers.size() - i) }
+            if (set == 'main') {
+                add('src/main/java', 0)
+                (mcValues.getProperty('later') ?: '').split(',').collect { it.trim() }.findAll().each { exclude(it) }
+            }
+            duplicatesStrategy = DuplicatesStrategy.EXCLUDE // 新しい層のものを使う
+            filteringCharset = 'UTF-8'
+            inputs.property('rules', rules.toString())
+            into layout.buildDirectory.dir("generated/sources/mc-${set}")
+        }
+        sourceSets[set].java.srcDirs = [sources]
+        sourceSets[set].resources.srcDirs = layers.collect { mine(it, 'resources') } + (set == 'main' ? ['src/main/resources'] : [])
+        tasks.named(sourceSets[set].processResourcesTaskName) { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
+    }
+    dependencies { bulixArtifacts.each { a -> localRuntime "${bulixGroup}:${a}:${bulix_version}" } }
+}
+
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
     var replaceProperties = [
-            minecraft_version      : minecraft_version,
-            minecraft_version_range: minecraft_version_range,
-            neo_version            : neo_version,
+            minecraft_version      : mc,
+            minecraft_version_range: mcValue('minecraft_version_range'),
+            neo_version            : mcValue('neo_version'),
             loader_version_range   : loader_version_range,
             mod_id                 : mod_id,
             mod_name               : mod_name,
@@ -332,7 +393,7 @@ tasks.named('test', Test) {
     // ArchitectureTest・ModHealthRatchetTest などがクラスパスの外から読む MOD のファイル（ソース・資源・文書・ビルドの設定）。
     // 入力に申告しないと、ソースや文書だけを直したときに test が UP-TO-DATE で素通りする
     inputs.files(files({ projectDir.listFiles().findAll { it.isFile() && (it.name.endsWith('.md') || it.name in ['build.gradle', 'settings.gradle', 'gradle.properties', 'engine.lock.tsv']) } },
-            ['src/main/java', 'src/main/resources', 'src/test/java', 'src/test/resources', 'src/devTest/java', 'src/devTest/resources', 'docs', 'scripts', '.github'].collect { file(it) }.findAll { it.exists() }))
+            ['src/main/java', 'src/main/resources', 'src/mc', 'src/test/java', 'src/test/resources', 'src/devTest/java', 'src/devTest/resources', 'docs', 'scripts', '.github'].collect { file(it) }.findAll { it.exists() }))
             .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('modFilesReadByTests')
 
     // 配布 JAR の検査（ModJarPackagingTest）。完成した JAR と、内包の入力（座標ごとの JAR）と選ぶべき版を渡す

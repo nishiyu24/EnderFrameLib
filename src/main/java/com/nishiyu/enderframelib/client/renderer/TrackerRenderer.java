@@ -13,11 +13,9 @@ import com.nishiyu.enderframelib.client.TrackerTemplateConfig;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -64,7 +62,8 @@ final class TrackerRenderer {
     }
 
     /** 見えている頁 {@code visible} の追跡表示を描く。 */
-    static void draw(RenderLevelStageEvent event, Minecraft mc, List<String> visible) {
+    static void draw(WorldStage stage, List<String> visible) {
+        Minecraft mc = Minecraft.getInstance();
         closeUnused();
         if (mc.player == null || mc.level == null) return;
         for (String id : visible) {
@@ -89,9 +88,9 @@ final class TrackerRenderer {
             try {
                 if (open.tick != mc.gui.getGuiTicks()) {
                     open.tick = mc.gui.getGuiTicks();
-                    choose(mc, open, event.getCamera(), event.getFrustum());
+                    choose(mc, open, stage);
                 }
-                draw(event, mc, open);
+                draw(stage, open);
             } catch (RuntimeException e) {
                 open.failed = true; // 頁を読み直すまで描かない。毎フレーム失敗し続けない
                 EnderFrameLib.LOGGER.error("[EnderFrameLib] failed to draw the trackers of '{}'", id, e);
@@ -104,7 +103,8 @@ final class TrackerRenderer {
     }
 
     /** 板を出す実体と、その値を決める（tick ごとに 1 回）。 */
-    private static void choose(Minecraft mc, Trackers open, Camera camera, Frustum frustum) {
+    private static void choose(Minecraft mc, Trackers open, WorldStage stage) {
+        Camera camera = stage.camera();
         TrackerTemplateConfig config = open.entry.config;
         List<LivingEntity> near = new ArrayList<>(mc.level.getEntitiesOfClass(config.kind.type(), range(mc, open.entry), e -> e != mc.player));
         open.near = near;
@@ -113,7 +113,7 @@ final class TrackerRenderer {
         List<LivingEntity> inView = new ArrayList<>();
         for (LivingEntity entity : near) {
             Vec3 at = anchor(entity, entity.position(), config);
-            if (inFront(camera, at) && frustum.isVisible(new AABB(at, at).inflate(REACH))) inView.add(entity);
+            if (inFront(camera, at) && stage.sees(new AABB(at, at).inflate(REACH))) inView.add(entity);
             else kept.add(entity.getUUID()); // 振り向いたときにすぐ出せるよう、升に残す
         }
         Set<UUID> held = open.boards.shown().boards().keySet();
@@ -133,9 +133,9 @@ final class TrackerRenderer {
     }
 
     /** できている板を、遠い方から貼る。 */
-    private static void draw(RenderLevelStageEvent event, Minecraft mc, Trackers open) {
+    private static void draw(WorldStage stage, Trackers open) {
         TrackerTemplateConfig config = open.entry.config;
-        Camera camera = event.getCamera();
+        Camera camera = stage.camera();
         Vec3 eye = camera.getPosition();
         TrackerBoards.Shown shown = open.boards.shown();
         record Placed(TrackerBoards.Board board, Vec3 at) {}
@@ -144,7 +144,7 @@ final class TrackerRenderer {
             TrackerBoards.Board board = shown.boards().get(entity.getUUID());
             if (board == null || entity.isRemoved()) continue;
             // 実体の絵と同じ、tick の間を補った位置
-            float partial = event.getPartialTick().getGameTimeDeltaPartialTick(!mc.level.tickRateManager().isEntityFrozen(entity));
+            float partial = stage.partialTick(entity);
             Vec3 at = anchor(entity, entity.getPosition(partial), config);
             if (inFront(camera, at)) placed.add(new Placed(board, at.subtract(eye)));
         }
@@ -152,7 +152,7 @@ final class TrackerRenderer {
         if (placed.isEmpty()) return;
         placed.sort(Comparator.comparingDouble((Placed p) -> p.at.lengthSqr()).reversed());
 
-        PoseStack pose = event.getPoseStack();
+        PoseStack pose = stage.poses();
         List<MinecraftHostSurface.Piece> pieces = new ArrayList<>(placed.size());
         for (Placed p : placed) {
             TrackerBoards.Board b = p.board;
@@ -165,7 +165,7 @@ final class TrackerRenderer {
             pieces.add(new MinecraftHostSurface.Piece(new org.joml.Matrix4f(pose.last().pose()), b.x(), b.y(), b.width(), b.height()));
             pose.popPose();
         }
-        MinecraftHostSurface.drawPieces(open.boards.view(), shown.frame(), pieces, mc.renderBuffers().bufferSource());
+        MinecraftHostSurface.drawPieces(open.boards.view(), shown.frame(), pieces, PageCanvas.world(pose, stage.buffers()));
     }
 
     /** 板の下の辺の中央（頭の上）。 */

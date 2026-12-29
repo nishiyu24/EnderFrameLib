@@ -1,12 +1,8 @@
 package com.nishiyu.enderframelib.client.renderer;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.PageRequests;
 import com.nishiyu.enderframelib.client.ClientFrameClock;
@@ -16,9 +12,7 @@ import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
 import com.nishiyu.enderframelib.client.InGameProfiler;
 import com.nishiyu.enderframelib.client.SessionFrame;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
 
 import java.util.List;
 
@@ -29,8 +23,6 @@ import java.util.List;
  * 描くのは {@link MinecraftHostSurface} だけ。
  */
 public final class SurfaceRenderer {
-
-    private static final int FAILURE_BACKGROUND = 0xE0202028;
 
     private SurfaceRenderer() {}
 
@@ -65,7 +57,7 @@ public final class SurfaceRenderer {
         SessionContext session = ClientWebManager.getSession(sessionId);
         SessionFrame committed = session != null ? session.frame() : null;
         if (committed == null || !committed.hasScene()) return false;
-        return paint(worldRequest(session, committed, geometry, style, poseStack, buffer));
+        return paint(worldRequest(session, committed, geometry, style, PageCanvas.world(poseStack, buffer)));
     }
 
     /**
@@ -79,36 +71,35 @@ public final class SurfaceRenderer {
 
     /**
      * 画面の空間の面（GUI の画面・コンテナ画面・HUD）: セッションが確定したフレームを、そのビューの大きさ（CSS px）のまま姿勢の原点から
-     * 描く。{@code poseStack} は CSS px 1 つが 1 単位（倍率は呼び手が掛ける）。ブロック数の {@link #draw(String, int, int, SurfaceStyle,
+     * 描く。{@code canvas} は CSS px 1 つが 1 単位（倍率は呼び手が掛ける）。ブロック数の {@link #draw(String, int, int, SurfaceStyle,
      * PoseStack, MultiBufferSource)} は大きさが 32 px の倍数になり頁を引き伸ばすので、押下を頁の CSS px へ戻す画面には使わない
      * （M6f-7H-7。高さ 200 の頁を 224 に伸ばし、下の要素ほど描いた所と押下がずれた）。
      *
      * @return 何かを描いたか
      */
-    public static boolean drawView(String sessionId, SurfaceStyle style, PoseStack poseStack, MultiBufferSource buffer) {
+    public static boolean drawView(String sessionId, SurfaceStyle style, PageCanvas canvas) {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        PaintRequest request = session != null ? viewRequest(session, style, poseStack, buffer) : null;
+        PaintRequest request = session != null ? viewRequest(session, style, canvas) : null;
         return request != null && paint(request);
     }
 
     /** {@link #drawView} の描く指定（確定したフレームが無ければ null）: 大きさはフレームのビューの CSS px。 */
-    static @Nullable PaintRequest viewRequest(SessionContext session, SurfaceStyle style, PoseStack poseStack, MultiBufferSource buffer) {
+    static @Nullable PaintRequest viewRequest(SessionContext session, SurfaceStyle style, PageCanvas canvas) {
         SessionFrame committed = session.frame();
         if (committed == null || !committed.hasScene()) return null;
-        return request(session, committed, committed.width(), committed.height(), style, poseStack, buffer);
+        return request(session, committed, committed.width(), committed.height(), style, canvas);
     }
 
     /** 世界の面を描く指定: 大きさは {@code geometry} の仮想ピクセル（姿勢の 1 単位）。 */
-    static PaintRequest worldRequest(SessionContext session, SessionFrame committed, SurfaceGeometry geometry, SurfaceStyle style, PoseStack poseStack, MultiBufferSource buffer) {
-        return request(session, committed, geometry.virtualW(), geometry.virtualH(), style, poseStack, buffer);
+    static PaintRequest worldRequest(SessionContext session, SessionFrame committed, SurfaceGeometry geometry, SurfaceStyle style, PageCanvas canvas) {
+        return request(session, committed, geometry.virtualW(), geometry.virtualH(), style, canvas);
     }
 
     /** 描く指定（大きさは姿勢の単位。描くのは論理の側が確定したフレームだけ。M3f-9b）。 */
-    static PaintRequest request(SessionContext session, SessionFrame committed, int width, int height, SurfaceStyle style,
-                                PoseStack poseStack, MultiBufferSource buffer) {
+    static PaintRequest request(SessionContext session, SessionFrame committed, int width, int height, SurfaceStyle style, PageCanvas canvas) {
         SurfaceStyle.Audio audio = style.audio();
         return new PaintRequest(session, committed, style.hideMounted() ? committed.mounted() : List.of(),
-                width, height, poseStack, buffer, style.light(), audio.play(), audio.twoD(), audio.pos(), style.screenSpaceText(), style.opacity(), style.frameMs());
+                width, height, canvas, style.light(), audio.play(), audio.twoD(), audio.pos(), style.screenSpaceText(), style.opacity(), style.frameMs());
     }
 
     /** 描く（描く時刻は描画の側の時刻。ビューの補間はこの時刻で進む）。 */
@@ -117,40 +108,11 @@ public final class SurfaceRenderer {
         try {
             if (MinecraftHostSurface.draw(request)) return true;
             if (!RenderSystem.isOnRenderThread() || request.opacity() < 1f || !MinecraftHostSurface.isFailing(request)) return false; // 溶けかけの面には、知らせも出さない
-            drawFailure(request);
+            // 世界の面は全体を塗り、画面・HUD は文字の周りだけを塗る（HUD の失敗でゲームの画面を隠さない）
+            request.canvas().notice(Component.translatable("enderframelib.message.surface_failed"), request.width(), request.height(), request.screenSpaceText());
             return true;
         } finally {
             InGameProfiler.PROFILER.end(com.nishiyu.enderframelib.client.HostStageTimes.Stage.SURFACE, tSurface);
         }
-    }
-
-    /**
-     * 描けない面の代わりの板: 地の色と「表示できません」（EF1-10）。世界の面は全体を塗り、画面・HUD は文字の周りだけを塗る（HUD の失敗で
-     * ゲームの画面を隠さない）。
-     */
-    private static void drawFailure(PaintRequest request) {
-        Font font = Minecraft.getInstance().font;
-        Component text = Component.translatable("enderframelib.message.surface_failed");
-        float textW = font.width(text), scale = Math.min(2f, request.width() * 0.9f / textW);
-        boolean screen = request.screenSpaceText();
-        float w = screen ? (textW + 8) * scale : request.width(), h = screen ? (font.lineHeight + 8) * scale : request.height();
-        PoseStack pose = request.poseStack();
-        fill(FAILURE_BACKGROUND, w, h, pose, request.buffer());
-        pose.pushPose();
-        pose.translate((w - textW * scale) / 2, (h - font.lineHeight * scale) / 2, 0);
-        pose.scale(scale, scale, 1f);
-        font.drawInBatch(text, 0, 0, 0xFFFFFFFF, false, pose.last().pose(), request.buffer(), Font.DisplayMode.POLYGON_OFFSET, 0,
-                LightTexture.FULL_BRIGHT);
-        pose.popPose();
-    }
-
-    /** 全体を 1 色で塗る。 */
-    private static void fill(int argb, float w, float h, PoseStack poseStack, MultiBufferSource buffer) {
-        Matrix4f m = poseStack.last().pose();
-        VertexConsumer b = buffer.getBuffer(RenderType.gui());
-        b.addVertex(m, 0, 0, 0).setColor(argb);
-        b.addVertex(m, 0, h, 0).setColor(argb);
-        b.addVertex(m, w, h, 0).setColor(argb);
-        b.addVertex(m, w, 0, 0).setColor(argb);
     }
 }

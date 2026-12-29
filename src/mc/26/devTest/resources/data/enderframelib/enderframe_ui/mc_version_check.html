@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- ほかの版の Minecraft での確認の頁（McVersionCheck。開発の起動だけ）。色・文字・角・グラデーションと、押す物・打つ欄 -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; background: #203040; color: #fff; font-size: 16px; }
+  #bar { height: 28px; padding: 6px 12px; background: linear-gradient(90deg, #7030c0, #20a0c0); font-size: 18px; }
+  #swatches { display: flex; gap: 8px; padding: 10px 12px; }
+  #swatches div { width: 48px; height: 48px; border-radius: 10px; }
+  label, input[type=text] { margin-left: 12px; }
+  #box { width: 24px; height: 24px; }
+  #lamp { display: inline-block; width: 24px; height: 24px; margin-left: 12px; background: #802020; }
+  #box:checked ~ #lamp { background: #20e060; }
+  #text { display: block; margin-top: 10px; width: 260px; height: 30px; font-size: 18px; }
+  #text:focus { outline: 3px solid #ffd040; }
+</style>
+</head>
+<body>
+  <div id="bar">EnderFrameLib — 頁の確認</div>
+  <div id="swatches">
+    <div style="background:#ffffff"></div><div style="background:#808080"></div><div style="background:#ff0000"></div>
+    <div style="background:#00ff00"></div><div style="background:#0000ff"></div><div style="background:rgba(255,255,255,0.5)"></div>
+  </div>
+  <div style="padding-left:12px"><input type="checkbox" id="box"><span id="lamp"></span></div>
+  <input type="text" id="text" value="">
+</body>
+</html>

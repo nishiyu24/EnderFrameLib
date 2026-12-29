@@ -372,6 +372,10 @@ class ModHealthRatchetTest {
     static final Pattern BUILD_COUPLING = Pattern.compile(
             "project\\(\\s*['\"]:|evaluationDependsOn|includeBuild|dependencySubstitution|rootProject\\.(file|projectDir|layout)|\\brootDir\\b|['\"]\\.\\./");
 
+    /** 別の版の Minecraft・NeoForge を、同じ build.gradle の別の名前のプロジェクトとして組む所（settings.gradle。EF7-3）。この形そのものだけを許す。 */
+    static final Set<String> VERSION_PROJECT = Set.of("include other", "project(\":${other}\").projectDir = rootDir",
+            "rootProject.projectDir = file('build/root')", "rootProject.projectDir.mkdirs()");
+
     /**
      * MOD は単独のビルド（M6f-7H-5）: 設定とビルドはエンジンのプロジェクト・出力・合成ビルド・置き換え・外のディレクトリを参照せず、
      * エンジンを版（{@code bulix_version}）で引いて jarJar で内包する。
@@ -383,8 +387,9 @@ class ModHealthRatchetTest {
             List<String> lines = Files.readAllLines(Path.of(file));
             for (int i = 0; i < lines.size(); i++) {
                 String line = lines.get(i).replaceAll("(//|^\\s*#).*$", "");
+                if (file.equals("settings.gradle") && VERSION_PROJECT.contains(line.trim())) continue;
                 Matcher m = BUILD_COUPLING.matcher(line);
-                if (m.find()) bad.add(file + ":" + (i + 1) + ": " + m.group());
+                if (m.find() || line.trim().startsWith("include")) bad.add(file + ":" + (i + 1) + ": " + line.trim());
             }
         }
         assertEquals(List.of(), bad, "MOD のビルドがエンジンのビルドやチェックアウトにつながっている");

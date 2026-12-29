@@ -12,13 +12,10 @@ import com.nishiyu.enderframelib.api.client.Hologram;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.List;
 import java.util.Map;
@@ -46,7 +43,7 @@ public final class HologramRenderer {
 
     private static synchronized void show(String id, Hologram spec, boolean byServer) {
         if (!registered) {
-            NeoForge.EVENT_BUS.addListener(HologramRenderer::onRenderLevelStage);
+            WorldStage.listen(HologramRenderer::draw);
             registered = true;
         }
         Minecraft mc = Minecraft.getInstance();
@@ -73,23 +70,18 @@ public final class HologramRenderer {
         return HOLOGRAMS.values().stream().map(Shown::spec).filter(h -> h.dimension() == null || h.dimension() == dimension).toList();
     }
 
-    private static void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+    private static void draw(WorldStage stage) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         List<Hologram> holograms = in(mc.level.dimension());
         if (holograms.isEmpty()) return;
-        Camera camera = mc.gameRenderer.getMainCamera();
-        MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
-
-        Frustum frustum = event.getFrustum();
         boolean drew = false;
         for (Hologram spec : holograms) {
             // 視錐台の外（背後・画面外）は描かない。ブロック画面は描画側（getRenderBoundingBox）で同じ判定を受けている
-            if (frustum != null && !frustum.isVisible(bounds(spec))) continue;
-            drew |= render(spec, event.getPoseStack(), buffer, camera, mc);
+            if (!stage.sees(bounds(spec))) continue;
+            drew |= render(spec, stage.poses(), stage.buffers(), stage.camera());
         }
-        if (drew) buffer.endBatch();
+        if (drew) stage.flush();
     }
 
     /**
@@ -182,7 +174,7 @@ public final class HologramRenderer {
         return new SurfaceHit(spec.sessionId(), pixelX, pixelY, null, t * look.length());
     }
 
-    private static boolean render(Hologram spec, PoseStack poseStack, MultiBufferSource buffer, Camera camera, Minecraft mc) {
+    private static boolean render(Hologram spec, PoseStack poseStack, MultiBufferSource buffer, Camera camera) {
         String sessionId = spec.sessionId();
         if (sessionId == null || sessionId.isEmpty()) return false;
 

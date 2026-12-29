@@ -1,12 +1,12 @@
 package com.nishiyu.enderframelib.client.boot;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.renderer.PageCanvas;
 import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
 import com.nishiyu.enderframelib.client.renderer.SurfaceStyle;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
@@ -100,12 +100,9 @@ final class WarmUp {
 
     private static void drawOffScreen(String id) {
         Minecraft mc = Minecraft.getInstance();
-        PoseStack pose = new PoseStack();
-        pose.translate(-1e5f, -1e5f, 0);
         float scale = (float) (WebHudRenderer.pageSize().dpr() / mc.getWindow().getGuiScale()); // HUD と同じ倍率。違うと、描く瞬間に描画器を作り直す
-        pose.scale(scale, scale, 1);
-        var buffer = mc.renderBuffers().bufferSource();
-        SurfaceRenderer.drawView(id, SurfaceStyle.hud(), pose, buffer);
-        buffer.endBatch();
+        PageCanvas canvas = PageCanvas.offScreen(scale);
+        SurfaceRenderer.drawView(id, SurfaceStyle.hud(), canvas);
+        canvas.flush();
     }
 }

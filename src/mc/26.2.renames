@@ -1,0 +1,11 @@
+# 26.1.2 での名前 → 26.2 での名前
+~ \b(mc|this\.minecraft|Minecraft\.getInstance\(\))\.screen\b(?!\() => $1.gui.screen()
+~ \b(mc|this\.minecraft|Minecraft\.getInstance\(\))\.setScreen\( => $1.gui.setScreen(
+~ \b(mc|this\.minecraft|Minecraft\.getInstance\(\))\.getOverlay\(\) => $1.gui.overlay()
+~ \b(mc|this\.minecraft|Minecraft\.getInstance\(\))\.getToastManager\(\) => $1.gui.toastManager()
+~ \.gui\.(getGuiTicks|setOverlayMessage)\( => .gui.hud.$1(
+~ \bmc\.options\.hideGui\b => mc.gui.hud.isHidden()
+~ \.getMainCamera\(\) => .mainCamera()
+~ \b(mc)\.getMainRenderTarget\(\) => $1.gameRenderer.mainRenderTarget()
+~ \.getGameRenderState\(\) => .gameRenderState()
+~ \bSystemToast\.multiline\(mc, => new SystemToast(

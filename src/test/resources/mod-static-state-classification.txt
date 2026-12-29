@@ -59,7 +59,7 @@ client/renderer/ItemSessions.java#CONDITIONS | HOST_CONFIG | ほかの MOD が�
 client/renderer/ItemSessions.java#FINDERS | HOST_CONFIG | ほかの MOD が足した、品物からセッションの ID を引く探し方（足す・外す。EF8-4）
 client/renderer/MinecraftHostSurface.java#FAILED | DIAGNOSTIC | 描けなかったことを記録済みのセッション（ログを埋めない）
 client/renderer/MinecraftHostSurface.java#SURFACES | PROCESS_RESOURCE | セッションと細かさごとの描き先（ビューの描画の側か ViewOutput。描画スレッドだけ。M6f-7C）
-client/renderer/MinecraftHostSurface.java#anisotropy | PURE_MEMO | GL の異方性フィルタの上限を 1 度引く
+client/renderer/PageCanvas.java#anisotropy | PURE_MEMO | GL の異方性フィルタの上限を 1 度引く
 client/renderer/TrackerRenderer.java#OPEN | CLIENT_STATE | HUD のセッションごとの追跡表示の板（描画スレッドだけ。EF3-3）
 client/renderer/WebItemRendererHelper.java#MAP_OVERLAYS | CLIENT_STATE | 地図に重ねる面の登録簿
 client/template/ClientTemplateManager.java#CACHE | PURE_MEMO | 取り出したテンプレートの HTML（名前だけで決まる。解析はビューが読み込むとき。M6f-7E）

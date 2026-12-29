@@ -69,7 +69,7 @@ public final class McContent implements McHostElements.ClientContent {
             if (scene == null) return null;
             float w = slot.contentWidth(), h = slot.contentHeight();
             return McDrawing.draw(new SceneKey(sessionId, key), slot.version(), w, h, slot.pixelWidth(), slot.pixelHeight(), false,
-                    g -> scene.render(slot.attributes(), g.pose(), g.bufferSource(), w, h));
+                    g -> SceneDrawing.draw(scene.shown(slot.attributes(), w, h), g.pose(), g.bufferSource(), w, h));
         };
     }
 

@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.client.renderer;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.ClientLocalEnvProvider;
 import com.nishiyu.enderframelib.client.ClientWebManager;
@@ -15,7 +14,6 @@ import com.nishiyu.enderframelib.network.WatchEntitiesC2SPacket;
 import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
@@ -36,7 +34,7 @@ public class WebHudRenderer {
             NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, WebHudRenderer::onFrameStart);
             NeoForge.EVENT_BUS.addListener(WebHudRenderer::onClientTick);
             NeoForge.EVENT_BUS.addListener(WebHudRenderer::onRenderGui);
-            NeoForge.EVENT_BUS.addListener(WebHudRenderer::onRenderLevelStage);
+            WorldStage.listen(stage -> TrackerRenderer.draw(stage, HudList.visible(Minecraft.getInstance())));
         } catch (Throwable t) {
             EnderFrameLib.LOGGER.error("Failed to register WebHudRenderer render listeners; "
                     + "HUD templates and entity trackers will not be drawn", t);
@@ -129,33 +127,21 @@ public class WebHudRenderer {
     /** HUD の描画の側（M4-6b）: ビューの不変のフレームの値を描くだけ。 */
     public static void onRenderGui(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        for (String id : HudList.visible(mc)) renderHudElements(event.getGuiGraphics().pose(), mc, id);
+        for (String id : HudList.visible(mc)) renderHudElements(PageCanvas.gui(event.getGuiGraphics()), mc, id);
     }
 
-    private static void renderHudElements(PoseStack poseStack, Minecraft mc, String screenKey) {
+    private static void renderHudElements(PageCanvas canvas, Minecraft mc, String screenKey) {
         SessionContext session = ClientWebManager.getSession(screenKey);
         com.nishiyu.enderframelib.client.SessionFrame committed = session != null ? session.frame() : null;
         if (committed == null || !committed.hasScene()) return;
         // data-mount-entity の要素は HUD に描かない（SurfaceStyle#hud の除く節。省くのは自分を塗る部品だけで、節〔子の原点・層〕は残す。
         // 列を絞らずフレームの値で省くので、静止したフレームは描画器が前の画素を使い回せる。M3b-4c-2b-1）
 
-        poseStack.pushPose();
-        int screenHeight = mc.getWindow().getGuiScaledHeight();
-        float screenScale = (float) screenHeight / VIRTUAL_HEIGHT;
-        poseStack.scale(screenScale, screenScale, 1.0f);
-
-        var bufferSource = mc.renderBuffers().bufferSource();
+        canvas.push(0, 0, mc.getWindow().getGuiScaledHeight() / VIRTUAL_HEIGHT);
         // 板の大きさは確定したフレームのビューポート（論理の側が HudLogic#frameStart で画面に合わせた値。M3f-9a・M3f-9b）のまま
-        SurfaceRenderer.drawView(screenKey, SurfaceStyle.hud(), poseStack, bufferSource);
-
-        bufferSource.endBatch();
-        poseStack.popPose();
-    }
-
-    public static void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
-        Minecraft mc = Minecraft.getInstance();
-        TrackerRenderer.draw(event, mc, HudList.visible(mc));
+        SurfaceRenderer.drawView(screenKey, SurfaceStyle.hud(), canvas);
+        canvas.flush();
+        canvas.pop();
     }
 
     /** 追跡表示の、出している板の数。 */

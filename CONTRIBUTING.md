@@ -2,7 +2,7 @@
 
 ## 開発環境
 
-- JDK 21（`java.toolchain` で固定。無ければ Gradle が取得する）。Minecraft 1.21.1 / NeoForge 21.1.248 / ModDevGradle 2.0.148
+- JDK 21（`java.toolchain` で固定。無ければ Gradle が取得する）。Minecraft 1.21.1 / NeoForge 21.1.248 / ModDevGradle 2.0.152
 - 描画のエンジン [Bulix](https://github.com/bulixengine/bulix) は、公開した成果物 `bulix-{core,gl,lwjgl}` を版（`gradle.properties` の
   `bulix_version`）だけで引き、配布 JAR には jarJar で JAR ごと内包する。エンジンのソースは参照しない（`ModHealthRatchetTest` が番をする）
 
@@ -31,6 +31,20 @@ powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1   # 時間を測
 ```
 
 `run/`・`.idea/`・`build/`・`src/generated/` は追跡しない。生成物やワールドデータをコミットに混ぜない。
+
+### ほかの版の Minecraft で組む（試作）
+
+`-Pmc=<版>` を付けると、同じソースからその版の JAR を作る。付けなければ 1.21.1。作る物は `build/mc-<版>` に分かれ、版を替えても組み直しにならない。
+
+```bash
+./gradlew jar -Pmc=26.1.2                                    # 26.2 も同じ
+./gradlew jar -Pmc=26.3 -Pbulix.repo=../bulix/build/repo -Pbulix_version=2.0.0   # 26.3 は、公開前のエンジンが要る
+./gradlew runMcworldClient -Pmc=26.1.2 -PefJvm=mc.check=1    # 世界を作り、頁を映して撮り、閉じる（build/mc-<版>/mcworldRun/screenshots）
+```
+
+`src/main` は 1.21.1 の名前で書く。ほかの版で名前だけが違う所は改名の表 `src/mc/<層>.renames` に、作りが違う所は差し替えのソース
+`src/mc/<層>/java` に書く。`src/main` を直したら、26.1.2 と 26.2 の `jar` も組めることを確かめる。まだ動かない機能は
+[計画書の EF7-3](docs/MOD_IMPROVEMENT_PLAN.md#ef7-3)。
 
 ### 新しい NeoForge を確かめる
 

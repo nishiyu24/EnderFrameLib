@@ -1,26 +1,12 @@
 package com.nishiyu.enderframelib.client;
 
-
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import com.nishiyu.enderframelib.api.client.BlockScene;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import org.joml.Matrix4f;
 
 import java.util.Locale;
 import java.util.Map;
@@ -276,112 +262,19 @@ public class WebSceneContext implements BlockScene {
     }
 
     /**
-     * 箱（左上が原点の {@code w × h} CSS px）へ、ブロックの構造を描く。描く先は要素の描き手のテクスチャ
-     * （{@code McContent}。M6f-7F）で、箱の外は描かれない。不透明度と角丸はコアが貼るときに掛ける。
+     * 今の場面の描き方（箱は {@code w × h} CSS px）。
+     *
+     * @param yaw 縦の軸の回りの向き（自動で回していれば、今の向き）
      */
-    public void render(Map<String, String> attributes, PoseStack poseStack, MultiBufferSource buffer, float w, float h) {
+    public record Shown(Map<BlockPos, BlockState> blocks, Map<BlockPos, Integer> highlights, Map<BlockPos, String> labels,
+                        float pitch, float yaw, float zoom, float panX, float panY, int maxVisibleY) {}
+
+    public Shown shown(Map<String, String> attributes, float w, float h) {
         syncFromHtmlAttributes(attributes);
-        if (blocks.isEmpty()) return;
-
-        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
-        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
-        int visibleCount = 0;
-        for (BlockPos pos : blocks.keySet()) {
-            if (pos.getY() > maxVisibleY) continue;
-            minX = Math.min(minX, pos.getX()); maxX = Math.max(maxX, pos.getX());
-            minY = Math.min(minY, pos.getY()); maxY = Math.max(maxY, pos.getY());
-            minZ = Math.min(minZ, pos.getZ()); maxZ = Math.max(maxZ, pos.getZ());
-            visibleCount++;
-        }
-        if (visibleCount == 0) return;
-
-        float sizeX = (maxX - minX + 1), sizeY = (maxY - minY + 1), sizeZ = (maxZ - minZ + 1);
-        float maxSpan = Math.max(2.0f, Math.max(sizeX, Math.max(sizeY, sizeZ)));
-        float centerX = minX + sizeX * 0.5f, centerY = minY + sizeY * 0.5f, centerZ = minZ + sizeZ * 0.5f;
         this.panX = Math.clamp(this.panX, -w * 0.42f, w * 0.42f);
         this.panY = Math.clamp(this.panY, -h * 0.42f, h * 0.42f);
-        float baseScale = (Math.min(w, h) * 0.52f / maxSpan) * this.zoom;
-        float currentYaw = this.rotationY;
-        if (this.autoRotate) currentYaw += (net.minecraft.Util.getMillis() % 36000L) / 1000.0f * autoRotateSpeed;
-
-        Minecraft mc = Minecraft.getInstance();
-        BlockRenderDispatcher blockRenderer = mc.getBlockRenderer();
-        Font font = mc.font;
-        poseStack.pushPose();
-        try {
-            poseStack.translate(w * 0.5f + this.panX, h * 0.5f + this.panY, 100f);
-            poseStack.scale(baseScale, -baseScale, baseScale);
-            poseStack.mulPose(Axis.XP.rotationDegrees(this.rotationX));
-            poseStack.mulPose(Axis.YP.rotationDegrees(currentYaw));
-            poseStack.translate(-centerX, -centerY, -centerZ);
-
-            for (Map.Entry<BlockPos, BlockState> entry : blocks.entrySet()) {
-                BlockPos pos = entry.getKey();
-                if (pos.getY() > maxVisibleY) continue;
-                BlockState state = entry.getValue();
-                if (state.getRenderShape() == RenderShape.INVISIBLE) continue;
-                poseStack.pushPose();
-                poseStack.translate(pos.getX(), pos.getY(), pos.getZ());
-                try {
-                    blockRenderer.renderSingleBlock(state, poseStack, buffer, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                            ModelData.EMPTY, null);
-                } catch (Exception ignored) {
-                    // 描けないブロック（特殊なモデルなど）は飛ばす
-                }
-                poseStack.popPose();
-            }
-
-            if (!highlights.isEmpty()) {
-                VertexConsumer lineBuilder = buffer.getBuffer(RenderType.gui());
-                for (Map.Entry<BlockPos, Integer> hl : highlights.entrySet()) {
-                    if (hl.getKey().getY() > maxVisibleY) continue;
-                    drawHighlightBox(poseStack, lineBuilder, hl.getKey(), hl.getValue(), 1f);
-                }
-            }
-
-            for (Map.Entry<BlockPos, String> lbl : labels.entrySet()) {
-                BlockPos pos = lbl.getKey();
-                String text = lbl.getValue();
-                if (pos.getY() > maxVisibleY || text == null || text.isEmpty()) continue;
-                poseStack.pushPose();
-                poseStack.translate(pos.getX() + 0.5f, pos.getY() + 1.25f, pos.getZ() + 0.5f);
-                poseStack.mulPose(Axis.YP.rotationDegrees(-currentYaw));
-                poseStack.mulPose(Axis.XP.rotationDegrees(-this.rotationX));
-                poseStack.scale(0.025f, -0.025f, 0.025f);
-                font.drawInBatch(text, -font.width(text) / 2.0f, 0, 0xFFFFFFFF, true, poseStack.last().pose(), buffer,
-                        Font.DisplayMode.NORMAL, 0x88000000, LightTexture.FULL_BRIGHT);
-                poseStack.popPose();
-            }
-            if (buffer instanceof MultiBufferSource.BufferSource bs) bs.endBatch();
-        } finally {
-            poseStack.popPose();
-        }
-    }
-
-    private static void drawHighlightBox(PoseStack poseStack, VertexConsumer builder, BlockPos pos, int color, float opacity) {
-        float a = ((color >>> 24) & 0xFF) / 255.0f * opacity;
-        if (a <= 0.01f) a = 0.45f * opacity;
-        float r = ((color >>> 16) & 0xFF) / 255.0f;
-        float g = ((color >>> 8) & 0xFF) / 255.0f;
-        float b = (color & 0xFF) / 255.0f;
-
-        float minX = pos.getX() - 0.02f, minY = pos.getY() - 0.02f, minZ = pos.getZ() - 0.02f;
-        float maxX = pos.getX() + 1.02f, maxY = pos.getY() + 1.02f, maxZ = pos.getZ() + 1.02f;
-        Matrix4f m = poseStack.last().pose();
-
-        builder.addVertex(m, minX, maxY, minZ).setColor(r, g, b, a);
-        builder.addVertex(m, minX, maxY, maxZ).setColor(r, g, b, a);
-        builder.addVertex(m, maxX, maxY, maxZ).setColor(r, g, b, a);
-        builder.addVertex(m, maxX, maxY, minZ).setColor(r, g, b, a);
-
-        builder.addVertex(m, minX, minY, maxZ).setColor(r, g, b, a);
-        builder.addVertex(m, minX, maxY, maxZ).setColor(r, g, b, a);
-        builder.addVertex(m, maxX, maxY, maxZ).setColor(r, g, b, a);
-        builder.addVertex(m, maxX, minY, maxZ).setColor(r, g, b, a);
-
-        builder.addVertex(m, maxX, minY, minZ).setColor(r, g, b, a);
-        builder.addVertex(m, maxX, maxY, minZ).setColor(r, g, b, a);
-        builder.addVertex(m, minX, maxY, minZ).setColor(r, g, b, a);
-        builder.addVertex(m, minX, minY, minZ).setColor(r, g, b, a);
+        float yaw = this.rotationY;
+        if (this.autoRotate) yaw += (net.minecraft.Util.getMillis() % 36000L) / 1000.0f * autoRotateSpeed;
+        return new Shown(blocks, highlights, labels, rotationX, yaw, zoom, panX, panY, maxVisibleY);
     }
 }

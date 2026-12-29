@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.api.client.BlockScene;
 import com.nishiyu.enderframelib.api.client.Canvas2DContext;
@@ -15,6 +14,7 @@ import com.nishiyu.enderframelib.client.PageSize;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionKind;
 import com.nishiyu.enderframelib.client.WebSceneContext;
+import com.nishiyu.enderframelib.client.renderer.PageCanvas;
 import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
 import com.nishiyu.enderframelib.client.renderer.SurfaceStyle;
 import com.nishiyu.enderframelib.client.template.ClientTemplate;
@@ -246,15 +246,12 @@ public final class ScreenPage implements ScreenSupport {
     public void draw(GuiGraphics graphics, Font font, double webX, double webY) {
         SessionContext session = session();
         if (session == null || session.frame() == null || !session.frame().hasScene()) return;
-        PoseStack pose = graphics.pose();
-        pose.pushPose();
-        pose.translate(offsetX(), offsetY(), 0);
-        pose.scale(scale(), scale(), 1.0f);
-        var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        SurfaceRenderer.drawView(sessionId, SurfaceStyle.gui(!container), pose, buffers);
-        buffers.endBatch();
+        PageCanvas canvas = PageCanvas.gui(graphics);
+        canvas.push(offsetX(), offsetY(), scale());
+        SurfaceRenderer.drawView(sessionId, SurfaceStyle.gui(!container), canvas);
+        canvas.flush();
         if (inspecting()) drawInspector(graphics, font, session, (int) webX, (int) webY);
-        pose.popPose();
+        canvas.pop();
     }
 
     boolean inspecting() { return inspecting && EnderFrameBuiltInConfig.CURRENT.developerMode; }

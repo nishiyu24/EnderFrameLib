@@ -1,13 +1,6 @@
 package com.nishiyu.enderframelib.client.renderer;
 
-import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.ClientFrameClock;
 import com.nishiyu.enderframelib.client.InGameProfiler;
@@ -17,9 +10,7 @@ import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionFrame;
 import com.nishiyu.enderframelib.client.renderer.surface.Repaint;
 import com.nishiyu.enderframelib.client.renderer.surface.RepaintTurns;
-import com.nishiyu.enderframelib.client.renderer.surface.ShaderPack;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDetail;
-import com.nishiyu.enderframelib.client.renderer.surface.SurfaceFog;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.config.WorldSharpness;
 import io.github.bulixengine.web.DOMRect;
@@ -28,12 +19,8 @@ import io.github.bulixengine.host.TextureHandle;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.host.ViewOutput;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import org.lwjgl.opengl.GL11;
 
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -67,9 +54,8 @@ public final class MinecraftHostSurface {
     /** この時間描いていない出力を「使っていない」とみなす。 */
     static final long IDLE_MS = 2000;
     private static final int MAX_TEXTURE_SIDE = 4096;
-    /** ゴーストの品物の大きさ（CSS px）と不透明度（Minecraft のスロットの品物と同じく、ページの全ての上に重なる）。 */
+    /** ゴーストの品物の大きさ（CSS px。Minecraft のスロットの品物と同じく、ページの全ての上に重なる）。 */
     static final int GHOST_SIZE = 16;
-    static final float GHOST_OPACITY = 0.85f;
 
     private record Key(String sessionId, int dprMilli) {
         static Key of(String sessionId, float dpr) { return new Key(sessionId, Math.round(dpr * 1000)); }
@@ -117,10 +103,6 @@ public final class MinecraftHostSurface {
 
     /** 描くもの: ビューと、その文書の版。替わったらすぐ試し直す。 */
     private record Subject(SessionContext session, int document) {}
-    /** ワールドの面をミップマップで読むか（切り分け用に {@code -Denderframe.surface.mipmaps=false} で以前の最近傍）。 */
-    private static final boolean MIPMAPS = !"false".equals(System.getProperty("enderframe.surface.mipmaps"));
-    /** 斜めから見たときの異方性フィルタの上限（使えなければ 0）。 */
-    private static float anisotropy = -1f;
     /** ワールドの面を描き直す順番。 */
     private static final RepaintTurns<Surface> TURNS = new RepaintTurns<>();
 
@@ -154,7 +136,7 @@ public final class MinecraftHostSurface {
             session.drawn(now, every);
             McDrawing.pass(world, now);
             McDrawing.hostContext(); // 描き手が Minecraft の中身を描くときに戻る文脈（エンジンは自分の文脈で描く）
-            flushPending(pass.buffer());
+            pass.canvas().flush(); // 描きかけの物を先に出し、この板との前後関係を保つ
             long frame = pass.frame().committed().frameNumber();
             double urgency = world ? surface.repaint.age(now) * SurfaceDetail.weight(looks.share) : 0;
             if (!TURNS.grants(surface, surface.repaint.next(now, every, frame, world, session.inUse(now), session.stats().repaints() > 0), urgency)) {
@@ -184,7 +166,8 @@ public final class MinecraftHostSurface {
             if (tex.isEmpty()) return false; // CPU のビュー（ゲームの外）
             long tBlit = InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_BLIT);
             try {
-                drawTexture(surface, (int) tex.get().handle(), pass.poseStack().last().pose(), w, h, world, pass.opacity());
+                pass.canvas().page(tex.get(), w, h, world, pass.opacity(), surface.mipsStale);
+                if (world) surface.mipsStale = false;
             } finally {
                 InGameProfiler.PROFILER.end(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_BLIT, tBlit);
             }
@@ -228,7 +211,7 @@ public final class MinecraftHostSurface {
      * 最近傍で縮めたときにビットマップ書体の細い画素の列が落ちていた）。ワールドの面は {@link #worldDensity}。
      */
     static float devicePixelRatio(PaintRequest pass) {
-        Matrix4f pose = pass.poseStack().last().pose();
+        Matrix4f pose = pass.canvas().pose();
         float scale = (float) Math.hypot(pose.m00(), pose.m01());
         return (float) (scale * Minecraft.getInstance().getWindow().getGuiScale());
     }
@@ -241,7 +224,7 @@ public final class MinecraftHostSurface {
 
     /** 今の射影（望遠鏡で覗いた倍率も入る）で、面の中心までの距離から求める。斜めから見た縮みは数えない。 */
     private static Looks looks(PaintRequest pass, int w, int h) {
-        Matrix4f projection = RenderSystem.getProjectionMatrix(), pose = pass.poseStack().last().pose();
+        Matrix4f projection = PageCanvas.projection(), pose = pass.canvas().pose();
         if (projection.m33() != 0f) return Looks.FLAT;
         double unit = Math.sqrt(pose.m00() * pose.m00() + pose.m01() * pose.m01() + pose.m02() * pose.m02());
         double share = SurfaceDetail.share(unit, projection.m11(), pose.transformPosition(w / 2f, h / 2f, 0f, new Vector3f()).length()); // 面の 1 px
@@ -269,22 +252,8 @@ public final class MinecraftHostSurface {
      */
     private static void drawGhosts(PaintRequest pass, float sx, float sy) {
         SessionFrame f = pass.frame();
-        if (f.ghosts().isEmpty() || !pass.screenSpaceText() || !(pass.buffer() instanceof MultiBufferSource.BufferSource bs)) return;
-        FrameSnapshot snap = pass.session().shownFrame().orElse(f.committed());
-        GuiGraphics g = new GuiGraphics(Minecraft.getInstance(), bs);
-        g.pose().last().pose().mul(pass.poseStack().last().pose());
-        g.pose().scale(sx, sy, 1f);
-        for (GhostPlacement at : ghostPlacements(snap, f.ghosts())) {
-            net.minecraft.world.item.ItemStack stack = com.nishiyu.enderframelib.client.gui.WebRecipeViewerBridge.parseItemSpec(at.item());
-            if (stack.isEmpty()) continue;
-            g.pose().pushPose();
-            g.pose().translate((float) at.x(), (float) at.y(), 1f);
-            RenderSystem.setShaderColor(1f, 1f, 1f, GHOST_OPACITY);
-            g.renderFakeItem(stack, 0, 0);
-            g.pose().popPose();
-        }
-        g.flush();
-        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        if (f.ghosts().isEmpty() || !pass.screenSpaceText()) return;
+        pass.canvas().ghosts(ghostPlacements(pass.session().shownFrame().orElse(f.committed()), f.ghosts()), sx, sy);
     }
 
     private static boolean hits(FrameSnapshot snap, io.github.bulixengine.host.ElementHandle element, double x, double y) {
@@ -320,9 +289,9 @@ public final class MinecraftHostSurface {
     record Piece(Matrix4f pose, float x, float y, float w, float h) {}
 
     /** ビュー {@code view} のフレーム {@code frame} を描き、その部分 {@code pieces} を世界へ並びの順に貼る（追跡表示の板。描画スレッド）。 */
-    static void drawPieces(View view, FrameSnapshot frame, List<Piece> pieces, MultiBufferSource buffer) {
+    static void drawPieces(View view, FrameSnapshot frame, List<Piece> pieces, PageCanvas canvas) {
         if (!RenderSystem.isOnRenderThread() || view.isClosed()) return;
-        flushPending(buffer);
+        canvas.flush();
         double now = ClientFrameClock.now();
         McDrawing.pass(false, now);
         McDrawing.hostContext();
@@ -333,11 +302,7 @@ public final class MinecraftHostSurface {
         }
         Optional<TextureHandle> tex = view.texture();
         if (tex.isEmpty()) return;
-        boolean asText = ShaderPack.inUse();
-        float width = view.width(), height = view.height();
-        BufferBuilder builder = begin(Tesselator.getInstance(), asText);
-        for (Piece p : pieces) addQuad(builder, p.pose, p.w, p.h, p.x / width, p.y / height, (p.x + p.w) / width, (p.y + p.h) / height, asText);
-        paste((int) tex.get().handle(), builder.buildOrThrow(), asText);
+        canvas.pieces(tex.get(), view.width(), view.height(), pieces);
     }
 
     /** セッション {@code session} の細かさ {@code dpr} の描画先（ビューの細かさならビューの描画器、違えば追加の出力）。 */
@@ -441,105 +406,5 @@ public final class MinecraftHostSurface {
             size--;
         }
         return out;
-    }
-
-    /** 描きかけの頂点を先に吐き出し、この板との前後関係を保つ。 */
-    private static void flushPending(MultiBufferSource buffer) {
-        if (buffer instanceof MultiBufferSource.BufferSource bs) bs.endBatch();
-    }
-
-    /** 共有テクスチャ {@code tex}（事前乗算・行は上から）を、面の左上を原点とする {@code w × h} の板に貼る。 */
-    private static void drawTexture(Surface surface, int tex, Matrix4f pose, int w, int h, boolean world, float opacity) {
-        // シェーダーパックは板を頂点の形で見分ける。色だけの板は粒子として光を足されて白く飛ぶので、世界では看板の字の形で渡す（EF7-2）
-        boolean asText = world && ShaderPack.inUse();
-        if (world && MIPMAPS) useMipmaps(surface, tex);
-        paste(tex, quad(Tesselator.getInstance(), pose, w, h, opacity, world && !asText ? fog() : SurfaceFog.NONE, asText), asText); // シェーダーパックは自分で霧を掛ける
-        if (world && MIPMAPS) restoreNearest(tex);
-    }
-
-    /** 板 {@code mesh} を、テクスチャ {@code tex} で描く。{@code asText} は {@link #begin} に渡した値。 */
-    private static void paste(int tex, MeshData mesh, boolean asText) {
-        if (asText) Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
-        RenderSystem.setShader(asText ? GameRenderer::getRendertypeTextShader : GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, tex);
-        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
-        RenderSystem.enableBlend();
-        RenderSystem.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        RenderSystem.disableCull();
-        BufferUploader.drawWithShader(mesh);
-        if (asText) Minecraft.getInstance().gameRenderer.lightTexture().turnOffLightLayer();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.enableCull();
-    }
-
-    /** 頁の全体を貼る板。濃さ {@code opacity} と霧の分だけ、後ろが透ける。 */
-    static MeshData quad(Tesselator tesselator, Matrix4f pose, float w, float h, float opacity, SurfaceFog fog, boolean asText) {
-        BufferBuilder builder = begin(tesselator, asText);
-        for (int i = 0; i < 4; i++) { // 左下・右下・右上・左上
-            float x = i == 1 || i == 2 ? 1f : 0f, y = i < 2 ? 1f : 0f;
-            Vector3f at = pose.transformPosition(x * w, y * h, 0f, new Vector3f());
-            corner(builder.addVertex(at.x, at.y, at.z), x, y, opacity * fog.clear(at.x, at.y, at.z), asText);
-        }
-        return builder.buildOrThrow();
-    }
-
-    /** Minecraft が今、世界に掛けている霧（GUI と手に持った物では、掛けていない）。 */
-    private static SurfaceFog fog() {
-        return new SurfaceFog(RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd(), RenderSystem.getShaderFogShape() == FogShape.CYLINDER);
-    }
-
-    /** 板を並べ始める。{@code asText} なら、Minecraft が光る看板の字や地図を描くのと同じ頂点の形（明るさつき。最大の明るさ）。 */
-    private static BufferBuilder begin(Tesselator tesselator, boolean asText) {
-        return tesselator.begin(VertexFormat.Mode.QUADS, asText ? DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP : DefaultVertexFormat.POSITION_TEX_COLOR);
-    }
-
-    /** テクスチャの {@code (u0, v0)}〜{@code (u1, v1)} を貼る板を 1 枚足す。行は上から（v = 0 が上の辺。描画コアの GL も行を上から持つ）。 */
-    private static void addQuad(BufferBuilder builder, Matrix4f pose, float w, float h, float u0, float v0, float u1, float v1, boolean asText) {
-        corner(builder.addVertex(pose, 0f, h, 0f), u0, v1, 1f, asText);
-        corner(builder.addVertex(pose, w, h, 0f), u1, v1, 1f, asText);
-        corner(builder.addVertex(pose, w, 0f, 0f), u1, v0, 1f, asText);
-        corner(builder.addVertex(pose, 0f, 0f, 0f), u0, v0, 1f, asText);
-    }
-
-    /** テクスチャは事前乗算なので、薄くするときは色も同じだけ下げる。 */
-    private static void corner(com.mojang.blaze3d.vertex.VertexConsumer vertex, float u, float v, float opacity, boolean asText) {
-        vertex.setUv(u, v).setColor(Math.round(opacity * 255) * 0x01010101);
-        if (asText) vertex.setLight(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
-    }
-
-    /**
-     * ワールドで貼るテクスチャを、ミップマップと線形補間で読むようにする。描画器のテクスチャは最近傍で読む設定のまま作られるので、
-     * 遠く・斜めから見て縮んで映ると画素が間引かれ、細い字がつぶれていた。描き直した後の最初の 1 回だけミップマップを作り直す
-     * （待ちは {@link GpuRenderBackend#waitForRender} が GPU 側で済ませている）。
-     */
-    private static void useMipmaps(Surface surface, int tex) {
-        com.mojang.blaze3d.platform.GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
-        com.mojang.blaze3d.platform.GlStateManager._bindTexture(tex);
-        if (surface.mipsStale) {
-            surface.mipsStale = false;
-            org.lwjgl.opengl.GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
-        }
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-        if (anisotropy < 0f) {
-            anisotropy = org.lwjgl.opengl.GL.getCapabilities().GL_EXT_texture_filter_anisotropic
-                    ? Math.min(8f, GL11.glGetFloat(org.lwjgl.opengl.EXTTextureFilterAnisotropic.GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 0f;
-        }
-        if (anisotropy > 1f) {
-            GL11.glTexParameterf(GL11.GL_TEXTURE_2D, org.lwjgl.opengl.EXTTextureFilterAnisotropic.GL_TEXTURE_MAX_ANISOTROPY_EXT, anisotropy);
-        }
-    }
-
-    /** 描画器が自分で読むとき（最近傍の前提）のために、読み方を戻す。 */
-    private static void restoreNearest(int tex) {
-        com.mojang.blaze3d.platform.GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
-        com.mojang.blaze3d.platform.GlStateManager._bindTexture(tex);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-        if (anisotropy > 1f) {
-            GL11.glTexParameterf(GL11.GL_TEXTURE_2D, org.lwjgl.opengl.EXTTextureFilterAnisotropic.GL_TEXTURE_MAX_ANISOTROPY_EXT, 1f);
-        }
     }
 }

@@ -1,0 +1,23 @@
+# 26.2 での名前 → 26.3 での名前。描画の口が com.mojang.renderpearl へ移った
+com.mojang.blaze3d.opengl.GlTexture com.mojang.renderpearl.backend.opengl.GlTexture
+com.mojang.blaze3d.opengl.GlStateManager com.mojang.renderpearl.backend.opengl.GlStateManager
+com.mojang.blaze3d.pipeline.BlendFunction com.mojang.renderpearl.api.pipeline.BlendFunction
+com.mojang.blaze3d.pipeline.ColorTargetState com.mojang.renderpearl.api.pipeline.ColorTargetState
+com.mojang.blaze3d.pipeline.DepthStencilState com.mojang.renderpearl.api.pipeline.DepthStencilState
+com.mojang.blaze3d.textures.FilterMode com.mojang.renderpearl.api.textures.FilterMode
+com.mojang.blaze3d.GpuFormat com.mojang.renderpearl.api.GpuFormat
+com.mojang.blaze3d.pipeline.RenderPipeline com.mojang.renderpearl.api.pipeline.RenderPipeline
+com.mojang.blaze3d.textures.GpuSampler com.mojang.renderpearl.api.textures.GpuSampler
+com.mojang.blaze3d.textures.GpuTexture com.mojang.renderpearl.api.textures.GpuTexture
+com.mojang.blaze3d.textures.GpuTextureView com.mojang.renderpearl.api.textures.GpuTextureView
+~ \bposeStack\.mulPose\( => poseStack.rotate(
+~ \bpose\.mulPose\( => pose.rotate(
+~ \bModConfig\.Type\.SERVER\b => ModConfig.Type.SYNCED
+~ \bplayer\.swing\(InteractionHand\.MAIN_HAND\) => player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false)
+~ \bplayer\.drop\(stack, false\) => player.drop(stack, false, net.minecraft.util.Prediction.SERVER_ONLY)
+# 窓と入力は GLFW ではなく SDL
+~[client/GlfwKeys] org\.lwjgl\.glfw\.GLFW\.glfwGetKeyName\(key, scancode\) => com.nishiyu.enderframelib.mc.client.McKeys.printable(scancode)
+~[client/gui/WebViewport] org\.lwjgl\.glfw\.GLFW\.glfwGetWindowContentScale\((.+), x, y\); => x.put(0, org.lwjgl.sdl.SDLVideo.SDL_GetWindowDisplayScale($1));
+# エンジンの口（公開前の 2.0.0。M9-8）
+io.github.bulixengine.platform.HostGpu io.github.bulixengine.platform.gpu.HostGpu
+~[client/ClientViews] HostGpu\.openGl\(window\.getAsLong\(\)\) => HostGpu.openGl(com.nishiyu.enderframelib.mc.client.McTurn.RENDER)

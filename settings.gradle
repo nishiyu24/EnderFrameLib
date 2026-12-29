@@ -12,3 +12,17 @@ plugins {
 }
 
 rootProject.name = 'enderframelib'
+
+// -Pmc=<版>・-PefNeo=<版>（build.gradle）で別の版を扱うときは、同じ build.gradle を、その版の名前のプロジェクトとして組む。Gradle は
+// 「前の出力」をプロジェクトとタスクの名前で覚えるので、同じ名前のままだと、ある版を組んだときに別の版の出力（build/classes など）を消す
+def variant = { String key, String prefix ->
+    def version = startParameter.projectProperties[key]
+    return version && version != providers.gradleProperty('minecraft_version').get() ? "${rootProject.name}-${prefix}${version}" : null
+}
+def other = variant('efNeo', 'neo') ?: variant('mc', 'mc')
+if (other) {
+    include other
+    project(":${other}").projectDir = rootDir
+    rootProject.projectDir = file('build/root') // 根は何も持たない（同じ場所のプロジェクトは 2 つ作れない）
+    rootProject.projectDir.mkdirs()
+}

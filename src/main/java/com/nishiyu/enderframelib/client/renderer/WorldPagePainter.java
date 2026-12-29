@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.client.renderer;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.nishiyu.enderframelib.api.ScreenSpace;
@@ -104,7 +103,7 @@ public final class WorldPagePainter {
 
     /** 長い辺が {@code length} ブロックの面を、{@code distSqr} だけ離れた所から、今の視野でどれだけ濃く描くか（0 なら描かない）。{@code own} は、面が決めた距離。 */
     static float presence(double length, double distSqr, double own) {
-        Matrix4f projection = RenderSystem.getProjectionMatrix();
+        Matrix4f projection = PageCanvas.projection();
         // 正射影（シェーダーの影）でも、頁を頼むかと濃さは、画面に描くときと同じに決める
         double scale = projection.m33() == 0f ? projection.m11() : SurfaceDetail.scale(Minecraft.getInstance().options.fov().get());
         return presence(length, distSqr, EnderFrameBuiltInConfig.CURRENT.drawDistance(own), scale, ClientViews.faintest());

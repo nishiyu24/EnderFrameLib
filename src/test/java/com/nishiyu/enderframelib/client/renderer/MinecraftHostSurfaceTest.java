@@ -194,7 +194,7 @@ class MinecraftHostSurfaceTest {
     void thePageFadesWithItsSizeAndTheFog() {
         org.joml.Matrix4f pose = new org.joml.Matrix4f().translate(0, 0, -50); // 左上がカメラの正面、右の辺は遠い
         SurfaceFog fog = new SurfaceFog(50, 100, false);
-        try (com.mojang.blaze3d.vertex.MeshData mesh = MinecraftHostSurface.quad(new com.mojang.blaze3d.vertex.Tesselator(), pose, 120, 0.001f, 0.5f, fog, false)) {
+        try (com.mojang.blaze3d.vertex.MeshData mesh = PageCanvas.quad(new com.mojang.blaze3d.vertex.Tesselator(), pose, 120, 0.001f, 0.5f, fog, false)) {
             var format = com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR;
             var vertices = mesh.vertexBuffer().order(java.nio.ByteOrder.nativeOrder());
             int[] want = {0x80808080, 0, 0, 0x80808080}; // 左下・右下・右上・左上
@@ -217,10 +217,10 @@ class MinecraftHostSurfaceTest {
     void pagesUnderAShaderPackAreDrawnLikeSignText() {
         org.joml.Matrix4f pose = new org.joml.Matrix4f();
         var tesselator = new com.mojang.blaze3d.vertex.Tesselator();
-        try (com.mojang.blaze3d.vertex.MeshData plain = MinecraftHostSurface.quad(tesselator, pose, 32, 16, 1f, SurfaceFog.NONE, false)) {
+        try (com.mojang.blaze3d.vertex.MeshData plain = PageCanvas.quad(tesselator, pose, 32, 16, 1f, SurfaceFog.NONE, false)) {
             assertEquals(com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR, plain.drawState().format(), "シェーダーが無ければ、頁の色のまま");
         }
-        try (com.mojang.blaze3d.vertex.MeshData text = MinecraftHostSurface.quad(tesselator, pose, 32, 16, 1f, SurfaceFog.NONE, true)) {
+        try (com.mojang.blaze3d.vertex.MeshData text = PageCanvas.quad(tesselator, pose, 32, 16, 1f, SurfaceFog.NONE, true)) {
             var format = com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP;
             assertEquals(format, text.drawState().format());
             var vertices = text.vertexBuffer().order(java.nio.ByteOrder.nativeOrder());

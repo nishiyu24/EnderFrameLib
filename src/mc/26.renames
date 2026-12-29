@@ -1,0 +1,109 @@
+# 1.21.1 での名前 → 26.1.2 での名前。形は build.gradle の mcSources
+net.minecraft.resources.ResourceLocation net.minecraft.resources.Identifier
+net.minecraft.commands.arguments.ResourceLocationArgument net.minecraft.commands.arguments.IdentifierArgument
+net.minecraft.Util net.minecraft.util.Util
+net.minecraft.client.gui.GuiGraphics net.minecraft.client.gui.GuiGraphicsExtractor
+net.minecraft.client.renderer.MultiBufferSource net.minecraft.client.renderer.SubmitNodeCollector
+net.neoforged.neoforge.event.AddReloadListenerEvent net.neoforged.neoforge.event.AddServerReloadListenersEvent
+net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent net.neoforged.neoforge.client.event.AddClientReloadListenersEvent
+
+# 基底の型: 1.21.1 の形のメソッドのまま書けるようにする橋（src/mc/26 の mc パッケージ）
+~ \bextends Screen\b => extends com.nishiyu.enderframelib.mc.client.McScreen
+~ \bextends AbstractContainerScreen< => extends com.nishiyu.enderframelib.mc.client.McContainerScreen<
+~ \bextends SavedData\b => extends com.nishiyu.enderframelib.mc.McSavedData
+~[EnderScreenBlockEntity] \bextends BlockEntity\b => extends McBlockEntity
+~ (\S+)\.getDataStorage\(\)\.computeIfAbsent\( => com.nishiyu.enderframelib.mc.McSavedData.open($1.getDataStorage(), 
+
+# 世界・プレイヤー
+~ \.isClientSide\b(?!\() => .isClientSide()
+~ \bFMLEnvironment\.dist\b => FMLEnvironment.getDist()
+~ \bFMLEnvironment\.production\b => FMLEnvironment.isProduction()
+~ \.getGameProfile\(\)\.getName\(\) => .getGameProfile().name()
+~ \b(dimension(?:\(\))?|k)\.location\(\) => $1.identifier()
+~ \bplayer\.serverLevel\(\) => player.level()
+~ \bplayer\.server\b => player.level().getServer()
+~ \.getDayTime\(\) => .getDefaultClockTime()
+~ \bPacketDistributor::sendToServer => net.neoforged.neoforge.client.network.ClientPacketDistributor::sendToServer
+~ \bBuiltInRegistries\.(ITEM|FLUID|BLOCK|SOUND_EVENT)\.get\( => BuiltInRegistries.$1.getValue(
+~ \bnew ChunkPos\((be\.getBlockPos\(\)|pos)\) => ChunkPos.containing($1)
+~ \bpos\.x, pos\.z\b => pos.x(), pos.z()
+~ \bsrc\.hasPermission\((.*)\);$ => com.nishiyu.enderframelib.mc.Mc.allowed(src, $1);
+~ new ClickEvent\(ClickEvent\.Action\.COPY_TO_CLIPBOARD, (\w+)\) => new ClickEvent.CopyToClipboard($1)
+~ event\.addListener\(new EnderFrameDataPackManager\(\)\) => event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath(MODID, "pages"), new EnderFrameDataPackManager())
+~ \bplayer\.displayClientMessage\((.*), true\); => player.sendOverlayMessage($1);
+~ \bCommonLaunchHandler\.getGroupedModFolders\(\) => com.nishiyu.enderframelib.mc.Mc.modFolders()
+~ ^import net\.neoforged\.fml\.loading\.targets\.CommonLaunchHandler;$ =>
+
+# NBT
+~ \.getAllKeys\(\) => .keySet()
+~ \b(tag|page)\.getString\(([^()]+)\) => $1.getStringOr($2, "")
+~ \b(tag|page)\.getInt\(([^()]+)\) => $1.getIntOr($2, 0)
+~ \b(tag|page)\.getLong\(([^()]+)\) => $1.getLongOr($2, 0L)
+~ \b(tag|page)\.getFloat\(([^()]+)\) => $1.getFloatOr($2, 0f)
+~ \b(tag|page)\.getDouble\(([^()]+)\) => $1.getDoubleOr($2, 0.0)
+~ \b(tag|page)\.getBoolean\(([^()]+)\) => $1.getBooleanOr($2, false)
+~ \btag\.getCompound\(([^()]+)\) => tag.getCompoundOrEmpty($1)
+~ \btag\.getList\(([^(),]+), Tag\.TAG_COMPOUND\) => tag.getListOrEmpty($1)
+~ \btag\.getUUID\(([^()]+)\) => tag.read($1, net.minecraft.core.UUIDUtil.CODEC).orElseThrow()
+~ \btag\.contains\(("\w+"), 10\) => tag.contains($1)
+~ \blist\.getCompound\(i\) => list.getCompoundOrEmpty(i)
+~ \b(t|num|byteTag)\.getAsByte\(\) => $1.byteValue()
+~ \b(t|num|shortTag)\.getAsShort\(\) => $1.shortValue()
+~ \b(t|num|intTag)\.getAsInt\(\) => $1.intValue()
+~ \b(t|num|longTag)\.getAsLong\(\) => $1.longValue()
+~ \b(t|num|floatTag)\.getAsFloat\(\) => $1.floatValue()
+~ \b(t|num|doubleTag)\.getAsDouble\(\) => $1.doubleValue()
+~ \b(s|st|stringTag)\.getAsString\(\) => $1.value()
+~ \b(t|tag)\.getAsString\(\) => com.nishiyu.enderframelib.mc.Mc.text($1)
+~ \blist\.getElementType\(\) => com.nishiyu.enderframelib.mc.Mc.elementType(list)
+~ \bTagParser\.parseTag\( => TagParser.parseCompoundFully(
+~ \bentity\.saveWithoutId\(new CompoundTag\(\)\) => com.nishiyu.enderframelib.mc.Mc.saved(entity)
+~ \bFloatTag\.valueOf\(entity\.fallDistance\) => FloatTag.valueOf((float) entity.fallDistance)
+~ \bComponent\.Serializer\.toJson\(name, entity\.registryAccess\(\)\) => name.getString()
+
+# クライアント
+~ \.getWindow\(\)\.getWindow\(\) => .getWindow().handle()
+~ \.getToasts\(\) => .getToastManager()
+~ \bmc\.tell\( => mc.schedule(
+~ \b(camera|getMainCamera\(\))\.getPosition\(\) => $1.position()
+~ \bVector3f (look|up|left) = camera\.get(?:Look|Up|Left)Vector\(\) => org.joml.Vector3fc $1 = camera.$1Vector()
+~ \bcamera\.getLookVector\(\) => camera.forwardVector()
+~ \bcamera\.lookVector\(\) => camera.forwardVector()
+~ \bcamera\.getYRot\(\) => camera.yRot()
+~ \bcamera\.getXRot\(\) => camera.xRot()
+~ \bScreen::has(Control|Shift|Alt)Down\b => () -> net.minecraft.client.Minecraft.getInstance().has$1Down()
+~ \bkeyInventory\.matches\(keyCode, scanCode\) => keyInventory.matches(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, 0))
+~ "key\.categories\.enderframelib"\) => com.nishiyu.enderframelib.mc.client.McScreen.KEYS)
+~ \bevent\.registerReloadListener\( => event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath("enderframelib", "pages"), 
+~ \bGameRenderer\.PROJECTION_Z_NEAR\b => net.minecraft.client.Camera.PROJECTION_Z_NEAR
+~ \bCustomData\.EMPTY\)\.getUnsafe\(\) => CustomData.EMPTY).copyTag()
+~ \bimage\.getPixelsRGBA\(\) => image.getPixelsABGR()
+~ \.drawString\( => .text(
+~ \.renderOutline\( => .outline(
+~[ScreenPage] ^\s*RenderSystem\.(dis|en)ableDepthTest\(\);$ =>
+~[WebDevTools] \bpose\.translate\(0, 0, 350f\); => guiGraphics.nextStratum();
+~ \bPoseStack pose = guiGraphics\.pose\(\); => org.joml.Matrix3x2fStack pose = guiGraphics.pose();
+~[WebDevTools] \bpose\.pushPose\(\) => pose.pushMatrix()
+~[WebDevTools] \bpose\.popPose\(\) => pose.popMatrix()
+~[AbstractEnderContainerScreen] \bpose\.pushPose\(\) => pose.pushMatrix()
+~[AbstractEnderContainerScreen] \bpose\.popPose\(\) => pose.popMatrix()
+~[AbstractEnderContainerScreen] \bpose\.translate\((.+), 0\); => pose.translate($1);
+~[AbstractEnderContainerScreen] \bpose\.scale\((.+), 1\.0f\); => pose.scale($1);
+
+# 品物とブロック
+~ ^import net\.minecraft\.world\.InteractionResultHolder;$ =>
+~ \bInteractionResultHolder<ItemStack> => InteractionResult
+~ \bInteractionResult(Holder)?\.sidedSuccess\(.*\); => InteractionResult.SUCCESS;
+~[content/] \bList<Component> tooltip\b => net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltip
+~[content/] \btooltip\.add\( => tooltip.accept(
+~[EnderFrameContent] \bBlockEntityType\.Builder\.of\((.+)\)\.build\(null\) => new BlockEntityType<>($1)
+~[EnderFrameContent] \bBlockBehaviour\.Properties\.of\(\) => BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, DISPLAY_BLOCK_ID))
+~[EnderFrameContent] \bnew BlockItem\(DISPLAY_BLOCK, new Item\.Properties\(\)\) => new BlockItem(DISPLAY_BLOCK, item(DISPLAY_BLOCK_ID).useBlockDescriptionPrefix())
+~[EnderFrameContent] \bnew DisplayRodItem\(new Item\.Properties\(\) => new DisplayRodItem(item(DISPLAY_ROD_ID)
+~[EnderFrameContent] \bnew BlankDisplayItem\(new Item\.Properties\(\) => new BlankDisplayItem(item(BLANK_ITEM_ID)
+~[EnderFrameContent] ^    private EnderFrameContent\(\) \{\}$ => $0 private static Item.Properties item(net.minecraft.resources.Identifier id) { return new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM, id)); }
+
+# JEI
+~ \bscreen\.keyPressed\(event\..*\); => screen.keyPressed(event.getKeyEvent());
+~ \bInputConstants\.getKey\(event.*?\)\) => InputConstants.getKey(event.getKeyEvent())
+~ \bRecipeIngredientRole\.CATALYST\b => RecipeIngredientRole.CRAFTING_STATION

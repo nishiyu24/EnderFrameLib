@@ -28,10 +28,10 @@ class ScreenSpaceSurfaceTest {
     void aScreenSurfaceIsPaintedAtTheViewsOwnSize() {
         try {
             SessionContext s = ClientWebManager.getOrCreateSession(ID);
-            assertNull(SurfaceRenderer.viewRequest(s, SurfaceStyle.gui(false), new PoseStack(), null), "確定したフレームの無い間は描かない");
+            assertNull(SurfaceRenderer.viewRequest(s, SurfaceStyle.gui(false), PageCanvas.world(new PoseStack(), null)), "確定したフレームの無い間は描かない");
             s.loadLocalHtml("<body style='margin:0'>x</body>", 320, 200);
             SessionTesting.step(s, 1000);
-            PaintRequest request = SurfaceRenderer.viewRequest(s, SurfaceStyle.gui(false), new PoseStack(), null);
+            PaintRequest request = SurfaceRenderer.viewRequest(s, SurfaceStyle.gui(false), PageCanvas.world(new PoseStack(), null));
             assertEquals(List.of(320, 200), List.of(request.width(), request.height()), "頁の CSS px のまま");
             assertTrue(Math.ceil(200 / SurfaceGeometry.RESOLUTION) * SurfaceGeometry.RESOLUTION != 200, "ブロック数で描けば高さが変わる大きさで試す");
         } finally {
