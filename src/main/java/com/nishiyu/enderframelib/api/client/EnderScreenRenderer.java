@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.api.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.nishiyu.enderframelib.api.ScreenSpace;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
@@ -50,7 +51,7 @@ public class EnderScreenRenderer<T extends BlockEntity & WebScreenBlockEntity> i
      * Draws only the page. The origin of {@code poseStack} is the corner of the block, as {@link #render} receives it.
      *
      * @return whether something was drawn. It is {@code false} for a block that is not the master, when the camera is behind
-     *         the screen, and until the page has loaded
+     *         the screen, until the page has loaded, and when the screen looks too small to make the page out
      */
     public final boolean drawScreen(T screen, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         return screen.isMaster() && facesCamera(screen)
@@ -77,14 +78,21 @@ public class EnderScreenRenderer<T extends BlockEntity & WebScreenBlockEntity> i
 
     /** master（左下）から右へ幅、上へ高さ分の箱に、わずかな余白を足す。 */
     static AABB bounds(WebScreenBlockEntity screen, BlockPos pos) {
-        if (!screen.isMaster()) return new AABB(pos);
-        BlockPos far = pos.relative(facing(screen).getCounterClockWise(), screen.getScreenWidth() - 1).above(screen.getScreenHeight() - 1);
-        return new AABB(pos).minmax(new AABB(far)).inflate(0.05);
+        return screen.isMaster() ? ScreenSpace.box(screen, pos).inflate(0.05) : new AABB(pos);
     }
 
     private static Direction facing(WebScreenBlockEntity screen) {
         Direction facing = screen.getFacing();
         return facing == null || facing.getAxis().isVertical() ? Direction.NORTH : facing;
+    }
+
+    /**
+     * Within Minecraft's usual 64 blocks, and beyond that for as long as the screen looks big enough to make the page out. A renderer
+     * that calls {@link #drawScreen} from another base class can ask this method too; otherwise Minecraft stops it at 64 blocks.
+     */
+    @Override
+    public boolean shouldRender(@NotNull T screen, @NotNull Vec3 camera) {
+        return BlockEntityRenderer.super.shouldRender(screen, camera) || ClientSupport.get().seesScreen(screen, screen.getBlockPos(), camera);
     }
 
     /** Always {@code true}: a large screen can be seen while the chunk section of its master is hidden. */

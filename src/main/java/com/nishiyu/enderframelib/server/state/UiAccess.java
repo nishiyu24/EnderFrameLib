@@ -10,8 +10,8 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>共通: ID の形・接続・本人専用の UI の持ち主・提供元の許可（{@code UiProvider#allowsPlayer}）。</li>
  *   <li>テンプレートの状態: サーバーが見せた人（閲覧者）だけ。ID を言い当てても見られない。</li>
- *   <li>HTML の頁: ワールドの画面に映っているものは、その画面の近くの人（{@link ScreenReach}）と、サーバーが見せた人。{@code block:} の ID は
- *       場所そのものなので、見せた人にも距離を求める。どこにも映っていない頁は、ID を知っている人なら見られる。</li>
+ *   <li>HTML の頁: ワールドの画面に映っているものは、その画面が見える人（{@link ScreenReach#canView}。操作は手の届く人）と、サーバーが見せた人。
+ *       {@code block:} の ID は場所そのものなので、見せた人にもそれを求める。どこにも映っていない頁は、ID を知っている人なら見られる。</li>
  * </ul>
  */
 public final class UiAccess {
@@ -20,32 +20,33 @@ public final class UiAccess {
 
     /** クライアントの要求で、{@code player} に見せてよいか。 */
     public static boolean mayRequest(ServerPlayer player, String id) {
-        return isNear(player, id, UIStateManager.find(id), ScreenReach.VIEW);
+        return isThere(player, id, UIStateManager.find(id), false);
     }
 
     /** {@code player} の操作を受けてよいか（持ち主のブロックの距離と {@code setAccessValidator} の検査を含む）。 */
     public static boolean mayAct(ServerPlayer player, String id) {
         UIStateImpl state = UIStateManager.find(id);
-        return isNear(player, id, state, ScreenReach.INTERACT) && (state == null || state.canAct(player));
+        return isThere(player, id, state, true) && (state == null || state.canAct(player));
     }
 
     /** サーバーの側（API・コマンド）が決めて見せるとき。場所は {@code block:} の HTML の頁（{@code page}）だけに求める。 */
     public static boolean mayShow(ServerPlayer player, String id, boolean page) {
-        return isAllowed(player, id, UIStateManager.find(id)) && (!page || !UiIds.isBlock(id) || isAtBlock(player, id, ScreenReach.VIEW));
+        return isAllowed(player, id, UIStateManager.find(id)) && (!page || !UiIds.isBlock(id) || isAtBlock(player, id, false));
     }
 
-    private static boolean isNear(ServerPlayer player, String id, @Nullable UIStateImpl state, double range) {
+    /** {@code id} を映す画面の見える所（{@code act} なら手の届く所）にいるか。 */
+    private static boolean isThere(ServerPlayer player, String id, @Nullable UIStateImpl state, boolean act) {
         if (!isAllowed(player, id, state)) return false;
         if (state != null && !state.hasPage()) return state.isViewer(player);
-        if (UiIds.isBlock(id)) return isAtBlock(player, id, range);
+        if (UiIds.isBlock(id)) return isAtBlock(player, id, act);
         // 片付けた・起動し直した後の頁は登録簿に無いが、見せれば読み直すので、場所の条件は同じ
         if (state != null && state.isInvited(player) || !PlacedScreens.isPlaced(id)) return true;
-        return PlacedScreens.nearest(player, id, range) != null;
+        return act ? PlacedScreens.nearest(player, id, ScreenReach.INTERACT) != null : PlacedScreens.canView(player, id);
     }
 
-    private static boolean isAtBlock(ServerPlayer player, String id, double range) {
+    private static boolean isAtBlock(ServerPlayer player, String id, boolean act) {
         BlockPos pos = UiIds.blockPosIn(player.level(), id);
-        return pos != null && ScreenReach.within(player, player.level(), pos, range);
+        return pos != null && (act ? ScreenReach.within(player, player.level(), pos, ScreenReach.INTERACT) : ScreenReach.canView(player, player.level(), pos));
     }
 
     /** 場所に依らない条件（EF1-11。入口ごとに聞かず、ここだけで聞く）。 */

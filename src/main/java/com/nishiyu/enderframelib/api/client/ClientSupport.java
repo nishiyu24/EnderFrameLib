@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -47,6 +48,9 @@ public interface ClientSupport {
     void map(Predicate<ItemStack> predicate, ItemSurfaceSpec spec);
 
     boolean drawScreen(WebScreenBlockEntity screen, BlockPos pos, PoseStack poseStack, MultiBufferSource buffer, int packedLight);
+
+    /** Whether the page of the screen looks big enough from {@code eye} to be drawn. */
+    boolean seesScreen(WebScreenBlockEntity screen, BlockPos pos, Vec3 eye);
 
     boolean drawItem(ItemStack stack, ItemDisplayContext context, PoseStack poseStack, MultiBufferSource buffer, int packedLight, ItemSurfaceSpec spec);
 

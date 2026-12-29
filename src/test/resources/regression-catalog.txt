@@ -62,7 +62,7 @@ EF2-12 | McPicturesTest#itemsAreRepaintedAfterAReload | 資源パックを読み
 EF3-8 | SessionLoopTest#syncedSurfacesPostNothing | 同期済みの面を描くたびに、論理の列へ仕事を 1 つ入れていた。文書があれば入れない
 EF6-4 | StateRobustnessTest#mutatedCollectionsAreSentAgain | 同じ一覧に足してから入れ直すと、前の値と同じ物なので「変わっていない」と判定し、黙って送らなかった。入れるときに中身まで写す
 EF2-6 | MachineStateApiTest#sameCoordinatesInAnotherDimensionAreAnotherState, UiIdsTest#theDimensionAndPositionRoundTrip, UiIdsTest#otherShapesAreRefused | ブロックの UI の ID にディメンションが無く、オーバーワールドとネザーの同じ座標の機械が 1 つの状態を分け合い、操作は送り手のいる側のブロックへ届いた。ID を block:<ディメンション>/x,y,z にし、閲覧と操作は同じディメンションだけに許す（本物のワールドでは GameTest の DimensionStateGameTest）
-EF2-7 | UiAccessTest#onlyInvitedPlayersSeeAPlacedPageFromAfar, UiAccessTest#aRemovedScreenNoLongerRestrictsItsPage, ScreenReachTest#theBoxCoversTheWholeScreen | 置いた HTML の画面は、ID を知っていれば遠くや別のディメンションから見て操作でき、操作は WebActionReceiver を実装したブロックへ届かなかった。大きい画面は左下からの距離で断られた。画面とセッションの組を覚え、画面の箱の最も近い点までの距離で許す（距離と届け先は GameTest の ScreenReachGameTest）
+EF2-7 | UiAccessTest#onlyInvitedPlayersSeeAPlacedPageFromAfar, UiAccessTest#aRemovedScreenNoLongerRestrictsItsPage, ScreenSpaceTest#theBoxCoversTheWholeScreen | 置いた HTML の画面は、ID を知っていれば遠くや別のディメンションから見て操作でき、操作は WebActionReceiver を実装したブロックへ届かなかった。大きい画面は左下からの距離で断られた。画面とセッションの組を覚え、画面の箱の最も近い点までの距離で許す（距離と届け先は GameTest の ScreenReachGameTest）
 EF1-11 | UiAccessTest#aRefusedPlayerNeitherViewsNorActs, UiAccessTest#everyResponsibleProviderMustAllow, UiAccessTest#aThrowingProviderRefuses, UiAccessTest#theServerCannotShowWhatTheProviderRefuses | 提供元の allowsPlayer が false を返しても、登録簿のセッションは見られ、欄の値を書け、操作がメニューとブロックへ届いた。止まるのは提供元の onClientEvent だけだった。canBeShown の 1 か所で聞き、全ての入口を同じ検査に通す（ブロックへの操作は GameTest の ScreenReachGameTest）
 EF1-12 | RateLimitKeyTest#rotatingUnknownIdsDoesNotHelp, RateLimitKeyTest#rotatingKnownIdsIsCappedInTotal, RateLimitKeyTest#subscriptionsAreCappedButAFullPageSubscribes, RateLimitKeyTest#theLastWatchAlwaysArrives, RateLimitKeyTest#malformedKeysAreNotRemembered | 回数の制限の鍵がクライアントの決めるセッション ID・チャンネル・購読の内容だったので、変え続けるだけで上限が 64 倍になった。知らないセッションは 1 つにまとめ、種類ごとに 1 人の合計の上限を置く
 EF1-12 | RateLimitKeyTest#syncsAreCappedButAWorldFullOfScreensLoads | 鍵 64 個の上限を全ての種類で分け合っていたので、画面が 64 枚あるワールドに入った直後は、普通のクリックまで捨てた。種類ごとの合計に替えた
@@ -138,3 +138,8 @@ EF5-2 | RepaintSequenceTest#soundIsFedWhileTheRepaintsAreSlow | 描き直しの�
 EF5-3 | RefusedMediaTest#aSiteIsNamedWhileExternalMediaIsOff | 設定で止めた外部の画像は、画面にもログにも理由が出なかった
 EF5-4 | YtDlpProvisionerTest#aFileInTheDocumentedFolderIsUsed | 文書のとおり <ゲーム>/enderframelib/ に手で置いた yt-dlp が使われなかった（1 段深いフォルダを見ていた）
 EF5-4 | YtDlpResolverTest#anOldProgramIsReplacedAndAskedAgain, YtDlpProvisionerTest#theFileIsBroughtUpToDateWhenTheGameStarts, YtDlpProvisionerTest#anOldFileIsReplacedAfterAFailure | 1 度置いた yt-dlp を使い続け、YouTube の仕様が変わると、手で消すまで動画が開かなかった
+EF5-5 | EnderScreenRendererTest#aScreenThatLooksBigIsDrawnBeyond64Blocks | 16×16 の大きい画面も、望遠鏡で覗いた画面も、64 ブロックを超えると急に消えた（サーバーが遠くの人を断るのは GameTest の ScreenReachGameTest#aScreenIsReadFromWhereverItsChunkIsSent）
+EF5-5 | WorldPagePresenceTest#thePageStaysInFrontOfItsBlock | 頁とブロックの面の間が深度の刻みより小さく、約 30 ブロックより遠くでは面がちらついたり、頁が隠れたりし得た
+EF5-5 | SurfaceFogTest#thePageFadesWhereTheTerrainDoes, MinecraftHostSurfaceTest#thePageFadesWithItsSizeAndTheFog | 世界の画面とホログラムは霧に隠れず、盲目の間や溶岩の中でも光って見えた
+EF5-5 | RepaintSequenceTest#smallScreensFarAwayDoNotSlowDownTheNearOnes, RepaintTurnsTest#urgentScreensGoFirst | 遠くに小さく映る動く画面が並ぶと、目の前の画面の描き直しが待たされた（40 枚で 30 回/秒 → 4.5 回/秒）
+EF5-5 | ScreenSpaceTest#theDistanceIsToTheNearestPoint | 描く距離の設定は、画面の左下のブロックから測っていたので、大きい画面の反対の端の前に立つと頁が消えた

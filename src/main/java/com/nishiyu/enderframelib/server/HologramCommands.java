@@ -261,7 +261,6 @@ public final class HologramCommands {
                 widthBlocks, heightBlocks,
                 orient.yaw(),
                 orient.billboard(),
-                32.0,
                 interactive
         );
         registerAndBroadcast(level, holo);

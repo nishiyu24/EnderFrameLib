@@ -9,7 +9,6 @@ import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceHitResolver;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
 import com.nishiyu.enderframelib.api.client.Hologram;
-import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -188,9 +187,8 @@ public final class HologramRenderer {
         if (sessionId == null || sessionId.isEmpty()) return false;
 
         Vec3 offset = spec.center().subtract(camera.getPosition());
-        double distSqr = offset.lengthSqr();
-        double far = EnderFrameBuiltInConfig.CURRENT.drawDistance(spec.maxDistance());
-        if (distSqr > far * far) return false;
+        float presence = WorldPagePainter.presence(Math.max(spec.widthBlocks(), spec.heightBlocks()), offset.lengthSqr(), spec.maxDistance());
+        if (presence <= 0) return false;
 
         SessionContext session = SurfaceRenderer.open(sessionId, new PageRequests.Blocks(spec.widthBlocks(), spec.heightBlocks()));
         // レイアウトの画面サイズはセッションを読み込んだときの解像度。幅 × 高さは、それを収める面の大きさ
@@ -210,7 +208,7 @@ public final class HologramRenderer {
         poseStack.translate(-geometry.virtualW() / 2.0, -geometry.virtualH() / 2.0, 0);
 
         // 発光で描く
-        SurfaceStyle style = SurfaceStyle.world(0xF000F0);
+        SurfaceStyle style = SurfaceStyle.world(0xF000F0).withOpacity(presence);
         // 表示専用ならホバーは無し。インタラクティブなら、照準から求めたセッションの現在値に任せる
         SurfaceRenderer.draw(sessionId, geometry, style, poseStack, buffer);
         poseStack.popPose();

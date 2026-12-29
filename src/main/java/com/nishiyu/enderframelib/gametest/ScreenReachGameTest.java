@@ -22,6 +22,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ChunkTrackingView;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -161,6 +162,30 @@ public class ScreenReachGameTest {
         helper.assertTrue(panel.diamonds == 1, "the far corner of a 16x16 screen is out of reach");
 
         finish(helper, panel, player);
+    }
+
+    /** 遠くからでも、大きい画面や望遠鏡で覗いた画面は見えるので、画面のあるチャンクを送ってある人には頁を渡す。操作は受けない（EF5-5）。 */
+    @GameTest(template = "empty_floor", batch = "screen_reach_board", timeoutTicks = 100)
+    public static void aScreenIsReadFromWhereverItsChunkIsSent(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        Panel board = screen(helper.getLevel(), pos, 2);
+        UIStateImpl session = load(board.getSessionId());
+        ServerPlayer player = playerAt(helper, Vec3.atCenterOf(pos).add(0, 0, 200));
+
+        UiRequests.request(player, board.getSessionId());
+        helper.assertTrue(!session.isViewer(player), "a player who was not sent the chunk got the page");
+        player.setChunkTrackingView(ChunkTrackingView.of(player.chunkPosition(), 32));
+        UiRequests.request(player, board.getSessionId());
+        helper.assertTrue(session.isViewer(player), "a player 200 blocks away, who was sent the chunk, cannot view the screen");
+        click(player, board.getSessionId());
+        helper.assertTrue(board.diamonds == 0, "a player 200 blocks away clicked the screen");
+        session.removeViewer(player);
+        player.setServerLevel(helper.getLevel().getServer().getLevel(Level.NETHER)); // 同じ座標のチャンクを送ってある
+        UiRequests.request(player, board.getSessionId());
+        helper.assertTrue(!session.isViewer(player), "a player in another dimension got the page");
+        player.setServerLevel(helper.getLevel());
+        player.setChunkTrackingView(ChunkTrackingView.EMPTY);
+        finish(helper, board, player);
     }
 
     @GameTest(template = "empty_floor", batch = "screen_reach_opened", timeoutTicks = 100)

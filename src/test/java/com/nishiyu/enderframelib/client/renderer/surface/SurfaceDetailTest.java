@@ -65,10 +65,36 @@ class SurfaceDetailTest {
         assertEquals(0, SurfaceDetail.frameMs(0, 0.01));
     }
 
+    /** 見分けられない大きさになる前に溶け始め、急に消えない（EF5-5）。 */
+    @Test
+    void aScreenFadesBeforeItIsTooSmallToSee() {
+        assertEquals(1f, SurfaceDetail.presence(0.5, 0.01));
+        assertEquals(1f, SurfaceDetail.presence(0.015, 0.01));
+        assertEquals(0.5f, SurfaceDetail.presence(0.0125, 0.01), 0.001f);
+        assertEquals(0f, SurfaceDetail.presence(0.01, 0.01));
+        assertEquals(0f, SurfaceDetail.presence(0.002, 0.01));
+        float before = 1;
+        for (double share = 0.016; share > 0.009; share -= 0.0001) { // 1 ブロック離れるごとの変わり方より細かい
+            float now = SurfaceDetail.presence(share, 0.01);
+            assertTrue(now <= before && before - now < 0.04, share + ": " + before + " → " + now);
+            before = now;
+        }
+    }
+
+    /** 混み合ったときは、映る面積の大きいものを先に描き直す。 */
+    @Test
+    void whatLooksSmallCanWaitLonger() {
+        assertEquals(1, SurfaceDetail.weight(0.9));
+        assertEquals(1, SurfaceDetail.weight(0.1));
+        assertEquals(0.25, SurfaceDetail.weight(0.05), 1e-9);
+        assertEquals(0.01, SurfaceDetail.weight(0.01), 1e-9);
+    }
+
     /** 視野角 70 度なら、高さ 3 ブロックの画面は約 2.14 ブロックの距離で窓いっぱいに映り、離れた分だけ小さくなる。 */
     @Test
     void aScreenLooksSmallerTheFartherItIs() {
-        double scale = 1 / Math.tan(Math.toRadians(70) / 2);
+        double scale = SurfaceDetail.scale(70);
+        assertEquals(1 / Math.tan(Math.toRadians(35)), scale, 1e-9);
         assertEquals(1, SurfaceDetail.share(3, scale, 2.142), 0.001);
         assertEquals(0.1, SurfaceDetail.share(3, -scale, 21.42), 0.001, "上下が逆の射影でも同じ");
         assertTrue(Double.isFinite(SurfaceDetail.share(3, scale, 0)));

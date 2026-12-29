@@ -103,6 +103,8 @@ final class MemoryCheck {
         rest = megabytes();
         int stays = on(() -> ClientWebManager.sessions().stream().filter(s -> s.stats().shown(com.nishiyu.enderframelib.client.ClientFrameClock.now())).toList().size());
         say(rest <= LIMIT_MB && stays > 0, "見ている画面は閉じない（%d MB、映っているのは %d 枚）", rest, stays);
+        command("fill -4 -60 4 100 -58 4 air"); // 続けて流す台本の前に、画面を残さない
+        until(() -> on(() -> ClientWebManager.sessions().stream().noneMatch(s -> s.stats().shown(com.nishiyu.enderframelib.client.ClientFrameClock.now()))), 5000);
     }
 
     private static double at(int screen) { return screen * APART + 0.5; }

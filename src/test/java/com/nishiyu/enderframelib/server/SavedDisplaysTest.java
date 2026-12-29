@@ -29,7 +29,7 @@ class SavedDisplaysTest {
     void displaysSurviveSaving() {
         SavedDisplays saved = new SavedDisplays();
         ResourceLocation ui = ResourceLocation.parse("mymod:board"), overworld = ResourceLocation.parse("minecraft:overworld");
-        ServerHologram hologram = new ServerHologram("h", overworld, "holo_h", 1.5, -2, 3, 2f, 1f, 90f, false, 32, true);
+        ServerHologram hologram = new ServerHologram("h", overworld, "holo_h", 1.5, -2, 3, 2f, 1f, 90f, false, true);
         saved.putPage("holo_h", new SavedDisplays.Page(ui, 320, 200));
         saved.putHologram(hologram);
         CompoundTag tag = saved.save(new CompoundTag(), null);

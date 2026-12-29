@@ -17,6 +17,7 @@ import com.nishiyu.enderframelib.client.renderer.WorldPagePainter;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -67,6 +68,11 @@ public final class ClientSupportImpl implements ClientSupport {
     @Override
     public boolean drawScreen(WebScreenBlockEntity screen, BlockPos pos, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         return WorldPagePainter.drawScreen(screen, pos, poseStack, buffer, packedLight);
+    }
+
+    @Override
+    public boolean seesScreen(WebScreenBlockEntity screen, BlockPos pos, Vec3 eye) {
+        return WorldPagePainter.isSeen(screen, pos, eye);
     }
 
     @Override

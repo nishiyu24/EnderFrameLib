@@ -117,7 +117,7 @@ public final class ServerPackets implements ClientReceiver {
     @Override
     public void showHologram(HologramS2CPacket h) {
         HologramRenderer.showFromServer(h.id(), new Hologram(h.instanceId(), h.dimension(), new Vec3(h.x(), h.y(), h.z()), h.widthBlocks(), h.heightBlocks(),
-                h.yaw(), h.billboard(), h.maxDistance(), h.interactive()));
+                h.yaw(), h.billboard(), Double.POSITIVE_INFINITY, h.interactive()));
     }
 
     @Override

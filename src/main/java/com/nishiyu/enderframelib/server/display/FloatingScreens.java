@@ -34,7 +34,6 @@ public final class FloatingScreens {
     public static final int PIXELS_PER_BLOCK = 256;
     static final String ID_PREFIX = "float_";
     private static final String DATA_NAME = "enderframelib_floating_screens";
-    private static final double MAX_VIEW_DISTANCE = 32.0;
 
     /** 1 枚のフローティング画面の設定。 */
     public record Entry(String id, ResourceLocation dimension, ResourceLocation site,
@@ -59,7 +58,7 @@ public final class FloatingScreens {
 
         HologramRegistry.ServerHologram toHologram() {
             return new HologramRegistry.ServerHologram(id, dimension, sessionId(), x, y, z,
-                    widthBlocks, heightBlocks, yaw, billboard, MAX_VIEW_DISTANCE, true);
+                    widthBlocks, heightBlocks, yaw, billboard, true);
         }
 
         public CompoundTag save() {

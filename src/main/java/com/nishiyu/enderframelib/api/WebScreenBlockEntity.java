@@ -9,6 +9,10 @@ import java.util.List;
 
 /**
  * Common interface for in-world multiblock screen block entities.
+ *
+ * <p>How big the screen looks decides how much is spent on it, not how far away it is. A large screen stays sharp in the distance. One
+ * that looks small is repainted less often. One that looks too small to tell whether it is on (about 1 percent of the window height) has
+ * faded into its block: its page is not drawn, not requested, and rests. Through a spyglass it is back.</p>
  */
 @ApiStatus.AvailableSince("1.1")
 public interface WebScreenBlockEntity {
@@ -90,29 +94,13 @@ public interface WebScreenBlockEntity {
     }
 
     /**
-     * Returns the fallback LOD tint color (ARGB).
-     */
-    default int getLodColor() {
-        return 0x00000000;
-    }
-
-    /**
-     * Returns the distance in blocks beyond which the screen is drawn as the flat {@link #getLodColor()} instead
-     * of the page (only when that color is not fully transparent). Block entity renderers stop at 64 blocks. Players can
-     * shorten this in the settings; farther away than that, a screen without a color is not drawn.
-     */
-    default double getLodDistance() {
-        return 64.0;
-    }
-
-    /**
      * Returns the shortest time in milliseconds between two repaints of a page that keeps changing, or {@code 0} for the
      * default of in-world screens (33, about 30 repaints a second). A smaller value makes a moving page smoother and costs
      * that much more drawing. Called every frame on the client, so the answer may change while the screen is in use.
      * <p>This is the shortest time, not a promise: a screen that looks small is repainted less often (about 15 and then 5
      * times a second; pages with a video are not slowed down), and no more than two in-world pages are repainted in one
-     * frame, so many moving screens take turns. The screen under the crosshair or being typed into never waits, even if that
-     * makes it one more.
+     * frame, so many moving screens take turns, and those that look bigger get more of them. The screen under the crosshair
+     * or being typed into never waits, even if that makes it one more.
      * <p>The player's setting for repaints per second, unless it is left at automatic, is an upper limit for this too.
      */
     default int getFrameIntervalMs() {

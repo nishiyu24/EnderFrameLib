@@ -15,8 +15,7 @@ import org.jetbrains.annotations.Nullable;
  * @param light           パックされたライト
  * @param audio           メディアの音
  * @param screenSpaceText 画面に平行に描く面か（GUI・HUD。文字の解像度を画面の倍率に合わせ、GUI の照明に戻す）
- * @param lodColor        遠距離の塗りの色（ARGB。アルファ 0 なら遠距離では何も描かない）
- * @param lodActive       遠距離の塗りだけで描くか
+ * @param opacity         どれだけ濃く描くか（小さく映る世界の面は、消える前に溶ける。EF5-5）
  * @param hideMounted     エンティティの上に描く要素（{@code data-mount-entity}。{@link com.nishiyu.enderframelib.client.SessionFrame#mounted}）を
  *                        描かないか（HUD。ビューの {@code render} の {@code hidden} で省くので、レイアウトと当たり判定は変わらない）
  * @param frameMs         動く頁を描き直す最短の間隔（ms。これより短い間は、前に描いたテクスチャを貼る。0 なら毎フレーム）
@@ -25,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
  * {@code withHovered} は無くした）。</p>
  */
 public record SurfaceStyle(int light, Audio audio, boolean screenSpaceText,
-                           int lodColor, boolean lodActive, boolean hideMounted, int frameMs) {
+                           float opacity, boolean hideMounted, int frameMs) {
 
     private static final int FULL_BRIGHT = 0xF000F0;
 
@@ -40,24 +39,24 @@ public record SurfaceStyle(int light, Audio audio, boolean screenSpaceText,
     // ------------------------------------------------------------------ 場所ごとの既定
 
     public static SurfaceStyle gui(boolean playAudio) {
-        return new SurfaceStyle(FULL_BRIGHT, new Audio(playAudio, true, null), true, 0, false, false, 0);
+        return new SurfaceStyle(FULL_BRIGHT, new Audio(playAudio, true, null), true, 1f, false, 0);
     }
 
     public static SurfaceStyle hud() {
-        return new SurfaceStyle(FULL_BRIGHT, Audio.NONE, true, 0, false, true, 0);
+        return new SurfaceStyle(FULL_BRIGHT, Audio.NONE, true, 1f, true, 0);
     }
 
     public static SurfaceStyle billboard() {
-        return new SurfaceStyle(FULL_BRIGHT, Audio.NONE, true, 0, false, false, 0);
+        return new SurfaceStyle(FULL_BRIGHT, Audio.NONE, true, 1f, false, 0);
     }
 
     /** ワールドに置いた面（ブロック・ホログラム）。 */
     public static SurfaceStyle world(int light) {
-        return new SurfaceStyle(light, Audio.NONE, false, 0, false, false, frameMs(0));
+        return new SurfaceStyle(light, Audio.NONE, false, 1f, false, frameMs(0));
     }
 
     public static SurfaceStyle item(int light) {
-        return new SurfaceStyle(light, Audio.NONE, false, 0, false, false, frameMs(0));
+        return new SurfaceStyle(light, Audio.NONE, false, 1f, false, frameMs(0));
     }
 
     public static SurfaceStyle overlay(int light) {
@@ -67,17 +66,11 @@ public record SurfaceStyle(int light, Audio audio, boolean screenSpaceText,
     // ------------------------------------------------------------------ 1 項目ずつ変える
 
     public SurfaceStyle withAudio(Audio audio) {
-        return new SurfaceStyle(light, audio, screenSpaceText, lodColor, lodActive, hideMounted, frameMs);
+        return new SurfaceStyle(light, audio, screenSpaceText, opacity, hideMounted, frameMs);
     }
 
-    /** 遠距離（64 ブロック超）では {@code color} で全体を塗る。 */
-    public SurfaceStyle withLod(int color, double distSqr) {
-        return withLod(color, distSqr, 64.0);
-    }
-
-    /** {@code lodDistance} ブロックより遠ければ {@code color} で全体を塗る。 */
-    public SurfaceStyle withLod(int color, double distSqr, double lodDistance) {
-        return new SurfaceStyle(light, audio, screenSpaceText, color, distSqr > lodDistance * lodDistance, hideMounted, frameMs);
+    public SurfaceStyle withOpacity(float opacity) {
+        return new SurfaceStyle(light, audio, screenSpaceText, opacity, hideMounted, frameMs);
     }
 
     /** ワールドの中の面（ブロック・ホログラム・手に持った面）の描き直しの間隔。面が決めた間隔（0 なら決めていない）と、遊ぶ人の設定で決まる。 */
@@ -85,6 +78,6 @@ public record SurfaceStyle(int light, Audio audio, boolean screenSpaceText,
 
     /** ワールドの中の面が、動く頁を描き直す最短の間隔を {@code ms} に決める（0 以下なら、面の既定のまま。遊ぶ人の設定が上限）。 */
     public SurfaceStyle withFrameInterval(int ms) {
-        return ms <= 0 ? this : new SurfaceStyle(light, audio, screenSpaceText, lodColor, lodActive, hideMounted, frameMs(ms));
+        return ms <= 0 ? this : new SurfaceStyle(light, audio, screenSpaceText, opacity, hideMounted, frameMs(ms));
     }
 }

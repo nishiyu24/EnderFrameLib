@@ -38,7 +38,7 @@ class HologramDimensionTest {
     void theServerClearsOnlyItsOwn() {
         ServerPackets server = new ServerPackets(new com.nishiyu.enderframelib.client.PageNotices());
         HologramRenderer.show("menu", NETHER);
-        server.showHologram(new HologramS2CPacket("sign", "sign", Level.NETHER, 0, 64, 5, 2, 1, 0, false, 32, false));
+        server.showHologram(new HologramS2CPacket("sign", "sign", Level.NETHER, 0, 64, 5, 2, 1, 0, false, false));
         assertEquals(2, HologramRenderer.in(Level.NETHER).size());
         server.removeHologram("menu");
         server.removeHologram("");

@@ -37,11 +37,10 @@ public final class HologramRegistry {
             float heightBlocks,
             float yaw,
             boolean billboard,
-            double maxDistance,
             boolean interactive
     ) {
         HologramS2CPacket toPacket() {
-            return new HologramS2CPacket(id, sessionId, ResourceKey.create(Registries.DIMENSION, dimension), x, y, z, widthBlocks, heightBlocks, yaw, billboard, maxDistance, interactive);
+            return new HologramS2CPacket(id, sessionId, ResourceKey.create(Registries.DIMENSION, dimension), x, y, z, widthBlocks, heightBlocks, yaw, billboard, interactive);
         }
 
         /** ワールドの保存（{@link SavedDisplays}）。 */
@@ -57,7 +56,6 @@ public final class HologramRegistry {
             tag.putFloat("HeightBlocks", heightBlocks);
             tag.putFloat("Yaw", yaw);
             tag.putBoolean("Billboard", billboard);
-            tag.putDouble("MaxDistance", maxDistance);
             tag.putBoolean("Interactive", interactive);
             return tag;
         }
@@ -70,7 +68,7 @@ public final class HologramRegistry {
             if (id.isEmpty() || dimension == null || !UiIds.isValid(session)) return null;
             return new ServerHologram(id, dimension, session, tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z"),
                     tag.getFloat("WidthBlocks"), tag.getFloat("HeightBlocks"), tag.getFloat("Yaw"), tag.getBoolean("Billboard"),
-                    tag.getDouble("MaxDistance"), tag.getBoolean("Interactive"));
+                    tag.getBoolean("Interactive"));
         }
     }
 

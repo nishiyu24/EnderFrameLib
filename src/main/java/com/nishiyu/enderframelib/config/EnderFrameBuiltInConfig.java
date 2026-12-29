@@ -16,7 +16,7 @@ public class EnderFrameBuiltInConfig {
     /** 設定ファイルと設定の画面が書き、描画・入力・メディアが読む値。 */
     public static final EnderFrameBuiltInConfig CURRENT = new EnderFrameBuiltInConfig();
 
-    /** {@link #worldDistance} の一番大きい値。ブロックの画面は、これより遠くでは Minecraft が描かず、サーバーも値を送らない（{@code ScreenReach.VIEW}）。 */
+    /** {@link #worldDistance} の一番大きい値。距離では切らず、見かけの大きさだけで決める。 */
     static final int FULL_DISTANCE = 64;
 
     // 設定値はリフレクションで書き込まれ、レンダースレッドなど別のスレッドから読まれる。
@@ -43,7 +43,7 @@ public class EnderFrameBuiltInConfig {
     @ConfigEntry(
             category = "Rendering",
             label = "Page Memory (MB)",
-            description = "Pixel memory for all open pages, mostly on the graphics card. When pages need more, pages out of sight are closed first and load again when you look back. Pages in view are always drawn, even above this value. Lower it on a computer with little graphics memory. /ef debug shows the current use.",
+            description = "Pixel memory for all open pages, mostly on the graphics card. When pages need more, pages out of sight are closed first and load again when you look back. If that is not enough, screens that look small fade out until there is room. Screens that look big are always drawn, even above this value. Lower it on a computer with little graphics memory. /ef debug shows the current use.",
             min = 128,
             max = 4096,
             step = 128,
@@ -86,7 +86,7 @@ public class EnderFrameBuiltInConfig {
     @ConfigEntry(
             category = "World Screens",
             label = "Distance (blocks)",
-            description = "Pages on blocks and holograms farther away than this are not drawn. A screen that has a plain color for far away shows that color. At 64, the highest value, every screen and hologram keeps its own distance.",
+            description = "How far away pages on blocks and holograms are drawn. At 64, the highest value, distance does not matter: a page is drawn for as long as it looks big enough to make out, and fades out when it gets too small. Lower values hide every page beyond that distance.",
             min = 16,
             max = FULL_DISTANCE,
             step = 8,
@@ -164,7 +164,7 @@ public class EnderFrameBuiltInConfig {
     )
     public volatile int mediaVolume = 100;
 
-    /** 世界の頁を描く距離: 画面やホログラムが決めた距離 {@code own} を、設定の距離で切る。一番大きい値なら切らない（もっと遠くまで見せるホログラムを縮めない）。 */
+    /** 世界の頁を描く距離: ホログラムが決めた距離 {@code own}（決めていなければ無限大）を、設定の距離で切る。一番大きい値なら切らない。 */
     public double drawDistance(double own) {
         return worldDistance >= FULL_DISTANCE ? own : Math.min(own, worldDistance);
     }

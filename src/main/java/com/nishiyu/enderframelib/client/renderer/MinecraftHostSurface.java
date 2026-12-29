@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client.renderer;
 
+import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -18,6 +19,7 @@ import com.nishiyu.enderframelib.client.renderer.surface.Repaint;
 import com.nishiyu.enderframelib.client.renderer.surface.RepaintTurns;
 import com.nishiyu.enderframelib.client.renderer.surface.ShaderPack;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDetail;
+import com.nishiyu.enderframelib.client.renderer.surface.SurfaceFog;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.config.WorldSharpness;
 import io.github.bulixengine.web.DOMRect;
@@ -30,6 +32,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 
 import java.util.Iterator;
@@ -153,7 +156,8 @@ public final class MinecraftHostSurface {
             McDrawing.hostContext(); // 描き手が Minecraft の中身を描くときに戻る文脈（エンジンは自分の文脈で描く）
             flushPending(pass.buffer());
             long frame = pass.frame().committed().frameNumber();
-            if (!TURNS.grants(surface, surface.repaint.next(now, every, frame, world, session.inUse(now), session.stats().repaints() > 0))) {
+            double urgency = world ? surface.repaint.age(now) * SurfaceDetail.weight(looks.share) : 0;
+            if (!TURNS.grants(surface, surface.repaint.next(now, every, frame, world, session.inUse(now), session.stats().repaints() > 0), urgency)) {
                 // 描き直してから間もないか、順番待ち: 描かずに前のテクスチャを貼る（動くページの毎フレームの描き直しを間引く）
                 if (!surface.repaint.painted()) return false; // まだ 1 度も描いていない面は、順番が来たら出す
                 if (pass.frame().video() && surface.repaint.soundDue(now, surface.lastMedia, pass.frameMs())) {
@@ -180,7 +184,7 @@ public final class MinecraftHostSurface {
             if (tex.isEmpty()) return false; // CPU のビュー（ゲームの外）
             long tBlit = InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_BLIT);
             try {
-                drawTexture(surface, (int) tex.get().handle(), pass.poseStack().last().pose(), w, h, world);
+                drawTexture(surface, (int) tex.get().handle(), pass.poseStack().last().pose(), w, h, world, pass.opacity());
             } finally {
                 InGameProfiler.PROFILER.end(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_BLIT, tBlit);
             }
@@ -240,7 +244,7 @@ public final class MinecraftHostSurface {
         Matrix4f projection = RenderSystem.getProjectionMatrix(), pose = pass.poseStack().last().pose();
         if (projection.m33() != 0f) return Looks.FLAT;
         double unit = Math.sqrt(pose.m00() * pose.m00() + pose.m01() * pose.m01() + pose.m02() * pose.m02());
-        double share = SurfaceDetail.share(unit, projection.m11(), pose.transformPosition(w / 2f, h / 2f, 0f, new org.joml.Vector3f()).length()); // 面の 1 px
+        double share = SurfaceDetail.share(unit, projection.m11(), pose.transformPosition(w / 2f, h / 2f, 0f, new Vector3f()).length()); // 面の 1 px
         return new Looks(share * Minecraft.getInstance().getWindow().getHeight(), share * Math.max(w, h));
     }
 
@@ -445,11 +449,11 @@ public final class MinecraftHostSurface {
     }
 
     /** 共有テクスチャ {@code tex}（事前乗算・行は上から）を、面の左上を原点とする {@code w × h} の板に貼る。 */
-    private static void drawTexture(Surface surface, int tex, Matrix4f pose, int w, int h, boolean world) {
+    private static void drawTexture(Surface surface, int tex, Matrix4f pose, int w, int h, boolean world, float opacity) {
         // シェーダーパックは板を頂点の形で見分ける。色だけの板は粒子として光を足されて白く飛ぶので、世界では看板の字の形で渡す（EF7-2）
         boolean asText = world && ShaderPack.inUse();
         if (world && MIPMAPS) useMipmaps(surface, tex);
-        paste(tex, quad(Tesselator.getInstance(), pose, w, h, asText), asText);
+        paste(tex, quad(Tesselator.getInstance(), pose, w, h, opacity, world && !asText ? fog() : SurfaceFog.NONE, asText), asText); // シェーダーパックは自分で霧を掛ける
         if (world && MIPMAPS) restoreNearest(tex);
     }
 
@@ -470,11 +474,20 @@ public final class MinecraftHostSurface {
         RenderSystem.enableCull();
     }
 
-    /** 頁の全体を貼る板。 */
-    static MeshData quad(Tesselator tesselator, Matrix4f pose, float w, float h, boolean asText) {
+    /** 頁の全体を貼る板。濃さ {@code opacity} と霧の分だけ、後ろが透ける。 */
+    static MeshData quad(Tesselator tesselator, Matrix4f pose, float w, float h, float opacity, SurfaceFog fog, boolean asText) {
         BufferBuilder builder = begin(tesselator, asText);
-        addQuad(builder, pose, w, h, 0f, 0f, 1f, 1f, asText);
+        for (int i = 0; i < 4; i++) { // 左下・右下・右上・左上
+            float x = i == 1 || i == 2 ? 1f : 0f, y = i < 2 ? 1f : 0f;
+            Vector3f at = pose.transformPosition(x * w, y * h, 0f, new Vector3f());
+            corner(builder.addVertex(at.x, at.y, at.z), x, y, opacity * fog.clear(at.x, at.y, at.z), asText);
+        }
         return builder.buildOrThrow();
+    }
+
+    /** Minecraft が今、世界に掛けている霧（GUI と手に持った物では、掛けていない）。 */
+    private static SurfaceFog fog() {
+        return new SurfaceFog(RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd(), RenderSystem.getShaderFogShape() == FogShape.CYLINDER);
     }
 
     /** 板を並べ始める。{@code asText} なら、Minecraft が光る看板の字や地図を描くのと同じ頂点の形（明るさつき。最大の明るさ）。 */
@@ -484,14 +497,15 @@ public final class MinecraftHostSurface {
 
     /** テクスチャの {@code (u0, v0)}〜{@code (u1, v1)} を貼る板を 1 枚足す。行は上から（v = 0 が上の辺。描画コアの GL も行を上から持つ）。 */
     private static void addQuad(BufferBuilder builder, Matrix4f pose, float w, float h, float u0, float v0, float u1, float v1, boolean asText) {
-        corner(builder.addVertex(pose, 0f, h, 0f), u0, v1, asText);
-        corner(builder.addVertex(pose, w, h, 0f), u1, v1, asText);
-        corner(builder.addVertex(pose, w, 0f, 0f), u1, v0, asText);
-        corner(builder.addVertex(pose, 0f, 0f, 0f), u0, v0, asText);
+        corner(builder.addVertex(pose, 0f, h, 0f), u0, v1, 1f, asText);
+        corner(builder.addVertex(pose, w, h, 0f), u1, v1, 1f, asText);
+        corner(builder.addVertex(pose, w, 0f, 0f), u1, v0, 1f, asText);
+        corner(builder.addVertex(pose, 0f, 0f, 0f), u0, v0, 1f, asText);
     }
 
-    private static void corner(com.mojang.blaze3d.vertex.VertexConsumer vertex, float u, float v, boolean asText) {
-        vertex.setUv(u, v).setColor(-1);
+    /** テクスチャは事前乗算なので、薄くするときは色も同じだけ下げる。 */
+    private static void corner(com.mojang.blaze3d.vertex.VertexConsumer vertex, float u, float v, float opacity, boolean asText) {
+        vertex.setUv(u, v).setColor(Math.round(opacity * 255) * 0x01010101);
         if (asText) vertex.setLight(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
     }
 

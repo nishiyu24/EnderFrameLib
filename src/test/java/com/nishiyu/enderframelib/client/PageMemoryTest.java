@@ -8,7 +8,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.nishiyu.enderframelib.client.PageMemory.Page;
 import com.nishiyu.enderframelib.client.PageMemory.Plan;
 import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
+import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
+import com.nishiyu.enderframelib.client.renderer.TestProjection;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
+import com.nishiyu.enderframelib.client.renderer.WorldPagePainter;
+import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDetail;
+import com.nishiyu.enderframelib.server.state.TestBlockEntityHelper;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 import io.github.bulixengine.host.View;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +38,7 @@ class PageMemoryTest {
     void tearDown() {
         ClientWebManager.sessions().forEach(s -> ClientWebManager.clearSession(s.sessionId()));
         PageRequests.clear();
+        ClientViews.faintest(SurfaceDetail.FAINTEST);
         WebHudRenderer.leaveWorld();
         ClientScreenInteractionManager.setServerSender(null);
     }
@@ -78,6 +86,52 @@ class PageMemoryTest {
         Page[] pages = new Page[50];
         for (int i = 0; i < pages.length; i++) pages[i] = page("p" + i, 10, 0, 10_000 + i, 1e6, true);
         assertEquals(close("p49", "p48", "p47", "p46"), plan(500, 100, 1e9, pages));
+    }
+
+    @Test
+    @DisplayName("見えていない頁を閉じても収まらないときだけ、小さく映る画面から消す。空きができたら戻す（EF5-5）")
+    void smallScreensFadeWhenTheVisiblePagesDoNotFit() {
+        double normal = SurfaceDetail.FAINTEST;
+        Page shown = page("shown", 100, 0, 16, 0, true), leaving = page("leaving", 60, 0, 1500, 0, true), mine = page("mine", 60, 0, 1500, 0, false);
+        assertEquals(normal * 1.25, PageMemory.faintest(normal, 200 * MB, 190 * MB, List.of(shown)), 1e-9);
+        assertEquals(normal, PageMemory.faintest(normal, 200 * MB, 190 * MB, List.of(shown, leaving)), "もう見えていない頁が、じきに閉じる");
+        assertEquals(normal * 1.25, PageMemory.faintest(normal, 200 * MB, 190 * MB, List.of(shown, mine)), 1e-9, "閉じられない頁は、当てにしない");
+        assertEquals(0.05, PageMemory.faintest(0.05, 150 * MB, 190 * MB, List.of(shown)), "空きが少ないうちは戻さない");
+        assertEquals(0.04, PageMemory.faintest(0.05, 130 * MB, 190 * MB, List.of(shown)), 1e-9);
+        double up = normal, down = SurfaceDetail.KEPT;
+        for (int i = 0; i < 30; i++) {
+            up = PageMemory.faintest(up, 900 * MB, 190 * MB, List.of(shown));
+            down = PageMemory.faintest(down, 0, 190 * MB, List.of());
+        }
+        assertEquals(SurfaceDetail.KEPT, up, "大きく映る画面は、上限を超えても消さない");
+        assertEquals(normal, down);
+    }
+
+    @Test
+    @DisplayName("画素のメモリが足りない間だけ、描かなくなる大きさが上がる")
+    void theThresholdFollowsTheMemory() {
+        PageMemory memory = new PageMemory();
+        surface();
+        double now = ClientFrameClock.now();
+        assertEquals(SurfaceDetail.FAINTEST, ClientViews.faintest());
+        memory.tick(now + 1000, 0); // 描いたばかりの頁 1 枚が、上限を超えている
+        assertEquals(SurfaceDetail.FAINTEST, ClientViews.faintest(), "目を離した頁は、じきに閉じる");
+        memory.tick(now, 0);
+        assertEquals(SurfaceDetail.FAINTEST, ClientViews.faintest(), "続けては見ない");
+        PageMemory other = new PageMemory();
+        other.tick(now, 0);
+        assertEquals(SurfaceDetail.FAINTEST * PageMemory.STEP, ClientViews.faintest(), 1e-9);
+        assertFalse(seen(60), "上がった分だけ、早く消える");
+        other.tick(now + 1000, 1L << 40);
+        assertEquals(SurfaceDetail.FAINTEST, ClientViews.faintest(), 1e-9);
+        assertTrue(seen(60));
+    }
+
+    /** {@code distance} ブロック先の 1×1 の画面を、普通の視野で描くか。 */
+    private static boolean seen(double distance) {
+        BlockPos pos = new BlockPos(0, 64, 0);
+        WebScreenBlockEntity screen = (WebScreenBlockEntity) TestBlockEntityHelper.createMockScreen(pos, "none");
+        return TestProjection.with(70, () -> WorldPagePainter.isSeen(screen, pos, new Vec3(0.5, 64.5, 1 + distance)));
     }
 
     /** 世界の画面としてサーバーの頁を開き、今の時刻に描く。 */

@@ -76,7 +76,7 @@
 <ol>
 <li><code>WebScreenBlockEntity</code> を実装したブロック（または対応アドオンMODのディスプレイブロック）をワールドに設置。</li>
 <li>セッションIDまたはデータパックUIとして <code>enderframelib:item_block_test</code> をバインド。</li>
-<li>プレイヤーがブロックから離れたり近づいたりして、<strong>LOD（Level of Detail）</strong> の変化、視線レイキャストによるホバー、3D音響の減衰を検証します。</li>
+<li>プレイヤーがブロックから離れたり近づいたりして、<strong>LOD（Level of Detail）</strong> の変化（見かけの大きさで決まる: 大きければ遠くても鮮明、小さければ溶けて消える）、視線レイキャストによるホバー、3D音響の減衰を検証します。</li>
 </ol>
 <hr />
 <h3>手順 D: 手持ちアイテム画面としてのテスト (<code>WebItemRendererHelper</code>)</h3>
@@ -316,9 +316,9 @@ python server.py
 </tr>
 <tr>
 <td><strong>B-05</strong></td>
-<td>遠距離描画 &amp; 撮り比べ (32m 〜 64m)</td>
-<td>画面から 40m 離れる。撮り比べは <code>./gradlew runMcworldClient -PefDir=sharp1 "-PefJvm=compat.check=sharpness,compat.set=worldSharpness=1x"</code> と、<code>sharp2</code>・<code>worldSharpness=2x</code> の 2 回</td>
-<td>色と形が崩れず、ちらつかないこと。64m を超えると Minecraft が描かない。撮り比べは、2・3・8・16・32・48 ブロックの絵が <code>build/sharp1/compat/</code> と <code>build/sharp2/compat/</code> に出るので、1 倍と 2 倍で文字の読みやすさが変わらないこと</td>
+<td>遠距離描画 &amp; 撮り比べ (32m 〜 250m)</td>
+<td>画面から 40m 離れる。大きさで決まる見え方は <code>./gradlew runMcworldClient -PefDir=far1 "-PefJvm=compat.check=far"</code>。撮り比べは <code>./gradlew runMcworldClient -PefDir=sharp1 "-PefJvm=compat.check=sharpness,compat.set=worldSharpness=1x"</code> と、<code>sharp2</code>・<code>worldSharpness=2x</code> の 2 回</td>
+<td>色と形が崩れず、ちらつかないこと。16×16 の画面は 250m 先でも、正面と斜めのどちらからも鮮明に見え、霧や盲目では地形と同じに隠れる。1×1 の画面は約 48〜70m で少しずつ消え、視野を狭めると（望遠鏡）また見える。台本の行が全て「合」であること。撮り比べは、2・3・8・16・32・48 ブロックの絵が <code>build/sharp1/compat/</code> と <code>build/sharp2/compat/</code> に出るので、1 倍と 2 倍で文字の読みやすさが変わらないこと</td>
 </tr>
 <tr>
 <td><strong>B-06</strong></td>
@@ -560,7 +560,7 @@ python server.py
 </tr>
 <tr>
 <td><strong>B-05</strong></td>
-<td>遠距離描画 &amp; 撮り比べ (32m-64m)</td>
+<td>遠距離描画 &amp; 撮り比べ (32m-250m)</td>
 <td style="text-align:center">[ ]</td>
 <td></td>
 </tr>

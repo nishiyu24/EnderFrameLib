@@ -34,6 +34,9 @@ public record Repaint(double paintedAt, long frame, boolean moving) {
         return !world || inUse || unchanged || !painted() && shownBefore ? Step.PAINT : Step.TURN;
     }
 
+    /** 絵が変わってからの時間（ms。まだ描いていなければ無限大）。 */
+    public double age(double now) { return now - paintedAt; }
+
     /** 描かずに待つ間、音を進めるか。音は描くときに進むので、描き直しの間隔 {@code everyMs} が長くても途切れさせない。{@code soundAt} は前に音だけを進めた時刻。 */
     public boolean soundDue(double now, double soundAt, int everyMs) { return now - Math.max(paintedAt, soundAt) >= Math.min(everyMs, SOUND_MS); }
 

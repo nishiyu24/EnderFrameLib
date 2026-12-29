@@ -130,6 +130,9 @@ public final class CompatCheck {
         EnderFrameLib.LOGGER.info("[compat] {} {}", good ? "合" : "否", String.format(Locale.ROOT, what, args));
     }
 
+    /** 合否を決めない値を控える。 */
+    static void note(String what, Object... args) { EnderFrameLib.LOGGER.info("[compat] 値 {}", String.format(Locale.ROOT, what, args)); }
+
     private static void run() {
         try {
             until(() -> MC.getOverlay() == null, 120_000);
@@ -144,6 +147,7 @@ public final class CompatCheck {
             if (ASKED.contains("trackers")) TrackersCheck.run();
             if (ASKED.contains("screens")) ScreensCheck.run();
             if (ASKED.contains("sharpness")) ScreensCheck.sharpness();
+            if (ASKED.contains("far")) FarCheck.run();
             if (ASKED.contains("resting")) RestCheck.run();
             if (ASKED.contains("busy")) BusyCheck.run();
             if (ASKED.contains("memory")) MemoryCheck.run();

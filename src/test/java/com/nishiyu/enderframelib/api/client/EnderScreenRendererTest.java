@@ -1,8 +1,13 @@
 package com.nishiyu.enderframelib.api.client;
 
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
+import com.nishiyu.enderframelib.client.renderer.TestProjection;
+import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
+import com.nishiyu.enderframelib.server.state.TestBlockEntityHelper;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
@@ -34,6 +39,40 @@ class EnderScreenRendererTest {
         assertFalse(EnderScreenRenderer.isInFront(north, POS, new Vec3(10.5, 64, 20.4)), "ブロックの中は、面の後ろ");
         assertTrue(EnderScreenRenderer.isInFront(east, POS, new Vec3(15, 64, 20.5)));
         assertFalse(EnderScreenRenderer.isInFront(east, POS, new Vec3(5, 64, 20.5)));
+    }
+
+    /** 大きく見えれば、Minecraft の既定の 64 ブロックより遠くても描く（EF5-5）。望遠鏡で覗いた 1×1 の画面も、近くの大きい画面も、同じ見かけの大きさ。 */
+    @Test
+    void aScreenThatLooksBigIsDrawnBeyond64Blocks() {
+        Vec3 near = Vec3.atCenterOf(POS).add(0, 0, 60), far = Vec3.atCenterOf(POS).add(0, 0, 300);
+        assertTrue(shown(near, 110), "64 ブロックまでは、描き手が頁のほかにも描くので、いつも呼ぶ");
+        assertTrue(shown(far, 7));
+        assertFalse(shown(far, 70), "見分けられない大きさなら呼ばない");
+    }
+
+    /** 遊ぶ人が距離を縮めれば、大きく見えても描かない（EF5-2）。 */
+    @Test
+    void thePlayersDistanceEndsItSooner() {
+        Vec3 far = Vec3.atCenterOf(POS).add(0, 0, 300);
+        EnderFrameBuiltInConfig config = EnderFrameBuiltInConfig.CURRENT;
+        int was = config.worldDistance;
+        config.worldDistance = 56;
+        try {
+            assertFalse(shown(far, 7));
+        } finally {
+            config.worldDistance = was;
+        }
+        assertTrue(shown(far, 7));
+    }
+
+    /** 縦の視野角 {@code fov} 度で、{@code camera} から 1×1 の画面を描くか。 */
+    private static boolean shown(Vec3 camera, double fov) {
+        return TestProjection.with(fov, () -> draws(new EnderScreenRenderer<>(new BlockEntityRendererProvider.Context(null, null, null, null, null, null)), camera));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends BlockEntity & WebScreenBlockEntity> boolean draws(EnderScreenRenderer<T> renderer, Vec3 camera) {
+        return renderer.shouldRender((T) TestBlockEntityHelper.createMockScreen(POS, "none"), camera);
     }
 
     @Test

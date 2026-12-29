@@ -252,7 +252,7 @@
 <li><strong>止まっているはずの頁の <code>repaint</code> が 0 でない</strong>: 動き続けるアニメーションや、毎 tick 変わる値を疑います。</li>
 <li><strong><code>hidden</code></strong>: 今は映っていない頁です。サーバーの頁は、使う所が無くなると自動で閉じます。</li>
 <li><strong><code>(limit reached)</code></strong>: 1 つの頁の上限（要素 10 万個、外部の画像はヒープの 1/8 で 128〜512 MB）に届き、新しい分を出していません。古い要素や画像を消すと、また足せます。</li>
-<li><strong>初めの行の <code>pixels</code></strong>: 全ての頁の画素の合計です。設定の <code>Page Memory (MB)</code>（既定 512）を超えると、見えていない世界の画面から閉じます。また見ると読み直します。</li>
+<li><strong>初めの行の <code>pixels</code></strong>: 全ての頁の画素の合計です。設定の <code>Page Memory (MB)</code>（既定 512）を超えると、見えていない世界の画面から閉じ、足りなければ小さく映る画面も消します。また見ると読み直します。</li>
 <li><strong><code>last error</code></strong>: 失敗の種類と起きた所です。詳しくは <code>logs/latest.log</code> を見てください。</li>
 </ul>
 <h3>3.9 遊ぶ人の設定</h3>
@@ -262,11 +262,11 @@
 <tbody>
 <tr><td>World Screens: <strong>Repaints per Second</strong></td><td>Auto</td><td>動き続ける頁を、ブロック・ホログラム・品物の上で 1 秒に何回描き直すか。Auto は 30 回か、MOD が画面に決めた回数。ほかの値（5・15・30・60・Unlimited）は上限で、動画の頁にも効きます。重いときに下げます。</td></tr>
 <tr><td>World Screens: <strong>Sharpness</strong></td><td>Auto</td><td>1x は、寄っても細かくしないので軽い代わりに、近くの小さい文字がぼけます。2x はいつも細かく描きます。2x で開いた頁は、次に読み込むまで 2x のままです。</td></tr>
-<tr><td>World Screens: <strong>Distance (blocks)</strong></td><td>64</td><td>これより遠い画面とホログラムの頁を描きません。ディスプレイブロックは、代わりに 1 色で塗ります。16〜64 で、64 なら画面やホログラムが決めた距離のままです。</td></tr>
+<tr><td>World Screens: <strong>Distance (blocks)</strong></td><td>64</td><td>画面とホログラムの頁を描く距離。64 なら距離では切りません。大きく映る画面は遠くでも鮮明に見え、点いているか分からないほど小さく映る画面は、溶けて消えます。16〜56 では、それより遠い頁を全て描きません。</td></tr>
 <tr><td>HUD: <strong>Show HUD Pages</strong></td><td>on</td><td>MOD とサーバーが出す頁の HUD と、生き物の上の板を出すか。設定 → 操作設定 → キー割り当ての EnderFrameLib に、切り替えるキーもあります（初めは割り当て無し）。</td></tr>
 <tr><td>HUD: <strong>Boards over Creatures</strong></td><td>64</td><td>1 つの頁が、生き物の上に一度に出す板の数。近い順に出します。</td></tr>
 <tr><td>Media: <strong>Media Volume (%)</strong></td><td>100</td><td>頁の動画の音量。Minecraft の主音量と「ジュークボックス/音符ブロック」の音量も掛かります。</td></tr>
-<tr><td>Rendering: <strong>Page Memory (MB)</strong></td><td>512</td><td>全ての頁が使う画素の量の目安。超えると、見えていない世界の画面から閉じます。</td></tr>
+<tr><td>Rendering: <strong>Page Memory (MB)</strong></td><td>512</td><td>全ての頁が使う画素の量の目安。超えると、見えていない世界の画面から閉じます。それでも足りなければ、小さく映る画面から消します。</td></tr>
 </tbody>
 </table></div>
 <h3>3.10 画像や動画が出ないとき</h3>

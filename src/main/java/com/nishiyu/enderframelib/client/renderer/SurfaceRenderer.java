@@ -62,7 +62,6 @@ public final class SurfaceRenderer {
      */
     public static boolean draw(String sessionId, SurfaceGeometry geometry, SurfaceStyle style,
                                PoseStack poseStack, MultiBufferSource buffer) {
-        if (style.lodActive()) return drawLod(style.lodColor(), geometry.virtualW(), geometry.virtualH(), poseStack, buffer);
         SessionContext session = ClientWebManager.getSession(sessionId);
         SessionFrame committed = session != null ? session.frame() : null;
         if (committed == null || !committed.hasScene()) return false;
@@ -89,9 +88,7 @@ public final class SurfaceRenderer {
     public static boolean drawView(String sessionId, SurfaceStyle style, PoseStack poseStack, MultiBufferSource buffer) {
         SessionContext session = ClientWebManager.getSession(sessionId);
         PaintRequest request = session != null ? viewRequest(session, style, poseStack, buffer) : null;
-        if (request == null) return false;
-        if (style.lodActive()) return drawLod(style.lodColor(), request.width(), request.height(), poseStack, buffer);
-        return paint(request);
+        return request != null && paint(request);
     }
 
     /** {@link #drawView} の描く指定（確定したフレームが無ければ null）: 大きさはフレームのビューの CSS px。 */
@@ -111,7 +108,7 @@ public final class SurfaceRenderer {
                                 PoseStack poseStack, MultiBufferSource buffer) {
         SurfaceStyle.Audio audio = style.audio();
         return new PaintRequest(session, committed, style.hideMounted() ? committed.mounted() : List.of(),
-                width, height, poseStack, buffer, style.light(), audio.play(), audio.twoD(), audio.pos(), style.screenSpaceText(), style.frameMs());
+                width, height, poseStack, buffer, style.light(), audio.play(), audio.twoD(), audio.pos(), style.screenSpaceText(), style.opacity(), style.frameMs());
     }
 
     /** 描く（描く時刻は描画の側の時刻。ビューの補間はこの時刻で進む）。 */
@@ -119,7 +116,7 @@ public final class SurfaceRenderer {
         long tSurface = InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.SURFACE);
         try {
             if (MinecraftHostSurface.draw(request)) return true;
-            if (!RenderSystem.isOnRenderThread() || !MinecraftHostSurface.isFailing(request)) return false;
+            if (!RenderSystem.isOnRenderThread() || request.opacity() < 1f || !MinecraftHostSurface.isFailing(request)) return false; // 溶けかけの面には、知らせも出さない
             drawFailure(request);
             return true;
         } finally {
@@ -138,7 +135,7 @@ public final class SurfaceRenderer {
         boolean screen = request.screenSpaceText();
         float w = screen ? (textW + 8) * scale : request.width(), h = screen ? (font.lineHeight + 8) * scale : request.height();
         PoseStack pose = request.poseStack();
-        drawLod(FAILURE_BACKGROUND, w, h, pose, request.buffer());
+        fill(FAILURE_BACKGROUND, w, h, pose, request.buffer());
         pose.pushPose();
         pose.translate((w - textW * scale) / 2, (h - font.lineHeight * scale) / 2, 0);
         pose.scale(scale, scale, 1f);
@@ -147,15 +144,13 @@ public final class SurfaceRenderer {
         pose.popPose();
     }
 
-    /** 遠距離の面: 全体を 1 色で塗る（アルファ 0 なら何も描かない）。 */
-    private static boolean drawLod(int argb, float w, float h, PoseStack poseStack, MultiBufferSource buffer) {
-        if ((argb >>> 24) == 0) return false;
+    /** 全体を 1 色で塗る。 */
+    private static void fill(int argb, float w, float h, PoseStack poseStack, MultiBufferSource buffer) {
         Matrix4f m = poseStack.last().pose();
         VertexConsumer b = buffer.getBuffer(RenderType.gui());
         b.addVertex(m, 0, 0, 0).setColor(argb);
         b.addVertex(m, 0, h, 0).setColor(argb);
         b.addVertex(m, w, h, 0).setColor(argb);
         b.addVertex(m, w, 0, 0).setColor(argb);
-        return true;
     }
 }

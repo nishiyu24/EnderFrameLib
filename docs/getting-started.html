@@ -81,8 +81,9 @@ the page it sent declares, and names with an <code>onAction</code> handler.</p>
 <p><code>ui.loadHtml(html)</code> replaces the whole page while it is open. The client changes only the parts that differ, so typed text,
 scroll positions and focus stay. For anything that changes often, set a value instead: only the value is sent. Text from players
 also belongs in a value, never in the HTML, because <code>{{key}}</code> in the page is a placeholder.</p>
-<p>While a block screen shows a session, only players near the screen can view it (72 blocks) and use it (12 blocks), measured
-to the nearest point of the screen and in the same dimension. The action goes to the master block of the screen; if several
+<p>While a block screen shows a session, only players in the same dimension who are within 72 blocks of the screen or have its chunk
+loaded can view it, because a large screen can be read from far away. Only players within 12 blocks can use it. Distances are measured to the
+nearest point of the screen. The action goes to the master block of the screen; if several
 screens show the same session, to the nearest one. A player the server opened the session for (<code>open</code>, <code>hud</code>,
 the <code>/ef</code> commands) can use it from anywhere until they log out, but those actions do not reach the block. If you implement
 <code>WebScreenBlockEntity</code> yourself, call <code>EnderFrameAPI.get().refreshSurface(blockEntity)</code> when the shape or the session

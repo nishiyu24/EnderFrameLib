@@ -27,7 +27,6 @@ public record HologramS2CPacket(
         float heightBlocks,
         float yaw,
         boolean billboard,
-        double maxDistance,
         boolean interactive
 ) implements CustomPacketPayload {
 
@@ -38,7 +37,7 @@ public record HologramS2CPacket(
 
     private static HologramS2CPacket read(FriendlyByteBuf buf) {
         return new HologramS2CPacket(buf.readUtf(256), buf.readUtf(256), buf.readResourceKey(Registries.DIMENSION), buf.readDouble(), buf.readDouble(), buf.readDouble(),
-                buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readBoolean(), buf.readDouble(), buf.readBoolean());
+                buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readBoolean(), buf.readBoolean());
     }
 
     private void write(FriendlyByteBuf buf) {
@@ -52,7 +51,6 @@ public record HologramS2CPacket(
         buf.writeFloat(heightBlocks);
         buf.writeFloat(yaw);
         buf.writeBoolean(billboard);
-        buf.writeDouble(maxDistance);
         buf.writeBoolean(interactive);
     }
 

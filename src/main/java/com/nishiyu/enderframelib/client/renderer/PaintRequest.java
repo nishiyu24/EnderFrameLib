@@ -18,6 +18,7 @@ import java.util.Collection;
  * @param hidden       塗りを除く要素（エンティティの上に別に描く要素。{@code View#render} の {@code hidden}）
  * @param width        面の幅（姿勢の単位。ブロックの面はブロック数 × {@code RESOLUTION}、画面の空間の面はビューの CSS px）
  * @param height       面の高さ
+ * @param opacity      どれだけ濃く描くか（{@link SurfaceStyle#opacity}）
  * @param frameMs      描き直す最短の間隔（{@link SurfaceStyle#frameMs}）
  */
 record PaintRequest(
@@ -33,6 +34,7 @@ record PaintRequest(
         boolean is2DAudio,
         BlockPos audioPos,
         boolean screenSpaceText,
+        float opacity,
         int frameMs
 ) {
     String sessionId() {

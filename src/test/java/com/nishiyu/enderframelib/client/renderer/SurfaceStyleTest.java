@@ -19,7 +19,7 @@ class SurfaceStyleTest {
     @Test
     void hudHidesElementsMountedToEntities() {
         assertTrue(SurfaceStyle.hud().hideMounted());
-        assertTrue(SurfaceStyle.hud().withAudio(SurfaceStyle.Audio.NONE).withLod(0xFF000000, 1.0).hideMounted(),
+        assertTrue(SurfaceStyle.hud().withAudio(SurfaceStyle.Audio.NONE).withOpacity(0.5f).hideMounted(),
                 "1 項目ずつ変えても除くかどうかは保つ");
     }
 
@@ -38,40 +38,33 @@ class SurfaceStyleTest {
         for (SurfaceStyle s : new SurfaceStyle[]{SurfaceStyle.gui(true), SurfaceStyle.hud(), SurfaceStyle.billboard()}) assertEquals(0, s.frameMs(), s.toString());
         SurfaceStyle fast = SurfaceStyle.world(5).withFrameInterval(16);
         assertEquals(16, fast.frameMs());
-        assertEquals(16, fast.withAudio(SurfaceStyle.Audio.SCREEN).withLod(0xFF000000, 1.0).frameMs(), "ほかの項目を変えても間隔は保つ");
-        assertEquals(new SurfaceStyle(5, SurfaceStyle.Audio.NONE, false, 0, false, false, 16), fast, "間隔だけが変わる");
+        assertEquals(16, fast.withAudio(SurfaceStyle.Audio.SCREEN).withOpacity(0.5f).frameMs(), "ほかの項目を変えても間隔は保つ");
+        assertEquals(new SurfaceStyle(5, SurfaceStyle.Audio.NONE, false, 1f, false, 16), fast, "間隔だけが変わる");
         assertEquals(33, SurfaceStyle.world(0).withFrameInterval(0).frameMs(), "0 は面の既定のまま");
     }
 
     /** EF9-5: ブロックの面は、ブロックエンティティが答えた間隔で描き直す。 */
     @Test
     void aBlockScreenChoosesItsInterval() {
-        assertEquals(33, WorldPagePainter.style(screen(0), BlockPos.ZERO, 7, 1.0).frameMs());
-        SurfaceStyle s = WorldPagePainter.style(screen(16), new BlockPos(1, 2, 3), 7, 1.0);
+        assertEquals(33, WorldPagePainter.style(screen(0), BlockPos.ZERO, 7).frameMs());
+        SurfaceStyle s = WorldPagePainter.style(screen(16), new BlockPos(1, 2, 3), 7);
         assertEquals(16, s.frameMs());
         assertEquals(7, s.light());
         assertEquals(SurfaceStyle.Audio.at(new BlockPos(1, 2, 3)), s.audio());
-        assertFalse(s.lodActive());
-        assertTrue(WorldPagePainter.style(screen(16), BlockPos.ZERO, 7, 65 * 65).lodActive());
     }
 
     /** EF5-2: 世界の面は、遊ぶ人の設定に従う。画面に平行な面（GUI・HUD）には効かない。 */
     @Test
     void worldSurfacesFollowThePlayersSettings() {
         EnderFrameBuiltInConfig config = EnderFrameBuiltInConfig.CURRENT;
-        assertFalse(WorldPagePainter.style(screen(16), BlockPos.ZERO, 7, 40 * 40).lodActive());
         config.worldRepaints = WorldRepaints.FPS_5;
-        config.worldDistance = 32;
         try {
             for (SurfaceStyle s : new SurfaceStyle[]{SurfaceStyle.world(0), SurfaceStyle.item(0), SurfaceStyle.overlay(0)}) assertEquals(200, s.frameMs(), s.toString());
             for (SurfaceStyle s : new SurfaceStyle[]{SurfaceStyle.gui(true), SurfaceStyle.hud(), SurfaceStyle.billboard()}) assertEquals(0, s.frameMs(), s.toString());
-            assertEquals(200, WorldPagePainter.style(screen(16), BlockPos.ZERO, 7, 1.0).frameMs());
-            assertEquals(1000, WorldPagePainter.style(screen(1000), BlockPos.ZERO, 7, 1.0).frameMs());
-            assertTrue(WorldPagePainter.style(screen(16), BlockPos.ZERO, 7, 40 * 40).lodActive(), "頁の代わりに、遠くの色だけを塗る");
-            assertFalse(WorldPagePainter.style(screen(16), BlockPos.ZERO, 7, 31 * 31).lodActive());
+            assertEquals(200, WorldPagePainter.style(screen(16), BlockPos.ZERO, 7).frameMs());
+            assertEquals(1000, WorldPagePainter.style(screen(1000), BlockPos.ZERO, 7).frameMs());
         } finally {
             config.worldRepaints = WorldRepaints.AUTO;
-            config.worldDistance = 64;
         }
     }
 

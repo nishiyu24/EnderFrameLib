@@ -73,6 +73,16 @@ public final class PlacedScreens {
         return nearest;
     }
 
+    /** {@code sessionId} を映している画面のどれかが、{@code player} から見えるか（{@link ScreenReach#canView}）。 */
+    static boolean canView(ServerPlayer player, String sessionId) {
+        Level level = player.level();
+        if (level == null) return false;
+        for (GlobalPos at : BY_SESSION.getOrDefault(sessionId, Set.of())) {
+            if (at.dimension() == level.dimension() && ScreenReach.canView(player, level, at.pos()) && screenAt(level, at.pos(), sessionId) != null) return true;
+        }
+        return false;
+    }
+
     /** {@code pos} の画面が今も {@code sessionId} を映していれば、そのブロックエンティティ。 */
     @Nullable
     private static BlockEntity screenAt(Level level, BlockPos pos, String sessionId) {

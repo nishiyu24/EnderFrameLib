@@ -148,7 +148,7 @@ class PacketWireTest {
         assertEquals(new StopViewingC2SPacket("s", 9), roundTrip(StopViewingC2SPacket.STREAM_CODEC, new StopViewingC2SPacket("s", 9)));
         assertEquals(new ClearHudS2CPacket(""), roundTrip(ClearHudS2CPacket.STREAM_CODEC, new ClearHudS2CPacket("")));
         assertEquals(new RemoveHologramS2CPacket("h"), roundTrip(RemoveHologramS2CPacket.STREAM_CODEC, new RemoveHologramS2CPacket("h")));
-        HologramS2CPacket hologram = new HologramS2CPacket("h", "s", Level.NETHER, 1.5, -2, 3, 2f, 1f, 90f, true, 32, false);
+        HologramS2CPacket hologram = new HologramS2CPacket("h", "s", Level.NETHER, 1.5, -2, 3, 2f, 1f, 90f, true, false);
         assertEquals(hologram, roundTrip(HologramS2CPacket.STREAM_CODEC, hologram));
         assertEquals(new OpenDesktopS2CPacket("notes"), roundTrip(OpenDesktopS2CPacket.STREAM_CODEC, new OpenDesktopS2CPacket("notes")));
         assertEquals(new SubscribeC2SPacket("mymod:stats", true), roundTrip(SubscribeC2SPacket.STREAM_CODEC, new SubscribeC2SPacket("mymod:stats", true)));

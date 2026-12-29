@@ -23,21 +23,6 @@ public class DisplayBlockEntity extends EnderScreenBlockEntity {
         return PIXELS_PER_BLOCK;
     }
 
-    /** 遠くから見たときの単色（画面の縁の色に近い暗い青）。 */
-    @Override
-    public int getLodColor() {
-        return 0xFF1B2433;
-    }
-
-    /**
-     * 小さい画面は遠くでは読めないので、早めに単色（{@link #getLodColor()}）へ切り替える。
-     * 1 ブロックで 24m、2 ブロックで 48m、3 ブロック以上はブロック画面の描画の上限（64m）まで。
-     */
-    @Override
-    public double getLodDistance() {
-        return Math.min(64.0, 24.0 * Math.max(getScreenWidth(), getScreenHeight()));
-    }
-
     @Override
     protected void onScreenFormed(int width, int height) {
         if (getDatapackUiId() != null) {

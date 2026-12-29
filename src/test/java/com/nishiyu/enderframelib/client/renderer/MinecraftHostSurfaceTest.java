@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client.renderer;
 
+import com.nishiyu.enderframelib.client.renderer.surface.SurfaceFog;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -110,12 +111,6 @@ class MinecraftHostSurfaceTest {
     }
 
     @Test
-    void farWorldSurfacesSwitchToTheSingleColourFill() {
-        assertFalse(SurfaceStyle.world(0xF000F0).withLod(0xFF000000, 48 * 48).lodActive(), "64 ブロック以内はコアで描く");
-        assertTrue(SurfaceStyle.world(0xF000F0).withLod(0xFF000000, 80 * 80).lodActive(), "64 ブロック超は 1 色で塗る");
-    }
-
-    @Test
     void tooltipIsTheEnginesTitleTooltip() {
         // M6f-7C: ツールチップはエンジンが title から出して重ね描きで描く（MOD は描かない。Chrome と同じく 500 ms 留まると出る）
         String id = "tooltip_view";
@@ -194,6 +189,26 @@ class MinecraftHostSurfaceTest {
         assertTrue(com.nishiyu.enderframelib.client.ClientFrameClock.due(100, 100, 0));
     }
 
+    /** 頁の板は、濃さと、角ごとの霧の分だけ薄くなる。テクスチャは事前乗算なので、4 つの成分を同じだけ下げる（EF5-5）。 */
+    @Test
+    void thePageFadesWithItsSizeAndTheFog() {
+        org.joml.Matrix4f pose = new org.joml.Matrix4f().translate(0, 0, -50); // 左上がカメラの正面、右の辺は遠い
+        SurfaceFog fog = new SurfaceFog(50, 100, false);
+        try (com.mojang.blaze3d.vertex.MeshData mesh = MinecraftHostSurface.quad(new com.mojang.blaze3d.vertex.Tesselator(), pose, 120, 0.001f, 0.5f, fog, false)) {
+            var format = com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR;
+            var vertices = mesh.vertexBuffer().order(java.nio.ByteOrder.nativeOrder());
+            int[] want = {0x80808080, 0, 0, 0x80808080}; // 左下・右下・右上・左上
+            float[][] corners = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
+            for (int i = 0; i < 4; i++) {
+                int at = i * format.getVertexSize();
+                assertEquals(want[i], vertices.getInt(at + format.getOffset(com.mojang.blaze3d.vertex.VertexFormatElement.COLOR)), "角 " + i);
+                assertEquals(corners[i][0] * 120, vertices.getFloat(at), "角 " + i);
+                assertEquals(corners[i][0], vertices.getFloat(at + format.getOffset(com.mojang.blaze3d.vertex.VertexFormatElement.UV0)), "角 " + i);
+                assertEquals(corners[i][1], vertices.getFloat(at + 4 + format.getOffset(com.mojang.blaze3d.vertex.VertexFormatElement.UV0)), "角 " + i);
+            }
+        }
+    }
+
     /**
      * シェーダーパックの下では、世界の頁を看板の字と同じ形（明るさつき。最大の明るさ）で描く。粒子の形で描くと、パックが光を足しすぎて灰色が
      * ほぼ白になっていた（EF7-2。実機で見つけた）。
@@ -202,10 +217,10 @@ class MinecraftHostSurfaceTest {
     void pagesUnderAShaderPackAreDrawnLikeSignText() {
         org.joml.Matrix4f pose = new org.joml.Matrix4f();
         var tesselator = new com.mojang.blaze3d.vertex.Tesselator();
-        try (com.mojang.blaze3d.vertex.MeshData plain = MinecraftHostSurface.quad(tesselator, pose, 32, 16, false)) {
+        try (com.mojang.blaze3d.vertex.MeshData plain = MinecraftHostSurface.quad(tesselator, pose, 32, 16, 1f, SurfaceFog.NONE, false)) {
             assertEquals(com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR, plain.drawState().format(), "シェーダーが無ければ、頁の色のまま");
         }
-        try (com.mojang.blaze3d.vertex.MeshData text = MinecraftHostSurface.quad(tesselator, pose, 32, 16, true)) {
+        try (com.mojang.blaze3d.vertex.MeshData text = MinecraftHostSurface.quad(tesselator, pose, 32, 16, 1f, SurfaceFog.NONE, true)) {
             var format = com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP;
             assertEquals(format, text.drawState().format());
             var vertices = text.vertexBuffer().order(java.nio.ByteOrder.nativeOrder());

@@ -46,7 +46,7 @@ final class SettingsCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final EnderFrameBuiltInConfig CONFIG = EnderFrameBuiltInConfig.CURRENT;
     private static final String MOVING = ScreensCheck.MOVING, STILL = "enderframelib:devtest_perf_still", SWATCHES = "enderframelib:devtest_swatches";
-    private static final int[] GREEN = {0, 192, 0}, FAR_COLOR = {0x1B, 0x24, 0x33};
+    private static final int[] GREEN = {0, 192, 0}, OFF = {4, 5, 9};
 
     private SettingsCheck() {}
 
@@ -158,13 +158,13 @@ final class SettingsCheck {
         cleared();
     }
 
-    /** 設定の距離より遠い画面は、頁を頼まず、遠くの色だけになる。近いホログラムは残る。 */
+    /** 設定の距離より遠い画面は、頁を頼まず、消えている。近いホログラムは残る。 */
     private static void distance() {
         CONFIG.worldDistance = 32;
         place(1, -60, 48, MOVING, "1152 768", "settings_far");
         sleep(2000);
         say(on(() -> session("settings_far")) == null, "遠い画面の頁を開かない");
-        seen("遠い画面は、1 色で塗る", 0.5, -59, 48, FAR_COLOR);
+        seen("遠い画面は、消えている", 0.5, -59, 48, OFF);
         shot("settings-far-hidden");
         CONFIG.worldDistance = 64;
         say(until(() -> on(() -> session("settings_far") != null && session("settings_far").stats().repaints() > 0), 10_000), "距離を戻すと、頁が映る");

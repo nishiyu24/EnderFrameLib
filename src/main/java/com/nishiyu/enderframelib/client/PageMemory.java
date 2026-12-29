@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDetail;
 import io.github.bulixengine.host.FrameSnapshot;
 import io.github.bulixengine.host.ResourceUsage;
 import java.util.ArrayList;
@@ -9,7 +10,8 @@ import java.util.Map;
 
 /**
  * 頁が描くために持つ画素の量を抑える（EF4-2・EF4-4。Minecraft のスレッドだけが使う）。上限を超えたら、まず止まった頁に、
- * 描き直すときだけ要る層を返させ、足りなければ、見えていない頁を長く見ていない順に閉じる。見えている頁の絵は落とさないので、それだけで上限を超える分は、そのまま持つ。
+ * 描き直すときだけ要る層を返させ、足りなければ、見えていない頁を長く見ていない順に閉じる。それでも足りなければ、小さく映る画面から溶かして消し
+ * （{@link #faintest}。EF5-5）、消えた頁を同じように閉じる。大きく映る頁の絵は落とさないので、それだけで上限を超える分は、そのまま持つ。
  *
  * <p>エンジンの予算（{@code ResourceBudget#limits}）は使わない: GPU の上限を超えると、ぼかしなどの効果を CPU で描き始め、1 枚 1 ms の頁が 40 ms になる。</p>
  */
@@ -19,6 +21,8 @@ final class PageMemory {
     /** 層を返させる間隔（ミリ秒）と、返させる値打ちのある量（バイト）。動いている頁も巻き込むので、続けてはしない。 */
     static final double TRIM_EVERY_MS = 10_000;
     static final long WORTH = 16L << 20;
+    /** 描かなくなる大きさを、1 度に何倍に変えるか。戻すのは、使う量が上限のこの割合を下回ってから（消した頁がすぐ戻って、また溢れないように）。 */
+    static final double STEP = 1.25, ROOM = 0.7;
     /** 1 度に閉じる数（閉じるのにも時間が掛かる）。 */
     static final int CLOSE_AT_ONCE = 4;
 
@@ -54,18 +58,32 @@ final class PageMemory {
         return new Plan(close, false);
     }
 
+    /**
+     * 世界の画面を描かなくなる大きさ（窓の高さに対する割合）を、今の {@code current} からどう変えるか。見えていない頁を閉じるだけでは上限に収まらない
+     * 間は上げ、空きができたら戻す。
+     */
+    static double faintest(double current, long used, long limit, List<Page> pages) {
+        long leaving = pages.stream().filter(p -> p.closable && p.unseenMs >= CHECK_MS).mapToLong(Page::bytes).sum();
+        if (used - leaving > limit) return Math.min(SurfaceDetail.KEPT, current * STEP);
+        return used < limit * ROOM ? Math.max(SurfaceDetail.FAINTEST, current / STEP) : current;
+    }
+
     /** tick ごと。{@code limit} は設定の上限（バイト）。 */
     void tick(double now, long limit) {
         if (now - checkedAt < CHECK_MS) return;
         checkedAt = now;
         ResourceUsage all = ClientViews.usage();
         long used = all == null ? 0 : all.cpuBytes() + all.gpuBytes();
-        if (used <= limit) return;
+        double faintest = ClientViews.faintest();
+        if (used <= limit && faintest <= SurfaceDetail.FAINTEST) return;
         List<Page> pages = new ArrayList<>();
         for (SessionContext s : ClientWebManager.sessions()) if (!s.view().isClosed()) pages.add(page(s, now));
         Plan plan = plan(used, limit, now - trimmedAt, pages);
         for (String id : plan.close) ClientWebManager.closeUnseen(id);
-        if (!plan.trim) return;
+        if (!plan.trim) {
+            ClientViews.faintest(faintest(faintest, used, limit, pages));
+            return;
+        }
         trimmedAt = now;
         trim();
     }

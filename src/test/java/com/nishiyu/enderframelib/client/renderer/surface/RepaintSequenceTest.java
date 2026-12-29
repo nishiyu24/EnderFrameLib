@@ -50,8 +50,9 @@ class RepaintSequenceTest {
             double now = time + (random.nextDouble() - 0.5) * 1.2;
             int painted = 0;
             for (Screen s : screens) {
-                int every = SurfaceDetail.frameMs(setting.intervalMs(0), SurfaceDetail.share(3, SCALE, s.distance));
-                if (!turns.grants(s, s.repaint.next(now, every, s.content, true, s.inUse, s.shownBefore))) continue;
+                double share = SurfaceDetail.share(3, SCALE, s.distance);
+                int every = SurfaceDetail.frameMs(setting.intervalMs(0), share);
+                if (!turns.grants(s, s.repaint.next(now, every, s.content, true, s.inUse, s.shownBefore), s.repaint.age(now) * SurfaceDetail.weight(share))) continue;
                 boolean changed = s.moving || s.drawn != s.content; // 変わっていなければビューは描かない
                 s.repaint = s.repaint.after(now, s.content, changed);
                 s.drawn = s.content;
@@ -97,6 +98,24 @@ class RepaintSequenceTest {
         assertFalse(r.soundDue(1050, 1033, 200));
         assertTrue(r.soundDue(1066, 1033, 200));
         assertTrue(r.soundDue(1016, never, 16), "速く描き直す頁は、今までどおり");
+    }
+
+    /**
+     * 遠くに小さく映る動く画面が何枚並んでも、目の前の画面を待たせない。小さい方も、止まったままにはならない（EF5-5。待った順だけで決めていた間は、
+     * 遠くに 40 枚あると、目の前の画面が 30 回/秒から 4.5 回/秒に落ちた）。目の前の画面をいつも最後に描く、一番不利な並びで見る。
+     */
+    @Test
+    void smallScreensFarAwayDoNotSlowDownTheNearOnes() {
+        for (int far : new int[] {0, 40, 100}) {
+            RepaintSequenceTest scene = new RepaintSequenceTest();
+            List<Screen> small = new ArrayList<>();
+            for (int i = 0; i < far; i++) small.add(scene.add(130)); // 長い辺が窓の高さの 1.6 %
+            Screen a = scene.add(5), b = scene.add(8);
+            scene.run(60, 10);
+            for (Screen s : List.of(a, b)) assertTrue(s.paints.size() / 10.0 > 16, "遠くに " + far + " 枚: " + s.paints.size() / 10.0 + " 回/秒");
+            for (Screen s : small) assertTrue(s.paints.size() >= 5, "遠くの画面: 10 秒に " + s.paints.size() + " 回");
+            assertTrue(scene.most <= RepaintTurns.PER_FRAME, "1 フレームの枚数");
+        }
     }
 
     /** 場面 C: 動く画面 4 枚。以前は 4 枚が同じフレームにそろって描き直した。 */

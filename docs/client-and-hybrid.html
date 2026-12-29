@@ -123,8 +123,8 @@ int timerId = session.setTimeout(() -&gt; {
 </code></pre>
 <h3>Pages out of sight</h3>
 <p>A page that was not drawn for one second rests like a hidden browser tab. This happens to an in-world screen the player turned
-away from or that is farther away than the player's <code>Distance (blocks)</code> setting, a HUD hidden with F1 or in the settings, and a
-screen another screen covers.</p>
+away from, that looks too small to tell whether it is on, or that is farther away than the player's <code>Distance (blocks)</code>
+setting, a HUD hidden with F1 or in the settings, and a screen another screen covers.</p>
 <ul>
 <li><code>document.isHidden()</code> turns true and <code>visibilitychange</code> fires, again when the page is back.</li>
 <li><code>requestAnimationFrame</code> and transitions stop. Timers run at most once a second, both
@@ -140,7 +140,8 @@ the value on the server or in your own code.</p>
 <ul>
 <li><strong>Memory of all pages</strong>: when open pages need more pixel memory than <code>Page Memory (MB)</code> in the settings (512 by default),
 in-world screens nobody has looked at for five seconds close, the longest unseen first. They load again from the server when they are seen,
-so scroll positions and unsent text on them are lost. Without this pressure they close after about two minutes. Pages in view, screens, HUDs,
+so scroll positions and unsent text on them are lost. Without this pressure they close after about two minutes. If the pages in view alone
+need more, in-world pages that look small fade out and close too, up to a tenth of the window height. Pages that look bigger, screens, HUDs,
 sessions you opened and pages that run when hidden never close this way.</li>
 <li><strong>Elements</strong>: one page can grow to 100,000 elements. After that, newly added elements are removed again; old ones are kept. Remove
 old rows from a log that never ends.</li>

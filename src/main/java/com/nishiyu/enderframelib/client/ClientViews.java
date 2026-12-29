@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDetail;
 import com.nishiyu.enderframelib.dom.McHostElements;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
@@ -19,7 +20,8 @@ import java.util.function.LongSupplier;
 public final class ClientViews {
     private static final Object LOCK = new Object();
     /** エンジンと、それに渡した動画の口。 */
-    private record Running(BulixEngine engine, com.nishiyu.enderframelib.client.media.OsVideoDecoder videos) {}
+    /** @param faintest これより小さく映る世界の画面は描かない（{@link PageMemory} が、画素のメモリの空きで決める） */
+    private record Running(BulixEngine engine, com.nishiyu.enderframelib.client.media.OsVideoDecoder videos, double faintest) {}
 
     /** MOD のエンジン（最初のビューを作るときに作る）。 */
     private static Running running;
@@ -63,7 +65,7 @@ public final class ClientViews {
                 BulixEngine.Builder b = BulixEngine.builder().videoDecoder(videos).extension(() -> new McHostElements(new com.nishiyu.enderframelib.client.renderer.McContent(null)));
                 Integer threads = workerThreads;
                 if (threads != null) b.workerThreads(threads);
-                running = new Running(b.build(), videos);
+                running = new Running(b.build(), videos, SurfaceDetail.FAINTEST);
                 videos.dropOldCopies();
             }
             return running.engine;
@@ -128,6 +130,18 @@ public final class ClientViews {
     public static io.github.bulixengine.host.@org.jetbrains.annotations.Nullable ResourceUsage usage() {
         Running r = current();
         return r == null ? null : r.engine.budget().usage();
+    }
+
+    /** 世界の画面を描かなくなる大きさ（窓の高さに対する、長い辺の割合）。 */
+    public static double faintest() {
+        Running r = current();
+        return r == null ? SurfaceDetail.FAINTEST : r.faintest;
+    }
+
+    static void faintest(double share) {
+        synchronized (LOCK) {
+            if (running != null) running = new Running(running.engine, running.videos, share);
+        }
     }
 
     /** 描き直すときだけ要る層と、使っていない書体のファイルを返させる（{@link PageMemory#trim}）。まだエンジンが無ければ何もせず false。 */
