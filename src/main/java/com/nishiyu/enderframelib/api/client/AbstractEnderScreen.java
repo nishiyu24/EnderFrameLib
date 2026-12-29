@@ -168,9 +168,15 @@ public class AbstractEnderScreen extends Screen implements EnderScreen {
         }
     }
 
+    /** Draws what is behind the page: nothing when the page fills the window. */
+    @Override
+    public void renderBackground(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        if (!support.coversScreen()) super.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
+    }
+
     @Override
     public void render(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        if (!support.coversScreen()) this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
+        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
         support.beforeFrame();
         updateViewportTransform();
         double webX = toWebX(mouseX), webY = toWebY(mouseY);

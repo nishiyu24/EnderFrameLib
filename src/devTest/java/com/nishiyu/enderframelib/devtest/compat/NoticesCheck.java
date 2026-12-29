@@ -10,6 +10,9 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.shot;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.sleep;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import com.nishiyu.enderframelib.devtest.compat.mc.OsInput;
+import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
@@ -29,15 +32,16 @@ import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.components.toasts.ToastComponent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 /**
  * 頁の画像が出ない理由の知らせと、設定の画面での許し方の実機の確認（{@code -Dcompat.check=notices}。EF5-3）。画像はこの機械の中の HTTP から取る。
@@ -160,13 +164,26 @@ final class NoticesCheck {
         doing(() -> {
             SessionContext s = settings();
             double x = (r.getX() + r.getWidth() / 2) * MC.screen.width / s.width(), y = (r.getY() + r.getHeight() / 2) * MC.screen.height / s.height();
-            MC.screen.mouseMoved(x, y);
-            MC.screen.mouseClicked(x, y, 0);
-            MC.screen.mouseReleased(x, y, 0);
+            OsInput.move(x, y);
+            OsInput.mouse(InputConstants.MOUSE_BUTTON_LEFT, true);
+            OsInput.mouse(InputConstants.MOUSE_BUTTON_LEFT, false);
         });
     }
 
     private static boolean toast(String kind) { return on(NoticesCheck::toasts).contains(Component.translatable("enderframelib.notice." + kind).getString()); }
+
+    /** 知らせの題。1.21.1 と 26.1 は 1 つの文、26.2 からは幅で折った行の並び。 */
+    private static String words(Object title) {
+        if (title instanceof Component one) return one.getString();
+        StringBuilder out = new StringBuilder();
+        for (Object line : (List<?>) title) {
+            ((FormattedCharSequence) line).accept((at, style, codePoint) -> {
+                out.appendCodePoint(codePoint);
+                return true;
+            });
+        }
+        return out.toString();
+    }
 
     /** 今出ている知らせの題。 */
     private static List<String> toasts() {
@@ -175,11 +192,11 @@ final class NoticesCheck {
             var title = SystemToast.class.getDeclaredField("title");
             visible.setAccessible(true);
             title.setAccessible(true);
-            List<String> out = new java.util.ArrayList<>();
+            List<String> out = new ArrayList<>();
             for (Object at : (List<?>) visible.get(MC.getToasts())) {
                 var toast = at.getClass().getDeclaredField("toast");
                 toast.setAccessible(true);
-                if (toast.get(at) instanceof SystemToast t) out.add(((Component) title.get(t)).getString());
+                if (toast.get(at) instanceof SystemToast t) out.add(words(title.get(t)));
             }
             return out;
         } catch (ReflectiveOperationException e) {
@@ -189,7 +206,7 @@ final class NoticesCheck {
 
     private static void seen(String what, boolean shown) {
         doing(() -> {
-            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+            try (NativeImage img = Picture.take()) {
                 int[] got = average(img, 140, 230);
                 say(near(got, GREEN, 6) == shown, "%s（%s）", what, Arrays.toString(got));
             }

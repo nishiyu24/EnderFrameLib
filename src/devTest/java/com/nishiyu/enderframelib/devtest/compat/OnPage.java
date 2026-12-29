@@ -4,6 +4,7 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.doing;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.frames;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.on;
 
+import com.nishiyu.enderframelib.devtest.compat.mc.OsInput;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.client.ClientWebManager;
@@ -63,6 +64,11 @@ final class OnPage {
         frames(2);
         doing(() -> OsInput.mouse(button, false, shift));
         frames(3);
+    }
+
+    /** 英小文字と数字を打つ（キーの番号は、その版の Minecraft の名前から引く）。 */
+    static void type(String text) {
+        for (char c : text.toCharArray()) type(InputConstants.getKey("key.keyboard." + c).getValue(), c);
     }
 
     /** 1 つの字を打つ（OS はキーの後に字を送る）。 */

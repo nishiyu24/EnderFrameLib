@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.devtest.compat;
 
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.showHud;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.command;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.doing;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.frames;
@@ -10,6 +11,7 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.say;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.sleep;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
 
+import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
@@ -20,7 +22,6 @@ import io.github.bulixengine.web.HTMLMediaElement;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
 
 /** 要らない頁の論理のフレームを動かさないことの実機の確認（{@code -Dcompat.check=resting}。EF3-1）。 */
 final class RestCheck {
@@ -32,10 +33,10 @@ final class RestCheck {
 
     static void run() {
         command("tp @a 0.5 -60 0.5 0 0", "kill @e[type=!player]");
-        doing(() -> MC.options.hideGui = true);
+        doing(() -> showHud(false));
         world();
         video();
-        doing(() -> MC.options.hideGui = false);
+        doing(() -> showHud(true));
         hud();
         screen();
     }
@@ -72,7 +73,7 @@ final class RestCheck {
         for (int i = 0; i < 40 && fresh < 0; i++) {
             frames(1);
             int[] got = on(() -> {
-                try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+                try (NativeImage img = Picture.take()) {
                     return pixel(img, -3.5, -59.5, 6);
                 }
             });
@@ -119,7 +120,7 @@ final class RestCheck {
         ticks.set(0);
         sleep(1000);
         say(ticks.get() >= 8 && ticks.get() <= 11, "見えている HUD のタイマーは、期限どおり動く（1 秒で %d 回）", ticks.get());
-        doing(() -> MC.options.hideGui = true);
+        doing(() -> showHud(false));
         sleep(1500);
         ticks.set(0);
         sleep(2000);
@@ -129,7 +130,7 @@ final class RestCheck {
         ticks.set(0);
         sleep(1000);
         say(ticks.get() >= 7, "見えなくても動かすと決めたら、期限どおり動く（1 秒で %d 回）", ticks.get());
-        doing(() -> MC.options.hideGui = false);
+        doing(() -> showHud(true));
         doing(hud::close);
     }
 

@@ -13,4 +13,10 @@ public final class McKeys {
     public static int modifiers(int modifiers) { return modifiers; }
 
     public static int button(int button) { return button; }
+
+    /** 共通のソースの番号から、Minecraft へ渡すキーの知らせを作る。 */
+    public static KeyEvent event(int key, int scancode, int modifiers) { return new KeyEvent(key, scancode, modifiers); }
+
+    /** {@link #button} の逆。 */
+    public static int minecraftButton(int button) { return button; }
 }

@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.devtest.compat;
 
+import com.nishiyu.enderframelib.devtest.compat.mc.FrameStart;
+import com.nishiyu.enderframelib.devtest.compat.mc.GpuLoad;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.ClientViews;
 import com.nishiyu.enderframelib.client.ClientWebManager;
@@ -20,8 +22,6 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL15;
-import org.lwjgl.opengl.GL33;
 
 /**
  * 1 フレームの値を取る（EF0-1。{@link PerfCheck}）: 描画のスレッドの仕事の時間、フレームの間隔、イベントの受け手（MOD が入る所）の時間、サーバーの
@@ -33,12 +33,11 @@ import org.lwjgl.opengl.GL33;
  */
 @EventBusSubscriber(modid = EnderFrameLib.MODID, value = Dist.CLIENT)
 final class PerfMeter {
-    private static final Minecraft MC = Minecraft.getInstance();
     private static final int MOST = 1 << 16;
 
     /** 1 つの段の値。時間は ms。 */
     record Reading(int frames, double seconds, double cpuP50, double cpuP95, double cpuP99, double lateShare, double longest, double events, double tick, double tickP95,
-                   double gap, double loadMs, double logicPerSecond, double repaintsPerSecond, double cores, double logicCores, double painterCores, long pixelBytes) {
+                   double gap, double logicPerSecond, double repaintsPerSecond, double cores, double logicCores, double painterCores, long pixelBytes) {
         double fps() { return frames / seconds; }
     }
 
@@ -49,7 +48,7 @@ final class PerfMeter {
         final Consumer<Boolean> each;
         final long[] busy = new long[MOST], gaps = new long[MOST], ticks = new long[4096];
         int frames, gapCount, tickCount;
-        long events, load;
+        long events;
 
         Phase(boolean finish, @Nullable Consumer<Boolean> each) {
             this.finish = finish;
@@ -65,23 +64,28 @@ final class PerfMeter {
     @Nullable
     private static volatile String awaited;
     private static volatile long shownAt;
-    /** 毎フレーム窓いっぱいに重ねる四角の数と、その時間を取る GL の計時。 */
+    /** 毎フレーム窓いっぱいに重ねる四角の数。 */
     static volatile int load;
-    private static int loadQuery;
+
+    static {
+        FrameStart.then = PerfMeter::frameStart;
+    }
 
     private PerfMeter() {}
 
     // ------------------------------------------------------------------ フレーム
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    static void frameStart(RenderFrameEvent.Pre e) {
+    /** {@link FrameStart} から、1 フレームに 1 回。 */
+    private static void frameStart() {
         long now = System.nanoTime();
         Phase p = phase;
         if (p != null && frameFrom != 0 && p.gapCount < MOST) p.gaps[p.gapCount++] = now - frameFrom;
         frameFrom = p == null ? 0 : now;
         if (p != null && p.each != null) p.each.accept(PerfDiff.on(p.frames));
-        eventFrom = System.nanoTime();
     }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void frameStarting(RenderFrameEvent.Pre e) { eventFrom = System.nanoTime(); }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void frameStarted(RenderFrameEvent.Pre e) { eventsDone(); }
@@ -98,14 +102,7 @@ final class PerfMeter {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void guiTo(RenderGuiEvent.Post e) {
         eventsDone();
-        if (load == 0) return;
-        var g = e.getGuiGraphics();
-        g.flush();
-        if (loadQuery == 0) loadQuery = GL15.glGenQueries();
-        GL15.glBeginQuery(GL33.GL_TIME_ELAPSED, loadQuery);
-        for (int i = 0; i < load; i++) g.fill(0, 0, g.guiWidth(), g.guiHeight(), 0x02000000);
-        g.flush();
-        GL15.glEndQuery(GL33.GL_TIME_ELAPSED);
+        if (load > 0) GpuLoad.draw(e.getGuiGraphics(), load);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -117,10 +114,7 @@ final class PerfMeter {
         long now = System.nanoTime();
         Phase p = phase;
         if (p != null && frameFrom != 0 && p.frames < MOST) p.busy[p.frames++] = now - frameFrom + tickWork;
-        if (p != null && p.finish) {
-            GL11.glFinish();
-            if (loadQuery != 0 && load > 0) p.load += GL33.glGetQueryObjecti64(loadQuery, GL15.GL_QUERY_RESULT);
-        }
+        if (p != null && p.finish) GL11.glFinish();
         tickWork = 0;
         String id = awaited;
         if (id != null && shownAt == 0) {
@@ -192,8 +186,7 @@ final class PerfMeter {
 
     private static Reading read(int fps, long ms, Phase p) {
         CompatCheck.doing(() -> {
-            MC.options.framerateLimit().set(fps == 0 ? 260 : fps);
-            MC.getWindow().setFramerateLimit(fps == 0 ? 260 : fps);
+            Minecraft.getInstance().options.framerateLimit().set(fps == 0 ? 260 : fps);
         });
         CompatCheck.sleep(load > 0 && !p.finish ? 1500 : 500); // 軽い回の間に落ちた GPU の周波数が戻るまで待つ
         Work from = CompatCheck.on(Work::now);
@@ -208,7 +201,7 @@ final class PerfMeter {
         long[] busy = sorted(p.busy, p.frames), gaps = sorted(p.gaps, p.gapCount), ticks = sorted(p.ticks, p.tickCount);
         return new Reading(p.frames, seconds, at(busy, 50), at(busy, 95), at(busy, 99), Arrays.stream(gaps).filter(g -> g > 20_000_000).count() / (double) Math.max(1, gaps.length),
                 at(gaps, 100), p.events / 1e6 / Math.max(1, p.frames), Arrays.stream(ticks).average().orElse(0) / 1e6, at(ticks, 95),
-                at(gaps, 50), p.load / 1e6 / Math.max(1, p.frames), (to.logic - from.logic) / seconds, (to.repaints - from.repaints) / seconds, (to.cpu - from.cpu) / 1e9 / seconds,
+                at(gaps, 50), (to.logic - from.logic) / seconds, (to.repaints - from.repaints) / seconds, (to.cpu - from.cpu) / 1e9 / seconds,
                 (to.logicCpu - from.logicCpu) / 1e9 / seconds, (to.painterCpu - from.painterCpu) / 1e9 / seconds,
                 use == null ? 0 : use.cpuBytes() + use.gpuBytes());
     }
@@ -232,12 +225,13 @@ final class PerfMeter {
         return out;
     }
 
-    /** GL の計時が {@code ms} になる四角の数を返す。 */
+    /** GPU に {@code ms} かかる四角の数を返す（重ねた回と重ねない回の、GPU を待つフレームの差から求める）。 */
     static int loadFor(double ms) {
-        load = 200;
-        double each = measure(0, 1000, true).loadMs() / load;
+        double none = measure(0, 1000, true).gap();
+        load = 1000;
+        double each = (measure(0, 1000, true).gap() - none) / load;
         load = 0;
-        return (int) Math.ceil(ms / each);
+        return (int) Math.ceil(ms / Math.max(each, 1e-4));
     }
 
     /** 頁を開く間の、最も長いフレームと、描けるまでの時間（ms）。 */
@@ -253,7 +247,7 @@ final class PerfMeter {
         CompatCheck.frames(5);
         long from = System.nanoTime();
         open.run();
-        boolean shown = CompatCheck.until(() -> sessionId == null ? MC.screen != null : shownAt != 0, 20_000);
+        boolean shown = CompatCheck.until(() -> sessionId == null ? Minecraft.getInstance().screen != null : shownAt != 0, 20_000);
         CompatCheck.sleep(300);
         phase = null;
         awaited = null;

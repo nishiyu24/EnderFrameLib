@@ -30,3 +30,6 @@ io.github.bulixengine.platform.HostGpu io.github.bulixengine.platform.gpu.HostGp
 ~[EntityValuesGameTest] \bsetInvulnerable\( => setPermanentlyInvulnerable(
 ~[ServerSettingsGameTest] permissions\(2\), "",$ => permissions(2),
 ~[ServerSettingsGameTest] \bCommonComponents\.EMPTY, null, null\) => CommonComponents.EMPTY, null)
+
+# 実機の台本: SDL のキーの知らせは、打つ字の番号も持つ（JEI の検索の欄が見る）
+~[compat/mc/OsInput] \bnew KeyEvent\(key, 0, 0\) => new KeyEvent(key, org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode(key, (short) 0, true), 0)

@@ -28,7 +28,7 @@ bash scripts/engine-repo.sh build/engine-repo
                                    # （-PefProfile=N は N 回目の表でゲームを閉じる、-PefJvm=k=v,k=v は描画のスイッチ）
 ./gradlew build                    # エンジンの 3 JAR を内包した MOD の JAR（build/libs）
 bash scripts/manual-check.sh       # 実機の確認用の世界とパックを置く（手順は docs/TEST_SPEC_MANUAL_7H7.html）
-powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1   # 時間を測る（低性能 PC での判断と、エンジンの版か描画そのものを変えたときだけ。場面・合格の線・手順は docs/MOD_IMPROVEMENT_PLAN.md の EF0-1）
+powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1   # 時間を測る（低性能 PC での判断と、エンジンの版か描画そのものを変えたときだけ。場面・合格の線・手順は docs/MOD_IMPROVEMENT_PLAN.md の EF0-1。-Mc 26.1.2 でほかの版）
 ```
 
 `run/`・`.idea/`・`build/`・`src/generated/` は追跡しない。生成物やワールドデータをコミットに混ぜない。
@@ -40,14 +40,16 @@ powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1   # 時間を測
 ```bash
 ./gradlew jar -Pmc=26.1.2                                    # 26.2 も同じ
 ./gradlew jar -Pmc=26.3 -Pbulix.repo=../bulix/build/repo -Pbulix_version=2.0.0   # 26.3 は、公開前のエンジンが要る
-./gradlew runMcworldClient -Pmc=26.1.2 -PefJvm=mc.check=1    # 世界を作り、頁を映して撮り、閉じる（build/mc-<版>/mcworldRun/screenshots）
-./gradlew runMcworldClient -Pmc=26.1.2 -PefJvm=mc.check=input+container # 世界の画面への入力と、品物の枠のある画面（1.21.1 は compat.check=input+container）
-./gradlew runMcworldClient -Pmc=26.1.2 -PefJvm=mc.check=keys # 頁の欄を選んで 20 秒待つ。日本語の入力などを、本物のキーボードで打って確かめる
+./gradlew runMcworldClient -Pmc=26.1.2 -PefJvm=compat.check=input+container # 実機の台本。-Pmc を外せば 1.21.1 で同じ台本が流れる（画像は build/mc-<版>/mcworldRun/compat）
+./gradlew runMcworldClient -Pmc=26.1.2 -PefJvm=compat.check=keys # 頁の欄を選んで待つ。日本語の入力などを、本物のキーボードで打って確かめる
+bash scripts/duo-check.sh 26.1.2                             # 専用サーバーに 2 人でつなぎ、同じ頁・HUD・ホログラム・権限を確かめる
 ```
 
 `src/main` は 1.21.1 の名前で書く。ほかの版で名前だけが違う所は改名の表 `src/mc/<層>.renames` に、作りが違う所は差し替えのソース
 `src/mc/<層>/java` に書く。`src/main` の `gametest` の試験は、どの版でも流れる（26 には `@GameTest` が無いので、`McGameTests` が登録する）。
-26 だけの試験は `src/mc/26` の `gametest` に、`@McGameTest` を付けて書く。ほかの版の起動は `build/mc-<版>` の中だけを使い、
+26 だけの試験は `src/mc/26` の `gametest` に、`@McGameTest` を付けて書く。実機の台本（`src/devTest` の `devtest/compat`）も、どの版でも
+同じものを流す。版で操作が違う所だけを `compat/mc` の部品に分け、`src/mc/<層>/devTest/java` の同じ名前の部品で差し替える
+（`OtherMinecraftVersionsTest`）。Minecraft は 1 つずつ起動し、並べて流さない（`duo-check.sh` だけは、1 回でサーバーと 2 人分を起こす）。ほかの版の起動は `build/mc-<版>` の中だけを使い、
 `run/` には触らない（26 で開いたワールドは、1.21.1 に戻せない）。まだ動かない機能は
 [計画書の EF7-3](docs/MOD_IMPROVEMENT_PLAN.md#ef7-3)。
 

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- 2 人で同じ頁を見る確認の見本（DuoCheck。開発の起動だけ）。ボタンは、サーバーの n を増やし、押した人の名前を who に入れる。
+     世界に貼るときは横 3 × 縦 2 ブロックに 384×256 で映すので、1 ブロックが 128 px -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; background: #203040; color: #fff; font-size: 16px; }
+  button, input, p { position: absolute; box-sizing: border-box; margin: 0; }
+  button { left: 8px; top: 8px; width: 112px; height: 112px; }
+  input { left: 8px; top: 136px; width: 112px; height: 40px; }
+  p { left: 136px; }
+  #n { top: 8px; }
+  #who { top: 40px; }
+  #viewers { top: 72px; }
+</style>
+</head>
+<body>
+  <button id="press" onclick="server:press">press</button>
+  <input id="text">
+  <p id="n">{{n}}</p>
+  <p id="who">{{who}}</p>
+  <p id="viewers">{{viewers}}</p>
+</body>
+</html>

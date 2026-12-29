@@ -155,11 +155,11 @@ neoForge {
             }
         }
 
-        // 上の相手をする専用サーバー（中の世界のマルチプレイの確かめ）。build/mcworldServer に eula.txt・server.properties・ops.json を置いて使う
+        // 上の相手をする専用サーバー（中の世界のマルチプレイの確かめ）。build/mcworldServer（-PefDir=<別の名前>）に eula.txt・server.properties・ops.json を置いて使う
         mcworldServer {
             server()
             ideName = 'Server (mcworld)'
-            gameDirectory = layout.buildDirectory.dir('mcworldServer')
+            gameDirectory = layout.buildDirectory.dir(project.findProperty('efDir')?.toString() ?: 'mcworldServer')
             programArgument '--nogui'
         }
 
@@ -294,16 +294,15 @@ if (otherMc) {
         }
     }
     def rules = layers.reverse().collect { rulesOf(it) } // 古い順
-    // set: main か devTest（devTest は、1.21.1 と共通の台本と見本〈sharedDevTest〉だけを元から取り、ほかは層の src/mc/<層>/devTest を使う）
-    def sharedDevTest = ['**/devtest/container/**', '**/compat/ContainerCheck.java', '**/compat/InputCheck.java', '**/compat/OnPage.java', '**/devtest_input.html', '**/devtest_machine.html', '**/container_sample.html']
+    // set: main か devTest（実機の台本と見本）。later・laterDevTest は、まだ移していないもの
     ['main', 'devTest'].each { set ->
         def mine = { String layer, String kind -> set == 'main' ? "src/mc/${layer}/${kind}" : "src/mc/${layer}/${set}/${kind}" }
+        def later = (mcValues.getProperty(set == 'main' ? 'later' : 'laterDevTest') ?: '').split(',').collect { it.trim() }.findAll()
         def sources = tasks.register(set == 'main' ? 'mcSources' : 'mcDevSources', Sync) {
-            def add = { String dir, int first, List<String> skip, List<String> only = [] -> // first: この場所のソースに当てる、最初の表
+            def add = { String dir, int first, List<String> skip -> // first: この場所のソースに当てる、最初の表
                 def table = rules.drop(first).flatten()
                 from(dir) {
                     exclude(skip)
-                    if (only) include(only)
                     eachFile { source ->
                         def rows = table.findAll { it.in == null || source.path.contains(it.in) }
                         source.filter { String line -> rows.inject(line) { text, rule -> rule.find.matcher(text).replaceAll(rule.put) } }
@@ -311,19 +310,16 @@ if (otherMc) {
                 }
             }
             layers.eachWithIndex { layer, i -> add(mine(layer, 'java'), layers.size() - i, []) }
-            if (set == 'main') add('src/main/java', 0, (mcValues.getProperty('later') ?: '').split(',').collect { it.trim() }.findAll())
-            else add('src/devTest/java', 0, [], sharedDevTest)
+            add("src/${set}/java", 0, later)
             duplicatesStrategy = DuplicatesStrategy.EXCLUDE // 新しい層のものを使う
             filteringCharset = 'UTF-8'
             inputs.property('rules', rules.toString())
             into layout.buildDirectory.dir("generated/sources/mc-${set}")
         }
         sourceSets[set].java.srcDirs = [sources]
-        sourceSets[set].resources.srcDirs = layers.collect { mine(it, 'resources') } + (set == 'main' ? ['src/main/resources'] : [])
-        tasks.named(sourceSets[set].processResourcesTaskName) {
-            duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-            if (set == 'devTest') from('src/devTest/resources') { include(sharedDevTest) }
-        }
+        sourceSets[set].resources.srcDirs = layers.collect { mine(it, 'resources') } + ["src/${set}/resources"]
+        sourceSets[set].resources.exclude(later)
+        tasks.named(sourceSets[set].processResourcesTaskName) { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
     }
     dependencies { bulixArtifacts.each { a -> localRuntime "${bulixGroup}:${a}:${bulix_version}" } }
 }

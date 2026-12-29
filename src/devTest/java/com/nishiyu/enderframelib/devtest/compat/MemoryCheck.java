@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.devtest.compat;
 
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.showHud;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.command;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.doing;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.on;
@@ -33,14 +34,14 @@ final class MemoryCheck {
 
     static void run() {
         int was = EnderFrameBuiltInConfig.CURRENT.pageMemoryMb;
-        doing(() -> MC.options.hideGui = true);
+        doing(() -> showHud(false));
         try {
             trimmed();
             EnderFrameBuiltInConfig.CURRENT.pageMemoryMb = LIMIT_MB;
             tour();
         } finally {
             EnderFrameBuiltInConfig.CURRENT.pageMemoryMb = was;
-            doing(() -> MC.options.hideGui = false);
+            doing(() -> showHud(true));
         }
     }
 
@@ -54,7 +55,7 @@ final class MemoryCheck {
     /** 効果の多い止まった頁: 上限を超えたら作業用の層を返し、絵も休み方も変わらない。上限の内なら返さない。 */
     private static void trimmed() {
         String id = "memory_effects";
-        doing(() -> MC.options.hideGui = false);
+        doing(() -> showHud(true));
         ClientSession page = on(() -> EnderFrameClientAPI.get().hud(Ui.html(EFFECTS).session(id)));
         say(until(() -> on(() -> session(id) != null && session(id).stats().repaints() > 0), 10_000), "効果の多い HUD が映る");
         sleep(6500);
@@ -71,7 +72,7 @@ final class MemoryCheck {
         say(after == 0 && work(id) == 0, "返した後も、止まった頁は休んだまま（論理のフレーム %d 回）", after);
         say(on(() -> Arrays.equals(picture, session(id).view().pixels())), "絵は 1 画素も変わらない");
         doing(page::close);
-        doing(() -> MC.options.hideGui = true);
+        doing(() -> showHud(false));
     }
 
     private static long work(String id) { return on(() -> session(id).view().resourceUsage().categories().getOrDefault("gpu.work", 0L)); }

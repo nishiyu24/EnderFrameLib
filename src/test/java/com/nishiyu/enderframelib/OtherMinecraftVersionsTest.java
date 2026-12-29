@@ -18,11 +18,13 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** ほかの版の Minecraft で組む設定・改名の表・差し替えのソース（{@code src/mc}。EF7-3）が、build.gradle の読む形で、MOD の規則を守るか。 */
 class OtherMinecraftVersionsTest {
     private static final Path MC = Path.of("src/mc");
     private static final Pattern ENGINE_INTERNAL = Pattern.compile("io\\.github\\.bulixengine\\.(core|common)\\b");
+    private static final Pattern KEPT_EVENT = Pattern.compile("private (?:final )?(?:@Nullable )?\\w*Event \\w+\\s*[;=]");
     private static final Pattern MEMBER_RULE = Pattern.compile("^~(?:\\[(.+?)\\])? (.+?) => ?(.*)$");
 
     private static List<Path> in(String end) throws IOException {
@@ -76,6 +78,42 @@ class OtherMinecraftVersionsTest {
             String code = ModRatchetSupport.stripCommentsAndStrings(Files.readString(file), false);
             if (ENGINE_INTERNAL.matcher(code).find()) bad.add(file + ": エンジンの内部の型");
             if (ModRatchetSupport.codeLines(file) > ModHealthRatchetTest.NEW_CLASS_MAX_LINES) bad.add(file + ": 行数が多すぎる");
+        }
+        assertEquals(List.of(), bad);
+    }
+
+    /** 26 は、品物の枠のある画面だけ、ほかの MOD が画面の上に描く段を画面自身に知らせさせる。実機では ContainerCheck と JeiCheck が見る。 */
+    @Test
+    @DisplayName("26 の品物の枠のある画面は、中身の後・手の品物の前に、ほかの MOD が描く段を知らせる")
+    void otherModsDrawOnTheContainerScreen() throws IOException {
+        String code = screen("McContainerScreen").replaceAll("\\s+", " ");
+        int render = code.indexOf("void render("), contents = code.indexOf("super.extractContents(", render), others = code.indexOf("others(graphics", render),
+                carried = code.indexOf("super.extractCarriedItem(", render);
+        assertTrue(render >= 0 && render < contents && contents < others && others < carried, "描く順が違う");
+        assertTrue(code.contains("NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Foreground("), "描く段を知らせていない");
+    }
+
+    /** 1.21.1 の形のメソッドは、ほかの MOD が直に呼ぶこともある。前に来た知らせを覚えて使うと、そのとき落ちる。 */
+    @Test
+    @DisplayName("26 の画面の 1.21.1 の形のメソッドは、渡された値だけで動く")
+    void theOldShapeOfTheInputWorksByItself() throws IOException {
+        for (String name : List.of("McScreen", "McContainerScreen")) assertFalse(KEPT_EVENT.matcher(screen(name)).find(), name + " が、前の知らせを覚えている");
+    }
+
+    private static String screen(String name) throws IOException {
+        return ModRatchetSupport.stripCommentsAndStrings(Files.readString(MC.resolve("26/java/com/nishiyu/enderframelib/mc/client/" + name + ".java")), false);
+    }
+
+    @Test
+    @DisplayName("実機の台本はどの版も同じものを流し、版ごとに置くのは compat/mc の部品だけ")
+    void theScriptsAreSharedByEveryVersion() throws IOException {
+        List<String> bad = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(MC)) {
+            for (Path file : files.filter(Files::isRegularFile).filter(f -> f.toString().replace('\\', '/').contains("/devTest/")).toList()) {
+                String at = file.toString().replace('\\', '/'), own = at.substring(at.indexOf("/devTest/") + 1);
+                if (!own.contains("/devtest/compat/mc/")) bad.add(at + ": compat/mc の部品ではない（src/devTest の台本を使う）");
+                else if (!Files.isRegularFile(Path.of("src", own))) bad.add(at + ": 1.21.1 の側に、同じ名前の部品が無い");
+            }
         }
         assertEquals(List.of(), bad);
     }

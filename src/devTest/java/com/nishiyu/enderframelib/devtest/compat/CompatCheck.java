@@ -1,5 +1,10 @@
 package com.nishiyu.enderframelib.devtest.compat;
 
+import com.nishiyu.enderframelib.devtest.compat.mc.Worlds;
+import com.nishiyu.enderframelib.devtest.compat.mc.OsInput;
+import com.mojang.blaze3d.platform.InputConstants;
+import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
+import com.nishiyu.enderframelib.devtest.compat.mc.RealInput;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
@@ -17,26 +22,10 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
-import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.Difficulty;
-import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.LevelSettings;
-import net.minecraft.world.level.WorldDataConfiguration;
-import net.minecraft.world.level.levelgen.WorldOptions;
-import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * ほかの MOD と一緒に動かしたときの実機の確認（EF7-2。{@code -Dcompat.check=recipe+world}。開発の起動だけ）: 平らな世界を作り、機械の画面から
@@ -44,14 +33,15 @@ import org.lwjgl.glfw.GLFW;
  * （{@link PagesCheck}。pages。ほかの MOD は要らない）も見る。trackers は {@link TrackersCheck}（追跡表示。EF3-3）、screens は
  * {@link ScreensCheck}（世界に置いた画面の描き直しと細かさ。EF3-2）、resting は {@link RestCheck}（要らない頁を動かさないこと。EF3-1）、
  * input は {@link InputCheck}（世界の画面への入力。EF5-1）、container は {@link ContainerCheck}（品物の枠のある画面。EF7-3）、
+ * typing と keys は {@link TypingCheck}（頁の欄に打つこと。EF7-3）、duo は {@link DuoCheck}（専用サーバーに 2 人。EF7-3）、
  * settings は {@link SettingsCheck}（遊ぶ人の設定。EF5-2）、notices は {@link NoticesCheck}（画像が出ない理由の知らせ。EF5-3）、speech は {@link SpeechCheck}（日本語の表示と読み上げ。EF5-6）、
  * reload は {@link ReloadCheck}（ファイルを直したらすぐ替わること。EF6-1）、jei は {@link JeiCheck}（JEI との連携。EF6-5。JEI が要る）、
  * busy は {@link BusyCheck}（重い頁があるときに待つ時間。EF3-10）、travel は {@link TravelCheck}（ディメンションの移動と復活。EF2-5）、
  * perf は {@link PerfCheck}（実用に足るかの計測。EF0-1）。遊ぶ人の設定は、どの起動でも既定にしてから始め、
  * {@code -Dcompat.set=worldRepaints=Unlimited+worldSharpness=1x} の形で変えられる。結果は
- * ログの {@code [compat] 合／否} と、起動先の {@code compat/} の画像。相手の MOD は、起動先の {@code mods/} に置く。
+ * ログの {@code [compat] 合／否} と、起動先の {@code compat/} の画像。相手の MOD は、起動先の {@code mods/} に置く。どの版の Minecraft でも同じ台本を流し、
+ * 版で違う操作は {@code compat.mc} の型に置く。
  */
-@EventBusSubscriber(modid = EnderFrameLib.MODID, value = Dist.CLIENT)
 public final class CompatCheck {
     private static final String ASKED = System.getProperty("compat.check", "");
     private static final Path OUT = Path.of("compat");
@@ -62,26 +52,22 @@ public final class CompatCheck {
     private static long lastFrame = System.nanoTime();
     /** レシピの画面を開く口（JEI があれば {@code DevTestJeiPlugin} が入れる）。 */
     public static volatile @Nullable Runnable recipes;
-    private static boolean started;
     /** 起動からタイトル画面までの時間（ms）。 */
     static volatile long titleMs;
     private static String world = "";
 
     private CompatCheck() {}
 
-    @SubscribeEvent
-    static void onScreen(ScreenEvent.Opening event) {
-        if (ASKED.isEmpty() || started || !(event.getNewScreen() instanceof TitleScreen || event.getNewScreen() instanceof AccessibilityOnboardingScreen)) return;
-        started = true;
+    /** 最初の画面が開いた（{@link CompatStart}）。 */
+    static void start() {
         titleMs = java.lang.management.ManagementFactory.getRuntimeMXBean().getUptime();
         Thread t = new Thread(CompatCheck::run, "compat-check");
         t.setDaemon(true);
         t.start();
     }
 
-    @SubscribeEvent
-    static void onFrame(RenderFrameEvent.Post event) {
-        if (!started) return;
+    /** 1 フレームが終わった。 */
+    static void frame() {
         long now = System.nanoTime();
         longestGap.accumulateAndGet(now - lastFrame, Math::max);
         lastFrame = now;
@@ -137,13 +123,16 @@ public final class CompatCheck {
     private static void run() {
         try {
             until(() -> MC.getOverlay() == null, 120_000);
+            if (!ASKED.contains("keys")) doing(RealInput::detach);
             for (String mod : List.of("jei", "sodium", "iris")) {
                 ModList.get().getModContainerById(mod).ifPresent(m -> EnderFrameLib.LOGGER.info("[compat] {} {}", mod, m.getModInfo().getVersion()));
             }
             Files.createDirectories(OUT);
             ThreadUse.watch();
             settings();
-            world();
+            options();
+            if (ASKED.contains("duo")) DuoCheck.run();
+            else world();
             if (ASKED.contains("pages")) PagesCheck.run();
             if (ASKED.contains("trackers")) TrackersCheck.run();
             if (ASKED.contains("screens")) ScreensCheck.run();
@@ -154,6 +143,8 @@ public final class CompatCheck {
             if (ASKED.contains("memory")) MemoryCheck.run();
             if (ASKED.contains("input")) InputCheck.run();
             if (ASKED.contains("container")) ContainerCheck.run();
+            if (ASKED.contains("typing")) TypingCheck.run();
+            if (ASKED.contains("keys")) TypingCheck.byHand();
             if (ASKED.contains("settings")) SettingsCheck.run();
             if (ASKED.contains("notices")) NoticesCheck.run();
             if (ASKED.contains("speech")) SpeechCheck.run();
@@ -190,9 +181,10 @@ public final class CompatCheck {
         doing(config::notifyListeners);
     }
 
-    private static void world() {
+    private static void options() {
         doing(() -> {
             var o = MC.options;
+            o.onboardAccessibility = false;
             o.pauseOnLostFocus = false;
             o.renderDistance().set(8);
             o.fov().set(70);
@@ -203,17 +195,12 @@ public final class CompatCheck {
             o.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(0.0);
             MC.getWindow().setWindowed(1280, 720);
         });
-        MC.execute(() -> {
-            GameRules rules = new GameRules();
-            rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-            rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
-            rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
-            var settings = new LevelSettings("compat", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT);
-            MC.createWorldOpenFlows().createFreshLevel(world = "compat-" + System.currentTimeMillis(), settings, new WorldOptions(1, false, false),
-                    r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), MC.screen);
-        });
+    }
+
+    private static void world() {
+        MC.execute(() -> Worlds.create(world = "compat-" + System.currentTimeMillis()));
         entered();
-        command("time set 6000", "weather clear", "tp @a 0.5 -60 0.5 0 0");
+        command("gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "gamerule doMobSpawning false", "time set 6000", "weather clear", "tp @a 0.5 -60 0.5 0 0");
         frames(60);
     }
 
@@ -223,10 +210,7 @@ public final class CompatCheck {
 
     /** 今のワールドを閉じて（サーバーも止まる）、同じものを開き直す。 */
     static void reopen() {
-        doing(() -> {
-            MC.level.disconnect();
-            MC.disconnect(new TitleScreen());
-        });
+        doing(Worlds::leave);
         until(() -> MC.level == null && MC.screen instanceof TitleScreen, 30_000);
         MC.execute(() -> MC.createWorldOpenFlows().openWorld(world, () -> {}));
         entered();
@@ -258,7 +242,7 @@ public final class CompatCheck {
             if (round == 1) shot("recipe");
             sleep(7000); // 隠れた画面を片付ける時間（5 秒）より長く見る
             say(viewers() == 1, "レシピを見ている間も、サーバーは機械を見ている人と数える（%d 人）", viewers());
-            doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+            doing(() -> key(InputConstants.KEY_ESCAPE));
             say(until(() -> MC.screen == machine, 5000), "Esc で機械の画面へ戻る");
             int back = number("count");
             say(until(() -> number("count") >= back + 2, 3000), "戻った後も値が動く（%d → %d）", back, number("count"));
@@ -278,7 +262,7 @@ public final class CompatCheck {
         MC.execute(() -> MC.player.connection.sendCommand("efdev machine"));
         until(() -> MC.screen instanceof SampleMachine.MachineScreen && viewers() == 1, 5000);
         sleep(500);
-        doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+        doing(() -> key(InputConstants.KEY_ESCAPE));
         say(until(() -> MC.screen == null && viewers() == 0 && ClientWebManager.getSession(SampleMachine.INSTANCE) == null, 5000),
                 "Esc で閉じたら、見ている人もセッションも残らない（%d 人）", viewers());
     }
@@ -313,10 +297,7 @@ public final class CompatCheck {
             doing(recipes);
             until(() -> !(MC.screen instanceof SampleMachine.MachineScreen), 5000);
         }
-        MC.execute(() -> {
-            MC.level.disconnect();
-            MC.disconnect(new TitleScreen());
-        });
+        MC.execute(Worlds::leave);
         boolean left = until(() -> MC.level == null && MC.screen instanceof TitleScreen, 30_000);
         frames(20);
         say(left && ClientWebManager.getSession(SampleMachine.INSTANCE) == null, "%sワールドを離れても、落ちず、セッションが残らない", behind ? "レシピを見たまま" : "機械を開いたまま");
@@ -327,11 +308,13 @@ public final class CompatCheck {
         return server.submit(() -> SampleMachine.state().viewers().size()).join();
     }
 
+    /** HUD とチャットを出すか（F1）。 */
+    static void showHud(boolean shown) { if (MC.options.hideGui == shown) MC.options.hideGui = !shown; }
+
     /** キーを押して離す（本物の入力の口）。 */
     static void key(int key) {
-        long window = MC.getWindow().getWindow();
-        MC.keyboardHandler.keyPress(window, key, 0, GLFW.GLFW_PRESS, 0);
-        MC.keyboardHandler.keyPress(window, key, 0, GLFW.GLFW_RELEASE, 0);
+        OsInput.key(key, InputConstants.PRESS);
+        OsInput.key(key, InputConstants.RELEASE);
     }
 
     /** 機械の頁の数（まだ無ければ -1）。 */
@@ -381,11 +364,11 @@ public final class CompatCheck {
             frames(90);
             sleep(1500);
             String when = time == 6000 ? "day" : "night";
-            doing(() -> MC.options.hideGui = true);
+            doing(() -> showHud(false));
             frames(3);
             probe(when, shaders);
             shot("world-" + when);
-            doing(() -> MC.options.hideGui = false);
+            doing(() -> showHud(true));
         }
         paints("置いた画面 2 とホログラム 2");
         command("ef item give @a " + SWATCHES, "ef hud set @a enderframelib:hud_test", "time set 6000");
@@ -401,7 +384,7 @@ public final class CompatCheck {
 
     private static void probe(String when, boolean shaders) {
         doing(() -> {
-            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+            try (NativeImage img = Picture.take()) {
                 int[] plain = pixel(img, 6.0, -59.0, 8), page = pixel(img, 0.5, -58.5, 8);
                 // 白飛びを見る: シェーダーの下でも、素の Minecraft が光らせた物より明るくならない
                 say(shaders ? light(page) <= light(plain) + 24 : near(page, plain, 6), "%s 頁の灰色 %d,%d,%d は、素の Minecraft が光らせた同じ灰色の板 %d,%d,%d より明るく飛ばない", when,
@@ -416,7 +399,7 @@ public final class CompatCheck {
                 new Spot("ホログラム 中下 赤", 3.5, -58.75, 8, red, null), new Spot("ホログラム 右下 青", 3.0, -58.75, 8, blue, null),
                 new Spot("壁が奥のホログラムを隠す", -4.5, -58.75, 8, null, red)};
         doing(() -> {
-            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+            try (NativeImage img = Picture.take()) {
                 for (Spot s : spots) {
                     int[] got = pixel(img, s.x, s.y, s.z);
                     // シェーダーは光と色を作り替えるので、値は控えるだけにして、黒くつぶれていないかと色の順だけを見る
@@ -455,7 +438,7 @@ public final class CompatCheck {
     static int[] average(NativeImage img, int px, int py) {
         int[] sum = new int[3];
         for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) {
-            int abgr = img.getPixelRGBA(Math.clamp(px + dx, 0, img.getWidth() - 1), Math.clamp(py + dy, 0, img.getHeight() - 1));
+            int abgr = Picture.abgr(img, Math.clamp(px + dx, 0, img.getWidth() - 1), Math.clamp(py + dy, 0, img.getHeight() - 1));
             for (int c = 0; c < 3; c++) sum[c] += abgr >> (8 * c) & 255;
         }
         return new int[] {sum[0] / 25, sum[1] / 25, sum[2] / 25};
@@ -485,7 +468,7 @@ public final class CompatCheck {
 
     static void shot(String name) {
         doing(() -> {
-            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+            try (NativeImage img = Picture.take()) {
                 img.writeToFile(OUT.resolve(name + ".png"));
             } catch (IOException e) {
                 throw new java.io.UncheckedIOException(e);

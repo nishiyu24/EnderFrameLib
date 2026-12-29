@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.devtest.compat;
 
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.showHud;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.command;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.doing;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.frames;
@@ -11,6 +12,7 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.shot;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.sleep;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
 
+import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
@@ -19,7 +21,6 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.TreeMap;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
 
 /**
  * 世界に置いた画面の描き直しと細かさの実機の確認（{@code -Dcompat.check=screens}。EF3-2）: 1 フレームの枚数・順番・小さく映るときの回数・寄ったときの
@@ -35,12 +36,12 @@ final class ScreensCheck {
 
     static void run() {
         command("tp @a 0.5 -60 0.5 0 0", "kill @e[type=!player]");
-        doing(() -> MC.options.hideGui = true);
+        doing(() -> showHud(false));
         many();
         alone();
         nearer();
         video();
-        doing(() -> MC.options.hideGui = false);
+        doing(() -> showHud(true));
     }
 
     static void place(int x, int y, int z, String page, String size, String id) {
@@ -143,7 +144,7 @@ final class ScreensCheck {
         boolean blank = false, finer = false;
         for (long end = System.currentTimeMillis() + 3000; System.currentTimeMillis() < end && !finer; ) {
             blank |= on(() -> {
-                try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+                try (NativeImage img = Picture.take()) {
                     return light(CompatCheck.average(img, img.getWidth() / 2, img.getHeight() / 2)) > 200 || light(CompatCheck.average(img, 40, 40)) > 200; // 空の色
                 }
             });
@@ -176,7 +177,7 @@ final class ScreensCheck {
 
     /** 決まった距離から撮る（{@code compat/sharpness-<細かさ>-<距離>.png}）。 */
     static void sharpness() {
-        doing(() -> MC.options.hideGui = true);
+        doing(() -> showHud(false));
         for (int at : new int[] {2, 3, 8, 16, 32, 48}) {
             command("tp @a 0.5 -60 0.5 0 0");
             place(1, -60, at, STILL, "1152 768", "screens_sharp");
@@ -185,7 +186,7 @@ final class ScreensCheck {
             command("fill -2 -60 %d 2 -58 %d air".formatted(at, at));
             until(() -> on(() -> ClientWebManager.sessions().isEmpty()), 10_000);
         }
-        doing(() -> MC.options.hideGui = false);
+        doing(() -> showHud(true));
     }
 
     private static SessionContext session(String id) { return ClientWebManager.getSession(id); }
@@ -196,7 +197,7 @@ final class ScreensCheck {
 
     private static void seen(String what, double x, double y, double z, int[] want) {
         doing(() -> {
-            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+            try (NativeImage img = Picture.take()) {
                 int[] got = pixel(img, x, y, z);
                 say(near(got, want, 6), "%s（%s）", what, Arrays.toString(got));
             }

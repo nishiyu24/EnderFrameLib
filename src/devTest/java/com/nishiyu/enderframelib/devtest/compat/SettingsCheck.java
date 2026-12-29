@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.devtest.compat;
 
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.showHud;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.average;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.command;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.doing;
@@ -17,6 +18,7 @@ import static com.nishiyu.enderframelib.devtest.compat.ScreensCheck.place;
 import static com.nishiyu.enderframelib.devtest.compat.ScreensCheck.rates;
 import static com.nishiyu.enderframelib.devtest.compat.ScreensCheck.shown;
 
+import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.nishiyu.enderframelib.api.ClientSession;
@@ -37,9 +39,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
 import net.minecraft.sounds.SoundSource;
-import org.lwjgl.glfw.GLFW;
 import org.lwjgl.openal.AL10;
 
 /** 遊ぶ人の設定（EF5-2）とサーバーの設定（EF6-3）が効くことの実機の確認（{@code -Dcompat.check=settings}）: どれも、頁を開いたまま変える。 */
@@ -47,7 +47,7 @@ final class SettingsCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final EnderFrameBuiltInConfig CONFIG = EnderFrameBuiltInConfig.CURRENT;
     private static final String MOVING = ScreensCheck.MOVING, STILL = "enderframelib:devtest_perf_still", SWATCHES = "enderframelib:devtest_swatches";
-    private static final int[] GREEN = {0, 192, 0}, OFF = {4, 5, 9};
+    private static final int[] GREEN = {0, 192, 0};
 
     private SettingsCheck() {}
 
@@ -55,12 +55,12 @@ final class SettingsCheck {
         command("tp @a 0.5 -60 0.5 0 0", "kill @e[type=!player]");
         hud();
         boards();
-        doing(() -> MC.options.hideGui = true);
+        doing(() -> showHud(false));
         repaints();
         sharpness();
         distance();
         volume();
-        doing(() -> MC.options.hideGui = false);
+        doing(() -> showHud(true));
         server();
         command("tp @a 0.5 -60 0.5 0 0");
     }
@@ -71,19 +71,19 @@ final class SettingsCheck {
         ClientSession page = on(() -> EnderFrameClientAPI.get().hud(Ui.html("<div style='position:absolute;left:100px;top:200px;width:80px;height:60px;background:rgb(0,192,0)'></div>").session("settings_hud")));
         until(() -> on(() -> session("settings_hud") != null && session("settings_hud").stats().repaints() > 0), 10_000);
         doing(() -> {
-            key.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_H));
+            key.setKey(InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_H));
             KeyMapping.resetMapping();
         });
         frames(5);
         hud("初めは", true);
-        doing(() -> CompatCheck.key(GLFW.GLFW_KEY_H));
+        doing(() -> CompatCheck.key(InputConstants.KEY_H));
         sleep(200);
         hud("キーを押すと", false);
         shot("settings-hud-hidden");
         say(file("enderframelib.json").contains("\"showHud\": false"), "隠したことを設定ファイルに書く");
         sleep(1500);
         say(on(() -> !session("settings_hud").stats().shown(ClientFrameClock.now()) && !session("settings_hud").view().isClosed()), "隠した頁は、閉じずに待つ");
-        doing(() -> CompatCheck.key(GLFW.GLFW_KEY_H));
+        doing(() -> CompatCheck.key(InputConstants.KEY_H));
         sleep(200);
         hud("もう一度押すと", true);
         shot("settings-hud-shown");
@@ -129,7 +129,7 @@ final class SettingsCheck {
 
     private static void hud(String when, boolean visible) {
         doing(() -> {
-            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+            try (NativeImage img = Picture.take()) {
                 int[] got = average(img, 140, 230);
                 say(near(got, GREEN, 6) == visible, "%s、HUD が%s（%s）", when, visible ? "出ている" : "隠れる", Arrays.toString(got));
             }
@@ -190,10 +190,10 @@ final class SettingsCheck {
         place(1, -60, 48, MOVING, "1152 768", "settings_far");
         sleep(2000);
         say(on(() -> session("settings_far")) == null, "遠い画面の頁を開かない");
-        seen("遠い画面は、消えている", 0.5, -59, 48, OFF);
+        say(on(SettingsCheck::blank), "遠い画面は、消えている");
         shot("settings-far-hidden");
         CONFIG.worldDistance = 64;
-        say(until(() -> on(() -> session("settings_far") != null && session("settings_far").stats().repaints() > 0), 10_000), "距離を戻すと、頁が映る");
+        say(until(() -> on(() -> session("settings_far") != null && session("settings_far").stats().repaints() > 0), 10_000) && until(() -> !on(SettingsCheck::blank), 3000), "距離を戻すと、頁が映る");
         shot("settings-far-shown");
         CONFIG.worldDistance = 32;
         sleep(500);
@@ -265,12 +265,14 @@ final class SettingsCheck {
 
     private static SessionContext session(String id) { return ClientWebManager.getSession(id); }
 
-    private static void seen(String what, double x, double y, double z, int[] want) {
-        doing(() -> {
-            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
-                int[] got = pixel(img, x, y, z);
-                say(near(got, want, 6), "%s（%s）", what, Arrays.toString(got));
+    /** 遠い画面の面が、どこも同じ暗い色か（頁の中身が無い）。26 の Minecraft は遠いブロックに薄い霧をかけるので、色は決め打ちしない。 */
+    private static boolean blank() {
+        try (NativeImage img = Picture.take()) {
+            int[] first = pixel(img, 0.5, -59, 48);
+            for (double x = -0.5; x <= 1.5; x += 0.25) {
+                if (!near(pixel(img, x, -59, 48), first, 4)) return false;
             }
-        });
+            return first[0] + first[1] + first[2] < 90;
+        }
     }
 }

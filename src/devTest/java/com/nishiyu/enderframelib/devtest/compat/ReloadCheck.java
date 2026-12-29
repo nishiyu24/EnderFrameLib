@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.devtest.compat;
 
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.showHud;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.command;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.doing;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.frames;
@@ -12,6 +13,9 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.shot;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.sleep;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import com.nishiyu.enderframelib.devtest.compat.mc.OsInput;
+import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.Ui;
@@ -31,8 +35,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * 頁のファイルを直したときの実機の確認（{@code -Dcompat.check=reload}。EF6-1）。{@code src/devTest/resources} の見本（{@code devtest_reload*}）を
@@ -55,7 +57,7 @@ final class ReloadCheck {
             say(until(() -> "one 7 page".equals(panel()), 10_000), "見本の頁が開く（%s）", panel());
             keys();
             saved(ui);
-            doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+            doing(() -> key(InputConstants.KEY_ESCAPE));
             until(() -> on(() -> MC.screen == null), 3000);
             placed(src.resolve("data/enderframelib/enderframe_ui/devtest_reload_board.html"));
             reload();
@@ -85,15 +87,15 @@ final class ReloadCheck {
     /** F5・F12 は、開発者モードのときだけ効く。 */
     private static void keys() {
         change();
-        doing(() -> key(GLFW.GLFW_KEY_F5));
-        doing(() -> key(GLFW.GLFW_KEY_F12));
+        doing(() -> key(InputConstants.KEY_F5));
+        doing(() -> key(InputConstants.KEY_F12));
         frames(40);
         say("one 7 java".equals(panel()), "遊ぶ人の F5 では、頁が替わらない（%s）", panel());
         shot("reload-player");
         EnderFrameBuiltInConfig.CURRENT.developerMode = true;
-        doing(() -> key(GLFW.GLFW_KEY_F5));
+        doing(() -> key(InputConstants.KEY_F5));
         say(until(() -> "one 7 page".equals(panel()), 3000), "開発者モードの F5 で読み直し、サーバーの値が残る（%s）", panel());
-        doing(() -> key(GLFW.GLFW_KEY_F12));
+        doing(() -> key(InputConstants.KEY_F12));
         frames(10);
         shot("reload-inspector");
         EnderFrameBuiltInConfig.CURRENT.developerMode = false;
@@ -116,14 +118,14 @@ final class ReloadCheck {
 
     /** 世界に置いた画面のデータパックの頁。{@code /reload} は打たない。 */
     private static void placed(Path page) throws IOException {
-        doing(() -> MC.options.hideGui = true); // チャットの帯が、色を見る所に重なる
+        doing(() -> showHud(false)); // チャットの帯が、色を見る所に重なる
         say(until(() -> near(world(), RED, 6), 10_000), "置いた画面が映る");
         edit(page, "rgb(192, 0, 0)", "rgb(0, 160, 0)");
         long ms = took(() -> near(world(), GREEN, 6));
         say(ms >= 0, "データパックの頁を保存すると、置いた画面が替わる");
         note("保存から、置いた画面が替わるまで: %d ms", ms);
         shot("reload-placed");
-        doing(() -> MC.options.hideGui = false);
+        doing(() -> showHud(true));
     }
 
     /** 見張りの気づかない元（Java の口）の頁は、{@code /reload} で替わる。 */
@@ -138,7 +140,7 @@ final class ReloadCheck {
         command("reload");
         say(until(() -> "two".equals(text(FORM, "title")), 20_000) && before && "ab".equals(typed(FORM)),
                 "/reload で、開いている頁が替わり、打った文字が残る（%s・%s）", text(FORM, "title"), typed(FORM));
-        doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+        doing(() -> key(InputConstants.KEY_ESCAPE));
         until(() -> on(() -> MC.screen == null), 3000);
     }
 
@@ -155,7 +157,7 @@ final class ReloadCheck {
         return out.completeOnTimeout(none, 5, TimeUnit.SECONDS).join();
     }
 
-    private static String text(String id, String element) {
+    static String text(String id, String element) {
         return read(id, s -> s.element(element) == null ? "" : s.element(element).getTextContent().strip(), "");
     }
 
@@ -168,8 +170,8 @@ final class ReloadCheck {
     private static void type(String id) {
         read(id, s -> { ((HTMLElement) s.element("name")).focus(); return ""; }, "");
         doing(() -> {
-            MC.screen.charTyped('a', 0);
-            MC.screen.charTyped('b', 0);
+            OsInput.typed('a');
+            OsInput.typed('b');
         });
         until(() -> "ab".equals(typed(id)), 3000);
     }
@@ -177,7 +179,7 @@ final class ReloadCheck {
     /** 開いた画面の、文字の無い所の色。 */
     private static int[] background() {
         return on(() -> {
-            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+            try (NativeImage img = Picture.take()) {
                 return CompatCheck.average(img, img.getWidth() / 2, img.getHeight() * 5 / 6);
             }
         });
@@ -186,7 +188,7 @@ final class ReloadCheck {
     /** 置いた画面の、文字の無い所の色。 */
     private static int[] world() {
         return on(() -> {
-            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+            try (NativeImage img = Picture.take()) {
                 return CompatCheck.pixel(img, 0.0, -59.5, 8);
             }
         });

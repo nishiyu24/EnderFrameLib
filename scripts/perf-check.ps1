@@ -4,6 +4,8 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1           # the development PC: judged by the forecast lines
 #   powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1 -Smoke    # short run that only shows that every scene works
 #   ... -Only "Cgpu E"    # take only these scenes again and keep the last results of the others (B C Cgpu D E)
+#   ... -Mc 26.1.2        # the same scenes on another Minecraft (src\mc\<version>.properties). The file is build\perf-check-26.1.2.txt
+#   ... -Gradle "-Pbulix.repo=<dir> -Pbulix_version=<v>"   # more arguments for Gradle (26.3 needs an engine that is not released yet)
 #
 # It starts Minecraft five times, one after another, in a world of its own under build\ (never run\), and closes it by itself. Do not use the PC
 # while it runs. Needs a JDK 21 or newer on PATH and Git for Windows.
@@ -13,6 +15,8 @@ param(
     [switch]$Low,
     [switch]$Smoke,
     [string]$Only = "",
+    [string]$Mc = "",
+    [string]$Gradle = "",
     [string]$Bash = "C:\Program Files\Git\bin\bash.exe"
 )
 $ErrorActionPreference = "Stop"
@@ -24,6 +28,10 @@ if (-not (Test-Path "build\engine-repo")) {
     & $Bash scripts/engine-repo.sh build/engine-repo
     if ($LASTEXITCODE -ne 0) { Write-Host "NG: the engine could not be fetched"; exit 2 }
 }
+
+if ($Mc -ne "" -and -not (Test-Path "src\mc\$Mc.properties")) { Write-Host "NG: there is no src\mc\$Mc.properties"; exit 2 }
+$base = if ($Mc -eq "") { "build" } else { "build\mc-$Mc" }
+$extra = @($(if ($Mc -ne "") { "-Pmc=$Mc" })) + @($Gradle.Split(" ") | Where-Object { $_ -ne "" }) | Where-Object { $_ }
 
 # ---- the machine record (model names and versions only) ----
 Add-Type -AssemblyName System.Windows.Forms
@@ -38,6 +46,7 @@ $out = @(
     "memory: " + [math]::Round($cs.TotalPhysicalMemory / 1GB) + " GB"
     "gpu: " + ((Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name + " (driver " + $_.DriverVersion + ")" }) -join " | ")
     "os: " + $os.Caption + " " + $os.Version
+    "minecraft: " + $(if ($Mc -eq "") { "1.21.1" } else { $Mc }) + $(if ($Gradle -ne "") { " ($Gradle)" })
     "power: " + $power.PowerLineStatus
     "cpu load before the run: $load %"
     "revision: " + (& git rev-parse --short HEAD) + ", changed files: " + (& git status --porcelain --untracked-files=no | Measure-Object).Count
@@ -52,21 +61,22 @@ Add-Type -Namespace PerfCheck -Name Power -MemberDefinition '[DllImport("kernel3
 [void][PerfCheck.Power]::SetThreadExecutionState([uint32]2147483651) # ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED
 
 try {
-    & "$root\gradlew.bat" "devTestClasses" "--console=plain" "-q"
+    & "$root\gradlew.bat" @extra "devTestClasses" "--console=plain" "-q"
     if ($LASTEXITCODE -ne 0) { throw "the build failed" }
     $common = "compat.check=perf" + $(if ($Low) { ",perf.machine=low" } else { "" }) + $(if ($Smoke) { ",perf.rounds=1,perf.ms=500" } else { "" })
     # scene name, scenes, extra properties. The second C repaints on every frame, which is how the GPU time of a repaint is read
     $runs = @(@("B", "B", ""), @("C", "C", ""), @("Cgpu", "C", ",compat.set=worldRepaints=Unlimited"), @("D", "DG", ""), @("E", "E", ""))
     $rows = [ordered]@{}
     $raw = @()
+    $ErrorActionPreference = "Continue" # Minecraft 26 writes a warning to the error stream, which would stop Windows PowerShell 5.1 here
     foreach ($r in $runs) {
         Write-Host ((Get-Date -Format "HH:mm:ss") + " scene " + $r[0])
         $dir = $(if ($Smoke) { "perfSmoke" } else { "perfCheck" }) + $r[0]
         $again = $Only -eq "" -or $Only.Split(" ") -contains $r[0]
-        if ($again -and (Test-Path "build\$dir\compat")) { Remove-Item "build\$dir\compat\perf-*" -Force }
-        if ($again) { & "$root\gradlew.bat" "runMcworldClient" "-PefDir=$dir" ("-PefJvm=" + $common + ",perf.scenes=" + $r[1] + $r[2]) "--console=plain" *> "build\$dir.log" }
-        $file = Get-ChildItem "build\$dir\compat\perf-*.tsv" -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($null -eq $file) { $raw += "", ("== " + $r[0] + ": NO RESULT, see build\$dir.log"); Write-Host "  no result, see build\$dir.log"; continue }
+        if ($again -and (Test-Path "$base\$dir\compat")) { Remove-Item "$base\$dir\compat\perf-*" -Force }
+        if ($again) { & "$root\gradlew.bat" @extra "runMcworldClient" "-PefDir=$dir" ("-PefJvm=" + $common + ",perf.scenes=" + $r[1] + $r[2]) "--console=plain" *> "$base\$dir.log" }
+        $file = Get-ChildItem "$base\$dir\compat\perf-*.tsv" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($null -eq $file) { $raw += "", ("== " + $r[0] + ": NO RESULT, see $base\$dir.log"); Write-Host "  no result, see $base\$dir.log"; continue }
         $lines = @(Get-Content $file.FullName -Encoding UTF8)
         $raw += @("", ("== " + $r[0] + " (" + $file.LastWriteTime.ToString("yyyy-MM-dd HH:mm") + ")")) + $lines
         foreach ($l in $lines[1..($lines.Count - 1)]) {
@@ -89,7 +99,7 @@ try {
         }
         $table += $c -join "`t"
     }
-    $name = if ($Smoke) { "perf-check-smoke.txt" } else { "perf-check.txt" }
+    $name = "perf-check" + $(if ($Mc -ne "") { "-$Mc" }) + $(if ($Smoke) { "-smoke" }) + ".txt"
     ($out + "" + $table + $raw) | Set-Content "build\$name" -Encoding UTF8
     Write-Host ""
     $table | ForEach-Object { Write-Host $_ }

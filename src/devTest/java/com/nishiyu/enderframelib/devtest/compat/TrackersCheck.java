@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.devtest.compat;
 
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.showHud;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.command;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.doing;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.frames;
@@ -10,6 +11,7 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.shot;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.sleep;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
 
+import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
@@ -18,14 +20,13 @@ import com.nishiyu.enderframelib.client.ClientViews;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import java.util.Arrays;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
 
 /** 追跡表示の実機の確認（{@code -Dcompat.check=trackers}。EF3-3）: 板の場所・色・重なり・サーバーの値・出入り。 */
 final class TrackersCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final double FLOOR = -60, PIG = 0.9, ABOVE = 0.5, HALF = 0.2;
     /** 体力が半分より多ければ緑、少なければ赤、子どもなら青（サーバーだけが知る値）。外側の余白は透けている。 */
-    private static final String PAGE = """
+    static final String PAGE = """
             <style>.tag{padding:0 20px;color:#fff;font:10px sans-serif} .tag div{width:100px;height:50px} p{margin:0}</style>
             <div data-tracker data-tracker-type="animal" data-tracker-radius="32" data-tracker-y-offset="0.5" data-tracker-require-nbt="Age" style="display:none"><div class="tag">
             <div data-show="nbt.Age < 0" style="background:rgb(0,0,192)">{{name}}</div>
@@ -42,7 +43,7 @@ final class TrackersCheck {
         pig("right", 2.5, 6, 0);
         pig("far", -0.7, 12, 0);
         pig("behind", 0.5, -6, 0);
-        doing(() -> MC.options.hideGui = false);
+        doing(() -> showHud(true));
         int views = on(() -> ClientViews.live().size());
         ClientSession page = on(() -> EnderFrameClientAPI.get().hud(Ui.html(PAGE).session("tracker_check")));
         say(until(() -> boards() == 3, 10_000), "目の前の 3 体に板が出て、後ろの 1 体には出ない（%d 枚）", boards());
@@ -78,13 +79,13 @@ final class TrackersCheck {
     }
 
     /** チャットの字は板の上に重なる。 */
-    private static void picture(String name) {
+    static void picture(String name) {
         doing(() -> MC.gui.getChat().clearMessages(false));
         frames(2);
         shot(name);
     }
 
-    private static int boards() {
+    static int boards() {
         return on(WebHudRenderer::trackerBoards);
     }
 
@@ -92,14 +93,14 @@ final class TrackersCheck {
         command("summon pig %s -60 %s {NoAI:1b,Silent:1b,Age:%d,Tags:[\"%s\"]}".formatted(x, z, age, tag));
     }
 
-    private static void seen(String what, double x, double z, int[] want) {
+    static void seen(String what, double x, double z, int[] want) {
         seen(what, x, z, PIG, want);
     }
 
     private static void seen(String what, double x, double z, double height, int[] want) {
         frames(2);
         doing(() -> {
-            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+            try (NativeImage img = Picture.take()) {
                 int[] got = pixel(img, x + 0.25, FLOOR + height + ABOVE + HALF, z); // 字の無い、板の左寄り
                 say(CompatCheck.near(got, want, 6), "%sの頭の上の色（%s）", what, Arrays.toString(got));
             }

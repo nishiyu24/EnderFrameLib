@@ -269,12 +269,12 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     }
 
     /**
-     * 画面を構成するブロックの 1 つが壊れるとき（壊れる前に）呼ぶ。この画面のセッションを捨て、残りのブロックを初期化する。
+     * 画面を構成するブロックの 1 つが壊れるときに呼ぶ（26 では、ブロックはもう替わっている）。この画面のセッションを捨て、残りのブロックを初期化する。
      * 初期化したブロックは何も映さず、{@link #draw(Level, BlockPos...)} の命令が来るまで画面にならない。
      */
     void onScreenBlockBreaking() {
         if (level == null || level.isClientSide) return;
-        if (level.getBlockEntity(getScreenMasterPos()) instanceof EnderScreenBlockEntity master) master.discardSession();
+        if (!getScreenMasterPos().equals(worldPosition) && level.getBlockEntity(getScreenMasterPos()) instanceof EnderScreenBlockEntity master) master.discardSession();
         else discardSession();
         for (BlockPos pos : screenBlocks()) {
             if (!pos.equals(worldPosition) && level.getBlockEntity(pos) instanceof EnderScreenBlockEntity member) member.reset();

@@ -41,8 +41,8 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     private final ScreenSupport support;
     /** {@link #resize} から呼ばれた {@link #init()} の間だけ true。 */
     private boolean resizing;
-    /** {@link #render} が倍率を掛けた姿勢でバニラの描画を呼んでいる間だけ true。 */
-    private boolean inScaledSuperRender;
+    /** この枚の背景と頁を、もう描いたか（{@link #drawPage}）。 */
+    private boolean pageDrawn;
     /** 今の押下を品物の枠（バニラのコンテナ画面）へ渡しているか（押した点に枠があった。離すまで頁へ渡さない）。 */
     private boolean slotPress;
 
@@ -286,12 +286,26 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     @Override
     public void renderBackground(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        if (!inScaledSuperRender) super.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
+        drawPage(guiGraphics, mouseX, mouseY, partialTick);
+    }
+
+    /**
+     * 画面の背景と頁を、1 枚に 1 回だけ描く。Minecraft 26 は render の前の段で背景を頼み、その後にほかの MOD が背景の上へ描くので、頁も
+     * その段で描く。1.21.1 は render の中で頼むので、render が先に描き、二度目は何もしない。
+     */
+    private void drawPage(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        if (pageDrawn) return;
+        pageDrawn = true;
+        support.beforeFrame();
+        updateViewportTransform();
+        support.hover(toWebX(mouseX), toWebY(mouseY));
+        super.renderBackground(guiGraphics, mouseX, mouseY, partialTick); // 頁を描く（renderBg）
+        placeSlots(); // 品物は、今描いた頁の枠に合わせる
     }
 
     @Override
     protected void renderBg(@NotNull GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        // 倍率を掛けない姿勢で呼ばれる（render が先に呼ぶ renderBackground から）
+        // 倍率を掛けない姿勢で呼ばれる（drawPage から）
         support.draw(guiGraphics, this.font, toWebX(mouseX), toWebY(mouseY));
     }
 
@@ -300,12 +314,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     @Override
     public void render(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        support.beforeFrame();
-        updateViewportTransform();
-        support.hover(toWebX(mouseX), toWebY(mouseY));
-
-        super.renderBackground(guiGraphics, mouseX, mouseY, partialTick); // 頁を描く（renderBg）
-        placeSlots(); // 品物は、今描いた頁の枠に合わせる
+        drawPage(guiGraphics, mouseX, mouseY, partialTick);
 
         int slotMouseX = (int) Math.round(toSlotSpaceX(mouseX));
         int slotMouseY = (int) Math.round(toSlotSpaceY(mouseY));
@@ -314,11 +323,10 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         pose.translate(this.leftPos, this.topPos, 0);
         pose.scale(support.scale(), support.scale(), 1.0f);
         pose.translate(-this.leftPos, -this.topPos, 0);
-        this.inScaledSuperRender = true;
         try {
             super.render(guiGraphics, slotMouseX, slotMouseY, partialTick);
         } finally {
-            this.inScaledSuperRender = false;
+            this.pageDrawn = false;
             pose.popPose();
         }
         this.renderTooltip(guiGraphics, mouseX, mouseY);

@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.devtest.compat;
 
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.showHud;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.command;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.doing;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.on;
@@ -8,12 +9,12 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.shot;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.sleep;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
 
+import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
 import org.joml.Quaternionf;
 import org.joml.Vector2d;
 import org.joml.Vector3f;
@@ -32,7 +33,7 @@ final class FarCheck {
 
     static void run() {
         doing(() -> {
-            MC.options.hideGui = true;
+            showHud(false);
             MC.options.renderDistance().set(24);
             MC.options.broadcastOptions();
         });
@@ -47,7 +48,7 @@ final class FarCheck {
         crowd();
         fading();
         doing(() -> {
-            MC.options.hideGui = false;
+            showHud(true);
             MC.options.renderDistance().set(8);
             MC.options.broadcastOptions();
         });
@@ -78,7 +79,7 @@ final class FarCheck {
         int[] r = new int[3]; // 違う色の画素の数・見た画素の数・最大の差
         for (int shot = 0; shot < 5; shot++) {
             doing(() -> {
-                try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+                try (NativeImage img = Picture.take()) {
                     for (int i = 0; i < 6; i++) cell(img, board, i, r);
                 }
             });
@@ -95,7 +96,7 @@ final class FarCheck {
         for (int y = 3; y < ny - 3; y++) for (int x = 3; x < nx - 3; x++) {
             Vector2d at = project(img, left - (x + 0.5) / nx * cell, top - (y + 0.5) / ny * cell, board[0]);
             if (at.x < 0 || at.y < 0 || at.x >= img.getWidth() || at.y >= img.getHeight()) continue;
-            int abgr = img.getPixelRGBA((int) at.x, (int) at.y), diff = 0;
+            int abgr = Picture.abgr(img, (int) at.x, (int) at.y), diff = 0;
             for (int c = 0; c < 3; c++) diff = Math.max(diff, Math.abs((abgr >> 8 * c & 255) - SWATCHES[i][c]));
             r[1]++;
             if (diff > 6) r[0]++;
@@ -116,13 +117,13 @@ final class FarCheck {
     private static void fog() {
         command("effect give @a minecraft:blindness 30 0 true");
         sleep(1500);
-        int[] near = on(() -> { try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) { return CompatCheck.pixel(img, 7, -49, 48); } });
+        int[] near = on(() -> { try (NativeImage img = Picture.take()) { return CompatCheck.pixel(img, 7, -49, 48); } });
         shot("far-blind");
         say(near[0] + near[1] + near[2] < 30, "目がくらんでいる間は、48 ブロック先の画面も見えない（白い所が %d,%d,%d）", near[0], near[1], near[2]);
         command("effect clear @a");
         doing(() -> { MC.options.renderDistance().set(12); });
         sleep(2500);
-        int[] edge = on(() -> { try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) { return CompatCheck.pixel(img, -52, -50.7, 180); } });
+        int[] edge = on(() -> { try (NativeImage img = Picture.take()) { return CompatCheck.pixel(img, -52, -50.7, 180); } });
         shot("far-fog");
         say(edge[0] < 188 && edge[0] > 10, "描画距離の端（192 ブロック）に近い 180 ブロック先の画面は、霧に溶けかかる（赤い所が %d,%d,%d）", edge[0], edge[1], edge[2]);
     }
@@ -203,13 +204,13 @@ final class FarCheck {
 
     /** 1×1 の画面の真ん中 6 割の、平均の明るさ。 */
     private static double lightOf(double x, double y, double z, double distance) {
-        try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+        try (NativeImage img = Picture.take()) {
             var eye = MC.gameRenderer.getMainCamera().getPosition();
             double f = img.getHeight() / 2.0 / Math.tan(Math.toRadians(MC.options.fov().get() / 2.0)) / (z - eye.z);
             double cx = img.getWidth() / 2.0 + (eye.x - x) * f, cy = img.getHeight() / 2.0 + (eye.y - y) * f;
             long sum = 0, n = 0;
             for (int py = (int) Math.round(cy - 0.3 * f); py <= cy + 0.3 * f; py++) for (int px = (int) Math.round(cx - 0.3 * f); px <= cx + 0.3 * f; px++) {
-                int abgr = img.getPixelRGBA(px, py);
+                int abgr = Picture.abgr(img, px, py);
                 sum += (abgr & 255) + (abgr >> 8 & 255) + (abgr >> 16 & 255);
                 n += 3;
             }

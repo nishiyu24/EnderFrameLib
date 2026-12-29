@@ -11,6 +11,9 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.shot;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.sleep;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import com.nishiyu.enderframelib.devtest.compat.mc.Narration;
+import com.nishiyu.enderframelib.devtest.compat.mc.OsInput;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
 import com.nishiyu.enderframelib.client.gui.InvisibleInputScreen;
@@ -23,8 +26,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.client.GameNarrator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.NarratorStatus;
-import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * 日本語にしたゲームでの、設定の画面・制御棒のメニュー・コマンドの返事と、ナレーターへ渡す文の実機の確認（{@code -Dcompat.check=speech}。EF5-6）。
@@ -38,14 +39,7 @@ final class SpeechCheck {
 
     static void run() {
         GameNarrator was = MC.getNarrator();
-        doing(() -> InputCheck.field(Minecraft.class, "narrator", MC, new GameNarrator(MC) {
-            @Override public void sayNow(String message) { if (!message.isEmpty()) HEARD.add(message); }
-            @Override public void say(Component message) { sayNow(message.getString()); }
-            @Override public void sayChat(Component message) {}
-            @Override public void updateNarratorStatus(NarratorStatus status) {}
-            @Override public boolean isActive() { return true; }
-            @Override public void clear() {}
-        }));
+        doing(() -> Inside.set(Minecraft.class, "narrator", MC, new Narration(HEARD::add)));
         language("ja_jp");
         try {
             doing(() -> MC.options.narrator().set(NarratorStatus.SYSTEM));
@@ -56,7 +50,7 @@ final class SpeechCheck {
         } finally {
             doing(() -> {
                 MC.options.narrator().set(NarratorStatus.OFF);
-                InputCheck.field(Minecraft.class, "narrator", MC, was);
+                Inside.set(Minecraft.class, "narrator", MC, was);
             });
             language("en_us");
         }
@@ -87,20 +81,20 @@ final class SpeechCheck {
         doing(() -> MC.player.connection.sendCommand("ef settings"));
         say(until(() -> on(() -> MC.screen instanceof EnderConfigScreen) && heard("EnderFrameLib の設定"), 8000), "設定の画面を開くと、題を読む（%s）", HEARD);
         List<String> said = new ArrayList<>();
-        for (int i = 0; i < 5; i++) said.add(press(GLFW.GLFW_KEY_TAB));
+        for (int i = 0; i < 5; i++) said.add(press(InputConstants.KEY_TAB));
         said.forEach(s -> note("Tab: %s", s));
         say(said.getFirst().contains("設定を検索..."), "Tab で移った欄を読む（%s）", said.getFirst());
         say(said.stream().anyMatch(s -> s.contains("ページの拡大率 (%)スライダー：100") && s.contains("全画面で開くページの拡大率です。")), "つまみの名前・値・説明を読む");
         say(said.stream().distinct().count() == said.size() && said.stream().noneMatch(s -> s.isEmpty() || s.contains(" ／ ")), "移るたびに 1 度だけ読む");
         shot("speech-settings");
-        String off = press(GLFW.GLFW_KEY_SPACE);
+        String off = press(InputConstants.KEY_SPACE);
         say(off.equals("起動時にページを準備のチェックボックス：オフ"), "スペースキーで切り替わり、変わった所だけを読む（%s）", off);
         focus("field_worldSharpness");
         note("選ぶ欄: %s", HEARD);
         say(heard("細かさの選択肢：自動") && heard("スペースキーを押して一覧を開きます"), "選ぶ欄の名前と値を読む");
-        press(GLFW.GLFW_KEY_SPACE);
+        press(InputConstants.KEY_SPACE);
         shot("speech-choice");
-        doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+        doing(() -> key(InputConstants.KEY_ESCAPE));
         sleep(200);
         close();
     }
@@ -121,7 +115,7 @@ final class SpeechCheck {
         PagesCheck.server(DisplayRodMenu::openForAir);
         say(until(() -> on(() -> MC.screen instanceof UiScreen) && heard("ディスプレイ制御棒"), 8000), "制御棒のメニューを開くと、頁の題を読む（%s）", HEARD);
         say(!heard("ページ."), "題の届く前に、仮の名前を読まない");
-        String first = press(GLFW.GLFW_KEY_TAB), second = press(GLFW.GLFW_KEY_TAB);
+        String first = press(InputConstants.KEY_TAB), second = press(InputConstants.KEY_TAB);
         say(first.startsWith("閉じるボタン") && second.startsWith("フローティング画面ボタン：オン"), "ボタンを読む（%s ／ %s）", first, second);
         shot("speech-rod");
         close();
@@ -139,12 +133,12 @@ final class SpeechCheck {
         say(InputCheck.watch(InputCheck.WALL), "入力の見本が映る");
         HEARD.clear();
         InputCheck.look(InputCheck.TEXT);
-        InputCheck.click(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        InputCheck.click(InputConstants.MOUSE_BUTTON_RIGHT);
         say(until(() -> on(() -> MC.screen instanceof InvisibleInputScreen) && heard("abc"), 4000), "世界の画面の欄を押すと、欄を読む（%s）", HEARD);
         HEARD.clear();
         doing(() -> {
-            MC.screen.keyPressed(GLFW.GLFW_KEY_END, 0, 0);
-            MC.screen.charTyped('d', 0);
+            key(InputConstants.KEY_END);
+            OsInput.typed('d');
         });
         say(until(() -> heard("abcd"), 3000), "書くと、書いた後の文を読む（%s）", HEARD);
         doing(() -> MC.options.narrator().set(NarratorStatus.OFF));

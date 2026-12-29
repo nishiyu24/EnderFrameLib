@@ -16,6 +16,9 @@ import static com.nishiyu.enderframelib.devtest.compat.OnPage.read;
 import static com.nishiyu.enderframelib.devtest.compat.OnPage.text;
 import static com.nishiyu.enderframelib.devtest.compat.OnPage.type;
 
+import com.nishiyu.enderframelib.devtest.compat.mc.OsInput;
+import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
+import com.nishiyu.enderframelib.devtest.compat.mc.ScreenDraw;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.devtest.container.SampleContainerScreen;
@@ -31,7 +34,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * 品物の枠のある画面の実機の確認（{@code -Dcompat.check=container}、Minecraft 26 は {@code mc.check=container}。EF7-3）: 頁の枠に品物が並び、
+ * 品物の枠のある画面の実機の確認（{@code -Dcompat.check=container}。EF7-3）: 頁の枠に品物が並び、
  * 押下・ドラッグ・キーで品物が動くことを、サーバーの側の中身で見る。マウスとキーは、Minecraft が窓から受け取る口へ渡す。
  */
 final class ContainerCheck {
@@ -52,6 +55,7 @@ final class ContainerCheck {
         frames(30);
         SampleContainerScreen box = (SampleContainerScreen) MC.screen;
         lined(box, "開いたとき");
+        others();
         picked();
         dragged();
         keys(box);
@@ -73,6 +77,22 @@ final class ContainerCheck {
         move(at(slot(9)));
         frames(5);
         shot("container-" + (when.equals("開いたとき") ? "open" : "resized")); // 品物・枠の色・題の説明
+    }
+
+    /** ほかの MOD が、画面の背景のすぐ上と、画面の上に描いた物が、そのままの色と所で見える（JEI の一覧もこの口で描く）。 */
+    private static void others() {
+        Runnable stop = on(() -> ScreenDraw.listen(g -> g.fill(4, 40, 24, 60, 0xFFE00000), g -> g.fill(4, 70, 24, 90, 0xFF00E000)));
+        frames(5);
+        int[] seen = on(() -> {
+            double scale = MC.getWindow().getGuiScale();
+            try (var image = Picture.take()) {
+                return new int[] {Picture.abgr(image, (int) (14 * scale), (int) (50 * scale)) & 0xFFFFFF, Picture.abgr(image, (int) (14 * scale), (int) (80 * scale)) & 0xFFFFFF};
+            }
+        });
+        shot("container-others");
+        doing(stop);
+        say(seen[1] == 0x00E000, "ほかの MOD が画面の上に描いた物が見える（%06x）", seen[1]);
+        if (ScreenDraw.BEHIND) say(seen[0] == 0x0000E0, "ほかの MOD が背景の上に描いた物が、暗くならない（%06x）", seen[0]);
     }
 
     private static void picked() {

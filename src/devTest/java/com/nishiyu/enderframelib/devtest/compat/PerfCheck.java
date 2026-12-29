@@ -1,8 +1,8 @@
 package com.nishiyu.enderframelib.devtest.compat;
 
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.showHud;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.command;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.doing;
-import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.frames;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.key;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.on;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.say;
@@ -10,8 +10,8 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.shot;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.sleep;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.authlib.GameProfile;
-import com.mojang.blaze3d.platform.GlUtil;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.config.WorldRepaints;
 import com.nishiyu.enderframelib.EnderFrameLib;
@@ -23,6 +23,7 @@ import com.nishiyu.enderframelib.client.TrackerBoards;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.devtest.compat.PerfMeter.Opening;
 import com.nishiyu.enderframelib.devtest.compat.PerfMeter.Reading;
+import com.nishiyu.enderframelib.devtest.compat.mc.PerfGate;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import com.nishiyu.enderframelib.network.Traffic;
 import com.nishiyu.enderframelib.server.state.UIStateImpl;
@@ -44,7 +45,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.opengl.GL11;
 
 /**
  * 実用に足るかの計測（EF0-1。{@code -Dcompat.check=perf,perf.scenes=B}）。場面と合格の線は {@code docs/MOD_IMPROVEMENT_PLAN.md} の EF0-1 にあり、
@@ -101,8 +102,8 @@ final class PerfCheck {
 
     static void run() throws IOException {
         note("機械\t%s\t%d スレッド\tヒープ %d MB\t%s", System.getenv().getOrDefault("PROCESSOR_IDENTIFIER", System.getProperty("os.arch")), Runtime.getRuntime().availableProcessors(),
-                Runtime.getRuntime().maxMemory() >> 20, on(GlUtil::getRenderer));
-        doing(() -> MC.options.hideGui = false);
+                Runtime.getRuntime().maxMemory() >> 20, on(() -> GL11.glGetString(GL11.GL_RENDERER)));
+        doing(() -> showHud(true));
         command("gamerule sendCommandFeedback false", "gamerule logAdminCommands false");
         value("参考 起動からタイトルまで", CompatCheck.titleMs);
         first();
@@ -207,7 +208,7 @@ final class PerfCheck {
         value("F longest", o.longest());
         value("F shown", o.shown());
         shot("perf-first");
-        doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+        doing(() -> key(InputConstants.KEY_ESCAPE));
         emptied();
     }
 
@@ -306,16 +307,16 @@ final class PerfCheck {
             note("D 開く\t最長 %.1f\t映るまで %.1f", o.longest(), o.shown());
             value("D longest", o.longest());
             value("D shown", o.shown());
-            doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+            doing(() -> key(InputConstants.KEY_ESCAPE));
             emptied();
             // 開く瞬間の内訳: 品物の無い頁を開くときと、ビューを 1 つ作るだけのとき
             Opening plain = PerfMeter.opening("perf_plain", () -> server(p -> EnderFrameAPI.get().open(p, Ui.datapack(STILL).session("perf_plain"))));
             value("参考 品物の無い頁 longest", plain.longest());
-            doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+            doing(() -> key(InputConstants.KEY_ESCAPE));
             emptied();
             Opening pictures = PerfMeter.opening("perf_pictures", () -> server(p -> EnderFrameAPI.get().open(p, Ui.html(PerfContainer.pictures(now + 2 * ROUNDS)).size(178, 222).session("perf_pictures"))));
             value("参考 品物の絵 54 個の頁 longest", pictures.longest());
-            doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+            doing(() -> key(InputConstants.KEY_ESCAPE));
             emptied();
             value("参考 ビューを作る", on(() -> {
                 long from = System.nanoTime();
@@ -328,11 +329,11 @@ final class PerfCheck {
             value("参考 同じ品物の 2 回目 longest", again.longest());
             Pair ours = pair("D");
             if (round == 1) shot("perf-d");
-            doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+            doing(() -> key(InputConstants.KEY_ESCAPE));
             emptied();
             value("参考 Minecraft の箱 longest", PerfMeter.opening(null, () -> server(p -> PerfContainer.openVanilla(p, now + ROUNDS))).longest());
             Pair vanilla = pair("Minecraft の箱");
-            doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+            doing(() -> key(InputConstants.KEY_ESCAPE));
             until(() -> MC.screen == null, 5000);
             Pair after = pair("画面なし");
             Base base = Base.of(before, after);

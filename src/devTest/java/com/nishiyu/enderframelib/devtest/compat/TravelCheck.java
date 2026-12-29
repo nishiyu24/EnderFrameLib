@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.devtest.compat;
 
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.showHud;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.command;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.doing;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.frames;
@@ -11,6 +12,7 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.shot;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.sleep;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
 
+import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.Ui;
@@ -22,7 +24,6 @@ import com.nishiyu.enderframelib.client.SessionContext;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.WinScreen;
 import net.minecraft.core.BlockPos;
@@ -126,18 +127,18 @@ final class TravelCheck {
         say(until(() -> want.equals(text("n")) && want.equals(text("c")), 5000), "%s: HUD に新しい値 %s が届く（状態 %s・チャンネル %s）", when, want, text("n"), text("c"));
         say(on(() -> ClientWebManager.getSession("travel_board") != null), "%s: 世界の画面と同じ頁の HUD も残る", when);
         doing(() -> MC.gui.getChat().clearMessages(false));
-        doing(() -> MC.options.hideGui = true);
+        doing(() -> showHud(false));
         frames(30);
         sleep(1000);
         doing(() -> {
-            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+            try (NativeImage img = Picture.take()) {
                 spot(img, when, "オーバーワールドのホログラム", HOME_X, HIGH, home);
                 spot(img, when, "ネザーのホログラム", NETHER_X, HIGH, nether);
                 spot(img, when, "クライアントの MOD がオーバーワールドに出したホログラム", OWN_X, OWN_Y, home);
             }
         });
         shot("travel-" + n);
-        doing(() -> MC.options.hideGui = false);
+        doing(() -> showHud(true));
     }
 
     private static void spot(NativeImage img, String when, String what, double x, double y, boolean shown) {

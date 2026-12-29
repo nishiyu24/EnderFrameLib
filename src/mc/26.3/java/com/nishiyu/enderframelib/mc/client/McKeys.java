@@ -19,11 +19,15 @@ public final class McKeys {
             228, 345, 229, 344, 230, 346
     };
     private static final int UNKNOWN = -1;
-    private static final int[] TO_GLFW = new int[512];
+    private static final int[] TO_GLFW = new int[512], FROM_GLFW = new int[512];
 
     static {
         java.util.Arrays.fill(TO_GLFW, UNKNOWN);
-        for (int i = 0; i < PAIRS.length; i += 2) TO_GLFW[PAIRS[i]] = PAIRS[i + 1];
+        java.util.Arrays.fill(FROM_GLFW, UNKNOWN);
+        for (int i = 0; i < PAIRS.length; i += 2) {
+            TO_GLFW[PAIRS[i]] = PAIRS[i + 1];
+            FROM_GLFW[PAIRS[i + 1]] = PAIRS[i];
+        }
     }
 
     private McKeys() {}
@@ -52,6 +56,24 @@ public final class McKeys {
             case 2 -> 2;
             case 3 -> 1;
             default -> button - 1;
+        };
+    }
+
+    /** 共通のソースの番号から、Minecraft へ渡すキーの知らせを作る（表に無いキーは、{@link #scancode} の値がそのまま SDL の番号）。 */
+    public static KeyEvent event(int key, int scancode, int modifiers) {
+        int sdl = key >= 0 && key < FROM_GLFW.length && FROM_GLFW[key] != UNKNOWN ? FROM_GLFW[key] : scancode;
+        int mods = ((modifiers & 1) != 0 ? 0x0001 : 0) | ((modifiers & 2) != 0 ? 0x0040 : 0) | ((modifiers & 4) != 0 ? 0x0100 : 0) | ((modifiers & 8) != 0 ? 0x0400 : 0)
+                | ((modifiers & 16) != 0 ? 0x2000 : 0) | ((modifiers & 32) != 0 ? 0x1000 : 0);
+        return new KeyEvent(sdl, org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode(sdl, (short) 0, true), mods);
+    }
+
+    /** {@link #button} の逆。 */
+    public static int minecraftButton(int button) {
+        return switch (button) {
+            case 0 -> 1;
+            case 1 -> 3;
+            case 2 -> 2;
+            default -> button + 1;
         };
     }
 }

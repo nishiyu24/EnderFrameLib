@@ -17,6 +17,9 @@ import static com.nishiyu.enderframelib.devtest.compat.OnPage.read;
 import static com.nishiyu.enderframelib.devtest.compat.OnPage.text;
 import static com.nishiyu.enderframelib.devtest.compat.OnPage.type;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import com.nishiyu.enderframelib.devtest.compat.mc.OsInput;
+import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
 import com.nishiyu.enderframelib.client.gui.UiScreen;
 import com.nishiyu.enderframelib.devtest.container.SampleContainerScreen;
 import com.nishiyu.enderframelib.devtest.jei.DevTestJeiPlugin;
@@ -33,7 +36,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * JEI と一緒の実機の確認（{@code -PefJei -Dcompat.check=jei}。EF6-5）: 頁の品物から R でレシピを引き、頁の欄に打つ字を JEI にも品物の枠にも
@@ -79,7 +81,7 @@ final class JeiCheck {
         Screen page = MC.screen;
         move(at("[data-item]"));
         lookup(true, page, "サーバーが開いた頁");
-        doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+        doing(() -> key(InputConstants.KEY_ESCAPE));
         until(() -> MC.screen == null, 5000);
         command("clear @a");
     }
@@ -101,7 +103,24 @@ final class JeiCheck {
         List<Rect2i> kept = on(() -> jei.getScreenHelper().getGuiExclusionAreas(box).toList());
         say(kept.stream().anyMatch(r -> covers(r, page)), "JEI は頁の全体を避ける（%d か所）", kept.size());
         say(on(() -> jei.getIngredientListOverlay().isListDisplayed()), "JEI の一覧が出ている");
+        int bright = on(() -> brightRightOf(page));
+        say(bright > 200, "一覧の品物が、頁の右に描かれている（暗い背景の中の明るい画素 %d）", bright);
         shot("jei-list");
+    }
+
+    /** 頁より右、知らせの板より下の、明るい画素の数（画面の背景は暗いので、品物の絵だけが明るい）。 */
+    private static int brightRightOf(Rect2i page) {
+        double scale = MC.getWindow().getGuiScale();
+        int found = 0;
+        try (var image = Picture.take()) {
+            for (int y = image.getHeight() * 2 / 5; y < image.getHeight() * 4 / 5; y++) {
+                for (int x = (int) ((page.getX() + page.getWidth() + 4) * scale); x < image.getWidth(); x++) {
+                    int c = Picture.abgr(image, x, y);
+                    if (Math.max(c & 255, Math.max(c >> 8 & 255, c >> 16 & 255)) > 150) found++;
+                }
+            }
+        }
+        return found;
     }
 
     private static boolean covers(Rect2i r, Rect2i in) {
@@ -113,7 +132,7 @@ final class JeiCheck {
     private static void lookup(boolean items, Screen screen, String what) {
         if (screen instanceof SampleContainerScreen) move(at(LOOKUP));
         frames(5);
-        press(GLFW.GLFW_KEY_R, (char) 0);
+        press(InputConstants.KEY_R, (char) 0);
         boolean left = until(() -> MC.screen != screen, 2000);
         if (!items) {
             say(!left, "%s: この版の JEI では、R を押しても何も起きない", what);
@@ -123,7 +142,7 @@ final class JeiCheck {
         if (!left) return;
         frames(5);
         shot("jei-" + screen.getClass().getSimpleName());
-        doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+        doing(() -> key(InputConstants.KEY_ESCAPE));
         say(until(() -> MC.screen == screen, 5000), "%s: Esc で戻る", what);
         frames(10);
     }
@@ -151,17 +170,17 @@ final class JeiCheck {
     private static void typing(IJeiRuntime jei, SampleContainerScreen box) {
         click(at(FIELD));
         move(at(LOOKUP));
-        for (char c : "rua".toCharArray()) type(Character.toUpperCase(c), c);
+        type("rua");
         boolean stayed = !until(() -> MC.screen != box, 700);
         say(stayed && "rua".equals(typed()), "品物の上で欄に打っても、JEI が字を取らない（「%s」、画面 %s）", typed(), MC.screen == null ? "無し" : MC.screen.getClass().getSimpleName());
         if (!stayed) {
-            doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+            doing(() -> key(InputConstants.KEY_ESCAPE));
             until(() -> MC.screen == box, 5000);
         }
         empty();
         click(at(FIELD));
         move(at("[data-slot='9']"));
-        for (char c : "q1f".toCharArray()) type(Character.toUpperCase(c), c);
+        type("q1f");
         sleep(300);
         ItemStack slot = on(() -> box.getMenu().getSlot(9).getItem().copy());
         say(slot.is(Items.COBBLESTONE) && slot.getCount() == 40 && "q1f".equals(typed()), "品物の枠の上で欄に打っても、品物は動かない（「%s」、枠 %s）", typed(), slot);
@@ -175,7 +194,7 @@ final class JeiCheck {
             }
         }
         String before = typed();
-        for (char c : "red".toCharArray()) type(Character.toUpperCase(c), c);
+        type("red");
         String asked = on(() -> jei.getIngredientFilter().getFilterText());
         say(found && "red".equals(asked) && before.equals(typed()), "JEI の検索の欄を押せば、字はそちらへ入る（検索「%s」、頁「%s」）", asked, typed());
         doing(() -> jei.getIngredientFilter().setFilterText(""));
@@ -217,12 +236,12 @@ final class JeiCheck {
             say(false, "JEI の一覧に品物が無い");
             return;
         }
-        doing(() -> OsInput.mouse(0, true));
+        doing(() -> OsInput.mouse(InputConstants.MOUSE_BUTTON_LEFT, true));
         sleep(400);
         move(at(to));
         frames(5);
         shot(picture);
-        doing(() -> OsInput.mouse(0, false));
+        doing(() -> OsInput.mouse(InputConstants.MOUSE_BUTTON_LEFT, false));
         sleep(200);
     }
 

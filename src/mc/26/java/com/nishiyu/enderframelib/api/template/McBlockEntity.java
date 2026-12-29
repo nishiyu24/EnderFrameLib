@@ -37,11 +37,29 @@ abstract class McBlockEntity extends BlockEntity {
 
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {}
 
-    /** 壊すとき（1.21.1 では {@code Block.onRemove} が呼ぶ）。 */
+    /** チャンクが外れるだけで、ブロックは残っているか。 */
+    private boolean unloading;
+
     @Override
-    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-        if (level != null && !level.isClientSide()) onScreenBlockBreaking();
-        super.preRemoveSideEffects(pos, state);
+    public void onChunkUnloaded() {
+        unloading = true;
+        super.onChunkUnloaded();
+    }
+
+    @Override
+    public void clearRemoved() {
+        unloading = false;
+        super.clearRemoved();
+    }
+
+    /**
+     * 壊すとき（1.21.1 では {@code Block.onRemove} が呼ぶ）。{@code preRemoveSideEffects} は、{@code /fill} や {@code /setblock} が消すと
+     * 呼ばれないので、どう消しても通るここで見る。ブロックは、もう替わっている。
+     */
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level != null && !level.isClientSide() && !unloading && !level.getBlockState(worldPosition).is(getBlockState().getBlock())) onScreenBlockBreaking();
     }
 
     abstract void onScreenBlockBreaking();

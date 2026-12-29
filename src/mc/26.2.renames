@@ -3,13 +3,15 @@
 ~ \b(mc|MC|this\.minecraft|Minecraft\.getInstance\(\))\.setScreen\( => $1.gui.setScreen(
 ~ \b(mc|MC|this\.minecraft|Minecraft\.getInstance\(\))\.getOverlay\(\) => $1.gui.overlay()
 ~ \b(mc|MC|this\.minecraft|Minecraft\.getInstance\(\))\.getToastManager\(\) => $1.gui.toastManager()
-~ \.gui\.(getGuiTicks|setOverlayMessage)\( => .gui.hud.$1(
-~ \bmc\.options\.hideGui\b => mc.gui.hud.isHidden()
+~ \.gui\.(getGuiTicks|setOverlayMessage|getChat)\( => .gui.hud.$1(
+~ \bMC\.options\.hideGui = !shown\b => MC.gui.hud.toggle()
+~ \b(mc|MC)\.options\.hideGui\b => $1.gui.hud.isHidden()
 ~ \.getMainCamera\(\) => .mainCamera()
-~ \b(mc)\.getMainRenderTarget\(\) => $1.gameRenderer.mainRenderTarget()
+~ \b(mc|MC)\.getMainRenderTarget\(\) => $1.gameRenderer.mainRenderTarget()
 ~ \.getGameRenderState\(\) => .gameRenderState()
 ~ \bSystemToast\.multiline\(mc, => new SystemToast(
 # 26.2 から、子どもにならない動物は Age を保存しない。それを知る口が無いので、書き出したものから読む
 ~[EntityValues.java] ^\s*case "Age" -> .*$ =>
 ~[EntityValuesGameTest] TrackedKind\.ANIMAL, "Health", "Age" => TrackedKind.ANIMAL, "Health", "Air"
 ~ \bEntityType\.(COW|SHEEP)\b => net.minecraft.world.entity.EntityTypes.$1
+~[NoticesCheck] "title" => "titleLines"

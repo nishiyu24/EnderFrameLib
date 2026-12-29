@@ -8,14 +8,13 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.say;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.sleep;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
 
+import com.nishiyu.enderframelib.devtest.compat.mc.OsInput;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.gui.InvisibleInputScreen;
 import io.github.bulixengine.web.HTMLInputElement;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import net.minecraft.client.KeyMapping;
@@ -337,7 +336,7 @@ final class InputCheck {
     /** 壁の頁の点 {@code px} へ照準を合わせる（左上の角が x=2・y=-58、手前の面が z=8）。 */
     static void look(int[] px) { aim(new Vec3(2 - px[0] / 128.0, -58 - px[1] / 128.0, 8)); }
 
-    private static void aim(Vec3 at) {
+    static void aim(Vec3 at) {
         doing(() -> {
             Vec3 d = at.subtract(MC.player.getEyePosition());
             float yaw = (float) Math.toDegrees(Mth.atan2(-d.x, d.z)), pitch = (float) -Math.toDegrees(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)));
@@ -364,25 +363,5 @@ final class InputCheck {
             sleep(40);
         }
         sleep(100);
-    }
-
-    static void call(Class<?> of, Object target, String name, Class<?>[] types, Object... args) {
-        try {
-            Method m = of.getDeclaredMethod(name, types);
-            m.setAccessible(true);
-            m.invoke(target, args);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    static void field(Class<?> of, String name, Object target, Object value) {
-        try {
-            Field f = of.getDeclaredField(name);
-            f.setAccessible(true);
-            f.set(target, value);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

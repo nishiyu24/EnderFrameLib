@@ -152,9 +152,12 @@ EF6-2 | CommandLinesTest#impossibleCommandsChangeNothing | 無い ID の session
 EF6-3 | UiLimitsTest#statesWithoutABlockAreBounded, UiLimitsTest#personalUisAreBoundedPerPlayer | テンプレートの状態と 1 人だけの UI に上限が無く、MOD が閉じ忘れるとサーバーが止まるまで増え続けた
 EF6-5 | JeiIntegrationTest#keysTypedInAFieldOfThePageGoToThePageBeforeJei | JEI があると、頁の欄に打った「r」や「u」を JEI が取り、ポインターの下の品物のレシピを開いた
 EF6-5 | JeiIntegrationTest#otherModsSeeTheSizeInTheWindow | 縮めて描いたコンテナ画面の大きさを、倍率を掛ける前の頁の大きさで答えたので、横に空きがあっても JEI の一覧が消えた
-EF7-3 | SessionInputPipelineTest#theTextBeingConvertedDoesNotStay | Minecraft 26 では、頁の欄を選んでも日本語の入力が切られ（26.3 では文字が届かず）、変換の途中の文字も出なかった。欄を選んだことは McVersionCheck が実機で見る
+EF7-3 | SessionInputPipelineTest#theTextBeingConvertedDoesNotStay | Minecraft 26 では、頁の欄を選んでも日本語の入力が切られ（26.3 では文字が届かず）、変換の途中の文字も出なかった。欄を選んだことは TypingCheck が実機で見る
 EF7-3 | McSavesGameTest#savesOfTheOldMinecraftAreRead, McSavesGameTest#aBrokenOldSaveIsLeftAlone | 1.21.1 のワールドを Minecraft 26 で開くと、保存の置き場所が変わり、ホログラムとサーバーの頁の保存が消えたように見えた
 EF7-3 | EntityValuesGameTest#theProgressOfAFurnaceCanBeRead, EntityValuesGameTest#directReadsMatchTheSavedData, NbtPathFilterTest#onlyAllowListedRootsAreReadable | Minecraft 26 で保存の名前が変わった値（かまどの燃料と進み具合・落下距離・怒りの時間）を、頁から新しい名前で読めなかった
 EF7-3 | EngineVersionsTest#theVersionsAreReadWithoutNamedModulesToo, WebScreenGameTest#rodShowsASiteToYourself | Minecraft 26 では、起動時のエンジンの版の照合が版を 1 つも読めず、混ざった版のエンジンを止めなかった
 EF7-3 | EntityValuesGameTest#theProgressOfAFurnaceCanBeRead | 見ているブロックの向こう（20 ブロック以内）に動物が居ると、ブロックの値が HUD から消え、動物の値が出た（どの版でも）
 EF7-3 | McSavesGameTest#theSettingsKeepTheirFile | Minecraft 26.3 では運営の設定が enderframelib-synced.toml という別のファイルになり、前の版で書いた値を読まなかった
+EF7-3 | OtherMinecraftVersionsTest#otherModsDrawOnTheContainerScreen | Minecraft 26 の品物の枠のある画面に、JEI の一覧などほかの MOD の描画が出ず、背景の段に描いたものは暗くなった
+EF7-3 | OtherMinecraftVersionsTest#theOldShapeOfTheInputWorksByItself | Minecraft 26 で、画面の 1.21.1 の形の入力のメソッドをほかの MOD が直に呼ぶと落ちた
+EF7-3 | ScreenBreakGameTest#aScreenRemovedByACommandClosesItsPage | Minecraft 26 で、画面のブロックを /fill や /setblock で消すと、頁が開いたまま残り、残りのブロックも画面のままだった

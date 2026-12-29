@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.devtest.compat;
 
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.showHud;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.average;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.command;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.doing;
@@ -13,8 +14,11 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.shot;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.sleep;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import com.nishiyu.enderframelib.devtest.compat.mc.WorldDraw;
+import com.nishiyu.enderframelib.devtest.compat.mc.OsInput;
+import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
@@ -41,15 +45,10 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import org.lwjgl.glfw.GLFW;
 
 /** 頁の寿命の実機の確認（{@code -Dcompat.check=pages}）: {@code /ef debug}・HUD の重なりと持ち主・閉じるときの固まり・手に持った品物の面・設定画面・自分の描き手から描く頁・見終わった頁の片付けと復帰・起動し直し。 */
 final class PagesCheck {
@@ -197,7 +196,7 @@ final class PagesCheck {
 
     private static void hud(String what, int x, int y, int[] want, boolean shown) {
         doing(() -> {
-            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+            try (NativeImage img = Picture.take()) {
                 int[] got = average(img, x * img.getWidth() / 1280, y * img.getHeight() / 720);
                 say(near(got, want, 6) == shown, "HUD %s: 画面 %d,%d,%d", what, got[0], got[1], got[2]);
             }
@@ -247,15 +246,15 @@ final class PagesCheck {
         sleep(1000);
         shot("pages-images");
         on(() -> {
-            try (NativeImage screen = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+            try (NativeImage screen = Picture.take()) {
                 for (int i = 0; i < names.length; i++) {
                     var file = net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/" + names[i] + ".png");
                     try (var in = MC.getResourceManager().open(file); NativeImage texture = NativeImage.read(in)) {
                         int[] texel = opaqueTexel(texture);
-                        int abgr = texture.getPixelRGBA(texel[0], texel[1]), size = 160 / texture.getWidth();
+                        int abgr = Picture.abgr(texture, texel[0], texel[1]), size = 160 / texture.getWidth();
                         int[] want = {abgr & 255, abgr >> 8 & 255, abgr >> 16 & 255};
                         int x = 100 + 200 * i + texel[0] * size + size / 2, y = 200 + texel[1] * size + size / 2;
-                        int seen = screen.getPixelRGBA(x * screen.getWidth() / 1280, y * screen.getHeight() / 720);
+                        int seen = Picture.abgr(screen, x * screen.getWidth() / 1280, y * screen.getHeight() / 720);
                         int[] got = {seen & 255, seen >> 8 & 255, seen >> 16 & 255};
                         say(near(got, want, 3), "資源パックの画像 %s の色: 画面 %s、素材 %s", names[i], java.util.Arrays.toString(got), java.util.Arrays.toString(want));
                     }
@@ -309,13 +308,13 @@ final class PagesCheck {
     private static void sameAsTheTextures(String when, List<String> names) {
         List<String> wrong = on(() -> {
             List<String> out = new java.util.ArrayList<>();
-            try (NativeImage screen = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+            try (NativeImage screen = Picture.take()) {
                 for (int i = 0; i < names.size(); i++) {
                     var file = net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/item/" + names.get(i) + ".png");
                     try (var in = MC.getResourceManager().open(file); NativeImage texture = NativeImage.read(in)) {
                         int[] texel = opaqueTexel(texture);
                         int x = 100 + i % 10 * 80 + texel[0] * 4 + 2, y = 200 + i / 10 * 80 + texel[1] * 4 + 2;
-                        int want = texture.getPixelRGBA(texel[0], texel[1]), got = screen.getPixelRGBA(x * screen.getWidth() / 1280, y * screen.getHeight() / 720);
+                        int want = Picture.abgr(texture, texel[0], texel[1]), got = Picture.abgr(screen, x * screen.getWidth() / 1280, y * screen.getHeight() / 720);
                         for (int c = 0; c < 24; c += 8) if (Math.abs((want >> c & 255) - (got >> c & 255)) > 8) {
                             out.add(String.format("%s 画面 %06x 素材 %06x", names.get(i), got & 0xFFFFFF, want & 0xFFFFFF));
                             break;
@@ -337,7 +336,7 @@ final class PagesCheck {
     private static int[] opaqueTexel(NativeImage texture) {
         int w = texture.getWidth(), middle = w / 2;
         for (int r = 0; r <= middle; r++) {
-            for (int y = middle - r; y <= middle + r; y++) for (int x = middle - r; x <= middle + r; x++) if (y < w && x < w && texture.getPixelRGBA(x, y) >>> 24 == 255) return new int[] {x, y};
+            for (int y = middle - r; y <= middle + r; y++) for (int x = middle - r; x <= middle + r; x++) if (y < w && x < w && Picture.abgr(texture, x, y) >>> 24 == 255) return new int[] {x, y};
         }
         throw new IllegalStateException("全て透けている");
     }
@@ -351,11 +350,14 @@ final class PagesCheck {
             server(p -> EnderFrameAPI.get().open(p, Ui.template("pages:panel").instance("pages:panel")));
             if (!until(() -> MC.screen != null && open("pages:panel"), 5000)) break;
             frames(3);
-            doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+            doing(() -> key(InputConstants.KEY_ESCAPE));
             if (until(() -> MC.screen == null && !open("pages:panel"), 3000)) good++;
         }
         int[] left = new int[1];
-        server(p -> left[0] = EnderFrameAPI.get().stateOf("pages:panel", "pages:panel").viewers().size());
+        until(() -> { // 見るのをやめた知らせは、サーバーの次の tick で効く
+            server(p -> left[0] = EnderFrameAPI.get().stateOf("pages:panel", "pages:panel").viewers().size());
+            return left[0] == 0;
+        }, 2000);
         say(good == 20 && left[0] == 0, "テンプレートの画面を 20 回開け閉めしても、セッションも見ている人も残らない（%d 回・%d 人）", good, left[0]);
     }
 
@@ -385,13 +387,13 @@ final class PagesCheck {
         frames(30);
         doing(() -> {
             ClientWebManager.getSession("pages:form").onLogic(() -> ClientWebManager.getSession("pages:form").element("name").focus());
-            MC.screen.charTyped('a', 0);
-            MC.screen.charTyped('b', 0);
+            OsInput.typed('a');
+            OsInput.typed('b');
         });
         say(until(() -> "ab".equals(name[0]), 3000), "打った値がサーバーの動作に届く（%s）", name[0]);
         server(p -> UIStateManager.findState("pages:form").set("count", 2).loadHtml(form(GREEN, "two")));
         until(() -> "two".equals(text("title")), 5000);
-        doing(() -> MC.screen.charTyped('c', 0));
+        doing(() -> OsInput.typed('c'));
         frames(30);
         say("two".equals(text("title")) && "2".equals(text("count")) && "abc".equals(typed()),
                 "開いたまま頁を替えても、打った値とフォーカスが残る（%s・%s・%s）", text("title"), text("count"), typed());
@@ -408,7 +410,7 @@ final class PagesCheck {
         page.post(() -> sleep(3000)); // MOD の重い処理が、頁の論理のスレッドで動いている
         sleep(200);
         CompatCheck.longestGap.set(0);
-        doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+        doing(() -> key(InputConstants.KEY_ESCAPE));
         doing(page::close);
         sleep(3500);
         long ms = CompatCheck.longestGap.get() / 1_000_000;
@@ -422,10 +424,10 @@ final class PagesCheck {
         frames(30);
         sleep(500);
         return on(() -> {
-            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+            try (NativeImage img = Picture.take()) {
                 int n = 0;
                 for (int y = 0; y < img.getHeight(); y += 2) for (int x = 0; x < img.getWidth(); x += 2) {
-                    int abgr = img.getPixelRGBA(x, y), red = abgr & 255, green = abgr >> 8 & 255, blue = abgr >> 16 & 255;
+                    int abgr = Picture.abgr(img, x, y), red = abgr & 255, green = abgr >> 8 & 255, blue = abgr >> 16 & 255;
                     if (red > 90 && blue > 90 && green < 40 && Math.abs(red - blue) < 12) n++;
                 }
                 return n;
@@ -464,9 +466,12 @@ final class PagesCheck {
         boolean shown = until(() -> on(() -> ((EnderScreen) MC.screen).elementBounds(row) != null), 5000);
         frames(30);
         shot("settings");
-        doing(() -> key(GLFW.GLFW_KEY_ESCAPE));
+        doing(() -> key(InputConstants.KEY_ESCAPE));
         say(shown && until(() -> MC.screen == null && !open(id), 3000), "設定画面が開き、Esc で閉じるとセッションが残らない");
     }
+
+    /** 暗い所でも同じ明るさで描く値。 */
+    private static final int FULL_BRIGHT = 0xF000F0;
 
     /** ほかの MOD の描き手から描く頁と品物の面。頁の HTML は Java から渡し（青）、色は頁の拡張が替える（緑）。 */
     private static void drawn() {
@@ -476,20 +481,12 @@ final class PagesCheck {
         ItemStack item = new ItemStack(EnderFrameContent.BLANK_ITEM);
         ItemSurfaceSpec whole = ItemSurfaceSpec.centered(64, 64, 1f);
         boolean[] drew = new boolean[2];
-        Consumer<RenderLevelStageEvent> painter = e -> {
-            if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) return;
-            PoseStack pose = e.getPoseStack();
-            var eye = e.getCamera().getPosition();
-            var buffer = MC.renderBuffers().bufferSource();
-            pose.pushPose();
-            pose.translate(-eye.x, -eye.y, -eye.z);
+        WorldDraw.Painter painter = (pose, buffer) -> {
             pose.translate(2.0, -58.0, 8.0); // 北（カメラの方）を向けるので、頁の右は西
             pose.mulPose(Axis.YP.rotationDegrees(180));
-            drew[0] = Surfaces.drawPage("pages:made", 1f, pose, buffer, LightTexture.FULL_BRIGHT);
+            drew[0] = Surfaces.drawPage("pages:made", 1f, pose, buffer, FULL_BRIGHT);
             pose.translate(2.0, -1.0, 0.0); // 品物の空間は左下が原点
-            drew[1] = Surfaces.drawItem(item, ItemDisplayContext.FIXED, pose, buffer, LightTexture.FULL_BRIGHT, whole);
-            pose.popPose();
-            buffer.endBatch();
+            drew[1] = Surfaces.drawItem(item, ItemDisplayContext.FIXED, pose, buffer, FULL_BRIGHT, whole);
         };
         doing(() -> {
             EnderFrameClientAPI.get().addTemplateSource(source);
@@ -498,13 +495,13 @@ final class PagesCheck {
         });
         server(p -> EnderFrameAPI.get().showSurface(p, Ui.template("pages:made").instance("pages:made"), 64, 64));
         until(() -> open("pages:made"), 5000);
-        doing(() -> NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, painter));
+        Runnable stop = on(() -> WorldDraw.listen(painter));
         until(() -> drew[0] && drew[1], 5000);
         faceSouth();
-        doing(() -> MC.options.hideGui = true);
+        doing(() -> showHud(false));
         frames(60);
         doing(() -> {
-            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+            try (NativeImage img = Picture.take()) {
                 int[] page = pixel(img, 1.5, -58.5, 8), held = pixel(img, -0.5, -58.5, 7.5), beside = pixel(img, 0.5, -58.5, 8);
                 say(drew[0] && near(page, GREEN, 6), "自分の描き手から描いた頁が映る（Java のテンプレートと頁の拡張。%d,%d,%d）", page[0], page[1], page[2]);
                 say(drew[1] && near(held, GREEN, 6), "自分の描き手から描いた品物の面が映る（%d,%d,%d）", held[0], held[1], held[2]);
@@ -513,8 +510,8 @@ final class PagesCheck {
         });
         shot("drawn");
         doing(() -> {
-            MC.options.hideGui = false;
-            NeoForge.EVENT_BUS.unregister(painter);
+            showHud(true);
+            stop.run();
             Surfaces.removeItemSessionFinder(finder);
             EnderFrameClientAPI.get().removePageExtension(green);
             EnderFrameClientAPI.get().removeTemplateSource(source);
@@ -534,17 +531,17 @@ final class PagesCheck {
 
     private static void swatches(String when) {
         faceSouth();
-        doing(() -> MC.options.hideGui = true); // チャットの背景が画面に重なる
+        doing(() -> showHud(false)); // チャットの背景が画面に重なる
         frames(60);
         sleep(1500);
         doing(() -> {
-            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+            try (NativeImage img = Picture.take()) {
                 int[] wall = pixel(img, 0.5, -59.5, 8), hologram = pixel(img, 3.5, -58.75, 8);
                 say(near(wall, RED, 6), "%s、置いた画面が映る（%d,%d,%d）", when, wall[0], wall[1], wall[2]);
                 say(near(hologram, RED, 6), "%s、ホログラムが映る（%d,%d,%d）", when, hologram[0], hologram[1], hologram[2]);
             }
         });
-        doing(() -> MC.options.hideGui = false);
+        doing(() -> showHud(true));
     }
 
     private static void world() {
@@ -575,7 +572,7 @@ final class PagesCheck {
         faceSouth(); // 向きがずれていると、残っていても見落とす
         frames(60);
         doing(() -> {
-            try (NativeImage img = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+            try (NativeImage img = Picture.take()) {
                 int[] got = pixel(img, 3.5, -58.75, 8);
                 say(!near(got, RED, 24), "消したホログラムは、開き直しても戻らない（%d,%d,%d）", got[0], got[1], got[2]);
             }

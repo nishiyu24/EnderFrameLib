@@ -1,6 +1,9 @@
-package com.nishiyu.enderframelib.devtest.compat;
+package com.nishiyu.enderframelib.devtest.compat.mc;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.nishiyu.enderframelib.devtest.compat.Inside;
+import com.mojang.blaze3d.platform.TextInputManager;
+import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.screens.Screen;
@@ -8,34 +11,41 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.input.PreeditEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.List;
 
-/** 1.21.1 の {@code OsInput}（{@code src/devTest}）の、26 の形。番号は、その版の {@link InputConstants} のもの（26.3 は SDL）。 */
-final class OsInput {
+/**
+ * Minecraft が窓から受け取る口へ、押下・動き・ホイール・キー・文字を渡す（クライアントのスレッドで呼ぶ）。番号は、その版の {@link InputConstants} のもの
+ * （26.3 は SDL）。
+ */
+public final class OsInput {
     private static final Minecraft MC = Minecraft.getInstance();
     /** 押下に Shift を付けて渡せるか。 */
-    static final boolean SHIFT = true;
+    public static final boolean SHIFT = true;
+    /** 変換の途中の文字を、Minecraft が受けるか。 */
+    public static final boolean COMPOSES = true;
     /** 押しているボタン（無ければ null）。 */
     private static @Nullable MouseButtonInfo held;
 
     private OsInput() {}
 
     /** 窓が前に無くても、世界を操作しているときと同じにする（押し続けて掘れる）。 */
-    static void grab() { InputCheck.field(MouseHandler.class, "mouseGrabbed", MC.mouseHandler, true); }
+    public static void grab() { Inside.set(MouseHandler.class, "mouseGrabbed", MC.mouseHandler, true); }
 
-    static void mouse(int button, boolean down) { mouse(button, down, false); }
+    public static void mouse(int button, boolean down) { mouse(button, down, false); }
 
-    static void mouse(int button, boolean down, boolean shift) {
+    public static void mouse(int button, boolean down, boolean shift) {
         var info = new MouseButtonInfo(button, shift ? InputConstants.MOD_SHIFT : 0);
         held = down ? info : null;
         call(MC.mouseHandler, "onButton", window(), info, down ? InputConstants.PRESS : InputConstants.RELEASE);
     }
 
     /** 開いている画面の上のカーソルを、GUI の座標へ動かす。 */
-    static void move(double x, double y) {
+    public static void move(double x, double y) {
         var w = MC.getWindow();
         double atX = x * w.getScreenWidth() / w.getGuiScaledWidth(), atY = y * w.getScreenHeight() / w.getGuiScaledHeight();
         double dx = x - MC.mouseHandler.xpos() * w.getGuiScaledWidth() / w.getScreenWidth(), dy = y - MC.mouseHandler.ypos() * w.getGuiScaledHeight() / w.getScreenHeight();
@@ -46,12 +56,28 @@ final class OsInput {
         if (held != null) screen.mouseDragged(new MouseButtonEvent(x, y, held), dx, dy);
     }
 
-    static void wheel(double notches) { call(MC.mouseHandler, "onScroll", window(), 0.0, notches); }
+    public static void wheel(double notches) { call(MC.mouseHandler, "onScroll", window(), 0.0, notches); }
 
     /** キーの動き（{@code action} は {@link InputConstants#PRESS}・{@code RELEASE}・{@code REPEAT}）。 */
-    static void key(int key, int action) { call(MC.keyboardHandler, "keyPress", window(), action, new KeyEvent(key, 0, 0)); }
+    public static void key(int key, int action) { call(MC.keyboardHandler, "keyPress", window(), action, new KeyEvent(key, 0, 0)); }
 
-    static void typed(char c) { call(MC.keyboardHandler, "charTyped", window(), new CharacterEvent(c)); }
+    public static void typed(char c) { call(MC.keyboardHandler, "charTyped", window(), new CharacterEvent(c)); }
+
+    /** 変換の途中の文字（null なら、変換が終わった）。 */
+    public static void compose(@Nullable String text) {
+        KeyboardHandler.submitPreeditEvent(MC.screen, text == null ? null : new PreeditEvent(text, text.length(), List.of(text), 0));
+    }
+
+    /** Minecraft が、キーボードの文字を画面へ届けるか（26.1.2・26.2 では、日本語の入力を許すか）。 */
+    public static boolean takesText() {
+        try {
+            var on = TextInputManager.class.getDeclaredField("textInputEnabled");
+            on.setAccessible(true);
+            return on.getBoolean(MC.textInputManager());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     private static long window() { return MC.getWindow().handle(); }
 

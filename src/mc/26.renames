@@ -11,6 +11,8 @@ net.minecraft.world.entity.animal.Cow net.minecraft.world.entity.animal.cow.Cow
 net.minecraft.world.entity.animal.Pig net.minecraft.world.entity.animal.pig.Pig
 net.minecraft.world.entity.animal.Sheep net.minecraft.world.entity.animal.sheep.Sheep
 net.minecraft.gametest.framework.GameTest com.nishiyu.enderframelib.gametest.McGameTest
+net.minecraft.client.GuiMessage net.minecraft.client.multiplayer.chat.GuiMessage
+net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.gui.components.toasts.ToastManager
 
 # 基底の型: 1.21.1 の形のメソッドのまま書けるようにする橋（src/mc/26 の mc パッケージ）
 ~ \bextends Screen\b => extends com.nishiyu.enderframelib.mc.client.McScreen
@@ -124,6 +126,17 @@ net.minecraft.gametest.framework.GameTest com.nishiyu.enderframelib.gametest.McG
 ~[gametest/] \.withPermission\((\d)\) => .withPermission(com.nishiyu.enderframelib.mc.Mc.permissions($1))
 ~[gametest/] \bVec2\.ZERO, null, (\d), => Vec2.ZERO, null, com.nishiyu.enderframelib.mc.Mc.permissions($1),
 
+# 26 は、画面の背景を render の前の段で頼む（McScreen.extractBackground）
+~[AbstractEnderScreen] ^ *this\.renderBackground\(guiGraphics, mouseX, mouseY, partialTick\);$ =>
+
 # 実機の台本（devTest の compat）
 ~[compat/] \bgetInventory\(\)\.selected = (\d)\b => getInventory().setSelectedSlot($1)
 ~[compat/] \bgetInventory\(\)\.selected\b => getInventory().getSelectedSlot()
+~[compat/] \.serverLevel\(\) => .level()
+~[compat/] \bgamerule doDaylightCycle\b => gamerule advance_time
+~[compat/] \bgamerule doWeatherCycle\b => gamerule advance_weather
+~[compat/] \bgamerule doMobSpawning\b => gamerule spawn_mobs
+~[compat/] \bgamerule sendCommandFeedback\b => gamerule send_command_feedback
+~[compat/] \bgamerule logAdminCommands\b => gamerule log_admin_commands
+~[PerfMeter] \bRenderLevelStageEvent\b => SubmitCustomGeometryEvent
+~[NoticesCheck] "visible" => "visibleToasts"
