@@ -144,3 +144,6 @@ EF5-5 | SurfaceFogTest#thePageFadesWhereTheTerrainDoes, MinecraftHostSurfaceTest
 EF5-5 | RepaintSequenceTest#smallScreensFarAwayDoNotSlowDownTheNearOnes, RepaintTurnsTest#urgentScreensGoFirst | 遠くに小さく映る動く画面が並ぶと、目の前の画面の描き直しが待たされた（40 枚で 30 回/秒 → 4.5 回/秒）
 EF5-5 | ScreenSpaceTest#theDistanceIsToTheNearestPoint | 描く距離の設定は、画面の左下のブロックから測っていたので、大きい画面の反対の端の前に立つと頁が消えた
 EF5-6 | PageTranslationTest#argumentsAreFilledIn, PageTranslationTest#aPlainPercentSignIsText | 頁の {{i18n:鍵, 値}} は、値の入る文だと「Format error: 」が前に付いた。値を取らない文に % があるときも同じ
+EF6-1 | DeveloperKeysTest#onlyADeveloperReadsThePageAgain | 遊ぶ人でも F5 で頁を読み直せて、打った文字と Java でつないだリスナーが消えた。F12 もいつも開いた
+EF6-1 | DeveloperKeysTest#f5ReadsATemplateTheServerOpened, HeadlessContainerScreenTest#f5ReadsTheTemplateFileAgain | テンプレートの画面の F5 は、覚えた HTML を使い回し、直したファイルを読まなかった
+EF6-1 | DatapackReloadTest#onlyChangedPagesAreSentAgain | /reload は、開いている画面と置いた画面に効かず、開き直すまで前の頁が出た

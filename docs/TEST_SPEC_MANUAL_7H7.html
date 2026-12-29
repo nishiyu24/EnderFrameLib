@@ -218,8 +218,8 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 <tr>
 <td style="text-align:left">E-4</td>
 <td style="text-align:left">配布</td>
-<td style="text-align:left"><code>/ef open efcheck:hello</code>（版 v1）。閉じて、ゲームのディレクトリの <code>saves/efcheck/datapacks/efcheck/data/efcheck/enderframe_ui/hello.html</code> の <code>v1</code> を <code>v2</code> に書き換え、<code>/reload</code> してから開き直す</td>
-<td style="text-align:left">版が v2 になる</td>
+<td style="text-align:left"><code>/ef open efcheck:hello</code>（版 v1）。開いたまま、ゲームのディレクトリの <code>saves/efcheck/datapacks/efcheck/data/efcheck/enderframe_ui/hello.html</code> の <code>v1</code> を <code>v2</code> に書き換える。次に閉じて <code>/ef screen place 206 -60 -8 south 3 2 efcheck:hello</code> で置き、<code>v2</code> を <code>v3</code> に書き換えて <code>/reload</code></td>
+<td style="text-align:left">開いた画面は、書き換えて 1 秒ほどで v2 になる（ファイルを見張るのは、Gradle と IDE からの起動だけ）。置いた画面は v3 になる</td>
 </tr>
 </tbody>
 </table></div>

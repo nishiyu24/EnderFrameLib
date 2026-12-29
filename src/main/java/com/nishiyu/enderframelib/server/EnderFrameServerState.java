@@ -30,6 +30,7 @@ public final class EnderFrameServerState {
     public static void init() {
         ServerTargetSyncHandler.init();
         EnderFrameAPI.setInstance(new EnderFrameAPIImpl());
+        DatapackWatch.startInDevelopment();
     }
 
     /** サーバーの tick から呼ばれる定期処理。 */
@@ -42,6 +43,11 @@ public final class EnderFrameServerState {
         if (++tickCounter < CLEANUP_INTERVAL_TICKS) return;
         tickCounter = 0;
         UIStateManager.evictIdlePages(System.currentTimeMillis());
+    }
+
+    /** {@code /reload} が、全ての MOD の分まで済んだ。 */
+    public static void onDatapacksReloaded() {
+        UIStateManager.readPagesAgain();
     }
 
     /** サーバーが始まった。コマンドで出したホログラムを、ワールドの保存から出し直す（EF2-8）。 */

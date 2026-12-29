@@ -94,7 +94,7 @@ public class ClientMultiViewerDomSyncTest {
 
         ClientTemplate template = ClientTemplateManager.getTemplate(aliceOpenPkt.page().templateId());
         assertNotNull(template);
-        aliceSession.loadTemplate(template.html(), 854, 480);
+        aliceSession.loadTemplate(template, 854, 480);
         SessionTesting.step(aliceSession);
         ServerState.open(aliceSession.stateStore(), aliceOpenPkt.initialState());
         aliceSession.stateStore().syncToDom();
@@ -124,7 +124,7 @@ public class ClientMultiViewerDomSyncTest {
         String bobSessionId = INSTANCE_ID + "_bob";
         SessionContext bobSession = ClientWebManager.getOrCreateSession(bobSessionId);
         OpenUiS2CPacket bobOpenPkt = (OpenUiS2CPacket) bobPackets.get(0);
-        bobSession.loadTemplate(template.html(), 854, 480);
+        bobSession.loadTemplate(template, 854, 480);
         SessionTesting.step(bobSession);
         ServerState.open(bobSession.stateStore(), bobOpenPkt.initialState());
         bobSession.stateStore().syncToDom();

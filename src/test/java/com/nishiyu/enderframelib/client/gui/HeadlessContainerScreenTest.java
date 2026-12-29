@@ -179,8 +179,27 @@ public class HeadlessContainerScreenTest {
         org.junit.jupiter.api.Assertions.assertNull(com.nishiyu.enderframelib.client.SessionTesting.missingTemplate(session));
     }
 
+    /** 以前は、F5 でも覚えた HTML を使い回した（EF6-1）。 */
+    @Test
+    void f5ReadsTheTemplateFileAgain() {
+        AtomicReference<String> file = new AtomicReference<>("<p id=p>old</p>");
+        ClientTemplateManager.clearCache();
+        ClientTemplateManager.addSource(id -> id.equals("mymod:enderframe_ui/file.html") ? file.get() : null);
+        TestMachineContainerScreen screen = new TestMachineContainerScreen(menu, inventory, Component.literal("x"), "mymod:file", INSTANCE_ID);
+        screen.support().load(true);
+        SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
+        SessionTesting.step(session);
+        file.set("<p id=p>new</p>");
+        com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig.CURRENT.developerMode = true;
+        screen.support().keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_F5, 0, 0);
+        SessionTesting.step(session);
+        assertEquals("new", SessionTesting.read(session, () -> session.element("p").getTextContent()));
+    }
+
     @AfterEach
     void tearDown() {
+        com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig.CURRENT.developerMode = false;
+        ClientTemplateManager.clearSources();
         ClientScreenInteractionManager.setServerSender(null);
         ClientWebManager.clearSession(INSTANCE_ID);
         ClientTemplateManager.clearCache();

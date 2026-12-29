@@ -86,7 +86,7 @@ public final class ClientTemplateManager {
         Objects.requireNonNull(templateId, "templateId cannot be null");
         Objects.requireNonNull(rawHtml, "rawHtml cannot be null");
 
-        ClientTemplate template = new ClientTemplate(templateId, rawHtml);
+        ClientTemplate template = new ClientTemplate(templateId, rawHtml, null);
         CACHE.put(templateId, template);
         return template;
     }
@@ -122,35 +122,19 @@ public final class ClientTemplateManager {
 
     @Nullable
     private static ClientTemplate loadTemplate(String templateId) {
-        String html = resolveTemplateHtml(templateId);
-        if (html == null || html.isEmpty()) {
-            LOGGER.warn("Template not found for templateId: {}", templateId);
-            return null;
-        }
-
-        return new ClientTemplate(templateId, html);
-    }
-
-    /**
-     * templateId から HTML 文字列を解決します。
-     */
-    @Nullable
-    public static String resolveTemplateHtml(@NotNull String templateId) {
-        List<String> candidates = buildCandidateResourcePaths(templateId);
-        for (String candidate : candidates) {
+        for (String candidate : buildCandidateResourcePaths(templateId)) {
             String html = tryReadHtml(candidate);
-            if (html != null && !html.isEmpty()) {
-                return html;
-            }
+            if (html != null && !html.isEmpty()) return new ClientTemplate(templateId, html, () -> tryReadHtml(candidate));
         }
         for (Function<String, @Nullable String> source : FALLBACKS) {
             try {
                 String html = source.apply(templateId);
-                if (html != null && !html.isEmpty()) return html;
+                if (html != null && !html.isEmpty()) return new ClientTemplate(templateId, html, null);
             } catch (RuntimeException e) {
                 LOGGER.error("A template source failed for {}", templateId, e);
             }
         }
+        LOGGER.warn("Template not found for templateId: {}", templateId);
         return null;
     }
 
@@ -206,7 +190,7 @@ public final class ClientTemplateManager {
         }
 
         // 2. MOD の資源の名前の解決（データパック・クライアントの読み口。M6f-7E）
-        String resolved = com.nishiyu.enderframelib.resource.McResourceText.read(resourceLocationStr);
+        String resolved = com.nishiyu.enderframelib.resource.McResourceText.find(resourceLocationStr);
         if (!resolved.isEmpty()) return resolved;
 
         // 3. クラスパスフォールバック

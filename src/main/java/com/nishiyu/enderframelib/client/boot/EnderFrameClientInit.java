@@ -22,10 +22,12 @@ import java.util.Set;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.network.EnderFrameNetwork;
 import com.nishiyu.enderframelib.resource.McResources;
+import com.nishiyu.enderframelib.resource.SourceFolders;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.commands.Commands;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.bus.api.IEventBus;
@@ -39,8 +41,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import io.github.bulixengine.web.Document;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -62,6 +62,7 @@ import com.nishiyu.enderframelib.client.PageNotices;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.gui.BlockedSites;
 import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
+import com.nishiyu.enderframelib.client.gui.PageRefresh;
 import com.nishiyu.enderframelib.client.gui.ScreenPage;
 import io.github.bulixengine.extension.Extension;
 
@@ -97,8 +98,10 @@ public class EnderFrameClientInit {
                 ClientTemplateManager.clearCache();
                 // 資源パックの画像はビューごとの画像の口が覚える（M6f-7G-1）。使っていない書体のファイルもエンジンの予算の trim で閉じる（M6f-7G-4）
                 com.nishiyu.enderframelib.client.ClientViews.resourcesReloaded();
+                PageRefresh.refresh(Minecraft.getInstance().screen);
             });
         });
+        PageRefresh.watchInDevelopment();
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.nishiyu.enderframelib.client.ClientWorld.leave());
         // ゲームの終了: GL の文脈が有効な描画スレッドでエンジンを閉じる（M6f-7H-7B。以前は誰も閉じなかった）
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.GameShuttingDownEvent event) -> com.nishiyu.enderframelib.client.ClientWorld.exitGame());
@@ -140,21 +143,18 @@ public class EnderFrameClientInit {
 
         // 画像（HTTP・資源パック・SVG）はビューごとの画像の口（ClientViews の McImages。M6f-7G-1）。global の文脈へは入れない
 
+        SourceFolders sources = SourceFolders.ofThisLaunch();
         // 組み込みテーマと jar に同梱した UI は MOD の資源（McResources。以前は :core の既定の解決にあった。M6a-3）
         com.nishiyu.enderframelib.resource.McResourceText.client(
                 com.nishiyu.enderframelib.resource.McResources.around(path -> {
                     ResourceLocation loc = ResourceLocation.tryParse(path);
-                    if (loc == null) {
-                        EnderFrameLib.LOGGER.warn("Not a valid resource location, ignoring include: {}", path);
-                        return "";
-                    }
-                    return readResource(loc).orElse("");
+                    return loc == null ? "" : readResource(sources, loc).orElse("");
                 }, true));
 
         ClientTemplateManager.clearSources();
         ClientTemplateManager.addSource(id -> {
             ResourceLocation loc = ResourceLocation.tryParse(id);
-            return loc == null ? null : readResource(loc).orElse(null);
+            return loc == null ? null : readResource(sources, loc).orElse(null);
         });
         ClientPubSubManager.subscriptionSender = PacketDistributor::sendToServer;
         WatchedEntities.sender = PacketDistributor::sendToServer;
@@ -163,20 +163,14 @@ public class EnderFrameClientInit {
     }
 
     /** 資源パックの本文（無ければ jar の {@code assets}）。 */
-    private static Optional<String> readResource(ResourceLocation loc) {
+    private static Optional<String> readResource(SourceFolders sources, ResourceLocation loc) {
         try {
             Optional<Resource> found = Minecraft.getInstance().getResourceManager().getResource(loc);
-            if (found.isPresent()) {
-                try (InputStream in = found.get().open()) {
-                    return Optional.of(new String(in.readAllBytes(), StandardCharsets.UTF_8));
-                }
-            }
+            if (found.isPresent()) return Optional.of(sources.text(found.get(), PackType.CLIENT_RESOURCES, loc));
         } catch (IOException | RuntimeException e) {
             EnderFrameLib.LOGGER.debug("Resource manager could not read {}: {}", loc, e.getMessage());
         }
-        Optional<String> bundled = Optional.ofNullable(McResources.readClasspath("/assets/" + loc.getNamespace() + "/" + loc.getPath()));
-        if (bundled.isEmpty()) EnderFrameLib.LOGGER.warn("Resource not found: {}", loc);
-        return bundled;
+        return Optional.ofNullable(McResources.readClasspath("/assets/" + loc.getNamespace() + "/" + loc.getPath()));
     }
 
     /** 外部のメディアの許可。 */

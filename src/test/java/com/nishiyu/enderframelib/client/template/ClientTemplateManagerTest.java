@@ -116,8 +116,8 @@ public class ClientTemplateManagerTest {
         SessionContext a = ClientWebManager.getOrCreateSession("template-a");
         SessionContext b = ClientWebManager.getOrCreateSession("template-b");
         try {
-            a.loadTemplate(template.html(), 200, 100);
-            b.loadTemplate(template.html(), 200, 100);
+            a.loadTemplate(template, 200, 100);
+            b.loadTemplate(template, 200, 100);
             SessionTesting.step(a);
             SessionTesting.step(b);
             Element txtA = a.element("txt");

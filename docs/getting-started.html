@@ -108,6 +108,7 @@ which reads the HTML again when it is needed, or kept with <code>setPinned(true)
 <pre><code class="language-java">UIState board = EnderFrameAPI.get().stateOf(Ui.html(renderBoard(server)).session(&quot;mymod:board&quot;).size(512, 256));
 board.loadFrom(() -&gt; renderBoard(server));  // the current content, every time it is asked
 </code></pre>
+<p><code>/reload</code> also reads such pages and datapack pages again, and sends those that changed to the players who see them.</p>
 <p>Holograms and items made with the <code>/ef</code> commands are saved with the world, together with the UI they show. When a player
 loses the right to see a page, call <code>hideFrom(player)</code> on its state and refuse the player in
 <code>UiProvider.allowsPlayer</code>.</p>

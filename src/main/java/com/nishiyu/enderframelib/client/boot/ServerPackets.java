@@ -62,9 +62,8 @@ public final class ServerPackets implements ClientReceiver {
         session.sync().received(packet.sync());
         if (packet.placement() == UiPlacement.SURFACE) session.use().take(SessionUser.SURFACE);
         if (packet.placement() == UiPlacement.HUD) HudList.show(id);
-        String html = template != null ? template.html() : null;
         session.post(() -> {
-            session.sync().show(packet, html);
+            session.sync().show(packet, template);
             if (packet.placement() == UiPlacement.SCREEN) ClientLogicThreads.toGame(() -> openScreen(id, packet.width(), packet.height()));
         });
     }

@@ -5,6 +5,10 @@ import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.NodeList;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
 /**
  * 文書の作者の CSS を文書順に集める（{@code <style>} の本文と {@code <link rel="stylesheet">} の先の本文。公開の DOM。M6f-7E で
  * エンジンの内部の文書が持つ作者の CSS から移した）。HUD の追跡表示の板とサーバーのセッションの送出が読む。
@@ -25,15 +29,37 @@ public final class DocumentCss {
         return css.toString();
     }
 
-    /** {@code doc} の {@code <link rel="stylesheet">} の先の CSS だけ（サーバーが送る前に引く。{@code <style>} は木と一緒に運ぶ）。 */
-    public static String linkedCss(Document doc) {
+    /** {@code doc} の {@code <link rel="stylesheet">} の先の名前。 */
+    public static List<String> links(Document doc) {
+        return linkElements(doc).stream().map(el -> el.getAttribute("href")).toList();
+    }
+
+    /** {@link #links} の先の CSS だけ（サーバーが送る前に引く。{@code <style>} は木と一緒に運ぶ）。 */
+    public static String linkedCss(List<String> links) {
         StringBuilder css = new StringBuilder();
-        NodeList links = doc.querySelectorAll("link[rel~=stylesheet][href]");
-        for (int i = 0, n = links.getLength(); i < n; i++) {
-            if (!(links.item(i) instanceof Element el)) continue;
-            String text = McResourceText.read(el.getAttribute("href"));
+        for (String link : links) {
+            String text = McResourceText.find(link);
             if (!text.isEmpty()) css.append(text).append('\n');
         }
         return css.toString();
+    }
+
+    /**
+     * 頁はそのままで、{@code names} の CSS を読み直させる。{@code <link>} の先でないもの（{@code @import} の先）が混ざっていれば、何もせずに偽。
+     */
+    public static boolean readAgain(Document doc, Set<String> names) {
+        if (!links(doc).containsAll(names)) return false;
+        for (Element link : linkElements(doc)) {
+            String href = link.getAttribute("href");
+            if (names.contains(href)) link.setAttribute("href", href); // 同じ値でも、書けばエンジンが CSS を集め直す
+        }
+        return true;
+    }
+
+    private static List<Element> linkElements(Document doc) {
+        List<Element> out = new ArrayList<>();
+        NodeList links = doc.querySelectorAll("link[rel~=stylesheet][href]");
+        for (int i = 0, n = links.getLength(); i < n; i++) if (links.item(i) instanceof Element el) out.add(el);
+        return out;
     }
 }

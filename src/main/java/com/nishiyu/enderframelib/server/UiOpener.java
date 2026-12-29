@@ -156,7 +156,7 @@ public final class UiOpener {
     /** データパックか、jar に同梱した UI の HTML。無ければ null。 */
     public static @Nullable String resolveServerHtml(ResourceLocation uiId) {
         String html = EnderFrameDataPackManager.getHtml(uiId);
-        if (html == null || html.isEmpty()) html = McResourceText.read(uiId.toString());
+        if (html == null || html.isEmpty()) html = McResourceText.find(uiId.toString());
         return html != null && !html.isEmpty() ? html : null;
     }
 

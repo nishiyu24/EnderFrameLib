@@ -23,7 +23,7 @@ import java.util.function.Supplier;
  * {@code UiStateStore} の下位クラスをやめ、セッションのビューの公開の状態 {@link View#state()} へ値を渡す MOD の型にした（以前は画面の店・
  * セッションの店・ビューの店の 3 つが同じ文書を別々に結んでいた）。
  *
- * <p>値・一覧・サプライヤ・見張りはここが持つ（セッションを作り直しても値が残り、{@link #markAllDirty} の後に新しいビューへ渡し直す）。
+ * <p>値・一覧・サプライヤ・見張りはここが持つ（セッションを作り直しても値が残り、ビューが替わったら新しいビューへ渡し直す）。
  * DOM へ写すのはビューの論理の側（{@link ViewState} の約束）。値はどのスレッドから変えてもよく、サプライヤは {@link #syncToDom} を呼んだ
  * スレッドで読む。</p>
  */
@@ -205,11 +205,6 @@ public class ReactiveStateStore implements ScreenState {
         toView(ViewState::forceSync);
     }
 
-    /** 文書を作り直したとき用。次の {@link #syncToDom()} で全ての値を渡し直し、全体を当て直させる。 */
-    public void markAllDirty() {
-        pushedTo = null;
-    }
-
     /** サプライヤを呼び手のスレッドで読み、変わった値をビューへ渡す。 */
     public void syncToDom() {
         for (Map.Entry<String, Supplier<?>> entry : boundSuppliers.entrySet()) {
@@ -233,7 +228,7 @@ public class ReactiveStateStore implements ScreenState {
         });
     }
 
-    /** 今のビューの店（無ければ null。論理の側）。ビューが替わった（作り直した・{@link #markAllDirty}）なら全てを渡し直してから返す。 */
+    /** 今のビューの店（無ければ null。論理の側）。ビューが替わったなら全てを渡し直してから返す。 */
     private ViewState state() {
         View v = view.get();
         if (v == null || v.isClosed()) return null;

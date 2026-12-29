@@ -45,6 +45,7 @@ import org.lwjgl.glfw.GLFW;
  * {@link ScreensCheck}（世界に置いた画面の描き直しと細かさ。EF3-2）、resting は {@link RestCheck}（要らない頁を動かさないこと。EF3-1）、
  * input は {@link InputCheck}（世界の画面への入力。EF5-1）、settings は {@link SettingsCheck}（遊ぶ人の設定。EF5-2）、
  * notices は {@link NoticesCheck}（画像が出ない理由の知らせ。EF5-3）、speech は {@link SpeechCheck}（日本語の表示と読み上げ。EF5-6）、
+ * reload は {@link ReloadCheck}（ファイルを直したらすぐ替わること。EF6-1）、
  * busy は {@link BusyCheck}（重い頁があるときに待つ時間。EF3-10）、travel は {@link TravelCheck}（ディメンションの移動と復活。EF2-5）、
  * perf は {@link PerfCheck}（実用に足るかの計測。EF0-1）。遊ぶ人の設定は、どの起動でも既定にしてから始め、
  * {@code -Dcompat.set=worldRepaints=Unlimited+worldSharpness=1x} の形で変えられる。結果は
@@ -155,6 +156,7 @@ public final class CompatCheck {
             if (ASKED.contains("settings")) SettingsCheck.run();
             if (ASKED.contains("notices")) NoticesCheck.run();
             if (ASKED.contains("speech")) SpeechCheck.run();
+            if (ASKED.contains("reload")) ReloadCheck.run();
             if (ASKED.contains("travel")) TravelCheck.run();
             if (ASKED.contains("perf")) PerfCheck.run();
             if (ASKED.contains("recipe")) recipe();

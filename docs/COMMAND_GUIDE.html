@@ -52,7 +52,9 @@
             └── hud/status.html    -&gt; UI ID は &quot;&lt;namespace&gt;:hud/status&quot;
 </code></pre>
 <ul>
-<li><code>/reload</code> を実行すると即座に再読み込みされ、コマンドの <code>&lt;ui_id&gt;</code> 引数で自動 <strong>Tab 補完</strong>されます。</li>
+<li><code>/reload</code> を実行すると読み直します。開いている画面・HUD・置いた画面・ホログラムのうち、HTML か CSS が変わったものは、その場で新しい頁に替わります。打った文字と <code>/ef state set</code> の値は残ります。</li>
+<li>置いた頁は、コマンドの <code>&lt;ui_id&gt;</code> 引数で <strong>Tab 補完</strong>されます。</li>
+<li>頁のファイルを消して <code>/reload</code> しても、開いている画面はそのまま残ります。<code>logs/latest.log</code> に、読めなくなった頁の名前が出ます。</li>
 </ul>
 <hr />
 <h2 id="section-3">3. コマンド一覧・構文リファレンス</h2>
@@ -266,6 +268,7 @@
 <tr><td>HUD: <strong>Show HUD Pages</strong></td><td>on</td><td>MOD とサーバーが出す頁の HUD と、生き物の上の板を出すか。設定 → 操作設定 → キー割り当ての EnderFrameLib に、切り替えるキーもあります（初めは割り当て無し）。</td></tr>
 <tr><td>HUD: <strong>Boards over Creatures</strong></td><td>64</td><td>1 つの頁が、生き物の上に一度に出す板の数。近い順に出します。</td></tr>
 <tr><td>Media: <strong>Media Volume (%)</strong></td><td>100</td><td>頁の動画の音量。Minecraft の主音量と「ジュークボックス/音符ブロック」の音量も掛かります。</td></tr>
+<tr><td>Developer Tools: <strong>Developer Mode</strong></td><td>off</td><td>頁を作る人のための設定です。画面を開いているとき、F5 で頁をファイルから読み直し、F12 でカーソルの下の要素を調べます。F5 を押すと打った文字が消えるので、遊ぶときは off のままにします。</td></tr>
 <tr><td>Rendering: <strong>Page Memory (MB)</strong></td><td>512</td><td>全ての頁が使う画素の量の目安。超えると、見えていない世界の画面から閉じます。それでも足りなければ、小さく映る画面から消します。</td></tr>
 </tbody>
 </table></div>

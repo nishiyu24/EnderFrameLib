@@ -110,7 +110,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         support.setHtmlResource(location);
     }
 
-    /** Reads the page again. Typed text and scroll positions are lost. The F5 key calls it. */
+    /** Reads the page again. Typed text and scroll positions are lost. The F5 key calls it when the player has turned on Developer Mode. */
     public void reloadWebUI() {
         support.load(true);
     }
@@ -344,7 +344,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
                 || super.mouseScrolled(toSlotSpaceX(mouseX), toSlotSpaceY(mouseY), scrollX, scrollY);
     }
 
-    /** F5 reads the page again and F12 opens the inspector. Override it to keep a key from the page. */
+    /** With Developer Mode on, F5 reads the page again and F12 opens the inspector. Override it to keep a key from the page. */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         return support.keyPressed(keyCode, scanCode, modifiers) || super.keyPressed(keyCode, scanCode, modifiers);

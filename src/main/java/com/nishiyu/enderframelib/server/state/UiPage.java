@@ -55,6 +55,19 @@ final class UiPage {
         if (!next.equals(text)) replace(next);
     }
 
+    /** 元を読み直し、本文か CSS が変わっていれば替える（{@code /reload} の後）。読めなければ、今の本文のまま偽。 */
+    boolean readAgain() {
+        unreadable = false;
+        if (text == null) return true; // 手放している。次に見せるときに読む
+        try {
+            PageText next = read(source);
+            if (!next.equals(text)) replace(next);
+            return true;
+        } catch (RuntimeException e) { // 元が無くなった。見ている人の頁を消さない
+            return false;
+        }
+    }
+
     private static PageText read(Supplier<String> source) {
         String html = source.get();
         if (html == null) throw new IllegalStateException("the source of the page returned null");

@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.network.StopViewingC2SPacket;
+import com.nishiyu.enderframelib.resource.McResourceText;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.*;
@@ -57,14 +58,19 @@ public class ClientWebManager {
         int targetW = width > 0 ? width : 854;
         int targetH = height > 0 ? height : 480;
         String html = rawHtml;
+        Supplier<String> file;
         if ((html == null || html.isEmpty()) && htmlResource != null) {
-            html = com.nishiyu.enderframelib.resource.McResourceText.read(htmlResource.toString());
+            String name = htmlResource.toString();
+            html = McResourceText.read(name);
+            file = () -> McResourceText.find(name);
+        } else {
+            file = null;
         }
         boolean existed = getSession(sessionId) != null;
         String text = html;
         SessionContext session = getOrCreateSession(sessionId);
         // 結ぶのは論理のスレッド（M3f-9b）。空いていればここで結び終え、塞がっていれば列に入れて後で結ぶ
-        Runnable bind = () -> session.bind(text, targetW, targetH, forceReload, existed);
+        Runnable bind = () -> session.bind(text, file, targetW, targetH, forceReload, existed);
         boolean done = session.answer(() -> {
             bind.run();
             return true;

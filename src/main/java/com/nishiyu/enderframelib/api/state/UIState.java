@@ -145,8 +145,9 @@ public interface UIState extends AutoCloseable {
     /**
      * Like {@link #loadHtml}, but remembers where the page comes from: when nobody has looked at or updated the UI for
      * ten minutes the page is let go, and read again from {@code html} for the next viewer. Use it for pages that must
-     * still be there when a player comes back to them (a sign, a wall screen). Called on the server thread. Call this
-     * again to show new content to the current viewers.
+     * still be there when a player comes back to them (a sign, a wall screen). Called on the server thread. It is also
+     * called after {@code /reload}, and the current viewers get the page if it changed. Call this again to show new
+     * content to them at any other time.
      *
      * @return this state, for chaining
      * @throws IllegalStateException if this state shows a client template

@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.client.template.ClientTemplate;
+import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.dom.SpokenElement;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.host.FocusInfo;
@@ -115,6 +117,7 @@ public final class SessionContext {
         this.elements = new PageElements(sessionId, PageElements.LIMIT, this::imagesSwapped);
         this.view = ClientViews.create(size.width(), size.height(), size.dpr(),
                 b -> {
+                    b.resources(files::style);
                     b.lifecycleListener(new DocumentHooks()); // 最初の文書（最初のスクリプトの前）から結ぶ（M6f-7G-4）
                     // 動画の音はセッションが最後に描かれた場所で OpenAL から鳴らす（M6f-7G-3。再生はエンジンの標準の <video>）
                     b.audio(video -> new com.nishiyu.enderframelib.client.media.McAudioOutput(() -> audioPlace));
@@ -175,6 +178,11 @@ public final class SessionContext {
         var images = view == null ? null : ClientViews.images(view); // 最初の文書は、ビューを作る途中で入る
         if (images != null) images.swapped();
     }
+
+    /** 頁が読んだファイル（下の {@code view} を作る途中から使う）。 */
+    private final PageFiles files = new PageFiles();
+
+    public PageFiles files() { return files; }
 
     private final SessionUse use = new SessionUse();
     private final SessionStats stats = new SessionStats();
@@ -547,9 +555,12 @@ public final class SessionContext {
 
     /**
      * 画面をこのセッションに結ぶ（論理の側。{@link ClientWebManager#initOrBindSession}）: サーバーの頁があれば大きさだけ合わせて使う。
-     * なければ {@code html} を読む。{@code html} も無ければ、手元の文書やテンプレートはそのまま使い、何も無ければサーバーの頁を待つ。
+     * なければ {@code html} を読む。{@code html} も無ければ、手元の文書やテンプレートはそのまま使い（{@code forceReload} なら、テンプレートは
+     * 読み直す）、何も無ければサーバーの頁を待つ。
+     *
+     * @param file {@code html} を読んだファイル（Java が作ったものなら null）
      */
-    void bind(String html, int w, int h, boolean forceReload, boolean existed) {
+    void bind(String html, @Nullable Supplier<String> file, int w, int h, boolean forceReload, boolean existed) {
         if (existed) sync.markExplicitSize();
         if (!forceReload && existed && html != null && html.equals(localHtml)) {
             // 同じ頁をもう読んでいる（クライアント API の open の後に画面の init が結ぶ）: 読み直すと Java でつないだリスナーと DOM の状態が消える
@@ -563,11 +574,12 @@ public final class SessionContext {
             return;
         }
         if (html != null && !html.isEmpty()) {
-            loadLocalHtml(html, w, h);
+            loadLocalHtml(html, file, w, h);
             return;
         }
         // テンプレートの文書は開いたパケットが、手元の文書は読み込んだ側が入れる（サーバーの頁を待つ種類に変えない。EF2-15）
         if (kind == SessionKind.TEMPLATE || kind == SessionKind.LOCAL && hasDocument()) {
+            if (forceReload) readTemplateAgain();
             requestResize(w, h);
             view.requestFrame();
             return;
@@ -588,12 +600,13 @@ public final class SessionContext {
 
     /** サーバーの頁を今の文書に映した。閉じるまで戻さない（文書の差し替えでも入れた後の状態のまま）。 */
     void documentLoaded() {
+        files.servedByServer();
         loaded(null, null);
     }
 
-    private void loaded(String local, String template) {
+    private void loaded(@Nullable String local, @Nullable ClientTemplate from) {
         localHtml = local;
-        templateHtml = template;
+        template = from;
         markDocumentLoaded();
     }
 
@@ -609,8 +622,9 @@ public final class SessionContext {
 
     private volatile int documentVersion;
     private volatile boolean documentLoaded;
-    /** 今の文書にした HTML（{@link #loadLocalHtml} と {@link #loadTemplate} の別に。同じ頁を読み直さないため。他の経路で文書を替えたら null）。 */
-    private String localHtml, templateHtml;
+    /** 今の文書にした HTML かテンプレート（同じ頁を読み直さないため。他の経路で文書を替えたら null）。 */
+    private @Nullable String localHtml;
+    private @Nullable ClientTemplate template;
 
     /** 公開の DOM の文書（論理の側）。 */
     public io.github.bulixengine.web.Document dom() {
@@ -742,28 +756,39 @@ public final class SessionContext {
 
     /** ローカルの HTML を文書にする（論理の側。画面の大きさはクライアントが決める）。 */
     public void loadLocalHtml(String html, int width, int height) {
+        loadLocalHtml(html, null, width, height);
+    }
+
+    private void loadLocalHtml(String html, @Nullable Supplier<String> file, int width, int height) {
         kind = SessionKind.LOCAL;
         sync.markExplicitSize();
         requestResize(width, height);
         loaded(html, null);
+        files.opened(file, html);
         view.load(html);
     }
 
     /**
-     * テンプレートの HTML を文書にする（論理の側。サーバーは状態だけを送り、文書はクライアント所有。大きさは 0 以下なら今の大きさ）。
+     * テンプレートを文書にする（論理の側。サーバーは状態だけを送り、文書はクライアント所有。大きさは 0 以下なら今の大きさ）。
      * 文書は次の {@code stepLogic} で入る（{@code view.load}。M6f-7E で解析済みの木の写しをやめた）。
      */
-    public void loadTemplate(String html, int width, int height) {
-        if (html == null) return;
+    public void loadTemplate(ClientTemplate next, int width, int height) {
         kind = SessionKind.TEMPLATE;
         if (width > 0 && height > 0) requestResize(width, height);
-        loaded(null, html);
-        view.load(html);
+        loaded(null, next);
+        files.opened(next.file(), next.html());
+        view.load(next.html());
     }
 
-    /** テンプレート {@code html} を、もう文書にしているか（論理の側）。 */
-    boolean showsTemplate(String html) {
-        return html.equals(templateHtml);
+    /** テンプレート {@code other} を、もう文書にしているか（論理の側）。 */
+    boolean showsTemplate(ClientTemplate other) {
+        return template != null && template.html().equals(other.html());
+    }
+
+    /** テンプレートの頁なら、テンプレートを引き直す（論理の側）。サーバーの値は、エンジンが新しい文書に当て直す。引けなければ、今の頁のまま。 */
+    public void readTemplateAgain() {
+        ClientTemplate next = template != null ? ClientTemplateManager.getTemplate(template.templateId()) : null;
+        if (next != null) loadTemplate(next, 0, 0);
     }
 
     /**

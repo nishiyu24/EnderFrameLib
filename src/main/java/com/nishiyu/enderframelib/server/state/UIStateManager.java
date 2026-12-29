@@ -10,6 +10,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -248,6 +249,15 @@ public final class UIStateManager {
             if (PlacedScreens.isPlaced(state.instanceId())) continue; // 置いた画面に戻ってきた人へ、読み直せない頁を空で見せない
             state.close();
         }
+    }
+
+    /**
+     * データパックを読み直した後（{@code /reload}）に、開いている頁と置いた画面の頁も元から読み直す（EF6-1）。本文か CSS が変わった頁だけを、次の
+     * tick に、見ている人へ送る。
+     */
+    public static void readPagesAgain() {
+        List<String> kept = STATES.values().stream().filter(s -> !s.readPageAgain()).map(UIStateImpl::instanceId).sorted().toList();
+        if (!kept.isEmpty()) EnderFrameLib.LOGGER.warn("[EnderFrameLib] these UIs keep the page they had, because it cannot be read any more: {}", kept);
     }
 
     /** サーバーの停止: 全ての状態を、だれにも知らせずに捨てる。 */

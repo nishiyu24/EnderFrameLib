@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.client.template.ClientTemplate;
 import com.nishiyu.enderframelib.dom.ServerPage;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.UiPlacement;
@@ -64,16 +65,13 @@ public final class ServerSync {
     /**
      * 届いた頁と値の全体を当てる（論理の側）。同じ頁をもう映していれば、文書はそのままで値だけを合わせる。
      *
-     * @param template テンプレートの HTML（サーバーの HTML の頁なら null）
+     * @param template テンプレート（サーバーの HTML の頁なら null）
      */
-    public void show(OpenUiS2CPacket packet, @Nullable String template) {
+    public void show(OpenUiS2CPacket packet, @Nullable ClientTemplate template) {
         fit(packet);
         ReactiveStateStore store = session.stateStore();
         if (template != null) {
-            if (!session.showsTemplate(template)) {
-                session.loadTemplate(template, 0, 0);
-                store.markAllDirty(); // ストアは前の値を覚えたまま。値が同じでも、新しい文書に当て直す
-            }
+            if (!session.showsTemplate(template)) session.loadTemplate(template, 0, 0);
             ServerState.open(store, packet.initialState());
             store.applyToDom();
             return;

@@ -648,6 +648,11 @@ public class UIStateImpl implements UIState {
         return page != null ? page.lastUsedMillis() : Long.MAX_VALUE;
     }
 
+    /** {@link UiPage#readAgain}。変わっていれば、次の {@link #flush} で見ている人へ送る。 */
+    synchronized boolean readPageAgain() {
+        return page == null || page.readAgain();
+    }
+
     /** 見る人がいない間、頁の本文を手放す（値は残す）。読み直せなければ false。 */
     synchronized boolean sleep() {
         return page != null && page.sleep();

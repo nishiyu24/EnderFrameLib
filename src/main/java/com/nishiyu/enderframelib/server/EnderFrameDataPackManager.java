@@ -1,16 +1,18 @@
 package com.nishiyu.enderframelib.server;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.resource.SourceFolders;
+import com.nishiyu.enderframelib.server.state.PageText;
+import com.nishiyu.enderframelib.server.state.UIStateManager;
 import io.github.bulixengine.host.DocumentTransform;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import org.jetbrains.annotations.NotNull;
 
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -25,8 +27,15 @@ public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Ma
     /** 生の ID（{@code enderframe_ui/foo.html}）と短縮 ID（{@code foo}）の両方をキーに持つ。 */
     private static final Map<ResourceLocation, String> LOADED_UIS = new ConcurrentHashMap<>();
 
+    private static final SourceFolders SOURCES = SourceFolders.ofThisLaunch();
+
     @Override
     protected @NotNull Map<ResourceLocation, String> prepare(@NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
+        return readAll(resourceManager);
+    }
+
+    /** 今のデータパックの頁と CSS（どのスレッドからでもよい）。 */
+    static Map<ResourceLocation, String> readAll(ResourceManager resourceManager) {
         Map<ResourceLocation, String> map = new ConcurrentHashMap<>();
         Map<ResourceLocation, Resource> resources = resourceManager.listResources(FOLDER,
                 loc -> loc.getPath().endsWith(".html")
@@ -36,8 +45,8 @@ public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Ma
 
         for (Map.Entry<ResourceLocation, Resource> entry : resources.entrySet()) {
             ResourceLocation rawLoc = entry.getKey();
-            try (InputStream is = entry.getValue().open()) {
-                String content = new String(is.readAllBytes(), StandardCharsets.UTF_8);
+            try {
+                String content = SOURCES.text(entry.getValue(), PackType.SERVER_DATA, rawLoc);
                 String cleanPath = rawLoc.getPath();
 
                 if (cleanPath.endsWith(".md")) content = markdownPage(content);
@@ -66,13 +75,22 @@ public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Ma
 
     @Override
     protected void apply(@NotNull Map<ResourceLocation, String> prepared, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
-        LOADED_UIS.clear();
-        LOADED_UIS.putAll(prepared);
-        com.nishiyu.enderframelib.server.state.PageText.forgetAll();
+        load(prepared);
         // MOD の資源の名前の解決へデータパックの読み口を渡す（組み込みテーマと jar に同梱した UI は McResources が包む。M6a-3・M6f-7E）
         com.nishiyu.enderframelib.resource.McResourceText.datapack(com.nishiyu.enderframelib.resource.McResources.around(
                 EnderFrameDataPackManager::getHtml, !net.neoforged.fml.loading.FMLEnvironment.dist.isClient()));
         EnderFrameLib.LOGGER.info("Loaded {} EnderFrame UI entries from datapacks.", entryCount());
+    }
+
+    /** 読んだものに入れ替える。開いている頁を読み直すのは {@link UIStateManager#readPagesAgain}。 */
+    static void load(Map<ResourceLocation, String> files) {
+        LOADED_UIS.keySet().retainAll(files.keySet());
+        LOADED_UIS.putAll(files);
+        PageText.forgetAll();
+    }
+
+    static boolean isLoaded(Map<ResourceLocation, String> files) {
+        return LOADED_UIS.equals(files);
     }
 
     /**

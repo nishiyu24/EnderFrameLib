@@ -29,8 +29,15 @@ public final class McResourceText {
         client = source;
     }
 
-    /** {@code path} の本文（無ければ空）。 */
+    /** {@code path} の本文（無ければ空。頁が使うはずのものなので、記録する）。 */
     public static String read(@Nullable String path) {
+        String text = find(path);
+        if (text.isEmpty() && path != null) EnderFrameLib.LOGGER.warn("Resource not found: {}", path.trim());
+        return text;
+    }
+
+    /** {@link #read} と同じ（無いことがあるもの。記録しない）。 */
+    public static String find(@Nullable String path) {
         if (path == null) return "";
         String clean = path.trim();
         String found = apply(datapack, clean);
@@ -40,10 +47,7 @@ public final class McResourceText {
         if (colon < 0) return "";
         String namespace = McResources.sanitizeNamespace(clean.substring(0, colon));
         String resourcePath = McResources.sanitizeResourcePath(clean.substring(colon + 1));
-        if (namespace == null || resourcePath == null) {
-            EnderFrameLib.LOGGER.warn("不正なリソースパスを拒否しました: {}", clean);
-            return "";
-        }
+        if (namespace == null || resourcePath == null) return "";
         String fromJar = McResources.readClasspath("/assets/" + namespace + "/" + resourcePath);
         return fromJar != null ? fromJar : "";
     }

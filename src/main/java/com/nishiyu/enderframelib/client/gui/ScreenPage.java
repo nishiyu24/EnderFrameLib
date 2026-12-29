@@ -19,6 +19,7 @@ import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
 import com.nishiyu.enderframelib.client.renderer.SurfaceStyle;
 import com.nishiyu.enderframelib.client.template.ClientTemplate;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
+import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Window;
@@ -61,7 +62,7 @@ public final class ScreenPage implements ScreenSupport {
     private final MenuSlots slots = new MenuSlots();
     private final PageNarration narration = new PageNarration();
 
-    /** DevTools のインスペクタを出しているか（F12）。 */
+    /** DevTools のインスペクタを出しているか（開発者モードの F12）。 */
     private boolean inspecting;
 
     private ScreenPage(ScreenHooks hooks, String sessionId, @Nullable String templateId, boolean container,
@@ -160,6 +161,12 @@ public final class ScreenPage implements ScreenSupport {
         state.forceSync();
     }
 
+    /** 頁をファイルから読み直す（開発者モードの F5 と、ファイルが変わったとき）。 */
+    void readAgain() {
+        ClientTemplateManager.clearCache();
+        hooks.reload();
+    }
+
     private void loadTemplate(String templateId, boolean force) {
         SessionContext session = openSession();
         int w = width(), h = height();
@@ -168,7 +175,7 @@ public final class ScreenPage implements ScreenSupport {
             if (!force && session.hasDocument()) return;
             ClientTemplate template = ClientTemplateManager.getTemplate(templateId);
             session.missingTemplate(template == null ? templateId : null);
-            if (template != null) session.loadTemplate(template.html(), w, h);
+            if (template != null) session.loadTemplate(template, w, h);
         });
     }
 
@@ -246,9 +253,11 @@ public final class ScreenPage implements ScreenSupport {
         var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         SurfaceRenderer.drawView(sessionId, SurfaceStyle.gui(!container), pose, buffers);
         buffers.endBatch();
-        if (inspecting) drawInspector(graphics, font, session, (int) webX, (int) webY);
+        if (inspecting()) drawInspector(graphics, font, session, (int) webX, (int) webY);
         pose.popPose();
     }
+
+    boolean inspecting() { return inspecting && EnderFrameBuiltInConfig.CURRENT.developerMode; }
 
     /** 点の下の要素を調べて重ねる。 */
     private void drawInspector(GuiGraphics graphics, Font font, SessionContext session, int webX, int webY) {
@@ -281,17 +290,18 @@ public final class ScreenPage implements ScreenSupport {
         return input.handleMouseScrolled(webX, webY, scrollX, scrollY);
     }
 
+    /** 頁を作る人のキー（EF6-1）。遊ぶ人には効かせない: F5 は、打った文字と Java でつないだリスナーを消す。 */
+    private boolean developerKey(int keyCode) {
+        if (keyCode == GLFW.GLFW_KEY_F5) readAgain();
+        else if (keyCode == GLFW.GLFW_KEY_F12) inspecting = !inspecting;
+        else return false;
+        return true;
+    }
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         narration.used();
-        if (keyCode == GLFW.GLFW_KEY_F12) {
-            inspecting = !inspecting;
-            return true;
-        }
-        if (keyCode == GLFW.GLFW_KEY_F5) {
-            hooks.reload();
-            return true;
-        }
+        if (EnderFrameBuiltInConfig.CURRENT.developerMode && developerKey(keyCode)) return true;
         return input.handleKeyPressed(keyCode, scanCode, modifiers, hooks::inputChanged, hooks::inputSubmitted, hooks::action);
     }
 
