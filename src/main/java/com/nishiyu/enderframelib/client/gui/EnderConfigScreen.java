@@ -1,10 +1,12 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
+import com.nishiyu.enderframelib.api.config.ConfigTexts;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import io.github.bulixengine.web.Element;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 
 import java.util.Objects;
@@ -19,6 +21,7 @@ public class EnderConfigScreen extends AbstractEnderScreen {
     private final Screen parentScreen;
     private final String modId;
     private final EnderConfigManager.RegisteredConfig config;
+    private final ConfigTexts texts;
     private String currentSearchFilter = "";
     /** 下書き（{@link #state}）に設定の今の値を入れたか。入れるのは画面を開いたときの 1 度だけ。 */
     private boolean draftFilled;
@@ -37,20 +40,23 @@ public class EnderConfigScreen extends AbstractEnderScreen {
         this.modId = modId;
         this.blocked = blocked;
         this.config = EnderConfigManager.getConfig(modId);
+        this.texts = texts(modId);
+    }
+
+    /** 今のゲームの言語の文。 */
+    private static ConfigTexts texts(String modId) {
+        return new ConfigTexts(modId, (key, fallback) -> Language.getInstance().getOrDefault(key, fallback));
     }
 
     private static String resolveTitle(String modId) {
         EnderConfigManager.RegisteredConfig reg = EnderConfigManager.getConfig(modId);
-        if (reg != null && reg.configMeta != null && !reg.configMeta.title().isEmpty()) {
-            return reg.configMeta.title();
-        }
-        return modId + " Settings";
+        return reg != null ? texts(modId).title(reg) : modId;
     }
 
     @Override
     protected String buildInitialHtml() {
         if (this.config == null) {
-            return "<html><body style=\"padding:24px;color:#f38ba8;\">No @EnderConfig registered for mod: " + modId + "</body></html>";
+            return "<html><body style=\"padding:24px;color:#f38ba8;\">" + ConfigTexts.html(this.texts.common("missing") + ": " + modId) + "</body></html>";
         }
         // 頁を読み直しても（F5 ほか）下書きを今の設定で上書きしない（EF1-6）。欄へはこの後の状態の同期（data-model）が写す
         if (!this.draftFilled) {
@@ -65,7 +71,7 @@ public class EnderConfigScreen extends AbstractEnderScreen {
                 return customHtml;
             }
         }
-        return EnderConfigManager.generateStandardHtml5Config(this.config, this.currentSearchFilter, this.blocked == null ? "" : this.blocked.html());
+        return EnderConfigManager.generateStandardHtml5Config(this.config, this.texts, this.currentSearchFilter, this.blocked == null ? "" : this.blocked.html());
     }
 
     @Override
@@ -98,7 +104,7 @@ public class EnderConfigScreen extends AbstractEnderScreen {
         onView(window -> this.config.getFieldsByCategory().forEach((category, specs) -> {
             boolean any = false;
             for (EnderConfigManager.FieldSpec spec : specs) {
-                boolean matches = EnderConfigManager.matchesFilter(spec, filter);
+                boolean matches = this.texts.matches(spec, filter);
                 any |= matches;
                 show(window.getDocument().getElementById(EnderConfigManager.rowElementId(spec)), matches);
             }

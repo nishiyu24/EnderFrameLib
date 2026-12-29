@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.language.I18n;
+import net.minecraft.locale.Language;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -13,6 +13,7 @@ import net.minecraft.world.level.biome.Biome;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.IllegalFormatException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
@@ -22,22 +23,20 @@ public class ClientLocalEnvProvider {
     /** 利用者が登録した変数（キーは {@code @} 無し）。M6f-7D でエンジンの文脈の欄から MOD へ移した（変数を解くのは MOD だけ）。 */
     private static final Map<String, Supplier<String>> CUSTOM = new ConcurrentHashMap<>();
 
+    /** 鍵 {@code key} の、今の言語の文に {@code args} を入れたもの。入れられなければ（文に合う値が無い、値を取らない文に {@code %} がある）文のまま。 */
     public static String translateKey(String key, Object[] args) {
         if (key == null || key.isEmpty()) return "";
+        String text = Language.getInstance().getOrDefault(key);
         try {
-            return I18n.get(key, args);
-        } catch (Throwable t) {
-            return key;
+            return String.format(text, args);
+        } catch (IllegalFormatException e) {
+            return text;
         }
     }
 
+    /** 値を渡さずに引く。値の入る文は {@code %s} を残して返す（エンジンが頁の値を入れる）。 */
     public static String translateKey(String key) {
-        if (key == null || key.isEmpty()) return "";
-        try {
-            return I18n.get(key);
-        } catch (Throwable t) {
-            return key;
-        }
+        return translateKey(key, new Object[0]);
     }
 
     /** ほかの MOD の変数を足す・外す（公開の口は {@code EnderFrameClientAPI#registerVariable}）。キーの先頭の {@code @} は有っても無くてもよい。 */

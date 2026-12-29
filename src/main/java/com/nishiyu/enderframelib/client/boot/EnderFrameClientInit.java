@@ -3,11 +3,11 @@ package com.nishiyu.enderframelib.client.boot;
 
 
 
+import com.nishiyu.enderframelib.client.gui.UiScreen;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.Ui;
-import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
 import com.nishiyu.enderframelib.client.McFonts;
@@ -25,7 +25,6 @@ import com.nishiyu.enderframelib.resource.McResources;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.commands.Commands;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -242,15 +241,7 @@ public class EnderFrameClientInit {
 
             Minecraft mc = Minecraft.getInstance();
             if (mc != null) {
-                mc.execute(() -> {
-                    AbstractEnderScreen screen = new AbstractEnderScreen(Component.literal("EnderFrame Client Screen"), id, targetW, targetH) {
-                        @Override
-                        protected String buildInitialHtml() {
-                            return html;
-                        }
-                    };
-                    mc.setScreen(screen);
-                });
+                mc.execute(() -> mc.setScreen(new UiScreen(id, targetW, targetH, html)));
             }
             return new Handle(id);
         }

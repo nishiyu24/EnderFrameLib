@@ -142,8 +142,7 @@ final class ItemCommands {
         if (!CommandArgs.isValidId(source, sessionId)) return 0;
 
         if (UiOpener.loadSavedUi(source.getServer(), sessionId, uiId, pxW, pxH) == null) {
-            source.sendFailure(Component.literal("Datapack UI not found: " + uiId));
-            return 0;
+            return Replies.noUi(source, uiId);
         }
 
         Item item = BuiltInRegistries.ITEM.containsKey(EnderFrameCommands.SCREEN_ITEM_ID)
@@ -153,15 +152,14 @@ final class ItemCommands {
         for (ServerPlayer player : targets) {
             ItemStack stack = new ItemStack(item);
             setItemSessionId(stack, sessionId);
-            stack.set(DataComponents.CUSTOM_NAME, Component.literal("EnderScreen [" + uiId + "]"));
+            stack.set(DataComponents.CUSTOM_NAME, Component.translatable("item.enderframelib.blank_item.named", uiId.toString()));
             if (!player.getInventory().add(stack)) {
                 player.drop(stack, false);
             }
             UiOpener.showContent(player, sessionId);
         }
 
-        source.sendSuccess(() -> Component.literal(
-                "Gave screen item (" + uiId + ", session=" + sessionId + ") to " + targets.size() + " player(s)."), true);
+        Replies.done(source, "item.given", uiId, sessionId, targets.size());
         return targets.size();
     }
 
@@ -179,8 +177,7 @@ final class ItemCommands {
         if (!CommandArgs.isValidId(source, sessionId)) return 0;
 
         if (UiOpener.loadSavedUi(source.getServer(), sessionId, uiId, pxW, pxH) == null) {
-            source.sendFailure(Component.literal("Datapack UI not found: " + uiId));
-            return 0;
+            return Replies.noUi(source, uiId);
         }
 
         int updated = bindSessionToHeldItems(source, targets, sessionId);
@@ -219,11 +216,9 @@ final class ItemCommands {
             count++;
         }
         if (count == 0) {
-            source.sendFailure(Component.literal("Target player(s) are not holding an item in main hand."));
-            return 0;
+            return Replies.fail(source, "item.not_held");
         }
-        int finalCount = count;
-        source.sendSuccess(() -> Component.literal("Bound session '" + sessionId + "' to held item for " + finalCount + " player(s)."), true);
+        Replies.done(source, "item.bound", sessionId, count);
         return count;
     }
 

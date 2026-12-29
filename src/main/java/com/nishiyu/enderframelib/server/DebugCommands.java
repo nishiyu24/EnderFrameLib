@@ -9,6 +9,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,8 +36,8 @@ final class DebugCommands {
         boolean chat = source.isPlayer();
         lines.stream().limit(chat ? CHAT_ROWS + 1 : Long.MAX_VALUE).forEach(l -> source.sendSuccess(() -> Component.literal(l), false));
         int more = lines.size() - 1 - CHAT_ROWS;
-        String label = more > 0 ? "[Copy all, " + more + " more]" : "[Copy]";
-        if (chat) source.sendSuccess(() -> Component.literal(label).withStyle(s -> s.withColor(ChatFormatting.GREEN)
+        MutableComponent label = more > 0 ? Component.translatable("enderframelib.debug.copy_all", more) : Component.translatable("enderframelib.debug.copy");
+        if (chat) source.sendSuccess(() -> label.withStyle(s -> s.withColor(ChatFormatting.GREEN)
                 .withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, all))), false);
         return 1;
     }

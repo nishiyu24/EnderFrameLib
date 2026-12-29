@@ -4,6 +4,7 @@ import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Window;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -102,6 +103,14 @@ public interface ScreenSupport {
     void hover(double webX, double webY);
 
     void draw(GuiGraphics graphics, Font font, double webX, double webY);
+
+    // ---- the narrator
+
+    /** Gives the focused element of the page to the narrator. Returns false when there is none. */
+    boolean narrate(NarrationElementOutput output);
+
+    /** The {@code <title>} of the page, empty when it has none. Null until the page is there, and while the narrator is off. */
+    @Nullable String pageTitle();
 
     // ---- input: each returns whether the page used it
 

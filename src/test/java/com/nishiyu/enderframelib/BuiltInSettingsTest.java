@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.api.config.ConfigEntry;
+import com.nishiyu.enderframelib.api.config.ConfigTexts;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.TrackerBoards;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
@@ -103,8 +104,10 @@ class BuiltInSettingsTest {
             assertFalse(Files.exists(dir.resolve("enderframelib.json.broken")), "消えた項目は、読めない項目ではない");
             assertFalse(EnderFrameBuiltInConfig.CURRENT == config || !EnderFrameBuiltInConfig.CURRENT.showHud, "登録した実体だけが変わる");
 
-            String page = EnderConfigManager.generateStandardHtml5Config(registered, "");
-            assertTrue(page.contains("<option value=\"5\" selected=\"true\">5</option>") && page.contains("<option value=\"Unlimited\">Unlimited</option>"), page);
+            var ja = LanguageFiles.read("ja_jp");
+            String page = EnderConfigManager.generateStandardHtml5Config(registered, new ConfigTexts("enderframelib", ja::getOrDefault), "", "");
+            assertTrue(page.contains("<option value=\"5\" selected=\"true\">5</option>") && page.contains("<option value=\"Unlimited\">無制限</option>"),
+                    "出す文だけを訳し、設定ファイルに書く値は変えない: " + page);
         } finally {
             EnderConfigManager.configDirProvider = saved;
         }

@@ -12,6 +12,7 @@ import io.github.bulixengine.host.FocusInfo;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLTextAreaElement;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,6 +35,8 @@ public class InvisibleInputScreen extends Screen {
     /** 入力欄のある面のブロック（master）。ブロックの無いホログラムでは {@code null}。 */
     private final BlockPos blockPos;
 
+    private final PageNarration narration = new PageNarration();
+
     /** この画面で押したボタン（押していなければ −1。開く前から押していたボタンの解放は、頁へ渡さない）。 */
     private int pressed = -1;
 
@@ -41,6 +44,7 @@ public class InvisibleInputScreen extends Screen {
         super(Component.empty());
         this.sessionId = sessionId;
         this.blockPos = blockPos;
+        narration.used();
     }
 
     /** 編集している頁。閉じていれば null（作り直さない。EF8-1）。 */
@@ -57,6 +61,14 @@ public class InvisibleInputScreen extends Screen {
     @Override
     public void render(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         // 背景を暗くせず、面の上のキャレット（エンジンが描く）に任せる
+        SessionContext s = session();
+        if (s != null) narration.frame(this, s);
+    }
+
+    /** 編集している欄だけを読む（この画面に題は無い）。 */
+    @Override
+    protected void updateNarrationState(@NotNull NarrationElementOutput output) {
+        narration.narrate(output);
     }
 
     @Override

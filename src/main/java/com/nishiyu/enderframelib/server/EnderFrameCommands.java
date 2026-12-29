@@ -27,7 +27,6 @@ import net.minecraft.nbt.NumericTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.loading.FMLPaths;
@@ -278,13 +277,12 @@ public class EnderFrameCommands {
     static int removeSessionCmd(CommandSourceStack source, String sessionId) {
         UIStateImpl state = UIStateManager.find(sessionId);
         if (state != null && !state.hasPage()) {
-            source.sendFailure(Component.literal("'" + sessionId + "' is a template state. Use /ef state clear"));
-            return 0;
+            return Replies.fail(source, "session.template", sessionId);
         }
         if (state != null) state.close();
         SavedDisplays saved = SavedDisplays.of(source.getServer());
         if (saved != null) saved.removePage(sessionId);
-        source.sendSuccess(() -> Component.literal("Cleared session: " + sessionId), true);
+        Replies.done(source, "session.cleared", sessionId);
         return 1;
     }
 
@@ -293,40 +291,36 @@ public class EnderFrameCommands {
         ids.forEach(UIStateManager::close);
         SavedDisplays saved = SavedDisplays.of(source.getServer());
         if (saved != null) saved.removeAllPages();
-        source.sendSuccess(() -> Component.literal("Cleared all " + ids.size() + " session(s)."), true);
+        Replies.done(source, "session.cleared_all", ids.size());
         return ids.size();
     }
 
     static int listSessionsCmd(CommandSourceStack source) {
         Set<String> ids = UIStateManager.pageIds();
         if (ids.isEmpty()) {
-            source.sendSuccess(() -> Component.literal("No active sessions."), false);
+            Replies.tell(source, "session.empty");
             return 0;
         }
-        source.sendSuccess(() -> Component.literal("§b[Active Sessions (" + ids.size() + ")]§r " + String.join(", ", new TreeSet<>(ids))), false);
+        Replies.tell(source, "session.list", ids.size(), String.join(", ", new TreeSet<>(ids)));
         return ids.size();
     }
 
     static int infoSessionCmd(CommandSourceStack source, String sessionId) {
         UIStateImpl state = UIStateManager.find(sessionId);
         if (state == null || !state.hasPage()) {
-            source.sendFailure(Component.literal("Session not found: " + sessionId));
-            return 0;
+            return Replies.fail(source, "session.none", sessionId);
         }
-        source.sendSuccess(() -> Component.literal(
-                "§b[Session Info]§r id=" + sessionId + " size=" + state.describeSize()
-                        + " viewers=" + state.viewers().size() + " data=" + state.snapshot()), false);
+        Replies.tell(source, "session.info", sessionId, state.describeSize(), state.viewers().size(), state.snapshot());
         return 1;
     }
 
     static int exportBrowserDevKit(CommandSourceStack source) {
         try {
             Path outDir = WebDevKitExporter.exportDevKit(FMLPaths.GAMEDIR.get());
-            source.sendSuccess(() -> Component.literal("§a[EnderFrameLib] Exported Browser Preview DevKit to: §f" + outDir.toAbsolutePath()), false);
+            Replies.tell(source, "devkit.exported", outDir.toAbsolutePath());
             return 1;
         } catch (Exception e) {
-            source.sendFailure(Component.literal("Failed to export Browser DevKit: " + e.getMessage()));
-            return 0;
+            return Replies.fail(source, "devkit.failed", e.getMessage());
         }
     }
 
@@ -337,7 +331,7 @@ public class EnderFrameCommands {
         try {
             for (ServerPlayer player : targets) if (UiOpener.showDatapack(player, ui, unnamed, placement) != null) shown++;
         } catch (IllegalStateException e) { // 同じ ID が、別の種類の UI のもの
-            source.sendFailure(Component.literal(e.getMessage()));
+            Replies.fail(source, "ui.conflict", ui.sessionId());
             return -1;
         }
         return shown;
@@ -346,7 +340,7 @@ public class EnderFrameCommands {
     static int openDatapackUi(CommandSourceStack source, Collection<ServerPlayer> targets, ResourceLocation uiId, String customSessionId, int w, int h) {
         int shown = show(source, targets, new Ui.Datapack(uiId.toString(), w, h, customSessionId), null, UiPlacement.SCREEN);
         if (shown < 0) return 0;
-        source.sendSuccess(() -> Component.literal("Opened Web UI '" + uiId + "' for " + shown + " player(s)."), false);
+        Replies.tell(source, "ui.opened", uiId, shown);
         return shown;
     }
 
@@ -359,7 +353,7 @@ public class EnderFrameCommands {
     static int setPlayerHud(CommandSourceStack source, Collection<ServerPlayer> targets, ResourceLocation uiId, String customSessionId) {
         int shown = show(source, targets, new Ui.Datapack(uiId.toString(), HUD_WIDTH, HUD_HEIGHT, customSessionId), UiOpener.nameOf("hud_", uiId), UiPlacement.HUD);
         if (shown < 0) return 0;
-        source.sendSuccess(() -> Component.literal("Set Web HUD '" + uiId + "' for " + shown + " player(s)."), true);
+        Replies.done(source, "hud.set", uiId, shown);
         return shown;
     }
 
@@ -368,17 +362,16 @@ public class EnderFrameCommands {
             String own = UiIds.personal(sessionId, player); // ID を省いて出した HUD は、UI の名前（hud_<名前空間>_<名前>）で指せる
             ServerPacketSender.send(player, new ClearHudS2CPacket(!sessionId.isEmpty() && UIStateManager.find(own) != null ? own : sessionId));
         }
-        source.sendSuccess(() -> Component.literal("Cleared Web HUD for " + targets.size() + " player(s)."), true);
+        Replies.done(source, "hud.cleared", targets.size());
         return targets.size();
     }
 
     static int loadSessionFromDatapack(CommandSourceStack source, String sessionId, ResourceLocation uiId, int w, int h) {
         if (!CommandArgs.isValidId(source, sessionId)) return 0;
         if (UiOpener.loadSavedUi(source.getServer(), sessionId, uiId, w, h) == null) {
-            source.sendFailure(Component.literal("Datapack UI not found: " + uiId + " (Place at data/" + uiId.getNamespace() + "/enderframe_ui/" + uiId.getPath() + ".html)"));
-            return 0;
+            return Replies.noUi(source, uiId);
         }
-        source.sendSuccess(() -> Component.literal("Loaded UI '" + uiId + "' into session '" + sessionId + "'."), true);
+        Replies.done(source, "session.loaded", uiId, sessionId);
         return 1;
     }
 
@@ -391,11 +384,10 @@ public class EnderFrameCommands {
                 Map<String, Object> castedMap = (Map<String, Object>) map;
                 ServerPubSubManager.publish(channel, castedMap);
             }
-            source.sendSuccess(() -> Component.literal("Published data to channel '" + channel + "'."), false);
+            Replies.tell(source, "publish.done", channel);
             return 1;
         } catch (Exception e) {
-            source.sendFailure(Component.literal("Invalid SNBT/JSON format: " + e.getMessage()));
-            return 0;
+            return Replies.fail(source, "publish.invalid", e.getMessage());
         }
     }
 
@@ -429,7 +421,7 @@ public class EnderFrameCommands {
         for (ServerPlayer player : targets) {
             ServerPacketSender.send(player, new OpenDesktopS2CPacket(initialWindow != null ? initialWindow : ""));
         }
-        source.sendSuccess(() -> Component.literal("Opened EnderFrame UI (" + (initialWindow != null ? initialWindow : "default") + ") for " + targets.size() + " player(s)."), false);
+        Replies.tell(source, "desktop.opened", initialWindow != null ? initialWindow : "default", targets.size());
         return targets.size();
     }
 }

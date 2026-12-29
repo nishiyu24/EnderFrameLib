@@ -25,6 +25,7 @@ import io.github.bulixengine.web.Window;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -58,6 +59,7 @@ public final class ScreenPage implements ScreenSupport {
     private @Nullable ResourceLocation htmlResource;
 
     private final MenuSlots slots = new MenuSlots();
+    private final PageNarration narration = new PageNarration();
 
     /** DevTools のインスペクタを出しているか（F12）。 */
     private boolean inspecting;
@@ -225,6 +227,7 @@ public final class ScreenPage implements ScreenSupport {
         if (session != null) {
             session.stillInUse();
             session.seen();
+            narration.frame(hooks.screen(), session);
         }
         input.ensureSynced();
     }
@@ -257,10 +260,15 @@ public final class ScreenPage implements ScreenSupport {
         }
     }
 
+    @Override public boolean narrate(NarrationElementOutput output) { return narration.narrate(output); }
+
+    @Override public @Nullable String pageTitle() { return narration.title(); }
+
     // ------------------------------------------------------------------ 入力
 
     @Override
     public boolean mousePressed(double webX, double webY, int button) {
+        narration.used();
         return input.handleMouseClicked(webX, webY, button, hooks::inputChanged, hooks::action);
     }
 
@@ -275,6 +283,7 @@ public final class ScreenPage implements ScreenSupport {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        narration.used();
         if (keyCode == GLFW.GLFW_KEY_F12) {
             inspecting = !inspecting;
             return true;

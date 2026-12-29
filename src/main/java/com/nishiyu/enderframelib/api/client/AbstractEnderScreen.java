@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.api.client;
 import io.github.bulixengine.host.ElementHandle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -22,7 +23,7 @@ import java.util.function.Consumer;
  * <pre>{@code
  * public class MapScreen extends AbstractEnderScreen {
  *     public MapScreen() {
- *         super(Component.literal("Map"));
+ *         super(Component.translatable("mymod.map"));
  *         setHtmlResource(ResourceLocation.fromNamespaceAndPath("mymod", "ui/map.html"));
  *     }
  *
@@ -175,6 +176,12 @@ public class AbstractEnderScreen extends Screen implements EnderScreen {
         double webX = toWebX(mouseX), webY = toWebY(mouseY);
         support.hover(webX, webY);
         support.draw(guiGraphics, this.font, webX, webY);
+    }
+
+    /** The narrator reads the focused element of the page, or the focused widget when the page has no focus. */
+    @Override
+    protected void updateNarratedWidget(@NotNull NarrationElementOutput output) {
+        if (!support.narrate(output)) super.updateNarratedWidget(output);
     }
 
     @Override

@@ -55,7 +55,7 @@ public class LinuxDesktopScreen extends AbstractEnderScreen {
 
     public LinuxDesktopScreen() {
         super(
-                Component.literal("EnderFrame Linux Desktop"),
+                Component.translatable("enderframelib.screen.desktop"),
                 ResourceLocation.fromNamespaceAndPath("enderframelib", "enderframe_ui/linux_desktop.html")
         );
 

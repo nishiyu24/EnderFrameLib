@@ -10,6 +10,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -101,8 +102,8 @@ public final class ClientDebug {
         EnderFrameLib.LOGGER.info("[EnderFrameLib] {}", all);
         lines.stream().limit(CHAT_ROWS + 1).forEach(l -> source.sendSuccess(() -> Component.literal(l), false));
         int more = lines.size() - 1 - CHAT_ROWS;
-        String label = more > 0 ? "[Copy all, " + more + " more]" : "[Copy]";
-        source.sendSuccess(() -> Component.literal(label).withStyle(s -> s.withColor(ChatFormatting.GREEN)
+        MutableComponent label = more > 0 ? Component.translatable("enderframelib.debug.copy_all", more) : Component.translatable("enderframelib.debug.copy");
+        source.sendSuccess(() -> label.withStyle(s -> s.withColor(ChatFormatting.GREEN)
                 .withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, all))), false);
     }
 }

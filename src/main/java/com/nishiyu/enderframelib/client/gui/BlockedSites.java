@@ -1,12 +1,14 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.api.client.ScreenState;
+import com.nishiyu.enderframelib.api.config.ConfigTexts;
 import com.nishiyu.enderframelib.client.media.Refusal;
 import com.nishiyu.enderframelib.client.media.RefusalReason;
 import io.github.bulixengine.host.NetworkPolicy;
 import io.github.bulixengine.web.Window;
 import java.util.Arrays;
 import java.util.List;
+import net.minecraft.locale.Language;
 
 /**
  * この MOD の設定の画面の上に、頁が使おうとして止めたサイトを並べる（EF5-3）。押すと、そのサイトだけを許すように下書きを変える。保存するまで効かない。
@@ -19,17 +21,21 @@ public record BlockedSites(List<Refusal> refused) {
     /** 設定の画面に足す HTML（止めたものが無ければ空）。 */
     String html() {
         if (refused.isEmpty()) return "";
-        StringBuilder html = new StringBuilder("<details id=\"blocked_media\" class=\"cfg-category\" open=\"true\"><summary class=\"cfg-summary\">Blocked on Pages</summary>");
+        StringBuilder html = new StringBuilder("<details id=\"blocked_media\" class=\"cfg-category\" open=\"true\"><summary class=\"cfg-summary\">" + text("title") + "</summary>");
         for (Refusal r : refused) {
             boolean youtube = r.why() == RefusalReason.YOUTUBE;
-            html.append("<div class=\"cfg-row\"><div class=\"cfg-label-col\"><div class=\"cfg-label\">").append(youtube ? "YouTube videos" : r.site())
+            html.append("<div class=\"cfg-row\"><div class=\"cfg-label-col\"><div class=\"cfg-label\">").append(youtube ? text("youtube") : r.site())
                     .append("</div><div class=\"cfg-desc\">")
-                    .append(youtube ? "To play them, EnderFrameLib downloads the official yt-dlp program from GitHub and runs it."
-                            : "A page uses images or videos of this site. The site can see your IP address when they are loaded.")
+                    .append(text(youtube ? "youtube.text" : "site"))
                     .append("</div></div><div class=\"cfg-control-col\"><button type=\"button\" class=\"cfg-allow-btn\" id=\"").append(buttonId(r.site()))
-                    .append("\" onclick=\"").append(ACTION).append(r.site()).append("\">Allow</button></div></div>");
+                    .append("\" aria-label=\"").append(text("allow")).append(" ").append(r.site())
+                    .append("\" onclick=\"").append(ACTION).append(r.site()).append("\">").append(text("allow")).append("</button></div></div>");
         }
         return html.append("</details>").toString();
+    }
+
+    private static String text(String key) {
+        return ConfigTexts.html(Language.getInstance().getOrDefault("enderframelib.blocked." + key));
     }
 
     /** {@code site} を許すように、下書き {@code draft} を変える。 */
@@ -59,7 +65,8 @@ public record BlockedSites(List<Refusal> refused) {
         var button = window.getDocument().getElementById(buttonId(site));
         if (button == null) return;
         button.setAttribute("disabled", "");
-        button.setTextContent("Allowed when you save");
+        button.removeAttribute("aria-label");
+        button.setTextContent(Language.getInstance().getOrDefault("enderframelib.blocked.allowed"));
     }
 
     static String buttonId(String site) { return "allow_" + site; }

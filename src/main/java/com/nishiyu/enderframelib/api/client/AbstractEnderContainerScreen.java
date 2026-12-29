@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.bulixengine.host.ElementHandle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
@@ -309,6 +310,12 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
             pose.popPose();
         }
         this.renderTooltip(guiGraphics, mouseX, mouseY);
+    }
+
+    /** The narrator reads the focused element of the page, or the focused widget when the page has no focus. */
+    @Override
+    protected void updateNarratedWidget(@NotNull NarrationElementOutput output) {
+        if (!support.narrate(output)) super.updateNarratedWidget(output);
     }
 
     @Override

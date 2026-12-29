@@ -143,3 +143,4 @@ EF5-5 | WorldPagePresenceTest#thePageStaysInFrontOfItsBlock | 頁とブロック
 EF5-5 | SurfaceFogTest#thePageFadesWhereTheTerrainDoes, MinecraftHostSurfaceTest#thePageFadesWithItsSizeAndTheFog | 世界の画面とホログラムは霧に隠れず、盲目の間や溶岩の中でも光って見えた
 EF5-5 | RepaintSequenceTest#smallScreensFarAwayDoNotSlowDownTheNearOnes, RepaintTurnsTest#urgentScreensGoFirst | 遠くに小さく映る動く画面が並ぶと、目の前の画面の描き直しが待たされた（40 枚で 30 回/秒 → 4.5 回/秒）
 EF5-5 | ScreenSpaceTest#theDistanceIsToTheNearestPoint | 描く距離の設定は、画面の左下のブロックから測っていたので、大きい画面の反対の端の前に立つと頁が消えた
+EF5-6 | PageTranslationTest#argumentsAreFilledIn, PageTranslationTest#aPlainPercentSignIsText | 頁の {{i18n:鍵, 値}} は、値の入る文だと「Format error: 」が前に付いた。値を取らない文に % があるときも同じ

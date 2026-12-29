@@ -134,7 +134,7 @@ final class PagesCheck {
     }
 
     /** 命令を打ち、{@code end} を含む行が出るまでに増えたチャットの行を返す。 */
-    private static String answer(String line, String end) {
+    static String answer(String line, String end) {
         doing(() -> {
             MC.gui.getChat().clearMessages(false);
             MC.player.connection.sendCommand(line);

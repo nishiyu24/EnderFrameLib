@@ -14,7 +14,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
-import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -213,12 +213,10 @@ public final class HologramCommands {
     ) {
         String sessionId = ownSession(id);
         if (!UiIds.isValid(sessionId)) {
-            source.sendFailure(Component.literal("Invalid hologram id: " + id));
-            return 0;
+            return Replies.fail(source, "hologram.invalid", id);
         }
         if (UiOpener.loadSavedUi(source.getServer(), sessionId, uiId, pxW, pxH) == null) {
-            source.sendFailure(Component.literal("Datapack UI not found: " + uiId));
-            return 0;
+            return Replies.noUi(source, uiId);
         }
         return registerAndBroadcastHologram(source, id, pos, sessionId, widthBlocks, heightBlocks, orientationStr, interactive);
     }
@@ -249,8 +247,7 @@ public final class HologramCommands {
     ) {
         OrientationSpec orient = parseOrientation(orientationStr);
         if (orient == null) {
-            source.sendFailure(Component.literal("Invalid orientation '" + orientationStr + "'. Use billboard, north, south, east, west, or yaw angle."));
-            return 0;
+            return Replies.fail(source, "hologram.orientation", orientationStr);
         }
         ServerLevel level = source.getLevel();
         ServerHologram holo = new ServerHologram(
@@ -267,9 +264,7 @@ public final class HologramCommands {
         SavedDisplays saved = SavedDisplays.of(level.getServer());
         if (saved != null) saved.putHologram(holo); // 起動し直しても残る（EF2-8）
 
-        source.sendSuccess(() -> Component.literal(
-                "Spawned hologram '" + id + "' at (" + String.format(Locale.ROOT, "%.1f, %.1f, %.1f", pos.x, pos.y, pos.z)
-                        + ") session=" + sessionId), true);
+        Replies.done(source, "hologram.spawned", id, place(pos.x, pos.y, pos.z), sessionId);
         return 1;
     }
 
@@ -309,10 +304,9 @@ public final class HologramCommands {
         }
         UIStateManager.close(ownSession(id));
         if (removeAndBroadcast(source.getServer(), id) == null) {
-            source.sendFailure(Component.literal("Hologram not found: " + id));
-            return 0;
+            return Replies.fail(source, "hologram.none", id);
         }
-        source.sendSuccess(() -> Component.literal("Removed hologram: " + id), true);
+        Replies.done(source, "hologram.removed", id);
         return 1;
     }
 
@@ -326,25 +320,24 @@ public final class HologramCommands {
         }
         int count = HologramRegistry.clear();
         sendToAll(source.getServer(), "");
-        source.sendSuccess(() -> Component.literal("Cleared " + count + " hologram(s)."), true);
+        Replies.done(source, "hologram.cleared", count);
         return count;
+    }
+
+    private static String place(double x, double y, double z) {
+        return String.format(Locale.ROOT, "%.1f, %.1f, %.1f", x, y, z);
     }
 
     static int listHologramsCmd(CommandSourceStack source) {
         if (HologramRegistry.count() == 0) {
-            source.sendSuccess(() -> Component.literal("No active holograms."), false);
+            Replies.tell(source, "hologram.empty");
             return 0;
         }
-        StringBuilder sb = new StringBuilder("§b[Active Holograms (").append(HologramRegistry.count()).append(")]§r");
+        MutableComponent list = Replies.text("hologram.list", HologramRegistry.count()).copy();
         for (ServerHologram h : HologramRegistry.all()) {
-            sb.append("\n - ").append(h.id())
-                    .append(" [").append(h.dimension()).append("] ")
-                    .append(String.format(Locale.ROOT, "(%.1f, %.1f, %.1f)", h.x(), h.y(), h.z()))
-                    .append(" size=").append(h.widthBlocks()).append("x").append(h.heightBlocks())
-                    .append(" session=").append(h.sessionId());
+            list.append("\n").append(Replies.text("hologram.list.row", h.id(), h.dimension(), place(h.x(), h.y(), h.z()), h.widthBlocks(), h.heightBlocks(), h.sessionId()));
         }
-        String msg = sb.toString();
-        source.sendSuccess(() -> Component.literal(msg), false);
+        source.sendSuccess(() -> list, false);
         return HologramRegistry.count();
     }
 }

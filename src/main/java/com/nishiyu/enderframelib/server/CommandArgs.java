@@ -8,7 +8,6 @@ import com.nishiyu.enderframelib.server.state.UiIds;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -42,7 +41,7 @@ final class CommandArgs {
     /** ID の形を確かめる。違えば知らせて false。 */
     static boolean isValidId(CommandSourceStack source, String id) {
         if (UiIds.isValid(id)) return true;
-        source.sendFailure(Component.literal("Invalid session id: " + id));
+        Replies.fail(source, "session.invalid", id);
         return false;
     }
 }

@@ -1,12 +1,15 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.dom.SpokenElement;
 import io.github.bulixengine.host.ElementHandle;
+import io.github.bulixengine.host.FocusInfo;
 import io.github.bulixengine.host.FrameSnapshot;
 import io.github.bulixengine.host.HostInput;
 import io.github.bulixengine.host.InputResult;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.host.ViewLifecycleListener;
 import io.github.bulixengine.web.Element;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -500,12 +503,32 @@ public final class SessionContext {
             for (Element el : mounted) handles.add(view.elements().handle(el));
             mountHandles = List.copyOf(handles);
         }
-        boolean editing = view.input().focus().map(io.github.bulixengine.host.FocusInfo::textEntry).orElse(false);
+        FocusInfo focus = view.input().focus().orElse(null);
+        boolean editing = focus != null && focus.textEntry();
         SessionFrame next = new SessionFrame(committed, view.width(), view.height(), mountHandles, List.copyOf(ghostList), menuSlots(doc), editing,
-                !videos.elements(doc).isEmpty(), doc != null && doc.getDocumentElement() != null ? view.elements().handle(doc.getDocumentElement()) : null);
+                !videos.elements(doc).isEmpty(), doc != null && doc.getDocumentElement() != null ? view.elements().handle(doc.getDocumentElement()) : null,
+                narrating && doc != null ? speech(doc, focus) : null);
         if (!next.equals(frame)) frame = next; // 同じ事実なら前の値を保つ（描画の側は同じフレームを読み続ける）
         fields.copy(doc);
         lastAnswers.refresh();
+    }
+
+    /**
+     * 確定したフレームに、読み上げるもの（{@link SessionFrame#speech}）を載せるか。画面が、ナレーターを使う間だけ頼む（使わない人の頁では、文書を
+     * 読まない）。
+     */
+    public void narrate(boolean on) {
+        if (narrating == on) return;
+        narrating = on;
+        post(() -> inView(this::publish));
+    }
+
+    private volatile boolean narrating;
+
+    private PageSpeech speech(io.github.bulixengine.web.Document doc, @Nullable FocusInfo focus) {
+        Element at = focus == null ? null : view.elements().resolve(focus.element()).orElse(null);
+        String title = doc.getTitle();
+        return new PageSpeech(title != null ? title.strip() : "", at != null ? focus.element() : null, at != null ? SpokenElement.of(at) : null);
     }
 
     /** 頁にあるメニューの枠（{@code data-slot}、または {@code <slot>} の {@code index}・{@code id}。番号でないものは除く）。 */

@@ -20,9 +20,10 @@ import org.jetbrains.annotations.Nullable;
  * @param editing   テキスト欄を編集中か一覧が開いている（キーと文字を画面が消費するかの答え）
  * @param video     頁に {@code <video>} がある（世界の面で小さく映っても、描き直しを減らさない）
  * @param root      文書の根の要素（{@link FrameSnapshot#scrollContainersAt} が、頁の全体として返すもの。文書が無ければ null）
+ * @param speech    読み上げるもの（読み上げを頼まれていなければ null。{@link SessionContext#narrate}）
  */
 public record SessionFrame(FrameSnapshot committed, int width, int height, List<ElementHandle> mounted, List<Ghost> ghosts, List<MenuSlot> slots,
-                           boolean editing, boolean video, @Nullable ElementHandle root) {
+                           boolean editing, boolean video, @Nullable ElementHandle root, @Nullable PageSpeech speech) {
 
     /** ゴーストの品物 1 つ。 */
     public record Ghost(ElementHandle element, String item) {}
@@ -32,7 +33,7 @@ public record SessionFrame(FrameSnapshot committed, int width, int height, List<
 
     /** まだ何も確定していないセッションの事実。 */
     static SessionFrame empty(int width, int height) {
-        return new SessionFrame(null, width, height, List.of(), List.of(), List.of(), false, false, null);
+        return new SessionFrame(null, width, height, List.of(), List.of(), List.of(), false, false, null, null);
     }
 
     /** 描くシーンがあるか。 */

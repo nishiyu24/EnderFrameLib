@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client.boot;
 
-import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
+import com.nishiyu.enderframelib.client.gui.UiScreen;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.api.client.Hologram;
 import com.nishiyu.enderframelib.client.ClientLogicThreads;
@@ -33,7 +33,6 @@ import com.nishiyu.enderframelib.network.StopViewingC2SPacket;
 import com.nishiyu.enderframelib.network.UiPlacement;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -82,7 +81,7 @@ public final class ServerPackets implements ClientReceiver {
     private static void openScreen(String id, int width, int height) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || shows(mc, id)) return;
-        mc.setScreen(new AbstractEnderScreen(Component.literal("EnderFrame UI"), id, width, height));
+        mc.setScreen(new UiScreen(id, width, height, null));
     }
 
     /** 前面の画面が {@code id} の UI か。 */

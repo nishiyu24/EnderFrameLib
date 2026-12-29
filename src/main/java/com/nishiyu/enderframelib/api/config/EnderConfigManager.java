@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.api.config;
 
+import static com.nishiyu.enderframelib.api.config.ConfigTexts.html;
+
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -23,7 +25,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -432,35 +433,26 @@ public class EnderConfigManager {
      * Generates a semantic HTML5 document for a mod's configuration class.
      *
      * <p>Every entry is emitted. Entries that do not match the filter carry the {@code hidden} attribute, so a
-     * later change of the filter only has to toggle it ({@link #matchesFilter}) and never rebuilds the form.</p>
+     * later change of the filter only has to toggle it ({@link ConfigTexts#matches}) and never rebuilds the form.</p>
      *
      * @param searchFilter free-text filter
+     * @param above        trusted HTML between the header and the entries, or an empty text
      */
     @ApiStatus.Internal
-    public static String generateStandardHtml5Config(RegisteredConfig reg, String searchFilter) {
-        return generateStandardHtml5Config(reg, searchFilter, "");
-    }
-
-    /**
-     * {@link #generateStandardHtml5Config(RegisteredConfig, String)} with extra HTML between the header and the entries.
-     *
-     * @param above trusted HTML, or an empty text
-     */
-    @ApiStatus.Internal
-    public static String generateStandardHtml5Config(RegisteredConfig reg, String searchFilter, String above) {
+    public static String generateStandardHtml5Config(RegisteredConfig reg, ConfigTexts texts, String searchFilter, String above) {
         String custom = resolveCustomTemplate(reg);
         if (custom != null) return custom;
 
         StringBuilder html = new StringBuilder();
         appendHead(html, reg);
-        appendHeader(html, reg, searchFilter);
+        appendHeader(html, reg, texts, searchFilter);
 
         html.append(above);
         html.append("<form id=\"cfg_form\" class=\"cfg-form\" onsubmit=\"save_config\">");
         for (Map.Entry<String, List<FieldSpec>> catEntry : reg.getFieldsByCategory().entrySet()) {
-            appendCategory(html, catEntry.getKey(), catEntry.getValue(), searchFilter);
+            appendCategory(html, texts, catEntry.getKey(), catEntry.getValue(), searchFilter);
         }
-        appendFooter(html);
+        appendFooter(html, texts);
         html.append("</form></body></html>");
         return html.toString();
     }
@@ -480,7 +472,7 @@ public class EnderConfigManager {
                 : DEFAULT_THEME;
 
         html.append("<html><head>");
-        html.append("<link rel=\"stylesheet\" href=\"").append(escapeHtml(theme)).append("\" />");
+        html.append("<link rel=\"stylesheet\" href=\"").append(html(theme)).append("\" />");
         // 設定画面のスタイルはリソース 1 箇所が出所。読めなかった場合でも
         // テーマだけで最低限表示できるので、空のままにする
         String formCss = resourceResolver != null ? resourceResolver.apply(CONFIG_FORM_CSS) : null;
@@ -490,25 +482,21 @@ public class EnderConfigManager {
         html.append("</head><body>");
     }
 
-    private static void appendHeader(StringBuilder html, RegisteredConfig reg, String searchFilter) {
-        String title = (reg.configMeta != null && !reg.configMeta.title().isEmpty())
-                ? reg.configMeta.title()
-                : (reg.modId + " Configuration");
-
+    private static void appendHeader(StringBuilder html, RegisteredConfig reg, ConfigTexts texts, String searchFilter) {
         html.append("<header class=\"cfg-header\">");
-        html.append("<div class=\"cfg-title\">").append(escapeHtml(title)).append("</div>");
-        html.append("<input id=\"cfg_search\" type=\"search\" class=\"cfg-search\" placeholder=\"Search settings...\" value=\"")
-                .append(escapeHtml(searchFilter != null ? searchFilter : "")).append("\" />");
+        html.append("<div class=\"cfg-title\">").append(html(texts.title(reg))).append("</div>");
+        html.append("<input id=\"cfg_search\" type=\"search\" class=\"cfg-search\" placeholder=\"").append(html(texts.common("search"))).append("\" value=\"")
+                .append(html(searchFilter != null ? searchFilter : "")).append("\" />");
         html.append("</header>");
     }
 
-    private static void appendCategory(StringBuilder html, String category, List<FieldSpec> specs, String searchFilter) {
-        boolean anyVisible = specs.stream().anyMatch(spec -> matchesFilter(spec, searchFilter));
+    private static void appendCategory(StringBuilder html, ConfigTexts texts, String category, List<FieldSpec> specs, String searchFilter) {
+        boolean anyVisible = specs.stream().anyMatch(spec -> texts.matches(spec, searchFilter));
         html.append("<details id=\"").append(categoryElementId(category)).append("\" class=\"cfg-category\" open=\"true\"")
                 .append(anyVisible ? "" : " hidden=\"\"").append(">");
-        html.append("<summary class=\"cfg-summary\">").append(escapeHtml(category)).append("</summary>");
+        html.append("<summary class=\"cfg-summary\">").append(html(texts.category(category))).append("</summary>");
         for (FieldSpec spec : specs) {
-            appendRow(html, spec, matchesFilter(spec, searchFilter));
+            appendRow(html, texts, spec, texts.matches(spec, searchFilter));
         }
         html.append("</details>");
     }
@@ -525,56 +513,51 @@ public class EnderConfigManager {
         return "row_" + spec.key();
     }
 
-    /** Whether an entry matches the free-text filter of the config screen (an empty filter matches everything). */
-    @ApiStatus.Internal
-    public static boolean matchesFilter(FieldSpec spec, String searchFilter) {
-        String filterLower = searchFilter != null ? searchFilter.trim().toLowerCase(Locale.ROOT) : "";
-        if (filterLower.isEmpty()) return true;
-        return spec.label().toLowerCase(Locale.ROOT).contains(filterLower)
-                || spec.key().toLowerCase(Locale.ROOT).contains(filterLower)
-                || spec.description().toLowerCase(Locale.ROOT).contains(filterLower)
-                || spec.category().toLowerCase(Locale.ROOT).contains(filterLower);
-    }
-
-    private static void appendRow(StringBuilder html, FieldSpec spec, boolean visible) {
+    private static void appendRow(StringBuilder html, ConfigTexts texts, FieldSpec spec, boolean visible) {
         String inputId = "field_" + spec.key();
-        String tooltipAttr = spec.description().isEmpty() ? "" : " title=\"" + escapeHtml(spec.description()) + "\"";
+        String label = html(texts.label(spec)), tooltip = html(texts.tooltip(spec));
+        String tooltipAttr = tooltip.isEmpty() ? "" : " title=\"" + tooltip + "\"";
 
         html.append("<div id=\"").append(rowElementId(spec)).append("\" class=\"cfg-row\"").append(tooltipAttr)
                 .append(visible ? "" : " hidden=\"\"").append(">");
         html.append("<div class=\"cfg-label-col\">");
-        html.append("<label class=\"cfg-label\" for=\"").append(inputId).append("\">")
-                .append(escapeHtml(spec.label()));
+        html.append("<label class=\"cfg-label\" for=\"").append(inputId).append("\">").append(label);
         if (spec.annotation().requiresRestart()) {
-            html.append("<span class=\"cfg-badge-restart\">[Restart]</span>");
+            html.append("<span class=\"cfg-badge-restart\">").append(html(texts.common("restart"))).append("</span>");
         }
         html.append("</label>");
-        if (!spec.description().isEmpty()) {
-            html.append("<span class=\"cfg-desc\">").append(escapeHtml(spec.description())).append("</span>");
+        if (!tooltip.isEmpty()) {
+            html.append("<span id=\"").append(descriptionElementId(spec)).append("\" class=\"cfg-desc\">").append(tooltip).append("</span>");
         }
         html.append("</div>");
 
         html.append("<div class=\"cfg-control-col\">");
-        appendStandardControlHtml(html, spec, inputId);
-        html.append("<button type=\"button\" class=\"cfg-reset-btn\" title=\"Reset to default: ")
-                .append(escapeHtml(String.valueOf(spec.defaultValue())))
+        appendStandardControlHtml(html, texts, spec, inputId);
+        String reset = html(texts.common("reset") + ": " + texts.option(spec, String.valueOf(spec.defaultValue())));
+        html.append("<button type=\"button\" class=\"cfg-reset-btn\" title=\"").append(reset)
+                .append("\" aria-label=\"").append(label).append(" ").append(reset)
                 .append("\" onclick=\"reset_field:").append(spec.key()).append("\">↺</button>");
         html.append("</div>");
         html.append("</div>");
     }
 
-    private static void appendFooter(StringBuilder html) {
+    private static String descriptionElementId(FieldSpec spec) {
+        return "desc_" + spec.key();
+    }
+
+    private static void appendFooter(StringBuilder html, ConfigTexts texts) {
         html.append("<footer class=\"cfg-footer\">");
-        html.append("<button type=\"button\" class=\"mc-btn\" onclick=\"reset_all\">Reset All</button>");
-        html.append("<button type=\"button\" class=\"mc-btn\" onclick=\"cancel_config\">Cancel</button>");
-        html.append("<button type=\"submit\" class=\"mc-btn mc-btn-primary\" onclick=\"save_config\">Save &amp; Apply</button>");
+        html.append("<button type=\"button\" class=\"mc-btn\" onclick=\"reset_all\">").append(html(texts.common("reset_all"))).append("</button>");
+        html.append("<button type=\"button\" class=\"mc-btn\" onclick=\"cancel_config\">").append(html(texts.common("cancel"))).append("</button>");
+        html.append("<button type=\"submit\" class=\"mc-btn mc-btn-primary\" onclick=\"save_config\">").append(html(texts.common("save"))).append("</button>");
         html.append("</footer>");
     }
 
-    private static void appendStandardControlHtml(StringBuilder html, FieldSpec spec, String inputId) {
+    private static void appendStandardControlHtml(StringBuilder html, ConfigTexts texts, FieldSpec spec, String inputId) {
         Class<?> type = spec.field().getType();
         ConfigEntry ann = spec.annotation();
-        String modelAttr = " name=\"" + escapeHtml(spec.key()) + "\" data-model=\"" + escapeHtml(spec.key()) + "\"";
+        String modelAttr = " name=\"" + html(spec.key()) + "\" data-model=\"" + html(spec.key()) + "\""
+                + (texts.tooltip(spec).isEmpty() ? "" : " aria-describedby=\"" + descriptionElementId(spec) + "\"");
 
         if (type == boolean.class || type == Boolean.class) {
             boolean checked = Boolean.TRUE.equals(spec.getCurrentValue());
@@ -585,21 +568,21 @@ public class EnderConfigManager {
         } else if (type.isEnum() || ann.options().length > 0) {
             String cur = spec.getCurrentValueAsString();
             html.append("<select id=\"").append(inputId).append("\" class=\"cfg-input\"").append(modelAttr)
-                    .append(" value=\"").append(escapeHtml(cur)).append("\">");
+                    .append(" value=\"").append(html(cur)).append("\">");
             if (type.isEnum()) {
                 for (Object constant : type.getEnumConstants()) {
                     String val = constant.toString();
                     boolean selected = Objects.equals(cur, val);
-                    html.append("<option value=\"").append(escapeHtml(val)).append("\"")
+                    html.append("<option value=\"").append(html(val)).append("\"")
                             .append(selected ? " selected=\"true\"" : "").append(">")
-                            .append(escapeHtml(val)).append("</option>");
+                            .append(html(texts.option(spec, val))).append("</option>");
                 }
             } else {
                 for (String opt : ann.options()) {
                     boolean selected = Objects.equals(cur, opt);
-                    html.append("<option value=\"").append(escapeHtml(opt)).append("\"")
+                    html.append("<option value=\"").append(html(opt)).append("\"")
                             .append(selected ? " selected=\"true\"" : "").append(">")
-                            .append(escapeHtml(opt)).append("</option>");
+                            .append(html(texts.option(spec, opt))).append("</option>");
                 }
             }
             html.append("</select>");
@@ -607,7 +590,7 @@ public class EnderConfigManager {
             String cur = spec.getCurrentValueAsString();
             html.append("<input id=\"").append(inputId).append("\" type=\"color\" class=\"cfg-input\"")
                     .append(modelAttr)
-                    .append(" value=\"").append(escapeHtml(cur)).append("\" />");
+                    .append(" value=\"").append(html(cur)).append("\" />");
         } else if (isNumericType(type)) {
             double min = ann.min() != -Double.MAX_VALUE ? ann.min() : 0;
             double max = ann.max() != Double.MAX_VALUE ? ann.max() : 100;
@@ -621,14 +604,14 @@ public class EnderConfigManager {
                         .append(" min=\"").append(formatNum(min)).append("\"")
                         .append(" max=\"").append(formatNum(max)).append("\"")
                         .append(" step=\"").append(formatNum(step)).append("\"")
-                        .append(" value=\"").append(escapeHtml(cur)).append("\" />");
+                        .append(" value=\"").append(html(cur)).append("\" />");
                 html.append("<output class=\"cfg-range-val\" for=\"").append(inputId).append("\">{{")
-                        .append(escapeHtml(spec.key())).append("}}</output>");
+                        .append(html(spec.key())).append("}}</output>");
                 html.append("</div>");
             } else {
                 html.append("<input id=\"").append(inputId).append("\" type=\"number\" class=\"cfg-input\"")
                         .append(modelAttr)
-                        .append(" value=\"").append(escapeHtml(cur)).append("\"");
+                        .append(" value=\"").append(html(cur)).append("\"");
                 if (ann.min() != -Double.MAX_VALUE) html.append(" min=\"").append(formatNum(ann.min())).append("\"");
                 if (ann.max() != Double.MAX_VALUE) html.append(" max=\"").append(formatNum(ann.max())).append("\"");
                 html.append(" step=\"").append(formatNum(step)).append("\" />");
@@ -637,12 +620,12 @@ public class EnderConfigManager {
             String cur = spec.getCurrentValueAsString();
             html.append("<input id=\"").append(inputId).append("\" type=\"text\" class=\"cfg-input\"")
                     .append(modelAttr)
-                    .append(" value=\"").append(escapeHtml(cur)).append("\"");
+                    .append(" value=\"").append(html(cur)).append("\"");
             if (!ann.placeholder().isEmpty()) {
-                html.append(" placeholder=\"").append(escapeHtml(ann.placeholder())).append("\"");
+                html.append(" placeholder=\"").append(html(ann.placeholder())).append("\"");
             }
             if (!ann.pattern().isEmpty()) {
-                html.append(" pattern=\"").append(escapeHtml(ann.pattern())).append("\"");
+                html.append(" pattern=\"").append(html(ann.pattern())).append("\"");
             }
             html.append(" />");
         }
@@ -667,13 +650,5 @@ public class EnderConfigManager {
         if (name == null || name.isEmpty()) return "";
         String spaced = name.replaceAll("([a-z])([A-Z])", "$1 $2").replace('_', ' ');
         return Character.toUpperCase(spaced.charAt(0)) + spaced.substring(1);
-    }
-
-    private static String escapeHtml(String s) {
-        if (s == null) return "";
-        return s.replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;");
     }
 }

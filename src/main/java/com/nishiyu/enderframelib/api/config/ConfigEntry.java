@@ -12,6 +12,8 @@ import java.lang.annotation.Target;
  * Marks a configuration field to map it to HTML5 standard form elements
  * ({@code <input>}, {@code <select>}, {@code <fieldset>}, etc.) and validation attributes
  * ({@code min}, {@code max}, {@code step}, {@code pattern}, {@code placeholder}).
+ *
+ * <p>The texts here are shown when the language files of the mod have none for the entry ({@link EnderConfig}).</p>
  */
 @ApiStatus.AvailableSince("1.0")
 @Retention(RetentionPolicy.RUNTIME)
@@ -19,12 +21,13 @@ import java.lang.annotation.Target;
 public @interface ConfigEntry {
 
     /**
-     * Category name for grouping (rendered as HTML {@code <details><summary>} or tabs).
+     * Category name for grouping (rendered as HTML {@code <details><summary>}). It is also the name of the group in the
+     * configuration file.
      */
     String category() default "General";
 
     /**
-     * Display label (auto-generated from field name if empty, or a translation key).
+     * Display label (auto-generated from the field name if empty).
      */
     String label() default "";
 
@@ -70,6 +73,7 @@ public @interface ConfigEntry {
 
     /**
      * Allowed options for String fields (generates a {@code <select>} dropdown with {@code <option>} entries).
+     * These are the values in the configuration file.
      */
     String[] options() default {};
 

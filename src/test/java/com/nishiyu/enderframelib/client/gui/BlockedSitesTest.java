@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client.gui;
 
+import com.nishiyu.enderframelib.LanguageFiles;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
@@ -30,11 +31,13 @@ class BlockedSitesTest {
     @TempDir Path dir;
     private final EnderFrameBuiltInConfig config = new EnderFrameBuiltInConfig();
     private Supplier<Path> savedDir;
+    private Runnable language;
     private EnderConfigScreen screen;
     private SessionContext session;
 
     @BeforeEach
     void register() {
+        language = LanguageFiles.use("ja_jp");
         savedDir = EnderConfigManager.configDirProvider;
         EnderConfigManager.configDirProvider = () -> dir;
         EnderConfigManager.register(MOD, EnderFrameBuiltInConfig.class, config);
@@ -44,6 +47,7 @@ class BlockedSitesTest {
     void close() {
         if (screen != null) ClientWebManager.clearSession(screen.getWebSessionId());
         EnderConfigManager.configDirProvider = savedDir;
+        language.run();
     }
 
     private void open(Refusal... refused) {
@@ -52,6 +56,8 @@ class BlockedSitesTest {
         session = ClientWebManager.getSession(screen.getWebSessionId());
         SessionTesting.step(session, 1000);
     }
+
+    private String say(String id) { return SessionTesting.read(session, () -> session.element(id).getTextContent()); }
 
     private void press(String selector) {
         try {
@@ -72,8 +78,8 @@ class BlockedSitesTest {
         open(new Refusal(RefusalReason.SITE, "example.com"), new Refusal(RefusalReason.SITE, "cdn.test"));
         allow("example.com");
         assertEquals("example.com", ((HTMLInputElement) SessionTesting.read(session, () -> session.element("field_allowedMediaDomains"))).getValue());
-        assertEquals("Allowed when you save", SessionTesting.read(session, () -> session.element("allow_example.com").getTextContent()));
-        assertEquals("Allow", SessionTesting.read(session, () -> session.element("allow_cdn.test").getTextContent()));
+        assertEquals("保存すると許可", say("allow_example.com"));
+        assertEquals("許可", say("allow_cdn.test"));
         assertFalse(config.enableExternalWebMedia);
         assertEquals("", config.allowedMediaDomains);
 

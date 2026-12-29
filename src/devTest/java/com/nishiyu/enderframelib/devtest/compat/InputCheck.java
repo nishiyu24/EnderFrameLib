@@ -33,10 +33,11 @@ import org.lwjgl.glfw.GLFW;
  */
 final class InputCheck {
     private static final Minecraft MC = Minecraft.getInstance();
-    private static final String PAGE = "enderframelib:devtest_input", WALL = "input_wall", FLOATING = "holo_input_floating";
+    static final String WALL = "input_wall";
+    private static final String PAGE = "enderframelib:devtest_input", FLOATING = "holo_input_floating";
     private static final int LEFT = GLFW.GLFW_MOUSE_BUTTON_LEFT, RIGHT = GLFW.GLFW_MOUSE_BUTTON_RIGHT;
     /** 頁の点（CSS px）: ボタン・文字の欄・一覧・何も無い所。 */
-    private static final int[] BUTTON = {64, 64}, TEXT = {64, 192}, LIST = {192, 128}, PLAIN = {320, 128};
+    static final int[] BUTTON = {64, 64}, TEXT = {64, 192}, LIST = {192, 128}, PLAIN = {320, 128};
     private static final AtomicInteger clicks = new AtomicInteger();
 
     private InputCheck() {}
@@ -63,13 +64,13 @@ final class InputCheck {
         command("ef hologram remove input_floating", "fill -3 -60 6 3 -57 9 air", "kill @e[type=!player]", "clear @a", "tp @a 0.5 -60 0.5 0 0");
     }
 
-    private static void place() {
+    static void place() {
         command("fill -3 -60 6 3 -57 9 air", "ef screen place 1 -60 8 north 3 2 " + PAGE + " 384 256 " + WALL,
                 "setblock 2 -59 8 minecraft:dirt", "setblock 2 -60 8 minecraft:dirt"); // ボタンの左隣
     }
 
     /** 頁が映るまで待ち、ボタンの click を数え始める。 */
-    private static boolean watch(String id) {
+    static boolean watch(String id) {
         boolean shown = until(() -> on(() -> session(id) != null && session(id).stats().repaints() > 0), 10_000);
         if (!shown) return false;
         clicks.set(0);
@@ -339,7 +340,7 @@ final class InputCheck {
     }
 
     /** 壁の頁の点 {@code px} へ照準を合わせる（左上の角が x=2・y=-58、手前の面が z=8）。 */
-    private static void look(int[] px) { aim(new Vec3(2 - px[0] / 128.0, -58 - px[1] / 128.0, 8)); }
+    static void look(int[] px) { aim(new Vec3(2 - px[0] / 128.0, -58 - px[1] / 128.0, 8)); }
 
     private static void aim(Vec3 at) {
         doing(() -> {
@@ -355,7 +356,7 @@ final class InputCheck {
     }
 
     /** 人の 1 回の押下（約 100 ms）。 */
-    private static void click(int button) {
+    static void click(int button) {
         doing(() -> mouse(button, true));
         sleep(100);
         doing(() -> mouse(button, false));
@@ -384,7 +385,7 @@ final class InputCheck {
         }
     }
 
-    private static void field(Class<?> of, String name, Object target, Object value) {
+    static void field(Class<?> of, String name, Object target, Object value) {
         try {
             Field f = of.getDeclaredField(name);
             f.setAccessible(true);

@@ -95,7 +95,7 @@ final class NoticesCheck {
         say(!toast("site"), "設定の画面を開くと、知らせが引っ込む");
         shot("notices-settings");
         click("allow_127.0.0.1");
-        say(until(() -> "Allowed when you save".equals(text("allow_127.0.0.1")), 3000), "押すと、許す印に替わる（%s）", text("allow_127.0.0.1"));
+        say(until(() -> Component.translatable("enderframelib.blocked.allowed").getString().equals(text("allow_127.0.0.1")), 3000), "押すと、許す印に替わる（%s）", text("allow_127.0.0.1"));
         say(!CONFIG.enableExternalWebMedia && asked.get() == 0, "保存するまでは、許さない");
         shot("notices-allowed");
         doing(() -> {

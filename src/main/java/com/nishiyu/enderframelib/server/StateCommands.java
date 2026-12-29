@@ -14,7 +14,6 @@ import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -151,12 +150,11 @@ final class StateCommands {
     static int setUiStateValue(CommandSourceStack source, String instanceId, String key, String rawValue) {
         UIState state = UIStateManager.findState(instanceId);
         if (state == null) {
-            source.sendFailure(Component.literal("UIState not found: " + instanceId));
-            return 0;
+            return Replies.fail(source, "state.none", instanceId);
         }
         Object parsed = parseStateValue(rawValue);
         state.set(key, parsed);
-        source.sendSuccess(() -> Component.literal("Updated UIState '" + instanceId + "' [" + key + " = " + parsed + "]"), true);
+        Replies.done(source, "state.updated", instanceId, key, parsed);
         return 1;
     }
 
@@ -169,8 +167,7 @@ final class StateCommands {
         ServerLevel level = source.getLevel();
         BlockEntity be = level.getBlockEntity(pos);
         if (be == null) {
-            source.sendFailure(Component.literal("No BlockEntity at " + pos.toShortString()));
-            return 0;
+            return Replies.fail(source, "state.no_block", pos.toShortString());
         }
         if (be instanceof EnderScreenBlockEntity screenBe && screenBe.getScreenMasterPos() != null) {
             BlockEntity master = level.getBlockEntity(screenBe.getScreenMasterPos());
@@ -178,7 +175,7 @@ final class StateCommands {
         }
         String templateId = explicitTemplateId;
         if (templateId == null || templateId.isEmpty()) {
-            UIState open = UIStateManager.findState(com.nishiyu.enderframelib.api.Ui.Template.blockInstanceId(be));
+            UIState open = UIStateManager.findState(Ui.Template.blockInstanceId(be));
             if (open != null) templateId = open.templateId(); // 名前を省いたら、今ある状態を開く（別の名前で作り直さない）
         }
         if ((templateId == null || templateId.isEmpty()) && be instanceof WebScreenBlockEntity webBe) {
@@ -189,57 +186,47 @@ final class StateCommands {
         }
         String shown = be instanceof WebScreenBlockEntity webBe ? webBe.getTemplateId() : null;
         if (shown != null && !shown.equals(templateId)) {
-            source.sendFailure(Component.literal("This screen shows the template '" + shown + "'. Change it with /ef screen template first."));
-            return 0;
+            return Replies.fail(source, "state.other_template", shown);
         }
         UIState state;
         try {
             state = UIStateManager.getOrCreateBlockEntityState(templateId, be);
         } catch (IllegalStateException e) { // このブロックの画面は、サーバーの HTML の頁を映している
-            source.sendFailure(Component.literal(e.getMessage()));
-            return 0;
+            return Replies.fail(source, "ui.conflict", Ui.Template.blockInstanceId(be));
         }
         for (ServerPlayer player : targets) {
             state.addViewer(player);
         }
-        String finalTemplate = templateId;
-        source.sendSuccess(() -> Component.literal(
-                "Opened UIState '" + state.instanceId() + "' (template=" + finalTemplate + ") for " + targets.size() + " player(s)."), true);
+        Replies.done(source, "state.opened", state.instanceId(), templateId, targets.size());
         return targets.size();
     }
 
     static int infoUiState(CommandSourceStack source, String instanceId) {
         UIState state = UIStateManager.findState(instanceId);
         if (state == null) {
-            source.sendFailure(Component.literal("UIState not found: " + instanceId));
-            return 0;
+            return Replies.fail(source, "state.none", instanceId);
         }
-        source.sendSuccess(() -> Component.literal(
-                "§b[UIState Info]§r id=" + state.instanceId()
-                        + (state.templateId() != null ? " template=" + state.templateId() : " page")
-                        + " viewers=" + state.viewers().size()
-                        + " data=" + state.snapshot()), false);
+        Replies.tell(source, "state.info", state.instanceId(), state.templateId() != null ? state.templateId() : "-", state.viewers().size(), state.snapshot());
         return 1;
     }
 
     static int clearUiState(CommandSourceStack source, String instanceId) {
         UIState state = UIStateManager.findState(instanceId);
         if (state == null) {
-            source.sendFailure(Component.literal("UIState not found: " + instanceId));
-            return 0;
+            return Replies.fail(source, "state.none", instanceId);
         }
         state.close(); // 登録を外すだけでは、見ている人の画面が、値の届かないまま残る
-        source.sendSuccess(() -> Component.literal("Cleared UIState: " + instanceId), true);
+        Replies.done(source, "state.cleared", instanceId);
         return 1;
     }
 
     static int listUiStates(CommandSourceStack source) {
         Set<String> ids = UIStateManager.stateIds();
         if (ids.isEmpty()) {
-            source.sendSuccess(() -> Component.literal("No active UIState instances."), false);
+            Replies.tell(source, "state.empty");
             return 0;
         }
-        source.sendSuccess(() -> Component.literal("§b[Active UIStates (" + ids.size() + ")]§r " + String.join(", ", ids)), false);
+        Replies.tell(source, "state.list", ids.size(), String.join(", ", ids));
         return ids.size();
     }
 }

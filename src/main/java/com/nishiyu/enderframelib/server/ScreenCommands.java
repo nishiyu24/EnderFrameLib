@@ -16,7 +16,7 @@ import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
@@ -185,12 +185,10 @@ public final class ScreenCommands {
     ) {
         Direction facing = parseHorizontalFacing(facingStr);
         if (facing == null) {
-            source.sendFailure(Component.literal("Invalid facing '" + facingStr + "'. Use north, south, east, or west."));
-            return 0;
+            return Replies.fail(source, "screen.facing", facingStr);
         }
         if (!BuiltInRegistries.BLOCK.containsKey(EnderFrameCommands.SCREEN_BLOCK_ID)) {
-            source.sendFailure(Component.literal("Screen block is not registered: " + EnderFrameCommands.SCREEN_BLOCK_ID));
-            return 0;
+            return Replies.fail(source, "screen.no_block", EnderFrameCommands.SCREEN_BLOCK_ID);
         }
         Block screenBlock = BuiltInRegistries.BLOCK.get(EnderFrameCommands.SCREEN_BLOCK_ID);
         ServerLevel level = source.getLevel();
@@ -223,9 +221,7 @@ public final class ScreenCommands {
             }
         }
 
-        source.sendSuccess(() -> Component.literal(
-                "Placed " + blocksW + "x" + blocksH + " block screen at " + origin.toShortString()
-                        + " (facing=" + facing.getName() + ", ui=" + uiId + ")"), true);
+        Replies.done(source, "screen.placed", blocksW, blocksH, origin.toShortString(), facing.getName(), uiId);
         return 1;
     }
 
@@ -240,16 +236,14 @@ public final class ScreenCommands {
         ServerLevel level = source.getLevel();
         BlockEntity rawBe = level.getBlockEntity(pos);
         if (!(rawBe instanceof EnderScreenBlockEntity screenBe)) {
-            source.sendFailure(Component.literal("No EnderScreenBlockEntity at " + pos.toShortString()));
-            return 0;
+            return Replies.fail(source, "screen.none", pos.toShortString());
         }
         if (!screenBe.isActive()) {
             EnderScreenBlockEntity.draw(level, pos);
         }
         BlockPos masterPos = screenBe.getScreenMasterPos() != null ? screenBe.getScreenMasterPos() : pos;
         if (!(level.getBlockEntity(masterPos) instanceof EnderScreenBlockEntity master)) {
-            source.sendFailure(Component.literal("Master screen block not found at " + masterPos.toShortString()));
-            return 0;
+            return Replies.fail(source, "screen.no_master", masterPos.toShortString());
         }
         if (customSessionId != null && !customSessionId.isEmpty()) {
             if (!CommandArgs.isValidId(source, customSessionId)) return 0;
@@ -261,13 +255,10 @@ public final class ScreenCommands {
         master.setDatapackUi(uiId.toString(), resolvedW, resolvedH);
 
         if (!reloadBlockScreenPage(master)) {
-            source.sendFailure(Component.literal("Datapack UI not found: " + uiId));
-            return 0;
+            return Replies.noUi(source, uiId);
         }
 
-        source.sendSuccess(() -> Component.literal(
-                "Loaded UI '" + uiId + "' onto block screen at " + masterPos.toShortString()
-                        + " (session=" + master.getSessionId() + ", " + resolvedW + "x" + resolvedH + "px)"), true);
+        Replies.done(source, "screen.loaded", uiId, masterPos.toShortString(), master.getSessionId(), resolvedW, resolvedH);
         return 1;
     }
 
@@ -312,14 +303,12 @@ public final class ScreenCommands {
     static int drawBlockScreen(CommandSourceStack source, BlockPos pos, String facingStr) {
         ServerLevel level = source.getLevel();
         if (!(level.getBlockEntity(pos) instanceof EnderScreenBlockEntity screenBe)) {
-            source.sendFailure(Component.literal("No EnderScreenBlockEntity at " + pos.toShortString()));
-            return 0;
+            return Replies.fail(source, "screen.none", pos.toShortString());
         }
         if (facingStr != null && !facingStr.isEmpty()) {
             Direction facing = parseHorizontalFacing(facingStr);
             if (facing == null) {
-                source.sendFailure(Component.literal("Invalid facing '" + facingStr + "'. Use north, south, east, or west."));
-                return 0;
+                return Replies.fail(source, "screen.facing", facingStr);
             }
             screenBe.setFacing(facing);
         }
@@ -328,27 +317,24 @@ public final class ScreenCommands {
         if (level.getBlockEntity(masterPos) instanceof EnderScreenBlockEntity master && master.getDatapackUiId() != null) {
             ensureBlockScreenPageLoaded(master);
         }
-        source.sendSuccess(() -> Component.literal("Formed block screen at " + masterPos.toShortString()
-                + " (" + screenBe.getScreenWidth() + "x" + screenBe.getScreenHeight() + " blocks, session=" + screenBe.getSessionId() + ")"), true);
+        Replies.done(source, "screen.formed", masterPos.toShortString(), screenBe.getScreenWidth(), screenBe.getScreenHeight(), screenBe.getSessionId());
         return 1;
     }
 
     static int setBlockScreenTemplate(CommandSourceStack source, BlockPos pos, String templateId) {
         ServerLevel level = source.getLevel();
         if (!(level.getBlockEntity(pos) instanceof EnderScreenBlockEntity screenBe)) {
-            source.sendFailure(Component.literal("No EnderScreenBlockEntity at " + pos.toShortString()));
-            return 0;
+            return Replies.fail(source, "screen.none", pos.toShortString());
         }
         if (!screenBe.isActive()) {
             EnderScreenBlockEntity.draw(level, pos);
         }
         BlockPos masterPos = screenBe.getScreenMasterPos() != null ? screenBe.getScreenMasterPos() : pos;
         if (!(level.getBlockEntity(masterPos) instanceof EnderScreenBlockEntity master)) {
-            source.sendFailure(Component.literal("Master screen block not found at " + masterPos.toShortString()));
-            return 0;
+            return Replies.fail(source, "screen.no_master", masterPos.toShortString());
         }
         master.setCustomTemplateId(templateId);
-        source.sendSuccess(() -> Component.literal("Set template '" + templateId + "' on block screen at " + masterPos.toShortString()), true);
+        Replies.done(source, "screen.template_set", templateId, masterPos.toShortString());
         return 1;
     }
 
@@ -356,36 +342,23 @@ public final class ScreenCommands {
         ServerLevel level = source.getLevel();
         BlockEntity rawBe = level.getBlockEntity(pos);
         if (!(rawBe instanceof WebScreenBlockEntity screenBe)) {
-            source.sendFailure(Component.literal("No WebScreenBlockEntity at " + pos.toShortString()));
-            return 0;
+            return Replies.fail(source, "screen.none", pos.toShortString());
         }
-        StringBuilder sb = new StringBuilder("§b[Screen Info]§r pos=").append(pos.toShortString())
-                .append(" active=").append(screenBe.isActive())
-                .append(" master=").append(screenBe.isMaster())
-                .append(" facing=").append(screenBe.getFacing().getName())
-                .append(" size=").append(screenBe.getScreenWidth()).append("x").append(screenBe.getScreenHeight())
-                .append(" session=").append(screenBe.getSessionId());
-        if (screenBe.getTemplateId() != null) {
-            sb.append(" template=").append(screenBe.getTemplateId());
-        }
+        MutableComponent info = Replies.text("screen.info", pos.toShortString(), screenBe.isActive(), screenBe.isMaster(), screenBe.getFacing().getName(),
+                screenBe.getScreenWidth(), screenBe.getScreenHeight(), screenBe.getSessionId()).copy();
+        if (screenBe.getTemplateId() != null) info.append(Replies.text("screen.info.template", screenBe.getTemplateId()));
         if (rawBe instanceof EnderScreenBlockEntity enderBe) {
-            if (enderBe.getScreenMasterPos() != null) {
-                sb.append(" masterPos=").append(enderBe.getScreenMasterPos().toShortString());
-            }
-            if (enderBe.getDatapackUiId() != null) {
-                sb.append(" ui=").append(enderBe.getDatapackUiId());
-            }
+            if (enderBe.getScreenMasterPos() != null) info.append(Replies.text("screen.info.master", enderBe.getScreenMasterPos().toShortString()));
+            if (enderBe.getDatapackUiId() != null) info.append(Replies.text("screen.info.ui", enderBe.getDatapackUiId()));
         }
-        String msg = sb.toString();
-        source.sendSuccess(() -> Component.literal(msg), false);
+        source.sendSuccess(() -> info, false);
         return 1;
     }
 
     static int clearBlockScreen(CommandSourceStack source, BlockPos pos, boolean destroyBlocks) {
         ServerLevel level = source.getLevel();
         if (!(level.getBlockEntity(pos) instanceof EnderScreenBlockEntity screenBe)) {
-            source.sendFailure(Component.literal("No EnderScreenBlockEntity at " + pos.toShortString()));
-            return 0;
+            return Replies.fail(source, "screen.none", pos.toShortString());
         }
         BlockPos masterPos = screenBe.getScreenMasterPos() != null ? screenBe.getScreenMasterPos() : pos;
         Direction facing = screenBe.getFacing();
@@ -411,8 +384,7 @@ public final class ScreenCommands {
             }
         }
 
-        source.sendSuccess(() -> Component.literal("Cleared block screen at " + masterPos.toShortString()
-                + (destroyBlocks ? " (blocks removed)" : "")), true);
+        Replies.done(source, destroyBlocks ? "screen.removed" : "screen.cleared", masterPos.toShortString());
         return 1;
     }
 }

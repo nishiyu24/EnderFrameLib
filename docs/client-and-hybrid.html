@@ -73,6 +73,22 @@ with item slots. Both are in <code>com.nishiyu.enderframelib.api.client</code>:<
 <p>Recipe viewers ask a container screen for its areas and drop targets with <code>getWebExclusionZones()</code>,
 <code>getHoveredWebIngredient(x, y)</code> and <code>getGhostTargets()</code>. The settings screen of a mod that uses
 <code>EnderConfigManager</code> is registered with <code>ConfigScreens.register(modContainer)</code>.</p>
+<p>The settings screen takes its texts from the language files of your mod, and from the annotations when a text is not there:</p>
+<pre><code class="language-json">{
+  &quot;mymod.configuration.title&quot;: &quot;My Mod Settings&quot;,
+  &quot;mymod.configuration.category.world_screens&quot;: &quot;World Screens&quot;,
+  &quot;mymod.configuration.maxRange&quot;: &quot;Range&quot;,
+  &quot;mymod.configuration.maxRange.tooltip&quot;: &quot;How far the machine reaches.&quot;,
+  &quot;mymod.configuration.mode.FAST&quot;: &quot;Fast&quot;
+}
+</code></pre>
+<p><code>maxRange</code> and <code>mode</code> are field names, <code>FAST</code> is a value as it is written in the settings file, and
+<code>world_screens</code> is the category &quot;World Screens&quot;. The settings file is the same in every language.</p>
+<p>When the player uses the narrator of Minecraft, it reads the element that has the focus, in full-screen pages and in the text
+fields of world screens: its name, value, state and description. Name your controls as you would for a browser: with
+<code>&lt;label for&gt;</code>, the text of the button, or <code>aria-label</code> when there is only an icon. Add
+<code>aria-describedby</code> or <code>title</code> for a description, and give a page the server opens a <code>&lt;title&gt;</code>. Password
+fields are never read out.</p>
 <p>In a container screen, each slot sits on the element whose <code>data-slot</code> is its index, and a slot takes a press before the
 page does. A slot is hidden while its element is not shown or a scroll box cuts the item.
 Override <code>placeSlots()</code>, which runs in every frame, to put slots elsewhere, and <code>slotAt(x, y)</code> to let the page have the press:</p>

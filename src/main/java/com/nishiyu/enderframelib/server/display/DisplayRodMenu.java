@@ -45,6 +45,7 @@ public final class DisplayRodMenu implements UiProvider {
 
     static final String SESSION_PREFIX = "efrod_";
     static final DisplayRodMenu INSTANCE = new DisplayRodMenu();
+    private static final String TEXTS = "enderframelib.rod.";
 
     private static final int WIDTH = 600;
     private static final int HEIGHT = 400;
@@ -85,6 +86,7 @@ public final class DisplayRodMenu implements UiProvider {
         boolean billboard = true;
         /** 「自分」の出し方: 真なら HUD、偽なら操作できる画面。 */
         boolean selfHud;
+        /** 上に出す知らせの鍵（{@link #text}）。 */
         @Nullable String notice;
 
         Context(Kind kind, ResourceKey<Level> dimension, @Nullable BlockPos blockPos, Vec3 spawnPos, float facePlayerYaw) {
@@ -199,7 +201,7 @@ public final class DisplayRodMenu implements UiProvider {
                 String floatingId = value;
                 boolean near = FloatingScreens.nearby(player, NEARBY_RADIUS).stream().anyMatch(e -> e.id().equals(floatingId));
                 if (near && FloatingScreens.remove(player.server, floatingId)) {
-                    ctx.notice = t(player, "フローティング画面を消しました。", "Removed the floating screen.");
+                    ctx.notice = "notice.removed";
                 }
                 refresh(player, ctx);
             }
@@ -209,7 +211,7 @@ public final class DisplayRodMenu implements UiProvider {
 
     private static void pick(ServerPlayer player, Context ctx, @Nullable ResourceLocation site) {
         if (!SiteSessions.isSelectable(site)) {
-            ctx.notice = t(player, "そのサイトは見つかりません。", "That site was not found.");
+            ctx.notice = "notice.no_site";
             refresh(player, ctx);
             return;
         }
@@ -232,58 +234,50 @@ public final class DisplayRodMenu implements UiProvider {
             return;
         }
         close(player);
-        String what = switch (ctx.kind) {
-            case BLOCK -> t(player, "ディスプレイ", "the display");
-            case AIR -> switch (ctx.tab) {
-                case ITEM -> t(player, "空アイテム", "the blank item");
-                case SELF -> t(player, "自分の HUD", "your HUD");
-                case FLOAT -> t(player, "フローティング画面", "a floating screen");
-            };
-        };
-        player.displayClientMessage(Component.literal(
-                t(player, what + " に " + site + " を設定しました", "Set " + site + " on " + what)).withStyle(ChatFormatting.AQUA), true);
+        String done = ctx.kind == Kind.BLOCK ? "block" : ctx.tab.name().toLowerCase(Locale.ROOT);
+        player.displayClientMessage(Component.translatable(TEXTS + "done." + done, site.toString()).withStyle(ChatFormatting.AQUA), true);
     }
 
     private static void clear(ServerPlayer player, Context ctx) {
         if (ctx.kind == Kind.BLOCK) {
             EnderScreenBlockEntity be = blockInReach(player, ctx);
             if (be == null) {
-                ctx.notice = t(player, "ディスプレイに届きません。", "The display is out of reach.");
+                ctx.notice = "notice.unreachable";
             } else {
                 be.clearScreen();
-                ctx.notice = t(player, "画面を消しました。", "Cleared the screen.");
+                ctx.notice = "notice.cleared";
             }
         } else if (ctx.tab == Tab.SELF) {
             SelfDisplay.clearHud(player);
-            ctx.notice = t(player, "HUD を消しました。", "Cleared the HUD.");
+            ctx.notice = "notice.hud_cleared";
         } else if (ctx.tab == Tab.ITEM) {
             ItemStack stack = findBlankItem(player);
             if (stack == null) {
-                ctx.notice = t(player, "空アイテムを手に持ってください。", "Hold a blank item.");
+                ctx.notice = "notice.hold_item";
             } else {
                 BlankDisplaySite.setSite(stack, null, null);
-                ctx.notice = t(player, "空アイテムのサイトを外しました。", "Removed the site from the blank item.");
+                ctx.notice = "notice.item_cleared";
             }
         }
         refresh(player, ctx);
     }
 
-    // ------------------------------------------------------------------ 対象ごとの適用（失敗はメッセージを返す）
+    // ------------------------------------------------------------------ 対象ごとの適用（失敗は知らせの鍵を返す）
 
     private static @Nullable String applyToBlock(ServerPlayer player, Context ctx, ResourceLocation site) {
         EnderScreenBlockEntity be = blockInReach(player, ctx);
-        if (be == null) return t(player, "ディスプレイに届きません。", "The display is out of reach.");
+        if (be == null) return "notice.unreachable";
         ServerLevel level = player.serverLevel();
         // 同じ向きで隣り合うディスプレイをつなぎ直してから、まとまった画面（master）にサイトを持たせる
         EnderScreenBlockEntity.draw(level, ctx.blockPos);
         if (!(level.getBlockEntity(be.getScreenMasterPos()) instanceof EnderScreenBlockEntity master)) {
-            return t(player, "画面を組めませんでした。", "Could not form the screen.");
+            return "notice.not_formed";
         }
         int[] size = blockLayoutSize(master);
         master.setCustomTemplateId(null);
         master.setDatapackUi(site.toString(), size[0], size[1]);
         if (!ScreenCommands.reloadBlockScreenPage(master)) {
-            return t(player, "サイトを読み込めませんでした。", "Could not load the site.");
+            return "notice.not_loaded";
         }
         return null;
     }
@@ -298,9 +292,9 @@ public final class DisplayRodMenu implements UiProvider {
 
     private static @Nullable String applyToItem(ServerPlayer player, ResourceLocation site) {
         ItemStack stack = findBlankItem(player);
-        if (stack == null) return t(player, "空アイテムを手に持ってください。", "Hold a blank item.");
+        if (stack == null) return "notice.hold_item";
         String sessionId = SiteSessions.itemSession(site);
-        if (SiteSessions.ensureLoaded(sessionId) == null) return t(player, "サイトを読み込めませんでした。", "Could not load the site.");
+        if (SiteSessions.ensureLoaded(sessionId) == null) return "notice.not_loaded";
         BlankDisplaySite.setSite(stack, site, sessionId);
         UiOpener.showContent(player, sessionId);
         return null;
@@ -308,14 +302,14 @@ public final class DisplayRodMenu implements UiProvider {
 
     private static @Nullable String spawnFloating(ServerPlayer player, Context ctx, ResourceLocation site) {
         if (!player.level().dimension().equals(ctx.dimension)) {
-            return t(player, "別のディメンションには出せません。", "Cannot place it in another dimension.");
+            return "notice.dimension";
         }
         if (player.getEyePosition().distanceToSqr(ctx.spawnPos) > 64.0) {
-            return t(player, "離れすぎています。もう一度制御棒を使ってください。", "You moved too far. Use the rod again.");
+            return "notice.too_far";
         }
         FloatingScreens.Entry entry = FloatingScreens.spawn(player.serverLevel(), ctx.spawnPos, site,
                 ctx.size.width, ctx.size.height, ctx.facePlayerYaw, ctx.billboard);
-        return entry == null ? t(player, "サイトを読み込めませんでした。", "Could not load the site.") : null;
+        return entry == null ? "notice.not_loaded" : null;
     }
 
     private static @Nullable EnderScreenBlockEntity blockInReach(ServerPlayer player, Context ctx) {
@@ -360,42 +354,38 @@ public final class DisplayRodMenu implements UiProvider {
 
     static String render(ServerPlayer player, Context ctx) {
         StringBuilder b = new StringBuilder(4096);
-        b.append("<html><head><style>").append(STYLE).append("</style></head><body><div id=\"root\">");
+        b.append("<html><head><title>").append(text("title")).append("</title><style>").append(STYLE).append("</style></head><body><div id=\"root\">");
 
-        b.append("<div class=\"head\"><div><h1>").append(esc(t(player, "ディスプレイ制御棒", "Display Control Rod")))
-                .append("</h1><div class=\"sub\">").append(esc(subtitle(player, ctx))).append("</div></div>")
-                .append("<button id=\"close\" onclick=\"server:close\">").append(esc(t(player, "閉じる", "Close")))
+        b.append("<div class=\"head\"><div><h1>").append(text("title"))
+                .append("</h1><div class=\"sub\">").append(subtitle(ctx)).append("</div></div>")
+                .append("<button id=\"close\" onclick=\"server:close\">").append(text("close"))
                 .append("</button></div>");
 
-        if (ctx.notice != null) b.append("<div class=\"notice\">").append(esc(ctx.notice)).append("</div>");
+        if (ctx.notice != null) b.append("<div class=\"notice\">").append(text(ctx.notice)).append("</div>");
 
         ResourceLocation current = null;
         if (ctx.kind == Kind.BLOCK) {
             current = renderBlock(b, player, ctx);
         } else {
             b.append("<div class=\"row\">");
-            tabButton(b, "tab-float", "tab:float", t(player, "フローティング画面", "Floating screen"), ctx.tab == Tab.FLOAT);
-            tabButton(b, "tab-item", "tab:item", t(player, "空アイテム", "Blank item"), ctx.tab == Tab.ITEM);
-            tabButton(b, "tab-self", "tab:self", t(player, "自分", "Yourself"), ctx.tab == Tab.SELF);
+            tabButton(b, "tab-float", "tab:float", text("tab.float"), ctx.tab == Tab.FLOAT);
+            tabButton(b, "tab-item", "tab:item", text("tab.item"), ctx.tab == Tab.ITEM);
+            tabButton(b, "tab-self", "tab:self", text("tab.self"), ctx.tab == Tab.SELF);
             b.append("</div>");
             switch (ctx.tab) {
                 case FLOAT -> renderFloat(b, player, ctx);
                 case ITEM -> current = renderItem(b, player);
-                case SELF -> SelfDisplay.render(b, player, ctx.selfHud);
+                case SELF -> SelfDisplay.render(b, ctx.selfHud);
             }
         }
 
-        renderSites(b, player, current);
+        renderSites(b, current);
         b.append("</div></body></html>");
         return b.toString();
     }
 
-    private static String subtitle(ServerPlayer player, Context ctx) {
-        if (ctx.kind == Kind.BLOCK && ctx.blockPos != null) {
-            return t(player, "ディスプレイブロック ", "Display block ") + ctx.blockPos.toShortString();
-        }
-        return t(player, "空中: 目の前に画面を出す／手に持った空アイテムを設定する／自分に出す",
-                "Air: place a screen in front of you / set the blank item in your hand / show it to yourself");
+    private static String subtitle(Context ctx) {
+        return ctx.kind == Kind.BLOCK && ctx.blockPos != null ? text("block", ctx.blockPos.toShortString()) : text("air");
     }
 
     private static @Nullable ResourceLocation renderBlock(StringBuilder b, ServerPlayer player, Context ctx) {
@@ -405,78 +395,73 @@ public final class DisplayRodMenu implements UiProvider {
                 && be.isActive() && master.getDatapackUiId() != null) {
             current = ResourceLocation.tryParse(master.getDatapackUiId());
         }
-        b.append("<div class=\"row\"><span class=\"label\">").append(esc(t(player, "現在:", "Now:"))).append("</span><span>");
+        b.append("<div class=\"row\"><span class=\"label\">").append(text("now")).append("</span><span>");
         if (be == null) {
-            b.append(esc(t(player, "（届きません）", "(out of reach)")));
+            b.append(text("block.unreachable"));
         } else if (current != null) {
-            b.append(esc(current.toString())).append(" — ").append(be.getScreenWidth()).append("×").append(be.getScreenHeight())
-                    .append(esc(t(player, " ブロック", " blocks")));
+            b.append(text("block.shows", current, be.getScreenWidth(), be.getScreenHeight()));
         } else {
-            b.append(esc(t(player, "なし", "nothing")));
+            b.append(text("nothing"));
         }
         b.append("</span>");
         if (be != null && be.isActive()) {
             b.append("<button id=\"clear\" class=\"danger\" onclick=\"server:clear\">")
-                    .append(esc(t(player, "画面を消す", "Clear screen"))).append("</button>");
+                    .append(text("block.clear")).append("</button>");
         }
-        b.append("</div><div class=\"hint\">").append(esc(t(player,
-                "同じ向きに並べたディスプレイブロックは、長方形なら 1 枚の画面になります（サイトを選ぶたびにつなぎ直します）。",
-                "Display blocks placed side by side facing the same way become one screen when they form a rectangle.")))
+        b.append("</div><div class=\"hint\">").append(text("block.hint"))
                 .append("</div>");
         return current;
     }
 
     private static void renderFloat(StringBuilder b, ServerPlayer player, Context ctx) {
-        b.append("<div class=\"row\"><span class=\"label\">").append(esc(t(player, "大きさ:", "Size:"))).append("</span>");
+        b.append("<div class=\"row\"><span class=\"label\">").append(text("float.size")).append("</span>");
         for (Size s : Size.values()) {
             String label = s.name() + " (" + trim(s.width) + "×" + trim(s.height) + ")";
             tabButton(b, "size-" + s.name().toLowerCase(Locale.ROOT), "size:" + s.name().toLowerCase(Locale.ROOT), label, ctx.size == s);
         }
-        b.append("<span class=\"label\">").append(esc(t(player, "向き:", "Facing:"))).append("</span>");
-        tabButton(b, "orient-billboard", "orient:billboard", t(player, "常にこちらを向く", "Always face viewer"), ctx.billboard);
-        tabButton(b, "orient-fixed", "orient:fixed", t(player, "今の向きで固定", "Fixed"), !ctx.billboard);
+        b.append("<span class=\"label\">").append(text("float.facing")).append("</span>");
+        tabButton(b, "orient-billboard", "orient:billboard", text("float.billboard"), ctx.billboard);
+        tabButton(b, "orient-fixed", "orient:fixed", text("float.fixed"), !ctx.billboard);
         b.append("</div>");
 
         List<FloatingScreens.Entry> nearby = FloatingScreens.nearby(player, NEARBY_RADIUS);
         if (!nearby.isEmpty()) {
-            b.append("<div class=\"label\">").append(esc(t(player, "近くのフローティング画面", "Nearby floating screens"))).append("</div>");
+            b.append("<div class=\"label\">").append(text("float.nearby")).append("</div>");
             for (FloatingScreens.Entry e : nearby.subList(0, Math.min(NEARBY_LIMIT, nearby.size()))) {
                 int dist = (int) Math.round(Math.sqrt(e.position().distanceToSqr(player.getEyePosition())));
-                b.append("<div class=\"item\"><span>").append(esc(e.site().toString())).append(" — ").append(dist).append("m</span>")
+                b.append("<div class=\"item\"><span>").append(text("float.entry", e.site(), dist)).append("</span>")
                         .append("<button id=\"rm-").append(esc(e.id())).append("\" class=\"danger\" onclick=\"server:remove:")
-                        .append(esc(e.id())).append("\">").append(esc(t(player, "消す", "Remove"))).append("</button></div>");
+                        .append(esc(e.id())).append("\">").append(text("float.remove")).append("</button></div>");
             }
         }
-        b.append("<div class=\"label\">").append(esc(t(player, "サイトを選ぶと、目の前に画面が出ます", "Pick a site to place the screen in front of you")))
+        b.append("<div class=\"label\">").append(text("float.hint"))
                 .append("</div>");
     }
 
     private static @Nullable ResourceLocation renderItem(StringBuilder b, ServerPlayer player) {
         ItemStack stack = findBlankItem(player);
         ResourceLocation current = stack != null ? BlankDisplaySite.getSite(stack) : null;
-        b.append("<div class=\"row\"><span class=\"label\">").append(esc(t(player, "現在:", "Now:"))).append("</span><span>");
+        b.append("<div class=\"row\"><span class=\"label\">").append(text("now")).append("</span><span>");
         if (stack == null) {
-            b.append(esc(t(player, "空アイテムをもう片方の手に持ってください", "Hold a blank item in your other hand")));
+            b.append(text("item.hold"));
         } else {
-            b.append(esc(current != null ? current.toString() : t(player, "なし", "nothing")));
+            b.append(current != null ? esc(current.toString()) : text("nothing"));
         }
         b.append("</span>");
         if (current != null) {
             b.append("<button id=\"clear\" class=\"danger\" onclick=\"server:clear\">")
-                    .append(esc(t(player, "サイトを外す", "Remove site"))).append("</button>");
+                    .append(text("item.clear")).append("</button>");
         }
         b.append("</div>");
         return current;
     }
 
-    private static void renderSites(StringBuilder b, ServerPlayer player, @Nullable ResourceLocation current) {
+    private static void renderSites(StringBuilder b, @Nullable ResourceLocation current) {
         List<ResourceLocation> sites = SiteSessions.availableSites();
-        b.append("<div class=\"label\">").append(esc(t(player, "サイト", "Sites"))).append(" (").append(sites.size()).append(")</div>");
+        b.append("<div class=\"label\">").append(text("sites", sites.size())).append("</div>");
         b.append("<div class=\"sites\">");
         if (sites.isEmpty()) {
-            b.append("<span class=\"hint\">").append(esc(t(player,
-                    "サイトがありません。データパックの enderframe_ui/ に HTML を置いてください。",
-                    "No sites. Put HTML files in a datapack's enderframe_ui/ folder."))).append("</span>");
+            b.append("<span class=\"hint\">").append(text("sites.none")).append("</span>");
         }
         int i = 0;
         for (ResourceLocation site : sites) {
@@ -489,19 +474,24 @@ public final class DisplayRodMenu implements UiProvider {
         b.append("</div>");
     }
 
-    private static void tabButton(StringBuilder b, String id, String action, String label, boolean on) {
-        b.append("<button id=\"").append(id).append("\"").append(on ? " class=\"on\"" : "")
-                .append(" onclick=\"server:").append(action).append("\">").append(esc(label)).append("</button>");
+    /** @param label HTML */
+    static void tabButton(StringBuilder b, String id, String action, String label, boolean on) {
+        b.append("<button id=\"").append(id).append("\"").append(on ? " class=\"on\"" : "").append(" aria-pressed=\"").append(on).append('"')
+                .append(" onclick=\"server:").append(action).append("\">").append(label).append("</button>");
     }
 
     private static String trim(float f) {
         return f == Math.round(f) ? Integer.toString(Math.round(f)) : String.format(Locale.ROOT, "%.1f", f);
     }
 
-    /** プレイヤーの言語が日本語なら {@code ja}、それ以外は {@code en}。 */
-    static String t(ServerPlayer player, String ja, String en) {
-        String lang = player.clientInformation().language();
-        return lang != null && lang.toLowerCase(Locale.ROOT).startsWith("ja") ? ja : en;
+    /**
+     * 言語ファイルの文 {@code enderframelib.rod.<key>} を指す HTML。訳すのは見る人のクライアント（サーバーは、どの言語があるかを知らない）。
+     * {@code args} は ID・位置・数だけ（頁の字句の {@code '} と {@code }} を含まない）。
+     */
+    static String text(String key, Object... args) {
+        StringBuilder out = new StringBuilder("{{i18n:").append(TEXTS).append(key);
+        for (Object arg : args) out.append(", '").append(esc(String.valueOf(arg))).append('\'');
+        return out.append("}}").toString();
     }
 
     static String esc(String s) {
