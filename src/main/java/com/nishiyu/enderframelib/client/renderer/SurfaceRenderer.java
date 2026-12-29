@@ -106,10 +106,13 @@ public final class SurfaceRenderer {
     private static boolean paint(PaintRequest request) {
         long tSurface = InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.SURFACE);
         try {
-            if (MinecraftHostSurface.draw(request)) return true;
-            if (!RenderSystem.isOnRenderThread() || request.opacity() < 1f || !MinecraftHostSurface.isFailing(request)) return false; // 溶けかけの面には、知らせも出さない
+            boolean drawable = HostGraphics.openGl();
+            if (drawable && MinecraftHostSurface.draw(request)) return true;
+            if (!RenderSystem.isOnRenderThread() || request.opacity() < 1f || drawable && !MinecraftHostSurface.isFailing(request)) return false; // 溶けかけの面には、知らせも出さない
             // 世界の面は全体を塗り、画面・HUD は文字の周りだけを塗る（HUD の失敗でゲームの画面を隠さない）
-            request.canvas().notice(Component.translatable("enderframelib.message.surface_failed"), request.width(), request.height(), request.screenSpaceText());
+            Component reason = drawable ? Component.translatable("enderframelib.message.surface_failed")
+                    : Component.translatable("enderframelib.message.needs_opengl", Component.translatable("options.videoTitle"), Component.translatable("options.graphicsApi"));
+            request.canvas().notice(reason, request.width(), request.height(), request.screenSpaceText());
             return true;
         } finally {
             InGameProfiler.PROFILER.end(com.nishiyu.enderframelib.client.HostStageTimes.Stage.SURFACE, tSurface);

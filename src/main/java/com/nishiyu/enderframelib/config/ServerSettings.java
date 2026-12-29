@@ -39,6 +39,7 @@ public record ServerSettings(int maxPages, int idleMinutes, int maxPagesPerPlaye
     /** {@link #permissionLevel} の一番小さい値。ほかの人に画面を開かせるコマンドなので、OP でない人には許せない。 */
     public static final int MIN_PERMISSION = 2;
 
+    private static final String FILE_NAME = "enderframelib-server.toml";
     private static final Keys KEYS;
     static final ModConfigSpec FILE;
     private static volatile ServerSettings now;
@@ -57,7 +58,7 @@ public record ServerSettings(int maxPages, int idleMinutes, int maxPagesPerPlaye
 
     /** @param reloaded サーバーが動いている間にファイルが替わった（どのスレッドから呼ばれるかは決まっていない） */
     public static void register(ModContainer mod, IEventBus modEventBus, Runnable reloaded) {
-        mod.registerConfig(ModConfig.Type.SERVER, FILE);
+        mod.registerConfig(ModConfig.Type.SERVER, FILE, FILE_NAME); // 任せると、26.3 では別の名前になり、運営が書いた値を読まない
         modEventBus.addListener(ModConfigEvent.class, event -> {
             if (event.getConfig().getSpec() != FILE) return;
             ILoadedConfig file = event.getConfig().getLoadedConfig();

@@ -6,9 +6,11 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import org.jetbrains.annotations.Nullable;
 
 /** 品物の枠のある画面を、1.21.1 の形のメソッドで書けるようにする（{@link McScreen} と同じ）。 */
 public abstract class McContainerScreen<T extends AbstractContainerMenu> extends AbstractContainerScreen<T> {
@@ -39,6 +41,7 @@ public abstract class McContainerScreen<T extends AbstractContainerMenu> extends
     @Override
     public final void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         render(graphics, mouseX, mouseY, partialTick);
+        typing.frame();
     }
 
     /** 枠の品物と、手に持った品物。 */
@@ -138,6 +141,21 @@ public abstract class McContainerScreen<T extends AbstractContainerMenu> extends
 
     public boolean charTyped(char codePoint, int modifiers) {
         return super.charTyped(character);
+    }
+
+    // ------------------------------------------------------------------ 文字の欄
+
+    private final McTyping typing = new McTyping(this);
+
+    @Override
+    public boolean preeditUpdated(@Nullable PreeditEvent event) {
+        return typing.composing(event) || super.preeditUpdated(event);
+    }
+
+    @Override
+    public void removed() {
+        typing.end();
+        super.removed();
     }
 
     // ------------------------------------------------------------------ 大きさ

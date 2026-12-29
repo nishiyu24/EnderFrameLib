@@ -81,6 +81,33 @@ public class SessionInputPipelineTest {
     }
 
     @Test
+    @DisplayName("変換の途中の文字は欄に出るだけで、確定した文字だけが値に入る（終わりの知らせが、確定した文字の前でも後でも）")
+    void theTextBeingConvertedDoesNotStay() {
+        try (UiEventFixture page = new UiEventFixture("composing")) {
+            page.load("<input id=\"name\" type=\"text\" style=\"width:120px;height:30px\">");
+            page.click("name", UiEventFixture.MC_LEFT);
+            SessionContext session = ClientWebManager.getOrCreateSession(page.sessionId());
+            SessionInput input = session.input();
+            page.record(page.node("name"), "name", "compositionstart", "compositionend");
+
+            input.composing("に", 1);
+            input.composing("にほん", 3);
+            page.step();
+            assertEquals("にほん", session.view().input().edit().orElseThrow().composition());
+            input.composing(null, 0); // SDL: 終わりの知らせが先に来る
+            input.text("日本");
+            input.composing("ご", 1);
+            input.text("語"); // GLFW: 確定した文字が先に来る
+            input.composing(null, 0);
+            input.composing(null, 0);
+            page.step();
+
+            assertEquals("日本語", page.node("name").getAttribute("value"));
+            assertEquals(List.of("name:compositionstart", "name:compositionend", "name:compositionstart", "name:compositionend"), page.log());
+        }
+    }
+
+    @Test
     @DisplayName("label のクリックは GUI とワールド内で同じ既定動作（for 先のコントロール）になる")
     void labelClicksDelegateTheSameWay() {
         String html = "<div id=\"stage\" style=\"width:300px;height:300px\">"

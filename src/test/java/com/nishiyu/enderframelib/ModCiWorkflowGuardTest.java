@@ -90,6 +90,29 @@ class ModCiWorkflowGuardTest {
         assertEquals(lock.group(1), property.group(1), "gradle.properties の bulix_version と engine.lock.tsv の版");
     }
 
+    /** EF7-3: CI の版ごとのジョブは、固定したエンジンで組める全ての版を、check.sh で流す。 */
+    @Test
+    void everyMinecraftVersionHasItsJob() throws IOException {
+        String properties = Files.readString(Path.of("gradle.properties"), StandardCharsets.UTF_8);
+        List<String> wanted = new ArrayList<>(List.of(value(properties, "minecraft_version")));
+        try (Stream<Path> s = Files.list(Path.of("src/mc"))) {
+            for (Path file : s.filter(p -> p.toString().endsWith(".properties")).sorted().toList()) {
+                String needs = value(Files.readString(file, StandardCharsets.UTF_8), "engine");
+                if (needs == null || needs.equals(value(properties, "bulix_version"))) wanted.add(file.getFileName().toString().replace(".properties", ""));
+            }
+        }
+        String build = Files.readString(WORKFLOWS.resolve("build.yml"), StandardCharsets.UTF_8);
+        Matcher matrix = Pattern.compile("(?m)^        mc: \\[(.+?)\\]").matcher(build);
+        assertTrue(matrix.find(), "版の一覧がある");
+        assertEquals(wanted, Stream.of(matrix.group(1).split(",")).map(v -> v.strip().replace("'", "")).toList());
+        assertTrue(build.lines().anyMatch(l -> l.strip().equals("run: bash scripts/check.sh --mc ${{ matrix.mc }}")), "CI は、版ごとに check.sh の全部を流す");
+    }
+
+    private static String value(String properties, String key) {
+        Matcher m = Pattern.compile("(?m)^" + key + "=(\\S+)").matcher(properties);
+        return m.find() ? m.group(1) : null;
+    }
+
     /** EF7-1: 組む版より新しい NeoForge を検査が必ず通り、文書はその 2 つの版を言う。 */
     @Test
     void theJarIsCheckedOnTheNewestNeoForge() throws IOException {
@@ -100,7 +123,6 @@ class ModCiWorkflowGuardTest {
         assertTrue(Integer.parseInt(newest.group(1)) > Integer.parseInt(built.group(1)), "確かめる版は、組む版より新しい");
         String check = Files.readString(Path.of("scripts/check.sh"), StandardCharsets.UTF_8);
         assertTrue(check.contains("run -PefNeo=\"$newest\" runPackagedGameTestServer"), "check.sh が新しい版で配布 JAR を動かす");
-        assertTrue(Files.readString(WORKFLOWS.resolve("build.yml"), StandardCharsets.UTF_8).lines().anyMatch(l -> l.strip().equals("run: bash scripts/check.sh")), "CI は check.sh の全部を流す");
         String guide = Files.readString(Path.of("docs/getting-started.html"), StandardCharsets.UTF_8);
         assertTrue(guide.contains("NeoForge 21.1." + built.group(1) + " or newer (tested up to 21.1." + newest.group(1) + ")"), "ガイドの版が gradle.properties と同じ");
     }

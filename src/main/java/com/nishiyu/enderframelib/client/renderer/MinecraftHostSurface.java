@@ -290,7 +290,7 @@ public final class MinecraftHostSurface {
 
     /** ビュー {@code view} のフレーム {@code frame} を描き、その部分 {@code pieces} を世界へ並びの順に貼る（追跡表示の板。描画スレッド）。 */
     static void drawPieces(View view, FrameSnapshot frame, List<Piece> pieces, PageCanvas canvas) {
-        if (!RenderSystem.isOnRenderThread() || view.isClosed()) return;
+        if (!RenderSystem.isOnRenderThread() || view.isClosed() || !HostGraphics.openGl()) return;
         canvas.flush();
         double now = ClientFrameClock.now();
         McDrawing.pass(false, now);

@@ -8,8 +8,9 @@
 
 ```bash
 # 検査（CI と同じ。engine.lock.tsv で固定したエンジンを取り、SHA-256 を照合してから、組み立て・試験・両方の GameTest サーバー。
-# 最後に、組んだ配布 JAR を最も新しい NeoForge でも動かす）
+# 組んだ配布 JAR を最も新しい NeoForge でも動かし、ほかの版の Minecraft でも組んで GameTest を回す）
 bash scripts/check.sh
+bash scripts/check.sh --mc 26.1.2                         # 1 つの版だけ（1.21.1 も。CI は版ごとのジョブに分ける）
 BULIX_SOURCE=<ディレクトリか URL> bash scripts/check.sh   # エンジンの取得先を替える（照合は同じ）
 
 # 公開前のエンジンで同じ検査（照合しない。Bulix のチェックアウトで ./gradlew publishMavenJavaPublicationToLocalRepoRepository の後）
@@ -40,10 +41,12 @@ powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1   # 時間を測
 ./gradlew jar -Pmc=26.1.2                                    # 26.2 も同じ
 ./gradlew jar -Pmc=26.3 -Pbulix.repo=../bulix/build/repo -Pbulix_version=2.0.0   # 26.3 は、公開前のエンジンが要る
 ./gradlew runMcworldClient -Pmc=26.1.2 -PefJvm=mc.check=1    # 世界を作り、頁を映して撮り、閉じる（build/mc-<版>/mcworldRun/screenshots）
+./gradlew runMcworldClient -Pmc=26.1.2 -PefJvm=mc.check=keys # 頁の欄を選んで 20 秒待つ。日本語の入力などを、本物のキーボードで打って確かめる
 ```
 
 `src/main` は 1.21.1 の名前で書く。ほかの版で名前だけが違う所は改名の表 `src/mc/<層>.renames` に、作りが違う所は差し替えのソース
-`src/mc/<層>/java` に書く。`src/main` を直したら、26.1.2 と 26.2 の `jar` も組めることを確かめる。まだ動かない機能は
+`src/mc/<層>/java` に書く。サーバーの試験は `McGameTests` に足す（26 には `@GameTest` が無い）。ほかの版の起動は `build/mc-<版>` の中だけを使い、
+`run/` には触らない（26 で開いたワールドは、1.21.1 に戻せない）。まだ動かない機能は
 [計画書の EF7-3](docs/MOD_IMPROVEMENT_PLAN.md#ef7-3)。
 
 ### 新しい NeoForge を確かめる

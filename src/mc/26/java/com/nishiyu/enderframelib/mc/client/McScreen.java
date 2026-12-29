@@ -8,8 +8,10 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import org.jetbrains.annotations.Nullable;
 
 /** 画面を、1.21.1 の形のメソッド（{@code render}・座標とボタンの入力）で書けるようにする。 */
 public abstract class McScreen extends Screen {
@@ -32,6 +34,7 @@ public abstract class McScreen extends Screen {
     @Override
     public final void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         render(graphics, mouseX, mouseY, partialTick);
+        typing.frame();
     }
 
     public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
@@ -110,6 +113,21 @@ public abstract class McScreen extends Screen {
 
     public boolean charTyped(char codePoint, int modifiers) {
         return super.charTyped(character);
+    }
+
+    // ------------------------------------------------------------------ 文字の欄
+
+    private final McTyping typing = new McTyping(this);
+
+    @Override
+    public boolean preeditUpdated(@Nullable PreeditEvent event) {
+        return typing.composing(event) || super.preeditUpdated(event);
+    }
+
+    @Override
+    public void removed() {
+        typing.end();
+        super.removed();
     }
 
     // ------------------------------------------------------------------ 大きさ

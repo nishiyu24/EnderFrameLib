@@ -23,6 +23,9 @@ class RegressionCatalogTest {
     private static final Pattern TEST_METHOD = Pattern.compile(
             "@(?:Test|ParameterizedTest|RepeatedTest|TestFactory)\\b[^;{}]*?(?:\\{[^{}]*\\}[^;{}]*?)*?\\b(?:void|Stream<[^>]*>)\\s+(\\w+)\\s*\\(");
 
+    /** Minecraft 26 の GameTest（{@code src/mc} の McGameTests）は、注釈ではなく一覧に載せて登録する。 */
+    private static final Path GAME_TESTS_26 = Path.of("src/mc/26/java/com/nishiyu/enderframelib/gametest/McGameTests.java");
+
     static boolean declaresTest(String source, String method) {
         Matcher m = TEST_METHOD.matcher(source);
         while (m.find()) if (m.group(1).equals(method)) return true;
@@ -52,6 +55,7 @@ class RegressionCatalogTest {
                     for (Path p : sources) {
                         found |= p.getFileName().toString().equals(m.group(1) + ".java") && declaresTest(Files.readString(p, StandardCharsets.UTF_8), m.group(2));
                     }
+                    found |= m.group(1).equals("McGameTests") && Files.readString(GAME_TESTS_26, StandardCharsets.UTF_8).contains("McGameTests::" + m.group(2));
                 }
                 if (!found) bad.add("テストが無い: " + t);
             }

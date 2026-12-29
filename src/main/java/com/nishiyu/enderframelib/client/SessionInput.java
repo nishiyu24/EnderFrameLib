@@ -17,6 +17,7 @@ import io.github.bulixengine.platform.window.DragFile;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Event;
 import io.github.bulixengine.web.KeyboardEvent;
+import org.jetbrains.annotations.Nullable;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -176,13 +177,27 @@ public final class SessionInput {
         return session.dispatch(this::editingFromFrame, GlfwKeys.key(key, scancode, mods, down, repeat)).consumed();
     }
 
-    /** 文字の入力。ビューが使ったか（欄を編集中か）を返す。 */
+    /** 文字の入力（変換していれば、その確定）。ビューが使ったか（欄を編集中か）を返す。 */
     public boolean text(String text) {
         if (text == null || text.isEmpty()) return false;
+        composing(null, 0); // 終わりの知らせが、確定した文字の後に来ることがある
         return session.dispatch(this::editingFromFrame, HostInput.text(text)).consumed();
     }
 
-    /** IME の変換の始まり・途中・確定。 */
+    /** 変換の途中か（Minecraft のスレッド）。 */
+    private boolean composing;
+
+    /** 変換（IME）の途中の文字 {@code text} と、その中のカーソル。null なら変換が終わった（確定した文字は {@link #text} で来る）。 */
+    public void composing(@Nullable String text, int cursor) {
+        if (text == null) {
+            if (composing) session.send(HostInput.compositionEnd(""));
+        } else {
+            if (!composing) session.send(HostInput.compositionStart());
+            session.send(HostInput.compositionUpdate(text, cursor));
+        }
+        composing = text != null;
+    }
+
     /**
      * OS から窓へ落としたファイル（Minecraft の窓は GLFW なので、落とした時の知らせ {@code Screen#onFilesDrop} だけが来る）。
      * 落とした点で {@code dragenter} → {@code dragover} → {@code drop} を続けて渡す（受け手が受けなければエンジンが {@code dragleave} にする。
@@ -195,18 +210,6 @@ public final class SessionInput {
         DragData data = DragData.ofFiles(files);
         move(x, y);
         session.send(HostInput.dragEnter(x, y, 0, data), HostInput.dragOver(x, y, 0, data), HostInput.dragDrop(x, y, 0, data));
-    }
-
-    public void compositionStart() {
-        session.send(HostInput.compositionStart());
-    }
-
-    public void compositionUpdate(String data, int cursor) {
-        session.send(HostInput.compositionUpdate(data, cursor));
-    }
-
-    public void compositionEnd(String data) {
-        session.send(HostInput.compositionEnd(data));
     }
 
     /** 描いたフレームで点 {@code (x, y)} の下の要素（無ければ空。論理の側を待たない）。 */

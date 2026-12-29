@@ -47,6 +47,8 @@ public class InvisibleInputScreen extends Screen {
         narration.used();
     }
 
+    public String sessionId() { return sessionId; }
+
     /** 編集している頁。閉じていれば null（作り直さない。EF8-1）。 */
     private @Nullable SessionContext session() {
         return ClientWebManager.getSession(sessionId);

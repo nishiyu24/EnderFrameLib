@@ -3,6 +3,8 @@ package com.nishiyu.enderframelib.devtest;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.api.client.ScreenSupport;
+import com.nishiyu.enderframelib.client.ClientWebManager;
+import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
@@ -10,6 +12,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
@@ -27,6 +30,7 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
@@ -38,6 +42,7 @@ import java.util.function.BooleanSupplier;
 @EventBusSubscriber(modid = EnderFrameLib.MODID, value = Dist.CLIENT)
 public final class McVersionCheck {
     private static final boolean ASKED = System.getProperty("mc.check") != null;
+    private static final boolean KEYS = "keys".equals(System.getProperty("mc.check"));
     private static final String PAGE = "enderframelib:mc_version_check";
     /** 最初の画面が開くときに入る（このクラスは Minecraft より先に読まれる）。 */
     private static Minecraft mc;
@@ -62,31 +67,88 @@ public final class McVersionCheck {
     private static void run() {
         try {
             openWorld();
-            shot("plain");
-            step("hud", "ef hud set @a enderframelib:hud_test");
-            step("hud_off", "ef hud clear @a");
-            step("hologram", "ef hologram spawn check_floating -2.5 -58.5 7.0 " + PAGE + " 3 2 north true 384 256");
-            step("hologram_off", "ef hologram remove check_floating");
-            step("screen", "ef screen place 3 -60 7 north 3 2 " + PAGE + " 384 256 check_wall");
-            step("world", "ef hologram spawn check_floating -2.5 -58.5 7.0 " + PAGE + " 3 2 north true 384 256",
-                    "setblock 1 -60 5 minecraft:gold_block", "setblock -2 -60 5 minecraft:light_blue_stained_glass", "ef hud set @a enderframelib:hud_test");
+            if (!KEYS) showEverywhere();
             command("ef hud clear @a");
             mc.execute(() -> mc.player.connection.sendCommand("ef open " + PAGE));
             say(until(() -> mc.screen instanceof EnderScreen, 10_000), "ef open で画面が開く: %s", mc.screen);
             sleep(2000);
             shot("open");
-            if (mc.screen instanceof EnderScreen page) {
-                press(page.support(), 24, 118);
-                press(page.support(), 100, 165);
-                mc.submit(() -> "abcあ".codePoints().forEach(c -> mc.screen.charTyped(new CharacterEvent(c)))).join();
-                frames(30);
-                shot("typed");
-            }
+            if (mc.screen instanceof EnderScreen page) typeInThePage(page.support());
         } catch (Throwable e) {
             EnderFrameLib.LOGGER.error("[mc-check] 止まった", e);
         }
         EnderFrameLib.LOGGER.info("[mc-check] 終わり");
         mc.execute(mc::stop);
+    }
+
+    /** HUD・ホログラム・画面のブロックと、その前後の関係。 */
+    private static void showEverywhere() throws InterruptedException {
+        shot("plain");
+        step("hud", "ef hud set @a enderframelib:hud_test");
+        step("hud_off", "ef hud clear @a");
+        step("hologram", "ef hologram spawn check_floating -2.5 -58.5 7.0 " + PAGE + " 3 2 north true 384 256");
+        step("hologram_off", "ef hologram remove check_floating");
+        step("screen", "ef screen place 3 -60 7 north 3 2 " + PAGE + " 384 256 check_wall");
+        step("world", "ef hologram spawn check_floating -2.5 -58.5 7.0 " + PAGE + " 3 2 north true 384 256",
+                "setblock 1 -60 5 minecraft:gold_block", "setblock -2 -60 5 minecraft:light_blue_stained_glass", "ef hud set @a enderframelib:hud_test");
+    }
+
+    /**
+     * 頁の欄を選んで打つ。文字と変換の途中は Minecraft が画面へ渡すのと同じ口から入れ、キーボードの文字を届けるかは Minecraft の側の印で見る。
+     * {@code -PefJvm=mc.check=keys} なら、欄を選んだまま 20 秒待ち、本物のキーボードで打った結果を記録する。
+     */
+    private static void typeInThePage(ScreenSupport page) throws InterruptedException {
+        press(page, 24, 118);
+        say(!takesKeys(), "欄を選ぶ前は、文字を頼まない");
+        press(page, 100, 165);
+        frames(10);
+        say(takesKeys(), "欄を選ぶと、Minecraft が文字を届ける");
+        if (KEYS) {
+            for (int i = 0; i < 20; i++) {
+                EnderFrameLib.LOGGER.info("[mc-check] 打って下さい: 欄は「{}」 変換の途中は「{}」", page.inputValue("text"), composition(page));
+                sleep(1000);
+            }
+            shot("keys");
+            return;
+        }
+        type("abcあ");
+        compose("にほんご");
+        shot("composing");
+        say("にほんご".equals(composition(page)), "変換の途中の文字が欄に出る: %s", composition(page));
+        compose(null);
+        type("日本語");
+        frames(20);
+        say("abcあ日本語".equals(page.inputValue("text")), "確定した文字だけが残る: %s", page.inputValue("text"));
+        shot("typed");
+        press(page, 300, 230);
+        frames(10);
+        say(!takesKeys(), "欄の外を押すと、文字を頼むのをやめる");
+    }
+
+    /** Minecraft が、キーボードの文字を画面へ届けるか（26.1.2・26.2 では、日本語の入力を許すか）。 */
+    private static boolean takesKeys() {
+        try {
+            var on = com.mojang.blaze3d.platform.TextInputManager.class.getDeclaredField("textInputEnabled");
+            on.setAccessible(true);
+            return on.getBoolean(mc.textInputManager());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void type(String text) {
+        mc.submit(() -> text.codePoints().forEach(c -> mc.screen.charTyped(new CharacterEvent(c)))).join();
+        frames(10);
+    }
+
+    /** 変換の途中の文字（null なら、変換が終わった）。 */
+    private static void compose(String text) {
+        mc.submit(() -> KeyboardHandler.submitPreeditEvent(mc.screen, text == null ? null : new PreeditEvent(text, text.length(), List.of(text), 0))).join();
+        frames(20);
+    }
+
+    private static String composition(ScreenSupport page) {
+        return ClientWebManager.getSession(page.sessionId()).view().input().edit().map(e -> e.composition()).orElse("");
     }
 
     private static void step(String name, String... lines) throws InterruptedException {
@@ -123,7 +185,7 @@ public final class McVersionCheck {
         mc.execute(() -> mc.createWorldOpenFlows().createFreshLevel("check-" + System.currentTimeMillis(),
                 new LevelSettings("check", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT),
                 new WorldOptions(1, false, false), r -> r.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen));
-        if (!until(() -> mc.level != null && mc.player != null && mc.screen == null && mc.getOverlay() == null, 120_000)) throw new IllegalStateException("世界が開かない: " + mc.screen);
+        if (!until(() -> mc.level != null && mc.player != null && mc.screen == null && mc.getOverlay() == null, 45_000)) throw new IllegalStateException("世界が開かない: " + mc.screen);
         command("gamerule send_command_feedback false", "time set 6000", "weather clear", "tp @a 0.5 -60 0.5 0 0");
         frames(60);
     }

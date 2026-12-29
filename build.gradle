@@ -178,6 +178,8 @@ neoForge {
         }
 
         configureEach {
+            // run/ は 1.21.1 の世界と設定。ほかの版で開くと、Minecraft が世界を新しい形に変えて戻せないので、使わせない
+            if (otherMc) gameDirectory.convention(layout.buildDirectory.dir("run/${name}"))
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             logLevel = org.slf4j.event.Level.DEBUG
         }
@@ -217,6 +219,21 @@ neoForge {
         into(neoForge.runs.getByName(runName).gameDirectory.dir('mods'))
     }
     neoForge.runs.getByName(runName).taskBefore(stage)
+}
+
+// GameTest のサーバーは、MOD を読み込めないと、試験を 1 件も流さずに 0（成功）で終わることがある。通った件数がログに無ければ落とす
+['gameTestServer', 'packagedGameTestServer'].each { runName ->
+    def log = neoForge.runs.getByName(runName).gameDirectory.file('logs/latest.log')
+    tasks.named("run${runName.capitalize()}") {
+        def started = 0L
+        doFirst { started = System.currentTimeMillis() }
+        doLast {
+            def file = log.get().asFile
+            def passed = file.file && file.lastModified() >= started ? file.getText('ISO-8859-1') =~ /All (\d+) required tests passed/ : null
+            def count = passed?.find() ? passed.group(1).toInteger() : 0
+            if (count <= (otherMc ? 1 : 0)) throw new GradleException("MOD の GameTest が流れていない（${count} 件）: ${file}") // 26 には、Minecraft の試験が 1 件ある
+        }
+    }
 }
 
 // 開発の起動（client・server・gameTestServer ほか。packaged の 2 つを除く）では、エンジンの 3 JAR を NeoForge の起動の層に載せる
@@ -277,20 +294,18 @@ if (otherMc) {
     ['main', 'devTest'].each { set ->
         def mine = { String layer, String kind -> set == 'main' ? "src/mc/${layer}/${kind}" : "src/mc/${layer}/${set}/${kind}" }
         def sources = tasks.register(set == 'main' ? 'mcSources' : 'mcDevSources', Sync) {
-            def add = { String dir, int first -> // first: この場所のソースに当てる、最初の表
+            def add = { String dir, int first, List<String> skip -> // first: この場所のソースに当てる、最初の表
                 def table = rules.drop(first).flatten()
                 from(dir) {
+                    exclude(skip)
                     eachFile { source ->
                         def rows = table.findAll { it.in == null || source.path.contains(it.in) }
                         source.filter { String line -> rows.inject(line) { text, rule -> rule.find.matcher(text).replaceAll(rule.put) } }
                     }
                 }
             }
-            layers.eachWithIndex { layer, i -> add(mine(layer, 'java'), layers.size() - i) }
-            if (set == 'main') {
-                add('src/main/java', 0)
-                (mcValues.getProperty('later') ?: '').split(',').collect { it.trim() }.findAll().each { exclude(it) }
-            }
+            layers.eachWithIndex { layer, i -> add(mine(layer, 'java'), layers.size() - i, []) }
+            if (set == 'main') add('src/main/java', 0, (mcValues.getProperty('later') ?: '').split(',').collect { it.trim() }.findAll())
             duplicatesStrategy = DuplicatesStrategy.EXCLUDE // 新しい層のものを使う
             filteringCharset = 'UTF-8'
             inputs.property('rules', rules.toString())

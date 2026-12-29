@@ -9,6 +9,7 @@
   "item.enderframelib.blank_item.empty": "No site. Hold it with a Display Control Rod and right-click the air",
   "enderframelib.message.page_too_large": "Screen \"%s\" is too large to display (see the server log)",
   "enderframelib.message.surface_failed": "Cannot display",
+  "enderframelib.message.needs_opengl": "Only shown with OpenGL (%s: %s)",
   "enderframelib.message.hud_shown": "HUD pages: shown",
   "enderframelib.message.hud_hidden": "HUD pages: hidden",
   "enderframelib.notice.more": "%s and %s more",

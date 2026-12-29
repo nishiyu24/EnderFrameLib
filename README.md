@@ -82,7 +82,8 @@ Run in this directory:
 ### Checks with the pinned engine
 
 `engine.lock.tsv` pins one engine version with the size and SHA-256 of every artifact. `bash scripts/check.sh` downloads those
-files, verifies them, then runs the build, the tests and both GameTest servers against them only; CI runs the same script. Set
+files, verifies them, then runs the build, the tests and both GameTest servers against them only, and builds the experimental
+Minecraft 26.1.2 and 26.2 JARs and runs their GameTest servers; CI runs the same script, one job per Minecraft version. Set
 `BULIX_SOURCE=<directory or URL>` to take the files from somewhere else (they are verified the same way). The digests of the mod
 JAR and of the embedded JARs are written to `build/mod-jar.tsv`.
 

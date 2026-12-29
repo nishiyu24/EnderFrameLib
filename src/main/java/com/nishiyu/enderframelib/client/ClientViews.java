@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.client.renderer.HostGraphics;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDetail;
 import com.nishiyu.enderframelib.dom.McHostElements;
 import io.github.bulixengine.host.BulixEngine;
@@ -51,9 +52,9 @@ public final class ClientViews {
         workerThreads = threads;
     }
 
-    /** これから作るビューを GPU で描くか（Minecraft の窓を受けた）。 */
+    /** これから作るビューを GPU で描くか（Minecraft の窓を受け、Minecraft が OpenGL で描いている）。 */
     public static boolean gpu() {
-        return hostWindow != null;
+        return hostWindow != null && HostGraphics.openGl();
     }
 
     private static BulixEngine engine() {
@@ -106,7 +107,7 @@ public final class ClientViews {
                 .resources(ClientViews::resourceText)
                 .i18n(ClientLocalEnvProvider::translateKey); // {{i18n:…}} はゲームの言語で訳す（M6f-7F。以前は global の文脈の欄）
         LongSupplier window = hostWindow;
-        if (window != null) b.target(BulixEngine.Target.GPU).gpu(GpuApi.GL).hostDevice(HostGpu.openGl(window.getAsLong()));
+        if (gpu()) b.target(BulixEngine.Target.GPU).gpu(GpuApi.GL).hostDevice(HostGpu.openGl(window.getAsLong()));
         configure.accept(b);
         return b.build();
     }

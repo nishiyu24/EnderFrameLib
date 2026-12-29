@@ -1,7 +1,7 @@
 # 回帰カタログ（EnderFrameLib の側）。直した不具合 1 件につき 1 行。どのテストが再発を見張っているかを引く。
 # 形式: 元 | テスト | 1 行の説明
 #   元     : 計画の段の番号か、コミット（7 桁以上の 16 進）。§6-N と段の番号は Bulix の計画書のもの。分割前のコミットもこのリポジトリの履歴にある
-#   テスト : クラス名#メソッド名（src/test/java に @Test 系の注釈つきで実在すること）。カンマ区切りで複数
+#   テスト : クラス名#メソッド名（src/test/java に @Test 系の注釈つきで実在すること。McGameTests は src/mc の Minecraft 26 の GameTest）。カンマ区切りで複数
 # 運用: 不具合を直したら、同じコミットでここに 1 行足す。RegressionCatalogTest がテストの実在を検査する。エンジンの不具合は Bulix の同名のファイルに書く
 
 # --- 入力・その他 ---
@@ -152,3 +152,6 @@ EF6-2 | CommandLinesTest#impossibleCommandsChangeNothing | 無い ID の session
 EF6-3 | UiLimitsTest#statesWithoutABlockAreBounded, UiLimitsTest#personalUisAreBoundedPerPlayer | テンプレートの状態と 1 人だけの UI に上限が無く、MOD が閉じ忘れるとサーバーが止まるまで増え続けた
 EF6-5 | JeiIntegrationTest#keysTypedInAFieldOfThePageGoToThePageBeforeJei | JEI があると、頁の欄に打った「r」や「u」を JEI が取り、ポインターの下の品物のレシピを開いた
 EF6-5 | JeiIntegrationTest#otherModsSeeTheSizeInTheWindow | 縮めて描いたコンテナ画面の大きさを、倍率を掛ける前の頁の大きさで答えたので、横に空きがあっても JEI の一覧が消えた
+EF7-3 | SessionInputPipelineTest#theTextBeingConvertedDoesNotStay | Minecraft 26 では、頁の欄を選んでも日本語の入力が切られ（26.3 では文字が届かず）、変換の途中の文字も出なかった。欄を選んだことは McVersionCheck が実機で見る
+EF7-3 | McGameTests#savesOfTheOldMinecraftAreRead, McGameTests#aBrokenOldSaveIsLeftAlone | 1.21.1 のワールドを Minecraft 26 で開くと、保存の置き場所が変わり、ホログラムとサーバーの頁の保存が消えたように見えた
+EF7-3 | McGameTests#theSettingsKeepTheirFile | Minecraft 26.3 では運営の設定が enderframelib-synced.toml という別のファイルになり、前の版で書いた値を読まなかった
