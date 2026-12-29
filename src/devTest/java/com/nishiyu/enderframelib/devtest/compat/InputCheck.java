@@ -207,6 +207,8 @@ final class InputCheck {
         sleep(200);
         say(opened && "abcd".equals(value) && selection[0] == selection[1] && inFront() == 0, "文字の欄を右クリックすると書け、動かしただけでは選ばない（%s、選択 %d〜%d、置いた石 %d 個）",
                 value, selection[0], selection[1], inFront());
+        String kept = on(() -> session(WALL).stateStore().get("text"));
+        say("abcd".equals(kept), "世界の画面の欄に打った値が、data-model の鍵にも入る（%s）", kept);
         restore();
     }
 

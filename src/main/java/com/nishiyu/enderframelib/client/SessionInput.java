@@ -270,11 +270,11 @@ public final class SessionInput {
     }
 
     private void valueChanged(Event e) {
-        Gui g = gui;
-        if (g.inputChanged() == null || !(e.getTarget() instanceof Element el) || el.getId().isEmpty()) return;
+        if (!(e.getTarget() instanceof Element el) || el.getId().isEmpty()) return;
         String value = valueOf(el);
-        g.inputChanged().accept(el.getId(), value);
-        session.stateStore().notifyElementModelChanged(el.getId(), value);
+        session.stateStore().fieldChanged(el, value); // 先に店へ入れる: 画面の受け皿は、新しい値を state から読める
+        Gui g = gui;
+        if (g.inputChanged() != null) g.inputChanged().accept(el.getId(), value);
     }
 
     private void submitted(Event e) {

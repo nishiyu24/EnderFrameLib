@@ -9,7 +9,6 @@ import com.nishiyu.enderframelib.api.client.ScreenHooks;
 import com.nishiyu.enderframelib.api.client.ScreenState;
 import com.nishiyu.enderframelib.api.client.ScreenSupport;
 import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.client.ReactiveStateStore;
 import com.nishiyu.enderframelib.client.PageSize;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionKind;
@@ -49,9 +48,8 @@ public final class ScreenPage implements ScreenSupport {
     private final ScreenHooks hooks;
     private final String sessionId;
     private final @Nullable String templateId;
-    /** メニューのある画面か（値の店はセッションのもの。枠の下に別の絵が無いので音の鳴らし方も違う）。 */
+    /** メニューのある画面か（窓との余白と、描くときの音の鳴らし方が違う）。 */
     private final boolean container;
-    private final ReactiveStateStore state;
     private final EnderScreenDelegate input;
     private final WebViewport viewport;
     /** 頁を画面の大きさに合わせるか（大きさの決まった頁は倍率で拡げて中央に置く）。 */
@@ -65,20 +63,18 @@ public final class ScreenPage implements ScreenSupport {
     /** DevTools のインスペクタを出しているか（開発者モードの F12）。 */
     private boolean inspecting;
 
-    private ScreenPage(ScreenHooks hooks, String sessionId, @Nullable String templateId, boolean container,
-                       ReactiveStateStore state, int width, int height) {
+    private ScreenPage(ScreenHooks hooks, String sessionId, @Nullable String templateId, boolean container, int width, int height) {
         this.hooks = hooks;
         this.sessionId = sessionId;
         this.templateId = templateId;
         this.container = container;
-        this.state = state;
         this.responsive = responsive(width, height);
         this.viewport = responsive
                 ? new WebViewport(AbstractEnderScreen.DEFAULT_WIDTH, AbstractEnderScreen.DEFAULT_HEIGHT)
                 : new WebViewport(width, height);
         this.marginRatio = margin(width, height, container);
         openSession();
-        this.input = new EnderScreenDelegate(sessionId, state, hooks::dropped);
+        this.input = new EnderScreenDelegate(sessionId, hooks::dropped);
     }
 
     private static boolean responsive(int width, int height) { return width <= 0 || height <= 0; }
@@ -96,12 +92,11 @@ public final class ScreenPage implements ScreenSupport {
     }
 
     public static ScreenPage screen(ScreenHooks hooks, String sessionId, int width, int height) {
-        return new ScreenPage(hooks, sessionId, null, false, new ReactiveStateStore(sessionId), width, height);
+        return new ScreenPage(hooks, sessionId, null, false, width, height);
     }
 
     public static ScreenPage container(ScreenHooks hooks, String sessionId, @Nullable String templateId, int width, int height) {
-        return new ScreenPage(hooks, sessionId, templateId, true,
-                ClientWebManager.getOrCreateSession(sessionId, () -> firstSize(width, height, true)).stateStore(), width, height);
+        return new ScreenPage(hooks, sessionId, templateId, true, width, height);
     }
 
     private @Nullable SessionContext session() {
@@ -110,7 +105,7 @@ public final class ScreenPage implements ScreenSupport {
 
     @Override public String sessionId() { return sessionId; }
 
-    @Override public ScreenState state() { return state; }
+    @Override public ScreenState state() { return input.state(); }
 
     // ------------------------------------------------------------------ 配置
 
@@ -152,13 +147,11 @@ public final class ScreenPage implements ScreenSupport {
     public void load(boolean force) {
         openSession().stillInUse(); // 最初の 1 フレームを描く前から、重い世界の画面より先に組む（EF3-10）
         input.bindScreen();
-        input.clearHandlers();
-        state.clearBindings();
         hooks.registerActions();
         hooks.layout();
         if (templateId != null && !templateId.isEmpty()) loadTemplate(templateId, force);
         else ClientWebManager.initOrBindSession(sessionId, hooks.html(), htmlResource, width(), height(), force);
-        state.forceSync();
+        input.state().forceSync();
     }
 
     /** 頁をファイルから読み直す（開発者モードの F5 と、ファイルが変わったとき）。 */
@@ -229,7 +222,7 @@ public final class ScreenPage implements ScreenSupport {
     /** 描く前の論理の側（M4-6b）: 画面の値を DOM へ写し、変わっていれば組ませる。サーバーの頁がまだ無ければ頼む。 */
     @Override
     public void beforeFrame() {
-        state.syncToDom();
+        input.state().syncToDom();
         SessionContext session = session();
         if (session != null) {
             session.stillInUse();
@@ -331,7 +324,6 @@ public final class ScreenPage implements ScreenSupport {
     @Override
     public void removed(Supplier<Comeback> comeback) {
         input.screenRemoved(hooks.screen(), comeback, this::close);
-        if (container) state.clearBindings(); // 店はセッションのもので、画面より長く残る
     }
 
     @Override public void close() { input.closeScreen(); }
@@ -373,7 +365,7 @@ public final class ScreenPage implements ScreenSupport {
                 el.setAttribute("data-ghost-item", resourceId);
                 el.setAttribute("data-item", resourceId);
             }
-            if (el.hasAttribute("data-model")) state.set(el.getAttribute("data-model").trim(), resourceId);
+            session.stateStore().fieldChanged(el, resourceId);
         });
         input.router().sendServerAction("ghost_drop", resourceId, elementId, "ghost_drop");
     }

@@ -681,7 +681,7 @@ public final class SessionContext {
         lastHudData = null;
         trackerEntry = null;
 
-        // 店（stateStore）の結びと見張りは画面のもの。文書の入れ替えでは消さず、画面が読み直すとき・外れるときに画面が消す（EF2-2）
+        // 店（stateStore）の結びと見張りは画面のもの。文書の入れ替えでは消さず、画面が読み直すときと閉じるときに消す（EF2-2）
 
     }
 
@@ -702,6 +702,7 @@ public final class SessionContext {
         return bindings;
     }
 
+    /** このセッションの値の店。画面の {@code state()} も、ここを指す。 */
     public ReactiveStateStore stateStore() {
         return stateStore;
     }

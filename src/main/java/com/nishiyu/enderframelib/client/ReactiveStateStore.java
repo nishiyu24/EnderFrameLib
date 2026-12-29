@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.api.client.ScreenState;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.host.ViewState;
 import io.github.bulixengine.web.Element;
@@ -19,15 +18,15 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * 画面とセッションの状態の店（{@code data-bind}・{@code data-model}・{@code data-if}・{@code data-for} ほかへ写す値）。M6f-7D でエンジンの内部の
- * {@code UiStateStore} の下位クラスをやめ、セッションのビューの公開の状態 {@link View#state()} へ値を渡す MOD の型にした（以前は画面の店・
- * セッションの店・ビューの店の 3 つが同じ文書を別々に結んでいた）。
+ * セッションの値の店（{@code data-bind}・{@code data-model}・{@code data-if}・{@code data-for} ほかへ写す値）。1 つのセッションに 1 つだけあり
+ * （{@link SessionContext#stateStore}）、サーバーの値・画面の {@code state()}・欄に打った値が、全てここへ入る（EF8-5。以前は普通の画面が自分の店を
+ * 別に持ち、2 つの店が同じ頁へ書いていた）。DOM へは、セッションのビューの公開の状態 {@link View#state()} を通して写す（M6f-7D）。
  *
- * <p>値・一覧・サプライヤ・見張りはここが持つ（セッションを作り直しても値が残り、ビューが替わったら新しいビューへ渡し直す）。
- * DOM へ写すのはビューの論理の側（{@link ViewState} の約束）。値はどのスレッドから変えてもよく、サプライヤは {@link #syncToDom} を呼んだ
- * スレッドで読む。</p>
+ * <p>値はどのスレッドから変えてもよい。ビューへ渡すのは論理の側で、そのときの店の値を渡すので、2 つのスレッドが同じ鍵を書いても、頁に出る値は
+ * 店の値と同じになる。サプライヤは {@link #syncToDom} を呼んだスレッドで読み、見張りは Minecraft のスレッドで呼ぶ。サプライヤと見張りは今の画面の
+ * もので、画面が頁を読むときと閉じるときに外す（{@link #clearBindings}）。</p>
  */
-public class ReactiveStateStore implements ScreenState {
+public class ReactiveStateStore {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ReactiveStateStore.class);
 
@@ -45,25 +44,13 @@ public class ReactiveStateStore implements ScreenState {
     /** 最後に値を渡したビュー（替われば全てを渡し直す）。 */
     private volatile View pushedTo;
 
-    /** セッション {@code sessionId} のビューへ写す店（ビューへ渡すのはそのセッションの論理の側）。 */
-    public ReactiveStateStore(String sessionId) {
-        this(sessionId, () -> {
-            SessionContext s = ClientWebManager.getSession(sessionId);
-            return s != null ? s.view() : null;
-        }, task -> {
-            SessionContext s = ClientWebManager.getSession(sessionId);
-            if (s != null) s.onLogic(task);
-        });
-    }
-
     /** {@code view} が今のビュー（無ければ null）を返し、{@code onLogic} がビューの論理の側で仕事を動かす店。 */
-    public ReactiveStateStore(String sessionId, Supplier<View> view, Consumer<Runnable> onLogic) {
+    ReactiveStateStore(String sessionId, Supplier<View> view, Consumer<Runnable> onLogic) {
         this.sessionId = sessionId;
         this.view = Objects.requireNonNull(view, "view");
         this.onLogic = Objects.requireNonNull(onLogic, "onLogic");
     }
 
-    @Override
     public ReactiveStateStore set(String key, Object value) {
         return setInternal(key, value, true);
     }
@@ -74,27 +61,34 @@ public class ReactiveStateStore implements ScreenState {
         String prev = values.put(key, strVal);
         if (Objects.equals(prev, strVal)) return this;
         if (notifyWatchers) notifyWatchers(key, strVal);
-        toView(state -> state.set(key, strVal));
+        push(key);
         return this;
     }
 
+    /**
+     * 見張りは画面のコードなので、Minecraft のスレッドで呼ぶ（サーバーの値と打った値は、論理のスレッドで変わる）。呼ぶまでに外れた見張りは呼ばない。
+     * 値がもう替わっていても呼ばない（替えた方の知らせが別にある。古い値を後から伝えると、見張りだけが古い値で終わる）。
+     */
     private void notifyWatchers(String key, String value) {
-        for (Consumer<String> listener : watchers.getOrDefault(key, List.of())) {
-            try { listener.accept(value); } catch (RuntimeException e) { warnOnce("watcher", key, e); }
-        }
+        if (!watchers.containsKey(key)) return;
+        ClientLogicThreads.toGame(() -> {
+            for (Consumer<String> listener : watchers.getOrDefault(key, List.of())) {
+                if (!value.equals(values.getOrDefault(key, ""))) return;
+                try { listener.accept(value); } catch (RuntimeException e) { warnOnce("watcher", key, e); }
+            }
+        });
     }
 
     /** 鍵 {@code key} の値と一覧を消す（文書では空の値・0 行になる）。 */
-    @Override
     public ReactiveStateStore remove(String key) {
         if (key == null) return this;
         serverKeys.remove(key);
         String prev = values.remove(key);
         if (prev != null) {
             if (!prev.isEmpty()) notifyWatchers(key, "");
-            toView(state -> state.set(key, ""));
+            push(key);
         }
-        if (lists.remove(key) != null) toView(state -> state.setList(key, List.of()));
+        if (lists.remove(key) != null) pushList(key);
         return this;
     }
 
@@ -112,12 +106,21 @@ public class ReactiveStateStore implements ScreenState {
         setList(key, rows);
     }
 
+    /** 閉じたセッションの店 {@code old} から、サーバーが送ったもののほかを引き継ぐ。もうここにある鍵は、ここの方が新しい。 */
+    public void takeOver(ReactiveStateStore old) {
+        old.values.forEach((key, value) -> {
+            if (!old.serverKeys.contains(key) && values.putIfAbsent(key, value) == null) push(key);
+        });
+        old.lists.forEach((key, rows) -> {
+            if (!old.serverKeys.contains(key) && lists.putIfAbsent(key, rows) == null) pushList(key);
+        });
+    }
+
     /** 前にサーバーが送った鍵のうち、{@code keep} に無いものを消す（画面が自分で入れた値は残す）。 */
     void dropServerKeysExcept(Set<String> keep) {
         for (String key : serverKeys) if (!keep.contains(key)) remove(key);
     }
 
-    @Override
     public ReactiveStateStore bind(String key, Supplier<?> supplier) {
         if (key != null && supplier != null) {
             boundSuppliers.put(key, supplier);
@@ -128,7 +131,6 @@ public class ReactiveStateStore implements ScreenState {
         return this;
     }
 
-    @Override
     public ReactiveStateStore watch(String key, Consumer<String> listener) {
         if (key != null && listener != null) watchers.computeIfAbsent(key, k -> new CopyOnWriteArrayList<>()).add(listener);
         return this;
@@ -140,19 +142,13 @@ public class ReactiveStateStore implements ScreenState {
         watchers.clear();
     }
 
-    /**
-     * 要素 {@code elementId} の値が変わった: その要素の {@code data-model} のキーへ値を入れる（論理の側で呼ぶ。要素の属性を読む）。
-     */
-    public void notifyElementModelChanged(String elementId, String newValue) {
-        View v = view.get();
-        if (v == null || v.isClosed() || elementId == null || elementId.isEmpty()) return;
-        Element el = v.window().getDocument().getElementById(elementId);
-        String modelKey = el != null ? el.getAttribute("data-model") : null;
-        if (modelKey != null && !modelKey.isEmpty()) setInternal(modelKey.trim(), newValue, true);
+    /** 欄 {@code field} の値が、利用者の操作で {@code value} になった（論理の側）: その {@code data-model} の鍵へ入れる。 */
+    public void fieldChanged(Element field, String value) {
+        String key = field.getAttribute("data-model");
+        if (key != null && !key.isEmpty()) set(key.trim(), value);
     }
 
     /** 値（無ければビューの店が文書の {@code data-model} から取った初めの値。どちらも無ければ空）。 */
-    @Override
     public String get(String key) {
         String v = values.get(key);
         if (v != null) return v;
@@ -160,35 +156,12 @@ public class ReactiveStateStore implements ScreenState {
         return current != null && !current.isClosed() ? current.state().get(key) : "";
     }
 
-    @Override
-    public int getInt(String key, int defaultVal) {
-        try {
-            String v = get(key);
-            return v.isEmpty() ? defaultVal : Integer.parseInt(v.trim());
-        } catch (NumberFormatException e) { return defaultVal; }
-    }
-
-    @Override
-    public float getFloat(String key, float defaultVal) {
-        try {
-            String v = get(key);
-            return v.isEmpty() ? defaultVal : Float.parseFloat(v.trim());
-        } catch (NumberFormatException e) { return defaultVal; }
-    }
-
-    @Override
-    public boolean getBoolean(String key) {
-        String v = get(key).trim();
-        return "true".equalsIgnoreCase(v) || "1".equals(v);
-    }
-
-    @Override
     public ReactiveStateStore setList(String key, List<Map<String, String>> items) {
         if (key == null) return this;
         List<Map<String, String>> copy = new ArrayList<>();
         if (items != null) for (Map<String, String> item : items) copy.add(new HashMap<>(item));
         List<Map<String, String>> prev = lists.put(key, copy);
-        if (!Objects.equals(prev, copy)) toView(state -> state.setList(key, copy));
+        if (!Objects.equals(prev, copy)) pushList(key);
         return this;
     }
 
@@ -212,12 +185,20 @@ public class ReactiveStateStore implements ScreenState {
                 setInternal(entry.getKey(), entry.getValue().get(), false);
             } catch (RuntimeException e) { warnOnce("bind supplier", entry.getKey(), e); }
         }
-        if (pushedTo == null || pushedTo != view.get()) toView(state -> {}); // ビューが替わっていれば全てを渡し直す（毎フレーム呼ばれる。替わっていなければ列に入れない）
+        applyToDom();
     }
 
-    /** 変わった値を文書へ写させる（{@link #syncToDom} と同じ。写すのはビューの論理の側）。 */
+    /** ビューが替わっていれば、全ての値を渡し直す（替わっていなければ列に入れない）。サプライヤは読まないので、どのスレッドから呼んでもよい。 */
     public void applyToDom() {
-        syncToDom();
+        if (pushedTo == null || pushedTo != view.get()) toView(state -> {});
+    }
+
+    private void push(String key) {
+        toView(state -> state.set(key, values.getOrDefault(key, "")));
+    }
+
+    private void pushList(String key) {
+        toView(state -> state.setList(key, lists.getOrDefault(key, List.of())));
     }
 
     /** ビューの店への仕事 {@code action} をセッションの論理の側で動かす（ビューが無い・閉じていれば何もしない）。 */

@@ -161,3 +161,12 @@ EF7-3 | McSavesGameTest#theSettingsKeepTheirFile | Minecraft 26.3 では運営�
 EF7-3 | OtherMinecraftVersionsTest#otherModsDrawOnTheContainerScreen | Minecraft 26 の品物の枠のある画面に、JEI の一覧などほかの MOD の描画が出ず、背景の段に描いたものは暗くなった
 EF7-3 | OtherMinecraftVersionsTest#theOldShapeOfTheInputWorksByItself | Minecraft 26 で、画面の 1.21.1 の形の入力のメソッドをほかの MOD が直に呼ぶと落ちた
 EF7-3 | ScreenBreakGameTest#aScreenRemovedByACommandClosesItsPage | Minecraft 26 で、画面のブロックを /fill や /setblock で消すと、頁が開いたまま残り、残りのブロックも画面のままだった
+EF8-5 | BothScreensTest#serverValuesReachTheScreen | メニューの無い画面の watch に、サーバーの値の変化が届かなかった（画面の値の店が、サーバーの値の店と別だった）
+EF8-5 | BothScreensTest#theLastWriterWins | メニューの無い画面で、頁を読み直すと、画面が前に入れた値がサーバーの新しい値を上書きした。サーバーが替えた後に前と同じ値を入れ直しても、頁に出なかった
+EF8-5 | BothScreensTest#valuesSurviveAClosedSession | コンテナの画面を閉じてから同じ画面を出し直すと、state の値が頁に出ず、その後に入れた値も届かなかった
+EF8-5 | BothScreensTest#suppliersAreReadOnlyBeforeAFrame | コンテナの画面の bind の読み口が、サーバーの値が届くたびに、Minecraft のスレッドの外で読まれた
+EF8-5 | BothScreensTest#watchersRunOnTheGameThread | watch の受け手が、サーバーの値と打った文字では、Minecraft のスレッドの外で呼ばれた
+EF8-5 | BothScreensTest#bindingsEndWhenTheScreenCloses | コンテナの画面の bind と watch が、上に別の画面を出している間は外れた
+EF8-5 | BothScreensTest#thePageShowsWhatTheStateHolds | サーバーと画面が同時に同じ鍵を書くと、頁に出る値と state の値が食い違うことがあった
+EF8-5 | BothScreensTest#twoScreensShareTheValues | 同じセッションの 2 つのメニューの無い画面が、互いの値を読めなかった
+EF8-5 | SessionInputPipelineTest#typingWithoutAScreenReachesTheStore | 世界の画面で data-model の欄に打った値が state に入らず、サーバーが前と同じ値を送っても頁が戻らなかった

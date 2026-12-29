@@ -47,7 +47,7 @@ class SessionOpenersTest {
     @DisplayName("閉じたセッションに触っても、作り直さず、例外にもならない")
     Stream<DynamicTest> touchingAClosedSessionDoesNotReviveIt() {
         SessionContext opened = ClientWebManager.getOrCreateSession(ID);
-        EnderScreenDelegate screen = new EnderScreenDelegate(ID, opened.stateStore());
+        EnderScreenDelegate screen = new EnderScreenDelegate(ID);
         AbstractEnderScreen page = new AbstractEnderScreen(Component.literal("t"), ID);
         InvisibleInputScreen typing = new InvisibleInputScreen(ID, null);
         return Stream.of(

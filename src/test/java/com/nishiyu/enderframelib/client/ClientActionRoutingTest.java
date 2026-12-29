@@ -156,7 +156,7 @@ public class ClientActionRoutingTest {
         SessionContext session = ClientWebManager.getOrCreateSession(localId);
         session.loadLocalHtml("<div>local</div>", 800, 600);
 
-        new EnderScreenDelegate(localId, session.stateStore()).closeScreen();
+        new EnderScreenDelegate(localId).closeScreen();
 
         assertEquals(List.of(), sent);
         ClientWebManager.clearSession(localId);
@@ -194,9 +194,9 @@ public class ClientActionRoutingTest {
 
         java.util.concurrent.atomic.AtomicInteger hudHits = new java.util.concurrent.atomic.AtomicInteger();
         java.util.concurrent.atomic.AtomicInteger guiHits = new java.util.concurrent.atomic.AtomicInteger();
-        EnderScreenDelegate hudDelegate = new EnderScreenDelegate(hudId, hud.stateStore());
+        EnderScreenDelegate hudDelegate = new EnderScreenDelegate(hudId);
         hudDelegate.onAction("do_it", hudHits::incrementAndGet);
-        EnderScreenDelegate guiDelegate = new EnderScreenDelegate(guiId, gui.stateStore());
+        EnderScreenDelegate guiDelegate = new EnderScreenDelegate(guiId);
         guiDelegate.onAction("do_it", guiHits::incrementAndGet);
         try {
             hud.dom().getElementById("go").dispatchEvent(SessionTesting.clickEvent(hud.dom()));

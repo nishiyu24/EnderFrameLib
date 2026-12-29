@@ -219,6 +219,8 @@ final class ContainerCheck {
         }
         int first = number("#count");
         say(until(() -> number("#count") > first, 5000), "サーバーの値が、開いている間も届く（%d → %d）", first, number("#count"));
+        var threads = ((SampleMachine.MachineScreen) MC.screen).watchedOn;
+        say(threads.equals(java.util.Set.of("Render thread")), "値の見張りは Minecraft のスレッドで動く（%s）", threads);
         int before = number("#pressed");
         click(at("#press"));
         say(until(() -> number("#pressed") == before + 1, 3000), "頁のボタンがサーバーへ 1 回届く（%d → %d）", before, number("#pressed"));

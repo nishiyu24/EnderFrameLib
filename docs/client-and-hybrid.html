@@ -67,6 +67,11 @@ with item slots. Both are in <code>com.nishiyu.enderframelib.api.client</code>:<
     }
 }
 </code></pre>
+<p>Both kinds of screen treat <code>state()</code> the same way. There is one set of values for each instance id: the values the
+server sets on its <code>UIState</code> and the text typed into a field that has an <code>id</code> and <code>data-model</code> are in it
+too, and the last writer wins. Call <code>state().bind(…)</code> and <code>state().watch(…)</code> in
+<code>registerWebActions()</code>. Both run on the Minecraft thread, keep working while another screen covers yours, and end when your
+screen is closed.</p>
 <p>The library changes your page only on the page's own thread. From a screen, use the methods of <code>EnderScreen</code>
 (<code>setElementText</code>, <code>addClass</code>, <code>getCanvas</code>, <code>getScene</code>), or
 <code>onView(window -&gt; …)</code> for anything else in the DOM.</p>

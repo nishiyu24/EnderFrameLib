@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.api.client;
 
-import com.nishiyu.enderframelib.client.ReactiveStateStore;
+import com.nishiyu.enderframelib.client.ClientWebManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -20,7 +20,7 @@ public final class ScreenTesting {
 
     /** 画面の値を DOM へ写す（ふだんは描く前に 1 度）。 */
     public static void syncToDom(EnderScreen screen) {
-        ((ReactiveStateStore) screen.state()).syncToDom();
+        ClientWebManager.getSession(screen.support().sessionId()).stateStore().syncToDom();
     }
 
     /** メニューがまだ開いているかを試験が決めるコンテナ画面。 */
@@ -39,7 +39,7 @@ public final class ScreenTesting {
 
     /** 1 フレーム進め、描くときと同じように枠を置く。 */
     public static void placeSlots(AbstractEnderContainerScreen<?> screen) {
-        com.nishiyu.enderframelib.client.SessionTesting.step(com.nishiyu.enderframelib.client.ClientWebManager.getSession(screen.getWebSessionId()));
+        com.nishiyu.enderframelib.client.SessionTesting.step(ClientWebManager.getSession(screen.getWebSessionId()));
         screen.placeSlots();
     }
 }

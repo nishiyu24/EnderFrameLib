@@ -58,7 +58,7 @@ public class CoreDelegationTest {
                     + "<option value=\"b\" disabled>B</option>"
                     + "<optgroup label=\"g\"><option value=\"c\">C</option></optgroup>"
                     + "</select></div>");
-            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId);
             try {
                 double[] center = fixture.center("s");
                 delegate.handleMouseClicked(center[0], center[1], 0, null, null);
@@ -93,7 +93,7 @@ public class CoreDelegationTest {
         try (UiEventFixture fixture = new UiEventFixture(sessionId)) {
             fixture.load("<div style=\"width:300px;height:200px\">"
                     + "<textarea id=\"ta\" style=\"width:200px;height:100px\">foo bar</textarea></div>");
-            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId);
             try {
                 var session = ClientWebManager.getSession(sessionId);
                 var hit = session.input().hitAt(50, 50).orElse(null);

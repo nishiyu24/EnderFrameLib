@@ -24,6 +24,7 @@ import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.api.client.ConfigScreens;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.api.client.ItemSurfaceSpec;
@@ -41,10 +42,16 @@ import io.github.bulixengine.extension.ElementBehavior;
 import io.github.bulixengine.extension.Extension;
 import io.github.bulixengine.web.Element;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -67,6 +74,7 @@ final class PagesCheck {
         itemPictures();
         huds();
         templates();
+        values();
         update();
         busy();
         item();
@@ -359,6 +367,77 @@ final class PagesCheck {
             return left[0] == 0;
         }, 2000);
         say(good == 20 && left[0] == 0, "テンプレートの画面を 20 回開け閉めしても、セッションも見ている人も残らない（%d 回・%d 人）", good, left[0]);
+    }
+
+    // ------------------------------------------------------------------ 画面の値（EF8-5）
+
+    /** ほかの MOD の、メニューの無い画面。値を見張り、読み口を結ぶ。 */
+    private static final class ValuesScreen extends AbstractEnderScreen {
+        final List<String> heard = new CopyOnWriteArrayList<>();
+        /** 見張りと読み口が動いたスレッド。 */
+        final Set<String> threads = ConcurrentHashMap.newKeySet();
+        final AtomicInteger reads = new AtomicInteger();
+
+        ValuesScreen() { super(Component.literal("values"), "pages:values", 300, 200); }
+
+        @Override
+        protected void registerWebActions() {
+            state().watch("n", this::hear).watch("name", this::hear).bind("reads", () -> {
+                threads.add(Thread.currentThread().getName());
+                return reads.incrementAndGet();
+            });
+        }
+
+        private void hear(String value) {
+            threads.add(Thread.currentThread().getName());
+            heard.add(value);
+        }
+    }
+
+    /** メニューの無い画面も、サーバーの値と同じ店を使う。見張りと読み口は、どこから値が来ても Minecraft のスレッドで動く。 */
+    private static void values() {
+        String id = "pages:values";
+        doing(() -> ClientTemplateManager.registerTemplate(id, "<p id='n'>{{n}}</p><p>{{reads}}</p><input id='name' data-model='name'>"));
+        server(p -> {
+            EnderFrameAPI.get().open(p, Ui.template(id).instance(id));
+            EnderFrameAPI.get().stateOf(id, id).set("n", 1);
+        });
+        until(() -> MC.screen != null && open(id) && on(() -> "1".equals(ClientWebManager.getSession(id).stateStore().get("n"))), 5000);
+        ValuesScreen screen = on(ValuesScreen::new);
+        doing(() -> MC.setScreen(screen));
+        frames(30);
+        server(p -> EnderFrameAPI.get().stateOf(id, id).set("n", 2));
+        boolean came = until(() -> screen.heard.contains("2"), 3000);
+        doing(() -> screen.state().set("n", 10));
+        server(p -> EnderFrameAPI.get().stateOf(id, id).set("n", 3));
+        until(() -> screen.heard.contains("3"), 3000);
+        doing(() -> {
+            var session = ClientWebManager.getSession(id);
+            session.onLogic(() -> session.element("name").focus());
+            OsInput.typed('a');
+        });
+        boolean typed = until(() -> screen.heard.contains("a"), 3000);
+        frames(10);
+        String shown = on(() -> ClientWebManager.getSession(id).answerOrLast("text:n", () -> ClientWebManager.getSession(id).element("n").getTextContent()));
+        say(came && typed && screen.heard.equals(List.of("2", "10", "3", "a")) && "3".equals(on(() -> screen.state().get("n"))) && "3".equals(shown),
+                "メニューの無い画面に、サーバーの値・画面の値・打った値が順に届き、後に書いた値が出る（%s、頁 %s）", screen.heard, shown);
+        doing(() -> MC.setScreen(new Screen(Component.literal("other")) {
+            @Override public boolean isPauseScreen() { return false; } // 既定では 1 人用のサーバーが止まり、値が送られない
+        }));
+        server(p -> EnderFrameAPI.get().stateOf(id, id).set("n", 4));
+        boolean below = until(() -> screen.heard.contains("4"), 3000);
+        doing(() -> MC.setScreen(screen));
+        frames(10);
+        say(below, "上に別の画面が出ている間も、見張りに届く（%s）", screen.heard);
+        doing(() -> key(InputConstants.KEY_ESCAPE));
+        frames(10);
+        boolean left = MC.screen == screen;
+        doing(() -> key(InputConstants.KEY_ESCAPE));
+        boolean closed = until(() -> MC.screen == null && !open(id), 3000);
+        int reads = screen.reads.get();
+        frames(10);
+        say(left && closed && screen.reads.get() == reads, "1 回目の Esc は欄を抜け（%s）、2 回目で閉じ（%s）、結びも外れる（閉じた後に読んだ回数 %d）", left, closed, screen.reads.get() - reads);
+        say(screen.threads.equals(Set.of("Render thread")), "見張りと読み口は Minecraft のスレッドで動く（%s）", screen.threads);
     }
 
     // ------------------------------------------------------------------ 頁の差し替え（EF8-2）

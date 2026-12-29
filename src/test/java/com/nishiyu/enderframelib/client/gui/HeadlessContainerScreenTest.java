@@ -155,12 +155,12 @@ public class HeadlessContainerScreenTest {
         assertEquals("5", watched.get());
 
         try {
-            screen.removed(); // 画面が外れたら、セッションが残っていても結びを残さない
+            screen.removed(); // メニューが閉じたので、画面も閉じる: 結びを残さない
         } catch (NullPointerException ignored) {
             // Minecraft の無い試験: 上位クラスの後始末
         }
         status.set("STOPPED");
-        ScreenTesting.syncToDom(screen);
+        session.stateStore().syncToDom();
         assertEquals("RUNNING", screen.state().get("status"));
     }
 

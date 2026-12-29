@@ -6,6 +6,8 @@ import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -111,8 +113,16 @@ public final class SampleMachine {
 
     /** 機械の画面。 */
     public static final class MachineScreen extends AbstractEnderContainerScreen<Menu> {
+        /** {@code count} の見張りが動いたスレッド（実機の台本が見る。EF8-5）。 */
+        public final Set<String> watchedOn = ConcurrentHashMap.newKeySet();
+
         MachineScreen(Menu menu, Inventory inventory, Component title) {
             super(menu, inventory, title, TEMPLATE, INSTANCE, 176, 150);
+        }
+
+        @Override
+        protected void registerWebActions() {
+            state().watch("count", value -> watchedOn.add(Thread.currentThread().getName()));
         }
     }
 }

@@ -60,7 +60,7 @@ class SessionLifetimeTest {
     }
 
     private EnderScreenDelegate screen() {
-        EnderScreenDelegate screen = new EnderScreenDelegate(ID, ClientWebManager.getSession(ID).stateStore());
+        EnderScreenDelegate screen = new EnderScreenDelegate(ID);
         screen.bindScreen();
         return screen;
     }

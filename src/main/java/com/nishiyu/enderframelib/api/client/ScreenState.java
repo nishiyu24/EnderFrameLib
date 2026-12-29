@@ -10,8 +10,12 @@ import java.util.function.Supplier;
 
 /**
  * The values that the page of an {@link EnderScreen} shows, by key: {@code data-bind}, {@code data-model}, {@code data-if},
- * {@code data-class}, {@code data-for} and {@code {{key}}}. They live on the client only. On the screen of a client
- * template, the values the server sets on its {@code UIState} arrive here too.
+ * {@code data-class}, {@code data-for} and {@code {{key}}}. They live on the client only.
+ *
+ * <p>There is one set of values for each instance id. The values the server sets on its {@code UIState}, the text typed
+ * into a field that has an {@code id} and {@code data-model}, and the values of another screen, HUD or surface with the
+ * same instance id are all here, and the last writer wins. The values a screen has set are kept when it is closed and
+ * shown again.</p>
  *
  * <p>Values may be changed from any thread. The page shows them from the next frame.</p>
  */
@@ -30,13 +34,15 @@ public interface ScreenState {
 
     /**
      * Reads the value from {@code supplier} before every frame, on the Minecraft thread. Call it in
-     * {@code registerWebActions}: the bindings are dropped each time the page is read.
+     * {@code registerWebActions}: the bindings are dropped each time the page is read, and when the screen is closed. They
+     * stay while another screen covers this one.
      */
     ScreenState bind(String key, Supplier<?> supplier);
 
     /**
-     * Calls {@code listener} when the value of a key changes through {@link #set}, a field with {@code data-model} or the
-     * server. Call it in {@code registerWebActions}, like {@link #bind}.
+     * Calls {@code listener} on the Minecraft thread when the value of a key changes through {@link #set}, a field with
+     * {@code data-model} or the server. Call it in {@code registerWebActions}: it ends like {@link #bind}.
+     * When a value changes again before the call, only the last one is told.
      */
     ScreenState watch(String key, Consumer<String> listener);
 

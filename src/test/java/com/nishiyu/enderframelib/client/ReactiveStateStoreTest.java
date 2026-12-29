@@ -61,7 +61,7 @@ public class ReactiveStateStoreTest {
         String html = "<div id='root'><p id='msg'>Hello {{name}}, count is {{count}}</p></div>";
         session().loadLocalHtml(html, 800, 600);
 
-        ReactiveStateStore store = new ReactiveStateStore(SESSION_ID);
+        ReactiveStateStore store = session().stateStore();
         store.set("name", "Alice").set("count", 1);
         store.syncToDom();
 
@@ -79,7 +79,7 @@ public class ReactiveStateStoreTest {
         String html = "<div id='root'><a id='link' href='{{url}}' title='{{tooltip}}'>Click</a></div>";
         session().loadLocalHtml(html, 800, 600);
 
-        ReactiveStateStore store = new ReactiveStateStore(SESSION_ID);
+        ReactiveStateStore store = session().stateStore();
         store.set("url", "https://example.com").set("tooltip", "Example Site");
         store.syncToDom();
 
@@ -99,7 +99,7 @@ public class ReactiveStateStoreTest {
         String html = "<div id='root'><input id='username' type='text' data-model='user' value='initial' /></div>";
         session().loadLocalHtml(html, 800, 600);
 
-        ReactiveStateStore store = new ReactiveStateStore(SESSION_ID);
+        ReactiveStateStore store = session().stateStore();
         store.syncToDom();
 
         assertEquals("initial", store.get("user"));
@@ -109,7 +109,7 @@ public class ReactiveStateStoreTest {
         Element input = session().dom().getElementById("username");
         assertEquals("changedFromStore", input.getAttribute("value"));
 
-        store.notifyElementModelChanged("username", "userInputText");
+        store.fieldChanged(input, "userInputText");
         assertEquals("userInputText", store.get("user"));
     }
 
@@ -121,7 +121,7 @@ public class ReactiveStateStoreTest {
                 + "</div>";
         session().loadLocalHtml(html, 800, 600);
 
-        ReactiveStateStore store = new ReactiveStateStore(SESSION_ID);
+        ReactiveStateStore store = session().stateStore();
         store.set("ready", false).set("count", 0);
         store.syncToDom();
 
@@ -146,7 +146,7 @@ public class ReactiveStateStoreTest {
                 + "<div id='mover' data-bind='style.left:x' data-class='wide:isWide'></div>"
                 + "<div id='overlay' data-show='shown' data-orig-display='block'></div>";
         session().loadLocalHtml(html, 200, 200);
-        ReactiveStateStore store = new ReactiveStateStore(SESSION_ID);
+        ReactiveStateStore store = session().stateStore();
         store.set("x", "5px").set("isWide", false).set("shown", false);
         store.syncToDom();
         assertEquals(5, rect("mover").getX(), 0.01, "初回のバインディングが反映される");
@@ -166,7 +166,7 @@ public class ReactiveStateStoreTest {
                 + "<div id='bar' style='width: {{w}}px'></div>"
                 + "<div id='pct' style='width: {{p}}%'></div>";
         session().loadLocalHtml(html, 200, 200);
-        ReactiveStateStore store = new ReactiveStateStore(SESSION_ID);
+        ReactiveStateStore store = session().stateStore();
         store.set("w", "30").set("p", "25");
         store.syncToDom();
         assertEquals(30, rect("bar").getWidth(), 0.01, "初回の値が反映される");
@@ -202,7 +202,7 @@ public class ReactiveStateStoreTest {
         Element b = root.getChildren().item(1);
         Element c = root.getChildren().item(2);
 
-        ReactiveStateStore store = new ReactiveStateStore(SESSION_ID);
+        ReactiveStateStore store = session().stateStore();
         store.set("a", false).set("b", false).set("c", false);
         store.syncToDom();
         assertEquals("none", a.getStyle().getPropertyValue("display"));
@@ -230,7 +230,7 @@ public class ReactiveStateStoreTest {
         String html = "<div id='root'><div id='box' data-class='active:isActive, alert:errorCount > 0'>Box</div></div>";
         session().loadLocalHtml(html, 800, 600);
 
-        ReactiveStateStore store = new ReactiveStateStore(SESSION_ID);
+        ReactiveStateStore store = session().stateStore();
         store.set("isActive", true).set("errorCount", 0);
         store.syncToDom();
 
@@ -254,7 +254,7 @@ public class ReactiveStateStoreTest {
                 + "</div>";
         session().loadLocalHtml(html, 800, 600);
 
-        ReactiveStateStore store = new ReactiveStateStore(SESSION_ID);
+        ReactiveStateStore store = session().stateStore();
         store.setList("items", List.of(
                 Map.of("id", "k1", "title", "First"),
                 Map.of("id", "k2", "title", "Second")

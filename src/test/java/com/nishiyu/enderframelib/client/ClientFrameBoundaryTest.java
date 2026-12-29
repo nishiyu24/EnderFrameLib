@@ -173,7 +173,7 @@ class ClientFrameBoundaryTest {
         java.util.concurrent.Executor was = ClientLogicThreads.executor();
         ClientLogicThreads.use(pending::add); // セッションの論理の列は作るときの実行器で回る
         SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
-        var delegate = new com.nishiyu.enderframelib.client.gui.EnderScreenDelegate(SESSION, session.stateStore());
+        var delegate = new com.nishiyu.enderframelib.client.gui.EnderScreenDelegate(SESSION);
         java.util.concurrent.atomic.AtomicInteger hits = new java.util.concurrent.atomic.AtomicInteger();
         try {
             session.post(() -> session.loadLocalHtml("<html><body style='margin:0'><button id='go' onclick='do_it' "

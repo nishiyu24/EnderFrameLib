@@ -42,7 +42,7 @@ public class WebControlInteractionTest {
                     + "<input id=\"test_txt\" type=\"text\" value=\"\" oninput=\"on_typed\" style=\"width:150px;height:30px\">"
                     + "</div>");
 
-            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId);
             try {
                 fixture.attachActionRecorder();
 
@@ -86,7 +86,7 @@ public class WebControlInteractionTest {
                     + "<input id=\"space_txt\" type=\"text\" value=\"\" onclick=\"clicked_input\" style=\"width:150px;height:30px\">"
                     + "</div>");
 
-            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId);
             try {
                 fixture.attachActionRecorder();
 
@@ -119,7 +119,7 @@ public class WebControlInteractionTest {
                     + "<input id=\"esc_txt\" type=\"text\" value=\"abc\" style=\"width:150px;height:30px\">"
                     + "</div>");
 
-            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId);
             try {
                 double[] center = fixture.center("esc_txt");
                 delegate.handleMouseClicked(center[0], center[1], 0, null, null);
@@ -145,7 +145,7 @@ public class WebControlInteractionTest {
                     + "<input id=\"bs_txt\" type=\"text\" value=\"ab\" oninput=\"on_bs\" style=\"width:150px;height:30px\">"
                     + "</div>");
 
-            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId);
             try {
                 fixture.attachActionRecorder();
 
@@ -175,7 +175,7 @@ public class WebControlInteractionTest {
                     + "<input id=\"ent_txt\" type=\"text\" value=\"hello\" onchange=\"on_done\" style=\"width:150px;height:30px\">"
                     + "</div>");
 
-            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId);
             try {
                 fixture.attachActionRecorder();
 
@@ -207,7 +207,7 @@ public class WebControlInteractionTest {
                     + "</select>"
                     + "</div>");
 
-            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId);
             try {
                 fixture.attachActionRecorder();
                 int[] closedPixels = renderPixels(sessionId);
@@ -252,7 +252,7 @@ public class WebControlInteractionTest {
                     + "</select>"
                     + "</div>");
 
-            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId);
             try {
                 int[] initial = renderPixels(sessionId);
                 double[] center = fixture.center("toggle_sel");
@@ -288,7 +288,7 @@ public class WebControlInteractionTest {
                     + "</select>"
                     + "</div>");
 
-            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId);
             try {
                 double[] center = fixture.center("kbd_sel");
                 delegate.handleMouseClicked(center[0], center[1], 0, null, null);
@@ -326,7 +326,7 @@ public class WebControlInteractionTest {
                     + "<button id=\"under_btn\" onclick=\"leak_clicked\" style=\"position:absolute;left:20px;top:45px;width:120px;height:50px\">Under</button>"
                     + "</div>");
 
-            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId);
             try {
                 double[] selCenter = fixture.center("top_sel");
                 delegate.handleMouseClicked(selCenter[0], selCenter[1], 0, null, null);
@@ -361,7 +361,7 @@ public class WebControlInteractionTest {
                     + "<button id=\"below\" onclick=\"below_hit\" style=\"position:absolute;left:20px;top:45px;width:120px;height:50px\">Below</button>"
                     + "</div>");
 
-            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId);
             try {
                 double[] center = fixture.center("hov_sel");
                 delegate.handleMouseClicked(center[0], center[1], 0, null, null);
@@ -391,7 +391,7 @@ public class WebControlInteractionTest {
                     + "<button id=\"act_btn\" style=\"width:100px;height:30px\"><span id=\"btn_label\">Click</span></button>"
                     + "</div>");
 
-            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId);
             try {
                 SessionContext session = ClientWebManager.getSession(sessionId);
                 assertNotNull(session);

@@ -22,10 +22,10 @@ class ScreenSessionLifecycleTest {
     void resizeKeepsOnlyALoadedDocument() {
         String sessionId = "screen-lifecycle-resize";
         try (UiEventFixture fixture = new UiEventFixture(sessionId)) {
-            EnderScreenDelegate missing = new EnderScreenDelegate("screen-lifecycle-none", new ReactiveStateStore("screen-lifecycle-none"));
+            EnderScreenDelegate missing = new EnderScreenDelegate("screen-lifecycle-none");
             assertFalse(missing.resizeLoadedDocument(320, 240), "セッションが無ければ通常の読み込みに任せる");
             fixture.load(BODY);
-            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId);
             try {
                 var doc = ClientWebManager.getSession(sessionId).dom();
                 assertTrue(delegate.resizeLoadedDocument(320, 240), "読み込み済みの文書は保ったまま大きさだけを変える");
@@ -41,7 +41,7 @@ class ScreenSessionLifecycleTest {
         String sessionId = "screen-lifecycle-close";
         try (UiEventFixture fixture = new UiEventFixture(sessionId)) {
             fixture.load(BODY);
-            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, new ReactiveStateStore(sessionId));
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId);
             ClientWebManager.getSession(sessionId).use().take(SessionUser.HUD);
             delegate.closeScreen();
             assertNotNull(ClientWebManager.getSession(sessionId), "HUD が使っている文書は残す");
@@ -73,7 +73,7 @@ class ScreenSessionLifecycleTest {
             SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
             session.post(() -> session.loadLocalHtml("<html><body>" + BODY + "</body></html>", 300, 200));
             while (!logic.isEmpty()) logic.poll().run();
-            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, session.stateStore());
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId);
             ClientLogicThreads.useGame(game::add); // ビューを閉じる仕事は Minecraft のスレッドの次の番（論理の仕事が先に回る）
             delegate.closeScreen();
             assertNull(ClientWebManager.getSession(sessionId), "画面が読み込んだ文書は登録簿から外す");
@@ -103,7 +103,7 @@ class ScreenSessionLifecycleTest {
         ClientLogicThreads.use(logic::add);
         try {
             FromServer.open("mymod:busy_close", sessionId, new net.minecraft.nbt.CompoundTag());
-            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, ClientWebManager.getSession(sessionId).stateStore());
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId);
             delegate.bindScreen();
             delegate.closeScreen();
             assertNull(ClientWebManager.getSession(sessionId));
@@ -125,7 +125,7 @@ class ScreenSessionLifecycleTest {
         ClientScreenInteractionManager.setServerSender(packet -> { throw new NullPointerException("接続が無い"); });
         try {
             FromServer.open("mymod:no_connection", sessionId, new net.minecraft.nbt.CompoundTag());
-            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId, ClientWebManager.getSession(sessionId).stateStore());
+            EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId);
             delegate.bindScreen();
             org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> delegate.closeScreen());
             assertNull(ClientWebManager.getSession(sessionId));

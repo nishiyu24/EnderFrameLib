@@ -39,8 +39,7 @@ public class LinuxDesktopScreenInputTest {
             html = new String(is.readAllBytes(), StandardCharsets.UTF_8);
         }
         screen = new LinuxDesktopScreen();
-        ClientWebManager.clearSession(screen.getWebSessionId());
-        session = ClientWebManager.getOrCreateSession(screen.getWebSessionId());
+        session = ClientWebManager.getSession(screen.getWebSessionId());
         session.loadLocalHtml(html, 854, 480);
         screen.registerWebActions();
         screen.layoutInitialWindows(854, 480);

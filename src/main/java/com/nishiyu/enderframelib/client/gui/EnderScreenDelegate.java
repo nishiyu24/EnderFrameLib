@@ -7,7 +7,6 @@ import com.nishiyu.enderframelib.api.client.ScreenSupport;
 import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.client.ReactiveStateStore;
 import com.nishiyu.enderframelib.client.ScreenHold;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionInput;
@@ -34,7 +33,8 @@ import java.util.function.Supplier;
  */
 public class EnderScreenDelegate {
     private final String sessionId;
-    private final ReactiveStateStore state;
+    /** 画面の {@code state()}（{@link #bindScreen} が、今のセッションの店へつなぐ）。 */
+    private final ScreenValues state;
     private final WebActionRouter router;
     private final DropSink dropped;
     private final ClientScreenInteractionManager.IClientEventCallback eventCallback;
@@ -47,24 +47,27 @@ public class EnderScreenDelegate {
     private boolean suppressNextClick;
 
     /** 落とした結果を受けない画面の受け皿。 */
-    public EnderScreenDelegate(String sessionId, ReactiveStateStore state) {
-        this(sessionId, state, null);
+    public EnderScreenDelegate(String sessionId) {
+        this(sessionId, null);
     }
 
     /**
      * @param onDrop 画面の {@code onWebDrop}（Minecraft のスレッドで呼ぶ。{@link DocumentDragDrop}。エンジンのドラッグ＆ドロップで落とした結果）
      */
-    public EnderScreenDelegate(String sessionId, ReactiveStateStore state, DropSink onDrop) {
+    public EnderScreenDelegate(String sessionId, DropSink onDrop) {
         this.sessionId = sessionId;
-        this.state = state;
         this.router = new WebActionRouter(sessionId);
         this.dropped = ScreenThreads.toGame(onDrop);
         this.eventCallback = (sid, elementId, eventName, actionName, value) -> {
             if (!this.sessionId.equals(sid)) return false;
             return router.dispatch(actionName, elementId, eventName, value);
         };
-        ClientWebManager.getOrCreateSession(sessionId).input().setLocalEventCallback(this.eventCallback);
+        SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
+        this.state = new ScreenValues(session);
+        session.input().setLocalEventCallback(this.eventCallback);
     }
+
+    ScreenValues state() { return state; }
 
     /** 画面のセッション。閉じていれば null（開くのは {@link #bindScreen} だけ。触っただけで空のセッションを作らない。EF8-1）。 */
     private @Nullable SessionContext session() {
@@ -87,12 +90,7 @@ public class EnderScreenDelegate {
         if (action != null) actions = ScreenThreads.toGame(action);
         SessionContext session = session();
         if (session == null) return;
-        BiConsumer<String, String> notify = inputChanged;
-        BiConsumer<String, String> withState = (id, value) -> {
-            if (state != null) state.notifyElementModelChanged(id, value);
-            if (notify != null) notify.accept(id, value);
-        };
-        session.input().setGui(new SessionInput.Gui(actions, withState, inputSubmitted, dropped));
+        session.input().setGui(new SessionInput.Gui(actions, inputChanged, inputSubmitted, dropped));
     }
 
     /** ポインターの移動（描く前の論理の側のホバー。ホバー中の要素はエンジンが持つ）。 */
@@ -108,8 +106,6 @@ public class EnderScreenDelegate {
     }
 
     WebActionRouter router() { return router; }
-
-    void clearHandlers() { router.clear(); }
 
     public void onAction(String actionName, Runnable handler) { router.onAction(actionName, handler); }
 
@@ -247,13 +243,16 @@ public class EnderScreenDelegate {
 
     /**
      * 画面をセッションに結ぶ（頁を読む・読み直すたび）。同じセッションを使う前の画面があれば、この画面が引き継ぐ。片付けた後に同じ画面を
-     * 出し直したときも、作り直したセッションへここで結び直す。
+     * 出し直したときも、作り直したセッションへここで結び直す。前に登録した動作と値の結びは外す（画面が {@code registerWebActions} で登録し直す）。
      */
     public void bindScreen() {
         SessionContext session = ClientWebManager.getOrCreateSession(sessionId);
         session.input().setLocalEventCallback(eventCallback);
         session.screenHold(hold);
         session.use().take(SessionUser.SCREEN);
+        router.clear();
+        state.follow(session);
+        state.clearBindings();
     }
 
     /** サーバーの頁を映す画面なら、まだ届いていない頁を頼む（描く前に毎フレーム呼ぶ）。 */
@@ -275,7 +274,7 @@ public class EnderScreenDelegate {
     }
 
     /**
-     * 画面を閉じる（Esc・コンテナのメニューが閉じた・隠れたまま戻らない）: 入力の状態を片付け、セッションを返す。HUD か世界の面にも映して
+     * 画面を閉じる（Esc・コンテナのメニューが閉じた・隠れたまま戻らない）: 入力の状態と値の結びを片付け、セッションを返す。HUD か世界の面にも映して
      * いれば、セッションも閲覧もそのまま残す（サーバーの閲覧者は面と画面で 1 つ）。誰も使っていなければ閉じる
      * （{@link ClientWebManager#closeIfUnused}）。別の画面が同じセッションを使っていれば触らない。
      */
@@ -283,6 +282,7 @@ public class EnderScreenDelegate {
         hold.release();
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session != null && session.screenHold() != null && session.screenHold() != hold) return;
+        state.clearBindings(); // 店はセッションのもので、画面より長く残ることがある
         onClose();
         if (session == null) return;
         session.screenHold(null);

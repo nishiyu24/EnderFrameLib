@@ -11,6 +11,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -49,8 +50,7 @@ public class SessionInputPipelineTest {
             worldNameValue = world.node("name").getAttribute("value");
         }
 
-        EnderScreenDelegate guiDelegate = new EnderScreenDelegate(
-                "pipeline-gui", new ReactiveStateStore("pipeline-gui"));
+        EnderScreenDelegate guiDelegate = new EnderScreenDelegate("pipeline-gui");
         List<String> guiLog;
         boolean guiChecked;
         String guiRangeValue;
@@ -128,8 +128,7 @@ public class SessionInputPipelineTest {
             worldChecked = world.node("box2").hasAttribute("checked");
         }
 
-        EnderScreenDelegate guiDelegate = new EnderScreenDelegate(
-                "label-gui", new ReactiveStateStore("label-gui"));
+        EnderScreenDelegate guiDelegate = new EnderScreenDelegate("label-gui");
         List<String> guiLog;
         boolean guiChecked;
 
@@ -177,8 +176,7 @@ public class SessionInputPipelineTest {
             worldLog = new ArrayList<>(world.log());
         }
 
-        EnderScreenDelegate guiDelegate = new EnderScreenDelegate(
-                "drag-gui", new ReactiveStateStore("drag-gui"));
+        EnderScreenDelegate guiDelegate = new EnderScreenDelegate("drag-gui");
         String guiValue;
         List<String> guiLog;
 
@@ -204,6 +202,28 @@ public class SessionInputPipelineTest {
         assertNotNull(worldValue);
         assertEquals(worldValue, guiValue, "GUI とワールド内でドラッグ後のレンジ値が違う");
         assertEquals(worldLog, guiLog, "GUI とワールド内でドラッグ時のイベント順が違う");
+    }
+
+    @Test
+    @DisplayName("世界の面と HUD の欄に打った値も、data-model の鍵に入る（画面の受け皿が無くても）")
+    void typingWithoutAScreenReachesTheStore() {
+        String id = "typed-world";
+        try (UiEventFixture world = new UiEventFixture(id)) {
+            world.load("<input id=\"name\" data-model=\"name\" style=\"width:100px;height:20px\"><p id=\"copy\">{{name}}</p>");
+            SessionContext session = ClientWebManager.getSession(id);
+            session.stateStore().setServerValue("name", "steve");
+            world.click("name", UiEventFixture.MC_LEFT);
+            session.input().text("x");
+            world.step();
+            String typed = world.node("name") instanceof io.github.bulixengine.web.HTMLInputElement in ? in.getValue() : null;
+            assertNotEquals("steve", typed);
+            assertEquals(typed, session.stateStore().get("name"));
+            assertEquals(typed, world.node("copy").getTextContent());
+
+            session.stateStore().setServerValue("name", "steve"); // サーバーが、前と同じ値に戻した
+            world.step();
+            assertEquals("steve", world.node("copy").getTextContent());
+        }
     }
 
     @Test
