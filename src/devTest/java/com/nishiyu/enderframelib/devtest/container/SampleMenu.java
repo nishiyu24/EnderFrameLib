@@ -36,8 +36,13 @@ public final class SampleMenu extends AbstractContainerMenu {
 
     /** サーバーの側。中身が変わるたびにログへ出す。 */
     static SampleMenu server(int containerId, Inventory inventory) {
-        SimpleContainer box = new SimpleContainer(BOX_SLOTS);
-        box.addListener(changed -> EnderFrameLib.LOGGER.info("[efl_sample] box {}", describe(changed)));
+        SimpleContainer box = new SimpleContainer(BOX_SLOTS) {
+            @Override
+            public void setChanged() {
+                super.setChanged();
+                EnderFrameLib.LOGGER.info("[efl_sample] box {}", describe(this));
+            }
+        };
         return new SampleMenu(SampleContainer.MENU, containerId, inventory, box);
     }
 

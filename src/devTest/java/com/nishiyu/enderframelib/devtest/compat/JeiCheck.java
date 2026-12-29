@@ -9,26 +9,24 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.say;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.shot;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.sleep;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
+import static com.nishiyu.enderframelib.devtest.compat.OnPage.at;
+import static com.nishiyu.enderframelib.devtest.compat.OnPage.click;
+import static com.nishiyu.enderframelib.devtest.compat.OnPage.move;
+import static com.nishiyu.enderframelib.devtest.compat.OnPage.press;
+import static com.nishiyu.enderframelib.devtest.compat.OnPage.read;
+import static com.nishiyu.enderframelib.devtest.compat.OnPage.text;
+import static com.nishiyu.enderframelib.devtest.compat.OnPage.type;
 
-import com.nishiyu.enderframelib.api.client.EnderScreen;
-import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.gui.UiScreen;
 import com.nishiyu.enderframelib.devtest.container.SampleContainerScreen;
 import com.nishiyu.enderframelib.devtest.jei.DevTestJeiPlugin;
-import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLInputElement;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
-import java.util.function.Function;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.handlers.IGhostIngredientHandler.Target;
 import mezz.jei.api.runtime.IJeiRuntime;
-import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.item.ItemStack;
@@ -115,7 +113,7 @@ final class JeiCheck {
     private static void lookup(boolean items, Screen screen, String what) {
         if (screen instanceof SampleContainerScreen) move(at(LOOKUP));
         frames(5);
-        press(GLFW.GLFW_KEY_R, 0);
+        press(GLFW.GLFW_KEY_R, (char) 0);
         boolean left = until(() -> MC.screen != screen, 2000);
         if (!items) {
             say(!left, "%s: この版の JEI では、R を押しても何も起きない", what);
@@ -153,7 +151,7 @@ final class JeiCheck {
     private static void typing(IJeiRuntime jei, SampleContainerScreen box) {
         click(at(FIELD));
         move(at(LOOKUP));
-        for (char c : "rua".toCharArray()) type(c);
+        for (char c : "rua".toCharArray()) type(Character.toUpperCase(c), c);
         boolean stayed = !until(() -> MC.screen != box, 700);
         say(stayed && "rua".equals(typed()), "品物の上で欄に打っても、JEI が字を取らない（「%s」、画面 %s）", typed(), MC.screen == null ? "無し" : MC.screen.getClass().getSimpleName());
         if (!stayed) {
@@ -163,7 +161,7 @@ final class JeiCheck {
         empty();
         click(at(FIELD));
         move(at("[data-slot='9']"));
-        for (char c : "q1f".toCharArray()) type(c);
+        for (char c : "q1f".toCharArray()) type(Character.toUpperCase(c), c);
         sleep(300);
         ItemStack slot = on(() -> box.getMenu().getSlot(9).getItem().copy());
         say(slot.is(Items.COBBLESTONE) && slot.getCount() == 40 && "q1f".equals(typed()), "品物の枠の上で欄に打っても、品物は動かない（「%s」、枠 %s）", typed(), slot);
@@ -177,7 +175,7 @@ final class JeiCheck {
             }
         }
         String before = typed();
-        for (char c : "red".toCharArray()) type(c);
+        for (char c : "red".toCharArray()) type(Character.toUpperCase(c), c);
         String asked = on(() -> jei.getIngredientFilter().getFilterText());
         say(found && "red".equals(asked) && before.equals(typed()), "JEI の検索の欄を押せば、字はそちらへ入る（検索「%s」、頁「%s」）", asked, typed());
         doing(() -> jei.getIngredientFilter().setFilterText(""));
@@ -219,12 +217,12 @@ final class JeiCheck {
             say(false, "JEI の一覧に品物が無い");
             return;
         }
-        doing(() -> InputCheck.mouse(0, true));
+        doing(() -> OsInput.mouse(0, true));
         sleep(400);
         move(at(to));
         frames(5);
         shot(picture);
-        doing(() -> InputCheck.mouse(0, false));
+        doing(() -> OsInput.mouse(0, false));
         sleep(200);
     }
 
@@ -251,63 +249,4 @@ final class JeiCheck {
     }
 
     private static long count(List<Target<ItemStack>> all, double[] at) { return all.stream().filter(t -> t.getArea().contains((int) at[0], (int) at[1])).count(); }
-
-    // ------------------------------------------------------------------ 道具
-
-    private static <T> T read(Function<SessionContext, T> logic, T none) {
-        SessionContext s = on(() -> MC.screen instanceof EnderScreen e ? ClientWebManager.getSession(e.getWebSessionId()) : null);
-        if (s == null) return none;
-        CompletableFuture<T> out = new CompletableFuture<>();
-        s.post(() -> {
-            try {
-                out.complete(logic.apply(s));
-            } catch (RuntimeException e) {
-                out.complete(none);
-            }
-        });
-        return out.completeOnTimeout(none, 5, TimeUnit.SECONDS).join();
-    }
-
-    private static String text(String selector) { return read(s -> s.dom().querySelector(selector).getTextContent().strip(), ""); }
-
-    /** 要素の真ん中（GUI の座標。無ければ null）。 */
-    private static double[] at(String selector) {
-        DOMRect r = read(s -> {
-            Element el = s.dom().querySelector(selector);
-            return el == null || el.getBoundingClientRect().getWidth() <= 0 ? null : el.getBoundingClientRect();
-        }, null);
-        if (r == null || !(MC.screen instanceof EnderScreen screen)) return null;
-        Rect2i on = screen.toScreenRect((int) r.getX(), (int) r.getY(), (int) r.getWidth(), (int) r.getHeight());
-        return new double[] {on.getX() + on.getWidth() / 2.0, on.getY() + on.getHeight() / 2.0};
-    }
-
-    private static void move(double[] gui) {
-        doing(() -> InputCheck.call(MouseHandler.class, MC.mouseHandler, "onMove", new Class<?>[] {long.class, double.class, double.class}, MC.getWindow().getWindow(),
-                gui[0] * MC.getWindow().getScreenWidth() / MC.getWindow().getGuiScaledWidth(), gui[1] * MC.getWindow().getScreenHeight() / MC.getWindow().getGuiScaledHeight()));
-        frames(2);
-    }
-
-    private static void click(double[] gui) {
-        move(gui);
-        doing(() -> InputCheck.mouse(0, true));
-        frames(2);
-        doing(() -> InputCheck.mouse(0, false));
-        frames(3);
-    }
-
-    /** 1 つの字を打つ（OS はキーの後に字を送る）。 */
-    private static void type(char c) {
-        press(Character.toUpperCase(c), c);
-        frames(2);
-    }
-
-    private static void press(int key, int c) {
-        doing(() -> {
-            long window = MC.getWindow().getWindow();
-            int scan = GLFW.glfwGetKeyScancode(key);
-            MC.keyboardHandler.keyPress(window, key, scan, GLFW.GLFW_PRESS, 0);
-            if (c != 0) InputCheck.call(KeyboardHandler.class, MC.keyboardHandler, "charTyped", new Class<?>[] {long.class, int.class, int.class}, window, c, 0);
-            MC.keyboardHandler.keyPress(window, key, scan, GLFW.GLFW_RELEASE, 0);
-        });
-    }
 }

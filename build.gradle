@@ -78,6 +78,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(otherMc ? mcValue('java'
 // 頁・振る舞いとも MOD の devTest 側で完結させ、公開 API（web・extension）だけを使う（M6f-7T）。MOD の JAR は main の出力だけを
 // 取り込むので、ここは配布物に入らない（提供元が無いので、配布物のセッションには何も足されない）
 sourceSets {
+    packaged {} // 中身は無い。配布 JAR の起動（packaged*）のクラスパスになる
     devTest {
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
@@ -97,6 +98,7 @@ dependencies {
 
 neoForge {
     version = otherNeo ?: mcValue('neo_version')
+    addModdingDependenciesTo(sourceSets.packaged)
 
     if (!otherMc) parchment {
         mappingsVersion = project.parchment_mappings_version
@@ -184,11 +186,12 @@ neoForge {
             logLevel = org.slf4j.event.Level.DEBUG
         }
 
-        // 配布 JAR（jarJar でエンジンを内包したもの）を NeoForge に mods/ から読ませる起動（M6f-7H-5）。MOD のソースは MOD として
-        // 読まず（loadedMods が空）、エンジンも起動の追加のクラスパスに載せない。エンジンの型は内包した JAR からだけ来る
+        // 配布 JAR（jarJar でエンジンを内包したもの）を NeoForge に mods/ から読ませる起動（M6f-7H-5）。クラスパスは空の sourceSet のもので、
+        // MOD のクラスもエンジンも載らない。エンジンの型は内包した JAR からだけ来る（PackagingProbe が確かめる）
         packagedGameTestServer {
             type = "gameTestServer"
             loadedMods = []
+            sourceSet = sourceSets.packaged
             gameDirectory = layout.buildDirectory.dir('packagedRun/server')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             ideName = ''
@@ -196,6 +199,7 @@ neoForge {
         packagedClient {
             client()
             loadedMods = []
+            sourceSet = sourceSets.packaged
             gameDirectory = layout.buildDirectory.dir('packagedRun/client')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             ideName = ''
@@ -290,14 +294,16 @@ if (otherMc) {
         }
     }
     def rules = layers.reverse().collect { rulesOf(it) } // 古い順
-    // set: main か devTest（devTest の元は 1.21.1 だけで使い、ほかの版は層の src/mc/<層>/devTest だけを使う）
+    // set: main か devTest（devTest は、1.21.1 と共通の台本と見本〈sharedDevTest〉だけを元から取り、ほかは層の src/mc/<層>/devTest を使う）
+    def sharedDevTest = ['**/devtest/container/**', '**/compat/ContainerCheck.java', '**/compat/InputCheck.java', '**/compat/OnPage.java', '**/devtest_input.html', '**/devtest_machine.html', '**/container_sample.html']
     ['main', 'devTest'].each { set ->
         def mine = { String layer, String kind -> set == 'main' ? "src/mc/${layer}/${kind}" : "src/mc/${layer}/${set}/${kind}" }
         def sources = tasks.register(set == 'main' ? 'mcSources' : 'mcDevSources', Sync) {
-            def add = { String dir, int first, List<String> skip -> // first: この場所のソースに当てる、最初の表
+            def add = { String dir, int first, List<String> skip, List<String> only = [] -> // first: この場所のソースに当てる、最初の表
                 def table = rules.drop(first).flatten()
                 from(dir) {
                     exclude(skip)
+                    if (only) include(only)
                     eachFile { source ->
                         def rows = table.findAll { it.in == null || source.path.contains(it.in) }
                         source.filter { String line -> rows.inject(line) { text, rule -> rule.find.matcher(text).replaceAll(rule.put) } }
@@ -306,6 +312,7 @@ if (otherMc) {
             }
             layers.eachWithIndex { layer, i -> add(mine(layer, 'java'), layers.size() - i, []) }
             if (set == 'main') add('src/main/java', 0, (mcValues.getProperty('later') ?: '').split(',').collect { it.trim() }.findAll())
+            else add('src/devTest/java', 0, [], sharedDevTest)
             duplicatesStrategy = DuplicatesStrategy.EXCLUDE // 新しい層のものを使う
             filteringCharset = 'UTF-8'
             inputs.property('rules', rules.toString())
@@ -313,7 +320,10 @@ if (otherMc) {
         }
         sourceSets[set].java.srcDirs = [sources]
         sourceSets[set].resources.srcDirs = layers.collect { mine(it, 'resources') } + (set == 'main' ? ['src/main/resources'] : [])
-        tasks.named(sourceSets[set].processResourcesTaskName) { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
+        tasks.named(sourceSets[set].processResourcesTaskName) {
+            duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+            if (set == 'devTest') from('src/devTest/resources') { include(sharedDevTest) }
+        }
     }
     dependencies { bulixArtifacts.each { a -> localRuntime "${bulixGroup}:${a}:${bulix_version}" } }
 }

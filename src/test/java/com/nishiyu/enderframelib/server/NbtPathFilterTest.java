@@ -54,6 +54,8 @@ public class NbtPathFilterTest {
     public void onlyAllowListedRootsAreReadable() {
         assertTrue(NbtPathFilter.isRootAllowed("Health", false));
         assertTrue(NbtPathFilter.isRootAllowed("CustomName", false));
+        assertTrue(NbtPathFilter.isRootAllowed("FallDistance", true) && NbtPathFilter.isRootAllowed("fall_distance", true), "26 での名前も");
+        assertTrue(NbtPathFilter.isRootAllowed("AngerTime", false) && NbtPathFilter.isRootAllowed("anger_end_time", false), "26 での名前も");
 
         // 持ち物・エンダーチェスト・能力値は読み出せてはいけない
         assertFalse(NbtPathFilter.isRootAllowed("Inventory", false));

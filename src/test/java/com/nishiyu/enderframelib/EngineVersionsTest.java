@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** 内包したエンジンの版の起動時の照合（{@link EngineVersions}。M6f-7H-7B）。 */
@@ -45,9 +46,11 @@ class EngineVersionsTest {
     }
 
     @Test
-    void onTheClasspathThereIsNothingToCheck() {
-        // 試験と開発の起動ではエンジンが名前の無いモジュールにある
-        assertEquals(Map.of(), EngineVersions.loaded());
+    void theVersionsAreReadWithoutNamedModulesToo() {
+        // Minecraft 26 と単体試験では、エンジンが名前の無いモジュールにある
+        Map<String, Optional<String>> loaded = EngineVersions.loaded();
+        assertEquals(Set.of("bulix-core", "bulix-gl", "bulix-lwjgl"), loaded.keySet());
+        assertTrue(loaded.values().stream().allMatch(Optional::isPresent), "版の無い成果物: " + loaded);
         EngineVersions.check();
     }
 }

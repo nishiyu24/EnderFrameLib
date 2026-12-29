@@ -5,6 +5,8 @@ import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * コンテナの見本の画面（{@link SampleContainer}）。頁は {@link #PAGE}、大きさは {@link #WIDTH}×{@link #HEIGHT} の CSS px。
@@ -26,6 +28,9 @@ public class SampleContainerScreen extends AbstractEnderContainerScreen<SampleMe
         super(menu, inventory, title, sessionId, WIDTH, HEIGHT);
         setHtmlResource(PAGE);
     }
+
+    /** カーソルの下の品物の枠（無ければ null）。 */
+    public @Nullable Slot pointed() { return hoveredSlot; }
 
     @Override
     protected void onWebGhostDrop(String elementId, Object ingredient, String resourceId) {

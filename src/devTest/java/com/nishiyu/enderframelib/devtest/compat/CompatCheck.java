@@ -43,8 +43,8 @@ import org.lwjgl.glfw.GLFW;
  * レシピの画面へ行って戻り（recipe。JEI が要る）、世界に貼った画面の色と前後関係を画素で見て、描き直しの回数を数える（world）。頁の寿命
  * （{@link PagesCheck}。pages。ほかの MOD は要らない）も見る。trackers は {@link TrackersCheck}（追跡表示。EF3-3）、screens は
  * {@link ScreensCheck}（世界に置いた画面の描き直しと細かさ。EF3-2）、resting は {@link RestCheck}（要らない頁を動かさないこと。EF3-1）、
- * input は {@link InputCheck}（世界の画面への入力。EF5-1）、settings は {@link SettingsCheck}（遊ぶ人の設定。EF5-2）、
- * notices は {@link NoticesCheck}（画像が出ない理由の知らせ。EF5-3）、speech は {@link SpeechCheck}（日本語の表示と読み上げ。EF5-6）、
+ * input は {@link InputCheck}（世界の画面への入力。EF5-1）、container は {@link ContainerCheck}（品物の枠のある画面。EF7-3）、
+ * settings は {@link SettingsCheck}（遊ぶ人の設定。EF5-2）、notices は {@link NoticesCheck}（画像が出ない理由の知らせ。EF5-3）、speech は {@link SpeechCheck}（日本語の表示と読み上げ。EF5-6）、
  * reload は {@link ReloadCheck}（ファイルを直したらすぐ替わること。EF6-1）、jei は {@link JeiCheck}（JEI との連携。EF6-5。JEI が要る）、
  * busy は {@link BusyCheck}（重い頁があるときに待つ時間。EF3-10）、travel は {@link TravelCheck}（ディメンションの移動と復活。EF2-5）、
  * perf は {@link PerfCheck}（実用に足るかの計測。EF0-1）。遊ぶ人の設定は、どの起動でも既定にしてから始め、
@@ -153,6 +153,7 @@ public final class CompatCheck {
             if (ASKED.contains("busy")) BusyCheck.run();
             if (ASKED.contains("memory")) MemoryCheck.run();
             if (ASKED.contains("input")) InputCheck.run();
+            if (ASKED.contains("container")) ContainerCheck.run();
             if (ASKED.contains("settings")) SettingsCheck.run();
             if (ASKED.contains("notices")) NoticesCheck.run();
             if (ASKED.contains("speech")) SpeechCheck.run();

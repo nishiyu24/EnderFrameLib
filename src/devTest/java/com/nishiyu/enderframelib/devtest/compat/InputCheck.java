@@ -20,12 +20,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.MouseHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * 世界に置いた画面への入力の実機の確認（{@code -Dcompat.check=input}。EF5-1）: 押下・ホイール・キーを、Minecraft が窓から受け取る口へ渡し、
@@ -35,7 +33,7 @@ final class InputCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     static final String WALL = "input_wall";
     private static final String PAGE = "enderframelib:devtest_input", FLOATING = "holo_input_floating";
-    private static final int LEFT = GLFW.GLFW_MOUSE_BUTTON_LEFT, RIGHT = GLFW.GLFW_MOUSE_BUTTON_RIGHT;
+    private static final int LEFT = InputConstants.MOUSE_BUTTON_LEFT, RIGHT = InputConstants.MOUSE_BUTTON_RIGHT;
     /** 頁の点（CSS px）: ボタン・文字の欄・一覧・何も無い所。 */
     static final int[] BUTTON = {64, 64}, TEXT = {64, 192}, LIST = {192, 128}, PLAIN = {320, 128};
     private static final AtomicInteger clicks = new AtomicInteger();
@@ -46,7 +44,7 @@ final class InputCheck {
         command("kill @e[type=!player]", "clear @a", "tp @a 0.5 -60 5.0 0 0", "item replace entity @a weapon.mainhand with minecraft:stone 64");
         doing(() -> {
             MC.player.getInventory().selected = 0;
-            field(MouseHandler.class, "mouseGrabbed", MC.mouseHandler, true); // 窓が前に無くても、押し続けて掘れるように
+            OsInput.grab();
         });
         place();
         say(watch(WALL), "入力の見本が映る");
@@ -95,7 +93,7 @@ final class InputCheck {
         clicks.set(0);
         look(BUTTON);
         for (int i = 0; i < 5; i++) { // 1 tick より短い間隔
-            doing(() -> { mouse(LEFT, true); mouse(LEFT, false); });
+            doing(() -> { OsInput.mouse(LEFT, true); OsInput.mouse(LEFT, false); });
             sleep(30);
         }
         sleep(300);
@@ -107,12 +105,12 @@ final class InputCheck {
     private static void draggedOff() {
         look(BUTTON);
         clicks.set(0);
-        doing(() -> mouse(LEFT, true));
+        doing(() -> OsInput.mouse(LEFT, true));
         sleep(200);
         look(new int[] {-64, 64});
         sleep(400);
         boolean stays = !on(() -> MC.level.getBlockState(new BlockPos(2, -59, 8)).isAir());
-        doing(() -> mouse(LEFT, false));
+        doing(() -> OsInput.mouse(LEFT, false));
         sleep(200);
         say(stays && screens() == 6 && clicks.get() == 0, "押したまま画面の外へ動かすと、隣の土も掘らず、ボタンも押されない（土 %s、%d 回）", stays ? "あり" : "なし", clicks.get());
         restore();
@@ -127,12 +125,12 @@ final class InputCheck {
     private static void sweptOn() {
         clicks.set(0);
         look(new int[] {-64, 64});
-        doing(() -> mouse(LEFT, true));
+        doing(() -> OsInput.mouse(LEFT, true));
         sleep(200);
         boolean dug = on(() -> MC.level.getBlockState(new BlockPos(2, -59, 8)).isAir());
         look(BUTTON);
         sleep(600); // クリエイティブは 5 tick ごとに 1 個壊す
-        doing(() -> mouse(LEFT, false));
+        doing(() -> OsInput.mouse(LEFT, false));
         say(dug && screens() == 6 && clicks.get() == 0, "掘りながら画面の上へ来ても、画面は壊れず、ボタンも押されない（土 %s、残り %d 個、%d 回）", dug ? "掘れた" : "あり", screens(), clicks.get());
         restore();
     }
@@ -159,14 +157,14 @@ final class InputCheck {
         look(BUTTON);
         clicks.set(0);
         InputConstants.Key was = MC.options.keyAttack.getKey();
-        bind(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_R));
+        bind(InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_R));
         try {
-            doing(() -> key(GLFW.GLFW_PRESS));
+            doing(() -> OsInput.key(InputConstants.KEY_R, InputConstants.PRESS));
             for (int i = 0; i < 10; i++) {
                 sleep(40);
-                doing(() -> key(GLFW.GLFW_REPEAT));
+                doing(() -> OsInput.key(InputConstants.KEY_R, InputConstants.REPEAT));
             }
-            doing(() -> key(GLFW.GLFW_RELEASE));
+            doing(() -> OsInput.key(InputConstants.KEY_R, InputConstants.RELEASE));
             sleep(300);
             say(clicks.get() == 1 && screens() == 6, "攻撃を R に割り当てて押し続けると、1 回だけ届く（%d 回、残り %d 個）", clicks.get(), screens());
         } finally {
@@ -182,10 +180,6 @@ final class InputCheck {
         });
     }
 
-    private static void key(int action) {
-        MC.keyboardHandler.keyPress(MC.getWindow().getWindow(), GLFW.GLFW_KEY_R, GLFW.glfwGetKeyScancode(GLFW.GLFW_KEY_R), action, 0);
-    }
-
     /** 文字の欄を右クリックすると書ける。書き終えた後の照準の動きは、選択にならない。 */
     private static void typed() {
         look(TEXT);
@@ -193,8 +187,9 @@ final class InputCheck {
         boolean opened = until(() -> on(() -> MC.screen instanceof InvisibleInputScreen), 2000);
         if (opened) {
             doing(() -> {
-                MC.screen.keyPressed(GLFW.GLFW_KEY_END, 0, 0);
-                MC.screen.charTyped('d', 0);
+                OsInput.key(InputConstants.KEY_END, InputConstants.PRESS);
+                OsInput.key(InputConstants.KEY_END, InputConstants.RELEASE);
+                OsInput.typed('d');
             });
             sleep(200);
             doing(() -> { // 欄の上でカーソルを動かす。押していないので何も選ばない
@@ -231,7 +226,7 @@ final class InputCheck {
         doing(() -> MC.setScreen(null)); // キーも離れる
         say(stays && opened && clicks.get() == 1, "制御棒の右クリックは頁を押し、しゃがめば設定が開く（%d 回、設定 %s）", clicks.get(), opened ? "開いた" : "開かない");
         command("item replace entity @a weapon.mainhand with minecraft:stone 64");
-        doing(() -> field(MouseHandler.class, "mouseGrabbed", MC.mouseHandler, true));
+        doing(OsInput::grab);
         sleep(300);
     }
 
@@ -254,9 +249,9 @@ final class InputCheck {
 
     /** 左を 3 秒押し続けた後に残っている画面のブロックの数。 */
     private static int held() {
-        doing(() -> mouse(LEFT, true));
+        doing(() -> OsInput.mouse(LEFT, true));
         sleep(3000);
-        doing(() -> mouse(LEFT, false));
+        doing(() -> OsInput.mouse(LEFT, false));
         return count(8, p -> MC.level.getBlockEntity(p) instanceof WebScreenBlockEntity);
     }
 
@@ -336,7 +331,7 @@ final class InputCheck {
         sleep(500);
         place();
         watch(WALL);
-        doing(() -> field(MouseHandler.class, "mouseGrabbed", MC.mouseHandler, true));
+        doing(OsInput::grab);
     }
 
     /** 壁の頁の点 {@code px} へ照準を合わせる（左上の角が x=2・y=-58、手前の面が z=8）。 */
@@ -357,25 +352,19 @@ final class InputCheck {
 
     /** 人の 1 回の押下（約 100 ms）。 */
     static void click(int button) {
-        doing(() -> mouse(button, true));
+        doing(() -> OsInput.mouse(button, true));
         sleep(100);
-        doing(() -> mouse(button, false));
+        doing(() -> OsInput.mouse(button, false));
         sleep(300);
-    }
-
-    static void mouse(int button, boolean down) {
-        call("onPress", new Class<?>[] {long.class, int.class, int.class, int.class}, MC.getWindow().getWindow(), button, down ? 1 : 0, 0);
     }
 
     private static void wheel(double notches, int times) {
         for (int i = 0; i < times; i++) {
-            doing(() -> call("onScroll", new Class<?>[] {long.class, double.class, double.class}, MC.getWindow().getWindow(), 0.0, notches));
+            doing(() -> OsInput.wheel(notches));
             sleep(40);
         }
         sleep(100);
     }
-
-    private static void call(String name, Class<?>[] types, Object... args) { call(MouseHandler.class, MC.mouseHandler, name, types, args); }
 
     static void call(Class<?> of, Object target, String name, Class<?>[] types, Object... args) {
         try {

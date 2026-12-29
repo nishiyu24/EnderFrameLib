@@ -1,6 +1,12 @@
 package com.nishiyu.enderframelib;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.module.InvalidModuleDescriptorException;
+import java.lang.module.ModuleDescriptor;
+import java.net.URL;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +23,8 @@ import java.util.TreeSet;
  * NeoForge の版選びが止める（{@code build.gradle}）。</p>
  *
  * <p>版はエンジンの JAR のモジュールの記述子から読む（2.0.0-rc.4 から。rc.3 までの JAR は版を持たず、そのときは照合しない）。
- * 試験と開発の起動ではエンジンがクラスパス（名前の無いモジュール）にあり、照合しない。</p>
+ * Minecraft 26（NeoForge が JAR ごとのモジュールを作らない）と単体試験では、エンジンは名前の無いモジュールにあるので、読み込む場所の
+ * JAR から記述子を直に読む。</p>
  */
 public final class EngineVersions {
     /** 照合するモジュール（JPMS の名前 → 成果物の名前）。 */
@@ -35,7 +42,7 @@ public final class EngineVersions {
      */
     static List<String> problems(Map<String, Optional<String>> loaded) {
         List<String> problems = new ArrayList<>();
-        if (loaded.isEmpty()) return problems; // クラスパスで動いている（試験・開発の起動）
+        if (loaded.isEmpty()) return problems; // 記述子が 1 つも見つからない
         for (String artifact : new TreeSet<>(MODULES.values())) {
             if (!loaded.containsKey(artifact)) problems.add(artifact + " is not loaded");
         }
@@ -51,15 +58,37 @@ public final class EngineVersions {
         return problems;
     }
 
-    /** 読み込まれたエンジンの版（エンジンが名前の無いモジュールにあれば空）。 */
-    static Map<String, Optional<String>> loaded() {
+    /** 読み込まれたエンジンの版（成果物の名前 → 記述子の版）。 */
+    public static Map<String, Optional<String>> loaded() {
         Module core = io.github.bulixengine.host.BulixEngine.class.getModule();
         Map<String, Optional<String>> found = new LinkedHashMap<>();
-        if (!core.isNamed() || core.getLayer() == null) return found;
+        if (core.getLayer() == null) {
+            for (ModuleDescriptor jar : onTheClasspath(core.getClassLoader())) {
+                if (MODULES.containsKey(jar.name())) found.putIfAbsent(MODULES.get(jar.name()), jar.rawVersion());
+            }
+            return found;
+        }
         for (var e : MODULES.entrySet()) {
             core.getLayer().findModule(e.getKey()).ifPresent(m -> found.put(e.getValue(), m.getDescriptor().rawVersion()));
         }
         return found;
+    }
+
+    /** クラスを読む順に並んだ、JAR の記述子。 */
+    private static List<ModuleDescriptor> onTheClasspath(ClassLoader loader) {
+        List<ModuleDescriptor> jars = new ArrayList<>();
+        try {
+            for (URL file : Collections.list(loader.getResources("module-info.class"))) {
+                try (InputStream in = file.openStream()) {
+                    jars.add(ModuleDescriptor.read(in));
+                } catch (InvalidModuleDescriptorException ignored) {
+                    // エンジンのものではない（この Java では読めない）
+                }
+            }
+        } catch (IOException e) {
+            EnderFrameLib.LOGGER.warn("[EnderFrameLib] could not read the versions of the Bulix engine", e);
+        }
+        return jars;
     }
 
     /**

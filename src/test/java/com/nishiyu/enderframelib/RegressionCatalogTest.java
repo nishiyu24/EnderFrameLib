@@ -21,10 +21,10 @@ class RegressionCatalogTest {
     private static final Pattern TEST_REF = Pattern.compile("(\\w+)#(\\w+)");
     /** テストの注釈の後の、最初のメソッドの名前。 */
     private static final Pattern TEST_METHOD = Pattern.compile(
-            "@(?:Test|ParameterizedTest|RepeatedTest|TestFactory)\\b[^;{}]*?(?:\\{[^{}]*\\}[^;{}]*?)*?\\b(?:void|Stream<[^>]*>)\\s+(\\w+)\\s*\\(");
-
-    /** Minecraft 26 の GameTest（{@code src/mc} の McGameTests）は、注釈ではなく一覧に載せて登録する。 */
-    private static final Path GAME_TESTS_26 = Path.of("src/mc/26/java/com/nishiyu/enderframelib/gametest/McGameTests.java");
+            "@(?:Test|ParameterizedTest|RepeatedTest|TestFactory|GameTest|McGameTest)\\b[^;{}]*?(?:\\{[^{}]*\\}[^;{}]*?)*?\\b(?:void|Stream<[^>]*>)\\s+(\\w+)\\s*\\(");
+    /** 単体試験と、ゲームの中で回す試験（全ての版と、Minecraft 26 だけのもの）。 */
+    private static final List<Path> TESTS = List.of(Path.of("src/test/java"), Path.of("src/main/java/com/nishiyu/enderframelib/gametest"),
+            Path.of("src/mc/26/java/com/nishiyu/enderframelib/gametest"));
 
     static boolean declaresTest(String source, String method) {
         Matcher m = TEST_METHOD.matcher(source);
@@ -34,9 +34,11 @@ class RegressionCatalogTest {
 
     @Test
     void everyListedTestExists() throws IOException {
-        List<Path> sources;
-        try (Stream<Path> s = Files.walk(Path.of("src/test/java"))) {
-            sources = s.filter(p -> p.toString().endsWith(".java")).toList();
+        List<Path> sources = new ArrayList<>();
+        for (Path root : TESTS) {
+            try (Stream<Path> s = Files.walk(root)) {
+                s.filter(p -> p.toString().endsWith(".java")).forEach(sources::add);
+            }
         }
         List<String> bad = new ArrayList<>();
         int entries = 0;
@@ -55,7 +57,6 @@ class RegressionCatalogTest {
                     for (Path p : sources) {
                         found |= p.getFileName().toString().equals(m.group(1) + ".java") && declaresTest(Files.readString(p, StandardCharsets.UTF_8), m.group(2));
                     }
-                    found |= m.group(1).equals("McGameTests") && Files.readString(GAME_TESTS_26, StandardCharsets.UTF_8).contains("McGameTests::" + m.group(2));
                 }
                 if (!found) bad.add("テストが無い: " + t);
             }

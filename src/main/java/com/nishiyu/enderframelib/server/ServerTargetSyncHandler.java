@@ -96,11 +96,13 @@ public final class ServerTargetSyncHandler {
                     "Invisible", "Team", "Leash", "PortalCooldown",
                     // BlockEntity 側（進捗バーや燃料の表示に使う範囲）
                     "Progress", "progress", "fuel", "BurnTime", "CookTime", "CookTimeTotal",
-                    "RecipesUsed", "energy", "Energy", "Level", "Levels"
+                    "RecipesUsed", "energy", "Energy", "Level", "Levels",
+                    // Minecraft 26 で変わった名前（FallDistance・AngerTime・BurnTime・CookTime・CookTimeTotal）と、増えたもの
+                    "fall_distance", "anger_end_time", "lit_time_remaining", "cooking_time_spent", "cooking_total_time", "lit_total_time", "speed_multiplier"
             ));
             PLAYER_ALLOWED_ROOTS.addAll(Set.of(
                     "id", "UUID", "CustomName", "Pos", "Motion", "Rotation",
-                    "Health", "AbsorptionAmount", "Air", "Fire", "FallDistance",
+                    "Health", "AbsorptionAmount", "Air", "Fire", "FallDistance", "fall_distance",
                     "Glowing", "Team", "XpLevel", "Score", "playerGameType", "SelectedItemSlot"
             ));
         }

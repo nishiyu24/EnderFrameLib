@@ -6,6 +6,11 @@ net.minecraft.client.gui.GuiGraphics net.minecraft.client.gui.GuiGraphicsExtract
 net.minecraft.client.renderer.MultiBufferSource net.minecraft.client.renderer.SubmitNodeCollector
 net.neoforged.neoforge.event.AddReloadListenerEvent net.neoforged.neoforge.event.AddServerReloadListenersEvent
 net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent net.neoforged.neoforge.client.event.AddClientReloadListenersEvent
+net.minecraft.world.level.portal.DimensionTransition net.minecraft.world.level.portal.TeleportTransition
+net.minecraft.world.entity.animal.Cow net.minecraft.world.entity.animal.cow.Cow
+net.minecraft.world.entity.animal.Pig net.minecraft.world.entity.animal.pig.Pig
+net.minecraft.world.entity.animal.Sheep net.minecraft.world.entity.animal.sheep.Sheep
+net.minecraft.gametest.framework.GameTest com.nishiyu.enderframelib.gametest.McGameTest
 
 # 基底の型: 1.21.1 の形のメソッドのまま書けるようにする橋（src/mc/26 の mc パッケージ）
 ~ \bextends Screen\b => extends com.nishiyu.enderframelib.mc.client.McScreen
@@ -36,11 +41,11 @@ net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent net.neofo
 
 # NBT
 ~ \.getAllKeys\(\) => .keySet()
-~ \b(tag|page)\.getString\(([^()]+)\) => $1.getStringOr($2, "")
-~ \b(tag|page)\.getInt\(([^()]+)\) => $1.getIntOr($2, 0)
+~ \b(tag|page|payload|initialState\(\)|deltas\(\))\.getString\(([^()]+)\) => $1.getStringOr($2, "")
+~ \b(tag|page|payload|initialState\(\)|deltas\(\))\.getInt\(([^()]+)\) => $1.getIntOr($2, 0)
 ~ \b(tag|page)\.getLong\(([^()]+)\) => $1.getLongOr($2, 0L)
 ~ \b(tag|page)\.getFloat\(([^()]+)\) => $1.getFloatOr($2, 0f)
-~ \b(tag|page)\.getDouble\(([^()]+)\) => $1.getDoubleOr($2, 0.0)
+~ \b(tag|page|payload|initialState\(\)|deltas\(\))\.getDouble\(([^()]+)\) => $1.getDoubleOr($2, 0.0)
 ~ \b(tag|page)\.getBoolean\(([^()]+)\) => $1.getBooleanOr($2, false)
 ~ \btag\.getCompound\(([^()]+)\) => tag.getCompoundOrEmpty($1)
 ~ \btag\.getList\(([^(),]+), Tag\.TAG_COMPOUND\) => tag.getListOrEmpty($1)
@@ -58,7 +63,9 @@ net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent net.neofo
 ~ \blist\.getElementType\(\) => com.nishiyu.enderframelib.mc.Mc.elementType(list)
 ~ \bTagParser\.parseTag\( => TagParser.parseCompoundFully(
 ~ \bentity\.saveWithoutId\(new CompoundTag\(\)\) => com.nishiyu.enderframelib.mc.Mc.saved(entity)
-~ \bFloatTag\.valueOf\(entity\.fallDistance\) => FloatTag.valueOf((float) entity.fallDistance)
+~ \bsaved\.get\(path\)\.getAsString\(\) => com.nishiyu.enderframelib.mc.Mc.text(saved.get(path))
+~ \bFloatTag\.valueOf\(entity\.fallDistance\) => net.minecraft.nbt.DoubleTag.valueOf(entity.fallDistance)
+~[EntityValues] "FallDistance" => "fall_distance"
 ~ \bComponent\.Serializer\.toJson\(name, entity\.registryAccess\(\)\) => name.getString()
 
 # クライアント
@@ -107,3 +114,16 @@ net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent net.neofo
 ~ \bscreen\.keyPressed\(event\..*\); => screen.keyPressed(event.getKeyEvent());
 ~ \bInputConstants\.getKey\(event.*?\)\) => InputConstants.getKey(event.getKeyEvent())
 ~ \bRecipeIngredientRole\.CATALYST\b => RecipeIngredientRole.CRAFTING_STATION
+
+# サーバーの試験（gametest）
+~[gametest/] ^import net\.neoforged\.neoforge\.gametest\.(GameTestHolder|PrefixGameTestTemplate);$ =>
+~[gametest/] ^@(GameTestHolder|PrefixGameTestTemplate)\(.*\)$ =>
+~[gametest/] \bhelper\.getBlockEntity\(([^(),]+)\) => helper.getBlockEntity($1, net.minecraft.world.level.block.entity.BlockEntity.class)
+~[gametest/] \btype\.create\(helper\.getLevel\(\)\) => type.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND)
+~[gametest/] \bplayer\.changeDimension\( => player.teleport(
+~[gametest/] \.withPermission\((\d)\) => .withPermission(com.nishiyu.enderframelib.mc.Mc.permissions($1))
+~[gametest/] \bVec2\.ZERO, null, (\d), => Vec2.ZERO, null, com.nishiyu.enderframelib.mc.Mc.permissions($1),
+
+# 実機の台本（devTest の compat）
+~[compat/] \bgetInventory\(\)\.selected = (\d)\b => getInventory().setSelectedSlot($1)
+~[compat/] \bgetInventory\(\)\.selected\b => getInventory().getSelectedSlot()

@@ -4,8 +4,10 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.permissions.Permission;
 import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -21,6 +23,11 @@ public final class Mc {
     /** コマンドの権限の段（0〜4）が {@code level} 以上か。 */
     public static boolean allowed(CommandSourceStack source, int level) {
         return level <= 0 || source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.byId(level)));
+    }
+
+    /** コマンドの権限の段（0〜4）{@code level} までの権限。 */
+    public static PermissionSet permissions(int level) {
+        return LevelBasedPermissionSet.forLevel(PermissionLevel.byId(level));
     }
 
     /** 文字列ならその中身、ほかは書き出した形（{@code 20.0f}）。 */

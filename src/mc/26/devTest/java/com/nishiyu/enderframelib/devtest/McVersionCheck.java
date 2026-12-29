@@ -1,12 +1,19 @@
 package com.nishiyu.enderframelib.devtest;
 
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.command;
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.frames;
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.say;
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.shot;
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.sleep;
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
+
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.api.client.ScreenSupport;
 import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.devtest.compat.CompatCheck;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.input.CharacterEvent;
@@ -15,7 +22,6 @@ import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -25,35 +31,29 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
-import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.function.BooleanSupplier;
 
 /**
  * ほかの版の Minecraft で頁が映り、押せて打てるかの確認: {@code gradlew -Pmc=<版> runMcworldClient -PefJvm=mc.check=1}。世界を作り、
- * 画面のブロック・ホログラム・HUD・開いた画面を {@code screenshots/} へ撮って、自分で閉じる。
+ * 画面のブロック・ホログラム・HUD・開いた画面を {@code screenshots/} へ撮って、自分で閉じる。{@code input}（世界の画面への入力）と
+ * {@code container}（品物の枠のある画面）は、1.21.1 と同じ台本（{@code src/devTest} の {@code compat}）を流す。{@code input+container} とも書ける。
  */
 @EventBusSubscriber(modid = EnderFrameLib.MODID, value = Dist.CLIENT)
 public final class McVersionCheck {
-    private static final boolean ASKED = System.getProperty("mc.check") != null;
-    private static final boolean KEYS = "keys".equals(System.getProperty("mc.check"));
+    private static final String ASKED = System.getProperty("mc.check", "");
+    private static final boolean KEYS = ASKED.equals("keys");
     private static final String PAGE = "enderframelib:mc_version_check";
     /** 最初の画面が開くときに入る（このクラスは Minecraft より先に読まれる）。 */
     private static Minecraft mc;
-    private static final AtomicLong FRAMES = new AtomicLong();
     private static boolean started;
 
     private McVersionCheck() {}
 
     @SubscribeEvent
     static void onScreen(ScreenEvent.Opening event) {
-        if (!ASKED || started || !(event.getNewScreen() instanceof TitleScreen || event.getNewScreen() instanceof AccessibilityOnboardingScreen)) return;
+        if (ASKED.isEmpty() || started || !(event.getNewScreen() instanceof TitleScreen || event.getNewScreen() instanceof AccessibilityOnboardingScreen)) return;
         started = true;
         mc = Minecraft.getInstance();
         Thread t = new Thread(McVersionCheck::run, "mc-check");
@@ -61,19 +61,12 @@ public final class McVersionCheck {
         t.start();
     }
 
-    @SubscribeEvent
-    static void onFrame(RenderFrameEvent.Post event) { FRAMES.incrementAndGet(); }
-
     private static void run() {
         try {
             openWorld();
-            if (!KEYS) showEverywhere();
-            command("ef hud clear @a");
-            mc.execute(() -> mc.player.connection.sendCommand("ef open " + PAGE));
-            say(until(() -> mc.screen instanceof EnderScreen, 10_000), "ef open で画面が開く: %s", mc.screen);
-            sleep(2000);
-            shot("open");
-            if (mc.screen instanceof EnderScreen page) typeInThePage(page.support());
+            if (ASKED.contains("input")) CompatCheck.input();
+            if (ASKED.contains("container")) CompatCheck.container();
+            if (ASKED.contains("1") || KEYS) pages();
         } catch (Throwable e) {
             EnderFrameLib.LOGGER.error("[mc-check] 止まった", e);
         }
@@ -81,8 +74,18 @@ public final class McVersionCheck {
         mc.execute(mc::stop);
     }
 
+    private static void pages() {
+        if (!KEYS) showEverywhere();
+        command("ef hud clear @a");
+        mc.execute(() -> mc.player.connection.sendCommand("ef open " + PAGE));
+        say(until(() -> mc.screen instanceof EnderScreen, 10_000), "ef open で画面が開く: %s", mc.screen);
+        sleep(2000);
+        shot("open");
+        if (mc.screen instanceof EnderScreen page) typeInThePage(page.support());
+    }
+
     /** HUD・ホログラム・画面のブロックと、その前後の関係。 */
-    private static void showEverywhere() throws InterruptedException {
+    private static void showEverywhere() {
         shot("plain");
         step("hud", "ef hud set @a enderframelib:hud_test");
         step("hud_off", "ef hud clear @a");
@@ -97,7 +100,7 @@ public final class McVersionCheck {
      * 頁の欄を選んで打つ。文字と変換の途中は Minecraft が画面へ渡すのと同じ口から入れ、キーボードの文字を届けるかは Minecraft の側の印で見る。
      * {@code -PefJvm=mc.check=keys} なら、欄を選んだまま 20 秒待ち、本物のキーボードで打った結果を記録する。
      */
-    private static void typeInThePage(ScreenSupport page) throws InterruptedException {
+    private static void typeInThePage(ScreenSupport page) {
         press(page, 24, 118);
         say(!takesKeys(), "欄を選ぶ前は、文字を頼まない");
         press(page, 100, 165);
@@ -151,7 +154,7 @@ public final class McVersionCheck {
         return ClientWebManager.getSession(page.sessionId()).view().input().edit().map(e -> e.composition()).orElse("");
     }
 
-    private static void step(String name, String... lines) throws InterruptedException {
+    private static void step(String name, String... lines) {
         command(lines);
         sleep(1500);
         shot(name);
@@ -188,39 +191,5 @@ public final class McVersionCheck {
         if (!until(() -> mc.level != null && mc.player != null && mc.screen == null && mc.getOverlay() == null, 45_000)) throw new IllegalStateException("世界が開かない: " + mc.screen);
         command("gamerule send_command_feedback false", "time set 6000", "weather clear", "tp @a 0.5 -60 0.5 0 0");
         frames(60);
-    }
-
-    private static void command(String... lines) {
-        MinecraftServer server = mc.getSingleplayerServer();
-        server.submit(() -> Arrays.asList(lines).forEach(l -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), l))).join();
-    }
-
-    private static void shot(String name) throws InterruptedException {
-        CountDownLatch done = new CountDownLatch(1);
-        mc.execute(() -> Screenshot.grab(mc.gameDirectory, "mc_check_" + name + ".png", mc.getMainRenderTarget(), 1, m -> done.countDown()));
-        done.await(20, java.util.concurrent.TimeUnit.SECONDS);
-        EnderFrameLib.LOGGER.info("[mc-check] 撮った {}", Path.of("screenshots", "mc_check_" + name + ".png").toAbsolutePath());
-    }
-
-    private static void say(boolean good, String what, Object... args) {
-        EnderFrameLib.LOGGER.info("[mc-check] {} {}", good ? "合" : "否", String.format(what, args));
-    }
-
-    private static void frames(int n) {
-        long to = FRAMES.get() + n;
-        until(() -> FRAMES.get() >= to, 60_000);
-    }
-
-    private static boolean until(BooleanSupplier done, long ms) {
-        for (long end = System.currentTimeMillis() + ms; !done.getAsBoolean(); sleep(20)) if (System.currentTimeMillis() > end) return false;
-        return true;
-    }
-
-    private static void sleep(long ms) {
-        try {
-            Thread.sleep(ms);
-        } catch (InterruptedException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

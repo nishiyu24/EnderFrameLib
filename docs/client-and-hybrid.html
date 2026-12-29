@@ -212,7 +212,8 @@ EnderFrameClientAPI.get().registerVariable(&quot;mymod_mana&quot;, () -&gt; Inte
 EnderFrameClientAPI.get().unregisterVariable(&quot;mymod_mana&quot;);
 </code></pre>
 <p>A <code>data-hud</code> element can show NBT of the block or entity the player looks at. The server sends only common keys such as
-<code>Health</code> or <code>Progress</code>. Allow a key of your own block from mod setup:</p>
+<code>Health</code> or <code>Progress</code>. The keys are the ones Minecraft saves, so some differ between versions: the progress of a
+furnace is <code>CookTime</code> in 1.21.1 and <code>cooking_time_spent</code> in 26. Allow a key of your own block from mod setup:</p>
 <pre><code class="language-java">// server: every player can then read this key on every block and entity they look at
 EnderFrameAPI.get().allowTargetNbt(&quot;MyHeat&quot;);
 </code></pre>

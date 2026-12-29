@@ -1,22 +1,17 @@
 package com.nishiyu.enderframelib.gametest;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.tree.RootCommandNode;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
-import io.netty.buffer.Unpooled;
-import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundCommandsPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
@@ -121,12 +116,7 @@ public class CommandMistakeGameTest {
             if (!said.startsWith("成功")) bad.add(command + " → " + said);
         }
         // 打っている最中の誤りは、クライアントが、サーバーから届いたコマンドの木で見る
-        FriendlyByteBuf wire = new FriendlyByteBuf(Unpooled.buffer());
-        @SuppressWarnings("unchecked")
-        RootCommandNode<SharedSuggestionProvider> root = (RootCommandNode<SharedSuggestionProvider>) (RootCommandNode<?>) helper.getLevel().getServer().getCommands().getDispatcher().getRoot();
-        ClientboundCommandsPacket.STREAM_CODEC.encode(wire, new ClientboundCommandsPacket(root));
-        CommandDispatcher<SharedSuggestionProvider> client = new CommandDispatcher<>(ClientboundCommandsPacket.STREAM_CODEC.decode(wire)
-                .getRoot(CommandBuildContext.simple(helper.getLevel().registryAccess(), helper.getLevel().enabledFeatures())));
+        CommandDispatcher<SharedSuggestionProvider> client = SentCommands.of(helper.getLevel());
         if (client.parse("ef publish mymod:stats {kills:12}", null).getReader().canRead()) bad.add("クライアントが mymod:stats を誤りと見る");
         if (!client.parse("ef publish a+b {kills:12}", null).getReader().canRead()) bad.add("クライアントが a+b を誤りと見ない");
 

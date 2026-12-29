@@ -90,12 +90,13 @@ public final class EntityWatch {
 
     /** 照準の先の実体かブロックエンティティの値（どちらも無ければ空）。 */
     private Map<String, String> lookedAt(ServerPlayer player, EntityValues values) {
-        Vec3 eye = player.getEyePosition(), look = player.getViewVector(1.0F).scale(REACH);
-        AABB path = player.getBoundingBox().expandTowards(look).inflate(1.0D);
-        EntityHitResult entity = ProjectileUtil.getEntityHitResult(player, eye, eye.add(look), path, e -> !e.isSpectator() && e.isPickable(), REACH * REACH);
+        HitResult wall = player.pick(REACH, 1.0F, false); // 実体は、手前のブロックまで（何も無ければ REACH の先まで）で探す
+        Vec3 eye = player.getEyePosition(), end = wall.getLocation();
+        AABB path = player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1.0D);
+        EntityHitResult entity = ProjectileUtil.getEntityHitResult(player, eye, end, path, e -> !e.isSpectator() && e.isPickable(), eye.distanceToSqr(end));
         if (entity != null) return values.of(entity.getEntity(), target);
 
-        if (!(player.pick(REACH, 1.0F, false) instanceof BlockHitResult block) || block.getType() != HitResult.Type.BLOCK) return Map.of();
+        if (!(wall instanceof BlockHitResult block) || block.getType() != HitResult.Type.BLOCK) return Map.of();
         BlockEntity machine = player.level().getBlockEntity(block.getBlockPos());
         if (machine == null) return Map.of();
         CompoundTag nbt = machine.saveWithoutMetadata(player.registryAccess()); // 読める範囲は許可の一覧が決めるので、余計な鍵を足さない方を使う
