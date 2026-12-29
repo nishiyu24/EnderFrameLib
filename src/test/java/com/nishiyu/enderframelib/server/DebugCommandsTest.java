@@ -28,7 +28,7 @@ class DebugCommandsTest {
         state.set("password", "hunter2");
         state.addViewer(TestServerPlayerHelper.createMockPlayer("Alice"));
         String report = DebugCommands.report(Map.of("state_delta", new Traffic.Sent(4, 2048)), 1.25);
-        assertEquals(String.join("\n", "EnderFrameLib server: tick 1.3 ms, 1 state(s), 0 with a page, 1 viewer(s)", "sent state_delta  4 packet(s)  2.0 KB",
+        assertEquals(String.join("\n", "EnderFrameLib server: tick 1.3 ms, 1 state(s), 0 with a page, 1 viewer(s), 0 action(s) dropped", "sent state_delta  4 packet(s)  2.0 KB",
                 "block:1,2,3  template mymod:crusher  viewers 1"), report);
         assertFalse(report.contains("hunter2"));
     }

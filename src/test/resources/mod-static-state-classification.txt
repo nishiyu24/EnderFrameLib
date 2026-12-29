@@ -66,6 +66,7 @@ client/template/ClientTemplateManager.java#CACHE | PURE_MEMO | 取り出した�
 client/template/ClientTemplateManager.java#FALLBACKS | HOST_CONFIG | ほかの MOD が足した、テンプレートの取得元（足す・外す。EF8-4）
 client/template/ClientTemplateManager.java#SOURCES | HOST_CONFIG | テンプレートの取り出し先
 config/EnderFrameBuiltInConfig.java#CURRENT | HOST_CONFIG | 組み込みの設定の、今の値の入れ物（設定ファイル・設定の画面・HUD のキーが書く）。ほかは読むだけ
+config/ServerSettings.java#now | HOST_CONFIG | サーバーの設定の、今の値（NeoForge が設定ファイルを読むたびに差し替える。動いていない間は既定）
 content/EnderFrameContent.java#BLANK_ITEM | GAME_REGISTRY | NeoForge に登録したアイテム
 content/EnderFrameContent.java#DISPLAY_BLOCK | GAME_REGISTRY | NeoForge に登録したブロック
 content/EnderFrameContent.java#DISPLAY_BLOCK_ENTITY | GAME_REGISTRY | NeoForge に登録したブロックエンティティの型
@@ -82,7 +83,6 @@ resource/McResourceText.java#client | HOST_CONFIG | クライアントの資源�
 resource/McResourceText.java#datapack | HOST_CONFIG | データパックの資源の解決口（サーバーの起動で結ぶ。M6f-7E）
 resource/McResources.java#THEME_TEXT | IMMUTABLE_TABLE | 組み込みテーマの本文（起動のときに読む不変の表。以前は :core の CssResources の記憶。M6a-3）
 server/EnderFrameDataPackManager.java#LOADED_UIS | SERVER_STATE | データパックから読んだ UI
-server/EnderFrameServerState.java#tickCounter | SERVER_STATE | サーバーの tick の数
 server/HologramRegistry.java#ACTIVE | SERVER_STATE | サーバーのホログラムの登録簿
 server/HologramRegistry.java#COMMAND_REMOVAL_LISTENERS | HOST_CONFIG | ほかの MOD が登録した受け手
 server/PlayerRateLimiter.java#RATE_LIMITS | SERVER_STATE | プレイヤーごとの送信の間隔
@@ -94,7 +94,6 @@ server/ServerPubSubManager.java#subscribers | SERVER_STATE | 購読している�
 server/ServerTargetSyncHandler.java#ALLOWED_ROOTS | HOST_CONFIG | 同期を許す根
 server/ServerTargetSyncHandler.java#PLAYER_ALLOWED_ROOTS | HOST_CONFIG | プレイヤーの同期を許す根
 server/ServerTargetSyncHandler.java#WATCHES | SERVER_STATE | プレイヤーごとの、頼まれた値と最後に送った値
-server/ServerTargetSyncHandler.java#initialized | HOST_CONFIG | 1 度だけ初期化した
 server/display/DisplayRodMenu.java#CONTEXTS | SERVER_STATE | プレイヤーごとのメニューの文脈
 server/display/FloatingScreens.java#store | SERVER_STATE | 浮かぶ面の保存先（ワールドを開いたときに結ぶ）
 server/state/PageText.java#READ | SERVER_STATE | 使われている間だけ覚える、読んだ頁（鍵は本文。弱参照）

@@ -31,6 +31,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -130,6 +131,20 @@ public class ScreenReachGameTest {
         helper.assertTrue(!session.isViewer(player) && panel.diamonds == 0, "a player in another dimension used the screen");
         player.setServerLevel(helper.getLevel());
 
+        finish(helper, panel, player);
+    }
+
+    /** 操作を受ける距離は、運営が決める（EF6-3）。 */
+    @GameTest(template = "empty_floor", batch = "screen_reach_setting", timeoutTicks = 100)
+    public static void theReachFollowsTheFile(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        Panel panel = screen(helper.getLevel(), pos, 1);
+        load(panel.getSessionId());
+        ServerPlayer player = playerAt(helper, Vec3.atCenterOf(pos).add(0, 0, 20));
+        ServerSettingsGameTest.with(Map.of("input.reach", 12), () -> click(player, panel.getSessionId()));
+        helper.assertTrue(panel.diamonds == 0, "a player 20 blocks away clicked the screen with a reach of 12");
+        ServerSettingsGameTest.with(Map.of("input.reach", 32), () -> click(player, panel.getSessionId()));
+        helper.assertTrue(panel.diamonds == 1, "a player 20 blocks away could not click the screen with a reach of 32");
         finish(helper, panel, player);
     }
 

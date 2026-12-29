@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.api.state.UIState;
+import com.nishiyu.enderframelib.config.ServerSettings;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.NotNull;
@@ -25,10 +26,9 @@ public final class UIStateManager {
 
     private static final Map<String, UIStateImpl> STATES = new ConcurrentHashMap<>();
 
-    /** 共有の HTML の頁の数の上限（本人だけの頁は、見終わると閉じるので数えない）。 */
-    private static final int MAX_PAGES = 256;
-    /** 見る人も更新も無い HTML の頁を片付けるまでの時間。 */
-    private static final long PAGE_IDLE_TIMEOUT_MS = 10 * 60 * 1000L;
+    /** 片付ける順: 置いた画面に映っているものは最後に、ほかは長く使っていないものから（同じ時刻なら、先に作ったものから）。 */
+    private static final Comparator<UIStateImpl> LEAST_NEEDED = Comparator.<UIStateImpl, Boolean>comparing(s -> PlacedScreens.isPlaced(s.instanceId()))
+            .thenComparingLong(UIStateImpl::lastUsedMillis).thenComparingInt(UIStateImpl::wireId);
 
     private UIStateManager() {}
 
@@ -45,6 +45,7 @@ public final class UIStateManager {
         if (old != null) {
             old.close();
         }
+        makeRoomForState();
 
         UIStateImpl created = new UIStateImpl(templateId, instanceId);
         STATES.put(instanceId, created);
@@ -61,6 +62,7 @@ public final class UIStateManager {
         Objects.requireNonNull(templateId, "templateId cannot be null");
         Objects.requireNonNull(instanceId, "instanceId cannot be null");
 
+        if (!STATES.containsKey(instanceId)) makeRoomForState();
         UIStateImpl state = STATES.computeIfAbsent(instanceId, id -> new UIStateImpl(templateId, id));
         if (!templateId.equals(state.templateId())) throw taken(state, "the template '" + templateId + "'");
         return state;
@@ -83,7 +85,7 @@ public final class UIStateManager {
         if (!UiIds.isValid(instanceId)) throw new IllegalArgumentException("Invalid session id: " + instanceId);
         UIStateImpl state = STATES.get(instanceId);
         if (state == null) {
-            evictIfOverCapacity();
+            makeRoomForPage();
             state = STATES.computeIfAbsent(instanceId, UIStateImpl::ofPage);
         }
         if (!state.hasPage()) throw taken(state, "an HTML page");
@@ -216,23 +218,47 @@ public final class UIStateManager {
         return state.hasOwner() || UiIds.isBlock(id) || PlacedScreens.isPlaced(id) && !state.isInvited(player);
     }
 
-    // ------------------------------------------------------------------ HTML の頁の片付け（EF2-8）
+    // ------------------------------------------------------------------ 片付け（EF2-8。上限と時間は運営の設定。EF6-3）
 
-    private static void evictIfOverCapacity() {
-        if (pageCount() < MAX_PAGES) return;
+    private static void makeRoomForPage() {
+        int max = ServerSettings.now().maxPages();
+        if (pageCount() < max) return;
         evictIdlePages(System.currentTimeMillis());
-        while (pageCount() >= MAX_PAGES) {
-            UIStateImpl oldest = STATES.values().stream().filter(UIStateImpl::isEvictable)
-                    .min(Comparator.<UIStateImpl, Boolean>comparing(s -> PlacedScreens.isPlaced(s.instanceId())) // 置いた画面の頁は最後に
-                            .thenComparingLong(UIStateImpl::lastUsedMillis))
-                    .orElse(null);
+        while (pageCount() >= max) {
+            UIStateImpl oldest = STATES.values().stream().filter(UIStateImpl::isEvictable).min(LEAST_NEEDED).orElse(null);
             if (oldest == null) {
-                EnderFrameLib.LOGGER.warn("HTML の頁が上限 {} に達し、全てに閲覧者が居るか固定されているため片付けられません。", MAX_PAGES);
+                EnderFrameLib.LOGGER.warn("HTML の頁が上限 {} に達し、全てに閲覧者が居るか固定されているため片付けられません。", max);
                 return;
             }
             EnderFrameLib.LOGGER.debug("使われていない HTML の頁を片付けました: {}", oldest.instanceId());
             oldest.close();
         }
+    }
+
+    /**
+     * 閉じる側の決まっていないテンプレートの状態が上限に達していれば、見る人のいないものを、上限の 1/16 までまとめて閉じる（作るたびに全部を
+     * 調べない。記録もその回数で済む）。閉じ忘れた MOD のために、サーバーのメモリを使い切らない。ワールドに保存されない値なので、MOD は
+     * もともと、サーバーを起動し直すたびに入れ直している。
+     */
+    private static void makeRoomForState() {
+        int max = ServerSettings.now().maxTemplateStates();
+        if (STATES.size() < max) return;
+        List<UIStateImpl> loose = STATES.values().stream().filter(UIStateImpl::isLoose).toList();
+        if (loose.size() < max) return;
+        List<UIStateImpl> unused = loose.stream().filter(UIStateImpl::isUnwatched).sorted(LEAST_NEEDED).limit(loose.size() - max + max / 16).toList();
+        Map.Entry<String, Long> most = loose.stream().collect(Collectors.groupingBy(UIStateImpl::templateId, Collectors.counting())).entrySet().stream()
+                .max(Map.Entry.comparingByValue()).orElseThrow();
+        EnderFrameLib.LOGGER.warn("[EnderFrameLib] {} UI states are kept without a block, {} of them for the template '{}'. Closing {} that nobody views. "
+                + "The mod should call UIState.close() when it is done with one. The limit is pages.maxTemplateStates in enderframelib-server.toml",
+                loose.size(), most.getValue(), most.getKey(), unused.size());
+        unused.forEach(UIStateImpl::close);
+    }
+
+    /** {@code player} だけの UI が上限を超えていれば、長く使っていないものから閉じる。{@code opening} は今開くもの。 */
+    static void closeOldPersonal(ServerPlayer player, UIStateImpl opening) {
+        List<UIStateImpl> others = STATES.values().stream().filter(s -> s != opening && s.isPersonal() && s.belongsTo(player)).sorted(LEAST_NEEDED).toList();
+        int extra = others.size() + 1 - ServerSettings.now().maxPagesPerPlayer();
+        if (extra > 0) others.subList(0, extra).forEach(UIStateImpl::close);
     }
 
     private static long pageCount() {
@@ -244,8 +270,9 @@ public final class UIStateManager {
      * 読み直す。テンプレートの状態は、持ち主が閉じるまで残す。
      */
     public static void evictIdlePages(long now) {
+        long timeout = ServerSettings.now().idleMinutes() * 60_000L;
         for (UIStateImpl state : STATES.values()) {
-            if (!state.isIdle(now, PAGE_IDLE_TIMEOUT_MS) || state.sleep()) continue;
+            if (!state.isIdle(now, timeout) || state.sleep()) continue;
             if (PlacedScreens.isPlaced(state.instanceId())) continue; // 置いた画面に戻ってきた人へ、読み直せない頁を空で見せない
             state.close();
         }

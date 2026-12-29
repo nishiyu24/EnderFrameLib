@@ -60,7 +60,8 @@ A value that cannot be sent is skipped and logged once; the other keys still arr
 to the server, and only players who are viewing the state can trigger it. A state
 from <code>stateOf</code> is closed on the tick after its block entity is
 removed (broken or unloaded), and the viewers' screens close with it; call
-<code>state.close()</code> yourself for any other owner.</p>
+<code>state.close()</code> yourself for any other owner. The server keeps up to 4096 states without a block entity
+(<a href="commands-and-devkit.html#section-4"><code>pages.maxTemplateStates</code></a>); over that, it closes the ones that nobody views.</p>
 <p>A state belongs to one template. Asking for a block entity's state with another template closes the old state (its values are
 forgotten and its viewers' screens close) and starts an empty one. Two cases throw <code>IllegalStateException</code> instead: an
 instance id that already belongs to another template, and a block screen that is showing another template. If a block needs a

@@ -122,7 +122,9 @@ public interface EnderFrameAPI {
 
     /**
      * Returns the state of a template instance that has no block entity (a hologram, an item, a shared menu),
-     * creating it when missing. It lives until {@link UIState#close()} or the server stops.
+     * creating it when missing. It lives until {@link UIState#close()} or the server stops, so close it when its owner
+     * goes away. The server keeps a limited number of these (4096 by default, see {@code pages.maxTemplateStates} in
+     * {@code enderframelib-server.toml}); over it, the ones that nobody views are closed, the least recently used first.
      *
      * @throws IllegalStateException if {@code instanceId} already belongs to another template
      */

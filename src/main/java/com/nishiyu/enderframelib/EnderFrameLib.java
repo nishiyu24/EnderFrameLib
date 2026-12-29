@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
+import com.nishiyu.enderframelib.config.ServerSettings;
 import com.nishiyu.enderframelib.network.EnderFrameNetwork;
 import com.nishiyu.enderframelib.server.EnderFrameCommands;
 import com.nishiyu.enderframelib.server.EnderFrameDataPackManager;
@@ -11,6 +12,7 @@ import com.nishiyu.enderframelib.server.IdArgument;
 import com.nishiyu.enderframelib.server.ServerPayloadHandler;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
@@ -33,7 +35,7 @@ public class EnderFrameLib {
     public static final String MODID = "enderframelib";
     public static final Logger LOGGER = LoggerFactory.getLogger(EnderFrameLib.class);
 
-    public EnderFrameLib(IEventBus modEventBus) {
+    public EnderFrameLib(IEventBus modEventBus, ModContainer container) {
         // 内包したエンジンの 3 成果物が同じ版で読み込まれたか（別の MOD が違う版の一部を内包すると混ざる。M6f-7H-7B）
         EngineVersions.check();
         EnderConfigManager.configDirProvider = net.neoforged.fml.loading.FMLPaths.CONFIGDIR::get;
@@ -44,6 +46,7 @@ public class EnderFrameLib {
 
         // 1. 組み込み設定クラスの登録（HTML5標準フォームによるMod設定画面自動生成）
         EnderConfigManager.register(MODID, EnderFrameBuiltInConfig.class, EnderFrameBuiltInConfig.CURRENT);
+        ServerSettings.register(container, modEventBus, EnderFrameServerState::onSettingsReloaded);
 
         // 2. ネットワークペイロード登録
         modEventBus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) -> EnderFrameNetwork.registerPayloads(e,
@@ -128,7 +131,7 @@ public class EnderFrameLib {
     }
 
     private void onServerTick(ServerTickEvent.Post event) {
-        EnderFrameServerState.onServerTick();
+        EnderFrameServerState.onServerTick(event.getServer());
     }
 
     private void onServerStarted(ServerStartedEvent event) {

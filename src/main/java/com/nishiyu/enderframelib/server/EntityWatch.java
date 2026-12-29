@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.server;
 
+import com.nishiyu.enderframelib.config.ServerSettings;
 import com.nishiyu.enderframelib.network.EntitiesAround;
 import com.nishiyu.enderframelib.network.EntityValuesS2CPacket;
 import com.nishiyu.enderframelib.network.WatchEntitiesC2SPacket;
@@ -23,11 +24,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** 1 人のプレイヤーが頼んだ値と、最後に送った値（EF3-3）。何を頼まれても、読む範囲と数はここの上限まで。 */
+/** 1 人のプレイヤーが頼んだ値と、最後に送った値（EF3-3）。何を頼まれても、読む範囲と数はサーバーの設定まで。 */
 public final class EntityWatch {
-    private static final double MAX_RADIUS = 64;
-    /** 1 種類につき、近い順に見る実体の数。 */
-    static final int MAX_ENTITIES = 128;
     /** 照準の先を見る距離（ブロック）。 */
     private static final double REACH = 20;
 
@@ -42,8 +40,7 @@ public final class EntityWatch {
         List<EntitiesAround> checked = new ArrayList<>();
         for (EntitiesAround a : asked.around()) {
             List<String> paths = NbtPathFilter.sanitize(a.paths());
-            double radius = Math.min(a.radius(), MAX_RADIUS);
-            if (radius > 0 && !paths.isEmpty()) checked.add(new EntitiesAround(a.kind(), radius, paths)); // 数でない半径もここで落ちる
+            if (a.radius() > 0 && !paths.isEmpty()) checked.add(new EntitiesAround(a.kind(), a.radius(), paths)); // 数でない半径もここで落ちる
         }
         around = List.copyOf(checked);
     }
@@ -54,8 +51,10 @@ public final class EntityWatch {
 
     /** 今の値のうち、前に返したものと違う分（無ければ null）。{@code values} は、同じ tick の全員で使い回す。 */
     public @Nullable EntityValuesS2CPacket next(ServerPlayer player, EntityValues values) {
-        Map<String, String> nowTarget = target.isEmpty() ? Map.of() : lookedAt(player, values);
-        Map<Integer, Map<String, String>> now = nearby(player, values);
+        // 運営が切ったら、何も見えないことにする（前に送った値を消させ、入れ直せばまた送る。クライアントは頼み直さない）
+        ServerSettings settings = ServerSettings.now();
+        Map<String, String> nowTarget = target.isEmpty() || !settings.entityValues() ? Map.of() : lookedAt(player, values);
+        Map<Integer, Map<String, String>> now = settings.entityValues() ? nearby(player, values, settings) : Map.of();
 
         Map<Integer, Map<String, String>> changed = new HashMap<>();
         now.forEach((id, read) -> {
@@ -72,14 +71,14 @@ public final class EntityWatch {
     }
 
     /** 周りの実体の番号 → 値（値の無い実体は入れない）。 */
-    private Map<Integer, Map<String, String>> nearby(ServerPlayer player, EntityValues values) {
+    private Map<Integer, Map<String, String>> nearby(ServerPlayer player, EntityValues values, ServerSettings settings) {
         Map<Integer, Map<String, String>> out = new HashMap<>();
         for (EntitiesAround a : around) {
             List<LivingEntity> found = new ArrayList<>(player.level().getEntitiesOfClass(a.kind().type(),
-                    player.getBoundingBox().inflate(a.radius()), e -> e != player));
-            if (found.size() > MAX_ENTITIES) {
+                    player.getBoundingBox().inflate(Math.min(a.radius(), settings.entityRadius())), e -> e != player));
+            if (found.size() > settings.maxEntities()) {
                 found.sort(Comparator.comparingDouble(player::distanceToSqr));
-                found = found.subList(0, MAX_ENTITIES);
+                found = found.subList(0, settings.maxEntities());
             }
             for (LivingEntity entity : found) {
                 Map<String, String> read = values.of(entity, a.paths());

@@ -41,12 +41,12 @@ public final class UiAccess {
         if (UiIds.isBlock(id)) return isAtBlock(player, id, act);
         // 片付けた・起動し直した後の頁は登録簿に無いが、見せれば読み直すので、場所の条件は同じ
         if (state != null && state.isInvited(player) || !PlacedScreens.isPlaced(id)) return true;
-        return act ? PlacedScreens.nearest(player, id, ScreenReach.INTERACT) != null : PlacedScreens.canView(player, id);
+        return act ? PlacedScreens.nearest(player, id, ScreenReach.interact()) != null : PlacedScreens.canView(player, id);
     }
 
     private static boolean isAtBlock(ServerPlayer player, String id, boolean act) {
         BlockPos pos = UiIds.blockPosIn(player.level(), id);
-        return pos != null && (act ? ScreenReach.within(player, player.level(), pos, ScreenReach.INTERACT) : ScreenReach.canView(player, player.level(), pos));
+        return pos != null && (act ? ScreenReach.within(player, player.level(), pos, ScreenReach.interact()) : ScreenReach.canView(player, player.level(), pos));
     }
 
     /** 場所に依らない条件（EF1-11。入口ごとに聞かず、ここだけで聞く）。 */

@@ -45,8 +45,8 @@ final class DebugCommands {
     /** 初めの 1 行がまとめ、次に送った量（種類ごと）、残りは状態ごと。 */
     static String report(Map<String, Traffic.Sent> traffic, double tickMs) {
         List<String> out = new ArrayList<>();
-        out.add(String.format(Locale.ROOT, "EnderFrameLib server: tick %.1f ms, %d state(s), %d with a page, %d viewer(s)", tickMs, UIStateManager.stateCount(),
-                UIStateManager.pageIds().size(), UIStateManager.viewerCount()));
+        out.add(String.format(Locale.ROOT, "EnderFrameLib server: tick %.1f ms, %d state(s), %d with a page, %d viewer(s), %d action(s) dropped", tickMs, UIStateManager.stateCount(),
+                UIStateManager.pageIds().size(), UIStateManager.viewerCount(), PlayerRateLimiter.droppedCount()));
         traffic.forEach((type, sent) -> out.add(String.format(Locale.ROOT, "sent %s  %d packet(s)  %.1f KB", type, sent.packets(), sent.bytes() / 1024.0)));
         for (String id : new TreeSet<>(UIStateManager.stateIds())) {
             UIStateImpl state = UIStateManager.find(id);

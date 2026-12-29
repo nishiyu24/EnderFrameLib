@@ -13,6 +13,7 @@
 <a href="#section-1">Commands</a>
 <a href="#section-2">Browser preview</a>
 <a href="#section-3">Editing a page while the game runs</a>
+<a href="#section-4">Server settings</a>
 </details></nav>
 <article>
 <h1>Commands &amp; Browser Preview (DevKit)</h1>
@@ -32,7 +33,7 @@
 </code></pre>
 <p>Session ids and channel names may contain letters, digits and <code>_ - . : /</code> (ids also <code>,</code>), up to 128
 characters, without quotes. Start them with your own name, such as <code>mymod:board</code>, so that they do not collide.
-Every command here needs permission level 2.</p>
+Every command here needs permission level 2; the <a href="#section-4">server settings</a> can raise it.</p>
 <hr />
 <h2 id="section-2">Browser preview</h2>
 <p><code>/enderframe devkit</code> writes <code>&lt;gameDir&gt;/enderframe_devkit/</code> with a standalone
@@ -65,6 +66,30 @@ changed, and F3+T updates those whose resource pack files changed.</p>
 <p>With <strong>Developer Mode</strong> turned on in the settings of EnderFrameLib (<code>/ef settings</code>, off by default),
 F5 reads the page of the open screen again and F12 shows the element under the cursor. While it is off, both keys go to the
 page like any other key.</p>
+<hr />
+<h2 id="section-4">Server settings</h2>
+<p>The first start of a server creates <code>config/enderframelib-server.toml</code>. Edit and save it: the values apply without a
+restart. A number outside its range is set to the nearest end of the range. For one world only, put a file with the same name in the
+<code>serverconfig/</code> folder of that world; it is used from the next start.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">Range</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td><code>pages.maxPages</code></td><td>256</td><td>16–4096</td><td>HTML pages shared by players that the server keeps. Over this, unused pages are closed first, the oldest first.</td></tr>
+<tr><td><code>pages.idleMinutes</code></td><td>10</td><td>1–1440</td><td>Minutes before an HTML page that nobody views and nothing updates is closed.</td></tr>
+<tr><td><code>pages.maxPagesPerPlayer</code></td><td>64</td><td>8–1024</td><td>UIs shown to one player only (screens, HUDs) that can stay open for that player. Over this, the oldest is closed.</td></tr>
+<tr><td><code>pages.maxTemplateStates</code></td><td>4096</td><td>256–65536</td><td>States of client templates without a block that the server keeps. Over this, those nobody views are closed, the oldest first, and the log names the template that has the most.</td></tr>
+<tr><td><code>input.actionIntervalMs</code></td><td>30</td><td>10–1000</td><td>Milliseconds between two actions (clicks, typed text) on one UI, on average. Short bursts still pass.</td></tr>
+<tr><td><code>input.pagesAtOnce</code></td><td>3</td><td>1–16</td><td>UIs that one player can use at that speed at the same time.</td></tr>
+<tr><td><code>input.reach</code></td><td>12</td><td>8–64</td><td>Blocks from which a player can use a screen in the world. Players can view it from farther away.</td></tr>
+<tr><td><code>entities.sendValues</code></td><td>true</td><td>true / false</td><td>Send the values of creatures and blocks that HUDs and boards over creatures ask for. When false, they show only what the client knows, such as the name and the health.</td></tr>
+<tr><td><code>entities.intervalTicks</code></td><td>5</td><td>1–100</td><td>Ticks between two updates of these values. A higher number costs less.</td></tr>
+<tr><td><code>entities.radius</code></td><td>64</td><td>8–128</td><td>How far, in blocks, a page can ask for the values of creatures.</td></tr>
+<tr><td><code>entities.maxEntities</code></td><td>128</td><td>1–128</td><td>Creatures of each kind, nearest first, that the server reads for one player.</td></tr>
+<tr><td><code>commands.permissionLevel</code></td><td>2</td><td>2–4</td><td>Permission level for <code>/ef</code>. At 3, command blocks can no longer use it. Functions of data packs always can.</td></tr>
+</tbody>
+</table></div>
+<p>If players say that clicks get lost, look at <code>action(s) dropped</code> in the first line of <code>/ef debug server</code>: how many
+actions of the players online were refused because there were too many.</p>
 </article>
 </main>
 <footer><a href="#top">↑ Back to top</a></footer>

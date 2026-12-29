@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.server.state;
 
 import com.nishiyu.enderframelib.api.ScreenSpace;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
+import com.nishiyu.enderframelib.config.ServerSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
@@ -18,10 +19,13 @@ public final class ScreenReach {
 
     /** 何も確かめずに閲覧を許す距離。まだチャンクを送り終えていない、入ったばかりの人にも見せられる。 */
     private static final double NEAR = 72.0;
-    /** 操作を許す距離。プレイヤーの手の届く距離（約 5）に余裕を持たせる。 */
-    public static final double INTERACT = 12.0;
 
     private ScreenReach() {}
+
+    /** 操作を許す距離（運営の設定）。プレイヤーの手の届く距離（約 5）に余裕を持たせる。 */
+    public static double interact() {
+        return ServerSettings.now().reach();
+    }
 
     /** {@code player} から {@code level} の {@code pos} にある画面（画面でなければそのブロック）が {@code range} 以内か。読み込まれていない場所は届かない。 */
     public static boolean within(ServerPlayer player, @Nullable Level level, BlockPos pos, double range) {

@@ -30,7 +30,6 @@ final class UiPage {
     private int version = 1;
     private boolean unreadable;
 
-    private volatile long lastUsedMillis = System.currentTimeMillis();
     private volatile boolean pinned;
 
     /** 今の版が大きすぎて送れないことを伝えた人。 */
@@ -51,7 +50,6 @@ final class UiPage {
         this.source = html;
         this.lasting = lasting;
         this.unreadable = false;
-        markUsed();
         if (!next.equals(text)) replace(next);
     }
 
@@ -159,14 +157,6 @@ final class UiPage {
     }
 
     // ------------------------------------------------------------------ 寿命（EF2-8）
-
-    void markUsed() {
-        lastUsedMillis = System.currentTimeMillis();
-    }
-
-    long lastUsedMillis() {
-        return lastUsedMillis;
-    }
 
     void setPinned(boolean pinned) {
         this.pinned = pinned;

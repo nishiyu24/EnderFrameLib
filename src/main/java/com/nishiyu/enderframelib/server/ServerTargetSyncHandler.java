@@ -1,12 +1,11 @@
 package com.nishiyu.enderframelib.server;
 
+import com.nishiyu.enderframelib.config.ServerSettings;
 import com.nishiyu.enderframelib.network.EntityValuesS2CPacket;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
 import com.nishiyu.enderframelib.network.WatchEntitiesC2SPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.LinkedHashSet;
@@ -25,25 +24,12 @@ import java.util.regex.Pattern;
  */
 public final class ServerTargetSyncHandler {
 
-    /** 値を集める間隔（tick）。全員の分を同じ tick に集め、実体の値を使い回す。 */
-    private static final int INTERVAL_TICKS = 5;
-
     private static final Map<UUID, EntityWatch> WATCHES = new ConcurrentHashMap<>();
-
-    private static volatile boolean initialized = false;
 
     private ServerTargetSyncHandler() {}
 
-    /**
-     * tick リスナーを登録する。
-     * 以前は static イニシャライザで、クラスが最初に触られた時点に登録が依存していた。
-     */
-    public static synchronized void init() {
-        if (initialized) return;
-        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {
-            if (event.getServer().getTickCount() % INTERVAL_TICKS == 0) sendChanges(event.getServer());
-        });
-        initialized = true;
+    static void onServerTick(MinecraftServer server) {
+        if (server.getTickCount() % ServerSettings.now().entityIntervalTicks() == 0) sendChanges(server);
     }
 
     /** プレイヤー {@code player} が見る値を {@code asked} にする（前の頼みと置き換わる）。 */
@@ -66,6 +52,7 @@ public final class ServerTargetSyncHandler {
         return WATCHES.size();
     }
 
+    /** 全員の分を同じ tick に集め、実体の値を使い回す。 */
     private static void sendChanges(MinecraftServer server) {
         if (WATCHES.isEmpty()) return;
         EntityValues values = new EntityValues();

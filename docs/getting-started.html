@@ -82,7 +82,8 @@ the page it sent declares, and names with an <code>onAction</code> handler.</p>
 scroll positions and focus stay. For anything that changes often, set a value instead: only the value is sent. Text from players
 also belongs in a value, never in the HTML, because <code>{{key}}</code> in the page is a placeholder.</p>
 <p>While a block screen shows a session, only players in the same dimension who are within 72 blocks of the screen or have its chunk
-loaded can view it, because a large screen can be read from far away. Only players within 12 blocks can use it. Distances are measured to the
+loaded can view it, because a large screen can be read from far away. Only players within 12 blocks can use it (a
+<a href="commands-and-devkit.html#section-4">server setting</a>). Distances are measured to the
 nearest point of the screen. The action goes to the master block of the screen; if several
 screens show the same session, to the nearest one. A player the server opened the session for (<code>open</code>, <code>hud</code>,
 the <code>/ef</code> commands) can use it from anywhere until they log out, but those actions do not reach the block. If you implement
@@ -102,7 +103,7 @@ EnderFrameAPI.get().clearHud(player, id);
 </code></pre>
 <p>Overlays are stacked in the order they were first shown. <code>clearHud(player)</code> removes only the overlay shown without a
 session id; <code>/ef hud clear</code> removes every overlay the server showed.</p>
-<p>A page nobody has looked at or updated for ten minutes is closed: <code>isClosed()</code> returns <code>true</code>, and changes
+<p>A page nobody has looked at or updated for ten minutes (a server setting) is closed: <code>isClosed()</code> returns <code>true</code>, and changes
 to the old state reach nobody. A page that must still be there when a player comes back is loaded with <code>loadFrom</code>,
 which reads the HTML again when it is needed, or kept with <code>setPinned(true)</code>:</p>
 <pre><code class="language-java">UIState board = EnderFrameAPI.get().stateOf(Ui.html(renderBoard(server)).session(&quot;mymod:board&quot;).size(512, 256));

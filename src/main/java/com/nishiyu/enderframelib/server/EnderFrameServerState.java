@@ -8,6 +8,7 @@ import com.nishiyu.enderframelib.server.state.UIStateManager;
 import com.nishiyu.enderframelib.server.state.UiProviders;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
  * サーバー側の static 状態の初期化と一括破棄。
@@ -22,32 +23,34 @@ public final class EnderFrameServerState {
     /** アイドルセッションの掃除間隔（tick）。 */
     private static final int CLEANUP_INTERVAL_TICKS = 20 * 60;
 
-    private static int tickCounter = 0;
-
     private EnderFrameServerState() {}
 
     /** Mod 構築時に呼ぶ。static イニシャライザ任せだった登録をここに集める。 */
     public static void init() {
-        ServerTargetSyncHandler.init();
         EnderFrameAPI.setInstance(new EnderFrameAPIImpl());
         DatapackWatch.startInDevelopment();
     }
 
     /** サーバーの tick から呼ばれる定期処理。 */
-    public static void onServerTick() {
+    public static void onServerTick(MinecraftServer server) {
+        ServerTargetSyncHandler.onServerTick(server);
         PlayerRateLimiter.runWaiting(PlayerRateLimiter.now()); // 回数の上限で待たせた入力の値
 
         // UI の変わった値と、替わった頁を送る
         UIStateManager.tickAll();
 
-        if (++tickCounter < CLEANUP_INTERVAL_TICKS) return;
-        tickCounter = 0;
-        UIStateManager.evictIdlePages(System.currentTimeMillis());
+        if (server.getTickCount() % CLEANUP_INTERVAL_TICKS == 0) UIStateManager.evictIdlePages(System.currentTimeMillis());
     }
 
     /** {@code /reload} が、全ての MOD の分まで済んだ。 */
     public static void onDatapacksReloaded() {
         UIStateManager.readPagesAgain();
+    }
+
+    /** 運営がサーバーの設定を替えた。ほかの値は使うたびに読むが、使えるコマンドはクライアントへ送ってあるので、送り直す。 */
+    public static void onSettingsReloaded() {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server != null) server.execute(() -> server.getPlayerList().getPlayers().forEach(server.getCommands()::sendCommands));
     }
 
     /** サーバーが始まった。コマンドで出したホログラムを、ワールドの保存から出し直す（EF2-8）。 */
@@ -107,7 +110,6 @@ public final class EnderFrameServerState {
         EnderFrameDataPackManager.clearAll();
         HologramRegistry.clear();
         Traffic.reset();
-        tickCounter = 0;
         EnderFrameLib.LOGGER.debug("EnderFrameLib のサーバー側 static 状態を破棄しました。");
     }
 

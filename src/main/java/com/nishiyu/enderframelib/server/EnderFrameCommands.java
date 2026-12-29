@@ -8,6 +8,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.config.ServerSettings;
 import com.nishiyu.enderframelib.devkit.WebDevKitExporter;
 import com.nishiyu.enderframelib.network.ClearHudS2CPacket;
 import com.nishiyu.enderframelib.network.OpenDesktopS2CPacket;
@@ -60,11 +61,14 @@ public class EnderFrameCommands {
             ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "showcase");
 
     /**
-     * コマンド実行権限の判定: マルチ・シングル問わず管理者権限（OP レベル 2 以上）が必須。
+     * コマンド実行権限の判定: マルチ・シングル問わず管理者権限（OP レベル 2 以上。運営が {@link ServerSettings#permissionLevel} で上げられる）が必須。
      * ゲームモードは問わない（サバイバルの OP も実行可能）。
+     *
+     * <p>データパックの function は、サーバーの無い送り手で組まれる。初めの 1 回は設定を読む前なので、設定に依らず一番低い段で見る
+     * （設定で上げると、起動した後は動くのに {@code /reload} の後だけ壊れる、とならないように）。</p>
      */
     public static boolean canUseCommand(CommandSourceStack src) {
-        return src.hasPermission(2);
+        return src.hasPermission(src.getServer() != null ? ServerSettings.now().permissionLevel() : ServerSettings.MIN_PERMISSION);
     }
 
     // ==========================================

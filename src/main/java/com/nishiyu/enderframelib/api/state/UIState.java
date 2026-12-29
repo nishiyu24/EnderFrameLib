@@ -166,7 +166,7 @@ public interface UIState extends AutoCloseable {
 
     /**
      * Keeps a UI with a page of its own until it is closed, even when nobody looks at it. Without this (or
-     * {@link #loadFrom}), it is closed after ten minutes without viewers and updates.
+     * {@link #loadFrom}), it is closed after ten minutes (a server setting) without viewers and updates.
      *
      * @return this state, for chaining
      * @throws IllegalStateException if this state shows a client template (those are never closed for being idle)

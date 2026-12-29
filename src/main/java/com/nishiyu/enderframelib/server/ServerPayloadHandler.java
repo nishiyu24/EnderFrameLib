@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.server;
 
+import com.nishiyu.enderframelib.config.ServerSettings;
 import com.nishiyu.enderframelib.network.RequestUiC2SPacket;
 import com.nishiyu.enderframelib.network.StopViewingC2SPacket;
 import com.nishiyu.enderframelib.network.SubscribeC2SPacket;
@@ -16,11 +17,6 @@ import org.jetbrains.annotations.Nullable;
 /** クライアントから届いたパケットの受け手。回数を抑え（{@link PlayerRateLimiter}）、登録簿の検査つきの入口へ渡す。 */
 public class ServerPayloadHandler {
 
-    // 続けて受ける回数は、サーバーが 1 秒詰まった間に普通の遊び方で溜まる分（EF1-7）。平均の上限（間隔）は変えない
-    private static final Rate EVENT_EACH = new Rate(30, 34);
-
-    // 合計の上限（EF1-12）。操作は、画面・HUD・世界の画面を同時に使える 3 枚ぶん
-    private static final Limit EVENT = new Limit("event", EVENT_EACH, EVENT_EACH.times(3));
     /** クライアントは購読を 1 度しか頼まない（落とすと値が届かないままになる）。使える 64 チャンネルの、解除と購読を続けて受ける。 */
     private static final Limit SUBSCRIBE = new Limit("sub", new Rate(200, 5), new Rate(50, 128));
     /** 同じ画面のくり返しは続けて受けない。合計は、画面の多いワールドに入った瞬間の分（落としても 2 秒後に頼み直す）。 */
@@ -85,8 +81,15 @@ public class ServerPayloadHandler {
         });
     }
 
+    /** 操作の上限。続けて受ける回数は、サーバーが 1 秒詰まった間に普通の遊び方で溜まる分（EF1-7）。 */
+    private static Limit actions() {
+        ServerSettings settings = ServerSettings.now();
+        Rate each = new Rate(settings.actionIntervalMs(), 1000 / settings.actionIntervalMs() + 1);
+        return new Limit("event", each, each.times(settings.pagesAtOnce()));
+    }
+
     static void uiAction(ServerPlayer player, UiActionC2SPacket packet, long nowMs) {
-        PlayerRateLimiter.submit(player, EVENT, limitKey(packet.instanceId()), nowMs, valueSlot(packet), () -> UiRequests.act(player, packet));
+        PlayerRateLimiter.submit(player, actions(), limitKey(packet.instanceId()), nowMs, valueSlot(packet), () -> UiRequests.act(player, packet));
     }
 
     /**

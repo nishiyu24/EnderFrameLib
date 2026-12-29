@@ -33,7 +33,7 @@
 <tbody>
 <tr>
 <td style="text-align:left"><strong>必要な権限レベル</strong></td>
-<td style="text-align:left"><strong>OP レベル 2 以上</strong>（マルチサーバーでは管理者権限、シングルではチート許可、またはデータパック関数・コマンドブロック実行）</td>
+<td style="text-align:left"><strong>OP レベル 2 以上</strong>（マルチサーバーでは管理者権限、シングルではチート許可、またはデータパック関数・コマンドブロック実行）。運営は<a href="#server-settings">サーバーの設定</a>で 3 か 4 に上げられます</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>ゲームモード</strong></td>
@@ -288,6 +288,26 @@
 <li><strong>画面を表示できません</strong>: サーバーが指したテンプレートが、自分の MOD とリソースパックにありません。版がサーバーと違うことが多いです。</li>
 </ul>
 <p>知らせは 1 つの画面につき 1 度、1 つのワールドで 3 度までで、同じサイトはゲームを終えるまで 1 度だけです。設定の画面の一覧には、知らせなかったサイトも並びます。画像が無い（404）などの、設定では直らない失敗は知らせず、<code>logs/latest.log</code> にだけ書きます。</p>
+<h3 id="server-settings">3.11 サーバーの設定（運営）</h3>
+<p>サーバーを 1 度起動すると <code>config/enderframelib-server.toml</code> ができます。書き換えて保存すると、起動し直さなくても効きます。範囲の外の値は、範囲の端の値に直して書き戻します。1 つのワールドだけ変えるときは、同じ名前のファイルをワールドの <code>serverconfig/</code> に置きます（次の起動から使います）。</p>
+<div class="table"><table>
+<thead><tr><th scope="col">項目</th><th scope="col">既定</th><th scope="col">範囲</th><th scope="col">効くこと</th></tr></thead>
+<tbody>
+<tr><td><code>pages.maxPages</code></td><td>256</td><td>16–4096</td><td>みんなで見る HTML の頁を、サーバーに置いておく数。超えると、見る人のいない古い頁から閉じます。</td></tr>
+<tr><td><code>pages.idleMinutes</code></td><td>10</td><td>1–1440</td><td>見る人も更新も無い HTML の頁を閉じるまでの分。</td></tr>
+<tr><td><code>pages.maxPagesPerPlayer</code></td><td>64</td><td>8–1024</td><td>1 人だけに出した UI（画面・HUD）を、同時に開いておく数。超えると、古いものから閉じます。</td></tr>
+<tr><td><code>pages.maxTemplateStates</code></td><td>4096</td><td>256–65536</td><td>ブロックに付いていないテンプレートの値を、サーバーに置いておく数。超えると、見る人のいない古いものから閉じ、どのテンプレートが多いかをログに出します。</td></tr>
+<tr><td><code>input.actionIntervalMs</code></td><td>30</td><td>10–1000</td><td>1 つの UI の操作（押す・打つ）を、平均で何ミリ秒に 1 回まで受けるか。短い連打は、そのまま届きます。</td></tr>
+<tr><td><code>input.pagesAtOnce</code></td><td>3</td><td>1–16</td><td>1 人が、上の速さで同時に使える UI の数。</td></tr>
+<tr><td><code>input.reach</code></td><td>12</td><td>8–64</td><td>ワールドの画面を、何ブロック離れて操作できるか。見るだけなら、もっと遠くからでもできます。</td></tr>
+<tr><td><code>entities.sendValues</code></td><td>true</td><td>true / false</td><td>HUD と生き物の上の板が頼む値（体力・進み具合など）を送るか。false にすると、名前や体力など、クライアントが知っている値だけが出ます。</td></tr>
+<tr><td><code>entities.intervalTicks</code></td><td>5</td><td>1–100</td><td>その値を、何 tick ごとに調べて送るか。大きくすると軽くなります。</td></tr>
+<tr><td><code>entities.radius</code></td><td>64</td><td>8–128</td><td>頁が、何ブロック先の生き物の値まで頼めるか。</td></tr>
+<tr><td><code>entities.maxEntities</code></td><td>128</td><td>1–128</td><td>1 人につき、種類ごとに近い順で何体まで調べるか。</td></tr>
+<tr><td><code>commands.permissionLevel</code></td><td>2</td><td>2–4</td><td><code>/ef</code> に要る権限レベル。3 にするとコマンドブロックからは使えなくなります。データパックの function では、いつでも使えます。</td></tr>
+</tbody>
+</table></div>
+<p>操作が落ちている疑いがあるときは、<code>/ef debug server</code> の 1 行目の <code>action(s) dropped</code> を見ます。今いるプレイヤーの、多すぎて受けなかった操作の数です。</p>
 <hr />
 <h2 id="section-4">4. データパック実践レシピ（<code>.mcfunction</code> 例）</h2>
 <h3>レシピ A: ロビーに巨大モニターと空中ホログラムを設置してスコアボード連動する</h3>

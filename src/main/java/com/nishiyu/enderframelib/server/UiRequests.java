@@ -103,9 +103,9 @@ public final class UiRequests {
         BlockEntity be;
         if (UiIds.isBlock(packet.instanceId())) {
             BlockPos pos = UiIds.blockPosIn(player.level(), packet.instanceId());
-            be = pos != null && ScreenReach.within(player, player.level(), pos, ScreenReach.INTERACT) ? player.level().getBlockEntity(pos) : null;
+            be = pos != null && ScreenReach.within(player, player.level(), pos, ScreenReach.interact()) ? player.level().getBlockEntity(pos) : null;
         } else {
-            be = PlacedScreens.nearest(player, packet.instanceId(), ScreenReach.INTERACT);
+            be = PlacedScreens.nearest(player, packet.instanceId(), ScreenReach.interact());
         }
         if (be instanceof WebActionReceiver receiver) deliver(packet, () -> receiver.onWebServerAction(player, packet.action(), packet.value(), payload));
     }

@@ -1,6 +1,8 @@
 package com.nishiyu.enderframelib.gametest;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.server.EnderFrameServerState;
+import com.nishiyu.enderframelib.server.state.UIStateManager;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -23,7 +25,9 @@ public class CommandReplyGameTest {
         reply(helper, "ef hologram remove nobody_has_this", "Hologram not found: nobody_has_this");
         reply(helper, "ef session info nobody_has_this", "Session not found: nobody_has_this");
         reply(helper, "ef hologram spawn reply_check 0 -60 0 mymod:menu/shop", "Datapack UI not found: mymod:menu/shop (place it at data/mymod/enderframe_ui/menu/shop.html)");
-        reply(helper, "ef publish mymod:stats {a:1}", "Published data to channel 'mymod:stats'");
+        UIStateManager.getOrCreatePage("mymod:board");
+        reply(helper, "ef session clear mymod:board", "Cleared session: mymod:board");
+        helper.assertTrue(EnderFrameServerState.isEmpty(), "left over: " + EnderFrameServerState.describeState());
         helper.succeed();
     }
 

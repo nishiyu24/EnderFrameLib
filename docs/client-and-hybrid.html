@@ -221,7 +221,8 @@ blocks (default 24), and the offset is the height above the head (default 0.8).<
 <li>The values are <code>name</code>, <code>hp</code>, <code>max_hp</code>, <code>hp_percent</code>, <code>armor</code> and
 <code>active_effects</code>. In a row of the effects, <code>duration</code> is in whole seconds, or <code>-1</code> for an effect that does not end.</li>
 <li><code>data-tracker-require-nbt</code> lists the keys to ask the server for, shown with <code>{{nbt.Key}}</code>. The server sends them for
-creatures up to 64 blocks away, and only the keys it allows (see above).</li>
+creatures up to 64 blocks away, and only the keys it allows (see above). The distance, the number of creatures and the interval are
+<a href="commands-and-devkit.html#section-4">server settings</a>.</li>
 <li><code>data-show</code> on the element itself chooses which creatures get a board. It compares one value with a constant.</li>
 <li>A page shows up to 64 boards at once, or fewer if the player lowers <code>Boards over Creatures</code> in the settings. The nearest creatures on the screen come first, a few each frame. A board is cut at
 512&#215;256 CSS px.</li>

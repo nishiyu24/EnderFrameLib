@@ -73,6 +73,9 @@ public class UIStateImpl implements UIState {
         ServerPacketSender.send(player, payload);
     };
 
+    /** 最後に見せた・見終わった・値か頁が替わった時刻。 */
+    private volatile long lastUsedMillis = System.currentTimeMillis();
+
     private final AtomicBoolean closed = new AtomicBoolean(false);
     private final AtomicBoolean warnedClosed = new AtomicBoolean(false);
 
@@ -149,7 +152,7 @@ public class UIStateImpl implements UIState {
         if (ref != null) {
             BlockEntity be = ref.get();
             if (be == null || be.isRemoved()) return false;
-            if (!ScreenReach.within(player, be.getLevel(), be.getBlockPos(), ScreenReach.INTERACT)) return false;
+            if (!ScreenReach.within(player, be.getLevel(), be.getBlockPos(), ScreenReach.interact())) return false;
         }
         Predicate<ServerPlayer> validator = accessValidator;
         return validator == null || validator.test(player);
@@ -353,6 +356,7 @@ public class UIStateImpl implements UIState {
     private UIState load(Supplier<String> html, boolean lasting) {
         UiPage target = requirePage();
         if (refusesUpdate()) return this;
+        markUsed();
         synchronized (this) {
             target.load(html, lasting);
         }
@@ -458,8 +462,8 @@ public class UIStateImpl implements UIState {
         synchronized (this) {
             PageContent content = PageContent.template(templateId);
             WireLimit room = WireLimit.TO_CLIENT;
+            markUsed();
             if (page != null) {
-                page.markUsed();
                 content = page.content();
                 if (content == null || !page.fits(content, player)) return false;
                 room = new WireLimit(room.bytes() - (int) content.bytes(), room.tags(), room.depth()); // 頁と値を合わせて 1 つのパケット
@@ -479,7 +483,7 @@ public class UIStateImpl implements UIState {
 
     @Override
     public void removeViewer(@NotNull ServerPlayer player) {
-        if (player != null && viewers.remove(player) && page != null) page.markUsed();
+        if (player != null && viewers.remove(player)) markUsed();
     }
 
     @Override
@@ -493,13 +497,14 @@ public class UIStateImpl implements UIState {
     /** クライアントが見終わったと知らせた（{@code sync} は最後に受け取った番号）。その人だけの UI は、もう誰も見ないので閉じる。 */
     void leave(ServerPlayer player, int sync) {
         if (!viewers.leave(player, sync)) return;
-        if (page != null) page.markUsed();
+        markUsed();
         if (viewers.hasOwner()) close();
     }
 
-    /** {@code player} だけの UI にする（ほかの人は要求も操作もできない。見終わるかログアウトで閉じる）。 */
+    /** {@code player} だけの UI にする（ほかの人は要求も操作もできない。見終わるかログアウトで閉じる）。その人の UI が多すぎれば、古いものを閉じる。 */
     public void setPersonal(@NotNull ServerPlayer player) {
         viewers.setOwner(player);
+        UIStateManager.closeOldPersonal(player, this);
     }
 
     boolean isPersonal() {
@@ -551,7 +556,7 @@ public class UIStateImpl implements UIState {
 
         // 保存が要ることは tick に 1 度だけ伝える（set のたびに setChanged しない）。誰も見ていなくても値は変わっている（EF1-8）
         if (!dirtyKeys.isEmpty()) markOwnerChanged();
-        if (page != null) page.markUsed(); // MOD が更新し続けている頁は、見る人がいなくても使われている
+        markUsed(); // MOD が更新し続けている UI は、見る人がいなくても使われている
         viewers.dropDisconnected();
 
         if (viewers.isEmpty()) {
@@ -634,9 +639,13 @@ public class UIStateImpl implements UIState {
 
     // ------------------------------------------------------------------ 寿命
 
+    private void markUsed() {
+        lastUsedMillis = System.currentTimeMillis();
+    }
+
     /** HTML の頁だけが、使われないと片付く。 */
     boolean isIdle(long now, long timeoutMillis) {
-        return page != null && viewers.isEmpty() && !page.isPinned() && now - page.lastUsedMillis() > timeoutMillis;
+        return page != null && viewers.isEmpty() && !page.isPinned() && now - lastUsedMillis > timeoutMillis;
     }
 
     /** 上限を超えたときに片付けてよいか。 */
@@ -644,8 +653,17 @@ public class UIStateImpl implements UIState {
         return page != null && viewers.isEmpty() && !page.isPinned() && !isPersonal();
     }
 
+    /** 閉じる側が決まっていないテンプレートの状態か（ブロックの状態はブロックと一緒に、その人だけの UI は見終わると閉じる）。 */
+    boolean isLoose() {
+        return page == null && !hasOwner() && !isPersonal();
+    }
+
+    boolean isUnwatched() {
+        return viewers.isEmpty();
+    }
+
     long lastUsedMillis() {
-        return page != null ? page.lastUsedMillis() : Long.MAX_VALUE;
+        return lastUsedMillis;
     }
 
     /** {@link UiPage#readAgain}。変わっていれば、次の {@link #flush} で見ている人へ送る。 */

@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.config.ServerSettings;
+import com.nishiyu.enderframelib.config.TestServerSettings;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
 import java.io.IOException;
@@ -168,6 +170,21 @@ class PacketWireTest {
         removed.put("score", null); // 無くなった鍵。「届かなかった」と区別する
         PubSubUpdateS2CPacket gone = roundTrip(PubSubUpdateS2CPacket.STREAM_CODEC, new PubSubUpdateS2CPacket("mymod:stats", false, removed));
         assertTrue(gone.diffData().containsKey("score"));
+    }
+
+    @Test
+    @DisplayName("運営がどんなに大きい数を書いても、実体の値は 1 つのパケットに入る（EF6-3）")
+    void theSettingsCannotOverflowTheEntityValues() {
+        try {
+            TestServerSettings.write("[entities]\nmaxEntities = 1000000");
+            int most = 2 * ServerSettings.now().maxEntities() * TrackedKind.values().length; // 新しく見えた分と、去った分
+            Map<Integer, Map<String, String>> all = new java.util.HashMap<>();
+            for (int i = 0; i < most; i++) all.put(i, Map.of("Health", "20.0f"));
+            EntityValuesS2CPacket values = new EntityValuesS2CPacket(false, Optional.empty(), all);
+            assertEquals(values, roundTrip(EntityValuesS2CPacket.STREAM_CODEC, values));
+        } finally {
+            TestServerSettings.defaults();
+        }
     }
 
     /**

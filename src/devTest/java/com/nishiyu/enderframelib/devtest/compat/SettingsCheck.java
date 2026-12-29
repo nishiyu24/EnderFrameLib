@@ -27,6 +27,7 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
+import com.nishiyu.enderframelib.config.ServerSettings;
 import com.nishiyu.enderframelib.config.WorldRepaints;
 import com.nishiyu.enderframelib.config.WorldSharpness;
 import java.io.IOException;
@@ -41,7 +42,7 @@ import net.minecraft.sounds.SoundSource;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.openal.AL10;
 
-/** 遊ぶ人の設定が効くことの実機の確認（{@code -Dcompat.check=settings}。EF5-2）: どれも、頁を開いたまま変える。 */
+/** 遊ぶ人の設定（EF5-2）とサーバーの設定（EF6-3）が効くことの実機の確認（{@code -Dcompat.check=settings}）: どれも、頁を開いたまま変える。 */
 final class SettingsCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final EnderFrameBuiltInConfig CONFIG = EnderFrameBuiltInConfig.CURRENT;
@@ -60,6 +61,7 @@ final class SettingsCheck {
         distance();
         volume();
         doing(() -> MC.options.hideGui = false);
+        server();
         command("tp @a 0.5 -60 0.5 0 0");
     }
 
@@ -78,14 +80,14 @@ final class SettingsCheck {
         sleep(200);
         hud("キーを押すと", false);
         shot("settings-hud-hidden");
-        say(file().contains("\"showHud\": false"), "隠したことを設定ファイルに書く");
+        say(file("enderframelib.json").contains("\"showHud\": false"), "隠したことを設定ファイルに書く");
         sleep(1500);
         say(on(() -> !session("settings_hud").stats().shown(ClientFrameClock.now()) && !session("settings_hud").view().isClosed()), "隠した頁は、閉じずに待つ");
         doing(() -> CompatCheck.key(GLFW.GLFW_KEY_H));
         sleep(200);
         hud("もう一度押すと", true);
         shot("settings-hud-shown");
-        say(file().contains("\"showHud\": true"), "出したことを設定ファイルに書く");
+        say(file("enderframelib.json").contains("\"showHud\": true"), "出したことを設定ファイルに書く");
         doing(() -> {
             key.setKey(InputConstants.UNKNOWN);
             KeyMapping.resetMapping();
@@ -93,9 +95,33 @@ final class SettingsCheck {
         });
     }
 
-    private static String file() {
+    private static String file(String name) {
         try {
-            return Files.readString(Path.of("config", "enderframelib.json"));
+            return Files.readString(Path.of("config", name));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** 遊んでいる間に、運営がサーバーの設定ファイルを書き換えて保存する。 */
+    private static void server() {
+        String name = "enderframelib-server.toml", before = file(name);
+        ServerSettings was = ServerSettings.now();
+        var commands = on(() -> MC.getConnection().getCommands());
+        try {
+            write(name, before.replaceAll("reach = \\d+", "reach = 500").replaceAll("permissionLevel = \\d+", "permissionLevel = 3"));
+            say(until(() -> ServerSettings.now().permissionLevel() == 3 && ServerSettings.now().reach() == 64, 10_000), "サーバーの設定は、保存すると効く（%s）", ServerSettings.now());
+            say(until(() -> file(name).contains("reach = 64"), 5000), "範囲の外の値は、端の値に直して書き戻す");
+            say(until(() -> on(() -> MC.getConnection().getCommands()) != commands, 5000), "使えるコマンドを、クライアントへ送り直す");
+        } finally {
+            write(name, before);
+        }
+        say(until(() -> ServerSettings.now().equals(was), 10_000), "戻すと、元の値になる（%s）", ServerSettings.now());
+    }
+
+    private static void write(String name, String text) {
+        try {
+            Files.writeString(Path.of("config", name), text);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.server;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.config.TestServerSettings;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import com.nishiyu.enderframelib.server.state.TestServerPlayerHelper;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
@@ -35,6 +36,7 @@ class RateLimitBurstTest {
     @AfterEach
     void clean() {
         EnderFrameServerState.clearAll();
+        TestServerSettings.defaults();
     }
 
     private void input(String field, String value, long now) {
@@ -87,6 +89,29 @@ class RateLimitBurstTest {
         assertTrue(got.size() <= 34 + 1000 / 30 + 1, "受けた回数 " + got.size());
         assertEquals(1000 - got.size(), PlayerRateLimiter.droppedCount());
         assertTrue(EnderFrameServerState.describeState().contains("droppedActions=" + (1000 - got.size())));
+    }
+
+    @Test
+    @DisplayName("操作の間隔と、同時に使える UI の数は、運営が決める（EF6-3）")
+    void theServerDecidesTheRate() {
+        for (String id : List.of("inst:a", "inst:b", "inst:c", "inst:d")) {
+            var state = UIStateManager.createState("mymod:form", id);
+            state.addViewer(player);
+            state.onAction("send", (p, payload) -> got.add(id));
+        }
+        assertEquals(List.of(34L, 34L, 34L, 0L), clicksReceived(T0), "既定は、設定が無かったころと同じ");
+        TestServerSettings.write("[input]\nactionIntervalMs = 100\npagesAtOnce = 2");
+        assertEquals(List.of(11L, 11L, 0L, 0L), clicksReceived(T0 + 60_000));
+    }
+
+    /** 4 つの UI を同じ瞬間に 200 回ずつ押し、それぞれが受けた数。 */
+    private List<Long> clicksReceived(long now) {
+        got.clear();
+        List<String> ids = List.of("inst:a", "inst:b", "inst:c", "inst:d");
+        for (String id : ids) {
+            for (int i = 0; i < 200; i++) ServerPayloadHandler.uiAction(player, new UiActionC2SPacket(id, "send", "b", "onclick", ""), now);
+        }
+        return ids.stream().map(id -> got.stream().filter(id::equals).count()).toList();
     }
 
     @Test
