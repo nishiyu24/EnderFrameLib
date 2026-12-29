@@ -193,6 +193,12 @@ public class EnderScreenDelegate {
         return s != null && s.input().text(String.valueOf(codePoint));
     }
 
+    /** 頁の文字の欄を編集しているか。 */
+    public boolean editing() {
+        SessionContext s = session();
+        return s != null && s.view().input().focus().map(io.github.bulixengine.host.FocusInfo::textEntry).orElse(false);
+    }
+
     public boolean handleKeyReleased(int keyCode, int modifiers) {
         SessionContext s = session();
         return s != null && s.input().key(keyCode, 0, ScreenKeyboard.hostModifiers(modifiers), false, false);
@@ -209,7 +215,7 @@ public class EnderScreenDelegate {
         bindGui(onInputChanged, onInputSubmitted, onWebAction);
         SessionContext s = session();
         if (s == null) return false;
-        boolean editing = s.view().input().focus().map(io.github.bulixengine.host.FocusInfo::textEntry).orElse(false);
+        boolean editing = editing();
         if (editing && keyCode == GLFW.GLFW_KEY_ESCAPE) {
             unfocus();
             return true;

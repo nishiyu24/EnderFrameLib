@@ -147,7 +147,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     /** The player dropped a {@code draggable} element on another. {@code dropAction} is the {@code ondrop} of the target. */
     protected void onWebDrop(String draggedId, String dropTargetId, String dropAction) {}
 
-    // ------------------------------------------------------------------ recipe viewers
+    // ------------------------------------------------------------------ recipe viewers. JEI is connected by the library; a plugin for another viewer calls these
 
     /** The areas a recipe viewer must keep free, in GUI coordinates: {@code <aside>}, open dialogs, {@code data-jei-exclude="true"}, or the page. */
     public List<Rect2i> getWebExclusionZones() {
@@ -205,6 +205,18 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         this.topPos = Math.round(support.offsetY());
         this.imageWidth = support.width();
         this.imageHeight = support.height();
+    }
+
+    /** The width of the page in the window, in GUI units, for other mods that draw beside the screen. {@code imageWidth} is in CSS pixels. */
+    @Override
+    public int getXSize() {
+        return support.bounds().getWidth();
+    }
+
+    /** The height of the page in the window, in GUI units. {@code imageHeight} is in CSS pixels. */
+    @Override
+    public int getYSize() {
+        return support.bounds().getHeight();
     }
 
     /** Converts a GUI position to CSS pixels on the page. */

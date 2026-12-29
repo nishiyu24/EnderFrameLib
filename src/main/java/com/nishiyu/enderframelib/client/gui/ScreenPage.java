@@ -309,6 +309,8 @@ public final class ScreenPage implements ScreenSupport {
 
     @Override public boolean charTyped(char codePoint, int modifiers) { return input.handleCharTyped(codePoint, modifiers, hooks::inputChanged); }
 
+    @Override public boolean editing() { return input.editing(); }
+
     /** OS から窓へ落としたファイルを、今のマウスの位置で頁へ渡す（M6f-3G。GLFW は落としたことだけを知らせる）。 */
     @Override
     public void dropFiles(List<Path> paths) {

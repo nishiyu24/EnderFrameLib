@@ -75,6 +75,17 @@ class ModJarPackagingTest {
         assertCaught("内包した JAR", m -> put(m, ModJarInspector.JARJAR_DIR + "lwjgl-3.3.3.jar", new byte[] {1}));
     }
 
+    /** EF6-5: JEI の無い起動で落ちないよう、連携のパッケージの外からは JEI の型も連携の型も名指さない。 */
+    @Test
+    void aReferenceToJeiOutsideTheIntegrationIsCaught() throws IOException {
+        byte[] integration = ModJarInspector.read(Files.readAllBytes(modJar)).get("com/nishiyu/enderframelib/client/jei/JeiIntegration.class");
+        assertNotNull(integration, "配布 JAR に JEI との連携が無い");
+        assertCaught("JEI の無い起動で読まれる型が JEI の連携を名指す: com/nishiyu/enderframelib/client/Other.class",
+                m -> put(m, "com/nishiyu/enderframelib/client/Other.class", integration));
+        assertCaught("根に mezz/jei/", m -> put(m, "mezz/jei/api/IModPlugin.class", new byte[] {1}));
+        assertCaught("JEI との連携が無い", m -> m.remove("com/nishiyu/enderframelib/client/jei/JeiIntegration.class"));
+    }
+
     @Test
     void aMissingVideoSampleOrABranchUrlIsCaught() throws IOException {
         String page = "data/enderframelib/enderframe_ui/media_test.html";

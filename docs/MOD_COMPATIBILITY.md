@@ -1,12 +1,13 @@
 # ほかの MOD との確認表
 
-[EF7-2](MOD_IMPROVEMENT_PLAN.md#ef7-2) の結果。開発の起動（配布 JAR ではない）で、Minecraft 1.21.1・Java 21・Windows 11 の実機を使って確かめた。確かめた日は 2026-12-27。
+[EF7-2](MOD_IMPROVEMENT_PLAN.md#ef7-2) の結果。開発の起動（配布 JAR ではない）で、Minecraft 1.21.1・Java 21・Windows 11 の実機を使って確かめた。確かめた日は 2026-12-27（JEI との連携は 2026-12-29）。
 
 ## 結果
 
 | 相手 | 版 | NeoForge | 結果 |
 | --- | --- | --- | --- |
-| JEI | 19.76.1.484 | 21.1.248・21.1.269 | **動く**（[EF2-1](MOD_IMPROVEMENT_PLAN.md#ef2-1) を直した後）。レシピを 7 秒見て戻っても、機械の値が動き、ボタンが効く。品物の一覧は、除外する領域を渡した画面（開発用の見本）に重ならない |
+| JEI | 19.76.1.484 | 21.1.248・21.1.269 | **動く**（[EF2-1](MOD_IMPROVEMENT_PLAN.md#ef2-1) を直した後）。レシピを 7 秒見て戻っても、機械の値が動き、ボタンが効く。品物の一覧は、コンテナ画面の頁に重ならない |
+| JEI との連携（[EF6-5](MOD_IMPROVEMENT_PLAN.md#ef6-5)） | 19.8.5.119〜19.76.1.484 | 21.1.248 | **動く**。使う MOD は何も書かなくてよい。19.24 より前では、コンテナ画面の頁の品物から R・U で引けない（ほかは効く） |
 | Sodium | 0.8.13 | 21.1.248 | **動く**。世界の画面の色は頁のままで、前後関係も素の Minecraft と同じ |
 | Sodium | 0.8.15 | 21.1.269 | **動く**（JEI と一緒に）。この版の Sodium は NeoForge 21.1.262 以上を求める |
 | Iris（シェーダーなし） | 1.8.14-beta.1 と Sodium 0.8.13 | 21.1.248 | **動く**。色は頁のまま |
@@ -41,5 +42,5 @@
 ## もう一度確かめる方法
 
 1. 相手の MOD の JAR を `build/<場所>/mods/` に、シェーダーパックを `build/<場所>/shaderpacks/` に置く。パックの名前は `build/<場所>/config/iris.properties` に `enableShaders=true` と `shaderPack=<ファイル名>` で書く。
-2. `./gradlew runMcworldClient -PefDir=<場所> "-PefJvm=compat.check=recipe+world" -PefJei` を実行する。`recipe` は JEI が要る。`world` だけなら `-PefJei` は要らない。
+2. `./gradlew runMcworldClient -PefDir=<場所> "-PefJvm=compat.check=jei+recipe+world" -PefJei` を実行する。`jei` と `recipe` は JEI が要る。`world` だけなら `-PefJei` は要らない。JEI の版は `-Pjei_version=19.8.5.119` の形で替えられる。
 3. 自動で世界を作り、1 分ほどで終わる。結果はログの `[compat] 合／否` と、`build/<場所>/compat/` の画像。

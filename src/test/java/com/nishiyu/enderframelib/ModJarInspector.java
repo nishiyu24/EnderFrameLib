@@ -31,7 +31,7 @@ import java.util.zip.ZipInputStream;
  * その版から次の長版の前まで、プレリリースの版ならその版だけ（M6f-7H-7B）。
  * 内包した JAR は解決した入力の JAR とバイト単位で同じ（SHA-256）で、明示のモジュールの名前を持ち、記述子の {@code provides} と
  * {@code META-INF/services} が一致する。根にエンジンの型・記述子・サービス登録、ゲームが持つライブラリ（LWJGL・Gson・SLF4J・JNA）、
- * 開発用の見本が無く、MOD の LICENSE と NOTICE がある。頁の動画は JAR の中の資源か版を固定した URL を指す（{@link MediaReferences}。M6f-7H-7B）。
+ * 開発用の見本が無く、MOD の LICENSE と NOTICE がある。JEI は内包せず、連携は JEI の無い起動で読まれない（EF6-5）。頁の動画は JAR の中の資源か版を固定した URL を指す（{@link MediaReferences}。M6f-7H-7B）。
  * 根のテキストの項目（NUL を含まない UTF-8。{@code MANIFEST.MF} と画像・動画などのバイナリを除く）に CR が無い（M6f-7H-8。作業木の改行や
  * 組んだ OS に依らず、同じコミットから同じバイト列になる）。</p>
  */
@@ -48,8 +48,11 @@ final class ModJarInspector {
 
     /** 根に置いてはいけないもの（エンジンの展開・ゲームが持つライブラリの二重収録・開発用の見本）。 */
     private static final List<String> FORBIDDEN_ROOT_PREFIXES = List.of(
-            "io/github/bulixengine/", "org/lwjgl/", "com/google/gson/", "org/slf4j/", "com/sun/jna/", "org/jetbrains/annotations/",
+            "io/github/bulixengine/", "org/lwjgl/", "com/google/gson/", "org/slf4j/", "com/sun/jna/", "org/jetbrains/annotations/", "mezz/jei/",
             "com/nishiyu/enderframelib/devtest/");
+
+    /** JEI がある起動でだけ読まれるパッケージ（EF6-5）。JEI の型はここだけが、ここの型はここだけが名指す（ほかが触ると、JEI の無い起動で落ちる）。 */
+    private static final String JEI_ONLY = "com/nishiyu/enderframelib/client/jei/";
 
     private ModJarInspector() {
     }
@@ -73,6 +76,10 @@ final class ModJarInspector {
                     break;
                 }
             }
+            if (name.endsWith(".class") && !name.startsWith(JEI_ONLY)) {
+                String constants = new String(entries.get(name), StandardCharsets.ISO_8859_1); // 名指す型の名前は、定数の表に ASCII で入る
+                if (constants.contains("mezz/jei/") || constants.contains(JEI_ONLY)) problems.add("JEI の無い起動で読まれる型が JEI の連携を名指す: " + name);
+            }
             if (name.endsWith("/blocks_test.html")) problems.add("開発用の見本の資源がある: " + name);
             if (name.startsWith("META-INF/services/" + GROUP + ".")) problems.add("根にエンジンのサービス登録がある（結合した）: " + name);
             if (name.endsWith(".html")) {
@@ -80,6 +87,7 @@ final class ModJarInspector {
             }
             if (hasCarriageReturnInText(name, entries.get(name))) problems.add("テキストの項目の改行に CR がある: " + name);
         }
+        if (!entries.containsKey(JEI_ONLY + "JeiIntegration.class")) problems.add("JEI との連携が無い: " + JEI_ONLY);
         for (String required : List.of("META-INF/LICENSE", "META-INF/NOTICE", "META-INF/neoforge.mods.toml")) {
             if (!entries.containsKey(required)) problems.add("根に " + required + " が無い");
         }

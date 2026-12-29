@@ -128,6 +128,9 @@ public interface ScreenSupport {
 
     boolean charTyped(char codePoint, int modifiers);
 
+    /** Whether the player is typing in a text field of the page. */
+    boolean editing();
+
     /** Files dropped from the operating system at the mouse. */
     void dropFiles(List<Path> paths);
 

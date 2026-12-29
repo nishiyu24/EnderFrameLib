@@ -150,3 +150,5 @@ EF6-1 | DatapackReloadTest#onlyChangedPagesAreSentAgain | /reload は、開い�
 EF6-2 | CommandLinesTest#documentedSyntaxRuns, CommandLinesTest#suggestionsRun | コマンドの ID とチャンネルに : と / と , を打てず、mymod:stats も、Tab の候補に出た ID も「余分な字がある」で断られた
 EF6-2 | CommandLinesTest#impossibleCommandsChangeNothing | 無い ID の session clear と使えない名前への publish が成功と言い、ID が別の種類の UI のものだと「予期しない誤り」と出た。できない hologram spawn が頁を残した。無いホログラムの remove が、同じ ID のほかの状態を閉じてから「無い」と言った
 EF6-3 | UiLimitsTest#statesWithoutABlockAreBounded, UiLimitsTest#personalUisAreBoundedPerPlayer | テンプレートの状態と 1 人だけの UI に上限が無く、MOD が閉じ忘れるとサーバーが止まるまで増え続けた
+EF6-5 | JeiIntegrationTest#keysTypedInAFieldOfThePageGoToThePageBeforeJei | JEI があると、頁の欄に打った「r」や「u」を JEI が取り、ポインターの下の品物のレシピを開いた
+EF6-5 | JeiIntegrationTest#otherModsSeeTheSizeInTheWindow | 縮めて描いたコンテナ画面の大きさを、倍率を掛ける前の頁の大きさで答えたので、横に空きがあっても JEI の一覧が消えた

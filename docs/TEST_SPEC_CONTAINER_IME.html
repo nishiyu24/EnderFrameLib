@@ -30,7 +30,7 @@
 <tbody>
 <tr>
 <td style="text-align:left">起動</td>
-<td style="text-align:left">開発の起動だけ: <code>.\gradlew.bat -PefJei runClient</code>。見本（<code>src/devTest</code> の <code>devtest/container</code>）と JEI の連携（<code>devtest/jei</code>）は配布の JAR に入りません。JEI は <code>-PefJei</code> を付けた時だけ載ります（配布の MOD は JEI に依存しません）</td>
+<td style="text-align:left">開発の起動だけ: <code>.\gradlew.bat -PefJei runClient</code>。見本（<code>src/devTest</code> の <code>devtest/container</code>）は配布の JAR に入りません。JEI は <code>-PefJei</code> を付けた時だけ載ります（JEI との連携は配布の JAR に入り、JEI があるときだけ動きます）</td>
 </tr>
 <tr>
 <td style="text-align:left">候補のエンジンで試す</td>
@@ -177,10 +177,14 @@
 <tbody>
 <tr>
 <td style="text-align:left">品物の枠と頁の枠の位置・押下の当たり・押下の振り分け・ゴーストの的・除外領域・ゴーストを落とした時の頁とサーバーへの知らせ・ポインターの下の品物の問い</td>
-<td style="text-align:left"><code>src/test</code> の <code>SampleContainerScreenTest</code>・<code>WebScreenJeiHandlersTest</code>（JUnit。Minecraft の品物の登録表は使えないので、品物は資源の名前で渡す）</td>
+<td style="text-align:left"><code>src/test</code> の <code>SampleContainerScreenTest</code>・<code>JeiIntegrationTest</code>（JUnit。Minecraft の品物の登録表は使えないので、品物は資源の名前で渡す）</td>
 </tr>
 <tr>
-<td style="text-align:left">品物の解決（<code>ItemStack</code> ⇔ <code>minecraft:…</code>）・JEI の実物のドラッグ・Shift＋クリック・IME の変換</td>
+<td style="text-align:left">JEI の実物のドラッグ・レシピの表示・欄に打つ字</td>
+<td style="text-align:left"><code>./gradlew runMcworldClient -PefJei "-PefJvm=compat.check=jei"</code>（自動）</td>
+</tr>
+<tr>
+<td style="text-align:left">品物の解決（<code>ItemStack</code> ⇔ <code>minecraft:…</code>）・Shift＋クリック・IME の変換</td>
 <td style="text-align:left">この手順（ゲームの中）</td>
 </tr>
 </tbody>

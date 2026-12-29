@@ -363,7 +363,7 @@ final class InputCheck {
         sleep(300);
     }
 
-    private static void mouse(int button, boolean down) {
+    static void mouse(int button, boolean down) {
         call("onPress", new Class<?>[] {long.class, int.class, int.class, int.class}, MC.getWindow().getWindow(), button, down ? 1 : 0, 0);
     }
 
@@ -375,11 +375,13 @@ final class InputCheck {
         sleep(100);
     }
 
-    private static void call(String name, Class<?>[] types, Object... args) {
+    private static void call(String name, Class<?>[] types, Object... args) { call(MouseHandler.class, MC.mouseHandler, name, types, args); }
+
+    static void call(Class<?> of, Object target, String name, Class<?>[] types, Object... args) {
         try {
-            Method m = MouseHandler.class.getDeclaredMethod(name, types);
+            Method m = of.getDeclaredMethod(name, types);
             m.setAccessible(true);
-            m.invoke(MC.mouseHandler, args);
+            m.invoke(target, args);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }

@@ -1,6 +1,7 @@
-package com.nishiyu.enderframelib.devtest.jei;
+package com.nishiyu.enderframelib.client.jei;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -9,38 +10,45 @@ import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
-import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
 import com.nishiyu.enderframelib.devtest.container.SampleContainerScreen;
 import com.nishiyu.enderframelib.devtest.container.SampleMenu;
+import io.github.bulixengine.web.HTMLInputElement;
 import java.lang.reflect.Field;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import mezz.jei.api.gui.builder.IClickableIngredientFactory;
+import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
 import mezz.jei.api.gui.handlers.IGhostIngredientHandler.Target;
-import mezz.jei.api.ingredients.IIngredientHelper;
 import mezz.jei.api.ingredients.IIngredientType;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.runtime.IClickableIngredient;
+import mezz.jei.api.runtime.IIngredientListOverlay;
+import mezz.jei.api.runtime.IJeiRuntime;
+import mezz.jei.api.runtime.IScreenHelper;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.lwjgl.glfw.GLFW;
 import sun.misc.Unsafe;
 
 /**
- * JEI の口の見本（{@link DevTestJeiPlugin} の 2 つの手）を、JEI の API の型だけで動かす（JEI 本体は無い）: ゴーストの的は頁の
+ * JEI との連携（{@link JeiIntegration}）を、JEI の API の型だけで動かす（JEI 本体は無い。本体との組は実機の台本 {@code jei}）: ゴーストの的は頁の
  * {@code data-ghost-slot} と同じ外形で、落とした品物が頁に入る。品物・液体でない材料には的を出さない。ポインターの下の頁の品物を
- * JEI の材料として渡す。
+ * JEI の材料として渡す。頁の欄に打つ字は、JEI より先に頁へ入る。
  */
 @ExtendWith(MinecraftTestBootstrap.class)
-public class WebScreenJeiHandlersTest {
-    private static final String SESSION = "devtest_jei_test";
+public class JeiIntegrationTest {
+    private static final String SESSION = "jei_test";
 
     @AfterEach
     void tearDown() {
@@ -59,6 +67,19 @@ public class WebScreenJeiHandlersTest {
         /** 頁に品物を聞いた点と、その答え。 */
         final List<double[]> asked = new ArrayList<>();
         Object hovered;
+        /** 画面に届いたキーの数。 */
+        int keys;
+
+        @Override
+        public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+            keys++;
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
+
+        void margin(float ratio) {
+            setViewportMarginRatio(ratio);
+            updateViewportTransform();
+        }
 
         void open(int w, int h) {
             this.width = w;
@@ -107,11 +128,6 @@ public class WebScreenJeiHandlersTest {
         public T getIngredient() {
             return value;
         }
-
-        @Override
-        public ITypedIngredient<T> normalize(IIngredientHelper<T> helper) {
-            return this;
-        }
     }
 
     private static List<List<Integer>> areas(List<Rect2i> rects) {
@@ -121,7 +137,7 @@ public class WebScreenJeiHandlersTest {
     @Test
     void ghostTargetsAreThePagesTargetsAndHandTheIngredientToThePage() throws ReflectiveOperationException {
         Probe screen = open();
-        WebScreenGhostHandler handler = new WebScreenGhostHandler();
+        PageGhostTargets handler = new PageGhostTargets();
         ItemStack stack = ItemStack.EMPTY; // 試験の JVM では品物を作れない（レジストリ）。的を選ぶのは材料の型だけ
         List<Target<ItemStack>> targets = handler.getTargetsTyped(screen, new Typed<>(stack), true);
         List<List<Integer>> areas = targets.stream().map(t -> List.of(t.getArea().getX(), t.getArea().getY(), t.getArea().getWidth(), t.getArea().getHeight())).toList();
@@ -173,18 +189,84 @@ public class WebScreenJeiHandlersTest {
                 };
             }
         };
-        WebScreenContainerHandler handler = new WebScreenContainerHandler();
-        AbstractEnderContainerScreen<?> gui = screen;
         // 品物の有無と強調の四角は頁の答え（getHoveredWebIngredient）で決まる。品物そのものの解決はゲームの中で確かめる
         screen.hovered = null;
-        assertTrue(handler.getClickableIngredientUnderMouse(factory, gui, 101.4, 57.6).isEmpty(), "品物の無い所");
+        assertTrue(PageIngredients.under(screen, factory, 101.4, 57.6).isEmpty(), "品物の無い所");
         screen.hovered = ItemStack.EMPTY;
-        assertTrue(handler.getClickableIngredientUnderMouse(factory, gui, 101.4, 57.6).isEmpty(), "空の品物");
+        assertTrue(PageIngredients.under(screen, factory, 101.4, 57.6).isEmpty(), "空の品物");
         screen.hovered = "minecraft:diamond";
-        assertTrue(handler.getClickableIngredientUnderMouse(factory, gui, 101.4, 57.6).isEmpty(), "品物でも液体でもない答え");
+        assertTrue(PageIngredients.under(screen, factory, 101.4, 57.6).isEmpty(), "品物でも液体でもない答え");
+        assertTrue(PageIngredients.under(null, factory, 101.4, 57.6).isEmpty(), "画面が無い");
         assertEquals(List.of(), built);
         assertEquals(3, screen.asked.size());
         assertEquals(List.of(101.4, 57.6), List.of(screen.asked.get(0)[0], screen.asked.get(0)[1]), "JEI が渡した GUI の座標のまま頁に聞く");
-        assertEquals(areas(screen.getWebExclusionZones()), areas(handler.getGuiExtraAreas(gui)), "除外領域は頁の答え");
+        assertEquals(areas(screen.getWebExclusionZones()), areas(new JeiIntegration.PageAreas().getGuiExtraAreas(screen)), "除外領域は頁の答え");
+    }
+
+    /** JEI は全ての登録の的を重ねて塗り、落としたときに受ける相手も選べないので、MOD の作者の的と重なる所はこちらが出さない。 */
+    @Test
+    void theAuthorsOwnTargetsComeFirst() throws ReflectiveOperationException {
+        Probe screen = open();
+        Rect2i second = screen.getGhostTargets().get(1).screenBounds();
+        PageGhostTargets handler = new PageGhostTargets();
+        IGhostIngredientHandler<Probe> author = new IGhostIngredientHandler<>() {
+            @Override
+            public <I> List<Target<I>> getTargetsTyped(Probe gui, ITypedIngredient<I> ingredient, boolean doStart) {
+                return List.of(new Target<>() {
+                    @Override public Rect2i getArea() { return second; }
+                    @Override public void accept(I got) {}
+                });
+            }
+
+            @Override public void onComplete() {}
+        };
+        handler.screens(fake(IScreenHelper.class, Map.of("getGhostIngredientHandlers", List.of(author, handler))));
+        List<Rect2i> left = handler.getTargetsTyped(screen, new Typed<>(ItemStack.EMPTY), true).stream().map(Target::getArea).toList();
+        assertEquals(areas(List.of(screen.getGhostTargets().get(0).screenBounds(), screen.getGhostTargets().get(2).screenBounds())), areas(left));
+        handler.screens(null);
+        assertEquals(3, handler.getTargetsTyped(screen, new Typed<>(ItemStack.EMPTY), true).size(), "JEI が止まった後");
+    }
+
+    @Test
+    void keysTypedInAFieldOfThePageGoToThePageBeforeJei() throws ReflectiveOperationException {
+        Probe screen = open();
+        assertFalse(press(screen, GLFW.GLFW_KEY_R, false), "欄の外の R は JEI へ");
+        assertEquals(0, screen.keys);
+        SessionContext session = ClientWebManager.getSession(SESSION);
+        ((HTMLInputElement) session.element("ime-field")).focus();
+        SessionTesting.step(session);
+        assertTrue(press(screen, GLFW.GLFW_KEY_R, false), "欄に打つ R は JEI へ渡さない");
+        assertEquals(1, screen.keys, "頁には 1 度だけ届く");
+        assertFalse(press(screen, GLFW.GLFW_KEY_R, true), "JEI の検索の欄を編集している間は JEI へ");
+        assertEquals(1, screen.keys);
+    }
+
+    /** JEI より先に、キーを見せる。JEI へ渡さなければ true。 */
+    private static boolean press(Probe screen, int key, boolean searching) {
+        IJeiRuntime jei = fake(IJeiRuntime.class, Map.of("getIngredientListOverlay", fake(IIngredientListOverlay.class, Map.of("hasKeyboardFocus", searching))));
+        ScreenEvent.KeyPressed.Pre event = new ScreenEvent.KeyPressed.Pre(screen, key, 0, 0);
+        JeiIntegration.keyPressed(jei, event);
+        return event.isCanceled();
+    }
+
+    /** 名前で決めた答えだけを返す JEI。 */
+    private static <T> T fake(Class<T> type, Map<String, Object> answers) {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, (self, method, args) -> {
+            if (!answers.containsKey(method.getName())) throw new AssertionError("聞かれないはず: " + method.getName());
+            return answers.get(method.getName());
+        }));
+    }
+
+    /** 頁を縮めても広げても、横に描くほかの MOD には、窓の中で頁が占める大きさを答える。 */
+    @Test
+    void otherModsSeeTheSizeInTheWindow() throws ReflectiveOperationException {
+        Probe screen = open();
+        for (float margin : new float[] {0.3f, 0.9f}) {
+            screen.margin(margin);
+            Rect2i page = screen.getWebViewportBounds();
+            assertEquals(List.of(page.getX(), page.getY(), page.getWidth(), page.getHeight()),
+                    List.of(screen.getGuiLeft(), screen.getGuiTop(), screen.getXSize(), screen.getYSize()));
+            assertEquals(margin * 360, screen.getYSize(), 1.0, "高さは窓の " + margin);
+        }
     }
 }
