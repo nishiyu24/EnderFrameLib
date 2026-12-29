@@ -7,7 +7,8 @@
   `bulix_version`）だけで引き、配布 JAR には jarJar で JAR ごと内包する。エンジンのソースは参照しない（`ModHealthRatchetTest` が番をする）
 
 ```bash
-# 検査（CI と同じ。engine.lock.tsv で固定したエンジンを取り、SHA-256 を照合してから、組み立て・試験・両方の GameTest サーバー）
+# 検査（CI と同じ。engine.lock.tsv で固定したエンジンを取り、SHA-256 を照合してから、組み立て・試験・両方の GameTest サーバー。
+# 最後に、組んだ配布 JAR を最も新しい NeoForge でも動かす）
 bash scripts/check.sh
 BULIX_SOURCE=<ディレクトリか URL> bash scripts/check.sh   # エンジンの取得先を替える（照合は同じ）
 
@@ -21,6 +22,7 @@ bash scripts/engine-repo.sh build/engine-repo
 ./gradlew runPackagedGameTestServer   # 同じゲームテストを配布 JAR（jarJar）を mods/ から読んで
 ./gradlew runClient                # 開発クライアント（IDE では「Client」）
 ./gradlew runPackagedClient        # 配布 JAR だけを mods/ から読むクライアント
+./gradlew -PefNeo=21.1.269 runPackagedClient   # 組んである配布 JAR を、別の版の NeoForge で（runPackagedGameTestServer も。先に ./gradlew jar）
 ./gradlew runProfileClient -PefQuickPlay=<ワールド名> -PefProfile=3   # 計測用。30 秒ごとに FPS と段ごとの表をログへ出す
                                    # （-PefProfile=N は N 回目の表でゲームを閉じる、-PefJvm=k=v,k=v は描画のスイッチ）
 ./gradlew build                    # エンジンの 3 JAR を内包した MOD の JAR（build/libs）
@@ -29,6 +31,12 @@ powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1   # 時間を測
 ```
 
 `run/`・`.idea/`・`build/`・`src/generated/` は追跡しない。生成物やワールドデータをコミットに混ぜない。
+
+### 新しい NeoForge を確かめる
+
+配布 JAR は `gradle.properties` の `neo_version` で組み、それより新しい 21.1.x でも同じ JAR が動く。新しい版が出たら、`neo_newest_version` と
+[Getting started](docs/getting-started.html) の版を上げ、`bash scripts/check.sh` を通す。`neo_version` は、新しい NeoForge の機能が要るときだけ上げる
+（それより古い版では起動しなくなる）。
 
 ### エンジンの版を上げる
 

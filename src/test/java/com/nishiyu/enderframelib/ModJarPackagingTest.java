@@ -86,6 +86,16 @@ class ModJarPackagingTest {
         assertCaught("JEI との連携が無い", m -> m.remove("com/nishiyu/enderframelib/client/jei/JeiIntegration.class"));
     }
 
+    /** EF7-1: 新しい NeoForge を断る範囲と、配布元・報告先の抜け。 */
+    @Test
+    void aModDescriptionThatRefusesNewerNeoForgeIsCaught() throws IOException {
+        String toml = "META-INF/neoforge.mods.toml";
+        assertCaught("新しい NeoForge を断る", m -> m.put(toml, new String(m.get(toml), StandardCharsets.UTF_8)
+                .replaceFirst("versionRange=\"\\[21\\.1\\.(\\d+),\\)\"", "versionRange=\"[21.1.$1]\"").getBytes(StandardCharsets.UTF_8)));
+        assertCaught("issueTrackerURL", m -> m.put(toml, new String(m.get(toml), StandardCharsets.UTF_8)
+                .replace("issueTrackerURL", "x").getBytes(StandardCharsets.UTF_8)));
+    }
+
     @Test
     void aMissingVideoSampleOrABranchUrlIsCaught() throws IOException {
         String page = "data/enderframelib/enderframe_ui/media_test.html";

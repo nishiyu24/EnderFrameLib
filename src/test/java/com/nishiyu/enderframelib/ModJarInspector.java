@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -53,6 +54,9 @@ final class ModJarInspector {
 
     /** JEI がある起動でだけ読まれるパッケージ（EF6-5）。JEI の型はここだけが、ここの型はここだけが名指す（ほかが触ると、JEI の無い起動で落ちる）。 */
     private static final String JEI_ONLY = "com/nishiyu/enderframelib/client/jei/";
+
+    /** 組んだ版から上の NeoForge を全て受ける（EF7-1。同じ JAR が動くことは check.sh が最も新しい版で確かめる）。 */
+    private static final Pattern NEWER_NEOFORGE = Pattern.compile("modId=\"neoforge\"\\s+type=\"required\"\\s+versionRange=\"\\[21\\.1\\.\\d+,\\)\"");
 
     private ModJarInspector() {
     }
@@ -88,6 +92,11 @@ final class ModJarInspector {
             if (hasCarriageReturnInText(name, entries.get(name))) problems.add("テキストの項目の改行に CR がある: " + name);
         }
         if (!entries.containsKey(JEI_ONLY + "JeiIntegration.class")) problems.add("JEI との連携が無い: " + JEI_ONLY);
+        String toml = new String(entries.getOrDefault("META-INF/neoforge.mods.toml", new byte[0]), StandardCharsets.UTF_8);
+        for (String needed : List.of("displayURL=\"https://", "issueTrackerURL=\"https://")) {
+            if (!toml.contains(needed)) problems.add("neoforge.mods.toml に " + needed + " が無い");
+        }
+        if (!NEWER_NEOFORGE.matcher(toml).find()) problems.add("neoforge.mods.toml が新しい NeoForge を断る");
         for (String required : List.of("META-INF/LICENSE", "META-INF/NOTICE", "META-INF/neoforge.mods.toml")) {
             if (!entries.containsKey(required)) problems.add("根に " + required + " が無い");
         }

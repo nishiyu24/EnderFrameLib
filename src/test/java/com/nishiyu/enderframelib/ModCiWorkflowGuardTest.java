@@ -89,4 +89,19 @@ class ModCiWorkflowGuardTest {
         assertTrue(lock.find() && property.find(), "版が書いてある");
         assertEquals(lock.group(1), property.group(1), "gradle.properties の bulix_version と engine.lock.tsv の版");
     }
+
+    /** EF7-1: 組む版より新しい NeoForge を検査が必ず通り、文書はその 2 つの版を言う。 */
+    @Test
+    void theJarIsCheckedOnTheNewestNeoForge() throws IOException {
+        String properties = Files.readString(Path.of("gradle.properties"), StandardCharsets.UTF_8);
+        Matcher built = Pattern.compile("(?m)^neo_version=21\\.1\\.(\\d+)\\s*$").matcher(properties);
+        Matcher newest = Pattern.compile("(?m)^neo_newest_version=21\\.1\\.(\\d+)\\s*$").matcher(properties);
+        assertTrue(built.find() && newest.find(), "Minecraft 1.21.1 の NeoForge の版が 2 つ書いてある");
+        assertTrue(Integer.parseInt(newest.group(1)) > Integer.parseInt(built.group(1)), "確かめる版は、組む版より新しい");
+        String check = Files.readString(Path.of("scripts/check.sh"), StandardCharsets.UTF_8);
+        assertTrue(check.contains("run -PefNeo=\"$newest\" runPackagedGameTestServer"), "check.sh が新しい版で配布 JAR を動かす");
+        assertTrue(Files.readString(WORKFLOWS.resolve("build.yml"), StandardCharsets.UTF_8).lines().anyMatch(l -> l.strip().equals("run: bash scripts/check.sh")), "CI は check.sh の全部を流す");
+        String guide = Files.readString(Path.of("docs/getting-started.html"), StandardCharsets.UTF_8);
+        assertTrue(guide.contains("NeoForge 21.1." + built.group(1) + " or newer (tested up to 21.1." + newest.group(1) + ")"), "ガイドの版が gradle.properties と同じ");
+    }
 }

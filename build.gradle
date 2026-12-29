@@ -12,6 +12,12 @@ plugins {
 version = mod_version
 group = mod_group_id
 
+// -PefNeo=<版>: 組んである配布 JAR（build/libs）を、別の版の NeoForge で動かす（runPackagedGameTestServer・runPackagedClient。EF7-1）。
+// 配布 JAR は neo_version で組んだまま替えない。作る物は build/neo-<版> に分け、普段の NeoForge の成果物を作り直させない
+def builtJar = file("build/libs/${mod_id}-${mod_version}.jar")
+def otherNeo = project.findProperty('efNeo')?.toString()
+if (otherNeo) layout.buildDirectory = file("build/neo-${otherNeo}")
+
 sourceSets.main.resources {
     srcDir('src/generated/resources')
     exclude("**/*.bbmodel")
@@ -76,7 +82,7 @@ dependencies {
 }
 
 neoForge {
-    version = project.neo_version
+    version = otherNeo ?: project.neo_version
 
     parchment {
         mappingsVersion = project.parchment_mappings_version
@@ -192,7 +198,8 @@ neoForge {
 // 配布 JAR を各 packaged 起動の mods/ に置く（他の JAR は残さない）
 ['packagedGameTestServer', 'packagedClient'].each { runName ->
     def stage = tasks.register("stage${runName.capitalize()}Mods", Sync) {
-        from(tasks.named('jar'))
+        if (otherNeo && !builtJar.file) throw new GradleException("${builtJar} が無い。先に ./gradlew jar で組む")
+        from(otherNeo ? builtJar : tasks.named('jar'))
         into(neoForge.runs.getByName(runName).gameDirectory.dir('mods'))
     }
     neoForge.runs.getByName(runName).taskBefore(stage)
@@ -249,7 +256,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
     inputs.properties replaceProperties
     expand replaceProperties
     from "src/main/templates"
-    into "build/generated/sources/modMetadata"
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
 }
 
 sourceSets.main.resources.srcDir generateModMetadata
@@ -325,7 +332,7 @@ tasks.named('test', Test) {
     // ArchitectureTest・ModHealthRatchetTest などがクラスパスの外から読む MOD のファイル（ソース・資源・文書・ビルドの設定）。
     // 入力に申告しないと、ソースや文書だけを直したときに test が UP-TO-DATE で素通りする
     inputs.files(files({ projectDir.listFiles().findAll { it.isFile() && (it.name.endsWith('.md') || it.name in ['build.gradle', 'settings.gradle', 'gradle.properties', 'engine.lock.tsv']) } },
-            ['src/main/java', 'src/main/resources', 'src/test/java', 'src/test/resources', 'src/devTest/java', 'src/devTest/resources', 'docs', '.github'].collect { file(it) }.findAll { it.exists() }))
+            ['src/main/java', 'src/main/resources', 'src/test/java', 'src/test/resources', 'src/devTest/java', 'src/devTest/resources', 'docs', 'scripts', '.github'].collect { file(it) }.findAll { it.exists() }))
             .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('modFilesReadByTests')
 
     // 配布 JAR の検査（ModJarPackagingTest）。完成した JAR と、内包の入力（座標ごとの JAR）と選ぶべき版を渡す

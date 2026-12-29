@@ -1,12 +1,14 @@
 modLoader="javafml"
 loaderVersion="${loader_version_range}"
 license="${mod_license}"
+issueTrackerURL="https://github.com/nishiyu24/EnderFrameLib/issues"
 
 [[mods]]
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="Nishiyu"
+displayURL="https://github.com/nishiyu24/EnderFrameLib"
 description='''
 Universal HTML/CSS Web UI and Rendering Library for Minecraft.
 '''

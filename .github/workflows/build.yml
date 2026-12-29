@@ -1,7 +1,7 @@
 name: build
 
 # MOD の検査: 固定したエンジンの成果物（engine.lock.tsv。SHA-256 を照合）だけで組み、試験（配布 JAR の検査を含む）と、ソース・配布 JAR の
-# 両方の GameTest サーバーを回す。エンジンのソースは要らない。手元では bash scripts/check.sh が同じことをする。
+# 両方の GameTest サーバーを回し、組んだ配布 JAR を最も新しい NeoForge でも動かす。エンジンのソースは要らない。手元では bash scripts/check.sh が同じことをする。
 #
 # 走らせてよいのは決めたリポジトリ（1418302315 = nishiyu24/EnderFrameLib）で、開発者本人（actor_id）が起こした実行だけ。
 # 条件に合わないジョブは失敗でなく skip になるので、知らないリポジトリへ写したら repository のジョブが落ちて知らせる
