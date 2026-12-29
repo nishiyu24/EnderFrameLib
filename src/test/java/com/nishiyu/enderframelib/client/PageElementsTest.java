@@ -127,16 +127,18 @@ class PageElementsTest {
     @DisplayName("セッションの頁は 10 万個で止まる。サーバーの頁は、届いた分をそのまま認める")
     void aSessionHasTheRealLimit() {
         String mine = "page_elements:mine", server = "page_elements:server";
+        // 1,000 個ずつの組。1 つの親に 10 万個を並べると、エンジンが子を 1 つ移すたびに番号を振り直し、数十秒掛かる
+        String many = ("<p>" + "<br>".repeat(999) + "</p>").repeat(PageElements.LIMIT / 1000 + 1);
         ClientWebManager.initOrBindSession(mine, "<div id=log></div>", null, 200, 100, false);
-        FromServer.page(server, "<br>".repeat(PageElements.LIMIT + 500), 200, 100);
+        FromServer.page(server, many, 200, 100);
         try {
             SessionContext local = ClientWebManager.getSession(mine);
             SessionTesting.step(local);
-            local.post(() -> local.dom().getElementById("log").setInnerHTML("<br>".repeat(PageElements.LIMIT + 500)));
+            local.post(() -> local.dom().getElementById("log").setInnerHTML(many));
             assertEquals(PageElements.LIMIT, (int) SessionTesting.read(local, () -> local.dom().querySelectorAll("*").getLength()));
             assertTrue(local.elements().full());
             SessionContext s = ClientWebManager.getSession(server);
-            assertEquals(PageElements.LIMIT + 500, (int) SessionTesting.read(s, () -> s.dom().querySelectorAll("br").getLength()));
+            assertEquals(PageElements.LIMIT + 1000, (int) SessionTesting.read(s, () -> s.dom().querySelectorAll("p, br").getLength()));
             assertFalse(s.elements().full());
         } finally {
             ClientWebManager.clearSession(mine);
