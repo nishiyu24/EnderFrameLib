@@ -363,9 +363,9 @@ public final class ShelfGameTest {
         Someone a = new Someone(server, helper.getLevel(), "copy-stop", true);
         var q = helper.startSequence().thenExecute(() -> a.ask(pick("big"))).thenWaitUntil(() -> {
             a.read();
-            helper.assertTrue(a.said.stream().anyMatch(s -> s.text().contains("写しています")) && a.inner() == null, "not copying yet: " + a.said);
+            helper.assertTrue(a.said.stream().anyMatch(s -> s.text().contains("写しています")) && a.inner() == null && Copying.held(), "not copying yet: " + a.said); // 知らせは、64 個目で止まる前にも出る
         }).thenExecute(() -> {
-            helper.assertTrue(Visits.waiting(a.outer.getUUID()) && Copying.held() && !Files.exists(copy), "the copy is already over");
+            helper.assertTrue(Visits.waiting(a.outer.getUUID()) && !Files.exists(copy), "the copy is already over");
             a.ask(false);
             helper.assertTrue(!Visits.waiting(a.outer.getUUID()), "still waiting");
             go();
