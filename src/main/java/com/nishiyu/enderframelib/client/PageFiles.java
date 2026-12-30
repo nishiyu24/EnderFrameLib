@@ -1,7 +1,9 @@
 package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.client.media.ImageNames;
 import com.nishiyu.enderframelib.loader.Loader;
+import com.nishiyu.enderframelib.network.RequestImageC2SPacket;
 import com.nishiyu.enderframelib.resource.McResourceText;
 import com.nishiyu.enderframelib.resource.PageFolder;
 import com.nishiyu.enderframelib.resource.PageNames;
@@ -93,11 +95,29 @@ public final class PageFiles {
     /** {@link #style} で読んだ {@code name} を、スクリプトとして動かす。 */
     void script(String name) { scripts.add(name); }
 
-    /** 頁に書いてある画像の名前 {@code src} の読み方（{@link PageNames#from}）。サーバーのフォルダーの画像で、ここには無いものなら null。 */
-    public @Nullable String image(String src) {
-        String full = PageNames.from(at, src);
-        return served && PageFolder.names(full) && !serverIsHere.getAsBoolean() ? null : full;
+    /** 頁 {@code page} に書いてある画像の名前の読み方。サーバーの頁なら、ここに無い画像をサーバーに頼む（EF11-5）。 */
+    public ImageNames images(String page) {
+        return new ImageNames() {
+            @Override
+            public @Nullable String here(String src) {
+                String full = PageNames.from(at, src);
+                return onlyAtServer(full) ? null : full;
+            }
+
+            @Override
+            public @Nullable String atServer(String src) {
+                String full = served ? PageNames.from(at, src) : null;
+                boolean asks = full != null && full.indexOf(':') > 0 && full.length() <= RequestImageC2SPacket.MOST_NAME && PageNames.isImage(full);
+                return asks && (!PageFolder.names(full) || onlyAtServer(full)) ? full : null;
+            }
+
+            @Override
+            public String page() { return page; }
+        };
     }
+
+    /** サーバーのフォルダーの物で、そのフォルダーがここには無いか。 */
+    private boolean onlyAtServer(String full) { return served && PageFolder.names(full) && !serverIsHere.getAsBoolean(); }
 
     /** 前に見たときから変わったファイル。1 つの変化は 1 度だけ答える。今読めないもの（消えた・書いている途中）は、変わっていないとみなす。 */
     public Changes changes() {

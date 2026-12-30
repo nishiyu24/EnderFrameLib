@@ -30,7 +30,7 @@ class OptionalNetworkTest {
         if (registered) return;
         registered = true;
         EnderFrameNetwork.register(new Channels(new RegisterPayloadHandlersEvent(), EnderFrameLib.MODID, "1.2.3"),
-                new EnderFrameNetwork.ServerHandlers((p, c) -> {}, (p, c) -> {}, (p, c) -> {}, (p, c) -> {}, (p, c) -> {}));
+                new EnderFrameNetwork.ServerHandlers((p, c) -> {}, (p, c) -> {}, (p, c) -> {}, (p, c) -> {}, (p, c) -> {}, (p, c) -> {}));
     }
 
     private static Set<String> optional(PacketFlow flow) {

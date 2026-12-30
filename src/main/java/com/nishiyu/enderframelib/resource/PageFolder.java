@@ -94,9 +94,21 @@ public final class PageFolder {
     /** 大きなファイルを順に読む口（無ければ null）。呼び手が閉じる。 */
     public @Nullable InputStream open(@Nullable String name) throws IOException {
         String path = pathOf(name);
+        if (path != null) noteRead(path, stamp(path));
+        return peek(name);
+    }
+
+    /** {@link #open} と同じで、見張らない。名前をほかの人が決めるときに使う（無い名前を並べるだけで、頁のファイルを見張る対象から追い出せてしまう）。 */
+    @Nullable InputStream peek(@Nullable String name) throws IOException {
+        String path = pathOf(name);
         Path file = path == null ? null : file(path);
-        if (path != null) noteRead(path, stamp(file));
         return file == null ? null : Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS);
+    }
+
+    /** {@code name} のファイルの、今の目印（無い・使えない名前なら {@link Stamp#NONE}）。 */
+    Stamp stampOf(@Nullable String name) {
+        String path = pathOf(name);
+        return path == null ? Stamp.NONE : stamp(path);
     }
 
     private byte @Nullable [] bytesAt(String path, int most) {

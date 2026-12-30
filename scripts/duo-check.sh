@@ -21,7 +21,8 @@ fi
 GRADLE=./gradlew
 [ -n "${WINDIR:-}" ] && GRADLE=./gradlew.bat
 
-"$GRADLE" "${ARGS[@]}" -q devTestClasses
+# 素材の一覧もここで作る（起動ごとの Gradle に任せると、同じファイルを 2 つが同時に作って片方が落ちる）
+"$GRADLE" "${ARGS[@]}" -q devTestClasses downloadAssets
 
 SERVER="$OUT/duoServer"
 MEET="$ROOT/$OUT/duoMeet"
@@ -69,5 +70,5 @@ for user in Dev Watcher; do
   if ! grep -aq '\[compat\] 終わり' "$LOG" || grep -aq '\[compat\] 否' "$LOG"; then BAD=1; fi
 done
 echo "== $MC サーバーの警告と誤り（この MOD のもの）"
-grep -aE '/(WARN|ERROR)\]' "$SERVER.log" | grep -aE '\[EnderFrameLib|en\.EnderFrame' | grep -av "'duo_big' is too large" || echo "  無し"
+grep -aE '/(WARN|ERROR)\]' "$SERVER.log" | grep -aE '\[EnderFrameLib|en\.EnderFrame' | grep -av "'duo_big' is too large\|duo/huge.png is not sent" || echo "  無し"
 exit "$BAD"

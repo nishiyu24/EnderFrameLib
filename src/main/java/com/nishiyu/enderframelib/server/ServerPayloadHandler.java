@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.server;
 
 import com.nishiyu.enderframelib.config.ServerSettings;
+import com.nishiyu.enderframelib.network.RequestImageC2SPacket;
 import com.nishiyu.enderframelib.network.RequestUiC2SPacket;
 import com.nishiyu.enderframelib.network.StopViewingC2SPacket;
 import com.nishiyu.enderframelib.network.SubscribeC2SPacket;
@@ -17,6 +18,8 @@ import org.jetbrains.annotations.Nullable;
 public class ServerPayloadHandler {
 
     /** クライアントは購読を 1 度しか頼まない（落とすと値が届かないままになる）。使える 64 チャンネルの、解除と購読を続けて受ける。 */
+    /** 画像の切れの頼み（1 切れ 16 KB）。ふつうのクライアントは、1 tick に 8 つまで。 */
+    private static final Limit IMAGE = new Limit("image", new Rate(5, 400), new Rate(5, 400));
     private static final Limit SUBSCRIBE = new Limit("sub", new Rate(200, 5), new Rate(50, 128));
     /** 同じ画面のくり返しは続けて受けない。合計は、画面の多いワールドに入った瞬間の分（落としても 2 秒後に頼み直す）。 */
     private static final Limit SYNC = new Limit("sync", new Rate(500, 1), new Rate(30, 64));
@@ -59,6 +62,11 @@ public class ServerPayloadHandler {
         String id = packet.instanceId();
         if (UIStateManager.find(id) == null && !UiIds.isValid(id)) return;
         if (PlayerRateLimiter.allow(player, SYNC, id, nowMs)) UiRequests.request(player, id);
+    }
+
+    /** {@code images} に渡す。渡すことにしたら true。 */
+    public static boolean handleRequestImage(ServedImages images, RequestImageC2SPacket packet, ServerPlayer player) {
+        return PlayerRateLimiter.allow(player, IMAGE, "", PlayerRateLimiter.now()) && images.ask(player, packet); // 名前はクライアントが選べるので、分けて数えない
     }
 
     public static void handleStopViewing(StopViewingC2SPacket packet, ServerPlayer player) {

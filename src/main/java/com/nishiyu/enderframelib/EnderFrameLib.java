@@ -19,6 +19,7 @@ import com.nishiyu.enderframelib.server.EnderFrameCommands;
 import com.nishiyu.enderframelib.server.EnderFrameDataPackManager;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
 import com.nishiyu.enderframelib.server.IdArgument;
+import com.nishiyu.enderframelib.server.ServedImages;
 import com.nishiyu.enderframelib.server.ServerPayloadHandler;
 import com.nishiyu.enderframelib.server.display.DisplayServer;
 import net.minecraft.resources.ResourceLocation;
@@ -45,13 +46,16 @@ public final class EnderFrameLib {
         ServerSettings.register(mod, EnderFrameServerState::onSettingsReloaded);
 
         // 2. ネットワークペイロード登録
+        ServedImages images = new ServedImages();
         mod.channels(channels -> EnderFrameNetwork.register(channels, new EnderFrameNetwork.ServerHandlers(
                 ServerPayloadHandler::handleUiAction, ServerPayloadHandler::handleRequestUi, ServerPayloadHandler::handleStopViewing,
-                ServerPayloadHandler::handleSubscribe, ServerPayloadHandler::handleWatchEntities)));
+                ServerPayloadHandler::handleSubscribe, ServerPayloadHandler::handleWatchEntities,
+                (packet, player) -> ServerPayloadHandler.handleRequestImage(images, packet, player))));
 
         // 3. サーバー側の static 状態の初期化（以前は各クラスの static イニシャライザ任せだった）
         ServerEvents events = new ServerEvents();
         EnderFrameServerState.init(events);
+        images.start(events);
 
         // 4. サーバー＆データパックイベント登録
         events.datapackReader(ResourceLocation.fromNamespaceAndPath(MODID, "pages"), EnderFrameDataPackManager::new);

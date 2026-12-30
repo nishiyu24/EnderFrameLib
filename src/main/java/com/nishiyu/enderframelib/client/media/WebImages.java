@@ -24,6 +24,9 @@ public final class WebImages {
     // 共通非同期メディアI/Oスレッドプール（無制限なスレッド生成を防止）
     private static final ExecutorService MEDIA_IO_EXECUTOR = Executors.newFixedThreadPool(4, daemonThreads("EnderFrameLib-MediaWorker-"));
 
+    /** 画像を取り寄せるスレッドで {@code job} を動かす。 */
+    static void inBackground(Runnable job) { MEDIA_IO_EXECUTOR.execute(job); }
+
     /** 名前に通し番号を付けた daemon のスレッドを作る（番号は作り手ごと。プロセスの static に置かない）。 */
     static java.util.concurrent.ThreadFactory daemonThreads(String prefix) {
         AtomicInteger counter = new AtomicInteger(1);

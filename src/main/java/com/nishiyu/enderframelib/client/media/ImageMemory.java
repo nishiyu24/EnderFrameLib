@@ -142,6 +142,9 @@ public final class ImageMemory {
         return k != null && (k.waiters != null || k.data.get() != null);
     }
 
+    /** 画像か、失敗か、待つ相手を覚えているか。 */
+    synchronized boolean has(String name) { return names.containsKey(name); }
+
     /** 頁が使っている画像だけを残す。 */
     synchronized void letGo() {
         names.values().forEach(this::loosen);

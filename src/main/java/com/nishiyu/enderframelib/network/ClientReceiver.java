@@ -35,6 +35,9 @@ public interface ClientReceiver {
     /** 頼んだ実体とブロックの値の、変わった分が届いた。 */
     void entityValues(EntityValuesS2CPacket packet);
 
+    /** 頼んだ画像の 1 切れか、渡した画像が替わった知らせが届いた。 */
+    void image(ImageS2CPacket packet);
+
     /** チャンネルの値が届いた。 */
     void pubSub(String channel, boolean full, Map<String, Object> data);
 }

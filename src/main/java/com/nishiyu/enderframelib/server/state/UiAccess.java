@@ -23,6 +23,12 @@ public final class UiAccess {
         return isThere(player, id, UIStateManager.find(id), false);
     }
 
+    /** 頁 {@code id} の画像を {@code player} に渡してよいか（EF11-5）。サーバーが送った頁を、今見ている人だけ。 */
+    public static boolean mayHaveImages(ServerPlayer player, String id) {
+        UIStateImpl state = UIStateManager.find(id);
+        return state != null && state.hasPage() && state.isViewer(player) && isThere(player, id, state, false);
+    }
+
     /** {@code player} の操作を受けてよいか（持ち主のブロックの距離と {@code setAccessValidator} の検査を含む）。 */
     public static boolean mayAct(ServerPlayer player, String id) {
         UIStateImpl state = UIStateManager.find(id);

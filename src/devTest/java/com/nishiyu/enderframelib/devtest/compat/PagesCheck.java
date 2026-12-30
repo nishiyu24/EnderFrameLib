@@ -75,6 +75,7 @@ final class PagesCheck {
         broken();
         once();
         images();
+        fromTheDatapack();
         itemPictures();
         huds();
         debugText();
@@ -134,6 +135,16 @@ final class PagesCheck {
         long longest = CompatCheck.longestGap.get() / 1_000_000;
         var left = on(() -> ClientWebManager.sessions().stream().map(s -> s.sessionId()).filter(id -> id.startsWith("broken_")).toList());
         say(left.isEmpty(), "見えている画面を 3 枚壊すと頁が残らない（残り %s）。最も長いフレーム %d ms", left, longest);
+    }
+
+    /** データパックの頁の隣に置いた画像は、1 人の世界でも、サーバーから受け取る（EF11-5）。 */
+    private static void fromTheDatapack() {
+        command("ef open @a enderframelib:devtest_picture");
+        until(() -> on(() -> MC.screen instanceof EnderScreen), 10_000);
+        java.util.function.ToIntFunction<String> width = id -> OnPage.read(s -> ((io.github.bulixengine.web.HTMLImageElement) s.dom().getElementById(id)).getNaturalWidth(), 0);
+        say(until(() -> width.applyAsInt("near") == 48 && width.applyAsInt("named") == 48, 5000), "データパックの頁の画像が出る（幅 %d・%d）", width.applyAsInt("near"), width.applyAsInt("named"));
+        doing(() -> key(InputConstants.KEY_ESCAPE));
+        until(() -> on(() -> MC.screen == null), 3000);
     }
 
     /** どこに映す頁も、描画器を 1 度しか作らない（EF3-15）。 */

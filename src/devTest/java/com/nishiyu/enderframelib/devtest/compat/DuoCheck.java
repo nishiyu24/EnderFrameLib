@@ -21,6 +21,7 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.gui.UiScreen;
 import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
 import com.nishiyu.enderframelib.devtest.compat.mc.Worlds;
+import io.github.bulixengine.web.HTMLImageElement;
 import io.github.bulixengine.web.HTMLInputElement;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -68,6 +69,7 @@ final class DuoCheck {
         stand(0.5);
         shared();
         big();
+        pictures();
         animals();
         world();
         refused();
@@ -146,6 +148,36 @@ final class DuoCheck {
         say(connected() && on(() -> MC.screen == null), "上限を超える頁は開かず、切断もされない（画面 %s）", on(() -> String.valueOf(MC.screen)));
         meet("too-big");
     }
+
+    // ------------------------------------------------------------------ サーバーのファイルの画像（EF11-5）
+
+    /** サーバーのフォルダーとデータパックに置いただけの画像が、2 人の頁に出る。渡せない物は出ず、届く間も押した返事が来る。替えると、開いたままの頁に出る。 */
+    private static void pictures() {
+        ops("efdev duo pictures");
+        until(() -> on(() -> MC.screen instanceof UiScreen) && OnPage.at("#n") != null, 15_000);
+        long from = System.currentTimeMillis(), slowest = 0;
+        while (width("photo") != 1000 && System.currentTimeMillis() - from < 20_000) {
+            String before = OnPage.text("#n");
+            long pressed = System.currentTimeMillis();
+            OnPage.click(OnPage.at("#n"));
+            until(() -> !before.equals(OnPage.text("#n")), 5000);
+            slowest = Math.max(slowest, System.currentTimeMillis() - pressed);
+        }
+        say(width("photo") == 1000, "サーバーに置いた 1.5 MB の写真が出る（%d ms。その間、押してから返事までの最長 %d ms）", System.currentTimeMillis() - from, slowest);
+        say(until(() -> width("logo") == 64 && width("pack") == 48, 5000), "小さい画像と、データパックの画像も出る（%s・%s）", width("logo"), width("pack"));
+        say(until(() -> width("huge") == 0 && width("none") == 0, 5000) && connected(), "大きすぎる画像と、無い画像は出ない（%s・%s）", width("huge"), width("none"));
+        shot("duo-pictures-" + me);
+        meet("pictures");
+        ops("efdev duo pictures change");
+        say(until(() -> width("logo") == 32, 5000), "サーバーで替えた画像が、開いたままの頁に出る（%s）", width("logo"));
+        shot("duo-pictures-changed-" + me);
+        meet("pictures-changed");
+        leavePage();
+        meet("pictures-closed");
+    }
+
+    /** 画像の固有の幅（まだ無ければ 0）。 */
+    private static int width(String id) { return OnPage.read(s -> s.dom().getElementById(id) instanceof HTMLImageElement img ? img.getNaturalWidth() : 0, 0); }
 
     private static boolean connected() { return on(() -> MC.getConnection() != null && MC.getConnection().getConnection().isConnected() && MC.level != null); }
 

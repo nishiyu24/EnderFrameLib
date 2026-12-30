@@ -2,7 +2,9 @@ package com.nishiyu.enderframelib.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
+import com.nishiyu.enderframelib.client.media.ImageNames;
 import com.nishiyu.enderframelib.resource.McResourceText;
 import com.nishiyu.enderframelib.resource.SourcedText;
 import org.junit.jupiter.api.AfterEach;
@@ -66,12 +68,17 @@ class PageFilesTest {
         for (boolean here : new boolean[]{false, true}) {
             PageFiles page = new PageFiles(() -> here);
             page.servedByServer("pages:admin/users.html");
-            assertEquals(here ? "pages:admin/a.png" : null, page.image("a.png"));
-            assertEquals(here ? "pages:b.png" : null, page.image("pages:b.png"));
-            assertEquals("mymod:a.png", page.image("mymod:a.png"));
-            assertEquals("https://example.com/a.png", page.image("https://example.com/a.png"));
+            ImageNames names = page.images("shop");
+            assertEquals(here ? "pages:admin/a.png" : null, names.here("a.png"));
+            assertEquals(here ? "pages:b.png" : null, names.here("pages:b.png"));
+            assertEquals("mymod:a.png", names.here("mymod:a.png"));
+            assertEquals("https://example.com/a.png", names.here("https://example.com/a.png"));
+            assertEquals(here ? null : "pages:admin/a.png", names.atServer("a.png"), "ここに無い分は、サーバーに頼む（EF11-5）");
+            assertEquals("mymod:a.png", names.atServer("mymod:a.png"), "データパックの物かもしれない");
+            assertNull(names.atServer("pages:rules.txt"), "画像だけ");
             page.opened(null, new SourcedText("<p>", com.nishiyu.enderframelib.resource.PageOrigin.OWN, "pages:shop.html"));
-            assertEquals("pages:a.png", page.image("a.png"), "遊ぶ人が開いた頁");
+            assertEquals("pages:a.png", names.here("a.png"), "遊ぶ人が開いた頁");
+            assertNull(names.atServer("mymod:a.png"), "サーバーの頁でなければ、頼まない");
         }
     }
 }

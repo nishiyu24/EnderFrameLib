@@ -162,6 +162,15 @@ class PacketWireTest {
             EntityValuesS2CPacket values = new EntityValuesS2CPacket(true, target, Map.of(7, Map.of("Age", "-24000"), 9, Map.of()));
             assertEquals(values, roundTrip(EntityValuesS2CPacket.STREAM_CODEC, values));
         }
+        assertEquals(new RequestImageC2SPacket("s", "pages:a.png", 16384), roundTrip(RequestImageC2SPacket.STREAM_CODEC, new RequestImageC2SPacket("s", "pages:a.png", 16384)));
+        byte[] file = new byte[ImageS2CPacket.PART_BYTES + 5];
+        java.util.Arrays.fill(file, (byte) 7);
+        for (ImageS2CPacket image : List.of(ImageS2CPacket.part("pages:a.png", file, -3L, 0), ImageS2CPacket.part("pages:a.png", file, 9L, ImageS2CPacket.PART_BYTES),
+                ImageS2CPacket.none("pages:a.png", 32768), ImageS2CPacket.changed("pages:a.png"))) {
+            ImageS2CPacket back = roundTrip(ImageS2CPacket.STREAM_CODEC, image);
+            org.junit.jupiter.api.Assertions.assertArrayEquals(image.part(), back.part());
+            assertEquals(new ImageS2CPacket(image.name(), image.total(), image.version(), image.from(), back.part()), back);
+        }
         Map<String, Object> data = Map.of("a", 1, "b", 2.5, "c", List.of("x", true), "d", Map.of("e", 5L));
         PubSubUpdateS2CPacket pub = roundTrip(PubSubUpdateS2CPacket.STREAM_CODEC, new PubSubUpdateS2CPacket("mymod:stats", true, data));
         assertEquals(data, pub.diffData());

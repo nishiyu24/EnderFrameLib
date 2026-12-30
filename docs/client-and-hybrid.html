@@ -281,11 +281,12 @@ need more, in-world pages that look small fade out and close too, up to a tenth 
 sessions you opened and pages that run when hidden never close this way.</li>
 <li><strong>Elements</strong>: one page can grow to 100,000 elements. After that, newly added elements are removed again; old ones are kept. Remove
 old rows from a log that never ends.</li>
-<li><strong>Web images</strong>: the <code>http(s)</code> images one page uses at a time can take an eighth of the Java heap, between 128 and 512 MB (a 4K photo
+<li><strong>Images from the web and the server</strong>: the <code>http(s)</code> images and the images of the server's files that one page uses at a time can take an eighth of the Java heap, between 128 and 512 MB (a 4K photo
 takes 33 MB). An image that does not fit is not shown, and its <code>&lt;img&gt;</code> gets <code>error</code>.</li>
 <li><strong>Permission for web media</strong>: <code>http(s)</code> images and videos load only after the player has allowed their site; until then the element
 gets <code>error</code>. The player sees a notice once per page and can allow the site in <code>/ef settings</code>, and the open page then loads them
-without a reload. Notices are limited, so do not rely on them: ship the images a page needs in your mod or resource pack.</li>
+without a reload. Notices are limited, so do not rely on them: ship the images a page needs in your mod or resource pack, or next to
+the page <a href="getting-started.html#section-3">on the server</a>.</li>
 </ul>
 <p><code>/ef debug</code> shows these numbers for every open page.</p>
 <h2 id="section-3">Client code on pages the server sent</h2>

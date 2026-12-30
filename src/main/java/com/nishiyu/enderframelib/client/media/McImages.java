@@ -5,12 +5,12 @@ import io.github.bulixengine.extension.HostImage;
 import io.github.bulixengine.extension.ImageSource;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.web.HTMLMediaElement;
-import java.util.function.UnaryOperator;
+import java.util.function.Supplier;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * MOD のビューの画像の口（公開の {@code View.Builder#images}。M6f-7G-1）: {@code http(s)} の画像は MOD の通信の規則で取り寄せ
- * （{@link WebImages}）、資源パックの名前（{@code 名前空間:パス}）はゲームの資源から読む。{@code data:}・クラスパスはエンジンの既定の読み方、
+ * （{@link WebImages}）、資源パックの名前（{@code 名前空間:パス}）はゲームの資源から読み、サーバーの頁なら、無い画像をサーバーに頼む（{@link ServerImages}）。{@code data:}・クラスパスはエンジンの既定の読み方、
  * {@code item:}・{@code fluid:} ほか Minecraft が描く画像は拡張のスキーム（{@code McContent}）が答える。
  *
  * <p>ビューごとに 1 つ作る。非同期の取得が届くか失敗したら、その画像を待っていたビューにだけ {@code invalidate().images()} で知らせる（閉じたビューと
@@ -26,7 +26,8 @@ public final class McImages implements ImageSource {
     static final int RECOUNT_MS = 250;
 
     private final PackImages pack;
-    private final UnaryOperator<String> names;
+    private final ServerImages server;
+    private final ImageNames names;
     private final PageImages page;
     private final RefusedMedia refused = new RefusedMedia();
     private volatile boolean told;
@@ -38,11 +39,11 @@ public final class McImages implements ImageSource {
     /** 結んだビュー（弱い参照: ビューの一覧〈{@code ClientViews}〉がこの口を値に持つので、ビューを生かし続けない）。 */
     private volatile java.lang.ref.WeakReference<View> view = new java.lang.ref.WeakReference<>(null);
 
-    /** @param names 頁に書いてある名前の読み方（使わせない名前なら null） */
-    public McImages(PackImages pack, UnaryOperator<String> names) { this(pack, names, MAX_BYTES); }
+    public McImages(PackImages pack, ServerImages server, ImageNames names) { this(pack, server, names, MAX_BYTES); }
 
-    McImages(PackImages pack, UnaryOperator<String> names, long maxBytes) {
+    McImages(PackImages pack, ServerImages server, ImageNames names, long maxBytes) {
         this.pack = pack;
+        this.server = server;
         this.names = names;
         this.page = new PageImages(maxBytes);
     }
@@ -72,16 +73,21 @@ public final class McImages implements ImageSource {
             if (image == null && !isPending(src)) refused.missing(src, Refusal::ofImage);
             return image;
         }
-        String full = names.apply(src);
+        String full = names.here(src);
         HostImage image = full == null ? null : pack.load(full);
-        return image != null || full == null || full.equals(src) ? image : pack.load(src);
+        if (image == null && full != null && !full.equals(src)) image = pack.load(src);
+        String asked = image != null ? null : names.atServer(src);
+        return asked == null ? image : counted(asked, () -> server.load(asked, names.page(), onArrival));
     }
 
-    private @Nullable HostImage web(String src) {
-        Long before = page.kept(src);
-        if (before != null && !mayUse(src, before)) return null; // 使わせない画像を、また取り寄せない
-        HostImage image = WebImages.get(src, onArrival);
-        return image != null && mayUse(src, ImageMemory.bytes(image)) ? image : null;
+    private @Nullable HostImage web(String src) { return counted(src, () -> WebImages.get(src, onArrival)); }
+
+    /** 届いた画像を、1 つの頁の上限に数えて使わせる。 */
+    private @Nullable HostImage counted(String name, Supplier<@Nullable HostImage> get) {
+        Long before = page.kept(name);
+        if (before != null && !mayUse(name, before)) return null; // 使わせない画像を、また取り寄せない
+        HostImage image = get.get();
+        return image != null && mayUse(name, ImageMemory.bytes(image)) ? image : null;
     }
 
     private boolean mayUse(String src, long bytes) {
@@ -89,7 +95,7 @@ public final class McImages implements ImageSource {
         if (answer == PageImages.Answer.RECOUNT) recount();
         if (answer == PageImages.Answer.REFUSE && !told) {
             told = true;
-            EnderFrameLib.LOGGER.warn("[EnderFrameLib] a page uses more web images than one page can ({} MB). {} is not shown", MAX_BYTES >> 20, src);
+            EnderFrameLib.LOGGER.warn("[EnderFrameLib] a page uses more images from the web or the server than one page can ({} MB). {} is not shown", MAX_BYTES >> 20, src);
         }
         return answer == PageImages.Answer.USE;
     }
@@ -110,19 +116,22 @@ public final class McImages implements ImageSource {
     /** 頁から要素が外れたか、画像が替わった。 */
     public void swapped() { page.swapped(); }
 
-    /** 頁が使っている外部の画像のバイト数。 */
+    /** 頁が使っている、網とサーバーの画像のバイト数。 */
     public long bytes() { return page.total(); }
 
     /** 上限を超えて、使わせなかった画像があるか。 */
     public boolean full() { return page.full(); }
 
     /**
-     * 網から取り寄せている途中か。途中だと答えないと、エンジンは答えの無い {@code <img>} へすぐに {@code error} を送る。GIF は動画の再生が成否を
+     * 網かサーバーから取り寄せている途中か。途中だと答えないと、エンジンは答えの無い {@code <img>} へすぐに {@code error} を送る。GIF は動画の再生が成否を
      * 知らせるので、ここでは待たせない。
      */
     @Override
     public boolean isPending(String src) {
-        return src != null && !page.refused(src) && (page.waits(src) || WebImages.awaited(src));
+        if (src == null) return false;
+        boolean web = src.startsWith("http://") || src.startsWith("https://");
+        String name = web ? src : names.atServer(src);
+        return name != null && !page.refused(name) && (page.waits(name) || (web ? WebImages.awaited(name) : server.awaited(name)));
     }
 
     /** 設定か yt-dlp のせいで出なかった画像・動画（EF5-3）。 */

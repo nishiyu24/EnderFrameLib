@@ -117,7 +117,7 @@ public final class SessionContext {
         // 入力の部品も先に作る: ビューが作る途中で入れる最初の空の文書にもリスナーを付ける（M6f-7E）
         this.input = new SessionInput(this);
         this.elements = new PageElements(sessionId, PageElements.LIMIT, this::imagesSwapped);
-        this.view = ClientViews.create(size.width(), size.height(), size.dpr(), files::image,
+        this.view = ClientViews.create(size.width(), size.height(), size.dpr(), files.images(sessionId),
                 b -> {
                     b.resources(files::style);
                     if (scripts != null) scripts.into(b);

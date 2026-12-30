@@ -22,6 +22,7 @@ bash scripts/engine-repo.sh build/engine-repo
 ./gradlew runGameTestServer        # サーバー側ライフサイクルのゲームテスト（ソース）
 ./gradlew runPackagedGameTestServer   # 同じゲームテストを配布 JAR（jarJar）を mods/ から読んで
 ./gradlew runGameTestServer -PefKubejs   # KubeJS と一緒に、見本の台本（src/devTest/kubejs と examples/kubejs）の GameTest だけを
+./gradlew runMcworldClient -PefKubejs -PefDir=kubejsTry # KubeJS 版の見本（examples/kubejs）を手で遊ぶ。世界は build/kubejsTry。起動のたびに台本を写し直す
 ./gradlew publish && (cd examples/tiny-quarry && ./gradlew build runGameTestServer)   # 写して使う見本の MOD を、発行した MOD の JAR だけで組んで動かす
 ./gradlew runPackagedGameTestServer -PefMods=<フォルダー>   # ほかの MOD の JAR を配布 JAR と一緒に mods/ へ置いて（runPackagedClient も）
 ./gradlew runClient                # 開発クライアント（IDE では「Client」）
@@ -131,6 +132,9 @@ bash scripts/duo-check.sh 26.1.2                             # 専用サーバ�
 - **パケットの NBT は `WireTags` で読み書きする。** `FriendlyByteBuf` の `readNbt` / `writeNbt` は、65,535 バイトを超える文字列・2 MiB の勘定・
   512 段で例外になり、受け手が切断される。上限は `WireLimit`。大きさが決まらないものは、送る前に `WireTags.measure` で確かめる。新しいパケットは
   `PacketWireTest` でバイト列に通す（シングルプレイは直列化を通らないので気づけない）。
+- **サーバーのファイルを人に渡すのは `ServedImages` だけ。** 渡すのは画像の名前のファイルに限り、サーバーが送った頁を今見ている人にだけ渡す
+  （`UiAccess.mayHaveImages`）。名前はクライアントが決めるので、`PageFolder` と `enderframe_ui/` の外は読まない。渡す量は `PartTurns`、頼む量は
+  `DownloadPace` が抑える。
 - **PubSub のチャンネルは ACL を通る。** `EnderFrameAPI.addSubscriptionCheck`
   で登録された検査はすべて通過しなければならない。登録の期間は `RegistrationScope`（既定の `GAME` はサーバーの停止でも残る。
   サーバーごとに動くコードからは `SERVER`）。

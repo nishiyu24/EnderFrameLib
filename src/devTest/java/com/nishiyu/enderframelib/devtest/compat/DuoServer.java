@@ -16,10 +16,17 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Random;
 import java.util.function.Consumer;
+import javax.imageio.ImageIO;
 
 /** 2 人でつなぐ確認（{@link DuoCheck}）の、サーバーの側の命令 {@code /efdev duo …}（開発の起動だけ）。 */
 @EventBusSubscriber(modid = EnderFrameLib.MODID)
@@ -40,11 +47,48 @@ final class DuoServer {
                     EnderFrameAPI.get().findState(WALL).set("viewers", page == null ? 0 : page.viewers().size());
                     return Command.SINGLE_SUCCESS;
                 }))
+                .then(Commands.literal("pictures").executes(ctx -> {
+                    picture("logo.png", 64, 64, false);
+                    picture("photo.png", 1000, 500, true);
+                    picture("huge.png", 1200, 1000, true);
+                    write("pictures.html", PICTURES.getBytes(StandardCharsets.UTF_8));
+                    return each(ctx.getSource(), p -> pressable(EnderFrameAPI.get().open(p, Ui.datapack("pages:duo/pictures").session("duo_pictures"))));
+                }).then(Commands.literal("change").executes(ctx -> {
+                    picture("logo.png", 32, 32, false);
+                    return Command.SINGLE_SUCCESS;
+                })))
                 .then(Commands.literal("big").then(Commands.argument("css_kb", IntegerArgumentType.integer(0, 4000)).then(Commands.argument("elements", IntegerArgumentType.integer(1, 100_000))
                         .executes(ctx -> {
                             String page = big(IntegerArgumentType.getInteger(ctx, "css_kb"), IntegerArgumentType.getInteger(ctx, "elements"));
                             return each(ctx.getSource(), p -> EnderFrameAPI.get().open(p, Ui.html(page).session(BIG)));
                         }))))));
+    }
+
+    /** サーバーのフォルダーに置く頁。相対の名前・名前空間つき・データパックの画像と、渡せない画像を使う。 */
+    private static final String PICTURES = "<body style='margin:0;padding:8px;background:#203040;color:#fff'><button id=n onclick='server:press'>{{n}}</button> <b id=who>{{who}}</b><br>"
+            + "<img id=logo src='logo.png'> <img id=pack src='enderframelib:devtest_picture.png'> <img id=huge src='huge.png'> <img id=none src='none.png'><br>"
+            + "<img id=photo src='pages:duo/photo.png' style='width:300px'></body>";
+
+    /** 画像をサーバーのフォルダーへ置く。{@code noisy} なら、圧縮の効かない写真（1 画素 3 バイト）。 */
+    private static void picture(String name, int width, int height, boolean noisy) {
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        Random random = new Random(width);
+        for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) image.setRGB(x, y, noisy ? random.nextInt() : 0xC00000);
+        ByteArrayOutputStream png = new ByteArrayOutputStream();
+        try {
+            ImageIO.write(image, "png", png);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        write(name, png.toByteArray());
+    }
+
+    private static void write(String name, byte[] bytes) {
+        try {
+            Files.write(Files.createDirectories(Path.of("enderframelib/pages/duo")).resolve(name), bytes);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /** サーバーの起動先に {@code stop} というファイルが置かれたら止まる（起こしたスクリプトが、2 人が終わってから置く）。 */

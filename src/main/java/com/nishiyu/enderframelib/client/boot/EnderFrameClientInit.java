@@ -7,6 +7,7 @@ import com.nishiyu.enderframelib.client.ClientDebug;
 import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.ClientViews;
 import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.ServerLink;
 import com.nishiyu.enderframelib.client.ClientWorld;
 import com.nishiyu.enderframelib.client.HiddenScreens;
 import com.nishiyu.enderframelib.client.InGameProfiler;
@@ -37,6 +38,7 @@ import com.nishiyu.enderframelib.menu.PageContainerMenu;
 import com.nishiyu.enderframelib.network.EnderFrameNetwork;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.UnaryOperator;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.ResourceLocation;
@@ -104,6 +106,7 @@ public final class EnderFrameClientInit {
         WebHudRenderer.register(events);
         HologramRenderer.register(events);
         events.tickEnd(McHostFont::tick); // 字の送り幅（EF3-14）
+        events.tickEnd(() -> ClientViews.serverImages().tick(Util.getMillis(), ServerLink::send)); // サーバーの頁の画像（EF11-5）
         // 1 フレームの論理の側（テンプレート変数・描画キュー）を描画の前に 1 回（M4-6b。描画のコードは不変のフレームを読むだけ）
         events.frameStart(() -> InGameProfiler.frame(ClientWebManager::beginFrame));
         events.frameEnd(() -> {

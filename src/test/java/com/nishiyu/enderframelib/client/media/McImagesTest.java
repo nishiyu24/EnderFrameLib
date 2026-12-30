@@ -114,7 +114,7 @@ class McImagesTest {
     }
 
     private static McImages images(java.util.function.Function<String, byte[]> pack) {
-        return new McImages(new PackImages(pack), n -> n);
+        return new McImages(new PackImages(pack), new ServerImages(), n -> n);
     }
 
     /** 画像の取得のスレッドが答え（か失敗）を覚えるまで待つ（条件で待つ。時刻は進めない）。 */
@@ -141,11 +141,57 @@ class McImagesTest {
         }
     }
 
+    /** サーバーの頁の画像（EF11-5）: 手元に無い分だけを頼み、届いたら出て、替わったら替わる。無い画像には {@code error} が届く。 */
+    @Test
+    void imagesOfTheServerAppearWhenTheyArrive() throws Exception {
+        byte[] local = png(4, 3, 0xFFFF0000), first = png(12, 6, 0xFF00FF00), second = png(20, 10, 0xFF0000FF);
+        ServerImages server = new ServerImages(Runnable::run);
+        ImageNames names = new ImageNames() {
+            @Override
+            public String here(String src) { return src.startsWith("pages:") ? null : src; }
+
+            @Override
+            public String atServer(String src) { return src; }
+
+            @Override
+            public String page() { return "shop"; }
+        };
+        McImages images = new McImages(new PackImages(name -> name.equals("mymod:local.png") ? local : null), server, names);
+        List<com.nishiyu.enderframelib.network.RequestImageC2SPacket> asked = new java.util.ArrayList<>();
+        try (View v = view("<img id='a' src='mymod:local.png'><img id='b' src='pages:b.png'><img id='c' src='pages:c.png'>", images)) {
+            List<String> errors = new CopyOnWriteArrayList<>();
+            v.post(w -> {
+                for (String id : List.of("a", "b", "c")) w.getDocument().getElementById(id).addEventListener("error", e -> errors.add(id));
+            }).join();
+            v.frame(0, true);
+            for (int t = 0; t < 4; t++) {
+                server.tick(t * 50, p -> {
+                    asked.add(p);
+                    server.received(p.name().equals("pages:b.png") ? com.nishiyu.enderframelib.network.ImageS2CPacket.part(p.name(), first, 1, p.from())
+                            : com.nishiyu.enderframelib.network.ImageS2CPacket.none(p.name(), p.from()), 0);
+                });
+            }
+            v.frame(0.1, true);
+            v.frame(0.2, true);
+            assertEquals(4.0, rect(v, "a").getWidth(), 0.01);
+            assertEquals(12.0, rect(v, "b").getWidth(), 0.01);
+            assertEquals(List.of("c"), errors);
+            assertEquals(List.of("pages:b.png", "pages:c.png"), asked.stream().map(p -> p.name()).toList());
+            assertTrue(server.received(com.nishiyu.enderframelib.network.ImageS2CPacket.changed("pages:b.png"), 0));
+            v.invalidate().images();
+            v.frame(0.3, true);
+            server.tick(300, p -> server.received(com.nishiyu.enderframelib.network.ImageS2CPacket.part(p.name(), second, 2, p.from()), 0));
+            v.frame(0.4, true);
+            v.frame(0.5, true);
+            assertEquals(20.0, rect(v, "b").getWidth(), 0.01);
+        }
+    }
+
     @Test
     void aResourcePackReloadMakesTheViewReadTheNewContents() throws Exception {
         AtomicReference<byte[]> pack = new AtomicReference<>(png(4, 3, 0xFFFF0000));
         PackImages files = new PackImages(name -> pack.get());
-        McImages images = new McImages(files, n -> n);
+        McImages images = new McImages(files, new ServerImages(), n -> n);
         try (View v = view("<img id='p' src='enderframelib:textures/pic.png'>", images)) {
             v.frame(0, true);
             assertEquals(4.0, rect(v, "p").getWidth(), 0.01);
@@ -334,8 +380,8 @@ class McImagesTest {
             reads.incrementAndGet();
             return file;
         });
-        HostImage first = new McImages(pack, n -> n).load("enderframelib:textures/pic.png");
-        assertEquals(first, new McImages(pack, n -> n).load("enderframelib:textures/pic.png"), "同じ配列なら、エンジンは画素を 1 組だけ持つ");
+        HostImage first = new McImages(pack, new ServerImages(), n -> n).load("enderframelib:textures/pic.png");
+        assertEquals(first, new McImages(pack, new ServerImages(), n -> n).load("enderframelib:textures/pic.png"), "同じ配列なら、エンジンは画素を 1 組だけ持つ");
         assertEquals(1, reads.get());
     }
 
@@ -375,7 +421,7 @@ class McImagesTest {
     /** 頁が今使っている外部の画像の合計を抑える（EF4-5）: 超えた画像は {@code error} になり、要らなくなった画像の分はまた使える。 */
     @Test
     void aPageUsesOnlySoManyWebImages() throws Exception {
-        McImages images = new McImages(new PackImages(name -> null), n -> n, 2 * 4 * 3 * 4); // 4×3 の画像 2 枚
+        McImages images = new McImages(new PackImages(name -> null), new ServerImages(), n -> n, 2 * 4 * 3 * 4); // 4×3 の画像 2 枚
         List<String> events = new CopyOnWriteArrayList<>();
         String[] urls = {url("/a.png"), url("/b.png"), url("/c.png"), url("/d.png"), url("/e.png"), url("/f.png"), url("/g.png")};
         double[] now = {0};

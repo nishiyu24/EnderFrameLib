@@ -40,8 +40,12 @@ digits and <code>_ - .</code>, as everywhere in Minecraft. <code>.htm</code> and
 <li>Save a file, and every open page that uses it changes within about a second. A new file is found right away.</li>
 <li>Other files are found from the folder of the page: <code>style.css</code>, <code>../common.css</code>, <code>img/coin.png</code>. A video needs its
 full name, <code>pages:intro.mp4</code>.</li>
-<li>On a server, the folder of the server is used for <code>/ef</code> commands and <code>Ui.datapack</code>. Players receive the HTML and the CSS;
-they need no files. Pictures are not sent yet: use a resource pack, <code>data:</code>, or the internet when the players allow it.</li>
+<li>On a server, the folder of the server is used for <code>/ef</code> commands and <code>Ui.datapack</code>. Players receive the HTML, the CSS and the
+pictures; they need no files. A picture can be <code>.png</code>, <code>.jpg</code>, <code>.gif</code> or <code>.svg</code>, up to 2 MB. It is sent when a page uses it, in small
+pieces so that the game does not lag, and once per visit. Change the file, and the open pages show the new one.</li>
+<li>The same works for pictures next to a page in a datapack (<code>data/mypack/enderframe_ui/img/coin.png</code>, or <code>mypack:img/coin.png</code> from anywhere);
+changes there need <code>/reload</code>. Players who see a page of the server can ask for any picture in these folders by name, so do not keep secrets in them.
+Videos and sounds are not sent: use a resource pack or the internet.</li>
 <li>A page in this folder is used even if a pack has one with the same id. Files outside of the folder are never read, also not through
 links.</li>
 </ul>

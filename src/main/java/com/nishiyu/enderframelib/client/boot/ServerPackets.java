@@ -6,6 +6,7 @@ import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.api.client.Hologram;
 import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.ClientPubSubManager;
+import com.nishiyu.enderframelib.client.ClientViews;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.PageRequests;
 import com.nishiyu.enderframelib.client.PageSize;
@@ -27,10 +28,12 @@ import com.nishiyu.enderframelib.client.template.ClientTemplate;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.network.ClientReceiver;
 import com.nishiyu.enderframelib.network.HologramS2CPacket;
+import com.nishiyu.enderframelib.network.ImageS2CPacket;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.PageContent;
 import com.nishiyu.enderframelib.network.StopViewingC2SPacket;
 import com.nishiyu.enderframelib.network.UiPlacement;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.phys.Vec3;
@@ -133,6 +136,11 @@ public final class ServerPackets implements ClientReceiver {
     @Override
     public void entityValues(EntityValuesS2CPacket packet) {
         WatchedEntities.receive(packet);
+    }
+
+    @Override
+    public void image(ImageS2CPacket packet) {
+        if (ClientViews.serverImages().received(packet, Util.getMillis())) ClientViews.serverImageChanged();
     }
 
     @Override

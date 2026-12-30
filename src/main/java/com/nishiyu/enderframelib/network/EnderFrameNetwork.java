@@ -18,7 +18,7 @@ public final class EnderFrameNetwork {
      */
     public record ServerHandlers(BiConsumer<UiActionC2SPacket, ServerPlayer> uiAction, BiConsumer<RequestUiC2SPacket, ServerPlayer> requestUi,
                                  BiConsumer<StopViewingC2SPacket, ServerPlayer> stopViewing, BiConsumer<SubscribeC2SPacket, ServerPlayer> subscribe,
-                                 BiConsumer<WatchEntitiesC2SPacket, ServerPlayer> watchEntities) {
+                                 BiConsumer<WatchEntitiesC2SPacket, ServerPlayer> watchEntities, BiConsumer<RequestImageC2SPacket, ServerPlayer> requestImage) {
     }
 
     /** クライアントへ届くペイロードの受け手（クライアントの初期化が 1 回渡す。専用サーバーでは null のまま）。 */
@@ -38,12 +38,14 @@ public final class EnderFrameNetwork {
         toClient(channels, PubSubUpdateS2CPacket.TYPE, PubSubUpdateS2CPacket.STREAM_CODEC, PubSubUpdateS2CPacket::handle);
         toClient(channels, EntityValuesS2CPacket.TYPE, EntityValuesS2CPacket.STREAM_CODEC, EntityValuesS2CPacket::handle);
         toClient(channels, OpenDesktopS2CPacket.TYPE, OpenDesktopS2CPacket.STREAM_CODEC, OpenDesktopS2CPacket::handle);
+        toClient(channels, ImageS2CPacket.TYPE, ImageS2CPacket.STREAM_CODEC, ImageS2CPacket::handle);
 
         channels.toServer(UiActionC2SPacket.TYPE, UiActionC2SPacket.STREAM_CODEC, server.uiAction());
         channels.toServer(RequestUiC2SPacket.TYPE, RequestUiC2SPacket.STREAM_CODEC, server.requestUi());
         channels.toServer(StopViewingC2SPacket.TYPE, StopViewingC2SPacket.STREAM_CODEC, server.stopViewing());
         channels.toServer(SubscribeC2SPacket.TYPE, SubscribeC2SPacket.STREAM_CODEC, server.subscribe());
         channels.toServer(WatchEntitiesC2SPacket.TYPE, WatchEntitiesC2SPacket.STREAM_CODEC, server.watchEntities());
+        channels.toServer(RequestImageC2SPacket.TYPE, RequestImageC2SPacket.STREAM_CODEC, server.requestImage());
     }
 
     private static <P extends CustomPacketPayload> void toClient(Channels channels, CustomPacketPayload.Type<P> type,

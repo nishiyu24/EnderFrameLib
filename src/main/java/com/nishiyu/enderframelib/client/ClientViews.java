@@ -35,7 +35,9 @@ public final class ClientViews {
      * 知らせる。M6f-7G-1）。
      */
     private static final java.util.Map<View, com.nishiyu.enderframelib.client.media.McImages> LIVE = new java.util.WeakHashMap<>();
-    private static final com.nishiyu.enderframelib.client.media.PackImages PACK_IMAGES = new com.nishiyu.enderframelib.client.media.PackImages(ClientViews::resourceBytes);
+    /** 全ての頁が分け合う画像: 資源パックの物と、サーバーに頼んだ物。 */
+    private record SharedImages(com.nishiyu.enderframelib.client.media.PackImages pack, com.nishiyu.enderframelib.client.media.ServerImages server) {}
+    private static final SharedImages IMAGES = new SharedImages(new com.nishiyu.enderframelib.client.media.PackImages(ClientViews::resourceBytes), new com.nishiyu.enderframelib.client.media.ServerImages());
     /** Minecraft の窓（GLFW の窓の値を返す。null なら CPU で描く）。 */
     private static volatile LongSupplier hostWindow;
 
@@ -77,11 +79,11 @@ public final class ClientViews {
      * 大きさ {@code width × height}（CSS px）・細かさ {@code dpr} の空のビューを作る。{@code configure} で拡張を足す。GPU のビューは
      * Minecraft の描画スレッドから呼ぶ。
      *
-     * @param names 頁に書いてある画像の名前の読み方（使わせない名前なら null。{@link PageFiles#image}）
+     * @param names 頁に書いてある画像の名前の読み方（{@link PageFiles#images}）
      */
-    public static View create(int width, int height, float dpr, java.util.function.UnaryOperator<String> names, java.util.function.Consumer<View.Builder> configure) {
+    public static View create(int width, int height, float dpr, com.nishiyu.enderframelib.client.media.ImageNames names, java.util.function.Consumer<View.Builder> configure) {
         // HTTP と資源パックの画像はビューごとの画像の口（M6f-7G-1。以前は global の文脈の固有サイズの解決と SVG の取得元）
-        com.nishiyu.enderframelib.client.media.McImages images = new com.nishiyu.enderframelib.client.media.McImages(PACK_IMAGES, names);
+        com.nishiyu.enderframelib.client.media.McImages images = new com.nishiyu.enderframelib.client.media.McImages(IMAGES.pack, IMAGES.server, names);
         View view;
         for (int attempt = 0; ; attempt++) {
             BulixEngine e = engine();
@@ -170,7 +172,7 @@ public final class ClientViews {
             LIVE.keySet().removeIf(View::isClosed);
             open = java.util.List.copyOf(LIVE.values());
         }
-        PACK_IMAGES.forget();
+        IMAGES.pack.forget();
         Running r = current();
         if (r != null) r.videos.resourcesReloaded();
         com.nishiyu.enderframelib.client.media.WebImages.forget();
@@ -181,11 +183,17 @@ public final class ClientViews {
 
     /** ゲームのフォルダーに置いたファイル {@code names} が替わったか、出来た: 使っている頁に引き直させる（EF11-1）。 */
     public static void filesChanged(java.util.Set<String> names) {
-        PACK_IMAGES.forget(names);
+        IMAGES.pack.forget(names);
         Running r = current();
         if (r != null) r.videos.resourcesReloaded();
         for (View view : live()) view.invalidate().images();
     }
+
+    /** サーバーに頼んだ画像（EF11-5）。 */
+    public static com.nishiyu.enderframelib.client.media.ServerImages serverImages() { return IMAGES.server; }
+
+    /** 前に渡された画像が、サーバーで替わった: 使っている頁に引き直させる。 */
+    public static void serverImageChanged() { for (View view : live()) view.invalidate().images(); }
 
     /** 外部のメディアの許可が変わった: 開いている頁で出なかった画像と動画を、引き直す（EF5-3）。 */
     public static void mediaAllowanceChanged() {

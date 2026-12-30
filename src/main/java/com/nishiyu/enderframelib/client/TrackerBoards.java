@@ -92,7 +92,7 @@ public final class TrackerBoards implements AutoCloseable {
      */
     public TrackerBoards(SessionContext session, TrackerEntry entry, int expected) {
         rows = rowsFor(expected, FIRST_ROWS);
-        view = ClientViews.create(COLUMNS * CELL_W, rows * CELL_H, 1f, session.files()::image, b -> { });
+        view = ClientViews.create(COLUMNS * CELL_W, rows * CELL_H, 1f, session.files().images(session.sessionId()), b -> { });
         load(session, entry);
     }
 
