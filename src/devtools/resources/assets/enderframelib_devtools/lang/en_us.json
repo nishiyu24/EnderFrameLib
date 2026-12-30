@@ -85,5 +85,14 @@
   "commands.enderframelib_devtools.test.done": "Page tests: %s of %s passed.",
   "commands.enderframelib_devtools.test.look": "The pictures are in %s. If they are right, accept them with %s.",
   "commands.enderframelib_devtools.test.accepted": "Accepted %s pictures.",
-  "commands.enderframelib_devtools.test.failed": "Could not accept the pictures: %s"
+  "commands.enderframelib_devtools.test.failed": "Could not accept the pictures: %s",
+  "commands.enderframelib_devtools.ai.on": "AI tools can connect now.",
+  "commands.enderframelib_devtools.ai.off": "AI tools can no longer connect.",
+  "commands.enderframelib_devtools.ai.is_on": "AI tools can connect (connected: %s).",
+  "commands.enderframelib_devtools.ai.is_off": "AI tools cannot connect. Type %s to let them.",
+  "commands.enderframelib_devtools.ai.setup": "Add this to the settings of your AI tool (MCP): %s",
+  "commands.enderframelib_devtools.ai.copy": "Copy",
+  "commands.enderframelib_devtools.ai.only_here": "Only programs on this computer can connect. The tools do not work on servers of other people.",
+  "commands.enderframelib_devtools.ai.failed": "Could not open the connection for AI tools: %s",
+  "enderframelib_devtools.ai.sign": "AI tools are connected"
 }

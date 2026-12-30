@@ -3,6 +3,8 @@ package com.nishiyu.enderframelib.client.renderer;
 import com.nishiyu.enderframelib.client.SessionContext;
 import io.github.bulixengine.host.FrameSnapshot;
 import io.github.bulixengine.host.ViewOutput;
+import java.util.function.DoubleSupplier;
+import java.util.function.Function;
 
 /**
  * 頁 1 枚の写し（DevTools が、撮って比べるのに使う。EF13-4）。画面に出しているかに関係なく、確定したフレームを、専用の描画先に描く。
@@ -15,6 +17,18 @@ public record PagePicture(int width, int height, int[] pixels) {
      * 待つので、毎フレームは呼ばない）。まだ組んでいない頁なら {@link IllegalStateException}。
      */
     public static PagePicture take(SessionContext session, double now, float density) {
+        return with(session, now, density, output -> new PagePicture(output.pixelWidth(), output.pixelHeight(), output.pixels().clone()));
+    }
+
+    /**
+     * どこにも出していない頁を小さく描き、捨てる前に {@code ask} に聞いた答え。ビューは、描いていないフレームがある間は、すぐ次のフレームが要ると答え、
+     * 描画先を閉じると、描いたことを忘れる。
+     */
+    public static double whileDrawn(SessionContext session, double now, DoubleSupplier ask) {
+        return with(session, now, 1f / Math.max(1, Math.max(session.width(), session.height())), output -> ask.getAsDouble());
+    }
+
+    private static <T> T with(SessionContext session, double now, float density, Function<ViewOutput, T> read) {
         FrameSnapshot frame = session.frame().committed();
         if (frame == null) throw new IllegalStateException("the page has no frame yet: " + session.sessionId());
         boolean game = McDrawing.onRenderThread();
@@ -24,7 +38,7 @@ public record PagePicture(int width, int height, int[] pixels) {
         }
         try (ViewOutput output = session.view().openOutput(density)) {
             output.render(frame, now);
-            return new PagePicture(output.pixelWidth(), output.pixelHeight(), output.pixels().clone());
+            return read.apply(output);
         } finally {
             if (game) McDrawing.frameDone();
         }

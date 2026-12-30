@@ -85,5 +85,14 @@
   "commands.enderframelib_devtools.test.done": "頁の試験: %s / %s 件が合格しました。",
   "commands.enderframelib_devtools.test.look": "撮った絵は %s にあります。これでよければ %s で認めてください。",
   "commands.enderframelib_devtools.test.accepted": "%s 枚の絵を認めました。",
-  "commands.enderframelib_devtools.test.failed": "絵を認められませんでした: %s"
+  "commands.enderframelib_devtools.test.failed": "絵を認められませんでした: %s",
+  "commands.enderframelib_devtools.ai.on": "AI の道具とつなげるようにしました。",
+  "commands.enderframelib_devtools.ai.off": "AI の道具とのつなぎを切りました。",
+  "commands.enderframelib_devtools.ai.is_on": "AI の道具は、つなげます（つながっている数: %s）。",
+  "commands.enderframelib_devtools.ai.is_off": "AI の道具は、つなげません。%s でつなげるようになります。",
+  "commands.enderframelib_devtools.ai.setup": "AI の道具（MCP）の設定に、これを足してください: %s",
+  "commands.enderframelib_devtools.ai.copy": "写す",
+  "commands.enderframelib_devtools.ai.only_here": "この PC の中からだけつながります。ほかの人のサーバーでは動きません。",
+  "commands.enderframelib_devtools.ai.failed": "AI の道具のつなぎ口を開けませんでした: %s",
+  "enderframelib_devtools.ai.sign": "AI の道具がつながっています"
 }

@@ -64,9 +64,15 @@ public final class PageRefresh {
                 });
     }
 
-    /** 資源を読み直した後に、変わった分を出す（Minecraft のスレッド）。{@code current} は今の画面。 */
-    public static void refresh(@Nullable Screen current) {
-        show(new Found(Set.of(), look()), current);
+    /**
+     * 変わった分を、見張りの回を待たずに出す（資源を読み直した後と、開発の道具。Minecraft のスレッド）。{@code current} は今の画面。
+     *
+     * @return 変わった頁があったか
+     */
+    public static boolean refresh(@Nullable Screen current) {
+        List<Stale> changed = look(true);
+        show(new Found(Set.of(), changed), current);
+        return !changed.isEmpty();
     }
 
     /** ゲームのフォルダーを 1 度見て、変わっていれば出す（試験。{@link #tick} の、裏のスレッドを使わない形）。 */
@@ -74,12 +80,17 @@ public final class PageRefresh {
 
     private static Found look(FolderWatch folder, boolean everything) {
         Set<String> placed = folder.changed();
-        return new Found(placed, everything || !placed.isEmpty() ? look() : List.of());
+        return new Found(placed, everything || !placed.isEmpty() ? look(false) : List.of());
     }
 
-    private static List<Stale> look() {
+    /**
+     * @param steered 道具が時刻を進めている頁も見るか。見張りは見ない: 変化は 1 度しか答えが返らず、先に取ると、その道具が、読み直しの済んで
+     *                いない頁を、変わっていない頁と見る（EF13-8）
+     */
+    private static List<Stale> look(boolean steered) {
         List<Stale> stale = new ArrayList<>();
         for (SessionContext session : ClientWebManager.sessions()) {
+            if (session.steered() && !steered) continue;
             PageFiles.Changes changes = session.files().changes();
             if (changes.any()) stale.add(new Stale(session, changes));
         }

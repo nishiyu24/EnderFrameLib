@@ -24,10 +24,16 @@ class PageHandsTest {
     @AfterEach
     void close() { ClientWebManager.clearSession(ID); }
 
+    /** 遊ぶ人のマウスが、頁の別の所にあるか（ゲームは、頁が変わるたびにその場所を送る）。 */
+    private volatile boolean realMouse;
+
     /** {@code work} を裏で動かし、終わるまで、ゲームの代わりにフレームを進める。 */
     private void whileTheGameRuns(Runnable work) throws Exception {
         CompletableFuture<Void> done = CompletableFuture.runAsync(work);
-        for (long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(20); !done.isDone() && System.nanoTime() < end; Thread.sleep(1)) SessionTesting.step(session);
+        for (long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(20); !done.isDone() && System.nanoTime() < end; Thread.sleep(1)) {
+            if (realMouse) session.input().hover(210, 210);
+            SessionTesting.step(session);
+        }
         done.get(1, TimeUnit.SECONDS);
     }
 
@@ -47,6 +53,36 @@ class PageHandsTest {
             hands.settle();
         });
         assertTrue(hands.clock().now() > 0);
+    }
+
+    @Test
+    @DisplayName("画面に出ている頁では、ゲームが毎フレーム本当のマウスの場所を送っても、頼んだ所が押される")
+    void clicksWhileTheRealMouseIsElsewhere() throws Exception {
+        session.post(() -> session.loadLocalHtml("<style>#a:hover{color:red}#z:hover{color:blue}</style><button id=a>a</button><p id=n>0</p><p id=z style='position:absolute;left:200px;top:200px'>z</p>", 400, 300));
+        SessionTesting.step(session);
+        SessionTesting.read(session, () -> {
+            session.element("a").addEventListener("click", e -> session.element("n").setTextContent("1"));
+            return null;
+        });
+        PageHands hands = new PageHands(session, new PageClock.Live(session));
+        realMouse = true;
+        whileTheGameRuns(() -> {
+            hands.click("#a");
+            assertEquals("1", hands.text("#n"));
+        });
+    }
+
+    @Test
+    @DisplayName("動かない頁は、待たずに落ち着く")
+    void aStillPageSettlesAtOnce() {
+        session.steer();
+        session.post(() -> session.loadLocalHtml("<h1>Shop</h1><button>Buy</button><input type=password data-model=pin>", 400, 300));
+        PageClock clock = new PageClock.Steered(session, Map.of("@lang", "en_us", "@fps", "60"));
+        PageHands hands = new PageHands(session, clock);
+        hands.settle();
+        double at = clock.now();
+        hands.settle();
+        assertTrue(clock.now() - at < 60, "進んだ " + (clock.now() - at) + " ms");
     }
 
     @Test

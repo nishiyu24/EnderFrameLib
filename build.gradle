@@ -291,6 +291,9 @@ neoForge {
             sourceSet = sourceSets.packaged
             gameDirectory = layout.buildDirectory.dir('packagedRun/client')
             systemProperty 'neoforge.enabledGameTestNamespaces', packagedTests
+            if (project.hasProperty('efServer')) programArguments.addAll '--quickPlayMultiplayer', project.property('efServer').toString()
+            systemProperty 'enderframelib.production', 'true' // 遊ぶ人の起動と同じに振る舞う
+            if (project.hasProperty('efAi')) systemProperty 'enderframelib.ai', 'true' // scripts/join-check.py の ai-refuses
             ideName = ''
         }
     }
@@ -435,6 +438,13 @@ if (otherMc) {
     dependencies { bulixArtifacts.each { a -> localRuntime "${bulixGroup}:${a}:${bulix_version}" } }
 }
 
+// AI の道具の一覧に、DevTools の版を入れる（EF13-8。ゲームの外で動く側は、ほかに版を知る口が無い）
+tasks.named(sourceSets.devtools.processResourcesTaskName) {
+    def version = mod_version
+    inputs.property('version', version)
+    filesMatching('**/mcp/tools.json') { filter { String line -> line.replace('@version@', version) } }
+}
+
 // 3 つの MOD の neoforge.mods.toml
 [main: 'generateModMetadata', devtools: 'generateDevtoolsMetadata', gametest: 'generateGametestMetadata'].each { set, taskName ->
     def replaceProperties = [
@@ -467,6 +477,7 @@ def devtoolsJar = tasks.register('devtoolsJar', Jar) {
     archiveBaseName = otherMc ? "${devtoolsId}-mc${mc}" : devtoolsId
     from(sourceSets.devtools.output)
     from(file('LICENSE')) { into 'META-INF' }
+    manifest { attributes 'Main-Class': 'com.nishiyu.enderframelib.devtools.mcp.McpMain' } // AI の道具が java -jar で動かす（EF13-8）
 }
 // 試験の JAR。配らない（build/libs にも Maven にも置かない）
 def gametestJar = tasks.register('gametestJar', Jar) {

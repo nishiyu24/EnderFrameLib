@@ -11,6 +11,7 @@
   from-neo      この MOD の無い NeoForge のクライアント → 同じサーバー（入れない。理由が出ることを確かめる）
   version       版の違う EnderFrameLib のクライアント → 同じサーバー（入れない）
   tools-to-mod  DevTools も入れたクライアント → 同じサーバー（本体だけ。EF13-11）
+  ai-refuses    配布 JAR の本体と DevTools のクライアント → 同じサーバー。AI の道具（MCP）が全て断り、出ると動く（EF13-8）
 
 素の Minecraft は、ModDevGradle が Gradle の置き場所に取ったものを使う（先に 1 度組んでおく）。そこに無い部品は、Minecraft の一覧にある公式の場所から取る。サーバーの使用許諾は、run/eula.txt で同意済みのときだけ引き継ぐ。
 起動先は build/（ほかの版は build/mc-<版>/）の joinRun。
@@ -27,7 +28,7 @@ args = [a for a in sys.argv[1:] if a != '--kubejs']
 KUBEJS = ['-PefKubejs'] if '--kubejs' in sys.argv else [] # クライアントだけに KubeJS を載せる
 MC = '1.21.1'
 if args[:1] == ['--mc']: MC, args = args[1], args[2:]
-CASES = args or ['to-vanilla', 'to-neo', 'from-vanilla', 'from-neo', 'version', 'tools-to-mod']
+CASES = args or ['to-vanilla', 'to-neo', 'from-vanilla', 'from-neo', 'version', 'tools-to-mod', 'ai-refuses']
 OUT = ROOT / 'build' / ('' if MC == '1.21.1' else f'mc-{MC}')
 RUN = OUT / 'joinRun'
 MANIFEST = json.loads((NFRT / f'artifacts/minecraft_{MC}_version_manifest.json').read_text('utf-8'))
@@ -315,10 +316,40 @@ def tools_to_mod(server):
     finally: client.stop()
 
 
+def ask_as_ai(game, *tools):
+    """配布の DevTools の JAR を、AI の道具と同じに動かし、道具ごとの（失敗か, 文）を返す。"""
+    jar, = (game / 'mods').glob('enderframelib_devtools*.jar')
+    lines = [{'method': 'initialize', 'params': {'protocolVersion': '2025-06-18'}}] + [{'method': 'tools/call', 'params': {'name': t}} for t in tools]
+    run = subprocess.run([java(), '-jar', str(jar), '--game', str(game)], input=''.join(json.dumps({'jsonrpc': '2.0', 'id': n, **line}) + '\n' for n, line in enumerate(lines)),
+                         capture_output=True, text=True, encoding='utf-8', timeout=60, check=True)
+    results = sorted((json.loads(line) for line in run.stdout.splitlines()), key=lambda answer: answer['id'])[1:]
+    return [(r['result'].get('isError', False), r['result']['content'][0]['text']) for r in results]
+
+
+def ai_refuses(server):
+    """runPackagedClient は遊ぶ人の起動と同じに振る舞うので、この PC のサーバーも、ほかの人のサーバーと同じに扱う。"""
+    game = OUT / 'packagedRun/client'
+    options(game)
+    client = gradle('aiClient', 'runPackagedClient', '-PefDevtools', '-PefAi', f'-PefServer=127.0.0.1:{PORT}')
+    try:
+        link = game / 'enderframelib/ai-link.properties'
+        link.unlink(missing_ok=True) # 前に落ちた起動の残り
+        say(until(lambda: link.is_file() and inside() or not client.alive(), 240) and client.alive(), 'AI の道具: 起動の引数でつなげるようになり、サーバーに入れる')
+        time.sleep(2)
+        names = [t['name'] for t in json.loads((ROOT / 'src/devtools/resources/assets/enderframelib_devtools/mcp/tools.json').read_text('utf-8'))['tools']]
+        given = ask_as_ai(game, *names)
+        print('   ', given[0][1], flush=True)
+        say(len(given) == len(names) and all(wrong and 'do not work on servers' in text for wrong, text in given), f'AI の道具: ほかの人のサーバーでは、{len(names)} 個とも断る')
+        rcon('kick Dev')
+        say(until(lambda: not ask_as_ai(game, 'pages')[0][0], 20), 'AI の道具: サーバーを出ると動く')
+        print('   ', ask_as_ai(game, 'pages')[0][1].splitlines()[0], flush=True)
+    finally: client.stop()
+
+
 def version(server): refused(server, mod_client('-Pmod_version=9.9.9', f'-PefJvm=compat.check=join,compat.server=127.0.0.1:{PORT}'), '版の違う EnderFrameLib から', '9.9.9')
 
 
-SERVERS = {'to-vanilla': vanilla_server, 'to-neo': neo_server, 'from-vanilla': mod_server, 'from-neo': mod_server, 'version': mod_server, 'tools-to-mod': mod_server}
+SERVERS = {'to-vanilla': vanilla_server, 'to-neo': neo_server, 'from-vanilla': mod_server, 'from-neo': mod_server, 'version': mod_server, 'tools-to-mod': mod_server, 'ai-refuses': mod_server}
 RUN.mkdir(parents=True, exist_ok=True)
 for make in dict.fromkeys(SERVERS[case] for case in CASES): # 同じサーバーを使う組は、続けて流す
     alone()

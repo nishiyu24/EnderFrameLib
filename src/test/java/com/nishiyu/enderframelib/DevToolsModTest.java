@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.DisplayName;
@@ -60,6 +61,27 @@ class DevToolsModTest {
         String pom = Files.readString(Path.of(System.getProperty("devtoolspom.path"))).replaceAll("\\s+", "");
         assertTrue(pom.contains("<artifactId>enderframelib_devtools</artifactId><version>" + version.group(1) + "</version>"), pom);
         assertTrue(pom.contains("<artifactId>enderframelib</artifactId><version>" + version.group(1) + "</version><scope>compile</scope>"), pom);
+    }
+
+    @Test
+    @DisplayName("道具の JAR は、それだけで AI の道具（MCP）として動く（EF13-8）。版は MOD と同じ")
+    void theJarRunsAsAnAiTool() throws Exception {
+        Path answer = Files.createTempFile("mcp", ".txt"), asked = Files.createTempFile("mcp", ".json");
+        try {
+            Files.writeString(asked, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\"}}\n"
+                    + "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"pages\"}}\n");
+            Process run = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-jar", System.getProperty("devtoolsjar.path"), "--game", "no such game")
+                    .redirectInput(asked.toFile()).redirectOutput(answer.toFile()).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+            assertTrue(run.waitFor(30, TimeUnit.SECONDS), "入力が終わったら、終わる");
+            String all = Files.readString(answer);
+            assertEquals(0, run.exitValue());
+            Matcher version = Pattern.compile("(?m)^mod_version=(\\S+)").matcher(Files.readString(Path.of("gradle.properties")));
+            assertTrue(version.find() && all.contains("\"version\":\"" + version.group(1) + "\""), all);
+            assertTrue(all.contains("Minecraft is not running"), all);
+        } finally {
+            Files.deleteIfExists(answer);
+            Files.deleteIfExists(asked);
+        }
     }
 
     @Test

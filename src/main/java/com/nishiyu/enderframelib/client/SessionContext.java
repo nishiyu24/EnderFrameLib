@@ -522,12 +522,11 @@ public final class SessionContext {
     public boolean steered() { return steered; }
 
     /**
-     * {@link #steer} した頁の、時刻 {@code now} の 1 フレーム（Minecraft のスレッド）。答えは、終わった後に届く: ビューが次にフレームを要るまで
-     * （動きが無ければ無限大）。
+     * {@link #steer} した頁の、時刻 {@code now} の 1 フレーム（Minecraft のスレッド）。終えたら（先に頼んだ仕事も）、答えが届く。
      */
-    public java.util.concurrent.CompletableFuture<Double> stepTo(double now, Map<String, String> env) {
+    public java.util.concurrent.CompletableFuture<Void> stepTo(double now, Map<String, String> env) {
         requestTick(now, env);
-        return ask(view::untilNextFrameMs);
+        return loop.caughtUp();
     }
 
     /** 見えない間も、見えているときと同じに動かすか（クライアントの MOD が決める）。 */

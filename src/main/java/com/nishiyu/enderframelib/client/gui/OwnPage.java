@@ -56,6 +56,7 @@ public final class OwnPage {
 
     private final String sessionId;
     private Listener listener;
+    private volatile boolean takesServerActions;
     private final Map<String, Object> values = new LinkedHashMap<>();
     /** 頁に渡した値の、頁での文字。頁の値がこれと違えば、遊ぶ人が打った値。 */
     private final Map<String, String> given = new HashMap<>();
@@ -70,6 +71,9 @@ public final class OwnPage {
     public OwnPage(String sessionId) { this.sessionId = sessionId; }
 
     public void listener(Listener listener) { this.listener = listener; }
+
+    /** {@code onclick="server:…"} と書いた操作も、サーバーへ送らずに {@link Listener} で受ける（開発の道具が、頁だけを試すとき）。 */
+    public void takeServerActions() { takesServerActions = true; }
 
     /** 映すファイルか HTML を替える。値は残る。大きさは、画面として出すときのもの（0 なら画面いっぱい）。 */
     public void show(@Nullable String template, String html, int width, int height) {
@@ -90,7 +94,8 @@ public final class OwnPage {
 
     public boolean isClosed() { return closed; }
 
-    private @Nullable SessionContext session() { return ClientWebManager.getSession(sessionId); }
+    /** 出ている間のセッション（出ていなければ null）。 */
+    public @Nullable SessionContext session() { return ClientWebManager.getSession(sessionId); }
 
     // ------------------------------------------------------------------ 値
 
@@ -142,8 +147,9 @@ public final class OwnPage {
         HudList.show(sessionId);
     }
 
-    /** 画面にも HUD にも出さずに開く。動かすのは呼び手だけ（{@link SessionContext#steer}）。 */
+    /** 画面にも HUD にも出さずに開く。動かすのは呼び手だけ（{@link SessionContext#steer}）で、サーバーへも送らない。 */
     public SessionContext openUnseen(PageSize size) {
+        takeServerActions();
         ClientWebManager.getOrCreateSession(sessionId, () -> size).steer();
         fill(session());
         return session();
@@ -196,6 +202,8 @@ public final class OwnPage {
                 if (!closed) listener.action(new Action(read.action(), read.value(), read.elementId(), read.eventName()));
             });
         }
+
+        @Override public boolean takesServerActions() { return takesServerActions; }
 
         @Override
         public void closed(SessionContext session) {

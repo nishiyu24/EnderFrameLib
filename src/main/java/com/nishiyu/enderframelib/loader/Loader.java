@@ -10,6 +10,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuConstructor;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.level.material.Fluid;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.fml.loading.targets.CommonLaunchHandler;
@@ -18,6 +19,7 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.apache.commons.lang3.function.TriFunction;
 import org.jetbrains.annotations.Nullable;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -30,14 +32,23 @@ public final class Loader {
     /** クライアントの起動か（専用サーバーなら false）。 */
     public static boolean client() { return FMLEnvironment.dist.isClient(); }
 
-    /** 開発の起動か（配布した JAR を動かしているなら false）。 */
-    public static boolean development() { return !FMLEnvironment.production; }
+    /**
+     * 開発の起動か（遊ぶ人の起動なら false）。Gradle から配布の JAR を動かす起動も、ローダーから見ると開発の起動なので、遊ぶ人と同じに振る舞わせるときは
+     * {@code -Denderframelib.production=true} を付ける。
+     */
+    public static boolean development() { return !FMLEnvironment.production && !"true".equals(System.getProperty("enderframelib.production")); }
 
     /** ゲームのフォルダー。 */
     public static Path gameFolder() { return FMLPaths.GAMEDIR.get(); }
 
     /** 設定ファイルのフォルダー。 */
     public static Path settingsFolder() { return FMLPaths.CONFIGDIR.get(); }
+
+    /** MOD {@code id} を読んだ所: JAR 1 つか、開発の起動ではビルドの出力のフォルダー全て。 */
+    public static List<Path> modFiles(String id) {
+        Path file = ModList.get().getModFileById(id).getFile().getFilePath();
+        return Files.isRegularFile(file) ? List.of(file) : buildOutputs().getOrDefault(id, List.of(file));
+    }
 
     /** 開発の起動で読んでいる、MOD の ID → ビルドの出力のフォルダー。 */
     public static Map<String, List<Path>> buildOutputs() { return CommonLaunchHandler.getGroupedModFolders(); }

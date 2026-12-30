@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.devtools.page;
 
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.host.View;
+import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLInputElement;
 import io.github.bulixengine.web.Node;
@@ -12,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 頁の要素 1 つの写しと、その中の要素。値だけなので、どのスレッドへ渡してもよい。
@@ -21,11 +23,13 @@ import java.util.Queue;
  * @param id         {@code id}（無ければ空）
  * @param classes    クラスの名前（書いた順）
  * @param attributes 書いてある属性の全て（{@code id} と {@code class} も。書いた順。パスワードの欄の {@code value} は隠す）
+ * @param box        枠までの箱（頁の左上から。CSS px。箱が無ければ null）
  * @param text       すぐ中にある文字（中の要素の文字は入らない。空白はまとめ、長ければ切る）
  * @param children   中の要素
  * @param left       上限のために {@code children} に入れなかった、すぐ中の要素の数
  */
-public record PageNode(ElementHandle at, String tag, String id, List<String> classes, Map<String, String> attributes, String text, List<PageNode> children, int left) {
+public record PageNode(ElementHandle at, String tag, String id, List<String> classes, Map<String, String> attributes, @Nullable Box box, String text, List<PageNode> children, int left) {
+    public record Box(double x, double y, double width, double height) {}
 
     /**
      * 1 度に写す量の上限。
@@ -71,7 +75,12 @@ public record PageNode(ElementHandle at, String tag, String id, List<String> cla
         List<PageNode> children = new ArrayList<>();
         for (Part inside : part.inside) children.add(copy(view, inside, most));
         return new PageNode(view.elements().handle(el), el.getLocalName(), el.getId(), names.isEmpty() ? List.of() : List.of(names.split("\\s+")),
-                Collections.unmodifiableMap(attributes), ownText(el, most), List.copyOf(children), el.getChildElementCount() - children.size());
+                Collections.unmodifiableMap(attributes), box(el), ownText(el, most), List.copyOf(children), el.getChildElementCount() - children.size());
+    }
+
+    private static @Nullable Box box(Element el) {
+        DOMRect r = el.getBoundingClientRect();
+        return r.getWidth() == 0 && r.getHeight() == 0 ? null : new Box(r.getX(), r.getY(), r.getWidth(), r.getHeight());
     }
 
     private static String ownText(Element el, int most) {

@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.client;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
@@ -74,6 +75,13 @@ final class SessionLoop {
         }
         if (late) dropped.run();
         if (start) executor.execute(turn);
+    }
+
+    /** もう入っている仕事を全て終えたら届く（捨てたら取り消し）。ビューの仕事は足さない: 足すと、ビューは次のフレームが要ると見る。 */
+    CompletableFuture<Void> caughtUp() {
+        CompletableFuture<Void> done = new CompletableFuture<>();
+        post(() -> done.complete(null), () -> done.cancel(false));
+        return done;
     }
 
     /**

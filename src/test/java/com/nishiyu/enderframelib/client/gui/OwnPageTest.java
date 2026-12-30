@@ -130,6 +130,18 @@ class OwnPageTest {
     }
 
     @Test
+    @DisplayName("開発の道具が開いた頁は、出ていても、server: と書いた操作を送らずに持ち主が受ける（EF13-8）")
+    void aPageOfAToolSendsNothing() {
+        page.show(null, "<button id=a onclick='server:buy:3'>a</button><button id=b onclick='buy:4'>b</button><div id=c data-event-click='server:open'>c</div>", 0, 0);
+        page.takeServerActions();
+        page.openHud();
+        click("a");
+        click("b");
+        assertEquals(List.of("buy=3 a onclick", "buy=4 b onclick"), heard);
+        assertEquals(List.of(), sent);
+    }
+
+    @Test
     @DisplayName("打った値が読める。残す頁は、消しても値を覚えていて、また出せる")
     void typedValuesStay() {
         file("<input id=i data-model=name><p id=p>{{name}} {{n}}</p>");

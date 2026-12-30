@@ -28,6 +28,7 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~ \bFMLEnvironment\.dist\b => FMLEnvironment.getDist()
 ~ \bFMLEnvironment\.production\b => FMLEnvironment.isProduction()
 ~ \.getGameProfile\(\)\.getName\(\) => .getGameProfile().name()
+~ \bSharedConstants\.getCurrentVersion\(\)\.getName\(\) => SharedConstants.getCurrentVersion().name()
 ~ \b(dimension(?:\(\))?|k|key\(\))\.location\(\) => $1.identifier()
 ~ \bplayer\.serverLevel\(\) => player.level()
 ~ \bplayer\.server\b => player.level().getServer()
@@ -38,10 +39,12 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~ \bsrc\.hasPermission\((.*)\);$ => com.nishiyu.enderframelib.mc.Mc.allowed(src, $1);
 ~ new ClickEvent\(ClickEvent\.Action\.COPY_TO_CLIPBOARD, (\w+)\) => new ClickEvent.CopyToClipboard($1)
 ~ new ClickEvent\(ClickEvent\.Action\.RUN_COMMAND, (\w+)\) => new ClickEvent.RunCommand($1)
+~[AiToolsCheck] ^(\s*)if \(click != null && .*$ => $1if (click instanceof ClickEvent.CopyToClipboard(String text)) return text;
 ~[loader/ServerEvents] \bevent\.addListener\(listener\.get\(\)\) => event.addListener(id, listener.get())
 ~ \bplayer\.displayClientMessage\((.*), true\); => player.sendOverlayMessage($1);
 ~ \bplayer\.displayClientMessage\((\w+), false\); => player.sendSystemMessage($1);
 ~ \bCommonLaunchHandler\.getGroupedModFolders\(\) => com.nishiyu.enderframelib.mc.Mc.modFolders()
+~[loader/Loader] ^(\s*)return Files\.isRegularFile\(file\) \? .*$ => $1return List.copyOf(ModList.get().getModFileById(id).getFile().getContents().getContentRoots());
 ~ ^import net\.neoforged\.fml\.loading\.targets\.CommonLaunchHandler;$ =>
 
 # NBT

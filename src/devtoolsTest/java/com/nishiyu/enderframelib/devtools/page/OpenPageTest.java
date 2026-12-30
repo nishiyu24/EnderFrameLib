@@ -137,7 +137,7 @@ class OpenPageTest {
     void valuesAndElementsThatAreGone() {
         SessionContext session = open(ID, "<b id=n data-bind=n></b>");
         session.stateStore().set("n", 7);
-        assertEquals("7", page(ID).values().get("n"));
+        assertEquals("7", page(ID).values().join().get("n"));
         ElementHandle n = handle(session, "n");
         assertEquals("b#n", page(ID).lately(n).selector());
         session.post(() -> session.element("n").remove());

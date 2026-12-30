@@ -336,8 +336,9 @@ public final class SessionInput {
 
     void triggerLocalEvent(String elementId, String eventName, String actionName, String value) {
         if (actionName == null || actionName.isEmpty()) return;
-        if (session.owner() != null && (session.steered() || !UiActionC2SPacket.isForServer(actionName))) {
-            session.owner().action(elementId, eventName, actionName, value);
+        PageOwner owner = session.owner();
+        if (owner != null && (owner.takesServerActions() || !UiActionC2SPacket.isForServer(actionName))) {
+            owner.action(elementId, eventName, actionName, value);
             return;
         }
         boolean handledLocally = false;
@@ -354,7 +355,8 @@ public final class SessionInput {
     }
 
     void sendUiEvent(String elementId, String eventName, String actionName, String value) {
-        if (session.steered()) session.owner().action(elementId, eventName, actionName, value);
+        PageOwner owner = session.owner();
+        if (owner != null && owner.takesServerActions()) owner.action(elementId, eventName, actionName, value);
         else ServerLink.send(UiActionC2SPacket.of(session.sessionId(), actionName, elementId, eventName, value));
     }
 

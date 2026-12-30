@@ -1,7 +1,9 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.client.ClientViews;
 import com.nishiyu.enderframelib.client.ClientWebManager;
@@ -131,6 +133,19 @@ class PlacedPagesTest {
         openScreen(OTHER, "pages:admin/users");
         assertEquals(4, imageWidth(ID));
         assertEquals(9, imageWidth(OTHER));
+    }
+
+    @Test
+    @DisplayName("道具が時刻を進めている頁の変化は、見張りが取らず、道具が聞いたときに分かる")
+    void theWatchLeavesSteeredPagesToTheTool() throws IOException {
+        openTemplate();
+        width();
+        ClientWebManager.getSession(ID).steer();
+        PageRefresh.lookOnce(watch, null);
+        save("style.css", "#p{width:30px}".getBytes());
+        PageRefresh.lookOnce(watch, null);
+        assertTrue(PageRefresh.refresh(null));
+        assertFalse(PageRefresh.refresh(null), "1 つの変化は 1 度だけ");
     }
 
     @Test

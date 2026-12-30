@@ -193,3 +193,4 @@ EF9-11 | RoundsTest#theNearestAreSeenEveryTimeEvenWithoutTime, UrgentFirstTest#u
 EF13-2 | ProblemWatchTest#listsWhenMadeBeforeMinecraft | 26.x で /ef dev problems を実行すると例外で落ちた（MOD の起動の間は Minecraft が無く、無いことを覚えたままだった）
 EF13-4 | WebSceneContextAttributesTest#autoRotateFollowsTheClockOfThePage | 自動で回る <mc-scene> と <mc-entity> が、頁の時刻でなく PC の時計で回った（同じ時刻の頁を撮っても、絵が毎回違った）
 EF13-4 | McContentKeyTest#aReopenedPageDoesNotShowTheOldScene | 頁を閉じて同じ ID で開き直すと、<mc-scene> に、閉じた頁の絵が出ることがあった
+EF13-8 | PageHandsTest#aStillPageSettlesAtOnce | DevTools の頁の試験が、動かない頁でも撮るたびに 1 秒ぶんのフレームを回した（描いていない頁のビューは、いつも次のフレームが要ると答える）

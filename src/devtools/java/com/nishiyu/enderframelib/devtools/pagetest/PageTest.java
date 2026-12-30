@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
+import com.nishiyu.enderframelib.devtools.page.JsonFields;
 import com.nishiyu.enderframelib.devtools.page.PageKey;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -68,28 +69,28 @@ record PageTest(String name, String page, int width, int height, float scale, Ma
     /** {@code json} を読む。書き間違いは、どこがどう違うかを言う {@link JsonParseException}。 */
     static PageTest parse(String name, String json) {
         if (!JsonParser.parseString(json).isJsonObject()) throw new JsonParseException("a page test is one { … }");
-        Fields f = new Fields("the test", JsonParser.parseString(json).getAsJsonObject());
+        JsonFields f = new JsonFields("the test", JsonParser.parseString(json).getAsJsonObject());
         String page = f.text("page");
         int width = 400, height = 300;
         if (f.has("size")) {
             JsonArray size = f.list("size");
             if (size.size() != 2) throw new JsonParseException("\"size\" is [width, height]");
-            width = whole("size", size.get(0), 1, MOST_PIXELS);
-            height = whole("size", size.get(1), 1, MOST_PIXELS);
+            width = JsonFields.whole("size", size.get(0), 1, MOST_PIXELS);
+            height = JsonFields.whole("size", size.get(1), 1, MOST_PIXELS);
         }
         float scale = f.has("scale") ? (float) f.number("scale") : 1;
         if (!(scale >= 0.25f) || width * scale > MOST_PIXELS || height * scale > MOST_PIXELS) throw new JsonParseException("\"scale\" makes a picture that is too small or over " + MOST_PIXELS + " pixels");
         Map<String, Object> values = f.has("values") ? f.values("values") : Map.of();
         Map<String, String> variables = new LinkedHashMap<>(Map.of("@lang", "en_us", "@fps", "60"));
         if (f.has("variables")) f.values("variables").forEach((key, value) -> variables.put(key.startsWith("@") ? key : "@" + key, String.valueOf(value)));
-        int tolerance = f.has("tolerance") ? whole("tolerance", f.take("tolerance"), 0, 255) : 2, allow = f.has("allow") ? whole("allow", f.take("allow"), 0, Integer.MAX_VALUE) : 0;
+        int tolerance = f.has("tolerance") ? f.whole("tolerance", 0, 255) : 2, allow = f.has("allow") ? f.whole("allow", 0, Integer.MAX_VALUE) : 0;
         List<Step> steps = new ArrayList<>();
         Set<String> shots = new LinkedHashSet<>();
         int at = 0;
         for (JsonElement each : f.list("steps")) {
             at++;
             if (!each.isJsonObject()) throw new JsonParseException("step " + at + " is not { … }");
-            Fields s = new Fields("step " + at, each.getAsJsonObject());
+            JsonFields s = new JsonFields("step " + at, each.getAsJsonObject());
             Step step = step(s);
             s.done();
             if (step instanceof Step.Shot shot && !shots.add(shot.name)) throw new JsonParseException("step " + at + ": there is already a shot named " + shot.name);
@@ -100,11 +101,11 @@ record PageTest(String name, String page, int width, int height, float scale, Ma
         return new PageTest(name, page, width, height, scale, values, variables, tolerance, allow, List.copyOf(steps));
     }
 
-    private static Step step(Fields s) {
+    private static Step step(JsonFields s) {
         if (s.has("click")) return new Step.Click(s.text("click"), s.has("button") && switch (s.text("button")) {
             case "left" -> false;
             case "right" -> true;
-            default -> throw new JsonParseException(s.where + ": \"button\" is \"left\" or \"right\"");
+            default -> throw new JsonParseException(s.where() + ": \"button\" is \"left\" or \"right\"");
         });
         if (s.has("hover")) return new Step.Hover(s.text("hover"));
         if (s.has("type")) return new Step.Type(s.text("type"), s.has("into") ? s.text("into") : null);
@@ -112,7 +113,7 @@ record PageTest(String name, String page, int width, int height, float scale, Ma
             try {
                 return new Step.Key(PageKey.of(s.text("key")));
             } catch (IllegalArgumentException e) {
-                throw new JsonParseException(s.where + ": " + e.getMessage());
+                throw new JsonParseException(s.where() + ": " + e.getMessage());
             }
         }
         if (s.has("scroll")) return new Step.Scroll(s.text("scroll"), s.number("by"));
@@ -120,89 +121,16 @@ record PageTest(String name, String page, int width, int height, float scale, Ma
         if (s.has("wait")) {
             JsonElement wait = s.take("wait");
             if (wait instanceof JsonPrimitive p && p.isString()) return new Step.WaitFor(p.getAsString());
-            return new Step.Wait(whole("wait", wait, 0, 60_000));
+            return new Step.Wait(JsonFields.whole("wait", wait, 0, 60_000));
         }
         if (s.has("set")) return new Step.Set(s.values("set"));
         if (s.has("expect")) return new Step.Expect(s.text("expect"), s.text("text"));
         if (s.has("sent")) return new Step.Sent(s.text("sent"), s.has("value") ? s.text("value") : null);
         if (s.has("shot")) {
             String shot = s.text("shot");
-            if (!NAME.matcher(shot).matches()) throw new JsonParseException(s.where + ": a shot's name is made of a-z, 0-9, '_', '-' and '.': " + shot);
+            if (!NAME.matcher(shot).matches()) throw new JsonParseException(s.where() + ": a shot's name is made of a-z, 0-9, '_', '-' and '.': " + shot);
             return new Step.Shot(shot);
         }
-        throw new JsonParseException(s.where + ": no such step: " + s.object.keySet());
-    }
-
-    private static int whole(String name, JsonElement value, int least, int most) {
-        double number = value instanceof JsonPrimitive p && p.isNumber() ? p.getAsDouble() : Double.NaN;
-        if (number != Math.rint(number) || number < least || number > most) throw new JsonParseException("\"" + name + "\" is a whole number from " + least + " to " + most);
-        return (int) number;
-    }
-
-    /** 1 つの {@code { … }}。読まなかった名前は、書き間違いとして知らせる（{@link #done}）。 */
-    private static final class Fields {
-        final String where;
-        final JsonObject object;
-        private final Set<String> read = new LinkedHashSet<>();
-
-        Fields(String where, JsonObject object) {
-            this.where = where;
-            this.object = object;
-        }
-
-        boolean has(String name) { return object.has(name); }
-
-        JsonElement take(String name) {
-            read.add(name);
-            JsonElement value = object.get(name);
-            if (value == null) throw new JsonParseException(where + ": \"" + name + "\" is missing");
-            return value;
-        }
-
-        String text(String name) {
-            if (take(name) instanceof JsonPrimitive p && p.isString()) return p.getAsString();
-            throw new JsonParseException(where + ": \"" + name + "\" is a text");
-        }
-
-        double number(String name) {
-            if (take(name) instanceof JsonPrimitive p && p.isNumber()) return p.getAsDouble();
-            throw new JsonParseException(where + ": \"" + name + "\" is a number");
-        }
-
-        JsonArray list(String name) {
-            if (take(name) instanceof JsonArray list) return list;
-            throw new JsonParseException(where + ": \"" + name + "\" is a list");
-        }
-
-        Map<String, Object> values(String name) {
-            if (!(take(name) instanceof JsonObject values)) throw new JsonParseException(where + ": \"" + name + "\" is { … }");
-            Map<String, Object> read = new LinkedHashMap<>();
-            values.asMap().forEach((key, value) -> { if (!value.isJsonNull()) read.put(key, plain(value)); });
-            return read;
-        }
-
-        void done() {
-            for (String name : object.keySet()) if (!read.contains(name)) throw new JsonParseException(where + ": \"" + name + "\" is not used here");
-        }
-
-        private static Object plain(JsonElement value) {
-            return switch (value) {
-                case JsonArray list -> list.asList().stream().filter(v -> !v.isJsonNull()).map(Fields::plain).toList();
-                case JsonObject object -> {
-                    Map<String, Object> map = new LinkedHashMap<>();
-                    object.asMap().forEach((key, v) -> { if (!v.isJsonNull()) map.put(key, plain(v)); });
-                    yield map;
-                }
-                case JsonPrimitive p when p.isBoolean() -> p.getAsBoolean();
-                case JsonPrimitive p when p.isNumber() -> number(p.getAsDouble());
-                default -> value.getAsString();
-            };
-        }
-
-        private static Object number(double value) {
-            if (value != Math.rint(value) || Math.abs(value) > 1L << 53) return value;
-            if (Math.abs(value) <= Integer.MAX_VALUE) return (int) value;
-            return (long) value;
-        }
+        throw new JsonParseException(s.where() + ": no such step: " + s.names());
     }
 }

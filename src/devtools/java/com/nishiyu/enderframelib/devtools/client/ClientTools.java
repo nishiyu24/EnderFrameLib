@@ -23,6 +23,7 @@ public final class ClientTools {
         profile.listen(events);
         ProblemWatch problems = ProblemWatch.start(events);
         PageTestCommand tests = PageTestCommand.start(events);
+        AiCommand ai = AiCommand.start(events);
         EnderFrameClientAPI.get().addCommand(DevTools.MODID, "dev", (dev, context) -> dev
                 .then(literal("desktop").executes(run -> openDesktop()))
                 .then(literal("devkit").executes(run -> exportDevKit(run.getSource())))
@@ -31,7 +32,8 @@ public final class ClientTools {
                     return 1;
                 }))
                 .then(profile.command())
-                .then(tests.command()));
+                .then(tests.command())
+                .then(ai.command()));
     }
 
     private static int openDesktop() {

@@ -78,11 +78,7 @@ final class PageTestRun {
             case PageTest.Step.Scroll s -> hands.scroll(s.on(), s.by());
             case PageTest.Step.Wheel s -> hands.wheel(s.on(), s.by());
             case PageTest.Step.Wait s -> hands.clock().pass(s.ms());
-            case PageTest.Step.WaitFor s -> {
-                for (double end = hands.clock().now() + MOST_WAIT_MS; !hands.has(s.selector()); hands.clock().frame()) {
-                    if (hands.clock().now() > end) throw new PageHands.Missed("no element matched " + s.selector() + " for " + Math.round(MOST_WAIT_MS / 1000) + " seconds");
-                }
-            }
+            case PageTest.Step.WaitFor s -> hands.waitFor(s.selector(), MOST_WAIT_MS);
             case PageTest.Step.Set s -> {
                 OnGame.run(() -> s.values().forEach(page::set));
                 hands.clock().frame();

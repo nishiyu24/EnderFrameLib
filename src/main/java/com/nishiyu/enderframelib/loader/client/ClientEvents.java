@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.loader.client;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.datafixers.util.Either;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
@@ -22,6 +23,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -179,6 +181,12 @@ public final class ClientEvents {
 
     /** HUD の手前。F3 の文字だけは、この後に描かれる。 */
     public void hud(Consumer<GuiGraphics> draw) { HudOrder.listen(bus, draw); }
+
+    /** 開いている画面の上（画面が無ければ、HUD の上）。ほかの MOD が画面に足した物の後に描く。 */
+    public void onTop(Consumer<GuiGraphics> draw) {
+        bus.addListener(EventPriority.LOWEST, (ScreenEvent.Render.Post e) -> draw.accept(e.getGuiGraphics()));
+        bus.addListener(EventPriority.LOWEST, (RenderGuiEvent.Post e) -> { if (Minecraft.getInstance().screen == null) draw.accept(e.getGuiGraphics()); });
+    }
 
     /** 世界を描く途中の、ブロックに付かない頁を貼る時。 */
     public void world(Consumer<WorldStage> draw) { WorldStage.listen(bus, draw); }

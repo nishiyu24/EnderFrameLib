@@ -13,6 +13,7 @@
 <a href="#section-1">Commands</a>
 <a href="#section-2">Browser preview</a>
 <a href="#section-3">Editing a page while the game runs</a>
+<a href="#ai-tools">AI tools (MCP)</a>
 <a href="#section-4">Server settings</a>
 </details></nav>
 <article>
@@ -165,6 +166,38 @@ same steps give the same picture on a slow computer too. Three things can still 
 <li><code>{{i18n:…}}</code> shows the language of the game. <code>runPageTests</code> starts in English.</li>
 <li>Minecraft moves enchantment glint and animated textures, such as lava, on its own. Creatures (<code>&lt;mc-entity&gt;</code>) need a
 world, so they are empty in <code>runPageTests</code>, which stays on the title screen.</li>
+</ul>
+<h3 id="ai-tools">AI tools (MCP)</h3>
+<p>An AI tool that speaks MCP can open your pages in the running game, look at them, use them, and read their mistakes. So it can edit the
+CSS, look at the result, and go on until the page is right. You need DevTools and the Java that runs the game, nothing else.</p>
+<ol>
+<li>Type <code>/ef dev ai on</code> in the game, and press <b>[Copy]</b>.</li>
+<li>Paste the text into the MCP settings of your AI tool. Many tools use this form; Claude Code reads it from <code>.mcp.json</code> in the
+folder of your project. The text holds folders of your computer, so do not commit it.</li>
+<li>Ask the AI, for example: “Open <code>mymod:shop</code> with 120 gold, look at it, and make the button easier to read.”</li>
+</ol>
+<p>The settings stay the same until you update DevTools or move the game. The connection is off again each time the game starts; to have it
+on from the start, add <code>-Denderframelib.ai=true</code> to the Java arguments of the game. <code>/ef dev ai off</code> disconnects.
+<code>/ef dev ai</code> shows the state and the settings.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">The AI can</th><th scope="col">Tools</th></tr></thead>
+<tbody>
+<tr><td>Open its own copy of a page, with any size and values. It is not on your screen, unless the AI asks for that.</td><td><code>open</code>, <code>change</code>, <code>close</code></td></tr>
+<tr><td>Take a picture of a page, a part of it, or the game window, and see what changed since the last one.</td><td><code>picture</code></td></tr>
+<tr><td>Read the elements, the CSS rules that apply, the values and the mistakes.</td><td><code>pages</code>, <code>tree</code>, <code>find</code>, <code>inspect</code>, <code>values</code>, <code>problems</code></td></tr>
+<tr><td>Use a page like a player.</td><td><code>click</code>, <code>hover</code>, <code>type</code>, <code>key</code>, <code>scroll</code>, <code>wait</code></td></tr>
+</tbody>
+</table></div>
+<p>What it cannot do, and where it stops:</p>
+<ul>
+<li>It works on the title screen, in your single-player world, and in a development run with a server on the same computer. <b>On every
+other server, and while your world is open to LAN, all tools refuse.</b></li>
+<li>Only programs on your computer can connect, with a password that is new each time. A web page cannot.</li>
+<li>While an AI is connected, the game shows it at the top of the screen.</li>
+<li>No tool writes files or runs code. The AI edits files with its own tools, under the rules that you gave it.</li>
+<li>The actions of a page that the AI opened go to the AI, not to the server. In a page that you opened, a click does what your click
+would do.</li>
+<li>The text in password fields is not given to the AI. Everything else on a page is, also in pictures.</li>
 </ul>
 <hr />
 <h2 id="section-4">Server settings</h2>

@@ -55,8 +55,12 @@ public final class PageHands {
     public void click(String selector, MouseButton button) {
         hover(selector);
         Spot at = spot(selector); // 指したら動く要素もある
-        send(HostInput.pointerMove(at.x, at.y), HostInput.pointerButton(button, true));
-        send(HostInput.pointerButton(button, false));
+        HostInput to = HostInput.pointerMove(at.x, at.y), down = HostInput.pointerButton(button, true), up = HostInput.pointerButton(button, false);
+        if (clock instanceof PageClock.Live) send(to, down, up); // 間を空けると、ゲームが本当のマウスの場所を送ってきて、離す所がずれる
+        else {
+            send(to, down);
+            send(up);
+        }
     }
 
     /** ホイールを {@code notches} 目盛り回す（正なら下へ）。 */
@@ -86,7 +90,15 @@ public final class PageHands {
         else send(down, HostInput.text(typed), up);
     }
 
+    /** 要素が出るまで進める。{@code mostMs} まで出なければ {@link Missed}。 */
+    public void waitFor(String selector, double mostMs) {
+        for (double end = clock.now() + mostMs; !has(selector); clock.frame()) if (clock.now() > end) throw new Missed("no element matched " + selector + " for " + Math.round(mostMs / 1000) + " seconds");
+    }
+
     // ------------------------------------------------------------------ 見る
+
+    /** 初めの要素。 */
+    public ElementHandle at(String selector) { return ask(() -> session.view().elements().handle(one(selector))); }
 
     public boolean has(String selector) { return ask(() -> first(selector) != null); }
 
@@ -105,7 +117,7 @@ public final class PageHands {
             }
         }
         clock.frame(); // 揃った画像の大きさで、組み直す
-        for (double end = clock.now() + MOST_SETTLE_MS; clock.now() < end; ) if (clock.frame() > STILL_MS) return;
+        for (double end = clock.now() + MOST_SETTLE_MS; clock.untilNext() <= STILL_MS && clock.now() < end; ) clock.frame();
     }
 
     private boolean imagesHere() {

@@ -12,15 +12,19 @@ import com.nishiyu.enderframelib.server.state.UIStateImpl;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.inspect.Inspector;
+import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLInputElement;
 import io.github.bulixengine.web.HTMLSelectElement;
 import io.github.bulixengine.web.HTMLTextAreaElement;
+import io.github.bulixengine.web.Node;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.Nullable;
 
@@ -92,8 +96,37 @@ public final class OpenPage {
         return all;
     }
 
-    /** 頁に渡っている値（{@code data-bind} などの鍵 → 文字。一覧は入らない）。 */
-    public Map<String, String> values() { return session.stateStore().values(); }
+    /**
+     * 選択子 {@code selector} に合い、すぐ中の文字に {@code text}（大文字と小文字は区別しない）を含む要素（文書の順に {@code most} 個まで）。選択子が
+     * 読めなければ {@link PageHands.Missed}。
+     */
+    public CompletableFuture<List<PageNode>> find(String selector, String text, int most) {
+        return session.ask(() -> {
+            List<PageNode> found = new ArrayList<>();
+            try {
+                for (Node node : session.dom().querySelectorAll(selector)) {
+                    if (found.size() == most) break;
+                    if (!(node instanceof Element el)) continue;
+                    PageNode copy = PageNode.of(session.view(), el, PageNode.Limits.ONE);
+                    if (copy.text().toLowerCase(Locale.ROOT).contains(text.toLowerCase(Locale.ROOT))) found.add(copy);
+                }
+            } catch (DOMException e) {
+                throw new PageHands.Missed("not a selector: " + selector);
+            }
+            return found;
+        });
+    }
+
+    /** 頁に渡っている値（{@code data-bind} などの鍵 → 文字。一覧は入らない）。パスワードの欄の値は、字の数だけの {@code •}。 */
+    public CompletableFuture<Map<String, String>> values() {
+        return session.ask(() -> {
+            Map<String, String> values = new TreeMap<>(session.stateStore().values());
+            for (Node node : session.dom().querySelectorAll("input[data-model]")) {
+                if (node instanceof Element el) values.computeIfPresent(el.getAttribute("data-model"), (key, value) -> PageNode.shown(el, value));
+            }
+            return values;
+        });
+    }
 
     /** 毎フレーム聞くときの、要素 {@code at} の名前と属性（待たない。まだ答えが無いか、もう頁に無ければ null）。 */
     public @Nullable PageNode lately(ElementHandle at) {

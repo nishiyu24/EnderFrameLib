@@ -1,12 +1,16 @@
 package com.nishiyu.enderframelib.devtools.page;
 
 import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.renderer.PagePicture;
 import java.util.Map;
 
 /** 頁の時刻の進め方。裏のスレッドから呼ぶ（{@link OnGame}）。 */
 public sealed interface PageClock {
-    /** 1 フレーム進める。答えは、ビューが次にフレームを要るまでのミリ秒（動きが無ければ無限大）。 */
-    double frame();
+    /** 1 フレーム進める。 */
+    void frame();
+
+    /** ビューが次にフレームを要るまでのミリ秒（動きが無ければ無限大）。 */
+    double untilNext();
 
     /** 頁の外から届く物（画像）を受け取らせる。自分で進める頁では、時刻は動かない: 待った長さが、頁の姿に出ない。 */
     void receive();
@@ -33,14 +37,14 @@ public sealed interface PageClock {
         }
 
         @Override
-        public double frame() {
+        public void frame() {
             now += FRAME;
-            return step();
+            receive();
         }
 
-        @Override public void receive() { step(); }
+        @Override public void receive() { OnGame.await(OnGame.call(() -> session.stepTo(now, env))); }
 
-        private double step() { return OnGame.await(OnGame.call(() -> session.stepTo(now, env))); }
+        @Override public double untilNext() { return OnGame.call(() -> PagePicture.whileDrawn(session, now, session.view()::untilNextFrameMs)); }
 
         @Override public void pass(double ms) { for (double end = now + ms - FRAME / 2; now < end; ) frame(); }
 
@@ -56,11 +60,12 @@ public sealed interface PageClock {
         public Live(SessionContext session) { this.session = session; }
 
         @Override
-        public double frame() {
+        public void frame() {
             long before = OnGame.await(session.ask(session::finished));
             for (long end = System.currentTimeMillis() + MOST_MS; session.finished() <= before + 1 && System.currentTimeMillis() < end; ) sleep(5);
-            return session.view().untilNextFrameMs();
         }
+
+        @Override public double untilNext() { return session.view().untilNextFrameMs(); }
 
         @Override public void receive() { frame(); }
 
