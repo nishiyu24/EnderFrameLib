@@ -3,7 +3,9 @@ package com.nishiyu.enderframelib.kubejs;
 import com.nishiyu.enderframelib.server.state.UiWatchers;
 import dev.latvian.mods.kubejs.event.EventGroupRegistry;
 import dev.latvian.mods.kubejs.plugin.KubeJSPlugin;
+import dev.latvian.mods.kubejs.registry.BuilderTypeRegistry;
 import dev.latvian.mods.kubejs.script.BindingRegistry;
+import net.minecraft.core.registries.Registries;
 import org.jetbrains.annotations.Nullable;
 
 /** KubeJS への登録（{@code kubejs.plugins.txt} が指し、KubeJS が 1 つだけ作る）。 */
@@ -18,6 +20,11 @@ public final class EnderFrameKubePlugin implements KubeJSPlugin {
 
     @Override
     public void registerEvents(EventGroupRegistry registry) { registry.register(events.group); }
+
+    @Override
+    public void registerBuilderTypes(BuilderTypeRegistry registry) {
+        registry.of(Registries.BLOCK, blocks -> blocks.add(ScreenBlockBuilder.TYPE, ScreenBlockBuilder.class, ScreenBlockBuilder::new));
+    }
 
     @Override
     public void registerBindings(BindingRegistry bindings) {

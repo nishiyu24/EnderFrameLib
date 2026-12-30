@@ -10,6 +10,8 @@ import com.nishiyu.enderframelib.server.UiRequests;
 import com.nishiyu.enderframelib.server.state.UIStateImpl;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import com.nishiyu.enderframelib.server.state.UiIds;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
@@ -126,6 +128,10 @@ public final class KubeScriptGameTest {
         UIStateImpl screen = UIStateManager.find("kubetest:round");
         helper.assertTrue(screen != null && Integer.valueOf(1).equals(screen.get("round")), "the screen has no page of the script");
         helper.assertTrue(HologramRegistry.ids().contains("kubetest_sign"), "no hologram");
+        // 台本が startup_scripts で登録したブロックでできている（EF12-5。blocks.js の 1 ブロック 256 px）
+        BlockPos corner = player.blockPosition().offset(-1, 0, -4);
+        same(helper, "kubetest:screen", BuiltInRegistries.BLOCK.getKey(player.level().getBlockState(corner).getBlock()).toString(), "the block of the screen");
+        same(helper, "768x512", screen.describeSize(), "the size of the page");
         screen.dispatchAction("next", player, new net.minecraft.nbt.CompoundTag());
         same(helper, 2, screen.get("round"), "after a button of the screen");
         run(player, "noworld");
@@ -175,7 +181,7 @@ public final class KubeScriptGameTest {
     public static void aMistakeIsReportedWithItsLine(GameTestHelper helper) {
         ServerPlayer player = PageMenuGameTest.player(helper);
         UIStateImpl mistakes = (UIStateImpl) EnderFrameAPI.get().hud(player, Ui.html("<button onclick='server:make'>").session("kubetest:mistakes"));
-        for (String wrong : new String[] {"page", "option", "value", "unknown", "handler"}) act(player, mistakes, "make", wrong);
+        for (String wrong : new String[] {"page", "option", "value", "unknown", "noblock", "nosuchblock", "noscreen", "handler"}) act(player, mistakes, "make", wrong);
         act(player, shownTo(player).stream().filter(page -> page != mistakes).findFirst().orElseThrow(), "go", "");
         act(player, mistakes, "make", "menu");
         for (int i = 0; i < 5; i++) player.containerMenu.broadcastChanges();
@@ -185,7 +191,9 @@ public final class KubeScriptGameTest {
             List<String> lines = lines();
             for (String[] wanted : new String[][] {
                     {"'kubetest shop' is not the name of a page", "page:"}, {"a page has no 'widht'", "option:"}, {"the value 'f' is a", "value:"},
-                    {"The page 'kubetest:shpo' is not on the server", "unknown:"}, {"has no onclick=\"server:gone\"", "handler:"},
+                    {"The page 'kubetest:shpo' is not on the server", "unknown:"},
+                    {"placeScreen needs a block", "noblock:"}, {"there is no block 'kubetest:scren'. Register one in kubejs/startup_scripts", "nosuchblock:"}, {"'minecraft:stone' is no screen block", "noscreen:"},
+                    {"has no onclick=\"server:gone\"", "handler:"},
                     {"Error in page.on('go')", "handler:"}, {"Error in menu.value('broken')", "menu:"}, {"the value 'strange' is a function", "menu:"}}) {
                 List<String> found = lines.stream().filter(line -> line.contains(wanted[0])).toList();
                 helper.assertTrue(!found.isEmpty(), "not reported: " + wanted[0]);

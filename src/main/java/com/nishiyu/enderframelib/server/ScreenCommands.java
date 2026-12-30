@@ -12,6 +12,7 @@ import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -182,7 +183,7 @@ public final class ScreenCommands {
         }
         ServerLevel level = source.getLevel();
         if (!CommandArgs.canLoad(source, pageId(level, origin, customSessionId), uiId)) return 0;
-        EnderScreenBlockEntity master = BlockScreens.place(level, origin, facing, blocksW, blocksH);
+        EnderScreenBlockEntity master = BlockScreens.place(level, BuiltInRegistries.BLOCK.get(EnderFrameCommands.SCREEN_BLOCK_ID), origin, facing, blocksW, blocksH);
         if (master != null && !showPage(source, master, uiId, pxW, pxH, customSessionId)) return 0;
         Replies.done(source, "screen.placed", blocksW, blocksH, origin.toShortString(), facing.getName(), uiId);
         return 1;

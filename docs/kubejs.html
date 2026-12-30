@@ -167,8 +167,17 @@ Coal: {{coal}} &lt;button onclick=&quot;server:make:1&quot;&gt;Make&lt;/button&g
 <tr><td><code>slot.onTake((player, item) =&gt; …)</code></td><td>Runs when a player has taken items out.</td></tr>
 </tbody></table></div>
 <h2 id="section-6">Screens and holograms in the world</h2>
+<p>A screen is built of a block of your own pack. Register it in <code>kubejs/startup_scripts/blocks.js</code> with the type
+<code>enderframelib:screen</code>, and start the game again:</p>
+<pre><code class="language-js">StartupEvents.registry(&#x27;block&#x27;, event =&gt; {
+  event.create(&#x27;mypack:screen&#x27;, &#x27;enderframelib:screen&#x27;).displayName(&#x27;Screen&#x27;)
+})
+</code></pre>
+<p>It is black without a texture; <code>texture</code>, <code>hardness</code> and the other calls for KubeJS blocks work. <code>pixelsPerBlock(256)</code>
+sets how many pixels of the page fit on one block, 384 without it. The server and all players need the same startup script. Then build the screen
+in a server script:</p>
 <pre><code class="language-js">// A screen of 3 by 2 blocks that faces south. The block is the lower left corner, seen from the front.
-EnderFrame.placeScreen(level.getBlock(0, 64, 0), &#x27;south&#x27;, 3, 2, &#x27;mypack:board&#x27;)
+EnderFrame.placeScreen(&#x27;mypack:screen&#x27;, level.getBlock(0, 64, 0), &#x27;south&#x27;, 3, 2, &#x27;mypack:board&#x27;)
   .set(&#x27;round&#x27;, 1)
   .on(&#x27;next&#x27;, event =&gt; event.page.set(&#x27;round&#x27;, event.page.get(&#x27;round&#x27;) + 1))
 

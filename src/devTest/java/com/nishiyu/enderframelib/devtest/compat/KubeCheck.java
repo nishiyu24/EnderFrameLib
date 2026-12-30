@@ -23,6 +23,8 @@ import com.nishiyu.enderframelib.loader.Loader;
 import io.github.bulixengine.web.HTMLInputElement;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.io.IOException;
 import java.lang.reflect.Method;
@@ -121,9 +123,32 @@ final class KubeCheck {
         say(until(() -> "2".equals(shown("kubetest:round")), 5000), "世界の画面のボタンを右クリックすると、台本の受け手が値を進める（%s）", shown("kubetest:round"));
         kube("noworld");
         sleep(1000);
-        say(on(() -> MC.level.getBlockState(new net.minecraft.core.BlockPos(-1, -60, -4)).isAir()), "台本で、画面のブロックを片付ける");
+        say(on(() -> MC.level.getBlockState(new BlockPos(-1, -60, -4)).isAir()), "台本で、画面のブロックを片付ける");
         frames(10);
         shot("kube-world-gone");
+        board();
+    }
+
+    /** 配る見本（examples/kubejs。EF11-4）の世界の画面。見本の台本が登録したブロックでできている（EF12-5）。 */
+    private static void board() {
+        MC.execute(() -> MC.player.connection.sendCommand("quarry board"));
+        BlockPos corner = new BlockPos(-1, -60, -4);
+        say(until(() -> on(() -> BuiltInRegistries.BLOCK.getKey(MC.level.getBlockState(corner).getBlock()).toString()).equals("quarry:screen"), 5000), "見本の台本が登録したブロックで、画面ができる（%s）",
+                on(() -> MC.level.getBlockState(corner).getBlock()));
+        String name = on(() -> MC.player.getGameProfile().getName());
+        say(until(() -> onBoard().contains(name), 10_000), "見本の画面に、自分の名前の行が出る（%s）", onBoard());
+        frames(60);
+        doing(() -> CompatCheck.showHud(false));
+        frames(3);
+        shot("kube-board");
+        doing(() -> CompatCheck.showHud(true));
+        command("fill -1 -60 -4 1 -59 -4 minecraft:air");
+        frames(10);
+    }
+
+    private static String onBoard() {
+        SessionContext page = on(() -> ClientWebManager.getSession("quarry_board"));
+        return page == null ? "" : page.answer(() -> page.dom().getBody().getTextContent().replaceAll("\\s+", " ").strip(), () -> "");
     }
 
     /** 世界に映している頁 {@code id} の、回の数字。 */

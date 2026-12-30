@@ -523,3 +523,29 @@
 - **見本**　`examples/tiny-quarry` の `/ef tinyquarry reset <場所>`。GameTest が、2 つの名前・`/reload` の後・候補・権限の無い人を確かめる。
 
 試験は `AddedCommandsTest` と見本の `QuarryGameTest`。クライアントの側のコマンドは、木の組み立てを単体試験で見た。実機では [EF13-11](../MOD_IMPROVEMENT_PLAN.md#ef13-11) の `/ef debug` の引っ越しで使い、そこで確かめる。
+
+<a id="ef12-5"></a>
+
+### EF12-5　KubeJS の台本で、画面のブロックを登録する ★
+
+**今**（確認）　`EnderFrame.placeScreen` は、本体の `enderframelib:display_block` を置く（`BlockScreens#place`）。[EF13-11](../MOD_IMPROVEMENT_PLAN.md#ef13-11) でこのブロックを DevTools へ移すと、パックを遊ぶ人にも DevTools が要ることになる。
+
+**作る物**　台本が、画面のブロックを自分の名前で登録できる口（`startup_scripts` で、ブロックの種類に選ぶ形）と、`placeScreen` に「どのブロックを置くか」を書く欄。元にするのは、公開 API のひな形 `EnderScreenBlock`。ブロックを登録しないパックは、今までどおりホログラム（`EnderFrame.hologram`）を使える。
+
+**先に確かめること**　KubeJS の口で、ブロックと一緒に、ブロックエンティティと描き手まで登録できるか。できなければ止めて、ほかの案と一緒に利用者に見せる。
+
+**終わりの条件**　KubeJS の見本（`examples/kubejs`）の世界の画面が、DevTools の無いクライアントとサーバーで動く。ブロックを書き忘れると、直し方の分かるエラーが出る。`docs/kubejs.html` を直す。
+
+**結果（2026-12-31）**　台本が、画面のブロックを自分の名前で登録できる。`startup_scripts` の 1 行で済み、ブロックエンティティと描き手は EnderFrameLib が一緒に登録する。
+
+```js
+StartupEvents.registry('block', event => event.create('mypack:screen', 'enderframelib:screen'))
+```
+
+- **先に確かめたこと**　KubeJS の口（`BlockBuilder#createAdditionalObjects`）で、ブロックと一緒にブロックエンティティの型を登録できた。描き手は、クライアントのときだけ、公開 API の `Surfaces.block` でつなぐ。作るのは `ScreenBlockBuilder`。
+- **ブロックの作り**　KubeJS のブロックの口（`texture`・`hardness`・`displayName` など）がそのまま使える。絵を書かなければ黒。`pixelsPerBlock` で、1 ブロックに入る頁の画素数（16〜1024。省くと 384）を変えられる。`blockEntity` は断る（頁を持つものが、もうある）。
+- **`placeScreen`**　初めの引数に、置くブロックを書く。書き忘れ・無い名前・画面でないブロックは、登録のしかたと書き方の入ったエラーになる。
+- **ブロックを登録しないパック**　今までどおりホログラムを使える。
+- **見本**　`examples/kubejs` の `/quarry board` は、自分で登録した `quarry:screen` で画面を作る。
+
+試験は `KubeScriptGameTest`（登録した名前・大きさ・3 つの書き間違い）と、実機の台本 `kubejs`（世界の画面を右クリックする所と、見本の `/quarry board`）。1.21.1 と 26.1.2 で見た。

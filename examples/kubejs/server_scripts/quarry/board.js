@@ -5,7 +5,7 @@ const QUARRY_BOARD = 'quarry_board'
 function placeQuarryBoard(player) {
   const ahead = player.horizontalFacing, x = ahead.x, z = ahead.z // one step ahead; one step to the left is (z, -x)
   const corner = player.level.getBlock(player.blockX + 4 * x + z, player.blockY, player.blockZ + 4 * z - x)
-  EnderFrame.placeScreen(corner, ahead.opposite, 3, 2, { page: 'quarry:board', id: QUARRY_BOARD })
+  EnderFrame.placeScreen('quarry:screen', corner, ahead.opposite, 3, 2, { page: 'quarry:board', id: QUARRY_BOARD })
   showQuarryBoard(player.server)
 }
 

@@ -112,6 +112,7 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~[content/] \bList<Component> tooltip\b => net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltip
 ~[content/] \btooltip\.add\( => tooltip.accept(
 ~[EnderFrameContent] \bBlockEntityType\.Builder\.of\((.+)\)\.build\(null\) => new BlockEntityType<>($1)
+~[ScreenBlockBuilder] \bBlockEntityType\.Builder\.of\((.+)\)\.build\(null\) => new BlockEntityType<>($1)
 ~[EnderFrameContent] \bBlockBehaviour\.Properties\.of\(\) => BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, DISPLAY_BLOCK_ID))
 ~[EnderFrameContent] \bnew BlockItem\(DISPLAY_BLOCK, new Item\.Properties\(\)\) => new BlockItem(DISPLAY_BLOCK, item(DISPLAY_BLOCK_ID).useBlockDescriptionPrefix())
 ~[EnderFrameContent] \bnew DisplayRodItem\(new Item\.Properties\(\) => new DisplayRodItem(item(DISPLAY_ROD_ID)

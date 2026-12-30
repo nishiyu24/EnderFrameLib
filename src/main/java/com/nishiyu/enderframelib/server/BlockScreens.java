@@ -6,9 +6,9 @@ import com.nishiyu.enderframelib.server.state.UIStateManager;
 import com.nishiyu.enderframelib.server.state.UiIds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -18,9 +18,9 @@ public final class BlockScreens {
 
     private BlockScreens() {}
 
-    /** {@code origin} を左下にして {@code width}×{@code height} ブロックの画面を置いて結び、その画面（master）を返す。頁はまだ映さない。 */
-    public static @Nullable EnderScreenBlockEntity place(ServerLevel level, BlockPos origin, Direction facing, int width, int height) {
-        BlockState state = BuiltInRegistries.BLOCK.get(EnderFrameCommands.SCREEN_BLOCK_ID).defaultBlockState();
+    /** {@code origin} を左下にして、{@code block} を {@code width}×{@code height} 個並べた画面を置いて結び、その画面（master）を返す。頁はまだ映さない。 */
+    public static @Nullable EnderScreenBlockEntity place(ServerLevel level, Block block, BlockPos origin, Direction facing, int width, int height) {
+        BlockState state = block.defaultBlockState();
         Direction right = facing.getCounterClockWise();
         for (int dy = 0; dy < height; dy++) {
             for (int dx = 0; dx < width; dx++) {

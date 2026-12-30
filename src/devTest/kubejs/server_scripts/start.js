@@ -20,6 +20,9 @@ const mistakes = {
   option: player => EnderFrame.open(player, { page: 'kubetest:shop', widht: 200 }),
   value: player => EnderFrame.open(player, '<p>x</p>').set('f', () => 1),
   unknown: player => EnderFrame.open(player, 'kubetest:shpo').close(),
+  noblock: player => EnderFrame.placeScreen(player.block, 'south', 1, 1, 'kubetest:board'),
+  nosuchblock: player => EnderFrame.placeScreen('kubetest:scren', player.block, 'south', 1, 1, 'kubetest:board'),
+  noscreen: player => EnderFrame.placeScreen('minecraft:stone', player.block, 'south', 1, 1, 'kubetest:board'),
   handler: player => EnderFrame.open(player, '<button onclick="server:go">go</button>').on('gone', () => {}).on('go', event => event.nothing.here),
   menu: player => EnderFrame.open(player, '<mc-slot index="0"></mc-slot>', menu => menu.slots(EnderFrame.inventory(1)).value('broken', () => player.nothing.here).value('strange', () => goods))
 }

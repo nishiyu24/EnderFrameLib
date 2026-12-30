@@ -28,8 +28,8 @@ class KubeGuideTest {
             "page", List.of(ServerScriptPage.class, ScriptPage.class), "event", List.of(PageAction.class));
     private static final Map<String, List<Class<?>>> CLIENT = Map.of("EnderFrame", List.of(ClientPages.class), "page", List.of(ClientScriptPage.class, ScriptPage.class),
             "event", List.of(PageAction.class));
-    /** {@code KubeEvent} の口と、頁の話でない出来事（コマンドの登録・ログイン）の口。 */
-    private static final Set<String> OF_OTHERS = Set.of("cancel", "register", "has", "get", "keys", "values");
+    /** {@code KubeEvent} の口と、頁の話でない出来事（コマンドとブロックの登録・ログイン）の口。 */
+    private static final Set<String> OF_OTHERS = Set.of("cancel", "register", "create", "has", "get", "keys", "values");
 
     private static String guide() throws IOException {
         return Files.readString(Path.of("docs/kubejs.html")).replace("\r\n", "\n").replace("&quot;", "\"").replace("&#x27;", "'").replace("&gt;", ">").replace("&lt;", "<").replace("&amp;", "&");

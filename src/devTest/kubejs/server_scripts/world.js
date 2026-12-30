@@ -5,7 +5,7 @@ function corner(player) { return player.level.getBlock(player.blockX - 1, player
 
 function showWorld(player) {
   round = 1
-  EnderFrame.placeScreen(corner(player), 'south', 3, 2, { page: 'kubetest:board', id: 'kubetest:round' })
+  EnderFrame.placeScreen('kubetest:screen', corner(player), 'south', 3, 2, { page: 'kubetest:board', id: 'kubetest:round' })
     .set('round', round)
     .on('next', event => event.page.set('round', ++round))
   EnderFrame.hologram(player.level, 'kubetest_sign', [player.x + 2.5, player.y + 1.5, player.z - 3], 'kubetest:board', { width: 2, height: 1, yaw: 0, interactive: false })

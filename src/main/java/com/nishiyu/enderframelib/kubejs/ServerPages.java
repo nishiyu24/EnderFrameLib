@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.kubejs;
 
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.template.EnderScreenBlock;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
 import com.nishiyu.enderframelib.network.StateNbtConverter;
 import com.nishiyu.enderframelib.server.BlockScreens;
@@ -13,6 +14,7 @@ import dev.latvian.mods.kubejs.level.LevelBlock;
 import dev.latvian.mods.kubejs.script.KubeJSContext;
 import dev.latvian.mods.kubejs.typings.Info;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,6 +35,8 @@ public final class ServerPages {
     private static final String DEFAULT_HUD = "main";
     private static final Set<String> HOLOGRAM_KEYS = Set.of("width", "height", "yaw", "interactive");
     private static final float MAX_HOLOGRAM = 32;
+    private static final String HOW_TO_REGISTER = "Register one in kubejs/startup_scripts with StartupEvents.registry('block', event => event.create('mypack:screen', 'enderframelib:screen')), "
+            + "start the game again, and write placeScreen('mypack:screen', block, facing, width, height, page)";
 
     ServerPages() {}
 
@@ -114,18 +118,31 @@ public final class ServerPages {
 
     // ------------------------------------------------------------------ 世界の画面
 
-    @Info("Builds a screen of blocks and shows a page on it. The block is the lower left corner, seen from the front; facing is 'north', 'east', 'south' or 'west'. The size is in blocks, at most 16 by 16. The screen stays in the world.")
-    public ServerScriptPage placeScreen(KubeJSContext cx, LevelBlock block, Direction facing, int width, int height, Object page) {
+    @Info("Builds a screen of blocks and shows a page on it: EnderFrame.placeScreen('mypack:screen', block, 'south', 3, 2, 'mypack:board'). 'mypack:screen' is a block that a startup script registers with the type 'enderframelib:screen'. The block is the lower left corner, seen from the front; facing is 'north', 'east', 'south' or 'west'. The size is in blocks, at most 16 by 16. The screen stays in the world.")
+    public ServerScriptPage placeScreen(KubeJSContext cx, String screenBlock, LevelBlock block, Direction facing, int width, int height, Object page) {
         PageRef ref = PageRef.of(cx, page);
         return ScriptCall.checked(cx, () -> {
+            EnderScreenBlock built = screenBlock(screenBlock);
             if (facing.getAxis().isVertical()) throw new IllegalArgumentException("a screen faces north, east, south or west, not " + facing.getSerializedName());
             int max = EnderScreenBlockEntity.MAX_SIZE;
             if (width < 1 || height < 1 || width > max || height > max) throw new IllegalArgumentException("a screen has 1 to " + max + " blocks on each side, not " + width + " by " + height);
             ResourceLocation name = ref.placed();
-            EnderScreenBlockEntity master = BlockScreens.place(level(block), block.getPos(), facing, width, height);
+            EnderScreenBlockEntity master = BlockScreens.place(level(block), built, block.getPos(), facing, width, height);
             if (master == null) throw new IllegalStateException("no screen could be built at " + block.getPos().toShortString());
             return shown(master, ref, name);
         });
+    }
+
+    @Info("Write the block to build the screen of first: EnderFrame.placeScreen('mypack:screen', block, 'south', 3, 2, 'mypack:board').")
+    public ServerScriptPage placeScreen(KubeJSContext cx, LevelBlock block, Direction facing, int width, int height, Object page) {
+        return ScriptCall.checked(cx, () -> { throw new IllegalArgumentException("placeScreen needs a block to build the screen of. " + HOW_TO_REGISTER); });
+    }
+
+    private static EnderScreenBlock screenBlock(String name) {
+        ResourceLocation id = ResourceLocation.tryParse(name);
+        if (id == null || !BuiltInRegistries.BLOCK.containsKey(id)) throw new IllegalArgumentException("there is no block '" + name + "'. " + HOW_TO_REGISTER);
+        if (BuiltInRegistries.BLOCK.get(id) instanceof EnderScreenBlock screen) return screen;
+        throw new IllegalArgumentException("'" + name + "' is no screen block. " + HOW_TO_REGISTER);
     }
 
     @Info("Shows another page on the screen this block belongs to.")
