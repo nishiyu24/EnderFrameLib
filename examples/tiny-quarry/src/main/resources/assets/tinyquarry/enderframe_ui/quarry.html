@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>{{i18n:block.tinyquarry.quarry}}</title>
+<style>
+  body { margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center; color: #f2ede4; font: 15px minecraft, sans-serif; }
+  .panel { display: flex; gap: 16px; width: 760px; max-width: 96vw; box-sizing: border-box; padding: 16px;
+           background: #2b2620ee; border: 3px solid #15110d; box-shadow: inset 0 0 0 2px #6b5a45; }
+
+  .dig { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .count { font-size: 34px; color: #ffd66b; }
+  .rates { display: flex; gap: 18px; color: #b9ab96; }
+  mc-scene { width: 100%; height: 340px; background: linear-gradient(#141b26, #33291f); border: 2px solid #15110d; box-sizing: border-box; }
+  .ore { position: absolute; right: 10px; top: 92px; width: 104px; height: 104px; padding: 4px; border: 0; background: none; cursor: pointer; transition: transform .08s; }
+  .ore:hover { transform: scale(1.12); }
+  .ore:active { transform: scale(.9); }
+  .ore img { width: 96px; height: 96px; }
+  .hint { color: #b9ab96; }
+  .crew { position: absolute; left: 8px; bottom: 30px; display: flex; align-items: flex-end; gap: 4px; }
+
+  .shop { width: 330px; display: flex; flex-direction: column; gap: 8px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 8px; background: #3a332a; border: 2px solid #15110d; }
+  .row img { width: 36px; height: 36px; }
+  .what { flex: 1; }
+  .about { color: #b9ab96; font-size: 12px; }
+  .level { color: #8fd0ff; }
+  .row button { min-width: 78px; padding: 7px 8px; border: 2px solid #15110d; color: #fff; font: inherit; cursor: pointer; }
+  .ready button { background: #3f8f3a; }
+  .ready button:hover { background: #55b04e; }
+  .poor button { background: #55504a; color: #a79f94; }
+  .maxed button { background: #7a5a1e; color: #ffd66b; }
+  .buy-max, .maxed .buy-cost { display: none; }
+  .maxed .buy-max { display: inline; }
+</style>
+</head>
+<body>
+  <div class="panel">
+    <section class="dig">
+      <div class="count" id="ore">{{ore}}</div>
+      <div class="rates"><span>+<b id="perHit">{{perHit}}</b> {{i18n:tinyquarry.per_hit}}</span><span>+<b id="perSecond">{{perSecond}}</b> {{i18n:tinyquarry.per_second}}</span></div>
+      <!-- The quarry in 3D. The server builds the list of blocks, so it grows with every upgrade. Drag it to look around -->
+      <mc-scene id="pit" data-blocks="{{blocks}}" auto-rotate="true"></mc-scene>
+      <button class="ore" id="dig" onclick="server:dig"><img src="item:{{vein}}"></button>
+      <div class="crew">
+        <mc-entity entity="minecraft:villager" data-if="miners > 0"></mc-entity>
+        <mc-entity entity="minecraft:iron_golem" data-if="drills > 0"></mc-entity>
+      </div>
+      <div class="hint">{{i18n:tinyquarry.dig}}</div>
+    </section>
+    <section class="shop" data-for="u in upgrades" data-row-key="id">
+      <div class="row {{u.look}}">
+        <img src="item:{{u.icon}}">
+        <div class="what"><div>{{u.name | i18n}} <span class="level">{{u.level}}</span></div><div class="about">{{u.about | i18n}}</div></div>
+        <button onclick="server:buy:{{u.id}}"><span class="buy-cost">{{u.cost}}</span><span class="buy-max">{{i18n:tinyquarry.max}}</span></button>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

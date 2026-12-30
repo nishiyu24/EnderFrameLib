@@ -49,6 +49,19 @@ class McHostElementsTest {
         }
     }
 
+    /** {@code data-if} は {@code hidden} を付けて隠す。既定の {@code display} が、それに勝ってはいけない（EF11-4 の見本で見つけた）。 */
+    @Test
+    void hiddenElementsTakeNoSpace() {
+        List<String> tags = List.of("mc-fluid", "mc-entity", "mc-scene", "mc-slot", "mc-slot-grid", "mc-inventory", "mc-bar", "mc-energy", "mc-tank");
+        StringBuilder html = new StringBuilder("<body style='margin:0'>");
+        for (String tag : tags) html.append("<div id='").append(tag).append("'><").append(tag).append(" hidden></").append(tag).append("></div>");
+        try (View v = BulixEngine.html(html.toString()).size(400, 400).withoutDefaultExtensions().extension(new McHostElements()).manualTime().build()) {
+            v.frame(0, true);
+            List<String> shown = tags.stream().filter(tag -> v.window().getDocument().getElementById(tag).getBoundingClientRect().getHeight() > 0).toList();
+            assertEquals(List.of(), shown, "hidden を付けても出ている要素");
+        }
+    }
+
     @Test
     void srcResolutionKeepsTheLegacyRules() {
         List<String> requested = new ArrayList<>();

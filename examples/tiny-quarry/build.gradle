@@ -1,0 +1,47 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+
+version = mod_version
+group = 'com.example.tinyquarry'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    maven { url = enderframelib_repo }
+    maven { url = bulix_repo }
+}
+
+dependencies {
+    implementation "com.nishiyu.enderframelib:enderframelib:${enderframelib_version}"
+}
+
+neoForge {
+    version = neo_version
+
+    runs {
+        client { client() }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = layout.buildDirectory.dir('gameTest') // leaves the world of runServer alone
+        }
+        configureEach { systemProperty 'neoforge.enabledGameTestNamespaces', 'tinyquarry' }
+    }
+
+    mods {
+        tinyquarry { sourceSet sourceSets.main }
+    }
+}
+
+processResources {
+    def values = [mod_version: mod_version, minecraft_version: minecraft_version, neo_version: neo_version, enderframelib_version: enderframelib_version]
+    inputs.properties values
+    filesMatching('META-INF/neoforge.mods.toml') { expand values }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

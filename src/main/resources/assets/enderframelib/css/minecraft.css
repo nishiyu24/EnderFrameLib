@@ -7,11 +7,15 @@
 /* 置換要素（流体・実体・3D の場面）は不可分なインラインとして組む */
 mc-fluid, mc-entity, mc-scene { display: inline-block; }
 
-/* タグマクロ（mc-slot・mc-inventory・mc-bar）が展開するクラス */
+/* タグマクロ（mc-slot・mc-slot-grid・mc-inventory・mc-bar）が展開するクラス */
 .mc-slot { width: 18px; height: 18px; background-color: #8b8b8b; border: 1px solid #373737; box-sizing: border-box; display: inline-block; }
+.mc-slot-grid { display: flex; flex-direction: column; }
 .mc-inventory { display: flex; flex-direction: column; gap: 4px; width: 162px; }
 .mc-inventory-row { display: flex; flex-direction: row; gap: 0px; }
 .mc-bar { position: relative; display: inline-block; width: 140px; height: 14px; overflow: hidden; }
+
+/* 上の display は UA の層の [hidden] に勝つので、隠す決まりをここにも置く（data-if も hidden を付けて隠す） */
+:is(mc-fluid, mc-entity, mc-scene, .mc-slot, .mc-slot-grid, .mc-inventory, .mc-inventory-row, .mc-bar)[hidden]:not([hidden="until-found" i]) { display: none; }
 
 /* Minecraft のチャットの色（§ の書式コード 0〜f）。以前は CSS の名前付き色（red / gray など）がこの値になっていた */
 :root {

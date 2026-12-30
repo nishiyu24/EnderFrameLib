@@ -336,7 +336,7 @@
 - **KubeJS なしでも動く**　KubeJS の型を使うのは `kubejs/` だけ。外から名指すと、配布 JAR の検査が落ちる（JEI と同じ決まり）。
 - **消した物**　使い手の無かった `EnderFrameScriptingBridge` と、`registerPrefixProvider`。
 - **KubeJS の都合**　26.1.2 の KubeJS は、任意と書いてある Better Advanced Tooltips が無いと起動しない。
-- **残したこと**　クライアントの台本から頁を開く口は無い（[EF12-4](../MOD_IMPROVEMENT_PLAN.md#ef12-4) にした）。
+- **残したこと**　クライアントの台本から頁を開く口は無い（[EF12-4](#ef12-4) にした）。
 
 試験は `KubeScriptGameTest`（見本の台本 `src/devTest/kubejs` を、本物の KubeJS で動かす。`./gradlew runGameTestServer -PefKubejs`。`scripts/check.sh` に入れた）、`UiWatchersTest`、`ScriptValuesTest`、`KubeGuideTest`（手引きと口が過不足なく合う）。実機は台本 `kubejs`（1.21.1 と 26.1.2）。使い方は `docs/kubejs.html`。
 
@@ -367,3 +367,25 @@
 - **閉じた後**　タイマーも受け手も残らない。頁がサーバーの物に入れ替わったときも止まる。
 
 試験は `PageScriptsTest`（出どころごとに、動く・動かない）、`RhinoPagesTest`（書き方・値・時間切れ・片付け・手引きの見本）、`PageStorageTest`、`PageOriginTest`。実機は台本 `script`（1.21.1、26.1.2、Rhino なし）。使い方と、Rhino に無い書き方の一覧は `docs/page-scripts.html`。
+
+<a id="ef12-4"></a>
+
+### EF12-4　KubeJS のクライアントの台本から頁を出す
+
+**今**（確認）　台本から使えるのは、サーバーの側の `EnderFrame`（[EF12-2](#ef12-2)）だけ。キーを押して開く画面や、手元だけの HUD を、サーバーを通さずに出せない。
+
+**作る物**　`client_scripts` の `EnderFrame`: 手元の頁（リソースパックと [EF11-1](#ef11-1) のフォルダー）を画面か HUD に出し、値を渡し、操作を受ける。サーバーの側と同じ書き方にする。
+
+**終わりの条件**　キーで開く画面と手元の HUD の台本が、実機で動く。サーバーにこの MOD が無くても動く。書き間違いは、サーバーの側と同じく行つきで出る。
+
+**結果（2026-12-31）**　KubeJS のクライアントの台本（`client_scripts`）でも `EnderFrame` が使え、キーで開く画面と手元だけの HUD を、サーバーを通さずに出せる。NeoForge 1.21.1（KubeJS 2101.7.2-build.382）と 26.1.2（26.1.2-8.0.9）で、同じ見本の台本が動く。素の Minecraft のサーバーと、この MOD も KubeJS も無い NeoForge のサーバーにつないでも動く。
+
+- **口**　`open`・`hud`（名前つきで何枚でも）・`clearHud`・`page`（出ていない間も値を覚えている頁）・`find`・`item`。頁の `set`・`get`・`values`・`on`・`html`・`close` は、サーバーの台本と同じ（共通の親 `ScriptPage`）。
+- **操作**　`onclick="add"` のように、`server:` を付けないものを受ける。`server:…` は、これまで通りサーバーへ行く。
+- **出来事**　`EnderFrameEvents.action` と `closed` は、クライアントの台本でも、自分の頁の分を聞ける。
+- **書き間違い**　無い操作の名前・無い頁・受け手の中の失敗が、ファイル名と行つきで `logs/kubejs/client.log` に出る。頁が無いときは、置く場所と、ある頁の名前も出る。ゲームの起動の途中で頁を開こうとすると、出来事の中で開くように言う。
+- **片付け**　ワールドを離れると閉じる。サーバーの `/ef hud clear` では消えない。
+- **KubeJS の都合**　キーの名前は `KEY_J` の形。`j` と書くと、知らせも無く割り当てなしになる。何行にもわたる文の知らせは、最後の呼び出しの行で出る。どちらも手引きに書いた。
+- **直した不具合**　台本の `event.type` が、手引きにある `click` でなく `onclick` だった（[EF12-2](#ef12-2)）。
+
+試験は `OwnPageTest`（値・操作・残す頁・片付け・サーバーへ何も送らないこと）、`PageActionTest`、`KubeGuideTest`（手引きの見本が、実機で確かめている台本と同じこと）。実機は台本 `kubejs` と、`scripts/join-check.py --kubejs to-vanilla to-neo`（1.21.1 と 26.1.2）。使い方は `docs/kubejs.html`。

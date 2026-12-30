@@ -2,12 +2,15 @@ package com.nishiyu.enderframelib.dom;
 
 import io.github.bulixengine.extension.ElementTemplate;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Minecraft ホストのカスタムタグ {@code <mc-slot>} / {@code <mc-slot-grid>} / {@code <mc-inventory>} /
  * {@code <mc-bar>} / {@code <mc-energy>} / {@code <mc-tank>} を素の HTML の断片へ展開する規則群。
  * 公開の拡張の口（{@code extension.ElementTemplate}）だけで書かれ、エンジン内部の DOM 型には触れない。
  * エンジン本体（core）はこれらのタグ名を知らず、{@link McHostElements}（拡張）が明示して登録する。
+ *
+ * <p>部品の設定に使わない属性（{@code id}・{@code hidden}・{@code data-if}・{@code title} など）は、展開した外側の要素へそのまま渡す。
  */
 final class McTagTemplates {
 
@@ -31,8 +34,9 @@ final class McTagTemplates {
     private static String buildSlot(Map<String, String> a) {
         String index = attr(a, "index", attr(a, "slot", "0"));
         StringBuilder sb = new StringBuilder();
-        slotDiv(sb, index, attr(a, "class", ""), attr(a, "style", ""), attr(a, "id", ""));
-        return sb.toString();
+        root(sb, a, "mc-slot", "", Set.of("index", "slot", "data-slot"));
+        sb.setLength(sb.length() - 1);
+        return sb.append(" data-slot=\"").append(ElementTemplate.escape(index)).append("\"></div>").toString();
     }
 
     /** {@code <mc-slot-grid cols rows gap start>} → 行ごとの flex コンテナ。 */
@@ -43,11 +47,11 @@ final class McTagTemplates {
         int gap = intAttr(a, "gap", 0, 0);
 
         StringBuilder sb = new StringBuilder();
-        open(sb, "div", null, "display:flex;flex-direction:column;gap:" + gap + "px;" + attr(a, "style", ""));
+        root(sb, a, "mc-slot-grid", "gap:" + gap + "px;", Set.of("start", "cols", "rows", "gap"));
         int index = start;
         for (int r = 0; r < rows; r++) {
             open(sb, "div", null, "display:flex;flex-direction:row;gap:" + gap + "px;");
-            for (int c = 0; c < cols; c++) slotDiv(sb, String.valueOf(index++), "", "", "");
+            for (int c = 0; c < cols; c++) slotDiv(sb, index++);
             sb.append("</div>");
         }
         sb.append("</div>");
@@ -70,17 +74,17 @@ final class McTagTemplates {
         }
 
         StringBuilder sb = new StringBuilder();
-        open(sb, "div", "mc-inventory", "display:flex;flex-direction:column;gap:4px;" + attr(a, "style", ""));
+        root(sb, a, "mc-inventory", "", Set.of("start", "hotbar", "hotbar-first"));
         open(sb, "div", null, "display:flex;flex-direction:column;gap:0px;");
         int index = mainStart;
         for (int r = 0; r < 3; r++) {
             inventoryRow(sb);
-            for (int c = 0; c < 9; c++) slotDiv(sb, String.valueOf(index++), "", "", "");
+            for (int c = 0; c < 9; c++) slotDiv(sb, index++);
             sb.append("</div>");
         }
         sb.append("</div>");
         inventoryRow(sb);
-        for (int c = 0; c < 9; c++) slotDiv(sb, String.valueOf(hotbarStart + c), "", "", "");
+        for (int c = 0; c < 9; c++) slotDiv(sb, hotbarStart + c);
         sb.append("</div>");
         sb.append("</div>");
         return sb.toString();
@@ -97,7 +101,7 @@ final class McTagTemplates {
         if ("none".equalsIgnoreCase(label)) label = "";
 
         StringBuilder sb = new StringBuilder();
-        open(sb, "div", "mc-bar", "position:relative;overflow:hidden;background-color:" + bg + ";" + attr(a, "style", ""));
+        root(sb, a, "mc-bar", "background-color:" + bg + ";", Set.of("value", "min", "max", "color", "bg", "label", "fluid"));
         sb.append("<progress value=\"").append(ElementTemplate.escape(value))
                 .append("\" min=\"").append(ElementTemplate.escape(min))
                 .append("\" max=\"").append(ElementTemplate.escape(max))
@@ -140,14 +144,25 @@ final class McTagTemplates {
     // 組み立ての補助
     // ==========================================
 
-    /** スロット 1 つ（開いて閉じる）。{@code id} が空なら振らない。 */
-    private static void slotDiv(StringBuilder sb, String index, String extraClass, String style, String id) {
-        sb.append("<div");
-        if (!id.isEmpty()) sb.append(" id=\"").append(ElementTemplate.escape(id)).append('"');
-        sb.append(" class=\"").append(ElementTemplate.escape(extraClass.isEmpty() ? "mc-slot" : "mc-slot " + extraClass)).append('"')
-                .append(" data-slot=\"").append(ElementTemplate.escape(index)).append('"');
-        if (!style.isEmpty()) sb.append(" style=\"").append(ElementTemplate.escape(style)).append('"');
-        sb.append("></div>");
+    /**
+     * 外側の要素の開始タグ。タグに書かれた属性を渡し、クラスとスタイルは部品のものに足す。{@code display} は、ここに書かずに
+     * {@code minecraft.css} に置く（{@code hidden} が効かなくなる）。閉じるのは呼び出し側。
+     * @param settings 部品の設定に使う属性（渡さない）
+     */
+    private static void root(StringBuilder sb, Map<String, String> a, String cssClass, String style, Set<String> settings) {
+        String extraClass = attr(a, "class", ""), allStyles = style + attr(a, "style", "");
+        sb.append("<div class=\"").append(ElementTemplate.escape(extraClass.isEmpty() ? cssClass : cssClass + " " + extraClass)).append('"');
+        if (!allStyles.isEmpty()) sb.append(" style=\"").append(ElementTemplate.escape(allStyles)).append('"');
+        a.forEach((name, value) -> {
+            if (name.equals("class") || name.equals("style") || settings.contains(name)) return;
+            sb.append(' ').append(name).append("=\"").append(ElementTemplate.escape(value == null ? "" : value)).append('"');
+        });
+        sb.append('>');
+    }
+
+    /** 並べるスロット 1 つ（開いて閉じる）。 */
+    private static void slotDiv(StringBuilder sb, int index) {
+        sb.append("<div class=\"mc-slot\" data-slot=\"").append(index).append("\"></div>");
     }
 
     private static void inventoryRow(StringBuilder sb) {

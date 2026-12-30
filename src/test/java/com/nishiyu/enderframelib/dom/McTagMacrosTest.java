@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -34,6 +35,22 @@ public class McTagMacrosTest {
         assertTrue(slot.getClassList().contains("mc-slot"));
         assertTrue(slot.getClassList().contains("big"));
         assertEquals("margin:2px", slot.getAttribute("style"));
+    }
+
+    /** 部品の設定に使わない属性は、展開しても残る（ブラウザーのプレビューと同じ）。捨てると、{@code data-if} も {@code id} も黙って効かない。 */
+    @Test
+    public void attributesOfTheTagStayOnTheElement() {
+        for (String tag : new String[]{"mc-slot", "mc-slot-grid", "mc-inventory", "mc-bar", "mc-energy", "mc-tank"}) {
+            Element root = expanded("<" + tag + " id='x' class='big' style='margin:2px' data-if='ready' title='a \"b\"' value='1' start='2' index='3' fluid='water'></" + tag + ">")
+                    .getBody().getChildren().item(0);
+            assertEquals("x", root.getId(), tag);
+            assertTrue(root.getClassList().contains("big"), tag);
+            assertTrue(root.getAttribute("style").endsWith("margin:2px"), tag);
+            assertEquals("ready", root.getAttribute("data-if"), tag);
+            assertEquals("a \"b\"", root.getAttribute("title"), tag);
+        }
+        Element bar = expanded("<mc-bar value='30' max='60' label='HP'></mc-bar>").getBody().getChildren().item(0);
+        for (String setting : new String[]{"value", "max", "label"}) assertNull(bar.getAttribute(setting), setting + " は、部品の設定");
     }
 
     @Test

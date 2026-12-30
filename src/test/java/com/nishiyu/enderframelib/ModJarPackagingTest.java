@@ -72,6 +72,8 @@ class ModJarPackagingTest {
         assertCaught("根に org/lwjgl/", m -> put(m, "org/lwjgl/Version.class", new byte[] {1}));
         assertCaught("根に com/google/gson/", m -> put(m, "com/google/gson/Gson.class", new byte[] {1}));
         assertCaught("根に com/nishiyu/enderframelib/devtest/", m -> put(m, "com/nishiyu/enderframelib/devtest/BlocksApp.class", new byte[] {1}));
+        assertCaught("根に com/example/", m -> put(m, "com/example/tinyquarry/TinyQuarry.class", new byte[] {1})); // examples/（EF11-4）
+        assertCaught("根に data/quarry/", m -> put(m, "data/quarry/enderframe_ui/hud.html", new byte[] {'x'}));
         assertCaught("内包した JAR", m -> put(m, ModJarInspector.JARJAR_DIR + "lwjgl-3.3.3.jar", new byte[] {1}));
     }
 

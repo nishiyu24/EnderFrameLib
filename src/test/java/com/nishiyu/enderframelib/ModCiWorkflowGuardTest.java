@@ -108,6 +108,13 @@ class ModCiWorkflowGuardTest {
         assertTrue(build.lines().anyMatch(l -> l.strip().equals("run: bash scripts/check.sh --mc ${{ matrix.mc }}")), "CI は、版ごとに check.sh の全部を流す");
     }
 
+    /** EF11-4: 見本の MOD は、いま組んだ MOD を引いて毎回組み、その試験を回す。 */
+    @Test
+    void theExampleModIsBuiltOnEveryCheck() throws IOException {
+        String check = Files.readString(Path.of("scripts/check.sh"), StandardCharsets.UTF_8);
+        assertTrue(check.contains("cd examples/tiny-quarry") && check.contains("build runGameTestServer") && check.lines().anyMatch(l -> l.strip().equals("example")), "check.sh が見本を組む");
+    }
+
     private static String value(String properties, String key) {
         Matcher m = Pattern.compile("(?m)^" + key + "=(\\S+)").matcher(properties);
         return m.find() ? m.group(1) : null;

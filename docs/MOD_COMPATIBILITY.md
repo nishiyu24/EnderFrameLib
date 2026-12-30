@@ -19,7 +19,7 @@
 | Controlify（コントローラー） | 3.0.1（YACL 3.8.2 と一緒に） | 21.1.248 | **動く**。入れた状態で、頁の寿命・画面の一部の頁・ツールチップの台本が全て合。コントローラーそのものは、つないで確かめていない |
 | Legendary Tooltips | 1.5.5（Iceberg・Prism と一緒に） | 21.1.248 | **動く**。頁のツールチップも、Minecraft のツールチップの中の頁も出る |
 | Obscure Tooltips | 4.2.5（Fragmentum と一緒に） | 21.1.248 | **頁のツールチップは出ない**。この MOD が全てのツールチップを自分の物に置き換えるため。落ちたり重なったりはしない |
-| KubeJS（[EF12-2](archive/02_mod_improvement_from_ef10.md#ef12-2)） | 2101.7.2-build.382（Minecraft 26.1.2 では 26.1.2-8.0.9） | 21.1.248 | **動く**。台本から頁・HUD・世界の画面・コンテナの頁を出せる。KubeJS と一緒に入る Rhino で、手元の頁の `<script>` も動く（[EF12-3](archive/02_mod_improvement_from_ef10.md#ef12-3)） |
+| KubeJS（[EF12-2](archive/02_mod_improvement_from_ef10.md#ef12-2)） | 2101.7.2-build.382（Minecraft 26.1.2 では 26.1.2-8.0.9） | 21.1.248 | **動く**。台本から頁・HUD・世界の画面・コンテナの頁を出せる。クライアントの台本からも、キーで開く画面と手元だけの HUD を出せ、この MOD の無いサーバーでも動く（[EF12-4](archive/02_mod_improvement_from_ef10.md#ef12-4)）。KubeJS と一緒に入る Rhino で、手元の頁の `<script>` も動く（[EF12-3](archive/02_mod_improvement_from_ef10.md#ef12-3)） |
 | MOD の数が多い専用サーバー | サーバー 56 個、クライアント 58 個（下の一覧） | 21.1.269 | **動く**。2 人がつなぎ、頁・HUD・世界の画面・欄の入力・追跡表示を同時に使えた。サーバーの記録に、この MOD の警告は無い |
 
 ## MOD の数が多いサーバーで入れたもの

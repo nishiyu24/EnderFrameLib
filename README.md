@@ -38,7 +38,8 @@ Jar-in-Jar (`META-INF/jarjar/`). The build reads no engine sources. The mod runs
 - **Built-in Themes:** `enderframelib:dark.css`, `enderframelib:vanilla.css`, `enderframelib:brass.css`.
 - **Reactive Attributes & i18n:** `data-model`, `data-bind`, `data-if`, `data-show`, `data-for`, `data-key`, `data-row-key`, `data-class`, `data-channel`, `data-list`, `data-i18n` (`{{i18n:key}}`), `data-item`, `data-sound`, `data-syntax`, `data-hud`, `data-tracker`, `data-dropzone`, `data-slot`, `data-forward`, `data-forward-action`. Tooltips use the standard `title` attribute; item and fluid images (`<img src="item:...">`) get the item name as their `title` unless the page sets one. Drag and drop uses the standard `draggable` attribute; `ondrop` names the screen action that receives the drop.
 
-To use the mod from your own mod, follow [Getting started](docs/getting-started.html).
+To use the mod from your own mod, follow [Getting started](docs/getting-started.html), or copy one of the [examples](examples/README.md): a complete
+sample mod and a set of KubeJS scripts, both a small incremental game with a quarry in 3D.
 
 ## Layout
 
@@ -53,6 +54,7 @@ To use the mod from your own mod, follow [Getting started](docs/getting-started.
   src/main/resources   assets, datapack UIs (data/enderframelib/enderframe_ui/*.html), mixins
   src/main/templates   neoforge.mods.toml template
   src/devTest          test site loaded only by development runs (never packaged)
+  examples/            a sample mod (its own Gradle project) and KubeJS scripts to copy (never packaged)
   src/test/java        headless tests (no Minecraft client is started)
   src/test/resources   mod-only test data (Chrome-measured rectangles, server baselines, ratchet tables)
   docs/                mod guides, command reference, in-game test specifications (listed below)

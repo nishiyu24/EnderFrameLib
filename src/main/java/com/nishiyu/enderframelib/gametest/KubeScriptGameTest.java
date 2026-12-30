@@ -133,6 +133,43 @@ public final class KubeScriptGameTest {
         PageMenuGameTest.finish(helper, player);
     }
 
+    /** そのまま使える見本（{@code examples/kubejs}。EF11-4）: 掘って買う画面と HUD、品物を売る容れ物、世界の画面。 */
+    @GameTest(template = "empty_floor", batch = "kubejs_example")
+    public static void theExampleIsAGame(GameTestHelper helper) {
+        ServerPlayer player = PageMenuGameTest.player(helper);
+        command(player, "quarry");
+        UIStateImpl screen = page(player, "quarry:screen"), hud = page(player, "quarry:hud");
+        for (int i = 0; i < 12; i++) act(player, screen, "dig", "");
+        for (String wrong : new String[] {"miner", "ore", "constructor", ""}) act(player, screen, "buy", wrong); // 足りない物と、売っていない物
+        same(helper, "12 12 0", screen.get("ore") + " " + hud.get("ore") + " " + screen.get("perSecond"), "ore after digging");
+        act(player, screen, "buy", "pickaxe");
+        same(helper, "2 2 2", screen.get("ore") + " " + hud.get("ore") + " " + screen.get("perHit"), "ore after buying");
+        helper.assertTrue(screen.getString("blocks").startsWith("0,0,0:minecraft:coal_ore;2,0,1:minecraft:deepslate;"), "the quarry in 3D: " + screen.get("blocks"));
+
+        player.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 6));
+        player.getInventory().setItem(10, new ItemStack(Items.DIRT, 6));
+        command(player, "quarry cart");
+        for (int slot : new int[] {5, 6}) PageMenuGameTest.click(player, slot, 0, ClickType.QUICK_MOVE);
+        player.containerMenu.broadcastChanges();
+        UIStateImpl cart = page(player, "quarry:cart");
+        same(helper, "1200 6", cart.get("worth") + " " + held(player, Items.DIRT), "the worth of the cart");
+        act(player, cart, "sell", "");
+        same(helper, "1.2K true", hud.get("ore") + " " + player.containerMenu.getSlot(0).getItem().isEmpty(), "ore after selling");
+        player.connection.handleContainerClose(new ServerboundContainerClosePacket(player.containerMenu.containerId));
+
+        command(player, "quarry board"); // 管理する人だけ
+        helper.assertTrue(UIStateManager.find("quarry_board") == null, "a player without rights placed the board");
+        var server = helper.getLevel().getServer();
+        server.getPlayerList().op(player.getGameProfile());
+        command(player, "quarry board");
+        UIStateImpl board = UIStateManager.find("quarry_board");
+        helper.assertTrue(board != null, "no board");
+        same(helper, player.getGameProfile().getName() + " 1.2K", ((Map<?, ?>) ((List<?>) board.get("rows")).getFirst()).get("name") + " " + ((Map<?, ?>) ((List<?>) board.get("rows")).getFirst()).get("ore"), "the first row");
+        server.getPlayerList().deop(player.getGameProfile());
+        for (UIStateImpl state : List.of(screen, hud, board)) state.close();
+        PageMenuGameTest.finish(helper, player);
+    }
+
     /** 書き間違いは、台本のファイル名と行つきで分かる。失敗する受け手は、サーバーを止めない。 */
     @GameTest(template = "empty_floor", batch = "kubejs_mistakes", timeoutTicks = 200)
     public static void aMistakeIsReportedWithItsLine(GameTestHelper helper) {
@@ -185,8 +222,15 @@ public final class KubeScriptGameTest {
     /** 台本が書き込む記録（{@code start.js}）。 */
     private static UIState log() { return EnderFrameAPI.get().stateOf(Ui.html("<p></p>").session("kubetest:log")); }
 
-    private static void run(ServerPlayer player, String name) {
-        player.level().getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(), "kubetest " + name);
+    private static void run(ServerPlayer player, String name) { command(player, "kubetest " + name); }
+
+    private static void command(ServerPlayer player, String line) {
+        player.level().getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(), line);
+    }
+
+    private static UIStateImpl page(ServerPlayer player, String name) {
+        return shownTo(player).stream().filter(state -> state.name().equals(name)).findFirst()
+                .orElseThrow(() -> new IllegalStateException("no page '" + name + "': " + shownTo(player)));
     }
 
     /** 見ている頁。入ったときに台本が出す HUD（hud.js の {@code hello}）は除く。 */

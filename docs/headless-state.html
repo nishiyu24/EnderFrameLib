@@ -14,6 +14,7 @@
 <a href="#section-4">Machines and chests with item slots</a>
 <a href="#section-2">In-world screens driven by state</a>
 <a href="#section-3">Holograms and items driven by state</a>
+<a href="#section-5">Blocks, items and creatures in 3D</a>
 </details></nav>
 <article>
 <h1>Machine UIs &amp; In-World Surfaces with Headless State</h1>
@@ -222,6 +223,24 @@ Surfaces.drawItem(stack, displayContext, pose, buffer, light, spec); // from ren
 screens and holograms. For a page that players aim at and click, use a block screen or an interactive hologram.</p>
 <p><code>showSurface</code> is for players you choose (who is near, who holds the item). Chunk-tracking players are handled
 automatically only for block screens.</p>
+<hr />
+<h2 id="section-5">Blocks, items and creatures in 3D</h2>
+<p>A page can show things of the game, and values of the state decide which. No code on the client is needed:</p>
+<pre><code class="language-html">&lt;mc-scene data-blocks=&quot;{{blocks}}&quot; auto-rotate=&quot;true&quot; style=&quot;width: 300px; height: 300px&quot;&gt;&lt;/mc-scene&gt;
+&lt;img src=&quot;item:{{ore}}&quot; width=&quot;32&quot; height=&quot;32&quot;&gt;
+&lt;mc-entity entity=&quot;minecraft:{{helper}}&quot;&gt;&lt;/mc-entity&gt;
+</code></pre>
+<pre><code class="language-java">state.set(&quot;blocks&quot;, &quot;0,0,0:minecraft:stone;1,0,0:minecraft:stone;0,1,0:minecraft:barrel&quot;); // x,y,z:block, separated by ;
+state.set(&quot;ore&quot;, &quot;minecraft:iron_ore&quot;).set(&quot;helper&quot;, &quot;villager&quot;);
+</code></pre>
+<ul>
+<li><strong><code>&lt;mc-scene&gt;</code></strong> shows blocks as a model that fits its box. Set the value again and the model changes. Players turn it by dragging, move closer
+with the wheel, and get the first view back with the right button; <code>auto-rotate=&quot;true&quot;</code> turns it slowly. Every block has its default state. For
+other states, labels and highlights, fill the scene from a screen of your own on the client: <code>getScene(&quot;id&quot;)</code>.</li>
+<li><strong><code>&lt;img src=&quot;item:…&quot;&gt;</code></strong> shows an item as in an inventory slot, blocks in 3D. Set an <code>ItemStack</code> as the value to keep its count and enchantments.</li>
+<li><strong><code>&lt;mc-entity&gt;</code></strong> shows a creature that turns slowly.</li>
+</ul>
+<p>The sample mod <a href="../examples/tiny-quarry/README.md">examples/tiny-quarry</a> uses all three: its quarry grows on the page with every upgrade.</p>
 </article>
 </main>
 <footer><a href="#top">↑ Back to top</a></footer>

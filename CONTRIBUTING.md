@@ -21,7 +21,8 @@ bash scripts/engine-repo.sh build/engine-repo
 ./gradlew test                     # Minecraft を起動しないヘッドレスのテスト。配布 JAR の検査 ModJarPackagingTest を含む
 ./gradlew runGameTestServer        # サーバー側ライフサイクルのゲームテスト（ソース）
 ./gradlew runPackagedGameTestServer   # 同じゲームテストを配布 JAR（jarJar）を mods/ から読んで
-./gradlew runGameTestServer -PefKubejs   # KubeJS と一緒に、見本の台本（src/devTest/kubejs）の GameTest だけを
+./gradlew runGameTestServer -PefKubejs   # KubeJS と一緒に、見本の台本（src/devTest/kubejs と examples/kubejs）の GameTest だけを
+./gradlew publish && (cd examples/tiny-quarry && ./gradlew build runGameTestServer)   # 写して使う見本の MOD を、発行した MOD の JAR だけで組んで動かす
 ./gradlew runPackagedGameTestServer -PefMods=<フォルダー>   # ほかの MOD の JAR を配布 JAR と一緒に mods/ へ置いて（runPackagedClient も）
 ./gradlew runClient                # 開発クライアント（IDE では「Client」）
 ./gradlew runPackagedClient        # 配布 JAR だけを mods/ から読むクライアント

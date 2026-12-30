@@ -47,6 +47,9 @@ links.</li>
 </ul>
 <hr />
 <h2 id="section-1">Installation</h2>
+<p>The quickest start is the sample mod in <a href="../examples/tiny-quarry/README.md">examples/tiny-quarry</a>: a small incremental game with a block, a page
+with a 3D quarry that grows, saving, translations and tests. It is a project of its own, so you can copy the folder and change it. To add EnderFrameLib to a mod you
+already have, read on.</p>
 <p>In the EnderFrameLib checkout, run <code>bash scripts/engine-repo.sh build/engine-repo</code> to download and verify the three Bulix modules. Then run <code>./gradlew publish</code> to publish the mod to <code>build/repo</code>. On Windows use <code>gradlew.bat</code>. In your own mod project, point Gradle to both repositories.</p>
 <pre><code class="language-gradle">repositories {
     maven { url = &quot;file:///path/to/EnderFrameLib/build/repo&quot; }

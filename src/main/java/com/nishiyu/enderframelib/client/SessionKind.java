@@ -8,6 +8,6 @@ public enum SessionKind {
     LOCAL,
     /** サーバーの頁。届いた HTML を読み、値と動作はサーバーの状態（{@code UIState}）とやり取りする。まだ無ければ頼む。 */
     SERVER,
-    /** 手元のテンプレートと、サーバーの状態（{@code UIState}）。操作はサーバーの状態へ送る。 */
+    /** 手元のテンプレートと、サーバーの状態（{@code UIState}）。操作はサーバーの状態へ送る。{@link PageOwner} のある頁（EF12-4）では、値も操作も手元の持ち主のもの。 */
     TEMPLATE
 }

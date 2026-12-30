@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # MOD の検査。固定したエンジン（engine.lock.tsv）だけで組み、試験（配布 JAR の検査を含む）と、ソース・配布 JAR の両方の
 # GameTest サーバーを回し、組んだ配布 JAR を最も新しい NeoForge（gradle.properties の neo_newest_version）でも動かす。続けて、ほかの版の Minecraft
-# （src/mc/<版>.properties）の JAR を組み、ソースと配布 JAR の GameTest サーバーを回す。KubeJS のある版は、KubeJS と一緒の起動でも回す。CI（.github/workflows/build.yml）と手元で同じものを使う。
+# （src/mc/<版>.properties）の JAR を組み、ソースと配布 JAR の GameTest サーバーを回す。KubeJS のある版は、KubeJS と一緒の起動でも回す。
+# 写して使う見本（examples/）も、組んだ JAR で組んで動かす。CI（.github/workflows/build.yml）と手元で同じものを使う。
 #
 #   bash scripts/check.sh                 # 全ての版の Minecraft の検査
 #   bash scripts/check.sh --mc 26.1.2     # 1 つの版だけ（1.21.1 も書ける。CI は版ごとのジョブに分ける）
@@ -53,6 +54,14 @@ kubejs() { # $1 = 版の値のファイル。KubeJS のある版だけ、見本�
   echo "[check] KubeJS と一緒に起動し、見本の台本を動かす"
   run "$@" -PefKubejs runGameTestServer
 }
+example() { # 見本の MOD（examples/tiny-quarry。EF11-4）を、いま組んだ MOD を発行した物だけで組み、その GameTest を回す
+  echo "[check] 見本の MOD を組んで動かす"
+  run publish
+  local out; out="$(mktemp)"
+  (cd examples/tiny-quarry && "${gradlew[@]}" --console=plain --stacktrace -Penderframelib_repo="$here/build/repo" -Pbulix_repo="$engine" build runGameTestServer) | tee "$out"
+  grep -qE 'All [1-9][0-9]* required tests passed' "$out" || { echo "見本の MOD の GameTest が流れていない" >&2; exit 1; }
+  rm -f "$out"
+}
 digest() { # $1 = 作った物の場所
   local jars=("$1"/libs/*.jar)
   if [ -f "${jars[0]}" ]; then java scripts/JarDigest.java "${jars[@]}" | tee "$1/mod-jar.tsv"; fi
@@ -63,6 +72,7 @@ if [ -z "$only" ] || [ "$only" = "$base" ]; then
     echo "[check] 組んだ配布 JAR を NeoForge $newest で動かす"
     run -PefNeo="$newest" runPackagedGameTestServer
     kubejs gradle.properties
+    example
   fi
   digest build
 fi

@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "stone": "minecraft:block/polished_deepslate",
+    "top": "minecraft:block/chiseled_deepslate",
+    "particle": "#stone"
+  },
+  "elements": [
+    {
+      "from": [1, 0, 1], "to": [15, 3, 15],
+      "faces": {
+        "down": { "texture": "#stone", "cullface": "down" }, "up": { "texture": "#stone" },
+        "north": { "texture": "#stone" }, "south": { "texture": "#stone" }, "west": { "texture": "#stone" }, "east": { "texture": "#stone" }
+      }
+    },
+    {
+      "from": [4, 3, 4], "to": [12, 6, 12],
+      "faces": { "north": { "texture": "#stone" }, "south": { "texture": "#stone" }, "west": { "texture": "#stone" }, "east": { "texture": "#stone" } }
+    },
+    {
+      "from": [2, 6, 2], "to": [14, 8, 14],
+      "faces": {
+        "down": { "texture": "#stone" }, "up": { "texture": "#top" },
+        "north": { "texture": "#stone" }, "south": { "texture": "#stone" }, "west": { "texture": "#stone" }, "east": { "texture": "#stone" }
+      }
+    }
+  ]
+}

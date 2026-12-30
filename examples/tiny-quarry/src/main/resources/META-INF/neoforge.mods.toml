@@ -1,0 +1,30 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="tinyquarry"
+version="${mod_version}"
+displayName="Tiny Quarry"
+description='''A small incremental game. Dig the ore, and buy better tools on a page.'''
+
+[[dependencies.tinyquarry]]
+modId="neoforge"
+type="required"
+versionRange="[${neo_version},)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.tinyquarry]]
+modId="minecraft"
+type="required"
+versionRange="[${minecraft_version}]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.tinyquarry]]
+modId="enderframelib"
+type="required"
+versionRange="[${enderframelib_version},)"
+ordering="AFTER"
+side="BOTH"

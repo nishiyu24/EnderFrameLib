@@ -1,0 +1,15 @@
+{
+  "block.tinyquarry.quarry": "小さな採掘場",
+  "tinyquarry.per_hit": "1 回につき",
+  "tinyquarry.per_second": "1 秒につき",
+  "tinyquarry.dig": "鉱石をクリックすると掘れる",
+  "tinyquarry.max": "最大",
+  "tinyquarry.upgrade.pickaxe": "つるはしを研ぐ",
+  "tinyquarry.upgrade.pickaxe.about": "1 回につき +1",
+  "tinyquarry.upgrade.miner": "作業員",
+  "tinyquarry.upgrade.miner.about": "1 秒につき +1",
+  "tinyquarry.upgrade.drill": "ドリル",
+  "tinyquarry.upgrade.drill.about": "1 秒につき +10",
+  "tinyquarry.upgrade.vein": "豊かな鉱脈",
+  "tinyquarry.upgrade.vein.about": "全部が 3 倍"
+}

@@ -288,10 +288,11 @@ neoForge {
 }
 
 // GameTest のサーバーは、MOD を読み込めないと、試験を 1 件も流さずに 0（成功）で終わることがある。通った件数がログに無ければ落とす
-// -PefKubejs: KubeJS の見本の台本と頁（src/devTest/kubejs）を、起動のゲームのディレクトリへ写す（EF12-2）
+// -PefKubejs: KubeJS の見本の台本と頁（src/devTest/kubejs と、配る見本の examples/kubejs）を、起動のゲームのディレクトリへ写す（EF12-2）
 if (project.hasProperty('efKubejs')) ['gameTestServer', 'mcworldClient', 'mcworldServer'].each { runName ->
     def scripts = tasks.register("kubejsScriptsFor${runName.capitalize()}", Copy) {
         from('src/devTest/kubejs')
+        from('examples/kubejs') { exclude 'README.md' } // EF11-4
         from('src/main/resources/data/enderframelib/structure/empty_floor.nbt') { into 'data/kubetest/structure' } // 1.21.1 の試験の型枠は、試験と同じ名前空間
         into(neoForge.runs.getByName(runName).gameDirectory.dir('kubejs'))
     }
@@ -491,6 +492,7 @@ tasks.named('test', Test) {
     inputs.files(files({ projectDir.listFiles().findAll { it.isFile() && (it.name.endsWith('.md') || it.name in ['build.gradle', 'settings.gradle', 'gradle.properties', 'engine.lock.tsv']) } },
             ['src/main/java', 'src/main/resources', 'src/mc', 'src/test/java', 'src/test/resources', 'src/devTest/java', 'src/devTest/resources', 'docs', 'scripts', '.github'].collect { file(it) }.findAll { it.exists() }))
             .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('modFilesReadByTests')
+    inputs.files(fileTree('examples') { exclude '**/build/**', '**/.gradle/**', '**/run/**' }).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('examplesReadByTests')
 
     // 配布 JAR の検査（ModJarPackagingTest）。完成した JAR と、内包の入力（座標ごとの JAR）と選ぶべき版を渡す
     // （項目の区切りは「|」。座標の「:」と Windows のドライブの「:」に当たらない）

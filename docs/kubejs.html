@@ -24,6 +24,8 @@
 <article>
 <h1>Pages from KubeJS Scripts</h1>
 <p class="intro">Open screens, HUDs, item boxes and screens in the world with a few lines of a server script, or pages of the player's own from a client script. No mod to write.</p>
+<p>To see it work first, copy the scripts of <a href="../examples/kubejs/README.md">examples/kubejs</a> into your <code>kubejs</code> folder: a small incremental game with a screen, a HUD,
+a container and a screen in the world. Run <code>/reload</code>, then <code>/quarry</code>.</p>
 <h2 id="section-1">Your first page</h2>
 <p>Pages are HTML files in the data of your pack. Put this one in <code>kubejs/data/mypack/enderframe_ui/shop.html</code>; its name is <code>mypack:shop</code>:</p>
 <pre><code class="language-html">&lt;!DOCTYPE html&gt;
@@ -263,6 +265,8 @@ shop.js#15: The page &#x27;mypack:shop&#x27; has no onclick=&quot;server:bye&quo
 <ul><li>A function that fails (<code>page.on</code>, <code>menu.value</code> and so on) is reported with its line. The page stays open, and the other functions go on.</li>
 <li>After <code>/reload</code>, functions of the old scripts never run twice: events belong to the new scripts, and the first <code>page.on</code> of the new script removes the old ones of that page. Pages that are open keep their old functions until then.</li>
 <li>For a statement over several lines, the line of its last call is named.</li>
+<li>In a loop, write <code>let</code> and not <code>const</code>: the JavaScript of KubeJS keeps the first value of a <code>const</code> for all rounds, without a message.</li>
+<li>What you keep in <code>player.persistentData</code> comes back as NBT, not as a number. Read it with <code>NBT.fromTag(player.persistentData.get(&#x27;ore&#x27;)) || 0</code>.</li>
 <li>Give a page its functions where you open it, not at the top of a file: there is no player and no page yet when a script is loaded.</li></ul>
 <h2 id="section-10">What is needed</h2>
 <ul><li>Minecraft 1.21.1 with KubeJS 2101.7.2 (build 382 or newer), or Minecraft 26.1.2 with KubeJS 26.1.2-8.0.9. That KubeJS starts only with Better Advanced Tooltips.</li>

@@ -1,0 +1,15 @@
+{
+  "block.tinyquarry.quarry": "Tiny Quarry",
+  "tinyquarry.per_hit": "per hit",
+  "tinyquarry.per_second": "per second",
+  "tinyquarry.dig": "Click the ore to dig",
+  "tinyquarry.max": "MAX",
+  "tinyquarry.upgrade.pickaxe": "Sharper pickaxe",
+  "tinyquarry.upgrade.pickaxe.about": "+1 per hit",
+  "tinyquarry.upgrade.miner": "Miner",
+  "tinyquarry.upgrade.miner.about": "+1 per second",
+  "tinyquarry.upgrade.drill": "Drill",
+  "tinyquarry.upgrade.drill.about": "+10 per second",
+  "tinyquarry.upgrade.vein": "Richer vein",
+  "tinyquarry.upgrade.vein.about": "Everything x3"
+}

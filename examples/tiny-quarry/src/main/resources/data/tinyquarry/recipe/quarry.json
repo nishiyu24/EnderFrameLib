@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [" P ", " C ", "DDD"],
+  "key": {
+    "P": { "item": "minecraft:iron_pickaxe" },
+    "C": { "item": "minecraft:coal_block" },
+    "D": { "item": "minecraft:polished_deepslate" }
+  },
+  "result": { "id": "tinyquarry:quarry" }
+}

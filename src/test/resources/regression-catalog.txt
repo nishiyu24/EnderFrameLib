@@ -186,3 +186,4 @@ EF11-3 | PageMenuGameTest#aPageCanOpenAnotherWhenItCloses | 閉じたときの�
 EF7-5 | PageTypingTest#keysTypedInAFieldGoToThePageFirst, PageTypingTest#aPressOutsideThePageLeavesTheField, PageTypingTest#anotherFieldOnTheScreenKeepsItsKeys | EMI か REI があると、品物の上にポインターを置いて頁の欄に打った「r」や「u」が入らず、レシピが開いた
 EF12-2 | PageActionTest#theTypeIsTheEventOfThePage | KubeJS の台本の event.type が、手引きにある click でなく onclick になった
 EF7-5 | ViewerAnswersTest#theListAvoidsEveryPage | 持ち物などの画面の右に置いた頁に、EMI と REI の一覧が重なった
+EF11-4 | McHostElementsTest#hiddenElementsTakeNoSpace, McTagMacrosTest#attributesOfTheTagStayOnTheElement | mc-entity・mc-slot などが hidden と data-if で隠れず、mc-slot-grid・mc-inventory・mc-bar に書いた id・class・data-if が消えた
