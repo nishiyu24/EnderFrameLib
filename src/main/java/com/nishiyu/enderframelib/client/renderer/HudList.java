@@ -38,9 +38,7 @@ public final class HudList {
         for (String id : SHOWN) {
             if (!sessionId.isEmpty() && !sessionId.equals(id)) continue;
             SessionContext session = ClientWebManager.getSession(id);
-            if (session != null && !session.ofServer()) continue;
-            if (session == null) SHOWN.remove(id);
-            else clear(session);
+            if (session != null && session.ofServer()) clear(session);
         }
     }
 
@@ -49,6 +47,11 @@ public final class HudList {
         if (!SHOWN.remove(session.sessionId())) return;
         session.use().giveBack(SessionUser.HUD);
         ClientWebManager.closeIfUnused(session);
+    }
+
+    /** 頁 {@code sessionId} を閉じた。残すと、同じ ID で次に開いた画面が、HUD にも出る。 */
+    public static void closed(String sessionId) {
+        SHOWN.remove(sessionId);
     }
 
     /** サーバーか MOD が出した HUD のセッション（下から上へ）。 */
@@ -74,19 +77,12 @@ public final class HudList {
     }
 
     /**
-     * 描く HUD のセッション。サーバーか MOD が出した HUD は、出した側が開く。閉じていれば一覧からも外して null を返す（空で復活させて
-     * サーバーへ頁を頼み続けない）。頭に着けた品物の HUD は、世界の面と同じく描く側が開く。
+     * 描く HUD のセッション。サーバーか MOD が出した HUD は、出した側が開く。頭に着けた品物の HUD は、世界の面と同じく描く側が開く。
      */
     public static @Nullable SessionContext open(String sessionId) {
         if (!SHOWN.contains(sessionId)) return SurfaceRenderer.open(sessionId);
         SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session == null) SHOWN.remove(sessionId);
-        else ClientScreenInteractionManager.ensureSynced(sessionId);
+        if (session != null) ClientScreenInteractionManager.ensureSynced(sessionId);
         return session;
-    }
-
-    /** ワールドを離れた。閉じたセッションだけを外す（クライアントの API の HUD は残る）。 */
-    static void leaveWorld() {
-        SHOWN.removeIf(id -> ClientWebManager.getSession(id) == null);
     }
 }

@@ -67,4 +67,12 @@ class HudListTest {
         assertNull(HudList.open("b:hud"));
         assertEquals(List.of(), HudList.shown());
     }
+
+    @Test
+    @DisplayName("HUD を閉じてすぐ同じ ID で画面を開いても、その頁は HUD に出ない")
+    void aClosedHudIsNotShownAgainWithTheNextPage() {
+        fromMod("b:hud").close();
+        ClientWebManager.initOrBindSession("b:hud", "<p>screen</p>", null, 100, 100, false);
+        assertEquals(List.of(), HudList.shown());
+    }
 }

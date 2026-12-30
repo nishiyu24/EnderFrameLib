@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.client;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
-import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.network.PageContent;
 import com.nishiyu.enderframelib.network.UiPlacement;
 import java.util.stream.Stream;
@@ -29,7 +28,6 @@ class FirstPageSizeTest {
     @AfterEach
     void close() {
         ClientWebManager.clearSession(ID);
-        WebHudRenderer.leaveWorld(); // HUD の一覧にも残さない（同じプロセスの HudListTest が落ちる）
     }
 
     @TestFactory

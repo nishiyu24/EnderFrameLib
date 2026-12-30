@@ -187,3 +187,4 @@ EF7-5 | PageTypingTest#keysTypedInAFieldGoToThePageFirst, PageTypingTest#aPressO
 EF12-2 | PageActionTest#theTypeIsTheEventOfThePage | KubeJS の台本の event.type が、手引きにある click でなく onclick になった
 EF7-5 | ViewerAnswersTest#theListAvoidsEveryPage | 持ち物などの画面の右に置いた頁に、EMI と REI の一覧が重なった
 EF11-4 | McHostElementsTest#hiddenElementsTakeNoSpace, McTagMacrosTest#attributesOfTheTagStayOnTheElement | mc-entity・mc-slot などが hidden と data-if で隠れず、mc-slot-grid・mc-inventory・mc-bar に書いた id・class・data-if が消えた
+EF2-9 | HudListTest#aClosedHudIsNotShownAgainWithTheNextPage | HUD を閉じてすぐ同じ ID で画面を開くと、その頁が HUD にも出た（閉じた ID が、次に描くまで HUD の一覧に残った）

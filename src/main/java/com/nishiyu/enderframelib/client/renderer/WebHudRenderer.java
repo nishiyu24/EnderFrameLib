@@ -39,12 +39,11 @@ public final class WebHudRenderer {
 
     /**
      * ワールドを離れた（{@link com.nishiyu.enderframelib.client.ClientWorld#leave}。M6f-7H-7B）: 追跡表示の板（ビュー）を閉じ、サーバーが
-     * 送った値を捨てる。HUD の宛先は、そのセッションがもう無いときだけ外す（クライアントの API の HUD は残る）。
+     * 送った値を捨てる。
      */
     public static void leaveWorld() {
         TrackerRenderer.leaveWorld();
         WatchedEntities.leaveWorld();
-        HudList.leaveWorld();
     }
 
     /** 見えている HUD と追跡表示が要る値（EF3-12）。同じ種類の追跡表示は 1 つにまとめる。 */

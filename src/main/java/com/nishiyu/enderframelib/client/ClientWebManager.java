@@ -155,6 +155,7 @@ public class ClientWebManager {
         if (sessionId == null) return;
         SessionContext ctx = SESSIONS.remove(sessionId);
         if (ctx == null) return;
+        com.nishiyu.enderframelib.client.renderer.HudList.closed(sessionId);
         ClientLogicThreads.toGame(() -> com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface.sessionClosed(sessionId));
         ctx.close();
     }
