@@ -49,7 +49,7 @@ sample mod and a set of KubeJS scripts, both a small incremental game with a qua
   build.gradle         NeoForge (ModDevGradle) build; resolves the engine by version and embeds it with jarJar
   gradle.properties    Gradle settings, Minecraft / NeoForge / mod metadata, bulix_version
   gradlew, gradle/     Gradle wrapper
-  src/main/java        api/ client/ server/ network/ content/ gametest/ mixin/
+  src/main/java        api/ client/ server/ network/ content/ mixin/
                        (other mods may use api/ only; the rest is marked @ApiStatus.Internal)
   src/main/resources   assets, datapack UIs (data/enderframelib/enderframe_ui/*.html), mixins
   src/main/templates   neoforge.mods.toml template

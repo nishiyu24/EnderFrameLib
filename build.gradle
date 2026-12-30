@@ -35,6 +35,8 @@ def kubeJs = kubeJsVersion ? ["dev.latvian.mods:kubejs-neoforge:${kubeJsVersion}
 def builtJar = file("build/libs/${mod_id}-${mod_version}.jar")
 def devtoolsId = "${mod_id}_devtools" // 頁を作る人の道具の MOD（src/devtools。EF13-7）。JAR と Maven の名前も同じ
 def builtDevtoolsJar = file("build/libs/${devtoolsId}-${mod_version}.jar")
+def gametestId = "${mod_id}_gametest" // GameTest と、試験の頁・動画の MOD（src/gametest。EF13-11）。配らないので、JAR は build/gametest に作る
+def builtGametestJar = file("build/gametest/${gametestId}-${mod_version}.jar")
 def otherNeo = project.findProperty('efNeo')?.toString()
 if (otherNeo) layout.buildDirectory = file("build/neo-${otherNeo}")
 
@@ -112,6 +114,11 @@ sourceSets {
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
     }
+    // ゲームの中の試験と、試験の頁・動画。開発の起動と、配布 JAR の GameTest サーバーに載せる
+    gametest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
     devtoolsTest { // 道具を入れた画面の試験。セッションを進める口などは、本体の試験のものを使う
         compileClasspath += sourceSets.main.output + sourceSets.devtools.output + sourceSets.test.output
         runtimeClasspath += sourceSets.main.output + sourceSets.devtools.output + sourceSets.test.output
@@ -122,12 +129,16 @@ configurations {
     devTestRuntimeClasspath.extendsFrom runtimeClasspath
     devtoolsCompileClasspath.extendsFrom compileClasspath
     devtoolsRuntimeClasspath.extendsFrom runtimeClasspath
+    gametestCompileClasspath.extendsFrom compileClasspath
+    gametestRuntimeClasspath.extendsFrom runtimeClasspath
     devtoolsTestCompileClasspath.extendsFrom testCompileClasspath
     devtoolsTestRuntimeClasspath.extendsFrom testRuntimeClasspath
 }
 dependencies {
     // 試験用サイトの振る舞いを MOD のセッションで確かめる（BlocksTestSiteTest）
     testImplementation files(sourceSets.devTest.output)
+    // 試験の頁と動画（AnimationTestSiteTest・OsVideoDecoderTest ほか）
+    testRuntimeOnly files(sourceSets.gametest.output.resourcesDir) { builtBy 'processGametestResources' }
     // JEI との連携（client/jei）と、その実機の確認（devTest の JeiCheck）。API だけでコンパイルし、試験も API の型で組む
     compileOnly "mezz.jei:jei-${mc}-neoforge-api:${mcValue('jei_api_version')}"
     testImplementation "mezz.jei:jei-${mc}-neoforge-api:${mcValue('jei_api_version')}"
@@ -289,16 +300,18 @@ neoForge {
             sourceSet(sourceSets.devTest)
         }
         "${devtoolsId}" { sourceSet(sourceSets.devtools) }
+        "${gametestId}" { sourceSet(sourceSets.gametest) }
     }
 }
 
-// 配布 JAR を各 packaged 起動の mods/ に置く（他の JAR は残さない）。遊ぶ人と同じ本体だけで、-PefDevtools なら DevTools の JAR も置く。-PefMods=<フォルダー>: ほかの MOD の JAR も一緒に置く（下のフォルダーの中も探す。EF7-2）
+// 配布 JAR を各 packaged 起動の mods/ に置く（他の JAR は残さない）。遊ぶ人と同じ本体だけで、-PefDevtools なら DevTools の JAR も、GameTest サーバーと -PefGametest なら試験の JAR も置く。-PefMods=<フォルダー>: ほかの MOD の JAR も一緒に置く（下のフォルダーの中も探す。EF7-2）
 ['packagedGameTestServer', 'packagedServer', 'packagedClient'].each { runName ->
     def stage = tasks.register("stage${runName.capitalize()}Mods", Sync) {
-        def withTools = project.hasProperty('efDevtools')
-        [builtJar, withTools ? builtDevtoolsJar : builtJar].each { if (otherNeo && !it.file) throw new GradleException("${it} が無い。先に ./gradlew assemble で組む") }
+        def withTools = project.hasProperty('efDevtools'), withTests = runName == 'packagedGameTestServer' || project.hasProperty('efGametest')
+        ([builtJar] + (withTools ? [builtDevtoolsJar] : []) + (withTests ? [builtGametestJar] : [])).each { if (otherNeo && !it.file) throw new GradleException("${it} が無い。先に ./gradlew assemble で組む") }
         from(otherNeo ? builtJar : tasks.named('jar'))
         if (withTools) from(otherNeo ? builtDevtoolsJar : tasks.named('devtoolsJar'))
+        if (withTests) from(otherNeo ? builtGametestJar : tasks.named('gametestJar'))
         if (project.hasProperty('efMods')) from(fileTree(project.efMods) { include '**/*.jar' }.files)
         into(neoForge.runs.getByName(runName).gameDirectory.dir('mods'))
     }
@@ -311,7 +324,7 @@ if (project.hasProperty('efKubejs')) ['gameTestServer', 'mcworldClient', 'mcworl
     def scripts = tasks.register("kubejsScriptsFor${runName.capitalize()}", Copy) {
         from('src/devTest/kubejs')
         from('examples/kubejs') { exclude 'README.md' } // EF11-4
-        from('src/main/resources/data/enderframelib/structure/empty_floor.nbt') { into 'data/kubetest/structure' } // 1.21.1 の試験の型枠は、試験と同じ名前空間
+        from('src/gametest/resources/data/enderframelib/structure/empty_floor.nbt') { into 'data/kubetest/structure' } // 1.21.1 の試験の型枠は、試験と同じ名前空間
         into(neoForge.runs.getByName(runName).gameDirectory.dir('kubejs'))
     }
     tasks.named("run${runName.capitalize()}") { dependsOn(scripts) }
@@ -390,11 +403,11 @@ if (otherMc) {
         }
     }
     def rules = layers.reverse().collect { rulesOf(it) } // 古い順
-    // set: main か devtools か devTest（実機の台本と見本）。later・laterDevTest は、まだ移していないもの
-    ['main', 'devtools', 'devTest'].each { set ->
+    // set: main か devtools か gametest か devTest（実機の台本と見本）。later・laterDevTest は、まだ移していないもの
+    ['main', 'devtools', 'gametest', 'devTest'].each { set ->
         def mine = { String layer, String kind -> set == 'main' ? "src/mc/${layer}/${kind}" : "src/mc/${layer}/${set}/${kind}" }
         def later = (mcValues.getProperty([main: 'later', devTest: 'laterDevTest'][set] ?: '') ?: '').split(',').collect { it.trim() }.findAll()
-        def sources = tasks.register([main: 'mcSources', devtools: 'mcDevtoolsSources', devTest: 'mcDevSources'][set], Sync) {
+        def sources = tasks.register([main: 'mcSources', devtools: 'mcDevtoolsSources', gametest: 'mcGametestSources', devTest: 'mcDevSources'][set], Sync) {
             def add = { String dir, int first, List<String> skip -> // first: この場所のソースに当てる、最初の表
                 def table = rules.drop(first).flatten()
                 from(dir) {
@@ -420,8 +433,8 @@ if (otherMc) {
     dependencies { bulixArtifacts.each { a -> localRuntime "${bulixGroup}:${a}:${bulix_version}" } }
 }
 
-// 2 つの MOD の neoforge.mods.toml
-[main: 'generateModMetadata', devtools: 'generateDevtoolsMetadata'].each { set, taskName ->
+// 3 つの MOD の neoforge.mods.toml
+[main: 'generateModMetadata', devtools: 'generateDevtoolsMetadata', gametest: 'generateGametestMetadata'].each { set, taskName ->
     def replaceProperties = [
             minecraft_version      : mc,
             minecraft_version_range: mcValue('minecraft_version_range'),
@@ -436,7 +449,7 @@ if (otherMc) {
         inputs.properties replaceProperties
         expand replaceProperties
         from "src/${set}/templates"
-        into layout.buildDirectory.dir("generated/sources/${set == 'main' ? 'modMetadata' : 'devtoolsMetadata'}")
+        into layout.buildDirectory.dir("generated/sources/${set == 'main' ? 'mod' : set}Metadata")
     }
     sourceSets[set].resources.srcDir metadata
     neoForge.ideSyncTask metadata
@@ -448,7 +461,13 @@ def devtoolsJar = tasks.register('devtoolsJar', Jar) {
     from(sourceSets.devtools.output)
     from(file('LICENSE')) { into 'META-INF' }
 }
-tasks.named('assemble') { dependsOn(devtoolsJar) }
+// 試験の JAR。配らない（build/libs にも Maven にも置かない）
+def gametestJar = tasks.register('gametestJar', Jar) {
+    archiveBaseName = otherMc ? "${gametestId}-mc${mc}" : gametestId
+    destinationDirectory = layout.buildDirectory.dir('gametest')
+    from(sourceSets.gametest.output)
+}
+tasks.named('assemble') { dependsOn(devtoolsJar, gametestJar) }
 
 publishing {
     publications {
@@ -545,7 +564,7 @@ tasks.named('test', Test) {
     // ArchitectureTest・ModHealthRatchetTest などがクラスパスの外から読む MOD のファイル（ソース・資源・文書・ビルドの設定）。
     // 入力に申告しないと、ソースや文書だけを直したときに test が UP-TO-DATE で素通りする
     inputs.files(files({ projectDir.listFiles().findAll { it.isFile() && (it.name.endsWith('.md') || it.name in ['build.gradle', 'settings.gradle', 'gradle.properties', 'engine.lock.tsv']) } },
-            ['src/main/java', 'src/main/resources', 'src/mc', 'src/test/java', 'src/test/resources', 'src/devTest/java', 'src/devTest/resources', 'src/devtools', 'src/devtoolsTest', 'docs', 'scripts', '.github'].collect { file(it) }.findAll { it.exists() }))
+            ['src/main/java', 'src/main/resources', 'src/mc', 'src/test/java', 'src/test/resources', 'src/devTest/java', 'src/devTest/resources', 'src/devtools', 'src/devtoolsTest', 'src/gametest', 'docs', 'scripts', '.github'].collect { file(it) }.findAll { it.exists() }))
             .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('modFilesReadByTests')
     inputs.files(fileTree('examples') { exclude '**/build/**', '**/.gradle/**', '**/run/**' }).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('examplesReadByTests')
 

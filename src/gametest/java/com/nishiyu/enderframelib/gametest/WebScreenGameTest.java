@@ -533,7 +533,7 @@ public final class WebScreenGameTest {
      * 開発用の run（{@code runClient} / {@code runServer}。{@code build.gradle} が
      * {@code neoforge.enabledGameTestNamespaces} を付ける）でだけ有効になる、実機確認用のコマンド。
      */
-    @EventBusSubscriber(modid = EnderFrameLib.MODID)
+    @EventBusSubscriber(modid = GameTestMod.MODID)
     public static final class DevHarness {
 
         static final String HUD_TRIGGER = "[efl_dev] hud ";
@@ -699,7 +699,7 @@ public final class WebScreenGameTest {
      * {@link DevHarness} のクライアント側。{@code /efl_dev hud} のシステムメッセージを受けて、クライアントだけの HUD を
      * {@code requestAnimationFrame} で指定フレーム数だけ書き換え、終わったらログに出す。
      */
-    @EventBusSubscriber(modid = EnderFrameLib.MODID, value = Dist.CLIENT)
+    @EventBusSubscriber(modid = GameTestMod.MODID, value = Dist.CLIENT)
     public static final class Client {
 
         private static final String HUD_ID = "efl_dev_hud";

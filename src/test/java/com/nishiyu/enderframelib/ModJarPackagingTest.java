@@ -74,6 +74,8 @@ class ModJarPackagingTest {
         assertCaught("根に com/nishiyu/enderframelib/devtest/", m -> put(m, "com/nishiyu/enderframelib/devtest/BlocksApp.class", new byte[] {1}));
         assertCaught("根に com/example/", m -> put(m, "com/example/tinyquarry/TinyQuarry.class", new byte[] {1})); // examples/（EF11-4）
         assertCaught("根に data/quarry/", m -> put(m, "data/quarry/enderframe_ui/hud.html", new byte[] {'x'}));
+        for (String test : List.of("com/nishiyu/enderframelib/gametest/PackagingProbe.class", "data/enderframelib/structure/empty_floor.nbt", "assets/enderframelib/media/h264_aac.mp4", // src/gametest（EF13-11）
+                "data/enderframelib/enderframe_ui/hud_test.html", "assets/enderframelib/enderframe_ui/state_test.html")) assertCaught("試験の物がある: " + test, m -> put(m, test, new byte[] {1}));
         assertCaught("内包した JAR", m -> put(m, ModJarInspector.JARJAR_DIR + "lwjgl-3.3.3.jar", new byte[] {1}));
     }
 
@@ -113,10 +115,9 @@ class ModJarPackagingTest {
 
     @Test
     void aMissingVideoSampleOrABranchUrlIsCaught() throws IOException {
-        String page = "data/enderframelib/enderframe_ui/media_test.html";
-        assertCaught("動画の資源 enderframelib:media/vp9_opus.webm が無い", m -> m.remove("assets/enderframelib/media/vp9_opus.webm"));
-        assertCaught("版を固定していない GitHub の URL", m -> m.put(page, new String(m.get(page), StandardCharsets.UTF_8)
-                .replace("/4ef36192ea5ab4a5a2b24a2f700d946e4acaa0a0/", "/dev/").getBytes(StandardCharsets.UTF_8)));
+        String page = "data/enderframelib/enderframe_ui/video.html";
+        assertCaught("動画の資源 enderframelib:media/none.webm が無い", m -> put(m, page, "<video src='enderframelib:media/none.webm'></video>".getBytes(StandardCharsets.UTF_8)));
+        assertCaught("版を固定していない GitHub の URL", m -> put(m, page, "<img src='https://raw.githubusercontent.com/o/r/dev/a.png'>".getBytes(StandardCharsets.UTF_8)));
     }
 
     @Test
@@ -135,7 +136,7 @@ class ModJarPackagingTest {
     /** M6f-7H-8: 作業木の CRLF（Windows の autocrlf）や jarJar が OS の改行で書く一覧が JAR に入れば落ちる。画像などのバイナリは見ない。 */
     @Test
     void aCarriageReturnInATextEntryIsCaught() throws IOException {
-        String page = "data/enderframelib/enderframe_ui/hud_test.html";
+        String page = "assets/enderframelib/css/minecraft.css";
         assertCaught("テキストの項目の改行に CR がある: " + page, m -> m.put(page, new String(m.get(page), StandardCharsets.UTF_8)
                 .replace("\n", "\r\n").getBytes(StandardCharsets.UTF_8)));
         assertCaught("テキストの項目の改行に CR がある: " + ModJarInspector.METADATA, m -> rewriteMetadata(m, s -> s.replace("\n", "\r\n")));

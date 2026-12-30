@@ -1,0 +1,36 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+issueTrackerURL="https://github.com/nishiyu24/EnderFrameLib/issues"
+
+[[mods]]
+modId="${mod_id}_gametest"
+version="${mod_version}"
+displayName="${mod_name} GameTest"
+authors="Nishiyu"
+displayURL="https://github.com/nishiyu24/EnderFrameLib"
+description='''
+The tests of EnderFrameLib that run in the game. This mod is never published.
+'''
+
+# The tests use the inside of EnderFrameLib, so both must be the same version
+[[dependencies.${mod_id}_gametest]]
+modId="${mod_id}"
+type="required"
+versionRange="[${mod_version}]"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}_gametest]]
+modId="neoforge"
+type="required"
+versionRange="[${neo_version},)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}_gametest]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"

@@ -292,7 +292,7 @@ class ModHealthRatchetTest {
     static final Set<String> STAGES = Set.of("M6f-7"); // M6f-2・M6f-3A・M6f-4A・M6f-4B・M6f-4C・M6f-5A・M6f-5B・M6f-5C・M6f-6A・M6f-6B は済んだ（残る内部の参照は後の段の行）
 
     /** 利用例の試験の置き場（MOD の試験と、ゲームの中で回す GameTest）。 */
-    private static final List<Path> USAGE_TEST_ROOTS = List.of(MOD_TEST, MOD_TREE.resolve("gametest"));
+    private static final List<Path> USAGE_TEST_ROOTS = List.of(MOD_TEST, Path.of("src/gametest/java"));
 
     /**
      * MOD が使う :core の内部の型（import でも完全修飾名でも。注釈と文字列は数えない）と、使う MOD のファイルの数。表に無い型を

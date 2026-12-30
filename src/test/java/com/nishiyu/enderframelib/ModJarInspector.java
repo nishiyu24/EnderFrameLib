@@ -70,6 +70,9 @@ final class ModJarInspector {
             new OtherMod("KubeJS", List.of(MOD + "kubejs/"), List.of("dev/latvian/mods/kubejs/"), MOD + "kubejs/EnderFrameKubePlugin"),
             new OtherMod("Rhino", List.of(MOD + "client/script/", MOD + "kubejs/"), List.of("dev/latvian/mods/rhino/"), MOD + "client/script/RhinoPages"));
 
+    /** 配らない試験の物（src/gametest と src/devTest。EF13-11）。 */
+    private static final Pattern TESTS = Pattern.compile("^com/nishiyu/enderframelib/gametest/|^data/[^/]+/structure/|^assets/enderframelib/media/|_test\\.html$");
+
     /** 組んだ版から上の NeoForge を全て受ける（EF7-1。同じ JAR が動くことは check.sh が最も新しい版で確かめる）。 */
     private static final Pattern NEWER_NEOFORGE = Pattern.compile("modId=\"neoforge\"\\s+type=\"required\"\\s+versionRange=\"\\[21\\.1\\.\\d+,\\)\"");
 
@@ -101,7 +104,7 @@ final class ModJarInspector {
                 String constants = new String(entries.get(name), StandardCharsets.ISO_8859_1); // 名指す型の名前は、定数の表に ASCII で入る
                 if (Stream.concat(mod.ours.stream(), mod.theirs.stream()).anyMatch(constants::contains)) problems.add(mod.name + " の無い起動で読まれる型が " + mod.name + " の連携を名指す: " + name);
             }
-            if (name.endsWith("/blocks_test.html")) problems.add("開発用の見本の資源がある: " + name);
+            if (TESTS.matcher(name).find()) problems.add("試験の物がある: " + name);
             if (name.startsWith("META-INF/services/" + GROUP + ".")) problems.add("根にエンジンのサービス登録がある（結合した）: " + name);
             if (name.endsWith(".html")) {
                 problems.addAll(MediaReferences.problems(name, new String(entries.get(name), StandardCharsets.UTF_8), entries::containsKey));

@@ -27,7 +27,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 /** {@link McGameTest} の付いたメソッドを、26 の形で登録する。1.21.1 の試験（{@code src/main} の {@code gametest}）も、ここで 26 のサーバーに載る。 */
-@EventBusSubscriber(modid = EnderFrameLib.MODID)
+@EventBusSubscriber(modid = GameTestMod.MODID)
 public final class McGameTests {
     private McGameTests() {}
 
@@ -50,7 +50,7 @@ public final class McGameTests {
 
     /** MOD の中の、{@link McGameTest} の付いたメソッド。1.21.1 と同じく、KubeJS のある起動ではその試験だけ、無い起動ではほかの全て。 */
     private static List<Method> tests() {
-        return ModList.get().getModFileById(EnderFrameLib.MODID).getFile().getScanResult().getAnnotatedBy(McGameTest.class, ElementType.METHOD)
+        return ModList.get().getModFileById(GameTestMod.MODID).getFile().getScanResult().getAnnotatedBy(McGameTest.class, ElementType.METHOD)
                 .map(found -> found.clazz().getClassName()).distinct().filter(type -> type.endsWith(".KubeScriptGameTest") == ModList.get().isLoaded("kubejs")).sorted().flatMap(McGameTests::declared).toList();
     }
 

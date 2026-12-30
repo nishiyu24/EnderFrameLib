@@ -27,7 +27,7 @@ bash scripts/engine-repo.sh build/engine-repo
 ./gradlew publish && (cd examples/tiny-quarry && ./gradlew build runGameTestServer)   # 写して使う見本の MOD を、発行した MOD の JAR だけで組んで動かす
 ./gradlew runPackagedGameTestServer -PefMods=<フォルダー>   # ほかの MOD の JAR を配布 JAR と一緒に mods/ へ置いて（runPackagedClient も）
 ./gradlew runClient                # 開発クライアント（IDE では「Client」）
-./gradlew runPackagedClient        # 配布 JAR だけを mods/ から読むクライアント。-PefDevtools を付けると DevTools の JAR も（runPackagedGameTestServer も）
+./gradlew runPackagedClient        # 配布 JAR だけを mods/ から読むクライアント。-PefDevtools を付けると DevTools の JAR も（runPackagedGameTestServer も）、-PefGametest なら試験の MOD（src/gametest。/efl_dev と試験の頁）も
 ./gradlew -PefNeo=21.1.269 runPackagedClient   # 組んである配布 JAR を、別の版の NeoForge で（runPackagedGameTestServer も。先に ./gradlew assemble）
 ./gradlew runProfileClient -PefQuickPlay=<ワールド名> -PefProfile=3   # 計測用。30 秒ごとに FPS と段ごとの表をログへ出す
                                    # （-PefProfile=N は N 回目の表でゲームを閉じる、-PefJvm=k=v,k=v は描画のスイッチ）
@@ -52,8 +52,8 @@ bash scripts/duo-check.sh 26.1.2                             # 専用サーバ�
 ```
 
 `src/main` は 1.21.1 の名前で書く。ほかの版で名前だけが違う所は改名の表 `src/mc/<層>.renames` に、作りが違う所は差し替えのソース
-`src/mc/<層>/java` に書く。`src/main` の `gametest` の試験は、どの版でも流れる（26 には `@GameTest` が無いので、`McGameTests` が登録する）。
-26 だけの試験は `src/mc/26` の `gametest` に、`@McGameTest` を付けて書く。実機の台本（`src/devTest` の `devtest/compat`）も、どの版でも
+`src/mc/<層>/java` に書く。`src/gametest` の試験は、どの版でも流れる（26 には `@GameTest` が無いので、`McGameTests` が登録する）。
+26 だけの試験は `src/mc/26/gametest` に、`@McGameTest` を付けて書く。実機の台本（`src/devTest` の `devtest/compat`）も、どの版でも
 同じものを流す。版で操作が違う所だけを `compat/mc` の部品に分け、`src/mc/<層>/devTest/java` の同じ名前の部品で差し替える
 （`OtherMinecraftVersionsTest`）。台本の名前と中身は `CompatCheck` の頭にある。ほかの MOD が要るのは `jei`（`-PefJei`）・`kubejs` と `script`（`-PefKubejs`。`script` は、付けずに流すと、Rhino が無いときの振る舞いを確かめる）と、
 `viewer`（JEI は `-PefJei`、EMI・REI は JAR を起動の場所の `mods/` へ置く。[確認表](docs/MOD_COMPATIBILITY.md)）。Minecraft は 1 つずつ起動し、並べて流さない（`duo-check.sh` だけは、1 回でサーバーと 2 人分を起こす）。ほかの版の起動は `build/mc-<版>` の中だけを使い、

@@ -22,8 +22,8 @@ import org.junit.jupiter.api.Test;
  * （パックの {@code video.html} も同梱の試料を指すように直した）。
  */
 class MediaSamplesTest {
-    private static final Path MAIN = Path.of("src/main/resources");
-    private static final Path DEV = Path.of("src/devTest/resources");
+    private static final Path TESTS = Path.of("src/gametest/resources");
+    private static final List<Path> ALL = List.of(Path.of("src/main/resources"), TESTS, Path.of("src/devTest/resources"));
 
     private static List<String> problemsUnder(Path root, Predicate<String> exists) throws IOException {
         List<String> problems = new ArrayList<>();
@@ -36,19 +36,18 @@ class MediaSamplesTest {
     }
 
     private static boolean inMod(String asset) {
-        return Files.isRegularFile(MAIN.resolve(asset)) || Files.isRegularFile(DEV.resolve(asset));
+        return ALL.stream().anyMatch(root -> Files.isRegularFile(root.resolve(asset)));
     }
 
     @Test
     void theModPagesUseBundledSamplesOrPinnedUrls() throws IOException {
-        assertEquals(List.of(), problemsUnder(MAIN, MediaSamplesTest::inMod));
-        assertEquals(List.of(), problemsUnder(DEV, MediaSamplesTest::inMod));
+        for (Path root : ALL) assertEquals(List.of(), problemsUnder(root, MediaSamplesTest::inMod));
     }
 
     @Test
     void theBundledSamplesAreTheThreeContainers() {
         for (String name : List.of("h264_aac.mp4", "vp9_opus.webm", "vp8_vorbis.webm")) {
-            assertTrue(Files.isRegularFile(MAIN.resolve("assets/enderframelib/media/" + name)), name);
+            assertTrue(Files.isRegularFile(TESTS.resolve("assets/enderframelib/media/" + name)), name);
         }
     }
 

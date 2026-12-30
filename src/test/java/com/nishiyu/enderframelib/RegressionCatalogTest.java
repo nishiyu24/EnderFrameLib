@@ -23,8 +23,8 @@ class RegressionCatalogTest {
     private static final Pattern TEST_METHOD = Pattern.compile(
             "@(?:Test|ParameterizedTest|RepeatedTest|TestFactory|GameTest|McGameTest)\\b[^;{}]*?(?:\\{[^{}]*\\}[^;{}]*?)*?\\b(?:void|Stream<[^>]*>)\\s+(\\w+)\\s*\\(");
     /** 単体試験と、ゲームの中で回す試験（全ての版と、Minecraft 26 だけのもの）。 */
-    private static final List<Path> TESTS = List.of(Path.of("src/test/java"), Path.of("src/main/java/com/nishiyu/enderframelib/gametest"),
-            Path.of("src/mc/26/java/com/nishiyu/enderframelib/gametest"));
+    private static final List<Path> TESTS = List.of(Path.of("src/test/java"), Path.of("src/gametest/java/com/nishiyu/enderframelib/gametest"),
+            Path.of("src/mc/26/gametest/java/com/nishiyu/enderframelib/gametest"));
 
     static boolean declaresTest(String source, String method) {
         Matcher m = TEST_METHOD.matcher(source);
