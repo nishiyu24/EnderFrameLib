@@ -174,14 +174,14 @@ public final class SessionInput {
 
     /** GLFW のキーの押下・解放。ビューが使ったか（論理の側が塞がっていれば、欄を編集中か）を返す。 */
     public boolean key(int key, int scancode, int mods, boolean down, boolean repeat) {
-        return session.dispatch(this::editingFromFrame, GlfwKeys.key(key, scancode, mods, down, repeat)).consumed();
+        return session.dispatch(this::editingSoFar, GlfwKeys.key(key, scancode, mods, down, repeat)).consumed();
     }
 
     /** 文字の入力（変換していれば、その確定）。ビューが使ったか（欄を編集中か）を返す。 */
     public boolean text(String text) {
         if (text == null || text.isEmpty()) return false;
         composing(null, 0); // 終わりの知らせが、確定した文字の後に来ることがある
-        return session.dispatch(this::editingFromFrame, HostInput.text(text)).consumed();
+        return session.dispatch(this::editingSoFar, HostInput.text(text)).consumed();
     }
 
     /** 変換の途中か（Minecraft のスレッド）。 */
@@ -219,7 +219,7 @@ public final class SessionInput {
 
     private static InputResult used(boolean used) { return new InputResult(false, used); }
 
-    private boolean captured() { return session.view().input().pointerCapture().isPresent(); }
+    private boolean captured() { return session.inputState().held() != null; }
 
     /** 描いたフレームで、点の下に、頁の全体のほかにスクロールする箱があるか。 */
     private boolean overScroller(double x, double y) {
@@ -227,9 +227,9 @@ public final class SessionInput {
         return session.shownFrame().map(f -> f.scrollContainersAt(x, y).stream().anyMatch(h -> !h.element().equals(page))).orElse(false);
     }
 
-    /** 論理の側を待たない答え: 欄を編集中（文字の入るフォーカス）なら使った。 */
-    private InputResult editingFromFrame() {
-        return used(session.frame().editing());
+    /** 論理の側を待たない答え: 欄を編集中（文字の入るフォーカス。論理の側が処理し終えた入力まで）なら使った。 */
+    private InputResult editingSoFar() {
+        return used(session.inputState().editing());
     }
 
     // ------------------------------------------------------------------

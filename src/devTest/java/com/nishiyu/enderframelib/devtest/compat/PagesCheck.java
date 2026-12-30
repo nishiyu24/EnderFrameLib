@@ -76,6 +76,7 @@ final class PagesCheck {
         templates();
         values();
         update();
+        typing();
         busy();
         item();
         settings();
@@ -480,6 +481,34 @@ final class PagesCheck {
         shot("update");
         server(p -> UIStateManager.close("pages:form"));
         say(until(() -> MC.screen == null && !open("pages:form"), 3000), "サーバーが閉じると、画面も閉じる");
+    }
+
+    /** 続けて打った値が、打った順にサーバーへ届くか（EF2-19）。1 字目を頁のスレッドが、2 字目を Minecraft のスレッドがその場で処理する所を、毎回作る。 */
+    private static void typing() {
+        List<String> got = new CopyOnWriteArrayList<>();
+        server(p -> EnderFrameAPI.get().open(p, Ui.html(form(RED, "typing")).session("pages:form")).set("count", 1)
+                .onAction("rename", (who, payload) -> got.add(payload.getString("Value"))));
+        until(() -> MC.screen != null && "1".equals(text("count")), 5000);
+        var page = on(() -> ClientWebManager.getSession("pages:form"));
+        page.post(() -> page.element("name").focus());
+        frames(10);
+        for (int i = 0; i < 20; i++) {
+            doing(() -> {
+                page.post(() -> sleep(1));
+                OsInput.typed('a');
+                sleep(5);
+                OsInput.typed('b');
+            });
+            frames(3);
+        }
+        String all = "ab".repeat(20);
+        boolean last = until(() -> !got.isEmpty() && got.getLast().equals(all), 3000);
+        int back = 0;
+        for (int i = 1; i < got.size(); i++) if (got.get(i).length() < got.get(i - 1).length()) back++;
+        say(last && back == 0 && all.equals(typed()), "続けて打った値が、打った順にサーバーへ届く（届いた %d 回のうち、古い値に戻った %d 回。最後は %d 字、頁は %d 字）",
+                got.size(), back, got.isEmpty() ? 0 : got.getLast().length(), typed().length());
+        server(p -> UIStateManager.close("pages:form"));
+        until(() -> MC.screen == null, 3000);
     }
 
     private static void busy() {

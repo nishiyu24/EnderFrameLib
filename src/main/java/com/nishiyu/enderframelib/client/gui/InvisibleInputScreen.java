@@ -8,7 +8,6 @@ import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SurfaceHit;
 import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 import com.nishiyu.enderframelib.client.renderer.SurfaceHitResolver;
-import io.github.bulixengine.host.FocusInfo;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLTextAreaElement;
 import net.minecraft.client.gui.GuiGraphics;
@@ -57,7 +56,7 @@ public class InvisibleInputScreen extends Screen {
     /** ビューのフォーカスが文字の欄か。 */
     private boolean editing() {
         SessionContext s = session();
-        return s != null && s.view().input().focus().map(FocusInfo::textEntry).orElse(false);
+        return s != null && s.inputState().editing();
     }
 
     @Override

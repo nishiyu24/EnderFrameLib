@@ -162,7 +162,7 @@ public class ClientScreenInteractionManager {
         SessionContext s = ClientWebManager.getSession(sessionId);
         if (s == null) return false;
         s.input().move(pixelX, pixelY);
-        return s.view().input().pointerCapture().isPresent() || s.input().hitAt(pixelX, pixelY).isPresent();
+        return s.inputState().held() != null || s.input().hitAt(pixelX, pixelY).isPresent();
     }
 
     /** 左ボタンを {@code (pixelX, pixelY)} で離す。 */

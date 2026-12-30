@@ -8,12 +8,16 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.api.client.EnderPageWidget;
+import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.HiddenScreens;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
 import io.github.bulixengine.web.Element;
+import java.util.ArrayDeque;
 import java.util.List;
+import java.util.Queue;
+import java.util.concurrent.Executor;
 import net.minecraft.client.gui.components.events.AbstractContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
@@ -36,7 +40,17 @@ class PagePartTest {
 
     /** 部品を置く、ほかの MOD の画面。 */
     private static final class Host extends Screen {
+        /** 部品が使わず、画面が次の部品へ移るのに使った Tab。 */
+        int tabs;
+
         Host() { super(Component.literal("host")); }
+
+        @Override
+        public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+            if (getFocused() != null && getFocused().keyPressed(keyCode, scanCode, modifiers)) return true;
+            if (keyCode == GLFW.GLFW_KEY_TAB) tabs++;
+            return false;
+        }
 
         <T extends GuiEventListener> T add(T child) {
             @SuppressWarnings("unchecked") List<GuiEventListener> children = (List<GuiEventListener>) children();
@@ -218,6 +232,30 @@ class PagePartTest {
         }
         assertFalse(part.keyPressed(GLFW.GLFW_KEY_TAB, 0, GLFW.GLFW_MOD_SHIFT));
     }
+
+    @Test
+    @DisplayName("頁のスレッドが塞がっている間の Tab も、終わりまで来たら画面の次の部品へ渡す（EF2-19）")
+    void tabLeavesABusyPageAtItsEnd() {
+        Executor was = ClientLogicThreads.executor();
+        Queue<Runnable> logic = new ArrayDeque<>();
+        ClientLogicThreads.use(logic::add);
+        try {
+            Part part = screen.add(new Part(screen, 0, 0, 100, 100)).frame();
+            run(logic);
+            screen.setFocused(part);
+            for (String next : List.of("f", "go", "last", "")) {
+                session().post(() -> { });
+                assertTrue(screen.keyPressed(GLFW.GLFW_KEY_TAB, 0, 0), "まだ分からない");
+                run(logic);
+                assertEquals(next, focused());
+                assertEquals(next.isEmpty() ? 1 : 0, screen.tabs);
+            }
+        } finally {
+            ClientLogicThreads.use(was);
+        }
+    }
+
+    private static void run(Queue<Runnable> tasks) { for (Runnable next; (next = tasks.poll()) != null;) next.run(); }
 
     @Test
     @DisplayName("押せるものの無い頁には、Tab で止まらない")

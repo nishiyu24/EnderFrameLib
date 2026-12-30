@@ -241,10 +241,18 @@ public final class SessionContext {
         if (resting) tick();
     }
 
-    /** 仕事が変えたかもしれない欄の値を写す（論理の側。仕事のマイクロタスクが済んだ後）。 */
+    /** 仕事が変えたかもしれない欄の値と入力の状態を写す（論理の側。仕事のマイクロタスクが済んだ後）。 */
     private void copyFields() {
-        inView(() -> fields.copy(view.window().getDocument()));
+        inView(() -> {
+            fields.copy(view.window().getDocument());
+            inputState = InputState.of(view.input());
+        });
     }
+
+    private volatile InputState inputState = new InputState();
+
+    /** フォーカス・つかんでいる要素・編集の状態（論理の側が処理し終えた所まで。どのスレッドからでもよい）。 */
+    public InputState inputState() { return loop.onLogicThread() ? InputState.of(view.input()) : inputState; }
 
     /** まだ始まっていない論理の仕事の数。 */
     int pendingLogic() {
@@ -350,13 +358,13 @@ public final class SessionContext {
     }
 
     /**
-     * 入力を順にビューへ渡し、最後の 1 つの結果を返す（ホストのスレッドから）。論理の側が空いていればその場で処理し、塞がっていれば列に入れて
-     * {@code fromFrame}（確定したフレームからの答え）を返す。
+     * 入力を順にビューへ渡し、最後の 1 つの結果を返す（ホストのスレッドから）。論理の側が空いていればその場で処理し、塞がっているか、前の入力の
+     * 知らせがまだ Minecraft に着いていなければ、列に入れて {@code fromFrame}（確定したフレームからの答え）を返す。
      */
     InputResult dispatch(Supplier<InputResult> fromFrame, HostInput... inputs) {
         inputAt = ClientFrameClock.now();
         InputResult[] out = new InputResult[1];
-        boolean ran = !loop.onLogicThread() && loop.answer(() -> {
+        boolean ran = !loop.onLogicThread() && loop.act(() -> {
             stats.answeredHere();
             out[0] = give(inputs);
             return true;
@@ -433,7 +441,7 @@ public final class SessionContext {
 
     private void ask(double now, Supplier<Map<String, String>> env) {
         Map<String, String> values = !pace.hidden() && bindings.wantsEnv(now) ? env.get() : null;
-        double until = view.untilNextFrameMs();
+        until = loop.answer(view::untilNextFrameMs, () -> until); // 列の番を取って聞く（{@link InputState} と同じ理由）。塞がっていれば前の答え
         if (values != null || pace.due(now, nowMs, until, live)) {
             requestTick(now, values);
             return;
@@ -441,6 +449,9 @@ public final class SessionContext {
         tickAt = now;
         resting = pace.idle(now, nowMs, until, live);
     }
+
+    /** 次に論理のフレームが要るまでの時間の、最後の答え（Minecraft のスレッド）。 */
+    private double until;
 
     boolean keepsRunning() { return runsWhenHidden || screenRunsWhenHidden; }
 
@@ -521,9 +532,10 @@ public final class SessionContext {
             for (Element el : mounted) handles.add(view.elements().handle(el));
             mountHandles = List.copyOf(handles);
         }
-        FocusInfo focus = view.input().focus().orElse(null);
-        boolean editing = focus != null && focus.textEntry();
-        SessionFrame next = new SessionFrame(committed, width, height, mountHandles, List.copyOf(ghostList), menuSlots(doc), editing,
+        InputState now = InputState.of(view.input());
+        inputState = now;
+        FocusInfo focus = now.focus();
+        SessionFrame next = new SessionFrame(committed, width, height, mountHandles, List.copyOf(ghostList), menuSlots(doc), now.editing(),
                 !videos.elements(doc).isEmpty(), doc != null && doc.getDocumentElement() != null ? view.elements().handle(doc.getDocumentElement()) : null,
                 narrating && doc != null ? speech(doc, focus) : null);
         if (!next.equals(frame)) frame = next; // 同じ事実なら前の値を保つ（描画の側は同じフレームを読み続ける）
@@ -685,6 +697,7 @@ public final class SessionContext {
         scenes.clear();
         bindings.clear();
         fields.clear();
+        inputState = new InputState();
         lastAnswers.clear();
 
         hudConfig = null;

@@ -37,6 +37,12 @@ final class SessionLoop {
     private boolean scheduled;
     /** 閉じ始めた後の仕事（{@link #close} の {@code closer}）。閉じ始めていなければ null。 */
     private Runnable closer;
+    /**
+     * 列の仕事が Minecraft に何かを頼むたびに、その後ろに積む目印の番号（{@link #mark}）と、Minecraft に着いた最後の番号。違えば、列の仕事が
+     * 頼んだものが、まだ Minecraft の列で待っている。
+     */
+    private int marked;
+    private volatile int arrived;
     /** 閉じ始めた後、動いている仕事も終わった。 */
     private final CountDownLatch stopped = new CountDownLatch(1);
 
@@ -137,8 +143,17 @@ final class SessionLoop {
                 next = System.nanoTime() - from >= nanos ? null : queue.poll();
             }
             if (next == null) return leave();
+            long asked = ClientLogicThreads.askedOfGame();
             runSafely(next.task);
+            // 前の目印が着いていなければ、積み直す（Minecraft は、ワールドを離れるときに列を捨てる）
+            if (ClientLogicThreads.askedOfGame() != asked || arrived != marked) runSafely(this::mark);
         }
+    }
+
+    /** ここまでの仕事が Minecraft に頼んだものの後ろに、目印を積む（列を片付けているスレッド）。 */
+    private void mark() {
+        int mark = ++marked;
+        ClientLogicThreads.toGame(() -> arrived = mark);
     }
 
     /**
@@ -185,10 +200,19 @@ final class SessionLoop {
      * 描画のスレッドなので、頼まれていない仕事はしない。EF3-11）。塞がっていれば {@code fromFrame}（確定したフレームからの答え。待たない）。
      * {@code logic} が失敗したら、記録して {@code fromFrame} で答える。閉じ始めた後は、いつも {@code fromFrame}。
      */
-    <T> T answer(Supplier<T> logic, Supplier<T> fromFrame) {
+    <T> T answer(Supplier<T> logic, Supplier<T> fromFrame) { return answer(logic, fromFrame, false); }
+
+    /**
+     * {@link #answer} と同じで、{@code logic} が Minecraft に何かを頼むとき（入力。値を送る・受け皿を呼ぶ）。Minecraft のスレッドの上で頼むと、
+     * すぐ動く。前の仕事が頼んだものがまだ Minecraft の列で待っていれば、追い越さないように {@code fromFrame} で答える（EF2-19。以前は、続けて
+     * 打った字の、古い値が後から届いた）。
+     */
+    <T> T act(Supplier<T> logic, Supplier<T> fromFrame) { return answer(logic, fromFrame, true); }
+
+    private <T> T answer(Supplier<T> logic, Supplier<T> fromFrame, boolean acts) {
         if (onLogicThread()) return logic.get();
         synchronized (this) {
-            if (!scheduled && closer == null) {
+            if (!scheduled && closer == null && !(acts && arrived != marked)) {
                 scheduled = true;
                 running = Thread.currentThread();
             }

@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.client.gui;
 import com.nishiyu.enderframelib.api.client.PartSupport;
 import com.nishiyu.enderframelib.api.client.ScreenHooks;
 import com.nishiyu.enderframelib.api.client.ScreenSupport;
+import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.GlfwKeys;
 import com.nishiyu.enderframelib.client.SessionContext;
 import io.github.bulixengine.web.Element;
@@ -26,18 +27,22 @@ public final class PagePart implements PartSupport {
     private static final double AWAY = -1e6;
 
     private final AbstractWidget widget;
+    private final Screen screen;
     private final ScreenPage page;
     private boolean loaded;
     /** フォーカスが外れたので、次に描くときに頁の要素からも外す。 */
     private boolean leaving;
     /** この頁で押して、まだ離していないボタン（ビット）。 */
     private int held;
+    /** 画面に Tab を渡し直している（{@link #pass}）。 */
+    private boolean passing;
 
     public PagePart(AbstractWidget widget, ScreenHooks hooks, String sessionId) {
         this.widget = widget;
+        this.screen = hooks.screen();
         this.page = ScreenPage.part(hooks, sessionId, widget.getWidth(), widget.getHeight());
         page.place(widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight());
-        page.follow(() -> comeback(hooks.screen()));
+        page.follow(() -> comeback(screen));
     }
 
     private static ScreenSupport.Comeback comeback(Screen screen) {
@@ -110,17 +115,52 @@ public final class PagePart implements PartSupport {
         return page.keyPressed(keyCode, scanCode, modifiers) || editing;
     }
 
-    /** エンジンの Tab は、頁の終わりまで来ると初めへ戻る。部品では、そこで頁を出て、画面の次の部品へ渡す。 */
+    /**
+     * エンジンの Tab は、頁の終わりまで来ると初めへ戻る。部品では、そこで頁を出て、画面の次の部品へ渡す。論理の側が塞がっていて、出るかがまだ
+     * 分からなければ、分かったときに渡す。
+     */
     private boolean tab(int scanCode, int modifiers) {
         SessionContext session = page.session();
-        if (session == null) return false;
+        if (session == null || passing) return false;
         boolean back = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
-        int before = session.answer(() -> focusedAt(session), () -> -1);
+        int[] before = {-1};
+        Runnable from = () -> before[0] = focusedAt(session);
+        if (!ran(session, from)) session.post(from);
         page.keyPressed(GLFW.GLFW_KEY_TAB, scanCode, modifiers);
-        int after = session.answer(() -> focusedAt(session), () -> Integer.MAX_VALUE);
-        boolean left = after < 0 || before >= 0 && (back ? after >= before : after <= before);
-        if (left) blur();
-        return !left;
+        boolean[] left = new boolean[1];
+        Runnable to = () -> {
+            int after = focusedAt(session);
+            left[0] = after < 0 || before[0] >= 0 && (back ? after >= before[0] : after <= before[0]);
+        };
+        if (ran(session, to)) {
+            if (left[0]) blur();
+            return !left[0];
+        }
+        session.post(() -> {
+            to.run();
+            if (left[0]) ClientLogicThreads.toGame(() -> pass(scanCode, modifiers));
+        });
+        return true;
+    }
+
+    /** {@code task} を、論理の側が空いていればここで動かす。塞がっていれば何もせず false。 */
+    private static boolean ran(SessionContext session, Runnable task) {
+        return session.answer(() -> {
+            task.run();
+            return true;
+        }, () -> false);
+    }
+
+    /** 頁を出ると後から分かった Tab を、画面へ渡し直す（その間に、ほかの部品へ移っていなければ）。 */
+    private void pass(int scanCode, int modifiers) {
+        if (!widget.isFocused()) return;
+        blur();
+        passing = true;
+        try {
+            screen.keyPressed(GLFW.GLFW_KEY_TAB, scanCode, modifiers);
+        } finally {
+            passing = false;
+        }
     }
 
     /** フォーカスのある要素の、文書の中の順番（無ければ -1。論理の側）。 */

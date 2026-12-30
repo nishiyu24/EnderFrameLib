@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -20,7 +21,12 @@ public final class ClientLogicThreads {
      * 論理の側から Minecraft に触る仕事（パケット・音・画面・クリップボード・利用者の受け皿）を動かす実行器。既定は呼び手のスレッド
      * （論理のスレッドが呼び手のスレッドで回る間は、そのまま Minecraft のスレッド）。ワーカーで回すホストは Minecraft のスレッドへ渡す実行器を渡す。
      */
-    private static volatile Executor game = CALLER;
+    private static volatile Game game = new Game(CALLER);
+
+    /** @param asked これまでに頼んだ仕事の数 */
+    private record Game(Executor thread, AtomicLong asked) {
+        Game(Executor thread) { this(thread, new AtomicLong()); }
+    }
 
     private ClientLogicThreads() {}
 
@@ -41,8 +47,13 @@ public final class ClientLogicThreads {
 
     /** 論理の側から Minecraft に触る仕事を Minecraft のスレッドで動かす（決定 CE ④。論理のスレッドは Minecraft の状態を触らない）。 */
     public static void toGame(Runnable task) {
-        game.execute(task);
+        Game to = game;
+        to.asked.incrementAndGet();
+        to.thread.execute(task);
     }
+
+    /** これまでに {@link #toGame} で頼んだ仕事の数（どのセッションのものも数える）。 */
+    static long askedOfGame() { return game.asked.get(); }
 
     /** Minecraft のスレッドが答えないときに待つ上限（読み込みの画面などで止まっているとき）。 */
     static final long FROM_GAME_WAIT_MS = 1_000L;
@@ -116,6 +127,6 @@ public final class ClientLogicThreads {
 
     /** 論理の側から Minecraft に触る仕事を動かす実行器を替える（ホストの起動のとき）。 */
     public static void useGame(Executor e) {
-        game = Objects.requireNonNull(e, "game");
+        game = new Game(Objects.requireNonNull(e, "game"));
     }
 }

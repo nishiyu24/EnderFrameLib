@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.gui.InvisibleInputScreen;
 import io.github.bulixengine.host.EditState;
-import io.github.bulixengine.host.FocusInfo;
 import io.github.bulixengine.web.DOMRect;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -37,9 +36,10 @@ final class McTyping {
     /** 毎フレーム: 頁の欄を編集しているかと、欄の場所を知らせる。 */
     void frame() {
         SessionContext page = page();
-        typing(page != null && (owner instanceof Screen || owner.isFocused()) && page.view().input().focus().map(FocusInfo::textEntry).orElse(false));
+        typing(page != null && (owner instanceof Screen || owner.isFocused()) && page.inputState().editing());
         if (!on) return;
-        Rect2i now = page.view().input().edit().map(this::place).orElse(null);
+        EditState edit = page.inputState().edit();
+        Rect2i now = edit == null ? null : place(edit);
         if (now == null || same(now, place)) return;
         place = now;
         Minecraft.getInstance().textInputManager().setTextInputArea(now.getX(), now.getY(), now.getX() + now.getWidth(), now.getY() + now.getHeight());

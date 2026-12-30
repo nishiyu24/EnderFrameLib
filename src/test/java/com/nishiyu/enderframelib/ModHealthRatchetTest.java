@@ -240,6 +240,10 @@ class ModHealthRatchetTest {
         }
         // M4-4a: ホストはビューを継がずに持つ
         for (String hit : ModRatchetSupport.codeLineHits(MOD_MAIN, Pattern.compile("\\bextends\\s+EngineView\\b"))) bad.add("M4-4a " + hit);
+        // EF2-19: Minecraft のスレッドは、頁の入力の状態を写しから読む（エンジンに直接聞くと、頁の仕事を Minecraft のスレッドが引き受ける）
+        for (Path root : List.of(MOD_MAIN, Path.of("src/mc"))) {
+            for (String hit : ModRatchetSupport.codeLineHits(root, Pattern.compile("\\binput\\(\\)\\.(focus|pointerCapture|pointerLock|tooltip|edit|drag)\\(\\)"))) bad.add("EF2-19 " + hit);
+        }
         assertEquals(List.of(), bad, "MOD がホストの規則を破った");
     }
 

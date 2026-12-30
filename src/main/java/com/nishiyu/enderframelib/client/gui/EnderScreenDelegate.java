@@ -152,7 +152,7 @@ public class EnderScreenDelegate {
         if (s == null) return false;
         SessionInput in = s.input();
         in.move(webX, webY);
-        return s.view().input().pointerCapture().isPresent() || in.hitAt(webX, webY).isPresent();
+        return s.inputState().held() != null || in.hitAt(webX, webY).isPresent();
     }
 
     /** 次の解放でクリックを合成しない（画面が押下をドラッグとして扱ったとき）。 */
@@ -192,7 +192,7 @@ public class EnderScreenDelegate {
     /** 頁の文字の欄を編集しているか。 */
     public boolean editing() {
         SessionContext s = session();
-        return s != null && s.view().input().focus().map(io.github.bulixengine.host.FocusInfo::textEntry).orElse(false);
+        return s != null && s.inputState().editing();
     }
 
     public boolean handleKeyReleased(int keyCode, int modifiers) {

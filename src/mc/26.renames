@@ -99,6 +99,7 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~[AbstractEnderContainerScreen] \bpose\.popPose\(\) => pose.popMatrix()
 ~[AbstractEnderContainerScreen] \bpose\.translate\((.+), 0\); => pose.translate($1);
 ~[AbstractEnderContainerScreen] \bpose\.scale\((.+), 1\.0f\); => pose.scale($1);
+~[PagePart] \bscreen\.keyPressed\(([^()]+)\) => screen.keyPressed(com.nishiyu.enderframelib.mc.client.McKeys.event($1))
 ~[TipPart] ^\s*graphics\.pose\(\)\..*$ =>
 ~[TipPart] \bgetHeight\(\) => getHeight(Font font)
 ~[TipPart] \bvoid renderImage\((.+), GuiGraphicsExtractor => void extractImage($1, int width, int height, GuiGraphicsExtractor
