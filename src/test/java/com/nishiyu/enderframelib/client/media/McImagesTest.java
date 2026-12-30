@@ -172,7 +172,11 @@ class McImagesTest {
                 });
             }
             v.frame(0.1, true);
-            v.frame(0.2, true);
+            // 無い画像は、エンジンが裏のスレッドで読んで確かめてから error を送る。何フレーム後かは決まっていないので、ゲームと同じに進め続ける
+            for (int i = 0; i < 1000 && errors.isEmpty(); i++) {
+                v.frame(0.2 + i * 0.0001, true);
+                Thread.sleep(5);
+            }
             assertEquals(4.0, rect(v, "a").getWidth(), 0.01);
             assertEquals(12.0, rect(v, "b").getWidth(), 0.01);
             assertEquals(List.of("c"), errors);
