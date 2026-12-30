@@ -32,7 +32,7 @@ class KubeGuideTest {
     private static final Set<String> OF_OTHERS = Set.of("cancel", "register", "has", "get", "keys", "values");
 
     private static String guide() throws IOException {
-        return Files.readString(Path.of("docs/kubejs.html")).replace("&quot;", "\"").replace("&#x27;", "'").replace("&gt;", ">").replace("&lt;", "<").replace("&amp;", "&");
+        return Files.readString(Path.of("docs/kubejs.html")).replace("\r\n", "\n").replace("&quot;", "\"").replace("&#x27;", "'").replace("&gt;", ">").replace("&lt;", "<").replace("&amp;", "&");
     }
 
     /** 手引きのうち、クライアントの台本の節（{@code client}）か、それ以外。 */
