@@ -5,6 +5,8 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1 -Smoke    # short run that only shows that every scene works
 #   ... -Only "Cgpu E"    # take only these scenes again and keep the last results of the others (B C Cgpu D E)
 #   ... -Mc 26.1.2        # the same scenes on another Minecraft (src\mc\<version>.properties). The file is build\perf-check-26.1.2.txt
+#   ... -Mods build\efmods\sodium   # the same scenes with other mods. Everything in the folder (mods\, shaderpacks\, config\) is copied into the
+#                         # game directory of each scene. The file is build\perf-check-sodium.txt. For JEI, an empty folder and -Gradle "-PefJei" (call the script with -Command, not -File)
 #   ... -Gradle "-Pbulix.repo=<dir> -Pbulix_version=<v>"   # more arguments for Gradle (26.3 needs an engine that is not released yet)
 #
 # It starts Minecraft five times, one after another, in a world of its own under build\ (never run\), and closes it by itself. Do not use the PC
@@ -16,6 +18,7 @@ param(
     [switch]$Smoke,
     [string]$Only = "",
     [string]$Mc = "",
+    [string]$Mods = "",
     [string]$Gradle = "",
     [string]$Bash = "C:\Program Files\Git\bin\bash.exe"
 )
@@ -30,8 +33,11 @@ if (-not (Test-Path "build\engine-repo")) {
 }
 
 if ($Mc -ne "" -and -not (Test-Path "src\mc\$Mc.properties")) { Write-Host "NG: there is no src\mc\$Mc.properties"; exit 2 }
+if ($Mods -ne "" -and -not (Test-Path $Mods -PathType Container)) { Write-Host "NG: there is no folder $Mods"; exit 2 }
+$with = if ($Mods -ne "") { "-" + (Split-Path $Mods -Leaf) } else { "" }
 $base = if ($Mc -eq "") { "build" } else { "build\mc-$Mc" }
-$extra = @($(if ($Mc -ne "") { "-Pmc=$Mc" })) + @($Gradle.Split(" ") | Where-Object { $_ -ne "" }) | Where-Object { $_ }
+# The outer @() keeps a single argument a list. As a plain string, @extra would pass it to Gradle letter by letter
+$extra = @(@($(if ($Mc -ne "") { "-Pmc=$Mc" })) + @($Gradle.Split(" ")) | Where-Object { $_ })
 
 # ---- the machine record (model names and versions only) ----
 Add-Type -AssemblyName System.Windows.Forms
@@ -47,6 +53,7 @@ $out = @(
     "gpu: " + ((Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name + " (driver " + $_.DriverVersion + ")" }) -join " | ")
     "os: " + $os.Caption + " " + $os.Version
     "minecraft: " + $(if ($Mc -eq "") { "1.21.1" } else { $Mc }) + $(if ($Gradle -ne "") { " ($Gradle)" })
+    "other mods: " + $(if ($Mods -eq "") { "none" } else { ((Split-Path $Mods -Leaf) + ": " + ((Get-ChildItem $Mods -Recurse -File | ForEach-Object { $_.Name }) -join " | ")) })
     "power: " + $power.PowerLineStatus
     "cpu load before the run: $load %"
     "revision: " + (& git rev-parse --short HEAD) + ", changed files: " + (& git status --porcelain --untracked-files=no | Measure-Object).Count
@@ -71,9 +78,10 @@ try {
     $ErrorActionPreference = "Continue" # Minecraft 26 writes a warning to the error stream, which would stop Windows PowerShell 5.1 here
     foreach ($r in $runs) {
         Write-Host ((Get-Date -Format "HH:mm:ss") + " scene " + $r[0])
-        $dir = $(if ($Smoke) { "perfSmoke" } else { "perfCheck" }) + $r[0]
+        $dir = $(if ($Smoke) { "perfSmoke" } else { "perfCheck" }) + $r[0] + $with
         $again = $Only -eq "" -or $Only.Split(" ") -contains $r[0]
         if ($again -and (Test-Path "$base\$dir\compat")) { Remove-Item "$base\$dir\compat\perf-*" -Force }
+        if ($again -and $Mods -ne "") { [void](New-Item -ItemType Directory -Force "$base\$dir"); Copy-Item "$Mods\*" "$base\$dir" -Recurse -Force }
         if ($again) { & "$root\gradlew.bat" @extra "runMcworldClient" "-PefDir=$dir" ("-PefJvm=" + $common + ",perf.scenes=" + $r[1] + $r[2]) "--console=plain" *> "$base\$dir.log" }
         $file = Get-ChildItem "$base\$dir\compat\perf-*.tsv" -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($null -eq $file) { $raw += "", ("== " + $r[0] + ": NO RESULT, see $base\$dir.log"); Write-Host "  no result, see $base\$dir.log"; continue }
@@ -99,7 +107,7 @@ try {
         }
         $table += $c -join "`t"
     }
-    $name = "perf-check" + $(if ($Mc -ne "") { "-$Mc" }) + $(if ($Smoke) { "-smoke" }) + ".txt"
+    $name = "perf-check" + $(if ($Mc -ne "") { "-$Mc" }) + $with + $(if ($Smoke) { "-smoke" }) + ".txt"
     ($out + "" + $table + $raw) | Set-Content "build\$name" -Encoding UTF8
     Write-Host ""
     $table | ForEach-Object { Write-Host $_ }

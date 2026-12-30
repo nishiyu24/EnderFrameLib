@@ -1,6 +1,6 @@
 # ほかの MOD との確認表
 
-[EF7-2](MOD_IMPROVEMENT_PLAN.md#ef7-2) の結果。開発の起動（配布 JAR ではない）で、Minecraft 1.21.1・Java 21・Windows 11 の実機を使って確かめた。確かめた日は 2026-12-27（JEI との連携は 2026-12-29、画面の一部の頁とツールチップ・EMI・REI・操作とツールチップを変える MOD は 2026-12-30、KubeJS と MOD の数が多いサーバーは 2026-12-31）。
+[EF7-2](MOD_IMPROVEMENT_PLAN.md#ef7-2) の結果。開発の起動（配布 JAR ではない）で、Minecraft 1.21.1・Java 21・Windows 11 の実機を使って確かめた。確かめた日は 2026-12-27（JEI との連携は 2026-12-29、画面の一部の頁とツールチップ・EMI・REI・操作とツールチップを変える MOD は 2026-12-30、KubeJS と MOD の数が多いサーバー、速さは 2026-12-31）。
 
 ## 結果
 
@@ -48,15 +48,55 @@ Applied Energistics 2・Almanac・AppleSkin・Architectury・Athena・Balm・Bet
 
 手に持った画面は、影のためにもう 1 度**貼られる**が、頁は**描き直されない**（動く頁で、3 秒に 84 回。置いた画面の 81〜85 回と同じ）。足される費用は板 1 枚を貼る分だけ。
 
+## 速さ
+
+2026-12-31 に、開発機（i9-12900K・RTX 3070 Ti）で、[EF0-1](MOD_IMPROVEMENT_PLAN.md#ef0-1) の場面 B〜D と F を測った。Minecraft 1.21.1・NeoForge 21.1.248。値は、画面を出していないときとの差の中央値（ms）。「開くとき」と「映るまで」は、掛かった時間そのもの。線は、ほかの MOD の無い開発機のための見込みで、合否を決める物ではない。
+
+| 場面 | 見込みの線 | ほかの MOD なし | JEI | Sodium | Iris + Complementary |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 静止した画面 20 枚（各 3×2 ブロック）を前に見る。CPU | 1 | 0.19 | 0.16 | 0.19 | 0.37 |
+| 〃 GPU | 0.2 | 0.11 | 0.12 | 0.15 | 0.30 **超** |
+| 同じ 20 枚に背を向ける。CPU | 0.25 | 0.04 | 0.01 | 0.21（未判定） | 0.43 **超** |
+| 〃 GPU | 0.1 | 0.02 | 判定できず | 0.09（未判定） | 0.17（未判定） |
+| 動く画面 4 枚、距離 3。CPU | 2 | 1.26 | 1.32 | 1.15 | 1.17 |
+| 〃 GPU | 0.4 | 0.31 | 0.32 | 0.38（未判定） | 0.50 **超** |
+| 距離 16。CPU | 2 | 1.12 | 1.10 | 1.04 | 1.06 |
+| 〃 GPU | 0.4 | 0.31 | 0.32 | 0.21（未判定） | 0.46 **超** |
+| 距離 48。CPU | 2 | 0.86 | 0.85 | 0.74 | 0.70 |
+| 〃 GPU | 0.4 | 0.28 | 0.32（未判定） | 0.32 | 0.44（未判定） |
+| 54 枠のコンテナ画面。CPU | 1.5 | 0.65 | 2.27（未判定） | 0.68 | 0.62 |
+| 〃 開くときの最も長いフレーム | 50 | 21.3 | 59.5（未判定） | 21.3 | 28.9（未判定） |
+| 〃 映るまで | 250 | 33 | 85 | 32 | 39 |
+| 起動の後、最初に開く画面。最も長いフレーム | 125 | 41.8 | 43.0 | 41.5 | 37.0 |
+| 〃 映るまで | 500 | 197 | 163 | 172 | 187 |
+
+- **超** は、範囲の全てか 3 回の中央値が線の外。未判定は、ばらつきが線までの余裕より大きい。合になるまで測り直すことはしていない。
+- 20 ms を超えるフレームの割合は、どの組でも増えなかった。
+- **JEI**　コンテナ画面の CPU が増えたのは、JEI の一覧の分。Minecraft の普通の箱でも 0.65 → 2.56 ms になる。開くときの最も長いフレームは、普通の箱（7.5 ms）より長く、この MOD の頁で増えている。背を向けた画面の GPU は、比べる側が 1 回だけ 75 fps に落ちたので、判定できない。
+- **Sodium**　線を超えたものは無い。背を向けた画面の CPU が 0.04 → 0.21 ms に増えた。原因は調べていない。
+- **Iris + Complementary**　世界の画面の GPU が、1.5〜2.8 倍になる。影のために画面をもう 1 度貼る分（上の「影の描画」）が入っているはずだが、内訳は測っていない。
+
 ## まだ見ていないこと
 
-- 速さの比較。上の確認は毎秒 120 フレームに抑え、画面 2 枚とホログラム 2 枚で行った。計画の場面 B〜D（画面 20 枚・54 枠のコンテナ）は、[EF0-1](MOD_IMPROVEMENT_PLAN.md#ef0-1) の計測と一緒に見る。
+- 下の「速さ」で線を超えたところの原因。特に、背を向けた画面の CPU が Sodium と Iris で増えるわけ。
+- JEI・Sodium・Iris のほかの MOD を入れたときの速さ。
 - 画面の中のマイクラの見本（EF9）は、Sodium でも Iris + Complementary でも起動し、歩く・掘る・置くまで合だった。自動の確認を時間で止めたので、その後の項目（Sodium は壁の中から、Iris はピストンから）は見ていない。
 - ほかの GPU・OS と、上に無いシェーダーパック。
 
 ## もう一度確かめる方法
 
+動くかは、次の手順で見る。
+
 1. 相手の MOD の JAR を `build/<場所>/mods/` に、シェーダーパックを `build/<場所>/shaderpacks/` に置く。パックの名前は `build/<場所>/config/iris.properties` に `enableShaders=true` と `shaderPack=<ファイル名>` で書く。
 2. `./gradlew runMcworldClient -PefDir=<場所> "-PefJvm=compat.check=jei+recipe+world" -PefJei` を実行する。`jei` と `recipe` は JEI が要る。`world` だけなら `-PefJei` は要らない。JEI の版は `-Pjei_version=19.8.5.119` の形で替えられる。台本 `viewer` は、JEI・EMI・REI のどれか 1 つと一緒に流す（EMI・REI の JAR は、必要な MOD と一緒に `build/<場所>/mods/` へ置く）。
 3. 自動で世界を作り、1 分ほどで終わる。結果はログの `[compat] 合／否` と、`build/<場所>/compat/` の画像。
 4. MOD の数が多いサーバーは、`scripts/duo-check.sh` を使う。サーバーの JAR を `build/duoServer/mods/`、クライアントの JAR を `build/duoDev/mods/` と `build/duoWatcher/mods/` に置いてから流す。ほかの MOD の動物にも板が出るので、「2 頭の頭の上に板が出る」と、その色は否になる。
+
+速さは、`scripts/perf-check.ps1` に相手の MOD のフォルダーを渡す。中身（`mods/`・`shaderpacks/`・`config/`）を、場面ごとのゲームのフォルダーへ写してから測る。1 組 9 分ほどで、結果は `build/perf-check-<フォルダー名>.txt` に出る。測っている間は PC に触らない。
+
+```
+powershell -ExecutionPolicy Bypass -Command "& scripts\perf-check.ps1 -Only 'B C Cgpu D' -Mods build\efmods\sodium"
+powershell -ExecutionPolicy Bypass -Command "& scripts\perf-check.ps1 -Only 'B C Cgpu D' -Mods build\efmods\jei -Gradle '-PefJei'"
+```
+
+JEI は Gradle が入れるので、`build\efmods\jei` は空のフォルダーでよい。
