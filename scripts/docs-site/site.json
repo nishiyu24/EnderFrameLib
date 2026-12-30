@@ -43,6 +43,13 @@
         "Open screens, HUDs and item boxes from a server script."
       ],
       [
+        "page-scripts",
+        "docs/page-scripts.html",
+        "en",
+        "JavaScript in pages",
+        "Run the script of your own page, and keep values."
+      ],
+      [
         "devkit",
         "docs/commands-and-devkit.html",
         "en",

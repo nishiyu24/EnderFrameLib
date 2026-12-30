@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>JavaScript in pages · EnderFrameLib</title>
+<link rel="stylesheet" href="reader.css" />
+</head>
+<body id="top">
+<header><strong>EnderFrameLib</strong> / Docs</header>
+<main>
+<nav aria-label="Contents"><details open=""><summary>Contents</summary>
+<a href="#section-1">Your first script</a>
+<a href="#section-2">Which pages can run scripts</a>
+<a href="#section-3">What a script can use</a>
+<a href="#section-4">JavaScript that Rhino does not know</a>
+<a href="#section-5">Mistakes</a>
+<a href="#section-6">What is needed</a>
+</details></nav>
+<article>
+<h1>JavaScript in Pages</h1>
+<p class="intro">A page from the player's own files can run its <code>&lt;script&gt;</code>. Nothing to write in Java, and nothing to set up.</p>
+<h2 id="section-1">Your first script</h2>
+<p>Write a <code>&lt;script&gt;</code> as on the Web. This is a whole page, <code>assets/mypack/enderframe_ui/notes.html</code> in a resource pack or a mod:</p>
+<pre><code class="language-html">&lt;!DOCTYPE html&gt;
+&lt;style&gt;
+  body { margin: 0; padding: 10px; background: #1d2433; color: #e8ecf5; font: 10px sans-serif; }
+&lt;/style&gt;
+&lt;input id=&quot;text&quot;&gt; &lt;button id=&quot;add&quot;&gt;Add&lt;/button&gt;
+&lt;ul id=&quot;list&quot;&gt;&lt;/ul&gt;
+&lt;script src=&quot;notes.js&quot;&gt;&lt;/script&gt;
+</code></pre>
+<p>And the script next to it, <code>notes.js</code>:</p>
+<pre><code class="language-js">let notes = JSON.parse(localStorage.getItem(&#x27;notes&#x27;) || &#x27;[]&#x27;);
+
+function draw() {
+  const list = document.getElementById(&#x27;list&#x27;);
+  list.innerHTML = &#x27;&#x27;;
+  notes.forEach((note, i) =&gt; {
+    let row = document.createElement(&#x27;li&#x27;);
+    row.textContent = note;
+    row.addEventListener(&#x27;click&#x27;, () =&gt; { notes.splice(i, 1); changed(); });
+    list.appendChild(row);
+  });
+}
+
+function changed() {
+  localStorage.setItem(&#x27;notes&#x27;, JSON.stringify(notes));
+  draw();
+}
+
+document.getElementById(&#x27;add&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; {
+  notes.push(document.getElementById(&#x27;text&#x27;).value);
+  changed();
+});
+draw();
+</code></pre>
+<p>Save either file while the page is open, and the page is read again.</p>
+<h2 id="section-2">Which pages can run scripts</h2>
+<p>Two things are needed: the mod <strong>Rhino</strong> on the client (KubeJS brings it), and a page that comes from the player's own files.</p>
+<div class="table"><table>
+<thead><tr><th>Page</th><th>Scripts run</th></tr></thead>
+<tbody><tr><td>A file in a mod, in a resource pack of the player, or in the <a href="getting-started.html">folder for pages</a>, opened by its name: <code>Ui.template("mypack:notes")</code>, a block or an item that shows a template, or a client-side screen of a mod</td><td>Yes. The server may name the page; the client reads its own file</td></tr>
+<tr><td>HTML that the server sends: <code>/ef open</code>, <code>Ui.datapack</code>, <code>Ui.html</code>, <code>EnderFrame.open</code> in a KubeJS server script. This includes files of the folder for pages</td><td>No. The log says so once</td></tr>
+<tr><td>A file in the resource pack of a server</td><td>No. One such CSS or script file is enough to stop the scripts of the whole page</td></tr>
+<tr><td>HTML that Java code passes as text</td><td>No. Open a file instead</td></tr></tbody></table></div>
+<ul><li>Without Rhino, the page is shown and its scripts do nothing. The log says so once. If your page needs them, say in your pack or mod that Rhino is required.</li>
+<li>Only a <code>&lt;script&gt;</code> that is written in the file runs. One that is added later, or that comes out of a value, does not. A script that contains <code>{{…}}</code> does not run; read the value from an element instead.</li>
+<li>When a server page takes the place of yours, its listeners and timers stop. When the page closes, nothing of it stays.</li></ul>
+<h2 id="section-3">What a script can use</h2>
+<ul><li>The page: <code>document</code>, elements, events, <code>style</code>, <code>classList</code>, <code>dataset</code>, forms, <code>&lt;canvas&gt;</code>, <code>getComputedStyle</code>, <code>matchMedia</code>.</li>
+<li><code>setTimeout</code>, <code>setInterval</code>, <code>requestAnimationFrame</code>, <code>queueMicrotask</code>.</li>
+<li><code>Event</code>, <code>CustomEvent</code>, <code>MutationObserver</code>, <code>ResizeObserver</code>, <code>IntersectionObserver</code>, <code>DOMParser</code>, <code>AbortController</code>.</li>
+<li><code>console.log</code> and the others write to the log of the game, with the name of the page.</li>
+<li><code>localStorage</code> keeps text after the page is closed and after the game ends. All pages of one namespace (<code>mypack</code>) share it, up to 256 KB. Pages of other mods cannot read it. The file is <code>enderframelib/page-storage/mypack.json</code> in the game folder.</li></ul>
+<p>A script cannot reach files, the network, Java classes or the game. To act on the game, use the buttons and values of the page: <code>onclick="server:buy"</code> and <code>{{coins}}</code> work next to a script.</p>
+<p>Not there: <code>fetch</code>, <code>alert</code>, <code>location</code>, <code>performance</code>, <code>document.write</code>, <code>insertAdjacentHTML</code>, <code>element.onclick = …</code> (use <code>addEventListener</code>), <code>element.animate</code> (use CSS), <code>new Image()</code>, <code>type="module"</code>.</p>
+<h2 id="section-4">JavaScript that Rhino does not know</h2>
+<p>Rhino is older than your browser. These are errors, and the log names the line:</p>
+<div class="table"><table>
+<thead><tr><th>Not there</th><th>Instead</th></tr></thead>
+<tbody><tr><td><code>class A { … }</code></td><td>Functions and objects</td></tr>
+<tr><td><code>async</code>, <code>await</code>, <code>Promise</code></td><td>Functions that are called later</td></tr>
+<tr><td><code>(a, b = 1) =&gt; …</code>, <code>(...rest) =&gt; …</code>, <code>({a, b}) =&gt; …</code></td><td>Read the arguments in the function: <code>if (b === undefined) b = 1</code></td></tr>
+<tr><td><code>[...list]</code>, <code>{...object}</code>, <code>f(...list)</code></td><td><code>list.slice()</code>, <code>Object.assign({}, object)</code>, <code>f.apply(null, list)</code></td></tr>
+<tr><td><code>let {a, b = 1} = …</code>, <code>{a, b}</code> as a short object, <code>{[name]: 1}</code></td><td><code>let {a, b} = …</code> works. Write <code>{a: a, b: b}</code></td></tr>
+<tr><td><code>??=</code>, <code>||=</code>, <code>f?.()</code>, <code>catch { }</code></td><td><code>a?.b</code> works. Write <code>catch (e) { }</code></td></tr>
+<tr><td><code>/(?&lt;name&gt;…)/</code>, <code>/(?&lt;=…)/</code>, the flags <code>s</code>, <code>u</code>, <code>y</code></td><td>Numbered groups</td></tr>
+<tr><td><code>flat</code>, <code>flatMap</code>, <code>at</code>, <code>findLast</code>, <code>replaceAll</code>, <code>Object.fromEntries</code></td><td><code>concat</code>, <code>list[list.length - 1]</code>, <code>replace(/a/g, …)</code></td></tr>
+<tr><td><code>Proxy</code>, <code>Reflect</code>, <code>Intl</code>, <code>BigInt</code>, typed arrays</td><td>—</td></tr></tbody></table></div>
+<p>Three things run, but give a <strong>wrong value</strong> without an error:</p>
+<div class="table"><table>
+<thead><tr><th>Code</th><th>What happens</th><th>Write</th></tr></thead>
+<tbody><tr><td><code>for (…) { const x = …; }</code></td><td><code>x</code> keeps the value of the first round</td><td><code>let x = …</code> inside loops</td></tr>
+<tr><td><code>for (let i …) list.push(() =&gt; i)</code></td><td>Every function sees the last <code>i</code></td><td><code>list.forEach(i =&gt; …)</code></td></tr>
+<tr><td><code>value ?? 5</code> (a number written on the right)</td><td>Gives <code>0</code></td><td><code>value == null ? 5 : value</code>, or a name on the right</td></tr></tbody></table></div>
+<h2 id="section-5">Mistakes</h2>
+<p>Errors are in the log of the game, with the file and the line. The rest of the page goes on:</p>
+<pre><code class="language-text">[EnderFrameLib] a page script failed: mypack:enderframe_ui/notes.js:9: TypeError: Cannot find function push in object [object Object].
+[EnderFrameLib] a page script failed: mypack:enderframe_ui/notes.js:4: it ran for longer than 200 ms and was stopped
+</code></pre>
+<p>A script, a listener or a timer that runs for longer than 200 ms is stopped. The game does not stop meanwhile, only the page waits. After the third time, the page runs no more scripts until it is read again.</p>
+<h2 id="section-6">What is needed</h2>
+<ul><li>Minecraft 1.21.1 or 26.1.2 with <a href="https://modrinth.com/mod/rhino">Rhino</a>. KubeJS installs it. There is no Rhino for Minecraft 26.2 and 26.3 yet.</li>
+<li>Only the client needs it. The server does not have to know.</li></ul>
+</article>
+</main>
+<footer><a href="#top">↑ Back to top</a></footer>
+</body>
+</html>

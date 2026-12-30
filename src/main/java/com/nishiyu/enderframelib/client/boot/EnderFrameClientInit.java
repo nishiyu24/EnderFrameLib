@@ -13,6 +13,7 @@ import com.nishiyu.enderframelib.client.InGameProfiler;
 import com.nishiyu.enderframelib.client.McFonts;
 import com.nishiyu.enderframelib.client.McHostFont;
 import com.nishiyu.enderframelib.client.PageNotices;
+import com.nishiyu.enderframelib.client.PageScripting;
 import com.nishiyu.enderframelib.client.UnseenScreenAudio;
 import com.nishiyu.enderframelib.client.gui.BlockedSites;
 import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
@@ -29,6 +30,7 @@ import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
+import com.nishiyu.enderframelib.loader.Loader;
 import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import com.nishiyu.enderframelib.loader.client.ClientRegistration;
 import com.nishiyu.enderframelib.menu.PageContainerMenu;
@@ -74,6 +76,7 @@ public final class EnderFrameClientInit {
         events.left(ClientWorld::leave);
         // ゲームの終了: GL の文脈が有効な描画スレッドでエンジンを閉じる（M6f-7H-7B。以前は誰も閉じなかった）
         events.exiting(ClientWorld::exitGame);
+        PageScripting.start(events, Loader.gameFolder().resolve("enderframelib/page-storage")); // 頁を閉じた後に、残した値を書く
 
         PageNotices notices = new PageNotices();
         notices.register(events, screen -> screen instanceof EnderConfigScreen);

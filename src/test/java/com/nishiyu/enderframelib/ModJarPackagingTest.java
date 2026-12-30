@@ -84,11 +84,12 @@ class ModJarPackagingTest {
         assertCaught("kubejs.plugins.txt の指す型が無い", m -> m.remove("kubejs.plugins.txt"));
     }
 
-    /** EF6-5・EF7-5・EF12-2: ほかの MOD の無い起動で落ちないよう、連携のパッケージの外からは、相手の型も連携の型も名指さない。 */
+    /** EF6-5・EF7-5・EF12-2・EF12-3: ほかの MOD の無い起動で落ちないよう、連携のパッケージの外からは、相手の型も連携の型も名指さない。 */
     @Test
     void aReferenceToAnotherModOutsideItsIntegrationIsCaught() throws IOException {
         for (List<String> each : List.of(List.of("JEI", "client/jei/JeiIntegration", "mezz/jei/api/IModPlugin"), List.of("EMI", "client/emi/EmiIntegration", "dev/emi/emi/api/EmiPlugin"),
-                List.of("REI", "client/rei/ReiIntegration", "me/shedaniel/rei/api/client/plugins/REIClientPlugin"), List.of("KubeJS", "kubejs/EnderFrameKubePlugin", "dev/latvian/mods/kubejs/KubeJS"))) {
+                List.of("REI", "client/rei/ReiIntegration", "me/shedaniel/rei/api/client/plugins/REIClientPlugin"), List.of("KubeJS", "kubejs/EnderFrameKubePlugin", "dev/latvian/mods/kubejs/KubeJS"),
+                List.of("Rhino", "client/script/RhinoPages", "dev/latvian/mods/rhino/Context"))) {
             String mod = each.get(0), ours = "com/nishiyu/enderframelib/" + each.get(1) + ".class", other = "com/nishiyu/enderframelib/client/Other.class";
             byte[] integration = ModJarInspector.read(Files.readAllBytes(modJar)).get(ours);
             assertNotNull(integration, "配布 JAR に " + mod + " との連携が無い");

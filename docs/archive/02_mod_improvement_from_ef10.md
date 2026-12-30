@@ -287,3 +287,55 @@
 - 頁の倍率が 1 でないときは、枠の中の品物も枠の大きさに合わせて描く。
 
 試験は `SampleContainerScreenTest#otherModsReadTheScreenAndTheSlotsInGuiUnits`・`MenuSlotsTest`。実機は台本 `container`（枠の位置と、持った品物の大きさ）と、EMI・REI を入れた台本 `viewer`。[確認表](../MOD_COMPATIBILITY.md)
+
+<a id="ef7-5"></a>
+
+### EF7-5　EMI・REI にも、頁の範囲・欄・品物を伝える
+
+**起きること**（再現。2026-12-30、実機。EMI 1.1.24・REI 16.0.799）　JEI では動くが、この 2 つでは動かない。
+
+- 品物の上にポインターを置いたまま頁の欄に「r」や「u」を打つと、字が入らずにレシピが開く。
+- 持ち物などの画面の右に置いた頁（[EF8-7](01_mod_improvement_plan_through_ef2-19.md#ef8-7)）に、一覧が重なる。
+- 頁の品物（`data-item`・`item:` の画像）から R・U で引けず、一覧の品物を頁へ落とせない。
+
+**直し方**　JEI と同じように、それぞれの公開の口につなぐ（`client/jei` と同じ形で、入っていなくても動く）。欄に打つ間のキーは、相手の口に頼らず、画面が先に受け取る形を先に試す。
+
+**終わりの条件**　上の 3 つが、EMI と REI の両方で動く（実機の台本 `jei` と同じ項目）。どちらも無い起動で、連携の型を読まない（配布 JAR の検査）。
+
+**結果（2026-12-31）**　3 つとも、EMI 1.1.24 と REI 16.0.799 の両方で動く。使う MOD は、JEI と同じく何も書かなくてよい。
+
+- **欄に打つキー**　相手の口に頼らず、Minecraft がキーを受けた所で、ほかの MOD より先に頁へ渡す（`KeyboardHandlerMixin`・`PageTyping`）。画面が先に受け取る形では足りなかった。EMI は、画面へ渡る前にキーを取る。どのレシピの MOD でも効く。
+- **打つ先は、最後に押した所**　頁の外を押すと頁の欄から離れ、頁を押すと、画面に足された欄（EMI の検索など）から離れる。
+- **範囲・品物・落とす先**　3 つの MOD への答えを `ViewerAnswers` の 1 か所にまとめた。つなぐ所は `client/jei`・`client/emi`・`client/rei` に分かれ、その MOD が無い起動では読まれない（`ModJarInspector` が、4 つの連携を同じ決まりで見張る）。
+- **残る制限**　EMI は、コンテナの無い画面（サーバーが開いた頁など）では引けない。EMI がその画面を持ち物の画面に替えてしまい、頁へ戻れないため、つながない。26.x の EMI・REI は [EF7-3](../MOD_IMPROVEMENT_PLAN.md#ef7-3) で見る。
+
+試験は `PageTypingTest`・`ViewerAnswersTest`・`EmiIntegrationTest`・`ReiIntegrationTest`・`ModJarPackagingTest`。実機は台本 `viewer` を JEI・EMI・REI で 1 回ずつと、`jei`。[確認表](../MOD_COMPATIBILITY.md)
+
+<a id="ef12-2"></a>
+
+### EF12-2　KubeJS だけで画面を作れるようにする ★
+
+**今**（確認）　あるのは、KubeJS から呼べる Java の口（`EnderFrameScriptingBridge`）だけ。KubeJS への登録、イベント、コンテナ、世界の画面は無い。相手の連携は Forge 1.20.1 と NeoForge 1.21.1 で動くが、サーバーの側でできるのは画面を開くことだけで、イベントは起動時の 1 つだけ。
+
+**作る物**
+
+- 名前だけで呼べる口: 画面・HUD・値・操作の受け手・コンテナ（[EF11-3](#ef11-3)）・世界の画面・品物（[EF11-2](#ef11-2)）。
+- イベント: 開いた・閉じた・操作された・値が変わった。
+- 書き間違いを、台本のファイル名と行つきで知らせる。
+
+**守ること**　KubeJS は、無くても動く。`/reload` で台本を読み直しても、受け手が 2 重にならない。クライアントから来た値を、確かめずに台本へ渡さない（長さと種類は MOD が見る）。
+
+**終わりの条件**　画面・HUD・コンテナ・世界の画面の台本が実機で動く。KubeJS の有り無しの両方で起動する。例つきの文書がある。
+
+**結果（2026-12-30）**　KubeJS のサーバーの台本から、大域の `EnderFrame` と出来事 `EnderFrameEvents` だけで、画面・HUD（名前つきで何枚でも）・品物の枠のある画面・世界の画面・ホログラム・何人かで見る頁を作れる。NeoForge 1.21.1（KubeJS 2101.7.2-build.382）と 26.1.2（26.1.2-8.0.9）で、同じ見本の台本が動く。26.2・26.3 には、KubeJS がまだ無い。
+
+- **出来事**　`opened`・`closed`・`valueChanged`・`action`。頁の名前で絞れる。`action` は取り消せる。値の変化は、1 tick に何度変えても 1 度にまとまる。
+- **書き間違い**　頁の名前・綴り・渡せない値・無い操作の名前と、台本の関数の中の失敗を、ファイル名と行つきで KubeJS の記録へ出す。頁の名前を間違えると、サーバーにある名前も並べる。
+- **クライアントの値**　4096 文字を超えたら渡さない。`event.integer(1, 64)`・`number`・`oneOf`・`text` で読むと、合わない値のときは受け手がそこで終わる。
+- **`/reload`**　古い台本の受け手は、同じ頁に新しい受け手を付けたときに全て外れる。2 重には動かない。
+- **KubeJS なしでも動く**　KubeJS の型を使うのは `kubejs/` だけ。外から名指すと、配布 JAR の検査が落ちる（JEI と同じ決まり）。
+- **消した物**　使い手の無かった `EnderFrameScriptingBridge` と、`registerPrefixProvider`。
+- **KubeJS の都合**　26.1.2 の KubeJS は、任意と書いてある Better Advanced Tooltips が無いと起動しない。
+- **残したこと**　クライアントの台本から頁を開く口は無い（[EF12-4](../MOD_IMPROVEMENT_PLAN.md#ef12-4) にした）。
+
+試験は `KubeScriptGameTest`（見本の台本 `src/devTest/kubejs` を、本物の KubeJS で動かす。`./gradlew runGameTestServer -PefKubejs`。`scripts/check.sh` に入れた）、`UiWatchersTest`、`ScriptValuesTest`、`KubeGuideTest`（手引きと口が過不足なく合う）。実機は台本 `kubejs`（1.21.1 と 26.1.2）。使い方は `docs/kubejs.html`。

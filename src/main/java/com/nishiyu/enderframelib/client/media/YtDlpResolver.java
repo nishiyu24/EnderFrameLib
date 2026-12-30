@@ -27,7 +27,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 import java.util.function.Function;
@@ -43,12 +42,7 @@ public final class YtDlpResolver {
     private static final Logger LOGGER = LoggerFactory.getLogger(YtDlpResolver.class);
     private static final long SUCCESS_TTL_MS = 3_600_000L;
     private static final long FAILURE_TTL_MS = 60_000L;
-    private static final AtomicInteger THREADS = new AtomicInteger();
-    private static final ExecutorService OUTPUT_EXECUTOR = Executors.newFixedThreadPool(2, r -> {
-        Thread t = new Thread(r, "EnderFrameLib-YtDlpReader-" + THREADS.getAndIncrement());
-        t.setDaemon(true);
-        return t;
-    });
+    private static final ExecutorService OUTPUT_EXECUTOR = Executors.newFixedThreadPool(2, Thread.ofPlatform().daemon().name("EnderFrameLib-YtDlpReader-", 0).factory());
 
     /**
      * 720p までの H.264 の映像だけと AAC の音だけの 2 本。どちらかが無い動画は 1 本の形式。YouTube は音も入った 1 本の形式を殆ど出さなくなった

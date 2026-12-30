@@ -205,7 +205,7 @@ shop.js#15: The page &#x27;mypack:shop&#x27; has no onclick=&quot;server:bye&quo
 <ul><li>Minecraft 1.21.1 with KubeJS 2101.7.2 (build 382 or newer), or Minecraft 26.1.2 with KubeJS 26.1.2-8.0.9. That KubeJS starts only with Better Advanced Tooltips.</li>
 <li>KubeJS is optional: without it, EnderFrameLib starts and works as before.</li>
 <li>EnderFrameLib on the server, and on the client of each player who should see the pages. Others can still join.</li>
-<li>Client scripts cannot open pages yet. Client-side behaviour goes into the page itself (<a href="client-and-hybrid.html">Client &amp; hybrid UI</a>), or into a mod.</li></ul>
+<li>Client scripts cannot open pages yet. Client-side behaviour goes into the page itself: a page in a resource pack can run its own <a href="page-scripts.html">JavaScript</a>, and KubeJS brings all it needs. Pages in <code>kubejs/data</code> come from the server, so their scripts do not run.</li></ul>
 </article>
 </main>
 <footer><a href="#top">↑ Back to top</a></footer>

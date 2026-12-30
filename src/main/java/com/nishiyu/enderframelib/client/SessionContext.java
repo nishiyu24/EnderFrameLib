@@ -120,6 +120,7 @@ public final class SessionContext {
         this.view = ClientViews.create(size.width(), size.height(), size.dpr(), files::image,
                 b -> {
                     b.resources(files::style);
+                    if (scripts != null) scripts.into(b);
                     b.lifecycleListener(new DocumentHooks()); // 最初の文書（最初のスクリプトの前）から結ぶ（M6f-7G-4）
                     // 動画の音はセッションが最後に描かれた場所で OpenAL から鳴らす（M6f-7G-3。再生はエンジンの標準の <video>）
                     b.audio(video -> new com.nishiyu.enderframelib.client.media.McAudioOutput(() -> audioPlace));
@@ -187,6 +188,11 @@ public final class SessionContext {
     private final PageFiles files = new PageFiles();
 
     public PageFiles files() { return files; }
+
+    /** 頁の {@code <script>}（ゲームの用意が無ければ null）。 */
+    private final @Nullable PageScripts scripts = PageScripts.of(files);
+
+    @Nullable PageScripts scripts() { return scripts; }
 
     /** 頁がどこから来たか（EF10-4）。頁を読むたびに決め直す。どのスレッドから読んでもよい。 */
     public PageOrigin origin() { return files.origin(); }
@@ -700,6 +706,7 @@ public final class SessionContext {
 
     /** ビューが文書を外した（文書の状態は全て捨てた。次の文書の前とビューを閉じるとき）: Minecraft 側の状態も捨てる。 */
     private void onClose() {
+        if (scripts != null) scripts.closed();
         scenes.clear();
         bindings.clear();
         fields.clear();
@@ -800,8 +807,7 @@ public final class SessionContext {
         sync.markExplicitSize();
         requestResize(width, height);
         loaded(html, null);
-        files.opened(file, html);
-        view.load(html.text());
+        load(html, file);
     }
 
     /**
@@ -812,8 +818,19 @@ public final class SessionContext {
         kind = SessionKind.TEMPLATE;
         if (width > 0 && height > 0) requestResize(width, height);
         loaded(null, next);
-        files.opened(next.file(), next.page());
-        view.load(next.html());
+        load(next.page(), next.file());
+    }
+
+    /**
+     * {@code page} を文書にする。文書が入れ替わるのはビューの次の仕事なので、出どころ（{@link #origin}）も、そこで一緒に替える（先に替えると、続けて
+     * 2 つ読んだときに、サーバーの頁を手元の頁として解析する）。
+     */
+    private void load(SourcedText page, @Nullable Supplier<String> file) {
+        view.load(page.text(), html -> {
+            files.opened(file, page);
+            if (scripts != null) scripts.opened(page);
+            return html;
+        });
     }
 
     /** テンプレート {@code other} を、もう文書にしているか（論理の側）。 */

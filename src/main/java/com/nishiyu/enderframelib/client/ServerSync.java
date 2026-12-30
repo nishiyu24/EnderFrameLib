@@ -81,6 +81,7 @@ public final class ServerSync {
         ServerState.open(store, packet.initialState());
         store.applyToDom();
         if (!changed) return;
+        if (session.scripts() != null) session.scripts().served(packet.page().html());
         session.documentLoaded();
         session.elements().loaded();
         store.reapply();

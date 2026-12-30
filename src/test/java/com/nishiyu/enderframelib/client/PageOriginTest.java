@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.client.boot.EnderFrameClientAPIImpl;
 import com.nishiyu.enderframelib.client.gui.PageRefresh;
+import com.nishiyu.enderframelib.client.script.RhinoPages;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.network.PageContent;
 import com.nishiyu.enderframelib.network.UiPlacement;
@@ -21,24 +22,28 @@ import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import io.github.bulixengine.web.Element;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** 頁がどこから来たか（EF10-4）: 頁を開く全ての入口と、後から中身を替える全ての入口で、サーバーの頁を手元の頁と取り違えない。 */
 class PageOriginTest {
     private static final String ID = "page_origin", FILE = "mymod:ui/map.html", CSS = "mymod:map.css", TEMPLATE = "mymod:panel",
             TEMPLATE_FILE = "mymod:enderframe_ui/panel.html";
-    private static final String PAGE = "<p id=p>own</p>";
+    /** 受け手を付けるスクリプト。手元の頁である間だけ、押すと印が付く（EF12-3）。 */
+    private static final String PAGE = "<p id=p>own</p><script>document.getElementById('p').addEventListener('click', e => { e.target.title = 'ran'; })</script>";
 
     /** 読める資源パックのファイル。 */
     private final Map<String, SourcedText> files = new HashMap<>();
 
     @BeforeEach
-    void start() {
+    void start(@TempDir Path folder) {
+        PageScripting.use(new PageScripting(new RhinoPages(), new PageStorage(folder)));
         ServerLink.use(packet -> { });
         ClientTemplateManager.clearCache();
         ClientTemplateManager.clearSources();
@@ -55,6 +60,7 @@ class PageOriginTest {
         ClientTemplateManager.clearCache();
         ClientTemplateManager.clearSources();
         McResourceText.client(null);
+        PageScripting.use(null);
     }
 
     private static SourcedText fromServer(String text) { return new SourcedText(text, PageOrigin.SERVER, null); }
@@ -64,7 +70,14 @@ class PageOriginTest {
         assertNotNull(session);
         SessionTesting.step(session);
         SessionTesting.step(session); // 読み込んだ文書が入り、その CSS も読んだ後
-        return session.origin();
+        PageOrigin origin = session.origin();
+        Element p = session.element("p");
+        if (p != null) {
+            p.removeAttribute("title");
+            p.dispatchEvent(SessionTesting.clickEvent(session.dom()));
+            assertEquals(origin == PageOrigin.OWN, "ran".equals(p.getAttribute("title")), "スクリプトが動くのは、手元の頁だけ");
+        }
+        return origin;
     }
 
     private static void openFile(boolean again) { ClientWebManager.initOrBindSession(ID, null, ResourceLocation.parse(FILE), 200, 100, again); }
@@ -249,6 +262,6 @@ class PageOriginTest {
                 }
             }
         }
-        assertEquals(Map.of("SessionContext.java", 2L, "TrackerBoards.java", 1L), found);
+        assertEquals(Map.of("SessionContext.java", 1L, "TrackerBoards.java", 1L), found);
     }
 }

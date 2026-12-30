@@ -1,6 +1,6 @@
 # ほかの MOD との確認表
 
-[EF7-2](MOD_IMPROVEMENT_PLAN.md#ef7-2) の結果。開発の起動（配布 JAR ではない）で、Minecraft 1.21.1・Java 21・Windows 11 の実機を使って確かめた。確かめた日は 2026-12-27（JEI との連携は 2026-12-29、画面の一部の頁とツールチップ・EMI・REI・操作とツールチップを変える MOD は 2026-12-30）。
+[EF7-2](MOD_IMPROVEMENT_PLAN.md#ef7-2) の結果。開発の起動（配布 JAR ではない）で、Minecraft 1.21.1・Java 21・Windows 11 の実機を使って確かめた。確かめた日は 2026-12-27（JEI との連携は 2026-12-29、画面の一部の頁とツールチップ・EMI・REI・操作とツールチップを変える MOD は 2026-12-30、KubeJS と MOD の数が多いサーバーは 2026-12-31）。
 
 ## 結果
 
@@ -19,7 +19,16 @@
 | Controlify（コントローラー） | 3.0.1（YACL 3.8.2 と一緒に） | 21.1.248 | **動く**。入れた状態で、頁の寿命・画面の一部の頁・ツールチップの台本が全て合。コントローラーそのものは、つないで確かめていない |
 | Legendary Tooltips | 1.5.5（Iceberg・Prism と一緒に） | 21.1.248 | **動く**。頁のツールチップも、Minecraft のツールチップの中の頁も出る |
 | Obscure Tooltips | 4.2.5（Fragmentum と一緒に） | 21.1.248 | **頁のツールチップは出ない**。この MOD が全てのツールチップを自分の物に置き換えるため。落ちたり重なったりはしない |
-| MOD の数が多い専用サーバー | — | — | 未確認 |
+| KubeJS（[EF12-2](archive/02_mod_improvement_from_ef10.md#ef12-2)） | 2101.7.2-build.382（Minecraft 26.1.2 では 26.1.2-8.0.9） | 21.1.248 | **動く**。台本から頁・HUD・世界の画面・コンテナの頁を出せる。KubeJS と一緒に入る Rhino で、手元の頁の `<script>` も動く（[EF12-3](archive/02_mod_improvement_from_ef10.md#ef12-3)） |
+| MOD の数が多い専用サーバー | サーバー 56 個、クライアント 58 個（下の一覧） | 21.1.269 | **動く**。2 人がつなぎ、頁・HUD・世界の画面・欄の入力・追跡表示を同時に使えた。サーバーの記録に、この MOD の警告は無い |
+
+## MOD の数が多いサーバーで入れたもの
+
+Applied Energistics 2・Almanac・AppleSkin・Architectury・Athena・Balm・Better Advanced Tooltips・Biomes O' Plenty・Bookshelf・Carry On・CC: Tweaked・Cloth Config・Clumps・Cobblemon・Comforts・Create・Curios・Enchantment Descriptions・Explorer's Compass・Farmer's Delight・FerriteCore・GeckoLib・GlitchCore・GuideME・Immersive Engineering・Jade・JEI・JourneyMap・Kotlin for Forge・KubeJS・Lithium・Lithostitched・Lootr・Mekanism・Mezz Config・ModernFix・Moonlight・Oritech・Patchouli・Polymorph・Prickle・Refined Storage・Rhino・Sophisticated Backpacks・Sophisticated Core・spark・Supplementaries・Tectonic・TerraBlender・Terralith・Waystones・Xaero's Minimap・Xaero's World Map・YUNG's API・YUNG's Better Dungeons・YUNG's Better Mineshafts。クライアントには、これに Sodium と Iris を足した。2026-12-30 に取った、1.21.1 用の版。
+
+- Sodium と Iris は、サーバーには入れない。Sodium はサーバーの起動を止める（この MOD とは関係ない）。
+- Cobblemon の案内（画面の右）は、頁の画面の上にも出る。
+- この組では、偽のプレイヤーを使う GameTest（`runPackagedGameTestServer`）は使えない。KubeJS や Carry On が、入ったプレイヤーへすぐに送り、偽の接続では失敗する。
 
 ## シェーダーの下での色
 
@@ -50,3 +59,4 @@
 1. 相手の MOD の JAR を `build/<場所>/mods/` に、シェーダーパックを `build/<場所>/shaderpacks/` に置く。パックの名前は `build/<場所>/config/iris.properties` に `enableShaders=true` と `shaderPack=<ファイル名>` で書く。
 2. `./gradlew runMcworldClient -PefDir=<場所> "-PefJvm=compat.check=jei+recipe+world" -PefJei` を実行する。`jei` と `recipe` は JEI が要る。`world` だけなら `-PefJei` は要らない。JEI の版は `-Pjei_version=19.8.5.119` の形で替えられる。台本 `viewer` は、JEI・EMI・REI のどれか 1 つと一緒に流す（EMI・REI の JAR は、必要な MOD と一緒に `build/<場所>/mods/` へ置く）。
 3. 自動で世界を作り、1 分ほどで終わる。結果はログの `[compat] 合／否` と、`build/<場所>/compat/` の画像。
+4. MOD の数が多いサーバーは、`scripts/duo-check.sh` を使う。サーバーの JAR を `build/duoServer/mods/`、クライアントの JAR を `build/duoDev/mods/` と `build/duoWatcher/mods/` に置いてから流す。ほかの MOD の動物にも板が出るので、「2 頭の頭の上に板が出る」と、その色は否になる。

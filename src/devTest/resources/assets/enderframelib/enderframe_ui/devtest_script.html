@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body { margin: 0; font: 12px sans-serif; color: #e8eef7; background: #18222f; }
+  main { width: 300px; margin: 20px auto; padding: 14px; background: #223148; border-radius: 8px; }
+  button { padding: 6px 14px; border: 0; border-radius: 4px; background: #3d6fb4; color: white; }
+  button.hit { background: #3f9b62; }
+  ul { list-style: none; margin: 10px 0 0; padding: 0; display: flex; gap: 6px; }
+  li { padding: 4px 8px; border-radius: 4px; background: #31456a; }
+</style>
+</head>
+<body>
+<main>
+  <h3 id="title">script did not run</h3>
+  <button id="add">add</button> <button id="hang">hang</button>
+  <p>count <b id="count">0</b>, tick <b id="tick">0</b>, opened <b id="opened">0</b>, JSON <b id="json"></b></p>
+  <ul id="list"></ul>
+</main>
+<script src="devtest_script.js"></script>
+<script>
+  document.getElementById('title').textContent = 'JavaScript in a page';
+</script>
+</body>
+</html>

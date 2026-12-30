@@ -66,7 +66,8 @@ final class ModJarInspector {
             new OtherMod("JEI", List.of(MOD + "client/jei/", MOD + "loader/jei/"), List.of("mezz/jei/"), MOD + "client/jei/JeiIntegration"),
             new OtherMod("EMI", List.of(MOD + "client/emi/"), List.of("dev/emi/"), MOD + "client/emi/EmiIntegration"),
             new OtherMod("REI", List.of(MOD + "client/rei/"), List.of("me/shedaniel/", "dev/architectury/"), MOD + "client/rei/ReiIntegration"),
-            new OtherMod("KubeJS", List.of(MOD + "kubejs/"), List.of("dev/latvian/"), MOD + "kubejs/EnderFrameKubePlugin"));
+            new OtherMod("KubeJS", List.of(MOD + "kubejs/"), List.of("dev/latvian/mods/kubejs/"), MOD + "kubejs/EnderFrameKubePlugin"),
+            new OtherMod("Rhino", List.of(MOD + "client/script/", MOD + "kubejs/"), List.of("dev/latvian/mods/rhino/"), MOD + "client/script/RhinoPages"));
 
     /** 組んだ版から上の NeoForge を全て受ける（EF7-1。同じ JAR が動くことは check.sh が最も新しい版で確かめる）。 */
     private static final Pattern NEWER_NEOFORGE = Pattern.compile("modId=\"neoforge\"\\s+type=\"required\"\\s+versionRange=\"\\[21\\.1\\.\\d+,\\)\"");

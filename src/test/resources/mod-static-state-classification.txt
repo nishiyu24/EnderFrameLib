@@ -32,6 +32,7 @@ client/McFonts.java#cachedUniformFont | PROCESS_RESOURCE | 1 度作った既定�
 client/McHostFont.java#FONTS | PROCESS_RESOURCE | 書体の名前ごとの字の送り幅の表（資源の再読み込みで捨てる。M6f-7F）
 client/PageExtensions.java#ADDED | HOST_CONFIG | ほかの MOD が頁に足した、エンジンの拡張（足す・外す。EF8-4）
 client/PageRequests.java#WAITING | CLIENT_STATE | 面が頼んで、答えを待っている頁（2 秒で消え、ワールドを離れると空にする）
+client/PageScripting.java#game | HOST_CONFIG | 頁の <script> の実行系と、頁が残した値の置き場（起動で 1 度決める。EF12-3）
 client/ServerLink.java#sender | HOST_CONFIG | パケットを送る口（テストが差し替える）
 client/ServerLink.java#told | CLIENT_STATE | EnderFrameLib の無いサーバーだと、この接続でもう知らせたか（ワールドを離れると戻す。EF10-1）
 client/SessionLoop.java#CLOSING | CLIENT_STATE | 閉じ始めて、まだビューを閉じていない論理の列（ワールドを離れるときに待つ。EF1-14）
@@ -50,7 +51,6 @@ client/media/OsVideoDecoder.java#YT_DLP_PREFETCH | PROCESS_RESOURCE | 外部の�
 client/media/ScreenSpeakers.java#LINKS | CLIENT_STATE | 画面とスピーカーの結び（描くたびに写し、ワールドを離れたら忘れる。M6f-7G-3 で WebVideos から移した）
 client/media/YtDlpProvisioner.java#lastFailure | PROCESS_RESOURCE | yt-dlp の取得に最後に失敗した置き場と時刻（取り直しを待つ。実行ファイルはプロセスに 1 つ。IN_USE の書きの錠の中でだけ読み書き）
 client/media/YtDlpResolver.java#CACHE | PURE_MEMO | 動画の URL → 実体の URL（期限つき。外部のプログラムを呼ぶ費用を省く）
-client/media/YtDlpResolver.java#THREADS | PROCESS_RESOURCE | 外部のプログラムを待つスレッドの名前の通し番号
 client/renderer/HologramRenderer.java#HOLOGRAMS | CLIENT_STATE | クライアントのホログラムの登録簿
 client/renderer/HudList.java#SHOWN | CLIENT_STATE | 出している HUD の一覧（クライアントの画面は 1 つ。EF2-9）
 client/renderer/ItemSessions.java#CONDITIONS | HOST_CONFIG | ほかの MOD が足した、品物に映してよい条件（足す・外す。EF8-4）
