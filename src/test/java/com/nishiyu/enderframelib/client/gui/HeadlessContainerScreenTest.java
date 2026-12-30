@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import sun.misc.Unsafe;
 
 import java.lang.reflect.Field;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -320,6 +321,31 @@ public class HeadlessContainerScreenTest {
         SessionTesting.step(session);
         assertInstanceOf(UiActionC2SPacket.class, lastSent.get());
         assertEquals("under", ((UiActionC2SPacket) lastSent.get()).action());
+    }
+
+    /** 同じメニューを、ほかの画面も使う。Minecraft の持ち物のメニューは、ワールドにいる間ずっと 1 つ（EF8-7）。 */
+    @Test
+    @DisplayName("画面が表示から外れると、動かした枠がメニューの決めた位置に戻る")
+    void slotsGoBackWhenTheScreenLeaves() {
+        TestMachineContainerScreen screen = new TestMachineContainerScreen(menu, inventory, Component.literal("Test"), TEMPLATE_ID, INSTANCE_ID) {
+            @Override
+            protected void placeSlots() {
+                super.placeSlots();
+                moveSlot(outputSlot, 300, 40);
+            }
+        };
+        for (int i = 0; i < 2; i++) { // 2 回目は、もう 1 度出したとき
+            screen.reloadWebUI();
+            ScreenTesting.placeSlots(screen);
+            assertEquals(61, inputSlot.x);
+            assertEquals(300, outputSlot.x);
+            try {
+                screen.removed();
+            } catch (NullPointerException ignored) {
+                // AbstractContainerScreen#removed は、試験には無い Minecraft の実体を使う
+            }
+            assertEquals(List.of(0, 0, 0, 0), List.of(inputSlot.x, inputSlot.y, outputSlot.x, outputSlot.y));
+        }
     }
 
     @Test

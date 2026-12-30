@@ -398,13 +398,8 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         super.removed();
     }
 
-    /** 表示から外れたこの画面がまた出るか: 自分のメニューがまだ開いていれば戻る（JEI のレシピなど、別の画面が上に出ただけ）。 */
-    ScreenSupport.Comeback comeback() {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc == null || mc.player == null) return ScreenSupport.Comeback.NEVER;
-        if (this.menu == mc.player.inventoryMenu) return ScreenSupport.Comeback.UNKNOWN; // 持ち物のメニューは閉じることが無い
-        return this.menu == mc.player.containerMenu ? ScreenSupport.Comeback.EXPECTED : ScreenSupport.Comeback.NEVER;
-    }
+    /** 表示から外れたこの画面がまた出るか。 */
+    ScreenSupport.Comeback comeback() { return ScreenSupport.Comeback.of(this.menu); }
 
     /** 実装から呼ばれる口（protected のメソッドへ渡す）。 */
     private final class Hooks implements ScreenHooks {

@@ -170,3 +170,5 @@ EF8-5 | BothScreensTest#bindingsEndWhenTheScreenCloses | コンテナの画面�
 EF8-5 | BothScreensTest#thePageShowsWhatTheStateHolds | サーバーと画面が同時に同じ鍵を書くと、頁に出る値と state の値が食い違うことがあった
 EF8-5 | BothScreensTest#twoScreensShareTheValues | 同じセッションの 2 つのメニューの無い画面が、互いの値を読めなかった
 EF8-5 | SessionInputPipelineTest#typingWithoutAScreenReachesTheStore | 世界の画面で data-model の欄に打った値が state に入らず、サーバーが前と同じ値を送っても頁が戻らなかった
+EF8-7 | SizeWaitTest#aFrameOfTheOldSizeIsNotShown, SizeWaitTest#aFrameResizedWhileItWasBuiltIsNotShown, MenuSlotsTest#slotsHideWhileThePageWaitsForItsNewSize | 窓の大きさを変えると、HUD と画面が、前の窓の大きさで組んだ絵を数フレーム出し、要素と品物の枠が違う場所に出た
+EF8-7 | HeadlessContainerScreenTest#slotsGoBackWhenTheScreenLeaves | プレイヤーの持ち物のメニューで頁の画面を出すと、閉じた後も枠が動いたままで、Minecraft の持ち物の画面の品物が違う場所に出るか、消えた

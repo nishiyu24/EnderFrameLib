@@ -12,6 +12,8 @@
 <nav aria-label="Contents"><details open=""><summary>Contents</summary>
 <a href="#section-1">Client-driven screens &amp; HUDs</a>
 <a href="#section-4">Your own screens</a>
+<a href="#section-6">A page on a part of a screen</a>
+<a href="#section-7">Item tooltips</a>
 <a href="#section-2">Client scheduler</a>
 <a href="#section-3">Client code on pages the server sent</a>
 <a href="#section-5">What your mod can add to every page</a>
@@ -139,6 +141,76 @@ so keep values that must survive on the server or in your own fields.</p>
 player leaves a world. While nothing draws it, its page rests (see <a href="#section-2">Pages out of sight</a>). Sessions the server or a block opened (screens, HUDs, world
 surfaces) belong to the world: leaving it closes them with their videos, sound and GPU resources, and the next world
 starts from fresh sessions. When the game exits, every session and the engine are closed.</p>
+<h2 id="section-6">A page on a part of a screen</h2>
+<p><code>EnderPageWidget</code> is a Minecraft widget that shows a page. Add it to your own screen with <code>addRenderableWidget</code>, or to a
+screen of Minecraft or another mod in <code>ScreenEvent.Init.Post</code>:</p>
+<pre><code class="language-java">NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Post event) -&gt; {
+    if (!(event.getScreen() instanceof InventoryScreen screen)) return;
+    event.addListener(new EnderPageWidget(screen, &quot;mymod:goals&quot;, screen.getGuiLeft() - 104, screen.getGuiTop(), 100, 120,
+            ResourceLocation.fromNamespaceAndPath(&quot;mymod&quot;, &quot;ui/goals.html&quot;)) {
+        @Override protected void registerWebActions() {
+            state().set(&quot;goal&quot;, goals.current());
+            onAction(&quot;next&quot;, () -&gt; state().set(&quot;goal&quot;, goals.next()));     // &lt;button onclick=&quot;next&quot;&gt; and {{goal}}
+        }
+    });
+});
+</code></pre>
+<ul>
+<li>The page is as large as the widget, and one CSS pixel is one GUI unit, as in the rest of the screen.</li>
+<li>Minecraft makes the widgets again when the window changes its size. The new widget with the same session id shows the same page, with the typed
+text and the scroll position. So use a fixed id, and a different one for each widget on the screen.</li>
+<li>The page is closed when the menu of the screen ends, or about five seconds after the player can no longer come back to the screen. Your mod does
+nothing for it. When you take the widget off a screen that stays open, call <code>closeWebUI()</code>.</li>
+<li>Tab goes through the page and then on to the next widget. While the player types in a field of the page, the keys of the screen (E, the number
+keys) do not work, and Esc leaves the field first.</li>
+<li>Where the page has no element, the mouse reaches what is behind the widget.</li>
+<li>Nothing is drawn outside the widget: the list of a <code>&lt;select&gt;</code> and the text of a <code>title</code> are cut off at its edge. Leave
+room for them, or use buttons.</li>
+<li>With JEI, the item list keeps off the widget, and R and U work on the items of the page.</li>
+</ul>
+<h2 id="section-7">Item tooltips</h2>
+<p>A page can be the tooltip of the items you choose. There are two forms:</p>
+<ul>
+<li><code>TooltipPage.whole(template)</code>: the page is the whole tooltip, with its frame.</li>
+<li><code>TooltipPage.within(template)</code>: the page is a part of Minecraft's tooltip, below the name.</li>
+</ul>
+<pre><code class="language-java">// In the constructor of your mod, on the client only
+Surfaces.tooltip(&quot;mymod:tools&quot;, stack -&gt; stack.is(ItemTags.PICKAXES),
+        TooltipPage.whole(&quot;mymod:tool_tip&quot;)                                // assets/mymod/enderframe_ui/tool_tip.html
+                .withValues(stack -&gt; Map.of(&quot;percent&quot;, 100 - stack.getDamageValue() * 100 / stack.getMaxDamage())));
+</code></pre>
+<p>The first element of the <code>&lt;body&gt;</code> is the tooltip, and its box gives the size. A shadow may reach outside of it when the
+<code>&lt;body&gt;</code> has a padding. This page is about as large as Minecraft's own tooltip for the same item:</p>
+<pre><code class="language-html">&lt;style&gt;
+  body { margin: 0; padding: 8px; color: #e5e9f0; font: 7px/9px sans-serif }
+  #frame { display: inline-block; max-width: 190px; padding: 1px; border-radius: 4px;
+           background: linear-gradient(135deg, {{color}}, #2e3440 45%, {{color}}); box-shadow: 0 0 4px {{color}} }
+  #in { background: #141821f2; border-radius: 3px; padding: 3px 4px }
+  .head { display: flex; align-items: center; gap: 3px }
+  #name { font-size: 8px; font-weight: bold }
+  #track { height: 2px; background: #3b4252; border-radius: 1px; overflow: hidden; margin: 2px 0 }
+  #bar { height: 2px; background: linear-gradient(90deg, #bf616a, #ebcb8b, #a3be8c) }
+  #lines div { min-height: 2px }
+&lt;/style&gt;
+&lt;div id=&quot;frame&quot;&gt;&lt;div id=&quot;in&quot;&gt;
+  &lt;div class=&quot;head&quot;&gt;&lt;img src=&quot;item:{{item}}&quot; width=&quot;10&quot; height=&quot;10&quot;&gt;&lt;div id=&quot;name&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div id=&quot;track&quot;&gt;&lt;div id=&quot;bar&quot; style=&quot;width: {{percent}}%&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div id=&quot;lines&quot;&gt;&lt;/div&gt;
+&lt;/div&gt;&lt;/div&gt;
+</code></pre>
+<ul>
+<li><code>{{item}}</code>, <code>{{count}}</code>, <code>{{name}}</code> and <code>{{color}}</code> (the color of the name) are always there. Add your
+own with <code>withValues</code>. It runs in every frame, so it must be fast.</li>
+<li>A whole page also gets the lines that Minecraft and other mods show: the first line in <code>id="name"</code>, the others as a
+<code>&lt;div&gt;</code> each in <code>id="lines"</code>, with their colors, bold and italic. Pictures, such as the contents of a bundle, cannot be
+passed on: do not choose those items for a whole page.</li>
+<li>The tooltip never shows the page of another item. While the page for the new item is not ready, for a frame or a few, there is no tooltip. When a
+page is not ready after half a second (the file is missing, or it has no element), Minecraft shows its own tooltip.</li>
+<li>A page that moves is painted about 30 times a second. A page that stands still costs less, so animate only what needs it.</li>
+<li>The largest size is 240 by 240 GUI units, or the window when it is smaller. Change it with <code>withSize</code>. What does not fit is cut
+off.</li>
+<li>The page takes no input.</li>
+</ul>
 <h2 id="section-2">Client scheduler</h2>
 <p>Client-driven documents can schedule rendering and game-tick tasks. All tasks are
 automatically cancelled when the document session is closed.</p>

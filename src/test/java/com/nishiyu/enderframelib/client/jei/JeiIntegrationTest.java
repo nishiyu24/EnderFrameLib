@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.MinecraftTestBootstrap;
+import com.nishiyu.enderframelib.api.client.EnderPageWidget;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
@@ -28,6 +29,8 @@ import mezz.jei.api.runtime.IClickableIngredient;
 import mezz.jei.api.runtime.IIngredientListOverlay;
 import mezz.jei.api.runtime.IJeiRuntime;
 import mezz.jei.api.runtime.IScreenHelper;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
@@ -241,8 +244,31 @@ public class JeiIntegrationTest {
         assertEquals(1, screen.keys);
     }
 
+    /** ほかの MOD の画面に置いた頁（EF8-7）も、JEI の一覧が避け、欄に打つ字を JEI に取られない。 */
+    @Test
+    void aPageOnAnotherScreenIsAvoidedAndKeepsItsKeys() {
+        List<GuiEventListener> children = new ArrayList<>();
+        Screen other = new Screen(Component.literal("other")) {
+            @Override public List<? extends GuiEventListener> children() { return children; }
+        };
+        EnderPageWidget part = new EnderPageWidget(other, SESSION, 200, 20, 80, 60);
+        children.add(part);
+        SessionContext session = ClientWebManager.getSession(SESSION);
+        session.loadLocalHtml("<body style='margin:0'><input id=f></body>", 80, 60);
+        SessionTesting.step(session);
+        assertEquals(List.of(List.of(200, 20, 80, 60)), areas(PageIngredients.areas(other)));
+
+        part.focusWebInput("f", "");
+        SessionTesting.step(session);
+        other.setFocused(part);
+        assertTrue(press(other, GLFW.GLFW_KEY_R, false), "欄に打つ R は JEI へ渡さない");
+        assertFalse(press(other, GLFW.GLFW_KEY_R, true), "JEI の検索の欄を編集している間は JEI へ");
+        assertFalse(press(other, GLFW.GLFW_KEY_ESCAPE, false), "Esc は PageParts が受ける");
+        assertTrue(part.support().editing());
+    }
+
     /** JEI より先に、キーを見せる。JEI へ渡さなければ true。 */
-    private static boolean press(Probe screen, int key, boolean searching) {
+    private static boolean press(Screen screen, int key, boolean searching) {
         IJeiRuntime jei = fake(IJeiRuntime.class, Map.of("getIngredientListOverlay", fake(IIngredientListOverlay.class, Map.of("hasKeyboardFocus", searching))));
         ScreenEvent.KeyPressed.Pre event = new ScreenEvent.KeyPressed.Pre(screen, key, 0, 0);
         JeiIntegration.keyPressed(jei, event);

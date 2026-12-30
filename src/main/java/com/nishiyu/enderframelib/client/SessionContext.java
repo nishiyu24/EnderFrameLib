@@ -494,12 +494,22 @@ public final class SessionContext {
             tickTemplateVariables();
             if (shown) live = liveContent.invalidate(view, view.window().getDocument()); // 時刻で動く Minecraft の中身を描き直させる
         });
+        int width = view.width(), height = view.height(); // 組んでいる間に変わったら、前の大きさのフレームとして出す（すぐ次のフレームが来る。EF8-7）
         view.stepLogic(at);
-        inView(this::publish);
+        inView(() -> publish(width, height));
+        finished++;
     }
 
-    /** 確定したフレームと描画の側の事実を公開する（論理の側）。 */
-    private void publish() {
+    private volatile long finished;
+
+    /**
+     * 終えた論理のフレームの数。論理の側の仕事の中で読んだ数より増えていれば、{@link #frame} は、その仕事の後の頁（頁が変わらなければ、フレームの
+     * 番号は進まない）。
+     */
+    public long finished() { return finished; }
+
+    /** 確定したフレームと描画の側の事実を公開する（論理の側）。{@code width × height} は、フレームを組んだときの大きさ。 */
+    private void publish(int width, int height) {
         FrameSnapshot committed = view.frames().committed().orElse(null);
         var doc = view.window().getDocument();
         List<SessionFrame.Ghost> ghostList = new ArrayList<>();
@@ -513,7 +523,7 @@ public final class SessionContext {
         }
         FocusInfo focus = view.input().focus().orElse(null);
         boolean editing = focus != null && focus.textEntry();
-        SessionFrame next = new SessionFrame(committed, view.width(), view.height(), mountHandles, List.copyOf(ghostList), menuSlots(doc), editing,
+        SessionFrame next = new SessionFrame(committed, width, height, mountHandles, List.copyOf(ghostList), menuSlots(doc), editing,
                 !videos.elements(doc).isEmpty(), doc != null && doc.getDocumentElement() != null ? view.elements().handle(doc.getDocumentElement()) : null,
                 narrating && doc != null ? speech(doc, focus) : null);
         if (!next.equals(frame)) frame = next; // 同じ事実なら前の値を保つ（描画の側は同じフレームを読み続ける）
@@ -528,7 +538,7 @@ public final class SessionContext {
     public void narrate(boolean on) {
         if (narrating == on) return;
         narrating = on;
-        post(() -> inView(this::publish));
+        post(() -> inView(() -> publish(frame.width(), frame.height())));
     }
 
     private volatile boolean narrating;
@@ -746,6 +756,11 @@ public final class SessionContext {
 
     private int hudTick;
 
+    private final SizeWait hudSize = new SizeWait();
+
+    /** HUD としての、大きさの待ち（同じセッションを画面にも出すと、画面は自分の待ちを持つ）。 */
+    public SizeWait hudSize() { return hudSize; }
+
     public TrackerEntry trackerEntry() {
         return trackerEntry;
     }
@@ -760,7 +775,8 @@ public final class SessionContext {
         loadLocalHtml(html, null, width, height);
     }
 
-    private void loadLocalHtml(String html, @Nullable Supplier<String> file, int width, int height) {
+    /** @param file {@code html} を読んだファイル（Java が作ったものなら null） */
+    public void loadLocalHtml(String html, @Nullable Supplier<String> file, int width, int height) {
         kind = SessionKind.LOCAL;
         sync.markExplicitSize();
         requestResize(width, height);

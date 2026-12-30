@@ -3,8 +3,10 @@ package com.nishiyu.enderframelib.client.jei;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
+import com.nishiyu.enderframelib.api.client.EnderPageWidget;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.api.client.ScreenSupport;
+import com.nishiyu.enderframelib.client.gui.PageParts;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -19,6 +21,7 @@ import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -77,16 +80,28 @@ public final class JeiIntegration implements IModPlugin {
     /** 頁を出す画面のキーを、JEI より先に見る。 */
     static void keyPressed(IJeiRuntime jei, ScreenEvent.KeyPressed.Pre event) {
         Screen screen = event.getScreen();
-        if (!(screen instanceof EnderScreen page)) return;
-        if (page.support().editing()) {
+        EnderScreen page = screen instanceof EnderScreen whole ? whole : PageParts.focused(screen);
+        if (page != null && page.support().editing()) {
+            if (page != screen && event.getKeyCode() == InputConstants.KEY_ESCAPE) return; // 部品の頁の Esc は PageParts が先に受ける
             // JEI は Minecraft の欄（EditBox）しか欄と見ないので、品物の上にポインターがあると、頁の欄に打った「r」でレシピを開く。
             // キーを先に頁へ渡す。JEI の検索の欄を編集している間は、JEI に任せる
             if (jei.getIngredientListOverlay().hasKeyboardFocus()) return;
             screen.keyPressed(event.getKeyCode(), event.getScanCode(), event.getModifiers());
             event.setCanceled(true);
-        } else if (!(screen instanceof AbstractEnderContainerScreen<?>) && lookUp(jei, page.support(), InputConstants.getKey(event.getKeyCode(), event.getScanCode()))) {
-            event.setCanceled(true);
+        } else if (!(screen instanceof AbstractContainerScreen<?>)) {
+            ScreenSupport under = under(screen);
+            if (under != null && lookUp(jei, under, InputConstants.getKey(event.getKeyCode(), event.getScanCode()))) event.setCanceled(true);
         }
+    }
+
+    /** ポインターの下の頁（無ければ null）。 */
+    private static @Nullable ScreenSupport under(Screen screen) {
+        if (screen instanceof EnderScreen whole) return whole.support();
+        for (EnderPageWidget part : PageParts.on(screen)) {
+            double[] mouse = part.support().mouse();
+            if (mouse[0] >= 0 && mouse[1] >= 0 && mouse[0] < part.getWidth() && mouse[1] < part.getHeight()) return part.support();
+        }
+        return null;
     }
 
     /**

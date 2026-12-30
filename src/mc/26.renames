@@ -16,6 +16,7 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 
 # 基底の型: 1.21.1 の形のメソッドのまま書けるようにする橋（src/mc/26 の mc パッケージ）
 ~ \bextends Screen\b => extends com.nishiyu.enderframelib.mc.client.McScreen
+~ \bextends AbstractWidget\b => extends com.nishiyu.enderframelib.mc.client.McWidget
 ~ \bextends AbstractContainerScreen< => extends com.nishiyu.enderframelib.mc.client.McContainerScreen<
 ~ \bextends SavedData\b => extends com.nishiyu.enderframelib.mc.McSavedData
 ~[EnderScreenBlockEntity] \bextends BlockEntity\b => extends McBlockEntity
@@ -98,6 +99,9 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~[AbstractEnderContainerScreen] \bpose\.popPose\(\) => pose.popMatrix()
 ~[AbstractEnderContainerScreen] \bpose\.translate\((.+), 0\); => pose.translate($1);
 ~[AbstractEnderContainerScreen] \bpose\.scale\((.+), 1\.0f\); => pose.scale($1);
+~[TipPart] ^\s*graphics\.pose\(\)\..*$ =>
+~[TipPart] \bgetHeight\(\) => getHeight(Font font)
+~[TipPart] \bvoid renderImage\((.+), GuiGraphicsExtractor => void extractImage($1, int width, int height, GuiGraphicsExtractor
 
 # 品物とブロック
 ~ ^import net\.minecraft\.world\.InteractionResultHolder;$ =>

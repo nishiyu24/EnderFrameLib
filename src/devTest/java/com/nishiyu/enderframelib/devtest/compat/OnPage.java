@@ -13,9 +13,11 @@ import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Element;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Rect2i;
+import org.jetbrains.annotations.Nullable;
 
 /** 開いている画面の頁の、要素を読み、指して押し、打つ。 */
 final class OnPage {
@@ -24,8 +26,14 @@ final class OnPage {
     private OnPage() {}
 
     /** 頁のスレッドで {@code logic} を読む（頁が無い・5 秒かかった・失敗したなら {@code none}）。 */
-    static <T> T read(Function<SessionContext, T> logic, T none) {
-        SessionContext s = on(() -> MC.screen instanceof EnderScreen e ? ClientWebManager.getSession(e.getWebSessionId()) : null);
+    static <T> T read(Function<SessionContext, T> logic, T none) { return read(page(), logic, none); }
+
+    /** 開いている画面の頁（頁の画面でなければ null）。 */
+    private static @Nullable EnderScreen page() { return on(() -> Optional.ofNullable(MC.screen instanceof EnderScreen e ? e : null)).orElse(null); }
+
+    /** {@code page}（画面か、画面に置いた部品）の頁で読む。 */
+    static <T> T read(@Nullable EnderScreen page, Function<SessionContext, T> logic, T none) {
+        SessionContext s = page == null ? null : on(() -> Optional.ofNullable(ClientWebManager.getSession(page.getWebSessionId()))).orElse(null);
         if (s == null) return none;
         CompletableFuture<T> out = new CompletableFuture<>();
         s.post(() -> {
@@ -38,16 +46,20 @@ final class OnPage {
         return out.completeOnTimeout(none, 5, TimeUnit.SECONDS).join();
     }
 
-    static String text(String selector) { return read(s -> s.dom().querySelector(selector).getTextContent().strip(), ""); }
+    static String text(String selector) { return text(page(), selector); }
+
+    static String text(@Nullable EnderScreen page, String selector) { return read(page, s -> s.dom().querySelector(selector).getTextContent().strip(), ""); }
 
     /** 要素の真ん中（GUI の座標。無ければ null）。 */
-    static double[] at(String selector) {
-        DOMRect r = read(s -> {
+    static double @Nullable [] at(String selector) { return at(page(), selector); }
+
+    static double @Nullable [] at(@Nullable EnderScreen page, String selector) {
+        DOMRect r = read(page, s -> {
             Element el = s.dom().querySelector(selector);
             return el == null || el.getBoundingClientRect().getWidth() <= 0 ? null : el.getBoundingClientRect();
         }, null);
-        if (r == null || !(MC.screen instanceof EnderScreen screen)) return null;
-        Rect2i on = screen.toScreenRect((int) r.getX(), (int) r.getY(), (int) r.getWidth(), (int) r.getHeight());
+        if (r == null) return null;
+        Rect2i on = page.toScreenRect((int) r.getX(), (int) r.getY(), (int) r.getWidth(), (int) r.getHeight());
         return new double[] {on.getX() + on.getWidth() / 2.0, on.getY() + on.getHeight() / 2.0};
     }
 

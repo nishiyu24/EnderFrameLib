@@ -8,7 +8,7 @@ import java.util.Map;
 
 /**
  * HUD の論理の側（M3f-9b。計画書 §1.18 決定 CE。以前は描画のパッケージの {@code WebHudRenderer} が Minecraft の描画スレッドで
- * DOM を書いていた）。追跡表示の板は {@link TrackerBoards}。Minecraft のスレッドは画面の大きさ・照準の先のデータ・テンプレート変数の値を集めて渡すだけで、DOM を書くのと
+ * DOM を書いていた）。追跡表示の板は {@link TrackerBoards}。Minecraft のスレッドは照準の先のデータ・テンプレート変数の値を集めて渡すだけで、DOM を書くのと
  * 組むのはセッションの論理のスレッド（{@link SessionContext#post}）。
  */
 public final class HudLogic {
@@ -18,16 +18,13 @@ public final class HudLogic {
     static final HudTemplate TEMPLATE = new HudTemplate(ClientLocalEnvProvider::translateKey, JsonLists::parse);
 
     /**
-     * 1 フレームの HUD の論理の側（論理のスレッド）: ビューポートを画面に合わせ、照準の先のデータが変わっていれば（{@code data} が null で
-     * なければ）テンプレートへ写す。
+     * 照準の先のデータをテンプレートへ写す（論理のスレッド）。
      *
-     * @param data 照準の先のデータ（変わっていなければ null。空なら HUD の器を隠す）
-     * @param env  テンプレート変数の値（Minecraft のスレッドで写したもの。{@code data} が null なら null）
+     * @param data 照準の先のデータ（空なら HUD の器を隠す）
+     * @param env  テンプレート変数の値（Minecraft のスレッドで写したもの）
      */
-    public static void frameStart(SessionContext session, int virtualWidth, int virtualHeight, Map<String, String> data, Map<String, String> env) {
+    public static void frameStart(SessionContext session, Map<String, String> data, Map<String, String> env) {
         var view = session.view();
-        if (session.width() != virtualWidth || session.height() != virtualHeight) session.requestResize(virtualWidth, virtualHeight);
-        if (data == null) return;
         HudTemplateConfig config = session.hudConfig();
         Element container = config != null && config.templateRoot != null ? config.container : null;
         if (container == null || !container.isConnected()) {

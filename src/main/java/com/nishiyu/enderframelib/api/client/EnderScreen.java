@@ -14,8 +14,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Consumer;
 
 /**
- * What every screen that shows a page can do. Extend {@link AbstractEnderScreen}, or
- * {@link AbstractEnderContainerScreen} for a screen with a menu; do not implement this interface.
+ * What every screen, and every part of a screen, that shows a page can do. Extend {@link AbstractEnderScreen},
+ * {@link AbstractEnderContainerScreen} for a screen with a menu, or {@link EnderPageWidget} for a page on a part of another
+ * screen; do not implement this interface.
  *
  * <p>The page runs on its own logic thread. Every method here is called on the Minecraft thread; the ones that change
  * the page hand the change over, in the order they were called. They do nothing while the page is closed, or when there
@@ -29,7 +30,7 @@ public interface EnderScreen {
     @ApiStatus.Internal
     ScreenSupport support();
 
-    /** The id of the session that this screen shows. */
+    /** The id of the session that shows the page. */
     default String getWebSessionId() {
         return support().sessionId();
     }

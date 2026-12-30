@@ -5,15 +5,20 @@ import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.api.client.ClientSupport;
 import com.nishiyu.enderframelib.api.client.Hologram;
 import com.nishiyu.enderframelib.api.client.ItemSurfaceSpec;
+import com.nishiyu.enderframelib.api.client.PartSupport;
 import com.nishiyu.enderframelib.api.client.ScreenHooks;
 import com.nishiyu.enderframelib.api.client.ScreenSupport;
+import com.nishiyu.enderframelib.api.client.TooltipPage;
 import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
+import com.nishiyu.enderframelib.client.gui.PagePart;
 import com.nishiyu.enderframelib.client.gui.ScreenPage;
 import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 import com.nishiyu.enderframelib.client.renderer.ItemSessions;
 import com.nishiyu.enderframelib.client.renderer.SurfaceRegistration;
 import com.nishiyu.enderframelib.client.renderer.WebItemRendererHelper;
 import com.nishiyu.enderframelib.client.renderer.WorldPagePainter;
+import com.nishiyu.enderframelib.client.tooltip.ItemTooltips;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
@@ -33,6 +38,10 @@ import java.util.function.Supplier;
 
 /** 公開の {@code api.client} が実装へ届く口（{@code META-INF/services} に載せる。EF8-4）。 */
 public final class ClientSupportImpl implements ClientSupport {
+    private final ItemTooltips tooltips = new ItemTooltips();
+
+    /** ほかの MOD が登録する、品物のツールチップの頁（受け手は、起動が登録する）。 */
+    static ItemTooltips tooltips() { return ((ClientSupportImpl) ClientSupport.get()).tooltips; }
 
     @Override
     public ScreenSupport screen(ScreenHooks hooks, String sessionId, int width, int height) {
@@ -42,6 +51,11 @@ public final class ClientSupportImpl implements ClientSupport {
     @Override
     public ScreenSupport containerScreen(ScreenHooks hooks, String sessionId, @Nullable String templateId, int width, int height) {
         return ScreenPage.container(hooks, sessionId, templateId, width, height);
+    }
+
+    @Override
+    public PartSupport part(AbstractWidget widget, ScreenHooks hooks, String sessionId) {
+        return new PagePart(widget, hooks, sessionId);
     }
 
     @Override
@@ -92,6 +106,10 @@ public final class ClientSupportImpl implements ClientSupport {
     @Override public void addItemCondition(Predicate<ItemStack> condition) { ItemSessions.addCondition(condition); }
 
     @Override public void removeItemCondition(Predicate<ItemStack> condition) { ItemSessions.removeCondition(condition); }
+
+    @Override public void showTooltip(String id, Predicate<ItemStack> items, TooltipPage page) { tooltips.show(id, items, page); }
+
+    @Override public void removeTooltip(String id) { tooltips.remove(id); }
 
     @Override public void showHologram(String id, Hologram hologram) { HologramRenderer.show(id, hologram); }
 

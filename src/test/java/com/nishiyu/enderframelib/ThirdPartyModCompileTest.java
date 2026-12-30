@@ -62,12 +62,14 @@ class ThirdPartyModCompileTest {
             import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
             import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
             import com.nishiyu.enderframelib.api.client.ConfigScreens;
+            import com.nishiyu.enderframelib.api.client.EnderPageWidget;
             import com.nishiyu.enderframelib.api.client.EnderScreen;
             import com.nishiyu.enderframelib.api.client.EnderScreenRenderer;
             import com.nishiyu.enderframelib.api.client.GhostDropTarget;
             import com.nishiyu.enderframelib.api.client.Hologram;
             import com.nishiyu.enderframelib.api.client.ItemSurfaceSpec;
             import com.nishiyu.enderframelib.api.client.Surfaces;
+            import com.nishiyu.enderframelib.api.client.TooltipPage;
             import com.nishiyu.enderframelib.api.config.ConfigEntry;
             import com.nishiyu.enderframelib.api.config.EnderConfig;
             import com.nishiyu.enderframelib.api.config.EnderConfigManager;
@@ -79,6 +81,7 @@ class ThirdPartyModCompileTest {
             import java.util.List;
             import java.util.Map;
             import net.minecraft.client.gui.screens.Screen;
+            import net.minecraft.client.gui.screens.inventory.InventoryScreen;
             import net.minecraft.client.renderer.MultiBufferSource;
             import net.minecraft.client.renderer.Rect2i;
             import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -98,6 +101,8 @@ class ThirdPartyModCompileTest {
             import net.minecraft.world.phys.Vec3;
             import net.neoforged.bus.api.IEventBus;
             import net.neoforged.fml.ModContainer;
+            import net.neoforged.neoforge.client.event.ScreenEvent;
+            import net.neoforged.neoforge.common.NeoForge;
 
             public final class TypicalMod {
                 static final ResourceLocation PAGE = ResourceLocation.fromNamespaceAndPath("example", "ui/shop.html");
@@ -199,6 +204,24 @@ class ThirdPartyModCompileTest {
                     return screen.getWebExclusionZones();
                 }
 
+                /** A page beside the inventory of Minecraft. */
+                public static class Goals extends EnderPageWidget {
+                    private int done;
+
+                    public Goals(InventoryScreen screen) {
+                        super(screen, "example:goals", screen.getGuiLeft() - 104, screen.getGuiTop(), 100, 120, PAGE);
+                    }
+
+                    @Override
+                    protected void registerWebActions() {
+                        onAction("next", () -> state().set("done", ++done));
+                    }
+                }
+
+                static void inventory(ScreenEvent.Init.Post event) {
+                    if (event.getScreen() instanceof InventoryScreen screen) event.addListener(new Goals(screen));
+                }
+
                 static void anyScreen(EnderScreen screen) {
                     screen.onView(window -> window.getDocument().getBody().setAttribute("data-ready", "1"));
                 }
@@ -212,6 +235,11 @@ class ThirdPartyModCompileTest {
                     Surfaces.addItemSessionFinder(stack -> stack.is(Items.CLOCK) ? "example_clock" : null);
                     Surfaces.addItemCondition(stack -> stack.getCount() == 1);
                     Surfaces.hologram("lobby", Hologram.at("example_lobby", new Vec3(0, 80, 0), 2f, 1.5f).in(Level.OVERWORLD).asBillboard());
+                    Surfaces.tooltip("swords", stack -> stack.is(Items.DIAMOND_SWORD), TooltipPage.whole("example:sword"));
+                    Surfaces.tooltip("food", stack -> stack.is(Items.BREAD),
+                            TooltipPage.within("example:food").withSize(120, 60).withValues(stack -> Map.of("left", stack.getCount())));
+                    Surfaces.removeTooltip("food");
+                    NeoForge.EVENT_BUS.addListener(TypicalMod::inventory);
                     EnderFrameClientAPI.get().registerVariable("example_mana", () -> "42");
                     EnderFrameClientAPI.get().unregisterVariable("example_mana");
                     EnderFrameClientAPI.get().addTemplateSource(id -> id.equals("example:made") ? "<p>made</p>" : null);

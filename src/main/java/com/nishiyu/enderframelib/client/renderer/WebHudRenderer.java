@@ -75,7 +75,7 @@ public final class WebHudRenderer {
     }
 
     /**
-     * 1 フレームの HUD の論理の側（M4-6b。描画の前に {@code RenderFrameEvent.Pre} から）: サーバーとの同期の確認・画面の大きさ・
+     * 1 フレームの HUD の用意（M4-6b。描画の前に {@code RenderFrameEvent.Pre} から）: サーバーとの同期の確認・画面の大きさ・
      * 照準の先のデータをテンプレートへ写す。写した変更は同じフレームの描画キューの消化で絵になる。
      */
     private static void onFrameStart(RenderFrameEvent.Pre event) {
@@ -106,7 +106,7 @@ public final class WebHudRenderer {
 
     private static void startFrame(Minecraft mc, SessionContext session) {
         PageSize size = pageSize();
-        int virtualWidth = size.width(), virtualHeight = size.height();
+        if (session.width() != size.width() || session.height() != size.height()) session.requestResize(size.width(), size.height());
         // 照準の先のデータとテンプレート変数は Minecraft のスレッドで tick ごとに集め、変わったときだけ渡す。DOM を書くのはセッションの論理のスレッド（M3f-9b）
         Map<String, String> data = null, env = null;
         HudTemplateConfig hud = session.hudConfig();
@@ -118,9 +118,9 @@ public final class WebHudRenderer {
                 env = ClientLocalEnvProvider.captureCurrentEnv();
             }
         }
-        if (data == null && session.width() == virtualWidth && session.height() == virtualHeight) return; // 変わらない HUD は休ませる（EF3-1）
+        if (data == null) return; // 変わらない HUD は休ませる（EF3-1）
         Map<String, String> d = data, e = env;
-        session.post(() -> com.nishiyu.enderframelib.client.HudLogic.frameStart(session, virtualWidth, virtualHeight, d, e));
+        session.post(() -> com.nishiyu.enderframelib.client.HudLogic.frameStart(session, d, e));
     }
 
     /** HUD の描画の側（M4-6b）: ビューの不変のフレームの値を描くだけ。 */
@@ -133,11 +133,13 @@ public final class WebHudRenderer {
         SessionContext session = ClientWebManager.getSession(screenKey);
         com.nishiyu.enderframelib.client.SessionFrame committed = session != null ? session.frame() : null;
         if (committed == null || !committed.hasScene()) return;
+        PageSize size = pageSize();
+        if (session.hudSize().waits(session, size.width(), size.height())) return; // 前の窓の大きさで組んだフレームは、要素が違う場所に出る（EF8-7）
         // data-mount-entity の要素は HUD に描かない（SurfaceStyle#hud の除く節。省くのは自分を塗る部品だけで、節〔子の原点・層〕は残す。
         // 列を絞らずフレームの値で省くので、静止したフレームは描画器が前の画素を使い回せる。M3b-4c-2b-1）
 
         canvas.push(0, 0, mc.getWindow().getGuiScaledHeight() / VIRTUAL_HEIGHT);
-        // 板の大きさは確定したフレームのビューポート（論理の側が HudLogic#frameStart で画面に合わせた値。M3f-9a・M3f-9b）のまま
+        // 板の大きさは、確定したフレームのビューポートのまま（M3f-9a・M3f-9b）
         SurfaceRenderer.drawView(screenKey, SurfaceStyle.hud(), canvas);
         canvas.flush();
         canvas.pop();

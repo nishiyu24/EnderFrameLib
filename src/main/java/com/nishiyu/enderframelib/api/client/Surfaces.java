@@ -18,13 +18,14 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * Shows pages in the world: on blocks, items, maps and as holograms. Call it on the client only.
+ * Shows pages in the world, on blocks, items, maps and as holograms, and in the tooltips of items. Call it on the client only.
  *
  * <pre>{@code
  * Surfaces.block(modBus, () -> SCREEN_ENTITY);
  * Surfaces.item(modBus, () -> TABLET, ItemSurfaceSpec.centered(320, 240, 0.8f));
  * Surfaces.item(modBus, () -> PAPER, spec, paperModel);                 // on top of a model
  * Surfaces.map(stack -> stack.is(Items.FILLED_MAP), ItemSurfaceSpec.onTexture(320, 240, 128, 128, 8, 16, 112));
+ * Surfaces.tooltip("mymod:tools", ItemStack::isDamageableItem, TooltipPage.whole("mymod:tool_tip"));
  * Surfaces.hologram("lobby", Hologram.at(sessionId, new Vec3(x, y, z), 2f, 1.5f).asBillboard());
  * }</pre>
  */
@@ -136,6 +137,24 @@ public final class Surfaces {
 
     public static void removeItemCondition(Predicate<ItemStack> condition) {
         ClientSupport.get().removeItemCondition(condition);
+    }
+
+    // ------------------------------------------------------------------ tooltips
+
+    /**
+     * Shows a page in the tooltip of items, replacing the one with the same {@code id}. When several pages for the
+     * {@linkplain TooltipPage#whole(String) whole} tooltip fit an item, the last one registered is shown, and none of the pages
+     * {@linkplain TooltipPage#within(String) within} it.
+     *
+     * @param items the items. It is called for every frame that shows a tooltip, so it must be fast. Leave out items whose tooltip
+     *              has a picture that the page would replace, such as bundles
+     */
+    public static void tooltip(String id, Predicate<ItemStack> items, TooltipPage page) {
+        ClientSupport.get().showTooltip(id, items, page);
+    }
+
+    public static void removeTooltip(String id) {
+        ClientSupport.get().removeTooltip(id);
     }
 
     // ------------------------------------------------------------------ holograms

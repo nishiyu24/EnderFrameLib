@@ -18,6 +18,7 @@ import com.nishiyu.enderframelib.client.UnseenScreenAudio;
 import com.nishiyu.enderframelib.client.WatchedEntities;
 import com.nishiyu.enderframelib.client.gui.BlockedSites;
 import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
+import com.nishiyu.enderframelib.client.gui.PageParts;
 import com.nishiyu.enderframelib.client.gui.PageRefresh;
 import com.nishiyu.enderframelib.client.gui.WorldSurfaceInput;
 import com.nishiyu.enderframelib.client.media.MediaSettings;
@@ -67,6 +68,8 @@ public final class EnderFrameClientInit {
         listenToFrames(NeoForge.EVENT_BUS);
         WorldSurfaceInput.register();
         HiddenScreens.register();
+        PageParts.register(NeoForge.EVENT_BUS);
+        ClientSupportImpl.tooltips().listen(NeoForge.EVENT_BUS, modEventBus);
         PageRefresh.watchInDevelopment();
         InGameProfiler.init();
         HudKey.register(modEventBus);

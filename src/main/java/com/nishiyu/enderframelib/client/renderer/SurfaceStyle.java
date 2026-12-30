@@ -73,6 +73,11 @@ public record SurfaceStyle(int light, Audio audio, boolean screenSpaceText,
         return new SurfaceStyle(light, audio, screenSpaceText, opacity, hideMounted, frameMs);
     }
 
+    /** 動く頁を、{@code ms} より短い間隔では描き直さない（画面に平行な面。0 なら毎フレーム。遊ぶ人の設定は、ワールドの中の面だけに効く）。 */
+    public SurfaceStyle repaintedEvery(int ms) {
+        return new SurfaceStyle(light, audio, screenSpaceText, opacity, hideMounted, ms);
+    }
+
     /** ワールドの中の面（ブロック・ホログラム・手に持った面）の描き直しの間隔。面が決めた間隔（0 なら決めていない）と、遊ぶ人の設定で決まる。 */
     private static int frameMs(int asked) { return EnderFrameBuiltInConfig.CURRENT.worldRepaints.intervalMs(asked); }
 

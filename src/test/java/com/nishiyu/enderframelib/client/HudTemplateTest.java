@@ -127,16 +127,16 @@ class HudTemplateTest {
     @Test
     void theHudContainerIsHiddenWithoutATarget() throws Exception {
         SessionContext s = open();
-        s.post(() -> HudLogic.frameStart(s, 1280, 720, Map.of(), null));
+        s.post(() -> HudLogic.frameStart(s, Map.of(), null));
         SessionTesting.step(s);
         assertEquals("none", SessionTesting.read(s, () -> s.element("look_target_hud").getStyle().getPropertyValue("display")),
                 "照準の先が無ければ器を隠す");
-        s.post(() -> HudLogic.frameStart(s, 1280, 720, Map.of("name", "Zombie", "type", "entity", "is_entity", "true"), Map.of()));
+        s.post(() -> HudLogic.frameStart(s, Map.of("name", "Zombie", "type", "entity", "is_entity", "true"), Map.of()));
         SessionTesting.step(s);
         assertTrue(text(s).contains("Target: Zombie"), text(s));
         assertEquals("flex", SessionTesting.read(s, () -> s.element("look_target_hud").getStyle().getPropertyValue("display")));
         int[] zombie = drawn(s);
-        s.post(() -> HudLogic.frameStart(s, 1280, 720, Map.of("name", "Creeper", "type", "entity", "is_entity", "true"), Map.of()));
+        s.post(() -> HudLogic.frameStart(s, Map.of("name", "Creeper", "type", "entity", "is_entity", "true"), Map.of()));
         SessionTesting.step(s);
         assertFalse(java.util.Arrays.equals(zombie, drawn(s)), "照準の先が替わると描いた絵も替わる（器の中身の差し替えをビューが組み直す）");
     }

@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.api.client.EnderPageWidget;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.ClientWebManager;
@@ -78,7 +79,16 @@ public final class PageRefresh {
 
     /** 頁を読み直す。隠れている画面がファイルから読んだ頁は、画面が戻ったときに読む（{@code SessionContext#bind}）。 */
     private static void readAgain(SessionContext session, @Nullable Screen current) {
-        if (current instanceof EnderScreen shown && shown.support() instanceof ScreenPage page && page.sessionId().equals(session.sessionId())) page.readAgain();
-        else session.post(session::readTemplateAgain);
+        if (current instanceof EnderScreen shown && shown.support() instanceof ScreenPage page && page.sessionId().equals(session.sessionId())) {
+            page.readAgain();
+            return;
+        }
+        for (EnderPageWidget part : PageParts.on(current)) {
+            if (part.support() instanceof ScreenPage page && page.sessionId().equals(session.sessionId())) {
+                page.readAgain();
+                return;
+            }
+        }
+        session.post(session::readTemplateAgain);
     }
 }

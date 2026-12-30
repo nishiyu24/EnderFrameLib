@@ -95,6 +95,11 @@ public final class SurfaceRenderer {
         return request != null && paint(request);
     }
 
+    /** {@link #drawView} と同じで、先に大きさを聞いたフレーム {@code committed} を描く（その間に、次のフレームが確定していることがある）。 */
+    public static boolean drawFrame(SessionContext session, SessionFrame committed, SurfaceStyle style, PageCanvas canvas) {
+        return paint(request(session, committed, committed.width(), committed.height(), style, canvas));
+    }
+
     /** {@link #drawView} の描く指定（確定したフレームが無ければ null）: 大きさはフレームのビューの CSS px。 */
     static @Nullable PaintRequest viewRequest(SessionContext session, SurfaceStyle style, PageCanvas canvas) {
         SessionFrame committed = session.frame();

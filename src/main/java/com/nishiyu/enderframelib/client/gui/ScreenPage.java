@@ -12,6 +12,7 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.PageSize;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionKind;
+import com.nishiyu.enderframelib.client.SizeWait;
 import com.nishiyu.enderframelib.client.WebSceneContext;
 import com.nishiyu.enderframelib.client.renderer.PageCanvas;
 import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
@@ -54,21 +55,25 @@ public final class ScreenPage implements ScreenSupport {
     private final WebViewport viewport;
     /** 頁を画面の大きさに合わせるか（大きさの決まった頁は倍率で拡げて中央に置く）。 */
     private final boolean responsive;
+    /** 画面の一部に置いた頁か（{@link PagePart}。頁の大きさは、置く所と同じ）。 */
+    private final boolean part;
     private float marginRatio;
     private @Nullable ResourceLocation htmlResource;
 
     private final MenuSlots slots = new MenuSlots();
+    private final SizeWait size = new SizeWait();
     private final PageNarration narration = new PageNarration();
 
     /** DevTools のインスペクタを出しているか（開発者モードの F12）。 */
     private boolean inspecting;
 
-    private ScreenPage(ScreenHooks hooks, String sessionId, @Nullable String templateId, boolean container, int width, int height) {
+    private ScreenPage(ScreenHooks hooks, String sessionId, @Nullable String templateId, boolean container, boolean part, int width, int height) {
         this.hooks = hooks;
         this.sessionId = sessionId;
         this.templateId = templateId;
         this.container = container;
-        this.responsive = responsive(width, height);
+        this.part = part;
+        this.responsive = !part && responsive(width, height);
         this.viewport = responsive
                 ? new WebViewport(AbstractEnderScreen.DEFAULT_WIDTH, AbstractEnderScreen.DEFAULT_HEIGHT)
                 : new WebViewport(width, height);
@@ -88,18 +93,26 @@ public final class ScreenPage implements ScreenSupport {
 
     /** この画面のセッション（無ければ、今の窓での大きさで作る）。 */
     private SessionContext openSession() {
-        return ClientWebManager.getOrCreateSession(sessionId, () -> WebViewport.sizeInWindow(width(), height(), responsive, marginRatio));
+        return ClientWebManager.getOrCreateSession(sessionId, () -> part ? WebViewport.partSize(width(), height())
+                : WebViewport.sizeInWindow(width(), height(), responsive, marginRatio));
     }
 
     public static ScreenPage screen(ScreenHooks hooks, String sessionId, int width, int height) {
-        return new ScreenPage(hooks, sessionId, null, false, width, height);
+        return new ScreenPage(hooks, sessionId, null, false, false, width, height);
     }
 
     public static ScreenPage container(ScreenHooks hooks, String sessionId, @Nullable String templateId, int width, int height) {
-        return new ScreenPage(hooks, sessionId, templateId, true, width, height);
+        return new ScreenPage(hooks, sessionId, templateId, true, false, width, height);
     }
 
-    private @Nullable SessionContext session() {
+    static ScreenPage part(ScreenHooks hooks, String sessionId, int width, int height) {
+        return new ScreenPage(hooks, sessionId, null, false, true, width, height);
+    }
+
+    /** 画面の一部に置いた頁として、画面の開閉に従う。 */
+    void follow(Supplier<Comeback> comeback) { input.followScreen(hooks.screen(), comeback, this::close); }
+
+    @Nullable SessionContext session() {
         return ClientWebManager.getSession(sessionId);
     }
 
@@ -113,6 +126,9 @@ public final class ScreenPage implements ScreenSupport {
     public void fit(int screenWidth, int screenHeight) {
         viewport.update(screenWidth, screenHeight, viewport.virtualWidth(), viewport.virtualHeight(), responsive, marginRatio, session());
     }
+
+    /** 画面の一部に置く。 */
+    void place(int x, int y, int width, int height) { viewport.place(x, y, width, height, session()); }
 
     @Override public void setMarginRatio(float ratio) { marginRatio = Math.clamp(ratio, 0.1f, 1.0f); }
 
@@ -238,7 +254,7 @@ public final class ScreenPage implements ScreenSupport {
     @Override
     public void draw(GuiGraphics graphics, Font font, double webX, double webY) {
         SessionContext session = session();
-        if (session == null || session.frame() == null || !session.frame().hasScene()) return;
+        if (session == null || session.frame() == null || !session.frame().hasScene() || waiting(session)) return;
         PageCanvas canvas = PageCanvas.gui(graphics);
         canvas.push(offsetX(), offsetY(), scale());
         SurfaceRenderer.drawView(sessionId, SurfaceStyle.gui(!container), canvas);
@@ -246,6 +262,9 @@ public final class ScreenPage implements ScreenSupport {
         if (inspecting()) drawInspector(graphics, font, session, (int) webX, (int) webY);
         canvas.pop();
     }
+
+    /** 窓の大きさが変わり、その大きさで組んだフレームがまだ無い。大きさの決まった頁は、組み直さずに倍率だけが変わる。 */
+    private boolean waiting(SessionContext session) { return (responsive || part) && size.waits(session, width(), height()); }
 
     boolean inspecting() { return inspecting && EnderFrameBuiltInConfig.CURRENT.developerMode; }
 
@@ -323,6 +342,7 @@ public final class ScreenPage implements ScreenSupport {
 
     @Override
     public void removed(Supplier<Comeback> comeback) {
+        slots.restore();
         input.screenRemoved(hooks.screen(), comeback, this::close);
     }
 
@@ -333,10 +353,10 @@ public final class ScreenPage implements ScreenSupport {
     @Override
     public void placeSlots(AbstractContainerMenu menu) {
         SessionContext session = session();
-        if (session != null) slots.place(session, menu);
+        if (session != null) slots.place(session, menu, waiting(session));
     }
 
-    @Override public void moveSlot(Slot slot, int webX, int webY) { MenuSlots.move(slot, webX, webY); }
+    @Override public void moveSlot(Slot slot, int webX, int webY) { slots.move(slot, webX, webY); }
 
     /** 大きさの決まった頁は倍率を掛けて描くので、描いた頁の全体も除く（枠の座標の幅だけではレシピビューアが右と下を覆う。M6f-7H-7）。 */
     @Override

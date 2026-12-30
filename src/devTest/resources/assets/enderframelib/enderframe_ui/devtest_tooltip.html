@@ -1,0 +1,16 @@
+<style>
+  body { margin: 0; padding: 8px; color: #e5e9f0; font: 7px/9px sans-serif }
+  #frame { display: inline-block; max-width: 190px; padding: 1px; border-radius: 4px;
+           background: linear-gradient(135deg, {{color}}, #2e3440 45%, {{color}}); box-shadow: 0 0 4px {{color}} }
+  #in { background: #141821f2; border-radius: 3px; padding: 3px 4px }
+  .head { display: flex; align-items: center; gap: 3px }
+  #name { font-size: 8px; font-weight: bold }
+  #track { height: 2px; background: #3b4252; border-radius: 1px; overflow: hidden; margin: 2px 0 }
+  #bar { height: 2px; background: linear-gradient(90deg, #bf616a, #ebcb8b, #a3be8c) }
+  #lines div { min-height: 2px }
+</style>
+<div id="frame"><div id="in">
+  <div class="head"><img src="item:{{item}}" width="10" height="10"><div id="name"></div></div>
+  <div id="track"><div id="bar" style="width: {{percent}}%"></div></div>
+  <div id="lines"></div>
+</div></div>

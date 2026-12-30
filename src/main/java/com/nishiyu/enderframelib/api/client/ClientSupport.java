@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.api.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
@@ -38,6 +39,9 @@ public interface ClientSupport {
     /** The page of a screen with a menu, read from a client template when {@code templateId} is set. */
     ScreenSupport containerScreen(ScreenHooks hooks, String sessionId, @Nullable String templateId, int width, int height);
 
+    /** The page of {@code widget}, on the screen of {@code hooks}. */
+    PartSupport part(AbstractWidget widget, ScreenHooks hooks, String sessionId);
+
     Screen configScreen(@Nullable Screen parent, String modId);
 
     <T extends BlockEntity & WebScreenBlockEntity> void block(IEventBus modEventBus, Supplier<? extends BlockEntityType<T>> type);
@@ -63,6 +67,10 @@ public interface ClientSupport {
     void addItemCondition(Predicate<ItemStack> condition);
 
     void removeItemCondition(Predicate<ItemStack> condition);
+
+    void showTooltip(String id, Predicate<ItemStack> items, TooltipPage page);
+
+    void removeTooltip(String id);
 
     void showHologram(String id, Hologram hologram);
 

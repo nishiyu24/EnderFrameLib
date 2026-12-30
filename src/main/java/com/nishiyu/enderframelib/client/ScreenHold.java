@@ -18,6 +18,23 @@ public final class ScreenHold {
     /** 戻る先でなくなったのを初めて見た時刻（まだなら NaN）。 */
     private double leftAt = Double.NaN;
 
+    /** 画面の一部に置いた頁の、いる画面（画面まるごとの頁なら null。画面が {@link #hide} を呼ぶ）。 */
+    private @Nullable Hidden part;
+
+    /**
+     * 画面の一部に置いた頁（EF8-7）: 画面は開閉を頁に知らせないので、{@link HiddenScreens} が知らせる。頁を作っても画面が開かないことがあるので、
+     * 開くまでは隠れているとみなす。
+     */
+    public void follow(Screen screen, Supplier<Comeback> comeback, Runnable close) {
+        hidden = part = new Hidden(screen, comeback, close);
+        leftAt = Double.NaN;
+    }
+
+    /** {@code screen} が表示から外れる（{@link HiddenScreens}）。 */
+    void closing(Screen screen) {
+        if (part != null && part.screen == screen) hide(screen, part.comeback, part.close);
+    }
+
     /** 画面が表示から外れた。戻らないと分かっていれば、ここで閉じる。 */
     public void hide(Screen screen, Supplier<Comeback> comeback, Runnable close) {
         hidden = new Hidden(screen, comeback, close);

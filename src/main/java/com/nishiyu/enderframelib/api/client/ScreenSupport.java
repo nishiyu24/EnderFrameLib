@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.api.client;
 
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Window;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -32,7 +33,15 @@ public interface ScreenSupport {
         /** Not known. The page waits while the player can still go back to it, and a little longer. */
         UNKNOWN,
         /** It will not. The page is closed at once. */
-        NEVER
+        NEVER;
+
+        /** For a screen with this menu: it comes back while its own menu is still open (another screen, like a recipe of JEI, covers it). */
+        public static Comeback of(AbstractContainerMenu menu) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc == null || mc.player == null) return NEVER;
+            if (menu == mc.player.inventoryMenu) return UNKNOWN; // 持ち物のメニューは閉じることが無い
+            return menu == mc.player.containerMenu ? EXPECTED : NEVER;
+        }
     }
 
     String sessionId();

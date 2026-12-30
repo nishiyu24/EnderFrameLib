@@ -1,0 +1,49 @@
+package com.nishiyu.enderframelib.client.tooltip;
+
+import com.nishiyu.enderframelib.api.client.TooltipPage;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 品物 1 つのツールチップに出す頁の中身。Minecraft が集める行に混ぜて渡す（{@link ItemTooltips}）。
+ *
+ * @param values 鍵ごとの、文字か行の一覧
+ * @param lines  Minecraft とほかの MOD が出す行（丸ごとの頁だけ）
+ */
+record TipContent(TooltipPage page, ItemStack stack, Map<String, Object> values, List<TipText> lines) implements TooltipComponent {
+
+    /** {@code rows} は、Minecraft とほかの MOD が集めた行（文字だけ）。 */
+    static TipContent of(TooltipPage page, ItemStack stack, List<FormattedText> rows) {
+        List<TipText> lines = rows.stream().map(TipText::of).toList();
+        return new TipContent(page, stack, values(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), stack.getCount(), lines, page.values().apply(stack)),
+                page.whole() ? lines : List.of());
+    }
+
+    /** 頁に渡す値。{@code given} は作り手が決めたもので、同じ鍵なら、こちらが勝つ。 */
+    static Map<String, Object> values(String item, int count, List<TipText> lines, @Nullable Map<String, ?> given) {
+        TipText name = lines.isEmpty() ? new TipText(List.of()) : lines.getFirst();
+        Map<String, Object> values = new LinkedHashMap<>();
+        values.put("item", item);
+        values.put("count", String.valueOf(count));
+        values.put("name", name.plain());
+        values.put("color", name.color() != null ? name.color() : "#ffffff");
+        if (given != null) given.forEach((key, value) -> values.put(key, value instanceof List<?> list ? rows(list) : value == null ? "" : String.valueOf(value)));
+        return values;
+    }
+
+    /** 作り手が同じ一覧を書き換えて返しても、変わったと分かるように写す。 */
+    private static List<Map<String, String>> rows(List<?> list) {
+        return list.stream().map(row -> {
+            Map<String, String> copy = new LinkedHashMap<>();
+            if (row instanceof Map<?, ?> cells) cells.forEach((key, value) -> copy.put(String.valueOf(key), value == null ? "" : String.valueOf(value)));
+            return copy;
+        }).toList();
+    }
+}

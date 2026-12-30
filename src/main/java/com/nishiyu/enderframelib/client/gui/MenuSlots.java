@@ -12,6 +12,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Field;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -33,12 +34,18 @@ final class MenuSlots {
     private final Map<Integer, int[]> placements = new HashMap<>();
     /** 頁が出るまで隠している間の、メニューが決めた位置。 */
     private @Nullable List<int[]> own;
+    /** 画面が動かす前の位置。同じメニューを、ほかの画面も使う（Minecraft の持ち物のメニューは、ワールドにいる間ずっと 1 つ）。 */
+    private final Map<Slot, int[]> before = new IdentityHashMap<>();
 
-    /** 枠を置く。画面が動かした枠も戻すので、毎フレーム書く。 */
-    void place(SessionContext session, @Nullable AbstractContainerMenu menu) {
+    /**
+     * 枠を置く。画面が動かした枠も戻すので、毎フレーム書く。
+     *
+     * @param waiting 頁を、このフレームは描かないか（{@link com.nishiyu.enderframelib.client.SizeWait}）
+     */
+    void place(SessionContext session, @Nullable AbstractContainerMenu menu, boolean waiting) {
         if (menu == null) return;
-        FrameSnapshot shown = session.shownFrame().orElse(null);
-        if (shown == null) { // 頁がまだ出ていない: 品物だけを先に見せない
+        FrameSnapshot shown = waiting ? null : session.shownFrame().orElse(null);
+        if (shown == null) { // 頁が出ていない: 品物だけを見せない
             if (own == null) own = menu.slots.stream().map(slot -> new int[] {slot.x, slot.y}).toList();
             menu.slots.forEach(slot -> move(slot, HIDDEN, HIDDEN));
             return;
@@ -87,7 +94,20 @@ final class MenuSlots {
         return null;
     }
 
-    static void move(Slot slot, int x, int y) {
+    /** 枠を動かす（{@link #restore} で戻る）。 */
+    void move(Slot slot, int x, int y) {
+        before.putIfAbsent(slot, new int[] {slot.x, slot.y});
+        put(slot, x, y);
+    }
+
+    /** 画面が表示から外れた: 動かした枠を全て、動かす前の位置へ戻す。 */
+    void restore() {
+        before.forEach((slot, at) -> put(slot, at[0], at[1]));
+        before.clear();
+        own = null;
+    }
+
+    static void put(Slot slot, int x, int y) {
         try {
             if (SLOT_X != null) SLOT_X.setInt(slot, x);
             if (SLOT_Y != null) SLOT_Y.setInt(slot, y);

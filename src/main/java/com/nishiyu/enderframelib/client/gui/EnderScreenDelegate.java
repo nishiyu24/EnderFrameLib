@@ -255,6 +255,12 @@ public class EnderScreenDelegate {
         state.clearBindings();
     }
 
+    /** 画面の一部に置いた頁として、{@code screen} の開閉に従う（{@link ScreenHold#follow}）。引数は {@link #screenRemoved} と同じ。 */
+    void followScreen(Screen screen, Supplier<ScreenSupport.Comeback> comeback, Runnable close) {
+        bindScreen();
+        hold.follow(screen, comeback, close);
+    }
+
     /** サーバーの頁を映す画面なら、まだ届いていない頁を頼む（描く前に毎フレーム呼ぶ）。 */
     void ensureSynced() {
         SessionContext s = session();

@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.client.PageSize;
 import com.nishiyu.enderframelib.client.SessionContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Rect2i;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 public class WebViewport {
@@ -24,24 +25,33 @@ public class WebViewport {
     public void update(int screenW, int screenH, int currentVirtualW, int currentVirtualH,
                        boolean fullscreenResponsive, float marginRatio, SessionContext session) {
         Fit fit = fit(screenW, screenH, currentVirtualW, currentVirtualH, fullscreenResponsive, marginRatio);
-        int targetW = fit.width(), targetH = fit.height();
-        float scale = fit.scale();
+        boolean resize = fullscreenResponsive && (currentVirtualW != fit.width() || currentVirtualH != fit.height());
+        use(fit, resize, session);
+        this.offsetX = Math.round((screenW - virtualWidth * this.guiScaleFactor) / 2.0f);
+        this.offsetY = Math.round((screenH - virtualHeight * this.guiScaleFactor) / 2.0f);
+    }
+
+    /** 画面の一部に、GUI の 1 単位を 1 CSS px にして置く（EF8-7）。頁の大きさは、置く所と同じ。 */
+    void place(int x, int y, int w, int h, @Nullable SessionContext session) {
+        use(new Fit(w, h, 1f), w != virtualWidth || h != virtualHeight, session);
+        this.offsetX = x;
+        this.offsetY = y;
+    }
+
+    private void use(Fit fit, boolean resize, @Nullable SessionContext session) {
         if (session != null) {
-            float dpr = fit.dpr();
-            boolean resize = fullscreenResponsive && (currentVirtualW != targetW || currentVirtualH != targetH);
-            int w = targetW, h = targetH;
             // 1 CSS px が実際に何ピクセルで描かれるか（@media (resolution) の値）と大きさを、変わったときだけビューへ渡す（M6f-7C。
             // ビューの resize は描画の側で、同じ値なら何もしない）
-            if (resize) session.requestResize(w, h, dpr);
-            else session.resize(session.width(), session.height(), dpr);
+            if (resize) session.requestResize(fit.width(), fit.height(), fit.dpr());
+            else session.resize(session.width(), session.height(), fit.dpr());
         }
-
-        this.virtualWidth = targetW;
-        this.virtualHeight = targetH;
-        this.guiScaleFactor = scale;
-        this.offsetX = Math.round((screenW - targetW * this.guiScaleFactor) / 2.0f);
-        this.offsetY = Math.round((screenH - targetH * this.guiScaleFactor) / 2.0f);
+        this.virtualWidth = fit.width();
+        this.virtualHeight = fit.height();
+        this.guiScaleFactor = fit.scale();
     }
+
+    /** {@link #place} が決める大きさ（ビューを作る前に聞く）。 */
+    static PageSize partSize(int w, int h) { return PageSize.of(w, h, new Fit(w, h, 1f).dpr()); }
 
     /** 窓に置いた頁の大きさ（CSS px）と、GUI の単位への倍率。 */
     private record Fit(int width, int height, float scale) {

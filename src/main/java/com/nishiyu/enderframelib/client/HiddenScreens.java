@@ -8,6 +8,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,6 +37,14 @@ public final class HiddenScreens {
     public static void register() {
         HiddenScreens screens = new HiddenScreens();
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> screens.tick(Minecraft.getInstance().screen, ClientFrameClock.now()));
+        NeoForge.EVENT_BUS.addListener((ScreenEvent.Closing e) -> closing(e.getScreen()));
+    }
+
+    /** 画面が表示から外れる。画面の一部に置いた頁へ知らせる。 */
+    public static void closing(Screen screen) {
+        for (SessionContext session : ClientWebManager.sessions()) {
+            if (session.screenHold() != null) session.screenHold().closing(screen);
+        }
     }
 
     /** 1 tick 進める。{@code current} は今表示している画面（無ければ null）、{@code now} は今の時刻（ミリ秒）。 */

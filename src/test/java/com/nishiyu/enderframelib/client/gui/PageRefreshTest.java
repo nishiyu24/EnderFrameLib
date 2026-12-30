@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
+import com.nishiyu.enderframelib.api.client.EnderPageWidget;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.FromServer;
 import com.nishiyu.enderframelib.client.SessionContext;
@@ -15,6 +16,8 @@ import com.nishiyu.enderframelib.network.UiPlacement;
 import com.nishiyu.enderframelib.resource.McResourceText;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLInputElement;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -23,7 +26,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -114,6 +119,28 @@ class PageRefreshTest {
         Element after = element("p");
         PageRefresh.refresh(null);
         assertSame(after, element("p"), "1 つの変化で、読み直すのは 1 度");
+    }
+
+    @Test
+    @DisplayName("画面の一部に置いた頁も読み直し、動作を登録し直す")
+    void aChangedPageOnAPartOfAScreenIsReadAgain() {
+        files.put("mymod:part.html", "<div id=p>old</div>");
+        int[] registered = {0};
+        List<GuiEventListener> children = new ArrayList<>();
+        Screen screen = new Screen(Component.literal("other")) {
+            @Override public List<? extends GuiEventListener> children() { return children; }
+        };
+        EnderPageWidget part = new EnderPageWidget(screen, ID, 0, 0, 200, 100, ResourceLocation.parse("mymod:part.html")) {
+            @Override protected void registerWebActions() { registered[0]++; }
+        };
+        children.add(part);
+        ((PagePart) part.part()).beforeDraw();
+        assertEquals("old", element("p").getTextContent());
+
+        files.put("mymod:part.html", "<div id=p>new</div>");
+        PageRefresh.refresh(screen);
+        assertEquals("new", element("p").getTextContent());
+        assertEquals(2, registered[0]);
     }
 
     @Test
