@@ -8,8 +8,6 @@ import com.nishiyu.enderframelib.api.WebActionReceiver;
 import com.nishiyu.enderframelib.api.UiProvider;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
-import com.nishiyu.enderframelib.content.DisplayBlockEntity;
-import com.nishiyu.enderframelib.content.EnderFrameContent;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
@@ -43,7 +41,7 @@ public class ScreenReachGameTest {
     private static final String PAGE = "<p>Diamonds: <span id='count'>%d</span></p><button id='go' onclick='server:collect'>Collect</button>";
 
     /** 導入の文書（{@code docs/getting-started.html}）の例のとおりに操作を受ける画面。 */
-    private static final class Panel extends DisplayBlockEntity implements WebActionReceiver {
+    private static final class Panel extends TestScreens.Screen implements WebActionReceiver {
         private int diamonds;
 
         private Panel(BlockPos pos, BlockState state) {
@@ -300,7 +298,7 @@ public class ScreenReachGameTest {
         for (int x = 0; x < size; x++) {
             for (int y = 0; y < size; y++) {
                 BlockPos at = pos.relative(Direction.EAST, x).above(y);
-                level.setBlockAndUpdate(at, EnderFrameContent.DISPLAY_BLOCK.defaultBlockState());
+                level.setBlockAndUpdate(at, TestScreens.SCREEN.defaultBlockState());
                 if (x == 0 && y == 0) level.setBlockEntity(new Panel(at, level.getBlockState(at)));
                 ((EnderScreenBlockEntity) level.getBlockEntity(at)).setFacing(Direction.SOUTH);
             }

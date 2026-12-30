@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.devtest.voxel;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.HostStageTimes.Stage;
-import com.nishiyu.enderframelib.client.InGameProfiler;
+import com.nishiyu.enderframelib.client.HostStageTimes;
 import java.io.File;
 import java.util.Arrays;
 import java.util.Locale;
@@ -69,7 +69,7 @@ final class VoxelCheck {
         if (ROUNDS == 0 || mc.level == null || mc.player == null || mc.getOverlay() != null) return;
         if (settle++ < 600) { // ワールドの読み込みが落ち着くまで待つ
             if (settle == 1) {
-                InGameProfiler.PROFILER.enable(true);
+                HostStageTimes.GAME.enable(true);
                 mc.options.enableVsync().set(false);
                 mc.getWindow().setFramerateLimit(HZ);
                 mc.options.pauseOnLostFocus = false;
@@ -101,7 +101,7 @@ final class VoxelCheck {
             return;
         }
         if (!screen.ready()) return;
-        long ui = InGameProfiler.PROFILER.totalNanos(Stage.HOST_UI_FRAME);
+        long ui = HostStageTimes.GAME.totalNanos(Stage.HOST_UI_FRAME);
         if (replay == null) {
             replay = new VoxelReplay(screen.pageWidth(), screen.pageHeight());
             EnderFrameLib.LOGGER.info("[voxel] round {} page {}x{} window {}x{}", round, screen.pageWidth(), screen.pageHeight(), mc.getWindow().getWidth(), mc.getWindow().getHeight());

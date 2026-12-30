@@ -38,6 +38,8 @@ def builtDevtoolsJar = file("build/libs/${devtoolsId}-${mod_version}.jar")
 def gametestId = "${mod_id}_gametest" // GameTest と、試験の頁・動画の MOD（src/gametest。EF13-11）。配らないので、JAR は build/gametest に作る
 def builtGametestJar = file("build/gametest/${gametestId}-${mod_version}.jar")
 def otherNeo = project.findProperty('efNeo')?.toString()
+// 流す GameTest の名前空間。DevTools の要る試験は、それが載っている起動だけで流す（開発の起動にはいつも載る）
+def testsWithTools = "${mod_id},${devtoolsId}".toString(), packagedTests = project.hasProperty('efDevtools') ? testsWithTools : mod_id
 if (otherNeo) layout.buildDirectory = file("build/neo-${otherNeo}")
 
 sourceSets.main.resources {
@@ -105,18 +107,18 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(otherMc ? mcValue('java'
 // 取り込むので、ここは配布物に入らない（提供元が無いので、配布物のセッションには何も足されない）
 sourceSets {
     packaged {} // 中身は無い。配布 JAR の起動（packaged*）のクラスパスになる
-    devTest {
-        compileClasspath += sourceSets.main.output
-        runtimeClasspath += sourceSets.main.output
-    }
     // 頁を作る人の道具。いつも同じ版の本体と組で動くので、本体の内部の型も使う。本体と本体の試験（test）のクラスパスには載せない
     devtools {
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
     }
-    // ゲームの中の試験と、試験の頁・動画。開発の起動と、配布 JAR の GameTest サーバーに載せる
+    devTest { // 実機の台本は、DevTools のブロックと品物も使う（開発の起動には、いつも載っている）
+        compileClasspath += sourceSets.main.output + sourceSets.devtools.output
+        runtimeClasspath += sourceSets.main.output + sourceSets.devtools.output
+    }
+    // ゲームの中の試験と、試験の頁・動画。開発の起動と、配布 JAR の GameTest サーバーに載せる。DevTools の型を使ってよいのは gametest.devtools だけ
     gametest {
-        compileClasspath += sourceSets.main.output
+        compileClasspath += sourceSets.main.output + sourceSets.devtools.output
         runtimeClasspath += sourceSets.main.output
     }
     devtoolsTest { // 道具を入れた画面の試験。セッションを進める口などは、本体の試験のものを使う
@@ -169,15 +171,15 @@ neoForge {
         // 読むため、ここで -P を読むと最後にコマンドラインで渡した計測の設定（自動終了など）が IDE の起動にも残ってしまう
         client {
             client()
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'neoforge.enabledGameTestNamespaces', testsWithTools
         }
 
         // 計測用の起動（runProfileClient、IDE では「Client (Profile)」）。段ごとの計測を起動時から有効にし、
-        // 30 秒ごとに FPS と表をログへ出す（InGameProfiler）。引数ファイルは client と別なので、普段の起動には影響しない
+        // 30 秒ごとに FPS と表をログへ出す（DevTools の FrameProfile）。引数ファイルは client と別なので、普段の起動には影響しない
         profileClient {
             client()
             ideName = 'Client (Profile)'
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'neoforge.enabledGameTestNamespaces', testsWithTools
             systemProperty 'enderframe.profile', 'true'
             // -PefQuickPlay=<ワールド名> でそのワールドへ直接入る
             if (project.hasProperty('efQuickPlay')) {
@@ -225,12 +227,12 @@ neoForge {
         server {
             server()
             programArgument '--nogui'
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'neoforge.enabledGameTestNamespaces', testsWithTools
         }
 
         gameTestServer {
             type = "gameTestServer"
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.hasProperty('efKubejs') ? 'kubetest' : project.mod_id // KubeScriptGameTest だけ
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.hasProperty('efKubejs') ? 'kubetest' : testsWithTools // KubeScriptGameTest だけ
             if (project.hasProperty('efKubejs')) gameDirectory = layout.buildDirectory.dir('kubejsRun') // run/ へ見本の台本を写さない
         }
 
@@ -254,7 +256,7 @@ neoForge {
             loadedMods = []
             sourceSet = sourceSets.packaged
             gameDirectory = layout.buildDirectory.dir('packagedRun/server')
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'neoforge.enabledGameTestNamespaces', packagedTests
             ideName = ''
         }
         // EnderFrameLib の無い NeoForge（scripts/join-check.py。EF10-1）
@@ -288,7 +290,7 @@ neoForge {
             loadedMods = []
             sourceSet = sourceSets.packaged
             gameDirectory = layout.buildDirectory.dir('packagedRun/client')
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'neoforge.enabledGameTestNamespaces', packagedTests
             ideName = ''
         }
     }
@@ -453,6 +455,11 @@ if (otherMc) {
     }
     sourceSets[set].resources.srcDir metadata
     neoForge.ideSyncTask metadata
+}
+
+// 1.21.1 の試験の型枠は、試験と同じ名前空間から読む（DevTools の試験の分も、同じ型枠）
+tasks.named('processGametestResources') {
+    from('src/gametest/resources/data/enderframelib/structure') { into "data/${devtoolsId}/structure" }
 }
 
 // DevTools の配布 JAR。本体もエンジンも入れない（同じ版の本体を、mods.toml と POM で求める）

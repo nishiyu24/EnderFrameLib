@@ -33,6 +33,8 @@ class ModHealthRatchetTest {
     private static final Path MOD_DEV_TEST = Path.of("src/devTest/java");
     private static final Path MOD_TEST_CLASSES = Path.of("build/classes/java/test");
     private static final Path MOD_DEV_TEST_CLASSES = Path.of("build/classes/java/devTest");
+    /** 頁を作る人の道具の MOD（EF13-7）。本体から移した物も、同じ決まりで見る。 */
+    private static final Path DEVTOOLS = Path.of("src/devtools/java");
     private static final Path MOD_TREE = MOD_MAIN.resolve("com/nishiyu/enderframelib");
     private static final Path MOD_RESOURCES = Path.of("src/test/resources");
     static final String INTERNAL_IMPORTS = "mod-internal-imports.txt";
@@ -54,7 +56,7 @@ class ModHealthRatchetTest {
     @Test
     void classLineCountsAreBounded() throws IOException {
         Map<String, Integer> actual = new TreeMap<>();
-        for (Path f : ModRatchetSupport.javaFiles(MOD_MAIN)) actual.put(ModRatchetSupport.rel(Path.of(""), f), ModRatchetSupport.codeLines(f));
+        for (Path root : List.of(MOD_MAIN, DEVTOOLS)) for (Path f : ModRatchetSupport.javaFiles(root)) actual.put(ModRatchetSupport.rel(Path.of(""), f), ModRatchetSupport.codeLines(f));
         assertTrue(actual.size() >= 100, "走査したクラス数が少なすぎる: " + actual.size());
         Path table = MOD_RESOURCES.resolve(LINE_CEILINGS);
         if (ModRatchetSupport.UPDATE) {
@@ -104,7 +106,7 @@ class ModHealthRatchetTest {
             "client/McFonts.java", "client/PageScripting.java", "client/ServerLink.java",
             "client/media/MediaSettings.java", "config/ServerSettings.java",
             "network/EnderFrameNetwork.java",
-            "resource/McResourceText.java", "server/display/FloatingScreens.java");
+            "resource/McResourceText.java");
 
     @Test
     void newCodeDoesNotReadProcessSwitches() throws IOException {
@@ -132,6 +134,7 @@ class ModHealthRatchetTest {
         List<Set<String>> actualNormalized = actual.stream().map(s -> (Set<String>) s).toList();
         assertEquals(KNOWN_PACKAGE_CYCLES, actualNormalized,
                 "MOD のパッケージ循環が既知の一覧と違う（新しい循環・拡大は不可、解消したら一覧を絞る）");
+        assertEquals(List.of(), ModPackageGraph.cycles(ModPackageGraph.graph(DEVTOOLS.resolve("com/nishiyu/enderframelib"))), "DevTools のパッケージ循環");
     }
 
     // ---- イベントの受け手（EF8-6）----
@@ -160,7 +163,7 @@ class ModHealthRatchetTest {
         assertTrue(listensInTypeInitializer("class A { static { try { BUS.addListener(A::tick); } catch (Throwable t) { } } }"), "番人が登録を見つけない");
         assertFalse(listensInTypeInitializer("class A { static { X.add(1); } static void start() { BUS.addListener(A::tick); } }"), "番人が、メソッドの中の登録まで数える");
         List<String> bad = new ArrayList<>();
-        for (Path root : List.of(MOD_MAIN, Path.of("src/mc"))) {
+        for (Path root : List.of(MOD_MAIN, DEVTOOLS, Path.of("src/mc"))) {
             for (Path f : ModRatchetSupport.javaFiles(root)) {
                 if (listensInTypeInitializer(ModRatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false))) bad.add(ModRatchetSupport.rel(root, f));
             }

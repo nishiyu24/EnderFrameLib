@@ -62,7 +62,7 @@ final class InputCheck {
     }
 
     static void place() {
-        command("fill -3 -60 6 3 -57 9 air", "ef screen place 1 -60 8 north 3 2 " + PAGE + " 384 256 " + WALL,
+        command("fill -3 -60 6 3 -57 9 air", "ef dev place 1 -60 8 north 3 2 " + PAGE + " 384 256 " + WALL,
                 "setblock 2 -59 8 minecraft:dirt", "setblock 2 -60 8 minecraft:dirt"); // ボタンの左隣
     }
 
@@ -214,7 +214,7 @@ final class InputCheck {
 
     /** 制御棒: 頁の映っている画面では頁を押し、しゃがめばサイトを選ぶ画面が開く。 */
     private static void rod() {
-        command("item replace entity @a weapon.mainhand with enderframelib:display_rod");
+        command("item replace entity @a weapon.mainhand with enderframelib_devtools:display_rod");
         look(BUTTON);
         clicks.set(0);
         click(RIGHT);

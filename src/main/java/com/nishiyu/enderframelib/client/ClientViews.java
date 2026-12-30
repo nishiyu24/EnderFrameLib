@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDetail;
 import com.nishiyu.enderframelib.dom.McHostElements;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
+import io.github.bulixengine.inspect.Inspector;
 import io.github.bulixengine.platform.GpuApi;
 import io.github.bulixengine.platform.HostGpu;
 
@@ -99,7 +100,7 @@ public final class ClientViews {
         synchronized (LOCK) {
             LIVE.put(view, images);
         }
-        InGameProfiler.viewCreated(view);
+        if (HostStageTimes.GAME.enabled()) Inspector.of(view).profile(true); // 計測の途中で作ったビューも測る
         return view;
     }
 

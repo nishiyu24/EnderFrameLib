@@ -22,8 +22,8 @@ class RegressionCatalogTest {
     /** テストの注釈の後の、最初のメソッドの名前。 */
     private static final Pattern TEST_METHOD = Pattern.compile(
             "@(?:Test|ParameterizedTest|RepeatedTest|TestFactory|GameTest|McGameTest)\\b[^;{}]*?(?:\\{[^{}]*\\}[^;{}]*?)*?\\b(?:void|Stream<[^>]*>)\\s+(\\w+)\\s*\\(");
-    /** 単体試験と、ゲームの中で回す試験（全ての版と、Minecraft 26 だけのもの）。 */
-    private static final List<Path> TESTS = List.of(Path.of("src/test/java"), Path.of("src/gametest/java/com/nishiyu/enderframelib/gametest"),
+    /** 単体試験（本体と DevTools）と、ゲームの中で回す試験（全ての版と、Minecraft 26 だけのもの）。 */
+    private static final List<Path> TESTS = List.of(Path.of("src/test/java"), Path.of("src/devtoolsTest/java"), Path.of("src/gametest/java/com/nishiyu/enderframelib/gametest"),
             Path.of("src/mc/26/gametest/java/com/nishiyu/enderframelib/gametest"));
 
     static boolean declaresTest(String source, String method) {

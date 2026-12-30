@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
@@ -17,7 +18,7 @@ import java.util.List;
 @GameTestHolder(EnderFrameLib.MODID)
 @PrefixGameTestTemplate(false)
 public class ScreenBreakGameTest {
-    private static final String PAGE = "enderframelib:showcase", ID = "break_board";
+    private static final String PAGE = "enderframelib:animation_test", ID = "break_board";
 
     @GameTest(template = "empty_floor", batch = "screen_break", timeoutTicks = 100)
     public static void aScreenRemovedByACommandClosesItsPage(GameTestHelper helper) {
@@ -26,7 +27,8 @@ public class ScreenBreakGameTest {
         // 端から消す・親のブロックだけ・隣のブロックだけ・ほかのブロックに替える
         for (String command : List.of("fill " + text(beside) + " " + text(at) + " air", "setblock " + text(at) + " air", "setblock " + text(beside) + " air",
                 "setblock " + text(at) + " stone")) {
-            run(helper, "ef screen place " + text(at) + " north 2 1 " + PAGE + " 96 64 " + ID);
+            TestScreens.place(helper.getLevel(), at, Direction.NORTH, 2, 1);
+            run(helper, "ef screen load " + text(at) + " " + PAGE + " 96 64 " + ID);
             if (!UIStateManager.pageIds().contains(ID)) bad.add(command + " の前に、画面の頁が無い");
             run(helper, command);
             if (UIStateManager.pageIds().contains(ID)) bad.add(command + " の後に、頁が残った");

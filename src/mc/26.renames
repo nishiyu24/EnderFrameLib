@@ -28,7 +28,7 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~ \bFMLEnvironment\.dist\b => FMLEnvironment.getDist()
 ~ \bFMLEnvironment\.production\b => FMLEnvironment.isProduction()
 ~ \.getGameProfile\(\)\.getName\(\) => .getGameProfile().name()
-~ \b(dimension(?:\(\))?|k)\.location\(\) => $1.identifier()
+~ \b(dimension(?:\(\))?|k|key\(\))\.location\(\) => $1.identifier()
 ~ \bplayer\.serverLevel\(\) => player.level()
 ~ \bplayer\.server\b => player.level().getServer()
 ~ \.getDayTime\(\) => .getDefaultClockTime()
@@ -109,15 +109,17 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~ ^import net\.minecraft\.world\.InteractionResultHolder;$ =>
 ~ \bInteractionResultHolder<ItemStack> => InteractionResult
 ~ \bInteractionResult(Holder)?\.sidedSuccess\(.*\); => InteractionResult.SUCCESS;
-~[content/] \bList<Component> tooltip\b => net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltip
-~[content/] \btooltip\.add\( => tooltip.accept(
-~[EnderFrameContent] \bBlockEntityType\.Builder\.of\((.+)\)\.build\(null\) => new BlockEntityType<>($1)
+~[devtools/display/] \bList<Component> tooltip\b => net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltip
+~[devtools/display/] \btooltip\.add\( => tooltip.accept(
+~[DisplayContent] \bBlockEntityType\.Builder\.of\((.+)\)\.build\(null\) => new BlockEntityType<>($1)
+~[TestScreens] \bBlockEntityType\.Builder\.of\((.+)\)\.build\(null\) => new BlockEntityType<>($1)
+~[TestScreens] \bBlockBehaviour\.Properties\.of\(\) => BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, SCREEN_ID))
 ~[ScreenBlockBuilder] \bBlockEntityType\.Builder\.of\((.+)\)\.build\(null\) => new BlockEntityType<>($1)
-~[EnderFrameContent] \bBlockBehaviour\.Properties\.of\(\) => BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, DISPLAY_BLOCK_ID))
-~[EnderFrameContent] \bnew BlockItem\(DISPLAY_BLOCK, new Item\.Properties\(\)\) => new BlockItem(DISPLAY_BLOCK, item(DISPLAY_BLOCK_ID).useBlockDescriptionPrefix())
-~[EnderFrameContent] \bnew DisplayRodItem\(new Item\.Properties\(\) => new DisplayRodItem(item(DISPLAY_ROD_ID)
-~[EnderFrameContent] \bnew BlankDisplayItem\(new Item\.Properties\(\) => new BlankDisplayItem(item(BLANK_ITEM_ID)
-~[EnderFrameContent] ^    private EnderFrameContent\(\) \{\}$ => $0 private static Item.Properties item(net.minecraft.resources.Identifier id) { return new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM, id)); }
+~[DisplayContent] \bBlockBehaviour\.Properties\.of\(\) => BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, DISPLAY_BLOCK_ID))
+~[DisplayContent] \bnew BlockItem\(DISPLAY_BLOCK, new Item\.Properties\(\)\) => new BlockItem(DISPLAY_BLOCK, item(DISPLAY_BLOCK_ID).useBlockDescriptionPrefix())
+~[DisplayContent] \bnew DisplayRodItem\(new Item\.Properties\(\) => new DisplayRodItem(item(DISPLAY_ROD_ID)
+~[DisplayContent] \bnew BlankDisplayItem\(new Item\.Properties\(\) => new BlankDisplayItem(item(BLANK_ITEM_ID)
+~[DisplayContent] ^    private DisplayContent\(\) \{\}$ => $0 private static Item.Properties item(net.minecraft.resources.Identifier id) { return new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM, id)); }
 
 # JEI
 ~ \bRecipeIngredientRole\.CATALYST\b => RecipeIngredientRole.CRAFTING_STATION

@@ -15,7 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.Collection;
 
 /** コマンドの引数の取り出し（{@link EnderFrameCommands} と各サブコマンドが共有する）。M5-9b で分けた。 */
-final class CommandArgs {
+public final class CommandArgs {
 
     private CommandArgs() {}
 
@@ -43,7 +43,7 @@ final class CommandArgs {
      * データパックの UI {@code uiId} を、{@code id} の頁に読み込めるか。読み込めなければ、理由を知らせて false。世界や状態に触る前に呼ぶ
      * （できないと言いながら、ブロックや別の画面を替えたままにしない。EF6-2）。{@code id} が空なら、置く場所から決まる ID なので UI だけを見る。
      */
-    static boolean canLoad(CommandSourceStack source, String id, ResourceLocation uiId) {
+    public static boolean canLoad(CommandSourceStack source, String id, ResourceLocation uiId) {
         if (UiOpener.serverPage(uiId) == null) {
             Replies.noUi(source, uiId);
         } else if (id.isEmpty()) {

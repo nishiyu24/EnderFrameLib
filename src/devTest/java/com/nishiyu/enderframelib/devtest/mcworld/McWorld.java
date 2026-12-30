@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
 /** このパッケージが外に見せる名前と入口。別の MOD へ移すときは、ここと {@link McWorldScreen}・{@link Monitor} だけを直す。 */
 @EventBusSubscriber(modid = McWorld.OWNER, value = Dist.CLIENT)
 public final class McWorld {
-    /** 持ち主の MOD の ID。 */
+    /** 持ち主の MOD の ID。DevTools などの組の MOD も、名前がこれで始まる。 */
     static final String OWNER = "enderframelib";
     /** 資源の名前空間（{@code assets/mcworld/}）。 */
     static final String NAMESPACE = "mcworld";

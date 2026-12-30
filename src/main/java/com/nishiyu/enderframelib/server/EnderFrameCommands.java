@@ -7,13 +7,10 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.tree.CommandNode;
-import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.command.AddedCommands;
 import com.nishiyu.enderframelib.config.ServerSettings;
-import com.nishiyu.enderframelib.devkit.WebDevKitExporter;
 import com.nishiyu.enderframelib.network.ClearHudS2CPacket;
-import com.nishiyu.enderframelib.network.OpenDesktopS2CPacket;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
 import com.nishiyu.enderframelib.network.UiPlacement;
 import com.nishiyu.enderframelib.server.state.UIStateImpl;
@@ -35,7 +32,6 @@ import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -48,20 +44,13 @@ public class EnderFrameCommands {
 
     static final int DEFAULT_WIDTH = 854;
     static final int DEFAULT_HEIGHT = 480;
-    static final int SURFACE_DEFAULT_WIDTH = 512;
-    static final int SURFACE_DEFAULT_HEIGHT = 384;
+    public static final int SURFACE_DEFAULT_WIDTH = 512;
+    public static final int SURFACE_DEFAULT_HEIGHT = 384;
     static final int HUD_WIDTH = 1280;
     static final int HUD_HEIGHT = 720;
-    static final int MIN_SIZE = 32;
-    static final int MAX_WIDTH = 3840;
-    static final int MAX_HEIGHT = 2160;
-
-    /** {@code /ef screen place} が並べるブロック、{@code /ef item give} が渡すアイテム（本番ビルドでも登録される）。 */
-    static final ResourceLocation SCREEN_BLOCK_ID = ContentIds.DISPLAY_BLOCK;
-    static final ResourceLocation SCREEN_ITEM_ID = ContentIds.BLANK_ITEM;
-    /** {@code /ef screen place}・{@code /ef item give} で UI を省いたときに映すサイト（本番にもある見本の頁）。 */
-    static final ResourceLocation DEFAULT_SURFACE_UI =
-            ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "showcase");
+    public static final int MIN_SIZE = 32;
+    public static final int MAX_WIDTH = 3840;
+    public static final int MAX_HEIGHT = 2160;
 
     /**
      * コマンド実行権限の判定: マルチ・シングル問わず管理者権限（OP レベル 2 以上。運営が {@link ServerSettings#permissionLevel} で上げられる）が必須。
@@ -78,7 +67,7 @@ public class EnderFrameCommands {
     // Suggestion Providers (Tab 補完)
     // ==========================================
 
-    static final SuggestionProvider<CommandSourceStack> SUGGEST_DATAPACK_UIS = (ctx, builder) ->
+    public static final SuggestionProvider<CommandSourceStack> SUGGEST_DATAPACK_UIS = (ctx, builder) ->
             SharedSuggestionProvider.suggestResource(EnderFrameDataPackManager.getAvailableShortIds(), builder);
 
     /** HTML の頁の ID。 */
@@ -94,7 +83,7 @@ public class EnderFrameCommands {
     static final SuggestionProvider<CommandSourceStack> SUGGEST_CHANNELS = (ctx, builder) ->
             SharedSuggestionProvider.suggest(ServerPubSubManager.channelNames(), builder);
 
-    static final SuggestionProvider<CommandSourceStack> SUGGEST_FACING = (ctx, builder) ->
+    public static final SuggestionProvider<CommandSourceStack> SUGGEST_FACING = (ctx, builder) ->
             SharedSuggestionProvider.suggest(new String[]{"north", "south", "east", "west"}, builder);
 
     static final SuggestionProvider<CommandSourceStack> SUGGEST_ORIENTATION = (ctx, builder) ->
@@ -116,7 +105,6 @@ public class EnderFrameCommands {
     static LiteralArgumentBuilder<CommandSourceStack> buildRoot(String rootName) {
         return Commands.literal(rootName)
                 .requires(EnderFrameCommands::canUseCommand)
-                .then(buildDesktop())
                 .then(buildOpen())
                 .then(buildOpenInline())
                 .then(buildHud())
@@ -127,24 +115,7 @@ public class EnderFrameCommands {
                 .then(buildSession())
                 .then(StateCommands.buildState())
                 .then(buildPublish())
-                .then(buildDev())
-                .then(DebugCommands.buildDebug())
-                .then(Commands.literal("devkit")
-                        .executes(ctx -> exportBrowserDevKit(ctx.getSource())));
-    }
-
-    static ArgumentBuilder<CommandSourceStack, ?> buildDev() {
-        return Commands.literal("dev")
-                .then(buildDesktop())
-                .then(Commands.literal("devkit")
-                        .executes(ctx -> exportBrowserDevKit(ctx.getSource())));
-    }
-
-    static ArgumentBuilder<CommandSourceStack, ?> buildDesktop() {
-        return Commands.literal("desktop")
-                .executes(ctx -> openDesktopScreen(ctx.getSource(), List.of(ctx.getSource().getPlayerOrException()), "docs"))
-                .then(Commands.argument("targets", EntityArgument.players())
-                        .executes(ctx -> openDesktopScreen(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"), "docs")));
+                .then(DebugCommands.buildDebug());
     }
 
     // ==========================================
@@ -282,7 +253,7 @@ public class EnderFrameCommands {
     }
 
     // ==========================================
-    // 実装: セッション・画面・HUD・Pub/Sub・DevKit
+    // 実装: セッション・画面・HUD・Pub/Sub
     // ==========================================
 
     static int removeSessionCmd(CommandSourceStack source, String sessionId) {
@@ -326,16 +297,6 @@ public class EnderFrameCommands {
         }
         Replies.tell(source, "session.info", sessionId, state.describeSize(), state.viewers().size(), state.snapshot());
         return 1;
-    }
-
-    static int exportBrowserDevKit(CommandSourceStack source) {
-        try {
-            Path outDir = WebDevKitExporter.exportDevKit(com.nishiyu.enderframelib.loader.Loader.gameFolder());
-            Replies.tell(source, "devkit.exported", outDir.toAbsolutePath());
-            return 1;
-        } catch (Exception e) {
-            return Replies.fail(source, "devkit.failed", e.getMessage());
-        }
     }
 
     /** {@code ui} を {@code targets} に見せて、見せられた人数を返す。ID を省いた UI は、その人だけのもの（EF2-4）。 */
@@ -432,13 +393,5 @@ public class EnderFrameCommands {
             return map;
         }
         return t != null ? t.getAsString() : null;
-    }
-
-    static int openDesktopScreen(CommandSourceStack source, Collection<ServerPlayer> targets, String initialWindow) {
-        for (ServerPlayer player : targets) {
-            ServerPacketSender.send(player, new OpenDesktopS2CPacket(initialWindow != null ? initialWindow : ""));
-        }
-        Replies.tell(source, "desktop.opened", initialWindow != null ? initialWindow : "default", targets.size());
-        return targets.size();
     }
 }

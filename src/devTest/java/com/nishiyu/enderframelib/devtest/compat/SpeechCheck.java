@@ -18,7 +18,7 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
 import com.nishiyu.enderframelib.client.gui.InvisibleInputScreen;
 import com.nishiyu.enderframelib.client.gui.UiScreen;
-import com.nishiyu.enderframelib.server.display.DisplayRodMenu;
+import com.nishiyu.enderframelib.devtools.display.DisplayRodMenu;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;

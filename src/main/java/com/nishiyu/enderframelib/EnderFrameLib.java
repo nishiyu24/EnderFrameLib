@@ -2,12 +2,10 @@ package com.nishiyu.enderframelib;
 
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
-import com.nishiyu.enderframelib.client.content.EnderFrameContentClient;
 import com.nishiyu.enderframelib.command.AddedCommands;
 import com.nishiyu.enderframelib.command.CommandSide;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.config.ServerSettings;
-import com.nishiyu.enderframelib.content.EnderFrameContent;
 import com.nishiyu.enderframelib.loader.Loader;
 import com.nishiyu.enderframelib.loader.Registration;
 import com.nishiyu.enderframelib.loader.ServerEvents;
@@ -23,7 +21,6 @@ import com.nishiyu.enderframelib.server.EnderFrameServerState;
 import com.nishiyu.enderframelib.server.IdArgument;
 import com.nishiyu.enderframelib.server.ServedImages;
 import com.nishiyu.enderframelib.server.ServerPayloadHandler;
-import com.nishiyu.enderframelib.server.display.DisplayServer;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -84,11 +81,8 @@ public final class EnderFrameLib {
         // 5. クライアント環境のみクライアントコールバックとシェーダーを初期化 (Dedicated Serverでクラッシュしない)
         if (Loader.client()) EnderFrameClientInit.init(new ClientEvents(), new ClientRegistration(mod), added);
 
-        // 6. ゲーム内から使うブロックとアイテム（ディスプレイブロック・ディスプレイ制御棒・空アイテム）。本番ビルドでも登録する
-        EnderFrameContent.init(mod);
+        // 6. メニューの型。本体が登録するのは、これとコマンドの引数の型だけで、ブロックも品物も持たない（EF13-11）
         PageContainerMenu.register(mod);
-        DisplayServer.init(events);
-        if (Loader.client()) EnderFrameContentClient.init();
 
         LOGGER.info("EnderFrameLib Initialized.");
     }

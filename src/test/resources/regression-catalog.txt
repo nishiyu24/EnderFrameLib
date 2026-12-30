@@ -1,7 +1,7 @@
 # 回帰カタログ（EnderFrameLib の側）。直した不具合 1 件につき 1 行。どのテストが再発を見張っているかを引く。
 # 形式: 元 | テスト | 1 行の説明
 #   元     : 計画の段の番号か、コミット（7 桁以上の 16 進）。§6-N と段の番号は Bulix の計画書のもの。分割前のコミットもこのリポジトリの履歴にある
-#   テスト : クラス名#メソッド名（src/test/java か src/gametest・src/mc/26/gametestに、試験の注釈つきで実在すること）。カンマ区切りで複数
+#   テスト : クラス名#メソッド名（src/test/java か src/devtoolsTest・src/gametest・src/mc/26/gametest に、試験の注釈つきで実在すること）。カンマ区切りで複数
 # 運用: 不具合を直したら、同じコミットでここに 1 行足す。RegressionCatalogTest がテストの実在を検査する。エンジンの不具合は Bulix の同名のファイルに書く
 
 # --- 入力・その他 ---
@@ -147,7 +147,7 @@ EF5-6 | PageTranslationTest#argumentsAreFilledIn, PageTranslationTest#aPlainPerc
 EF6-1 | DeveloperKeysTest#onlyADeveloperReadsThePageAgain | 遊ぶ人でも F5 で頁を読み直せて、打った文字と Java でつないだリスナーが消えた。F12 もいつも開いた
 EF6-1 | DeveloperKeysTest#f5ReadsATemplateTheServerOpened, HeadlessContainerScreenTest#f5ReadsTheTemplateFileAgain | テンプレートの画面の F5 は、覚えた HTML を使い回し、直したファイルを読まなかった
 EF6-1 | DatapackReloadTest#onlyChangedPagesAreSentAgain | /reload は、開いている画面と置いた画面に効かず、開き直すまで前の頁が出た
-EF6-2 | CommandLinesTest#documentedSyntaxRuns, CommandLinesTest#suggestionsRun | コマンドの ID とチャンネルに : と / と , を打てず、mymod:stats も、Tab の候補に出た ID も「余分な字がある」で断られた
+EF6-2 | DocumentedCommandsTest#documentedSyntaxRuns, CommandLinesTest#suggestionsRun | コマンドの ID とチャンネルに : と / と , を打てず、mymod:stats も、Tab の候補に出た ID も「余分な字がある」で断られた
 EF6-2 | CommandLinesTest#impossibleCommandsChangeNothing | 無い ID の session clear と使えない名前への publish が成功と言い、ID が別の種類の UI のものだと「予期しない誤り」と出た。できない hologram spawn が頁を残した。無いホログラムの remove が、同じ ID のほかの状態を閉じてから「無い」と言った
 EF6-3 | UiLimitsTest#statesWithoutABlockAreBounded, UiLimitsTest#personalUisAreBoundedPerPlayer | テンプレートの状態と 1 人だけの UI に上限が無く、MOD が閉じ忘れるとサーバーが止まるまで増え続けた
 EF6-5 | PageTypingTest#keysTypedInAFieldGoToThePageFirst | JEI があると、頁の欄に打った「r」や「u」を JEI が取り、ポインターの下の品物のレシピを開いた
@@ -155,7 +155,7 @@ EF6-5 | JeiIntegrationTest#otherModsSeeTheSizeInTheWindow | 縮めて描いた�
 EF7-3 | SessionInputPipelineTest#theTextBeingConvertedDoesNotStay | Minecraft 26 では、頁の欄を選んでも日本語の入力が切られ（26.3 では文字が届かず）、変換の途中の文字も出なかった。欄を選んだことは TypingCheck が実機で見る
 EF7-3 | McSavesGameTest#savesOfTheOldMinecraftAreRead, McSavesGameTest#aBrokenOldSaveIsLeftAlone | 1.21.1 のワールドを Minecraft 26 で開くと、保存の置き場所が変わり、ホログラムとサーバーの頁の保存が消えたように見えた
 EF7-3 | EntityValuesGameTest#theProgressOfAFurnaceCanBeRead, EntityValuesGameTest#directReadsMatchTheSavedData, NbtPathFilterTest#onlyAllowListedRootsAreReadable | Minecraft 26 で保存の名前が変わった値（かまどの燃料と進み具合・落下距離・怒りの時間）を、頁から新しい名前で読めなかった
-EF7-3 | EngineVersionsTest#theVersionsAreReadWithoutNamedModulesToo, WebScreenGameTest#rodShowsASiteToYourself | Minecraft 26 では、起動時のエンジンの版の照合が版を 1 つも読めず、混ざった版のエンジンを止めなかった
+EF7-3 | EngineVersionsTest#theVersionsAreReadWithoutNamedModulesToo, WebScreenGameTest#screenBlocksFormRectangleAndSplitOnBreak | Minecraft 26 では、起動時のエンジンの版の照合が版を 1 つも読めず、混ざった版のエンジンを止めなかった
 EF7-3 | EntityValuesGameTest#theProgressOfAFurnaceCanBeRead | 見ているブロックの向こう（20 ブロック以内）に動物が居ると、ブロックの値が HUD から消え、動物の値が出た（どの版でも）
 EF7-3 | McSavesGameTest#theSettingsKeepTheirFile | Minecraft 26.3 では運営の設定が enderframelib-synced.toml という別のファイルになり、前の版で書いた値を読まなかった
 EF7-3 | OtherMinecraftVersionsTest#otherModsDrawOnTheContainerScreen | Minecraft 26 の品物の枠のある画面に、JEI の一覧などほかの MOD の描画が出ず、背景の段に描いたものは暗くなった
@@ -188,3 +188,4 @@ EF12-2 | PageActionTest#theTypeIsTheEventOfThePage | KubeJS の台本の event.t
 EF7-5 | ViewerAnswersTest#theListAvoidsEveryPage | 持ち物などの画面の右に置いた頁に、EMI と REI の一覧が重なった
 EF11-4 | McHostElementsTest#hiddenElementsTakeNoSpace, McTagMacrosTest#attributesOfTheTagStayOnTheElement | mc-entity・mc-slot などが hidden と data-if で隠れず、mc-slot-grid・mc-inventory・mc-bar に書いた id・class・data-if が消えた
 EF2-9 | HudListTest#aClosedHudIsNotShownAgainWithTheNextPage | HUD を閉じてすぐ同じ ID で画面を開くと、その頁が HUD にも出た（閉じた ID が、次に描くまで HUD の一覧に残った）
+EF13-11 | LibraryOnlyGameTest#bindingAPageKeepsTheHeldItem | /ef item bind と /ef item session が、画面の品物でない物を持っていると、それを空アイテムに替えて、持っていた物を消した

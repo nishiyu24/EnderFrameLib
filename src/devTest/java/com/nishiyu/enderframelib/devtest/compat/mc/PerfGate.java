@@ -3,8 +3,8 @@ package com.nishiyu.enderframelib.devtest.compat.mc;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.client.EnderScreenRenderer;
-import com.nishiyu.enderframelib.content.DisplayBlockEntity;
-import com.nishiyu.enderframelib.content.EnderFrameContent;
+import com.nishiyu.enderframelib.devtools.display.DisplayBlockEntity;
+import com.nishiyu.enderframelib.devtools.display.DisplayContent;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.neoforged.api.distmarker.Dist;
@@ -22,7 +22,7 @@ public final class PerfGate extends EnderScreenRenderer<DisplayBlockEntity> {
     private PerfGate(BlockEntityRendererProvider.Context context) { super(context); }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    static void register(EntityRenderersEvent.RegisterRenderers e) { e.registerBlockEntityRenderer(EnderFrameContent.DISPLAY_BLOCK_ENTITY, PerfGate::new); }
+    static void register(EntityRenderersEvent.RegisterRenderers e) { e.registerBlockEntityRenderer(DisplayContent.DISPLAY_BLOCK_ENTITY, PerfGate::new); }
 
     @Override
     public void render(DisplayBlockEntity screen, float partialTick, PoseStack pose, MultiBufferSource buffer, int light, int overlay) {

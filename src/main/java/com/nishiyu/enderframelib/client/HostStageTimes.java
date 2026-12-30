@@ -6,7 +6,7 @@ import java.util.concurrent.atomic.AtomicLongArray;
 /**
  * Minecraft の側の段の時間（面を描く・エンジンの描画を呼ぶ・写す・1 フレームの UI の時間）を数える MOD の計測器（M6f-7F。以前はエンジンの
  * 内部の {@code StageProfiler} に MOD の段を足して全ての面で 1 つを分け合っていた）。エンジンの段はビューごとの公開の
- * {@code Inspector#stages()} から読む（{@link InGameProfiler}）。無効の間のコストは volatile の読み 1 回だけ。
+ * {@code Inspector#stages()} から読む（DevTools の {@code FrameProfile}）。無効の間のコストは volatile の読み 1 回だけ。
  */
 public final class HostStageTimes {
 
@@ -22,10 +22,15 @@ public final class HostStageTimes {
     }
 
     private static final int N = Stage.values().length;
+    /** このゲームの分。{@link #N} の後に作る（前に作ると、段の無い表になる）。 */
+    public static final HostStageTimes GAME = new HostStageTimes();
+
     private final AtomicLongArray count = new AtomicLongArray(N);
     private final AtomicLongArray total = new AtomicLongArray(N);
     private final AtomicLongArray max = new AtomicLongArray(N);
     private volatile boolean enabled;
+    /** 今のフレームの初めの受け渡しにかかった時間と、そのときの面の段の合計（{@link #frame}）。 */
+    private long frameStartNs, surfaceAtFrameStart;
 
     public boolean enabled() {
         return enabled;
@@ -59,6 +64,23 @@ public final class HostStageTimes {
         return total.get(stage.ordinal());
     }
 
+    /**
+     * 1 フレームの論理の側への受け渡し（{@code beginFrame}）を測って動かし、前のフレームの描画スレッドの UI の時間（前の受け渡し ＋ その後に
+     * 面を描いた時間）を {@link Stage#HOST_UI_FRAME} に記録する（M3f-9b。無効なら測らずに動かすだけ）。
+     */
+    public void frame(Runnable beginFrame) {
+        if (!enabled) {
+            beginFrame.run();
+            return;
+        }
+        long surface = totalNanos(Stage.SURFACE);
+        if (surfaceAtFrameStart > 0 || frameStartNs > 0) record(Stage.HOST_UI_FRAME, frameStartNs + Math.max(0, surface - surfaceAtFrameStart));
+        long t0 = System.nanoTime();
+        beginFrame.run();
+        frameStartNs = System.nanoTime() - t0;
+        surfaceAtFrameStart = totalNanos(Stage.SURFACE);
+    }
+
     public void reset() {
         for (int i = 0; i < N; i++) {
             count.set(i, 0);
@@ -79,12 +101,12 @@ public final class HostStageTimes {
         return sb.toString();
     }
 
-    /** 表の 1 行（{@link InGameProfiler} がエンジンの段も同じ形で出す）。 */
-    static String row(String label, long count, double totalMs, double maxMs) {
+    /** 表の 1 行（エンジンの段も同じ形で出す）。 */
+    public static String row(String label, long count, double totalMs, double maxMs) {
         return String.format(Locale.ROOT, "%-24s %8d %9.3f %9.3f %10.1f%n", label, count, count == 0 ? 0 : totalMs / count, maxMs, totalMs);
     }
 
-    static String header() {
+    public static String header() {
         return String.format(Locale.ROOT, "%-24s %8s %9s %9s %10s%n", "stage", "count", "mean ms", "max ms", "total ms");
     }
 }

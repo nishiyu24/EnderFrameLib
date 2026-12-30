@@ -549,3 +549,60 @@ StartupEvents.registry('block', event => event.create('mypack:screen', 'enderfra
 - **見本**　`examples/kubejs` の `/quarry board` は、自分で登録した `quarry:screen` で画面を作る。
 
 試験は `KubeScriptGameTest`（登録した名前・大きさ・3 つの書き間違い）と、実機の台本 `kubejs`（世界の画面を右クリックする所と、見本の `/quarry board`）。1.21.1 と 26.1.2 で見た。
+
+<a id="ef13-11"></a>
+
+### EF13-11　開発用の部品とコマンドを DevTools へ移す ★
+
+**目的**　本体を純粋なライブラリにする（2026-12-31 の利用者の決定）。入れただけでは、ブロックも品物もクリエイティブのタブも増えない。
+
+**なぜ beta の前か**　ブロックと品物の ID が変わる。公開した版はまだ無いので、今なら、困る人がいない。
+
+| 物 | 今の場所 | 行き先 |
+| --- | --- | --- |
+| ディスプレイブロック・制御棒・空アイテム・クリエイティブのタブ | `content`・`client/content`・`server/display` | DevTools。ID は `enderframelib_devtools:…` |
+| 画面を置く・空アイテムを配るコマンド | `/ef screen place`・`/ef item give` | DevTools の `/ef dev place`・`/ef dev item` |
+| 見本のデスクトップ | `client/gui/desktop`・`/ef desktop` | DevTools の `/ef dev desktop` |
+| ブラウザーで試すための書き出し | `devkit`・`preview/`・`/ef devkit` | DevTools の `/ef dev devkit` |
+| 段ごとの計測 | `InGameProfiler`・`/enderframe_profile` | DevTools の `/ef dev profile`。描く所で数える `HostStageTimes` は本体に残す |
+| 見本の頁（`showcase`・`voidwave`） | `data/enderframelib/enderframe_ui` | DevTools |
+| 試験の頁と動画（`…_test.html`・`media/`） | 本体の資源 | 配らない試験用の資源 |
+| GameTest（`/efl_dev` も） | `gametest` | 配らない試験用の JAR。配布 JAR の起動（`packaged*`）に、一緒に載せる |
+
+**本体に残すコマンド**　頁を作る・運営する人が、遊ぶ場でも使うもの: `open`・`open_inline`・`hud`・`screen`（`place` のほか）・`hologram`・`item`（`bind`・`session`）・`session`・`state`・`publish`・`settings`・`debug`。`debug` は、遊ぶ人の不具合の報告に使う。この分け方は、配布の大きさと重さが変わらないことを条件に、2026-12-31 に利用者が決めた。
+
+**大きさ**（2026-12-31 の手元の JAR、7,310,322 バイト。圧縮した後の値）　残すコマンドは約 40 KB（0.5%）。表の物を移すと約 340 KB（4.6%）減る。残すコマンドが動くのは、サーバーの起動と `/reload` で組むとき、入った人へ一覧を送るとき、打ったときだけで、毎 tick・毎フレームの仕事は無い。足す API（[EF13-10](#ef13-10)）も、この形を守る。
+
+**本体に残す部品**　公開 API のひな形（`EnderScreenBlock`・`EnderScreenBlockEntity`・`EnderScreenItem`）、テーマ、設定の画面、F5 の読み直し。
+
+**移すと変わること**
+
+- 制御棒とブロックは、サーバーとクライアントの両方に DevTools が要る。DevTools を入れたサーバーには、入れていないクライアントは入れない（NeoForge がブロックと品物の登録を照らす）。DevTools を入れたクライアントが、本体だけのサーバーに入れることは、`scripts/join-check.py` で確かめる。
+- コマンドとデータパックだけで世界に画面を置く人は、本体だけではホログラムを使う。ブロックの画面は、MOD か KubeJS（[EF12-5](#ef12-5)）でブロックを用意する。
+- 今までに置いた画面と品物は、世界から消える。`run/` の世界の分は、消えてよい（2026-12-31 の利用者の決定）。引き継ぎは作らない。
+
+**終わりの条件**
+
+- 本体が登録する物は、頁のメニューの型（`enderframelib:page`）とコマンドの引数の型（`enderframelib:id`）の 2 つだけになる。増えたら落ちる試験を置く。
+- 本体の JAR に、上の表の物が 1 つも無い（`ModJarPackagingTest`）。言語ファイルも、使う側の JAR にだけある。
+- 見本の MOD と KubeJS の見本が、本体だけで動く。実機の台本と手での確認の手順を、新しいコマンドに直して通す。
+- `README.md`・`docs/COMMAND_GUIDE.html`・`docs/commands-and-devkit.html` を、2 つの JAR に分けて書き直す。
+- [4](#limits) の [EF10-1](#ef10-1) の行を見直す。残る 2 つの登録も無くせれば、この MOD の無い NeoForge のクライアントも入れる見込み（NeoForge 21.1.248 のソースでは、メニューの型と引数の型も照らす対象）。無くせそうなら、新しい件にする。
+
+**結果（2026-12-31）**　本体は、入れただけでは何も増えないライブラリになった。ブロック・品物・クリエイティブのタブ・見本の頁・開発用のコマンドは「EnderFrameLib DevTools」にあり、試験の頁・動画・GameTest は配らない試験用の JAR にある。
+
+- **大きさ**　本体の JAR は 7,310,322 → 6,961,410 バイト（−349 KB、4.8%）。DevTools は 143,562 バイト。
+- **コマンド**　`/ef screen place` → `/ef dev place`、`/ef item give` → `/ef dev item`、`/ef desktop` → `/ef dev desktop`、`/ef devkit` → `/ef dev devkit`、`/enderframe_profile` → `/ef dev profile start`（`report`・`stop`・`reset`）。
+- **クライアントだけで動く道具**　`desktop`・`devkit`・`profile` は、打った人のゲームの中だけで済むので、クライアントのコマンドにした。本体だけのサーバーでも使え、専用のパケットが 1 つ減った。代わりに、`/ef desktop <相手>` のように、ほかの人の画面に開くことはできなくなった。
+- **登録**　本体が登録するのは、頁のメニューの型と、コマンドの引数の型の 2 つだけ。`LibraryOnlyGameTest` が見張る。残る 2 つも無くせる見込みがあり、新しい件 [EF10-5](../MOD_IMPROVEMENT_PLAN.md#ef10-5) にした。
+- **JAR の中身**　`ModJarPackagingTest` が、移した物と試験の物が本体の JAR に 1 つでも入ると落ちる。
+- **番人**　行数・static・循環・言語ファイルの見張りは、DevTools のソースも同じ決まりで見る。
+- **DevTools を入れたクライアント**　本体だけのサーバーに入れて、クライアントの道具が動く（`scripts/join-check.py` の `tools-to-mod`）。素の Minecraft のクライアントは、本体だけのサーバーでは切断されなくなった（表せないブロックと品物が、本体に無い）。
+
+**見つけて直した不具合**
+
+- `/ef item bind` と `/ef item session` が、画面の品物でない物を手に持っていると、それを空アイテムに替えて、持っていた物を消していた。今は、持っている物に頁の ID を付けるだけで、替えない。
+- 見本の中の世界の試験 1 つが、混んだ PC で落ちることがあった。待つ条件に、写しが止まったことを入れた。
+- 実機の台本 `world` で、比べるために置く素の Minecraft の灰色の板が、26.x では文の引用符も字にして広がり、ホログラムの赤に重なって落ちていた。頁の描き方は正しかった。板を離した。
+
+**確かめたこと**　単体試験と、開発の起動・配布の JAR（本体だけ・DevTools も・試験も）の GameTest を 3 つの版で通した（`scripts/check.sh`）。配布の JAR だけのサーバーで、KubeJS の見本と見本の MOD が動く。実機の台本は、1.21.1 で `pages`・`screens`・`input`・`speech`・`world`・`reload`・`travel`・`far`・`resting`・`busy`・`memory` が合 250・否 0、26.1.2 で `input`・`speech`・`world`・`reload` が、前からできない `reload` の 3 項目（26.x の開発の起動では、ソースを保存してもすぐ出ない。[EF7-3](../MOD_IMPROVEMENT_PLAN.md#ef7-3)）を除いて合。

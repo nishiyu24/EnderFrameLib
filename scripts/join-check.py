@@ -10,6 +10,7 @@
   from-vanilla  素の Minecraft のクライアント → この MOD（配布 JAR）のサーバー
   from-neo      この MOD の無い NeoForge のクライアント → 同じサーバー（入れない。理由が出ることを確かめる）
   version       版の違う EnderFrameLib のクライアント → 同じサーバー（入れない）
+  tools-to-mod  DevTools も入れたクライアント → 同じサーバー（本体だけ。EF13-11）
 
 素の Minecraft は、ModDevGradle が Gradle の置き場所に取ったものを使う（先に 1 度組んでおく）。そこに無い部品は、Minecraft の一覧にある公式の場所から取る。サーバーの使用許諾は、run/eula.txt で同意済みのときだけ引き継ぐ。
 起動先は build/（ほかの版は build/mc-<版>/）の joinRun。
@@ -26,7 +27,7 @@ args = [a for a in sys.argv[1:] if a != '--kubejs']
 KUBEJS = ['-PefKubejs'] if '--kubejs' in sys.argv else [] # クライアントだけに KubeJS を載せる
 MC = '1.21.1'
 if args[:1] == ['--mc']: MC, args = args[1], args[2:]
-CASES = args or ['to-vanilla', 'to-neo', 'from-vanilla', 'from-neo', 'version']
+CASES = args or ['to-vanilla', 'to-neo', 'from-vanilla', 'from-neo', 'version', 'tools-to-mod']
 OUT = ROOT / 'build' / ('' if MC == '1.21.1' else f'mc-{MC}')
 RUN = OUT / 'joinRun'
 MANIFEST = json.loads((NFRT / f'artifacts/minecraft_{MC}_version_manifest.json').read_text('utf-8'))
@@ -180,7 +181,11 @@ def neo_server():
 
 
 def mod_server():
-    properties(fresh('modServer'))
+    at = fresh('modServer')
+    properties(at)
+    pages = at / 'enderframelib/pages' # 本体は見本の頁を持たないので、サーバーのフォルダーに置く
+    pages.mkdir(parents=True, exist_ok=True)
+    pages.joinpath('join.html').write_text('<p id="n">join</p>', 'utf-8')
     return gradle('modServer', 'runPackagedServer')
 
 
@@ -286,26 +291,34 @@ def from_vanilla(server):
         say(until(lambda: inside() or not client.alive(), 120) and inside(), '素の Minecraft のクライアントから: 入れる')
         time.sleep(5)
         say(inside(), '素の Minecraft のクライアントから: 5 秒たっても切断されない')
-        rcon('ef open @a enderframelib:showcase')
-        rcon('ef hud set @a enderframelib:hud_test')
+        opened = rcon('ef open @a pages:join') + rcon('ef hud set @a pages:join')
+        say("Opened UI 'pages:join'" in opened and "Set HUD 'pages:join'" in opened, f'素の Minecraft のクライアントから: 頁を開く命令が通る（{opened.strip()}）')
         time.sleep(3)
         say(inside(), '素の Minecraft のクライアントから: 頁を開く命令が来ても切断されない')
-        # ここから先は、素のクライアントが知らない番号のブロックと品物。表せないので切断されうる（計画書の「分かっている制限」）。数えずに書き出す
-        for what, line in (('画面のブロックが近くにある', 'execute as Dev at @s run ef screen place ~3 ~1 ~3 north 3 2 enderframelib:showcase'),
-                           ('この MOD の品物を持つ', 'give Dev enderframelib:display_rod')):
-            if not inside(): break
-            print(f'    {what}: {rcon(line).strip()}', flush=True)
-            time.sleep(4)
-            why = [line for line in client.text().splitlines() if 'disconnected with reason' in line]
-            print('    →', '切断されない' if inside() else f"切断される: {(why or ['理由が無い'])[-1][-200:]}", flush=True)
     finally: client.stop()
 
 
 def from_neo(server): refused(server, neo_client(), 'MOD の無い NeoForge のクライアントから', 'enderframelib', 'neoforge.network')
+
+def tools_to_mod(server):
+    """遊ぶ人だけのサーバーに、頁を作る人が DevTools を入れたまま入れる。"""
+    client = mod_client(f'-PefJvm=compat.check=join,compat.tools=true,compat.server=127.0.0.1:{PORT}')
+    try:
+        until(lambda: '[compat] 合 サーバーに' in client.text() or not client.alive(), 240)
+        rcon('ef open @a pages:join')
+        until(lambda: not client.alive(), 120)
+        text = client.text()
+        for line in text.splitlines():
+            if '[compat]' in line and any(w in line for w in (' 合 ', ' 否 ', '止まった')): print('   ', line.split('[compat]', 1)[1].strip(), flush=True)
+        say('in-game profile' in text and 'engine ' in text, 'DevTools を入れたクライアントから: /ef dev profile が表を出す')
+        say('[compat] 終わり' in text and '[compat] 否' not in text, 'DevTools を入れたクライアントから: 本体だけのサーバーに入れて、クライアントの道具が動く')
+    finally: client.stop()
+
+
 def version(server): refused(server, mod_client('-Pmod_version=9.9.9', f'-PefJvm=compat.check=join,compat.server=127.0.0.1:{PORT}'), '版の違う EnderFrameLib から', '9.9.9')
 
 
-SERVERS = {'to-vanilla': vanilla_server, 'to-neo': neo_server, 'from-vanilla': mod_server, 'from-neo': mod_server, 'version': mod_server}
+SERVERS = {'to-vanilla': vanilla_server, 'to-neo': neo_server, 'from-vanilla': mod_server, 'from-neo': mod_server, 'version': mod_server, 'tools-to-mod': mod_server}
 RUN.mkdir(parents=True, exist_ok=True)
 for make in dict.fromkeys(SERVERS[case] for case in CASES): # 同じサーバーを使う組は、続けて流す
     alone()

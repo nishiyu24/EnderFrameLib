@@ -119,7 +119,6 @@ public final class WebScreenGameTest {
     private static final String BATCH_HEADLESS = "enderframe_headless";
     private static final String BATCH_HEADLESS_REPLACE = "enderframe_headless_replace";
     private static final String BATCH_SURFACE = "enderframe_surface";
-    private static final String BATCH_ROD = "enderframe_rod";
 
     /** 実機確認用のテンプレート（{@code assets/enderframelib/enderframe_ui/state_test.html}）。 */
     private static final String STATE_TEMPLATE = "enderframelib:state_test";
@@ -342,9 +341,8 @@ public final class WebScreenGameTest {
      */
     @GameTest(template = TEMPLATE, batch = BATCH_SURFACE, timeoutTicks = 100)
     public static void screenBlocksFormRectangleAndSplitOnBreak(GameTestHelper helper) {
-        Block block = com.nishiyu.enderframelib.content.EnderFrameContent.DISPLAY_BLOCK; // 本番のディスプレイブロック
-        if (block == null) helper.fail("ディスプレイブロックが登録されていません");
-
+        PackagingProbe.requireExpectedPackaging(helper); // エンジンの載り方と試験用サイトの有無（開発の起動と配布 JAR。M6f-7H-5）
+        Block block = TestScreens.SCREEN;
         Direction facing = Direction.SOUTH;
         Direction right = facing.getCounterClockWise();
         BlockPos origin = new BlockPos(0, 1, 1);
@@ -415,12 +413,12 @@ public final class WebScreenGameTest {
 
         var commands = helper.getLevel().getServer().getCommands();
         String posArgs = absoluteOrigin.getX() + " " + absoluteOrigin.getY() + " " + absoluteOrigin.getZ();
-        commands.performPrefixedCommand(adminSrc, "ef screen load " + posArgs + " enderframelib:showcase 512 384 custom_screen_sess");
+        commands.performPrefixedCommand(adminSrc, "ef screen load " + posArgs + " enderframelib:animation_test 512 384 custom_screen_sess");
         EnderScreenBlockEntity masterBe = screenAt(helper, origin);
         if (!"custom_screen_sess".equals(masterBe.getSessionId())) {
             helper.fail("/ef screen load でカスタムセッション ID が反映されていません: " + masterBe.getSessionId());
         }
-        commands.performPrefixedCommand(adminSrc, "ef hologram spawn test_holo " + posArgs + " enderframelib:showcase");
+        commands.performPrefixedCommand(adminSrc, "ef hologram spawn test_holo " + posArgs + " enderframelib:animation_test");
         if (com.nishiyu.enderframelib.server.HologramRegistry.count() != 1) {
             helper.fail("/ef hologram spawn でホログラムが登録されていません");
         }
@@ -472,48 +470,6 @@ public final class WebScreenGameTest {
      * 専用サーバーのゲームテストには本物の接続が無いため、これが唯一の手段。
      */
     @SuppressWarnings({"deprecation", "removal"}) // makeMockServerPlayerInLevel は 1.21.1 時点でこれしかない
-    /**
-     * 制御棒のメニューの「自分」: 選んだサイトを自分の HUD に出し、HUD を消し、自分の画面として開く。ボタンの操作はクライアントからの
-     * イベントと同じ口（{@link UiRequests#act}。頁が宣言したアクションかも確かめる）で渡す。
-     */
-    @GameTest(template = TEMPLATE, batch = BATCH_ROD, timeoutTicks = 100)
-    public static void rodShowsASiteToYourself(GameTestHelper helper) {
-        requireCleanState(helper, "テスト開始前");
-        ServerPlayer player = mockPlayer(helper);
-        String rod = "efrod_" + player.getUUID().toString().replace("-", ""); // DisplayRodMenu のプレイヤーごとのメニュー
-        String hudId = UiIds.personal("custom_hud", player);
-        String site = "enderframelib:showcase";
-        String screenId = UiIds.personal("dp_ui_enderframelib_showcase", player); // ID を書かずに開いた頁は、その人だけのもの
-
-        PackagingProbe.requireExpectedPackaging(helper); // エンジンの載り方と試験用サイトの有無（開発の起動と配布 JAR。M6f-7H-5）
-        EnderFrameAPI api = EnderFrameAPI.get();
-        reopenRod(player);
-        if (api.findState(rod) == null) helper.fail("制御棒のメニューが開いていません");
-        UiRequests.act(player, UiActionC2SPacket.of(rod, "server:tab:self", "tab-self", "onclick", ""));
-        UiRequests.act(player, UiActionC2SPacket.of(rod, "server:self:hud", "self-hud", "onclick", ""));
-        UiRequests.act(player, UiActionC2SPacket.of(rod, "server:pick:" + site, "site", "onclick", ""));
-        if (api.findState(hudId) == null) helper.fail("「自分」の HUD にサイトが出ていません");
-
-        reopenRod(player); // サイトを選ぶとメニューは閉じる
-        UiRequests.act(player, UiActionC2SPacket.of(rod, "server:tab:self", "tab-self", "onclick", ""));
-        UiRequests.act(player, UiActionC2SPacket.of(rod, "server:clear", "clear", "onclick", ""));
-        if (api.findState(rod) == null) helper.fail("HUD を消した後もメニューは開いたまま（知らせを出す）");
-
-        UiRequests.act(player, UiActionC2SPacket.of(rod, "server:self:screen", "self-screen", "onclick", ""));
-        UiRequests.act(player, UiActionC2SPacket.of(rod, "server:pick:" + site, "site", "onclick", ""));
-        if (api.findState(screenId) == null) helper.fail("「自分」の画面でサイトが開いていません");
-
-        EnderFrameServerState.onPlayerLogout(player);
-        player.connection.disconnect(Component.literal("gametest done"));
-        requireCleanState(helper, "ログアウト後");
-        helper.succeed();
-    }
-
-    /** 空中で制御棒を使う。 */
-    private static void reopenRod(ServerPlayer player) {
-        com.nishiyu.enderframelib.server.display.DisplayRodMenu.openForAir(player);
-    }
-
     private static ServerPlayer mockPlayer(GameTestHelper helper) {
         return helper.makeMockServerPlayerInLevel();
     }

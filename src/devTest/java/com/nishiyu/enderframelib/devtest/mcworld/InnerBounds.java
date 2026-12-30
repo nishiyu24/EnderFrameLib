@@ -51,7 +51,7 @@ final class InnerBounds {
         ItemStack held = e.getItemStack();
         if (!(e.getLevel() instanceof InnerLevel l) || held.isEmpty()) return false;
         boolean screen = held.getItem() instanceof BlockItem b && l.screen(b.getBlock().defaultBlockState());
-        if (!screen && !BuiltInRegistries.ITEM.getKey(held.getItem()).getNamespace().equals(McWorld.OWNER)) return false;
+        if (!screen && !BuiltInRegistries.ITEM.getKey(held.getItem()).getNamespace().startsWith(McWorld.OWNER)) return false;
         e.setCanceled(true);
         e.getEntity().containerMenu.sendAllDataToRemote(); // クライアントは、もう置けたつもりで 1 つ減らしている
         e.getEntity().displayClientMessage(Component.literal("中の世界では使えません").withStyle(ChatFormatting.RED), true);

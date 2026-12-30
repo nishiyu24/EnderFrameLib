@@ -8,15 +8,11 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 
 import java.util.Collection;
@@ -33,45 +29,6 @@ final class ItemCommands {
 
     static ArgumentBuilder<CommandSourceStack, ?> buildItem() {
         return Commands.literal("item")
-                // /ef item give [<targets> [<ui_id> [<px_w> <px_h> [<session_id>]]]]
-                .then(Commands.literal("give")
-                        .executes(ctx -> giveScreenItem(
-                                ctx.getSource(),
-                                List.of(ctx.getSource().getPlayerOrException()),
-                                EnderFrameCommands.DEFAULT_SURFACE_UI,
-                                EnderFrameCommands.SURFACE_DEFAULT_WIDTH, EnderFrameCommands.SURFACE_DEFAULT_HEIGHT, ""))
-                        .then(Commands.argument("targets", EntityArgument.players())
-                                .executes(ctx -> giveScreenItem(
-                                        ctx.getSource(),
-                                        CommandArgs.targets(ctx),
-                                        EnderFrameCommands.DEFAULT_SURFACE_UI,
-                                        EnderFrameCommands.SURFACE_DEFAULT_WIDTH, EnderFrameCommands.SURFACE_DEFAULT_HEIGHT, ""))
-                                .then(Commands.argument("ui_id", ResourceLocationArgument.id())
-                                        .suggests(EnderFrameCommands.SUGGEST_DATAPACK_UIS)
-                                        .executes(ctx -> giveScreenItem(
-                                                ctx.getSource(),
-                                                CommandArgs.targets(ctx),
-                                                CommandArgs.uiId(ctx),
-                                                EnderFrameCommands.SURFACE_DEFAULT_WIDTH, EnderFrameCommands.SURFACE_DEFAULT_HEIGHT, ""))
-                                        .then(Commands.argument("px_w", IntegerArgumentType.integer(EnderFrameCommands.MIN_SIZE, EnderFrameCommands.MAX_WIDTH))
-                                                .then(Commands.argument("px_h", IntegerArgumentType.integer(EnderFrameCommands.MIN_SIZE, EnderFrameCommands.MAX_HEIGHT))
-                                                        .executes(ctx -> giveScreenItem(
-                                                                ctx.getSource(),
-                                                                CommandArgs.targets(ctx),
-                                                                CommandArgs.uiId(ctx),
-                                                                CommandArgs.num(ctx, "px_w"), CommandArgs.num(ctx, "px_h"), ""))
-                                                        .then(Commands.argument("session_id", IdArgument.id())
-                                                                .executes(ctx -> giveScreenItem(
-                                                                        ctx.getSource(),
-                                                                        CommandArgs.targets(ctx),
-                                                                        CommandArgs.uiId(ctx),
-                                                                        CommandArgs.num(ctx, "px_w"), CommandArgs.num(ctx, "px_h"),
-                                                                        CommandArgs.str(ctx, "session_id"))))
-                                                )
-                                        )
-                                )
-                        )
-                )
                 // /ef item bind <ui_id> [<targets> [<px_w> <px_h> [<session_id>]]]
                 .then(Commands.literal("bind")
                         .then(Commands.argument("ui_id", ResourceLocationArgument.id())
@@ -127,36 +84,6 @@ final class ItemCommands {
     // 実装: 手持ちアイテムスクリーン操作
     // ==========================================
 
-    static int giveScreenItem(
-            CommandSourceStack source,
-            Collection<ServerPlayer> targets,
-            ResourceLocation uiId,
-            int pxW,
-            int pxH,
-            String customSessionId
-    ) {
-        String sessionId = sessionFor(uiId, customSessionId);
-        if (!CommandArgs.canLoad(source, sessionId, uiId)) return 0;
-        UiOpener.loadSavedUi(source.getServer(), sessionId, uiId, pxW, pxH);
-
-        Item item = BuiltInRegistries.ITEM.containsKey(EnderFrameCommands.SCREEN_ITEM_ID)
-                ? BuiltInRegistries.ITEM.get(EnderFrameCommands.SCREEN_ITEM_ID)
-                : Items.FILLED_MAP;
-
-        for (ServerPlayer player : targets) {
-            ItemStack stack = new ItemStack(item);
-            setItemSessionId(stack, sessionId);
-            stack.set(DataComponents.CUSTOM_NAME, Component.translatable("item.enderframelib.blank_item.named", uiId.toString()));
-            if (!player.getInventory().add(stack)) {
-                player.drop(stack, false);
-            }
-            UiOpener.showContent(player, sessionId);
-        }
-
-        Replies.done(source, "item.given", uiId, sessionId, targets.size());
-        return targets.size();
-    }
-
     static int bindHeldItemUi(
             CommandSourceStack source,
             Collection<ServerPlayer> targets,
@@ -175,7 +102,7 @@ final class ItemCommands {
         return updated;
     }
 
-    /** 渡すアイテムに映す頁の ID。省けば UI の名前から作る。 */
+    /** 手に持った品物に映す頁の ID。省けば UI の名前から作る。 */
     private static String sessionFor(ResourceLocation uiId, String customSessionId) {
         return customSessionId.isEmpty() ? UiOpener.nameOf("item_", uiId) : customSessionId;
     }
@@ -185,16 +112,7 @@ final class ItemCommands {
         for (ServerPlayer player : targets) {
             ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
             if (held.isEmpty()) continue;
-            if (!(held.getItem() instanceof EnderScreenItem) && !held.is(Items.FILLED_MAP)) {
-                Item screenItem = BuiltInRegistries.ITEM.containsKey(EnderFrameCommands.SCREEN_ITEM_ID)
-                        ? BuiltInRegistries.ITEM.get(EnderFrameCommands.SCREEN_ITEM_ID)
-                        : Items.FILLED_MAP;
-                ItemStack replaced = new ItemStack(screenItem, held.getCount());
-                setItemSessionId(replaced, sessionId);
-                player.setItemInHand(InteractionHand.MAIN_HAND, replaced);
-            } else {
-                setItemSessionId(held, sessionId);
-            }
+            setSessionId(held, sessionId); // 品物は替えない: どの品物に面があるかは、クライアントの MOD だけが知っている
             count++;
         }
         if (count == 0) {
@@ -204,10 +122,9 @@ final class ItemCommands {
         return count;
     }
 
-    static void setItemSessionId(ItemStack stack, String sessionId) {
-        CustomData existing = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        CompoundTag tag = existing.copyTag();
-        tag.putString("SessionId", sessionId);
+    private static void setSessionId(ItemStack stack, String sessionId) {
+        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        tag.putString(EnderScreenItem.SESSION_KEY, sessionId);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
     }
 }

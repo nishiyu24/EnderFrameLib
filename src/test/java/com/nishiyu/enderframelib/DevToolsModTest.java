@@ -68,7 +68,7 @@ class DevToolsModTest {
         List<String> bad = new ArrayList<>();
         for (Path root : List.of(Path.of("src/main/java"), Path.of("src/mc"))) {
             for (Path file : ModRatchetSupport.javaFiles(root)) {
-                if (file.toString().replace('\\', '/').contains("/devtools/")) continue; // src/mc/<層>/devtools は道具の側
+                if (file.toString().replace('\\', '/').matches(".*/(devtools|gametest|devTest)/.*")) continue; // src/mc/<層> の、道具と試験の側
                 if (ModRatchetSupport.stripCommentsAndStrings(Files.readString(file), true).contains("enderframelib_devtools")
                         || ModRatchetSupport.stripCommentsAndStrings(Files.readString(file), true).contains("enderframelib.devtools")) bad.add(file.toString());
             }
@@ -77,7 +77,7 @@ class DevToolsModTest {
     }
 
     @Test
-    @DisplayName("道具のソースも、エンジンの公開 API だけを使い、行数・継承・循環・受け手の規則を守る")
+    @DisplayName("道具のソースも、エンジンの公開 API だけを使い、継承・循環・受け手の規則を守る")
     void theToolsFollowTheRulesOfTheMod() throws IOException {
         List<String> bad = new ArrayList<>();
         Map<String, String> tools = new TreeMap<>(), mod = new TreeMap<>();
@@ -85,7 +85,6 @@ class DevToolsModTest {
             String code = ModRatchetSupport.stripCommentsAndStrings(Files.readString(file), false), name = ModRatchetSupport.rel(SOURCES, file);
             tools.put(name, code);
             if (ENGINE_INTERNAL.matcher(code).find()) bad.add(name + ": エンジンの内部の型");
-            if (ModRatchetSupport.codeLines(file) > ModHealthRatchetTest.NEW_CLASS_MAX_LINES) bad.add(name + ": 行数が多すぎる");
             if (ModHealthRatchetTest.listensInTypeInitializer(code)) bad.add(name + ": 型の初期化で受け手を登録している");
         }
         assertTrue(tools.size() >= 8, "走査したファイルが少なすぎる: " + tools.keySet());

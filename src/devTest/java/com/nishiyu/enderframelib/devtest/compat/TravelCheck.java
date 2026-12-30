@@ -55,7 +55,7 @@ final class TravelCheck {
             in(dimension, "fill -10 99 -4 10 110 12 air", "fill -10 99 -4 10 99 4 stone");
         }
         stand("overworld");
-        command("ef screen place 1 100 8 north 3 2 " + SWATCHES + " 96 64 travel_board");
+        command("ef dev place 1 100 8 north 3 2 " + SWATCHES + " 96 64 travel_board");
         in("overworld", "ef hologram spawn travel_home " + HOME_X + " " + HIGH + " " + NEAR + " " + SWATCHES + " 1.5 1 north");
         in("the_nether", "ef hologram spawn travel_nether " + NETHER_X + " " + HIGH + " " + NEAR + " " + SWATCHES + " 1.5 1 north");
         doing(() -> Surfaces.hologram("travel_own", Hologram.at("travel_board", new Vec3(OWN_X, OWN_Y, NEAR), 1.5f, 1f).withYaw(180)));

@@ -115,7 +115,7 @@ final class BusyCheck {
     private static SessionContext session(String id) { return ClientWebManager.getSession(id); }
 
     private static void place(int x, int y, int z, String page, String size, String id) {
-        command("ef screen place %d %d %d north 3 2 %s %s %s".formatted(x, y, z, page, size, id));
+        command("ef dev place %d %d %d north 3 2 %s %s %s".formatted(x, y, z, page, size, id));
     }
 
     private static void shown(int count) {

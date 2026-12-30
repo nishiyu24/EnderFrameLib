@@ -50,4 +50,4 @@ prepare() { # $1 = ゲームのディレクトリ
 
 prepare "$ROOT/run"
 prepare "$ROOT/build/packagedRun/client"
-echo "[manual-check] 起動: IntelliJ の実行の設定「Client」（開発）・Gradle のタスク runPackagedClient（配布 JAR）。手順は docs/TEST_SPEC_MANUAL_7H7.html"
+echo "[manual-check] 起動: IntelliJ の実行の設定「Client」（開発）・Gradle のタスク runPackagedClient（配布 JAR。/ef dev も使う項目は -PefDevtools -PefGametest を付ける）。手順は docs/TEST_SPEC_MANUAL_7H7.html"

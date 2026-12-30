@@ -27,8 +27,8 @@ class PageTranslationTest {
         assertEquals("Save button", shown("{{i18n:gui.narrate.button, 'Save'}}"), "Minecraft の文");
         Runnable back = LanguageFiles.use("en_us");
         try {
-            assertEquals("Now: Display block 1, -60, 8.", shown("{{i18n:enderframelib.rod.now}} {{i18n:enderframelib.rod.block, '1, -60, 8'}}."));
-            assertEquals("minecraft:menu — 3×2 blocks", shown("{{i18n:enderframelib.rod.block.shows, 'minecraft:menu', '3', '2'}}"));
+            assertEquals("1, -60, 8 and 2 more.", shown("{{i18n:enderframelib.notice.more, '1, -60, 8', '2'}}."));
+            assertEquals("Datapack UI not found: a:b (place it at data/a/enderframe_ui/b.html)", shown("{{i18n:commands.enderframelib.ui.none, 'a:b', 'a', 'b'}}"));
         } finally {
             back.run();
         }

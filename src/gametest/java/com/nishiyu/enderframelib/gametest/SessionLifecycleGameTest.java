@@ -34,7 +34,7 @@ public class SessionLifecycleGameTest {
     public static void aCommandHologramComesBackAfterARestart(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
-        run(server, "ef hologram spawn saved_holo " + at.getX() + " " + at.getY() + " " + at.getZ() + " enderframelib:showcase");
+        run(server, "ef hologram spawn saved_holo " + at.getX() + " " + at.getY() + " " + at.getZ() + " enderframelib:animation_test");
         ServerPlayer player = player(helper);
 
         restart(server);
@@ -56,7 +56,7 @@ public class SessionLifecycleGameTest {
     public static void commandsChangeTheValuesOfAPage(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerPlayer player = player(helper);
-        run(server, "ef open " + player.getGameProfile().getName() + " enderframelib:showcase 640 360 gametest_values");
+        run(server, "ef open " + player.getGameProfile().getName() + " enderframelib:animation_test 640 360 gametest_values");
         UIStateImpl page = UIStateManager.find("gametest_values");
         helper.assertTrue(page != null && page.isViewer(player), "the page was not opened");
 

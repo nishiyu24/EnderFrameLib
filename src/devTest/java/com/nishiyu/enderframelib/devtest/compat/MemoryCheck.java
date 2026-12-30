@@ -82,7 +82,7 @@ final class MemoryCheck {
         long most = 0;
         int seen = 0;
         for (int i = 0; i < SCREENS; i++) {
-            command("tp @a %.1f -60 0.5 0 0".formatted(at(i)), "ef screen place %d -60 4 north 3 2 %s 1152 768 memory_%d"
+            command("tp @a %.1f -60 0.5 0 0".formatted(at(i)), "ef dev place %d -60 4 north 3 2 %s 1152 768 memory_%d"
                     .formatted(i * APART + 1, i % 2 == 0 ? "enderframelib:devtest_perf_still" : "enderframelib:devtest_perf_moving", i));
             if (appears(i)) seen++;
             sleep(300);

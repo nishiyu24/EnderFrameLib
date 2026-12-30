@@ -36,7 +36,7 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.HiddenScreens;
 import com.nishiyu.enderframelib.client.SessionUse;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
-import com.nishiyu.enderframelib.content.EnderFrameContent;
+import com.nishiyu.enderframelib.devtools.display.DisplayContent;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import io.github.bulixengine.extension.ElementBehavior;
 import io.github.bulixengine.extension.Extension;
@@ -126,7 +126,7 @@ final class PagesCheck {
     /** 見えている画面を壊しても、空の頁が残らず、固まらない（EF2-18）。 */
     private static void broken() {
         CompatCheck.longestGap.set(0);
-        for (int i = 0; i < 3; i++) command("ef screen place " + (5 - 4 * i) + " -60 8 north 3 2 enderframelib:devtest_perf_still 1152 768 broken_" + i);
+        for (int i = 0; i < 3; i++) command("ef dev place " + (5 - 4 * i) + " -60 8 north 3 2 enderframelib:devtest_perf_still 1152 768 broken_" + i);
         until(() -> on(() -> ClientWebManager.sessions().stream().filter(s -> s.sessionId().startsWith("broken_") && s.stats().repaints() > 0).count()) == 3, 20_000);
         sleep(1000);
         CompatCheck.longestGap.set(0);
@@ -149,7 +149,7 @@ final class PagesCheck {
 
     /** どこに映す頁も、描画器を 1 度しか作らない（EF3-15）。 */
     private static void once() {
-        command("ef hud set @a " + SWATCHES + " once_hud", "ef screen place 1 -60 8 north 3 2 " + SWATCHES + " 96 64 once_wall",
+        command("ef hud set @a " + SWATCHES + " once_hud", "ef dev place 1 -60 8 north 3 2 " + SWATCHES + " 96 64 once_wall",
                 "ef hologram spawn once_holo 3.5 -58.5 8.0 " + SWATCHES + " 1.5 1 north");
         doing(() -> EnderFrameClientAPI.get().hud(Ui.html("<p>a</p>").session("once_api_hud")));
         rebuilt("HUD と世界の面", "once_hud", "once_api_hud", "once_wall", "holo_once_holo");
@@ -608,10 +608,10 @@ final class PagesCheck {
     private static void item() {
         doing(() -> ClientTemplateManager.registerTemplate("pages:held", "<body style='margin:0;background:rgb(192,0,192)'></body>"));
         server(p -> EnderFrameAPI.get().showSurface(p, Ui.template("pages:held").instance("pages:held"), 512, 384));
-        command("item replace entity @a weapon.mainhand with enderframelib:blank_item");
+        command("item replace entity @a weapon.mainhand with enderframelib_devtools:blank_item");
         until(() -> open("pages:held"), 5000);
         int before = held();
-        Function<ItemStack, String> finder = stack -> stack.is(EnderFrameContent.BLANK_ITEM) ? "pages:held" : null;
+        Function<ItemStack, String> finder = stack -> stack.is(DisplayContent.BLANK_ITEM) ? "pages:held" : null;
         Predicate<ItemStack> never = stack -> false;
         doing(() -> Surfaces.addItemSessionFinder(finder));
         int found = held();
@@ -659,8 +659,8 @@ final class PagesCheck {
     private static void drawn() {
         Function<String, String> source = id -> id.equals("pages:made") ? "<body style='margin:0;background:rgb(0,0,192)' data-pages-green></body>" : null;
         Function<String, Extension> green = id -> id.equals("pages:made") ? ctx -> ctx.behaviors().register("data-pages-green", Green::new) : null;
-        Function<ItemStack, String> finder = stack -> stack.is(EnderFrameContent.BLANK_ITEM) ? "pages:made" : null;
-        ItemStack item = new ItemStack(EnderFrameContent.BLANK_ITEM);
+        Function<ItemStack, String> finder = stack -> stack.is(DisplayContent.BLANK_ITEM) ? "pages:made" : null;
+        ItemStack item = new ItemStack(DisplayContent.BLANK_ITEM);
         ItemSurfaceSpec whole = ItemSurfaceSpec.centered(64, 64, 1f);
         boolean[] drew = new boolean[2];
         WorldDraw.Painter painter = (pose, buffer) -> {
@@ -727,7 +727,7 @@ final class PagesCheck {
     }
 
     private static void world() {
-        command("ef screen place 1 -60 8 north 3 2 " + SWATCHES + " 96 64 pages_wall",
+        command("ef dev place 1 -60 8 north 3 2 " + SWATCHES + " 96 64 pages_wall",
                 "ef hologram spawn pages_holo 3.5 -58.5 8.0 " + SWATCHES + " 1.5 1 north");
         swatches("出した直後");
         shot("placed");

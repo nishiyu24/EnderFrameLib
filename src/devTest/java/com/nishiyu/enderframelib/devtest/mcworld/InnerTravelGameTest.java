@@ -423,7 +423,7 @@ public final class InnerTravelGameTest {
         helper.assertTrue(a.outer.level() == level, "a player of the outer world moved into the inner nether");
 
         // 持ち主の MOD の品物は使えず、画面のブロックは置けない
-        Item rod = BuiltInRegistries.ITEM.stream().filter(i -> BuiltInRegistries.ITEM.getKey(i).getNamespace().equals(McWorld.OWNER)).findFirst().orElseThrow();
+        Item rod = BuiltInRegistries.ITEM.stream().filter(i -> BuiltInRegistries.ITEM.getKey(i).getNamespace().startsWith(McWorld.OWNER)).findFirst().orElseThrow();
         BlockPos ground = a.inner().blockPosition().below().south();
         run(() -> { for (int y = 0; y < 3; y++) InnerWorld.level().setBlockAndUpdate(ground.above(y), (y == 0 ? Blocks.STONE : Blocks.AIR).defaultBlockState()); });
         for (Item item : List.of(rod, Monitor.block.asItem())) {

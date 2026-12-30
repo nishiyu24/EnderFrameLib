@@ -9,6 +9,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,13 +35,22 @@ import org.junit.jupiter.api.Test;
 class ModStaticStateRatchetTest {
 
     /** 表の行数の上限（M3f-9a の実測。M3f-9b で論理のスレッドの実行器と Minecraft のスレッドへ戻す実行器を足した。M6i ④ で動画の中継の 4 行を消した。M6a-3 で :core から設定の 14 欄〔EnderConfigManager・EnderFrameBuiltInConfig〕を移した〔:core の上限は同じだけ下げた〕。M6f-7C で画面のセッションを公開の View へ移し、世界の面の入力を個体へ・API のタイマーをセッションへ移して 121 に下げた。M6f-7F で書体の登録の世代・@font-face の表を消し、Minecraft が描く中身の置き場を 1 つの個体の欄にして 118 に下げた。M6f-7G-1 で画像の寸法の登録簿〔ClientImageRegistry〕を消し、画像と SVG の取得の 4 欄を 2 欄にして 115 に下げた。EF2-9 で HUD の枠と差し込み口の 2 欄を一覧 1 つにして 114 に下げた。EF5-2 で設定の 13 欄を 1 つの実体にして 98 に下げた。EF6-3 でサーバーの設定の 1 欄を足し、tick の入口を 1 つにして 2 欄を消し 97 に下げた。EF8-6 でいつも空の集合と、登録済みの印を消し 95 に下げた。減ったら下げる。増やすなら、面・セッションの欄にできないかを先に考える）。 */
-    static final int MAX_CLASSIFIED = 95;
+    static final int MAX_CLASSIFIED = 83;
+    /** DevTools の分（EF13-11 で本体から移した物）。 */
+    static final int MAX_CLASSIFIED_IN_DEVTOOLS = 7;
 
     static final List<String> CATEGORIES = List.of("IMMUTABLE_TABLE", "PURE_MEMO", "PROCESS_RESOURCE", "HOST_CONFIG",
             "GAME_REGISTRY", "CLIENT_STATE", "SERVER_STATE", "DIAGNOSTIC", "TEST_SUPPORT", "PENDING");
 
     private static Path mainRoot() {
         return Path.of("src/main/java/com/nishiyu/enderframelib");
+    }
+
+    /** 本体と DevTools の、分類の要る static 欄。 */
+    private static Map<String, String> needsClass() throws IOException {
+        Map<String, String> out = new TreeMap<>(ModStaticFieldScan.scan(mainRoot()).needsClass);
+        out.putAll(ModStaticFieldScan.scan(Path.of("src/devtools/java/com/nishiyu/enderframelib")).needsClass);
+        return out;
     }
 
     private static Map<String, String[]> readTable() throws IOException {
@@ -51,12 +62,12 @@ class ModStaticStateRatchetTest {
 
     @Test
     void everyMutableLookingStaticFieldIsClassified() throws IOException {
-        ModStaticFieldScan.Scan scan = ModStaticFieldScan.scan(mainRoot());
+        Map<String, String> needed = needsClass();
         Map<String, String[]> table = readTable();
         List<String> unclassified = new ArrayList<>();
-        for (var e : scan.needsClass.entrySet()) if (!table.containsKey(e.getKey())) unclassified.add(e.getKey() + "    // " + e.getValue());
+        for (var e : needed.entrySet()) if (!table.containsKey(e.getKey())) unclassified.add(e.getKey() + "    // " + e.getValue());
         List<String> stale = new ArrayList<>();
-        for (String k : table.keySet()) if (!scan.needsClass.containsKey(k)) stale.add(k);
+        for (String k : table.keySet()) if (!needed.containsKey(k)) stale.add(k);
         assertTrue(unclassified.isEmpty(), "分類の無い static 欄（mod-static-state-classification.txt に「鍵 | 分類 | 理由」を足す。"
                 + "面・セッションの状態なら面・セッションの欄にする）:\n  " + String.join("\n  ", unclassified));
         assertTrue(stale.isEmpty(), "表にあるが無くなった static 欄（表から消す）:\n  " + String.join("\n  ", stale));
@@ -78,7 +89,10 @@ class ModStaticStateRatchetTest {
 
     @Test
     void mutableClassifiedStaticFieldsStayBounded() throws IOException {
-        long n = readTable().values().stream().filter(v -> !v[0].equals("IMMUTABLE_TABLE")).count();
+        Map<Boolean, Long> mutable = readTable().entrySet().stream().filter(e -> !e.getValue()[0].equals("IMMUTABLE_TABLE"))
+                .collect(Collectors.partitioningBy(e -> e.getKey().startsWith("devtools/"), Collectors.counting()));
+        long n = mutable.get(false), tools = mutable.get(true);
+        assertTrue(tools <= MAX_CLASSIFIED_IN_DEVTOOLS, "DevTools の可変になりうる static 欄が増えた: " + tools + " > " + MAX_CLASSIFIED_IN_DEVTOOLS);
         assertTrue(n <= MAX_CLASSIFIED, "可変になりうる static 欄が増えた: " + n + " > " + MAX_CLASSIFIED
                 + "（プロセス共有の状態を足す前に、面〔MinecraftHostSurface.Surface〕やセッション〔SessionContext〕の欄にできないかを考える）");
     }

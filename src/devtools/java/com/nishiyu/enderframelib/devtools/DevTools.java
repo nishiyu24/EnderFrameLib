@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.devtools;
 
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.loader.Loader;
-import com.nishiyu.enderframelib.loader.Registration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -15,11 +14,6 @@ public final class DevTools {
     public static final Logger LOGGER = LoggerFactory.getLogger(DevTools.class);
 
     private DevTools() {}
-
-    /** ローダーがこの MOD を作るときに、1 度呼ぶ。 */
-    public static void init(Registration mod) {
-        LOGGER.info("EnderFrameLib DevTools Initialized.");
-    }
 
     /** 道具のキーが効くか: MOD の開発の起動ならいつも、ほかの起動では、設定の「開発者モード」を入れている間だけ。 */
     public static boolean active() { return Loader.development() || EnderFrameBuiltInConfig.CURRENT.developerMode; }

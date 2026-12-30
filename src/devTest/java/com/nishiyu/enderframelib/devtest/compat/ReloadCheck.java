@@ -64,7 +64,7 @@ final class ReloadCheck {
         Path src = sources(), ui = src.resolve("assets/enderframelib/enderframe_ui");
         try {
             command("fill -3 -60 6 3 -57 9 air", "tp @a 0.5 -60 0.5 0 0",
-                    "ef screen place 1 -60 8 north 3 2 enderframelib:devtest_reload_board 96 64 " + BOARD);
+                    "ef dev place 1 -60 8 north 3 2 enderframelib:devtest_reload_board 96 64 " + BOARD);
             PagesCheck.server(p -> EnderFrameAPI.get().open(p, Ui.template("enderframelib:devtest_reload").instance(PANEL)).set("count", 7));
             say(until(() -> "one 7 page".equals(panel()), 10_000), "見本の頁が開く（%s）", panel());
             keys();

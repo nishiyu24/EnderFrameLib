@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.client.renderer;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.ClientFrameClock;
-import com.nishiyu.enderframelib.client.InGameProfiler;
+import com.nishiyu.enderframelib.client.HostStageTimes;
 import com.nishiyu.enderframelib.client.PageRequests;
 import com.nishiyu.enderframelib.client.PageSize;
 import com.nishiyu.enderframelib.client.SessionContext;
@@ -144,9 +144,9 @@ public final class MinecraftHostSurface {
                     surface.lastMedia = now;
                     view.stepMedia(); // 音は描くときに進むので、待つ間も途切れさせない
                 }
-                InGameProfiler.PROFILER.end(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_SKIPPED, InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_SKIPPED));
+                HostStageTimes.GAME.end(HostStageTimes.Stage.CORE_SKIPPED, HostStageTimes.GAME.begin(HostStageTimes.Stage.CORE_SKIPPED));
             } else {
-                long tRender = InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_RENDER);
+                long tRender = HostStageTimes.GAME.begin(HostStageTimes.Stage.CORE_RENDER);
                 try {
                     boolean changed = surface.render(pass.frame().committed(), now, pass.hidden()); // 変わっていなければビューが描かない
                     surface.repaint = surface.repaint.after(now, frame, changed);
@@ -157,17 +157,17 @@ public final class MinecraftHostSurface {
                     }
                 } finally {
                     McDrawing.frameDone();
-                    InGameProfiler.PROFILER.end(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_RENDER, tRender);
+                    HostStageTimes.GAME.end(HostStageTimes.Stage.CORE_RENDER, tRender);
                 }
             }
             Optional<TextureHandle> tex = surface.texture();
             if (tex.isEmpty()) return false; // CPU のビュー（ゲームの外）
-            long tBlit = InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_BLIT);
+            long tBlit = HostStageTimes.GAME.begin(HostStageTimes.Stage.CORE_BLIT);
             try {
                 pass.canvas().page(tex.get(), w, h, world, pass.opacity(), surface.mipsStale);
                 if (world) surface.mipsStale = false;
             } finally {
-                InGameProfiler.PROFILER.end(com.nishiyu.enderframelib.client.HostStageTimes.Stage.CORE_BLIT, tBlit);
+                HostStageTimes.GAME.end(HostStageTimes.Stage.CORE_BLIT, tBlit);
             }
             drawGhosts(pass, w / (float) view.width(), h / (float) view.height());
             FAILED.remove(new FailureKey(id, w, h));

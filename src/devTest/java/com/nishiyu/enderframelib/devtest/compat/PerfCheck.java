@@ -241,7 +241,7 @@ final class PerfCheck {
         Pair before = empty();
         for (int round = 1; round <= ROUNDS; round++) {
             command(FRONT);
-            settled(i -> command("ef screen place %d %d 16 north 3 2 %s 1152 768 perf_b%d".formatted(9 - 4 * (i % 5), -60 + 3 * (i / 5), STILL, i)), 20);
+            settled(i -> command("ef dev place %d %d 16 north 3 2 %s 1152 768 perf_b%d".formatted(9 - 4 * (i % 5), -60 + 3 * (i / 5), STILL, i)), 20);
             if (round == 1) shot("perf-b");
             Reading front = null;
             if (round == ROUNDS) { // 切り替えて比べるので 1 度でよい。暖まった後に測る
@@ -285,7 +285,7 @@ final class PerfCheck {
      */
     private static void moving() {
         command("tp @a 1.0 -60 57.0 0 0");
-        settled(i -> command("ef screen place %d %d 60 north 3 2 %s 1152 768 perf_c%d".formatted(4 - 4 * (i % 2), -60 + 3 * (i / 2), MOVING, i)), 4);
+        settled(i -> command("ef dev place %d %d 60 north 3 2 %s 1152 768 perf_c%d".formatted(4 - 4 * (i % 2), -60 + 3 * (i / 2), MOVING, i)), 4);
         PerfMeter.measure(0, SPAN * 3, false); // 暖機（捨てる）。初めの 10 秒ほどは、だんだん軽くなる
         for (int far : new int[] {3, 16, 48}) {
             command("tp @a 1.0 -60 " + (60 - far) + ".0 0 0");

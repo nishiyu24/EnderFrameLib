@@ -214,7 +214,7 @@ final class DuoCheck {
     // ------------------------------------------------------------------ 世界の画面とホログラム
 
     private static void world() {
-        ops("ef screen place 1 -60 8 north 3 2 " + DuoServer.UI + " 384 256 " + DuoServer.WALL, "ef hologram spawn duo_holo 4.5 -58.5 8.0 enderframelib:devtest_swatches 1.5 1 north");
+        ops("ef dev place 1 -60 8 north 3 2 " + DuoServer.UI + " 384 256 " + DuoServer.WALL, "ef hologram spawn duo_holo 4.5 -58.5 8.0 enderframelib:devtest_swatches 1.5 1 north");
         if (first) sleep(500);
         ops("efdev duo wire", "ef state set " + DuoServer.WALL + " n 7");
         wall("置いた画面に、サーバーの値が出る", "7");

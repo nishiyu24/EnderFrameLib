@@ -1,1 +1,1 @@
-{ "variants": { "": { "model": "enderframelib:block/display_block" } } }
+{ "variants": { "": { "model": "enderframelib_devtools:block/display_block" } } }

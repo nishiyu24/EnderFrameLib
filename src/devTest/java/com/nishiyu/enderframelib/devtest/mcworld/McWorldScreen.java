@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.HostStageTimes;
-import com.nishiyu.enderframelib.client.InGameProfiler;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
@@ -232,15 +231,15 @@ final class McWorldScreen extends AbstractEnderScreen implements Playing {
     void aim(double x, double y) { play.point(play.spot(x, y)); }
 
     /** 描画のスレッドで UI（3D を含む）が使った時間の合計（ns）。 */
-    static long uiNanos() { return InGameProfiler.PROFILER.totalNanos(HostStageTimes.Stage.HOST_UI_FRAME); }
+    static long uiNanos() { return HostStageTimes.GAME.totalNanos(HostStageTimes.Stage.HOST_UI_FRAME); }
 
     /** 描画のスレッドで頁を描き直した時間の合計（ns）。フレームの間に増えていれば、そのフレームに描き直している。 */
-    static long paintNanos() { return InGameProfiler.PROFILER.totalNanos(HostStageTimes.Stage.CORE_RENDER); }
+    static long paintNanos() { return HostStageTimes.GAME.totalNanos(HostStageTimes.Stage.CORE_RENDER); }
 
     /** 今持っている頁の数（画面とモニターの物）。 */
     static long pages() { return ClientWebManager.sessions().stream().filter(s -> s.sessionId().startsWith(SESSION)).count(); }
 
-    static void measure() { InGameProfiler.PROFILER.enable(true); }
+    static void measure() { HostStageTimes.GAME.enable(true); }
 
     /** 世界を作らずに頁だけを動かす（3D の費用を比べる相手）。 */
     void empty() { play.empty(); }

@@ -76,6 +76,9 @@ class ModJarPackagingTest {
         assertCaught("根に data/quarry/", m -> put(m, "data/quarry/enderframe_ui/hud.html", new byte[] {'x'}));
         for (String test : List.of("com/nishiyu/enderframelib/gametest/PackagingProbe.class", "data/enderframelib/structure/empty_floor.nbt", "assets/enderframelib/media/h264_aac.mp4", // src/gametest（EF13-11）
                 "data/enderframelib/enderframe_ui/hud_test.html", "assets/enderframelib/enderframe_ui/state_test.html")) assertCaught("試験の物がある: " + test, m -> put(m, test, new byte[] {1}));
+        for (String tool : List.of("com/nishiyu/enderframelib/devtools/DevTools.class", "assets/enderframelib/models/item/display_rod.json", "assets/enderframelib/enderframe_ui/linux_desktop.html", // src/devtools（EF13-11）
+                "assets/enderframelib/preview/enderframe-devkit.js", "data/enderframelib/enderframe_ui/showcase.html", "data/enderframelib/loot_table/blocks/display_block.json"))
+            assertCaught("開発用の物がある: " + tool, m -> put(m, tool, new byte[] {'x'}));
         assertCaught("内包した JAR", m -> put(m, ModJarInspector.JARJAR_DIR + "lwjgl-3.3.3.jar", new byte[] {1}));
     }
 

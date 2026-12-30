@@ -16,7 +16,6 @@ import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionKind;
 import com.nishiyu.enderframelib.client.SessionUser;
 import com.nishiyu.enderframelib.client.gui.ScreenPage;
-import com.nishiyu.enderframelib.client.gui.desktop.LinuxDesktopScreen;
 import com.nishiyu.enderframelib.client.PageNotices;
 import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 import com.nishiyu.enderframelib.client.renderer.HudList;
@@ -124,13 +123,6 @@ public final class ServerPackets implements ClientReceiver {
     @Override
     public void removeHologram(String id) {
         HologramRenderer.clearFromServer(id);
-    }
-
-    @Override
-    public void openDesktop(String window) {
-        LinuxDesktopScreen screen = new LinuxDesktopScreen();
-        if (!window.isEmpty()) screen.openAndFocusWindow(window);
-        Minecraft.getInstance().setScreen(screen);
     }
 
     @Override

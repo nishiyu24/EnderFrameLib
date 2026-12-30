@@ -12,6 +12,9 @@ import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.client.gui.UiScreen;
 import com.nishiyu.enderframelib.devtest.compat.mc.Worlds;
+import com.nishiyu.enderframelib.devtools.client.desktop.LinuxDesktopScreen;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
@@ -32,6 +35,37 @@ final class JoinCheck {
     private JoinCheck() {}
 
     static void run() {
+        if (Boolean.getBoolean("compat.tools")) withTools();
+        else withoutTheMod();
+        doing(Worlds::leave);
+        say(until(() -> on(() -> MC.level == null), 10_000), "抜けられる");
+    }
+
+    /** DevTools も入れたクライアントで、本体だけのサーバーへ（EF13-11）。サーバーの頁は、起動した台本が開く。 */
+    private static void withTools() {
+        DuoCheck.join();
+        say(connected(), "入れる");
+        say(on(() -> EnderFrameClientAPI.get().isInstalledOnServer()), "サーバーに EnderFrameLib があると分かる");
+        say(until(() -> on(() -> MC.screen instanceof UiScreen) && "join".equals(OnPage.text("#n")), 30_000), "サーバーの頁が開く");
+        doing(() -> MC.screen.onClose());
+        ask("ef dev desktop");
+        say(until(() -> on(() -> MC.screen instanceof LinuxDesktopScreen), 10_000), "/ef dev desktop が、自分のゲームで開く");
+        sleep(2000);
+        shot("join-desktop");
+        doing(() -> MC.setScreen(null));
+        ask("ef dev devkit");
+        Path kit = MC.gameDirectory.toPath().resolve("enderframe_devkit");
+        say(until(() -> Files.isRegularFile(kit.resolve("preview-playground.html")), 10_000), "/ef dev devkit が、書き出す（%s）", kit);
+        ask("ef dev profile start");
+        sleep(1000);
+        ask("ef dev profile stop");
+        sleep(200);
+        say(connected(), "切断されない");
+    }
+
+    private static void ask(String line) { doing(() -> MC.player.connection.sendCommand(line)); }
+
+    private static void withoutTheMod() {
         DuoCheck.join();
         say(connected(), "入れる");
         say(until(() -> on(() -> MC.level.getBlockState(MARK).is(Blocks.DIAMOND_BLOCK)), 20_000), "世界のブロックが、置いたとおりに見える（%s）", on(() -> MC.level.getBlockState(MARK).toString()));
@@ -56,8 +90,6 @@ final class JoinCheck {
         if (ModList.get().isLoaded("kubejs")) KubeCheck.local();
         doing(boards::close);
         doing(hud::close);
-        doing(Worlds::leave);
-        say(until(() -> on(() -> MC.level == null), 10_000), "抜けられる");
     }
 
     private static boolean connected() { return on(() -> MC.getConnection() != null && MC.getConnection().getConnection().isConnected() && MC.level != null); }

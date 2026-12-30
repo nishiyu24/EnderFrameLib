@@ -73,6 +73,9 @@ final class ModJarInspector {
     /** 配らない試験の物（src/gametest と src/devTest。EF13-11）。 */
     private static final Pattern TESTS = Pattern.compile("^com/nishiyu/enderframelib/gametest/|^data/[^/]+/structure/|^assets/enderframelib/media/|_test\\.html$");
 
+    /** 本体が持たない物（EF13-11）: ブロックと品物の登録・資源、見本の頁、DevTools のコード。 */
+    private static final Pattern TOOLS = Pattern.compile("devtools/|^assets/[^/]+/(?:blockstates|models|items|preview|enderframe_ui)/|^data/|/(?:LinuxDesktop|WebDevKit|InGameProfiler|FrameProfile)\\w*(?:\\$\\w+)*\\.class$");
+
     /** 組んだ版から上の NeoForge を全て受ける（EF7-1。同じ JAR が動くことは check.sh が最も新しい版で確かめる）。 */
     private static final Pattern NEWER_NEOFORGE = Pattern.compile("modId=\"neoforge\"\\s+type=\"required\"\\s+versionRange=\"\\[21\\.1\\.\\d+,\\)\"");
 
@@ -105,6 +108,7 @@ final class ModJarInspector {
                 if (Stream.concat(mod.ours.stream(), mod.theirs.stream()).anyMatch(constants::contains)) problems.add(mod.name + " の無い起動で読まれる型が " + mod.name + " の連携を名指す: " + name);
             }
             if (TESTS.matcher(name).find()) problems.add("試験の物がある: " + name);
+            if (TOOLS.matcher(name).find()) problems.add("開発用の物がある: " + name);
             if (name.startsWith("META-INF/services/" + GROUP + ".")) problems.add("根にエンジンのサービス登録がある（結合した）: " + name);
             if (name.endsWith(".html")) {
                 problems.addAll(MediaReferences.problems(name, new String(entries.get(name), StandardCharsets.UTF_8), entries::containsKey));

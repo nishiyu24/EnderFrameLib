@@ -10,7 +10,7 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.ServerLink;
 import com.nishiyu.enderframelib.client.ClientWorld;
 import com.nishiyu.enderframelib.client.HiddenScreens;
-import com.nishiyu.enderframelib.client.InGameProfiler;
+import com.nishiyu.enderframelib.client.HostStageTimes;
 import com.nishiyu.enderframelib.client.McFonts;
 import com.nishiyu.enderframelib.client.McHostFont;
 import com.nishiyu.enderframelib.client.PageNotices;
@@ -72,7 +72,6 @@ public final class EnderFrameClientInit {
         ClientSupportImpl.tooltips().listen(events, mod);
         ClientSupportImpl.surfaces().listen(mod);
         PageRefresh.watch(events);
-        InGameProfiler.init(events);
         HudKey.register(events, mod);
         ClientDebug.register(events);
         events.commands((dispatcher, context) -> commands.register(dispatcher, CommandSide.CLIENT, context));
@@ -111,7 +110,7 @@ public final class EnderFrameClientInit {
         events.tickEnd(McHostFont::tick); // 字の送り幅（EF3-14）
         events.tickEnd(() -> ClientViews.serverImages().tick(Util.getMillis(), ServerLink::send)); // サーバーの頁の画像（EF11-5）
         // 1 フレームの論理の側（テンプレート変数・描画キュー）を描画の前に 1 回（M4-6b。描画のコードは不変のフレームを読むだけ）
-        events.frameStart(() -> InGameProfiler.frame(ClientWebManager::beginFrame));
+        events.frameStart(() -> HostStageTimes.GAME.frame(ClientWebManager::beginFrame));
         events.frameEnd(() -> {
             UnseenScreenAudio.frameEnd(); // 視界に入っていない画面の音を、描かずに進める（M6f-7H-7）
             MinecraftHostSurface.frameEnd(); // 描き直す順番（EF3-2）

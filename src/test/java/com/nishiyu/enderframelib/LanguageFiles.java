@@ -13,15 +13,20 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
 
-/** この MOD の言語ファイル（試験の JVM の Minecraft は、MOD の言語ファイルを読まない）。 */
+/** 本体と DevTools の言語ファイル（試験の JVM の Minecraft は、MOD の言語ファイルを読まない）。 */
 public final class LanguageFiles {
     private LanguageFiles() {}
 
-    /** 言語 {@code code}（{@code en_us}・{@code ja_jp}）の、鍵と文。 */
-    public static Map<String, String> read(String code) {
+    /** 本体の、言語 {@code code}（{@code en_us}・{@code ja_jp}）の鍵と文。 */
+    public static Map<String, String> read(String code) { return read(Path.of("src/main/resources/assets/enderframelib/lang"), code); }
+
+    /** DevTools の分。 */
+    public static Map<String, String> readDevTools(String code) { return read(Path.of("src/devtools/resources/assets/enderframelib_devtools/lang"), code); }
+
+    private static Map<String, String> read(Path folder, String code) {
         try {
             Map<String, String> out = new LinkedHashMap<>();
-            JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/enderframelib/lang", code + ".json"), StandardCharsets.UTF_8))
+            JsonParser.parseString(Files.readString(folder.resolve(code + ".json"), StandardCharsets.UTF_8))
                     .getAsJsonObject().entrySet().forEach(e -> out.put(e.getKey(), e.getValue().getAsString()));
             return out;
         } catch (IOException e) {

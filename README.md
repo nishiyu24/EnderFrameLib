@@ -22,14 +22,14 @@ Jar-in-Jar (`META-INF/jarjar/`). The build reads no engine sources. The mod runs
 - **KubeJS:** With [KubeJS](https://kubejs.com) installed, server scripts open screens, HUDs, item boxes and screens in the world by name: `EnderFrame.open(player, 'mypack:shop').set('coins', 12)` ([docs/kubejs.html](docs/kubejs.html)). Client scripts open screens and HUDs of the player's own, also on servers without EnderFrameLib. KubeJS is optional and not bundled.
 - **JavaScript in Pages:** With Rhino installed (KubeJS brings it), pages from the player's own files run their `<script>`, with `localStorage`, timers and the DOM ([docs/page-scripts.html](docs/page-scripts.html)). Pages sent by a server never run scripts. Rhino is optional and not bundled.
 - **Recipe Viewers:** With JEI, EMI or REI installed, the item list keeps off your pages, the recipe keys work on slots and `data-item` elements, and items can be dragged from the list onto a page. No code in your mod; the viewers are optional and not bundled (`docs/MOD_COMPATIBILITY.md`).
-- **In-Game Tooling:** `/enderframe` commands for live opening, updating and publishing, plus `/enderframe devkit` to export a standalone browser preview kit (sharing the exact `ua.css`, the mod's element styles and built-in themes) so UI authors can iterate in Chrome/Edge/VS Code without launching the game.
+- **In-Game Tooling:** `/enderframe` commands for live opening, updating and publishing, plus a separate JAR for page authors, **EnderFrameLib DevTools**: an inspector, display blocks and items to try pages on, sample pages, and `/enderframe dev devkit` to export a standalone browser preview kit (sharing the exact `ua.css`, the mod's element styles and built-in themes) so UI authors can iterate in Chrome/Edge/VS Code without launching the game.
 
 ### Entry Points Overview
 
 1. **Server-driven HTML & HUDs (`EnderFrameAPI`)** — Open ad-hoc HTML strings (`Ui.html(...)`) or datapack UIs (`Ui.datapack("mymod:menu")`), attach persistent HUDs (`hud(...)`), and push live updates via pub/sub channels (`publish(...)`) with ACL checks (`addSubscriptionCheck(...)`).
 2. **Machine UIs & In-World Surfaces with Headless `UIState` (Recommended)** — Ship the HTML template on the client (`assets/<modid>/enderframe_ui/<name>.html`), hold only key/value `UIState` on the server (`EnderFrameAPI.get().stateOf(blockEntity, "mymod:crusher")`), and bind values declaratively with `data-bind="key"` / `{{key}}` / `data-if`. The exact same model powers multiblock `EnderScreenBlockEntity` screens, interactive billboards (`Surfaces.hologram(...)`), and `EnderScreenItem` displays.
 3. **Client-Driven UI (`EnderFrameClientAPI`)** — Open client-only documents with `ClientSession`, mutate the live `Document` directly, schedule `requestAnimationFrame` / `setTimeout` / `setInterval`, and send declared events to the server (`data-forward`, `onclick="server:name"`).
-4. **In-Game Commands & Browser DevKit** — Use `/enderframe open`, `/enderframe hud`, `/enderframe state`, `/enderframe publish`, `/enderframe desktop`, and `/enderframe devkit` (exports `<gameDir>/enderframe_devkit/` for live authoring in a regular browser). See [COMMAND_GUIDE.html](docs/COMMAND_GUIDE.html).
+4. **In-Game Commands & Browser DevKit** — Use `/enderframe open`, `/enderframe hud`, `/enderframe state`, `/enderframe publish`, and with DevTools `/enderframe dev place`, `/enderframe dev desktop` and `/enderframe dev devkit` (exports `<gameDir>/enderframe_devkit/` for live authoring in a regular browser). See [COMMAND_GUIDE.html](docs/COMMAND_GUIDE.html).
 
 ### Minecraft elements and attributes
 
@@ -49,10 +49,12 @@ sample mod and a set of KubeJS scripts, both a small incremental game with a qua
   build.gradle         NeoForge (ModDevGradle) build; resolves the engine by version and embeds it with jarJar
   gradle.properties    Gradle settings, Minecraft / NeoForge / mod metadata, bulix_version
   gradlew, gradle/     Gradle wrapper
-  src/main/java        api/ client/ server/ network/ content/ mixin/
+  src/main/java        api/ client/ server/ network/ mixin/ and others
                        (other mods may use api/ only; the rest is marked @ApiStatus.Internal)
-  src/main/resources   assets, datapack UIs (data/enderframelib/enderframe_ui/*.html), mixins
+  src/main/resources   assets (styles, themes, languages), mixins; no blocks, items or pages
   src/main/templates   neoforge.mods.toml template
+  src/devtools         EnderFrameLib DevTools, a separate JAR for page authors: inspector, display blocks and items,
+                       /ef dev, sample pages, browser preview kit (tests in src/devtoolsTest)
   src/devTest          test site loaded only by development runs (never packaged)
   examples/            a sample mod (its own Gradle project) and KubeJS scripts to copy (never packaged)
   src/test/java        headless tests (no Minecraft client is started)

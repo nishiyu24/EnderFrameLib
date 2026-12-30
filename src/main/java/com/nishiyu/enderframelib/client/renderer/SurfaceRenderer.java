@@ -10,7 +10,7 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceFit;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
-import com.nishiyu.enderframelib.client.InGameProfiler;
+import com.nishiyu.enderframelib.client.HostStageTimes;
 import com.nishiyu.enderframelib.client.SessionFrame;
 import net.minecraft.client.renderer.MultiBufferSource;
 import org.jetbrains.annotations.Nullable;
@@ -121,7 +121,7 @@ public final class SurfaceRenderer {
 
     /** 描く（描く時刻は描画の側の時刻。ビューの補間はこの時刻で進む）。 */
     private static boolean paint(PaintRequest request) {
-        long tSurface = InGameProfiler.PROFILER.begin(com.nishiyu.enderframelib.client.HostStageTimes.Stage.SURFACE);
+        long tSurface = HostStageTimes.GAME.begin(HostStageTimes.Stage.SURFACE);
         try {
             boolean drawable = HostGraphics.openGl();
             if (drawable && MinecraftHostSurface.draw(request)) return true;
@@ -132,7 +132,7 @@ public final class SurfaceRenderer {
             request.canvas().notice(reason, request.width(), request.height(), request.screenSpaceText());
             return true;
         } finally {
-            InGameProfiler.PROFILER.end(com.nishiyu.enderframelib.client.HostStageTimes.Stage.SURFACE, tSurface);
+            HostStageTimes.GAME.end(HostStageTimes.Stage.SURFACE, tSurface);
         }
     }
 }

@@ -62,7 +62,7 @@ final class FarCheck {
 
     private static void boards() {
         for (int[] b : BOARDS) until(() -> on(() -> MC.level.getChunkSource().hasChunk(b[1] >> 4, b[0] >> 4) && MC.level.getChunkSource().hasChunk(b[1] - 15 >> 4, b[0] >> 4)), 20_000);
-        for (int[] b : BOARDS) command("ef screen place %d -60 %d north 16 16 %s 96 64 far_%d".formatted(b[1], b[0], ScreensCheck.SWATCHES, b[0]));
+        for (int[] b : BOARDS) command("ef dev place %d -60 %d north 16 16 %s 96 64 far_%d".formatted(b[1], b[0], ScreensCheck.SWATCHES, b[0]));
         for (int[] b : BOARDS) say(until(() -> painted("far_" + b[0]), 3000), "%d ブロック先の 16×16 の画面の頁が映る", b[0]);
         sleep(1000);
         for (int turn : new int[] {0, -25}) {
@@ -140,8 +140,8 @@ final class FarCheck {
     /** 目の前の動く画面 3 枚と、遠くの小さい動く画面。遠くは、小さく見えるほど動かさない。 */
     private static void crowd() {
         for (int i = 0; i < 3; i++) ScreensCheck.place(5 - 4 * i, -60, 9, ScreensCheck.MOVING, "1152 768", "far_near_" + i);
-        for (int i = 0; i < 40; i++) command("ef screen place %d %d 45 north 1 1 %s 384 384 far_small_%d".formatted(20 - i % 20 * 2, -56 + i / 20 * 2, ScreensCheck.MOVING, i));
-        for (int i = 0; i < 20; i++) command("ef screen place %d -52 100 north 1 1 %s 384 384 far_tiny_%d".formatted(20 - i * 2, ScreensCheck.MOVING, i));
+        for (int i = 0; i < 40; i++) command("ef dev place %d %d 45 north 1 1 %s 384 384 far_small_%d".formatted(20 - i % 20 * 2, -56 + i / 20 * 2, ScreensCheck.MOVING, i));
+        for (int i = 0; i < 20; i++) command("ef dev place %d -52 100 north 1 1 %s 384 384 far_tiny_%d".formatted(20 - i * 2, ScreensCheck.MOVING, i));
         until(() -> painted("far_near_2") && painted("far_small_39"), 6000);
         sleep(4000);
         shot("far-crowd");
@@ -173,7 +173,7 @@ final class FarCheck {
 
     /** 1×1 の画面から離れていくと、急に切り替わらず、だんだん見えなくなる。視野角を狭めて（望遠鏡）見れば、また見える。 */
     private static void fading() {
-        command("ef screen place 0 -59 60 north 1 1 " + ScreensCheck.SWATCHES + " 96 96 far_fade");
+        command("ef dev place 0 -59 60 north 1 1 " + ScreensCheck.SWATCHES + " 96 96 far_fade");
         double[] at = {20, 44, 49, 54, 59, 64, 69, 74, 90};
         double before = Double.NaN, step = 0;
         StringBuilder seen = new StringBuilder();

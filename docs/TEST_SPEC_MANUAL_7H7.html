@@ -36,7 +36,7 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 <p>同じターミナルで、確認する経路を一つずつ起動します。配布 JAR のハッシュと内包版を、<code>build/mod-jar.tsv</code> と照合してから記録します。</p>
 <ul>
 <li><strong>開発</strong>　<code>./gradlew.bat "${candidate[@]}" runClient</code>。JEI が必要な場合は <code>-PefJei</code> を追加します。タイトルから「シングルプレイ」→ 世界 <code>efcheck</code> を選びます。<code>/efdev</code> と <code>/efdevc</code> は開発専用です。</li>
-<li><strong>配布</strong>　<code>./gradlew.bat "${candidate[@]}" runPackagedClient</code>。配布用の MOD JAR を読み込みます。</li>
+<li><strong>配布</strong>　<code>./gradlew.bat "${candidate[@]}" runPackagedClient</code>。配布用の MOD JAR を読み込みます。DevTools のコマンド（<code>ef dev</code>）と <code>enderframelib_devtools:</code> の頁を使う項目は <code>-PefDevtools</code>、試験のコマンド（<code>efl_dev</code>）と試験の頁（<code>state_test</code> など）を使う項目は <code>-PefGametest</code> を付けます（両方でもよい）。</li>
 <li><strong>IntelliJ</strong>　プロジェクトを開いて上記のタスクを実行します。版や置き場所を指定しなければ、<code>engine.lock.tsv</code> で固定したエンジンを使います。</li>
 <li>終えるときは「保存してタイトルへ戻る」→ 窓を閉じる。古い実行の設定「mod - Client」など（MOD がルートのビルドの一部だった頃のもの）が残っていたら消す。</li>
 </ul>
@@ -132,7 +132,7 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 <tr>
 <td style="text-align:left">C-2</td>
 <td style="text-align:left">配布</td>
-<td style="text-align:left"><code>/ef open enderframelib:showcase</code>。上の検索欄で C-1 と同じに日本語を変換して確定する</td>
+<td style="text-align:left"><code>/ef open enderframelib_devtools:showcase</code>。上の検索欄で C-1 と同じに日本語を変換して確定する</td>
 <td style="text-align:left">C-1 と同じ</td>
 </tr>
 <tr>
@@ -206,7 +206,7 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 <tr>
 <td style="text-align:left">E-2</td>
 <td style="text-align:left">配布（a）／配布のクライアントと開発のサーバー（b）</td>
-<td style="text-align:left">（a）1 人用: <code>/ef screen place 200 -60 -8 south 3 2 efcheck:resync 768 512 board</code>。<code>/function efcheck:patch</code> を打つ。次に「保存してタイトルへ戻る」→ 世界に入り直す。（b）下の「E-2（b）の専用サーバー」でサーバーを起動し、配布のクライアントの「マルチプレイ」→「ダイレクト接続」で <code>localhost</code> へ入る。（a）と同じ 2 つのコマンドを打ち、「切断」→ 同じサーバーへ入り直す。最後にサーバーを動かしているターミナルで <code>Ctrl+C</code></td>
+<td style="text-align:left">（a）1 人用: <code>/ef dev place 200 -60 -8 south 3 2 efcheck:resync 768 512 board</code>。<code>/function efcheck:patch</code> を打つ。次に「保存してタイトルへ戻る」→ 世界に入り直す。（b）下の「E-2（b）の専用サーバー」でサーバーを起動し、配布のクライアントの「マルチプレイ」→「ダイレクト接続」で <code>localhost</code> へ入る。（a）と同じ 2 つのコマンドを打ち、「切断」→ 同じサーバーへ入り直す。最後にサーバーを動かしているターミナルで <code>Ctrl+C</code></td>
 <td style="text-align:left">（a）patch の直後に画面の文が「書き換えた」・四角が赤になり、配置はずれない。入り直すと初めの内容（「初め」・青）に戻る（<code>ef state set</code> の値はサーバーの記憶だけにあり、1 人用の「保存してタイトルへ戻る」はサーバーごと止めるため。保存はしない）。（b）入り直しても「書き換えた」・赤で出る（動き続けるサーバーから頁と値が届き直す）</td>
 </tr>
 <tr>
@@ -218,7 +218,7 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 <tr>
 <td style="text-align:left">E-4</td>
 <td style="text-align:left">配布</td>
-<td style="text-align:left"><code>/ef open efcheck:hello</code>（版 v1）。開いたまま、ゲームのディレクトリの <code>saves/efcheck/datapacks/efcheck/data/efcheck/enderframe_ui/hello.html</code> の <code>v1</code> を <code>v2</code> に書き換える。次に閉じて <code>/ef screen place 206 -60 -8 south 3 2 efcheck:hello</code> で置き、<code>v2</code> を <code>v3</code> に書き換えて <code>/reload</code></td>
+<td style="text-align:left"><code>/ef open efcheck:hello</code>（版 v1）。開いたまま、ゲームのディレクトリの <code>saves/efcheck/datapacks/efcheck/data/efcheck/enderframe_ui/hello.html</code> の <code>v1</code> を <code>v2</code> に書き換える。次に閉じて <code>/ef dev place 206 -60 -8 south 3 2 efcheck:hello</code> で置き、<code>v2</code> を <code>v3</code> に書き換えて <code>/reload</code></td>
 <td style="text-align:left">開いた画面は、書き換えて 1 秒ほどで v2 になる（ファイルを見張るのは、Gradle と IDE からの起動だけ）。置いた画面は v3 になる</td>
 </tr>
 </tbody>
@@ -277,13 +277,13 @@ echo &#x27;[{&quot;uuid&quot;:&quot;380df991-f603-344c-a090-369bad2a924a&quot;,&
 <tr>
 <td style="text-align:left">V-2</td>
 <td style="text-align:left">配布</td>
-<td style="text-align:left"><code>/ef item give @s efcheck:video</code> で品物を受け、手に持つ。別の欄へ持ち替える</td>
+<td style="text-align:left"><code>/ef dev item @s efcheck:video</code> で品物を受け、手に持つ。別の欄へ持ち替える</td>
 <td style="text-align:left">持っている間は手の画面に動画が出て音は 2D。持ち替えると音が止まる</td>
 </tr>
 <tr>
 <td style="text-align:left">V-3</td>
 <td style="text-align:left">配布</td>
-<td style="text-align:left"><code>/ef screen place 195 -60 -5 south 2 1 efcheck:video 768 384 vid_a</code>。画面の前で首を左右へ回し、次に南へ離れていく</td>
+<td style="text-align:left"><code>/ef dev place 195 -60 -5 south 2 1 efcheck:video 768 384 vid_a</code>。画面の前で首を左右へ回し、次に南へ離れていく</td>
 <td style="text-align:left">音が画面の位置から聞こえる（首を回すと左右が入れ替わる）。画面に背を向けても、裏へ回っても途切れない。離れると弱まり、10 ブロックで聞こえなくなる</td>
 </tr>
 <tr>
@@ -313,7 +313,7 @@ echo &#x27;[{&quot;uuid&quot;:&quot;380df991-f603-344c-a090-369bad2a924a&quot;,&
 <tr>
 <td style="text-align:left">V-8</td>
 <td style="text-align:left">配布</td>
-<td style="text-align:left">V-3 の後、5 秒ほど遅れて <code>/ef screen place 204 -60 -5 south 2 1 efcheck:video 768 384 vid_b</code>。次に <code>/ef screen load 195 -60 -5 efcheck:video 768 384 vid_a</code>。最後に <code>/ef screen clear 204 -60 -5</code></td>
+<td style="text-align:left">V-3 の後、5 秒ほど遅れて <code>/ef dev place 204 -60 -5 south 2 1 efcheck:video 768 384 vid_b</code>。次に <code>/ef screen load 195 -60 -5 efcheck:video 768 384 vid_a</code>。最後に <code>/ef screen clear 204 -60 -5</code></td>
 <td style="text-align:left">2 枚は別々の位置を流す（同じ URL でも共有しない）。読み直した <code>vid_a</code> だけが頭から始まる。<code>vid_b</code> を消しても <code>vid_a</code> は続く</td>
 </tr>
 </tbody>
@@ -350,7 +350,7 @@ echo &#x27;[{&quot;uuid&quot;:&quot;380df991-f603-344c-a090-369bad2a924a&quot;,&
 <tr>
 <td style="text-align:left">L-4</td>
 <td style="text-align:left">配布</td>
-<td style="text-align:left">L-3 の前に <code>/ef screen place 208 -60 -8 south 2 1 efcheck:images 768 384 img_board</code> で世界の画面にも出しておき、L-3 の読み直しの後にそれを見る</td>
+<td style="text-align:left">L-3 の前に <code>/ef dev place 208 -60 -8 south 2 1 efcheck:images 768 384 img_board</code> で世界の画面にも出しておき、L-3 の読み直しの後にそれを見る</td>
 <td style="text-align:left">世界の画面の PNG も赤に変わる</td>
 </tr>
 </tbody>

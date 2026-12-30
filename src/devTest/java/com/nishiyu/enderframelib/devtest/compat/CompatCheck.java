@@ -9,7 +9,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.client.InGameProfiler;
+import com.nishiyu.enderframelib.client.HostStageTimes;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.devtest.container.SampleMachine;
 import io.github.bulixengine.web.DOMRect;
@@ -360,12 +360,12 @@ public final class CompatCheck {
     private static final String SWATCHES = "enderframelib:devtest_swatches";
 
     private static void surfaces() {
-        command("ef screen place 1 -60 8 north 3 2 " + SWATCHES + " 96 64 compat_wall",
-                "ef screen place -4 -57 10 north 3 2 enderframelib:animation_test 320 240 compat_moving",
+        command("ef dev place 1 -60 8 north 3 2 " + SWATCHES + " 96 64 compat_wall",
+                "ef dev place -4 -57 10 north 3 2 enderframelib:animation_test 320 240 compat_moving",
                 "ef hologram spawn compat_near 3.5 -58.5 8.0 " + SWATCHES + " 1.5 1 north",
                 "ef hologram spawn compat_hidden -4.5 -58.5 8.0 " + SWATCHES + " 1.5 1 north",
-                // 素の Minecraft が最大の明るさで描く灰色の板（シェーダーの下での色の比べ相手）
-                "summon minecraft:text_display 6.0 -59.5 8.0 {text:'\"          \"',background:-8355712,line_width:200,brightness:{block:15,sky:15},Rotation:[180f,0f],transformation:{translation:[0f,0f,0f],scale:[4f,4f,4f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f]}}",
+                // 素の Minecraft が最大の明るさで描く灰色の板（シェーダーの下での色の比べ相手）。26 は文の引用符も字にして板が広がるので、ホログラムから離す
+                "summon minecraft:text_display 7.0 -59.5 8.0 {text:'\"          \"',background:-8355712,line_width:200,brightness:{block:15,sky:15},Rotation:[180f,0f],transformation:{translation:[0f,0f,0f],scale:[4f,4f,4f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f]}}",
                 "setblock 1 -60 5 minecraft:gold_block", // 画面の左下の前
                 "setblock -1 -59 5 minecraft:light_blue_stained_glass", // 画面の右上の前
                 "fill -5 -60 6 -3 -58 6 minecraft:stone"); // 奥のホログラムを隠す壁
@@ -385,7 +385,7 @@ public final class CompatCheck {
             doing(() -> showHud(true));
         }
         paints("置いた画面 2 とホログラム 2");
-        command("ef item give @a " + SWATCHES, "ef hud set @a enderframelib:hud_test", "time set 6000");
+        command("ef dev item @a " + SWATCHES, "ef hud set @a enderframelib:hud_test", "time set 6000");
         frames(90);
         shot("hand-hud");
         command("ef hud clear @a");
@@ -399,7 +399,7 @@ public final class CompatCheck {
     private static void probe(String when, boolean shaders) {
         doing(() -> {
             try (NativeImage img = Picture.take()) {
-                int[] plain = pixel(img, 6.0, -59.0, 8), page = pixel(img, 0.5, -58.5, 8);
+                int[] plain = pixel(img, 7.0, -59.0, 8), page = pixel(img, 0.5, -58.5, 8);
                 // 白飛びを見る: シェーダーの下でも、素の Minecraft が光らせた物より明るくならない
                 say(shaders ? light(page) <= light(plain) + 24 : near(page, plain, 6), "%s 頁の灰色 %d,%d,%d は、素の Minecraft が光らせた同じ灰色の板 %d,%d,%d より明るく飛ばない", when,
                         page[0], page[1], page[2], plain[0], plain[1], plain[2]);
@@ -461,14 +461,14 @@ public final class CompatCheck {
     /** 3 秒の間に、面を貼った回数と描き直した回数（1 フレームあたり）。影の描画も面を貼ると、1 枚につき 2 回になる。 */
     private static void paints(String what) {
         doing(() -> {
-            InGameProfiler.PROFILER.reset();
-            InGameProfiler.PROFILER.enable(true);
+            HostStageTimes.GAME.reset();
+            HostStageTimes.GAME.enable(true);
         });
         long from = FRAMES.get();
         sleep(3000);
-        String table = on(InGameProfiler.PROFILER::report);
+        String table = on(HostStageTimes.GAME::report);
         EnderFrameLib.LOGGER.info("[compat] {}: {} フレーム、{} fps\n{}", what, FRAMES.get() - from, MC.getFps(), table);
-        doing(() -> InGameProfiler.PROFILER.enable(false));
+        doing(() -> HostStageTimes.GAME.enable(false));
     }
 
     private static boolean shaders() {

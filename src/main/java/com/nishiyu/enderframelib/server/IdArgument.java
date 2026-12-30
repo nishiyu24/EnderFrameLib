@@ -23,7 +23,7 @@ public final class IdArgument implements ArgumentType<String> {
 
     private IdArgument() {}
 
-    static IdArgument id() {
+    public static IdArgument id() {
         return new IdArgument();
     }
 

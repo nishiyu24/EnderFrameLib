@@ -12,11 +12,11 @@ import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
 
@@ -31,62 +31,6 @@ public final class ScreenCommands {
 
     static ArgumentBuilder<CommandSourceStack, ?> buildScreen(String literalName) {
         return Commands.literal(literalName)
-                // /ef screen place <pos> <facing> <blocks_w> <blocks_h> [<ui_id> [<px_w> <px_h> [<session_id>]]]
-                .then(Commands.literal("place")
-                        .then(Commands.argument("pos", BlockPosArgument.blockPos())
-                                .then(Commands.argument("facing", StringArgumentType.word())
-                                        .suggests(EnderFrameCommands.SUGGEST_FACING)
-                                        .then(Commands.argument("blocks_w", IntegerArgumentType.integer(1, 16))
-                                                .then(Commands.argument("blocks_h", IntegerArgumentType.integer(1, 16))
-                                                        .executes(ctx -> placeBlockScreen(
-                                                                ctx.getSource(),
-                                                                BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
-                                                                CommandArgs.str(ctx, "facing"),
-                                                                CommandArgs.num(ctx, "blocks_w"),
-                                                                CommandArgs.num(ctx, "blocks_h"),
-                                                                EnderFrameCommands.DEFAULT_SURFACE_UI,
-                                                                0, 0, ""))
-                                                        .then(Commands.argument("ui_id", ResourceLocationArgument.id())
-                                                                .suggests(EnderFrameCommands.SUGGEST_DATAPACK_UIS)
-                                                                .executes(ctx -> placeBlockScreen(
-                                                                        ctx.getSource(),
-                                                                        BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
-                                                                        CommandArgs.str(ctx, "facing"),
-                                                                        CommandArgs.num(ctx, "blocks_w"),
-                                                                        CommandArgs.num(ctx, "blocks_h"),
-                                                                        CommandArgs.uiId(ctx),
-                                                                        0, 0, ""))
-                                                                .then(Commands.argument("px_w", IntegerArgumentType.integer(EnderFrameCommands.MIN_SIZE, EnderFrameCommands.MAX_WIDTH))
-                                                                        .then(Commands.argument("px_h", IntegerArgumentType.integer(EnderFrameCommands.MIN_SIZE, EnderFrameCommands.MAX_HEIGHT))
-                                                                                .executes(ctx -> placeBlockScreen(
-                                                                                        ctx.getSource(),
-                                                                                        BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
-                                                                                        CommandArgs.str(ctx, "facing"),
-                                                                                        CommandArgs.num(ctx, "blocks_w"),
-                                                                                        CommandArgs.num(ctx, "blocks_h"),
-                                                                                        CommandArgs.uiId(ctx),
-                                                                                        CommandArgs.num(ctx, "px_w"),
-                                                                                        CommandArgs.num(ctx, "px_h"),
-                                                                                        ""))
-                                                                                .then(Commands.argument("session_id", IdArgument.id())
-                                                                                        .executes(ctx -> placeBlockScreen(
-                                                                                                ctx.getSource(),
-                                                                                                BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
-                                                                                                CommandArgs.str(ctx, "facing"),
-                                                                                                CommandArgs.num(ctx, "blocks_w"),
-                                                                                                CommandArgs.num(ctx, "blocks_h"),
-                                                                                                CommandArgs.uiId(ctx),
-                                                                                                CommandArgs.num(ctx, "px_w"),
-                                                                                                CommandArgs.num(ctx, "px_h"),
-                                                                                                CommandArgs.str(ctx, "session_id"))))
-                                                                        )
-                                                                )
-                                                        )
-                                                )
-                                        )
-                                )
-                        )
-                )
                 // /ef screen load <pos> <ui_id> [<px_w> <px_h> [<session_id>]]
                 .then(Commands.literal("load")
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
@@ -155,7 +99,8 @@ public final class ScreenCommands {
     // 実装: ブロックスクリーン操作
     // ==========================================
 
-    static Direction parseHorizontalFacing(String raw) {
+    /** 向きの名前か頭文字の向き。水平の向きでなければ null。 */
+    public static @Nullable Direction parseHorizontalFacing(String raw) {
         if (raw == null) return null;
         return switch (raw.toLowerCase(Locale.ROOT)) {
             case "north", "n" -> Direction.NORTH;
@@ -164,29 +109,6 @@ public final class ScreenCommands {
             case "west", "w" -> Direction.WEST;
             default -> null;
         };
-    }
-
-    static int placeBlockScreen(
-            CommandSourceStack source,
-            BlockPos origin,
-            String facingStr,
-            int blocksW,
-            int blocksH,
-            ResourceLocation uiId,
-            int pxW,
-            int pxH,
-            String customSessionId
-    ) {
-        Direction facing = parseHorizontalFacing(facingStr);
-        if (facing == null) {
-            return Replies.fail(source, "screen.facing", facingStr);
-        }
-        ServerLevel level = source.getLevel();
-        if (!CommandArgs.canLoad(source, pageId(level, origin, customSessionId), uiId)) return 0;
-        EnderScreenBlockEntity master = BlockScreens.place(level, BuiltInRegistries.BLOCK.get(EnderFrameCommands.SCREEN_BLOCK_ID), origin, facing, blocksW, blocksH);
-        if (master != null && !showPage(source, master, uiId, pxW, pxH, customSessionId)) return 0;
-        Replies.done(source, "screen.placed", blocksW, blocksH, origin.toShortString(), facing.getName(), uiId);
-        return 1;
     }
 
     static int loadBlockScreenUi(
@@ -217,14 +139,14 @@ public final class ScreenCommands {
     }
 
     /** {@code pos} の画面に映す頁の ID。省けば、今の画面に付けてある ID。それも無ければ空（置く場所から決まる）。 */
-    private static String pageId(ServerLevel level, BlockPos pos, String customSessionId) {
+    public static String pageId(ServerLevel level, BlockPos pos, String customSessionId) {
         if (!customSessionId.isEmpty() || !(level.getBlockEntity(pos) instanceof EnderScreenBlockEntity be)
                 || !(level.getBlockEntity(be.getScreenMasterPos()) instanceof EnderScreenBlockEntity master) || master.getCustomSessionId() == null) return customSessionId;
         return master.getCustomSessionId();
     }
 
     /** {@link BlockScreens#show}。映せなければ、理由を知らせて false。 */
-    private static boolean showPage(CommandSourceStack source, EnderScreenBlockEntity master, ResourceLocation uiId, int pxW, int pxH, String customSessionId) {
+    public static boolean showPage(CommandSourceStack source, EnderScreenBlockEntity master, ResourceLocation uiId, int pxW, int pxH, String customSessionId) {
         if (BlockScreens.show(master, uiId, pxW, pxH, customSessionId)) return true;
         Replies.fail(source, "ui.conflict", master.getSessionId());
         return false;

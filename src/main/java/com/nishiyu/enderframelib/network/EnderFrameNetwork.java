@@ -37,7 +37,6 @@ public final class EnderFrameNetwork {
         toClient(channels, RemoveHologramS2CPacket.TYPE, RemoveHologramS2CPacket.STREAM_CODEC, RemoveHologramS2CPacket::handle);
         toClient(channels, PubSubUpdateS2CPacket.TYPE, PubSubUpdateS2CPacket.STREAM_CODEC, PubSubUpdateS2CPacket::handle);
         toClient(channels, EntityValuesS2CPacket.TYPE, EntityValuesS2CPacket.STREAM_CODEC, EntityValuesS2CPacket::handle);
-        toClient(channels, OpenDesktopS2CPacket.TYPE, OpenDesktopS2CPacket.STREAM_CODEC, OpenDesktopS2CPacket::handle);
         toClient(channels, ImageS2CPacket.TYPE, ImageS2CPacket.STREAM_CODEC, ImageS2CPacket::handle);
 
         channels.toServer(UiActionC2SPacket.TYPE, UiActionC2SPacket.STREAM_CODEC, server.uiAction());

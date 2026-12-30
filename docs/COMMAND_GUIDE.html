@@ -118,27 +118,25 @@
 <blockquote>
 <p><strong>座標の基準</strong>: <code>&lt;pos&gt;</code> にはマルチブロックスクリーンの<strong>左下ブロック（master）</strong>または構成ブロックの座標を指定します。<code>&lt;facing&gt;</code> は画面の正面が向く方角（<code>north</code> / <code>south</code> / <code>east</code> / <code>west</code>）です。</p>
 </blockquote>
-<pre><code class="language-mcfunction"># 1. スクリーンブロックを w×h 個一括配置し、結合して UI を表示
-/ef screen place &lt;pos&gt; &lt;facing&gt; &lt;blocks_w&gt; &lt;blocks_h&gt; [&lt;ui_id&gt; [&lt;px_w&gt; &lt;px_h&gt; [&lt;session_id&gt;]]]
-
-# 2. 既存のスクリーンブロックにデータパック UI を読み込む（未結合なら自動結合）
+<p>EnderFrameLib 自身は、画面のブロックを持ちません。画面のブロックは、<a href="headless-state.html">それを使う MOD</a> か <a href="kubejs.html">KubeJS の台本</a>が登録します。自分のブロックをまだ持たないときは、<a href="#dev-tools">DevTools</a> の <code>/ef dev place</code> で試せます。</p>
+<pre><code class="language-mcfunction"># 1. 置いてあるスクリーンブロックにデータパック UI を読み込む（未結合なら自動結合）
 /ef screen load &lt;pos&gt; &lt;ui_id&gt; [&lt;px_w&gt; &lt;px_h&gt; [&lt;session_id&gt;]]
 
-# 3. 並べたスクリーンブロックを1枚の画面として結合（手動配置後など）
+# 2. 並べたスクリーンブロックを1枚の画面として結合（手動配置後など）
 /ef screen draw &lt;pos&gt; [&lt;facing&gt;]
 
-# 4. クライアントテンプレート（UIState 駆動）を割り当て
+# 3. クライアントテンプレート（UIState 駆動）を割り当て
 /ef screen template &lt;pos&gt; &lt;template_id&gt;
 
-# 5. スクリーンの状態確認（サイズ・master座標・セッションID・UI ID を表示）
+# 4. スクリーンの状態確認（サイズ・master座標・セッションID・UI ID を表示）
 /ef screen info &lt;pos&gt;
 
-# 6. スクリーンの表示をクリア（destroy_blocks=true でブロック自体も撤去）
+# 5. スクリーンの表示をクリア（destroy_blocks=true でブロック自体も撤去）
 /ef screen clear &lt;pos&gt; [&lt;destroy_blocks&gt;]
 </code></pre>
 <p><strong>使用例:</strong></p>
-<pre><code class="language-mcfunction"># 座標 (100, 65, 200) を左下に、南向きで横3×縦2ブロックのモニターを設置
-/ef screen place 100 65 200 south 3 2 mypack:lobby_board 768 512 mypack:main_board
+<pre><code class="language-mcfunction"># 座標 (100, 65, 200) を左下に置いたスクリーンブロックに、頁を映す
+/ef screen load 100 65 200 mypack:lobby_board 768 512 mypack:main_board
 
 # モニターの頁の &lt;span data-bind=&quot;headline&quot;&gt; に出す値を替える（mypack:main_board は上で付けたセッションID）
 /ef state set mypack:main_board headline &quot;第2ウェーブ開始！&quot;
@@ -186,19 +184,16 @@
 </code></pre>
 <hr />
 <h3>3.5 手持ちアイテムスクリーン（<code>item</code>）</h3>
-<p>手持ちの空アイテム（<code>enderframelib:blank_item</code>）の表面にリアルタイム UI を描画します。ほかのアイテムやバニラの地図（<code>minecraft:filled_map</code>）の表面に描くには、そのアイテムを使う MOD がクライアントで <code>Surfaces.item</code>・<code>Surfaces.map</code> を登録します（EnderFrameLib 自身は地図を登録しません）。</p>
-<pre><code class="language-mcfunction"># 1. UI がバインドされた空アイテムを対象に付与（すべて省略時は @s に既定の UI〈enderframelib:showcase〉を付与）
-/ef item give [&lt;targets&gt; [&lt;ui_id&gt; [&lt;px_w&gt; &lt;px_h&gt; [&lt;session_id&gt;]]]]
-
-# 2. 対象プレイヤーがメインハンドに持っているアイテム（面を登録したアイテム）に UI をバインド
+<p>手に持ったアイテムの表面にリアルタイム UI を描画します。バインドしたアイテムは別のアイテムに替わらず、面を登録したアイテムにだけ頁が映ります。アイテムやバニラの地図（<code>minecraft:filled_map</code>）の表面に描くには、そのアイテムを使う MOD がクライアントで <code>Surfaces.item</code>・<code>Surfaces.map</code> を登録します（EnderFrameLib 自身は地図を登録しません）。</p>
+<pre><code class="language-mcfunction"># 1. 対象プレイヤーがメインハンドに持っているアイテム（面を登録したアイテム）に UI をバインド
 /ef item bind &lt;ui_id&gt; [&lt;targets&gt; [&lt;px_w&gt; &lt;px_h&gt; [&lt;session_id&gt;]]]
 
-# 3. メインハンドのアイテムに既存セッションIDをバインド
+# 2. メインハンドのアイテムに既存セッションIDをバインド
 /ef item session &lt;session_id&gt; [&lt;targets&gt;]
 </code></pre>
 <p><strong>使用例:</strong></p>
-<pre><code class="language-mcfunction"># プレイヤーにレーダーUI付きの空アイテムを配布
-/ef item give @a mypack:radar 512 384 shared_radar
+<pre><code class="language-mcfunction"># 手に持っているアイテムに、レーダーの頁を映す
+/ef item bind mypack:radar @a 512 384 shared_radar
 
 # 手に持っているアイテムにセッションをバインド
 /ef item session shared_radar @s
@@ -218,7 +213,7 @@
 <tr><td style="text-align:left"><code>data-if=&quot;running&quot;</code></td><td style="text-align:left"><code>running</code> が <code>true</code> の間だけ出る</td></tr>
 </tbody>
 </table></div>
-<p><code>&lt;instance_id&gt;</code> には、開くときに付けたセッションID（<code>hud set</code>・<code>screen place</code> などの <code>&lt;session_id&gt;</code>）も使えます。値はサーバーの記憶だけにあり、サーバーを止めると消えます（クライアントテンプレートのブロックスクリーンの値は、ブロックに保存されます）。</p>
+<p><code>&lt;instance_id&gt;</code> には、開くときに付けたセッションID（<code>hud set</code>・<code>screen load</code> などの <code>&lt;session_id&gt;</code>）も使えます。値はサーバーの記憶だけにあり、サーバーを止めると消えます（クライアントテンプレートのブロックスクリーンの値は、ブロックに保存されます）。</p>
 <p>以前の <code>/ef patch</code> と <code>/ef screen patch</code> は無くなりました。</p>
 <pre><code class="language-mcfunction"># 1. ID を指定して値をセット（true/false/数値/文字列を自動判別）
 /ef state set &lt;instance_id&gt; &lt;key&gt; &lt;value&gt;
@@ -242,7 +237,7 @@
 /ef state set boss_hud_session phase2 true
 </code></pre>
 <hr />
-<h3>3.7 セッション管理・Pub/Sub・開発ツール（<code>session</code> / <code>publish</code> / <code>dev</code>）</h3>
+<h3>3.7 セッション管理・Pub/Sub（<code>session</code> / <code>publish</code>）</h3>
 <pre><code class="language-mcfunction"># セッション単体の事前読み込み・破棄・一覧・詳細（大きさ・見ている人数・値）
 /ef session load &lt;session_id&gt; &lt;ui_id&gt; [&lt;width&gt; &lt;height&gt;]
 /ef session clear &lt;session_id&gt;
@@ -252,14 +247,37 @@
 
 # Pub/Sub チャンネルへの SNBT データ配信（HTML 側 &lt;span data-channel=&quot;ch&quot; data-bind=&quot;key&quot;&gt; と連動）
 /ef publish &lt;channel&gt; &lt;snbt&gt;
-
-# 組み込みデスクトップ画面を開く / ブラウザプレビュー用 DevKit を書き出す
-/ef desktop [&lt;targets&gt;]
-/ef devkit
 </code></pre>
 <p><strong>使用例:</strong></p>
 <pre><code class="language-mcfunction"># 頁の &lt;p data-channel=&quot;mypack:stats&quot;&gt;&lt;b data-bind=&quot;kills&quot;&gt;&lt;/b&gt;&lt;/p&gt; に出す値を送る
 /ef publish mypack:stats {kills:12, leader:&quot;Steve&quot;}
+</code></pre>
+<hr />
+<h3 id="dev-tools">3.8 頁を作る人の道具（<code>dev</code>。別の MOD「EnderFrameLib DevTools」）</h3>
+<p>ここのコマンドは、<strong>EnderFrameLib DevTools</strong> を入れたゲームにだけあります。遊ぶ人のゲームと、公開するサーバーには入れません。DevTools は、試すための画面のブロック（<code>enderframelib_devtools:display_block</code>）・空アイテム（<code>enderframelib_devtools:blank_item</code>）・制御棒（<code>enderframelib_devtools:display_rod</code>）と、見本の頁（<code>enderframelib_devtools:showcase</code>・<code>enderframelib_devtools:voidwave</code>）も足します。</p>
+<pre><code class="language-mcfunction"># 1. 画面のブロックを w×h 個並べ、頁を映す（頁を省くと見本の頁）
+/ef dev place &lt;pos&gt; &lt;facing&gt; &lt;blocks_w&gt; &lt;blocks_h&gt; [&lt;ui_id&gt; [&lt;px_w&gt; &lt;px_h&gt; [&lt;session_id&gt;]]]
+
+# 2. 頁を映した空アイテムを渡す（全て省くと、自分に見本の頁）
+/ef dev item [&lt;targets&gt; [&lt;ui_id&gt; [&lt;px_w&gt; &lt;px_h&gt; [&lt;session_id&gt;]]]]
+
+# 3. 見本のデスクトップを開く / ブラウザで試すための DevKit を書き出す（打った人のゲームの中だけで動く）
+/ef dev desktop
+/ef dev devkit
+
+# 4. 描画の時間を測り始める / 今の表をチャットとログに出す / 止めて表を出す / 集計を消す（同じ）
+/ef dev profile start
+/ef dev profile report
+/ef dev profile stop
+/ef dev profile reset
+</code></pre>
+<p>1 と 2 は、サーバーにも DevTools が要ります。3 と 4 は、自分のゲームに入っていれば、どのサーバーでも使えます。</p>
+<p><strong>使用例:</strong></p>
+<pre><code class="language-mcfunction"># 座標 (100, 65, 200) を左下に、南向きで横3×縦2ブロックのモニターを置く
+/ef dev place 100 65 200 south 3 2 mypack:lobby_board 768 512 mypack:main_board
+
+# 全員に、レーダーの頁を映した空アイテムを渡す
+/ef dev item @a mypack:radar 512 384 shared_radar
 </code></pre>
 <h3>3.8 重い・表示されないときに状態を見る（<code>debug</code>）</h3>
 <pre><code class="language-mcfunction"># 自分の PC の側: 開いている頁ごとに、大きさ・細かさ・映っているか・1 秒あたりの論理のフレームと描き直しの数・画素の量・要素の数・外部の画像の量・最後の失敗
@@ -323,7 +341,7 @@
 <p>操作が落ちている疑いがあるときは、<code>/ef debug server</code> の 1 行目の <code>action(s) dropped</code> を見ます。今いるプレイヤーの、多すぎて受けなかった操作の数です。</p>
 <hr />
 <h2 id="section-4">4. データパック実践レシピ（<code>.mcfunction</code> 例）</h2>
-<h3>レシピ A: ロビーに巨大モニターと空中ホログラムを設置してスコアボード連動する</h3>
+<h3>レシピ A: ロビーの壁に大きな板を、空中に案内を出し、1 つの得点表を映す</h3>
 <p><strong>1. <code>data/mypack/enderframe_ui/scoreboard.html</code> を作成:</strong></p>
 <pre><code class="language-html">&lt;style&gt;
   body {
@@ -345,14 +363,17 @@
 &lt;/div&gt;
 </code></pre>
 <p><strong>2. <code>data/mypack/function/setup_stage.mcfunction</code>（初期設置）:</strong></p>
-<pre><code class="language-mcfunction"># ロビー壁面に 4x3 ブロックのスクリーンを設置（セッションID: arena_board）
-ef screen place 0 70 10 south 4 3 mypack:scoreboard 640 480 arena_board
+<pre><code class="language-mcfunction"># 頁を、名前を付けて読み込む（セッションID: arena_board）
+ef session load arena_board mypack:scoreboard 640 480
 
-# 中央空中に同じセッション (arena_board) を共有するビルボードホログラムも浮かべる
+# ロビーの壁の前に、南向きで動かない 4×3 ブロックの板を出す
+ef hologram bind arena_wall 2.0 71.5 10.1 arena_board 4 3 south false
+
+# 中央の空中に、同じセッション (arena_board) を映す、見る人の方を向く板も浮かべる
 ef hologram bind arena_holo 0.5 72.5 0.5 arena_board 2.5 1.8 billboard false
 </code></pre>
 <p><strong>3. <code>data/mypack/function/start_wave.mcfunction</code>（進行時の更新）:</strong></p>
-<pre><code class="language-mcfunction"># arena_board の値を替えると、壁面スクリーンと空中ホログラムの両方が同時に更新される
+<pre><code class="language-mcfunction"># arena_board の値を替えると、壁の板と空中の板の両方が、同時に替わる
 ef state set arena_board title &quot;WAVE 1 - START!&quot;
 ef state set arena_board status &quot;敵が出現しました！&quot;
 ef state set arena_board danger true

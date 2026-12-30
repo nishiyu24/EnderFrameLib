@@ -191,7 +191,7 @@ public final class UiOpener {
     }
 
     /** {@link #loadUi} に加えて、サーバーを起動し直しても同じ ID で見られるように、ワールドに覚える（アイテム・ホログラムなど、ID だけが世界に残るもの）。 */
-    static @Nullable UIStateImpl loadSavedUi(MinecraftServer server, String id, ResourceLocation uiId, int width, int height) {
+    public static @Nullable UIStateImpl loadSavedUi(MinecraftServer server, String id, ResourceLocation uiId, int width, int height) {
         UIStateImpl state = loadUi(id, uiId, width, height);
         SavedDisplays saved = state != null ? SavedDisplays.of(server) : null;
         if (saved != null) saved.putPage(id, new SavedDisplays.Page(uiId, width, height));
@@ -223,7 +223,7 @@ public final class UiOpener {
     /** 頁 {@code uiId} をサーバーが持っているか。 */
     public static boolean isOnServer(ResourceLocation uiId) { return serverPage(uiId) != null; }
 
-    static String nameOf(String prefix, ResourceLocation uiId) {
+    public static String nameOf(String prefix, ResourceLocation uiId) {
         return prefix + uiId.getNamespace() + "_" + uiId.getPath().replace('/', '_');
     }
 

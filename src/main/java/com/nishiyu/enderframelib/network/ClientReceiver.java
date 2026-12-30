@@ -29,9 +29,6 @@ public interface ClientReceiver {
     /** ホログラムを消す（空なら全部）。 */
     void removeHologram(String id);
 
-    /** 見本のデスクトップを開く（{@code window} は初めに開く窓。空なら開かない）。 */
-    void openDesktop(String window);
-
     /** 頼んだ実体とブロックの値の、変わった分が届いた。 */
     void entityValues(EntityValuesS2CPacket packet);
 

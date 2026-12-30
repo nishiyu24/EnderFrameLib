@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
-import com.nishiyu.enderframelib.content.EnderFrameContent;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
 import com.nishiyu.enderframelib.server.UiRequests;
@@ -141,7 +140,7 @@ public class TravelGameTest {
     }
 
     private static void screen(ServerLevel level, BlockPos pos, String sessionId) {
-        level.setBlockAndUpdate(pos, EnderFrameContent.DISPLAY_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(pos, TestScreens.SCREEN.defaultBlockState());
         EnderScreenBlockEntity screen = (EnderScreenBlockEntity) level.getBlockEntity(pos);
         screen.setFacing(Direction.SOUTH);
         EnderScreenBlockEntity.draw(level, pos);

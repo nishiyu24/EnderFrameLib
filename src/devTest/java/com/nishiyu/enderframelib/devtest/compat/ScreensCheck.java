@@ -45,7 +45,7 @@ final class ScreensCheck {
     }
 
     static void place(int x, int y, int z, String page, String size, String id) {
-        command("ef screen place %d %d %d north 3 2 %s %s %s".formatted(x, y, z, page, size, id));
+        command("ef dev place %d %d %d north 3 2 %s %s %s".formatted(x, y, z, page, size, id));
     }
 
     static boolean shown(int count) {
