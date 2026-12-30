@@ -86,6 +86,16 @@ class PageHandsTest {
     }
 
     @Test
+    @DisplayName("回り続ける 3D のある頁は、いつも同じ時刻（1 秒後）で落ち着く。ビューは、Minecraft の中身が動くことを知らない")
+    void aTurningSceneSettlesAfterOneSecond() {
+        session.steer();
+        session.post(() -> session.loadLocalHtml("<mc-scene id=s auto-rotate=true style='display:block;width:50px;height:50px'></mc-scene>", 400, 300));
+        PageClock clock = new PageClock.Steered(session, Map.of());
+        new PageHands(session, clock).settle();
+        assertEquals(1000, clock.now(), 40);
+    }
+
+    @Test
     @DisplayName("自分で進める頁では、届く物を待っても、時刻は動かない")
     void waitingDoesNotMoveTheClock() {
         session.steer();

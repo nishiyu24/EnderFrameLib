@@ -521,6 +521,9 @@ public final class SessionContext {
 
     public boolean steered() { return steered; }
 
+    /** 時刻で動く Minecraft の中身（回る 3D など）があるか。ビューは知らないので、休んでよいかは、ビューとこれの両方で決まる。 */
+    public boolean moves() { return live; }
+
     /**
      * {@link #steer} した頁の、時刻 {@code now} の 1 フレーム（Minecraft のスレッド）。終えたら（先に頼んだ仕事も）、答えが届く。
      */
@@ -557,9 +560,7 @@ public final class SessionContext {
     }
 
     /** Minecraft のスレッドが最後に写したテンプレート変数の値（まだ無ければ null）。 */
-    public Map<String, String> env() {
-        return env;
-    }
+    public Map<String, String> env() { return env; }
 
     /**
      * 1 フレームの論理の側（列の上。ビューの仕事の外）: テンプレート変数を写し、ビューの論理の 1 フレーム（{@code requestAnimationFrame}・

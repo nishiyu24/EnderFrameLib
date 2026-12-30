@@ -194,3 +194,4 @@ EF13-2 | ProblemWatchTest#listsWhenMadeBeforeMinecraft | 26.x で /ef dev proble
 EF13-4 | WebSceneContextAttributesTest#autoRotateFollowsTheClockOfThePage | 自動で回る <mc-scene> と <mc-entity> が、頁の時刻でなく PC の時計で回った（同じ時刻の頁を撮っても、絵が毎回違った）
 EF13-4 | McContentKeyTest#aReopenedPageDoesNotShowTheOldScene | 頁を閉じて同じ ID で開き直すと、<mc-scene> に、閉じた頁の絵が出ることがあった
 EF13-8 | PageHandsTest#aStillPageSettlesAtOnce | DevTools の頁の試験が、動かない頁でも撮るたびに 1 秒ぶんのフレームを回した（描いていない頁のビューは、いつも次のフレームが要ると答える）
+EF13-8 | PageHandsTest#aTurningSceneSettlesAfterOneSecond | 頁の試験が、回り続ける <mc-scene> のある頁を、止まっていると見てすぐ撮った（a79d5494 から。前に認めた絵と、3D の向きが違った）

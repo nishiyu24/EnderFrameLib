@@ -9,7 +9,7 @@ public sealed interface PageClock {
     /** 1 フレーム進める。 */
     void frame();
 
-    /** ビューが次にフレームを要るまでのミリ秒（動きが無ければ無限大）。 */
+    /** 頁が次にフレームを要るまでのミリ秒（動きが無ければ無限大）。 */
     double untilNext();
 
     /** 頁の外から届く物（画像）を受け取らせる。自分で進める頁では、時刻は動かない: 待った長さが、頁の姿に出ない。 */
@@ -44,7 +44,7 @@ public sealed interface PageClock {
 
         @Override public void receive() { OnGame.await(OnGame.call(() -> session.stepTo(now, env))); }
 
-        @Override public double untilNext() { return OnGame.call(() -> PagePicture.whileDrawn(session, now, session.view()::untilNextFrameMs)); }
+        @Override public double untilNext() { return session.moves() ? 0 : OnGame.call(() -> PagePicture.whileDrawn(session, now, session.view()::untilNextFrameMs)); }
 
         @Override public void pass(double ms) { for (double end = now + ms - FRAME / 2; now < end; ) frame(); }
 
@@ -65,7 +65,7 @@ public sealed interface PageClock {
             for (long end = System.currentTimeMillis() + MOST_MS; session.finished() <= before + 1 && System.currentTimeMillis() < end; ) sleep(5);
         }
 
-        @Override public double untilNext() { return session.view().untilNextFrameMs(); }
+        @Override public double untilNext() { return session.moves() ? 0 : session.view().untilNextFrameMs(); }
 
         @Override public void receive() { frame(); }
 
