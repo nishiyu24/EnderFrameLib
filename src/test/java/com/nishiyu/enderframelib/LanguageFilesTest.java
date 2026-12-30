@@ -128,6 +128,9 @@ class LanguageFilesTest {
         for (Path file : ModRatchetSupport.javaFiles(DEVTOOLS)) {
             String code = Files.readString(file, StandardCharsets.UTF_8);
             used.addAll(strings(code, "(?:(?:commands|item)\\.)?enderframelib(?:_devtools)?\\.[\\w.]*\\w"));
+            if (file.endsWith("ProblemLines.java")) {
+                for (Matcher m = Pattern.compile("\\btext\\(\"([a-z_.]+)\"").matcher(code); m.find(); ) used.add("enderframelib_devtools.problem." + m.group(1));
+            }
             if (!Set.of("DisplayRodMenu.java", "SelfDisplay.java").contains(file.getFileName().toString())) continue;
             for (Matcher m = Pattern.compile("\\btext\\((?:hud \\? \"([a-z_.]+)\" : )?\"([a-z_.]+)\"").matcher(code); m.find(); ) {
                 if (m.group(1) != null) used.add("enderframelib_devtools.rod." + m.group(1));

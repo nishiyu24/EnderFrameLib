@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.resource.PageProblems;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.host.ViewState;
 import io.github.bulixengine.web.Element;
@@ -34,6 +35,7 @@ public class ReactiveStateStore {
     private final Supplier<View> view;
     /** ビューへ渡す仕事をセッションの論理の側で動かす口（DOM へ写すのは論理の側。M3f-9b）。 */
     private final Consumer<Runnable> onLogic;
+    private final PageProblems problems;
     private final Map<String, String> values = new ConcurrentHashMap<>();
     private final Map<String, List<Map<String, String>>> lists = new ConcurrentHashMap<>();
     /** サーバーが送った鍵（画面が自分で入れた鍵と分ける。{@link #dropServerKeysExcept}）。 */
@@ -44,11 +46,12 @@ public class ReactiveStateStore {
     /** 最後に値を渡したビュー（替われば全てを渡し直す）。 */
     private volatile View pushedTo;
 
-    /** {@code view} が今のビュー（無ければ null）を返し、{@code onLogic} がビューの論理の側で仕事を動かす店。 */
-    ReactiveStateStore(String sessionId, Supplier<View> view, Consumer<Runnable> onLogic) {
+    /** {@code view} が今のビュー（無ければ null）を返し、{@code onLogic} がビューの論理の側で仕事を動かし、見張りの失敗を {@code problems} に足す店。 */
+    ReactiveStateStore(String sessionId, Supplier<View> view, Consumer<Runnable> onLogic, PageProblems problems) {
         this.sessionId = sessionId;
         this.view = Objects.requireNonNull(view, "view");
         this.onLogic = Objects.requireNonNull(onLogic, "onLogic");
+        this.problems = Objects.requireNonNull(problems, "problems");
     }
 
     public ReactiveStateStore set(String key, Object value) {
@@ -238,6 +241,7 @@ public class ReactiveStateStore {
     }
 
     private void warnOnce(String kind, String key, Throwable t) {
+        problems.failed(kind + " " + key, t);
         if (loggedCallbackFailures.add(kind + ":" + key)) {
             LOGGER.warn("[ReactiveStateStore] session={} の {} '{}' が例外を投げました（以後この組み合わせでは警告しません）", sessionId, kind, key, t);
         }

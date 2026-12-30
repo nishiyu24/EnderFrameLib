@@ -154,6 +154,7 @@ public final class OwnPage {
     private void load(SessionContext session) {
         ClientTemplate file = template != null ? ClientTemplateManager.getTemplate(template) : null;
         session.setKind(file != null ? SessionKind.TEMPLATE : SessionKind.LOCAL);
+        session.missingTemplate(file == null ? template : null);
         String text = html;
         session.post(() -> {
             if (file != null) session.loadTemplate(file, 0, 0);

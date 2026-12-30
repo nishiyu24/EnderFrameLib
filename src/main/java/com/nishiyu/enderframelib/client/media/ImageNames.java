@@ -13,4 +13,7 @@ public interface ImageNames {
 
     /** サーバーに名乗る、この頁の ID。 */
     default String page() { return ""; }
+
+    /** 画像 {@code src} は、どこにも無いか、絵として読めない。描くたびに呼ばれる。 */
+    default void missing(String src) { }
 }

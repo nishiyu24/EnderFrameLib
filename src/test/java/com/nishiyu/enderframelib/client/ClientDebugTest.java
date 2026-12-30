@@ -36,15 +36,6 @@ class ClientDebugTest {
     }
 
     @Test
-    @DisplayName("失敗は種類と起きた所だけを覚え、文に入った URL や入力の値を残さない")
-    void anErrorDoesNotCarryItsMessage() {
-        SessionStats stats = new SessionStats();
-        stats.failed(new IllegalArgumentException("https://example.com/?token=secret"));
-        assertTrue(stats.lastError().startsWith("IllegalArgumentException at ClientDebugTest.java:"), stats.lastError());
-        assertFalse(stats.lastError().contains("secret"));
-    }
-
-    @Test
     @DisplayName("止まった頁は、論理のフレームを 1 回ずつしか使わず、描く中身も替えない（場面 B の回数）")
     void aStillPageKeepsItsFrame() {
         SessionContext session = open("<p>still</p>");

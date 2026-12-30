@@ -21,9 +21,14 @@ public final class ClientTools {
         DisplaySurfaces.init();
         FrameProfile profile = new FrameProfile();
         profile.listen(events);
+        ProblemWatch problems = ProblemWatch.start(events);
         EnderFrameClientAPI.get().addCommand(DevTools.MODID, "dev", (dev, context) -> dev
                 .then(literal("desktop").executes(run -> openDesktop()))
                 .then(literal("devkit").executes(run -> exportDevKit(run.getSource())))
+                .then(literal("problems").executes(run -> {
+                    problems.list(line -> run.getSource().sendSuccess(() -> line, false));
+                    return 1;
+                }))
                 .then(profile.command()));
     }
 

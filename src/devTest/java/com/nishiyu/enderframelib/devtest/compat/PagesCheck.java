@@ -185,7 +185,8 @@ final class PagesCheck {
         return chat();
     }
 
-    private static String chat() {
+    /** チャットの行（古い順に {@code " / "} でつなぐ）。 */
+    static String chat() {
         return on(() -> {
             var all = net.minecraft.client.gui.components.ChatComponent.class.getDeclaredField("allMessages");
             all.setAccessible(true);

@@ -3,6 +3,8 @@ package com.nishiyu.enderframelib.client;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.resource.PageNames;
 import com.nishiyu.enderframelib.resource.PageOrigin;
+import com.nishiyu.enderframelib.resource.PageProblems;
+import com.nishiyu.enderframelib.resource.ProblemKind;
 import com.nishiyu.enderframelib.resource.SourcedText;
 import io.github.bulixengine.host.ScriptHost;
 import io.github.bulixengine.host.View;
@@ -22,23 +24,28 @@ final class PageScripts implements ScriptHost {
     static final String NOT_OWN = "A page has a <script> that does not run. Scripts run only in pages that this game reads by name from the player's own files (a mod, a resource pack "
             + "or the pages folder), not in HTML from a server (/ef open, Ui.datapack, Ui.html) and not in HTML that Java code passes as text";
 
+    private static final String NO_RHINO = "Nothing here can run its scripts. Pages run JavaScript only when the mod Rhino is installed (KubeJS brings it)";
+    private static final String NOT_WRITTEN = "a <script> is not the one written in the file, so it does not run. {{…}} cannot be used in it";
+
     private final PageScripting game;
     private final PageFiles files;
+    private final PageProblems problems;
     /** 今の文書にした（これから解析する）本文と、その中で次のスクリプトを探し始める所。 */
     private SourcedText page = SourcedText.NONE;
     private String source = "";
     private int next;
     private @Nullable Running running;
 
-    PageScripts(PageScripting game, PageFiles files) {
+    PageScripts(PageScripting game, PageFiles files, PageProblems problems) {
         this.game = game;
         this.files = files;
+        this.problems = problems;
     }
 
     /** セッションの頁のスクリプト。ゲームの用意が無ければ（試験など）null。 */
-    static @Nullable PageScripts of(PageFiles files) {
+    static @Nullable PageScripts of(PageFiles files, PageProblems problems) {
         PageScripting game = PageScripting.current();
-        return game == null ? null : new PageScripts(game, files);
+        return game == null ? null : new PageScripts(game, files, problems);
     }
 
     /** 実行系があるときだけ、エンジンにスクリプトを渡させる（渡させると、解析がスクリプトごとに止まる）。 */
@@ -50,12 +57,18 @@ final class PageScripts implements ScriptHost {
         source = page.text().replace("\r\n", "\n"); // 解析器も、改行を揃えてから読む
         next = 0;
         if (game.runtime == null && page.origin() == PageOrigin.OWN && source.contains("<script")) {
-            game.tellOnce("The page " + page.at() + " has a <script>, but nothing here can run it. Pages run JavaScript only when the mod Rhino is installed (KubeJS brings it)");
+            problems.add(ProblemKind.SCRIPT, "", NO_RHINO, page.at(), 0);
+            game.tellOnce("The page " + page.at() + " has a <script>. " + NO_RHINO);
         }
     }
 
     /** サーバーが送った頁を映した。その中のスクリプトは、エンジンが渡してこない（解析は別の文書でする）。 */
-    void served(String html) { if (html.contains("<script")) game.tellOnce(NOT_OWN); }
+    void served(String html) { if (html.contains("<script")) notOwn(); }
+
+    private void notOwn() {
+        problems.add(ProblemKind.SCRIPT, "", NOT_OWN);
+        game.tellOnce(NOT_OWN);
+    }
 
     /** 文書が外れた（次の文書の前と、閉じるとき）: 残っている受け手とタイマーも、もう動かない。 */
     void closed() {
@@ -66,14 +79,15 @@ final class PageScripts implements ScriptHost {
     @Override
     public void runScript(Window window, Script script) {
         if (files.origin() != PageOrigin.OWN) {
-            game.tellOnce(NOT_OWN);
+            notOwn();
             return;
         }
         String at = String.valueOf(page.at());
         boolean file = script.src() != null;
         int line = file ? source.contains(script.src()) ? 1 : 0 : lineOf(script.text());
         if (line == 0) {
-            EnderFrameLib.LOGGER.error("[EnderFrameLib] {}: a <script> is not the one written in the file, so it does not run. {{…}} cannot be used in it", at);
+            problems.add(ProblemKind.SCRIPT, "", NOT_WRITTEN, at, 0);
+            EnderFrameLib.LOGGER.error("[EnderFrameLib] {}: {}", at, NOT_WRITTEN);
             return;
         }
         if (running == null) running = new Running();
@@ -106,6 +120,7 @@ final class PageScripts implements ScriptHost {
         @Override
         public void failed(String message, String file, int line) {
             String text = file + (line > 0 ? ":" + line : "") + ": " + message;
+            problems.add(ProblemKind.SCRIPT, "", message, file, line);
             if (failures.size() < MAX_FAILURES && failures.add(text)) EnderFrameLib.LOGGER.error("[EnderFrameLib] a page script failed: {}", text);
         }
 

@@ -95,6 +95,18 @@ its size and the attributes that connect it to your mod. In the development runs
 (<a href="getting-started.html#section-1">one line in Gradle</a>). In a normal game, for example for KubeJS or a modpack, put
 <code>enderframelib_devtools-&lt;version&gt;.jar</code> in <code>mods/</code> next to EnderFrameLib and turn on Developer Mode. Both must be
 the same version; the game says so at the start if they are not. Players do not need it: without it, F12 goes to the page.</p>
+<p>DevTools also finds the mistakes in your page, so you do not have to search the log. When you open a page that has some, a line
+appears in the chat. Click it, or type <code>/ef dev problems</code>, to list them with the file and the line where they are written. On
+a screen, the number is at the bottom left, and F12 lists them there. It finds:</p>
+<ul>
+<li>CSS files, scripts and pictures that do not exist</li>
+<li>CSS that the page cannot use: a misspelled property, value, selector or at-rule</li>
+<li>errors in the scripts of the page</li>
+<li>exceptions in your Java code that a page started: event listeners, timers and actions</li>
+<li>actions that the page used but its HTML does not declare, and values that cannot be sent</li>
+</ul>
+<p>In a single-player world the list includes the server side. On a server, <code>/ef dev problems server</code> lists it. Errors in KubeJS
+scripts are in <code>/kubejs errors</code>.</p>
 <hr />
 <h2 id="section-4">Server settings</h2>
 <p>The first start of a server creates <code>config/enderframelib-server.toml</code>. Edit and save it: the values apply without a

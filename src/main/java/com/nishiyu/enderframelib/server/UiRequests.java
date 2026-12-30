@@ -118,6 +118,8 @@ public final class UiRequests {
             receiver.run();
         } catch (Exception e) {
             EnderFrameLib.LOGGER.error("[EnderFrameLib] the action '{}' of UI '{}' failed", packet.action(), packet.instanceId(), e);
+            UIStateImpl state = UIStateManager.find(packet.instanceId());
+            if (state != null) state.problems().failed(packet.action(), e);
         }
     }
 }

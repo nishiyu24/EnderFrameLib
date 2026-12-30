@@ -66,7 +66,7 @@ class InspectorTest {
     @DisplayName("配った JAR の起動では、開発者モードを入れている間だけ効く")
     void worksOnlyWhileItIsAllowed() {
         boolean[] allowed = {false};
-        InspectorOverlay overlay = new InspectorOverlay(() -> allowed[0]);
+        InspectorOverlay overlay = new InspectorOverlay(() -> allowed[0], new ProblemWatch(line -> { }, Runnable::run));
         assertFalse(overlay.keyPressed(GLFW.GLFW_KEY_F12, 0, 0));
         allowed[0] = true;
         assertFalse(overlay.showing(), "効かない間に押した分は、数えない");

@@ -71,7 +71,7 @@ public final class ClientDebug {
             rows.add(new Row(s.sessionId(), s.kind(), s.origin(), s.width(), s.height(), s.stats().density(), s.stats().shown(now),
                     Math.round((count.logic - then.logic) / seconds), Math.round((count.repaints - then.repaints) / seconds),
                     use == null ? 0 : use.cpuBytes() + use.gpuBytes(), elements, s.elements().full(),
-                    images == null ? 0 : images.bytes(), images != null && images.full(), s.stats().lastError()));
+                    images == null ? 0 : images.bytes(), images != null && images.full(), s.problems().lastFailure()));
         }
         ResourceUsage all = ClientViews.usage();
         return lines(rows, WebHudRenderer.trackerBoards(), all == null ? 0 : all.cpuBytes(), all == null ? 0 : all.gpuBytes(), Minecraft.getInstance().getFps());

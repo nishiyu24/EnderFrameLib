@@ -4,13 +4,19 @@ import com.nishiyu.enderframelib.client.ClientFrameClock;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionKind;
+import com.nishiyu.enderframelib.loader.Loader;
 import com.nishiyu.enderframelib.resource.PageOrigin;
+import com.nishiyu.enderframelib.resource.PageProblem;
+import com.nishiyu.enderframelib.resource.ProblemKind;
+import com.nishiyu.enderframelib.server.state.UIStateImpl;
+import com.nishiyu.enderframelib.server.state.UIStateManager;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.inspect.Inspector;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLInputElement;
 import io.github.bulixengine.web.HTMLSelectElement;
 import io.github.bulixengine.web.HTMLTextAreaElement;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +46,8 @@ public final class OpenPage {
 
     public OpenPage(SessionContext session) { this.session = session; }
 
+    public SessionContext session() { return session; }
+
     /** 開いている全ての頁（ID の順）。 */
     public static List<OpenPage> all() {
         return ClientWebManager.sessions().stream().sorted(Comparator.comparing(SessionContext::sessionId)).map(OpenPage::new).toList();
@@ -66,6 +74,22 @@ public final class OpenPage {
     public CompletableFuture<Optional<ElementFacts>> facts(ElementHandle at) {
         return session.ask(() -> element(at).map(el -> new ElementFacts(PageNode.of(session.view(), el, PageNode.Limits.ONE),
                 Inspector.of(session.view()).element(at).orElse(null), value(el))));
+    }
+
+    /** 頁のファイルを読み、間違いを調べる。ファイルを読み直すので、{@link #version} が替わったときだけ頼む。 */
+    public CompletableFuture<PageCheck> check() { return session.ask(() -> new PageCheck(session)); }
+
+    /** 頁か CSS を読み直すたびに替わる数。 */
+    public int version() { return session.files().version(); }
+
+    /** 今の頁で起きた間違い（見つかった順。同じ PC で動くサーバーの側の分も。捨てられた CSS は {@link #check} で分かる）。 */
+    public List<PageProblem> happened() {
+        List<PageProblem> all = new ArrayList<>(session.problems().list());
+        String missing = session.missingTemplate();
+        if (missing != null) all.add(new PageProblem(ProblemKind.PAGE, missing, "", null, 0, 1));
+        UIStateImpl server = Loader.server() == null ? null : UIStateManager.find(session.sessionId());
+        if (server != null) all.addAll(server.problems().list());
+        return all;
     }
 
     /** 頁に渡っている値（{@code data-bind} などの鍵 → 文字。一覧は入らない）。 */

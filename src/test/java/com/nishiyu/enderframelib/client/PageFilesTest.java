@@ -2,10 +2,14 @@ package com.nishiyu.enderframelib.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.nishiyu.enderframelib.client.media.ImageNames;
 import com.nishiyu.enderframelib.resource.McResourceText;
+import com.nishiyu.enderframelib.resource.PageProblems;
+import com.nishiyu.enderframelib.resource.ProblemKind;
+import com.nishiyu.enderframelib.resource.PageProblem;
 import com.nishiyu.enderframelib.resource.SourcedText;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,13 +17,15 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /** 頁の読んだファイルのうち、変わったものを答える（EF6-1）。 */
 class PageFilesTest {
     private final Map<String, String> disk = new HashMap<>(Map.of("mymod:a.html", "<p>1</p>", "mymod:a.css", "p{color:red}"));
-    private final PageFiles files = new PageFiles();
+    private final PageProblems problems = new PageProblems();
+    private final PageFiles files = new PageFiles(problems);
 
     @BeforeEach
     void open() {
@@ -41,6 +47,32 @@ class PageFilesTest {
         disk.put("mymod:a.css", "p{color:blue}");
         assertEquals(new PageFiles.Changes(false, Set.of("mymod:a.css")), files.changes());
         assertFalse(files.changes().any());
+    }
+
+    @Test
+    @DisplayName("無い CSS は間違いとして残り、頁を読み直すと消える（EF13-2）")
+    void aMissingFileIsAProblemOfThePage() {
+        assertNull(files.style("gone.css"));
+        assertNull(files.style("gone.css"));
+        files.images("p").missing("gone.png");
+        assertEquals(List.of(new PageProblem(ProblemKind.FILE, "gone.css", "", null, 0, 2), new PageProblem(ProblemKind.IMAGE, "gone.png", "", null, 0, 1)), problems.list());
+        disk.put("gone.css", "p{}");
+        files.style("gone.css");
+        assertEquals(List.of("gone.png"), problems.list().stream().map(PageProblem::subject).toList(), "置いたファイルは、頁を読み直さなくても消える");
+        int version = files.version();
+        files.opened(() -> disk.get("mymod:a.html"), SourcedText.own(disk.get("mymod:a.html")));
+        assertEquals(List.of(), problems.list());
+        assertNotEquals(version, files.version());
+    }
+
+    @Test
+    @DisplayName("頁が使っているファイルを、名前と今の中身で答える（EF13-2）")
+    void theUsedFilesAreReadAgain() {
+        disk.put("mymod:a.css", "p{color:blue}");
+        assertEquals(List.of("", "mymod:a.css"), files.used().stream().map(PageFiles.Used::written).toList());
+        assertEquals(List.of("<p>1</p>", "p{color:blue}"), files.used().stream().map(u -> u.file().text()).toList());
+        files.opened(null, SourcedText.unknown("<p>made</p>"));
+        assertEquals(List.of("<p>made</p>"), files.used().stream().map(u -> u.file().text()).toList());
     }
 
     @Test
@@ -66,7 +98,7 @@ class PageFilesTest {
     @DisplayName("サーバーのフォルダーの画像: ほかのサーバーの頁では、遊ぶ人のフォルダーを見ない。このゲームの中のサーバーなら、同じフォルダーなので見る")
     void imagesOfTheServersFolder() {
         for (boolean here : new boolean[]{false, true}) {
-            PageFiles page = new PageFiles(() -> here);
+            PageFiles page = new PageFiles(problems, () -> here);
             page.servedByServer("pages:admin/users.html");
             ImageNames names = page.images("shop");
             assertEquals(here ? "pages:admin/a.png" : null, names.here("a.png"));

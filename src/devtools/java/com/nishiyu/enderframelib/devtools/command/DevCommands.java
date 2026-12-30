@@ -13,14 +13,20 @@ import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
 import com.nishiyu.enderframelib.devtools.DevTools;
 import com.nishiyu.enderframelib.devtools.display.DisplayContent;
+import com.nishiyu.enderframelib.devtools.page.ProblemLines;
+import com.nishiyu.enderframelib.resource.PageProblem;
 import com.nishiyu.enderframelib.server.BlockScreens;
 import com.nishiyu.enderframelib.server.CommandArgs;
 import com.nishiyu.enderframelib.server.EnderFrameCommands;
 import com.nishiyu.enderframelib.server.IdArgument;
 import com.nishiyu.enderframelib.server.ScreenCommands;
 import com.nishiyu.enderframelib.server.UiOpener;
+import com.nishiyu.enderframelib.server.state.UIStateImpl;
+import com.nishiyu.enderframelib.server.state.UIStateManager;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
@@ -35,7 +41,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * {@code /ef dev place}（ディスプレイブロックを並べて頁を映す）と {@code /ef dev item}（頁を映した空アイテムを渡す）。置いた画面の操作は、本体の
+ * {@code /ef dev place}（ディスプレイブロックを並べて頁を映す）・{@code /ef dev item}（頁を映した空アイテムを渡す）・{@code /ef dev problems server}。置いた画面の操作は、本体の
  * {@code /ef screen}・{@code /ef item} で行う。
  */
 public final class DevCommands {
@@ -57,6 +63,8 @@ public final class DevCommands {
 
     static void build(LiteralArgumentBuilder<CommandSourceStack> dev) {
         dev
+                // /ef dev problems server （開いている頁の、サーバーの側の間違い。server の無い方は、打った人のクライアントが答える）
+                .then(literal("problems").then(literal("server").executes(run -> problems(run.getSource()))))
                 // /ef dev place <pos> <facing> <blocks_w> <blocks_h> [<ui_id> [<px_w> <px_h> [<session_id>]]]
                 .then(literal("place").then(argument("pos", BlockPosArgument.blockPos())
                         .then(argument("facing", StringArgumentType.word()).suggests(EnderFrameCommands.SUGGEST_FACING)
@@ -65,6 +73,16 @@ public final class DevCommands {
                 // /ef dev item [<targets> [<ui_id> [<px_w> <px_h> [<session_id>]]]]
                 .then(literal("item").executes(run -> give(run.getSource(), List.of(run.getSource().getPlayerOrException()), new Page(SAMPLE, 0, 0, "")))
                         .then(withPage(argument("targets", EntityArgument.players()), (run, page) -> give(run.getSource(), EntityArgument.getPlayers(run, "targets"), page))));
+    }
+
+    private static int problems(CommandSourceStack source) {
+        Map<String, List<PageProblem>> found = new TreeMap<>();
+        for (String id : UIStateManager.stateIds()) {
+            UIStateImpl state = UIStateManager.find(id);
+            if (state != null) found.put(id, state.problems().list());
+        }
+        ProblemLines.all(found).forEach(line -> source.sendSuccess(() -> line, false));
+        return 1;
     }
 
     /** {@code at} と、その後ろの {@code [<ui_id> [<px_w> <px_h> [<session_id>]]]}。 */

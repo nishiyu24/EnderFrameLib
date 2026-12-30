@@ -7,11 +7,14 @@ import com.nishiyu.enderframelib.client.gui.PageTool;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.devtools.page.OpenPage;
 import com.nishiyu.enderframelib.devtools.page.PageNode;
+import com.nishiyu.enderframelib.devtools.page.ProblemLines;
+import com.nishiyu.enderframelib.resource.PageProblem;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -26,9 +29,14 @@ final class InspectorOverlay implements PageTool.OnScreen {
     private static final List<Shown> SHOWN = List.of(new Shown("data-model", "§d", ""), new Shown("data-bind", "§d", ""), new Shown("data-slot", "§6", "#"), new Shown("onclick", "§c", ""));
 
     private final BooleanSupplier active;
+    private final ProblemWatch problems;
     private boolean open;
 
-    InspectorOverlay(BooleanSupplier active) { this.active = active; }
+    /** @param problems 間違いを調べる口（この画面の分） */
+    InspectorOverlay(BooleanSupplier active, ProblemWatch problems) {
+        this.active = active;
+        this.problems = problems;
+    }
 
     boolean showing() { return open && active.getAsBoolean(); }
 
@@ -41,10 +49,13 @@ final class InspectorOverlay implements PageTool.OnScreen {
 
     @Override
     public void draw(GuiGraphics guiGraphics, Font font, SessionContext session, int webX, int webY, int width, int height) {
-        if (!showing()) return;
+        if (!active.getAsBoolean()) return;
+        List<PageProblem> found = problems.problems(new OpenPage(session));
+        if (!open && found.isEmpty()) return;
         RenderSystem.disableDepthTest();
         try {
-            render(guiGraphics, font, webX, webY, width, height, inspect(session, webX, webY));
+            if (open) render(guiGraphics, font, webX, webY, width, height, inspect(session, webX, webY));
+            drawProblems(guiGraphics, font, height, found);
         } finally {
             RenderSystem.enableDepthTest();
         }
@@ -67,6 +78,24 @@ final class InspectorOverlay implements PageTool.OnScreen {
             if (value != null) lines.add(each.color + each.attribute + ": §f" + each.mark + value);
         }
         return new Inspection(x, y, w, h, List.copyOf(lines));
+    }
+
+    /** 間違いの数（F12 で案内を出している間は、その中身も）を、左下に。 */
+    private void drawProblems(GuiGraphics guiGraphics, Font font, int height, List<PageProblem> found) {
+        if (found.isEmpty()) return;
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable(open ? "enderframelib_devtools.problem.count" : "enderframelib_devtools.problem.count.closed", found.size()));
+        int fit = Math.max(1, (height - 40) / 11);
+        if (open) found.stream().limit(fit).forEach(p -> lines.add(ProblemLines.line(p)));
+        int wide = 0;
+        for (Component line : lines) wide = Math.max(wide, font.width(line));
+        int top = height - lines.size() * 11 - 4;
+        PoseStack pose = guiGraphics.pose();
+        pose.pushPose();
+        pose.translate(0, 0, 350f);
+        guiGraphics.fill(0, top, wide + 8, height, 0xEE3B1219);
+        for (int i = 0; i < lines.size(); i++) guiGraphics.drawString(font, lines.get(i), 4, top + 3 + i * 11, 0xFFFFFFFF, false);
+        pose.popPose();
     }
 
     /** 帯と、調べた要素の枠とカード（{@code inspection} が null なら帯だけ）。 */

@@ -3,6 +3,8 @@ package com.nishiyu.enderframelib.server.state;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.PageContent;
+import com.nishiyu.enderframelib.resource.PageProblems;
+import com.nishiyu.enderframelib.resource.ProblemKind;
 import com.nishiyu.enderframelib.resource.SourcedText;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
@@ -67,6 +69,7 @@ public class UIStateImpl implements UIState {
     private final Set<String> removedKeys = ConcurrentHashMap.newKeySet();
     /** 書けない・大きすぎることを記録済みの鍵。 */
     private final Set<String> reportedKeys = ConcurrentHashMap.newKeySet();
+    private final PageProblems problems;
     private final UiViewers viewers = new UiViewers(this);
     private final Map<String, BiConsumer<ServerPlayer, CompoundTag>> actionHandlers = new ConcurrentHashMap<>();
 
@@ -98,6 +101,7 @@ public class UIStateImpl implements UIState {
         this.templateId = templateId;
         this.instanceId = Objects.requireNonNull(instanceId, "instanceId cannot be null");
         this.page = page;
+        this.problems = page != null ? page.problems : new PageProblems();
     }
 
     /** HTML の頁の状態（本文はまだ無い）。 */
@@ -338,9 +342,13 @@ public class UIStateImpl implements UIState {
     /** 状態の失敗を、鍵ごとに 1 度だけ記録する（tick ごとに起きるので、毎回は出さない）。 */
     void reportOnce(String key, String what, @Nullable Throwable error) {
         if (reportedKeys.add(key)) {
+            problems.add(ProblemKind.VALUE, key, error == null ? what : what + ": " + error);
             EnderFrameLib.LOGGER.error("[EnderFrameLib] UI state '{}': key '{}' {} (reported once)", instanceId, key, what, error);
         }
     }
+
+    /** この UI で起きた、サーバーの側の間違い（受け手の失敗・頁に無い動作・送れない値）。 */
+    public PageProblems problems() { return problems; }
 
     // ------------------------------------------------------------------ 頁
 

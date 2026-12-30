@@ -70,14 +70,19 @@ public final class McImages implements ImageSource {
         if (src.startsWith("http://") || src.startsWith("https://")) {
             // 遠くの GIF は動画の再生が動かす（固有の大きさも再生が知らせる）ので、画像としては取らない
             HostImage image = WebImages.isGifName(src) ? null : web(src);
-            if (image == null && !isPending(src)) refused.missing(src, Refusal::ofImage);
+            if (image == null && !isPending(src)) {
+                refused.missing(src, Refusal::ofImage);
+                if (!WebImages.isGifName(src)) names.missing(src);
+            }
             return image;
         }
         String full = names.here(src);
         HostImage image = full == null ? null : pack.load(full);
         if (image == null && full != null && !full.equals(src)) image = pack.load(src);
         String asked = image != null ? null : names.atServer(src);
-        return asked == null ? image : counted(asked, () -> server.load(asked, names.page(), onArrival));
+        if (asked != null) image = counted(asked, () -> server.load(asked, names.page(), onArrival));
+        if (image == null && !isPending(src)) names.missing(src);
+        return image;
     }
 
     private @Nullable HostImage web(String src) { return counted(src, () -> WebImages.get(src, onArrival)); }

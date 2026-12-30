@@ -107,6 +107,16 @@ class OwnPageTest {
     }
 
     @Test
+    @DisplayName("ファイルの無い頁は、サーバーの頁と同じく、テンプレートが無いと分かる（EF13-2）")
+    void aPageWithoutItsFileSaysSo() {
+        page.show("mymod:nowhere", "", 0, 0);
+        page.openHud();
+        assertEquals("mymod:nowhere", session().missingTemplate());
+        page.show("<p id=p>a</p>");
+        assertNull(session().missingTemplate());
+    }
+
+    @Test
     @DisplayName("操作は持ち主が受ける。server: と書いたものだけがサーバーへ行く")
     void actions() {
         file("<b id=a onclick='add:3'></b><b id=b onclick='server:buy:5'></b><b id=c onclick='open'></b>");

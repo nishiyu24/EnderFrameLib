@@ -8,10 +8,14 @@ import com.nishiyu.enderframelib.resource.McResourceText;
 import com.nishiyu.enderframelib.resource.PageFolder;
 import com.nishiyu.enderframelib.resource.PageNames;
 import com.nishiyu.enderframelib.resource.PageOrigin;
+import com.nishiyu.enderframelib.resource.PageProblems;
+import com.nishiyu.enderframelib.resource.ProblemKind;
 import com.nishiyu.enderframelib.resource.SourcedText;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -40,7 +44,20 @@ public final class PageFiles {
         }
     }
 
+    /**
+     * 頁が使っているファイル 1 つ。
+     *
+     * @param written 頁に書いてある名前（頁の HTML なら空）
+     * @param file    ファイルの名前と本文
+     */
+    public record Used(String written, SourcedText file) {}
+
     private final Map<String, Read> read = new ConcurrentHashMap<>();
+    private final PageProblems problems;
+    /** 頁か CSS を読むたびに進む数（書くのは論理の側だけ）。 */
+    private volatile int version;
+    /** Java が作った HTML（ファイルから読んだ頁なら空）。 */
+    private volatile String made = "";
     /** 読んだものが全て手元のものなら手元（EF10-4）。1 つでもサーバーのものなら、次の頁を読むまでサーバー。 */
     private volatile PageOrigin origin = PageOrigin.SERVER;
     /** 動かしたスクリプトのファイル。変わったら、頁ごと読み直す。 */
@@ -51,9 +68,13 @@ public final class PageFiles {
     /** つないでいるサーバーが、このゲームの中で動いているか（置いた頁のフォルダーが、サーバーと同じ）。 */
     private final BooleanSupplier serverIsHere;
 
-    public PageFiles() { this(() -> Loader.server() != null); }
+    /** @param problems 無いファイルを知らせる先 */
+    public PageFiles(PageProblems problems) { this(problems, () -> Loader.server() != null); }
 
-    PageFiles(BooleanSupplier serverIsHere) { this.serverIsHere = serverIsHere; }
+    PageFiles(PageProblems problems, BooleanSupplier serverIsHere) {
+        this.problems = problems;
+        this.serverIsHere = serverIsHere;
+    }
 
     PageOrigin origin() { return origin; }
 
@@ -64,7 +85,10 @@ public final class PageFiles {
         origin = page.origin();
         at = page.at();
         served = false;
+        made = file == null ? page.text() : "";
+        problems.clear();
         if (file != null) read.put(PAGE, new Read(file, print(page.text())));
+        version++;
     }
 
     /** サーバーの頁に替わる（文書へ当てる前に呼ぶ）。HTML を読み直すのはサーバー。{@code from} は、サーバーが読んだファイルの名前（無ければ null）。 */
@@ -72,7 +96,10 @@ public final class PageFiles {
         origin = PageOrigin.SERVER;
         at = from;
         served = true;
+        made = "";
+        problems.clear();
         read.remove(PAGE);
+        version++;
     }
 
     /**
@@ -84,10 +111,12 @@ public final class PageFiles {
         if (served && PageFolder.names(PageNames.from(from, name))) return null;
         SourcedText css = McResourceText.find(from, name);
         read.put(name, new Read(() -> McResourceText.find(from, name).text(), print(css.text())));
+        version++;
         if (css.isEmpty()) {
-            EnderFrameLib.LOGGER.warn("Resource not found: {}", name.trim());
+            if (problems.add(ProblemKind.FILE, name.trim(), "")) EnderFrameLib.LOGGER.warn("Resource not found: {}{}", name.trim(), from == null ? "" : " (used by " + from + ")");
             return null;
         }
+        problems.fixed(ProblemKind.FILE, name.trim());
         if (css.origin() == PageOrigin.SERVER) origin = PageOrigin.SERVER;
         return css.text();
     }
@@ -113,6 +142,9 @@ public final class PageFiles {
 
             @Override
             public String page() { return page; }
+
+            @Override
+            public void missing(String src) { problems.add(ProblemKind.IMAGE, src, ""); }
         };
     }
 
@@ -133,6 +165,26 @@ public final class PageFiles {
         }
         return new Changes(page, styles);
     }
+
+    /**
+     * 頁が使っているファイルを、今の中身で（初めが頁の HTML）。サーバーの頁の HTML は、ここにも同じファイルがあるときだけ。ファイルを読み直す
+     * ので、間違いを調べるときだけ呼ぶ。
+     */
+    public List<Used> used() {
+        String from = at;
+        Read page = read.get(PAGE);
+        String html = page != null ? page.file.get() : made;
+        List<Used> all = new ArrayList<>();
+        all.add(new Used("", served && from != null ? McResourceText.find(from) : new SourcedText(html == null ? "" : html, origin, from)));
+        for (String name : read.keySet()) if (!name.equals(PAGE)) all.add(new Used(name, McResourceText.find(from, name)));
+        return all;
+    }
+
+    /** 頁か CSS を読み直すたびに替わる数（{@link #used} の答えが替わったかを知る）。 */
+    public int version() { return version; }
+
+    /** 動かしたスクリプトか（{@link Used#written}）。 */
+    public boolean isScript(String written) { return scripts.contains(written); }
 
     private static long print(String text) {
         return (long) text.length() << 32 | Integer.toUnsignedLong(text.hashCode());

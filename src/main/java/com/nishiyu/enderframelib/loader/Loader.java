@@ -50,6 +50,9 @@ public final class Loader {
         return pack.startsWith("mod/") ? List.of(pack.substring("mod/".length()).split(",")) : List.of();
     }
 
+    /** ローダー自身のクラスか（失敗の跡から、MOD を作る人のコードを探すとき）。 */
+    public static boolean isLoaderCode(String className) { return className.startsWith("net.neoforged."); }
+
     /** 動いているサーバー（統合サーバーも。無ければ null）。 */
     public static @Nullable MinecraftServer server() { return ServerLifecycleHooks.getCurrentServer(); }
 

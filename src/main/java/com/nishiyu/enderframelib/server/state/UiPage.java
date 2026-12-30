@@ -3,6 +3,8 @@ package com.nishiyu.enderframelib.server.state;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.network.PageContent;
 import com.nishiyu.enderframelib.network.WireLimit;
+import com.nishiyu.enderframelib.resource.PageProblems;
+import com.nishiyu.enderframelib.resource.ProblemKind;
 import com.nishiyu.enderframelib.resource.SourcedText;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,6 +34,9 @@ final class UiPage {
     /** 本文か大きさが替わるたびに進む。閲覧者ごとの送った版と比べる。 */
     private int version = 1;
     private boolean unreadable;
+
+    /** 今の本文で起きた間違い（サーバーの側の分）。 */
+    final PageProblems problems = new PageProblems();
 
     private volatile boolean pinned;
 
@@ -106,6 +111,7 @@ final class UiPage {
 
     private void changed() {
         version++;
+        problems.clear();
         toldTooLarge.clear();
         loggedTooLarge = false;
     }
@@ -136,6 +142,7 @@ final class UiPage {
             } catch (RuntimeException e) { // MOD の渡した元の失敗。空の頁を見せない
                 if (!unreadable) EnderFrameLib.LOGGER.error("[EnderFrameLib] UI '{}': the page could not be read (logged once)", id, e);
                 unreadable = true;
+                problems.failed("page", e);
             }
         }
         return text;
@@ -149,6 +156,7 @@ final class UiPage {
     /** 頁に無い動作を断った。初めての名前なら警告する。 */
     void refuse(String action) {
         if (warnedActions.size() >= MAX_WARNED_ACTIONS || !warnedActions.add(action)) return;
+        problems.add(ProblemKind.ACTION, action, "");
         EnderFrameLib.LOGGER.warn("[EnderFrameLib] refused the action '{}' of UI '{}': no element of its page declares it. "
                 + "Register it with UIState.onAction if a script sends it (logged once)", action, id);
     }
@@ -161,6 +169,7 @@ final class UiPage {
         if (content.bytes() <= WireLimit.TO_CLIENT.bytes()) return true;
         if (!loggedTooLarge) {
             loggedTooLarge = true;
+            problems.add(ProblemKind.PAGE, id, "too large to send: " + content.bytes() + " / " + WireLimit.TO_CLIENT.bytes() + " bytes");
             EnderFrameLib.LOGGER.error("[EnderFrameLib] the page of UI '{}' is too large to send: {} / {} bytes", id, content.bytes(), WireLimit.TO_CLIENT.bytes());
         }
         if (toldTooLarge.add(player.getUUID()) && player.connection != null) {

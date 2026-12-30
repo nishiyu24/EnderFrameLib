@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.network.StopViewingC2SPacket;
 import com.nishiyu.enderframelib.resource.McResourceText;
+import com.nishiyu.enderframelib.resource.ProblemKind;
 import com.nishiyu.enderframelib.resource.SourcedText;
 import net.minecraft.resources.ResourceLocation;
 
@@ -70,6 +71,7 @@ public class ClientWebManager {
         }
         boolean existed = getSession(sessionId) != null;
         SessionContext session = getOrCreateSession(sessionId);
+        if (file != null && text.isEmpty()) session.problems().add(ProblemKind.PAGE, htmlResource.toString(), "");
         // 結ぶのは論理のスレッド（M3f-9b）。空いていればここで結び終え、塞がっていれば列に入れて後で結ぶ
         Runnable bind = () -> session.bind(text, file, targetW, targetH, forceReload, existed);
         boolean done = session.answer(() -> {

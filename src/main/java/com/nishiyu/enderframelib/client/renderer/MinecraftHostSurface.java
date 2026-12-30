@@ -177,7 +177,7 @@ public final class MinecraftHostSurface {
             boolean report = FAILED.computeIfAbsent(new FailureKey(id, w, h), k -> new SurfaceRetry())
                     .failed(new Subject(session, session.documentVersion()), ClientFrameClock.now(), t);
             if (report) EnderFrameLib.LOGGER.error("[EnderFrameLib] failed to draw surface '{}'", id, t);
-            session.stats().failed(t);
+            session.problems().failed("draw", t);
             dropSession(id);
             return false;
         }

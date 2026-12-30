@@ -1,11 +1,14 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.template.ClientTemplate;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.resource.PageOrigin;
+import com.nishiyu.enderframelib.resource.PageProblems;
 import com.nishiyu.enderframelib.resource.SourcedText;
 import com.nishiyu.enderframelib.dom.SpokenElement;
 import io.github.bulixengine.host.ElementHandle;
+import io.github.bulixengine.host.ErrorReport;
 import io.github.bulixengine.host.FocusInfo;
 import io.github.bulixengine.host.FrameSnapshot;
 import io.github.bulixengine.host.HostInput;
@@ -113,13 +116,14 @@ public final class SessionContext {
         this.frame = SessionFrame.empty(size.width(), size.height());
         this.liveContent = new LiveHostContent(sessionId);
         // ストアを先に作る: ビューは作る途中で空の文書を入れ、その前の文書の片付け（{@link #onClose}）を呼ぶ
-        this.stateStore = new ReactiveStateStore(sessionId, this::view, this::onLogic);
+        this.stateStore = new ReactiveStateStore(sessionId, this::view, this::onLogic, problems);
         // 入力の部品も先に作る: ビューが作る途中で入れる最初の空の文書にもリスナーを付ける（M6f-7E）
         this.input = new SessionInput(this);
         this.elements = new PageElements(sessionId, PageElements.LIMIT, this::imagesSwapped);
         this.view = ClientViews.create(size.width(), size.height(), size.dpr(), files.images(sessionId),
                 b -> {
                     b.resources(files::style);
+                    b.onError(e -> broke(e.source() == ErrorReport.Source.EVENT_LISTENER ? e.detail() : (e.source() + " " + e.detail()).strip(), e.error()));
                     if (scripts != null) scripts.into(b);
                     b.lifecycleListener(new DocumentHooks()); // 最初の文書（最初のスクリプトの前）から結ぶ（M6f-7G-4）
                     // 動画の音はセッションが最後に描かれた場所で OpenAL から鳴らす（M6f-7G-3。再生はエンジンの標準の <video>）
@@ -180,7 +184,7 @@ public final class SessionContext {
     /** 読めなかったテンプレート（読めていれば null。EF5-3）。 */
     private volatile @org.jetbrains.annotations.Nullable String missingTemplate;
 
-    @org.jetbrains.annotations.Nullable String missingTemplate() { return missingTemplate; }
+    public @org.jetbrains.annotations.Nullable String missingTemplate() { return missingTemplate; }
 
     public void missingTemplate(@org.jetbrains.annotations.Nullable String templateId) { missingTemplate = templateId; }
 
@@ -194,13 +198,23 @@ public final class SessionContext {
         if (images != null) images.swapped();
     }
 
+    /** 今の頁で起きた間違い。 */
+    private final PageProblems problems = new PageProblems();
+
+    public PageProblems problems() { return problems; }
+
+    /** 頁のために動かした Java のコード {@code what} が失敗した（どのスレッドからでもよい）。頁とほかの受け手は続く。 */
+    private void broke(String what, Throwable error) {
+        if (problems.failed(what, error)) EnderFrameLib.LOGGER.error("[EnderFrameLib] page '{}': {} failed", sessionId, what.isEmpty() ? "a task" : what, error);
+    }
+
     /** 頁が読んだファイル（下の {@code view} を作る途中から使う）。 */
-    private final PageFiles files = new PageFiles();
+    private final PageFiles files = new PageFiles(problems);
 
     public PageFiles files() { return files; }
 
     /** 頁の {@code <script>}（ゲームの用意が無ければ null）。 */
-    private final @Nullable PageScripts scripts = PageScripts.of(files);
+    private final @Nullable PageScripts scripts = PageScripts.of(files, problems);
 
     @Nullable PageScripts scripts() { return scripts; }
 
@@ -424,8 +438,7 @@ public final class SessionContext {
     private void inView(Runnable task) {
         view.post(w -> task.run()).whenComplete((v, e) -> {
             if (e != null && !(e instanceof java.util.concurrent.CancellationException)) {
-                com.nishiyu.enderframelib.EnderFrameLib.LOGGER.error("[EnderFrameLib] session '{}' logic task failed", sessionId, e);
-                stats.failed(e);
+                broke("", e);
             }
         });
     }
