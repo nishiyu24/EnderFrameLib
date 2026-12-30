@@ -1,7 +1,5 @@
 package com.nishiyu.enderframelib.devtest.mcworld;
 
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
@@ -14,7 +12,7 @@ final class Workers implements AutoCloseable {
     private final BlockRenderDispatcher blocks;
     private final BlockAtlas atlas;
     private final MeshFiller filler;
-    private final ExecutorService threads;
+    private final UrgentFirst threads;
     private final AtomicInteger building = new AtomicInteger(), filling = new AtomicInteger(), failures = new AtomicInteger();
     private volatile LightBasis.Bake bake;
     private volatile Eye eye;
@@ -24,7 +22,7 @@ final class Workers implements AutoCloseable {
         this.blocks = blocks;
         this.atlas = atlas;
         this.filler = new MeshFiller(atlas, pool);
-        threads = Executors.newFixedThreadPool(Math.clamp(Runtime.getRuntime().availableProcessors() / 3, 1, 4), r -> {
+        threads = new UrgentFirst(Math.clamp(Runtime.getRuntime().availableProcessors() / 3, 1, 4), r -> {
             Thread t = new Thread(r, "mcworld-build");
             t.setDaemon(true);
             t.setPriority(Thread.NORM_PRIORITY - 1);
@@ -35,7 +33,7 @@ final class Workers implements AutoCloseable {
     @Override
     public void close() {
         closed = true;
-        threads.shutdownNow();
+        threads.close();
     }
 
     void eye(Eye eye) { this.eye = eye; }
@@ -54,16 +52,17 @@ final class Workers implements AutoCloseable {
 
     void build(WorldCopy.Job job, WorldScene to) {
         building.incrementAndGet();
-        run(building, job.done(), () -> to.offer(new WorldScene.Built(job.x(), job.y(), job.z(), SectionBuilder.build(blocks, atlas, job.region(), job.corner(), job.extra()))),
+        run(building, job.urgent(), job.done(),
+                () -> to.offer(new WorldScene.Built(job.x(), job.y(), job.z(), SectionBuilder.build(blocks, atlas, job.region(), job.corner(), job.extra()), job.urgent())),
                 () -> "区画 " + job.x() + ", " + job.y() + ", " + job.z() + " を組めない");
     }
 
     void fill(Region.Fill job, WorldScene to) {
         filling.incrementAndGet();
-        run(filling, () -> { }, () -> to.offer(fill(job)), () -> "まとまり " + job.region().x + ", " + job.region().y + ", " + job.region().z + " の見え方を当てられない");
+        run(filling, job.urgent(), () -> { }, () -> to.offer(fill(job)), () -> "まとまり " + job.region().x + ", " + job.region().y + ", " + job.region().z + " の見え方を当てられない");
     }
 
-    private void run(AtomicInteger count, Runnable done, Runnable work, java.util.function.Supplier<String> failed) {
+    private void run(AtomicInteger count, boolean urgent, Runnable done, Runnable work, java.util.function.Supplier<String> failed) {
         try {
             threads.execute(() -> {
                 try {
@@ -74,7 +73,7 @@ final class Workers implements AutoCloseable {
                     done.run();
                     count.decrementAndGet();
                 }
-            });
+            }, urgent);
         } catch (RejectedExecutionException e) { // 閉じた後
             count.decrementAndGet();
         }
@@ -94,6 +93,6 @@ final class Workers implements AutoCloseable {
             applied[g] = filler.decide(job.parts(), g, look, before);
             if (applied[g] != before) filled[g] = filler.fill(job.parts(), g, applied[g], look);
         }
-        return new Region.Filled(r, job.epoch(), applied, filled, b.number, e.x(), e.y(), e.z());
+        return new Region.Filled(r, job.epoch(), applied, filled, b.number, e.x(), e.y(), e.z(), job.urgent());
     }
 }

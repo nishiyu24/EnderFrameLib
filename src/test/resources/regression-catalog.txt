@@ -189,3 +189,4 @@ EF7-5 | ViewerAnswersTest#theListAvoidsEveryPage | 持ち物などの画面の�
 EF11-4 | McHostElementsTest#hiddenElementsTakeNoSpace, McTagMacrosTest#attributesOfTheTagStayOnTheElement | mc-entity・mc-slot などが hidden と data-if で隠れず、mc-slot-grid・mc-inventory・mc-bar に書いた id・class・data-if が消えた
 EF2-9 | HudListTest#aClosedHudIsNotShownAgainWithTheNextPage | HUD を閉じてすぐ同じ ID で画面を開くと、その頁が HUD にも出た（閉じた ID が、次に描くまで HUD の一覧に残った）
 EF13-11 | LibraryOnlyGameTest#bindingAPageKeepsTheHeldItem | /ef item bind と /ef item session が、画面の品物でない物を持っていると、それを空アイテムに替えて、持っていた物を消した
+EF9-11 | RoundsTest#theNearestAreSeenEveryTimeEvenWithoutTime, UrgentFirstTest#urgentWorkStartsBeforeEverythingThatWaits, RegionTest#aNearChangeDoesNotWaitForWorkThatIsNotUrgent | 見本の頁（devTest の mcworld）で壊した・置いたブロックが、遠くの地形の見回りと組み立ての後ろに並び、中央 0.2〜1.2 秒遅れて出た

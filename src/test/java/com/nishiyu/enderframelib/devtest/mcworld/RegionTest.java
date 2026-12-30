@@ -68,6 +68,30 @@ class RegionTest {
         assertTrue(a.current() && b.current() && !far.current() && !far.active());
     }
 
+    /** 手元の変化は、列で待っている急がない当て直しを待たずに頼む。その結果は、後で届いても使わない（EF9-11）。 */
+    @Test
+    void aNearChangeDoesNotWaitForWorkThatIsNotUrgent() {
+        a.change();
+        Region.Fill slow = a.ask(null);
+        assertFalse(slow.urgent());
+        assertFalse(a.hurry(LATER), "手元の変化ではない");
+        a.dirty = false;
+
+        a.urgent = true;
+        a.change();
+        assertTrue(a.hurry(System.nanoTime()), "列で待つ仕事が終わるのを待っている");
+        assertNotEquals(slow.epoch(), a.epoch);
+        a.dirty = false;
+        Region.Fill quick = a.ask(null);
+        assertTrue(quick.urgent());
+        assertEquals(a.epoch, quick.epoch());
+
+        a.urgent = true;
+        a.change();
+        assertFalse(a.hurry(LATER), "急いで頼んだ物を捨てると、変わり続ける間はいつまでも出ない");
+        assertEquals(a.epoch, quick.epoch());
+    }
+
     /** 間の距離では、今のまま。 */
     @Test
     void keepsTheRoleBetweenTheTwoDistances() {

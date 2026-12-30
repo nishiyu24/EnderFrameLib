@@ -38,7 +38,7 @@ final class WorldScene {
     private static final double REACH = 1024;
 
     /** 組み立ての結果。 */
-    record Built(int x, int y, int z, SectionMesh mesh) { }
+    record Built(int x, int y, int z, SectionMesh mesh, boolean urgent) { }
 
     private final Scene scene;
     private final Viewport3D window;
@@ -64,7 +64,8 @@ final class WorldScene {
     private final Long2ObjectOpenHashMap<Region> regions = new Long2ObjectOpenHashMap<>(), wide = new Long2ObjectOpenHashMap<>();
     private final List<Region> order = new ArrayList<>(), far = new ArrayList<>();
     private final ConcurrentLinkedQueue<Built> built = new ConcurrentLinkedQueue<>();
-    private final ConcurrentLinkedQueue<Region.Filled> filled = new ConcurrentLinkedQueue<>();
+    /** 見え方を当てた結果。{@link #hurried} は手元の変化で、量で区切らずに先に送る。 */
+    private final ConcurrentLinkedQueue<Region.Filled> filled = new ConcurrentLinkedQueue<>(), hurried = new ConcurrentLinkedQueue<>();
     private final AtomicInteger builtCount = new AtomicInteger(), filledCount = new AtomicInteger();
     /** 送っている途中の結果と、次に送る組。 */
     @Nullable
@@ -127,6 +128,7 @@ final class WorldScene {
         scene.dispose();
         built.clear();
         filled.clear();
+        hurried.clear();
         regions.clear();
         wide.clear();
         order.clear();
@@ -148,7 +150,7 @@ final class WorldScene {
 
     void offer(Region.Filled f) {
         filledCount.incrementAndGet();
-        filled.add(f);
+        (f.urgent() ? hurried : filled).add(f);
     }
 
     /** 届いて、まだ取り込んでいない区画の数。 */
@@ -196,7 +198,7 @@ final class WorldScene {
         for (Region p : far) if (p.turn(p.gap(eye.x(), eye.y(), eye.z()), System.nanoTime())) turned(p);
         schedule(eye);
         send();
-        calm = built.isEmpty() && sending == null && filled.isEmpty() && workers.idle() && !graphChanged && nothingDirty();
+        calm = built.isEmpty() && sending == null && filled.isEmpty() && hurried.isEmpty() && workers.idle() && !graphChanged && nothingDirty();
     }
 
     private void place(Eye eye) {
@@ -229,6 +231,7 @@ final class WorldScene {
         for (Region r : order) Arrays.fill(r.parts, null);
         built.clear();
         filled.clear();
+        hurried.clear();
         sending = null;
     }
 
@@ -399,7 +402,10 @@ final class WorldScene {
         else for (int s : before.animated) used[s]--;
         for (int s : b.mesh.animated) used[s]++;
         if (before == null || before.sight != b.mesh.sight) graphChanged = true;
-        if (b.mesh.quads > 0 || before != null && before.quads > 0) r.changeAll();
+        if (b.mesh.quads > 0 || before != null && before.quads > 0) {
+            r.urgent |= b.urgent;
+            r.changeAll();
+        }
     }
 
     /** 柱 1 つ分の区画を外す。 */
@@ -466,6 +472,7 @@ final class WorldScene {
     private void schedule(Eye eye) {
         int room = workers.fillRoom(filledCount.get());
         long now = System.nanoTime();
+        for (Region r : order) if (r.hurry(now)) renew(r); // 手元の変化は、空きを待たない
         while (room > 0) {
             Region best = null;
             double near = Double.MAX_VALUE;
@@ -477,9 +484,7 @@ final class WorldScene {
                 best = r;
             }
             if (best == null) break;
-            best.dirty = false;
-            best.applied = new MeshFiller.Applied[Layer.GROUPS];
-            ask(best, null);
+            renew(best);
             room--;
         }
         LightBasis.Bake bake = workers.bake();
@@ -494,15 +499,26 @@ final class WorldScene {
         }
     }
 
-    private void ask(Region r, MeshFiller.Applied @Nullable [] before) {
-        r.busy = true;
-        refills++;
-        workers.fill(new Region.Fill(r, r.epoch, r.inside(before == null), before), this);
+    /** 中身の変わったまとまりを、始めから当て直す。 */
+    private void renew(Region r) {
+        r.dirty = false;
+        r.applied = new MeshFiller.Applied[Layer.GROUPS];
+        ask(r, null);
     }
 
-    /** 届いた結果を、1 フレームに送る量を区切りながら場面へ入れる。 */
+    private void ask(Region r, MeshFiller.Applied @Nullable [] before) {
+        refills++;
+        workers.fill(r.ask(before), this);
+    }
+
+    /** 届いた結果を、1 フレームに送る量を区切りながら場面へ入れる。手元の変化は区切らず、その分だけ残りを減らす。 */
     private void send() {
         int room = VERTICES_PER_FRAME;
+        for (Region.Filled f; (f = hurried.poll()) != null; ) {
+            filledCount.decrementAndGet();
+            for (int g = 0; g < Layer.GROUPS; g++) room -= send(f, g);
+            sent(f);
+        }
         while (room > 0) {
             if (sending == null) {
                 sending = filled.poll();
@@ -510,33 +526,41 @@ final class WorldScene {
                 if (sending == null) return;
                 filledCount.decrementAndGet();
             }
-            Region r = sending.region();
-            while (nextGroup < Layer.GROUPS && room > 0) {
-                int g = nextGroup++;
-                MeshFiller.Filled f = sending.filled()[g];
-                if (sending.epoch() != r.epoch) { // 頼んだ後に外した
-                    if (f != null) filler.recycle(f);
-                } else if (sending.applied()[g] == null) {
-                    drop(r, g);
-                } else if (f != null) {
-                    send(r, g, f);
-                    room -= f.quads() * 4;
-                    vertices += f.quads() * 4L;
-                    uploads++;
-                    filler.recycle(f);
-                }
-            }
+            while (nextGroup < Layer.GROUPS && room > 0) room -= send(sending, nextGroup++);
             if (nextGroup < Layer.GROUPS) return;
-            if (sending.epoch() == r.epoch) {
-                r.busy = false;
-                r.applied = sending.applied();
-                r.bake = sending.bake();
-                r.ex = sending.ex();
-                r.ey = sending.ey();
-                r.ez = sending.ez();
-            }
+            sent(sending);
             sending = null;
         }
+    }
+
+    /** 結果の 1 組を場面へ入れる。戻り値は送った頂点の数。 */
+    private int send(Region.Filled from, int g) {
+        MeshFiller.Filled f = from.filled()[g];
+        Region r = from.region();
+        int count = 0;
+        if (from.epoch() == r.epoch) { // 違えば、頼んだ後に外した
+            if (from.applied()[g] == null) drop(r, g);
+            else if (f != null) {
+                send(r, g, f);
+                count = f.quads() * 4;
+                vertices += count;
+                uploads++;
+            }
+        }
+        if (f != null) filler.recycle(f);
+        return count;
+    }
+
+    /** 結果の全ての組を入れ終えた。 */
+    private static void sent(Region.Filled from) {
+        Region r = from.region();
+        if (from.epoch() != r.epoch) return;
+        r.busy = false;
+        r.applied = from.applied();
+        r.bake = from.bake();
+        r.ex = from.ex();
+        r.ey = from.ey();
+        r.ez = from.ez();
     }
 
     private void send(Region r, int g, MeshFiller.Filled f) {

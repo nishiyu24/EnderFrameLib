@@ -192,7 +192,10 @@ final class InnerCheck {
 
     static void run() throws Exception {
         bad = 0;
-        if (!Boolean.getBoolean("mcworld.keep")) delete(Path.of("saves", SAVE, "dimensions", "mcworld"));
+        if (!Boolean.getBoolean("mcworld.keep")) {
+            delete(Path.of("saves", SAVE, "dimensions", "mcworld"));
+            Files.deleteIfExists(Path.of("saves", SAVE, "data", "mcworld_gate.dat")); // 前の回の門の段が残した物
+        }
         McWorldCheck.world(SAVE, WorldPresets.NORMAL);
         far = server(() -> {
             MC.getSingleplayerServer().saveEverything(true, true, true);
@@ -744,8 +747,8 @@ final class InnerCheck {
         result(seen[1] == 0, "両側のブロック（7×7 塊）の違い", seen[1] + " / " + seen[0], where);
     }
 
-    /** サトウキビとサボテンの育ち具合だけの違いか。Minecraft は、これをクライアントへ送らない。 */
-    private static boolean grown(BlockState a, BlockState b) { return a.getBlock() == b.getBlock() && (a.is(Blocks.SUGAR_CANE) || a.is(Blocks.CACTUS)); }
+    /** サトウキビとサボテンの育ち具合か、火の燃え具合だけの違いか。Minecraft は、これをクライアントへ送らない。 */
+    private static boolean grown(BlockState a, BlockState b) { return a.getBlock() == b.getBlock() && (a.is(Blocks.SUGAR_CANE) || a.is(Blocks.CACTUS) || a.is(Blocks.FIRE)); }
 
     private static int[] states(Level level, int x0, int z0, int bottom, int top) {
         int[] out = new int[16 * 16 * (top - bottom)];
@@ -1020,7 +1023,7 @@ final class InnerCheck {
             return String.format(Locale.ROOT, "%.1f %.1f %.1f 向き %.1f、エメラルド %d、%s", p.getX(), p.getY(), p.getZ(), p.getYRot(), count(p.getInventory(), Items.EMERALD), s.client().world().getBlockState(gold).getBlock());
         });
         long time = server(() -> InnerWorld.level().getDayTime());
-        boolean ok = at.equals("3000.5 198.0 3000.5 向き 45.0、エメラルド 7、Block{minecraft:gold_block}") && time >= 13000 && time < 14500;
+        boolean ok = at.equals("3000.5 198.0 3000.5 向き 45.0、エメラルド 7、Block{minecraft:gold_block}") && time >= 13000 && time < 15500; // 開き直して出そろうまで、最大 90 秒（1800 刻み）待つ
         if (!ok) McWorld.LOG.info("[inner] 残ったもの: {}、時刻 {}", at, time);
         return ok;
     }

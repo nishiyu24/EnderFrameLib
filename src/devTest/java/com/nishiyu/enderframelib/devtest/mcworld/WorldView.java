@@ -93,8 +93,8 @@ final class WorldView implements AutoCloseable {
             @Override public void build(WorldCopy.Job job) { workers.build(job, scene); }
 
             @Override
-            public void empty(int x, int y, int z) {
-                scene.offer(new WorldScene.Built(x, y, z, SectionMesh.EMPTY));
+            public void empty(int x, int y, int z, boolean urgent) {
+                scene.offer(new WorldScene.Built(x, y, z, SectionMesh.EMPTY, urgent));
             }
 
             @Override

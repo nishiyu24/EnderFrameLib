@@ -42,8 +42,11 @@ final class Region {
     /** 中身が変わった（前の {@link #applied} は使えない）と、変わり始めた時刻（ns）。 */
     boolean dirty;
     private long since;
-    /** 当て直しを頼んである。 */
+    /** 手元の変化が入った（待たずに、ほかより先に当て直す）。 */
+    boolean urgent;
+    /** 当て直しを頼んである。{@link #hurried} なら、手元の変化として頼んだ。 */
     boolean busy;
+    private boolean hurried;
     /** 形を外した回数（外す前に頼んだ結果を取り込まない）。 */
     int epoch;
     boolean visible;
@@ -135,7 +138,28 @@ final class Region {
     }
 
     /** 変わった中身を、もう当て直してよいか。 */
-    boolean due(long now) { return dirty && !busy && visible && active() && (parent != null && whole() || now - since >= (parent == null ? FAR_WAIT : NEAR_WAIT)); }
+    boolean due(long now) { return dirty && !busy && visible && active() && (urgent || parent != null && whole() || now - since >= (parent == null ? FAR_WAIT : NEAR_WAIT)); }
+
+    /**
+     * 手元の変化を、今すぐ頼むか。急がない仕事が先に列にあれば、その結果は使わないことにする（列の後ろで待つ物を待つと、読み込みの間は 1 秒を
+     * 超えて遅れる）。手元の変化として頼んだ物は待つ（続けて変わっても、必ず 1 つずつ出る）。
+     */
+    boolean hurry(long now) {
+        if (!urgent || busy && hurried) return false;
+        if (busy) {
+            epoch++;
+            busy = false;
+        }
+        return due(now);
+    }
+
+    /** 当て直しの仕事を作る（{@code before} が null なら全ての組）。 */
+    Fill ask(MeshFiller.Applied @Nullable [] before) {
+        busy = true;
+        hurried = urgent;
+        urgent = false;
+        return new Fill(this, epoch, inside(before == null), before, hurried);
+    }
 
     /** 形にする区画（{@link #offset} の順）。 */
     SectionMesh[] inside(boolean again) {
@@ -150,7 +174,7 @@ final class Region {
     void reset() {
         epoch++;
         applied = new MeshFiller.Applied[Layer.GROUPS];
-        dirty = busy = false;
+        dirty = busy = urgent = false;
         bake = -1;
         asked = 0;
     }
@@ -185,8 +209,8 @@ final class Region {
     private double outside(double p, int at) { return Math.max(0, Math.max(at * (double) blocks - p, p - (at + 1.0) * blocks)); }
 
     /** 別のスレッドへ渡す、見え方の当て直しの仕事（{@code before} が null なら全ての組を作り直す）。 */
-    record Fill(Region region, int epoch, SectionMesh[] parts, MeshFiller.Applied @Nullable [] before) { }
+    record Fill(Region region, int epoch, SectionMesh[] parts, MeshFiller.Applied @Nullable [] before, boolean urgent) { }
 
     /** 当て直しの結果。{@code filled[g]} が null の組は、前のままでよい（四角形が無ければ、組ごと無くなった）。 */
-    record Filled(Region region, int epoch, MeshFiller.Applied[] applied, MeshFiller.Filled[] filled, int bake, double ex, double ey, double ez) { }
+    record Filled(Region region, int epoch, MeshFiller.Applied[] applied, MeshFiller.Filled[] filled, int bake, double ex, double ey, double ez, boolean urgent) { }
 }

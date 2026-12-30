@@ -33,8 +33,8 @@ import org.jetbrains.annotations.Nullable;
  * </ul>
  */
 final class WorldCopy implements AutoCloseable {
-    /** 組み立てる区画 1 つの仕事（不変。別のスレッドが読む）。 */
-    record Job(int x, int y, int z, RegionView region, List<AddSectionGeometryEvent.AdditionalSectionRenderer> extra, Runnable done) {
+    /** 組み立てる区画 1 つの仕事（不変。別のスレッドが読む）。{@code urgent} は、手元の変化（遠くの地形より先に組む）。 */
+    record Job(int x, int y, int z, RegionView region, List<AddSectionGeometryEvent.AdditionalSectionRenderer> extra, Runnable done, boolean urgent) {
         BlockPos corner() { return new BlockPos(x << 4, y << 4, z << 4); }
     }
 
@@ -43,12 +43,12 @@ final class WorldCopy implements AutoCloseable {
         void build(Job job);
 
         /** 何も無い区画（空気だけ）。 */
-        void empty(int x, int y, int z);
+        void empty(int x, int y, int z, boolean urgent);
 
         /** 見える範囲から外れた塊の柱。 */
         void remove(int x, int z);
 
-        /** 今、仕事を足してよい数。 */
+        /** 今、急がない仕事を足してよい数。 */
         int room();
     }
 
@@ -86,6 +86,8 @@ final class WorldCopy implements AutoCloseable {
 
     /** 1 フレームに見回る柱の割合の逆数。 */
     private static final int SLICES = 8;
+    /** 手元の柱の数（目のある柱と周りの 8 本。{@link #offsets} の初め）。手が届くブロックは必ずこの中にある。 */
+    private static final int NEAR = 9;
 
     private final ClientLevel level;
     private final int radius;
@@ -135,7 +137,9 @@ final class WorldCopy implements AutoCloseable {
     /**
      * 1 フレーム分の見回り。変化を写しへ取り込み、近い区画から仕事にする。
      *
-     * @param budget 使ってよい時間（ns）。残りは次のフレームに回す
+     * <p>手元の柱は、時間が無くても毎フレーム見て、変わった区画を急ぐ仕事にする（壊した・置いたブロックが遅れて見えないように。EF9-11）。</p>
+     *
+     * @param budget 残りに使ってよい時間（ns）。余りは次のフレームに回す
      */
     void update(double eyeX, double eyeY, double eyeZ, long budget) {
         long now = System.nanoTime(), until = now + budget;
@@ -152,8 +156,8 @@ final class WorldCopy implements AutoCloseable {
             });
         }
         // 見回りは時間の半分まで。残りで必ず、待っている区画を仕事にする
-        rounds.go(offsets.size(), offsets.size() / SLICES + 1, now + budget / 2, i -> watch(cx + offsets.get(i)[0], cz + offsets.get(i)[1]));
-        if (pending && sink.room() > 0) schedule(eyeX, eyeY, eyeZ, until);
+        rounds.go(NEAR, offsets.size(), offsets.size() / SLICES + 1, now + budget / 2, i -> watch(cx + offsets.get(i)[0], cz + offsets.get(i)[1]));
+        if (pending) schedule(eyeX, eyeY, eyeZ, until);
     }
 
     // ------------------------------------------------------------------ 変化を拾う
@@ -244,7 +248,8 @@ final class WorldCopy implements AutoCloseable {
     private void schedule(double eyeX, double eyeY, double eyeZ, long until) {
         int eye = SectionPos.blockToSectionCoord(eyeY);
         boolean left = false;
-        for (int[] o : offsets) {
+        for (int n = 0; n < offsets.size(); n++) {
+            int[] o = offsets.get(n);
             Column c = columns.get(ChunkPos.asLong(centerX + o[0], centerZ + o[1]));
             if (c == null || !c.waits || !ChunkTrackingView.isInViewDistance(centerX, centerZ, radius, c.x, c.z)) continue;
             if (!ready(c)) continue; // 届いたら watch が知らせる
@@ -259,8 +264,13 @@ final class WorldCopy implements AutoCloseable {
                     busy = true;
                     continue;
                 }
-                if (sink.room() <= 0 || System.nanoTime() > until) return;
-                send(c, i);
+                boolean urgent = n < NEAR && p.sent != 0; // 1 度組んだ手元の区画が変わった
+                if (!urgent && (sink.room() <= 0 || System.nanoTime() > until)) {
+                    if (n >= NEAR) return;
+                    busy = true; // 手元の残りの柱に、急ぐものがあるかもしれない
+                    continue;
+                }
+                send(c, i, urgent);
             }
             c.waits = busy;
             left |= busy;
@@ -268,11 +278,11 @@ final class WorldCopy implements AutoCloseable {
         pending = left;
     }
 
-    private void send(Column c, int i) {
+    private void send(Column c, int i, boolean urgent) {
         Part p = c.parts[i];
         p.sent = p.wanted;
         if (cut != null && cut.frontSection(c.x, c.z)) {
-            sink.empty(c.x, c.chunk.getMinSection() - 1 + i, c.z);
+            sink.empty(c.x, c.chunk.getMinSection() - 1 + i, c.z, urgent);
             return;
         }
         if (p.copy == null) copy(c, i, false);
@@ -280,7 +290,7 @@ final class WorldCopy implements AutoCloseable {
         BlockPos corner = new BlockPos(c.x << 4, y << 4, c.z << 4);
         var extra = List.copyOf(ClientHooks.gatherAdditionalRenderers(corner, level));
         if (p.copy.isAir() && extra.isEmpty()) {
-            sink.empty(c.x, y, c.z);
+            sink.empty(c.x, y, c.z, urgent);
             return;
         }
         SectionCopy[] around = new SectionCopy[27];
@@ -295,7 +305,7 @@ final class WorldCopy implements AutoCloseable {
         var manager = level.getModelDataManager();
         var data = manager.snapshotSectionRegion(c.x - 1, y - 1, c.z - 1, c.x + 1, y + 1, c.z + 1);
         p.busy = true;
-        sink.build(new Job(c.x, y, c.z, new RegionView(rules, around, c.x, y, c.z, data, cut), extra, () -> done.add(p)));
+        sink.build(new Job(c.x, y, c.z, new RegionView(rules, around, c.x, y, c.z, data, cut), extra, () -> done.add(p), urgent));
     }
 
     /** 窓より手前のブロックを無いものとし、切り口の区画を組み直す。 */

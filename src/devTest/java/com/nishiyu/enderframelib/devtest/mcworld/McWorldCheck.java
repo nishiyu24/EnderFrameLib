@@ -49,9 +49,9 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 実機の確認（{@code -Dmcworld.check=shots+live+hand+perf+models+inner+monitor+shelf}。gradlew runMcworldClient）: 試す世界を作り、本物の画面と写しの画面を同じ視点で
+ * 実機の確認（{@code -Dmcworld.check=shots+live+hand+perf+models+inner+monitor+shelf+lag}。gradlew runMcworldClient）: 試す世界を作り、本物の画面と写しの画面を同じ視点で
  * 撮り（shots）、変化への追い付き・歩く速さ・後片付けを見て（live）、命令とキーで開け閉めし（hand）、時間を測り（perf）、模型の欠けを数え（models）、
- * 中の世界で遊んで（inner。{@link InnerCheck}）、モニターで遊んで（monitor。{@link MonitorCheck}）、ほかのワールドを写しで開き（shelf。{@link ShelfCheck}）、
+ * 中の世界で遊んで（inner。{@link InnerCheck}）、モニターで遊んで（monitor。{@link MonitorCheck}）、ほかのワールドを写しで開き（shelf。{@link ShelfCheck}）、変わったブロックが絵に出るまでを測り（lag。{@link LagCheck}）、
  * ゲームを閉じる。結果は起動先の {@code mcworld/} に置く。台本は自分のスレッドで進み、Minecraft に触る所だけを
  * Minecraft のスレッドへ渡す。
  */
@@ -169,6 +169,7 @@ final class McWorldCheck {
             if (ASKED.contains("inner")) InnerCheck.run();
             if (ASKED.contains("monitor")) MonitorCheck.run();
             if (ASKED.contains("shelf")) ShelfCheck.run();
+            if (ASKED.contains("lag")) LagCheck.run();
             if (ASKED.contains("duo")) MonitorCheck.duo(System.getProperty("mcworld.join", "127.0.0.1:25599"));
             if (ASKED.contains("remote")) InnerCheck.remote(System.getProperty("mcworld.join", "127.0.0.1:25599"));
             if (ASKED.contains("models")) {
