@@ -33,7 +33,7 @@ class PageTestsTest {
             #far { margin-top: 400px }
             .cover { position: absolute; left: 150px; top: 0; width: 50px; height: 200px; background: black }
             .under { position: absolute; left: 155px; top: 10px; width: 20px; height: 20px }
-            .late { animation: go .3s linear forwards }
+            .late { position: absolute; left: 10px; top: 150px; margin: 0; animation: go .3s linear forwards }
             @keyframes go { from { opacity: 0 } to { opacity: 1 } }
             </style>
             <p id=gold>{{gold}}</p>
