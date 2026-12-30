@@ -27,6 +27,7 @@ bash scripts/engine-repo.sh build/engine-repo
 ./gradlew runProfileClient -PefQuickPlay=<ワールド名> -PefProfile=3   # 計測用。30 秒ごとに FPS と段ごとの表をログへ出す
                                    # （-PefProfile=N は N 回目の表でゲームを閉じる、-PefJvm=k=v,k=v は描画のスイッチ）
 ./gradlew build                    # エンジンの 3 JAR を内包した MOD の JAR（build/libs）
+python -I scripts/join-check.py    # EnderFrameLib の無い相手とつながるか（素の Minecraft、MOD の無い NeoForge、版の違う相手。--mc 26.1.2 でほかの版）
 bash scripts/manual-check.sh       # 実機の確認用の世界とパックを置く（手順は docs/TEST_SPEC_MANUAL_7H7.html）
 powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1   # 時間を測る（低性能 PC での判断と、エンジンの版か描画そのものを変えたときだけ。場面・合格の線・手順は docs/MOD_IMPROVEMENT_PLAN.md の EF0-1。-Mc 26.1.2 でほかの版）
 ```
@@ -74,8 +75,13 @@ bash scripts/duo-check.sh 26.1.2                             # 専用サーバ�
   公開の型には `@ApiStatus.AvailableSince` を、`api/` の外のパッケージには `package-info.java` に `@ApiStatus.Internal` を付ける。
   公開の `protected` の欄と、書き換えられる static の欄は作らない（`ApiBoundaryTest`）。公開の型を足したら
   `ThirdPartyModCompileTest` の見本の MOD にも使い方を足す。
-- **イベントの受け手は起動の型から登録する。** クライアントは `client/boot/EnderFrameClientInit`、共通は `EnderFrameLib` から 1 度呼ぶ。
-  型の初期化（`static { }`）で登録すると、最初に触った所で時期が決まり、失敗しても気付かない（`ModHealthRatchetTest`）。
+- **ローダー（NeoForge）の型は `loader/` の中だけで使う。** 外では、`loader/` の口を使う: 登録は `Registration`・`ClientRegistration`、
+  イベントは `ServerEvents`・`ClientEvents`、通信は `Channels`、設定のファイルは `SettingsFile`、問い合わせは `Loader`、描画で要る物は `Drawing`。
+  無い口は、要る分だけを Minecraft の型で足す（イベントの型をそのまま渡さない）。NeoForge が Minecraft の型に足したメソッドも同じ扱い
+  （`LoaderBoundaryTest`。Minecraft の元のコードを書き換えただけの所は、この番人では見えない）。
+- **イベントの受け手は起動の型から登録する。** クライアントは `client/boot/EnderFrameClientInit`、共通は `EnderFrameLib` から 1 度呼び、
+  `ServerEvents`・`ClientEvents` を渡す。型の初期化（`static { }`）で登録すると、最初に触った所で時期が決まり、失敗しても気付かない
+  （`ModHealthRatchetTest`）。
 - **テストのパッケージは本体に合わせる。** `src/test/java` に本体の無いパッケージを作らない（`ArchitectureTest`）。作業ディレクトリは
   リポジトリ直下で、パスは `src/...` と書く。試験の補助は MOD の中に持つ。
 - Minecraft の型にも MOD の登録にも触れないテストは、エンジンの側に置く。
@@ -113,6 +119,8 @@ bash scripts/duo-check.sh 26.1.2                             # 専用サーバ�
   1 度読んで捨てる。プレイヤーが書いた文字を HTML へ混ぜず、値として渡す（`{{鍵}}` は値の字句になる）。
 - **パケットの受け手は、サーバーは `ServerPayloadHandler`、クライアントは `ClientReceiver` の 1 か所。** 中身は型のある欄にし、
   `CompoundTag` は値を運ぶときだけ使う（`PacketWireTest#packetsHaveTypedFields`）。
+- **送る口は、サーバーは `ServerPacketSender`、クライアントは `ServerLink` の 1 か所。** 通信はどれも「相手に無くてもよい」形で登録し
+  （`OptionalNetworkTest`）、相手に受ける口があるものだけを送る。口の無い相手に直に送ると、例外になって切断される。
 - **レート制限は `PlayerRateLimiter` を通す。** 1 秒ぶんまで続けて受け、長い時間の平均を抑える。数える ID にクライアントが選べる値（要素の ID、
   登録簿に無いセッションの ID など）を渡さない。種類ごとに 1 人の合計の上限（`Limit#total`）も置く。落とすと直らない「最後の 1 つ」は、`submit` で
   待たせて渡す。

@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.client.renderer;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.media.ImageMemory;
+import com.nishiyu.enderframelib.loader.client.Drawing;
 import io.github.bulixengine.extension.SurfaceImage;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -252,10 +253,9 @@ final class McPictures {
     private static @Nullable Sprite fluidSprite(ResourceLocation id) {
         var fluid = BuiltInRegistries.FLUID.get(id);
         if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) return null;
-        var ext = net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid);
-        ResourceLocation still = ext.getStillTexture();
-        return still == null ? null : new Sprite(
-                Minecraft.getInstance().getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS).apply(still), ext.getTintColor());
+        Drawing.FluidLook look = Drawing.fluid(fluid);
+        return look == null ? null : new Sprite(
+                Minecraft.getInstance().getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS).apply(look.still()), look.tint());
     }
 
     /** 品物をインベントリと同じ見た目で描く（{@code <id>[*<個数>]}。無い品物は何も描かない）。 */

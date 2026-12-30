@@ -1,8 +1,8 @@
 package com.nishiyu.enderframelib.client.gui;
 
+import com.nishiyu.enderframelib.client.ServerLink;
 import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
 import com.nishiyu.enderframelib.api.client.ScreenTesting;
-import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.FromServer;
 import com.nishiyu.enderframelib.client.SessionContext;
@@ -79,7 +79,7 @@ public class HeadlessContainerScreenTest {
     @BeforeEach
     void setUp() {
         lastSent.set(null);
-        ClientScreenInteractionManager.setServerSender(lastSent::set);
+        ServerLink.use(lastSent::set);
 
         ClientTemplateManager.clearCache();
         ClientWebManager.clearSession(INSTANCE_ID);
@@ -201,7 +201,7 @@ public class HeadlessContainerScreenTest {
     void tearDown() {
         com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig.CURRENT.developerMode = false;
         ClientTemplateManager.clearSources();
-        ClientScreenInteractionManager.setServerSender(null);
+        ServerLink.use(null);
         ClientWebManager.clearSession(INSTANCE_ID);
         ClientTemplateManager.clearCache();
     }

@@ -7,15 +7,12 @@ import com.nishiyu.enderframelib.client.PageSize;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.TrackerEntry;
 import com.nishiyu.enderframelib.client.WatchedEntities;
+import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import com.nishiyu.enderframelib.network.EntitiesAround;
 import com.nishiyu.enderframelib.network.TrackedKind;
 import com.nishiyu.enderframelib.network.WatchEntitiesC2SPacket;
 import net.minecraft.client.Minecraft;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -32,12 +29,12 @@ public final class WebHudRenderer {
     private WebHudRenderer() {}
 
     /** HUD と追跡表示を動かし始める（クライアントの起動が 1 度呼ぶ）。 */
-    public static void register(IEventBus bus) {
+    public static void register(ClientEvents events) {
         // HUD の論理（同期・大きさ・テンプレートのデータ・購読）は描画の前、描画キューの消化（ClientWebManager#beginFrame）より先（M4-6b）
-        bus.addListener(EventPriority.HIGH, WebHudRenderer::onFrameStart);
-        bus.addListener(WebHudRenderer::onClientTick);
-        bus.addListener(WebHudRenderer::onRenderGui);
-        WorldStage.listen(stage -> TrackerRenderer.draw(stage, HudList.visible(Minecraft.getInstance())));
+        events.frameStartFirst(WebHudRenderer::onFrameStart);
+        events.tickEnd(WebHudRenderer::onClientTick);
+        events.hud(WebHudRenderer::onRenderGui);
+        events.world(stage -> TrackerRenderer.draw(stage, HudList.visible(Minecraft.getInstance())));
     }
 
     /**
@@ -78,7 +75,7 @@ public final class WebHudRenderer {
      * 1 フレームの HUD の用意（M4-6b。描画の前に {@code RenderFrameEvent.Pre} から）: サーバーとの同期の確認・画面の大きさ・
      * 照準の先のデータをテンプレートへ写す。写した変更は同じフレームの描画キューの消化で絵になる。
      */
-    private static void onFrameStart(RenderFrameEvent.Pre event) {
+    private static void onFrameStart() {
         Minecraft mc = Minecraft.getInstance();
         for (String id : HudList.visible(mc)) {
             SessionContext session = HudList.open(id);
@@ -90,7 +87,7 @@ public final class WebHudRenderer {
     }
 
     /** 見えている HUD と追跡表示が要る値を、変わったときだけサーバーに頼む。 */
-    private static void onClientTick(ClientTickEvent.Post event) {
+    private static void onClientTick() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) WatchedEntities.want(wanted(HudList.visible(mc)));
     }
@@ -124,9 +121,9 @@ public final class WebHudRenderer {
     }
 
     /** HUD の描画の側（M4-6b）: ビューの不変のフレームの値を描くだけ。 */
-    private static void onRenderGui(RenderGuiEvent.Post event) {
+    private static void onRenderGui(GuiGraphics graphics) {
         Minecraft mc = Minecraft.getInstance();
-        for (String id : HudList.visible(mc)) renderHudElements(PageCanvas.gui(event.getGuiGraphics()), mc, id);
+        for (String id : HudList.visible(mc)) renderHudElements(PageCanvas.gui(graphics), mc, id);
     }
 
     private static void renderHudElements(PageCanvas canvas, Minecraft mc, String screenKey) {

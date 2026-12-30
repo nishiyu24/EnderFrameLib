@@ -139,7 +139,7 @@ public class ClientDrivenApiTest {
     @Test
     public void testPreventDefaultStopsServerActionTransfer() {
         List<CustomPacketPayload> sentPackets = new ArrayList<>();
-        ClientScreenInteractionManager.setServerSender(sentPackets::add);
+        ServerLink.use(sentPackets::add);
         try {
             String html = "<div id='root'><button id='btn' onclick='server:doSomething'>Click</button></div>";
             ClientWebManager.getOrCreateSession(SESSION_ID).loadLocalHtml(html, 800, 600);
@@ -169,7 +169,7 @@ public class ClientDrivenApiTest {
             assertEquals(1, sentPackets.size());
             assertEquals(new UiActionC2SPacket(SESSION_ID, "doSomething", "btn", "onclick", ""), sentPackets.get(0));
         } finally {
-            ClientScreenInteractionManager.setServerSender(null);
+            ServerLink.use(null);
         }
     }
 }

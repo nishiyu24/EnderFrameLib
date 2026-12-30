@@ -7,6 +7,7 @@ import com.nishiyu.enderframelib.client.ClientLocalEnvProvider;
 import com.nishiyu.enderframelib.client.ClientScheduler;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.PageExtensions;
+import com.nishiyu.enderframelib.client.ServerLink;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.gui.ScreenPage;
 import com.nishiyu.enderframelib.client.gui.UiScreen;
@@ -34,6 +35,9 @@ public final class EnderFrameClientAPIImpl implements EnderFrameClientAPI {
         if (sessionId != null && !sessionId.isEmpty()) return sessionId;
         return prefix + "_" + UUID.randomUUID().toString().replace("-", "");
     }
+
+    @Override
+    public boolean isInstalledOnServer() { return ServerLink.isOpen(); }
 
     @Override
     public ClientSession open(Ui.Html ui) {

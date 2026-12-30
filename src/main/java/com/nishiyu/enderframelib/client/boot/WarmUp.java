@@ -11,13 +11,12 @@ import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
 import com.nishiyu.enderframelib.client.renderer.SurfaceStyle;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
+import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import io.github.bulixengine.host.BulixEngine;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -55,17 +54,14 @@ final class WarmUp {
      *
      * @return エンジンの準備が済むと完了する（設定で切ってあれば、すぐ）
      */
-    static CompletableFuture<?> start() {
+    static CompletableFuture<?> start(ClientEvents events) {
         BulixEngine.preloadSystemFonts(); // 書体の一覧だけは、切ってあっても裏で読む
         if (!EnderFrameBuiltInConfig.CURRENT.prepareAtStartup) return CompletableFuture.completedFuture(null);
         CompletableFuture<?> engineReady = BulixEngine.prewarm();
         WarmUp warmUp = new WarmUp(engineReady, WarmUp::drawOffScreen);
-        NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Post.class, new Consumer<>() {
-            @Override
-            public void accept(RenderFrameEvent.Post event) {
-                Minecraft mc = Minecraft.getInstance();
-                if (warmUp.step(mc.isGameLoadFinished(), mc.level != null)) NeoForge.EVENT_BUS.unregister(this);
-            }
+        events.frameEndUntil(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            return warmUp.step(mc.isGameLoadFinished(), mc.level != null);
         });
         return engineReady;
     }

@@ -36,7 +36,7 @@ class TypedOrderTest {
             if (Thread.currentThread() == game) task.run();
             else gameTasks.add(task);
         });
-        ClientScreenInteractionManager.setServerSender(packet -> { if (packet instanceof UiActionC2SPacket action) sent.add(action.value()); });
+        ServerLink.use(packet -> { if (packet instanceof UiActionC2SPacket action) sent.add(action.value()); });
         session = ClientWebManager.getOrCreateSession(ID);
         new EnderScreenDelegate(ID);
         session.loadLocalHtml("<input id=name oninput='server:rename'>", 200, 100);
@@ -53,7 +53,7 @@ class TypedOrderTest {
         ClientWebManager.clearSession(ID);
         ClientLogicThreads.use(was);
         ClientLogicThreads.useGame(Runnable::run);
-        ClientScreenInteractionManager.setServerSender(null);
+        ServerLink.use(null);
     }
 
     /** 頁のスレッドの番。 */

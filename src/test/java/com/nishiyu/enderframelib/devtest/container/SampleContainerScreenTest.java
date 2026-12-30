@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.client.ServerLink;
 import com.nishiyu.enderframelib.api.client.ScreenTesting;
 import com.nishiyu.enderframelib.MinecraftTestBootstrap;
-import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
@@ -51,13 +51,13 @@ public class SampleContainerScreenTest {
 
     @BeforeEach
     void setUp() {
-        ClientScreenInteractionManager.setServerSender(sent::set);
+        ServerLink.use(sent::set);
         ClientWebManager.clearSession(SESSION);
     }
 
     @AfterEach
     void tearDown() {
-        ClientScreenInteractionManager.setServerSender(null);
+        ServerLink.use(null);
         ClientWebManager.clearSession(SESSION);
     }
 

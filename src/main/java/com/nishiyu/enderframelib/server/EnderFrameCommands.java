@@ -30,7 +30,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.fml.loading.FMLPaths;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -323,7 +322,7 @@ public class EnderFrameCommands {
 
     static int exportBrowserDevKit(CommandSourceStack source) {
         try {
-            Path outDir = WebDevKitExporter.exportDevKit(FMLPaths.GAMEDIR.get());
+            Path outDir = WebDevKitExporter.exportDevKit(com.nishiyu.enderframelib.loader.Loader.gameFolder());
             Replies.tell(source, "devkit.exported", outDir.toAbsolutePath());
             return 1;
         } catch (Exception e) {

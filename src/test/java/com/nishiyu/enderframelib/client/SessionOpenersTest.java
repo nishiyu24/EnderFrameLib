@@ -98,7 +98,7 @@ class SessionOpenersTest {
     @DisplayName("世界の面を描く側は、頁を頼むだけでセッションを作らない。ID の無い面は頼みもしない（EF2-18）")
     void drawingASurfaceAsksForItsPage() {
         List<String> sent = new ArrayList<>();
-        ClientScreenInteractionManager.setServerSender(p -> sent.add(p.type().id().getPath()));
+        ServerLink.use(p -> sent.add(p.type().id().getPath()));
         try {
             for (int frame = 0; frame < 3; frame++) assertNull(SurfaceRenderer.open(ID));
             assertNull(SurfaceRenderer.open(""));
@@ -110,7 +110,7 @@ class SessionOpenersTest {
             assertNotNull(SurfaceRenderer.open(ID));
             assertNotNull(HudList.open(ID), "頭に着けた品物の画面");
         } finally {
-            ClientScreenInteractionManager.setServerSender(null);
+            ServerLink.use(null);
         }
     }
 
@@ -118,14 +118,14 @@ class SessionOpenersTest {
     @DisplayName("テンプレートが無くて断った頁を、描くたびに頼み直さない")
     void aRefusedPageIsNotAskedForOnEveryFrame() {
         List<String> sent = new ArrayList<>();
-        ClientScreenInteractionManager.setServerSender(p -> sent.add(p.type().id().getPath()));
+        ServerLink.use(p -> sent.add(p.type().id().getPath()));
         try {
             SurfaceRenderer.open(ID);
             FromServer.openSurface("mymod:missing", ID, new CompoundTag(), 200, 100);
             for (int frame = 0; frame < 3; frame++) SurfaceRenderer.open(ID);
             assertEquals(List.of("request_ui", "stop_viewing"), sent);
         } finally {
-            ClientScreenInteractionManager.setServerSender(null);
+            ServerLink.use(null);
         }
     }
 

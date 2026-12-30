@@ -12,11 +12,9 @@ client/ClientLogicThreads.java#away | HOST_CONFIG | Minecraft のスレッドが
 client/ClientLogicThreads.java#executor | HOST_CONFIG | セッションの論理のスレッドを動かす実行器（起動で 1 度選ぶ。M3f-9b）
 client/ClientLogicThreads.java#game | HOST_CONFIG | 論理の側から Minecraft に触る仕事を Minecraft のスレッドへ渡す実行器（起動で 1 度選ぶ。M3f-9b）
 client/ClientPubSubManager.java#CACHE | CLIENT_STATE | サーバーが配るチャンネルの値の写し（クライアントに 1 つ。M6f-7D でエンジンの UiPubSub から移した）
-client/ClientPubSubManager.java#subscriptionSender | HOST_CONFIG | 購読の要求を送る口（テストが差し替える）
 client/ClientScheduler.java#NEXT | CLIENT_STATE | 利用者の API に返す時計の番号の通し番号（MOD に 1 つ）
 client/ClientScreenInteractionManager.java#GLOBAL_EVENT_CALLBACKS | HOST_CONFIG | ほかの MOD が登録したイベントの受け手
 client/ClientScreenInteractionManager.java#SESSION_EVENT_CALLBACKS | CLIENT_STATE | セッションごとのイベントの受け手の登録簿（セッションの ID が鍵）
-client/ClientScreenInteractionManager.java#serverSender | HOST_CONFIG | パケットを送る口（テストが差し替える）
 client/ClientViews.java#CLOSING | PROCESS_RESOURCE | 閉じ始めて閉じ終えていない MOD のエンジン（終了の待ちが割り込まれた。次の終了が続きを閉じる。M6f-7H-7B）
 client/ClientViews.java#LIVE | CLIENT_STATE | 作った MOD のビュー（弱く持つ。計測器が全てのビューの段を集める。M6f-7F）
 client/ClientViews.java#running | PROCESS_RESOURCE | MOD のセッションのビューを作るエンジン（MOD に 1 つ。作業スレッド・総予算を持つ。M6f-7C）
@@ -34,10 +32,11 @@ client/McFonts.java#cachedUniformFont | PROCESS_RESOURCE | 1 度作った既定�
 client/McHostFont.java#FONTS | PROCESS_RESOURCE | 書体の名前ごとの字の送り幅の表（資源の再読み込みで捨てる。M6f-7F）
 client/PageExtensions.java#ADDED | HOST_CONFIG | ほかの MOD が頁に足した、エンジンの拡張（足す・外す。EF8-4）
 client/PageRequests.java#WAITING | CLIENT_STATE | 面が頼んで、答えを待っている頁（2 秒で消え、ワールドを離れると空にする）
+client/ServerLink.java#sender | HOST_CONFIG | パケットを送る口（テストが差し替える）
+client/ServerLink.java#told | CLIENT_STATE | EnderFrameLib の無いサーバーだと、この接続でもう知らせたか（ワールドを離れると戻す。EF10-1）
 client/SessionLoop.java#CLOSING | CLIENT_STATE | 閉じ始めて、まだビューを閉じていない論理の列（ワールドを離れるときに待つ。EF1-14）
 client/WatchedEntities.java#ENTITIES | CLIENT_STATE | サーバーに頼んだ、周りの実体の値の写し（クライアントに 1 つ。EF3-3）
 client/WatchedEntities.java#asked | CLIENT_STATE | 最後に頼んだ値の一覧（同じ頼みを送り直さない。EF3-12）
-client/WatchedEntities.java#sender | HOST_CONFIG | 頼みを送る口（テストが差し替える）
 client/WatchedEntities.java#target | CLIENT_STATE | 照準の先の値の写し（クライアントの照準は 1 つ）
 client/media/MediaSettings.java#ALLOWED_DOMAINS | HOST_CONFIG | 設定（取得を許すドメイン）
 client/media/MediaSettings.java#CONFIG_ALLOWED_DOMAINS | HOST_CONFIG | 設定（設定ファイルのドメイン）

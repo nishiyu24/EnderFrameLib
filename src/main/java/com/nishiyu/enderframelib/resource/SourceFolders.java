@@ -1,10 +1,9 @@
 package com.nishiyu.enderframelib.resource;
 
+import com.nishiyu.enderframelib.loader.Loader;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.Resource;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.fml.loading.targets.CommonLaunchHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -33,7 +32,7 @@ public final class SourceFolders {
     }
 
     public static SourceFolders ofThisLaunch() {
-        return new SourceFolders(FMLEnvironment.production ? Map.of() : writtenFor(CommonLaunchHandler.getGroupedModFolders()));
+        return new SourceFolders(Loader.development() ? writtenFor(Loader.buildOutputs()) : Map.of());
     }
 
     /** {@code outputs}（MOD の ID → ビルドの出力）を、書いている方に替える。 */

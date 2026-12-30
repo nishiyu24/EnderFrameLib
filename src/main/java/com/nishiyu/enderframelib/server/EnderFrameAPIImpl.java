@@ -28,6 +28,11 @@ import java.util.Map;
 final class EnderFrameAPIImpl implements EnderFrameAPI {
 
     @Override
+    public boolean isInstalledFor(@NotNull ServerPlayer player) {
+        return ServerPacketSender.isOpen(player);
+    }
+
+    @Override
     public @Nullable UIState open(@NotNull ServerPlayer player, @NotNull Ui ui) {
         Objects.requireNonNull(ui, "ui cannot be null");
         return player != null ? UiOpener.show(player, ui, UiPlacement.SCREEN) : null;

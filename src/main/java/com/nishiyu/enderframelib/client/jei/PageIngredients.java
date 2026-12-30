@@ -1,20 +1,20 @@
 package com.nishiyu.enderframelib.client.jei;
 
+import com.nishiyu.enderframelib.api.FluidAmount;
 import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
 import com.nishiyu.enderframelib.api.client.EnderPageWidget;
 import com.nishiyu.enderframelib.client.gui.PageParts;
+import com.nishiyu.enderframelib.loader.jei.JeiFluid;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import mezz.jei.api.gui.builder.IClickableIngredientFactory;
 import mezz.jei.api.gui.handlers.IGlobalGuiHandler;
-import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.runtime.IClickableIngredient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -38,10 +38,12 @@ final class PageIngredients implements IGlobalGuiHandler {
         Object found = found(screen, mouseX, mouseY);
         int x = (int) Math.round(mouseX) - AREA / 2, y = (int) Math.round(mouseY) - AREA / 2;
         if (found instanceof ItemStack stack && !stack.isEmpty()) return factory.createBuilder(stack).buildWithArea(x, y, AREA, AREA).map(c -> c);
-        if (found instanceof FluidStack fluid && !fluid.isEmpty()) {
-            return factory.createBuilder(NeoForgeTypes.FLUID_STACK, fluid).buildWithArea(x, y, AREA, AREA).map(c -> c);
-        }
+        if (found instanceof FluidAmount fluid && !fluid.isEmpty()) return clickable(factory, JeiFluid.of(fluid), x, y);
         return Optional.empty();
+    }
+
+    private static <F> Optional<IClickableIngredient<?>> clickable(IClickableIngredientFactory factory, JeiFluid<F> fluid, int x, int y) {
+        return factory.createBuilder(fluid.type(), fluid.fluid()).buildWithArea(x, y, AREA, AREA).map(c -> c);
     }
 
     private static @Nullable Object found(@Nullable Screen screen, double mouseX, double mouseY) {

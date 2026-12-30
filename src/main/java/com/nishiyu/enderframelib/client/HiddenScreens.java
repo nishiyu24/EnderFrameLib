@@ -2,14 +2,12 @@ package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
+import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -34,10 +32,10 @@ public final class HiddenScreens {
     private final List<WeakReference<Screen>> path = new ArrayList<>();
 
     /** tick を受け始める（クライアントの初期化が 1 回呼ぶ）。 */
-    public static void register() {
+    public static void register(ClientEvents events) {
         HiddenScreens screens = new HiddenScreens();
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> screens.tick(Minecraft.getInstance().screen, ClientFrameClock.now()));
-        NeoForge.EVENT_BUS.addListener((ScreenEvent.Closing e) -> closing(e.getScreen()));
+        events.tickEnd(() -> screens.tick(Minecraft.getInstance().screen, ClientFrameClock.now()));
+        events.screenClosing(HiddenScreens::closing);
     }
 
     /** 画面が表示から外れる。画面の一部に置いた頁へ知らせる。 */

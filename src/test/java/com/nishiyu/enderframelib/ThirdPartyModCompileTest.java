@@ -57,6 +57,7 @@ class ThirdPartyModCompileTest {
             import com.mojang.blaze3d.vertex.PoseStack;
             import com.nishiyu.enderframelib.api.EnderFrameAPI;
             import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
+            import com.nishiyu.enderframelib.api.FluidAmount;
             import com.nishiyu.enderframelib.api.Ui;
             import com.nishiyu.enderframelib.api.UiProvider;
             import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
@@ -99,8 +100,6 @@ class ThirdPartyModCompileTest {
             import net.minecraft.world.level.block.entity.BlockEntityType;
             import net.minecraft.world.level.block.state.BlockState;
             import net.minecraft.world.phys.Vec3;
-            import net.neoforged.bus.api.IEventBus;
-            import net.neoforged.fml.ModContainer;
             import net.neoforged.neoforge.client.event.ScreenEvent;
             import net.neoforged.neoforge.common.NeoForge;
 
@@ -200,7 +199,9 @@ class ThirdPartyModCompileTest {
                 /** What a recipe viewer (JEI, EMI) plugin asks an open screen. */
                 static List<Rect2i> recipeViewer(AbstractEnderContainerScreen<?> screen, Object stack) {
                     for (GhostDropTarget target : screen.getGhostTargets()) target.accept(stack);
-                    screen.getHoveredWebIngredient(1, 2);
+                    if (screen.getHoveredWebIngredient(1, 2) instanceof FluidAmount fluid && !fluid.isEmpty()) {
+                        screen.acceptGhostIngredientDrop("tank", new FluidAmount(fluid.fluid(), 2 * FluidAmount.BUCKET, fluid.components()));
+                    }
                     return screen.getWebExclusionZones();
                 }
 
@@ -226,11 +227,11 @@ class ThirdPartyModCompileTest {
                     screen.onView(window -> window.getDocument().getBody().setAttribute("data-ready", "1"));
                 }
 
-                static Screen client(IEventBus modBus, ModContainer mod) {
+                static Screen client() {
                     EnderConfigManager.register("example", Config.class);
-                    ConfigScreens.register(mod);
-                    Surfaces.block(modBus, () -> MONITOR);
-                    Surfaces.item(modBus, () -> Items.PAPER, ItemSurfaceSpec.centered(320, 240, 0.8f));
+                    ConfigScreens.register("example");
+                    Surfaces.block(() -> MONITOR);
+                    Surfaces.item(() -> Items.PAPER, ItemSurfaceSpec.centered(320, 240, 0.8f));
                     Surfaces.map(stack -> stack.is(Items.FILLED_MAP), ItemSurfaceSpec.onTexture(320, 240, 128, 128, 8, 16, 112));
                     Surfaces.addItemSessionFinder(stack -> stack.is(Items.CLOCK) ? "example_clock" : null);
                     Surfaces.addItemCondition(stack -> stack.getCount() == 1);
@@ -240,7 +241,7 @@ class ThirdPartyModCompileTest {
                             TooltipPage.within("example:food").withSize(120, 60).withValues(stack -> Map.of("left", stack.getCount())));
                     Surfaces.removeTooltip("food");
                     NeoForge.EVENT_BUS.addListener(TypicalMod::inventory);
-                    EnderFrameClientAPI.get().registerVariable("example_mana", () -> "42");
+                    EnderFrameClientAPI.get().registerVariable("example_mana", () -> EnderFrameClientAPI.get().isInstalledOnServer() ? "42" : "?");
                     EnderFrameClientAPI.get().unregisterVariable("example_mana");
                     EnderFrameClientAPI.get().addTemplateSource(id -> id.equals("example:made") ? "<p>made</p>" : null);
                     EnderFrameClientAPI.get().addPageExtension(id -> ctx -> ctx.behaviors().register("data-example", Greeting::new));
@@ -253,6 +254,7 @@ class ThirdPartyModCompileTest {
                     UiProvider provider = id -> id.startsWith("example:");
                     api.registerProvider(provider);
                     api.unregisterProvider(provider);
+                    if (!api.isInstalledFor(player)) return;
                     UIState state = api.open(player, Ui.html("<p data-bind='text: hp'></p>").session("example:stats"));
                     if (state != null) state.set("hp", 20).setAccessValidator(p -> p == player);
                     api.hud(player, Ui.template("example:hud"));

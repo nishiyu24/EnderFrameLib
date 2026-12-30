@@ -1,7 +1,9 @@
 package com.nishiyu.enderframelib.client.jei;
 
+import com.nishiyu.enderframelib.api.FluidAmount;
 import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
 import com.nishiyu.enderframelib.api.client.GhostDropTarget;
+import com.nishiyu.enderframelib.loader.jei.JeiFluid;
 import java.util.ArrayList;
 import java.util.List;
 import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
@@ -9,7 +11,6 @@ import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.runtime.IScreenHelper;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,8 +26,8 @@ final class PageGhostTargets implements IGhostIngredientHandler<AbstractEnderCon
 
     @Override
     public <I> @NotNull List<Target<I>> getTargetsTyped(@NotNull AbstractEnderContainerScreen<?> gui, @NotNull ITypedIngredient<I> ingredient, boolean doStart) {
-        I value = ingredient.getIngredient();
-        if (!(value instanceof ItemStack) && !(value instanceof FluidStack)) return List.of();
+        Object value = JeiFluid.fromJei(ingredient.getIngredient());
+        if (!(value instanceof ItemStack) && !(value instanceof FluidAmount)) return List.of();
         List<GhostDropTarget> targets = gui.getGhostTargets();
         if (targets.isEmpty()) return List.of();
         List<Rect2i> taken = others(gui, ingredient);
@@ -62,7 +63,7 @@ final class PageGhostTargets implements IGhostIngredientHandler<AbstractEnderCon
 
         @Override
         public void accept(@NotNull I ingredient) {
-            target.accept(ingredient);
+            target.accept(JeiFluid.fromJei(ingredient));
         }
     }
 }

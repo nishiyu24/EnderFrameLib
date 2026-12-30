@@ -10,6 +10,8 @@ import com.nishiyu.enderframelib.client.template.ClientTemplate;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.client.tooltip.TipWait.Show;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
+import com.nishiyu.enderframelib.loader.client.ClientEvents;
+import com.nishiyu.enderframelib.loader.client.ClientRegistration;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
@@ -17,12 +19,6 @@ import net.minecraft.network.chat.FormattedText;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -64,18 +60,18 @@ public final class ItemTooltips {
     }
 
     /** クライアントの起動が 1 度呼ぶ。 */
-    public void listen(IEventBus bus, IEventBus modEventBus) {
-        modEventBus.addListener((RegisterClientTooltipComponentFactoriesEvent event) -> event.register(TipContent.class, TipPart::new));
-        bus.addListener(EventPriority.LOWEST, (RenderTooltipEvent.GatherComponents event) -> { // ほかの MOD が行を足した後
-            if (HostGraphics.openGl()) add(event.getItemStack(), event.getTooltipElements());
+    public void listen(ClientEvents events, ClientRegistration mod) {
+        mod.tooltipPart(TipContent.class, TipPart::new);
+        events.tooltipRows((stack, rows) -> {
+            if (HostGraphics.openGl()) add(stack, rows);
         });
-        bus.addListener(this::beforeTooltip);
-        bus.addListener((RenderFrameEvent.Pre event) -> used = 0);
-        bus.addListener((ClientPlayerNetworkEvent.LoggingIn event) -> {
+        events.tooltip(this::beforeTooltip);
+        events.frameStart(() -> used = 0);
+        events.joined(() -> {
             List<Entry> now = order;
             if (!now.isEmpty() && EnderFrameBuiltInConfig.CURRENT.prepareAtStartup && HostGraphics.openGl()) preparing = now.getLast().page();
         });
-        bus.addListener((RenderFrameEvent.Post event) -> prepare());
+        events.frameEnd(this::prepare);
     }
 
     // ------------------------------------------------------------------ 行を集める
@@ -103,20 +99,20 @@ public final class ItemTooltips {
 
     // ------------------------------------------------------------------ 描く
 
-    private void beforeTooltip(RenderTooltipEvent.Pre event) {
+    private boolean beforeTooltip(ClientEvents.Tooltip tip) {
         TipPart whole = null;
         boolean waiting = false;
-        for (ClientTooltipComponent component : event.getComponents()) {
+        for (ClientTooltipComponent component : tip.parts()) {
             if (!(component instanceof TipPart part)) continue;
-            Show show = look(part, event.getX(), event.getY());
+            Show show = look(part, tip.x(), tip.y());
             waiting |= show == Show.NOTHING;
             if (show == Show.PAGE && part.content().page().whole()) whole = part;
         }
-        if (waiting || whole != null) event.setCanceled(true);
-        if (waiting || whole == null) return;
-        var at = event.getTooltipPositioner().positionTooltip(event.getScreenWidth(), event.getScreenHeight(), event.getX(), event.getY(),
-                whole.page.width(), whole.page.height());
-        whole.drawWhole(event.getGraphics(), at.x(), at.y());
+        if (waiting) return true;
+        if (whole == null) return false;
+        var at = tip.positioner().positionTooltip(tip.screenWidth(), tip.screenHeight(), tip.x(), tip.y(), whole.page.width(), whole.page.height());
+        whole.drawWhole(tip.graphics(), at.x(), at.y());
+        return true;
     }
 
     private Show look(TipPart part, int mouseX, int mouseY) {

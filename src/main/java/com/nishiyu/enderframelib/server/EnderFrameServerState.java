@@ -1,6 +1,8 @@
 package com.nishiyu.enderframelib.server;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.loader.Loader;
+import com.nishiyu.enderframelib.loader.ServerEvents;
 import com.nishiyu.enderframelib.network.Traffic;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.server.state.PlacedScreens;
@@ -8,7 +10,6 @@ import com.nishiyu.enderframelib.server.state.UIStateManager;
 import com.nishiyu.enderframelib.server.state.UiProviders;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
  * サーバー側の static 状態の初期化と一括破棄。
@@ -26,9 +27,9 @@ public final class EnderFrameServerState {
     private EnderFrameServerState() {}
 
     /** Mod 構築時に呼ぶ。static イニシャライザ任せだった登録をここに集める。 */
-    public static void init() {
+    public static void init(ServerEvents events) {
         EnderFrameAPI.setInstance(new EnderFrameAPIImpl());
-        DatapackWatch.startInDevelopment();
+        DatapackWatch.startInDevelopment(events);
     }
 
     /** サーバーの tick から呼ばれる定期処理。 */
@@ -49,7 +50,7 @@ public final class EnderFrameServerState {
 
     /** 運営がサーバーの設定を替えた。ほかの値は使うたびに読むが、使えるコマンドはクライアントへ送ってあるので、送り直す。 */
     public static void onSettingsReloaded() {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = Loader.server();
         if (server != null) server.execute(() -> server.getPlayerList().getPlayers().forEach(server.getCommands()::sendCommands));
     }
 

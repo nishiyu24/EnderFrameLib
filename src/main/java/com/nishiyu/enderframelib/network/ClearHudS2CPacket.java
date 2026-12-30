@@ -4,7 +4,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 /** サーバーが出した HUD を消す（{@code instanceId} が空なら、サーバーが出したもの全部）。 */
@@ -20,7 +19,7 @@ public record ClearHudS2CPacket(String instanceId) implements CustomPacketPayloa
         return TYPE;
     }
 
-    public void handle(IPayloadContext context) {
-        EnderFrameNetwork.onClient(context, client -> client.clearHud(instanceId));
+    void handle(ClientReceiver client) {
+        client.clearHud(instanceId);
     }
 }

@@ -9,12 +9,11 @@ import com.nishiyu.enderframelib.client.PageFiles;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.dom.DocumentCss;
+import com.nishiyu.enderframelib.loader.Loader;
+import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -37,10 +36,10 @@ public final class PageRefresh {
     private PageRefresh() {}
 
     /** 開発の起動なら、開いている頁のファイルを見張る（クライアントの初期化が 1 回呼ぶ）。 */
-    public static void watchInDevelopment() {
-        if (FMLEnvironment.production) return;
+    public static void watchInDevelopment(ClientEvents events) {
+        if (!Loader.development()) return;
         PageRefresh watch = new PageRefresh();
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> watch.tick(Minecraft.getInstance()));
+        events.tickEnd(() -> watch.tick(Minecraft.getInstance()));
     }
 
     private void tick(Minecraft mc) {

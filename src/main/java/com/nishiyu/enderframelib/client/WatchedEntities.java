@@ -5,16 +5,12 @@ import com.nishiyu.enderframelib.network.WatchEntitiesC2SPacket;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Consumer;
 
 /**
  * サーバーに頼んだ実体とブロックの値の写し（Minecraft のスレッド。{@code data-hud-require-nbt}・{@code data-tracker-require-nbt}）。値は
  * NBT のパス → 文字列。
  */
 public final class WatchedEntities {
-    /** 頼みを送る口（{@code null} の間は送らない。試験が差し替える）。 */
-    public static Consumer<WatchEntitiesC2SPacket> sender = null;
-
     private static WatchEntitiesC2SPacket asked = WatchEntitiesC2SPacket.NOTHING;
     private static Map<String, String> target = Map.of();
     private static final Map<Integer, Map<String, String>> ENTITIES = new HashMap<>();
@@ -26,7 +22,7 @@ public final class WatchedEntities {
         if (wanted.equals(asked)) return;
         asked = wanted;
         if (wanted.isEmpty()) forgetValues(); // もう届かない
-        if (sender != null) sender.accept(wanted);
+        ServerLink.send(wanted);
     }
 
     public static void receive(EntityValuesS2CPacket packet) {

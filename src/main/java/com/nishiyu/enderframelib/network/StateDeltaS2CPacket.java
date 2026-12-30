@@ -7,7 +7,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -120,11 +119,9 @@ public record StateDeltaS2CPacket(
         return TYPE;
     }
 
-    public void handle(IPayloadContext context) {
-        EnderFrameNetwork.onClient(context, client -> {
-            if (instanceId == null || instanceId.isEmpty()) return;
-            if (closed) client.closeUi(instanceId);
-            else client.changeState(instanceId, deltas, removed);
-        });
+    void handle(ClientReceiver client) {
+        if (instanceId == null || instanceId.isEmpty()) return;
+        if (closed) client.closeUi(instanceId);
+        else client.changeState(instanceId, deltas, removed);
     }
 }

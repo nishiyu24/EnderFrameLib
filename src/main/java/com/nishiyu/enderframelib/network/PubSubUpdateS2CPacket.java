@@ -5,7 +5,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -42,8 +41,8 @@ public record PubSubUpdateS2CPacket(String channel, boolean isFull, Map<String, 
     @Override
     public @NotNull Type<? extends CustomPacketPayload> type() { return TYPE; }
 
-    public void handle(IPayloadContext context) {
-        EnderFrameNetwork.onClient(context, client -> client.pubSub(channel(), isFull(), diffData()));
+    void handle(ClientReceiver client) {
+        client.pubSub(channel(), isFull(), diffData());
     }
 
     /** 送信側も受信側と同じ上限を守る。守らないと自分が送った物を相手が復号できない。 */

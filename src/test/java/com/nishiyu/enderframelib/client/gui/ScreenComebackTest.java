@@ -8,10 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.client.ServerLink;
 import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
 import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.api.client.ScreenTesting;
-import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.FromServer;
 import com.nishiyu.enderframelib.client.HiddenScreens;
@@ -61,14 +61,14 @@ class ScreenComebackTest {
 
     @BeforeEach
     void setUp() {
-        ClientScreenInteractionManager.setServerSender(sent::add);
+        ServerLink.use(sent::add);
         ClientTemplateManager.registerTemplate(TEMPLATE, """
                 <html><body><span id="status">{{status}}</span><button id="start" onclick="server:start">Start</button></body></html>""");
     }
 
     @AfterEach
     void tearDown() {
-        ClientScreenInteractionManager.setServerSender(null);
+        ServerLink.use(null);
         ClientTemplateManager.clearCache();
         ClientWebManager.sessions().forEach(s -> ClientWebManager.clearSession(s.sessionId()));
     }

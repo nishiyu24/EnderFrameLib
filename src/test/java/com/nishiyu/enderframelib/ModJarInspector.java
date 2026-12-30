@@ -53,7 +53,7 @@ final class ModJarInspector {
             "com/nishiyu/enderframelib/devtest/");
 
     /** JEI がある起動でだけ読まれるパッケージ（EF6-5）。JEI の型はここだけが、ここの型はここだけが名指す（ほかが触ると、JEI の無い起動で落ちる）。 */
-    private static final String JEI_ONLY = "com/nishiyu/enderframelib/client/jei/";
+    private static final String JEI_ONLY = "com/nishiyu/enderframelib/client/jei/", JEI_TYPES = "com/nishiyu/enderframelib/loader/jei/";
 
     /** 組んだ版から上の NeoForge を全て受ける（EF7-1。同じ JAR が動くことは check.sh が最も新しい版で確かめる）。 */
     private static final Pattern NEWER_NEOFORGE = Pattern.compile("modId=\"neoforge\"\\s+type=\"required\"\\s+versionRange=\"\\[21\\.1\\.\\d+,\\)\"");
@@ -80,9 +80,9 @@ final class ModJarInspector {
                     break;
                 }
             }
-            if (name.endsWith(".class") && !name.startsWith(JEI_ONLY)) {
+            if (name.endsWith(".class") && !name.startsWith(JEI_ONLY) && !name.startsWith(JEI_TYPES)) {
                 String constants = new String(entries.get(name), StandardCharsets.ISO_8859_1); // 名指す型の名前は、定数の表に ASCII で入る
-                if (constants.contains("mezz/jei/") || constants.contains(JEI_ONLY)) problems.add("JEI の無い起動で読まれる型が JEI の連携を名指す: " + name);
+                if (constants.contains("mezz/jei/") || constants.contains(JEI_ONLY) || constants.contains(JEI_TYPES)) problems.add("JEI の無い起動で読まれる型が JEI の連携を名指す: " + name);
             }
             if (name.endsWith("/blocks_test.html")) problems.add("開発用の見本の資源がある: " + name);
             if (name.startsWith("META-INF/services/" + GROUP + ".")) problems.add("根にエンジンのサービス登録がある（結合した）: " + name);

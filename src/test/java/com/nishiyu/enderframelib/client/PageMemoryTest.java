@@ -32,7 +32,7 @@ class PageMemoryTest {
     private final List<String> sent = new ArrayList<>();
 
     @BeforeEach
-    void setUp() { ClientScreenInteractionManager.setServerSender(p -> sent.add(p.type().id().getPath())); }
+    void setUp() { ServerLink.use(p -> sent.add(p.type().id().getPath())); }
 
     @AfterEach
     void tearDown() {
@@ -40,7 +40,7 @@ class PageMemoryTest {
         PageRequests.clear();
         ClientViews.faintest(SurfaceDetail.FAINTEST);
         WebHudRenderer.leaveWorld();
-        ClientScreenInteractionManager.setServerSender(null);
+        ServerLink.use(null);
     }
 
     private static Page page(String id, long mb, long spareMb, double unseenMs, double stillMs, boolean closable) {

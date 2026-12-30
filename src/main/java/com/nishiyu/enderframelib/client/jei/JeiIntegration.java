@@ -2,11 +2,15 @@ package com.nishiyu.enderframelib.client.jei;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.api.FluidAmount;
 import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
 import com.nishiyu.enderframelib.api.client.EnderPageWidget;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.api.client.ScreenSupport;
 import com.nishiyu.enderframelib.client.gui.PageParts;
+import com.nishiyu.enderframelib.loader.client.ClientEvents;
+import com.nishiyu.enderframelib.loader.client.KeyPress;
+import com.nishiyu.enderframelib.loader.jei.JeiFluid;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -15,7 +19,6 @@ import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
 import mezz.jei.api.gui.handlers.IGuiContainerHandler;
-import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.IFocus;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
@@ -25,10 +28,6 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -47,7 +46,7 @@ public final class JeiIntegration implements IModPlugin {
     private static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "pages");
 
     private final PageGhostTargets ghosts = new PageGhostTargets();
-    private @Nullable Consumer<ScreenEvent.KeyPressed.Pre> keys;
+    private @Nullable Runnable stopKeys;
 
     @Override
     public @NotNull ResourceLocation getPluginUid() {
@@ -66,32 +65,31 @@ public final class JeiIntegration implements IModPlugin {
     public void onRuntimeAvailable(@NotNull IJeiRuntime jei) {
         onRuntimeUnavailable();
         ghosts.screens(jei.getScreenHelper());
-        keys = event -> keyPressed(jei, event);
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, ScreenEvent.KeyPressed.Pre.class, keys);
+        stopKeys = new ClientEvents().screenKeyFirst(press -> keyPressed(jei, press));
     }
 
     @Override
     public void onRuntimeUnavailable() {
         ghosts.screens(null);
-        if (keys != null) NeoForge.EVENT_BUS.unregister(keys);
-        keys = null;
+        if (stopKeys != null) stopKeys.run();
+        stopKeys = null;
     }
 
-    /** 頁を出す画面のキーを、JEI より先に見る。 */
-    static void keyPressed(IJeiRuntime jei, ScreenEvent.KeyPressed.Pre event) {
-        Screen screen = event.getScreen();
+    /** 頁を出す画面のキーを、JEI より先に見る。JEI へ渡さなければ true。 */
+    static boolean keyPressed(IJeiRuntime jei, KeyPress press) {
+        Screen screen = press.screen();
         EnderScreen page = screen instanceof EnderScreen whole ? whole : PageParts.focused(screen);
         if (page != null && page.support().editing()) {
-            if (page != screen && event.getKeyCode() == InputConstants.KEY_ESCAPE) return; // 部品の頁の Esc は PageParts が先に受ける
+            if (page != screen && press.is(InputConstants.KEY_ESCAPE)) return false; // 部品の頁の Esc は PageParts が先に受ける
             // JEI は Minecraft の欄（EditBox）しか欄と見ないので、品物の上にポインターがあると、頁の欄に打った「r」でレシピを開く。
             // キーを先に頁へ渡す。JEI の検索の欄を編集している間は、JEI に任せる
-            if (jei.getIngredientListOverlay().hasKeyboardFocus()) return;
-            screen.keyPressed(event.getKeyCode(), event.getScanCode(), event.getModifiers());
-            event.setCanceled(true);
-        } else if (!(screen instanceof AbstractContainerScreen<?>)) {
-            ScreenSupport under = under(screen);
-            if (under != null && lookUp(jei, under, InputConstants.getKey(event.getKeyCode(), event.getScanCode()))) event.setCanceled(true);
+            if (jei.getIngredientListOverlay().hasKeyboardFocus()) return false;
+            press.toScreen();
+            return true;
         }
+        if (screen instanceof AbstractContainerScreen<?>) return false;
+        ScreenSupport under = under(screen);
+        return under != null && lookUp(jei, under, press.key());
     }
 
     /** ポインターの下の頁（無ければ null）。 */
@@ -117,11 +115,15 @@ public final class JeiIntegration implements IModPlugin {
         List<IFocus<?>> focuses = new ArrayList<>();
         for (RecipeIngredientRole role : roles) {
             if (found instanceof ItemStack stack && !stack.isEmpty()) focuses.add(jei.getJeiHelpers().getFocusFactory().createFocus(role, VanillaTypes.ITEM_STACK, stack));
-            if (found instanceof FluidStack fluid && !fluid.isEmpty()) focuses.add(jei.getJeiHelpers().getFocusFactory().createFocus(role, NeoForgeTypes.FLUID_STACK, fluid));
+            if (found instanceof FluidAmount fluid && !fluid.isEmpty()) focuses.add(focus(jei, role, JeiFluid.of(fluid)));
         }
         if (focuses.isEmpty()) return false;
         jei.getRecipesGui().show(focuses);
         return true;
+    }
+
+    private static <F> IFocus<F> focus(IJeiRuntime jei, RecipeIngredientRole role, JeiFluid<F> fluid) {
+        return jei.getJeiHelpers().getFocusFactory().createFocus(role, fluid.type(), fluid.fluid());
     }
 
     /** JEI の一覧を置かない所（頁の {@code aside}・{@code dialog[open]}・{@code data-jei-exclude} ほか）。 */

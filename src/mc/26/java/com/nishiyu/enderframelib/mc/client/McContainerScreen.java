@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.mc.client;
 
+import com.nishiyu.enderframelib.loader.client.ScreenLayers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -11,8 +12,6 @@ import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3x2f;
 
@@ -68,7 +67,7 @@ public abstract class McContainerScreen<T extends AbstractContainerMenu> extends
     private void others(GuiGraphicsExtractor graphics, float partialTick) {
         graphics.pose().pushMatrix();
         graphics.pose().set(inWindow);
-        NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Foreground(this, graphics, windowMouseX, windowMouseY, partialTick));
+        ScreenLayers.foreground(this, graphics, windowMouseX, windowMouseY, partialTick);
         graphics.pose().popMatrix();
     }
 

@@ -341,7 +341,7 @@ public final class SessionInput {
     }
 
     void sendUiEvent(String elementId, String eventName, String actionName, String value) {
-        ClientScreenInteractionManager.sendToServer(UiActionC2SPacket.of(session.sessionId(), actionName, elementId, eventName, value));
+        ServerLink.send(UiActionC2SPacket.of(session.sessionId(), actionName, elementId, eventName, value));
     }
 
     /**

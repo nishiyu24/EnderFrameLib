@@ -90,7 +90,7 @@ class OtherMinecraftVersionsTest {
         int render = code.indexOf("void render("), contents = code.indexOf("super.extractContents(", render), others = code.indexOf("others(graphics", render),
                 carried = code.indexOf("super.extractCarriedItem(", render);
         assertTrue(render >= 0 && render < contents && contents < others && others < carried, "描く順が違う");
-        assertTrue(code.contains("NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Foreground("), "描く段を知らせていない");
+        assertTrue(code.contains("ScreenLayers.foreground(this, graphics,"), "描く段を知らせていない");
     }
 
     /** 1.21.1 の形のメソッドは、ほかの MOD が直に呼ぶこともある。前に来た知らせを覚えて使うと、そのとき落ちる。 */

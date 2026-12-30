@@ -29,7 +29,7 @@ import java.util.function.Supplier;
  * // 登録（RegisterEvent の中。Block と BlockEntityType は相互に参照する）
  * SCREEN = new EnderScreenBlock(BlockBehaviour.Properties.of().strength(1.0f), () -> SCREEN_ENTITY);
  * SCREEN_ENTITY = BlockEntityType.Builder.of(MyScreenEntity::new, SCREEN).build(null);
- * // クライアント: Surfaces.block(modEventBus, () -> SCREEN_ENTITY);
+ * // クライアント: Surfaces.block(() -> SCREEN_ENTITY);
  * }</pre>
  */
 @ApiStatus.AvailableSince("1.1")

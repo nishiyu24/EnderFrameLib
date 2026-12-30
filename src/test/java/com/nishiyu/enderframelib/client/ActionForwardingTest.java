@@ -31,12 +31,12 @@ class ActionForwardingTest {
     void setUp() {
         ClientWebManager.clearSession(SESSION);
         ClientScheduler.clearAll();
-        ClientScreenInteractionManager.setServerSender(sent::add);
+        ServerLink.use(sent::add);
     }
 
     @AfterEach
     void tearDown() {
-        ClientScreenInteractionManager.setServerSender(null);
+        ServerLink.use(null);
         ClientWebManager.clearSession(SESSION);
         ClientScheduler.clearAll();
     }

@@ -11,6 +11,7 @@ import com.nishiyu.enderframelib.client.TrackerBoards;
 import com.nishiyu.enderframelib.client.TrackerEntry;
 import com.nishiyu.enderframelib.client.TrackerTemplateConfig;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
+import com.nishiyu.enderframelib.loader.client.WorldStage;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.LivingEntity;

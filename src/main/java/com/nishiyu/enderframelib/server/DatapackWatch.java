@@ -1,14 +1,13 @@
 package com.nishiyu.enderframelib.server;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.loader.Loader;
+import com.nishiyu.enderframelib.loader.ServerEvents;
 import com.nishiyu.enderframelib.server.state.PageText;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import net.minecraft.Util;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -21,10 +20,9 @@ final class DatapackWatch {
 
     private DatapackWatch() {}
 
-    static void startInDevelopment() {
-        if (FMLEnvironment.production) return;
-        DatapackWatch watch = new DatapackWatch();
-        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> watch.tick(e.getServer()));
+    static void startInDevelopment(ServerEvents events) {
+        if (!Loader.development()) return;
+        events.tickEnd(new DatapackWatch()::tick);
     }
 
     private void tick(MinecraftServer server) {

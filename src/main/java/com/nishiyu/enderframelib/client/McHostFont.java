@@ -104,7 +104,7 @@ public final class McHostFont implements HostFont {
         g.pose().pushPose();
         g.pose().translate(0f, run.baseline() - ASCENT * scale, 0f);
         g.pose().scale(scale, scale, 1f);
-        g.drawString(font, text, 0f, 0f, run.color(), run.shadow());
+        g.drawString(font, text, 0, 0, run.color(), run.shadow());
         int lineW = (int) Math.ceil(run.width() / scale);
         if (run.underline()) g.fill(0, 8, lineW, 9, run.color());
         if (run.lineThrough()) g.fill(0, 4, lineW, 5, run.color());

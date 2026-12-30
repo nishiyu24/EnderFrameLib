@@ -101,7 +101,7 @@ class UiAccessTest {
 
     @BeforeEach
     void open() {
-        EnderFrameServerState.init();
+        EnderFrameServerState.init(new com.nishiyu.enderframelib.loader.ServerEvents());
         EnderFrameServerState.clearAll();
         alice = TestServerPlayerHelper.createMockPlayer("Alice");
         mallory = TestServerPlayerHelper.createMockPlayer("Mallory");

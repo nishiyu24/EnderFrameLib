@@ -11,10 +11,9 @@ import com.nishiyu.enderframelib.server.PlayerRateLimiter.Rate;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import com.nishiyu.enderframelib.server.state.UiIds;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.Nullable;
 
-/** クライアントから届いたパケットの受け手。回数を抑え（{@link PlayerRateLimiter}）、登録簿の検査つきの入口へ渡す。 */
+/** クライアントから届いたパケットの受け手（サーバーのスレッド）。回数を抑え（{@link PlayerRateLimiter}）、登録簿の検査つきの入口へ渡す。 */
 public class ServerPayloadHandler {
 
     /** クライアントは購読を 1 度しか頼まない（落とすと値が届かないままになる）。使える 64 チャンネルの、解除と購読を続けて受ける。 */
@@ -28,10 +27,8 @@ public class ServerPayloadHandler {
     private static final int MAX_WAITING_VALUE = 32_767;
     private static final int MAX_WAITING_ID = 64;
 
-    public static void handleSubscribe(SubscribeC2SPacket packet, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (context.player() instanceof ServerPlayer player) subscribe(player, packet, PlayerRateLimiter.now());
-        });
+    public static void handleSubscribe(SubscribeC2SPacket packet, ServerPlayer player) {
+        subscribe(player, packet, PlayerRateLimiter.now());
     }
 
     static void subscribe(ServerPlayer player, SubscribeC2SPacket packet, long nowMs) {
@@ -44,10 +41,8 @@ public class ServerPayloadHandler {
         }
     }
 
-    public static void handleWatchEntities(WatchEntitiesC2SPacket packet, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (context.player() instanceof ServerPlayer player) watchEntities(player, packet, PlayerRateLimiter.now());
-        });
+    public static void handleWatchEntities(WatchEntitiesC2SPacket packet, ServerPlayer player) {
+        watchEntities(player, packet, PlayerRateLimiter.now());
     }
 
     static void watchEntities(ServerPlayer player, WatchEntitiesC2SPacket packet, long nowMs) {
@@ -55,10 +50,8 @@ public class ServerPayloadHandler {
         PlayerRateLimiter.submit(player, WATCH, "", nowMs, "", () -> ServerTargetSyncHandler.watch(player, packet));
     }
 
-    public static void handleRequestUi(RequestUiC2SPacket packet, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (context.player() instanceof ServerPlayer player) requestUi(player, packet, PlayerRateLimiter.now());
-        });
+    public static void handleRequestUi(RequestUiC2SPacket packet, ServerPlayer player) {
+        requestUi(player, packet, PlayerRateLimiter.now());
     }
 
     static void requestUi(ServerPlayer player, RequestUiC2SPacket packet, long nowMs) {
@@ -68,17 +61,13 @@ public class ServerPayloadHandler {
         if (PlayerRateLimiter.allow(player, SYNC, id, nowMs)) UiRequests.request(player, id);
     }
 
-    public static void handleStopViewing(StopViewingC2SPacket packet, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            // 自分を閲覧者から外すだけなので、回数で落とさない（落とすと、閉じた頁の更新が届き続ける）
-            if (context.player() instanceof ServerPlayer player) UIStateManager.stopViewing(player, packet.instanceId(), packet.sync());
-        });
+    public static void handleStopViewing(StopViewingC2SPacket packet, ServerPlayer player) {
+        // 自分を閲覧者から外すだけなので、回数で落とさない（落とすと、閉じた頁の更新が届き続ける）
+        UIStateManager.stopViewing(player, packet.instanceId(), packet.sync());
     }
 
-    public static void handleUiAction(UiActionC2SPacket packet, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (context.player() instanceof ServerPlayer player) uiAction(player, packet, PlayerRateLimiter.now());
-        });
+    public static void handleUiAction(UiActionC2SPacket packet, ServerPlayer player) {
+        uiAction(player, packet, PlayerRateLimiter.now());
     }
 
     /** 操作の上限。続けて受ける回数は、サーバーが 1 秒詰まった間に普通の遊び方で溜まる分（EF1-7）。 */

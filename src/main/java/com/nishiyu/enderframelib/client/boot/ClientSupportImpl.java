@@ -29,7 +29,6 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.bus.api.IEventBus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Function;
@@ -39,9 +38,13 @@ import java.util.function.Supplier;
 /** 公開の {@code api.client} が実装へ届く口（{@code META-INF/services} に載せる。EF8-4）。 */
 public final class ClientSupportImpl implements ClientSupport {
     private final ItemTooltips tooltips = new ItemTooltips();
+    private final SurfaceRegistration surfaces = new SurfaceRegistration();
 
     /** ほかの MOD が登録する、品物のツールチップの頁（受け手は、起動が登録する）。 */
     static ItemTooltips tooltips() { return ((ClientSupportImpl) ClientSupport.get()).tooltips; }
+
+    /** ほかの MOD が登録する、ブロックと品物の面（受け手は、起動が登録する）。 */
+    static SurfaceRegistration surfaces() { return ((ClientSupportImpl) ClientSupport.get()).surfaces; }
 
     @Override
     public ScreenSupport screen(ScreenHooks hooks, String sessionId, int width, int height) {
@@ -64,14 +67,16 @@ public final class ClientSupportImpl implements ClientSupport {
     }
 
     @Override
-    public <T extends BlockEntity & WebScreenBlockEntity> void block(IEventBus modEventBus, Supplier<? extends BlockEntityType<T>> type) {
-        SurfaceRegistration.block(modEventBus, type);
+    public void offerConfigScreen(String modId) {
+        com.nishiyu.enderframelib.loader.client.ClientRegistration.settingsScreen(modId, parent -> configScreen(parent, modId));
     }
 
     @Override
-    public void item(IEventBus modEventBus, Supplier<? extends Item> item, ItemSurfaceSpec spec, @Nullable ResourceLocation baseModel,
-                     Predicate<ItemDisplayContext> drawPage) {
-        SurfaceRegistration.item(modEventBus, item, spec, baseModel, drawPage);
+    public <T extends BlockEntity & WebScreenBlockEntity> void block(Supplier<? extends BlockEntityType<T>> type) { surfaces.block(type); }
+
+    @Override
+    public void item(Supplier<? extends Item> item, ItemSurfaceSpec spec, @Nullable ResourceLocation baseModel, Predicate<ItemDisplayContext> drawPage) {
+        surfaces.item(item, spec, baseModel, drawPage);
     }
 
     @Override

@@ -1,20 +1,15 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.EnderFrameLib;
-import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 
 /**
  * ワールド内（ブロック面・アイテム・HUD）の入力ホスト。
@@ -40,8 +35,6 @@ public class ClientScreenInteractionManager {
      * 別の画面を開いても互いに上書きしない。
      */
     private static final java.util.Map<String, IClientEventCallback> SESSION_EVENT_CALLBACKS = new java.util.concurrent.ConcurrentHashMap<>();
-    /** サーバーへの出口（試験は替える）。 */
-    private static volatile Consumer<CustomPacketPayload> serverSender = PacketDistributor::sendToServer;
 
     /** 全体向けの受け皿を足す。{@code null} は何もしない。同じものは重ねて登録しない。 */
     public static void setClientEventCallback(IClientEventCallback callback) {
@@ -60,17 +53,6 @@ public class ClientScreenInteractionManager {
             if (callback.onEvent(sessionId, elementId, eventName, actionName, value)) return true;
         }
         return false;
-    }
-    /** サーバーへの出口を替える（{@code null} で既定に戻す）。 */
-    public static void setServerSender(Consumer<CustomPacketPayload> sender) { serverSender = sender != null ? sender : PacketDistributor::sendToServer; }
-    /** 送るのは Minecraft のスレッド（論理のスレッドからも呼ばれる。M3f-9b。決定 CE ④）。1 つのパケットに書けない長さの操作は送らない。 */
-    public static void sendToServer(CustomPacketPayload packet) {
-        if (packet instanceof UiActionC2SPacket action && !action.fits()) {
-            EnderFrameLib.LOGGER.warn("[EnderFrameLib] the action '{}' of UI '{}' is too long to send ({} characters)",
-                    action.action(), action.instanceId(), action.value().length());
-            return;
-        }
-        ClientLogicThreads.toGame(() -> serverSender.accept(packet));
     }
     /**
      * ボタンクリックなどの対話時に Minecraft の既定 UI 効果音（クリック音など）を再生するかどうかを設定する。

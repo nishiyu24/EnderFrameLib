@@ -183,6 +183,7 @@ neoForge {
             // run/ は 1.21.1 の世界と設定。ほかの版で開くと、Minecraft が世界を新しい形に変えて戻せないので、使わせない
             if (otherMc) gameDirectory.convention(layout.buildDirectory.dir("run/${name}"))
             systemProperty 'forge.logging.markers', 'REGISTRIES'
+            if (project.hasProperty('efMark')) systemProperty 'enderframe.mark', project.property('efMark').toString() // 起こした台本が、自分の起こしたものだけを止める印
             logLevel = org.slf4j.event.Level.DEBUG
         }
 
@@ -194,6 +195,32 @@ neoForge {
             sourceSet = sourceSets.packaged
             gameDirectory = layout.buildDirectory.dir('packagedRun/server')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            ideName = ''
+        }
+        // EnderFrameLib の無い NeoForge（scripts/join-check.py。EF10-1）
+        plainServer {
+            server()
+            loadedMods = []
+            sourceSet = sourceSets.packaged
+            gameDirectory = layout.buildDirectory.dir('joinRun/neoServer')
+            programArgument '--nogui'
+            ideName = ''
+        }
+        plainClient {
+            client()
+            loadedMods = []
+            sourceSet = sourceSets.packaged
+            gameDirectory = layout.buildDirectory.dir('joinRun/neoClient')
+            if (project.hasProperty('efServer')) programArguments.addAll '--quickPlayMultiplayer', project.property('efServer').toString()
+            ideName = ''
+        }
+        // 配布 JAR だけのサーバー（同じ台本の、受ける側。見本の MOD の品物とレシピを混ぜない）
+        packagedServer {
+            server()
+            loadedMods = []
+            sourceSet = sourceSets.packaged
+            gameDirectory = layout.buildDirectory.dir('joinRun/modServer')
+            programArgument '--nogui'
             ideName = ''
         }
         packagedClient {
@@ -216,7 +243,7 @@ neoForge {
 }
 
 // 配布 JAR を各 packaged 起動の mods/ に置く（他の JAR は残さない）
-['packagedGameTestServer', 'packagedClient'].each { runName ->
+['packagedGameTestServer', 'packagedServer', 'packagedClient'].each { runName ->
     def stage = tasks.register("stage${runName.capitalize()}Mods", Sync) {
         if (otherNeo && !builtJar.file) throw new GradleException("${builtJar} が無い。先に ./gradlew jar で組む")
         from(otherNeo ? builtJar : tasks.named('jar'))
@@ -240,10 +267,10 @@ neoForge {
     }
 }
 
-// 開発の起動（client・server・gameTestServer ほか。packaged の 2 つを除く）では、エンジンの 3 JAR を NeoForge の起動の層に載せる
+// 開発の起動（client・server・gameTestServer ほか。packaged と plain を除く）では、エンジンの 3 JAR を NeoForge の起動の層に載せる
 // （1.21.1 の NeoForge は MOD でない JAR を起動のクラスパスからは読まない。推移させないのは jarJar と同じ形にするため）
 neoForge.runs.configureEach { run ->
-    if (run.name.startsWith('packaged') || otherMc) return // 1.21.9 からは、起動の層の追加が要らない（下の localRuntime）
+    if (run.name.startsWith('packaged') || run.name.startsWith('plain') || otherMc) return // 1.21.9 からは、起動の層の追加が要らない（下の localRuntime）
     bulixArtifacts.each { a ->
         project.dependencies.add(run.additionalRuntimeClasspathConfiguration.name, "${bulixGroup}:${a}:${bulix_version}") { transitive = false }
     }

@@ -29,7 +29,7 @@ public final class PageRequests {
     public static void ask(String id, @Nullable Blocks blocks) {
         double now = ClientFrameClock.now();
         WAITING.values().removeIf(r -> now - r.at > INTERVAL_MS);
-        if (WAITING.putIfAbsent(id, new Request(now, blocks)) == null) ClientScreenInteractionManager.sendToServer(new RequestUiC2SPacket(id));
+        if (WAITING.putIfAbsent(id, new Request(now, blocks)) == null) ServerLink.send(new RequestUiC2SPacket(id));
     }
 
     /** 頁 {@code id} を頼んだ面（頼んでいない・決まった大きさが無いなら null）。 */

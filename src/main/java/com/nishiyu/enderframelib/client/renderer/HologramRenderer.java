@@ -8,6 +8,8 @@ import com.nishiyu.enderframelib.client.PageRequests;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
 import com.nishiyu.enderframelib.api.client.Hologram;
+import com.nishiyu.enderframelib.loader.client.ClientEvents;
+import com.nishiyu.enderframelib.loader.client.WorldStage;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -31,7 +33,7 @@ public final class HologramRenderer {
     private HologramRenderer() {}
 
     /** 描き始める（クライアントの起動が 1 度呼ぶ）。 */
-    public static void register() { WorldStage.listen(HologramRenderer::draw); }
+    public static void register(ClientEvents events) { events.world(HologramRenderer::draw); }
 
     /** {@code id} のホログラムを出す（同じ {@code id} は置き換える）。ディメンションが書いてなければ、今いる所に置く。クライアントでだけ呼ぶこと。 */
     public static void show(String id, Hologram spec) {

@@ -9,16 +9,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Consumer;
 
 /**
  * クライアントの pub/sub（サーバーが配るチャンネルの値の写しと購読の要求）。M6f-7D でエンジンの内部の {@code UiPubSub}
  * から MOD へ移した（文書への写しはセッションごとの {@link SessionBindings}）。値はクライアントに 1 つで、どのスレッドから読んでもよい。
  */
 public class ClientPubSubManager {
-    /** 購読と、その取り消しの送信口（Minecraft のスレッドで呼ぶ）。{@code null} の間は送らない。 */
-    public static Consumer<SubscribeC2SPacket> subscriptionSender = null;
-
     /** 購読しているチャンネル → 値の写し（まだ届いていなければ空）。 */
     private static final Map<String, Map<String, Object>> CACHE = new ConcurrentHashMap<>();
 
@@ -28,13 +24,8 @@ public class ClientPubSubManager {
     static void requestSubscribe(String channel) {
         ClientLogicThreads.toGame(() -> {
             CACHE.computeIfAbsent(channel, k -> new ConcurrentHashMap<>());
-            send(new SubscribeC2SPacket(channel));
+            ServerLink.send(new SubscribeC2SPacket(channel));
         });
-    }
-
-    private static void send(SubscribeC2SPacket packet) {
-        Consumer<SubscribeC2SPacket> sender = subscriptionSender;
-        if (sender != null) sender.accept(packet);
     }
 
     /**
@@ -45,7 +36,7 @@ public class ClientPubSubManager {
         for (String channel : CACHE.keySet()) {
             if (ClientWebManager.sessions().stream().anyMatch(s -> s.bindings().uses(channel))) continue;
             CACHE.remove(channel);
-            send(new SubscribeC2SPacket(channel, true));
+            ServerLink.send(new SubscribeC2SPacket(channel, true));
         }
     }
 

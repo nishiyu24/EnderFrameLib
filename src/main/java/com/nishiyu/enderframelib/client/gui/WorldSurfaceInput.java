@@ -5,13 +5,11 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SurfaceHit;
 import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 import com.nishiyu.enderframelib.client.renderer.SurfaceHitResolver;
+import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -23,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>押下は、Minecraft が tick の中でキーの押下を使う前に、同じ所（{@link KeyMapping#consumeClick}）から取る。割り当て直したキーでも、ほかの MOD が
  * キーを押したことにしても届き、取った押下は世界に効かない。押し続けている間に Minecraft が繰り返す掘る・使うは、
- * {@code InteractionKeyMappingTriggered} で止める。</p>
+ * {@link ClientEvents#interaction} で止める。</p>
  */
 public final class WorldSurfaceInput {
     private final SurfacePointer pointer = new SurfacePointer(at ->
@@ -33,11 +31,11 @@ public final class WorldSurfaceInput {
     }
 
     /** ティック・キー・ホイールの知らせを受け始める（クライアントの初期化が 1 回呼ぶ）。 */
-    public static void register() {
+    public static void register(ClientEvents events) {
         WorldSurfaceInput input = new WorldSurfaceInput();
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre e) -> input.tick(Minecraft.getInstance()));
-        NeoForge.EVENT_BUS.addListener(input::onInteraction);
-        NeoForge.EVENT_BUS.addListener(input::onWheel);
+        events.tickStart(() -> input.tick(Minecraft.getInstance()));
+        events.interaction(input::onInteraction);
+        events.worldWheel(input::onWheel);
     }
 
     private void tick(Minecraft mc) {
@@ -60,17 +58,16 @@ public final class WorldSurfaceInput {
     }
 
     /** 掘る・使うの始まりと、押し続けている間の繰り返し。 */
-    private void onInteraction(InputEvent.InteractionKeyMappingTriggered event) {
+    private boolean onInteraction(boolean attack, boolean use) {
         Minecraft mc = Minecraft.getInstance();
-        if (!event.isAttack() && !event.isUseItem() || !pointer.holding() && usable(mc) == null) return;
-        if (event.isAttack() && mc.gameMode != null) mc.gameMode.stopDestroyBlock(); // 掘っている途中で頁の上へ来た
-        event.setSwingHand(false);
-        event.setCanceled(true);
+        if (!attack && !use || !pointer.holding() && usable(mc) == null) return false;
+        if (attack && mc.gameMode != null) mc.gameMode.stopDestroyBlock(); // 掘っている途中で頁の上へ来た
+        return true;
     }
 
-    private void onWheel(InputEvent.MouseScrollingEvent event) {
+    private boolean onWheel(double dx, double dy) {
         SurfaceHit aim = usable(Minecraft.getInstance());
-        if (aim != null && SurfacePointer.wheel(aim, event.getScrollDeltaX(), event.getScrollDeltaY())) event.setCanceled(true);
+        return aim != null && SurfacePointer.wheel(aim, dx, dy);
     }
 
     /** 照準の先の、今操作できる頁の点。しゃがんでいる間は無い。 */

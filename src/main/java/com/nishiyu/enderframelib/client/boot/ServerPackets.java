@@ -1,11 +1,11 @@
 package com.nishiyu.enderframelib.client.boot;
 
+import com.nishiyu.enderframelib.client.ServerLink;
 import com.nishiyu.enderframelib.client.gui.UiScreen;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.api.client.Hologram;
 import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.ClientPubSubManager;
-import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.PageRequests;
 import com.nishiyu.enderframelib.client.PageSize;
@@ -53,7 +53,7 @@ public final class ServerPackets implements ClientReceiver {
         ClientTemplate template = page.isTemplate() ? ClientTemplateManager.getTemplate(page.templateId()) : null;
         if (page.isTemplate() && template == null) {
             notices.templateMissing(id, page.templateId());
-            if (ClientWebManager.getSession(id) == null) ClientScreenInteractionManager.sendToServer(new StopViewingC2SPacket(id, packet.sync()));
+            if (ClientWebManager.getSession(id) == null) ServerLink.send(new StopViewingC2SPacket(id, packet.sync()));
             return;
         }
         SessionContext session = ClientWebManager.getOrCreateSession(id, () -> firstSize(packet));

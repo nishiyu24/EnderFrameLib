@@ -662,7 +662,7 @@ public final class SessionContext {
     void requestSyncIfEmpty() {
         if (hasDocument() || !sync.shouldRequestSync()) return;
         String id = sessionId;
-        ClientScreenInteractionManager.sendToServer(new com.nishiyu.enderframelib.network.RequestUiC2SPacket(id));
+        ServerLink.send(new com.nishiyu.enderframelib.network.RequestUiC2SPacket(id));
     }
 
     /**

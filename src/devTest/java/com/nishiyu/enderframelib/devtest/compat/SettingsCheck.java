@@ -242,6 +242,9 @@ final class SettingsCheck {
         say(Math.abs(quarter - full / 4) < 0.01f, "ジュークボックスの音量も掛かる（%.3f）", quarter);
         say(none == 0, "0 にすると消える（%.3f）", none);
         say(playing, "描き直しを 5 回/秒にしても、音が途切れない");
+        int before = on(SettingsCheck::source);
+        doing(() -> MC.getSoundManager().reload()); // F3+T の後と、出力先が替わったときに、Minecraft がすること
+        say(until(() -> gain() > 0, 5000), "Minecraft が音の装置を開き直しても、動画の音が戻る（音源 %d → %d）", before, on(SettingsCheck::source));
         doing(() -> records.set(was));
         cleared();
     }

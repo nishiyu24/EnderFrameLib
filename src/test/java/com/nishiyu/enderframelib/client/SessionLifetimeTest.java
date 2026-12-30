@@ -37,7 +37,7 @@ class SessionLifetimeTest {
 
     @BeforeEach
     void setUp() {
-        ClientScreenInteractionManager.setServerSender(p -> sent.add(p.type().id().getPath()));
+        ServerLink.use(p -> sent.add(p.type().id().getPath()));
         ClientTemplateManager.registerTemplate("mymod:lifetime", "<p>{{a}}</p>");
     }
 
@@ -46,7 +46,7 @@ class SessionLifetimeTest {
         ClientWebManager.sessions().forEach(s -> ClientWebManager.clearSession(s.sessionId()));
         PageRequests.clear();
         WebHudRenderer.leaveWorld();
-        ClientScreenInteractionManager.setServerSender(null);
+        ServerLink.use(null);
         ClientTemplateManager.clearCache();
     }
 

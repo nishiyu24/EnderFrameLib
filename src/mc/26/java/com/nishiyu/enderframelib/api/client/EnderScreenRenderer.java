@@ -73,7 +73,6 @@ public class EnderScreenRenderer<T extends BlockEntity & WebScreenBlockEntity> i
     }
 
     /** The space the screen covers. Make it larger if you draw outside it; what is outside the view is not rendered. */
-    @Override
     public AABB getRenderBoundingBox(T screen) {
         return bounds(screen, screen.getBlockPos());
     }

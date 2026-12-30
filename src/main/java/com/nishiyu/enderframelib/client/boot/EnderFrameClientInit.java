@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.ClientDebug;
 import com.nishiyu.enderframelib.client.ClientLogicThreads;
-import com.nishiyu.enderframelib.client.ClientPubSubManager;
 import com.nishiyu.enderframelib.client.ClientViews;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.ClientWorld;
@@ -15,7 +14,6 @@ import com.nishiyu.enderframelib.client.McFonts;
 import com.nishiyu.enderframelib.client.McHostFont;
 import com.nishiyu.enderframelib.client.PageNotices;
 import com.nishiyu.enderframelib.client.UnseenScreenAudio;
-import com.nishiyu.enderframelib.client.WatchedEntities;
 import com.nishiyu.enderframelib.client.gui.BlockedSites;
 import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
 import com.nishiyu.enderframelib.client.gui.PageParts;
@@ -28,24 +26,14 @@ import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
+import com.nishiyu.enderframelib.loader.client.ClientEvents;
+import com.nishiyu.enderframelib.loader.client.ClientRegistration;
 import com.nishiyu.enderframelib.network.EnderFrameNetwork;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.UnaryOperator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.commands.Commands;
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.GameShuttingDownEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * クライアントの起動。部品をつなぎ、イベントの受け手を登録するだけの型で、仕事はそれぞれの型が持つ（EF8-6）。受け手の登録は、ここから
@@ -54,7 +42,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class EnderFrameClientInit {
     private EnderFrameClientInit() {}
 
-    public static void init(IEventBus modEventBus) {
+    public static void init(ClientEvents events, ClientRegistration mod) {
         useGameThreads();
         // セッションのビューは Minecraft の窓の GL の文脈と共有して描く（M6f-7C。ビューは描画スレッドで作り・描き・閉じる）
         ClientViews.useHostWindow(() -> Minecraft.getInstance().getWindow().getWindow());
@@ -65,28 +53,26 @@ public final class EnderFrameClientInit {
         ClientResources.connect();
         EnderFrameClientAPI.setInstance(EnderFrameClientAPIImpl.INSTANCE);
 
-        listenToFrames(NeoForge.EVENT_BUS);
-        WorldSurfaceInput.register();
-        HiddenScreens.register();
-        PageParts.register(NeoForge.EVENT_BUS);
-        ClientSupportImpl.tooltips().listen(NeoForge.EVENT_BUS, modEventBus);
-        PageRefresh.watchInDevelopment();
-        InGameProfiler.init();
-        HudKey.register(modEventBus);
-        NeoForge.EVENT_BUS.addListener(ClientDebug::registerCommands);
-        modEventBus.addListener((RegisterClientReloadListenersEvent event) ->
-                event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> resourcesReloaded()));
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientWorld.leave());
+        listenToFrames(events);
+        WorldSurfaceInput.register(events);
+        HiddenScreens.register(events);
+        PageParts.register(events);
+        ClientSupportImpl.tooltips().listen(events, mod);
+        ClientSupportImpl.surfaces().listen(mod);
+        PageRefresh.watchInDevelopment(events);
+        InGameProfiler.init(events);
+        HudKey.register(events, mod);
+        ClientDebug.register(events);
+        mod.resourcesLoaded(ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "pages"), EnderFrameClientInit::resourcesReloaded);
+        events.left(ClientWorld::leave);
         // ゲームの終了: GL の文脈が有効な描画スレッドでエンジンを閉じる（M6f-7H-7B。以前は誰も閉じなかった）
-        NeoForge.EVENT_BUS.addListener((GameShuttingDownEvent event) -> ClientWorld.exitGame());
+        events.exiting(ClientWorld::exitGame);
 
         PageNotices notices = new PageNotices();
-        notices.register(NeoForge.EVENT_BUS, screen -> screen instanceof EnderConfigScreen);
-        followSettings(notices, WarmUp.start()); // エンジンの設定（窓・ワーカー数）が決まった後
-        offerSettingsScreen(notices);
+        notices.register(events, screen -> screen instanceof EnderConfigScreen);
+        followSettings(notices, WarmUp.start(events)); // エンジンの設定（窓・ワーカー数）が決まった後
+        offerSettingsScreen(events, notices);
 
-        ClientPubSubManager.subscriptionSender = PacketDistributor::sendToServer;
-        WatchedEntities.sender = PacketDistributor::sendToServer;
         EnderFrameNetwork.receiveOnClient(new ServerPackets(notices));
     }
 
@@ -104,13 +90,13 @@ public final class EnderFrameClientInit {
     }
 
     /** 毎フレームと毎 tick の受け手。 */
-    private static void listenToFrames(IEventBus bus) {
-        WebHudRenderer.register(bus);
-        HologramRenderer.register();
-        bus.addListener((ClientTickEvent.Post e) -> McHostFont.tick()); // 字の送り幅（EF3-14）
+    private static void listenToFrames(ClientEvents events) {
+        WebHudRenderer.register(events);
+        HologramRenderer.register(events);
+        events.tickEnd(McHostFont::tick); // 字の送り幅（EF3-14）
         // 1 フレームの論理の側（テンプレート変数・描画キュー）を描画の前に 1 回（M4-6b。描画のコードは不変のフレームを読むだけ）
-        bus.addListener((RenderFrameEvent.Pre e) -> InGameProfiler.frame(ClientWebManager::beginFrame));
-        bus.addListener((RenderFrameEvent.Post e) -> {
+        events.frameStart(() -> InGameProfiler.frame(ClientWebManager::beginFrame));
+        events.frameEnd(() -> {
             UnseenScreenAudio.frameEnd(); // 視界に入っていない画面の音を、描かずに進める（M6f-7H-7）
             MinecraftHostSurface.frameEnd(); // 描き直す順番（EF3-2）
         });
@@ -139,19 +125,16 @@ public final class EnderFrameClientInit {
     }
 
     /** 設定の画面を、MOD の一覧と {@code /ef settings} から開けるようにする。 */
-    private static void offerSettingsScreen(PageNotices notices) {
+    private static void offerSettingsScreen(ClientEvents events, PageNotices notices) {
         UnaryOperator<Screen> open = parent -> {
             notices.dismiss();
             return new EnderConfigScreen(parent, EnderFrameLib.MODID, new BlockedSites(notices.allowable()));
         };
-        ModList.get().getModContainerById(EnderFrameLib.MODID).ifPresent(mod ->
-                mod.registerExtensionPoint(IConfigScreenFactory.class, (container, parent) -> open.apply(parent)));
+        ClientRegistration.settingsScreen(EnderFrameLib.MODID, open);
         // 開くだけで、許しはしない（サーバーは、押すとコマンドが走る文をチャットに出せる）
-        NeoForge.EVENT_BUS.addListener((RegisterClientCommandsEvent event) -> event.getDispatcher().register(
-                Commands.literal("ef").then(Commands.literal("settings").executes(c -> {
-                    Minecraft mc = Minecraft.getInstance();
-                    mc.tell(() -> mc.setScreen(open.apply(null))); // チャットの画面が閉じた後
-                    return 1;
-                }))));
+        events.command("ef settings", reply -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.tell(() -> mc.setScreen(open.apply(null))); // チャットの画面が閉じた後
+        });
     }
 }

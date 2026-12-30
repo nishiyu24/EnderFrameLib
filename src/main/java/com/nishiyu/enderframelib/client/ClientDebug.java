@@ -2,18 +2,14 @@ package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
+import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import io.github.bulixengine.host.ResourceUsage;
 import io.github.bulixengine.inspect.Inspector;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
-import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -48,25 +44,18 @@ public final class ClientDebug {
 
     private ClientDebug() {}
 
-    public static void registerCommands(RegisterClientCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("ef").then(Commands.literal("debug").executes(c -> start(c.getSource()))));
-    }
+    public static void register(ClientEvents events) { events.command("ef debug", reply -> start(events, reply)); }
 
-    private static int start(CommandSourceStack source) {
+    private static void start(ClientEvents events, Consumer<Component> reply) {
         Map<String, Count> before = new HashMap<>();
         for (SessionContext s : ClientWebManager.sessions()) before.put(s.sessionId(), Count.of(s));
         long from = System.nanoTime();
-        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, new Consumer<>() {
-            private int ticks;
-
-            @Override
-            public void accept(ClientTickEvent.Post event) {
-                if (++ticks < SAMPLE_TICKS) return;
-                NeoForge.EVENT_BUS.unregister(this);
-                if (Minecraft.getInstance().player != null) show(source, report(before, (System.nanoTime() - from) / 1e9));
-            }
+        int[] ticks = {0};
+        events.tickEndUntil(() -> {
+            if (++ticks[0] < SAMPLE_TICKS) return false;
+            if (Minecraft.getInstance().player != null) show(reply, report(before, (System.nanoTime() - from) / 1e9));
+            return true;
         });
-        return 1;
     }
 
     private static List<String> report(Map<String, Count> before, double seconds) {
@@ -97,13 +86,13 @@ public final class ClientDebug {
 
     private static String mega(long bytes) { return String.format(Locale.ROOT, "%.1f MB", bytes / 1048576.0); }
 
-    private static void show(CommandSourceStack source, List<String> lines) {
+    private static void show(Consumer<Component> reply, List<String> lines) {
         String all = String.join("\n", lines);
         EnderFrameLib.LOGGER.info("[EnderFrameLib] {}", all);
-        lines.stream().limit(CHAT_ROWS + 1).forEach(l -> source.sendSuccess(() -> Component.literal(l), false));
+        lines.stream().limit(CHAT_ROWS + 1).forEach(l -> reply.accept(Component.literal(l)));
         int more = lines.size() - 1 - CHAT_ROWS;
         MutableComponent label = more > 0 ? Component.translatable("enderframelib.debug.copy_all", more) : Component.translatable("enderframelib.debug.copy");
-        source.sendSuccess(() -> label.withStyle(s -> s.withColor(ChatFormatting.GREEN)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, all))), false);
+        reply.accept(label.withStyle(s -> s.withColor(ChatFormatting.GREEN)
+                .withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, all))));
     }
 }

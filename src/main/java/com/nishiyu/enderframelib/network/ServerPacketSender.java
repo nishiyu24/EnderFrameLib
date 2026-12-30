@@ -1,16 +1,15 @@
 package com.nishiyu.enderframelib.network;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.loader.Channels;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * サーバー → クライアントの送信口。サーバー側の送信はすべてここを通す。
  *
- * <p>{@code PacketDistributor.sendToPlayer} は、相手の接続がそのチャンネルを
+ * <p>{@link Channels#send} は、相手の接続がそのチャンネルを
  * ネゴシエートしていないと {@link UnsupportedOperationException} を投げる。
  * これは Mod を入れていないクライアント（Vanilla 接続）、接続途中のプレイヤー、
  * ゲームテストの擬似プレイヤーで実際に起きる。</p>
@@ -25,6 +24,11 @@ public final class ServerPacketSender {
 
     private ServerPacketSender() {}
 
+    /** {@code player} のクライアントに EnderFrameLib があるか。 */
+    public static boolean isOpen(@Nullable ServerPlayer player) {
+        return player != null && player.connection != null && !player.hasDisconnected() && Channels.canReceive(player, OpenUiS2CPacket.TYPE);
+    }
+
     /**
      * 送れる相手にだけ送る。送れない理由（切断済み・チャンネル未ネゴシエート）は
      * 黙って捨てるのではなく debug ログに残す。
@@ -35,16 +39,15 @@ public final class ServerPacketSender {
         if (player == null || payload == null) return false;
         if (player.hasDisconnected()) return false;
 
-        ServerGamePacketListenerImpl connection = player.connection;
-        if (connection == null) return false;
-        if (!connection.hasChannel(payload)) {
+        if (player.connection == null) return false;
+        if (!Channels.canReceive(player, payload.type())) {
             EnderFrameLib.LOGGER.debug("ペイロード {} を送れません（チャンネル未対応）: player={}",
                     payload.type().id(), player.getGameProfile().getName());
             return false;
         }
 
         try {
-            PacketDistributor.sendToPlayer(player, payload);
+            Channels.send(player, payload);
             Traffic.sent(payload);
             return true;
         } catch (RuntimeException e) {

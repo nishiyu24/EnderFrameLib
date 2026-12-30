@@ -4,7 +4,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 /** 見本のデスクトップを開く（{@code window} は初めに開く窓の名前。空なら開かない）。 */
@@ -20,7 +19,7 @@ public record OpenDesktopS2CPacket(String window) implements CustomPacketPayload
         return TYPE;
     }
 
-    public void handle(IPayloadContext context) {
-        EnderFrameNetwork.onClient(context, client -> client.openDesktop(window));
+    void handle(ClientReceiver client) {
+        client.openDesktop(window);
     }
 }

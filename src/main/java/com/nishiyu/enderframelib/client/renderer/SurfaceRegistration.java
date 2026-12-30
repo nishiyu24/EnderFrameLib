@@ -4,81 +4,81 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.api.client.EnderScreenRenderer;
 import com.nishiyu.enderframelib.api.client.ItemSurfaceSpec;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import com.nishiyu.enderframelib.loader.client.ClientRegistration;
+import com.nishiyu.enderframelib.loader.client.Drawing;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-/** ブロックとアイテムの面の描き手を Minecraft に登録する（公開の {@code Surfaces} の実装。描画はどれも {@link SurfaceRenderer} の 1 本）。 */
+/**
+ * ブロックとアイテムの面の描き手を Minecraft に登録する（公開の {@code Surfaces} の実装。描画はどれも {@link SurfaceRenderer} の 1 本）。
+ *
+ * <p>ほかの MOD は起動の複数のスレッドから頼むので、ここに貯め、Minecraft が描き手を集めるときに、この MOD がまとめて渡す（EF10-2。以前は頼む
+ * MOD のイベントバスを公開 API が受け取り、集め終わった後の登録は黙って効かなかった）。</p>
+ */
 public final class SurfaceRegistration {
+    private record BlockSurface<T extends BlockEntity & WebScreenBlockEntity>(Supplier<? extends BlockEntityType<T>> type) {
+        void addTo(ClientRegistration.BlockRenderers renderers) { renderers.add(type.get(), EnderScreenRenderer::new); }
+    }
 
-    private SurfaceRegistration() {}
+    private record ItemSurface(Supplier<? extends Item> item, ItemSurfaceSpec spec, @Nullable ResourceLocation baseModel, Predicate<ItemDisplayContext> drawPage) {
+        void paint(ItemStack stack, ItemDisplayContext context, PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
+            if (baseModel != null) renderBase(baseModel, stack, poses, buffers, light, overlay);
+            if (drawPage.test(context)) WebItemRendererHelper.renderSurface(stack, context, poses, buffers, light, spec);
+        }
+    }
 
-    public static <T extends BlockEntity & WebScreenBlockEntity> void block(
-            IEventBus modEventBus, Supplier<? extends BlockEntityType<T>> type) {
-        modEventBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
-                event -> event.registerBlockEntityRenderer(type.get(), EnderScreenRenderer::new));
+    private final List<BlockSurface<?>> blocks = new CopyOnWriteArrayList<>();
+    private final List<ItemSurface> items = new CopyOnWriteArrayList<>();
+    /** Minecraft が集め終わった（この後の登録は効かない）。 */
+    private volatile boolean collected;
+
+    /** クライアントの起動が 1 度呼ぶ。 */
+    public void listen(ClientRegistration mod) {
+        mod.blockRenderers(renderers -> {
+            collected = true;
+            for (BlockSurface<?> block : blocks) block.addTo(renderers);
+        });
+        Drawing.extraModels(mod, () -> items.stream().map(ItemSurface::baseModel).filter(Objects::nonNull).toList());
+        Drawing.itemPainters(mod, painters -> {
+            collected = true;
+            for (ItemSurface item : items) painters.accept(item.item().get(), item::paint);
+        });
+    }
+
+    public <T extends BlockEntity & WebScreenBlockEntity> void block(Supplier<? extends BlockEntityType<T>> type) {
+        checkOpen();
+        blocks.add(new BlockSurface<>(type));
     }
 
     /** {@code builtin/entity} のモデルは JSON の要素を描かないので、下に敷く {@code baseModel} は BEWLR が自分で描く。 */
-    public static void item(IEventBus modEventBus, Supplier<? extends Item> item, ItemSurfaceSpec spec,
-                            @Nullable ResourceLocation baseModel, Predicate<ItemDisplayContext> drawPage) {
-        if (baseModel != null) {
-            modEventBus.addListener(ModelEvent.RegisterAdditional.class,
-                    event -> event.register(ModelResourceLocation.standalone(baseModel)));
-        }
-        modEventBus.addListener(RegisterClientExtensionsEvent.class, event ->
-                event.registerItem(new IClientItemExtensions() {
-                    private BlockEntityWithoutLevelRenderer renderer;
+    public void item(Supplier<? extends Item> item, ItemSurfaceSpec spec, @Nullable ResourceLocation baseModel, Predicate<ItemDisplayContext> drawPage) {
+        checkOpen();
+        items.add(new ItemSurface(item, spec, baseModel, drawPage));
+    }
 
-                    @Override
-                    public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                        if (renderer == null) {
-                            Minecraft mc = Minecraft.getInstance();
-                            renderer = new BlockEntityWithoutLevelRenderer(mc.getBlockEntityRenderDispatcher(), mc.getEntityModels()) {
-                                @Override
-                                public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack poseStack,
-                                                         MultiBufferSource buffer, int packedLight, int packedOverlay) {
-                                    if (baseModel != null) {
-                                        renderBase(baseModel, stack, poseStack, buffer, packedLight, packedOverlay);
-                                    }
-                                    if (drawPage.test(context)) {
-                                        WebItemRendererHelper.renderSurface(stack, context, poseStack, buffer, packedLight, spec);
-                                    }
-                                }
-                            };
-                        }
-                        return renderer;
-                    }
-                }, item.get()));
+    private void checkOpen() {
+        if (collected) throw new IllegalStateException("Minecraft has already collected its renderers. Call Surfaces.block and Surfaces.item from the constructor of your mod");
     }
 
     /** 親モデルを描く。この時点で display の変換は掛かっているので、さらに掛け直さず面だけを出す。 */
     private static void renderBase(ResourceLocation baseModel, ItemStack stack, PoseStack poseStack,
                                    MultiBufferSource buffer, int light, int overlay) {
-        Minecraft mc = Minecraft.getInstance();
-        BakedModel model = mc.getModelManager().getModel(ModelResourceLocation.standalone(baseModel));
-        ItemRenderer itemRenderer = mc.getItemRenderer();
         var consumer = ItemRenderer.getFoilBufferDirect(buffer, ItemBlockRenderTypes.getRenderType(stack, true), true, stack.hasFoil());
-        itemRenderer.renderModelLists(model, stack, light, overlay, poseStack, consumer);
+        Drawing.paintExtraModel(baseModel, stack, light, overlay, poseStack, consumer);
         // 親モデルの手前の面に画面を重ねる（厚み 1/16 の半分より少し前）
         poseStack.translate(0, 0, 0.032f);
     }

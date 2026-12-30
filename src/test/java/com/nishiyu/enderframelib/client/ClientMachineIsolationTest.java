@@ -129,7 +129,7 @@ public class ClientMachineIsolationTest {
         stateA.onAction("burn", (p, payload) -> actionsReceivedA.incrementAndGet());
         stateB.onAction("burn", (p, payload) -> actionsReceivedB.incrementAndGet());
 
-        ClientScreenInteractionManager.setServerSender(pkt -> UiRequests.act(playerA, (UiActionC2SPacket) pkt));
+        ServerLink.use(pkt -> UiRequests.act(playerA, (UiActionC2SPacket) pkt));
 
         // 機械 A のボタンをクリック
         Element burnBtnA = sessionA.dom().getElementById("burn-btn");
@@ -139,7 +139,7 @@ public class ClientMachineIsolationTest {
         assertEquals(1, actionsReceivedA.get(), "機械 A のアクションハンドラが実行されたこと");
         assertEquals(0, actionsReceivedB.get(), "機械 B のアクションハンドラは実行されていないこと");
 
-        ClientScreenInteractionManager.setServerSender(null);
+        ServerLink.use(null);
         stateA.close();
         stateB.close();
     }

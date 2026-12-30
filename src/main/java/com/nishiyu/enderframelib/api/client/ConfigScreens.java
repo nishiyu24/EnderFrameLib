@@ -3,8 +3,6 @@ package com.nishiyu.enderframelib.api.client;
 import com.nishiyu.enderframelib.api.config.EnderConfig;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import net.minecraft.client.gui.screens.Screen;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -14,9 +12,14 @@ public final class ConfigScreens {
 
     private ConfigScreens() {}
 
-    /** Opens the settings screen from the "Config" button of the mod in the mod list. Call it in the client constructor of the mod. */
-    public static void register(ModContainer container) {
-        container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> create(parent, mod.getModId()));
+    /**
+     * Opens the settings screen from the "Config" button of the mod in the mod list. Call it in the client constructor of the mod.
+     *
+     * @param modId the id of the mod, which is also the id the config was registered with
+     * @throws IllegalArgumentException if there is no such mod
+     */
+    public static void register(String modId) {
+        ClientSupport.get().offerConfigScreen(modId);
     }
 
     /**

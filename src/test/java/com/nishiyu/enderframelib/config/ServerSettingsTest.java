@@ -100,7 +100,7 @@ class ServerSettingsTest {
     /** {@code 区分.項目} → 決まり。 */
     private static Map<String, ValueSpec> items() {
         Map<String, ValueSpec> out = new TreeMap<>();
-        ServerSettings.FILE.getSpec().valueMap().forEach((section, values) ->
+        ServerSettings.FILE.spec().getSpec().valueMap().forEach((section, values) ->
                 ((UnmodifiableConfig) values).valueMap().forEach((key, item) -> out.put(section + "." + key, (ValueSpec) item)));
         return out;
     }

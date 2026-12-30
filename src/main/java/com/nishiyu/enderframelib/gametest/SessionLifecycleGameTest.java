@@ -23,10 +23,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import java.lang.reflect.Proxy;
-import java.util.concurrent.CompletableFuture;
 
 /** 見終わった頁の片付けと、片付けた頁・再起動の後の復帰（EF2-3・EF2-8）。 */
 @GameTestHolder(EnderFrameLib.MODID)
@@ -89,10 +86,10 @@ public class SessionLifecycleGameTest {
         helper.assertTrue(UIStateManager.find(screen).isViewer(player) && shared.isViewer(player), "nobody views the opened pages");
 
         // クライアントが送るもの（閉じた頁と、使わなくなったチャンネル）
-        ServerPayloadHandler.handleStopViewing(new StopViewingC2SPacket(screen, Integer.MAX_VALUE), context(player));
-        ServerPayloadHandler.handleStopViewing(new StopViewingC2SPacket("gametest:hud", Integer.MAX_VALUE), context(player));
-        ServerPayloadHandler.handleStopViewing(new StopViewingC2SPacket(unnamed, Integer.MAX_VALUE), context(player));
-        ServerPayloadHandler.handleSubscribe(new SubscribeC2SPacket("gametest:stats", true), context(player));
+        ServerPayloadHandler.handleStopViewing(new StopViewingC2SPacket(screen, Integer.MAX_VALUE), player);
+        ServerPayloadHandler.handleStopViewing(new StopViewingC2SPacket("gametest:hud", Integer.MAX_VALUE), player);
+        ServerPayloadHandler.handleStopViewing(new StopViewingC2SPacket(unnamed, Integer.MAX_VALUE), player);
+        ServerPayloadHandler.handleSubscribe(new SubscribeC2SPacket("gametest:stats", true), player);
         api.clearHud(player);
         helper.assertTrue(UIStateManager.find(screen) == null, "the player's own page is still there");
         helper.assertTrue(UIStateManager.find(unnamed) == null, "the player's own HUD is still there");
@@ -105,7 +102,7 @@ public class SessionLifecycleGameTest {
     @GameTest(template = "empty_floor", batch = "watch_dimension", timeoutTicks = 100)
     public static void aHudKeepsItsValuesInAnotherDimension(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        ServerPayloadHandler.handleWatchEntities(new WatchEntitiesC2SPacket(java.util.List.of("Health"), java.util.List.of()), context(player));
+        ServerPayloadHandler.handleWatchEntities(new WatchEntitiesC2SPacket(java.util.List.of("Health"), java.util.List.of()), player);
         EnderFrameServerState.onPlayerChangedDimension(player);
         helper.assertTrue(EnderFrameServerState.describeState().contains(" entityWatches=1 "), "the client was not told to ask again: " + EnderFrameServerState.describeState());
         finish(helper, player);
@@ -124,17 +121,6 @@ public class SessionLifecycleGameTest {
     }
 
     /** クライアントから届いたパケットの文脈（送った人と、その場で動かす列だけ）。 */
-    private static IPayloadContext context(ServerPlayer player) {
-        return (IPayloadContext) Proxy.newProxyInstance(IPayloadContext.class.getClassLoader(), new Class<?>[]{IPayloadContext.class}, (proxy, method, args) -> {
-            if (method.getName().equals("player")) return player;
-            if (method.getName().equals("enqueueWork") && args[0] instanceof Runnable work) {
-                work.run();
-                return CompletableFuture.completedFuture(null);
-            }
-            throw new UnsupportedOperationException(method.toString());
-        });
-    }
-
     @SuppressWarnings({"deprecation", "removal"}) // 1.21.1 時点でこれしかない
     private static ServerPlayer player(GameTestHelper helper) {
         return helper.makeMockServerPlayerInLevel();

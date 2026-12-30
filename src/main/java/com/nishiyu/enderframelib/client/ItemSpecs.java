@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.api.FluidAmount;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -7,7 +8,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 /** 頁に書いた品物・液体の名前（{@code 名前空間:id[*数]}・{@code 名前空間:id}）から、Minecraft の品物・液体を引く。名前が不正・登録に無いなら空。 */
@@ -25,12 +25,11 @@ public final class ItemSpecs {
     }
 
     /** 液体 1 杯。 */
-    public static FluidStack fluid(@Nullable String name) {
+    public static FluidAmount fluid(@Nullable String name) {
         try {
-            Fluid fluid = fluidOf(name);
-            return fluid != Fluids.EMPTY ? new FluidStack(fluid, 1000) : FluidStack.EMPTY;
+            return new FluidAmount(fluidOf(name), FluidAmount.BUCKET);
         } catch (RuntimeException e) {
-            return FluidStack.EMPTY;
+            return new FluidAmount(Fluids.EMPTY, 0);
         }
     }
 
@@ -43,7 +42,7 @@ public final class ItemSpecs {
             }
             if (src.startsWith("fluid:")) {
                 Fluid fluid = fluidOf(src.substring(6));
-                return fluid != Fluids.EMPTY ? fluid.getFluidType().getDescription().getString() : null;
+                return fluid != Fluids.EMPTY ? com.nishiyu.enderframelib.loader.Loader.fluidName(fluid).getString() : null;
             }
         } catch (RuntimeException | LinkageError ignored) {
             // 名前の形が不正・登録がまだ無い（ゲームの外の試験）なら出さない

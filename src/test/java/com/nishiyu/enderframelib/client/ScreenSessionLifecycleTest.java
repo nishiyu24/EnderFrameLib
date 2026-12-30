@@ -99,7 +99,7 @@ class ScreenSessionLifecycleTest {
         java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> sent = new java.util.ArrayList<>();
         java.util.concurrent.Executor wasLogic = ClientLogicThreads.executor();
         com.nishiyu.enderframelib.client.template.ClientTemplateManager.registerTemplate("mymod:busy_close", BODY);
-        ClientScreenInteractionManager.setServerSender(sent::add);
+        ServerLink.use(sent::add);
         ClientLogicThreads.use(logic::add);
         try {
             FromServer.open("mymod:busy_close", sessionId, new net.minecraft.nbt.CompoundTag());
@@ -111,7 +111,7 @@ class ScreenSessionLifecycleTest {
             org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of(new com.nishiyu.enderframelib.network.StopViewingC2SPacket(sessionId, FromServer.lastSync())), sent);
         } finally {
             ClientLogicThreads.use(wasLogic);
-            ClientScreenInteractionManager.setServerSender(null);
+            ServerLink.use(null);
             com.nishiyu.enderframelib.client.template.ClientTemplateManager.clearCache();
             ClientWebManager.clearSession(sessionId);
         }
@@ -122,7 +122,7 @@ class ScreenSessionLifecycleTest {
     void closingWithoutAConnectionStillClosesTheSession() {
         String sessionId = "screen-lifecycle-no-connection";
         com.nishiyu.enderframelib.client.template.ClientTemplateManager.registerTemplate("mymod:no_connection", BODY);
-        ClientScreenInteractionManager.setServerSender(packet -> { throw new NullPointerException("接続が無い"); });
+        ServerLink.use(packet -> { throw new NullPointerException("接続が無い"); });
         try {
             FromServer.open("mymod:no_connection", sessionId, new net.minecraft.nbt.CompoundTag());
             EnderScreenDelegate delegate = new EnderScreenDelegate(sessionId);
@@ -130,7 +130,7 @@ class ScreenSessionLifecycleTest {
             org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> delegate.closeScreen());
             assertNull(ClientWebManager.getSession(sessionId));
         } finally {
-            ClientScreenInteractionManager.setServerSender(null);
+            ServerLink.use(null);
             com.nishiyu.enderframelib.client.template.ClientTemplateManager.clearCache();
             ClientWebManager.clearSession(sessionId);
         }

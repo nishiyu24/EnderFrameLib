@@ -53,6 +53,13 @@ public interface EnderFrameAPI {
         Holder.INSTANCE = implementation;
     }
 
+    /**
+     * Returns whether the client of this player has EnderFrameLib. Players without it can join (as long as every other mod allows
+     * it), but see none of the UIs: what is opened for them is not sent. Use it to offer such a player something else, for
+     * example a chat message.
+     */
+    boolean isInstalledFor(@NotNull ServerPlayer player);
+
     // --------------------------------------------------------------------- ui
 
     /**

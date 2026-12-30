@@ -23,6 +23,7 @@ public final class ClientWorld {
     /** ワールドを離れた（{@code ClientPlayerNetworkEvent.LoggingOut}。Minecraft の描画スレッド）。 */
     public static void leave() {
         PageRequests.clear();
+        ServerLink.leaveWorld();
         ClientWebManager.closeWorldSessions(); // ビューは描画スレッドで閉じる（GPU の資源。HostGpu の約束）
         WebHudRenderer.leaveWorld();
         ClientPubSubManager.clearAll();

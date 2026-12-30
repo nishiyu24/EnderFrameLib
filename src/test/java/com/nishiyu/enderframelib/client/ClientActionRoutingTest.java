@@ -38,7 +38,7 @@ public class ClientActionRoutingTest {
 
     @BeforeEach
     void setUp() {
-        ClientScreenInteractionManager.setServerSender(sent::add);
+        ServerLink.use(sent::add);
 
         ClientTemplateManager.clearCache();
         ClientWebManager.clearSession(INSTANCE_ID);
@@ -59,7 +59,7 @@ public class ClientActionRoutingTest {
 
     @AfterEach
     void tearDown() {
-        ClientScreenInteractionManager.setServerSender(null);
+        ServerLink.use(null);
         ClientWebManager.clearSession(INSTANCE_ID);
         ClientTemplateManager.clearCache();
     }

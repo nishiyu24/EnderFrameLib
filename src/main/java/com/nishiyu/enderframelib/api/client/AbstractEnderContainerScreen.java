@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.api.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.nishiyu.enderframelib.api.FluidAmount;
 import io.github.bulixengine.host.ElementHandle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,7 +16,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -159,17 +159,17 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         return support.ghostTargets(this::acceptGhostIngredientDrop);
     }
 
-    /** The {@code ItemStack} or {@code FluidStack} that the element under the mouse shows, or {@code null}. */
+    /** The {@code ItemStack} or {@link FluidAmount} that the element under the mouse shows, or {@code null}. */
     public @Nullable Object getHoveredWebIngredient(double mouseX, double mouseY) {
         return support.ingredientAt(toWebX(mouseX), toWebY(mouseY));
     }
 
-    /** Drops an {@code ItemStack} or a {@code FluidStack} on the element. Other ingredients are ignored. */
+    /** Drops an {@code ItemStack} or a {@link FluidAmount} on the element. Other ingredients are ignored. */
     public void acceptGhostIngredientDrop(String elementId, Object ingredient) {
         if (ingredient instanceof ItemStack stack && !stack.isEmpty()) {
             acceptGhostResource(elementId, false, BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), ingredient);
-        } else if (ingredient instanceof FluidStack fluidStack && !fluidStack.isEmpty()) {
-            acceptGhostResource(elementId, true, BuiltInRegistries.FLUID.getKey(fluidStack.getFluid()).toString(), ingredient);
+        } else if (ingredient instanceof FluidAmount fluid && !fluid.isEmpty()) {
+            acceptGhostResource(elementId, true, BuiltInRegistries.FLUID.getKey(fluid.fluid()).toString(), ingredient);
         }
     }
 
@@ -178,7 +178,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
      * of its {@code data-model}, sends the action {@code ghost_drop} to the server, and calls {@link #onWebGhostDrop}.
      *
      * @param resourceId the id of the item or fluid
-     * @param ingredient what the recipe viewer gave, passed on as it is
+     * @param ingredient the {@code ItemStack} or {@link FluidAmount}, passed on as it is
      */
     protected void acceptGhostResource(String elementId, boolean fluid, String resourceId, @Nullable Object ingredient) {
         if (resourceId == null || resourceId.isEmpty()) return;

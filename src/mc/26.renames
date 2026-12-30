@@ -31,13 +31,12 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~ \bplayer\.serverLevel\(\) => player.level()
 ~ \bplayer\.server\b => player.level().getServer()
 ~ \.getDayTime\(\) => .getDefaultClockTime()
-~ \bPacketDistributor::sendToServer => net.neoforged.neoforge.client.network.ClientPacketDistributor::sendToServer
 ~ \bBuiltInRegistries\.(ITEM|FLUID|BLOCK|SOUND_EVENT)\.get\( => BuiltInRegistries.$1.getValue(
 ~ \bnew ChunkPos\((be\.getBlockPos\(\)|pos)\) => ChunkPos.containing($1)
 ~ \bpos\.x, pos\.z\b => pos.x(), pos.z()
 ~ \bsrc\.hasPermission\((.*)\);$ => com.nishiyu.enderframelib.mc.Mc.allowed(src, $1);
 ~ new ClickEvent\(ClickEvent\.Action\.COPY_TO_CLIPBOARD, (\w+)\) => new ClickEvent.CopyToClipboard($1)
-~ event\.addListener\(new EnderFrameDataPackManager\(\)\) => event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath(MODID, "pages"), new EnderFrameDataPackManager())
+~[loader/ServerEvents] \bevent\.addListener\(listener\.get\(\)\) => event.addListener(id, listener.get())
 ~ \bplayer\.displayClientMessage\((.*), true\); => player.sendOverlayMessage($1);
 ~ \bCommonLaunchHandler\.getGroupedModFolders\(\) => com.nishiyu.enderframelib.mc.Mc.modFolders()
 ~ ^import net\.neoforged\.fml\.loading\.targets\.CommonLaunchHandler;$ =>
@@ -84,7 +83,8 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~ \bScreen::has(Control|Shift|Alt)Down\b => () -> net.minecraft.client.Minecraft.getInstance().has$1Down()
 ~ \bkeyInventory\.matches\(keyCode, scanCode\) => keyInventory.matches(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, 0))
 ~ "key\.categories\.enderframelib"\) => com.nishiyu.enderframelib.mc.client.McScreen.KEYS)
-~ \bevent\.registerReloadListener\( => event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath("enderframelib", "pages"), 
+~[loader/client/ClientRegistration] \bevent\.registerReloadListener\(listener\) => event.addListener(id, listener)
+~[loader/client/ClientRegistration] <T extends BlockEntity> void add\((.*)Provider<T> renderer\); => <T extends BlockEntity, S extends net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState> void add($1Provider<T, S> renderer);
 ~ \bGameRenderer\.PROJECTION_Z_NEAR\b => net.minecraft.client.Camera.PROJECTION_Z_NEAR
 ~ \bCustomData\.EMPTY\)\.getUnsafe\(\) => CustomData.EMPTY).copyTag()
 ~ \bimage\.getPixelsRGBA\(\) => image.getPixelsABGR()
@@ -118,8 +118,6 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~[EnderFrameContent] ^    private EnderFrameContent\(\) \{\}$ => $0 private static Item.Properties item(net.minecraft.resources.Identifier id) { return new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM, id)); }
 
 # JEI
-~ \bscreen\.keyPressed\(event\..*\); => screen.keyPressed(event.getKeyEvent());
-~ \bInputConstants\.getKey\(event.*?\)\) => InputConstants.getKey(event.getKeyEvent())
 ~ \bRecipeIngredientRole\.CATALYST\b => RecipeIngredientRole.CRAFTING_STATION
 
 # サーバーの試験（gametest）

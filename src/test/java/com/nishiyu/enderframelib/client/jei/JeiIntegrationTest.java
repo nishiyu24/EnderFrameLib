@@ -5,14 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.client.ServerLink;
 import com.nishiyu.enderframelib.MinecraftTestBootstrap;
 import com.nishiyu.enderframelib.api.client.EnderPageWidget;
-import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
 import com.nishiyu.enderframelib.devtest.container.SampleContainerScreen;
 import com.nishiyu.enderframelib.devtest.container.SampleMenu;
+import com.nishiyu.enderframelib.loader.client.KeyPress;
 import io.github.bulixengine.web.HTMLInputElement;
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
@@ -37,7 +38,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -55,7 +55,7 @@ public class JeiIntegrationTest {
 
     @AfterEach
     void tearDown() {
-        ClientScreenInteractionManager.setServerSender(null);
+        ServerLink.use(null);
         ClientWebManager.clearSession(SESSION);
     }
 
@@ -103,7 +103,7 @@ public class JeiIntegrationTest {
     }
 
     private static Probe open() throws ReflectiveOperationException {
-        ClientScreenInteractionManager.setServerSender(a -> {});
+        ServerLink.use(a -> {});
         Field f = Unsafe.class.getDeclaredField("theUnsafe");
         f.setAccessible(true);
         Inventory inventory = (Inventory) ((Unsafe) f.get(null)).allocateInstance(Inventory.class);
@@ -270,9 +270,7 @@ public class JeiIntegrationTest {
     /** JEI より先に、キーを見せる。JEI へ渡さなければ true。 */
     private static boolean press(Screen screen, int key, boolean searching) {
         IJeiRuntime jei = fake(IJeiRuntime.class, Map.of("getIngredientListOverlay", fake(IIngredientListOverlay.class, Map.of("hasKeyboardFocus", searching))));
-        ScreenEvent.KeyPressed.Pre event = new ScreenEvent.KeyPressed.Pre(screen, key, 0, 0);
-        JeiIntegration.keyPressed(jei, event);
-        return event.isCanceled();
+        return JeiIntegration.keyPressed(jei, new KeyPress(screen, key, 0, 0));
     }
 
     /** 名前で決めた答えだけを返す JEI。 */

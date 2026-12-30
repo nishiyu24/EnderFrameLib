@@ -34,7 +34,7 @@ public class MachineStateApiTest {
 
     @BeforeEach
     void setUp() {
-        EnderFrameServerState.init();
+        EnderFrameServerState.init(new com.nishiyu.enderframelib.loader.ServerEvents());
         EnderFrameServerState.clearAll();
         sentPackets.clear();
     }

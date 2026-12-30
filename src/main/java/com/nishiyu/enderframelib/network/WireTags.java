@@ -84,7 +84,7 @@ public final class WireTags {
 
     /** 型 1 バイトと中身を書く。 */
     public static void write(FriendlyByteBuf buf, Tag tag) {
-        buf.writeByte(tag.getId());
+        buf.writeByte((int) tag.getId());
         writePayload(buf, tag);
     }
 
@@ -98,7 +98,7 @@ public final class WireTags {
                 }
             }
             case ListTag list -> {
-                buf.writeByte(list.getElementType());
+                buf.writeByte((int) list.getElementType());
                 buf.writeVarInt(list.size());
                 for (int i = 0; i < list.size(); i++) writePayload(buf, list.get(i));
             }

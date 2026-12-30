@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.client.media.Refusal;
+import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -12,9 +13,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -52,12 +50,12 @@ public final class PageNotices {
     private double checkAt, quietUntil;
 
     /** @param busy 知らせを出さずに、閉じるまで待つ画面（右上の「Allow」を隠す設定の画面） */
-    public void register(IEventBus bus, Predicate<Screen> busy) {
-        bus.addListener((ClientTickEvent.Post e) -> {
+    public void register(ClientEvents events, Predicate<Screen> busy) {
+        events.tickEnd(() -> {
             Minecraft mc = Minecraft.getInstance();
             if (!busy.test(mc.screen)) tick(mc, ClientFrameClock.now());
         });
-        bus.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> leaveWorld());
+        events.left(this::leaveWorld);
     }
 
     /** サーバーが出そうとした画面 {@code page} のテンプレートが無い。 */

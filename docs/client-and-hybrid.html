@@ -51,6 +51,10 @@ btn.addEventListener(&quot;click&quot;, evt -&gt; {
     evt.preventDefault(); // Do not transfer to server even if onclick=&quot;server:...&quot; or data-forward is present
 });
 </code></pre>
+<p>Client-only screens and HUDs work on every server the player can join, also on one without EnderFrameLib, such as the server of
+plain Minecraft. There, nothing that needs the server is sent (<code>server:</code> actions, channel subscriptions, the health of
+creatures), and the log says why, once for each connection. <code>EnderFrameClientAPI.get().isInstalledOnServer()</code> tells you, so
+that you can leave out the parts that would do nothing. It is <code>false</code> outside a world.</p>
 <h2 id="section-4">Your own screens</h2>
 <p>For a screen with Java behind it, extend <code>AbstractEnderScreen</code>, or <code>AbstractEnderContainerScreen</code> for a menu
 with item slots. Both are in <code>com.nishiyu.enderframelib.api.client</code>:</p>
@@ -89,9 +93,11 @@ In container screens this needs JEI 19.24 or newer.</li>
 <li>Letters typed in a field of the page stay in the page.</li>
 </ul>
 <p>To change what a container screen tells JEI, override <code>getWebExclusionZones()</code>, <code>getHoveredWebIngredient(x, y)</code> or
-<code>getGhostTargets()</code>. A handler you register with JEI for your own screen comes first: JEI asks it before the page, and a drop
+<code>getGhostTargets()</code>. Items are <code>ItemStack</code>s, and fluids are <code>FluidAmount</code>s
+(<code>com.nishiyu.enderframelib.api</code>): the fluid, the amount in thousandths of a bucket, and its data. A handler you register with JEI for your own screen comes first: JEI asks it before the page, and a drop
 target of the page that yours covers is left out. Areas to keep free are added together. For another recipe viewer, call these methods from its plugin.</p>
-<p>The settings screen of a mod that uses <code>EnderConfigManager</code> is registered with <code>ConfigScreens.register(modContainer)</code>.</p>
+<p>The settings screen of a mod that uses <code>EnderConfigManager</code> is registered with <code>ConfigScreens.register(&quot;mymod&quot;)</code>,
+from the client constructor of the mod.</p>
 <p>The settings screen takes its texts from the language files of your mod, and from the annotations when a text is not there:</p>
 <pre><code class="language-json">{
   &quot;mymod.configuration.title&quot;: &quot;My Mod Settings&quot;,

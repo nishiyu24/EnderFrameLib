@@ -1,11 +1,11 @@
 package com.nishiyu.enderframelib.client.gui;
 
+import com.nishiyu.enderframelib.api.FluidAmount;
 import com.nishiyu.enderframelib.api.client.GhostDropTarget;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Element;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li><b>Exclusion Zones (除外領域)</b>: {@code role="complementary"}, {@code role="dialog"}, {@code <aside>}, {@code <dialog open>}, または {@code data-jei-exclude="true"} を持つDOM要素のスクリーン矩形を自動収集。</li>
  *   <li><b>Ghost Slot / Drag &amp; Drop Target</b>: {@code data-dropzone="item"} または {@code data-ghost-slot="true"} を持つDOM要素へのアイテム/液体ドラッグ＆ドロップを受け入れ。</li>
- *   <li><b>Ingredient Under Mouse</b>: {@code data-item}, {@code data-fluid}, または {@code item:...} / {@code fluid:...} 画像要素から、ホバー中の {@link ItemStack} / {@link FluidStack} を解決。</li>
+ *   <li><b>Ingredient Under Mouse</b>: {@code data-item}, {@code data-fluid}, または {@code item:...} / {@code fluid:...} 画像要素から、ホバー中の {@link ItemStack} / {@link FluidAmount} を解決。</li>
  * </ul>
  */
 public class WebRecipeViewerBridge {
@@ -72,7 +72,7 @@ public class WebRecipeViewerBridge {
     }
 
     /**
-     * 指定したスクリーン座標にあるWeb要素から、レシピ検索対象の {@link ItemStack} または {@link FluidStack} を解決する。
+     * 指定したスクリーン座標にあるWeb要素から、レシピ検索対象の {@link ItemStack} または {@link FluidAmount} を解決する。
      * {@code src="item:..."} だけでなく、任意のHTML要素の {@code data-item="minecraft:diamond"} や {@code data-fluid="minecraft:water"} にも対応。
      */
     public static Object resolveIngredientAt(String sessionId, double webX, double webY) {
@@ -80,7 +80,7 @@ public class WebRecipeViewerBridge {
         for (String spec : ingredientSpecsAt(sessionId, webX, webY)) {
             Object found = spec.startsWith("item:") ? ItemSpecs.item(spec.substring(5)) : ItemSpecs.fluid(spec.substring(6));
             if (found instanceof ItemStack stack && !stack.isEmpty()) return stack;
-            if (found instanceof FluidStack fluid && !fluid.isEmpty()) return fluid;
+            if (found instanceof FluidAmount fluid && !fluid.isEmpty()) return fluid;
         }
         return null;
     }

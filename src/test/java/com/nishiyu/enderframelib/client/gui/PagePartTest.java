@@ -13,6 +13,7 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.HiddenScreens;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
+import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import io.github.bulixengine.web.Element;
 import java.util.ArrayDeque;
 import java.util.List;
@@ -199,7 +200,7 @@ class PagePartTest {
     @DisplayName("Minecraft が部品へ知らせない解放も、1 度だけ頁へ届く")
     void everyPressIsReleasedOnce() {
         IEventBus bus = BusBuilder.builder().build();
-        PageParts.register(bus);
+        PageParts.register(new ClientEvents(bus));
         Part part = screen.add(new Part(screen, 0, 0, 100, 100).frame());
         assertTrue(part.mouseClicked(5, 25, 0));
         assertTrue(part.isMouseOver(5, 90), "押したままの間は、頁が受け続ける");
@@ -284,7 +285,7 @@ class PagePartTest {
     @DisplayName("Esc は、欄の編集を終えるのに使ったときだけ、画面を閉じない")
     void escapeFirstLeavesTheField() {
         IEventBus bus = BusBuilder.builder().build();
-        PageParts.register(bus);
+        PageParts.register(new ClientEvents(bus));
         Part part = screen.add(new Part(screen, 0, 0, 100, 100).frame());
         part.focusWebInput("f", "");
         part.frame();

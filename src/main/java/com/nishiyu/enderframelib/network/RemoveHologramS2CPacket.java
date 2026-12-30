@@ -4,7 +4,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 /** サーバーが出したホログラムを消す（{@code id} が空なら全部）。 */
@@ -20,7 +19,7 @@ public record RemoveHologramS2CPacket(String id) implements CustomPacketPayload 
         return TYPE;
     }
 
-    public void handle(IPayloadContext context) {
-        EnderFrameNetwork.onClient(context, client -> client.removeHologram(id));
+    void handle(ClientReceiver client) {
+        client.removeHologram(id);
     }
 }

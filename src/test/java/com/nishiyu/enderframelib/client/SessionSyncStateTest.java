@@ -30,7 +30,7 @@ public class SessionSyncStateTest {
 
     @AfterEach
     void tearDown() {
-        ClientScreenInteractionManager.setServerSender(null);
+        ServerLink.use(null);
         ClientWebManager.clearSession(SESSION);
     }
 
@@ -134,7 +134,7 @@ public class SessionSyncStateTest {
 
     /** 欄 {@code id} にフォーカスして {@code text} を打ち、論理の 1 フレームを進める。 */
     private void typeInto(String id, String text) {
-        ClientScreenInteractionManager.setServerSender(p -> {});
+        ServerLink.use(p -> {});
         SessionContext s = session();
         s.onLogic(() -> s.element(id).focus());
         s.input().key(org.lwjgl.glfw.GLFW.GLFW_KEY_A, 0, org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL, true, false); // 全て選んで打ち替える

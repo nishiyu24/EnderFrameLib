@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client.gui;
 
-import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
+import com.nishiyu.enderframelib.client.ServerLink;
 import java.util.function.Consumer;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import java.util.HashMap;
@@ -39,7 +39,7 @@ public class WebActionRouter {
      */
     public void sendServerAction(String actionName, Object value, String elementId, String eventName) {
         if (actionName == null || actionName.isEmpty()) return;
-        ClientScreenInteractionManager.sendToServer(UiActionC2SPacket.of(sessionId, actionName, elementId, eventName,
+        ServerLink.send(UiActionC2SPacket.of(sessionId, actionName, elementId, eventName,
                 value != null ? String.valueOf(value) : ""));
     }
 

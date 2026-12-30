@@ -44,6 +44,13 @@ public interface EnderFrameClientAPI {
     }
 
     /**
+     * Returns whether the server this client is connected to has EnderFrameLib; {@code false} when not connected. On a server
+     * without it, screens and HUDs opened with this class work, but nothing is sent: server actions do nothing, and
+     * {@code data-channel} values and the NBT of entities stay empty.
+     */
+    boolean isInstalledOnServer();
+
+    /**
      * Opens a local screen. Without a session id one is generated. The default size is 854x480.
      */
     ClientSession open(@NotNull Ui.Html ui);

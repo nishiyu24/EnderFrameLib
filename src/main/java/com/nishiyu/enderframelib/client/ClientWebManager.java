@@ -141,7 +141,7 @@ public class ClientWebManager {
         clearSession(session.sessionId());
         if (session.kind() == SessionKind.LOCAL) return;
         try {
-            ClientScreenInteractionManager.sendToServer(new StopViewingC2SPacket(session.sessionId(), session.sync().lastReceived()));
+            ServerLink.send(new StopViewingC2SPacket(session.sessionId(), session.sync().lastReceived()));
         } catch (RuntimeException ignored) {
             // 切断の途中で接続が無い。サーバーはログアウトで閲覧者を外す
         }

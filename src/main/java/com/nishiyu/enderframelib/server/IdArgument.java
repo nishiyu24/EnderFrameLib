@@ -5,13 +5,10 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.loader.Registration;
 import com.nishiyu.enderframelib.server.state.UiIds;
-import net.minecraft.commands.synchronization.ArgumentTypeInfos;
 import net.minecraft.commands.synchronization.SingletonArgumentInfo;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.RegisterEvent;
 
 import java.util.Collection;
 import java.util.List;
@@ -30,10 +27,8 @@ public final class IdArgument implements ArgumentType<String> {
         return new IdArgument();
     }
 
-    public static void register(IEventBus modEventBus) {
-        modEventBus.addListener(RegisterEvent.class, event -> event.register(Registries.COMMAND_ARGUMENT_TYPE, helper -> helper.register(
-                ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "id"),
-                ArgumentTypeInfos.registerByClass(IdArgument.class, SingletonArgumentInfo.contextFree(IdArgument::id)))));
+    public static void register(Registration mod) {
+        mod.argumentType(ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "id"), IdArgument.class, SingletonArgumentInfo.contextFree(IdArgument::id));
     }
 
     @Override

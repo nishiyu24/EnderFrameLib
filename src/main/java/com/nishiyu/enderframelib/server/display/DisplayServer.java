@@ -2,12 +2,8 @@ package com.nishiyu.enderframelib.server.display;
 
 import com.nishiyu.enderframelib.server.HologramRegistry;
 import com.nishiyu.enderframelib.api.RegistrationScope;
+import com.nishiyu.enderframelib.loader.ServerEvents;
 import com.nishiyu.enderframelib.server.state.UiProviders;
-import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
  * ディスプレイ（制御棒・空アイテム・フローティング画面）のサーバー側の起動と停止。
@@ -19,7 +15,7 @@ public final class DisplayServer {
 
     private DisplayServer() {}
 
-    public static void init() {
+    public static void init(ServerEvents events) {
         UiProviders.add(SiteSessions.INSTANCE, RegistrationScope.GAME);
         UiProviders.add(DisplayRodMenu.INSTANCE, RegistrationScope.GAME);
         HologramRegistry.onCommandRemoval(new HologramRegistry.CommandRemovalListener() {
@@ -27,21 +23,11 @@ public final class DisplayServer {
 
             @Override public void cleared() { FloatingScreens.forgetAll(); }
         });
-        NeoForge.EVENT_BUS.addListener(DisplayServer::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(DisplayServer::onServerStopped);
-        NeoForge.EVENT_BUS.addListener(DisplayServer::onPlayerLogout);
-    }
-
-    private static void onServerStarted(ServerStartedEvent event) {
-        FloatingScreens.onServerStarted(event.getServer());
-    }
-
-    private static void onServerStopped(ServerStoppedEvent event) {
-        FloatingScreens.onServerStopped();
-        DisplayRodMenu.clearAll();
-    }
-
-    private static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) DisplayRodMenu.forget(player);
+        events.started(FloatingScreens::onServerStarted);
+        events.stopped(() -> {
+            FloatingScreens.onServerStopped();
+            DisplayRodMenu.clearAll();
+        });
+        events.loggedOut(DisplayRodMenu::forget);
     }
 }

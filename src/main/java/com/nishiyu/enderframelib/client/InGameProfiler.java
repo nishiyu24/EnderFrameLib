@@ -2,16 +2,14 @@ package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.HostStageTimes.Stage;
+import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.inspect.Inspector;
 import io.github.bulixengine.inspect.StageTime;
 import java.util.Map;
 import java.util.TreeMap;
-import net.minecraft.commands.Commands;
+import java.util.function.Consumer;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
-import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * ゲーム内のフレーム時間を取るための入口（クライアントコマンド {@code /enderframe_profile}）。Minecraft の側の段は MOD の
@@ -63,10 +61,16 @@ public final class InGameProfiler {
         surfaceAtFrameStart = PROFILER.totalNanos(Stage.SURFACE);
     }
 
-    public static void init() {
+    public static void init(ClientEvents events) {
         if (Boolean.getBoolean("enderframe.profile")) enable(true);
-        NeoForge.EVENT_BUS.addListener(InGameProfiler::registerCommands);
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
+        events.command("enderframe_profile start", InGameProfiler::start);
+        events.command("enderframe_profile report", reply -> report(reply, false));
+        events.command("enderframe_profile stop", reply -> report(reply, true));
+        events.command("enderframe_profile reset", reply -> {
+            reset();
+            reply.accept(Component.literal("EnderFrame profile: reset"));
+        });
+        events.tickEnd(() -> {
             if (PROFILER.enabled() && ++ticks >= LOG_INTERVAL_TICKS) {
                 ticks = 0;
                 EnderFrameLib.LOGGER.info("[EnderFrameLib] in-game profile (fps={})\n{}",
@@ -77,24 +81,11 @@ public final class InGameProfiler {
         });
     }
 
-    private static void registerCommands(RegisterClientCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("enderframe_profile")
-                .then(Commands.literal("start").executes(c -> start(c.getSource())))
-                .then(Commands.literal("report").executes(c -> report(c.getSource(), false)))
-                .then(Commands.literal("stop").executes(c -> report(c.getSource(), true)))
-                .then(Commands.literal("reset").executes(c -> {
-                    reset();
-                    c.getSource().sendSuccess(() -> Component.literal("EnderFrame profile: reset"), false);
-                    return 1;
-                })));
-    }
-
-    private static int start(net.minecraft.commands.CommandSourceStack src) {
+    private static void start(Consumer<Component> reply) {
         reset();
         enable(true);
         ticks = 0;
-        src.sendSuccess(() -> Component.literal("EnderFrame profile: started"), false);
-        return 1;
+        reply.accept(Component.literal("EnderFrame profile: started"));
     }
 
     /** 計測を始める・止める（MOD の段と、今ある全ての MOD のビューのエンジンの段。後から作るビューは {@link #viewCreated} で合わせる）。 */
@@ -129,13 +120,12 @@ public final class InGameProfiler {
         return sb.toString();
     }
 
-    private static int report(net.minecraft.commands.CommandSourceStack src, boolean stop) {
+    private static void report(Consumer<Component> reply, boolean stop) {
         if (stop) enable(false);
         String table = report();
         EnderFrameLib.LOGGER.info("[EnderFrameLib] in-game profile\n{}", table);
         for (String line : table.split("\\R")) {
-            if (!line.isBlank()) src.sendSuccess(() -> Component.literal(line), false);
+            if (!line.isBlank()) reply.accept(Component.literal(line));
         }
-        return 1;
     }
 }

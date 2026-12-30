@@ -62,6 +62,7 @@ final class DuoCheck {
         join();
         meet("in");
         say(until(() -> players() == 2, 20_000), "2 人がつながる（%d 人）", players());
+        say(on(() -> EnderFrameClientAPI.get().isInstalledOnServer()), "サーバーに EnderFrameLib があると分かる");
         ops("gamerule sendCommandFeedback false", "gamerule doDaylightCycle false", "gamerule doMobSpawning false", "time set 6000", "weather clear", "gamemode creative @a",
                 "kill @e[type=!player]");
         stand(0.5);
@@ -273,7 +274,7 @@ final class DuoCheck {
     // ------------------------------------------------------------------ 道具
 
     /** サーバーが起きるのを待って、つなぐ。 */
-    private static void join() {
+    static void join() {
         ServerAddress address = ServerAddress.parseString(SERVER);
         if (!until(() -> listening(address), 180_000)) throw new IllegalStateException("サーバーが起きない: " + SERVER);
         doing(() -> ConnectScreen.startConnecting(new TitleScreen(), MC, address, new ServerData(SERVER, SERVER, ServerData.Type.OTHER), false, null));

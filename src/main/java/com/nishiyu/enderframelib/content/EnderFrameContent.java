@@ -2,12 +2,12 @@ package com.nishiyu.enderframelib.content;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlock;
+import com.nishiyu.enderframelib.loader.Registration;
 import com.nishiyu.enderframelib.server.ContentIds;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -15,8 +15,6 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.RegisterEvent;
 
 /**
  * 本番ビルドでも登録する、ゲーム内から使うためのブロックとアイテム。
@@ -51,42 +49,36 @@ public final class EnderFrameContent {
         return ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, path);
     }
 
-    public static void init(IEventBus modEventBus) {
-        modEventBus.addListener(RegisterEvent.class, event -> {
-            event.register(Registries.BLOCK, helper -> {
-                DISPLAY_BLOCK = new EnderScreenBlock(
-                        BlockBehaviour.Properties.of()
-                                .mapColor(MapColor.COLOR_BLACK)
-                                .strength(1.5f, 6.0f)
-                                .sound(SoundType.GLASS)
-                                .lightLevel(state -> 3),
-                        () -> DISPLAY_BLOCK_ENTITY);
-                helper.register(DISPLAY_BLOCK_ID, DISPLAY_BLOCK);
-            });
+    public static void init(Registration mod) {
+        mod.entries(Registries.BLOCK, add -> {
+            DISPLAY_BLOCK = new EnderScreenBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.COLOR_BLACK)
+                            .strength(1.5f, 6.0f)
+                            .sound(SoundType.GLASS)
+                            .lightLevel(state -> 3),
+                    () -> DISPLAY_BLOCK_ENTITY);
+            add.accept(DISPLAY_BLOCK_ID, DISPLAY_BLOCK);
+        });
 
-            event.register(Registries.BLOCK_ENTITY_TYPE, helper -> {
-                DISPLAY_BLOCK_ENTITY = BlockEntityType.Builder.of(DisplayBlockEntity::new, DISPLAY_BLOCK).build(null);
-                helper.register(DISPLAY_BLOCK_ID, DISPLAY_BLOCK_ENTITY);
-            });
+        mod.entries(Registries.BLOCK_ENTITY_TYPE, add -> {
+            DISPLAY_BLOCK_ENTITY = BlockEntityType.Builder.of(DisplayBlockEntity::new, DISPLAY_BLOCK).build(null);
+            add.accept(DISPLAY_BLOCK_ID, DISPLAY_BLOCK_ENTITY);
+        });
 
-            event.register(Registries.ITEM, helper -> {
-                DISPLAY_BLOCK_ITEM = new BlockItem(DISPLAY_BLOCK, new Item.Properties());
-                DISPLAY_ROD = new DisplayRodItem(new Item.Properties().stacksTo(1));
-                BLANK_ITEM = new BlankDisplayItem(new Item.Properties());
-                helper.register(DISPLAY_BLOCK_ID, DISPLAY_BLOCK_ITEM);
-                helper.register(DISPLAY_ROD_ID, DISPLAY_ROD);
-                helper.register(BLANK_ITEM_ID, BLANK_ITEM);
-            });
+        mod.entries(Registries.ITEM, add -> {
+            DISPLAY_BLOCK_ITEM = new BlockItem(DISPLAY_BLOCK, new Item.Properties());
+            DISPLAY_ROD = new DisplayRodItem(new Item.Properties().stacksTo(1));
+            BLANK_ITEM = new BlankDisplayItem(new Item.Properties());
+            add.accept(DISPLAY_BLOCK_ID, DISPLAY_BLOCK_ITEM);
+            add.accept(DISPLAY_ROD_ID, DISPLAY_ROD);
+            add.accept(BLANK_ITEM_ID, BLANK_ITEM);
+        });
 
-            event.register(Registries.CREATIVE_MODE_TAB, helper -> helper.register(TAB_ID, CreativeModeTab.builder()
-                    .title(Component.translatable("itemGroup." + EnderFrameLib.MODID))
-                    .icon(() -> new ItemStack(DISPLAY_ROD))
-                    .displayItems((params, output) -> {
-                        output.accept(DISPLAY_BLOCK_ITEM);
-                        output.accept(DISPLAY_ROD);
-                        output.accept(BLANK_ITEM);
-                    })
-                    .build()));
+        mod.creativeTab(TAB_ID, Component.translatable("itemGroup." + EnderFrameLib.MODID), () -> new ItemStack(DISPLAY_ROD), (params, output) -> {
+            output.accept(DISPLAY_BLOCK_ITEM);
+            output.accept(DISPLAY_ROD);
+            output.accept(BLANK_ITEM);
         });
     }
 }

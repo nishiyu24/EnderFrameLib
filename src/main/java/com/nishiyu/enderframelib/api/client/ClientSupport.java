@@ -13,7 +13,6 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.bus.api.IEventBus;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -44,10 +43,12 @@ public interface ClientSupport {
 
     Screen configScreen(@Nullable Screen parent, String modId);
 
-    <T extends BlockEntity & WebScreenBlockEntity> void block(IEventBus modEventBus, Supplier<? extends BlockEntityType<T>> type);
+    /** Opens {@code configScreen} from the mod list of the loader. */
+    void offerConfigScreen(String modId);
 
-    void item(IEventBus modEventBus, Supplier<? extends Item> item, ItemSurfaceSpec spec, @Nullable ResourceLocation baseModel,
-              Predicate<ItemDisplayContext> drawPage);
+    <T extends BlockEntity & WebScreenBlockEntity> void block(Supplier<? extends BlockEntityType<T>> type);
+
+    void item(Supplier<? extends Item> item, ItemSurfaceSpec spec, @Nullable ResourceLocation baseModel, Predicate<ItemDisplayContext> drawPage);
 
     void map(Predicate<ItemStack> predicate, ItemSurfaceSpec spec);
 

@@ -2,11 +2,11 @@ package com.nishiyu.enderframelib.client.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nishiyu.enderframelib.api.client.EnderPageWidget;
+import com.nishiyu.enderframelib.loader.client.ClientEvents;
+import com.nishiyu.enderframelib.loader.client.KeyPress;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -18,19 +18,19 @@ public final class PageParts {
     private PageParts() {}
 
     /** 受け手を登録する（クライアントの初期化が 1 回呼ぶ）。 */
-    public static void register(IEventBus bus) {
-        bus.addListener(PageParts::escape);
+    public static void register(ClientEvents events) {
+        events.screenKey(PageParts::escape);
         // 左のほかのボタンと、ほかの部品へフォーカスが移った後の解放は、部品へ届かない（押したままになる）
-        bus.addListener((ScreenEvent.MouseButtonReleased.Post e) -> {
-            for (EnderPageWidget part : on(e.getScreen())) part.part().mouseReleased(e.getMouseX(), e.getMouseY(), e.getButton());
+        events.screenReleased((screen, x, y, button) -> {
+            for (EnderPageWidget part : on(screen)) part.part().mouseReleased(x, y, button);
         });
     }
 
     /** Minecraft の画面は、部品に聞く前に Esc で閉じる。頁が欄の編集や選択肢の一覧を閉じるのに使うなら、画面は閉じない。 */
-    private static void escape(ScreenEvent.KeyPressed.Pre event) {
-        if (event.getKeyCode() != InputConstants.KEY_ESCAPE) return;
-        EnderPageWidget part = focused(event.getScreen());
-        if (part != null && part.support().keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0)) event.setCanceled(true);
+    private static boolean escape(KeyPress press) {
+        if (!press.is(InputConstants.KEY_ESCAPE)) return false;
+        EnderPageWidget part = focused(press.screen());
+        return part != null && part.support().keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
     }
 
     /** {@code screen} に出ている頁の部品。 */

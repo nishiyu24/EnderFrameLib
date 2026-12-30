@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.api.client;
 
+import com.nishiyu.enderframelib.api.FluidAmount;
 import net.minecraft.client.renderer.Rect2i;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -16,7 +17,7 @@ import java.util.function.BiConsumer;
 @ApiStatus.AvailableSince("2.0")
 public record GhostDropTarget(String elementId, Rect2i screenBounds, BiConsumer<String, Object> onDropHandler) {
 
-    /** Drops an {@code ItemStack} or a {@code FluidStack} on the element. */
+    /** Drops an {@code ItemStack} or a {@link FluidAmount} on the element. */
     public void accept(Object ingredient) {
         onDropHandler.accept(elementId, ingredient);
     }

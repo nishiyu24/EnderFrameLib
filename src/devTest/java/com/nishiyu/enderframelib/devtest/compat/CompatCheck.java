@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
  * （{@link PagesCheck}。pages。ほかの MOD は要らない）も見る。trackers は {@link TrackersCheck}（追跡表示。EF3-3）、screens は
  * {@link ScreensCheck}（世界に置いた画面の描き直しと細かさ。EF3-2）、resting は {@link RestCheck}（要らない頁を動かさないこと。EF3-1）、
  * input は {@link InputCheck}（世界の画面への入力。EF5-1）、container は {@link ContainerCheck}（品物の枠のある画面。EF7-3）、
- * typing と keys は {@link TypingCheck}（頁の欄に打つこと。EF7-3）、duo は {@link DuoCheck}（専用サーバーに 2 人。EF7-3）、
+ * typing と keys は {@link TypingCheck}（頁の欄に打つこと。EF7-3）、duo は {@link DuoCheck}（専用サーバーに 2 人。EF7-3）、join は {@link JoinCheck}（EnderFrameLib の無いサーバー。EF10-1）、
  * settings は {@link SettingsCheck}（遊ぶ人の設定。EF5-2）、notices は {@link NoticesCheck}（画像が出ない理由の知らせ。EF5-3）、speech は {@link SpeechCheck}（日本語の表示と読み上げ。EF5-6）、
  * reload は {@link ReloadCheck}（ファイルを直したらすぐ替わること。EF6-1）、jei は {@link JeiCheck}（JEI との連携。EF6-5。JEI が要る）、
  * part は {@link PartCheck}（画面の一部に置いた頁。EF8-7）、tips は {@link TipsCheck}（ツールチップの頁。EF8-7）、place は {@link PlaceCheck}（頁が違う場所に出るフレームが無いこと。EF8-7）、
@@ -134,6 +134,7 @@ public final class CompatCheck {
             options();
             if (ASKED.contains("tips")) TipsCheck.register();
             if (ASKED.contains("duo")) DuoCheck.run();
+            else if (ASKED.contains("join")) JoinCheck.run();
             else world();
             if (ASKED.contains("pages")) PagesCheck.run();
             if (ASKED.contains("trackers")) TrackersCheck.run();

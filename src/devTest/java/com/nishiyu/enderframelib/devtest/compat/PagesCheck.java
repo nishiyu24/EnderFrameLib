@@ -51,6 +51,9 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -73,6 +76,7 @@ final class PagesCheck {
         images();
         itemPictures();
         huds();
+        debugText();
         templates();
         values();
         update();
@@ -239,6 +243,43 @@ final class PagesCheck {
         say(!open("pages:blue"), "閉じた HUD は復活しない");
         say(until(() -> viewers("pages:red") == 0 && viewers("pages:green") == 0, 15_000), "消した HUD の閲覧者が残らない（赤 %d 人・緑 %d 人）",
                 viewers("pages:red"), viewers("pages:green"));
+    }
+
+    /** F3 の文字の帯が重なっても、HUD が欠けない（EF5-8）。 */
+    private static void debugText() {
+        String id = "pages:under_f3";
+        ClientSession own = on(() -> EnderFrameClientAPI.get().hud(Ui.html("<body style='margin:0;background:transparent'><div style='width:400px;height:300px;background:rgb(0,192,0)'></div></body>").session(id)));
+        until(() -> on(() -> ClientWebManager.getSession(id).stats().repaints() > 0), 10_000);
+        frames(30);
+        double before = green();
+        toggleDebugText();
+        boolean on = on(() -> MC.getDebugOverlay().showDebugScreen());
+        double with = green();
+        shot("hud-f3");
+        toggleDebugText();
+        say(on && before == 1 && with == 1, "F3 の文字の帯が重なっても、HUD が欠けない（映っている割合: 前 %.2f、F3 を出すと %.2f）", before, with);
+        doing(own::close);
+    }
+
+    private static void toggleDebugText() {
+        doing(() -> {
+            OsInput.key(InputConstants.KEY_F3, InputConstants.PRESS);
+            OsInput.key(InputConstants.KEY_F3, InputConstants.RELEASE);
+        });
+        frames(30);
+    }
+
+    /** 左上の 400 × 300 CSS px のうち、緑の割合。 */
+    private static double green() {
+        return on(() -> {
+            try (NativeImage img = Picture.take()) {
+                int good = 0, all = 0;
+                for (int x = 5; x < 395; x += 10) {
+                    for (int y = 5; y < 295; y += 5, all++) if (near(average(img, x * img.getWidth() / 1280, y * img.getHeight() / 720), GREEN, 6)) good++;
+                }
+                return (double) good / all;
+            }
+        });
     }
 
     /** 資源パックの画像が Minecraft と同じ色で出て、何枚の頁で使っても画素は 1 組（EF4-1）。 */
@@ -576,6 +617,18 @@ final class PagesCheck {
         shot("settings");
         doing(() -> key(InputConstants.KEY_ESCAPE));
         say(shown && until(() -> MC.screen == null && !open(id), 3000), "設定画面が開き、Esc で閉じるとセッションが残らない");
+
+        // ほかの MOD が、ID だけで、MOD の一覧の「Config」に自分の設定の画面を付ける（EF10-2）
+        String opened = on(() -> {
+            ModContainer mod = ModList.get().getModContainerById("enderframelib").orElseThrow();
+            IConfigScreenFactory own = mod.getCustomExtension(IConfigScreenFactory.class).orElseThrow();
+            ConfigScreens.register("enderframelib");
+            IConfigScreenFactory given = mod.getCustomExtension(IConfigScreenFactory.class).orElseThrow();
+            Screen screen = given == own ? null : given.createScreen(mod, null);
+            mod.registerExtensionPoint(IConfigScreenFactory.class, own);
+            return screen == null ? "無い" : screen.getClass().getSimpleName();
+        });
+        say(opened.equals("EnderConfigScreen"), "MOD の一覧に、設定の画面を付けられる（%s）", opened);
     }
 
     /** 暗い所でも同じ明るさで描く値。 */

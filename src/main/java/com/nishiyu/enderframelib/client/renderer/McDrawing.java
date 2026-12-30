@@ -6,6 +6,7 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.VertexSorting;
+import com.nishiyu.enderframelib.loader.client.Drawing;
 import io.github.bulixengine.extension.HostDrawing;
 import java.nio.IntBuffer;
 import java.util.ArrayList;
@@ -270,7 +271,7 @@ public final class McDrawing {
             Matrix4fStack mv = RenderSystem.getModelViewStack();
             mv.pushMatrix();
             try {
-                mv.translation(0f, 0f, 10000f - net.neoforged.neoforge.client.ClientHooks.getGuiFarPlane());
+                mv.translation(0f, 0f, 10000f - Drawing.guiFarPlane());
                 RenderSystem.applyModelViewMatrix();
                 body.run();
             } catch (RuntimeException e) {
@@ -287,7 +288,7 @@ public final class McDrawing {
 
     /** 今の視野に、項目の左上を原点にした CSS px の座標（{@code w × h}）で {@code body} を描く。 */
     private static void paint(float w, float h, Consumer<GuiGraphics> body) {
-        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0f, w, h, 0f, 1000f, net.neoforged.neoforge.client.ClientHooks.getGuiFarPlane()),
+        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0f, w, h, 0f, 1000f, Drawing.guiFarPlane()),
                 VertexSorting.ORTHOGRAPHIC_Z);
         Lighting.setupFor3DItems();
         GuiGraphics g = new GuiGraphics(Minecraft.getInstance(), buffers());

@@ -28,6 +28,7 @@ import io.github.bulixengine.web.HTMLInputElement;
 import java.util.List;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.handlers.IGhostIngredientHandler.Target;
+import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -220,6 +221,18 @@ final class JeiCheck {
         drag(jei, box, "#filter-1", "jei-drag");
         String got = until(() -> text("#picked-1").startsWith("minecraft:"), 2000) ? text("#picked-1") : "";
         say(!got.isEmpty(), "JEI の一覧から頁の的へ品物を落とせる（%s）", got);
+        dropFluid(jei, box);
+    }
+
+    /** 液体は、JEI の型から公開の型（{@code FluidAmount}）に直って画面に届く（EF10-2）。 */
+    @SuppressWarnings("removal") // 一番古い版（19.8.5）にもある口
+    private static void dropFluid(IJeiRuntime jei, SampleContainerScreen box) {
+        var water = jei.getIngredientManager().createTypedIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Fluids.WATER, 250)).orElseThrow();
+        double[] to = at("#filter-0");
+        List<Target<FluidStack>> targets = on(() -> jei.getScreenHelper().getGhostIngredientHandlers((Screen) box).stream().distinct()
+                .flatMap(h -> h.getTargetsTyped(box, water, true).stream()).filter(t -> t.getArea().contains((int) to[0], (int) to[1])).toList());
+        for (Target<FluidStack> target : targets) doing(() -> target.accept(water.getIngredient()));
+        say(targets.size() == 1 && until(() -> text("#picked-0").equals("minecraft:water"), 2000), "JEI の液体を頁の的へ落とせる（的 %d、頁「%s」）", targets.size(), text("#picked-0"));
     }
 
     private static void drag(IJeiRuntime jei, SampleContainerScreen box, String to, String picture) {

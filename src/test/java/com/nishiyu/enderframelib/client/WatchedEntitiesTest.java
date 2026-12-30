@@ -18,18 +18,16 @@ import org.junit.jupiter.api.Test;
 /** サーバーに頼んだ実体の値。サーバーは変わったものだけを送る（EF2-10・EF3-3）。 */
 class WatchedEntitiesTest {
     private final List<WatchEntitiesC2SPacket> sent = new ArrayList<>();
-    private java.util.function.Consumer<WatchEntitiesC2SPacket> before;
 
     @BeforeEach
     void open() {
-        before = WatchedEntities.sender;
-        WatchedEntities.sender = sent::add;
+        ServerLink.use(packet -> sent.add((WatchEntitiesC2SPacket) packet));
     }
 
     @AfterEach
     void clean() {
         WatchedEntities.leaveWorld();
-        WatchedEntities.sender = before;
+        ServerLink.use(null);
     }
 
     private static void receive(boolean fresh, Map<String, String> target, Map<Integer, Map<String, String>> entities) {

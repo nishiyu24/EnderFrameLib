@@ -6,7 +6,6 @@ import com.nishiyu.enderframelib.network.SubscribeC2SPacket;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.AfterEach;
@@ -26,13 +25,11 @@ class ChannelUseTest {
     }
 
     private final List<String> sent = new ArrayList<>();
-    private Consumer<SubscribeC2SPacket> before;
 
     @BeforeEach
     void setUp() {
-        before = ClientPubSubManager.subscriptionSender;
         ClientPubSubManager.clearAll();
-        ClientPubSubManager.subscriptionSender = p -> sent.add((p.isUnsubscribe() ? "-" : "+") + p.channel());
+        ServerLink.use(packet -> { if (packet instanceof SubscribeC2SPacket p) sent.add((p.isUnsubscribe() ? "-" : "+") + p.channel()); });
     }
 
     @AfterEach
@@ -40,7 +37,7 @@ class ChannelUseTest {
         ClientWebManager.clearSession(ID);
         ClientWebManager.clearSession(OTHER);
         ClientPubSubManager.clearAll();
-        ClientPubSubManager.subscriptionSender = before;
+        ServerLink.use(null);
     }
 
     private static SessionContext open(String id) {

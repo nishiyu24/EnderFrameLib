@@ -73,7 +73,7 @@ selected tab, stay as long as the session lives.</p>
 <h2 id="section-2">In-world screens driven by state</h2>
 <p>A block screen can be fed by the same template and <code>UIState</code> instead of a server-held HTML session. Extend
 <code>EnderScreenBlockEntity</code> (see <code>api/template</code>) and return the template id; register the renderer on the client with
-<code>Surfaces.block(modEventBus, () -&gt; TYPE)</code> (<code>com.nishiyu.enderframelib.api.client.Surfaces</code>).</p>
+<code>Surfaces.block(() -&gt; TYPE)</code> (<code>com.nishiyu.enderframelib.api.client.Surfaces</code>) in the constructor of your mod.</p>
 <pre><code class="language-java">public class PanelEntity extends EnderScreenBlockEntity {
     public PanelEntity(BlockPos pos, BlockState state) { super(TYPE.get(), pos, state); }
 

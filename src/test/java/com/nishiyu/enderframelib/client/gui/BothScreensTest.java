@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.client.ServerLink;
 import com.nishiyu.enderframelib.MinecraftTestBootstrap;
 import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
 import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
@@ -182,7 +183,7 @@ class BothScreensTest {
 
         @BeforeEach
         void start() {
-            ClientScreenInteractionManager.setServerSender(sent::add);
+            ServerLink.use(sent::add);
             ClientScreenInteractionManager.setEnableDefaultUiSounds(false);
         }
 
@@ -190,7 +191,7 @@ class BothScreensTest {
         void stop() {
             EnderFrameBuiltInConfig.CURRENT.developerMode = false;
             ClientScreenInteractionManager.setEnableDefaultUiSounds(true);
-            ClientScreenInteractionManager.setServerSender(null);
+            ServerLink.use(null);
             ClientWebManager.clearSession(ID);
             ClientTemplateManager.clearCache();
             McResourceText.client(null);
