@@ -1,15 +1,17 @@
 package com.nishiyu.enderframelib.client.media;
 
+import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 
 import java.io.File;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * MOD の外部メディア（画像・SVG・動画・yt-dlp）の設定。設定の画面と設定ファイルが {@code EnderFrameClientInit} 経由で書き、
+ * MOD の外部メディア（画像・SVG・動画・yt-dlp）の設定。利用者の設定（{@link #apply}）を、
  * 取得（{@link MediaHttp}）・画像（{@link WebImages}）・動画（{@link OsVideoDecoder}。再生はエンジンの標準の {@code <video>}）が読む。
  * M6e で {@code WebMediaManager} から分けた。
  */
@@ -45,6 +47,37 @@ public final class MediaSettings {
     public static final Set<String> ALLOWED_DOMAINS = ConcurrentHashMap.newKeySet();
     /** 設定ファイル（allowedMediaDomains）由来の許可ドメイン。設定再読込時は丸ごと差し替える。 */
     public static volatile Set<String> CONFIG_ALLOWED_DOMAINS = Set.of();
+
+    /** 外部のメディアの許可。 */
+    private record Allowance(boolean external, boolean ytDlp, boolean blockPrivate, Set<String> sites) {
+        static Allowance now() { return new Allowance(allowExternalMedia, allowYtDlp, blockPrivateNetworkAccess, CONFIG_ALLOWED_DOMAINS); }
+    }
+
+    /** 利用者の設定を写す（起動のときと、設定を保存したとき）。許可が変わったかを返す。 */
+    public static boolean apply(EnderFrameBuiltInConfig config) {
+        Allowance before = Allowance.now();
+        allowExternalMedia = config.enableExternalWebMedia;
+        allowYtDlp = config.allowYtDlp;
+        blockPrivateNetworkAccess = config.blockPrivateNetworkAccess;
+        maxVideoDownloadBytes = Math.max(1, config.maxVideoDownloadMb) * 1024L * 1024L;
+        CONFIG_ALLOWED_DOMAINS = domains(config.allowedMediaDomains);
+        return !before.equals(Allowance.now());
+    }
+
+    /** カンマ区切りのサイト。{@code https://example.com/path} のような貼り付けも、ホスト名として扱う。 */
+    private static Set<String> domains(String raw) {
+        if (raw == null || raw.isBlank()) return Set.of();
+        Set<String> domains = new LinkedHashSet<>();
+        for (String entry : raw.split(",")) {
+            String value = entry.trim();
+            int schemeEnd = value.indexOf("://");
+            if (schemeEnd >= 0) value = value.substring(schemeEnd + 3);
+            int pathStart = value.indexOf('/');
+            if (pathStart >= 0) value = value.substring(0, pathStart);
+            if (!value.isBlank()) domains.add(value);
+        }
+        return Set.copyOf(domains);
+    }
 
     /**
      * URL の事前検査。実際の取得は {@link MediaHttp} が同じ検査をやり直し、

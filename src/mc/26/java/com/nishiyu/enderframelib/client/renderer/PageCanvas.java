@@ -117,7 +117,7 @@ public final class PageCanvas {
     void ghosts(List<MinecraftHostSurface.GhostPlacement> placed, float sx, float sy) {
         if (gui == null || placed.isEmpty()) return;
         for (MinecraftHostSurface.GhostPlacement at : placed) {
-            net.minecraft.world.item.ItemStack stack = com.nishiyu.enderframelib.client.gui.WebRecipeViewerBridge.parseItemSpec(at.item());
+            net.minecraft.world.item.ItemStack stack = com.nishiyu.enderframelib.client.ItemSpecs.item(at.item());
             if (stack.isEmpty()) continue;
             gui.pose().pushMatrix();
             gui.pose().scale(sx, sy);

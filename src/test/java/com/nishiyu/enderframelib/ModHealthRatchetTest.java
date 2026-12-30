@@ -120,7 +120,7 @@ class ModHealthRatchetTest {
      * 未検出だった既存の SCC をラチェット化。減ったらここも絞る）。
      */
     static final List<Set<String>> KNOWN_PACKAGE_CYCLES = List.of(
-            Set.of("client", "client.gui", "client.renderer", "client.renderer.surface")); // client.media は M6f-7G-3、content・server は EF8-2 で抜けた
+            Set.of("client", "client.renderer")); // client.media は M6f-7G-3、content・server は EF8-2、client.gui・client.renderer.surface は EF8-6 で抜けた
 
     @Test
     void packagesHaveNoCycles() throws IOException {
@@ -128,6 +128,40 @@ class ModHealthRatchetTest {
         List<Set<String>> actualNormalized = actual.stream().map(s -> (Set<String>) s).toList();
         assertEquals(KNOWN_PACKAGE_CYCLES, actualNormalized,
                 "MOD のパッケージ循環が既知の一覧と違う（新しい循環・拡大は不可、解消したら一覧を絞る）");
+    }
+
+    // ---- イベントの受け手（EF8-6）----
+
+    private static final Pattern TYPE_INITIALIZER = Pattern.compile("\\bstatic\\s*\\{");
+    private static final Pattern LISTENS = Pattern.compile("\\.(addListener|listen|register)\\s*\\(");
+
+    /** 型の初期化の中で受け手を登録するか。{@code code} は注釈と文字列を除いたもの。 */
+    static boolean listensInTypeInitializer(String code) {
+        Matcher m = TYPE_INITIALIZER.matcher(code);
+        while (m.find()) {
+            int depth = 1, end = m.end();
+            while (depth > 0 && end < code.length()) {
+                char c = code.charAt(end++);
+                if (c == '{') depth++;
+                else if (c == '}') depth--;
+            }
+            if (LISTENS.matcher(code.substring(m.end(), end)).find()) return true;
+        }
+        return false;
+    }
+
+    /** 受け手は起動の型（{@code EnderFrameLib}・{@code EnderFrameClientInit}）から登録する。型の初期化で登録すると、最初に触った所で時期が決まる。 */
+    @Test
+    void typeInitializersRegisterNoListeners() throws IOException {
+        assertTrue(listensInTypeInitializer("class A { static { try { BUS.addListener(A::tick); } catch (Throwable t) { } } }"), "番人が登録を見つけない");
+        assertFalse(listensInTypeInitializer("class A { static { X.add(1); } static void start() { BUS.addListener(A::tick); } }"), "番人が、メソッドの中の登録まで数える");
+        List<String> bad = new ArrayList<>();
+        for (Path root : List.of(MOD_MAIN, Path.of("src/mc"))) {
+            for (Path f : ModRatchetSupport.javaFiles(root)) {
+                if (listensInTypeInitializer(ModRatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false))) bad.add(ModRatchetSupport.rel(root, f));
+            }
+        }
+        assertEquals(List.of(), bad, "型の初期化でイベントの受け手を登録している（起動の型から 1 度呼ぶ）");
     }
 
     // ---- ネイティブ・外部プロセス（M6e・M6i ④・決定 BD）----
@@ -175,7 +209,7 @@ class ModHealthRatchetTest {
     }
 
     /** セッションを作ってよいファイル（開く口: パケットとクライアントの API・画面の結び。面を描く側は、届くのを待つ。EF8-1・EF2-18）。ほかは {@code getSession} で引く。 */
-    static final Set<String> SESSION_OPENERS = Set.of("client/ClientWebManager.java", "client/boot/EnderFrameClientInit.java", "client/boot/ServerPackets.java",
+    static final Set<String> SESSION_OPENERS = Set.of("client/ClientWebManager.java", "client/boot/EnderFrameClientAPIImpl.java", "client/boot/ServerPackets.java",
             "client/gui/EnderScreenDelegate.java", "client/gui/ScreenPage.java");
 
     @Test

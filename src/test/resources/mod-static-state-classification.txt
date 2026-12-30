@@ -53,7 +53,6 @@ client/media/YtDlpProvisioner.java#lastFailure | PROCESS_RESOURCE | yt-dlp の�
 client/media/YtDlpResolver.java#CACHE | PURE_MEMO | 動画の URL → 実体の URL（期限つき。外部のプログラムを呼ぶ費用を省く）
 client/media/YtDlpResolver.java#THREADS | PROCESS_RESOURCE | 外部のプログラムを待つスレッドの名前の通し番号
 client/renderer/HologramRenderer.java#HOLOGRAMS | CLIENT_STATE | クライアントのホログラムの登録簿
-client/renderer/HologramRenderer.java#registered | HOST_CONFIG | イベントの受け手を 1 度だけ登録した
 client/renderer/HudList.java#SHOWN | CLIENT_STATE | 出している HUD の一覧（クライアントの画面は 1 つ。EF2-9）
 client/renderer/ItemSessions.java#CONDITIONS | HOST_CONFIG | ほかの MOD が足した、品物に映してよい条件（足す・外す。EF8-4）
 client/renderer/ItemSessions.java#FINDERS | HOST_CONFIG | ほかの MOD が足した、品物からセッションの ID を引く探し方（足す・外す。EF8-4）
@@ -89,7 +88,6 @@ server/PlayerRateLimiter.java#RATE_LIMITS | SERVER_STATE | プレイヤーごと
 server/ServerPubSubManager.java#ACCESS_CHECKS | HOST_CONFIG | ほかの MOD が登録した購読の許可
 server/ServerPubSubManager.java#channelData | SERVER_STATE | 購読の流れの値
 server/ServerPubSubManager.java#channelLastPublish | SERVER_STATE | 購読の流れを最後に出した時刻
-server/ServerPubSubManager.java#noReplayChannels | SERVER_STATE | 送り直さない流れ
 server/ServerPubSubManager.java#subscribers | SERVER_STATE | 購読しているプレイヤー
 server/ServerTargetSyncHandler.java#ALLOWED_ROOTS | HOST_CONFIG | 同期を許す根
 server/ServerTargetSyncHandler.java#PLAYER_ALLOWED_ROOTS | HOST_CONFIG | プレイヤーの同期を許す根

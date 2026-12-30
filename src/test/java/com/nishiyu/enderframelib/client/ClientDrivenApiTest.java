@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
-import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit.EnderFrameClientAPIImpl;
+import com.nishiyu.enderframelib.client.boot.EnderFrameClientAPIImpl;
 
 /**
  * R3: クライアント駆動 API (EnderFrameClientAPI) およびスケジューラ (rAF, setTimeout, setInterval)、

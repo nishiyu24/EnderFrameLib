@@ -7,7 +7,7 @@ import com.nishiyu.enderframelib.api.client.Hologram;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SurfaceHit;
 import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
-import com.nishiyu.enderframelib.client.renderer.surface.SurfaceHitResolver;
+import com.nishiyu.enderframelib.client.renderer.SurfaceHitResolver;
 import io.github.bulixengine.host.FocusInfo;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLTextAreaElement;

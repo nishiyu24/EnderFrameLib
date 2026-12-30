@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.client.renderer.surface;
+package com.nishiyu.enderframelib.client.renderer;
 
 import java.util.HashMap;
 import java.util.HashSet;

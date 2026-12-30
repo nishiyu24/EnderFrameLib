@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.Ui;
-import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit.EnderFrameClientAPIImpl;
+import com.nishiyu.enderframelib.client.boot.EnderFrameClientAPIImpl;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.web.DOMRect;
 import java.util.concurrent.atomic.AtomicInteger;

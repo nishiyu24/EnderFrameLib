@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.client.renderer.surface;
 import com.nishiyu.enderframelib.api.client.ItemSurfaceSpec;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
 import net.minecraft.world.item.ItemDisplayContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -35,7 +36,7 @@ public class SharedSessionSurfaceFitTest {
 
         float[][] faces = {{4f, 1f}, {1f, 3f}, {2f, 1.5f}, {3f, 3f}};
         for (float[] face : faces) {
-            SurfaceFit fit = SurfaceGeometry.fit(session, face[0], face[1]);
+            SurfaceFit fit = SurfaceRenderer.fit(session, face[0], face[1]);
             SurfaceGeometry content = fit.content();
 
             assertEquals(320, session.view().width(), "面 " + face[0] + "x" + face[1] + " でセッションの幅が変わらない");

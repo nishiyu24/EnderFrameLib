@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.ClientSession;
-import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
+import com.nishiyu.enderframelib.client.boot.EnderFrameClientAPIImpl;
 import com.nishiyu.enderframelib.client.renderer.HudList;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import java.util.List;
@@ -35,7 +35,7 @@ class HudListTest {
     }
 
     private static ClientSession fromMod(String id) {
-        return EnderFrameClientInit.EnderFrameClientAPIImpl.INSTANCE.hud(Ui.html("<p>mod</p>").session(id));
+        return EnderFrameClientAPIImpl.INSTANCE.hud(Ui.html("<p>mod</p>").session(id));
     }
 
     @Test

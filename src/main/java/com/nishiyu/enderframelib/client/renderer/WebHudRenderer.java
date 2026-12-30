@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.client.renderer;
 
-import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.ClientLocalEnvProvider;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.HudTemplateConfig;
@@ -12,9 +11,11 @@ import com.nishiyu.enderframelib.network.EntitiesAround;
 import com.nishiyu.enderframelib.network.TrackedKind;
 import com.nishiyu.enderframelib.network.WatchEntitiesC2SPacket;
 import net.minecraft.client.Minecraft;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
-import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -24,21 +25,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public class WebHudRenderer {
+public final class WebHudRenderer {
 
     private static final float VIRTUAL_HEIGHT = 720.0f;
 
-    static {
-        try {
-            // HUD の論理（同期・大きさ・テンプレートのデータ・購読）は描画の前、描画キューの消化（ClientWebManager#beginFrame）より先（M4-6b）
-            NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, WebHudRenderer::onFrameStart);
-            NeoForge.EVENT_BUS.addListener(WebHudRenderer::onClientTick);
-            NeoForge.EVENT_BUS.addListener(WebHudRenderer::onRenderGui);
-            WorldStage.listen(stage -> TrackerRenderer.draw(stage, HudList.visible(Minecraft.getInstance())));
-        } catch (Throwable t) {
-            EnderFrameLib.LOGGER.error("Failed to register WebHudRenderer render listeners; "
-                    + "HUD templates and entity trackers will not be drawn", t);
-        }
+    private WebHudRenderer() {}
+
+    /** HUD と追跡表示を動かし始める（クライアントの起動が 1 度呼ぶ）。 */
+    public static void register(IEventBus bus) {
+        // HUD の論理（同期・大きさ・テンプレートのデータ・購読）は描画の前、描画キューの消化（ClientWebManager#beginFrame）より先（M4-6b）
+        bus.addListener(EventPriority.HIGH, WebHudRenderer::onFrameStart);
+        bus.addListener(WebHudRenderer::onClientTick);
+        bus.addListener(WebHudRenderer::onRenderGui);
+        WorldStage.listen(stage -> TrackerRenderer.draw(stage, HudList.visible(Minecraft.getInstance())));
     }
 
     /**
@@ -79,7 +78,7 @@ public class WebHudRenderer {
      * 1 フレームの HUD の論理の側（M4-6b。描画の前に {@code RenderFrameEvent.Pre} から）: サーバーとの同期の確認・画面の大きさ・
      * 照準の先のデータをテンプレートへ写す。写した変更は同じフレームの描画キューの消化で絵になる。
      */
-    public static void onFrameStart(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre event) {
+    private static void onFrameStart(RenderFrameEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         for (String id : HudList.visible(mc)) {
             SessionContext session = HudList.open(id);
@@ -125,7 +124,7 @@ public class WebHudRenderer {
     }
 
     /** HUD の描画の側（M4-6b）: ビューの不変のフレームの値を描くだけ。 */
-    public static void onRenderGui(RenderGuiEvent.Post event) {
+    private static void onRenderGui(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         for (String id : HudList.visible(mc)) renderHudElements(PageCanvas.gui(event.getGuiGraphics()), mc, id);
     }

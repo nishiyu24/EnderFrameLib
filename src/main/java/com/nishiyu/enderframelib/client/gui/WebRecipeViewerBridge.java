@@ -4,19 +4,14 @@ import com.nishiyu.enderframelib.api.client.GhostDropTarget;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Element;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.ItemSpecs;
 import com.nishiyu.enderframelib.client.SessionContext;
 import org.jetbrains.annotations.Nullable;
 
@@ -83,7 +78,7 @@ public class WebRecipeViewerBridge {
     public static Object resolveIngredientAt(String sessionId, double webX, double webY) {
         // 品物に直すのはここ（Minecraft のスレッド）
         for (String spec : ingredientSpecsAt(sessionId, webX, webY)) {
-            Object found = spec.startsWith("item:") ? parseItemSpec(spec.substring(5)) : parseFluidSpec(spec.substring(6));
+            Object found = spec.startsWith("item:") ? ItemSpecs.item(spec.substring(5)) : ItemSpecs.fluid(spec.substring(6));
             if (found instanceof ItemStack stack && !stack.isEmpty()) return stack;
             if (found instanceof FluidStack fluid && !fluid.isEmpty()) return fluid;
         }
@@ -117,30 +112,5 @@ public class WebRecipeViewerBridge {
             if (n.hasAttribute("data-fluid")) out.add("fluid:" + n.getAttribute("data-fluid"));
         }
         return out;
-    }
-
-    public static ItemStack parseItemSpec(String rawSpec) {
-        if (rawSpec == null || rawSpec.isBlank()) return ItemStack.EMPTY;
-        try {
-            String clean = rawSpec.split("\\*")[0].trim();
-            Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(clean));
-            if (item != Items.AIR) {
-                return new ItemStack(item);
-            }
-        } catch (Exception ignored) {
-        }
-        return ItemStack.EMPTY;
-    }
-
-    public static FluidStack parseFluidSpec(String rawSpec) {
-        if (rawSpec == null || rawSpec.isBlank()) return FluidStack.EMPTY;
-        try {
-            Fluid fluid = BuiltInRegistries.FLUID.get(ResourceLocation.parse(rawSpec.trim()));
-            if (fluid != Fluids.EMPTY) {
-                return new FluidStack(fluid, 1000);
-            }
-        } catch (Exception ignored) {
-        }
-        return FluidStack.EMPTY;
     }
 }

@@ -49,7 +49,7 @@ public class ClientTemplateManagerTest {
     @Test
     @DisplayName("Java の取得元はファイルが無いときだけ聞かれ、外すと答えたテンプレートも消える")
     void aModCanProvideTemplatesFromCode() {
-        var api = com.nishiyu.enderframelib.client.boot.EnderFrameClientInit.EnderFrameClientAPIImpl.INSTANCE;
+        var api = com.nishiyu.enderframelib.client.boot.EnderFrameClientAPIImpl.INSTANCE;
         java.util.function.Function<String, String> broken = id -> { throw new IllegalStateException("boom"); };
         java.util.function.Function<String, String> source = id -> id.startsWith("mymod:") ? "<p>code " + id + "</p>" : null;
         ClientTemplateManager.addSource(id -> id.equals("mymod:enderframe_ui/file.html") ? "<p>file</p>" : null);

@@ -8,8 +8,6 @@ import com.nishiyu.enderframelib.client.PageRequests;
 import com.nishiyu.enderframelib.client.PageSize;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionFrame;
-import com.nishiyu.enderframelib.client.renderer.surface.Repaint;
-import com.nishiyu.enderframelib.client.renderer.surface.RepaintTurns;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDetail;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.config.WorldSharpness;

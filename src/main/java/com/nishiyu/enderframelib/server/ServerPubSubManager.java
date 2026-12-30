@@ -20,10 +20,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.regex.Pattern;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import net.neoforged.neoforge.network.PacketDistributor;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * チャンネル単位の pub/sub。
@@ -47,8 +43,6 @@ public class ServerPubSubManager {
     private static final Map<String, Set<ServerPlayer>> subscribers = new ConcurrentHashMap<>();
     /** publish された順。上限を超えたチャンネルを追い出すために持つ。 */
     private static final Map<String, Long> channelLastPublish = new ConcurrentHashMap<>();
-    /** 購読時に全状態を再生しないチャンネル。 */
-    private static final Set<String> noReplayChannels = ConcurrentHashMap.newKeySet();
 
     /** 購読の検査と、それが続く期間。 */
     private record AccessCheck(EnderFrameAPI.SubscriptionCheck check, RegistrationScope scope) {}
@@ -85,7 +79,7 @@ public class ServerPubSubManager {
         subscribers.computeIfAbsent(channel, k -> new CopyOnWriteArraySet<>()).add(player);
 
         Map<String, Object> current = channelData.get(channel);
-        if (current != null && !current.isEmpty() && !noReplayChannels.contains(channel)) {
+        if (current != null && !current.isEmpty()) {
             // 全状態の再生は購読が成立した本人にだけ、かつ上限付きで送る
             ServerPacketSender.send(player, new PubSubUpdateS2CPacket(channel, true, limited(current)));
         }
@@ -235,7 +229,6 @@ public class ServerPubSubManager {
         channelData.clear();
         subscribers.clear();
         channelLastPublish.clear();
-        noReplayChannels.clear();
         ACCESS_CHECKS.removeIf(c -> c.scope() == RegistrationScope.SERVER); // MOD の初期化の登録は残す（起動で 1 回しか動かない。EF1-5）
     }
 

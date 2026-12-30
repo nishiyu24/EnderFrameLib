@@ -74,6 +74,8 @@ bash scripts/duo-check.sh 26.1.2                             # 専用サーバ�
   公開の型には `@ApiStatus.AvailableSince` を、`api/` の外のパッケージには `package-info.java` に `@ApiStatus.Internal` を付ける。
   公開の `protected` の欄と、書き換えられる static の欄は作らない（`ApiBoundaryTest`）。公開の型を足したら
   `ThirdPartyModCompileTest` の見本の MOD にも使い方を足す。
+- **イベントの受け手は起動の型から登録する。** クライアントは `client/boot/EnderFrameClientInit`、共通は `EnderFrameLib` から 1 度呼ぶ。
+  型の初期化（`static { }`）で登録すると、最初に触った所で時期が決まり、失敗しても気付かない（`ModHealthRatchetTest`）。
 - **テストのパッケージは本体に合わせる。** `src/test/java` に本体の無いパッケージを作らない（`ArchitectureTest`）。作業ディレクトリは
   リポジトリ直下で、パスは `src/...` と書く。試験の補助は MOD の中に持つ。
 - Minecraft の型にも MOD の登録にも触れないテストは、エンジンの側に置く。

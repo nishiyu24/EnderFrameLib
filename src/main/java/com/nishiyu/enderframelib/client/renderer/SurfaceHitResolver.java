@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.client.renderer.surface;
+package com.nishiyu.enderframelib.client.renderer;
 
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceFit;
@@ -57,7 +57,7 @@ public final class SurfaceHitResolver {
 
         BlockPos masterPos = master.getScreenMasterPos() != null ? master.getScreenMasterPos() : pos;
 
-        SurfaceFit fit = SurfaceGeometry.fit(ClientWebManager.getSession(master.getSessionId()),
+        SurfaceFit fit = SurfaceRenderer.fit(ClientWebManager.getSession(master.getSessionId()),
                 master.getScreenWidth(), master.getScreenHeight());
         SurfaceGeometry.Tile tile = SurfaceGeometry.tileOf(pos, masterPos, facing);
         double pixelX = (tile.x() + blockU - fit.offsetX()) * fit.content().pixelsPerBlock();
@@ -95,7 +95,7 @@ public final class SurfaceHitResolver {
         double relZ = origin.z + dir.z * t - bottomLeft.z;
         double u = relX * right.getStepX() + relZ * right.getStepZ();
 
-        SurfaceFit fit = SurfaceGeometry.fit(ClientWebManager.getSession(master.getSessionId()),
+        SurfaceFit fit = SurfaceRenderer.fit(ClientWebManager.getSession(master.getSessionId()),
                 master.getScreenWidth(), master.getScreenHeight());
         double pixelX = (u - fit.offsetX()) * fit.content().pixelsPerBlock();
         double pixelY = (master.getScreenHeight() - relY - fit.offsetY()) * fit.content().pixelsPerBlock();

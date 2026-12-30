@@ -22,7 +22,7 @@ class WorldSurfaceSizeTest {
             SessionContext s = ClientWebManager.getOrCreateSession(ID);
             s.loadLocalHtml("<body style='margin:0'>x</body>", 680, 340);
             SessionTesting.step(s, 1000);
-            SurfaceGeometry g = SurfaceGeometry.fit(s, 4, 2).content();
+            SurfaceGeometry g = SurfaceRenderer.fit(s, 4, 2).content();
             PaintRequest r = SurfaceRenderer.worldRequest(s, s.frame(), g, SurfaceStyle.world(0), PageCanvas.world(new PoseStack(), null));
             assertEquals(4, r.width() * g.scale(), 1e-4, "幅（ブロック）");
             assertEquals(2, r.height() * g.scale(), 1e-4, "高さ（ブロック）");

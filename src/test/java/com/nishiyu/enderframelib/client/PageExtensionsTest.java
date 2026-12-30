@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
-import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
+import com.nishiyu.enderframelib.client.boot.EnderFrameClientAPIImpl;
 import io.github.bulixengine.extension.ElementBehavior;
 import io.github.bulixengine.extension.Extension;
 import io.github.bulixengine.web.Element;
@@ -43,7 +43,7 @@ class PageExtensionsTest {
 
     @Test
     void pagesOpenedWhileItIsAddedGetTheExtension() {
-        EnderFrameClientAPI api = EnderFrameClientInit.EnderFrameClientAPIImpl.INSTANCE;
+        EnderFrameClientAPI api = EnderFrameClientAPIImpl.INSTANCE;
         Function<String, Extension> broken = id -> { throw new IllegalStateException("boom"); };
         Function<String, Extension> mine = id -> id.equals(PAGE) ? greet() : null;
         api.addPageExtension(broken);

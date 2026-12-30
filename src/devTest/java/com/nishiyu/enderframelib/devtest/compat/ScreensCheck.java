@@ -16,7 +16,7 @@ import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
-import com.nishiyu.enderframelib.client.renderer.surface.RepaintTurns;
+import com.nishiyu.enderframelib.client.renderer.RepaintTurns;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.TreeMap;

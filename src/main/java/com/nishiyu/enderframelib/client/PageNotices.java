@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.client;
 
-import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
 import com.nishiyu.enderframelib.client.media.Refusal;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -8,8 +7,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -50,8 +51,12 @@ public final class PageNotices {
     private int left = PER_WORLD;
     private double checkAt, quietUntil;
 
-    public void register(IEventBus bus) {
-        bus.addListener((ClientTickEvent.Post e) -> tick(Minecraft.getInstance(), ClientFrameClock.now()));
+    /** @param busy 知らせを出さずに、閉じるまで待つ画面（右上の「Allow」を隠す設定の画面） */
+    public void register(IEventBus bus, Predicate<Screen> busy) {
+        bus.addListener((ClientTickEvent.Post e) -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (!busy.test(mc.screen)) tick(mc, ClientFrameClock.now());
+        });
         bus.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> leaveWorld());
     }
 
@@ -80,7 +85,7 @@ public final class PageNotices {
     }
 
     private void tick(Minecraft mc, double now) {
-        if (now < checkAt || mc.screen instanceof EnderConfigScreen) return; // 設定の画面では、右上の「Allow」を隠すので、閉じるまで待つ
+        if (now < checkAt) return;
         checkAt = now + CHECK_MS;
         for (SessionContext session : ClientWebManager.sessions()) {
             var images = ClientViews.images(session.view());

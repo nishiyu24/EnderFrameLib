@@ -23,7 +23,7 @@ class WarmUpTest {
     private final WarmUp warmUp = new WarmUp(engine, drawn::add);
 
     @BeforeEach
-    void api() { EnderFrameClientAPI.setInstance(EnderFrameClientInit.EnderFrameClientAPIImpl.INSTANCE); }
+    void api() { EnderFrameClientAPI.setInstance(EnderFrameClientAPIImpl.INSTANCE); }
 
     @AfterEach
     void close() { ClientWebManager.clearSession(WarmUp.ID); }

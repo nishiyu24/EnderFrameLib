@@ -49,7 +49,7 @@ public final class WorldPagePainter {
         if (session == null) return false;
         session.screenRunsWhenHidden(screen.runsWhenHidden());
         // レイアウトの画面サイズはセッションを読み込んだときの解像度。ブロックの縦×横は、それを貼る面の大きさ
-        SurfaceFit fit = SurfaceGeometry.fit(session, screen.getScreenWidth(), screen.getScreenHeight());
+        SurfaceFit fit = SurfaceRenderer.fit(session, screen.getScreenWidth(), screen.getScreenHeight());
         SurfaceGeometry geometry = fit.content();
         SurfaceStyle style = style(screen, pos, packedLight).withOpacity(presence);
 

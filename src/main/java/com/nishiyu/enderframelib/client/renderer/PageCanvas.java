@@ -114,7 +114,7 @@ public final class PageCanvas {
         g.pose().last().pose().mul(pose());
         g.pose().scale(sx, sy, 1f);
         for (MinecraftHostSurface.GhostPlacement at : placed) {
-            net.minecraft.world.item.ItemStack stack = com.nishiyu.enderframelib.client.gui.WebRecipeViewerBridge.parseItemSpec(at.item());
+            net.minecraft.world.item.ItemStack stack = com.nishiyu.enderframelib.client.ItemSpecs.item(at.item());
             if (stack.isEmpty()) continue;
             g.pose().pushPose();
             g.pose().translate((float) at.x(), (float) at.y(), 1f);

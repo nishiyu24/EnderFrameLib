@@ -6,7 +6,6 @@ import com.mojang.math.Axis;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.PageRequests;
 import com.nishiyu.enderframelib.client.SessionContext;
-import com.nishiyu.enderframelib.client.renderer.surface.SurfaceHitResolver;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
 import com.nishiyu.enderframelib.api.client.Hologram;
 import net.minecraft.client.Camera;
@@ -28,9 +27,11 @@ public final class HologramRenderer {
     private record Shown(Hologram spec, boolean byServer) {}
 
     private static final Map<String, Shown> HOLOGRAMS = new ConcurrentHashMap<>();
-    private static boolean registered;
 
     private HologramRenderer() {}
+
+    /** 描き始める（クライアントの起動が 1 度呼ぶ）。 */
+    public static void register() { WorldStage.listen(HologramRenderer::draw); }
 
     /** {@code id} のホログラムを出す（同じ {@code id} は置き換える）。ディメンションが書いてなければ、今いる所に置く。クライアントでだけ呼ぶこと。 */
     public static void show(String id, Hologram spec) {
@@ -41,11 +42,7 @@ public final class HologramRenderer {
         show(id, spec, true);
     }
 
-    private static synchronized void show(String id, Hologram spec, boolean byServer) {
-        if (!registered) {
-            WorldStage.listen(HologramRenderer::draw);
-            registered = true;
-        }
+    private static void show(String id, Hologram spec, boolean byServer) {
         Minecraft mc = Minecraft.getInstance();
         boolean here = spec.dimension() == null && mc != null && mc.level != null;
         HOLOGRAMS.put(id, new Shown(here ? spec.in(mc.level.dimension()) : spec, byServer));
@@ -87,7 +84,7 @@ public final class HologramRenderer {
     /**
      * ホログラムの面を必ず含む箱（ワールド座標）。面は中心を通る鉛直軸の回りに回る（ビルボードはカメラへ、
      * そうでなければ {@code yawDegrees} へ）ので、水平方向は幅の半分を半径とする円を囲む。中身は
-     * {@code SurfaceGeometry.fit} で幅 × 高さの中に収まる。
+     * {@link SurfaceRenderer#fit} で幅 × 高さの中に収まる。
      */
     static AABB bounds(Hologram spec) {
         double hw = spec.widthBlocks() / 2.0, hh = spec.heightBlocks() / 2.0;
@@ -147,7 +144,7 @@ public final class HologramRenderer {
     static SurfaceHit pick(Hologram spec, Vec3 origin, Vec3 look, float cameraYaw, SessionContext session, double reach) {
         SurfaceHit hit = onPlane(spec, origin, look, cameraYaw, session, reach);
         if (hit == null || hit.pixelX() < 0 || hit.pixelY() < 0) return null;
-        SurfaceGeometry geometry = SurfaceGeometry.fit(session, spec.widthBlocks(), spec.heightBlocks()).content();
+        SurfaceGeometry geometry = SurfaceRenderer.fit(session, spec.widthBlocks(), spec.heightBlocks()).content();
         return hit.pixelX() > geometry.virtualW() || hit.pixelY() > geometry.virtualH() ? null : hit;
     }
 
@@ -167,7 +164,7 @@ public final class HologramRenderer {
         double relX = origin.x + look.x * t - spec.center().x;
         double relY = origin.y + look.y * t - spec.center().y;
         double relZ = origin.z + look.z * t - spec.center().z;
-        SurfaceGeometry geometry = SurfaceGeometry.fit(session, spec.widthBlocks(), spec.heightBlocks()).content();
+        SurfaceGeometry geometry = SurfaceRenderer.fit(session, spec.widthBlocks(), spec.heightBlocks()).content();
         double u = relX * ex + relZ * ez;
         double pixelX = u * geometry.pixelsPerBlock() + geometry.virtualW() / 2.0;
         double pixelY = geometry.virtualH() / 2.0 - relY * geometry.pixelsPerBlock();
@@ -184,7 +181,7 @@ public final class HologramRenderer {
 
         SessionContext session = SurfaceRenderer.open(sessionId, new PageRequests.Blocks(spec.widthBlocks(), spec.heightBlocks()));
         // レイアウトの画面サイズはセッションを読み込んだときの解像度。幅 × 高さは、それを収める面の大きさ
-        SurfaceGeometry geometry = SurfaceGeometry.fit(session, spec.widthBlocks(), spec.heightBlocks()).content();
+        SurfaceGeometry geometry = SurfaceRenderer.fit(session, spec.widthBlocks(), spec.heightBlocks()).content();
         if (session == null || session.frame() == null || !session.frame().hasScene()) return false;
 
         poseStack.pushPose();

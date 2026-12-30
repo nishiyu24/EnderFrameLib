@@ -265,7 +265,7 @@ public final class SessionInput {
             DropSink sink = gui.dropped();
             if (sink != null) sink.dropped(dragged, target, action);
         });
-        ImageTitles.attach(doc, ItemNames::of);
+        ImageTitles.attach(doc, ItemSpecs::title);
         scenes.attach(doc);
     }
 

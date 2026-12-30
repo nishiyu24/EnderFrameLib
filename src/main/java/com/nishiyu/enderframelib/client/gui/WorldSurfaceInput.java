@@ -1,11 +1,10 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SurfaceHit;
 import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
-import com.nishiyu.enderframelib.client.renderer.surface.SurfaceHitResolver;
+import com.nishiyu.enderframelib.client.renderer.SurfaceHitResolver;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
@@ -35,14 +34,10 @@ public final class WorldSurfaceInput {
 
     /** ティック・キー・ホイールの知らせを受け始める（クライアントの初期化が 1 回呼ぶ）。 */
     public static void register() {
-        try {
-            WorldSurfaceInput input = new WorldSurfaceInput();
-            NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre e) -> input.tick(Minecraft.getInstance()));
-            NeoForge.EVENT_BUS.addListener(input::onInteraction);
-            NeoForge.EVENT_BUS.addListener(input::onWheel);
-        } catch (Throwable t) {
-            EnderFrameLib.LOGGER.error("Failed to register WorldSurfaceInput listeners; in-world screen interaction will not work", t);
-        }
+        WorldSurfaceInput input = new WorldSurfaceInput();
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre e) -> input.tick(Minecraft.getInstance()));
+        NeoForge.EVENT_BUS.addListener(input::onInteraction);
+        NeoForge.EVENT_BUS.addListener(input::onWheel);
     }
 
     private void tick(Minecraft mc) {

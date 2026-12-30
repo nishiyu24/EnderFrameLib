@@ -8,6 +8,7 @@ import com.nishiyu.enderframelib.client.PageRequests;
 import com.nishiyu.enderframelib.client.ClientFrameClock;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.renderer.surface.SurfaceFit;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
 import com.nishiyu.enderframelib.client.InGameProfiler;
 import com.nishiyu.enderframelib.client.SessionFrame;
@@ -44,6 +45,17 @@ public final class SurfaceRenderer {
         session.seen();
         ClientScreenInteractionManager.ensureSynced(sessionId);
         return session;
+    }
+
+    /**
+     * セッションの頁を {@code surfaceW × surfaceH} ブロックの面に収める。頁の大きさは、論理の側が確定したフレームのもの（描画の側はビューを
+     * 読まない。M3f-9b）。まだ無ければ面の既定の解像度。
+     */
+    public static SurfaceFit fit(@Nullable SessionContext session, float surfaceW, float surfaceH) {
+        SessionFrame f = session != null ? session.frame() : null;
+        int pageW = f != null ? f.width() : Math.round(surfaceW * SurfaceGeometry.RESOLUTION);
+        int pageH = f != null ? f.height() : Math.round(surfaceH * SurfaceGeometry.RESOLUTION);
+        return SurfaceGeometry.fit(pageW, pageH, surfaceW, surfaceH);
     }
 
     /**

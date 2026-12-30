@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.client.renderer.surface;
+package com.nishiyu.enderframelib.client.renderer;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;

@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.Ui;
-import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
+import com.nishiyu.enderframelib.client.boot.EnderFrameClientAPIImpl;
 import com.nishiyu.enderframelib.client.renderer.HudList;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import io.github.bulixengine.host.View;
@@ -72,7 +72,7 @@ class ClientWorldLeaveTest {
 
     @Test
     void aClientApiHudStaysWithItsTimersUntilItsOwnerClosesIt() throws Exception {
-        ClientSession hud = EnderFrameClientInit.EnderFrameClientAPIImpl.INSTANCE.hud(Ui.html("<p id='n'>0</p>").session("client-hud-kept"));
+        ClientSession hud = EnderFrameClientAPIImpl.INSTANCE.hud(Ui.html("<p id='n'>0</p>").session("client-hud-kept"));
         SessionContext world = ClientWebManager.getOrCreateSession("world-b:screen");
         int[] ticks = new int[1];
         hud.setInterval(() -> ticks[0]++, 50);
@@ -90,7 +90,7 @@ class ClientWorldLeaveTest {
 
     @Test
     void exitingTheGameClosesEverySessionAndTheEngine() {
-        ClientSession hud = EnderFrameClientInit.EnderFrameClientAPIImpl.INSTANCE.hud(Ui.html("<p>hud</p>").session("client-hud-exit"));
+        ClientSession hud = EnderFrameClientAPIImpl.INSTANCE.hud(Ui.html("<p>hud</p>").session("client-hud-exit"));
         SessionContext world = ClientWebManager.getOrCreateSession("world-c:screen");
         View hudView = ClientWebManager.getSession(hud.id()).view();
 
