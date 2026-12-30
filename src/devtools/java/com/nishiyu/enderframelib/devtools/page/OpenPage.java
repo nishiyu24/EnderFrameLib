@@ -1,0 +1,89 @@
+package com.nishiyu.enderframelib.devtools.page;
+
+import com.nishiyu.enderframelib.client.ClientFrameClock;
+import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.SessionKind;
+import com.nishiyu.enderframelib.resource.PageOrigin;
+import io.github.bulixengine.host.ElementHandle;
+import io.github.bulixengine.inspect.Inspector;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.HTMLInputElement;
+import io.github.bulixengine.web.HTMLSelectElement;
+import io.github.bulixengine.web.HTMLTextAreaElement;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * 開いている頁 1 枚。頁の一覧・要素の木・規則と箱・値を答えるのは、ここだけ: パネル・頁の試験・AI の道具は、別々に頁を読まない。どのスレッドから
+ * 呼んでもよく、答えは全て値の写し。木と要素の答えは、先に頼んだ仕事（入力など）を頁が済ませた後のもので、答える前に頁が閉じたら取り消しになる。
+ */
+public final class OpenPage {
+    /**
+     * 頁の一覧の 1 行。
+     *
+     * @param id      セッションの ID
+     * @param kind    文書がどこのものか
+     * @param origin  頁のファイルがどこから来たか
+     * @param width   頁の幅（CSS px）
+     * @param height  頁の高さ（CSS px）
+     * @param density 1 CSS px を描いた画素の数（まだ描いていなければ 0）
+     * @param shown   今、映っているか
+     */
+    public record Summary(String id, SessionKind kind, PageOrigin origin, int width, int height, float density, boolean shown) {}
+
+    private final SessionContext session;
+
+    public OpenPage(SessionContext session) { this.session = session; }
+
+    /** 開いている全ての頁（ID の順）。 */
+    public static List<OpenPage> all() {
+        return ClientWebManager.sessions().stream().sorted(Comparator.comparing(SessionContext::sessionId)).map(OpenPage::new).toList();
+    }
+
+    public static Optional<OpenPage> find(String id) { return Optional.ofNullable(ClientWebManager.getSession(id)).map(OpenPage::new); }
+
+    public Summary summary() {
+        return new Summary(session.sessionId(), session.kind(), session.origin(), session.width(), session.height(), session.stats().density(),
+                session.stats().shown(ClientFrameClock.now()));
+    }
+
+    /** 頁の全体（{@code <html>} から）。 */
+    public CompletableFuture<PageNode> tree(PageNode.Limits limits) {
+        return session.ask(() -> PageNode.of(session.view(), session.dom().getDocumentElement(), limits));
+    }
+
+    /** 要素 {@code from} とその中。もう頁に無ければ空。 */
+    public CompletableFuture<Optional<PageNode>> tree(ElementHandle from, PageNode.Limits limits) {
+        return session.ask(() -> element(from).map(el -> PageNode.of(session.view(), el, limits)));
+    }
+
+    /** 要素 {@code at} の全て。もう頁に無ければ空。 */
+    public CompletableFuture<Optional<ElementFacts>> facts(ElementHandle at) {
+        return session.ask(() -> element(at).map(el -> new ElementFacts(PageNode.of(session.view(), el, PageNode.Limits.ONE),
+                Inspector.of(session.view()).element(at).orElse(null), value(el))));
+    }
+
+    /** 頁に渡っている値（{@code data-bind} などの鍵 → 文字。一覧は入らない）。 */
+    public Map<String, String> values() { return session.stateStore().values(); }
+
+    /** 毎フレーム聞くときの、要素 {@code at} の名前と属性（待たない。まだ答えが無いか、もう頁に無ければ null）。 */
+    public @Nullable PageNode lately(ElementHandle at) {
+        return session.answerOrLast(List.of("devtools", at), () -> element(at).map(el -> PageNode.of(session.view(), el, PageNode.Limits.ONE)).orElse(null));
+    }
+
+    private Optional<Element> element(ElementHandle at) { return session.view().elements().resolve(at); }
+
+    private static @Nullable String value(Element el) {
+        return switch (el) {
+            case HTMLInputElement in -> PageNode.shown(in, in.getValue());
+            case HTMLTextAreaElement area -> area.getValue();
+            case HTMLSelectElement select -> select.getValue();
+            default -> null;
+        };
+    }
+}

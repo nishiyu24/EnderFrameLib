@@ -65,7 +65,15 @@ dependencies {
     implementation &quot;com.nishiyu.enderframelib:enderframelib:2.0.0&quot;
 }
 </code></pre>
-<p>Declare the dependency in <code>neoforge.mods.toml</code> as well:</p>
+<p>For your own development runs, add <a href="commands-and-devkit.html#section-3">EnderFrameLib DevTools</a> with one more line. The mod you
+publish does not depend on it, and players do not need it:</p>
+<pre><code class="language-gradle">configurations { runtimeClasspath.extendsFrom localRuntime } // skip this if your build has it already
+
+dependencies {
+    localRuntime &quot;com.nishiyu.enderframelib:enderframelib_devtools:2.0.0&quot; // always the version of enderframelib
+}
+</code></pre>
+<p>Declare the dependency on EnderFrameLib in <code>neoforge.mods.toml</code> as well:</p>
 <pre><code class="language-toml">[[dependencies.yourmod]]
 modId = &quot;enderframelib&quot;
 type = &quot;required&quot;

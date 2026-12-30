@@ -1,0 +1,36 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+issueTrackerURL="https://github.com/nishiyu24/EnderFrameLib/issues"
+
+[[mods]]
+modId="${mod_id}_devtools"
+version="${mod_version}"
+displayName="${mod_name} DevTools"
+authors="Nishiyu"
+displayURL="https://github.com/nishiyu24/EnderFrameLib"
+description='''
+Tools for people who make pages with EnderFrameLib. Players do not need this mod.
+'''
+
+# DevTools uses the inside of EnderFrameLib, so both must be the same version
+[[dependencies.${mod_id}_devtools]]
+modId="${mod_id}"
+type="required"
+versionRange="[${mod_version}]"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}_devtools]]
+modId="neoforge"
+type="required"
+versionRange="[${neo_version},)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}_devtools]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"

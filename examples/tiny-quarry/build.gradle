@@ -13,8 +13,11 @@ repositories {
     maven { url = bulix_repo }
 }
 
+configurations { runtimeClasspath.extendsFrom localRuntime } // only in the runs below; the built mod does not depend on it
+
 dependencies {
     implementation "com.nishiyu.enderframelib:enderframelib:${enderframelib_version}"
+    localRuntime "com.nishiyu.enderframelib:enderframelib_devtools:${enderframelib_version}" // F12 on a page shows the element under the cursor
 }
 
 neoForge {

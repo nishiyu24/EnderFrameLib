@@ -13,6 +13,9 @@ import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import io.github.bulixengine.web.KeyboardEvent;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -21,7 +24,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** 頁を作る人のキー F5・F12（EF6-1）。 */
+/** 頁を作る人のキー F5（EF6-1）。F12 は DevTools のキーで、本体だけなら頁に届く（EF13-7。入れた画面は {@code src/devtoolsTest} の InspectorTest）。 */
 class DeveloperKeysTest {
     private static final String ID = "developer_keys";
 
@@ -39,12 +42,8 @@ class DeveloperKeysTest {
         return SessionTesting.read(s, () -> s.element(id).getTextContent());
     }
 
-    private static boolean inspecting(AbstractEnderScreen screen) {
-        return ((ScreenPage) screen.support()).inspecting();
-    }
-
     @Test
-    @DisplayName("遊ぶ人の F5・F12 は頁に届くだけで、頁を読み直さない。開発者モードでは読み直す")
+    @DisplayName("遊ぶ人の F5 は頁に届くだけで、頁を読み直さない。開発者モードでは読み直す。F12 はいつも頁に届く")
     void onlyADeveloperReadsThePageAgain() {
         AtomicInteger read = new AtomicInteger();
         AbstractEnderScreen screen = new AbstractEnderScreen(Component.literal("x"), ID, 200, 100) {
@@ -56,17 +55,18 @@ class DeveloperKeysTest {
         SessionContext s = ClientWebManager.getSession(ID);
         SessionTesting.step(s);
         s.post(() -> s.element("p").setTextContent("changed by Java"));
+        List<String> keys = new ArrayList<>();
+        s.post(() -> s.dom().addEventListener("keydown", e -> keys.add(((KeyboardEvent) e).getKey())));
 
         screen.support().keyPressed(GLFW.GLFW_KEY_F5, 0, 0);
         screen.support().keyPressed(GLFW.GLFW_KEY_F12, 0, 0);
-        assertFalse(inspecting(screen));
         assertEquals("changed by Java", text("p"));
         assertEquals(1, read.get());
 
         EnderFrameBuiltInConfig.CURRENT.developerMode = true;
-        assertTrue(screen.support().keyPressed(GLFW.GLFW_KEY_F12, 0, 0));
-        assertTrue(inspecting(screen));
+        screen.support().keyPressed(GLFW.GLFW_KEY_F12, 0, 0);
         assertTrue(screen.support().keyPressed(GLFW.GLFW_KEY_F5, 0, 0));
+        assertEquals(List.of("F5", "F12", "F12"), keys);
         assertEquals("page", text("p"));
         assertEquals(2, read.get(), "画面が、操作とリスナーをつなぎ直す");
     }

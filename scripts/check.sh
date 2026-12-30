@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # MOD の検査。固定したエンジン（engine.lock.tsv）だけで組み、試験（配布 JAR の検査を含む）と、ソース・配布 JAR の両方の
-# GameTest サーバーを回し、組んだ配布 JAR を最も新しい NeoForge（gradle.properties の neo_newest_version）でも動かす。続けて、ほかの版の Minecraft
+# GameTest サーバー（配布 JAR は、本体だけと、DevTools の JAR を足した形の 2 回）を回し、組んだ配布 JAR を最も新しい NeoForge（gradle.properties の neo_newest_version）でも動かす。続けて、ほかの版の Minecraft
 # （src/mc/<版>.properties）の JAR を組み、ソースと配布 JAR の GameTest サーバーを回す。KubeJS のある版は、KubeJS と一緒の起動でも回す。
 # 写して使う見本（examples/）も、組んだ JAR で組んで動かす。CI（.github/workflows/build.yml）と手元で同じものを使う。
 #
@@ -60,6 +60,7 @@ example() { # 見本の MOD（examples/tiny-quarry。EF11-4）を、いま組ん
   local out; out="$(mktemp)"
   (cd examples/tiny-quarry && "${gradlew[@]}" --console=plain --stacktrace -Penderframelib_repo="$here/build/repo" -Pbulix_repo="$engine" build runGameTestServer) | tee "$out"
   grep -qE 'All [1-9][0-9]* required tests passed' "$out" || { echo "見本の MOD の GameTest が流れていない" >&2; exit 1; }
+  grep -qF 'EnderFrameLib DevTools Initialized.' "$out" || { echo "見本の MOD の開発の起動に、DevTools が載っていない" >&2; exit 1; }
   rm -f "$out"
 }
 digest() { # $1 = 作った物の場所
@@ -69,6 +70,8 @@ digest() { # $1 = 作った物の場所
 if [ -z "$only" ] || [ "$only" = "$base" ]; then
   run "${tasks[@]}"
   if [ -n "$newest" ]; then
+    echo "[check] DevTools の JAR も置いて動かす"
+    run -PefDevtools runPackagedGameTestServer
     echo "[check] 組んだ配布 JAR を NeoForge $newest で動かす"
     run -PefNeo="$newest" runPackagedGameTestServer
     kubejs gradle.properties
@@ -86,7 +89,8 @@ for values in src/mc/*.properties; do
     continue
   fi
   echo "[check] Minecraft $mc"
-  run -Pmc="$mc" jar runGameTestServer runPackagedGameTestServer
+  run -Pmc="$mc" assemble runGameTestServer runPackagedGameTestServer
+  run -Pmc="$mc" -PefDevtools runPackagedGameTestServer
   kubejs "$values" -Pmc="$mc"
   digest "build/mc-$mc"
 done

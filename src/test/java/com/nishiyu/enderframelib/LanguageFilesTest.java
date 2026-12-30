@@ -27,10 +27,10 @@ class LanguageFilesTest {
     private static final Pattern SLOT = Pattern.compile("%(?:(\\d+)\\$)?([a-zA-Z%])");
     private static final Pattern STRING = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"");
     /**
-     * 訳さない文。{@code /ef debug} の表と {@code Ctrl+P} の計測は、不具合の報告に貼ってもらうもの。F12 の道具は、CSS の名前と並ぶ、頁を作る人のもの。
+     * 訳さない文。{@code /ef debug} の表と {@code Ctrl+P} の計測は、不具合の報告に貼ってもらうもの。
      * GameTest は、遊ぶ人の所では動かない。
      */
-    private static final Set<String> NOT_FOR_PLAYERS = Set.of("InGameProfiler.java", "WebDevTools.java");
+    private static final Set<String> NOT_FOR_PLAYERS = Set.of("InGameProfiler.java");
 
     private final Map<String, String> en = LanguageFiles.read("en_us"), ja = LanguageFiles.read("ja_jp");
 

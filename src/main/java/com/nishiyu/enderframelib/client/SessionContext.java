@@ -363,6 +363,21 @@ public final class SessionContext {
         else loop.post(read, tell);
     }
 
+    /**
+     * 先に頼んだ仕事（入力など）を全て済ませた後の頁について、{@code question} の答え（論理の側で答える）。答える前にセッションを閉じたら取り消しに
+     * なり、{@code question} が失敗したら、その例外で終わる。
+     */
+    public <T> java.util.concurrent.CompletableFuture<T> ask(Supplier<T> question) {
+        var answer = new java.util.concurrent.CompletableFuture<T>();
+        Runnable read = () -> view.post(w -> answer.complete(question.get())).whenComplete((v, e) -> {
+            if (e instanceof java.util.concurrent.CancellationException) answer.cancel(false);
+            else if (e != null) answer.completeExceptionally(e);
+        });
+        if (loop.onLogicThread()) read.run();
+        else loop.post(read, () -> answer.cancel(false));
+        return answer;
+    }
+
     /** 手前にあるか: 照準が当たっている（tick ごとに移動が届く）・入力したばかり・開いている画面と HUD として出ている。 */
     public boolean inUse(double now) { return now - inputAt < IN_USE_MS; }
 

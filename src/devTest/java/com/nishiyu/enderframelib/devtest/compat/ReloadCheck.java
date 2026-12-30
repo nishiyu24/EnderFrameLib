@@ -27,6 +27,7 @@ import com.nishiyu.enderframelib.resource.PageOrigin;
 import io.github.bulixengine.web.HTMLElement;
 import io.github.bulixengine.web.HTMLImageElement;
 import io.github.bulixengine.web.HTMLInputElement;
+import io.github.bulixengine.web.KeyboardEvent;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -97,21 +98,43 @@ final class ReloadCheck {
         Files.writeString(file, now.replace(from, to));
     }
 
-    /** F5・F12 は、開発者モードのときだけ効く。 */
+    /** F5 は、開発者モードのときだけ効く。F12 は DevTools のキーで、開発の起動では初めから効き、頁には届かない（EF13-7）。 */
     private static void keys() {
         change();
         doing(() -> key(InputConstants.KEY_F5));
-        doing(() -> key(InputConstants.KEY_F12));
         frames(40);
         say("one 7 java".equals(panel()), "遊ぶ人の F5 では、頁が替わらない（%s）", panel());
         shot("reload-player");
         EnderFrameBuiltInConfig.CURRENT.developerMode = true;
         doing(() -> key(InputConstants.KEY_F5));
         say(until(() -> "one 7 page".equals(panel()), 3000), "開発者モードの F5 で読み直し、サーバーの値が残る（%s）", panel());
+        EnderFrameBuiltInConfig.CURRENT.developerMode = false;
+        inspector();
+    }
+
+    /** F12 の帯は、頁の左上に出る（頁はどこも赤）。 */
+    private static void inspector() {
+        read(PANEL, s -> { s.dom().addEventListener("keydown", e -> s.element("java").setTextContent(((KeyboardEvent) e).getKey())); return ""; }, "");
         doing(() -> key(InputConstants.KEY_F12));
+        say(until(() -> !near(corner(), RED, 60), 3000), "DevTools のある起動では、F12 で要素の案内が出る（左上の色 %s）", java.util.Arrays.toString(corner()));
         frames(10);
         shot("reload-inspector");
-        EnderFrameBuiltInConfig.CURRENT.developerMode = false;
+        doing(() -> key(InputConstants.KEY_F12));
+        say(until(() -> near(corner(), RED, 6), 3000), "もう 1 度押すと消える（%s）", java.util.Arrays.toString(corner()));
+        doing(() -> key(InputConstants.KEY_F11 + 2)); // F13
+        say(until(() -> panel().endsWith(" F13"), 3000), "頁にはほかのキーが届き、F12 は届かない（%s）", panel());
+        change();
+    }
+
+    /** 開いた頁の、左上の角の色。 */
+    private static int[] corner() {
+        return on(() -> {
+            var page = ((EnderScreen) MC.screen).getWebViewportBounds();
+            double scale = MC.getWindow().getGuiScale();
+            try (NativeImage img = Picture.take()) {
+                return CompatCheck.average(img, (int) ((page.getX() + 2) * scale), (int) ((page.getY() + 2) * scale));
+            }
+        });
     }
 
     /** 開いたまま、CSS と HTML を保存する。 */

@@ -91,11 +91,10 @@ class RenderThreadWorkTest {
             assertEquals("x", screen.getInputValue("input"));
             assertEquals("text", screen.getInputValue("text"));
             WebRecipeViewerBridge.ingredientSpecsAt(SESSION, 5, 5);
-            assertEquals("§b<div> §e#plain§a", WebDevTools.inspect(session, 5, 5).lines().get(0));
             if (i == 0) before = session.stats().answered();
         }
         assertEquals(before, session.stats().answered(), "描画のスレッドで答えを作り直した");
-        assertTrue(before <= 5, "聞いた問いは 5 つ: " + before);
+        assertTrue(before <= 4, "聞いた問いは 4 つ: " + before);
     }
 
     @Test

@@ -104,7 +104,8 @@ The tests use only the engine's public API (`ModHealthRatchetTest` checks the so
 directory as the working directory, so paths in tests are written from here (`src/...`, `docs/...`). They read no engine files.
 `ModJarPackagingTest` checks the built JAR: exactly the three engine JARs, byte-identical to the resolved inputs, at
 `bulix_version`, each an explicit module whose `provides` match its `META-INF/services`; nothing of the engine, LWJGL, Gson,
-SLF4J or JNA expanded at the root; no development samples.
+SLF4J or JNA expanded at the root; no development samples. `DevToolsModTest` checks the second JAR, EnderFrameLib DevTools
+(`src/devtools`): only its own classes, and it runs only with the same version of the mod. Its behaviour is tested in `src/devtoolsTest`.
 
 ## Documents
 

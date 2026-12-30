@@ -27,8 +27,9 @@ import org.objectweb.asm.Opcodes;
  * <p>ゲームの中の試験（{@code gametest}）は除く。</p>
  */
 class LoaderBoundaryTest {
-    private static final Path CLASSES = Path.of("build/classes/java/main");
-    private static final Pattern ALLOWED = Pattern.compile("com/nishiyu/enderframelib/(?:loader|gametest)/.*");
+    /** 本体と DevTools。 */
+    private static final List<Path> CLASSES = List.of(Path.of("build/classes/java/main"), Path.of("build/classes/java/devtools"));
+    private static final Pattern ALLOWED = Pattern.compile("com/nishiyu/enderframelib/(?:loader|gametest|devtools/loader)/.*");
     private static final Pattern LOADER = Pattern.compile("\\b(?:net[./]neoforged|cpw[./]mods|net[./]fabricmc|com[./]electronwill[./]nightconfig|mezz[./]jei[./]api[./](?:neoforge|fabric))\\b[\\w./]*");
 
     /** ローダーが足したメソッドのうち、上書きしてよいもの: 聞かないローダーでは、呼ばれないだけで済む。 */
@@ -38,9 +39,9 @@ class LoaderBoundaryTest {
     @Test
     @DisplayName("ソース: loader の外に、ローダーの型の名前が無い（版で差し替える src/mc も）")
     void sourcesNameTheLoaderOnlyInItsPackage() throws IOException {
-        List<Path> roots = new ArrayList<>(List.of(Path.of("src/main/java")));
+        List<Path> roots = new ArrayList<>(List.of(Path.of("src/main/java"), Path.of("src/devtools/java")));
         try (Stream<Path> layers = Files.list(Path.of("src/mc"))) {
-            layers.map(l -> l.resolve("java")).filter(Files::isDirectory).forEach(roots::add);
+            layers.flatMap(l -> Stream.of(l.resolve("java"), l.resolve("devtools/java"))).filter(Files::isDirectory).forEach(roots::add);
         }
         Set<String> bad = new TreeSet<>();
         for (Path root : roots) {
@@ -59,8 +60,8 @@ class LoaderBoundaryTest {
     void classesUseNothingTheLoaderAdded() throws IOException {
         Set<String> bad = new TreeSet<>();
         int seen = 0;
-        for (Path file : files(CLASSES, ".class")) {
-            String name = slashes(CLASSES.relativize(file));
+        for (Path root : CLASSES) for (Path file : files(root, ".class")) {
+            String name = slashes(root.relativize(file));
             if (ALLOWED.matcher(name).matches()) continue;
             seen++;
             ClassReader read = new ClassReader(Files.readAllBytes(file));

@@ -19,6 +19,7 @@ bash scripts/check.sh --engine ../bulix/build/repo 2.0.0
 # 手元の反復。先に 1 度だけ（clean の後も）、固定したエンジンを取って照合する
 bash scripts/engine-repo.sh build/engine-repo
 ./gradlew test                     # Minecraft を起動しないヘッドレスのテスト。配布 JAR の検査 ModJarPackagingTest を含む
+./gradlew devtoolsTest             # DevTools（頁を作る人の道具の MOD。src/devtools）を入れた画面のテスト
 ./gradlew runGameTestServer        # サーバー側ライフサイクルのゲームテスト（ソース）
 ./gradlew runPackagedGameTestServer   # 同じゲームテストを配布 JAR（jarJar）を mods/ から読んで
 ./gradlew runGameTestServer -PefKubejs   # KubeJS と一緒に、見本の台本（src/devTest/kubejs と examples/kubejs）の GameTest だけを
@@ -26,11 +27,11 @@ bash scripts/engine-repo.sh build/engine-repo
 ./gradlew publish && (cd examples/tiny-quarry && ./gradlew build runGameTestServer)   # 写して使う見本の MOD を、発行した MOD の JAR だけで組んで動かす
 ./gradlew runPackagedGameTestServer -PefMods=<フォルダー>   # ほかの MOD の JAR を配布 JAR と一緒に mods/ へ置いて（runPackagedClient も）
 ./gradlew runClient                # 開発クライアント（IDE では「Client」）
-./gradlew runPackagedClient        # 配布 JAR だけを mods/ から読むクライアント
-./gradlew -PefNeo=21.1.269 runPackagedClient   # 組んである配布 JAR を、別の版の NeoForge で（runPackagedGameTestServer も。先に ./gradlew jar）
+./gradlew runPackagedClient        # 配布 JAR だけを mods/ から読むクライアント。-PefDevtools を付けると DevTools の JAR も（runPackagedGameTestServer も）
+./gradlew -PefNeo=21.1.269 runPackagedClient   # 組んである配布 JAR を、別の版の NeoForge で（runPackagedGameTestServer も。先に ./gradlew assemble）
 ./gradlew runProfileClient -PefQuickPlay=<ワールド名> -PefProfile=3   # 計測用。30 秒ごとに FPS と段ごとの表をログへ出す
                                    # （-PefProfile=N は N 回目の表でゲームを閉じる、-PefJvm=k=v,k=v は描画のスイッチ）
-./gradlew build                    # エンジンの 3 JAR を内包した MOD の JAR（build/libs）
+./gradlew build                    # エンジンの 3 JAR を内包した MOD の JAR と、DevTools の JAR（build/libs）
 python -I scripts/join-check.py    # EnderFrameLib の無い相手とつながるか（素の Minecraft、MOD の無い NeoForge、版の違う相手。--mc 26.1.2 でほかの版、--kubejs でクライアントの台本の頁も）
 bash scripts/manual-check.sh       # 実機の確認用の世界とパックを置く（手順は docs/TEST_SPEC_MANUAL_7H7.html）
 powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1   # 時間を測る（低性能 PC での判断と、エンジンの版か描画そのものを変えたときだけ。場面・合格の線・手順は docs/MOD_IMPROVEMENT_PLAN.md の EF0-1。-Mc 26.1.2 でほかの版）

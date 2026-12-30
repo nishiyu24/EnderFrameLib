@@ -212,7 +212,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreen {
         return support.mouseScrolled(toWebX(mouseX), toWebY(mouseY), scrollX, scrollY) || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
-    /** With Developer Mode on, F5 reads the page again and F12 opens the inspector. Override it to keep a key from the page. */
+    /** With Developer Mode on, F5 reads the page again. The DevTools mod, if installed, takes F12. Override it to keep a key from the page. */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         return support.keyPressed(keyCode, scanCode, modifiers) || super.keyPressed(keyCode, scanCode, modifiers);

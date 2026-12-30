@@ -98,7 +98,7 @@
   "enderframelib.configuration.mediaVolume": "動画の音量 (%)",
   "enderframelib.configuration.mediaVolume.tooltip": "ページの動画の音の大きさです。Minecraft の主音量と「ジュークボックス/音符ブロック」の音量も掛かります。",
   "enderframelib.configuration.developerMode": "開発者モード",
-  "enderframelib.configuration.developerMode.tooltip": "ページを作る人のための設定です。画面を開いているとき、F5 でページをファイルから読み直し、F12 でカーソルの下の要素の名前・大きさ・属性を出します。F5 を押すとページに打った文字が消えるので、遊ぶときはオフのままにしてください。",
+  "enderframelib.configuration.developerMode.tooltip": "ページを作る人のための設定です。画面を開いているとき、F5 でページをファイルから読み直します。別の MOD「EnderFrameLib DevTools」も入れると、F12 でカーソルの下の要素を調べられます。F5 を押すとページに打った文字が消えるので、遊ぶときはオフのままにしてください。",
   "enderframelib.rod.title": "ディスプレイ制御棒",
   "enderframelib.rod.close": "閉じる",
   "enderframelib.rod.block": "ディスプレイブロック %s",

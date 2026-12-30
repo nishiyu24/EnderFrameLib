@@ -393,19 +393,15 @@ class BothScreensTest {
         }
 
         @Test
-        @DisplayName("F5 と F12 は、開発者モードでだけ効く")
-        void developerKeysNeedTheSetting() {
+        @DisplayName("F5 は、開発者モードでだけ効く")
+        void readingAgainByKeyNeedsTheSetting() {
             var screen = create(mod);
             show(screen);
             quietly(() -> screen.keyPressed(GLFW.GLFW_KEY_F5, 0, 0));
-            quietly(() -> screen.keyPressed(GLFW.GLFW_KEY_F12, 0, 0));
             assertEquals(1, mod.wired);
-            assertFalse(((ScreenPage) screen.support()).inspecting());
             EnderFrameBuiltInConfig.CURRENT.developerMode = true;
             assertTrue(screen.keyPressed(GLFW.GLFW_KEY_F5, 0, 0));
-            assertTrue(screen.keyPressed(GLFW.GLFW_KEY_F12, 0, 0));
             assertEquals(2, mod.wired);
-            assertTrue(((ScreenPage) screen.support()).inspecting());
         }
 
         @Test

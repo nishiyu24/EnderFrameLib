@@ -98,7 +98,7 @@
   "enderframelib.configuration.mediaVolume": "Media Volume (%)",
   "enderframelib.configuration.mediaVolume.tooltip": "Loudness of videos on pages. The Master Volume and the Jukebox/Note Blocks volume of Minecraft apply as well.",
   "enderframelib.configuration.developerMode": "Developer Mode",
-  "enderframelib.configuration.developerMode.tooltip": "For people who make pages. On a screen, F5 reads the page again from its files, and F12 shows what is under the cursor: the element, its size and its attributes. F5 clears what was typed into the page, so leave this off to play.",
+  "enderframelib.configuration.developerMode.tooltip": "For people who make pages. On a screen, F5 reads the page again from its files. With the separate mod EnderFrameLib DevTools, F12 shows what is under the cursor. F5 clears what was typed into the page, so leave this off to play.",
   "enderframelib.rod.title": "Display Control Rod",
   "enderframelib.rod.close": "Close",
   "enderframelib.rod.block": "Display block %s",

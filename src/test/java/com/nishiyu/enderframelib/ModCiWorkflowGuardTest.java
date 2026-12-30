@@ -115,6 +115,15 @@ class ModCiWorkflowGuardTest {
         assertTrue(check.contains("cd examples/tiny-quarry") && check.contains("build runGameTestServer") && check.lines().anyMatch(l -> l.strip().equals("example")), "check.sh が見本を組む");
     }
 
+    /** EF13-7: 配布 JAR は、本体だけ（遊ぶ人）と、DevTools の JAR を足した形の両方で、全ての版で動かす。 */
+    @Test
+    void theJarIsCheckedWithAndWithoutTheTools() throws IOException {
+        String check = Files.readString(Path.of("scripts/check.sh"), StandardCharsets.UTF_8);
+        assertTrue(check.contains("tasks=(build runGameTestServer runPackagedGameTestServer)"), "1.21.1 の本体だけ");
+        assertTrue(check.lines().anyMatch(l -> l.strip().equals("run -PefDevtools runPackagedGameTestServer")), "1.21.1 の 2 つの JAR");
+        assertTrue(check.contains("run -Pmc=\"$mc\" assemble runGameTestServer runPackagedGameTestServer") && check.contains("run -Pmc=\"$mc\" -PefDevtools runPackagedGameTestServer"), "ほかの版");
+    }
+
     private static String value(String properties, String key) {
         Matcher m = Pattern.compile("(?m)^" + key + "=(\\S+)").matcher(properties);
         return m.find() ? m.group(1) : null;

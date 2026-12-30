@@ -450,3 +450,43 @@
 通信は `RequestImageC2SPacket` と `ImageS2CPacket`、サーバーは `ServedImages`・`ServedFiles`・`PartTurns`、クライアントは `ServerImages`・`DownloadPace`。試験は同じ名前の `…Test` と `PageImageGameTest`。実機は、専用サーバーに 2 人でつなぐ `scripts/duo-check.sh` と、台本 `pages`。
 
 専用サーバーの実機（1.21.1 と 26.1.2、同じ PC の中）では、1.5 MB の写真が 1.2〜1.3 秒で出て、その間に押したボタンの返事は最長 0.15 秒だった。2 MB を超えた画像は届かず、サーバーのログに名前が出る。`scripts/duo-check.sh` は、組んでいない場所で流すと、2 つの起動が素材の一覧を同時に作って片方が落ちることがあった。先に 1 度作るようにした。
+
+<a id="ef13-7"></a>
+
+### EF13-7　DevTools を別の JAR にする ★
+
+**今**（確認）　F12 の検査（`WebDevTools`）などの開発用の物が、本体の JAR に入っている。相手は、通常版に DevTools を入れ、抜いた軽い版を別に配る。
+
+**形**　MOD の ID は `enderframelib_devtools`。ソースは同じリポジトリに置き（`src/devtools`）、同じ版の番号で一緒に出す。必ず同じ版の本体と組で動く（違う版なら、起動のときに理由を出して断る）。
+
+| 使う人 | 入れ方 |
+| --- | --- |
+| MOD を作る人 | Gradle に 1 行。開発の起動では、F12 が初めから効く。作った MOD の依存には入らない |
+| KubeJS やパックを作る人 | JAR を `mods` に置き、今ある設定「開発者モード」を入れる |
+| 遊ぶ人 | 入れない。無くても、本体の動きは何も変わらない |
+
+**作る物**
+
+1. 組む・試す・配る仕組み。26.x の版も同じ形。
+2. 土台: 頁の一覧、要素の木、規則と箱、値を、1 か所で答える。ゲームの中のパネル・[EF13-4](../MOD_IMPROVEMENT_PLAN.md#ef13-4) の試験・[EF13-8](../MOD_IMPROVEMENT_PLAN.md#ef13-8) の MCP は、全てこの土台を使い、別々に作らない。
+3. 本体の側の口。本体は DevTools を知らず、入っていれば `ServiceLoader` で見つける。入っていないときの費用は 0。
+4. F12 の引っ越し。`WebDevTools` を移し、本体からは消す。F5 の読み直しは本体に残す（[EF11-1](#ef11-1) のフォルダーで頁を書く人が使う）。
+
+**先に確かめること**　別の MOD の JAR から、本体の内部の型を使えるか（NeoForge の開発の起動と、配布 JAR の起動の両方）。
+
+**終わりの条件**　本体の JAR に `WebDevTools` が無い（`ModJarPackagingTest`）。DevTools を入れた起動で F12 が今と同じに動き、入れない起動では F12 が頁に届く。`scripts/check.sh` と CI が、2 つの JAR を組んで試す。
+
+**結果（2026-12-31）**　開発用の道具を、別の MOD「EnderFrameLib DevTools」（`enderframelib_devtools`）に分けた。本体の JAR から `WebDevTools` が消え、F12 は DevTools の JAR だけにある。
+
+| 起動 | F12 | F5（頁を読み直す） |
+| --- | --- | --- |
+| 本体だけ | 頁に届く | 開発者モードのときだけ |
+| DevTools も。MOD の開発の起動 | 初めから効く | 同じ |
+| DevTools も。普通の起動 | 開発者モードのときだけ効く | 同じ |
+
+- **先に確かめること**　別の JAR から、本体の内部の型を使えた。開発の起動、JAR だけを `mods/` に置いた起動（`runPackagedClient -PefDevtools`）、見本の MOD が Maven から引いた起動の 3 つで、F12 の案内が出た。普通のランチャーに入れた形（NeoForge が「製品」と見なす起動）では、まだ見ていない。
+- **組む・配る**　`./gradlew build` が 2 つの JAR を作る。ソースは `src/devtools`、試験は `src/devtoolsTest`（`devtoolsTest`）。26.x も同じ表（`src/mc/26.renames`）で組む。POM と `mods.toml` は、同じ版の本体だけを求める。
+- **本体の側の口**　`client/gui/PageTool`。本体は DevTools を名指さず、`ServiceLoader` で 1 度だけ探す。無ければ、画面ごとに null を 1 つ見るだけ。
+- **土台**　`devtools/page` の `OpenPage`・`PageNode`・`ElementFacts` が、頁の一覧・要素の木・規則と箱・渡っている値を答える。答えは、先に頼んだ入力を済ませた後の頁から作る（本体に足した `SessionContext#ask`）。木は数・深さ・文字の長さに上限がある。パスワードの欄の値は、字の数だけの `•` にする。F12 の案内は、この土台から名前と属性を読む。
+- **守る試験**　`DevToolsModTest`（道具の JAR の中身、同じ版の求め、本体が道具を名指さないこと、エンジンの公開 API だけを使うこと）と `ModJarPackagingTest`（本体の JAR に道具が無い）。GameTest の起動は、DevTools が載る形と載らない形を取り違えると落ちる。
+- **見本**　`examples/tiny-quarry` は `localRuntime` の 1 行で DevTools を入れる。組んだ JAR の依存には入らない。

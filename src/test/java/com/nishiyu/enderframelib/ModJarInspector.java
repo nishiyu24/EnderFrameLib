@@ -50,7 +50,7 @@ final class ModJarInspector {
 
     /** 根に置いてはいけないもの（エンジンの展開・ゲームが持つライブラリの二重収録・開発用の見本）。 */
     private static final List<String> FORBIDDEN_ROOT_PREFIXES = List.of(
-            "io/github/bulixengine/", "org/lwjgl/", "com/google/gson/", "org/slf4j/", "com/sun/jna/", "org/jetbrains/annotations/", "com/nishiyu/enderframelib/devtest/",
+            "io/github/bulixengine/", "org/lwjgl/", "com/google/gson/", "org/slf4j/", "com/sun/jna/", "org/jetbrains/annotations/", "com/nishiyu/enderframelib/devtest/", "com/nishiyu/enderframelib/devtools/",
             "com/example/", "assets/tinyquarry/", "data/tinyquarry/", "data/quarry/");
 
     /**

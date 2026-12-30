@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.client.gui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.api.client.BlockScene;
@@ -66,8 +65,8 @@ public final class ScreenPage implements ScreenSupport {
     private final SizeWait size = new SizeWait();
     private final PageNarration narration = new PageNarration();
 
-    /** DevTools のインスペクタを出しているか（開発者モードの F12）。 */
-    private boolean inspecting;
+    /** 頁に重ねる道具（DevTools の MOD。無ければ null）。 */
+    private final @Nullable PageTool.OnScreen tool = PageTool.open();
 
     private ScreenPage(ScreenHooks hooks, String sessionId, @Nullable String templateId, boolean container, boolean part, int width, int height) {
         this.hooks = hooks;
@@ -252,7 +251,7 @@ public final class ScreenPage implements ScreenSupport {
 
     @Override public void hover(double webX, double webY) { input.hoverAt(webX, webY); }
 
-    /** 描画の側（M4-6b）: ビューが確定したフレームの値を面として描き（頁の CSS px のまま）、インスペクタを重ねる。 */
+    /** 描画の側（M4-6b）: ビューが確定したフレームの値を面として描き（頁の CSS px のまま）、道具を重ねる。 */
     @Override
     public void draw(GuiGraphics graphics, Font font, double webX, double webY) {
         SessionContext session = session();
@@ -261,7 +260,7 @@ public final class ScreenPage implements ScreenSupport {
         canvas.push(offsetX(), offsetY(), scale());
         SurfaceRenderer.drawView(sessionId, SurfaceStyle.gui(!container), canvas);
         canvas.flush();
-        if (inspecting()) drawInspector(graphics, font, session, (int) webX, (int) webY);
+        if (tool != null) tool.draw(graphics, font, session, (int) webX, (int) webY, width(), height());
         canvas.pop();
     }
 
@@ -275,18 +274,6 @@ public final class ScreenPage implements ScreenSupport {
 
     /** 窓の大きさが変わり、その大きさで組んだフレームがまだ無い。大きさの決まった頁は、組み直さずに倍率だけが変わる。 */
     private boolean waiting(SessionContext session) { return (responsive || part) && size.waits(session, width(), height()); }
-
-    boolean inspecting() { return inspecting && EnderFrameBuiltInConfig.CURRENT.developerMode; }
-
-    /** 点の下の要素を調べて重ねる。 */
-    private void drawInspector(GuiGraphics graphics, Font font, SessionContext session, int webX, int webY) {
-        RenderSystem.disableDepthTest();
-        try {
-            WebDevTools.renderInspector(graphics, font, webX, webY, width(), height(), WebDevTools.inspect(session, webX, webY));
-        } finally {
-            RenderSystem.enableDepthTest();
-        }
-    }
 
     @Override public boolean narrate(NarrationElementOutput output) { return narration.narrate(output); }
 
@@ -309,18 +296,14 @@ public final class ScreenPage implements ScreenSupport {
         return input.handleMouseScrolled(webX, webY, scrollX, scrollY);
     }
 
-    /** 頁を作る人のキー（EF6-1）。遊ぶ人には効かせない: F5 は、打った文字と Java でつないだリスナーを消す。 */
-    private boolean developerKey(int keyCode) {
-        if (keyCode == GLFW.GLFW_KEY_F5) readAgain();
-        else if (keyCode == GLFW.GLFW_KEY_F12) inspecting = !inspecting;
-        else return false;
-        return true;
-    }
-
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         narration.used();
-        if (EnderFrameBuiltInConfig.CURRENT.developerMode && developerKey(keyCode)) return true;
+        if (tool != null && tool.keyPressed(keyCode, scanCode, modifiers)) return true;
+        if (keyCode == GLFW.GLFW_KEY_F5 && EnderFrameBuiltInConfig.CURRENT.developerMode) { // 遊ぶ人には効かせない: 打った文字と Java でつないだリスナーを消す（EF6-1）
+            readAgain();
+            return true;
+        }
         return input.handleKeyPressed(keyCode, scanCode, modifiers, hooks::inputChanged, hooks::inputSubmitted, hooks::action);
     }
 

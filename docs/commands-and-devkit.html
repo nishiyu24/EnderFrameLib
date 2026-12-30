@@ -66,8 +66,12 @@ players run it, and a new file there is found right away.</p>
 <p>The game does not watch any other files when players run it. There, <code>/reload</code> updates the open pages whose datapack files
 changed, and F3+T updates those whose resource pack files changed.</p>
 <p>With <strong>Developer Mode</strong> turned on in the settings of EnderFrameLib (<code>/ef settings</code>, off by default),
-F5 reads the page of the open screen again and F12 shows the element under the cursor. While it is off, both keys go to the
-page like any other key.</p>
+F5 reads the page of the open screen again. While it is off, F5 goes to the page like any other key.</p>
+<p><strong>EnderFrameLib DevTools</strong> is a separate mod for people who make pages. With it, F12 shows the element under the cursor: its name,
+its size and the attributes that connect it to your mod. In the development runs of a mod it works right away
+(<a href="getting-started.html#section-1">one line in Gradle</a>). In a normal game, for example for KubeJS or a modpack, put
+<code>enderframelib_devtools-&lt;version&gt;.jar</code> in <code>mods/</code> next to EnderFrameLib and turn on Developer Mode. Both must be
+the same version; the game says so at the start if they are not. Players do not need it: without it, F12 goes to the page.</p>
 <hr />
 <h2 id="section-4">Server settings</h2>
 <p>The first start of a server creates <code>config/enderframelib-server.toml</code>. Edit and save it: the values apply without a
