@@ -143,6 +143,16 @@ public final class SessionContext {
         return clientOwned;
     }
 
+    /** サーバーを通さずに開いた頁の持ち主（作った直後に決める。ほかの頁なら null）。 */
+    private volatile @Nullable PageOwner owner;
+
+    public void owner(PageOwner owner) { this.owner = owner; }
+
+    @Nullable PageOwner owner() { return owner; }
+
+    /** サーバーのものか（サーバーが閉じられ、閉じてもまた頼める）。クライアントの MOD か台本が開いた頁は違う。 */
+    public boolean ofServer() { return !clientOwned && owner == null; }
+
     /** このセッションを使っている画面の記録（最後に結んだ画面のもの。無ければ null。替えるのは Minecraft のスレッド。EF2-1）。 */
     private volatile @org.jetbrains.annotations.Nullable ScreenHold screenHold;
 
@@ -727,6 +737,8 @@ public final class SessionContext {
      */
     void close() {
         loop.close(view::close);
+        PageOwner owner = this.owner;
+        if (owner != null) ClientLogicThreads.toGame(() -> owner.closed(this));
     }
 
     // ------------------------------------------------------------------

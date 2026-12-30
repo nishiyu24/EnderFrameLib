@@ -17,12 +17,13 @@
 <a href="#section-5">Pages with item slots</a>
 <a href="#section-6">Screens and holograms in the world</a>
 <a href="#section-7">Events</a>
-<a href="#section-8">Finding mistakes</a>
-<a href="#section-9">What is needed</a>
+<a href="#section-8">Pages without the server: client scripts</a>
+<a href="#section-9">Finding mistakes</a>
+<a href="#section-10">What is needed</a>
 </details></nav>
 <article>
 <h1>Pages from KubeJS Scripts</h1>
-<p class="intro">Open screens, HUDs, item boxes and screens in the world with a few lines of a server script. No mod to write.</p>
+<p class="intro">Open screens, HUDs, item boxes and screens in the world with a few lines of a server script, or pages of the player's own from a client script. No mod to write.</p>
 <h2 id="section-1">Your first page</h2>
 <p>Pages are HTML files in the data of your pack. Put this one in <code>kubejs/data/mypack/enderframe_ui/shop.html</code>; its name is <code>mypack:shop</code>:</p>
 <pre><code class="language-html">&lt;!DOCTYPE html&gt;
@@ -69,7 +70,7 @@ ServerEvents.commandRegistry(event =&gt; {
 })
 </code></pre>
 <p><code>/reload</code> reads both again. An open screen shows the new HTML at once and keeps its values.</p>
-<p>The global <code>EnderFrame</code> and the events <code>EnderFrameEvents</code> exist in server scripts. No <code>Java.loadClass</code> is needed.</p>
+<p>The global <code>EnderFrame</code> and the events <code>EnderFrameEvents</code> exist in server scripts and, for the player's own pages, in <a href="#section-8">client scripts</a>. No <code>Java.loadClass</code> is needed.</p>
 <h2 id="section-2">What a page is, and its values</h2>
 <p>Wherever a page is asked for, you can write one of these:</p>
 <div class="table"><table><thead><tr><th>Written</th><th>Meaning</th></tr></thead><tbody>
@@ -191,8 +192,69 @@ EnderFrameEvents.valueChanged(&#x27;mypack:shop&#x27;, event =&gt; {
 })
 </code></pre>
 <p>Without a page name they hear all pages. <code>opened</code>, <code>closed</code> and <code>valueChanged</code> run at the end of the tick, each once however often a value was set in it. <code>event.keys</code> lists what changed. In <code>closed</code>, read the last values from <code>event.values</code>: the page may be gone.</p>
-<h2 id="section-8">Finding mistakes</h2>
-<p>Mistakes in your own calls appear in the game with <code>/kubejs errors server</code> and in <code>logs/kubejs/server.log</code>, with the file and the line:</p>
+<h2 id="section-8">Pages without the server: client scripts</h2>
+<p>A client script opens pages on the player's own computer: a screen that a key opens, or a HUD that only this player has. Nothing goes to the server, so it also works on servers without EnderFrameLib and without KubeJS. Register a key in <code>kubejs/startup_scripts/keys.js</code>:</p>
+<pre><code class="language-js">if (Platform.isClientEnvironment()) KeyBindEvents.registry(event =&gt; {
+  event.register(&#x27;journal&#x27;, &#x27;KEY_J&#x27;).inGame()
+  event.register(&#x27;depth&#x27;, &#x27;KEY_H&#x27;).inGame()
+})
+</code></pre>
+<p>Keys are written <code>KEY_J</code>, <code>KEY_F6</code> or <code>KEY_LEFT_ALT</code>. KubeJS does not report another spelling such as <code>j</code>: the key then has no default, and the player has to set it in Controls. <code>inGame()</code> keeps the key from working while a screen is open. The first line is for packs that are also used on a server, where <code>KeyBindEvents</code> does not exist; the game has to be started again after a change to this file.</p>
+<p>The page is a file of the client, <code>kubejs/assets/mypack/enderframe_ui/journal.html</code> (<code>assets</code>, not <code>data</code>). Its buttons say <code>onclick=&quot;add&quot;</code>, without <code>server:</code></p>
+<pre><code class="language-html">&lt;!DOCTYPE html&gt;
+&lt;style&gt;
+  body { margin: 0; padding: 10px; background: #1d2433; color: #e8ecf5; font: 10px sans-serif; }
+  h1, p { margin: 0 0 6px; }
+&lt;/style&gt;
+&lt;h1&gt;Journal&lt;/h1&gt;
+&lt;input id=&quot;text&quot; data-model=&quot;text&quot;&gt; &lt;button id=&quot;add&quot; onclick=&quot;add&quot;&gt;Add&lt;/button&gt;
+&lt;div data-for=&quot;note in notes&quot; data-row-key=&quot;id&quot;&gt;
+  &lt;p&gt;&lt;button onclick=&quot;remove:{{note.id}}&quot;&gt;x&lt;/button&gt; &lt;span&gt;{{note.text}}&lt;/span&gt;&lt;/p&gt;
+&lt;/div&gt;
+</code></pre>
+<p>And <code>kubejs/client_scripts/journal.js</code>:</p>
+<pre><code class="language-js">const notes = []
+
+KeyBindEvents.pressed(&#x27;journal&#x27;, event =&gt; {
+  EnderFrame.open({ page: &#x27;mypack:journal&#x27;, width: 220, height: 140 })
+    .set(&#x27;notes&#x27;, notes)
+    .on(&#x27;add&#x27;, event =&gt; {
+      const text = event.page.get(&#x27;text&#x27;)
+      if (!text) return
+      notes.push({ id: Date.now(), text: text })
+      event.page.set({ notes: notes, text: &#x27;&#x27; })
+    })
+    .on(&#x27;remove&#x27;, event =&gt; {
+      notes.splice(notes.findIndex(note =&gt; note.id == event.value), 1)
+      event.page.set(&#x27;notes&#x27;, notes)
+    })
+})
+</code></pre>
+<p>A HUD that a key shows and hides, and that follows something:</p>
+<pre><code class="language-js">KeyBindEvents.pressed(&#x27;depth&#x27;, event =&gt; {
+  const depth = EnderFrame.find(&#x27;depth&#x27;)
+  if (depth) depth.close()
+  else EnderFrame.hud(&#x27;mypack:depth&#x27;, &#x27;depth&#x27;)
+})
+
+ClientEvents.tick(event =&gt; {
+  const depth = EnderFrame.find(&#x27;depth&#x27;)
+  if (depth) depth.set(&#x27;y&#x27;, Math.floor(event.player.y))
+})
+</code></pre>
+<div class="table"><table><thead><tr><th>Of <code>EnderFrame</code> in a client script</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>EnderFrame.open(&#x27;mypack:journal&#x27;)</code></td><td>Opens a screen. It starts with no values each time, unless you give it an <code>id</code> and it is still shown.</td></tr>
+<tr><td><code>EnderFrame.hud(&#x27;mypack:depth&#x27;, &#x27;depth&#x27;)</code>, <code>EnderFrame.clearHud(&#x27;depth&#x27;)</code></td><td>Shows a HUD with a name, and takes it away. The name is also the id of the page. Without a name there is one HUD, which the next one replaces.</td></tr>
+<tr><td><code>EnderFrame.page(&#x27;mypack:journal&#x27;, &#x27;journal&#x27;)</code></td><td>A page that keeps its values while it is not shown. Show it with <code>page.open()</code> or <code>page.hud()</code>, take it away with <code>page.hide()</code>. It stays until <code>page.close()</code>.</td></tr>
+<tr><td><code>EnderFrame.find(&#x27;depth&#x27;)</code></td><td>The page with this id, or <code>null</code>.</td></tr>
+<tr><td><code>EnderFrame.item(stack)</code></td><td>An item as text, as in server scripts.</td></tr>
+</tbody></table></div>
+<ul><li>A page has the same <code>set</code>, <code>get</code>, <code>values</code>, <code>on</code>, <code>html</code> and <code>close</code> as in server scripts, but no player to name: there is only one.</li>
+<li>Open pages in an event. While the game starts there are no pages yet, and leaving a world takes them all away (a page of <code>EnderFrame.page</code> keeps its values).</li>
+<li><code>EnderFrameEvents.action</code> and <code>EnderFrameEvents.closed</code> also work in client scripts, for the pages of client scripts. A button with <code>server:</code> still sends to the server.</li>
+<li>Whatever a client script decides, the player can change. Prices, rewards and rights belong in a server script.</li></ul>
+<h2 id="section-9">Finding mistakes</h2>
+<p>Mistakes in your own calls appear in the game with <code>/kubejs errors server</code> and in <code>logs/kubejs/server.log</code> (client scripts: <code>/kubejs errors client</code> and <code>client.log</code>), with the file and the line:</p>
 <pre><code class="language-text">shop.js#8: &#x27;mypack shop&#x27; is not the name of a page. Write &#x27;mypack:shop&#x27; (small letters, digits, _ - . /), or HTML that starts with &lt;
 shop.js#9: a page has no &#x27;widht&#x27;. It can have [height, html, id, page, width]
 shop.js#12: The page &#x27;mypack:shpo&#x27; is not on the server, so only players who have it in a resource pack or a mod can see it. … On the server: mypack:shop
@@ -200,12 +262,13 @@ shop.js#15: The page &#x27;mypack:shop&#x27; has no onclick=&quot;server:bye&quo
 </code></pre>
 <ul><li>A function that fails (<code>page.on</code>, <code>menu.value</code> and so on) is reported with its line. The page stays open, and the other functions go on.</li>
 <li>After <code>/reload</code>, functions of the old scripts never run twice: events belong to the new scripts, and the first <code>page.on</code> of the new script removes the old ones of that page. Pages that are open keep their old functions until then.</li>
+<li>For a statement over several lines, the line of its last call is named.</li>
 <li>Give a page its functions where you open it, not at the top of a file: there is no player and no page yet when a script is loaded.</li></ul>
-<h2 id="section-9">What is needed</h2>
+<h2 id="section-10">What is needed</h2>
 <ul><li>Minecraft 1.21.1 with KubeJS 2101.7.2 (build 382 or newer), or Minecraft 26.1.2 with KubeJS 26.1.2-8.0.9. That KubeJS starts only with Better Advanced Tooltips.</li>
 <li>KubeJS is optional: without it, EnderFrameLib starts and works as before.</li>
-<li>EnderFrameLib on the server, and on the client of each player who should see the pages. Others can still join.</li>
-<li>Client scripts cannot open pages yet. Client-side behaviour goes into the page itself: a page in a resource pack can run its own <a href="page-scripts.html">JavaScript</a>, and KubeJS brings all it needs. Pages in <code>kubejs/data</code> come from the server, so their scripts do not run.</li></ul>
+<li>For server scripts: EnderFrameLib on the server, and on the client of each player who should see the pages. Others can still join. For client scripts: EnderFrameLib and KubeJS on the client only.</li>
+<li>A page in <code>kubejs/assets</code> can also run its own <a href="page-scripts.html">JavaScript</a>, and KubeJS brings all it needs. Pages in <code>kubejs/data</code> come from the server, so their scripts do not run.</li></ul>
 </article>
 </main>
 <footer><a href="#top">↑ Back to top</a></footer>

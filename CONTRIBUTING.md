@@ -29,7 +29,7 @@ bash scripts/engine-repo.sh build/engine-repo
 ./gradlew runProfileClient -PefQuickPlay=<ワールド名> -PefProfile=3   # 計測用。30 秒ごとに FPS と段ごとの表をログへ出す
                                    # （-PefProfile=N は N 回目の表でゲームを閉じる、-PefJvm=k=v,k=v は描画のスイッチ）
 ./gradlew build                    # エンジンの 3 JAR を内包した MOD の JAR（build/libs）
-python -I scripts/join-check.py    # EnderFrameLib の無い相手とつながるか（素の Minecraft、MOD の無い NeoForge、版の違う相手。--mc 26.1.2 でほかの版）
+python -I scripts/join-check.py    # EnderFrameLib の無い相手とつながるか（素の Minecraft、MOD の無い NeoForge、版の違う相手。--mc 26.1.2 でほかの版、--kubejs でクライアントの台本の頁も）
 bash scripts/manual-check.sh       # 実機の確認用の世界とパックを置く（手順は docs/TEST_SPEC_MANUAL_7H7.html）
 powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1   # 時間を測る（低性能 PC での判断と、エンジンの版か描画そのものを変えたときだけ。場面・合格の線・手順は docs/MOD_IMPROVEMENT_PLAN.md の EF0-1。-Mc 26.1.2 でほかの版）
 ```

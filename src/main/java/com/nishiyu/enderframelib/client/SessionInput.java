@@ -336,6 +336,10 @@ public final class SessionInput {
 
     void triggerLocalEvent(String elementId, String eventName, String actionName, String value) {
         if (actionName == null || actionName.isEmpty()) return;
+        if (session.owner() != null && !UiActionC2SPacket.isForServer(actionName)) {
+            session.owner().action(elementId, eventName, actionName, value);
+            return;
+        }
         boolean handledLocally = false;
         ClientScreenInteractionManager.IClientEventCallback local = ClientScreenInteractionManager.sessionEventCallback(session.sessionId());
         if (local != null) {

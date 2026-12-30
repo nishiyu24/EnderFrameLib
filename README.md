@@ -19,7 +19,7 @@ Jar-in-Jar (`META-INF/jarjar/`). The build reads no engine sources. The mod runs
 - **Minecraft Custom Elements & Data Binding:** Built-in `<mc-slot>`, `<mc-slot-grid>`, `<mc-inventory>`, `<mc-bar>`, `<mc-energy>`, `<mc-tank>`, `<mc-entity>`, `<mc-scene>`, `<mc-fluid>`, `<img src="item:...">`, game `lang/*.json` i18n (`{{i18n:key}}`), and reactive `data-*` attributes.
 - **Pages in Other Places of the Client:** Put a page on a part of any screen, also of Minecraft or another mod (`EnderPageWidget`), and use a page as an item tooltip or as a part of one (`Surfaces.tooltip`).
 - **Item Slots Without a Menu Type:** Open a page as a chest, a machine or a shop with `PageMenu`: list the slots and what they take. The server decides every move; there is no menu type, menu class or screen to write (`docs/headless-state.html#section-4`).
-- **KubeJS:** With [KubeJS](https://kubejs.com) installed, server scripts open screens, HUDs, item boxes and screens in the world by name: `EnderFrame.open(player, 'mypack:shop').set('coins', 12)` ([docs/kubejs.html](docs/kubejs.html)). KubeJS is optional and not bundled.
+- **KubeJS:** With [KubeJS](https://kubejs.com) installed, server scripts open screens, HUDs, item boxes and screens in the world by name: `EnderFrame.open(player, 'mypack:shop').set('coins', 12)` ([docs/kubejs.html](docs/kubejs.html)). Client scripts open screens and HUDs of the player's own, also on servers without EnderFrameLib. KubeJS is optional and not bundled.
 - **JavaScript in Pages:** With Rhino installed (KubeJS brings it), pages from the player's own files run their `<script>`, with `localStorage`, timers and the DOM ([docs/page-scripts.html](docs/page-scripts.html)). Pages sent by a server never run scripts. Rhino is optional and not bundled.
 - **Recipe Viewers:** With JEI, EMI or REI installed, the item list keeps off your pages, the recipe keys work on slots and `data-item` elements, and items can be dragged from the list onto a page. No code in your mod; the viewers are optional and not bundled (`docs/MOD_COMPATIBILITY.md`).
 - **In-Game Tooling:** `/enderframe` commands for live opening, updating and publishing, plus `/enderframe devkit` to export a standalone browser preview kit (sharing the exact `ua.css`, the mod's element styles and built-in themes) so UI authors can iterate in Chrome/Edge/VS Code without launching the game.
@@ -111,7 +111,7 @@ Guides (English):
 - [docs/getting-started.html](docs/getting-started.html) — installing the mod and a first server-driven UI
 - [docs/headless-state.html](docs/headless-state.html) — machine UIs and in-world screens with `UIState`
 - [docs/client-and-hybrid.html](docs/client-and-hybrid.html) — client-driven UIs, HUDs, and client code on server pages
-- [docs/kubejs.html](docs/kubejs.html) — pages from KubeJS server scripts, without writing a mod
+- [docs/kubejs.html](docs/kubejs.html) — pages from KubeJS server and client scripts, without writing a mod
 - [docs/page-scripts.html](docs/page-scripts.html) — `<script>` in your own pages
 - [docs/commands-and-devkit.html](docs/commands-and-devkit.html) — `/enderframe` essentials and the DevKit browser preview
 

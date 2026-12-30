@@ -100,6 +100,16 @@ public record ForwardDeclarations(String eventType, Payload payload, String acti
         return names;
     }
 
+    /** 要素 {@code el} の {@code on*="…"} のうち、サーバーへ送ると書いていないものの名前（サーバーを通さずに開いた頁の操作）。 */
+    public static Set<String> localActionNames(Element el) {
+        Set<String> names = new LinkedHashSet<>();
+        for (String name : el.getAttributeNames()) {
+            String value = name.regionMatches(true, 0, "on", 0, 2) ? el.getAttribute(name) : null;
+            if (value != null && !value.startsWith(SERVER_ACTION_PREFIX)) addActionHead(names, value);
+        }
+        return names;
+    }
+
     private static String withoutPrefix(String action) {
         return action.startsWith(SERVER_ACTION_PREFIX) ? action.substring(SERVER_ACTION_PREFIX.length()) : action;
     }

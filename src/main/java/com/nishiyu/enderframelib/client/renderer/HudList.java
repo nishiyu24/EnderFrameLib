@@ -16,7 +16,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * 出している HUD の一覧（EF2-9）。出した順に下から重ね、頭に着けた品物の HUD は一番下に敷く。以前は枠が 1 つで、2 つの MOD が使うと後の方だけが
- * 出た。持ち主はセッションの持ち主で決まる: クライアントの API が出したもの（{@link SessionContext#clientOwned}）は出した MOD だけが、
+ * 出た。持ち主はセッションの持ち主で決まる: クライアントの API が出したもの（{@link SessionContext#ofServer} でないもの）は出した MOD か台本だけが、
  * ほかはサーバーだけが消せる。
  */
 public final class HudList {
@@ -38,12 +38,17 @@ public final class HudList {
         for (String id : SHOWN) {
             if (!sessionId.isEmpty() && !sessionId.equals(id)) continue;
             SessionContext session = ClientWebManager.getSession(id);
-            if (session != null && session.clientOwned()) continue;
-            SHOWN.remove(id);
-            if (session == null) continue;
-            session.use().giveBack(SessionUser.HUD);
-            ClientWebManager.closeIfUnused(session);
+            if (session != null && !session.ofServer()) continue;
+            if (session == null) SHOWN.remove(id);
+            else clear(session);
         }
+    }
+
+    /** 出した側が、自分の HUD {@code session} を消す（画面にも出ていれば、セッションは残る）。 */
+    public static void clear(SessionContext session) {
+        if (!SHOWN.remove(session.sessionId())) return;
+        session.use().giveBack(SessionUser.HUD);
+        ClientWebManager.closeIfUnused(session);
     }
 
     /** サーバーか MOD が出した HUD のセッション（下から上へ）。 */

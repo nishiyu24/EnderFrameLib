@@ -19,16 +19,22 @@ import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.gui.PageMenuScreen;
 import com.nishiyu.enderframelib.client.gui.UiScreen;
 import com.nishiyu.enderframelib.client.renderer.HudList;
+import com.nishiyu.enderframelib.loader.Loader;
+import io.github.bulixengine.web.HTMLInputElement;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 
+import java.io.IOException;
+import java.lang.reflect.Method;
+import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
 /**
  * KubeJS の見本の台本（{@code src/devTest/kubejs}）が作る頁の、実機の確認（{@code -PefKubejs -PefJvm=compat.check=kubejs}。EF12-2）: 店の画面で買い、
- * HUD を 2 つ出して片方だけ消し、コンテナを閉じて前の画面へ戻り、世界の画面とホログラムを見る。
+ * HUD を 2 つ出して片方だけ消し、コンテナを閉じて前の画面へ戻り、世界の画面とホログラムを見る。クライアントの台本の頁（{@link #local}。EF12-4）も見る。
  */
 final class KubeCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -45,6 +51,7 @@ final class KubeCheck {
         huds();
         box();
         world();
+        local();
         command("clear @a", "tp @a 0.5 -60 0.5 0 0");
     }
 
@@ -123,6 +130,95 @@ final class KubeCheck {
     private static String shown(String id) {
         SessionContext page = on(() -> ClientWebManager.getSession(id));
         return page == null ? "" : page.answer(() -> Optional.ofNullable(page.element("round")).map(e -> e.getTextContent()).orElse(""), () -> "");
+    }
+
+    /** クライアントの台本の頁: キーで開く画面と、手元だけの HUD。サーバーには、KubeJS も EnderFrameLib も無くてよい。 */
+    static void local() {
+        doing(() -> MC.setScreen(null));
+        key('J', 0x24);
+        if (!say2(until(() -> MC.screen instanceof UiScreen && at("#add") != null, 10_000), "キーで、クライアントの台本の画面が開く（%s）", MC.screen)) return;
+        frames(20);
+        click(at("#add")); // 何も打っていない
+        click(at("#text"));
+        OnPage.type("iron");
+        click(at("#add"));
+        say(until(() -> notes().equals(List.of("iron")), 5000), "打った字が、台本の受け手を通って一覧に出る（%s）", notes());
+        say(until(() -> "".equals(OnPage.read(s -> ((HTMLInputElement) s.element("text")).getValue(), "?")), 3000), "台本が、欄を空に戻す");
+        click(at("#text"));
+        OnPage.type("coal");
+        click(at("#add"));
+        say(until(() -> notes().equals(List.of("iron", "coal")), 5000), "2 つ目も続けて入る（%s）", notes());
+        shot("kube-journal");
+        press(InputConstants.KEY_ESCAPE, (char) 0);
+        say(until(() -> MC.screen == null, 3000), "Esc で閉じる");
+        key('J', 0x24);
+        say(until(() -> notes().equals(List.of("iron", "coal")), 5000), "開き直すと、台本の持つ値が出る（%s）", notes());
+        click(at("[onclick^='remove']"));
+        say(until(() -> notes().equals(List.of("coal")), 5000), "行のボタンで消せる（%s）", notes());
+        press(InputConstants.KEY_ESCAPE, (char) 0);
+        until(() -> MC.screen == null, 3000);
+        say(until(() -> log().contains("journal closed after 3 actions, 2 notes") && log().contains("journal closed after 4 actions, 1 notes"), 3000), "閉じた出来事と操作の出来事が、台本に届く");
+
+        List<String> before = on(HudList::shown);
+        key('H', 0x23);
+        say(until(() -> depth().equals("Y " + (int) Math.floor(MC.player.getY())), 5000), "手元だけの HUD が出て、台本が値を入れ続ける（%s）", depth());
+        frames(20);
+        shot("kube-depth");
+        key('H', 0x23);
+        say(until(() -> on(HudList::shown).equals(before), 3000), "もう 1 度押すと消える（%s）", on(HudList::shown));
+
+        key('N', 0x31);
+        if (say2(until(() -> MC.screen instanceof UiScreen && at("#go") != null, 5000), "HTML を直に渡した画面が開く")) click(at("#go"));
+        for (String told : List.of("checks.js#8: The page 'screen/html' has no onclick=\"gone\". Its actions are: go", "checks.js#9: Error in page.on('go')",
+                "checks.js#10: Error in 'KeyBindEvents.pressed': there is no page 'kubetest:jurnal' in the client", "There are: kubetest:depth, kubetest:journal, kubetest:notes")) {
+            say(until(() -> log().contains(told), 3000), "書き間違いが、行つきで出る: %s", told);
+        }
+        press(InputConstants.KEY_ESCAPE, (char) 0);
+        until(() -> MC.screen == null, 3000);
+    }
+
+    private static List<String> notes() {
+        return OnPage.read(s -> {
+            List<String> out = new ArrayList<>();
+            for (var note : s.dom().querySelectorAll("p span")) out.add(note.getTextContent());
+            return out;
+        }, List.of());
+    }
+
+    private static String depth() {
+        SessionContext page = on(() -> HudList.shown().stream().filter(id -> id.contains("/depth/")).findFirst().map(ClientWebManager::getSession)).orElse(null);
+        return page == null ? "" : page.answer(() -> Optional.ofNullable(page.element("y")).map(e -> e.getTextContent()).orElse(""), () -> "");
+    }
+
+    /** クライアントの台本の記録。 */
+    private static String log() {
+        try {
+            return Files.readString(Loader.gameFolder().resolve("logs/kubejs/client.log"));
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
+    /**
+     * 本物のキーを押して離す。KubeJS は、押しているかを GLFW に聞くので、OS の窓へ送る（窓が前に無くてもよい。Windows だけ）。GLFW の無い版でも
+     * 組めるように、名前で呼ぶ。
+     */
+    private static void key(char letter, int scanCode) {
+        for (boolean down : new boolean[] {true, false}) {
+            doing(() -> {
+                try {
+                    long context = (long) Class.forName("org.lwjgl.glfw.GLFW").getMethod("glfwGetCurrentContext").invoke(null);
+                    long window = (long) Class.forName("org.lwjgl.glfw.GLFWNativeWin32").getMethod("glfwGetWin32Window", long.class).invoke(null, context);
+                    Method post = Arrays.stream(Class.forName("org.lwjgl.system.windows.User32").getMethods()).filter(m -> m.getName().equals("PostMessage")).findFirst().orElseThrow();
+                    List<Object> message = new ArrayList<>(List.of(window, down ? 0x100 : 0x101, (long) letter, 1L | (long) scanCode << 16 | (down ? 0 : 0xC0000000L)));
+                    if (post.getParameterCount() > message.size()) message.add(0, null); // LWJGL 3.4 は、失敗の番号の置き場所も受ける
+                    post.invoke(null, message.toArray());
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+            sleep(200);
+        }
     }
 
     private static void kube(String name) { MC.execute(() -> MC.player.connection.sendCommand("kubetest " + name)); }

@@ -122,7 +122,7 @@ public class ClientWebManager {
     }
 
     /** 閉じても、また映すときにサーバーから取り直せる頁か。 */
-    static boolean reopens(SessionContext session) { return !session.clientOwned() && session.kind() != SessionKind.LOCAL; }
+    static boolean reopens(SessionContext session) { return session.ofServer() && session.kind() != SessionKind.LOCAL; }
 
     /** 見えていない頁を、待つ時間より早く閉じる（画素のメモリが足りない。{@link PageMemory}）。 */
     static void closeUnseen(String sessionId) {
@@ -140,7 +140,7 @@ public class ClientWebManager {
 
     private static void close(SessionContext session) {
         clearSession(session.sessionId());
-        if (session.kind() == SessionKind.LOCAL) return;
+        if (!reopens(session)) return;
         try {
             ServerLink.send(new StopViewingC2SPacket(session.sessionId(), session.sync().lastReceived()));
         } catch (RuntimeException ignored) {

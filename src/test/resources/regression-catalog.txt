@@ -184,4 +184,5 @@ EF7-4 | SampleContainerScreenTest#otherModsReadTheScreenAndTheSlotsInGuiUnits | 
 EF11-3 | PageMenuGameTest#aLateCloseDoesNotCloseTheNextPage | Esc と行き違いに開いた次の頁を、前の画面を閉じた知らせが閉じ、画面だけが残って何も動かせなくなった
 EF11-3 | PageMenuGameTest#aPageCanOpenAnotherWhenItCloses | 閉じたときの受け手（onClose）で次の頁を開くと、閉じる処理が終わらず、サーバーが落ちた
 EF7-5 | PageTypingTest#keysTypedInAFieldGoToThePageFirst, PageTypingTest#aPressOutsideThePageLeavesTheField, PageTypingTest#anotherFieldOnTheScreenKeepsItsKeys | EMI か REI があると、品物の上にポインターを置いて頁の欄に打った「r」や「u」が入らず、レシピが開いた
+EF12-2 | PageActionTest#theTypeIsTheEventOfThePage | KubeJS の台本の event.type が、手引きにある click でなく onclick になった
 EF7-5 | ViewerAnswersTest#theListAvoidsEveryPage | 持ち物などの画面の右に置いた頁に、EMI と REI の一覧が重なった

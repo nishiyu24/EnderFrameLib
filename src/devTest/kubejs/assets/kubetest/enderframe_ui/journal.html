@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<style>
+  body { margin: 0; padding: 10px; background: #1d2433; color: #e8ecf5; font: 10px sans-serif; }
+  h1, p { margin: 0 0 6px; }
+</style>
+<h1>Journal</h1>
+<input id="text" data-model="text"> <button id="add" onclick="add">Add</button>
+<div data-for="note in notes" data-row-key="id">
+  <p><button onclick="remove:{{note.id}}">x</button> <span>{{note.text}}</span></p>
+</div>

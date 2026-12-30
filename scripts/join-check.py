@@ -1,6 +1,8 @@
 """EnderFrameLib の無い相手とつながるかの実機の確認（EF10-1）。どれも本物の Minecraft を起こし、サーバーは 127.0.0.1 だけで受ける。
 
-  python -I scripts/join-check.py [--mc 26.1.2] [組…]
+  python -I scripts/join-check.py [--kubejs] [--mc 26.1.2] [組…]
+
+--kubejs は、この MOD のクライアントに KubeJS と見本の台本を載せ、クライアントの台本の頁も見る（EF12-4）。
 
 組（省略すると全部を上から順に。起きている Minecraft は、いつもサーバー 1 つとクライアント 1 つまで。ほかの Minecraft が動いていないときに流す）:
   to-vanilla    この MOD のクライアント → 素の Minecraft のサーバー
@@ -20,7 +22,8 @@ CACHES = pathlib.Path(os.environ.get('GRADLE_USER_HOME') or pathlib.Path.home() 
 NFRT = CACHES / 'neoformruntime'
 WINDOWS = os.name == 'nt'
 PORT, RCON_PORT = 25573, 25574
-args = sys.argv[1:]
+args = [a for a in sys.argv[1:] if a != '--kubejs']
+KUBEJS = ['-PefKubejs'] if '--kubejs' in sys.argv else [] # クライアントだけに KubeJS を載せる
 MC = '1.21.1'
 if args[:1] == ['--mc']: MC, args = args[1], args[2:]
 CASES = args or ['to-vanilla', 'to-neo', 'from-vanilla', 'from-neo', 'version']
@@ -249,7 +252,7 @@ def inside(): return 'Dev' in rcon('list')
 
 def checked(server, name):
     """この MOD のクライアントが台本 JoinCheck を流す。"""
-    client = mod_client(f'-PefJvm=compat.check=join,compat.server=127.0.0.1:{PORT}')
+    client = mod_client(*KUBEJS, f'-PefJvm=compat.check=join,compat.server=127.0.0.1:{PORT}')
     try:
         until(lambda: not client.alive(), 300)
         text = client.text()

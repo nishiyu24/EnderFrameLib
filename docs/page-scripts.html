@@ -60,7 +60,7 @@ draw();
 <p>Two things are needed: the mod <strong>Rhino</strong> on the client (KubeJS brings it), and a page that comes from the player's own files.</p>
 <div class="table"><table>
 <thead><tr><th>Page</th><th>Scripts run</th></tr></thead>
-<tbody><tr><td>A file in a mod, in a resource pack of the player, or in the <a href="getting-started.html">folder for pages</a>, opened by its name: <code>Ui.template("mypack:notes")</code>, a block or an item that shows a template, or a client-side screen of a mod</td><td>Yes. The server may name the page; the client reads its own file</td></tr>
+<tbody><tr><td>A file in a mod, in a resource pack of the player, or in the <a href="getting-started.html">folder for pages</a>, opened by its name: <code>Ui.template("mypack:notes")</code>, a block or an item that shows a template, a client-side screen of a mod, or a <a href="kubejs.html">KubeJS client script</a></td><td>Yes. The server may name the page; the client reads its own file</td></tr>
 <tr><td>HTML that the server sends: <code>/ef open</code>, <code>Ui.datapack</code>, <code>Ui.html</code>, <code>EnderFrame.open</code> in a KubeJS server script. This includes files of the folder for pages</td><td>No. The log says so once</td></tr>
 <tr><td>A file in the resource pack of a server</td><td>No. One such CSS or script file is enough to stop the scripts of the whole page</td></tr>
 <tr><td>HTML that Java code passes as text</td><td>No. Open a file instead</td></tr></tbody></table></div>
@@ -73,7 +73,7 @@ draw();
 <li><code>Event</code>, <code>CustomEvent</code>, <code>MutationObserver</code>, <code>ResizeObserver</code>, <code>IntersectionObserver</code>, <code>DOMParser</code>, <code>AbortController</code>.</li>
 <li><code>console.log</code> and the others write to the log of the game, with the name of the page.</li>
 <li><code>localStorage</code> keeps text after the page is closed and after the game ends. All pages of one namespace (<code>mypack</code>) share it, up to 256 KB. Pages of other mods cannot read it. The file is <code>enderframelib/page-storage/mypack.json</code> in the game folder.</li></ul>
-<p>A script cannot reach files, the network, Java classes or the game. To act on the game, use the buttons and values of the page: <code>onclick="server:buy"</code> and <code>{{coins}}</code> work next to a script.</p>
+<p>A script cannot reach files, the network, Java classes or the game. To act on the game, use the buttons and values of the page: <code>onclick="server:buy"</code> and <code>{{coins}}</code> work next to a script. What stands in <code>onclick="…"</code> is always the name of an action, never JavaScript.</p>
 <p>Not there: <code>fetch</code>, <code>alert</code>, <code>location</code>, <code>performance</code>, <code>document.write</code>, <code>insertAdjacentHTML</code>, <code>element.onclick = …</code> (use <code>addEventListener</code>), <code>element.animate</code> (use CSS), <code>new Image()</code>, <code>type="module"</code>.</p>
 <h2 id="section-4">JavaScript that Rhino does not know</h2>
 <p>Rhino is older than your browser. These are errors, and the log names the line:</p>

@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.kubejs;
 
-import com.nishiyu.enderframelib.network.StateNbtConverter;
 import dev.latvian.mods.rhino.BaseFunction;
 import dev.latvian.mods.rhino.Undefined;
 import dev.latvian.mods.rhino.Wrapper;
@@ -42,7 +41,7 @@ final class ScriptValues {
             case Double number -> whole(number);
             case Boolean known -> known;
             case Number known -> known;
-            case ItemStack stack -> StateNbtConverter.snapshot(stack);
+            case ItemStack stack -> stack.copy(); // 文字にするのは、頁に入れるとき（登録簿が、サーバーとクライアントで違う）
             case Component text -> text.getString();
             case ResourceKey<?> k -> k.location().toString();
             case ResourceLocation name -> name.toString();

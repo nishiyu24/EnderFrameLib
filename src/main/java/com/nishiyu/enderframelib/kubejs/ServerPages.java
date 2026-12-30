@@ -29,12 +29,12 @@ import java.util.TreeSet;
 import java.util.function.Consumer;
 
 /** サーバーの台本の {@code EnderFrame}。使い方は docs/kubejs.html。 */
-public final class ScriptPages {
+public final class ServerPages {
     private static final String DEFAULT_HUD = "main";
     private static final Set<String> HOLOGRAM_KEYS = Set.of("width", "height", "yaw", "interactive");
     private static final float MAX_HOLOGRAM = 32;
 
-    ScriptPages() {}
+    ServerPages() {}
 
     // ------------------------------------------------------------------ 画面と HUD
 
@@ -42,22 +42,22 @@ public final class ScriptPages {
     public boolean has(ServerPlayer player) { return EnderFrameAPI.get().isInstalledFor(player); }
 
     @Info("Opens a page as a screen: EnderFrame.open(player, 'mypack:shop').set('coins', 12). The page is 'mypack:shop', '<p>some HTML</p>' or {page: 'mypack:shop', width: 300, height: 200, id: 'shop'}. With an id, everyone who opens it sees the same values; without, each player has a page of their own.")
-    public ScriptPage open(KubeJSContext cx, ServerPlayer player, Object page) {
+    public ServerScriptPage open(KubeJSContext cx, ServerPlayer player, Object page) {
         return ScriptCall.checked(cx, () -> page(EnderFrameAPI.get().open(player, PageRef.of(cx, page).ui())));
     }
 
     @Info("Opens a page with item slots: EnderFrame.open(player, 'mypack:box', menu => menu.slots(items)).")
-    public ScriptPage open(KubeJSContext cx, ServerPlayer player, Object page, Consumer<ScriptMenu> menu) {
+    public ServerScriptPage open(KubeJSContext cx, ServerPlayer player, Object page, Consumer<ScriptMenu> menu) {
         ScriptMenu slots = new ScriptMenu();
         menu.accept(slots);
         return ScriptCall.checked(cx, () -> page(EnderFrameAPI.get().open(player, PageRef.of(cx, page).ui(), slots.menu)));
     }
 
     @Info("Shows a page as the HUD of a player. It replaces the one that was shown.")
-    public ScriptPage hud(KubeJSContext cx, ServerPlayer player, Object page) { return hud(cx, player, page, DEFAULT_HUD); }
+    public ServerScriptPage hud(KubeJSContext cx, ServerPlayer player, Object page) { return hud(cx, player, page, DEFAULT_HUD); }
 
     @Info("Shows a page as a HUD with a name, so that a player can have several: EnderFrame.hud(player, 'mypack:mana', 'mana').")
-    public ScriptPage hud(KubeJSContext cx, ServerPlayer player, Object page, String name) {
+    public ServerScriptPage hud(KubeJSContext cx, ServerPlayer player, Object page, String name) {
         PageRef ref = PageRef.of(cx, page);
         return ScriptCall.checked(cx, () -> page(ref.id() != null ? EnderFrameAPI.get().hud(player, ref.ui()) : UiOpener.showHud(player, ref.ui(), hudName(name))));
     }
@@ -75,7 +75,7 @@ public final class ScriptPages {
     // ------------------------------------------------------------------ 何人かで見る頁
 
     @Info("A page that several players see with the same values: EnderFrame.page('mypack:board', 'board').set('round', 1). It stays until page.close().")
-    public ScriptPage page(KubeJSContext cx, Object page, String id) {
+    public ServerScriptPage page(KubeJSContext cx, Object page, String id) {
         PageRef ref = PageRef.of(cx, page);
         return ScriptCall.checked(cx, () -> {
             if (ref.name() != null) ref.placed();
@@ -84,12 +84,12 @@ public final class ScriptPages {
     }
 
     @Info("The page with this id, or null. Pages with an id, screens and holograms in the world can be found.")
-    public @Nullable ScriptPage find(String id) {
+    public @Nullable ServerScriptPage find(String id) {
         UIStateImpl state = UIStateManager.find(id);
-        return state != null ? new ScriptPage(state) : null;
+        return state != null ? new ServerScriptPage(state) : null;
     }
 
-    private static ScriptPage page(@Nullable Object state) { return new ScriptPage((UIStateImpl) state); }
+    private static ServerScriptPage page(@Nullable Object state) { return new ServerScriptPage((UIStateImpl) state); }
 
     // ------------------------------------------------------------------ 品物とデータ
 
@@ -106,16 +106,16 @@ public final class ScriptPages {
 
     @Info("Sends data to all pages that follow this channel with data-channel.")
     public void publish(KubeJSContext cx, String channel, Map<String, Object> data) {
-        EnderFrameAPI.get().publish(channel, ScriptCall.checked(cx, () -> asMap(channel, data)));
+        EnderFrameAPI.get().publish(channel, ScriptCall.checked(cx, () -> asMap(StateNbtConverter.snapshot(ScriptValues.plain(channel, data)))));
     }
 
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> asMap(String name, Map<String, Object> written) { return (Map<String, Object>) Objects.requireNonNull(ScriptValues.plain(name, written)); }
+    private static Map<String, Object> asMap(@Nullable Object plain) { return (Map<String, Object>) Objects.requireNonNull(plain); }
 
     // ------------------------------------------------------------------ 世界の画面
 
     @Info("Builds a screen of blocks and shows a page on it. The block is the lower left corner, seen from the front; facing is 'north', 'east', 'south' or 'west'. The size is in blocks, at most 16 by 16. The screen stays in the world.")
-    public ScriptPage placeScreen(KubeJSContext cx, LevelBlock block, Direction facing, int width, int height, Object page) {
+    public ServerScriptPage placeScreen(KubeJSContext cx, LevelBlock block, Direction facing, int width, int height, Object page) {
         PageRef ref = PageRef.of(cx, page);
         return ScriptCall.checked(cx, () -> {
             if (facing.getAxis().isVertical()) throw new IllegalArgumentException("a screen faces north, east, south or west, not " + facing.getSerializedName());
@@ -129,7 +129,7 @@ public final class ScriptPages {
     }
 
     @Info("Shows another page on the screen this block belongs to.")
-    public ScriptPage showOnScreen(KubeJSContext cx, LevelBlock block, Object page) {
+    public ServerScriptPage showOnScreen(KubeJSContext cx, LevelBlock block, Object page) {
         PageRef ref = PageRef.of(cx, page);
         return ScriptCall.checked(cx, () -> {
             EnderScreenBlockEntity master = BlockScreens.masterAt(level(block), block.getPos());
@@ -138,7 +138,7 @@ public final class ScriptPages {
         });
     }
 
-    private static ScriptPage shown(EnderScreenBlockEntity master, PageRef ref, ResourceLocation name) {
+    private static ServerScriptPage shown(EnderScreenBlockEntity master, PageRef ref, ResourceLocation name) {
         if (!BlockScreens.show(master, name, ref.width(), ref.height(), ref.id() != null ? ref.id() : "")) {
             throw new IllegalStateException("the id '" + master.getSessionId() + "' already belongs to a page of a mod. Use another id");
         }
@@ -146,7 +146,7 @@ public final class ScriptPages {
     }
 
     @Info("The page on the screen this block belongs to, or null.")
-    public @Nullable ScriptPage screenAt(LevelBlock block) {
+    public @Nullable ServerScriptPage screenAt(LevelBlock block) {
         EnderScreenBlockEntity master = BlockScreens.masterAt(level(block), block.getPos());
         if (master == null) return null;
         BlockScreens.ensurePage(master);
@@ -157,13 +157,13 @@ public final class ScriptPages {
     public boolean removeScreen(LevelBlock block) { return BlockScreens.clear(level(block), block.getPos(), true) != null; }
 
     @Info("Shows a page in the air: EnderFrame.hologram(level, 'sign', [0, 70, 0], 'mypack:sign'). It stays in the world. The same id replaces it.")
-    public ScriptPage hologram(KubeJSContext cx, ServerLevel level, String id, Vec3 pos, Object page) { return hologram(cx, level, id, pos, page, Map.of()); }
+    public ServerScriptPage hologram(KubeJSContext cx, ServerLevel level, String id, Vec3 pos, Object page) { return hologram(cx, level, id, pos, page, Map.of()); }
 
     @Info("Shows a page in the air with options: {width: 3, height: 2, yaw: 90, interactive: false}. The size is in blocks. Without yaw it always turns to the player.")
-    public ScriptPage hologram(KubeJSContext cx, ServerLevel level, String id, Vec3 pos, Object page, Map<String, Object> options) {
+    public ServerScriptPage hologram(KubeJSContext cx, ServerLevel level, String id, Vec3 pos, Object page, Map<String, Object> options) {
         PageRef ref = PageRef.of(cx, page);
         return ScriptCall.checked(cx, () -> {
-            Map<String, Object> plain = asMap("options", options);
+            Map<String, Object> plain = asMap(ScriptValues.plain("options", options));
             for (String key : plain.keySet()) {
                 if (!HOLOGRAM_KEYS.contains(key)) throw new IllegalArgumentException("a hologram has no option '" + key + "'. It can have " + new TreeSet<>(HOLOGRAM_KEYS));
             }

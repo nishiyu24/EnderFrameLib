@@ -26,15 +26,20 @@ record PageRef(@Nullable ResourceLocation name, @Nullable String html, @Nullable
     private static final Set<String> KEYS = Set.of("page", "html", "id", "width", "height");
     private static final int MAX_SIZE = 4096;
 
-    /** 台本の書いた頁。書き方が違えば、台本の行つきで投げる。 */
+    /** サーバーの台本の書いた頁。書き方が違えば、台本の行つきで投げる。サーバーに無い頁は知らせる。 */
     static PageRef of(KubeJSContext cx, @Nullable Object written) { return ScriptCall.checked(cx, () -> read(cx, written)); }
 
-    private static PageRef read(KubeJSContext cx, @Nullable Object written) {
-        PageRef page = switch (ScriptValues.plain("page", written)) {
+    /** @throws IllegalArgumentException 頁の書き方でない */
+    static PageRef parse(@Nullable Object written) {
+        return switch (ScriptValues.plain("page", written)) {
             case String text -> of(text, null, 0, 0);
             case Map<?, ?> spec -> of(spec);
             case null, default -> throw new IllegalArgumentException("a page is written as 'mypack:shop', '<p>some HTML</p>' or {page: 'mypack:shop', width: 300, height: 200}, not " + written);
         };
+    }
+
+    private static PageRef read(KubeJSContext cx, @Nullable Object written) {
+        PageRef page = parse(written);
         if (page.name != null && !UiOpener.isOnServer(page.name)) {
             Set<String> known = EnderFrameDataPackManager.getAvailableShortIds().stream().filter(id -> id.getNamespace().equals(page.name.getNamespace()))
                     .map(ResourceLocation::toString).collect(Collectors.toCollection(TreeSet::new));

@@ -15,10 +15,11 @@ import com.nishiyu.enderframelib.devtest.compat.mc.Worlds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
+import net.neoforged.fml.ModList;
 
 /**
  * EnderFrameLib の無いサーバーにつなぐ実機の確認（{@code -Dcompat.check=join}。EF10-1）: 入れて、クライアントだけの画面と HUD が動き、サーバーへ
- * 送る物のある頁でも切断されない。起動は {@code scripts/join-check.py}。
+ * 送る物のある頁でも切断されない。KubeJS があれば、クライアントの台本の頁も見る（EF12-4）。起動は {@code scripts/join-check.py}。
  */
 final class JoinCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -52,6 +53,7 @@ final class JoinCheck {
         sleep(3000);
         say(connected() && on(() -> MC.screen instanceof UiScreen), "サーバーへ送る物のある頁でも、切断されない（画面 %s）", on(() -> String.valueOf(MC.screen)));
         doing(page::close);
+        if (ModList.get().isLoaded("kubejs")) KubeCheck.local();
         doing(boards::close);
         doing(hud::close);
         doing(Worlds::leave);

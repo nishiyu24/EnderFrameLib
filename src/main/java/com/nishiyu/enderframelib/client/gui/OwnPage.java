@@ -1,0 +1,209 @@
+package com.nishiyu.enderframelib.client.gui;
+
+import com.nishiyu.enderframelib.client.ClientLogicThreads;
+import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.ItemSpecs;
+import com.nishiyu.enderframelib.client.PageOwner;
+import com.nishiyu.enderframelib.client.PageSize;
+import com.nishiyu.enderframelib.client.ServerState;
+import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.SessionKind;
+import com.nishiyu.enderframelib.client.renderer.HudList;
+import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
+import com.nishiyu.enderframelib.client.template.ClientTemplate;
+import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
+import com.nishiyu.enderframelib.dom.ForwardDeclarations;
+import com.nishiyu.enderframelib.dom.McHostElements;
+import com.nishiyu.enderframelib.network.StateNbtConverter;
+import com.nishiyu.enderframelib.network.UiActionC2SPacket;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.Node;
+import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.CompoundTag;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
+
+/**
+ * サーバーを通さずに開く頁 1 つ（EF12-4）: 手元のファイルか HTML と、その値。サーバーの {@code UIState} にあたるものを手元だけで持つので、サーバーに
+ * この MOD が無くても動く。画面か HUD に出ている間だけセッションがあり、値はここに残る。Minecraft のスレッドで使う。
+ */
+public final class OwnPage {
+    /**
+     * 頁の操作 1 つ。
+     *
+     * @param name    {@code onclick="buy:3"} の {@code buy}
+     * @param value   {@code 3}。書いていなければ、イベントの値
+     * @param element 要素の id（無ければ空）
+     * @param event   {@code onclick} など
+     */
+    public record Action(String name, String value, String element, String event) {}
+
+    /** 頁の出来事を受ける側（Minecraft のスレッド）。 */
+    public interface Listener {
+        void action(Action action);
+
+        /** 画面からも HUD からも消えた（値はまだ読める。{@link #isClosed} でなければ、また出せる）。 */
+        void gone();
+    }
+
+    private final String sessionId;
+    private Listener listener;
+    private final Map<String, Object> values = new LinkedHashMap<>();
+    /** 頁に渡した値の、頁での文字。頁の値がこれと違えば、遊ぶ人が打った値。 */
+    private final Map<String, String> given = new HashMap<>();
+    private @Nullable String template;
+    private String html = "";
+    private int width, height;
+    /** 出ていない間も残すか。 */
+    private boolean kept;
+    private boolean closed;
+
+    /** @param sessionId ほかの頁と重ならない名前 */
+    public OwnPage(String sessionId) { this.sessionId = sessionId; }
+
+    public void listener(Listener listener) { this.listener = listener; }
+
+    /** 映すファイルか HTML を替える。値は残る。大きさは、画面として出すときのもの（0 なら画面いっぱい）。 */
+    public void show(@Nullable String template, String html, int width, int height) {
+        boolean same = html.equals(this.html) && (template == null ? this.template == null : template.equals(this.template));
+        this.template = template;
+        this.html = html;
+        this.width = width;
+        this.height = height;
+        SessionContext session = session();
+        if (session != null && !same) load(session);
+    }
+
+    /** 映すものを HTML に替える。大きさと値は残る。 */
+    public void show(String html) { show(null, html, width, height); }
+
+    /** 出ていない間も残す（{@link #close} まで）。 */
+    public void keep() { kept = true; }
+
+    public boolean isClosed() { return closed; }
+
+    private @Nullable SessionContext session() { return ClientWebManager.getSession(sessionId); }
+
+    // ------------------------------------------------------------------ 値
+
+    /** 値を入れる（null で消す）。 */
+    public void set(String key, @Nullable Object value) {
+        Object copy = StateNbtConverter.snapshot(value, ItemSpecs::text);
+        if (copy != null) values.put(key, copy);
+        else values.remove(key);
+        SessionContext session = session();
+        if (session != null) push(session, copy != null ? Map.of(key, copy) : Map.of(), copy != null ? List.of() : List.of(key));
+    }
+
+    /** 今の値。{@code data-model} の欄に打った値も（文字で）入る。 */
+    public Map<String, Object> values() {
+        SessionContext session = session();
+        if (session != null) takeTyped(session);
+        return Collections.unmodifiableMap(new LinkedHashMap<>(values));
+    }
+
+    private void push(SessionContext session, Map<String, Object> changed, List<String> removed) {
+        CompoundTag tag = StateNbtConverter.toCompoundTag(changed);
+        ServerState.change(session.stateStore(), tag, removed);
+        removed.forEach(given::remove);
+        changed.keySet().forEach(key -> given.put(key, session.stateStore().values().get(key)));
+    }
+
+    private void takeTyped(SessionContext session) {
+        session.stateStore().values().forEach((key, text) -> {
+            if (text.equals(given.get(key))) return;
+            given.put(key, text);
+            values.put(key, text);
+        });
+    }
+
+    // ------------------------------------------------------------------ 出す
+
+    /** 画面として出す。 */
+    public void openScreen() {
+        if (closed) return;
+        opened(() -> ScreenPage.firstSize(width, height, false));
+        Minecraft mc = Minecraft.getInstance();
+        if (mc != null && !(mc.screen instanceof UiScreen shown && shown.getWebSessionId().equals(sessionId))) mc.setScreen(new UiScreen(sessionId, width, height, null));
+    }
+
+    /** HUD として出す。 */
+    public void openHud() {
+        if (closed) return;
+        opened(WebHudRenderer::pageSize);
+        HudList.show(sessionId);
+    }
+
+    private void opened(Supplier<PageSize> size) {
+        if (session() != null) return;
+        SessionContext session = ClientWebManager.getOrCreateSession(sessionId, size);
+        session.owner(new Owner());
+        load(session);
+        given.clear();
+        push(session, values, List.of());
+    }
+
+    private void load(SessionContext session) {
+        ClientTemplate file = template != null ? ClientTemplateManager.getTemplate(template) : null;
+        session.setKind(file != null ? SessionKind.TEMPLATE : SessionKind.LOCAL);
+        String text = html;
+        session.post(() -> {
+            if (file != null) session.loadTemplate(file, 0, 0);
+            else session.loadLocalHtml(text, 0, 0);
+        });
+    }
+
+    /** 画面からも HUD からも下げる。{@link #keep} した頁は残る。 */
+    public void hide() {
+        SessionContext session = session();
+        if (session == null) return;
+        ClientWebManager.clearSession(sessionId); // 先に閉じる。画面は、閉じたセッションに触らない
+        HudList.clear(session);
+        Minecraft mc = Minecraft.getInstance();
+        if (mc != null && mc.screen instanceof UiScreen shown && shown.getWebSessionId().equals(sessionId)) mc.screen.onClose();
+    }
+
+    public void close() {
+        kept = false;
+        closed = true;
+        hide();
+    }
+
+    private final class Owner implements PageOwner {
+        @Override
+        public void action(String elementId, String eventName, String written, String value) {
+            UiActionC2SPacket read = UiActionC2SPacket.of("", written, elementId, eventName, UiActionC2SPacket.hasArgument(written) ? "" : value);
+            ClientLogicThreads.toGame(() -> {
+                if (!closed) listener.action(new Action(read.action(), read.value(), read.elementId(), read.eventName()));
+            });
+        }
+
+        @Override
+        public void closed(SessionContext session) {
+            if (session() != null) return; // もう新しいセッションで出し直した
+            takeTyped(session);
+            if (!kept) closed = true;
+            listener.gone();
+        }
+    }
+
+    // ------------------------------------------------------------------ 頁に書いてあること
+
+    /** 頁に書いてある操作の名前（ファイルが無ければ空）。サーバーへ送ると書いたものは入らない。 */
+    public Set<String> actions() {
+        ClientTemplate file = template != null ? ClientTemplateManager.getTemplate(template) : null;
+        Set<String> names = new HashSet<>();
+        for (Node node : McHostElements.documentParser().parseFromString(file != null ? file.html() : html, "text/html").querySelectorAll("*")) {
+            if (node instanceof Element element) names.addAll(ForwardDeclarations.localActionNames(element));
+        }
+        return names;
+    }
+}

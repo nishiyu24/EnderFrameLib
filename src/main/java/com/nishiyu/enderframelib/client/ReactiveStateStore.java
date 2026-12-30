@@ -156,6 +156,9 @@ public class ReactiveStateStore {
         return current != null && !current.isClosed() ? current.state().get(key) : "";
     }
 
+    /** 今の値の写し（一覧は入らない）。 */
+    public Map<String, String> values() { return Map.copyOf(values); }
+
     public ReactiveStateStore setList(String key, List<Map<String, String>> items) {
         if (key == null) return this;
         List<Map<String, String>> copy = new ArrayList<>();
