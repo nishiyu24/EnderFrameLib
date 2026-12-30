@@ -146,14 +146,20 @@ final class ModRatchetSupport {
     private static final Pattern EXTENDS_TYPE = Pattern.compile("\\bextends\\s+((?:\\w+\\.)*\\w+)");
     private static final Pattern ANONYMOUS_SUBCLASS = Pattern.compile("\\bnew\\s+(\\w+)\\s*(?:<[^>]*>)?\\s*\\([^;{]*?\\)\\s*\\{");
 
-    static List<String> singleChildSuperclasses(Map<String, String> codeByFile) {
+    /**
+     * {@code codeByFile} の抽象の型のうち、子が 1 つだけのもの。{@code users} は、子だけを数える（見本の MOD。{@code api} の基底の型は、
+     * ほかの MOD が継ぐ）。
+     */
+    static List<String> singleChildSuperclasses(Map<String, String> codeByFile, Map<String, String> users) {
         Map<String, String> abstracts = new TreeMap<>();
         for (var e : codeByFile.entrySet()) {
             Matcher m = ABSTRACT_CLASS.matcher(e.getValue());
             while (m.find()) abstracts.put(m.group(1), e.getKey());
         }
         Map<String, List<String>> children = new TreeMap<>();
-        for (var e : codeByFile.entrySet()) {
+        Map<String, String> all = new TreeMap<>(codeByFile);
+        all.putAll(users);
+        for (var e : all.entrySet()) {
             String file = e.getKey().substring(e.getKey().lastIndexOf('/') + 1);
             for (Pattern p : List.of(EXTENDS_TYPE, ANONYMOUS_SUBCLASS)) {
                 Matcher m = p.matcher(e.getValue());

@@ -805,6 +805,7 @@ final class InnerCheck {
         McWorldCheck.phase(t, 10_000, s, Body.Keys.NONE, 0);
         shot("inner-mobs");
         result(on(() -> s.view().things().counts()).startsWith("実体 40"), "モブ 40 体を描く", on(() -> s.view().things().counts()));
+        McWorld.LOG.info("[inner] 絵の読み戻し: {}", on(() -> s.view().things().pictures()));
         result(rain(s, true), "モブの所に雨が降る");
         McWorldCheck.Times wet = new McWorldCheck.Times("モブ 40 体の前に立つ・雨");
         McWorldCheck.phase(wet, 8000, s, Body.Keys.NONE, 0);

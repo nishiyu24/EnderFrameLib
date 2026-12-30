@@ -10,6 +10,10 @@ import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.client.boot.EnderFrameClientAPIImpl;
 import com.nishiyu.enderframelib.client.renderer.HudList;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
+import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
+import com.nishiyu.enderframelib.resource.McResourceText;
+import com.nishiyu.enderframelib.resource.PageOrigin;
+import com.nishiyu.enderframelib.resource.SourcedText;
 import io.github.bulixengine.host.View;
 import java.util.List;
 import java.util.Map;
@@ -86,6 +90,21 @@ class ClientWorldLeaveTest {
         assertEquals(1, kept.apiTimers.size(), "残ったセッションの時計は止めない");
         hud.close();
         assertTrue(kept.view().isClosed());
+    }
+
+    /** 以前は、1 人用の世界のデータパックから読んだテンプレートを、次に入った世界やサーバーでも使った（EF10-4）。 */
+    @Test
+    void aTemplateOfTheLastWorldIsNotUsedInTheNext() {
+        McResourceText.datapack(name -> name.equals("mymod:enderframe_ui/world.html") ? new SourcedText("<p>world a</p>", PageOrigin.SERVER, name) : null);
+        try {
+            assertEquals("<p>world a</p>", ClientTemplateManager.getTemplate("mymod:world").html());
+            McResourceText.datapack(null); // その世界のサーバーは、もう無い
+            ClientWorld.leave();
+            org.junit.jupiter.api.Assertions.assertNull(ClientTemplateManager.getTemplate("mymod:world"));
+        } finally {
+            McResourceText.datapack(null);
+            ClientTemplateManager.clearCache();
+        }
     }
 
     @Test

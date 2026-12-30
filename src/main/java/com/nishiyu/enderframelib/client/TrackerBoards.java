@@ -92,7 +92,7 @@ public final class TrackerBoards implements AutoCloseable {
      */
     public TrackerBoards(SessionContext session, TrackerEntry entry, int expected) {
         rows = rowsFor(expected, FIRST_ROWS);
-        view = ClientViews.create(COLUMNS * CELL_W, rows * CELL_H, 1f, b -> { });
+        view = ClientViews.create(COLUMNS * CELL_W, rows * CELL_H, 1f, session.files()::image, b -> { });
         load(session, entry);
     }
 
@@ -106,7 +106,7 @@ public final class TrackerBoards implements AutoCloseable {
     /** 雛形と作者の CSS を、頁 {@code session} の今の文書から読み直す。 */
     public void load(SessionContext session, TrackerEntry entry) {
         session.post(() -> {
-            String css = DocumentCss.authorCss(session.dom()), html = entry.templateNode.getOuterHTML();
+            String css = DocumentCss.authorCss(session.dom(), session.files()::style), html = entry.templateNode.getOuterHTML();
             loop.post(() -> open(css, html));
         });
     }

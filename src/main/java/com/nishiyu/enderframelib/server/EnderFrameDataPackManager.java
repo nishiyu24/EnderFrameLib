@@ -1,10 +1,15 @@
 package com.nishiyu.enderframelib.server;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.resource.MarkdownPage;
+import com.nishiyu.enderframelib.resource.McResourceText;
+import com.nishiyu.enderframelib.resource.McResources;
+import com.nishiyu.enderframelib.resource.PageFolder;
+import com.nishiyu.enderframelib.resource.PageOrigin;
 import com.nishiyu.enderframelib.resource.SourceFolders;
+import com.nishiyu.enderframelib.resource.SourcedText;
 import com.nishiyu.enderframelib.server.state.PageText;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
-import io.github.bulixengine.host.DocumentTransform;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.Resource;
@@ -16,27 +21,29 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Collection;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 
 /**
  * データパック内の "data/<namespace>/enderframe_ui/<path>.html" (.htm / .md / .css) を読み込み、
- * コマンドやスクリプトから ID ("namespace:path") で呼び出せるようにするマネージャー
+ * コマンドやスクリプトから ID ("namespace:path") で呼び出せるようにするマネージャー。サーバーのゲームのフォルダーに置いた頁（{@link PageFolder}）も、
+ * ここから引く。同じ名前なら、置いた方。
  */
-public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Map<ResourceLocation, String>> {
+public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Map<ResourceLocation, SourcedText>> {
 
     private static final String FOLDER = "enderframe_ui";
     /** 生の ID（{@code enderframe_ui/foo.html}）と短縮 ID（{@code foo}）の両方をキーに持つ。 */
-    private static final Map<ResourceLocation, String> LOADED_UIS = new ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, SourcedText> LOADED_UIS = new ConcurrentHashMap<>();
 
     private static final SourceFolders SOURCES = SourceFolders.ofThisLaunch();
 
     @Override
-    protected @NotNull Map<ResourceLocation, String> prepare(@NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
+    protected @NotNull Map<ResourceLocation, SourcedText> prepare(@NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
         return readAll(resourceManager);
     }
 
     /** 今のデータパックの頁と CSS（どのスレッドからでもよい）。 */
-    static Map<ResourceLocation, String> readAll(ResourceManager resourceManager) {
-        Map<ResourceLocation, String> map = new ConcurrentHashMap<>();
+    static Map<ResourceLocation, SourcedText> readAll(ResourceManager resourceManager) {
+        Map<ResourceLocation, SourcedText> map = new ConcurrentHashMap<>();
         Map<ResourceLocation, Resource> resources = resourceManager.listResources(FOLDER,
                 loc -> loc.getPath().endsWith(".html")
                         || loc.getPath().endsWith(".htm")
@@ -49,9 +56,10 @@ public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Ma
                 String content = SOURCES.text(entry.getValue(), PackType.SERVER_DATA, rawLoc);
                 String cleanPath = rawLoc.getPath();
 
-                if (cleanPath.endsWith(".md")) content = markdownPage(content);
+                if (cleanPath.endsWith(".md")) content = MarkdownPage.html(content);
 
-                map.put(rawLoc, content);
+                SourcedText page = new SourcedText(content, PageOrigin.of(entry.getValue()), rawLoc.toString());
+                map.put(rawLoc, page);
 
                 // "enderframe_ui/foo.html" -> "namespace:foo" でも引けるように正規化登録
                 if (cleanPath.startsWith(FOLDER + "/")) {
@@ -65,7 +73,7 @@ public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Ma
                     cleanPath = cleanPath.substring(0, cleanPath.length() - 3);
                 }
                 ResourceLocation shortId = ResourceLocation.fromNamespaceAndPath(rawLoc.getNamespace(), cleanPath);
-                map.put(shortId, content);
+                map.put(shortId, page);
             } catch (Exception e) {
                 EnderFrameLib.LOGGER.error("Failed to load EnderFrame UI datapack resource: {}", rawLoc, e);
             }
@@ -74,44 +82,22 @@ public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Ma
     }
 
     @Override
-    protected void apply(@NotNull Map<ResourceLocation, String> prepared, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
+    protected void apply(@NotNull Map<ResourceLocation, SourcedText> prepared, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
         load(prepared);
         // MOD の資源の名前の解決へデータパックの読み口を渡す（組み込みテーマと jar に同梱した UI は McResources が包む。M6a-3・M6f-7E）
-        com.nishiyu.enderframelib.resource.McResourceText.datapack(com.nishiyu.enderframelib.resource.McResources.around(
-                EnderFrameDataPackManager::getHtml, !com.nishiyu.enderframelib.loader.Loader.client()));
+        McResourceText.datapack(McResources.around(EnderFrameDataPackManager::find, !com.nishiyu.enderframelib.loader.Loader.client()));
         EnderFrameLib.LOGGER.info("Loaded {} EnderFrame UI entries from datapacks.", entryCount());
     }
 
     /** 読んだものに入れ替える。開いている頁を読み直すのは {@link UIStateManager#readPagesAgain}。 */
-    static void load(Map<ResourceLocation, String> files) {
+    static void load(Map<ResourceLocation, SourcedText> files) {
         LOADED_UIS.keySet().retainAll(files.keySet());
         LOADED_UIS.putAll(files);
         PageText.forgetAll();
     }
 
-    static boolean isLoaded(Map<ResourceLocation, String> files) {
+    static boolean isLoaded(Map<ResourceLocation, SourcedText> files) {
         return LOADED_UIS.equals(files);
-    }
-
-    /**
-     * データパックの Markdown（{@code .md}）を、MOD のダークテーマのパネルに入れた 1 枚の HTML の頁にする。変換はエンジンの公式の
-     * Markdown の変換（{@link DocumentTransform#markdown()}。M6f-5B）。
-     */
-    private static final DocumentTransform MARKDOWN = DocumentTransform.markdown();
-
-    static String markdownPage(String markdown) {
-        return """
-                <html>
-                <head><link rel="stylesheet" href="enderframelib:dark.css"></head>
-                <body style="padding: 16px;">
-                    <article class="mc-panel markdown-body" style="max-width: 780px; margin: 0 auto;">
-                """
-                + MARKDOWN.toHtml(markdown)
-                + """
-                    </article>
-                </body>
-                </html>
-                """;
     }
 
     /** 読み込んだファイル数（生 ID の数）。 */
@@ -127,22 +113,28 @@ public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Ma
     }
 
     public static String getHtml(ResourceLocation id) {
-        if (id == null) return null;
-        return LOADED_UIS.get(id);
+        SourcedText page = id == null ? null : find(id);
+        return page != null ? page.text() : null;
     }
 
     public static String getHtml(String idStr) {
-        if (idStr == null || idStr.isEmpty()) return null;
-        try {
-            return LOADED_UIS.get(ResourceLocation.parse(idStr.trim()));
-        } catch (Exception e) {
-            return null;
-        }
+        SourcedText page = find(idStr);
+        return page != null ? page.text() : null;
+    }
+
+    /** {@code idStr} の頁か CSS と、その出どころ（無ければ null）。1 人で遊ぶ世界では、クライアントもここから読む。 */
+    static SourcedText find(String idStr) {
+        ResourceLocation id = idStr == null || idStr.isEmpty() ? null : ResourceLocation.tryParse(idStr.trim());
+        return id != null ? find(id) : null;
+    }
+
+    static SourcedText find(ResourceLocation id) {
+        SourcedText placed = PageFolder.names(id.toString()) ? McResourceText.folder().text(id.toString()) : SourcedText.NONE;
+        return placed.isEmpty() ? LOADED_UIS.get(id) : placed;
     }
 
     public static Collection<ResourceLocation> getAvailableShortIds() {
-        return LOADED_UIS.keySet().stream()
-                .filter(loc -> !loc.getPath().startsWith(FOLDER + "/") && !loc.getPath().endsWith(".css"))
-                .toList();
+        return Stream.concat(McResourceText.folder().pages().stream(), LOADED_UIS.keySet().stream()
+                .filter(loc -> !loc.getPath().startsWith(FOLDER + "/") && !loc.getPath().endsWith(".css"))).distinct().toList();
     }
 }

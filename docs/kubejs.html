@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KubeJS · EnderFrameLib</title>
+<link rel="stylesheet" href="reader.css" />
+</head>
+<body id="top">
+<header><strong>EnderFrameLib</strong> / Docs</header>
+<main>
+<nav aria-label="Contents"><details open=""><summary>Contents</summary>
+<a href="#section-1">Your first page</a>
+<a href="#section-2">What a page is, and its values</a>
+<a href="#section-3">Buttons and fields</a>
+<a href="#section-4">HUDs</a>
+<a href="#section-5">Pages with item slots</a>
+<a href="#section-6">Screens and holograms in the world</a>
+<a href="#section-7">Events</a>
+<a href="#section-8">Finding mistakes</a>
+<a href="#section-9">What is needed</a>
+</details></nav>
+<article>
+<h1>Pages from KubeJS Scripts</h1>
+<p class="intro">Open screens, HUDs, item boxes and screens in the world with a few lines of a server script. No mod to write.</p>
+<h2 id="section-1">Your first page</h2>
+<p>Pages are HTML files in the data of your pack. Put this one in <code>kubejs/data/mypack/enderframe_ui/shop.html</code>; its name is <code>mypack:shop</code>:</p>
+<pre><code class="language-html">&lt;!DOCTYPE html&gt;
+&lt;style&gt;
+  body { margin: 0; padding: 10px; background: #1d2433; color: #e8ecf5; font: 10px sans-serif; }
+  .row { display: flex; align-items: center; gap: 6px; }
+  .row span { flex: 1; }
+&lt;/style&gt;
+&lt;h1&gt;Shop, {{coins}} coins&lt;/h1&gt;
+&lt;div data-for=&quot;g in goods&quot; data-row-key=&quot;id&quot;&gt;
+  &lt;div class=&quot;row&quot;&gt;&lt;img src=&quot;item:{{g.icon}}&quot;&gt;&lt;span&gt;{{g.name}}&lt;/span&gt;&lt;button onclick=&quot;server:buy:{{g.id}}&quot;&gt;{{g.price}}&lt;/button&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;{{said}}&lt;/p&gt;
+</code></pre>
+<p>And a script, <code>kubejs/server_scripts/shop.js</code>:</p>
+<pre><code class="language-js">const PRICES = { &#x27;minecraft:apple&#x27;: 2, &#x27;minecraft:bread&#x27;: 5 }
+
+function goods() {
+  return Object.keys(PRICES).map(id =&gt; ({ id: id, name: Item.of(id).hoverName, icon: Item.of(id, 2), price: PRICES[id] }))
+}
+
+function openShop(player) {
+  EnderFrame.open(player, { page: &#x27;mypack:shop&#x27;, width: 200, height: 120 }).set({ coins: 10, goods: goods(), said: &#x27;&#x27; })
+}
+
+EnderFrameEvents.action(&#x27;mypack:shop&#x27;, event =&gt; {
+  if (event.name != &#x27;buy&#x27;) return
+  const id = event.oneOf(Object.keys(PRICES)) // anything that is not for sale ends here
+  const coins = event.page.get(&#x27;coins&#x27;)
+  if (coins &lt; PRICES[id]) {
+    event.page.set(&#x27;said&#x27;, &#x27;Not enough coins&#x27;)
+    return
+  }
+  event.page.set({ coins: coins - PRICES[id], said: &#x27;Thank you&#x27; })
+  event.player.give(Item.of(id, 2))
+})
+
+ServerEvents.commandRegistry(event =&gt; {
+  const { commands: Commands } = event
+  event.register(Commands.literal(&#x27;shop&#x27;).executes(ctx =&gt; {
+    openShop(ctx.source.playerOrException)
+    return 1
+  }))
+})
+</code></pre>
+<p><code>/reload</code> reads both again. An open screen shows the new HTML at once and keeps its values.</p>
+<p>The global <code>EnderFrame</code> and the events <code>EnderFrameEvents</code> exist in server scripts. No <code>Java.loadClass</code> is needed.</p>
+<h2 id="section-2">What a page is, and its values</h2>
+<p>Wherever a page is asked for, you can write one of these:</p>
+<div class="table"><table><thead><tr><th>Written</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>&#x27;mypack:shop&#x27;</code></td><td>The file <code>kubejs/data/mypack/enderframe_ui/shop.html</code>. A page of a mod or a resource pack works too.</td></tr>
+<tr><td><code>&#x27;&lt;p&gt;Hello {{name}}&lt;/p&gt;&#x27;</code></td><td>HTML, when the text starts with <code>&lt;</code>.</td></tr>
+<tr><td><code>{ page: &#x27;mypack:shop&#x27;, width: 300, height: 200 }</code></td><td>With a size in pixels. Without a size, a screen fills the window. <code>html: &#x27;&lt;p&gt;…&lt;/p&gt;&#x27;</code> can stand in place of <code>page</code>.</td></tr>
+<tr><td><code>{ page: &#x27;mypack:board&#x27;, id: &#x27;lobby&#x27; }</code></td><td>With an id, everyone who opens it sees the same page with the same values. Without an id, each player has a page of their own.</td></tr>
+</tbody></table></div>
+<p><code>EnderFrame.open</code> and the other methods answer the page. What you set is sent at the end of the tick, and only what changed:</p>
+<pre><code class="language-js">const page = EnderFrame.open(player, &#x27;mypack:shop&#x27;)
+page.set(&#x27;coins&#x27;, 12)                       // {{coins}} in the HTML
+page.set({ title: &#x27;Shop&#x27;, open: true })     // several at once
+page.get(&#x27;coins&#x27;)                           // 12
+page.set(&#x27;title&#x27;, null)                     // removes it
+</code></pre>
+<p>A value is text, a number, true or false, an item, or a list or an object of these. An item can be shown with <code>&lt;img src=&quot;item:{{icon}}&quot;&gt;</code>, together with its count, name and enchantments. In HTML that a script puts together itself, <code>EnderFrame.item(stack)</code> gives the text to write after <code>item:</code>. Anything else, such as a function or a player, is reported as a mistake with its line.</p>
+<div class="table"><table><thead><tr><th>Of a page</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>page.open(player)</code>, <code>page.hud(player)</code></td><td>Shows this page to one more player, as a screen or as a HUD.</td></tr>
+<tr><td><code>page.hide(player)</code></td><td>Takes it away from one player.</td></tr>
+<tr><td><code>page.close()</code></td><td>Closes it for everyone and forgets the values.</td></tr>
+<tr><td><code>page.players</code>, <code>page.values</code></td><td>Who sees it, and all its values.</td></tr>
+<tr><td><code>page.name</code>, <code>page.id</code></td><td><code>mypack:shop</code>, and the id with which <code>EnderFrame.find(id)</code> gives the page back.</td></tr>
+<tr><td><code>page.closed</code></td><td>Whether it is gone. Also true when the player does not have EnderFrameLib: then nothing is shown and every method does nothing, so a script need not check. <code>EnderFrame.has(player)</code> tells it in advance.</td></tr>
+<tr><td><code>page.allow(player =&gt; player.hasPermissions(2))</code></td><td>Only these players can see and use it. Asked again while they look at it.</td></tr>
+<tr><td><code>page.html(&#x27;&lt;p&gt;…&lt;/p&gt;&#x27;)</code></td><td>Replaces the HTML and keeps the values.</td></tr>
+</tbody></table></div>
+<h2 id="section-3">Buttons and fields</h2>
+<p><code>onclick=&quot;server:buy:3&quot;</code> in a page sends the action <code>buy</code> with the value <code>3</code>. Of a field, <code>onchange=&quot;server:rename&quot;</code> sends what it holds. Receive it for one open page, or for a page name:</p>
+<pre><code class="language-js">EnderFrame.open(player, &#x27;mypack:shop&#x27;).on(&#x27;buy&#x27;, event =&gt; {
+  const count = event.integer(1, 64)
+  event.page.set(&#x27;said&#x27;, event.player.username + &#x27; takes &#x27; + count)
+})
+
+EnderFrameEvents.action(&#x27;mypack:shop&#x27;, event =&gt; { /* every action of this page, whoever opened it */ })
+EnderFrameEvents.action(event =&gt; { /* every action of every page */ })
+</code></pre>
+<p><strong>The value comes from the player's computer, and a changed client can send anything.</strong> The length is limited (4096 characters) and only players who see the page can use it, but what it means only your script knows. Read it with one of these. When the value does not fit, the handler ends there and the action does nothing:</p>
+<div class="table"><table><thead><tr><th>Method</th><th>Answers</th></tr></thead><tbody>
+<tr><td><code>event.integer(1, 64)</code></td><td>A whole number from 1 to 64.</td></tr>
+<tr><td><code>event.number(0, 1)</code></td><td>A number from 0 to 1.</td></tr>
+<tr><td><code>event.oneOf([&#x27;small&#x27;, &#x27;large&#x27;])</code></td><td>One of these texts.</td></tr>
+<tr><td><code>event.text(20)</code></td><td>Text of at most 20 characters.</td></tr>
+<tr><td><code>event.value</code></td><td>The text as it was sent. Check it yourself. Never build a command or a file name from it.</td></tr>
+</tbody></table></div>
+<p><code>event.name</code> is the action, <code>event.element</code> the id of the element, <code>event.type</code> the kind of the event in the page (<code>click</code>), and <code>event.page</code> and <code>event.player</code> are what they say. Prices, stock and permissions belong into the script, not into the value: the shop above sends only what was chosen.</p>
+<p><code>event.cancel()</code> in <code>EnderFrameEvents.action</code> keeps the action from the handlers after it: first those of the page name, then those of all pages, then <code>page.on</code>.</p>
+<h2 id="section-4">HUDs</h2>
+<pre><code class="language-js">PlayerEvents.loggedIn(event =&gt; {   // as soon as a player joins
+  EnderFrame.hud(event.player, &#x27;mypack:mana&#x27;, &#x27;mana&#x27;).set({ mana: 30, max: 40 })
+  EnderFrame.hud(event.player, &#x27;mypack:quest&#x27;, &#x27;quest&#x27;)
+})
+
+EnderFrame.clearHud(player, &#x27;mana&#x27;)   // the quest stays
+</code></pre>
+<p>The last word is a name of your choice, so that a player can have several HUDs; the same name replaces the one that was shown. Without it there is one HUD, and <code>EnderFrame.clearHud(player)</code> takes it away. To change a value later, keep the page: <code>const mana = EnderFrame.hud(…)</code>, then <code>mana.set(&#x27;mana&#x27;, 12)</code>.</p>
+<h2 id="section-5">Pages with item slots</h2>
+<p>Give <code>EnderFrame.open</code> a function, and the page gets slots that hold real items. The server decides every move, as in a chest:</p>
+<pre><code class="language-js">function openBox(player) {
+  const items = EnderFrame.inventory(3)
+  EnderFrame.open(player, &#x27;mypack:box&#x27;, menu =&gt; menu
+    .slot(items, 0, slot =&gt; slot.accepts(&#x27;#minecraft:coals&#x27;).max(16))
+    .slot(items, 1)
+    .slot(items, 2, slot =&gt; slot.takeOnly().onTake((who, item) =&gt; who.tell(item.hoverName)))
+    .value(&#x27;coal&#x27;, () =&gt; items.getItem(0).getCount())
+    .size(176, 130)
+    .giveBack(items)
+  ).on(&#x27;make&#x27;, event =&gt; items.setItem(2, Item.of(&#x27;minecraft:diamond&#x27;, event.integer(1, 4))))
+}
+</code></pre>
+<pre><code class="language-html">&lt;mc-slot index=&quot;0&quot;&gt;&lt;/mc-slot&gt; &lt;mc-slot index=&quot;1&quot;&gt;&lt;/mc-slot&gt; &lt;mc-slot index=&quot;2&quot;&gt;&lt;/mc-slot&gt;
+Coal: {{coal}} &lt;button onclick=&quot;server:make:1&quot;&gt;Make&lt;/button&gt;
+&lt;mc-inventory start=&quot;3&quot;&gt;&lt;/mc-inventory&gt;
+</code></pre>
+<p>Slots are numbered from 0 in the order you add them; the player's inventory follows, here from 3. The inventory is <code>EnderFrame.inventory(9)</code>, whose items are gone when the server stops, or the inventory of a block, <code>block.inventory</code>.</p>
+<div class="table"><table><thead><tr><th>Of <code>menu</code></th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>menu.slot(items, 0)</code>, <code>menu.slots(items)</code></td><td>Adds one slot, or all of an inventory. A function after it sets the rule: <code>slot =&gt; slot.takeOnly()</code>.</td></tr>
+<tr><td><code>menu.value(&#x27;progress&#x27;, () =&gt; …)</code></td><td>A value of the page that follows something. The function runs in every tick while the page is open, so keep it small.</td></tr>
+<tr><td><code>menu.size(176, 166)</code></td><td>The size of the page in pixels. This is the size when you do not set it.</td></tr>
+<tr><td><code>menu.giveBack(items)</code></td><td>Gives these items to the player when the page closes, as a crafting table does.</td></tr>
+<tr><td><code>menu.onClose(player =&gt; …)</code></td><td>Runs when the page has closed. It can open the next page.</td></tr>
+<tr><td><code>menu.at(block)</code>, <code>menu.validWhile(player =&gt; …)</code></td><td>Closes the page when the block is gone or too far away, or when the function answers false.</td></tr>
+<tr><td><code>menu.withoutInventory()</code></td><td>Leaves out the player's inventory.</td></tr>
+<tr><td><code>menu.title(&#x27;Box&#x27;)</code></td><td>What the narrator reads when the page has no <code>&lt;title&gt;</code>.</td></tr>
+</tbody></table></div>
+<div class="table"><table><thead><tr><th>Of <code>slot</code></th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>slot.accepts(&#x27;#minecraft:coals&#x27;)</code></td><td>Only these items: an item, a tag or a list.</td></tr>
+<tr><td><code>slot.acceptsIf(item =&gt; item.id != &#x27;minecraft:stone&#x27;)</code></td><td>Only items for which the function answers true.</td></tr>
+<tr><td><code>slot.takeOnly()</code>, <code>slot.viewOnly()</code></td><td>Nothing can be put in, or the item can only be looked at.</td></tr>
+<tr><td><code>slot.max(16)</code></td><td>The most items it takes.</td></tr>
+<tr><td><code>slot.noShiftClick()</code></td><td>Shift-click does not put items in here.</td></tr>
+<tr><td><code>slot.onTake((player, item) =&gt; …)</code></td><td>Runs when a player has taken items out.</td></tr>
+</tbody></table></div>
+<h2 id="section-6">Screens and holograms in the world</h2>
+<pre><code class="language-js">// A screen of 3 by 2 blocks that faces south. The block is the lower left corner, seen from the front.
+EnderFrame.placeScreen(level.getBlock(0, 64, 0), &#x27;south&#x27;, 3, 2, &#x27;mypack:board&#x27;)
+  .set(&#x27;round&#x27;, 1)
+  .on(&#x27;next&#x27;, event =&gt; event.page.set(&#x27;round&#x27;, event.page.get(&#x27;round&#x27;) + 1))
+
+EnderFrame.showOnScreen(block, &#x27;mypack:other&#x27;)   // another page on the same screen
+EnderFrame.screenAt(block).set(&#x27;round&#x27;, 5)       // the page of a screen, from any of its blocks
+EnderFrame.removeScreen(block)                   // with its blocks
+
+EnderFrame.hologram(level, &#x27;sign&#x27;, [0, 70, 0], &#x27;mypack:board&#x27;, { width: 2, height: 1, yaw: 0, interactive: false })
+EnderFrame.removeHologram(level, &#x27;sign&#x27;)
+</code></pre>
+<p>Everyone near sees the same page with the same values. A hologram without <code>yaw</code> always turns to the player; its <code>width</code> and <code>height</code> are in blocks, and the size of the page in pixels can be written with the page: <code>{ page: &#x27;mypack:board&#x27;, width: 512, height: 256 }</code>.</p>
+<p>Screens and holograms stay in the world when the server stops, so their page has to be a file (<code>mypack:board</code>), not HTML text. Values and <code>on</code> functions belong to the running server: write them where they are found again after a restart, in <code>EnderFrameEvents.action(&#x27;mypack:board&#x27;, …)</code> and <code>EnderFrameEvents.opened(&#x27;mypack:board&#x27;, …)</code>, which runs when a player starts to see the screen.</p>
+<p>A page that several players see without a place in the world has an id:</p>
+<pre><code class="language-js">const board = EnderFrame.page(&#x27;mypack:board&#x27;, &#x27;lobby&#x27;).set(&#x27;round&#x27;, 1)
+board.hud(player)                          // for one more player
+EnderFrame.find(&#x27;lobby&#x27;).set(&#x27;round&#x27;, 2)   // from another script; null when there is no such page
+</code></pre>
+<p>To send the same data to many different pages, use a channel: <code>EnderFrame.publish(&#x27;weather&#x27;, { rain: true })</code> reaches every page that follows it with <code>data-channel=&quot;weather&quot;</code> (<a href="getting-started.html">Getting started</a>).</p>
+<h2 id="section-7">Events</h2>
+<pre><code class="language-js">EnderFrameEvents.opened(&#x27;mypack:shop&#x27;, event =&gt; event.page.set(&#x27;hello&#x27;, event.player.username))
+EnderFrameEvents.closed(&#x27;mypack:shop&#x27;, event =&gt; console.log(event.player.username + &#x27; left with &#x27; + event.values.coins))
+EnderFrameEvents.valueChanged(&#x27;mypack:shop&#x27;, event =&gt; {
+  if (event.has(&#x27;coins&#x27;)) console.log(&#x27;now &#x27; + event.get(&#x27;coins&#x27;))
+})
+</code></pre>
+<p>Without a page name they hear all pages. <code>opened</code>, <code>closed</code> and <code>valueChanged</code> run at the end of the tick, each once however often a value was set in it. <code>event.keys</code> lists what changed. In <code>closed</code>, read the last values from <code>event.values</code>: the page may be gone.</p>
+<h2 id="section-8">Finding mistakes</h2>
+<p>Mistakes in your own calls appear in the game with <code>/kubejs errors server</code> and in <code>logs/kubejs/server.log</code>, with the file and the line:</p>
+<pre><code class="language-text">shop.js#8: &#x27;mypack shop&#x27; is not the name of a page. Write &#x27;mypack:shop&#x27; (small letters, digits, _ - . /), or HTML that starts with &lt;
+shop.js#9: a page has no &#x27;widht&#x27;. It can have [height, html, id, page, width]
+shop.js#12: The page &#x27;mypack:shpo&#x27; is not on the server, so only players who have it in a resource pack or a mod can see it. … On the server: mypack:shop
+shop.js#15: The page &#x27;mypack:shop&#x27; has no onclick=&quot;server:bye&quot;. Its actions are: buy
+</code></pre>
+<ul><li>A function that fails (<code>page.on</code>, <code>menu.value</code> and so on) is reported with its line. The page stays open, and the other functions go on.</li>
+<li>After <code>/reload</code>, functions of the old scripts never run twice: events belong to the new scripts, and the first <code>page.on</code> of the new script removes the old ones of that page. Pages that are open keep their old functions until then.</li>
+<li>Give a page its functions where you open it, not at the top of a file: there is no player and no page yet when a script is loaded.</li></ul>
+<h2 id="section-9">What is needed</h2>
+<ul><li>Minecraft 1.21.1 with KubeJS 2101.7.2 (build 382 or newer), or Minecraft 26.1.2 with KubeJS 26.1.2-8.0.9. That KubeJS starts only with Better Advanced Tooltips.</li>
+<li>KubeJS is optional: without it, EnderFrameLib starts and works as before.</li>
+<li>EnderFrameLib on the server, and on the client of each player who should see the pages. Others can still join.</li>
+<li>Client scripts cannot open pages yet. Client-side behaviour goes into the page itself (<a href="client-and-hybrid.html">Client &amp; hybrid UI</a>), or into a mod.</li></ul>
+</article>
+</main>
+<footer><a href="#top">↑ Back to top</a></footer>
+</body>
+</html>

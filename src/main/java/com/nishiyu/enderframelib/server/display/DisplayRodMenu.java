@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.server.display;
 import com.nishiyu.enderframelib.api.UiProvider;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
 import com.nishiyu.enderframelib.network.UiPlacement;
-import com.nishiyu.enderframelib.server.ScreenCommands;
+import com.nishiyu.enderframelib.server.BlockScreens;
 import com.nishiyu.enderframelib.server.UiOpener;
 import com.nishiyu.enderframelib.server.state.UIStateImpl;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
@@ -276,7 +276,7 @@ public final class DisplayRodMenu implements UiProvider {
         int[] size = blockLayoutSize(master);
         master.setCustomTemplateId(null);
         master.setDatapackUi(site.toString(), size[0], size[1]);
-        if (!ScreenCommands.reloadBlockScreenPage(master)) {
+        if (!BlockScreens.reloadPage(master)) {
             return "notice.not_loaded";
         }
         return null;

@@ -57,6 +57,8 @@ public final class SessionInput {
     private final SessionContext session;
     private final SceneGestures scenes;
     private volatile Gui gui = Gui.NONE;
+    /** 今の文書の画像の名前（論理の側）。 */
+    private @Nullable ImageTitles titles;
     /** 今押している修飾キーの読み口（Minecraft のマウスの知らせは修飾キーを運ばない。試験は替える）。 */
     IntSupplier modifiers = GlfwKeys::heldModifiers;
 
@@ -78,6 +80,13 @@ public final class SessionInput {
     /** 画面の受け皿を {@code callbacks} のときだけ外す（後から開いた画面の受け皿を消さない）。 */
     public void clearGui(Gui callbacks) {
         if (gui == callbacks) gui = Gui.NONE;
+    }
+
+    /** 画面がセッションを使い始めたか、返した。品物のツールチップは、画面に出ている間は Minecraft が、ほかの間は頁が出す（EF11-2）。 */
+    void screenChanged() {
+        session.post(() -> {
+            if (titles != null) titles.again();
+        });
     }
 
     // ------------------------------------------------------------------
@@ -265,7 +274,7 @@ public final class SessionInput {
             DropSink sink = gui.dropped();
             if (sink != null) sink.dropped(dragged, target, action);
         });
-        ImageTitles.attach(doc, ItemSpecs::title);
+        titles = ImageTitles.attach(doc, ItemSpecs::title, src -> session.screenHold() != null && src.startsWith("item:"));
         scenes.attach(doc);
     }
 

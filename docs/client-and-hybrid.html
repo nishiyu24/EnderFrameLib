@@ -13,6 +13,7 @@
 <a href="#section-1">Client-driven screens &amp; HUDs</a>
 <a href="#section-4">Your own screens</a>
 <a href="#section-6">A page on a part of a screen</a>
+<a href="#section-8">Items in a page</a>
 <a href="#section-7">Item tooltips</a>
 <a href="#section-2">Client scheduler</a>
 <a href="#section-3">Client code on pages the server sent</a>
@@ -57,7 +58,8 @@ creatures), and the log says why, once for each connection. <code>EnderFrameClie
 that you can leave out the parts that would do nothing. It is <code>false</code> outside a world.</p>
 <h2 id="section-4">Your own screens</h2>
 <p>For a screen with Java behind it, extend <code>AbstractEnderScreen</code>, or <code>AbstractEnderContainerScreen</code> for a menu
-with item slots. Both are in <code>com.nishiyu.enderframelib.api.client</code>:</p>
+with item slots. Both are in <code>com.nishiyu.enderframelib.api.client</code>. A page with slots that needs no Java on the client does not need
+either: see <a href="headless-state.html#section-4">Machines and chests with item slots</a>.</p>
 <pre><code class="language-java">public class ShopScreen extends AbstractEnderScreen {
     private int count;
 
@@ -81,21 +83,23 @@ screen is closed.</p>
 <p>The library changes your page only on the page's own thread. From a screen, use the methods of <code>EnderScreen</code>
 (<code>setElementText</code>, <code>addClass</code>, <code>getCanvas</code>, <code>getScene</code>), or
 <code>onView(window -&gt; …)</code> for anything else in the DOM.</p>
-<p>With JEI installed, pages work with it without any code in your mod:</p>
+<p>Pages work with the recipe viewers JEI, EMI and REI, without any code in your mod:</p>
 <ul>
-<li>Its item list stays off the page of a container screen. JEI shows the list only when there is room beside the page: a page with a
+<li>The item list stays off the page. JEI shows its list only when there is room beside the page: a page with a
 fixed size grows to 94% of the window, so make it smaller with <code>setViewportMarginRatio</code> to leave room.</li>
-<li>The recipe and usage keys (R and U) work on an element with <code>data-item</code> or <code>data-fluid</code>, and on an <code>item:</code> picture.
-In container screens this needs JEI 19.24 or newer.</li>
+<li>The recipe and usage keys (R and U) work on the slots, on an element with <code>data-item</code> or <code>data-fluid</code>, and on an
+<code>item:</code> picture. In container screens this needs JEI 19.24 or newer. EMI only works in container screens.</li>
 <li>An item dragged from the list can be dropped on an element of a container screen that has an <code>id</code> and
 <code>data-ghost-slot=&quot;true&quot;</code>, <code>data-dropzone</code> or <code>data-ghost-item</code>. The screen gets it in
 <code>onWebGhostDrop</code>, the server as the action <code>ghost_drop</code>.</li>
-<li>Letters typed in a field of the page stay in the page.</li>
+<li>Letters typed in a field of the page stay in the page. A click outside the page leaves the field, so the player can type in the search
+field of the viewer.</li>
 </ul>
-<p>To change what a container screen tells JEI, override <code>getWebExclusionZones()</code>, <code>getHoveredWebIngredient(x, y)</code> or
+<p>To change what a container screen tells the viewers, override <code>getWebExclusionZones()</code>, <code>getHoveredWebIngredient(x, y)</code> or
 <code>getGhostTargets()</code>. Items are <code>ItemStack</code>s, and fluids are <code>FluidAmount</code>s
 (<code>com.nishiyu.enderframelib.api</code>): the fluid, the amount in thousandths of a bucket, and its data. A handler you register with JEI for your own screen comes first: JEI asks it before the page, and a drop
-target of the page that yours covers is left out. Areas to keep free are added together. For another recipe viewer, call these methods from its plugin.</p>
+target of the page that yours covers is left out. Areas to keep free are added together. For a recipe viewer other than these three, call these
+methods from its plugin.</p>
 <p>The settings screen of a mod that uses <code>EnderConfigManager</code> is registered with <code>ConfigScreens.register(&quot;mymod&quot;)</code>,
 from the client constructor of the mod.</p>
 <p>The settings screen takes its texts from the language files of your mod, and from the annotations when a text is not there:</p>
@@ -126,6 +130,9 @@ Override <code>placeSlots()</code>, which runs in every frame, to put slots else
     return dialogOpen ? null : super.slotAt(mouseX, mouseY);
 }
 </code></pre>
+<p>Everything Minecraft and other mods read from a container screen is in GUI units: <code>getGuiLeft()</code>, <code>getXSize()</code>, the
+<code>x</code> and <code>y</code> of a slot, and what you draw in <code>renderLabels</code>. Only the page, and <code>moveSlot</code>, use the pixels of the page.
+So item lists and other additions line up with the page at any size.</p>
 <p>Reading a field from your screen:</p>
 <pre><code class="language-java">// For display and quick checks: the value now. &quot;&quot; is an empty field, null means there is nothing to read
 // (no such element, the page has not loaded yet, or the screen is closed).
@@ -172,7 +179,25 @@ keys) do not work, and Esc leaves the field first.</li>
 <li>Where the page has no element, the mouse reaches what is behind the widget.</li>
 <li>Nothing is drawn outside the widget: the list of a <code>&lt;select&gt;</code> and the text of a <code>title</code> are cut off at its edge. Leave
 room for them, or use buttons.</li>
-<li>With JEI, the item list keeps off the widget, and R and U work on the items of the page.</li>
+<li>The item list of JEI, EMI or REI keeps off the widget, and R and U work on the items of the page.</li>
+</ul>
+<h2 id="section-8">Items in a page</h2>
+<p><code>&lt;img src="item:minecraft:diamond*3"&gt;</code> shows an item as it looks in the inventory. To show a certain item with its
+enchantments, color, damage or model, set the <code>ItemStack</code> as a value:</p>
+<pre><code class="language-java">state.set("tool", player.getMainHandItem());   // UIState on the server, or state() of a screen on the client
+</code></pre>
+<pre><code class="language-html">&lt;img src="item:{{tool}}"&gt;
+</code></pre>
+<ul>
+<li>The value is the text of the item, the same that <code>/give</code> reads:
+<code>minecraft:diamond_sword[minecraft:damage=12]</code>. You can write it into a page yourself, and <code>ItemText.of(stack, registries)</code> makes it
+for HTML that you build. It also works in <code>data-item</code>, in lists (<code>data-for</code>) and in channels.</li>
+<li>In a screen, pointing at the picture shows Minecraft's tooltip of that item, with what other mods add to it. In a HUD or on a placed
+screen, the page shows the name. With a <code>title</code> of your own on the picture, only that is shown; an empty one shows nothing.</li>
+<li>Set the value again when the item changes: a value is a copy. An item that is the same is not sent and not drawn again.</li>
+<li>The text of an item is at most 8,192 characters long. Of a larger item, such as a box full of written books, the largest parts are left
+out.</li>
+<li>The picture stands still: the glint of an enchanted item does not move, and a clock and a compass do not turn.</li>
 </ul>
 <h2 id="section-7">Item tooltips</h2>
 <p>A page can be the tooltip of the items you choose. There are two forms:</p>
@@ -205,8 +230,8 @@ Surfaces.tooltip(&quot;mymod:tools&quot;, stack -&gt; stack.is(ItemTags.PICKAXES
 &lt;/div&gt;&lt;/div&gt;
 </code></pre>
 <ul>
-<li><code>{{item}}</code>, <code>{{count}}</code>, <code>{{name}}</code> and <code>{{color}}</code> (the color of the name) are always there. Add your
-own with <code>withValues</code>. It runs in every frame, so it must be fast.</li>
+<li><code>{{item}}</code> (for <code>item:{{item}}</code>, with enchantments and damage), <code>{{id}}</code> (<code>minecraft:diamond_pickaxe</code>),
+<code>{{count}}</code>, <code>{{name}}</code> and <code>{{color}}</code> (the color of the name) are always there. Add your own with <code>withValues</code>. It runs in every frame, so it must be fast.</li>
 <li>A whole page also gets the lines that Minecraft and other mods show: the first line in <code>id="name"</code>, the others as a
 <code>&lt;div&gt;</code> each in <code>id="lines"</code>, with their colors, bold and italic. Pictures, such as the contents of a bundle, cannot be
 passed on: do not choose those items for a whole page.</li>

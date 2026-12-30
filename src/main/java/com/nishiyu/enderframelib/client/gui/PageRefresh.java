@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.client.EnderPageWidget;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.client.ClientLogicThreads;
+import com.nishiyu.enderframelib.client.ClientViews;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.PageFiles;
 import com.nishiyu.enderframelib.client.SessionContext;
@@ -11,6 +12,8 @@ import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.dom.DocumentCss;
 import com.nishiyu.enderframelib.loader.Loader;
 import com.nishiyu.enderframelib.loader.client.ClientEvents;
+import com.nishiyu.enderframelib.resource.FolderWatch;
+import com.nishiyu.enderframelib.resource.McResourceText;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -18,34 +21,43 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 /**
  * 変わったファイルを、それを使う開いている頁に出す（EF6-1）。CSS なら、打った文字も Java でつないだリスナーも残して CSS だけを替え、HTML なら頁を
- * 読み直す。サーバーの頁の HTML は、サーバーが送り直す（{@code UIStateManager#readPagesAgain}）。
+ * 読み直す。サーバーの頁の HTML は、サーバーが送り直す（{@code UIStateManager#readPagesAgain}）。開発の起動では、開いている頁の全てのファイルを見る。
+ * 配布の起動で見るのは、ゲームのフォルダーに置いたものだけ（EF11-1）で、そこから何も読んでいなければ、何もしない。
  */
 public final class PageRefresh {
-    /** 開発の起動で、ファイルを見る間隔（tick）。 */
+    /** ファイルを見る間隔（tick）。 */
     private static final int WATCH_TICKS = 10;
 
     private record Stale(SessionContext session, PageFiles.Changes changes) {}
 
+    /** 見つけた変化。{@code placed} は、ゲームのフォルダーに置いたものの名前。 */
+    private record Found(Set<String> placed, List<Stale> pages) {}
+
+    private final FolderWatch folder;
+    private final boolean everything;
     private CompletableFuture<?> looking = CompletableFuture.completedFuture(null);
     private int ticks;
 
-    private PageRefresh() {}
+    private PageRefresh(FolderWatch folder, boolean everything) {
+        this.folder = folder;
+        this.everything = everything;
+    }
 
-    /** 開発の起動なら、開いている頁のファイルを見張る（クライアントの初期化が 1 回呼ぶ）。 */
-    public static void watchInDevelopment(ClientEvents events) {
-        if (!Loader.development()) return;
-        PageRefresh watch = new PageRefresh();
+    /** 見張り始める（クライアントの初期化が 1 回呼ぶ）。 */
+    public static void watch(ClientEvents events) {
+        PageRefresh watch = new PageRefresh(McResourceText.folder().watch(), Loader.development());
         events.tickEnd(() -> watch.tick(Minecraft.getInstance()));
     }
 
     private void tick(Minecraft mc) {
-        if (++ticks % WATCH_TICKS != 0 || !looking.isDone()) return;
-        looking = CompletableFuture.supplyAsync(PageRefresh::look, Util.ioPool())
-                .thenAcceptAsync(stale -> show(stale, mc.screen), mc)
+        if (++ticks % WATCH_TICKS != 0 || !looking.isDone() || !everything && folder.idle()) return;
+        looking = CompletableFuture.supplyAsync(() -> look(folder, everything), Util.ioPool())
+                .thenAcceptAsync(found -> show(found, mc.screen), mc)
                 .exceptionally(e -> {
                     EnderFrameLib.LOGGER.error("[EnderFrameLib] could not look at the files of the open pages", e);
                     return null;
@@ -54,7 +66,15 @@ public final class PageRefresh {
 
     /** 資源を読み直した後に、変わった分を出す（Minecraft のスレッド）。{@code current} は今の画面。 */
     public static void refresh(@Nullable Screen current) {
-        show(look(), current);
+        show(new Found(Set.of(), look()), current);
+    }
+
+    /** ゲームのフォルダーを 1 度見て、変わっていれば出す（試験。{@link #tick} の、裏のスレッドを使わない形）。 */
+    static void lookOnce(FolderWatch folder, @Nullable Screen current) { show(look(folder, false), current); }
+
+    private static Found look(FolderWatch folder, boolean everything) {
+        Set<String> placed = folder.changed();
+        return new Found(placed, everything || !placed.isEmpty() ? look() : List.of());
     }
 
     private static List<Stale> look() {
@@ -66,9 +86,10 @@ public final class PageRefresh {
         return stale;
     }
 
-    private static void show(List<Stale> stale, @Nullable Screen current) {
-        if (!stale.isEmpty()) ClientTemplateManager.clearCache();
-        for (Stale s : stale) {
+    private static void show(Found found, @Nullable Screen current) {
+        if (!found.placed.isEmpty() || !found.pages.isEmpty()) ClientTemplateManager.clearCache();
+        if (!found.placed.isEmpty()) ClientViews.filesChanged(found.placed);
+        for (Stale s : found.pages) {
             if (s.changes.page()) readAgain(s.session, current);
             else s.session.post(() -> {
                 if (!DocumentCss.readAgain(s.session.dom(), s.changes.styles())) ClientLogicThreads.toGame(() -> readAgain(s.session, current));

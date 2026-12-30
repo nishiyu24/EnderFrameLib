@@ -133,6 +133,7 @@ final class WorldView implements AutoCloseable {
         frozen = true;
         workers.close();
         world.close();
+        things.close();
         world = null;
         tracker = null;
         things = null;
@@ -200,7 +201,7 @@ final class WorldView implements AutoCloseable {
     String left() { return world.left() + (workers.idle() ? "" : "、組み立てのスレッドが動いている") + (scene != null && scene.calm() ? "" : "、画面へ渡し終えていない"); }
 
     /** 見える範囲を組み終え、場面へ取り込み終えたか（中の世界から出た後は、届いていた分だけで見る）。 */
-    boolean settled() { return scene != null && (body.gone() ? world.done() : world.settled()) && workers.idle() && scene.calm(); }
+    boolean settled() { return scene != null && (body.gone() ? world.done() : world.settled() && things.settled()) && workers.idle() && scene.calm(); }
 
     /** ここまでに描画のスレッドで使った時間の合計（ns。計測）。 */
     long hostNanos() { return hostNanos; }
@@ -227,6 +228,7 @@ final class WorldView implements AutoCloseable {
         if (world != null) {
             workers.close();
             world.close();
+            things.close();
         }
         logic.execute(() -> {
             if (scene != null) scene.dispose();

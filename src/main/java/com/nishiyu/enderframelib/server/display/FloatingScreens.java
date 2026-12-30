@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.server.display;
 
-import com.nishiyu.enderframelib.server.HologramCommands;
+import com.nishiyu.enderframelib.server.Holograms;
 import com.nishiyu.enderframelib.server.HologramRegistry;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import net.minecraft.core.HolderLookup;
@@ -171,7 +171,7 @@ public final class FloatingScreens {
             return null;
         }
         s.setDirty();
-        HologramCommands.registerAndBroadcast(level, entry.toHologram());
+        Holograms.registerAndBroadcast(level, entry.toHologram());
         return entry;
     }
 
@@ -179,7 +179,7 @@ public final class FloatingScreens {
     public static boolean remove(MinecraftServer server, String id) {
         Entry entry = forget(id);
         if (entry == null) return false;
-        HologramCommands.removeAndBroadcast(server, id);
+        Holograms.removeAndBroadcast(server, id);
         UIStateManager.close(entry.sessionId());
         return true;
     }

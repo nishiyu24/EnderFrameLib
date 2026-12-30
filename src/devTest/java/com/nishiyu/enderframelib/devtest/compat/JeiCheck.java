@@ -104,24 +104,9 @@ final class JeiCheck {
         List<Rect2i> kept = on(() -> jei.getScreenHelper().getGuiExclusionAreas(box).toList());
         say(kept.stream().anyMatch(r -> covers(r, page)), "JEI は頁の全体を避ける（%d か所）", kept.size());
         say(on(() -> jei.getIngredientListOverlay().isListDisplayed()), "JEI の一覧が出ている");
-        int bright = on(() -> brightRightOf(page));
+        int bright = on(() -> ViewerCheck.brightRightOf(page));
         say(bright > 200, "一覧の品物が、頁の右に描かれている（暗い背景の中の明るい画素 %d）", bright);
         shot("jei-list");
-    }
-
-    /** 頁より右、知らせの板より下の、明るい画素の数（画面の背景は暗いので、品物の絵だけが明るい）。 */
-    private static int brightRightOf(Rect2i page) {
-        double scale = MC.getWindow().getGuiScale();
-        int found = 0;
-        try (var image = Picture.take()) {
-            for (int y = image.getHeight() * 2 / 5; y < image.getHeight() * 4 / 5; y++) {
-                for (int x = (int) ((page.getX() + page.getWidth() + 4) * scale); x < image.getWidth(); x++) {
-                    int c = Picture.abgr(image, x, y);
-                    if (Math.max(c & 255, Math.max(c >> 8 & 255, c >> 16 & 255)) > 150) found++;
-                }
-            }
-        }
-        return found;
     }
 
     private static boolean covers(Rect2i r, Rect2i in) {

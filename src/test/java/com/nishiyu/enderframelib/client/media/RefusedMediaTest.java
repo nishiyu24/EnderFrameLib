@@ -97,7 +97,7 @@ class RefusedMediaTest {
     void aSiteIsNamedWhileExternalMediaIsOff() {
         assertEquals(new Refusal(RefusalReason.SITE, "example.com"), Refusal.ofImage("https://Example.COM./a.png"));
         assertEquals(new Refusal(RefusalReason.SITE, "example.com"), Refusal.ofVideo("https://example.com/a.mp4"));
-        McImages images = new McImages(new PackImages(n -> null));
+        McImages images = new McImages(new PackImages(n -> null), n -> n);
         try (View v = view("<img src='https://example.com/a.png'><img src='https://example.com/b.gif'>"
                 + "<div style='width:9px;height:9px;background:url(https://cdn.test/c.png)'></div><img src='mymod:none.png'>", images, VideoDecoder.UNSUPPORTED)) {
             v.frame(0, true);
@@ -111,7 +111,7 @@ class RefusedMediaTest {
     void brokenImagesAreNotTheSettingsFault() throws Exception {
         allow(true, false);
         assertNull(Refusal.ofImage("https://example.com/a.png"));
-        McImages images = new McImages(new PackImages(n -> null));
+        McImages images = new McImages(new PackImages(n -> null), n -> n);
         String missing = url("/missing.png");
         try (View v = view("<img src='" + missing + "'>", images, VideoDecoder.UNSUPPORTED)) {
             v.frame(0, true);
@@ -135,7 +135,7 @@ class RefusedMediaTest {
     @DisplayName("許したサイトが一覧に無いサイトへ転送したら、転送の先を挙げる。許すと、頁を読み直さずに映る")
     void theRedirectTargetIsNamedAndShownOnceAllowed() throws Exception {
         allow(true, false, "127.0.0.1");
-        McImages images = new McImages(new PackImages(n -> null));
+        McImages images = new McImages(new PackImages(n -> null), n -> n);
         try (View v = view("<img src='" + url("/moved") + "' style='display:block;width:20px;height:20px'>", images, VideoDecoder.UNSUPPORTED)) {
             framesUntil(v, () -> !images.refused().found().isEmpty(), "転送の先に気付かない");
             assertEquals(List.of(new Refusal(RefusalReason.SITE, "localhost")), images.refused().found());
@@ -157,7 +157,7 @@ class RefusedMediaTest {
             opened.add(src);
             return null;
         };
-        McImages images = new McImages(new PackImages(n -> null));
+        McImages images = new McImages(new PackImages(n -> null), n -> n);
         try (View v = view("<video src='https://media.test/a.mp4' style='display:block;width:20px;height:20px'></video>", images, decoder)) {
             framesUntil(v, () -> !images.refused().found().isEmpty(), "動画に気付かない");
             assertEquals(List.of(new Refusal(RefusalReason.SITE, "media.test")), images.refused().found());

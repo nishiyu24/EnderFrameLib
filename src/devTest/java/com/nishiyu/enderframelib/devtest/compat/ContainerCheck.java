@@ -16,11 +16,11 @@ import static com.nishiyu.enderframelib.devtest.compat.OnPage.read;
 import static com.nishiyu.enderframelib.devtest.compat.OnPage.text;
 import static com.nishiyu.enderframelib.devtest.compat.OnPage.type;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.devtest.compat.mc.OsInput;
 import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
 import com.nishiyu.enderframelib.devtest.compat.mc.ScreenDraw;
-import com.mojang.blaze3d.platform.InputConstants;
-import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.devtest.container.SampleContainerScreen;
 import com.nishiyu.enderframelib.devtest.container.SampleMachine;
 import io.github.bulixengine.web.HTMLInputElement;
@@ -29,6 +29,7 @@ import java.util.stream.IntStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -56,6 +57,7 @@ final class ContainerCheck {
         SampleContainerScreen box = (SampleContainerScreen) MC.screen;
         lined(box, "開いたとき");
         others();
+        sizes(box);
         picked();
         dragged();
         keys(box);
@@ -93,6 +95,82 @@ final class ContainerCheck {
         doing(stop);
         say(seen[1] == 0x00E000, "ほかの MOD が画面の上に描いた物が見える（%06x）", seen[1]);
         if (ScreenDraw.BEHIND) say(seen[0] == 0x0000E0, "ほかの MOD が背景の上に描いた物が、暗くならない（%06x）", seen[0]);
+    }
+
+    /** 頁の倍率を変えても、手に持った品物は枠の品物と同じ大きさで、ほかの MOD が枠の位置（{@link Slot#x}）へ描く物は枠の上に出る（EF7-4）。 */
+    private static void sizes(SampleContainerScreen box) {
+        doing(() -> MC.gui.getChat().clearMessages(false)); // 頁の外で薄れていくチャットも
+        for (float margin : new float[] {0.5f, 0.95f}) {
+            doing(() -> box.support().setMarginRatio(margin));
+            frames(40);
+            move(new double[] {1, 1});
+            frames(3);
+            double[] from = at(slot(9)), side = at("#side"), over = {Math.round(side[0]), Math.round(side[1] + side[1] - at("#lookup")[1])};
+            click(from);
+            until(() -> carried() == 40, 2000);
+            move(over);
+            frames(5);
+            int[] hand = around(over, () -> move(new double[] {1, 1}));
+            sleep(400); // 前の押下と続けて、2 回押したと数えない
+            int[] item = around(from, () -> {
+                click(from);
+                until(() -> carried() == 0, 2000);
+                move(new double[] {1, 1});
+                frames(5);
+            });
+            say(hand[0] > 8 && Math.abs(hand[0] - item[0]) <= 1 && Math.abs(hand[1] - item[1]) <= 1, "頁の幅 %d で、手に持った品物が、枠の品物と同じ大きさ（%d×%d と %d×%d 画素）",
+                    box.getXSize(), hand[0], hand[1], item[0], item[1]);
+            Runnable stop = on(() -> ScreenDraw.listen(g -> {}, g -> {
+                Slot slot = box.getMenu().getSlot(22);
+                int x = box.getGuiLeft() + slot.x, y = box.getGuiTop() + slot.y;
+                g.fill(x, y, x + 2, y + 2, 0xFFE00000);
+            }));
+            frames(3);
+            double scale = on(() -> MC.getWindow().getGuiScale()), corner = 8 * box.getGuiScaleFactor();
+            double[] empty = at(slot(22));
+            int seen = on(() -> {
+                try (var image = Picture.take()) {
+                    return Picture.abgr(image, (int) ((empty[0] - corner + 1) * scale), (int) ((empty[1] - corner + 1) * scale)) & 0xFFFFFF;
+                }
+            });
+            shot("container-margin-" + (int) (margin * 100));
+            doing(stop);
+            sleep(400);
+            say(seen == 0x0000E0, "ほかの MOD が枠の位置へ描いた物が、頁の枠の角に出る（%06x）", seen);
+        }
+    }
+
+    /** {@code task} の前と後で、{@code gui} の周りの違う画素の、幅と高さ。 */
+    private static int[] around(double[] gui, Runnable task) { // 頁の外で雲が動くので、わずかな色の差は数えない
+        int[][] before = on(() -> part(gui));
+        task.run();
+        frames(5);
+        int[][] after = on(() -> part(gui));
+        int left = before.length, right = -1, top = before.length, bottom = -1;
+        for (int y = 0; y < before.length; y++) {
+            for (int x = 0; x < before.length; x++) {
+                if (alike(before[y][x], after[y][x])) continue;
+                left = Math.min(left, x);
+                right = Math.max(right, x);
+                top = Math.min(top, y);
+                bottom = Math.max(bottom, y);
+            }
+        }
+        return new int[] {right - left + 1, bottom - top + 1};
+    }
+
+    private static boolean alike(int a, int b) {
+        for (int shift = 0; shift < 24; shift += 8) if (Math.abs((a >> shift & 0xFF) - (b >> shift & 0xFF)) > 12) return false;
+        return true;
+    }
+
+    private static int[][] part(double[] gui) {
+        int size = 80, scale = (int) MC.getWindow().getGuiScale();
+        int[][] out = new int[size][size];
+        try (var image = Picture.take()) {
+            for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) out[y][x] = Picture.abgr(image, (int) (gui[0] * scale) - size / 2 + x, (int) (gui[1] * scale) - size / 2 + y);
+        }
+        return out;
     }
 
     private static void picked() {

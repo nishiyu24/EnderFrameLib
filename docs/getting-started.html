@@ -10,6 +10,7 @@
 <header><strong>EnderFrameLib</strong> / Docs</header>
 <main>
 <nav aria-label="Contents"><details open=""><summary>Contents</summary>
+<a href="#section-3">A page without writing a mod</a>
 <a href="#section-1">Installation</a>
 <a href="#section-2">Minimal example</a>
 </details></nav>
@@ -19,6 +20,32 @@
 <blockquote>
 <p>Looking for the <strong>standalone pure-Java engine</strong> (<code>:core</code> and its GPU, window, and desktop modules; no Minecraft required)? See <a href="https://github.com/bulixengine/bulix/blob/dev/core/README.md">core/README.md</a> and <a href="https://github.com/bulixengine/bulix/blob/dev/docs/standalone-viewer.html">standalone-viewer.html</a>.</p>
 </blockquote>
+<h2 id="section-3">A page without writing a mod</h2>
+<p>Put a file into <code>enderframelib/pages/</code> in the game folder (next to <code>mods/</code>; create the folder) and open it. No mod,
+pack or restart is needed.</p>
+<pre><code class="language-text">&lt;game folder&gt;/enderframelib/pages/
+├── shop.html
+├── style.css
+└── img/coin.png
+</code></pre>
+<pre><code class="language-html">&lt;!-- shop.html --&gt;
+&lt;link rel="stylesheet" href="style.css"&gt;
+&lt;h1&gt;&lt;img src="img/coin.png"&gt; Shop&lt;/h1&gt;
+&lt;button onclick="server:buy"&gt;Buy&lt;/button&gt;
+</code></pre>
+<ul>
+<li>The id of the page is <code>pages:shop</code>, and of a page in a subfolder <code>pages:menu/shop</code>. Use it wherever an id is asked for:
+<code>/ef open @s pages:shop</code>, <code>/ef hud set</code>, <code>Ui.template("pages:shop")</code>, <code>Ui.datapack("pages:shop")</code>. Names use lower case letters,
+digits and <code>_ - .</code>, as everywhere in Minecraft. <code>.htm</code> and <code>.md</code> files work too.</li>
+<li>Save a file, and every open page that uses it changes within about a second. A new file is found right away.</li>
+<li>Other files are found from the folder of the page: <code>style.css</code>, <code>../common.css</code>, <code>img/coin.png</code>. A video needs its
+full name, <code>pages:intro.mp4</code>.</li>
+<li>On a server, the folder of the server is used for <code>/ef</code> commands and <code>Ui.datapack</code>. Players receive the HTML and the CSS;
+they need no files. Pictures are not sent yet: use a resource pack, <code>data:</code>, or the internet when the players allow it.</li>
+<li>A page in this folder is used even if a pack has one with the same id. Files outside of the folder are never read, also not through
+links.</li>
+</ul>
+<hr />
 <h2 id="section-1">Installation</h2>
 <p>In the EnderFrameLib checkout, run <code>bash scripts/engine-repo.sh build/engine-repo</code> to download and verify the three Bulix modules. Then run <code>./gradlew publish</code> to publish the mod to <code>build/repo</code>. On Windows use <code>gradlew.bat</code>. In your own mod project, point Gradle to both repositories.</p>
 <pre><code class="language-gradle">repositories {

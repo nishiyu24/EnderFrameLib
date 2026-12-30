@@ -36,6 +36,13 @@
         "Choose which side owns the document and handles input."
       ],
       [
+        "kubejs",
+        "docs/kubejs.html",
+        "en",
+        "KubeJS",
+        "Open screens, HUDs and item boxes from a server script."
+      ],
+      [
         "devkit",
         "docs/commands-and-devkit.html",
         "en",

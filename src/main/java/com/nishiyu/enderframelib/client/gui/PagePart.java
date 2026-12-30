@@ -62,6 +62,7 @@ public final class PagePart implements PartSupport {
         if (widget.isActive() || held != 0) page.hover(mouse[0], mouse[1]);
         else page.hover(AWAY, AWAY);
         page.draw(graphics, Minecraft.getInstance().font, mouse[0], mouse[1]);
+        if (held == 0 && widget.isMouseOver(mouseX, mouseY)) page.drawTooltip(graphics, Minecraft.getInstance().font, mouseX, mouseY);
     }
 
     /** 頁を読み、部品の今の所へ置き、値を頁へ写す。 */

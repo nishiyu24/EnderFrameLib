@@ -66,7 +66,7 @@ class CommandLinesTest {
     @BeforeEach
     void register() {
         EnderFrameServerState.clearAll();
-        EnderFrameDataPackManager.load(Map.of(ResourceLocation.parse("mymod:menu"), "<p>menu</p>"));
+        EnderFrameDataPackManager.load(Map.of(ResourceLocation.parse("mymod:menu"), com.nishiyu.enderframelib.resource.SourcedText.own("<p>menu</p>")));
         EnderFrameCommands.register(dispatcher);
     }
 

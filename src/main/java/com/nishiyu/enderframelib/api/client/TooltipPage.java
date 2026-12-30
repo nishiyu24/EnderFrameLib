@@ -16,7 +16,9 @@ import java.util.function.Function;
  *
  * <p>The page may use these values, and those of {@link #withValues}:</p>
  * <ul>
- *   <li>{@code {{item}}}: the id of the item, as in {@code <img src="item:{{item}}">}</li>
+ *   <li>{@code {{item}}}: the item with its enchantments, damage and so on, as in {@code <img src="item:{{item}}">}
+ *       ({@link com.nishiyu.enderframelib.api.ItemText})</li>
+ *   <li>{@code {{id}}}: the id of the item, such as {@code minecraft:diamond_sword}</li>
  *   <li>{@code {{count}}}, {@code {{name}}}</li>
  *   <li>{@code {{color}}}: the color of the name, as in {@code #ffff55}</li>
  * </ul>

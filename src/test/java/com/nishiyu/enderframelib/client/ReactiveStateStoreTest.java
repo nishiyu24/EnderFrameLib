@@ -94,6 +94,20 @@ public class ReactiveStateStoreTest {
         assertEquals("Google", link.getAttribute("title"));
     }
 
+    /** 品物の文字（EF11-2）には、引用符・括弧・{@code {{…}}} の形が入り得る（名前を付けた品物。名前は遊ぶ人が決める）。 */
+    @Test
+    public void anItemWithAnyNameStaysOneAttribute() {
+        String sword = "minecraft:diamond_sword[minecraft:custom_name='{\"text\":\"{{gold}} }} \\\\\\' <b> &amp; \"}',minecraft:damage=12]*3";
+        session().loadLocalHtml("<img id='one' src='item:{{tool}}'><div data-for='t in tools' data-row-key='id'><img class='row' src='item:{{t.item}}'></div>", 800, 600);
+        ReactiveStateStore store = session().stateStore();
+        store.set("gold", "SECRET").set("tool", sword).setList("tools", List.of(Map.of("id", "a", "item", sword)));
+        for (int i = 0; i < 2; i++) {
+            store.syncToDom();
+            assertEquals("item:" + sword, session().dom().getElementById("one").getAttribute("src"));
+            assertEquals("item:" + sword, session().dom().querySelector(".row").getAttribute("src"));
+        }
+    }
+
     @Test
     public void testDataModelTwoWayBinding() {
         String html = "<div id='root'><input id='username' type='text' data-model='user' value='initial' /></div>";

@@ -66,8 +66,8 @@ public class EnderConfigScreen extends AbstractEnderScreen {
             }
         }
         if (this.config.configMeta != null && !this.config.configMeta.customTemplate().isEmpty()) {
-            String customHtml = com.nishiyu.enderframelib.resource.McResourceText.read(this.config.configMeta.customTemplate());
-            if (customHtml != null && !customHtml.isEmpty()) {
+            String customHtml = com.nishiyu.enderframelib.resource.McResourceText.read(this.config.configMeta.customTemplate()).text();
+            if (!customHtml.isEmpty()) {
                 return customHtml;
             }
         }

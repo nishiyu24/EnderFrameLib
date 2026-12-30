@@ -58,7 +58,7 @@ class TipPageTest {
 
     private void drain() { while (!logic.isEmpty()) logic.poll().run(); }
 
-    private static ClientTemplate page(String html) { return new ClientTemplate("test:tip", html, null); }
+    private static ClientTemplate page(String html) { return new ClientTemplate("test:tip", com.nishiyu.enderframelib.resource.SourcedText.own(html), null); }
 
     private static Content percent(int percent) { return new Content(PAGE, Map.of("percent", String.valueOf(percent)), List.of()); }
 
@@ -204,8 +204,9 @@ class TipPageTest {
                 Component.literal("Power ").withStyle(ChatFormatting.GRAY).append(Component.literal("IV").withStyle(ChatFormatting.RED, ChatFormatting.BOLD)),
                 Component.literal(" 7 <b>Attack</b>").withStyle(ChatFormatting.UNDERLINE, ChatFormatting.STRIKETHROUGH));
         List<TipText> lines = rows.stream().map(TipText::of).toList();
-        Map<String, Object> values = TipContent.values("minecraft:diamond_pickaxe", 3, lines, Map.of("percent", 50, "count", "many", "rows", List.of(Map.of("a", 1))));
-        assertEquals("minecraft:diamond_pickaxe", values.get("item"));
+        Map<String, Object> values = TipContent.values("minecraft:diamond_pickaxe", "minecraft:diamond_pickaxe[minecraft:damage=5]", 3, lines, Map.of("percent", 50, "count", "many", "rows", List.of(Map.of("a", 1))));
+        assertEquals("minecraft:diamond_pickaxe[minecraft:damage=5]", values.get("item"));
+        assertEquals("minecraft:diamond_pickaxe", values.get("id"));
         assertEquals("Old Pick", values.get("name"));
         assertEquals("#55ffff", values.get("color"));
         assertEquals("50", values.get("percent"));
@@ -218,7 +219,7 @@ class TipPageTest {
                 + "<div><span style=\"text-decoration: underline line-through;\">&nbsp;7 &lt;b&gt;Attack&lt;/b&gt;</span></div>", inside("lines"));
 
         // 読み直した頁（資源の再読込・開いたまま直したファイル）にも、行を入れ直す
-        page.session().post(() -> page.session().loadLocalHtml(PAGE.html(), null, 200, 100));
+        page.session().post(() -> page.session().loadLocalHtml(PAGE.page(), null, 200, 100));
         step();
         assertEquals("", read(() -> page.session().dom().getElementById("name").getInnerHTML()));
         until(new Content(PAGE, values, lines), at(0, "pickaxe"));

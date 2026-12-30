@@ -18,7 +18,7 @@ public class ReloadGameTest {
     @GameTest(template = "empty_floor", batch = "datapack_reload", timeoutTicks = 600)
     public static void reloadReadsTheOpenPagesAgain(GameTestHelper helper) {
         AtomicInteger read = new AtomicInteger();
-        // ファイルでないので、開発の起動の見張り（DatapackWatch）は気づかない
+        // ファイルでないので、開発の起動の見張り（PageWatch）は気づかない
         UIStateManager.getOrCreatePage("reload_test").loadFrom(() -> "<p>" + read.incrementAndGet() + "</p>");
         helper.assertTrue(read.get() == 1, "the page was read " + read.get() + " times when it was opened");
         MinecraftServer server = helper.getLevel().getServer();

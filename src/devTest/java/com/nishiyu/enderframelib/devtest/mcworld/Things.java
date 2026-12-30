@@ -50,7 +50,7 @@ import org.joml.Vector3f;
  * 地形のほかの物（実体・ブロックエンティティ・ひび・枠線・粒子・手）を、Minecraft 自身の描画の処理に描かせて頂点を集める（Minecraft のスレッド。中の世界では
  * {@code Minecraft} の欄を入れ替えた間に呼ぶ）。順は {@code LevelRenderer#renderLevel} と同じ。
  */
-final class Things {
+final class Things implements AutoCloseable {
     /**
      * 1 フレームに集めた物。{@link #batches} の中身は、次の次の {@link #collect} まで変わらない。
      *
@@ -78,7 +78,7 @@ final class Things {
     private final float[] mean = new float[3];
     private final Backdrop backdrop;
     private int[] behind = new int[Backdrop.N * Backdrop.N];
-    private final Gallery gallery = new Gallery(Picture::read);
+    private final Gallery gallery = new Gallery(Picture::ask);
     /** 描けずに落ちた物の種類（1 度だけ記録して、続きから外す）。 */
     private final Set<Object> broken = new HashSet<>();
     private int turn, entities, blockEntities, particles;
@@ -109,6 +109,16 @@ final class Things {
 
     /** 最後のフレームに描いた数。 */
     String counts() { return "実体 " + entities + "、ブロックエンティティ " + blockEntities + "、粒子 " + particles + (broken.isEmpty() ? "" : "、描けない " + broken); }
+
+    /** 今見せている物の絵が、全て届いているか（それまで、届いていない絵の物は描かれない）。 */
+    boolean settled() { return gallery.settled(); }
+
+    /** 絵の読み戻しの量と、中身が変わり続けている絵の名前（試し）。 */
+    String pictures() {
+        return gallery.report(id -> ClientParts.textures(mc.getTextureManager()).entrySet().stream().filter(e -> e.getValue().getId() == id).map(e -> e.getKey().toString()).findFirst().orElse("番号 " + id));
+    }
+
+    @Override public void close() { gallery.close(); }
 
     /**
      * 今のフレームの物を集める（{@link Body#draw} の中で呼ぶ）。

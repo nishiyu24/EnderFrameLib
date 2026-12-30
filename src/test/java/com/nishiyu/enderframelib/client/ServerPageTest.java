@@ -45,7 +45,7 @@ class ServerPageTest {
     }
 
     private static SessionContext show(String html, String css, CompoundTag values) {
-        FromServer.page(ID, PageContent.html(html, css), values, 400, 300);
+        FromServer.page(ID, PageContent.html(html, css, null), values, 400, 300);
         SessionContext session = ClientWebManager.getSession(ID);
         SessionTesting.step(session);
         return session;

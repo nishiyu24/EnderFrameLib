@@ -40,6 +40,9 @@ public final class PackImages {
         }
     }
 
+    /** {@code names} のファイルが替わったか、出来た。 */
+    public void forget(java.util.Set<String> names) { memory.forget(names); }
+
     /** 資源パックを読み直した（同じ名前が別の中身になりうる）。 */
     public void forget() {
         memory.clear();

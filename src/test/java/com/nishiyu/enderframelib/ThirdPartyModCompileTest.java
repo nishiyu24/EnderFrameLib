@@ -58,6 +58,8 @@ class ThirdPartyModCompileTest {
             import com.nishiyu.enderframelib.api.EnderFrameAPI;
             import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
             import com.nishiyu.enderframelib.api.FluidAmount;
+            import com.nishiyu.enderframelib.api.ItemText;
+            import com.nishiyu.enderframelib.api.PageMenu;
             import com.nishiyu.enderframelib.api.Ui;
             import com.nishiyu.enderframelib.api.UiProvider;
             import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
@@ -90,12 +92,14 @@ class ThirdPartyModCompileTest {
             import net.minecraft.network.chat.Component;
             import net.minecraft.resources.ResourceLocation;
             import net.minecraft.server.level.ServerPlayer;
+            import net.minecraft.world.SimpleContainer;
             import net.minecraft.world.entity.player.Inventory;
             import net.minecraft.world.inventory.AbstractContainerMenu;
             import net.minecraft.world.inventory.Slot;
             import net.minecraft.world.item.ItemDisplayContext;
             import net.minecraft.world.item.ItemStack;
             import net.minecraft.world.item.Items;
+            import net.minecraft.world.item.crafting.Ingredient;
             import net.minecraft.world.level.Level;
             import net.minecraft.world.level.block.entity.BlockEntityType;
             import net.minecraft.world.level.block.state.BlockState;
@@ -256,7 +260,18 @@ class ThirdPartyModCompileTest {
                     api.unregisterProvider(provider);
                     if (!api.isInstalledFor(player)) return;
                     UIState state = api.open(player, Ui.html("<p data-bind='text: hp'></p>").session("example:stats"));
-                    if (state != null) state.set("hp", 20).setAccessValidator(p -> p == player);
+                    if (state != null) state.set("hp", 20).set("tool", player.getMainHandItem()).setAccessValidator(p -> p == player);
+                    String tool = ItemText.of(player.getMainHandItem(), player.registryAccess());
+                    if (tool.length() < ItemText.MAX_LENGTH) api.publish("example:tools", Map.of(player.getStringUUID(), tool));
+                    SimpleContainer box = new SimpleContainer(3);
+                    UIState crusher = api.open(player, Ui.template("example:crusher").instance("example_crusher"), PageMenu.create()
+                            .slot(box, 0, slot -> slot.accepts(Ingredient.of(Items.COAL)).max(16).noShiftClick())
+                            .slot(box, 1, slot -> slot.acceptsIf(stack -> !stack.isEmpty()))
+                            .slot(box, 2, slot -> slot.takeOnly().onTake((by, taken) -> by.giveExperiencePoints(taken.getCount())))
+                            .value("progress", () -> 42).size(176, 166).title(Component.literal("Crusher"))
+                            .validWhile(by -> by.isAlive()).giveBack(box).onClose(by -> api.clearHud(by)));
+                    if (crusher != null) crusher.onAction("start", (by, data) -> {});
+                    api.open(player, Ui.html("<mc-slot-grid cols='1' rows='3'></mc-slot-grid>"), PageMenu.create().slots(box, slot -> slot.viewOnly()).withoutInventory());
                     api.hud(player, Ui.template("example:hud"));
                     api.clearHud(player);
                     new EnderScreenItem(new net.minecraft.world.item.Item.Properties()).createStack("example_tablet");

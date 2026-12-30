@@ -46,8 +46,10 @@ public interface UIState extends AutoCloseable {
      * change and sent to the viewers; {@code null} removes the key.
      *
      * <p>Booleans, numbers, strings, arrays of bytes / ints / longs, {@link Map}s and
-     * {@link java.util.List}s are sent as their NBT counterparts; any other object is
-     * sent as its {@code toString()}.</p>
+     * {@link java.util.List}s are sent as their NBT counterparts. An {@code ItemStack} becomes the text of the item,
+     * enchantments and other components included ({@link com.nishiyu.enderframelib.api.ItemText}), for
+     * {@code <img src="item:{{key}}">}; {@link #get(String)} returns that text. Any other object is sent as its
+     * {@code toString()}.</p>
      *
      * <p>Arrays, maps and lists are copied, nested ones included. Changing the original afterwards has no
      * effect until it is set again. The copies returned by {@link #get(String)} cannot be modified: build a

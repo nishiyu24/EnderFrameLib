@@ -1,0 +1,232 @@
+package com.nishiyu.enderframelib.gametest;
+
+import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.api.state.UIState;
+import com.nishiyu.enderframelib.menu.PageContainerMenu;
+import com.nishiyu.enderframelib.network.UiActionC2SPacket;
+import com.nishiyu.enderframelib.server.HologramRegistry;
+import com.nishiyu.enderframelib.server.UiRequests;
+import com.nishiyu.enderframelib.server.state.UIStateImpl;
+import com.nishiyu.enderframelib.server.state.UIStateManager;
+import com.nishiyu.enderframelib.server.state.UiIds;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * KubeJS の台本（{@code src/devTest/kubejs}）から作った頁（EF12-2）。名前空間を分けてあり、{@code -PefKubejs} の起動では、ここだけが流れる
+ * （ほかの試験の偽の人は、KubeJS が接続を断る。{@code scripts/check.sh} は、KubeJS の無い起動とある起動の両方を回す）。
+ */
+@GameTestHolder("kubetest")
+@PrefixGameTestTemplate(false)
+public final class KubeScriptGameTest {
+    /** KubeJS の記録は、ここへも同じ行が出る（{@code logs/kubejs/server.log} は、裏のスレッドが数秒ごとに書く）。 */
+    private static final Path LOG = Path.of("logs/latest.log");
+
+    private KubeScriptGameTest() {}
+
+    @GameTest(template = "empty_floor", batch = "kubejs_shop")
+    public static void aScriptMakesAShop(GameTestHelper helper) {
+        ServerPlayer player = PageMenuGameTest.player(helper);
+        UIState log = log();
+        UIStateImpl shop = shown(helper, player, "shop");
+        helper.assertTrue("kubetest:shop".equals(shop.name()), "the name of the page: " + shop.name());
+        same(helper, 10, shop.get("coins"), "a whole number of a script");
+        Map<?, ?> bread = (Map<?, ?>) ((List<?>) shop.get("goods")).get(1);
+        same(helper, "minecraft:bread minecraft:bread*2 Bread 5", bread.get("id") + " " + bread.get("icon") + " " + bread.get("name") + " " + bread.get("price"), "a row of a list");
+
+        act(player, shop, "buy", "minecraft:bread");
+        same(helper, 5, shop.get("coins"), "after buying");
+        helper.assertTrue(held(player, Items.BREAD) == 2, "the script gave " + held(player, Items.BREAD) + " bread");
+        // クライアントの値は、台本が使う前に確かめる
+        for (String wrong : new String[] {"minecraft:diamond", "", "x".repeat(5000)}) act(player, shop, "buy", wrong);
+        act(player, shop, "steal", "minecraft:bread");
+        same(helper, 5, shop.get("coins"), "after wrong values");
+        act(player, shop, "buy", "minecraft:bread");
+        act(player, shop, "buy", "minecraft:apple");
+        same(helper, "0 コインが足りない", shop.get("coins") + " " + shop.get("said"), "without coins");
+        UIStateManager.tickAll();
+        same(helper, "1 0 3", log.get("opened") + " " + log.get("coins") + " " + log.get("actions"), "opened, coins, actions"); // 断った操作は、後の受け手へも渡らない
+        shop.hideFrom(player);
+        shop.close();
+        UIStateManager.tickAll();
+        same(helper, player.getGameProfile().getName() + " 0", log.get("closed"), "the event of the closing");
+        log.close();
+        PageMenuGameTest.finish(helper, player);
+    }
+
+    @GameTest(template = "empty_floor", batch = "kubejs_hud")
+    public static void aScriptShowsSeveralHuds(GameTestHelper helper) {
+        ServerPlayer player = PageMenuGameTest.player(helper), other = PageMenuGameTest.player(helper);
+        UIStateImpl hello = UIStateManager.find(UiIds.personal("kubejs_hud_hello", player));
+        helper.assertTrue(hello != null && hello.isViewer(player), "the HUD of the login event is not shown");
+        for (ServerPlayer one : List.of(player, other)) run(one, "hud");
+        List<UIStateImpl> huds = shownTo(player);
+        helper.assertTrue(huds.size() == 2 && huds.stream().noneMatch(hud -> hud.isViewer(other)), huds.size() + " huds, or shared with another player");
+        UIStateImpl mana = huds.stream().filter(hud -> hud.name().equals("kubetest:mana")).findFirst().orElseThrow();
+        same(helper, 30, mana.get("mana"), "the value of a HUD");
+        same(helper, "minecraft:overworld", huds.stream().filter(hud -> hud != mana).findFirst().orElseThrow().get("place"), "the name of a dimension");
+        run(player, "hud"); // もう一度出しても、2 つのまま
+        helper.assertTrue(shownTo(player).size() == 2, "shown again: " + shownTo(player).size() + " huds");
+        PageMenuGameTest.disconnect(other);
+        PageMenuGameTest.finish(helper, player);
+    }
+
+    @GameTest(template = "empty_floor", batch = "kubejs_box")
+    public static void aScriptMakesAContainer(GameTestHelper helper) {
+        ServerPlayer player = PageMenuGameTest.player(helper);
+        for (int round = 0; round < 2; round++) {
+            player.getInventory().clearContent();
+            player.getInventory().setItem(9, new ItemStack(Items.COAL, 20));
+            player.getInventory().setItem(10, new ItemStack(Items.STONE, 5));
+            UIStateImpl box = shown(helper, player, "box");
+            helper.assertTrue(player.containerMenu instanceof PageContainerMenu && player.containerMenu.slots.size() == 3 + 36, "no slots");
+            int inventory = 3;
+            PageMenuGameTest.click(player, inventory, 0, ClickType.QUICK_MOVE);
+            same(helper, 16, player.containerMenu.getSlot(0).getItem().getCount(), "coal in the slot of a script");
+            PageMenuGameTest.click(player, inventory + 1, 0, ClickType.QUICK_MOVE);
+            helper.assertTrue(player.containerMenu.getSlot(1).getItem().is(Items.COAL) && held(player, Items.STONE) == 5, "a function of the script did not refuse the stone"); // 石炭の残りは入る
+            player.containerMenu.broadcastChanges();
+            same(helper, 16, box.get("coal"), "a value that follows the items");
+            act(player, box, "make", "9");
+            helper.assertTrue(!player.containerMenu.getSlot(2).hasItem(), "a number that is too large was used");
+            act(player, box, "make", "3");
+            same(helper, 3, player.containerMenu.getSlot(2).getItem().getCount(), "a number of the client");
+            PageMenuGameTest.click(player, 2, 0, ClickType.QUICK_MOVE);
+            helper.assertTrue(held(player, Items.DIAMOND) == 3, "the result was not taken");
+            player.connection.handleContainerClose(new ServerboundContainerClosePacket(player.containerMenu.containerId));
+            helper.assertTrue(player.containerMenu == player.inventoryMenu && held(player, Items.COAL) == 20, "the items did not come back: " + held(player, Items.COAL));
+            List<UIStateImpl> next = shownTo(player); // onClose の中の openShop は、1 つおき
+            helper.assertTrue(next.size() == 1 - round, "pages after closing: " + next.size());
+            next.forEach(UIStateImpl::close);
+        }
+        PageMenuGameTest.finish(helper, player);
+    }
+
+    @GameTest(template = "empty_floor", batch = "kubejs_world")
+    public static void aScriptPutsScreensIntoTheWorld(GameTestHelper helper) {
+        ServerPlayer player = PageMenuGameTest.player(helper);
+        run(player, "world");
+        UIStateImpl screen = UIStateManager.find("kubetest:round");
+        helper.assertTrue(screen != null && Integer.valueOf(1).equals(screen.get("round")), "the screen has no page of the script");
+        helper.assertTrue(HologramRegistry.ids().contains("kubetest_sign"), "no hologram");
+        screen.dispatchAction("next", player, new net.minecraft.nbt.CompoundTag());
+        same(helper, 2, screen.get("round"), "after a button of the screen");
+        run(player, "noworld");
+        helper.assertTrue(!HologramRegistry.ids().contains("kubetest_sign") && shownTo(player).isEmpty() && UIStateManager.find("kubetest:round") == null, "left: holograms " + HologramRegistry.ids() + ", pages " + UIStateManager.stateIds());
+        PageMenuGameTest.finish(helper, player);
+    }
+
+    /** 書き間違いは、台本のファイル名と行つきで分かる。失敗する受け手は、サーバーを止めない。 */
+    @GameTest(template = "empty_floor", batch = "kubejs_mistakes", timeoutTicks = 200)
+    public static void aMistakeIsReportedWithItsLine(GameTestHelper helper) {
+        ServerPlayer player = PageMenuGameTest.player(helper);
+        UIStateImpl mistakes = (UIStateImpl) EnderFrameAPI.get().hud(player, Ui.html("<button onclick='server:make'>").session("kubetest:mistakes"));
+        for (String wrong : new String[] {"page", "option", "value", "unknown", "handler"}) act(player, mistakes, "make", wrong);
+        act(player, shownTo(player).stream().filter(page -> page != mistakes).findFirst().orElseThrow(), "go", "");
+        act(player, mistakes, "make", "menu");
+        for (int i = 0; i < 5; i++) player.containerMenu.broadcastChanges();
+        mistakes.close();
+        PageMenuGameTest.disconnect(player);
+        helper.succeedWhen(() -> {
+            List<String> lines = lines();
+            for (String[] wanted : new String[][] {
+                    {"'kubetest shop' is not the name of a page", "page:"}, {"a page has no 'widht'", "option:"}, {"the value 'f' is a", "value:"},
+                    {"The page 'kubetest:shpo' is not on the server", "unknown:"}, {"has no onclick=\"server:gone\"", "handler:"},
+                    {"Error in page.on('go')", "handler:"}, {"Error in menu.value('broken')", "menu:"}, {"the value 'strange' is a function", "menu:"}}) {
+                List<String> found = lines.stream().filter(line -> line.contains(wanted[0])).toList();
+                helper.assertTrue(!found.isEmpty(), "not reported: " + wanted[0]);
+                helper.assertTrue(found.getFirst().contains("start.js#" + lineOf(wanted[1])), "without its line (" + lineOf(wanted[1]) + "): " + found.getFirst());
+                helper.assertTrue(found.size() == 1, found.size() + " times: " + wanted[0]);
+            }
+        });
+    }
+
+    /** {@code /reload} で台本を読み直しても、受け手は 2 重にならない。 */
+    @GameTest(template = "empty_floor", batch = "kubejs_reload", timeoutTicks = 1200)
+    public static void aReloadDoesNotDoubleTheHandlers(GameTestHelper helper) {
+        ServerPlayer player = PageMenuGameTest.player(helper);
+        UIState log = log();
+        UIStateImpl before = shown(helper, player, "box");
+        int[] step = {0};
+        helper.getLevel().getServer().reloadResources(helper.getLevel().getServer().getPackRepository().getSelectedIds()).thenRunAsync(() -> step[0] = 1, helper.getLevel().getServer());
+        helper.succeedWhen(() -> {
+            helper.assertTrue(step[0] == 1, "still reading");
+            step[0] = 2;
+            act(player, before, "make", "2"); // 開いたままの頁は、そのまま動く
+            same(helper, 2, player.containerMenu.getSlot(2).getItem().getCount(), "a page that stayed open");
+            same(helper, 1, log.get("actions"), "the handlers of one action");
+            UIStateImpl shop = shown(helper, player, "shop");
+            act(player, shop, "buy", "minecraft:bread");
+            same(helper, "5 2", shop.get("coins") + " " + log.get("actions"), "after the reload");
+            log.close();
+            PageMenuGameTest.disconnect(player);
+        });
+    }
+
+    // ------------------------------------------------------------------ 部品
+
+    /** 台本が書き込む記録（{@code start.js}）。 */
+    private static UIState log() { return EnderFrameAPI.get().stateOf(Ui.html("<p></p>").session("kubetest:log")); }
+
+    private static void run(ServerPlayer player, String name) {
+        player.level().getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(), "kubetest " + name);
+    }
+
+    /** 見ている頁。入ったときに台本が出す HUD（hud.js の {@code hello}）は除く。 */
+    private static List<UIStateImpl> shownTo(ServerPlayer player) {
+        return UIStateManager.stateIds().stream().map(UIStateManager::find).filter(state -> state.isViewer(player) && !state.instanceId().startsWith("kubejs_hud_hello")).toList();
+    }
+
+    /** {@code name} のコマンドを流し、増えた頁を返す。 */
+    private static UIStateImpl shown(GameTestHelper helper, ServerPlayer player, String name) {
+        run(player, name);
+        return shownTo(player).stream().filter(state -> state.name().equals("kubetest:" + name)).findFirst()
+                .orElseThrow(() -> new IllegalStateException("the script did not open '" + name + "': " + shownTo(player)));
+    }
+
+    private static void act(ServerPlayer player, UIStateImpl page, String action, String value) {
+        UiRequests.act(player, UiActionC2SPacket.of(page.instanceId(), "server:" + action, "go", "onclick", value));
+    }
+
+    private static int held(ServerPlayer player, Item item) { return player.getInventory().countItem(item); }
+
+    private static List<String> lines() {
+        try {
+            return Files.readAllLines(LOG, StandardCharsets.ISO_8859_1).stream().filter(line -> line.contains("KubeJS Server")).toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** {@code start.js} の中で、{@code start} で始まる行の番号。 */
+    private static int lineOf(String start) {
+        try {
+            List<String> script = Files.readAllLines(Path.of("kubejs/server_scripts/start.js"));
+            for (int i = 0; i < script.size(); i++) if (script.get(i).strip().startsWith(start)) return i + 1;
+            return -1;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static void same(GameTestHelper helper, Object expected, Object actual, String what) {
+        helper.assertTrue(expected.equals(actual), what + ": expected " + expected + ", but was " + actual);
+    }
+}

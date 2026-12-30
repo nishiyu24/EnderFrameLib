@@ -62,14 +62,13 @@ public final class McResources {
      * （無ければ空）。以前の :core の既定の解決の順（テーマ → データパック → クライアント → 同梱の UI）を保つため、クライアントの読み口を包む
      * ときと、クライアントの読み口が無い専用サーバーのデータパックの読み口を包むときだけ同梱の UI を引く。
      */
-    public static Function<String, String> around(Function<String, String> next, boolean bundledAfter) {
+    public static Function<String, SourcedText> around(Function<String, SourcedText> next, boolean bundledAfter) {
         return path -> {
             String themed = theme(path);
-            if (themed != null) return themed;
-            String found = next.apply(path);
+            if (themed != null) return SourcedText.own(themed);
+            SourcedText found = next.apply(path);
             if (found != null && !found.isEmpty()) return found;
-            String bundled = bundledAfter ? bundledUi(path) : null;
-            return bundled != null ? bundled : "";
+            return bundledAfter ? SourcedText.own(bundledUi(path), path) : SourcedText.NONE;
         };
     }
 

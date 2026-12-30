@@ -32,6 +32,8 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.entity.EnderDragonRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -71,7 +73,7 @@ final class ClientParts {
     /** 中の世界の {@code LevelRenderer} の世界と、{@code ParticleEngine} の作り手の表。 */
     static final Field RENDERER_LEVEL = of(LevelRenderer.class, "level"), PROVIDERS = of(ParticleEngine.class, "providers");
     private static final Field CRACKS = of(LevelRenderer.class, "destructionProgress"), PARTICLE_LISTS = of(ParticleEngine.class, "particles"),
-            LIGHTS = of(RenderSystem.class, "shaderLightDirections");
+            LIGHTS = of(RenderSystem.class, "shaderLightDirections"), TEXTURES = of(TextureManager.class, "byPath");
     private static final Field LEVEL = of(ClientPacketListener.class, "level"), DATA = of(ClientPacketListener.class, "levelData"), LEVELS = of(ClientPacketListener.class, "levels"),
             CHUNKS = of(ClientPacketListener.class, "serverChunkRadius"), SIMULATED = of(ClientPacketListener.class, "serverSimulationDistance"),
             LIGHT = of(LightTexture.class, "lightPixels"), LIGHT_AT = of(LightTexture.class, "lightTextureLocation");
@@ -181,6 +183,9 @@ final class ClientParts {
     static Long2ObjectMap<SortedSet<BlockDestructionProgress>> cracks(LevelRenderer r) { return get(CRACKS, r); }
 
     static Map<ParticleRenderType, Queue<Particle>> particles(ParticleEngine of) { return get(PARTICLE_LISTS, of); }
+
+    /** 名前の付いた絵の表（試しの記録用）。 */
+    static Map<ResourceLocation, AbstractTexture> textures(TextureManager of) { return get(TEXTURES, of); }
 
     /** 面の向きの陰の、2 つの光の向き（{@code RenderSystem} が持つ配列そのもの）。 */
     static Vector3f[] lights() { return get(LIGHTS, null); }

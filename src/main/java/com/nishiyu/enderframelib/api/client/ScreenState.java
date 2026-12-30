@@ -23,7 +23,10 @@ import java.util.function.Supplier;
 @ApiStatus.NonExtendable
 public interface ScreenState {
 
-    /** Sets a value. {@code null} is shown as an empty text. */
+    /**
+     * Sets a value. {@code null} is shown as an empty text. An {@code ItemStack} becomes the text of the item, for
+     * {@code <img src="item:{{key}}">} ({@link com.nishiyu.enderframelib.api.ItemText}). This is the same for {@link #bind}.
+     */
     ScreenState set(String key, @Nullable Object value);
 
     /** Sets the rows of a {@code data-for} or {@code data-list}. */

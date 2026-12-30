@@ -41,7 +41,7 @@ class PageRefreshTest {
     @BeforeEach
     void start() {
         ClientTemplateManager.clearCache();
-        McResourceText.client(files::get);
+        McResourceText.client(name -> com.nishiyu.enderframelib.resource.SourcedText.own(files.get(name)));
         files.put("mymod:a.css", "#p{width:10px}");
     }
 
@@ -95,7 +95,7 @@ class PageRefreshTest {
     @Test
     @DisplayName("サーバーの頁も、<link> の先のクライアントの CSS だけを替える")
     void aServerPageFollowsTheStylesheetsOfTheClient() {
-        FromServer.send(PageContent.html(LINK + "<div id=p></div>", ""), ID, new CompoundTag(), UiPlacement.SURFACE, 200, 100);
+        FromServer.send(PageContent.html(LINK + "<div id=p></div>", "", null), ID, new CompoundTag(), UiPlacement.SURFACE, 200, 100);
         assertEquals(10, width());
         Element before = element("p");
         files.put("mymod:a.css", "#p{width:30px}");

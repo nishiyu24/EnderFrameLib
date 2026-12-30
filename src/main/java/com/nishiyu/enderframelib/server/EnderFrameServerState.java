@@ -29,7 +29,7 @@ public final class EnderFrameServerState {
     /** Mod 構築時に呼ぶ。static イニシャライザ任せだった登録をここに集める。 */
     public static void init(ServerEvents events) {
         EnderFrameAPI.setInstance(new EnderFrameAPIImpl());
-        DatapackWatch.startInDevelopment(events);
+        PageWatch.start(events);
     }
 
     /** サーバーの tick から呼ばれる定期処理。 */

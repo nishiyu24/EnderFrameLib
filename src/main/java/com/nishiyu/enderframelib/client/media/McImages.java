@@ -5,6 +5,7 @@ import io.github.bulixengine.extension.HostImage;
 import io.github.bulixengine.extension.ImageSource;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.web.HTMLMediaElement;
+import java.util.function.UnaryOperator;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -25,6 +26,7 @@ public final class McImages implements ImageSource {
     static final int RECOUNT_MS = 250;
 
     private final PackImages pack;
+    private final UnaryOperator<String> names;
     private final PageImages page;
     private final RefusedMedia refused = new RefusedMedia();
     private volatile boolean told;
@@ -36,10 +38,12 @@ public final class McImages implements ImageSource {
     /** 結んだビュー（弱い参照: ビューの一覧〈{@code ClientViews}〉がこの口を値に持つので、ビューを生かし続けない）。 */
     private volatile java.lang.ref.WeakReference<View> view = new java.lang.ref.WeakReference<>(null);
 
-    public McImages(PackImages pack) { this(pack, MAX_BYTES); }
+    /** @param names 頁に書いてある名前の読み方（使わせない名前なら null） */
+    public McImages(PackImages pack, UnaryOperator<String> names) { this(pack, names, MAX_BYTES); }
 
-    McImages(PackImages pack, long maxBytes) {
+    McImages(PackImages pack, UnaryOperator<String> names, long maxBytes) {
         this.pack = pack;
+        this.names = names;
         this.page = new PageImages(maxBytes);
     }
 
@@ -68,7 +72,9 @@ public final class McImages implements ImageSource {
             if (image == null && !isPending(src)) refused.missing(src, Refusal::ofImage);
             return image;
         }
-        return pack.load(src);
+        String full = names.apply(src);
+        HostImage image = full == null ? null : pack.load(full);
+        return image != null || full == null || full.equals(src) ? image : pack.load(src);
     }
 
     private @Nullable HostImage web(String src) {

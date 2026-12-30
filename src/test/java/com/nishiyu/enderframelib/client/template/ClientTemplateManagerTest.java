@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.client.template;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
+import com.nishiyu.enderframelib.resource.SourcedText;
 import io.github.bulixengine.web.Element;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,7 +31,7 @@ public class ClientTemplateManagerTest {
         java.util.List<String> asked = new java.util.ArrayList<>();
         ClientTemplateManager.addSource(id -> {
             asked.add(id);
-            return id.equals("mymod:enderframe_ui/panel.html") ? "<div id=\"from-source\">x</div>" : null;
+            return id.equals("mymod:enderframe_ui/panel.html") ? SourcedText.own("<div id=\"from-source\">x</div>") : null;
         });
         ClientTemplate t = ClientTemplateManager.getTemplate("mymod:panel");
         assertNotNull(t);
@@ -52,7 +53,7 @@ public class ClientTemplateManagerTest {
         var api = com.nishiyu.enderframelib.client.boot.EnderFrameClientAPIImpl.INSTANCE;
         java.util.function.Function<String, String> broken = id -> { throw new IllegalStateException("boom"); };
         java.util.function.Function<String, String> source = id -> id.startsWith("mymod:") ? "<p>code " + id + "</p>" : null;
-        ClientTemplateManager.addSource(id -> id.equals("mymod:enderframe_ui/file.html") ? "<p>file</p>" : null);
+        ClientTemplateManager.addSource(id -> id.equals("mymod:enderframe_ui/file.html") ? SourcedText.own("<p>file</p>") : null);
         api.addTemplateSource(broken);
         api.addTemplateSource(source);
         try {

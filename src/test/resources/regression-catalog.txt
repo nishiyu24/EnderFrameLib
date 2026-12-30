@@ -150,7 +150,7 @@ EF6-1 | DatapackReloadTest#onlyChangedPagesAreSentAgain | /reload は、開い�
 EF6-2 | CommandLinesTest#documentedSyntaxRuns, CommandLinesTest#suggestionsRun | コマンドの ID とチャンネルに : と / と , を打てず、mymod:stats も、Tab の候補に出た ID も「余分な字がある」で断られた
 EF6-2 | CommandLinesTest#impossibleCommandsChangeNothing | 無い ID の session clear と使えない名前への publish が成功と言い、ID が別の種類の UI のものだと「予期しない誤り」と出た。できない hologram spawn が頁を残した。無いホログラムの remove が、同じ ID のほかの状態を閉じてから「無い」と言った
 EF6-3 | UiLimitsTest#statesWithoutABlockAreBounded, UiLimitsTest#personalUisAreBoundedPerPlayer | テンプレートの状態と 1 人だけの UI に上限が無く、MOD が閉じ忘れるとサーバーが止まるまで増え続けた
-EF6-5 | JeiIntegrationTest#keysTypedInAFieldOfThePageGoToThePageBeforeJei | JEI があると、頁の欄に打った「r」や「u」を JEI が取り、ポインターの下の品物のレシピを開いた
+EF6-5 | PageTypingTest#keysTypedInAFieldGoToThePageFirst | JEI があると、頁の欄に打った「r」や「u」を JEI が取り、ポインターの下の品物のレシピを開いた
 EF6-5 | JeiIntegrationTest#otherModsSeeTheSizeInTheWindow | 縮めて描いたコンテナ画面の大きさを、倍率を掛ける前の頁の大きさで答えたので、横に空きがあっても JEI の一覧が消えた
 EF7-3 | SessionInputPipelineTest#theTextBeingConvertedDoesNotStay | Minecraft 26 では、頁の欄を選んでも日本語の入力が切られ（26.3 では文字が届かず）、変換の途中の文字も出なかった。欄を選んだことは TypingCheck が実機で見る
 EF7-3 | McSavesGameTest#savesOfTheOldMinecraftAreRead, McSavesGameTest#aBrokenOldSaveIsLeftAlone | 1.21.1 のワールドを Minecraft 26 で開くと、保存の置き場所が変わり、ホログラムとサーバーの頁の保存が消えたように見えた
@@ -174,3 +174,14 @@ EF8-7 | SizeWaitTest#aFrameOfTheOldSizeIsNotShown, SizeWaitTest#aFrameResizedWhi
 EF8-7 | HeadlessContainerScreenTest#slotsGoBackWhenTheScreenLeaves | プレイヤーの持ち物のメニューで頁の画面を出すと、閉じた後も枠が動いたままで、Minecraft の持ち物の画面の品物が違う場所に出るか、消えた
 EF2-19 | TypedOrderTest#aLaterValueDoesNotOvertakeOneThatWaitsForMinecraft, TypedOrderTest#aFieldFocusedSinceTheLastFrameTakesTheKeyWhileMinecraftIsBehind, BorrowedThreadTest#readingAPageNeverRunsItsWork, PagePartTest#tabLeavesABusyPageAtItsEnd | 続けて打つと、頁のスレッドが処理した字の知らせを、Minecraft のスレッドが処理した次の字が追い越し、サーバーに古い値が最後に届くことがあった。その場で処理したときと、頁の状態を読む間に頁の仕事を引き受けたとき。頁が塞がっている間の Tab も、頁の終わりから次の部品へ移れなかった
 EF10-1 | OptionalNetworkTest#everyPacketIsOptional, ServerLinkTest#nothingIsSentWithoutAChannel, ServerLinkTest#withoutAConnectionNothingHappens | EnderFrameLib の無いサーバー（素の Minecraft を含む）に入れず、「NeoForge の動いていないサーバー」と出て切断された
+EF10-2 | SurfaceRegistrationTest#aSurfaceAskedForTooLateIsRefused | 品物・ブロック・実体の面を、Minecraft が描き手を集めた後に登録すると、何も言わずに捨てられ、面が映らなかった
+EF10-4 | ClientResourcesTest#aPackOfAModIsOwn | ゲームの中では、全ての MOD の頁が「サーバーの頁」と判定された（NeoForge が MOD のパックの印を付け替える）
+EF10-4 | ClientWorldLeaveTest#aTemplateOfTheLastWorldIsNotUsedInTheNext | 前のワールドのデータパックから読んだテンプレートが、次のワールド（別のサーバー）でも使われた
+EF2-11 | McAudioOutputTest#theSoundComesBackOnTheNewDevice, McAudioOutputTest#nothingTouchesTheOldNumbers, McAudioOutputTest#aPausedVideoStaysPaused | F3+T や音の出力先の切り替えで Minecraft が音の装置を開き直すと、動画の音が消えたままになり、古い番号で Minecraft の音を止める恐れもあった
+EF5-8 | HudOrderTest#pagesStayUnderTheDebugText, HudOrderTest#pagesComeBeforeAReplacedDebugText | F3 の文字の帯やチャットの地と重なった所の、HUD の頁が欠けた（Minecraft の HUD が層ごとに書き残す奥行きに負けた）。欠けないことは PagesCheck が実機で見る
+EF11-2 | ImageTitlesTest#imagesAddedOrChangedLaterAreNamedToo | 品物の画像の src が替わっても、前の品物の名前（title）が残った
+EF7-4 | SampleContainerScreenTest#otherModsReadTheScreenAndTheSlotsInGuiUnits | コンテナの頁の大きさと枠の位置を CSS px で持ち、画面の全体に頁の倍率を掛けたので、EMI の一覧が頁に重なり、REI の一覧が出なかった
+EF11-3 | PageMenuGameTest#aLateCloseDoesNotCloseTheNextPage | Esc と行き違いに開いた次の頁を、前の画面を閉じた知らせが閉じ、画面だけが残って何も動かせなくなった
+EF11-3 | PageMenuGameTest#aPageCanOpenAnotherWhenItCloses | 閉じたときの受け手（onClose）で次の頁を開くと、閉じる処理が終わらず、サーバーが落ちた
+EF7-5 | PageTypingTest#keysTypedInAFieldGoToThePageFirst, PageTypingTest#aPressOutsideThePageLeavesTheField, PageTypingTest#anotherFieldOnTheScreenKeepsItsKeys | EMI か REI があると、品物の上にポインターを置いて頁の欄に打った「r」や「u」が入らず、レシピが開いた
+EF7-5 | ViewerAnswersTest#theListAvoidsEveryPage | 持ち物などの画面の右に置いた頁に、EMI と REI の一覧が重なった

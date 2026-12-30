@@ -149,13 +149,16 @@ public final class ImageMemory {
     }
 
     /** 全て忘れる（取得中のものは、届けば覚える）。 */
-    public synchronized void clear() {
-        names.values().removeIf(k -> {
-            loosen(k);
-            k.data = new WeakReference<>(null);
-            k.failures = 0;
-            return k.waiters == null;
-        });
+    public synchronized void clear() { names.values().removeIf(this::forget); }
+
+    /** {@code changed} の画像だけを忘れる。 */
+    synchronized void forget(Set<String> changed) { names.entrySet().removeIf(e -> changed.contains(e.getKey()) && forget(e.getValue())); }
+
+    private boolean forget(Known k) {
+        loosen(k);
+        k.data = new WeakReference<>(null);
+        k.failures = 0;
+        return k.waiters == null;
     }
 
     /** 強く持っているバイト数。 */

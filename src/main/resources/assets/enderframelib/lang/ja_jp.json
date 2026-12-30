@@ -175,7 +175,6 @@
   "commands.enderframelib.state.list": "§b[UIState（%s 件）]§r %s",
   "commands.enderframelib.state.info": "§b[UIState の情報]§r ID=%s テンプレート=%s 見ている人=%s 値=%s",
   "commands.enderframelib.screen.facing": "向き「%s」は使えません。north・south・east・west のどれかにしてください",
-  "commands.enderframelib.screen.no_block": "画面のブロックが登録されていません: %s",
   "commands.enderframelib.screen.none": "%s に画面のブロックがありません",
   "commands.enderframelib.screen.no_master": "画面の元になるブロックが %s にありません",
   "commands.enderframelib.screen.placed": "%3$s に %1$s×%2$s ブロックの画面を置きました（向き=%4$s、UI=%5$s）",

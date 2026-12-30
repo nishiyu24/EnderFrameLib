@@ -1,0 +1,22 @@
+// 世界の画面とホログラム: 何人かで見る、同じ値の頁。/kubetest world、/kubetest noworld
+let round = 0
+
+function corner(player) { return player.level.getBlock(player.blockX - 1, player.blockY, player.blockZ - 4) }
+
+function showWorld(player) {
+  round = 1
+  EnderFrame.placeScreen(corner(player), 'south', 3, 2, { page: 'kubetest:board', id: 'kubetest:round' })
+    .set('round', round)
+    .on('next', event => event.page.set('round', ++round))
+  EnderFrame.hologram(player.level, 'kubetest_sign', [player.x + 2.5, player.y + 1.5, player.z - 3], 'kubetest:board', { width: 2, height: 1, yaw: 0, interactive: false })
+    .set('round', '★')
+}
+
+// サーバーを起動し直した後も、見に来た人に回の数字を出す
+EnderFrameEvents.opened('kubetest:board', event => { if (event.page.get('round') == null) event.page.set('round', round) })
+
+function hideWorld(player) {
+  EnderFrame.find('kubetest:round').close() // 画面を片付けても、ID の付いた頁はしばらく残る
+  EnderFrame.removeScreen(corner(player))
+  EnderFrame.removeHologram(player.level, 'kubetest_sign')
+}

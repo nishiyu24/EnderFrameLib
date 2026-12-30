@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client.media;
 
+import com.nishiyu.enderframelib.resource.McResourceText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 
@@ -197,6 +198,12 @@ final class ResourceVideos {
     }
 
     private static InputStream openGameResource(String name) {
+        try {
+            InputStream placed = McResourceText.folder().open(name);
+            if (placed != null) return placed;
+        } catch (IOException e) {
+            return null;
+        }
         ResourceLocation loc = ResourceLocation.tryParse(name);
         Minecraft mc = Minecraft.getInstance();
         if (loc == null || mc == null) return null;

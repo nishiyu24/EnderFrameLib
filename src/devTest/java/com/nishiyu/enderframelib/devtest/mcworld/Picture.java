@@ -1,14 +1,14 @@
 package com.nishiyu.enderframelib.devtest.mcworld;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.Arrays;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 
 /**
  * GL から読み戻した絵 1 枚（実体の絵・粒子の絵・文字の頁）。遊ぶ人の Minecraft が今使っている画素そのもので、リソースパックや通信で届く姿も同じ道で読める。
- * {@link #read} のほかは、どのスレッドから読んでもよい。
+ * {@link #ask} のほかは、どのスレッドから読んでもよい。
  */
 final class Picture {
     /** 平均の色を引く表の、1 辺の升目の上限と、升目ごとの値の数。 */
@@ -58,22 +58,29 @@ final class Picture {
         }
     }
 
-    /** GL の絵 {@code id} を読む（Minecraft のスレッド）。まだ中身の無い絵なら null。 */
+    /** GL の絵 {@code id} を頼む（Minecraft のスレッド）。まだ中身の無い絵なら null。 */
     @Nullable
-    static Picture read(int id) {
+    static Gallery.Order ask(int id) {
         RenderSystem.bindTexture(id);
         int w = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH), h = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
         if (w <= 0 || h <= 0) return null;
         boolean repeat = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S) == GL11.GL_REPEAT, smooth = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER) == GL11.GL_LINEAR;
-        try (NativeImage img = new NativeImage(w, h, false)) {
-            img.downloadTexture(0, false);
-            int[] p = img.getPixelsRGBA();
-            for (int i = 0; i < p.length; i++) p[i] = BlockAtlas.argb(p[i]);
-            return new Picture(w, h, p, repeat, smooth);
-        }
-    }
+        Readback back = new Readback(w * h, () -> GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, 0L));
+        return new Gallery.Order() {
+            @Override public boolean ready() { return back.ready(); }
 
-    boolean same(Picture o) { return width == o.width && height == o.height && Arrays.equals(argb, o.argb); }
+            @Override
+            public Picture take(@Nullable Picture before) {
+                int[] p = new int[w * h];
+                try (back) {
+                    if (!back.read(from -> from.get(p))) return before;
+                }
+                return before != null && before.width == w && before.height == h && Arrays.equals(before.argb, p) ? before : new Picture(w, h, p, repeat, smooth);
+            }
+
+            @Override public void drop() { back.close(); }
+        };
+    }
 
     /**
      * uv の箱の中の平均の色（表示の値 0〜1）を {@code out[0..2]} へ、描かれた画素の、濃いほど重く数えた平均の不透明さ（何も無ければ 0）を返す。箱は升目へ広げる。繰り返す絵の、端をまたぐ箱は全体の平均。

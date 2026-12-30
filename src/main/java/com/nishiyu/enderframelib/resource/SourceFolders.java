@@ -21,9 +21,6 @@ import java.util.Objects;
  * 読む（EF6-1）。保存しただけで、見張りが気づく。配布の起動と、JAR の MOD・資源パックのファイルには効かない。
  */
 public final class SourceFolders {
-    /** {@code ResourcePackLoader} が MOD の資源に付ける名前の頭。後ろは、MOD の ID をカンマで並べたもの。 */
-    private static final String MOD_PACK = "mod/";
-
     /** MOD の ID → 書いている方のフォルダー。 */
     private final Map<String, List<Path>> folders;
 
@@ -69,8 +66,8 @@ public final class SourceFolders {
     }
 
     private @Nullable Path written(String pack, String file) {
-        if (folders.isEmpty() || !pack.startsWith(MOD_PACK)) return null;
-        for (String mod : pack.substring(MOD_PACK.length()).split(",")) {
+        if (folders.isEmpty()) return null;
+        for (String mod : Loader.modsOf(pack)) {
             for (Path folder : folders.getOrDefault(mod, List.of())) {
                 Path at = folder.resolve(file);
                 if (Files.isRegularFile(at)) return at;

@@ -185,7 +185,7 @@ public class HeadlessContainerScreenTest {
     void f5ReadsTheTemplateFileAgain() {
         AtomicReference<String> file = new AtomicReference<>("<p id=p>old</p>");
         ClientTemplateManager.clearCache();
-        ClientTemplateManager.addSource(id -> id.equals("mymod:enderframe_ui/file.html") ? file.get() : null);
+        ClientTemplateManager.addSource(id -> id.equals("mymod:enderframe_ui/file.html") ? com.nishiyu.enderframelib.resource.SourcedText.own(file.get()) : null);
         TestMachineContainerScreen screen = new TestMachineContainerScreen(menu, inventory, Component.literal("x"), "mymod:file", INSTANCE_ID);
         screen.support().load(true);
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
@@ -231,6 +231,10 @@ public class HeadlessContainerScreenTest {
     private static class TestMachineContainerScreen extends AbstractEnderContainerScreen<DummyMenu> {
         public TestMachineContainerScreen(DummyMenu menu, Inventory inventory, Component title, String templateId, String instanceId) {
             super(menu, inventory, title, templateId, instanceId, 800, 600);
+            // 頁の 1 CSS px が GUI の 1 単位になる窓
+            setViewportMarginRatio(1f);
+            width = 800;
+            height = 600;
         }
 
         // buildInitialHtml() の実装は不要（デフォルト実装が提供される）

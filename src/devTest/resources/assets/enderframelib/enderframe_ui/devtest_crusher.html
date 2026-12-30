@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- メニューの型も画面の型も書かない機械の見本（SampleCrusher。開発の起動だけ）。枠の番号は PageMenu に足した順: 0 燃料、1 材料、2 できた物、3 から持ち物 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>見本の砕く機械</title>
+<style>
+  body { margin: 0; width: 176px; height: 166px; padding: 7px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px;
+         background: #c6c6c6; color: #3f3f3f; font: 9px sans-serif; }
+  .work { flex: 1; display: flex; align-items: center; gap: 6px; }
+  .mc-slot { flex: none; width: 18px; height: 18px; box-sizing: border-box; background: #8b8b8b; border: 1px solid #373737; border-right-color: #fff; border-bottom-color: #fff; }
+  progress { width: 32px; height: 8px; }
+  button { font: 7px sans-serif; padding: 1px 3px; white-space: nowrap; }
+</style>
+</head>
+<body>
+  <div class="work">
+    <mc-slot index="0"></mc-slot><mc-slot index="1"></mc-slot>
+    <progress id="bar" max="100" value="{{progress}}"></progress><span id="progress">{{progress}}</span>
+    <mc-slot index="2"></mc-slot><span id="crushed">{{crushed}}</span>
+    <button id="reset" onclick="server:reset">0 に戻す</button>
+  </div>
+  <mc-inventory start="3"></mc-inventory>
+</body>
+</html>

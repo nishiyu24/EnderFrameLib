@@ -44,7 +44,7 @@ final class CommandArgs {
      * （できないと言いながら、ブロックや別の画面を替えたままにしない。EF6-2）。{@code id} が空なら、置く場所から決まる ID なので UI だけを見る。
      */
     static boolean canLoad(CommandSourceStack source, String id, ResourceLocation uiId) {
-        if (UiOpener.resolveServerHtml(uiId) == null) {
+        if (UiOpener.serverPage(uiId) == null) {
             Replies.noUi(source, uiId);
         } else if (id.isEmpty()) {
             return true;

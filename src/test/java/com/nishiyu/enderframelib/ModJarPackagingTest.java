@@ -75,15 +75,27 @@ class ModJarPackagingTest {
         assertCaught("内包した JAR", m -> put(m, ModJarInspector.JARJAR_DIR + "lwjgl-3.3.3.jar", new byte[] {1}));
     }
 
-    /** EF6-5: JEI の無い起動で落ちないよう、連携のパッケージの外からは JEI の型も連携の型も名指さない。 */
+    /** EF12-2: KubeJS の無い起動で落ちないよう、連携のパッケージの外からは KubeJS の型も連携の型も名指さない。 */
     @Test
-    void aReferenceToJeiOutsideTheIntegrationIsCaught() throws IOException {
-        byte[] integration = ModJarInspector.read(Files.readAllBytes(modJar)).get("com/nishiyu/enderframelib/client/jei/JeiIntegration.class");
-        assertNotNull(integration, "配布 JAR に JEI との連携が無い");
-        assertCaught("JEI の無い起動で読まれる型が JEI の連携を名指す: com/nishiyu/enderframelib/client/Other.class",
-                m -> put(m, "com/nishiyu/enderframelib/client/Other.class", integration));
-        assertCaught("根に mezz/jei/", m -> put(m, "mezz/jei/api/IModPlugin.class", new byte[] {1}));
-        assertCaught("JEI との連携が無い", m -> m.remove("com/nishiyu/enderframelib/client/jei/JeiIntegration.class"));
+    void aMissingKubeJsPluginIsCaught() throws IOException {
+        byte[] plugin = ModJarInspector.read(Files.readAllBytes(modJar)).get("com/nishiyu/enderframelib/kubejs/EnderFrameKubePlugin.class");
+        assertNotNull(plugin, "配布 JAR に KubeJS との連携が無い");
+        assertCaught("kubejs.plugins.txt の指す型が無い", m -> m.remove("com/nishiyu/enderframelib/kubejs/EnderFrameKubePlugin.class"));
+        assertCaught("kubejs.plugins.txt の指す型が無い", m -> m.remove("kubejs.plugins.txt"));
+    }
+
+    /** EF6-5・EF7-5・EF12-2: ほかの MOD の無い起動で落ちないよう、連携のパッケージの外からは、相手の型も連携の型も名指さない。 */
+    @Test
+    void aReferenceToAnotherModOutsideItsIntegrationIsCaught() throws IOException {
+        for (List<String> each : List.of(List.of("JEI", "client/jei/JeiIntegration", "mezz/jei/api/IModPlugin"), List.of("EMI", "client/emi/EmiIntegration", "dev/emi/emi/api/EmiPlugin"),
+                List.of("REI", "client/rei/ReiIntegration", "me/shedaniel/rei/api/client/plugins/REIClientPlugin"), List.of("KubeJS", "kubejs/EnderFrameKubePlugin", "dev/latvian/mods/kubejs/KubeJS"))) {
+            String mod = each.get(0), ours = "com/nishiyu/enderframelib/" + each.get(1) + ".class", other = "com/nishiyu/enderframelib/client/Other.class";
+            byte[] integration = ModJarInspector.read(Files.readAllBytes(modJar)).get(ours);
+            assertNotNull(integration, "配布 JAR に " + mod + " との連携が無い");
+            assertCaught(mod + " の無い起動で読まれる型が " + mod + " の連携を名指す: " + other, m -> put(m, other, integration));
+            assertCaught("根に " + mod + " がある", m -> put(m, each.get(2) + ".class", new byte[] {1}));
+            assertCaught(mod + " との連携が無い", m -> m.remove(ours));
+        }
     }
 
     /** EF7-1: 新しい NeoForge を断る範囲と、配布元・報告先の抜け。 */

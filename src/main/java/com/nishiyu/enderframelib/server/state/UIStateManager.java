@@ -177,6 +177,7 @@ public final class UIStateManager {
                 state.reportOnce("*", "failed to flush", e);
             }
         }
+        UiWatchers.tickEnded();
     }
 
     /** ログアウト: 全ての状態の閲覧者と招きから外し、その人だけの UI を閉じる。 */
@@ -293,6 +294,7 @@ public final class UIStateManager {
             state.close(false);
         }
         STATES.clear();
+        UiWatchers.forget();
     }
 
     /**

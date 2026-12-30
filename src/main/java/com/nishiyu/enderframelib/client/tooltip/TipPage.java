@@ -10,6 +10,7 @@ import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
 import com.nishiyu.enderframelib.client.renderer.SurfaceStyle;
 import com.nishiyu.enderframelib.client.template.ClientTemplate;
 import com.nishiyu.enderframelib.client.tooltip.TipWait.Show;
+import com.nishiyu.enderframelib.resource.SourcedText;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.host.FrameSnapshot;
 import io.github.bulixengine.web.DOMRect;
@@ -82,7 +83,7 @@ final class TipPage {
     private final AtomicBoolean queued = new AtomicBoolean();
 
     /** 読み込んだ HTML と、それを読み込む前の文書（論理の側）。 */
-    private @Nullable String html;
+    private @Nullable SourcedText html;
     private @Nullable Document old;
     /** 前に入れた値の鍵（論理の側）。 */
     private Set<String> keys = Set.of();
@@ -134,8 +135,8 @@ final class TipPage {
         now.content.values().forEach((key, value) -> put(store, key, value));
         keys = now.content.values().keySet();
         ClientTemplate template = now.content.template();
-        if (!template.html().equals(html)) {
-            html = template.html();
+        if (!template.page().equals(html)) {
+            html = template.page();
             old = session.dom();
             session.loadLocalHtml(html, template.file(), session.width(), session.height());
         }

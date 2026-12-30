@@ -11,6 +11,7 @@
 <main>
 <nav aria-label="Contents"><details open=""><summary>Contents</summary>
 <a href="#section-1">Machine UIs with headless state (recommended)</a>
+<a href="#section-4">Machines and chests with item slots</a>
 <a href="#section-2">In-world screens driven by state</a>
 <a href="#section-3">Holograms and items driven by state</a>
 </details></nav>
@@ -69,6 +70,55 @@ second UI, give that UI its own instance id. To change what a block screen shows
 <code>setCustomTemplateId</code>; players nearby see the new template at once.</p>
 <p>When a screen opens again, values the server has removed since then are gone. Values the page set itself, such as the
 selected tab, stay as long as the session lives.</p>
+<h2 id="section-4">Machines and chests with item slots</h2>
+<p>Give <code>open</code> a <code>PageMenu</code>, and the page gets slots that hold real items. You do not write or register a menu type, a
+menu class or a screen:</p>
+<pre><code class="language-java">import com.nishiyu.enderframelib.api.PageMenu;
+
+EnderFrameAPI.get().open(player, Ui.template(&quot;mymod:crusher&quot;).at(crusher), PageMenu.create()
+        .slot(crusher.items, 0, slot -&gt; slot.accepts(Ingredient.of(ItemTags.COALS)))   // slot 0: fuel
+        .slot(crusher.items, 1)                                                        // slot 1: input
+        .slot(crusher.items, 2, slot -&gt; slot.takeOnly())                               // slot 2: result
+        .value(&quot;progress&quot;, () -&gt; crusher.progress * 100 / CRUSH_TIME));
+</code></pre>
+<pre><code class="language-html">&lt;mc-slot index=&quot;0&quot;&gt;&lt;/mc-slot&gt; &lt;mc-slot index=&quot;1&quot;&gt;&lt;/mc-slot&gt;
+&lt;progress max=&quot;100&quot; value=&quot;{{progress}}&quot;&gt;&lt;/progress&gt;
+&lt;mc-slot index=&quot;2&quot;&gt;&lt;/mc-slot&gt;
+&lt;mc-inventory start=&quot;3&quot;&gt;&lt;/mc-inventory&gt;
+</code></pre>
+<ul>
+<li><strong>Numbers:</strong> slots are numbered from 0 in the order you add them. The player's inventory follows (27 slots, then the 9 of the
+hotbar); leave it out with <code>withoutInventory()</code>. Any element with <code>data-slot=&quot;1&quot;</code> is a slot too.</li>
+<li><strong>Items:</strong> <code>crusher.items</code> is any Minecraft <code>Container</code>, such as a <code>SimpleContainer</code> or a chest. For
+NeoForge's item handlers, pass your own slot: <code>slot(new SlotItemHandler(handler, 0, 0, 0))</code>.</li>
+<li><strong>Size:</strong> one CSS pixel is one GUI unit, as in Minecraft's own containers. The size is that of the <code>Ui</code>, or
+<code>size(width, height)</code>, or 176 by 166. A page that does not fit in the window is made smaller.</li>
+<li><strong>Slots in a flex row:</strong> give them <code>flex: none</code>. Without it, a row that is too narrow squeezes the slots, and the
+item no longer sits in the middle of its frame.</li>
+<li><strong>Values and buttons</strong> work as in every other page: <code>open</code> returns the <code>UIState</code>. <code>value</code> reads a value of
+your machine in every tick, only while the menu is open.</li>
+</ul>
+<table>
+<thead><tr><th>Rule of a slot</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>accepts(ingredient)</code></td><td>Only these items go in</td></tr>
+<tr><td><code>acceptsIf(stack -&gt; …)</code></td><td>Only items that pass your test go in. The test runs on the server only, so a refused item is seen in
+the slot until the server answers. Use <code>accepts</code> where you can</td></tr>
+<tr><td><code>takeOnly()</code></td><td>Items come out but do not go in</td></tr>
+<tr><td><code>viewOnly()</code></td><td>The item is only shown</td></tr>
+<tr><td><code>max(16)</code></td><td>The most items in the slot</td></tr>
+<tr><td><code>noShiftClick()</code></td><td>A Shift-click in the inventory does not fill the slot</td></tr>
+<tr><td><code>onTake((player, stack) -&gt; …)</code></td><td>Runs on the server after a player took items out</td></tr>
+</tbody>
+</table>
+<p>A Shift-click moves items from the page to the inventory, and from the inventory to the first slots that accept them.</p>
+<p>The server decides what moves. What the client sends is only which slot was clicked and how. Several players can open the same container. The
+menu closes when a container is gone or too far away, as Minecraft's own do. For a block without a container, add <code>at(blockEntity)</code>, and for a
+condition of your own <code>validWhile(player -&gt; …)</code>. <code>giveBack(container)</code> returns the items when the menu closes, as a crafting table
+does, and <code>onClose(player -&gt; …)</code> runs then.</p>
+<p>Make a new <code>PageMenu</code> each time you open a page. The page needs EnderFrameLib on the client: for a player without it, <code>open</code>
+returns <code>null</code> and nothing opens. To draw on the screen or to handle its keys yourself, write a menu type and extend
+<a href="client-and-hybrid.html"><code>AbstractEnderContainerScreen</code></a>.</p>
 <hr />
 <h2 id="section-2">In-world screens driven by state</h2>
 <p>A block screen can be fed by the same template and <code>UIState</code> instead of a server-held HTML session. Extend

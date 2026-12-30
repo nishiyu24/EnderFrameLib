@@ -12,6 +12,7 @@ net.minecraft.world.entity.animal.Pig net.minecraft.world.entity.animal.pig.Pig
 net.minecraft.world.entity.animal.Sheep net.minecraft.world.entity.animal.sheep.Sheep
 net.minecraft.gametest.framework.GameTest com.nishiyu.enderframelib.gametest.McGameTest
 net.minecraft.client.GuiMessage net.minecraft.client.multiplayer.chat.GuiMessage
+net.minecraft.world.inventory.ClickType net.minecraft.world.inventory.ContainerInput
 net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.gui.components.toasts.ToastManager
 
 # 基底の型: 1.21.1 の形のメソッドのまま書けるようにする橋（src/mc/26 の mc パッケージ）
@@ -95,10 +96,10 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~ \bPoseStack pose = guiGraphics\.pose\(\); => org.joml.Matrix3x2fStack pose = guiGraphics.pose();
 ~[WebDevTools] \bpose\.pushPose\(\) => pose.pushMatrix()
 ~[WebDevTools] \bpose\.popPose\(\) => pose.popMatrix()
-~[AbstractEnderContainerScreen] \bpose\.pushPose\(\) => pose.pushMatrix()
-~[AbstractEnderContainerScreen] \bpose\.popPose\(\) => pose.popMatrix()
-~[AbstractEnderContainerScreen] \bpose\.translate\((.+), 0\); => pose.translate($1);
-~[AbstractEnderContainerScreen] \bpose\.scale\((.+), 1\.0f\); => pose.scale($1);
+~[gui/ScreenPage] \bpose\.pushPose\(\) => pose.pushMatrix()
+~[gui/ScreenPage] \bpose\.popPose\(\) => pose.popMatrix()
+~[gui/ScreenPage] \bpose\.translate\((.+), 0\); => pose.translate($1);
+~[gui/ScreenPage] \bpose\.scale\(scale\(\), scale\(\), scale\(\)\); => pose.scale(scale(), scale());
 ~[PagePart] \bscreen\.keyPressed\(([^()]+)\) => screen.keyPressed(com.nishiyu.enderframelib.mc.client.McKeys.event($1))
 ~[TipPart] ^\s*graphics\.pose\(\)\..*$ =>
 ~[TipPart] \bgetHeight\(\) => getHeight(Font font)
@@ -143,3 +144,5 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~[compat/] \bgamerule logAdminCommands\b => gamerule log_admin_commands
 ~[PerfMeter] \bRenderLevelStageEvent\b => SubmitCustomGeometryEvent
 ~[NoticesCheck] "visible" => "visibleToasts"
+~[devtest/compat/] \bMC\.resizeDisplay\(\) => MC.resizeGui()
+~[gui/ScreenPage] \bgraphics\.renderTooltip\( => graphics.setTooltipForNextFrame(

@@ -341,15 +341,6 @@ public class ArchitectureTest {
     // サーバー・ネットワーク（T7 / S11）
     // ------------------------------------------------------------------
 
-    @Test
-    public void testScriptingBridgeHoldsNoGlobalProviderMap() throws IOException {
-        Path bridgePath = MAIN.resolve("api/EnderFrameScriptingBridge.java");
-        assertTrue(Files.isRegularFile(bridgePath));
-        String content = Files.readString(bridgePath);
-        assertFalse(content.contains("GLOBAL_PROVIDERS"),
-                "GLOBAL_PROVIDERS は UiProviders へ集約し、窓口クラスはステートレスにしてください（STRUCTURE_PLAN S11）。");
-    }
-
     /** サーバーは文書を持たない（EF8-2）: 頁は読んだら捨て（{@code PageText}・{@code DocumentCss}）、文書を触るのはクライアントだけ。 */
     @Test
     public void theServerHoldsNoDocument() throws IOException {

@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client.tooltip;
 
 import com.nishiyu.enderframelib.api.client.TooltipPage;
+import com.nishiyu.enderframelib.client.ItemSpecs;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
@@ -22,19 +23,21 @@ record TipContent(TooltipPage page, ItemStack stack, Map<String, Object> values,
     /** {@code rows} は、Minecraft とほかの MOD が集めた行（文字だけ）。 */
     static TipContent of(TooltipPage page, ItemStack stack, List<FormattedText> rows) {
         List<TipText> lines = rows.stream().map(TipText::of).toList();
-        return new TipContent(page, stack, values(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), stack.getCount(), lines, page.values().apply(stack)),
+        return new TipContent(page, stack, values(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), ItemSpecs.text(stack.copyWithCount(1)),
+                stack.getCount(), lines, page.values().apply(stack)),
                 page.whole() ? lines : List.of());
     }
 
     /** 頁に渡す値。{@code given} は作り手が決めたもので、同じ鍵なら、こちらが勝つ。 */
-    static Map<String, Object> values(String item, int count, List<TipText> lines, @Nullable Map<String, ?> given) {
+    static Map<String, Object> values(String id, String item, int count, List<TipText> lines, @Nullable Map<String, ?> given) {
         TipText name = lines.isEmpty() ? new TipText(List.of()) : lines.getFirst();
         Map<String, Object> values = new LinkedHashMap<>();
+        values.put("id", id);
         values.put("item", item);
         values.put("count", String.valueOf(count));
         values.put("name", name.plain());
         values.put("color", name.color() != null ? name.color() : "#ffffff");
-        if (given != null) given.forEach((key, value) -> values.put(key, value instanceof List<?> list ? rows(list) : value == null ? "" : String.valueOf(value)));
+        if (given != null) given.forEach((key, value) -> values.put(key, value instanceof List<?> list ? rows(list) : ItemSpecs.text(value)));
         return values;
     }
 
@@ -42,7 +45,7 @@ record TipContent(TooltipPage page, ItemStack stack, Map<String, Object> values,
     private static List<Map<String, String>> rows(List<?> list) {
         return list.stream().map(row -> {
             Map<String, String> copy = new LinkedHashMap<>();
-            if (row instanceof Map<?, ?> cells) cells.forEach((key, value) -> copy.put(String.valueOf(key), value == null ? "" : String.valueOf(value)));
+            if (row instanceof Map<?, ?> cells) cells.forEach((key, value) -> copy.put(String.valueOf(key), ItemSpecs.text(value)));
             return copy;
         }).toList();
     }

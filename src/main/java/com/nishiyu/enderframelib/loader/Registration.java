@@ -8,6 +8,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
@@ -44,6 +45,9 @@ public final class Registration {
     public <A extends ArgumentType<?>> void argumentType(ResourceLocation id, Class<A> type, ArgumentTypeInfo<A, ?> info) {
         entries(Registries.COMMAND_ARGUMENT_TYPE, add -> add.accept(id, ArgumentTypeInfos.registerByClass(type, info)));
     }
+
+    /** メニューの型。 */
+    public void menuType(ResourceLocation id, MenuType<?> type) { entries(Registries.MENU, add -> add.accept(id, type)); }
 
     /** クリエイティブタブ。 */
     public void creativeTab(ResourceLocation id, Component title, Supplier<ItemStack> icon, CreativeModeTab.DisplayItemsGenerator items) {

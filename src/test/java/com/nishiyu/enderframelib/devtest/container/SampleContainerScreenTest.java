@@ -4,29 +4,32 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.client.ServerLink;
-import com.nishiyu.enderframelib.api.client.ScreenTesting;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.MinecraftTestBootstrap;
+import com.nishiyu.enderframelib.api.client.GhostDropTarget;
+import com.nishiyu.enderframelib.api.client.ScreenTesting;
 import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.ServerLink;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
 import com.nishiyu.enderframelib.client.gui.WebRecipeViewerBridge;
-import com.nishiyu.enderframelib.api.client.GhostDropTarget;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Element;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -78,11 +81,19 @@ public class SampleContainerScreenTest {
 
         int top() { return topPos; }
 
+        /** ほかの MOD が読む、画面の大きさ。 */
+        List<Integer> image() { return List.of(leftPos, topPos, imageWidth, imageHeight); }
+
         float scale() { return getGuiScaleFactor(); }
 
-        /** バニラが枠を描く画面の位置（{@code render} は leftPos・topPos を中心に倍率を掛けてから枠を leftPos + x に描く）。 */
+        /** 品物を描く、窓の中の位置（{@code ScreenSupport#drawSlot} と同じ）。 */
         double[] drawnSlot(Slot slot) {
-            return new double[]{leftPos + slot.x * getGuiScaleFactor(), topPos + slot.y * getGuiScaleFactor()};
+            PoseStack pose = new PoseStack();
+            GuiGraphics graphics = made(GuiGraphics.class, "pose", pose);
+            Vector3f[] at = new Vector3f[1];
+            pose.translate(leftPos, topPos, 0);
+            support().drawSlot(graphics, slot, () -> at[0] = pose.last().pose().transformPosition(slot.x, slot.y, 0, new Vector3f()));
+            return new double[] {at[0].x, at[0].y};
         }
 
         /** レシピビューアが名前 {@code id} の品物を的 {@code target} に落とした（品物への解決は Minecraft のレジストリが要るので後）。 */
@@ -100,17 +111,24 @@ public class SampleContainerScreenTest {
         }
     }
 
-    private static Inventory inventory() throws ReflectiveOperationException {
-        Field f = Unsafe.class.getDeclaredField("theUnsafe");
-        f.setAccessible(true);
-        Inventory inventory = (Inventory) ((Unsafe) f.get(null)).allocateInstance(Inventory.class);
-        Field items = Inventory.class.getDeclaredField("items");
-        items.setAccessible(true);
-        items.set(inventory, NonNullList.withSize(36, ItemStack.EMPTY));
-        return inventory;
+    private static Inventory inventory() { return made(Inventory.class, "items", NonNullList.withSize(36, ItemStack.EMPTY)); }
+
+    /** ゲームの要る初期化を通らずに作り、欄を 1 つだけ入れる。 */
+    private static <T> T made(Class<T> type, String field, Object value) {
+        try {
+            Field f = Unsafe.class.getDeclaredField("theUnsafe");
+            f.setAccessible(true);
+            T made = type.cast(((Unsafe) f.get(null)).allocateInstance(type));
+            Field into = type.getDeclaredField(field);
+            into.setAccessible(true);
+            into.set(made, value);
+            return made;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
-    private Probe openScreen() throws ReflectiveOperationException {
+    private Probe openScreen() {
         Inventory inventory = inventory();
         SampleMenu menu = new SampleMenu(null, 1, inventory, new SimpleContainer(SampleMenu.BOX_SLOTS));
         Probe screen = new Probe(menu, inventory);
@@ -152,6 +170,21 @@ public class SampleContainerScreenTest {
             if (!screen.hovers(slot, cx, cy)) bad.add(slot.index + ": 描いた所 (" + cx + ", " + cy + ") の押下が枠に当たらない");
         }
         assertEquals(List.of(), bad, "品物の枠が頁の枠（data-slot）・押下の位置とずれる（左 " + screen.left() + "・倍率 " + screen.scale() + "）");
+    }
+
+    /** 品物の一覧や整理の MOD は、画面の欄と {@link Slot#x} を、窓の GUI の単位として直に読む（EF7-4。以前は頁の CSS px で、EMI の一覧が頁に重なった）。 */
+    @Test
+    void otherModsReadTheScreenAndTheSlotsInGuiUnits() throws ReflectiveOperationException {
+        Probe screen = openScreen();
+        SessionContext session = ClientWebManager.getSession(SESSION);
+        Rect2i page = screen.getWebViewportBounds();
+        assertEquals(List.of(page.getX(), page.getY(), page.getWidth(), page.getHeight()), screen.image());
+        for (Slot slot : screen.getMenu().slots) {
+            DOMRect box = rect(session, "[data-slot=\"" + slot.index + "\"]");
+            double half = 8 * screen.scale();
+            assertEquals(page.getX() + (box.getX() + box.getWidth() / 2) * screen.scale(), screen.left() + slot.x + half, 0.8, "枠 " + slot.index + " の横");
+            assertEquals(page.getY() + (box.getY() + box.getHeight() / 2) * screen.scale(), screen.top() + slot.y + half, 0.8, "枠 " + slot.index + " の縦");
+        }
     }
 
     /**

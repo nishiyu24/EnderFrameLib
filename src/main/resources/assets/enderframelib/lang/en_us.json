@@ -175,7 +175,6 @@
   "commands.enderframelib.state.list": "§b[Active UIStates (%s)]§r %s",
   "commands.enderframelib.state.info": "§b[UIState Info]§r id=%s template=%s viewers=%s data=%s",
   "commands.enderframelib.screen.facing": "Invalid facing '%s'. Use north, south, east, or west",
-  "commands.enderframelib.screen.no_block": "Screen block is not registered: %s",
   "commands.enderframelib.screen.none": "No screen block at %s",
   "commands.enderframelib.screen.no_master": "Master screen block not found at %s",
   "commands.enderframelib.screen.placed": "Placed %sx%s block screen at %s (facing=%s, ui=%s)",

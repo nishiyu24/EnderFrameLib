@@ -98,7 +98,7 @@ final class ThingScene {
             Catcher.Key key = e.getKey();
             Paint paint = key.paint();
             Picture picture = paint.texture() == 0 || paint.blocks() ? null : d.pictures().get(paint.texture());
-            if (paint.texture() != 0 && !paint.blocks() && picture == null || key.under() != null && !key.under().blocks() && d.pictures().get(key.under().texture()) == null) continue; // まだ中身が届いていない絵
+            if (paint.texture() != 0 && !paint.blocks() && picture == null || key.under() != null && !key.under().blocks() && d.pictures().get(key.under().texture()) == null || paint.stars() != 0 && d.pictures().get(paint.stars()) == null) continue; // まだ中身が届いていない絵
             Shown s = shown.computeIfAbsent(key, Shown::new);
             s.idle = 0;
             for (int q = 0; key.moves() && q < b.quads; q++) {

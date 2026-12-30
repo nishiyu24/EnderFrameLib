@@ -20,7 +20,6 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -39,7 +38,7 @@ import java.util.function.Predicate;
  */
 public final class ClientEvents {
     /** 画面の上でマウスのボタンを離した。座標は GUI の単位。 */
-    public interface MouseReleased {
+    public interface MouseButton {
         void accept(Screen screen, double x, double y, int button);
     }
 
@@ -143,8 +142,13 @@ public final class ClientEvents {
         return () -> bus.unregister(listener);
     }
 
+    /** 画面がマウスのボタンの押下を受ける前の、ほかの MOD のどの受け手より先。 */
+    public void screenPressedFirst(MouseButton run) {
+        bus.addListener(EventPriority.HIGHEST, (ScreenEvent.MouseButtonPressed.Pre e) -> run.accept(e.getScreen(), e.getMouseX(), e.getMouseY(), e.getButton()));
+    }
+
     /** 画面がマウスのボタンの解放を受けた後（受けなかったときも）。 */
-    public void screenReleased(MouseReleased run) {
+    public void screenReleased(MouseButton run) {
         bus.addListener((ScreenEvent.MouseButtonReleased.Post e) -> run.accept(e.getScreen(), e.getMouseX(), e.getMouseY(), e.getButton()));
     }
 
@@ -166,8 +170,8 @@ public final class ClientEvents {
 
     // ------------------------------------------------------------------ 描画
 
-    /** HUD を描いた後。 */
-    public void hud(Consumer<GuiGraphics> draw) { bus.addListener((RenderGuiEvent.Post e) -> draw.accept(e.getGuiGraphics())); }
+    /** HUD の手前。F3 の文字だけは、この後に描かれる。 */
+    public void hud(Consumer<GuiGraphics> draw) { HudOrder.listen(bus, draw); }
 
     /** 世界を描く途中の、ブロックに付かない頁を貼る時。 */
     public void world(Consumer<WorldStage> draw) { WorldStage.listen(bus, draw); }

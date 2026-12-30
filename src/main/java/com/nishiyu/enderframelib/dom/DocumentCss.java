@@ -8,6 +8,8 @@ import io.github.bulixengine.web.NodeList;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.UnaryOperator;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 文書の作者の CSS を文書順に集める（{@code <style>} の本文と {@code <link rel="stylesheet">} の先の本文。公開の DOM。M6f-7E で
@@ -17,13 +19,13 @@ public final class DocumentCss {
 
     private DocumentCss() {}
 
-    /** {@code doc} の {@code <style>}・{@code <link rel="stylesheet">} の CSS（{@code <link>} の先は MOD の資源の名前で引く）。 */
-    public static String authorCss(Document doc) {
+    /** {@code doc} の {@code <style>}・{@code <link rel="stylesheet">} の CSS（{@code <link>} の先は {@code files} で引く。無ければ null）。 */
+    public static String authorCss(Document doc, UnaryOperator<String> files) {
         StringBuilder css = new StringBuilder();
         NodeList sheets = doc.querySelectorAll("style, link[rel~=stylesheet][href]");
         for (int i = 0, n = sheets.getLength(); i < n; i++) {
             if (!(sheets.item(i) instanceof Element el)) continue;
-            String text = "style".equals(el.getLocalName()) ? el.getTextContent() : McResourceText.read(el.getAttribute("href"));
+            String text = "style".equals(el.getLocalName()) ? el.getTextContent() : files.apply(el.getAttribute("href"));
             if (text != null && !text.isEmpty()) css.append(text).append('\n');
         }
         return css.toString();
@@ -34,11 +36,11 @@ public final class DocumentCss {
         return linkElements(doc).stream().map(el -> el.getAttribute("href")).toList();
     }
 
-    /** {@link #links} の先の CSS だけ（サーバーが送る前に引く。{@code <style>} は木と一緒に運ぶ）。 */
-    public static String linkedCss(List<String> links) {
+    /** ファイル {@code at}（無ければ null）の頁の {@link #links} の先の CSS だけ（サーバーが送る前に引く。{@code <style>} は木と一緒に運ぶ）。 */
+    public static String linkedCss(@Nullable String at, List<String> links) {
         StringBuilder css = new StringBuilder();
         for (String link : links) {
-            String text = McResourceText.find(link);
+            String text = McResourceText.find(at, link).text();
             if (!text.isEmpty()) css.append(text).append('\n');
         }
         return css.toString();

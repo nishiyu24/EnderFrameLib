@@ -1,8 +1,13 @@
 package com.nishiyu.enderframelib.network;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.api.ItemText;
+import com.nishiyu.enderframelib.loader.Loader;
 import io.netty.handler.codec.DecoderException;
 import io.netty.handler.codec.EncoderException;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.ByteArrayTag;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
@@ -18,6 +23,8 @@ import net.minecraft.nbt.ShortTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -124,7 +131,7 @@ public final class StateNbtConverter {
     }
 
     /**
-     * 値の写し: 配列・一覧・表は中身まで写す（一覧と表の写しは書き換えられない）。ほかの値はそのまま返す。入れた後の書き換えが、送った値と
+     * 値の写し: 配列・一覧・表は中身まで写す（一覧と表の写しは書き換えられない）。品物は {@link ItemText} の文字にする。ほかの値はそのまま返す。入れた後の書き換えが、送った値と
      * 比べる「前の値」まで変えないようにする（EF6-4）。
      */
     public static @Nullable Object snapshot(@Nullable Object value) {
@@ -142,8 +149,14 @@ public final class StateNbtConverter {
                 map.forEach((k, v) -> copy.put(k, snapshot(v)));
                 yield Collections.unmodifiableMap(copy);
             }
+            case ItemStack stack -> ItemText.of(stack, registries()); // 品物は書き換えられ、比べられない（EF11-2）
             case null, default -> value;
         };
+    }
+
+    private static HolderLookup.Provider registries() {
+        MinecraftServer server = Loader.server();
+        return server != null ? server.registryAccess() : RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
     }
 
     /**

@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.content;
 
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
-import com.nishiyu.enderframelib.server.ScreenCommands;
+import com.nishiyu.enderframelib.server.BlockScreens;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -26,7 +26,7 @@ public class DisplayBlockEntity extends EnderScreenBlockEntity {
     @Override
     protected void onScreenFormed(int width, int height) {
         if (getDatapackUiId() != null) {
-            ScreenCommands.ensureBlockScreenPageLoaded(this);
+            BlockScreens.ensurePage(this);
         }
     }
 }

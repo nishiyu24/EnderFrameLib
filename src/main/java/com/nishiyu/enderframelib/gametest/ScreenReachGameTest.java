@@ -335,7 +335,7 @@ public class ScreenReachGameTest {
         act(player, sessionId, "server:collect");
     }
 
-    private static void act(ServerPlayer player, String sessionId, String action) {
+    static void act(ServerPlayer player, String sessionId, String action) {
         UiRequests.act(player, UiActionC2SPacket.of(sessionId, action, "go", "onclick", ""));
     }
 

@@ -123,7 +123,7 @@ public final class WebHudRenderer {
     /** HUD の描画の側（M4-6b）: ビューの不変のフレームの値を描くだけ。 */
     private static void onRenderGui(GuiGraphics graphics) {
         Minecraft mc = Minecraft.getInstance();
-        for (String id : HudList.visible(mc)) renderHudElements(PageCanvas.gui(graphics), mc, id);
+        for (String id : HudList.visible(mc)) renderHudElements(PageCanvas.hud(graphics), mc, id);
     }
 
     private static void renderHudElements(PageCanvas canvas, Minecraft mc, String screenKey) {

@@ -11,15 +11,17 @@ import org.jetbrains.annotations.Nullable;
  * @param templateId テンプレートの名前（HTML の頁なら null）
  * @param html       HTML の本文（テンプレートなら空）
  * @param css        頁の {@code <link>} の先のうち、サーバーで読めた CSS（クライアントに無いことがある。無ければ空）
+ * @param at         サーバーが読んだファイルの名前（頁の中の相対の名前は、ここから見る。ファイルでなければ null）
  */
-public record PageContent(@Nullable String templateId, String html, String css) {
+public record PageContent(@Nullable String templateId, String html, String css, @Nullable String at) {
+    private static final int MOST_NAME = 256;
 
     public static PageContent template(String templateId) {
-        return new PageContent(templateId, "", "");
+        return new PageContent(templateId, "", "", null);
     }
 
-    public static PageContent html(String html, String css) {
-        return new PageContent(null, html, css);
+    public static PageContent html(String html, String css, @Nullable String at) {
+        return new PageContent(null, html, css, at);
     }
 
     public boolean isTemplate() {
@@ -34,15 +36,17 @@ public record PageContent(@Nullable String templateId, String html, String css) 
     void write(FriendlyByteBuf buf) {
         buf.writeBoolean(isTemplate());
         if (isTemplate()) {
-            buf.writeUtf(templateId, 256);
+            buf.writeUtf(templateId, MOST_NAME);
         } else {
             buf.writeUtf(html, WireLimit.TO_CLIENT.bytes());
             buf.writeUtf(css, WireLimit.TO_CLIENT.bytes());
+            buf.writeUtf(at == null || at.length() > MOST_NAME ? "" : at, MOST_NAME);
         }
     }
 
     static PageContent read(FriendlyByteBuf buf) {
-        if (buf.readBoolean()) return template(buf.readUtf(256));
-        return html(buf.readUtf(WireLimit.TO_CLIENT.bytes()), buf.readUtf(WireLimit.TO_CLIENT.bytes()));
+        if (buf.readBoolean()) return template(buf.readUtf(MOST_NAME));
+        String html = buf.readUtf(WireLimit.TO_CLIENT.bytes()), css = buf.readUtf(WireLimit.TO_CLIENT.bytes()), at = buf.readUtf(MOST_NAME);
+        return html(html, css, at.isEmpty() ? null : at);
     }
 }

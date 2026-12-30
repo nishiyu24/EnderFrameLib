@@ -1,9 +1,13 @@
 package com.nishiyu.enderframelib.server;
 
+import com.nishiyu.enderframelib.api.PageMenu;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.state.UIState;
+import com.nishiyu.enderframelib.menu.MenuPage;
+import com.nishiyu.enderframelib.menu.PageContainerMenu;
 import com.nishiyu.enderframelib.network.UiPlacement;
 import com.nishiyu.enderframelib.resource.McResourceText;
+import com.nishiyu.enderframelib.resource.SourcedText;
 import com.nishiyu.enderframelib.server.state.UIStateImpl;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import com.nishiyu.enderframelib.server.state.UiAccess;
@@ -22,7 +26,9 @@ public final class UiOpener {
 
     /** ID を付けずに出した HUD。 */
     static final String UNNAMED_HUD = "custom_hud";
-    private static final String UNNAMED_SCREEN = "script";
+    private static final String UNNAMED_SCREEN = "script", UNNAMED_MENU = "menu";
+    /** 大きさを決めずに開いた、品物の枠のある頁（Minecraft の箱の画面と同じ）。 */
+    private static final int MENU_W = 176, MENU_H = 166;
 
     private UiOpener() {}
 
@@ -30,15 +36,9 @@ public final class UiOpener {
 
     /** {@code ui} を {@code player} に見せる。見せられなければ（断られた・頁が大きすぎる）null。 */
     static @Nullable UIState show(ServerPlayer player, Ui ui, UiPlacement placement) {
-        return switch (ui) {
-            case Ui.Template t -> {
-                UIStateImpl state = (UIStateImpl) templateState(t);
-                yield state.show(player, placement) ? state : null;
-            }
-            case Ui.Datapack d -> showDatapack(player, d, placement == UiPlacement.HUD ? UNNAMED_HUD : null, placement);
-            case Ui.Html h -> showPage(player, h.sessionId(), placement == UiPlacement.HUD ? UNNAMED_HUD : UNNAMED_SCREEN,
-                    h.html(), null, h.width(), h.height(), placement);
-        };
+        boolean hud = placement == UiPlacement.HUD;
+        if (ui instanceof Ui.Datapack d) return showDatapack(player, d, hud ? UNNAMED_HUD : null, placement);
+        return show(player, ready(player, ui, hud ? UNNAMED_HUD : UNNAMED_SCREEN), placement);
     }
 
     /**
@@ -47,22 +47,84 @@ public final class UiOpener {
      * @param unnamed ID を付けなかったときの、その人だけの UI の名前。null なら UI の名前から作る
      */
     static @Nullable UIState showDatapack(ServerPlayer player, Ui.Datapack ui, @Nullable String unnamed, UiPlacement placement) {
-        ResourceLocation uiId = uiId(ui);
-        String base = unnamed != null ? unnamed : nameOf("dp_ui_", uiId);
-        if (resolveServerHtml(uiId) != null) {
-            return showPage(player, ui.sessionId(), base, null, uiId, ui.width(), ui.height(), placement);
+        return show(player, ready(player, ui, unnamed != null ? unnamed : nameOf("dp_ui_", uiId(ui))), placement);
+    }
+
+    /** {@code ui} を、{@code player} だけの {@code name} という HUD として見せる（{@code name} の違う HUD は、同時に出せる）。 */
+    public static @Nullable UIState showHud(ServerPlayer player, Ui ui, String name) {
+        return show(player, ready(player, ui, name), UiPlacement.HUD);
+    }
+
+    private static @Nullable UIState show(ServerPlayer player, @Nullable Ready page, UiPlacement placement) {
+        if (page == null) return null;
+        UIStateImpl state = page.state();
+        if (page.sized() ? state.show(player, placement, page.width(), page.height()) : state.show(player, placement)) return state;
+        if (page.personal() && !state.isViewer(player)) state.close();
+        return null;
+    }
+
+    /** 品物の枠のある頁を開く（EF11-3）。画面はメニューが開き、頁はその中身として渡す。 */
+    static @Nullable UIState open(ServerPlayer player, Ui ui, PageMenu menu) {
+        PageContainerMenu.closeOpen(player); // その人だけの頁は同じ ID なので、前のメニューと一緒に先に閉じる
+        Ready page = ready(player, ui, UNNAMED_MENU);
+        if (page == null) return null;
+        UIStateImpl state = page.state();
+        int width = menu.width() > 0 ? menu.width() : page.width() > 0 ? page.width() : MENU_W;
+        int height = menu.height() > 0 ? menu.height() : page.height() > 0 ? page.height() : MENU_H;
+        if (PageContainerMenu.open(player, menu, new MenuState(state, page.personal()), width, height)) {
+            if (state.show(player, UiPlacement.CONTENT, width, height)) return state;
+            player.closeContainer();
         }
+        if (page.personal()) state.close();
+        return null;
+    }
+
+    /** メニューから見た頁の状態。その人だけの頁は、メニューと一緒に閉じる（クライアントの知らせを待たない）。 */
+    private record MenuState(UIStateImpl state, boolean personal) implements MenuPage {
+        @Override public String id() { return state.instanceId(); }
+
+        @Override public void value(String key, @Nullable Object value) { state.set(key, value); }
+
+        @Override public boolean isValidFor(ServerPlayer player) { return !state.isClosed() && state.canAct(player); }
+
+        @Override public void closed(ServerPlayer player) { if (personal) state.close(); }
+    }
+
+    /**
+     * 見せる用意のできた状態。
+     *
+     * @param personal 開いた人だけのものか
+     * @param sized    大きさを {@code width}・{@code height} で見せるか（違えば、状態が決める）
+     */
+    private record Ready(UIStateImpl state, boolean personal, boolean sized, int width, int height) {}
+
+    /**
+     * {@code ui} の状態を、{@code player} に見せる用意をする。見せられない人なら null。
+     *
+     * @param unnamed ID を付けなかったときの、その人だけの UI の名前
+     */
+    private static @Nullable Ready ready(ServerPlayer player, Ui ui, String unnamed) {
+        return switch (ui) {
+            case Ui.Template t -> new Ready((UIStateImpl) templateState(t), false, false, 0, 0);
+            case Ui.Datapack d -> datapack(player, d, unnamed);
+            case Ui.Html h -> page(player, h.sessionId(), unnamed, h.html(), null, h.width(), h.height());
+        };
+    }
+
+    private static @Nullable Ready datapack(ServerPlayer player, Ui.Datapack ui, String unnamed) {
+        ResourceLocation uiId = uiId(ui);
+        if (serverPage(uiId) != null) return page(player, ui.sessionId(), unnamed, null, uiId, ui.width(), ui.height());
         boolean personal = isBlank(ui.sessionId());
-        String id = personal ? UiIds.personal(base, player) : ui.sessionId();
+        String id = personal ? UiIds.personal(unnamed, player) : ui.sessionId();
         if (!UiAccess.mayShow(player, id, false)) return null;
         if (personal && UIStateManager.find(id) != null && !uiId.toString().equals(UIStateManager.find(id).templateId())) UIStateManager.close(id);
         UIStateImpl state = (UIStateImpl) UIStateManager.getOrCreateState(uiId.toString(), id);
         if (personal) state.setPersonal(player);
-        return state.show(player, placement, ui.width(), ui.height()) ? state : null;
+        return new Ready(state, personal, true, ui.width(), ui.height());
     }
 
-    private static @Nullable UIState showPage(ServerPlayer player, @Nullable String sharedId, String unnamed, @Nullable String html,
-                                              @Nullable ResourceLocation uiId, int width, int height, UiPlacement placement) {
+    private static @Nullable Ready page(ServerPlayer player, @Nullable String sharedId, String unnamed, @Nullable String html,
+                                        @Nullable ResourceLocation uiId, int width, int height) {
         boolean personal = isBlank(sharedId);
         String id = personal ? UiIds.personal(unnamed, player) : requireValid(sharedId);
         if (!UiAccess.mayShow(player, id, true)) return null; // 見せられない人が開いても、ほかの人の頁を替えない
@@ -75,13 +137,11 @@ public final class UiOpener {
         }
         load(state, html, uiId);
         if (personal || width > 0 && height > 0) state.resize(width, height); // 大きさを書かずに開いても、共有の頁の大きさは変えない
-        if (state.show(player, placement)) return state;
-        if (personal && !state.isViewer(player)) state.close();
-        return null;
+        return new Ready(state, personal, false, width, height);
     }
 
     private static void load(UIStateImpl state, @Nullable String html, @Nullable ResourceLocation uiId) {
-        if (uiId != null) state.loadFrom(() -> resolveServerHtml(uiId));
+        if (uiId != null) state.loadFile(uiId.toString(), () -> serverPage(uiId));
         else state.loadHtml(html);
     }
 
@@ -100,7 +160,7 @@ public final class UiOpener {
             case Ui.Html h -> page(h.sessionId(), h.html(), null, h.width(), h.height());
             case Ui.Datapack d -> {
                 ResourceLocation uiId = uiId(d);
-                if (resolveServerHtml(uiId) == null) throw new IllegalArgumentException("no datapack UI '" + d.uiId() + "' on the server");
+                if (serverPage(uiId) == null) throw new IllegalArgumentException("no datapack UI '" + d.uiId() + "' on the server");
                 yield page(d.sessionId(), null, uiId, d.width(), d.height());
             }
         };
@@ -127,7 +187,7 @@ public final class UiOpener {
      * データパックの UI {@code uiId} の頁を映す共有の状態。UI が無ければ null。見る人がいない間は本文を手放し、見る人が来たら UI から読み直す。
      */
     public static @Nullable UIStateImpl loadUi(String id, ResourceLocation uiId, int width, int height) {
-        return resolveServerHtml(uiId) != null ? (UIStateImpl) page(id, null, uiId, width, height) : null;
+        return serverPage(uiId) != null ? (UIStateImpl) page(id, null, uiId, width, height) : null;
     }
 
     /** {@link #loadUi} に加えて、サーバーを起動し直しても同じ ID で見られるように、ワールドに覚える（アイテム・ホログラムなど、ID だけが世界に残るもの）。 */
@@ -153,12 +213,15 @@ public final class UiOpener {
 
     // ------------------------------------------------------------------ 名前
 
-    /** データパックか、jar に同梱した UI の HTML。無ければ null。 */
-    public static @Nullable String resolveServerHtml(ResourceLocation uiId) {
-        String html = EnderFrameDataPackManager.getHtml(uiId);
-        if (html == null || html.isEmpty()) html = McResourceText.find(uiId.toString());
-        return html != null && !html.isEmpty() ? html : null;
+    /** サーバーのフォルダーかデータパックか、jar に同梱した UI。無ければ null。 */
+    static @Nullable SourcedText serverPage(ResourceLocation uiId) {
+        SourcedText page = EnderFrameDataPackManager.find(uiId);
+        if (page == null || page.isEmpty()) page = McResourceText.find(uiId.toString());
+        return page.isEmpty() ? null : page;
     }
+
+    /** 頁 {@code uiId} をサーバーが持っているか。 */
+    public static boolean isOnServer(ResourceLocation uiId) { return serverPage(uiId) != null; }
 
     static String nameOf(String prefix, ResourceLocation uiId) {
         return prefix + uiId.getNamespace() + "_" + uiId.getPath().replace('/', '_');

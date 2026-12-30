@@ -76,6 +76,7 @@ public final class ServerSync {
             store.applyToDom();
             return;
         }
+        session.files().servedByServer(packet.page().at());
         boolean changed = page.show(session.dom(), packet.page());
         ServerState.open(store, packet.initialState());
         store.applyToDom();

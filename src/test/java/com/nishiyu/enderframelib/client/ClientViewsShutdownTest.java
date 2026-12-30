@@ -58,7 +58,7 @@ class ClientViewsShutdownTest {
 
     @Test
     void logicThatListsTheViewsWhileTheEngineClosesDoesNotDeadlock() throws Exception {
-        View view = ClientViews.create(40, 30, 1f, b -> { });
+        View view = ClientViews.create(40, 30, 1f, n -> n, b -> { });
         CountDownLatch inside = new CountDownLatch(1), release = new CountDownLatch(1);
         AtomicReference<List<View>> listed = new AtomicReference<>();
         Thread logic = holdLogic(view, inside, release, () -> listed.set(ClientViews.live()));
@@ -79,7 +79,7 @@ class ClientViewsShutdownTest {
 
     @Test
     void aCloseNotificationCanListTheViews() throws Exception {
-        View view = ClientViews.create(40, 30, 1f, b -> { });
+        View view = ClientViews.create(40, 30, 1f, n -> n, b -> { });
         AtomicReference<List<View>> seen = new AtomicReference<>();
         view.addLifecycleListener(new ViewLifecycleListener() {
             @Override
@@ -97,7 +97,7 @@ class ClientViewsShutdownTest {
 
     @Test
     void anInterruptedShutdownFinishesWhenCalledAgain() throws Exception {
-        View view = ClientViews.create(40, 30, 1f, b -> { });
+        View view = ClientViews.create(40, 30, 1f, n -> n, b -> { });
         CountDownLatch inside = new CountDownLatch(1), release = new CountDownLatch(1);
         Thread logic = holdLogic(view, inside, release, () -> { });
         assertTrue(inside.await(10, TimeUnit.SECONDS));
@@ -121,7 +121,7 @@ class ClientViewsShutdownTest {
         logic.join(5_000);
         ClientViews.shutdown(); // 呼び直すと続きを閉じる
         assertEquals(List.of(), ClientViews.live());
-        View next = ClientViews.create(40, 30, 1f, b -> { });
+        View next = ClientViews.create(40, 30, 1f, n -> n, b -> { });
         assertFalse(next.isClosed(), "閉じた後は新しいエンジンで作る");
     }
 
@@ -134,7 +134,7 @@ class ClientViewsShutdownTest {
             Thread creator = start("create-" + round, () -> {
                 try {
                     go.await();
-                    for (int i = 0; i < 5; i++) made.add(ClientViews.create(20, 20, 1f, b -> { }));
+                    for (int i = 0; i < 5; i++) made.add(ClientViews.create(20, 20, 1f, n -> n, b -> { }));
                 } catch (Throwable t) {
                     failure.compareAndSet(null, t);
                 }

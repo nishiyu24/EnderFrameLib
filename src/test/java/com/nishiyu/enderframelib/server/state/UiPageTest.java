@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.UiPlacement;
+import com.nishiyu.enderframelib.resource.SourcedText;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
 import net.minecraft.server.level.ServerPlayer;
 import org.junit.jupiter.api.AfterEach;
@@ -99,10 +100,10 @@ class UiPageTest {
     @DisplayName("同じ本文は、何人・いくつの ID で使っても、サーバーで読むのは 1 度")
     void theSamePageIsReadOnce() {
         String html = "<button onclick='server:go'>go</button>";
-        PageText first = PageText.of(html);
-        for (int i = 0; i < 40; i++) assertSame(first, PageText.of(new String(html.toCharArray())), "読み直した");
+        PageText first = PageText.of(SourcedText.unknown(html));
+        for (int i = 0; i < 40; i++) assertSame(first, PageText.of(SourcedText.unknown(new String(html.toCharArray()))), "読み直した");
         PageText.forgetAll();
-        assertNotSame(first, PageText.of(html), "データパックの読み直しの後は、読み直す");
+        assertNotSame(first, PageText.of(SourcedText.unknown(html)), "データパックの読み直しの後は、読み直す");
     }
 
     @Test

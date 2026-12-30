@@ -57,19 +57,19 @@ class PacketWireTest {
     @DisplayName("70 KB の CSS・5,000 要素・深い入れ子を持つ頁が往復する")
     void largePagesSurvive() {
         String css = ".あ{color:red}".repeat(5000); // UTF-8 で 70 KB を超える
-        survives(PageContent.html("<p>x</p>", css));
-        survives(PageContent.html("<style>" + css + "</style><p>x</p>", ""));
+        survives(PageContent.html("<p>x</p>", css, "mymod:enderframe_ui/x.html"));
+        survives(PageContent.html("<style>" + css + "</style><p>x</p>", "", null));
         StringBuilder html = new StringBuilder("<ul>");
         for (int i = 0; i < 5000; i++) html.append("<li id=r").append(i).append(" class='row odd'>row ").append(i).append("</li>");
-        survives(PageContent.html(html + "</ul>", ""));
-        survives(PageContent.html("<div>".repeat(5000) + "deep", ""));
+        survives(PageContent.html(html + "</ul>", "", null));
+        survives(PageContent.html("<div>".repeat(5000) + "deep", "", null));
         survives(PageContent.template("mymod:crusher"));
     }
 
     @Test
     @DisplayName("頁の本文は、書いたバイト数で上限を確かめられる")
     void theMeasuredPageIsTheWrittenPage() {
-        PageContent page = PageContent.html("<p>日本語</p>", ".あ::before{content:'😀'}");
+        PageContent page = PageContent.html("<p>日本語</p>", ".あ::before{content:'😀'}", null);
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         page.write(buf);
         assertTrue(buf.readableBytes() >= page.bytes() && buf.readableBytes() <= page.bytes() + 16, buf.readableBytes() + " / " + page.bytes());

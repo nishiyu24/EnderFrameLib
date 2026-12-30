@@ -114,7 +114,7 @@ class McImagesTest {
     }
 
     private static McImages images(java.util.function.Function<String, byte[]> pack) {
-        return new McImages(new PackImages(pack));
+        return new McImages(new PackImages(pack), n -> n);
     }
 
     /** 画像の取得のスレッドが答え（か失敗）を覚えるまで待つ（条件で待つ。時刻は進めない）。 */
@@ -145,7 +145,7 @@ class McImagesTest {
     void aResourcePackReloadMakesTheViewReadTheNewContents() throws Exception {
         AtomicReference<byte[]> pack = new AtomicReference<>(png(4, 3, 0xFFFF0000));
         PackImages files = new PackImages(name -> pack.get());
-        McImages images = new McImages(files);
+        McImages images = new McImages(files, n -> n);
         try (View v = view("<img id='p' src='enderframelib:textures/pic.png'>", images)) {
             v.frame(0, true);
             assertEquals(4.0, rect(v, "p").getWidth(), 0.01);
@@ -334,8 +334,8 @@ class McImagesTest {
             reads.incrementAndGet();
             return file;
         });
-        HostImage first = new McImages(pack).load("enderframelib:textures/pic.png");
-        assertEquals(first, new McImages(pack).load("enderframelib:textures/pic.png"), "同じ配列なら、エンジンは画素を 1 組だけ持つ");
+        HostImage first = new McImages(pack, n -> n).load("enderframelib:textures/pic.png");
+        assertEquals(first, new McImages(pack, n -> n).load("enderframelib:textures/pic.png"), "同じ配列なら、エンジンは画素を 1 組だけ持つ");
         assertEquals(1, reads.get());
     }
 
@@ -375,7 +375,7 @@ class McImagesTest {
     /** 頁が今使っている外部の画像の合計を抑える（EF4-5）: 超えた画像は {@code error} になり、要らなくなった画像の分はまた使える。 */
     @Test
     void aPageUsesOnlySoManyWebImages() throws Exception {
-        McImages images = new McImages(new PackImages(name -> null), 2 * 4 * 3 * 4); // 4×3 の画像 2 枚
+        McImages images = new McImages(new PackImages(name -> null), n -> n, 2 * 4 * 3 * 4); // 4×3 の画像 2 枚
         List<String> events = new CopyOnWriteArrayList<>();
         String[] urls = {url("/a.png"), url("/b.png"), url("/c.png"), url("/d.png"), url("/e.png"), url("/f.png"), url("/g.png")};
         double[] now = {0};

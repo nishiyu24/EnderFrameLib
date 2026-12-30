@@ -48,10 +48,10 @@ public final class McGameTests {
         }
     }
 
-    /** MOD の中の、{@link McGameTest} の付いたメソッド。 */
+    /** MOD の中の、{@link McGameTest} の付いたメソッド。1.21.1 と同じく、KubeJS のある起動ではその試験だけ、無い起動ではほかの全て。 */
     private static List<Method> tests() {
         return ModList.get().getModFileById(EnderFrameLib.MODID).getFile().getScanResult().getAnnotatedBy(McGameTest.class, ElementType.METHOD)
-                .map(found -> found.clazz().getClassName()).distinct().sorted().flatMap(McGameTests::declared).toList();
+                .map(found -> found.clazz().getClassName()).distinct().filter(type -> type.endsWith(".KubeScriptGameTest") == ModList.get().isLoaded("kubejs")).sorted().flatMap(McGameTests::declared).toList();
     }
 
     private static Stream<Method> declared(String type) {

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.nishiyu.enderframelib.network.PageContent;
 import com.nishiyu.enderframelib.network.UiPlacement;
 import com.nishiyu.enderframelib.resource.McResourceText;
+import com.nishiyu.enderframelib.resource.SourcedText;
 import com.nishiyu.enderframelib.server.state.PageText;
 import com.nishiyu.enderframelib.server.state.SentPackets;
 import com.nishiyu.enderframelib.server.state.TestServerPlayerHelper;
@@ -28,7 +29,7 @@ class DatapackReloadTest {
     private static final long LATER = 11 * 60 * 1000L;
 
     private final ServerPlayer alice = TestServerPlayerHelper.createMockPlayer("Alice");
-    private final Map<ResourceLocation, String> files = new HashMap<>();
+    private final Map<ResourceLocation, SourcedText> files = new HashMap<>();
     /** データパックの外（クライアントの資源・jar）の CSS。 */
     private final Map<String, String> assets = new HashMap<>();
 
@@ -37,7 +38,7 @@ class DatapackReloadTest {
         EnderFrameServerState.clearAll();
         McResourceText.datapack(name -> {
             String text = EnderFrameDataPackManager.getHtml(name);
-            return text != null ? text : assets.get(name);
+            return SourcedText.own(text != null ? text : assets.get(name));
         });
         file("mymod:shop", "<link rel=stylesheet href='mymod:shop.css'><p>old</p>");
         file("mymod:shop.css", "p{color:red}");
@@ -52,7 +53,7 @@ class DatapackReloadTest {
     }
 
     private void file(String name, String text) {
-        files.put(ResourceLocation.parse(name), text);
+        files.put(ResourceLocation.parse(name), SourcedText.own(text));
     }
 
     /** {@code /reload} と、その次の tick。 */
@@ -126,7 +127,7 @@ class DatapackReloadTest {
         reload();
         assertEquals(0, map.count());
         state.show(alice, UiPlacement.SURFACE);
-        assertEquals(PageContent.html("<p>new</p>", ""), map.pagesTo(alice).getFirst().page());
+        assertEquals(PageContent.html("<p>new</p>", "", null), map.pagesTo(alice).getFirst().page());
     }
 
     @Test

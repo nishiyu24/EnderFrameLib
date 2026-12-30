@@ -36,7 +36,8 @@ import org.jetbrains.annotations.Nullable;
  * typing と keys は {@link TypingCheck}（頁の欄に打つこと。EF7-3）、duo は {@link DuoCheck}（専用サーバーに 2 人。EF7-3）、join は {@link JoinCheck}（EnderFrameLib の無いサーバー。EF10-1）、
  * settings は {@link SettingsCheck}（遊ぶ人の設定。EF5-2）、notices は {@link NoticesCheck}（画像が出ない理由の知らせ。EF5-3）、speech は {@link SpeechCheck}（日本語の表示と読み上げ。EF5-6）、
  * reload は {@link ReloadCheck}（ファイルを直したらすぐ替わること。EF6-1）、jei は {@link JeiCheck}（JEI との連携。EF6-5。JEI が要る）、
- * part は {@link PartCheck}（画面の一部に置いた頁。EF8-7）、tips は {@link TipsCheck}（ツールチップの頁。EF8-7）、place は {@link PlaceCheck}（頁が違う場所に出るフレームが無いこと。EF8-7）、
+ * viewer は {@link ViewerCheck}（レシピを見る MOD と一緒の操作。EF7-5。JEI・EMI・REI のどれかが要る）、kubejs は {@link KubeCheck}（KubeJS の台本の頁。EF12-2。KubeJS が要る）、
+ * items は {@link ItemsCheck}（値で渡した品物の絵。EF11-2）、menu は {@link MenuCheck}（メニューの型を書かない容れ物の頁。EF11-3）、part は {@link PartCheck}（画面の一部に置いた頁。EF8-7）、tips は {@link TipsCheck}（ツールチップの頁。EF8-7）、place は {@link PlaceCheck}（頁が違う場所に出るフレームが無いこと。EF8-7）、
  * busy は {@link BusyCheck}（重い頁があるときに待つ時間。EF3-10）、travel は {@link TravelCheck}（ディメンションの移動と復活。EF2-5）、
  * perf は {@link PerfCheck}（実用に足るかの計測。EF0-1）。遊ぶ人の設定は、どの起動でも既定にしてから始め、
  * {@code -Dcompat.set=worldRepaints=Unlimited+worldSharpness=1x} の形で変えられる。結果は
@@ -125,7 +126,7 @@ public final class CompatCheck {
         try {
             until(() -> MC.getOverlay() == null, 120_000);
             if (!ASKED.contains("keys")) doing(RealInput::detach);
-            for (String mod : List.of("jei", "sodium", "iris")) {
+            for (String mod : List.of("jei", "emi", "roughlyenoughitems", "sodium", "iris", "controlify", "legendarytooltips", "obscure_tooltips")) {
                 ModList.get().getModContainerById(mod).ifPresent(m -> EnderFrameLib.LOGGER.info("[compat] {} {}", mod, m.getModInfo().getVersion()));
             }
             Files.createDirectories(OUT);
@@ -149,6 +150,9 @@ public final class CompatCheck {
             if (ASKED.contains("typing")) TypingCheck.run();
             if (ASKED.contains("keys")) TypingCheck.byHand();
             if (ASKED.contains("tips")) TipsCheck.run();
+            if (ASKED.contains("items")) ItemsCheck.run();
+            if (ASKED.contains("menu")) MenuCheck.run();
+            if (ASKED.contains("kubejs")) KubeCheck.run();
             if (ASKED.contains("part")) PartCheck.run();
             if (ASKED.contains("place")) PlaceCheck.run();
             if (ASKED.contains("settings")) SettingsCheck.run();
@@ -157,6 +161,7 @@ public final class CompatCheck {
             if (ASKED.contains("reload")) ReloadCheck.run();
             if (ASKED.contains("travel")) TravelCheck.run();
             if (ASKED.contains("perf")) PerfCheck.run();
+            if (ASKED.contains("viewer")) ViewerCheck.run();
             if (ASKED.contains("jei")) JeiCheck.run();
             if (ASKED.contains("recipe")) recipe();
             if (ASKED.contains("world")) surfaces();

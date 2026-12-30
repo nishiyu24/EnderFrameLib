@@ -412,7 +412,7 @@ class BothScreensTest {
         @DisplayName("資源パックのファイルから頁を読み、変わったら読み直す")
         void aPageIsReadFromAFile() {
             Map<String, String> files = new HashMap<>(Map.of("mymod:ui/map.html", "<p id=p>old</p>"));
-            McResourceText.client(files::get);
+            McResourceText.client(name -> com.nishiyu.enderframelib.resource.SourcedText.own(files.get(name)));
             mod.html = null;
             mod.file = ResourceLocation.parse("mymod:ui/map.html");
             var screen = create(mod);

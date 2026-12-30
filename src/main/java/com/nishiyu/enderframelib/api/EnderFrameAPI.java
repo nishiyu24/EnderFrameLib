@@ -77,6 +77,16 @@ public interface EnderFrameAPI {
     UIState open(@NotNull ServerPlayer player, @NotNull Ui ui);
 
     /**
+     * Opens a page with slots: a chest, a machine, a shop. {@link PageMenu} says which items the page holds. The page is closed with the
+     * menu, and a UI without a session id is then gone.
+     *
+     * @return the state that feeds the page, or {@code null} when nothing was opened (see {@link #open(ServerPlayer, Ui)}, and
+     *         {@link #isInstalledFor})
+     */
+    @Nullable
+    UIState open(@NotNull ServerPlayer player, @NotNull Ui ui, @NotNull PageMenu menu);
+
+    /**
      * Shows a persistent HUD overlay to one player. Overlays with different ids are drawn on top of each other in the
      * order they were first shown, so give yours an id of its own (one per player if the content differs). Showing the
      * same id again replaces its page. Without an id the player's unnamed overlay is replaced; it belongs to
@@ -227,14 +237,6 @@ public interface EnderFrameAPI {
 
     /** Unregisters a provider. */
     void unregisterProvider(UiProvider provider);
-
-    /** Registers a prefix-keyed provider. Internal bridge implementation. */
-    @ApiStatus.Internal
-    default void registerPrefixProvider(String prefix, UiProvider provider) {}
-
-    /** Unregisters a prefix-keyed provider. Internal bridge implementation. */
-    @ApiStatus.Internal
-    default void unregisterPrefixProvider(String prefix) {}
 
     /** Decides whether a player may subscribe to a pub/sub channel. */
     @FunctionalInterface

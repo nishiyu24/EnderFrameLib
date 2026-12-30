@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.api.client.BlockScene;
 import com.nishiyu.enderframelib.api.client.Canvas2DContext;
@@ -31,6 +32,7 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -263,6 +265,14 @@ public final class ScreenPage implements ScreenSupport {
         canvas.pop();
     }
 
+    @Override
+    public void drawTooltip(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
+        SessionContext session = session();
+        if (session == null || waiting(session)) return;
+        ItemStack stack = WebRecipeViewerBridge.pictureAt(session, toWebX(mouseX), toWebY(mouseY));
+        if (!stack.isEmpty()) graphics.renderTooltip(font, stack, mouseX, mouseY);
+    }
+
     /** 窓の大きさが変わり、その大きさで組んだフレームがまだ無い。大きさの決まった頁は、組み直さずに倍率だけが変わる。 */
     private boolean waiting(SessionContext session) { return (responsive || part) && size.waits(session, width(), height()); }
 
@@ -353,10 +363,39 @@ public final class ScreenPage implements ScreenSupport {
     @Override
     public void placeSlots(AbstractContainerMenu menu) {
         SessionContext session = session();
-        if (session != null) slots.place(session, menu, waiting(session));
+        if (session != null) slots.place(session, menu, waiting(session), scale());
     }
 
-    @Override public void moveSlot(Slot slot, int webX, int webY) { slots.move(slot, webX, webY); }
+    @Override public void moveSlot(Slot slot, int webX, int webY) { slots.move(slot, webX, webY, scale()); }
+
+    @Override
+    public boolean overSlot(Slot slot, double mouseX, double mouseY) { return slots.over(slot, toWebX(mouseX), toWebY(mouseY), scale()); }
+
+    @Override
+    public void drawSlot(GuiGraphics guiGraphics, Slot slot, Runnable draw) {
+        float[] at = slots.at(slot, scale());
+        scaled(guiGraphics, at[0] * scale(), at[1] * scale(), slot.x, slot.y, draw);
+    }
+
+    @Override
+    public void drawCarried(GuiGraphics guiGraphics, int x, int y, Runnable draw) {
+        float smaller = MenuSlots.ITEM * (1 - scale()) / 2; // 真ん中（マウスの所）を保つ
+        scaled(guiGraphics, x + smaller, y + smaller, x, y, draw);
+    }
+
+    /** {@code draw} が {@code (fromX, fromY)} に描く物を、頁の倍率で {@code (toX, toY)} に描く。 */
+    private void scaled(GuiGraphics guiGraphics, float toX, float toY, int fromX, int fromY, Runnable draw) {
+        PoseStack pose = guiGraphics.pose();
+        pose.pushPose();
+        pose.translate(toX, toY, 0);
+        pose.scale(scale(), scale(), scale()); // 奥行きも同じだけ（違うと、立体の品物の明るさが変わる）
+        pose.translate(-fromX, -fromY, 0);
+        try {
+            draw.run();
+        } finally {
+            pose.popPose();
+        }
+    }
 
     /** 大きさの決まった頁は倍率を掛けて描くので、描いた頁の全体も除く（枠の座標の幅だけではレシピビューアが右と下を覆う。M6f-7H-7）。 */
     @Override

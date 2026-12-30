@@ -56,6 +56,18 @@
 <li>置いた頁は、コマンドの <code>&lt;ui_id&gt;</code> 引数で <strong>Tab 補完</strong>されます。</li>
 <li>頁のファイルを消して <code>/reload</code> しても、開いている画面はそのまま残ります。<code>logs/latest.log</code> に、読めなくなった頁の名前が出ます。</li>
 </ul>
+<h3 id="placed-pages">データパックを作らずに置く</h3>
+<p>サーバー（シングルプレイでは自分のゲーム）のフォルダーの <code>enderframelib/pages/</code> に HTML を置くと、<code>pages:</code> で始まる UI ID で使えます。フォルダーは自分で作ります。</p>
+<pre><code class="language-text">&lt;ゲームのフォルダー&gt;/enderframelib/pages/
+├── shop.html        -&gt; UI ID は "pages:shop"（例: /ef open @s pages:shop）
+├── style.css        -&gt; shop.html から &lt;link rel="stylesheet" href="style.css"&gt; で読めます
+└── menu/top.html    -&gt; UI ID は "pages:menu/top"
+</code></pre>
+<ul>
+<li>保存すると、<code>/reload</code> をしなくても、開いている画面に約 1 秒で出ます。新しく作ったファイルもすぐ使えます。</li>
+<li>ファイル名には、半角の英小文字・数字・<code>_</code> <code>-</code> <code>.</code> を使います。</li>
+<li>マルチプレイでは、HTML と CSS がプレイヤーへ届きます。画像はまだ届かないので、リソースパックに入れてください。シングルプレイでは、同じフォルダーの画像も出ます。</li>
+</ul>
 <hr />
 <h2 id="section-3">3. コマンド一覧・構文リファレンス</h2>
 <p><strong>ID とチャンネルの名前</strong>（<code>&lt;session_id&gt;</code>・<code>&lt;instance_id&gt;</code>・ホログラムの <code>&lt;id&gt;</code>・<code>&lt;channel&gt;</code>）には、半角の英数字と <code>_</code> <code>-</code> <code>.</code> <code>:</code> <code>/</code> <code>,</code> を 128 文字まで使えます（チャンネルに <code>,</code> は使えません）。引用符では囲みません。ほかの MOD やデータパックと重ならないように、<code>mypack:main_board</code> のように頭に自分の名前を付けてください。</p>

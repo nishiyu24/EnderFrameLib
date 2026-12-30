@@ -182,6 +182,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreen {
         double webX = toWebX(mouseX), webY = toWebY(mouseY);
         support.hover(webX, webY);
         support.draw(guiGraphics, this.font, webX, webY);
+        support.drawTooltip(guiGraphics, this.font, mouseX, mouseY);
     }
 
     /** The narrator reads the focused element of the page, or the focused widget when the page has no focus. */

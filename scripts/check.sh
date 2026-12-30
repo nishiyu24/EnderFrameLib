@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # MOD の検査。固定したエンジン（engine.lock.tsv）だけで組み、試験（配布 JAR の検査を含む）と、ソース・配布 JAR の両方の
 # GameTest サーバーを回し、組んだ配布 JAR を最も新しい NeoForge（gradle.properties の neo_newest_version）でも動かす。続けて、ほかの版の Minecraft
-# （src/mc/<版>.properties）の JAR を組み、ソースと配布 JAR の GameTest サーバーを回す。CI（.github/workflows/build.yml）と手元で同じものを使う。
+# （src/mc/<版>.properties）の JAR を組み、ソースと配布 JAR の GameTest サーバーを回す。KubeJS のある版は、KubeJS と一緒の起動でも回す。CI（.github/workflows/build.yml）と手元で同じものを使う。
 #
 #   bash scripts/check.sh                 # 全ての版の Minecraft の検査
 #   bash scripts/check.sh --mc 26.1.2     # 1 つの版だけ（1.21.1 も書ける。CI は版ごとのジョブに分ける）
@@ -47,6 +47,12 @@ else
   engine="$here/build/engine-repo"; version="$(bash scripts/engine-repo.sh --version)"
 fi
 run() { "${gradlew[@]}" --console=plain --stacktrace -Pbulix.repo="$engine" -Pbulix_version="$version" "$@"; }
+kubejs() { # $1 = 版の値のファイル。KubeJS のある版だけ、見本の台本（src/devTest/kubejs）を KubeJS と一緒に動かす
+  local values="$1"; shift
+  [ -n "$(value kubejs_version "$values")" ] || return 0
+  echo "[check] KubeJS と一緒に起動し、見本の台本を動かす"
+  run "$@" -PefKubejs runGameTestServer
+}
 digest() { # $1 = 作った物の場所
   local jars=("$1"/libs/*.jar)
   if [ -f "${jars[0]}" ]; then java scripts/JarDigest.java "${jars[@]}" | tee "$1/mod-jar.tsv"; fi
@@ -56,6 +62,7 @@ if [ -z "$only" ] || [ "$only" = "$base" ]; then
   if [ -n "$newest" ]; then
     echo "[check] 組んだ配布 JAR を NeoForge $newest で動かす"
     run -PefNeo="$newest" runPackagedGameTestServer
+    kubejs gradle.properties
   fi
   digest build
 fi
@@ -70,5 +77,6 @@ for values in src/mc/*.properties; do
   fi
   echo "[check] Minecraft $mc"
   run -Pmc="$mc" jar runGameTestServer runPackagedGameTestServer
+  kubejs "$values" -Pmc="$mc"
   digest "build/mc-$mc"
 done

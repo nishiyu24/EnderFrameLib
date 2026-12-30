@@ -48,6 +48,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -245,19 +246,22 @@ final class PagesCheck {
                 viewers("pages:red"), viewers("pages:green"));
     }
 
-    /** F3 の文字の帯が重なっても、HUD が欠けない（EF5-8）。 */
+    /** HUD の頁は、Minecraft の HUD より手前で、F3 の文字の後ろ（EF5-8）。 */
     private static void debugText() {
         String id = "pages:under_f3";
-        ClientSession own = on(() -> EnderFrameClientAPI.get().hud(Ui.html("<body style='margin:0;background:transparent'><div style='width:400px;height:300px;background:rgb(0,192,0)'></div></body>").session(id)));
+        ClientSession own = on(() -> EnderFrameClientAPI.get().hud(Ui.html("<body style='margin:0;background:transparent'><div style='width:400px;height:100vh;background:rgb(0,192,0)'></div></body>").session(id)));
         until(() -> on(() -> ClientWebManager.getSession(id).stats().repaints() > 0), 10_000);
+        command("say one", "say two", "say three");
         frames(30);
-        double before = green();
+        double chat = pixels(720, PagesCheck::green);
+        shot("hud-chat");
+        say(chat == 1, "HUD の頁は、チャットに重なっても欠けない（映っている割合 %.2f）", chat);
         toggleDebugText();
         boolean on = on(() -> MC.getDebugOverlay().showDebugScreen());
-        double with = green();
+        double text = pixels(300, PagesCheck::white), kept = pixels(300, c -> green(c) || white(c));
         shot("hud-f3");
         toggleDebugText();
-        say(on && before == 1 && with == 1, "F3 の文字の帯が重なっても、HUD が欠けない（映っている割合: 前 %.2f、F3 を出すと %.2f）", before, with);
+        say(on && kept == 1 && text > 0.02, "F3 の文字は HUD の頁の上に読め、帯の下の頁は欠けない（文字 %.2f、頁か文字の割合 %.2f）", text, kept);
         doing(own::close);
     }
 
@@ -269,18 +273,24 @@ final class PagesCheck {
         frames(30);
     }
 
-    /** 左上の 400 × 300 CSS px のうち、緑の割合。 */
-    private static double green() {
+    /** 左上の幅 400・高さ {@code height} CSS px のうち、色が {@code good} の割合。 */
+    private static double pixels(int height, IntPredicate good) {
         return on(() -> {
             try (NativeImage img = Picture.take()) {
-                int good = 0, all = 0;
-                for (int x = 5; x < 395; x += 10) {
-                    for (int y = 5; y < 295; y += 5, all++) if (near(average(img, x * img.getWidth() / 1280, y * img.getHeight() / 720), GREEN, 6)) good++;
+                int found = 0, all = 0;
+                for (int x = 5; x < 395; x += 5) {
+                    for (int y = 5; y < height - 5; y += 5, all++) if (good.test(Picture.abgr(img, x * img.getWidth() / 1280, y * img.getHeight() / 720))) found++;
                 }
-                return (double) good / all;
+                return (double) found / all;
             }
         });
     }
+
+    /** 緑の頁か、半透明の帯を透かした緑か。 */
+    private static boolean green(int abgr) { return (abgr >> 8 & 255) > Math.max(abgr & 255, abgr >> 16 & 255) + 50; }
+
+    /** F3 の文字の色か。 */
+    private static boolean white(int abgr) { return Math.min(abgr & 255, Math.min(abgr >> 8 & 255, abgr >> 16 & 255)) > 200; }
 
     /** 資源パックの画像が Minecraft と同じ色で出て、何枚の頁で使っても画素は 1 組（EF4-1）。 */
     private static void images() {

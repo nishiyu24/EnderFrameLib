@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.client.template;
 
+import com.nishiyu.enderframelib.resource.McResourceText;
+import com.nishiyu.enderframelib.resource.SourcedText;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -29,8 +31,8 @@ public final class ClientTemplateManager {
     private static final Map<String, ClientTemplate> CACHE = new ConcurrentHashMap<>();
     /** {@code namespace:path} の形式（Minecraft の {@code ResourceLocation} と同じ文字種）。 */
     private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
-    /** テンプレートの取得元。{@code "namespace:path"} を受け取り、HTML を返す（無ければ null）。先に登録したものから試す。 */
-    private static final List<Function<String, String>> SOURCES = new CopyOnWriteArrayList<>();
+    /** テンプレートの取得元。{@code "namespace:path"} を受け取り、HTML と出どころを返す（無ければ null か空）。先に登録したものから試す。 */
+    private static final List<Function<String, @Nullable SourcedText>> SOURCES = new CopyOnWriteArrayList<>();
 
     /** ほかの MOD が Java から渡す取得元（EF8-4。公開の口は {@code EnderFrameClientAPI#addTemplateSource}）。ファイルが無いときだけ、テンプレートの ID で聞く。 */
     private static final List<Function<String, @Nullable String>> FALLBACKS = new CopyOnWriteArrayList<>();
@@ -52,7 +54,7 @@ public final class ClientTemplateManager {
      *
      * @param source {@code "namespace:path"} を受け取り HTML を返す（見つからなければ null か空）。例外は無視される
      */
-    public static void addSource(@NotNull Function<String, String> source) {
+    public static void addSource(@NotNull Function<String, @Nullable SourcedText> source) {
         SOURCES.add(Objects.requireNonNull(source, "source cannot be null"));
     }
 
@@ -86,7 +88,7 @@ public final class ClientTemplateManager {
         Objects.requireNonNull(templateId, "templateId cannot be null");
         Objects.requireNonNull(rawHtml, "rawHtml cannot be null");
 
-        ClientTemplate template = new ClientTemplate(templateId, rawHtml, null);
+        ClientTemplate template = new ClientTemplate(templateId, SourcedText.unknown(rawHtml), null);
         CACHE.put(templateId, template);
         return template;
     }
@@ -122,14 +124,17 @@ public final class ClientTemplateManager {
 
     @Nullable
     private static ClientTemplate loadTemplate(String templateId) {
+        // ゲームのフォルダーに置いた頁（EF11-1）。同じ名前の頁がパックのどこにあっても、置いた方
+        SourcedText placed = McResourceText.folder().text(templateId);
+        if (!placed.isEmpty()) return new ClientTemplate(templateId, placed, () -> McResourceText.folder().text(templateId).text());
         for (String candidate : buildCandidateResourcePaths(templateId)) {
-            String html = tryReadHtml(candidate);
-            if (html != null && !html.isEmpty()) return new ClientTemplate(templateId, html, () -> tryReadHtml(candidate));
+            SourcedText page = tryReadHtml(candidate);
+            if (!page.isEmpty()) return new ClientTemplate(templateId, page, () -> tryReadHtml(candidate).text());
         }
         for (Function<String, @Nullable String> source : FALLBACKS) {
             try {
                 String html = source.apply(templateId);
-                if (html != null && !html.isEmpty()) return new ClientTemplate(templateId, html, null);
+                if (html != null && !html.isEmpty()) return new ClientTemplate(templateId, SourcedText.unknown(html), null);
             } catch (RuntimeException e) {
                 LOGGER.error("A template source failed for {}", templateId, e);
             }
@@ -173,15 +178,14 @@ public final class ClientTemplateManager {
         return candidates;
     }
 
-    @Nullable
-    private static String tryReadHtml(@NotNull String resourceLocationStr) {
+    private static SourcedText tryReadHtml(@NotNull String resourceLocationStr) {
         boolean valid = RESOURCE_ID.matcher(resourceLocationStr).matches();
 
         // 1. 登録された取得元（Minecraft の ResourceManager など）
         if (valid) {
-            for (Function<String, String> source : SOURCES) {
+            for (Function<String, @Nullable SourcedText> source : SOURCES) {
                 try {
-                    String res = source.apply(resourceLocationStr);
+                    SourcedText res = source.apply(resourceLocationStr);
                     if (res != null && !res.isEmpty()) return res;
                 } catch (Exception e) {
                     LOGGER.debug("Template source failed for {}: {}", resourceLocationStr, e.getMessage());
@@ -190,7 +194,7 @@ public final class ClientTemplateManager {
         }
 
         // 2. MOD の資源の名前の解決（データパック・クライアントの読み口。M6f-7E）
-        String resolved = com.nishiyu.enderframelib.resource.McResourceText.find(resourceLocationStr);
+        SourcedText resolved = McResourceText.find(resourceLocationStr);
         if (!resolved.isEmpty()) return resolved;
 
         // 3. クラスパスフォールバック
@@ -198,13 +202,13 @@ public final class ClientTemplateManager {
             int colon = resourceLocationStr.indexOf(':');
             String ns = resourceLocationStr.substring(0, colon), path = resourceLocationStr.substring(colon + 1);
             String cpAsset = readClasspathString("/assets/" + ns + "/" + path);
-            if (cpAsset != null) return cpAsset;
+            if (cpAsset != null) return SourcedText.own(cpAsset, resourceLocationStr);
 
             String cpData = readClasspathString("/data/" + ns + "/" + path);
-            if (cpData != null) return cpData;
+            if (cpData != null) return SourcedText.own(cpData, resourceLocationStr);
         }
 
-        return null;
+        return SourcedText.NONE;
     }
 
     @Nullable

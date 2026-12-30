@@ -24,6 +24,7 @@ class HudTemplateTest {
     @AfterEach
     void tearDown() {
         ClientWebManager.clearSession(SESSION);
+        ClientPubSubManager.clearAll(); // 購読の写しを、同じプロセスの次の試験へ残さない
     }
 
     private static SessionContext open() throws Exception {

@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.server;
 import com.nishiyu.enderframelib.network.ClearHudS2CPacket;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.PageMenu;
 import com.nishiyu.enderframelib.api.RegistrationScope;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.UiProvider;
@@ -36,6 +37,13 @@ final class EnderFrameAPIImpl implements EnderFrameAPI {
     public @Nullable UIState open(@NotNull ServerPlayer player, @NotNull Ui ui) {
         Objects.requireNonNull(ui, "ui cannot be null");
         return player != null ? UiOpener.show(player, ui, UiPlacement.SCREEN) : null;
+    }
+
+    @Override
+    public @Nullable UIState open(@NotNull ServerPlayer player, @NotNull Ui ui, @NotNull PageMenu menu) {
+        Objects.requireNonNull(ui, "ui cannot be null");
+        Objects.requireNonNull(menu, "menu cannot be null");
+        return player != null && isInstalledFor(player) ? UiOpener.open(player, ui, menu) : null;
     }
 
     @Override
@@ -133,15 +141,5 @@ final class EnderFrameAPIImpl implements EnderFrameAPI {
     @Override
     public void unregisterProvider(UiProvider provider) {
         UiProviders.remove(provider);
-    }
-
-    @Override
-    public void registerPrefixProvider(String prefix, UiProvider provider) {
-        UiProviders.putPrefix(prefix, provider);
-    }
-
-    @Override
-    public void unregisterPrefixProvider(String prefix) {
-        UiProviders.removePrefix(prefix);
     }
 }

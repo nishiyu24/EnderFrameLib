@@ -37,7 +37,7 @@ class FirstPageSizeTest {
     Stream<DynamicTest> openingAServerPageBuildsItsViewOnce() {
         return Stream.of(UiPlacement.values()).map(placement -> DynamicTest.dynamicTest(placement.name(), () -> {
             close();
-            FromServer.send(PageContent.html("<p>a</p>", ""), ID, new CompoundTag(), placement, 320, 200);
+            FromServer.send(PageContent.html("<p>a</p>", "", null), ID, new CompoundTag(), placement, 320, 200);
             ClientWebManager.beginFrame();
             SessionContext session = ClientWebManager.getSession(ID);
             if (placement != UiPlacement.HUD) assertEquals("320x200", size(session)); // HUD は窓に合わせる

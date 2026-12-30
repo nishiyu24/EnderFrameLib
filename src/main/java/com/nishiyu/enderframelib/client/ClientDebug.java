@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.client;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.loader.client.ClientEvents;
+import com.nishiyu.enderframelib.resource.PageOrigin;
 import io.github.bulixengine.host.ResourceUsage;
 import io.github.bulixengine.inspect.Inspector;
 import net.minecraft.ChatFormatting;
@@ -27,10 +28,11 @@ public final class ClientDebug {
     private static final int SAMPLE_TICKS = 20, CHAT_ROWS = 12;
 
     /** 1 つの頁の 1 行。回数は 1 秒あたり。 */
-    record Row(String id, SessionKind kind, int width, int height, float density, boolean shown, long logicPerSec, long repaintsPerSec, long pixelBytes,
+    record Row(String id, SessionKind kind, PageOrigin origin, int width, int height, float density, boolean shown, long logicPerSec, long repaintsPerSec, long pixelBytes,
                int elements, boolean elementsFull, long imageBytes, boolean imagesFull, String error) {
         String text() {
-            return String.format(Locale.ROOT, "%s  %s  %dx%d @%.1f  %s  logic %d/s  repaint %d/s  %s  %d elements%s%s%s", id, kind.name().toLowerCase(Locale.ROOT), width, height, density,
+            return String.format(Locale.ROOT, "%s  %s%s  %dx%d @%.1f  %s  logic %d/s  repaint %d/s  %s  %d elements%s%s%s", id, kind.name().toLowerCase(Locale.ROOT),
+                    origin == PageOrigin.OWN ? " (own files)" : "", width, height, density,
                     shown ? "shown" : "hidden", logicPerSec, repaintsPerSec, mega(pixelBytes),
                     elements, limit(elementsFull), imageBytes == 0 && !imagesFull ? "" : "  web images " + mega(imageBytes) + limit(imagesFull), error.isEmpty() ? "" : "  last error: " + error);
         }
@@ -66,7 +68,7 @@ public final class ClientDebug {
             ResourceUsage use = s.view().isClosed() ? null : Inspector.of(s.view()).resources();
             var images = ClientViews.images(s.view());
             int elements = s.answer(s.elements()::recount, s.elements()::count);
-            rows.add(new Row(s.sessionId(), s.kind(), s.width(), s.height(), s.stats().density(), s.stats().shown(now),
+            rows.add(new Row(s.sessionId(), s.kind(), s.origin(), s.width(), s.height(), s.stats().density(), s.stats().shown(now),
                     Math.round((count.logic - then.logic) / seconds), Math.round((count.repaints - then.repaints) / seconds),
                     use == null ? 0 : use.cpuBytes() + use.gpuBytes(), elements, s.elements().full(),
                     images == null ? 0 : images.bytes(), images != null && images.full(), s.stats().lastError()));

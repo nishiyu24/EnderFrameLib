@@ -8,20 +8,16 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 /**
- * {@link UiProvider} の登録簿。登録の種類は 3 つ: ほかの MOD の普通の登録・スクリプティングブリッジの接頭辞ごとの登録（同じ接頭辞を登録し
- * 直すと古いものを外す）・MOD 自身の常駐の登録（制御棒のメニュー・サイトの頁）。ゲームの間続く登録（{@link RegistrationScope#GAME}。常駐の
- * ものを含む）はサーバーを止めても外さず、後片付けの確認 {@link #countRemovable()} にも数えない。
+ * {@link UiProvider} の登録簿。登録の種類は 2 つ: ほかの MOD の普通の登録と、MOD 自身の常駐の登録（制御棒のメニュー・サイトの頁）。ゲームの間
+ * 続く登録（{@link RegistrationScope#GAME}。常駐のものを含む）はサーバーを止めても外さず、後片付けの確認 {@link #countRemovable()} にも数えない。
  */
 public final class UiProviders {
 
     private static final Set<UiProvider> ALL = new CopyOnWriteArraySet<>();
-    private static final Map<String, UiProvider> BY_PREFIX = new ConcurrentHashMap<>();
     /** サーバーを止めても残す登録。 */
     private static final Set<UiProvider> KEPT = new CopyOnWriteArraySet<>();
 
@@ -77,22 +73,8 @@ public final class UiProviders {
         ALL.remove(provider);
     }
 
-    public static void putPrefix(@Nullable String prefix, @Nullable UiProvider provider) {
-        if (prefix == null || provider == null) return;
-        UiProvider old = BY_PREFIX.put(prefix, provider);
-        if (old != null) ALL.remove(old);
-        ALL.add(provider);
-    }
-
-    public static void removePrefix(@Nullable String prefix) {
-        if (prefix == null) return;
-        UiProvider old = BY_PREFIX.remove(prefix);
-        if (old != null) ALL.remove(old);
-    }
-
-    /** サーバーの停止: サーバーごとの登録（スクリプトの接頭辞の登録を含む）を外す。 */
+    /** サーバーの停止: サーバーごとの登録を外す。 */
     public static void clearRemovable() {
-        BY_PREFIX.clear();
         ALL.removeIf(p -> !KEPT.contains(p));
     }
 

@@ -18,7 +18,9 @@ Jar-in-Jar (`META-INF/jarjar/`). The build reads no engine sources. The mod runs
 - **Hybrid Client/Server Execution:** Drive documents locally on the client via `EnderFrameClientAPI` with zero network overhead, or work on a page the server sent: a new version changes only the parts that differ, so typed text, scroll and focus stay. Pages declare what they send back (`data-forward`, `onclick="server:..."`) and subscribe to `data-channel` pub/sub.
 - **Minecraft Custom Elements & Data Binding:** Built-in `<mc-slot>`, `<mc-slot-grid>`, `<mc-inventory>`, `<mc-bar>`, `<mc-energy>`, `<mc-tank>`, `<mc-entity>`, `<mc-scene>`, `<mc-fluid>`, `<img src="item:...">`, game `lang/*.json` i18n (`{{i18n:key}}`), and reactive `data-*` attributes.
 - **Pages in Other Places of the Client:** Put a page on a part of any screen, also of Minecraft or another mod (`EnderPageWidget`), and use a page as an item tooltip or as a part of one (`Surfaces.tooltip`).
-- **JEI:** With [JEI](https://github.com/mezz/JustEnoughItems) installed, its item list keeps off the pages of container screens, the recipe keys work on `data-item` elements, and items can be dragged from the list onto a page. No code in your mod; JEI is optional and not bundled.
+- **Item Slots Without a Menu Type:** Open a page as a chest, a machine or a shop with `PageMenu`: list the slots and what they take. The server decides every move; there is no menu type, menu class or screen to write (`docs/headless-state.html#section-4`).
+- **KubeJS:** With [KubeJS](https://kubejs.com) installed, server scripts open screens, HUDs, item boxes and screens in the world by name: `EnderFrame.open(player, 'mypack:shop').set('coins', 12)` ([docs/kubejs.html](docs/kubejs.html)). KubeJS is optional and not bundled.
+- **Recipe Viewers:** With JEI, EMI or REI installed, the item list keeps off your pages, the recipe keys work on slots and `data-item` elements, and items can be dragged from the list onto a page. No code in your mod; the viewers are optional and not bundled (`docs/MOD_COMPATIBILITY.md`).
 - **In-Game Tooling:** `/enderframe` commands for live opening, updating and publishing, plus `/enderframe devkit` to export a standalone browser preview kit (sharing the exact `ua.css`, the mod's element styles and built-in themes) so UI authors can iterate in Chrome/Edge/VS Code without launching the game.
 
 ### Entry Points Overview
@@ -91,7 +93,7 @@ JAR and of the embedded JARs are written to `build/mod-jar.tsv`.
 `bash scripts/manual-check.sh` prepares `run` and `build/packagedRun/client` for the hands-on checks (a world `efcheck` with the
 `efcheck` data pack and resource pack, external media allowed). For release candidates follow the
 [checklist](docs/TEST_SPEC_MANUAL_7H7.html).
-The dev-only samples are `/efdev container`, `/efdev machine`, `/efdev speaker`, `/efdevc canvas` and `/efdevc drop`.
+The dev-only samples are `/efdev container`, `/efdev machine`, `/efdev crusher`, `/efdev speaker`, `/efdevc canvas` and `/efdevc drop`.
 
 ## Tests
 
@@ -108,12 +110,13 @@ Guides (English):
 - [docs/getting-started.html](docs/getting-started.html) — installing the mod and a first server-driven UI
 - [docs/headless-state.html](docs/headless-state.html) — machine UIs and in-world screens with `UIState`
 - [docs/client-and-hybrid.html](docs/client-and-hybrid.html) — client-driven UIs, HUDs, and client code on server pages
+- [docs/kubejs.html](docs/kubejs.html) — pages from KubeJS server scripts, without writing a mod
 - [docs/commands-and-devkit.html](docs/commands-and-devkit.html) — `/enderframe` essentials and the DevKit browser preview
 
 Reference and in-game test specifications (Japanese):
 
 - [docs/COMMAND_GUIDE.html](docs/COMMAND_GUIDE.html) — all `/enderframe` (`/ef`) commands and datapack integration
-- [docs/MOD_COMPATIBILITY.md](docs/MOD_COMPATIBILITY.md) — results with JEI, Sodium and Iris, and how to repeat them (Japanese)
+- [docs/MOD_COMPATIBILITY.md](docs/MOD_COMPATIBILITY.md) — results with recipe viewers, shaders and other mods, and how to repeat them (Japanese)
 - [docs/TEST_SPEC_DRAG_DROP.html](docs/TEST_SPEC_DRAG_DROP.html) — drag and drop on screens, display blocks and floating screens (dev-run test site)
 - [docs/TEST_SPEC_BLOCKS_ITEMS.html](docs/TEST_SPEC_BLOCKS_ITEMS.html) — block and item rendering
 - [docs/TEST_SPEC_MEDIA.html](docs/TEST_SPEC_MEDIA.html) — video, audio and images

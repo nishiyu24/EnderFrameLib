@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client.template;
 
+import com.nishiyu.enderframelib.resource.SourcedText;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -11,9 +12,11 @@ import java.util.function.Supplier;
  *
  * @param file 読んだファイルを読み直す口（MOD が Java で渡したものなら null）
  */
-public record ClientTemplate(String templateId, String html, @Nullable Supplier<@Nullable String> file) {
+public record ClientTemplate(String templateId, SourcedText page, @Nullable Supplier<@Nullable String> file) {
     public ClientTemplate {
         Objects.requireNonNull(templateId, "templateId cannot be null");
-        Objects.requireNonNull(html, "html cannot be null");
+        Objects.requireNonNull(page, "page cannot be null");
     }
+
+    public String html() { return page.text(); }
 }

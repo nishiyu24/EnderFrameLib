@@ -4,7 +4,6 @@ import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexSorting;
-import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -21,10 +20,6 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
-import org.lwjgl.opengl.GL15;
-import org.lwjgl.opengl.GL21;
-import org.lwjgl.opengl.GL30;
-import org.lwjgl.opengl.GL32;
 
 /**
  * 頁の絵を作って覚える（描画のスレッドだけ）。絵は全て本物の {@link GuiGraphics} に窓と同じ倍率で描かせて読み戻す。頁は等倍で貼るだけなので、にじまない。
@@ -70,7 +65,7 @@ final class Stamps implements AutoCloseable {
 
     private record Cell(Stamp stamp, Shot shot, int x, int y) { }
 
-    private record Flight(long fence, int buffer, int width, int height, List<Cell> cells) { }
+    private record Flight(Readback back, int width, int height, List<Cell> cells) { }
 
     /** 描画先の幅と、高さの上限（画素）。 */
     static final int WIDTH = 1024, HEIGHT = 2048;
@@ -86,7 +81,6 @@ final class Stamps implements AutoCloseable {
     private final Map<Object, Stamp> made = new HashMap<>();
     private final List<Map.Entry<Stamp, Shot>> wanted = new ArrayList<>();
     private final ArrayDeque<Flight> flying = new ArrayDeque<>();
-    private final ArrayDeque<Integer> spare = new ArrayDeque<>();
     /** 所ごとの、今の姿と、待っている姿。 */
     private final Map<Integer, Seen> seen = new HashMap<>(), coming = new HashMap<>();
     @Nullable
@@ -150,11 +144,7 @@ final class Stamps implements AutoCloseable {
     /** 1 フレームの初め: 描き終わった絵を受け取る。 */
     void begin() {
         frame++;
-        while (!flying.isEmpty()) {
-            int state = GL32.glClientWaitSync(flying.peek().fence, GL32.GL_SYNC_FLUSH_COMMANDS_BIT, 0);
-            if (state != GL32.GL_ALREADY_SIGNALED && state != GL32.GL_CONDITION_SATISFIED) break;
-            receive(flying.poll());
-        }
+        while (!flying.isEmpty() && flying.peek().back.ready()) receive(flying.poll());
         if (frame % BRIEF == 0) prune();
     }
 
@@ -240,32 +230,22 @@ final class Stamps implements AutoCloseable {
             RenderSystem.setShaderColor(1, 1, 1, 1);
             Lighting.setupFor3DItems();
         }
-        int buffer = spare.isEmpty() ? GL15.glGenBuffers() : spare.poll();
-        GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, buffer);
-        GL15.glBufferData(GL21.GL_PIXEL_PACK_BUFFER, (long) width * height * 4, GL15.GL_STREAM_READ);
-        GL11.glReadPixels(0, target.height - height, width, height, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, 0L);
-        GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, 0);
-        flying.add(new Flight(GL32.glFenceSync(GL32.GL_SYNC_GPU_COMMANDS_COMPLETE, 0), buffer, width, height, cells));
+        flying.add(new Flight(new Readback(width * height, () -> GL11.glReadPixels(0, target.height - height, width, height, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, 0L)), width, height, cells));
     }
 
     private void receive(Flight f) {
-        GL32.glDeleteSync(f.fence);
-        GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, f.buffer);
-        ByteBuffer bytes = GL30.glMapBufferRange(GL21.GL_PIXEL_PACK_BUFFER, 0, (long) f.width * f.height * 4, GL30.GL_MAP_READ_BIT);
-        if (bytes != null) {
-            var pixels = bytes.asIntBuffer();
-            for (Cell c : f.cells) {
-                int w = c.shot.width, h = c.shot.height;
-                int[] argb = new int[w * h];
-                for (int y = 0; y < h; y++) pixels.get((f.height - 1 - c.y - y) * f.width + c.x, argb, y * w, w); // GL は下の行から
-                if (c.shot.kind != Kind.RAW) for (int i = 0; i < argb.length; i++) argb[i] = c.shot.kind == Kind.MIXED ? divided(argb[i]) : shade(argb[i]);
-                album.put(c.stamp.src, w, h, argb);
-            }
-            GL15.glUnmapBuffer(GL21.GL_PIXEL_PACK_BUFFER);
+        try (Readback back = f.back) {
+            back.read(pixels -> {
+                for (Cell c : f.cells) {
+                    int w = c.shot.width, h = c.shot.height;
+                    int[] argb = new int[w * h];
+                    for (int y = 0; y < h; y++) pixels.get((f.height - 1 - c.y - y) * f.width + c.x, argb, y * w, w); // GL は下の行から
+                    if (c.shot.kind != Kind.RAW) for (int i = 0; i < argb.length; i++) argb[i] = c.shot.kind == Kind.MIXED ? divided(argb[i]) : shade(argb[i]);
+                    album.put(c.stamp.src, w, h, argb);
+                }
+            });
         }
         for (Cell c : f.cells) c.stamp.ready = true;
-        GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, 0);
-        spare.add(f.buffer);
     }
 
     /** 不透明さの掛かった色を、掛ける前へ戻す。 */
@@ -287,13 +267,8 @@ final class Stamps implements AutoCloseable {
 
     @Override
     public void close() {
-        for (Flight f : flying) {
-            GL32.glDeleteSync(f.fence);
-            GL15.glDeleteBuffers(f.buffer);
-        }
+        for (Flight f : flying) f.back.close();
         flying.clear();
-        spare.forEach(GL15::glDeleteBuffers);
-        spare.clear();
         wanted.clear();
         for (Stamp s : made.values()) album.remove(s.src);
         made.clear();

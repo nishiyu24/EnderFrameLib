@@ -75,7 +75,8 @@ final class PlaceCheck {
         /** 品物の枠が、隠れているか、目印の上にあるか。 */
         boolean slotFits() {
             Slot slot = menu.getSlot(9);
-            return slot.x < -1000 || Math.abs(slot.x + 17 - getVirtualWidth()) <= 1.5 && Math.abs(slot.y + 17 - getVirtualHeight()) <= 1.5;
+            double mark = 17 * getGuiScaleFactor();
+            return slot.x < -1000 || Math.abs(slot.x + mark - getXSize()) <= 1.5 && Math.abs(slot.y + mark - getYSize()) <= 1.5;
         }
     }
 

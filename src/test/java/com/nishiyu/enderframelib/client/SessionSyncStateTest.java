@@ -89,7 +89,7 @@ public class SessionSyncStateTest {
             assertEquals(SessionKind.TEMPLATE, session().kind());
             assertEquals("template 1", node("p").getTextContent());
 
-            FromServer.page(SESSION, PageContent.html("<p id='p'>page {{n}}</p>", ""), values, WIDTH, HEIGHT);
+            FromServer.page(SESSION, PageContent.html("<p id='p'>page {{n}}</p>", "", null), values, WIDTH, HEIGHT);
             SessionTesting.step(session());
             assertEquals(SessionKind.SERVER, session().kind());
             assertEquals("page 1", node("p").getTextContent());
@@ -117,7 +117,7 @@ public class SessionSyncStateTest {
         assertEquals(320, session().width(), "サーバーの解像度で上書きしない");
         assertEquals(200, session().height());
 
-        FromServer.send(PageContent.html("<p>z</p>", ""), SESSION, new CompoundTag(), UiPlacement.SURFACE, 640, 360);
+        FromServer.send(PageContent.html("<p>z</p>", "", null), SESSION, new CompoundTag(), UiPlacement.SURFACE, 640, 360);
         assertEquals(640, session().width(), "面として開くときは、サーバーが決める");
 
         ClientWebManager.clearSession(SESSION);

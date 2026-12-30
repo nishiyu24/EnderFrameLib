@@ -11,8 +11,10 @@ import com.nishiyu.enderframelib.loader.Registration;
 import com.nishiyu.enderframelib.loader.ServerEvents;
 import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import com.nishiyu.enderframelib.loader.client.ClientRegistration;
+import com.nishiyu.enderframelib.menu.PageContainerMenu;
 import com.nishiyu.enderframelib.network.EnderFrameNetwork;
 import com.nishiyu.enderframelib.resource.McResourceText;
+import com.nishiyu.enderframelib.resource.PageFolder;
 import com.nishiyu.enderframelib.server.EnderFrameCommands;
 import com.nishiyu.enderframelib.server.EnderFrameDataPackManager;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
@@ -36,8 +38,9 @@ public final class EnderFrameLib {
         EngineVersions.check();
 
         // 1. 組み込み設定クラスの登録（HTML5標準フォームによるMod設定画面自動生成）。置き場と、テンプレートの読み方を先に渡す（api/config は、どちらも知らない）
+        McResourceText.folder(PageFolder.in(Loader.gameFolder()));
         EnderConfigManager.configDirProvider = Loader::settingsFolder;
-        EnderConfigManager.resourceResolver = McResourceText::read;
+        EnderConfigManager.resourceResolver = path -> McResourceText.read(path).text();
         EnderConfigManager.register(MODID, EnderFrameBuiltInConfig.class, EnderFrameBuiltInConfig.CURRENT);
         ServerSettings.register(mod, EnderFrameServerState::onSettingsReloaded);
 
@@ -73,6 +76,7 @@ public final class EnderFrameLib {
 
         // 6. ゲーム内から使うブロックとアイテム（ディスプレイブロック・ディスプレイ制御棒・空アイテム）。本番ビルドでも登録する
         EnderFrameContent.init(mod);
+        PageContainerMenu.register(mod);
         DisplayServer.init(events);
         if (Loader.client()) EnderFrameContentClient.init();
 

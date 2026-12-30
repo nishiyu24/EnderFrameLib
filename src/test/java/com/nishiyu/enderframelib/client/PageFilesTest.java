@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import com.nishiyu.enderframelib.resource.McResourceText;
+import com.nishiyu.enderframelib.resource.SourcedText;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -20,8 +21,8 @@ class PageFilesTest {
 
     @BeforeEach
     void open() {
-        McResourceText.client(disk::get);
-        files.opened(() -> disk.get("mymod:a.html"), disk.get("mymod:a.html"));
+        McResourceText.client(name -> SourcedText.own(disk.get(name)));
+        files.opened(() -> disk.get("mymod:a.html"), SourcedText.own(disk.get("mymod:a.html")));
         files.style("mymod:a.css");
     }
 
@@ -54,8 +55,23 @@ class PageFilesTest {
     @Test
     @DisplayName("サーバーの頁に替わったら、HTML のファイルは見ない")
     void theServerWatchesItsOwnPages() {
-        files.servedByServer();
+        files.servedByServer(null);
         disk.put("mymod:a.html", "<p>2</p>");
         assertFalse(files.changes().any());
+    }
+
+    @Test
+    @DisplayName("サーバーのフォルダーの画像: ほかのサーバーの頁では、遊ぶ人のフォルダーを見ない。このゲームの中のサーバーなら、同じフォルダーなので見る")
+    void imagesOfTheServersFolder() {
+        for (boolean here : new boolean[]{false, true}) {
+            PageFiles page = new PageFiles(() -> here);
+            page.servedByServer("pages:admin/users.html");
+            assertEquals(here ? "pages:admin/a.png" : null, page.image("a.png"));
+            assertEquals(here ? "pages:b.png" : null, page.image("pages:b.png"));
+            assertEquals("mymod:a.png", page.image("mymod:a.png"));
+            assertEquals("https://example.com/a.png", page.image("https://example.com/a.png"));
+            page.opened(null, new SourcedText("<p>", com.nishiyu.enderframelib.resource.PageOrigin.OWN, "pages:shop.html"));
+            assertEquals("pages:a.png", page.image("a.png"), "遊ぶ人が開いた頁");
+        }
     }
 }

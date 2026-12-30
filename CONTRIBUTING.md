@@ -8,7 +8,7 @@
 
 ```bash
 # 検査（CI と同じ。engine.lock.tsv で固定したエンジンを取り、SHA-256 を照合してから、組み立て・試験・両方の GameTest サーバー。
-# 組んだ配布 JAR を最も新しい NeoForge でも動かし、ほかの版の Minecraft でも組んで GameTest を回す）
+# 組んだ配布 JAR を最も新しい NeoForge でも動かし、ほかの版の Minecraft でも組んで GameTest を回す。KubeJS のある版では、見本の台本も回す）
 bash scripts/check.sh
 bash scripts/check.sh --mc 26.1.2                         # 1 つの版だけ（1.21.1 も。CI は版ごとのジョブに分ける）
 BULIX_SOURCE=<ディレクトリか URL> bash scripts/check.sh   # エンジンの取得先を替える（照合は同じ）
@@ -21,6 +21,8 @@ bash scripts/engine-repo.sh build/engine-repo
 ./gradlew test                     # Minecraft を起動しないヘッドレスのテスト。配布 JAR の検査 ModJarPackagingTest を含む
 ./gradlew runGameTestServer        # サーバー側ライフサイクルのゲームテスト（ソース）
 ./gradlew runPackagedGameTestServer   # 同じゲームテストを配布 JAR（jarJar）を mods/ から読んで
+./gradlew runGameTestServer -PefKubejs   # KubeJS と一緒に、見本の台本（src/devTest/kubejs）の GameTest だけを
+./gradlew runPackagedGameTestServer -PefMods=<フォルダー>   # ほかの MOD の JAR を配布 JAR と一緒に mods/ へ置いて（runPackagedClient も）
 ./gradlew runClient                # 開発クライアント（IDE では「Client」）
 ./gradlew runPackagedClient        # 配布 JAR だけを mods/ から読むクライアント
 ./gradlew -PefNeo=21.1.269 runPackagedClient   # 組んである配布 JAR を、別の版の NeoForge で（runPackagedGameTestServer も。先に ./gradlew jar）
@@ -50,7 +52,8 @@ bash scripts/duo-check.sh 26.1.2                             # 専用サーバ�
 `src/mc/<層>/java` に書く。`src/main` の `gametest` の試験は、どの版でも流れる（26 には `@GameTest` が無いので、`McGameTests` が登録する）。
 26 だけの試験は `src/mc/26` の `gametest` に、`@McGameTest` を付けて書く。実機の台本（`src/devTest` の `devtest/compat`）も、どの版でも
 同じものを流す。版で操作が違う所だけを `compat/mc` の部品に分け、`src/mc/<層>/devTest/java` の同じ名前の部品で差し替える
-（`OtherMinecraftVersionsTest`）。Minecraft は 1 つずつ起動し、並べて流さない（`duo-check.sh` だけは、1 回でサーバーと 2 人分を起こす）。ほかの版の起動は `build/mc-<版>` の中だけを使い、
+（`OtherMinecraftVersionsTest`）。台本の名前と中身は `CompatCheck` の頭にある。ほかの MOD が要るのは `jei`（`-PefJei`）・`kubejs`（`-PefKubejs`）と、
+`viewer`（JEI は `-PefJei`、EMI・REI は JAR を起動の場所の `mods/` へ置く。[確認表](docs/MOD_COMPATIBILITY.md)）。Minecraft は 1 つずつ起動し、並べて流さない（`duo-check.sh` だけは、1 回でサーバーと 2 人分を起こす）。ほかの版の起動は `build/mc-<版>` の中だけを使い、
 `run/` には触らない（26 で開いたワールドは、1.21.1 に戻せない）。まだ動かない機能は
 [計画書の EF7-3](docs/MOD_IMPROVEMENT_PLAN.md#ef7-3)。
 

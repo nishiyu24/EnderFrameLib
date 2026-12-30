@@ -333,7 +333,7 @@ final class McWorldCheck {
         doing(() -> screen.view().count());
         frames(20);
         shot(name + "-ours");
-        if (screen == MC.screen) doing(() -> McWorld.LOG.info("[check] {}: 組み終わるまで {} ms、失敗 {}、{}", name, t1 - t0, screen.view().failures(), screen.view().counts()));
+        if (screen == MC.screen) doing(() -> McWorld.LOG.info("[check] {}: 組み終わるまで {} ms、失敗 {}、{}、{}", name, t1 - t0, screen.view().failures(), screen.view().counts(), screen.view().things().pictures()));
         doing(() -> MC.setScreen(null));
         frames(5);
     }
@@ -652,7 +652,7 @@ final class McWorldCheck {
             command("time set 6000");
             doing(() -> screen.view().count());
             frames(5);
-            McWorld.LOG.info("[check] {} 回目の終わり 失敗 {} 量 {}", round, on(() -> screen.view().failures()), on(() -> screen.view().counts()));
+            McWorld.LOG.info("[check] {} 回目の終わり 失敗 {} 量 {} {}", round, on(() -> screen.view().failures()), on(() -> screen.view().counts()), on(() -> screen.view().things().pictures()));
             doing(() -> MC.setScreen(null));
             frames(30);
             McWorldScreen plain = open(true);

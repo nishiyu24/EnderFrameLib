@@ -71,7 +71,8 @@ public class WebViewport {
         }
         float scaleX = (screenW * marginRatio) / Math.max(1, targetW);
         float scaleY = (screenH * marginRatio) / Math.max(1, targetH);
-        return new Fit(targetW, targetH, Math.min(scaleX, scaleY));
+        float scale = Math.min(scaleX, scaleY);
+        return new Fit(targetW, targetH, Math.abs(scale - 1) < 1e-4f ? 1f : scale); // 等倍のつもりの頁を、丸めの誤差でぼかさない
     }
 
     /** 今の窓に置くと {@link #update} が決める大きさ（ビューを作る前に聞く。窓が無ければ、渡した大きさのまま）。 */

@@ -77,7 +77,7 @@ class DeveloperKeysTest {
     void f5ReadsATemplateTheServerOpened() {
         AtomicReference<String> file = new AtomicReference<>("<p id=p>old</p>");
         ClientTemplateManager.clearCache();
-        ClientTemplateManager.addSource(id -> id.equals("mymod:enderframe_ui/panel.html") ? file.get() : null);
+        ClientTemplateManager.addSource(id -> id.equals("mymod:enderframe_ui/panel.html") ? com.nishiyu.enderframelib.resource.SourcedText.own(file.get()) : null);
         CompoundTag values = new CompoundTag();
         values.putInt("n", 7);
         FromServer.open("mymod:panel", ID, values);

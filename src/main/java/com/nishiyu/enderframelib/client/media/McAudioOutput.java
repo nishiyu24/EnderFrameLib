@@ -8,7 +8,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.openal.AL10;
-import org.lwjgl.openal.AL11;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -25,13 +24,35 @@ import java.util.function.Supplier;
  *
  * <p>4 つの緩衝を順に使い、同じ緩衝を全ての音源へ積む（音源ごとに同じ音を同じ時刻に鳴らす）。{@code muted}・一時停止・位置の移動・
  * 長く描かれなかった後の扱いはエンジンが決め、{@link #pause}・{@link #flush} で届く。</p>
+ *
+ * <p>緩衝と音源の番号は、音の装置を開いている間だけのもの。Minecraft が装置を開き直した（F3+T・出力先の切り替え）後に初めて呼ばれたときに、前の
+ * 番号を忘れて作り直す。消しはしない: 同じ番号が、もう Minecraft の別の音になっている（EF2-11）。</p>
  */
 public final class McAudioOutput implements AudioOutput {
     /** 1 つの緩衝に積む最大のバイト（エンジンが 1 回に渡す量の上限と同じ）。 */
     static final int CHUNK = 16384;
     private static final int BUFFERS = 4;
 
+    /**
+     * 聞き手。
+     *
+     * @param at      立っている所（世界に居なければ null）
+     * @param records Minecraft の「ジュークボックス/音符ブロック」の音量（0〜1）
+     */
+    record Ear(@Nullable BlockPos at, float records) {
+        static Ear ofThePlayer() {
+            Minecraft mc = Minecraft.getInstance();
+            return new Ear(mc.player != null ? mc.player.blockPosition() : null, mc.options.getSoundSourceVolume(SoundSource.RECORDS));
+        }
+    }
+
     private final Supplier<AudioPlace> place;
+    private final AudioDevice device;
+    private final Supplier<Ear> ear;
+    /** 番号を作ったときの {@link AudioDevice#opened}。 */
+    private int madeOn;
+    /** 今の装置に緩衝があるか（装置が無くなっている間は無い）。 */
+    private boolean usable;
     private final int[] buffers = new int[BUFFERS];
     private final ArrayDeque<Integer> free = new ArrayDeque<>();
     private final List<Integer> sources = new ArrayList<>();
@@ -44,30 +65,46 @@ public final class McAudioOutput implements AudioOutput {
     private ByteBuffer staging;
 
     /** @param place セッションが最後に描かれた場所（描画のスレッドで読む） */
-    public McAudioOutput(Supplier<AudioPlace> place) {
+    public McAudioOutput(Supplier<AudioPlace> place) { this(place, OpenAlDevice.INSTANCE, Ear::ofThePlayer); }
+
+    McAudioOutput(Supplier<AudioPlace> place, AudioDevice device, Supplier<Ear> ear) {
         this.place = place;
+        this.device = device;
+        this.ear = ear;
     }
 
     @Override
     public boolean open(int sampleRate, int channels) {
-        try {
-            AL10.alGetError();
-            AL10.alGenBuffers(buffers);
-            if (AL10.alGetError() != AL10.AL_NO_ERROR) return false;
-        } catch (RuntimeException | LinkageError e) {
-            return false; // 音の装置の無い環境（試験・サーバー）
-        }
-        for (int b : buffers) free.add(b);
         format = channels == 1 ? AL10.AL_FORMAT_MONO16 : AL10.AL_FORMAT_STEREO16;
         rate = sampleRate;
+        if (!make()) return false; // 音の装置の無い環境（試験・サーバー）
         staging = ByteBuffer.allocateDirect(CHUNK).order(ByteOrder.nativeOrder());
         opened = true;
         return true;
     }
 
+    /** 今の装置に緩衝を作る。前の番号は忘れる。 */
+    private boolean make() {
+        madeOn = device.opened();
+        sources.clear();
+        speakers.clear();
+        twoD = false;
+        free.clear();
+        usable = device.buffers(buffers);
+        if (usable) for (int b : buffers) free.add(b);
+        return usable;
+    }
+
+    /** 番号を使ってよいか。装置が開き直されていれば、先に作り直す。 */
+    private boolean ready() {
+        if (opened && madeOn != device.opened()) make();
+        return opened && usable;
+    }
+
     @Override
     public int available() {
         if (!opened) return 0;
+        if (!ready()) return CHUNK * BUFFERS; // 装置が無い: 受け取って捨てる
         follow(place.get());
         if (sources.isEmpty()) return CHUNK * BUFFERS; // 鳴らす先が無い: 受け取って捨てる
         reclaim();
@@ -76,15 +113,15 @@ public final class McAudioOutput implements AudioOutput {
 
     @Override
     public int write(byte[] pcm, int off, int len) {
-        if (!opened || sources.isEmpty() || free.isEmpty()) return len;
+        if (!ready() || sources.isEmpty() || free.isEmpty()) return len;
         int n = Math.min(len, CHUNK);
         staging.clear();
         staging.put(pcm, off, n).flip();
         int buffer = free.poll();
-        AL10.alBufferData(buffer, format, staging, rate);
-        for (int s : sources) AL10.alSourceQueueBuffers(s, buffer);
+        device.fill(buffer, format, staging, rate);
+        for (int s : sources) device.queue(s, buffer);
         if (!paused) {
-            for (int s : sources) if (AL10.alGetSourcei(s, AL10.AL_SOURCE_STATE) != AL10.AL_PLAYING) AL10.alSourcePlay(s);
+            for (int s : sources) if (!device.playing(s)) device.play(s);
         }
         return n;
     }
@@ -92,18 +129,17 @@ public final class McAudioOutput implements AudioOutput {
     @Override
     public void pause(boolean p) {
         paused = p;
+        if (!ready()) return;
         for (int s : sources) {
-            if (p) AL10.alSourcePause(s);
-            else if (AL10.alGetSourcei(s, AL10.AL_BUFFERS_QUEUED) > 0) AL10.alSourcePlay(s);
+            if (p) device.pause(s);
+            else if (device.queued(s) > 0) device.play(s);
         }
     }
 
     @Override
     public void flush() {
-        for (int s : sources) {
-            AL10.alSourceStop(s);
-            AL10.alSourcei(s, AL10.AL_BUFFER, 0);
-        }
+        if (!ready()) return;
+        for (int s : sources) device.empty(s);
         free.clear();
         for (int b : buffers) free.add(b);
     }
@@ -112,8 +148,11 @@ public final class McAudioOutput implements AudioOutput {
     public void close() {
         if (!opened) return;
         opened = false;
-        deleteSources();
-        for (int b : buffers) if (b != 0 && AL10.alIsBuffer(b)) AL10.alDeleteBuffers(b);
+        if (usable && madeOn == device.opened()) {
+            deleteSources();
+            for (int b : buffers) device.deleteBuffer(b);
+        }
+        sources.clear();
         free.clear();
     }
 
@@ -127,13 +166,7 @@ public final class McAudioOutput implements AudioOutput {
             speakers.clear();
             speakers.addAll(want);
             int n = (twoD ? 1 : 0) + speakers.size();
-            for (int i = 0; i < n; i++) {
-                int s = AL10.alGenSources();
-                AL10.alSourcef(s, AL10.AL_PITCH, 1.0F);
-                AL10.alSourcef(s, AL10.AL_ROLLOFF_FACTOR, 2.0F);
-                AL10.alSourcei(s, AL11.AL_DISTANCE_MODEL, AL11.AL_LINEAR_DISTANCE_CLAMPED);
-                sources.add(s);
-            }
+            for (int i = 0; i < n; i++) sources.add(device.source());
             free.clear();
             for (int b : buffers) free.add(b);
         }
@@ -175,44 +208,30 @@ public final class McAudioOutput implements AudioOutput {
         return Mth.clamp(percent / 100f, 0f, 1f) * records;
     }
 
-    private void place(MediaSettings.ExternalVideoContext ctx) {
-        Minecraft mc = Minecraft.getInstance();
-        float volume = volume(EnderFrameBuiltInConfig.CURRENT.mediaVolume, mc.options.getSoundSourceVolume(SoundSource.RECORDS));
+    private void place(@Nullable MediaSettings.ExternalVideoContext ctx) {
+        Ear now = ear.get();
+        float volume = volume(EnderFrameBuiltInConfig.CURRENT.mediaVolume, now.records());
         int i = 0;
-        if (twoD && i < sources.size()) {
-            int s = sources.get(i++);
-            AL10.alSourcei(s, AL10.AL_SOURCE_RELATIVE, 1);
-            AL10.alSource3f(s, AL10.AL_POSITION, 0f, 0f, 0f);
-            AL10.alSourcef(s, AL10.AL_GAIN, volume);
-        }
+        if (twoD && i < sources.size()) device.place(sources.get(i++), null, volume);
         for (BlockPos sp : speakers) {
             if (i >= sources.size()) break;
-            int s = sources.get(i++);
-            AL10.alSourcei(s, AL10.AL_SOURCE_RELATIVE, 0);
-            AL10.alSource3f(s, AL10.AL_POSITION, sp.getX() + 0.5f, sp.getY() + 0.5f, sp.getZ() + 0.5f);
-            AL10.alSourcef(s, AL10.AL_GAIN, mc.player != null ? gain(sp, mc.player.blockPosition(), ctx) * volume : 0f);
+            device.place(sources.get(i++), sp, now.at() != null ? gain(sp, now.at(), ctx) * volume : 0f);
         }
     }
 
     /** 全ての音源が鳴らし終えた緩衝を空きへ戻す（同じ緩衝を全ての音源へ積むので、最も遅い音源に合わせる）。 */
     private void reclaim() {
         int done = Integer.MAX_VALUE;
-        for (int s : sources) done = Math.min(done, AL10.alGetSourcei(s, AL10.AL_BUFFERS_PROCESSED));
+        for (int s : sources) done = Math.min(done, device.played(s));
         for (int k = 0; k < done; k++) {
             int b = 0;
-            for (int s : sources) b = AL10.alSourceUnqueueBuffers(s);
+            for (int s : sources) b = device.unqueue(s);
             if (b != 0) free.add(b);
         }
     }
 
     private void deleteSources() {
-        for (int s : sources) {
-            if (AL10.alIsSource(s)) {
-                AL10.alSourceStop(s);
-                AL10.alSourcei(s, AL10.AL_BUFFER, 0);
-                AL10.alDeleteSources(s);
-            }
-        }
+        for (int s : sources) device.deleteSource(s);
         sources.clear();
     }
 }

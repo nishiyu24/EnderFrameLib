@@ -17,6 +17,7 @@ class ClientFrameBoundaryTest {
     @AfterEach
     void cleanup() {
         ClientWebManager.clearSession(SESSION);
+        ClientPubSubManager.clearAll(); // 購読の写しを、同じプロセスの次の試験へ残さない
     }
 
     /** 確定したフレームの要素 {@code id} の幅（描画の側の読み口。論理を走らせない）。 */

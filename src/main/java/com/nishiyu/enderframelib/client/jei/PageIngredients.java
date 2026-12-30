@@ -1,12 +1,9 @@
 package com.nishiyu.enderframelib.client.jei;
 
 import com.nishiyu.enderframelib.api.FluidAmount;
-import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
-import com.nishiyu.enderframelib.api.client.EnderPageWidget;
-import com.nishiyu.enderframelib.client.gui.PageParts;
+import com.nishiyu.enderframelib.client.gui.ViewerAnswers;
 import com.nishiyu.enderframelib.loader.jei.JeiFluid;
 import java.util.Collection;
-import java.util.List;
 import java.util.Optional;
 import mezz.jei.api.gui.builder.IClickableIngredientFactory;
 import mezz.jei.api.gui.handlers.IGlobalGuiHandler;
@@ -35,10 +32,10 @@ final class PageIngredients implements IGlobalGuiHandler {
     }
 
     static Optional<IClickableIngredient<?>> under(@Nullable Screen screen, IClickableIngredientFactory factory, double mouseX, double mouseY) {
-        Object found = found(screen, mouseX, mouseY);
+        Object found = ViewerAnswers.under(screen, mouseX, mouseY);
         int x = (int) Math.round(mouseX) - AREA / 2, y = (int) Math.round(mouseY) - AREA / 2;
-        if (found instanceof ItemStack stack && !stack.isEmpty()) return factory.createBuilder(stack).buildWithArea(x, y, AREA, AREA).map(c -> c);
-        if (found instanceof FluidAmount fluid && !fluid.isEmpty()) return clickable(factory, JeiFluid.of(fluid), x, y);
+        if (found instanceof ItemStack stack) return factory.createBuilder(stack).buildWithArea(x, y, AREA, AREA).map(c -> c);
+        if (found instanceof FluidAmount fluid) return clickable(factory, JeiFluid.of(fluid), x, y);
         return Optional.empty();
     }
 
@@ -46,19 +43,9 @@ final class PageIngredients implements IGlobalGuiHandler {
         return factory.createBuilder(fluid.type(), fluid.fluid()).buildWithArea(x, y, AREA, AREA).map(c -> c);
     }
 
-    private static @Nullable Object found(@Nullable Screen screen, double mouseX, double mouseY) {
-        if (screen instanceof AbstractEnderContainerScreen<?> container) return container.getHoveredWebIngredient(mouseX, mouseY);
-        EnderPageWidget part = PageParts.at(screen, mouseX, mouseY);
-        return part == null ? null : part.support().ingredientAt(part.support().toWebX(mouseX), part.support().toWebY(mouseY));
-    }
-
-    /** 画面の一部に置いた頁（EF8-7）を、JEI の一覧が避ける。 */
+    /** JEI の一覧を置かない所。 */
     @Override
     public @NotNull Collection<Rect2i> getGuiExtraAreas() {
-        return areas(Minecraft.getInstance().screen);
-    }
-
-    static List<Rect2i> areas(@Nullable Screen screen) {
-        return PageParts.on(screen).stream().map(EnderPageWidget::getWebViewportBounds).toList();
+        return ViewerAnswers.areas(Minecraft.getInstance().screen);
     }
 }

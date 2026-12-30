@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.server.state;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.network.PageContent;
 import com.nishiyu.enderframelib.network.WireLimit;
+import com.nishiyu.enderframelib.resource.SourcedText;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
@@ -19,7 +20,9 @@ import java.util.function.Supplier;
 final class UiPage {
 
     private final String id;
-    private @Nullable Supplier<String> source;
+    /** 本文の元の名前（{@code ns:path}）。Java が作った本文なら null。 */
+    private @Nullable String name;
+    private @Nullable Supplier<SourcedText> source;
     /** 本文を手放した後に、元から読み直せるか。 */
     private boolean lasting;
     /** 今の本文（まだ読んでいない・手放した間は null）。 */
@@ -45,8 +48,9 @@ final class UiPage {
     }
 
     /** 本文を替える。同じ本文なら版を進めない（共有の頁を開き直しても、ほかの人へ送り直さない）。 */
-    void load(Supplier<String> html, boolean lasting) {
+    void load(@Nullable String name, Supplier<SourcedText> html, boolean lasting) {
         PageText next = read(html);
+        this.name = name;
         this.source = html;
         this.lasting = lasting;
         this.unreadable = false;
@@ -66,10 +70,20 @@ final class UiPage {
         }
     }
 
-    private static PageText read(Supplier<String> source) {
-        String html = source.get();
+    private static PageText read(Supplier<SourcedText> source) {
+        SourcedText html = source.get();
         if (html == null) throw new IllegalStateException("the source of the page returned null");
         return PageText.of(html);
+    }
+
+    @Nullable String name() {
+        return name;
+    }
+
+    /** 頁に書いてある動作の名前。 */
+    Set<String> actions() {
+        PageText page = text();
+        return page != null ? page.actions() : Set.of();
     }
 
     boolean hasSource() {
@@ -112,7 +126,7 @@ final class UiPage {
     @Nullable
     PageContent content() {
         PageText page = text();
-        return page != null ? PageContent.html(page.html(), page.css()) : null;
+        return page != null ? PageContent.html(page.html(), page.css(), page.source().at()) : null;
     }
 
     private @Nullable PageText text() {
@@ -129,8 +143,7 @@ final class UiPage {
 
     /** 頁に書いてある動作か。 */
     boolean declares(String action) {
-        PageText page = text();
-        return page != null && page.actions().contains(action);
+        return actions().contains(action);
     }
 
     /** 頁に無い動作を断った。初めての名前なら警告する。 */

@@ -19,9 +19,9 @@
  *       {@code onclick="server:…"} actions on a menu or block entity.</li>
  *   <li>{@link com.nishiyu.enderframelib.api.WebScreenBlockEntity} — expose a
  *       multiblock in-world screen.</li>
- *   <li>{@link com.nishiyu.enderframelib.api.EnderFrameScriptingBridge} — the same
- *       operations as flat statics, for KubeJS and other script runtimes.</li>
  * </ul>
+ * KubeJS scripts do not use this package: they get the same operations as the global {@code EnderFrame} and the events
+ * {@code EnderFrameEvents} (docs/kubejs.html).
  *
  * <h2>Client side</h2>
  * {@code com.nishiyu.enderframelib.api.client} must not be loaded on a dedicated server.

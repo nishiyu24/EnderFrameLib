@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.api.FluidAmount;
 import com.nishiyu.enderframelib.api.client.GhostDropTarget;
+import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Element;
 import net.minecraft.client.renderer.Rect2i;
@@ -96,6 +97,18 @@ public class WebRecipeViewerBridge {
         if (hit == null) return List.of();
         List<String> specs = session.answerOrLast(hit.element(), () -> ingredientSpecs(session.view().elements().resolve(hit.element()).orElse(null)));
         return specs != null ? specs : List.of();
+    }
+
+    /** {@link #pictureAt} の問い（同じ要素への {@link #ingredientSpecsAt} と分ける）。 */
+    private record PictureUnder(ElementHandle element) {}
+
+    /** 頁の点の下の、品物の画像の品物。作者が {@code title} を書いた画像と、ほかの物なら空（EF11-2）。 */
+    static ItemStack pictureAt(SessionContext session, double webX, double webY) {
+        var hit = session.input().hitAt(webX, webY).orElse(null);
+        if (hit == null) return ItemStack.EMPTY;
+        String src = session.answerOrLast(new PictureUnder(hit.element()), () -> session.view().elements().resolve(hit.element())
+                .filter(el -> "img".equals(el.getLocalName()) && !el.hasAttribute("title")).map(el -> el.getAttribute("src")).orElse(null));
+        return src != null && src.startsWith("item:") ? ItemSpecs.item(src.substring(5)) : ItemStack.EMPTY;
     }
 
     /** 要素 {@code el} と祖先の、品物・液体の指定を前から順に（論理の側。公開の DOM）。 */

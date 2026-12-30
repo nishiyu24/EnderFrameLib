@@ -64,6 +64,9 @@ final class PerfMeter {
     @Nullable
     private static volatile String awaited;
     private static volatile long shownAt;
+    /** フレームの始まりをそろえる間（測っていないか、上限なしなら null）。 */
+    @Nullable
+    private static volatile PerfPace pace;
     /** 毎フレーム窓いっぱいに重ねる四角の数。 */
     static volatile int load;
 
@@ -77,6 +80,8 @@ final class PerfMeter {
 
     /** {@link FrameStart} から、1 フレームに 1 回。 */
     private static void frameStart() {
+        PerfPace even = pace;
+        if (even != null) even.await();
         long now = System.nanoTime();
         Phase p = phase;
         if (p != null && frameFrom != 0 && p.gapCount < MOST) p.gaps[p.gapCount++] = now - frameFrom;
@@ -186,7 +191,8 @@ final class PerfMeter {
 
     private static Reading read(int fps, long ms, Phase p) {
         CompatCheck.doing(() -> {
-            Minecraft.getInstance().options.framerateLimit().set(fps == 0 ? 260 : fps);
+            Minecraft.getInstance().options.framerateLimit().set(260); // 上限なし。Minecraft の上限は間隔がばらつくので、こちらでそろえる
+            pace = fps == 0 ? null : new PerfPace(fps);
         });
         CompatCheck.sleep(load > 0 && !p.finish ? 1500 : 500); // 軽い回の間に落ちた GPU の周波数が戻るまで待つ
         Work from = CompatCheck.on(Work::now);
@@ -194,6 +200,7 @@ final class PerfMeter {
         CompatCheck.sleep(ms);
         Work to = CompatCheck.on(() -> {
             phase = null;
+            pace = null;
             return Work.now();
         });
         var use = ClientViews.usage();

@@ -52,6 +52,8 @@ the engine against.</p>
 <code>src/main/resources</code> and every open page that uses it changes within about a second: screens, HUDs, placed
 screens and holograms. No build and no command is needed. This also works for datapacks in the world and for resource packs
 in a folder. A file you have just created is found after the next build of the resources.</p>
+<p>Pages in <a href="getting-started.html#section-3"><code>enderframelib/pages/</code></a> in the game folder change in the same way in every game, also when
+players run it, and a new file there is found right away.</p>
 <div class="table"><table>
 <thead><tr><th scope="col">You change</th><th scope="col">What happens to the open page</th></tr></thead>
 <tbody>
@@ -61,7 +63,7 @@ in a folder. A file you have just created is found after the next build of the r
 <code>registerWebActions()</code> is called again, and typed text is lost.</td></tr>
 </tbody>
 </table></div>
-<p>The game does not watch files when players run it. There, <code>/reload</code> updates the open pages whose datapack files
+<p>The game does not watch any other files when players run it. There, <code>/reload</code> updates the open pages whose datapack files
 changed, and F3+T updates those whose resource pack files changed.</p>
 <p>With <strong>Developer Mode</strong> turned on in the settings of EnderFrameLib (<code>/ef settings</code>, off by default),
 F5 reads the page of the open screen again and F12 shows the element under the cursor. While it is off, both keys go to the

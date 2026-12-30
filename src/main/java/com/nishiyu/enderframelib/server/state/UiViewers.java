@@ -10,7 +10,10 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** 1 つの {@link UIStateImpl} を見ている人と、見せてよい人。リスポーンで {@link ServerPlayer} が替わっても同じ人なので、UUID で引く。 */
+/**
+ * 1 つの {@link UIStateImpl} を見ている人と、見せてよい人。リスポーンで {@link ServerPlayer} が替わっても同じ人なので、UUID で引く。見始めたことと
+ * 見終わったことは、ここから {@link UiWatchers} へ伝える。
+ */
 final class UiViewers {
 
     /** 見ている 1 人。 */
@@ -20,6 +23,8 @@ final class UiViewers {
         private volatile int page;
         /** 最後に送った「開く」の番号。 */
         private volatile int sync;
+        /** 見始めたことを、まだ伝えていない。 */
+        private boolean arriving = true;
 
         ServerPlayer player() {
             return player;
@@ -41,16 +46,39 @@ final class UiViewers {
         }
     }
 
+    private final UIStateImpl page;
     private final Map<UUID, Viewer> viewers = new ConcurrentHashMap<>();
     /** サーバーが見せた人。ワールドの画面から離れていても使える（EF2-7）。 */
     private final Set<UUID> invited = ConcurrentHashMap.newKeySet();
     /** この人だけの UI（ほかの人は要求も操作もできず、見終わったら捨てる）。 */
     private volatile @Nullable UUID owner;
 
+    UiViewers(UIStateImpl page) {
+        this.page = page;
+    }
+
     Viewer join(ServerPlayer player) {
         Viewer viewer = viewers.computeIfAbsent(player.getUUID(), id -> new Viewer());
         viewer.player = player;
+        if (viewer.arriving) {
+            viewer.arriving = false;
+            UiWatchers.opened(page, player);
+        }
         return viewer;
+    }
+
+    /** 同じ所へ別の頁を開く: 見ている人は、前の頁を見終わり、次に見せたときに見始める。 */
+    void startOver() {
+        for (Viewer viewer : viewers.values()) {
+            viewer.skip(0);
+            left(viewer);
+        }
+    }
+
+    private void left(Viewer viewer) {
+        if (viewer.arriving) return;
+        viewer.arriving = true;
+        UiWatchers.closed(page, viewer.player);
     }
 
     /** {@code player} が復活して、新しい {@link ServerPlayer} になった。見ていれば入れ替えて前のものを返す（見ていなければ null）。 */
@@ -63,7 +91,9 @@ final class UiViewers {
     }
 
     boolean remove(ServerPlayer player) {
-        return viewers.remove(player.getUUID()) != null;
+        Viewer viewer = viewers.remove(player.getUUID());
+        if (viewer != null) left(viewer);
+        return viewer != null;
     }
 
     /**
@@ -94,11 +124,11 @@ final class UiViewers {
     }
 
     void dropDisconnected() {
-        viewers.values().removeIf(viewer -> viewer.player.hasDisconnected());
+        for (ServerPlayer player : players()) if (player.hasDisconnected()) remove(player);
     }
 
     void clear() {
-        viewers.clear();
+        for (ServerPlayer player : players()) remove(player);
         invited.clear();
     }
 

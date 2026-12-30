@@ -1,10 +1,19 @@
 package com.nishiyu.enderframelib.devtest.mcworld;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** 読み戻した絵（{@link Picture}）と、その置き場（{@link Gallery}）。 */
@@ -39,11 +48,99 @@ class PictureTest {
         assertEquals(0xFF804020, p.painted(cut, -1)[0]);
     }
 
+    /** {@code late} 回目に尋ねたときに届く絵。届く前に受け取ったら落ちる。 */
+    private static final class Later implements Gallery.Order {
+        private final int late;
+        private final Picture picture;
+        int asked, taken, dropped;
+
+        Later(int late, Picture picture) {
+            this.late = late;
+            this.picture = picture;
+        }
+
+        @Override public boolean ready() { return ++asked >= late; }
+
+        @Override
+        public Picture take(Picture before) {
+            assertTrue(asked >= late, "GPU が写し終える前に受け取らない");
+            taken++;
+            return before != null && Arrays.equals(before.argb, picture.argb) ? before : picture;
+        }
+
+        @Override public void drop() { dropped++; }
+    }
+
+    /** 届くまでは前の絵（初めてなら無し）を返し、同じフレームに何度引かれても 1 回しか尋ねない。 */
+    @Test
+    void neverWaitsForThePicture() {
+        List<Later> orders = new ArrayList<>();
+        int[] red = {100};
+        Gallery g = new Gallery(id -> {
+            orders.add(new Later(3, half(16, red[0])));
+            return orders.getLast();
+        });
+        assertNull(g.get(3));
+        assertFalse(g.settled(), "見せる絵がまだ無い");
+        for (int i = 1; i <= 3; i++) {
+            g.next();
+            for (int n = 0; n < 5; n++) assertEquals(i == 3, g.get(3) != null, i + " フレーム目");
+            assertEquals(i, orders.getFirst().asked);
+        }
+        assertTrue(g.settled());
+        Picture first = g.get(3);
+        red[0] = 200;
+        while (orders.size() == 1) {
+            g.next();
+            assertSame(first, g.get(3));
+        }
+        assertTrue(g.settled(), "読み直している間は、前の絵がある");
+        for (int i = 0; i < 2; i++) {
+            g.next();
+            assertSame(first, g.get(3), "届くまでは前の絵");
+        }
+        g.next();
+        assertEquals(200, g.get(3).argb[0] >> 16 & 255);
+        assertEquals(List.of(1, 1), orders.stream().map(o -> o.taken).toList());
+        assertTrue(g.report(id -> "絵" + id).contains("読み戻し 2"));
+    }
+
+    /** 閉じるとき、受け取っていない絵を片付ける（中継のバッファを残さない）。 */
+    @Test
+    void dropsWhatHasNotArrived() {
+        List<Later> orders = new ArrayList<>();
+        Gallery g = new Gallery(id -> {
+            orders.add(new Later(id, half(16, 100)));
+            return orders.getLast();
+        });
+        g.get(1);
+        g.get(9);
+        g.next();
+        g.get(1);
+        g.get(9);
+        g.close();
+        assertEquals(List.of(0, 1), orders.stream().map(o -> o.dropped).toList());
+    }
+
+    /** 画素を GL から直に読む所を増やさない（GPU の仕事が全て終わるまで止まる）。 */
+    @Test
+    void readsPixelsOnlyThroughTheReadback() throws IOException {
+        List<String> direct = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(Path.of("src/devTest/java/com/nishiyu/enderframelib/devtest/mcworld"))) {
+            for (Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) for (String line : Files.readAllLines(f)) {
+                if (line.matches(".*(glGetTexImage|glReadPixels|glGetBufferSubData|downloadTexture|downloadDepthBuffer)\\(.*") && !line.contains("new Readback(")) direct.add(f.getFileName() + ": " + line.strip());
+            }
+        }
+        assertEquals(List.of(), direct);
+    }
+
     /** 変わらない絵は同じ実体のまま、変わった絵は読み直される。 */
     @Test
     void readsAChangedPictureAgain() {
         int[] red = {100};
-        Gallery g = new Gallery(id -> half(16, red[0]));
+        Gallery g = new Gallery(id -> new Later(1, half(16, red[0])));
+        g.get(3);
+        g.next();
         Picture first = g.get(3);
         for (int i = 0; i < 300; i++) {
             g.next();

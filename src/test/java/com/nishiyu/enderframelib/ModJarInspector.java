@@ -22,6 +22,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -49,11 +50,23 @@ final class ModJarInspector {
 
     /** 根に置いてはいけないもの（エンジンの展開・ゲームが持つライブラリの二重収録・開発用の見本）。 */
     private static final List<String> FORBIDDEN_ROOT_PREFIXES = List.of(
-            "io/github/bulixengine/", "org/lwjgl/", "com/google/gson/", "org/slf4j/", "com/sun/jna/", "org/jetbrains/annotations/", "mezz/jei/",
-            "com/nishiyu/enderframelib/devtest/");
+            "io/github/bulixengine/", "org/lwjgl/", "com/google/gson/", "org/slf4j/", "com/sun/jna/", "org/jetbrains/annotations/", "com/nishiyu/enderframelib/devtest/");
 
-    /** JEI がある起動でだけ読まれるパッケージ（EF6-5）。JEI の型はここだけが、ここの型はここだけが名指す（ほかが触ると、JEI の無い起動で落ちる）。 */
-    private static final String JEI_ONLY = "com/nishiyu/enderframelib/client/jei/", JEI_TYPES = "com/nishiyu/enderframelib/loader/jei/";
+    /**
+     * その MOD がある起動でだけ読まれるパッケージ。相手の型はここだけが、ここの型はここだけが名指す（ほかが触ると、その MOD の無い起動で落ちる）。
+     *
+     * @param ours   こちらのパッケージ
+     * @param theirs 相手の型のパッケージ
+     * @param entry  相手が探して作る型
+     */
+    private record OtherMod(String name, List<String> ours, List<String> theirs, String entry) {}
+
+    private static final String MOD = "com/nishiyu/enderframelib/";
+    private static final List<OtherMod> OTHER_MODS = List.of(
+            new OtherMod("JEI", List.of(MOD + "client/jei/", MOD + "loader/jei/"), List.of("mezz/jei/"), MOD + "client/jei/JeiIntegration"),
+            new OtherMod("EMI", List.of(MOD + "client/emi/"), List.of("dev/emi/"), MOD + "client/emi/EmiIntegration"),
+            new OtherMod("REI", List.of(MOD + "client/rei/"), List.of("me/shedaniel/", "dev/architectury/"), MOD + "client/rei/ReiIntegration"),
+            new OtherMod("KubeJS", List.of(MOD + "kubejs/"), List.of("dev/latvian/"), MOD + "kubejs/EnderFrameKubePlugin"));
 
     /** 組んだ版から上の NeoForge を全て受ける（EF7-1。同じ JAR が動くことは check.sh が最も新しい版で確かめる）。 */
     private static final Pattern NEWER_NEOFORGE = Pattern.compile("modId=\"neoforge\"\\s+type=\"required\"\\s+versionRange=\"\\[21\\.1\\.\\d+,\\)\"");
@@ -80,9 +93,11 @@ final class ModJarInspector {
                     break;
                 }
             }
-            if (name.endsWith(".class") && !name.startsWith(JEI_ONLY) && !name.startsWith(JEI_TYPES)) {
+            for (OtherMod mod : OTHER_MODS) {
+                if (mod.theirs.stream().anyMatch(name::startsWith)) problems.add("根に " + mod.name + " がある: " + name);
+                if (!name.endsWith(".class") || mod.ours.stream().anyMatch(name::startsWith)) continue;
                 String constants = new String(entries.get(name), StandardCharsets.ISO_8859_1); // 名指す型の名前は、定数の表に ASCII で入る
-                if (constants.contains("mezz/jei/") || constants.contains(JEI_ONLY) || constants.contains(JEI_TYPES)) problems.add("JEI の無い起動で読まれる型が JEI の連携を名指す: " + name);
+                if (Stream.concat(mod.ours.stream(), mod.theirs.stream()).anyMatch(constants::contains)) problems.add(mod.name + " の無い起動で読まれる型が " + mod.name + " の連携を名指す: " + name);
             }
             if (name.endsWith("/blocks_test.html")) problems.add("開発用の見本の資源がある: " + name);
             if (name.startsWith("META-INF/services/" + GROUP + ".")) problems.add("根にエンジンのサービス登録がある（結合した）: " + name);
@@ -91,7 +106,9 @@ final class ModJarInspector {
             }
             if (hasCarriageReturnInText(name, entries.get(name))) problems.add("テキストの項目の改行に CR がある: " + name);
         }
-        if (!entries.containsKey(JEI_ONLY + "JeiIntegration.class")) problems.add("JEI との連携が無い: " + JEI_ONLY);
+        for (OtherMod mod : OTHER_MODS) if (!entries.containsKey(mod.entry + ".class")) problems.add(mod.name + " との連携が無い: " + mod.entry);
+        String plugins = new String(entries.getOrDefault("kubejs.plugins.txt", new byte[0]), StandardCharsets.UTF_8).strip();
+        if (!entries.containsKey(plugins.replace('.', '/') + ".class")) problems.add("kubejs.plugins.txt の指す型が無い: " + plugins);
         String toml = new String(entries.getOrDefault("META-INF/neoforge.mods.toml", new byte[0]), StandardCharsets.UTF_8);
         for (String needed : List.of("displayURL=\"https://", "issueTrackerURL=\"https://")) {
             if (!toml.contains(needed)) problems.add("neoforge.mods.toml に " + needed + " が無い");

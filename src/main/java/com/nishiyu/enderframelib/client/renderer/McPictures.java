@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client.renderer;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.client.ItemSpecs;
 import com.nishiyu.enderframelib.client.media.ImageMemory;
 import com.nishiyu.enderframelib.loader.client.Drawing;
 import io.github.bulixengine.extension.SurfaceImage;
@@ -18,9 +19,7 @@ import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -145,7 +144,7 @@ final class McPictures {
             @Override protected boolean removeEldestEntry(Map.Entry<String, String> e) { return size() > 256; }
         });
 
-        /** {@code item:<id>[*<個数>]} と {@code player:<名前|UUID|@self>}。資源パックを読み直すか皮膚が届くと、別の絵になる。 */
+        /** {@code item:<品物>}（{@link com.nishiyu.enderframelib.api.ItemText} の形）と {@code player:<名前|UUID|@self>}。資源パックを読み直すか皮膚が届くと、別の絵になる。 */
         @Nullable SurfaceImage drawn(String src) {
             boolean player = src.startsWith("player:");
             float css = player ? PLAYER_CSS : ITEM_CSS;
@@ -258,21 +257,10 @@ final class McPictures {
                 Minecraft.getInstance().getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS).apply(look.still()), look.tint());
     }
 
-    /** 品物をインベントリと同じ見た目で描く（{@code <id>[*<個数>]}。無い品物は何も描かない）。 */
+    /** 品物をインベントリと同じ見た目で描く（{@link ItemSpecs#item}。無い品物は何も描かない）。 */
     private static void drawItem(GuiGraphics g, String spec) {
-        int count = 1;
-        int star = spec.indexOf('*');
-        if (star >= 0) {
-            try {
-                count = Math.max(1, Integer.parseInt(spec.substring(star + 1).trim()));
-            } catch (NumberFormatException ignored) {
-            }
-            spec = spec.substring(0, star).trim();
-        }
-        ResourceLocation id = ResourceLocation.tryParse(spec);
-        Item item = id == null ? Items.AIR : BuiltInRegistries.ITEM.get(id);
-        if (item == Items.AIR) return;
-        ItemStack stack = new ItemStack(item, count);
+        ItemStack stack = ItemSpecs.item(spec);
+        if (stack.isEmpty()) return;
         g.renderFakeItem(stack, 0, 0);
         g.renderItemDecorations(Minecraft.getInstance().font, stack, 0, 0);
     }

@@ -5,11 +5,7 @@ import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
-import com.nishiyu.enderframelib.network.RemoveHologramS2CPacket;
 import com.nishiyu.enderframelib.server.HologramRegistry.ServerHologram;
-import com.nishiyu.enderframelib.network.ServerPacketSender;
-import com.nishiyu.enderframelib.server.state.UIStateImpl;
-import com.nishiyu.enderframelib.server.state.UIStateManager;
 import com.nishiyu.enderframelib.server.state.UiIds;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -17,11 +13,7 @@ import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
 
@@ -196,11 +188,6 @@ public final class HologramCommands {
         };
     }
 
-    /** {@code /ef hologram spawn} が、そのホログラムのために作る頁の ID。 */
-    private static String ownSession(String hologramId) {
-        return "holo_" + hologramId;
-    }
-
     public static int spawnHologramUi(
             CommandSourceStack source,
             String id,
@@ -213,7 +200,7 @@ public final class HologramCommands {
             int pxW,
             int pxH
     ) {
-        String sessionId = ownSession(id);
+        String sessionId = Holograms.ownSession(id);
         if (!UiIds.isValid(sessionId)) {
             return Replies.fail(source, "hologram.invalid", id);
         }
@@ -222,7 +209,7 @@ public final class HologramCommands {
             return Replies.fail(source, "hologram.orientation", orientationStr);
         }
         if (!CommandArgs.canLoad(source, sessionId, uiId)) return 0;
-        UiOpener.loadSavedUi(source.getServer(), sessionId, uiId, pxW, pxH);
+        Holograms.loadOwnPage(source.getServer(), id, uiId, pxW, pxH);
         return registerAndBroadcastHologram(source, id, pos, sessionId, widthBlocks, heightBlocks, orient, interactive);
     }
 
@@ -253,78 +240,22 @@ public final class HologramCommands {
             OrientationSpec orient,
             boolean interactive
     ) {
-        ServerLevel level = source.getLevel();
-        ServerHologram holo = new ServerHologram(
-                id,
-                level.dimension().location(),
-                sessionId,
-                pos.x, pos.y, pos.z,
-                widthBlocks, heightBlocks,
-                orient.yaw(),
-                orient.billboard(),
-                interactive
-        );
-        registerAndBroadcast(level, holo);
-        SavedDisplays saved = SavedDisplays.of(level.getServer());
-        if (saved != null) saved.putHologram(holo); // 起動し直しても残る（EF2-8）
+        Holograms.spawn(source.getLevel(), id, sessionId, pos, widthBlocks, heightBlocks, orient.billboard() ? null : orient.yaw(), interactive);
 
         Replies.done(source, "hologram.spawned", id, place(pos.x, pos.y, pos.z), sessionId);
         return 1;
     }
 
-    /**
-     * ホログラムを登録し、同じディメンションのプレイヤーへ配信する（同じ ID は置き換える）。
-     * 映す頁がサーバーに在れば、先に渡す。
-     */
-    public static void registerAndBroadcast(ServerLevel level, ServerHologram holo) {
-        HologramRegistry.register(holo);
-        for (ServerPlayer player : level.players()) {
-            UiOpener.showContent(player, holo.sessionId());
-            ServerPacketSender.send(player, holo.toPacket());
-        }
-    }
-
-    /** 全プレイヤーにホログラムを消させる（{@code id} が空なら全部）。 */
-    private static void sendToAll(MinecraftServer server, String id) {
-        if (server == null) return;
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) ServerPacketSender.send(player, new RemoveHologramS2CPacket(id));
-    }
-
-    /** ホログラムを登録簿から外し、全プレイヤーに消させる。無ければ null。 */
-    public static ServerHologram removeAndBroadcast(MinecraftServer server, String id) {
-        ServerHologram removed = HologramRegistry.remove(id);
-        if (removed == null) return null;
-        sendToAll(server, id);
-        return removed;
-    }
-
-    /** ホログラム {@code id} のために作った頁を片付ける。同じ ID がテンプレートの状態のものなら触らない（EF6-2）。 */
-    private static void discardOwnPage(@Nullable SavedDisplays saved, String id) {
-        if (saved != null) saved.removePage(ownSession(id));
-        UIStateImpl state = UIStateManager.find(ownSession(id));
-        if (state != null && state.hasPage()) state.close();
-    }
-
     public static int removeHologramCmd(CommandSourceStack source, String id) {
-        if (removeAndBroadcast(source.getServer(), id) == null) {
+        if (!Holograms.remove(source.getServer(), id)) {
             return Replies.fail(source, "hologram.none", id);
         }
-        // 制御棒で出した画面はワールドに保存されているので、保存からも外させる（外さないと再起動で戻る）
-        HologramRegistry.notifyCommandRemoved(id);
-        SavedDisplays saved = SavedDisplays.of(source.getServer());
-        if (saved != null) saved.removeHologram(id);
-        discardOwnPage(saved, id);
         Replies.done(source, "hologram.removed", id);
         return 1;
     }
 
     public static int clearHologramsCmd(CommandSourceStack source) {
-        HologramRegistry.notifyCommandCleared();
-        SavedDisplays saved = SavedDisplays.of(source.getServer());
-        if (saved != null) saved.removeAllHolograms();
-        for (String id : HologramRegistry.ids()) discardOwnPage(saved, id);
-        int count = HologramRegistry.clear();
-        sendToAll(source.getServer(), "");
+        int count = Holograms.clear(source.getServer());
         Replies.done(source, "hologram.cleared", count);
         return count;
     }

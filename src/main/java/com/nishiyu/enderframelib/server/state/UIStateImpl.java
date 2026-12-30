@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.server.state;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.PageContent;
+import com.nishiyu.enderframelib.resource.SourcedText;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import com.nishiyu.enderframelib.network.StateNbtConverter.KeyTable;
@@ -66,7 +67,7 @@ public class UIStateImpl implements UIState {
     private final Set<String> removedKeys = ConcurrentHashMap.newKeySet();
     /** 書けない・大きすぎることを記録済みの鍵。 */
     private final Set<String> reportedKeys = ConcurrentHashMap.newKeySet();
-    private final UiViewers viewers = new UiViewers();
+    private final UiViewers viewers = new UiViewers(this);
     private final Map<String, BiConsumer<ServerPlayer, CompoundTag>> actionHandlers = new ConcurrentHashMap<>();
 
     private volatile BiConsumer<ServerPlayer, CustomPacketPayload> packetSender = (player, payload) -> {
@@ -119,6 +120,12 @@ public class UIStateImpl implements UIState {
     @Override
     public @NotNull String instanceId() {
         return instanceId;
+    }
+
+    /** 頁の名前（{@code ns:path}）。テンプレートか、名前のある所から読んだ頁の名前。Java が渡した HTML なら、この UI の ID。 */
+    public String name() {
+        String name = page != null ? page.name() : templateId;
+        return name != null ? name : instanceId;
     }
 
     void setOwner(@Nullable BlockEntity be) {
@@ -345,20 +352,28 @@ public class UIStateImpl implements UIState {
     @Override
     public @NotNull UIState loadHtml(@NotNull String html) {
         Objects.requireNonNull(html, "html cannot be null");
-        return load(() -> html, false);
+        SourcedText page = SourcedText.unknown(html);
+        return load(null, () -> page, false);
     }
 
     @Override
     public @NotNull UIState loadFrom(@NotNull Supplier<String> html) {
-        return load(Objects.requireNonNull(html, "html cannot be null"), true);
+        Objects.requireNonNull(html, "html cannot be null");
+        return load(null, () -> {
+            String text = html.get();
+            return text == null ? null : SourcedText.unknown(text);
+        }, true);
     }
 
-    private UIState load(Supplier<String> html, boolean lasting) {
+    /** {@link #loadFrom} の、名前 {@code name}（{@code ns:path}）のあるファイルから読む形。 */
+    public UIState loadFile(String name, Supplier<@Nullable SourcedText> page) { return load(name, page, true); }
+
+    private UIState load(@Nullable String name, Supplier<SourcedText> html, boolean lasting) {
         UiPage target = requirePage();
         if (refusesUpdate()) return this;
         markUsed();
         synchronized (this) {
-            target.load(html, lasting);
+            target.load(name, html, lasting);
         }
         return this;
     }
@@ -403,12 +418,12 @@ public class UIStateImpl implements UIState {
 
     /** 別の頁を開く前に、前の頁の値と操作を捨てる（見ている人はそのまま）。次に見せるときと次の tick に、全部を送り直す。 */
     public synchronized void startOver() {
+        viewers.startOver();
         values.clear();
         dirtyKeys.clear();
         removedKeys.clear();
         actionHandlers.clear();
         accessValidator = null;
-        for (UiViewers.Viewer viewer : viewers.all()) viewer.skip(0);
     }
 
     // ------------------------------------------------------------------ 見せる
@@ -555,7 +570,10 @@ public class UIStateImpl implements UIState {
         }
 
         // 保存が要ることは tick に 1 度だけ伝える（set のたびに setChanged しない）。誰も見ていなくても値は変わっている（EF1-8）
-        if (!dirtyKeys.isEmpty()) markOwnerChanged();
+        if (!dirtyKeys.isEmpty()) {
+            markOwnerChanged();
+            UiWatchers.changed(this, dirtyKeys);
+        }
         markUsed(); // MOD が更新し続けている UI は、見る人がいなくても使われている
         viewers.dropDisconnected();
 
@@ -617,6 +635,16 @@ public class UIStateImpl implements UIState {
     /** {@code actionName} の handler が登録されているか。 */
     public boolean handles(String actionName) {
         return actionHandlers.containsKey(actionName);
+    }
+
+    /** 頁に書いてある動作の名前。テンプレートの頁はサーバーに無いので、空。 */
+    public synchronized Set<String> declaredActions() {
+        return page != null ? page.actions() : Set.of();
+    }
+
+    /** {@code old} に当たる受け手を外す。 */
+    public void forgetActions(Predicate<BiConsumer<ServerPlayer, CompoundTag>> old) {
+        actionHandlers.values().removeIf(old);
     }
 
     /** 送った頁に書いてある動作か、handler のある動作か（I-3）。違えば 1 度だけ警告する。テンプレートはサーバーに無いので確かめられない。 */

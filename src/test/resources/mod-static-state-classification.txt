@@ -79,6 +79,7 @@ network/Traffic.java#COUNTERS | DIAGNOSTIC | サーバーが送ったパケッ�
 network/WatchEntitiesC2SPacket.java#PATHS | IMMUTABLE_TABLE | パスの並びの読み書き
 resource/McResourceText.java#client | HOST_CONFIG | クライアントの資源の解決口（起動で 1 度結ぶ。以前は :core の DocumentLoader の global の差し込み口。M6f-7E）
 resource/McResourceText.java#datapack | HOST_CONFIG | データパックの資源の解決口（サーバーの起動で結ぶ。M6f-7E）
+resource/McResourceText.java#folder | HOST_CONFIG | ゲームのフォルダーに置いた頁（起動で 1 度結ぶ。EF11-1）
 resource/McResources.java#THEME_TEXT | IMMUTABLE_TABLE | 組み込みテーマの本文（起動のときに読む不変の表。以前は :core の CssResources の記憶。M6a-3）
 server/EnderFrameDataPackManager.java#LOADED_UIS | SERVER_STATE | データパックから読んだ UI
 server/HologramRegistry.java#ACTIVE | SERVER_STATE | サーバーのホログラムの登録簿
@@ -98,5 +99,5 @@ server/state/PlacedScreens.java#BY_SESSION | SERVER_STATE | ワールドの画�
 server/state/UIStateImpl.java#NEXT_NUMBER | SERVER_STATE | 状態と「開く」の番号の振り出し
 server/state/UIStateManager.java#STATES | SERVER_STATE | サーバーの UI の状態の登録簿
 server/state/UiProviders.java#ALL | HOST_CONFIG | 登録した UI の提供元
-server/state/UiProviders.java#BY_PREFIX | HOST_CONFIG | 接頭辞で引く UI の提供元
+server/state/UiWatchers.java#ALL | HOST_CONFIG | 頁の出来事を見る側（KubeJS の連携）
 server/state/UiProviders.java#KEPT | HOST_CONFIG | サーバーを止めても残す UI の提供元

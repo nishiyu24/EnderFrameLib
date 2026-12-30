@@ -51,6 +51,9 @@ public final class PageCanvas {
         return new PageCanvas(graphics, new PoseStack(), null);
     }
 
+    /** HUD へ貼る。26 は頼んだ順に重なるので、画面と同じ。 */
+    public static PageCanvas hud(GuiGraphicsExtractor graphics) { return gui(graphics); }
+
     public static PageCanvas offScreen(float scale) {
         PageCanvas canvas = new PageCanvas(null, new PoseStack(), null);
         canvas.push(0, 0, scale);

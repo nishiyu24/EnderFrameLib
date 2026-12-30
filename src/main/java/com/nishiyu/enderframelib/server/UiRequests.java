@@ -10,6 +10,7 @@ import com.nishiyu.enderframelib.server.state.UIStateManager;
 import com.nishiyu.enderframelib.server.state.UiAccess;
 import com.nishiyu.enderframelib.server.state.UiIds;
 import com.nishiyu.enderframelib.server.state.UiProviders;
+import com.nishiyu.enderframelib.server.state.UiWatchers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,6 +62,7 @@ public final class UiRequests {
         if (state != null) {
             if (!state.declares(packet.action())) return false;
             state.join(player);
+            if (!UiWatchers.allow(state, player, packet.action(), payload)) return true;
             if (state.handles(packet.action())) {
                 deliver(packet, () -> state.dispatchAction(packet.action(), player, payload));
                 return true;

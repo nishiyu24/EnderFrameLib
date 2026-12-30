@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>店</title>
+<style>
+  body { margin: 0; padding: 10px; box-sizing: border-box; background: #1d2433; color: #e8ecf5; font: 10px sans-serif; display: flex; flex-direction: column; gap: 6px; }
+  header { display: flex; justify-content: space-between; font-weight: bold; }
+  .row { display: flex; align-items: center; gap: 6px; }
+  .row span { flex: 1; }
+  button { font: inherit; padding: 2px 8px; border: 0; border-radius: 4px; background: #4f7cff; color: #fff; }
+</style>
+</head>
+<body>
+  <header><b>店</b><b><span id="coins">{{coins}}</span> コイン</b></header>
+  <div data-for="g in goods" data-row-key="id">
+    <div class="row"><img src="item:{{g.icon}}" width="16" height="16"><span>{{g.name}}</span><button onclick="server:buy:{{g.id}}">{{g.price}}</button></div>
+  </div>
+  <p id="said">{{said}}</p>
+</body>
+</html>

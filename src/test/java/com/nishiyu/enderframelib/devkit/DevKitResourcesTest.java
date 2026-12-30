@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.resource.McResources;
+import com.nishiyu.enderframelib.resource.SourcedText;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.web.CSSRule;
@@ -90,7 +91,7 @@ class DevKitResourcesTest {
             assertEquals(css, McResources.theme("enderframelib:theme/" + name + ".css"));
         }
         assertNull(McResources.theme("enderframelib:missing.css"));
-        assertEquals("x", McResources.around(path -> "x", true).apply("mymod:ui/a.html"), "テーマでない名前は次の読み口へ回す");
+        assertEquals("x", McResources.around(path -> SourcedText.own("x"), true).apply("mymod:ui/a.html").text(), "テーマでない名前は次の読み口へ回す");
     }
 
     /** 同梱の UI（{@code /data/<ns>/enderframe_ui/}）は次の読み口の後にだけ引く（クライアントのリソースパックが先。以前の :core の既定の解決の順）。 */
@@ -98,9 +99,9 @@ class DevKitResourcesTest {
     public void testBundledUiComesAfterTheNextReader() {
         String bundled = McResources.bundledUi("enderframelib:hud_test.html");
         assertTrue(bundled != null && !bundled.isEmpty(), "MOD が同梱する UI を引ける");
-        assertEquals("pack", McResources.around(path -> "pack", true).apply("enderframelib:hud_test.html"), "次の読み口が先");
-        assertEquals(bundled, McResources.around(path -> "", true).apply("enderframelib:hud_test.html"), "次の読み口に無ければ同梱の UI");
-        assertEquals("", McResources.around(path -> "", false).apply("enderframelib:hud_test.html"), "同梱の UI を引かない包み");
+        assertEquals("pack", McResources.around(path -> SourcedText.own("pack"), true).apply("enderframelib:hud_test.html").text(), "次の読み口が先");
+        assertEquals(SourcedText.own(bundled, "enderframelib:hud_test.html"), McResources.around(path -> SourcedText.NONE, true).apply("enderframelib:hud_test.html"), "次の読み口に無ければ同梱の UI");
+        assertEquals(SourcedText.NONE, McResources.around(path -> SourcedText.NONE, false).apply("enderframelib:hud_test.html"), "同梱の UI を引かない包み");
         assertNull(McResources.bundledUi("enderframelib:../secret.html"), "名前空間の外へ出る道は拒む");
     }
 }

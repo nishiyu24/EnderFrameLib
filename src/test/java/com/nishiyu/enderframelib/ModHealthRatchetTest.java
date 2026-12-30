@@ -79,11 +79,15 @@ class ModHealthRatchetTest {
 
     @Test
     void noSuperclassHasExactlyOneChild() throws IOException {
+        assertEquals(List.of(), ModRatchetSupport.singleChildSuperclasses(code(MOD_MAIN), code(MOD_DEV_TEST)), "1 つの子しか継がない上位クラスが増えた（行数は委譲の部品で満たす。決定 L）");
+    }
+
+    private static Map<String, String> code(Path root) throws IOException {
         Map<String, String> code = new TreeMap<>();
-        for (Path f : ModRatchetSupport.javaFiles(MOD_MAIN)) {
-            code.put(ModRatchetSupport.rel(MOD_MAIN, f), ModRatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false));
+        for (Path f : ModRatchetSupport.javaFiles(root)) {
+            code.put(ModRatchetSupport.rel(root, f), ModRatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false));
         }
-        assertEquals(List.of(), ModRatchetSupport.singleChildSuperclasses(code), "1 つの子しか継がない上位クラスが増えた（行数は委譲の部品で満たす。決定 L）");
+        return code;
     }
 
     // ---- プロセス共有の状態（計画書 §5-4）----

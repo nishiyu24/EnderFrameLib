@@ -113,6 +113,9 @@ public interface ScreenSupport {
 
     void draw(GuiGraphics graphics, Font font, double webX, double webY);
 
+    /** Minecraft's tooltip for the picture of an item under the mouse ({@code <img src="item:…">} without a {@code title}). */
+    void drawTooltip(GuiGraphics graphics, Font font, int mouseX, int mouseY);
+
     // ---- the narrator
 
     /** Gives the focused element of the page to the narrator. Returns false when there is none. */
@@ -161,6 +164,15 @@ public interface ScreenSupport {
     void placeSlots(AbstractContainerMenu menu);
 
     void moveSlot(Slot slot, int webX, int webY);
+
+    /** Whether a GUI position is on the item of a slot. */
+    boolean overSlot(Slot slot, double mouseX, double mouseY);
+
+    /** Draws a slot in the size it has on the page. {@code draw} draws it at {@code slot.x} and {@code slot.y}, 16 by 16. */
+    void drawSlot(GuiGraphics graphics, Slot slot, Runnable draw);
+
+    /** Draws an item that is carried in the size of the items in the slots. {@code draw} draws it at {@code x} and {@code y}, 16 by 16. */
+    void drawCarried(GuiGraphics graphics, int x, int y, Runnable draw);
 
     List<Rect2i> exclusionZones();
 

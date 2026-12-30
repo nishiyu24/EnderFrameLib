@@ -12,8 +12,8 @@ import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix3x2f;
 
 /** 品物の枠のある画面を、1.21.1 の形のメソッドで書けるようにする（{@link McScreen} と同じ）。 */
 public abstract class McContainerScreen<T extends AbstractContainerMenu> extends AbstractContainerScreen<T> {
@@ -45,9 +45,6 @@ public abstract class McContainerScreen<T extends AbstractContainerMenu> extends
 
     @Override
     public final void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        inWindow.set(graphics.pose());
-        windowMouseX = mouseX;
-        windowMouseY = mouseY;
         render(graphics, mouseX, mouseY, partialTick);
         typing.frame();
     }
@@ -55,21 +52,20 @@ public abstract class McContainerScreen<T extends AbstractContainerMenu> extends
     /** 枠の品物と、手に持った品物。 */
     public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractContents(graphics, mouseX, mouseY, partialTick);
-        others(graphics, partialTick);
+        ScreenLayers.foreground(this, graphics, mouseX, mouseY, partialTick); // ほかの MOD が画面の上に描く段（JEI の一覧など）。Minecraft ではなく画面が知らせる
         super.extractCarriedItem(graphics, mouseX, mouseY);
     }
 
-    /** 窓の座標の姿勢と、窓の座標のマウス（{@code render} は、頁の倍率を掛けた値で呼ばれる）。 */
-    private final Matrix3x2f inWindow = new Matrix3x2f();
-    private int windowMouseX, windowMouseY;
-
-    /** ほかの MOD が画面の上に描く段（JEI の一覧など）。品物の枠のある画面では、Minecraft ではなく画面が知らせる。 */
-    private void others(GuiGraphicsExtractor graphics, float partialTick) {
-        graphics.pose().pushMatrix();
-        graphics.pose().set(inWindow);
-        ScreenLayers.foreground(this, graphics, windowMouseX, windowMouseY, partialTick);
-        graphics.pose().popMatrix();
+    @Override
+    protected final void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
+        slotMouseX = mouseX;
+        slotMouseY = mouseY;
+        renderSlot(graphics, slot);
     }
+
+    private int slotMouseX, slotMouseY;
+
+    protected void renderSlot(GuiGraphicsExtractor graphics, Slot slot) { super.extractSlot(graphics, slot, slotMouseX, slotMouseY); }
 
     protected void renderTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         super.extractTooltip(graphics, mouseX, mouseY);

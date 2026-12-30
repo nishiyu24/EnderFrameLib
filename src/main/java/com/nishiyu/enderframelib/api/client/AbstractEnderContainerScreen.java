@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.api.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.api.FluidAmount;
 import io.github.bulixengine.host.ElementHandle;
 import net.minecraft.client.Minecraft;
@@ -28,6 +27,10 @@ import java.util.function.Consumer;
 /**
  * A screen with a menu that shows a page. The page works as in {@link AbstractEnderScreen}. The slots of the menu are placed
  * on the elements with {@code data-slot="<index>"}; a slot without a visible element is hidden.
+ *
+ * <p>As in every Minecraft screen, {@code leftPos}, {@code topPos}, {@code imageWidth}, {@code imageHeight}, the position of a slot, and
+ * what {@link #renderLabels} draws are in GUI units, so item lists and inventory mods find the page and its slots. The items are drawn
+ * at the scale of the page.</p>
  *
  * <p>For a machine, use the constructor with a template id: the page is a client template, and the values come from the
  * {@code UIState} the server keeps for the block.</p>
@@ -83,8 +86,6 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         super(menu, playerInventory, title);
         this.templateId = templateId;
         this.support = ClientSupport.get().containerScreen(new Hooks(), instanceId, templateId, virtualWidth, virtualHeight);
-        this.imageWidth = support.width();
-        this.imageHeight = support.height();
     }
 
     @ApiStatus.Internal
@@ -199,24 +200,11 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     /** Places the page and the slots in the window. Called before every frame; override it to change the margin with the size. */
     protected void updateViewportTransform() {
         support.fit(this.width, this.height);
-        // バニラのコンテナ画面の原点と大きさも頁に合わせる: 原点は頁の原点、大きさは枠の座標（頁の CSS px）の頁の大きさ。品物の枠は
-        // render が原点を中心に倍率を掛けて描き、押下は toSlotSpaceX で同じ座標へ戻すので、頁・枠・押下・画面の外の判定が同じ変換になる（M6f-7H-7）
-        this.leftPos = Math.round(support.offsetX());
-        this.topPos = Math.round(support.offsetY());
-        this.imageWidth = support.width();
-        this.imageHeight = support.height();
-    }
-
-    /** The width of the page in the window, in GUI units, for other mods that draw beside the screen. {@code imageWidth} is in CSS pixels. */
-    @Override
-    public int getXSize() {
-        return support.bounds().getWidth();
-    }
-
-    /** The height of the page in the window, in GUI units. {@code imageHeight} is in CSS pixels. */
-    @Override
-    public int getYSize() {
-        return support.bounds().getHeight();
+        Rect2i page = support.bounds(); // ほかの MOD は、この 4 つの欄を直に読む（EF7-4）
+        this.leftPos = page.getX();
+        this.topPos = page.getY();
+        this.imageWidth = page.getWidth();
+        this.imageHeight = page.getHeight();
     }
 
     /** Converts a GUI position to CSS pixels on the page. */
@@ -226,14 +214,6 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     protected double toWebY(double mouseY) {
         return support.toWebY(mouseY);
-    }
-
-    private double toSlotSpaceX(double mouseX) {
-        return this.leftPos + toWebX(mouseX);
-    }
-
-    private double toSlotSpaceY(double mouseY) {
-        return this.topPos + toWebY(mouseY);
     }
 
     /**
@@ -246,7 +226,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         support.placeSlots(this.menu);
     }
 
-    /** Moves a slot. The position is that of the 16x16 item, in CSS pixels on the page. */
+    /** Moves a slot. The position is that of the 16x16 item, in CSS pixels on the page. {@code slot.x} and {@code slot.y} become the same place in GUI units. */
     protected final void moveSlot(Slot slot, int webX, int webY) {
         support.moveSlot(slot, webX, webY);
     }
@@ -256,9 +236,8 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
      * Override it to answer {@code null} where the page should be asked first, for example under a dialog.
      */
     protected @Nullable Slot slotAt(double mouseX, double mouseY) {
-        double sx = toSlotSpaceX(mouseX), sy = toSlotSpaceY(mouseY);
         for (Slot slot : this.menu.slots) {
-            if (slot.isActive() && isHovering(slot.x, slot.y, 16, 16, sx, sy)) return slot;
+            if (slot.isActive() && support.overSlot(slot, mouseX, mouseY)) return slot;
         }
         return null;
     }
@@ -305,7 +284,6 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     @Override
     protected void renderBg(@NotNull GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        // 倍率を掛けない姿勢で呼ばれる（drawPage から）
         support.draw(guiGraphics, this.font, toWebX(mouseX), toWebY(mouseY));
     }
 
@@ -315,21 +293,19 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     @Override
     public void render(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         drawPage(guiGraphics, mouseX, mouseY, partialTick);
-
-        int slotMouseX = (int) Math.round(toSlotSpaceX(mouseX));
-        int slotMouseY = (int) Math.round(toSlotSpaceY(mouseY));
-        PoseStack pose = guiGraphics.pose();
-        pose.pushPose();
-        pose.translate(this.leftPos, this.topPos, 0);
-        pose.scale(support.scale(), support.scale(), 1.0f);
-        pose.translate(-this.leftPos, -this.topPos, 0);
         try {
-            super.render(guiGraphics, slotMouseX, slotMouseY, partialTick);
+            super.render(guiGraphics, mouseX, mouseY, partialTick);
         } finally {
             this.pageDrawn = false;
-            pose.popPose();
         }
         this.renderTooltip(guiGraphics, mouseX, mouseY);
+        if (hoveredSlot == null && menu.getCarried().isEmpty()) support.drawTooltip(guiGraphics, this.font, mouseX, mouseY);
+    }
+
+    /** 枠の品物だけを、頁の倍率で描く。画面の全体に倍率を掛けると、ほかの MOD がこの画面に描く物までずれる（EF7-4）。 */
+    @Override
+    protected void renderSlot(@NotNull GuiGraphics guiGraphics, @NotNull Slot slot) {
+        support.drawSlot(guiGraphics, slot, () -> super.renderSlot(guiGraphics, slot));
     }
 
     /** The narrator reads the focused element of the page, or the focused widget when the page has no focus. */
@@ -342,26 +318,26 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         slotPress = slotAt(mouseX, mouseY) != null;
         return !slotPress && support.mousePressed(toWebX(mouseX), toWebY(mouseY), button)
-                || super.mouseClicked(toSlotSpaceX(mouseX), toSlotSpaceY(mouseY), button);
+                || super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
         return !slotPress && support.mouseDragged(toWebX(mouseX), toWebY(mouseY))
-                || super.mouseDragged(toSlotSpaceX(mouseX), toSlotSpaceY(mouseY), button, dragX / support.scale(), dragY / support.scale());
+                || super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (slotPress) slotPress = false; // 押下は枠が受けた: 頁は押されていない（離しも渡さない）
         else support.mouseReleased(toWebX(mouseX), toWebY(mouseY), button);
-        return super.mouseReleased(toSlotSpaceX(mouseX), toSlotSpaceY(mouseY), button);
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         return support.mouseScrolled(toWebX(mouseX), toWebY(mouseY), scrollX, scrollY)
-                || super.mouseScrolled(toSlotSpaceX(mouseX), toSlotSpaceY(mouseY), scrollX, scrollY);
+                || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     /** With Developer Mode on, F5 reads the page again and F12 opens the inspector. Override it to keep a key from the page. */

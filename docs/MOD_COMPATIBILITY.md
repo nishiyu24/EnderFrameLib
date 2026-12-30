@@ -1,6 +1,6 @@
 # ほかの MOD との確認表
 
-[EF7-2](MOD_IMPROVEMENT_PLAN.md#ef7-2) の結果。開発の起動（配布 JAR ではない）で、Minecraft 1.21.1・Java 21・Windows 11 の実機を使って確かめた。確かめた日は 2026-12-27（JEI との連携は 2026-12-29、画面の一部の頁とツールチップは 2026-12-30）。
+[EF7-2](MOD_IMPROVEMENT_PLAN.md#ef7-2) の結果。開発の起動（配布 JAR ではない）で、Minecraft 1.21.1・Java 21・Windows 11 の実機を使って確かめた。確かめた日は 2026-12-27（JEI との連携は 2026-12-29、画面の一部の頁とツールチップ・EMI・REI・操作とツールチップを変える MOD は 2026-12-30）。
 
 ## 結果
 
@@ -14,7 +14,12 @@
 | Iris（シェーダーなし） | 1.8.14-beta.1 と Sodium 0.8.13 | 21.1.248 | **動く**。色は頁のまま |
 | Iris + Complementary Reimagined | r5.10.1 | 21.1.248 | **動く**（白飛びを直した後。JEI と一緒に） |
 | Iris + MakeUp Ultra Fast | 9.6b | 21.1.248 | **動く**。昼の灰色は、素の Minecraft の同じ板より暗い |
-| EMI・REI・操作を変える MOD・ツールチップの見た目を変える MOD・MOD の数が多い専用サーバー | — | — | 未確認 |
+| EMI | 1.1.24 | 21.1.248 | **動く**（[EF7-4](archive/02_mod_improvement_from_ef10.md#ef7-4) を直した後）。一覧は頁を避け、枠と頁の品物から R・U でレシピを開いて戻れる。一覧の品物を頁へ落とせ、頁の欄に打つ字も取られない（[EF7-5](archive/02_mod_improvement_from_ef10.md#ef7-5)）。サーバーが開いた頁など、コンテナの無い画面では、EMI は働かない |
+| REI | 16.0.799（Cloth Config・Architectury と一緒に） | 21.1.248 | **動く**（同じ直しの後）。EMI と同じことに加えて、コンテナの無い頁の品物からも R・U で引ける |
+| Controlify（コントローラー） | 3.0.1（YACL 3.8.2 と一緒に） | 21.1.248 | **動く**。入れた状態で、頁の寿命・画面の一部の頁・ツールチップの台本が全て合。コントローラーそのものは、つないで確かめていない |
+| Legendary Tooltips | 1.5.5（Iceberg・Prism と一緒に） | 21.1.248 | **動く**。頁のツールチップも、Minecraft のツールチップの中の頁も出る |
+| Obscure Tooltips | 4.2.5（Fragmentum と一緒に） | 21.1.248 | **頁のツールチップは出ない**。この MOD が全てのツールチップを自分の物に置き換えるため。落ちたり重なったりはしない |
+| MOD の数が多い専用サーバー | — | — | 未確認 |
 
 ## シェーダーの下での色
 
@@ -43,5 +48,5 @@
 ## もう一度確かめる方法
 
 1. 相手の MOD の JAR を `build/<場所>/mods/` に、シェーダーパックを `build/<場所>/shaderpacks/` に置く。パックの名前は `build/<場所>/config/iris.properties` に `enableShaders=true` と `shaderPack=<ファイル名>` で書く。
-2. `./gradlew runMcworldClient -PefDir=<場所> "-PefJvm=compat.check=jei+recipe+world" -PefJei` を実行する。`jei` と `recipe` は JEI が要る。`world` だけなら `-PefJei` は要らない。JEI の版は `-Pjei_version=19.8.5.119` の形で替えられる。
+2. `./gradlew runMcworldClient -PefDir=<場所> "-PefJvm=compat.check=jei+recipe+world" -PefJei` を実行する。`jei` と `recipe` は JEI が要る。`world` だけなら `-PefJei` は要らない。JEI の版は `-Pjei_version=19.8.5.119` の形で替えられる。台本 `viewer` は、JEI・EMI・REI のどれか 1 つと一緒に流す（EMI・REI の JAR は、必要な MOD と一緒に `build/<場所>/mods/` へ置く）。
 3. 自動で世界を作り、1 分ほどで終わる。結果はログの `[compat] 合／否` と、`build/<場所>/compat/` の画像。

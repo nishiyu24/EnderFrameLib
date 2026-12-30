@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>箱</title>
+<style>
+  body { margin: 0; box-sizing: border-box; background: #c6c6c6; color: #3f3f3f; font: 9px sans-serif; }
+  .mc-slot { flex: none; width: 18px; height: 18px; box-sizing: border-box; background: #8b8b8b; border: 1px solid #373737; border-right-color: #fff; border-bottom-color: #fff; }
+  body { padding: 7px; display: flex; flex-direction: column; gap: 6px; }
+  .work { flex: 1; display: flex; align-items: center; gap: 6px; }
+  button { font: 7px sans-serif; padding: 1px 3px; }
+</style>
+</head>
+<body>
+  <div class="work">
+    <mc-slot index="0"></mc-slot><mc-slot index="1"></mc-slot><mc-slot index="2"></mc-slot>
+    <span>石炭 <b id="coal">{{coal}}</b></span><button id="make" onclick="server:make:3">作る</button>
+  </div>
+  <mc-inventory start="3"></mc-inventory>
+</body>
+</html>

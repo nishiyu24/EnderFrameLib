@@ -320,7 +320,7 @@ final class PerfCheck {
             emptied();
             value("参考 ビューを作る", on(() -> {
                 long from = System.nanoTime();
-                var view = ClientViews.create(178, 222, 2f, x -> { });
+                var view = ClientViews.create(178, 222, 2f, n -> n, x -> { });
                 double ms = (System.nanoTime() - from) / 1e6;
                 view.close();
                 return ms;

@@ -16,10 +16,13 @@ import com.nishiyu.enderframelib.client.PageNotices;
 import com.nishiyu.enderframelib.client.UnseenScreenAudio;
 import com.nishiyu.enderframelib.client.gui.BlockedSites;
 import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
+import com.nishiyu.enderframelib.client.gui.PageMenuScreen;
 import com.nishiyu.enderframelib.client.gui.PageParts;
 import com.nishiyu.enderframelib.client.gui.PageRefresh;
+import com.nishiyu.enderframelib.client.gui.PageTyping;
 import com.nishiyu.enderframelib.client.gui.WorldSurfaceInput;
 import com.nishiyu.enderframelib.client.media.MediaSettings;
+import com.nishiyu.enderframelib.client.media.OpenAlDevice;
 import com.nishiyu.enderframelib.client.media.OsVideoDecoder;
 import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
@@ -28,6 +31,7 @@ import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import com.nishiyu.enderframelib.loader.client.ClientRegistration;
+import com.nishiyu.enderframelib.menu.PageContainerMenu;
 import com.nishiyu.enderframelib.network.EnderFrameNetwork;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.UnaryOperator;
@@ -43,6 +47,7 @@ public final class EnderFrameClientInit {
     private EnderFrameClientInit() {}
 
     public static void init(ClientEvents events, ClientRegistration mod) {
+        mod.menuScreen(PageContainerMenu.type(), PageMenuScreen::new);
         useGameThreads();
         // セッションのビューは Minecraft の窓の GL の文脈と共有して描く（M6f-7C。ビューは描画スレッドで作り・描き・閉じる）
         ClientViews.useHostWindow(() -> Minecraft.getInstance().getWindow().getWindow());
@@ -57,13 +62,15 @@ public final class EnderFrameClientInit {
         WorldSurfaceInput.register(events);
         HiddenScreens.register(events);
         PageParts.register(events);
+        PageTyping.register(events);
         ClientSupportImpl.tooltips().listen(events, mod);
         ClientSupportImpl.surfaces().listen(mod);
-        PageRefresh.watchInDevelopment(events);
+        PageRefresh.watch(events);
         InGameProfiler.init(events);
         HudKey.register(events, mod);
         ClientDebug.register(events);
         mod.resourcesLoaded(ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "pages"), EnderFrameClientInit::resourcesReloaded);
+        mod.soundDeviceOpened(OpenAlDevice.INSTANCE::reopened);
         events.left(ClientWorld::leave);
         // ゲームの終了: GL の文脈が有効な描画スレッドでエンジンを閉じる（M6f-7H-7B。以前は誰も閉じなかった）
         events.exiting(ClientWorld::exitGame);

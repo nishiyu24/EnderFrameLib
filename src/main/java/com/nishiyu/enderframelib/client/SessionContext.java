@@ -2,6 +2,8 @@ package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.client.template.ClientTemplate;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
+import com.nishiyu.enderframelib.resource.PageOrigin;
+import com.nishiyu.enderframelib.resource.SourcedText;
 import com.nishiyu.enderframelib.dom.SpokenElement;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.host.FocusInfo;
@@ -115,7 +117,7 @@ public final class SessionContext {
         // 入力の部品も先に作る: ビューが作る途中で入れる最初の空の文書にもリスナーを付ける（M6f-7E）
         this.input = new SessionInput(this);
         this.elements = new PageElements(sessionId, PageElements.LIMIT, this::imagesSwapped);
-        this.view = ClientViews.create(size.width(), size.height(), size.dpr(),
+        this.view = ClientViews.create(size.width(), size.height(), size.dpr(), files::image,
                 b -> {
                     b.resources(files::style);
                     b.lifecycleListener(new DocumentHooks()); // 最初の文書（最初のスクリプトの前）から結ぶ（M6f-7G-4）
@@ -140,15 +142,17 @@ public final class SessionContext {
         return clientOwned;
     }
 
-    /** このセッションを使っている画面の記録（最後に結んだ画面のもの。無ければ null。Minecraft のスレッド。EF2-1）。 */
-    private @org.jetbrains.annotations.Nullable ScreenHold screenHold;
+    /** このセッションを使っている画面の記録（最後に結んだ画面のもの。無ければ null。替えるのは Minecraft のスレッド。EF2-1）。 */
+    private volatile @org.jetbrains.annotations.Nullable ScreenHold screenHold;
 
     public @org.jetbrains.annotations.Nullable ScreenHold screenHold() {
         return screenHold;
     }
 
     public void screenHold(@org.jetbrains.annotations.Nullable ScreenHold hold) {
+        boolean changed = (hold == null) != (screenHold == null);
         screenHold = hold;
+        if (changed) input.screenChanged();
     }
 
     /** 文書の種類。開く側（Minecraft のスレッド）か文書を入れる論理の側が書き、画面が閉じるときに待たずに読む。 */
@@ -183,6 +187,9 @@ public final class SessionContext {
     private final PageFiles files = new PageFiles();
 
     public PageFiles files() { return files; }
+
+    /** 頁がどこから来たか（EF10-4）。頁を読むたびに決め直す。どのスレッドから読んでもよい。 */
+    public PageOrigin origin() { return files.origin(); }
 
     private final SessionUse use = new SessionUse();
     private final SessionStats stats = new SessionStats();
@@ -582,7 +589,7 @@ public final class SessionContext {
      *
      * @param file {@code html} を読んだファイル（Java が作ったものなら null）
      */
-    void bind(String html, @Nullable Supplier<String> file, int w, int h, boolean forceReload, boolean existed) {
+    void bind(@Nullable SourcedText html, @Nullable Supplier<String> file, int w, int h, boolean forceReload, boolean existed) {
         if (existed) sync.markExplicitSize();
         if (!forceReload && existed && html != null && html.equals(localHtml)) {
             // 同じ頁をもう読んでいる（クライアント API の open の後に画面の init が結ぶ）: 読み直すと Java でつないだリスナーと DOM の状態が消える
@@ -622,11 +629,10 @@ public final class SessionContext {
 
     /** サーバーの頁を今の文書に映した。閉じるまで戻さない（文書の差し替えでも入れた後の状態のまま）。 */
     void documentLoaded() {
-        files.servedByServer();
         loaded(null, null);
     }
 
-    private void loaded(@Nullable String local, @Nullable ClientTemplate from) {
+    private void loaded(@Nullable SourcedText local, @Nullable ClientTemplate from) {
         localHtml = local;
         template = from;
         markDocumentLoaded();
@@ -645,7 +651,7 @@ public final class SessionContext {
     private volatile int documentVersion;
     private volatile boolean documentLoaded;
     /** 今の文書にした HTML かテンプレート（同じ頁を読み直さないため。他の経路で文書を替えたら null）。 */
-    private @Nullable String localHtml;
+    private @Nullable SourcedText localHtml;
     private @Nullable ClientTemplate template;
 
     /** 公開の DOM の文書（論理の側）。 */
@@ -783,19 +789,19 @@ public final class SessionContext {
     }
 
 
-    /** ローカルの HTML を文書にする（論理の側。画面の大きさはクライアントが決める）。 */
+    /** Java が渡した HTML を文書にする（論理の側。画面の大きさはクライアントが決める）。どこから来たかは分からない（{@link SourcedText#unknown}）。 */
     public void loadLocalHtml(String html, int width, int height) {
-        loadLocalHtml(html, null, width, height);
+        loadLocalHtml(SourcedText.unknown(html), null, width, height);
     }
 
     /** @param file {@code html} を読んだファイル（Java が作ったものなら null） */
-    public void loadLocalHtml(String html, @Nullable Supplier<String> file, int width, int height) {
+    public void loadLocalHtml(SourcedText html, @Nullable Supplier<String> file, int width, int height) {
         kind = SessionKind.LOCAL;
         sync.markExplicitSize();
         requestResize(width, height);
         loaded(html, null);
         files.opened(file, html);
-        view.load(html);
+        view.load(html.text());
     }
 
     /**
@@ -806,13 +812,13 @@ public final class SessionContext {
         kind = SessionKind.TEMPLATE;
         if (width > 0 && height > 0) requestResize(width, height);
         loaded(null, next);
-        files.opened(next.file(), next.html());
+        files.opened(next.file(), next.page());
         view.load(next.html());
     }
 
     /** テンプレート {@code other} を、もう文書にしているか（論理の側）。 */
     boolean showsTemplate(ClientTemplate other) {
-        return template != null && template.html().equals(other.html());
+        return template != null && template.page().equals(other.page());
     }
 
     /** テンプレートの頁なら、テンプレートを引き直す（論理の側）。サーバーの値は、エンジンが新しい文書に当て直す。引けなければ、今の頁のまま。 */

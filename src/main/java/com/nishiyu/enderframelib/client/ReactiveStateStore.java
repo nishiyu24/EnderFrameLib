@@ -57,7 +57,7 @@ public class ReactiveStateStore {
 
     private ReactiveStateStore setInternal(String key, Object value, boolean notifyWatchers) {
         if (key == null) return this;
-        String strVal = value != null ? String.valueOf(value) : "";
+        String strVal = ItemSpecs.text(value);
         String prev = values.put(key, strVal);
         if (Objects.equals(prev, strVal)) return this;
         if (notifyWatchers) notifyWatchers(key, strVal);
@@ -159,10 +159,17 @@ public class ReactiveStateStore {
     public ReactiveStateStore setList(String key, List<Map<String, String>> items) {
         if (key == null) return this;
         List<Map<String, String>> copy = new ArrayList<>();
-        if (items != null) for (Map<String, String> item : items) copy.add(new HashMap<>(item));
+        if (items != null) for (Map<?, ?> item : items) copy.add(row(item));
         List<Map<String, String>> prev = lists.put(key, copy);
         if (!Objects.equals(prev, copy)) pushList(key);
         return this;
+    }
+
+    /** 行の写し。スクリプトは、文字でない値も入れる。 */
+    private static Map<String, String> row(Map<?, ?> cells) {
+        Map<String, String> copy = new HashMap<>();
+        cells.forEach((name, value) -> copy.put(String.valueOf(name), ItemSpecs.text(value)));
+        return copy;
     }
 
     /** 値が変わっていなくても文書へ全体を当て直す。 */

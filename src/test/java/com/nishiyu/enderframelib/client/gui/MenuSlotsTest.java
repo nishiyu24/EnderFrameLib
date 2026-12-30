@@ -44,7 +44,7 @@ class MenuSlotsTest {
     /** 1 フレーム進めて枠を置く。 */
     private static void next(MenuSlots slots, SessionContext session, Menu menu) {
         SessionTesting.step(session);
-        slots.place(session, menu, false);
+        slots.place(session, menu, false, 1f);
     }
 
     @Test
@@ -54,7 +54,7 @@ class MenuSlotsTest {
             next(slots, session, menu);
             assertEquals(List.of(1, 1), menu.at(0), "背景の無い枠も置く");
             session.dom().getElementById("a").setAttribute("style", "margin-left:50px");
-            slots.place(session, menu, false);
+            slots.place(session, menu, false, 1f);
             assertEquals(List.of(1, 1), menu.at(0), "まだ見せていない変更には合わせない（文書に問い合わせない）");
             next(slots, session, menu);
             assertEquals(List.of(51, 1), menu.at(0));
@@ -125,8 +125,8 @@ class MenuSlotsTest {
             Menu menu = new Menu(2);
             MenuSlots.put(menu.slots.get(1), 5, 7);
             MenuSlots slots = new MenuSlots();
-            slots.place(session, menu, false);
-            slots.place(session, menu, false);
+            slots.place(session, menu, false, 1f);
+            slots.place(session, menu, false, 1f);
             assertEquals(HIDDEN, menu.at(0));
             assertEquals(HIDDEN, menu.at(1));
             session.loadLocalHtml("<body style='margin:0'><div data-slot=0 style='width:18px;height:18px'></div>", 200, 200);
@@ -146,7 +146,7 @@ class MenuSlotsTest {
             MenuSlots slots = new MenuSlots();
             next(slots, session, menu);
             assertEquals(List.of(101, 1), menu.at(0));
-            slots.place(session, menu, true);
+            slots.place(session, menu, true, 1f);
             assertEquals(HIDDEN, menu.at(0));
             assertEquals(HIDDEN, menu.at(1));
             next(slots, session, menu);

@@ -76,10 +76,12 @@ public final class ClientViews {
     /**
      * 大きさ {@code width × height}（CSS px）・細かさ {@code dpr} の空のビューを作る。{@code configure} で拡張を足す。GPU のビューは
      * Minecraft の描画スレッドから呼ぶ。
+     *
+     * @param names 頁に書いてある画像の名前の読み方（使わせない名前なら null。{@link PageFiles#image}）
      */
-    public static View create(int width, int height, float dpr, java.util.function.Consumer<View.Builder> configure) {
+    public static View create(int width, int height, float dpr, java.util.function.UnaryOperator<String> names, java.util.function.Consumer<View.Builder> configure) {
         // HTTP と資源パックの画像はビューごとの画像の口（M6f-7G-1。以前は global の文脈の固有サイズの解決と SVG の取得元）
-        com.nishiyu.enderframelib.client.media.McImages images = new com.nishiyu.enderframelib.client.media.McImages(PACK_IMAGES);
+        com.nishiyu.enderframelib.client.media.McImages images = new com.nishiyu.enderframelib.client.media.McImages(PACK_IMAGES, names);
         View view;
         for (int attempt = 0; ; attempt++) {
             BulixEngine e = engine();
@@ -177,6 +179,14 @@ public final class ClientViews {
         PageMemory.trim();
     }
 
+    /** ゲームのフォルダーに置いたファイル {@code names} が替わったか、出来た: 使っている頁に引き直させる（EF11-1）。 */
+    public static void filesChanged(java.util.Set<String> names) {
+        PACK_IMAGES.forget(names);
+        Running r = current();
+        if (r != null) r.videos.resourcesReloaded();
+        for (View view : live()) view.invalidate().images();
+    }
+
     /** 外部のメディアの許可が変わった: 開いている頁で出なかった画像と動画を、引き直す（EF5-3）。 */
     public static void mediaAllowanceChanged() {
         java.util.List<com.nishiyu.enderframelib.client.media.McImages> open;
@@ -188,16 +198,18 @@ public final class ClientViews {
         for (var images : open) images.allowanceChanged();
     }
 
-    /** {@code <link href>}・{@code @import} の本文（MOD の資源の名前。無ければ null でエンジンの既定の解決へ回す）。 */
+    /** {@code <link href>}・{@code @import} の本文（MOD の資源の名前。無ければ null でエンジンの既定の解決へ回す）。頁のビューは {@link PageFiles#style} に替える。 */
     private static String resourceText(String name) {
-        String text = com.nishiyu.enderframelib.resource.McResourceText.read(name);
+        String text = com.nishiyu.enderframelib.resource.McResourceText.read(name).text();
         return text.isEmpty() ? null : text;
     }
 
     /**
-     * 画像の資源（{@code 名前空間:パス}）の中身。Minecraft の資源パックから読む（無い・読めない・ゲームの外なら null）。
+     * 画像の資源（{@code 名前空間:パス}）の中身。ゲームのフォルダーに置いた物か、Minecraft の資源パックから読む（無い・読めない・ゲームの外なら null）。
      */
     private static byte[] resourceBytes(String name) {
+        byte[] placed = com.nishiyu.enderframelib.resource.McResourceText.folder().bytes(name, io.github.bulixengine.extension.EncodedImage.MAX_BYTES);
+        if (placed != null) return placed;
         net.minecraft.resources.ResourceLocation loc = net.minecraft.resources.ResourceLocation.tryParse(name);
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         if (loc == null || mc == null) return null;

@@ -48,7 +48,7 @@ final class SurfaceViewers {
             PlacedScreens.refresh(be);
             if (!be.isRemoved() && be instanceof EnderScreenBlockEntity screenBe
                     && screenBe.isMaster() && screenBe.isActive() && screenBe.getTemplateId() == null) {
-                if (screenBe.getDatapackUiId() != null) ScreenCommands.ensureBlockScreenPageLoaded(screenBe);
+                if (screenBe.getDatapackUiId() != null) BlockScreens.ensurePage(screenBe);
                 else if (UIStateManager.find(screenBe.getSessionId()) == null) screenBe.formScreenAgain();
             }
             showTo(player, be);

@@ -41,7 +41,7 @@ public final class FromServer {
 
     /** 今映っている所に、HTML の頁を送る。 */
     public static void page(String id, String html, int width, int height) {
-        page(id, PageContent.html(html, ""), new CompoundTag(), width, height);
+        page(id, PageContent.html(html, "", null), new CompoundTag(), width, height);
     }
 
     public static void page(String id, PageContent page, CompoundTag values, int width, int height) {

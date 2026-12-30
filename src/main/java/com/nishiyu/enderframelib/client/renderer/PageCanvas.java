@@ -57,6 +57,16 @@ public final class PageCanvas {
         return new PageCanvas(graphics.pose(), Minecraft.getInstance().renderBuffers().bufferSource());
     }
 
+    /**
+     * HUD へ貼る。前に描いた物の、どれよりも手前になる: Minecraft とほかの MOD の HUD は、層ごとに手前の奥行きを書き残し（チャットの地など）、そのままでは
+     * 重なった所の頁が欠ける。画面を描く前に Minecraft がするのと同じに、奥行きを消してから貼る（EF5-8）。
+     */
+    public static PageCanvas hud(GuiGraphics graphics) {
+        graphics.flush();
+        RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+        return gui(graphics);
+    }
+
     /** 窓の外へ描く（見せずに、描く用意だけをする）。{@code scale} は 1 CSS px が GUI の何単位か。 */
     public static PageCanvas offScreen(float scale) {
         PageCanvas canvas = new PageCanvas(new PoseStack(), Minecraft.getInstance().renderBuffers().bufferSource());
