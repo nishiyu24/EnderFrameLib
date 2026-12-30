@@ -11,6 +11,7 @@ import com.nishiyu.enderframelib.client.boot.EnderFrameClientAPIImpl;
 import com.nishiyu.enderframelib.client.renderer.HudList;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
+import com.nishiyu.enderframelib.command.NoCommands;
 import com.nishiyu.enderframelib.resource.McResourceText;
 import com.nishiyu.enderframelib.resource.PageOrigin;
 import com.nishiyu.enderframelib.resource.SourcedText;
@@ -76,7 +77,7 @@ class ClientWorldLeaveTest {
 
     @Test
     void aClientApiHudStaysWithItsTimersUntilItsOwnerClosesIt() throws Exception {
-        ClientSession hud = EnderFrameClientAPIImpl.INSTANCE.hud(Ui.html("<p id='n'>0</p>").session("client-hud-kept"));
+        ClientSession hud = new EnderFrameClientAPIImpl(NoCommands.none()).hud(Ui.html("<p id='n'>0</p>").session("client-hud-kept"));
         SessionContext world = ClientWebManager.getOrCreateSession("world-b:screen");
         int[] ticks = new int[1];
         hud.setInterval(() -> ticks[0]++, 50);
@@ -109,7 +110,7 @@ class ClientWorldLeaveTest {
 
     @Test
     void exitingTheGameClosesEverySessionAndTheEngine() {
-        ClientSession hud = EnderFrameClientAPIImpl.INSTANCE.hud(Ui.html("<p>hud</p>").session("client-hud-exit"));
+        ClientSession hud = new EnderFrameClientAPIImpl(NoCommands.none()).hud(Ui.html("<p>hud</p>").session("client-hud-exit"));
         SessionContext world = ClientWebManager.getOrCreateSession("world-c:screen");
         View hudView = ClientWebManager.getSession(hud.id()).view();
 

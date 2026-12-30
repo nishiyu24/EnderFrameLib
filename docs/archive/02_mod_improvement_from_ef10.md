@@ -490,3 +490,36 @@
 - **土台**　`devtools/page` の `OpenPage`・`PageNode`・`ElementFacts` が、頁の一覧・要素の木・規則と箱・渡っている値を答える。答えは、先に頼んだ入力を済ませた後の頁から作る（本体に足した `SessionContext#ask`）。木は数・深さ・文字の長さに上限がある。パスワードの欄の値は、字の数だけの `•` にする。F12 の案内は、この土台から名前と属性を読む。
 - **守る試験**　`DevToolsModTest`（道具の JAR の中身、同じ版の求め、本体が道具を名指さないこと、エンジンの公開 API だけを使うこと）と `ModJarPackagingTest`（本体の JAR に道具が無い）。GameTest の起動は、DevTools が載る形と載らない形を取り違えると落ちる。
 - **見本**　`examples/tiny-quarry` は `localRuntime` の 1 行で DevTools を入れる。組んだ JAR の依存には入らない。
+
+<a id="ef13-10"></a>
+
+### EF13-10　ほかの MOD が `/ef` にコマンドを足せる API ★
+
+**目的**　DevTools と、ほかの MOD が、本体を変えずに `/ef` の下に自分のコマンドを置ける（2026-12-31 の利用者の決定）。DevTools も、この公開 API だけを使う。
+
+**今**（確認）　コマンドの木は `EnderFrameCommands#buildRoot` の決め打ちで、足す口は無い。ほかの MOD が自分で `ef` という語を登録すれば混ざりはするが、`/enderframe` には出ず、名前がぶつかっても分からない。
+
+**形の案**
+
+| 口 | 動く所 |
+| --- | --- |
+| `EnderFrameAPI#addCommand` | サーバー。MOD の ID、`/ef` の次の語、木を作る関数を渡す |
+| `EnderFrameClientAPI#addCommand` | 打った人のゲームの中。EnderFrameLib の無いサーバーでも動く |
+
+- **1 つの MOD が持つのは、`/ef` の次の 1 語だけ。** その下は自由に作れる。本体の語か、ほかの MOD の語と重なれば、登録のときに、両方の MOD の名前を出して断る。
+- `/ef` と `/enderframe` の両方に出る。`/reload` のたびに組み直すので、渡すのは木でなく、作る関数にする。品物やブロックの引数を作れるように、`CommandBuildContext` を渡す。
+- サーバーの側の権限は、`/ef` と同じ（運営だけ）が下限で、足す側は上げることだけができる。誰でも使えるコマンドは、足す MOD が自分の名前で登録する。
+- サーバーとクライアントの両方に同じ語を足せる（今の `/ef debug` と `/ef debug server` と同じ混ざり方）。
+- `api/` に NeoForge の型を入れない（[EF10-2](#ef10-2)）。Minecraft と Brigadier の型だけを使う。
+
+**終わりの条件**　見本の MOD（`examples/tiny-quarry`）が自分のコマンドを 1 つ足し、`/ef` と `/enderframe`、`/reload` の後、Tab の候補の全てで出る。語が重なったときと、権限の無い人の試験が通る。`docs/commands-and-devkit.html` に使い方を書く。
+
+**結果（2026-12-31）**　`EnderFrameAPI#addCommand` と `EnderFrameClientAPI#addCommand` が出来た。どちらも、MOD の ID・`/ef` の次の語・木を作る関数を渡す。
+
+- **語の持ち主**　1 つの MOD に 1 語。本体の語（`debug`・`settings` も）か、ほかの MOD の語なら、足すときに例外で断り、両方の MOD の名前を出す。同じ MOD は、同じ語をサーバーとクライアントの両方に足せる。
+- **作り直し**　関数は、`/ef` と `/enderframe` のために 1 回ずつ、サーバーを始めるときと `/reload` のたびに呼ぶ。途中で例外を投げた MOD の語は、どちらの名前にも出さずにログに書く。ほかのコマンドは使える。
+- **権限**　サーバーの側は `/ef` と同じ条件が下限。足した側の `requires` は、上げることだけができる。
+- **置き場**　`command/`（サーバーとクライアントの両方が使う）の `AddedCommands`。static の状態は持たず、起動のときに作って、両方の側へ渡す。クライアントの公開 API の実装も、static の 1 個をやめて、起動のときに作る形にした。
+- **見本**　`examples/tiny-quarry` の `/ef tinyquarry reset <場所>`。GameTest が、2 つの名前・`/reload` の後・候補・権限の無い人を確かめる。
+
+試験は `AddedCommandsTest` と見本の `QuarryGameTest`。クライアントの側のコマンドは、木の組み立てを単体試験で見た。実機では [EF13-11](../MOD_IMPROVEMENT_PLAN.md#ef13-11) の `/ef debug` の引っ越しで使い、そこで確かめる。

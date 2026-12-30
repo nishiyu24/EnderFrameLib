@@ -1,6 +1,9 @@
 package com.nishiyu.enderframelib.api;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.nishiyu.enderframelib.api.state.UIState;
+import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.ApiStatus;
@@ -8,6 +11,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
+import java.util.function.BiConsumer;
 
 /**
  * The supported entry point into EnderFrameLib from server-side code.
@@ -221,6 +225,29 @@ public interface EnderFrameAPI {
      * @throws IllegalArgumentException if the key contains characters other than letters, digits, {@code _}, {@code +} and {@code -}
      */
     void allowTargetNbt(@NotNull String key);
+
+    // --------------------------------------------------------------- commands
+
+    /**
+     * Adds a command below {@code /ef} and {@code /enderframe}. Your mod gets one word there and builds everything below it:
+     *
+     * <pre>{@code
+     * EnderFrameAPI.get().addCommand("mymod", "mymod", (command, context) -> command
+     *         .then(Commands.literal("reset").executes(source -> reset(source.getSource()))));
+     * }</pre>
+     *
+     * <p>Only players who may use {@code /ef} can use it (operators; the server settings can raise the level). {@code requires}
+     * can ask for more, not for less: register a command for everybody under a name of your own. Call this from mod setup. The
+     * same word can also have a part that runs on the client, see {@link EnderFrameClientAPI#addCommand}.</p>
+     *
+     * @param modId the id of your mod
+     * @param word  the word after {@code /ef}: {@code a-z}, {@code 0-9}, {@code _} and {@code -}
+     * @param build fills in the command; called when the server starts and on every {@code /reload}, once for each of the two
+     *              names. The context makes arguments for items and blocks.
+     * @throws IllegalArgumentException if the word belongs to EnderFrameLib or to another mod (the message names it), or if your
+     *                                  mod has another word already
+     */
+    void addCommand(@NotNull String modId, @NotNull String word, @NotNull BiConsumer<LiteralArgumentBuilder<CommandSourceStack>, CommandBuildContext> build);
 
     // --------------------------------------------------------------- providers
 

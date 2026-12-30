@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.RegistrationScope;
 import com.nishiyu.enderframelib.api.WebActionReceiver;
+import com.nishiyu.enderframelib.command.NoCommands;
 import com.nishiyu.enderframelib.network.EntitiesAround;
 import com.nishiyu.enderframelib.network.RequestUiC2SPacket;
 import com.nishiyu.enderframelib.network.SubscribeC2SPacket;
@@ -32,7 +33,7 @@ class RateLimitKeyTest {
     private static final long T0 = 1_000_000L;
     private static final String PAGE = "<input id='name' oninput='server:name'><button id='go' onclick='server:go'>Go</button>";
 
-    private final EnderFrameAPI api = new EnderFrameAPIImpl();
+    private final EnderFrameAPI api = new EnderFrameAPIImpl(NoCommands.none());
     /** メニューに届いた操作（{@code 名前=値}）。 */
     private final List<String> got = new ArrayList<>();
     private ServerPlayer player;

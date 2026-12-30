@@ -30,6 +30,8 @@ import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 import com.nishiyu.enderframelib.client.renderer.MinecraftHostSurface;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
+import com.nishiyu.enderframelib.command.AddedCommands;
+import com.nishiyu.enderframelib.command.CommandSide;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.loader.Loader;
 import com.nishiyu.enderframelib.loader.client.ClientEvents;
@@ -50,7 +52,7 @@ import net.minecraft.resources.ResourceLocation;
 public final class EnderFrameClientInit {
     private EnderFrameClientInit() {}
 
-    public static void init(ClientEvents events, ClientRegistration mod) {
+    public static void init(ClientEvents events, ClientRegistration mod, AddedCommands commands) {
         mod.menuScreen(PageContainerMenu.type(), PageMenuScreen::new);
         useGameThreads();
         // セッションのビューは Minecraft の窓の GL の文脈と共有して描く（M6f-7C。ビューは描画スレッドで作り・描き・閉じる）
@@ -60,7 +62,7 @@ public final class EnderFrameClientInit {
         Integer workerThreads = Integer.getInteger("enderframe.threads");
         if (workerThreads != null) ClientViews.workerThreads(workerThreads);
         ClientResources.connect();
-        EnderFrameClientAPI.setInstance(EnderFrameClientAPIImpl.INSTANCE);
+        EnderFrameClientAPI.setInstance(new EnderFrameClientAPIImpl(commands));
 
         listenToFrames(events);
         WorldSurfaceInput.register(events);
@@ -73,6 +75,7 @@ public final class EnderFrameClientInit {
         InGameProfiler.init(events);
         HudKey.register(events, mod);
         ClientDebug.register(events);
+        events.commands((dispatcher, context) -> commands.register(dispatcher, CommandSide.CLIENT, context));
         mod.resourcesLoaded(ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "pages"), EnderFrameClientInit::resourcesReloaded);
         mod.soundDeviceOpened(OpenAlDevice.INSTANCE::reopened);
         events.left(ClientWorld::leave);

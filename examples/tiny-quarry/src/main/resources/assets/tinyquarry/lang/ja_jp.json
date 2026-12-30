@@ -4,6 +4,8 @@
   "tinyquarry.per_second": "1 秒につき",
   "tinyquarry.dig": "鉱石をクリックすると掘れる",
   "tinyquarry.max": "最大",
+  "tinyquarry.command.reset": "採掘場を最初からにした",
+  "tinyquarry.command.none": "ここに採掘場は無い",
   "tinyquarry.upgrade.pickaxe": "つるはしを研ぐ",
   "tinyquarry.upgrade.pickaxe.about": "1 回につき +1",
   "tinyquarry.upgrade.miner": "作業員",

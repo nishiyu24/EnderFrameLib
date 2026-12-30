@@ -10,6 +10,7 @@ import com.nishiyu.enderframelib.api.RegistrationScope;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.UiProvider;
 import com.nishiyu.enderframelib.api.WebActionReceiver;
+import com.nishiyu.enderframelib.command.NoCommands;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import com.nishiyu.enderframelib.network.UiPlacement;
 import com.nishiyu.enderframelib.server.state.PlacedScreens;
@@ -45,7 +46,7 @@ class UiAccessTest {
     private static final String PAGE = "<input id='name' oninput='server:name'><button id='go' onclick='server:go'>Go</button>";
     private static final String PLACED = "screen_minecraft_overworld_1_2_3";
 
-    private final EnderFrameAPI api = new EnderFrameAPIImpl();
+    private final EnderFrameAPI api = new EnderFrameAPIImpl(NoCommands.none());
     private final List<String> got = new ArrayList<>();
     private ServerPlayer alice;
     private ServerPlayer mallory;
@@ -101,7 +102,7 @@ class UiAccessTest {
 
     @BeforeEach
     void open() {
-        EnderFrameServerState.init(new com.nishiyu.enderframelib.loader.ServerEvents());
+        EnderFrameServerState.init(new com.nishiyu.enderframelib.loader.ServerEvents(), NoCommands.none());
         EnderFrameServerState.clearAll();
         alice = TestServerPlayerHelper.createMockPlayer("Alice");
         mallory = TestServerPlayerHelper.createMockPlayer("Mallory");

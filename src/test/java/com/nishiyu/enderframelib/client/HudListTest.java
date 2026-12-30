@@ -9,6 +9,7 @@ import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.client.boot.EnderFrameClientAPIImpl;
 import com.nishiyu.enderframelib.client.renderer.HudList;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
+import com.nishiyu.enderframelib.command.NoCommands;
 import java.util.List;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
@@ -35,7 +36,7 @@ class HudListTest {
     }
 
     private static ClientSession fromMod(String id) {
-        return EnderFrameClientAPIImpl.INSTANCE.hud(Ui.html("<p>mod</p>").session(id));
+        return new EnderFrameClientAPIImpl(NoCommands.none()).hud(Ui.html("<p>mod</p>").session(id));
     }
 
     @Test

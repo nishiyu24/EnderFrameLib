@@ -8,6 +8,7 @@ import com.nishiyu.enderframelib.client.boot.EnderFrameClientAPIImpl;
 import com.nishiyu.enderframelib.client.gui.PageRefresh;
 import com.nishiyu.enderframelib.client.script.RhinoPages;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
+import com.nishiyu.enderframelib.command.NoCommands;
 import com.nishiyu.enderframelib.network.PageContent;
 import com.nishiyu.enderframelib.network.UiPlacement;
 import com.nishiyu.enderframelib.resource.McResourceText;
@@ -113,10 +114,10 @@ class PageOriginTest {
         openString(PAGE);
         assertEquals(PageOrigin.SERVER, origin());
         ClientWebManager.clearSession(ID);
-        EnderFrameClientAPIImpl.INSTANCE.open(Ui.html(PAGE).session(ID));
+        new EnderFrameClientAPIImpl(NoCommands.none()).open(Ui.html(PAGE).session(ID));
         assertEquals(PageOrigin.SERVER, origin());
         ClientWebManager.clearSession(ID);
-        EnderFrameClientAPIImpl.INSTANCE.hud(Ui.html(PAGE).session(ID));
+        new EnderFrameClientAPIImpl(NoCommands.none()).hud(Ui.html(PAGE).session(ID));
         assertEquals(PageOrigin.SERVER, origin());
     }
 
@@ -142,12 +143,12 @@ class PageOriginTest {
     void aTemplateFromCode() {
         files.clear();
         Function<String, String> source = id -> PAGE;
-        EnderFrameClientAPIImpl.INSTANCE.addTemplateSource(source);
+        new EnderFrameClientAPIImpl(NoCommands.none()).addTemplateSource(source);
         try {
             openTemplate(UiPlacement.SCREEN);
             assertEquals(PageOrigin.SERVER, origin());
         } finally {
-            EnderFrameClientAPIImpl.INSTANCE.removeTemplateSource(source);
+            new EnderFrameClientAPIImpl(NoCommands.none()).removeTemplateSource(source);
         }
     }
 

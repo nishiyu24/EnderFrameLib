@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client.boot;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.Ui;
@@ -14,22 +15,27 @@ import com.nishiyu.enderframelib.client.gui.UiScreen;
 import com.nishiyu.enderframelib.client.renderer.HudList;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
+import com.nishiyu.enderframelib.command.AddedCommands;
+import com.nishiyu.enderframelib.command.CommandSide;
 import io.github.bulixengine.extension.Extension;
 import io.github.bulixengine.web.Document;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandSourceStack;
 import org.jetbrains.annotations.Nullable;
 
 /** 公開のクライアントの API（{@link EnderFrameClientAPI}）の実装。 */
 public final class EnderFrameClientAPIImpl implements EnderFrameClientAPI {
 
-    public static final EnderFrameClientAPIImpl INSTANCE = new EnderFrameClientAPIImpl();
+    private final AddedCommands commands;
 
-    private EnderFrameClientAPIImpl() {}
+    public EnderFrameClientAPIImpl(AddedCommands commands) { this.commands = commands; }
 
     private static String sanitizeSessionId(@Nullable String sessionId, String prefix) {
         if (sessionId != null && !sessionId.isEmpty()) return sessionId;
@@ -87,6 +93,11 @@ public final class EnderFrameClientAPIImpl implements EnderFrameClientAPI {
     @Override public void addPageExtension(Function<String, @Nullable Extension> factory) { PageExtensions.add(factory); }
 
     @Override public void removePageExtension(Function<String, @Nullable Extension> factory) { PageExtensions.remove(factory); }
+
+    @Override
+    public void addCommand(String modId, String word, BiConsumer<LiteralArgumentBuilder<CommandSourceStack>, CommandBuildContext> build) {
+        commands.add(CommandSide.CLIENT, modId, word, build);
+    }
 
     @Override public void addTemplateSource(Function<String, @Nullable String> source) { ClientTemplateManager.addFallback(source); }
 

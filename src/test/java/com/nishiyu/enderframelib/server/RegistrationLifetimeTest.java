@@ -10,6 +10,7 @@ import com.nishiyu.enderframelib.api.RegistrationScope;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.UiProvider;
 import com.nishiyu.enderframelib.api.state.UIState;
+import com.nishiyu.enderframelib.command.NoCommands;
 import com.nishiyu.enderframelib.server.state.TestServerPlayerHelper;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import com.nishiyu.enderframelib.server.state.UiProviders;
@@ -22,7 +23,7 @@ import org.junit.jupiter.api.Test;
 /** MOD の初期化（ゲームの起動で 1 回）で登録したアクセス検査と提供元が、2 つ目のワールドでも効くこと（EF1-5）。 */
 class RegistrationLifetimeTest {
 
-    private final EnderFrameAPI api = new EnderFrameAPIImpl();
+    private final EnderFrameAPI api = new EnderFrameAPIImpl(NoCommands.none());
 
     @BeforeEach
     @AfterEach

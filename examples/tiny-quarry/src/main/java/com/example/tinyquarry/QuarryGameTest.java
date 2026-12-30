@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -81,6 +82,32 @@ public final class QuarryGameTest {
         helper.assertValueEqual(restored.ore() + " " + restored.level(Upgrade.PICKAXE), "15 1", "ore and pickaxe after placing the item again");
         helper.succeed();
     }
+
+    @GameTest(template = "empty_floor", timeoutTicks = 200)
+    public static void theCommandIsBelowEf(GameTestHelper helper) {
+        QuarryBlockEntity block = place(helper);
+        for (int i = 0; i < 25; i++) block.dig();
+        MinecraftServer server = helper.getLevel().getServer();
+        BlockPos pos = helper.absolutePos(POS);
+        String at = pos.getX() + " " + pos.getY() + " " + pos.getZ();
+        run(server, "ef tinyquarry reset " + at);
+        helper.assertValueEqual(block.quarry().ore(), 0L, "ore after /ef tinyquarry reset");
+
+        // A reload builds all commands again
+        server.reloadResources(server.getPackRepository().getSelectedIds()).thenRun(() -> {
+            for (int i = 0; i < 7; i++) block.dig();
+            run(server, "enderframe tinyquarry reset " + at);
+            helper.assertValueEqual(block.quarry().ore(), 0L, "ore after a reload and /enderframe tinyquarry reset");
+            var commands = server.getCommands().getDispatcher();
+            var typed = commands.getCompletionSuggestions(commands.parse("ef tiny", server.createCommandSourceStack())).join();
+            helper.assertValueEqual(typed.getList().toString().contains("tinyquarry"), true, "the command among the suggestions");
+            var player = server.createCommandSourceStack().withPermission(0);
+            helper.assertFalse(commands.parse("ef tinyquarry reset " + at, player).getExceptions().isEmpty() && !commands.parse("ef tinyquarry reset " + at, player).getReader().canRead(), "a player who is no operator can use it");
+            helper.succeed();
+        });
+    }
+
+    private static void run(MinecraftServer server, String command) { server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command); }
 
     @SuppressWarnings("removal") // Minecraft has no other way yet
     private static ServerPlayer player(GameTestHelper helper) { return helper.makeMockServerPlayerInLevel(); }

@@ -27,6 +27,7 @@ Create a creative world, take **Tiny Quarry** from the tab "Functional Blocks", 
 | `assets/tinyquarry/enderframe_ui/quarry.html` | The page: HTML and CSS. Save it while the game runs from Gradle, and the open page changes within about a second. |
 | `QuarryBlock.java` | The block. The place that was clicked decides between digging and opening the page. |
 | `client/QuarryRenderer.java` | The ore that turns in the world. Ordinary Minecraft code. |
+| `QuarryCommand.java` | `/ef tinyquarry reset <pos>`: a command of your own below `/ef`. |
 | `TinyQuarry.java`, `client/TinyQuarryClient.java` | Registration. A page needs none. |
 | `QuarryGameTest.java` | Tests in a Minecraft server: `./gradlew runGameTestServer`. |
 

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.command.NoCommands;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -89,7 +90,7 @@ class HudTemplateTest {
     @Test
     void anotherModCanAddAndRemoveAVariable() {
         // EF8-4: 以前は内部の型を呼ぶしかなく、1 つだけを外す口が無かった
-        EnderFrameClientAPI api = EnderFrameClientAPIImpl.INSTANCE;
+        EnderFrameClientAPI api = new EnderFrameClientAPIImpl(NoCommands.none());
         api.registerVariable("ef84_mana", () -> "42");
         api.registerVariable("@ef84_rank", () -> "gold");
         try {

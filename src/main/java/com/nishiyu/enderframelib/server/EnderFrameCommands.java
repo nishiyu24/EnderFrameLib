@@ -6,8 +6,10 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.tree.CommandNode;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.command.AddedCommands;
 import com.nishiyu.enderframelib.config.ServerSettings;
 import com.nishiyu.enderframelib.devkit.WebDevKitExporter;
 import com.nishiyu.enderframelib.network.ClearHudS2CPacket;
@@ -17,6 +19,8 @@ import com.nishiyu.enderframelib.network.UiPlacement;
 import com.nishiyu.enderframelib.server.state.UIStateImpl;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import com.nishiyu.enderframelib.server.state.UiIds;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -101,8 +105,12 @@ public class EnderFrameCommands {
     // ==========================================
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(buildRoot("enderframe"));
-        dispatcher.register(buildRoot("ef"));
+        for (String name : AddedCommands.ROOTS) dispatcher.register(buildRoot(name));
+    }
+
+    /** {@code /ef} の次の語のうち、本体のもの。クライアントで動く {@code debug} と {@code settings} も。 */
+    public static Set<String> ownWords() {
+        return Stream.concat(Stream.of("debug", "settings"), buildRoot("ef").getArguments().stream().map(CommandNode::getName)).collect(Collectors.toUnmodifiableSet());
     }
 
     static LiteralArgumentBuilder<CommandSourceStack> buildRoot(String rootName) {

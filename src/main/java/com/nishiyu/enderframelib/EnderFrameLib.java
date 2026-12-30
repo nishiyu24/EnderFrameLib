@@ -3,6 +3,8 @@ package com.nishiyu.enderframelib;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.boot.EnderFrameClientInit;
 import com.nishiyu.enderframelib.client.content.EnderFrameContentClient;
+import com.nishiyu.enderframelib.command.AddedCommands;
+import com.nishiyu.enderframelib.command.CommandSide;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.config.ServerSettings;
 import com.nishiyu.enderframelib.content.EnderFrameContent;
@@ -54,13 +56,17 @@ public final class EnderFrameLib {
 
         // 3. サーバー側の static 状態の初期化（以前は各クラスの static イニシャライザ任せだった）
         ServerEvents events = new ServerEvents();
-        EnderFrameServerState.init(events);
+        AddedCommands added = new AddedCommands(EnderFrameCommands::ownWords); // ほかの MOD のコマンド（EF13-10）
+        EnderFrameServerState.init(events, added);
         images.start(events);
 
         // 4. サーバー＆データパックイベント登録
         events.datapackReader(ResourceLocation.fromNamespaceAndPath(MODID, "pages"), EnderFrameDataPackManager::new);
         events.datapacksReloaded(EnderFrameServerState::onDatapacksReloaded);
-        events.commands(EnderFrameCommands::register);
+        events.commands((dispatcher, context) -> {
+            EnderFrameCommands.register(dispatcher);
+            added.register(dispatcher, CommandSide.SERVER, context);
+        });
         IdArgument.register(mod);
         events.loggedIn(EnderFrameServerState::onPlayerLogin);
         events.loggedOut(EnderFrameServerState::onPlayerLogout);
@@ -76,7 +82,7 @@ public final class EnderFrameLib {
         events.stopped(EnderFrameServerState::clearAll);
 
         // 5. クライアント環境のみクライアントコールバックとシェーダーを初期化 (Dedicated Serverでクラッシュしない)
-        if (Loader.client()) EnderFrameClientInit.init(new ClientEvents(), new ClientRegistration(mod));
+        if (Loader.client()) EnderFrameClientInit.init(new ClientEvents(), new ClientRegistration(mod), added);
 
         // 6. ゲーム内から使うブロックとアイテム（ディスプレイブロック・ディスプレイ制御棒・空アイテム）。本番ビルドでも登録する
         EnderFrameContent.init(mod);

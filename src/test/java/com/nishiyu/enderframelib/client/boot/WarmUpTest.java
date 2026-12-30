@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.command.NoCommands;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -23,7 +24,7 @@ class WarmUpTest {
     private final WarmUp warmUp = new WarmUp(engine, drawn::add);
 
     @BeforeEach
-    void api() { EnderFrameClientAPI.setInstance(EnderFrameClientAPIImpl.INSTANCE); }
+    void api() { EnderFrameClientAPI.setInstance(new EnderFrameClientAPIImpl(NoCommands.none())); }
 
     @AfterEach
     void close() { ClientWebManager.clearSession(WarmUp.ID); }

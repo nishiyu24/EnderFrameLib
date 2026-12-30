@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.client.template;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
+import com.nishiyu.enderframelib.command.NoCommands;
 import com.nishiyu.enderframelib.resource.SourcedText;
 import io.github.bulixengine.web.Element;
 import org.junit.jupiter.api.AfterEach;
@@ -50,7 +51,7 @@ public class ClientTemplateManagerTest {
     @Test
     @DisplayName("Java の取得元はファイルが無いときだけ聞かれ、外すと答えたテンプレートも消える")
     void aModCanProvideTemplatesFromCode() {
-        var api = com.nishiyu.enderframelib.client.boot.EnderFrameClientAPIImpl.INSTANCE;
+        var api = new com.nishiyu.enderframelib.client.boot.EnderFrameClientAPIImpl(NoCommands.none());
         java.util.function.Function<String, String> broken = id -> { throw new IllegalStateException("boom"); };
         java.util.function.Function<String, String> source = id -> id.startsWith("mymod:") ? "<p>code " + id + "</p>" : null;
         ClientTemplateManager.addSource(id -> id.equals("mymod:enderframe_ui/file.html") ? SourcedText.own("<p>file</p>") : null);

@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.server;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.command.AddedCommands;
 import com.nishiyu.enderframelib.loader.Loader;
 import com.nishiyu.enderframelib.loader.ServerEvents;
 import com.nishiyu.enderframelib.network.Traffic;
@@ -27,8 +28,8 @@ public final class EnderFrameServerState {
     private EnderFrameServerState() {}
 
     /** Mod 構築時に呼ぶ。static イニシャライザ任せだった登録をここに集める。 */
-    public static void init(ServerEvents events) {
-        EnderFrameAPI.setInstance(new EnderFrameAPIImpl());
+    public static void init(ServerEvents events, AddedCommands commands) {
+        EnderFrameAPI.setInstance(new EnderFrameAPIImpl(commands));
         PageWatch.start(events);
     }
 

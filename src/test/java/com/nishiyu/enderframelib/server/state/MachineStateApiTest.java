@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.server.state;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.state.UIState;
+import com.nishiyu.enderframelib.command.NoCommands;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
@@ -34,7 +35,7 @@ public class MachineStateApiTest {
 
     @BeforeEach
     void setUp() {
-        EnderFrameServerState.init(new com.nishiyu.enderframelib.loader.ServerEvents());
+        EnderFrameServerState.init(new com.nishiyu.enderframelib.loader.ServerEvents(), NoCommands.none());
         EnderFrameServerState.clearAll();
         sentPackets.clear();
     }

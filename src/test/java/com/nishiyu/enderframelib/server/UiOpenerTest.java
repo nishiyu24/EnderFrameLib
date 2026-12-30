@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.state.UIState;
+import com.nishiyu.enderframelib.command.NoCommands;
 import com.nishiyu.enderframelib.server.state.SentPackets;
 import com.nishiyu.enderframelib.server.state.TestServerPlayerHelper;
 import com.nishiyu.enderframelib.server.state.UIStateImpl;
@@ -27,7 +28,7 @@ import java.util.Set;
 /** {@link Ui} の宣言から状態を用意して見せる（EF2-4・EF8-2）。 */
 class UiOpenerTest {
 
-    private final EnderFrameAPI api = new EnderFrameAPIImpl();
+    private final EnderFrameAPI api = new EnderFrameAPIImpl(NoCommands.none());
     private final ServerPlayer alice = TestServerPlayerHelper.createMockPlayer("Alice");
     private final ServerPlayer bob = TestServerPlayerHelper.createMockPlayer("Bob");
 

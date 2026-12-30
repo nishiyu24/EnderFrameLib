@@ -1,5 +1,8 @@
 package com.nishiyu.enderframelib.server;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.nishiyu.enderframelib.command.AddedCommands;
+import com.nishiyu.enderframelib.command.CommandSide;
 import com.nishiyu.enderframelib.network.ClearHudS2CPacket;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
@@ -13,6 +16,8 @@ import com.nishiyu.enderframelib.server.state.PlacedScreens;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import com.nishiyu.enderframelib.server.state.UiIds;
 import com.nishiyu.enderframelib.server.state.UiProviders;
+import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.NotNull;
@@ -21,12 +26,16 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Objects;
 
 import java.util.Map;
+import java.util.function.BiConsumer;
 
 /**
  * {@link EnderFrameAPI} の実装。
  * api パッケージが server / network / common を import しないようにするための橋。
  */
 final class EnderFrameAPIImpl implements EnderFrameAPI {
+    private final AddedCommands commands;
+
+    EnderFrameAPIImpl(AddedCommands commands) { this.commands = commands; }
 
     @Override
     public boolean isInstalledFor(@NotNull ServerPlayer player) {
@@ -131,6 +140,11 @@ final class EnderFrameAPIImpl implements EnderFrameAPI {
     @Override
     public void allowTargetNbt(@NotNull String key) {
         if (!ServerTargetSyncHandler.NbtPathFilter.allowRoot(key)) throw new IllegalArgumentException("not a key: " + key);
+    }
+
+    @Override
+    public void addCommand(String modId, String word, BiConsumer<LiteralArgumentBuilder<CommandSourceStack>, CommandBuildContext> build) {
+        commands.add(CommandSide.SERVER, modId, word, build);
     }
 
     @Override

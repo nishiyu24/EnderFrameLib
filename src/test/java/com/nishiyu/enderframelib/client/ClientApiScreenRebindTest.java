@@ -7,6 +7,7 @@ import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.client.boot.EnderFrameClientAPIImpl;
+import com.nishiyu.enderframelib.command.NoCommands;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.web.DOMRect;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -28,7 +29,7 @@ public class ClientApiScreenRebindTest {
 
     @Test
     void listenersWiredAfterOpenSurviveTheScreenBindingTheSamePage() {
-        EnderFrameClientAPI.setInstance(EnderFrameClientAPIImpl.INSTANCE);
+        EnderFrameClientAPI.setInstance(new EnderFrameClientAPIImpl(NoCommands.none()));
         ClientSession handle = EnderFrameClientAPI.get().open(Ui.html(HTML).size(200, 100).session(ID));
         SessionContext s = ClientWebManager.getSession(ID);
         assertNotNull(s);

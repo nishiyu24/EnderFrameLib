@@ -4,6 +4,8 @@
   "tinyquarry.per_second": "per second",
   "tinyquarry.dig": "Click the ore to dig",
   "tinyquarry.max": "MAX",
+  "tinyquarry.command.reset": "The quarry starts again",
+  "tinyquarry.command.none": "There is no quarry",
   "tinyquarry.upgrade.pickaxe": "Sharper pickaxe",
   "tinyquarry.upgrade.pickaxe.about": "+1 per hit",
   "tinyquarry.upgrade.miner": "Miner",

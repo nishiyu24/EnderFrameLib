@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.command.NoCommands;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Event;
@@ -29,7 +30,7 @@ public class ClientDrivenApiTest {
     @BeforeEach
     public void setup() {
         ClientWebManager.clearSession(SESSION_ID);
-        EnderFrameClientAPI.setInstance(EnderFrameClientAPIImpl.INSTANCE);
+        EnderFrameClientAPI.setInstance(new EnderFrameClientAPIImpl(NoCommands.none()));
         ClientScheduler.clearAll();
     }
 

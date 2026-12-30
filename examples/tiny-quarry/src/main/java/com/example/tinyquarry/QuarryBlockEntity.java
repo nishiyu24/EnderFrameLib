@@ -65,6 +65,12 @@ public class QuarryBlockEntity extends BlockEntity {
         changed();
     }
 
+    /** Starts the game of this block again. */
+    public void reset() {
+        quarry.restore(0, Map.of());
+        changed();
+    }
+
     private void buy(Upgrade upgrade) {
         if (upgrade == null || !quarry.buy(upgrade)) return;
         level.playSound(null, worldPosition, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.4f, 1.4f);

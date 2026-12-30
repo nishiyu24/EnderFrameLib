@@ -1,10 +1,14 @@
 package com.nishiyu.enderframelib.api;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.github.bulixengine.extension.Extension;
+import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandSourceStack;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -87,6 +91,16 @@ public interface EnderFrameClientAPI {
 
     /** Removes what {@link #addPageExtension} added. Pages that are already open keep it. */
     void removePageExtension(@NotNull Function<String, @Nullable Extension> factory);
+
+    /**
+     * Adds a command below {@code /ef} and {@code /enderframe} that runs in the game of the player who types it, also on a server
+     * without EnderFrameLib. It works like {@link EnderFrameAPI#addCommand}, except that every player can use it. The source has no
+     * server; answer with {@code sendSuccess} and {@code sendFailure}. A mod can use the same word here and there: what the client
+     * does not know goes to the server.
+     *
+     * @throws IllegalArgumentException see {@link EnderFrameAPI#addCommand}
+     */
+    void addCommand(@NotNull String modId, @NotNull String word, @NotNull BiConsumer<LiteralArgumentBuilder<CommandSourceStack>, CommandBuildContext> build);
 
     /**
      * Adds a source of client templates that are not files, such as pages built by code. It is asked with the id of the template

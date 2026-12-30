@@ -72,6 +72,7 @@ class ExamplesTest {
             String key = "tinyquarry.upgrade." + m.group(1).toLowerCase(java.util.Locale.ROOT);
             used.addAll(List.of(key, key + ".about"));
         }
+        for (Matcher m = Pattern.compile("translatable\\(\"([\\w.]+)\"").matcher(read(MOD.resolve("src/main/java/com/example/tinyquarry/QuarryCommand.java"))); m.find(); ) used.add(m.group(1));
         assertEquals(english, used, "ある文言と、使う文言");
     }
 

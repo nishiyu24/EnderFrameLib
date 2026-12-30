@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.loader;
 
 import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -50,7 +51,10 @@ public final class ServerEvents {
     /** 1 tick の終わり。 */
     public void tickEnd(Consumer<MinecraftServer> run) { bus.addListener((ServerTickEvent.Post e) -> run.accept(e.getServer())); }
 
-    public void commands(Consumer<CommandDispatcher<CommandSourceStack>> add) { bus.addListener((RegisterCommandsEvent e) -> add.accept(e.getDispatcher())); }
+    /** コマンドを登録する時（サーバーを始めるときと {@code /reload} のたび）。 */
+    public void commands(BiConsumer<CommandDispatcher<CommandSourceStack>, CommandBuildContext> add) {
+        bus.addListener((RegisterCommandsEvent e) -> add.accept(e.getDispatcher(), e.getBuildContext()));
+    }
 
     // ------------------------------------------------------------------ データパック
 

@@ -36,5 +36,6 @@ public final class TinyQuarry {
         bus.addListener(BuildCreativeModeTabContentsEvent.class, event -> {
             if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) event.accept(QUARRY_ITEM);
         });
+        QuarryCommand.add();
     }
 }
