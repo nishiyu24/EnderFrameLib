@@ -109,6 +109,7 @@ final class SessionBindings implements DeclarationSink {
     }
 
     private void use(String channel) {
+        if (session.steered()) return;
         if (channels.add(channel)) ClientPubSubManager.requestSubscribe(channel);
         refresh(channel);
     }

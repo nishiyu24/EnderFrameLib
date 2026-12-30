@@ -684,3 +684,25 @@ StartupEvents.registry('block', event => event.create('mypack:screen', 'enderfra
 **KubeJS の台本の失敗**は、`/kubejs errors` に出るので重ねない。
 
 **確かめたこと**　わざと壊した頁（`devtest_broken.html`・`.css`）の 8 つの間違いが、実機で、ファイルと行つきで全て出る（`compat.check=problems`。合 10・否 0。撮った絵も見た）。単体試験は `PageProblemsTest`・`CssReaderTest`・`DroppedCssTest`・`ProblemWatchTest`。
+
+<a id="ef13-4"></a>
+
+### EF13-4　頁を操作し、撮って比べる
+
+**作る物**　DevTools の土台（[EF13-7](#ef13-7)）に、頁を開く・閉じる・押す・打つ・キー・スクロール・待つ・撮る（頁だけと、画面の全体）を足す。それを使う、画像を比べる試験。ゲームの外から呼ぶ口は [EF13-8](../MOD_IMPROVEMENT_PLAN.md#ef13-8)。
+
+**終わりの条件**　撮った絵が前と違えば落ちる試験を、作る人が 1 つのコマンドで動かせる。
+
+**結果（2026-12-31）**　頁を画面に出さずに開き、人の手と同じ入力で操作し、撮った絵を前に認めた絵と比べる試験を、1 つのコマンドで動かせる。
+
+- **試験の形**　JSON のファイル 1 つ。手順は `shot`・`click`・`hover`・`type`・`key`・`scroll`・`wheel`・`wait`・`set`・`expect`・`sent`。知らない名前は、何番目の手順の何が違うかを言って断る。頁に間違い（[EF13-2](#ef13-2)）があっても落ちる。書き方は `docs/commands-and-devkit.html`。
+- **動かし方**　ゲームの中は `/ef dev test`（`accept` で、最後に撮った絵を認める）。外からは、作る人の Gradle に置いた run `pageTests`（起動の引数 `enderframelib.tests` と `enderframelib.tests.run`）。タイトル画面が出たら全て動かして終わり、1 つでも落ちれば終了コードが 1 になる。
+- **同じ絵になる仕組み**　試験の頁は、ゲームのフレームでなく、1/60 秒ずつの自分の時計で進む（`SessionContext#steer`）。画像を待つ間は時計を止める。
+- **頁の外に触らない**　試験の頁の動作は、`server:` と書いたものも試験が受け、サーバーには何も送らない。チャンネルは購読せず、クリップボードと `localStorage` はその頁だけのもので、音も鳴らさない。
+- **土台**　`PageHands`（操作）・`PageClock`（自分で進める頁と、ゲームが動かしている頁の 2 つ）・`Picture`（比べる）・`PagePicture`（撮る）。[EF13-8](../MOD_IMPROVEMENT_PLAN.md#ef13-8) と [EF13-12](../MOD_IMPROVEMENT_PLAN.md#ef13-12) も、これを使う。
+
+**本体で見つけて直した間違い**　自動で回る `<mc-scene>` と `<mc-entity>` が、頁の時刻でなく PC の時計で回っていた。頁を閉じて同じ ID で開き直すと、`<mc-scene>` に閉じた頁の絵が出ることがあった。
+
+**移したこと**　画面の全体を撮る口は、使う所と一緒に [EF13-8](../MOD_IMPROVEMENT_PLAN.md#ef13-8) で作る。
+
+**確かめたこと**　見本の MOD（`examples/tiny-quarry`）の `runPageTests` は、1.21.1 で起動から終了まで約 30 秒。認めた絵のままなら合格（終了コード 0）、ボタンの色を変えると、そのボタンの 78 × 35 画素を指して不合格（終了コード 1）。世界の中の `/ef dev test` は、`compat.check=pagetest` が 1.21.1 と 26.1.2 で合 8・否 0（1 画素の違いでも落ちる）。撮った絵と、違いの絵も見た。26.x では、品物の画像と 3D の場面がまだ無い（[EF7-3](../MOD_IMPROVEMENT_PLAN.md#ef7-3)）ので、それを使う頁の試験は不合格になるか、その所が空の絵になる。

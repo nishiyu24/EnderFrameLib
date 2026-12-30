@@ -53,6 +53,14 @@ class OpenPageTest {
     private static List<String> names(List<PageNode> nodes) { return nodes.stream().map(PageNode::selector).toList(); }
 
     @Test
+    @DisplayName("頁の試験が動かしている頁は、並べない（間違いの知らせにも出ない。EF13-4）")
+    void leavesOutThePagesOfTests() {
+        open(ID, "<p>a</p>");
+        ClientWebManager.getOrCreateSession(OTHER).steer();
+        assertEquals(List.of(ID), OpenPage.all().stream().map(p -> p.summary().id()).filter(id -> id.startsWith("devtools_")).toList());
+    }
+
+    @Test
     @DisplayName("開いている頁が ID の順に並び、大きさと、どこの頁かが分かる")
     void listsTheOpenPages() {
         open(OTHER, "<p>b</p>");

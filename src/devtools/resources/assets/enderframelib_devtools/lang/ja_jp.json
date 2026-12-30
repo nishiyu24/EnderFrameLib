@@ -77,5 +77,13 @@
   "commands.enderframelib_devtools.devkit.exported": "ブラウザで試すための DevKit を書き出しました: %s",
   "commands.enderframelib_devtools.devkit.failed": "DevKit を書き出せませんでした: %s",
   "commands.enderframelib_devtools.screen.placed": "%3$s に %1$s×%2$s ブロックの画面を置きました（向き=%4$s、UI=%5$s）",
-  "commands.enderframelib_devtools.item.given": "%3$s 人に画面のアイテム（%1$s、セッション=%2$s）を渡しました"
+  "commands.enderframelib_devtools.item.given": "%3$s 人に画面のアイテム（%1$s、セッション=%2$s）を渡しました",
+  "commands.enderframelib_devtools.test.none": "頁の試験がありません。JSON を %s に置いてください。",
+  "commands.enderframelib_devtools.test.unknown": "試験 %s は見つかりません。",
+  "commands.enderframelib_devtools.test.running": "頁の試験を動かしています。",
+  "commands.enderframelib_devtools.test.bad": "頁の試験 %s は不合格です。",
+  "commands.enderframelib_devtools.test.done": "頁の試験: %s / %s 件が合格しました。",
+  "commands.enderframelib_devtools.test.look": "撮った絵は %s にあります。これでよければ %s で認めてください。",
+  "commands.enderframelib_devtools.test.accepted": "%s 枚の絵を認めました。",
+  "commands.enderframelib_devtools.test.failed": "絵を認められませんでした: %s"
 }

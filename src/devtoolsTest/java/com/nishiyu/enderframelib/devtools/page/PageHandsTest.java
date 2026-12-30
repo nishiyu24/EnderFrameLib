@@ -1,0 +1,74 @@
+package com.nishiyu.enderframelib.devtools.page;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.SessionTesting;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/** ゲームが動かしている頁を、裏のスレッドから操作する（EF13-4）。自分で時刻を進める頁は {@code PageTestsTest} が見る。 */
+class PageHandsTest {
+    private static final String ID = "devtools_hands";
+
+    private final SessionContext session = ClientWebManager.getOrCreateSession(ID);
+
+    @AfterEach
+    void close() { ClientWebManager.clearSession(ID); }
+
+    /** {@code work} を裏で動かし、終わるまで、ゲームの代わりにフレームを進める。 */
+    private void whileTheGameRuns(Runnable work) throws Exception {
+        CompletableFuture<Void> done = CompletableFuture.runAsync(work);
+        for (long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(20); !done.isDone() && System.nanoTime() < end; Thread.sleep(1)) SessionTesting.step(session);
+        done.get(1, TimeUnit.SECONDS);
+    }
+
+    @Test
+    @DisplayName("出ている頁の時計は、ゲームのフレームを待つ。操作の後には、その結果が見える")
+    void waitsForTheFramesOfTheGame() throws Exception {
+        session.post(() -> session.loadLocalHtml("<button id=a>a</button><p id=n>0</p>", 400, 300));
+        SessionTesting.step(session);
+        SessionTesting.read(session, () -> {
+            session.element("a").addEventListener("click", e -> session.element("n").setTextContent("1"));
+            return null;
+        });
+        PageHands hands = new PageHands(session, new PageClock.Live(session));
+        whileTheGameRuns(() -> {
+            hands.click("#a");
+            assertEquals("1", hands.text("#n"));
+            hands.settle();
+        });
+        assertTrue(hands.clock().now() > 0);
+    }
+
+    @Test
+    @DisplayName("自分で進める頁では、届く物を待っても、時刻は動かない")
+    void waitingDoesNotMoveTheClock() {
+        session.steer();
+        session.post(() -> session.loadLocalHtml("<p id=n>0</p>", 400, 300));
+        PageClock clock = new PageClock.Steered(session, Map.of());
+        clock.frame();
+        double at = clock.now();
+        session.post(() -> session.element("n").setTextContent("1"));
+        clock.receive();
+        assertEquals("1", new PageHands(session, clock).text("#n"));
+        assertEquals(at, clock.now());
+        clock.pass(100);
+        assertEquals(at + 100, clock.now(), 1);
+    }
+
+    @Test
+    @DisplayName("ゲームが時刻を進める頁を、自分では進めない")
+    void refusesToSteerAPageOfTheGame() {
+        assertFalse(session.steered());
+        assertThrows(IllegalArgumentException.class, () -> new PageClock.Steered(session, Map.of()));
+    }
+}

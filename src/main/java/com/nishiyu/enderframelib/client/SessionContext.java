@@ -463,6 +463,7 @@ public final class SessionContext {
      * @param env テンプレート変数の値（使う頁があるときだけ呼ぶ）
      */
     void beginFrame(double now, Supplier<Map<String, String>> env) {
+        if (steered) return;
         applyPendingSize(); // 論理の仕事が頼んだ大きさ（フレームの始め。論理の外）
         pace.frame(now, frame.hasScene(), keepsRunning());
         ask(now, env);
@@ -505,6 +506,29 @@ public final class SessionContext {
     private double until;
 
     boolean keepsRunning() { return runsWhenHidden || screenRunsWhenHidden; }
+
+    private volatile boolean steered;
+
+    /**
+     * 画面に出さず、開いた側が動かす頁にする（DevTools の頁の試験。中身を入れる前に呼ぶ。EF13-4）。時刻は {@link #stepTo} だけが進める。頁の外には
+     * 触らない: サーバーへの動作は持ち主が受け、チャンネルは購読せず、クリップボードと残した値はその頁だけのもので、音も鳴らさない。
+     */
+    public void steer() {
+        steered = true;
+        input.viewCreated();
+        if (scripts != null) scripts.keepNothing();
+    }
+
+    public boolean steered() { return steered; }
+
+    /**
+     * {@link #steer} した頁の、時刻 {@code now} の 1 フレーム（Minecraft のスレッド）。答えは、終わった後に届く: ビューが次にフレームを要るまで
+     * （動きが無ければ無限大）。
+     */
+    public java.util.concurrent.CompletableFuture<Double> stepTo(double now, Map<String, String> env) {
+        requestTick(now, env);
+        return ask(view::untilNextFrameMs);
+    }
 
     /** 見えない間も、見えているときと同じに動かすか（クライアントの MOD が決める）。 */
     public void runsWhenHidden(boolean runs) { runsWhenHidden = runs; }
@@ -710,7 +734,7 @@ public final class SessionContext {
 
     /** 文書がまだ無く、サーバーへ頁を頼んでよければ頼む（論理の側。送るのは Minecraft のスレッド）。 */
     void requestSyncIfEmpty() {
-        if (hasDocument() || !sync.shouldRequestSync()) return;
+        if (steered || hasDocument() || !sync.shouldRequestSync()) return;
         String id = sessionId;
         ServerLink.send(new com.nishiyu.enderframelib.network.RequestUiC2SPacket(id));
     }

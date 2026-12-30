@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.devtools.page;
 import com.nishiyu.enderframelib.resource.PageProblem;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -22,6 +23,11 @@ public final class ProblemLines {
         if (!at.isEmpty()) line.append(Component.literal(at + "  ").withStyle(ChatFormatting.AQUA));
         line.append(what(problem));
         return problem.count() > 1 ? line.append(Component.literal("  ×" + problem.count()).withStyle(ChatFormatting.GRAY)) : line;
+    }
+
+    /** 記録と道具のための、言葉によらない 1 行（{@code ns:ui/shop.html:12 file gone.css}）。 */
+    public static String plain(PageProblem problem) {
+        return String.join(" ", List.of(place(problem), problem.kind().name().toLowerCase(Locale.ROOT), problem.subject(), problem.detail())).replaceAll(" +", " ").strip();
     }
 
     /** {@code pages}（頁の ID → 間違い）の全て。間違いのある頁が無ければ、無いと言う 1 行。 */

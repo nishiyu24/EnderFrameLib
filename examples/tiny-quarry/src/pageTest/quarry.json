@@ -1,0 +1,22 @@
+{
+  "page": "tinyquarry:quarry",
+  "size": [800, 500],
+  "values": {
+    "ore": "1.2K", "perHit": "4", "perSecond": "12", "vein": "minecraft:iron_ore", "miners": 0, "drills": 0,
+    "blocks": "0,0,0:minecraft:stone;1,0,0:minecraft:stone;0,0,1:minecraft:stone;1,0,1:minecraft:iron_ore;0,1,0:minecraft:barrel",
+    "upgrades": [
+      {"id": "pickaxe", "icon": "minecraft:iron_pickaxe", "name": "tinyquarry.upgrade.pickaxe", "about": "tinyquarry.upgrade.pickaxe.about", "level": 3, "cost": "150", "look": "ready"},
+      {"id": "miner", "icon": "minecraft:barrel", "name": "tinyquarry.upgrade.miner", "about": "tinyquarry.upgrade.miner.about", "level": 0, "cost": "5K", "look": "poor"}
+    ]
+  },
+  "steps": [
+    {"shot": "open"},
+    {"expect": "#ore", "text": "1.2K"},
+    {"click": "#dig"},
+    {"sent": "dig"},
+    {"click": ".ready button"},
+    {"sent": "buy", "value": "pickaxe"},
+    {"set": {"ore": "1.1K"}},
+    {"expect": "#ore", "text": "1.1K"}
+  ]
+}

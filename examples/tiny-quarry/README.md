@@ -30,6 +30,7 @@ Create a creative world, take **Tiny Quarry** from the tab "Functional Blocks", 
 | `QuarryCommand.java` | `/ef tinyquarry reset <pos>`: a command of your own below `/ef`. |
 | `TinyQuarry.java`, `client/TinyQuarryClient.java` | Registration. A page needs none. |
 | `QuarryGameTest.java` | Tests in a Minecraft server: `./gradlew runGameTestServer`. |
+| `src/pageTest/quarry.json` | A test that uses the page and compares a picture: `./gradlew runPageTests`. After you change the look of the page, look at the new picture in `build/pageTests/enderframelib/test-results/`, and accept it with `./gradlew runPageTests -Paccept`. |
 
 ## The 3D parts
 

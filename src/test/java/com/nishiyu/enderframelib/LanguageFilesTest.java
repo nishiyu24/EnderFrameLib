@@ -126,7 +126,7 @@ class LanguageFilesTest {
     void keysAndCodeOfDevToolsAgree() throws IOException {
         Set<String> used = new TreeSet<>();
         for (Path file : ModRatchetSupport.javaFiles(DEVTOOLS)) {
-            String code = Files.readString(file, StandardCharsets.UTF_8);
+            String code = Files.readString(file, StandardCharsets.UTF_8).replaceAll("getProperty\\(\"[\\w.]+\"", ""); // 起動の引数の名前は、文言の鍵ではない
             used.addAll(strings(code, "(?:(?:commands|item)\\.)?enderframelib(?:_devtools)?\\.[\\w.]*\\w"));
             if (file.endsWith("ProblemLines.java")) {
                 for (Matcher m = Pattern.compile("\\btext\\(\"([a-z_.]+)\"").matcher(code); m.find(); ) used.add("enderframelib_devtools.problem." + m.group(1));

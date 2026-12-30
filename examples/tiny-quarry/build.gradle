@@ -33,6 +33,12 @@ neoForge {
             type = 'gameTestServer'
             gameDirectory = layout.buildDirectory.dir('gameTest') // leaves the world of runServer alone
         }
+        pageTests { // uses the pages and compares pictures of them, then closes the game. With -Paccept, the new pictures become the right ones
+            client()
+            gameDirectory = layout.buildDirectory.dir('pageTests')
+            systemProperty 'enderframelib.tests', file('src/pageTest').absolutePath
+            systemProperty 'enderframelib.tests.run', providers.gradleProperty('accept').isPresent() ? 'accept' : 'true'
+        }
         configureEach { systemProperty 'neoforge.enabledGameTestNamespaces', 'tinyquarry' }
     }
 

@@ -48,9 +48,9 @@ public final class OpenPage {
 
     public SessionContext session() { return session; }
 
-    /** 開いている全ての頁（ID の順）。 */
+    /** 開いている全ての頁（ID の順。頁の試験が、画面に出さずに動かしている頁を除く）。 */
     public static List<OpenPage> all() {
-        return ClientWebManager.sessions().stream().sorted(Comparator.comparing(SessionContext::sessionId)).map(OpenPage::new).toList();
+        return ClientWebManager.sessions().stream().filter(s -> !s.steered()).sorted(Comparator.comparing(SessionContext::sessionId)).map(OpenPage::new).toList();
     }
 
     public static Optional<OpenPage> find(String id) { return Optional.ofNullable(ClientWebManager.getSession(id)).map(OpenPage::new); }

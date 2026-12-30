@@ -67,9 +67,9 @@ public final class SessionInput {
         this.scenes = new SceneGestures(session.sessionId());
     }
 
-    /** ビューを作った後: テキスト欄の編集はエンジン。クリップボードだけ Minecraft のもの。 */
+    /** ビューを作った後: テキスト欄の編集はエンジン。クリップボードだけ Minecraft のもの（{@link SessionContext#steer} した頁は、その頁だけのもの）。 */
     void viewCreated() {
-        session.view().input().setClipboard(MINECRAFT_CLIPBOARD);
+        session.view().input().setClipboard(session.steered() ? Clipboard.inMemory() : MINECRAFT_CLIPBOARD);
     }
 
     /** 画面の受け皿を替える（{@code null} で外す）。 */
@@ -267,7 +267,7 @@ public final class SessionInput {
 
             @Override
             public void pressed(Element element) {
-                ClientScreenInteractionManager.playElementSound(element);
+                if (!session.steered()) ClientScreenInteractionManager.playElementSound(element);
             }
         });
         DocumentDragDrop.attach(doc, (dragged, target, action) -> {
@@ -336,7 +336,7 @@ public final class SessionInput {
 
     void triggerLocalEvent(String elementId, String eventName, String actionName, String value) {
         if (actionName == null || actionName.isEmpty()) return;
-        if (session.owner() != null && !UiActionC2SPacket.isForServer(actionName)) {
+        if (session.owner() != null && (session.steered() || !UiActionC2SPacket.isForServer(actionName))) {
             session.owner().action(elementId, eventName, actionName, value);
             return;
         }
@@ -354,7 +354,8 @@ public final class SessionInput {
     }
 
     void sendUiEvent(String elementId, String eventName, String actionName, String value) {
-        ServerLink.send(UiActionC2SPacket.of(session.sessionId(), actionName, elementId, eventName, value));
+        if (session.steered()) session.owner().action(elementId, eventName, actionName, value);
+        else ServerLink.send(UiActionC2SPacket.of(session.sessionId(), actionName, elementId, eventName, value));
     }
 
     /**

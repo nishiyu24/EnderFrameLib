@@ -77,5 +77,13 @@
   "commands.enderframelib_devtools.devkit.exported": "Exported the browser preview DevKit to: %s",
   "commands.enderframelib_devtools.devkit.failed": "Failed to export the DevKit: %s",
   "commands.enderframelib_devtools.screen.placed": "Placed %sx%s block screen at %s (facing=%s, ui=%s)",
-  "commands.enderframelib_devtools.item.given": "Gave a screen item (%s, session=%s) to %s player(s)"
+  "commands.enderframelib_devtools.item.given": "Gave a screen item (%s, session=%s) to %s player(s)",
+  "commands.enderframelib_devtools.test.none": "There are no page tests. Put JSON files in %s.",
+  "commands.enderframelib_devtools.test.unknown": "No such page test: %s",
+  "commands.enderframelib_devtools.test.running": "Page tests are already running.",
+  "commands.enderframelib_devtools.test.bad": "Page test %s failed.",
+  "commands.enderframelib_devtools.test.done": "Page tests: %s of %s passed.",
+  "commands.enderframelib_devtools.test.look": "The pictures are in %s. If they are right, accept them with %s.",
+  "commands.enderframelib_devtools.test.accepted": "Accepted %s pictures.",
+  "commands.enderframelib_devtools.test.failed": "Could not accept the pictures: %s"
 }

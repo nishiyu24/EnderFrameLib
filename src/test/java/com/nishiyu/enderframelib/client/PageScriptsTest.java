@@ -180,6 +180,21 @@ class PageScriptsTest {
     }
 
     @Test
+    @DisplayName("動かす側が別にいる頁（頁の試験）は、前に残した値を見ず、値も残さない（EF13-4）")
+    void aSteeredPageKeepsNothing() {
+        storage.of("mymod:any.html").set("k", "mine");
+        file(FILE, "<script>one()</script>");
+        SessionContext session = ClientWebManager.getOrCreateSession(ID, () -> PageSize.of(200, 100, 1));
+        session.steer();
+        ClientWebManager.initOrBindSession(ID, null, ResourceLocation.parse(FILE), 200, 100, true);
+        SessionTesting.step(session);
+        KeptValues seen = hosts.getFirst().storage();
+        assertNull(seen.get("k"));
+        seen.set("k", "test");
+        assertEquals("mine", storage.of("mymod:any.html").get("k"));
+    }
+
+    @Test
     @DisplayName("サーバーが送った頁に <script> があれば、動かないことを知らせる（/ef open で開いた、手元のフォルダーの頁も）")
     void aServedPageSaysWhy() {
         FromServer.open("", ID, new CompoundTag());

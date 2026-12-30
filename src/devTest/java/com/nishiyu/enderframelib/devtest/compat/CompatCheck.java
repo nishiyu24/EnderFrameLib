@@ -163,6 +163,7 @@ public final class CompatCheck {
             if (ASKED.contains("speech")) SpeechCheck.run();
             if (ASKED.contains("reload")) ReloadCheck.run();
             if (ASKED.contains("problems")) ProblemsCheck.run();
+            if (ASKED.contains("pagetest")) PageTestCheck.run();
             if (ASKED.contains("travel")) TravelCheck.run();
             if (ASKED.contains("perf")) PerfCheck.run();
             if (ASKED.contains("viewer")) ViewerCheck.run();

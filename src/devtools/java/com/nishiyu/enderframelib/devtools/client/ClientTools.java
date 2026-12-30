@@ -22,6 +22,7 @@ public final class ClientTools {
         FrameProfile profile = new FrameProfile();
         profile.listen(events);
         ProblemWatch problems = ProblemWatch.start(events);
+        PageTestCommand tests = PageTestCommand.start(events);
         EnderFrameClientAPI.get().addCommand(DevTools.MODID, "dev", (dev, context) -> dev
                 .then(literal("desktop").executes(run -> openDesktop()))
                 .then(literal("devkit").executes(run -> exportDevKit(run.getSource())))
@@ -29,7 +30,8 @@ public final class ClientTools {
                     problems.list(line -> run.getSource().sendSuccess(() -> line, false));
                     return 1;
                 }))
-                .then(profile.command()));
+                .then(profile.command())
+                .then(tests.command()));
     }
 
     private static int openDesktop() {

@@ -107,6 +107,65 @@ a screen, the number is at the bottom left, and F12 lists them there. It finds:<
 </ul>
 <p>In a single-player world the list includes the server side. On a server, <code>/ef dev problems server</code> lists it. Errors in KubeJS
 scripts are in <code>/kubejs errors</code>.</p>
+<h3 id="page-tests">Tests that use a page and compare pictures</h3>
+<p>DevTools can open a page out of sight, use it like a player does, and compare pictures of it with the ones you accepted before. A test is
+one JSON file. This one is <code>src/pageTest/shop.json</code>:</p>
+<pre><code class="language-json">{
+  "page": "mymod:shop",
+  "size": [400, 300],
+  "values": {"gold": 120},
+  "steps": [
+    {"shot": "open"},
+    {"click": "#buy"},
+    {"sent": "buy", "value": "sword"},
+    {"set": {"gold": 20}},
+    {"expect": "#gold", "text": "20"},
+    {"shot": "bought"}
+  ]
+}
+</code></pre>
+<p>Add a run to <code>build.gradle</code> of your mod, inside <code>neoForge { runs { … } }</code>:</p>
+<pre><code class="language-groovy">pageTests {
+    client()
+    gameDirectory = layout.buildDirectory.dir('pageTests')
+    systemProperty 'enderframelib.tests', file('src/pageTest').absolutePath
+    systemProperty 'enderframelib.tests.run', providers.gradleProperty('accept').isPresent() ? 'accept' : 'true'
+}
+</code></pre>
+<p><code>./gradlew runPageTests -Paccept</code> accepts the first pictures: they are saved in <code>src/pageTest/shop/</code>. Look at them, and
+commit them with the test. From then on, <code>./gradlew runPageTests</code> starts the game, runs all tests, closes the game, and fails if a
+picture or a step is not as expected. The new pictures are in <code>enderframelib/test-results/</code> of the game folder; in
+<code>open.diff.png</code>, what changed is red.</p>
+<p>While the game runs, <code>/ef dev test</code> runs all tests and <code>/ef dev test shop</code> one of them; <code>/ef dev test accept</code>
+accepts the pictures of the last run. Without the property above, the tests are read from <code>enderframelib/tests/</code> in the game folder.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Step</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td><code>{"shot": "open"}</code></td><td>Waits until pictures are loaded and nothing moves, then compares the page with the accepted <code>open.png</code>. A page that never stops moving is taken after one second.</td></tr>
+<tr><td><code>{"click": "#buy"}</code></td><td>Clicks the middle of the first element that matches the selector, and scrolls to it if needed. Fails if something else is in front of it. <code>"button": "right"</code> uses the other button.</td></tr>
+<tr><td><code>{"hover": "#buy"}</code></td><td>Moves the mouse there.</td></tr>
+<tr><td><code>{"type": "Alex", "into": "#name"}</code></td><td>Clicks the field and types. Without <code>into</code>, types where the cursor is.</td></tr>
+<tr><td><code>{"key": "Ctrl+A"}</code></td><td>Presses a key: a letter, a digit, or a name such as <code>Enter</code>, <code>Escape</code>, <code>Tab</code>, <code>ArrowDown</code>.</td></tr>
+<tr><td><code>{"scroll": "#list", "by": 100}</code></td><td>Scrolls the element down by CSS pixels. <code>wheel</code> turns the mouse wheel over it instead, by notches.</td></tr>
+<tr><td><code>{"wait": 500}</code>, <code>{"wait": ".done"}</code></td><td>Lets the page run for milliseconds, or until an element matches (10 seconds at most).</td></tr>
+<tr><td><code>{"set": {"gold": 20}}</code></td><td>Changes the values of the page.</td></tr>
+<tr><td><code>{"expect": "#gold", "text": "20"}</code></td><td>Fails if the text of the element is different.</td></tr>
+<tr><td><code>{"sent": "buy", "value": "sword"}</code></td><td>Fails if the page did not send this action. <code>value</code> may be left out.</td></tr>
+</tbody>
+</table></div>
+<p>A test also fails if the page itself has a mistake, such as a missing CSS file or an error in a script. Beside <code>steps</code>, a test can have
+<code>scale</code> (picture pixels per CSS pixel, 1 by default), <code>variables</code> (such as <code>{"@lang": "ja_jp"}</code>),
+<code>tolerance</code> (how much a colour may differ, 0–255, 2 by default) and <code>allow</code> (how many pixels may differ, 0 by default).</p>
+<p>The page of a test is alone. Its actions, also those written with <code>server:</code>, go to the test and never to a server; it does not
+subscribe to data channels; it has its own clipboard and starts with empty <code>localStorage</code>. Its clock moves in even steps, so the
+same steps give the same picture on a slow computer too. Three things can still make a picture different:</p>
+<ul>
+<li>Another graphics card draws text and 3D parts a little differently. Accept the pictures on the computer that runs the tests, or set
+<code>tolerance</code> and <code>allow</code>.</li>
+<li><code>{{i18n:…}}</code> shows the language of the game. <code>runPageTests</code> starts in English.</li>
+<li>Minecraft moves enchantment glint and animated textures, such as lava, on its own. Creatures (<code>&lt;mc-entity&gt;</code>) need a
+world, so they are empty in <code>runPageTests</code>, which stays on the title screen.</li>
+</ul>
 <hr />
 <h2 id="section-4">Server settings</h2>
 <p>The first start of a server creates <code>config/enderframelib-server.toml</code>. Edit and save it: the values apply without a

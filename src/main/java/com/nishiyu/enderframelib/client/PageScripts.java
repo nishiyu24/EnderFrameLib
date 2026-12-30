@@ -35,6 +35,7 @@ final class PageScripts implements ScriptHost {
     private String source = "";
     private int next;
     private @Nullable Running running;
+    private volatile boolean keepsNothing;
 
     PageScripts(PageScripting game, PageFiles files, PageProblems problems) {
         this.game = game;
@@ -47,6 +48,9 @@ final class PageScripts implements ScriptHost {
         PageScripting game = PageScripting.current();
         return game == null ? null : new PageScripts(game, files, problems);
     }
+
+    /** この頁のスクリプトが残す値は、頁を閉じたら忘れる。前に残した値も見せない（{@link SessionContext#steer}）。 */
+    void keepNothing() { keepsNothing = true; }
 
     /** 実行系があるときだけ、エンジンにスクリプトを渡させる（渡させると、解析がスクリプトごとに止まる）。 */
     void into(View.Builder view) { if (game.runtime != null) view.scripts(this); }
@@ -128,6 +132,6 @@ final class PageScripts implements ScriptHost {
         public void log(String text) { EnderFrameLib.LOGGER.info("[{}] {}", page.at(), text.length() > MAX_LOG ? text.substring(0, MAX_LOG) + "…" : text); }
 
         @Override
-        public KeptValues storage() { return game.storage.of(page.at()); }
+        public KeptValues storage() { return game.storage.of(keepsNothing ? null : page.at()); }
     }
 }

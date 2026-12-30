@@ -142,9 +142,19 @@ public final class OwnPage {
         HudList.show(sessionId);
     }
 
+    /** 画面にも HUD にも出さずに開く。動かすのは呼び手だけ（{@link SessionContext#steer}）。 */
+    public SessionContext openUnseen(PageSize size) {
+        ClientWebManager.getOrCreateSession(sessionId, () -> size).steer();
+        fill(session());
+        return session();
+    }
+
     private void opened(Supplier<PageSize> size) {
         if (session() != null) return;
-        SessionContext session = ClientWebManager.getOrCreateSession(sessionId, size);
+        fill(ClientWebManager.getOrCreateSession(sessionId, size));
+    }
+
+    private void fill(SessionContext session) {
         session.owner(new Owner());
         load(session);
         given.clear();

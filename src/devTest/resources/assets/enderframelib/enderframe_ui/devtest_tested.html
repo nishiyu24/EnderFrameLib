@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body { margin: 0; padding: 12px; box-sizing: border-box; height: 100vh; background: #1d2430; color: #f0f0f0; font: 16px minecraft, sans-serif; }
+  mc-scene { width: 120px; height: 100px; }
+  button { padding: 6px 12px; background: #3f8f3a; color: #fff; }
+  button:hover { background: #55b04e; }
+  .late { animation: in .4s forwards; }
+  @keyframes in { from { opacity: 0; } to { opacity: 1; } }
+</style>
+</head>
+<body>
+  <p class="late">Gold <b id="gold">{{gold}}</b></p>
+  <mc-scene id="pit" data-blocks="0,0,0:minecraft:stone;1,0,0:minecraft:barrel" auto-rotate="true"></mc-scene>
+  <input id="name" data-model="name"> <span id="said">{{name}}</span>
+  <button id="buy" onclick="server:buy:sword">Buy</button>
+</body>
+</html>
