@@ -11,7 +11,6 @@ import io.github.bulixengine.extension.ElementRenderer;
 import io.github.bulixengine.extension.ExtensionContext;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
@@ -40,7 +39,8 @@ public final class McContent implements McHostElements.ClientContent {
     private final Map<String, Entity> previewEntities = new HashMap<>();
     private net.minecraft.world.level.Level previewLevel;
 
-    private record SceneKey(String sessionId, String scene) {}
+    /** 頁（この {@link McContent}）ごと。セッションの ID で引くと、開き直した頁に、閉じた頁の絵が出る。 */
+    private record SceneKey(McContent owner, String scene) {}
 
     private record EntityKey(McContent owner, long element) {}
 
@@ -68,10 +68,13 @@ public final class McContent implements McHostElements.ClientContent {
             WebSceneContext scene = WebSceneContext.getOrCreate(sessionId, key);
             if (scene == null) return null;
             float w = slot.contentWidth(), h = slot.contentHeight();
-            return McDrawing.draw(new SceneKey(sessionId, key), slot.version(), w, h, slot.pixelWidth(), slot.pixelHeight(), false,
-                    g -> SceneDrawing.draw(scene.shown(slot.attributes(), w, h), g.pose(), g.bufferSource(), w, h));
+            return McDrawing.draw(sceneKey(key), slot.version(), w, h, slot.pixelWidth(), slot.pixelHeight(), false,
+                    g -> SceneDrawing.draw(scene.shown(slot.attributes(), w, h, McDrawing.now()), g.pose(), g.bufferSource(), w, h));
         };
     }
+
+    /** 場面 {@code scene} の絵を覚えておく鍵。 */
+    Object sceneKey(String scene) { return new SceneKey(this, scene); }
 
     @Override
     public ElementRenderer entity() {
@@ -101,7 +104,7 @@ public final class McContent implements McHostElements.ClientContent {
         ps.translate(w * 0.5f, h * 0.88f, 100f);
         ps.scale(scale, -scale, scale);
         ps.mulPose(Axis.XP.rotationDegrees(-15f));
-        ps.mulPose(Axis.YP.rotationDegrees((Util.getMillis() % 12000L) / 12000f * 360f));
+        ps.mulPose(Axis.YP.rotationDegrees((float) (McDrawing.now() % 12000 / 12000 * 360)));
         Lighting.setupForEntityInInventory();
         EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
         dispatcher.setRenderShadow(false);

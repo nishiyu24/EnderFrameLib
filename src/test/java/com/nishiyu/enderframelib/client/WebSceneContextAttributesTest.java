@@ -13,6 +13,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class WebSceneContextAttributesTest {
 
     @Test
+    @org.junit.jupiter.api.DisplayName("自動で回る場面の向きは、頁の時刻だけで決まる（同じ時刻の頁は、いつ描いても同じ。EF13-4）")
+    void autoRotateFollowsTheClockOfThePage() throws InterruptedException {
+        WebSceneContext scene = new WebSceneContext();
+        Map<String, String> rotating = Map.of("auto-rotate", "true");
+        float start = scene.shown(rotating, 100, 100, 0).yaw();
+        Thread.sleep(20); // PC の時計は進む
+        assertEquals(start, scene.shown(rotating, 100, 100, 0).yaw());
+        assertEquals(start + 20, scene.shown(rotating, 100, 100, 1000).yaw(), 1e-3);
+        assertEquals(start, scene.shown(rotating, 100, 100, 36_000).yaw(), 1e-3, "長く動いた頁でも、向きが粗くならない");
+        assertEquals(start, scene.shown(Map.of("auto-rotate", "false"), 100, 100, 1000).yaw());
+    }
+
+    @Test
     void sliceYPrefersTheShortAttributeAndFallsBackToTheDataAttribute() {
         WebSceneContext both = new WebSceneContext();
         both.syncFromHtmlAttributes(Map.of("slice-y", "3", "data-slice-y", "9"));

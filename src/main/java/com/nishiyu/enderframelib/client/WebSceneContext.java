@@ -264,17 +264,18 @@ public class WebSceneContext implements BlockScene {
     /**
      * 今の場面の描き方（箱は {@code w × h} CSS px）。
      *
-     * @param yaw 縦の軸の回りの向き（自動で回していれば、今の向き）
+     * @param yaw 縦の軸の回りの向き（自動で回していれば、描く時刻の向き）
      */
     public record Shown(Map<BlockPos, BlockState> blocks, Map<BlockPos, Integer> highlights, Map<BlockPos, String> labels,
                         float pitch, float yaw, float zoom, float panX, float panY, int maxVisibleY) {}
 
-    public Shown shown(Map<String, String> attributes, float w, float h) {
+    /** @param now 頁の時刻（ミリ秒。止まっている頁の場面は、回らない） */
+    public Shown shown(Map<String, String> attributes, float w, float h, double now) {
         syncFromHtmlAttributes(attributes);
         this.panX = Math.clamp(this.panX, -w * 0.42f, w * 0.42f);
         this.panY = Math.clamp(this.panY, -h * 0.42f, h * 0.42f);
         float yaw = this.rotationY;
-        if (this.autoRotate) yaw += (net.minecraft.Util.getMillis() % 36000L) / 1000.0f * autoRotateSpeed;
+        if (this.autoRotate) yaw += (float) (now % 36000 / 1000 * autoRotateSpeed);
         return new Shown(blocks, highlights, labels, rotationX, yaw, zoom, panX, panY, maxVisibleY);
     }
 }

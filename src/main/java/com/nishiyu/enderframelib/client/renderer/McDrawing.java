@@ -110,6 +110,9 @@ public final class McDrawing {
         INSTANCE.now = now;
     }
 
+    /** 今描いている面の時刻（ミリ秒。{@link #pass}）。時刻で動く中身は、これで決まる姿を描く。 */
+    static double now() { return INSTANCE.now; }
+
     /**
      * 鍵 {@code content} の中身を {@code w × h}（CSS px）の内容を {@code pw × ph} 画素のテクスチャへ描き、貼る中身にする。版
      * {@code version} が前に描いたときと同じなら描き直さない（同期は 0）。描画スレッドでなければ null。
