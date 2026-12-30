@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.devtools.client;
 
+import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.devtools.DevTools;
 import com.nishiyu.enderframelib.devtools.page.OpenPage;
@@ -56,11 +57,16 @@ final class ProblemWatch {
         this.game = game;
     }
 
-    static ProblemWatch start(ClientEvents events) {
-        ProblemWatch watch = new ProblemWatch(line -> {
+    /** 遊んでいる人のチャットに出すもの。 */
+    static ProblemWatch inChat() {
+        return new ProblemWatch(line -> {
             var player = Minecraft.getInstance().player;
             if (player != null) player.displayClientMessage(line, false);
-        }, Minecraft.getInstance());
+        }, ClientLogicThreads::toGame); // 26.x は、MOD の起動の間 Minecraft が無い
+    }
+
+    static ProblemWatch start(ClientEvents events) {
+        ProblemWatch watch = inChat();
         events.tickEnd(() -> {
             if (++watch.ticks % EVERY == 0 && DevTools.active() && Minecraft.getInstance().player != null) watch.look();
         });

@@ -148,4 +148,12 @@ class ProblemWatchTest {
             assertEquals(List.of(), keys.stream().distinct().filter(key -> !texts.contains("\"" + key + "\"")).toList(), lang);
         }
     }
+
+    @Test
+    @DisplayName("Minecraft より先に作っても、/ef dev problems の一覧は出る（26.x は、MOD の起動の間 Minecraft が無い）")
+    void listsWhenMadeBeforeMinecraft() {
+        List<Component> lines = new ArrayList<>();
+        ProblemWatch.inChat().list(lines::add);
+        assertEquals(1, lines.size(), "頁が無ければ、無いと言う 1 行");
+    }
 }
