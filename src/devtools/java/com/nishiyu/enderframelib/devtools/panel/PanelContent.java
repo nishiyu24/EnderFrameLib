@@ -126,6 +126,9 @@ final class PanelContent implements OwnPage.Listener {
     /** 画面の無い所で開いた。見る頁が 1 つも無ければ、道具から始める。 */
     void openedAlone() { if (OpenPage.all().isEmpty()) tab = "tools"; }
 
+    /** 頁が開き始めた（どのスレッドからでも）。 */
+    void opens(SessionContext session) { time.page.opens(session); }
+
     /** 見ている頁（ゲームの画面を見ていれば null）。 */
     @Nullable SessionContext target() { return look instanceof PageLook at ? at.session : null; }
 
@@ -183,7 +186,7 @@ final class PanelContent implements OwnPage.Listener {
             elements.show(look.tree());
         }
         if (tab.equals("time")) {
-            time.frame(now, this::put);
+            time.frame(now, target(), this::put);
             times.show(time.tree());
         } else {
             time.leave();
@@ -288,11 +291,7 @@ final class PanelContent implements OwnPage.Listener {
             case "pick" -> around.pick();
             case "side" -> around.side();
             case "hide" -> around.hide();
-            case "reload" -> {
-                String said = target == null ? null : window.reload(target);
-                if (target == null) window.rebuild();
-                if (said != null) put("notice", text(said));
-            }
+            case "reload" -> reload(target);
             case "shut" -> {
                 if (target == null) window.closeScreen();
                 else window.close(target);
@@ -307,12 +306,25 @@ final class PanelContent implements OwnPage.Listener {
             }
             case "tab" -> { if (TABS.contains(value)) tab = value; }
             case "detail" -> { if (DETAILS.contains(value)) detail = value; }
-            case "time" -> time.press(value);
+            case "time" -> {
+                if (value.equals("reload")) {
+                    time.page.follow();
+                    reload(target);
+                } else {
+                    time.press(value);
+                }
+            }
             case "tool" -> run(value);
             case "copy" -> window.copy(output.stream().map(line -> line.get("text")).collect(Collectors.joining("\n")));
             default -> DevTools.LOGGER.warn("the panel has no action {}", action.name());
         }
         listedAt = 0;
+    }
+
+    private void reload(@Nullable SessionContext target) {
+        String said = target == null ? null : window.reload(target);
+        if (target == null) window.rebuild();
+        if (said != null) put("notice", text(said));
     }
 
     private void run(String tool) {

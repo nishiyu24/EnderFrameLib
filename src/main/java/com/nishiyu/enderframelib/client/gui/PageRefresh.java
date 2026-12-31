@@ -111,9 +111,10 @@ public final class PageRefresh {
         }
     }
 
-    /** 頁 {@code session} のファイルが変わっていなくても、初めから読み直す（開発の道具。サーバーの頁の HTML は、サーバーが送り直す）。 */
+    /** 頁 {@code session} のファイルが変わっていなくても、画像まで、初めから読み直す（開発の道具。サーバーの頁の HTML は、サーバーが送り直す）。 */
     public static void again(SessionContext session, @Nullable Screen current) {
         ClientTemplateManager.clearCache();
+        ClientViews.forgetPackImages();
         readAgain(session, current);
     }
 
@@ -129,6 +130,7 @@ public final class PageRefresh {
                 return;
             }
         }
+        session.work().asked();
         session.post(session::readAgain);
     }
 }

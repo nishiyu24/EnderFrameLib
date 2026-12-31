@@ -34,6 +34,11 @@ public final class SessionTesting {
         });
     }
 
+    /** これから開く頁のスクリプトを、入っている実行系で動かす（{@code folder} は、残した値を置く所。null なら動かさない）。 */
+    public static void scripts(java.nio.file.Path folder) {
+        PageScripting.use(folder == null ? null : new PageScripting(PageScriptRuntime.find(), new PageStorage(folder)));
+    }
+
     /** 公開 API のバブリング・取消可能な合成イベントを作る。 */
     public static io.github.bulixengine.web.Event event(io.github.bulixengine.web.Document doc, String type) {
         return doc.getDefaultView().newEvent(type, new io.github.bulixengine.web.EventInit().setBubbles(true).setCancelable(true));

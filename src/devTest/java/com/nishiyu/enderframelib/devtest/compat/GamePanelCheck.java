@@ -91,6 +91,7 @@ final class GamePanelCheck {
         shot("game-0-closed");
         f12();
         say(opened() && looking().equals(GAME), "頁の無い画面でも F12 で開き、ゲームの画面を見る（%s）", looking());
+        button("tab:elements"); // 前の台本が、別の札を出したままかもしれない
         say(Math.abs(width() - left()) < 1, "持ち物の画面が、パネルの左に組み直される（画面 %.0f、パネルの左 %.0f）", width(), left());
         PanelCheck.divided("持ち物の画面");
         say(until(() -> List.of("InventoryScreen", "InventoryMenu", "HUD").stream().allMatch(text("#tree_rows")::contains), 2000), "画面・枠・HUD が木に出る: %s", text("#tree_rows"));
@@ -193,6 +194,15 @@ final class GamePanelCheck {
         button("time:hold");
         button("time:clear");
         say(until(() -> text(".numbers").contains("–"), 2000) || until(() -> !held.equals(text(".numbers")), 3000), "集め直す");
+        button("time:page");
+        if (looking().equals(GAME)) {
+            say(until(() -> has("[data-if=time_no_page]"), 2000) && !has("#page_numbers") && !PanelCheck.shows("time:reload"), "頁を見ていなければ、頁の時間は出さずに、そう言う");
+        } else {
+            button("time:reload");
+            say(until(() -> has(".band"), 8000), "読み直すと、頁の時間が出る: %s", text("#page_numbers"));
+        }
+        button("time:game");
+        say(until(() -> has(".graph") && !has("#page_numbers") && !has(".band"), 2000), "ゲーム全体に戻る");
         button("tab:elements");
     }
 

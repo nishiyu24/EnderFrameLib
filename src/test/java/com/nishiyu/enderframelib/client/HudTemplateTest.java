@@ -49,7 +49,7 @@ class HudTemplateTest {
     @Test
     void templateVariablesFollowTheGameClockAndTheEnvironment() throws Exception {
         SessionContext s = open();
-        assertNotNull(s.hudConfig(), "data-hud の器を結んだ");
+        assertNotNull(s.hud().config(), "data-hud の器を結んだ");
         s.requestTick(1_200, env("60"));
         SessionTesting.step(s);
         String shown = text(s);

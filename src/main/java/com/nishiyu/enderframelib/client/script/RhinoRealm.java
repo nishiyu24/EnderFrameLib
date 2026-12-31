@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.client.script;
 import com.nishiyu.enderframelib.client.KeptValues;
 import com.nishiyu.enderframelib.client.PageScriptHost;
 import com.nishiyu.enderframelib.client.PageScriptRealm;
+import com.nishiyu.enderframelib.client.WorkPart;
 import dev.latvian.mods.rhino.Context;
 import dev.latvian.mods.rhino.Function;
 import dev.latvian.mods.rhino.NativeArray;
@@ -172,6 +173,7 @@ final class RhinoRealm implements PageScriptRealm {
             running = true;
             until = System.nanoTime() + LIMIT_MS * 1_000_000;
         }
+        long from = outer ? host.work().start(WorkPart.SCRIPT) : 0;
         try {
             return call.get();
         } catch (RhinoException e) {
@@ -186,6 +188,7 @@ final class RhinoRealm implements PageScriptRealm {
                     at != null && at.sourceName() != null ? at.sourceName() : what, at != null ? at.lineNumber() : 0);
         } finally {
             if (outer) running = false;
+            host.work().end(WorkPart.SCRIPT, what, from);
         }
         return null;
     }

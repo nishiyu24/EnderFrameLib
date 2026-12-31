@@ -18,8 +18,7 @@ final class HudBindings {
         config.templateRoot = (Element) container.cloneNode(true); // 器は写すたびに子を入れ替えるので、結んだ時の中身を写しで持つ
         config.use = TemplateUse.of(container);
         config.requireNbt = paths(requireNbt);
-        session.setHudConfig(config);
-        session.setLastHudData(null);
+        session.hud().config(config);
     }
 
     /** セッションに追跡表示を結ぶ。 */
@@ -30,7 +29,7 @@ final class HudBindings {
         config.kind = TrackedKind.named(targetType);
         config.use = TemplateUse.of(templateNode);
         config.requireNbt = paths(requireNbt);
-        session.setTrackerEntry(new TrackerEntry(config, (Element) templateNode.cloneNode(true)));
+        session.hud().tracker(new TrackerEntry(config, (Element) templateNode.cloneNode(true)));
     }
 
     /** サーバーと同じ書き方に直す（{@code nbt.Health} と書いても {@code Health}）。 */

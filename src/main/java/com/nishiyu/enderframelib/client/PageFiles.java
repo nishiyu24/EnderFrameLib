@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -54,6 +55,7 @@ public final class PageFiles {
 
     private final Map<String, Read> read = new ConcurrentHashMap<>();
     private final PageProblems problems;
+    private final WorkTimes work;
     /** 頁か CSS を読むたびに進む数（書くのは論理の側だけ）。 */
     private volatile int version;
     /** Java が作った HTML（ファイルから読んだ頁なら空）。 */
@@ -68,11 +70,15 @@ public final class PageFiles {
     /** つないでいるサーバーが、このゲームの中で動いているか（置いた頁のフォルダーが、サーバーと同じ）。 */
     private final BooleanSupplier serverIsHere;
 
-    /** @param problems 無いファイルを知らせる先 */
-    public PageFiles(PageProblems problems) { this(problems, () -> Loader.server() != null); }
+    /**
+     * @param problems 無いファイルを知らせる先
+     * @param work     読むのに掛かった時間を知らせる先
+     */
+    public PageFiles(PageProblems problems, WorkTimes work) { this(problems, work, () -> Loader.server() != null); }
 
-    PageFiles(PageProblems problems, BooleanSupplier serverIsHere) {
+    PageFiles(PageProblems problems, WorkTimes work, BooleanSupplier serverIsHere) {
         this.problems = problems;
+        this.work = work;
         this.serverIsHere = serverIsHere;
     }
 
@@ -109,7 +115,7 @@ public final class PageFiles {
     public @Nullable String style(String name) {
         String from = at;
         if (served && PageFolder.names(PageNames.from(from, name))) return null;
-        SourcedText css = McResourceText.find(from, name);
+        SourcedText css = work.timed(WorkPart.FILE, name, () -> McResourceText.find(from, name));
         read.put(name, new Read(() -> McResourceText.find(from, name).text(), print(css.text())));
         version++;
         if (css.isEmpty()) {
@@ -127,6 +133,9 @@ public final class PageFiles {
     /** 頁 {@code page} に書いてある画像の名前の読み方。サーバーの頁なら、ここに無い画像をサーバーに頼む（EF11-5）。 */
     public ImageNames images(String page) {
         return new ImageNames() {
+            /** 取り寄せている画像と、待ち始めた時刻（測っている間だけ）。 */
+            private final Map<String, Long> waiting = new ConcurrentHashMap<>();
+
             @Override
             public @Nullable String here(String src) {
                 String full = PageNames.from(at, src);
@@ -145,6 +154,19 @@ public final class PageFiles {
 
             @Override
             public void missing(String src) { problems.add(ProblemKind.IMAGE, src, ""); }
+
+            @Override public <T> T reading(String name, Supplier<T> read) { return work.timed(WorkPart.PICTURE, name, read); }
+
+            @Override
+            public void waits(String src) {
+                long from = work.now();
+                if (from != 0) waiting.putIfAbsent(src, from);
+            }
+
+            @Override
+            public void arrived(Predicate<String> stillWaiting) {
+                waiting.forEach((src, from) -> { if (!stillWaiting.test(src) && waiting.remove(src, from)) work.end(WorkPart.IMAGE, src, from); });
+            }
         };
     }
 

@@ -8,6 +8,7 @@ import com.nishiyu.enderframelib.client.PageRequests;
 import com.nishiyu.enderframelib.client.PageSize;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionFrame;
+import com.nishiyu.enderframelib.client.WorkPart;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDetail;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.config.WorldSharpness;
@@ -148,9 +149,11 @@ public final class MinecraftHostSurface {
             } else {
                 long tRender = pass.begin(HostStageTimes.Stage.CORE_RENDER);
                 try {
+                    long from = session.work().start(WorkPart.DRAW);
                     boolean changed = surface.render(pass.frame().committed(), now, pass.hidden()); // 変わっていなければビューが描かない
                     surface.repaint = surface.repaint.after(now, frame, changed);
                     if (changed) {
+                        session.work().end(WorkPart.DRAW, "", from);
                         surface.mipsStale = true;
                         session.stats().repainted(now);
                         if (world) TURNS.painted();

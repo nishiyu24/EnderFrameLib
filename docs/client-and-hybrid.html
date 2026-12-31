@@ -288,7 +288,8 @@ gets <code>error</code>. The player sees a notice once per page and can allow th
 without a reload. Notices are limited, so do not rely on them: ship the images a page needs in your mod or resource pack, or next to
 the page <a href="getting-started.html#section-3">on the server</a>.</li>
 </ul>
-<p><code>/ef debug</code> shows these numbers for every open page.</p>
+<p><code>/ef debug</code> shows these numbers for every open page, with the time that its logic and its drawing take. To see what takes the time, use the
+<a href="commands-and-devkit.html">Time tab of the DevTools panel</a>.</p>
 <h2 id="section-3">Client code on pages the server sent</h2>
 <p>This applies to pages the server supplies as HTML (<code>Ui.html</code>, <code>Ui.datapack</code>, shown with <code>open</code>, <code>hud</code> or
 on a surface). The server keeps the HTML text and the values, never a document. The client reads the HTML, and client code works on

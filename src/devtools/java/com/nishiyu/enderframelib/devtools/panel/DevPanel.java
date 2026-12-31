@@ -47,7 +47,7 @@ public final class DevPanel implements PageTool {
     private final PageMarks marks = new PageMarks();
     private final SizeWait size = new SizeWait();
     private @Nullable PanelWindow window;
-    private @Nullable PanelContent content;
+    private volatile @Nullable PanelContent content;
     private @Nullable PanelProblems problems;
     private @Nullable KeyMapping key;
     private @Nullable FrameSource clock;
@@ -161,6 +161,12 @@ public final class DevPanel implements PageTool {
     private PanelPlace place() { return PanelPlace.of(window.pixels(), window.tall(), window.density(), wanted, window.across(), window.down()); }
 
     // ------------------------------------------------------------------ 本体の口
+
+    @Override
+    public void opens(SessionContext session) {
+        PanelContent content = this.content;
+        if (content != null) content.opens(session);
+    }
 
     @Override
     public void drawn(SessionContext session, double x, double y, float scale) { if (content != null && window.allowed()) marks.drawn(session, x, y, scale); }

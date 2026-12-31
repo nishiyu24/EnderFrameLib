@@ -33,6 +33,7 @@ public final class McImages implements ImageSource {
     private volatile boolean told;
     /** 取得が終わったときの知らせ（同じ待ち手を何度渡しても 1 度だけ呼ばれるよう、1 つの参照を使い回す）。 */
     private final Runnable onArrival = () -> {
+        waited();
         swapped(); // 前の背景と入れ替わったのかもしれない
         arrived();
     };
@@ -73,16 +74,20 @@ public final class McImages implements ImageSource {
             if (image == null && !isPending(src)) {
                 refused.missing(src, Refusal::ofImage);
                 if (!WebImages.isGifName(src)) names.missing(src);
+            } else if (image == null) {
+                names.waits(src);
             }
             return image;
         }
         String full = names.here(src);
-        HostImage image = full == null ? null : pack.load(full);
-        if (image == null && full != null && !full.equals(src)) image = pack.load(src);
+        HostImage image = full == null ? null : pack.load(full, names);
+        if (image == null && full != null && !full.equals(src)) image = pack.load(src, names);
         String asked = image != null ? null : names.atServer(src);
         if (asked != null) image = counted(asked, () -> server.load(asked, names.page(), onArrival));
-        if (image == null && !isPending(src)) names.missing(src);
-        return image;
+        if (image != null) return image;
+        if (isPending(src)) names.waits(src);
+        else names.missing(src);
+        return null;
     }
 
     private @Nullable HostImage web(String src) { return counted(src, () -> WebImages.get(src, onArrival)); }
@@ -94,6 +99,8 @@ public final class McImages implements ImageSource {
         HostImage image = get.get();
         return image != null && mayUse(name, ImageMemory.bytes(image)) ? image : null;
     }
+
+    private void waited() { names.arrived(this::isPending); }
 
     private boolean mayUse(String src, long bytes) {
         PageImages.Answer answer = page.ask(src, bytes);

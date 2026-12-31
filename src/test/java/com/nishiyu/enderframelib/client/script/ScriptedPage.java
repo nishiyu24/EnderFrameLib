@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.client.KeptValues;
 import com.nishiyu.enderframelib.client.PageScriptHost;
 import com.nishiyu.enderframelib.client.PageScriptRealm;
 import com.nishiyu.enderframelib.client.PageStorage;
+import com.nishiyu.enderframelib.client.WorkTimes;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.EventInit;
@@ -23,6 +24,7 @@ final class ScriptedPage implements PageScriptHost, AutoCloseable {
     private final View view;
     private PageScriptRealm realm;
     private double now;
+    final WorkTimes work = new WorkTimes();
 
     ScriptedPage(String html) {
         view = ClientViews.create(300, 200, 1f, name -> name, b -> b.scripts((window, script) -> {
@@ -44,6 +46,7 @@ final class ScriptedPage implements PageScriptHost, AutoCloseable {
     @Override public void failed(String message, String file, int line) { failures.add(file + ":" + line + ": " + message); }
     @Override public void log(String text) { log.add(text); }
     @Override public KeptValues storage() { return kept; }
+    @Override public WorkTimes work() { return work; }
 
     /** まだ使われている受け手の数。 */
     int callbacks() { return ((RhinoRealm) realm).callbacks(); }

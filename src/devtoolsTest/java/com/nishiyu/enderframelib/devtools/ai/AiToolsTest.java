@@ -348,6 +348,33 @@ class AiToolsTest {
     }
 
     @Test
+    @DisplayName("遅い頁の、遅い段を、ファイルの名前つきで言う。読み直さずに測ることもできる。測り終えると、何も残さない")
+    void tellsWhereTheTimeGoes() {
+        open();
+        McResourceText.client(name -> {
+            if (name.endsWith("shop.css")) pause(60);
+            return files.get(name);
+        });
+        String times = good("times", "\"ms\": 100");
+        assertTrue(times.startsWith("Opening: "), times);
+        assertTrue(times.lines().anyMatch(line -> line.startsWith("  reading files: ") && line.contains("<- longest") && line.contains("(shop.css ")), times);
+        assertTrue(times.contains("\nLogic frames: ") && times.contains("The page is not on the screen"), times);
+        String running = good("times", "\"ms\": 0, \"reload\": false");
+        assertFalse(running.contains("Opening: "), running);
+        assertFalse(ClientWebManager.getSession("ai/mymod:shop").work().on());
+        assertTrue(good("find", "\"text\": \"Gold 5\"").contains("p#gold"), "読み直しても、値は残る");
+        assertTrue(wrong("times", "\"ms\": 60000").contains("from 0 to 10000"));
+    }
+
+    private static void pause(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Test
     @DisplayName("開いておける頁と、1 回に返す量には、上限がある")
     void hasLimits() {
         for (int i = 0; i < AiPages.MOST; i++) {

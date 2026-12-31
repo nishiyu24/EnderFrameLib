@@ -10,6 +10,7 @@ import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
+import com.nishiyu.enderframelib.client.WorkPart;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.devtools.page.OpenPage;
 import com.nishiyu.enderframelib.devtools.page.PageCheck;
@@ -21,6 +22,7 @@ import com.nishiyu.enderframelib.resource.McResourceText;
 import com.nishiyu.enderframelib.resource.PageProblem;
 import com.nishiyu.enderframelib.resource.ProblemKind;
 import com.nishiyu.enderframelib.resource.SourcedText;
+import io.github.bulixengine.web.Element;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -430,6 +432,95 @@ class DevPanelTest {
         press(button("tab:time"));
         panel.toggle();
         assertFalse(clock.running, "閉じたら、集めない");
+    }
+
+    @Test
+    @DisplayName("「この頁」に切り替えると、頁を測る。読み直すと、帯と段ごとの時間が出て、段の割合の合計は全体になる。離れると、頁に何も残さない")
+    void showsTheTimeOfThePage() {
+        panel.toggle();
+        frames();
+        press(button("tab:time"));
+        assertFalse(page.work().on(), "ゲーム全体を見ている間は、頁を測らない");
+        press(button("time:page"));
+        frames();
+        assertFalse(clock.running);
+        assertTrue(page.work().on());
+        assertTrue(displayed("[data-if=opening_none]") && !displayed(".band") && !displayed("[data-if=time_none]"));
+        press(button("time:reload"));
+        assertTrue(window.done.contains("reload " + PAGE));
+        page.work().asked();
+        page.post(() -> page.loadLocalHtml(HTML, 400, 300));
+        SessionTesting.step(page);
+        page.work().end(WorkPart.DRAW, "", page.work().start(WorkPart.DRAW));
+        second();
+        String tree = text("#times_rows");
+        assertTrue(displayed(".band") && !displayed("[data-if=opening_none]"), tree);
+        assertTrue(tree.contains("enderframelib_devtools.time.page.open") && tree.contains("enderframelib_devtools.time.page.style"), tree);
+        double[] band = SessionTesting.read(shown(), () -> {
+            double end = 0, count = 0;
+            for (var all = shown().dom().querySelectorAll(".strip .s").iterator(); all.hasNext(); count++) {
+                Element each = (Element) all.next();
+                assertEquals(end, percent(each, "left"), 0.2, "隙間なく並ぶ");
+                end = percent(each, "left") + percent(each, "width");
+            }
+            return new double[] {count, end};
+        });
+        assertTrue(band[0] >= 3, "切れの数 " + band[0]);
+        assertEquals(100, band[1], 0.3);
+        assertNotNull(SessionTesting.read(shown(), () -> shown().dom().querySelector(".strip .longest")));
+        press(button("time:game"));
+        frames();
+        assertFalse(page.work().on());
+        assertTrue(clock.running && !displayed(".band") && !displayed("#page_numbers"));
+        press(button("time:page"));
+        frames();
+        assertTrue(page.work().on());
+        panel.toggle();
+        assertFalse(page.work().on(), "閉じたら、測らない");
+    }
+
+    @Test
+    @DisplayName("「この頁」を出している間に開いた頁は、開くところから測る。頁を見ていなければ、そう言う")
+    void measuresPagesThatOpenWhileTheTabIsShown() {
+        panel.toggle();
+        frames();
+        press(button("tab:time"));
+        press(button("time:page"));
+        frames();
+        SessionContext other = ClientWebManager.getOrCreateSession(OTHER);
+        panel.opens(shown());
+        panel.opens(other); // 本体は、頁を作る初めに知らせる
+        assertTrue(other.work().on());
+        assertFalse(shown().work().on(), "パネルの頁は測らない");
+        open(OTHER, "<p>later</p>");
+        frames();
+        chooseInTheList(OTHER);
+        second();
+        assertTrue(text("#times_rows").contains("enderframelib_devtools.time.page.built"), text("#times_rows"));
+        chooseInTheList(GameLook.ID);
+        frames();
+        assertTrue(displayed("[data-if=time_no_page]") && !displayed("[data-if=opening_none]") && !displayed(".band") && !displayed("#page_numbers") && !displayed(button("time:reload")));
+        assertEquals("", text("#times_rows"));
+        assertFalse(other.work().on() || page.work().on());
+    }
+
+    /** 頁の時間をまとめ直すまで。 */
+    private void second() {
+        try {
+            Thread.sleep(1050);
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+        frames();
+    }
+
+    private static double percent(Element at, String side) { return Double.parseDouble(at.getAttribute("style").replaceAll(".*" + side + ":([0-9.]+)%.*", "$1")); }
+
+    private static boolean displayed(String selector) {
+        return SessionTesting.read(shown(), () -> {
+            Element at = shown().dom().querySelector(selector);
+            return at != null && at.getClientHeight() > 0;
+        });
     }
 
     /** 1 秒を少し超える、同じ形のフレーム。 */

@@ -303,6 +303,37 @@
       }
     },
     {
+      "name": "times",
+      "title": "Measure a page",
+      "description": "Tells why a page is slow. Reads the page again and tells the time from the request to the first picture, split into stages (files with their names, scripts with their names, styles, layout, drawing, waiting), then the same for each logic frame and repaint while the page is open, and what took longer than one frame at 60 fps. The parts always add up to the whole. Measures only while this tool runs. Reading the page again loses typed text; with \"reload\": false only the running page is measured. The first run after the game started is slower than later ones.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "string",
+            "description": "Id of the page, from \"pages\". May be left out when only one page is open."
+          },
+          "reload": {
+            "type": "boolean",
+            "description": "Read the page again and measure its opening. True by default."
+          },
+          "ms": {
+            "type": "integer",
+            "description": "How long to measure the open page, in milliseconds. 1000 by default.",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      }
+    },
+    {
       "name": "click",
       "title": "Click an element",
       "description": "Moves the mouse to the middle of the element, scrolling if needed, and clicks. Fails if another element is in front of it.",

@@ -18,6 +18,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -27,21 +29,51 @@ import java.util.function.Consumer;
 public final class ClientDebug {
     private static final int SAMPLE_TICKS = 20, CHAT_ROWS = 12;
 
-    /** 1 つの頁の 1 行。回数は 1 秒あたり。 */
-    record Row(String id, SessionKind kind, PageOrigin origin, int width, int height, float density, boolean shown, long logicPerSec, long repaintsPerSec, long pixelBytes,
+    /** 1 秒の間の、1 つの種類の仕事の時間（書くのは、いつも 1 つのスレッド）。 */
+    private static final class Spent {
+        volatile int count;
+        volatile double ms, most;
+
+        void add(double each) {
+            count++;
+            ms += each;
+            most = Math.max(most, each);
+        }
+
+        String text() { return count == 0 ? "" : String.format(Locale.ROOT, " (%.1f ms each, up to %.1f)", ms / count, most); }
+    }
+
+    /** 重い頁が分かるように、数える間だけ聞く（EF13-5。内訳は DevTools の時間の札）。 */
+    static final class Heard implements WorkListener {
+        private final Spent logic = new Spent(), draw = new Spent();
+
+        @Override
+        public void ended(WorkPart part, String what, long from, long until) {
+            if (part == WorkPart.FRAME) logic.add((until - from) / 1e6);
+            if (part == WorkPart.DRAW) draw.add((until - from) / 1e6);
+        }
+    }
+
+    /**
+     * 1 つの頁の 1 行。回数は 1 秒あたり。
+     *
+     * @param logicTime   論理の 1 フレームの時間（していなければ空）
+     * @param repaintTime 描き直し 1 回の時間
+     */
+    record Row(String id, SessionKind kind, PageOrigin origin, int width, int height, float density, boolean shown, long logicPerSec, String logicTime, long repaintsPerSec, String repaintTime, long pixelBytes,
                int elements, boolean elementsFull, long imageBytes, boolean imagesFull, String error) {
         String text() {
-            return String.format(Locale.ROOT, "%s  %s%s  %dx%d @%.1f  %s  logic %d/s  repaint %d/s  %s  %d elements%s%s%s", id, kind.name().toLowerCase(Locale.ROOT),
+            return String.format(Locale.ROOT, "%s  %s%s  %dx%d @%.1f  %s  logic %d/s%s  repaint %d/s%s  %s  %d elements%s%s%s", id, kind.name().toLowerCase(Locale.ROOT),
                     origin == PageOrigin.OWN ? " (own files)" : "", width, height, density,
-                    shown ? "shown" : "hidden", logicPerSec, repaintsPerSec, mega(pixelBytes),
+                    shown ? "shown" : "hidden", logicPerSec, logicTime, repaintsPerSec, repaintTime, mega(pixelBytes),
                     elements, limit(elementsFull), imageBytes == 0 && !imagesFull ? "" : "  web images " + mega(imageBytes) + limit(imagesFull), error.isEmpty() ? "" : "  last error: " + error);
         }
 
         private static String limit(boolean reached) { return reached ? " (limit reached)" : ""; }
     }
 
-    private record Count(long logic, long repaints) {
-        static Count of(SessionContext s) { return new Count(s.stats().logicFrames(), s.stats().repaints()); }
+    record Count(long logic, long repaints, Heard heard) {
+        static Count of(SessionContext s, Heard heard) { return new Count(s.stats().logicFrames(), s.stats().repaints(), heard); }
     }
 
     private ClientDebug() {}
@@ -49,13 +81,28 @@ public final class ClientDebug {
     public static void register(ClientEvents events) { events.command("ef debug", reply -> start(events, reply)); }
 
     private static void start(ClientEvents events, Consumer<Component> reply) {
+        count(events::tickEndUntil, (before, seconds) -> { if (Minecraft.getInstance().player != null) show(reply, report(before, seconds)); });
+    }
+
+    /**
+     * 1 秒数える。
+     *
+     * @param everyTick true を返すまで、tick ごとに呼ぶ口
+     * @param done      数え始めたときの数（頁の ID ごと）と、数えた時間（秒）
+     */
+    static void count(Consumer<BooleanSupplier> everyTick, BiConsumer<Map<String, Count>, Double> done) {
         Map<String, Count> before = new HashMap<>();
-        for (SessionContext s : ClientWebManager.sessions()) before.put(s.sessionId(), Count.of(s));
+        for (SessionContext s : ClientWebManager.sessions()) {
+            Heard heard = new Heard();
+            s.work().listen(heard);
+            before.put(s.sessionId(), Count.of(s, heard));
+        }
         long from = System.nanoTime();
         int[] ticks = {0};
-        events.tickEndUntil(() -> {
+        everyTick.accept(() -> {
             if (++ticks[0] < SAMPLE_TICKS) return false;
-            if (Minecraft.getInstance().player != null) show(reply, report(before, (System.nanoTime() - from) / 1e9));
+            for (SessionContext s : ClientWebManager.sessions()) if (before.containsKey(s.sessionId())) s.work().stop(before.get(s.sessionId()).heard);
+            done.accept(before, (System.nanoTime() - from) / 1e9);
             return true;
         });
     }
@@ -65,12 +112,12 @@ public final class ClientDebug {
         List<Row> rows = new ArrayList<>();
         for (SessionContext s : ClientWebManager.sessions()) {
             if (s.ofTool()) continue;
-            Count then = before.getOrDefault(s.sessionId(), new Count(0, 0)), count = Count.of(s);
+            Count then = before.getOrDefault(s.sessionId(), new Count(0, 0, new Heard())), count = Count.of(s, then.heard);
             ResourceUsage use = s.view().isClosed() ? null : Inspector.of(s.view()).resources();
             var images = ClientViews.images(s.view());
             int elements = s.answer(s.elements()::recount, s.elements()::count);
             rows.add(new Row(s.sessionId(), s.kind(), s.origin(), s.width(), s.height(), s.stats().density(), s.stats().shown(now),
-                    Math.round((count.logic - then.logic) / seconds), Math.round((count.repaints - then.repaints) / seconds),
+                    Math.round((count.logic - then.logic) / seconds), then.heard.logic.text(), Math.round((count.repaints - then.repaints) / seconds), then.heard.draw.text(),
                     use == null ? 0 : use.cpuBytes() + use.gpuBytes(), elements, s.elements().full(),
                     images == null ? 0 : images.bytes(), images != null && images.full(), s.problems().lastFailure()));
         }

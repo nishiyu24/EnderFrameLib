@@ -69,7 +69,7 @@ final class TrackerRenderer {
         if (mc.player == null || mc.level == null) return;
         for (String id : visible) {
             SessionContext session = ClientWebManager.getSession(id);
-            TrackerEntry entry = session != null ? session.trackerEntry() : null;
+            TrackerEntry entry = session != null ? session.hud().tracker() : null;
             if (entry == null) continue;
             Trackers open = OPEN.get(id);
             if (open != null && open.entry != entry) { // 頁を読み直した
@@ -183,7 +183,7 @@ final class TrackerRenderer {
     private static void closeUnused() {
         OPEN.entrySet().removeIf(e -> {
             SessionContext session = ClientWebManager.getSession(e.getKey());
-            if (session != null && session.trackerEntry() != null) return false;
+            if (session != null && session.hud().tracker() != null) return false;
             e.getValue().boards.close();
             return true;
         });

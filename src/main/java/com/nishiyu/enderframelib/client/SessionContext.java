@@ -42,6 +42,8 @@ public final class SessionContext {
     /** 文書が大きさを決める前の既定の大きさ（CSS px）。 */
 
     private final String sessionId;
+    /** この頁のための仕事の時間（部品を作るときに渡すので、初めに作る）。 */
+    private final WorkTimes work = new WorkTimes();
     private final SessionLoop loop = new SessionLoop(ClientLogicThreads.executor(), () -> inUse(ClientFrameClock.now()));
     private final View view;
     private final SessionInput input;
@@ -66,11 +68,7 @@ public final class SessionContext {
     private long mountsVersion = -1;
     private List<ElementHandle> mountHandles = List.of();
 
-    /** HUD・追跡表示の設定（論理の側が文書を読んだときに結ぶ。Minecraft のスレッドは購読と照準のデータを集めるときに読む）。 */
-    private volatile HudTemplateConfig hudConfig = null;
-    /** HUD のテンプレートへ最後に写した照準のデータ（Minecraft のスレッドが集めて比べる。論理の側は文書を閉じたときに捨てる）。 */
-    private volatile Map<String, String> lastHudData = null;
-    private volatile TrackerEntry trackerEntry = null;
+    private final SessionHud hud = new SessionHud();
 
     /** 文書の MOD の束縛（pub/sub・HUD・テンプレート変数。論理の側。ビューを作る途中の片付けより先に作る）。 */
     private final SessionBindings bindings = new SessionBindings(this);
@@ -111,16 +109,18 @@ public final class SessionContext {
 
     SessionContext(String sessionId, PageSize size) {
         this.sessionId = sessionId;
+        PageTool.get().opens(this);
+        work.asked();
         this.dpr = size.dpr();
         this.viewDpr = size.dpr();
         this.frame = SessionFrame.empty(size.width(), size.height());
         this.liveContent = new LiveHostContent(sessionId);
         // ストアを先に作る: ビューは作る途中で空の文書を入れ、その前の文書の片付け（{@link #onClose}）を呼ぶ
-        this.stateStore = new ReactiveStateStore(sessionId, this::view, this::onLogic, problems);
+        this.stateStore = new ReactiveStateStore(sessionId, this::view, task -> onLogic(work.timed(WorkPart.VALUES, task)), problems);
         // 入力の部品も先に作る: ビューが作る途中で入れる最初の空の文書にもリスナーを付ける（M6f-7E）
         this.input = new SessionInput(this);
         this.elements = new PageElements(sessionId, PageElements.LIMIT, this::imagesSwapped);
-        this.view = ClientViews.create(size.width(), size.height(), size.dpr(), files.images(sessionId),
+        this.view = work.timed(WorkPart.VIEW, "", () -> ClientViews.create(size.width(), size.height(), size.dpr(), files.images(sessionId),
                 b -> {
                     b.resources(files::style);
                     b.onError(e -> broke(e.source() == ErrorReport.Source.EVENT_LISTENER ? e.detail() : (e.source() + " " + e.detail()).strip(), e.error()));
@@ -133,7 +133,7 @@ public final class SessionContext {
                             .extension(new com.nishiyu.enderframelib.dom.McHostElements(new com.nishiyu.enderframelib.client.renderer.McContent(sessionId)));
                     b.extension(io.github.bulixengine.host.OfficialExtensions.scene3d()); // 頁の窓 <viewport-3d> と、それに映す場面を作る Java の API（エンジンの公式の 3D 拡張）
                     PageExtensions.forEach(sessionId, b::extension);
-                });
+                }));
         input.viewCreated();
     }
 
@@ -198,18 +198,21 @@ public final class SessionContext {
 
     public PageProblems problems() { return problems; }
 
+    /** この頁のための仕事の時間（聞く物が付くまで、測らない）。 */
+    public WorkTimes work() { return work; }
+
     /** 頁のために動かした Java のコード {@code what} が失敗した（どのスレッドからでもよい）。頁とほかの受け手は続く。 */
     private void broke(String what, Throwable error) {
         if (problems.failed(what, error)) EnderFrameLib.LOGGER.error("[EnderFrameLib] page '{}': {} failed", sessionId, what.isEmpty() ? "a task" : what, error);
     }
 
     /** 頁が読んだファイル（下の {@code view} を作る途中から使う）。 */
-    private final PageFiles files = new PageFiles(problems);
+    private final PageFiles files = new PageFiles(problems, work);
 
     public PageFiles files() { return files; }
 
     /** 頁の {@code <script>}（ゲームの用意が無ければ null）。 */
-    private final @Nullable PageScripts scripts = PageScripts.of(files, problems);
+    private final @Nullable PageScripts scripts = PageScripts.of(files, problems, work);
 
     @Nullable PageScripts scripts() { return scripts; }
 
@@ -254,10 +257,19 @@ public final class SessionContext {
 
     /** 論理の側で {@code task} を動かす（入れた順。Minecraft のスレッド・ネットワーク・API から DOM とビューを触る口）。 */
     public void post(Runnable task) {
-        loop.post(() -> {
-            catchUp();
+        logicJob(() -> {
             inView(task);
             copyFields();
+        });
+    }
+
+    /** 休んでいたビューの時計を合わせてから、{@code job} を動かす。 */
+    private void logicJob(Runnable job) {
+        long asked = work.now();
+        loop.post(() -> {
+            work.end(WorkPart.TURN, "", asked);
+            catchUp();
+            work.timed(WorkPart.JOB, job).run();
             pace.touch();
         });
     }
@@ -319,6 +331,24 @@ public final class SessionContext {
             @SuppressWarnings("unchecked") T t = ran[0] ? (T) out[0] : fromFrame.get();
             return t;
         }, fromFrame);
+    }
+
+    /** {@code task} を、論理の側が空いていればここで済ませ（続けて動く、ビューの次の仕事まで）、塞がっていれば列に入れる。 */
+    void postOrRun(Runnable task) {
+        if (loop.onLogicThread()) {
+            task.run();
+            return;
+        }
+        boolean done = loop.answer(() -> {
+            stats.answeredHere();
+            boolean[] ran = new boolean[1];
+            work.timed(WorkPart.JOB, () -> inView(() -> {
+                task.run();
+                ran[0] = true;
+            })).run();
+            return ran[0];
+        }, () -> false);
+        if (!done) post(task);
     }
 
     /**
@@ -401,7 +431,7 @@ public final class SessionContext {
         inputAt = ClientFrameClock.now();
         pace.touch(); // 列が進むのを待たず、このフレームのうちに組み直しを頼む
         if (loop.onLogicThread()) for (HostInput e : inputs) view.input().dispatch(e); // ビューの仕事の中から: 今の仕事の後に処理する
-        else loop.post(() -> give(inputs));
+        else logicJob(() -> give(inputs));
     }
 
     /**
@@ -413,7 +443,9 @@ public final class SessionContext {
         InputResult[] out = new InputResult[1];
         boolean ran = !loop.onLogicThread() && loop.act(() -> {
             stats.answeredHere();
-            out[0] = give(inputs);
+            catchUp();
+            out[0] = work.timed(WorkPart.JOB, "", () -> give(inputs));
+            pace.touch();
             return true;
         }, () -> false);
         if (!ran) send(inputs);
@@ -421,11 +453,9 @@ public final class SessionContext {
     }
 
     private InputResult give(HostInput... inputs) {
-        catchUp();
         InputResult last = null;
         for (HostInput e : inputs) last = view.input().dispatch(e).toCompletableFuture().getNow(null);
         copyFields();
-        pace.touch();
         return last;
     }
 
@@ -541,7 +571,10 @@ public final class SessionContext {
         applyPendingSize(); // 論理の仕事が頼んだ大きさ（フレームの始め。論理の外）
         tickAt = timestampMs;
         if (env != null) this.env = env;
-        if (tickQueued.compareAndSet(false, true)) loop.post(() -> {
+        if (!tickQueued.compareAndSet(false, true)) return;
+        long asked = work.now();
+        loop.post(() -> {
+            work.end(WorkPart.TURN, "", asked);
             if (tickQueued.get()) tick(); // 先に並んだ仕事が、もう動かしていれば要らない（catchUp）
         });
     }
@@ -562,6 +595,7 @@ public final class SessionContext {
      * タイマー・組み立て・確定）を進め、描画の側へ事実を公開する。
      */
     private void tick() {
+        long from = work.start(WorkPart.FRAME);
         tickQueued.set(false);
         pace.take();
         resting = false;
@@ -579,6 +613,7 @@ public final class SessionContext {
         view.stepLogic(at);
         inView(() -> publish(width, height));
         finished++;
+        work.end(WorkPart.FRAME, "", from);
     }
 
     private volatile long finished;
@@ -704,6 +739,7 @@ public final class SessionContext {
     private void markDocumentLoaded() {
         documentLoaded = true;
         documentVersion++; // 書くのは論理の側だけ
+        work.loaded();
     }
 
     /** 文書を入れた回数（描けなかった面が、文書の差し替えを知って試し直す）。どのスレッドから読んでもよい。 */
@@ -730,8 +766,7 @@ public final class SessionContext {
     /** 文書がまだ無く、サーバーへ頁を頼んでよければ頼む（論理の側。送るのは Minecraft のスレッド）。 */
     void requestSyncIfEmpty() {
         if (steered || hasDocument() || !sync.shouldRequestSync()) return;
-        String id = sessionId;
-        ServerLink.send(new com.nishiyu.enderframelib.network.RequestUiC2SPacket(id));
+        sync.request();
     }
 
     /**
@@ -770,13 +805,8 @@ public final class SessionContext {
         fields.clear();
         inputState = new InputState();
         lastAnswers.clear();
-
-        hudConfig = null;
-        lastHudData = null;
-        trackerEntry = null;
-
+        hud.clear();
         // 店（stateStore）の結びと見張りは画面のもの。文書の入れ替えでは消さず、画面が読み直すときと閉じるときに消す（EF2-2）
-
     }
 
     /**
@@ -817,40 +847,8 @@ public final class SessionContext {
         return scenes;
     }
 
-    public HudTemplateConfig hudConfig() {
-        return hudConfig;
-    }
-
-    public void setHudConfig(HudTemplateConfig hudConfig) {
-        this.hudConfig = hudConfig;
-    }
-
-    public Map<String, String> lastHudData() {
-        return lastHudData;
-    }
-
-    public void setLastHudData(Map<String, String> lastHudData) {
-        this.lastHudData = lastHudData;
-    }
-
-    /** HUD の値をこの tick にまだ集めていなければ true（1 tick に 1 度だけ集める。まだ 1 度も写していなければ、いつも集める）。 */
-    public boolean nextHudTick(int tick) {
-        if (lastHudData != null && hudTick == tick) return false;
-        hudTick = tick;
-        return true;
-    }
-
-    private int hudTick;
-
-    private final SizeWait hudSize = new SizeWait();
-
-    /** HUD としての、大きさの待ち（同じセッションを画面にも出すと、画面は自分の待ちを持つ）。 */
-    public SizeWait hudSize() { return hudSize; }
-
-    public TrackerEntry trackerEntry() { return trackerEntry; }
-
-    public void setTrackerEntry(TrackerEntry trackerEntry) { this.trackerEntry = trackerEntry; }
-
+    /** HUD か追跡表示としての状態。 */
+    public SessionHud hud() { return hud; }
 
     /** Java が渡した HTML を文書にする（論理の側。画面の大きさはクライアントが決める）。どこから来たかは分からない（{@link SourcedText#unknown}）。 */
     public void loadLocalHtml(String html, int width, int height) {
@@ -892,6 +890,9 @@ public final class SessionContext {
     /** 空の文書に替える（論理の側。{@link ServerSync} が、サーバーの頁を新しい文書に映す）。 */
     void loadNothing() { load(SourcedText.NONE, null); }
 
+    /** テンプレートを引く（無ければ null）。 */
+    public @Nullable ClientTemplate readTemplate(String id) { return work.timed(WorkPart.FILE, id, () -> ClientTemplateManager.getTemplate(id)); }
+
     /** テンプレート {@code other} を、もう文書にしているか（論理の側）。 */
     boolean showsTemplate(ClientTemplate other) {
         return template != null && template.page().equals(other.page());
@@ -903,7 +904,7 @@ public final class SessionContext {
      */
     public void readAgain() {
         if (kind == SessionKind.SERVER && !steered) sync.readAgain();
-        ClientTemplate next = template != null ? ClientTemplateManager.getTemplate(template.templateId()) : null;
+        ClientTemplate next = template != null ? readTemplate(template.templateId()) : null;
         if (next != null) loadTemplate(next, 0, 0);
     }
 
@@ -956,7 +957,7 @@ public final class SessionContext {
         PageSize p = pendingSize.getAndSet(null);
         if (p == null || view.isClosed() || (view.width() == p.width() && view.height() == p.height() && viewDpr == p.dpr())) return;
         viewDpr = p.dpr();
-        view.resize(p.width(), p.height(), p.dpr());
+        work.timed(WorkPart.JOB, () -> view.resize(p.width(), p.height(), p.dpr())).run();
         pace.touch();
         stats.rebuilt();
     }

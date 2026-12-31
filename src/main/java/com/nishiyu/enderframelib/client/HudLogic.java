@@ -25,10 +25,10 @@ public final class HudLogic {
      */
     public static void frameStart(SessionContext session, Map<String, String> data, Map<String, String> env) {
         var view = session.view();
-        HudTemplateConfig config = session.hudConfig();
+        HudTemplateConfig config = session.hud().config();
         Element container = config != null && config.templateRoot != null ? config.container : null;
         if (container == null || !container.isConnected()) {
-            session.setLastHudData(null); // 写せなかった: 文書が届いたら同じデータでも写し直す
+            session.hud().lastData(null); // 写せなかった: 文書が届いたら同じデータでも写し直す
             return;
         }
         if (data.isEmpty()) {

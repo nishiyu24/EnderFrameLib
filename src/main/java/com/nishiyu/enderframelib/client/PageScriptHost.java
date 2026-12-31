@@ -13,4 +13,7 @@ public interface PageScriptHost {
 
     /** {@code localStorage}。 */
     KeptValues storage();
+
+    /** スクリプトが動いた時間を知らせる所。 */
+    WorkTimes work();
 }

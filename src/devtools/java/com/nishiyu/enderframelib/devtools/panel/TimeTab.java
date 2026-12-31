@@ -1,7 +1,9 @@
 package com.nishiyu.enderframelib.devtools.panel;
 
+import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.devtools.time.FrameSource;
 import com.nishiyu.enderframelib.devtools.time.FrameTimes;
+import com.nishiyu.enderframelib.devtools.time.PageTimes;
 import com.nishiyu.enderframelib.devtools.tree.Branches;
 import com.nishiyu.enderframelib.devtools.tree.Outline;
 import java.util.ArrayList;
@@ -11,14 +13,18 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import net.minecraft.locale.Language;
+import org.jetbrains.annotations.Nullable;
 
-/** 「時間」の札（EF13-16）: ゲーム全体の、フレームの間隔と、何に時間が掛かったか。出している間だけ集める。Minecraft のスレッドだけ。 */
+/**
+ * 「時間」の札（EF13-16・EF13-5）: ゲーム全体の、フレームの間隔と、何に時間が掛かったか。切り替えると、見ている頁の分（{@link PageTimeTab}）。出している間だけ
+ * 集める。Minecraft のスレッドだけ。
+ */
 final class TimeTab {
     /** 棒の図の、フレームの数・高さ・一番上の時間（ミリ秒。長いフレームがあれば伸ばす）。 */
     private static final int BARS = 160, HIGH = 48;
     private static final double TOP_MS = 34;
     /** 60 fps に間に合う時間。 */
-    private static final double LINE_MS = 1000 / 60.0;
+    private static final double LINE_MS = PageTimes.LINE_MS;
     private static final int GRAPH_MS = 500, OPEN_DEPTH = 3;
     /** この割合を超える処理は、目立たせる。 */
     private static final double HOT = 0.25;
@@ -27,6 +33,9 @@ final class TimeTab {
     private final FrameSource source;
     private final Branches<String> tree = new Branches<>();
     private final BiConsumer<String, String> graph;
+    final PageTimeTab page = new PageTimeTab();
+    /** ゲーム全体でなく、見ている頁の分を出すか。 */
+    private boolean ofPage;
     private boolean slowest, held;
     private int version = -1;
     private long drawnAt;
@@ -37,10 +46,28 @@ final class TimeTab {
         this.graph = graph;
     }
 
-    Branches<String> tree() { return tree; }
+    Branches<String> tree() { return ofPage ? page.tree() : tree; }
 
-    /** この札を出している 1 フレーム。 */
-    void frame(long time, BiConsumer<String, Object> put) {
+    /**
+     * この札を出している 1 フレーム。
+     *
+     * @param target 見ている頁（ゲームの画面を見ていれば null）
+     */
+    void frame(long time, @Nullable SessionContext target, BiConsumer<String, Object> put) {
+        put.accept("time_of_game", !ofPage);
+        put.accept("time_of_page", ofPage);
+        put.accept("time_has_page", ofPage && target != null);
+        put.accept("time_no_page", ofPage && target == null);
+        if (ofPage) {
+            source.leave();
+            put.accept("time_none", false);
+            if (target != null) page.frame(target, put);
+            else page.none(put);
+            return;
+        }
+        page.leave();
+        put.accept("opening", false);
+        put.accept("opening_none", false);
         if (held) source.leave();
         else source.run();
         put.accept("time_average", !slowest);
@@ -79,7 +106,7 @@ final class TimeTab {
         return to;
     }
 
-    private static String ms(double ms) { return String.format(Locale.ROOT, ms < 10 ? "%.2f ms" : "%.1f ms", ms); }
+    static String ms(double ms) { return String.format(Locale.ROOT, ms < 10 ? "%.2f ms" : "%.1f ms", ms); }
 
     private void graph(double[] lengths) {
         double top = TOP_MS;
@@ -92,13 +119,18 @@ final class TimeTab {
     /** 上のボタン。知らない名前なら何もしない。 */
     void press(String button) {
         switch (button) {
+            case "game", "page" -> ofPage = button.equals("page");
             case "average", "slowest" -> {
                 slowest = button.equals("slowest");
                 tree.forgetOpen(); // 長い処理が違うので、開く所を選び直す
             }
-            case "hold" -> held = !held;
+            case "hold" -> {
+                if (ofPage) page.hold();
+                else held = !held;
+            }
             case "clear" -> {
-                source.clear();
+                if (ofPage) page.clear();
+                else source.clear();
                 held = false;
             }
             default -> { return; }
@@ -107,7 +139,10 @@ final class TimeTab {
     }
 
     /** 札を離れた。 */
-    void leave() { source.leave(); }
+    void leave() {
+        source.leave();
+        page.leave();
+    }
 
     /** 処理の行: 名前、Minecraft の中での名前、時間と割合。 */
     private record Shape(double whole) implements Outline.Shape<String, FrameTimes.Part> {

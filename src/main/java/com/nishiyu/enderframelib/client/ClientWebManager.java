@@ -59,26 +59,21 @@ public class ClientWebManager {
     public static void initOrBindSession(String sessionId, String rawHtml, ResourceLocation htmlResource, int width, int height, boolean forceReload) {
         int targetW = width > 0 ? width : 854;
         int targetH = height > 0 ? height : 480;
+        boolean existed = getSession(sessionId) != null;
+        SessionContext session = getOrCreateSession(sessionId);
         SourcedText text;
         Supplier<String> file;
         if ((rawHtml == null || rawHtml.isEmpty()) && htmlResource != null) {
             String name = htmlResource.toString();
-            text = McResourceText.read(name);
+            text = session.work().timed(WorkPart.FILE, name, () -> McResourceText.read(name));
             file = () -> McResourceText.find(name).text();
         } else {
             text = SourcedText.unknown(rawHtml);
             file = null;
         }
-        boolean existed = getSession(sessionId) != null;
-        SessionContext session = getOrCreateSession(sessionId);
         if (file != null && text.isEmpty()) session.problems().add(ProblemKind.PAGE, htmlResource.toString(), "");
         // 結ぶのは論理のスレッド（M3f-9b）。空いていればここで結び終え、塞がっていれば列に入れて後で結ぶ
-        Runnable bind = () -> session.bind(text, file, targetW, targetH, forceReload, existed);
-        boolean done = session.answer(() -> {
-            bind.run();
-            return true;
-        }, () -> false);
-        if (!done) session.post(bind);
+        session.postOrRun(() -> session.bind(text, file, targetW, targetH, forceReload, existed));
         session.touch(); // 結んだ頁を次のフレームで組む
     }
 

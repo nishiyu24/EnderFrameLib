@@ -52,7 +52,9 @@ public final class ServerPackets implements ClientReceiver {
     public void openUi(OpenUiS2CPacket packet) {
         String id = packet.instanceId();
         PageContent page = packet.page();
+        long from = System.nanoTime();
         ClientTemplate template = page.isTemplate() ? ClientTemplateManager.getTemplate(page.templateId()) : null;
+        long read = System.nanoTime();
         if (page.isTemplate() && template == null) {
             notices.templateMissing(id, page.templateId());
             if (ClientWebManager.getSession(id) == null) ServerLink.send(new StopViewingC2SPacket(id, packet.sync()));
@@ -61,7 +63,7 @@ public final class ServerPackets implements ClientReceiver {
         SessionContext session = ClientWebManager.getOrCreateSession(id, () -> firstSize(packet));
         PageRequests.answered(id); // テンプレートが無くて断ったときは呼ばない（描くたびに頼み直さない）
         session.setKind(template != null ? SessionKind.TEMPLATE : SessionKind.SERVER); // 閉じるときに、論理の側を待たずに見る（EF2-1）
-        session.sync().received(packet.sync());
+        session.sync().received(packet.sync(), page.templateId(), from, read);
         if (packet.placement() == UiPlacement.SURFACE) session.use().take(SessionUser.SURFACE);
         if (packet.placement() == UiPlacement.HUD) HudList.show(id);
         session.post(() -> {

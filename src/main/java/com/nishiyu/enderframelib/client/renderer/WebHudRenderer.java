@@ -55,9 +55,9 @@ public final class WebHudRenderer {
         for (String id : visible) {
             SessionContext session = ClientWebManager.getSession(id);
             if (session == null) continue;
-            HudTemplateConfig hud = session.hudConfig();
+            HudTemplateConfig hud = session.hud().config();
             if (hud != null) target.addAll(hud.requireNbt);
-            TrackerEntry tracker = session.trackerEntry();
+            TrackerEntry tracker = session.hud().tracker();
             if (tracker == null || tracker.config.requireNbt.isEmpty()) continue;
             radius.merge(tracker.config.kind, tracker.config.radius, Math::max);
             paths.computeIfAbsent(tracker.config.kind, k -> new LinkedHashSet<>()).addAll(tracker.config.requireNbt);
@@ -106,11 +106,11 @@ public final class WebHudRenderer {
         if (session.width() != size.width() || session.height() != size.height()) session.requestResize(size.width(), size.height());
         // 照準の先のデータとテンプレート変数は Minecraft のスレッドで tick ごとに集め、変わったときだけ渡す。DOM を書くのはセッションの論理のスレッド（M3f-9b）
         Map<String, String> data = null, env = null;
-        HudTemplateConfig hud = session.hudConfig();
-        if (hud != null && session.nextHudTick(mc.gui.getGuiTicks())) {
+        HudTemplateConfig hud = session.hud().config();
+        if (hud != null && session.hud().nextTick(mc.gui.getGuiTicks())) {
             Map<String, String> now = HudValues.target(mc, hud.use);
-            if (!now.equals(session.lastHudData())) {
-                session.setLastHudData(new HashMap<>(now));
+            if (!now.equals(session.hud().lastData())) {
+                session.hud().lastData(new HashMap<>(now));
                 data = now;
                 env = ClientLocalEnvProvider.captureCurrentEnv();
             }
@@ -131,7 +131,7 @@ public final class WebHudRenderer {
         com.nishiyu.enderframelib.client.SessionFrame committed = session != null ? session.frame() : null;
         if (committed == null || !committed.hasScene()) return;
         PageSize size = pageSize();
-        if (session.hudSize().waits(session, size.width(), size.height())) return; // 前の窓の大きさで組んだフレームは、要素が違う場所に出る（EF8-7）
+        if (session.hud().size().waits(session, size.width(), size.height())) return; // 前の窓の大きさで組んだフレームは、要素が違う場所に出る（EF8-7）
         // data-mount-entity の要素は HUD に描かない（SurfaceStyle#hud の除く節。省くのは自分を塗る部品だけで、節〔子の原点・層〕は残す。
         // 列を絞らずフレームの値で省くので、静止したフレームは描画器が前の画素を使い回せる。M3b-4c-2b-1）
 

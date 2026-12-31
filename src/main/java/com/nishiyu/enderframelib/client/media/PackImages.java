@@ -20,10 +20,11 @@ public final class PackImages {
         this.reader = reader;
     }
 
-    @Nullable HostImage load(String name) {
+    /** @param from 読むことを知らせる先 */
+    @Nullable HostImage load(String name, ImageNames from) {
         HostImage known = memory.get(name);
         if (known != null || memory.failed(name)) return known;
-        HostImage read = read(name);
+        HostImage read = from.reading(name, () -> read(name));
         memory.arrived(name, read);
         HostImage shared = memory.get(name); // 同時に読んだ頁とも、同じ配列にする
         return shared != null ? shared : read;

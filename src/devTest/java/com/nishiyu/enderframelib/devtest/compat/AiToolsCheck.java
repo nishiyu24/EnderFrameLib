@@ -94,6 +94,8 @@ final class AiToolsCheck {
         say(on(() -> MC.screen != null) && !shown.contains("isError"), "画面に出して開く: %s", shown);
         String click = text(tool.call("click", "\"selector\":\"#buy\",\"page\":\"ai/pages:devtest_ai\""));
         say(click.contains("The page sent the action buy with \"sword\""), "画面に出した頁も押せる: %s", click);
+        String times = text(tool.call("times", "\"page\":\"ai/pages:devtest_ai\",\"ms\":500"));
+        say(times.startsWith("Opening: ") && times.contains(" from the request to the first picture.") && times.contains("<- longest") && times.contains("pages:devtest_ai "), "画面に出した頁の時間を、段に分けて言う: %s", times);
         BufferedImage over = image(tool.call("picture", "\"window\":true"), 0);
         save("ai_window_page", over);
         say(sign(over), "画面を開いていても、印は手前");

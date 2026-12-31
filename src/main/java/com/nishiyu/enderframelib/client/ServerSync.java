@@ -27,6 +27,8 @@ public final class ServerSync {
      * ように世界に貼る）セッションは、サーバーが決めた頁の大きさを使う。
      */
     private boolean explicitSize;
+    /** 頼んだ頁を待ち始めた時刻（{@link WorkTimes#now}。待っていないか、測っていなければ 0）。 */
+    private volatile long waitedFrom;
     /** 次に届く頁は、今の文書との違いを当てるのではなく、新しい文書に映す（{@link #readAgain}）。{@code arrived} は、新しい文書を待っている頁。 */
     private boolean again;
     private @Nullable OpenUiS2CPacket arrived;
@@ -44,9 +46,20 @@ public final class ServerSync {
         explicitSize = true;
     }
 
-    /** 「開く」が届いた（Minecraft のスレッド。論理の側が当てるのは後）。 */
-    public void received(int sync) {
+    /**
+     * 「開く」が届いた（Minecraft のスレッド。論理の側が当てるのは後）。
+     *
+     * @param template 届いてすぐ読んだテンプレート（サーバーの HTML の頁なら null）
+     * @param from     届いた時刻（{@link System#nanoTime}）
+     * @param read     {@code template} を読み終えた時刻
+     */
+    public void received(int sync, @Nullable String template, long from, long read) {
         received = sync;
+        WorkTimes work = session.work();
+        if (waitedFrom != 0) work.ended(WorkPart.SERVER, "", waitedFrom, from);
+        waitedFrom = 0;
+        work.asked(from);
+        if (template != null) work.ended(WorkPart.FILE, template, from, read);
     }
 
     int lastReceived() {
@@ -76,6 +89,12 @@ public final class ServerSync {
     /** 頁を初めから作り直す（論理の側）。サーバーに頼み、届くまでは今の頁のまま。 */
     void readAgain() {
         again = true;
+        request();
+    }
+
+    /** サーバーに、頁を頼む。 */
+    void request() {
+        if (waitedFrom == 0) waitedFrom = session.work().start(WorkPart.SERVER);
         ServerLink.send(new RequestUiC2SPacket(session.sessionId()));
     }
 

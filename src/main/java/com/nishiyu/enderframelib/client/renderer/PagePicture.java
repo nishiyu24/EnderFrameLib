@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client.renderer;
 
 import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.WorkPart;
 import io.github.bulixengine.host.FrameSnapshot;
 import io.github.bulixengine.host.ViewOutput;
 import java.util.function.DoubleSupplier;
@@ -40,7 +41,9 @@ public record PagePicture(int width, int height, int[] pixels) {
             McDrawing.still(still);
         }
         try (ViewOutput output = session.view().openOutput(density)) {
+            long from = session.work().start(WorkPart.DRAW);
             output.render(frame, now);
+            session.work().end(WorkPart.DRAW, "", from);
             return read.apply(output);
         } finally {
             if (game) {

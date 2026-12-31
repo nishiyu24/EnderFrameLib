@@ -25,7 +25,7 @@ import java.util.Set;
 class PageFilesTest {
     private final Map<String, String> disk = new HashMap<>(Map.of("mymod:a.html", "<p>1</p>", "mymod:a.css", "p{color:red}"));
     private final PageProblems problems = new PageProblems();
-    private final PageFiles files = new PageFiles(problems);
+    private final PageFiles files = new PageFiles(problems, new WorkTimes());
 
     @BeforeEach
     void open() {
@@ -98,7 +98,7 @@ class PageFilesTest {
     @DisplayName("サーバーのフォルダーの画像: ほかのサーバーの頁では、遊ぶ人のフォルダーを見ない。このゲームの中のサーバーなら、同じフォルダーなので見る")
     void imagesOfTheServersFolder() {
         for (boolean here : new boolean[]{false, true}) {
-            PageFiles page = new PageFiles(problems, () -> here);
+            PageFiles page = new PageFiles(problems, new WorkTimes(), () -> here);
             page.servedByServer("pages:admin/users.html");
             ImageNames names = page.images("shop");
             assertEquals(here ? "pages:admin/a.png" : null, names.here("a.png"));

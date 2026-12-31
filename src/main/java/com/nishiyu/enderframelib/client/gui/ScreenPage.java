@@ -171,6 +171,8 @@ public final class ScreenPage implements ScreenSupport {
 
     /** 頁をファイルから読み直す（開発者モードの F5 と、ファイルが変わったとき）。 */
     void readAgain() {
+        SessionContext session = session();
+        if (session != null) session.work().asked();
         ClientTemplateManager.clearCache();
         hooks.reload();
     }
@@ -181,7 +183,7 @@ public final class ScreenPage implements ScreenSupport {
         session.setKind(SessionKind.TEMPLATE); // 閉じるときに、論理の側を待たずに見る（EF2-1）
         session.post(() -> { // 文書を組むのはセッションの論理のスレッド（M3f-9b）
             if (!force && session.hasDocument()) return;
-            ClientTemplate template = ClientTemplateManager.getTemplate(templateId);
+            ClientTemplate template = session.readTemplate(templateId);
             session.missingTemplate(template == null ? templateId : null);
             if (template != null) session.loadTemplate(template, w, h);
         });

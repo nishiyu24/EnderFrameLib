@@ -182,6 +182,9 @@ public final class ClientViews {
         PageMemory.trim();
     }
 
+    /** 覚えている資源パックの画像を忘れる: 次に引く頁が、ファイルから読み直す。 */
+    public static void forgetPackImages() { IMAGES.pack.forget(); }
+
     /** ゲームのフォルダーに置いたファイル {@code names} が替わったか、出来た: 使っている頁に引き直させる（EF11-1）。 */
     public static void filesChanged(java.util.Set<String> names) {
         IMAGES.pack.forget(names);

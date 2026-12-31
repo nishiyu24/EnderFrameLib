@@ -298,7 +298,7 @@
 /ef dev item @a mypack:radar 512 384 shared_radar
 </code></pre>
 <h3>3.9 重い・表示されないときに状態を見る（<code>debug</code>）</h3>
-<pre><code class="language-mcfunction"># 自分の PC の側: 開いている頁ごとに、大きさ・細かさ・映っているか・1 秒あたりの論理のフレームと描き直しの数・画素の量・要素の数・外部の画像の量・最後の失敗
+<pre><code class="language-mcfunction"># 自分の PC の側: 開いている頁ごとに、大きさ・細かさ・映っているか・1 秒あたりの論理のフレームと描き直しの数と、1 回に掛かる時間・画素の量・要素の数・外部の画像の量・最後の失敗
 /ef debug
 
 # サーバーの側（権限レベル 2）: 状態と頁の数・見ている人の数・種類ごとに送ったパケットの数と量
@@ -307,6 +307,7 @@
 <p><code>/ef debug</code> は 1 秒数えてから結果を出します。最後の <code>[Copy]</code> を押すと全文をクリップボードへ写せるので、不具合の報告にそのまま貼れます。URL と、入力や状態の値は出しません。自分の PC の中だけで動くので、権限は要りません（専用サーバーの入力から打つと、サーバーの側を出します）。シングルプレイではパケットをバイトにせずに渡すので、送った量はいつも 0 です。</p>
 <ul>
 <li><strong>止まっているはずの頁の <code>repaint</code> が 0 でない</strong>: 動き続けるアニメーションや、毎 tick 変わる値を疑います。</li>
+<li><strong><code>logic</code> か <code>repaint</code> の <code>ms each</code>（1 回の平均）と <code>up to</code>（一番長い 1 回）が大きい</strong>: 重い頁です。16.7 ms を超えると、60 fps に間に合いません。何に時間が掛かっているかは、DevTools のパネルの「時間」の札で「この頁」を選ぶと、段に分けて出ます。</li>
 <li><strong><code>hidden</code></strong>: 今は映っていない頁です。サーバーの頁は、使う所が無くなると自動で閉じます。</li>
 <li><strong><code>(limit reached)</code></strong>: 1 つの頁の上限（要素 10 万個、外部の画像はヒープの 1/8 で 128〜512 MB）に届き、新しい分を出していません。古い要素や画像を消すと、また足せます。</li>
 <li><strong>初めの行の <code>pixels</code></strong>: 全ての頁の画素の合計です。設定の <code>Page Memory (MB)</code>（既定 512）を超えると、見えていない世界の画面から閉じ、足りなければ小さく映る画面も消します。また見ると読み直します。</li>

@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.client.media;
 
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import org.jetbrains.annotations.Nullable;
 
 /** 頁に書いてある画像の名前の読み方。頁ごとに 1 つ。 */
@@ -16,4 +18,13 @@ public interface ImageNames {
 
     /** 画像 {@code src} は、どこにも無いか、絵として読めない。描くたびに呼ばれる。 */
     default void missing(String src) { }
+
+    /** 資源パックの画像 {@code name} を {@code read} で読む（もう覚えている画像では呼ばない）。 */
+    default <T> T reading(String name, Supplier<T> read) { return read.get(); }
+
+    /** 画像 {@code src} を取り寄せていて、待っている。描くたびに呼ばれる。 */
+    default void waits(String src) { }
+
+    /** 取り寄せていた画像のどれかが、届いたか失敗した。{@code stillWaiting} は、画像をまだ待っているか。 */
+    default void arrived(Predicate<String> stillWaiting) { }
 }

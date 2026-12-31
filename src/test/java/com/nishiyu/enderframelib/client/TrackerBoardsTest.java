@@ -42,8 +42,8 @@ class TrackerBoardsTest {
         ClientWebManager.initOrBindSession("trackers", html, null, 640, 360, false);
         SessionContext session = ClientWebManager.getSession("trackers");
         SessionTesting.step(session);
-        assertNotNull(session.trackerEntry());
-        boards = new TrackerBoards(session, session.trackerEntry(), expected);
+        assertNotNull(session.hud().tracker());
+        boards = new TrackerBoards(session, session.hud().tracker(), expected);
     }
 
     private static UUID id(int i) {
@@ -201,7 +201,7 @@ class TrackerBoardsTest {
     @DisplayName("効果の一覧の行と、テンプレート変数を写す")
     void listsAndVariablesAreFilledIn() {
         open("<div data-tracker style='display:none'><ul data-list='{{active_effects}}'><template><li>{{id}}:{{duration}}</li></template></ul>{{@rank}}</div>");
-        TemplateUse use = ClientWebManager.getSession("trackers").trackerEntry().config.use;
+        TemplateUse use = ClientWebManager.getSession("trackers").hud().tracker().config.use;
         assertEquals(new TemplateUse(true, true, true), use);
         Map<String, String> values = new HashMap<>(cow(0, 10));
         values.put("active_effects", "[{\"id\":\"minecraft:poison\",\"duration\":7}]");
@@ -210,7 +210,7 @@ class TrackerBoardsTest {
         assertEquals("minecraft:poison:7gold", text(id(0)));
 
         open(PAGE);
-        assertEquals(new TemplateUse(false, false, false), ClientWebManager.getSession("trackers").trackerEntry().config.use);
+        assertEquals(new TemplateUse(false, false, false), ClientWebManager.getSession("trackers").hud().tracker().config.use);
     }
 
     @Test
@@ -223,7 +223,7 @@ class TrackerBoardsTest {
         session.loadLocalHtml("<div data-tracker style='display:none'>new {{name}}</div>", 640, 360);
         SessionTesting.step(session);
         var view = boards.view();
-        boards.load(session, session.trackerEntry());
+        boards.load(session, session.hud().tracker());
         assertEquals(4, step().size(), "近い方から出し直す");
         assertEquals(6, finish().size());
         assertEquals("new cow5", text(id(5)));

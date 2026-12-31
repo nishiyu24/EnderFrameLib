@@ -3,21 +3,19 @@ package com.nishiyu.enderframelib.devtools.panel;
 import com.mojang.blaze3d.platform.Window;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.client.SessionContext;
-import com.nishiyu.enderframelib.client.SessionKind;
 import com.nishiyu.enderframelib.client.SurfaceHit;
 import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.client.gui.PageRefresh;
 import com.nishiyu.enderframelib.client.gui.WebViewport;
 import com.nishiyu.enderframelib.client.renderer.HostGraphics;
 import com.nishiyu.enderframelib.client.renderer.HudList;
 import com.nishiyu.enderframelib.client.renderer.SurfaceHitResolver;
+import com.nishiyu.enderframelib.devtools.page.PageReload;
 import com.nishiyu.enderframelib.devtools.DevTools;
 import com.nishiyu.enderframelib.devtools.loader.client.FrameParts;
 import com.nishiyu.enderframelib.devtools.loader.client.ModNames;
 import com.nishiyu.enderframelib.devtools.time.FrameSections;
 import com.nishiyu.enderframelib.devtools.window.SharedWindow;
 import com.nishiyu.enderframelib.devtools.window.WindowSide;
-import com.nishiyu.enderframelib.server.PageWatch;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -152,12 +150,11 @@ class PanelWindow {
 
     /** 頁を初めから読み直す。全ては読み直せないなら、使う人に言うことの鍵。 */
     @Nullable String reload(SessionContext page) {
-        var server = Minecraft.getInstance().getSingleplayerServer();
-        boolean fromServer = page.kind() == SessionKind.SERVER;
-        if (fromServer && server != null) PageWatch.readAll(server);
-        PageRefresh.again(page, screen());
-        if (fromServer) return server == null ? "enderframelib_devtools.panel.reload.far" : null;
-        return page.kind() == SessionKind.LOCAL && !isScreen(page) ? "enderframelib_devtools.panel.reload.made" : null;
+        return switch (PageReload.again(page)) {
+            case WHOLE -> null;
+            case FAR -> "enderframelib_devtools.panel.reload.far";
+            case MADE -> "enderframelib_devtools.panel.reload.made";
+        };
     }
 
     void copy(String text) { Minecraft.getInstance().keyboardHandler.setClipboard(text); }

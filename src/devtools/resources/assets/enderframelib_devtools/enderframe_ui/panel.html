@@ -46,6 +46,19 @@ button:focus-visible, select:focus-visible { outline: 2px solid #35c9a5; outline
 .graph svg { display: block; width: 100%; height: 48px; }
 .graph small { position: absolute; left: 6px; top: 1px; color: #8fa1b0; font-size: 10px; }
 .tools.pair { flex: none; padding: 8px 10px 2px; }
+.band { flex: none; padding: 4px 10px; background: #0d1013; border-bottom: 1px solid #2c353e; }
+.strip { position: relative; height: 26px; }
+.strip i { position: absolute; }
+.strip .s { top: 6px; height: 14px; min-width: 1px; background: var(--c); }
+.strip .wide { border-right: 2px solid #0d1013; }
+.strip .longest { top: 1px; height: 24px; }
+.strip .end { top: 0; height: 26px; width: 1px !important; background: #d5dce3; }
+.strip .image { top: 9px; width: 8px !important; height: 8px; margin-left: -4px; background: #d5dce3; border: 1px solid #0d1013; transform: rotate(45deg); }
+.scale { display: flex; justify-content: space-between; margin: 0; color: #8fa1b0; font-size: 10px; }
+.k { color: var(--c); }
+.c-server { --c: #3987e5; } .c-file { --c: #d95926; } .c-html { --c: #199e70; } .c-script { --c: #c98500; }
+.c-style { --c: #d55181; } .c-layout { --c: #008300; } .c-picture { --c: #9085e9; } .c-draw { --c: #e66767; }
+.c-turn, .c-view, .c-job, .c-values { --c: #8494a3; } .c-rest { --c: #3d4853; } .c-image { --c: #d5dce3; }
 .self { flex: none; margin: 0; padding: 4px 10px; border-top: 1px solid #2c353e; color: #8fa1b0; font-size: 11px; }
 #tree_rows, #times_rows { min-width: 100%; }
 .row { height: 19px; padding-right: 10px; cursor: default; }
@@ -129,12 +142,18 @@ button:focus-visible, select:focus-visible { outline: 2px solid #35c9a5; outline
 <div class="scroll" data-for="p in problems"><div class="bad"><span class="code">{{p.place}}</span>{{p.what}} <i>{{p.times}}</i></div></div>
 </div>
 <div class="view" data-class="on:tab_time">
-<div class="numbers"><div><small>{{i18n:enderframelib_devtools.panel.time.fps}}</small>{{fps}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.frame}}</small>{{frame_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.work}}</small>{{work_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.slow}}</small>{{slow_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.worst}}</small>{{worst_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.gpu}}</small>{{gpu}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.memory}}</small>{{memory}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.collected}}</small>{{collected}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.server}}</small>{{server_ms}}</div></div>
-<div class="graph"><svg viewBox="0 0 160 48" preserveAspectRatio="none" fill="none"><path id="graph_bars" stroke="#35c9a5" stroke-width="1" d="M0 48"/><path id="graph_line" stroke="#ffb36b" stroke-width="0.500" d="M0 48"/></svg><small>{{i18n:enderframelib_devtools.panel.time.line}}</small></div>
-<div class="tools pair"><button onclick="time:average" data-class="on:time_average">{{i18n:enderframelib_devtools.panel.time.average}}</button><button onclick="time:slowest" data-class="on:time_slowest">{{i18n:enderframelib_devtools.panel.time.slowest}}</button><button onclick="time:hold" data-class="on:time_held">{{i18n:enderframelib_devtools.panel.time.hold}}</button><button onclick="time:clear">{{i18n:enderframelib_devtools.panel.time.clear}}</button></div>
+<div class="tools pair"><button onclick="time:game" data-class="on:time_of_game">{{i18n:enderframelib_devtools.panel.time.of_game}}</button><button onclick="time:page" data-class="on:time_of_page">{{i18n:enderframelib_devtools.panel.time.of_page}}</button></div>
+<div class="numbers" data-if="time_of_game"><div><small>{{i18n:enderframelib_devtools.panel.time.fps}}</small>{{fps}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.frame}}</small>{{frame_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.work}}</small>{{work_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.slow}}</small>{{slow_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.worst}}</small>{{worst_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.gpu}}</small>{{gpu}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.memory}}</small>{{memory}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.collected}}</small>{{collected}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.server}}</small>{{server_ms}}</div></div>
+<div class="graph" data-if="time_of_game"><svg viewBox="0 0 160 48" preserveAspectRatio="none" fill="none"><path id="graph_bars" stroke="#35c9a5" stroke-width="1" d="M0 48"/><path id="graph_line" stroke="#ffb36b" stroke-width="0.500" d="M0 48"/></svg><small>{{i18n:enderframelib_devtools.panel.time.line}}</small></div>
+<div class="tools pair" data-if="time_of_game"><button onclick="time:average" data-class="on:time_average">{{i18n:enderframelib_devtools.panel.time.average}}</button><button onclick="time:slowest" data-class="on:time_slowest">{{i18n:enderframelib_devtools.panel.time.slowest}}</button><button onclick="time:hold" data-class="on:time_held">{{i18n:enderframelib_devtools.panel.time.hold}}</button><button onclick="time:clear">{{i18n:enderframelib_devtools.panel.time.clear}}</button></div>
+<div class="numbers" id="page_numbers" data-if="time_has_page"><div><small>{{i18n:enderframelib_devtools.panel.time.open}}</small>{{open_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.longest}}</small>{{longest}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.draws}}</small>{{draws}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.logic}}</small>{{logic_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.draw}}</small>{{draw_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.gpu}}</small>{{page_gpu_ms}}</div></div>
+<div class="band" data-if="opening"><div class="strip" data-for="s in strip"><i class="{{s.look}}" style="left:{{s.left}}%;width:{{s.wide}}%" title="{{s.tip}}"></i></div><p class="scale"><span>0</span><span>{{strip_ms}}</span></p></div>
+<div class="tools pair" data-if="time_has_page"><button onclick="time:reload">{{i18n:enderframelib_devtools.panel.time.reload}}</button><button onclick="time:hold" data-class="on:time_held">{{i18n:enderframelib_devtools.panel.time.hold}}</button><button onclick="time:clear">{{i18n:enderframelib_devtools.panel.time.clear}}</button></div>
+<p class="empty" data-if="time_no_page">{{i18n:enderframelib_devtools.panel.time.no_page}}</p>
+<p class="empty" data-if="opening_none">{{i18n:enderframelib_devtools.panel.time.not_opened}}</p>
 <p class="empty" data-if="time_none">{{i18n:enderframelib_devtools.panel.time.none}}</p>
 <div class="scroll code" id="times"><div id="times_rows"></div></div>
-<p class="self">{{i18n:enderframelib_devtools.panel.time.self}} {{panel_ms}}</p>
+<p class="self" data-if="time_of_game">{{i18n:enderframelib_devtools.panel.time.self}} {{panel_ms}}</p>
 </div>
 <div class="view" data-class="on:tab_tools">
 <div class="scroll tools">

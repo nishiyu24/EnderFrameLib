@@ -105,7 +105,7 @@ mods draw. Nothing is hidden. Off, the game keeps the whole window and the panel
 The button next to it closes the page or the screen.</li>
 <li><strong>Elements</strong>: click a row to choose it, and ▸ to open it. After a click, the arrow keys move in the tree.</li>
 <li><strong>Problems</strong>: the mistakes in the page, as described below.</li>
-<li><strong>Time</strong>: how long the whole game takes for one frame, and which part takes it, as described below.</li>
+<li><strong>Time</strong>: how long the whole game takes for one frame, or how long one page takes to open and to run, and which part takes it, as described below.</li>
 <li><strong>Tools</strong>: the <a href="COMMAND_GUIDE.html#dev-tools"><code>/ef dev</code> commands</a> as buttons: measure drawing time, run page tests, export the
 DevKit, show the sample page in the world, and connect AI tools. Buttons for the world appear when the server lets you use the command.</li>
 </ul>
@@ -118,6 +118,18 @@ screens and HUDs, not on a page in the world.</p>
 <strong>Average now</strong> lists the parts of the last second, <strong>Slowest frame</strong> those of the longest frame since it started, and <strong>Hold</strong> stops the
 numbers so that you can read them. The names are the ones that Minecraft and the mods give to their own work; what has no name is “the rest”. Each
 EnderFrameLib page has its own row. The work of the panel is not in the numbers; it is written below them. F3+L does not record while this tab is shown.</p>
+<p><strong>This page</strong> in the same tab tells why the chosen page is slow. Press <strong>Reload and measure</strong>, or open a page while the tab is shown:</p>
+<ul>
+<li><strong>Time to open</strong> is the time from the request to the first picture. The band shows its stages in the order they happened, with the longest one
+higher; point at a part to read its name. The rows below add them up. Open “Reading files” or “Scripts” to see the time of each file. “Rhino” is the time to get JavaScript ready, once for each page with scripts.
+Images from the web that arrive later are marked at the time they arrived.</li>
+<li><strong>Logic frame</strong>, <strong>Requested work</strong> and <strong>Drawing</strong> are the work of the last second while the page is open: how often, the average, the longest, and the stages.
+<strong>GPU</strong> is the time that the graphics card needs to draw the page once.</li>
+<li><strong>Took longer than 16.7 ms</strong> keeps the last pieces of work that did not fit in a frame at 60 fps, each with its stages.</li>
+</ul>
+<p>The stages always add up to the whole; what has no name is “Other and waiting”. “HTML, CSS, other” is the work of the page that is not one of the other stages.
+The first page after the game started is slower than later ones, because Java is still warming up. Nothing is measured while the tab is closed.
+Your players can find a heavy page without DevTools: <a href="COMMAND_GUIDE.html"><code>/ef debug</code></a> tells how long the logic and the drawing of each page take.</p>
 <p>When the panel opens, closes or changes its width, the game is built for its new size, as when you resize the window. Some screens forget typed text then, and in
 a small window the GUI also gets smaller. While the panel is beside the game, screenshots (F2) and the pictures that AI tools take show the game without the panel.</p>
 <p>Drag the left edge of the panel to change its width. With <strong>Beside</strong> off, it is in front of everything, also of tooltips and messages, and what is
@@ -220,6 +232,7 @@ picture, the files of the page on your disk, the values that the page reads and 
 <tr><td>Take a picture of a page, a part of it, or the game window, and see what changed since the last one, or since the files were edited.
 Turning 3D scenes and entities stand still in pictures of a page.</td><td><code>picture</code></td></tr>
 <tr><td>Read the elements, their computed style, the CSS rules that apply with file and line, the values and the mistakes.</td><td><code>pages</code>, <code>tree</code>, <code>find</code>, <code>inspect</code>, <code>values</code>, <code>problems</code></td></tr>
+<tr><td>Measure how long a page takes to open and to run, split into stages, with the names of slow files and scripts.</td><td><code>times</code></td></tr>
 <tr><td>Use a page like a player.</td><td><code>click</code>, <code>hover</code>, <code>type</code>, <code>key</code>, <code>scroll</code>, <code>wait</code></td></tr>
 <tr><td>With <code>on game</code>: read the open screen with its buttons and item slots, where you stand, what you look at and carry, and new
 lines in the chat.</td><td><code>game</code></td></tr>

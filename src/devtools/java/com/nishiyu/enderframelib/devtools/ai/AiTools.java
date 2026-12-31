@@ -147,6 +147,14 @@ public final class AiTools {
                 f.done();
                 yield problems(page);
             }
+            case "times" -> {
+                String wanted = page(f);
+                boolean reload = !f.has("reload") || f.yes("reload");
+                int ms = f.has("ms") ? f.whole("ms", 0, MOST_WAIT_MS) : 1000;
+                f.done();
+                AiPages.Target page = choose(wanted);
+                yield news.add(AiTimes.measure(page, reload, ms), page);
+            }
             case "click" -> {
                 String selector = f.text("selector"), button = f.has("button") ? f.text("button") : "left";
                 if (!button.equals("left") && !button.equals("right")) throw new JsonParseException("\"button\" is \"left\" or \"right\"");

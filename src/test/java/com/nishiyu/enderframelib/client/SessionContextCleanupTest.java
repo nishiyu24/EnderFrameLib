@@ -19,17 +19,17 @@ public class SessionContextCleanupTest {
     private static void dirty(SessionContext session) {
         session.scenes().put("target", new WebSceneContext());
         session.bindings().tickVariables(Map.of("@key", "value"), 42L); // 最後に写した時刻を残す
-        session.setHudConfig(new HudTemplateConfig());
-        session.setLastHudData(Map.of("key", "value"));
-        session.setTrackerEntry(new TrackerEntry(new TrackerTemplateConfig(), null));
+        session.hud().config(new HudTemplateConfig());
+        session.hud().lastData(Map.of("key", "value"));
+        session.hud().tracker(new TrackerEntry(new TrackerTemplateConfig(), null));
     }
 
     private static void assertClean(SessionContext session) {
         assertTrue(session.scenes().isEmpty(), "3D の場面");
         assertTrue(session.wantsEnv(100L), "テンプレート変数の間引きの時刻も捨てる（42 ms のまま残れば 100 ms では写さない）");
-        assertNull(session.hudConfig());
-        assertNull(session.lastHudData());
-        assertNull(session.trackerEntry());
+        assertNull(session.hud().config());
+        assertNull(session.hud().lastData());
+        assertNull(session.hud().tracker());
     }
 
     @Test

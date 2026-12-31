@@ -5,9 +5,12 @@ import java.util.ServiceLoader;
 
 /**
  * 頁に重ねる道具の口（EF13-7・EF13-12）。道具は別の MOD（DevTools）にあり、本体はそれを知らずに、{@code META-INF/services} で見つける。入って
- * いなければ、何もしない道具が答える。Minecraft のスレッドで呼ぶ。座標は GUI の単位。
+ * いなければ、何もしない道具が答える。{@link #opens} のほかは、Minecraft のスレッドで呼ぶ。座標は GUI の単位。
  */
 public interface PageTool {
+    /** これから {@code session} の頁を開く。まだビューも無く、時間を聞き始める（{@link SessionContext#work}）ことだけができる。どのスレッドからでも来る。 */
+    default void opens(SessionContext session) {}
+
     /** 頁 {@code session} を、窓の {@code (x, y)} から、1 CSS px を {@code scale} 単位にして描いた。 */
     default void drawn(SessionContext session, double x, double y, float scale) {}
 

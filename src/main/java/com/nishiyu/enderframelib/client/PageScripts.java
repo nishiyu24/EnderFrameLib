@@ -30,6 +30,7 @@ final class PageScripts implements ScriptHost {
     private final PageScripting game;
     private final PageFiles files;
     private final PageProblems problems;
+    private final WorkTimes work;
     /** 今の文書にした（これから解析する）本文と、その中で次のスクリプトを探し始める所。 */
     private SourcedText page = SourcedText.NONE;
     private String source = "";
@@ -37,16 +38,17 @@ final class PageScripts implements ScriptHost {
     private @Nullable Running running;
     private volatile boolean keepsNothing;
 
-    PageScripts(PageScripting game, PageFiles files, PageProblems problems) {
+    PageScripts(PageScripting game, PageFiles files, PageProblems problems, WorkTimes work) {
         this.game = game;
         this.files = files;
         this.problems = problems;
+        this.work = work;
     }
 
     /** セッションの頁のスクリプト。ゲームの用意が無ければ（試験など）null。 */
-    static @Nullable PageScripts of(PageFiles files, PageProblems problems) {
+    static @Nullable PageScripts of(PageFiles files, PageProblems problems, WorkTimes work) {
         PageScripting game = PageScripting.current();
-        return game == null ? null : new PageScripts(game, files, problems);
+        return game == null ? null : new PageScripts(game, files, problems, work);
     }
 
     /** この頁のスクリプトが残す値は、頁を閉じたら忘れる。前に残した値も見せない（{@link SessionContext#steer}）。 */
@@ -95,7 +97,7 @@ final class PageScripts implements ScriptHost {
             return;
         }
         if (running == null) running = new Running();
-        if (running.realm == null) running.realm = game.runtime.open(window, running);
+        if (running.realm == null) running.realm = work.timed(WorkPart.SCRIPT, "Rhino", () -> game.runtime.open(window, running)); // 初めの 1 度は、クラスを読むので長い
         if (file) files.script(script.src());
         running.realm.run(script.text(), file ? PageNames.from(page.at(), script.src()) : at, line);
     }
@@ -130,6 +132,8 @@ final class PageScripts implements ScriptHost {
 
         @Override
         public void log(String text) { EnderFrameLib.LOGGER.info("[{}] {}", page.at(), text.length() > MAX_LOG ? text.substring(0, MAX_LOG) + "…" : text); }
+
+        @Override public WorkTimes work() { return work; }
 
         @Override
         public KeptValues storage() { return game.storage.of(keepsNothing ? null : page.at()); }
