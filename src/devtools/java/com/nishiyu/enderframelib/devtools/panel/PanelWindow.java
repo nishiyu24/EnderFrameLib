@@ -2,22 +2,27 @@ package com.nishiyu.enderframelib.devtools.panel;
 
 import com.mojang.blaze3d.platform.Window;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
+import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SurfaceHit;
-import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.gui.OwnPage;
 import com.nishiyu.enderframelib.client.gui.WebViewport;
 import com.nishiyu.enderframelib.client.renderer.HostGraphics;
 import com.nishiyu.enderframelib.client.renderer.HudList;
 import com.nishiyu.enderframelib.client.renderer.SurfaceHitResolver;
-import com.nishiyu.enderframelib.devtools.page.PageReload;
 import com.nishiyu.enderframelib.devtools.DevTools;
 import com.nishiyu.enderframelib.devtools.loader.client.FrameParts;
 import com.nishiyu.enderframelib.devtools.loader.client.ModNames;
+import com.nishiyu.enderframelib.devtools.page.KnownPage;
+import com.nishiyu.enderframelib.devtools.page.PageReload;
 import com.nishiyu.enderframelib.devtools.time.FrameSections;
 import com.nishiyu.enderframelib.devtools.window.SharedWindow;
 import com.nishiyu.enderframelib.devtools.window.WindowSide;
+import com.nishiyu.enderframelib.resource.McResourceText;
+import com.nishiyu.enderframelib.server.EnderFrameDataPackManager;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
@@ -156,6 +161,15 @@ class PanelWindow {
             case MADE -> "enderframelib_devtools.panel.reload.made";
         };
     }
+
+    /** 入っている全ての頁。別の PC のサーバーの頁は、名前が分からないので入らない。 */
+    List<KnownPage> knownPages() {
+        Minecraft mc = Minecraft.getInstance();
+        return KnownPage.all(mc.getResourceManager(), McResourceText.folder(), mc.hasSingleplayerServer() ? EnderFrameDataPackManager.getAvailableShortIds() : List.of());
+    }
+
+    /** 頁を試しに開く。 */
+    TrialPage tryPage(KnownPage page, TrialPage.Way way, Consumer<OwnPage.Action> acted) { return TrialPage.open(page, way, acted); }
 
     void copy(String text) { Minecraft.getInstance().keyboardHandler.setClipboard(text); }
 }

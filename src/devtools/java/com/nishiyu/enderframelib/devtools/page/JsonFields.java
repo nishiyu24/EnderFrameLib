@@ -82,7 +82,8 @@ public final class JsonFields {
         return changes;
     }
 
-    private static Object plain(JsonElement value) {
+    /** 字・数・真偽・一覧・組にした値（null の所は抜く）。 */
+    static Object plain(JsonElement value) {
         return switch (value) {
             case JsonArray list -> list.asList().stream().filter(v -> !v.isJsonNull()).map(JsonFields::plain).toList();
             case JsonObject object -> {

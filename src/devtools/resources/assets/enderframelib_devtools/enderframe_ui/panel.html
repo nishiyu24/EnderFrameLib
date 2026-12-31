@@ -96,6 +96,21 @@ button:focus-visible, select:focus-visible { outline: 2px solid #35c9a5; outline
 .step span { flex: 1; color: #9fb0bf; }
 .step b { min-width: 24px; text-align: center; font-weight: normal; }
 .step button { width: 30px; margin: 0; padding: 2px 0; text-align: center; }
+.find { flex: none; margin: 0; padding: 8px 10px; border-bottom: 1px solid #2c353e; }
+.find input, .step input, .give input { font: inherit; color: #e8eef3; background: #0d1013; border: 1px solid #38424d; border-radius: 4px; padding: 3px 6px; }
+.find input { width: 100%; }
+.step input { width: 58px; text-align: right; }
+.step .by { flex: none; }
+#try .step button { width: auto; padding: 3px 8px; }
+.give { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.give span { flex: none; width: 32%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e2b86b; }
+.give input { flex: 1; min-width: 0; }
+.known { display: flex; width: 100%; gap: 8px; padding: 3px 10px; text-align: left; }
+.known small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: #8fa1b0; font-size: 11px; line-height: 20px; }
+.known:hover { background: #222a32; }
+.known.on { background: #0f4a40; }
+#try { flex: 1.4; border-top: 1px solid #35c9a5; }
+#try h3 { color: #d5dce3; }
 .output { flex: none; display: none; max-height: 42%; flex-direction: column; border-top: 1px solid #35c9a5; background: #0d1013; }
 .output.on { display: flex; }
 .output p { margin: 0; padding: 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -123,6 +138,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid #35c9a5; outline
 <button onclick="tab:elements" data-class="on:tab_elements">{{i18n:enderframelib_devtools.panel.elements}} <small>{{total}}</small></button>
 <button onclick="tab:problems" data-class="on:tab_problems">{{i18n:enderframelib_devtools.panel.problems}}<b>{{bad}}</b></button>
 <button onclick="tab:time" data-class="on:tab_time">{{i18n:enderframelib_devtools.panel.time}}</button>
+<button onclick="tab:pages" data-class="on:tab_pages">{{i18n:enderframelib_devtools.panel.pages}}</button>
 <button onclick="tab:tools" data-class="on:tab_tools">{{i18n:enderframelib_devtools.panel.tools}}</button>
 </div>
 <div class="view" data-class="on:tab_elements">
@@ -154,6 +170,21 @@ button:focus-visible, select:focus-visible { outline: 2px solid #35c9a5; outline
 <p class="empty" data-if="time_none">{{i18n:enderframelib_devtools.panel.time.none}}</p>
 <div class="scroll code" id="times"><div id="times_rows"></div></div>
 <p class="self" data-if="time_of_game">{{i18n:enderframelib_devtools.panel.time.self}} {{panel_ms}}</p>
+</div>
+<div class="view" data-class="on:tab_pages">
+<p class="find"><input id="find" data-model="find" oninput="find" placeholder="{{i18n:enderframelib_devtools.panel.pages.find}}"></p>
+<div class="scroll" id="known" data-for="k in known" data-row-key="key"><button class="known {{k.look}}" onclick="known:{{k.key}}">{{k.name}}<small>{{k.from}}</small></button></div>
+<p class="empty" data-if="known_none">{{i18n:enderframelib_devtools.panel.pages.none}}</p>
+<p class="empty" data-if="known_more">{{known_more}}</p>
+<div class="scroll tools" id="try" data-if="try_on">
+<h3>{{try_name}}</h3>
+<div class="step"><span>{{i18n:enderframelib_devtools.panel.pages.size}}</span><input id="try_wide" data-model="try_wide" onchange="sized" placeholder="–"><span class="by">×</span><input id="try_high" data-model="try_high" onchange="sized" placeholder="–"><button onclick="try:full">{{i18n:enderframelib_devtools.panel.pages.full}}</button></div>
+<div data-for="f in try_fields" data-row-key="key"><label class="give"><span>{{f.name}}</span><input id="give" value="{{f.text}}" placeholder="{{f.shape}}" oninput="give"></label></div>
+<button onclick="try:fill" data-if="try_needs">{{i18n:enderframelib_devtools.panel.pages.fill}}<small>{{i18n:enderframelib_devtools.panel.pages.fill.tip}}</small></button>
+<div class="pair"><button onclick="try:screen">{{i18n:enderframelib_devtools.panel.pages.screen}}</button><button onclick="try:hud">{{i18n:enderframelib_devtools.panel.pages.hud}}</button><button onclick="try:close" data-if="try_open">{{i18n:enderframelib_devtools.panel.pages.close}}</button></div>
+<div class="pair"><button onclick="try:java">{{i18n:enderframelib_devtools.panel.pages.java}}</button><button onclick="try:kubejs">{{i18n:enderframelib_devtools.panel.pages.kubejs}}</button></div>
+</div>
+<p class="notice" id="try_said" data-if="try_said">{{try_said}}</p>
 </div>
 <div class="view" data-class="on:tab_tools">
 <div class="scroll tools">

@@ -106,6 +106,7 @@ The button next to it closes the page or the screen.</li>
 <li><strong>Elements</strong>: click a row to choose it, and ▸ to open it. After a click, the arrow keys move in the tree.</li>
 <li><strong>Problems</strong>: the mistakes in the page, as described below.</li>
 <li><strong>Time</strong>: how long the whole game takes for one frame, or how long one page takes to open and to run, and which part takes it, as described below.</li>
+<li><strong>Pages</strong>: every page that is installed, to search, try and copy the code for, as described below.</li>
 <li><strong>Tools</strong>: the <a href="COMMAND_GUIDE.html#dev-tools"><code>/ef dev</code> commands</a> as buttons: measure drawing time, run page tests, export the
 DevKit, show the sample page in the world, and connect AI tools. Buttons for the world appear when the server lets you use the command.</li>
 </ul>
@@ -130,6 +131,16 @@ Images from the web that arrive later are marked at the time they arrived.</li>
 <p>The stages always add up to the whole; what has no name is “Other and waiting”. “HTML, CSS, other” is the work of the page that is not one of the other stages.
 The first page after the game started is slower than later ones, because Java is still warming up. Nothing is measured while the tab is closed.
 Your players can find a heavy page without DevTools: <a href="COMMAND_GUIDE.html"><code>/ef debug</code></a> tells how long the logic and the drawing of each page take.</p>
+<p><strong>Pages</strong> lists the pages of your mods, of the resource packs, of the <a href="getting-started.html#section-3">folder for pages</a> and, in your own world, of the
+data packs. Click one to try it without writing code:</p>
+<ul>
+<li>Below the list are the values that the page reads. Type a number, <code>true</code>, a text, or a list such as <code>[{"name": "A", "price": 3}]</code>, or let
+<strong>Fill in sample values</strong> do it. An open page changes while you type.</li>
+<li><strong>Open</strong> shows the page as a screen, in the size you typed or on the whole screen, and <strong>Show as HUD</strong> as a HUD. What the page wants to do when you click it
+(<code>onclick="buy:3"</code>) is written at the bottom and not sent to the server. A page of a data pack is opened by the server of your world, which also gets its clicks.</li>
+<li><strong>Copy Java</strong> and <strong>Copy KubeJS</strong> copy the code that opens this page for a player, with the size and the values you typed.</li>
+</ul>
+<p>New files in the folder for pages appear when you press the tab again. On a server on another computer, its data packs are not listed, because the game does not know their names.</p>
 <p>When the panel opens, closes or changes its width, the game is built for its new size, as when you resize the window. Some screens forget typed text then, and in
 a small window the GUI also gets smaller. While the panel is beside the game, screenshots (F2) and the pictures that AI tools take show the game without the panel.</p>
 <p>Drag the left edge of the panel to change its width. With <strong>Beside</strong> off, it is in front of everything, also of tooltips and messages, and what is

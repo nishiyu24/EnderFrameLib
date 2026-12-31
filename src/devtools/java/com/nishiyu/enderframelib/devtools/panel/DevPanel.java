@@ -181,7 +181,7 @@ public final class DevPanel implements PageTool {
     @Override
     public boolean key(KeyPress press) {
         if (content == null || !window.allowed()) return false;
-        if (press.is(key) && !(press.screen() instanceof KeyBindsScreen) && !(press.code() < GLFW.GLFW_KEY_ESCAPE && types(press.screen()))) {
+        if (press.is(key) && !(press.screen() instanceof KeyBindsScreen) && !(press.code() < GLFW.GLFW_KEY_ESCAPE && (typing() || types(press.screen())))) {
             toggle();
             return true;
         }
@@ -191,13 +191,23 @@ public final class DevPanel implements PageTool {
             return true;
         }
         if (!focused) return false;
+        if (typing() && press.code() == GLFW.GLFW_KEY_ESCAPE) {
+            content.leaveField();
+            return true;
+        }
         if (content.key(press.code())) return true;
-        if (!KEYS.contains(press.code())) return false;
+        if (!typing() && !KEYS.contains(press.code())) return false;
         content.page.session().input().key(press.code(), press.scanCode(), press.modifiers(), true, false);
         return true;
     }
 
-    /** 文字を打っているか（文字のキーに割り当てた人が、欄に打てなくならないように）。 */
+    /** パネルの欄に打っているか。その間のキーは、全てパネルが受ける。 */
+    private boolean typing() {
+        SessionContext page = focused && showing() ? content.page.session() : null;
+        return page != null && page.inputState().editing();
+    }
+
+    /** 画面の欄に文字を打っているか（文字のキーに割り当てた人が、欄に打てなくならないように）。 */
     private static boolean types(@Nullable Screen screen) {
         return screen != null && screen.getFocused() instanceof EditBox || PageTyping.typing(screen);
     }
@@ -385,12 +395,17 @@ public final class DevPanel implements PageTool {
 
         @Override
         public boolean keyReleased(KeyPress press) {
-            if (!focused || !showing() || !KEYS.contains(press.code())) return false;
+            if (!focused || !showing() || !typing() && !KEYS.contains(press.code())) return false;
             content.page.session().input().key(press.code(), press.scanCode(), press.modifiers(), false, false);
             return true;
         }
 
-        @Override public boolean typed(String text) { return focused && showing(); }
+        @Override
+        public boolean typed(String text) {
+            if (!focused || !showing()) return false;
+            if (typing() && text.codePoints().noneMatch(Character::isISOControl)) content.page.session().input().text(text);
+            return true;
+        }
     }
 
     PanelContent content() { return content; }

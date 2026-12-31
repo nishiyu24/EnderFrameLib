@@ -11,25 +11,31 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
 import com.nishiyu.enderframelib.client.WorkPart;
+import com.nishiyu.enderframelib.client.gui.OwnPage;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
+import com.nishiyu.enderframelib.devtools.page.KnownPage;
 import com.nishiyu.enderframelib.devtools.page.OpenPage;
 import com.nishiyu.enderframelib.devtools.page.PageCheck;
 import com.nishiyu.enderframelib.devtools.time.FrameSections;
 import com.nishiyu.enderframelib.devtools.time.FrameSource;
 import com.nishiyu.enderframelib.devtools.time.FrameTimes;
 import com.nishiyu.enderframelib.devtools.window.WindowSide;
+import com.nishiyu.enderframelib.loader.client.KeyPress;
 import com.nishiyu.enderframelib.resource.McResourceText;
 import com.nishiyu.enderframelib.resource.PageProblem;
 import com.nishiyu.enderframelib.resource.ProblemKind;
 import com.nishiyu.enderframelib.resource.SourcedText;
 import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.HTMLInputElement;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Consumer;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -40,6 +46,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.lwjgl.glfw.GLFW;
 
 /** F12 のパネル（EF13-12）。実物の {@code panel.html} を、Minecraft の窓なしで動かす。 */
 class DevPanelTest {
@@ -118,7 +125,38 @@ class DevPanelTest {
         }
 
         @Override void copy(String text) { done.add("copy " + text); }
+
+        /** 入っている頁と、試しに開いた頁に渡っている値（開いていなければ null）。 */
+        List<KnownPage> pages = List.of();
+        @Nullable Map<String, Object> tried;
+        Consumer<OwnPage.Action> acted;
+
+        @Override List<KnownPage> knownPages() { return pages; }
+
+        @Override
+        TrialPage tryPage(KnownPage page, TrialPage.Way way, Consumer<OwnPage.Action> acted) {
+            done.add("try " + page.name() + " " + way.width() + "x" + way.height() + (way.hud() ? " hud" : ""));
+            tried = new TreeMap<>(way.values());
+            this.acted = acted;
+            return new TrialPage() {
+                @Override
+                public void value(String key, @Nullable Object value) {
+                    if (value == null) tried.remove(key);
+                    else tried.put(key, value);
+                }
+
+                @Override public boolean isOpen() { return tried != null; }
+
+                @Override
+                public void close() {
+                    done.add("close trial");
+                    tried = null;
+                }
+            };
+        }
     }
+
+    private static final KeyMapping KEY = new KeyMapping("key.devpaneltest", GLFW.GLFW_KEY_F12, "key.categories.misc");
 
     private final Window window = new Window();
     private final List<PageProblem> found = new ArrayList<>();
@@ -173,7 +211,7 @@ class DevPanelTest {
             McResourceText.client(name -> name.equals(text.at()) ? text : null);
         }
         ClientTemplateManager.clearCache();
-        panel.start(window, null, problems, tools, clock);
+        panel.start(window, KEY, problems, tools, clock);
         page = open(PAGE, HTML);
     }
 
@@ -215,14 +253,30 @@ class DevPanelTest {
         });
     }
 
-    /** パネルの中の要素の真ん中を、窓の上で押して離す。 */
+    /** パネルの中の要素の真ん中を、見える所まで送ってから、窓の上で押して離す。 */
     private void press(String selector) {
+        SessionTesting.read(shown(), () -> {
+            shown().dom().querySelector(selector).scrollIntoView(false);
+            return true;
+        });
+        SessionTesting.step(shown());
         var box = SessionTesting.read(shown(), () -> shown().dom().querySelector(selector).getBoundingClientRect());
         double x = place().left() + box.getX() + Math.min(box.getWidth(), 300) / 2, y = box.getY() + box.getHeight() / 2;
         assertTrue(input.pressed(x, y, 0), selector);
         assertTrue(input.released(x, y, 0), selector);
         frames();
     }
+
+    /** パネルの欄を押し、本物のキーと同じ口から打つ。 */
+    private void type(String selector, String text) {
+        press(selector);
+        for (char c : text.toCharArray()) assertTrue(input.typed(String.valueOf(c)));
+        frames();
+    }
+
+    private boolean key(int code) { return panel.key(new KeyPress(window.screen, code, 0, 0)); }
+
+    private static int count(String selector) { return SessionTesting.read(shown(), () -> shown().dom().querySelectorAll(selector).getLength()); }
 
     private static String button(String action) { return "[onclick='" + action + "']"; }
 
@@ -250,6 +304,100 @@ class DevPanelTest {
         assertEquals(before, asked);
         assertFalse(panel.content().watches());
         assertEquals(WIDTH, window.gameWidth());
+    }
+
+    private void showPages() {
+        McResourceText.folder(null);
+        window.pages = List.of(new KnownPage("mymod:shop", false, "mod/mymod"), new KnownPage("other:empty", false, "file/pack"), new KnownPage("mymod:rules", false, "mod/mymod"));
+        try (InputStream in = getClass().getResourceAsStream("/assets/enderframelib_devtools/enderframe_ui/panel.html")) {
+            SourcedText own = SourcedText.own(new String(in.readAllBytes(), StandardCharsets.UTF_8), "enderframelib_devtools:enderframe_ui/panel.html");
+            McResourceText.client(name -> name.equals(own.at()) ? own : name.equals("mymod:enderframe_ui/shop.html")
+                    ? SourcedText.own("<p>{{gold}}</p><p data-for='g in goods'>{{g.name}}</p><button onclick='buy:3'>Buy</button>", name) : null);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        panel.toggle();
+        frames();
+        press(button("tab:pages"));
+    }
+
+    @Test
+    @DisplayName("「頁」の札に、入っている頁が全て並び、欄に打つと絞れる。打つ間のキーはパネルだけが受け、Esc は欄から離れるだけ")
+    void findsAPage() {
+        showPages();
+        assertEquals(3, count("#known button"));
+        assertFalse(displayed("#try"), "選ぶまで、下は空ける");
+        assertFalse(key(GLFW.GLFW_KEY_A), "欄に打っていなければ、文字のキーは画面へ届く");
+        type("#find", "Shop".toLowerCase());
+        assertEquals(List.of(1, "mymod:shopmod/mymod"), List.of(count("#known button"), text("#known button")));
+        assertTrue(key(GLFW.GLFW_KEY_BACKSPACE) && key(GLFW.GLFW_KEY_E));
+        frames();
+        assertEquals("sho", SessionTesting.read(shown(), () -> ((HTMLInputElement) shown().element("find")).getValue()));
+        assertTrue(key(GLFW.GLFW_KEY_ESCAPE));
+        frames();
+        assertTrue(panel.showing());
+        assertFalse(key(GLFW.GLFW_KEY_A), "Esc で離れた");
+        assertFalse(key(GLFW.GLFW_KEY_ESCAPE), "次の Esc は画面へ");
+        type("#find", "zzz");
+        assertTrue(displayed("[data-if=known_none]") && count("#known button") == 0);
+    }
+
+    @Test
+    @DisplayName("頁を選ぶと、読む値が並ぶ。大きさと値を書いて開け、開いた後に打った値もすぐ渡る。頁の操作は、サーバーへ送らずに見せる")
+    void triesAPage() {
+        showPages();
+        press(button("known:client/mymod:shop"));
+        assertEquals(2, count("#try .give"));
+        assertEquals("[{\"name\": \"…\"}]", SessionTesting.read(shown(), () -> shown().dom().querySelector("[id^='give_k_goods/']").getAttribute("placeholder")));
+        type("[id^='give_k_gold/']", "12");
+        type("#try_wide", "300");
+        press(button("try:screen"));
+        assertFalse(window.done.stream().anyMatch(each -> each.startsWith("try ")), "幅だけでは開かない: " + window.done);
+        assertTrue(displayed("#try_said"));
+        type("#try_high", "200");
+        press(button("try:screen"));
+        assertEquals("try mymod:shop 300x200", window.done.getLast());
+        assertEquals(Map.of("gold", 12), window.tried);
+        type("[id^='give_k_gold/']", "3");
+        assertEquals(Map.of("gold", 123), window.tried);
+        press(button("try:fill"));
+        assertEquals("gold", window.tried.get("gold"));
+        assertEquals(3, ((List<?>) window.tried.get("goods")).size());
+        assertEquals("gold", SessionTesting.read(shown(), () -> ((HTMLInputElement) shown().dom().querySelector("[id^='give_k_gold/']")).getValue()), "打った欄も、見本の値に替わる");
+        press("[id^='give_k_goods/']");
+        assertTrue(key(GLFW.GLFW_KEY_END) && input.typed("x"));
+        frames();
+        assertEquals(3, ((List<?>) window.tried.get("goods")).size(), "読めない間は、前の値のまま");
+        assertTrue(displayed("#try_said"));
+        window.acted.accept(new OwnPage.Action("buy", "3", "", "onclick"));
+        press(button("try:full"));
+        assertEquals(List.of("close trial", "try mymod:shop 0x0"), window.done.subList(window.done.size() - 2, window.done.size()), "大きさを替えると、その大きさで開き直す");
+        press(button("try:hud"));
+        assertEquals("try mymod:shop 0x0 hud", window.done.getLast());
+        assertTrue(window.screen instanceof PanelScreen, "画面を閉じても、カーソルはパネルに残る");
+        press(button("try:close"));
+        assertEquals("close trial", window.done.getLast());
+        assertFalse(displayed(button("try:close")));
+    }
+
+    @Test
+    @DisplayName("書いた大きさと値のコードを写せる。パネルを閉じて開き直しても、打った値は残る。別の頁を選ぶと空に戻る")
+    void copiesTheCode() {
+        showPages();
+        press(button("known:client/mymod:shop"));
+        type("[id^='give_k_gold/']", "12");
+        press(button("try:kubejs"));
+        assertEquals("copy EnderFrame.open(player, 'mymod:shop').set({ gold: 12 })\n", window.done.getLast());
+        press(button("try:java"));
+        assertEquals("copy UIState page = EnderFrameAPI.get().open(player, Ui.datapack(\"mymod:shop\"));\nif (page != null) page.set(\"gold\", 12);\n", window.done.getLast());
+        panel.toggle();
+        panel.toggle();
+        frames();
+        assertEquals("12", SessionTesting.read(shown(), () -> ((HTMLInputElement) shown().dom().querySelector("[id^='give_k_gold/']")).getValue()));
+        press(button("known:client/other:empty"));
+        assertEquals(0, count("#try .give"));
+        press(button("try:java"));
+        assertEquals("copy EnderFrameAPI.get().open(player, Ui.datapack(\"other:empty\"));\n", window.done.getLast());
     }
 
     @Test

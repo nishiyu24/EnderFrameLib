@@ -39,7 +39,7 @@ final class PanelContent implements OwnPage.Listener {
         void hide();
     }
 
-    private static final List<String> TABS = List.of("elements", "problems", "time", "tools"), DETAILS = List.of("style", "attributes", "box");
+    private static final List<String> TABS = List.of("elements", "problems", "time", "pages", "tools"), DETAILS = List.of("style", "attributes", "box");
     /** 欄に出す頁の名前の長さ（後ろの、どこの頁かと大きさが隠れないように）。 */
     private static final int LONGEST_NAME = 24;
     /** 道具の答えの行の上限。 */
@@ -51,6 +51,7 @@ final class PanelContent implements OwnPage.Listener {
     private final PanelWindow window;
     private final Around around;
     private final TimeTab time;
+    private final PagesTab known;
     /** 最後に頁へ渡した値。 */
     private final Map<String, Object> given = new HashMap<>();
     private String tab = "elements", detail = "style";
@@ -118,6 +119,7 @@ final class PanelContent implements OwnPage.Listener {
         page.listener(this);
         put("notice", "");
         showOutput();
+        known = new PagesTab(window, page);
     }
 
     @SuppressWarnings("unchecked") // この木の行は、全て処理の名前
@@ -250,6 +252,7 @@ final class PanelContent implements OwnPage.Listener {
         put("bad", found.isEmpty() ? "" : String.valueOf(found.size()));
         put("no_problems", found.isEmpty());
         if (tab.equals("problems")) put("problems", found.stream().map(PanelContent::problem).toList());
+        if (tab.equals("pages")) known.show(this::put);
         if (tab.equals("tools")) tools.state().forEach(this::put);
         if (tab.equals("elements")) showDetails();
     }
@@ -304,7 +307,15 @@ final class PanelContent implements OwnPage.Listener {
                 given.put("page", value); // 欄が、もうこの値にしてある
                 chosenLook = true;
             }
-            case "tab" -> { if (TABS.contains(value)) tab = value; }
+            case "tab" -> {
+                if (TABS.contains(value)) tab = value;
+                if (tab.equals("pages")) known.enter();
+            }
+            case "known" -> known.choose(value);
+            case "give" -> known.give(action.element(), value);
+            case "find" -> { } // 欄の字は、値として届いている
+            case "sized" -> known.sized();
+            case "try" -> known.press(value);
             case "detail" -> { if (DETAILS.contains(value)) detail = value; }
             case "time" -> {
                 if (value.equals("reload")) {
@@ -343,6 +354,16 @@ final class PanelContent implements OwnPage.Listener {
         put("has_output", !output.isEmpty());
     }
 
+    /** 欄に打つのをやめる。 */
+    void leaveField() {
+        SessionContext panel = page.session();
+        if (panel == null) return;
+        panel.onLogic(() -> {
+            Element active = panel.dom().getActiveElement();
+            if (active != null) active.blur();
+        });
+    }
+
     /** パネルを押した（木の行なら、この後に行を押した知らせが来る）。 */
     void pressed() { keys = ""; }
 
@@ -359,6 +380,7 @@ final class PanelContent implements OwnPage.Listener {
     public void gone() {
         elements.forget();
         times.forget();
+        known.fields();
         keys = "";
     }
 

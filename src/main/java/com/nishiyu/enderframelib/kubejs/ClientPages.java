@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.client.ItemSpecs;
 import com.nishiyu.enderframelib.client.gui.OwnPage;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.resource.McResourceText;
+import com.nishiyu.enderframelib.resource.PackPages;
 import dev.latvian.mods.kubejs.script.KubeJSContext;
 import dev.latvian.mods.kubejs.typings.Info;
 import net.minecraft.client.Minecraft;
@@ -109,10 +110,8 @@ public final class ClientPages {
 
     /** 名前空間 {@code namespace} にある頁（資源パックと、ゲームのフォルダー）。 */
     private static Set<String> names(String namespace) {
-        String folder = "enderframe_ui/", ending = ".html";
-        Set<String> names = new TreeSet<>();
-        Minecraft.getInstance().getResourceManager().listResources("enderframe_ui", file -> file.getNamespace().equals(namespace) && file.getPath().endsWith(ending)).keySet()
-                .forEach(file -> names.add(namespace + ":" + file.getPath().substring(folder.length(), file.getPath().length() - ending.length())));
+        Set<String> names = new TreeSet<>(PackPages.of(Minecraft.getInstance().getResourceManager()).keySet());
+        names.removeIf(name -> !name.startsWith(namespace + ":"));
         McResourceText.folder().pages().stream().filter(page -> page.getNamespace().equals(namespace)).forEach(page -> names.add(page.toString()));
         return names;
     }

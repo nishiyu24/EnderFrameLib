@@ -51,7 +51,8 @@ import org.jetbrains.annotations.Nullable;
 final class PanelCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     static final String PANEL = "enderframelib_devtools:panel";
-    private static final String SHOP = "panel:shop", HUD = "panel_hud";
+    static final String SHOP = "panel:shop";
+    private static final String HUD = "panel_hud";
     private static final Path TEST = MC.gameDirectory.toPath().resolve("enderframelib/tests/devtest_tested.json"), KIT = MC.gameDirectory.toPath().resolve("enderframe_devkit");
     private static final AtomicInteger bought = new AtomicInteger();
     /** 押したボタン（{@code onclick} の値）。 */
@@ -233,6 +234,8 @@ final class PanelCheck {
             elements();
             pages();
             GamePanelCheck.time();
+            KnownPagesCheck.steps();
+            shop();
             tools();
             inWorld();
             all();
@@ -391,7 +394,7 @@ final class PanelCheck {
         String refused = tool("place", ".+");
         say(!refused.contains("/ef dev place"), "ブロックを見ていなければ、置かずに言う: %s", refused);
         for (String step : List.of("wider", "taller", "narrower", "shorter", "wider")) button("tool:place." + step);
-        say(until(() -> text(".step").contains("4") && text(".step").contains("2"), 2000), "置く画面の大きさを変える: %s", text(".step"));
+        say(until(() -> text("[data-if=can_place] .step").contains("4") && text("[data-if=can_place] .step").contains("2"), 2000), "置く画面の大きさを変える: %s", text("[data-if=can_place] .step"));
         command("tp @a 0.5 -60 0.5 0 40");
         frames(20);
         sleep(300);
