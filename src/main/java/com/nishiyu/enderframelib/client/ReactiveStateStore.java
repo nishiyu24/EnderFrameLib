@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.resource.PageProblems;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.host.ViewState;
 import io.github.bulixengine.web.Element;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -158,6 +159,12 @@ public class ReactiveStateStore {
         if (v != null) return v;
         View current = view.get();
         return current != null && !current.isClosed() ? current.state().get(key) : "";
+    }
+
+    /** {@link #get} と同じ。値が 1 度も入っていなければ null。 */
+    @Nullable String find(String key) {
+        String v = get(key);
+        return v.isEmpty() && !values.containsKey(key) ? null : v;
     }
 
     /** 値か一覧のある鍵の写し。 */

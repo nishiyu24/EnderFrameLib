@@ -7,9 +7,11 @@ import io.github.bulixengine.web.NodeList;
 import io.github.bulixengine.web.Text;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
@@ -57,6 +59,23 @@ public final class TemplateText {
         }
         m.appendTail(sb);
         return sb.toString();
+    }
+
+    /** {@link #resolve} が、文 {@code text} を解くのに {@code data} から引く鍵。 */
+    static Set<String> valueKeys(String text) {
+        Set<String> keys = new HashSet<>();
+        for (Matcher m = PLACEHOLDER.matcher(text); m.find(); ) {
+            String expr = m.group(1).trim();
+            if (expr.startsWith("i18n:") || expr.startsWith("@i18n:")) {
+                List<String> parts = splitArgs(expr.substring(expr.indexOf(':') + 1));
+                for (String arg : parts.subList(1, parts.size())) if (!arg.isEmpty() && arg.charAt(0) != '\'' && arg.charAt(0) != '"') keys.add(arg);
+            } else if (expr.contains("|") && expr.toLowerCase(Locale.ROOT).endsWith("i18n")) {
+                keys.add(expr.substring(0, expr.indexOf('|')).trim().replaceAll("^['\"]+|['\"]+$", ""));
+            } else if (!expr.startsWith("@")) {
+                keys.add(expr);
+            }
+        }
+        return keys;
     }
 
     /** 部分木の文字と属性の字句を {@code replacer} で書き換える（{@code template} の中身には降りない。書き換えは公開の DOM の変異）。 */

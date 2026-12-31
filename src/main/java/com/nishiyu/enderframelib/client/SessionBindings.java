@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 1 つのセッションの文書の MOD の束縛（論理の側。M6f-7D でエンジンのフック {@code initializeBindings}・{@code tickLocalVariables} と
@@ -121,16 +122,26 @@ final class SessionBindings implements DeclarationSink {
         return !noVariables && nowMs - envLastUpdate >= ClientLocalEnvProvider.ENV_INTERVAL_MS;
     }
 
-    /** テンプレート変数を値 {@code env} で書き直す（論理の側。前に写してから間が短ければ何もしない）。 */
-    void tickVariables(Map<String, String> env, double nowMs) {
-        if (env == null || noVariables || nowMs - envLastUpdate < ClientLocalEnvProvider.ENV_INTERVAL_MS) return;
+    /** テンプレート変数を値 {@code env} で書き直す（論理の側。前に写してから間が短ければ、変わった頁の値だけ）。 */
+    void tickVariables(@Nullable Map<String, String> env, double nowMs) {
+        if (noVariables) return;
+        if (env == null || nowMs - envLastUpdate < ClientLocalEnvProvider.ENV_INTERVAL_MS) {
+            if (variables.applyValues(session.stateStore()::find)) session.view().requestFrame();
+            return;
+        }
         envLastUpdate = nowMs;
-        if (variables.apply(env)) session.view().requestFrame();
+        applyVariablesNow(env);
     }
 
     /** テンプレート変数を今すぐ書き直す（サーバーの頁を当てて字句を足した後。間の制限を受けない）。 */
-    void applyVariablesNow(Map<String, String> env) {
-        if (env != null && variables.apply(env)) session.view().requestFrame();
+    void applyVariablesNow(@Nullable Map<String, String> env) {
+        if (env == null) return;
+        boolean changed = variables.takeTranslation(env);
+        if (changed) {
+            session.stateStore().reapply(); // 訳と頁の値の文は、エンジンが解き直す
+            variables.adopt();
+        }
+        if (variables.apply(env, session.stateStore()::find) | changed) session.view().requestFrame();
     }
 
     // ---- pub/sub ----

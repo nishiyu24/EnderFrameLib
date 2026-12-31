@@ -103,12 +103,34 @@ class DeclarationsTest {
             TemplateVariables vars = new TemplateVariables(TemplateText.NO_I18N);
             vars.collect(doc);
             assertEquals(java.util.Set.of("@fps", "@hp"), vars.keys(), "雛形の中は数えない");
-            assertTrue(vars.apply(Map.of("@fps", "60", "@hp", "20")));
+            assertTrue(vars.apply(Map.of("@fps", "60", "@hp", "20"), key -> null));
             assertEquals("60 FPS", doc.getElementById("p").getTextContent());
-            assertFalse(vars.apply(Map.of("@fps", "60", "@hp", "20", "@other", "x")), "使う鍵が同じなら書かない");
-            assertTrue(vars.apply(Map.of("@fps", "30", "@hp", "19")), "2 回目も元の文から解く（穴②）");
+            assertFalse(vars.apply(Map.of("@fps", "60", "@hp", "20", "@other", "x"), key -> null), "使う鍵が同じなら書かない");
+            assertTrue(vars.apply(Map.of("@fps", "30", "@hp", "19"), key -> null), "2 回目も元の文から解く（穴②）");
             assertEquals("30 FPS", doc.getElementById("p").getTextContent());
             assertEquals("HP 19", doc.getElementById("p").getAttribute("title"));
+        }
+    }
+
+    @Test
+    void takesOnlyTheTextThatWasLeftAsWritten() {
+        try (View v = view("<p>page</p>")) {
+            Document doc = v.window().getDocument();
+            Element a = doc.createElement("i"), b = doc.createElement("i");
+            a.setTextContent("{{i18n:k}}");
+            b.setTextContent("{{i18n:k}} {{x}}");
+            doc.getBody().appendChild(a);
+            doc.getBody().appendChild(b);
+            TemplateVariables vars = new TemplateVariables((k, args) -> "word");
+            vars.collect(a);
+            vars.collect(b);
+            assertTrue(vars.takeTranslation(Map.of("@lang", "en_us")));
+            ((io.github.bulixengine.web.Text) b.getFirstChild()).setData("word {{i18n:typed}}"); // エンジンが、打った値を入れた
+            vars.adopt();
+            assertTrue(vars.apply(Map.of("@lang", "en_us"), key -> null));
+            assertEquals("word", a.getTextContent());
+            assertEquals("word {{i18n:typed}}", b.getTextContent());
+            assertFalse(vars.takeTranslation(Map.of("@lang", "en_us")), "同じ言語では、もう頼まない");
         }
     }
 }

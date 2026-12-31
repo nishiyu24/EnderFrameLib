@@ -319,7 +319,7 @@ public class ReactiveStateStoreTest {
 
         TemplateVariables vars = new TemplateVariables((k, a) -> k);
         vars.collect(live);
-        assertTrue(vars.apply(Map.of("@level", "7")));
+        assertTrue(vars.apply(Map.of("@level", "7"), key -> null));
         received.addAll(observer.takeRecords());
 
         assertEquals("Level 7", live.getAttribute("title"));
