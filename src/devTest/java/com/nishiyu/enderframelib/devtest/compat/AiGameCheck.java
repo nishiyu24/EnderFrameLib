@@ -132,13 +132,11 @@ final class AiGameCheck {
         JsonObject options = tool.call("play", "\"picture\":true,\"steps\":[{\"key\":\"Escape\"},{\"screen\":\"PauseScreen\"},{\"press\":\"Options...\"},{\"screen\":\"OptionsScreen\"}]");
         AiToolsCheck.save("ai_game_options", AiToolsCheck.image(options, 0));
         say(!options.has("isError") && text(options).contains("\"Done\""), "一時停止から設定へ: %s", text(options));
-        if (text(options).contains("World Options...")) { // 26 から。26.3 は、この中に LAN への公開がある
-            String world = no(tool, "{\"press\":\"World Options...\"}");
-            say(world.contains("closed again") && on(() -> MC.screen instanceof OptionsScreen), "世界の設定の画面は、開いても閉じる: %s", world);
-        }
+        if (text(options).contains("World Options...")) worldOptions(tool, OptionsScreen.class); // 26 から
         play(tool, "{\"press\":\"Done\"},{\"screen\":\"PauseScreen\"}");
         String lan = no(tool, "{\"press\":\"Open to LAN\"}");
-        say(lan.contains("only for the user") && on(() -> MC.screen instanceof PauseScreen), "LAN への公開は押さない: %s", lan);
+        boolean elsewhere = lan.contains("has nothing named \"Open to LAN\"") && lan.contains("World Options...") && worldOptions(tool, PauseScreen.class); // 26.3: 世界の設定の中だけにある
+        say((lan.contains("only for the user") || elsewhere) && on(() -> MC.screen instanceof PauseScreen), "LAN への公開は押さない: %s", lan);
         String several = no(tool, "{\"press\":\"No such button\"},{\"key\":\"Escape\"}");
         say(several.contains("FAILED") && several.contains("The steps after it were not done.") && on(() -> MC.screen instanceof PauseScreen), "できない手順で止まる: %s", several);
         play(tool, "{\"key\":\"Escape\"},{\"screen\":\"\"}");
@@ -156,6 +154,14 @@ final class AiGameCheck {
         String spread = play(tool, "{\"control\":\"inventory\"},{\"slot\":36},{\"at\":[%.0f,%.0f],\"drag\":[%.0f,%.0f]},{\"key\":\"Escape\"}".formatted(at[0], at[1], to[0], to[1]));
         say(until(() -> server(p -> p.inventoryMenu.getSlot(9).getItem().getCount()) == 16 && server(p -> p.inventoryMenu.getSlot(12).getItem().getCount()) == 16, 2000), "押したまま動かして、4 つの枠に分ける: %s", spread);
         play(tool, "{\"command\":\"gamemode creative @s\"}");
+    }
+
+    /** 世界の設定の画面は、開いても閉じて、{@code from} の画面に戻る。 */
+    private static boolean worldOptions(AiToolsCheck.Tool tool, Class<?> from) throws IOException {
+        String world = no(tool, "{\"press\":\"World Options...\"}");
+        boolean kept = world.contains("closed again") && on(() -> from.isInstance(MC.screen));
+        say(kept, "世界の設定の画面は、開いても閉じる: %s", world);
+        return kept;
     }
 
     /** 持ち物の画面（176 × 166）の枠の真ん中の、窓の絵での場所。 */

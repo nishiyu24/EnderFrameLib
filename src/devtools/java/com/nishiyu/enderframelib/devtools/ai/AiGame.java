@@ -100,30 +100,31 @@ final class AiGame {
         return switch (action) {
             case "press" -> {
                 String text = f.text("press");
-                int nth = f.has("nth") ? f.whole("nth", 1, 1000) : 0, button = button(f);
+                int nth = f.has("nth") ? f.whole("nth", 1, 1000) : 0;
+                boolean right = right(f);
                 yield new Step("press \"" + text + "\"", hands -> {
-                    double[] at = hands.press(text, nth, button);
+                    double[] at = hands.press(text, nth, right);
                     sign.did("press \"" + text + "\"", at[0], at[1]);
                     return "";
                 });
             }
             case "at" -> {
                 double[] at = numbers(f, "at", Set.of(2)), to = f.has("drag") ? numbers(f, "drag", Set.of(2)) : at;
-                int button = button(f);
+                boolean right = right(f);
                 yield new Step((to == at ? "click at " : "drag to " + (int) to[0] + "," + (int) to[1] + " from ") + (int) at[0] + "," + (int) at[1], hands -> {
                     double unit = OnGame.call(() -> GameHands.unit(AiTools.WINDOW_SIDE));
                     sign.did("click", at[0] * unit, at[1] * unit);
-                    hands.click(at[0] * unit, at[1] * unit, to[0] * unit, to[1] * unit, button);
+                    hands.click(at[0] * unit, at[1] * unit, to[0] * unit, to[1] * unit, right);
                     return "";
                 });
             }
             case "slot" -> {
-                int slot = f.whole("slot", 0, 1000), to = f.has("to") ? f.whole("to", 0, 1000) : -1, button = button(f);
-                boolean shift = f.yes("shift");
+                int slot = f.whole("slot", 0, 1000), to = f.has("to") ? f.whole("to", 0, 1000) : -1;
+                boolean right = right(f), shift = f.yes("shift");
                 if (to >= 0 && shift) throw new JsonParseException(f.where() + ": \"to\" and \"shift\" do not go together");
                 yield does((shift ? "Shift+click" : "click") + " slot " + slot + (to < 0 ? "" : ", then slot " + to), hands -> {
-                    hands.slot(slot, button, shift);
-                    if (to >= 0) hands.slot(to, 0, false);
+                    hands.slot(slot, right, shift);
+                    if (to >= 0) hands.slot(to, false, false);
                 });
             }
             case "type" -> {
@@ -216,10 +217,10 @@ final class AiGame {
 
     private static int wait(JsonFields f) { return f.has("ms") ? f.whole("ms", 0, MOST_WAIT_MS) : 10_000; }
 
-    private static int button(JsonFields f) {
+    private static boolean right(JsonFields f) {
         String button = f.has("button") ? f.text("button") : "left";
         if (!button.equals("left") && !button.equals("right")) throw new JsonParseException(f.where() + ": \"button\" is \"left\" or \"right\"");
-        return button.equals("right") ? 1 : 0;
+        return button.equals("right");
     }
 
     static PageKey key(String written) {

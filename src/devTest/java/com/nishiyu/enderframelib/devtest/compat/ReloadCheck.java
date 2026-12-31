@@ -119,7 +119,7 @@ final class ReloadCheck {
         say(until(() -> ClientWebManager.getSession(PanelCheck.PANEL) != null, 3000), "DevTools のある起動では、F12 でパネルが出る");
         doing(() -> key(InputConstants.KEY_F12));
         say(until(() -> ClientWebManager.getSession(PanelCheck.PANEL) == null, 3000), "もう 1 度押すと消える");
-        doing(() -> key(InputConstants.KEY_F11 + 2)); // F13
+        doing(() -> key(InputConstants.KEY_F13));
         say(until(() -> panel().endsWith(" F13"), 3000), "頁にはほかのキーが届き、F12 は届かない（%s）", panel());
         change();
     }

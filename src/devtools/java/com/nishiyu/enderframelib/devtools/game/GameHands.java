@@ -27,6 +27,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -69,8 +70,8 @@ public final class GameHands {
 
     // ------------------------------------------------------------------ 画面
 
-    /** 文が {@code text} の部品の、{@code nth} 番目（1 から。0 なら、1 つだけのはず）を押す。押した点（GUI の座標）を返す。 */
-    public double[] press(String text, int nth, int button) {
+    /** 文が {@code text} の部品の、{@code nth} 番目（1 から。0 なら、1 つだけのはず）を、左（{@code right} なら右）のボタンで押す。押した点（GUI の座標）を返す。 */
+    public double[] press(String text, int nth, boolean right) {
         double[] at = OnGame.call(() -> {
             Screen screen = open();
             List<GameScreen.Part> found = GameScreen.named(screen, text);
@@ -81,12 +82,13 @@ public final class GameHands {
             if (!part.usable()) throw new PageHands.Missed("\"" + GameScreen.label(part) + "\" is disabled");
             return new double[] {part.x(), part.y()};
         });
-        click(at[0], at[1], at[0], at[1], button);
+        click(at[0], at[1], at[0], at[1], right);
         return at;
     }
 
     /** 開いている画面の、GUI の座標の点を押し、点 {@code toX}・{@code toY} で離す（違う点なら、押したまま動かす）。 */
-    public void click(double x, double y, double toX, double toY, int button) {
+    public void click(double x, double y, double toX, double toY, boolean right) {
+        int button = right ? InputConstants.MOUSE_BUTTON_RIGHT : InputConstants.MOUSE_BUTTON_LEFT; // 番号は版で違う
         Screen was = OnGame.call(() -> {
             Screen screen = open();
             refuse(GameScreen.kept(GameScreen.at(screen, x, y)));
@@ -106,13 +108,13 @@ public final class GameHands {
     }
 
     /** 持ち物の枠 {@code slot} を押す。 */
-    public void slot(int slot, int button, boolean shift) {
+    public void slot(int slot, boolean right, boolean shift) {
         Screen was = OnGame.call(() -> {
             Screen screen = open();
             if (!(screen instanceof AbstractContainerScreen<?> container)) throw new PageHands.Missed("The screen " + GameScreen.name(screen) + " has no slots");
             var slots = container.getMenu().slots;
             if (slot >= slots.size()) throw new PageHands.Missed("The screen has the slots 0-" + (slots.size() - 1));
-            Inside.call(container, "slotClicked", slots.get(slot), slot, button, shift ? ClickType.QUICK_MOVE : ClickType.PICKUP);
+            Inside.call(AbstractContainerScreen.class, container, "slotClicked", new Class<?>[] {Slot.class, int.class, int.class, ClickType.class}, slots.get(slot), slot, right ? 1 : 0, shift ? ClickType.QUICK_MOVE : ClickType.PICKUP);
             return screen;
         });
         settle(was);

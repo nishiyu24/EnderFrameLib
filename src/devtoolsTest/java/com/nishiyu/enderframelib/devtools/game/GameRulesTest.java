@@ -40,6 +40,14 @@ class GameRulesTest {
     }
 
     @Test
+    @DisplayName("Minecraft の中の口は、引数の型まで決めて呼ぶ（同じ名前で数の同じ口が、版によって増える）")
+    void theInsideIsCalledByItsTypes() {
+        for (var method : Inside.class.getDeclaredMethods()) {
+            if (method.getName().equals("call")) assertTrue(List.of(method.getParameterTypes()).contains(Class[].class), method.toString());
+        }
+    }
+
+    @Test
     @DisplayName("世界を LAN に公開するコマンドは、書き方を変えても断る")
     void neverPublishesTheWorld() {
         for (String line : List.of("/publish", " /publish true", "/ publish", "/minecraft:publish", "/execute as @s run publish", "/execute run execute run minecraft:publish true")) assertTrue(GameHands.publishes(line), line);

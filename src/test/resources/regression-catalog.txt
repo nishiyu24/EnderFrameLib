@@ -202,3 +202,5 @@ EF13-13 | PlacedServerPagesTest#toolsDoNotWaitForTheWatch | AI の道具で、�
 EF13-12 | ServerPageAgainTest#startsAServerPageAgain | サーバーの HTML の頁が、開発者モードの F5 で読み直されなかった（頁がもう映っていれば、何も頼まなかった）
 EF13-16 | MixedTextTest#translationWithAValue | 1 つの字に訳と頁の値を混ぜると（「{{i18n:shop.gold}}: {{gold}}」）、値が生の {{gold}} に戻り、次に変わるまでそのままだった。訳に入れる値も、鍵の名前になった
 EF13-16 | MixedTextTest#variableWithAValue | 1 つの字に {{@変数}} と頁の値を混ぜると、値が 1 度も出なかった
+EF13-14 | OtherMinecraftVersionsTest#mouseButtonsAreNamed | AI の道具で、Minecraft 26.3 の画面のボタンを押したり、押したまま動かしたりしても、何も起きなかった（左のボタンの番号が 26.3 で変わった）
+EF13-14 | GameRulesTest#theInsideIsCalledByItsTypes | AI の道具で、Minecraft 26.3 の持ち物の枠を押すと、起動によっては「argument type mismatch」で失敗した（同じ名前で引数の数も同じメソッドが 2 つあり、どちらを拾うかが決まっていなかった）

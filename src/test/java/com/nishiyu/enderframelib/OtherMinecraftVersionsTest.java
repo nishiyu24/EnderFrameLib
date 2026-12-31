@@ -103,6 +103,25 @@ class OtherMinecraftVersionsTest {
         return ModRatchetSupport.stripCommentsAndStrings(Files.readString(MC.resolve("26/java/com/nishiyu/enderframelib/mc/client/" + name + ".java")), false);
     }
 
+    /** マウスのボタンの番号は版で違う（左は 26.2 まで 0、26.3 は 1）。実機では AiGameCheck が見る。 */
+    @Test
+    @DisplayName("DevTools は、マウスのボタンを番号でなく InputConstants の名前で Minecraft へ渡す")
+    void mouseButtonsAreNamed() throws IOException {
+        List<String> bad = new ArrayList<>();
+        int calls = 0;
+        for (Path file : ModRatchetSupport.javaFiles(Path.of("src/devtools/java"))) {
+            String code = ModRatchetSupport.stripCommentsAndStrings(Files.readString(file), false);
+            for (var call = Pattern.compile("\\bOsInput\\.mouse\\(([^,]+),").matcher(code); call.find(); calls++) {
+                String button = call.group(1).trim();
+                boolean named = button.startsWith("InputConstants.MOUSE_BUTTON_") || button.equals("key.getValue()") // キーの設定が持つ番号
+                        || Pattern.compile("\\b" + Pattern.quote(button) + " = [^;]*\\bInputConstants\\.MOUSE_BUTTON_").matcher(code).find();
+                if (!named) bad.add(file + ": OsInput.mouse(" + button + ", …)");
+            }
+        }
+        assertTrue(calls > 0);
+        assertEquals(List.of(), bad);
+    }
+
     @Test
     @DisplayName("実機の台本はどの版も同じものを流し、版ごとに置くのは compat/mc の部品だけ")
     void theScriptsAreSharedByEveryVersion() throws IOException {
