@@ -16,12 +16,14 @@ import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.devtools.page.KnownPage;
 import com.nishiyu.enderframelib.devtools.page.OpenPage;
 import com.nishiyu.enderframelib.devtools.page.PageCheck;
+import com.nishiyu.enderframelib.devtools.page.PageSources;
 import com.nishiyu.enderframelib.devtools.time.FrameSections;
 import com.nishiyu.enderframelib.devtools.time.FrameSource;
 import com.nishiyu.enderframelib.devtools.time.FrameTimes;
 import com.nishiyu.enderframelib.devtools.window.WindowSide;
 import com.nishiyu.enderframelib.loader.client.KeyPress;
 import com.nishiyu.enderframelib.resource.McResourceText;
+import com.nishiyu.enderframelib.resource.PageFolder;
 import com.nishiyu.enderframelib.resource.PageProblem;
 import com.nishiyu.enderframelib.resource.ProblemKind;
 import com.nishiyu.enderframelib.resource.SourcedText;
@@ -30,6 +32,8 @@ import io.github.bulixengine.web.HTMLInputElement;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +50,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.lwjgl.glfw.GLFW;
 
 /** F12 のパネル（EF13-12）。実物の {@code panel.html} を、Minecraft の窓なしで動かす。 */
@@ -131,6 +136,8 @@ class DevPanelTest {
         @Nullable Map<String, Object> tried;
         Consumer<OwnPage.Action> acted;
 
+        @Override Map<String, @Nullable Path> sources(OpenPage page) { return PageSources.now(page); }
+
         @Override List<KnownPage> knownPages() { return pages; }
 
         @Override
@@ -161,6 +168,8 @@ class DevPanelTest {
     private final Window window = new Window();
     private final List<PageProblem> found = new ArrayList<>();
     private int asked;
+    private boolean checks;
+    private int checked = -1;
     private final PanelProblems problems = new PanelProblems() {
         @Override
         public List<PageProblem> of(OpenPage page) {
@@ -170,7 +179,13 @@ class DevPanelTest {
 
         @Override public int known(SessionContext page) { return found.size(); }
 
-        @Override public @Nullable PageCheck check(OpenPage page) { return null; }
+        /** ゲームでは、頁のファイルを調べ終えるまで、答えが無い。 */
+        @Override
+        public @Nullable PageCheck check(OpenPage page) {
+            boolean known = page.version() == checked;
+            checked = page.version();
+            return checks && known ? page.check().join() : null;
+        }
     };
     private final PanelTools tools = new PanelTools() {
         @Override
@@ -219,6 +234,7 @@ class DevPanelTest {
     void stop() {
         for (String id : List.of(DevPanel.ID, PAGE, OTHER)) ClientWebManager.clearSession(id);
         McResourceText.client(null);
+        McResourceText.folder(null);
         ClientTemplateManager.clearCache();
     }
 
@@ -398,6 +414,166 @@ class DevPanelTest {
         assertEquals(0, count("#try .give"));
         press(button("try:java"));
         assertEquals("copy EnderFrameAPI.get().open(player, Ui.datapack(\"other:empty\"));\n", window.done.getLast());
+    }
+
+    private static final String CSS = ".b {\n  color: red;\n  opacity: 1;\n}\n";
+
+    @TempDir Path game;
+
+    /** 置いた頁を開き、ボタンを選んで「スタイル」を出す。 */
+    private Path showStyles() throws IOException {
+        checks = true;
+        Path pages = Files.createDirectories(game.resolve("enderframelib/pages"));
+        Files.writeString(pages.resolve("shop.html"), "<link rel=stylesheet href=shop.css><style>body{margin:0}</style><button id=buy class=b style='width: 80px'>Buy</button>");
+        Files.writeString(pages.resolve("shop.css"), CSS);
+        McResourceText.folder(PageFolder.in(game));
+        page.post(() -> page.loadLocalHtml(McResourceText.find("pages:shop.html"), () -> McResourceText.find("pages:shop.html").text(), 400, 300));
+        SessionTesting.step(page);
+        panel.toggle();
+        frames();
+        chooseTheButton();
+        return pages.resolve("shop.css");
+    }
+
+    private void chooseTheButton() {
+        panel.content().choose(new PageMarks.OnPage(page, SessionTesting.read(page, () -> page.view().elements().handle(page.element("buy")))));
+        frames();
+    }
+
+    private String color() { return SessionTesting.read(page, () -> page.dom().getDefaultView().getComputedStyle(page.element("buy")).getPropertyValue("color")); }
+
+    /** 「スタイル」の、{@code name} の行の中（{@code part}）の選択子。 */
+    private static String line(String name, String part) {
+        return SessionTesting.read(shown(), () -> {
+            for (var each : shown().dom().querySelectorAll(".details p.own")) {
+                if (each instanceof Element row && row.getTextContent().contains(name + ":")) return "[onclick='" + row.querySelector(part).getAttribute("onclick") + "']";
+            }
+            throw new AssertionError(name);
+        });
+    }
+
+    private static final String INPUT = ".details input:not([hidden])";
+
+    @Test
+    @DisplayName("値を押すと欄になり、打つとすぐ頁に出る。Enter で決め、上下のキーで数を動かし、Esc で打つ前に戻る。保存するとその行だけが変わる（EF13-1）")
+    void editsAValueInPlace() throws IOException {
+        Path css = showStyles();
+        assertFalse(displayed(".edits"), "直すまでは、保存のボタンも出さない");
+        assertEquals("pages:shop.css:1", placeOf(".b"));
+        press(line("color", ".v"));
+        assertEquals(1, count(INPUT));
+        assertEquals("red", SessionTesting.read(shown(), () -> ((HTMLInputElement) shown().dom().querySelector(INPUT)).getValue()));
+        for (char c : "blue".toCharArray()) {
+            assertTrue(input.typed(String.valueOf(c)), "全部を選んであるので、打つと置き替わる");
+            frame();
+        }
+        frames();
+        assertEquals("rgb(0, 0, 255)", color());
+        assertEquals(1, count(INPUT), "ファイルを調べ直す間も、欄は閉じない");
+        assertTrue(key(GLFW.GLFW_KEY_ENTER));
+        frames();
+        assertEquals(0, count(INPUT));
+        assertFalse(key(GLFW.GLFW_KEY_A), "もう打っていない");
+        assertEquals(CSS, Files.readString(css));
+
+        press(line("opacity", ".v"));
+        assertTrue(panel.key(new KeyPress(window.screen, GLFW.GLFW_KEY_DOWN, 0, GLFW.GLFW_MOD_ALT)));
+        frames();
+        assertEquals("0.9", SessionTesting.read(shown(), () -> ((HTMLInputElement) shown().dom().querySelector(INPUT)).getValue()));
+        assertEquals("0.9", SessionTesting.read(page, () -> page.dom().getDefaultView().getComputedStyle(page.element("buy")).getPropertyValue("opacity")));
+        assertTrue(key(GLFW.GLFW_KEY_ESCAPE));
+        frames();
+        assertTrue(panel.showing() && count(INPUT) == 0);
+        assertEquals("1", SessionTesting.read(page, () -> page.dom().getDefaultView().getComputedStyle(page.element("buy")).getPropertyValue("opacity")));
+
+        assertTrue(displayed(".edits"));
+        press(button("edits:save"));
+        assertEquals(CSS.replace("red", "blue"), Files.readString(css));
+        assertTrue(displayed("#edits_said"));
+        press(button("edits:undo"));
+        assertEquals("rgb(255, 0, 0)", color());
+        press(button("edits:redo"));
+        assertEquals("rgb(0, 0, 255)", color());
+    }
+
+    private static String placeOf(String selector) {
+        return SessionTesting.read(shown(), () -> {
+            for (var each : shown().dom().querySelectorAll(".details p.head")) {
+                if (each instanceof Element head && head.querySelector(".n").getTextContent().equals(selector)) return head.querySelector(".place").getTextContent();
+            }
+            return null;
+        });
+    }
+
+    @Test
+    @DisplayName("宣言を足す・外す。足した後は、続けて足せる。ほかの要素を選ぶと、欄は閉じる（EF13-1）")
+    void addsAndRemovesDeclarations() throws IOException {
+        Path css = showStyles();
+        String add = SessionTesting.read(shown(), () -> {
+            for (var each : shown().dom().querySelectorAll(".details p.head")) {
+                if (each instanceof Element head && head.querySelector(".n").getTextContent().equals(".b")) return "[onclick='" + head.querySelector("button").getAttribute("onclick") + "']";
+            }
+            return null;
+        });
+        press(add);
+        assertTrue(key(GLFW.GLFW_KEY_ENTER));
+        frames();
+        assertFalse(key(GLFW.GLFW_KEY_ESCAPE), "空のままの Enter は、閉じるだけ");
+        press(add);
+        for (char c : "left:9px".toCharArray()) input.typed(String.valueOf(c));
+        assertTrue(key(GLFW.GLFW_KEY_ENTER));
+        frame();
+        assertTrue(key(GLFW.GLFW_KEY_ESCAPE), "欄が替わった直後の Esc も、画面へは届かない（画面が閉じる）");
+        frames();
+        press(button("edits:undo"));
+        press(add);
+        for (char c : "z-index: 3".toCharArray()) input.typed(String.valueOf(c));
+        assertTrue(key(GLFW.GLFW_KEY_ENTER));
+        frames();
+        assertEquals(1, count(INPUT), "続けて足せる");
+        for (char c : "top:0".toCharArray()) input.typed(String.valueOf(c));
+        press(button("detail:box"));
+        press(button("detail:style"));
+        press(line("color", "[onclick^=remove]"));
+        press(button("edits:save"));
+        assertEquals(".b {\n  opacity: 1;\n  z-index: 3;\n  top: 0;\n}\n", Files.readString(css));
+        press(line("opacity", ".v"));
+        panel.content().choose(new PageMarks.OnPage(page, SessionTesting.read(page, () -> page.view().elements().handle(page.dom().getBody()))));
+        frames();
+        assertEquals(0, count(INPUT));
+    }
+
+    @Test
+    @DisplayName("同じ規則が何か所かにあって決められなければ、書かずに選んでもらう（EF13-1）")
+    void asksWhichRuleToChange() throws IOException {
+        Path css = showStyles();
+        String twice = CSS + "@media (min-width: 9000px) {\n  .b { color: red; opacity: 1 }\n}\n";
+        Files.writeString(css, twice);
+        page.post(() -> page.loadLocalHtml(McResourceText.find("pages:shop.html"), () -> McResourceText.find("pages:shop.html").text(), 400, 300));
+        SessionTesting.step(page);
+        chooseTheButton();
+        assertEquals(2, count(".details p.where [onclick^='where:']"));
+        press(".details p.where [onclick^='where:']");
+        assertEquals(0, count(".details p.where [onclick^='where:']"));
+        press(line("color", "[onclick^=remove]"));
+        press(button("edits:save"));
+        assertEquals(twice.replaceFirst("  color: red;\n", ""), Files.readString(css));
+    }
+
+    @Test
+    @DisplayName("規則の中に規則のある規則も、1 度だけ、書いたままに並ぶ。後ろの宣言も効いている（EF13-1）")
+    void showsARuleAroundARuleOnce() throws IOException {
+        Path css = showStyles();
+        Files.writeString(css, ".b {\n  color: red;\n  .x { top: 0 }\n  opacity: 1;\n}\n.b { opacity: .5 }\n");
+        page.post(() -> page.loadLocalHtml(McResourceText.find("pages:shop.html"), () -> McResourceText.find("pages:shop.html").text(), 400, 300));
+        SessionTesting.step(page);
+        chooseTheButton();
+        List<String> own = SessionTesting.read(shown(), () -> {
+            List<String> all = new ArrayList<>();
+            for (var each : shown().dom().querySelectorAll(".details p.own")) if (each instanceof Element row) all.add((row.getClassList().contains("lost") ? "-" : "") + row.querySelector(".v").getTextContent());
+            return all;
+        });
+        assertEquals(List.of("80px", ".5", "red", "-1"), own);
     }
 
     @Test
@@ -724,7 +900,7 @@ class DevPanelTest {
         assertEquals(List.of(), clicked);
         assertTrue(text(".row.on").contains("<button id=\"buy\""), text(".row.on"));
         String details = text(".details");
-        assertTrue(details.indexOf("style=\"…\"") < details.indexOf("panel.computed") && details.indexOf("panel.computed") < details.indexOf("#buy"), details);
+        assertTrue(details.indexOf("style=\"…\"") < details.indexOf("#buy") && details.indexOf("#buy") < details.indexOf("panel.computed"), "直せる規則が先: " + details);
         assertTrue(details.contains("80 × 40") && details.contains("color: red"), details);
         press(button("detail:attributes"));
         assertTrue(text(".details").contains("onclick: buy"), text(".details"));
@@ -740,16 +916,16 @@ class DevPanelTest {
         assertEquals("8", text(".tabs small"), "閉じた枝の中も数える");
         press(".row:nth-child(5)");
         assertTrue(text(".row.on").contains("id=\"top\""), text(".row.on"));
-        assertTrue(panel.content().key(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN));
+        assertTrue(panel.content().key(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN, 0));
         frames();
         assertTrue(text(".row.on").contains("id=\"buy\""), text(".row.on"));
-        assertTrue(panel.content().key(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT));
-        assertTrue(panel.content().key(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT));
+        assertTrue(panel.content().key(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT, 0));
+        assertTrue(panel.content().key(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT, 0));
         frames();
         assertTrue(text(".row.on").startsWith("▸"), text(".row.on"));
         assertFalse(text("#tree_rows").contains("id=\"buy\""));
         press(button("tab:tools"));
-        assertFalse(panel.content().key(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN), "木を出していない間は、使わない");
+        assertFalse(panel.content().key(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN, 0), "木を出していない間は、使わない");
     }
 
     @Test

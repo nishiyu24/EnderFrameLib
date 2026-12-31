@@ -52,6 +52,7 @@ final class PanelContent implements OwnPage.Listener {
     private final Around around;
     private final TimeTab time;
     private final PagesTab known;
+    private final StyleTab styles;
     /** 最後に頁へ渡した値。 */
     private final Map<String, Object> given = new HashMap<>();
     private String tab = "elements", detail = "style";
@@ -120,6 +121,7 @@ final class PanelContent implements OwnPage.Listener {
         put("notice", "");
         showOutput();
         known = new PagesTab(window, page);
+        styles = new StyleTab(page, window);
     }
 
     @SuppressWarnings("unchecked") // この木の行は、全て処理の名前
@@ -142,7 +144,7 @@ final class PanelContent implements OwnPage.Listener {
     void choose(PageMarks.Spot spot) {
         switch (spot) {
             case PageMarks.OnPage at -> {
-                if (at.session() != target()) look(new PageLook(at.session(), problems));
+                if (at.session() != target()) look(new PageLook(at.session(), problems, styles));
                 ((PageLook) look).show(at.at());
             }
             case PageMarks.OnScreen at -> {
@@ -180,9 +182,10 @@ final class PanelContent implements OwnPage.Listener {
         if (target != null && ClientWebManager.getSession(target.sessionId()) != target) {
             SessionContext again = ClientWebManager.getSession(target.sessionId()); // 同じ名前で開き直した頁なら、見続ける
             chosenLook &= again != null;
-            look(again == null ? game : new PageLook(again, problems));
+            look(again == null ? game : new PageLook(again, problems, styles));
         }
         if (!chosenLook) follow(front);
+        styles.frame();
         if (tab.equals("elements")) {
             look.read(now);
             elements.show(look.tree());
@@ -202,7 +205,7 @@ final class PanelContent implements OwnPage.Listener {
     /** 使う人が選ぶまでは、一番手前の頁。頁の無い画面なら、ゲームの画面。 */
     private void follow(@Nullable SessionContext front) {
         if (front == null) look(game);
-        else if (front != target()) look(new PageLook(front, problems));
+        else if (front != target()) look(new PageLook(front, problems, styles));
     }
 
     /**
@@ -278,6 +281,7 @@ final class PanelContent implements OwnPage.Listener {
 
     private void showDetails() {
         put("details", look.details(detail));
+        styles.show(this::put, target() != null && detail.equals("style"));
         Map<String, String> box = detail.equals("box") ? look.box() : null;
         put("has_box", box != null);
         if (box != null) box.forEach(this::put);
@@ -303,12 +307,13 @@ final class PanelContent implements OwnPage.Listener {
                 SessionContext session = ClientWebManager.getSession(value);
                 if (value.equals(GameLook.ID)) look(game);
                 else if (session == null || session.ofTool()) return;
-                else if (session != target) look(new PageLook(session, problems));
+                else if (session != target) look(new PageLook(session, problems, styles));
                 given.put("page", value); // 欄が、もうこの値にしてある
                 chosenLook = true;
             }
             case "tab" -> {
                 if (TABS.contains(value)) tab = value;
+                styles.leave();
                 if (tab.equals("pages")) known.enter();
             }
             case "known" -> known.choose(value);
@@ -316,7 +321,13 @@ final class PanelContent implements OwnPage.Listener {
             case "find" -> { } // 欄の字は、値として届いている
             case "sized" -> known.sized();
             case "try" -> known.press(value);
-            case "detail" -> { if (DETAILS.contains(value)) detail = value; }
+            case "detail" -> {
+                if (DETAILS.contains(value)) detail = value;
+                styles.leave();
+            }
+            case "edit", "add", "remove", "where", "edits" -> styles.press(action.name(), value);
+            case "" -> { } // 書き替えられない行
+            case "typed" -> styles.typed(action.element(), value);
             case "time" -> {
                 if (value.equals("reload")) {
                     time.page.follow();
@@ -367,8 +378,12 @@ final class PanelContent implements OwnPage.Listener {
     /** パネルを押した（木の行なら、この後に行を押した知らせが来る）。 */
     void pressed() { keys = ""; }
 
-    /** 木を押した後の矢印のキー。使ったら true。 */
-    boolean key(int code) {
+    /** 書き替えの欄に打つ間のキーと、木を押した後の矢印のキー。使ったら true。 */
+    boolean key(int code, int modifiers) {
+        if (styles.key(code, modifiers)) {
+            listedAt = 0;
+            return true;
+        }
         Branches<?> tree = keys.equals("tree") && tab.equals("elements") ? look.tree() : keys.equals("times") && tab.equals("time") ? time.tree() : null;
         if (tree == null || !tree.key(code)) return false;
         listedAt = 0;
@@ -381,6 +396,7 @@ final class PanelContent implements OwnPage.Listener {
         elements.forget();
         times.forget();
         known.fields();
+        styles.leave();
         keys = "";
     }
 

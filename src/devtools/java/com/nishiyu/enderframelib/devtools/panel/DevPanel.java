@@ -191,11 +191,11 @@ public final class DevPanel implements PageTool {
             return true;
         }
         if (!focused) return false;
+        if (content.key(press.code(), press.modifiers())) return true;
         if (typing() && press.code() == GLFW.GLFW_KEY_ESCAPE) {
             content.leaveField();
             return true;
         }
-        if (content.key(press.code())) return true;
         if (!typing() && !KEYS.contains(press.code())) return false;
         content.page.session().input().key(press.code(), press.scanCode(), press.modifiers(), true, false);
         return true;

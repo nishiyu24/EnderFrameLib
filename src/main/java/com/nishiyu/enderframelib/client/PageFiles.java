@@ -14,10 +14,12 @@ import com.nishiyu.enderframelib.resource.SourcedText;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
@@ -53,7 +55,21 @@ public final class PageFiles {
      */
     public record Used(String written, SourcedText file) {}
 
+    /**
+     * まだファイルに書いていない書き替え（EF13-1）。
+     *
+     * @param written 頁に書いてあるファイルの名前（頁の HTML なら空）
+     * @param at      ファイルの名前（Java が作った HTML なら null）
+     * @param from    ファイルの本文
+     * @param to      書き替えた本文
+     */
+    public record Rewritten(String written, @Nullable String at, String from, String to) {}
+
     private final Map<String, Read> read = new ConcurrentHashMap<>();
+    /** 書き替え（鍵は {@link #read} と同じ）。頁を読み直すか、元のファイルが変わると、捨てる。 */
+    private final Map<String, Rewritten> rewritten = new ConcurrentHashMap<>();
+    /** サーバーが本文を送った、フォルダーの CSS の名前（{@link #style} では読まない）。 */
+    private final Set<String> sent = ConcurrentHashMap.newKeySet();
     private final PageProblems problems;
     private final WorkTimes work;
     /** 頁か CSS を読むたびに進む数（書くのは論理の側だけ）。 */
@@ -88,6 +104,8 @@ public final class PageFiles {
     void opened(@Nullable Supplier<@Nullable String> file, SourcedText page) {
         read.clear();
         scripts.clear();
+        rewritten.clear();
+        sent.clear();
         origin = page.origin();
         at = page.at();
         served = false;
@@ -114,7 +132,10 @@ public final class PageFiles {
      */
     public @Nullable String style(String name) {
         String from = at;
-        if (served && PageFolder.names(PageNames.from(from, name))) return null;
+        if (served && PageFolder.names(PageNames.from(from, name))) {
+            if (serverIsHere.getAsBoolean() && sent.add(name)) version++;
+            return null;
+        }
         SourcedText css = work.timed(WorkPart.FILE, name, () -> McResourceText.find(from, name));
         read.put(name, new Read(() -> McResourceText.find(from, name).text(), print(css.text())));
         version++;
@@ -124,7 +145,7 @@ public final class PageFiles {
         }
         problems.fixed(ProblemKind.FILE, name.trim());
         if (css.origin() == PageOrigin.SERVER) origin = PageOrigin.SERVER;
-        return css.text();
+        return shown(name, css).text();
     }
 
     /** {@link #style} で読んだ {@code name} を、スクリプトとして動かす。 */
@@ -197,9 +218,44 @@ public final class PageFiles {
         Read page = read.get(PAGE);
         String html = page != null ? page.file.get() : made;
         List<Used> all = new ArrayList<>();
-        all.add(new Used("", served && from != null ? McResourceText.find(from) : new SourcedText(html == null ? "" : html, origin, from)));
-        for (String name : read.keySet()) if (!name.equals(PAGE)) all.add(new Used(name, McResourceText.find(from, name)));
+        all.add(new Used(PAGE, shown(PAGE, served && from != null ? McResourceText.find(from) : new SourcedText(html == null ? "" : html, origin, from))));
+        Set<String> names = new TreeSet<>(read.keySet());
+        names.addAll(sent);
+        for (String name : names) if (!name.equals(PAGE)) all.add(new Used(name, shown(name, McResourceText.find(from, name))));
         return all;
+    }
+
+    // ------------------------------------------------------------------ 書き替え（開発の道具。EF13-1）
+
+    /** {@code file} の代わりに見せる本文。書き替えた後でファイルが変わっていれば、ファイルの方を見せる。 */
+    private SourcedText shown(String written, SourcedText file) {
+        Rewritten to = rewritten.get(written);
+        if (to == null) return file;
+        if (to.from.equals(file.text())) return new SourcedText(to.to, file.origin(), file.at());
+        rewritten.remove(written, to);
+        return file;
+    }
+
+    /**
+     * {@link #used} のファイル {@code file} を、本文が {@code text} であるかのように扱う。ファイルには書かない。頁に出すのは、呼んだ側。元の本文に
+     * 戻せば、書き替えていないのと同じ。
+     */
+    public void rewrite(Used file, String text) {
+        Rewritten before = rewritten.get(file.written);
+        String from = before != null ? before.from : file.file.text();
+        if (from.equals(text)) rewritten.remove(file.written);
+        else rewritten.put(file.written, new Rewritten(file.written, file.file.at(), from, text));
+        version++;
+    }
+
+    /** まだファイルに書いていない書き替え（名前の順）。 */
+    public List<Rewritten> rewritten() { return rewritten.values().stream().sorted(Comparator.comparing(Rewritten::written)).toList(); }
+
+    /** {@code done} をファイルに書いた。この頁にはもう出ているので、見張りに変わったと言わせない（頁を読み直すと、打った文字が消える）。 */
+    public void saved(Rewritten done) {
+        rewritten.remove(done.written, done);
+        read.computeIfPresent(done.written, (name, before) -> new Read(before.file, print(done.to)));
+        version++;
     }
 
     /** 頁のファイル（{@code ns:enderframe_ui/shop.html}。Java が作った HTML なら null）。 */

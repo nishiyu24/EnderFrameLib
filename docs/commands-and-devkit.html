@@ -103,7 +103,8 @@ mods draw. Nothing is hidden. Off, the game keeps the whole window and the panel
 <li><strong>Reload</strong>: starts the page again and reads its files again. Values from the server stay, typed text is lost. A game screen is built again.</li>
 <li>The list below the buttons chooses what to look at: the game screen with the layers of the HUD, or a page (screens, HUDs, pages in the world).
 The button next to it closes the page or the screen.</li>
-<li><strong>Elements</strong>: click a row to choose it, and ▸ to open it. After a click, the arrow keys move in the tree.</li>
+<li><strong>Elements</strong>: click a row to choose it, and ▸ to open it. After a click, the arrow keys move in the tree. Under <strong>Style</strong> you can change the CSS
+and save it, as described below.</li>
 <li><strong>Problems</strong>: the mistakes in the page, as described below.</li>
 <li><strong>Time</strong>: how long the whole game takes for one frame, or how long one page takes to open and to run, and which part takes it, as described below.</li>
 <li><strong>Pages</strong>: every page that is installed, to search, try and copy the code for, as described below.</li>
@@ -115,6 +116,15 @@ pressing it once more closes the panel.</p>
 <p><strong>To look at a page in the world</strong>, turn to it and press F12. Then either press <strong>Pick</strong> and click an element of the page (up to 64 blocks away),
 or choose the page in the list (it says “world, other”) and click a row in <strong>Elements</strong>. The frame around the chosen element is only drawn on
 screens and HUDs, not on a page in the world.</p>
+<p id="edit-styles"><strong>To change the CSS</strong>, choose an element and look under <strong>Style</strong>:</p>
+<ul>
+<li>Click a value and type. The page changes while you type. ↑ and ↓ change the number at the cursor by 1 (Shift 10, Ctrl 100, Alt 0.1), Enter keeps the value and Esc takes it back.</li>
+<li><strong>+</strong> next to a rule adds a declaration such as <code>color: red</code>, and <strong>×</strong> removes one. <strong>Undo</strong> and <strong>Redo</strong> go through your changes, also after saving.</li>
+<li>The changes are only in the game until you press <strong>Save</strong>. Then the panel writes them to the CSS or HTML file: only the lines that you changed are different, and typed text in the page stays.</li>
+<li>If the same rule is written in several places and the panel cannot tell which one is used, it lists them and lets you choose. If another program has changed the file, the panel does not write over it.</li>
+</ul>
+<p>Files in the <a href="getting-started.html#section-3">folder for pages</a> and the sources of a mod that you run from its project can be saved. For a page in a mod file, a pack or a data pack, or one whose HTML comes from Java code,
+you see the changes but cannot save them. A file that is read by <code>@import</code> cannot be changed here. Reading the page again takes away what is not saved; <strong>Redo</strong> brings it back.</p>
 <p><strong>Time</strong> measures only while this tab is shown. It works on every screen and while you play, so you can see what a menu, a HUD or a mod costs.
 <strong>Average now</strong> lists the parts of the last second, <strong>Slowest frame</strong> those of the longest frame since it started, and <strong>Hold</strong> stops the
 numbers so that you can read them. The names are the ones that Minecraft and the mods give to their own work; what has no name is “the rest”. Each

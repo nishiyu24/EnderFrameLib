@@ -235,6 +235,7 @@ final class PanelCheck {
             pages();
             GamePanelCheck.time();
             KnownPagesCheck.steps();
+            StyleCheck.steps();
             shop();
             tools();
             inWorld();

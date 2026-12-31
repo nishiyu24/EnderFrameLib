@@ -14,14 +14,18 @@ import com.nishiyu.enderframelib.devtools.DevTools;
 import com.nishiyu.enderframelib.devtools.loader.client.FrameParts;
 import com.nishiyu.enderframelib.devtools.loader.client.ModNames;
 import com.nishiyu.enderframelib.devtools.page.KnownPage;
+import com.nishiyu.enderframelib.devtools.page.OpenPage;
 import com.nishiyu.enderframelib.devtools.page.PageReload;
+import com.nishiyu.enderframelib.devtools.page.PageSources;
 import com.nishiyu.enderframelib.devtools.time.FrameSections;
 import com.nishiyu.enderframelib.devtools.window.SharedWindow;
 import com.nishiyu.enderframelib.devtools.window.WindowSide;
 import com.nishiyu.enderframelib.resource.McResourceText;
 import com.nishiyu.enderframelib.server.EnderFrameDataPackManager;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -167,6 +171,9 @@ class PanelWindow {
         Minecraft mc = Minecraft.getInstance();
         return KnownPage.all(mc.getResourceManager(), McResourceText.folder(), mc.hasSingleplayerServer() ? EnderFrameDataPackManager.getAvailableShortIds() : List.of());
     }
+
+    /** 頁のファイルの、書いてよい場所（{@link PageSources}）。 */
+    Map<String, @Nullable Path> sources(OpenPage page) { return PageSources.now(page); }
 
     /** 頁を試しに開く。 */
     TrialPage tryPage(KnownPage page, TrialPage.Way way, Consumer<OwnPage.Action> acted) { return TrialPage.open(page, way, acted); }

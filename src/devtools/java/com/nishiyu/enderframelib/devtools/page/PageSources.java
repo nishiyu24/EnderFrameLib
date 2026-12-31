@@ -18,12 +18,15 @@ public final class PageSources {
 
     /** ファイルの名前 → 場所（JAR や資源パックの中で、直せなければ null）。頁の HTML が初め。裏のスレッドから。 */
     public static Map<String, @Nullable Path> of(OpenPage page) {
-        return OnGame.call(() -> {
-            SourceFolders written = SourceFolders.ofThisLaunch();
-            Map<String, @Nullable Path> found = new LinkedHashMap<>();
-            for (PageFiles.Used each : page.session().files().used()) if (each.file().at() != null) found.put(each.file().at(), file(each.file().at(), written));
-            return found;
-        });
+        return OnGame.call(() -> now(page));
+    }
+
+    /** {@link #of} と同じ（Minecraft のスレッドから）。 */
+    public static Map<String, @Nullable Path> now(OpenPage page) {
+        SourceFolders written = SourceFolders.ofThisLaunch();
+        Map<String, @Nullable Path> found = new LinkedHashMap<>();
+        for (PageFiles.Used each : page.session().files().used()) if (each.file().at() != null) found.put(each.file().at(), file(each.file().at(), written));
+        return found;
     }
 
     private static @Nullable Path file(String name, SourceFolders written) {

@@ -113,4 +113,46 @@ class PageFilesTest {
             assertNull(names.atServer("mymod:a.png"), "サーバーの頁でなければ、頼まない");
         }
     }
+
+    @Test
+    @DisplayName("ファイルに書いていない書き替えは、頁にだけ見せる。書いたら見張りに言わせず、ほかで変わったファイルには負ける（EF13-1）")
+    void showsWhatIsNotSavedYet() {
+        PageFiles.Used css = files.used().get(1);
+        files.rewrite(css, "p{color:blue}");
+        assertEquals("p{color:blue}", files.style("mymod:a.css"));
+        assertEquals("p{color:blue}", files.used().get(1).file().text());
+        assertFalse(files.changes().any(), "ファイルは変わっていない");
+        files.rewrite(files.used().get(1), "p{color:red}");
+        assertEquals(List.of(), files.rewritten(), "元に戻せば、書き替えていないのと同じ");
+
+        files.rewrite(files.used().get(1), "p{color:lime}");
+        PageFiles.Rewritten lime = files.rewritten().getFirst();
+        assertEquals(new PageFiles.Rewritten("mymod:a.css", css.file().at(), "p{color:red}", "p{color:lime}"), lime);
+        disk.put("mymod:a.css", lime.to());
+        files.saved(lime);
+        assertFalse(files.changes().any());
+        assertEquals("p{color:lime}", files.style("mymod:a.css"));
+
+        files.rewrite(files.used().get(1), "p{color:blue}");
+        disk.put("mymod:a.css", "p{color:black}");
+        assertEquals(Set.of("mymod:a.css"), files.changes().styles());
+        assertEquals("p{color:black}", files.style("mymod:a.css"));
+        assertEquals(List.of(), files.rewritten());
+
+        files.rewrite(files.used().getFirst(), "<p>3</p>");
+        assertEquals("<p>3</p>", files.used().getFirst().file().text());
+        files.opened(() -> disk.get("mymod:a.html"), SourcedText.own(disk.get("mymod:a.html")));
+        assertEquals("<p>1</p>", files.used().getFirst().file().text(), "頁を読み直したら、捨てる");
+    }
+
+    @Test
+    @DisplayName("このゲームの中のサーバーが送った CSS のファイルも、使っているファイルに入る。ほかのサーバーのものは入らない（EF13-1）")
+    void knowsTheStylesThatTheServerSent() {
+        for (boolean here : new boolean[]{false, true}) {
+            PageFiles page = new PageFiles(problems, new WorkTimes(), () -> here);
+            page.servedByServer("pages:shop.html");
+            assertNull(page.style("shop.css"), "本文は、サーバーが頁と一緒に送っている");
+            assertEquals(here ? List.of("", "shop.css") : List.of(""), page.used().stream().map(PageFiles.Used::written).toList());
+        }
+    }
 }

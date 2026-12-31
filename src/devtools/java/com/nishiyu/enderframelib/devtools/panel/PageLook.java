@@ -6,6 +6,7 @@ import com.nishiyu.enderframelib.client.SessionFrame;
 import com.nishiyu.enderframelib.devtools.DevTools;
 import com.nishiyu.enderframelib.devtools.page.ElementFacts;
 import com.nishiyu.enderframelib.devtools.page.OpenPage;
+import com.nishiyu.enderframelib.devtools.page.PageCheck;
 import com.nishiyu.enderframelib.devtools.page.PageChanges;
 import com.nishiyu.enderframelib.devtools.tree.Branches;
 import com.nishiyu.enderframelib.devtools.tree.Outline;
@@ -20,6 +21,7 @@ final class PageLook implements Look {
     final SessionContext session;
     private final OpenPage page;
     private final PanelProblems problems;
+    private final StyleTab styles;
     private final Branches<ElementHandle> tree = new Branches<>();
     private @Nullable PageChanges changes;
     /** 枝がある頁の版。 */
@@ -31,10 +33,13 @@ final class PageLook implements Look {
     private @Nullable SessionFrame factsFrame;
     private boolean askingFacts;
     private long factsAt;
+    /** 要素のことを読んだときの、ファイルの版（絵の変わらない書き替えもある）。 */
+    private int factsVersion;
 
-    PageLook(SessionContext session, PanelProblems problems) {
+    PageLook(SessionContext session, PanelProblems problems, StyleTab styles) {
         this.session = session;
         this.problems = problems;
+        this.styles = styles;
         page = new OpenPage(session);
     }
 
@@ -77,7 +82,9 @@ final class PageLook implements Look {
         ElementHandle of = tree.chosen();
         if (of == null || askingFacts) return;
         SessionFrame frame = session.frame();
-        if (of.equals(factsOf) && (frame == factsFrame || time - factsAt < EVERY_MS)) return;
+        int written = session.files().version();
+        if (of.equals(factsOf) && (frame == factsFrame && written == factsVersion || time - factsAt < EVERY_MS)) return;
+        factsVersion = written;
         askingFacts = true;
         factsAt = time;
         factsFrame = frame;
@@ -109,7 +116,8 @@ final class PageLook implements Look {
         if (of == null) return Details.note("enderframelib_devtools.panel.reading");
         if (part.equals("attributes")) return Details.attributes(of);
         if (part.equals("box")) return of.report() == null ? Details.note("enderframelib_devtools.panel.not_shown") : List.of();
-        return Details.style(of, problems.check(page));
+        PageCheck check = problems.check(page);
+        return styles.rows(session, tree.chosen(), check != null, () -> Details.style(of, check, styles));
     }
 
     @Override public @Nullable Map<String, String> box() { return facts() == null || facts().report() == null ? null : Details.box(facts().report()); }
