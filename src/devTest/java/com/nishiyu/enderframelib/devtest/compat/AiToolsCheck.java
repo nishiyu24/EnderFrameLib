@@ -31,8 +31,8 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 
 /**
- * 世界にいる間に {@code /ef dev ai on} で AI の道具とつなぐ（{@code -Dcompat.check=aitools}。EF13-8）。AI の道具の代わりに、チャットの「写す」の設定どおりに
- * 別の Java を動かして、前の形（initialize）で話す。{@code -Dcompat.ai=<分>} なら、その後に {@code compat/ai.json} へ設定を書き、本物の AI の道具が
+ * ワールドにいる間に {@code /ef dev ai on} で AI のツールとつなぐ（{@code -Dcompat.check=aitools}。EF13-8）。AI のツールの代わりに、チャットの「コピー」の設定どおりに
+ * 別の Java を動かして、前の形（initialize）で話す。{@code -Dcompat.ai=<分>} なら、その後に {@code compat/ai.json} へ設定を書き、本物の AI のツールが
  * つながるのを待つ（{@code compat/ai.done} が出来るまで）。
  */
 final class AiToolsCheck {
@@ -71,7 +71,7 @@ final class AiToolsCheck {
         JsonObject first = tool.call("picture", "\"page\":\"ai/pages:devtest_ai\",\"compare\":true");
         say(red(image(first, 0)) > 50 && blue(image(first, 0)) == 0, "撮る: %s", text(first));
         Files.writeString(CSS, Files.readString(CSS).replace("#ff0000", "#0000ff"));
-        CompatCheck.sleep(1500); // 見張りの回が過ぎても、画面に出していないページの変化は、道具が見つける
+        CompatCheck.sleep(1500); // 見張りの回が過ぎても、画面に出していないページの変化は、ツールが見つける
         JsonObject changed = tool.call("picture", "\"page\":\"ai/pages:devtest_ai\",\"compare\":true");
         say(blue(image(changed, 0)) > 50 && red(image(changed, 0)) == 0 && text(changed).contains("Changed since its files were edited: "), "CSS を直して撮り直す: %s", text(changed));
         String css = Files.readString(CSS);
@@ -104,12 +104,12 @@ final class AiToolsCheck {
         keys(tool);
         doing(() -> MC.screen.onClose());
         String[] left = {""};
-        say(until(() -> !(left[0] = pages(tool)).contains("ai/"), 3_000), "遊ぶ人が閉じたら、無くなる: %s", left[0]);
+        say(until(() -> !(left[0] = pages(tool)).contains("ai/"), 3_000), "プレイヤーが閉じたら、無くなる: %s", left[0]);
         tool.call("open", "\"name\":\"pages:devtest_ai\",\"width\":240,\"height\":120");
         String hover = text(tool.call("hover", "\"selector\":\"#buy\",\"page\":\"ai/pages:devtest_ai\""));
         say(hover.startsWith("The mouse is on #buy."), "画面に出していないページは、指せる: %s", hover);
         many(tool, "動かないページ", "ai/pages:devtest_ai", 240);
-        boolean draws = pages.startsWith("Minecraft 1.21"); // 26 は、3D と実体をまだ描かない
+        boolean draws = pages.startsWith("Minecraft 1.21"); // 26 は、3D とエンティティをまだ描かない
         turning(tool, draws, false);
         turning(tool, draws, true);
         doing(() -> MC.screen.onClose());
@@ -132,25 +132,25 @@ final class AiToolsCheck {
         say(entered.contains("The page sent the action buy with \"sword\""), "ボタンへ移って、Enter で押せる: %s", entered);
     }
 
-    /** 遊ぶ人が開いたページを押すと、遊ぶ人が押したのと同じに、サーバーへ届く。 */
+    /** プレイヤーが開いたページを押すと、プレイヤーが押したのと同じに、サーバーへ届く。 */
     private static void theirs(Tool tool) throws IOException {
         MC.execute(() -> MC.player.connection.sendCommand("efdev machine"));
-        say(until(() -> MC.screen instanceof SampleMachine.MachineScreen && OnPage.text("#count").matches("\\d+"), 10_000), "遊ぶ人が機械のページを開く");
+        say(until(() -> MC.screen instanceof SampleMachine.MachineScreen && OnPage.text("#count").matches("\\d+"), 10_000), "プレイヤーが機械のページを開く");
         String first = OnPage.text("#pressed"); // 1 度も押していなければ、サーバーはまだ値を送っていない
         int before = first.matches("\\d+") ? Integer.parseInt(first) : 0;
         String pressed = text(tool.call("click", "\"page\":\"" + SampleMachine.INSTANCE + "\",\"selector\":\"#press\""));
-        say(until(() -> OnPage.text("#pressed").equals(String.valueOf(before + 1)), 5_000), "遊ぶ人のページを押すと、サーバーの数が変わる（%d → %s）: %s", before, OnPage.text("#pressed"), pressed);
+        say(until(() -> OnPage.text("#pressed").equals(String.valueOf(before + 1)), 5_000), "プレイヤーのページを押すと、サーバーの数が変わる（%d → %s）: %s", before, OnPage.text("#pressed"), pressed);
         doing(() -> MC.screen.onClose());
     }
 
-    /** 回り続ける 3D と実体のあるページも、待たずに、いつも同じ絵で撮れる。{@code show} なら、画面に出したページ。 */
+    /** 回り続ける 3D とエンティティのあるページも、待たずに、いつも同じ絵で撮れる。{@code show} なら、画面に出したページ。 */
     private static void turning(Tool tool, boolean draws, boolean show) throws IOException {
         String opened = text(tool.call("open", "\"name\":\"pages:devtest_ai3d\",\"width\":320,\"height\":120,\"show\":" + show));
         say(opened.contains("Values that the page reads and nobody has set: title.") && opened.contains(draws ? "empty box: mc-entity#none (there is no entity minecraft:nobody)." : "empty box: mc-entity#cow, mc-entity#none, mc-scene#pit (this version of Minecraft does not draw them yet).") && opened.contains(PAGE3D.getFileName().toString()), "開いた答え: %s", opened);
         JsonObject last = tool.call("picture", "\"page\":\"ai/pages:devtest_ai3d\"");
         BufferedImage picture = image(last, 0);
         save("ai_3d" + (show ? "_shown" : ""), picture);
-        say(draws == colors(picture, 0, 100) > 10 && draws == colors(picture, 100, 200) > 10 && colors(picture, 200, 300) == 1, "場面と実体が写り、無い実体の所は空（%d・%d・%d 色）", colors(picture, 0, 100), colors(picture, 100, 200), colors(picture, 200, 300));
+        say(draws == colors(picture, 0, 100) > 10 && draws == colors(picture, 100, 200) > 10 && colors(picture, 200, 300) == 1, "場面とエンティティが写り、無いエンティティの所は空（%d・%d・%d 色）", colors(picture, 0, 100), colors(picture, 100, 200), colors(picture, 200, 300));
         many(tool, show ? "回る 3D のある、画面に出したページ" : "回る 3D のあるページ", "ai/pages:devtest_ai3d", 320);
         String same = text(tool.call("picture", "\"page\":\"ai/pages:devtest_ai3d\""));
         say(same.contains("Nothing changed since the last picture."), "3D は、いつ撮っても同じ絵: %s", same);
@@ -178,20 +178,20 @@ final class AiToolsCheck {
         }
     }
 
-    /** 本物の AI の道具を待つ。 */
+    /** 本物の AI のツールを待つ。 */
     private static void real() throws Exception {
         Files.writeString(CSS, Files.readString(CSS).replace("#0000ff", "#ff0000"));
         PagesCheck.answer("ef dev ai on", "[");
         Path done = Path.of("compat/ai.done");
         Files.deleteIfExists(done);
         Files.writeString(Path.of("compat/ai.json"), on(AiToolsCheck::copied));
-        say(until(() -> Files.exists(done), Long.getLong("compat.ai") * 60_000), "本物の AI の道具が終えた");
+        say(until(() -> Files.exists(done), Long.getLong("compat.ai") * 60_000), "本物の AI のツールが終えた");
         Files.deleteIfExists(Path.of("compat/ai.json"));
         CompatCheck.note("終わりの CSS: %s", Files.readString(CSS));
         PagesCheck.answer("ef dev ai off", "AI");
     }
 
-    /** 「写す」を押すと写る文。 */
+    /** 「コピー」を押すとコピーされる文。 */
     static String copied() throws ReflectiveOperationException {
         var all = ChatComponent.class.getDeclaredField("allMessages");
         all.setAccessible(true);
@@ -204,7 +204,7 @@ final class AiToolsCheck {
         throw new IllegalStateException("no text to copy");
     }
 
-    /** 画面の上の真ん中に、印の青い帯があるか（世界の上と、ページの上で同じ色）。 */
+    /** 画面の上の真ん中に、印の青い帯があるか（ワールドの上と、ページの上で同じ色）。 */
     private static boolean sign(BufferedImage window) {
         int rgb = window.getRGB(window.getWidth() / 2, 1);
         return (rgb & 255) > (rgb >> 16 & 255) + 60 && (rgb >> 16 & 255) < 80;
@@ -231,14 +231,14 @@ final class AiToolsCheck {
         return ImageIO.read(new ByteArrayInputStream(Base64.getDecoder().decode(content.get(number + 1).getAsJsonObject().get("data").getAsString())));
     }
 
-    /** 設定どおりに動かした、AI の道具の代わり。 */
+    /** 設定どおりに動かした、AI のツールの代わり。 */
     static final class Tool implements AutoCloseable {
         private final Process process;
         private final BufferedWriter out;
         private final BufferedReader in;
         private int id;
 
-        /** @param settings チャットの「写す」で写る設定 */
+        /** @param settings チャットの「コピー」でコピーされる設定 */
         Tool(String settings) throws IOException {
             JsonObject server = JsonParser.parseString(settings).getAsJsonObject().getAsJsonObject("mcpServers").getAsJsonObject("enderframelib");
             List<String> command = new ArrayList<>(List.of(server.get("command").getAsString()));

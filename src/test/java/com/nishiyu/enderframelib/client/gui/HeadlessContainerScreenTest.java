@@ -131,7 +131,7 @@ public class HeadlessContainerScreenTest {
         }
     }
 
-    /** 以前は、コンテナ画面の {@code state} がセッションの店そのものなので、直後の文書の入れ替えで結びが消えた（EF2-2）。 */
+    /** 以前は、コンテナ画面の {@code state} がセッションのストアそのものなので、直後の文書の入れ替えで結びが消えた（EF2-2）。 */
     @Test
     @DisplayName("registerWebActions で結んだ値と見張りは、テンプレートの読み込みの後も届く")
     void screenBindingsSurviveTheDocumentLoad() {
@@ -346,7 +346,7 @@ public class HeadlessContainerScreenTest {
             try {
                 screen.removed();
             } catch (NullPointerException ignored) {
-                // AbstractContainerScreen#removed は、試験には無い Minecraft の実体を使う
+                // AbstractContainerScreen#removed は、試験には無い Minecraft のエンティティを使う
             }
             assertEquals(List.of(0, 0, 0, 0), List.of(inputSlot.x, inputSlot.y, outputSlot.x, outputSlot.y));
         }

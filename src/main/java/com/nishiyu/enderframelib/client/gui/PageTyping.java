@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.Rect2i;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ページの欄に打つ間のキーを、ほかの MOD の受け手より先にページへ渡す（EF7-5）。レシピを見る MOD は Minecraft の欄しか欄と見ないので、品物の上に
+ * ページの欄に打つ間のキーを、ほかの MOD の受け手より先にページへ渡す（EF7-5）。レシピを見る MOD は Minecraft の欄しか欄と見ないので、アイテムの上に
  * ポインターがあると、ページの欄に打った「r」でレシピを開く。ページの外を押したらページの欄から離れ、ページを押したら画面のほかの部品から離れる
  * （打つ先は、いつも最後に押した所）。
  */
@@ -21,7 +21,7 @@ public final class PageTyping {
     /** 受け手を登録する（クライアントの初期化が 1 回呼ぶ）。キーは {@code KeyboardHandlerMixin} が渡す。 */
     public static void register(ClientEvents events) { events.screenPressedFirst(PageTyping::pressed); }
 
-    /** ページに重ねた道具のキーか、欄に打っているキーなら、渡して true（ほかの受け手には見せない）。 */
+    /** ページに重ねたツールのキーか、欄に打っているキーなら、渡して true（ほかの受け手には見せない）。 */
     public static boolean take(KeyPress press) {
         if (PageTool.get().key(press)) return true;
         Screen screen = press.screen();

@@ -17,7 +17,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** 世界の面のポインター（EF5-1）: 1 tick ごとの照準の点とキーの押下から、ページに何が届くか。 */
+/** ワールドの面のポインター（EF5-1）: 1 tick ごとの照準の点とキーの押下から、ページに何が届くか。 */
 public class SurfacePointerTest {
     private static final String PAGE = "surface_pointer", OTHER = "surface_pointer_other";
     private static final String HTML = "<style>*{box-sizing:border-box}</style>"
@@ -103,7 +103,7 @@ public class SurfacePointerTest {
     void lettingGoOutsideThePageIsNotAClick() {
         pointer.tick(on("b"), null, PRESS, UP);
         pointer.tick(null, at(-40, 20), HELD, UP);
-        assertTrue(pointer.holding(), "外へ出ても、離すまでは世界に効かない");
+        assertTrue(pointer.holding(), "外へ出ても、離すまではワールドに効かない");
         pointer.tick(null, at(-40, 20), UP, UP);
         assertFalse(pointer.holding());
         assertEquals(1, count("b:mouseleave"));

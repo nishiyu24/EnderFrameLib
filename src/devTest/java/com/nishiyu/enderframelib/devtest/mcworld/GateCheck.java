@@ -36,12 +36,12 @@ import net.neoforged.fml.loading.FMLPaths;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 受け渡しチェストの実機の確認。窓（{@code inner} の {@code gate}）とモニター（{@code monitor} の {@code gate}）で同じ台本を通す。専用サーバーは {@code remote} の中、
+ * 受け渡しチェストの実機の確認。窓（{@code inner} の {@code gate}）とモニター（{@code monitor} の {@code gate}）で同じスクリプトを通す。専用サーバーは {@code remote} の中、
  * 強制終了は {@code mcworld.only=gatecrash} の後に、{@code mcworld.only=gatekept,mcworld.keep=true} で開き直して見る。細かい決まりは {@link GateGameTest}。
  */
 final class GateCheck {
     private static final Minecraft MC = Minecraft.getInstance();
-    /** 中の世界で置く場所。 */
+    /** 中のワールドで置く場所。 */
     private static final BlockPos IN = new BlockPos(0, Y, 3);
 
     private GateCheck() {}
@@ -100,7 +100,7 @@ final class GateCheck {
         });
     }
 
-    /** 外の人の本物の手で {@code at} に置き、本物の画面で品物を入れて閉じる（中の世界に入る前）。 */
+    /** 外の人の本物の手で {@code at} に置き、本物の画面でアイテムを入れて閉じる（中のワールドに入る前）。 */
     static void byHand(BlockPos at) {
         server(() -> { store().clear(); return null; });
         command("setblock " + at(at) + " air", "item replace entity @a hotbar.0 with mcworld:gate 1", "item replace entity @a hotbar.1 with diamond 5");
@@ -208,7 +208,7 @@ final class GateCheck {
 
     // ------------------------------------------------------------------ 強制終了
 
-    /** 外で 12 個を入れ、中で 6 個を取って、中の世界から出てすぐに、ゲームを強制終了する。 */
+    /** 外で 12 個を入れ、中で 6 個を取って、中のワールドから出てすぐに、ゲームを強制終了する。 */
     static void crash(Playing s, BlockPos at) {
         as("clear @s");
         command("clear @a", NAMED + "run setblock " + at(IN) + " mcworld:gate");
@@ -233,7 +233,7 @@ final class GateCheck {
         Runtime.getRuntime().halt(7);
     }
 
-    /** {@link #crash} の後に開き直した世界で、増えても減ってもいないか。 */
+    /** {@link #crash} の後に開き直したワールドで、増えても減ってもいないか。 */
     static void kept() {
         int bag = carried(false, Items.DIAMOND), chest = stored(Items.DIAMOND), inside = carried(true, Items.DIAMOND);
         result(bag == 0 && chest == 6 && inside == 6, "強制終了の後: 外 0・チェスト 6・中 6", bag, chest, inside);
@@ -241,7 +241,7 @@ final class GateCheck {
 
     // ------------------------------------------------------------------ 専用サーバー
 
-    /** 専用サーバー越しに、両方の世界で手で置き、外で入れた物を中で取り、中で入れた物を外で見る。サーバーの中身は見られないので、届いた物で確かめる。 */
+    /** 専用サーバー越しに、両方のワールドで手で置き、外で入れた物を中で取り、中で入れた物を外で見る。サーバーの中身は見られないので、届いた物で確かめる。 */
     static void wire(McWorldScreen s) {
         BlockPos at = on(() -> MC.player.blockPosition().east(2)), in = on(() -> s.client().player().blockPosition().south(2));
         String me = NAMED + "as @e[name=" + on(() -> s.client().player().getScoreboardName()) + "] at @s run ";
@@ -270,7 +270,7 @@ final class GateCheck {
         shuts(s);
     }
 
-    /** 中の世界を出た後、外の本物の画面で、中で入れた丸石を見て取り出す。 */
+    /** 中のワールドを出た後、外の本物の画面で、中で入れた丸石を見て取り出す。 */
     static void wireOutside() {
         BlockPos at = on(() -> MC.player.blockPosition().east(2));
         use(at);

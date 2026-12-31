@@ -8,7 +8,7 @@ import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ページ 1 つで起きた、ページを作る人が直せる間違い（EF13-2）。同じものは 1 つにまとめて数える。ページを読み直すと空になる。覚えるだけで、見せるのは
+ * ページ 1 つで起きた、ページを作る人が直せるエラー（EF13-2）。同じものは 1 つにまとめて数える。ページを読み直すと空になる。覚えるだけで、見せるのは
  * DevTools。どのスレッドからでもよい。
  */
 public final class PageProblems {
@@ -22,7 +22,7 @@ public final class PageProblems {
     private final Map<Key, Integer> found = new LinkedHashMap<>();
     private String lastFailure = "";
 
-    /** 間違いを 1 つ数える。初めてのものなら true（呼び手がログに書く）。 */
+    /** エラーを 1 つ数える。初めてのものなら true（呼び手がログに書く）。 */
     public boolean add(ProblemKind kind, String subject, String detail) { return add(kind, subject, detail, null, 0); }
 
     public synchronized boolean add(ProblemKind kind, String subject, String detail, @Nullable String file, int line) {
@@ -36,7 +36,7 @@ public final class PageProblems {
     /** Java のコード {@code subject}（イベントや動作の名前）が失敗した。初めてのものなら true。 */
     public synchronized boolean failed(String subject, Throwable error) {
         StackTraceElement[] trace = error.getStackTrace();
-        // 文には URL や入力の値が入りうるので、報告に写される /ef debug には、種類と所だけ
+        // 文には URL や入力の値が入りうるので、報告にコピーされる /ef debug には、種類と所だけ
         lastFailure = error.getClass().getSimpleName() + (trace.length == 0 ? "" : " at " + trace[0].getFileName() + ":" + trace[0].getLineNumber());
         StackTraceElement at = theirs(trace);
         return add(ProblemKind.CODE, subject, error.toString(), at == null ? null : at.getFileName(), at == null ? 0 : Math.max(0, at.getLineNumber()));
@@ -48,7 +48,7 @@ public final class PageProblems {
         return trace.length == 0 ? null : trace[0];
     }
 
-    /** 見つかった順（写し）。 */
+    /** 見つかった順（コピー）。 */
     public synchronized List<PageProblem> list() {
         List<PageProblem> all = new ArrayList<>();
         found.forEach((key, count) -> all.add(new PageProblem(key.kind, key.subject, key.detail, key.file, key.line, count)));

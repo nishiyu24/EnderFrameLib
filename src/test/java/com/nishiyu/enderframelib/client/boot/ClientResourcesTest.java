@@ -45,7 +45,7 @@ class ClientResourcesTest {
     }
 
     @Test
-    @DisplayName("手元のパックのファイルは手元、サーバーか世界か知らない所のパックのファイルはサーバー")
+    @DisplayName("手元のパックのファイルは手元、サーバーかワールドか知らない所のパックのファイルはサーバー")
     void thePackDecides() throws IOException {
         for (PackSource own : List.of(PackSource.DEFAULT, PackSource.BUILT_IN, PackSource.FEATURE)) {
             assertEquals(new SourcedText("own", PageOrigin.OWN, "mymod:ui/map.html"), read(pack("own", own, "own")));

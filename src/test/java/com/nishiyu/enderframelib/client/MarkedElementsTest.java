@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * ゴーストの品物（{@code data-ghost-item}）は MOD が品物として重ねて描き、エンジンは描かない（M9-3B ②。決定 CH: 独自の属性の機能をエンジンの
+ * ゴーストのアイテム（{@code data-ghost-item}）は MOD がアイテムとして重ねて描き、エンジンは描かない（M9-3B ②。決定 CH: 独自の属性の機能をエンジンの
  * 塗りに置かない）。印のついた要素（{@link MarkedElements}）は属性の付け外し・要素の出入り・文書の差し替えに従い、置く位置は確定したフレームの
  * 要素の外形から決める（スクロールに従い、ポートの外は描かない。M6f-7C で公開の FrameSnapshot から引くようにした）。
  */
@@ -31,8 +31,8 @@ class MarkedElementsTest {
             assertEquals("minecraft:stone", ghost.item());
             assertEquals(List.of(11.0, 11.0), List.of(ghost.x(), ghost.y()), "枠の箱の中央の 16×16");
             int[] px = pixels(session);
-            assertEquals(0, px[20 * session.view().pixelWidth() + 20] >>> 24, "エンジンは独自の属性の品物を描かない（透明のまま）");
-            assertFalse(session.frame().editing(), "品物の重ね描きだけでは編集中にしない（キーを画面が奪わない）");
+            assertEquals(0, px[20 * session.view().pixelWidth() + 20] >>> 24, "エンジンは独自の属性のアイテムを描かない（透明のまま）");
+            assertFalse(session.frame().editing(), "アイテムの重ね描きだけでは編集中にしない（キーを画面が奪わない）");
         });
     }
 
@@ -71,9 +71,9 @@ class MarkedElementsTest {
         withSession(SLOTS, 200, 100, session -> {
             assertEquals(1, ghosts(session).size());
             session.loadLocalHtml("<html><body><p>no slots</p></body></html>", 200, 100);
-            assertEquals(List.of(), ghosts(session), "前の文書の品物を残さない");
+            assertEquals(List.of(), ghosts(session), "前の文書のアイテムを残さない");
             session.loadLocalHtml("<html><body style='margin:0'><div data-ghost-item='minecraft:egg' style='width:16px;height:16px'></div></body></html>", 200, 100);
-            assertEquals(List.of("minecraft:egg"), items(ghosts(session)), "新しい文書の品物を問い合わせ直す");
+            assertEquals(List.of("minecraft:egg"), items(ghosts(session)), "新しい文書のアイテムを問い合わせ直す");
         });
     }
 
@@ -89,7 +89,7 @@ class MarkedElementsTest {
             session.dom().getElementById("box").setScrollTop(10);
             assertEquals(12.0, only(ghosts(session)).y(), "コンテナのスクロールの分だけ上へ");
             session.dom().getElementById("box").setScrollTop(30);
-            assertEquals(List.of(), ghosts(session), "スクロールのポートからはみ出す品物は描かない（重ね描きは切り抜きを持たない）");
+            assertEquals(List.of(), ghosts(session), "スクロールのポートからはみ出すアイテムは描かない（重ね描きは切り抜きを持たない）");
         });
     }
 
@@ -117,7 +117,7 @@ class MarkedElementsTest {
         }
     }
 
-    /** 変更を消化して確定し、置くゴーストの品物を返す。 */
+    /** 変更を消化して確定し、置くゴーストのアイテムを返す。 */
     private static List<GhostPlacement> ghosts(SessionContext session) {
         SessionFrame f = SessionTesting.step(session);
         return MinecraftHostSurface.ghostPlacements(f.committed(), f.ghosts());
@@ -134,7 +134,7 @@ class MarkedElementsTest {
     }
 
     private static GhostPlacement only(List<GhostPlacement> items) {
-        assertEquals(1, items.size(), "品物は 1 つ: " + items);
+        assertEquals(1, items.size(), "アイテムは 1 つ: " + items);
         return items.get(0);
     }
 }

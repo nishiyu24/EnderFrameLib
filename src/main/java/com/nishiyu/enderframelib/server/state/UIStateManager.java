@@ -199,7 +199,7 @@ public final class UIStateManager {
     }
 
     /**
-     * 復活（死んだ後と、エンドからの帰還）: 見ている人を新しい {@link ServerPlayer} に替える。前のものはもう世界にいない。ディメンションが
+     * 復活（死んだ後と、エンドからの帰還）: 見ている人を新しい {@link ServerPlayer} に替える。前のものはもうワールドにいない。ディメンションが
      * 変わっていれば、{@link #leavePlaces} と同じく場所のある UI を閉じさせる。
      */
     public static void respawned(@Nullable ServerPlayer player) {

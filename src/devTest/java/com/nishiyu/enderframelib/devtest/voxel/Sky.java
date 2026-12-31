@@ -125,7 +125,7 @@ final class Sky {
         return n > 0.78;
     }
 
-    /** 雲の升を 1 つの形に（隣の雲との間の壁は作らない）。 */
+    /** 雲のマスを 1 つの形に（隣の雲との間の壁は作らない）。 */
     private void clouds() {
         int[][] sides = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
         for (int x = 0; x < CLOUDS; x++) for (int z = 0; z < CLOUDS; z++) {

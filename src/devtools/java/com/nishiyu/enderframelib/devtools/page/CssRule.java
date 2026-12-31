@@ -8,7 +8,7 @@ import java.util.Map;
 /**
  * CSS の本文に書いてある規則 1 つ（EF13-1）。場所は、本文の初めからの字の数。
  *
- * @param selectors    選択子（{@code ,} で分けたもの。規則の中の規則は {@code &} から。{@code style="…"} の中なら空）
+ * @param selectors    セレクター（{@code ,} で分けたもの。規則の中の規則は {@code &} から。{@code style="…"} の中なら空）
  * @param line         初めの字の行（本文の初めが 1）
  * @param open         中身の初め（{@code {} の次）
  * @param close        中身の終わり（{@code }} の所。閉じていなければ本文の終わり）
@@ -16,7 +16,7 @@ import java.util.Map;
  */
 public record CssRule(List<String> selectors, int line, int open, int close, List<CssDeclaration> declarations) {
 
-    /** 選択子の並びを、エンジンの答え（{@code MatchedRule#selector}）と比べられる形にする。 */
+    /** セレクターの並びを、エンジンの答え（{@code MatchedRule#selector}）と比べられる形にする。 */
     static List<String> selectors(String written, boolean nested) {
         List<String> all = new ArrayList<>();
         int from = 0, depth = 0;

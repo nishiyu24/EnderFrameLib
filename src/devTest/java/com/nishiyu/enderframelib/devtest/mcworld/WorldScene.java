@@ -28,7 +28,7 @@ import org.joml.Quaterniond;
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
 
-/** 写した世界の 3D の場面（{@link #offer} のほかは論理の側だけ）。区画の形・光・動く絵・空・カメラを、届いた {@link Eye} に合わせて毎フレーム進める。 */
+/** コピーしたワールドの 3D の場面（{@link #offer} のほかは論理の側だけ）。区画の形・光・動く絵・空・カメラを、届いた {@link Eye} に合わせて毎フレーム進める。 */
 final class WorldScene {
     /** カメラの近い面と遠い面。 */
     static final double NEAR = 0.05, FAR = 4096;
@@ -44,7 +44,7 @@ final class WorldScene {
     private final Viewport3D window;
     private final PerspectiveCamera camera;
     private final AmbientLight air;
-    /** 世界の全ての物の親（窓を斜めから見るときの、せん断を掛ける。{@link Pane}）。 */
+    /** ワールドの全ての物の親（窓を斜めから見るときの、せん断を掛ける。{@link Pane}）。 */
     private final Group outer, inner;
     private final Material[] looks = new Material[Layer.GROUPS];
     private final BlockAtlas atlas;
@@ -220,7 +220,7 @@ final class WorldScene {
     private Cut cut;
     @Nullable
     private Pane pane;
-    /** 中の世界の霧の範囲と色（窓では、斜めに見るほど視線が伸びるので、範囲を縮めて合わせる）。 */
+    /** 中のワールドの霧の範囲と色（窓では、斜めに見るほど視線が伸びるので、範囲を縮めて合わせる）。 */
     private double[] fogRange;
     private int fogRgb;
     private boolean still;
@@ -259,7 +259,7 @@ final class WorldScene {
 
     private static Quaternion turn(Quaternionf q) { return new Quaternion(q.x, q.y, q.z, q.w); }
 
-    /** 中の世界の点が映る、ページの場所（CSS px。試し）。 */
+    /** 中のワールドの点が映る、ページの場所（CSS px。試し）。 */
     double[] shown(double x, double y, double z) {
         var v = window.worldToDocument(inner.localToWorld(new Vector3(x - ox, y, z - oz)));
         return new double[] {v.x(), v.y(), v.z()};
@@ -390,7 +390,7 @@ final class WorldScene {
             }
             regions.put(key, r = new Region(b.x >> 1, b.y >> 1, b.z >> 1, p));
             order.add(r);
-            for (int i = 0; i < r.parts.length; i++) { // 世界の上と下の外は届かない
+            for (int i = 0; i < r.parts.length; i++) { // ワールドの上と下の外は届かない
                 int y = r.y * 2 + (i >> 2);
                 if (y < minSection || y >= minSection + sections) r.parts[i] = SectionMesh.EMPTY;
             }

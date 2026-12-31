@@ -24,7 +24,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 import java.util.List;
 
 /**
- * 人の手で回す 7H-7 の見本のうち、サーバーの側（M6f-7H-7。開発の起動だけにあり、配布 JAR に入らない）。
+ * 人の手で回す 7H-7 のサンプルのうち、サーバーの側（M6f-7H-7。開発の起動だけにあり、配布 JAR に入らない）。
  *
  * <ul>
  *   <li>ブロック {@code enderframelib:devtest_speaker_screen}: スピーカーへ結べる画面（{@link SpeakerScreenBlockEntity}）。
@@ -33,7 +33,7 @@ import java.util.List;
  *       スピーカーの位置を結ぶ・外す。音は結んだ位置から出る。</li>
  * </ul>
  *
- * <p>画面の側の見本（{@code /efdevc canvas}・{@code /efdevc drop}）は {@link ManualSamplesClient}。手順は
+ * <p>画面の側のサンプル（{@code /efdevc canvas}・{@code /efdevc drop}）は {@link ManualSamplesClient}。手順は
  * {@code docs/TEST_SPEC_MANUAL_7H7.html}。</p>
  */
 @EventBusSubscriber(modid = EnderFrameLib.MODID)

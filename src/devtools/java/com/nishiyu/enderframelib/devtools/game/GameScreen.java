@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
 /** 開いている画面にある、押せる物。Minecraft のスレッドで使う。 */
 public final class GameScreen {
     /**
-     * 道具では操作しない画面: 世界の作り直しと削除、ほかのサーバー、LAN への公開（26.2 は MultiplayerOptions、26.3 は WorldOptions の中）、確かめの問い
+     * ツールでは操作しない画面: ワールドの作り直しと削除、ほかのサーバー、LAN への公開（26.2 は MultiplayerOptions、26.3 は WorldOptions の中）、確かめの問い
      * （終了・削除・外のリンク）。型の名前（上の型も見る）。
      */
     private static final Set<String> CLOSED = Set.of("SelectWorldScreen", "CreateWorldScreen", "EditWorldScreen", "OptimizeWorldScreen", "BackupConfirmScreen", "RecoverWorldDataScreen",
@@ -29,7 +29,7 @@ public final class GameScreen {
             "WorldOptionsScreen", "ConfirmScreen", "ConfirmLinkScreen", "RealmsScreen");
     /** 中の画面を全て操作しないパッケージ: Realms、フレンドと人との付き合い、プレイヤーの報告。 */
     private static final List<String> CLOSED_PARTS = List.of("com.mojang.realmsclient.", "net.minecraft.client.gui.screens.friends.", "net.minecraft.client.gui.screens.social.", "net.minecraft.client.gui.screens.reporting.");
-    /** 道具では押さないボタンの文の鍵: 終了、ほかのサーバー、LAN への公開。 */
+    /** ツールでは押さないボタンの文の鍵: 終了、ほかのサーバー、LAN への公開。 */
     private static final Set<String> KEPT = Set.of("menu.quit", "menu.multiplayer", "menu.online", "menu.shareToLan");
 
     /** 画面にある部品 1 つ。場所は GUI の座標。 */
@@ -109,7 +109,7 @@ public final class GameScreen {
     /** 部品に付いた名前（欄なら、入っている文字でなく、欄の名前）。 */
     static String label(Part part) { return part.widget.getMessage().getString().strip(); }
 
-    /** 画面 {@code screen} を道具で操作しないなら、その理由。 */
+    /** 画面 {@code screen} をツールで操作しないなら、その理由。 */
     static @Nullable String closed(@Nullable Screen screen) {
         if (screen == null) return null;
         for (Class<?> type = screen.getClass(); type != null && type != Screen.class; type = type.getSuperclass()) {
@@ -124,7 +124,7 @@ public final class GameScreen {
         return CLOSED.stream().anyMatch(name -> name.equalsIgnoreCase(simple)) || CLOSED_PARTS.stream().anyMatch(type::startsWith) || simple.contains("account") || simple.contains("login");
     }
 
-    /** 点 {@code x}・{@code y} か、キーで選んでいる部品を、道具では押さないなら、その理由。 */
+    /** 点 {@code x}・{@code y} か、キーで選んでいる部品を、ツールでは押さないなら、その理由。 */
     static @Nullable String kept(@Nullable AbstractWidget widget) {
         return widget != null && widget.getMessage().getContents() instanceof TranslatableContents text && KEPT.contains(text.getKey())
                 ? "\"" + widget.getMessage().getString() + "\" is only for the user." : null;

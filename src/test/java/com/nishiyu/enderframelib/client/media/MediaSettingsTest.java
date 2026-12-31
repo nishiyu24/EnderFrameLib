@@ -10,7 +10,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** 利用者の設定を、外部のメディアの取得が読む所へ写す（{@link MediaSettings#apply}）。 */
+/** 利用者の設定を、外部のメディアの取得が読む所へコピーする（{@link MediaSettings#apply}）。 */
 class MediaSettingsTest {
     private final EnderFrameBuiltInConfig config = new EnderFrameBuiltInConfig();
 

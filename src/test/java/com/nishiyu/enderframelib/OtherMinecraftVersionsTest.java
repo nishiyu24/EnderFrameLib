@@ -82,9 +82,9 @@ class OtherMinecraftVersionsTest {
         assertEquals(List.of(), bad);
     }
 
-    /** 26 は、品物の枠のある画面だけ、ほかの MOD が画面の上に描く段を画面自身に知らせさせる。実機では ContainerCheck と JeiCheck が見る。 */
+    /** 26 は、アイテムの枠のある画面だけ、ほかの MOD が画面の上に描く段を画面自身に知らせさせる。実機では ContainerCheck と JeiCheck が見る。 */
     @Test
-    @DisplayName("26 の品物の枠のある画面は、中身の後・手の品物の前に、ほかの MOD が描く段を知らせる")
+    @DisplayName("26 のアイテムの枠のある画面は、中身の後・手のアイテムの前に、ほかの MOD が描く段を知らせる")
     void otherModsDrawOnTheContainerScreen() throws IOException {
         String code = screen("McContainerScreen").replaceAll("\\s+", " ");
         int render = code.indexOf("void render("), contents = code.indexOf("super.extractContents(", render), others = code.indexOf("ScreenLayers.foreground(this, graphics,", render),
@@ -123,13 +123,13 @@ class OtherMinecraftVersionsTest {
     }
 
     @Test
-    @DisplayName("実機の台本はどの版も同じものを流し、版ごとに置くのは compat/mc の部品だけ")
+    @DisplayName("実機のスクリプトはどの版も同じものを流し、版ごとに置くのは compat/mc の部品だけ")
     void theScriptsAreSharedByEveryVersion() throws IOException {
         List<String> bad = new ArrayList<>();
         try (Stream<Path> files = Files.walk(MC)) {
             for (Path file : files.filter(Files::isRegularFile).filter(f -> f.toString().replace('\\', '/').contains("/devTest/")).toList()) {
                 String at = file.toString().replace('\\', '/'), own = at.substring(at.indexOf("/devTest/") + 1);
-                if (!own.contains("/devtest/compat/mc/")) bad.add(at + ": compat/mc の部品ではない（src/devTest の台本を使う）");
+                if (!own.contains("/devtest/compat/mc/")) bad.add(at + ": compat/mc の部品ではない（src/devTest のスクリプトを使う）");
                 else if (!Files.isRegularFile(Path.of("src", own))) bad.add(at + ": 1.21.1 の側に、同じ名前の部品が無い");
             }
         }

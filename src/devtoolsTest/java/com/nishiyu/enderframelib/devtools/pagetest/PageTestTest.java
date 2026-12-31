@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 試験のファイルの読み取りと、文書と見本に書いてある試験（EF13-4）。 */
+/** 試験のファイルの読み取りと、文書とサンプルに書いてある試験（EF13-4）。 */
 class PageTestTest {
     private static final Path GUIDE = Path.of("docs/commands-and-devkit.html"), SAMPLE = Path.of("examples/tiny-quarry");
 
@@ -53,7 +53,7 @@ class PageTestTest {
     }
 
     @Test
-    @DisplayName("見本の MOD の試験は読めて、認めた絵が全て揃い、文書と同じ書き方で動かす")
+    @DisplayName("サンプルの MOD の試験は読めて、認めた絵が全て揃い、文書と同じ書き方で動かす")
     void theSampleIsComplete() throws IOException {
         Path folder = SAMPLE.resolve("src/pageTest");
         PageTest test = PageTest.parse("quarry", read(folder.resolve("quarry.json")));

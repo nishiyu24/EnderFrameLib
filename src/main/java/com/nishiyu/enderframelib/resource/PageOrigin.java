@@ -10,12 +10,12 @@ import net.minecraft.server.packs.resources.Resource;
  * ファイルと同じ名前で上書きできる。サーバーから届く値の中にも、これを選ぶ欄は無い。
  */
 public enum PageOrigin {
-    /** 手元: MOD の JAR か、遊ぶ人が自分で入れた資源パックのファイル。 */
+    /** 手元: MOD の JAR か、プレイヤーが自分で入れた資源パックのファイル。 */
     OWN,
     /** サーバーが送ったか配ったもの。どこから来たか分からないもの（Java が渡した文字列など）も、これにする。 */
     SERVER;
 
-    /** 遊ぶ人が入れたパック（{@code DEFAULT}。MOD の JAR も）と、ゲームに付いてくるパック。ほかの印は、知らないものも含めて手元とみなさない。 */
+    /** プレイヤーが入れたパック（{@code DEFAULT}。MOD の JAR も）と、ゲームに付いてくるパック。ほかの印は、知らないものも含めて手元とみなさない。 */
     private static final Set<PackSource> OWN_PACKS = Set.of(PackSource.DEFAULT, PackSource.BUILT_IN, PackSource.FEATURE);
 
     /** 資源パックかデータパックのファイル {@code file} の出どころ。MOD のパックの印は、ローダーが自分のものに付け替えることがあるので、名前で見分ける。 */

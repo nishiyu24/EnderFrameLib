@@ -49,12 +49,12 @@ import org.joml.Vector3f;
 
 /** クライアントの側で触る、Minecraft の非公開の所の全て。正式に出すときは、ここを access transformer に替える。 */
 final class ClientParts {
-    /** 外の世界の物と入れ替える欄。 */
+    /** 外のワールドの物と入れ替える欄。 */
     static final Field RENDERER = of(Minecraft.class, "levelRenderer"), PARTICLES = of(Minecraft.class, "particleEngine"), MISS = of(Minecraft.class, "missTime"),
             USE_DELAY = of(Minecraft.class, "rightClickDelay"), DOWN = of(KeyMapping.class, "isDown"),
             CLICKS = of(KeyMapping.class, "clickCount"), BUFFERS = of(Minecraft.class, "renderBuffers"), SOUNDS = of(Minecraft.class, "soundManager"),
             MUSIC = of(Minecraft.class, "musicManager"), CAMERA = of(GameRenderer.class, "mainCamera"), HANDS = of(GameRenderer.class, "itemInHandRenderer");
-    /** HUD・文字・マウス・チャットの受け手（中の世界は自分の物を持つ）と、不死のトーテムの動き。 */
+    /** HUD・文字・マウス・チャットの受け手（中のワールドは自分の物を持つ）と、不死のトーテムの動き。 */
     static final Field GUI = of(Minecraft.class, "gui"), FONT = of(Minecraft.class, "font"), MOUSE = of(Minecraft.class, "mouseHandler"), CHAT = of(Minecraft.class, "chatListener"),
             TOTEM = of(GameRenderer.class, "itemActivationItem"), TOTEM_TICKS = of(GameRenderer.class, "itemActivationTicks"), TOTEM_X = of(GameRenderer.class, "itemActivationOffX"),
             TOTEM_Y = of(GameRenderer.class, "itemActivationOffY");
@@ -66,11 +66,11 @@ final class ClientParts {
     private static final Field ENABLED = of(DEPTH_MODE.getClass(), "enabled");
     /** 直接描く処理が頂点を書く口。 */
     static final Field TESSELATOR = of(Tesselator.class, "instance");
-    /** 実体のいる世界。 */
+    /** エンティティのいるワールド。 */
     static final Field WHERE = of(Entity.class, "level");
-    /** {@code EntityRenderDispatcher} の世界（外の世界の描画と共有する）。 */
+    /** {@code EntityRenderDispatcher} のワールド（外のワールドの描画と共有する）。 */
     static final Field DISPATCHER_LEVEL = of(EntityRenderDispatcher.class, "level");
-    /** 中の世界の {@code LevelRenderer} の世界と、{@code ParticleEngine} の作り手の表。 */
+    /** 中のワールドの {@code LevelRenderer} のワールドと、{@code ParticleEngine} の作り手の表。 */
     static final Field RENDERER_LEVEL = of(LevelRenderer.class, "level"), PROVIDERS = of(ParticleEngine.class, "providers");
     private static final Field CRACKS = of(LevelRenderer.class, "destructionProgress"), PARTICLE_LISTS = of(ParticleEngine.class, "particles"),
             LIGHTS = of(RenderSystem.class, "shaderLightDirections"), TEXTURES = of(TextureManager.class, "byPath");
@@ -90,7 +90,7 @@ final class ClientParts {
 
     private ClientParts() {}
 
-    /** 竜の模型は、最後に描いた竜を覚えている（その世界ごとメモリに残る）。次に描くときに入れ直されるので、放してよい。 */
+    /** 竜の模型は、最後に描いた竜を覚えている（そのワールドごとメモリに残る）。次に描くときに入れ直されるので、放してよい。 */
     static void forgetDragon(Minecraft mc) {
         if (ClientParts.<Map<?, ?>>get(RENDERERS, mc.getEntityRenderDispatcher()).get(EntityType.ENDER_DRAGON) instanceof EnderDragonRenderer r) set(DRAGON, get(DRAGON_MODEL, r), null);
     }
@@ -134,7 +134,7 @@ final class ClientParts {
         set(SIMULATED, to, simulated);
     }
 
-    /** 受け手の、今の世界。 */
+    /** 受け手の、今のワールド。 */
     static void level(ClientPacketListener to, ClientLevel level, ClientLevel.ClientLevelData data) {
         set(LEVEL, to, level);
         set(DATA, to, data);

@@ -50,7 +50,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** 中の世界の 3 つの次元の行き来と、外の次元に何も起きないこと。中の世界はサーバーに 1 つなので、試験ごとに組（batch）を分けて順に回す。 */
+/** 中のワールドの 3 つの次元の行き来と、外の次元に何も起きないこと。中のワールドはサーバーに 1 つなので、試験ごとに組（batch）を分けて順に回す。 */
 @GameTestHolder(McWorld.OWNER)
 @PrefixGameTestTemplate(false)
 public final class InnerTravelGameTest {
@@ -68,7 +68,7 @@ public final class InnerTravelGameTest {
         run(() -> s.inner().setGameMode(GameType.SURVIVAL));
         InnerWorld.level().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
         if (where(s) != Level.OVERWORLD && home) run(() -> s.inner().changeDimension(to(InnerWorld.level(), s.inner()))); // 前の回が、途中で終わっていた
-        s.inner().setPortalCooldown(0); // 門を出てすぐに終わっていると、門の中に立つ間ずっと通れない
+        s.inner().setPortalCooldown(0); // ポータルを出てすぐに終わっていると、ポータルの中に立つ間ずっと通れない
         settle(s);
     }
 
@@ -88,7 +88,7 @@ public final class InnerTravelGameTest {
         settle(s);
     }
 
-    /** その場で足踏みする（門に触れたかは、動きが届くたびに調べられる）。 */
+    /** その場で足踏みする（ポータルに触れたかは、動きが届くたびに調べられる）。 */
     private static void step(Someone s) {
         if (s.inner() == null) throw new GameTestAssertException("the guest was put out: " + s.shut);
         settle(s);
@@ -104,7 +104,7 @@ public final class InnerTravelGameTest {
         helper.assertTrue(told != null && told.commonPlayerSpawnInfo().dimension() == name, "the client was not told about " + name.location());
     }
 
-    /** 4×5 の門を、火をつけて開く。{@code at} は門の中の左下。 */
+    /** 4×5 のポータルを、火をつけて開く。{@code at} はポータルの中の左下。 */
     private static void portal(InnerLevel level, BlockPos at) {
         run(() -> {
             for (int x = -3; x <= 4; x++) for (int z = -3; z <= 3; z++) for (int y = -1; y <= 4; y++) level.setBlockAndUpdate(at.offset(x, y, z), (y < 0 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
@@ -146,7 +146,7 @@ public final class InnerTravelGameTest {
     // ------------------------------------------------------------------ ネザー
 
     /**
-     * 門でネザーへ行き、戻ると元の門に出る。外のネザーとエンドは、塊もファイルも変わらない。外の人が同じ時に外のネザーの同じ所にいても、互いに見えず、
+     * ポータルでネザーへ行き、戻ると元のポータルに出る。外のネザーとエンドは、塊もファイルも変わらない。外の人が同じ時に外のネザーの同じ所にいても、互いに見えず、
      * 出て入り直すと、中のネザーの続きから始まる。
      */
     @GameTest(template = "empty_floor", batch = "mcworld_nether", timeoutTicks = 40_000)
@@ -159,7 +159,7 @@ public final class InnerTravelGameTest {
         Map<String, String> before = files(server);
         List<Integer> chunks = loaded(server);
         enter(helper, a, true);
-        // いつも同じ所に建てる。ほかに門の無い所で、向こう側も真ん中に建つようにすると、戻る先は必ずこの門になる
+        // いつも同じ所に建てる。ほかにポータルの無い所で、向こう側も真ん中に建つようにすると、戻る先は必ずこのポータルになる
         BlockPos gate = new BlockPos(3000, 120, 3000);
         portal(InnerWorld.level(), gate);
         run(() -> { if (InnerWorld.level().owner().levels().get(Level.NETHER).getBlockState(new BlockPos(375, 120, 375)).getBlock() != Blocks.NETHER_PORTAL) floor(InnerWorld.level().owner().levels().get(Level.NETHER), new BlockPos(375, 120, 375)); });
@@ -210,7 +210,7 @@ public final class InnerTravelGameTest {
             a.ask(false);
             end(b);
         }).thenWaitUntil(() -> closed(helper)).thenExecute(() -> {
-            // b が外のネザーで塊を作ったので、ファイルは、b が行く前のものと比べられる分（中の門があるはずの塊）だけを見る
+            // b が外のネザーで塊を作ったので、ファイルは、b が行く前のものと比べられる分（中のポータルがあるはずの塊）だけを見る
             helper.assertTrue(server.getLevel(Level.NETHER).getBlockState(BlockPos.containing(there[0])).getBlock() != Blocks.NETHER_PORTAL, "a portal was built in the outer nether");
             helper.assertTrue(before.keySet().stream().filter(k -> k.startsWith("DIM1")).allMatch(k -> before.get(k).equals(files(server).get(k))), "the outer end changed");
             end(a);
@@ -219,7 +219,7 @@ public final class InnerTravelGameTest {
 
     // ------------------------------------------------------------------ エンド
 
-    /** エンドの門で竜に会い、倒して出口から戻る。出て入り直しても、竜は倒れたまま。外の {@code level.dat} の竜と、外のネザーとエンドのファイルは変わらない。 */
+    /** エンドのポータルで竜に会い、倒して出口から戻る。出て入り直しても、竜は倒れたまま。外の {@code level.dat} の竜と、外のネザーとエンドのファイルは変わらない。 */
     @GameTest(template = "empty_floor", batch = "mcworld_end", timeoutTicks = 60_000)
     public static void theDragonOfTheInnerEndIsSlainAndTheExitLeadsHome(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -229,7 +229,7 @@ public final class InnerTravelGameTest {
         var fight = server.getWorldData().endDragonFightData();
         enter(helper, a, true);
         enter(helper, b, true); // 竜と戦う間、中のオーバーワールドにいる
-        // 前の回に倒した竜を、また出す（開いた出口があると、もう倒した世界だと決められる）。出口の場所を決めておかないと、前の回の塔の上に、また塔が建つ
+        // 前の回に倒した竜を、また出す（開いた出口があると、もう倒したワールドだと決められる）。出口の場所を決めておかないと、前の回の塔の上に、また塔が建つ
         InnerLevel end = InnerWorld.level().owner().levels().get(Level.END);
         run(() -> { for (BlockPos p : BlockPos.betweenClosed(-4, EXIT.getY() - 1, -4, 4, 140, 4)) if (!end.getBlockState(p).isAir()) end.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState()); });
         end.setDragonFight(new EndDragonFight(end, end.getSeed(), new EndDragonFight.Data(false, false, false, false, Optional.empty(), Optional.of(EXIT), Optional.empty())));
@@ -255,7 +255,7 @@ public final class InnerTravelGameTest {
             settle(a);
             run(() -> { for (EnderDragon d : List.copyOf(end.getDragons())) if (d.getHealth() > 0) d.hurt(end.damageSources().playerAttack(a.inner()), 10_000); });
             helper.assertTrue(exit(end) != null, "the exit is closed; dragons " + end.getDragons().size());
-            // ここでは竜がすぐに消えるので、着いたときのクールダウンが残っていることがある。残ったまま門に立ち続けると、本物でも通れない
+            // ここでは竜がすぐに消えるので、着いたときのクールダウンが残っていることがある。残ったままポータルに立ち続けると、本物でも通れない
             helper.assertFalse(a.inner().isOnPortalCooldown(), "the cooldown of the portal does not end");
         }).thenExecute(() -> {
             BlockPos at = exit(end);
@@ -291,7 +291,7 @@ public final class InnerTravelGameTest {
     /** 竜の出口を建てる所。 */
     private static final BlockPos EXIT = new BlockPos(0, 64, 0);
 
-    /** 開いた出口の、門のブロック（無ければ null）。 */
+    /** 開いた出口の、ポータルのブロック（無ければ null）。 */
     private static BlockPos exit(InnerLevel end) {
         for (BlockPos p : BlockPos.betweenClosed(-3, 30, -3, 3, 100, 3)) if (end.getBlockState(p).is(Blocks.END_PORTAL)) return p.immutable();
         return null;
@@ -401,7 +401,7 @@ public final class InnerTravelGameTest {
 
     // ------------------------------------------------------------------ 外との境
 
-    /** 外と中は、名前が同じ次元を持つ。門でない移り方・MOD の品物と荷・命令・外の表のどこからも、混ざらない。 */
+    /** 外と中は、名前が同じ次元を持つ。ポータルでない移り方・MOD のアイテムと荷・命令・外の表のどこからも、混ざらない。 */
     @GameTest(template = "empty_floor", batch = "mcworld_bounds", timeoutTicks = 8_000)
     public static void theTwoWorldsDoNotMix(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -422,7 +422,7 @@ public final class InnerTravelGameTest {
         run(() -> a.outer.changeDimension(to(server.getLevel(Level.NETHER), a.outer)));
         helper.assertTrue(a.outer.level() == level, "a player of the outer world moved into the inner nether");
 
-        // 持ち主の MOD の品物は使えず、画面のブロックは置けない
+        // 持ち主の MOD のアイテムは使えず、画面のブロックは置けない
         Item rod = BuiltInRegistries.ITEM.stream().filter(i -> BuiltInRegistries.ITEM.getKey(i).getNamespace().startsWith(McWorld.OWNER)).findFirst().orElseThrow();
         BlockPos ground = a.inner().blockPosition().below().south();
         run(() -> { for (int y = 0; y < 3; y++) InnerWorld.level().setBlockAndUpdate(ground.above(y), (y == 0 ? Blocks.STONE : Blocks.AIR).defaultBlockState()); });
@@ -431,7 +431,7 @@ public final class InnerTravelGameTest {
             a.inner().getInventory().setItem(a.inner().getInventory().selected, new ItemStack(item, 2));
             a.send(new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(ground).add(0, 0.5, 0), Direction.UP, ground, false), 1));
             helper.assertTrue(InnerWorld.level().getBlockState(ground.above()).isAir() && a.inner().getMainHandItem().getCount() == 2, item + " was used inside");
-            helper.assertTrue(a.last(ClientboundSystemChatPacket.class) != null && a.last(ClientboundSystemChatPacket.class).content().getString().contains("中の世界では使えません"), item + ": the guest was not told why");
+            helper.assertTrue(a.last(ClientboundSystemChatPacket.class) != null && a.last(ClientboundSystemChatPacket.class).content().getString().contains("中のワールドでは使えません"), item + ": the guest was not told why");
             helper.assertTrue(a.last(ClientboundContainerSetContentPacket.class) != null, item + ": the client still thinks it used one"); // クライアントは、答えを待たずに 1 つ減らす
         }
         a.inner().getInventory().clearContent();
@@ -442,7 +442,7 @@ public final class InnerTravelGameTest {
         a.inner().connection.handleCustomPayload(new ServerboundCustomPayloadPacket(foreign));
         helper.assertTrue(a.inner() != null, "a payload of a mod was handled");
 
-        // 命令は、後の刻みに、中の世界だけに効く。権限の無い人と、サーバー全体の命令は断る
+        // 命令は、後の刻みに、中のワールドだけに効く。権限の無い人と、サーバー全体の命令は断る
         server.getCommands().performPrefixedCommand(source.withPermission(4), "mcworld run time set 777");
         server.getCommands().performPrefixedCommand(source.withPermission(1), "mcworld run setblock ~ ~5 ~ minecraft:gold_block");
         server.getCommands().performPrefixedCommand(source.withPermission(4), "mcworld run stop");

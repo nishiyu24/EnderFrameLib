@@ -57,7 +57,7 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * 画面の 2 つの基底の型（{@code AbstractEnderScreen}・{@code AbstractEnderContainerScreen}）は、ページの扱いが同じ（EF8-5）。同じ試験を、両方の型で
- * 動かす。片方にしかないもの（品物の枠・レシピビューア・メニューの寿命）は、ここには書かない。
+ * 動かす。片方にしかないもの（アイテムの枠・レシピビューア・メニューの寿命）は、ここには書かない。
  */
 class BothScreensTest {
     private static final String ID = "both_screens";
@@ -242,12 +242,12 @@ class BothScreensTest {
             shown = null;
         }
 
-        /** 上位のクラスは、試験には無い Minecraft の実体を、ページの仕事の後に見る。 */
+        /** 上位のクラスは、試験には無い Minecraft のエンティティを、ページの仕事の後に見る。 */
         static void quietly(Runnable minecraft) {
             try {
                 minecraft.run();
             } catch (NullPointerException ignored) {
-                // Minecraft の実体が無い
+                // Minecraft のエンティティが無い
             }
         }
 

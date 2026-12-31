@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * M4-6b: MOD の 1 フレームは「論理の側を 1 回（{@link ClientWebManager#beginFrame}）→ 描画のコードは不変のフレームを読むだけ」。以前は描画の
- * コード（画面・HUD・世界の面・動画）がそれぞれ描く前にセッションの準備と描画キューの消化を呼び、読むだけの口が論理を走らせていた。
+ * コード（画面・HUD・ワールドの面・動画）がそれぞれ描く前にセッションの準備と描画キューの消化を呼び、読むだけの口が論理を走らせていた。
  */
 class ClientFrameBoundaryTest {
     private static final String SESSION = "client_frame_boundary";
@@ -17,7 +17,7 @@ class ClientFrameBoundaryTest {
     @AfterEach
     void cleanup() {
         ClientWebManager.clearSession(SESSION);
-        ClientPubSubManager.clearAll(); // 購読の写しを、同じプロセスの次の試験へ残さない
+        ClientPubSubManager.clearAll(); // 購読のコピーを、同じプロセスの次の試験へ残さない
     }
 
     /** 確定したフレームの要素 {@code id} の幅（描画の側の読み口。論理を走らせない）。 */
@@ -150,7 +150,7 @@ class ClientFrameBoundaryTest {
             assertEquals(200, session.width(), "頼んだ大きさ（ビューへはフレームの始めに当たる）");
 
             ClientPubSubManager.onReceiveUpdate("m3f9b_stats", true, java.util.Map.of("hp", 20));
-            assertEquals("0", session.element("hp").getTextContent(), "pub/sub の値を写すのも論理のスレッド");
+            assertEquals("0", session.element("hp").getTextContent(), "pub/sub の値をコピーするのも論理のスレッド");
             while (!pending.isEmpty()) pending.poll().run();
             assertEquals("20", session.element("hp").getTextContent());
 
@@ -165,7 +165,7 @@ class ClientFrameBoundaryTest {
     }
 
     /**
-     * M3f-9b ③: 画面・世界の面の入力と状態の値は論理のスレッドで DOM に当たる。論理のスレッドがすぐ答えられないときの答え（クリックの
+     * M3f-9b ③: 画面・ワールドの面の入力と状態の値は論理のスレッドで DOM に当たる。論理のスレッドがすぐ答えられないときの答え（クリックの
      * 当たり）は確定したフレームから出し、画面の受け皿（アクション）は論理のスレッドが振り分けてから届く。
      */
     @Test
@@ -187,7 +187,7 @@ class ClientFrameBoundaryTest {
             assertTrue(ClientScreenInteractionManager.handleClick(SESSION, 10, 10, 0), "すぐ答えられなければ確定したフレームで当たりを答える（ボタンの上）");
             assertEquals(0, hits.get(), "押した要素のイベントは論理のスレッドで配る（まだ回っていない）");
             session.stateStore().set("n", 7);
-            assertEquals("n={{n}}", session.element("msg").getTextContent(), "状態の値を DOM へ写すのも論理のスレッド");
+            assertEquals("n={{n}}", session.element("msg").getTextContent(), "状態の値を DOM へコピーするのも論理のスレッド");
 
             while (!pending.isEmpty()) pending.poll().run();
             ClientScreenInteractionManager.handleRelease(SESSION, 10, 10, 0);
@@ -201,7 +201,7 @@ class ClientFrameBoundaryTest {
     }
 
     /**
-     * M3f-9b ④: テンプレート変数は Minecraft の状態なので、フレームの合図（Minecraft のスレッド）で写して渡し、論理のスレッドは渡された値で
+     * M3f-9b ④: テンプレート変数は Minecraft の状態なので、フレームの合図（Minecraft のスレッド）でコピーして渡し、論理のスレッドは渡された値で
      * 文書を書き直すだけ（論理のスレッドで変数の元を読まない）。
      */
     @Test
@@ -223,7 +223,7 @@ class ClientFrameBoundaryTest {
             Thread game = new Thread(ClientWebManager::beginFrame, "fake-render-thread");
             game.start();
             assertDoesNotThrow(() -> game.join(10_000));
-            assertEquals(java.util.List.of("fake-render-thread"), readOn, "フレームの合図のスレッドで 1 回写す");
+            assertEquals(java.util.List.of("fake-render-thread"), readOn, "フレームの合図のスレッドで 1 回コピーする");
             assertNotEquals("42", session.element("mana").getTextContent(), "書き直すのは論理のスレッド（まだ回っていない）");
             while (!pending.isEmpty()) pending.poll().run();
             assertEquals("42", session.element("mana").getTextContent());
@@ -238,8 +238,8 @@ class ClientFrameBoundaryTest {
     void sessionsWithoutTemplateVariablesAreNotTickedAfterTheFirstLook() {
         SessionContext session = ClientWebManager.getOrCreateSession(SESSION);
         session.loadLocalHtml(HTML, 200, 100);
-        assertFalse(session.wantsEnv(1_000L), "テンプレート変数を使わない文書は、フレームごとに環境を写さない");
+        assertFalse(session.wantsEnv(1_000L), "テンプレート変数を使わない文書は、フレームごとに環境をコピーしない");
         session.loadLocalHtml("<html><body><p>{{@fps}}</p></body></html>", 200, 100);
-        assertTrue(session.wantsEnv(1_000L), "使う文書に替えれば写す");
+        assertTrue(session.wantsEnv(1_000L), "使う文書に替えればコピーする");
     }
 }

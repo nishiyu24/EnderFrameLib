@@ -108,14 +108,14 @@ class ModCiWorkflowGuardTest {
         assertTrue(build.lines().anyMatch(l -> l.strip().equals("run: bash scripts/check.sh --mc ${{ matrix.mc }}")), "CI は、版ごとに check.sh の全部を流す");
     }
 
-    /** EF11-4: 見本の MOD は、いま組んだ MOD を引いて毎回組み、その試験を回す。 */
+    /** EF11-4: サンプルの MOD は、いま組んだ MOD を引いて毎回組み、その試験を回す。 */
     @Test
     void theExampleModIsBuiltOnEveryCheck() throws IOException {
         String check = Files.readString(Path.of("scripts/check.sh"), StandardCharsets.UTF_8);
-        assertTrue(check.contains("cd examples/tiny-quarry") && check.contains("build runGameTestServer") && check.lines().anyMatch(l -> l.strip().equals("example")), "check.sh が見本を組む");
+        assertTrue(check.contains("cd examples/tiny-quarry") && check.contains("build runGameTestServer") && check.lines().anyMatch(l -> l.strip().equals("example")), "check.sh がサンプルを組む");
     }
 
-    /** EF13-7: 配布 JAR は、本体だけ（遊ぶ人）と、DevTools の JAR を足した形の両方で、全ての版で動かす。 */
+    /** EF13-7: 配布 JAR は、本体だけ（プレイヤー）と、DevTools の JAR を足した形の両方で、全ての版で動かす。 */
     @Test
     void theJarIsCheckedWithAndWithoutTheTools() throws IOException {
         String check = Files.readString(Path.of("scripts/check.sh"), StandardCharsets.UTF_8);

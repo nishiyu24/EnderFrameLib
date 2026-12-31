@@ -122,7 +122,7 @@ class PageOriginTest {
     }
 
     @Test
-    @DisplayName("サーバーが開いたテンプレート（画面・HUD・世界の面）は、読んだファイルで決まる")
+    @DisplayName("サーバーが開いたテンプレート（画面・HUD・ワールドの面）は、読んだファイルで決まる")
     void aTemplateTheServerOpened() {
         for (UiPlacement placement : UiPlacement.values()) {
             files.put(TEMPLATE_FILE, SourcedText.own(PAGE));
@@ -249,7 +249,7 @@ class PageOriginTest {
 
     // ------------------------------------------------------------------ 入口が増えたとき
 
-    /** ここに出ない所で文書を入れると、出どころが決まらない。{@code TrackerBoards} は、ページの一部を写した絵で、ページではない。 */
+    /** ここに出ない所で文書を入れると、出どころが決まらない。{@code TrackerBoards} は、ページの一部をコピーした絵で、ページではない。 */
     @Test
     @DisplayName("ビューに文書を入れるのは、出どころを決めるセッションだけ")
     void onlyTheSessionLoadsDocuments() throws IOException {

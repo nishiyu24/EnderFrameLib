@@ -15,7 +15,7 @@ import java.util.function.BiConsumer;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
-/** 「ページ」の札（EF13-3）: 入っているページの一覧。1 枚を選び、大きさと仮の値を決めて試しに開き、開くコードを写す。Minecraft のスレッドだけ。 */
+/** 「ページ」のタブ（EF13-3）: 入っているページの一覧。1 枚を選び、大きさと仮の値を決めて試しに開き、開くコードをコピーする。Minecraft のスレッドだけ。 */
 final class PagesTab {
     /** 1 度に並べる数（多ければ、探して絞る）。 */
     static final int MOST_ROWS = 200;
@@ -43,7 +43,7 @@ final class PagesTab {
         for (String each : List.of("find", "try_wide", "try_high")) panel.set(each, "");
     }
 
-    /** 札を出した: 一覧を読み直す（置いたばかりのページも出る）。 */
+    /** タブを出した: 一覧を読み直す（置いたばかりのページも出る）。 */
     void enter() { all = window.knownPages(); }
 
     private String typed(String key) { return String.valueOf(panel.values().getOrDefault(key, "")).strip(); }

@@ -34,7 +34,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** AI の道具のつなぎ口（EF13-8）。ゲームの外の側は、配るときと同じく、別の Java で {@link McpMain} を動かす。 */
+/** AI のツールのつなぎ口（EF13-8）。ゲームの外の側は、配るときと同じく、別の Java で {@link McpMain} を動かす。 */
 class AiServerTest {
     private final List<String> asked = Collections.synchronizedList(new ArrayList<>());
     private final CountDownLatch left = new CountDownLatch(1);
@@ -75,7 +75,7 @@ class AiServerTest {
     }
 
     @Test
-    @DisplayName("合言葉が違う相手と、Web のページからの HTTP には、何も答えずに切る。道具は動かない")
+    @DisplayName("合言葉が違う相手と、Web のページからの HTTP には、何も答えずに切る。ツールは動かない")
     void refusesStrangers() throws IOException {
         String call = "{\"tool\": \"pages\", \"arguments\": {}}\n";
         for (String first : List.of("enderframelib-ai " + "0".repeat(64) + "\n" + call, "enderframelib-ai \n" + call, call, word() + "\n" + call,

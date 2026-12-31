@@ -171,7 +171,7 @@ class RateLimitKeyTest {
     }
 
     @Test
-    @DisplayName("実体の値の頼みは、内容を変え続けても 1 拍に 1 回で、最後の内容は必ず届く")
+    @DisplayName("エンティティの値の頼みは、内容を変え続けても 間隔ごとに 1 回で、最後の内容は必ず届く")
     void theLastWatchAlwaysArrives() {
         watch(20, T0);
         assertEquals(1, ServerTargetSyncHandler.watchCount());

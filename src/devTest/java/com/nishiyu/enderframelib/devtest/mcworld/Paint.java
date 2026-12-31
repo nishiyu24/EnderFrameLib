@@ -60,7 +60,7 @@ record Paint(int texture, boolean blocks, boolean red, Blend blend, boolean twoS
 
     /** 奥行きを比べない描き方（壁の向こうの名札）を、手前に出す倍率。 */
     private static final float THROUGH = 0.04f;
-    /** ポリゴンの奥行きをずらす描き方（ひび・世界の境界）を、手前に出す倍率。 */
+    /** ポリゴンの奥行きをずらす描き方（ひび・ワールドの境界）を、手前に出す倍率。 */
     private static final float LIFT = 0.9995f;
     private static final Matrix4f STILL = new Matrix4f();
     private static Tesselator scrap;

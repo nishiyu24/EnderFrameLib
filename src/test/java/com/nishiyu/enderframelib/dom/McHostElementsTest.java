@@ -49,7 +49,7 @@ class McHostElementsTest {
         }
     }
 
-    /** {@code data-if} は {@code hidden} を付けて隠す。既定の {@code display} が、それに勝ってはいけない（EF11-4 の見本で見つけた）。 */
+    /** {@code data-if} は {@code hidden} を付けて隠す。既定の {@code display} が、それに勝ってはいけない（EF11-4 のサンプルで見つけた）。 */
     @Test
     void hiddenElementsTakeNoSpace() {
         List<String> tags = List.of("mc-fluid", "mc-entity", "mc-scene", "mc-slot", "mc-slot-grid", "mc-inventory", "mc-bar", "mc-energy", "mc-tank");

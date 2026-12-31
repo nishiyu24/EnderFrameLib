@@ -10,7 +10,7 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /**
- * HUD・追跡表示の雛形へデータを写す（{@code {{key}}}・{@code {{@変数}}}・{@code data-show}・JSON の {@code data-list}。M6f-7D でエンジンの
+ * HUD・追跡表示の雛形へデータをコピーする（{@code {{key}}}・{@code {{@変数}}}・{@code data-show}・JSON の {@code data-list}。M6f-7D でエンジンの
  * 内部の {@code Bindings.applyHudTemplateData} から MOD へ移し、公開の DOM で書いた。JSON の解析もエンジンの差し込み口から MOD へ戻した）。
  *
  * @param i18n      翻訳（キーと引数）
@@ -18,7 +18,7 @@ import java.util.function.Function;
  */
 public record HudTemplate(BiFunction<String, Object[], String> i18n, Function<String, List<Map<String, String>>> jsonLists) {
 
-    /** 雛形の写し {@code node}（文書に入れる前）へ {@code data} と変数 {@code env} を写す。 */
+    /** 雛形のコピー {@code node}（文書に入れる前）へ {@code data} と変数 {@code env} をコピーする。 */
     public void apply(Element node, Map<String, String> data, Map<String, String> env) {
         if (node.hasAttribute("data-i18n")) node.setTextContent(i18n.apply(node.getAttribute("data-i18n").trim(), new Object[0]));
         I18nAttributes.applyTo(node, i18n);

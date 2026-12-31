@@ -11,7 +11,7 @@ function openShop(player) {
 
 EnderFrameEvents.action('kubetest:shop', event => {
   if (event.name != 'buy') return
-  const id = event.oneOf(Object.keys(PRICES)) // 売っていない品物なら、ここで終わる
+  const id = event.oneOf(Object.keys(PRICES)) // 売っていないアイテムなら、ここで終わる
   const coins = event.page.get('coins')
   if (coins < PRICES[id]) {
     event.page.set('said', 'コインが足りない')

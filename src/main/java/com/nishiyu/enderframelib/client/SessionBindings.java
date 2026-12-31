@@ -37,7 +37,7 @@ final class SessionBindings implements DeclarationSink {
     /** 今の文書が結んでいるチャンネル（{@link ClientPubSubManager#dropUnused} が Minecraft のスレッドで読む）。 */
     private final Set<String> channels = ConcurrentHashMap.newKeySet();
     private MutationObserver observer;
-    /** テンプレート変数を最後に写した時刻（ゲームの時刻）と、文書が変数を使わないと分かったか（Minecraft のスレッドが読む見込み）。 */
+    /** テンプレート変数を最後にコピーした時刻（ゲームの時刻）と、文書が変数を使わないと分かったか（Minecraft のスレッドが読む見込み）。 */
     private volatile double envLastUpdate = Double.NEGATIVE_INFINITY;
     private volatile boolean noVariables;
 
@@ -117,12 +117,12 @@ final class SessionBindings implements DeclarationSink {
 
     // ---- テンプレート変数 ----
 
-    /** Minecraft のスレッドが今テンプレート変数を写して渡すべきか（使わない文書には写さない。写すのは 100 ms に 1 回まで）。 */
+    /** Minecraft のスレッドが今テンプレート変数をコピーして渡すべきか（使わない文書にはコピーしない。コピーするのは 100 ms に 1 回まで）。 */
     boolean wantsEnv(double nowMs) {
         return !noVariables && nowMs - envLastUpdate >= ClientLocalEnvProvider.ENV_INTERVAL_MS;
     }
 
-    /** テンプレート変数を値 {@code env} で書き直す（論理の側。前に写してから間が短ければ、変わったページの値だけ）。 */
+    /** テンプレート変数を値 {@code env} で書き直す（論理の側。前にコピーしてから間が短ければ、変わったページの値だけ）。 */
     void tickVariables(@Nullable Map<String, String> env, double nowMs) {
         if (noVariables) return;
         if (env == null || nowMs - envLastUpdate < ClientLocalEnvProvider.ENV_INTERVAL_MS) {
@@ -160,7 +160,7 @@ final class SessionBindings implements DeclarationSink {
         use(channel);
     }
 
-    /** チャンネル {@code channel} の値を結んだ要素へ写す（論理の側）。 */
+    /** チャンネル {@code channel} の値を結んだ要素へコピーする（論理の側）。 */
     void refresh(String channel) {
         boolean listChanged = false;
         for (ListBinding b : List.copyOf(lists)) {

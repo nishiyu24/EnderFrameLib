@@ -5,7 +5,7 @@ import java.util.function.Supplier;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ゲームの画面にある物 1 つ（EF13-16）: 画面、その部品、品物の枠、HUD の層。Minecraft のスレッドだけ。
+ * ゲームの画面にある物 1 つ（EF13-16）: 画面、その部品、アイテムの枠、HUD の層。Minecraft のスレッドだけ。
  *
  * @param at     同じ物かを決める印（部品なら、その部品）
  * @param type   種類の名前

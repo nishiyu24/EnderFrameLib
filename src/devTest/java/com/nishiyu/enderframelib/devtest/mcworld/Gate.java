@@ -50,8 +50,8 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 受け渡しチェスト（{@code mcworld:gate}）。外と中のどちらの世界にも置け、置いた人が同じなら、どれを開いても同じ中身が見える。物を送る処理は無い。
- * 中身はこのブロックでなく外の世界が持つ（{@link Store}）ので、壊しても、中の世界が閉じていても残る。手でも、ホッパーや他の MOD のパイプでも使える。
+ * 受け渡しチェスト（{@code mcworld:gate}）。外と中のどちらのワールドにも置け、置いた人が同じなら、どれを開いても同じ中身が見える。物を送る処理は無い。
+ * 中身はこのブロックでなく外のワールドが持つ（{@link Store}）ので、壊しても、中のワールドが閉じていても残る。手でも、ホッパーや他の MOD のパイプでも使える。
  *
  * <p>入れてよいかは {@link #canPlaceItem} の 1 か所で決める。取り出すのは、いつでもよい。</p>
  */
@@ -59,14 +59,14 @@ import org.jetbrains.annotations.Nullable;
 final class Gate extends BlockEntity implements Container, MenuProvider {
     static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(McWorld.NAMESPACE, "gate");
     static final int SIZE = 27;
-    /** クリエイティブを使った中の世界から、外へ物を出してよいか。サーバーの設定なので、クライアントは変えられない。 */
+    /** クリエイティブを使った中のワールドから、外へ物を出してよいか。サーバーの設定なので、クライアントは変えられない。 */
     static final ModConfigSpec.BooleanValue CREATIVE;
     private static final ModConfigSpec CONFIG;
     private static final String FILE = McWorld.NAMESPACE + "-server.toml", OPTION = "allowCreativeTransfer";
 
     static {
         var b = new ModConfigSpec.Builder();
-        CREATIVE = b.comment("中の世界で 1 度でもクリエイティブを使った後も、受け渡しチェストで外の世界へ物を出せるようにするか").define(OPTION, false);
+        CREATIVE = b.comment("中のワールドで 1 度でもクリエイティブを使った後も、受け渡しチェストで外のワールドへ物を出せるようにするか").define(OPTION, false);
         CONFIG = b.build();
     }
 
@@ -117,17 +117,17 @@ final class Gate extends BlockEntity implements Container, MenuProvider {
 
     // ------------------------------------------------------------------ 入れてよいか
 
-    /** ここからは外へ出せない理由（出せるなら null）。写しで開いたワールドの物は、元のワールドにも残っているので、出すと 2 つに増える。こちらは設定でも許さない。 */
+    /** ここからは外へ出せない理由（出せるなら null）。コピーで開いたワールドの物は、元のワールドにも残っているので、出すと 2 つに増える。こちらは設定でも許さない。 */
     @Nullable
     private String closed() {
         if (!(level instanceof InnerLevel l)) return null;
-        if (l.owner().file().copied) return "写しで開いたワールドからは、外へは出せません（元のワールドにも同じ物が残っているため）";
-        return l.owner().file().creative && !CREATIVE.get() ? "この世界ではクリエイティブを使ったので、外へは出せません（許可: " + FILE + " の " + OPTION + "）" : null;
+        if (l.owner().file().copied) return "コピーで開いたワールドからは、外へは出せません（元のワールドにも同じ物が残っているため）";
+        return l.owner().file().creative && !CREATIVE.get() ? "このワールドではクリエイティブを使ったので、外へは出せません（許可: " + FILE + " の " + OPTION + "）" : null;
     }
 
     @Override public boolean canPlaceItem(int slot, ItemStack stack) { return owner != null && closed() == null && !tied(stack); }
 
-    /** 世界ごとの記録を番号で指すので、別の世界では違う物になる品物（地図）か。箱と袋の中も見る。 */
+    /** ワールドごとの記録を番号で指すので、別のワールドでは違う物になるアイテム（地図）か。箱と袋の中も見る。 */
     static boolean tied(ItemStack stack) {
         if (stack.has(DataComponents.MAP_ID)) return true;
         var box = stack.get(DataComponents.CONTAINER);
@@ -164,7 +164,7 @@ final class Gate extends BlockEntity implements Container, MenuProvider {
         setChanged();
     }
 
-    /** 変わるのは、このブロックでなく外の世界の保存データ。 */
+    /** 変わるのは、このブロックでなく外のワールドの保存データ。 */
     @Override public void setChanged() { if (level != null && !level.isClientSide) Store.of(level.getServer()).setDirty(); }
 
     @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(this, player); }
@@ -196,7 +196,7 @@ final class Gate extends BlockEntity implements Container, MenuProvider {
             }
         }
 
-        /** Shift で同じ品物の束へ足すときは、Minecraft は枠に {@code mayPlace} を聞かないので、先に断る。 */
+        /** Shift で同じアイテムの束へ足すときは、Minecraft は枠に {@code mayPlace} を聞かないので、先に断る。 */
         @Override
         public ItemStack quickMoveStack(Player player, int slot) { return slot >= SIZE && !gate.canPlaceItem(0, slots.get(slot).getItem()) ? ItemStack.EMPTY : super.quickMoveStack(player, slot); }
     }
@@ -226,7 +226,7 @@ final class Gate extends BlockEntity implements Container, MenuProvider {
 
         @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new Gate(pos, state); }
 
-        /** 品物に書いてある持ち主は、この前に写されている。置いた人で必ず上書きする。 */
+        /** アイテムに書いてある持ち主は、この前にコピーされている。置いた人で必ず上書きする。 */
         @Override
         public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
             if (!level.isClientSide && placer instanceof Player p && level.getBlockEntity(pos) instanceof Gate g) g.own(p);

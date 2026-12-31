@@ -1,4 +1,4 @@
-// ページの <script> の見本（EF12-3）。Rhino が入っているときだけ動く
+// ページの <script> のサンプル（EF12-3）。Rhino が入っているときだけ動く
 const text = (id, value) => { document.getElementById(id).textContent = value; };
 
 let count = 0;

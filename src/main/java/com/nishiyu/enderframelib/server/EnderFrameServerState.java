@@ -87,7 +87,7 @@ public final class EnderFrameServerState {
         PlayerRateLimiter.clearPlayer(player.getUUID());
     }
 
-    /** ディメンション移動。ワールドに置いた画面は移動先では見えないので閉じ、移動先のホログラムを送る。実体の値の頼みは続き、次からは移動先を見る。 */
+    /** ディメンション移動。ワールドに置いた画面は移動先では見えないので閉じ、移動先のホログラムを送る。エンティティの値の頼みは続き、次からは移動先を見る。 */
     public static void onPlayerChangedDimension(ServerPlayer player) {
         if (player == null) return;
         UIStateManager.leavePlaces(player);

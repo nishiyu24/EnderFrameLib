@@ -47,7 +47,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * 地形のほかの物（実体・ブロックエンティティ・ひび・枠線・粒子・手）を、Minecraft 自身の描画の処理に描かせて頂点を集める（Minecraft のスレッド。中の世界では
+ * 地形のほかの物（エンティティ・ブロックエンティティ・ひび・枠線・パーティクル・手）を、Minecraft 自身の描画の処理に描かせて頂点を集める（Minecraft のスレッド。中のワールドでは
  * {@code Minecraft} の欄を入れ替えた間に呼ぶ）。順は {@code LevelRenderer#renderLevel} と同じ。
  */
 final class Things implements AutoCloseable {
@@ -104,11 +104,11 @@ final class Things implements AutoCloseable {
         return types.computeIfAbsent(type, Paint::of);
     }
 
-    /** 中の世界の処理が {@code Minecraft#renderBuffers} から受け取る口（自分で描く粒子など）。 */
+    /** 中のワールドの処理が {@code Minecraft#renderBuffers} から受け取る口（自分で描くパーティクルなど）。 */
     Catcher now() { return turns[turn]; }
 
     /** 最後のフレームに描いた数。 */
-    String counts() { return "実体 " + entities + "、ブロックエンティティ " + blockEntities + "、粒子 " + particles + (broken.isEmpty() ? "" : "、描けない " + broken); }
+    String counts() { return "エンティティ " + entities + "、ブロックエンティティ " + blockEntities + "、パーティクル " + particles + (broken.isEmpty() ? "" : "、描けない " + broken); }
 
     /** 今見せている物の絵が、全て届いているか（それまで、届いていない絵の物は描かれない）。 */
     boolean settled() { return gallery.settled(); }
@@ -124,14 +124,14 @@ final class Things implements AutoCloseable {
      * 今のフレームの物を集める（{@link Body#draw} の中で呼ぶ）。
      *
      * @param radius 見る塊の数
-     * @param cut    窓として止める姿を集めるなら、その窓の面（中の人の視界の外の物も集め、手と枠線、宙に止まって見える粒子と雨は入れない）。中の人の目で見るなら null
+     * @param cut    窓として止める姿を集めるなら、その窓の面（中の人の視界の外の物も集め、手と枠線、宙に止まって見えるパーティクルと雨は入れない）。中の人の目で見るなら null
      */
     Drawn collect(Body body, Eye eye, float partial, int radius, @Nullable Cut cut) {
         ClientLevel level = body.world();
         Camera camera = body.camera();
         var entityDispatcher = mc.getEntityRenderDispatcher();
         var blockDispatcher = mc.getBlockEntityRenderDispatcher();
-        // 外の世界の描画と共有する物は、終わったら元へ戻す
+        // 外のワールドの描画と共有する物は、終わったら元へ戻す
         var heldLevel = ClientParts.get(ClientParts.DISPATCHER_LEVEL, entityDispatcher);
         Camera heldCamera = entityDispatcher.camera, heldBlockCamera = blockDispatcher.camera;
         Entity heldPick = entityDispatcher.crosshairPickEntity;
@@ -180,7 +180,7 @@ final class Things implements AutoCloseable {
             particles(camera, at, partial, to);
             direct("雨と雪", to, pose -> ClientParts.weather(mc.levelRenderer, mc.gameRenderer.lightTexture(), partial, at));
         }
-        direct("世界の境界", to, pose -> ClientParts.border(mc.levelRenderer, camera));
+        direct("ワールドの境界", to, pose -> ClientParts.border(mc.levelRenderer, camera));
         if (cut == null) hand(camera, eye, partial, half, to);
         draw("向こうの色", pose -> behind = backdrop.look(level, eye));
 
@@ -213,7 +213,7 @@ final class Things implements AutoCloseable {
         }));
     }
 
-    /** 描いてみて、落ちたらその種類を外す（他の MOD の 1 つの失敗で、世界を止めない）。 */
+    /** 描いてみて、落ちたらその種類を外す（他の MOD の 1 つの失敗で、ワールドを止めない）。 */
     private void draw(Object kind, java.util.function.Consumer<PoseStack> how) {
         if (broken.contains(kind)) return;
         now().thing();
@@ -236,7 +236,7 @@ final class Things implements AutoCloseable {
             if (!dispatcher.shouldRender(e, frustum, at.x, at.y, at.z) && !e.hasIndirectPassenger(mc.player)) continue;
             if (e == self && !camera.isDetached() && !(self instanceof LivingEntity l && l.isSleeping())) continue;
             if (e instanceof LocalPlayer && self != e && !(e == mc.player && !mc.player.isSpectator())) continue;
-            if (e == mc.player && e != self && wraps(e.getBoundingBox(), at)) continue; // 写しの世界は、外の人の目の位置から始まる
+            if (e == mc.player && e != self && wraps(e.getBoundingBox(), at)) continue; // コピーのワールドは、外の人の目の位置から始まる
             if (e.tickCount == 0) {
                 e.xOld = e.getX();
                 e.yOld = e.getY();
@@ -339,7 +339,7 @@ final class Things implements AutoCloseable {
     }
 
     /**
-     * 自分の手と持ち物と、画面の効果（水の中・炎・壁の中）。{@code GameRenderer#renderItemInHand} と同じ順で組み、手だけの画角で見えるはずの絵が、世界の画角で同じに見える所へ置く。
+     * 自分の手と持ち物と、画面の効果（水の中・炎・壁の中）。{@code GameRenderer#renderItemInHand} と同じ順で組み、手だけの画角で見えるはずの絵が、ワールドの画角で同じに見える所へ置く。
      */
     private void hand(Camera camera, Eye eye, float partial, double half, Catcher to) {
         LocalPlayer me = mc.player;
@@ -347,7 +347,7 @@ final class Things implements AutoCloseable {
         Quaternionf back = new Quaternionf(camera.rotation());
         float wide = (float) (half / Math.tan(Math.toRadians(ClientParts.fov(mc.gameRenderer, camera, partial)) / 2));
         Vec3 at = camera.getPosition();
-        // 揺れた後の目から見た所 → 縮めて画角を合わせる → 世界の向きへ
+        // 揺れた後の目から見た所 → 縮めて画角を合わせる → ワールドの向きへ
         Matrix4f ahead = new Matrix4f().translation((float) (eye.x() - at.x), (float) (eye.y() - at.y), (float) (eye.z() - at.z)).rotate(eye.rotation());
         if (!mc.options.hideGui && mc.gameMode.getPlayerMode() != GameType.SPECTATOR) {
             to.place(new Matrix4f(ahead).scale(HAND * wide, HAND * wide, HAND).rotate(new Quaternionf(back).conjugate()));

@@ -21,7 +21,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.PrimaryLevelData;
 
 /**
- * 地形の作り方（{@code level.dat} の {@code WorldGenSettings}）のうち、中の世界が使う 3 つの次元の分。
+ * 地形の作り方（{@code level.dat} の {@code WorldGenSettings}）のうち、中のワールドが使う 3 つの次元の分。
  *
  * @param options 種と、構造物を作るか
  * @param stems   オーバーワールド・ネザー・エンド
@@ -59,7 +59,7 @@ record Terrain(WorldOptions options, Map<ResourceKey<LevelStem>, LevelStem> stem
         return new Terrain(options(data), stems, unknown, saved);
     }
 
-    /** 平らな世界（霧の始まる高さとスライムの湧き方が違う）か、試し用の世界（ブロックが並ぶだけで、動かない）か。 */
+    /** 平らなワールド（霧の始まる高さとスライムの湧き方が違う）か、試し用のワールド（ブロックが並ぶだけで、動かない）か。 */
     PrimaryLevelData.SpecialWorldProperty special() {
         var first = stems.get(LevelStem.OVERWORLD).generator();
         return first instanceof FlatLevelSource ? PrimaryLevelData.SpecialWorldProperty.FLAT : first instanceof DebugLevelSource ? PrimaryLevelData.SpecialWorldProperty.DEBUG : PrimaryLevelData.SpecialWorldProperty.NONE;

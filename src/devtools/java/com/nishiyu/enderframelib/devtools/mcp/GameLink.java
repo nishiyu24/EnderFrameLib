@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * 動いているゲームへのつなぎ。ゲームは、AI の道具を許している間だけ、自分のフォルダーの {@link #FILE} に、空いていたポートと、その起動だけの合言葉を
+ * 動いているゲームへのつなぎ。ゲームは、AI のツールを許している間だけ、自分のフォルダーの {@link #FILE} に、空いていたポートと、その起動だけの合言葉を
  * 書く。それを読める者（本人の PC の、そのフォルダーを開ける人）だけがつながる。呼ぶたびにファイルを見るので、ゲームを起動し直しても、つなぎ直す。
  */
 public final class GameLink {
@@ -45,7 +45,7 @@ public final class GameLink {
         this.version = version;
     }
 
-    /** ゲームに道具 {@code tool} を頼み、答え（MCP の道具の結果。JSON の 1 行）を待つ。 */
+    /** ゲームにツール {@code tool} を頼み、答え（MCP のツールの結果。JSON の 1 行）を待つ。 */
     synchronized String call(String tool, Object arguments) throws NoGame {
         join();
         try {

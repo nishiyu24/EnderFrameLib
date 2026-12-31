@@ -203,7 +203,7 @@ public class WebSceneContext implements BlockScene {
     }
 
     /**
-     * 要素の属性の写し（描き手の枠 {@code HostDrawSlot#attributes}。M6f-7F）から場面の指定を読む: {@code slice-y}（無ければ {@code data-slice-y}）・
+     * 要素の属性のコピー（レンダラーの枠 {@code HostDrawSlot#attributes}。M6f-7F）から場面の指定を読む: {@code slice-y}（無ければ {@code data-slice-y}）・
      * {@code auto-rotate}・{@code data-blocks}。属性の名前と意味は MOD だけが知る（エンジンは読まない）。
      */
     /** 自動で回すかの属性の値（{@code auto-rotate}、無ければ {@code data-auto-rotate}。{@code slice-y} と同じく両方の綴りを読む）。 */
@@ -222,7 +222,7 @@ public class WebSceneContext implements BlockScene {
         return changes.get();
     }
 
-    /** 要素の属性の写し {@code attributes}（描き手の枠の属性。名前は小文字）から、輪切り・自動の回転・ブロックの指定を読む。 */
+    /** 要素の属性のコピー {@code attributes}（レンダラーの枠の属性。名前は小文字）から、輪切り・自動の回転・ブロックの指定を読む。 */
     public void syncFromHtmlAttributes(Map<String, String> attributes) {
         if (attributes == null) return;
         String slice = attributes.get("slice-y") != null ? attributes.get("slice-y") : attributes.get("data-slice-y");

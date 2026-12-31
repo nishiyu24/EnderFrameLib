@@ -23,7 +23,7 @@ public final class RefusedMedia {
         if (refusal != null) found.add(refusal);
     }
 
-    /** 見つかった順（写し）。 */
+    /** 見つかった順（コピー）。 */
     public synchronized List<Refusal> found() { return List.copyOf(found); }
 
     /** 文書が替わったか、許可が変わった。 */

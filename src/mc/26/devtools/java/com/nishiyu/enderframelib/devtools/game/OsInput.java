@@ -32,7 +32,7 @@ public final class OsInput {
 
     private OsInput() {}
 
-    /** 窓が前に無くても、世界を操作しているときと同じにする（押し続けて掘れる）か。 */
+    /** 窓が前に無くても、ワールドを操作しているときと同じにする（押し続けて掘れる）か。 */
     public static void grab(boolean on) { Inside.set(MouseHandler.class, "mouseGrabbed", MC.mouseHandler, on); }
 
     public static void mouse(int button, boolean down) { mouse(button, down, false); }

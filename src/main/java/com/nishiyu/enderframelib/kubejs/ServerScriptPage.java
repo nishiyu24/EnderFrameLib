@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
- * サーバーの台本から見た 1 つのページ。ページを見せられなかったとき（EnderFrameLib の無い人）は {@code state} が null で、何をしても何も起きない（台本に毎回
+ * サーバーのスクリプトから見た 1 つのページ。ページを見せられなかったとき（EnderFrameLib の無い人）は {@code state} が null で、何をしても何も起きない（スクリプトに毎回
  * 確かめさせない）。
  */
 public final class ServerScriptPage extends ScriptPage {
@@ -40,7 +40,7 @@ public final class ServerScriptPage extends ScriptPage {
 
     // ------------------------------------------------------------------ 操作
 
-    /** 台本の受け手。{@code reload} は、読み込んだときの KubeJS の台本のまとまり。 */
+    /** スクリプトの受け手。{@code reload} は、読み込んだときの KubeJS のスクリプトのまとまり。 */
     private record Handler(Object reload, ScriptCall call, UIStateImpl page, String action, Consumer<PageAction> function) implements BiConsumer<ServerPlayer, CompoundTag> {
         @Override
         public void accept(ServerPlayer player, CompoundTag payload) {
@@ -55,7 +55,7 @@ public final class ServerScriptPage extends ScriptPage {
 
     @Override
     void listen(KubeJSContext cx, String action, Consumer<PageAction> handler) {
-        state.forgetActions(old -> old instanceof Handler known && known.reload != cx.kjsFactory); // /reload の前の台本の受け手を残さない
+        state.forgetActions(old -> old instanceof Handler known && known.reload != cx.kjsFactory); // /reload の前のスクリプトの受け手を残さない
         state.onAction(action, new Handler(cx.kjsFactory, new ScriptCall(cx, "page.on('" + action + "')", false), state, action, handler));
     }
 

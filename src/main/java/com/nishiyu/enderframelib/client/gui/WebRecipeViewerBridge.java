@@ -26,10 +26,10 @@ import org.jetbrains.annotations.Nullable;
  */
 public class WebRecipeViewerBridge {
 
-    /** 要素の外形（CSS px）と、ゴーストの的なら id（論理の側で公開の DOM から集めた値）。 */
+    /** 要素の外形（CSS px）と、ゴーストのドロップ先なら id（論理の側で公開の DOM から集めた値）。 */
     private record Box(String id, int x, int y, int w, int h) {}
 
-    /** 除外する要素・ゴーストの的のセレクター。 */
+    /** 除外する要素・ゴーストのドロップ先のセレクター。 */
     private static final String EXCLUSIONS = "aside, dialog[open], [role=complementary], [role=dialog], [data-jei-exclude=true]";
     private static final String GHOST_TARGETS = "[data-ghost-slot=true], [data-dropzone], [data-ghost-item]";
 
@@ -62,7 +62,7 @@ public class WebRecipeViewerBridge {
         return zones;
     }
 
-    /** レシピビューアから品物・液体を落とせる要素（{@link #GHOST_TARGETS} のうち ID のあるもの）。 */
+    /** レシピビューアからアイテム・液体を落とせる要素（{@link #GHOST_TARGETS} のうち ID のあるもの）。 */
     static List<GhostDropTarget> ghostTargets(@Nullable SessionContext session, WebViewport viewport,
                                               BiConsumer<String, Object> onDrop) {
         List<GhostDropTarget> targets = new ArrayList<>();
@@ -77,7 +77,7 @@ public class WebRecipeViewerBridge {
      * {@code src="item:..."} だけでなく、任意のHTML要素の {@code data-item="minecraft:diamond"} や {@code data-fluid="minecraft:water"} にも対応。
      */
     public static Object resolveIngredientAt(String sessionId, double webX, double webY) {
-        // 品物に直すのはここ（Minecraft のスレッド）
+        // アイテムに直すのはここ（Minecraft のスレッド）
         for (String spec : ingredientSpecsAt(sessionId, webX, webY)) {
             Object found = spec.startsWith("item:") ? ItemSpecs.item(spec.substring(5)) : ItemSpecs.fluid(spec.substring(6));
             if (found instanceof ItemStack stack && !stack.isEmpty()) return stack;
@@ -87,7 +87,7 @@ public class WebRecipeViewerBridge {
     }
 
     /**
-     * ページの点 ({@code webX}, {@code webY}) の下の要素と祖先の、品物・液体の指定（{@code "item:…"}・{@code "fluid:…"}）を近い順に。当たりは
+     * ページの点 ({@code webX}, {@code webY}) の下の要素と祖先の、アイテム・液体の指定（{@code "item:…"}・{@code "fluid:…"}）を近い順に。当たりは
      * 描いたフレームで決め、指定を探すのは論理の側（すぐ答えられなければ同じ要素への前の答え。まだ聞いていなければ空）。
      */
     public static List<String> ingredientSpecsAt(String sessionId, double webX, double webY) {
@@ -102,7 +102,7 @@ public class WebRecipeViewerBridge {
     /** {@link #pictureAt} の問い（同じ要素への {@link #ingredientSpecsAt} と分ける）。 */
     private record PictureUnder(ElementHandle element) {}
 
-    /** ページの点の下の、品物の画像の品物。作者が {@code title} を書いた画像と、ほかの物なら空（EF11-2）。 */
+    /** ページの点の下の、アイテムの画像のアイテム。作者が {@code title} を書いた画像と、ほかの物なら空（EF11-2）。 */
     static ItemStack pictureAt(SessionContext session, double webX, double webY) {
         var hit = session.input().hitAt(webX, webY).orElse(null);
         if (hit == null) return ItemStack.EMPTY;
@@ -111,7 +111,7 @@ public class WebRecipeViewerBridge {
         return src != null && src.startsWith("item:") ? ItemSpecs.item(src.substring(5)) : ItemStack.EMPTY;
     }
 
-    /** 要素 {@code el} と祖先の、品物・液体の指定を前から順に（論理の側。公開の DOM）。 */
+    /** 要素 {@code el} と祖先の、アイテム・液体の指定を前から順に（論理の側。公開の DOM）。 */
     private static List<String> ingredientSpecs(Element el) {
         List<String> out = new ArrayList<>();
         if (el == null) return out;

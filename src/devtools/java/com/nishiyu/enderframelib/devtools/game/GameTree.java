@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** 開いている画面の部品と、HUD の層を、木で読む（EF13-16）。どの MOD の画面も、Minecraft の部品の口だけで読める。Minecraft のスレッドだけ。 */
 public final class GameTree {
-    /** 画面の外の物の印: 品物の枠のまとまりと、HUD。 */
+    /** 画面の外の物の印: アイテムの枠のまとまりと、HUD。 */
     public static final String SLOTS = "slots", HUD = "hud";
     /** 部品の入れ子をたどる深さの上限。 */
     private static final int DEEP = 12;

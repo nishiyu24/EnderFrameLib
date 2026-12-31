@@ -12,7 +12,7 @@ import com.nishiyu.enderframelib.config.WorldRepaints;
 import org.junit.jupiter.api.Test;
 
 /**
- * 世界の画面を、何枚・何回描き直すか（EF0-1 の場面 B・C を、窓を使わずに進める）。描画の仕事の量はこの回数で決まる。時間は機械とほかの仕事で
+ * ワールドの画面を、何枚・何回描き直すか（EF0-1 の場面 B・C を、窓を使わずに進める）。描画の仕事の量はこの回数で決まる。時間は機械とほかの仕事で
  * 揺れるので、ここで見るのは回数だけ。{@code MinecraftHostSurface.draw} と同じ順に、同じ関数を呼ぶ。
  */
 class RepaintSequenceTest {
@@ -75,7 +75,7 @@ class RepaintSequenceTest {
         return out;
     }
 
-    /** 遊ぶ人が選んだ回数で描き直す。フレームの間隔が揺れても、1 回おきに飛ばさない（EF5-2）。 */
+    /** プレイヤーが選んだ回数で描き直す。フレームの間隔が揺れても、1 回おきに飛ばさない（EF5-2）。 */
     @Test
     void theChosenRateIsTheRateSeen() {
         int[] perSecond = {5, 15, 30, 60, 60};

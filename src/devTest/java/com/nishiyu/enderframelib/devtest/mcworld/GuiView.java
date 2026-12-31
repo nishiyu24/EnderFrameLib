@@ -7,7 +7,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import org.jetbrains.annotations.Nullable;
 
-/** 中の世界の HUD と画面をページに出す: Minecraft のスレッドで {@link InnerGui} に描かせ、変わったときだけ論理の側で {@link Board} に並べる。 */
+/** 中のワールドの HUD と画面をページに出す: Minecraft のスレッドで {@link InnerGui} に描かせ、変わったときだけ論理の側で {@link Board} に並べる。 */
 final class GuiView implements AutoCloseable {
     /** 中の窓がページに占める所（画素。左上は画素の間にもなる）。 */
     record Place(double left, double top, int width, int height) {

@@ -255,7 +255,7 @@ class PageScriptsTest {
     }
 
     @Test
-    @DisplayName("打ったコードは、手元のページでだけ動く（スクリプトの無いページでも）。その失敗は、ページの間違いに数えない（EF13-9）")
+    @DisplayName("打ったコードは、手元のページでだけ動く（スクリプトの無いページでも）。その失敗は、ページのエラーに数えない（EF13-9）")
     void typedCodeRunsOnlyInOwnPages() {
         SessionContext session = open("<p id=a>1</p>");
         PageConsole console = PageConsole.of(session);

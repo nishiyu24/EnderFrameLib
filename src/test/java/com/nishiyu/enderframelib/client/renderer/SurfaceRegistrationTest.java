@@ -12,10 +12,10 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** ブロックとアイテムの面の登録（EF10-2）。描き手に届くことはゲームの中で見る。 */
+/** ブロックとアイテムの面の登録（EF10-2）。レンダラーに届くことはゲームの中で見る。 */
 class SurfaceRegistrationTest {
     @Test
-    @DisplayName("Minecraft が描き手を集めた後の登録は、黙って捨てずに断る")
+    @DisplayName("Minecraft がレンダラーを集めた後の登録は、黙って捨てずに断る")
     void aSurfaceAskedForTooLateIsRefused() {
         SurfaceRegistration surfaces = new SurfaceRegistration();
         IEventBus bus = BusBuilder.builder().build();

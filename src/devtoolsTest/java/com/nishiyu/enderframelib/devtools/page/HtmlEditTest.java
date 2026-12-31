@@ -93,8 +93,8 @@ class HtmlEditTest {
         assertEquals(HTML.replace("  <br>\n", "  <br>\n  <hr>\n"), HtmlEdit.inside(html, at("#box"), "<hr>").html());
         assertEquals(HTML.replace("<ul></ul>", "<ul><li>x</li></ul>"), HtmlEdit.inside(html, at("ul"), "<li>x</li>").html());
         HtmlEdit.Edited twice = HtmlEdit.twice(html, at("#p"));
-        assertEquals(HTML.replace("  <br>\n", "  <p title=x hidden>Hi &amp; <b>bye</b></p>\n  <br>\n"), twice.html(), "写しには id が無い");
-        assertEquals("<p title=x", twice.html().substring(twice.at(), twice.at() + 10), "次に選ぶのは写し");
+        assertEquals(HTML.replace("  <br>\n", "  <p title=x hidden>Hi &amp; <b>bye</b></p>\n  <br>\n"), twice.html(), "コピーには id が無い");
+        assertEquals("<p title=x", twice.html().substring(twice.at(), twice.at() + 10), "次に選ぶのはコピー");
         assertEquals(HTML.replace("<i>1</i>", "<i>1</i><i>1</i>"), HtmlEdit.twice(html, at("i")).html());
         assertEquals(HTML.replace("  <p id=\"p\" title=x hidden>Hi &amp; <b id=b>bye</b></p>\n", ""), HtmlEdit.without(html, at("#p")).html(), "1 行に 1 つなら、行ごと");
         assertEquals(HTML.replace("<ul></ul>", ""), HtmlEdit.without(html, at("ul")).html());

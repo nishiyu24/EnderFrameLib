@@ -25,7 +25,7 @@ import org.junit.jupiter.api.io.TempDir;
  * 配布 JAR がエンジンを jarJar で内包していること（M6f-7H-5。旧 verifyModJarServices の後継）。
  *
  * <p>build.gradle が完成した JAR（{@code modjar.path}）、jarJar の構成が解決した入力（{@code modjar.inputs}）と求める版
- * （{@code modjar.version}）を渡す。実物を {@link ModJarInspector} に掛けて欠陥 0 を確かめ、実物に欠陥を 1 つずつ入れた写しが
+ * （{@code modjar.version}）を渡す。実物を {@link ModJarInspector} に掛けて欠陥 0 を確かめ、実物に欠陥を 1 つずつ入れたコピーが
  * それぞれ落ちることで検査そのものを確かめる。</p>
  */
 class ModJarPackagingTest {
@@ -166,7 +166,7 @@ class ModJarPackagingTest {
         })));
     }
 
-    // ---- 実物の写しに欠陥を入れる ----
+    // ---- 実物のコピーに欠陥を入れる ----
 
     private interface Mutation {
         void apply(Map<String, byte[]> entries) throws IOException;

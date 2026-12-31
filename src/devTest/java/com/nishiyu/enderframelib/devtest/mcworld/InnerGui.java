@@ -17,8 +17,8 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 中の世界の HUD と画面（Minecraft のスレッドだけ）。どちらも Minecraft 自身の物を、中の窓の大きさで動かす。描く命令は {@link Brush} が受け、
- * マウスとキーは中の画面へそのまま渡す。呼ぶのは {@link InnerClient} が {@code Minecraft} の世界とプレイヤーを入れ替えている間だけ。
+ * 中のワールドの HUD と画面（Minecraft のスレッドだけ）。どちらも Minecraft 自身の物を、中の窓の大きさで動かす。描く命令は {@link Brush} が受け、
+ * マウスとキーは中の画面へそのまま渡す。呼ぶのは {@link InnerClient} が {@code Minecraft} のワールドとプレイヤーを入れ替えている間だけ。
  */
 final class InnerGui {
     /**
@@ -51,7 +51,7 @@ final class InnerGui {
     private boolean resized, list;
     @Nullable
     private Screen painted;
-    /** 「中の世界を出る」を押した。 */
+    /** 「中のワールドを出る」を押した。 */
     private boolean leaving;
 
     InnerGui(Minecraft mc) {
@@ -178,14 +178,14 @@ final class InnerGui {
 
     // ------------------------------------------------------------------ 画面を閉じる口
 
-    /** 死亡の画面の「タイトルへ戻る」は、外の世界ごと切断する。中の世界だけを出るボタンに替える。 */
+    /** 死亡の画面の「タイトルへ戻る」は、外のワールドごと切断する。中のワールドだけを出るボタンに替える。 */
     void opened(ScreenEvent.Init.Post e) {
         if (!(e.getScreen() instanceof DeathScreen)) return;
         Component title = Component.translatable("deathScreen.titleScreen");
         for (var l : List.copyOf(e.getListenersList())) {
             if (!(l instanceof Button b) || !b.getMessage().equals(title)) continue;
             e.removeListener(b);
-            e.addListener(Button.builder(Component.literal("中の世界を出る"), x -> leaving = true).bounds(b.getX(), b.getY(), b.getWidth(), b.getHeight()).build());
+            e.addListener(Button.builder(Component.literal("中のワールドを出る"), x -> leaving = true).bounds(b.getX(), b.getY(), b.getWidth(), b.getHeight()).build());
         }
     }
 

@@ -16,7 +16,7 @@ import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ページの画像・動画・テンプレートが出ない理由を、遊ぶ人に知らせる（Minecraft の右上の知らせ。EF5-3）。何が出ないかはサーバーのページが決めるので、数を
+ * ページの画像・動画・テンプレートが出ない理由を、プレイヤーに知らせる（Minecraft の右上の知らせ。EF5-3）。何が出ないかはサーバーのページが決めるので、数を
  * 抑える: 1 つの画面につき 1 度、1 つのワールドで {@link #PER_WORLD} 度まで、同じ理由はゲームを終えるまで 1 度だけ。Minecraft のスレッドだけで使う。
  */
 public final class PageNotices {

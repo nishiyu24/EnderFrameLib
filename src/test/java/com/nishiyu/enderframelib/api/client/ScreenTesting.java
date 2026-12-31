@@ -9,7 +9,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 public final class ScreenTesting {
     private ScreenTesting() {}
 
-    /** Minecraft が画面を出すときの {@code init}（文字の大きさなど、Minecraft の実体が要る所を通らない）。 */
+    /** Minecraft が画面を出すときの {@code init}（文字の大きさなど、Minecraft のエンティティが要る所を通らない）。 */
     public static void init(AbstractEnderScreen screen) {
         screen.init();
     }
@@ -18,7 +18,7 @@ public final class ScreenTesting {
         screen.init();
     }
 
-    /** 画面の値を DOM へ写す（ふだんは描く前に 1 度）。 */
+    /** 画面の値を DOM へコピーする（ふだんは描く前に 1 度）。 */
     public static void syncToDom(EnderScreen screen) {
         ClientWebManager.getSession(screen.support().sessionId()).stateStore().syncToDom();
     }

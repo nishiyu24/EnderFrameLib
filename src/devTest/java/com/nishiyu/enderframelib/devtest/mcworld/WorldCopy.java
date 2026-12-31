@@ -22,7 +22,7 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * クライアントの世界を見張り、区画の写しと、組み直す区画の仕事を作る（Minecraft のスレッドだけ）。
+ * クライアントのワールドを見張り、区画のコピーと、組み直す区画の仕事を作る（Minecraft のスレッドだけ）。
  *
  * <p>クライアントには「ブロックが変わった」の公開の知らせが無いので、次の 3 つから拾う。どれも Minecraft の動きを変えない。</p>
  * <ul>
@@ -55,7 +55,7 @@ final class WorldCopy implements AutoCloseable {
     private static final class Part {
         @Nullable
         SectionCopy copy;
-        /** 写したときの、ブロックの指紋と光の層の実体。 */
+        /** コピーしたときの、ブロックの指紋と光の層の実体。 */
         long print;
         @Nullable
         DataLayer block, sky;
@@ -67,7 +67,7 @@ final class WorldCopy implements AutoCloseable {
     private static final class Column {
         final int x, z;
         final LevelChunk chunk;
-        /** 世界の下の 1 段から上の 1 段まで。 */
+        /** ワールドの下の 1 段から上の 1 段まで。 */
         final Part[] parts;
         /** 塊の中身が変わったかもしれない。 */
         boolean touched;
@@ -135,7 +135,7 @@ final class WorldCopy implements AutoCloseable {
     }
 
     /**
-     * 1 フレーム分の見回り。変化を写しへ取り込み、近い区画から仕事にする。
+     * 1 フレーム分の見回り。変化をコピーへ取り込み、近い区画から仕事にする。
      *
      * <p>手元の柱は、時間が無くても毎フレーム見て、変わった区画を急ぐ仕事にする（壊した・置いたブロックが遅れて見えないように。EF9-11）。</p>
      *
@@ -190,7 +190,7 @@ final class WorldCopy implements AutoCloseable {
         for (int i = 0; i < c.parts.length; i++) if (c.parts[i].copy != null) refresh(c, i, blocks);
     }
 
-    /** 写しと今の世界を比べ、違えば写し直して、影響の届く区画を組み直しに回す。 */
+    /** コピーと今のワールドを比べ、違えばコピーし直して、影響の届く区画を組み直しに回す。 */
     private void refresh(Column c, int i, boolean blocks) {
         Part p = c.parts[i];
         int y = c.chunk.getMinSection() - 1 + i;

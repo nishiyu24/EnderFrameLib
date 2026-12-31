@@ -4,7 +4,7 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 
-/** 画面の全体を撮る（最後に出し終えたフレーム）。26 では、GPU が写し終えた何フレームか後に届く。 */
+/** 画面の全体を撮る（最後に出し終えたフレーム）。26 では、GPU がコピーし終えた何フレームか後に届く。 */
 public final class WindowPicture {
     private WindowPicture() {}
 

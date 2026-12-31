@@ -66,7 +66,7 @@ final class ScriptCheck {
         notes();
     }
 
-    /** 利用者ガイド（docs/page-scripts.html）の見本そのもの。KubeJS のフォルダーに置いたページでも動く。 */
+    /** 利用者ガイド（docs/page-scripts.html）のサンプルそのもの。KubeJS のフォルダーに置いたページでも動く。 */
     private static void notes() {
         for (int round = 1; round <= 2; round++) {
             PagesCheck.server(p -> EnderFrameAPI.get().open(p, Ui.template("kubetest:notes").instance("devtest:notes")));
@@ -79,12 +79,12 @@ final class ScriptCheck {
                 OnPage.type("iron");
                 click(at("#add"));
             }
-            say(until(() -> "iron".equals(text("#list")), 3000), round == 1 ? "ガイドの見本: 書いたものが一覧に出る（%s）" : "ガイドの見本: 開き直しても残る（%s）", text("#list"));
+            say(until(() -> "iron".equals(text("#list")), 3000), round == 1 ? "ガイドのサンプル: 書いたものが一覧に出る（%s）" : "ガイドのサンプル: 開き直しても残る（%s）", text("#list"));
             shot("script-notes-" + round);
             if (round == 1) close();
         }
         click(at("#list li"));
-        say(until(() -> text("#list").isEmpty(), 3000), "ガイドの見本: 押すと消える（%s）", text("#list"));
+        say(until(() -> text("#list").isEmpty(), 3000), "ガイドのサンプル: 押すと消える（%s）", text("#list"));
         close();
     }
 

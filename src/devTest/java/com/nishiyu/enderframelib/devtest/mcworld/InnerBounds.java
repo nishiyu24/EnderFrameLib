@@ -24,14 +24,14 @@ import net.neoforged.neoforge.event.level.ChunkWatchEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
- * 中の世界と外の世界の境（サーバー）。中の次元の名前は外と同じなので、名前で物を覚える所が 2 つを取り違えないように、越える物をここで止める。
- * 門と画面のブロックは、{@link InnerLevel} も見る。
+ * 中のワールドと外のワールドの境（サーバー）。中の次元の名前は外と同じなので、名前で物を覚える所が 2 つを取り違えないように、越える物をここで止める。
+ * ポータルと画面のブロックは、{@link InnerLevel} も見る。
  */
 @EventBusSubscriber(modid = McWorld.OWNER)
 final class InnerBounds {
     private InnerBounds() {}
 
-    /** 中から外へも、外から中へも、実体は移れない。行き先は名前で来るので、今の表（中の処理の間は中の次元）で引いて見分ける。MOD が足した次元は、いつも外の物。 */
+    /** 中から外へも、外から中へも、エンティティは移れない。行き先は名前で来るので、今の表（中の処理の間は中の次元）で引いて見分ける。MOD が足した次元は、いつも外の物。 */
     @SubscribeEvent
     static void onTravel(EntityTravelToDimensionEvent e) {
         var server = e.getEntity().getServer();
@@ -46,7 +46,7 @@ final class InnerBounds {
         }
     }
 
-    /** 持ち主の MOD の品物（次元の名前で、外の世界に画面を出す棒など）と、画面のブロックは、中では使えない。 */
+    /** 持ち主の MOD のアイテム（次元の名前で、外のワールドに画面を出す棒など）と、画面のブロックは、中では使えない。 */
     private static <E extends PlayerInteractEvent & ICancellableEvent> boolean refused(E e) {
         ItemStack held = e.getItemStack();
         if (!(e.getLevel() instanceof InnerLevel l) || held.isEmpty()) return false;
@@ -54,7 +54,7 @@ final class InnerBounds {
         if (!screen && !BuiltInRegistries.ITEM.getKey(held.getItem()).getNamespace().startsWith(McWorld.OWNER)) return false;
         e.setCanceled(true);
         e.getEntity().containerMenu.sendAllDataToRemote(); // クライアントは、もう置けたつもりで 1 つ減らしている
-        e.getEntity().displayClientMessage(Component.literal("中の世界では使えません").withStyle(ChatFormatting.RED), true);
+        e.getEntity().displayClientMessage(Component.literal("中のワールドでは使えません").withStyle(ChatFormatting.RED), true);
         return true;
     }
 
@@ -62,7 +62,7 @@ final class InnerBounds {
 
     @SubscribeEvent static void onUse(PlayerInteractEvent.RightClickBlock e) { if (refused(e)) e.setCancellationResult(InteractionResult.FAIL); }
 
-    /** 前の版の中の世界に置いてある、画面のブロックの中身を捨てる。塊が人に届くとき、画面として覚えられるため。 */
+    /** 前の版の中のワールドに置いてある、画面のブロックの中身を捨てる。塊が人に届くとき、画面として覚えられるため。 */
     @SubscribeEvent
     static void onChunk(ChunkEvent.Load e) {
         if (!(e.getLevel() instanceof InnerLevel) || !(e.getChunk() instanceof LevelChunk chunk)) return;
@@ -70,7 +70,7 @@ final class InnerBounds {
     }
 
     /**
-     * 写しで開いたワールドにあるコマンドブロックと看板の命令は、実行しない。得点・難しさ・予約（{@code /schedule}）などは外の世界に効くのに、誰が書いた命令か
+     * コピーで開いたワールドにあるコマンドブロックと看板の命令は、実行しない。得点・難しさ・予約（{@code /schedule}）などは外のワールドに効くのに、誰が書いた命令か
      * 分からないため。{@code /mcworld run} だけを通す。
      */
     @SubscribeEvent
@@ -80,8 +80,8 @@ final class InnerBounds {
 
     // ------------------------------------------------------------------ 外の人と同じ UUID の人
 
-    // 写しで開いたワールドの中の人は、外の人と同じ UUID のことがある（{@link Records}）。人を UUID で覚える MOD（EnderFrameLib も）が、中の人の移動や塊の
-    // 出入りを外の人の物と取り違えないよう、これらの催しを受け取る間だけ、いつもの中の世界と同じ別の UUID に見せる。
+    // コピーで開いたワールドの中の人は、外の人と同じ UUID のことがある（{@link Records}）。人を UUID で覚える MOD（EnderFrameLib も）が、中の人の移動や塊の
+    // 出入りを外の人の物と取り違えないよう、これらの催しを受け取る間だけ、いつもの中のワールドと同じ別の UUID に見せる。
 
     @SubscribeEvent(priority = EventPriority.HIGHEST) static void before(PlayerEvent.PlayerChangedDimensionEvent e) { InnerWorld.alias(e.getEntity(), true); }
 

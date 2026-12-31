@@ -11,7 +11,7 @@ import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 文書の欄（ID のある input・textarea・select）の、最後の値の写し（EF1-13）。論理の側が仕事を 1 つ終えるたびに写し、塞がっている間に
+ * 文書の欄（ID のある input・textarea・select）の、最後の値のコピー（EF1-13）。論理の側が仕事を 1 つ終えるたびにコピーし、塞がっている間に
  * Minecraft のスレッドが読む。以前は塞がっていると空文字を返し、呼び手は「空の欄」と区別できなかった。
  */
 final class FieldValues {
@@ -20,7 +20,7 @@ final class FieldValues {
     /** 欄の ID → 値（書くのは論理の側だけで、いつも丸ごと差し替える）。 */
     private volatile Map<String, String> last = Map.of();
 
-    /** 今の値を写す（論理の側）。 */
+    /** 今の値をコピーする（論理の側）。 */
     void copy(Document doc) {
         List<Element> found = fields.elements(doc);
         if (found.isEmpty() && last.isEmpty()) return;
@@ -36,7 +36,7 @@ final class FieldValues {
         last = Map.of();
     }
 
-    /** 最後に写した値（欄が無い・まだ写していなければ null）。どのスレッドから読んでもよい。 */
+    /** 最後にコピーした値（欄が無い・まだコピーしていなければ null）。どのスレッドから読んでもよい。 */
     @Nullable String last(String id) {
         return id == null ? null : last.get(id);
     }

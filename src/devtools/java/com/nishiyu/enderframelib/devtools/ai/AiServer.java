@@ -28,8 +28,8 @@ import java.util.function.BiFunction;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * AI の道具のつなぎ口（ゲームの側）。この PC の中からだけつながり、ポートは空いている所、合言葉は起動ごとに作る。合言葉を 1 行目に送らない相手（Web のページの
- * HTTP など）には、何も答えずに切る。道具は一度に 1 つだけ動かし、間を {@link #GAP_MS} 空ける（1 tick に 10 まで）。
+ * AI のツールのつなぎ口（ゲームの側）。この PC の中からだけつながり、ポートは空いている所、合言葉は起動ごとに作る。合言葉を 1 行目に送らない相手（Web のページの
+ * HTTP など）には、何も答えずに切る。ツールは一度に 1 つだけ動かし、間を {@link #GAP_MS} 空ける（1 tick に 10 まで）。
  */
 final class AiServer implements AutoCloseable {
     private static final int MOST_CONNECTIONS = 4, MOST_HELLO = 256, MOST_REQUEST = 1 << 20, HELLO_MS = 2000, GAP_MS = 5;
@@ -48,7 +48,7 @@ final class AiServer implements AutoCloseable {
 
     /**
      * @param game  つなぎ先のファイルを置く、ゲームのフォルダー
-     * @param tools 道具の名前と引数から、答え
+     * @param tools ツールの名前と引数から、答え
      */
     AiServer(Path game, String version, BiFunction<String, JsonObject, JsonObject> tools, Runnable left) throws IOException {
         this.tools = tools;

@@ -5,12 +5,12 @@ import java.lang.reflect.Field;
 import java.util.function.Supplier;
 import org.joml.Matrix4f;
 
-/** ゲームの窓を開かずに、世界を描いている最中の射影にする。 */
+/** ゲームの窓を開かずに、ワールドを描いている最中の射影にする。 */
 public final class TestProjection {
 
     private TestProjection() {}
 
-    /** 縦の視野角 {@code fov} 度で世界を描いている間に {@code task} を走らせる。射影は描画のスレッドだけが読めるので、今のスレッドをそれにする。 */
+    /** 縦の視野角 {@code fov} 度でワールドを描いている間に {@code task} を走らせる。射影は描画のスレッドだけが読めるので、今のスレッドをそれにする。 */
     public static <T> T with(double fov, Supplier<T> task) {
         try {
             Field thread = RenderSystem.class.getDeclaredField("renderThread");

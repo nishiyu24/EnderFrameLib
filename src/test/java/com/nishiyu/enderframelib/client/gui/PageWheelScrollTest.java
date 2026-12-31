@@ -13,7 +13,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 画面（{@link AbstractEnderScreen}）のホイールが、配布のページ（品物とブロックのページ）の内側のスクロール領域を回す（M6f-7H-7）。ゲームの中では
+ * 画面（{@link AbstractEnderScreen}）のホイールが、配布のページ（アイテムとブロックのページ）の内側のスクロール領域を回す（M6f-7H-7）。ゲームの中では
  * 窓へ送ったホイールの知らせが素の画面（クリエイティブのインベントリ）にも届かず確かめられないので、画面の口から論理の側までをここで見る。
  */
 public class PageWheelScrollTest {

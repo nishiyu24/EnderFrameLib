@@ -1,4 +1,4 @@
-// コンテナ: 枠の決まり、動く値、閉じたら返す品物。/kubetest box
+// コンテナ: 枠の決まり、動く値、閉じたら返すアイテム。/kubetest box
 let opened = 0
 
 function openBox(player) {

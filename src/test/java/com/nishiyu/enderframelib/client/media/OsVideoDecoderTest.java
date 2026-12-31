@@ -41,7 +41,7 @@ import org.junit.jupiter.api.io.TempDir;
  *
  * <ul>
  *   <li>復号・表示: MOD と資源パックの動画（{@code 名前空間:パス}）は外部メディアの設定に依らず開く（設定の説明どおり、ローカルの資源だけは
- *   既定で動く）。見本の動画は MOD の資源 {@code assets/enderframelib/media/} に持ち、旧リポジトリの URL に依らない。</li>
+ *   既定で動く）。サンプルの動画は MOD の資源 {@code assets/enderframelib/media/} に持ち、旧リポジトリの URL に依らない。</li>
  *   <li>外部 HTTP: {@code http(s)} は外部メディアを許したときだけ開く。</li>
  *   <li>ページはローカルのファイル（{@code file:}）を開けない（サーバーが送るページが利用者の機械のファイルを読まない）。</li>
  * </ul>
@@ -102,7 +102,7 @@ class OsVideoDecoderTest {
         URI uri = URI.create(inner.opened.getFirst());
         assertEquals("file", uri.getScheme(), "資源は OS のデコーダが読めるローカルのファイルとして渡す");
         Path file = Path.of(uri);
-        assertTrue(file.startsWith(cache), "取り出した写しは MOD の置き場所の下: " + file);
+        assertTrue(file.startsWith(cache), "取り出したコピーは MOD の置き場所の下: " + file);
         assertArrayEquals(bundled("enderframelib:media/h264_aac.mp4"), Files.readAllBytes(file), "中身は資源のまま");
     }
 
@@ -164,7 +164,7 @@ class OsVideoDecoderTest {
         return Files.setLastModifiedTime(file, FileTime.fromMillis(usedAt));
     }
 
-    /** 消せない写し（Windows でほかのプログラムが開いている）があっても、残りは消す（EF4-3）。 */
+    /** 消せないコピー（Windows でほかのプログラムが開いている）があっても、残りは消す（EF4-3）。 */
     @Test
     void aCopyThatCannotBeRemovedDoesNotStopTheRest(@TempDir Path cache) throws IOException {
         long now = 100 * ResourceVideos.KEEP_MS, old = now - 2 * ResourceVideos.KEEP_MS;
@@ -188,7 +188,7 @@ class OsVideoDecoderTest {
         return new ResourceVideos.Copy(Path.of(String.valueOf(name).repeat(32) + ".mp4"), bytes, usedAt);
     }
 
-    /** 前の起動の写しをまた使ったら、使った時刻を新しくする（使い続けている写しを、作った日で消さない。EF4-3）。 */
+    /** 前の起動のコピーをまた使ったら、使った時刻を新しくする（使い続けているコピーを、作った日で消さない。EF4-3）。 */
     @Test
     void usingACopyKeepsItFresh(@TempDir Path cache) throws IOException {
         Pack pack = new Pack();
@@ -200,8 +200,8 @@ class OsVideoDecoderTest {
     }
 
     /**
-     * 1 つのページに同じ動画を並べると、写しがまだ無いときに、いくつもの再生が同時に写しを作って開く。どれも同じ写しを開ける（Windows は、ほかの再生が
-     * 開いている写しへの付け替えを断るので、遅れた再生だけが黒いままになっていた）。
+     * 1 つのページに同じ動画を並べると、コピーがまだ無いときに、いくつもの再生が同時にコピーを作って開く。どれも同じコピーを開ける（Windows は、ほかの再生が
+     * 開いているコピーへの付け替えを断るので、遅れた再生だけが黒いままになっていた）。
      */
     @Test
     void theSameVideoOpensForEveryPlaybackThatStartsAtOnce(@TempDir Path cache) throws Exception {
@@ -222,7 +222,7 @@ class OsVideoDecoderTest {
                     @Override
                     public void close() {
                         try {
-                            together.await(10, TimeUnit.SECONDS); // 全員が書き終えてから、写しの名前を付けに行く
+                            together.await(10, TimeUnit.SECONDS); // 全員が書き終えてから、コピーの名前を付けに行く
                         } catch (Exception e) {
                             throw new IllegalStateException(e);
                         }
@@ -238,7 +238,7 @@ class OsVideoDecoderTest {
                     for (FileChannel f : held) f.close();
                 }
                 try (var files = Files.list(dir)) {
-                    assertEquals(1, files.count(), "写しは 1 つで、書きかけは残らない");
+                    assertEquals(1, files.count(), "コピーは 1 つで、書きかけは残らない");
                 }
             }
         }
@@ -256,8 +256,8 @@ class OsVideoDecoderTest {
         decoder.resourcesReloaded(); // 資源パックを替えた
         decoder.open("efcheck:media/clip.mp4");
 
-        assertEquals(inner.opened.get(0), inner.opened.get(1), "同じ中身は同じ写しを使う");
-        assertTrue(!inner.opened.get(1).equals(inner.opened.get(2)), "中身が替われば別の写し");
+        assertEquals(inner.opened.get(0), inner.opened.get(1), "同じ中身は同じコピーを使う");
+        assertTrue(!inner.opened.get(1).equals(inner.opened.get(2)), "中身が替われば別のコピー");
         try (var files = Files.list(cache)) {
             assertEquals(2, files.count(), "書きかけの一時のファイルを残さない");
         }
@@ -393,6 +393,6 @@ class OsVideoDecoderTest {
             }
             played++;
         }
-        assumeTrue(played > 0, "この環境に見本の形式のデコーダが無い");
+        assumeTrue(played > 0, "この環境にサンプルの形式のデコーダが無い");
     }
 }

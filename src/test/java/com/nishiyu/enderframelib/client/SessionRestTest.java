@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** 要らないページの論理のフレームを動かさない（EF3-1）: 止まったページ・見えないページ・拍の合うページ・休んだ後の時計。 */
+/** 要らないページの論理のフレームを動かさない（EF3-1）: 止まったページ・見えないページ・間隔の合うページ・休んだ後の時計。 */
 class SessionRestTest {
     private static final String ID = "session_rest";
     private static final int FRAME = 10;
@@ -125,7 +125,7 @@ class SessionRestTest {
     }
 
     @Test
-    @DisplayName("動くページは、世界の面では描き直す拍、画面では毎フレーム動かす")
+    @DisplayName("動くページは、ワールドの面では描き直す間隔、画面では毎フレーム動かす")
     void aMovingPageFollowsThePaceOfItsSurface() {
         load("<p id=n>0</p>");
         AtomicInteger calls = new AtomicInteger();
@@ -261,7 +261,7 @@ class SessionRestTest {
     }
 
     @Test
-    @DisplayName("テンプレート変数は、見えているページの分だけ、使うページだけに写す")
+    @DisplayName("テンプレート変数は、見えているページの分だけ、使うページだけにコピーする")
     void variablesAreReadOnlyForPagesThatShowThem() {
         load("<p>x</p>");
         envReads = 0;
@@ -269,7 +269,7 @@ class SessionRestTest {
         assertEquals(0, envReads, "変数の無いページ");
         load("<p id=n>{{@player.health}}</p>");
         envReads = 0;
-        assertTrue(frames(100, true) <= 12, "写すときだけ動く");
+        assertTrue(frames(100, true) <= 12, "コピーするときだけ動く");
         assertEquals(10, envReads, 1);
         assertEquals("20", text("n"));
         frames(110, false);

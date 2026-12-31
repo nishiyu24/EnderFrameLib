@@ -69,7 +69,7 @@ final class ImageFile {
         }
     }
 
-    /** 復号器はエンジンと同じ。{@code getRGB} は白黒の画像を明るくする（61 が 134 になる）ので、描いて写す。 */
+    /** 復号器はエンジンと同じ。{@code getRGB} は白黒の画像を明るくする（61 が 134 になる）ので、描いてコピーする。 */
     private static HostImage jpeg(byte[] file) throws IOException {
         BufferedImage stored = read(file, r -> r.read(0));
         BufferedImage argb = new BufferedImage(stored.getWidth(), stored.getHeight(), BufferedImage.TYPE_INT_ARGB);

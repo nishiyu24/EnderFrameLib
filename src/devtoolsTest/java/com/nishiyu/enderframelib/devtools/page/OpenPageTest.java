@@ -53,7 +53,7 @@ class OpenPageTest {
     private static List<String> names(List<PageNode> nodes) { return nodes.stream().map(PageNode::selector).toList(); }
 
     @Test
-    @DisplayName("ページの試験が動かしているページは、並べない（間違いの知らせにも出ない。EF13-4）")
+    @DisplayName("ページの試験が動かしているページは、並べない（エラーの知らせにも出ない。EF13-4）")
     void leavesOutThePagesOfTests() {
         open(ID, "<p>a</p>");
         ClientWebManager.getOrCreateSession(OTHER).steer();
@@ -104,7 +104,7 @@ class OpenPageTest {
     }
 
     @Test
-    @DisplayName("要素の、掛かった規則・勝った宣言・箱・欄の値")
+    @DisplayName("要素の、掛かった規則・勝った宣言・ボックス・欄の値")
     void tellsEverythingAboutAnElement() {
         SessionContext session = open(ID, "<style>body{margin:0} p{color:red;padding:3px} #p{color:blue}</style><p id=p style='width:50px'>x</p>"
                 + "<input id=name value=Tom><input id=key type=password value=secret><i id=gone style='display:none'>x</i>");
@@ -121,7 +121,7 @@ class OpenPageTest {
         assertEquals("••••••", page(ID).facts(handle(session, "key")).join().orElseThrow().value(), "パスワードは見せない");
         ElementFacts gone = page(ID).facts(handle(session, "gone")).join().orElseThrow();
         assertEquals("i", gone.node().tag());
-        assertNull(gone.report(), "箱の無い要素");
+        assertNull(gone.report(), "ボックスの無い要素");
     }
 
     @Test

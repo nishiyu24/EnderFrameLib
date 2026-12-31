@@ -28,8 +28,8 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 
 /**
- * パネルの「ページ」の札（{@code known}。EF13-3）: 入っているページを探し、大きさと仮の値を決めて、画面と HUD に出し、コードを写す。手元のファイルのページと、自分の
- * 世界のデータパックのページを、本物のキーとマウスで。
+ * パネルの「ページ」のタブ（{@code known}。EF13-3）: 入っているページを探し、大きさと仮の値を決めて、画面と HUD に出し、コードをコピーする。手元のファイルのページと、自分の
+ * ワールドのデータパックのページを、本物のキーとマウスで。
  */
 final class KnownPagesCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -111,7 +111,7 @@ final class KnownPagesCheck {
         type("[id^='give_k_gold/']", "345");
         say(until(() -> page(TRIAL, "#gold").equals("345"), 3000), "打った値が、開いているページにすぐ出る: %s", page(TRIAL, "#gold"));
         button("try:fill");
-        say(until(() -> page(TRIAL, "ul").contains("name 3 / price 3"), 3000), "見本の値で、一覧も埋まる: %s", page(TRIAL, "ul"));
+        say(until(() -> page(TRIAL, "ul").contains("name 3 / price 3"), 3000), "サンプルの値で、一覧も埋まる: %s", page(TRIAL, "ul"));
         double[] buy = OnPage.at("#buy");
         OnPage.click(buy);
         say(until(() -> text("#try_said").contains("buy") && text("#try_said").contains("3"), 3000), "ページの操作は、サーバーへ送らずに見せる: %s", text("#try_said"));
@@ -122,16 +122,16 @@ final class KnownPagesCheck {
         away();
         shot("known-2-full");
         button("try:java");
-        say(clipboard().contains("Ui.datapack(\"" + PAGE + "\")") && clipboard().contains(".set(\"goods\", List.of(Map.of("), "Java を写せる: %s", clipboard());
+        say(clipboard().contains("Ui.datapack(\"" + PAGE + "\")") && clipboard().contains(".set(\"goods\", List.of(Map.of("), "Java をコピーできる: %s", clipboard());
         button("try:kubejs");
-        say(clipboard().startsWith("EnderFrame.open(player, '" + PAGE + "').set({ "), "KubeJS を写せる: %s", clipboard());
+        say(clipboard().startsWith("EnderFrame.open(player, '" + PAGE + "').set({ "), "KubeJS をコピーできる: %s", clipboard());
         button("try:hud");
         say(until(() -> on(() -> HudList.shown().contains(TRIAL)), 5000) && !onScreen(TRIAL), "HUD に出せる");
         button("try:close");
         say(until(() -> ClientWebManager.getSession(TRIAL) == null, 3000), "閉じると、何も残らない");
     }
 
-    /** 自分の世界のデータパックのページは、サーバーが開く。 */
+    /** 自分のワールドのデータパックのページは、サーバーが開く。 */
     private static void served() {
         type("#find", "data");
         List<String> found = read(p -> {

@@ -7,7 +7,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * ページの動画の参照の検査（M6f-7H-7B）。見本の動画は MOD の資源（{@code enderframelib:media/…}）か、版を固定した URL で指す。
+ * ページの動画の参照の検査（M6f-7H-7B）。サンプルの動画は MOD の資源（{@code enderframelib:media/…}）か、版を固定した URL で指す。
  *
  * <ul>
  *   <li>{@code <video src>} が資源の名前（{@code 名前空間:パス}）なら、その資源 {@code assets/<名前空間>/<パス>} がある。</li>

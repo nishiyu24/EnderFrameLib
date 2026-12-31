@@ -31,10 +31,10 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 中の世界で遊べるモニター（{@code mcworld:monitor}）。並べて置くと 1 枚の画面になり、表を右クリックすると、その場で中の世界に入る。EnderFrameLib のブロックの画面を
+ * 中のワールドで遊べるモニター（{@code mcworld:monitor}）。並べて置くと 1 枚の画面になり、表を右クリックすると、その場で中のワールドに入る。EnderFrameLib のブロックの画面を
  * 継ぐので、{@link McWorldScreen} のほかに EnderFrameLib に触ってよい、ただ 1 つの型（ブロックも、このファイルの中に置く）。サーバーとクライアントの両方で動く。
  *
- * <p>遊んでいる本人のクライアントだけが {@link #page} に中の世界を映す。それまでは、本人にもほかの人にもページを作らない（{@link Idle} が、Minecraft の絵と文字だけで描く）。
+ * <p>遊んでいる本人のクライアントだけが {@link #page} に中のワールドを映す。それまでは、本人にもほかの人にもページを作らない（{@link Idle} が、Minecraft の絵と文字だけで描く）。
  * 置く・並べるだけなら、何も重くならない。</p>
  */
 @EventBusSubscriber(modid = McWorld.OWNER)
@@ -60,7 +60,7 @@ final class Monitor extends EnderScreenBlockEntity {
     @Nullable
     static Monitor at(Level level, BlockPos pos) { return level.isLoaded(pos) && level.getBlockEntity(pos) instanceof Monitor m && m.isMaster() ? m : null; }
 
-    /** EnderFrameLib の画面か（中の世界と写しの世界では、消えた画面として描く。画面の中の画面が自分のページを描くと、終わらなくなりうる）。 */
+    /** EnderFrameLib の画面か（中のワールドとコピーのワールドでは、消えた画面として描く。画面の中の画面が自分のページを描くと、終わらなくなりうる）。 */
     static boolean screen(BlockEntity b) { return b instanceof WebScreenBlockEntity; }
 
     Face face() { return new Face(getScreenMasterPos(), getFacing(), getScreenWidth(), getScreenHeight()); }

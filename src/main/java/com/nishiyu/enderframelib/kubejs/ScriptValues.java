@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** 台本の値と、ページの値（{@link com.nishiyu.enderframelib.api.state.UIState#set}）の間の変換。 */
+/** スクリプトの値と、ページの値（{@link com.nishiyu.enderframelib.api.state.UIState#set}）の間の変換。 */
 final class ScriptValues {
     private static final int MAX_DEPTH = 32;
     /** これより大きい整数は、JavaScript の数では正しく持てない。 */
@@ -26,9 +26,9 @@ final class ScriptValues {
     private ScriptValues() {}
 
     /**
-     * 台本の値をページの値にする。JavaScript の数は全て小数なので、整数は整数に戻す（{@code 3} が {@code 3.0} と出ないように）。
+     * スクリプトの値をページの値にする。JavaScript の数は全て小数なので、整数は整数に戻す（{@code 3} が {@code 3.0} と出ないように）。
      *
-     * @throws IllegalArgumentException ページに出せない値（関数・循環した表など）。台本の行は KubeJS が付ける
+     * @throws IllegalArgumentException ページに出せない値（関数・循環した表など）。スクリプトの行は KubeJS が付ける
      */
     static @Nullable Object plain(String key, @Nullable Object value) { return plain(key, value, 0); }
 

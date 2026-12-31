@@ -37,11 +37,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import sun.misc.Unsafe;
 
 /**
- * コンテナとゴーストの品物の見本（devTest の {@link SampleContainer}。M6f-7H-7）を頭の無いまま開き、MOD のコンテナ画面
- * （{@code AbstractEnderContainerScreen}）とレシピビューアの橋（{@code WebRecipeViewerBridge}）を確かめる: ページの 45 枠へ品物の枠を置き、
- * 描く位置・入力の位置・レシピビューアに渡す外形が倍率の掛かった画面で一致し、ゴーストの品物を受けてページへ写す。
+ * コンテナとゴーストのアイテムのサンプル（devTest の {@link SampleContainer}。M6f-7H-7）を頭の無いまま開き、MOD のコンテナ画面
+ * （{@code AbstractEnderContainerScreen}）とレシピビューアの橋（{@code WebRecipeViewerBridge}）を確かめる: ページの 45 枠へアイテムの枠を置き、
+ * 描く位置・入力の位置・レシピビューアに渡す外形が倍率の掛かった画面で一致し、ゴーストのアイテムを受けてページへコピーする。
  *
- * <p>試験の JVM では Minecraft の品物のレジストリを初期化できない（NeoForge の起動の外）ので、品物は名前で渡し、名前と品物の
+ * <p>試験の JVM では Minecraft のアイテムのレジストリを初期化できない（NeoForge の起動の外）ので、アイテムは名前で渡し、名前とアイテムの
  * 間の解決（{@code ItemStack} ⇔ {@code minecraft:…}）はゲームの中で確かめる（{@code docs/TEST_SPEC_CONTAINER_IME.html}）。</p>
  */
 @ExtendWith(MinecraftTestBootstrap.class)
@@ -86,7 +86,7 @@ public class SampleContainerScreenTest {
 
         float scale() { return getGuiScaleFactor(); }
 
-        /** 品物を描く、窓の中の位置（{@code ScreenSupport#drawSlot} と同じ）。 */
+        /** アイテムを描く、窓の中の位置（{@code ScreenSupport#drawSlot} と同じ）。 */
         double[] drawnSlot(Slot slot) {
             PoseStack pose = new PoseStack();
             GuiGraphics graphics = made(GuiGraphics.class, "pose", pose);
@@ -96,7 +96,7 @@ public class SampleContainerScreenTest {
             return new double[] {at[0].x, at[0].y};
         }
 
-        /** レシピビューアが名前 {@code id} の品物を的 {@code target} に落とした（品物への解決は Minecraft のレジストリが要るので後）。 */
+        /** レシピビューアが名前 {@code id} のアイテムを的 {@code target} に落とした（アイテムへの解決は Minecraft のレジストリが要るので後）。 */
         void dropGhost(String target, String id) {
             acceptGhostResource(target, false, id, null);
         }
@@ -134,7 +134,7 @@ public class SampleContainerScreenTest {
         Probe screen = new Probe(menu, inventory);
         screen.open(SCREEN_W, SCREEN_H);
         SessionContext session = ClientWebManager.getSession(SESSION);
-        assertNotNull(session, "見本のページのセッションが無い");
+        assertNotNull(session, "サンプルのページのセッションが無い");
         ScreenTesting.placeSlots(screen);
         return screen;
     }
@@ -169,10 +169,10 @@ public class SampleContainerScreenTest {
             }
             if (!screen.hovers(slot, cx, cy)) bad.add(slot.index + ": 描いた所 (" + cx + ", " + cy + ") の押下が枠に当たらない");
         }
-        assertEquals(List.of(), bad, "品物の枠がページの枠（data-slot）・押下の位置とずれる（左 " + screen.left() + "・倍率 " + screen.scale() + "）");
+        assertEquals(List.of(), bad, "アイテムの枠がページの枠（data-slot）・押下の位置とずれる（左 " + screen.left() + "・倍率 " + screen.scale() + "）");
     }
 
-    /** 品物の一覧や整理の MOD は、画面の欄と {@link Slot#x} を、窓の GUI の単位として直に読む（EF7-4。以前はページの CSS px で、EMI の一覧がページに重なった）。 */
+    /** アイテムの一覧や整理の MOD は、画面の欄と {@link Slot#x} を、窓の GUI の単位として直に読む（EF7-4。以前はページの CSS px で、EMI の一覧がページに重なった）。 */
     @Test
     void otherModsReadTheScreenAndTheSlotsInGuiUnits() throws ReflectiveOperationException {
         Probe screen = openScreen();
@@ -188,8 +188,8 @@ public class SampleContainerScreenTest {
     }
 
     /**
-     * 品物の枠はページの上に描くので、枠の上の押下は枠（バニラのコンテナ画面）へ渡し、ページへは渡さない。ページは全面を塗るので、ページへ先に渡すと
-     * 押下は全て「描いた所の上」としてページが使い、品物を 1 つも動かせなかった（ゲームの中で見つけた）。枠の外の押下はページが使う。
+     * アイテムの枠はページの上に描くので、枠の上の押下は枠（バニラのコンテナ画面）へ渡し、ページへは渡さない。ページは全面を塗るので、ページへ先に渡すと
+     * 押下は全て「描いた所の上」としてページが使い、アイテムを 1 つも動かせなかった（ゲームの中で見つけた）。枠の外の押下はページが使う。
      */
     @Test
     void aPressOnASlotGoesToTheSlotAndNotToThePage() throws ReflectiveOperationException {
@@ -241,7 +241,7 @@ public class SampleContainerScreenTest {
             assertEquals(List.of(want.getX(), want.getY(), want.getWidth(), want.getHeight()),
                     List.of(t.screenBounds().getX(), t.screenBounds().getY(), t.screenBounds().getWidth(), t.screenBounds().getHeight()), t.elementId());
         }
-        // 品物の一覧を置かない領域: 大きさの決まった画面は描いたページの全体（バニラの imageWidth は枠の座標の幅で、倍率を掛けた幅と違う）
+        // アイテムの一覧を置かない領域: 大きさの決まった画面は描いたページの全体（バニラの imageWidth は枠の座標の幅で、倍率を掛けた幅と違う）
         Rect2i page = screen.getWebViewportBounds();
         assertTrue(screen.getWebExclusionZones().stream().anyMatch(z -> z.getX() <= page.getX() && z.getY() <= page.getY()
                 && z.getX() + z.getWidth() >= page.getX() + page.getWidth() && z.getY() + z.getHeight() >= page.getY() + page.getHeight()),
@@ -258,7 +258,7 @@ public class SampleContainerScreenTest {
         assertEquals("minecraft:redstone", SessionTesting.read(session, () -> session.dom().getElementById("filter-1").getAttribute("data-ghost-item")));
         assertEquals("minecraft:redstone", screen.state().get("filter1"), "data-model の値");
         assertEquals("minecraft:redstone", SessionTesting.read(session, () -> session.dom().getElementById("picked-1").getTextContent()), "data-bind の表示");
-        assertEquals(1, session.frame().ghosts().size(), "重ね描きするゴーストの品物");
+        assertEquals(1, session.frame().ghosts().size(), "重ね描きするゴーストのアイテム");
         assertEquals(new UiActionC2SPacket(SESSION, "ghost_drop", "filter-1", "ghost_drop", "minecraft:redstone"), sent.get(), "サーバーへの通知");
     }
 
@@ -274,6 +274,6 @@ public class SampleContainerScreenTest {
                 WebRecipeViewerBridge.ingredientSpecsAt(SESSION, screen.webX(cx), screen.webY(cy)), "画像の src と data-item");
         DOMRect title = rect(session, "#title");
         Rect2i t = screen.toScreenRect((int) Math.round(title.getX()), (int) Math.round(title.getY()), 4, 4);
-        assertEquals(List.of(), WebRecipeViewerBridge.ingredientSpecsAt(SESSION, screen.webX(t.getX() + 1), screen.webY(t.getY() + 1)), "品物の無い所");
+        assertEquals(List.of(), WebRecipeViewerBridge.ingredientSpecsAt(SESSION, screen.webX(t.getX() + 1), screen.webY(t.getY() + 1)), "アイテムの無い所");
     }
 }

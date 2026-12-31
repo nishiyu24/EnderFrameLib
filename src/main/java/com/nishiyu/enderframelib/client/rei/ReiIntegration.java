@@ -31,7 +31,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * レシピビューア REI との連携（EF7-5）。使う MOD は何も書かなくてよい: ページの範囲を一覧が避け、ページの品物からレシピを引け、一覧の品物をページへ落とせる。
+ * レシピビューア REI との連携（EF7-5）。使う MOD は何も書かなくてよい: ページの範囲を一覧が避け、ページのアイテムからレシピを引け、一覧のアイテムをページへ落とせる。
  * REI のキーはコンテナの画面でしか効かないので、ほかのページ（サーバーが開いたページなど）では、こちらがキーを見て引く。
  */
 @REIPluginClient
@@ -75,7 +75,7 @@ public final class ReiIntegration implements REIClientPlugin {
 
     private static Rectangle rectangle(Rect2i at) { return new Rectangle(at.getX(), at.getY(), at.getWidth(), at.getHeight()); }
 
-    /** 一覧の材料が表す品物か液体。どちらでもなければ null。 */
+    /** 一覧の材料が表すアイテムか液体。どちらでもなければ null。 */
     static @Nullable Object value(EntryStack<?> stack) {
         if (stack.isEmpty()) return null;
         if (stack.getValue() instanceof FluidStack fluid) return new FluidAmount(fluid.getFluid(), Math.max(1, fluid.getAmount()), fluid.getPatch());

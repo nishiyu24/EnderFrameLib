@@ -8,7 +8,7 @@ import io.github.bulixengine.extension.scene3d.TextureAtlas;
 import java.util.HashMap;
 import java.util.Map;
 
-/** 地形と同じ絵で作る小さな形: 手に持つ・落ちているブロックと品物、動物の体。論理の側だけが使う。 */
+/** 地形と同じ絵で作る小さな形: 手に持つ・落ちているブロックとアイテム、動物の体。論理の側だけが使う。 */
 final class Models {
     /** 箱の面（{@link #box} の絵の順）: 上・下・前（+z）・後ろ・右（+x）・左。値は向き・左下の角・右・上・明るさ。 */
     private static final int[][] FACES = {
@@ -25,7 +25,7 @@ final class Models {
         this.atlas = atlas;
     }
 
-    /** 1 辺 1 の、真ん中が原点の形（立方体。草花と品物は絵の画素を 1/16 の厚さに押し出した板）。 */
+    /** 1 辺 1 の、真ん中が原点の形（立方体。草花とアイテムは絵の画素を 1/16 の厚さに押し出した板）。 */
     BufferGeometry item(int kind) {
         return items.computeIfAbsent(kind, k -> {
             Block b = Block.of(k);

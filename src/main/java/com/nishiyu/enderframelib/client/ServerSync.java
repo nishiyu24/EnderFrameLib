@@ -24,7 +24,7 @@ public final class ServerSync {
     private double requestedAt = Double.NEGATIVE_INFINITY;
     /**
      * GUI など、クライアントが画面の大きさを自分で決めているセッションか。そうでない（ブロック・アイテム・ホログラムの
-     * ように世界に貼る）セッションは、サーバーが決めたページの大きさを使う。
+     * ようにワールドに貼る）セッションは、サーバーが決めたページの大きさを使う。
      */
     private boolean explicitSize;
     /** 頼んだページを待ち始めた時刻（{@link WorkTimes#now}。待っていないか、測っていなければ 0）。 */
@@ -129,7 +129,7 @@ public final class ServerSync {
         applied();
     }
 
-    /** 当てた本文の新しい節に、値と結び付きを写す。 */
+    /** 当てた本文の新しい節に、値と結び付きをコピーする。 */
     private void applied() {
         session.stateStore().reapply();
         session.bindings().rescan(session.dom().getDocumentElement());
@@ -137,7 +137,7 @@ public final class ServerSync {
         session.view().requestFrame();
     }
 
-    /** 今のページの本文を {@code from} から {@code to} に書き替えて、違う所だけを文書に当てる（開発の道具。EF13-9。論理の側）。ファイルには書かない。 */
+    /** 今のページの本文を {@code from} から {@code to} に書き替えて、違う所だけを文書に当てる（開発のツール。EF13-9。論理の側）。ファイルには書かない。 */
     public void rewrite(String from, String to) {
         page.rewrite(session.dom(), from, to);
         applied();

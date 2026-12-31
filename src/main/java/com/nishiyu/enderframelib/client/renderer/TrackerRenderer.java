@@ -31,15 +31,15 @@ import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 
 /**
- * 追跡表示（{@code data-tracker}）を世界に描く（描画スレッド。EF3-3）。どの実体に板を出すかと、その値は tick ごとに 1 回だけ決め、
+ * 追跡表示（{@code data-tracker}）をワールドに描く（描画スレッド。EF3-3）。どのエンティティに板を出すかと、その値は tick ごとに 1 回だけ決め、
  * フレームごとの仕事は、板の位置を決めて 1 枚の絵から貼ることだけにする。
  */
 final class TrackerRenderer {
     /** 1 CSS px が何ブロックか。 */
     private static final float SCALE = 0.008f;
-    /** 板 1 枚が占めうる広さ（ブロック。板の升の幅の半分・高さより大きい）。 */
+    /** 板 1 枚が占めうる広さ（ブロック。板のマスの幅の半分・高さより大きい）。 */
     private static final double REACH = 2.1;
-    /** 板を出している実体は、この割合だけ近いとみなす。同じくらい離れた 2 体が、上限の境で入れ替わり続けないようにする。 */
+    /** 板を出しているエンティティは、この割合だけ近いとみなす。同じくらい離れた 2 体が、上限の境で入れ替わり続けないようにする。 */
     private static final double HELD_NEARER = 0.8;
 
     /** HUD のセッション → その板。 */
@@ -51,7 +51,7 @@ final class TrackerRenderer {
     private static final class Trackers {
         final TrackerBoards boards;
         TrackerEntry entry;
-        /** この tick の、範囲の中の実体。 */
+        /** この tick の、範囲の中のエンティティ。 */
         List<LivingEntity> near = List.of();
         int tick = -1;
         boolean failed;
@@ -103,7 +103,7 @@ final class TrackerRenderer {
         return mc.player.getBoundingBox().inflate(entry.config.radius);
     }
 
-    /** 板を出す実体と、その値を決める（tick ごとに 1 回）。 */
+    /** 板を出すエンティティと、その値を決める（tick ごとに 1 回）。 */
     private static void choose(Minecraft mc, Trackers open, WorldStage stage) {
         Camera camera = stage.camera();
         TrackerTemplateConfig config = open.entry.config;
@@ -115,12 +115,12 @@ final class TrackerRenderer {
         for (LivingEntity entity : near) {
             Vec3 at = anchor(entity, entity.position(), config);
             if (inFront(camera, at) && stage.sees(new AABB(at, at).inflate(REACH))) inView.add(entity);
-            else kept.add(entity.getUUID()); // 振り向いたときにすぐ出せるよう、升に残す
+            else kept.add(entity.getUUID()); // 振り向いたときにすぐ出せるよう、マスに残す
         }
         Set<UUID> held = open.boards.shown().boards().keySet();
         List<TrackerBoards.Wanted> wanted = new ArrayList<>();
         for (LivingEntity entity : nearest(inView, e -> e.distanceToSqr(eye), e -> held.contains(e.getUUID()), EnderFrameBuiltInConfig.CURRENT.trackerLimit)) {
-            kept.add(entity.getUUID()); // 画面に入っていて上限から外れた実体は、升にも残さない
+            kept.add(entity.getUUID()); // 画面に入っていて上限から外れたエンティティは、マスにも残さない
             wanted.add(new TrackerBoards.Wanted(entity.getUUID(), HudValues.tracked(entity, config.use, config.requireNbt)));
         }
         open.boards.want(wanted, kept, () -> config.use.variables() ? ClientLocalEnvProvider.captureCurrentEnv() : Map.of());
@@ -144,7 +144,7 @@ final class TrackerRenderer {
         for (LivingEntity entity : open.near) {
             TrackerBoards.Board board = shown.boards().get(entity.getUUID());
             if (board == null || entity.isRemoved()) continue;
-            // 実体の絵と同じ、tick の間を補った位置
+            // エンティティの絵と同じ、tick の間を補った位置
             float partial = stage.partialTick(entity);
             Vec3 at = anchor(entity, entity.getPosition(partial), config);
             if (inFront(camera, at)) placed.add(new Placed(board, at.subtract(eye)));

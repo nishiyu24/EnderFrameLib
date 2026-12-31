@@ -15,15 +15,15 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * JEI との連携（{@code client.jei}）を実機で確かめるための口（開発の起動だけ。JEI は {@code -PefJei} を付けた起動にだけ載る）: 動いている JEI を
- * 台本へ渡し、MOD の作者が自分でも登録した形（{@link AuthorHandlers}）を作る。JEI が無ければこのクラスは読まれない。
+ * スクリプトへ渡し、MOD の作者が自分でも登録した形（{@link AuthorHandlers}）を作る。JEI が無ければこのクラスは読まれない。
  */
 @JeiPlugin
 public final class DevTestJeiPlugin implements IModPlugin {
     /** 動いている JEI（無ければ null）。 */
     public static volatile IJeiRuntime runtime;
-    /** 見本の画面に、MOD の作者が自分で書いた連携も出す（的は {@code filter-2} の所、品物は {@code lookup} の所のエメラルド）。 */
+    /** サンプルの画面に、MOD の作者が自分で書いた連携も出す（ドロップ先は {@code filter-2} の所、アイテムは {@code lookup} の所のエメラルド）。 */
     public static volatile boolean author;
-    /** 作者の的が受けた品物。 */
+    /** 作者のドロップ先が受けたアイテム。 */
     public static volatile Object dropped;
     static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "devtest");
 

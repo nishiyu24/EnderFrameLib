@@ -31,7 +31,7 @@ final class PageMemory {
      *
      * @param bytes    持っている画素
      * @param spare    そのうち、描き直すときだけ要る分
-     * @param unseenMs 世界の面として最後に使ってからの時間（画面と HUD が使っていれば 0）
+     * @param unseenMs ワールドの面として最後に使ってからの時間（画面と HUD が使っていれば 0）
      * @param stillMs  最後に絵が変わってからの時間
      * @param closable 見えなければ閉じてよいか（また見えたら、サーバーから取り直せる）
      */
@@ -59,7 +59,7 @@ final class PageMemory {
     }
 
     /**
-     * 世界の画面を描かなくなる大きさ（窓の高さに対する割合）を、今の {@code current} からどう変えるか。見えていないページを閉じるだけでは上限に収まらない
+     * ワールドの画面を描かなくなる大きさ（窓の高さに対する割合）を、今の {@code current} からどう変えるか。見えていないページを閉じるだけでは上限に収まらない
      * 間は上げ、空きができたら戻す。
      */
     static double faintest(double current, long used, long limit, List<Page> pages) {

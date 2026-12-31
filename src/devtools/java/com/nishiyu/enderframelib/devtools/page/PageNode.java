@@ -16,7 +16,7 @@ import java.util.Queue;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ページの要素 1 つの写しと、その中の要素。値だけなので、どのスレッドへ渡してもよい。
+ * ページの要素 1 つのコピーと、その中の要素。値だけなので、どのスレッドへ渡してもよい。
  *
  * @param at         要素を指すもの（ページを読み直すまで、同じ要素を指す）
  * @param tag        要素の名前（小文字）
@@ -32,7 +32,7 @@ public record PageNode(ElementHandle at, String tag, String id, List<String> cla
     public record Box(double x, double y, double width, double height) {}
 
     /**
-     * 1 度に写す量の上限。
+     * 1 度にコピーする量の上限。
      *
      * @param elements 要素の数（浅い要素から順に入れる）
      * @param depth    初めの要素から下る段の数（0 なら、初めの要素だけ）
@@ -108,6 +108,6 @@ public record PageNode(ElementHandle at, String tag, String id, List<String> cla
     /** {@code div#main.card} の形の名前。 */
     public String selector() { return tag + (id.isEmpty() ? "" : "#" + id) + (classes.isEmpty() ? "" : "." + String.join(".", classes)); }
 
-    /** この写しに入っている要素の数。 */
+    /** このコピーに入っている要素の数。 */
     public int count() { return 1 + children.stream().mapToInt(PageNode::count).sum(); }
 }

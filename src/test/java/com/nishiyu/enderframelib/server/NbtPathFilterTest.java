@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * クライアント指定の NBT パスが許可リストを通り抜けないことの番人（I-1）。
+ * クライアント指定の NBT パスが許可リストを通り抜けないことの規則チェック（I-1）。
  * ここが緩むと、HUD の購読要求だけで他プレイヤーのインベントリが読める状態に戻る。
  */
 public class NbtPathFilterTest {

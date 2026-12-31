@@ -16,7 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 台本の値をページの値にする（EF12-2）。台本から渡る本物の値は、KubeScriptGameTest が見る。 */
+/** スクリプトの値をページの値にする（EF12-2）。スクリプトから渡る本物の値は、KubeScriptGameTest が見る。 */
 class ScriptValuesTest {
 
     @Test
@@ -33,7 +33,7 @@ class ScriptValuesTest {
     }
 
     @Test
-    @DisplayName("表と一覧は中身まで写し、undefined は値が無いのと同じ")
+    @DisplayName("表と一覧は中身までコピーし、undefined は値が無いのと同じ")
     void nestedValuesAreCopied() {
         Map<String, Object> row = new LinkedHashMap<>();
         row.put("price", 2.0);

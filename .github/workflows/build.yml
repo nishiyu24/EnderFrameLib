@@ -5,7 +5,7 @@ name: build
 # エンジンのソースは要らない。手元では bash scripts/check.sh が、全ての版で同じことをする。
 #
 # 走らせてよいのは決めたリポジトリ（1418302315 = nishiyu24/EnderFrameLib）で、開発者本人（actor_id）が起こした実行だけ。
-# 条件に合わないジョブは失敗でなく skip になるので、知らないリポジトリへ写したら repository のジョブが落ちて知らせる
+# 条件に合わないジョブは失敗でなく skip になるので、知らないリポジトリへコピーしたら repository のジョブが落ちて知らせる
 permissions:
   contents: read
 
@@ -45,7 +45,7 @@ jobs:
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
-          java-version: | # Minecraft 26 は 25 で組んで動かす。最後の 21 が、Gradle と道具の Java
+          java-version: | # Minecraft 26 は 25 で組んで動かす。最後の 21 が、Gradle とツールの Java
             25
             21
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4

@@ -54,7 +54,7 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.LoggerFactory;
 
 /**
- * 中の世界のサーバーの側を、画面無しで確かめる。パケットは本物と同じく、外の接続の荷としてバイトで往復させる。中の世界はサーバーに 1 つなので、
+ * 中のワールドのサーバーの側を、画面無しで確かめる。パケットは本物と同じく、外の接続の荷としてバイトで往復させる。中のワールドはサーバーに 1 つなので、
  * 1 つの試験の中で順に見る。
  */
 @GameTestHolder(McWorld.OWNER)

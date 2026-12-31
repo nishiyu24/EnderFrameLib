@@ -18,8 +18,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 人の手で回す 7H-7 の見本（devTest の {@link CanvasCheckScreen}・{@link DropCheckScreen}。M6f-7H-7）を頭の無いまま開き、画面の押下と
- * ドラッグから見本の動きまでが通ることを確かめる（ゲームの中で人が見る前に、見本そのものが壊れていないことを固める）。
+ * 人の手で回す 7H-7 のサンプル（devTest の {@link CanvasCheckScreen}・{@link DropCheckScreen}。M6f-7H-7）を頭の無いまま開き、画面の押下と
+ * ドラッグからサンプルの動きまでが通ることを確かめる（ゲームの中で人が見る前に、サンプルそのものが壊れていないことを固める）。
  */
 class ManualSamplesScreenTest {
     private static final String CANVAS = "devtest_canvas_test";
@@ -59,7 +59,7 @@ class ManualSamplesScreenTest {
 
     private static SessionContext session(String id) {
         SessionContext s = ClientWebManager.getSession(id);
-        assertNotNull(s, "見本のページのセッションが無い");
+        assertNotNull(s, "サンプルのページのセッションが無い");
         SessionTesting.step(s);
         return s;
     }
@@ -143,7 +143,7 @@ class ManualSamplesScreenTest {
         screen.mouseReleased(to[0], to[1], 0);
         SessionTesting.step(s);
         SessionTesting.step(s);
-        assertEquals("最後に落とした: card-red → trash（trash）", text(s, "#last"), "札を箱へ落としても onWebDrop がページへ写さない");
+        assertEquals("最後に落とした: card-red → trash（trash）", text(s, "#last"), "カードを箱へ落としても onWebDrop がページへコピーしない");
         assertEquals("落とした回数: 1", text(s, "#count"));
     }
 }

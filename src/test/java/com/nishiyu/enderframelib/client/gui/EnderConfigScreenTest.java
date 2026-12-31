@@ -90,7 +90,7 @@ class EnderConfigScreenTest {
         try {
             click("[onclick='" + action + "']");
         } catch (NullPointerException ignored) {
-            // 親の画面を出すところは Minecraft の実体が要る（試験には無い）
+            // 親の画面を出すところは Minecraft のエンティティが要る（試験には無い）
         }
     }
 

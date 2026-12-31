@@ -9,7 +9,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
-/** ページの間違いを、読む人の言葉の 1 行にする。 */
+/** ページのエラーを、読む人の言葉の 1 行にする。 */
 public final class ProblemLines {
     /** 1 つのページで並べる数。直していけば、残りも出る。 */
     private static final int MOST = 20;
@@ -25,12 +25,12 @@ public final class ProblemLines {
         return problem.count() > 1 ? line.append(Component.literal("  ×" + problem.count()).withStyle(ChatFormatting.GRAY)) : line;
     }
 
-    /** 記録と道具のための、言葉によらない 1 行（{@code ns:ui/shop.html:12 file gone.css}）。 */
+    /** 記録とツールのための、言葉によらない 1 行（{@code ns:ui/shop.html:12 file gone.css}）。 */
     public static String plain(PageProblem problem) {
         return String.join(" ", List.of(place(problem), problem.kind().name().toLowerCase(Locale.ROOT), problem.subject(), problem.detail())).replaceAll(" +", " ").strip();
     }
 
-    /** {@code pages}（ページの ID → 間違い）の全て。間違いのあるページが無ければ、無いと言う 1 行。 */
+    /** {@code pages}（ページの ID → エラー）の全て。エラーのあるページが無ければ、無いと言う 1 行。 */
     public static List<Component> all(Map<String, List<PageProblem>> pages) {
         List<Component> lines = new ArrayList<>();
         pages.forEach((id, problems) -> {
@@ -39,7 +39,7 @@ public final class ProblemLines {
         return lines.isEmpty() ? List.of(text("none")) : lines;
     }
 
-    /** 見出しの行と、間違いの行（{@link #MOST} まで）。 */
+    /** 見出しの行と、エラーの行（{@link #MOST} まで）。 */
     private static List<Component> page(String id, List<PageProblem> problems) {
         List<Component> lines = new ArrayList<>();
         lines.add(text("page", id, problems.size()).withStyle(ChatFormatting.YELLOW));

@@ -25,7 +25,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
-/** 計測の場面 D（EF0-1）: 54 枠の箱を、ページの画面と、比べる相手の Minecraft の箱の画面で開く。中身は回ごとに違う 54 種類の品物。 */
+/** 計測の場面 D（EF0-1）: 54 枠のチェストを、ページの画面と、比べる相手の Minecraft のチェストの画面で開く。中身は回ごとに違う 54 種類のアイテム。 */
 final class PerfContainer {
     static final String SESSION = "perf_container";
     private static final int BOX = 54;
@@ -34,7 +34,7 @@ final class PerfContainer {
 
     private PerfContainer() {}
 
-    /** {@code round} 番目の中身。品物の絵を初めて作る費用も入るように、前の回と重ならない。 */
+    /** {@code round} 番目の中身。アイテムの絵を初めて作る費用も入るように、前の回と重ならない。 */
     private static Container filled(int round) {
         SimpleContainer box = new SimpleContainer(BOX);
         var items = BuiltInRegistries.ITEM.stream().filter(i -> i != Items.AIR).skip((long) round * BOX).limit(BOX).toList();
@@ -42,7 +42,7 @@ final class PerfContainer {
         return box;
     }
 
-    /** {@link #filled} と同じ 54 個を、{@code item:} の絵で並べたページ（品物を Minecraft が直に描く枠と違い、絵を作って貼る）。 */
+    /** {@link #filled} と同じ 54 個を、{@code item:} の絵で並べたページ（アイテムを Minecraft が直に描く枠と違い、絵を作って貼る）。 */
     static String pictures(int round) {
         StringBuilder b = new StringBuilder("<style>body{margin:7px;background:#c6c6c6}main{display:grid;grid-template-columns:repeat(9,18px)}</style><main>");
         Container box = filled(round);

@@ -70,7 +70,7 @@ class MinecraftHostSurfaceEvictionTest {
     /**
      * 面の表は使った順に並ぶ {@code LinkedHashMap}（引くと並びが変わる）。追い出しを決める間に表を引くと、使っていない面が
      * {@link MinecraftHostSurface#KEEP_IDLE} を超えたところで {@code ConcurrentModificationException} になり、その面が描けなかった
-     * （7H-7D の E-2・E-3: 世界の画面と状態の画面を開いた最初のフレーム）。
+     * （7H-7D の E-2・E-3: ワールドの画面と状態の画面を開いた最初のフレーム）。
      */
     @Test
     void decidingOnTheLiveAccessOrderedTableDoesNotDisturbIt() {

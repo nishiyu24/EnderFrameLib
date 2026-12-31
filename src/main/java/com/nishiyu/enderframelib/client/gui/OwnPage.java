@@ -61,7 +61,7 @@ public final class OwnPage {
     private Listener listener;
     private volatile boolean takesServerActions, tool;
     private final Map<String, Object> values = new LinkedHashMap<>();
-    /** ページに渡した値の、ページでの文字。ページの値がこれと違えば、遊ぶ人が打った値。 */
+    /** ページに渡した値の、ページでの文字。ページの値がこれと違えば、プレイヤーが打った値。 */
     private final Map<String, String> given = new HashMap<>();
     private @Nullable String template;
     private String html = "";
@@ -75,7 +75,7 @@ public final class OwnPage {
 
     public void listener(Listener listener) { this.listener = listener; }
 
-    /** {@code onclick="server:…"} と書いた操作も、サーバーへ送らずに {@link Listener} で受ける（開発の道具が、ページだけを試すとき）。 */
+    /** {@code onclick="server:…"} と書いた操作も、サーバーへ送らずに {@link Listener} で受ける（開発のツールが、ページだけを試すとき）。 */
     public void takeServerActions() { takesServerActions = true; }
 
     /** 映すファイルか HTML を替える。値は残る。大きさは、画面として出すときのもの（0 なら画面いっぱい）。 */
@@ -158,7 +158,7 @@ public final class OwnPage {
         return session();
     }
 
-    /** 道具が自分のために開く（{@link PageOwner#isTool}）。出す所は、呼び手が決めて描く。もう開いていれば、大きさだけを合わせる。 */
+    /** ツールが自分のために開く（{@link PageOwner#isTool}）。出す所は、呼び手が決めて描く。もう開いていれば、大きさだけを合わせる。 */
     public SessionContext openForTool(PageSize size) {
         takeServerActions();
         tool = true;

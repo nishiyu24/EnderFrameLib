@@ -23,13 +23,13 @@ import java.util.TreeMap;
 import net.minecraft.client.Minecraft;
 
 /**
- * 世界に置いた画面の描き直しと細かさの実機の確認（{@code -Dcompat.check=screens}。EF3-2）: 1 フレームの枚数・順番・小さく映るときの回数・寄ったときの
+ * ワールドに置いた画面の描き直しと細かさの実機の確認（{@code -Dcompat.check=screens}。EF3-2）: 1 フレームの枚数・順番・小さく映るときの回数・寄ったときの
  * 細かさ。{@code sharpness} は、同じページを決まった距離から撮るだけ（{@code -Dcompat.set=worldSharpness=1x} と {@code 2x} の起動で撮り比べる）。
  */
 final class ScreensCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     static final String MOVING = "enderframelib:devtest_perf_moving", STILL = "enderframelib:devtest_perf_still", SWATCHES = "enderframelib:devtest_swatches";
-    /** 見本のページの中央（左下が緑・中下が赤）。ページを塗り替えた後の色。 */
+    /** サンプルのページの中央（左下が緑・中下が赤）。ページを塗り替えた後の色。 */
     private static final int[] RED = {192, 0, 0}, PAINTED = {10, 20, 240};
 
     private ScreensCheck() {}
@@ -54,7 +54,7 @@ final class ScreensCheck {
         return all;
     }
 
-    /** 台本が画面を置く奥行き（z = 3・5・12・48）を空にする。 */
+    /** スクリプトが画面を置く奥行き（z = 3・5・12・48）を空にする。 */
     static void cleared() {
         command("fill -12 -60 3 12 -48 3 air", "fill -12 -60 5 12 -48 5 air", "fill -12 -60 12 12 -48 12 air", "fill -12 -60 48 12 -48 48 air");
         until(() -> on(() -> ClientWebManager.sessions().isEmpty()), 10_000);
@@ -156,7 +156,7 @@ final class ScreensCheck {
         command("tp @a 0.5 -60 0.5 0 0");
         sleep(2500);
         say(density("screens_dense") == 2f, "離れても、作り直さない（%.1f 倍）", density("screens_dense"));
-        seen("離れた後の見本の色", 4.5, -59.5, 12, RED);
+        seen("離れた後のサンプルの色", 4.5, -59.5, 12, RED);
         cleared();
     }
 

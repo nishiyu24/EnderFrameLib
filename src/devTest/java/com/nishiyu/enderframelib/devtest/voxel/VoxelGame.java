@@ -22,8 +22,8 @@ import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
 /**
- * ブロックの世界で遊ぶ小さなゲーム（P6e の目標の場面）: 歩くと塊が足され、ブロックを掘って集め、置き、作る。上に HTML の HUD・持ち物・メニューを
- * 重ね、世界の中に HTML の看板を立てる。公開 API だけで書いてあり、同じソースをエンジンの窓・計測器・Minecraft の中の画面で動かす。
+ * ブロックのワールドで遊ぶ小さなゲーム（P6e の目標の場面）: 歩くと塊が足され、ブロックを掘って集め、置き、作る。上に HTML の HUD・持ち物・メニューを
+ * 重ね、ワールドの中に HTML の看板を立てる。公開 API だけで書いてあり、同じソースをエンジンの窓・計測器・Minecraft の中の画面で動かす。
  *
  * <p>論理の側で作って使う。塊の形だけを {@code builders} で組む（{@link Chunks}）。</p>
  */
@@ -58,7 +58,7 @@ public final class VoxelGame {
      * @param builders 塊の形を組む実行器（呼び手のスレッドでもよい）
      * @param logic    仕事を論理の側へ戻す口（{@code task -> view.post(w -> task.run())}）
      * @param perFrame 1 フレームに組み始める塊の数
-     * @param radius   塊を足す半径（塊の数）。負なら世界を作らず映さない（3D の費用を比べる相手。ページ・操作・HUD は同じ）
+     * @param radius   塊を足す半径（塊の数）。負ならワールドを作らず映さない（3D の費用を比べる相手。ページ・操作・HUD は同じ）
      */
     public VoxelGame(Document doc, Scene3D scene3d, Executor builders, Consumer<Runnable> logic, int perFrame, int radius) {
         this.doc = doc;
@@ -381,7 +381,7 @@ public final class VoxelGame {
                 player.health = Math.max(0, player.health - (int) n);
                 flash();
             });
-        } else { // 世界の無い比較用: 当たりの無い歩き
+        } else { // ワールドの無い比較用: 当たりの無い歩き
             double go = held.contains("KeyW") ? 5 * dt : 0;
             player.body.x -= Math.sin(player.yaw) * go;
             player.body.z -= Math.cos(player.yaw) * go;

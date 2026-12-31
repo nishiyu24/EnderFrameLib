@@ -21,13 +21,13 @@ import java.util.Locale;
  *
  * <ul>
  *   <li><b>インラインの動作名</b>: {@code on<type>="動作名"} の属性（スクリプトではない。MOD の HTML の決まり）を持つ要素で起きたイベント。
- *       的から根へ（泡立ち）の順に、属性を持つ要素ごとに 1 回。</li>
+ *       対象から根へ（泡立ち）の順に、属性を持つ要素ごとに 1 回。</li>
  *   <li><b>転送の宣言</b>: {@link ForwardDeclarations}（{@code data-forward}）。</li>
  *   <li><b>押した音</b>: 押した要素（{@code data-sound} を持つか、押すと動く最も近い要素）。</li>
  * </ul>
  *
- * <p>泡立つイベントは文書の泡立ちの段で受けるので、的と祖先のリスナーの後に動き、{@code preventDefault} されたら渡さない（以前のエンジンの
- * 経路と同じく、クライアントのリスナーが先に走る）。泡立たないイベント（{@code focus}・{@code error} ほか）は文書の捕捉の段で受け、的の属性
+ * <p>泡立つイベントは文書の泡立ちの段で受けるので、対象と祖先のリスナーの後に動き、{@code preventDefault} されたら渡さない（以前のエンジンの
+ * 経路と同じく、クライアントのリスナーが先に走る）。泡立たないイベント（{@code focus}・{@code error} ほか）は文書の捕捉の段で受け、対象の属性
  * だけを見る（取り消せないイベントなので順は問わない）。</p>
  */
 public final class DocumentActions {
@@ -83,7 +83,7 @@ public final class DocumentActions {
     }
 
     /**
-     * 泡立たないイベント: 文書の捕捉の段で、的に 1 度だけのリスナーを足す。的のリスナーは登録の順に呼ばれるので、ページが先に付けたリスナーの後に
+     * 泡立たないイベント: 文書の捕捉の段で、対象に 1 度だけのリスナーを足す。対象のリスナーは登録の順に呼ばれるので、ページが先に付けたリスナーの後に
      * 動作名を渡せる（以前のエンジンの経路と同じ順。取り消されていれば渡さない）。
      */
     private void atTarget(Event e) {
@@ -122,8 +122,8 @@ public final class DocumentActions {
     }
 
     /**
-     * イベントの既定の送る値: ホイールは増分 {@code dx,dy}、クリックの類は {@code 的の id|x,y}、ほかのマウスは {@code x,y}
-     * （{@code mouseleave} は空）、キーは {@code key}、{@code input}・{@code change} は的の値。ほかは空。
+     * イベントの既定の送る値: ホイールは増分 {@code dx,dy}、クリックの類は {@code 対象の id|x,y}、ほかのマウスは {@code x,y}
+     * （{@code mouseleave} は空）、キーは {@code key}、{@code input}・{@code change} は対象の値。ほかは空。
      */
     public static String defaultPayload(Element holder, Event e) {
         Element target = e.getTarget() instanceof Element t ? t : holder;

@@ -18,7 +18,7 @@ class UnseenScreenAudioTest {
     private static final BlockPos SCREEN = new BlockPos(0, 64, 0);
     private static final String ID = "unseen-screen-audio";
 
-    /** 世界に置いた画面（セッションとスピーカーだけを持つ）。 */
+    /** ワールドに置いた画面（セッションとスピーカーだけを持つ）。 */
     private record Screen(String id, List<BlockPos> speakers) implements WebScreenBlockEntity {
         @Override public boolean isMaster() { return true; }
         @Override public BlockPos getScreenMasterPos() { return SCREEN; }
@@ -57,7 +57,7 @@ class UnseenScreenAudioTest {
 
             session.audioPlace(new AudioPlace(true, true, null));
             UnseenScreenAudio.step(session, near, world);
-            assertFalse(UnseenScreenAudio.step(session, near, world), "手の品物や GUI の音は、描かれなければ止まる");
+            assertFalse(UnseenScreenAudio.step(session, near, world), "手のアイテムや GUI の音は、描かれなければ止まる");
         }
     }
 

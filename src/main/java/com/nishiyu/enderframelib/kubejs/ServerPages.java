@@ -30,7 +30,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 
-/** サーバーの台本の {@code EnderFrame}。使い方は docs/kubejs.html。 */
+/** サーバーのスクリプトの {@code EnderFrame}。使い方は docs/kubejs.html。 */
 public final class ServerPages {
     private static final String DEFAULT_HUD = "main";
     private static final Set<String> HOLOGRAM_KEYS = Set.of("width", "height", "yaw", "interactive");
@@ -95,7 +95,7 @@ public final class ServerPages {
 
     private static ServerScriptPage page(@Nullable Object state) { return new ServerScriptPage((UIStateImpl) state); }
 
-    // ------------------------------------------------------------------ 品物とデータ
+    // ------------------------------------------------------------------ アイテムとデータ
 
     @Info("An item as text for the HTML: <img src=\"item:{{icon}}\">, with its count, name, enchantments and so on. Values of a page can also be items themselves.")
     public String item(ItemStack stack) { return String.valueOf(StateNbtConverter.snapshot(stack)); }
@@ -116,7 +116,7 @@ public final class ServerPages {
     @SuppressWarnings("unchecked")
     private static Map<String, Object> asMap(@Nullable Object plain) { return (Map<String, Object>) Objects.requireNonNull(plain); }
 
-    // ------------------------------------------------------------------ 世界の画面
+    // ------------------------------------------------------------------ ワールドの画面
 
     @Info("Builds a screen of blocks and shows a page on it: EnderFrame.placeScreen('mypack:screen', block, 'south', 3, 2, 'mypack:board'). 'mypack:screen' is a block that a startup script registers with the type 'enderframelib:screen'. The block is the lower left corner, seen from the front; facing is 'north', 'east', 'south' or 'west'. The size is in blocks, at most 16 by 16. The screen stays in the world.")
     public ServerScriptPage placeScreen(KubeJSContext cx, String screenBlock, LevelBlock block, Direction facing, int width, int height, Object page) {

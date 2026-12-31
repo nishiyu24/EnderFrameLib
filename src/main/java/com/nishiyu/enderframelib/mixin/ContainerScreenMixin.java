@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** ページのコンテナの画面で、枠の品物・光る枠・手に持った品物をページの倍率で描き、同じ所で当てる（EF7-4）。ほかの画面には何もしない。 */
+/** ページのコンテナの画面で、枠のアイテム・光る枠・手に持ったアイテムをページの倍率で描き、同じ所で当てる（EF7-4）。ほかの画面には何もしない。 */
 @Mixin(AbstractContainerScreen.class)
 public abstract class ContainerScreenMixin {
 

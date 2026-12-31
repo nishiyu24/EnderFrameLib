@@ -92,7 +92,7 @@ class PlacedServerPagesTest {
     }
 
     @Test
-    @DisplayName("開発の道具は、サーバーの見張りの回を待たずに見られる。後から見張りが同じ変化を見つけても、送り直さない")
+    @DisplayName("開発のツールは、サーバーの見張りの回を待たずに見られる。後から見張りが同じ変化を見つけても、送り直さない")
     void toolsDoNotWaitForTheWatch() throws IOException {
         UIStateImpl state = UiOpener.loadUi("board", SHOP, 320, 200);
         SentPackets sent = SentPackets.of(state);

@@ -24,7 +24,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * 歩く実体の目から見た、カメラ・霧・光・空の色を写す（Minecraft のスレッドだけ）。式は書かず、Minecraft のカメラ・霧・世界に聞く。
+ * 歩くエンティティの目から見た、カメラ・霧・光・空の色をコピーする（Minecraft のスレッドだけ）。式は書かず、Minecraft のカメラ・霧・ワールドに聞く。
  * 聞くときに変わる描画の状態（霧の色と距離）は元へ戻す。
  */
 final class EyeTracker {
@@ -109,7 +109,7 @@ final class EyeTracker {
     }
 
     /**
-     * このフレームで Minecraft が外の世界を描く、本当の目（描く直前と同じ準備を、先にする。中の処理の間には呼ばない）。体の目の場所とは違う: しゃがむときの高さは
+     * このフレームで Minecraft が外のワールドを描く、本当の目（描く直前と同じ準備を、先にする。中の処理の間には呼ばない）。体の目の場所とは違う: しゃがむときの高さは
      * なめらかに変わり、歩く揺れは絵でなく目を動かす（{@code GameRenderer#renderLevel}）。
      */
     static Vec3 outer() {

@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.config;
 
-/** 世界の画面を 1 秒に描き直す回数（遊ぶ人の設定。EF5-2）。 */
+/** ワールドの画面を 1 秒に描き直す回数（プレイヤーの設定。EF5-2）。 */
 public enum WorldRepaints {
     AUTO("Auto", 33), FPS_5("5", 200), FPS_15("15", 66), FPS_30("30", 33), FPS_60("60", 16), UNLIMITED("Unlimited", 0);
 

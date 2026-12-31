@@ -25,7 +25,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * テンプレートで動く世界内の面: サーバーは閲覧者を「面の閲覧者」として足し、クライアントは画面を開かずに
+ * テンプレートで動くワールド内の面: サーバーは閲覧者を「面の閲覧者」として足し、クライアントは画面を開かずに
  * 指定の解像度でセッションだけを作る。解除すると、そのプレイヤーのセッションが捨てられる。
  */
 public class SurfaceStateTest {

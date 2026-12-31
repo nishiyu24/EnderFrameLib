@@ -38,7 +38,7 @@ import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * AI の道具の中身（一覧と説明は {@code mcp/tools.json}）。ファイルを書く道具と、任意のコードを動かす道具は作らない。どの道具も、まず今いる所
+ * AI のツールの中身（一覧と説明は {@code mcp/tools.json}）。ファイルを書くツールと、任意のコードを動かすツールは作らない。どのツールも、まず今いる所
  * （{@link AiPlace}）を見て、引数を全て読んでから動き、答える前にもう一度、今いる所を見る。
  */
 public final class AiTools {
@@ -57,7 +57,7 @@ public final class AiTools {
     private final Supplier<AiPlace> place;
     private final BooleanSupplier playing;
 
-    /** @param playing ページだけでなく、ゲームそのものも操作してよいか（遊ぶ人が決める） */
+    /** @param playing ページだけでなく、ゲームそのものも操作してよいか（プレイヤーが決める） */
     public AiTools(BooleanSupplier playing) { this(AiPlace::now, playing); }
 
     AiTools(Supplier<AiPlace> place, BooleanSupplier playing) {
@@ -68,7 +68,7 @@ public final class AiTools {
     /** 今したことの印。 */
     public AiSign sign() { return sign; }
 
-    /** 道具 {@code tool} を動かす（裏のスレッドで、一度に 1 つ）。失敗も、答えとして返す。 */
+    /** ツール {@code tool} を動かす（裏のスレッドで、一度に 1 つ）。失敗も、答えとして返す。 */
     public synchronized JsonObject call(String tool, JsonObject arguments) {
         try {
             stayAway();
@@ -92,7 +92,7 @@ public final class AiTools {
         news.forget();
     }
 
-    /** ゲームが終わる（Minecraft のスレッドで呼ぶ。道具の途中でも、待たない）。 */
+    /** ゲームが終わる（Minecraft のスレッドで呼ぶ。ツールの途中でも、待たない）。 */
     void exiting() { game.exiting(); }
 
     private void stayAway() {
@@ -370,7 +370,7 @@ public final class AiTools {
         return answer;
     }
 
-    /** 画面か世界に出ているページ。 */
+    /** 画面かワールドに出ているページ。 */
     private List<AiPages.Target> out() { return all().stream().filter(page -> page.page().summary().shown()).toList(); }
 
     private boolean onPages(String text) { return out().stream().anyMatch(page -> page.hands().text("body").contains(text)); }
@@ -470,7 +470,7 @@ public final class AiTools {
         return news.add(answer, page);
     }
 
-    /** 規則の選択子と、書いてある所。 */
+    /** 規則のセレクターと、書いてある所。 */
     private static String where(MatchedRule rule, PageCheck files) {
         if (rule.origin() == MatchedRule.Origin.USER_AGENT) return "browser default";
         String at = files.place(rule);

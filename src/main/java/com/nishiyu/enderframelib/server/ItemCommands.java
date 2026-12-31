@@ -102,7 +102,7 @@ final class ItemCommands {
         return updated;
     }
 
-    /** 手に持った品物に映すページの ID。省けば UI の名前から作る。 */
+    /** 手に持ったアイテムに映すページの ID。省けば UI の名前から作る。 */
     private static String sessionFor(ResourceLocation uiId, String customSessionId) {
         return customSessionId.isEmpty() ? UiOpener.nameOf("item_", uiId) : customSessionId;
     }
@@ -112,7 +112,7 @@ final class ItemCommands {
         for (ServerPlayer player : targets) {
             ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
             if (held.isEmpty()) continue;
-            setSessionId(held, sessionId); // 品物は替えない: どの品物に面があるかは、クライアントの MOD だけが知っている
+            setSessionId(held, sessionId); // アイテムは替えない: どのアイテムに面があるかは、クライアントの MOD だけが知っている
             count++;
         }
         if (count == 0) {

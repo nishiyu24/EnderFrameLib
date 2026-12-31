@@ -30,9 +30,9 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * モニターに映している遊び（クライアントで 1 つだけ。Minecraft のスレッドだけ）。ページはブロックの面に EnderFrameLib が貼るので、ここは中身（{@link Play}）を進め、
- * 続けられなくなったら片付ける。中の世界の欄の入れ替えは、外の世界を描き始める前（フレームの初め）と、刻みの終わりにだけ起きる。
+ * 続けられなくなったら片付ける。中のワールドの欄の入れ替えは、外のワールドを描き始める前（フレームの初め）と、刻みの終わりにだけ起きる。
  *
- * <p>遊ぶのをやめると（{@link #rest}）、中の世界から出て、最後にいた所の景色だけが、見る位置で奥が変わる窓として残る（{@link Pane}）。もう動かない。</p>
+ * <p>遊ぶのをやめると（{@link #rest}）、中のワールドから出て、最後にいた所の景色だけが、見る位置で奥が変わる窓として残る（{@link Pane}）。もう動かない。</p>
  */
 @EventBusSubscriber(modid = McWorld.OWNER, value = Dist.CLIENT)
 final class MonitorView implements Playing, AutoCloseable {
@@ -52,7 +52,7 @@ final class MonitorView implements Playing, AutoCloseable {
     private final McWorldScreen.Loose sheet;
     final Play play;
     private final CameraType before = mc.options.getCameraType();
-    /** 外の世界を最後に描いたときの画角。 */
+    /** 外のワールドを最後に描いたときの画角。 */
     private double fov = mc.options.fov().get();
     private boolean closed;
     /** 続けられなくなった理由（自分でやめたときは null）。 */
@@ -115,7 +115,7 @@ final class MonitorView implements Playing, AutoCloseable {
     /** 見えない画面が開いている（見るだけのときは、外の人のまま）。 */
     private boolean held() { return mc.screen instanceof MonitorScreen s && s.view == this; }
 
-    /** 面が外の世界の視界に入っているか（前のフレームの視界で見る）。 */
+    /** 面が外のワールドの視界に入っているか（前のフレームの視界で見る）。 */
     boolean seen() {
         var frustum = mc.levelRenderer.getFrustum();
         return face.before(mc.gameRenderer.getMainCamera().getPosition()) && (frustum == null || frustum.isVisible(face.box()));
@@ -142,7 +142,7 @@ final class MonitorView implements Playing, AutoCloseable {
         return true;
     }
 
-    /** 見えていないときは、ページも 3D も進めない（中の世界へ入るところまでと、中の世界の刻みは進む）。 */
+    /** 見えていないときは、ページも 3D も進めない（中のワールドへ入るところまでと、中のワールドの刻みは進む）。 */
     private void frame() {
         if (ended()) return;
         if (resting()) {
@@ -206,7 +206,7 @@ final class MonitorView implements Playing, AutoCloseable {
     }
 
     /**
-     * 窓の景色が揃うまで進めて、止める。中の人の視界の外だった物が揃うまでは、見ていなくても進める。その間に中の世界から出されても
+     * 窓の景色が揃うまで進めて、止める。中の人の視界の外だった物が揃うまでは、見ていなくても進める。その間に中のワールドから出されても
      * （離れた・裏へ回った・傷ついた）、景色は消さず、届いていた分で仕上げる。
      */
     private void settle() {

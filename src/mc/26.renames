@@ -23,7 +23,7 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~[EnderScreenBlockEntity] \bextends BlockEntity\b => extends McBlockEntity
 ~ (\S+)\.getDataStorage\(\)\.computeIfAbsent\( => com.nishiyu.enderframelib.mc.McSavedData.open($1.getDataStorage(), 
 
-# 世界・プレイヤー
+# ワールド・プレイヤー
 ~ \.isClientSide\b(?!\() => .isClientSide()
 ~ \bFMLEnvironment\.dist\b => FMLEnvironment.getDist()
 ~ \bFMLEnvironment\.production\b => FMLEnvironment.isProduction()
@@ -107,7 +107,7 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~[TipPart] \bgetHeight\(\) => getHeight(Font font)
 ~[TipPart] \bvoid renderImage\((.+), GuiGraphicsExtractor => void extractImage($1, int width, int height, GuiGraphicsExtractor
 
-# 品物とブロック
+# アイテムとブロック
 ~ ^import net\.minecraft\.world\.InteractionResultHolder;$ =>
 ~ \bInteractionResultHolder<ItemStack> => InteractionResult
 ~ \bInteractionResult(Holder)?\.sidedSuccess\(.*\); => InteractionResult.SUCCESS;
@@ -139,7 +139,7 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 # 26 は、画面の背景を render の前の段で頼む（McScreen.extractBackground）
 ~[AbstractEnderScreen] ^ *this\.renderBackground\(guiGraphics, mouseX, mouseY, partialTick\);$ =>
 
-# 実機の台本（devTest の compat）
+# 実機のスクリプト（devTest の compat）
 ~[compat/] \bgetInventory\(\)\.selected = (\d)\b => getInventory().setSelectedSlot($1)
 ~[compat/] \bgetInventory\(\)\.selected\b => getInventory().getSelectedSlot()
 ~[compat/] \.serverLevel\(\) => .level()

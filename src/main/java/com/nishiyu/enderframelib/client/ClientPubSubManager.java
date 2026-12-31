@@ -11,11 +11,11 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * クライアントの pub/sub（サーバーが配るチャンネルの値の写しと購読の要求）。M6f-7D でエンジンの内部の {@code UiPubSub}
- * から MOD へ移した（文書への写しはセッションごとの {@link SessionBindings}）。値はクライアントに 1 つで、どのスレッドから読んでもよい。
+ * クライアントの pub/sub（サーバーが配るチャンネルの値のコピーと購読の要求）。M6f-7D でエンジンの内部の {@code UiPubSub}
+ * から MOD へ移した（文書へのコピーはセッションごとの {@link SessionBindings}）。値はクライアントに 1 つで、どのスレッドから読んでもよい。
  */
 public class ClientPubSubManager {
-    /** 購読しているチャンネル → 値の写し（まだ届いていなければ空）。 */
+    /** 購読しているチャンネル → 値のコピー（まだ届いていなければ空）。 */
     private static final Map<String, Map<String, Object>> CACHE = new ConcurrentHashMap<>();
 
     private ClientPubSubManager() {}
@@ -29,7 +29,7 @@ public class ClientPubSubManager {
     }
 
     /**
-     * どのページにも結ばれていないチャンネルの購読をやめ、値の写しも捨てる（Minecraft のスレッド。{@link HiddenScreens} がときどき呼ぶ。EF2-3）。
+     * どのページにも結ばれていないチャンネルの購読をやめ、値のコピーも捨てる（Minecraft のスレッド。{@link HiddenScreens} がときどき呼ぶ。EF2-3）。
      * 結びが消えるたびには送らない: 中身を入れ替え続けるページが購読と取り消しを繰り返すと、サーバーの回数の制限で購読が落ちる。
      */
     static void dropUnused() {
@@ -40,7 +40,7 @@ public class ClientPubSubManager {
         }
     }
 
-    /** チャンネルの値の読み取り専用の写し（無ければ空）。 */
+    /** チャンネルの値の読み取り専用のコピー（無ければ空）。 */
     public static Map<String, Object> getChannelData(String channel) {
         Map<String, Object> data = channel != null ? CACHE.get(channel) : null;
         return data != null ? Collections.unmodifiableMap(data) : Collections.emptyMap();
@@ -71,7 +71,7 @@ public class ClientPubSubManager {
         CACHE.clear();
     }
 
-    /** 差分（または全量）を取り込み、値が変わったら各セッションの論理の側で文書へ写す（M3f-9b）。 */
+    /** 差分（または全量）を取り込み、値が変わったら各セッションの論理の側で文書へコピーする（M3f-9b）。 */
     public static void onReceiveUpdate(String channel, boolean isFull, Map<String, Object> diffData) {
         Map<String, Object> current = CACHE.computeIfAbsent(channel, k -> new ConcurrentHashMap<>());
         boolean changed = false;

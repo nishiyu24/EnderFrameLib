@@ -14,11 +14,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * {@code java -jar enderframelib_devtools-<版>.jar --game <ゲームのフォルダー>}。AI の道具が動かし、標準入出力で話す（{@link McpServer}）。
+ * {@code java -jar enderframelib_devtools-<版>.jar --game <ゲームのフォルダー>}。AI のツールが動かし、標準入出力で話す（{@link McpServer}）。
  * ゲームは起動しない。ゲームを閉じても動き続け、次に起動したゲームにつなぎ直す（{@link GameLink}）。
  */
 public final class McpMain {
-    /** 道具の一覧と、使い方の文。ゲームの側は {@code tools} の {@code name} で引く。 */
+    /** ツールの一覧と、使い方の文。ゲームの側は {@code tools} の {@code name} で引く。 */
     static final String TOOLS = "/assets/enderframelib_devtools/mcp/tools.json";
 
     private McpMain() {}

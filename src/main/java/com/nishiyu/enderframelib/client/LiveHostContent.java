@@ -62,8 +62,8 @@ final class LiveHostContent {
     }
 
     /**
-     * 場面の要素の鍵（作者の {@code id}。描き手〈{@code McContent}〉と操作〈{@link SceneGestures}〉・Java の口が同じ場面を引く）。id の無い
-     * 場面は描き手が要素ごとの鍵で持ち、Java の口からは引けない（空を返す）。
+     * 場面の要素の鍵（作者の {@code id}。レンダラー〈{@code McContent}〉と操作〈{@link SceneGestures}〉・Java の口が同じ場面を引く）。id の無い
+     * 場面はレンダラーが要素ごとの鍵で持ち、Java の口からは引けない（空を返す）。
      */
     static String sceneKey(Element el) {
         String id = el.getId();

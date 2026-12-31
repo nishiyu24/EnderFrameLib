@@ -26,14 +26,14 @@ import java.util.function.Supplier;
  * M6f-7C）。ポインター・ホイール・キー・文字はビューの入力の口へ渡し（{@link SessionInput}）、当たり・押下とクリックの合成・フォーカスと
  * Tab の移動・文字の欄の編集と選択・{@code <select>} の一覧・range のつまみ・コピーはエンジンが行う（以前の画面のポインタとキーボードの
  * 振り分け〈{@code ScreenPointer}・{@code ScreenKeyboard} の大半〉と内部の部品を消した）。ここに残るのは Minecraft の画面の作法だけ:
- * Esc で編集を抜ける・編集中はインベントリーのキーで画面を閉じない・ゲームの受け皿（動作・値・送信・ドロップ）・DevTools・ドラッグの見本。
+ * Esc で編集を抜ける・編集中はインベントリーのキーで画面を閉じない・ゲームの受け皿（動作・値・送信・ドロップ）・DevTools・ドラッグのサンプル。
  *
  * <p>DOM を触る操作は論理の側（{@link SessionContext#onLogic}）で公開の DOM の口を使う。答えを返す口は論理の側がすぐ答えられなければ
  * 確定したフレームの事実で答える（決定 CE）。</p>
  */
 public class EnderScreenDelegate {
     private final String sessionId;
-    /** 画面の {@code state()}（{@link #bindScreen} が、今のセッションの店へつなぐ）。 */
+    /** 画面の {@code state()}（{@link #bindScreen} が、今のセッションのストアへつなぐ）。 */
     private final ScreenValues state;
     private final WebActionRouter router;
     private final DropSink dropped;
@@ -280,7 +280,7 @@ public class EnderScreenDelegate {
     }
 
     /**
-     * 画面を閉じる（Esc・コンテナのメニューが閉じた・隠れたまま戻らない）: 入力の状態と値の結びを片付け、セッションを返す。HUD か世界の面にも映して
+     * 画面を閉じる（Esc・コンテナのメニューが閉じた・隠れたまま戻らない）: 入力の状態と値の結びを片付け、セッションを返す。HUD かワールドの面にも映して
      * いれば、セッションも閲覧もそのまま残す（サーバーの閲覧者は面と画面で 1 つ）。誰も使っていなければ閉じる
      * （{@link ClientWebManager#closeIfUnused}）。別の画面が同じセッションを使っていれば触らない。
      */
@@ -288,7 +288,7 @@ public class EnderScreenDelegate {
         hold.release();
         SessionContext session = ClientWebManager.getSession(sessionId);
         if (session != null && session.screenHold() != null && session.screenHold() != hold) return;
-        state.clearBindings(); // 店はセッションのもので、画面より長く残ることがある
+        state.clearBindings(); // ストアはセッションのもので、画面より長く残ることがある
         onClose();
         if (session == null) return;
         session.screenHold(null);

@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>リダイレクト先は {@link MediaSettings#isUrlSafe} を通ってから辿られる。ここでは
  * 「リダイレクト先として現れ得る URL 表記」がすべて遮断されること、取得が検証済み IP へ
  * 直接接続する共通クライアントに一本化されていることを固定する（動画も同じクライアントの範囲取得で読む。M6i）。
- * :core の取得口（公開の {@code HttpFetcher}。実体の {@code SafeHttpClient}）の形は :core の {@code SafeFetchSourceTest} が見る（M6a-2・M6f-7G-4）。</p>
+ * :core の取得口（公開の {@code HttpFetcher}。エンティティの {@code SafeHttpClient}）の形は :core の {@code SafeFetchSourceTest} が見る（M6a-2・M6f-7G-4）。</p>
  */
 public class MediaRedirectTest {
 

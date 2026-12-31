@@ -31,7 +31,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** サーバーを通さずに開くページ（EF12-4）。台本からの使い方は、実機の台本 kubejs が見る。 */
+/** サーバーを通さずに開くページ（EF12-4）。スクリプトからの使い方は、実機のスクリプト kubejs が見る。 */
 class OwnPageTest {
     private static final String ID = "own_page_test", FILE = "mymod:enderframe_ui/journal.html";
 
@@ -152,7 +152,7 @@ class OwnPageTest {
     }
 
     @Test
-    @DisplayName("開発の道具が開いたページは、出ていても、server: と書いた操作を送らずに持ち主が受ける（EF13-8）")
+    @DisplayName("開発のツールが開いたページは、出ていても、server: と書いた操作を送らずに持ち主が受ける（EF13-8）")
     void aPageOfAToolSendsNothing() {
         page.show(null, "<button id=a onclick='server:buy:3'>a</button><button id=b onclick='buy:4'>b</button><div id=c data-event-click='server:open'>c</div>", 0, 0);
         page.takeServerActions();

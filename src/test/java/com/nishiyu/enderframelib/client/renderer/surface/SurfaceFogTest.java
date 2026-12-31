@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** 世界のページも、地形と同じ霧に隠れる（EF5-5）。 */
+/** ワールドのページも、地形と同じ霧に隠れる（EF5-5）。 */
 class SurfaceFogTest {
 
     @Test

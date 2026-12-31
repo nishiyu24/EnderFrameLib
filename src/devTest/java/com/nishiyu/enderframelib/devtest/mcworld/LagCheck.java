@@ -23,8 +23,8 @@ import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL30;
 
 /**
- * 中の世界のブロックが変わってから、見本のページの絵に出るまでの時間（{@code -Dmcworld.check=lag}。EF9-11）。足元のブロックを赤と緑に替え、
- * クライアントの世界が替わったフレームと、窓の真ん中の画素が替わったフレームを見る。遠くの地形を読み込んでいる間と、出そろった後。
+ * 中のワールドのブロックが変わってから、サンプルのページの絵に出るまでの時間（{@code -Dmcworld.check=lag}。EF9-11）。足元のブロックを赤と緑に替え、
+ * クライアントのワールドが替わったフレームと、窓の真ん中の画素が替わったフレームを見る。遠くの地形を読み込んでいる間と、出そろった後。
  */
 final class LagCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -85,7 +85,7 @@ final class LagCheck {
             MC.setScreen(w);
             return w;
         });
-        if (!until(() -> on(() -> s.view() != null && s.client() != null && s.client().ready()), 120_000, "中の世界")) throw new IllegalStateException("中の世界に入れない");
+        if (!until(() -> on(() -> s.view() != null && s.client() != null && s.client().ready()), 120_000, "中のワールド")) throw new IllegalStateException("中のワールドに入れない");
         InnerCheck.server(() -> { InnerCheck.me().setInvulnerable(true); return null; });
         InnerCheck.world(6000, false, Difficulty.PEACEFUL);
         InnerCheck.as("gamemode creative @s");
@@ -137,7 +137,7 @@ final class LagCheck {
         }
     }
 
-    /** フレームの初め: クライアントの世界が、もう替わったか。 */
+    /** フレームの初め: クライアントのワールドが、もう替わったか。 */
     private static void changed() {
         frame++;
         Trial t = now;

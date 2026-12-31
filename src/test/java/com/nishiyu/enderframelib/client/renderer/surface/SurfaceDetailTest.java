@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.nishiyu.enderframelib.config.WorldSharpness;
 import org.junit.jupiter.api.Test;
 
-/** 世界の面の細かさと描き直しの間隔（EF3-2）。 */
+/** ワールドの面の細かさと描き直しの間隔（EF3-2）。 */
 class SurfaceDetailTest {
 
     /** 2 ブロックまで近づいても 1 倍で足りるページだけを、1 倍で作る。 */
@@ -22,7 +22,7 @@ class SurfaceDetailTest {
         assertEquals(2f, SurfaceDetail.initial(WorldSharpness.AUTO, 1152, 768, 0, 0, 720, 70), "面の大きさが分からなければ 2 倍");
     }
 
-    /** 遊ぶ人が決めた細かさは、ページの細かさや映り方では変わらない（EF5-2）。 */
+    /** プレイヤーが決めた細かさは、ページの細かさや映り方では変わらない（EF5-2）。 */
     @Test
     void thePlayersChoiceWinsOverWhatThePageNeeds() {
         for (int blocks : new int[] {0, 3}) {

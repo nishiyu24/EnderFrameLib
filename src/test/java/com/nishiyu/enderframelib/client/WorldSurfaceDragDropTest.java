@@ -8,8 +8,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 世界に貼った面への入力（照準の押下・押したままの移動・離す。{@code WorldSurfaceInput} が使う {@link ClientScreenInteractionManager} の口）で、
- * ページのドラッグ＆ドロップ（{@code dragstart} → {@code dragover} → {@code drop} → {@code dragend}）が最後まで届く（ブロックの見本を面で試すときの
+ * ワールドに貼った面への入力（照準の押下・押したままの移動・離す。{@code WorldSurfaceInput} が使う {@link ClientScreenInteractionManager} の口）で、
+ * ページのドラッグ＆ドロップ（{@code dragstart} → {@code dragover} → {@code drop} → {@code dragend}）が最後まで届く（ブロックのサンプルを面で試すときの
  * 経路）。
  */
 public class WorldSurfaceDragDropTest {

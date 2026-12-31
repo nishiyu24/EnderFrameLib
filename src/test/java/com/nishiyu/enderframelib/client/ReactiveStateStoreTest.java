@@ -94,7 +94,7 @@ public class ReactiveStateStoreTest {
         assertEquals("Google", link.getAttribute("title"));
     }
 
-    /** 品物の文字（EF11-2）には、引用符・括弧・{@code {{…}}} の形が入り得る（名前を付けた品物。名前は遊ぶ人が決める）。 */
+    /** アイテムの文字（EF11-2）には、引用符・括弧・{@code {{…}}} の形が入り得る（名前を付けたアイテム。名前はプレイヤーが決める）。 */
     @Test
     public void anItemWithAnyNameStaysOneAttribute() {
         String sword = "minecraft:diamond_sword[minecraft:custom_name='{\"text\":\"{{gold}} }} \\\\\\' <b> &amp; \"}',minecraft:damage=12]*3";

@@ -16,7 +16,7 @@ import java.util.TreeMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import org.jetbrains.annotations.Nullable;
 
-/** 道具が使うページ: AI が開いたものと、ゲームにもう出ているもの。道具を動かすスレッドで使う（一度に 1 つ）。 */
+/** ツールが使うページ: AI が開いたものと、ゲームにもう出ているもの。ツールを動かすスレッドで使う（一度に 1 つ）。 */
 final class AiPages {
     /** AI が開いておけるページの数。 */
     static final int MOST = 8;
@@ -27,7 +27,7 @@ final class AiPages {
     static final class Opened {
         final String name;
         final OwnPage page;
-        /** 遊ぶ人の画面に出しているか。 */
+        /** プレイヤーの画面に出しているか。 */
         final boolean shown;
         /** ページが送った動作のうち、まだ知らせていないもの。 */
         final ConcurrentLinkedQueue<OwnPage.Action> sent = new ConcurrentLinkedQueue<>();
@@ -55,7 +55,7 @@ final class AiPages {
     }
 
     /**
-     * 道具の相手 1 つ。
+     * ツールの相手 1 つ。
      *
      * @param opened AI が開いたページなら、それ
      */
@@ -109,7 +109,7 @@ final class AiPages {
 
     /** AI が開いて、まだあるページ。 */
     Map<String, Opened> opened() {
-        opened.values().removeIf(o -> ClientWebManager.getSession(o.session.sessionId()) != o.session); // 遊ぶ人が画面を閉じた
+        opened.values().removeIf(o -> ClientWebManager.getSession(o.session.sessionId()) != o.session); // プレイヤーが画面を閉じた
         return opened;
     }
 

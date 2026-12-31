@@ -4,7 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
 /**
- * 世界内の画面の形。物理サイズ（ブロック数）から仮想解像度を決める唯一の場所。
+ * ワールド内の画面の形。物理サイズ（ブロック数）から仮想解像度を決める唯一の場所。
  *
  * @param widthBlocks    画面の幅（ブロック数）
  * @param heightBlocks   画面の高さ（ブロック数）

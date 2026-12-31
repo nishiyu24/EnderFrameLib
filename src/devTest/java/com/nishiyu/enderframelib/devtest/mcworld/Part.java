@@ -4,7 +4,7 @@ import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Window;
 
-/** 中の世界を映す窓が、ページのうちに占める場所と大きさの割合（0〜1）。決めるのはページの CSS で、ここは測るだけ。 */
+/** 中のワールドを映す窓が、ページのうちに占める場所と大きさの割合（0〜1）。決めるのはページの CSS で、ここは測るだけ。 */
 record Part(double left, double top, double width, double height) {
     static final Part ALL = new Part(0, 0, 1, 1);
 

@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * KubeJS の台本（{@code src/devTest/kubejs}）から作ったページ（EF12-2）。名前空間を分けてあり、{@code -PefKubejs} の起動では、ここだけが流れる
+ * KubeJS のスクリプト（{@code src/devTest/kubejs}）から作ったページ（EF12-2）。名前空間を分けてあり、{@code -PefKubejs} の起動では、ここだけが流れる
  * （ほかの試験の偽の人は、KubeJS が接続を断る。{@code scripts/check.sh} は、KubeJS の無い起動とある起動の両方を回す）。
  */
 @GameTestHolder("kubetest")
@@ -56,7 +56,7 @@ public final class KubeScriptGameTest {
         act(player, shop, "buy", "minecraft:bread");
         same(helper, 5, shop.get("coins"), "after buying");
         helper.assertTrue(held(player, Items.BREAD) == 2, "the script gave " + held(player, Items.BREAD) + " bread");
-        // クライアントの値は、台本が使う前に確かめる
+        // クライアントの値は、スクリプトが使う前に確かめる
         for (String wrong : new String[] {"minecraft:diamond", "", "x".repeat(5000)}) act(player, shop, "buy", wrong);
         act(player, shop, "steal", "minecraft:bread");
         same(helper, 5, shop.get("coins"), "after wrong values");
@@ -128,7 +128,7 @@ public final class KubeScriptGameTest {
         UIStateImpl screen = UIStateManager.find("kubetest:round");
         helper.assertTrue(screen != null && Integer.valueOf(1).equals(screen.get("round")), "the screen has no page of the script");
         helper.assertTrue(HologramRegistry.ids().contains("kubetest_sign"), "no hologram");
-        // 台本が startup_scripts で登録したブロックでできている（EF12-5。blocks.js の 1 ブロック 256 px）
+        // スクリプトが startup_scripts で登録したブロックでできている（EF12-5。blocks.js の 1 ブロック 256 px）
         BlockPos corner = player.blockPosition().offset(-1, 0, -4);
         same(helper, "kubetest:screen", BuiltInRegistries.BLOCK.getKey(player.level().getBlockState(corner).getBlock()).toString(), "the block of the screen");
         same(helper, "768x512", screen.describeSize(), "the size of the page");
@@ -139,7 +139,7 @@ public final class KubeScriptGameTest {
         PageMenuGameTest.finish(helper, player);
     }
 
-    /** そのまま使える見本（{@code examples/kubejs}。EF11-4）: 掘って買う画面と HUD、品物を売る容れ物、世界の画面。 */
+    /** そのまま使えるサンプル（{@code examples/kubejs}。EF11-4）: 掘って買う画面と HUD、アイテムを売る容れ物、ワールドの画面。 */
     @GameTest(template = "empty_floor", batch = "kubejs_example")
     public static void theExampleIsAGame(GameTestHelper helper) {
         ServerPlayer player = PageMenuGameTest.player(helper);
@@ -176,7 +176,7 @@ public final class KubeScriptGameTest {
         PageMenuGameTest.finish(helper, player);
     }
 
-    /** 書き間違いは、台本のファイル名と行つきで分かる。失敗する受け手は、サーバーを止めない。 */
+    /** 書き間違いは、スクリプトのファイル名と行つきで分かる。失敗する受け手は、サーバーを止めない。 */
     @GameTest(template = "empty_floor", batch = "kubejs_mistakes", timeoutTicks = 200)
     public static void aMistakeIsReportedWithItsLine(GameTestHelper helper) {
         ServerPlayer player = PageMenuGameTest.player(helper);
@@ -203,7 +203,7 @@ public final class KubeScriptGameTest {
         });
     }
 
-    /** {@code /reload} で台本を読み直しても、受け手は 2 重にならない。 */
+    /** {@code /reload} でスクリプトを読み直しても、受け手は 2 重にならない。 */
     @GameTest(template = "empty_floor", batch = "kubejs_reload", timeoutTicks = 1200)
     public static void aReloadDoesNotDoubleTheHandlers(GameTestHelper helper) {
         ServerPlayer player = PageMenuGameTest.player(helper);
@@ -227,7 +227,7 @@ public final class KubeScriptGameTest {
 
     // ------------------------------------------------------------------ 部品
 
-    /** 台本が書き込む記録（{@code start.js}）。 */
+    /** スクリプトが書き込む記録（{@code start.js}）。 */
     private static UIState log() { return EnderFrameAPI.get().stateOf(Ui.html("<p></p>").session("kubetest:log")); }
 
     private static void run(ServerPlayer player, String name) { command(player, "kubetest " + name); }
@@ -241,7 +241,7 @@ public final class KubeScriptGameTest {
                 .orElseThrow(() -> new IllegalStateException("no page '" + name + "': " + shownTo(player)));
     }
 
-    /** 見ているページ。入ったときに台本が出す HUD（hud.js の {@code hello}）は除く。 */
+    /** 見ているページ。入ったときにスクリプトが出す HUD（hud.js の {@code hello}）は除く。 */
     private static List<UIStateImpl> shownTo(ServerPlayer player) {
         return UIStateManager.stateIds().stream().map(UIStateManager::find).filter(state -> state.isViewer(player) && !state.instanceId().startsWith("kubejs_hud_hello")).toList();
     }

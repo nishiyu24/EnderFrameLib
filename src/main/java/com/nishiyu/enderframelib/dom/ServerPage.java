@@ -39,7 +39,7 @@ public final class ServerPage {
     }
 
     /**
-     * 文書 {@code doc} の本文を、{@code from} から {@code to} に書き替えて、違う所だけを当てる（開発の道具。EF13-9）。サーバーのページでなくてもよい。サーバーが
+     * 文書 {@code doc} の本文を、{@code from} から {@code to} に書き替えて、違う所だけを当てる（開発のツール。EF13-9）。サーバーのページでなくてもよい。サーバーが
      * 後で同じ本文を送ってきたら、もう映っている。
      */
     public void rewrite(Document doc, String from, String to) {

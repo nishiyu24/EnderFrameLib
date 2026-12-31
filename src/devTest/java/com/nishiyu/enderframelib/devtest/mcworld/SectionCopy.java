@@ -17,7 +17,7 @@ import net.minecraft.world.level.chunk.PalettedContainerRO;
 import net.minecraft.world.level.lighting.LayerLightEventListener;
 import org.jetbrains.annotations.Nullable;
 
-/** 16×16×16 の区画 1 つの写し（不変。どのスレッドからも読める）。作るのは Minecraft のスレッドだけ。 */
+/** 16×16×16 の区画 1 つのコピー（不変。どのスレッドからも読める）。作るのは Minecraft のスレッドだけ。 */
 final class SectionCopy {
     static final BlockState AIR = Blocks.AIR.defaultBlockState();
     private static final DataLayer DARK = new DataLayer(0);
@@ -37,9 +37,9 @@ final class SectionCopy {
     }
 
     /**
-     * 塊 {@code chunk} の、高さ {@code sectionY} の区画を写す（世界の上と下の 1 段は、空気と、そこに届く光）。
+     * 塊 {@code chunk} の、高さ {@code sectionY} の区画をコピーする（ワールドの上と下の 1 段は、空気と、そこに届く光）。
      *
-     * @param before 前の写し。ブロックが変わっていなければ（{@code sameBlocks}）、その入れ物を使い回す
+     * @param before 前のコピー。ブロックが変わっていなければ（{@code sameBlocks}）、その入れ物を使い回す
      */
     static SectionCopy of(ClientLevel level, LevelChunk chunk, int sectionY, @Nullable SectionCopy before, boolean sameBlocks) {
         int index = sectionY - chunk.getMinSection(), last = chunk.getSectionsCount() - 1;
@@ -81,11 +81,11 @@ final class SectionCopy {
 
     int light(LightLayer type, int x, int y, int z) { return (type == LightLayer.SKY ? sky : block).get(x & 15, y & 15, z & 15); }
 
-    /** @param qx 4 ブロックごとの升（区画の中だけを見る） */
+    /** @param qx 4 ブロックごとのマス（区画の中だけを見る） */
     Holder<Biome> biome(int qx, int qy, int qz) { return biomes.get(qx & 3, qy & 3, qz & 3); }
 
     /**
-     * 前の写しと違うマスの影響が届く区画（自分と周りの 26。ビットの番号は {@link #bit}）。面の有無・角の陰・光・水の高さは、隣の 1 マスまで見る。
+     * 前のコピーと違うマスの影響が届く区画（自分と周りの 26。ビットの番号は {@link #bit}）。面の有無・角の陰・光・水の高さは、隣の 1 マスまで見る。
      */
     int affected(SectionCopy before) {
         int out = 0;

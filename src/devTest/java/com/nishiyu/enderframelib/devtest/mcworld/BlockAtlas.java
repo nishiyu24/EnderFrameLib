@@ -9,9 +9,9 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 
 /**
- * ブロックのアトラスの写し（不変）。エンジンの画像は縮小版（ミップマップ）を持てないので、アトラスと、Minecraft が作った縮小版を 1 枚に並べ
+ * ブロックのアトラスのコピー（不変）。エンジンの画像は縮小版（ミップマップ）を持てないので、アトラスと、Minecraft が作った縮小版を 1 枚に並べ
  * （左に元の大きさ、右に 1/2 からの縮小版を縦に）、面ごとに使う段を uv で選ぶ。動く絵は {@link AnimatedSprites} の別の 1 枚に置く。
- * 絵はリソースパックを読み終えた遊ぶ人の Minecraft から実行時に取り、どこにも保存しない。
+ * 絵はリソースパックを読み終えたプレイヤーの Minecraft から実行時に取り、どこにも保存しない。
  */
 final class BlockAtlas {
     /** 1 枚の画像の画素の上限（エンジンの {@code createTexture}）。 */
@@ -62,7 +62,7 @@ final class BlockAtlas {
     final int levels, finest;
     final Sprite[] sprites;
     final AnimatedSprites animated;
-    /** 升目 → 絵の番号 + 1。 */
+    /** マス目 → 絵の番号 + 1。 */
     private final short[] cells;
     private final int cell, across;
 
@@ -83,7 +83,7 @@ final class BlockAtlas {
         this.across = (width + cell - 1) / cell;
     }
 
-    /** 今のアトラスを写す（Minecraft のスレッド）。 */
+    /** 今のアトラスをコピーする（Minecraft のスレッド）。 */
     static BlockAtlas capture(TextureAtlas atlas) {
         List<TextureAtlasSprite> all = new ArrayList<>(atlas.getTextures().values());
         int width = 0, height = 0, levels = 1, cell = 0;
@@ -137,7 +137,7 @@ final class BlockAtlas {
 
     static int originY(int h, int level) { return level == 0 ? 0 : h - (h >> level - 1); }
 
-    /** 画像の一部を {@code 0xAARRGGBB} へ直し、不透明さを {@code densest} で割って写す。 */
+    /** 画像の一部を {@code 0xAARRGGBB} へ直し、不透明さを {@code densest} で割ってコピーする。 */
     static void copy(NativeImage from, int x0, int y0, int w, int h, int[] to, int at, int stride, float densest) {
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
             int p = argb(from.getPixelRGBA(x0 + x, y0 + y));

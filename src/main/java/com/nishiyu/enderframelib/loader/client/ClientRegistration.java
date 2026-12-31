@@ -32,7 +32,7 @@ import java.util.function.UnaryOperator;
 
 /** 起動の間に 1 度だけする登録の、クライアントだけの分。 */
 public final class ClientRegistration {
-    /** ブロックの描き手を足す口。 */
+    /** ブロックのレンダラーを足す口。 */
     public interface BlockRenderers {
         <T extends BlockEntity> void add(BlockEntityType<? extends T> type, BlockEntityRendererProvider<T> renderer);
     }
@@ -49,7 +49,7 @@ public final class ClientRegistration {
         return registered(new KeyMapping(name, KeyConflictContext.IN_GAME, InputConstants.UNKNOWN, "key.categories.enderframelib"));
     }
 
-    /** 画面の上でも使うキー。{@code code} は初めの割り当て（{@code InputConstants.KEY_…}）で、遊ぶ人が替えられる。 */
+    /** 画面の上でも使うキー。{@code code} は初めの割り当て（{@code InputConstants.KEY_…}）で、プレイヤーが替えられる。 */
     public KeyMapping key(String name, int code) {
         return registered(new KeyMapping(name, KeyConflictContext.UNIVERSAL, InputConstants.Type.KEYSYM, code, "key.categories.enderframelib"));
     }
@@ -68,7 +68,7 @@ public final class ClientRegistration {
     /** Minecraft が音の装置を開いた・開き直した後（起動・F3+T・出力先が替わったとき。描画のスレッド）。 */
     public void soundDeviceOpened(Runnable run) { bus.addListener((SoundEngineLoadEvent event) -> run.run()); }
 
-    /** Minecraft がブロックの描き手を集める。 */
+    /** Minecraft がブロックのレンダラーを集める。 */
     public void blockRenderers(Consumer<BlockRenderers> fill) {
         bus.addListener((EntityRenderersEvent.RegisterRenderers event) -> fill.accept(event::registerBlockEntityRenderer));
     }

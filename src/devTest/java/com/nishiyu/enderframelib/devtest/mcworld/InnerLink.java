@@ -41,10 +41,10 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
 /**
- * 中の世界の、クライアントの側の受け手。塊・ブロック・実体・持ち物の処理は、全て親（Minecraft 自身）のまま。{@link InnerClient} が
- * {@code Minecraft} の世界とプレイヤーを入れ替えている間だけ呼ばれる。ここで上書きするのは、次の 2 種類だけ。
+ * 中のワールドの、クライアントの側の受け手。塊・ブロック・エンティティ・持ち物の処理は、全て親（Minecraft 自身）のまま。{@link InnerClient} が
+ * {@code Minecraft} のワールドとプレイヤーを入れ替えている間だけ呼ばれる。ここで上書きするのは、次の 2 種類だけ。
  * <ul>
- *   <li>世界を替える処理（参加・次元の移動）: 親は {@code Minecraft#setLevel} で外の描画を作り直すので、同じことを外へ触らずにする。</li>
+ *   <li>ワールドを替える処理（参加・次元の移動）: 親は {@code Minecraft#setLevel} で外の描画を作り直すので、同じことを外へ触らずにする。</li>
  *   <li>外のクライアント全体に効く処理（資源パック・転送・サーバーの案内など）: 捨てて数える。容れ物の画面・チャット・題字・ボスの体力などは、
  *       {@link InnerClient} が中の {@code Gui} と画面に入れ替えているので、親のままで中に出る。</li>
  * </ul>
@@ -99,7 +99,7 @@ final class InnerLink extends ClientPacketListener {
     }
 
     /**
-     * 次元の移動と、復活。親は、次元が替わるときだけ外の描画に触るので、先に世界を作り直し、今の体がもうそこにいることにして渡す（体を作り直す所は、どちらも同じ）。
+     * 次元の移動と、復活。親は、次元が替わるときだけ外の描画に触るので、先にワールドを作り直し、今の体がもうそこにいることにして渡す（体を作り直す所は、どちらも同じ）。
      */
     @Override
     public void handleRespawn(ClientboundRespawnPacket p) {
@@ -119,7 +119,7 @@ final class InnerLink extends ClientPacketListener {
         }
         super.handleRespawn(p);
         if (from == to || dead || !(mc.screen instanceof ReceivingLevelScreen s)) return;
-        // 親は、次元が替わったと知らないので、読み込みの画面の背景（門・星空）を選べない
+        // 親は、次元が替わったと知らないので、読み込みの画面の背景（ポータル・星空）を選べない
         var why = from == Level.NETHER || to == Level.NETHER ? ReceivingLevelScreen.Reason.NETHER_PORTAL : from == Level.END || to == Level.END ? ReceivingLevelScreen.Reason.END_PORTAL : ReceivingLevelScreen.Reason.OTHER;
         mc.setScreen(DimensionTransitionScreenManager.getScreen(to, from).create(ClientParts.get(ClientParts.RECEIVED, s), why));
     }

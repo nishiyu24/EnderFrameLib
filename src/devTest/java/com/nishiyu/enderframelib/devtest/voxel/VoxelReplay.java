@@ -5,11 +5,11 @@ import io.github.bulixengine.host.MouseButton;
 import java.util.function.Consumer;
 
 /**
- * 決まった操作の台本（15 秒・60 Hz）: 走っては掘って置く → 持ち物 → メニュー → 看板に名前を書く（IME の変換を含む）→ また歩く。フレームの番号と
+ * 決まった操作のスクリプト（15 秒・60 Hz）: 走っては掘って置く → 持ち物 → メニュー → 看板に名前を書く（IME の変換を含む）→ また歩く。フレームの番号と
  * 窓の大きさだけで決まるので、試験・手元の計測器・Minecraft の中の計測で同じ入力を再生できる。
  */
 public final class VoxelReplay {
-    /** 台本の長さ（フレーム）と、持ち物・メニュー・看板・2 度目の歩きが始まるフレーム。 */
+    /** スクリプトの長さ（フレーム）と、持ち物・メニュー・看板・2 度目の歩きが始まるフレーム。 */
     public static final int FRAMES = 900, BAG = 420, MENU = 510, SIGN = 580, AGAIN = 720;
     /** 看板に書く名前。 */
     public static final String NAME = "Alex 村長";
@@ -34,7 +34,7 @@ public final class VoxelReplay {
             hold(to, MouseButton.LEFT, false);
             tap(to, "e", "KeyE");
         }
-        if (n > BAG && n < BAG + 60) move(to, width * 0.35 + (n - BAG) * width * 0.005, height / 2 + 20); // 持ち物の升をなぞる
+        if (n > BAG && n < BAG + 60) move(to, width * 0.35 + (n - BAG) * width * 0.005, height / 2 + 20); // 持ち物のマスをなぞる
         if (n == BAG + 60) tap(to, "e", "KeyE");
         if (n == MENU) tap(to, "Escape", "Escape");
         if (n > MENU && n < MENU + 50) move(to, width / 2, height * 0.4 + (n - MENU) * height * 0.004);

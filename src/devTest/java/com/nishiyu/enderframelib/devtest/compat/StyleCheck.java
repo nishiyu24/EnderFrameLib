@@ -90,7 +90,7 @@ final class StyleCheck {
 
     private static String style(String name) { return OnPage.read(s -> s.dom().getDefaultView().getComputedStyle(s.element("buy")).getPropertyValue(name), ""); }
 
-    /** 細部の、{@code name} の行の中の {@code part} の選択子。 */
+    /** 細部の、{@code name} の行の中の {@code part} のセレクター。 */
     static String line(String name, String part) {
         return part + "[onclick='" + read(p -> {
             for (var each : p.dom().querySelectorAll(".details p.own")) {

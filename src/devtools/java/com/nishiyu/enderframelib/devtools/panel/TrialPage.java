@@ -71,7 +71,7 @@ interface TrialPage {
         @Override public void close() { page.close(); }
     }
 
-    /** 自分の世界のデータパックのページ。{@code Ui.datapack} で開くのと同じ。 */
+    /** 自分のワールドのデータパックのページ。{@code Ui.datapack} で開くのと同じ。 */
     final class Served implements TrialPage {
         private final MinecraftServer server;
         /** 開いたページの状態（サーバーのスレッドだけ。開けなかったら null）。 */

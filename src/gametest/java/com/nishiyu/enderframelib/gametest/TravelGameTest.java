@@ -43,7 +43,7 @@ public class TravelGameTest {
         ServerLevel overworld = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
         ServerPlayer player = playerAt(helper, pos);
-        // HUD と同じページを、世界の画面にも映している（点数の板など）
+        // HUD と同じページを、ワールドの画面にも映している（点数の板など）
         screen(overworld, pos, "travel_board");
         screen(overworld, pos.above(2), "travel_wall");
         EnderFrameAPI api = EnderFrameAPI.get();
@@ -120,7 +120,7 @@ public class TravelGameTest {
         finish(helper, back, pos);
     }
 
-    // ------------------------------------------------------------------ 道具
+    // ------------------------------------------------------------------ ツール
 
     /** {@code player} 自身（同じ人の、前の {@link ServerPlayer} ではなく）が見ているか。 */
     private static boolean isViewer(UIState state, ServerPlayer player) {

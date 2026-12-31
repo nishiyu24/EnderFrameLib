@@ -43,7 +43,7 @@ public final class WindowPaint implements AutoCloseable {
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
     }
 
-    /** ページの絵 {@code from}（行は上から）を、画素をそのまま、左上を {@code (x, y)} に合わせて写す。 */
+    /** ページの絵 {@code from}（行は上から）を、画素をそのまま、左上を {@code (x, y)} に合わせてコピーする。 */
     public void picture(TextureHandle from, int x, int y) {
         int frame = GL30.glGenFramebuffers();
         try {

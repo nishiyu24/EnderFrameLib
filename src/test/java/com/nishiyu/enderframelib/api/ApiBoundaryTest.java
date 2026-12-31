@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 公開（{@code api/}）と実装の境界の番人。下流の MOD は {@code api/} だけを見てビルドする。
+ * 公開（{@code api/}）と実装の境界の規則チェック。下流の MOD は {@code api/} だけを見てビルドする。
  *
  * <p>{@code api/} が実装の型を出すと、内部の変更が全て破壊的な変更になる。実装の側の公開の型には、使ってよいと読めないように内部の印を
  * 付ける（EF8-4。以前は付いている型と付いていない型があった）。</p>

@@ -52,7 +52,7 @@ class PageCodeTest {
     }
 
     @Test
-    @DisplayName("見本の値は、項目の名前から作り、読むと一覧になる")
+    @DisplayName("サンプルの値は、項目の名前から作り、読むと一覧になる")
     void samplesCanBeRead() {
         Set<String> fields = new LinkedHashSet<>(List.of("name", "price"));
         assertEquals("[{\"name\": \"…\", \"price\": \"…\"}]", GivenValue.shape(fields));
@@ -72,7 +72,7 @@ class PageCodeTest {
     }
 
     @Test
-    @DisplayName("写した Java は、そのままコンパイルできる（字の中の引用符・改行と、10 組を越える表も）")
+    @DisplayName("コピーした Java は、そのままコンパイルできる（字の中の引用符・改行と、10 組を越える表も）")
     void writesJavaThatCompiles(@TempDir Path out) {
         assertEquals("EnderFrameAPI.get().open(player, Ui.datapack(\"mymod:shop\"));\n", new PageCode("mymod:shop", 0, 0, Map.of()).java());
         Map<String, Object> values = values(), large = new LinkedHashMap<>();

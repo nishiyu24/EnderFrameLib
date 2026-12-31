@@ -40,14 +40,14 @@ class DroppedCssTest {
     private List<String> dropped(String css) { return find(d -> d.inSheet(css, "a.css")).stream().map(p -> p.line() + " " + p.subject()).toList(); }
 
     @Test
-    @DisplayName("名前か値を書き間違えた宣言・選択子・at 規則を、書いてある行で言う")
+    @DisplayName("名前か値を書き間違えた宣言・セレクター・at 規則を、書いてある行で言う")
     void findsWhatIsMisspelled() {
         assertEquals(List.of("2 colr: red", "3 color: rde", "4 width: calc(1px + )", "6 a:hovr", "7 @meda (x)", "8 margin: 1 2", "9 color red"),
                 dropped("a {\ncolr: red;\ncolor: rde;\nwidth: calc(1px + );\n}\na:hovr { top: 0 }\n@meda (x) { a { top: 0 } }\n@media (min-width: 1px) { b { margin: 1 2 } }\nb { color red }"));
     }
 
     @Test
-    @DisplayName("正しい CSS と、ほかのブラウザのための宣言と、{{…}} の値は、間違いと言わない")
+    @DisplayName("正しい CSS と、ほかのブラウザのための宣言と、{{…}} の値は、エラーと言わない")
     void leavesGoodCssAlone() {
         assertEquals(List.of(), dropped("""
                 @charset "utf-8"; @import "x.css"; @layer base, top;

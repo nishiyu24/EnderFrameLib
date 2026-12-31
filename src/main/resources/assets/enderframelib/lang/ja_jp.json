@@ -48,7 +48,7 @@
   "enderframelib.configuration.title": "EnderFrameLib の設定",
   "enderframelib.configuration.category.rendering": "描画",
   "enderframelib.configuration.category.interaction": "操作",
-  "enderframelib.configuration.category.world_screens": "世界の画面",
+  "enderframelib.configuration.category.world_screens": "ワールドの画面",
   "enderframelib.configuration.category.hud": "HUD",
   "enderframelib.configuration.category.media": "画像・動画",
   "enderframelib.configuration.category.developer_tools": "開発者向け",

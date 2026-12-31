@@ -189,9 +189,9 @@ class ServerPageTest {
         assertTrue(SessionTesting.read(session, () -> node("btn").matches(":hover")));
     }
 
-    /** 7H-7D の D-1: ページが届き直すと、MOD が付けた品物の名前が外れていた。 */
+    /** 7H-7D の D-1: ページが届き直すと、MOD が付けたアイテムの名前が外れていた。 */
     @Test
-    @DisplayName("品物の画像に付けた名前は、ページが替わっても残る")
+    @DisplayName("アイテムの画像に付けた名前は、ページが替わっても残る")
     void itemNamesSurvive() {
         show("<p><img id=named src='item:minecraft:diamond'></p><img id=untitled title='' src='item:minecraft:diamond'>");
         node("named").setAttribute("title", "Diamond"); // MOD（ImageTitles）が後から付ける属性

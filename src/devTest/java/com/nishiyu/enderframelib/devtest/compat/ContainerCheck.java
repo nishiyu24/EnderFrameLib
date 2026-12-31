@@ -35,8 +35,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * 品物の枠のある画面の実機の確認（{@code -Dcompat.check=container}。EF7-3）: ページの枠に品物が並び、
- * 押下・ドラッグ・キーで品物が動くことを、サーバーの側の中身で見る。マウスとキーは、Minecraft が窓から受け取る口へ渡す。
+ * アイテムの枠のある画面の実機の確認（{@code -Dcompat.check=container}。EF7-3）: ページの枠にアイテムが並び、
+ * 押下・ドラッグ・キーでアイテムが動くことを、サーバーの側の中身で見る。マウスとキーは、Minecraft が窓から受け取る口へ渡す。
  */
 final class ContainerCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -50,7 +50,7 @@ final class ContainerCheck {
         command("clear @a", "kill @e[type=item]", "item replace entity @a container.9 with minecraft:cobblestone 40", "item replace entity @a hotbar.0 with minecraft:diamond 3");
         MC.execute(() -> MC.player.connection.sendCommand("efdev container"));
         if (!until(() -> MC.screen instanceof SampleContainerScreen && at(slot(9)) != null, 10_000)) {
-            say(false, "見本のコンテナが開かない（%s）", MC.screen);
+            say(false, "サンプルのコンテナが開かない（%s）", MC.screen);
             return;
         }
         frames(30);
@@ -75,10 +75,10 @@ final class ContainerCheck {
             move(at(slot(i)));
             return on(() -> box.pointed() == null ? -1 : box.pointed().index) != i;
         }).boxed().toList();
-        say(off.isEmpty(), "%s、ページの枠と品物の枠がそろう（ずれた枠 %s）", when, off);
+        say(off.isEmpty(), "%s、ページの枠とアイテムの枠がそろう（ずれた枠 %s）", when, off);
         move(at(slot(9)));
         frames(5);
-        shot("container-" + (when.equals("開いたとき") ? "open" : "resized")); // 品物・枠の色・題の説明
+        shot("container-" + (when.equals("開いたとき") ? "open" : "resized")); // アイテム・枠の色・題の説明
     }
 
     /** ほかの MOD が、画面の背景のすぐ上と、画面の上に描いた物が、そのままの色と所で見える（JEI の一覧もこの口で描く）。 */
@@ -97,7 +97,7 @@ final class ContainerCheck {
         if (ScreenDraw.BEHIND) say(seen[0] == 0x0000E0, "ほかの MOD が背景の上に描いた物が、暗くならない（%06x）", seen[0]);
     }
 
-    /** ページの倍率を変えても、手に持った品物は枠の品物と同じ大きさで、ほかの MOD が枠の位置（{@link Slot#x}）へ描く物は枠の上に出る（EF7-4）。 */
+    /** ページの倍率を変えても、手に持ったアイテムは枠のアイテムと同じ大きさで、ほかの MOD が枠の位置（{@link Slot#x}）へ描く物は枠の上に出る（EF7-4）。 */
     private static void sizes(SampleContainerScreen box) {
         doing(() -> MC.gui.getChat().clearMessages(false)); // ページの外で薄れていくチャットも
         for (float margin : new float[] {0.5f, 0.95f}) {
@@ -118,7 +118,7 @@ final class ContainerCheck {
                 move(new double[] {1, 1});
                 frames(5);
             });
-            say(hand[0] > 8 && Math.abs(hand[0] - item[0]) <= 1 && Math.abs(hand[1] - item[1]) <= 1, "ページの幅 %d で、手に持った品物が、枠の品物と同じ大きさ（%d×%d と %d×%d 画素）",
+            say(hand[0] > 8 && Math.abs(hand[0] - item[0]) <= 1 && Math.abs(hand[1] - item[1]) <= 1, "ページの幅 %d で、手に持ったアイテムが、枠のアイテムと同じ大きさ（%d×%d と %d×%d 画素）",
                     box.getXSize(), hand[0], hand[1], item[0], item[1]);
             Runnable stop = on(() -> ScreenDraw.listen(g -> {}, g -> {
                 Slot slot = box.getMenu().getSlot(22);
@@ -175,7 +175,7 @@ final class ContainerCheck {
 
     private static void picked() {
         click(at(slot(9)));
-        say(until(() -> count(9) == 0 && carried() == 40, 2000), "左クリックで品物を全部持つ（枠 %d、手 %d）", count(9), carried());
+        say(until(() -> count(9) == 0 && carried() == 40, 2000), "左クリックでアイテムを全部持つ（枠 %d、手 %d）", count(9), carried());
         move(at("#title"));
         frames(3);
         shot("container-carried");
@@ -196,7 +196,7 @@ final class ContainerCheck {
         click(at(slot(1)));
     }
 
-    /** 押したまま枠の上を通ると、通った枠へ等しく分ける。続けて 2 回押すと、同じ品物を集める。 */
+    /** 押したまま枠の上を通ると、通った枠へ等しく分ける。続けて 2 回押すと、同じアイテムを集める。 */
     private static void dragged() {
         sleep(400); // 前の押下と続けて、2 回押したと数えない
         click(at(slot(1)));
@@ -223,12 +223,12 @@ final class ContainerCheck {
                 OsInput.mouse(LEFT, false);
             }
         });
-        say(until(() -> carried() == 40, 2000), "続けて 2 回押すと、同じ品物を全部集める（手 %d）", carried());
+        say(until(() -> carried() == 40, 2000), "続けて 2 回押すと、同じアイテムを全部集める（手 %d）", carried());
         click(at(slot(0)));
         until(() -> count(0) == 40, 2000);
     }
 
-    /** 品物の枠を指して、数字のキーで手に持つ所と入れ替え、捨てるキーで 1 つ捨てる。 */
+    /** アイテムの枠を指して、数字のキーで手に持つ所と入れ替え、捨てるキーで 1 つ捨てる。 */
     private static void keys(SampleContainerScreen box) {
         move(at(slot(0)));
         press(InputConstants.KEY_1, (char) 0);
@@ -239,7 +239,7 @@ final class ContainerCheck {
         say(until(() -> count(0) == 39, 2000) && MC.screen == box, "捨てるキーで 1 つ捨てる（枠 %d）", count(0));
     }
 
-    /** ページの欄へ打つ間は、品物の枠を指していても、キーは品物に効かず、画面も閉じない。 */
+    /** ページの欄へ打つ間は、アイテムの枠を指していても、キーはアイテムに効かず、画面も閉じない。 */
     private static void typed(SampleContainerScreen box) {
         click(at(FIELD));
         move(at(slot(0)));
@@ -248,7 +248,7 @@ final class ContainerCheck {
         type(InputConstants.KEY_E, 'e');
         sleep(300);
         String value = read(s -> ((HTMLInputElement) s.dom().querySelector(FIELD)).getValue(), "?");
-        say("q1e".equals(value) && MC.screen == box && count(0) == 39, "欄に打つ間、キーは品物に効かず、画面も閉じない（「%s」、枠 %d、画面 %s）", value, count(0),
+        say("q1e".equals(value) && MC.screen == box && count(0) == 39, "欄に打つ間、キーはアイテムに効かず、画面も閉じない（「%s」、枠 %d、画面 %s）", value, count(0),
                 MC.screen == null ? "無し" : MC.screen.getClass().getSimpleName());
         shot("container-typed");
         click(at("#title")); // 欄を離れる
@@ -258,7 +258,7 @@ final class ContainerCheck {
         click(at(slot(0)));
         until(() -> carried() == 39, 2000);
         click(new double[] {4, 4});
-        say(until(() -> carried() == 0 && total() == 0, 2000), "画面の外で押すと、持っている品物を捨てる（手 %d）", carried());
+        say(until(() -> carried() == 0 && total() == 0, 2000), "画面の外で押すと、持っているアイテムを捨てる（手 %d）", carried());
         command("kill @e[type=item]", "item replace entity @a container.9 with minecraft:cobblestone 40");
         until(() -> count(9) == 40, 2000);
         frames(5);
@@ -283,7 +283,7 @@ final class ContainerCheck {
         press(InputConstants.KEY_ESCAPE, (char) 0);
         say(until(() -> MC.screen == null, 3000), "Esc で閉じる（%s）", MC.screen);
         // サーバーも閉じるまで待つ。26 のサーバーは「閉じた」を次の tick まで待たせ、その間のコマンドを先に動かすので、すぐ次を開くと、それが閉じる
-        say(until(() -> server(p -> p.containerMenu == p.inventoryMenu && p.getInventory().countItem(STONE) == 40), 2000), "サーバーも閉じて、箱の品物が持ち物へ戻る（%d）",
+        say(until(() -> server(p -> p.containerMenu == p.inventoryMenu && p.getInventory().countItem(STONE) == 40), 2000), "サーバーも閉じて、箱のアイテムが持ち物へ戻る（%d）",
                 (int) server(p -> p.getInventory().countItem(STONE)));
         say(until(() -> on(() -> ClientWebManager.getSession(session)) == null, 3000), "ページも閉じる");
     }
@@ -292,7 +292,7 @@ final class ContainerCheck {
     private static void machine() {
         MC.execute(() -> MC.player.connection.sendCommand("efdev machine"));
         if (!until(() -> MC.screen instanceof SampleMachine.MachineScreen && at("#press") != null, 10_000)) {
-            say(false, "機械の見本が開かない（%s）", MC.screen);
+            say(false, "機械のサンプルが開かない（%s）", MC.screen);
             return;
         }
         int first = number("#count");
@@ -308,7 +308,7 @@ final class ContainerCheck {
         until(() -> MC.screen == null, 3000);
     }
 
-    // ------------------------------------------------------------------ 道具
+    // ------------------------------------------------------------------ ツール
 
     private static String slot(int index) { return "[data-slot='" + index + "']"; }
 

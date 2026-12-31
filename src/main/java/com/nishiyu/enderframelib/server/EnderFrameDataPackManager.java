@@ -122,7 +122,7 @@ public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Ma
         return page != null ? page.text() : null;
     }
 
-    /** {@code idStr} のページか CSS と、その出どころ（無ければ null）。1 人で遊ぶ世界では、クライアントもここから読む。 */
+    /** {@code idStr} のページか CSS と、その出どころ（無ければ null）。1 人で遊ぶワールドでは、クライアントもここから読む。 */
     static SourcedText find(String idStr) {
         ResourceLocation id = idStr == null || idStr.isEmpty() ? null : ResourceLocation.tryParse(idStr.trim());
         return id != null ? find(id) : null;

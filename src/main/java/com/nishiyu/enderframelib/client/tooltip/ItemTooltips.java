@@ -29,7 +29,7 @@ import java.util.Objects;
 import java.util.function.Predicate;
 
 /**
- * 品物のツールチップに出すページ（{@code Surfaces.tooltip}。EF8-7）。Minecraft が行を集めるときにページを部品として混ぜ、描く直前に、出すか・待つか・
+ * アイテムのツールチップに出すページ（{@code Surfaces.tooltip}。EF8-7）。Minecraft が行を集めるときにページを部品として混ぜ、描く直前に、出すか・待つか・
  * Minecraft のツールチップのままにするかを決める。
  */
 public final class ItemTooltips {

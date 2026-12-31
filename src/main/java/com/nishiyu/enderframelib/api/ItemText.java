@@ -55,7 +55,7 @@ public final class ItemText {
         return id + (components.isEmpty() ? "" : "[" + String.join(",", components) + "]") + (stack.getCount() == 1 ? "" : "*" + stack.getCount());
     }
 
-    /** 元の品物と違う所（{@code 名前=値}・{@code !名前}）。Minecraft の持つ順は起動ごとに変わるので、名前の順に並べる。 */
+    /** 元のアイテムと違う所（{@code 名前=値}・{@code !名前}）。Minecraft の持つ順は起動ごとに変わるので、名前の順に並べる。 */
     private static List<String> components(ItemStack stack, HolderLookup.Provider registries) {
         List<String> out = new ArrayList<>();
         if (stack.getComponentsPatch().isEmpty()) return out;

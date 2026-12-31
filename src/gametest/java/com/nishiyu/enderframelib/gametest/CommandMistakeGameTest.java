@@ -21,7 +21,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 打ち間違えたコマンドは、できなかったと言い、世界にも状態にも触らない（EF6-2）。 */
+/** 打ち間違えたコマンドは、できなかったと言い、ワールドにも状態にも触らない（EF6-2）。 */
 @GameTestHolder(EnderFrameLib.MODID)
 @PrefixGameTestTemplate(false)
 public class CommandMistakeGameTest {

@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-/** 台本から見た、ページの品物（{@link PageMenu}）。 */
+/** スクリプトから見た、ページのアイテム（{@link PageMenu}）。 */
 public final class ScriptMenu {
     final PageMenu menu = PageMenu.create();
 

@@ -50,7 +50,7 @@ public final class ViewerAnswers {
                 mc.mouseHandler.ypos() * window.getGuiScaledHeight() / Math.max(1, window.getScreenHeight()));
     }
 
-    /** 一覧の品物を落とせる所。 */
+    /** 一覧のアイテムを落とせる所。 */
     public static List<GhostDropTarget> targets(@Nullable Screen screen) {
         return screen instanceof AbstractEnderContainerScreen<?> container ? container.getGhostTargets() : List.of();
     }

@@ -9,7 +9,7 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL32;
 
 /**
- * GPU の画素を、GPU を待たずに受け取る 1 回分（Minecraft のスレッドだけ）。中継のバッファへ写すよう頼み、写し終えた印が立ってから読む。GL から直に読むと、
+ * GPU の画素を、GPU を待たずに受け取る 1 回分（Minecraft のスレッドだけ）。中継のバッファへコピーするよう頼み、コピーし終えた印が立ってから読む。GL から直に読むと、
  * たまっている仕事が全て終わるまで止まる（低性能 PC で 1 回 30 ms）。
  */
 final class Readback implements AutoCloseable {
@@ -27,7 +27,7 @@ final class Readback implements AutoCloseable {
         fence = GL32.glFenceSync(GL32.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
     }
 
-    /** GPU が写し終えたか（待たない）。 */
+    /** GPU がコピーし終えたか（待たない）。 */
     boolean ready() {
         int state = GL32.glClientWaitSync(fence, GL32.GL_SYNC_FLUSH_COMMANDS_BIT, 0);
         return state == GL32.GL_ALREADY_SIGNALED || state == GL32.GL_CONDITION_SATISFIED;

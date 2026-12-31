@@ -14,11 +14,11 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1 枚の窓に映す写しの世界の全体: Minecraft のスレッドの側（{@link WorldCopy}・{@link Body}・{@link EyeTracker}）と論理の側（{@link WorldScene}）をつなぐ。
+ * 1 枚の窓に映すコピーのワールドの全体: Minecraft のスレッドの側（{@link WorldCopy}・{@link Body}・{@link EyeTracker}）と論理の側（{@link WorldScene}）をつなぐ。
  * 画面の土台を知らない（要るのは、ページ（{@link Sheet}）と {@link Scene3D} だけ）。{@link #close} で全て放す。
  */
 final class WorldView implements AutoCloseable {
-    /** 描画のスレッドで、写しと仕事作りに 1 フレームで使ってよい時間（ns）。 */
+    /** 描画のスレッドで、コピーと仕事作りに 1 フレームで使ってよい時間（ns）。 */
     private static final long BUDGET = 400_000;
 
     private final Minecraft mc = Minecraft.getInstance();
@@ -30,7 +30,7 @@ final class WorldView implements AutoCloseable {
     private EyeTracker tracker;
     private Things things;
     Body body;
-    /** アトラスを写したときの絵の 1 つ（リソースパックを読み直すと実体が替わる）。 */
+    /** アトラスをコピーしたときの絵の 1 つ（リソースパックを読み直すと実体が替わる）。 */
     private final TextureAtlasSprite mark;
     final int radius;
     /** 論理の側が作る（作り終えるまで null）。 */
@@ -128,7 +128,7 @@ final class WorldView implements AutoCloseable {
         world.cut(w.cut());
     }
 
-    /** 止めた姿だけを残し、世界の写し・組み立ての元・中の体を手放す（形は GPU とエンジンが持つ）。この後の {@link #frame} は、カメラだけを動かす。 */
+    /** 止めた姿だけを残し、ワールドのコピー・組み立ての元・中の体を手放す（形は GPU とエンジンが持つ）。この後の {@link #frame} は、カメラだけを動かす。 */
     void freeze() {
         frozen = true;
         workers.close();
@@ -147,7 +147,7 @@ final class WorldView implements AutoCloseable {
 
     @Nullable Pane pane() { return pane; }
 
-    /** 中の世界の点が映る、ページの場所（CSS px。試し）。 */
+    /** 中のワールドの点が映る、ページの場所（CSS px。試し）。 */
     CompletableFuture<double[]> shown(Vec3 at) { return CompletableFuture.supplyAsync(() -> scene.shown(at.x, at.y, at.z), logic); }
 
     /** 1 フレーム（Minecraft のスレッド）。 */
@@ -167,7 +167,7 @@ final class WorldView implements AutoCloseable {
             return;
         }
         body.frame(partial);
-        if (body.gone() && panes == null) return; // 窓なら、体が無くなっても、届いていた世界で組み立てを続ける
+        if (body.gone() && panes == null) return; // 窓なら、体が無くなっても、届いていたワールドで組み立てを続ける
         boolean free = scene != null && asked.compareAndSet(false, true);
         Things.Drawn[] drawn = {null};
         if (!body.gone()) body.draw(things, () -> {
@@ -200,7 +200,7 @@ final class WorldView implements AutoCloseable {
     /** まだ揃っていない物（試しの記録用）。 */
     String left() { return world.left() + (workers.idle() ? "" : "、組み立てのスレッドが動いている") + (scene != null && scene.calm() ? "" : "、画面へ渡し終えていない"); }
 
-    /** 見える範囲を組み終え、場面へ取り込み終えたか（中の世界から出た後は、届いていた分だけで見る）。 */
+    /** 見える範囲を組み終え、場面へ取り込み終えたか（中のワールドから出た後は、届いていた分だけで見る）。 */
     boolean settled() { return scene != null && (body.gone() ? world.done() : world.settled() && things.settled()) && workers.idle() && scene.calm(); }
 
     /** ここまでに描画のスレッドで使った時間の合計（ns。計測）。 */

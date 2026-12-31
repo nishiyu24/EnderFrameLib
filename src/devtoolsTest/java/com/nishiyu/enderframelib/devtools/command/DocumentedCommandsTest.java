@@ -105,7 +105,7 @@ class DocumentedCommandsTest {
         for (String syntax : documented().stream().filter(DocumentedCommandsTest::isSyntax).toList()) {
             for (String form : forms(syntax)) lines.add(PLACEHOLDER.matcher(form).replaceAll(m -> {
                 String sample = SAMPLES.get(m.group(1));
-                assertTrue(sample != null, "見本の値が無い: <" + m.group(1) + "> " + syntax);
+                assertTrue(sample != null, "サンプルの値が無い: <" + m.group(1) + "> " + syntax);
                 return Matcher.quoteReplacement(sample);
             }));
         }

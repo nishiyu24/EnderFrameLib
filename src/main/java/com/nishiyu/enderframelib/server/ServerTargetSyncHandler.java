@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /**
- * 照準の先と周りの実体の値を、頼んだプレイヤーに送る（{@code data-hud-require-nbt}・{@code data-tracker-require-nbt}）。
+ * 照準の先と周りのエンティティの値を、頼んだプレイヤーに送る（{@code data-hud-require-nbt}・{@code data-tracker-require-nbt}）。
  *
  * <p>送る値はクライアントが指定したパスで選ばれるので、<b>クライアントからの NBT の読み出し要求</b>として扱う。許可の一覧に載っている
  * ルートキーの、数と文字列だけを返す。部分木を丸ごと文字列にして返す経路は持たない（I-1）。</p>
@@ -52,7 +52,7 @@ public final class ServerTargetSyncHandler {
         return WATCHES.size();
     }
 
-    /** 全員の分を同じ tick に集め、実体の値を使い回す。 */
+    /** 全員の分を同じ tick に集め、エンティティの値を使い回す。 */
     private static void sendChanges(MinecraftServer server) {
         if (WATCHES.isEmpty()) return;
         EntityValues values = new EntityValues();

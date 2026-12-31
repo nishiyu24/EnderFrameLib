@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** 開発の起動では、ビルドが写した方でなく、書いている方から読む（EF6-1）。 */
+/** 開発の起動では、ビルドがコピーした方でなく、書いている方から読む（EF6-1）。 */
 class SourceFoldersTest {
     @TempDir Path project;
 
@@ -34,7 +34,7 @@ class SourceFoldersTest {
     }
 
     @Test
-    @DisplayName("ビルドの出力から、写す元を引く。決まった並びでなければ引かない")
+    @DisplayName("ビルドの出力から、コピーする元を引く。決まった並びでなければ引かない")
     void theSourceIsNextToTheOutput() {
         Path src = project.resolve("src");
         assertEquals(src.resolve("main/resources"), SourceFolders.writtenAt(project.resolve("build/resources/main")));

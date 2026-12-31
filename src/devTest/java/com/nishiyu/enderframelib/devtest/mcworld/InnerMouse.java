@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 
 /**
- * 中の世界のマウス（{@code Minecraft#mouseHandler} と入れ替える）。本物の画面は開閉のたびに捕捉を頼むが、OS のカーソルは外の画面の物なので、
+ * 中のワールドのマウス（{@code Minecraft#mouseHandler} と入れ替える）。本物の画面は開閉のたびに捕捉を頼むが、OS のカーソルは外の画面の物なので、
  * 頼まれたことだけを覚える。位置は中の窓の GUI の座標で受け取る。
  */
 final class InnerMouse extends MouseHandler {

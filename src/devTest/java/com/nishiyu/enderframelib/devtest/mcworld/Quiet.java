@@ -19,8 +19,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 中の世界の処理をする間だけ {@code Minecraft} に入れる、GL へ描かない描画の部品。ひび・粒子・音の処理は Minecraft のまま動かして溜め、{@link Things} が集める。
- * 地形は {@link WorldCopy} が世界を直接見るので、知らせは捨てる。作るときに GL の置き場を取るので、1 つだけ作って使い回す。
+ * 中のワールドの処理をする間だけ {@code Minecraft} に入れる、GL へ描かない描画の部品。ひび・パーティクル・音の処理は Minecraft のまま動かして溜め、{@link Things} が集める。
+ * 地形は {@link WorldCopy} がワールドを直接見るので、知らせは捨てる。作るときに GL の置き場を取るので、1 つだけ作って使い回す。
  */
 final class Quiet {
     private static Levels levels;
@@ -31,7 +31,7 @@ final class Quiet {
 
     static LevelRenderer levels() { return levels == null ? levels = new Levels(Minecraft.getInstance()) : levels; }
 
-    /** 粒子の絵のアトラスを登録し直さないよう自分だけの登録先を渡し、絵を持つ作り手は本物の物を使う。 */
+    /** パーティクルの絵のアトラスを登録し直さないよう自分だけの登録先を渡し、絵を持つ作り手は本物の物を使う。 */
     static ParticleEngine particles() {
         Minecraft mc = Minecraft.getInstance();
         if (particles == null) particles = new ParticleEngine(null, new TextureManager(mc.getResourceManager()));
@@ -43,7 +43,7 @@ final class Quiet {
 
     static Buffers buffers() { return buffers == null ? buffers = new Buffers() : buffers; }
 
-    /** 中の世界が替わった（null なら無くなった）。前の世界の粒子とひびを捨てる。 */
+    /** 中のワールドが替わった（null なら無くなった）。前のワールドのパーティクルとひびを捨てる。 */
     static void world(@Nullable ClientLevel level) {
         ClientParts.set(ClientParts.RENDERER_LEVEL, levels(), level);
         levels.forget();
@@ -81,7 +81,7 @@ final class Quiet {
         @Override public void updateGlobalBlockEntities(Collection<BlockEntity> removed, Collection<BlockEntity> added) { }
     }
 
-    /** 自分で {@code Minecraft#renderBuffers} へ描く処理（拾った品物が飛ぶ粒子など）も、{@link Things} へ届ける。 */
+    /** 自分で {@code Minecraft#renderBuffers} へ描く処理（拾ったアイテムが飛ぶパーティクルなど）も、{@link Things} へ届ける。 */
     static final class Buffers extends RenderBuffers {
         @Nullable
         Things to;

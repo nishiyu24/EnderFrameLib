@@ -26,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
  * {@code HostTextures} で、描く前にフレームの中身を集めて描き置いた）。
  *
  * <ul>
- *   <li>{@code <mc-scene>}・{@code <mc-entity>}: 要素の描き手（{@code ElementRenderer}）。Minecraft の文脈でテクスチャへ描き、描き終わりの
+ *   <li>{@code <mc-scene>}・{@code <mc-entity>}: 要素のレンダラー（{@code ElementRenderer}）。Minecraft の文脈でテクスチャへ描き、描き終わりの
  *       同期を添えて返す（{@link McDrawing}）。動くもの（回る場面・待機の動き）は {@code LiveHostContent} がビューに描き直させる。</li>
  *   <li>{@code item:}・{@code player:}・{@code effect:}・{@code fluid:} の画像: 画像の口（{@link McPictures}）。</li>
  *   <li>Minecraft の書体の文字: 書体の口（{@link McHostFont}）。</li>
@@ -37,7 +37,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class McContent implements McHostElements.ClientContent {
     private final String sessionId;
-    /** 指定 → 見本の実体。{@link #previewLevel} のもの（ワールドが替わったら空にする。実体は前のワールドを丸ごと持ち続ける）。 */
+    /** 指定 → サンプルのエンティティ。{@link #previewLevel} のもの（ワールドが替わったら空にする。実体は前のワールドを丸ごと持ち続ける）。 */
     private final Map<String, Entity> previewEntities = new HashMap<>();
     private net.minecraft.world.level.Level previewLevel;
 
@@ -106,7 +106,7 @@ public final class McContent implements McHostElements.ClientContent {
         return item.isEmpty() || item.matches("(minecraft:)?air") || !ItemSpecs.item(item).isEmpty() ? null : "there is no item " + item;
     }
 
-    /** {@code <mc-entity entity="…">}（無ければ {@code src}、どちらも無ければ自分）の実体の指定。{@code entity:} の接頭辞は外す。 */
+    /** {@code <mc-entity entity="…">}（無ければ {@code src}、どちらも無ければ自分）のエンティティの指定。{@code entity:} の接頭辞は外す。 */
     static String entitySpec(Map<String, String> attributes) {
         String spec = attributes.getOrDefault("entity", attributes.getOrDefault("src", "")).trim();
         if (spec.startsWith("entity:")) spec = spec.substring(7).trim();
@@ -146,7 +146,7 @@ public final class McContent implements McHostElements.ClientContent {
             }
             g.flush();
         } catch (RuntimeException ignored) {
-            // 描けない実体（描画器の無い型など）は何も描かない
+            // 描けないエンティティ（描画器の無い型など）は何も描かない
         } finally {
             dispatcher.setRenderShadow(true);
             ps.popPose();

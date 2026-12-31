@@ -128,7 +128,7 @@ public final class PageFiles {
 
     /**
      * ページの CSS かスクリプト {@code name} の本文（{@code View.Builder#resources}。無ければ null）。サーバーのページの {@code pages:…} はサーバーのフォルダーの物で、
-     * サーバーがページと一緒に送っている。同じ名前の、遊ぶ人のファイルを混ぜない。
+     * サーバーがページと一緒に送っている。同じ名前の、プレイヤーのファイルを混ぜない。
      */
     public @Nullable String style(String name) {
         String from = at;
@@ -211,7 +211,7 @@ public final class PageFiles {
 
     /**
      * ページが使っているファイルを、今の中身で（初めがページの HTML）。サーバーのページの HTML は、ここにも同じファイルがあるときだけ。ファイルを読み直す
-     * ので、間違いを調べるときだけ呼ぶ。
+     * ので、エラーを調べるときだけ呼ぶ。
      */
     public List<Used> used() {
         String from = at;
@@ -231,7 +231,7 @@ public final class PageFiles {
         return new Used(PAGE, shown(PAGE, served && from != null ? McResourceText.find(from) : new SourcedText(html == null ? "" : html, origin, from)));
     }
 
-    // ------------------------------------------------------------------ 書き替え（開発の道具。EF13-1・EF13-9）
+    // ------------------------------------------------------------------ 書き替え（開発のツール。EF13-1・EF13-9）
 
     /** {@code file} の代わりに見せる本文。書き替えた後でファイルが変わっていれば、ファイルの方を見せる。 */
     private SourcedText shown(String written, SourcedText file) {

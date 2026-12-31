@@ -24,8 +24,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
- * JEI との連携（{@link JeiIntegration}）を、JEI の API の型だけで動かす（JEI 本体は無い。本体との組は実機の台本 {@code jei}）: ゴーストの的はページの
- * {@code data-ghost-slot} と同じ外形で、落とした品物がページに入る。品物・液体でない材料には的を出さない。ポインターの下のページの品物を
+ * JEI との連携（{@link JeiIntegration}）を、JEI の API の型だけで動かす（JEI 本体は無い。本体との組は実機のスクリプト {@code jei}）: ゴーストのドロップ先はページの
+ * {@code data-ghost-slot} と同じ外形で、落としたアイテムがページに入る。アイテム・液体でない材料には的を出さない。ポインターの下のページのアイテムを
  * JEI の材料として渡す（ほかの連携と共通の答えは {@code ViewerAnswersTest}、ページの欄に打つ字は {@code PageTypingTest}）。
  */
 @ExtendWith(MinecraftTestBootstrap.class)
@@ -51,7 +51,7 @@ public class JeiIntegrationTest {
     void ghostTargetsAreThePagesTargetsAndHandTheIngredientToThePage() throws ReflectiveOperationException {
         ViewerProbe screen = ViewerProbe.open();
         PageGhostTargets handler = new PageGhostTargets();
-        ItemStack stack = ItemStack.EMPTY; // 試験の JVM では品物を作れない（レジストリ）。的を選ぶのは材料の型だけ
+        ItemStack stack = ItemStack.EMPTY; // 試験の JVM ではアイテムを作れない（レジストリ）。ドロップ先を選ぶのは材料の型だけ
         List<Target<ItemStack>> targets = handler.getTargetsTyped(screen, new Typed<>(stack), true);
         List<List<Integer>> areas = targets.stream().map(t -> List.of(t.getArea().getX(), t.getArea().getY(), t.getArea().getWidth(), t.getArea().getHeight())).toList();
         List<List<Integer>> want = screen.getGhostTargets().stream()
@@ -62,7 +62,7 @@ public class JeiIntegrationTest {
         assertEquals(1, screen.dropped.size());
         assertEquals("filter-2", screen.dropped.get(0)[0], "落とした的");
         assertSame(stack, screen.dropped.get(0)[1], "材料をそのまま画面へ渡す");
-        assertEquals(List.of(), handler.getTargetsTyped(screen, new Typed<>("not an item"), true), "品物でも液体でもない材料");
+        assertEquals(List.of(), handler.getTargetsTyped(screen, new Typed<>("not an item"), true), "アイテムでも液体でもない材料");
     }
 
     @Test
@@ -102,20 +102,20 @@ public class JeiIntegrationTest {
                 };
             }
         };
-        // 品物の有無と強調の四角はページの答え（getHoveredWebIngredient）で決まる。品物そのものの解決はゲームの中で確かめる
+        // アイテムの有無と強調の四角はページの答え（getHoveredWebIngredient）で決まる。アイテムそのものの解決はゲームの中で確かめる
         screen.hovered = null;
-        assertTrue(PageIngredients.under(screen, factory, 101.4, 57.6).isEmpty(), "品物の無い所");
+        assertTrue(PageIngredients.under(screen, factory, 101.4, 57.6).isEmpty(), "アイテムの無い所");
         screen.hovered = ItemStack.EMPTY;
-        assertTrue(PageIngredients.under(screen, factory, 101.4, 57.6).isEmpty(), "空の品物");
+        assertTrue(PageIngredients.under(screen, factory, 101.4, 57.6).isEmpty(), "空のアイテム");
         screen.hovered = "minecraft:diamond";
-        assertTrue(PageIngredients.under(screen, factory, 101.4, 57.6).isEmpty(), "品物でも液体でもない答え");
+        assertTrue(PageIngredients.under(screen, factory, 101.4, 57.6).isEmpty(), "アイテムでも液体でもない答え");
         assertTrue(PageIngredients.under(null, factory, 101.4, 57.6).isEmpty(), "画面が無い");
         assertEquals(List.of(), built);
         assertEquals(3, screen.asked.size());
         assertEquals(List.of(101.4, 57.6), List.of(screen.asked.get(0)[0], screen.asked.get(0)[1]), "JEI が渡した GUI の座標のままページに聞く");
     }
 
-    /** JEI は全ての登録の的を重ねて塗り、落としたときに受ける相手も選べないので、MOD の作者の的と重なる所はこちらが出さない。 */
+    /** JEI は全ての登録のドロップ先を重ねて塗り、落としたときに受ける相手も選べないので、MOD の作者のドロップ先と重なる所はこちらが出さない。 */
     @Test
     void theAuthorsOwnTargetsComeFirst() throws ReflectiveOperationException {
         ViewerProbe screen = ViewerProbe.open();

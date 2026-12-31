@@ -36,7 +36,7 @@ public final class PageCheck {
         }
     }
 
-    /** 起きた間違い {@code happened} に行を付け、捨てられた CSS を後ろに足す。 */
+    /** 起きたエラー {@code happened} に行を付け、捨てられた CSS を後ろに足す。 */
     public List<PageProblem> with(List<PageProblem> happened) { return Stream.concat(happened.stream().map(this::located), dropped.stream()).toList(); }
 
     /** 規則 {@code rule} の書いてある所（{@code ns:ui/shop.css:12}。分からなければ空）。 */

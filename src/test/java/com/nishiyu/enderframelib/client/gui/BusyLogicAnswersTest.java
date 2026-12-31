@@ -188,7 +188,7 @@ class BusyLogicAnswersTest {
     }
 
     @Test
-    @DisplayName("要素の外形と、レシピの品物も、塞がっている間は前の答えを返す")
+    @DisplayName("要素の外形と、レシピのアイテムも、塞がっている間は前の答えを返す")
     void boundsAndIngredientsAreKept() {
         var box = screen.elementBounds("gem");
         assertNotNull(box);

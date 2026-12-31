@@ -31,7 +31,7 @@ import javax.imageio.ImageIO;
 /** 2 人でつなぐ確認（{@link DuoCheck}）の、サーバーの側の命令 {@code /efdev duo …}（開発の起動だけ）。 */
 @EventBusSubscriber(modid = EnderFrameLib.MODID)
 final class DuoServer {
-    /** 全員で分け合うページと、世界の画面と、大きいページの ID。 */
+    /** 全員で分け合うページと、ワールドの画面と、大きいページの ID。 */
     static final String PAGE = "duo_page", WALL = "duo_wall", BIG = "duo_big";
     static final String UI = EnderFrameLib.MODID + ":devtest_duo";
 

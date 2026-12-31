@@ -24,7 +24,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 遊ぶ人の設定（EF5-2）。 */
+/** プレイヤーの設定（EF5-2）。 */
 class BuiltInSettingsTest {
     private static final String MOD = "built_in_settings_test";
 
@@ -102,7 +102,7 @@ class BuiltInSettingsTest {
             assertFalse(text.contains("accentColor") || text.contains("defaultTheme"), text);
             assertTrue(text.contains("\"worldRepaints\": \"5\"") && text.contains("\"worldSharpness\": \"1x\""), text);
             assertFalse(Files.exists(dir.resolve("enderframelib.json.broken")), "消えた項目は、読めない項目ではない");
-            assertFalse(EnderFrameBuiltInConfig.CURRENT == config || !EnderFrameBuiltInConfig.CURRENT.showHud, "登録した実体だけが変わる");
+            assertFalse(EnderFrameBuiltInConfig.CURRENT == config || !EnderFrameBuiltInConfig.CURRENT.showHud, "登録したエンティティだけが変わる");
 
             var ja = LanguageFiles.read("ja_jp");
             String page = EnderConfigManager.generateStandardHtml5Config(registered, new ConfigTexts("enderframelib", ja::getOrDefault), "", "");

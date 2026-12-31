@@ -65,7 +65,7 @@ public final class PagePart implements PartSupport {
         if (held == 0 && widget.isMouseOver(mouseX, mouseY)) page.drawTooltip(graphics, Minecraft.getInstance().font, mouseX, mouseY);
     }
 
-    /** ページを読み、部品の今の所へ置き、値をページへ写す。 */
+    /** ページを読み、部品の今の所へ置き、値をページへコピーする。 */
     void beforeDraw() {
         if (!loaded || page.session() == null) page.load(false);
         loaded = true;
@@ -112,7 +112,7 @@ public final class PagePart implements PartSupport {
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_TAB) return tab(scanCode, modifiers);
         boolean editing = page.editing();
-        // 欄に打っている間のキーを、画面に使わせない（品物の枠の上で打った「1」が、品物を入れ替える）
+        // 欄に打っている間のキーを、画面に使わせない（アイテムの枠の上で打った「1」が、アイテムを入れ替える）
         return page.keyPressed(keyCode, scanCode, modifiers) || editing;
     }
 

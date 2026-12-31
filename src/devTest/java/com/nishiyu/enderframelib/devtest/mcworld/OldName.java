@@ -19,8 +19,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 /**
- * 前の版の中の世界の続き。次元が 1 つで {@code mcworld:inner} という名前だったので、その名前で保存してある場所を、オーバーワールドに読み替える。
- * 人の記録（居る所・寝床・倒れた所・持っているコンパス）と地図は読むときに、村人の覚えている場所は世界に出るときに直す。
+ * 前の版の中のワールドの続き。次元が 1 つで {@code mcworld:inner} という名前だったので、その名前で保存してある場所を、オーバーワールドに読み替える。
+ * 人の記録（居る所・寝床・倒れた所・持っているコンパス）と地図は読むときに、村人の覚えている場所はワールドに出るときに直す。
  */
 @EventBusSubscriber(modid = McWorld.OWNER)
 final class OldName {

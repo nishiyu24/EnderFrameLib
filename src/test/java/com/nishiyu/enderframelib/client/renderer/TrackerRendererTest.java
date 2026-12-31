@@ -13,7 +13,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 追跡表示の、出す実体と値の選び方（EF3-3・EF3-12）。 */
+/** 追跡表示の、出すエンティティと値の選び方（EF3-3・EF3-12）。 */
 class TrackerRendererTest {
 
     @AfterEach

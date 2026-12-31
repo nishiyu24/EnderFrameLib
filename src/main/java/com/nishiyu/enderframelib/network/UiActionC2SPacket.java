@@ -11,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
  * ページの動作（{@code onclick="server:…"}・{@code sendServerAction}）をサーバーへ知らせる。
  *
  * <p>動作の書き方 {@code [server:]名前[:引数]} を読むのは {@link #of} だけで、パケットには分けた後の名前と値が入る。以前は画面・HUD・
- * 世界の面で読み方が違い、面では {@code server:buy:sword} の引数が失われていた。</p>
+ * ワールドの面で読み方が違い、面では {@code server:buy:sword} の引数が失われていた。</p>
  *
  * @param instanceId 動作の起きた UI（メニューだけに結びついた画面は空）
  * @param action     動作の名前

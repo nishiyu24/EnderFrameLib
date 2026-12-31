@@ -13,7 +13,7 @@ import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * Minecraft の書体（ビットマップの字形）をビューの文字の書体にする（エンジンの公開の {@link HostFont}。M6f-7F）。字の送り幅は Minecraft
- * のスレッドで写した表（{@link McGlyphAdvances}）で測り、文字の並びは Minecraft の文脈でテクスチャへ描く（{@link McDrawing}。2 倍で描いて
+ * のスレッドでコピーした表（{@link McGlyphAdvances}）で測り、文字の並びは Minecraft の文脈でテクスチャへ描く（{@link McDrawing}。2 倍で描いて
  * 線形で縮める。字形は 1 画素より細い画素で描かれうるので、最近傍で縮めると列・行が落ちる）。
  *
  * <p>以前は MOD の {@code McFontResolver} がビューの書体の解決を丸ごと替え（エンジンの内部の {@code BitmapFontFace}・{@code SystemFonts}）、
@@ -27,7 +27,7 @@ public final class McHostFont implements HostFont {
     private static final int SUPERSAMPLE = 2;
     /** Minecraft のいつもの書体の名前。 */
     private static final String USUAL = "minecraft";
-    /** 1 刻みに、字の送り幅を写してよい時間。 */
+    /** 1 刻みに、字の送り幅をコピーしてよい時間。 */
     private static final long FILL_NANOS = 2_000_000;
     /** 書体の名前（小文字）→ 書体（資源の再読み込みで捨てる）。 */
     private static final Map<String, McHostFont> FONTS = new ConcurrentHashMap<>();
@@ -54,7 +54,7 @@ public final class McHostFont implements HostFont {
     }
 
     /**
-     * 字の送り幅を少しずつ写しておく（ゲームの 1 刻みに 1 度、Minecraft のスレッド）。いつもの書体は、ページを開く前から写す: ページに初めて字が出たときに
+     * 字の送り幅を少しずつコピーしておく（ゲームの 1 刻みに 1 度、Minecraft のスレッド）。いつもの書体は、ページを開く前からコピーする: ページに初めて字が出たときに
      * 論理の側が聞きに来ても、描いている途中なら答えられない（{@link McGlyphAdvances}）。
      */
     public static void tick() {

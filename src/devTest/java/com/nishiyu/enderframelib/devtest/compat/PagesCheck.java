@@ -61,7 +61,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-/** ページの寿命の実機の確認（{@code -Dcompat.check=pages}）: {@code /ef debug}・HUD の重なりと持ち主・閉じるときの固まり・手に持った品物の面・設定画面・自分の描き手から描くページ・見終わったページの片付けと復帰・起動し直し。 */
+/** ページの寿命の実機の確認（{@code -Dcompat.check=pages}）: {@code /ef debug}・HUD の重なりと持ち主・閉じるときの固まり・手に持ったアイテムの面・設定画面・自分のレンダラーから描くページ・見終わったページの片付けと復帰・起動し直し。 */
 final class PagesCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final int[] RED = {192, 0, 0}, GREEN = {0, 192, 0}, BLUE = {0, 0, 192};
@@ -137,7 +137,7 @@ final class PagesCheck {
         say(left.isEmpty(), "見えている画面を 3 枚壊すとページが残らない（残り %s）。最も長いフレーム %d ms", left, longest);
     }
 
-    /** データパックのページの隣に置いた画像は、1 人の世界でも、サーバーから受け取る（EF11-5）。 */
+    /** データパックのページの隣に置いた画像は、1 人のワールドでも、サーバーから受け取る（EF11-5）。 */
     private static void fromTheDatapack() {
         command("ef open @a enderframelib:devtest_picture");
         until(() -> on(() -> MC.screen instanceof EnderScreen), 10_000);
@@ -152,7 +152,7 @@ final class PagesCheck {
         command("ef hud set @a " + SWATCHES + " once_hud", "ef dev place 1 -60 8 north 3 2 " + SWATCHES + " 96 64 once_wall",
                 "ef hologram spawn once_holo 3.5 -58.5 8.0 " + SWATCHES + " 1.5 1 north");
         doing(() -> EnderFrameClientAPI.get().hud(Ui.html("<p>a</p>").session("once_api_hud")));
-        rebuilt("HUD と世界の面", "once_hud", "once_api_hud", "once_wall", "holo_once_holo");
+        rebuilt("HUD とワールドの面", "once_hud", "once_api_hud", "once_wall", "holo_once_holo");
         command("ef hologram remove once_holo", "fill -10 -60 8 10 -50 8 air", "ef hud clear @a");
         doing(() -> ClientWebManager.clearSession("once_api_hud"));
         server(p -> EnderFrameAPI.get().open(p, Ui.html("<p>a</p>").session("once_full")));
@@ -368,7 +368,7 @@ final class PagesCheck {
         doing(() -> EnderFrameClientAPI.get().hud(Ui.html(html.toString()).session("item_again")));
         until(() -> on(() -> ClientWebManager.getSession("item_again").stats().repaints() > 0), 10_000);
         sleep(500);
-        say(pictures() == one, "同じ品物の別のページは、画素を分け合う（%d バイト増えた）", pictures() - one);
+        say(pictures() == one, "同じアイテムの別のページは、画素を分け合う（%d バイト増えた）", pictures() - one);
         doing(() -> ClientWebManager.clearSession("item_again"));
         on(MC::reloadResourcePacks).join();
         until(() -> on(() -> MC.getOverlay() == null), 20_000);
@@ -396,7 +396,7 @@ final class PagesCheck {
             }
             return out;
         });
-        say(wrong.isEmpty(), "%s品物の絵 %d 個が、それぞれの素材と同じ色: 違うもの %s", when, names.size(), wrong);
+        say(wrong.isEmpty(), "%sアイテムの絵 %d 個が、それぞれの素材と同じ色: 違うもの %s", when, names.size(), wrong);
     }
 
     /** エンジンが CPU に持つ、画像の画素のバイト数。 */
@@ -458,7 +458,7 @@ final class PagesCheck {
         }
     }
 
-    /** メニューの無い画面も、サーバーの値と同じ店を使う。見張りと読み口は、どこから値が来ても Minecraft のスレッドで動く。 */
+    /** メニューの無い画面も、サーバーの値と同じストアを使う。見張りと読み口は、どこから値が来ても Minecraft のスレッドで動く。 */
     private static void values() {
         String id = "pages:values";
         doing(() -> ClientTemplateManager.registerTemplate(id, "<p id='n'>{{n}}</p><p>{{reads}}</p><input id='name' data-model='name'>"));
@@ -588,9 +588,9 @@ final class PagesCheck {
         say(MC.screen == null && !open("pages:busy") && ms < 500, "3 秒かかる仕事が動いているページを閉じても、ゲームが止まらない（最も長いフレーム %d ms）", ms);
     }
 
-    // ------------------------------------------------------------------ 品物の面と設定画面（EF8-4。公開の口だけから出す）
+    // ------------------------------------------------------------------ アイテムの面と設定画面（EF8-4。公開の口だけから出す）
 
-    /** 手に持った品物の面の色の画素の数。 */
+    /** 手に持ったアイテムの面の色の画素の数。 */
     private static int held() {
         frames(30);
         sleep(500);
@@ -624,7 +624,7 @@ final class PagesCheck {
         doing(() -> Surfaces.removeItemSessionFinder(finder));
         int after = held();
         say(before == 0 && found > 500 && refused == 0 && again > 500 && after == 0,
-                "手に持った品物に、探し方を足すと映り、条件が偽の間と外した後は映らない（%d・%d・%d・%d・%d 画素）", before, found, refused, again, after);
+                "手に持ったアイテムに、探し方を足すと映り、条件が偽の間と外した後は映らない（%d・%d・%d・%d・%d 画素）", before, found, refused, again, after);
         server(p -> EnderFrameAPI.get().hideSurface(p, Ui.template("pages:held").instance("pages:held")));
         command("item replace entity @a weapon.mainhand with minecraft:air");
     }
@@ -656,7 +656,7 @@ final class PagesCheck {
     /** 暗い所でも同じ明るさで描く値。 */
     private static final int FULL_BRIGHT = 0xF000F0;
 
-    /** ほかの MOD の描き手から描くページと品物の面。ページの HTML は Java から渡し（青）、色はページの拡張が替える（緑）。 */
+    /** ほかの MOD のレンダラーから描くページとアイテムの面。ページの HTML は Java から渡し（青）、色はページの拡張が替える（緑）。 */
     private static void drawn() {
         Function<String, String> source = id -> id.equals("pages:made") ? "<body style='margin:0;background:rgb(0,0,192)' data-pages-green></body>" : null;
         Function<String, Extension> green = id -> id.equals("pages:made") ? ctx -> ctx.behaviors().register("data-pages-green", Green::new) : null;
@@ -668,7 +668,7 @@ final class PagesCheck {
             pose.translate(2.0, -58.0, 8.0); // 北（カメラの方）を向けるので、ページの右は西
             pose.mulPose(Axis.YP.rotationDegrees(180));
             drew[0] = Surfaces.drawPage("pages:made", 1f, pose, buffer, FULL_BRIGHT);
-            pose.translate(2.0, -1.0, 0.0); // 品物の空間は左下が原点
+            pose.translate(2.0, -1.0, 0.0); // アイテムの空間は左下が原点
             drew[1] = Surfaces.drawItem(item, ItemDisplayContext.FIXED, pose, buffer, FULL_BRIGHT, whole);
         };
         doing(() -> {
@@ -686,8 +686,8 @@ final class PagesCheck {
         doing(() -> {
             try (NativeImage img = Picture.take()) {
                 int[] page = pixel(img, 1.5, -58.5, 8), held = pixel(img, -0.5, -58.5, 7.5), beside = pixel(img, 0.5, -58.5, 8);
-                say(drew[0] && near(page, GREEN, 6), "自分の描き手から描いたページが映る（Java のテンプレートとページの拡張。%d,%d,%d）", page[0], page[1], page[2]);
-                say(drew[1] && near(held, GREEN, 6), "自分の描き手から描いた品物の面が映る（%d,%d,%d）", held[0], held[1], held[2]);
+                say(drew[0] && near(page, GREEN, 6), "自分のレンダラーから描いたページが映る（Java のテンプレートとページの拡張。%d,%d,%d）", page[0], page[1], page[2]);
+                say(drew[1] && near(held, GREEN, 6), "自分のレンダラーから描いたアイテムの面が映る（%d,%d,%d）", held[0], held[1], held[2]);
                 say(!near(beside, GREEN, 24), "面の外には何も描かない（%d,%d,%d）", beside[0], beside[1], beside[2]);
             }
         });
@@ -707,7 +707,7 @@ final class PagesCheck {
         @Override public void connected() { element.setAttribute("style", "margin:0;background:rgb(0,192,0)"); }
     }
 
-    // ------------------------------------------------------------------ 世界の画面（EF2-3・EF2-8）
+    // ------------------------------------------------------------------ ワールドの画面（EF2-3・EF2-8）
 
     /** 色を読む位置は、この場所と向きで決めてある。途中でマウスが動くと向きがずれるので、読む前に戻す。 */
     private static void faceSouth() { command("tp @a 0.5 -60 0.5 0 0"); }
@@ -760,6 +760,6 @@ final class PagesCheck {
                 say(!near(got, RED, 24), "消したホログラムは、開き直しても戻らない（%d,%d,%d）", got[0], got[1], got[2]);
             }
         });
-        command("fill -10 -60 8 10 -50 8 air"); // 続けて流す台本の前に立たせない
+        command("fill -10 -60 8 10 -50 8 air"); // 続けて流すスクリプトの前に立たせない
     }
 }

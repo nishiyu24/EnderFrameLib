@@ -22,7 +22,7 @@ final class SceneDrawing {
     private SceneDrawing() {}
 
     /**
-     * 箱（左上が原点の {@code w × h} CSS px）へ、ブロックの構造を描く。描く先は要素の描き手のテクスチャ
+     * 箱（左上が原点の {@code w × h} CSS px）へ、ブロックの構造を描く。描く先は要素のレンダラーのテクスチャ
      * （{@code McContent}。M6f-7F）で、箱の外は描かれない。不透明度と角丸はコアが貼るときに掛ける。
      */
     static void draw(WebSceneContext.Shown scene, PoseStack poseStack, MultiBufferSource buffer, float w, float h) {

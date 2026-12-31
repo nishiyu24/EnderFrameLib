@@ -25,13 +25,13 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * レシピビューア JEI との連携（EF6-5）。ページを出す画面の全てに効き、使う MOD は何も書かなくてよい: ページの範囲を JEI の一覧が避け、ページの品物から
- * レシピを引け、一覧の品物をページへ落とせる（ページの欄に打つ字は {@link com.nishiyu.enderframelib.client.gui.PageTyping}）。
+ * レシピビューア JEI との連携（EF6-5）。ページを出す画面の全てに効き、使う MOD は何も書かなくてよい: ページの範囲を JEI の一覧が避け、ページのアイテムから
+ * レシピを引け、一覧のアイテムをページへ落とせる（ページの欄に打つ字は {@link com.nishiyu.enderframelib.client.gui.PageTyping}）。
  *
  * <p>このパッケージは JEI がある起動でだけ読まれる（JEI が {@link JeiPlugin} を探して作る）ので、ほかのパッケージから名指さない
  * （{@code ModJarPackagingTest} が配布 JAR で見張る）。JEI の API は、支える最も古い版（{@code jei_api_version}）でコンパイルする。</p>
  *
- * <p>MOD の作者が自分の画面のために JEI へ登録したものが先: ページの品物は最後に聞かれる口で答え（{@link PageIngredients}）、ゴーストの的は
+ * <p>MOD の作者が自分の画面のために JEI へ登録したものが先: ページのアイテムは最後に聞かれる口で答え（{@link PageIngredients}）、ゴーストのドロップ先は
  * 重なるものを出さない（{@link PageGhostTargets}）。範囲は、JEI が全ての登録を合わせて避ける。</p>
  */
 @JeiPlugin
@@ -68,7 +68,7 @@ public final class JeiIntegration implements IModPlugin {
     }
 
     /**
-     * コンテナの無い画面（サーバーが開いたページなど）で、ポインターの下の品物からレシピを開く。JEI のキーは、JEI が横に一覧を出す画面でしか
+     * コンテナの無い画面（サーバーが開いたページなど）で、ポインターの下のアイテムからレシピを開く。JEI のキーは、JEI が横に一覧を出す画面でしか
      * 効かず、ページをその仲間に入れると、どのページの横にも一覧が出る。
      */
     static boolean lookUp(IJeiRuntime jei, KeyPress press) {

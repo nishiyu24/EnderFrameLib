@@ -45,7 +45,7 @@ import net.minecraft.world.item.ItemStack;
  * {@code /ef screen}・{@code /ef item} で行う。
  */
 public final class DevCommands {
-    /** ページを省いたときの見本。 */
+    /** ページを省いたときのサンプル。 */
     private static final ResourceLocation SAMPLE = ResourceLocation.fromNamespaceAndPath(DevTools.MODID, "showcase");
 
     /** 映すページ。大きさの 0 と空の ID は、任せる。 */
@@ -63,7 +63,7 @@ public final class DevCommands {
 
     static void build(LiteralArgumentBuilder<CommandSourceStack> dev) {
         dev
-                // /ef dev problems server （開いているページの、サーバーの側の間違い。server の無い方は、打った人のクライアントが答える）
+                // /ef dev problems server （開いているページの、サーバーの側のエラー。server の無い方は、打った人のクライアントが答える）
                 .then(literal("problems").then(literal("server").executes(run -> problems(run.getSource()))))
                 // /ef dev place <pos> <facing> <blocks_w> <blocks_h> [<ui_id> [<px_w> <px_h> [<session_id>]]]
                 .then(literal("place").then(argument("pos", BlockPosArgument.blockPos())
@@ -111,7 +111,7 @@ public final class DevCommands {
             return 0;
         }
         ServerLevel level = source.getLevel();
-        if (!CommandArgs.canLoad(source, ScreenCommands.pageId(level, origin, page.id), page.ui)) return 0; // 世界に触る前に
+        if (!CommandArgs.canLoad(source, ScreenCommands.pageId(level, origin, page.id), page.ui)) return 0; // ワールドに触る前に
         int width = IntegerArgumentType.getInteger(run, "blocks_w"), height = IntegerArgumentType.getInteger(run, "blocks_h");
         EnderScreenBlockEntity master = BlockScreens.place(level, DisplayContent.DISPLAY_BLOCK, origin, facing, width, height);
         if (master != null && !ScreenCommands.showPage(source, master, page.ui, page.width, page.height, page.id)) return 0;

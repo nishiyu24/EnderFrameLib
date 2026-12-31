@@ -32,8 +32,8 @@ import net.minecraft.client.Minecraft;
 import net.neoforged.fml.ModList;
 
 /**
- * パネルで HTML を直す・ページの出力を読む・重なりを見る（{@code html}。EF13-9）: 手元のファイルのページを、本物のマウスとキーで、属性・要素・色を替えて保存する。
- * コンソールは、Rhino がある起動（{@code -PefKubejs}）では JavaScript を、無い起動では選択子を打つ。
+ * パネルで HTML を直す・ページの出力を読む・レイヤーを見る（{@code html}。EF13-9）: 手元のファイルのページを、本物のマウスとキーで、属性・要素・色を替えて保存する。
+ * コンソールは、Rhino がある起動（{@code -PefKubejs}）では JavaScript を、無い起動ではセレクターを打つ。
  */
 final class HtmlCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -160,9 +160,9 @@ final class HtmlCheck {
         button("act:hide");
         say(until(() -> OnPage.read(s -> s.element("buy").getBoundingClientRect().getWidth(), 0.0) > 0, 3000) && !onPage("#buy").contains("style"), "もう一度押すと、また見える: %s", onPage("#buy"));
         button("act:copy");
-        say(until(() -> clipboard().contains("<button id=\"buy\""), 2000), "HTML を写せる: %s", clipboard());
+        say(until(() -> clipboard().contains("<button id=\"buy\""), 2000), "HTML をコピーできる: %s", clipboard());
         button("act:selector");
-        say(until(() -> clipboard().equals("#buy"), 2000), "選択子を写せる: %s", clipboard());
+        say(until(() -> clipboard().equals("#buy"), 2000), "セレクターをコピーできる: %s", clipboard());
         row("id=\"shop\"");
         say(until(() -> text(".row.on").contains("id=\"shop\""), 2000), "親を選ぶ: %s", text(".row.on"));
         button("act:inside");
@@ -203,7 +203,7 @@ final class HtmlCheck {
         }
     }
 
-    /** 色の見本を押して、色を選ぶ。 */
+    /** 色のサンプルを押して、色を選ぶ。 */
     private static void colors() {
         row("<body");
         button("detail:style");
@@ -211,7 +211,7 @@ final class HtmlCheck {
         until(() -> has(line("background", ".v")), 3000);
         String before = background(body);
         press(line("background", ".swatch"));
-        say(until(() -> has("#color") && has(INPUT), 3000), "色の見本を押すと、欄と、色を選ぶ所が出る");
+        say(until(() -> has("#color") && has(INPUT), 3000), "色のサンプルを押すと、欄と、色を選ぶ所が出る");
         double[] at = PanelCheck.box("#color");
         OnPage.click(gui(at[0] + 90, at[1] - 30));
         say(until(() -> !background(body).equals(before), 3000) && has(INPUT), "選んだ色がすぐページに出て、欄は開いたまま: %s → %s（%s）", before, background(body), field());
@@ -230,8 +230,8 @@ final class HtmlCheck {
         until(() -> text(".row.on").contains("id=\"buy\""), 3000);
         long from = System.nanoTime();
         button("detail:layers");
-        say(until(() -> has("#depth") && text(".view.on .self").matches("(?s).*\\d.*"), 3000), "重なりの図が出る: %s", text(".view.on .self"));
-        note("重なりの図が出るまで %d ms（押す時間を含む）", (System.nanoTime() - from) / 1_000_000);
+        say(until(() -> has("#depth") && text(".view.on .self").matches("(?s).*\\d.*"), 3000), "レイヤーの図が出る: %s", text(".view.on .self"));
+        note("レイヤーの図が出るまで %d ms（押す時間を含む）", (System.nanoTime() - from) / 1_000_000);
         away();
         sleep(300);
         shot("html-5-layers");
@@ -256,7 +256,7 @@ final class HtmlCheck {
         double open = PanelCheck.pace();
         button("detail:box");
         away();
-        note("1 フレーム: 重なりの図を出して %.2f ms、箱の図で %.2f ms", open, PanelCheck.pace());
+        note("1 フレーム: レイヤーの図を出して %.2f ms、ボックスの図で %.2f ms", open, PanelCheck.pace());
     }
 
     private static void console() {
@@ -274,12 +274,12 @@ final class HtmlCheck {
             String last = "";
             for (var each : p.dom().querySelectorAll("#console_lines .said")) last = each.getTextContent();
             return last;
-        }, "").contains(wanted), 3000), "打った物の答えが出る（%s）: %s", rhino ? "JavaScript" : "選択子", text("#console_lines"));
+        }, "").contains(wanted), 3000), "打った物の答えが出る（%s）: %s", rhino ? "JavaScript" : "セレクター", text("#console_lines"));
         away();
         sleep(300);
         shot("html-7-console" + (rhino ? "" : "-none"));
         button("console:copy");
-        say(until(() -> clipboard().contains(wanted), 2000), "出力を写せる: %s", clipboard());
+        say(until(() -> clipboard().contains(wanted), 2000), "出力をコピーできる: %s", clipboard());
         button("console:clear");
         say(until(() -> !text("#console_lines").contains(rhino ? "240" : "#shop b"), 2000), "消せる: %s", text("#console_lines"));
         button("tab:elements");

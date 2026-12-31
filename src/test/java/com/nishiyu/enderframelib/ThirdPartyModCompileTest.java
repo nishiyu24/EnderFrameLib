@@ -50,7 +50,7 @@ class ThirdPartyModCompileTest {
             }
             """;
 
-    /** 典型の MOD: 画面・コンテナ・世界の面・設定・変数・サーバーの UI。 */
+    /** 典型の MOD: 画面・コンテナ・ワールドの面・設定・変数・サーバーの UI。 */
     private static final String MOD_CODE = """
             package example.thirdparty;
 

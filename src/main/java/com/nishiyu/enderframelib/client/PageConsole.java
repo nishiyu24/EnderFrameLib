@@ -29,7 +29,7 @@ public final class PageConsole {
     /** 行が替わるたびに増える数。 */
     public long version() { return version; }
 
-    /** 古い順（写し）。 */
+    /** 古い順（コピー）。 */
     public synchronized List<ConsoleLine> lines() { return List.copyOf(lines); }
 
     public synchronized void clear() {

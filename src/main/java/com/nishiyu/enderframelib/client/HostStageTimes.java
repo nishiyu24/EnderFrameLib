@@ -4,7 +4,7 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicLongArray;
 
 /**
- * Minecraft の側の段の時間（面を描く・エンジンの描画を呼ぶ・写す・1 フレームの UI の時間）を数える MOD の計測器（M6f-7F。以前はエンジンの
+ * Minecraft の側の段の時間（面を描く・エンジンの描画を呼ぶ・コピーする・1 フレームの UI の時間）を数える MOD の計測器（M6f-7F。以前はエンジンの
  * 内部の {@code StageProfiler} に MOD の段を足して全ての面で 1 つを分け合っていた）。エンジンの段はビューごとの公開の
  * {@code Inspector#stages()} から読む（DevTools の {@code FrameProfile}）。無効の間のコストは volatile の読み 1 回だけ。
  */

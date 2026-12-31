@@ -15,8 +15,8 @@ import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * ブロックのゲームの見本（3D の世界・HUD・持ち物・メニュー・看板のフォーム）を Minecraft の画面いっぱいに動かす画面（P6e。開発の起動だけ）。
- * 場面はエンジンの見本 {@code demo.voxel} と同じもので、論理の側はセッションの列、塊の形は渡された実行器で組む。
+ * ブロックのゲームのサンプル（3D のワールド・HUD・持ち物・メニュー・看板のフォーム）を Minecraft の画面いっぱいに動かす画面（P6e。開発の起動だけ）。
+ * 場面はエンジンのサンプル {@code demo.voxel} と同じもので、論理の側はセッションの列、塊の形は渡された実行器で組む。
  */
 public final class VoxelScreen extends AbstractEnderScreen {
     static final ResourceLocation PAGE = ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "devtest/voxel.html");
@@ -43,7 +43,7 @@ public final class VoxelScreen extends AbstractEnderScreen {
         this(Pool.BUILDERS, 8);
     }
 
-    /** @param radius 世界の半径（塊）。負なら同じページを 3D なしで動かす（費用を比べる相手） */
+    /** @param radius ワールドの半径（塊）。負なら同じページを 3D なしで動かす（費用を比べる相手） */
     public VoxelScreen(Executor builders, int radius) {
         super(Component.literal("Voxel"), "devtest_voxel_" + opened++, 0, 0);
         this.builders = builders;
@@ -83,7 +83,7 @@ public final class VoxelScreen extends AbstractEnderScreen {
         GLFW.glfwSetInputMode(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_CURSOR, on ? GLFW.GLFW_CURSOR_DISABLED : GLFW.GLFW_CURSOR_NORMAL);
     }
 
-    /** 捕捉の間は、GUI の升に丸める前のマウスの位置を使う（視点の回転が段にならない）。 */
+    /** 捕捉の間は、GUI のマスに丸める前のマウスの位置を使う（視点の回転が段にならない）。 */
     @Override
     protected double toWebX(double mouseX) { return captured ? support().mouse()[0] : super.toWebX(mouseX); }
 
@@ -112,7 +112,7 @@ public final class VoxelScreen extends AbstractEnderScreen {
 
     int pageHeight() { return getVirtualHeight(); }
 
-    /** 台本の入力を渡す（Minecraft のスレッド）。 */
+    /** スクリプトの入力を渡す（Minecraft のスレッド）。 */
     void input(HostInput e) {
         ClientWebManager.getSession(getWebSessionId()).send(e);
     }

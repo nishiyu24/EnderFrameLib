@@ -38,7 +38,7 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.fml.ModList;
 
 /**
- * 「時間」の札の、ページの分（{@code pagetime}。EF13-5）: わざと遅くしたページ（大きい画像・遅いスクリプト・要素の多いページ）で、遅い段が一番長く出ること、段の
+ * 「計測」のタブの、ページの分（{@code pagetime}。EF13-5）: わざと遅くしたページ（大きい画像・遅いスクリプト・要素の多いページ）で、遅い段が一番長く出ること、段の
  * 合計が全体と同じこと、離れるとページを測らないことを、本物の画面で見る。スクリプトは、Rhino がある起動（{@code -PefKubejs}）だけ。
  */
 final class PageTimeCheck {
@@ -80,7 +80,7 @@ final class PageTimeCheck {
 
     private static void slow(String which, Set<PageStage> expected, String name) {
         SessionContext page = open(which);
-        say(!page.work().on(), "%s: 札を出すまで、ページは測らない", which);
+        say(!page.work().on(), "%s: タブを出すまで、ページは測らない", which);
         f12();
         opened();
         button("tab:time");

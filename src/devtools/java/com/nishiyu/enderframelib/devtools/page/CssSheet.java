@@ -44,7 +44,7 @@ record CssSheet(SheetId at, @Nullable String file, int line, int from, String cs
                 continue;
             }
             int own = nth++;
-            boolean sent = el.hasAttribute(ServerPage.SERVER_CSS); // サーバーが送った、<link> の先の写し
+            boolean sent = el.hasAttribute(ServerPage.SERVER_CSS); // サーバーが送った、<link> の先のコピー
             if (sent && used.stream().anyMatch(each -> !each.file().isEmpty() && el.getTextContent().contains(each.file().text()))) continue;
             if (sent || page.isEmpty()) {
                 found.add(new CssSheet(new SheetId(SheetId.Kind.PAGE, "", own), null, 1, 0, el.getTextContent(), true));

@@ -40,7 +40,7 @@ public final class ClientLogicThreads {
         executor = Objects.requireNonNull(e, "executor");
     }
 
-    /** ゲームの既定の実行器: 世界の面のページを同時に {@code threads} 個まで動かし、手前のページのためにもう 1 本を空けておく（{@link LogicWorkers}）。 */
+    /** ゲームの既定の実行器: ワールドの面のページを同時に {@code threads} 個まで動かし、手前のページのためにもう 1 本を空けておく（{@link LogicWorkers}）。 */
     public static Executor workers(int threads) {
         return new LogicWorkers(threads);
     }
@@ -63,7 +63,7 @@ public final class ClientLogicThreads {
     /**
      * Minecraft の状態を 1 つ読んで返す（論理の側が値を要るとき。Minecraft のスレッドで {@code read} を呼び、答えを待つ）。ビューを描く間の
      * Minecraft のスレッドは、論理の側を待っていることがあり（画像の知らせ）、そのときは上限まで互いに待ち合う（EF3-14）。使うのは利用者の
-     * 操作（貼り付け）とビューを作るときだけにし、組むたびに要る値は先に写しておく（{@code McGlyphAdvances}）。答えが無い・投げたときは
+     * 操作（貼り付け）とビューを作るときだけにし、組むたびに要る値は先にコピーしておく（{@code McGlyphAdvances}）。答えが無い・投げたときは
      * {@code fallback}。
      */
     public static <T> T fromGame(Supplier<T> read, T fallback) {

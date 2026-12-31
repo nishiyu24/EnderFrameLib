@@ -66,14 +66,14 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * ほかのワールドを写しで開く所の、サーバーの側。試すワールドは、サーバーのフォルダーの {@link Shelf#FOLDER} に作り、終わったら消す。1 人遊びの持ち主の引き継ぎと、
+ * ほかのワールドをコピーで開く所の、サーバーの側。試すワールドは、サーバーのフォルダーの {@link Shelf#FOLDER} に作り、終わったら消す。1 人遊びの持ち主の引き継ぎと、
  * Minecraft が保存した本物のワールドは、{@link ShelfCheck} が見る。
  */
 @GameTestHolder(McWorld.OWNER)
 @PrefixGameTestTemplate(false)
 public final class ShelfGameTest {
     private static final String PREFIX = "gt-";
-    /** 1.20.1（品物の形が今と違う、最後の版の 1 つ）。 */
+    /** 1.20.1（アイテムの形が今と違う、最後の版の 1 つ）。 */
     private static final int OLD = 3465;
 
     private ShelfGameTest() {}
@@ -128,7 +128,7 @@ public final class ShelfGameTest {
         }
     }
 
-    /** 途中で止めた写しを、進ませる。 */
+    /** 途中で止めたコピーを、進ませる。 */
     private static void go() {
         Semaphore held = Copying.turns;
         Copying.turns = null;
@@ -250,9 +250,9 @@ public final class ShelfGameTest {
         }).thenExecute(() -> helper.assertTrue(s.inner() == null && s.shut.size() == 1 && s.shut.getFirst().contains(why) && !Visits.waiting(s.outer.getUUID()), pick.world() + ": " + s.shut));
     }
 
-    // ------------------------------------------------------------------ 写しで開く
+    // ------------------------------------------------------------------ コピーで開く
 
-    /** 元のワールドの、自分の UUID の記録で遊べて、元のファイルは 1 つも変わらない。出て入ると、写しの続きから開く。 */
+    /** 元のワールドの、自分の UUID の記録で遊べて、元のファイルは 1 つも変わらない。出て入ると、コピーの続きから開く。 */
     @GameTest(template = "empty_floor", batch = "mcworld_copy", timeoutTicks = 8_000)
     public static void aCopyGoesOnFromWhereTheWorldWasLeft(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
@@ -287,7 +287,7 @@ public final class ShelfGameTest {
             });
             helper.assertTrue(!a.outer.getAdvancements().getOrStartProgress(root).isDone() && a.outer.getStats().getValue(Stats.CUSTOM.get(Stats.JUMP)) == 0, "the outer player got the advancement or the statistics");
         });
-        // 遊んだ写しを、別のワールドとして棚に置く
+        // 遊んだコピーを、別のワールドとして棚に置く
         q = in(out(q, helper, a).thenExecute(() -> {
             helper.assertTrue(files(first).equals(before), "the original world was changed");
             io(() -> {
@@ -311,7 +311,7 @@ public final class ShelfGameTest {
             same(helper, a, at[0], root);
             helper.assertTrue(InnerWorld.level().getBlockState(at[0].above()).is(Blocks.LAPIS_BLOCK), "the copy did not go on");
         });
-        // 写し直すと、確かめてから、元のワールドの姿に戻る
+        // コピーし直すと、確かめてから、元のワールドの姿に戻る
         q = question(out(q, helper, a), helper, a, new Pick(PREFIX + "played", true, false), "遊んだ分は消えます").thenExecute(() -> helper.assertTrue(Files.isRegularFile(Shelf.copies(server).resolve(PREFIX + "played").resolve("level.dat")), "the copy is gone before the answer"));
         q = in(q.thenExecute(() -> a.ask(new Pick(PREFIX + "played", true, true))), helper, a).thenExecute(() -> {
             same(helper, a, at[0], root);
@@ -349,7 +349,7 @@ public final class ShelfGameTest {
         out(q, helper, a).thenExecute(() -> remove(server, a)).thenSucceed();
     }
 
-    /** 写している最中（128 個のうち 64 個を写した所で止める）にやめると、写しも、写しかけの物も残らない。もう 1 度頼むと、初めから写して入れる。 */
+    /** コピーしている最中（128 個のうち 64 個をコピーした所で止める）にやめると、コピーも、コピー途中の物も残らない。もう 1 度頼むと、初めからコピーして入れる。 */
     @GameTest(template = "empty_floor", batch = "mcworld_copy_stop", timeoutTicks = 40_000)
     public static void leavingWhileTheWorldIsCopiedLeavesNothing(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
@@ -363,7 +363,7 @@ public final class ShelfGameTest {
         Someone a = new Someone(server, helper.getLevel(), "copy-stop", true);
         var q = helper.startSequence().thenExecute(() -> a.ask(pick("big"))).thenWaitUntil(() -> {
             a.read();
-            helper.assertTrue(a.said.stream().anyMatch(s -> s.text().contains("写しています")) && a.inner() == null && Copying.held(), "not copying yet: " + a.said); // 知らせは、64 個目で止まる前にも出る
+            helper.assertTrue(a.said.stream().anyMatch(s -> s.text().contains("コピーしています")) && a.inner() == null && Copying.held(), "not copying yet: " + a.said); // 知らせは、64 個目で止まる前にも出る
         }).thenExecute(() -> {
             helper.assertTrue(Visits.waiting(a.outer.getUUID()) && !Files.exists(copy), "the copy is already over");
             a.ask(false);
@@ -442,7 +442,7 @@ public final class ShelfGameTest {
 
     // ------------------------------------------------------------------ 外との境
 
-    /** 同じ UUID の外の人と取り違えない。写しからは、品物も命令も外へ出ない。 */
+    /** 同じ UUID の外の人と取り違えない。コピーからは、アイテムも命令も外へ出ない。 */
     @GameTest(template = "empty_floor", batch = "mcworld_copy_bounds", timeoutTicks = 8_000)
     public static void aCopyDoesNotReachTheOuterWorld(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
@@ -456,8 +456,8 @@ public final class ShelfGameTest {
         boolean fire = ours.getBoolean(GameRules.RULE_DOFIRETICK);
         BlockPos[] at = {null};
         var q = in(helper.startSequence().thenExecute(() -> a.ask(pick("bounds"))), helper, a).thenExecute(() -> {
-            b.ask(true); // 別の世界で遊んでいる人がいる間は、いつもの中の世界も開けない
-            helper.assertTrue(b.inner() == null && b.shut.size() == 1 && b.shut.getFirst().contains("別の中の世界"), "two worlds at once: " + b.shut);
+            b.ask(true); // 別のワールドで遊んでいる人がいる間は、いつもの中のワールドも開けない
+            helper.assertTrue(b.inner() == null && b.shut.size() == 1 && b.shut.getFirst().contains("別の中のワールド"), "two worlds at once: " + b.shut);
             at[0] = a.inner().blockPosition().offset(2, 0, 2);
             run(() -> {
                 InnerWorld.level().setBlockAndUpdate(at[0], Gate.block.defaultBlockState());
@@ -478,7 +478,7 @@ public final class ShelfGameTest {
             server.getCommands().performPrefixedCommand(a.outer.createCommandSourceStack().withPermission(4).withSuppressedOutput(), "mcworld run setblock " + gold.getX() + " " + gold.getY() + " " + gold.getZ() + " minecraft:gold_block");
             at[0] = gold;
         }).thenWaitUntil(() -> helper.assertTrue(InnerWorld.level().getBlockState(at[0]).is(Blocks.GOLD_BLOCK), "the owner's own command did not run"));
-        // 写している途中でやめると、何も残らない。続けて、いつもの中の世界を開くと、いつもの人になる
+        // コピーしている途中でやめると、何も残らない。続けて、いつもの中のワールドを開くと、いつもの人になる
         out(q, helper, a).thenExecute(() -> {
             a.ask(new Pick(PREFIX + "bounds", true, true));
             a.ask(false);
@@ -492,7 +492,7 @@ public final class ShelfGameTest {
             b.read();
             helper.assertTrue(!b.shut.isEmpty(), "no answer");
         }).thenExecute(() -> {
-            helper.assertTrue(b.shut.getFirst().contains("別の中の世界"), "two worlds at once: " + b.shut);
+            helper.assertTrue(b.shut.getFirst().contains("別の中のワールド"), "two worlds at once: " + b.shut);
             a.ask(false);
             b.ask(pick("bounds")); // 閉じ切るのを待って、開く
         }).thenWaitUntil(() -> {

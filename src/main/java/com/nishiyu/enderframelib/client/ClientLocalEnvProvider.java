@@ -144,6 +144,6 @@ public class ClientLocalEnvProvider {
         return env;
     }
 
-    /** テンプレート変数を写し直す間隔の下限。 */
+    /** テンプレート変数をコピーし直す間隔の下限。 */
     static final long ENV_INTERVAL_MS = 100L;
 }

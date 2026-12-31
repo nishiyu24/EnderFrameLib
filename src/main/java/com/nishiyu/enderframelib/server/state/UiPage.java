@@ -35,7 +35,7 @@ final class UiPage {
     private int version = 1;
     private boolean unreadable;
 
-    /** 今の本文で起きた間違い（サーバーの側の分）。 */
+    /** 今の本文で起きたエラー（サーバーの側の分）。 */
     final PageProblems problems = new PageProblems();
 
     private volatile boolean pinned;

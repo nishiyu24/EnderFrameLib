@@ -1,4 +1,4 @@
-/** 品物のツールチップにページを出す。 */
+/** アイテムのツールチップにページを出す。 */
 @ApiStatus.Internal
 package com.nishiyu.enderframelib.client.tooltip;
 

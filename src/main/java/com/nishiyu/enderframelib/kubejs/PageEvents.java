@@ -15,8 +15,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * ページの出来事を、台本の {@code EnderFrameEvents} へ渡す。相手はページの名前（{@link UIStateImpl#name}）。聞く台本が無ければ、何も作らない。操作と、ページを
- * 閉じたことは、クライアントの台本も自分のページの分を聞ける。
+ * ページの出来事を、スクリプトの {@code EnderFrameEvents} へ渡す。相手はページの名前（{@link UIStateImpl#name}）。聞くスクリプトが無ければ、何も作らない。操作と、ページを
+ * 閉じたことは、クライアントのスクリプトも自分のページの分を聞ける。
  */
 final class PageEvents implements UiWatcher {
 
@@ -55,13 +55,13 @@ final class PageEvents implements UiWatcher {
         return event == null || !action.post(ScriptType.SERVER, page.name(), event).interruptFalse();
     }
 
-    /** クライアントの台本のページの操作。台本が止めれば偽。 */
+    /** クライアントのスクリプトのページの操作。スクリプトが止めれば偽。 */
     boolean clientAction(PageAction event) {
         String name = event.getPage().getName();
         return !action.hasListeners(name) || !action.post(ScriptType.CLIENT, name, event).interruptFalse();
     }
 
-    /** クライアントの台本のページが、画面からも HUD からも消えた。 */
+    /** クライアントのスクリプトのページが、画面からも HUD からも消えた。 */
     void clientClosed(ScriptPage page, @Nullable Player player) {
         if (closed.hasListeners(page.getName())) closed.post(ScriptType.CLIENT, page.getName(), new PageClosed(page, player, page.getValues()));
     }

@@ -21,8 +21,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 台本が登録する、画面のブロック（EF12-5）。{@code startup_scripts} の {@code event.create('mypack:screen', 'enderframelib:screen')} が作る。
- * ブロックエンティティと描き手は、ブロックと一緒にここで登録するので、台本は書かなくてよい。
+ * スクリプトが登録する、画面のブロック（EF12-5）。{@code startup_scripts} の {@code event.create('mypack:screen', 'enderframelib:screen')} が作る。
+ * ブロックエンティティとレンダラーは、ブロックと一緒にここで登録するので、スクリプトは書かなくてよい。
  */
 @ReturnsSelf
 public final class ScreenBlockBuilder extends BlockBuilder {
@@ -68,7 +68,7 @@ public final class ScreenBlockBuilder extends BlockBuilder {
         }
     }
 
-    /** 台本のブロックの画面。ページは、画面の形が決まるたびに読み込む。 */
+    /** スクリプトのブロックの画面。ページは、画面の形が決まるたびに読み込む。 */
     static final class ScreenEntity extends EnderScreenBlockEntity {
         private final int pixelsPerBlock;
 

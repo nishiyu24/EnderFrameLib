@@ -1,4 +1,4 @@
-/** 見本のデスクトップ。 */
+/** サンプルのデスクトップ。 */
 @ApiStatus.Internal
 package com.nishiyu.enderframelib.devtools.client.desktop;
 

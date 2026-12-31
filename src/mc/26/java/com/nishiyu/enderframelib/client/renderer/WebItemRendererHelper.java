@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.function.Predicate;
 
-/** 手に持った品物と地図のページ。26 ではまだ作っていない（EF7-3）。 */
+/** 手に持ったアイテムと地図のページ。26 ではまだ作っていない（EF7-3）。 */
 public final class WebItemRendererHelper {
     private WebItemRendererHelper() {}
 

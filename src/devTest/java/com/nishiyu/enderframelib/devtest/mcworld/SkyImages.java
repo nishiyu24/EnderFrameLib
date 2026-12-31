@@ -6,7 +6,7 @@ import java.io.InputStream;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 
-/** 空の絵（太陽・月・雲・エンドの空）。遊ぶ人のリソースパックから実行時に読む（Minecraft のスレッド）。 */
+/** 空の絵（太陽・月・雲・エンドの空）。プレイヤーのリソースパックから実行時に読む（Minecraft のスレッド）。 */
 record SkyImages(Image sun, Image moon, Image clouds, Image end) {
     /** {@code 0xAARRGGBB} の画素。 */
     record Image(int width, int height, int[] argb) { }

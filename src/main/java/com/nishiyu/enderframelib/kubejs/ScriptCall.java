@@ -9,7 +9,7 @@ import dev.latvian.mods.rhino.WrappedException;
 import java.util.function.Supplier;
 
 /**
- * 台本が渡した関数を呼ぶ。失敗は、台本のファイル名と行つきで KubeJS の記録（{@code logs/kubejs/server.log} と {@code /kubejs errors}）へ出し、
+ * スクリプトが渡した関数を呼ぶ。失敗は、スクリプトのファイル名と行つきで KubeJS の記録（{@code logs/kubejs/server.log} と {@code /kubejs errors}）へ出し、
  * サーバーの処理は続ける。
  */
 final class ScriptCall {
@@ -32,7 +32,7 @@ final class ScriptCall {
     }
 
     /**
-     * 台本が呼んだ口の中身。書き間違い（{@link IllegalArgumentException} など）は、呼んだ行つきで投げ直す（そのままでは、KubeJS が行を落とす）。
+     * スクリプトが呼んだ口の中身。書き間違い（{@link IllegalArgumentException} など）は、呼んだ行つきで投げ直す（そのままでは、KubeJS が行を落とす）。
      */
     static <T> T checked(KubeJSContext cx, Supplier<T> call) {
         try {
@@ -42,7 +42,7 @@ final class ScriptCall {
         }
     }
 
-    /** 台本への注意。行を渡さない口は、KubeJS が推し量るので、出たり出なかったりする。 */
+    /** スクリプトへの注意。行を渡さない口は、KubeJS が推し量るので、出たり出なかったりする。 */
     static void warn(KubeJSContext cx, String message) { cx.getConsole().warn(message, SourceLine.of(cx), null, null); }
 
     void run(Runnable function) {

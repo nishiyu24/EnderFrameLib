@@ -24,11 +24,11 @@ import net.neoforged.neoforge.client.model.lighting.QuadLighter;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 組み立てる区画と周りの 26 区画の写しを、Minecraft の組み立てが読む世界として見せる（1 つの組み立てが 1 つのスレッドで使う）。生きた世界には触らない。
- * 塊の生きた物（ブロックエンティティ）は見せない: 別のスレッドから読むと、動いている途中の値が見える。模型に要る値は {@link ModelData} の写しで渡す。
+ * 組み立てる区画と周りの 26 区画のコピーを、Minecraft の組み立てが読むワールドとして見せる（1 つの組み立てが 1 つのスレッドで使う）。生きたワールドには触らない。
+ * 塊の生きた物（ブロックエンティティ）は見せない: 別のスレッドから読むと、動いている途中の値が見える。模型に要る値は {@link ModelData} のコピーで渡す。
  */
 final class RegionView implements BlockAndTintGetter {
-    /** 世界ごとに決まり、変わらない値（Minecraft のスレッドで写す）。 */
+    /** ワールドごとに決まり、変わらない値（Minecraft のスレッドでコピーする）。 */
     record Rules(int minY, int height, boolean flatShade, float[] shade, BiomeManager biomes, int blend) {
         static Rules of(net.minecraft.client.multiplayer.ClientLevel level, int blend) {
             float[] shade = new float[12];
@@ -158,7 +158,7 @@ final class RegionView implements BlockAndTintGetter {
         }
     }
 
-    /** {@code ClientLevel#calculateBlockTint} と同じ混ぜ方（周りの {@code (2r+1)²} マスの平均）を、写しから行う。 */
+    /** {@code ClientLevel#calculateBlockTint} と同じ混ぜ方（周りの {@code (2r+1)²} マスの平均）を、コピーから行う。 */
     @Override
     public int getBlockTint(BlockPos p, ColorResolver resolver) {
         Tint t = tints.computeIfAbsent(resolver, r -> new Tint(wide));

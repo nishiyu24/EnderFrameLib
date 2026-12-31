@@ -54,7 +54,7 @@ import org.lwjgl.glfw.GLFWNativeWin32;
 import org.lwjgl.system.windows.User32;
 
 /**
- * 中の世界の HUD と画面の実機の確認（{@link InnerCheck} の段）: 本物の画面と同じ中身で並べて撮る（look）、掛け合わせた操作の後に両側の中身を比べる（desk）、
+ * 中のワールドの HUD と画面の実機の確認（{@link InnerCheck} の段）: 本物の画面と同じ中身で並べて撮る（look）、掛け合わせた操作の後に両側の中身を比べる（desk）、
  * HUD を出したままの時間を測る（deskperf）。{@code mcworld.window=true} なら小さい窓のまま（本物は、窓と同じ大きさのゲームの画面で撮る）。
  */
 final class DeskCheck {
@@ -79,7 +79,7 @@ final class DeskCheck {
 
     // ------------------------------------------------------------------ 並べて撮る
 
-    /** 人として・その世界で命令を実行する口と、人。 */
+    /** 人として・そのワールドで命令を実行する口と、人。 */
     private record Side(String name, Consumer<String> as, String in, Supplier<ServerPlayer> who) { }
 
     private static final Side REAL = new Side("real", l -> command("execute as @a at @s run " + l), "execute in minecraft:overworld run ", () -> MC.getSingleplayerServer().getPlayerList().getPlayers().get(0)),
@@ -115,7 +115,7 @@ final class DeskCheck {
         sleep(1500);
     }
 
-    /** 本物の側。中の世界を開く前に撮る。 */
+    /** 本物の側。中のワールドを開く前に撮る。 */
     static void real() {
         int w = on(() -> MC.getWindow().getWidth()), h = on(() -> MC.getWindow().getHeight());
         if (McWorldCheck.WINDOWED) doing(() -> MC.getWindow().setWindowed(w * 7 / 10, h * 7 / 10));
@@ -204,7 +204,7 @@ final class DeskCheck {
         sleep(100);
     }
 
-    // ------------------------------------------------------------------ 台本の手
+    // ------------------------------------------------------------------ スクリプトの手
 
     private static double[] middle(AbstractContainerScreen<?> c, int slot) {
         Slot at = c.getMenu().slots.get(slot);
@@ -498,7 +498,7 @@ final class DeskCheck {
         type(s, "/time set 1");
         doing(() -> s.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0));
         boolean refused = until(() -> on(() -> said(s.client().gui().gui)).stream().anyMatch(l -> l.contains("命令は使えません")), 3_000, "断り");
-        result(open && heard && refused && server(() -> MC.getSingleplayerServer().overworld().getDayTime()) >= time, "チャットは中の世界に届き、命令は断る", on(() -> said(s.client().gui().gui)));
+        result(open && heard && refused && server(() -> MC.getSingleplayerServer().overworld().getDayTime()) >= time, "チャットは中のワールドに届き、命令は断る", on(() -> said(s.client().gui().gui)));
         result(on(() -> said(MC.gui)).equals(before) && on(() -> MC.screen == s && s.client().screen() == null), "外のチャットには出ない");
     }
 
@@ -644,7 +644,7 @@ final class DeskCheck {
             McWorldCheck.measuring = null;
             shut(s, GLFW.GLFW_KEY_ESCAPE);
         }
-        StringBuilder text = new StringBuilder("中の世界の HUD と画面・" + on(() -> MC.getWindow().getWidth() + "x" + MC.getWindow().getHeight()) + (McWorldCheck.WINDOWED ? "・小さい窓" : "・画面いっぱい") + "・見える塊 " + on(() -> s.view().radius) + "（ms。描画のスレッド）\n");
+        StringBuilder text = new StringBuilder("中のワールドの HUD と画面・" + on(() -> MC.getWindow().getWidth() + "x" + MC.getWindow().getHeight()) + (McWorldCheck.WINDOWED ? "・小さい窓" : "・画面いっぱい") + "・見える塊 " + on(() -> s.view().radius) + "（ms。描画のスレッド）\n");
         for (McWorldCheck.Times each : t) text.append(each.rows());
         text.append(first).append(on(() -> s.gui().counts())).append(String.format(Locale.ROOT, "、機械の負荷 %.0f%%\n", ((com.sun.management.OperatingSystemMXBean) java.lang.management.ManagementFactory.getOperatingSystemMXBean()).getCpuLoad() * 100));
         Files.writeString(Path.of("mcworld", "perf-desk.txt"), text);
@@ -653,7 +653,7 @@ final class DeskCheck {
         falls(true);
     }
 
-    /** 中の世界で、落ちたときに傷つくか。 */
+    /** 中のワールドで、落ちたときに傷つくか。 */
     private static void falls(boolean hurt) {
         server(() -> {
             InnerWorld.level().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_FALL_DAMAGE).set(hurt, null);
@@ -661,7 +661,7 @@ final class DeskCheck {
         });
     }
 
-    /** 初めて出す品物 36 種（数も全て違う）の持ち物を開いた瞬間。1 フレームの一番長い時間を、36 種ずつ 3 回。 */
+    /** 初めて出すアイテム 36 種（数も全て違う）の持ち物を開いた瞬間。1 フレームの一番長い時間を、36 種ずつ 3 回。 */
     private static String first(McWorldScreen s) {
         var kinds = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream().filter(i -> i.getDefaultMaxStackSize() == 64 && i != Items.AIR).toList();
         StringBuilder text = new StringBuilder("初めて出す 36 種の持ち物を開いた瞬間の、一番長い 1 フレーム（UI と 3D、ms）:");

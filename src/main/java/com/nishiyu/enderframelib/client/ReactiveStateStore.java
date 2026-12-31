@@ -21,12 +21,12 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * セッションの値の店（{@code data-bind}・{@code data-model}・{@code data-if}・{@code data-for} ほかへ写す値）。1 つのセッションに 1 つだけあり
- * （{@link SessionContext#stateStore}）、サーバーの値・画面の {@code state()}・欄に打った値が、全てここへ入る（EF8-5。以前は普通の画面が自分の店を
- * 別に持ち、2 つの店が同じページへ書いていた）。DOM へは、セッションのビューの公開の状態 {@link View#state()} を通して写す（M6f-7D）。
+ * セッションの値のストア（{@code data-bind}・{@code data-model}・{@code data-if}・{@code data-for} ほかへコピーする値）。1 つのセッションに 1 つだけあり
+ * （{@link SessionContext#stateStore}）、サーバーの値・画面の {@code state()}・欄に打った値が、全てここへ入る（EF8-5。以前は普通の画面が自分のストアを
+ * 別に持ち、2 つのストアが同じページへ書いていた）。DOM へは、セッションのビューの公開の状態 {@link View#state()} を通してコピーする（M6f-7D）。
  *
- * <p>値はどのスレッドから変えてもよい。ビューへ渡すのは論理の側で、そのときの店の値を渡すので、2 つのスレッドが同じ鍵を書いても、ページに出る値は
- * 店の値と同じになる。サプライヤは {@link #syncToDom} を呼んだスレッドで読み、見張りは Minecraft のスレッドで呼ぶ。サプライヤと見張りは今の画面の
+ * <p>値はどのスレッドから変えてもよい。ビューへ渡すのは論理の側で、そのときのストアの値を渡すので、2 つのスレッドが同じ鍵を書いても、ページに出る値は
+ * ストアの値と同じになる。サプライヤは {@link #syncToDom} を呼んだスレッドで読み、見張りは Minecraft のスレッドで呼ぶ。サプライヤと見張りは今の画面の
  * もので、画面がページを読むときと閉じるときに外す（{@link #clearBindings}）。</p>
  */
 public class ReactiveStateStore {
@@ -35,7 +35,7 @@ public class ReactiveStateStore {
 
     private final String sessionId;
     private final Supplier<View> view;
-    /** ビューへ渡す仕事をセッションの論理の側で動かす口（DOM へ写すのは論理の側。M3f-9b）。 */
+    /** ビューへ渡す仕事をセッションの論理の側で動かす口（DOM へコピーするのは論理の側。M3f-9b）。 */
     private final Consumer<Runnable> onLogic;
     private final PageProblems problems;
     private final Map<String, String> values = new ConcurrentHashMap<>();
@@ -48,7 +48,7 @@ public class ReactiveStateStore {
     /** 最後に値を渡したビュー（替われば全てを渡し直す）。 */
     private volatile View pushedTo;
 
-    /** {@code view} が今のビュー（無ければ null）を返し、{@code onLogic} がビューの論理の側で仕事を動かし、見張りの失敗を {@code problems} に足す店。 */
+    /** {@code view} が今のビュー（無ければ null）を返し、{@code onLogic} がビューの論理の側で仕事を動かし、見張りの失敗を {@code problems} に足すストア。 */
     ReactiveStateStore(String sessionId, Supplier<View> view, Consumer<Runnable> onLogic, PageProblems problems) {
         this.sessionId = sessionId;
         this.view = Objects.requireNonNull(view, "view");
@@ -111,7 +111,7 @@ public class ReactiveStateStore {
         setList(key, rows);
     }
 
-    /** 閉じたセッションの店 {@code old} から、サーバーが送ったもののほかを引き継ぐ。もうここにある鍵は、ここの方が新しい。 */
+    /** 閉じたセッションのストア {@code old} から、サーバーが送ったもののほかを引き継ぐ。もうここにある鍵は、ここの方が新しい。 */
     public void takeOver(ReactiveStateStore old) {
         old.values.forEach((key, value) -> {
             if (!old.serverKeys.contains(key) && values.putIfAbsent(key, value) == null) push(key);
@@ -153,7 +153,7 @@ public class ReactiveStateStore {
         if (key != null && !key.isEmpty()) set(key.trim(), value);
     }
 
-    /** 値（無ければビューの店が文書の {@code data-model} から取った初めの値。どちらも無ければ空）。 */
+    /** 値（無ければビューのストアが文書の {@code data-model} から取った初めの値。どちらも無ければ空）。 */
     public String get(String key) {
         String v = values.get(key);
         if (v != null) return v;
@@ -167,14 +167,14 @@ public class ReactiveStateStore {
         return v.isEmpty() && !values.containsKey(key) ? null : v;
     }
 
-    /** 値か一覧のある鍵の写し。 */
+    /** 値か一覧のある鍵のコピー。 */
     public Set<String> keys() {
         Set<String> keys = new HashSet<>(values.keySet());
         keys.addAll(lists.keySet());
         return keys;
     }
 
-    /** 今の値の写し（一覧は入らない）。 */
+    /** 今の値のコピー（一覧は入らない）。 */
     public Map<String, String> values() { return Map.copyOf(values); }
 
     public ReactiveStateStore setList(String key, List<Map<String, String>> items) {
@@ -186,7 +186,7 @@ public class ReactiveStateStore {
         return this;
     }
 
-    /** 行の写し。スクリプトは、文字でない値も入れる。 */
+    /** 行のコピー。スクリプトは、文字でない値も入れる。 */
     private static Map<String, String> row(Map<?, ?> cells) {
         Map<String, String> copy = new HashMap<>();
         cells.forEach((name, value) -> copy.put(String.valueOf(name), ItemSpecs.text(value)));
@@ -201,7 +201,7 @@ public class ReactiveStateStore {
         });
     }
 
-    /** 文書の節が替わった: ビューの店の今の値（打った値を含む）を、文書の全体へ当て直す。 */
+    /** 文書の節が替わった: ビューのストアの今の値（打った値を含む）を、文書の全体へ当て直す。 */
     void reapply() {
         toView(ViewState::forceSync);
     }
@@ -229,7 +229,7 @@ public class ReactiveStateStore {
         toView(state -> state.setList(key, lists.getOrDefault(key, List.of())));
     }
 
-    /** ビューの店への仕事 {@code action} をセッションの論理の側で動かす（ビューが無い・閉じていれば何もしない）。 */
+    /** ビューのストアへの仕事 {@code action} をセッションの論理の側で動かす（ビューが無い・閉じていれば何もしない）。 */
     private void toView(Consumer<ViewState> action) {
         onLogic.accept(() -> {
             ViewState state = state();
@@ -237,7 +237,7 @@ public class ReactiveStateStore {
         });
     }
 
-    /** 今のビューの店（無ければ null。論理の側）。ビューが替わったなら全てを渡し直してから返す。 */
+    /** 今のビューのストア（無ければ null。論理の側）。ビューが替わったなら全てを渡し直してから返す。 */
     private ViewState state() {
         View v = view.get();
         if (v == null || v.isClosed()) return null;

@@ -5,9 +5,9 @@
 <title>Minecraft in Minecraft</title>
 <style>
   * { box-sizing: border-box; }
-  /* 周りには、外の世界が少し暗く見える */
+  /* 周りには、外のワールドが少し暗く見える */
   body { margin: 0; font-family: sans-serif; background: #00000066; color: #fff; }
-  /* 中の世界の窓。枠は Minecraft の容れ物の画面と同じ、浮き出た灰色の板 */
+  /* 中のワールドの窓。枠は Minecraft の容れ物の画面と同じ、浮き出た灰色の板 */
   .frame { position: absolute; left: calc(15% - 16px); top: calc(12% - 38px); width: calc(70% + 32px); height: calc(70% + 54px); padding: 36px 14px 14px; background: #c6c6c6; border: 2px solid #000; border-radius: 6px; box-shadow: inset 3px 3px 0 #fff, inset -3px -3px 0 #555; }
   .bar { position: absolute; left: 16px; right: 16px; top: 8px; height: 20px; font-size: 15px; line-height: 20px; color: #404040; }
   .bar .keys { position: absolute; right: 0; top: 0; font-size: 12px; color: #606060; }
@@ -18,7 +18,7 @@
   #world { position: absolute; inset: 0; width: 100%; height: 100%; }
   .hud { pointer-events: none; }
   .off { display: none; }
-  /* 中の世界の HUD と画面。中身は、本物が描く命令から 1 つずつ作る（場所と大きさは要素の style） */
+  /* 中のワールドの HUD と画面。中身は、本物が描く命令から 1 つずつ作る（場所と大きさは要素の style） */
   .sheet { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
   /* 毎フレーム描き直される 3D の上で、HUD と画面は変わったときだけ描き直す（層に保つ） */
   .kept { will-change: transform; }

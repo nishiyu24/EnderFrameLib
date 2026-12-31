@@ -27,9 +27,9 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 
 /**
- * AI の道具とつなぐかを決める口（EF13-8）。初めは切ってあり、{@code /ef dev ai on} か、起動の引数 {@code -Denderframelib.ai=true} で、その起動の間だけ
- * つなげる。使わせるのはページの道具だけで、ゲームそのものの道具（EF13-14）は、{@code on game} か {@code -Denderframelib.ai=game} と書いたときだけ。
- * {@code /ef dev ai} は、今の様子と、AI の道具に写す設定を出す。つながっている間は、画面の上に印と、AI が今したことを出す。
+ * AI のツールとつなぐかを決める口（EF13-8）。初めは切ってあり、{@code /ef dev ai on} か、起動の引数 {@code -Denderframelib.ai=true} で、その起動の間だけ
+ * つなげる。使わせるのはページのツールだけで、ゲームそのもののツール（EF13-14）は、{@code on game} か {@code -Denderframelib.ai=game} と書いたときだけ。
+ * {@code /ef dev ai} は、今の様子と、AI のツールにコピーする設定を出す。つながっている間は、画面の上に印と、AI が今したことを出す。
  */
 final class AiCommand {
     private final AiLink link = new AiLink(Loader.gameFolder());
@@ -68,8 +68,8 @@ final class AiCommand {
     }
 
     /**
-     * @param playing ゲームそのものの道具も使わせるか
-     * @param setup   AI の道具に写す設定の、取り方
+     * @param playing ゲームそのもののツールも使わせるか
+     * @param setup   AI のツールにコピーする設定の、取り方
      */
     int on(boolean playing, Component setup, Answer to) {
         try {
@@ -98,7 +98,7 @@ final class AiCommand {
         return 1;
     }
 
-    /** チャットに出す、押すと設定を写す行。 */
+    /** チャットに出す、押すと設定をコピーする行。 */
     private static Component copy() {
         String settings = settings();
         Component copy = Component.literal("[").append(Component.translatable("commands.enderframelib_devtools.ai.copy")).append("]")
@@ -106,7 +106,7 @@ final class AiCommand {
         return Component.translatable("commands.enderframelib_devtools.ai.setup", copy);
     }
 
-    /** 多くの AI の道具が読む形の設定（この Java と、この DevTools と、このゲームのフォルダー）。 */
+    /** 多くの AI のツールが読む形の設定（この Java と、この DevTools と、このゲームのフォルダー）。 */
     static String settings() {
         List<Path> files = Loader.modFiles(DevTools.MODID);
         String all = files.stream().map(p -> p.toAbsolutePath().toString()).distinct().collect(Collectors.joining(File.pathSeparator));
@@ -122,7 +122,7 @@ final class AiCommand {
 
     private record Server(String command, List<String> args) {}
 
-    /** AI の道具がつながっているか（つながっている間は、いつも {@link #sign} を出す）。 */
+    /** AI のツールがつながっているか（つながっている間は、いつも {@link #sign} を出す）。 */
     boolean connected() { return link.connected() > 0; }
 
     /** つながっている間の印（画面の上の真ん中）。どの物よりも手前に描く。 */

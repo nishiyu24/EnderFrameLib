@@ -58,7 +58,7 @@ public class EnderConfigScreen extends AbstractEnderScreen {
         if (this.config == null) {
             return "<html><body style=\"padding:24px;color:#f38ba8;\">" + ConfigTexts.html(this.texts.common("missing") + ": " + modId) + "</body></html>";
         }
-        // ページを読み直しても（F5 ほか）下書きを今の設定で上書きしない（EF1-6）。欄へはこの後の状態の同期（data-model）が写す
+        // ページを読み直しても（F5 ほか）下書きを今の設定で上書きしない（EF1-6）。欄へはこの後の状態の同期（data-model）がコピーする
         if (!this.draftFilled) {
             this.draftFilled = true;
             for (EnderConfigManager.FieldSpec spec : this.config.fields) {

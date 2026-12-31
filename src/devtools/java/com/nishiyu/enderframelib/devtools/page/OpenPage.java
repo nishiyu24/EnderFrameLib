@@ -36,8 +36,8 @@ import java.util.stream.Collectors;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 開いているページ 1 枚。ページの一覧・要素の木・規則と箱・値を答えるのは、ここだけ: パネル・ページの試験・AI の道具は、別々にページを読まない。どのスレッドから
- * 呼んでもよく、答えは全て値の写し。木と要素の答えは、先に頼んだ仕事（入力など）をページが済ませた後のもので、答える前にページが閉じたら取り消しになる。
+ * 開いているページ 1 枚。ページの一覧・要素の木・規則とボックス・値を答えるのは、ここだけ: パネル・ページの試験・AI のツールは、別々にページを読まない。どのスレッドから
+ * 呼んでもよく、答えは全て値のコピー。木と要素の答えは、先に頼んだ仕事（入力など）をページが済ませた後のもので、答える前にページが閉じたら取り消しになる。
  */
 public final class OpenPage {
     /**
@@ -56,7 +56,7 @@ public final class OpenPage {
     /** 大きさ（CSS px）。 */
     public record Extent(int width, int height) {}
 
-    /** 選択子で探して、並べる数。 */
+    /** セレクターで探して、並べる数。 */
     private static final int MOST_FOUND = 100;
 
     private final SessionContext session;
@@ -69,7 +69,7 @@ public final class OpenPage {
 
     public SessionContext session() { return session; }
 
-    /** 開いている全てのページ（ID の順。ページの試験が、画面に出さずに動かしているページと、道具が自分のために開いたページを除く）。 */
+    /** 開いている全てのページ（ID の順。ページの試験が、画面に出さずに動かしているページと、ツールが自分のために開いたページを除く）。 */
     public static List<OpenPage> all() {
         return ClientWebManager.sessions().stream().filter(s -> !s.steered() && !s.ofTool()).sorted(Comparator.comparing(SessionContext::sessionId)).map(OpenPage::new).toList();
     }
@@ -109,7 +109,7 @@ public final class OpenPage {
         return session.ask(() -> element(at).map(el -> ElementFacts.of(session.view(), el, value(el), written.page(false).of(el))));
     }
 
-    /** 要素 {@code at} だけに合う CSS の選択子。もうページに無ければ空。 */
+    /** 要素 {@code at} だけに合う CSS のセレクター。もうページに無ければ空。 */
     public CompletableFuture<Optional<String>> selector(ElementHandle at) { return session.ask(() -> element(at).map(Selectors::of)); }
 
     /** 要素 {@code at} の HTML: 書いてあるまま。ページが作った要素なら、今の姿。もうページに無ければ空。 */
@@ -120,13 +120,13 @@ public final class OpenPage {
     /** 今の、要素の重なり。全ての要素を調べるので、毎フレームは頼まない。 */
     public CompletableFuture<PageLayers> layers() { return session.ask(() -> PageLayers.of(session)); }
 
-    /** ページのファイルを読み、間違いを調べる。ファイルを読み直すので、{@link #version} が替わったときだけ頼む。 */
+    /** ページのファイルを読み、エラーを調べる。ファイルを読み直すので、{@link #version} が替わったときだけ頼む。 */
     public CompletableFuture<PageCheck> check() { return session.ask(() -> new PageCheck(session)); }
 
     /** ページか CSS を読み直すたびに替わる数。 */
     public int version() { return session.files().version(); }
 
-    /** 今のページで起きた間違い（見つかった順。同じ PC で動くサーバーの側の分も。捨てられた CSS は {@link #check} で分かる）。 */
+    /** 今のページで起きたエラー（見つかった順。同じ PC で動くサーバーの側の分も。捨てられた CSS は {@link #check} で分かる）。 */
     public List<PageProblem> happened() {
         List<PageProblem> all = new ArrayList<>(session.problems().list());
         String missing = session.missingTemplate();
@@ -137,7 +137,7 @@ public final class OpenPage {
     }
 
     /**
-     * 選択子 {@code selector} に合い、すぐ中の文字に {@code text}（大文字と小文字は区別しない）を含む要素（文書の順に {@code most} 個まで）。選択子が
+     * セレクター {@code selector} に合い、すぐ中の文字に {@code text}（大文字と小文字は区別しない）を含む要素（文書の順に {@code most} 個まで）。セレクターが
      * 読めなければ {@link PageHands.Missed}。
      */
     public CompletableFuture<List<PageNode>> find(String selector, String text, int most) {
@@ -158,7 +158,7 @@ public final class OpenPage {
     }
 
     /**
-     * ページのコンソールに打った。スクリプトの動くページなら JavaScript として動かし、でなければ、CSS の選択子として要素を探す。答えは {@link PageConsole} の行。
+     * ページのコンソールに打った。スクリプトの動くページなら JavaScript として動かし、でなければ、CSS のセレクターとして要素を探す。答えは {@link PageConsole} の行。
      *
      * @param chosen 選んでいる要素（{@code $0}）
      */

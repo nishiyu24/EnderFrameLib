@@ -12,11 +12,11 @@ import java.util.function.BiConsumer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 品物・液体の画像の名前（M6f-7D・EF11-2）。{@code title} は、エンジンの標準のツールチップで出る。 */
+/** アイテム・液体の画像の名前（M6f-7D・EF11-2）。{@code title} は、エンジンの標準のツールチップで出る。 */
 class ImageTitlesTest {
     private static final Map<String, String> NAMES = Map.of("item:minecraft:diamond", "Diamond", "item:minecraft:emerald", "Emerald", "fluid:minecraft:water", "Water");
 
-    /** 画面が、品物のツールチップを自分で出しているか。 */
+    /** 画面が、アイテムのツールチップを自分で出しているか。 */
     private boolean tipped;
     private ImageTitles titles;
 
@@ -39,13 +39,13 @@ class ImageTitlesTest {
             assertEquals("", doc.getElementById("b").getAttribute("title"), "作者の title（空を含む）は残す");
             assertEquals("mine", doc.getElementById("b").getAttribute("alt"));
             assertEquals("Water", doc.getElementById("c").getAttribute("title"));
-            assertFalse(doc.getElementById("d").hasAttribute("title"), "名前の無い品物には付けない");
+            assertFalse(doc.getElementById("d").hasAttribute("title"), "名前の無いアイテムには付けない");
             assertFalse(doc.getElementById("e").hasAttribute("title"));
         });
     }
 
     @Test
-    @DisplayName("品物のツールチップを画面が出す間は、title を付けない（名前は alt に残る）。画面が閉じれば付け直す")
+    @DisplayName("アイテムのツールチップを画面が出す間は、title を付けない（名前は alt に残る）。画面が閉じれば付け直す")
     void aScreenShowsItsOwnTooltip() {
         tipped = true;
         page("<img id=a src='item:minecraft:diamond'><img id=c src='fluid:minecraft:water'><img id=b title='mine' src='item:minecraft:diamond'>", (doc, v) -> {
@@ -76,12 +76,12 @@ class ImageTitlesTest {
             v.frame(16, true); // MutationObserver の知らせはフレームの初めのマイクロタスクで届く
             assertEquals("Diamond", img.getAttribute("title"), "足した部分木の中の画像");
             assertEquals("Water", doc.getElementById("x").getAttribute("title"), "src を替えた画像");
-            assertEquals("Emerald", doc.getElementById("y").getAttribute("title"), "品物が替わった画像");
+            assertEquals("Emerald", doc.getElementById("y").getAttribute("title"), "アイテムが替わった画像");
             assertEquals("mine", doc.getElementById("z").getAttribute("title"));
 
             doc.getElementById("y").setAttribute("src", "item:unknown:x");
             v.frame(32, true);
-            assertFalse(doc.getElementById("y").hasAttribute("title"), "名前の分からない品物に、前の品物の名前を残さない");
+            assertFalse(doc.getElementById("y").hasAttribute("title"), "名前の分からないアイテムに、前のアイテムの名前を残さない");
             assertFalse(doc.getElementById("y").hasAttribute("alt"));
         });
     }

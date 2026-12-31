@@ -5,7 +5,7 @@ import io.github.bulixengine.web.Node;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 要素 1 つだけに合う CSS の選択子（EF13-9）。 */
+/** 要素 1 つだけに合う CSS のセレクター（EF13-9）。 */
 final class Selectors {
     private Selectors() {}
 

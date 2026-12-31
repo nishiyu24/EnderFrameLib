@@ -7,9 +7,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
-/** 描く実体の選び方（{@link Things}）。 */
+/** 描くエンティティの選び方（{@link Things}）。 */
 class ThingsTest {
-    /** 写しの世界は外の人の目の位置から始まるので、外の人の体は、目が離れるまで描かない（描くと、顔の内側で前がふさがる）。 */
+    /** コピーのワールドは外の人の目の位置から始まるので、外の人の体は、目が離れるまで描かない（描くと、顔の内側で前がふさがる）。 */
     @Test
     void hidesTheOuterBodyUntilTheEyeLeavesIt() {
         AABB body = new AABB(-0.3, 64, -0.3, 0.3, 65.8, 0.3);

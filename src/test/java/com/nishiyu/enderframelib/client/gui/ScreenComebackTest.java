@@ -90,7 +90,7 @@ class ScreenComebackTest {
         try {
             screen.removed();
         } catch (NullPointerException ignored) {
-            // コンテナの上位のクラスは Minecraft の実体を見る（試験には無い）
+            // コンテナの上位のクラスは Minecraft のエンティティを見る（試験には無い）
         }
     }
 
@@ -231,7 +231,7 @@ class ScreenComebackTest {
                 try {
                     machine.onClose();
                 } catch (NullPointerException ignored) {
-                    // 上位のクラスは Minecraft の実体を見る
+                    // 上位のクラスは Minecraft のエンティティを見る
                 }
             }
             setScreen(null);
@@ -316,7 +316,7 @@ class ScreenComebackTest {
         try {
             screen.onClose();
         } catch (NullPointerException ignored) {
-            // 上位のクラスは Minecraft の実体を見る
+            // 上位のクラスは Minecraft のエンティティを見る
         }
     }
 
@@ -366,7 +366,7 @@ class ScreenComebackTest {
     }
 
     @Test
-    @DisplayName("世界の画面にも映している状態は、機械の画面を閉じても残る")
+    @DisplayName("ワールドの画面にも映している状態は、機械の画面を閉じても残る")
     void closingAMachineKeepsTheSurfaceInTheWorld() {
         FromServer.openSurface(TEMPLATE, MACHINE, new CompoundTag(), 200, 100);
         Machine machine = new Machine();

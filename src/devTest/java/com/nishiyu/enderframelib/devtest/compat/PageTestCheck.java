@@ -12,8 +12,8 @@ import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
 
 /**
- * 世界にいる間に {@code /ef dev test} でページの試験を動かす（{@code -Dcompat.check=pagetest}。EF13-4）。ページは {@code devtest_tested.html}。起動の引数で
- * 動かす形は、見本の MOD（{@code examples/tiny-quarry} の {@code runPageTests}）が見せる。
+ * ワールドにいる間に {@code /ef dev test} でページの試験を動かす（{@code -Dcompat.check=pagetest}。EF13-4）。ページは {@code devtest_tested.html}。起動の引数で
+ * 動かす形は、サンプルの MOD（{@code examples/tiny-quarry} の {@code runPageTests}）が見せる。
  */
 final class PageTestCheck {
     private static final Minecraft MC = Minecraft.getInstance();

@@ -39,7 +39,7 @@ public final class OsVideoDecoder implements VideoDecoder {
         this(officialDecoder(), ResourceVideos.game(), OsVideoDecoder::resolveYouTube);
     }
 
-    /** 試験: 公式の復号器・資源の読み手・写しの置き場所を差し替える。 */
+    /** 試験: 公式の復号器・資源の読み手・コピーの置き場所を差し替える。 */
     OsVideoDecoder(VideoDecoder engine, Function<String, InputStream> resources, Supplier<Path> cacheDir) {
         this(engine, resources, cacheDir, OsVideoDecoder::resolveYouTube);
     }
@@ -136,7 +136,7 @@ public final class OsVideoDecoder implements VideoDecoder {
     /** 資源を読み直した: 次に開くときに、中身を読み直す。 */
     public void resourcesReloaded() { resources.forget(); }
 
-    /** 使わなくなった動画の写しを、裏で消す（エンジンを作ったときに 1 度。EF4-3）。 */
+    /** 使わなくなった動画のコピーを、裏で消す（エンジンを作ったときに 1 度。EF4-3）。 */
     public void dropOldCopies() {
         if (net.minecraft.client.Minecraft.getInstance() == null) return; // 試験: ゲームのフォルダーが無い
         Thread t = new Thread(() -> {

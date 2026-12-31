@@ -20,10 +20,10 @@ import net.minecraft.util.datafix.DataFixTypes;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 中の世界にいる人の名札と記録（持ち物と場所・進捗・統計）、サーバーの「誰がいるか」の表の入れ替え（サーバーのスレッドだけ）。
+ * 中のワールドにいる人の名札と記録（持ち物と場所・進捗・統計）、サーバーの「誰がいるか」の表の入れ替え（サーバーのスレッドだけ）。
  *
- * <p>写しで開いたワールドでは、中の人は、そのワールドを遊んでいた人の UUID を使う（手なずけた動物・進捗・統計は UUID でつながっている）。1 人遊びでは外の人と同じ
- * UUID になるので、中の処理の間は、UUID で引く表も中の人だけの物に替える（{@link #swap}）。名前は、どの世界でも外の人と違う（{@link Tunnel#inner}）。</p>
+ * <p>コピーで開いたワールドでは、中の人は、そのワールドを遊んでいた人の UUID を使う（手なずけた動物・進捗・統計は UUID でつながっている）。1 人遊びでは外の人と同じ
+ * UUID になるので、中の処理の間は、UUID で引く表も中の人だけの物に替える（{@link #swap}）。名前は、どのワールドでも外の人と違う（{@link Tunnel#inner}）。</p>
  */
 final class Records {
     private final MinecraftServer server;
@@ -95,11 +95,11 @@ final class Records {
         return Tunnel.inner(outer.getGameProfile(), file.host.getUUID("UUID"), usual.getName());
     }
 
-    // ------------------------------------------------------------------ 読み書き（中の世界のフォルダーの中だけ）
+    // ------------------------------------------------------------------ 読み書き（中のワールドのフォルダーの中だけ）
 
     private Path path(String folder, UUID id, String end) { return file.folder.resolve(folder).resolve(id + end); }
 
-    /** {@code id} の進捗と統計を読んでおく（中の処理の間。{@code ServerPlayer} は、無ければ外の世界のフォルダーから読む）。 */
+    /** {@code id} の進捗と統計を読んでおく（中の処理の間。{@code ServerPlayer} は、無ければ外のワールドのフォルダーから読む）。 */
     void prepare(UUID id) {
         live.stats().put(id, new ServerStatsCounter(server, path("stats", id, ".json").toFile()));
         live.advancements().put(id, new PlayerAdvancements(server.getFixerUpper(), list, server.getAdvancements(), path("advancements", id, ".json"), null)); // 持ち主は、ServerPlayer が作られるときに決まる

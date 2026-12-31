@@ -132,12 +132,12 @@ public final class StateNbtConverter {
     }
 
     /**
-     * 値の写し: 配列・一覧・表は中身まで写す（一覧と表の写しは書き換えられない）。品物は {@link ItemText} の文字にする。ほかの値はそのまま返す。入れた後の書き換えが、送った値と
+     * 値のコピー: 配列・一覧・表は中身までコピーする（一覧と表のコピーは書き換えられない）。アイテムは {@link ItemText} の文字にする。ほかの値はそのまま返す。入れた後の書き換えが、送った値と
      * 比べる「前の値」まで変えないようにする（EF6-4）。
      */
     public static @Nullable Object snapshot(@Nullable Object value) { return snapshot(value, stack -> ItemText.of(stack, registries())); }
 
-    /** @param item 品物を文字にする（クライアントでは、つないでいるワールドの登録簿で読む） */
+    /** @param item アイテムを文字にする（クライアントでは、つないでいるワールドの登録簿で読む） */
     public static @Nullable Object snapshot(@Nullable Object value, Function<ItemStack, String> item) {
         return switch (value) {
             case byte[] a -> a.clone();
@@ -153,7 +153,7 @@ public final class StateNbtConverter {
                 map.forEach((k, v) -> copy.put(k, snapshot(v, item)));
                 yield Collections.unmodifiableMap(copy);
             }
-            case ItemStack stack -> item.apply(stack); // 品物は書き換えられ、比べられない（EF11-2）
+            case ItemStack stack -> item.apply(stack); // アイテムは書き換えられ、比べられない（EF11-2）
             case null, default -> value;
         };
     }

@@ -25,7 +25,7 @@ class PageHandsTest {
     @AfterEach
     void close() { ClientWebManager.clearSession(ID); }
 
-    /** 遊ぶ人のマウスが、ページの別の所にあるか（ゲームは、ページが変わるたびにその場所を送る）。 */
+    /** プレイヤーのマウスが、ページの別の所にあるか（ゲームは、ページが変わるたびにその場所を送る）。 */
     private volatile boolean realMouse;
 
     /** {@code work} を裏で動かし、終わるまで、ゲームの代わりにフレームを進める。 */

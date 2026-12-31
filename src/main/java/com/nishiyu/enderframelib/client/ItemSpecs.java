@@ -15,13 +15,13 @@ import net.minecraft.world.level.material.Fluids;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ページに書いた品物・液体の名前から、Minecraft の品物・液体を引く。品物は {@link ItemText} の形（{@link ItemReader}）、液体は {@code 名前空間:id}。
+ * ページに書いたアイテム・液体の名前から、Minecraft のアイテム・液体を引く。アイテムは {@link ItemText} の形（{@link ItemReader}）、液体は {@code 名前空間:id}。
  * 名前が不正・登録に無いなら空。どのスレッドから呼んでもよい。
  */
 public final class ItemSpecs {
     private ItemSpecs() {}
 
-    /** 品物（部品と数も）。 */
+    /** アイテム（部品と数も）。 */
     public static ItemStack item(@Nullable String text) { return text == null ? ItemStack.EMPTY : ItemReader.read(text, registries()); }
 
     /** 今つながっているワールドの登録簿（つながっていなければ、エンチャントのような、ワールドが決めるものの無い登録簿）。 */
@@ -35,7 +35,7 @@ public final class ItemSpecs {
         static final HolderLookup.Provider REGISTRIES = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
     }
 
-    /** ページの値の文字。品物は、部品ごと {@link ItemText} の形にする。 */
+    /** ページの値の文字。アイテムは、部品ごと {@link ItemText} の形にする。 */
     public static String text(@Nullable Object value) {
         return value == null ? "" : value instanceof ItemStack stack ? ItemText.of(stack, registries()) : String.valueOf(value);
     }
@@ -49,7 +49,7 @@ public final class ItemSpecs {
         }
     }
 
-    /** 画像の {@code src}（{@code item:…}・{@code fluid:…}）の表示名（{@link com.nishiyu.enderframelib.dom.ImageTitles}）。品物・液体の画像でなければ null。 */
+    /** 画像の {@code src}（{@code item:…}・{@code fluid:…}）の表示名（{@link com.nishiyu.enderframelib.dom.ImageTitles}）。アイテム・液体の画像でなければ null。 */
     static @Nullable String title(String src) {
         try {
             if (src.startsWith("item:")) {

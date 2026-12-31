@@ -147,7 +147,7 @@ final class ModRatchetSupport {
     private static final Pattern ANONYMOUS_SUBCLASS = Pattern.compile("\\bnew\\s+(\\w+)\\s*(?:<[^>]*>)?\\s*\\([^;{]*?\\)\\s*\\{");
 
     /**
-     * {@code codeByFile} の抽象の型のうち、子が 1 つだけのもの。{@code users} は、子だけを数える（見本の MOD。{@code api} の基底の型は、
+     * {@code codeByFile} の抽象の型のうち、子が 1 つだけのもの。{@code users} は、子だけを数える（サンプルの MOD。{@code api} の基底の型は、
      * ほかの MOD が継ぐ）。
      */
     static List<String> singleChildSuperclasses(Map<String, String> codeByFile, Map<String, String> users) {

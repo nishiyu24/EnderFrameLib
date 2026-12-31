@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 世界の中の面の文字の欄を編集する間だけ開く、見えない画面（カーソルを自由にしてキーと文字を受ける）。編集はエンジンが行い（ビューの
+ * ワールドの中の面の文字の欄を編集する間だけ開く、見えない画面（カーソルを自由にしてキーと文字を受ける）。編集はエンジンが行い（ビューの
  * フォーカス・キャレット・選択・IME。エンジンの計画書 §2.5 の M6f-7C）、ここはキー・文字・ポインターをビューの入力の口へ渡すだけ。Esc か、
  * 1 行の欄の Enter で編集を抜けて閉じる。欄の外を押して離したとき、フォーカスが文字の欄でなくなっていれば閉じる。
  */
@@ -79,7 +79,7 @@ public class InvisibleInputScreen extends Screen {
             this.onClose();
             return;
         }
-        // 世界内のUIを操作している場合、プレイヤーが画面から離れすぎたら自動で閉じる
+        // ワールド内のUIを操作している場合、プレイヤーが画面から離れすぎたら自動で閉じる
         if (this.minecraft != null && this.minecraft.player != null && this.minecraft.level != null) {
             if (distanceSqrToScreen() > MAX_INTERACTION_DIST_SQR) {
                 this.onClose();

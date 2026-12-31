@@ -50,7 +50,7 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** 品物の枠のあるページ（EF11-3）: 枠の決まりをサーバーが守り、どう押されても品物が増えも減りもせず、開いてよい間だけ開く。 */
+/** アイテムの枠のあるページ（EF11-3）: 枠の決まりをサーバーが守り、どう押されてもアイテムが増えも減りもせず、開いてよい間だけ開く。 */
 @GameTestHolder(EnderFrameLib.MODID)
 @PrefixGameTestTemplate(false)
 public class PageMenuGameTest {
@@ -121,7 +121,7 @@ public class PageMenuGameTest {
         held.setItem(9, new ItemStack(Items.COAL, 10)); // 枠 0 に 4、残りは 1 つまでの枠に 1、その残りは手元のまま
         click(player, MAIN, 0, ClickType.QUICK_MOVE);
         same(helper, "minecraft:coal*64 minecraft:coal*1 minecraft:coal*5", named(items.getItem(0)) + " " + named(items.getItem(4)) + " " + named(held.getItem(9)), "coal");
-        held.setItem(10, new ItemStack(Items.IRON_INGOT, 5)); // 取るだけの枠に同じ品物があっても足さない。何でも入る枠は満ちているので、動かない
+        held.setItem(10, new ItemStack(Items.IRON_INGOT, 5)); // 取るだけの枠に同じアイテムがあっても足さない。何でも入る枠は満ちているので、動かない
         click(player, MAIN + 1, 0, ClickType.QUICK_MOVE);
         same(helper, "minecraft:iron_ingot*3 minecraft:iron_ingot*5 ", named(items.getItem(2)) + " " + named(held.getItem(10)) + " " + named(held.getItem(0)), "iron");
         held.setItem(11, new ItemStack(Items.OAK_PLANKS, 5)); // Shift＋クリックでは入れない枠
@@ -130,7 +130,7 @@ public class PageMenuGameTest {
         click(player, 5, 0, ClickType.QUICK_MOVE); // ページからは、持ち物の後ろから
         same(helper, " minecraft:stone*64", named(items.getItem(5)) + " " + named(held.getItem(8)), "from the page");
 
-        // その品物を入れる枠がページに無ければ、持ち物とホットバーの間で移る
+        // そのアイテムを入れる枠がページに無ければ、持ち物とホットバーの間で移る
         EnderFrameAPI.get().open(player, PAGE, PageMenu.create().slot(items, 0, s -> s.accepts(Ingredient.of(Items.COAL))).slot(items, 2, s -> s.takeOnly()));
         click(player, 2 + 1, 0, ClickType.QUICK_MOVE);
         same(helper, "minecraft:iron_ingot*3  minecraft:iron_ingot*5", named(items.getItem(2)) + " " + named(held.getItem(10)) + " " + named(held.getItem(0)), "to the hotbar");
@@ -139,7 +139,7 @@ public class PageMenuGameTest {
         finish(helper, player);
     }
 
-    /** 2 人が同じ容れ物を好き勝手に押し、1 人は接続が切れ、1 人は閉じる。品物の数は、床に落ちた分も合わせて変わらない。 */
+    /** 2 人が同じ容れ物を好き勝手に押し、1 人は接続が切れ、1 人は閉じる。アイテムの数は、床に落ちた分も合わせて変わらない。 */
     @GameTest(template = "empty_floor", batch = "page_menu_many_clicks", timeoutTicks = 400)
     public static void noClickMakesOrLosesAnItem(GameTestHelper helper) {
         for (int seed = 0; seed < 6; seed++) {
@@ -189,7 +189,7 @@ public class PageMenuGameTest {
         if (!kept) helper.fail("a rule was broken: " + listed(items));
     }
 
-    /** クライアントが先に出す答えは、サーバーの答えと同じ（違うと、品物が一度消えたり戻ったりして見える）。 */
+    /** クライアントが先に出す答えは、サーバーの答えと同じ（違うと、アイテムが一度消えたり戻ったりして見える）。 */
     @GameTest(template = "empty_floor", batch = "page_menu_client", timeoutTicks = 200)
     public static void theClientKnowsTheSameAnswer(GameTestHelper helper) {
         ServerPlayer player = player(helper), seen = player(helper);
@@ -238,12 +238,12 @@ public class PageMenuGameTest {
         click(player, 0, 0, ClickType.PICKUP);
         chest.setItem(1, new ItemStack(Items.DIAMOND, 3));
         helper.getLevel().removeBlock(pos, false);
-        chest.setItem(1, new ItemStack(Items.DIAMOND, 3)); // 壊れた容れ物に、まだ品物があるとしても
+        chest.setItem(1, new ItemStack(Items.DIAMOND, 3)); // 壊れた容れ物に、まだアイテムがあるとしても
         click(player, 1, 0, ClickType.PICKUP);
         same(helper, "", named(carried(player)), "items came out of a block that is gone");
         ticked(helper, player, false, "a block that is gone");
 
-        // 遠くへ行った（at で指した、品物の枠の無いブロック）
+        // 遠くへ行った（at で指した、アイテムの枠の無いブロック）
         chest(helper, pos);
         EnderFrameAPI.get().open(player, PAGE, PageMenu.create().slots(new SimpleContainer(1)).at(helper.getLevel().getBlockEntity(pos)));
         ticked(helper, player, true, "a block in reach");
@@ -355,7 +355,7 @@ public class PageMenuGameTest {
         finish(helper, player);
     }
 
-    // ------------------------------------------------------------------ 道具
+    // ------------------------------------------------------------------ ツール
 
     /** EnderFrameLib のあるクライアントの人（サバイバル）。 */
     static ServerPlayer player(GameTestHelper helper) {

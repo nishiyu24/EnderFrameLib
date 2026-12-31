@@ -25,7 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * ツールチップのページ 1 つの入れ物（EF8-7）: 品物を替えた後、その品物の絵が出来るまでは出さない。出すときは、いつも今の品物の絵。絵は、確定した
+ * ツールチップのページ 1 つの入れ物（EF8-7）: アイテムを替えた後、そのアイテムの絵が出来るまでは出さない。出すときは、いつも今のアイテムの絵。絵は、確定した
  * フレームの箱の大きさで見分ける。
  */
 class TipPageTest {
@@ -105,11 +105,11 @@ class TipPageTest {
                 assertTrue(n < 3, "3 フレームで出る");
                 show = frame(percent(percent), at);
             }
-            assertEquals(percent, page.width(), "出すなら、今の品物の絵");
+            assertEquals(percent, page.width(), "出すなら、今のアイテムの絵");
         }
     }
 
-    /** 耐久値が減り続ける道具を指していても、ツールチップは消えない（遅れてよい）。 */
+    /** 耐久値が減り続けるツールを指していても、ツールチップは消えない（遅れてよい）。 */
     @Test
     void theSameItemStaysWhileItsValuesChange() {
         until(percent(100), at(0, "pickaxe"));
@@ -120,7 +120,7 @@ class TipPageTest {
         }
     }
 
-    /** 値の同じ品物へ移っても、ページは変わらないので、新しいフレームを待たない。 */
+    /** 値の同じアイテムへ移っても、ページは変わらないので、新しいフレームを待たない。 */
     @Test
     void anItemWithTheSameValuesIsShownAtOnce() {
         until(percent(40), at(0, "pickaxe"));
@@ -138,7 +138,7 @@ class TipPageTest {
         assertEquals(40, page.width());
     }
 
-    /** 値を入れた直後（まだ組んでいない）に、同じ値の別の品物へ移る。 */
+    /** 値を入れた直後（まだ組んでいない）に、同じ値の別のアイテムへ移る。 */
     @Test
     void valuesThatAreNotInThePictureYetDoNotCount() {
         until(percent(40), at(0, "pickaxe"));
@@ -148,13 +148,13 @@ class TipPageTest {
         assertEquals(90, page.width());
     }
 
-    /** 枠の無い一覧（JEI など）では、同じ種類でも、中身の違う品物へ移ったら前の絵を出さない。 */
+    /** 枠の無い一覧（JEI など）では、同じ種類でも、中身の違うアイテムへ移ったら前の絵を出さない。 */
     @Test
     void outsideOfSlotsTheItemAndTheMouseTellTheTarget() {
         until(percent(40), new Target(null, "pickaxe", "new", 10, 10));
         assertEquals(Show.NOTHING, look(percent(90), new Target(null, "pickaxe", "damage 700", 30, 10)));
         until(percent(90), new Target(null, "pickaxe", "damage 700", 30, 10));
-        assertEquals(Show.PAGE, look(percent(89), new Target(null, "pickaxe", "damage 701", 30, 10)), "マウスが動いていなければ、同じ品物の値が変わっただけ");
+        assertEquals(Show.PAGE, look(percent(89), new Target(null, "pickaxe", "damage 701", 30, 10)), "マウスが動いていなければ、同じアイテムの値が変わっただけ");
     }
 
     /** 種類の違うページは、同じ入れ物に読み込む。前のページの絵も、前のページだけの値も残さない。 */
@@ -191,7 +191,7 @@ class TipPageTest {
             show = frame(changing, at(i % 2, i % 2 == 0 ? "pickaxe" : "sword"));
             assertFalse(show == Show.PAGE);
         }
-        assertEquals(Show.MINECRAFT, show, "値と品物が替わり続けても、500 ms で戻す");
+        assertEquals(Show.MINECRAFT, show, "値とアイテムが替わり続けても、500 ms で戻す");
         until(percent(40), at(0, "pickaxe"));
     }
 

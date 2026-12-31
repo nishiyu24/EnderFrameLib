@@ -13,30 +13,30 @@ import java.util.function.Supplier;
 
 /**
  * Minecraft の書体の字の送り幅の表（M3f-9b。計画書 §1.18 決定 CE）。Minecraft の {@link Font} は描画スレッドのもの（字形の記憶と書体の
- * 組は同期していない）なので、セッションの論理のスレッドからは測らない。字の送り幅を 256 字の塊ごとに Minecraft のスレッドで写し、論理の
- * スレッドは写した表を足して幅を出す（Minecraft の {@code Font#width} も字ごとの送り幅の和の切り上げ。カーニングは無い）。
+ * 組は同期していない）なので、セッションの論理のスレッドからは測らない。字の送り幅を 256 字の塊ごとに Minecraft のスレッドでコピーし、論理の
+ * スレッドはコピーした表を足して幅を出す（Minecraft の {@code Font#width} も字ごとの送り幅の和の切り上げ。カーニングは無い）。
  *
- * <p>よく出る塊は、Minecraft のスレッドが刻みごとに少しずつ写しておく（{@link #fill}）。ほかの塊は、文字列ごとにまとめて Minecraft のスレッドへ 1 回頼んで待つ。
+ * <p>よく出る塊は、Minecraft のスレッドが刻みごとに少しずつコピーしておく（{@link #fill}）。ほかの塊は、文字列ごとにまとめて Minecraft のスレッドへ 1 回頼んで待つ。
  * ビューを描く間の Minecraft のスレッドは、論理の側を待っていることがあり（画像の知らせ）、そのときは互いに待ち合う（EF3-14）ので、
  * 答えが無いまま待つのは合わせて {@link #PATIENCE} までにし、過ぎたら「分からない」と答えて、届いてから測り直す。Minecraft のスレッドの上か、
- * 戻す口が呼び手のスレッドなら、その場で写す。表は書体の登録が変わると面ごと捨てる（{@link McHostFont#clear}）。</p>
+ * 戻す口が呼び手のスレッドなら、その場でコピーする。表は書体の登録が変わると面ごと捨てる（{@link McHostFont#clear}）。</p>
  *
  * <p>{@code §} と次の 1 字は Minecraft の書式の印として幅に入れない（{@code §l} で太字、色と {@code §r} で戻す。{@code Font#width} と同じ
  * 読み方）。</p>
  */
 final class McGlyphAdvances {
     private static final int BLOCK = 256;
-    /** 先に写す塊の終わり。 */
+    /** 先にコピーする塊の終わり。 */
     private static final int END = 0x1FC;
     /** 答えが無いまま待ってよい合計（ナノ秒）。 */
     private static final long PATIENCE = 1_000_000_000L;
 
-    /** 塊 1 つ。写し終えるまでは、頼んである。 */
+    /** 塊 1 つ。コピーし終えるまでは、頼んである。 */
     private static final class Block {
         final CompletableFuture<float[]> copied = new CompletableFuture<>();
     }
 
-    /** 塊の番号 → 送り幅を写す（Minecraft のスレッドで呼ぶ）。 */
+    /** 塊の番号 → 送り幅をコピーする（Minecraft のスレッドで呼ぶ）。 */
     private final IntFunction<float[]> copyBlock;
     /** 塊の番号 → 送り幅（前半 256 が通常、後半 256 が太字）。書体が無ければ {@link #NO_FONT}（Minecraft の無い環境。書体の登録が変われば面ごと捨てる）。 */
     private final ConcurrentHashMap<Integer, Block> blocks = new ConcurrentHashMap<>();
@@ -45,12 +45,12 @@ final class McGlyphAdvances {
     /** 待ってよい残り。答えが届くたびに戻す。 */
     private final AtomicLong patience = new AtomicLong(PATIENCE);
     private volatile boolean guessed;
-    /** 次に先に写す塊（Minecraft のスレッドだけが触る）。 */
+    /** 次に先にコピーする塊（Minecraft のスレッドだけが触る）。 */
     private int next;
     static final float[] NO_FONT = new float[0];
 
     /**
-     * @param copyBlock 塊の番号から送り幅（前半 256 が通常、後半 256 が太字。書体が無ければ {@link #NO_FONT}）を写す（Minecraft のスレッドで呼ぶ）
+     * @param copyBlock 塊の番号から送り幅（前半 256 が通常、後半 256 が太字。書体が無ければ {@link #NO_FONT}）をコピーする（Minecraft のスレッドで呼ぶ）
      * @param late      「分からない」と答えた後で幅が届いたときにすること（測り直す）
      */
     McGlyphAdvances(IntFunction<float[]> copyBlock, Runnable late) {
@@ -63,7 +63,7 @@ final class McGlyphAdvances {
         return new McGlyphAdvances(index -> copy(font.get(), index), ClientWebManager::fontsChanged);
     }
 
-    /** 書体の塊の送り幅を写す（Minecraft のスレッド）。 */
+    /** 書体の塊の送り幅をコピーする（Minecraft のスレッド）。 */
     static float[] copy(Font f, int index) {
         if (f == null) return NO_FONT;
         float[] out = new float[BLOCK * 2];
@@ -124,7 +124,7 @@ final class McGlyphAdvances {
     /** 頼んである塊の送り幅（論理の側。まだ分からなければ null）。 */
     private float[] block(int index) {
         Block b = blocks.get(index);
-        if (b == null) return null; // 写せなかった。次に測るときに、また頼む
+        if (b == null) return null; // コピーできなかった。次に測るときに、また頼む
         if (b.copied.isDone()) return b.copied.join();
         long t0 = System.nanoTime();
         float[] answer = ClientLogicThreads.await(b.copied, patience.get(), null);
@@ -134,7 +134,7 @@ final class McGlyphAdvances {
         return b.copied.getNow(null);
     }
 
-    /** 塊を写す（Minecraft のスレッド）。写せなければ、次に聞かれたときにまた頼む。 */
+    /** 塊をコピーする（Minecraft のスレッド）。コピーできなければ、次に聞かれたときにまた頼む。 */
     private void copyTo(int index, Block b) {
         if (b.copied.isDone()) return;
         float[] out = null;
@@ -152,8 +152,8 @@ final class McGlyphAdvances {
     }
 
     /**
-     * よく出る塊（基本多言語面と、絵文字の U+1F000〜U+1FBFF）を、時刻 {@code until}（{@link System#nanoTime}）まで少しずつ写す（Minecraft のスレッド）。
-     * 1 度に少なくとも 1 つ進む。書体がまだ無ければ、次に呼ばれたときに写す。
+     * よく出る塊（基本多言語面と、絵文字の U+1F000〜U+1FBFF）を、時刻 {@code until}（{@link System#nanoTime}）まで少しずつコピーする（Minecraft のスレッド）。
+     * 1 度に少なくとも 1 つ進む。書体がまだ無ければ、次に呼ばれたときにコピーする。
      */
     void fill(long until) {
         while (next < END) {

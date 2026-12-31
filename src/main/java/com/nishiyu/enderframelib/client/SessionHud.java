@@ -8,7 +8,7 @@ public final class SessionHud {
     /** 論理の側が文書を読んだときに結ぶ。Minecraft のスレッドは、購読と照準のデータを集めるときに読む。 */
     private volatile @Nullable HudTemplateConfig config;
     private volatile @Nullable TrackerEntry tracker;
-    /** テンプレートへ最後に写した照準のデータ（Minecraft のスレッドが集めて比べる。論理の側は、文書を外したときに捨てる）。 */
+    /** テンプレートへ最後にコピーした照準のデータ（Minecraft のスレッドが集めて比べる。論理の側は、文書を外したときに捨てる）。 */
     private volatile @Nullable Map<String, String> lastData;
     private int tick;
     private final SizeWait size = new SizeWait();
@@ -26,10 +26,10 @@ public final class SessionHud {
 
     public @Nullable Map<String, String> lastData() { return lastData; }
 
-    /** @param data 写したデータ（写せなかったなら null。文書が届いたら、同じデータでも写し直す） */
+    /** @param data コピーしたデータ（コピーできなかったなら null。文書が届いたら、同じデータでもコピーし直す） */
     public void lastData(@Nullable Map<String, String> data) { lastData = data; }
 
-    /** 値をこの tick にまだ集めていなければ true（1 tick に 1 度だけ集める。まだ 1 度も写していなければ、いつも集める）。 */
+    /** 値をこの tick にまだ集めていなければ true（1 tick に 1 度だけ集める。まだ 1 度もコピーしていなければ、いつも集める）。 */
     public boolean nextTick(int now) {
         if (lastData != null && tick == now) return false;
         tick = now;

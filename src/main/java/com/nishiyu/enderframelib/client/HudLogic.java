@@ -14,21 +14,21 @@ import java.util.Map;
 public final class HudLogic {
     private HudLogic() {}
 
-    /** 雛形へ写す口（翻訳はゲームの言語、{@code data-list} の JSON は {@link JsonLists}）。 */
+    /** 雛形へコピーする口（翻訳はゲームの言語、{@code data-list} の JSON は {@link JsonLists}）。 */
     static final HudTemplate TEMPLATE = new HudTemplate(ClientLocalEnvProvider::translateKey, JsonLists::parse);
 
     /**
-     * 照準の先のデータをテンプレートへ写す（論理のスレッド）。
+     * 照準の先のデータをテンプレートへコピーする（論理のスレッド）。
      *
      * @param data 照準の先のデータ（空なら HUD の器を隠す）
-     * @param env  テンプレート変数の値（Minecraft のスレッドで写したもの）
+     * @param env  テンプレート変数の値（Minecraft のスレッドでコピーしたもの）
      */
     public static void frameStart(SessionContext session, Map<String, String> data, Map<String, String> env) {
         var view = session.view();
         HudTemplateConfig config = session.hud().config();
         Element container = config != null && config.templateRoot != null ? config.container : null;
         if (container == null || !container.isConnected()) {
-            session.hud().lastData(null); // 写せなかった: 文書が届いたら同じデータでも写し直す
+            session.hud().lastData(null); // コピーできなかった: 文書が届いたら同じデータでもコピーし直す
             return;
         }
         if (data.isEmpty()) {

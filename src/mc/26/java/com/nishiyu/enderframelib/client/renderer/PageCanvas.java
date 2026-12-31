@@ -31,11 +31,11 @@ import java.util.List;
 public final class PageCanvas {
     private static final int NOTICE_BACKGROUND = 0xE0202028, FULL_BRIGHT = 0xF000F0;
 
-    /** GUI の画面と HUD なら、その描く口（世界なら null）。 */
+    /** GUI の画面と HUD なら、その描く口（ワールドなら null）。 */
     private final @Nullable GuiGraphicsExtractor gui;
-    /** 世界の姿勢（GUI では使わない）。 */
+    /** ワールドの姿勢（GUI では使わない）。 */
     private final PoseStack poses;
-    /** 世界の描く口（GUI と、見せない描画では null）。 */
+    /** ワールドの描く口（GUI と、見せない描画では null）。 */
     private final @Nullable SubmitNodeCollector world;
     /** 貼らずに、ページの絵を受け取る人（無ければ null）。 */
     private final @Nullable Consumer<TextureHandle> taker;
@@ -169,7 +169,7 @@ public final class PageCanvas {
         }
     }
 
-    /** 世界に掛かっている 2 つの霧（空気の霧は球、描画の距離の霧は円柱）。 */
+    /** ワールドに掛かっている 2 つの霧（空気の霧は球、描画の距離の霧は円柱）。 */
     private record Fog(SurfaceFog air, SurfaceFog distance) {
         static final Fog NONE = new Fog(SurfaceFog.NONE, SurfaceFog.NONE);
 

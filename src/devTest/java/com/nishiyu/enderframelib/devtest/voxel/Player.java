@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.devtest.voxel;
 
 import java.util.Set;
 
-/** 遊ぶ人: 向き・歩き・跳ね・泳ぎ・体力と、見ているブロック。 */
+/** プレイヤー: 向き・歩き・跳ね・泳ぎ・体力と、見ているブロック。 */
 final class Player {
     static final double EYE = 1.62, SIGHT = 70;
     static final int FULL = 20;

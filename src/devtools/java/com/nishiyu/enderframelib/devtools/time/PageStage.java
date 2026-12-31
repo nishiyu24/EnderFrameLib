@@ -16,7 +16,7 @@ public enum PageStage {
     DRAW("drawing (CPU)"),
     REST("waiting for the next frame, other");
 
-    /** 英語の名前（AI の道具が使う。人には、{@link #key} の訳）。 */
+    /** 英語の名前（AI のツールが使う。人には、{@link #key} の訳）。 */
     public final String english;
 
     PageStage(String english) { this.english = english; }

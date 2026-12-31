@@ -40,6 +40,6 @@ record PaintRequest(
         return session.sessionId();
     }
 
-    /** 段の計測を始める（{@link HostStageTimes#begin}）。道具のページは測らない。 */
+    /** 段の計測を始める（{@link HostStageTimes#begin}）。ツールのページは測らない。 */
     long begin(HostStageTimes.Stage stage) { return session.ofTool() ? 0L : HostStageTimes.GAME.begin(stage); }
 }

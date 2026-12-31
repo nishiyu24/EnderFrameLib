@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Minecraft の中の面をコアだけで描くための振り分け（M3a）: Minecraft だけが描ける中身はエンジンの公開の拡張の口（{@link McContent}。
- * 品物・頭は画像の口、実体・場面は要素の描き手、Minecraft の書体は書体の口。M6f-7F）で渡し、それ以外（画像・動画・キャンバス・流体・効果の
+ * アイテム・頭は画像の口、エンティティ・場面は要素のレンダラー、Minecraft の書体は書体の口。M6f-7F）で渡し、それ以外（画像・動画・キャンバス・流体・効果の
  * アイコン・システムの書体の文字）はコアが描く。ここが漏れると、その中身は黙って消える（旧レンダラへ落とす経路はもう無い）。
  */
 class MinecraftHostSurfaceTest {
@@ -52,12 +52,12 @@ class MinecraftHostSurfaceTest {
 
     @Test
     void gameModelsAreHandedToTheEngineThroughThePublicExtension() {
-        // 品物・頭は画像のスキーム（固有の大きさ 16・8）、実体は描き手を持つ置換要素（48 x 48）。以前は内部の口でフレームごとに集めた
+        // アイテム・頭は画像のスキーム（固有の大きさ 16・8）、エンティティはレンダラーを持つ置換要素（48 x 48）。以前は内部の口でフレームごとに集めた
         var r = rects("<img id=i src='item:minecraft:stone*3' style='display:block'>"
                 + "<img id=p src='player:Steve' style='display:block'>"
                 + "<mc-entity id=e entity='minecraft:pig' style='display:block'></mc-entity>"
                 + "<img id=u src='unknownscheme:x' style='display:block'>", "i", "p", "e", "u");
-        assertEquals(16, r.get("i").getWidth(), 0.01, "item: は品物の大きさ");
+        assertEquals(16, r.get("i").getWidth(), 0.01, "item: はアイテムの大きさ");
         assertEquals(16, r.get("i").getHeight(), 0.01);
         assertEquals(8, r.get("p").getWidth(), 0.01, "player: は顔の大きさ");
         assertEquals(48, r.get("e").getWidth(), 0.01, "<mc-entity> は固有の大きさを持つ");
@@ -84,9 +84,9 @@ class MinecraftHostSurfaceTest {
 
     @Test
     void mcSceneWithoutMinecraftDrawsNothingOfItsOwn() {
-        // Minecraft の無い試験（サーバーと同じ）: 場面の描き手は何も描かず、コアも中身を描かない（以前はホストが読む属性の写しを載せた）
+        // Minecraft の無い試験（サーバーと同じ）: 場面のレンダラーは何も描かず、コアも中身を描かない（以前はホストが読む属性のコピーを載せた）
         int[] px = drawn("<mc-scene id='s' data-blocks='0,0,0:minecraft:stone' style='display:block;width:80px;height:60px'></mc-scene>", s -> { });
-        assertEquals(0xFFFFFFFF, px[30 * 200 + 40], "描き手の無い <mc-scene> の中は地のまま");
+        assertEquals(0xFFFFFFFF, px[30 * 200 + 40], "レンダラーの無い <mc-scene> の中は地のまま");
     }
 
     /** 流体の色（{@code fluid:} の画像。M6f-7G-1 で {@link SpritePixels} へ移した）: 各色に掛け、色のアルファ 0 は不透明扱い。 */
@@ -155,7 +155,7 @@ class MinecraftHostSurfaceTest {
         return count / 10.0;
     }
 
-    /** EF3-2: 動画のあるページと、照準の当たっている・入力したばかりのページは、世界の面の描き直しを減らさない・待たせない。その印。 */
+    /** EF3-2: 動画のあるページと、照準の当たっている・入力したばかりのページは、ワールドの面の描き直しを減らさない・待たせない。その印。 */
     @Test
     void videosAndPagesInUseAreKnown() {
         String id = "surface_in_use";
@@ -210,7 +210,7 @@ class MinecraftHostSurfaceTest {
     }
 
     /**
-     * シェーダーパックの下では、世界のページを看板の字と同じ形（明るさつき。最大の明るさ）で描く。粒子の形で描くと、パックが光を足しすぎて灰色が
+     * シェーダーパックの下では、ワールドのページを看板の字と同じ形（明るさつき。最大の明るさ）で描く。パーティクルの形で描くと、パックが光を足しすぎて灰色が
      * ほぼ白になっていた（EF7-2。実機で見つけた）。
      */
     @Test

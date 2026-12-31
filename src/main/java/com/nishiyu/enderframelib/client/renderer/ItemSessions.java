@@ -32,7 +32,7 @@ public final class ItemSessions {
 
     public static void removeCondition(Predicate<ItemStack> condition) { CONDITIONS.remove(condition); }
 
-    /** 品物に映すセッションの ID（無ければ null）。足された探し方が先で、どれも知らなければ {@code CustomData} の {@code SessionId}。 */
+    /** アイテムに映すセッションの ID（無ければ null）。足された探し方が先で、どれも知らなければ {@code CustomData} の {@code SessionId}。 */
     static @Nullable String sessionOf(ItemStack stack) {
         for (Function<ItemStack, @Nullable String> finder : FINDERS) {
             String id = finder.apply(stack);
@@ -47,7 +47,7 @@ public final class ItemSessions {
         return null;
     }
 
-    /** 今、品物に映してよいか（ワールドの中で、中継機〈{@code RouterPos}〉があれば届く範囲で、足された条件が全て真）。 */
+    /** 今、アイテムに映してよいか（ワールドの中で、中継機〈{@code RouterPos}〉があれば届く範囲で、足された条件が全て真）。 */
     static boolean mayShow(Minecraft mc, ItemStack stack) {
         if (mc.player == null || mc.level == null || !routerInRange(mc, customData(stack))) return false;
         return conditionsHold(stack);
@@ -68,8 +68,8 @@ public final class ItemSessions {
                 && mc.player.blockPosition().distSqr(BlockPos.of(tag.getLong("RouterPos"))) <= range * range;
     }
 
-    /** 品物の {@code CUSTOM_DATA}（写さない。読むだけで、書き換えない。EF3-8）。 */
-    @SuppressWarnings("deprecation") // 読むだけなら写しは要らない
+    /** アイテムの {@code CUSTOM_DATA}（コピーしない。読むだけで、書き換えない。EF3-8）。 */
+    @SuppressWarnings("deprecation") // 読むだけならコピーは要らない
     private static CompoundTag customData(ItemStack stack) {
         return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).getUnsafe();
     }

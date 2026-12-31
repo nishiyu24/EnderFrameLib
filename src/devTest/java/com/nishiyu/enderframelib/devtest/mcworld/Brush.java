@@ -25,10 +25,10 @@ import org.joml.Matrix4f;
 
 /**
  * 本物の HUD と画面が描く命令の受け口。GL へは出さず、ページに置く物 {@link Mark} の並びにする。塗りは塗りのまま、文字は {@link Pen} から文字のまま、
- * 絵と品物は {@link Stamps} の絵 1 枚として受ける。名指しで受けない描き方は {@link Strokes} が姿にまとめる。
+ * 絵とアイテムは {@link Stamps} の絵 1 枚として受ける。名指しで受けない描き方は {@link Strokes} が姿にまとめる。
  */
 final class Brush extends GuiGraphics {
-    /** GUI の座標での、品物の絵の外側の余白（枠からはみ出す模型がある）。 */
+    /** GUI の座標での、アイテムの絵の外側の余白（枠からはみ出す模型がある）。 */
     private static final int EDGE = 4;
     /** これより大きく広げる絵は、小さく描いて CSS で広げる（画素の数。本物も線形に広げる、画面いっぱいの絵）。 */
     private static final int WIDE = 512, SMALL = 256;
@@ -49,7 +49,7 @@ final class Brush extends GuiGraphics {
 
     private record Icon(ResourceLocation atlas, ResourceLocation at, int w, int h) { }
 
-    /** 品物の見た目。模型（時計の針・引いた弓などで替わる）と、見た目に関わる成分で決まる。 */
+    /** アイテムの見た目。模型（時計の針・引いた弓などで替わる）と、見た目に関わる成分で決まる。 */
     private record Look(Item item, DataComponentPatch parts, BakedModel model) { }
 
     private record Veiled(Object look, int color) { }
@@ -64,13 +64,13 @@ final class Brush extends GuiGraphics {
     private final int scale;
     private final Mark.Box all;
     private final List<Mark> marks = new ArrayList<>();
-    /** {@link #marks} と同じ並びの、重なりを見る所と奥行き。 */
+    /** {@link #marks} と同じ並びの、レイヤーを見る所と奥行き。 */
     private final List<Mark.Box> areas = new ArrayList<>();
     private final FloatArrayList depths = new FloatArrayList();
     private final Deque<Mark.Box> clips = new ArrayDeque<>();
     private int figures;
     private boolean whole = true;
-    /** 最後に描いた品物（レシピ帳の、足りない品物の白い膜を重ねる相手）。 */
+    /** 最後に描いたアイテム（レシピ帳の、足りないアイテムの白い膜を重ねる相手）。 */
     @Nullable
     private Look last;
     @Nullable
@@ -112,7 +112,7 @@ final class Brush extends GuiGraphics {
     /**
      * 並びへ足す。後から描いた物が上だが、奥行きを比べる描き方では、先に描いたもっと手前の物の下へ入れる。比べない物は奥行きを残さない。
      *
-     * @param tested 奥行きを比べるか。塗り・文字・品物は {@code RenderType} が決める。絵は、そのときの GL の状態のまま描かれる（{@link #drawn}）
+     * @param tested 奥行きを比べるか。塗り・文字・アイテムは {@code RenderType} が決める。絵は、そのときの GL の状態のまま描かれる（{@link #drawn}）
      */
     private void add(Mark mark, Mark.Box area, float z, boolean tested) {
         int at = marks.size();
@@ -257,7 +257,7 @@ final class Brush extends GuiGraphics {
         RenderSystem.setShaderColor(c[0], c[1], c[2], c[3]);
     }
 
-    // ------------------------------------------------------------------ 品物
+    // ------------------------------------------------------------------ アイテム
 
     @Override public void renderItem(ItemStack stack, int x, int y) { item(mc.player, stack, x, y, 0, 0); }
 
@@ -296,7 +296,7 @@ final class Brush extends GuiGraphics {
         add(new Mark.Image(b, s.src, Math.clamp(RenderSystem.getShaderColor()[3], 0, 1), Mark.Mix.OVER, clip(in)), box(x, y, 16, 16), depth(z), true);
     }
 
-    /** 直前の品物の、描かれた所だけに膜を重ねる（レシピ帳で選んだ、足りない品物）。 */
+    /** 直前のアイテムの、描かれた所だけに膜を重ねる（レシピ帳で選んだ、足りないアイテム）。 */
     private void veil(int x, int y, int color) {
         if (last == null || lastX != x || lastY != y) return;
         ItemStack one = lastStack;

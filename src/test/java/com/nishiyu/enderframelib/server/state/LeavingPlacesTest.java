@@ -22,7 +22,7 @@ class LeavingPlacesTest {
     private final Level overworld = TestBlockEntityHelper.createMockBlockEntity(Level.OVERWORLD, AT).getLevel();
     private final Level nether = TestBlockEntityHelper.createMockBlockEntity(Level.NETHER, AT).getLevel();
     private ServerPlayer player;
-    /** 世界の画面に映っているページ。1 つは近くにいるから見ているだけ、もう 1 つはサーバーが HUD にも出した。 */
+    /** ワールドの画面に映っているページ。1 つは近くにいるから見ているだけ、もう 1 つはサーバーが HUD にも出した。 */
     private UIStateImpl wall, board;
     /** ブロックの状態。 */
     private UIStateImpl machine;
@@ -66,7 +66,7 @@ class LeavingPlacesTest {
     @Test
     void comingBackInAnotherDimensionLeavesThePlaces() {
         ServerPlayer back = respawnIn(nether);
-        assertSame(back, board.viewers().iterator().next(), "閲覧者が、もう世界にいない前のプレイヤーのまま");
+        assertSame(back, board.viewers().iterator().next(), "閲覧者が、もうワールドにいない前のプレイヤーのまま");
         assertFalse(wall.isViewer(back));
         assertFalse(machine.isViewer(back));
     }

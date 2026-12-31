@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 /** 制御棒のメニューは、サーバーが鍵だけを送り、見る人のゲームが訳す（EF5-6）。 */
 class RodMenuTextsTest {
 
-    /** 「自分」の欄を開いたメニュー（プレイヤーの持ち物も世界も読まない）。 */
+    /** 「自分」の欄を開いたメニュー（プレイヤーの持ち物もワールドも読まない）。 */
     private static String menu(boolean hud) {
         var ctx = new DisplayRodMenu.Context(DisplayRodMenu.Kind.AIR, Level.OVERWORLD, null, Vec3.ZERO, 0f);
         ctx.tab = DisplayRodMenu.Tab.SELF;

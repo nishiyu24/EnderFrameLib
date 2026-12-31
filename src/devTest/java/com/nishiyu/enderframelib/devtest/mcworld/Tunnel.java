@@ -25,18 +25,18 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 final class Tunnel {
     /** 荷の大きさの上限（Minecraft の上限 1 MiB・32 KiB の内側）。 */
     static final int DOWN = 900_000, UP = 30_000;
-    /** 中の接続を通す荷の名前空間。ほかの MOD の荷は、次元の名前や人で物を覚える外の世界の控えを書き換えうるので、どちらの向きも通さない。 */
+    /** 中の接続を通す荷の名前空間。ほかの MOD の荷は、次元の名前や人で物を覚える外のワールドの控えを書き換えうるので、どちらの向きも通さない。 */
     private static final Set<String> PASSED = Set.of("minecraft", "neoforge", "c");
 
     /**
      * 開くワールド。
      *
-     * @param world  サーバーが作った一覧（{@link Worlds}）の中の名前（いつもの中の世界なら空）。サーバーは自分の一覧と照らし、パスとしては使わない
-     * @param fresh  今ある写しを捨てて、写し直す
+     * @param world  サーバーが作った一覧（{@link Worlds}）の中の名前（いつもの中のワールドなら空）。サーバーは自分の一覧と照らし、パスとしては使わない
+     * @param fresh  今あるコピーを捨てて、コピーし直す
      * @param agreed サーバーの確認（{@link Say}）に「はい」と答えた
      */
     record Pick(String world, boolean fresh, boolean agreed) {
-        /** いつもの中の世界。 */
+        /** いつもの中のワールド。 */
         static final Pick USUAL = new Pick("", false, false);
         static final StreamCodec<ByteBuf, Pick> CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(255), Pick::world, ByteBufCodecs.BOOL, Pick::fresh, ByteBufCodecs.BOOL, Pick::agreed, Pick::new);
 
@@ -45,14 +45,14 @@ final class Tunnel {
         /** 確認に「はい」と答えた形。 */
         Pick yes() { return new Pick(world, fresh, true); }
 
-        /** もう写し終えて、続きから開くだけの形。 */
+        /** もうコピーし終えて、続きから開くだけの形。 */
         Pick again() { return new Pick(world, false, false); }
     }
 
     /**
-     * 中の世界へ入る・出る。
+     * 中のワールドへ入る・出る。
      *
-     * @param at 遊ぶモニターの左下のブロック（画面で遊ぶなら空）。使ってよいかは、サーバーが自分の世界を見て決める
+     * @param at 遊ぶモニターの左下のブロック（画面で遊ぶなら空）。使ってよいかは、サーバーが自分のワールドを見て決める
      */
     record Ask(boolean enter, Optional<BlockPos> at, Pick pick) implements CustomPacketPayload {
         static final Type<Ask> TYPE = named("ask");
@@ -127,7 +127,7 @@ final class Tunnel {
         return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(McWorld.NAMESPACE, path));
     }
 
-    /** 見本を持たない相手ともつながる（無ければ、画面がそう言う）。処理は両側とも Minecraft のスレッド。 */
+    /** サンプルを持たない相手ともつながる（無ければ、画面がそう言う）。処理は両側とも Minecraft のスレッド。 */
     @SubscribeEvent
     static void onRegister(RegisterPayloadHandlersEvent event) {
         event.registrar("3").optional()
@@ -152,7 +152,7 @@ final class Tunnel {
     private static void worlds(Worlds p, IPayloadContext c) { Chooser.worlds(p.rows); }
 
     /**
-     * いつもの中の世界での、中のプレイヤーの名札。外のプレイヤーとは別の UUID と名前にする（同じ名前だと、1 人遊びのサーバーが持ち主と取り違える）。
+     * いつもの中のワールドでの、中のプレイヤーの名札。外のプレイヤーとは別の UUID と名前にする（同じ名前だと、1 人遊びのサーバーが持ち主と取り違える）。
      *
      * @param outer 外のプレイヤー
      */

@@ -21,7 +21,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * 写して使う見本（{@code examples/}。EF11-4）が、いまの MOD と合っていること。見本の MOD を組んで動かすのは {@code scripts/check.sh}、KubeJS の一式を動かすのは
+ * コピーして使うサンプル（{@code examples/}。EF11-4）が、いまの MOD と合っていること。サンプルの MOD を組んで動かすのは {@code scripts/check.sh}、KubeJS の一式を動かすのは
  * {@code KubeScriptGameTest}。配布 JAR に入らないことは {@link ModJarPackagingTest} が見る。
  */
 class ExamplesTest {
@@ -29,7 +29,7 @@ class ExamplesTest {
     private static final Pattern IMPORT = Pattern.compile("(?m)^import (?:static )?(com\\.nishiyu\\.enderframelib\\.[\\w.]+|io\\.github\\.bulixengine\\.[\\w.]+)");
 
     @Test
-    @DisplayName("見本の MOD は、公開 API だけを使う")
+    @DisplayName("サンプルの MOD は、公開 API だけを使う")
     void theModUsesThePublicApiOnly() throws IOException {
         List<String> used = new ArrayList<>();
         for (Path file : files(MOD.resolve("src/main/java"), ".java")) {
@@ -37,12 +37,12 @@ class ExamplesTest {
             for (Matcher m = IMPORT.matcher(source); m.find(); ) used.add(m.group(1));
             assertEquals(1, source.split("com\\.nishiyu\\.enderframelib|io\\.github\\.bulixengine", -1).length - IMPORT.matcher(source).results().count(), file + " に、import でない名指しがある");
         }
-        assertTrue(used.contains("com.nishiyu.enderframelib.api.EnderFrameAPI"), "見本が API を使っている");
+        assertTrue(used.contains("com.nishiyu.enderframelib.api.EnderFrameAPI"), "サンプルが API を使っている");
         assertEquals(List.of(), used.stream().filter(name -> !name.startsWith("com.nishiyu.enderframelib.api.")).toList(), "公開 API でないもの");
     }
 
     @Test
-    @DisplayName("見本の MOD は、この MOD と同じ版と道具で組み、発行した JAR だけを引く")
+    @DisplayName("サンプルの MOD は、この MOD と同じ版とツールで組み、発行した JAR だけを引く")
     void theModIsBuiltWithTheSameVersions() throws IOException {
         Properties ours = properties(Path.of("gradle.properties")), theirs = properties(MOD.resolve("gradle.properties"));
         assertEquals(ours.getProperty("mod_version"), theirs.getProperty("enderframelib_version"));
@@ -61,7 +61,7 @@ class ExamplesTest {
     }
 
     @Test
-    @DisplayName("見本の MOD の文言は、英語と日本語で揃い、ページとコードの使うものが全てある")
+    @DisplayName("サンプルの MOD の文言は、英語と日本語で揃い、ページとコードの使うものが全てある")
     void everyTextIsTranslated() throws IOException {
         Path assets = MOD.resolve("src/main/resources/assets/tinyquarry");
         Set<String> english = keys(assets.resolve("lang/en_us.json"));
@@ -77,7 +77,7 @@ class ExamplesTest {
     }
 
     @Test
-    @DisplayName("KubeJS の一式には、画面・HUD・容れ物・世界の画面が 1 つずつあり、台本の指すページがある")
+    @DisplayName("KubeJS の一式には、画面・HUD・容れ物・ワールドの画面が 1 つずつあり、スクリプトの指すページがある")
     void theScriptsHaveTheirPages() throws IOException {
         Set<String> named = new TreeSet<>(), pages = new TreeSet<>();
         StringBuilder scripts = new StringBuilder();

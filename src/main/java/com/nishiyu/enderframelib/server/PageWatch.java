@@ -53,7 +53,7 @@ public final class PageWatch {
     }
 
     /**
-     * 見張りの回を待たずに、今見る（開発の道具。サーバーのスレッドの外から、一度に 1 つ）。変わったページは、次の tick に、見ている人へ送る。サーバーの
+     * 見張りの回を待たずに、今見る（開発のツール。サーバーのスレッドの外から、一度に 1 つ）。変わったページは、次の tick に、見ている人へ送る。サーバーの
      * 見張りも後で同じ変化を見つけるが、同じ本文なので送り直さない。
      *
      * @return 変わったファイルがあったか
@@ -65,7 +65,7 @@ public final class PageWatch {
         return found.any();
     }
 
-    /** 変わったかを見ずに、サーバーの全てのページを読み直して、見ている人へ送る（開発の道具）。 */
+    /** 変わったかを見ずに、サーバーの全てのページを読み直して、見ている人へ送る（開発のツール）。 */
     public static void readAll(MinecraftServer server) {
         ResourceManager from = server.getResourceManager();
         CompletableFuture.supplyAsync(() -> new Found(true, EnderFrameDataPackManager.readAll(from)), Util.ioPool()).thenAcceptAsync(found -> {

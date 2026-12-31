@@ -142,7 +142,7 @@ public final class TemplateText {
     }
 
     /**
-     * 行の雛形: 子の {@code <template>} の中身の写し（無ければ子の写し）。
+     * 行の雛形: 子の {@code <template>} の中身のコピー（無ければ子のコピー）。
      */
     public static List<Node> templateRows(Element src) {
         List<Node> out = new ArrayList<>();

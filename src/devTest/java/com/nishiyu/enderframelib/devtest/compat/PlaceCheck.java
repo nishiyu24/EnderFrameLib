@@ -43,7 +43,7 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * ページが違う場所に出るフレームが 1 つも無いか（EF8-7。{@code place}）。遅れて出るのはよい。ページに目印の色を塗り、毎フレームの画素で、あるべき場所に
- * あるかを見る: 窓の大きさを変える間の HUD・画面・画面の一部と、指す品物・値・ページの種類を替える間のツールチップ。
+ * あるかを見る: 窓の大きさを変える間の HUD・画面・画面の一部と、指すアイテム・値・ページの種類を替える間のツールチップ。
  */
 final class PlaceCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -115,7 +115,7 @@ final class PlaceCheck {
 
         @Override protected String buildInitialHtml() { return EDGE; }
 
-        /** 品物の枠が、隠れているか、目印の上にあるか。 */
+        /** アイテムの枠が、隠れているか、目印の上にあるか。 */
         boolean slotFits() {
             Slot slot = menu.getSlot(9);
             double mark = 17 * getGuiScaleFactor();
@@ -147,7 +147,7 @@ final class PlaceCheck {
         resize("ページの画面", () -> corner(full), () -> true);
         Bag bag = on(Bag::new);
         doing(() -> MC.setScreen(bag));
-        resize("品物の枠のある画面", () -> corner(bag), bag::slotFits);
+        resize("アイテムの枠のある画面", () -> corner(bag), bag::slotFits);
         Corner corner = on(Corner::new);
         doing(() -> MC.setScreen(corner));
         resize("画面の一部", () -> corner(corner.part), () -> true);
@@ -169,7 +169,7 @@ final class PlaceCheck {
         try (Marks marks = new Marks(found -> {
             if (!slots.getAsBoolean()) {
                 n[2]++;
-                bad.add("品物の枠");
+                bad.add("アイテムの枠");
             }
             Box box = found[0];
             if (box == null) {
@@ -202,7 +202,7 @@ final class PlaceCheck {
     /** ページの幅に足す値（場面が変える）。 */
     private static int wider;
 
-    /** 品物の種類で色が、耐久値と {@link #wider} で大きさが変わるページ。 */
+    /** アイテムの種類で色が、耐久値と {@link #wider} で大きさが変わるページ。 */
     private static Map<String, ?> values(ItemStack stack) {
         return Map.of("c", String.format("#%06x", color(stack)), "w", 40 + (stack.getDamageValue() + wider) % 100, "h", 20 + stack.getDamageValue() % 37);
     }
@@ -211,7 +211,7 @@ final class PlaceCheck {
     private static final class Seen {
         int shown, none, wrong, minecraft;
         final Set<String> bad = new HashSet<>();
-        /** 出たページの品物（色）。1 つも出ない品物があれば、何も確かめていない。 */
+        /** 出たページのアイテム（色）。1 つも出ないアイテムがあれば、何も確かめていない。 */
         final Set<Integer> items = new HashSet<>();
 
         void wrong(String how) {
@@ -227,9 +227,9 @@ final class PlaceCheck {
         frames(40);
 
         Surfaces.tooltip("compat", stack -> color(stack) != 0, TooltipPage.whole("compat:place").withSize(160, 80).withValues(PlaceCheck::values));
-        scene("品物を 24 回替える", 24, 8, 3, i -> hover(SLOTS[i % 3], 0, 0));
+        scene("アイテムを 24 回替える", 24, 8, 3, i -> hover(SLOTS[i % 3], 0, 0));
         // 動くページを描き直す間隔（33 ms）より速く変える
-        scene("同じ品物の値が 2 フレームごとに変わる間に、マウスを動かす", 90, 2, 1, i -> doing(() -> {
+        scene("同じアイテムの値が 2 フレームごとに変わる間に、マウスを動かす", 90, 2, 1, i -> doing(() -> {
             wider = i * 9;
             move(17, i % 7 * 2 - 6, i % 5 * 3 - 6);
         }));
@@ -244,7 +244,7 @@ final class PlaceCheck {
         doing(() -> MC.getWindow().setWindowed(1280, 720));
     }
 
-    /** 丸ごとのページ: 指している品物の色で、Minecraft が決めた場所にあるか。 */
+    /** 丸ごとのページ: 指しているアイテムの色で、Minecraft が決めた場所にあるか。 */
     private static void scene(String name, int times, int each, int items, Consumer<Integer> step) {
         hover(11, 0, 0); // 空の枠から始める
         frames(20);
@@ -268,11 +268,11 @@ final class PlaceCheck {
             }
         }
         doing(() -> NeoForge.EVENT_BUS.unregister(plain));
-        say(seen.wrong == 0 && seen.minecraft == 0 && seen.shown > times * each * 3 / 8 && seen.items.size() == items, "ツールチップ・%s: 違う場所か違う品物のフレーム %d（%d 品が出た %d、待った %d、Minecraft の枠 %d）%s", name,
+        say(seen.wrong == 0 && seen.minecraft == 0 && seen.shown > times * each * 3 / 8 && seen.items.size() == items, "ツールチップ・%s: 違う場所か違うアイテムのフレーム %d（%d 品が出た %d、待った %d、Minecraft の枠 %d）%s", name,
                 seen.wrong, seen.items.size(), seen.shown, seen.none, seen.minecraft, seen.bad.isEmpty() ? "" : " " + seen.bad);
     }
 
-    /** 指している品物の色の四角（出ていなければ null。違う品物の色も出ていれば、違うと数える）。 */
+    /** 指しているアイテムの色の四角（出ていなければ null。違うアイテムの色も出ていれば、違うと数える）。 */
     private static Box theOne(Box[] found, Seen seen) {
         Slot slot = MC.screen instanceof InventoryScreen screen ? screen.getSlotUnderMouse() : null;
         int color = slot == null ? 0 : color(slot.getItem());
@@ -280,7 +280,7 @@ final class PlaceCheck {
         for (int i = 0; i < COLORS.length; i++) {
             if (found[i] == null) continue;
             if (COLORS[i] == color) box = found[i];
-            else seen.wrong("違う品物");
+            else seen.wrong("違うアイテム");
         }
         if (box == null) seen.none++;
         else {
@@ -313,7 +313,7 @@ final class PlaceCheck {
             }
         }
         doing(() -> NeoForge.EVENT_BUS.unregister(plain));
-        say(seen.wrong == 0 && seen.shown > 60 && seen.items.size() == 3, "Minecraft のツールチップの中のページ: 行が動いたか、違う品物のフレーム %d（%d 品が出た %d、待った %d）%s", seen.wrong, seen.items.size(), seen.shown, seen.none,
+        say(seen.wrong == 0 && seen.shown > 60 && seen.items.size() == 3, "Minecraft のツールチップの中のページ: 行が動いたか、違うアイテムのフレーム %d（%d 品が出た %d、待った %d）%s", seen.wrong, seen.items.size(), seen.shown, seen.none,
                 seen.bad.isEmpty() ? "" : " " + List.copyOf(seen.bad));
     }
 

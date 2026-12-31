@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 
-/** 道具の答え 1 つ（MCP の {@code content}）。 */
+/** ツールの答え 1 つ（MCP の {@code content}）。 */
 final class AiAnswer {
     /** 1 回に返す文字の上限。 */
     static final int MOST_TEXT = 60_000;

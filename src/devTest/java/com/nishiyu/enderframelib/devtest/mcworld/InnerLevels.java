@@ -23,9 +23,9 @@ import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
 /**
- * 中の世界の 3 つの次元（オーバーワールド・ネザー・エンド）と、その保存先（サーバーのスレッドだけ）。時刻・天気・ゲームルール・得点・地図・世界の境界は 3 つで分け合う。
+ * 中のワールドの 3 つの次元（オーバーワールド・ネザー・エンド）と、その保存先（サーバーのスレッドだけ）。時刻・天気・ゲームルール・得点・地図・ワールドの境界は 3 つで分け合う。
  *
- * <p>次元の名前は本物と同じにする。門・復活・竜などは、行き先を {@code server.getLevel(名前)} で引くので、中の処理の間だけサーバーの次元の表を中の物に替えれば
+ * <p>次元の名前は本物と同じにする。ポータル・復活・竜などは、行き先を {@code server.getLevel(名前)} で引くので、中の処理の間だけサーバーの次元の表を中の物に替えれば
  * （{@link #swap}）、Minecraft の処理のまま中でつながる。それ以外のときは表に載せない: 名前で次元を選ぶ外の処理（時刻の知らせ・命令・音）が、中と外を取り違える。</p>
  *
  * <p>表に載らない次元には、サーバーは何もしない。刻み・塊の仕事・保存・閉じるのは、全てここでする。</p>
@@ -132,7 +132,7 @@ final class InnerLevels {
     void save(boolean flush) { for (InnerLevel l : levels.values()) l.save(null, flush, false); }
 
     /**
-     * 誰もいない世界の塊を、{@code until} まで下ろす（{@code MinecraftServer#stopServer} と同じ手順）。時間を限るのは、下ろすと決めた後に人が戻って地形を作り始めた塊が、
+     * 誰もいないワールドの塊を、{@code until} まで下ろす（{@code MinecraftServer#stopServer} と同じ手順）。時間を限るのは、下ろすと決めた後に人が戻って地形を作り始めた塊が、
      * 作り終わるまで同じ列に並び直すため。列が空くまで回すと、作るのを進める番が来ず、サーバーが止まる。
      *
      * @return 3 つとも下ろし切ったか

@@ -42,7 +42,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundSource;
 import org.lwjgl.openal.AL10;
 
-/** 遊ぶ人の設定（EF5-2）とサーバーの設定（EF6-3）が効くことの実機の確認（{@code -Dcompat.check=settings}）: どれも、ページを開いたまま変える。 */
+/** プレイヤーの設定（EF5-2）とサーバーの設定（EF6-3）が効くことの実機の確認（{@code -Dcompat.check=settings}）: どれも、ページを開いたまま変える。 */
 final class SettingsCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final EnderFrameBuiltInConfig CONFIG = EnderFrameBuiltInConfig.CURRENT;
@@ -171,7 +171,7 @@ final class SettingsCheck {
     private static void sharpness() {
         CONFIG.worldSharpness = WorldSharpness.ONE;
         place(1, -60, 12, STILL, "1152 768", "settings_dense");
-        place(5, -60, 12, SWATCHES, "96 64", "settings_plain"); // 自動なら 2 倍で作るページ（screens の台本）
+        place(5, -60, 12, SWATCHES, "96 64", "settings_plain"); // 自動なら 2 倍で作るページ（screens のスクリプト）
         shown(2);
         command("tp @a 0.5 -60 11.2 0 0");
         sleep(1500);

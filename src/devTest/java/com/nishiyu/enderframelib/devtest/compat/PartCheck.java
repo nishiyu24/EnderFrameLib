@@ -192,7 +192,7 @@ final class PartCheck {
         buttons(part);
     }
 
-    /** ページの品物の上で、JEI の「レシピ」のキー（JEI が入っているときだけ）。 */
+    /** ページのアイテムの上で、JEI の「レシピ」のキー（JEI が入っているときだけ）。 */
     private static void recipe(Part part) {
         if (!ModList.get().isLoaded("jei")) return;
         Screen screen = MC.screen;
@@ -204,7 +204,7 @@ final class PartCheck {
         String opened = MC.screen.getClass().getSimpleName();
         press(InputConstants.KEY_ESCAPE, (char) 0);
         frames(10);
-        say(opened.equals("RecipesGui") && MC.screen == screen && ready(part), "ページの品物の上で R を押すと、レシピが開き、Esc で戻る（%s）", opened);
+        say(opened.equals("RecipesGui") && MC.screen == screen && ready(part), "ページのアイテムの上で R を押すと、レシピが開き、Esc で戻る（%s）", opened);
         if (MC.screen != screen) doing(() -> MC.setScreen(screen));
     }
 
@@ -230,7 +230,7 @@ final class PartCheck {
         if (MC.screen == null) doing(() -> MC.setScreen(new TitleScreen()));
     }
 
-    // ------------------------------------------------------------------ 道具
+    // ------------------------------------------------------------------ ツール
 
     private static boolean open(String id) { return on(() -> ClientWebManager.getSession(id) != null); }
 

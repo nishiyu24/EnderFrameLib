@@ -14,7 +14,7 @@ import net.minecraft.util.StringDecomposer;
 import org.joml.Matrix4f;
 
 /**
- * 中の世界で {@code Minecraft#font} に入れる書体。{@link Brush} へ書く文字だけを、字形の四角形ではなく文字のまま渡す（説明の窓のように、
+ * 中のワールドで {@code Minecraft#font} に入れる書体。{@link Brush} へ書く文字だけを、字形の四角形ではなく文字のまま渡す（説明の窓のように、
  * {@code GuiGraphics} を通らずに書く所も同じ）。測り方と、ほかの所への描き方は本物のまま。
  */
 final class Pen extends Font {

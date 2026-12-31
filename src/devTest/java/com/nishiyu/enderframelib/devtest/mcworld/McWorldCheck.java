@@ -49,10 +49,10 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 実機の確認（{@code -Dmcworld.check=shots+live+hand+perf+models+inner+monitor+shelf+lag}。gradlew runMcworldClient）: 試す世界を作り、本物の画面と写しの画面を同じ視点で
+ * 実機の確認（{@code -Dmcworld.check=shots+live+hand+perf+models+inner+monitor+shelf+lag}。gradlew runMcworldClient）: 試すワールドを作り、本物の画面とコピーの画面を同じ視点で
  * 撮り（shots）、変化への追い付き・歩く速さ・後片付けを見て（live）、命令とキーで開け閉めし（hand）、時間を測り（perf）、模型の欠けを数え（models）、
- * 中の世界で遊んで（inner。{@link InnerCheck}）、モニターで遊んで（monitor。{@link MonitorCheck}）、ほかのワールドを写しで開き（shelf。{@link ShelfCheck}）、変わったブロックが絵に出るまでを測り（lag。{@link LagCheck}）、
- * ゲームを閉じる。結果は起動先の {@code mcworld/} に置く。台本は自分のスレッドで進み、Minecraft に触る所だけを
+ * 中のワールドで遊んで（inner。{@link InnerCheck}）、モニターで遊んで（monitor。{@link MonitorCheck}）、ほかのワールドをコピーで開き（shelf。{@link ShelfCheck}）、変わったブロックが絵に出るまでを測り（lag。{@link LagCheck}）、
+ * ゲームを閉じる。結果は起動先の {@code mcworld/} に置く。スクリプトは自分のスレッドで進み、Minecraft に触る所だけを
  * Minecraft のスレッドへ渡す。
  */
 @EventBusSubscriber(modid = McWorld.OWNER, value = Dist.CLIENT)
@@ -107,7 +107,7 @@ final class McWorldCheck {
         lastPaint = paint;
     }
 
-    // ------------------------------------------------------------------ 台本の道具
+    // ------------------------------------------------------------------ スクリプトのツール
 
     static <T> T on(Callable<T> task) {
         return MC.submit(() -> {
@@ -151,7 +151,7 @@ final class McWorldCheck {
         server.submit(() -> { for (String l : lines) server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), l); }).join();
     }
 
-    // ------------------------------------------------------------------ 台本
+    // ------------------------------------------------------------------ スクリプト
 
     private static void run() {
         try {
@@ -209,7 +209,7 @@ final class McWorldCheck {
         boolean there = Files.isDirectory(Path.of("saves", name));
         MC.execute(() -> {
             if (there) {
-                MC.createWorldOpenFlows().openWorld(name, () -> McWorld.LOG.error("[check] 世界 {} が開けない", name));
+                MC.createWorldOpenFlows().openWorld(name, () -> McWorld.LOG.error("[check] ワールド {} が開けない", name));
             } else {
                 GameRules rules = new GameRules();
                 rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
@@ -223,7 +223,7 @@ final class McWorldCheck {
                         r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(kind).value().createWorldDimensions(), MC.screen);
             }
         });
-        until(() -> MC.level != null && MC.player != null && MC.screen == null && MC.getOverlay() == null, 180_000, "世界");
+        until(() -> MC.level != null && MC.player != null && MC.screen == null && MC.getOverlay() == null, 180_000, "ワールド");
         frames(60);
     }
 
@@ -233,11 +233,11 @@ final class McWorldCheck {
             MC.level.disconnect();
             MC.disconnect(new TitleScreen());
         });
-        until(() -> MC.level == null, 60_000, "世界を出る");
+        until(() -> MC.level == null, 60_000, "ワールドを出る");
         frames(20);
     }
 
-    /** 本物の世界の塊と形が落ち着くまで待つ。 */
+    /** 本物のワールドの塊と形が落ち着くまで待つ。 */
     static void settled() {
         long[] calm = {System.currentTimeMillis()};
         int[] last = {-1};
@@ -249,7 +249,7 @@ final class McWorldCheck {
             }
             sleep(50);
             return System.currentTimeMillis() - calm[0] > 2500;
-        }, 180_000, "本物の世界");
+        }, 180_000, "本物のワールド");
     }
 
     // ------------------------------------------------------------------ 並べて撮る
@@ -323,12 +323,12 @@ final class McWorldCheck {
         }
     }
 
-    /** 今の本物のプレイヤーの視点で、本物の画面と写しの画面を撮る。 */
+    /** 今の本物のプレイヤーの視点で、本物の画面とコピーの画面を撮る。 */
     static void pair(String name) {
         shot(name + "-real");
         McWorldScreen screen = open(false);
         long t0 = System.currentTimeMillis();
-        until(() -> on(() -> screen.view() != null && (screen.view().settled() || screen.view().failures() > 0)), 30_000, name + " の写し");
+        until(() -> on(() -> screen.view() != null && (screen.view().settled() || screen.view().failures() > 0)), 30_000, name + " のコピー");
         long t1 = System.currentTimeMillis();
         doing(screen::bare);
         doing(() -> screen.view().count());
@@ -339,7 +339,7 @@ final class McWorldCheck {
         frames(5);
     }
 
-    /** 窓のまま開いて、窓の大きさが正しく伝わるかを確かめ、外の世界ごと撮る。続けて、同じ視点を画面いっぱいで撮る（縮めれば窓の中と同じ絵になる）。 */
+    /** 窓のまま開いて、窓の大きさが正しく伝わるかを確かめ、外のワールドごと撮る。続けて、同じ視点を画面いっぱいで撮る（縮めれば窓の中と同じ絵になる）。 */
     private static void window() {
         command("time set 6000", "weather clear", "gamemode survival @a", "effect give @a minecraft:resistance infinite 5 true", "tp @a " + near(PLACE, 1, 0, 5));
         doing(() -> MC.options.hideGui = false);
@@ -353,7 +353,7 @@ final class McWorldCheck {
                 MC.setScreen(w);
                 return w;
             });
-            until(() -> on(() -> s.view() != null && s.view().settled()), 30_000, "窓の写し");
+            until(() -> on(() -> s.view() != null && s.view().settled()), 30_000, "窓のコピー");
             frames(20);
             Eye eye = on(() -> s.view().eye());
             boolean right = eye.pixels() == (whole ? 720 : 504) && Math.abs(eye.aspect() - 16 / 9f) < 0.01;
@@ -377,7 +377,7 @@ final class McWorldCheck {
 
     // ------------------------------------------------------------------ 動かして確かめる
 
-    /** 開いたまま世界を変えて追い付くか、歩く速さが本物の値か、閉じたら全て放れるか。 */
+    /** 開いたままワールドを変えて追い付くか、歩く速さが本物の値か、閉じたら全て放れるか。 */
     private static void live() {
         String[] v = near("savanna", 1, 0, 25).split(" ");
         int x = (int) Math.floor(Double.parseDouble(v[0])), y = 140, z = (int) Math.floor(Double.parseDouble(v[2]));
@@ -388,7 +388,7 @@ final class McWorldCheck {
         doing(() -> MC.options.hideGui = true);
         settled();
         McWorldScreen screen = open(false);
-        until(() -> on(() -> screen.view() != null && screen.view().settled()), 30_000, "写し");
+        until(() -> on(() -> screen.view() != null && screen.view().settled()), 30_000, "コピー");
         doing(screen::bare);
         command("setblock " + (x - 2) + " " + y + " " + (z + 5) + " minecraft:redstone_lamp[lit=true]", "setblock " + (x + 2) + " " + y + " " + (z + 5) + " minecraft:oak_stairs",
                 "setblock " + x + " " + (y - 1) + " " + (z + 4) + " minecraft:air", "setblock " + (x + 4) + " " + y + " " + (z + 7) + " minecraft:red_wool",
@@ -404,7 +404,7 @@ final class McWorldCheck {
         sleep(700);
 
         McWorldScreen walk = open(false);
-        until(() -> on(() -> walk.view() != null && walk.view().settled()), 30_000, "写し");
+        until(() -> on(() -> walk.view() != null && walk.view().settled()), 30_000, "コピー");
         doing(() -> walk.walker().getAbilities().flying = false);
         double[] at = {x + 0.5, y, z - 18};
         String speeds = String.format(Locale.ROOT, "歩く %.3f（本物 4.317） 走る %.3f（5.612） しゃがむ %.3f（1.295） ブロック/秒", speed(walk, at, new Body.Keys(true, false, false, false, false, false, false)),
@@ -422,7 +422,7 @@ final class McWorldCheck {
         List<java.lang.ref.WeakReference<WorldView>> gone = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
             McWorldScreen s = open(false);
-            until(() -> on(() -> s.view() != null && s.view().settled()), 30_000, "写し");
+            until(() -> on(() -> s.view() != null && s.view().settled()), 30_000, "コピー");
             gone.add(on(() -> new java.lang.ref.WeakReference<>(s.view())));
             doing(() -> MC.setScreen(null));
             frames(5);
@@ -431,9 +431,9 @@ final class McWorldCheck {
             System.gc();
             sleep(200);
             return gone.stream().allMatch(r -> r.get() == null);
-        }, 6_000, "放した世界の回収");
+        }, 6_000, "放したワールドの回収");
         long threads = Thread.getAllStackTraces().keySet().stream().filter(t -> t.getName().equals("mcworld-build")).count();
-        McWorld.LOG.info("[check] 閉じた後: 残っている世界 {}（4 のうち）、組み立てのスレッド {}", gone.stream().filter(r -> r.get() != null).count(), threads);
+        McWorld.LOG.info("[check] 閉じた後: 残っているワールド {}（4 のうち）、組み立てのスレッド {}", gone.stream().filter(r -> r.get() != null).count(), threads);
         command("forceload remove all");
     }
 
@@ -472,7 +472,7 @@ final class McWorldCheck {
         McWorld.LOG.info("[check] 命令で開いた。捕捉 {} → Esc 1 回目: 開いたまま {}・捕捉を解いた {} → 2 回目: 閉じた {}", held, first, free, on(() -> MC.screen == null));
 
         McWorldScreen swim = open(false);
-        until(() -> on(() -> swim.view() != null && swim.view().settled()), 30_000, "写し");
+        until(() -> on(() -> swim.view() != null && swim.view().settled()), 30_000, "コピー");
         doing(() -> swim.walker().getAbilities().flying = false);
         doing(swim::bare);
         frames(5);
@@ -480,7 +480,7 @@ final class McWorldCheck {
         WorldView old = on(swim::view);
         on(() -> MC.reloadResourcePacks()).join();
         until(() -> MC.getOverlay() == null, 60_000, "資源の読み直し");
-        until(() -> on(() -> swim.view() != old && swim.view() != null && swim.view().settled()), 30_000, "読み直した後の写し");
+        until(() -> on(() -> swim.view() != old && swim.view() != null && swim.view().settled()), 30_000, "読み直した後のコピー");
         doing(swim::bare);
         frames(20);
         shot("reload-after");
@@ -555,7 +555,7 @@ final class McWorldCheck {
 
     private static void note(Map<String, Set<String>> found, String what, String id) { found.computeIfAbsent(what, k -> new TreeSet<>()).add(id); }
 
-    /** 全ての状態を並べた世界（{@code debug_all_block_states}）を、本物と並べて撮る。 */
+    /** 全ての状態を並べたワールド（{@code debug_all_block_states}）を、本物と並べて撮る。 */
     private static void blocks() {
         String[] at = {"20 78 20 -45 35", "80 78 80 -45 35", "150 78 30 -45 35", "60 74 150 -135 25"};
         for (int i = 0; i < at.length; i++) {
@@ -575,7 +575,7 @@ final class McWorldCheck {
     static final class Times {
         final String name;
         private final long[] ui = new long[1 << 15], host = new long[1 << 15], frame = new long[1 << 15];
-        /** そのフレームにページを描き直したか（世界に貼った面は、間のフレームでは前の絵を貼る）。 */
+        /** そのフレームにページを描き直したか（ワールドに貼った面は、間のフレームでは前の絵を貼る）。 */
         private final boolean[] drawn = new boolean[1 << 15];
         private int n;
 
@@ -599,7 +599,7 @@ final class McWorldCheck {
             long[] both = new long[n];
             for (int i = 0; i < n; i++) both[i] = ui[i] + host[i];
             long[] some = java.util.stream.IntStream.range(0, n).filter(i -> drawn[i]).mapToLong(i -> ui[i]).toArray();
-            return name + "（" + n + " フレーム）\n    UI と 3D   " + row(ui) + (some.length == n ? "" : "\n    描き直しだけ " + row(some) + "（" + some.length + " フレーム）") + "\n    写しの仕事  " + row(host) + "\n    合わせて    " + row(both) + "\n    フレーム    " + row(frame) + "\n";
+            return name + "（" + n + " フレーム）\n    UI と 3D   " + row(ui) + (some.length == n ? "" : "\n    描き直しだけ " + row(some) + "（" + some.length + " フレーム）") + "\n    コピーの仕事  " + row(host) + "\n    合わせて    " + row(both) + "\n    フレーム    " + row(frame) + "\n";
         }
 
         private String row(long[] v) {
@@ -627,7 +627,7 @@ final class McWorldCheck {
             boolean count = round > 0; // 最初の 1 回は暖機
             McWorldScreen screen = open(false);
             measuring = count ? with[0] : null;
-            until(() -> on(() -> screen.view() != null && (screen.view().settled() || screen.view().failures() > 0)), 30_000, "写し");
+            until(() -> on(() -> screen.view() != null && (screen.view().settled() || screen.view().failures() > 0)), 30_000, "コピー");
             measuring = null;
             doing(() -> screen.view().count());
             frames(5);

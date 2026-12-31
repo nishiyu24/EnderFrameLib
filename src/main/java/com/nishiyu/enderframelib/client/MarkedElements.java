@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 
 /**
- * 印の属性を持つ要素を覚える（M9-3B ② のゴーストの品物〈レシピビューアから落とした品物の見本。{@code data-ghost-item="minecraft:stone"}。
+ * 印の属性を持つ要素を覚える（M9-3B ② のゴーストのアイテム〈レシピビューアから落としたアイテムのサンプル。{@code data-ghost-item="minecraft:stone"}。
  * 描くのは MOD の面の重ね描き。決定 CH〉と、M6f-7C のエンティティの上に描く要素〈{@code data-mount-entity}。HUD は描かない〉）。
  *
  * <p>文書の {@link MutationObserver}（印の属性の変化と子の追加）で覚え、確定のたびに覚えた要素だけを返す（属性を
@@ -22,14 +22,14 @@ import java.util.function.BiConsumer;
  * 1 度だけ問い合わせる。公開の DOM の口だけで書く。論理のスレッドだけが使う（観測の知らせはビューのフレームの始めに同じスレッドで届く）。</p>
  */
 final class MarkedElements {
-    /** ゴーストの品物の印。 */
+    /** ゴーストのアイテムの印。 */
     static final String GHOST_ITEM = "data-ghost-item";
     /** エンティティの上に描く要素の印（HUD はこれを描かない）。 */
     static final String MOUNT_ENTITY = "data-mount-entity";
 
     private final String attribute;
     private final String selector;
-    /** 覚えた要素の集まりが変わった回数（文書の差し替え・要素の出入り。受け手が写しを作り直すかを決める）。 */
+    /** 覚えた要素の集まりが変わった回数（文書の差し替え・要素の出入り。受け手がコピーを作り直すかを決める）。 */
     private long version;
 
     MarkedElements(String attribute) {
@@ -74,7 +74,7 @@ final class MarkedElements {
     private final Set<Element> elements = new LinkedHashSet<>();
 
     /**
-     * 文書 {@code doc} で属性を持つ要素と、その品物の名前（前後の空白を除いた値。空なら渡さない）を覚えた順に {@code visitor} へ渡す。
+     * 文書 {@code doc} で属性を持つ要素と、そのアイテムの名前（前後の空白を除いた値。空なら渡さない）を覚えた順に {@code visitor} へ渡す。
      * 文書が替わっていれば観測を張り直す。
      */
     void forEach(Document doc, BiConsumer<Element, String> visitor) {

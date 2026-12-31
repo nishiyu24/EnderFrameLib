@@ -4,7 +4,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.network.chat.Component;
 
-/** パネルの「道具」の札のボタンがすること。中身は、コマンドと同じもの（EF13-12）。Minecraft のスレッド。 */
+/** パネルの「ツール」のタブのボタンがすること。中身は、コマンドと同じもの（EF13-12）。Minecraft のスレッド。 */
 public interface PanelTools {
     /**
      * ボタン {@code name}（{@code panel.html} の {@code tool:<name>}）を押した。
@@ -13,6 +13,6 @@ public interface PanelTools {
      */
     void run(String name, Consumer<Component> say);
 
-    /** ボタンの見た目を決める値（{@code panel.html} の鍵 → 値）。道具の札を出している間、何度も聞く。 */
+    /** ボタンの見た目を決める値（{@code panel.html} の鍵 → 値）。ツールのタブを出している間、何度も聞く。 */
     Map<String, Object> state();
 }

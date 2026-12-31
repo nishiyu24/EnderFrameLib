@@ -205,7 +205,7 @@ public class SessionInputPipelineTest {
     }
 
     @Test
-    @DisplayName("世界の面と HUD の欄に打った値も、data-model の鍵に入る（画面の受け皿が無くても）")
+    @DisplayName("ワールドの面と HUD の欄に打った値も、data-model の鍵に入る（画面の受け皿が無くても）")
     void typingWithoutAScreenReachesTheStore() {
         String id = "typed-world";
         try (UiEventFixture world = new UiEventFixture(id)) {

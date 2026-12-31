@@ -22,11 +22,11 @@ import net.neoforged.fml.ModList;
 
 /**
  * EnderFrameLib の無いサーバーにつなぐ実機の確認（{@code -Dcompat.check=join}。EF10-1）: 入れて、クライアントだけの画面と HUD が動き、サーバーへ
- * 送る物のあるページでも切断されない。KubeJS があれば、クライアントの台本のページも見る（EF12-4）。起動は {@code scripts/join-check.py}。
+ * 送る物のあるページでも切断されない。KubeJS があれば、クライアントのスクリプトのページも見る（EF12-4）。起動は {@code scripts/join-check.py}。
  */
 final class JoinCheck {
     private static final Minecraft MC = Minecraft.getInstance();
-    /** 世界の {@code 0 -58 0} に、起動した台本が置いたもの。 */
+    /** ワールドの {@code 0 -58 0} に、起動したスクリプトが置いたもの。 */
     private static final BlockPos MARK = new BlockPos(0, -58, 0);
     private static final String HUD = "<p id='hud'>{{@player_name}}</p><p id='kills' data-channel='mymod:stats' data-bind='kills'>none</p>";
     private static final String PAGE = "<body style='background:#204060;color:white'><p id='n'>0</p><button id='here' style='width:200px;height:40px'>here</button>"
@@ -41,7 +41,7 @@ final class JoinCheck {
         say(until(() -> on(() -> MC.level == null), 10_000), "抜けられる");
     }
 
-    /** DevTools も入れたクライアントで、本体だけのサーバーへ（EF13-11）。サーバーのページは、起動した台本が開く。 */
+    /** DevTools も入れたクライアントで、本体だけのサーバーへ（EF13-11）。サーバーのページは、起動したスクリプトが開く。 */
     private static void withTools() {
         DuoCheck.join();
         say(connected(), "入れる");
@@ -68,11 +68,11 @@ final class JoinCheck {
     private static void withoutTheMod() {
         DuoCheck.join();
         say(connected(), "入れる");
-        say(until(() -> on(() -> MC.level.getBlockState(MARK).is(Blocks.DIAMOND_BLOCK)), 20_000), "世界のブロックが、置いたとおりに見える（%s）", on(() -> MC.level.getBlockState(MARK).toString()));
+        say(until(() -> on(() -> MC.level.getBlockState(MARK).is(Blocks.DIAMOND_BLOCK)), 20_000), "ワールドのブロックが、置いたとおりに見える（%s）", on(() -> MC.level.getBlockState(MARK).toString()));
         say(!on(() -> EnderFrameClientAPI.get().isInstalledOnServer()), "サーバーに EnderFrameLib が無いと分かる");
 
         ClientSession hud = on(() -> EnderFrameClientAPI.get().hud(Ui.html(HUD).session("join_hud")));
-        ClientSession boards = on(() -> EnderFrameClientAPI.get().hud(Ui.html(TrackersCheck.PAGE).session("join_boards"))); // 実体の値を頼むページ
+        ClientSession boards = on(() -> EnderFrameClientAPI.get().hud(Ui.html(TrackersCheck.PAGE).session("join_boards"))); // エンティティの値を頼むページ
         String me = on(() -> MC.getUser().getName());
         say(until(() -> me.equals(ReloadCheck.text("join_hud", "hud")), 10_000), "HUD が出て、手元の値が入る（%s）", ReloadCheck.text("join_hud", "hud"));
 

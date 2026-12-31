@@ -9,7 +9,7 @@ public final class HudTemplateConfig {
     /** HUD の器（文書の要素。論理の側だけが触る）。 */
     public Element container;
     public String origDisplay;
-    /** 結んだ時の器の写し（子が雛形。文書の外）。 */
+    /** 結んだ時の器のコピー（子が雛形。文書の外）。 */
     public Element templateRoot;
     /** サーバーに頼む NBT のパス。 */
     public List<String> requireNbt = List.of();

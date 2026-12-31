@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
-/** モニターで遊んでいる間だけ開く、何も描かない画面。外の人に行くはずのキーとマウスを、全て中の世界へ渡す。閉じると、中の世界から出て、最後の景色だけが残る。 */
+/** モニターで遊んでいる間だけ開く、何も描かない画面。外の人に行くはずのキーとマウスを、全て中のワールドへ渡す。閉じると、中のワールドから出て、最後の景色だけが残る。 */
 final class MonitorScreen extends Screen {
     final MonitorView view;
     /** 別の画面に替わった（自分で閉じると、替わった先を消してしまう）。 */
@@ -21,7 +21,7 @@ final class MonitorScreen extends Screen {
     /** {@code pos} を左下とするモニターで遊び始める。よいかどうかは、サーバーが決める。 */
     static void open(BlockPos pos) {
         Minecraft mc = Minecraft.getInstance();
-        if (InnerClient.busy() || mc.level == null) return; // 中の世界のモニターは、消えた画面
+        if (InnerClient.busy() || mc.level == null) return; // 中のワールドのモニターは、消えた画面
         Monitor m = Monitor.at(mc.level, pos);
         if (m != null) mc.setScreen(new MonitorScreen(MonitorView.start(m)));
     }

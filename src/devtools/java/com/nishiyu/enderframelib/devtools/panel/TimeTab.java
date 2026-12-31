@@ -16,7 +16,7 @@ import net.minecraft.locale.Language;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 「時間」の札（EF13-16・EF13-5）: ゲーム全体の、フレームの間隔と、何に時間が掛かったか。切り替えると、見ているページの分（{@link PageTimeTab}）。出している間だけ
+ * 「計測」のタブ（EF13-16・EF13-5）: ゲーム全体の、フレームの間隔と、何に時間が掛かったか。切り替えると、見ているページの分（{@link PageTimeTab}）。出している間だけ
  * 集める。Minecraft のスレッドだけ。
  */
 final class TimeTab {
@@ -49,7 +49,7 @@ final class TimeTab {
     Branches<String> tree() { return ofPage ? page.tree() : tree; }
 
     /**
-     * この札を出している 1 フレーム。
+     * このタブを出している 1 フレーム。
      *
      * @param target 見ているページ（ゲームの画面を見ていれば null）
      */
@@ -138,7 +138,7 @@ final class TimeTab {
         version = -1;
     }
 
-    /** 札を離れた。 */
+    /** タブを離れた。 */
     void leave() {
         source.leave();
         page.leave();

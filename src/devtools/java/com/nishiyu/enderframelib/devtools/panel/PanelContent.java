@@ -28,7 +28,7 @@ import net.minecraft.network.chat.TextColor;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * パネルに出すこと（EF13-12・EF13-16）: 何を見て（{@link Look}）、どの札を出しているか。出している間だけ {@link #frame} を呼ぶので、閉じたパネルは何も
+ * パネルに出すこと（EF13-12・EF13-16）: 何を見て（{@link Look}）、どのタブを出しているか。出している間だけ {@link #frame} を呼ぶので、閉じたパネルは何も
  * しない。Minecraft のスレッドだけ。
  */
 final class PanelContent implements OwnPage.Listener {
@@ -44,7 +44,7 @@ final class PanelContent implements OwnPage.Listener {
     private static final List<String> TABS = List.of("elements", "problems", "console", "time", "pages", "tools"), DETAILS = List.of("style", "attributes", "box", "layers");
     /** 欄に出すページの名前の長さ（後ろの、どこのページかと大きさが隠れないように）。 */
     private static final int LONGEST_NAME = 24;
-    /** 道具の答えの行の上限。 */
+    /** ツールの答えの行の上限。 */
     private static final int MOST_LINES = 300;
 
     final OwnPage page = new OwnPage(DevPanel.ID);
@@ -152,7 +152,7 @@ final class PanelContent implements OwnPage.Listener {
     @SuppressWarnings("unchecked") // この木の行は、全て処理の名前
     private void pressTime(Outline.Row<?> row, boolean fold) { time.tree().press((Outline.Row<String>) row, fold); }
 
-    /** 画面の無い所で開いた。見るページが 1 つも無ければ、道具から始める。 */
+    /** 画面の無い所で開いた。見るページが 1 つも無ければ、ツールから始める。 */
     void openedAlone() { if (OpenPage.all().isEmpty()) tab = "tools"; }
 
     /** ページが開き始めた（どのスレッドからでも）。 */
@@ -450,7 +450,7 @@ final class PanelContent implements OwnPage.Listener {
         return true;
     }
 
-    /** パネルのページのセッションが閉じた（隠したか、世界を離れた）。値は残る。 */
+    /** パネルのページのセッションが閉じた（隠したか、ワールドを離れた）。値は残る。 */
     @Override
     public void gone() {
         elements.forget();

@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 
-/** 品物を、持ち物の画面と同じ描き方で描く。 */
+/** アイテムを、持ち物の画面と同じ描き方で描く。 */
 public final class ItemDraw {
     private ItemDraw() {}
 

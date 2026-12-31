@@ -10,7 +10,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 
-/** 台本から見た、枠の決まり（{@link SlotRule}）。台本の関数の失敗は、KubeJS の記録へ出す。 */
+/** スクリプトから見た、枠の決まり（{@link SlotRule}）。スクリプトの関数の失敗は、KubeJS の記録へ出す。 */
 public final class ScriptSlot {
     private final SlotRule rule;
 

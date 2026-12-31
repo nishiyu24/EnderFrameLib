@@ -32,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.LoggerFactory;
 
 /**
- * 中の世界として開けるワールドの棚（サーバー。どのスレッドからでも）。1 人遊びでは自分のセーブ、専用サーバーではサーバーのフォルダーの {@link #FOLDER} の中。
+ * 中のワールドとして開けるワールドの棚（サーバー。どのスレッドからでも）。1 人遊びでは自分のセーブ、専用サーバーではサーバーのフォルダーの {@link #FOLDER} の中。
  * 開いてよいかは {@code level.dat} だけを読んで決める。元のワールドには何も書かない。
  */
 final class Shelf {
@@ -54,7 +54,7 @@ final class Shelf {
      * @param about   遊び方・版・最後に遊んだとき
      * @param note    開けるが、元と違う所（無ければ空）
      * @param refusal 開けない理由（開ければ空）
-     * @param copied  もう写してあり、選ぶと写しの続きになる
+     * @param copied  もうコピーしてあり、選ぶとコピーの続きになる
      */
     record Row(String id, String name, String about, String note, String refusal, boolean copied) {
         static final StreamCodec<ByteBuf, Row> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Row::id, ByteBufCodecs.STRING_UTF8, Row::name, ByteBufCodecs.STRING_UTF8, Row::about,
@@ -82,10 +82,10 @@ final class Shelf {
 
     static Path root(MinecraftServer server) { return server.isSingleplayer() ? here(server).getParent() : server.getServerDirectory().toAbsolutePath().normalize().resolve(FOLDER); }
 
-    /** 写しの置き場所（今のワールドの中。いつもの中の世界の隣）。 */
+    /** コピーの置き場所（今のワールドの中。いつもの中のワールドの隣）。 */
     static Path copies(MinecraftServer server) { return InnerWorld.folder(server).resolveSibling("copies"); }
 
-    /** 写しかけの物の置き場所（{@link #copies} と同じディスクの中。名前を替えるだけで移せる）。 */
+    /** コピー途中の物の置き場所（{@link #copies} と同じディスクの中。名前を替えるだけで移せる）。 */
     static Path work(MinecraftServer server) { return InnerWorld.folder(server).resolveSibling("copying"); }
 
     /** 棚にあるワールドのフォルダー（遊んでいるワールド自身は除く）。 */
@@ -161,7 +161,7 @@ final class Shelf {
         if (!missing.isEmpty()) return l.refuse("今入っていない MOD を使っています: " + names(missing));
         Dynamic<?> d = WorldFile.fixed(root, server.getFixerUpper());
         Terrain t = Terrain.read(d, server.registryAccess());
-        if (!t.unknown().isEmpty()) return l.refuse("今の世界に無い地形の作り方を使っています: " + names(t.unknown()));
+        if (!t.unknown().isEmpty()) return l.refuse("今のワールドに無い地形の作り方を使っています: " + names(t.unknown()));
         return new Look(name, version, about, note(d, t, server), null, l.older, l.played);
     }
 

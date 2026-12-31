@@ -60,7 +60,7 @@ final class PaneCheck {
 
     private static boolean stops(MonitorView v) { return until(() -> on(v::still), 15_000, "止まる"); }
 
-    private static boolean ended() { return until(() -> server(() -> InnerWorld.level() == null), 60_000, "中の世界を閉じる"); }
+    private static boolean ended() { return until(() -> server(() -> InnerWorld.level() == null), 60_000, "中のワールドを閉じる"); }
 
     // ------------------------------------------------------------------ 見え方
 
@@ -83,7 +83,7 @@ final class PaneCheck {
         result(on(() -> MC.screen == null && MC.mouseHandler.isMouseGrabbed() || !MC.isWindowActive()), "やめると、操作は外へ戻る");
         boolean still = stops(v);
         double took = (System.nanoTime() - left) / 1e9;
-        result(still && ended(), "揃ってから止まり、中の世界は閉じる", String.format(Locale.ROOT, "%.1f 秒で止まった", took));
+        result(still && ended(), "揃ってから止まり、中のワールドは閉じる", String.format(Locale.ROOT, "%.1f 秒で止まった", took));
         doing(() -> MC.options.hideGui = true); // 外の手が、窓の縁に重なる
         for (int i = 0; i < PLACES.length; i++) {
             stand(PLACES[i][0], PLACES[i][1]);
@@ -161,7 +161,7 @@ final class PaneCheck {
 
     // ------------------------------------------------------------------ 歩く・しゃがむ
 
-    /** 奥の赤い目印の、真ん中（中の世界）。 */
+    /** 奥の赤い目印の、真ん中（中のワールド）。 */
     private static final Vec3 MARK = new Vec3(0, Y + 2, 16);
 
     private static void mark() {
@@ -182,7 +182,7 @@ final class PaneCheck {
 
         Drift(MonitorView v) { this.v = v; }
 
-        /** 窓の中の点（窓の真ん中から、右・上・手前）を、外の世界の場所にする。 */
+        /** 窓の中の点（窓の真ん中から、右・上・手前）を、外のワールドの場所にする。 */
         private Vec3 out(Vec3 inside, Pane.Window w) {
             var into = w.cut().into();
             var out = v.face.facing();
@@ -320,7 +320,7 @@ final class PaneCheck {
         sleep(200);
         long triangles = on(() -> v.view().counts()).triangles();
         if (whole == 0) whole = triangles;
-        result(out && Math.abs(triangles - whole) < whole / 50, "急ぐ: " + how, "三角形 " + triangles + " / " + whole, "中の世界を閉じた " + out);
+        result(out && Math.abs(triangles - whole) < whole / 50, "急ぐ: " + how, "三角形 " + triangles + " / " + whole, "中のワールドを閉じた " + out);
         edges(v, how);
         doing(v::close);
     }

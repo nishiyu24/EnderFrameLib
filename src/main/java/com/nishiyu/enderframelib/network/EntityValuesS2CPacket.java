@@ -17,7 +17,7 @@ import java.util.Optional;
  *
  * @param fresh    前に届いた値を全て捨ててから当てる（頼みが替わった後の初めの 1 回）
  * @param target   照準の先の値（変わっていなければ空の {@link Optional}、見るものが無くなったら空の表）
- * @param entities 値が変わった実体の番号と、その全ての値（空の表なら、もう範囲にいない）
+ * @param entities 値が変わったエンティティの番号と、その全ての値（空の表なら、もう範囲にいない）
  */
 public record EntityValuesS2CPacket(
         boolean fresh,
@@ -27,7 +27,7 @@ public record EntityValuesS2CPacket(
 
     private static final int MAX_NAME_LENGTH = 128, MAX_VALUE_LENGTH = 256;
     private static final int MAX_VALUES = WatchEntitiesC2SPacket.MAX_PATHS * TrackedKind.values().length;
-    /** 入れてよい実体の数。サーバーは 1 種類につき 128 体までしか集めず、去った分と合わせてもこれに収まる。 */
+    /** 入れてよいエンティティの数。サーバーは 1 種類につき 128 体までしか集めず、去った分と合わせてもこれに収まる。 */
     static final int MAX_ENTITIES = 2 * 128 * TrackedKind.values().length;
 
     public static final Type<EntityValuesS2CPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("enderframelib", "entity_values"));

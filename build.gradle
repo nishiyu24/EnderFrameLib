@@ -26,14 +26,14 @@ if (otherMc) {
 }
 def mcValue = { String key -> mcValues.getProperty(key) ?: project.property(key).toString() }
 
-// KubeJS（EF12-2）と、その台本のエンジン Rhino。空なら、この Minecraft の版の KubeJS はまだ無い
+// KubeJS（EF12-2）と、そのスクリプトのエンジン Rhino。空なら、この Minecraft の版の KubeJS はまだ無い
 def kubeJsVersion = otherMc ? mcValues.getProperty('kubejs_version') : kubejs_version
 def kubeJs = kubeJsVersion ? ["dev.latvian.mods:kubejs-neoforge:${kubeJsVersion}", "dev.latvian.mods:rhino:${mcValue('rhino_version')}"] : []
 
 // -PefNeo=<版>: 組んである配布 JAR（build/libs）を、別の版の NeoForge で動かす（runPackagedGameTestServer・runPackagedClient。EF7-1）。
 // 配布 JAR は neo_version で組んだまま替えない。作る物は build/neo-<版> に分け、普段の NeoForge の成果物を作り直させない
 def builtJar = file("build/libs/${mod_id}-${mod_version}.jar")
-def devtoolsId = "${mod_id}_devtools" // ページを作る人の道具の MOD（src/devtools。EF13-7）。JAR と Maven の名前も同じ
+def devtoolsId = "${mod_id}_devtools" // ページを作る人のツールの MOD（src/devtools。EF13-7）。JAR と Maven の名前も同じ
 def builtDevtoolsJar = file("build/libs/${devtoolsId}-${mod_version}.jar")
 def gametestId = "${mod_id}_gametest" // GameTest と、試験のページ・動画の MOD（src/gametest。EF13-11）。配らないので、JAR は build/gametest に作る
 def builtGametestJar = file("build/gametest/${gametestId}-${mod_version}.jar")
@@ -107,12 +107,12 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(otherMc ? mcValue('java'
 // 取り込むので、ここは配布物に入らない（提供元が無いので、配布物のセッションには何も足されない）
 sourceSets {
     packaged {} // 中身は無い。配布 JAR の起動（packaged*）のクラスパスになる
-    // ページを作る人の道具。いつも同じ版の本体と組で動くので、本体の内部の型も使う。本体と本体の試験（test）のクラスパスには載せない
+    // ページを作る人のツール。いつも同じ版の本体と組で動くので、本体の内部の型も使う。本体と本体の試験（test）のクラスパスには載せない
     devtools {
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
     }
-    devTest { // 実機の台本は、DevTools のブロックと品物も使う（開発の起動には、いつも載っている）
+    devTest { // 実機のスクリプトは、DevTools のブロックとアイテムも使う（開発の起動には、いつも載っている）
         compileClasspath += sourceSets.main.output + sourceSets.devtools.output
         runtimeClasspath += sourceSets.main.output + sourceSets.devtools.output
     }
@@ -121,7 +121,7 @@ sourceSets {
         compileClasspath += sourceSets.main.output + sourceSets.devtools.output
         runtimeClasspath += sourceSets.main.output
     }
-    devtoolsTest { // 道具を入れた画面の試験。セッションを進める口などは、本体の試験のものを使う
+    devtoolsTest { // ツールを入れた画面の試験。セッションを進める口などは、本体の試験のものを使う
         compileClasspath += sourceSets.main.output + sourceSets.devtools.output + sourceSets.test.output
         runtimeClasspath += sourceSets.main.output + sourceSets.devtools.output + sourceSets.test.output
     }
@@ -199,8 +199,8 @@ neoForge {
             }
         }
 
-        // 写しの世界（devTest の mcworld。/efdevc mc）を試す起動。run/ の世界と設定に触らないよう、ゲームのディレクトリを分ける。
-        // 例: gradlew runMcworldClient -PefJvm=mcworld.check=shots+models+perf（世界を作り、撮って測って閉じる。McWorldCheck）
+        // コピーのワールド（devTest の mcworld。/efdevc mc）を試す起動。run/ のワールドと設定に触らないよう、ゲームのディレクトリを分ける。
+        // 例: gradlew runMcworldClient -PefJvm=mcworld.check=shots+models+perf（ワールドを作り、撮って測って閉じる。McWorldCheck）
         mcworldClient {
             client()
             ideName = 'Client (mcworld)'
@@ -216,7 +216,7 @@ neoForge {
             }
         }
 
-        // 上の相手をする専用サーバー（中の世界のマルチプレイの確かめ）。build/mcworldServer（-PefDir=<別の名前>）に eula.txt・server.properties・ops.json を置いて使う
+        // 上の相手をする専用サーバー（中のワールドのマルチプレイの確かめ）。build/mcworldServer（-PefDir=<別の名前>）に eula.txt・server.properties・ops.json を置いて使う
         mcworldServer {
             server()
             ideName = 'Server (mcworld)'
@@ -233,7 +233,7 @@ neoForge {
         gameTestServer {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', project.hasProperty('efKubejs') ? 'kubetest' : testsWithTools // KubeScriptGameTest だけ
-            if (project.hasProperty('efKubejs')) gameDirectory = layout.buildDirectory.dir('kubejsRun') // run/ へ見本の台本を写さない
+            if (project.hasProperty('efKubejs')) gameDirectory = layout.buildDirectory.dir('kubejsRun') // run/ へサンプルのスクリプトをコピーしない
         }
 
         data {
@@ -242,10 +242,10 @@ neoForge {
         }
 
         configureEach {
-            // run/ は 1.21.1 の世界と設定。ほかの版で開くと、Minecraft が世界を新しい形に変えて戻せないので、使わせない
+            // run/ は 1.21.1 のワールドと設定。ほかの版で開くと、Minecraft がワールドを新しい形に変えて戻せないので、使わせない
             if (otherMc) gameDirectory.convention(layout.buildDirectory.dir("run/${name}"))
             systemProperty 'forge.logging.markers', 'REGISTRIES'
-            if (project.hasProperty('efMark')) systemProperty 'enderframe.mark', project.property('efMark').toString() // 起こした台本が、自分の起こしたものだけを止める印
+            if (project.hasProperty('efMark')) systemProperty 'enderframe.mark', project.property('efMark').toString() // 起こしたスクリプトが、自分の起こしたものだけを止める印
             logLevel = org.slf4j.event.Level.DEBUG
         }
 
@@ -276,7 +276,7 @@ neoForge {
             if (project.hasProperty('efServer')) programArguments.addAll '--quickPlayMultiplayer', project.property('efServer').toString()
             ideName = ''
         }
-        // 配布 JAR だけのサーバー（同じ台本の、受ける側。見本の MOD の品物とレシピを混ぜない）
+        // 配布 JAR だけのサーバー（同じスクリプトの、受ける側。サンプルの MOD のアイテムとレシピを混ぜない）
         packagedServer {
             server()
             loadedMods = []
@@ -292,7 +292,7 @@ neoForge {
             gameDirectory = layout.buildDirectory.dir('packagedRun/client')
             systemProperty 'neoforge.enabledGameTestNamespaces', packagedTests
             if (project.hasProperty('efServer')) programArguments.addAll '--quickPlayMultiplayer', project.property('efServer').toString()
-            systemProperty 'enderframelib.production', 'true' // 遊ぶ人の起動と同じに振る舞う
+            systemProperty 'enderframelib.production', 'true' // プレイヤーの起動と同じに振る舞う
             if (project.hasProperty('efAi')) systemProperty 'enderframelib.ai', 'true' // scripts/join-check.py の ai-refuses
             ideName = ''
         }
@@ -309,7 +309,7 @@ neoForge {
     }
 }
 
-// 配布 JAR を各 packaged 起動の mods/ に置く（他の JAR は残さない）。遊ぶ人と同じ本体だけで、-PefDevtools なら DevTools の JAR も、GameTest サーバーと -PefGametest なら試験の JAR も置く。-PefMods=<フォルダー>: ほかの MOD の JAR も一緒に置く（下のフォルダーの中も探す。EF7-2）
+// 配布 JAR を各 packaged 起動の mods/ に置く（他の JAR は残さない）。プレイヤーと同じ本体だけで、-PefDevtools なら DevTools の JAR も、GameTest サーバーと -PefGametest なら試験の JAR も置く。-PefMods=<フォルダー>: ほかの MOD の JAR も一緒に置く（下のフォルダーの中も探す。EF7-2）
 ['packagedGameTestServer', 'packagedServer', 'packagedClient'].each { runName ->
     def stage = tasks.register("stage${runName.capitalize()}Mods", Sync) {
         def withTools = project.hasProperty('efDevtools'), withTests = runName == 'packagedGameTestServer' || project.hasProperty('efGametest')
@@ -324,7 +324,7 @@ neoForge {
 }
 
 // GameTest のサーバーは、MOD を読み込めないと、試験を 1 件も流さずに 0（成功）で終わることがある。通った件数がログに無ければ落とす
-// -PefKubejs: KubeJS の見本の台本とページ（src/devTest/kubejs と、配る見本の examples/kubejs）を、起動のゲームのディレクトリへ写す（EF12-2）
+// -PefKubejs: KubeJS のサンプルのスクリプトとページ（src/devTest/kubejs と、配るサンプルの examples/kubejs）を、起動のゲームのディレクトリへコピーする（EF12-2）
 if (project.hasProperty('efKubejs')) ['gameTestServer', 'mcworldClient', 'mcworldServer'].each { runName ->
     def scripts = tasks.register("kubejsScriptsFor${runName.capitalize()}", Copy) {
         from('src/devTest/kubejs')
@@ -381,7 +381,7 @@ dependencies {
     // GameTest・試験・配布 JAR の起動〈packaged*〉には載せない。M6f-7H-7）
     if (project.hasProperty('efJei')) localRuntime "mezz.jei:jei-${mc}-neoforge:${otherMc ? mcValue('jei_api_version') : jei_version}"
 
-    // -PefKubejs: KubeJS を開発の起動に載せる（台本は devTest の kubejs。下の kubejsScripts が写す）
+    // -PefKubejs: KubeJS を開発の起動に載せる（スクリプトは devTest の kubejs。下の kubejsScripts がコピーする）
     if (project.hasProperty('efKubejs')) (kubeJs + (mcValues.getProperty('kubejs_needs') ?: '').tokenize(',')).each { localRuntime(it) { transitive = false } }
 
     // core/ は slf4j でログを出すため、ヘッドレステストの実行にも必要
@@ -408,7 +408,7 @@ if (otherMc) {
         }
     }
     def rules = layers.reverse().collect { rulesOf(it) } // 古い順
-    // set: main か devtools か gametest か devTest（実機の台本と見本）。later・laterDevTest は、まだ移していないもの
+    // set: main か devtools か gametest か devTest（実機のスクリプトとサンプル）。later・laterDevTest は、まだ移していないもの
     ['main', 'devtools', 'gametest', 'devTest'].each { set ->
         def mine = { String layer, String kind -> set == 'main' ? "src/mc/${layer}/${kind}" : "src/mc/${layer}/${set}/${kind}" }
         def later = (mcValues.getProperty([main: 'later', devTest: 'laterDevTest'][set] ?: '') ?: '').split(',').collect { it.trim() }.findAll()
@@ -438,7 +438,7 @@ if (otherMc) {
     dependencies { bulixArtifacts.each { a -> localRuntime "${bulixGroup}:${a}:${bulix_version}" } }
 }
 
-// AI の道具の一覧に、DevTools の版を入れる（EF13-8。ゲームの外で動く側は、ほかに版を知る口が無い）
+// AI のツールの一覧に、DevTools の版を入れる（EF13-8。ゲームの外で動く側は、ほかに版を知る口が無い）
 tasks.named(sourceSets.devtools.processResourcesTaskName) {
     def version = mod_version
     inputs.property('version', version)
@@ -477,7 +477,7 @@ def devtoolsJar = tasks.register('devtoolsJar', Jar) {
     archiveBaseName = otherMc ? "${devtoolsId}-mc${mc}" : devtoolsId
     from(sourceSets.devtools.output)
     from(file('LICENSE')) { into 'META-INF' }
-    manifest { attributes 'Main-Class': 'com.nishiyu.enderframelib.devtools.mcp.McpMain' } // AI の道具が java -jar で動かす（EF13-8）
+    manifest { attributes 'Main-Class': 'com.nishiyu.enderframelib.devtools.mcp.McpMain' } // AI のツールが java -jar で動かす（EF13-8）
 }
 // 試験の JAR。配らない（build/libs にも Maven にも置かない）
 def gametestJar = tasks.register('gametestJar', Jar) {
@@ -518,12 +518,12 @@ tasks.named('jar', Jar) {
 // 配布 JAR のテキストの項目の改行を LF にそろえる（M6f-7H-8）。作業木の改行（Windows の core.autocrlf では CRLF）と、jarJar の一覧
 // （META-INF/jarjar/metadata.json）を OS の改行で書く NeoForge に依らず、同じコミットからどの OS でも同じバイト列にする。内包した
 // エンジンの JAR は触らない（候補とバイト一致）。MANIFEST.MF は JAR の仕様の CRLF のまま。漏れは ModJarPackagingTest が落とす。
-// エンジンの gradle/reproducible-publication.gradle と同じ決まり（MOD は単独のビルドなので写しを持つ）
+// エンジンの gradle/reproducible-publication.gradle と同じ決まり（MOD は単独のビルドなのでコピーを持つ）
 def lfTextEntries = ['**/*.java', '**/*.html', '**/*.css', '**/*.js', '**/*.json', '**/*.txt', '**/*.svg', '**/*.xml', '**/*.md',
                      '**/*.properties', '**/*.toml', '**/*.mcmeta', '**/META-INF/services/**', '**/LICENSE', '**/NOTICE']
 tasks.withType(Jar).configureEach {
     filteringCharset = 'UTF-8'
-    // 形は写す元からの相対の道に当てる（into 'META-INF' で足した LICENSE は LICENSE）。Gradle は filter の変更を最新の判定に数えないので、
+    // 形はコピーする元からの相対の道に当てる（into 'META-INF' で足した LICENSE は LICENSE）。Gradle は filter の変更を最新の判定に数えないので、
     // 決まりを入力にする（変えたら組み直す）
     inputs.property('lfTextEntries', lfTextEntries.join(','))
     filesMatching(lfTextEntries) {

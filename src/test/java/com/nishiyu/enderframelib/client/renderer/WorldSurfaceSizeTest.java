@@ -10,7 +10,7 @@ import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
 import org.junit.jupiter.api.Test;
 
 /**
- * 世界の面（ブロック・ホログラム・品物）は、ページの大きさが 32 の倍数でなくても、決めた広さにちょうど貼る（EF9-5）。切り上げて貼っていたので、
+ * ワールドの面（ブロック・ホログラム・アイテム）は、ページの大きさが 32 の倍数でなくても、決めた広さにちょうど貼る（EF9-5）。切り上げて貼っていたので、
  * 680×340 のページを 4×2 ブロックに貼ると右と下へ 0.14・0.07 ブロックはみ出し、照準やカーソルの指す所（切り上げない大きさで計算する）ともずれた。
  */
 class WorldSurfaceSizeTest {

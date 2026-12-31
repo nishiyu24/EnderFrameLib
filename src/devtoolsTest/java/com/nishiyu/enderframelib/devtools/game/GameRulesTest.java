@@ -14,10 +14,10 @@ import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** AI の道具が、ゲームでしないこと（EF13-14）。 */
+/** AI のツールが、ゲームでしないこと（EF13-14）。 */
 class GameRulesTest {
     @Test
-    @DisplayName("世界の削除・ほかのサーバー・アカウント・終了の確かめの画面は、操作しない")
+    @DisplayName("ワールドの削除・ほかのサーバー・アカウント・終了の確かめの画面は、操作しない")
     void someScreensStayWithTheUser() {
         String screens = "net.minecraft.client.gui.screens.";
         for (String type : List.of(screens + "worldselection.SelectWorldScreen", screens + "worldselection.EditWorldScreen", screens + "worldselection.CreateWorldScreen", screens + "multiplayer.JoinMultiplayerScreen",
@@ -51,7 +51,7 @@ class GameRulesTest {
     }
 
     @Test
-    @DisplayName("世界の中のページの欄に打つ画面も、ページの画面と見る（どのページかを答え、Ctrl 付きのキーを通す）")
+    @DisplayName("ワールドの中のページの欄に打つ画面も、ページの画面と見る（どのページかを答え、Ctrl 付きのキーを通す）")
     void typingIntoThePageOfAWorldIsAPageToo() {
         assertEquals("block:minecraft:overworld/1,2,3", GameScreen.page(new InvisibleInputScreen("block:minecraft:overworld/1,2,3", null)));
         assertNull(GameScreen.page(null));
@@ -66,7 +66,7 @@ class GameRulesTest {
     }
 
     @Test
-    @DisplayName("世界を LAN に公開するコマンドは、書き方を変えても断る")
+    @DisplayName("ワールドを LAN に公開するコマンドは、書き方を変えても断る")
     void neverPublishesTheWorld() {
         for (String line : List.of("/publish", " /publish true", "/ publish", "/minecraft:publish", "/execute as @s run publish", "/execute run execute run minecraft:publish true")) assertTrue(GameHands.publishes(line), line);
         for (String line : List.of("/say publish", "/give @s stone", "publish", "/publisher", "/tellraw @a \"run\"", "")) assertFalse(GameHands.publishes(line), line);

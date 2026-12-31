@@ -27,7 +27,7 @@ public final class UiOpener {
     /** ID を付けずに出した HUD。 */
     static final String UNNAMED_HUD = "custom_hud";
     private static final String UNNAMED_SCREEN = "script", UNNAMED_MENU = "menu";
-    /** 大きさを決めずに開いた、品物の枠のあるページ（Minecraft の箱の画面と同じ）。 */
+    /** 大きさを決めずに開いた、アイテムの枠のあるページ（Minecraft のチェストの画面と同じ）。 */
     private static final int MENU_W = 176, MENU_H = 166;
 
     private UiOpener() {}
@@ -63,7 +63,7 @@ public final class UiOpener {
         return null;
     }
 
-    /** 品物の枠のあるページを開く（EF11-3）。画面はメニューが開き、ページはその中身として渡す。 */
+    /** アイテムの枠のあるページを開く（EF11-3）。画面はメニューが開き、ページはその中身として渡す。 */
     static @Nullable UIState open(ServerPlayer player, Ui ui, PageMenu menu) {
         PageContainerMenu.closeOpen(player); // その人だけのページは同じ ID なので、前のメニューと一緒に先に閉じる
         Ready page = ready(player, ui, UNNAMED_MENU);
@@ -190,7 +190,7 @@ public final class UiOpener {
         return serverPage(uiId) != null ? (UIStateImpl) page(id, null, uiId, width, height) : null;
     }
 
-    /** {@link #loadUi} に加えて、サーバーを起動し直しても同じ ID で見られるように、ワールドに覚える（アイテム・ホログラムなど、ID だけが世界に残るもの）。 */
+    /** {@link #loadUi} に加えて、サーバーを起動し直しても同じ ID で見られるように、ワールドに覚える（アイテム・ホログラムなど、ID だけがワールドに残るもの）。 */
     public static @Nullable UIStateImpl loadSavedUi(MinecraftServer server, String id, ResourceLocation uiId, int width, int height) {
         UIStateImpl state = loadUi(id, uiId, width, height);
         SavedDisplays saved = state != null ? SavedDisplays.of(server) : null;

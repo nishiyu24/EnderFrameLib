@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** ページの画像・動画が、遊ぶ人の設定のせいで出ないことに気付き、許したらページを読み直さずに出す（EF5-3）。 */
+/** ページの画像・動画が、プレイヤーの設定のせいで出ないことに気付き、許したらページを読み直さずに出す（EF5-3）。 */
 class RefusedMediaTest {
     private boolean external, ytDlp, blockPrivate;
     private Set<String> sites;
@@ -185,7 +185,7 @@ class RefusedMediaTest {
         // yt-dlp を置けない所に頼んで失敗させる（取得は断る）
         YtDlpResolver.resolve(video, u -> true, new java.io.File(System.getProperty("java.io.tmpdir"), "ef-no-ytdlp-" + System.nanoTime()), new NoFetch(), () -> true);
         assertEquals(new Refusal(RefusalReason.YOUTUBE_FAILED, "youtube.com"), Refusal.ofVideo(video));
-        assertEquals(new Refusal(RefusalReason.SITE, "img.youtube.com"), refusedThumbnail(), "見本の絵は、ただの画像");
+        assertEquals(new Refusal(RefusalReason.SITE, "img.youtube.com"), refusedThumbnail(), "サンプルの絵は、ただの画像");
     }
 
     private static Refusal refusedThumbnail() {

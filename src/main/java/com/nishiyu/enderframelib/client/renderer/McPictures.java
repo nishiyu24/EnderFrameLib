@@ -25,13 +25,13 @@ import org.jetbrains.annotations.Nullable;
 /**
  * {@code item:}・{@code player:}・{@code effect:}・{@code fluid:} の画像。全てのビューが 1 組を分け合い、合計のバイトで抑える（EF3-7）。
  *
- * <p>品物と頭は Minecraft が描いた画素を読み戻す。読み戻すと GPU が描き終えるまで止まるので、論理の側が先に聞いた名前（{@link Page}）をまとめて
+ * <p>アイテムと頭は Minecraft が描いた画素を読み戻す。読み戻すと GPU が描き終えるまで止まるので、論理の側が先に聞いた名前（{@link Page}）をまとめて
  * 1 枚に描き、1 度で読む。以前は 1 つずつ描いて読み、54 個を初めて出すページで 45 ms 前後止まった。</p>
  *
  * <p>Minecraft の登録簿・アトラス・皮膚は描画スレッドでだけ引く。ほかのスレッドには、覚えた画素か透明の仮の画素を答える。</p>
  */
 final class McPictures {
-    /** 強く持つ量（品物の絵なら 1024 個）。溢れても、ページが使っている間は {@link ImageMemory} が弱い参照で覚えている。 */
+    /** 強く持つ量（アイテムの絵なら 1024 個）。溢れても、ページが使っている間は {@link ImageMemory} が弱い参照で覚えている。 */
     private static final long LIMIT = 16L << 20;
     /** 1 枚にまとめる数。 */
     static final int SHEET = 128;
@@ -39,7 +39,7 @@ final class McPictures {
     private static final int MAX_WANTED = 4096;
     /** 絵の画素（CSS px の 4 倍）。 */
     private static final int SCALE = 4;
-    /** 品物・頭・効果のアイコンの固有の大きさ（CSS px）。 */
+    /** アイテム・頭・効果のアイコンの固有の大きさ（CSS px）。 */
     private static final float ITEM_CSS = 16f, PLAYER_CSS = 8f, EFFECT_CSS = 18f;
 
     private static final McPictures SHARED = new McPictures(new GamePainter());
@@ -144,7 +144,7 @@ final class McPictures {
             @Override protected boolean removeEldestEntry(Map.Entry<String, String> e) { return size() > 256; }
         });
 
-        /** {@code item:<品物>}（{@link com.nishiyu.enderframelib.api.ItemText} の形）と {@code player:<名前|UUID|@self>}。資源パックを読み直すか皮膚が届くと、別の絵になる。 */
+        /** {@code item:<アイテム>}（{@link com.nishiyu.enderframelib.api.ItemText} の形）と {@code player:<名前|UUID|@self>}。資源パックを読み直すか皮膚が届くと、別の絵になる。 */
         @Nullable SurfaceImage drawn(String src) {
             boolean player = src.startsWith("player:");
             float css = player ? PLAYER_CSS : ITEM_CSS;
@@ -257,7 +257,7 @@ final class McPictures {
                 Minecraft.getInstance().getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS).apply(look.still()), look.tint());
     }
 
-    /** 品物をインベントリと同じ見た目で描く（{@link ItemSpecs#item}。無い品物は何も描かない）。 */
+    /** アイテムをインベントリと同じ見た目で描く（{@link ItemSpecs#item}。無いアイテムは何も描かない）。 */
     private static void drawItem(GuiGraphics g, String spec) {
         ItemStack stack = ItemSpecs.item(spec);
         if (stack.isEmpty()) return;

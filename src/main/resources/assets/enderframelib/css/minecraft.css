@@ -4,7 +4,7 @@
  * 以前は ua.css にあった（エンジンの UA の層に Minecraft の名前を持っていた）。
  */
 
-/* 置換要素（流体・実体・3D の場面）は不可分なインラインとして組む */
+/* 置換要素（流体・エンティティ・3D の場面）は不可分なインラインとして組む */
 mc-fluid, mc-entity, mc-scene { display: inline-block; }
 
 /* タグマクロ（mc-slot・mc-slot-grid・mc-inventory・mc-bar）が展開するクラス */

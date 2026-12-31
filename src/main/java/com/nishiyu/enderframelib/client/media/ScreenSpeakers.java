@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 画面のブロックに結んだスピーカーのブロック（画面の描き手が描くたびに写す。M6f-7G-3 で {@code WebVideos} から分けた）。画面の動画の音は
+ * 画面のブロックに結んだスピーカーのブロック（画面のレンダラーが描くたびにコピーする。M6f-7G-3 で {@code WebVideos} から分けた）。画面の動画の音は
  * 結んだスピーカーの位置から鳴らし、結んでいなければ画面の位置から鳴らす（{@link McAudioOutput}）。ワールドを離れたら忘れる。
  */
 public final class ScreenSpeakers {

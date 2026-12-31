@@ -43,7 +43,7 @@ public record PageLayers(int width, int height, List<PageLayer> layers, int deep
         boolean isEmpty() { return right - left <= .5 || bottom - top <= .5; }
     }
 
-    /** 箱のある要素。{@code inner} は、中の要素が見える所。 */
+    /** ボックスのある要素。{@code inner} は、中の要素が見える所。 */
     private record Item(Element el, ElementHandle at, Stacking kind, int z, Area area, Area inner, List<Item> children) {
         boolean isRaised() { return kind == Stacking.POSITIONED || kind == Stacking.STACKING; }
     }
@@ -61,7 +61,7 @@ public record PageLayers(int width, int height, List<PageLayer> layers, int deep
             inspector = Inspector.of(session.view());
         }
 
-        /** {@code el} とその中の、箱のある要素を {@code to} に足す。 */
+        /** {@code el} とその中の、ボックスのある要素を {@code to} に足す。 */
         void read(Element el, List<Item> to, Area seen) {
             if (++looked > MOST) return;
             ElementHandle at = session.view().elements().handle(el);

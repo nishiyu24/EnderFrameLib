@@ -9,7 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** AI の道具に写す設定（EF13-8）。 */
+/** AI のツールにコピーする設定（EF13-8）。 */
 class AiCommandTest {
     @Test
     @DisplayName("設定は、空白や \\ のある場所でも、そのまま読める JSON になる")

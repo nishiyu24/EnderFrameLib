@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 「コンソール」の札（EF13-9）: 見ているページのスクリプトの出力と失敗を並べ、JavaScript を打って動かす。スクリプトの動かないページでは、CSS の選択子で要素を
+ * 「コンソール」のタブ（EF13-9）: 見ているページのスクリプトの出力と失敗を並べ、JavaScript を打って動かす。スクリプトの動かないページでは、CSS のセレクターで要素を
  * 探す。Minecraft のスレッドだけ。
  */
 final class ConsoleTab {

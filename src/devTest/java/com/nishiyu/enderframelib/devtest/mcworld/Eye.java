@@ -7,9 +7,9 @@ import org.joml.Quaternionf;
  *
  * @param rotation カメラの向き（-Z が前、+Y が上）
  * @param fov      縦の画角（度）
- * @param pixels   中の世界を映す窓の高さ（画素）
+ * @param pixels   中のワールドを映す窓の高さ（画素）
  * @param aspect   その窓の縦横の比（幅 ÷ 高さ）
- * @param tick     世界に入ってからの刻み（動く絵）
+ * @param tick     ワールドに入ってからの刻み（動く絵）
  * @param light    本物の光の表（{@code (ブロック << 4 | 空) × 3}）
  * @param fog      霧の色 rgb と、始まり・終わりの距離
  * @param inside   目が、向こうの見えないブロックの中にある（見えない区画を隠さない）

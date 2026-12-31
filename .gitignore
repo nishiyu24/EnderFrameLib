@@ -3,7 +3,7 @@
 /logs/
 # データジェネレータの出力（build.gradle が srcDir として読むが、生成物なので追跡しない）
 /src/generated/
-# 開発用の Minecraft の実行ディレクトリ（世界・設定・ログ）
+# 開発用の Minecraft の実行ディレクトリ（ワールド・設定・ログ）
 /run/
 .lwjgl/
 *.log

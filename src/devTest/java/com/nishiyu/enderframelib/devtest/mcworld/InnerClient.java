@@ -37,9 +37,9 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 中の世界で遊ぶ 1 人の、クライアントの側の全て（Minecraft のスレッドだけ）。2 つ目の {@link ClientLevel} と本物の {@link LocalPlayer} を持つ。
+ * 中のワールドで遊ぶ 1 人の、クライアントの側の全て（Minecraft のスレッドだけ）。2 つ目の {@link ClientLevel} と本物の {@link LocalPlayer} を持つ。
  *
- * <p>Minecraft の処理は {@code Minecraft.getInstance()} の世界とプレイヤーを見るので、中の処理の間だけそれを中の物に入れ替え、必ず元へ戻す
+ * <p>Minecraft の処理は {@code Minecraft.getInstance()} のワールドとプレイヤーを見るので、中の処理の間だけそれを中の物に入れ替え、必ず元へ戻す
  * （{@link #inside}）。歩く・掘る・置くは、キーの割り当ての「押した」を渡して Minecraft 自身のキーの処理に決めさせる。</p>
  */
 @EventBusSubscriber(modid = McWorld.OWNER, value = Dist.CLIENT)
@@ -134,7 +134,7 @@ final class InnerClient implements Body, AutoCloseable {
     private final Camera eye = new Camera();
     private final InnerSounds sounds;
     private final InnerGui gui;
-    /** 粒子とひびを溜めている世界。 */
+    /** パーティクルとひびを溜めているワールド。 */
     @Nullable
     private ClientLevel drawn;
     /** 次の刻みで渡す「押した」。 */
@@ -142,7 +142,7 @@ final class InnerClient implements Body, AutoCloseable {
     @Nullable
     private String why;
     /** 入れるまでの、サーバーからの知らせと、答えを待っている確認（無ければ null）。 */
-    private String said = "中の世界を用意しています";
+    private String said = "中のワールドを用意しています";
     @Nullable
     private String question;
     private boolean closed;
@@ -169,7 +169,7 @@ final class InnerClient implements Body, AutoCloseable {
     }
 
     /**
-     * 中の世界へ入るよう頼む。入れたかは {@link #ready} と {@link #why} で見る。
+     * 中のワールドへ入るよう頼む。入れたかは {@link #ready} と {@link #why} で見る。
      *
      * @param at 遊ぶモニターの左下のブロック（画面で遊ぶなら null）
      */
@@ -185,7 +185,7 @@ final class InnerClient implements Body, AutoCloseable {
         this.at = at;
         this.pick = pick;
         if (outer.hasChannel(Tunnel.Ask.TYPE)) outer.send(new Tunnel.Ask(true, Optional.ofNullable(at), pick));
-        else why = "このサーバーには、中の世界の見本がありません";
+        else why = "このサーバーには、中のワールドのサンプルがありません";
     }
 
     /** 入れるまでの知らせ。 */
@@ -202,7 +202,7 @@ final class InnerClient implements Body, AutoCloseable {
 
     // ------------------------------------------------------------------ 入れ替え
 
-    /** 中の世界の処理をする。その間だけ {@code Minecraft} の世界とプレイヤーは中の物になる。落ちたら中の世界だけをやめる。 */
+    /** 中のワールドの処理をする。その間だけ {@code Minecraft} のワールドとプレイヤーは中の物になる。落ちたら中のワールドだけをやめる。 */
     private void inside(Runnable task) {
         if (inside || closed) throw new IllegalStateException("入れ子か、閉じた後の処理");
         long t0 = System.nanoTime();
@@ -212,8 +212,8 @@ final class InnerClient implements Body, AutoCloseable {
         try {
             task.run();
         } catch (RuntimeException e) {
-            McWorld.LOG.error("中の世界の、クライアントの側の処理が落ちた", e);
-            why = "中の世界の処理が落ちました（ログを見てください）";
+            McWorld.LOG.error("中のワールドの、クライアントの側の処理が落ちた", e);
+            why = "中のワールドの処理が落ちました（ログを見てください）";
         } finally {
             mine = Held.of(mc);
             theirs.put(mc);
@@ -225,13 +225,13 @@ final class InnerClient implements Body, AutoCloseable {
         nanos += System.nanoTime() - t0;
     }
 
-    /** 今、中の世界の処理の間か（{@code Minecraft} の世界とプレイヤーが、中の物になっている）。 */
+    /** 今、中のワールドの処理の間か（{@code Minecraft} のワールドとプレイヤーが、中の物になっている）。 */
     static boolean busy() { return inside; }
 
     /** {@link #inside} のうち、画面と HUD が動く処理。窓の大きさも中の窓の物にする。 */
     private void framed(Runnable task) { inside(() -> gui.framed(task)); }
 
-    /** 中の世界の、見せない物を数える。 */
+    /** 中のワールドの、見せない物を数える。 */
     static void drop(String what) { DROPPED.merge(what, 1, Integer::sum); }
 
     static Map<String, Integer> dropped() { return DROPPED; }
@@ -254,7 +254,7 @@ final class InnerClient implements Body, AutoCloseable {
         try {
             wire.deliver(Integer.MAX_VALUE, until);
         } catch (RuntimeException e) {
-            McWorld.LOG.error("中の世界から読めないパケットが届いた", e);
+            McWorld.LOG.error("中のワールドから読めないパケットが届いた", e);
             why = "読めないパケットが届きました";
         }
         if (drawn != mc.level) Quiet.world(drawn = mc.level); // 参加したか、次元を移った
@@ -396,7 +396,7 @@ final class InnerClient implements Body, AutoCloseable {
 
     @Nullable HitResult hit() { return mine.hit; }
 
-    /** ここまでに、描画のスレッドで中の世界の処理に使った時間（ns）。 */
+    /** ここまでに、描画のスレッドで中のワールドの処理に使った時間（ns）。 */
     long nanos() { return nanos; }
 
     @Override public ClientLevel world() { return mine.level; }
@@ -407,7 +407,7 @@ final class InnerClient implements Body, AutoCloseable {
 
     InnerSounds sounds() { return sounds; }
 
-    /** 今ある粒子の数（試し）。 */
+    /** 今あるパーティクルの数（試し）。 */
     int particles() { return ClientParts.particles((ParticleEngine) mine.particles).values().stream().mapToInt(java.util.Collection::size).sum(); }
 
     @Override public float waterVision() { return mine.player.getWaterVision(); }

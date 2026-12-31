@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/** クライアントの台本から見た 1 つのページ（EF12-4）。サーバーは関わらない。 */
+/** クライアントのスクリプトから見た 1 つのページ（EF12-4）。サーバーは関わらない。 */
 public final class ClientScriptPage extends ScriptPage {
     private record Handler(Object reload, ScriptCall call, Consumer<PageAction> function) {}
 
@@ -25,7 +25,7 @@ public final class ClientScriptPage extends ScriptPage {
         this.page = page;
     }
 
-    /** 台本の書いたページを映す。 */
+    /** スクリプトの書いたページを映す。 */
     ClientScriptPage show(PageRef ref) {
         name = ref.name() != null ? ref.name().toString() : id;
         page.show(ref.name() != null ? name : null, ref.html() != null ? ref.html() : "", ref.width(), ref.height());
@@ -52,11 +52,11 @@ public final class ClientScriptPage extends ScriptPage {
 
     @Override
     void listen(KubeJSContext cx, String action, Consumer<PageAction> handler) {
-        handlers.values().removeIf(old -> old.reload != cx.kjsFactory); // 読み直す前の台本の受け手を残さない
+        handlers.values().removeIf(old -> old.reload != cx.kjsFactory); // 読み直す前のスクリプトの受け手を残さない
         handlers.put(action, new Handler(cx.kjsFactory, new ScriptCall(cx, "page.on('" + action + "')", false), handler));
     }
 
-    /** ページの操作を、台本の受け手へ渡す。 */
+    /** ページの操作を、スクリプトの受け手へ渡す。 */
     void act(OwnPage.Action action) {
         Handler handler = handlers.get(action.name());
         if (handler != null) handler.call.run(() -> handler.function.accept(event(action)));

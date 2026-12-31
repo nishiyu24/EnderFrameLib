@@ -11,7 +11,7 @@ package com.nishiyu.enderframelib.devtest.voxel;
  * @param drop     壊すと落ちる種類（{@link #AIR} なら何も落ちない）
  */
 record Block(String name, Shape shape, int top, int side, int bottom, double hardness, int glow, int drop) {
-    /** 形: 立方体・穴のある立方体（葉・ガラス）・交わる 2 枚の板（草花）・細い棒・水・置けない品物。 */
+    /** 形: 立方体・穴のある立方体（葉・ガラス）・交わる 2 枚の板（草花）・細い棒・水・置けないアイテム。 */
     enum Shape { NONE, CUBE, CUTOUT, CROSS, STICK, LIQUID, ITEM }
 
     static final int AIR = 0, GRASS = 1, DIRT = 2, STONE = 3, SAND = 4, LOG = 5, LEAF = 6, PLANK = 7, TORCH = 8, WATER = 9, COBBLE = 10, GRAVEL = 11,

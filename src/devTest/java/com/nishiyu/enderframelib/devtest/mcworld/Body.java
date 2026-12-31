@@ -7,7 +7,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import org.jetbrains.annotations.Nullable;
 
-/** 画面の中で動く体と、それがいる世界（Minecraft のスレッドだけ）。外の世界の写しを歩く {@link Walker} と、中の世界の {@link InnerClient} がある。 */
+/** 画面の中で動く体と、それがいるワールド（Minecraft のスレッドだけ）。外のワールドのコピーを歩く {@link Walker} と、中のワールドの {@link InnerClient} がある。 */
 interface Body {
     /** 押しているキー。 */
     record Keys(boolean up, boolean down, boolean left, boolean right, boolean jump, boolean sneak, boolean sprint, boolean attack, boolean use) {
@@ -18,7 +18,7 @@ interface Body {
 
     ClientLevel world();
 
-    /** 今の体（中の世界では、復活すると替わる）。 */
+    /** 今の体（中のワールドでは、復活すると替わる）。 */
     AbstractClientPlayer self();
 
     /** 1 刻み進める（20 Hz）。 */
@@ -40,12 +40,12 @@ interface Body {
     @Nullable
     NativeImage light();
 
-    /** この世界の目（実体や音の処理が「見ている所」として読む）。 */
+    /** このワールドの目（エンティティや音の処理が「見ている所」として読む）。 */
     Camera camera();
 
-    /** 描く処理 {@code task} を、この世界の中で走らせる。{@code things} は、Minecraft の描く処理の頂点の受け手。 */
+    /** 描く処理 {@code task} を、このワールドの中で走らせる。{@code things} は、Minecraft の描く処理の頂点の受け手。 */
     default void draw(Things things, Runnable task) { task.run(); }
 
-    /** この世界が無くなった（{@link #world()} の替わりは来ない）。 */
+    /** このワールドが無くなった（{@link #world()} の替わりは来ない）。 */
     boolean gone();
 }

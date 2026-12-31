@@ -50,7 +50,7 @@ class ChannelUseTest {
     }
 
     @Test
-    @DisplayName("同じチャンネルは 1 度だけ頼み、最後のページが閉じたらやめて、値の写しも捨てる")
+    @DisplayName("同じチャンネルは 1 度だけ頼み、最後のページが閉じたらやめて、値のコピーも捨てる")
     void theLastPageEndsTheSubscription() {
         open(ID);
         assertEquals(List.of("+mymod:stats"), sent);

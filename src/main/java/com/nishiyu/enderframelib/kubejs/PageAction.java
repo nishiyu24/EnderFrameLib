@@ -15,7 +15,7 @@ import java.util.List;
 
 /**
  * ページの動作（{@code EnderFrameEvents.action} と {@code page.on}）。値はクライアントが送った文字なので、長さはここで切り、型は {@link #integer} など
- * で読ませる（合わなければ、受け手をそこで終える。書き換えたクライアントの値で、台本を失敗させない）。
+ * で読ませる（合わなければ、受け手をそこで終える。書き換えたクライアントの値で、スクリプトを失敗させない）。
  */
 public final class PageAction implements KubeEvent {
     private static final int MAX_LENGTH = 4096, MAX_ELEMENT = 64;
@@ -34,11 +34,11 @@ public final class PageAction implements KubeEvent {
         this.type = event.startsWith("on") ? event.substring(2) : event;
     }
 
-    /** 台本へ渡す形。長すぎて渡せなければ null。 */
+    /** スクリプトへ渡す形。長すぎて渡せなければ null。 */
     static @Nullable PageAction of(ScriptPage page, ServerPlayer player, String name, CompoundTag payload) {
         String value = payload.getString("Value"), element = payload.getString("ElementId");
         if (value.length() > MAX_LENGTH || element.length() > MAX_ELEMENT) {
-            EnderFrameLib.LOGGER.debug("操作の値が長すぎるので、台本へ渡さない（{} 文字）: {}", value.length(), name);
+            EnderFrameLib.LOGGER.debug("操作の値が長すぎるので、スクリプトへ渡さない（{} 文字）: {}", value.length(), name);
             return null;
         }
         return new PageAction(page, player, name, value, element, payload.getString("EventName"));

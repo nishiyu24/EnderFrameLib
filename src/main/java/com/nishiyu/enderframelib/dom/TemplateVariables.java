@@ -172,7 +172,7 @@ public final class TemplateVariables {
                 if (mine(el, name, v, found)) take(el, name, v);
             }
             if (el instanceof HTMLTemplateElement || el.hasAttribute("data-hud") || el.hasAttribute("data-tracker")) {
-                return; // 雛形は写すときに解く
+                return; // 雛形はコピーするときに解く
             }
         }
         NodeList children = node.getChildNodes();

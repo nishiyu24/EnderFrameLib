@@ -41,7 +41,7 @@ final class TravelCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final String SWATCHES = "enderframelib:devtest_swatches";
     private static final int[] RED = {192, 0, 0};
-    /** ホログラムの中心（見本のページは、中心の少し下が赤）。 */
+    /** ホログラムの中心（サンプルのページは、中心の少し下が赤）。 */
     private static final double HIGH = 102.5, NEAR = 8, HOME_X = 3.5, NETHER_X = -2.5, OWN_X = 0.5, OWN_Y = 104.5;
     private static final List<String> HUDS = List.of("travel_hud", "travel_board");
     private static int value;
@@ -63,7 +63,7 @@ final class TravelCheck {
             ServerPlayer p = player();
             EnderFrameAPI api = EnderFrameAPI.get();
             api.hud(p, Ui.html("<p id='n'>{{n}}</p><p id='c' data-channel='travel:stats' data-bind='n'></p>").session("travel_hud"));
-            api.hud(p, Ui.datapack(SWATCHES).session("travel_board")); // 世界の画面と同じページを HUD にも出す
+            api.hud(p, Ui.datapack(SWATCHES).session("travel_board")); // ワールドの画面と同じページを HUD にも出す
         }).join();
 
         look("初めのオーバーワールド", true, false);
@@ -125,7 +125,7 @@ final class TravelCheck {
         }).join();
         String want = String.valueOf(n);
         say(until(() -> want.equals(text("n")) && want.equals(text("c")), 5000), "%s: HUD に新しい値 %s が届く（状態 %s・チャンネル %s）", when, want, text("n"), text("c"));
-        say(on(() -> ClientWebManager.getSession("travel_board") != null), "%s: 世界の画面と同じページの HUD も残る", when);
+        say(on(() -> ClientWebManager.getSession("travel_board") != null), "%s: ワールドの画面と同じページの HUD も残る", when);
         doing(() -> MC.gui.getChat().clearMessages(false));
         doing(() -> showHud(false));
         frames(30);

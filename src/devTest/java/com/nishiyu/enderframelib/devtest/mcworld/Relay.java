@@ -12,7 +12,7 @@ import java.util.function.Function;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Minecraft が GL へ直接描く物（雨と雪・世界の境界・水の中や炎の画面の効果）の頂点の受け口。描く処理を呼ぶ間だけ {@code Tesselator} と入れ替え、頂点は
+ * Minecraft が GL へ直接描く物（雨と雪・ワールドの境界・水の中や炎の画面の効果）の頂点の受け口。描く処理を呼ぶ間だけ {@code Tesselator} と入れ替え、頂点は
  * {@link Catcher} へ渡す。GL へ出る分は、面積の無い四角形 1 つにする。
  */
 final class Relay extends Tesselator {

@@ -16,7 +16,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-/** ブロックとアイテムの面の描き手の登録（1.21.1 の同じ名前の型の、26 での実装）。アイテムはまだ。 */
+/** ブロックとアイテムの面のレンダラーの登録（1.21.1 の同じ名前の型の、26 での実装）。アイテムはまだ。 */
 public final class SurfaceRegistration {
     private record BlockSurface<T extends BlockEntity & WebScreenBlockEntity>(Supplier<? extends BlockEntityType<T>> type) {
         void addTo(ClientRegistration.BlockRenderers renderers) { renderers.add(type.get(), EnderScreenRenderer::new); }

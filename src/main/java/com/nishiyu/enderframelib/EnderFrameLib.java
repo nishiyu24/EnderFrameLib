@@ -70,7 +70,7 @@ public final class EnderFrameLib {
         events.changedDimension(EnderFrameServerState::onPlayerChangedDimension);
         events.respawned(EnderFrameServerState::onPlayerRespawn);
         events.tickEnd(EnderFrameServerState::onServerTick);
-        // テンプレートで動く世界内の面は、チャンクを追跡しているプレイヤーに見せる
+        // テンプレートで動くワールド内の面は、チャンクを追跡しているプレイヤーに見せる
         events.chunkSent(EnderFrameServerState::onChunkSent);
         events.chunkUnwatched(EnderFrameServerState::onChunkUnwatched);
         // 統合サーバーでワールドを読み直すと static 状態が丸ごと残っていた（I-6）。停止処理の途中で再登録された状態が残らないよう、停止完了後にもう一度捨てる
@@ -81,7 +81,7 @@ public final class EnderFrameLib {
         // 5. クライアント環境のみクライアントコールバックとシェーダーを初期化 (Dedicated Serverでクラッシュしない)
         if (Loader.client()) EnderFrameClientInit.init(new ClientEvents(), new ClientRegistration(mod), added);
 
-        // 6. メニューの型。本体が登録するのは、これとコマンドの引数の型だけで、ブロックも品物も持たない（EF13-11）
+        // 6. メニューの型。本体が登録するのは、これとコマンドの引数の型だけで、ブロックもアイテムも持たない（EF13-11）
         PageContainerMenu.register(mod);
 
         LOGGER.info("EnderFrameLib Initialized.");

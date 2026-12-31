@@ -22,7 +22,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * ワールドを離れたときの片付け（{@link ClientWorld#leave}。M6f-7H-7B）: サーバーが開いたセッション（画面・HUD・世界の面・手の画面）の
+ * ワールドを離れたときの片付け（{@link ClientWorld#leave}。M6f-7H-7B）: サーバーが開いたセッション（画面・HUD・ワールドの面・手の画面）の
  * ビューと、そのビューが持つ再生中の動画・音の出口・GPU の資源、サーバーが配ったチャンネルの値と HUD の宛先はワールドのもので、
  * 次のワールドへ持ち越さない。以前は時計・鍵の表・ホログラム・面だけを片付け、セッションは開いたまま残った（別のワールドへ入り直すと
  * 前のワールドのビューが生きたまま増えた）。
@@ -93,13 +93,13 @@ class ClientWorldLeaveTest {
         assertTrue(kept.view().isClosed());
     }
 
-    /** 以前は、1 人用の世界のデータパックから読んだテンプレートを、次に入った世界やサーバーでも使った（EF10-4）。 */
+    /** 以前は、1 人用のワールドのデータパックから読んだテンプレートを、次に入ったワールドやサーバーでも使った（EF10-4）。 */
     @Test
     void aTemplateOfTheLastWorldIsNotUsedInTheNext() {
         McResourceText.datapack(name -> name.equals("mymod:enderframe_ui/world.html") ? new SourcedText("<p>world a</p>", PageOrigin.SERVER, name) : null);
         try {
             assertEquals("<p>world a</p>", ClientTemplateManager.getTemplate("mymod:world").html());
-            McResourceText.datapack(null); // その世界のサーバーは、もう無い
+            McResourceText.datapack(null); // そのワールドのサーバーは、もう無い
             ClientWorld.leave();
             org.junit.jupiter.api.Assertions.assertNull(ClientTemplateManager.getTemplate("mymod:world"));
         } finally {

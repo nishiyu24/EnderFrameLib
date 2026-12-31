@@ -22,7 +22,7 @@ import java.util.function.LongSupplier;
 public final class ClientViews {
     private static final Object LOCK = new Object();
     /** エンジンと、それに渡した動画の口。 */
-    /** @param faintest これより小さく映る世界の画面は描かない（{@link PageMemory} が、画素のメモリの空きで決める） */
+    /** @param faintest これより小さく映るワールドの画面は描かない（{@link PageMemory} が、画素のメモリの空きで決める） */
     private record Running(BulixEngine engine, com.nishiyu.enderframelib.client.media.OsVideoDecoder videos, double faintest) {}
 
     /** MOD のエンジン（最初のビューを作るときに作る）。 */
@@ -65,7 +65,7 @@ public final class ClientViews {
             if (running == null || running.engine.isClosed()) {
                 var videos = new com.nishiyu.enderframelib.client.media.OsVideoDecoder();
                 // MOD の独自要素（mc-*）は全てのビューの既定の拡張（M6f-7E。以前はビューごとに足し、ビューの外の文書のために global へも入れた）
-                // Minecraft だけが描く中身（書体・品物・実体）は全てのビューの既定。セッションのビューは場面を引くセッションを持つ拡張に替える（M6f-7F）
+                // Minecraft だけが描く中身（書体・アイテム・エンティティ）は全てのビューの既定。セッションのビューは場面を引くセッションを持つ拡張に替える（M6f-7F）
                 BulixEngine.Builder b = BulixEngine.builder().videoDecoder(videos).extension(() -> new McHostElements(new com.nishiyu.enderframelib.client.renderer.McContent(null)));
                 Integer threads = workerThreads;
                 if (threads != null) b.workerThreads(threads);
@@ -117,7 +117,7 @@ public final class ClientViews {
         return b.build();
     }
 
-    /** 今開いている MOD のビュー（写し）。 */
+    /** 今開いている MOD のビュー（コピー）。 */
     public static java.util.List<View> live() {
         synchronized (LOCK) {
             LIVE.keySet().removeIf(View::isClosed);
@@ -138,7 +138,7 @@ public final class ClientViews {
         return r == null ? null : r.engine.budget().usage();
     }
 
-    /** 世界の画面を描かなくなる大きさ（窓の高さに対する、長い辺の割合）。 */
+    /** ワールドの画面を描かなくなる大きさ（窓の高さに対する、長い辺の割合）。 */
     public static double faintest() {
         Running r = current();
         return r == null ? SurfaceDetail.FAINTEST : r.faintest;

@@ -15,17 +15,17 @@ import org.jetbrains.annotations.Nullable;
  * @param width     ビューの幅（CSS px）
  * @param height    ビューの高さ
  * @param mounted   エンティティの上に描く要素（{@link MarkedElements#MOUNT_ENTITY}）。HUD はこれを描かない
- * @param ghosts    ゴーストの品物（要素と品物の名前。面は貼ったテクスチャの上に描く）
+ * @param ghosts    ゴーストのアイテム（要素とアイテムの名前。面は貼ったテクスチャの上に描く）
  * @param slots     メニューの枠の要素（同じ番号は後のものが勝つ）
  * @param editing   テキスト欄を編集中か一覧が開いている（キーと文字を画面が消費するかの答え）
- * @param video     ページに {@code <video>} がある（世界の面で小さく映っても、描き直しを減らさない）
+ * @param video     ページに {@code <video>} がある（ワールドの面で小さく映っても、描き直しを減らさない）
  * @param root      文書の根の要素（{@link FrameSnapshot#scrollContainersAt} が、ページの全体として返すもの。文書が無ければ null）
  * @param speech    読み上げるもの（読み上げを頼まれていなければ null。{@link SessionContext#narrate}）
  */
 public record SessionFrame(FrameSnapshot committed, int width, int height, List<ElementHandle> mounted, List<Ghost> ghosts, List<MenuSlot> slots,
                            boolean editing, boolean video, @Nullable ElementHandle root, @Nullable PageSpeech speech) {
 
-    /** ゴーストの品物 1 つ。 */
+    /** ゴーストのアイテム 1 つ。 */
     public record Ghost(ElementHandle element, String item) {}
 
     /** メニューの枠の要素 1 つと、枠の番号。 */

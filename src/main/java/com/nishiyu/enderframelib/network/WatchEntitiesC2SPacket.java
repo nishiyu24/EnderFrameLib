@@ -13,8 +13,8 @@ import java.util.List;
 /**
  * 今見えている HUD と追跡表示が要る値の一覧（EF3-12）。前の一覧と置き換わる。両方が空なら、もう要らない。
  *
- * @param target  照準の先のブロックか実体の NBT のパス
- * @param around  周りの実体。種類ごとに 1 つ
+ * @param target  照準の先のブロックかエンティティの NBT のパス
+ * @param around  周りのエンティティ。種類ごとに 1 つ
  */
 public record WatchEntitiesC2SPacket(List<String> target, List<EntitiesAround> around) implements CustomPacketPayload {
 

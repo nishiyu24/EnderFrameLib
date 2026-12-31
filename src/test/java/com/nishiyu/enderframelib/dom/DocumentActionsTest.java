@@ -72,7 +72,7 @@ class DocumentActionsTest {
         try (View v = open(PAGE, sink)) {
             click(v, 10, 10);
             assertEquals(List.of("inline buy onclick buy:sword buy|10.0,10.0 b0", "inline panel onclick panel_click buy|10.0,10.0 b0"),
-                    sink.starting("inline"), "的から根へ、動作名を持つ要素ごとに 1 回（送る値は的の id と位置）");
+                    sink.starting("inline"), "対象から根へ、動作名を持つ要素ごとに 1 回（送る値は対象の id と位置）");
             assertEquals(List.of("pressed buy"), sink.starting("pressed"), "押した部品を 1 回だけ知らせる");
         }
     }
@@ -132,7 +132,7 @@ class DocumentActionsTest {
             name.addEventListener("focus", e -> seenBefore.set(sink.calls.size()), false);
             ((HTMLElement) name).focus();
             v.frame(16, true);
-            assertEquals(0, seenBefore.get(), "ページの的のリスナーが先");
+            assertEquals(0, seenBefore.get(), "ページの対象のリスナーが先");
             assertEquals(List.of("inline name onfocus focused  b0"), sink.starting("inline"));
         }
     }

@@ -31,7 +31,7 @@ class SurfaceStyleTest {
         }
     }
 
-    /** EF9-5: 動くページの描き直しの間隔は、面ごとに決められる。決めなければ、世界の面は今までどおり 33 ms、画面の面は毎フレーム。 */
+    /** EF9-5: 動くページの描き直しの間隔は、面ごとに決められる。決めなければ、ワールドの面は今までどおり 33 ms、画面の面は毎フレーム。 */
     @Test
     void eachSurfaceHasItsOwnRepaintInterval() {
         for (SurfaceStyle s : new SurfaceStyle[]{SurfaceStyle.world(0), SurfaceStyle.item(0), SurfaceStyle.overlay(0)}) assertEquals(33, s.frameMs(), s.toString());
@@ -53,7 +53,7 @@ class SurfaceStyleTest {
         assertEquals(SurfaceStyle.Audio.at(new BlockPos(1, 2, 3)), s.audio());
     }
 
-    /** EF5-2: 世界の面は、遊ぶ人の設定に従う。画面に平行な面（GUI・HUD）には効かない。 */
+    /** EF5-2: ワールドの面は、プレイヤーの設定に従う。画面に平行な面（GUI・HUD）には効かない。 */
     @Test
     void worldSurfacesFollowThePlayersSettings() {
         EnderFrameBuiltInConfig config = EnderFrameBuiltInConfig.CURRENT;

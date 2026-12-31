@@ -22,7 +22,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** ページへ渡す品物の文字（EF11-2）: 部品ごと渡り、同じ品物は同じ文字になり、大きさに上限がある。 */
+/** ページへ渡すアイテムの文字（EF11-2）: 部品ごと渡り、同じアイテムは同じ文字になり、大きさに上限がある。 */
 @GameTestHolder(EnderFrameLib.MODID)
 @PrefixGameTestTemplate(false)
 public class ItemTextGameTest {
@@ -37,7 +37,7 @@ public class ItemTextGameTest {
         return sword;
     }
 
-    /** 文字にして読み戻しても、同じ品物になる。 */
+    /** 文字にして読み戻しても、同じアイテムになる。 */
     @GameTest(template = "empty_floor", batch = "item_text", timeoutTicks = 100)
     public static void everyComponentSurvives(GameTestHelper helper) {
         HolderLookup.Provider world = helper.getLevel().registryAccess();
@@ -54,7 +54,7 @@ public class ItemTextGameTest {
         helper.succeed();
     }
 
-    /** 部品を付けた順が違っても、同じ品物は同じ文字（絵を 1 度しか描かないための鍵）。 */
+    /** 部品を付けた順が違っても、同じアイテムは同じ文字（絵を 1 度しか描かないための鍵）。 */
     @GameTest(template = "empty_floor", batch = "item_text", timeoutTicks = 100)
     public static void theSameItemHasTheSameText(GameTestHelper helper) {
         HolderLookup.Provider world = helper.getLevel().registryAccess();
@@ -70,7 +70,7 @@ public class ItemTextGameTest {
         helper.succeed();
     }
 
-    /** 大きすぎる品物は、長い部品から落として上限に収める。上限を超える文字は読まない。 */
+    /** 大きすぎるアイテムは、長い部品から落として上限に収める。上限を超える文字は読まない。 */
     @GameTest(template = "empty_floor", batch = "item_text", timeoutTicks = 100)
     public static void theSizeHasALimit(GameTestHelper helper) {
         HolderLookup.Provider world = helper.getLevel().registryAccess();
@@ -85,7 +85,7 @@ public class ItemTextGameTest {
         helper.succeed();
     }
 
-    /** 手で書いた名前は今までどおり読める。この側に無い部品・壊れた文字・深い入れ子は、部品の無い品物になる。 */
+    /** 手で書いた名前は今までどおり読める。この側に無い部品・壊れた文字・深い入れ子は、部品の無いアイテムになる。 */
     @GameTest(template = "empty_floor", batch = "item_text", timeoutTicks = 100)
     public static void brokenTextIsThePlainItem(GameTestHelper helper) {
         ItemStack stone = new ItemStack(Items.STONE);
@@ -100,7 +100,7 @@ public class ItemTextGameTest {
         helper.succeed();
     }
 
-    /** 値に入れた品物は、その時の文字になる（一覧と表の中も）。 */
+    /** 値に入れたアイテムは、その時の文字になる（一覧と表の中も）。 */
     @GameTest(template = "empty_floor", batch = "item_text", timeoutTicks = 100)
     public static void valuesHoldTheText(GameTestHelper helper) {
         UIState page = UIStateManager.getOrCreatePage("enderframelib:item_text");

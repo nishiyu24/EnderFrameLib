@@ -19,7 +19,7 @@
 <article>
 <h1>EnderFrameLib ドラッグ＆ドロップ テスト仕様書</h1>
 <p class="intro">画面上とワールド内の両方で、ドラッグ元とドロップ先の動作を確認します。</p>
-<p>画面・ディスプレイブロック・フローティング画面の上で、HTML のドラッグ＆ドロップ（<code>draggable</code>・<code>dragstart</code>〜<code>drop</code>・<code>DataTransfer</code>）が効くかを人の手で確かめるための手順です。試験には、ブロックを並べてカメを動かす小さな見本（試験用サイト <code>enderframelib:blocks_test</code>）を使います。</p>
+<p>画面・ディスプレイブロック・フローティング画面の上で、HTML のドラッグ＆ドロップ（<code>draggable</code>・<code>dragstart</code>〜<code>drop</code>・<code>DataTransfer</code>）が効くかを人の手で確かめるための手順です。試験には、ブロックを並べてカメを動かす小さなサンプル（試験用サイト <code>enderframelib:blocks_test</code>）を使います。</p>
 <hr />
 <h2 id="section-1">1. 前提</h2>
 <div class="table"><table>
@@ -36,7 +36,7 @@
 </tr>
 <tr>
 <td style="text-align:left">試験用サイト</td>
-<td style="text-align:left"><code>enderframelib:blocks_test</code>。ページは <code>src/devTest/resources/data/enderframelib/enderframe_ui/blocks_test.html</code>。ブロックの動き（写す・並べる・消す・実行）は <code>devTest</code> の <code>BlocksApp</code> が受け持ち、ページの <code>&lt;body data-block-editor&gt;</code> の印で MOD のクライアントの文書につながる（<code>src/devTest</code> の <code>BlocksTestSite</code>）</td>
+<td style="text-align:left"><code>enderframelib:blocks_test</code>。ページは <code>src/devTest/resources/data/enderframelib/enderframe_ui/blocks_test.html</code>。ブロックの動き（コピーする・並べる・消す・実行）は <code>devTest</code> の <code>BlocksApp</code> が受け持ち、ページの <code>&lt;body data-block-editor&gt;</code> の印で MOD のクライアントの文書につながる（<code>src/devTest</code> の <code>BlocksTestSite</code>）</td>
 </tr>
 <tr>
 <td style="text-align:left">設計の大きさ</td>
@@ -48,7 +48,7 @@
 </tr>
 <tr>
 <td style="text-align:left">ゲームモード</td>
-<td style="text-align:left">クリエイティブ。世界の面（ディスプレイブロック・フローティング画面）への左右のクリックはページだけに届き、ブロックは壊れません（しゃがむと壊せます）</td>
+<td style="text-align:left">クリエイティブ。ワールドの面（ディスプレイブロック・フローティング画面）への左右のクリックはページだけに届き、ブロックは壊れません（しゃがむと壊せます）</td>
 </tr>
 </tbody>
 </table></div>
@@ -65,7 +65,7 @@
 <tbody>
 <tr>
 <td style="text-align:left">左のパレットのブロックを中央の「スクリプト」へドラッグする</td>
-<td style="text-align:left">パレットのブロックは残り、写しがスクリプトの末尾（落とした位置のブロックの前）に入る</td>
+<td style="text-align:left">パレットのブロックは残り、コピーがスクリプトの末尾（落とした位置のブロックの前）に入る</td>
 </tr>
 <tr>
 <td style="text-align:left">スクリプトのブロックをスクリプトの別のブロックの上へドラッグする</td>
@@ -103,14 +103,14 @@
 <ol>
 <li>制御棒を手に持ち、何も無い方向（空中）を右クリックする。</li>
 <li>メニューの「自分」のタブを選び、「画面で開く（操作できる）」のまま、サイトの一覧から <code>enderframelib:blocks_test</code> を選ぶ。</li>
-<li>メニューが閉じ、見本が画面として開く。2 の操作をマウスで確かめる。Esc で閉じる。</li>
+<li>メニューが閉じ、サンプルが画面として開く。2 の操作をマウスで確かめる。Esc で閉じる。</li>
 <li>ファイルのドロップ: OS のファイルの窓からテキストのファイルを Minecraft の窓へドロップし、ブロックが読み込まれることを確かめる。</li>
 </ol>
 <p><strong>期待:</strong> 2 の表のとおり。</p>
 <h3>3.2 自分の HUD に出す（制御棒の「自分」）</h3>
 <ol>
 <li>3.1 の 1〜2 で「HUD に出す」を選んでからサイトを選ぶ。</li>
-<li>見本が操作しない重ね表示として出る。メニューを閉じても残る。</li>
+<li>サンプルが操作しない重ね表示として出る。メニューを閉じても残る。</li>
 <li>もう一度制御棒を空中で使い、「自分」のタブで「HUD を消す」を押すと消える。</li>
 </ol>
 <p><strong>期待:</strong> HUD はマウスの操作を受けない（ドラッグはできない）。消すまで出続ける。</p>
@@ -139,11 +139,11 @@
 <tbody>
 <tr>
 <td style="text-align:left"><code>src/test/.../devtest/BlocksTestSiteTest</code></td>
-<td style="text-align:left">ページの印で見本がつながり、写す・並べ替える・消す・実行が、画面の入力・世界の面の入力・サーバーから届いたページのそれぞれで効く</td>
+<td style="text-align:left">ページの印でサンプルがつながり、コピーする・並べ替える・消す・実行が、画面の入力・ワールドの面の入力・サーバーから届いたページのそれぞれで効く</td>
 </tr>
 <tr>
 <td style="text-align:left"><code>src/test/.../client/WorldSurfaceDragDropTest</code></td>
-<td style="text-align:left">世界の面の入力（照準の押下・押したままの移動・離す）が <code>dragstart</code>〜<code>drop</code>〜<code>dragend</code> を起こす</td>
+<td style="text-align:left">ワールドの面の入力（照準の押下・押したままの移動・離す）が <code>dragstart</code>〜<code>drop</code>〜<code>dragend</code> を起こす</td>
 </tr>
 <tr>
 <td style="text-align:left"><code>src/test/.../client/SessionFileDropTest</code></td>
@@ -159,7 +159,7 @@
 <h2 id="section-5">5. 制約</h2>
 <ul>
 <li>試験用サイトの Java（ブロックの動き）はクライアントの文書の上で動きます。ディスプレイブロック・フローティング画面に出したときも、並べたブロックは<strong>そのクライアントの手元だけ</strong>の状態で、ほかのプレイヤーには写りません。</li>
-<li>ファイルのドロップは OS から Minecraft の窓へ入るもの（GLFW のドロップ）だけで、ページから OS へのドラッグはありません。世界の面へはファイルを落とせません。</li>
+<li>ファイルのドロップは OS から Minecraft の窓へ入るもの（GLFW のドロップ）だけで、ページから OS へのドラッグはありません。ワールドの面へはファイルを落とせません。</li>
 </ul>
 </article>
 </main>

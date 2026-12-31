@@ -72,7 +72,7 @@
 <hr />
 <h2 id="section-3">3. コマンド一覧・構文リファレンス</h2>
 <p><strong>ID とチャンネルの名前</strong>（<code>&lt;session_id&gt;</code>・<code>&lt;instance_id&gt;</code>・ホログラムの <code>&lt;id&gt;</code>・<code>&lt;channel&gt;</code>）には、半角の英数字と <code>_</code> <code>-</code> <code>.</code> <code>:</code> <code>/</code> <code>,</code> を 128 文字まで使えます（チャンネルに <code>,</code> は使えません）。引用符では囲みません。ほかの MOD やデータパックと重ならないように、<code>mypack:main_board</code> のように頭に自分の名前を付けてください。</p>
-<p>できない命令は、理由を赤い字で返し、世界も開いている画面も替えません。</p>
+<p>できない命令は、理由を赤い字で返し、ワールドも開いている画面も替えません。</p>
 <h3>3.1 GUI 画面を開く（<code>open</code> / <code>open_inline</code>）</h3>
 <p>プレイヤーにマウス操作可能なフルスクリーン GUI として HTML を開きます。</p>
 <pre><code class="language-mcfunction"># 1. 省略形（実行者 @s に対してデフォルトサイズ 854x480 で開く）
@@ -118,7 +118,7 @@
 <blockquote>
 <p><strong>座標の基準</strong>: <code>&lt;pos&gt;</code> にはマルチブロックスクリーンの<strong>左下ブロック（master）</strong>または構成ブロックの座標を指定します。<code>&lt;facing&gt;</code> は画面の正面が向く方角（<code>north</code> / <code>south</code> / <code>east</code> / <code>west</code>）です。</p>
 </blockquote>
-<p>EnderFrameLib 自身は、画面のブロックを持ちません。画面のブロックは、<a href="headless-state.html">それを使う MOD</a> か <a href="kubejs.html">KubeJS の台本</a>が登録します。自分のブロックをまだ持たないときは、<a href="#dev-tools">DevTools</a> の <code>/ef dev place</code> で試せます。</p>
+<p>EnderFrameLib 自身は、画面のブロックを持ちません。画面のブロックは、<a href="headless-state.html">それを使う MOD</a> か <a href="kubejs.html">KubeJS のスクリプト</a>が登録します。自分のブロックをまだ持たないときは、<a href="#dev-tools">DevTools</a> の <code>/ef dev place</code> で試せます。</p>
 <pre><code class="language-mcfunction"># 1. 置いてあるスクリーンブロックにデータパック UI を読み込む（未結合なら自動結合）
 /ef screen load &lt;pos&gt; &lt;ui_id&gt; [&lt;px_w&gt; &lt;px_h&gt; [&lt;session_id&gt;]]
 
@@ -253,16 +253,16 @@
 /ef publish mypack:stats {kills:12, leader:&quot;Steve&quot;}
 </code></pre>
 <hr />
-<h3 id="dev-tools">3.8 ページを作る人の道具（<code>dev</code>。別の MOD「EnderFrameLib DevTools」）</h3>
-<p>ここのコマンドは、<strong>EnderFrameLib DevTools</strong> を入れたゲームにだけあります。遊ぶ人のゲームと、公開するサーバーには入れません。DevTools は、試すための画面のブロック（<code>enderframelib_devtools:display_block</code>）・空アイテム（<code>enderframelib_devtools:blank_item</code>）・制御棒（<code>enderframelib_devtools:display_rod</code>）と、見本のページ（<code>enderframelib_devtools:showcase</code>・<code>enderframelib_devtools:voidwave</code>）も足します。</p>
-<p>ふだんは、コマンドを覚えなくても使えます。<strong>F12</strong> を押すと、窓の右に DevTools のパネルが付き、下のコマンドの全てが、名前の付いたボタンで並びます（ページ・Minecraft やほかの MOD の画面・世界の、どこでも出ます。閉じるまで、遊んでいる間も残ります）。パネルでは、押した要素の CSS を書いてあるファイルと行つきで見ること、どの画面のボタンや品物の枠も、どの MOD のどのクラスかを見ること、ゲーム全体の 1 フレームの時間を内訳つきで見ること、ページの読み直しもできます。ページの CSS と HTML は、パネルの中で直してファイルへ保存でき、ページのスクリプトの出力を読み、要素の重なりを斜めから見られます。使い方は、<a href="commands-and-devkit.html#devtools-panel">DevTools のパネル</a>にあります。</p>
-<pre><code class="language-mcfunction"># 1. 画面のブロックを w×h 個並べ、ページを映す（ページを省くと見本のページ）
+<h3 id="dev-tools">3.8 ページを作る人のツール（<code>dev</code>。別の MOD「EnderFrameLib DevTools」）</h3>
+<p>ここのコマンドは、<strong>EnderFrameLib DevTools</strong> を入れたゲームにだけあります。プレイヤーのゲームと、公開するサーバーには入れません。DevTools は、試すための画面のブロック（<code>enderframelib_devtools:display_block</code>）・空アイテム（<code>enderframelib_devtools:blank_item</code>）・制御棒（<code>enderframelib_devtools:display_rod</code>）と、サンプルのページ（<code>enderframelib_devtools:showcase</code>・<code>enderframelib_devtools:voidwave</code>）も足します。</p>
+<p>ふだんは、コマンドを覚えなくても使えます。<strong>F12</strong> を押すと、窓の右に DevTools のパネルが付き、下のコマンドの全てが、名前の付いたボタンで並びます（ページ・Minecraft やほかの MOD の画面・ワールドの、どこでも出ます。閉じるまで、遊んでいる間も残ります）。パネルでは、押した要素の CSS を書いてあるファイルと行つきで見ること、どの画面のボタンやアイテムの枠も、どの MOD のどのクラスかを見ること、ゲーム全体の 1 フレームの時間を内訳つきで見ること、ページの読み直しもできます。ページの CSS と HTML は、パネルの中で直してファイルへ保存でき、ページのスクリプトの出力を読み、要素のレイヤーを斜めから見られます。使い方は、<a href="commands-and-devkit.html#devtools-panel">DevTools のパネル</a>にあります。</p>
+<pre><code class="language-mcfunction"># 1. 画面のブロックを w×h 個並べ、ページを映す（ページを省くとサンプルのページ）
 /ef dev place &lt;pos&gt; &lt;facing&gt; &lt;blocks_w&gt; &lt;blocks_h&gt; [&lt;ui_id&gt; [&lt;px_w&gt; &lt;px_h&gt; [&lt;session_id&gt;]]]
 
-# 2. ページを映した空アイテムを渡す（全て省くと、自分に見本のページ）
+# 2. ページを映した空アイテムを渡す（全て省くと、自分にサンプルのページ）
 /ef dev item [&lt;targets&gt; [&lt;ui_id&gt; [&lt;px_w&gt; &lt;px_h&gt; [&lt;session_id&gt;]]]]
 
-# 3. 見本のデスクトップを開く / ブラウザで試すための DevKit を書き出す（打った人のゲームの中だけで動く）
+# 3. サンプルのデスクトップを開く / ブラウザで試すための DevKit を書き出す（打った人のゲームの中だけで動く）
 /ef dev desktop
 /ef dev devkit
 
@@ -272,7 +272,7 @@
 /ef dev profile stop
 /ef dev profile reset
 
-# 5. 開いているページの間違いを、書いてあるファイルと行つきで並べる（server を付けると、サーバーの側の分）
+# 5. 開いているページのエラーを、書いてあるファイルと行つきで並べる（server を付けると、サーバーの側の分）
 /ef dev problems
 /ef dev problems server
 
@@ -281,15 +281,15 @@
 /ef dev test shop
 /ef dev test accept
 
-# 7. AI の道具（MCP）とつなげるようにする / 切る / 今の様子と、AI の道具に写す設定を出す（同じ）
+# 7. AI のツール（MCP）とつなげるようにする / 切る / 今の様子と、AI のツールにコピーする設定を出す（同じ）
 /ef dev ai on
 /ef dev ai off
 /ef dev ai
 </code></pre>
 <p>1 と 2 と <code>/ef dev problems server</code> は、サーバーにも DevTools が要ります。ほかは、自分のゲームに入っていれば、どのサーバーでも使えます。</p>
-<p>5 が並べるのは、無い CSS・スクリプト・画像、読めない CSS、ページのスクリプトの失敗、ボタンやタイマーで動く Java の失敗、HTML に書いていない動作、送れない値です。間違いのあるページを開くと、チャットに 1 行の知らせが出て、押すとこの一覧になります。画面として開いたページでは、左下にも数が出て、F12 のパネルの「間違い」で中身を読めます。シングルプレイでは、サーバーの側の分も一緒に出ます。KubeJS の台本の失敗は、<code>/kubejs errors</code> で見ます。</p>
+<p>5 が並べるのは、無い CSS・スクリプト・画像、読めない CSS、ページのスクリプトの失敗、ボタンやタイマーで動く Java の失敗、HTML に書いていない動作、送れない値です。エラーのあるページを開くと、チャットに 1 行の知らせが出て、押すとこの一覧になります。画面として開いたページでは、左下にも数が出て、F12 のパネルの「エラー」で中身を読めます。シングルプレイでは、サーバーの側の分も一緒に出ます。KubeJS のスクリプトの失敗は、<code>/kubejs errors</code> で見ます。</p>
 <p>6 は、ページを画面に出さずに開いて操作し、撮った絵を、前に正しいと認めた絵と比べます。試験の書き方と、<code>./gradlew runPageTests</code> の 1 つのコマンドで動かす用意は、<a href="commands-and-devkit.html#page-tests">ページの試験</a>にあります。</p>
-<p>7 でつなぐと、AI がページを開き、撮り、押し、間違いを読めます。<code>/ef dev ai on game</code> と打つと、ページに加えて、Minecraft の画面・プレイヤーの動き・コマンドも使えます（世界の変化は元に戻せないので、試し用の世界で使ってください）。初めは切れていて、つなげるのはその起動の間だけです。1 人用の世界とタイトル画面でだけ動き、ほかの人のサーバーと、LAN に公開した世界では、全て断ります。使い方と、AI にできないことは、<a href="commands-and-devkit.html#ai-tools">AI の道具</a>にあります。</p>
+<p>7 でつなぐと、AI がページを開き、撮り、押し、エラーを読めます。<code>/ef dev ai on game</code> と打つと、ページに加えて、Minecraft の画面・プレイヤーの動き・コマンドも使えます（ワールドの変化は元に戻せないので、試し用のワールドで使ってください）。初めは切れていて、つなげるのはその起動の間だけです。1 人用のワールドとタイトル画面でだけ動き、ほかの人のサーバーと、LAN に公開したワールドでは、全て断ります。使い方と、AI にできないことは、<a href="commands-and-devkit.html#ai-tools">AI のツール</a>にあります。</p>
 <p><strong>使用例:</strong></p>
 <pre><code class="language-mcfunction"># 座標 (100, 65, 200) を左下に、南向きで横3×縦2ブロックのモニターを置く
 /ef dev place 100 65 200 south 3 2 mypack:lobby_board 768 512 mypack:main_board
@@ -304,28 +304,28 @@
 # サーバーの側（権限レベル 2）: 状態とページの数・見ている人の数・種類ごとに送ったパケットの数と量
 /ef debug server
 </code></pre>
-<p><code>/ef debug</code> は 1 秒数えてから結果を出します。最後の <code>[Copy]</code> を押すと全文をクリップボードへ写せるので、不具合の報告にそのまま貼れます。URL と、入力や状態の値は出しません。自分の PC の中だけで動くので、権限は要りません（専用サーバーの入力から打つと、サーバーの側を出します）。シングルプレイではパケットをバイトにせずに渡すので、送った量はいつも 0 です。</p>
+<p><code>/ef debug</code> は 1 秒数えてから結果を出します。最後の <code>[Copy]</code> を押すと全文をクリップボードへコピーできるので、不具合の報告にそのまま貼れます。URL と、入力や状態の値は出しません。自分の PC の中だけで動くので、権限は要りません（専用サーバーの入力から打つと、サーバーの側を出します）。シングルプレイではパケットをバイトにせずに渡すので、送った量はいつも 0 です。</p>
 <ul>
 <li><strong>止まっているはずのページの <code>repaint</code> が 0 でない</strong>: 動き続けるアニメーションや、毎 tick 変わる値を疑います。</li>
-<li><strong><code>logic</code> か <code>repaint</code> の <code>ms each</code>（1 回の平均）と <code>up to</code>（一番長い 1 回）が大きい</strong>: 重いページです。16.7 ms を超えると、60 fps に間に合いません。何に時間が掛かっているかは、DevTools のパネルの「時間」の札で「このページ」を選ぶと、段に分けて出ます。</li>
+<li><strong><code>logic</code> か <code>repaint</code> の <code>ms each</code>（1 回の平均）と <code>up to</code>（一番長い 1 回）が大きい</strong>: 重いページです。16.7 ms を超えると、60 fps に間に合いません。何に時間が掛かっているかは、DevTools のパネルの「計測」のタブで「このページ」を選ぶと、段に分けて出ます。</li>
 <li><strong><code>hidden</code></strong>: 今は映っていないページです。サーバーのページは、使う所が無くなると自動で閉じます。</li>
 <li><strong><code>(limit reached)</code></strong>: 1 つのページの上限（要素 10 万個、外部の画像はヒープの 1/8 で 128〜512 MB）に届き、新しい分を出していません。古い要素や画像を消すと、また足せます。</li>
-<li><strong>初めの行の <code>pixels</code></strong>: 全てのページの画素の合計です。設定の <code>Page Memory (MB)</code>（既定 512）を超えると、見えていない世界の画面から閉じ、足りなければ小さく映る画面も消します。また見ると読み直します。</li>
+<li><strong>初めの行の <code>pixels</code></strong>: 全てのページの画素の合計です。設定の <code>Page Memory (MB)</code>（既定 512）を超えると、見えていないワールドの画面から閉じ、足りなければ小さく映る画面も消します。また見ると読み直します。</li>
 <li><strong><code>last error</code></strong>: 失敗の種類と起きた所です。詳しくは <code>logs/latest.log</code> を見てください。</li>
 </ul>
-<h3>3.10 遊ぶ人の設定</h3>
-<p>世界の画面・HUD・音・メモリに効く設定です。<code>/ef settings</code>（自分の PC の中だけで動くので、権限は要りません）か、Mods → EnderFrameLib → Config で開きます。保存すると、開いている画面にもすぐ効きます。値はその人の PC の <code>config/enderframelib.json</code> に入り、サーバーからは変えられません。</p>
+<h3>3.10 プレイヤーの設定</h3>
+<p>ワールドの画面・HUD・音・メモリに効く設定です。<code>/ef settings</code>（自分の PC の中だけで動くので、権限は要りません）か、Mods → EnderFrameLib → Config で開きます。保存すると、開いている画面にもすぐ効きます。値はその人の PC の <code>config/enderframelib.json</code> に入り、サーバーからは変えられません。</p>
 <div class="table"><table>
 <thead><tr><th scope="col">設定</th><th scope="col">既定</th><th scope="col">効くこと</th></tr></thead>
 <tbody>
-<tr><td>World Screens: <strong>Repaints per Second</strong></td><td>Auto</td><td>動き続けるページを、ブロック・ホログラム・品物の上で 1 秒に何回描き直すか。Auto は 30 回か、MOD が画面に決めた回数。ほかの値（5・15・30・60・Unlimited）は上限で、動画のページにも効きます。重いときに下げます。</td></tr>
+<tr><td>World Screens: <strong>Repaints per Second</strong></td><td>Auto</td><td>動き続けるページを、ブロック・ホログラム・アイテムの上で 1 秒に何回描き直すか。Auto は 30 回か、MOD が画面に決めた回数。ほかの値（5・15・30・60・Unlimited）は上限で、動画のページにも効きます。重いときに下げます。</td></tr>
 <tr><td>World Screens: <strong>Sharpness</strong></td><td>Auto</td><td>1x は、寄っても細かくしないので軽い代わりに、近くの小さい文字がぼけます。2x はいつも細かく描きます。2x で開いたページは、次に読み込むまで 2x のままです。</td></tr>
 <tr><td>World Screens: <strong>Distance (blocks)</strong></td><td>64</td><td>画面とホログラムのページを描く距離。64 なら距離では切りません。大きく映る画面は遠くでも鮮明に見え、点いているか分からないほど小さく映る画面は、溶けて消えます。16〜56 では、それより遠いページを全て描きません。</td></tr>
 <tr><td>HUD: <strong>Show HUD Pages</strong></td><td>on</td><td>MOD とサーバーが出すページの HUD と、生き物の上の板を出すか。設定 → 操作設定 → キー割り当ての EnderFrameLib に、切り替えるキーもあります（初めは割り当て無し）。</td></tr>
 <tr><td>HUD: <strong>Boards over Creatures</strong></td><td>64</td><td>1 つのページが、生き物の上に一度に出す板の数。近い順に出します。</td></tr>
 <tr><td>Media: <strong>Media Volume (%)</strong></td><td>100</td><td>ページの動画の音量。Minecraft の主音量と「ジュークボックス/音符ブロック」の音量も掛かります。</td></tr>
 <tr><td>Developer Tools: <strong>Developer Mode</strong></td><td>off</td><td>ページを作る人のための設定です。画面を開いているとき、F5 でページをファイルから読み直します。別の MOD「EnderFrameLib DevTools」も入れると、F12 で、ページを調べて試すためのパネルが開きます。F5 を押すと打った文字が消えるので、遊ぶときは off のままにします。</td></tr>
-<tr><td>Rendering: <strong>Page Memory (MB)</strong></td><td>512</td><td>全てのページが使う画素の量の目安。超えると、見えていない世界の画面から閉じます。それでも足りなければ、小さく映る画面から消します。</td></tr>
+<tr><td>Rendering: <strong>Page Memory (MB)</strong></td><td>512</td><td>全てのページが使う画素の量の目安。超えると、見えていないワールドの画面から閉じます。それでも足りなければ、小さく映る画面から消します。</td></tr>
 </tbody>
 </table></div>
 <h3>3.10 画像や動画が出ないとき</h3>

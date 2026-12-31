@@ -45,7 +45,7 @@ public final class ClientEvents {
         void accept(Screen screen, double x, double y, int button);
     }
 
-    /** 世界で、掘る（{@code attack}）か使う（{@code use}）が始まる。 */
+    /** ワールドで、掘る（{@code attack}）か使う（{@code use}）が始まる。 */
     public interface Interaction {
         boolean take(boolean attack, boolean use);
     }
@@ -173,7 +173,7 @@ public final class ClientEvents {
         bus.addListener(first, (ScreenEvent.CharacterTyped.Pre e) -> { if (input.typed(Character.toString(e.getCodePoint()))) e.setCanceled(true); });
     }
 
-    // ------------------------------------------------------------------ 世界への入力
+    // ------------------------------------------------------------------ ワールドへの入力
 
     /** 掘る・使うの始まりと、押し続けている間の繰り返し。 */
     public void interaction(Interaction interaction) {
@@ -201,10 +201,10 @@ public final class ClientEvents {
      */
     public void aboveEverything(BooleanSupplier wanted, Consumer<GuiGraphics> draw) { TopLayer.listen(bus, wanted, draw); }
 
-    /** 世界を描く途中の、ブロックに付かないページを貼る時。 */
+    /** ワールドを描く途中の、ブロックに付かないページを貼る時。 */
     public void world(Consumer<WorldStage> draw) { WorldStage.listen(bus, draw); }
 
-    /** 品物のツールチップの行が、ほかの MOD の分まで揃った。並びは書き換えてよい。 */
+    /** アイテムのツールチップの行が、ほかの MOD の分まで揃った。並びは書き換えてよい。 */
     public void tooltipRows(BiConsumer<ItemStack, List<Either<FormattedText, TooltipComponent>>> run) {
         bus.addListener(EventPriority.LOWEST, (RenderTooltipEvent.GatherComponents e) -> run.accept(e.getItemStack(), e.getTooltipElements()));
     }

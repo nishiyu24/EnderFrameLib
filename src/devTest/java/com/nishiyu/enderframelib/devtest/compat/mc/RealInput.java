@@ -7,7 +7,7 @@ import org.lwjgl.glfw.GLFW;
 public final class RealInput {
     private RealInput() {}
 
-    /** 窓が前にあっても、本物の入力を受けない（描画のスレッドで呼ぶ）。台本の間に人が触ると、視点が動くため。 */
+    /** 窓が前にあっても、本物の入力を受けない（描画のスレッドで呼ぶ）。スクリプトの間に人が触ると、視点が動くため。 */
     public static void detach() {
         long window = Minecraft.getInstance().getWindow().getWindow();
         GLFW.glfwSetCursorPosCallback(window, null);

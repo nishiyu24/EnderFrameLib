@@ -28,7 +28,7 @@ public final class ClientWorld {
         WebHudRenderer.leaveWorld();
         ClientPubSubManager.clearAll();
         StateNbtConverter.clearReceivedKeyTables();
-        com.nishiyu.enderframelib.client.template.ClientTemplateManager.clearCache(); // 前の世界のデータパックから読んだものを、次の世界で使わない
+        com.nishiyu.enderframelib.client.template.ClientTemplateManager.clearCache(); // 前のワールドのデータパックから読んだものを、次のワールドで使わない
         HologramRenderer.clear();
         MinecraftHostSurface.release();
         com.nishiyu.enderframelib.client.media.WebImages.leaveWorld();

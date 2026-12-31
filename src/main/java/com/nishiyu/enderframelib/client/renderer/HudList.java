@@ -15,8 +15,8 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * 出している HUD の一覧（EF2-9）。出した順に下から重ね、頭に着けた品物の HUD は一番下に敷く。以前は枠が 1 つで、2 つの MOD が使うと後の方だけが
- * 出た。持ち主はセッションの持ち主で決まる: クライアントの API が出したもの（{@link SessionContext#ofServer} でないもの）は出した MOD か台本だけが、
+ * 出している HUD の一覧（EF2-9）。出した順に下から重ね、頭に着けたアイテムの HUD は一番下に敷く。以前は枠が 1 つで、2 つの MOD が使うと後の方だけが
+ * 出た。持ち主はセッションの持ち主で決まる: クライアントの API が出したもの（{@link SessionContext#ofServer} でないもの）は出した MOD かスクリプトだけが、
  * ほかはサーバーだけが消せる。
  */
 public final class HudList {
@@ -68,7 +68,7 @@ public final class HudList {
         return ids;
     }
 
-    /** 頭に着けた品物の HUD のセッション（無ければ null）。 */
+    /** 頭に着けたアイテムの HUD のセッション（無ければ null）。 */
     private static @Nullable String worn(Minecraft mc) {
         ItemStack head = mc.player.getItemBySlot(EquipmentSlot.HEAD);
         if (head.isEmpty() || !ItemSessions.mayShow(mc, head)) return null;
@@ -77,7 +77,7 @@ public final class HudList {
     }
 
     /**
-     * 描く HUD のセッション。サーバーか MOD が出した HUD は、出した側が開く。頭に着けた品物の HUD は、世界の面と同じく描く側が開く。
+     * 描く HUD のセッション。サーバーか MOD が出した HUD は、出した側が開く。頭に着けたアイテムの HUD は、ワールドの面と同じく描く側が開く。
      */
     public static @Nullable SessionContext open(String sessionId) {
         if (!SHOWN.contains(sessionId)) return SurfaceRenderer.open(sessionId);

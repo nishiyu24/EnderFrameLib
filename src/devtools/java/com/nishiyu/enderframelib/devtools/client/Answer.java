@@ -4,7 +4,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 
-/** 道具の答えの行き先: コマンドならチャット、パネルのボタンならパネル。道具の中身は、どちらから呼ばれたかを知らない（EF13-12）。Minecraft のスレッド。 */
+/** ツールの答えの行き先: コマンドならチャット、パネルのボタンならパネル。ツールの中身は、どちらから呼ばれたかを知らない（EF13-12）。Minecraft のスレッド。 */
 interface Answer {
     void say(Component line);
 

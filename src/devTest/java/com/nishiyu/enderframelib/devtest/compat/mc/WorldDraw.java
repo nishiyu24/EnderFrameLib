@@ -8,11 +8,11 @@ import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.function.Consumer;
 
-/** ほかの MOD の描き手のまね: 世界を描く途中で、自分の物を描く。 */
+/** ほかの MOD のレンダラーのまね: ワールドを描く途中で、自分の物を描く。 */
 public final class WorldDraw {
     private WorldDraw() {}
 
-    /** 毎フレーム {@code draw} を呼ぶ（原点は世界の原点）。返した物を走らせると、やめる。 */
+    /** 毎フレーム {@code draw} を呼ぶ（原点はワールドの原点）。返した物を走らせると、やめる。 */
     public static Runnable listen(Painter draw) {
         Consumer<RenderLevelStageEvent> painter = e -> {
             if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) return;

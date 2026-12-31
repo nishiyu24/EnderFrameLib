@@ -36,15 +36,15 @@ import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * Minecraft だけが描ける中身（書体の文字・品物・実体・頭・{@code <mc-scene>}）を、Minecraft の GL の文脈でテクスチャへ描く（M6f-7F。
+ * Minecraft だけが描ける中身（書体の文字・アイテム・エンティティ・頭・{@code <mc-scene>}）を、Minecraft の GL の文脈でテクスチャへ描く（M6f-7F。
  * 以前は {@code MinecraftHostTextures} がエンジンの内部の口 {@code HostTextures} で、描く前にフレームの中身を集めて描き置いた）。
  *
- * <p>エンジンは描き手（公開の {@code ElementRenderer}・{@code HostFont}・{@code ImageSource}）をビューの描画の途中で呼ぶ。そのとき今の
+ * <p>エンジンはレンダラー（公開の {@code ElementRenderer}・{@code HostFont}・{@code ImageSource}）をビューの描画の途中で呼ぶ。そのとき今の
  * GL の文脈はエンジンの文脈（Minecraft の窓と共有）なので、ここで Minecraft の文脈へ切り替えて描き、描き終わりの同期（{@code GLsync}）を
  * 添えて返し、エンジンの文脈へ戻す（{@link #inHostContext}。テクスチャと同期は共有の文脈の間で見える）。Minecraft の GL の状態
  * （描画先・視野・射影・霧・シザー・照明）は描いた後に戻す。</p>
  *
- * <p>テクスチャは鍵（描き手が決める中身の値と画素の大きさ）ごとに 1 枚で、同じ鍵は描き直さない（動くものは版が変わったときだけ描く）。
+ * <p>テクスチャは鍵（レンダラーが決める中身の値と画素の大きさ）ごとに 1 枚で、同じ鍵は描き直さない（動くものは版が変わったときだけ描く）。
  * しばらく使わない鍵と、合計の量の上限を超えた分は捨てる（{@link #frameDone}）。同期は描いたフレームの {@code render} から戻った後に消す。全て描画スレッドだけで使う。</p>
  */
 public final class McDrawing {
@@ -256,7 +256,7 @@ public final class McDrawing {
     /**
      * {@code task} の後に、Minecraft の描画先と視野を前のものへ戻す。{@code RenderTarget} は作る・消す・捨てるときに窓（0）を描画先にして
      * 戻さないので、テクスチャを作る前から捨てた後までを囲む。戻さないと、続けて貼るページが窓へ描かれて Minecraft の画面の転送で消え、
-     * 新しい文字・品物が見えたフレームだけ画面が光る。
+     * 新しい文字・アイテムが見えたフレームだけ画面が光る。
      */
     private static void keepingTarget(Runnable task) {
         int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING), read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
@@ -309,7 +309,7 @@ public final class McDrawing {
     /**
      * 中身を描くための頂点の置き場。光沢（エンチャント）のように 2 つの描き方へ同時に頂点を積むものがあるので、Minecraft の
      * {@code RenderBuffers} と同じく、それらの描き方には専用の置き場を持たせる（共有の 1 つだけだと片方を積んでいる最中に閉じられて
-     * "Not building!" で落ちる）。世界の描画の置き場とは分けておき、描きかけの世界の頂点をこのテクスチャへ混ぜない。
+     * "Not building!" で落ちる）。ワールドの描画の置き場とは分けておき、描きかけのワールドの頂点をこのテクスチャへ混ぜない。
      */
     private static MultiBufferSource.BufferSource buffers() {
         McDrawing d = INSTANCE;

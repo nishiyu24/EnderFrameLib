@@ -248,7 +248,7 @@ class DevPanelTest {
         return session;
     }
 
-    /** 遊ぶ人が決めた、パネルの幅（決めていなければ 0）。 */
+    /** プレイヤーが決めた、パネルの幅（決めていなければ 0）。 */
     private int wanted;
 
     private PanelPlace place() { return PanelPlace.of(WIDTH, HEIGHT, 1, wanted, 1, 1); }
@@ -303,7 +303,7 @@ class DevPanelTest {
     private static String button(String action) { return "[onclick='" + action + "']"; }
 
     @Test
-    @DisplayName("閉じている間は、ページも持たず、ページを読まず、間違いも調べない。もう一度 F12 で閉じると、その形に戻る")
+    @DisplayName("閉じている間は、ページも持たず、ページを読まず、エラーも調べない。もう一度 F12 で閉じると、その形に戻る")
     void costsNothingWhileItIsClosed() {
         frames();
         assertNull(shown());
@@ -344,7 +344,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("「ページ」の札に、入っているページが全て並び、欄に打つと絞れる。打つ間のキーはパネルだけが受け、Esc は欄から離れるだけ")
+    @DisplayName("「ページ」のタブに、入っているページが全て並び、欄に打つと絞れる。打つ間のキーはパネルだけが受け、Esc は欄から離れるだけ")
     void findsAPage() {
         showPages();
         assertEquals(3, count("#known button"));
@@ -385,7 +385,7 @@ class DevPanelTest {
         press(button("try:fill"));
         assertEquals("gold", window.tried.get("gold"));
         assertEquals(3, ((List<?>) window.tried.get("goods")).size());
-        assertEquals("gold", SessionTesting.read(shown(), () -> ((HTMLInputElement) shown().dom().querySelector("[id^='give_k_gold/']")).getValue()), "打った欄も、見本の値に替わる");
+        assertEquals("gold", SessionTesting.read(shown(), () -> ((HTMLInputElement) shown().dom().querySelector("[id^='give_k_gold/']")).getValue()), "打った欄も、サンプルの値に替わる");
         press("[id^='give_k_goods/']");
         assertTrue(key(GLFW.GLFW_KEY_END) && input.typed("x"));
         frames();
@@ -403,7 +403,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("書いた大きさと値のコードを写せる。パネルを閉じて開き直しても、打った値は残る。別のページを選ぶと空に戻る")
+    @DisplayName("書いた大きさと値のコードをコピーできる。パネルを閉じて開き直しても、打った値は残る。別のページを選ぶと空に戻る")
     void copiesTheCode() {
         showPages();
         press(button("known:client/mymod:shop"));
@@ -448,7 +448,7 @@ class DevPanelTest {
 
     private String color() { return SessionTesting.read(page, () -> page.dom().getDefaultView().getComputedStyle(page.element("buy")).getPropertyValue("color")); }
 
-    /** 「スタイル」の、{@code name} の行の中（{@code part}）の選択子。 */
+    /** 「スタイル」の、{@code name} の行の中（{@code part}）のセレクター。 */
     private static String line(String name, String part) {
         return SessionTesting.read(shown(), () -> {
             for (var each : shown().dom().querySelectorAll(".details p.own")) {
@@ -634,7 +634,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("要素のボタン: HTML をまとめて直す・中に足す・複製・消す・隠す・写す（EF13-9）")
+    @DisplayName("要素のボタン: HTML をまとめて直す・中に足す・複製・消す・隠す・コピーする（EF13-9）")
     void editsTheHtmlOfAnElement() throws IOException {
         showStyles();
         press(button("detail:attributes"));
@@ -644,7 +644,7 @@ class DevPanelTest {
         assertEquals("copy #buy", window.done.getLast());
 
         press(button("act:twice"));
-        assertEquals("button.b", text(".details p.head .n"), "写しを選ぶ");
+        assertEquals("button.b", text(".details p.head .n"), "コピーを選ぶ");
         assertEquals("<button class=\"b\" style=\"width: 80px\">Buy</button>", onPage("button + button"));
         press(button("act:hide"));
         assertEquals("none", SessionTesting.read(page, () -> page.dom().getDefaultView().getComputedStyle((Element) page.dom().querySelector("button + button")).getPropertyValue("display")));
@@ -766,7 +766,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("コンソール: スクリプトの動かないページでは、訳を言い、選択子で要素を探せる（EF13-9）")
+    @DisplayName("コンソール: スクリプトの動かないページでは、訳を言い、セレクターで要素を探せる（EF13-9）")
     void findsElementsWhereScriptsDoNotRun() {
         SessionTesting.scripts(game.resolve("kept"));
         try {
@@ -787,7 +787,7 @@ class DevPanelTest {
         }
     }
 
-    /** 重なりの図の、要素 {@code id} の真ん中（窓の点）。 */
+    /** レイヤーの図の、要素 {@code id} の真ん中（窓の点）。 */
     private double[] inDepth(String id) {
         ElementHandle of = SessionTesting.read(page, () -> page.view().elements().handle(page.element(id)));
         return SessionTesting.read(shown(), () -> {
@@ -802,7 +802,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("重なりの図: 手前の物を押すと木で選ぶ。ドラッグで向きが、右ドラッグで場所が、ホイールで大きさが変わり、戻せる（EF13-9）")
+    @DisplayName("レイヤーの図: 手前の物を押すと木で選ぶ。ドラッグで向きが、右ドラッグで場所が、ホイールで大きさが変わり、戻せる（EF13-9）")
     void turnsTheLayers() {
         page.post(() -> page.loadLocalHtml("<style>body{margin:0} div{position:absolute;left:0;top:0;width:300px;height:200px}</style><div id=back></div><div id=front style='z-index:1'></div>", 400, 300));
         SessionTesting.step(page);
@@ -911,7 +911,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("開いたら、閉じるまで、どの画面でも、画面の無い世界でも出す。カーソルがゲームにある間は、押せない")
+    @DisplayName("開いたら、閉じるまで、どの画面でも、画面の無いワールドでも出す。カーソルがゲームにある間は、押せない")
     void staysUntilItIsClosed() {
         panel.toggle();
         frames();
@@ -920,14 +920,14 @@ class DevPanelTest {
         assertTrue(panel.covers(place().left() + 20, 100));
         window.screen = null;
         frames();
-        assertTrue(panel.showing(), "画面の無い世界");
+        assertTrue(panel.showing(), "画面の無いワールド");
         assertFalse(panel.covers(place().left() + 20, 100));
         panel.toggle();
         assertFalse(panel.showing());
     }
 
     @Test
-    @DisplayName("開くと、ゲームの描く所そのもの（世界・HUD・画面）が、パネルの左の幅になる。重ねる形にするか、閉じると、窓の幅に戻す")
+    @DisplayName("開くと、ゲームの描く所そのもの（ワールド・HUD・画面）が、パネルの左の幅になる。重ねる形にするか、閉じると、窓の幅に戻す")
     void givesTheGameTheRestOfTheWindow() {
         panel.frameStarts();
         assertEquals(List.of(), window.widths);
@@ -1000,7 +1000,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("パネルのページを窓に直に写せない所（Vulkan）では、ゲームを狭めず、上に重ねる")
+    @DisplayName("パネルのページを窓に直にコピーできない所（Vulkan）では、ゲームを狭めず、上に重ねる")
     void staysOnTopWhereItCannotDivide() {
         window.divides = false;
         panel.toggle();
@@ -1012,7 +1012,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("世界を離れてパネルのページが先に閉じていても、閉じれば、計測も聞き手もゲームに残らない")
+    @DisplayName("ワールドを離れてパネルのページが先に閉じていても、閉じれば、計測も聞き手もゲームに残らない")
     void leavesNothingBehindWithoutItsPage() {
         panel.toggle();
         panel.frameStarts();
@@ -1047,7 +1047,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("ページの無い画面では、その画面の部品を木で見せ、「選ぶ」で部品を選べる。中身は、クラスと MOD と場所")
+    @DisplayName("ページの無い画面では、その画面の部品を木で見せ、「選択」で部品を選べる。中身は、クラスと MOD と場所")
     void looksAtAnyScreenOfTheGame() {
         window.screen = new Plain();
         panel.toggle();
@@ -1085,7 +1085,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("「時間」の札を出している間だけ集める。処理は長い順に並び、数と図が出る。止めると集めない")
+    @DisplayName("「計測」のタブを出している間だけ集める。処理は長い順に並び、数と図が出る。止めると集めない")
     void showsTheTimeOfTheGame() {
         panel.toggle();
         frames();
@@ -1238,7 +1238,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("「選ぶ」を押してからページの要素を押すと、ページには届かず、木がその行まで開き、書いてあるスタイルが出る")
+    @DisplayName("「選択」を押してからページの要素を押すと、ページには届かず、木がその行まで開き、書いてあるスタイルが出る")
     void picksAnElementOfThePage() {
         List<String> clicked = new ArrayList<>();
         page.post(() -> page.element("buy").addEventListener("click", e -> clicked.add("click")));
@@ -1346,7 +1346,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("ページが 1 つも無い世界で開くと、道具から始まり、欄はゲームの画面。ページが出れば、それを見る")
+    @DisplayName("ページが 1 つも無いワールドで開くと、ツールから始まり、欄はゲームの画面。ページが出れば、それを見る")
     void startsWithTheToolsInAnEmptyWorld() {
         ClientWebManager.clearSession(PAGE);
         panel.content().openedAlone();
@@ -1365,7 +1365,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("間違いの札は、数と、直す所と、何が間違いかを出す")
+    @DisplayName("エラーのタブは、数と、直す所と、何が誤りかを出す")
     void listsTheProblems() {
         panel.toggle();
         frames();
@@ -1378,7 +1378,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("道具のボタンは、名前どおりの道具を動かし、答えをパネルに出す")
+    @DisplayName("ツールのボタンは、名前どおりのツールを動かし、答えをパネルに出す")
     void runsTheTools() {
         panel.toggle();
         frames();

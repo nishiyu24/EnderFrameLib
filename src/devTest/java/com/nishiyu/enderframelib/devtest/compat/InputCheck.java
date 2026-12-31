@@ -25,7 +25,7 @@ import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 世界に置いた画面への入力の実機の確認（{@code -Dcompat.check=input}。EF5-1）: 押下・ホイール・キーを、Minecraft が窓から受け取る口へ渡し、
+ * ワールドに置いた画面への入力の実機の確認（{@code -Dcompat.check=input}。EF5-1）: 押下・ホイール・キーを、Minecraft が窓から受け取る口へ渡し、
  * 画面だけに届くこと、しゃがめばブロックに届くことを見る。
  */
 final class InputCheck {
@@ -46,7 +46,7 @@ final class InputCheck {
             OsInput.grab(true);
         });
         place();
-        say(watch(WALL), "入力の見本が映る");
+        say(watch(WALL), "入力のサンプルが映る");
 
         clicked();
         draggedOff();
@@ -79,7 +79,7 @@ final class InputCheck {
     /** ページのボタンの click の数。 */
     static int clicks() { return clicks.get(); }
 
-    // ------------------------------------------------------------------ 台本
+    // ------------------------------------------------------------------ スクリプト
 
     /** 左でも右でも、押したのはページのボタンだけ。画面もブロックも変わらない。 */
     private static void clicked() {
@@ -211,7 +211,7 @@ final class InputCheck {
         say(opened && "abcd".equals(value) && selection[0] == selection[1] && inFront() == 0, "文字の欄を右クリックすると書け、動かしただけでは選ばない（%s、選択 %d〜%d、置いた石 %d 個）",
                 value, selection[0], selection[1], inFront());
         String kept = on(() -> session(WALL).stateStore().get("text"));
-        say("abcd".equals(kept), "世界の画面の欄に打った値が、data-model の鍵にも入る（%s）", kept);
+        say("abcd".equals(kept), "ワールドの画面の欄に打った値が、data-model の鍵にも入る（%s）", kept);
         restore();
     }
 
@@ -298,7 +298,7 @@ final class InputCheck {
         say(health < 10 && clicks.get() == 0, "手前の豚を叩くと豚に当たり、後ろのホログラムには届かない（残り体力 %.0f、%d 回）", health, clicks.get());
     }
 
-    // ------------------------------------------------------------------ 道具
+    // ------------------------------------------------------------------ ツール
 
     private static SessionContext session(String id) { return ClientWebManager.getSession(id); }
 

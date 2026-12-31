@@ -25,7 +25,7 @@ import net.neoforged.neoforge.common.CommonHooks;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.LoggerFactory;
 
-/** 中の世界 1 つの {@code level.dat}（サーバーのスレッドだけ）。いつもの中の世界と、ほかのワールドの写しの 2 つの読み方がある。形は、どちらも普通のセーブと同じ。 */
+/** 中のワールド 1 つの {@code level.dat}（サーバーのスレッドだけ）。いつもの中のワールドと、ほかのワールドのコピーの 2 つの読み方がある。形は、どちらも普通のセーブと同じ。 */
 final class WorldFile {
     static final String NAME = "level.dat";
     /** {@code level.dat} の、{@link #creative} の欄（{@code Data} の隣）。 */
@@ -34,13 +34,13 @@ final class WorldFile {
     private static final long MOST = 104_857_600;
 
     final Path folder;
-    /** ほかのワールドの写しか。 */
+    /** ほかのワールドのコピーか。 */
     final boolean copied;
     final PrimaryLevelData data;
     final Terrain terrain;
-    /** この世界で、誰かが 1 度でもクリエイティブになったか（{@link Gate} が見る。サバイバルに戻しても消えない）。 */
+    /** このワールドで、誰かが 1 度でもクリエイティブになったか（{@link Gate} が見る。サバイバルに戻しても消えない）。 */
     boolean creative;
-    /** 1 人遊びの持ち主の記録（{@code Player}）。1 人遊びでは {@code playerdata} より優先される。いつもの中の世界には無い。 */
+    /** 1 人遊びの持ち主の記録（{@code Player}）。1 人遊びでは {@code playerdata} より優先される。いつもの中のワールドには無い。 */
     @Nullable
     CompoundTag host;
     private final MinecraftServer server;
@@ -60,7 +60,7 @@ final class WorldFile {
         CompoundTag root = read(folder);
         creative = root.getBoolean(CREATIVE);
         Dynamic<?> d = fixed(root, server.getFixerUpper());
-        // いつもの中の世界の、前の版が書いた地形の作り方は、外のワールドの物（PrimaryLevelData がそう書く）。作ったときは、いつも普通の地形
+        // いつもの中のワールドの、前の版が書いた地形の作り方は、外のワールドの物（PrimaryLevelData がそう書く）。作ったときは、いつも普通の地形
         terrain = copied ? Terrain.read(d, registries) : Terrain.normal(registries, Terrain.options(d));
         if (!terrain.unknown().isEmpty()) throw new IOException("地形の作り方を読めません: " + terrain.unknown());
         data = PrimaryLevelData.parse(d, LevelSettings.parse(d, copied ? LevelStorageSource.readDataConfig(d) : config), terrain.special(), terrain.options(), Lifecycle.stable());
@@ -79,7 +79,7 @@ final class WorldFile {
         return d.update("WorldGenSettings", g -> DataFixTypes.WORLD_GEN_SETTINGS.updateToCurrentVersion(fixer, g, from));
     }
 
-    /** 世界の境界を、今の物に替えて書く。 */
+    /** ワールドの境界を、今の物に替えて書く。 */
     void write(InnerLevel overworld) {
         data.setWorldBorder(overworld.getWorldBorder().createSettings());
         CompoundTag root = new CompoundTag(), tag = data.createTag(server.registryAccess(), host);

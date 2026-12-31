@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.devtest.voxel;
 
-/** 世界の中の体（箱）: 重力・ブロックとの当たり・水の浮き。遊ぶ人・動物・落ちた品物が使う。 */
+/** ワールドの中の体（箱）: 重力・ブロックとの当たり・水の浮き。プレイヤー・動物・落ちたアイテムが使う。 */
 final class Body {
     private static final double GRAVITY = 28, GAP = 1e-4, STEP = 0.4;
 

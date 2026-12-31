@@ -6,7 +6,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
-/** コンテナの見本のメニューに画面を結ぶ（クライアントの MOD のバス。{@link SampleContainer}）。 */
+/** コンテナのサンプルのメニューに画面を結ぶ（クライアントの MOD のバス。{@link SampleContainer}）。 */
 @EventBusSubscriber(modid = EnderFrameLib.MODID, value = Dist.CLIENT)
 public final class SampleContainerClient {
     private SampleContainerClient() {}

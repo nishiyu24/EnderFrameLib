@@ -60,7 +60,7 @@ public final class StyleEdits {
         });
     }
 
-    /** 本文 {@code css} の中の、{@code rule} と同じ番号・同じ選択子の規則。 */
+    /** 本文 {@code css} の中の、{@code rule} と同じ番号・同じセレクターの規則。 */
     private static @Nullable CssRule same(String css, WrittenRule rule) {
         List<CssRule> all = rule.sheet().kind() == SheetId.Kind.ATTRIBUTE ? List.of(CssReader.inside(css)) : CssReader.rules(css);
         return rule.index() < all.size() && all.get(rule.index()).selectors().equals(rule.rule().selectors()) ? all.get(rule.index()) : null;

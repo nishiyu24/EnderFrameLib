@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
- * サーバーが送ったパケットの数と、接続へ書いた量（種類ごと。{@code /ef debug server}。EF0-2）。1 人で遊ぶ世界はパケットをバイトにせずに
+ * サーバーが送ったパケットの数と、接続へ書いた量（種類ごと。{@code /ef debug server}。EF0-2）。1 人で遊ぶワールドはパケットをバイトにせずに
  * 渡すので、数だけが増えて量は 0 のまま。
  */
 public final class Traffic {
@@ -42,7 +42,7 @@ public final class Traffic {
         }, codec);
     }
 
-    /** 種類の名前 → サーバーが始まってからの合計（写し）。 */
+    /** 種類の名前 → サーバーが始まってからの合計（コピー）。 */
     public static Map<String, Sent> totals() {
         Map<String, Sent> out = new TreeMap<>();
         COUNTERS.forEach((id, c) -> out.put(id, new Sent(c.packets.sum(), c.bytes.sum())));

@@ -9,7 +9,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * KubeJS の持ち物（{@code block.inventory} など、NeoForge の品物の口）を、メニューの容れ物として見る。Minecraft の容れ物なら、そのまま使う
+ * KubeJS の持ち物（{@code block.inventory} など、NeoForge のアイテムの口）を、メニューの容れ物として見る。Minecraft の容れ物なら、そのまま使う
  * （{@link #of}）。{@code equals} は同じ持ち物なら同じ（メニューは、同じ容れ物を 1 度だけ開いて閉じる）。
  */
 record KubeInventory(InventoryKJS items) implements Container {

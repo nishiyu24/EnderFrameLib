@@ -19,7 +19,7 @@ import net.neoforged.neoforge.client.event.AddSectionGeometryEvent;
 import net.neoforged.neoforge.client.model.data.ModelData;
 
 /**
- * 区画の形を Minecraft 自身の組み立てで作る（別のスレッド）。手順は {@code SectionCompiler#compile} と同じで、読む世界を {@link RegionView}、頂点の
+ * 区画の形を Minecraft 自身の組み立てで作る（別のスレッド）。手順は {@code SectionCompiler#compile} と同じで、読むワールドを {@link RegionView}、頂点の
  * 行き先を {@link QuadSink} に替えただけ。模型・色・角の陰・水の形・他の MOD の模型を、ここでは 1 つも知らない。
  */
 final class SectionBuilder {

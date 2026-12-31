@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client.renderer.surface;
 
 /**
- * 今の霧の中で、世界の面がどれだけ見えるか（EF5-5）。面を貼るシェーダーは霧を知らないので、以前は霧や盲目の中でも光って見えた。面を溶かすと、
+ * 今の霧の中で、ワールドの面がどれだけ見えるか（EF5-5）。面を貼るシェーダーは霧を知らないので、以前は霧や盲目の中でも光って見えた。面を溶かすと、
  * 同じ霧で染まった後ろのブロックが見えるので、霧の色を混ぜたのと同じに見える。式は Minecraft の {@code fog.glsl}（{@code fog_distance} と
  * {@code linear_fog_fade}）と同じ。
  *

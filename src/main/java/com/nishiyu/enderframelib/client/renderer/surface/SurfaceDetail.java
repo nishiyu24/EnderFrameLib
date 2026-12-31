@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.config.WorldSharpness;
 import net.minecraft.util.Mth;
 
 /**
- * 世界の面を、どれだけ細かく・何回描くか（EF3-2）、そもそも描くか（EF5-5）。どれも距離ではなく、見かけの大きさ（{@link #share}）で決める:
+ * ワールドの面を、どれだけ細かく・何回描くか（EF3-2）、そもそも描くか（EF5-5）。どれも距離ではなく、見かけの大きさ（{@link #share}）で決める:
  * 大きければ遠くても鮮明に映し、小さければ描き直しを減らし、点いているか分からない大きさになったら溶けて消える。望遠鏡で覗けば、また映る。
  *
  * <p>細かさを距離で行き来させない: 変えるたびに描画器を作り直し、1 枚 約 20 ms 止まる。ページを作るときに、近くで見ても足りる細かさを 1 度だけ
@@ -82,7 +82,7 @@ public final class SurfaceDetail {
      * ページを作るときの細かさ。{@code choice} が自動なら、{@code width × height}（CSS px）のページを {@code blocksW × blocksH} ブロックの面に収めて、
      * {@link #NEAR} から見たときに足りる値。面の大きさが分からない（0）なら {@link #FINE}。
      *
-     * @param choice       遊ぶ人の設定
+     * @param choice       プレイヤーの設定
      * @param windowHeight 窓の高さ（画素）
      * @param fov          縦の視野角（度）
      */

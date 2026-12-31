@@ -41,7 +41,7 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * モニターの実機の確認（{@code -Dmcworld.check=monitor}）: 外の世界の空中に台とモニターを作り、見るだけの重さ（watch）・見た目（shots）・遊ぶ（play）・抜け方（exits）・
+ * モニターの実機の確認（{@code -Dmcworld.check=monitor}）: 外のワールドの空中に台とモニターを作り、見るだけの重さ（watch）・見た目（shots）・遊ぶ（play）・抜け方（exits）・
  * 遊んでいる間の重さ（hold）・本物のマウス（mouse。窓が前に出ているときだけ）を順に試す。やめた後の景色（pane・sway・hurry・again・still）は {@link PaneCheck}、手で置く重さと
  * 押し方（place。{@code mcworld.only} に書いたときだけ、1 人で動かす）は {@link PlaceCheck}。段は {@code mcworld.only=watch+…} で選べる。
  */
@@ -111,7 +111,7 @@ final class MonitorCheck {
 
     private static Object shown(BlockPos at) { return server(() -> Monitor.at(MC.getSingleplayerServer().overworld(), at) instanceof Monitor m ? m.who() : "（消えている）"); }
 
-    /** 本物の「使う」のボタンで、照準の先のモニターに入る（台本のキーで動かす）。 */
+    /** 本物の「使う」のボタンで、照準の先のモニターに入る（スクリプトのキーで動かす）。 */
     static MonitorView enter() {
         MonitorView v = click();
         doing(() -> v.script(Body.Keys.NONE));
@@ -139,7 +139,7 @@ final class MonitorCheck {
 
     // ------------------------------------------------------------------ 重さ
 
-    /** 操作を渡さず、映すだけ。中の世界の処理は入っている。 */
+    /** 操作を渡さず、映すだけ。中のワールドの処理は入っている。 */
     private static void watch() throws Exception {
         MonitorView v = on(() -> MonitorView.start(Monitor.at(MC.level, MAIN)));
         doing(() -> v.script(Body.Keys.NONE));
@@ -179,7 +179,7 @@ final class MonitorCheck {
 
     // ------------------------------------------------------------------ 見た目
 
-    /** 誰も遊んでいない・遊んでいる（正面と斜め）・別のモニターで遊んでいる・写しの世界の中のモニター。 */
+    /** 誰も遊んでいない・遊んでいる（正面と斜め）・別のモニターで遊んでいる・コピーのワールドの中のモニター。 */
     private static void shots() {
         sleep(1000);
         shot("monitor-idle");
@@ -214,14 +214,14 @@ final class MonitorCheck {
             MC.setScreen(w);
             return w;
         });
-        until(() -> on(() -> copy.view() != null && copy.view().settled()), 30_000, "写し");
+        until(() -> on(() -> copy.view() != null && copy.view().settled()), 30_000, "コピー");
         doing(copy::bare);
         frames(5);
         shot("monitor-copied");
-        result(on(() -> copy.view().failures()) == 0, "写しの世界のモニターは、消えた画面として描く");
+        result(on(() -> copy.view().failures()) == 0, "コピーのワールドのモニターは、消えた画面として描く");
         doing(() -> MC.setScreen(null));
         frames(10);
-        result(on(McWorldScreen::pages) == 0, "写しの画面を、別の画面に替えて閉じても、ページが残らない", on(McWorldScreen::pages));
+        result(on(McWorldScreen::pages) == 0, "コピーの画面を、別の画面に替えて閉じても、ページが残らない", on(McWorldScreen::pages));
     }
 
     /** 外の目がモニターを見ていない間は、ページを描かず、3D も進めない（中の人の刻みは進む）。 */
@@ -288,7 +288,7 @@ final class MonitorCheck {
         result(until(() -> on(() -> v.view() != null && v.view() != old), 30_000, "作り直す") && InnerCheck.settle(v, 60_000, "読み直した後の形") && on(() -> MonitorView.now() == v && MC.screen instanceof MonitorScreen && v.view().failures() == 0), "資源を読み直しても、遊び続けられる");
         frames(10);
         shot("monitor-reloaded");
-        result(on(() -> MC.player.position()).distanceTo(body) < 0.01 && on(() -> MC.level.getBlockState(new BlockPos(0, Y, 3)).isAir()), "外の人と外の世界は動かない");
+        result(on(() -> MC.player.position()).distanceTo(body) < 0.01 && on(() -> MC.level.getBlockState(new BlockPos(0, Y, 3)).isAir()), "外の人と外のワールドは動かない");
         leave(v);
         doing(() -> KeyMapping.set(MC.options.keyDown.getKey(), true));
         sleep(500);
@@ -298,7 +298,7 @@ final class MonitorCheck {
         sleep(300);
     }
 
-    /** チェストを開き、見えない画面の本物の口（外の窓の座標）で、枠の品物を持ち上げる。Esc 1 回目はチェストだけを閉じる。 */
+    /** チェストを開き、見えない画面の本物の口（外の窓の座標）で、枠のアイテムを持ち上げる。Esc 1 回目はチェストだけを閉じる。 */
     private static void chest(MonitorView v) {
         BlockPos at = new BlockPos(2, Y, 2);
         command(NAMED + "run setblock 2 " + Y + " 2 minecraft:chest[facing=west]{Items:[{Slot:13b,id:\"minecraft:diamond\",count:3}]}");
@@ -319,7 +319,7 @@ final class MonitorCheck {
         });
         boolean held = until(() -> server(() -> InnerCheck.me().containerMenu.getCarried().is(Items.DIAMOND)), 3_000, "持ち上げる");
         shot("monitor-chest");
-        result(held, "チェストを開き、外の窓のマウスで品物を持ち上げる", String.format(Locale.ROOT, "窓の %.3f, %.3f", p[0], p[1]));
+        result(held, "チェストを開き、外の窓のマウスでアイテムを持ち上げる", String.format(Locale.ROOT, "窓の %.3f, %.3f", p[0], p[1]));
         McWorldCheck.press(GLFW.GLFW_KEY_ESCAPE);
         result(until(() -> on(() -> v.client().screen() == null), 2_000, "チェストを閉じる") && on(() -> MC.screen instanceof MonitorScreen && MonitorView.now() == v), "Esc 1 回目は、中のチェストだけを閉じる");
     }
@@ -429,7 +429,7 @@ final class MonitorCheck {
         enter();
         sleep(6000);
         McWorldCheck.leave(); // いきなり切る
-        result(on(() -> MonitorView.now() == null && McWorldScreen.pages() == 0), "切断すると、中の世界もページも閉じる");
+        result(on(() -> MonitorView.now() == null && McWorldScreen.pages() == 0), "切断すると、中のワールドもページも閉じる");
     }
 
     private static void watcher() {
@@ -444,7 +444,7 @@ final class MonitorCheck {
         result(reads("", 60_000), "抜けると、誰も遊んでいないモニターに戻る");
         shot("duo-watcher-idle");
         MonitorView v = click();
-        result(until(() -> on(() -> MonitorView.now() == null && MC.screen == null), 10_000, "断られる") && "中の世界に入る権限がありません".equals(on(v::why)), "権限の無い人は断られ、理由が出る", on(v::why));
+        result(until(() -> on(() -> MonitorView.now() == null && MC.screen == null), 10_000, "断られる") && "中のワールドに入る権限がありません".equals(on(v::why)), "権限の無い人は断られ、理由が出る", on(v::why));
         result(reads("Dev が遊んでいます", 60_000), "入り直すと、また名前が出る");
         result(reads("", 60_000), "いきなり切断しても、誰も遊んでいないモニターに戻る");
     }
@@ -459,27 +459,27 @@ final class MonitorCheck {
         over(v, "景色を消す", null);
     }
 
-    /** やめた後に、景色だけが残り、中の世界・組み立てのスレッドは残らず、外の操作に戻るか。 */
+    /** やめた後に、景色だけが残り、中のワールド・組み立てのスレッドは残らず、外の操作に戻るか。 */
     private static void rests(MonitorView v, String how) {
         boolean still = until(() -> on(v::still), 15_000, how);
         boolean here = on(() -> MonitorView.now() == v && v.why() == null && McWorldScreen.pages() == 1 && !(MC.screen instanceof MonitorScreen));
-        boolean world = until(() -> server(() -> InnerWorld.level() == null), 60_000, "中の世界を閉じる");
+        boolean world = until(() -> server(() -> InnerWorld.level() == null), 60_000, "中のワールドを閉じる");
         boolean idle = List.of("", "（消えている）").contains(shown(MAIN));
         boolean threads = until(MonitorCheck::threads, 3_000, "組み立てのスレッド");
-        result(still && here && world && idle && threads, "やめる: " + how + "（景色が残る）", "止まった " + still, "景色と操作 " + here, "中の世界 " + world, "名前が消えた " + idle, "スレッド " + threads);
+        result(still && here && world && idle && threads, "やめる: " + how + "（景色が残る）", "止まった " + still, "景色と操作 " + here, "中のワールド " + world, "名前が消えた " + idle, "スレッド " + threads);
     }
 
     private static boolean threads() { return Thread.getAllStackTraces().keySet().stream().noneMatch(t -> t.getName().equals("mcworld-build")); }
 
-    /** 抜けた後に、中の世界・ページ・音・組み立てのスレッドが残らず、モニターが「誰も遊んでいない」に戻るか。 */
+    /** 抜けた後に、中のワールド・ページ・音・組み立てのスレッドが残らず、モニターが「誰も遊んでいない」に戻るか。 */
     private static void over(MonitorView v, String how, @Nullable String why) {
         boolean shut = until(() -> on(() -> MonitorView.now() == null && !(MC.screen instanceof MonitorScreen)), 5_000, how);
         boolean said = why == null || why.equals(on(v::why));
         boolean page = until(() -> on(McWorldScreen::pages) == 0, 3_000, "ページが無くなる");
-        boolean world = until(() -> server(() -> InnerWorld.level() == null), 60_000, "中の世界を閉じる");
+        boolean world = until(() -> server(() -> InnerWorld.level() == null), 60_000, "中のワールドを閉じる");
         boolean idle = List.of("", "（消えている）").contains(shown(MAIN));
         boolean threads = until(MonitorCheck::threads, 3_000, "組み立てのスレッド");
-        result(shut && said && page && world && idle && threads, "抜ける: " + how, "閉じた " + shut, "理由 " + on(v::why), "ページ " + page, "中の世界 " + world, "名前が消えた " + idle, "スレッド " + threads);
+        result(shut && said && page && world && idle && threads, "抜ける: " + how, "閉じた " + shut, "理由 " + on(v::why), "ページ " + page, "中のワールド " + world, "名前が消えた " + idle, "スレッド " + threads);
     }
 
     /** 音を鳴らしたまま離れる。閉じた後に残っていてはいけない物を返す（呼んだ側の変数が握り続けないように、手続きを分ける）。 */
@@ -493,7 +493,7 @@ final class MonitorCheck {
         over(far, "離れる", InnerWorld.FAR);
         long t0 = System.nanoTime(); // 止めた音は、Minecraft の次の刻みの後に一覧から消える
         boolean silent = until(() -> on(() -> playing.stream().noneMatch(MC.getSoundManager()::isActive)), 1_000, "音が消える");
-        result(!playing.isEmpty() && silent, "中の世界の音が残らない", playing.stream().map(p -> p.getLocation().getPath()).distinct().toList(), (System.nanoTime() - t0) / 1_000_000 + " ms");
+        result(!playing.isEmpty() && silent, "中のワールドの音が残らない", playing.stream().map(p -> p.getLocation().getPath()).distinct().toList(), (System.nanoTime() - t0) / 1_000_000 + " ms");
         command(HOME);
         sleep(500);
         return parts;
@@ -513,7 +513,7 @@ final class MonitorCheck {
 
         MonitorView hurt = enter();
         command("damage @p 1 minecraft:generic");
-        over(hurt, "外の体が傷つく", "傷ついたので、中の世界から出ました");
+        over(hurt, "外の体が傷つく", "傷ついたので、中のワールドから出ました");
         sleep(700);
 
         MonitorView other = enter();
@@ -538,17 +538,17 @@ final class MonitorCheck {
 
         MonitorView gone = enter();
         McWorldCheck.leave();
-        result(on(() -> MonitorView.now() == null && McWorldScreen.pages() == 0 && !(MC.screen instanceof MonitorScreen)), "世界を出る（切断）", on(() -> String.valueOf(MC.screen)), on(gone::why));
+        result(on(() -> MonitorView.now() == null && McWorldScreen.pages() == 0 && !(MC.screen instanceof MonitorScreen)), "ワールドを出る（切断）", on(() -> String.valueOf(MC.screen)), on(gone::why));
         McWorldCheck.world(SAVE, WorldPresets.NORMAL);
         until(() -> on(() -> Monitor.at(MC.level, MAIN) != null), 10_000, "保存したモニター");
         result("".equals(shown(MAIN)), "開き直しても、名前は残っていない", shown(MAIN));
         McWorldCheck.settled();
         List<java.lang.ref.WeakReference<Object>> inner = watching();
-        forgotten(inner, "景色を残している間も、中の世界はメモリに残らない");
+        forgotten(inner, "景色を残している間も、中のワールドはメモリに残らない");
         MonitorView v = on(MonitorView::now);
         doing(v::close);
         over(v, "景色を消す", null);
-        forgotten(parts, "抜けた中の世界がメモリに残らない");
+        forgotten(parts, "抜けた中のワールドがメモリに残らない");
         doing(() -> volume.set(0.0));
     }
 

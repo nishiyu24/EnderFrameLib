@@ -5,11 +5,11 @@ import io.github.bulixengine.web.Element;
 import java.util.Objects;
 import java.util.function.BiFunction;
 
-/** {@code data-i18n-placeholder}・{@code data-i18n-title} を翻訳で {@code placeholder}・{@code title} へ写す（M6f-7D）。 */
+/** {@code data-i18n-placeholder}・{@code data-i18n-title} を翻訳で {@code placeholder}・{@code title} へコピーする（M6f-7D）。 */
 final class I18nAttributes {
     private I18nAttributes() {}
 
-    /** 写した（属性が変わった）か。 */
+    /** コピーした（属性が変わった）か。 */
     static boolean applyTo(Element el, BiFunction<String, Object[], String> i18n) {
         return copy(el, "data-i18n-placeholder", "placeholder", i18n) | copy(el, "data-i18n-title", "title", i18n);
     }

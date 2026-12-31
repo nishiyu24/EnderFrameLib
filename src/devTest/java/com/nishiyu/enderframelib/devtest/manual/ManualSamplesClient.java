@@ -15,7 +15,7 @@ import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import java.util.function.Supplier;
 
 /**
- * 人の手で回す 7H-7 の見本のうち、クライアントの側（M6f-7H-7。開発の起動だけ）。クライアントの命令 {@code /efdevc canvas}
+ * 人の手で回す 7H-7 のサンプルのうち、クライアントの側（M6f-7H-7。開発の起動だけ）。クライアントの命令 {@code /efdevc canvas}
  * （{@link CanvasCheckScreen}）・{@code /efdevc voxel}（3D のブロックのゲーム）・{@code /efdevc drop}（{@link DropCheckScreen}）と、スピーカーへ結べる画面（{@link ManualSamples}）の描画。
  * 命令の名前はサーバーの {@code /efdev} と分ける（同じ根をクライアントとサーバーの両方に置くと、どちらかの枝が届かない）。
  */
@@ -38,7 +38,7 @@ public final class ManualSamplesClient {
         return Command.SINGLE_SUCCESS;
     }
 
-    /** スピーカーへ結べる画面を世界に描く（クライアントの MOD のバス）。 */
+    /** スピーカーへ結べる画面をワールドに描く（クライアントの MOD のバス）。 */
     @EventBusSubscriber(modid = EnderFrameLib.MODID, value = Dist.CLIENT)
     static final class Renderers {
         private Renderers() {}

@@ -15,8 +15,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * JEI の一覧の品物を、コンテナ画面のページへ落とす。的はページの {@code data-ghost-slot}・{@code data-dropzone}・{@code data-ghost-item} の要素で、
- * 外形と受け取りは画面の {@code getGhostTargets} が決める。品物と液体だけを受ける。
+ * JEI の一覧のアイテムを、コンテナ画面のページへ落とす。ドロップ先はページの {@code data-ghost-slot}・{@code data-dropzone}・{@code data-ghost-item} の要素で、
+ * 外形と受け取りは画面の {@code getGhostTargets} が決める。アイテムと液体だけを受ける。
  */
 final class PageGhostTargets implements IGhostIngredientHandler<AbstractEnderContainerScreen<?>> {
     private @Nullable IScreenHelper screens;
@@ -40,7 +40,7 @@ final class PageGhostTargets implements IGhostIngredientHandler<AbstractEnderCon
         return out;
     }
 
-    /** ほかの登録が同じ画面に出す的。JEI は全ての登録の的を重ねて塗り、落としたときに誰が受けるかは登録の順にもよらないので、こちらが譲る。 */
+    /** ほかの登録が同じ画面に出すドロップ先。JEI は全ての登録のドロップ先を重ねて塗り、落としたときに誰が受けるかは登録の順にもよらないので、こちらが譲る。 */
     private <I> List<Rect2i> others(AbstractEnderContainerScreen<?> gui, ITypedIngredient<I> ingredient) {
         if (screens == null) return List.of();
         List<Rect2i> out = new ArrayList<>();
@@ -54,7 +54,7 @@ final class PageGhostTargets implements IGhostIngredientHandler<AbstractEnderCon
     @Override
     public void onComplete() {}
 
-    /** ページの的 1 つ。 */
+    /** ページのドロップ先 1 つ。 */
     private record PageTarget<I>(GhostDropTarget target) implements Target<I> {
         @Override
         public @NotNull Rect2i getArea() {

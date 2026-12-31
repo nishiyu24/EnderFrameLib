@@ -15,11 +15,11 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * コンテナの見本の中身（{@link SampleContainer}）: 箱の 9 枠と、プレイヤーの持ち物 27 枠・ホットバー 9 枠。枠の番号は
+ * コンテナのサンプルの中身（{@link SampleContainer}）: 箱の 9 枠と、プレイヤーの持ち物 27 枠・ホットバー 9 枠。枠の番号は
  * 0〜8 が箱、9〜35 が持ち物、36〜44 がホットバーで、ページの {@code data-slot} と同じ。閉じると箱の中身はプレイヤーへ返す。
  *
  * <p>サーバーの側では箱の中身が変わるたびに {@code [efl_sample] box …} をログへ出す（ゲームの中の確かめで、クリックと
- * Shift＋クリックが本当に品物を動かしたかを見る。{@code docs/TEST_SPEC_CONTAINER_IME.html}）。</p>
+ * Shift＋クリックが本当にアイテムを動かしたかを見る。{@code docs/TEST_SPEC_CONTAINER_IME.html}）。</p>
  */
 public final class SampleMenu extends AbstractContainerMenu {
     /** 箱の枠の数。 */
@@ -86,7 +86,7 @@ public final class SampleMenu extends AbstractContainerMenu {
     public void removed(@NotNull Player player) {
         super.removed(player);
         box.stopOpen(player);
-        if (!player.level().isClientSide()) clearContainer(player, box); // 閉じたら中身を返す（見本なので箱は残さない）
+        if (!player.level().isClientSide()) clearContainer(player, box); // 閉じたら中身を返す（サンプルなので箱は残さない）
     }
 
     /** 中身の短い説明（例 {@code [0=minecraft:stone×3]}）。 */

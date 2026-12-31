@@ -1,4 +1,4 @@
-// 世界の画面とホログラム: 何人かで見る、同じ値のページ。/kubetest world、/kubetest noworld
+// ワールドの画面とホログラム: 何人かで見る、同じ値のページ。/kubetest world、/kubetest noworld
 let round = 0
 
 function corner(player) { return player.level.getBlock(player.blockX - 1, player.blockY, player.blockZ - 4) }

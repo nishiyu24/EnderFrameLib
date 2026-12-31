@@ -11,7 +11,7 @@ import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL21;
 import org.lwjgl.system.MemoryUtil;
 
-/** 今映っているものの写し。26 の Minecraft の撮り方は何フレームか後に届くので、OpenGL から直に読む。 */
+/** 今映っているもののコピー。26 の Minecraft の撮り方は何フレームか後に届くので、OpenGL から直に読む。 */
 public final class Picture {
     private Picture() {}
 
@@ -34,7 +34,7 @@ public final class Picture {
     /** 映っているものの幅と高さ。 */
     public static int[] size() { return new int[] {from().width, from().height}; }
 
-    /** 映っているものを、下の行から並べて {@code into} へ読む（毎フレーム読めるように、写しを作らない）。 */
+    /** 映っているものを、下の行から並べて {@code into} へ読む（毎フレーム読めるように、コピーを作らない）。 */
     public static void read(ByteBuffer into) { download(MemoryUtil.memAddress(into)); }
 
     private static void download(long into) {

@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 「属性」の札で、選んだ要素の HTML を書き替える（EF13-9）: 属性と文字の行、要素のボタン、HTML をまとめて書く欄。Minecraft のスレッドだけ。
+ * 「属性」のタブで、選んだ要素の HTML を書き替える（EF13-9）: 属性と文字の行、要素のボタン、HTML をまとめて書く欄。Minecraft のスレッドだけ。
  */
 final class HtmlTab {
     /** HTML をまとめて書く欄の、要素の ID。 */

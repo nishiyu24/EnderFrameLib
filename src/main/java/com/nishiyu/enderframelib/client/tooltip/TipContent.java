@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 品物 1 つのツールチップに出すページの中身。Minecraft が集める行に混ぜて渡す（{@link ItemTooltips}）。
+ * アイテム 1 つのツールチップに出すページの中身。Minecraft が集める行に混ぜて渡す（{@link ItemTooltips}）。
  *
  * @param values 鍵ごとの、文字か行の一覧
  * @param lines  Minecraft とほかの MOD が出す行（丸ごとのページだけ）
@@ -41,7 +41,7 @@ record TipContent(TooltipPage page, ItemStack stack, Map<String, Object> values,
         return values;
     }
 
-    /** 作り手が同じ一覧を書き換えて返しても、変わったと分かるように写す。 */
+    /** 作り手が同じ一覧を書き換えて返しても、変わったと分かるようにコピーする。 */
     private static List<Map<String, String>> rows(List<?> list) {
         return list.stream().map(row -> {
             Map<String, String> copy = new LinkedHashMap<>();

@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.client.Minecraft;
 
 /**
- * 重い世界の画面があるとき、開いた画面と HUD の仕事が待つ時間の実機の確認（{@code -Dcompat.check=busy}。EF3-10）。重い画面は、1 フレームに
+ * 重いワールドの画面があるとき、開いた画面と HUD の仕事が待つ時間の実機の確認（{@code -Dcompat.check=busy}。EF3-10）。重い画面は、1 フレームに
  * 50 ms かかる {@code requestAnimationFrame} を続けるページ。
  */
 final class BusyCheck {
@@ -38,7 +38,7 @@ final class BusyCheck {
         gui.post(() -> again(session("busy_gui").view().window(), frames, 0));
         sleep(500);
 
-        waits("世界の画面なし", frames, true);
+        waits("ワールドの画面なし", frames, true);
         for (int i = 0; i < 4; i++) place(4 - 4 * (i % 2), -60 + 3 * (i / 2), 8, MOVING, "1152 768", "busy_m" + i);
         shown(6);
         waits("動く画面 4 枚", frames, true);

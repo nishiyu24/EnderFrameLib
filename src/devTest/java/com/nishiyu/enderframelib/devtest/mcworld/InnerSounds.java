@@ -23,8 +23,8 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * 中の世界の音の口（{@code Minecraft#soundManager} と入れ替える）。音は本物の口で鳴らすが、耳は外の世界にあるので、中の目から見た向きと距離へ直した
- * {@link Heard} に包む。後から鳴る音（遅れて届く雷・実体に付いて動く音）も、頼まれたときに包むので同じに鳴る。
+ * 中のワールドの音の口（{@code Minecraft#soundManager} と入れ替える）。音は本物の口で鳴らすが、耳は外のワールドにあるので、中の目から見た向きと距離へ直した
+ * {@link Heard} に包む。後から鳴る音（遅れて届く雷・エンティティに付いて動く音）も、頼まれたときに包むので同じに鳴る。
  */
 final class InnerSounds extends SoundManager {
     /** 包んだ音 1 つ。目が動くと、鳴っている間も向きと距離が変わる。 */
@@ -91,7 +91,7 @@ final class InnerSounds extends SoundManager {
     private int asked;
     private long tick;
 
-    /** @param ear 中の世界の目 */
+    /** @param ear 中のワールドの目 */
     InnerSounds(Minecraft mc, Camera ear) {
         super(mc.options);
         this.real = mc.getSoundManager();
@@ -118,7 +118,7 @@ final class InnerSounds extends SoundManager {
         all.values().removeIf(h -> h.until < tick);
     }
 
-    /** 中の世界の音を全て止める。 */
+    /** 中のワールドの音を全て止める。 */
     void hush() {
         for (Heard h : new ArrayList<>(all.values())) {
             h.over = true;

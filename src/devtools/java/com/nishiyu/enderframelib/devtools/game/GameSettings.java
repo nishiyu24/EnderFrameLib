@@ -8,7 +8,7 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 
-/** 道具が変えた、遊ぶ人の設定。終わったら、全て戻す。Minecraft のスレッドで使う。 */
+/** ツールが変えた、プレイヤーの設定。終わったら、全て戻す。Minecraft のスレッドで使う。 */
 public final class GameSettings {
     /** 戻す仕事。{@code value} は設定の値、{@code show} は、その値を今のゲームに出すこと。 */
     private record Back(Runnable value, Runnable show) {}

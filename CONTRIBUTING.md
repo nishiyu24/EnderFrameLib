@@ -8,7 +8,7 @@
 
 ```bash
 # 検査（CI と同じ。engine.lock.tsv で固定したエンジンを取り、SHA-256 を照合してから、組み立て・試験・両方の GameTest サーバー。
-# 組んだ配布 JAR を最も新しい NeoForge でも動かし、ほかの版の Minecraft でも組んで GameTest を回す。KubeJS のある版では、見本の台本も回す）
+# 組んだ配布 JAR を最も新しい NeoForge でも動かし、ほかの版の Minecraft でも組んで GameTest を回す。KubeJS のある版では、サンプルのスクリプトも回す）
 bash scripts/check.sh
 bash scripts/check.sh --mc 26.1.2                         # 1 つの版だけ（1.21.1 も。CI は版ごとのジョブに分ける）
 BULIX_SOURCE=<ディレクトリか URL> bash scripts/check.sh   # エンジンの取得先を替える（照合は同じ）
@@ -19,12 +19,12 @@ bash scripts/check.sh --engine ../bulix/build/repo 2.0.0
 # 手元の反復。先に 1 度だけ（clean の後も）、固定したエンジンを取って照合する
 bash scripts/engine-repo.sh build/engine-repo
 ./gradlew test                     # Minecraft を起動しないヘッドレスのテスト。配布 JAR の検査 ModJarPackagingTest を含む
-./gradlew devtoolsTest             # DevTools（ページを作る人の道具の MOD。src/devtools）を入れた画面のテスト
+./gradlew devtoolsTest             # DevTools（ページを作る人のツールの MOD。src/devtools）を入れた画面のテスト
 ./gradlew runGameTestServer        # サーバー側ライフサイクルのゲームテスト（ソース）
 ./gradlew runPackagedGameTestServer   # 同じゲームテストを配布 JAR（jarJar）を mods/ から読んで
-./gradlew runGameTestServer -PefKubejs   # KubeJS と一緒に、見本の台本（src/devTest/kubejs と examples/kubejs）の GameTest だけを
-./gradlew runMcworldClient -PefKubejs -PefDir=kubejsTry # KubeJS 版の見本（examples/kubejs）を手で遊ぶ。世界は build/kubejsTry。起動のたびに台本を写し直す
-./gradlew publish && (cd examples/tiny-quarry && ./gradlew build runGameTestServer)   # 写して使う見本の MOD を、発行した MOD の JAR だけで組んで動かす
+./gradlew runGameTestServer -PefKubejs   # KubeJS と一緒に、サンプルのスクリプト（src/devTest/kubejs と examples/kubejs）の GameTest だけを
+./gradlew runMcworldClient -PefKubejs -PefDir=kubejsTry # KubeJS 版のサンプル（examples/kubejs）を手で遊ぶ。ワールドは build/kubejsTry。起動のたびにスクリプトをコピーし直す
+./gradlew publish && (cd examples/tiny-quarry && ./gradlew build runGameTestServer)   # コピーして使うサンプルの MOD を、発行した MOD の JAR だけで組んで動かす
 ./gradlew runPackagedGameTestServer -PefMods=<フォルダー>   # ほかの MOD の JAR を配布 JAR と一緒に mods/ へ置いて（runPackagedClient も）
 ./gradlew runClient                # 開発クライアント（IDE では「Client」）
 ./gradlew runPackagedClient        # 配布 JAR だけを mods/ から読むクライアント。-PefDevtools を付けると DevTools の JAR も（runPackagedGameTestServer も）、-PefGametest なら試験の MOD（src/gametest。/efl_dev と試験のページ）も
@@ -32,8 +32,8 @@ bash scripts/engine-repo.sh build/engine-repo
 ./gradlew runProfileClient -PefQuickPlay=<ワールド名> -PefProfile=3   # 計測用。30 秒ごとに FPS と段ごとの表をログへ出す
                                    # （-PefProfile=N は N 回目の表でゲームを閉じる、-PefJvm=k=v,k=v は描画のスイッチ）
 ./gradlew build                    # エンジンの 3 JAR を内包した MOD の JAR と、DevTools の JAR（build/libs）
-python -I scripts/join-check.py    # EnderFrameLib の無い相手とつながるか（素の Minecraft、MOD の無い NeoForge、版の違う相手。--mc 26.1.2 でほかの版、--kubejs でクライアントの台本のページも）
-bash scripts/manual-check.sh       # 実機の確認用の世界とパックを置く（手順は docs/TEST_SPEC_MANUAL_7H7.html）
+python -I scripts/join-check.py    # EnderFrameLib の無い相手とつながるか（素の Minecraft、MOD の無い NeoForge、版の違う相手。--mc 26.1.2 でほかの版、--kubejs でクライアントのスクリプトのページも）
+bash scripts/manual-check.sh       # 実機の確認用のワールドとパックを置く（手順は docs/TEST_SPEC_MANUAL_7H7.html）
 powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1   # 時間を測る（低性能 PC での判断と、エンジンの版か描画そのものを変えたときだけ。場面・合格の線・手順は docs/MOD_IMPROVEMENT_PLAN.md の EF0-1。-Mc 26.1.2 でほかの版）
 ```
 
@@ -46,16 +46,16 @@ powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1   # 時間を測
 ```bash
 ./gradlew jar -Pmc=26.1.2                                    # 26.2 も同じ
 ./gradlew jar -Pmc=26.3 -Pbulix.repo=../bulix/build/repo -Pbulix_version=2.0.0   # 26.3 は、公開前のエンジンが要る
-./gradlew runMcworldClient -Pmc=26.1.2 -PefJvm=compat.check=input+container # 実機の台本。-Pmc を外せば 1.21.1 で同じ台本が流れる（画像は build/mc-<版>/mcworldRun/compat）
+./gradlew runMcworldClient -Pmc=26.1.2 -PefJvm=compat.check=input+container # 実機のスクリプト。-Pmc を外せば 1.21.1 で同じスクリプトが流れる（画像は build/mc-<版>/mcworldRun/compat）
 ./gradlew runMcworldClient -Pmc=26.1.2 -PefJvm=compat.check=keys # ページの欄を選んで待つ。日本語の入力などを、本物のキーボードで打って確かめる
 bash scripts/duo-check.sh 26.1.2                             # 専用サーバーに 2 人でつなぎ、同じページ・HUD・ホログラム・権限を確かめる
 ```
 
 `src/main` は 1.21.1 の名前で書く。ほかの版で名前だけが違う所は改名の表 `src/mc/<層>.renames` に、作りが違う所は差し替えのソース
 `src/mc/<層>/java` に書く。`src/gametest` の試験は、どの版でも流れる（26 には `@GameTest` が無いので、`McGameTests` が登録する）。
-26 だけの試験は `src/mc/26/gametest` に、`@McGameTest` を付けて書く。実機の台本（`src/devTest` の `devtest/compat`）も、どの版でも
+26 だけの試験は `src/mc/26/gametest` に、`@McGameTest` を付けて書く。実機のスクリプト（`src/devTest` の `devtest/compat`）も、どの版でも
 同じものを流す。版で操作が違う所だけを `compat/mc` の部品に分け、`src/mc/<層>/devTest/java` の同じ名前の部品で差し替える
-（`OtherMinecraftVersionsTest`）。入力と世界の部品（`OsInput`・`Worlds`）は、AI の道具も使うので、DevTools の `devtools/game` にある。台本の名前と中身は `CompatCheck` の頭にある。`overlap` は `-PefJei` を付けると、JEI の一覧の上も見る。ほかの MOD が要るのは `jei`（`-PefJei`）・`kubejs` と `script`（`-PefKubejs`。`script` は、付けずに流すと、Rhino が無いときの振る舞いを確かめる）と、
+（`OtherMinecraftVersionsTest`）。入力とワールドの部品（`OsInput`・`Worlds`）は、AI のツールも使うので、DevTools の `devtools/game` にある。スクリプトの名前と中身は `CompatCheck` の頭にある。`overlap` は `-PefJei` を付けると、JEI の一覧の上も見る。ほかの MOD が要るのは `jei`（`-PefJei`）・`kubejs` と `script`（`-PefKubejs`。`script` は、付けずに流すと、Rhino が無いときの振る舞いを確かめる）と、
 `viewer`（JEI は `-PefJei`、EMI・REI は JAR を起動の場所の `mods/` へ置く。[確認表](docs/MOD_COMPATIBILITY.md)）。Minecraft は 1 つずつ起動し、並べて流さない（`duo-check.sh` だけは、1 回でサーバーと 2 人分を起こす）。ほかの版の起動は `build/mc-<版>` の中だけを使い、
 `run/` には触らない（26 で開いたワールドは、1.21.1 に戻せない）。まだ動かない機能は
 [計画書の EF7-3](docs/MOD_IMPROVEMENT_PLAN.md#ef7-3)。
@@ -76,15 +76,15 @@ bash scripts/duo-check.sh 26.1.2                             # 専用サーバ�
 識別子と公開 API の Javadoc は英語、内部のコメントとコミットメッセージは日本語。コードの書き方・ファイルの分け方・コミットの形は
 [Bulix の CONTRIBUTING](https://github.com/bulixengine/bulix/blob/dev/CONTRIBUTING.md) に合わせる。上限の表（行数・static・内部参照）は下げる方向にだけ動かす。
 
-- **エンジンの公開 API だけを使う。** 内部の型（`core.*`・`common.*`）を新しく使うと `src/test/resources/mod-internal-imports.txt` の番人が落ちる。
+- **エンジンの公開 API だけを使う。** 内部の型（`core.*`・`common.*`）を新しく使うと `src/test/resources/mod-internal-imports.txt` の規則チェックが落ちる。
 - **ほかの MOD が使う型は `api/` に置く。** `api/` は実装の型を出さない。実装へは interface（`EnderFrameAPI`・`ClientSupport`）で届く。
   公開の型には `@ApiStatus.AvailableSince` を、`api/` の外のパッケージには `package-info.java` に `@ApiStatus.Internal` を付ける。
   公開の `protected` の欄と、書き換えられる static の欄は作らない（`ApiBoundaryTest`）。公開の型を足したら
-  `ThirdPartyModCompileTest` の見本の MOD にも使い方を足す。
+  `ThirdPartyModCompileTest` のサンプルの MOD にも使い方を足す。
 - **ローダー（NeoForge）の型は `loader/` の中だけで使う。** 外では、`loader/` の口を使う: 登録は `Registration`・`ClientRegistration`、
   イベントは `ServerEvents`・`ClientEvents`、通信は `Channels`、設定のファイルは `SettingsFile`、問い合わせは `Loader`、描画で要る物は `Drawing`。
   無い口は、要る分だけを Minecraft の型で足す（イベントの型をそのまま渡さない）。NeoForge が Minecraft の型に足したメソッドも同じ扱い
-  （`LoaderBoundaryTest`。Minecraft の元のコードを書き換えただけの所は、この番人では見えない）。
+  （`LoaderBoundaryTest`。Minecraft の元のコードを書き換えただけの所は、この規則チェックでは見えない）。
 - **イベントの受け手は起動の型から登録する。** クライアントは `client/boot/EnderFrameClientInit`、共通は `EnderFrameLib` から 1 度呼び、
   `ServerEvents`・`ClientEvents` を渡す。型の初期化（`static { }`）で登録すると、最初に触った所で時期が決まり、失敗しても気付かない
   （`ModHealthRatchetTest`）。
@@ -99,7 +99,7 @@ bash scripts/duo-check.sh 26.1.2                             # 専用サーバ�
   `EnderFrameServerState` の 1 箇所に集める（Headless State の `UIStateManager` もここから
   tick の flush・閲覧者の除去・全消去を呼ばれる）。
 - **速さは、まず回数で確かめる。** 時間は機械とほかの仕事で揺れるので、普段の試験では合否を付けない。何枚・何回・何バイトの仕事をするかは、入力と
-  時刻だけを受け取る計算に分けて、フレームの並びを単体試験で進める（見本は `Repaint` と `RepaintSequenceTest`）。GL や Minecraft に触る
+  時刻だけを受け取る計算に分けて、フレームの並びを単体試験で進める（サンプルは `Repaint` と `RepaintSequenceTest`）。GL や Minecraft に触る
   コードは、決まったとおりに描くだけにする。
 - サーバーがページと値を送る量は `HeadlessStateBandwidthAndMemoryTest` が上限を見張る（比べる相手の、以前の方式の実測値も
   この試験の定数にある）。

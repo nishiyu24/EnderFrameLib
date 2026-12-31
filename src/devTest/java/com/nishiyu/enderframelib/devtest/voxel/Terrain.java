@@ -3,10 +3,10 @@ package com.nishiyu.enderframelib.devtest.voxel;
 import static com.nishiyu.enderframelib.devtest.voxel.Block.*;
 
 /**
- * 地形の決まり: 場所だけで決まるので、どのスレッドで、どの順に作っても同じ世界になる。草原・森・砂漠・雪山と海、洞窟、鉱石、草花、始まりの所の小さな村。
+ * 地形の決まり: 場所だけで決まるので、どのスレッドで、どの順に作っても同じワールドになる。草原・森・砂漠・雪山と海、洞窟、鉱石、草花、始まりの所の小さな村。
  */
 final class Terrain {
-    /** 塊の横の大きさ、世界の高さ、水面の高さ。 */
+    /** 塊の横の大きさ、ワールドの高さ、水面の高さ。 */
     static final int SIZE = 16, HEIGHT = 80, SEA = 30;
     /** 村の地面の高さ（いちばん上の土の 1 つ上）と、平らにする半径。 */
     static final int VILLAGE = SEA + 4;

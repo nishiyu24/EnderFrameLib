@@ -8,7 +8,7 @@ import java.util.function.Supplier;
 
 /**
  * クライアントのテンプレート（id と HTML）。セッションは {@code SessionContext#loadTemplate} で HTML をビューに読ませる（M6f-7E。以前は解析した
- * 内部の木と CSS を持ち、木を写してビューへ入れていた）。
+ * 内部の木と CSS を持ち、木をコピーしてビューへ入れていた）。
  *
  * @param file 読んだファイルを読み直す口（MOD が Java で渡したものなら null）
  */

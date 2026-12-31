@@ -27,7 +27,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** わざと壊したページの間違いが、ファイルと行つきで全て分かり、チャットに知らせが出る（EF13-2）。 */
+/** わざと壊したページのエラーが、ファイルと行つきで全て分かり、チャットに知らせが出る（EF13-2）。 */
 class ProblemWatchTest {
     private static final String ID = "devtools_problems", FILE = "mymod:ui/shop.html";
     private static final String BROKEN = """
@@ -88,7 +88,7 @@ class ProblemWatchTest {
         assertEquals(List.of("CSS mymod:ui/shop.css:2 b:hovr", "CSS mymod:ui/shop.html:4 colr: red", "CSS mymod:ui/shop.html:6 width: 3xp",
                 "FILE mymod:ui/shop.html:2 gone.css", "IMAGE mymod:ui/shop.html:7 mymod:gone.png"), found.stream().filter(p -> !p.startsWith("CODE")).toList());
         assertTrue(found.stream().anyMatch(p -> p.startsWith("CODE ")), found.toString());
-        assertEquals(1, told.size(), "同じ間違いは、1 度だけ知らせる");
+        assertEquals(1, told.size(), "同じエラーは、1 度だけ知らせる");
         List<Component> lines = new ArrayList<>();
         watch.list(lines::add);
         SessionTesting.step(session);
@@ -96,7 +96,7 @@ class ProblemWatchTest {
     }
 
     @Test
-    @DisplayName("直して読み直すと、間違いは消える。正しいページでは何も言わない")
+    @DisplayName("直して読み直すと、エラーは消える。正しいページでは何も言わない")
     void aMistakeGoesAwayWhenItIsFixed() {
         look(open("<p style='colr:red'>a</p>"));
         assertEquals(1, told.size());
@@ -132,7 +132,7 @@ class ProblemWatchTest {
     }
 
     @Test
-    @DisplayName("全ての種類の間違いに、両方の言語の文がある")
+    @DisplayName("全ての種類のエラーに、両方の言語の文がある")
     void everyKindHasATextInBothLanguages() throws IOException {
         List<PageProblem> all = new ArrayList<>();
         for (ProblemKind kind : ProblemKind.values()) {

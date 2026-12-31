@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 /**
  * コンパイル済みクラスファイルから実際の型参照（{@code CONSTANT_Class}・{@code CONSTANT_NameAndType} 記述子・
  * {@code CONSTANT_MethodType} 記述子・field/method 記述子および {@code Signature} 属性）を読む検査補助。
- * 任意の文字列リテラルは読まないため、番人の自己試験に含まれる文字列を誤検知しない。
+ * 任意の文字列リテラルは読まないため、規則チェックの自己試験に含まれる文字列を誤検知しない。
  * {@link ModHealthRatchetTest} がテスト・開発用コードのエンジン内部参照を検査するために使う（M6f-7T）。
  */
 final class ModClassRefs {

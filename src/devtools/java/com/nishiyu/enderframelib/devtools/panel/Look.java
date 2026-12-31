@@ -14,7 +14,7 @@ interface Look {
     /** 欄での印（ページなら、セッションの ID）。 */
     String id();
 
-    /** 木と、選んだ物の中身を読む（要素の札を出している間、毎フレーム）。 */
+    /** 木と、選んだ物の中身を読む（要素のタブを出している間、毎フレーム）。 */
     void read(long time);
 
     Branches<?> tree();
@@ -30,10 +30,10 @@ interface Look {
 
     @Nullable PageMarks.Spot pointed();
 
-    /** 選んだ物の中身（{@code panel.html} の {@code details} の行）。{@code part} は札の名前。 */
+    /** 選んだ物の中身（{@code panel.html} の {@code details} の行）。{@code part} はタブの名前。 */
     List<Map<String, String>> details(String part);
 
-    /** 選んだ物の箱の図（無ければ null）。 */
+    /** 選んだ物のボックスの図（無ければ null）。 */
     @Nullable Map<String, String> box();
 
     /** 見るのをやめる（別の物を見る・パネルを閉じた）。見ていた物に、何も残さない。 */

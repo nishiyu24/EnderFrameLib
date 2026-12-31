@@ -21,7 +21,7 @@ class TipWaitTest {
         assertEquals(Show.NOTHING, wait.next(false, 0));
         assertEquals(Show.NOTHING, wait.next(false, 16));
         assertEquals(Show.PAGE, wait.next(true, 32));
-        assertEquals(Show.NOTHING, wait.next(false, 48), "次の品物の絵を待つ");
+        assertEquals(Show.NOTHING, wait.next(false, 48), "次のアイテムの絵を待つ");
         assertEquals(Show.PAGE, wait.next(true, 64));
     }
 

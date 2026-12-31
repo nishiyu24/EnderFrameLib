@@ -18,7 +18,7 @@ class ListeningTest {
         void hear(Ping p) { heard++; }
     }
 
-    /** 閉じた後、次の催しが来なくても、聞いていた物（写した世界）を放す。 */
+    /** 閉じた後、次の催しが来なくても、聞いていた物（コピーしたワールド）を放す。 */
     @Test
     void closingLetsGoOfTheWorldAtOnce() throws InterruptedException {
         IEventBus bus = BusBuilder.builder().build();

@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.resource;
 
-/** ページの間違いの種類（{@link PageProblem}）。 */
+/** ページのエラーの種類（{@link PageProblem}）。 */
 public enum ProblemKind {
     /** ページそのものが無い。 */
     PAGE,

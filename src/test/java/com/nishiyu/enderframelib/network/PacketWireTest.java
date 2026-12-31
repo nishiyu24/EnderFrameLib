@@ -181,7 +181,7 @@ class PacketWireTest {
     }
 
     @Test
-    @DisplayName("運営がどんなに大きい数を書いても、実体の値は 1 つのパケットに入る（EF6-3）")
+    @DisplayName("運営がどんなに大きい数を書いても、エンティティの値は 1 つのパケットに入る（EF6-3）")
     void theSettingsCannotOverflowTheEntityValues() {
         try {
             TestServerSettings.write("[entities]\nmaxEntities = 1000000");

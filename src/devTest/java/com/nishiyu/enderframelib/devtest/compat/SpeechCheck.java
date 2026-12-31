@@ -127,15 +127,15 @@ final class SpeechCheck {
         say(none.contains("ホログラムはありません") && list.contains("0, -60, 0 に画面のブロックがありません"), "コマンドの返事が日本語で出る（%s ／ %s）", none, list);
     }
 
-    /** 世界の画面の欄。 */
+    /** ワールドの画面の欄。 */
     private static void field() {
         command("kill @e[type=!player]", "clear @a", "tp @a 0.5 -60 5.0 0 0");
         InputCheck.place();
-        say(InputCheck.watch(InputCheck.WALL), "入力の見本が映る");
+        say(InputCheck.watch(InputCheck.WALL), "入力のサンプルが映る");
         HEARD.clear();
         InputCheck.look(InputCheck.TEXT);
         InputCheck.click(InputConstants.MOUSE_BUTTON_RIGHT);
-        say(until(() -> on(() -> MC.screen instanceof InvisibleInputScreen) && heard("abc"), 4000), "世界の画面の欄を押すと、欄を読む（%s）", HEARD);
+        say(until(() -> on(() -> MC.screen instanceof InvisibleInputScreen) && heard("abc"), 4000), "ワールドの画面の欄を押すと、欄を読む（%s）", HEARD);
         HEARD.clear();
         doing(() -> {
             key(InputConstants.KEY_END);

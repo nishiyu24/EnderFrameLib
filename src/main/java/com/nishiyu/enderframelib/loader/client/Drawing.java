@@ -26,7 +26,7 @@ import java.util.function.Supplier;
 
 /** 1.21.1 の描画で、ローダーに頼むこと（26 では使わない）。 */
 public final class Drawing {
-    /** 品物の絵。姿勢には、品物のモデルの display の変換が掛かっている。 */
+    /** アイテムの絵。姿勢には、アイテムのモデルの display の変換が掛かっている。 */
     public interface ItemPainter {
         void paint(ItemStack stack, ItemDisplayContext context, PoseStack poses, MultiBufferSource buffers, int light, int overlay);
     }
@@ -46,20 +46,20 @@ public final class Drawing {
         return still == null ? null : new FluidLook(still, look.getTintColor());
     }
 
-    // ------------------------------------------------------------------ 品物
+    // ------------------------------------------------------------------ アイテム
 
-    /** どの品物・ブロックにも付いていないが、描くときに使うモデル。 */
+    /** どのアイテム・ブロックにも付いていないが、描くときに使うモデル。 */
     public static void extraModels(ClientRegistration mod, Supplier<List<ResourceLocation>> models) {
         mod.bus().addListener((ModelEvent.RegisterAdditional event) -> models.get().forEach(id -> event.register(ModelResourceLocation.standalone(id))));
     }
 
-    /** {@link #extraModels} で足したモデルを、品物のモデルとして描く。 */
+    /** {@link #extraModels} で足したモデルを、アイテムのモデルとして描く。 */
     public static void paintExtraModel(ResourceLocation id, ItemStack stack, int light, int overlay, PoseStack poses, VertexConsumer to) {
         Minecraft mc = Minecraft.getInstance();
         mc.getItemRenderer().renderModelLists(mc.getModelManager().getModel(ModelResourceLocation.standalone(id)), stack, light, overlay, poses, to);
     }
 
-    /** モデルが {@code builtin/entity} の品物の描き手を、Minecraft が集める。 */
+    /** モデルが {@code builtin/entity} のアイテムのレンダラーを、Minecraft が集める。 */
     public static void itemPainters(ClientRegistration mod, Consumer<BiConsumer<Item, ItemPainter>> fill) {
         mod.bus().addListener((RegisterClientExtensionsEvent event) -> fill.accept((item, painter) -> event.registerItem(new Painted(painter), item)));
     }

@@ -4,7 +4,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 遊ぶのをやめた後の、窓の面（升目に沿う）。手前のブロックは無いものとして、切り口に面を作らせる。
+ * 遊ぶのをやめた後の、窓の面（マス目に沿う）。手前のブロックは無いものとして、切り口に面を作らせる。
  *
  * @param into  窓の奥の向き（水平）
  * @param plane 奥の側の最初のブロックの、手前の面の座標

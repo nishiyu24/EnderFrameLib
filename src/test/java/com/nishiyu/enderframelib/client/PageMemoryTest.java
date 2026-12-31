@@ -134,7 +134,7 @@ class PageMemoryTest {
         return TestProjection.with(70, () -> WorldPagePainter.isSeen(screen, pos, new Vec3(0.5, 64.5, 1 + distance)));
     }
 
-    /** 世界の画面としてサーバーのページを開き、今の時刻に描く。 */
+    /** ワールドの画面としてサーバーのページを開き、今の時刻に描く。 */
     private SessionContext surface() {
         FromServer.page(ID, "<p>x</p>", 200, 100);
         SessionContext s = SurfaceRenderer.open(ID);
@@ -144,7 +144,7 @@ class PageMemoryTest {
     }
 
     @Test
-    @DisplayName("上限を超えると、見えていない世界の画面を 120 秒待たずに閉じてサーバーに知らせ、また見えたら頼み直す")
+    @DisplayName("上限を超えると、見えていないワールドの画面を 120 秒待たずに閉じてサーバーに知らせ、また見えたら頼み直す")
     void anUnseenWorldScreenGivesItsMemoryBack() {
         PageMemory memory = new PageMemory();
         double now = ClientFrameClock.now();

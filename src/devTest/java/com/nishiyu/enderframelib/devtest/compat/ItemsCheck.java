@@ -29,7 +29,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 /**
- * 値で渡した品物の絵とツールチップ（{@code -Dcompat.check=items}。EF11-2）。同じ画面に、Minecraft が直に描いた同じ品物を並べ、画素を比べる。光の
+ * 値で渡したアイテムの絵とツールチップ（{@code -Dcompat.check=items}。EF11-2）。同じ画面に、Minecraft が直に描いた同じアイテムを並べ、画素を比べる。光の
  * 流れる速さは 0 にして比べる（ページの絵は、描いた時のまま動かない）。
  */
 final class ItemsCheck {
@@ -117,13 +117,13 @@ final class ItemsCheck {
                             if ((own & 0xFFFFFF) != 0x403020) item++;
                         }
                     }
-                    CompatCheck.note("%s: 品物の画素 %d、違う画素 %d（一番大きい差 %d）", SPECS.get(i), item, differ, most);
+                    CompatCheck.note("%s: アイテムの画素 %d、違う画素 %d（一番大きい差 %d）", SPECS.get(i), item, differ, most);
                     if (differ > 0 || item < 200) found.add(SPECS.get(i));
                 }
             }
             return found;
         });
-        say(wrong.isEmpty(), "値で渡した品物の絵が、Minecraft が直に描いた絵と同じ画素（違うもの %s）", wrong);
+        say(wrong.isEmpty(), "値で渡したアイテムの絵が、Minecraft が直に描いた絵と同じ画素（違うもの %s）", wrong);
     }
 
     private static void tooltip(AtomicReference<ItemTooltipEvent> shown) {
@@ -133,7 +133,7 @@ final class ItemsCheck {
         frames(3);
         ItemTooltipEvent tip = shown.get();
         List<String> lines = tip == null ? List.of() : tip.getToolTip().stream().map(c -> c.getString()).toList();
-        say(lines.size() > 1 && lines.getFirst().equals("Diamond Sword") && lines.contains("Sharpness V"), "品物の絵を指すと、Minecraft のツールチップが、その品物の中身で出る（%s）", lines);
+        say(lines.size() > 1 && lines.getFirst().equals("Diamond Sword") && lines.contains("Sharpness V"), "アイテムの絵を指すと、Minecraft のツールチップが、そのアイテムの中身で出る（%s）", lines);
         say(!attribute(PAGE, "p0", "title").equals("Diamond Sword") && attribute(PAGE, "p0", "alt").equals("Diamond Sword"), "画面の間は、ページの title のツールチップを重ねない（title「%s」、alt「%s」）",
                 attribute(PAGE, "p0", "title"), attribute(PAGE, "p0", "alt"));
         shot("items-tooltip");
@@ -147,7 +147,7 @@ final class ItemsCheck {
 
     private static void changed() {
         PagesCheck.server(p -> EnderFrameAPI.get().findState(PAGE).set("i0", ItemReader.read("minecraft:emerald", Loader.server().registryAccess())));
-        say(until(() -> attribute(PAGE, "p0", "alt").equals("Emerald"), 5000), "品物を替えると、絵の名前も替わる（%s）", attribute(PAGE, "p0", "alt"));
+        say(until(() -> attribute(PAGE, "p0", "alt").equals("Emerald"), 5000), "アイテムを替えると、絵の名前も替わる（%s）", attribute(PAGE, "p0", "alt"));
     }
 
     private static void titles() {

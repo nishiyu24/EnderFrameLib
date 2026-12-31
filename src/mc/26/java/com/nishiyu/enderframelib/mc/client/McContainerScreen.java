@@ -15,7 +15,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import org.jetbrains.annotations.Nullable;
 
-/** 品物の枠のある画面を、1.21.1 の形のメソッドで書けるようにする（{@link McScreen} と同じ）。 */
+/** アイテムの枠のある画面を、1.21.1 の形のメソッドで書けるようにする（{@link McScreen} と同じ）。 */
 public abstract class McContainerScreen<T extends AbstractContainerMenu> extends AbstractContainerScreen<T> {
     /** 画面の大きさ。26 の同じ名前の欄は、作った後に変えられない。 */
     protected int imageWidth = 176, imageHeight = 166;
@@ -49,7 +49,7 @@ public abstract class McContainerScreen<T extends AbstractContainerMenu> extends
         typing.frame();
     }
 
-    /** 枠の品物と、手に持った品物。 */
+    /** 枠のアイテムと、手に持ったアイテム。 */
     public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractContents(graphics, mouseX, mouseY, partialTick);
         ScreenLayers.foreground(this, graphics, mouseX, mouseY, partialTick); // ほかの MOD が画面の上に描く段（JEI の一覧など）。Minecraft ではなく画面が知らせる
@@ -80,7 +80,7 @@ public abstract class McContainerScreen<T extends AbstractContainerMenu> extends
         super.extractLabels(graphics, mouseX, mouseY);
     }
 
-    /** 画面の外で離したか（外なら、手に持った品物を捨てる）。 */
+    /** 画面の外で離したか（外なら、手に持ったアイテムを捨てる）。 */
     @Override
     protected boolean hasClickedOutside(double x, double y, int left, int top) {
         return x < left || y < top || x >= left + imageWidth || y >= top + imageHeight;

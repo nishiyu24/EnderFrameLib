@@ -17,7 +17,7 @@ if [ "${1:-}" = --version ]; then echo "$version"; exit 0; fi
 [ $# -eq 1 ] || { echo "使い方: $0 <置き場所> | --version" >&2; exit 2; }
 out="$1"
 if [ -e "$out" ] && [ ! -f "$out/.engine-repo" ] && [ -n "$(ls -A "$out")" ]; then
-  echo "[engine-repo] $out は空でなく、この道具が作った置き場所でもない" >&2; exit 2
+  echo "[engine-repo] $out は空でなく、このツールが作った置き場所でもない" >&2; exit 2
 fi
 source="${BULIX_SOURCE:-https://github.com/bulixengine/bulix/releases/download/v$version}"
 source="${source%/}"

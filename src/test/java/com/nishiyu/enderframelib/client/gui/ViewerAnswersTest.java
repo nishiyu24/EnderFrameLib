@@ -20,14 +20,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-/** レシピを見る MOD への答え（EF6-5・EF7-5）。品物の名前への解決は、ゲームの中で見る（実機の台本 {@code viewer}）。 */
+/** レシピを見る MOD への答え（EF6-5・EF7-5）。アイテムの名前への解決は、ゲームの中で見る（実機のスクリプト {@code viewer}）。 */
 @ExtendWith(MinecraftTestBootstrap.class)
 public class ViewerAnswersTest {
     @AfterEach
     void close() { ViewerProbe.close(); }
 
     @Test
-    @DisplayName("ポインターの下の答えは、品物か液体のときだけ")
+    @DisplayName("ポインターの下の答えは、アイテムか液体のときだけ")
     void onlyItemsAndFluidsAreAnswered() throws ReflectiveOperationException {
         ViewerProbe screen = ViewerProbe.open();
         for (Object nothing : new Object[] {null, ItemStack.EMPTY, "minecraft:diamond"}) {
@@ -57,18 +57,18 @@ public class ViewerAnswersTest {
     }
 
     @Test
-    @DisplayName("一覧の品物は、その位置の的だけが受ける。的の外と、品物でも液体でもない物は受けない")
+    @DisplayName("一覧のアイテムは、その位置のドロップ先だけが受ける。ドロップ先の外と、アイテムでも液体でもない物は受けない")
     void aDropGoesToTheTargetUnderIt() throws ReflectiveOperationException {
         ViewerProbe screen = ViewerProbe.open();
         assertEquals(3, ViewerAnswers.targets(screen).size());
         Rect2i third = ViewerAnswers.targets(screen).get(2).screenBounds();
         double x = third.getX() + third.getWidth() / 2.0, y = third.getY() + third.getHeight() / 2.0;
-        ItemStack stack = ItemStack.EMPTY; // 試験の JVM では品物を作れない（レジストリ）
+        ItemStack stack = ItemStack.EMPTY; // 試験の JVM ではアイテムを作れない（レジストリ）
         assertTrue(ViewerAnswers.drop(screen, stack, x, y));
         assertEquals(1, screen.dropped.size());
         assertEquals("filter-2", screen.dropped.get(0)[0], "落とした的");
         assertSame(stack, screen.dropped.get(0)[1], "そのまま画面へ渡す");
-        assertFalse(ViewerAnswers.drop(screen, stack, 0, 0), "的の外");
+        assertFalse(ViewerAnswers.drop(screen, stack, 0, 0), "ドロップ先の外");
         assertFalse(ViewerAnswers.drop(screen, "minecraft:diamond", x, y));
         assertFalse(ViewerAnswers.drop(screen, null, x, y));
         assertFalse(ViewerAnswers.drop(null, stack, x, y));

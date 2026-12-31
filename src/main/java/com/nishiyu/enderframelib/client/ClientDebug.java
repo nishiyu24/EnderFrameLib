@@ -24,7 +24,7 @@ import java.util.function.Consumer;
 
 /**
  * {@code /ef debug}: 開いているページごとの大きさ・仕事の回数・画素の量・最後の失敗を、1 秒数えて出す（EF0-2）。不具合の報告に貼れるように、全文を
- * 写す口を付け、URL と入力の値は出さない。サーバーの側は {@code /ef debug server}（クライアントが知らない続きはサーバーへ渡る）。
+ * コピーする口を付け、URL と入力の値は出さない。サーバーの側は {@code /ef debug server}（クライアントが知らない続きはサーバーへ渡る）。
  */
 public final class ClientDebug {
     private static final int SAMPLE_TICKS = 20, CHAT_ROWS = 12;
@@ -43,7 +43,7 @@ public final class ClientDebug {
         String text() { return count == 0 ? "" : String.format(Locale.ROOT, " (%.1f ms each, up to %.1f)", ms / count, most); }
     }
 
-    /** 重いページが分かるように、数える間だけ聞く（EF13-5。内訳は DevTools の時間の札）。 */
+    /** 重いページが分かるように、数える間だけ聞く（EF13-5。内訳は DevTools の計測のタブ）。 */
     static final class Heard implements WorkListener {
         private final Spent logic = new Spent(), draw = new Spent();
 

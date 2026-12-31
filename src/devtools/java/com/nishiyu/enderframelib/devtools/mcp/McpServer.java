@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
- * MCP の規格のうち、道具の一覧と呼び出し（標準入出力。1 行に 1 つの JSON）。要求ごとに版を名乗る新しい形（{@link #MODERN}）と、初めに
+ * MCP の規格のうち、ツールの一覧と呼び出し（標準入出力。1 行に 1 つの JSON）。要求ごとに版を名乗る新しい形（{@link #MODERN}）と、初めに
  * {@code initialize} で名乗り合う前の形（{@link #LEGACY}）の、両方に答える。
  */
 final class McpServer {
@@ -25,13 +25,13 @@ final class McpServer {
     private static final int NOT_JSON = -32700, NOT_A_REQUEST = -32600, NO_METHOD = -32601, BAD_PARAMS = -32602, NO_VERSION = -32022;
     private static final long KEEP_MS = 3_600_000;
 
-    /** 道具を頼む先。 */
+    /** ツールを頼む先。 */
     interface Tools {
-        /** 答えは、道具の結果（JSON の 1 行）。 */
+        /** 答えは、ツールの結果（JSON の 1 行）。 */
         String call(String tool, Object arguments) throws GameLink.NoGame;
     }
 
-    /** 規格の間違い（道具の失敗ではない）。 */
+    /** 規格のエラー（ツールの失敗ではない）。 */
     private static final class Refused extends Exception {
         final int code;
         final Object data;
@@ -47,15 +47,15 @@ final class McpServer {
     private final String version, instructions;
     private final List<?> list;
     private final Consumer<String> out;
-    /** 道具は 1 つずつ頼む（取り消しは、その間も読む）。 */
+    /** ツールは 1 つずつ頼む（取り消しは、その間も読む）。 */
     private final ExecutorService calls = Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().name("calls").factory());
     /** 答えを待っている要求の {@code id}。取り消されたものは、ここから消える。 */
     private final Set<Object> waiting = ConcurrentHashMap.newKeySet();
-    /** 前の形の道具が名乗ったか。 */
+    /** 前の形のツールが名乗ったか。 */
     private volatile boolean legacy;
 
     /**
-     * @param list 道具の一覧（{@code tools/list} の {@code tools}）
+     * @param list ツールの一覧（{@code tools/list} の {@code tools}）
      * @param out  1 行を送る口
      */
     McpServer(Tools tools, String version, String instructions, List<?> list, Consumer<String> out) {

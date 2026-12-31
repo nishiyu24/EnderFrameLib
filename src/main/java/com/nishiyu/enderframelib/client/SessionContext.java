@@ -51,16 +51,16 @@ public final class SessionContext {
     /** サーバーの UI との同期（届いたページと値・頼む間隔・画面の大きさ。M4-6b で分けた）。 */
     private final ServerSync sync = new ServerSync(this);
     private final Map<String, WebSceneContext> scenes = new ConcurrentHashMap<>();
-    /** ゴーストの品物とエンティティの上に描く要素（論理の側。文書の変化だけで覚え直す）。 */
+    /** ゴーストのアイテムとエンティティの上に描く要素（論理の側。文書の変化だけで覚え直す）。 */
     private final MarkedElements ghosts = new MarkedElements(MarkedElements.GHOST_ITEM);
     private final MarkedElements mounts = new MarkedElements(MarkedElements.MOUNT_ENTITY);
     private final MarkedElements menuSlots = new MarkedElements("data-slot", "[data-slot], slot");
     private final MarkedElements videos = new MarkedElements("src", "video");
-    /** 欄の最後の値の写し（EF1-13）。 */
+    /** 欄の最後の値のコピー（EF1-13）。 */
     private final FieldValues fields = new FieldValues();
     private final LastAnswers lastAnswers = new LastAnswers();
     private final LiveHostContent liveContent;
-    /** 動画の音を鳴らす場所（描き手が描くたびに写し、描画のスレッドの音の出口が読む。M6f-7G-3）。 */
+    /** 動画の音を鳴らす場所（レンダラーが描くたびにコピーし、描画のスレッドの音の出口が読む。M6f-7G-3）。 */
     private volatile com.nishiyu.enderframelib.client.media.AudioPlace audioPlace =
             com.nishiyu.enderframelib.client.media.AudioPlace.NONE;
     /** 前の {@link #takeUnseenAudio} の後に描かれたか（描画のスレッドだけ）。 */
@@ -72,7 +72,7 @@ public final class SessionContext {
 
     /** 文書の MOD の束縛（pub/sub・HUD・テンプレート変数。論理の側。ビューを作る途中の片付けより先に作る）。 */
     private final SessionBindings bindings = new SessionBindings(this);
-    /** Minecraft のスレッドが最後に写したテンプレート変数の値（{@link #requestTick}。まだ無ければ null。M3f-9b）。 */
+    /** Minecraft のスレッドが最後にコピーしたテンプレート変数の値（{@link #requestTick}。まだ無ければ null。M3f-9b）。 */
     private volatile Map<String, String> env = null;
     /** フレームの頼み（{@link #requestTick}）を列へ入れ済みか（1 つにまとめる）と、その時刻。 */
     private final AtomicBoolean tickQueued = new AtomicBoolean();
@@ -150,10 +150,10 @@ public final class SessionContext {
 
     public @Nullable PageOwner owner() { return owner; }
 
-    /** 道具が自分のために開いたページか（{@link PageOwner#isTool}）。 */
+    /** ツールが自分のために開いたページか（{@link PageOwner#isTool}）。 */
     public boolean ofTool() { return owner != null && owner.isTool(); }
 
-    /** サーバーのものか（サーバーが閉じられ、閉じてもまた頼める）。クライアントの MOD か台本が開いたページは違う。 */
+    /** サーバーのものか（サーバーが閉じられ、閉じてもまた頼める）。クライアントの MOD かスクリプトが開いたページは違う。 */
     public boolean ofServer() { return !clientOwned && owner == null; }
 
     /** このセッションを使っている画面の記録（最後に結んだ画面のもの。無ければ null。替えるのは Minecraft のスレッド。EF2-1）。 */
@@ -193,7 +193,7 @@ public final class SessionContext {
         if (images != null) images.swapped();
     }
 
-    /** 今のページで起きた間違い。 */
+    /** 今のページで起きたエラー。 */
     private final PageProblems problems = new PageProblems();
 
     public PageProblems problems() { return problems; }
@@ -229,7 +229,7 @@ public final class SessionContext {
         return use;
     }
 
-    /** 動画の音を鳴らす場所を写す（描き手が描くたびに。描画のスレッド）。 */
+    /** 動画の音を鳴らす場所をコピーする（レンダラーが描くたびに。描画のスレッド）。 */
     public void audioPlace(com.nishiyu.enderframelib.client.media.AudioPlace place) {
         this.audioPlace = place;
         this.drawnSince = true;
@@ -285,7 +285,7 @@ public final class SessionContext {
         if (resting) tick();
     }
 
-    /** 仕事が変えたかもしれない欄の値と入力の状態を写す（論理の側。仕事のマイクロタスクが済んだ後）。 */
+    /** 仕事が変えたかもしれない欄の値と入力の状態をコピーする（論理の側。仕事のマイクロタスクが済んだ後）。 */
     private void copyFields() {
         inView(() -> {
             fields.copy(view.window().getDocument());
@@ -352,8 +352,8 @@ public final class SessionContext {
     }
 
     /**
-     * 見えているフレームの写し（論理の側を待たない）: 最後に確定したものを、描いた時刻の姿勢で。描いたのが前のフレームなら、確定したもの。
-     * 追加の出力（画面と世界の両方に出す・開いたまま GUI の倍率を変えた）に描いても {@code drawn} は進まず、ページを入れ替えた直後は前のページのまま。
+     * 見えているフレームのコピー（論理の側を待たない）: 最後に確定したものを、描いた時刻の姿勢で。描いたのが前のフレームなら、確定したもの。
+     * 追加の出力（画面とワールドの両方に出す・開いたまま GUI の倍率を変えた）に描いても {@code drawn} は進まず、ページを入れ替えた直後は前のページのまま。
      */
     public java.util.Optional<FrameSnapshot> shownFrame() {
         java.util.Optional<FrameSnapshot> latest = view.frames().committed();
@@ -377,11 +377,11 @@ public final class SessionContext {
     }
 
     /**
-     * 欄 {@code id} の値（ほかの要素は {@code value} 属性か中の文字）。論理の側が塞がっていれば最後に写した値で、列で待っている入力は
+     * 欄 {@code id} の値（ほかの要素は {@code value} 属性か中の文字）。論理の側が塞がっていれば最後にコピーした値で、列で待っている入力は
      * まだ入っていない（確かな値は {@link #readFieldValue}）。空の欄は空文字、読める値が無ければ null。
      */
     public @org.jetbrains.annotations.Nullable String fieldValue(String id) {
-        String copied = loop.onLogicThread() ? null : fields.last(id); // 欄は、仕事のたびに写してある
+        String copied = loop.onLogicThread() ? null : fields.last(id); // 欄は、仕事のたびにコピーしてある
         return copied != null ? copied : answerOrLast("value:" + id, () -> FieldValues.valueOf(element(id)));
     }
 
@@ -506,7 +506,7 @@ public final class SessionContext {
     }
 
     /**
-     * 面を描く（全ての面が通る所から呼ぶ）。次に描き直すのは {@code everyMs} 後（0 なら毎フレーム）なので、論理の側もその拍で動かす。
+     * 面を描く（全ての面が通る所から呼ぶ）。次に描き直すのは {@code everyMs} 後（0 なら毎フレーム）なので、論理の側もその間隔で動かす。
      * 先に {@link #seen} を呼び忘れた面も、ここで見えていることになる（隠れていたページが動き出すのは次のフレーム）。
      */
     public void drawn(double now, int everyMs) {
@@ -580,18 +580,18 @@ public final class SessionContext {
     }
 
     /**
-     * Minecraft のスレッドが今テンプレート変数を写して渡すべきか（文書が変数を使っていないと分かっていれば写さない。写すのは 100 ms に
+     * Minecraft のスレッドが今テンプレート変数をコピーして渡すべきか（文書が変数を使っていないと分かっていればコピーしない。コピーするのは 100 ms に
      * 1 回まで）。論理の側が書く欄を読むだけの見込みで、外れても次のフレームで直る。
      */
     boolean wantsEnv(double nowMs) {
         return bindings.wantsEnv(nowMs);
     }
 
-    /** Minecraft のスレッドが最後に写したテンプレート変数の値（まだ無ければ null）。 */
+    /** Minecraft のスレッドが最後にコピーしたテンプレート変数の値（まだ無ければ null）。 */
     public Map<String, String> env() { return env; }
 
     /**
-     * 1 フレームの論理の側（列の上。ビューの仕事の外）: テンプレート変数を写し、ビューの論理の 1 フレーム（{@code requestAnimationFrame}・
+     * 1 フレームの論理の側（列の上。ビューの仕事の外）: テンプレート変数をコピーし、ビューの論理の 1 フレーム（{@code requestAnimationFrame}・
      * タイマー・組み立て・確定）を進め、描画の側へ事実を公開する。
      */
     private void tick() {
@@ -806,7 +806,7 @@ public final class SessionContext {
         inputState = new InputState();
         lastAnswers.clear();
         hud.clear();
-        // 店（stateStore）の結びと見張りは画面のもの。文書の入れ替えでは消さず、画面が読み直すときと閉じるときに消す（EF2-2）
+        // ストア（stateStore）の結びと見張りは画面のもの。文書の入れ替えでは消さず、画面が読み直すときと閉じるときに消す（EF2-2）
     }
 
     /**
@@ -828,7 +828,7 @@ public final class SessionContext {
         return bindings;
     }
 
-    /** このセッションの値の店。画面の {@code state()} も、ここを指す。 */
+    /** このセッションの値のストア。画面の {@code state()} も、ここを指す。 */
     public ReactiveStateStore stateStore() {
         return stateStore;
     }
@@ -866,7 +866,7 @@ public final class SessionContext {
 
     /**
      * テンプレートを文書にする（論理の側。サーバーは状態だけを送り、文書はクライアント所有。大きさは 0 以下なら今の大きさ）。
-     * 文書は次の {@code stepLogic} で入る（{@code view.load}。M6f-7E で解析済みの木の写しをやめた）。
+     * 文書は次の {@code stepLogic} で入る（{@code view.load}。M6f-7E で解析済みの木のコピーをやめた）。
      */
     public void loadTemplate(ClientTemplate next, int width, int height) {
         kind = SessionKind.TEMPLATE;

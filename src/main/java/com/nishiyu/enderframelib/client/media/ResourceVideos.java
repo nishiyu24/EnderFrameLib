@@ -39,33 +39,33 @@ import java.util.regex.Pattern;
  * 復号器が読めるローカルのファイルにする（M6f-7H-7B）。公式の復号器が読めるのは {@code http(s)} と {@code file:} だけなので、資源の中身を
  * MOD の置き場所（{@code <ゲームのディレクトリ>/enderframelib/media-cache}）へ書き出し、その {@code file:} を渡す。
  *
- * <p>写しの名前は中身の SHA-256 なので、同じ中身は 1 つの写しを使い回し、資源パックで中身が替われば別の写しになる（書き換え中の写しを
+ * <p>コピーの名前は中身の SHA-256 なので、同じ中身は 1 つのコピーを使い回し、資源パックで中身が替われば別のコピーになる（書き換え中のコピーを
  * 読みかけの再生と取り合わない）。読む大きさは動画の上限（{@link MediaSettings#maxVideoDownloadBytes}）まで。書きかけは一時の名前で書き、
- * 終えてから名前を付ける。名前と写しの対応は資源を読み直すまで覚え、2 回目からは何も読み書きしない（EF4-3）。ページが指す {@code file:} はここを通らない（{@link OsVideoDecoder} が断る）。</p>
+ * 終えてから名前を付ける。名前とコピーの対応は資源を読み直すまで覚え、2 回目からは何も読み書きしない（EF4-3）。ページが指す {@code file:} はここを通らない（{@link OsVideoDecoder} が断る）。</p>
  */
 final class ResourceVideos {
     private final Function<String, InputStream> resources;
     private final Supplier<Path> cacheDir;
     private final LongSupplier maxBytes;
 
-    /** 使わなかった写しを残す時間と、残す合計のバイト数。書きかけは、書いている途中のものでないと分かるまで待つ。 */
+    /** 使わなかったコピーを残す時間と、残す合計のバイト数。書きかけは、書いている途中のものでないと分かるまで待つ。 */
     static final long KEEP_MS = 30L * 24 * 60 * 60 * 1000, KEEP_PART_MS = 24L * 60 * 60 * 1000, KEEP_BYTES = 1L << 30;
     /** この MOD が付けた名前（ほかの名前のファイルには触らない）。 */
     private static final Pattern COPY = Pattern.compile("[0-9a-f]{32}\\.[a-z0-9]{1,5}"), PART = Pattern.compile("video\\d+\\.part");
 
-    /** 写し 1 つ（{@code usedAt} は最後に使った時刻。ファイルの更新の時刻に書く）。 */
+    /** コピー 1 つ（{@code usedAt} は最後に使った時刻。ファイルの更新の時刻に書く）。 */
     record Copy(Path file, long bytes, long usedAt) {
         String name() { return file.getFileName().toString(); }
     }
 
-    /** 名前 → 写し。資源を読み直したら入れ物ごと替える（読み直す前に写し始めたものが、後から入らない）。 */
+    /** 名前 → コピー。資源を読み直したら入れ物ごと替える（読み直す前にコピーし始めたものが、後から入らない）。 */
     private volatile Map<String, Copy> copies = new ConcurrentHashMap<>();
-    /** この起動で開いた写し（再生中かもしれないので消さない）。錠は this。 */
+    /** この起動で開いたコピー（再生中かもしれないので消さない）。錠は this。 */
     private final Set<Path> opened = new HashSet<>();
 
     /**
      * @param resources 名前の資源を開く（無ければ null）
-     * @param cacheDir  写しを置くディレクトリ（使うたびに読む）
+     * @param cacheDir  コピーを置くディレクトリ（使うたびに読む）
      * @param maxBytes  1 本で読む大きさの上限（使うたびに読む）
      */
     ResourceVideos(Function<String, InputStream> resources, Supplier<Path> cacheDir, LongSupplier maxBytes) {
@@ -86,7 +86,7 @@ final class ResourceVideos {
         return colon > 0 && !src.contains("://") && ResourceLocation.tryParse(src) != null;
     }
 
-    /** 資源の写しのファイル（資源が無い・上限を越える・名前でなければ null）。 */
+    /** 資源のコピーのファイル（資源が無い・上限を越える・名前でなければ null）。 */
     Path file(String name) throws IOException {
         Map<String, Copy> known = copies;
         Copy before = known.get(name);
@@ -111,7 +111,7 @@ final class ResourceVideos {
             }
             Path target = dir.resolve(HexFormat.of().formatHex(sha.digest(), 0, 16) + extension(name));
             synchronized (this) { // 1 つのページの同じ動画は、同時に開かれる。名前を付けるのは初めの 1 つだけ
-                if (intact(target, total)) used(target); // 同じ中身の写しがある
+                if (intact(target, total)) used(target); // 同じ中身のコピーがある
                 else try {
                     Files.move(part, target, StandardCopyOption.ATOMIC_MOVE);
                 } catch (AtomicMoveNotSupportedException e) {
@@ -132,14 +132,14 @@ final class ResourceVideos {
         try {
             Files.setLastModifiedTime(file, FileTime.fromMillis(System.currentTimeMillis()));
         } catch (IOException ignored) {
-            // 時刻を書けなくても再生はできる（早めに消えて、次に写し直すだけ）
+            // 時刻を書けなくても再生はできる（早めに消えて、次にコピーし直すだけ）
         }
     }
 
     /** 資源を読み直した: 同じ名前の中身が替わったかもしれない。 */
     void forget() { copies = new ConcurrentHashMap<>(); }
 
-    /** 使わなくなった写しを消す（この MOD が付けた名前のものだけ。下のフォルダーは見ない）。 */
+    /** 使わなくなったコピーを消す（この MOD が付けた名前のものだけ。下のフォルダーは見ない）。 */
     void dropOld(long now) throws IOException {
         Path dir = cacheDir.get();
         if (!Files.isDirectory(dir)) return;
@@ -170,7 +170,7 @@ final class ResourceVideos {
         }
     }
 
-    /** 消す写し: 長く使っていないものと、新しい順に足して合計の上限を超えた残り。 */
+    /** 消すコピー: 長く使っていないものと、新しい順に足して合計の上限を超えた残り。 */
     static List<Copy> old(List<Copy> found, long now) {
         List<Copy> out = new ArrayList<>();
         long total = 0;

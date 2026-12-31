@@ -9,9 +9,9 @@ import net.minecraft.world.inventory.Slot;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * コンテナの見本の画面（{@link SampleContainer}）。ページは {@link #PAGE}、大きさは {@link #WIDTH}×{@link #HEIGHT} の CSS px。
- * 枠の位置はページの {@code data-slot} が、ゴーストの的は {@code data-ghost-slot} が決める（MOD の {@code AbstractEnderContainerScreen} と
- * {@code WebRecipeViewerBridge}）。ゴーストの品物を受けたらクライアントのログへ {@code [efl_sample] ghost …} を出す。
+ * コンテナのサンプルの画面（{@link SampleContainer}）。ページは {@link #PAGE}、大きさは {@link #WIDTH}×{@link #HEIGHT} の CSS px。
+ * 枠の位置はページの {@code data-slot} が、ゴーストのドロップ先は {@code data-ghost-slot} が決める（MOD の {@code AbstractEnderContainerScreen} と
+ * {@code WebRecipeViewerBridge}）。ゴーストのアイテムを受けたらクライアントのログへ {@code [efl_sample] ghost …} を出す。
  */
 public class SampleContainerScreen extends AbstractEnderContainerScreen<SampleMenu> {
     /** ページ（devTest の資源 {@code assets/enderframelib/devtest/container_sample.html}）。 */
@@ -29,7 +29,7 @@ public class SampleContainerScreen extends AbstractEnderContainerScreen<SampleMe
         setHtmlResource(PAGE);
     }
 
-    /** カーソルの下の品物の枠（無ければ null）。 */
+    /** カーソルの下のアイテムの枠（無ければ null）。 */
     public @Nullable Slot pointed() { return hoveredSlot; }
 
     @Override

@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 
-/** モニターを手で 1 つずつ置く重さと、置くだけでは中の世界が始まらないこと、表のどこを押すと始まるか（{@code mcworld.only=place}）。 */
+/** モニターを手で 1 つずつ置く重さと、置くだけでは中のワールドが始まらないこと、表のどこを押すと始まるか（{@code mcworld.only=place}）。 */
 final class PlaceCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final int LEFT = GLFW.GLFW_MOUSE_BUTTON_LEFT, RIGHT = GLFW.GLFW_MOUSE_BUTTON_RIGHT;
@@ -77,7 +77,7 @@ final class PlaceCheck {
         sleep(700);
         doing(() -> KeyMapping.set(MC.options.keyUse.getKey(), false));
         sleep(500);
-        result(is(new BlockPos(-7, Y, 4), Monitor.block) && idle(), "長く押して置いても、中の世界は始まらない");
+        result(is(new BlockPos(-7, Y, 4), Monitor.block) && idle(), "長く押して置いても、中のワールドは始まらない");
     }
 
     /** 比べる相手のガラスを 2 つ置いてから、4×2 のモニターを、下の段から 1 つずつ手で置く。 */
@@ -102,7 +102,7 @@ final class PlaceCheck {
         }
         look(0, 0.5, new Vec3(0, Y + 1, 4));
         shot("place-done");
-        result(all && on(() -> Monitor.at(MC.level, MonitorCheck.MAIN) instanceof Monitor m && m.getScreenWidth() == 4 && m.getScreenHeight() == 2) && idle(), "手で置いて 1 枚にしても、ページも中の世界もできない");
+        result(all && on(() -> Monitor.at(MC.level, MonitorCheck.MAIN) instanceof Monitor m && m.getScreenWidth() == 4 && m.getScreenHeight() == 2) && idle(), "手で置いて 1 枚にしても、ページも中のワールドもできない");
         result(worst < MOST, "置いても重くならない（一番長いフレームが " + MOST + " ms より短い）", each, String.format(Locale.ROOT, "何もしない %.1f、ガラス %.1f", calm, glass));
     }
 
@@ -111,7 +111,7 @@ final class PlaceCheck {
         look(0, 1.0, new Vec3(-1.2, Y + 1.5, 4));
         key(MC.options.keyUse, GLFW.GLFW_KEY_KP_1);
         MonitorView v = on(MonitorView::now);
-        boolean began = v != null && until(() -> on(() -> v.client() != null && v.client().player() != null && v.view() != null), 60_000, "中の世界に入る");
+        boolean began = v != null && until(() -> on(() -> v.client() != null && v.client().player() != null && v.view() != null), 60_000, "中のワールドに入る");
         doing(() -> MC.setScreen(null));
         boolean still = v != null && until(() -> on(v::still), 15_000, "止まる");
         double u = 1.0 / on(() -> Monitor.at(MC.level, MonitorCheck.MAIN).face().pageUnits());

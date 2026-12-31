@@ -46,7 +46,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     private boolean resizing;
     /** この枚の背景とページを、もう描いたか（{@link #drawPage}）。 */
     private boolean pageDrawn;
-    /** 今の押下を品物の枠（バニラのコンテナ画面）へ渡しているか（押した点に枠があった。離すまでページへ渡さない）。 */
+    /** 今の押下をアイテムの枠（バニラのコンテナ画面）へ渡しているか（押した点に枠があった。離すまでページへ渡さない）。 */
     private boolean slotPress;
 
     /** A page that fills the window, in a session of its own. */
@@ -279,7 +279,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         updateViewportTransform();
         support.hover(toWebX(mouseX), toWebY(mouseY));
         super.renderBackground(guiGraphics, mouseX, mouseY, partialTick); // ページを描く（renderBg）
-        placeSlots(); // 品物は、今描いたページの枠に合わせる
+        placeSlots(); // アイテムは、今描いたページの枠に合わせる
     }
 
     @Override
@@ -302,7 +302,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         if (hoveredSlot == null && menu.getCarried().isEmpty()) support.drawTooltip(guiGraphics, this.font, mouseX, mouseY);
     }
 
-    /** 枠の品物だけを、ページの倍率で描く。画面の全体に倍率を掛けると、ほかの MOD がこの画面に描く物までずれる（EF7-4）。 */
+    /** 枠のアイテムだけを、ページの倍率で描く。画面の全体に倍率を掛けると、ほかの MOD がこの画面に描く物までずれる（EF7-4）。 */
     @Override
     protected void renderSlot(@NotNull GuiGraphics guiGraphics, @NotNull Slot slot) {
         support.drawSlot(guiGraphics, slot, () -> super.renderSlot(guiGraphics, slot));

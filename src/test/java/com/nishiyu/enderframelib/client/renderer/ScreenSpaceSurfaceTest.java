@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 /**
  * 画面の空間の面（GUI の画面・コンテナ画面・HUD）は確定したフレームをビューの CSS px の大きさのまま描く（M6f-7H-7）。ブロック数の口は
  * 大きさが 32 px の倍数になるので、ページの画像が引き伸ばされ、押下を CSS px へ戻す画面では下と右の要素ほど描いた所とずれた
- * （コンテナの見本の 320×200 のページが 320×224 に伸び、品物の枠の行がページの枠から外れた）。
+ * （コンテナのサンプルの 320×200 のページが 320×224 に伸び、アイテムの枠の行がページの枠から外れた）。
  */
 class ScreenSpaceSurfaceTest {
     private static final String ID = "screen_space_surface";

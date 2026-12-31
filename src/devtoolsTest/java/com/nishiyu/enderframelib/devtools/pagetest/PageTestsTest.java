@@ -160,7 +160,7 @@ class PageTestsTest {
     }
 
     @Test
-    @DisplayName("試験の中の写しと貼り付けは、試験の中だけ")
+    @DisplayName("試験の中のコピーと貼り付けは、試験の中だけ")
     void keepsItsOwnClipboard() throws IOException {
         pages.put("mymod:shop", "<input id=a data-model=a><input id=b data-model=b><p id=said>{{b}}</p>");
         assertEquals(List.of(), run("{\"type\": \"Alex\", \"into\": \"#a\"}, {\"key\": \"Ctrl+A\"}, {\"key\": \"Ctrl+C\"}, {\"click\": \"#b\"}, {\"key\": \"Ctrl+V\"}, {\"expect\": \"#said\", \"text\": \"Alex\"}").wrong());

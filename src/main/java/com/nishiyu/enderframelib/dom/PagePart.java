@@ -27,7 +27,7 @@ public final class PagePart {
     private Map<String, String> attributes = Map.of();
     private List<PagePart> children = new ArrayList<>();
 
-    /** まだ値を写していない節 {@code node} を読む。 */
+    /** まだ値をコピーしていない節 {@code node} を読む。 */
     public PagePart(Node node) { this(node, null); }
 
     /** 本文を読んだ節 {@code node} を、{@code pairs} の生きた節が映しているものとして読む（映していない節は、読んだ節のまま）。 */

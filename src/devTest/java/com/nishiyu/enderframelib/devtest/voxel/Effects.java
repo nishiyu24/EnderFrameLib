@@ -10,7 +10,7 @@ import java.util.Random;
 import java.util.function.DoubleConsumer;
 import java.util.function.IntPredicate;
 
-/** 世界の中の小さな出来事: 選んだブロックの枠とひび、飛び散る破片、落ちた品物、火のついた TNT。 */
+/** ワールドの中の小さな出来事: 選んだブロックの枠とひび、飛び散る破片、落ちたアイテム、火のついた TNT。 */
 final class Effects {
     private static final int PIECES = 240, DROPS = 64;
 
@@ -167,7 +167,7 @@ final class Effects {
         dust.setVisible(pieces > 0);
     }
 
-    // ------------------------------------------------------------------ 落ちた品物
+    // ------------------------------------------------------------------ 落ちたアイテム
 
     void drop(int kind, double x, double y, double z, double vx, double vy, double vz) {
         if (kind == Block.AIR) return;
@@ -235,7 +235,7 @@ final class Effects {
     // ------------------------------------------------------------------ フレーム
 
     /**
-     * @param take  近くの品物を受け取る（入らなければ偽）
+     * @param take  近くのアイテムを受け取る（入らなければ偽）
      * @param blast 爆発で受けた傷
      */
     void frame(double time, double dt, Player player, IntPredicate take, DoubleConsumer blast) {

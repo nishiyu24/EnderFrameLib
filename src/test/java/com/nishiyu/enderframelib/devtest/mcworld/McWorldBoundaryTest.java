@@ -14,11 +14,11 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** 写しの世界（{@code devtest/mcworld}）を、いつでも別のリポジトリへ移せる形に保つ: 外への依存は決めた所だけ、外からの参照は無い。 */
+/** コピーのワールド（{@code devtest/mcworld}）を、いつでも別のリポジトリへ移せる形に保つ: 外への依存は決めた所だけ、外からの参照は無い。 */
 class McWorldBoundaryTest {
     private static final String HERE = "com.nishiyu.enderframelib.devtest.mcworld", MOD = "com.nishiyu.enderframelib.";
     private static final Path ROOT = Path.of("src/devTest/java/com/nishiyu/enderframelib/devtest/mcworld"), ASSETS = Path.of("src/devTest/resources/assets/mcworld");
-    /** 使ってよい外の型（Netty は、中の世界のパケットをバイトにする所と、その接続の開閉の状態だけ）。 */
+    /** 使ってよい外の型（Netty は、中のワールドのパケットをバイトにする所と、その接続の開閉の状態だけ）。 */
     private static final List<String> ALLOWED = List.of("java.", "com.mojang.", "net.minecraft.", "net.neoforged.", "org.joml.", "org.lwjgl.", "org.slf4j.",
             "org.jetbrains.annotations.", "it.unimi.dsi.fastutil.", "io.netty.buffer.", "io.netty.channel.embedded.", "io.netty.handler.codec.DecoderException", "io.github.bulixengine.extension.", "io.github.bulixengine.host.", "io.github.bulixengine.web.");
     /** 模型と絵の名前だけを書いてよいファイル。 */
@@ -75,7 +75,7 @@ class McWorldBoundaryTest {
     }
 
     /**
-     * 中の世界の仕事の続きは、中の世界の列にだけ積み、列が空くまで閉じない。サーバー全体の列に積むと、閉じた後に回って来た続きが、もう答えない保存先を待ってサーバーを
+     * 中のワールドの仕事の続きは、中のワールドの列にだけ積み、列が空くまで閉じない。サーバー全体の列に積むと、閉じた後に回って来た続きが、もう答えない保存先を待ってサーバーを
      * 止める。止まらないことは {@code InnerWorldGameTest} が見る。
      */
     @Test
@@ -93,7 +93,7 @@ class McWorldBoundaryTest {
         assertEquals(List.of("Errands.java"), found);
     }
 
-    /** 中の世界から抜ける人の記録は、乗り物から降ろす前に書く（乗っている物は、その人の記録の中にだけ残る）。続きから乗っていることは {@code ShelfGameTest} が見る。 */
+    /** 中のワールドから抜ける人の記録は、乗り物から降ろす前に書く（乗っている物は、その人の記録の中にだけ残る）。続きから乗っていることは {@code ShelfGameTest} が見る。 */
     @Test
     void ridersAreWrittenBeforeTheyGetOff() throws IOException {
         String s = Files.readString(ROOT.resolve("InnerWorld.java"));
@@ -102,7 +102,7 @@ class McWorldBoundaryTest {
     }
 
     /**
-     * 残した景色の窓は、外の世界を描く目（なめらかに下がり、歩くと揺れる）から見る。体の目の場所から見ると、奥が枠と一緒に揺れて、貼った絵に見える。
+     * 残した景色の窓は、外のワールドを描く目（なめらかに下がり、歩くと揺れる）から見る。体の目の場所から見ると、奥が枠と一緒に揺れて、貼った絵に見える。
      * 見え方そのものは、実機の {@code mcworld.only=sway} が見張る。
      */
     @Test
@@ -112,7 +112,7 @@ class McWorldBoundaryTest {
         assertTrue(at > 0 && s.startsWith("Pane.of(face, w, EyeTracker.outer(),", at) && s.indexOf("Pane.of(", at + 1) < 0, s.substring(Math.max(at, 0), at + 90));
     }
 
-    /** Minecraft の絵・音・模型はリポジトリに入れない（実行時に、遊ぶ人の Minecraft から読む）。ブロックの見た目は、Minecraft の模型と絵の名前だけを書く。 */
+    /** Minecraft の絵・音・模型はリポジトリに入れない（実行時に、プレイヤーの Minecraft から読む）。ブロックの見た目は、Minecraft の模型と絵の名前だけを書く。 */
     @Test
     void theAssetsAreOnlyPagesAndNames() throws IOException {
         List<String> wrong = new ArrayList<>();

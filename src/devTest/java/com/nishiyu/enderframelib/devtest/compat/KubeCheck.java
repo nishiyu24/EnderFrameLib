@@ -35,8 +35,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * KubeJS の見本の台本（{@code src/devTest/kubejs}）が作るページの、実機の確認（{@code -PefKubejs -PefJvm=compat.check=kubejs}。EF12-2）: 店の画面で買い、
- * HUD を 2 つ出して片方だけ消し、コンテナを閉じて前の画面へ戻り、世界の画面とホログラムを見る。クライアントの台本のページ（{@link #local}。EF12-4）も見る。
+ * KubeJS のサンプルのスクリプト（{@code src/devTest/kubejs}）が作るページの、実機の確認（{@code -PefKubejs -PefJvm=compat.check=kubejs}。EF12-2）: 店の画面で買い、
+ * HUD を 2 つ出して片方だけ消し、コンテナを閉じて前の画面へ戻り、ワールドの画面とホログラムを見る。クライアントのスクリプトのページ（{@link #local}。EF12-4）も見る。
  */
 final class KubeCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -45,7 +45,7 @@ final class KubeCheck {
 
     static void run() {
         command("clear @a", "gamemode survival @a", "item replace entity @a hotbar.0 with minecraft:coal 20");
-        say(on(HudList::shown).size() == 1, "入ったときに台本が出した HUD が、出たまま（%s）", on(HudList::shown));
+        say(on(HudList::shown).size() == 1, "入ったときにスクリプトが出した HUD が、出たまま（%s）", on(HudList::shown));
         shot("kube-hello");
         command("ef hud clear @a");
         frames(10);
@@ -59,7 +59,7 @@ final class KubeCheck {
 
     private static void shop() {
         kube("shop");
-        if (!say2(until(() -> MC.screen instanceof UiScreen && "10".equals(text("#coins")), 10_000), "台本のコマンドで店が開き、値が出る（%s）", text("#coins"))) return;
+        if (!say2(until(() -> MC.screen instanceof UiScreen && "10".equals(text("#coins")), 10_000), "スクリプトのコマンドで店が開き、値が出る（%s）", text("#coins"))) return;
         frames(30);
         List<String> rows = names();
         say(rows.equals(List.of("Apple", "Bread")), "一覧の行が出る（%s）", rows);
@@ -97,22 +97,22 @@ final class KubeCheck {
         click(at("[data-slot='30']")); // 石炭（ホットバーの 0）
         until(() -> on(() -> MC.player.containerMenu.getCarried().getCount()) == 20, 2000);
         click(at("[data-slot='0']"));
-        say(until(() -> "16".equals(text("#coal")), 3000) && on(() -> MC.player.containerMenu.getCarried().getCount()) == 4, "台本の決めた数だけ入り、値が追う（%s）", text("#coal"));
+        say(until(() -> "16".equals(text("#coal")), 3000) && on(() -> MC.player.containerMenu.getCarried().getCount()) == 4, "スクリプトの決めた数だけ入り、値が追う（%s）", text("#coal"));
         click(at("[data-slot='30']"));
         click(at("#make"));
-        say(until(() -> on(() -> MC.player.containerMenu.getSlot(2).getItem().getCount()) == 3, 3000), "ページのボタンで、台本が品物を作る");
+        say(until(() -> on(() -> MC.player.containerMenu.getSlot(2).getItem().getCount()) == 3, 3000), "ページのボタンで、スクリプトがアイテムを作る");
         shot("kube-box");
         press(InputConstants.KEY_ESCAPE, (char) 0);
         say(until(() -> MC.screen instanceof UiScreen && "10".equals(text("#coins")), 5000), "閉じると、onClose の開いた店が残る（%s）", MC.screen);
         press(InputConstants.KEY_ESCAPE, (char) 0);
-        say(until(() -> MC.screen == null, 3000) && until(() -> on(() -> MC.player.getInventory().countItem(net.minecraft.world.item.Items.COAL)) == 20, 2000), "箱の品物が手元へ戻る");
+        say(until(() -> MC.screen == null, 3000) && until(() -> on(() -> MC.player.getInventory().countItem(net.minecraft.world.item.Items.COAL)) == 20, 2000), "箱のアイテムが手元へ戻る");
     }
 
     private static void world() {
         command("tp @a 0.5 -60 0.5 180 14"); // 「次へ」のボタンを見下ろす
         sleep(500);
         kube("world");
-        say(until(() -> "1".equals(shown("kubetest:round")), 10_000), "世界の画面に、台本の値が出る（%s）", shown("kubetest:round"));
+        say(until(() -> "1".equals(shown("kubetest:round")), 10_000), "ワールドの画面に、スクリプトの値が出る（%s）", shown("kubetest:round"));
         frames(60);
         sleep(1000);
         doing(() -> CompatCheck.showHud(false));
@@ -120,23 +120,23 @@ final class KubeCheck {
         shot("kube-world");
         doing(() -> CompatCheck.showHud(true));
         doing(() -> KeyMapping.click(MC.options.keyUse.getKey()));
-        say(until(() -> "2".equals(shown("kubetest:round")), 5000), "世界の画面のボタンを右クリックすると、台本の受け手が値を進める（%s）", shown("kubetest:round"));
+        say(until(() -> "2".equals(shown("kubetest:round")), 5000), "ワールドの画面のボタンを右クリックすると、スクリプトの受け手が値を進める（%s）", shown("kubetest:round"));
         kube("noworld");
         sleep(1000);
-        say(on(() -> MC.level.getBlockState(new BlockPos(-1, -60, -4)).isAir()), "台本で、画面のブロックを片付ける");
+        say(on(() -> MC.level.getBlockState(new BlockPos(-1, -60, -4)).isAir()), "スクリプトで、画面のブロックを片付ける");
         frames(10);
         shot("kube-world-gone");
         board();
     }
 
-    /** 配る見本（examples/kubejs。EF11-4）の世界の画面。見本の台本が登録したブロックでできている（EF12-5）。 */
+    /** 配るサンプル（examples/kubejs。EF11-4）のワールドの画面。サンプルのスクリプトが登録したブロックでできている（EF12-5）。 */
     private static void board() {
         MC.execute(() -> MC.player.connection.sendCommand("quarry board"));
         BlockPos corner = new BlockPos(-1, -60, -4);
-        say(until(() -> on(() -> BuiltInRegistries.BLOCK.getKey(MC.level.getBlockState(corner).getBlock()).toString()).equals("quarry:screen"), 5000), "見本の台本が登録したブロックで、画面ができる（%s）",
+        say(until(() -> on(() -> BuiltInRegistries.BLOCK.getKey(MC.level.getBlockState(corner).getBlock()).toString()).equals("quarry:screen"), 5000), "サンプルのスクリプトが登録したブロックで、画面ができる（%s）",
                 on(() -> MC.level.getBlockState(corner).getBlock()));
         String name = on(() -> MC.player.getGameProfile().getName());
-        say(until(() -> onBoard().contains(name), 10_000), "見本の画面に、自分の名前の行が出る（%s）", onBoard());
+        say(until(() -> onBoard().contains(name), 10_000), "サンプルの画面に、自分の名前の行が出る（%s）", onBoard());
         frames(60);
         doing(() -> CompatCheck.showHud(false));
         frames(3);
@@ -151,24 +151,24 @@ final class KubeCheck {
         return page == null ? "" : page.answer(() -> page.dom().getBody().getTextContent().replaceAll("\\s+", " ").strip(), () -> "");
     }
 
-    /** 世界に映しているページ {@code id} の、回の数字。 */
+    /** ワールドに映しているページ {@code id} の、回の数字。 */
     private static String shown(String id) {
         SessionContext page = on(() -> ClientWebManager.getSession(id));
         return page == null ? "" : page.answer(() -> Optional.ofNullable(page.element("round")).map(e -> e.getTextContent()).orElse(""), () -> "");
     }
 
-    /** クライアントの台本のページ: キーで開く画面と、手元だけの HUD。サーバーには、KubeJS も EnderFrameLib も無くてよい。 */
+    /** クライアントのスクリプトのページ: キーで開く画面と、手元だけの HUD。サーバーには、KubeJS も EnderFrameLib も無くてよい。 */
     static void local() {
         doing(() -> MC.setScreen(null));
         key('J', 0x24);
-        if (!say2(until(() -> MC.screen instanceof UiScreen && at("#add") != null, 10_000), "キーで、クライアントの台本の画面が開く（%s）", MC.screen)) return;
+        if (!say2(until(() -> MC.screen instanceof UiScreen && at("#add") != null, 10_000), "キーで、クライアントのスクリプトの画面が開く（%s）", MC.screen)) return;
         frames(20);
         click(at("#add")); // 何も打っていない
         click(at("#text"));
         OnPage.type("iron");
         click(at("#add"));
-        say(until(() -> notes().equals(List.of("iron")), 5000), "打った字が、台本の受け手を通って一覧に出る（%s）", notes());
-        say(until(() -> "".equals(OnPage.read(s -> ((HTMLInputElement) s.element("text")).getValue(), "?")), 3000), "台本が、欄を空に戻す");
+        say(until(() -> notes().equals(List.of("iron")), 5000), "打った字が、スクリプトの受け手を通って一覧に出る（%s）", notes());
+        say(until(() -> "".equals(OnPage.read(s -> ((HTMLInputElement) s.element("text")).getValue(), "?")), 3000), "スクリプトが、欄を空に戻す");
         click(at("#text"));
         OnPage.type("coal");
         click(at("#add"));
@@ -177,16 +177,16 @@ final class KubeCheck {
         press(InputConstants.KEY_ESCAPE, (char) 0);
         say(until(() -> MC.screen == null, 3000), "Esc で閉じる");
         key('J', 0x24);
-        say(until(() -> notes().equals(List.of("iron", "coal")), 5000), "開き直すと、台本の持つ値が出る（%s）", notes());
+        say(until(() -> notes().equals(List.of("iron", "coal")), 5000), "開き直すと、スクリプトの持つ値が出る（%s）", notes());
         click(at("[onclick^='remove']"));
         say(until(() -> notes().equals(List.of("coal")), 5000), "行のボタンで消せる（%s）", notes());
         press(InputConstants.KEY_ESCAPE, (char) 0);
         until(() -> MC.screen == null, 3000);
-        say(until(() -> log().contains("journal closed after 3 actions, 2 notes") && log().contains("journal closed after 4 actions, 1 notes"), 3000), "閉じた出来事と操作の出来事が、台本に届く");
+        say(until(() -> log().contains("journal closed after 3 actions, 2 notes") && log().contains("journal closed after 4 actions, 1 notes"), 3000), "閉じた出来事と操作の出来事が、スクリプトに届く");
 
         List<String> before = on(HudList::shown);
         key('H', 0x23);
-        say(until(() -> depth().equals("Y " + (int) Math.floor(MC.player.getY())), 5000), "手元だけの HUD が出て、台本が値を入れ続ける（%s）", depth());
+        say(until(() -> depth().equals("Y " + (int) Math.floor(MC.player.getY())), 5000), "手元だけの HUD が出て、スクリプトが値を入れ続ける（%s）", depth());
         frames(20);
         shot("kube-depth");
         key('H', 0x23);
@@ -215,7 +215,7 @@ final class KubeCheck {
         return page == null ? "" : page.answer(() -> Optional.ofNullable(page.element("y")).map(e -> e.getTextContent()).orElse(""), () -> "");
     }
 
-    /** クライアントの台本の記録。 */
+    /** クライアントのスクリプトの記録。 */
     private static String log() {
         try {
             return Files.readString(Loader.gameFolder().resolve("logs/kubejs/client.log"));

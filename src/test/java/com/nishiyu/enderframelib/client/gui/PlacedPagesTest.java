@@ -136,7 +136,7 @@ class PlacedPagesTest {
     }
 
     @Test
-    @DisplayName("道具が時刻を進めているページの変化は、見張りが取らず、道具が聞いたときに分かる")
+    @DisplayName("ツールが時刻を進めているページの変化は、見張りが取らず、ツールが聞いたときに分かる")
     void theWatchLeavesSteeredPagesToTheTool() throws IOException {
         openTemplate();
         width();
@@ -195,7 +195,7 @@ class PlacedPagesTest {
     }
 
     @Test
-    @DisplayName("ほかのサーバーの pages:… のページに、遊ぶ人のフォルダーの同じ名前の CSS と画像を混ぜない")
+    @DisplayName("ほかのサーバーの pages:… のページに、プレイヤーのフォルダーの同じ名前の CSS と画像を混ぜない")
     void anotherServersPageDoesNotUseTheOwnFolder() {
         FromServer.send(PageContent.html(PAGE, "", "pages:shop.html"), ID, new CompoundTag(), UiPlacement.SCREEN, 200, 100);
         assertEquals(200, width(), 20);

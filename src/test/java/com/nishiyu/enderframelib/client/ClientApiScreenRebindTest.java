@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * クライアント API で開いた画面（{@link EnderFrameClientAPI#open}）に Java でつないだリスナーが、画面の初期化
- * （{@code AbstractEnderScreen#init} が同じ HTML で結び直す）で消えない（ブロックの見本をゲームの中で動かして見つけた）。
+ * （{@code AbstractEnderScreen#init} が同じ HTML で結び直す）で消えない（ブロックのサンプルをゲームの中で動かして見つけた）。
  */
 public class ClientApiScreenRebindTest {
     private static final String ID = "client_api_rebind";

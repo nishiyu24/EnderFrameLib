@@ -11,11 +11,11 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * 画面の {@code state()}。値は持たず、画面が今映しているセッションの店（{@link SessionContext#stateStore}）へ渡す。画面はセッションより長く
+ * 画面の {@code state()}。値は持たず、画面が今映しているセッションのストア（{@link SessionContext#stateStore}）へ渡す。画面はセッションより長く
  * 残る（閉じた画面を MOD がまた出す）ので、作り直したセッションには、閉じたセッションの値を引き継ぐ（{@link #follow}）。
  */
 final class ScreenValues implements ScreenState {
-    /** 今のセッションの店（閉じた後は、閉じたセッションの店。値はそこに残る）。 */
+    /** 今のセッションのストア（閉じた後は、閉じたセッションのストア。値はそこに残る）。 */
     private volatile ReactiveStateStore store;
 
     ScreenValues(SessionContext session) {

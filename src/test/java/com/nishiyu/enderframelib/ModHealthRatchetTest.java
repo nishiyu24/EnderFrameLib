@@ -19,7 +19,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * MOD の構造の番人（M6a-2・決定 DL）。以前は :core の {@code ArchitectureHealthTest} ほかが MOD のソースも走査していた。:core の試験は
+ * MOD の構造の規則チェック（M6a-2・決定 DL）。以前は :core の {@code ArchitectureHealthTest} ほかが MOD のソースも走査していた。:core の試験は
  * MOD を読まず、MOD の試験は :core のファイルを読まない形にしたので、MOD 自身に意味のある規則をここへ移した（走査の部品は MOD 側の
  * {@link ModRatchetSupport}・{@link ModPackageGraph}・{@link ModClassRefs}。M6f-7T）。
  *
@@ -33,7 +33,7 @@ class ModHealthRatchetTest {
     private static final Path MOD_DEV_TEST = Path.of("src/devTest/java");
     private static final Path MOD_TEST_CLASSES = Path.of("build/classes/java/test");
     private static final Path MOD_DEV_TEST_CLASSES = Path.of("build/classes/java/devTest");
-    /** ページを作る人の道具の MOD（EF13-7）。本体から移した物も、同じ決まりで見る。 */
+    /** ページを作る人のツールの MOD（EF13-7）。本体から移した物も、同じ決まりで見る。 */
     private static final Path DEVTOOLS = Path.of("src/devtools/java");
     private static final Path MOD_TREE = MOD_MAIN.resolve("com/nishiyu/enderframelib");
     private static final Path MOD_RESOURCES = Path.of("src/test/resources");
@@ -160,8 +160,8 @@ class ModHealthRatchetTest {
     /** 受け手は起動の型（{@code EnderFrameLib}・{@code EnderFrameClientInit}）から登録する。型の初期化で登録すると、最初に触った所で時期が決まる。 */
     @Test
     void typeInitializersRegisterNoListeners() throws IOException {
-        assertTrue(listensInTypeInitializer("class A { static { try { BUS.addListener(A::tick); } catch (Throwable t) { } } }"), "番人が登録を見つけない");
-        assertFalse(listensInTypeInitializer("class A { static { X.add(1); } static void start() { BUS.addListener(A::tick); } }"), "番人が、メソッドの中の登録まで数える");
+        assertTrue(listensInTypeInitializer("class A { static { try { BUS.addListener(A::tick); } catch (Throwable t) { } } }"), "規則チェックが登録を見つけない");
+        assertFalse(listensInTypeInitializer("class A { static { X.add(1); } static void start() { BUS.addListener(A::tick); } }"), "規則チェックが、メソッドの中の登録まで数える");
         List<String> bad = new ArrayList<>();
         for (Path root : List.of(MOD_MAIN, DEVTOOLS, Path.of("src/mc"))) {
             for (Path f : ModRatchetSupport.javaFiles(root)) {
@@ -247,7 +247,7 @@ class ModHealthRatchetTest {
         }
         // M4-4a: ホストはビューを継がずに持つ
         for (String hit : ModRatchetSupport.codeLineHits(MOD_MAIN, Pattern.compile("\\bextends\\s+EngineView\\b"))) bad.add("M4-4a " + hit);
-        // EF2-19: Minecraft のスレッドは、ページの入力の状態を写しから読む（エンジンに直接聞くと、ページの仕事を Minecraft のスレッドが引き受ける）
+        // EF2-19: Minecraft のスレッドは、ページの入力の状態をコピーから読む（エンジンに直接聞くと、ページの仕事を Minecraft のスレッドが引き受ける）
         for (Path root : List.of(MOD_MAIN, Path.of("src/mc"))) {
             for (String hit : ModRatchetSupport.codeLineHits(root, Pattern.compile("\\binput\\(\\)\\.(focus|pointerCapture|pointerLock|tooltip|edit|drag)\\(\\)"))) bad.add("EF2-19 " + hit);
         }
@@ -598,7 +598,7 @@ class ModHealthRatchetTest {
 
     @Test
     void engineGuardsCatchEachForm() {
-        String slash = "/"; // 道の文字列をこのファイル自身に書かない（番人が自分を拾わないように）
+        String slash = "/"; // 道の文字列をこのファイル自身に書かない（規則チェックが自分を拾わないように）
         for (String s : List.of("Path.of(\"core" + slash + "src/main/java/X.java\")", "\"core-gl" + slash + "build/libs\"", "'core" + slash + "baseline/x'")) {
             assertTrue(ENGINE_PATH.matcher(s).find(), "道を拾う: " + s);
         }

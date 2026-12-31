@@ -72,7 +72,7 @@ public final class ServerPackets implements ClientReceiver {
         });
     }
 
-    /** これから映す所でのページの大きさ（中身だけのページは、世界の面が頼んだもの）。 */
+    /** これから映す所でのページの大きさ（中身だけのページは、ワールドの面が頼んだもの）。 */
     private static PageSize firstSize(OpenUiS2CPacket packet) {
         return switch (packet.placement()) {
             case SCREEN -> ScreenPage.firstSize(packet.width(), packet.height(), false);

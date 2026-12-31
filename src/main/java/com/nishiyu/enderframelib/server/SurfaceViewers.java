@@ -14,7 +14,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * テンプレートで動く世界内の面（{@link WebScreenBlockEntity#getTemplateId()} を返すブロックエンティティ）の閲覧者管理。
+ * テンプレートで動くワールド内の面（{@link WebScreenBlockEntity#getTemplateId()} を返すブロックエンティティ）の閲覧者管理。
  * 画面を「開く」操作は無いので、そのチャンクを追跡しているプレイヤーを閲覧者にする。
  * チャンクを送られたら足し、追跡をやめたら外す。画面の形が変わったときは {@link #show} で送り直す。
  */

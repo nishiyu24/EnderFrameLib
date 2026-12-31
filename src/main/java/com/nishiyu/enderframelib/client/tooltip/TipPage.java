@@ -24,8 +24,8 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * ツールチップのページの入れ物 1 つ（セッション 1 つ）。作るのは重い（開発機で約 30 ms）ので、品物やページの種類が替わっても使い回し、値と文書だけを
- * 替える。替えた後の絵が出来るまでは、前の品物の絵を出さない（遅れて出るのはよいが、違う品物の所に出さない。EF8-7）。
+ * ツールチップのページの入れ物 1 つ（セッション 1 つ）。作るのは重い（開発機で約 30 ms）ので、アイテムやページの種類が替わっても使い回し、値と文書だけを
+ * 替える。替えた後の絵が出来るまでは、前のアイテムの絵を出さない（遅れて出るのはよいが、違うアイテムの所に出さない。EF8-7）。
  *
  * <p>{@link #apply} だけが論理の側で動き、ほかは Minecraft のスレッドで使う。</p>
  */
@@ -37,11 +37,11 @@ final class TipPage {
      * ツールチップが指している所。
      *
      * @param slot 指している枠（枠の無い一覧なら null）
-     * @param item 品物の種類
-     * @param data 品物ごとに違うもの（耐久値など）
+     * @param item アイテムの種類
+     * @param data アイテムごとに違うもの（耐久値など）
      */
     record Target(@Nullable Object slot, Object item, Object data, int mouseX, int mouseY) {
-        /** 前の絵を出してよいか: 同じ枠（枠の無い一覧では、動いていないマウスの下か、中身も同じ品物）の、同じ種類の品物。 */
+        /** 前の絵を出してよいか: 同じ枠（枠の無い一覧では、動いていないマウスの下か、中身も同じアイテム）の、同じ種類のアイテム。 */
         boolean same(@Nullable Target other) {
             if (other == null || slot != other.slot || item != other.item) return false;
             return slot != null || mouseX == other.mouseX && mouseY == other.mouseY || data.equals(other.data);

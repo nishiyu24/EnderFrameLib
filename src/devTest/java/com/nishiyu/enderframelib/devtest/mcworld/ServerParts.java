@@ -89,16 +89,16 @@ final class ServerParts {
         }
     }
 
-    /** 構造物の場所を、外の世界の種でなく、この世界の種で調べさせる。 */
+    /** 構造物の場所を、外のワールドの種でなく、このワールドの種で調べさせる。 */
     static void structures(ServerLevel level, StructureCheck check, StructureManager manager) {
         set(CHECK, level, check);
         set(STRUCTURES, level, manager);
     }
 
-    /** 1.12 までの塊を直すときに見る、昔の構造物の控えの在りか（親は外の世界の物を見て、そこへ書き足す）。 */
+    /** 1.12 までの塊を直すときに見る、昔の構造物の控えの在りか（親は外のワールドの物を見て、そこへ書き足す）。 */
     static void oldStructures(ServerLevel level, Supplier<DimensionDataStorage> storage) { set(OLD_STRUCTURES, level.getChunkSource().chunkMap, storage); }
 
-    /** 新しい塊に、構造物を建てない（建てるかを、Minecraft は外の世界の設定で決める）。 */
+    /** 新しい塊に、構造物を建てない（建てるかを、Minecraft は外のワールドの設定で決める）。 */
     static void noBuildings(ServerLevel level) { set(BUILDINGS, level.getChunkSource().getGeneratorState(), List.of()); }
 
     /** この次元の塊の仕事の列（サーバーのスレッドが片付ける）。 */
@@ -117,7 +117,7 @@ final class ServerParts {
         });
     }
 
-    /** まだ用意の済んでいない塊か、まだ読み終えていない物の数（無ければ null）。読み終えた物は、次の刻みで世界に出る。 */
+    /** まだ用意の済んでいない塊か、まだ読み終えていない物の数（無ければ null）。読み終えた物は、次の刻みでワールドに出る。 */
     @Nullable
     static String loading(ServerLevel level) {
         for (ChunkHolder h : ServerParts.<Map<Long, ChunkHolder>>get(HOLDERS, level.getChunkSource().chunkMap).values()) {
@@ -129,7 +129,7 @@ final class ServerParts {
         return asked > read ? "entities of " + (asked - read) + " chunks" : null;
     }
 
-    /** 新しい世界の、初めの立つ所を Minecraft に決めさせる。 */
+    /** 新しいワールドの、初めの立つ所を Minecraft に決めさせる。 */
     static void spawn(ServerLevel level, ServerLevelData data) {
         try {
             SPAWN.invoke(null, level, data, false, false);

@@ -142,7 +142,7 @@ class HtmlEditsTest {
     void everyChangeCanBeUndone() throws IOException {
         done(edits.html().attributes(handle("#top"), "title=\"a b\" hidden"));
         ElementHandle copy = done(edits.html().twice(handle("#buy")));
-        assertEquals(copy, handle("#buy + button"), "選ぶのは写し");
+        assertEquals(copy, handle("#buy + button"), "選ぶのはコピー");
         ElementHandle added = done(edits.html().inside(handle("#list"), "<li id=last>end</li>"));
         assertEquals(added, handle("#last"));
         done(edits.html().outer(handle("#top"), "<h2 id=\"top\">New <i>shop</i></h2>"));
@@ -275,7 +275,7 @@ class HtmlEditsTest {
     }
 
     @Test
-    @DisplayName("写す HTML は書いてあるまま、選択子はその要素だけに合う")
+    @DisplayName("コピーする HTML は書いてあるまま、セレクターはその要素だけに合う")
     void copiesHtmlAndSelectors() {
         OpenPage page = new OpenPage(session);
         assertEquals("<h1 id=\"top\" class=big>Shop</h1>", page.html(handle("#top")).join().orElseThrow());

@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import org.joml.Vector3f;
 
 /**
- * 段 3 の試し（{@code mcworld.check=things}）: モブ・ブロックエンティティ・品物を並べて刻みを止め、同じ視点の本物の画面と写しを撮る。続けて、登録された全ての種類を
+ * 段 3 の試し（{@code mcworld.check=things}）: モブ・ブロックエンティティ・アイテムを並べて刻みを止め、同じ視点の本物の画面とコピーを撮る。続けて、登録された全ての種類を
  * 1 つずつ描かせ、頂点が 1 つも届かない種類と落ちる種類を数える。
  */
 final class ThingsCheck {
@@ -32,7 +32,7 @@ final class ThingsCheck {
 
     private ThingsCheck() {}
 
-    /** 手前から奥へ並べる実体（種類と、足す NBT）。 */
+    /** 手前から奥へ並べるエンティティ（種類と、足す NBT）。 */
     private static final List<List<String>> MOBS = List.of(
             List.of("chicken", "rabbit", "cat", "wolf", "bee", "allay", "fox", "frog", "slime|Size:1"),
             List.of("cow", "pig", "sheep|Color:14b", "villager|VillagerData:{type:\"plains\",profession:\"librarian\",level:3}", "zombie|equipment:1,ArmorItems:[{id:\"diamond_boots\",count:1},{id:\"iron_leggings\",count:1},{id:\"golden_chestplate\",count:1},{id:\"leather_helmet\",count:1}],HandItems:[{id:\"iron_sword\",count:1},{}]",
@@ -112,7 +112,7 @@ final class ThingsCheck {
         doing(McWorldCheck::settings);
     }
 
-    /** 刻みを止めて、本物と写しを撮る。 */
+    /** 刻みを止めて、本物とコピーを撮る。 */
     private static void shoot(String name, String at) {
         String only = System.getProperty("mcworld.only", "");
         if (!only.isEmpty() && !List.of(only.split("\\+")).contains(name)) return;
@@ -133,15 +133,15 @@ final class ThingsCheck {
             try {
                 Entity e = type.create(MC.level);
                 if (e == null) {
-                    note(found, "実体: 作れない", id);
+                    note(found, "エンティティ: 作れない", id);
                     return;
                 }
                 e.moveTo(MC.player.getX(), MC.player.getY(), MC.player.getZ() + 5, 0, 0);
                 int quads = quads(to -> MC.getEntityRenderDispatcher().render(e, 0, 0, 5, 0, 1, new PoseStack(), to, LightTexture.FULL_BRIGHT));
-                if (quads == 0) note(found, "実体: 頂点なし", id);
+                if (quads == 0) note(found, "エンティティ: 頂点なし", id);
                 else drawn[0]++;
             } catch (RuntimeException e) {
-                note(found, "実体: 落ちた", id + " " + e);
+                note(found, "エンティティ: 落ちた", id + " " + e);
             }
         });
         for (Block block : BuiltInRegistries.BLOCK) {
@@ -160,7 +160,7 @@ final class ThingsCheck {
                 }
             });
         }
-        McWorld.LOG.info("[things] 描けた実体 {} 種、ブロックエンティティのブロック {} 種", drawn[0], drawn[1]);
+        McWorld.LOG.info("[things] 描けたエンティティ {} 種、ブロックエンティティのブロック {} 種", drawn[0], drawn[1]);
         found.forEach((what, ids) -> McWorld.LOG.info("[things] {} {} 種: {}", what, ids.size(), ids));
     }
 

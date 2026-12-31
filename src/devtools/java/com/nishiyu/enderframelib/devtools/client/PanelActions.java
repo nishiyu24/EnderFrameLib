@@ -15,7 +15,7 @@ import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * パネルの道具のボタン（EF13-12）。クライアントの道具は、コマンドと同じ中身を呼ぶ。世界に物を置く・渡すものは、サーバーがするので、コマンドを送る:
+ * パネルのツールのボタン（EF13-12）。クライアントのツールは、コマンドと同じ中身を呼ぶ。ワールドに物を置く・渡すものは、サーバーがするので、コマンドを送る:
  * 権限も、値の確かめも、打ったときと同じ。
  */
 final class PanelActions implements PanelTools {

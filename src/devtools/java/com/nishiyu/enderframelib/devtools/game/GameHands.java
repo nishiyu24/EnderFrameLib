@@ -32,7 +32,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Minecraft を、遊ぶ人と同じ入力の口から操作する（裏のスレッドで使う。1 組の手順ごとに作る）。世界の削除・ほかのサーバー・アカウント・終了の画面は操作
+ * Minecraft を、プレイヤーと同じ入力の口から操作する（裏のスレッドで使う。1 組の手順ごとに作る）。ワールドの削除・ほかのサーバー・アカウント・終了の画面は操作
  * しない（{@link GameScreen#closed}）。できなければ {@link PageHands.Missed}。
  */
 public final class GameHands {
@@ -40,7 +40,7 @@ public final class GameHands {
     private static final int MOST_MS = 50_000;
     /** 押したまま動かすときに、途中で知らせる回数。 */
     private static final int DRAG_MOVES = 12;
-    /** 道具が作る世界のフォルダーと、道具が作った印のファイル。 */
+    /** ツールが作るワールドのフォルダーと、ツールが作った印のファイル。 */
     private static final String WORLD = "ai-test-world", MARK = "enderframelib-ai.txt";
     /** Minecraft の名前が、DOM の名前と違うキー。 */
     private static final Map<String, String> KEYS = Map.of("PageUp", "page.up", "PageDown", "page.down", "ArrowUp", "up", "ArrowDown", "down", "ArrowLeft", "left", "ArrowRight", "right", " ", "space");
@@ -51,7 +51,7 @@ public final class GameHands {
     /** 始めたときの、いちばん新しいチャットの行。 */
     private final @Nullable Object chat;
 
-    /** @param onPages 画面か世界に出ているページに、その文があるか */
+    /** @param onPages 画面かワールドに出ているページに、その文があるか */
     public GameHands(GameSettings settings, Predicate<String> onPages) {
         this.settings = settings;
         this.onPages = onPages;
@@ -191,7 +191,7 @@ public final class GameHands {
 
     private static void refuse(@Nullable String why) { if (why != null) throw new PageHands.Missed(why); }
 
-    // ------------------------------------------------------------------ 世界
+    // ------------------------------------------------------------------ ワールド
 
     /** 操作 {@code names}（キーの割り当ての名前。{@code forward}・{@code attack}・{@code hotbar.2}）を、同時に {@code ms} ミリ秒押す。 */
     public void control(List<String> names, int ms) {
@@ -250,7 +250,7 @@ public final class GameHands {
         pause(100);
     }
 
-    /** 世界に貼ったページの点（CSS px）を見る。 */
+    /** ワールドに貼ったページの点（CSS px）を見る。 */
     public void look(String page, double x, double y) {
         look(OnGame.call(() -> {
             LocalPlayer player = player();
@@ -262,7 +262,7 @@ public final class GameHands {
         }));
     }
 
-    /** コマンドを、遊ぶ人が打ったのと同じに実行し、答えの行を待つ（何も言わないコマンドもある）。 */
+    /** コマンドを、プレイヤーが打ったのと同じに実行し、答えの行を待つ（何も言わないコマンドもある）。 */
     public void command(String line) {
         String command = line.strip().startsWith("/") ? line.strip().substring(1) : line.strip();
         Object before = OnGame.call(() -> {
@@ -277,7 +277,7 @@ public final class GameHands {
 
     private static void allowed(String chat) { if (publishes(chat)) throw new PageHands.Missed("Opening the world to LAN is only for the user."); }
 
-    /** チャットの行 {@code chat} が、世界を LAN に公開するコマンドか（{@code execute … run} の後も見る）。 */
+    /** チャットの行 {@code chat} が、ワールドを LAN に公開するコマンドか（{@code execute … run} の後も見る）。 */
     static boolean publishes(String chat) { return chat.strip().matches("(?s)/\\s*(.*\\srun\\s+)?(minecraft:)?publish(\\s.*)?"); }
 
     private static LocalPlayer player() {
@@ -344,7 +344,7 @@ public final class GameHands {
 
     // ------------------------------------------------------------------ 場面
 
-    /** 確認用の平らな世界を、新しく作って入る。前に道具が作ったものは、消して作り直す。 */
+    /** 確認用の平らなワールドを、新しく作って入る。前にツールが作ったものは、消して作り直す。 */
     public void newWorld() {
         leave();
         OnGame.run(() -> {
@@ -357,7 +357,7 @@ public final class GameHands {
         frames(5);
     }
 
-    /** 道具が前に作った世界を消し、これから作る世界に印を付ける準備をする。印の無い同じ名前の世界は、遊ぶ人のものなので触らない。 */
+    /** ツールが前に作ったワールドを消し、これから作るワールドに印を付ける準備をする。印の無い同じ名前のワールドは、プレイヤーのものなので触らない。 */
     private static void clear() {
         Path world = Minecraft.getInstance().getLevelSource().getLevelPath(WORLD);
         try {
@@ -374,7 +374,7 @@ public final class GameHands {
         }
     }
 
-    /** 世界を離れて、タイトルの画面へ戻る（世界は保存される）。 */
+    /** ワールドを離れて、タイトルの画面へ戻る（ワールドは保存される）。 */
     public void leave() {
         if (OnGame.call(() -> Minecraft.getInstance().level == null)) return;
         OnGame.run(Worlds::leave);

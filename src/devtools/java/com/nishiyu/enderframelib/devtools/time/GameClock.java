@@ -31,7 +31,7 @@ public final class GameClock implements FrameSource {
 
     @Override public FrameTimes times() { return times; }
 
-    /** 遊ぶ人が F3+L で計っている間は、そちらを先にする。 */
+    /** プレイヤーが F3+L で計っている間は、そちらを先にする。 */
     @Override
     public void run() {
         Object there = there();
@@ -62,7 +62,7 @@ public final class GameClock implements FrameSource {
                 collected() - collectedAtStart);
     }
 
-    /** 集め終えたごみ集めに掛かった時間の合計（ミリ秒）。 */
+    /** 集め終えたGCに掛かった時間の合計（ミリ秒）。 */
     private static long collected() {
         long all = 0;
         for (GarbageCollectorMXBean each : ManagementFactory.getGarbageCollectorMXBeans()) all += Math.max(0, each.getCollectionTime());

@@ -39,7 +39,7 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * レシピを見る MOD と一緒の確認（{@code compat.check=viewer}。JEI・EMI・REI のどれか 1 つを入れる。EF7-2・EF7-5）。遊ぶ人と同じ操作で見るので、
+ * レシピを見る MOD と一緒の確認（{@code compat.check=viewer}。JEI・EMI・REI のどれか 1 つを入れる。EF7-2・EF7-5）。プレイヤーと同じ操作で見るので、
  * どの MOD でも同じに流せる。
  */
 final class ViewerCheck {
@@ -61,7 +61,7 @@ final class ViewerCheck {
         command("clear @a", "recipe give @a *");
         MC.execute(() -> MC.player.connection.sendCommand("efdev container"));
         if (!until(() -> MC.screen instanceof SampleContainerScreen && at(LOOKUP) != null, 10_000)) {
-            say(false, "見本のコンテナが開かない");
+            say(false, "サンプルのコンテナが開かない");
             return;
         }
         SampleContainerScreen box = (SampleContainerScreen) MC.screen;
@@ -97,7 +97,7 @@ final class ViewerCheck {
         move(new double[] {1, 1});
         frames(10);
         Rect2i page = box.getWebViewportBounds();
-        say(on(() -> brightRightOf(page)) > 200, "一覧の品物が、ページの右に描かれている");
+        say(on(() -> brightRightOf(page)) > 200, "一覧のアイテムが、ページの右に描かれている");
         int over = on(() -> covered(page));
         say(over == 0, "コンテナのページに、一覧が重ならない（重なった画素 %d）", over);
         shot("viewer-container");
@@ -108,7 +108,7 @@ final class ViewerCheck {
         frames(5);
     }
 
-    /** ページより右、知らせの板より下の、明るい画素の数（画面の背景は暗いので、品物の絵だけが明るい）。 */
+    /** ページより右、知らせの板より下の、明るい画素の数（画面の背景は暗いので、アイテムの絵だけが明るい）。 */
     static int brightRightOf(Rect2i page) {
         double scale = MC.getWindow().getGuiScale();
         int found = 0;
@@ -135,7 +135,7 @@ final class ViewerCheck {
         return found;
     }
 
-    /** 枠の品物からレシピを開いて、Esc で戻る。 */
+    /** 枠のアイテムからレシピを開いて、Esc で戻る。 */
     private static void recipe(SampleContainerScreen box) {
         read(s -> {
             ((HTMLInputElement) s.dom().querySelector(FIELD)).setValue("kept");
@@ -145,7 +145,7 @@ final class ViewerCheck {
         frames(5);
         press(InputConstants.KEY_R, (char) 0);
         boolean left = until(() -> MC.screen != box, 3000);
-        say(left && MC.screen != null, "枠の品物の上で R を押すと、レシピが開く: %s", MC.screen == null ? "無し" : MC.screen.getClass().getName());
+        say(left && MC.screen != null, "枠のアイテムの上で R を押すと、レシピが開く: %s", MC.screen == null ? "無し" : MC.screen.getClass().getName());
         if (!left) return;
         shot("viewer-recipe");
         sleep(7000); // 隠れた画面を片付ける時間（5 秒）より長く見る
@@ -164,7 +164,7 @@ final class ViewerCheck {
         type("ruaq1f");
         boolean stayed = !until(() -> MC.screen != box, 700);
         ItemStack slot = on(() -> box.getMenu().getSlot(9).getItem().copy());
-        say(stayed && slot.getCount() == 40 && "ruaq1f".equals(typed()), "品物の枠の上でページの欄に打っても、字を取られず、品物も動かない（「%s」、枠 %s、画面 %s）", typed(), slot, MC.screen == null ? "無し" : MC.screen.getClass().getSimpleName());
+        say(stayed && slot.getCount() == 40 && "ruaq1f".equals(typed()), "アイテムの枠の上でページの欄に打っても、字を取られず、アイテムも動かない（「%s」、枠 %s、画面 %s）", typed(), slot, MC.screen == null ? "無し" : MC.screen.getClass().getSimpleName());
         if (!stayed) {
             doing(() -> key(InputConstants.KEY_ESCAPE));
             until(() -> MC.screen == box, 5000);
@@ -177,7 +177,7 @@ final class ViewerCheck {
         frames(5);
         press(InputConstants.KEY_R, (char) 0);
         boolean left = until(() -> MC.screen != box, 2000);
-        say(left && MC.screen != null, "ページの品物の上で R を押すと、レシピが開く: %s", MC.screen == null ? "無し" : MC.screen.getClass().getName());
+        say(left && MC.screen != null, "ページのアイテムの上で R を押すと、レシピが開く: %s", MC.screen == null ? "無し" : MC.screen.getClass().getName());
         if (left) back(box);
     }
 
@@ -188,7 +188,7 @@ final class ViewerCheck {
         frames(10);
     }
 
-    /** 一覧の品物を、ページの的へ運ぶ。一覧の品物は、ページの右の明るい所を順に試す。 */
+    /** 一覧のアイテムを、ページのドロップ先へ運ぶ。一覧のアイテムは、ページの右の明るい所を順に試す。 */
     private static void dropping(SampleContainerScreen box) {
         String got = "";
         int tried = 0;
@@ -207,10 +207,10 @@ final class ViewerCheck {
             if (MC.screen != box) back(box);
             if (!got.isEmpty()) break;
         }
-        say(!got.isEmpty(), "一覧からページの的へ品物を落とせる（%s、%d 回目）", got, tried);
+        say(!got.isEmpty(), "一覧からページのドロップ先へアイテムを落とせる（%s、%d 回目）", got, tried);
     }
 
-    /** ページより右の、品物の絵がありそうな所（GUI の座標）。 */
+    /** ページより右の、アイテムの絵がありそうな所（GUI の座標）。 */
     private static List<double[]> picturesRightOf(Rect2i page) {
         double scale = MC.getWindow().getGuiScale();
         List<double[]> found = new ArrayList<>();
@@ -267,10 +267,10 @@ final class ViewerCheck {
         say(until(() -> (got[0] = on(() -> other.under(box, at))).equals("minecraft:water"), 3000), "ページの液体も答える（「%s」）", got[0]);
         double[] target = at("#filter-0");
         boolean taken = on(() -> other.dropWater(box, target));
-        say(taken && until(() -> text("#picked-0").equals("minecraft:water"), 2000), "一覧の液体をページの的へ落とせる（ページ「%s」）", text("#picked-0"));
+        say(taken && until(() -> text("#picked-0").equals("minecraft:water"), 2000), "一覧の液体をページのドロップ先へ落とせる（ページ「%s」）", text("#picked-0"));
     }
 
-    /** サーバーが開いたページ（コンテナの無い画面）の品物から引く。EMI だけは、コンテナの画面でしか働かない。 */
+    /** サーバーが開いたページ（コンテナの無い画面）のアイテムから引く。EMI だけは、コンテナの画面でしか働かない。 */
     private static void serverPage() {
         MC.execute(() -> MC.player.connection.sendCommand("ef open enderframelib:item_block_test"));
         if (!until(() -> MC.screen instanceof UiScreen && at("[data-item]") != null, 10_000)) {
@@ -284,7 +284,7 @@ final class ViewerCheck {
         frames(5);
         press(InputConstants.KEY_R, (char) 0);
         boolean left = until(() -> MC.screen != page, 2000);
-        say(left != emi && MC.screen != null, "サーバーが開いたページの品物の上で R を押すと、%s: %s", emi ? "何も起きない（EMI）" : "レシピが開く", MC.screen == null ? "無し" : MC.screen.getClass().getName());
+        say(left != emi && MC.screen != null, "サーバーが開いたページのアイテムの上で R を押すと、%s: %s", emi ? "何も起きない（EMI）" : "レシピが開く", MC.screen == null ? "無し" : MC.screen.getClass().getName());
         if (left) {
             back(page);
             say(MC.screen == page, "Esc でサーバーのページへ戻る");

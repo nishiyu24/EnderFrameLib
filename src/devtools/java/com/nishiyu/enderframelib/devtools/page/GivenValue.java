@@ -31,7 +31,7 @@ public final class GivenValue {
     /** 一覧の書き方の例（項目の名前つき）。一覧でなければ空。 */
     public static String shape(Set<String> fields) { return fields.isEmpty() ? "" : "[" + row(fields, "…") + "]"; }
 
-    /** 値 {@code name} の、見本の字。一覧なら 3 行。 */
+    /** 値 {@code name} の、サンプルの字。一覧なら 3 行。 */
     public static String sample(String name, Set<String> fields) {
         if (fields.isEmpty()) return name;
         return IntStream.rangeClosed(1, ROWS).mapToObj(at -> row(fields, String.valueOf(at))).collect(Collectors.joining(", ", "[", "]"));

@@ -24,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * {@link PageMenu} のメニュー（EF11-3）。どのページでもこの 1 つの型で開く。枠の番号は、ページの枠、持ち物の 27 枠、ホットバーの 9 枠の順。
  *
- * <p>品物を動かすのは Minecraft の {@link #clicked} で、クライアントが言うのは「どの枠をどう押したか」だけ。枠の決まりはサーバーの物を見る。</p>
+ * <p>アイテムを動かすのは Minecraft の {@link #clicked} で、クライアントが言うのは「どの枠をどう押したか」だけ。枠の決まりはサーバーの物を見る。</p>
  */
 public final class PageContainerMenu extends AbstractContainerMenu {
     private static final MenuType<PageContainerMenu> TYPE = Loader.menuType(PageContainerMenu::new);
@@ -108,7 +108,7 @@ public final class PageContainerMenu extends AbstractContainerMenu {
         super.broadcastChanges();
     }
 
-    /** サーバーの物に付いて行く値を読む。読めない値は 1 度だけ記録し、ほかの値と品物は動かし続ける。 */
+    /** サーバーの物に付いて行く値を読む。読めない値は 1 度だけ記録し、ほかの値とアイテムは動かし続ける。 */
     private void follow() {
         if (page == null) return;
         menu.values().forEach((key, value) -> {
@@ -127,7 +127,7 @@ public final class PageContainerMenu extends AbstractContainerMenu {
         return page == null || player instanceof ServerPlayer by && page.isValidFor(by) && menu.isValidFor(by);
     }
 
-    /** 枠の外（-999）のほかは、ある枠の番号だけ。Minecraft は、ほかの負の番号も通し、品物を動かす途中で例外になる。 */
+    /** 枠の外（-999）のほかは、ある枠の番号だけ。Minecraft は、ほかの負の番号も通し、アイテムを動かす途中で例外になる。 */
     @Override
     public boolean isValidSlotIndex(int index) {
         return index == SLOT_CLICKED_OUTSIDE || index >= 0 && index < slots.size();
@@ -161,10 +161,10 @@ public final class PageContainerMenu extends AbstractContainerMenu {
     // ------------------------------------------------------------------ Shift＋クリック
 
     /**
-     * ページの枠からは持ち物へ（後ろから）、持ち物からは、入れられるページの枠へ（番号の順）。その品物を入れる枠がページに無ければ、持ち物とホットバーの間で移る。
-     * 枠が満ちて入り切らなかった分は、動かさない（Minecraft の箱・かまどと同じ）。
+     * ページの枠からは持ち物へ（後ろから）、持ち物からは、入れられるページの枠へ（番号の順）。そのアイテムを入れる枠がページに無ければ、持ち物とホットバーの間で移る。
+     * 枠が満ちて入り切らなかった分は、動かさない（Minecraft のチェスト・かまどと同じ）。
      *
-     * <p>Minecraft の {@code moveItemStackTo} は、同じ品物のある枠へ {@link Slot#mayPlace} を聞かずに足すので使わない。</p>
+     * <p>Minecraft の {@code moveItemStackTo} は、同じアイテムのある枠へ {@link Slot#mayPlace} を聞かずに足すので使わない。</p>
      */
     @Override
     public @NotNull ItemStack quickMoveStack(@NotNull Player player, int index) {
@@ -188,7 +188,7 @@ public final class PageContainerMenu extends AbstractContainerMenu {
         return before;
     }
 
-    /** {@code left} を、同じ品物のある枠、次に空いた枠へ入れ、入れた分を減らす。 */
+    /** {@code left} を、同じアイテムのある枠、次に空いた枠へ入れ、入れた分を減らす。 */
     private static void put(ItemStack left, Slot from, List<Slot> into) {
         for (boolean empty : new boolean[] {false, true}) {
             for (Slot slot : into) {

@@ -7,7 +7,7 @@ import net.minecraft.world.entity.player.Player;
 
 import java.util.Locale;
 
-/** 追跡表示が相手にする実体の種類（{@code data-tracker-type}）。クライアントとサーバーが同じ表で選ぶ。 */
+/** 追跡表示が相手にするエンティティの種類（{@code data-tracker-type}）。クライアントとサーバーが同じ表で選ぶ。 */
 public enum TrackedKind {
     LIVING(LivingEntity.class),
     PLAYER(Player.class),

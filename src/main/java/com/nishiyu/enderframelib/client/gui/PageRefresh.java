@@ -66,7 +66,7 @@ public final class PageRefresh {
     }
 
     /**
-     * 変わった分を、見張りの回を待たずに出す（資源を読み直した後と、開発の道具。Minecraft のスレッド）。{@code current} は今の画面。
+     * 変わった分を、見張りの回を待たずに出す（資源を読み直した後と、開発のツール。Minecraft のスレッド）。{@code current} は今の画面。
      *
      * @return 変わったページがあったか
      */
@@ -85,7 +85,7 @@ public final class PageRefresh {
     }
 
     /**
-     * @param steered 道具が時刻を進めているページも見るか。見張りは見ない: 変化は 1 度しか答えが返らず、先に取ると、その道具が、読み直しの済んで
+     * @param steered ツールが時刻を進めているページも見るか。見張りは見ない: 変化は 1 度しか答えが返らず、先に取ると、そのツールが、読み直しの済んで
      *                いないページを、変わっていないページと見る（EF13-8）
      */
     private static List<Stale> look(boolean steered) {
@@ -111,7 +111,7 @@ public final class PageRefresh {
         }
     }
 
-    /** ページ {@code session} のファイルが変わっていなくても、画像まで、初めから読み直す（開発の道具。サーバーのページの HTML は、サーバーが送り直す）。 */
+    /** ページ {@code session} のファイルが変わっていなくても、画像まで、初めから読み直す（開発のツール。サーバーのページの HTML は、サーバーが送り直す）。 */
     public static void again(SessionContext session, @Nullable Screen current) {
         ClientTemplateManager.clearCache();
         ClientViews.forgetPackImages();

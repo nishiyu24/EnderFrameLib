@@ -19,7 +19,7 @@ import java.util.Map;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
-/** 選んだ要素の、スタイル・属性・箱の行（{@code panel.html} の {@code details} と {@code box_…}）。 */
+/** 選んだ要素の、スタイル・属性・ボックスの行（{@code panel.html} の {@code details} と {@code box_…}）。 */
 final class Details {
     private final List<Map<String, String>> rows = new ArrayList<>();
     /** 書き替えない見出しの数（行の鍵に使う）。 */
@@ -131,7 +131,7 @@ final class Details {
         else rows.add(row("line own", name + ": ", now.isBlank() ? "\"" + now + "\"" : now, now.strip().equals(written.strip()) ? "" : written, key, "action", "edit", "edits", removes ? "1" : ""));
     }
 
-    /** 箱の図の値（{@code box_margin_top} など。箱が無ければ空の字）。 */
+    /** ボックスの図の値（{@code box_margin_top} など。箱が無ければ空の字）。 */
     static Map<String, String> box(@Nullable ElementReport report) {
         Map<String, String> box = new LinkedHashMap<>();
         BoxEdges none = new BoxEdges(0, 0, 0, 0), border = report == null ? none : report.border(), padding = report == null ? none : report.padding();
@@ -171,7 +171,7 @@ final class Details {
      * 1 行。
      *
      * @param key  行の鍵（同じ鍵の行は、中身が替わっても作り直さない）
-     * @param more 名前と値の組: {@code action}（値を押したときの動作）・{@code adds}（宣言を足せる規則の鍵）・{@code edits}（外せるか）・{@code color}（色の見本）・
+     * @param more 名前と値の組: {@code action}（値を押したときの動作）・{@code adds}（宣言を足せる規則の鍵）・{@code edits}（外せるか）・{@code color}（色のサンプル）・
      *             {@code field}（欄を出すか）・{@code text}（欄の字）・{@code hint}・{@code tip}
      */
     private static Map<String, String> row(String look, String name, String value, String place, String key, String... more) {

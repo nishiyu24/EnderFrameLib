@@ -32,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * F12 で窓の右に付くパネル（EF13-12）。本体が {@code META-INF/services} で見つける。{@link #start} までは何もせず、閉じている間は、間違いの数の
+ * F12 で窓の右に付くパネル（EF13-12）。本体が {@code META-INF/services} で見つける。{@link #start} までは何もせず、閉じている間は、エラーの数の
  * 印のほかに何も描かず、何も読まない。出している間は、ゲームの描く所そのものを左へ狭め、右に残った所へ描く（{@link WindowSide}）。重ねる形では、
  * 窓に出るどの物よりも手前に描く。どちらでも、押されたのは先に受ける。Minecraft のスレッドだけ。
  */
@@ -96,7 +96,7 @@ public final class DevPanel implements PageTool {
         if (!showing()) putAway();
     }
 
-    /** 世界で押した: カーソルをパネルへ渡す（出ていなければ開く）。 */
+    /** ワールドで押した: カーソルをパネルへ渡す（出ていなければ開く）。 */
     private void openAlone() {
         if (!open) content.openedAlone();
         open = true;
@@ -126,7 +126,7 @@ public final class DevPanel implements PageTool {
     }
 
     /**
-     * 「寄せる」の間の、窓の分け方。拡大率と、使う人が決めた幅は、作ったときの物を持ち続ける: ゲームは 1 フレームの間に何度も窓の幅を聞くので、途中で
+     * 「並べて表示」の間の、窓の分け方。拡大率と、使う人が決めた幅は、作ったときの物を持ち続ける: ゲームは 1 フレームの間に何度も窓の幅を聞くので、途中で
      * 変わってはならない。
      */
     private record Beside(DevPanel panel, float density, int wanted) implements WindowSide {
@@ -146,7 +146,7 @@ public final class DevPanel implements PageTool {
         });
     }
 
-    /** 出していない間は、ページも持たず、ゲームに何も残さない（世界を離れて、ページだけが先に閉じていても）。 */
+    /** 出していない間は、ページも持たず、ゲームに何も残さない（ワールドを離れて、ページだけが先に閉じていても）。 */
     private void putAway() {
         if (!working) return;
         working = false;
@@ -269,7 +269,7 @@ public final class DevPanel implements PageTool {
         if (line >= 0) graphics.fill(line - 1, 0, line + 1, graphics.guiHeight(), EDGE);
     }
 
-    /** 寄せる形: ゲームの絵の右に残った所へ、窓に直に描く。読み込みの幕が出ている間も、残った所は必ず塗る。 */
+    /** 並べて表示する形: ゲームの絵の右に残った所へ、窓に直に描く。読み込みの幕が出ている間も、残った所は必ず塗る。 */
     private void paintBeside(int game, int width, int height) {
         clock.times().sections().aside();
         try {
@@ -319,7 +319,7 @@ public final class DevPanel implements PageTool {
         return front != null && window.gameScreen() != null && window.isHud(front) ? null : front;
     }
 
-    /** 点にある、一番手前の物: 画面のページの要素、画面の部品、HUD のページの要素、世界のページの要素の順。 */
+    /** 点にある、一番手前の物: 画面のページの要素、画面の部品、HUD のページの要素、ワールドのページの要素の順。 */
     private @Nullable PageMarks.Spot spot(double x, double y) {
         PageMarks.OnPage flat = marks.at(x, y);
         Screen screen = window.gameScreen();

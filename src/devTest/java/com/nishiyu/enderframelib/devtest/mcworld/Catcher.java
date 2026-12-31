@@ -20,7 +20,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * Minecraft の実体・ブロックエンティティ・手・粒子の描画が書く頂点の受け口。GL へは何も出さず、見せ方（{@link Paint}）ごとの四角形の列にする。
+ * Minecraft のエンティティ・ブロックエンティティ・手・パーティクルの描画が書く頂点の受け口。GL へは何も出さず、見せ方（{@link Paint}）ごとの四角形の列にする。
  * 三角形・帯・線も四角形へ直す。場所は「目からの相対」で届き、{@link #begin} の {@code base} を足して置く。
  */
 final class Catcher extends MultiBufferSource.BufferSource {
@@ -225,7 +225,7 @@ final class Catcher extends MultiBufferSource.BufferSource {
             }
         }
 
-        /** 0 と 1 を入れ替える（3 は 2 の写しのまま）。 */
+        /** 0 と 1 を入れ替える（3 は 2 のコピーのまま）。 */
         private void swap() {
             copy(0, 3);
             copy(1, 0);
@@ -328,7 +328,7 @@ final class Catcher extends MultiBufferSource.BufferSource {
         thing();
     }
 
-    /** 付呪の輝きの強さ（遊ぶ人の設定）。 */
+    /** 付呪の輝きの強さ（プレイヤーの設定）。 */
     void glint(float strength) { glint = Math.round(255 * strength * strength); }
 
     /** 前の物を閉じ、次の物を始める。 */

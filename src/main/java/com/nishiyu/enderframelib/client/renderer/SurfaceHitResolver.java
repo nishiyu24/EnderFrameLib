@@ -104,7 +104,7 @@ public final class SurfaceHitResolver {
         return new SurfaceHit(master.getSessionId(), pixelX, pixelY, masterPos, t);
     }
 
-    /** カーソルの下にある世界の面の点（開発の道具。見るだけの画面でもよい。{@code reach} ブロックまで）。 */
+    /** カーソルの下にあるワールドの面の点（開発のツール。見るだけの画面でもよい。{@code reach} ブロックまで）。 */
     public static @Nullable SurfaceHit underCursor(Minecraft mc, double guiX, double guiY, double reach) {
         if (mc.level == null || mc.player == null) return null;
         Camera camera = mc.gameRenderer.getMainCamera();
@@ -117,7 +117,7 @@ public final class SurfaceHitResolver {
         return fromCursor(mc, screen.isMaster() || screen.getScreenMasterPos() == null ? block.getBlockPos() : screen.getScreenMasterPos(), guiX, guiY);
     }
 
-    /** {@link #fromCursor} の逆: セッション {@code sessionId} の画面の点（セッションのピクセル座標）の、世界での場所。プレイヤーの近くの画面でなければ {@code null}。 */
+    /** {@link #fromCursor} の逆: セッション {@code sessionId} の画面の点（セッションのピクセル座標）の、ワールドでの場所。プレイヤーの近くの画面でなければ {@code null}。 */
     public static @Nullable Vec3 pointAt(Minecraft mc, String sessionId, double pixelX, double pixelY) {
         if (mc.level == null || mc.player == null) return null;
         int chunkX = mc.player.getBlockX() >> 4, chunkZ = mc.player.getBlockZ() >> 4;

@@ -27,7 +27,7 @@ class PictureTest {
 
     @Test
     void averagesOnlyTheDrawnPixelsOfABox() {
-        for (int size : new int[] {64, 512}) { // 512 は升目をまとめて数える
+        for (int size : new int[] {64, 512}) { // 512 はマス目をまとめて数える
             Picture p = half(size, 204);
             float[] rgb = new float[3];
             assertEquals(1, p.mean(0, 0, 0.5f, 1, rgb), 0.01);
@@ -63,7 +63,7 @@ class PictureTest {
 
         @Override
         public Picture take(Picture before) {
-            assertTrue(asked >= late, "GPU が写し終える前に受け取らない");
+            assertTrue(asked >= late, "GPU がコピーし終える前に受け取らない");
             taken++;
             return before != null && Arrays.equals(before.argb, picture.argb) ? before : picture;
         }

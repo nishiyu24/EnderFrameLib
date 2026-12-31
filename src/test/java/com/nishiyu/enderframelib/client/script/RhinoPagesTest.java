@@ -351,7 +351,7 @@ class RhinoPagesTest {
     }
 
     @Test
-    @DisplayName("手引き（docs/page-scripts.html）の見本は、そのまま動く。実機の台本が開くページも、同じもの")
+    @DisplayName("手引き（docs/page-scripts.html）のサンプルは、そのまま動く。実機のスクリプトが開くページも、同じもの")
     void theGuide() throws IOException {
         String guide = Files.readString(Path.of("docs/page-scripts.html"));
         String page = code(guide, "html"), script = code(guide, "js"), folder = "src/devTest/kubejs/assets/kubetest/enderframe_ui/notes.";

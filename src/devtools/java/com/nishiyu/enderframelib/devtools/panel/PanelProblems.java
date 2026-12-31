@@ -7,9 +7,9 @@ import com.nishiyu.enderframelib.resource.PageProblem;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
-/** パネルに出す、ページの間違い。Minecraft のスレッド。 */
+/** パネルに出す、ページのエラー。Minecraft のスレッド。 */
 public interface PanelProblems {
-    /** 今の間違いの全て。 */
+    /** 今のエラーの全て。 */
     List<PageProblem> of(OpenPage page);
 
     /** 最後に見て回ったときの数（何も調べない。パネルを閉じている間も、毎フレーム聞く）。 */

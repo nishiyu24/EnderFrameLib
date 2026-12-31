@@ -17,12 +17,12 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 
 /**
- * わざと壊したページの間違いが、ログを開かずに全て分かるか（{@code -Dcompat.check=problems}。EF13-2）。ページは {@code devtest_broken.html}。
+ * わざと壊したページのエラーが、ログを開かずに全て分かるか（{@code -Dcompat.check=problems}。EF13-2）。ページは {@code devtest_broken.html}。
  */
 final class ProblemsCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final String ID = "problems:broken", PAGE = "enderframelib:enderframe_ui/devtest_broken.";
-    /** チャットに出るはずのもの（書いてある所と、間違い）。 */
+    /** チャットに出るはずのもの（書いてある所と、エラー）。 */
     private static final List<List<String>> WANTED = List.of(List.of(PAGE + "html:7", "colour: white"), List.of(PAGE + "html:11", "font-size: 20xp"), List.of(PAGE + "css:2", "h1:hovr"),
             List.of(PAGE + "css:3", "@meda (min-width: 1px)"), List.of(PAGE + "html:5", "devtest_gone.css"), List.of(PAGE + "html:12", "devtest_gone.png"),
             List.of("ProblemsCheck.java:", "nothing to buy"), List.of("ProblemsCheck.java:", "nothing to sell"));
@@ -40,7 +40,7 @@ final class ProblemsCheck {
             ClientWebManager.getSession(ID).element("buy").addEventListener("click", e -> { throw new IllegalStateException("nothing to buy"); });
             for (String button : List.of("buy", "sell")) ((HTMLElement) ClientWebManager.getSession(ID).element(button)).click();
         });
-        say(until(() -> PagesCheck.chat().contains(ID), 10_000), "間違いがあると、チャットに知らせが出る");
+        say(until(() -> PagesCheck.chat().contains(ID), 10_000), "エラーがあると、チャットに知らせが出る");
         frames(60);
         shot("problems-closed");
         List<String> lines = List.of(PagesCheck.answer("ef dev problems", ID).split(" / "));

@@ -14,11 +14,11 @@ import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
 /**
- * 視点のまわりの塊の世界。
+ * 視点のまわりの塊のワールド。
  *
  * <p>塊は 2 段で作る: 地形を埋め（{@link Terrain#generate}）、まわり 8 個がそろったら光を広げて形を組む（{@link Mesher}）。どちらも {@code builders} で
  * 動かし、終わったら論理の側へ戻す。このクラスの状態と場面は論理の側だけが触り、塊のブロックの配列は一度できたら書き換えない（変えるときは
- * 写しに替える）ので、組んでいるスレッドは写さずに読める。形へ取り込む数はフレームごとに限り、一度に大量の形が届いて 1 フレームの GPU への
+ * コピーに替える）ので、組んでいるスレッドはコピーせずに読める。形へ取り込む数はフレームごとに限り、一度に大量の形が届いて 1 フレームの GPU への
  * 転送が膨らむことも無い。</p>
  */
 final class Chunks {
@@ -188,7 +188,7 @@ final class Chunks {
 
     private boolean shown(Chunk c) { return far(c.cx, c.cz) <= radius; }
 
-    /** 半径の外に残した塊は隠す（通って来た道に依らず、同じ所からは同じ世界が見える）。 */
+    /** 半径の外に残した塊は隠す（通って来た道に依らず、同じ所からは同じワールドが見える）。 */
     private void show(Chunk c) {
         boolean near = shown(c);
         if (c.ground != null) c.ground.setVisible(near);

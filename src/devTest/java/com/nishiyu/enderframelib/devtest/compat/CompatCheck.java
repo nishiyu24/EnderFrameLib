@@ -28,23 +28,23 @@ import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ほかの MOD と一緒に動かしたときの実機の確認（EF7-2。{@code -Dcompat.check=recipe+world}。開発の起動だけ）: 平らな世界を作り、機械の画面から
- * レシピの画面へ行って戻り（recipe。JEI が要る）、世界に貼った画面の色と前後関係を画素で見て、描き直しの回数を数える（world）。ページの寿命
+ * ほかの MOD と一緒に動かしたときの実機の確認（EF7-2。{@code -Dcompat.check=recipe+world}。開発の起動だけ）: 平らなワールドを作り、機械の画面から
+ * レシピの画面へ行って戻り（recipe。JEI が要る）、ワールドに貼った画面の色と前後関係を画素で見て、描き直しの回数を数える（world）。ページの寿命
  * （{@link PagesCheck}。pages。ほかの MOD は要らない）も見る。trackers は {@link TrackersCheck}（追跡表示。EF3-3）、screens は
- * {@link ScreensCheck}（世界に置いた画面の描き直しと細かさ。EF3-2）、resting は {@link RestCheck}（要らないページを動かさないこと。EF3-1）、
- * input は {@link InputCheck}（世界の画面への入力。EF5-1）、container は {@link ContainerCheck}（品物の枠のある画面。EF7-3）、
+ * {@link ScreensCheck}（ワールドに置いた画面の描き直しと細かさ。EF3-2）、resting は {@link RestCheck}（要らないページを動かさないこと。EF3-1）、
+ * input は {@link InputCheck}（ワールドの画面への入力。EF5-1）、container は {@link ContainerCheck}（アイテムの枠のある画面。EF7-3）、
  * typing と keys は {@link TypingCheck}（ページの欄に打つこと。EF7-3）、duo は {@link DuoCheck}（専用サーバーに 2 人。EF7-3）、join は {@link JoinCheck}（EnderFrameLib の無いサーバー。EF10-1）、
- * settings は {@link SettingsCheck}（遊ぶ人の設定。EF5-2）、notices は {@link NoticesCheck}（画像が出ない理由の知らせ。EF5-3）、speech は {@link SpeechCheck}（日本語の表示と読み上げ。EF5-6）、
+ * settings は {@link SettingsCheck}（プレイヤーの設定。EF5-2）、notices は {@link NoticesCheck}（画像が出ない理由の知らせ。EF5-3）、speech は {@link SpeechCheck}（日本語の表示と読み上げ。EF5-6）、
  * reload は {@link ReloadCheck}（ファイルを直したらすぐ替わること。EF6-1）、jei は {@link JeiCheck}（JEI との連携。EF6-5。JEI が要る）、
- * viewer は {@link ViewerCheck}（レシピを見る MOD と一緒の操作。EF7-5。JEI・EMI・REI のどれかが要る）、kubejs は {@link KubeCheck}（KubeJS の台本のページ。EF12-2。KubeJS が要る）、script は {@link ScriptCheck}（ページの {@code <script>}。EF12-3）、
- * example は {@link ExampleCheck}（見本の MOD。EF11-4。examples/tiny-quarry の JAR が要る）、
- * items は {@link ItemsCheck}（値で渡した品物の絵。EF11-2）、menu は {@link MenuCheck}（メニューの型を書かない容れ物のページ。EF11-3）、part は {@link PartCheck}（画面の一部に置いたページ。EF8-7）、tips は {@link TipsCheck}（ツールチップのページ。EF8-7）、place は {@link PlaceCheck}（ページが違う場所に出るフレームが無いこと。EF8-7）、
- * panel は {@link PanelCheck}（DevTools のパネルの全てのボタン）、overlap は通知・ツールチップ・JEI などが重なってもパネルが隠れないこと、shapes は世界・小さい窓・幅の変更・要素の多いページ（どちらも {@link PanelCheck}。EF13-12）、anyscreen は {@link GamePanelCheck}（ページでない画面と世界でのパネルと、「時間」の札。EF13-16）、
- * pagetime は {@link PageTimeCheck}（わざと遅くしたページの、開くまでと出ている間の時間。EF13-5）、known は {@link KnownPagesCheck}（入っているページを探して試す札。EF13-3）、style は {@link StyleCheck}（パネルで CSS を直して保存する。EF13-1）、html は {@link HtmlCheck}（HTML・色・重なり・コンソール。EF13-9）、
+ * viewer は {@link ViewerCheck}（レシピを見る MOD と一緒の操作。EF7-5。JEI・EMI・REI のどれかが要る）、kubejs は {@link KubeCheck}（KubeJS のスクリプトのページ。EF12-2。KubeJS が要る）、script は {@link ScriptCheck}（ページの {@code <script>}。EF12-3）、
+ * example は {@link ExampleCheck}（サンプルの MOD。EF11-4。examples/tiny-quarry の JAR が要る）、
+ * items は {@link ItemsCheck}（値で渡したアイテムの絵。EF11-2）、menu は {@link MenuCheck}（メニューの型を書かない容れ物のページ。EF11-3）、part は {@link PartCheck}（画面の一部に置いたページ。EF8-7）、tips は {@link TipsCheck}（ツールチップのページ。EF8-7）、place は {@link PlaceCheck}（ページが違う場所に出るフレームが無いこと。EF8-7）、
+ * panel は {@link PanelCheck}（DevTools のパネルの全てのボタン）、overlap は通知・ツールチップ・JEI などが重なってもパネルが隠れないこと、shapes はワールド・小さい窓・幅の変更・要素の多いページ（どちらも {@link PanelCheck}。EF13-12）、anyscreen は {@link GamePanelCheck}（ページでない画面とワールドでのパネルと、「計測」のタブ。EF13-16）、
+ * pagetime は {@link PageTimeCheck}（わざと遅くしたページの、開くまでと出ている間の時間。EF13-5）、known は {@link KnownPagesCheck}（入っているページを探して試すタブ。EF13-3）、style は {@link StyleCheck}（パネルで CSS を直して保存する。EF13-1）、html は {@link HtmlCheck}（HTML・色・重なり・コンソール。EF13-9）、
  * busy は {@link BusyCheck}（重いページがあるときに待つ時間。EF3-10）、travel は {@link TravelCheck}（ディメンションの移動と復活。EF2-5）、
- * perf は {@link PerfCheck}（実用に足るかの計測。EF0-1）。遊ぶ人の設定は、どの起動でも既定にしてから始め、
+ * perf は {@link PerfCheck}（実用に足るかの計測。EF0-1）。プレイヤーの設定は、どの起動でも既定にしてから始め、
  * {@code -Dcompat.set=worldRepaints=Unlimited+worldSharpness=1x} の形で変えられる。結果は
- * ログの {@code [compat] 合／否} と、起動先の {@code compat/} の画像。相手の MOD は、起動先の {@code mods/} に置く。どの版の Minecraft でも同じ台本を流し、
+ * ログの {@code [compat] 合／否} と、起動先の {@code compat/} の画像。相手の MOD は、起動先の {@code mods/} に置く。どの版の Minecraft でも同じスクリプトを流し、
  * 版で違う操作は {@code compat.mc} の型に置く。
  */
 public final class CompatCheck {
@@ -52,7 +52,7 @@ public final class CompatCheck {
     private static final Path OUT = Path.of("compat");
     private static final Minecraft MC = Minecraft.getInstance();
     private static final AtomicLong FRAMES = new AtomicLong();
-    /** フレームの間の、最も長い時間（ナノ秒。台本が 0 に戻して測る）。 */
+    /** フレームの間の、最も長い時間（ナノ秒。スクリプトが 0 に戻して測る）。 */
     static final AtomicLong longestGap = new AtomicLong();
     private static long lastFrame = System.nanoTime();
     /** レシピの画面を開く口（JEI があれば {@code DevTestJeiPlugin} が入れる）。 */
@@ -79,7 +79,7 @@ public final class CompatCheck {
         FRAMES.incrementAndGet();
     }
 
-    // ------------------------------------------------------------------ 道具（台本のスレッドから、Minecraft に触る所だけを渡す）
+    // ------------------------------------------------------------------ ツール（スクリプトのスレッドから、Minecraft に触る所だけを渡す）
 
     static <T> T on(Callable<T> task) {
         return MC.submit(() -> {
@@ -234,7 +234,7 @@ public final class CompatCheck {
     }
 
     private static void entered() {
-        if (!until(() -> MC.level != null && MC.player != null && MC.screen == null && MC.getOverlay() == null, 180_000)) throw new IllegalStateException("世界が開かない");
+        if (!until(() -> MC.level != null && MC.player != null && MC.screen == null && MC.getOverlay() == null, 180_000)) throw new IllegalStateException("ワールドが開かない");
     }
 
     /** 今のワールドを閉じて（サーバーも止まる）、同じものを開き直す。 */
@@ -370,7 +370,7 @@ public final class CompatCheck {
         });
     }
 
-    // ------------------------------------------------------------------ 世界に貼った画面
+    // ------------------------------------------------------------------ ワールドに貼った画面
 
     private static final String SWATCHES = "enderframelib:devtest_swatches";
 
@@ -408,7 +408,7 @@ public final class CompatCheck {
         paints("手に持った画面も");
     }
 
-    /** 画素で見る点: 名前・世界の点・ページの色（{@code null} ならページの色でないこと）。 */
+    /** 画素で見る点: 名前・ワールドの点・ページの色（{@code null} ならページの色でないこと）。 */
     private record Spot(String name, double x, double y, double z, int @Nullable [] page, int @Nullable [] not) {}
 
     private static void probe(String when, boolean shaders) {
@@ -455,7 +455,7 @@ public final class CompatCheck {
         return true;
     }
 
-    /** 世界の点が映る所の 5×5 の平均（目は {@code (0.5, 目の高さ, 0.5)}、南を向いている）。 */
+    /** ワールドの点が映る所の 5×5 の平均（目は {@code (0.5, 目の高さ, 0.5)}、南を向いている）。 */
     static int[] pixel(NativeImage img, double x, double y, double z) {
         var eye = MC.gameRenderer.getMainCamera().getPosition();
         double f = img.getHeight() / 2.0 / Math.tan(Math.toRadians(MC.options.fov().get() / 2.0)), depth = z - eye.z;

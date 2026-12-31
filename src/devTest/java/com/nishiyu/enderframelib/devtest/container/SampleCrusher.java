@@ -19,7 +19,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 機械の見本（EF11-3。開発の起動だけにあり、配布 JAR に入らない）。メニューの型も画面の型も登録も書かず、ページ（{@code devtest_crusher.html}）と
+ * 機械のサンプル（EF11-3。開発の起動だけにあり、配布 JAR に入らない）。メニューの型も画面の型も登録も書かず、ページ（{@code devtest_crusher.html}）と
  * {@link PageMenu} だけで作る。命令 {@code /efdev crusher} で開く。石炭で動き、丸石を砂利にする。誰が開いても同じ 1 つの機械。
  */
 @EventBusSubscriber(modid = EnderFrameLib.MODID)

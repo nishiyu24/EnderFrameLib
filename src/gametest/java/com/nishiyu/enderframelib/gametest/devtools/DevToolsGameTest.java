@@ -29,8 +29,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * DevTools のブロック・品物・制御棒と {@code /ef dev}（EF13-11）。NeoForge は、DevTools の無い起動でもこの型を読む。DevTools の型を値として渡すと
- * 読むだけで落ちるので（継承を確かめるために、その型を探す）、ブロックと品物は登録の名前で見て、使うのは static の口だけにする。
+ * DevTools のブロック・アイテム・制御棒と {@code /ef dev}（EF13-11）。NeoForge は、DevTools の無い起動でもこの型を読む。DevTools の型を値として渡すと
+ * 読むだけで落ちるので（継承を確かめるために、その型を探す）、ブロックとアイテムは登録の名前で見て、使うのは static の口だけにする。
  */
 @GameTestHolder(DevTools.MODID)
 @PrefixGameTestTemplate(false)
@@ -79,9 +79,9 @@ public class DevToolsGameTest {
         if (!said.startsWith("成功") || !"enderframelib_devtools:blank_item".equals(BuiltInRegistries.ITEM.getKey(given.getItem()).toString())) bad.add("item → " + said + " / " + given);
         else {
             CompoundTag tag = given.get(DataComponents.CUSTOM_DATA).copyTag();
-            if (!"dev_item".equals(tag.getString("SessionId"))) bad.add("渡した品物のページ: " + tag);
+            if (!"dev_item".equals(tag.getString("SessionId"))) bad.add("渡したアイテムのページ: " + tag);
         }
-        if (!UIStateManager.pageIds().contains("dev_item")) bad.add("渡した品物のページが無い");
+        if (!UIStateManager.pageIds().contains("dev_item")) bad.add("渡したアイテムのページが無い");
 
         run(helper, "ef state clear taken");
         leave(player);

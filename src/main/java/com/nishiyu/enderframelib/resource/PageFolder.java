@@ -212,7 +212,7 @@ public final class PageFolder {
         }
     }
 
-    /** 読んだ（読もうとした）ファイルの道と、初めに見たときの目印の写し。 */
+    /** 読んだ（読もうとした）ファイルの道と、初めに見たときの目印のコピー。 */
     Map<String, Stamp> read() {
         synchronized (read) {
             return Map.copyOf(read);

@@ -43,7 +43,7 @@ import net.minecraft.world.level.storage.PrimaryLevelData;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 中の世界の次元 1 つ。動きは全て {@link ServerLevel} のまま。普通の次元が外の世界と分け合う物（種・竜・得点・地図）を、中の世界の物にする。中かどうかは、いつもこの型で
+ * 中のワールドの次元 1 つ。動きは全て {@link ServerLevel} のまま。普通の次元が外のワールドと分け合う物（種・竜・得点・地図）を、中のワールドの物にする。中かどうかは、いつもこの型で
  * 見分ける（名前は外の次元と同じ）。
  */
 final class InnerLevel extends ServerLevel {
@@ -84,7 +84,7 @@ final class InnerLevel extends ServerLevel {
         ServerParts.structures(this, check, new StructureManager(this, data.worldGenOptions(), check));
         ServerParts.oldStructures(this, (first == null ? this : first)::getDataStorage);
         if (!data.worldGenOptions().generateStructures()) ServerParts.noBuildings(this);
-        if (getDragonFight() != null) setDragonFight(new EndDragonFight(this, getSeed(), data.endDragonFightData())); // 親は、外の世界の竜の続きにする
+        if (getDragonFight() != null) setDragonFight(new EndDragonFight(this, getSeed(), data.endDragonFightData())); // 親は、外のワールドの竜の続きにする
         setSpawnSettings(true, true);
     }
 
@@ -97,7 +97,7 @@ final class InnerLevel extends ServerLevel {
     /** 生成器は親のコンストラクターの中で種を聞くので、欄でなく、先に入っている {@code levelData} から答える。 */
     @Override public long getSeed() { return data().worldGenOptions().seed(); }
 
-    /** 霧の始まる高さと、スライムの湧き方。親は外の世界の物を答える。 */
+    /** 霧の始まる高さと、スライムの湧き方。親は外のワールドの物を答える。 */
     @Override public boolean isFlat() { return data().isFlatWorld(); }
 
     /** 親は、竜の続きを外の {@code level.dat} に書く。 */
@@ -114,13 +114,13 @@ final class InnerLevel extends ServerLevel {
         }
     }
 
-    /** モブが湧くかは、外でなくこの世界の難しさで決める。 */
+    /** モブが湧くかは、外でなくこのワールドの難しさで決める。 */
     @Override public void setSpawnSettings(boolean hostile, boolean peaceful) { super.setSpawnSettings(getDifficulty() != Difficulty.PEACEFUL, peaceful); }
 
     @Override public ServerScoreboard getScoreboard() { return owner == null ? super.getScoreboard() : owner.levels().scores; }
 
     /**
-     * ベッド・蜂の巣・門などの場所の登録。親はサーバー全体の列に頼むので、地形を作るスレッドが頼んだ登録が残ったままこの世界を閉じると、もう答えない保存先を待って、
+     * ベッド・蜂の巣・ポータルなどの場所の登録。親はサーバー全体の列に頼むので、地形を作るスレッドが頼んだ登録が残ったままこのワールドを閉じると、もう答えない保存先を待って、
      * サーバーが止まる。この次元の塊の仕事の列に頼み、列が空くまで閉じない（{@link InnerLevels#unload}）。
      */
     @Override
@@ -146,7 +146,7 @@ final class InnerLevel extends ServerLevel {
 
     @Override public MapId getFreeMapId() { return owner.levels().overworld().getDataStorage().computeIfAbsent(MapIndex.factory(), "idcounts").getFreeAuxValueForMap(); }
 
-    // ------------------------------------------------------------------ 外の世界に触る物を、働かせない
+    // ------------------------------------------------------------------ 外のワールドに触る物を、働かせない
 
     @Override
     public void tickNonPassenger(Entity entity) {
@@ -154,7 +154,7 @@ final class InnerLevel extends ServerLevel {
         super.tickNonPassenger(entity);
     }
 
-    /** MOD の門は、外の世界の次元へつながる（行き先を決める処理が、着く前に門を建てる）。Minecraft の 3 つの門だけを通す。 */
+    /** MOD のポータルは、外のワールドの次元へつながる（行き先を決める処理が、着く前にポータルを建てる）。Minecraft の 3 つのポータルだけを通す。 */
     static void stay(Entity entity) {
         var at = entity.portalProcess;
         if (at != null && Stream.of(Blocks.NETHER_PORTAL, Blocks.END_PORTAL, Blocks.END_GATEWAY).noneMatch(b -> at.isSamePortal((Portal) b))) entity.portalProcess = null;
@@ -166,7 +166,7 @@ final class InnerLevel extends ServerLevel {
     /** 画面のブロックは置けない（手でも、命令でも）。 */
     @Override public boolean setBlock(BlockPos at, BlockState state, int flags, int depth) { return !screen(state) && super.setBlock(at, state, flags, depth); }
 
-    /** 前の版の中の世界に置いてある画面のブロックは、壊せるだけの飾りにする（{@link InnerBounds} も見る）。 */
+    /** 前の版の中のワールドに置いてある画面のブロックは、壊せるだけの飾りにする（{@link InnerBounds} も見る）。 */
     @Nullable
     @Override
     public BlockEntity getBlockEntity(BlockPos at) {

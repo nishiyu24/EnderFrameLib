@@ -12,21 +12,21 @@ import java.util.Map;
  * タグ名を知らない。クラスパスにあるだけでは効かず、MOD のエンジン（{@code ClientViews}）の既定の拡張として明示して入れる。ビューに属さない
  * 文書（サーバーのセッション・クライアントのテンプレート）は {@link #documentParser} の {@code DOMParser} で読み、同じ独自要素を展開する。
  *
- * <p>{@code mc-scene}・{@code mc-entity} は固有の大きさを持つ置換要素（{@code intrinsicSize}。M6f-5C）で、中身はクライアントの描き手
+ * <p>{@code mc-scene}・{@code mc-entity} は固有の大きさを持つ置換要素（{@code intrinsicSize}。M6f-5C）で、中身はクライアントのレンダラー
  * （{@link ClientContent}。M6f-7F。以前は {@code mc-entity} が {@code entity:} の画像で、どちらも MOD がエンジンの内部の口でフレームごとに
- * 描いた）。サーバーと {@link #documentParser} は描き手を持たない（固有の大きさだけ）。global の文脈へ入れる口（{@code installGlobal}）は
+ * 描いた）。サーバーと {@link #documentParser} はレンダラーを持たない（固有の大きさだけ）。global の文脈へ入れる口（{@code installGlobal}）は
  * M6f-7E で消した。文書の独自の構文
  * （{@code mc-if} などの属性の別名・{@code mc-markdown}・独自の空要素）は M6f-5B で無くした: MOD の文書は独自の要素を開始と終了のタグの
  * 組で書く（{@code <mc-bar …></mc-bar>}）。</p>
  */
 public final class McHostElements implements Extension {
 
-    /** Minecraft だけが描ける中身（クライアントだけ。描き手・書体・画像のスキーム）。 */
+    /** Minecraft だけが描ける中身（クライアントだけ。レンダラー・書体・画像のスキーム）。 */
     public interface ClientContent {
-        /** {@code <mc-scene>} の描き手。 */
+        /** {@code <mc-scene>} のレンダラー。 */
         io.github.bulixengine.extension.ElementRenderer scene();
 
-        /** {@code <mc-entity>} の描き手。 */
+        /** {@code <mc-entity>} のレンダラー。 */
         io.github.bulixengine.extension.ElementRenderer entity();
 
         /** 書体・画像のスキームを入れる。 */
@@ -36,7 +36,7 @@ public final class McHostElements implements Extension {
     /** クライアントの中身（サーバー・解析器は null）。 */
     private final ClientContent client;
 
-    /** 描き手の無い要素の定義（サーバーのセッションの文書・{@link #documentParser}）。 */
+    /** レンダラーの無い要素の定義（サーバーのセッションの文書・{@link #documentParser}）。 */
     public McHostElements() {
         this(null);
     }
@@ -59,7 +59,7 @@ public final class McHostElements implements Extension {
         ctx.styles().addUserSheet(STYLE_SHEET);
         // 流体は属性が無いときだけ src を使う（空なら空のまま）
         ctx.elements().define("mc-fluid").image(prefixed("fluid:", "fluid", "")).register();
-        // 実体: 48 x 48。ブロックの場面: 幅は包含ブロックいっぱい（最小 64）、高さ 120。中身はクライアントの描き手（M6f-7F）
+        // エンティティ: 48 x 48。ブロックの場面: 幅は包含ブロックいっぱい（最小 64）、高さ 120。中身はクライアントのレンダラー（M6f-7F）
         var entity = ctx.elements().define("mc-entity").intrinsicSize(attributes -> ENTITY_SIZE);
         var scene = ctx.elements().define("mc-scene").intrinsicSize(attributes -> SCENE_SIZE);
         if (client != null) {

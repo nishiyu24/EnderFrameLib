@@ -9,7 +9,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
-/** 最初の画面が開いたら、台本（{@link CompatCheck}）を始める。イベントを受けるクラスは Minecraft より先に読まれることがあるので、台本と分ける。 */
+/** 最初の画面が開いたら、スクリプト（{@link CompatCheck}）を始める。イベントを受けるクラスは Minecraft より先に読まれることがあるので、スクリプトと分ける。 */
 @EventBusSubscriber(modid = EnderFrameLib.MODID, value = Dist.CLIENT)
 final class CompatStart {
     private static final boolean ASKED = !System.getProperty("compat.check", "").isEmpty();

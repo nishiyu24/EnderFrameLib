@@ -15,7 +15,7 @@ final class HudBindings {
         HudTemplateConfig config = new HudTemplateConfig();
         config.container = container;
         config.origDisplay = origDisplay;
-        config.templateRoot = (Element) container.cloneNode(true); // 器は写すたびに子を入れ替えるので、結んだ時の中身を写しで持つ
+        config.templateRoot = (Element) container.cloneNode(true); // 器はコピーするたびに子を入れ替えるので、結んだ時の中身をコピーで持つ
         config.use = TemplateUse.of(container);
         config.requireNbt = paths(requireNbt);
         session.hud().config(config);

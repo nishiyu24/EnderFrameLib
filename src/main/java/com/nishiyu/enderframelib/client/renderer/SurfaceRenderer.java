@@ -29,7 +29,7 @@ public final class SurfaceRenderer {
     private SurfaceRenderer() {}
 
     /**
-     * 世界の面・品物・頭の HUD のセッションを返す。面には「開く」指示が無いので、ページがまだ無ければ描く側がサーバーへ頼み、届くまでは
+     * ワールドの面・アイテム・頭の HUD のセッションを返す。面には「開く」指示が無いので、ページがまだ無ければ描く側がサーバーへ頼み、届くまでは
      * {@code null}（ID が無いときも）。大きさを決めるために先に呼ぶ。
      */
     public static @Nullable SessionContext open(String sessionId) { return open(sessionId, null); }
@@ -108,7 +108,7 @@ public final class SurfaceRenderer {
         return request(session, committed, committed.width(), committed.height(), style, canvas);
     }
 
-    /** 世界の面を描く指定: 大きさは {@code geometry} の仮想ピクセル（姿勢の 1 単位）。 */
+    /** ワールドの面を描く指定: 大きさは {@code geometry} の仮想ピクセル（姿勢の 1 単位）。 */
     static PaintRequest worldRequest(SessionContext session, SessionFrame committed, SurfaceGeometry geometry, SurfaceStyle style, PageCanvas canvas) {
         return request(session, committed, geometry.virtualW(), geometry.virtualH(), style, canvas);
     }
@@ -129,7 +129,7 @@ public final class SurfaceRenderer {
             boolean drawable = HostGraphics.openGl();
             if (drawable && MinecraftHostSurface.draw(request)) return true;
             if (!RenderSystem.isOnRenderThread() || request.opacity() < 1f || drawable && !MinecraftHostSurface.isFailing(request)) return false; // 溶けかけの面には、知らせも出さない
-            // 世界の面は全体を塗り、画面・HUD は文字の周りだけを塗る（HUD の失敗でゲームの画面を隠さない）
+            // ワールドの面は全体を塗り、画面・HUD は文字の周りだけを塗る（HUD の失敗でゲームの画面を隠さない）
             Component reason = drawable ? Component.translatable("enderframelib.message.surface_failed")
                     : Component.translatable("enderframelib.message.needs_opengl", Component.translatable("options.videoTitle"), Component.translatable("options.graphicsApi"));
             request.canvas().notice(reason, request.width(), request.height(), request.screenSpaceText());

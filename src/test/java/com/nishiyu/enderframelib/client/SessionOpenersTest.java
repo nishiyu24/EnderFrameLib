@@ -95,20 +95,20 @@ class SessionOpenersTest {
     }
 
     @Test
-    @DisplayName("世界の面を描く側は、ページを頼むだけでセッションを作らない。ID の無い面は頼みもしない（EF2-18）")
+    @DisplayName("ワールドの面を描く側は、ページを頼むだけでセッションを作らない。ID の無い面は頼みもしない（EF2-18）")
     void drawingASurfaceAsksForItsPage() {
         List<String> sent = new ArrayList<>();
         ServerLink.use(p -> sent.add(p.type().id().getPath()));
         try {
             for (int frame = 0; frame < 3; frame++) assertNull(SurfaceRenderer.open(ID));
             assertNull(SurfaceRenderer.open(""));
-            assertNull(HudList.open(ID), "頭に着けた品物の画面");
+            assertNull(HudList.open(ID), "頭に着けたアイテムの画面");
             assertNull(ClientWebManager.getSession(ID));
             assertEquals(List.of("request_ui"), sent, "答えを待つ間は送り直さない");
             assertNull(PageRequests.asker(ID), "決まった大きさの無い面");
             FromServer.page(ID, "<p>x</p>", 200, 100);
             assertNotNull(SurfaceRenderer.open(ID));
-            assertNotNull(HudList.open(ID), "頭に着けた品物の画面");
+            assertNotNull(HudList.open(ID), "頭に着けたアイテムの画面");
         } finally {
             ServerLink.use(null);
         }

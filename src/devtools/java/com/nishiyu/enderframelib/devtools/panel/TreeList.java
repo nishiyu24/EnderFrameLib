@@ -44,7 +44,7 @@ final class TreeList {
     /** 作った行の要素 → 行。 */
     private final Map<Element, Outline.Row<?>> made = new IdentityHashMap<>();
 
-    /** @param at 行を送る箱の {@code id}（行を入れる要素の {@code id} は、これに {@code _rows} を付けたもの） */
+    /** @param at 行を送るボックスの {@code id}（行を入れる要素の {@code id} は、これに {@code _rows} を付けたもの） */
     TreeList(String at, Touched touched) {
         this.at = at;
         this.touched = touched;

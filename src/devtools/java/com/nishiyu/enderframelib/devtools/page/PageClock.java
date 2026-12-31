@@ -54,7 +54,7 @@ public sealed interface PageClock {
         @Override public double now() { return now; }
     }
 
-    /** 画面か世界に出ているページ: ゲームが進めるのを待つ。 */
+    /** 画面かワールドに出ているページ: ゲームが進めるのを待つ。 */
     final class Live implements PageClock {
         private static final long MOST_MS = 2000;
 

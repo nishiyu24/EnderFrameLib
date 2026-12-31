@@ -19,7 +19,7 @@ import java.util.function.Supplier;
 /**
  * 1 本の {@code <video>} の音の OpenAL の出口（公開の {@link AudioOutput}。M6f-7G-3。以前は MOD の {@code WebVideo} が再生ごと持っていた）。
  * エンジンがビューの描画の側（Minecraft の描画のスレッド）で呼ぶので、OpenAL もそのスレッドで呼ぶ。鳴らす場所はセッションが最後に描かれた
- * 所（{@link AudioPlace}）: 画面・手に持った品物は聞き手からの相対の 2D の音、ブロックの画面は結んだスピーカー（無ければ画面）の位置の音で、
+ * 所（{@link AudioPlace}）: 画面・手に持ったアイテムは聞き手からの相対の 2D の音、ブロックの画面は結んだスピーカー（無ければ画面）の位置の音で、
  * スピーカーの届く距離で弱める。鳴らさない場所では受け取って捨てる（エンジンが復号を止めないよう、読む量は変えない）。
  *
  * <p>4 つの緩衝を順に使い、同じ緩衝を全ての音源へ積む（音源ごとに同じ音を同じ時刻に鳴らす）。{@code muted}・一時停止・位置の移動・
@@ -36,7 +36,7 @@ public final class McAudioOutput implements AudioOutput {
     /**
      * 聞き手。
      *
-     * @param at      立っている所（世界に居なければ null）
+     * @param at      立っている所（ワールドに居なければ null）
      * @param records Minecraft の「ジュークボックス/音符ブロック」の音量（0〜1）
      */
     record Ear(@Nullable BlockPos at, float records) {
@@ -193,7 +193,7 @@ public final class McAudioOutput implements AudioOutput {
         return max > 0f && d <= max ? 1f - (float) (d / max) : 0f;
     }
 
-    /** 世界の中の場所 {@code where} の音が、聞き手 {@code listener} に届くか（2D の音と鳴らさない場所は false）。 */
+    /** ワールドの中の場所 {@code where} の音が、聞き手 {@code listener} に届くか（2D の音と鳴らさない場所は false）。 */
     public static boolean reaches(AudioPlace where, BlockPos listener) {
         MediaSettings.ExternalVideoContext ctx = MediaSettings.externalContext;
         for (BlockPos sp : positions(where, ctx)) if (gain(sp, listener, ctx) > 0f) return true;

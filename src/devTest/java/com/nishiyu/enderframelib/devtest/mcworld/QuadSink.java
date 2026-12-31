@@ -32,7 +32,7 @@ final class QuadSink {
             behindLight = Arrays.copyOf(behindLight, to * 4);
         }
 
-        /** 詰めた写し（順は Minecraft が出したまま。同じ所に重なる面は、後の方が見える）。{@code clear} なら、向こうに見える物も持つ。 */
+        /** 詰めたコピー（順は Minecraft が出したまま。同じ所に重なる面は、後の方が見える）。{@code clear} なら、向こうに見える物も持つ。 */
         SectionMesh.Quads trimmed(boolean clear) {
             return new SectionMesh.Quads(Arrays.copyOf(position, n * 12), Arrays.copyOf(uv, n * 8), Arrays.copyOf(color, n * 4), Arrays.copyOf(light, n * 4),
                     Arrays.copyOf(sprite, n), Arrays.copyOf(density, n), Arrays.copyOf(normal, n * 3), clear ? Arrays.copyOf(behind, n * 4) : null, clear ? Arrays.copyOf(behindLight, n * 4) : null);

@@ -70,7 +70,7 @@ public final class EntityWatch {
         return first || newTarget.isPresent() || !changed.isEmpty() ? new EntityValuesS2CPacket(first, newTarget, changed) : null;
     }
 
-    /** 周りの実体の番号 → 値（値の無い実体は入れない）。 */
+    /** 周りのエンティティの番号 → 値（値の無いエンティティは入れない）。 */
     private Map<Integer, Map<String, String>> nearby(ServerPlayer player, EntityValues values, ServerSettings settings) {
         Map<Integer, Map<String, String>> out = new HashMap<>();
         for (EntitiesAround a : around) {
@@ -88,9 +88,9 @@ public final class EntityWatch {
         return out;
     }
 
-    /** 照準の先の実体かブロックエンティティの値（どちらも無ければ空）。 */
+    /** 照準の先のエンティティかブロックエンティティの値（どちらも無ければ空）。 */
     private Map<String, String> lookedAt(ServerPlayer player, EntityValues values) {
-        HitResult wall = player.pick(REACH, 1.0F, false); // 実体は、手前のブロックまで（何も無ければ REACH の先まで）で探す
+        HitResult wall = player.pick(REACH, 1.0F, false); // エンティティは、手前のブロックまで（何も無ければ REACH の先まで）で探す
         Vec3 eye = player.getEyePosition(), end = wall.getLocation();
         AABB path = player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1.0D);
         EntityHitResult entity = ProjectileUtil.getEntityHitResult(player, eye, end, path, e -> !e.isSpectator() && e.isPickable(), eye.distanceToSqr(end));

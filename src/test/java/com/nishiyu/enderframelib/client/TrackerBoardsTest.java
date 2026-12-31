@@ -20,7 +20,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 追跡表示の板（EF3-3）: 1 つのビューの升目に、近い実体から順に出す。 */
+/** 追跡表示の板（EF3-3）: 1 つのビューのマス目に、近いエンティティから順に出す。 */
 class TrackerBoardsTest {
     private static final String PAGE = "<style>.tag{width:100px;height:20px}</style>"
             + "<div data-tracker style='display:none'><div class='tag'><b>{{name}}</b><i>{{hp}}</i></div></div>";
@@ -134,7 +134,7 @@ class TrackerBoardsTest {
     }
 
     @Test
-    @DisplayName("升は足りなくなったら増やし、上限の後は出さない実体の升を使い回す。前の実体の中身を別の実体の板として出さない")
+    @DisplayName("マスは足りなくなったら増やし、上限の後は出さないエンティティのマスを使い回す。前の実体の中身を別のエンティティの板として出さない")
     void cellsAreReused() {
         open(PAGE);
         want(cows(0, 20));
@@ -142,18 +142,18 @@ class TrackerBoardsTest {
         assertEquals(8 * TrackerBoards.CELL_H, boards.view().height());
         want(cows(0, TrackerBoards.LIMIT));
         assertEquals(TrackerBoards.LIMIT, finish().size());
-        assertEquals(TrackerBoards.LIMIT, new HashSet<>(boards.shown().boards().values()).size(), "別の升に入る");
+        assertEquals(TrackerBoards.LIMIT, new HashSet<>(boards.shown().boards().values()).size(), "別のマスに入る");
 
         want(cows(10, 10 + TrackerBoards.LIMIT), id(0), id(1), id(2), id(3), id(4), id(5), id(6), id(7), id(8), id(9));
         while (boards.shown().boards().size() < TrackerBoards.LIMIT || !boards.shown().boards().containsKey(id(9 + TrackerBoards.LIMIT))) {
             for (UUID entity : step().keySet()) assertEquals("cow" + entity.getLeastSignificantBits() + "10", text(entity));
             assertTrue(now < 5000, "そろわない");
         }
-        assertEquals(TrackerBoards.LIMIT, boxes().size(), "升は上限より増えない");
+        assertEquals(TrackerBoards.LIMIT, boxes().size(), "マスは上限より増えない");
     }
 
     @Test
-    @DisplayName("初めから大勢いると分かっていれば、その数の升で作る。作った同じフレームで広げ直さない")
+    @DisplayName("初めから大勢いると分かっていれば、その数のマスで作る。作った同じフレームで広げ直さない")
     void theGridStartsLargeEnough() {
         open(PAGE, 20);
         assertEquals(8 * TrackerBoards.CELL_H, boards.view().height());
@@ -163,7 +163,7 @@ class TrackerBoardsTest {
     }
 
     @Test
-    @DisplayName("今は出さない実体の板は残し、範囲を出た実体の板は消す")
+    @DisplayName("今は出さないエンティティの板は残し、範囲を出たエンティティの板は消す")
     void boardsStayWhileTheEntityIsNear() {
         open(PAGE);
         want(cows(0, 2));
@@ -176,7 +176,7 @@ class TrackerBoardsTest {
     }
 
     @Test
-    @DisplayName("雛形の一番外の data-show で、出す実体を選べる")
+    @DisplayName("雛形の一番外の data-show で、出すエンティティを選べる")
     void theTemplateMayHideItself() {
         open("<div data-tracker data-show='hp < 10' style='display:none'><p>{{name}}</p></div>");
         want(List.of(new Wanted(id(0), cow(0, 10)), new Wanted(id(1), cow(1, 9))));
@@ -186,7 +186,7 @@ class TrackerBoardsTest {
     }
 
     @Test
-    @DisplayName("ページの規則は板の中に効くが、升の置き方は変えない。升からはみ出す板は升で切る")
+    @DisplayName("ページの規則は板の中に効くが、マスの置き方は変えない。マスからはみ出す板はマスで切る")
     void theRulesOfThePageDoNotMoveTheCells() {
         open("<style>*{margin:9px;padding:0} body>*{position:static;left:77px;display:inline} p{width:900px;height:900px;color:red}</style>"
                 + "<div data-tracker style='display:none;margin:0'><p style='margin:0'>{{name}}</p></div>");
@@ -198,7 +198,7 @@ class TrackerBoardsTest {
     }
 
     @Test
-    @DisplayName("効果の一覧の行と、テンプレート変数を写す")
+    @DisplayName("効果の一覧の行と、テンプレート変数をコピーする")
     void listsAndVariablesAreFilledIn() {
         open("<div data-tracker style='display:none'><ul data-list='{{active_effects}}'><template><li>{{id}}:{{duration}}</li></template></ul>{{@rank}}</div>");
         TemplateUse use = ClientWebManager.getSession("trackers").hud().tracker().config.use;

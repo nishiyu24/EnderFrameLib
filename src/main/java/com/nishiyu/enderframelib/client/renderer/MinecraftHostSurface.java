@@ -34,7 +34,7 @@ import java.util.Optional;
  * <p>ビューの描画器は Minecraft の GL コンテキストとテクスチャを共有する見えないコンテキストで動く（{@code View.Builder#hostDevice}）。
  * 描いた結果は共有テクスチャなので、読み戻さずにそのまま貼れる。Minecraft だけが描ける中身（アイテム・エンティティ・プレイヤーの頭・
  * {@code <mc-scene>}・ビットマップ書体）はビューが描く途中に公開の拡張の口（{@link McContent}・{@code McHostFont}）が Minecraft の文脈でテクスチャへ描く（{@link McDrawing}。M6f-7F）。キャレット・選択・一覧・ツールチップは
- * エンジンが描く。ゴーストの品物（{@code data-ghost-item}）は板の上に Minecraft の品物として重ねる（{@link #drawGhosts}）。
+ * エンジンが描く。ゴーストのアイテム（{@code data-ghost-item}）は板の上に Minecraft のアイテムとして重ねる（{@link #drawGhosts}）。
  *
  * <p>描けなかった（GL の失敗など）面は、間を空けて試し直し（{@link SurfaceRetry}）、その間は「表示できません」の板を出す
  * （{@link SurfaceRenderer}）。原因は同じ文書につき 1 度だけ記録する。
@@ -53,7 +53,7 @@ public final class MinecraftHostSurface {
     /** この時間描いていない出力を「使っていない」とみなす。 */
     static final long IDLE_MS = 2000;
     private static final int MAX_TEXTURE_SIDE = 4096;
-    /** ゴーストの品物の大きさ（CSS px。Minecraft のスロットの品物と同じく、ページの全ての上に重なる）。 */
+    /** ゴーストのアイテムの大きさ（CSS px。Minecraft のスロットのアイテムと同じく、ページの全ての上に重なる）。 */
     static final int GHOST_SIZE = 16;
 
     private record Key(String sessionId, int dprMilli) {
@@ -134,7 +134,7 @@ public final class MinecraftHostSurface {
             double now = ClientFrameClock.now();
             session.drawn(now, every);
             McDrawing.pass(world, now);
-            McDrawing.hostContext(); // 描き手が Minecraft の中身を描くときに戻る文脈（エンジンは自分の文脈で描く）
+            McDrawing.hostContext(); // レンダラーが Minecraft の中身を描くときに戻る文脈（エンジンは自分の文脈で描く）
             pass.canvas().flush(); // 描きかけの物を先に出し、この板との前後関係を保つ
             long frame = pass.frame().committed().frameNumber();
             double urgency = world ? surface.repaint.age(now) * SurfaceDetail.weight(looks.share) : 0;
@@ -197,7 +197,7 @@ public final class MinecraftHostSurface {
 
     private static float withinTexture(float dpr, int width, int height) { return Math.min(dpr, (float) MAX_TEXTURE_SIDE / Math.max(width, height)); }
 
-    /** 世界の面 {@code blocks}（ページを頼んだ面。分からなければ null）に初めて描くときの、ページの大きさ。 */
+    /** ワールドの面 {@code blocks}（ページを頼んだ面。分からなければ null）に初めて描くときの、ページの大きさ。 */
     public static PageSize pageSize(int width, int height, PageRequests.@org.jetbrains.annotations.Nullable Blocks blocks) {
         PageSize size = PageSize.of(width, height, SurfaceDetail.FINE);
         Minecraft mc = Minecraft.getInstance();
@@ -217,9 +217,9 @@ public final class MinecraftHostSurface {
         return (float) (scale * Minecraft.getInstance().getWindow().getGuiScale());
     }
 
-    /** 世界の面の映り方: 面の 1 px が窓の何画素か（{@code pixels}）と、長い辺が窓の高さの何割か（{@code share}）。 */
+    /** ワールドの面の映り方: 面の 1 px が窓の何画素か（{@code pixels}）と、長い辺が窓の高さの何割か（{@code share}）。 */
     private record Looks(double pixels, double share) {
-        /** 距離が無い（正射影。GUI のスロットの品物・シェーダーの影）: 回数は減らさず、細かさは変えない。 */
+        /** 距離が無い（正射影。GUI のスロットのアイテム・シェーダーの影）: 回数は減らさず、細かさは変えない。 */
         static final Looks FLAT = new Looks(0, 1);
     }
 
@@ -234,7 +234,7 @@ public final class MinecraftHostSurface {
 
     /**
      * ワールドの面を描く倍率: ページを作ったときに選んだ細かさ（{@link #pageSize}）。1 倍のページに寄って足りなくなったら 2 倍の出力を開き、
-     * あとは離れても戻さない（作るたびに止まるので）。遊ぶ人が 1 倍か 2 倍に決めていれば、映り方では選ばない。
+     * あとは離れても戻さない（作るたびに止まるので）。プレイヤーが 1 倍か 2 倍に決めていれば、映り方では選ばない。
      */
     private static float worldDensity(SessionContext session, Looks looks) {
         WorldSharpness choice = EnderFrameBuiltInConfig.CURRENT.worldSharpness;
@@ -248,8 +248,8 @@ public final class MinecraftHostSurface {
     }
 
     /**
-     * ゴーストの品物（要素の {@code data-ghost-item}。{@link SessionFrame#ghosts}）を、要素の枠の箱の中央の 16×16 に重ねる（板の上。
-     * 画面に平行な面だけ）。品物の中心が要素自身に当たらない（スクロールのポートの外へ出た・ほかの要素に覆われた）ものは描かない。
+     * ゴーストのアイテム（要素の {@code data-ghost-item}。{@link SessionFrame#ghosts}）を、要素の枠の箱の中央の 16×16 に重ねる（板の上。
+     * 画面に平行な面だけ）。アイテムの中心が要素自身に当たらない（スクロールのポートの外へ出た・ほかの要素に覆われた）ものは描かない。
      */
     private static void drawGhosts(PaintRequest pass, float sx, float sy) {
         SessionFrame f = pass.frame();
@@ -261,11 +261,11 @@ public final class MinecraftHostSurface {
         return snap.hitTest(x, y).map(hit -> hit.element().equals(element)).orElse(false);
     }
 
-    /** 描くゴーストの品物 1 つ: 品物の指定と、16×16 の左上（ビューの CSS px）。 */
+    /** 描くゴーストのアイテム 1 つ: アイテムの指定と、16×16 の左上（ビューの CSS px）。 */
     public record GhostPlacement(String item, double x, double y) {}
 
     /**
-     * フレーム {@code snap} の上でゴーストの品物 {@code ghosts} を置く位置（要素の枠の箱の中央の 16×16）。品物の中心と四隅が要素自身に
+     * フレーム {@code snap} の上でゴーストのアイテム {@code ghosts} を置く位置（要素の枠の箱の中央の 16×16）。アイテムの中心と四隅が要素自身に
      * 当たらない（スクロールのポートからはみ出した・ほかの要素に覆われた）もの・空の指定は除く。
      */
     public static List<GhostPlacement> ghostPlacements(FrameSnapshot snap, List<SessionFrame.Ghost> ghosts) {
@@ -277,7 +277,7 @@ public final class MinecraftHostSurface {
             if (r == null || r.getWidth() <= 0 || r.getHeight() <= 0) continue;
             double cx = r.getX() + r.getWidth() / 2, cy = r.getY() + r.getHeight() / 2;
             double x = cx - GHOST_SIZE / 2.0, y = cy - GHOST_SIZE / 2.0, far = GHOST_SIZE - 0.5;
-            // 品物の四隅と中心が要素自身に当たるときだけ描く（重ね描きは切り抜きを持たないので、ポートからはみ出す品物は描かない）
+            // アイテムの四隅と中心が要素自身に当たるときだけ描く（重ね描きは切り抜きを持たないので、ポートからはみ出すアイテムは描かない）
             boolean visible = hits(snap, ghost.element(), cx, cy) && hits(snap, ghost.element(), x + 0.5, y + 0.5)
                     && hits(snap, ghost.element(), x + far, y + 0.5) && hits(snap, ghost.element(), x + 0.5, y + far)
                     && hits(snap, ghost.element(), x + far, y + far);
@@ -289,7 +289,7 @@ public final class MinecraftHostSurface {
     /** ページの 1 部分を貼る所: ページの {@code (x, y)} から {@code w × h}（CSS px）を、姿勢 {@code pose} の板に。 */
     record Piece(Matrix4f pose, float x, float y, float w, float h) {}
 
-    /** ビュー {@code view} のフレーム {@code frame} を描き、その部分 {@code pieces} を世界へ並びの順に貼る（追跡表示の板。描画スレッド）。 */
+    /** ビュー {@code view} のフレーム {@code frame} を描き、その部分 {@code pieces} をワールドへ並びの順に貼る（追跡表示の板。描画スレッド）。 */
     static void drawPieces(View view, FrameSnapshot frame, List<Piece> pieces, PageCanvas canvas) {
         if (!RenderSystem.isOnRenderThread() || view.isClosed() || !HostGraphics.openGl()) return;
         canvas.flush();
@@ -383,7 +383,7 @@ public final class MinecraftHostSurface {
     /**
      * 新しい面を作った後に閉じる面（{@code table} は古く使った順に並ぶ表）。使っていない面を古い順に {@link #KEEP_IDLE} 個まで減らし、
      * それでも {@link #HARD_MAX} を超えるときだけ、描いている面も古い順に閉じる。{@code keep}（今作った面）は閉じない。表は項目を 1 度だけ
-     * 写して決め、引かない（使った順の表は引くと並びが変わり、回している途中なら {@code ConcurrentModificationException}。7H-7D）。
+     * コピーして決め、引かない（使った順の表は引くと並びが変わり、回している途中なら {@code ConcurrentModificationException}。7H-7D）。
      */
     static <K, V> java.util.List<K> evictions(Map<K, V> table, java.util.function.ToDoubleFunction<V> lastUsed, double now, K keep) {
         java.util.List<K> lruOrder = new java.util.ArrayList<>(table.size());

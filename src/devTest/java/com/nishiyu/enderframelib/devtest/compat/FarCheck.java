@@ -24,7 +24,7 @@ import org.joml.Vector3f;
  */
 final class FarCheck {
     private static final Minecraft MC = Minecraft.getInstance();
-    /** 見本のページの 6 色（上の段の左から。{@code devtest_swatches.html}）。 */
+    /** サンプルのページの 6 色（上の段の左から。{@code devtest_swatches.html}）。 */
     private static final int[][] SWATCHES = {{255, 255, 255}, {128, 128, 128}, {255, 255, 255}, {0, 192, 0}, {192, 0, 0}, {0, 0, 192}};
     /** 16×16 の看板の、奥行きと左下（正面から見て）の x。重ならないように並べる。 */
     private static final int[][] BOARDS = {{48, 8}, {100, 48}, {180, -44}, {250, 138}};
@@ -104,7 +104,7 @@ final class FarCheck {
         }
     }
 
-    /** 世界の点が映る画素。 */
+    /** ワールドの点が映る画素。 */
     private static Vector2d project(NativeImage img, double x, double y, double z) {
         var camera = MC.gameRenderer.getMainCamera();
         var eye = camera.getPosition();

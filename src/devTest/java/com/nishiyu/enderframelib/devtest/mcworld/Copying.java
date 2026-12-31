@@ -17,34 +17,34 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.LoggerFactory;
 
 /**
- * ワールドのフォルダーを写す仕事 1 つ。別のスレッドで仮の場所へ写し、写し終えた物だけを、サーバーのスレッドで本当の場所へ移す（{@link #finish}）ので、途中で
- * やめても落ちても、半端な写しは開かれない。元のワールドは読むだけで、写す間はほかの Minecraft が開けないように、鍵のファイルを（書かずに）押さえておく。
+ * ワールドのフォルダーをコピーする仕事 1 つ。別のスレッドで仮の場所へコピーし、コピーし終えた物だけを、サーバーのスレッドで本当の場所へ移す（{@link #finish}）ので、途中で
+ * やめても落ちても、半端なコピーは開かれない。元のワールドは読むだけで、コピーする間はほかの Minecraft が開けないように、鍵のファイルを（書かずに）押さえておく。
  */
 final class Copying {
     private static final String LOCK = "session.lock";
-    /** 写した後に残しておく空き（今のワールドが保存できなくなるのを防ぐ）。 */
+    /** コピーした後に残しておく空き（今のワールドが保存できなくなるのを防ぐ）。 */
     private static final long SPARE = 1L << 30;
-    /** 元のワールドの中の、写さない所（そのワールド自身の中の世界と、ほかのワールドの写し）。 */
+    /** 元のワールドの中の、コピーしない所（そのワールド自身の中のワールドと、ほかのワールドのコピー）。 */
     private static final Path OURS = Path.of("dimensions", McWorld.NAMESPACE);
 
     private static final class Stopped extends IOException { }
 
-    /** 試験だけが置く: 1 つ写すたびに 1 枚取り、無くなると、そこで止まって待つ（ふだんは null）。 */
+    /** 試験だけが置く: 1 つコピーするたびに 1 枚取り、無くなると、そこで止まって待つ（ふだんは null）。 */
     @Nullable
     static volatile Semaphore turns;
 
-    /** 写す途中で、{@link #turns} を待って止まっている。 */
+    /** コピーする途中で、{@link #turns} を待って止まっている。 */
     static boolean held() {
         Semaphore t = turns;
         return t != null && t.hasQueuedThreads();
     }
 
     final Path from, to;
-    /** 仮の置き場所。今の写しを片付けるときも使う。前に落ちて残った物は、次に写すときに消す。 */
+    /** 仮の置き場所。今のコピーを片付けるときも使う。前に落ちて残った物は、次にコピーするときに消す。 */
     private final Path work, part;
     private volatile long all, copied;
     private volatile boolean stop, done;
-    /** 写せなかった理由（写せれば null）。 */
+    /** コピーできなかった理由（コピーできれば null）。 */
     @Nullable
     private volatile String bad;
 
@@ -55,14 +55,14 @@ final class Copying {
         part = work.resolve("part-" + System.nanoTime());
     }
 
-    /** 写し始める。 */
+    /** コピーし始める。 */
     static Copying start(Path from, Path to, Path work) {
         Copying c = new Copying(from, to, work);
         Errands.run(c::run);
         return c;
     }
 
-    /** やめる（写しかけの物は、別のスレッドで消す）。 */
+    /** やめる（コピー途中の物は、別のスレッドで消す）。 */
     void cancel() {
         synchronized (part) {
             stop = true;
@@ -76,7 +76,7 @@ final class Copying {
 
     @Nullable String bad() { return bad; }
 
-    String text() { return all == 0 ? "ワールドを写す用意をしています" : String.format(Locale.ROOT, "ワールドを写しています %d%%（%s / %s）", Math.min(99, copied * 100 / all), size(copied), size(all)); }
+    String text() { return all == 0 ? "ワールドをコピーする用意をしています" : String.format(Locale.ROOT, "ワールドをコピーしています %d%%（%s / %s）", Math.min(99, copied * 100 / all), size(copied), size(all)); }
 
     static String size(long bytes) { return bytes < 1L << 30 ? String.format(Locale.ROOT, "%.1f MB", bytes / 1048576.0) : String.format(Locale.ROOT, "%.1f GB", bytes / 1073741824.0); }
 
@@ -87,17 +87,17 @@ final class Copying {
         try {
             wipe(work);
             hold(this::copy);
-            LoggerFactory.getLogger(McWorld.NAMESPACE).info("{} を写した（{}、{} ms）", from.getFileName(), size(all), (System.nanoTime() - t0) / 1_000_000);
+            LoggerFactory.getLogger(McWorld.NAMESPACE).info("{} をコピーした（{}、{} ms）", from.getFileName(), size(all), (System.nanoTime() - t0) / 1_000_000);
         } catch (Stopped e) {
             bad = "やめました";
         } catch (IOException | RuntimeException e) {
-            LoggerFactory.getLogger(McWorld.NAMESPACE).error("{} を写せない", from, e);
-            if (bad == null) bad = "ワールドを写せません（ログを見てください）";
+            LoggerFactory.getLogger(McWorld.NAMESPACE).error("{} をコピーできない", from, e);
+            if (bad == null) bad = "ワールドをコピーできません（ログを見てください）";
         } finally {
             if (bad != null) tidy(part);
             synchronized (part) {
                 done = true;
-                if (stop) Errands.run(() -> tidy(part)); // 写し終えてから、やめたと知った
+                if (stop) Errands.run(() -> tidy(part)); // コピーし終えてから、やめたと知った
             }
         }
     }
@@ -154,15 +154,15 @@ final class Copying {
             /** Windows のジャンクションは、フォルダーとしてここへ来る。 */
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes a) throws IOException {
-                if (a.isOther()) throw refuse("リンクが混ざっているので写せません: " + from.relativize(dir));
+                if (a.isOther()) throw refuse("リンクが混ざっているのでコピーできません: " + from.relativize(dir));
                 return from.relativize(dir).equals(OURS) ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
             }
 
-            /** リンクは、指す先がワールドの外かもしれないので写さない（たどらずに、ここへ来る）。 */
+            /** リンクは、指す先がワールドの外かもしれないのでコピーしない（たどらずに、ここへ来る）。 */
             @Override
             public FileVisitResult visitFile(Path file, BasicFileAttributes a) throws IOException {
                 if (stop) throw new Stopped();
-                if (!a.isRegularFile()) throw refuse("リンクが混ざっているので写せません: " + from.relativize(file));
+                if (!a.isRegularFile()) throw refuse("リンクが混ざっているのでコピーできません: " + from.relativize(file));
                 if (!file.equals(from.resolve(LOCK))) each.file(file, a.size());
                 return FileVisitResult.CONTINUE;
             }
@@ -175,7 +175,7 @@ final class Copying {
         work.toFile().delete();
     }
 
-    /** {@code root} を中身ごと消す。消せない物は残す（次に写すときに、また試す）。 */
+    /** {@code root} を中身ごと消す。消せない物は残す（次にコピーするときに、また試す）。 */
     static void wipe(Path root) {
         if (!Files.exists(root)) return;
         try {
@@ -201,7 +201,7 @@ final class Copying {
 
     // ------------------------------------------------------------------ サーバーのスレッド
 
-    /** 写し終えた物を、本当の場所へ移す（前の写しは捨てる）。名前を替えるだけなので、大きさによらずすぐ終わる。 */
+    /** コピーし終えた物を、本当の場所へ移す（前のコピーは捨てる）。名前を替えるだけなので、大きさによらずすぐ終わる。 */
     void finish() throws IOException {
         Path old = work.resolve("old-" + System.nanoTime());
         Files.createDirectories(to.getParent());

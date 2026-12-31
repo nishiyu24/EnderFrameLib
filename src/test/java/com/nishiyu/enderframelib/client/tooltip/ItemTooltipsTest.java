@@ -6,7 +6,7 @@ import com.nishiyu.enderframelib.api.client.TooltipPage;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** 品物のツールチップへ、どのページを出すか（EF8-7）。試験の JVM では品物を作れない（レジストリ）ので、品物を見ない条件で登録する。 */
+/** アイテムのツールチップへ、どのページを出すか（EF8-7）。試験の JVM ではアイテムを作れない（レジストリ）ので、アイテムを見ない条件で登録する。 */
 class ItemTooltipsTest {
     private final ItemTooltips tooltips = new ItemTooltips();
 

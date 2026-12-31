@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** サーバーの状態（{@code UIState}）のパケットの値を、画面の状態の店 {@link ReactiveStateStore} へ写す。 */
+/** サーバーの状態（{@code UIState}）のパケットの値を、画面の状態のストア {@link ReactiveStateStore} へコピーする。 */
 public final class ServerState {
     private ServerState() {}
 

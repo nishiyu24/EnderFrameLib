@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
  * 要素 1 つの全て。
  *
  * @param node      名前と属性（中の要素は入らない）
- * @param report    掛かった規則・勝った宣言・箱（箱の無い要素〈{@code display: none}〉なら null）
+ * @param report    掛かった規則・勝った宣言・ボックス（ボックスの無い要素〈{@code display: none}〉なら null）
  * @param value     欄に今入っている値（欄でなければ null。パスワードの欄は、字の数だけの {@code •}）
  * @param computed  算出スタイルのうち、見た目に効いているもの（{@link #SHOWN} の順。初めの値のままなら入らない）
  * @param inherited 受け継いだ文字の色と書体: 名前 → 書いてある所

@@ -7,7 +7,7 @@ import java.lang.invoke.MethodType;
 import java.util.function.BooleanSupplier;
 
 /**
- * Iris のシェーダーパックが世界を描いているか（EF7-2）。Iris の公開 API（{@code IrisApi}）を名前で引くので、Iris は要らず、入っていなければ
+ * Iris のシェーダーパックがワールドを描いているか（EF7-2）。Iris の公開 API（{@code IrisApi}）を名前で引くので、Iris は要らず、入っていなければ
  * いつも {@code false}。
  */
 public final class ShaderPack {

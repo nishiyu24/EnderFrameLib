@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * 見本のページの動画は MOD の資源か版を固定した URL で指す（M6f-7H-7B。以前は {@code media_test.html} の 9 箇所と確認用のパックの
+ * サンプルのページの動画は MOD の資源か版を固定した URL で指す（M6f-7H-7B。以前は {@code media_test.html} の 9 箇所と確認用のパックの
  * {@code video.html} が旧リポジトリの枝 {@code dev/core/…} に依り、分割や枝の作り直しで消えた）。配布 JAR の側は
  * {@link ModJarPackagingTest} が同じ検査（{@link MediaReferences}）を掛ける。確認用のパックは MOD の外（リポジトリの
  * {@code scripts/mod-manual}）にあり、MOD の試験はチェックアウトの外を読まないので、M6a-5B で MOD の側へ移すまでは見ない

@@ -10,7 +10,7 @@ import java.util.List;
  * {@code data-tracker}）の受け手。M6f-7D でエンジンの内部の {@code DeclarativeBindings.Handler} から MOD へ移した。
  */
 public interface DeclarationSink {
-    /** pub/sub のチャンネル {@code channel} の値 {@code path} を要素 {@code el} の {@code targetAttr}（{@code text} なら中身の文字）へ写す。 */
+    /** pub/sub のチャンネル {@code channel} の値 {@code path} を要素 {@code el} の {@code targetAttr}（{@code text} なら中身の文字）へコピーする。 */
     void bindData(Element el, String channel, String path, String targetAttr);
 
     /** チャンネル {@code channel} の一覧を、{@code template} の行で {@code el} へ仮想リストとして並べる。 */

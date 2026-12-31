@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** ページのコンテナの画面で、光る枠と手に持った品物をページの倍率で描き、枠を同じ所で当てる（EF7-4）。ほかの画面には何もしない。 */
+/** ページのコンテナの画面で、光る枠と手に持ったアイテムをページの倍率で描き、枠を同じ所で当てる（EF7-4）。ほかの画面には何もしない。 */
 @Mixin(AbstractContainerScreen.class)
 public abstract class ContainerScreenMixin {
     @Shadow protected @Nullable Slot hoveredSlot;

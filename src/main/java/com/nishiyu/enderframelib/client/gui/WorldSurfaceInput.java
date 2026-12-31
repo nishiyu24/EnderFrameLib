@@ -13,14 +13,14 @@ import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 世界に貼った面（ブロック・ホログラム）への入力の、Minecraft の側（M4-6a で {@code ClientScreenInteractionManager} から出した）: 照準の先のページを
- * 探し、攻撃・使用のキーとホイールを、世界の代わりにページへ渡す（何を渡すかは {@link SurfacePointer}）。画面とホログラムの描画を使うので画面の
+ * ワールドに貼った面（ブロック・ホログラム）への入力の、Minecraft の側（M4-6a で {@code ClientScreenInteractionManager} から出した）: 照準の先のページを
+ * 探し、攻撃・使用のキーとホイールを、ワールドの代わりにページへ渡す（何を渡すかは {@link SurfacePointer}）。画面とホログラムの描画を使うので画面の
  * パッケージに置く（セッションの操作 {@code ClientScreenInteractionManager} は描画も画面も知らない）。
  *
  * <p>ページへ渡すのは、照準が操作できるページに当たっていて、しゃがんでいない間だけ（EF5-1）。しゃがめば普通に掘れて置ける。掘れなくする保護ではない。</p>
  *
  * <p>押下は、Minecraft が tick の中でキーの押下を使う前に、同じ所（{@link KeyMapping#consumeClick}）から取る。割り当て直したキーでも、ほかの MOD が
- * キーを押したことにしても届き、取った押下は世界に効かない。押し続けている間に Minecraft が繰り返す掘る・使うは、
+ * キーを押したことにしても届き、取った押下はワールドに効かない。押し続けている間に Minecraft が繰り返す掘る・使うは、
  * {@link ClientEvents#interaction} で止める。</p>
  */
 public final class WorldSurfaceInput {
@@ -50,7 +50,7 @@ public final class WorldSurfaceInput {
         if (pressed && mc.player != null) mc.player.swing(InteractionHand.MAIN_HAND);
     }
 
-    /** {@code key} の、前の tick からの分。{@code take} なら、押下を取って世界に効かなくする。 */
+    /** {@code key} の、前の tick からの分。{@code take} なら、押下を取ってワールドに効かなくする。 */
     private static SurfacePointer.Key key(KeyMapping key, boolean take) {
         int clicks = 0;
         while (take && key.consumeClick()) clicks++;

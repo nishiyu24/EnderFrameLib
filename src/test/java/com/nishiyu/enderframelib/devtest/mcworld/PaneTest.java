@@ -29,7 +29,7 @@ class PaneTest {
 
     private static Pane.Window window(Direction into) { return new Pane.Window(new Vec3(100, 65, -200), new Cut(into, into.getAxis() == Direction.Axis.X ? 100 : -200), 4, 2, 640); }
 
-    /** 中の世界の点が映る、窓のうちの割合の場所（{@link WorldScene} と同じ: 目を動かさずに、回す・伸ばす・回すの順で場面を変え、カメラで見る）。 */
+    /** 中のワールドの点が映る、窓のうちの割合の場所（{@link WorldScene} と同じ: 目を動かさずに、回す・伸ばす・回すの順で場面を変え、カメラで見る）。 */
     private static double[] shown(Pane p, Vec3 at) {
         Vector3d v = new Vector3d(at.x - p.x(), at.y - p.y(), at.z - p.z());
         p.inner().transform(v);

@@ -14,7 +14,7 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 /**
- * 台本が書いた、映すページ: 名前（{@code 'mypack:shop'}）、HTML の本文（{@code '<p>…</p>'}）か、大きさなどを添えた表
+ * スクリプトが書いた、映すページ: 名前（{@code 'mypack:shop'}）、HTML の本文（{@code '<p>…</p>'}）か、大きさなどを添えた表
  * {@code {page: 'mypack:shop', width: 300, height: 200, id: 'shop'}}。
  *
  * @param name  ページの名前。本文なら null
@@ -26,7 +26,7 @@ record PageRef(@Nullable ResourceLocation name, @Nullable String html, @Nullable
     private static final Set<String> KEYS = Set.of("page", "html", "id", "width", "height");
     private static final int MAX_SIZE = 4096;
 
-    /** サーバーの台本の書いたページ。書き方が違えば、台本の行つきで投げる。サーバーに無いページは知らせる。 */
+    /** サーバーのスクリプトの書いたページ。書き方が違えば、スクリプトの行つきで投げる。サーバーに無いページは知らせる。 */
     static PageRef of(KubeJSContext cx, @Nullable Object written) { return ScriptCall.checked(cx, () -> read(cx, written)); }
 
     /** @throws IllegalArgumentException ページの書き方でない */
@@ -89,7 +89,7 @@ record PageRef(@Nullable ResourceLocation name, @Nullable String html, @Nullable
         return name != null ? Ui.datapack(name.toString()).size(width, height).session(id) : Ui.html(html).size(width, height).session(id);
     }
 
-    /** 世界に置くページの名前。サーバーを起動し直した後も読み直せるように、名前のあるものだけ。 */
+    /** ワールドに置くページの名前。サーバーを起動し直した後も読み直せるように、名前のあるものだけ。 */
     ResourceLocation placed() {
         if (name != null && UiOpener.isOnServer(name)) return name;
         throw new IllegalArgumentException("a page in the world has to be a file of the server, so that it can be shown again after a restart. Put it in kubejs/data/mypack/enderframe_ui/board.html and write 'mypack:board'");

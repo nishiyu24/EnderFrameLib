@@ -72,8 +72,8 @@ public final class MonitorGameTest {
         helper.assertTrue(Monitor.at(level, first).face().equals(new Face(first, Direction.NORTH, 2, 1)), "the monitor did not become one screen: " + Monitor.at(level, first).face());
         helper.assertTrue("".equals(shown(helper, first)), "someone plays at a new monitor: " + shown(helper, first));
 
-        // 断る: 権限・遠い・裏・画面でない所・右のブロック・消えた画面・読み込まれていない塊・世界の外・観戦
-        refused(helper, c, first, "中の世界に入る権限がありません", "a player without permission");
+        // 断る: 権限・遠い・裏・画面でない所・右のブロック・消えた画面・読み込まれていない塊・ワールドの外・観戦
+        refused(helper, c, first, "中のワールドに入る権限がありません", "a player without permission");
         stand(a, first, 7);
         refused(helper, a, first, InnerWorld.FAR, "from 7 blocks away");
         stand(a, first, -3);
@@ -117,11 +117,11 @@ public final class MonitorGameTest {
             stand(a, first, 2);
             enters(helper, a, first);
             helper.assertTrue(a.outer.hurt(level.damageSources().genericKill(), 1), "a was not hurt");
-            out(helper, a, "傷ついたので、中の世界から出ました");
+            out(helper, a, "傷ついたので、中のワールドから出ました");
             enters(helper, a, first);
             a.outer.kill();
         }).thenExecuteAfter(3, () -> {
-            out(helper, a, "傷ついたので、中の世界から出ました");
+            out(helper, a, "傷ついたので、中のワールドから出ました");
             stand(b, first, 2);
             refused(helper, a, first, "今は遊べません", "a dead player");
             enters(helper, b, first);
@@ -139,7 +139,7 @@ public final class MonitorGameTest {
         }).thenSucceed();
     }
 
-    /** 中の世界には、モニターを置けない（中の世界の中で、もう 1 つの画面を持たない。場所と次元の名前で覚えるので、外の同じ場所の画面とも混ざる）。 */
+    /** 中のワールドには、モニターを置けない（中のワールドの中で、もう 1 つの画面を持たない。場所と次元の名前で覚えるので、外の同じ場所の画面とも混ざる）。 */
     @GameTest(template = "empty_floor", batch = "mcworld_monitor_nested", timeoutTicks = 4_000)
     public static void aMonitorCannotBePlacedInside(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

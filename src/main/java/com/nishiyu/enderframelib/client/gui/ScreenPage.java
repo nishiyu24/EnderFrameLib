@@ -160,7 +160,7 @@ public final class ScreenPage implements ScreenSupport {
 
     @Override
     public void load(boolean force) {
-        openSession().stillInUse(); // 最初の 1 フレームを描く前から、重い世界の画面より先に組む（EF3-10）
+        openSession().stillInUse(); // 最初の 1 フレームを描く前から、重いワールドの画面より先に組む（EF3-10）
         input.bindScreen();
         hooks.registerActions();
         hooks.layout();
@@ -236,7 +236,7 @@ public final class ScreenPage implements ScreenSupport {
 
     // ------------------------------------------------------------------ 1 フレーム
 
-    /** 描く前の論理の側（M4-6b）: 画面の値を DOM へ写し、変わっていれば組ませる。サーバーのページがまだ無ければ頼む。 */
+    /** 描く前の論理の側（M4-6b）: 画面の値を DOM へコピーし、変わっていれば組ませる。サーバーのページがまだ無ければ頼む。 */
     @Override
     public void beforeFrame() {
         input.state().syncToDom();
@@ -257,7 +257,7 @@ public final class ScreenPage implements ScreenSupport {
 
     private boolean underTool(double webX, double webY) { return PageTool.get().covers(offsetX() + webX * scale(), offsetY() + webY * scale()); }
 
-    /** 描画の側（M4-6b）: ビューが確定したフレームの値を面として描き（ページの CSS px のまま）、道具に知らせる。 */
+    /** 描画の側（M4-6b）: ビューが確定したフレームの値を面として描き（ページの CSS px のまま）、ツールに知らせる。 */
     @Override
     public void draw(GuiGraphics graphics, Font font, double webX, double webY) {
         SessionContext session = session();
@@ -305,7 +305,7 @@ public final class ScreenPage implements ScreenSupport {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         narration.used();
-        if (keyCode == GLFW.GLFW_KEY_F5 && EnderFrameBuiltInConfig.CURRENT.developerMode) { // 遊ぶ人には効かせない: 打った文字と Java でつないだリスナーを消す（EF6-1）
+        if (keyCode == GLFW.GLFW_KEY_F5 && EnderFrameBuiltInConfig.CURRENT.developerMode) { // プレイヤーには効かせない: 打った文字と Java でつないだリスナーを消す（EF6-1）
             readAgain();
             return true;
         }
@@ -376,7 +376,7 @@ public final class ScreenPage implements ScreenSupport {
         PoseStack pose = guiGraphics.pose();
         pose.pushPose();
         pose.translate(toX, toY, 0);
-        pose.scale(scale(), scale(), scale()); // 奥行きも同じだけ（違うと、立体の品物の明るさが変わる）
+        pose.scale(scale(), scale(), scale()); // 奥行きも同じだけ（違うと、立体のアイテムの明るさが変わる）
         pose.translate(-fromX, -fromY, 0);
         try {
             draw.run();

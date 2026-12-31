@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** 世界の面を描き直す順番（EF3-2）: 1 フレームの枚数を抑え、どの面も待ち続けない。 */
+/** ワールドの面を描き直す順番（EF3-2）: 1 フレームの枚数を抑え、どの面も待ち続けない。 */
 class RepaintTurnsTest {
     private final RepaintTurns<Integer> turns = new RepaintTurns<>();
 

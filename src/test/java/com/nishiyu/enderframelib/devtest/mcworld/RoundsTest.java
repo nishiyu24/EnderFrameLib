@@ -20,7 +20,7 @@ class RoundsTest {
         assertEquals(30, seen[4]);
     }
 
-    /** 見る物が重くても、決めた時間で止まる（残りの時間で、区画を写す番が来る）。止まっても、次は続きから見る。 */
+    /** 見る物が重くても、決めた時間で止まる（残りの時間で、区画をコピーする番が来る）。止まっても、次は続きから見る。 */
     @Test
     void slowLooksStopInTimeAndGoOnFromThere() {
         Rounds r = new Rounds();

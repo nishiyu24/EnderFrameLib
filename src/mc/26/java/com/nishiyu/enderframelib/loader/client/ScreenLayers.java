@@ -5,7 +5,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
-/** 画面を描く段の知らせ。26 では、品物の枠のある画面の分を、Minecraft ではなく画面が出す。 */
+/** 画面を描く段の知らせ。26 では、アイテムの枠のある画面の分を、Minecraft ではなく画面が出す。 */
 public final class ScreenLayers {
     private ScreenLayers() {}
 

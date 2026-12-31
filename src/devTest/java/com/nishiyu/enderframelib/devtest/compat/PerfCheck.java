@@ -49,7 +49,7 @@ import org.lwjgl.opengl.GL11;
 
 /**
  * 実用に足るかの計測（EF0-1。{@code -Dcompat.check=perf,perf.scenes=B}）。場面と合格の線は {@code docs/MOD_IMPROVEMENT_PLAN.md} の EF0-1 にあり、
- * 線は測る前に決めた。ここの {@link #LINES} はその写しなので、片方だけを変えない。どの値も、同じ起動・同じ場所で画面を出していないときとの差。
+ * 線は測る前に決めた。ここの {@link #LINES} はそのコピーなので、片方だけを変えない。どの値も、同じ起動・同じ場所で画面を出していないときとの差。
  * 前に見ている画面（B1・C）は、「あり」と「なし」を数フレームごとに切り替えて比べる（{@link PerfDiff}）。切り替えられないものは、出す前と後に比べ、
  * 3 回の中央値で決める。描き直しの回数と枚数は、ここではなく単体試験（{@code RepaintSequenceTest}）が見る。結果は起動先の {@code compat/perf-<場面>.tsv} とログ。場面ごとの起動に分けて順に回す（{@code scripts/perf-check.ps1}。並べると
  * 値が狂う）。
@@ -123,7 +123,7 @@ final class PerfCheck {
         report();
     }
 
-    // ------------------------------------------------------------------ 道具
+    // ------------------------------------------------------------------ ツール
 
     private static void note(String line, Object... args) {
         String text = String.format(Locale.ROOT, line, args);
@@ -280,7 +280,7 @@ final class PerfCheck {
     private static boolean everyFrame() { return EnderFrameBuiltInConfig.CURRENT.worldRepaints == WorldRepaints.UNLIMITED; }
 
     /**
-     * C: 動く 3×2 の画面 4 枚（2 列 2 段）を、3 つの距離から見る。世界の面は約 30 回/秒しか描き直さず、間隔の中央値に入らないので、GPU は毎フレーム
+     * C: 動く 3×2 の画面 4 枚（2 列 2 段）を、3 つの距離から見る。ワールドの面は約 30 回/秒しか描き直さず、間隔の中央値に入らないので、GPU は毎フレーム
      * 描き直す別の起動（{@code compat.set=worldRepaints=Unlimited}）で取る。
      */
     private static void moving() {
@@ -297,7 +297,7 @@ final class PerfCheck {
         emptied();
     }
 
-    /** D: 54 枠の箱。回ごとに違う品物を入れるので、開くときの値には品物の絵を作る費用も入る。比べる相手に、同じ中身の Minecraft の箱も開く。 */
+    /** D: 54 枠のチェスト。回ごとに違うアイテムを入れるので、開くときの値にはアイテムの絵を作る費用も入る。比べる相手に、同じ中身の Minecraft のチェストも開く。 */
     private static void container() {
         command(FRONT);
         Pair before = pair("画面なし");
@@ -309,13 +309,13 @@ final class PerfCheck {
             value("D shown", o.shown());
             doing(() -> key(InputConstants.KEY_ESCAPE));
             emptied();
-            // 開く瞬間の内訳: 品物の無いページを開くときと、ビューを 1 つ作るだけのとき
+            // 開く瞬間の内訳: アイテムの無いページを開くときと、ビューを 1 つ作るだけのとき
             Opening plain = PerfMeter.opening("perf_plain", () -> server(p -> EnderFrameAPI.get().open(p, Ui.datapack(STILL).session("perf_plain"))));
-            value("参考 品物の無いページ longest", plain.longest());
+            value("参考 アイテムの無いページ longest", plain.longest());
             doing(() -> key(InputConstants.KEY_ESCAPE));
             emptied();
             Opening pictures = PerfMeter.opening("perf_pictures", () -> server(p -> EnderFrameAPI.get().open(p, Ui.html(PerfContainer.pictures(now + 2 * ROUNDS)).size(178, 222).session("perf_pictures"))));
-            value("参考 品物の絵 54 個のページ longest", pictures.longest());
+            value("参考 アイテムの絵 54 個のページ longest", pictures.longest());
             doing(() -> key(InputConstants.KEY_ESCAPE));
             emptied();
             value("参考 ビューを作る", on(() -> {
@@ -326,19 +326,19 @@ final class PerfCheck {
                 return ms;
             }));
             Opening again = PerfMeter.opening(PerfContainer.SESSION, () -> server(p -> PerfContainer.open(p, now)));
-            value("参考 同じ品物の 2 回目 longest", again.longest());
+            value("参考 同じアイテムの 2 回目 longest", again.longest());
             Pair ours = pair("D");
             if (round == 1) shot("perf-d");
             doing(() -> key(InputConstants.KEY_ESCAPE));
             emptied();
-            value("参考 Minecraft の箱 longest", PerfMeter.opening(null, () -> server(p -> PerfContainer.openVanilla(p, now + ROUNDS))).longest());
-            Pair vanilla = pair("Minecraft の箱");
+            value("参考 Minecraft のチェスト longest", PerfMeter.opening(null, () -> server(p -> PerfContainer.openVanilla(p, now + ROUNDS))).longest());
+            Pair vanilla = pair("Minecraft のチェスト");
             doing(() -> key(InputConstants.KEY_ESCAPE));
             until(() -> MC.screen == null, 5000);
             Pair after = pair("画面なし");
             Base base = Base.of(before, after);
             against("D", ours, base);
-            against("参考 Minecraft の箱", vanilla, base);
+            against("参考 Minecraft のチェスト", vanilla, base);
             before = after;
         }
     }

@@ -16,7 +16,7 @@ class CssEditTest {
     private static CssRule rule(int at) { return CssReader.rules(CSS).get(at); }
 
     @Test
-    @DisplayName("規則の選択子・行・宣言の場所を読む。規則の中の規則と @media の中も")
+    @DisplayName("規則のセレクター・行・宣言の場所を読む。規則の中の規則と @media の中も")
     void readsRulesWithTheirPlaces() {
         assertEquals(List.of(List.of(".a", ".b>i"), List.of(".c"), List.of(".d"), List.of(".e")), CssReader.rules(CSS).stream().map(CssRule::selectors).toList());
         assertEquals(List.of("color=red", "background=url(a;b), linear-gradient(red, blue)"), rule(0).declarations().stream().map(d -> d.name() + "=" + d.value()).toList());

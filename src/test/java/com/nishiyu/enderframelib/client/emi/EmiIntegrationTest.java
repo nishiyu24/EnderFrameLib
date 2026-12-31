@@ -20,7 +20,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-/** EMI との連携（EF7-5）を、EMI の API の型だけで動かす。品物の受け渡しは、EMI の本体と実機の台本 {@code viewer} で見る。 */
+/** EMI との連携（EF7-5）を、EMI の API の型だけで動かす。アイテムの受け渡しは、EMI の本体と実機のスクリプト {@code viewer} で見る。 */
 @ExtendWith(MinecraftTestBootstrap.class)
 public class EmiIntegrationTest {
     @AfterEach

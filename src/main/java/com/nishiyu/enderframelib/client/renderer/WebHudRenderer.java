@@ -73,7 +73,7 @@ public final class WebHudRenderer {
 
     /**
      * 1 フレームの HUD の用意（M4-6b。描画の前に {@code RenderFrameEvent.Pre} から）: サーバーとの同期の確認・画面の大きさ・
-     * 照準の先のデータをテンプレートへ写す。写した変更は同じフレームの描画キューの消化で絵になる。
+     * 照準の先のデータをテンプレートへコピーする。コピーした変更は同じフレームの描画キューの消化で絵になる。
      */
     private static void onFrameStart() {
         Minecraft mc = Minecraft.getInstance();

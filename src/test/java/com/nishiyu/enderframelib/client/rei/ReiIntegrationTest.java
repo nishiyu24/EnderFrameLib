@@ -24,7 +24,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-/** REI との連携（EF7-5）を、REI の API の型だけで動かす。品物の受け渡しは、REI の本体と実機の台本 {@code viewer} で見る。 */
+/** REI との連携（EF7-5）を、REI の API の型だけで動かす。アイテムの受け渡しは、REI の本体と実機のスクリプト {@code viewer} で見る。 */
 @ExtendWith(MinecraftTestBootstrap.class)
 public class ReiIntegrationTest {
     @AfterEach
@@ -41,26 +41,26 @@ public class ReiIntegrationTest {
     }
 
     @Test
-    @DisplayName("一覧から運んだ品物は、その位置の的へ入る。的の外と、品物でも液体でもない物は REI に返す")
+    @DisplayName("一覧から運んだアイテムは、その位置のドロップ先へ入る。ドロップ先の外と、アイテムでも液体でもない物は REI に返す")
     void aDraggedStackGoesToThePage() throws ReflectiveOperationException {
         ViewerProbe screen = ViewerProbe.open();
         DraggableStackVisitor<Screen> drops = new ReiIntegration.PageDrops();
         assertTrue(drops.isHandingScreen(screen));
         Rect2i third = ViewerAnswers.targets(screen).get(2).screenBounds();
         int x = third.getX() + third.getWidth() / 2, y = third.getY() + third.getHeight() / 2;
-        ItemStack stack = ItemStack.EMPTY; // 試験の JVM では品物を作れない（レジストリ）
+        ItemStack stack = ItemStack.EMPTY; // 試験の JVM ではアイテムを作れない（レジストリ）
         assertEquals(DraggedAcceptorResult.ACCEPTED, drops.acceptDraggedStack(at(screen, x, y), dragged(stack)));
         assertEquals("filter-2", screen.dropped.get(0)[0]);
         assertSame(stack, screen.dropped.get(0)[1]);
-        assertEquals(DraggedAcceptorResult.PASS, drops.acceptDraggedStack(at(screen, 0, 0), dragged(stack)), "的の外");
+        assertEquals(DraggedAcceptorResult.PASS, drops.acceptDraggedStack(at(screen, 0, 0), dragged(stack)), "ドロップ先の外");
         assertEquals(DraggedAcceptorResult.PASS, drops.acceptDraggedStack(at(screen, x, y), dragged("not an item")));
         assertEquals(1, screen.dropped.size());
-        assertEquals(1, drops.getDraggableAcceptingBounds(at(screen, x, y), dragged(stack)).count(), "的を塗る");
+        assertEquals(1, drops.getDraggableAcceptingBounds(at(screen, x, y), dragged(stack)).count(), "ドロップ先を塗る");
         assertEquals(0, drops.getDraggableAcceptingBounds(at(screen, x, y), dragged("not an item")).count());
     }
 
     @Test
-    @DisplayName("中身の無い材料は品物として扱わない")
+    @DisplayName("中身の無い材料はアイテムとして扱わない")
     void anEmptyStackIsNothing() {
         assertNull(ReiIntegration.value(ViewerProbe.fake(EntryStack.class, Map.of("isEmpty", true))));
         assertEquals(List.of(), ViewerAnswers.targets(null));

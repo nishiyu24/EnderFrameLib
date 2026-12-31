@@ -98,7 +98,7 @@ final class EditRows {
     private @Nullable Field field;
     private long fields;
     private String said = "";
-    /** 書き替えられる札を出しているか。 */
+    /** 書き替えられるタブを出しているか。 */
     private boolean on;
 
     EditRows(OwnPage panel, PanelWindow window) {
@@ -116,7 +116,7 @@ final class EditRows {
     // ------------------------------------------------------------------ 行（Details が作る間）
 
     /**
-     * ページ {@code session} の要素 {@code at} の、{@code of} の札の行。
+     * ページ {@code session} の要素 {@code at} の、{@code of} のタブの行。
      *
      * @param known ページのファイルを調べ終えたか。終えるまでと、打っている欄の行が一時だけ無い間（{@code display: none} と打つと、箱が無くなる）は、
      *              前の行のまま: 作り直すと、打っている途中で欄が消える
@@ -160,7 +160,7 @@ final class EditRows {
 
     // ------------------------------------------------------------------ 値
 
-    /** @param on 書き替えられる札を出しているか */
+    /** @param on 書き替えられるタブを出しているか */
     void show(BiConsumer<String, Object> put, boolean on) {
         this.on = on;
         Page page = target == null ? null : pages.get(target);

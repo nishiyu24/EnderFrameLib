@@ -49,7 +49,7 @@ final class RestCheck {
         place(-3, -60, 6, SWATCHES, "96 64", "rest_value");
         shown(14);
         logicPerSecond("rest_moving", 2000);
-        say(rate > 24 && rate < 40, "動く画面は、描き直す拍で動かす（%.1f 回/秒、%d fps）", rate, on(MC::getFps));
+        say(rate > 24 && rate < 40, "動く画面は、描き直す間隔で動かす（%.1f 回/秒、%d fps）", rate, on(MC::getFps));
 
         AtomicInteger ticks = new AtomicInteger();
         page("rest_value", s -> s.view().window().setInterval(ticks::incrementAndGet, 100));
@@ -154,7 +154,7 @@ final class RestCheck {
         doing(page::close);
     }
 
-    // ---- 道具
+    // ---- ツール
 
     /** 最後の {@link #logicPerSecond} の答え。 */
     private static double rate;

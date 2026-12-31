@@ -4,7 +4,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 
-/** 形を組む別のスレッド。仕事には写しだけを渡し、終わった結果は {@link WorldScene#offer} へ入れる。 */
+/** 形を組む別のスレッド。仕事にはコピーだけを渡し、終わった結果は {@link WorldScene#offer} へ入れる。 */
 final class Workers implements AutoCloseable {
     /** 同時に頼む組み立ての数と、見え方の当て直しの数（取り込みを待つ結果を含む）、取り込みを待つ区画の数の上限。 */
     private static final int BUILDS = 48, FILLS = 16, WAITING = 256;

@@ -13,7 +13,7 @@ public interface PageOwner {
     /** サーバーへ送ると書いた操作（{@code onclick="server:buy:3"}）も、送らずに受けるか。 */
     boolean takesServerActions();
 
-    /** 道具が自分のために開いたページか（DevTools のパネル）。ページの一覧にも、計測にも、数えない（EF13-12）。 */
+    /** ツールが自分のために開いたページか（DevTools のパネル）。ページの一覧にも、計測にも、数えない（EF13-12）。 */
     default boolean isTool() { return false; }
 
     /** 直されたファイルをページに出す直前（Minecraft のスレッド）。ページは、まだ前の姿。 */

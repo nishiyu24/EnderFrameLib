@@ -8,7 +8,7 @@ public interface FrameSource {
      * @param gpuPercent   フレームの間隔のうち、GPU が働いていた割合（測れなければ 0）
      * @param serverTickMs 同じゲームの中のサーバーの、1 tick の時間（無ければ 0）
      * @param memoryUsed   使っているメモリと、使える上限（バイト）
-     * @param collectedMs  集め始めてから、ごみ集めに掛かった時間
+     * @param collectedMs  集め始めてから、GCに掛かった時間
      */
     record Around(double gpuPercent, double serverTickMs, long memoryUsed, long memoryMost, long collectedMs) {}
 

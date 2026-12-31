@@ -26,7 +26,7 @@ io.github.bulixengine.platform.HostGpu io.github.bulixengine.platform.gpu.HostGp
 # 26.3 は、傷を受けた直後の無敵（保存しない）と、消えない無敵（Invulnerable として保存する）を分けた
 ~[EntityValues.java] \bentity\.isInvulnerable\(\) => entity.isPermanentlyInvulnerable()
 
-# 26.3 では、部品の一覧が名前だけを返し、品物の枠を指しているかの口の名前が替わった
+# 26.3 では、部品の一覧が名前だけを返し、アイテムの枠を指しているかの口の名前が替わった
 ~[api/ItemText] \bfor \(var e : stack\.getComponentsPatch\(\)\.entrySet\(\)\) => for (var e : stack.getComponentsPatch().keySet().stream().map(t -> java.util.Map.<DataComponentType<?>, Optional<?>>entry(t, Optional.ofNullable(stack.getComponentsPatch().getPatch(t)))).toList())
 ~ \bwindow\.isFullscreen\(\) => window.isWindowFullscreen()
 ~ \.getGuiLeft\(\) => .getLeftPos()
@@ -40,10 +40,10 @@ io.github.bulixengine.platform.HostGpu io.github.bulixengine.platform.gpu.HostGp
 ~[ServerSettingsGameTest] permissions\(2\), "",$ => permissions(2),
 ~[ServerSettingsGameTest] \bCommonComponents\.EMPTY, null, null\) => CommonComponents.EMPTY, null)
 
-# 実機の台本: SDL のキーの知らせは、打つ字の番号も持つ（JEI の検索の欄が見る）
+# 実機のスクリプト: SDL のキーの知らせは、打つ字の番号も持つ（JEI の検索の欄が見る）
 ~[devtools/game/OsInput] \bnew KeyEvent\(key, 0, held\) => new KeyEvent(key, org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode(key, (short) 0, true), held)
 
-# DevTools の Mixin（窓へ写す口の、型の場所）
+# DevTools の Mixin（窓へコピーする口の、型の場所）
 ~[devtools/mixin/] com/mojang/blaze3d/systems/GpuSurface; => com/mojang/renderpearl/api/device/GpuSurface;
 ~[devtools/mixin/] com/mojang/blaze3d/systems/CommandEncoder; => com/mojang/renderpearl/api/commands/CommandEncoder;
 ~[devtools/mixin/] com/mojang/blaze3d/textures/GpuTextureView; => com/mojang/renderpearl/api/textures/GpuTextureView;

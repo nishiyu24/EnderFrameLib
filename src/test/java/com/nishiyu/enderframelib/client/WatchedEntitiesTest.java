@@ -15,7 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** サーバーに頼んだ実体の値。サーバーは変わったものだけを送る（EF2-10・EF3-3）。 */
+/** サーバーに頼んだエンティティの値。サーバーは変わったものだけを送る（EF2-10・EF3-3）。 */
 class WatchedEntitiesTest {
     private final List<WatchEntitiesC2SPacket> sent = new ArrayList<>();
 
@@ -35,7 +35,7 @@ class WatchedEntitiesTest {
     }
 
     @Test
-    @DisplayName("実体の値だけが届いても、照準の値は消えない。届いた実体だけが変わり、空で届いた実体だけが消える")
+    @DisplayName("エンティティの値だけが届いても、照準の値は消えない。届いたエンティティだけが変わり、空で届いたエンティティだけが消える")
     void onlyWhatArrivesChanges() {
         receive(true, Map.of("Health", "20"), Map.of(7, Map.of("Health", "5"), 8, Map.of("Health", "6")));
         receive(false, null, Map.of(7, Map.of("Health", "4")));

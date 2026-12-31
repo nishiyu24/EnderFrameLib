@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** パネルが使う、ゲームの窓と画面（試験は替える）。Minecraft のスレッドだけ。 */
 class PanelWindow {
-    /** 世界のページを指せる距離（ブロック）。 */
+    /** ワールドのページを指せる距離（ブロック）。 */
     private static final double REACH = 64;
 
     /** DevTools のキーと印を出してよいか。 */
@@ -62,7 +62,7 @@ class PanelWindow {
 
     private static Window window() { return Minecraft.getInstance().getWindow(); }
 
-    /** 窓の右の側を、パネルに分けられるか。ページの絵を窓へ直に写すので、OpenGL で描いているときだけ。 */
+    /** 窓の右の側を、パネルに分けられるか。ページの絵を窓へ直にコピーするので、OpenGL で描いているときだけ。 */
     boolean divides() { return HostGraphics.openGl(); }
 
     /** 今、窓の右の側を使っている物（無ければ null）。 */
@@ -94,7 +94,7 @@ class PanelWindow {
     private List<String> layers = List.of();
     private final List<String> drawing = new ArrayList<>();
 
-    /** 見る対象にするゲームの画面（道具の透明な画面は除く）。 */
+    /** 見る対象にするゲームの画面（ツールの透明な画面は除く）。 */
     @Nullable Screen gameScreen() { return screen() instanceof PanelScreen ? null : screen(); }
 
     /** 前のフレームに描いた HUD の層。 */
@@ -135,7 +135,7 @@ class PanelWindow {
 
     void closeScreen() { if (gameScreen() != null) screen().onClose(); }
 
-    /** カーソルの下の、世界に貼ったページの要素。 */
+    /** カーソルの下の、ワールドに貼ったページの要素。 */
     @Nullable PageMarks.OnPage inWorld(double x, double y) {
         SurfaceHit hit = SurfaceHitResolver.underCursor(Minecraft.getInstance(), x, y, REACH);
         SessionContext session = hit == null ? null : ClientWebManager.getSession(hit.sessionId());
@@ -145,7 +145,7 @@ class PanelWindow {
 
     // ------------------------------------------------------------------ ページへの操作
 
-    /** ここから閉じられるページか: 今の画面か、HUD。世界に貼ったページは、置いた側が閉じる。 */
+    /** ここから閉じられるページか: 今の画面か、HUD。ワールドに貼ったページは、置いた側が閉じる。 */
     boolean closes(SessionContext page) { return isScreen(page) || isHud(page); }
 
     boolean isScreen(SessionContext page) { return screen() instanceof EnderScreen shown && shown.getWebSessionId().equals(page.sessionId()); }

@@ -58,10 +58,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 中の世界（3 つの次元 {@link InnerLevels}）と、そこにいるプレイヤーの持ち主（サーバーのスレッドだけ）。人が入ると開き、全員が出ると保存して閉じる。
+ * 中のワールド（3 つの次元 {@link InnerLevels}）と、そこにいるプレイヤーの持ち主（サーバーのスレッドだけ）。人が入ると開き、全員が出ると保存して閉じる。
  *
  * <p>中のプレイヤーは本物の {@link ServerPlayer} だが、サーバーのプレイヤーの一覧には載せない（{@code /list}・タブ・外の保存に出ない）。Minecraft は
- * 音・ピストン・天気などを「一覧の中の、同じ名前の次元にいる人」に送り、門や復活の行き先を次元の表から引くので、中の処理の間だけ、一覧を中の人だけに、
+ * 音・ピストン・天気などを「一覧の中の、同じ名前の次元にいる人」に送り、ポータルや復活の行き先を次元の表から引くので、中の処理の間だけ、一覧を中の人だけに、
  * 表を中の次元に替える（{@link #inside}）。逆に、中の死亡や進捗の知らせも外の人には届かない。</p>
  */
 @EventBusSubscriber(modid = McWorld.OWNER)
@@ -75,13 +75,13 @@ final class InnerWorld {
     private static final long TICK = 50_000_000;
     /** 閉じるときに 1 刻みで使う時間と、外のワールドを終えるときに閉じ切るのを待つ長さ（ns）。 */
     private static final long CLOSING = 10_000_000, SHUT = 30_000_000_000L;
-    private static final String REFUSED = "中の世界に入る権限がありません", TAKEN = "ほかの人が遊んでいます", ELSEWHERE = "別のモニターで遊んでいます", SAME = "同じ人の記録で、ほかの人が遊んでいます", HURT = "傷ついたので、中の世界から出ました", UNFIT = "今は遊べません";
+    private static final String REFUSED = "中のワールドに入る権限がありません", TAKEN = "ほかの人が遊んでいます", ELSEWHERE = "別のモニターで遊んでいます", SAME = "同じ人の記録で、ほかの人が遊んでいます", HURT = "傷ついたので、中のワールドから出ました", UNFIT = "今は遊べません";
     /** モニターで続けられない理由（クライアントも同じ言葉を使う）。 */
     static final String BROKEN = "モニターが映っていません", FAR = "モニターから離れました";
     /** モニターで遊び始められる・続けられる遠さの、手の届く長さへの足し分（Minecraft の、ブロックを使うとき・容れ物を開いたままにするときと同じ）。 */
     static final double REACH = 1, STAY = 4;
 
-    /** 計測: 中の世界に使った刻みの数と時間（ns）、刻みの合間にした塊の仕事の時間（ns）、送った・受けた大きさ。 */
+    /** 計測: 中のワールドに使った刻みの数と時間（ns）、刻みの合間にした塊の仕事の時間（ns）、送った・受けた大きさ。 */
     record Cost(long ticks, long nanos, long chunks, long down, long up) { }
 
     /** 遊んでいるモニター。 */
@@ -98,7 +98,7 @@ final class InnerWorld {
 
     private static final class Guest {
         final UUID outer;
-        /** 中の世界での UUID と、ほかの MOD に見せる UUID（{@link #alias}）。 */
+        /** 中のワールドでの UUID と、ほかの MOD に見せる UUID（{@link #alias}）。 */
         final UUID inner, alias;
         /** 遊んでいるモニター（画面で遊んでいれば null）。 */
         @Nullable
@@ -135,7 +135,7 @@ final class InnerWorld {
 
     // ------------------------------------------------------------------ 開く
 
-    /** @param folder いつもの中の世界（{@link #folder(MinecraftServer)}）か、ほかのワールドの写し */
+    /** @param folder いつもの中のワールド（{@link #folder(MinecraftServer)}）か、ほかのワールドのコピー */
     private InnerWorld(MinecraftServer server, Path folder) throws IOException {
         long t0 = System.nanoTime(), t1;
         this.server = server;
@@ -158,18 +158,18 @@ final class InnerWorld {
             storage.safeClose();
             throw e;
         }
-        LOG.info("中の世界を開いた: {}、次元 {} ms、初めの場所 {} ms、種 {}", folder.getFileName(), (t1 - t0) / 1_000_000, (System.nanoTime() - t1) / 1_000_000, file.terrain.options().seed());
+        LOG.info("中のワールドを開いた: {}、次元 {} ms、初めの場所 {} ms、種 {}", folder.getFileName(), (t1 - t0) / 1_000_000, (System.nanoTime() - t1) / 1_000_000, file.terrain.options().seed());
     }
 
-    /** いつもの中の世界のフォルダー。並びは普通のセーブと同じ（ネザーは {@code DIM-1}、エンドは {@code DIM1}）。 */
+    /** いつもの中のワールドのフォルダー。並びは普通のセーブと同じ（ネザーは {@code DIM-1}、エンドは {@code DIM1}）。 */
     static Path folder(MinecraftServer server) {
         return DimensionType.getStorageFolder(ResourceKey.create(Registries.DIMENSION, OldName.NAME), server.getWorldPath(LevelResource.ROOT)).normalize();
     }
 
-    /** 開いている中の世界のフォルダー（無ければ null）。 */
+    /** 開いている中のワールドのフォルダー（無ければ null）。 */
     @Nullable static Path opened() { return open == null ? null : open.file.folder; }
 
-    /** 中の世界が開いていて、人がいるか（いなければ、閉じている途中）。 */
+    /** 中のワールドが開いていて、人がいるか（いなければ、閉じている途中）。 */
     static boolean busy() { return open != null && !open.guests.isEmpty(); }
 
     InnerLevels levels() { return levels; }
@@ -204,13 +204,13 @@ final class InnerWorld {
         }
     }
 
-    /** {@link #inside} の処理が落ちたら、全員を出して中の世界だけを閉じる（外のサーバーは止めない）。 */
+    /** {@link #inside} の処理が落ちたら、全員を出して中のワールドだけを閉じる（外のサーバーは止めない）。 */
     private void safely(Runnable task) {
         try {
             inside(task);
         } catch (RuntimeException e) {
-            LOG.error("中の世界が落ちた", e);
-            for (Guest g : List.copyOf(guests.values())) leave(g, "中の世界の処理が落ちました（ログを見てください）");
+            LOG.error("中のワールドが落ちた", e);
+            for (Guest g : List.copyOf(guests.values())) leave(g, "中のワールドの処理が落ちました（ログを見てください）");
         }
     }
 
@@ -250,7 +250,7 @@ final class InnerWorld {
     }
 
     /**
-     * 中の世界へ入る・出る。
+     * 中のワールドへ入る・出る。
      *
      * @param at   遊ぶモニターの左下のブロック（画面で遊ぶなら null）。クライアントの申告なので、信じるのは「どれか」だけ
      * @param pick 開くワールド。これも申告なので、{@link Visits} が棚と照らす
@@ -274,7 +274,7 @@ final class InnerWorld {
         else Visits.ask(outer, seat, pick);
     }
 
-    /** {@code outer} を、{@code folder} の中の世界に入れる。ほかの世界が開いていないことは、呼ぶ側が確かめてある。 */
+    /** {@code outer} を、{@code folder} の中のワールドに入れる。ほかのワールドが開いていないことは、呼ぶ側が確かめてある。 */
     static void admit(ServerPlayer outer, @Nullable Seat seat, Path folder) {
         try {
             if (open == null) open = new InnerWorld(outer.server, folder);
@@ -283,8 +283,8 @@ final class InnerWorld {
             Monitor monitor = seat == null ? null : Monitor.at(outer.level(), seat.face.master());
             if (monitor != null) monitor.player(outer.getGameProfile().getName());
         } catch (IOException | RuntimeException e) {
-            LOG.error("{} を中の世界に入れられない", outer.getScoreboardName(), e);
-            refuse(outer, "中の世界を開けません: " + e.getMessage());
+            LOG.error("{} を中のワールドに入れられない", outer.getScoreboardName(), e);
+            refuse(outer, "中のワールドを開けません: " + e.getMessage());
         }
     }
 
@@ -348,8 +348,8 @@ final class InnerWorld {
         list.sendActivePlayerEffects(p);
         ride(p, level, saved);
         p.initInventoryMenu();
-        if (file.copied) p.sendSystemMessage(Component.literal("写しで開いています。ここで遊んだ分は、元のワールドには残りません"));
-        LOG.info("{} が中の世界に入った（{} ms）: {}", name.getName(), (System.nanoTime() - t0) / 1_000_000, p.position());
+        if (file.copied) p.sendSystemMessage(Component.literal("コピーで開いています。ここで遊んだ分は、元のワールドには残りません"));
+        LOG.info("{} が中のワールドに入った（{} ms）: {}", name.getName(), (System.nanoTime() - t0) / 1_000_000, p.position());
     }
 
     /** 乗り物に乗ったまま保存した人は、乗り物が（ブロックの側でなく）その人の記録の中にある。{@code PlayerList#placeNewPlayer} と同じ。 */
@@ -385,7 +385,7 @@ final class InnerWorld {
         if (monitor != null) monitor.player(null);
         ServerPlayer outer = records.outer(g.outer);
         if (outer != null && why != null) refuse(outer, why);
-        LOG.info("{} が中の世界から出た: {}", p.getScoreboardName(), why == null ? "自分で" : why);
+        LOG.info("{} が中のワールドから出た: {}", p.getScoreboardName(), why == null ? "自分で" : why);
     }
 
     // ------------------------------------------------------------------ 届いた荷と、1 刻み
@@ -453,14 +453,14 @@ final class InnerWorld {
             try {
                 levels.close();
             } catch (IOException e) {
-                LOG.error("中の世界を閉じられない", e);
+                LOG.error("中のワールドを閉じられない", e);
             }
         });
         open = null;
-        LOG.info("中の世界を閉じた（{} ms）", (System.nanoTime() - t0) / 1_000_000);
+        LOG.info("中のワールドを閉じた（{} ms）", (System.nanoTime() - t0) / 1_000_000);
     }
 
-    // ------------------------------------------------------------------ 保存（中の世界のフォルダーの中だけ）
+    // ------------------------------------------------------------------ 保存（中のワールドのフォルダーの中だけ）
 
     private void save() {
         inside(() -> {
@@ -471,7 +471,7 @@ final class InnerWorld {
     }
 
     /**
-     * 出た人の持ち物は、もう書いてある。受け渡しチェストの中身と、その向こうの外の世界が前の保存のままだと、ここでゲームが落ちたときに物が増えるか消えるので、
+     * 出た人の持ち物は、もう書いてある。受け渡しチェストの中身と、その向こうの外のワールドが前の保存のままだと、ここでゲームが落ちたときに物が増えるか消えるので、
      * 自動保存と同じ手順で全てを書く（中身が前の保存から変わっていなければ、何もしない）。
      */
     private void settle() {
@@ -480,7 +480,7 @@ final class InnerWorld {
         if (!Gate.Store.of(server).isDirty()) return;
         long t0 = System.nanoTime();
         server.saveEverything(true, false, false);
-        LOG.info("受け渡しチェストの中身と、両方の世界を保存した（{} ms）", (System.nanoTime() - t0) / 1_000_000);
+        LOG.info("受け渡しチェストの中身と、両方のワールドを保存した（{} ms）", (System.nanoTime() - t0) / 1_000_000);
     }
 
     /** 誰かがクリエイティブになった。 */
@@ -492,7 +492,7 @@ final class InnerWorld {
 
     // ------------------------------------------------------------------ 命令
 
-    /** 中の世界の命令（{@link InnerCommand} が確かめた後に呼ぶ）。{@code source} が人なら、中のその人として、そうでなければ中の初めの場所で実行する。 */
+    /** 中のワールドの命令（{@link InnerCommand} が確かめた後に呼ぶ）。{@code source} が人なら、中のその人として、そうでなければ中の初めの場所で実行する。 */
     static void command(CommandSourceStack source, String line) {
         InnerWorld w = open;
         ServerPlayer outer = source.getPlayer(), me = outer == null ? null : player(outer.getUUID());
@@ -513,7 +513,7 @@ final class InnerWorld {
 
     @SubscribeEvent static void onTick(ServerTickEvent.Post e) { if (open != null) open.tick(e::hasTime); }
 
-    /** 外の世界が保存されるとき（自動保存・{@code /save-all}）に、中の世界も保存する。 */
+    /** 外のワールドが保存されるとき（自動保存・{@code /save-all}）に、中のワールドも保存する。 */
     @SubscribeEvent static void onSave(LevelEvent.Save e) { if (open != null && !open.inside && e.getLevel() == open.server.overworld()) open.save(); }
 
     @SubscribeEvent
@@ -550,7 +550,7 @@ final class InnerWorld {
             w.work(System.nanoTime() + CLOSING);
             Thread.yield();
         }
-        if (open == w) LOG.warn("中の世界を閉じ切れないまま、外のワールドを終える");
+        if (open == w) LOG.warn("中のワールドを閉じ切れないまま、外のワールドを終える");
     }
 
     @SubscribeEvent static void onStopped(ServerStoppedEvent e) { open = null; }
@@ -563,7 +563,7 @@ final class InnerWorld {
         return null;
     }
 
-    /** 中のプレイヤー {@code inner} の、外の人（中の世界にいる人でなければ null）。 */
+    /** 中のプレイヤー {@code inner} の、外の人（中のワールドにいる人でなければ null）。 */
     @Nullable
     static UUID outer(Player inner) {
         Guest g = guest(inner);
@@ -576,10 +576,10 @@ final class InnerWorld {
         if (g != null && !g.alias.equals(g.inner)) p.setUUID(on ? g.alias : g.inner);
     }
 
-    /** 開いている中の世界のオーバーワールド（無ければ null）。 */
+    /** 開いている中のワールドのオーバーワールド（無ければ null）。 */
     @Nullable static InnerLevel level() { return open == null ? null : open.levels.overworld(); }
 
-    /** 外の世界のオーバーワールド（中の処理の間でも）。 */
+    /** 外のワールドのオーバーワールド（中の処理の間でも）。 */
     static ServerLevel outside(MinecraftServer server) { return open == null ? server.overworld() : open.levels.outer(Level.OVERWORLD); }
 
     /** 外のプレイヤー {@code outer} の、中のプレイヤー（いなければ null）。 */

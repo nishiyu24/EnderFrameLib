@@ -14,7 +14,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** P6e: 手元の計測器・クライアントの計測と同じ台本を、Minecraft のサーバーの中で最後まで再生する（描画は CPU。塊は別のスレッドで組む）。 */
+/** P6e: 手元の計測器・クライアントの計測と同じスクリプトを、Minecraft のサーバーの中で最後まで再生する（描画は CPU。塊は別のスレッドで組む）。 */
 @GameTestHolder(EnderFrameLib.MODID)
 @PrefixGameTestTemplate(false)
 public final class VoxelReplayGameTest {
@@ -28,7 +28,7 @@ public final class VoxelReplayGameTest {
         helper.succeed();
     }
 
-    /** 台本を再生し、違ったことを返す（無ければ空）。 */
+    /** スクリプトを再生し、違ったことを返す（無ければ空）。 */
     private static String play() {
         ExecutorService builders = Executors.newFixedThreadPool(2);
         try (InputStream in = VoxelReplayGameTest.class.getResourceAsStream("/assets/enderframelib/devtest/voxel.html");

@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.jetbrains.annotations.Nullable;
 
-/** CSS の規則の書いてある所。エンジンの答えには無いので、ページの CSS から、選択子と宣言の同じものを探す。 */
+/** CSS の規則の書いてある所。エンジンの答えには無いので、ページの CSS から、セレクターと宣言の同じものを探す。 */
 final class RulePlaces {
     /** @param placed 文書の中の順が分かるか（{@link CssSheet#placed}） */
     private record Known(WrittenRule rule, boolean placed) {}
@@ -69,7 +69,7 @@ final class RulePlaces {
     }
 
     /**
-     * 選択子の同じ規則のうち、値まで同じもの。無ければ、合う値が最も多く、次に、合う名前が最も多いもの（規則の中の規則より後ろの宣言は、エンジンの
+     * セレクターの同じ規則のうち、値まで同じもの。無ければ、合う値が最も多く、次に、合う名前が最も多いもの（規則の中の規則より後ろの宣言は、エンジンの
      * 答えでは別の規則になるので、書いてある規則の一部だけと合う）。
      */
     private List<Known> alike(MatchedRule rule) {

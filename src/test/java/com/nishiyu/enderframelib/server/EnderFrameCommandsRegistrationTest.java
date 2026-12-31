@@ -45,7 +45,7 @@ public class EnderFrameCommandsRegistrationTest {
         assertNull(enderframe.getChild("patch"), "ページの書き換えは無くした（値は UIState で渡す。EF8-2）");
         for (String tool : new String[]{"dev", "devkit", "desktop"}) assertNull(ef.getChild(tool), "開発用のコマンドは DevTools が足す（EF13-11）: " + tool);
         assertNull(ef.getChild("screen").getChild("place"), "本体は、置くブロックを持たない（EF13-11）");
-        assertNull(ef.getChild("item").getChild("give"), "本体は、渡す品物を持たない（EF13-11）");
+        assertNull(ef.getChild("item").getChild("give"), "本体は、渡すアイテムを持たない（EF13-11）");
 
         assertHasChild(enderframe.getChild("debug"), "server");
 

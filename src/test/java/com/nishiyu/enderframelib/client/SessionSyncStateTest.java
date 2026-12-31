@@ -103,7 +103,7 @@ public class SessionSyncStateTest {
     }
 
     @Test
-    @DisplayName("世界に貼る画面はサーバーの解像度を使い、クライアントが大きさを決めた画面は自分の大きさを保つ")
+    @DisplayName("ワールドに貼る画面はサーバーの解像度を使い、クライアントが大きさを決めた画面は自分の大きさを保つ")
     void worldSurfacesTakeTheServerSizeAndExplicitScreensKeepTheirOwn() {
         assertFalse(session().sync().isExplicitSize());
         page("<p id=\"a\">x</p>", 640, 360);

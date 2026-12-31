@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** {@link SlotRule} に従う枠。決まりを書いた MOD のコードが失敗しても、動かしている途中の品物を失わない（記録して、断るか続ける）。 */
+/** {@link SlotRule} に従う枠。決まりを書いた MOD のコードが失敗しても、動かしている途中のアイテムを失わない（記録して、断るか続ける）。 */
 final class RuledSlot extends Slot {
     private static final Logger LOGGER = LoggerFactory.getLogger(PageMenu.class);
 

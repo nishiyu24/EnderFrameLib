@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** 1 フレームの終わりに、ゲームの絵を窓へ写したことを知らせる（{@link SharedWindow#presented}）。 */
+/** 1 フレームの終わりに、ゲームの絵を窓へコピーしたことを知らせる（{@link SharedWindow#presented}）。 */
 @Mixin(Minecraft.class)
 public abstract class PresentMixin {
     @Shadow

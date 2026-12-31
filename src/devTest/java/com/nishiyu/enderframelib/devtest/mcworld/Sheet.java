@@ -4,7 +4,7 @@ import io.github.bulixengine.host.View;
 import java.util.concurrent.Executor;
 import org.jetbrains.annotations.Nullable;
 
-/** 遊びの中身を映すページ（{@code assets/mcworld/world.html}）1 枚。Minecraft の画面に開いたページと、世界に置いたモニターのページがある。{@link #execute} は、仕事を論理の側へ渡す。 */
+/** 遊びの中身を映すページ（{@code assets/mcworld/world.html}）1 枚。Minecraft の画面に開いたページと、ワールドに置いたモニターのページがある。{@link #execute} は、仕事を論理の側へ渡す。 */
 interface Sheet extends Executor {
     /** ページのビュー（まだ無い・閉じた後は null）。DOM に触ってよいのは {@link #execute} の中だけ。 */
     @Nullable

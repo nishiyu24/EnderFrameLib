@@ -19,7 +19,7 @@ import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * レシピビューア EMI との連携（EF7-5）。使う MOD は何も書かなくてよい: ページの範囲を一覧が避け、ページの品物からレシピを引け、一覧の品物をページへ落とせる。
+ * レシピビューア EMI との連携（EF7-5）。使う MOD は何も書かなくてよい: ページの範囲を一覧が避け、ページのアイテムからレシピを引け、一覧のアイテムをページへ落とせる。
  * EMI が働くのは、コンテナの画面だけ（サーバーが開いたページなどからは引けない。引くと持ち物の画面に替わり、ページへ戻れない）。
  */
 @EmiEntrypoint
@@ -40,7 +40,7 @@ public final class EmiIntegration implements EmiPlugin {
         return stack != null ? new EmiStackInteraction(stack, null, false) : EmiStackInteraction.EMPTY;
     }
 
-    /** 一覧の材料が表す品物か液体。どちらでもなければ null。 */
+    /** 一覧の材料が表すアイテムか液体。どちらでもなければ null。 */
     static @Nullable Object value(EmiIngredient dragged) {
         if (dragged.isEmpty()) return null;
         EmiStack stack = dragged.getEmiStacks().getFirst();
@@ -50,7 +50,7 @@ public final class EmiIntegration implements EmiPlugin {
 
     /** 一覧から運んでいる物を、ページへ落とす。 */
     private static final class PageDrops implements EmiDragDropHandler<Screen> {
-        private static final int GREEN = 0x8822BB33; // EMI が自分の的を塗る色
+        private static final int GREEN = 0x8822BB33; // EMI が自分のドロップ先を塗る色
 
         @Override
         public boolean dropStack(Screen screen, EmiIngredient stack, int x, int y) { return ViewerAnswers.drop(screen, value(stack), x, y); }

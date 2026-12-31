@@ -8,14 +8,14 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 /**
- * 世界に置いたモニターの、映る面。
+ * ワールドに置いたモニターの、映る面。
  *
  * @param master 見る人から見て左下のブロック
  * @param facing 映る側の向き（水平）
  * @param width  幅と高さ（ブロック）
  */
 record Face(BlockPos master, Direction facing, int width, int height) {
-    /** 1 CSS px の画素（世界の面は 2 倍で描かれる）。 */
+    /** 1 CSS px の画素（ワールドの面は 2 倍で描かれる）。 */
     static final int DENSITY = 2;
     /** ページの広さの目安（CSS px。2 倍で 1280×720 画素）と、短い辺・長い辺の限り。 */
     private static final double AREA = 640 * 360, SHORT = 160, LONG = 2048;

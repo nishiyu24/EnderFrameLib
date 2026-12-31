@@ -64,7 +64,7 @@ public final class UiWatchers {
         }
     }
 
-    /** サーバーの停止: まだ走らせていないものを捨てる（前の世界の人とページを、次の世界へ持ち越さない）。 */
+    /** サーバーの停止: まだ走らせていないものを捨てる（前のワールドの人とページを、次のワールドへ持ち越さない）。 */
     static void forget() {
         for (Watch watch : ALL) synchronized (watch.later) { watch.later.clear(); }
     }

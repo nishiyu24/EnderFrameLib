@@ -179,7 +179,7 @@ public class UIStateImpl implements UIState {
         Objects.requireNonNull(key, "key cannot be null");
         if (refusesUpdate()) return this;
 
-        // 配列・一覧・表は、呼び出し側が中身を書き換えて同じ参照を set し直すことがあるので、写しを持つ（EF6-4）
+        // 配列・一覧・表は、呼び出し側が中身を書き換えて同じ参照を set し直すことがあるので、コピーを持つ（EF6-4）
         Object copy;
         try {
             copy = StateNbtConverter.snapshot(value);
@@ -347,7 +347,7 @@ public class UIStateImpl implements UIState {
         }
     }
 
-    /** この UI で起きた、サーバーの側の間違い（受け手の失敗・ページに無い動作・送れない値）。 */
+    /** この UI で起きた、サーバーの側のエラー（受け手の失敗・ページに無い動作・送れない値）。 */
     public PageProblems problems() { return problems; }
 
     // ------------------------------------------------------------------ ページ

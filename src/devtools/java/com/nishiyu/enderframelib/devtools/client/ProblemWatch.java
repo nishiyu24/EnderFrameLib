@@ -24,13 +24,13 @@ import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 開いているページを見て回り、間違いが見つかったら、チャットで 1 行知らせる（EF13-2）。DevTools が効いている間だけ（{@link DevTools#active}）。
+ * 開いているページを見て回り、エラーが見つかったら、チャットで 1 行知らせる（EF13-2）。DevTools が効いている間だけ（{@link DevTools#active}）。
  * Minecraft のスレッドだけ。
  */
 final class ProblemWatch implements PanelProblems {
     /** 見て回る間隔（ティック）。ページの CSS と画像が出揃うのも待つ。 */
     static final int EVERY = 20;
-    /** ページを 1 度読む間に、間違いが増えたことを知らせる数の上限。毎回違う文の失敗で、チャットを埋めない。 */
+    /** ページを 1 度読む間に、エラーが増えたことを知らせる数の上限。毎回違う文の失敗で、チャットを埋めない。 */
     static final int MOST_TOLD = 3;
     static final String LIST = "/ef dev problems";
 
@@ -98,7 +98,7 @@ final class ProblemWatch implements PanelProblems {
         }
     }
 
-    /** {@code page} の間違いの全て（CSS は、調べ終えていれば）。 */
+    /** {@code page} のエラーの全て（CSS は、調べ終えていれば）。 */
     List<PageProblem> problems(OpenPage page) {
         Seen seen = seen(page);
         int version = page.version();
@@ -116,7 +116,7 @@ final class ProblemWatch implements PanelProblems {
         return seen.all;
     }
 
-    /** 最後に見て回ったときの {@code page} の間違いの数（調べ直さない。毎フレーム聞いてよい）。 */
+    /** 最後に見て回ったときの {@code page} のエラーの数（調べ直さない。毎フレーム聞いてよい）。 */
     @Override
     public int known(SessionContext page) {
         Seen seen = pages.get(page);
@@ -131,7 +131,7 @@ final class ProblemWatch implements PanelProblems {
         return check.isDone() && !check.isCompletedExceptionally() ? check.join() : null;
     }
 
-    /** 間違いのあるページを、チャットの行に（無ければ、無いと言う 1 行）。全てのページを調べ終えてから、Minecraft のスレッドで渡す。 */
+    /** エラーのあるページを、チャットの行に（無ければ、無いと言う 1 行）。全てのページを調べ終えてから、Minecraft のスレッドで渡す。 */
     void list(Consumer<Component> to) {
         List<OpenPage> open = OpenPage.all();
         open.forEach(this::problems);

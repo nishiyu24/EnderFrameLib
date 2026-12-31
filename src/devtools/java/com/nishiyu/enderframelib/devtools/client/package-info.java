@@ -1,4 +1,4 @@
-/** 画面のページに重ねる道具。 */
+/** 画面のページに重ねるツール。 */
 @ApiStatus.Internal
 package com.nishiyu.enderframelib.devtools.client;
 

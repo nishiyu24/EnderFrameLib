@@ -7,7 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * サーバーに頼んだ実体とブロックの値の写し（Minecraft のスレッド。{@code data-hud-require-nbt}・{@code data-tracker-require-nbt}）。値は
+ * サーバーに頼んだエンティティとブロックの値のコピー（Minecraft のスレッド。{@code data-hud-require-nbt}・{@code data-tracker-require-nbt}）。値は
  * NBT のパス → 文字列。
  */
 public final class WatchedEntities {
@@ -39,7 +39,7 @@ public final class WatchedEntities {
         return target;
     }
 
-    /** 実体 {@code id} の値（まだ届いていなければ空）。 */
+    /** エンティティ {@code id} の値（まだ届いていなければ空）。 */
     public static Map<String, String> of(int id) {
         return ENTITIES.getOrDefault(id, Map.of());
     }

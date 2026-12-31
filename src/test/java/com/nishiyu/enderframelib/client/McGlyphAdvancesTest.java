@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * M3f-9b: Minecraft の書体はセッションの論理のスレッドから引かない。字の送り幅は 256 字の塊ごとに Minecraft のスレッド（ここでは
- * 名前を付けた 1 本のスレッド）で写し、論理の側は写した表を足して幅を出す。
+ * 名前を付けた 1 本のスレッド）でコピーし、論理の側はコピーした表を足して幅を出す。
  */
 class McGlyphAdvancesTest {
     /** 字 cp の送り幅を cp % 7 + 1（太字は +1）とする書体の塊。 */
@@ -50,8 +50,8 @@ class McGlyphAdvancesTest {
             String latinAndKana = "Hello あいう";
             assertEquals(expected(latinAndKana, false), table.width(latinAndKana, false));
             assertEquals(expected(latinAndKana, true), table.width(latinAndKana, true), "太字は後半の表");
-            assertEquals(List.of(0, 0x3040 / 256), copied, "塊ごとに 1 回だけ写す（ASCII と平仮名の 2 塊）");
-            assertTrue(copiedOn.stream().allMatch("fake-render-thread"::equals), "写すのは Minecraft のスレッド");
+            assertEquals(List.of(0, 0x3040 / 256), copied, "塊ごとに 1 回だけコピーする（ASCII と平仮名の 2 塊）");
+            assertTrue(copiedOn.stream().allMatch("fake-render-thread"::equals), "コピーするのは Minecraft のスレッド");
 
             assertEquals(expected("ab", false) + expected("c", true), table.width("ab§lc", false) , 0f,
                     "§l から太字、§ と書式の字は幅に入れない");
@@ -86,7 +86,7 @@ class McGlyphAdvancesTest {
         }
     }
 
-    /** 先に写しておけば、論理の側は聞かない。既に待っている分は、そこで起きる。 */
+    /** 先にコピーしておけば、論理の側は聞かない。既に待っている分は、そこで起きる。 */
     @Test
     void commonCharactersAreCopiedBeforeTheyAreAskedFor() throws Exception {
         List<Runnable> never = Collections.synchronizedList(new ArrayList<>());
@@ -107,9 +107,9 @@ class McGlyphAdvancesTest {
             int all = copied.size();
             assertEquals(expected("Hello 開く…「世界」😀", true), table.width("Hello 開く…「世界」😀", true));
             table.fill(System.nanoTime());
-            assertEquals(all, copied.size(), "写すのは 1 度だけ");
-            assertEquals(all, copied.stream().distinct().count(), "同じ塊を 2 度写さない");
-            assertEquals(1, never.size(), "先に写した後は、聞かない");
+            assertEquals(all, copied.size(), "コピーするのは 1 度だけ");
+            assertEquals(all, copied.stream().distinct().count(), "同じ塊を 2 度コピーしない");
+            assertEquals(1, never.size(), "先にコピーした後は、聞かない");
         } finally {
             logic.shutdownNow();
             ClientLogicThreads.useGame(Runnable::run);
@@ -131,14 +131,14 @@ class McGlyphAdvancesTest {
             assertEquals(expected(text, false), table.width(text, false));
             assertEquals(1, asked.size());
             assertEquals(expected(text, true), table.width(text, true));
-            assertEquals(1, asked.size(), "写した塊は聞かない");
+            assertEquals(1, asked.size(), "コピーした塊は聞かない");
         } finally {
             ClientLogicThreads.useGame(Runnable::run);
             game.shutdownNow();
         }
     }
 
-    /** 書体がまだ無い間は、写したことにしない。 */
+    /** 書体がまだ無い間は、コピーしたことにしない。 */
     @Test
     void fillingWaitsForTheFont() {
         boolean[] there = {false};

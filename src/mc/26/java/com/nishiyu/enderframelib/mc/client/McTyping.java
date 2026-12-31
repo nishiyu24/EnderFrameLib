@@ -59,7 +59,7 @@ final class McTyping {
         if (now || !(owner instanceof Screen screen) || screen.getFocused() == null) Minecraft.getInstance().onTextInputFocusChange(owner, now);
     }
 
-    /** キャレットの場所。世界の中の欄は、照準を合わせて押した所なので、窓の中央とみなす。 */
+    /** キャレットの場所。ワールドの中の欄は、照準を合わせて押した所なので、窓の中央とみなす。 */
     private Rect2i place(EditState edit) {
         DOMRect caret = edit.caret();
         if (owner instanceof EnderScreen page) return page.support().toScreenRect((int) caret.getX(), (int) caret.getY(), Math.max(1, (int) caret.getWidth()), Math.max(1, (int) caret.getHeight()));

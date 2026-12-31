@@ -27,13 +27,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-/** ゲームそのものの道具（{@code game} と {@code play}。EF13-14）。手順は、全て読んでから、順に動かす。 */
+/** ゲームそのもののツール（{@code game} と {@code play}。EF13-14）。手順は、全て読んでから、順に動かす。 */
 final class AiGame {
     private static final int MOST_STEPS = 50, MOST_WAIT_MS = 30_000, MOST_TIMES = 100;
     /** 1 つの手順に、このうちの 1 つを書く。 */
     static final List<String> ACTIONS = List.of("press", "at", "slot", "type", "key", "scroll", "control", "look", "command", "until", "screen", "wait", "world", "set", "reload");
 
-    /** ページが、開いている画面でないときの、ほかの押し方（選択子と、ページの ID）。 */
+    /** ページが、開いている画面でないときの、ほかの押し方（セレクターと、ページの ID）。 */
     private static final String OTHERWISE = "For a page on blocks in the world, use {\"look\": \"%1$s\", \"page\": \"%2$s\"} and then {\"control\": \"attack\"}. For a HUD, or a page in a part of a screen, use the tool \"click\".";
 
     /** 手順 1 つ。{@code does} は、したことに添える文（無ければ空）を返す。 */
@@ -258,7 +258,7 @@ final class AiGame {
 
     // ------------------------------------------------------------------ ほかの手順
 
-    /** {@code [x, y, z]} の点、{@code [yaw, pitch]} の向き、{@code "選択子"} とページの要素。 */
+    /** {@code [x, y, z]} の点、{@code [yaw, pitch]} の向き、{@code "セレクター"} とページの要素。 */
     private Step look(JsonFields f) {
         if (f.take("look") instanceof JsonPrimitive) {
             String selector = f.text("look"), page = f.text("page");

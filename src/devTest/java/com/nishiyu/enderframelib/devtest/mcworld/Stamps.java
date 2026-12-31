@@ -41,7 +41,7 @@ final class Stamps implements AutoCloseable {
      * 絵 1 枚の描き方。
      *
      * @param width  画素の大きさ
-     * @param frame  写す範囲（{@code draw} の座標）
+     * @param frame  コピーする範囲（{@code draw} の座標）
      */
     record Shot(int width, int height, Mark.Box frame, Kind kind, Consumer<GuiGraphics> draw) { }
 
@@ -158,7 +158,7 @@ final class Stamps implements AutoCloseable {
         }
     }
 
-    /** 足りない絵をまとめて描く（{@code Minecraft} の世界とプレイヤーが中の物の間に呼ぶ）。描画先は、本物の画面へ戻す。 */
+    /** 足りない絵をまとめて描く（{@code Minecraft} のワールドとプレイヤーが中の物の間に呼ぶ）。描画先は、本物の画面へ戻す。 */
     void develop() {
         if (wanted.isEmpty() || flying.size() >= FLYING) return;
         wanted.sort(Comparator.comparingInt(e -> -e.getValue().height));

@@ -8,16 +8,16 @@ import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * CSS の本文を、宣言・選択子・at 規則に分け、書いてある行を付ける（EF13-2）。読めるかどうかは見ない（決めるのはエンジン。{@link DroppedCss}）。
+ * CSS の本文を、宣言・セレクター・at 規則に分け、書いてある行を付ける（EF13-2）。読めるかどうかは見ない（決めるのはエンジン。{@link DroppedCss}）。
  * どんな本文でも終わりまで進む。
  */
 final class CssReader {
     enum Kind {
         /** {@code name: value}。 */
         DECLARATION,
-        /** 規則の選択子。 */
+        /** 規則のセレクター。 */
         SELECTOR,
-        /** 規則の中に書いた規則の選択子。 */
+        /** 規則の中に書いた規則のセレクター。 */
         NESTED,
         /** {@code @media …} など（{@code {} の前まで）。 */
         AT_RULE,
@@ -83,7 +83,7 @@ final class CssReader {
         rules.add(new CssRule(selectors, line, open.open, closed ? at - 1 : css.length(), open.declarations));
     }
 
-    /** 規則の並び（閉じる {@code }} か本文の終わりまで）。{@code selectors} が偽なら、選択子は調べない（{@code @keyframes} の {@code 50%}）。 */
+    /** 規則の並び（閉じる {@code }} か本文の終わりまで）。{@code selectors} が偽なら、セレクターは調べない（{@code @keyframes} の {@code 50%}）。 */
     private void rules(boolean top, boolean selectors) {
         while (at < css.length()) {
             Text head = until(false);

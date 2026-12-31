@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
 public final class EnderFrameKubePlugin implements KubeJSPlugin {
 
     private final PageEvents events = new PageEvents();
-    /** クライアントの台本の {@code EnderFrame}（{@link ClientPages}。専用サーバーでは読み込めないので、型を書かない）。 */
+    /** クライアントのスクリプトの {@code EnderFrame}（{@link ClientPages}。専用サーバーでは読み込めないので、型を書かない）。 */
     private @Nullable Object client;
 
     @Override

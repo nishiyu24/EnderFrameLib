@@ -14,7 +14,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import java.util.function.Consumer;
 
 /**
- * 世界を描く途中の、ブロックに付かないページ（ホログラムと追跡表示）を貼る時。Minecraft の版で知らせの型が違う（{@code PageCanvas} と同じ。EF7-3）。
+ * ワールドを描く途中の、ブロックに付かないページ（ホログラムと追跡表示）を貼る時。Minecraft の版で知らせの型が違う（{@code PageCanvas} と同じ。EF7-3）。
  *
  * @param poses カメラを原点とする姿勢
  */
@@ -32,7 +32,7 @@ public record WorldStage(PoseStack poses, MultiBufferSource.BufferSource buffers
     /** 箱（ワールドの座標）が画面に入るか。 */
     public boolean sees(AABB box) { return frustum == null || frustum.isVisible(box); }
 
-    /** 実体の絵と同じ、tick の間のどこか（0〜1）。 */
+    /** エンティティの絵と同じ、tick の間のどこか（0〜1）。 */
     public float partialTick(Entity entity) {
         return time.getGameTimeDeltaPartialTick(!entity.level().tickRateManager().isEntityFrozen(entity));
     }

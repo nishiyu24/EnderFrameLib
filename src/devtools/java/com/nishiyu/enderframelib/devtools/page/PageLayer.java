@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.devtools.page;
 import io.github.bulixengine.host.ElementHandle;
 
 /**
- * 重なりの図の 1 枚（EF13-9）: 要素 1 つの、見えている所と、手前へ出す分。
+ * レイヤーの図の 1 枚（EF13-9）: 要素 1 つの、見えている所と、手前へ出す分。
  *
  * @param name    {@code button#buy.b}
  * @param x       ページの見えている所の左上から（CSS px）。はみ出して切られた分は入らない

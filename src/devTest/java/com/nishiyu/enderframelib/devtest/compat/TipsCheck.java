@@ -41,7 +41,7 @@ final class TipsCheck {
     /** 1 つ目の入れ物のセッション（{@code ItemTooltips}）。 */
     private static final String SESSION = "enderframelib:tooltip/0";
 
-    /** 見本の、残りの線の下地。ほかには無い色。 */
+    /** サンプルの、残りの線の下地。ほかには無い色。 */
     private static final int TRACK = 0x3B4252;
     /** ツールチップを描く番が来たフレーム: Minecraft のものを出した・取り消した（ページを出したか、待った）。 */
     private static int minecraft, cancelled;
@@ -50,7 +50,7 @@ final class TipsCheck {
 
     private TipsCheck() {}
 
-    /** 世界に入る前に登録する（入るときに用意される）。 */
+    /** ワールドに入る前に登録する（入るときに用意される）。 */
     static void register() {
         Surfaces.tooltip("compat", ItemStack::isDamageableItem, TooltipPage.whole(SAMPLE).withValues(stack ->
                 Map.of("percent", Math.round((stack.getMaxDamage() - stack.getDamageValue()) * 100.0 / stack.getMaxDamage()))));
@@ -89,7 +89,7 @@ final class TipsCheck {
 
     private static void clear() { minecraft = cancelled = 0; spent = 0; }
 
-    /** {@code step} の間に、見本が画面に出たフレームの数。 */
+    /** {@code step} の間に、サンプルが画面に出たフレームの数。 */
     private static int shown(Runnable step) {
         int[] n = new int[1];
         try (Marks marks = new Marks(found -> { if (found[0] != null) n[0]++; }, TRACK)) {
@@ -98,9 +98,9 @@ final class TipsCheck {
         return n[0];
     }
 
-    /** 世界に入るときに用意してあるので、起動して初めて指しても、すぐ出る。 */
+    /** ワールドに入るときに用意してあるので、起動して初めて指しても、すぐ出る。 */
     private static void first() {
-        say(on(() -> ClientWebManager.getSession(SESSION) != null), "世界に入るときに、ページの入れ物を用意してある");
+        say(on(() -> ClientWebManager.getSession(SESSION) != null), "ワールドに入るときに、ページの入れ物を用意してある");
         clear();
         CompatCheck.longestGap.set(0);
         int pages = shown(() -> {
@@ -127,7 +127,7 @@ final class TipsCheck {
         frames(3);
         clear();
         frames(20);
-        say(minecraft > 10 && cancelled == 0, "選んでいない品物は、Minecraft のツールチップのまま（%d フレーム）", minecraft);
+        say(minecraft > 10 && cancelled == 0, "選んでいないアイテムは、Minecraft のツールチップのまま（%d フレーム）", minecraft);
 
         Surfaces.tooltip("compat", ItemStack::isDamageableItem, TooltipPage.within(SAMPLE).withValues(stack -> Map.of("percent", 50)));
         PlaceCheck.hover(9, 0, 0);
@@ -147,12 +147,12 @@ final class TipsCheck {
             clear();
             PlaceCheck.hover(9, 0, 0);
             sleep(1000);
-            say(minecraft > 10, "%s: Minecraft のツールチップを出す（待った %d フレーム、出た %d）", template.equals("compat:empty") ? "箱の無いページ" : "ファイルの無いページ", cancelled, minecraft);
+            say(minecraft > 10, "%s: Minecraft のツールチップを出す（待った %d フレーム、出た %d）", template.equals("compat:empty") ? "ボックスの無いページ" : "ファイルの無いページ", cancelled, minecraft);
         }
         register();
     }
 
-    /** JEI の一覧の品物でも、同じページが出る。 */
+    /** JEI の一覧のアイテムでも、同じページが出る。 */
     private static void jei() {
         Surfaces.tooltip("compat", stack -> true, TooltipPage.whole(SAMPLE).withValues(stack -> Map.of("percent", 50)));
         int w = MC.getWindow().getGuiScaledWidth(), h = MC.getWindow().getGuiScaledHeight();
@@ -167,7 +167,7 @@ final class TipsCheck {
         shot("tip-jei");
         clear();
         int pages = shown(() -> frames(10));
-        say(found && pages > 5 && minecraft == 0, "JEI の一覧の品物でも、ページが出る（%s）", last);
+        say(found && pages > 5 && minecraft == 0, "JEI の一覧のアイテムでも、ページが出る（%s）", last);
         register();
     }
 
@@ -178,7 +178,7 @@ final class TipsCheck {
         frames(60);
         clear();
         frames(240);
-        note("動かない見本を描く時間（Minecraft のスレッド）: 1 フレーム %.2f ms", spent / 1e6 / Math.max(1, cancelled));
+        note("動かないサンプルを描く時間（Minecraft のスレッド）: 1 フレーム %.2f ms", spent / 1e6 / Math.max(1, cancelled));
         SessionContext s = on(() -> ClientWebManager.getSession(SESSION));
         PlaceCheck.hover(11, 0, 0);
         sleep(1500);

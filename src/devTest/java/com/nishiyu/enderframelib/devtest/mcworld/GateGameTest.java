@@ -66,7 +66,7 @@ public final class GateGameTest {
 
     // ------------------------------------------------------------------ 台
 
-    /** 中の世界に入り、足元の隣に平らな台を作る。置く所（台の上）を返す。 */
+    /** 中のワールドに入り、足元の隣に平らな台を作る。置く所（台の上）を返す。 */
     private static BlockPos enter(GameTestHelper helper, Someone s) {
         s.shut.clear();
         s.inside.clear();
@@ -142,7 +142,7 @@ public final class GateGameTest {
         return s;
     }
 
-    /** 全員が出て、中の世界が閉じるまで待ってから終わる。 */
+    /** 全員が出て、中のワールドが閉じるまで待ってから終わる。 */
     private static void end(GameTestHelper helper, List<BlockPos> blocks, Someone... all) {
         for (Someone s : all) if (s.inner() != null) s.ask(false);
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(InnerWorld.level() == null, "the inner world is still open")).thenExecute(() -> {
@@ -157,7 +157,7 @@ public final class GateGameTest {
 
     // ------------------------------------------------------------------ でたらめに操作しても、合計が変わらない
 
-    /** この起動の試験の品物に付ける印。中の世界には前の試験の落とし物が残っていて、塊と一緒に後から現れる。 */
+    /** この起動の試験のアイテムに付ける印。中のワールドには前の試験の落とし物が残っていて、塊と一緒に後から現れる。 */
     private static final CustomData MARK = mark();
 
     private static CustomData mark() {
@@ -182,7 +182,7 @@ public final class GateGameTest {
         }
     }
 
-    /** 受け渡しの中身・両方の世界の人・落ちた物の、品物ごとの合計。 */
+    /** 受け渡しの中身・両方のワールドの人・落ちた物の、アイテムごとの合計。 */
     private static Map<String, Integer> total(ServerLevel outside, Someone owner, List<ServerPlayer> people) {
         Map<String, Integer> all = new TreeMap<>();
         add(all, stored(owner));
@@ -195,7 +195,7 @@ public final class GateGameTest {
         return all;
     }
 
-    /** この試験の、地面にある物を、同じ世界の人の持ち物へ戻す（でたらめに捨てるので、すぐ全てが地面に落ちる）。 */
+    /** この試験の、地面にある物を、同じワールドの人の持ち物へ戻す（でたらめに捨てるので、すぐ全てが地面に落ちる）。 */
     private static void pickUp(ServerLevel level, ServerPlayer by) {
         for (var e : level.getAllEntities()) {
             if (!(e instanceof ItemEntity i) || !ours(i.getItem())) continue;
@@ -307,7 +307,7 @@ public final class GateGameTest {
         for (Someone s : List.of(a, b)) stored(s).clear();
         Gate.CREATIVE.set(false);
 
-        // 持ち主は置いた人。品物に別の人の名前を書いても、変えられない
+        // 持ち主は置いた人。アイテムに別の人の名前を書いても、変えられない
         ItemStack forged = new ItemStack(Gate.block);
         CompoundTag tag = new CompoundTag();
         tag.putString("id", Gate.ID.toString());
@@ -359,7 +359,7 @@ public final class GateGameTest {
             a.inner().getInventory().setItem(BAG, new ItemStack(Items.DIRT, 10));
             a.send(use(in));
             helper.assertTrue(title(a).contains("取り出しだけ"), "the title does not say that nothing goes in: " + title(a));
-            click(a, true, BAG_SLOT, 0, ClickType.QUICK_MOVE); // 同じ品物の束がある
+            click(a, true, BAG_SLOT, 0, ClickType.QUICK_MOVE); // 同じアイテムの束がある
             click(a, true, 5, BAG, ClickType.SWAP);
             click(a, true, BAG_SLOT, 0, ClickType.PICKUP);
             click(a, true, 5, 0, ClickType.PICKUP);
@@ -379,7 +379,7 @@ public final class GateGameTest {
             Gate.CREATIVE.set(true);
         }).thenWaitUntil(() -> helper.assertTrue(marked(stored(a), Items.EMERALD) == 2, "the permission does not open the chest")).thenExecute(() -> {
             Gate.CREATIVE.set(false);
-            // 印は、中の世界を閉じても残る
+            // 印は、中のワールドを閉じても残る
             a.ask(false);
         }).thenWaitUntil(() -> helper.assertTrue(InnerWorld.level() == null, "the inner world is still open")).thenExecute(() -> {
             a.ask(true);
@@ -410,7 +410,7 @@ public final class GateGameTest {
         }
     }
 
-    /** 保存した品物の並び（{@code list} の欄）にある {@code item} の数。 */
+    /** 保存したアイテムの並び（{@code list} の欄）にある {@code item} の数。 */
     private static int kept(CompoundTag tag, String list, Item item) {
         return tag.getList(list, Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast).filter(t -> t.getString("id").equals(item.toString())).mapToInt(t -> t.getInt("count")).sum();
     }

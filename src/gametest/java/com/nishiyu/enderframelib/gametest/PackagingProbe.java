@@ -24,7 +24,7 @@ final class PackagingProbe {
     static void requireExpectedPackaging(GameTestHelper helper) {
         String engine = from(Document.class), mod = from(EnderFrameLib.class);
         if (engine.equals(mod)) helper.fail("エンジンが MOD と同じ JAR に載っています: " + engine);
-        boolean bundled = engine.contains("/META-INF/jarjar/") || engine.contains("/jij/"); // 1.21.1 は JAR の中から、26 は取り出した写しから読む
+        boolean bundled = engine.contains("/META-INF/jarjar/") || engine.contains("/jij/"); // 1.21.1 は JAR の中から、26 は取り出したコピーから読む
         if (mod.contains("/mods/") && !bundled) helper.fail("配布 JAR が、内包したものではないエンジンで動いています: " + engine);
         var versions = EngineVersions.loaded();
         if (versions.size() != 3 || versions.values().stream().anyMatch(java.util.Optional::isEmpty)) helper.fail("エンジンの版を照合できません: " + versions);

@@ -47,7 +47,7 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * 実機の確認（{@code -Dmcworld.check=shelf}）: Minecraft でふつうに遊んで保存した 3 つのワールド（普通・平ら・大きなバイオーム）を、選ぶ画面から本物のマウスで開き、
- * 場所・持ち物・エンダーチェスト・手なずけた動物・進捗・統計が同じか、写しで初めて作った地形が、元のワールドを Minecraft で開いて作った物と同じかを見る。
+ * 場所・持ち物・エンダーチェスト・手なずけた動物・進捗・統計が同じか、コピーで初めて作った地形が、元のワールドを Minecraft で開いて作った物と同じかを見る。
  * {@code mcworld.only} の {@code normal}・{@code flat}・{@code large} は、別の {@code -PefDir} で並べて回せる。
  */
 final class ShelfCheck {
@@ -102,8 +102,8 @@ final class ShelfCheck {
             Saved s = worlds.get(i);
             result(ShelfGameTest.files(Path.of("saves", s.name)).equals(s.files), s.name + ": 元のワールドのファイルは、日付も中身も変わらない");
             int[] theirs = vanilla(s.name, s), again = vanilla(PREFIX + "again-" + s.kind(), s);
-            int differ = differ(s.name + " の写しと Minecraft", ground.get(i), theirs), same = differ(s.name + " の Minecraft どうし", again, theirs);
-            result(differ <= theirs.length / 1000, s.name + ": 写しで作った地形と、Minecraft が作った地形が同じ（違うブロック・Minecraft が 2 度作った物どうしで違うブロック・全て）", differ, same, theirs.length);
+            int differ = differ(s.name + " のコピーと Minecraft", ground.get(i), theirs), same = differ(s.name + " の Minecraft どうし", again, theirs);
+            result(differ <= theirs.length / 1000, s.name + ": コピーで作った地形と、Minecraft が作った地形が同じ（違うブロック・Minecraft が 2 度作った物どうしで違うブロック・全て）", differ, same, theirs.length);
         }
         clean();
         McWorld.LOG.info("[inner] 終わり: 否 {} 件", InnerCheck.bad);
@@ -147,7 +147,7 @@ final class ShelfCheck {
 
     /**
      * 名指しのときだけ。乗り物に乗って保存した人は、乗り物が動き始めるまで、刻みごとに速さを増して落ち、刻みの終わりに元へ戻る（{@code ServerGamePacketListenerImpl#tick}）。
-     * その間に足場の下の水へ触れると進捗が付く。中の世界だけの事でないことを、同じワールドを両方で開いて見る（起動して初めの 1 回が遅いので、{@code rideback} は逆の順）。
+     * その間に足場の下の水へ触れると進捗が付く。中のワールドだけの事でないことを、同じワールドを両方で開いて見る（起動して初めの 1 回が遅いので、{@code rideback} は逆の順）。
      */
     private static void ride(boolean back) throws Exception {
         Saved w = make("normal", WorldPresets.NORMAL, 1);
@@ -171,13 +171,13 @@ final class ShelfCheck {
                 sleep(1500);
             }
             boolean wet = server(() -> Man.of(ours ? InnerCheck.me() : MC.getSingleplayerServer().getPlayerList().getPlayers().getFirst())).done.contains("minecraft:recipes/transportation/oak_boat");
-            McWorld.LOG.info("[inner] {} {}: 乗り物が動くまで {} 刻み、落ちた深さ {}、水に触れた {}", k, ours ? "写し" : "Minecraft", late[0], low[0], wet);
+            McWorld.LOG.info("[inner] {} {}: 乗り物が動くまで {} 刻み、落ちた深さ {}、水に触れた {}", k, ours ? "コピー" : "Minecraft", late[0], low[0], wet);
             if (ours) close();
             McWorldCheck.leave();
         }
     }
 
-    // ------------------------------------------------------------------ 試すワールド（この台本が作った物だけを消す）
+    // ------------------------------------------------------------------ 試すワールド（このスクリプトが作った物だけを消す）
 
     private static void clean() throws IOException {
         for (Path root : List.of(Path.of("saves"), Path.of("saves", OUTER, "dimensions", "mcworld", "copies"))) {
@@ -225,7 +225,7 @@ final class ShelfCheck {
         return new Saved(name, terrain, man, wolf, ShelfGameTest.files(Path.of("saves", name)));
     }
 
-    /** {@code from} の写し（無ければ、{@code level.dat} だけ）に、{@code change} を加えたワールドを置く。 */
+    /** {@code from} のコピー（無ければ、{@code level.dat} だけ）に、{@code change} を加えたワールドを置く。 */
     private static void fake(String kind, @Nullable String from, Consumer<CompoundTag> change) throws IOException {
         Path source = Path.of("saves", from == null ? PREFIX + "flat" : from), to = Path.of("saves", PREFIX + kind);
         try (Stream<Path> all = Files.walk(source)) {
@@ -291,13 +291,13 @@ final class ShelfCheck {
     /** 選んだ後、中に入って形が揃うまで待つ。 */
     private static void ready(Playing s) {
         until(() -> on(() -> s.client() != null || s instanceof McWorldScreen w && MC.screen != w), 10_000, "選んだ物が届く");
-        doing(() -> s.script(Body.Keys.NONE)); // ここからは台本で動かす
+        doing(() -> s.script(Body.Keys.NONE)); // ここからはスクリプトで動かす
         InnerCheck.ready(s);
     }
 
     private static void close() {
         doing(() -> MC.setScreen(null));
-        until(() -> server(() -> InnerWorld.level() == null), 60_000, "中の世界を閉じる");
+        until(() -> server(() -> InnerWorld.level() == null), 60_000, "中のワールドを閉じる");
     }
 
     /** 一覧・断る行・やめるとき。 */
@@ -360,7 +360,7 @@ final class ShelfCheck {
         click(again, row(kind));
         ready(again);
         Man then = server(() -> Man.of(InnerCheck.me()));
-        result(then.equals(w.man) && server(() -> InnerWorld.level().getBlockState(new BlockPos(101, (int) w.man.at.y, 98)).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK)), w.name + ": 2 度目は、写しの続きから開く", then.equals(w.man) ? "" : then + " ≠ " + w.man);
+        result(then.equals(w.man) && server(() -> InnerWorld.level().getBlockState(new BlockPos(101, (int) w.man.at.y, 98)).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK)), w.name + ": 2 度目は、コピーの続きから開く", then.equals(w.man) ? "" : then + " ≠ " + w.man);
         close();
         return ground;
     }
@@ -382,7 +382,7 @@ final class ShelfCheck {
         close();
     }
 
-    /** 古い版の確認で「やめる」と選び直しに戻り、「はい」で開く。写し直すときも確かめる。 */
+    /** 古い版の確認で「やめる」と選び直しに戻り、「はい」で開く。コピーし直すときも確かめる。 */
     private static void old() {
         McWorldScreen s = open();
         click(s, row("old"));
@@ -401,7 +401,7 @@ final class ShelfCheck {
         close();
         McWorldScreen again = open();
         click(again, row("old") + " .again");
-        result(until(() -> asks(again), 20_000, "確認") && on(() -> again.client().question()).contains("遊んだ分は消えます"), "「写し直す」は、確かめてから");
+        result(until(() -> asks(again), 20_000, "確認") && on(() -> again.client().question()).contains("遊んだ分は消えます"), "「コピーし直す」は、確かめてから");
         doing(() -> MC.setScreen(null));
         until(() -> server(() -> InnerWorld.level() == null), 60_000, "閉じる");
     }
@@ -421,7 +421,7 @@ final class ShelfCheck {
         sleep(3000);
         McWorldScreen again = open();
         find(again, ".world[data-id=\"served\"] .again");
-        result(true, "専用サーバー: 次は、写しの続きになる");
+        result(true, "専用サーバー: 次は、コピーの続きになる");
         doing(() -> MC.setScreen(null));
         sleep(500);
     }
@@ -441,11 +441,11 @@ final class ShelfCheck {
         shot("shelf-monitor-play");
         McWorldCheck.press(GLFW.GLFW_KEY_ESCAPE);
         until(() -> on(v::still), 20_000, "景色が残る");
-        until(() -> server(() -> InnerWorld.level() == null), 60_000, "中の世界を閉じる");
+        until(() -> server(() -> InnerWorld.level() == null), 60_000, "中のワールドを閉じる");
         MonitorView again = MonitorCheck.click();
         ready(again);
         result(on(() -> again.play.chooser() == null && again.play.picked().world().equals(PREFIX + "flat")) && server(() -> InnerCheck.me().getUUID()).equals(flat.man.id), "残した景色を押すと、選ばずに同じワールドの続きが開く", String.format(Locale.ROOT, "%s", on(() -> again.play.picked())));
         doing(again::close);
-        until(() -> server(() -> InnerWorld.level() == null), 60_000, "中の世界を閉じる");
+        until(() -> server(() -> InnerWorld.level() == null), 60_000, "中のワールドを閉じる");
     }
 }

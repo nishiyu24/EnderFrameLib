@@ -36,13 +36,13 @@ class SessionPaceTest {
         assertFalse(pace.due(16, 0, 0, false), "次に描き直すのは 33 ms 後");
         assertTrue(pace.due(33, 0, 0, false));
         pace.touch();
-        assertTrue(pace.due(16, 0, NEVER, false), "変わったら、拍を待たない");
+        assertTrue(pace.due(16, 0, NEVER, false), "変わったら、間隔を待たない");
         pace.drawn(200);
         pace.drawn(0);
         pace.drawn(33);
         pace.frame(16, true, false);
         pace.take();
-        assertTrue(pace.due(20, 16, 0, false), "同じページを何枚も出したら、一番短い拍");
+        assertTrue(pace.due(20, 16, 0, false), "同じページを何枚も出したら、一番短い間隔");
     }
 
     @Test
@@ -79,7 +79,7 @@ class SessionPaceTest {
         for (int t = 5000; t < 7000; t += 100) pace.frame(t, true, true);
         assertFalse(pace.hidden(), "見えなくても動かすページ");
         pace.take();
-        assertFalse(pace.due(6916, 6900, 0, false), "見えなくても動かすページは、毎フレームではなく世界の面の拍");
+        assertFalse(pace.due(6916, 6900, 0, false), "見えなくても動かすページは、毎フレームではなくワールドの面の間隔");
         assertTrue(pace.due(6933, 6900, 0, false));
         pace.frame(7000, true, false);
         assertTrue(pace.hidden(), "指定を外したら休む");

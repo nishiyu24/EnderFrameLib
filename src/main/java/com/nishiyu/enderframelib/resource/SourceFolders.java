@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * 開発の起動で、MOD のページと CSS を、ビルドが写した方（{@code build/resources/main}）でなく、作る人が書いている方（{@code src/main/resources}）から
+ * 開発の起動で、MOD のページと CSS を、ビルドがコピーした方（{@code build/resources/main}）でなく、作る人が書いている方（{@code src/main/resources}）から
  * 読む（EF6-1）。保存しただけで、見張りが気づく。配布の起動と、JAR の MOD・資源パックのファイルには効かない。
  */
 public final class SourceFolders {
@@ -44,7 +44,7 @@ public final class SourceFolders {
         return Map.copyOf(found);
     }
 
-    /** ビルドの出力 {@code output} へ写す元。Gradle と IntelliJ の決まった並びでなければ null。 */
+    /** ビルドの出力 {@code output} へコピーする元。Gradle と IntelliJ の決まった並びでなければ null。 */
     static @Nullable Path writtenAt(Path output) {
         int last = output.getNameCount() - 1;
         Path project = last < 2 || output.getRoot() == null ? null : output.getParent().getParent().getParent();

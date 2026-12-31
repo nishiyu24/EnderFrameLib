@@ -14,8 +14,8 @@ import java.util.function.Supplier;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ページ 1 枚を外から操作する（EF13-4）。ページの試験も AI の道具も、ここだけを通す。裏のスレッドから呼び、それぞれの操作は、ページがそれを済ませて 1 フレーム
- * 進んでから戻る。遊ぶ人の手と同じ入力を送るので、見えない要素や、ほかの物の下にある要素は押せない（{@link Missed}）。
+ * ページ 1 枚を外から操作する（EF13-4）。ページの試験も AI のツールも、ここだけを通す。裏のスレッドから呼び、それぞれの操作は、ページがそれを済ませて 1 フレーム
+ * 進んでから戻る。プレイヤーの手と同じ入力を送るので、見えない要素や、ほかの物の下にある要素は押せない（{@link Missed}）。
  */
 public final class PageHands {
     /** 操作できなかった。文は、ページを作る人に見せる。 */
@@ -39,7 +39,7 @@ public final class PageHands {
 
     public PageHands(SessionContext session, PageClock clock) { this(session, clock, false); }
 
-    /** @param still 回り続ける 3D と実体を、待たずに、いつも初めの向きで撮るか */
+    /** @param still 回り続ける 3D とエンティティを、待たずに、いつも初めの向きで撮るか */
     public PageHands(SessionContext session, PageClock clock, boolean still) {
         this.session = session;
         this.clock = clock;
@@ -174,7 +174,7 @@ public final class PageHands {
         return found;
     }
 
-    /** 要素を押せる所（真ん中）。ページの外か、送る箱の外にあれば、先に送って見せる。押せなければ {@link Missed}。 */
+    /** 要素を押せる所（真ん中）。ページの外か、送るボックスの外にあれば、先に送って見せる。押せなければ {@link Missed}。 */
     public Spot spot(String selector) {
         boolean outside = ask(() -> {
             Spot at = middle(selector, one(selector));
@@ -185,7 +185,7 @@ public final class PageHands {
         Spot at = ask(() -> middle(selector, one(selector)));
         String over = over(selector, at);
         if (!over.isEmpty() && !outside) {
-            bring(selector); // 一覧の箱の中で、見えない所へ送られているのかもしれない
+            bring(selector); // 一覧のボックスの中で、見えない所へ送られているのかもしれない
             at = ask(() -> middle(selector, one(selector)));
             over = over(selector, at);
         }

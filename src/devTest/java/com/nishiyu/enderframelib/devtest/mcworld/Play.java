@@ -15,8 +15,8 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 遊びの中身: 世界（{@link WorldView}）と HUD（{@link GuiView}）を {@link Sheet} に映し、キーとマウスを中の体（{@link Body}）へ渡す（Minecraft のスレッドだけ）。
- * 外の世界の写しと、中の世界の 2 つの使い方がある。どこに置かれたか（画面・モニター）は知らない。ページが読めてから世界を作り、閉じたら全て放す。
+ * 遊びの中身: ワールド（{@link WorldView}）と HUD（{@link GuiView}）を {@link Sheet} に映し、キーとマウスを中の体（{@link Body}）へ渡す（Minecraft のスレッドだけ）。
+ * 外のワールドのコピーと、中のワールドの 2 つの使い方がある。どこに置かれたか（画面・モニター）は知らない。ページが読めてからワールドを作り、閉じたら全て放す。
  */
 final class Play implements Playing, AutoCloseable {
     /** 置かれた所に頼む、OS のカーソルの扱い。 */
@@ -31,26 +31,26 @@ final class Play implements Playing, AutoCloseable {
     private final Minecraft mc = Minecraft.getInstance();
     private final Sheet sheet;
     private final Cursor cursor;
-    /** 中の世界へ入る口（null なら、外の世界の写しを歩く）。 */
+    /** 中のワールドへ入る口（null なら、外のワールドのコピーを歩く）。 */
     @Nullable
     private final Function<Tunnel.Pick, InnerClient> door;
     /** 開くワールド（まだ選んでいなければ null）と、それを選ぶ板・開く前の確認の板（出していなければ null）。 */
     private Tunnel.@Nullable Pick pick;
     @Nullable
     private Chooser chooser;
-    /** 中の世界（{@link #door} のとき、入るよう頼んでから閉じるまで）。 */
+    /** 中のワールド（{@link #door} のとき、入るよう頼んでから閉じるまで）。 */
     @Nullable
     private InnerClient client;
     private String note = "";
     private boolean asked;
-    /** 読めたページの、世界を映す窓の大きさ（読めるまで null）。 */
+    /** 読めたページの、ワールドを映す窓の大きさ（読めるまで null）。 */
     @Nullable
     private volatile Part part;
     private volatile boolean full;
     private boolean empty;
     @Nullable
     private WorldView view;
-    /** 中の世界の HUD と画面（中の世界のとき、{@link #view} と一緒に作る）。 */
+    /** 中のワールドの HUD と画面（中のワールドのとき、{@link #view} と一緒に作る）。 */
     @Nullable
     private GuiView gui;
     /** ページの絵の置き場（読めるまで null）。 */
@@ -64,7 +64,7 @@ final class Play implements Playing, AutoCloseable {
     private double lastX, lastY;
     private boolean status;
     private int ticks;
-    /** 台本のキー（計測。null なら本物のキー）。 */
+    /** スクリプトのキー（計測。null なら本物のキー）。 */
     private Body.@Nullable Keys script;
 
     /** @param pick 選ばせずに開くワールド（選ばせるなら null） */
@@ -85,7 +85,7 @@ final class Play implements Playing, AutoCloseable {
         });
     }
 
-    /** 世界（まだ作れなければ null。頼まれるたびに、作るところまで進める）。 */
+    /** ワールド（まだ作れなければ null。頼まれるたびに、作るところまで進める）。 */
     @Nullable
     @Override
     public WorldView view() {
@@ -124,7 +124,7 @@ final class Play implements Playing, AutoCloseable {
         return view;
     }
 
-    /** 開くワールドを選ばせる。台本で動かすときは、いつもの中の世界にする。 */
+    /** 開くワールドを選ばせる。スクリプトで動かすときは、いつもの中のワールドにする。 */
     private void choose(View of) {
         if (script != null) picked(Tunnel.Pick.USUAL);
         else if (chooser == null) {
@@ -193,7 +193,7 @@ final class Play implements Playing, AutoCloseable {
         if (gui != null) gui.frame();
     }
 
-    /** 1 刻み。中の世界を出るよう頼まれていれば false。 */
+    /** 1 刻み。中のワールドを出るよう頼まれていれば false。 */
     boolean tick() {
         if (view == null) return true;
         view.tick(script != null ? script : captured ? keys() : Body.Keys.NONE);
@@ -346,7 +346,7 @@ final class Play implements Playing, AutoCloseable {
 
     // ------------------------------------------------------------------ 終わり
 
-    /** 中の世界からも出る（サーバーが保存する）。 */
+    /** 中のワールドからも出る（サーバーが保存する）。 */
     @Override
     public void close() {
         capture(false);
@@ -359,7 +359,7 @@ final class Play implements Playing, AutoCloseable {
         asked = true; // 閉じた後に作り直さない
     }
 
-    /** 中の世界から出て、最後の姿だけを {@link #view} に残す。中の世界と中の人は、もう指さない（指していると、景色を消すまでメモリに残る）。 */
+    /** 中のワールドから出て、最後の姿だけを {@link #view} に残す。中のワールドと中の人は、もう指さない（指していると、景色を消すまでメモリに残る）。 */
     void freeze() {
         client.close();
         client = null;
@@ -390,17 +390,17 @@ final class Play implements Playing, AutoCloseable {
 
     @Nullable Chooser chooser() { return chooser; }
 
-    /** 写しと HUD・画面のために、描画のスレッドで使った時間の合計（ns）。 */
+    /** コピーと HUD・画面のために、描画のスレッドで使った時間の合計（ns）。 */
     long hostNanos() { return (view == null ? 0 : view.hostNanos()) + (gui == null ? 0 : gui.nanos()); }
 
-    /** 中の窓の GUI の座標の、ページの中の場所（台本がマウスを動かすとき）。 */
+    /** 中の窓の GUI の座標の、ページの中の場所（スクリプトがマウスを動かすとき）。 */
     Spot spot(double x, double y) {
         GuiView.Place p = gui.place();
         int scale = client.gui().scale();
         return new Spot(x * scale + Math.round(p.left()), y * scale + Math.round(p.top()));
     }
 
-    /** 世界を作らずにページだけを動かす（3D の費用を比べる相手）。 */
+    /** ワールドを作らずにページだけを動かす（3D の費用を比べる相手）。 */
     void empty() { empty = true; }
 
     /** 窓をページいっぱいに広げ、枠を消す（ページを開く前に呼ぶ）。 */

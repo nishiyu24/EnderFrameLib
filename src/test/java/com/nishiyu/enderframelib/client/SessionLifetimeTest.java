@@ -132,7 +132,7 @@ class SessionLifetimeTest {
     }
 
     @Test
-    @DisplayName("世界の面は、目を離しただけでは閉じず、見えなくなって長く経つと閉じる。また見えたら取り直す")
+    @DisplayName("ワールドの面は、目を離しただけでは閉じず、見えなくなって長く経つと閉じる。また見えたら取り直す")
     void aSurfaceIsGivenBackWhenItIsNoLongerDrawn() {
         open(SessionKind.SERVER);
         SurfaceRenderer.open(ID);
@@ -192,7 +192,7 @@ class SessionLifetimeTest {
         try {
             page.onClose();
         } catch (NullPointerException ignored) {
-            // 上位のクラスは Minecraft の実体を見る
+            // 上位のクラスは Minecraft のエンティティを見る
         }
         pass(SessionUse.GRACE_MS + 1000);
         assertEquals(false, alive());

@@ -36,12 +36,12 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * メニューの型を書かずに開いた、品物の枠のあるページの実機の確認（{@code -Dcompat.check=menu}。EF11-3）: 見本の機械（{@link SampleCrusher}）を
- * 開き、品物を入れ、動く値を見て、できた物を取る。続けて、その人だけのページ（閉じると品物が戻る）と、窓に入らない大きさのページを見る。
+ * メニューの型を書かずに開いた、アイテムの枠のあるページの実機の確認（{@code -Dcompat.check=menu}。EF11-3）: サンプルの機械（{@link SampleCrusher}）を
+ * 開き、アイテムを入れ、動く値を見て、できた物を取る。続けて、その人だけのページ（閉じるとアイテムが戻る）と、窓に入らない大きさのページを見る。
  */
 final class MenuCheck {
     private static final Minecraft MC = Minecraft.getInstance();
-    private static final String BAG = "<title>見本の袋</title><style>body{margin:0;padding:7px;background:#c6c6c6;font:9px sans-serif}p{margin:0 0 4px}"
+    private static final String BAG = "<title>サンプルの袋</title><style>body{margin:0;padding:7px;background:#c6c6c6;font:9px sans-serif}p{margin:0 0 4px}"
             + ".mc-slot{width:18px;height:18px;box-sizing:border-box;background:#8b8b8b;border:1px solid #373737}</style>"
             + "<p id='who'>%s</p><mc-slot-grid cols='3' rows='1' start='0'></mc-slot-grid><p id='n'>{{n}}</p><mc-inventory start='3'></mc-inventory>";
 
@@ -98,7 +98,7 @@ final class MenuCheck {
         say(until(() -> MC.screen == null && on(() -> server().containerMenu == server().inventoryMenu), 3000), "Esc で、サーバーのメニューも閉じる（%s）", MC.screen);
     }
 
-    /** その人だけのページ。開いたまま別のページを開くと、前のページは閉じて、入れた品物が戻る。 */
+    /** その人だけのページ。開いたまま別のページを開くと、前のページは閉じて、入れたアイテムが戻る。 */
     private static void bag() {
         AtomicInteger closed = new AtomicInteger(), number = new AtomicInteger(5);
         SimpleContainer first = new SimpleContainer(3), second = new SimpleContainer(3);
@@ -113,7 +113,7 @@ final class MenuCheck {
             Inside.set(Minecraft.class, "narrator", MC, new Narration(heard -> {})); // 声は出さない
             MC.options.narrator().set(NarratorStatus.SYSTEM);
         });
-        say(until(() -> on(() -> MC.screen.getNarrationMessage().getString()).equals("見本の袋"), 3000), "ページの題を読み上げる（%s）", on(() -> MC.screen.getNarrationMessage().getString()));
+        say(until(() -> on(() -> MC.screen.getNarrationMessage().getString()).equals("サンプルの袋"), 3000), "ページの題を読み上げる（%s）", on(() -> MC.screen.getNarrationMessage().getString()));
         doing(() -> {
             MC.options.narrator().set(NarratorStatus.OFF);
             Inside.set(Minecraft.class, "narrator", MC, narrator);
@@ -124,14 +124,14 @@ final class MenuCheck {
         until(() -> first.getItem(0).getCount() == 3, 2000);
         onServer(player -> EnderFrameAPI.get().open(player, Ui.html(BAG.formatted("second")), PageMenu.create().slots(second).giveBack(second).size(176, 150)));
         say(until(() -> "second".equals(text("#who")), 5000) && closed.get() == 1 && first.isEmpty() && total("gravel") == 3,
-                "開いたまま別のページを開くと、前のページが閉じて品物が戻る（%s、閉じた回数 %d、砂利 %d）", text("#who"), closed.get(), total("gravel"));
+                "開いたまま別のページを開くと、前のページが閉じてアイテムが戻る（%s、閉じた回数 %d、砂利 %d）", text("#who"), closed.get(), total("gravel"));
         lined(39, 1, 176, 150);
         shot("menu-bag");
         press(InputConstants.KEY_ESCAPE, (char) 0);
         say(until(() -> MC.screen == null, 3000), "Esc で閉じる");
     }
 
-    /** 窓に入らないページは縮めて、枠の品物もそろう。 */
+    /** 窓に入らないページは縮めて、枠のアイテムもそろう。 */
     private static void large() {
         SimpleContainer items = new SimpleContainer(3);
         onServer(player -> EnderFrameAPI.get().open(player, Ui.html(BAG.formatted("large")), PageMenu.create().slots(items).size(300, 320)));
@@ -159,7 +159,7 @@ final class MenuCheck {
             return Math.abs(screen.getGuiLeft() + slot.x + 8 * scale - on[0]) > 1 || Math.abs(screen.getGuiTop() + slot.y + 8 * scale - on[1]) > 1;
         }).boxed().toList();
         say(off.isEmpty() && Math.abs(screen.getXSize() - width * scale) <= 1 && Math.abs(screen.getYSize() - height * scale) <= 1,
-                "ページの大きさが %d×%d の %.2f 倍で、品物の枠がページの枠にそろう（%d×%d、ずれた枠 %s）", width, height, scale, screen.getXSize(), screen.getYSize(), off);
+                "ページの大きさが %d×%d の %.2f 倍で、アイテムの枠がページの枠にそろう（%d×%d、ずれた枠 %s）", width, height, scale, screen.getXSize(), screen.getYSize(), off);
         move(new double[] {1, 1});
     }
 

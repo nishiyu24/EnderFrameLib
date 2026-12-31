@@ -7,11 +7,11 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
 /**
- * GL から読み戻した絵 1 枚（実体の絵・粒子の絵・文字のページ）。遊ぶ人の Minecraft が今使っている画素そのもので、リソースパックや通信で届く姿も同じ道で読める。
+ * GL から読み戻した絵 1 枚（エンティティの絵・パーティクルの絵・文字のページ）。プレイヤーの Minecraft が今使っている画素そのもので、リソースパックや通信で届く姿も同じ道で読める。
  * {@link #ask} のほかは、どのスレッドから読んでもよい。
  */
 final class Picture {
-    /** 平均の色を引く表の、1 辺の升目の上限と、升目ごとの値の数。 */
+    /** 平均の色を引く表の、1 辺のマス目の上限と、マス目ごとの値の数。 */
     private static final int CELLS = 128, N = 5;
 
     final int width, height;
@@ -20,7 +20,7 @@ final class Picture {
     final boolean repeat, smooth;
     /** 何も描かれていない所を使われた（文字は、使うときにページへ足される）。読み直して同じなら、本当に空。 */
     volatile boolean doubted;
-    /** 升目の左上までの合計（{@code [(y * (across + 1) + x) * 5]}: 不透明さを掛けた赤・緑・青と、不透明さと、不透明さの 2 乗）。 */
+    /** マス目の左上までの合計（{@code [(y * (across + 1) + x) * 5]}: 不透明さを掛けた赤・緑・青と、不透明さと、不透明さの 2 乗）。 */
     private final int cell, across, down;
     private final int[] sums;
     /** {@link #gain} の答え（足す・2 乗して足す。0 = まだ）。 */
@@ -83,7 +83,7 @@ final class Picture {
     }
 
     /**
-     * uv の箱の中の平均の色（表示の値 0〜1）を {@code out[0..2]} へ、描かれた画素の、濃いほど重く数えた平均の不透明さ（何も無ければ 0）を返す。箱は升目へ広げる。繰り返す絵の、端をまたぐ箱は全体の平均。
+     * uv の箱の中の平均の色（表示の値 0〜1）を {@code out[0..2]} へ、描かれた画素の、濃いほど重く数えた平均の不透明さ（何も無ければ 0）を返す。箱はマス目へ広げる。繰り返す絵の、端をまたぐ箱は全体の平均。
      */
     float mean(float u0, float v0, float u1, float v1, float[] out) {
         float shiftU = (float) Math.floor(Math.min(u0, u1) + 1e-4f), shiftV = (float) Math.floor(Math.min(v0, v1) + 1e-4f);

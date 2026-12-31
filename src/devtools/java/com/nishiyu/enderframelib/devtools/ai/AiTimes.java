@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** 道具 {@code times}: ページを開くまでと、出ている間に、何に時間が掛かったか（EF13-5）。測るのは、この道具が動いている間だけ。 */
+/** ツール {@code times}: ページを開くまでと、出ている間に、何に時間が掛かったか（EF13-5）。測るのは、このツールが動いている間だけ。 */
 final class AiTimes {
     /** 1 つの段で並べる名前と、1 つの答えで並べる、線を越えた回の数。 */
     private static final int MOST_NAMES = 10, MOST_SLOW = 5;

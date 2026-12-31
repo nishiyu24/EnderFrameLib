@@ -17,7 +17,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * クライアントの台本の {@code EnderFrame}（EF12-4）。手元のページを、サーバーを通さずに出す。ゲームに 1 つで、台本を読み直しても、開いているページを覚えて
+ * クライアントのスクリプトの {@code EnderFrame}（EF12-4）。手元のページを、サーバーを通さずに出す。ゲームに 1 つで、スクリプトを読み直しても、開いているページを覚えて
  * いる。使い方は docs/kubejs.html。
  */
 public final class ClientPages {

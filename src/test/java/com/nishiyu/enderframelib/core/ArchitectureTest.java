@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 /**
- * MOD 側（client・server・network）の構造の番人。MOD のソースだけを数える（M6a-2・決定 DL: MOD の試験は :core のファイルを読まない）。
+ * MOD 側（client・server・network）の構造の規則チェック。MOD のソースだけを数える（M6a-2・決定 DL: MOD の試験は :core のファイルを読まない）。
  * 同じ指標の :core の側（DOM の書き換え・表示リストの正規表現・フォーカス・バインディング・組み立て・入れ子型・CSS の分割・文書）は
  * :core の {@code StructurePlanRatchetTest} が持ち、:core の純度は {@code ArchitectureHealthTest#coreModuleBoundaryPurity} が見る。
  *
@@ -79,7 +79,7 @@ public class ArchitectureTest {
      * client/ は server/ を参照しない（import でも完全修飾名でも）。両側で使う型は network/ か common/ に置く。
      *
      * 何が壊れていたか: Headless State の NBT 変換（StateNbtConverter）が server/state にあり、
-     * クライアントのパケット処理が完全修飾名で server を参照していた。core の番人だけでは見えなかった。
+     * クライアントのパケット処理が完全修飾名で server を参照していた。core の規則チェックだけでは見えなかった。
      */
     @Test
     public void testClientDoesNotDependOnServer() throws IOException {
@@ -242,7 +242,7 @@ public class ArchitectureTest {
                 missing.add(entry);
             }
         }
-        assertTrue(missing.isEmpty(), "入力経路の番人が見ているファイルがありません: " + missing);
+        assertTrue(missing.isEmpty(), "入力経路の規則チェックが見ているファイルがありません: " + missing);
         assertAtMost("M6 入力をイベントに変える経路", M6_MAX_INPUT_ENTRY_POINTS, found,
                 "ホストごとの座標変換だけを残し、入力処理は 1 本にしてください（STRUCTURE_PLAN S4）。");
     }

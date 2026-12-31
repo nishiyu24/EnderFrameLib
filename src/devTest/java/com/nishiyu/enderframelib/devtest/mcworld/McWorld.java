@@ -24,7 +24,7 @@ public final class McWorld {
     private McWorld() {}
 
     /**
-     * 命令 {@code /efdevc mc}（外の世界の写しを歩く）と {@code /efdevc mc inner}（中の世界で遊ぶ）。同じ根へ別の登録を重ねられる。
+     * 命令 {@code /efdevc mc}（外のワールドのコピーを歩く）と {@code /efdevc mc inner}（中のワールドで遊ぶ）。同じ根へ別の登録を重ねられる。
      * チャットの画面が閉じた後に開く。
      */
     @SubscribeEvent

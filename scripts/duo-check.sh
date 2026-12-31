@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# 専用サーバーに 2 人でつなぐ実機の確認: サーバーと 2 つのクライアントを起こし、台本 DuoCheck（src/devTest の compat）を流して、合否を出す。
+# 専用サーバーに 2 人でつなぐ実機の確認: サーバーと 2 つのクライアントを起こし、スクリプト DuoCheck（src/devTest の compat）を流して、合否を出す。
 #
 #   bash scripts/duo-check.sh [<Minecraft の版。既定は 1.21.1>] [gradlew へ渡す引数…]
 #
-# 起動先は build/（ほかの版は build/mc-<版>/）の duoServer・duoDev・duoWatcher。サーバーの世界は毎回作り直す。画像は起動先の compat/。
+# 起動先は build/（ほかの版は build/mc-<版>/）の duoServer・duoDev・duoWatcher。サーバーのワールドは毎回作り直す。画像は起動先の compat/。
 # Minecraft を 3 つ起こすので、1 版ずつ、ほかの Minecraft が動いていないときに流す。
 set -euo pipefail
 

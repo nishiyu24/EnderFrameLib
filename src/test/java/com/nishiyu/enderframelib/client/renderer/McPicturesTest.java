@@ -20,13 +20,13 @@ import org.junit.jupiter.api.Test;
 /** Minecraft が描く画像 {@link McPictures}: まとめて描く・分け合う・描き直す（EF2-12・EF3-7）。 */
 class McPicturesTest {
 
-    /** 描いた枚数と、1 枚ごとの絵の数を控える。中身の描き手は呼ばない（呼ぶと Minecraft が要る）。 */
+    /** 描いた枚数と、1 枚ごとの絵の数を控える。中身のレンダラーは呼ばない（呼ぶと Minecraft が要る）。 */
     private static final class Painter implements McPictures.Painter {
         final List<Integer> sheets = new ArrayList<>();
         Object resources = new Object();
         String skin = "steve";
         boolean render;
-        /** 描くと投げる品物があれば、その 1 辺の画素（頭と品物で違う）。 */
+        /** 描くと投げるアイテムがあれば、その 1 辺の画素（頭とアイテムで違う）。 */
         int broken;
 
         @Override public boolean onRenderThread() { return render; }
@@ -78,7 +78,7 @@ class McPicturesTest {
     }
 
     @Test
-    @DisplayName("同じ品物を出す別のページと、開き直したページは、描かずに分け合う")
+    @DisplayName("同じアイテムを出す別のページと、開き直したページは、描かずに分け合う")
     void anotherPageUsesTheSamePictures() {
         Page first = pictures.open(), second = pictures.open();
         ask(first, items(0, 20));
@@ -89,7 +89,7 @@ class McPicturesTest {
     }
 
     @Test
-    @DisplayName("品物の多いページは、見えている所から先に、限った数ずつ描く")
+    @DisplayName("アイテムの多いページは、見えている所から先に、限った数ずつ描く")
     void aLongListIsDrawnFromWhereItIsSeen() {
         Page page = pictures.open();
         List<String> all = items(0, McPictures.SHEET * 3);

@@ -82,7 +82,7 @@ public final class SessionInput {
         if (gui == callbacks) gui = Gui.NONE;
     }
 
-    /** 画面がセッションを使い始めたか、返した。品物のツールチップは、画面に出ている間は Minecraft が、ほかの間はページが出す（EF11-2）。 */
+    /** 画面がセッションを使い始めたか、返した。アイテムのツールチップは、画面に出ている間は Minecraft が、ほかの間はページが出す（EF11-2）。 */
     void screenChanged() {
         session.post(() -> {
             if (titles != null) titles.again();
@@ -163,8 +163,8 @@ public final class SessionInput {
     }
 
     /**
-     * 点の下のページに、この向きのホイールを受けるものがあるか: スクロールできる箱（端に着いて、もう動かないものも）か、{@code onwheel} の動作。
-     * 世界の面では、{@link #wheel} が使わなかったホイールをホットバーに戻すかをこれで決める（EF5-1。一覧の端で持ち物が替わらないように）。
+     * 点の下のページに、この向きのホイールを受けるものがあるか: スクロールできるボックス（端に着いて、もう動かないものも）か、{@code onwheel} の動作。
+     * ワールドの面では、{@link #wheel} が使わなかったホイールをホットバーに戻すかをこれで決める（EF5-1。一覧の端で持ち物が替わらないように）。
      */
     public boolean takesWheel(double x, double y, double dx, double dy) {
         return session.answer(() -> {
@@ -176,7 +176,7 @@ public final class SessionInput {
         }, () -> overScroller(x, y));
     }
 
-    /** どちらかの軸はスクロールできる箱 {@code box} が、この軸を止めていないか。 */
+    /** どちらかの軸はスクロールできるボックス {@code box} が、この軸を止めていないか。 */
     private boolean userScrolls(Element box, String axis) {
         return !"hidden".equals(session.view().window().getComputedStyle(box).getPropertyValue(axis));
     }
@@ -230,7 +230,7 @@ public final class SessionInput {
 
     private boolean captured() { return session.inputState().held() != null; }
 
-    /** 描いたフレームで、点の下に、ページの全体のほかにスクロールする箱があるか。 */
+    /** 描いたフレームで、点の下に、ページの全体のほかにスクロールするボックスがあるか。 */
     private boolean overScroller(double x, double y) {
         ElementHandle page = session.frame().root();
         return session.shownFrame().map(f -> f.scrollContainersAt(x, y).stream().anyMatch(h -> !h.element().equals(page))).orElse(false);
@@ -247,7 +247,7 @@ public final class SessionInput {
 
     /**
      * 文書を結んだ: 値の変化・送信・落とした結果を画面の受け皿へ渡し、動作名・転送・押した音（{@link DocumentActions}）とドラッグ＆ドロップ
-     * （{@link DocumentDragDrop}）と品物の画像の名前（{@link ImageTitles}）と場面のカメラの操作を付ける（論理の側）。
+     * （{@link DocumentDragDrop}）とアイテムの画像の名前（{@link ImageTitles}）と場面のカメラの操作を付ける（論理の側）。
      */
     void attach(io.github.bulixengine.web.Document doc) {
         if (doc == null) return;
@@ -281,7 +281,7 @@ public final class SessionInput {
     private void valueChanged(Event e) {
         if (!(e.getTarget() instanceof Element el) || el.getId().isEmpty()) return;
         String value = valueOf(el);
-        session.stateStore().fieldChanged(el, value); // 先に店へ入れる: 画面の受け皿は、新しい値を state から読める
+        session.stateStore().fieldChanged(el, value); // 先にストアへ入れる: 画面の受け皿は、新しい値を state から読める
         Gui g = gui;
         if (g.inputChanged() != null) g.inputChanged().accept(el.getId(), value);
     }

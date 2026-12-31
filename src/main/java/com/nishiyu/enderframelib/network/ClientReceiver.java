@@ -29,7 +29,7 @@ public interface ClientReceiver {
     /** ホログラムを消す（空なら全部）。 */
     void removeHologram(String id);
 
-    /** 頼んだ実体とブロックの値の、変わった分が届いた。 */
+    /** 頼んだエンティティとブロックの値の、変わった分が届いた。 */
     void entityValues(EntityValuesS2CPacket packet);
 
     /** 頼んだ画像の 1 切れか、渡した画像が替わった知らせが届いた。 */

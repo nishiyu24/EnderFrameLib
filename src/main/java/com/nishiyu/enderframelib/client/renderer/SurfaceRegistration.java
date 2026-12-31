@@ -24,9 +24,9 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * ブロックとアイテムの面の描き手を Minecraft に登録する（公開の {@code Surfaces} の実装。描画はどれも {@link SurfaceRenderer} の 1 本）。
+ * ブロックとアイテムの面のレンダラーを Minecraft に登録する（公開の {@code Surfaces} の実装。描画はどれも {@link SurfaceRenderer} の 1 本）。
  *
- * <p>ほかの MOD は起動の複数のスレッドから頼むので、ここに貯め、Minecraft が描き手を集めるときに、この MOD がまとめて渡す（EF10-2。以前は頼む
+ * <p>ほかの MOD は起動の複数のスレッドから頼むので、ここに貯め、Minecraft がレンダラーを集めるときに、この MOD がまとめて渡す（EF10-2。以前は頼む
  * MOD のイベントバスを公開 API が受け取り、集め終わった後の登録は黙って効かなかった）。</p>
  */
 public final class SurfaceRegistration {

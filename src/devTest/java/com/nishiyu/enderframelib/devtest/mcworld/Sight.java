@@ -66,7 +66,7 @@ final class Sight {
         go(tail);
     }
 
-    /** @param eyeY 目のある段（世界の上や下に出ていてよい） */
+    /** @param eyeY 目のある段（ワールドの上や下に出ていてよい） */
     void trace(int eyeY) {
         Arrays.fill(seen, false);
         Arrays.fill(from, (byte) 0);
@@ -75,7 +75,7 @@ final class Sight {
         if (start >= 0) {
             seen[start] = true;
             queue[tail++] = start;
-        } else { // 世界の上か下から: 端の段の全ての柱から入る
+        } else { // ワールドの上か下から: 端の段の全ての柱から入る
             Direction in = eyeY < 0 ? Direction.UP : Direction.DOWN;
             int y = eyeY < 0 ? 0 : high - 1;
             for (int i = y * wide * wide; i < (y + 1) * wide * wide; i++) {

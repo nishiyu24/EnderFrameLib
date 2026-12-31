@@ -15,7 +15,7 @@ import org.joml.Vector4f;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 世界の画面とホログラムを描くかを、距離ではなく見かけの大きさで決める（EF5-5）。 */
+/** ワールドの画面とホログラムを描くかを、距離ではなく見かけの大きさで決める（EF5-5）。 */
 class WorldPagePresenceTest {
     private static final double ANY = Double.POSITIVE_INFINITY, NORMAL = SurfaceDetail.scale(70);
 

@@ -17,7 +17,7 @@
 </details></nav>
 <article>
 <h1>EnderFrameLib ブロック＆アイテム描画テスト仕様書</h1>
-<p class="intro">描画の見本を開き、アイテムやブロックの見え方と操作を確認します。</p>
+<p class="intro">描画のサンプルを開き、アイテムやブロックの見え方と操作を確認します。</p>
 <p>本ドキュメントは、EnderFrameLib における「ブロックおよびアイテムの描画機能」（HTML/CSS内でのMinecraftアイテム・ブロック・流体・エンティティ描画、3Dブロックシーンコンポーネント、ならびにワールド内ブロックや手持ちアイテム表面へのWeb画面描画）の検証項目とテスト手順を定めた仕様書です。</p>
 <hr />
 <h2 id="section-1">1. テスト環境・前提条件</h2>
@@ -318,7 +318,7 @@ python server.py
 <td><strong>B-05</strong></td>
 <td>遠距離描画 &amp; 撮り比べ (32m 〜 250m)</td>
 <td>画面から 40m 離れる。大きさで決まる見え方は <code>./gradlew runMcworldClient -PefDir=far1 "-PefJvm=compat.check=far"</code>。撮り比べは <code>./gradlew runMcworldClient -PefDir=sharp1 "-PefJvm=compat.check=sharpness,compat.set=worldSharpness=1x"</code> と、<code>sharp2</code>・<code>worldSharpness=2x</code> の 2 回</td>
-<td>色と形が崩れず、ちらつかないこと。16×16 の画面は 250m 先でも、正面と斜めのどちらからも鮮明に見え、霧や盲目では地形と同じに隠れる。1×1 の画面は約 48〜70m で少しずつ消え、視野を狭めると（望遠鏡）また見える。台本の行が全て「合」であること。撮り比べは、2・3・8・16・32・48 ブロックの絵が <code>build/sharp1/compat/</code> と <code>build/sharp2/compat/</code> に出るので、1 倍と 2 倍で文字の読みやすさが変わらないこと</td>
+<td>色と形が崩れず、ちらつかないこと。16×16 の画面は 250m 先でも、正面と斜めのどちらからも鮮明に見え、霧や盲目では地形と同じに隠れる。1×1 の画面は約 48〜70m で少しずつ消え、視野を狭めると（望遠鏡）また見える。スクリプトの行が全て「合」であること。撮り比べは、2・3・8・16・32・48 ブロックの絵が <code>build/sharp1/compat/</code> と <code>build/sharp2/compat/</code> に出るので、1 倍と 2 倍で文字の読みやすさが変わらないこと</td>
 </tr>
 <tr>
 <td><strong>B-06</strong></td>
@@ -328,7 +328,7 @@ python server.py
 </tr>
 <tr>
 <td><strong>B-07</strong></td>
-<td>遊ぶ人の設定</td>
+<td>プレイヤーの設定</td>
 <td>動く画面を 1 枚置いて見ながら、Mods → EnderFrameLib → Config で World Screens の 3 つを変えて保存する。次に、キー割り当てで EnderFrameLib のキーを決め、HUD を出して押す</td>
 <td>回数・細かさ・距離が、画面を開き直さなくても変わること（2x で開いたページだけは、読み直すまで 2x のまま）。キーで HUD が消え、もう一度押すと戻り、ゲームを起動し直しても覚えていること（自動の確認は <code>compat.check=settings</code>）</td>
 </tr>

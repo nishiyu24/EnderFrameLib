@@ -19,7 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** HUD と追跡表示の雛形へ写す値を、クライアントの実体とブロックから集める（Minecraft のスレッド）。 */
+/** HUD と追跡表示の雛形へコピーする値を、クライアントのエンティティとブロックから集める（Minecraft のスレッド）。 */
 final class HudValues {
     private static final int TICKS_PER_SECOND = 20;
 

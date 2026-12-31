@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client.renderer;
 
 /**
- * Minecraft が描くのに使っている仕組み。ページは OpenGL でだけ描ける（EF7-3）。1.21.1 と 26.1.2 は、いつも OpenGL。遊ぶ人が Vulkan を選べる版の
+ * Minecraft が描くのに使っている仕組み。ページは OpenGL でだけ描ける（EF7-3）。1.21.1 と 26.1.2 は、いつも OpenGL。プレイヤーが Vulkan を選べる版の
  * 実装は、{@code src/mc} の同じ場所にある。
  */
 public final class HostGraphics {

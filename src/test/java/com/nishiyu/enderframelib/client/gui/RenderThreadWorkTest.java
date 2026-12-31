@@ -87,7 +87,7 @@ class RenderThreadWorkTest {
             moveSide(i);
             frame();
             assertEquals(i, zones().get(0).getX(), "除外の範囲");
-            assertEquals(i, screen.elementBounds("side").getX(), "要素の箱");
+            assertEquals(i, screen.elementBounds("side").getX(), "要素のボックス");
             assertEquals("x", screen.getInputValue("input"));
             assertEquals("text", screen.getInputValue("text"));
             WebRecipeViewerBridge.ingredientSpecsAt(SESSION, 5, 5);
@@ -163,7 +163,7 @@ class RenderThreadWorkTest {
     }
 
     @Test
-    @DisplayName("ホイールの答えは、スクロールする箱の上なら、塞がっていても使ったになる")
+    @DisplayName("ホイールの答えは、スクロールするボックスの上なら、塞がっていても使ったになる")
     void aWheelIsAnsweredTheSameWhileBusy() {
         for (String id : List.of("plain", "scroll", "button")) {
             double x = THINGS.indexOf(THINGS.stream().filter(t -> t.contains("'" + id + "'")).findFirst().orElseThrow()) * 50 + 20;

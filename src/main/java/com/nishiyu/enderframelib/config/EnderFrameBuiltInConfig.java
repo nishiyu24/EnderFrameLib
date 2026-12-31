@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.api.config.ConfigEntry;
 import com.nishiyu.enderframelib.api.config.EnderConfig;
 
 /**
- * この MOD の設定（遊ぶ人の設定。Mods → EnderFrameLib → Config）。画面に出す文は言語ファイルの {@code enderframelib.configuration.*}。使うのは {@link #CURRENT} だけで、試験は別の実体で確かめる。専用サーバーでも
+ * この MOD の設定（プレイヤーの設定。Mods → EnderFrameLib → Config）。画面に出す文は言語ファイルの {@code enderframelib.configuration.*}。使うのは {@link #CURRENT} だけで、試験は別のエンティティで確かめる。専用サーバーでも
  * 読み込むので、クライアントの型を参照しない。
  */
 @EnderConfig(
@@ -116,7 +116,7 @@ public class EnderFrameBuiltInConfig {
     @ConfigEntry(category = "Developer Tools")
     public volatile boolean developerMode = false;
 
-    /** 世界のページを描く距離: ホログラムが決めた距離 {@code own}（決めていなければ無限大）を、設定の距離で切る。一番大きい値なら切らない。 */
+    /** ワールドのページを描く距離: ホログラムが決めた距離 {@code own}（決めていなければ無限大）を、設定の距離で切る。一番大きい値なら切らない。 */
     public double drawDistance(double own) {
         return worldDistance >= FULL_DISTANCE ? own : Math.min(own, worldDistance);
     }

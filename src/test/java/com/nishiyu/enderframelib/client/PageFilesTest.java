@@ -50,7 +50,7 @@ class PageFilesTest {
     }
 
     @Test
-    @DisplayName("無い CSS は間違いとして残り、ページを読み直すと消える（EF13-2）")
+    @DisplayName("無い CSS はエラーとして残り、ページを読み直すと消える（EF13-2）")
     void aMissingFileIsAProblemOfThePage() {
         assertNull(files.style("gone.css"));
         assertNull(files.style("gone.css"));
@@ -95,7 +95,7 @@ class PageFilesTest {
     }
 
     @Test
-    @DisplayName("サーバーのフォルダーの画像: ほかのサーバーのページでは、遊ぶ人のフォルダーを見ない。このゲームの中のサーバーなら、同じフォルダーなので見る")
+    @DisplayName("サーバーのフォルダーの画像: ほかのサーバーのページでは、プレイヤーのフォルダーを見ない。このゲームの中のサーバーなら、同じフォルダーなので見る")
     void imagesOfTheServersFolder() {
         for (boolean here : new boolean[]{false, true}) {
             PageFiles page = new PageFiles(problems, new WorkTimes(), () -> here);
@@ -109,7 +109,7 @@ class PageFilesTest {
             assertEquals("mymod:a.png", names.atServer("mymod:a.png"), "データパックの物かもしれない");
             assertNull(names.atServer("pages:rules.txt"), "画像だけ");
             page.opened(null, new SourcedText("<p>", com.nishiyu.enderframelib.resource.PageOrigin.OWN, "pages:shop.html"));
-            assertEquals("pages:a.png", names.here("a.png"), "遊ぶ人が開いたページ");
+            assertEquals("pages:a.png", names.here("a.png"), "プレイヤーが開いたページ");
             assertNull(names.atServer("mymod:a.png"), "サーバーのページでなければ、頼まない");
         }
     }

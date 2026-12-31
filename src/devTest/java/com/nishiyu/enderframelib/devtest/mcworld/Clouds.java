@@ -7,21 +7,21 @@ import io.github.bulixengine.extension.scene3d.SceneNode;
 import org.joml.Vector3f;
 
 /**
- * 雲（論理の側だけ）。升目・範囲・高さ・流れる速さ・面の明るさは {@code LevelRenderer#renderClouds} と同じで、形は遊ぶ人の雲の絵から作る。
+ * 雲（論理の側だけ）。マス目・範囲・高さ・流れる速さ・面の明るさは {@code LevelRenderer#renderClouds} と同じで、形はプレイヤーの雲の絵から作る。
  *
  * <p>本物は先に深さだけを描いて、いちばん手前の面だけを透けさせる。エンジンの透ける物は深さを残さず、重なると濃くなるので、見上げる雲は、後ろの空と
  * 混ぜた後の色の不透明な物として描く。雲より上にいて地面が透けて見えるときだけ、透ける物にする。</p>
  */
 final class Clouds {
     private static final double CELL = 12, THICK = 4, OPACITY = 0.8;
-    /** 目のある升から見た範囲（本物の範囲）。 */
+    /** 目のあるマスから見た範囲（本物の範囲）。 */
     private static final int FROM = -24, TO = 40;
     private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
     private final SkyImages.Image map;
     private final Mesh solid, clear;
     private final Shape work = new Shape();
-    /** 形を作ったときの升・視点・色。 */
+    /** 形を作ったときのマス・視点・色。 */
     private long cellX = Long.MIN_VALUE, cellZ;
     private double atX, atY, atZ;
     private String colors = "";
@@ -46,7 +46,7 @@ final class Clouds {
         return map.argb()[(int) (Math.floorMod(z, (long) map.height()) * map.width() + Math.floorMod(x, (long) map.width()))] >>> 24 >= 26;
     }
 
-    /** @param ox 場面の原点の、世界の座標 */
+    /** @param ox 場面の原点の、ワールドの座標 */
     void update(Eye eye, double ox, double oz) {
         Eye.SkyLook s = eye.sky();
         double bottom = s.cloudY() + 0.33;
@@ -54,7 +54,7 @@ final class Clouds {
         solid.setVisible(on && !above);
         clear.setVisible(on && above);
         if (!on) return;
-        // 雲の升の座標（1 升 12 ブロック）。東西は流れた分、南北は 0.33 升ずれている
+        // 雲のマスの座標（1 マス 12 ブロック）。東西は流れた分、南北は 0.33 マスずれている
         double drift = eye.x() + s.cloudShift();
         long cx = (long) Math.floor(drift / CELL), cz = (long) Math.floor(eye.z() / CELL + 0.33);
         String now = key(s.cloud()) + key(s.rgb()) + key(eye.fog()) + s.flatClouds() + above + (int) (s.turn() * 200);

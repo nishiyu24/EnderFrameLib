@@ -88,12 +88,12 @@ public class ClientWebManager {
     /**
      * 1 フレームの論理の側の合図（M4-6b。描画が始まる前に 1 回、{@code RenderFrameEvent.Pre} から呼ぶ）: 要るセッションの論理のスレッドに
      * 次のフレームを頼む（テンプレート変数・{@code requestAnimationFrame}・溜まった変更の組み立て・確定。{@code SessionContext#tick}。要るかは
-     * {@link SessionPace}）。この後に描く画面・HUD・世界の面は、セッションが確定したフレーム（{@link SessionContext#frame}）を読むだけで、論理の
+     * {@link SessionPace}）。この後に描く画面・HUD・ワールドの面は、セッションが確定したフレーム（{@link SessionContext#frame}）を読むだけで、論理の
      * 側を待たない（M3f-9b）。
      */
     public static void beginFrame() {
         double now = ClientFrameClock.now(); // ビューの時刻はゲームの時刻（manualTime。M6f-7C）
-        // テンプレート変数は Minecraft の状態なのでここ（Minecraft のスレッド）で写して渡す（M3f-9b。使うページがあるときに 1 度だけ）
+        // テンプレート変数は Minecraft の状態なのでここ（Minecraft のスレッド）でコピーして渡す（M3f-9b。使うページがあるときに 1 度だけ）
         Supplier<Map<String, String>> env = com.google.common.base.Suppliers.memoize(ClientLocalEnvProvider::captureCurrentEnv);
         for (SessionContext session : SESSIONS.values()) session.beginFrame(now, env);
     }

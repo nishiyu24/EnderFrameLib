@@ -10,7 +10,7 @@ import java.util.Map;
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
 
-/** ゲームの画面を見る（EF13-16）: 開いている画面の部品と品物の枠（どの MOD の画面でも）と、HUD の層。 */
+/** ゲームの画面を見る（EF13-16）: 開いている画面の部品とアイテムの枠（どの MOD の画面でも）と、HUD の層。 */
 final class GameLook implements Look {
     static final String ID = "game:";
     /** 初めに開いておく深さ。 */

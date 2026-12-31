@@ -5,7 +5,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import org.jetbrains.annotations.Nullable;
 
-/** AI の道具とのつなぎの入り切り。初めは切ってあり、開くたびに、ポートと合言葉が替わる。 */
+/** AI のツールとのつなぎの入り切り。初めは切ってあり、開くたびに、ポートと合言葉が替わる。 */
 public final class AiLink {
     private final Path game;
     private volatile boolean playing;
@@ -16,7 +16,7 @@ public final class AiLink {
     public AiLink(Path game) { this.game = game; }
 
     /**
-     * つなげるようにする。もうつなげるなら、使わせる道具だけを替える。
+     * つなげるようにする。もうつなげるなら、使わせるツールだけを替える。
      *
      * @param playing ページだけでなく、ゲームそのものも操作してよいか
      */

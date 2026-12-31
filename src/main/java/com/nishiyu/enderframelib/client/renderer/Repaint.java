@@ -24,7 +24,7 @@ public record Repaint(double paintedAt, long frame, boolean moving) {
     /**
      * @param everyMs     描き直す最短の間隔（0 なら毎フレーム）
      * @param frame       今のフレームの番号
-     * @param world       世界の面か（画面に平行な面は待たせない）
+     * @param world       ワールドの面か（画面に平行な面は待たせない）
      * @param inUse       照準が当たっているか入力中か（待たせない）
      * @param shownBefore 同じページが、別の描画器で 1 度は見えていたか（作り直したばかりの描画器は待たせない）
      */

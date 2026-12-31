@@ -75,7 +75,7 @@ class UiWatchersTest {
         assertEquals(List.of("opened watched", "changed [n]"), tick());
 
         page.show(alice, UiPlacement.SCREEN); // 同じ人にもう一度見せても、見始めではない
-        page.show(bob, UiPlacement.SURFACE); // 世界の画面を見始めた人
+        page.show(bob, UiPlacement.SURFACE); // ワールドの画面を見始めた人
         page.set("n", 2);
         page.set("n", 3);
         page.set("m", 1);
@@ -147,7 +147,7 @@ class UiWatchersTest {
     }
 
     @Test
-    @DisplayName("1 つでも断れば操作を渡さない。停止の後に、前の世界の知らせは残らない")
+    @DisplayName("1 つでも断れば操作を渡さない。停止の後に、前のワールドの知らせは残らない")
     void oneRefusalIsEnoughAndNothingOutlivesTheServer() {
         UIStateImpl page = page("ask");
         assertTrue(UiWatchers.allow(page, alice, "go", new CompoundTag()));

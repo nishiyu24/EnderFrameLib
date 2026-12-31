@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 遊びの中身（{@link Play}）を、外の世界の手前に置いた窓に映す画面。外の世界の写しと、中の世界の 2 つの使い方がある。EnderFrameLib のクライアントの側（画面・ページ・計測）に
+ * 遊びの中身（{@link Play}）を、外のワールドの手前に置いた窓に映す画面。外のワールドのコピーと、中のワールドの 2 つの使い方がある。EnderFrameLib のクライアントの側（画面・ページ・計測）に
  * 触るのは、この型だけ（モニターのページ {@link Loose} も、ここに置く）。
  */
 final class McWorldScreen extends AbstractEnderScreen implements Playing {
@@ -184,7 +184,7 @@ final class McWorldScreen extends AbstractEnderScreen implements Playing {
 
         @SubscribeEvent static void onRegister(EntityRenderersEvent.RegisterRenderers e) { e.registerBlockEntityRenderer(Monitor.type, Surface::new); }
 
-        /** ページに、中の世界の絵の置き場を足す。 */
+        /** ページに、中のワールドの絵の置き場を足す。 */
         @SubscribeEvent static void onSetup(FMLClientSetupEvent e) { EnderFrameClientAPI.get().addPageExtension(id -> id.startsWith(SESSION) ? Album.extension() : null); }
     }
 
@@ -216,18 +216,18 @@ final class McWorldScreen extends AbstractEnderScreen implements Playing {
 
     boolean captured() { return play.captured(); }
 
-    /** 外の世界の写しを歩く体。 */
+    /** 外のワールドのコピーを歩く体。 */
     Walker walker() { return (Walker) play.view().body; }
 
     long hostNanos() { return play.hostNanos(); }
 
-    /** 中の窓の GUI の座標を、この画面の座標へ（台本がマウスを動かすとき）。 */
+    /** 中の窓の GUI の座標を、この画面の座標へ（スクリプトがマウスを動かすとき）。 */
     double[] at(double x, double y) {
         Spot s = play.spot(x, y);
         return new double[] {s.x() / window().getWidth() * width, s.y() / window().getHeight() * height};
     }
 
-    /** 台本のマウスを、中の窓の GUI の座標へ動かす。 */
+    /** スクリプトのマウスを、中の窓の GUI の座標へ動かす。 */
     void aim(double x, double y) { play.point(play.spot(x, y)); }
 
     /** 描画のスレッドで UI（3D を含む）が使った時間の合計（ns）。 */
@@ -241,7 +241,7 @@ final class McWorldScreen extends AbstractEnderScreen implements Playing {
 
     static void measure() { HostStageTimes.GAME.enable(true); }
 
-    /** 世界を作らずにページだけを動かす（3D の費用を比べる相手）。 */
+    /** ワールドを作らずにページだけを動かす（3D の費用を比べる相手）。 */
     void empty() { play.empty(); }
 
     /** 窓を画面いっぱいに広げ、枠を消す（本物の画面と比べるとき。画面を開く前に呼ぶ）。 */

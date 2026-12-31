@@ -20,29 +20,29 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
 /**
- * 1 つのページの追跡表示の板の全て（EF3-3）。1 つのビューを升目に分け、実体 1 体に 1 升を使う。以前は 1 体につきビューを 1 つ作っていて、1 つに
- * 約 18 ms かかるので、大勢が一度に範囲へ入ると秒の単位で止まった。升を足すのは論理の側の仕事で、描く側を待たせない。
+ * 1 つのページの追跡表示の板の全て（EF3-3）。1 つのビューをマス目に分け、エンティティ 1 体に 1 マスを使う。以前は 1 体につきビューを 1 つ作っていて、1 つに
+ * 約 18 ms かかるので、大勢が一度に範囲へ入ると秒の単位で止まった。マスを足すのは論理の側の仕事で、描く側を待たせない。
  *
- * <p>近い実体から順に、1 フレームに {@link #NEW_PER_FRAME} 枚ずつ中身を作り、できた板から出す。値が変わった板は、違う所だけを書き換える。</p>
+ * <p>近いエンティティから順に、1 フレームに {@link #NEW_PER_FRAME} 枚ずつ中身を作り、できた板から出す。値が変わった板は、違う所だけを書き換える。</p>
  *
  * <p>ビューを作る・大きさを変える・描く・閉じるのは Minecraft の描画スレッド、中身を作るのは論理の側。</p>
  */
 public final class TrackerBoards implements AutoCloseable {
-    /** 1 升の大きさ（CSS px）。はみ出した分は描かない。 */
+    /** 1 マスの大きさ（CSS px）。はみ出した分は描かない。 */
     static final int CELL_W = 512, CELL_H = 256;
     static final int COLUMNS = 4;
     /** 初めの行の数。足りなくなったら倍にする。 */
     private static final int FIRST_ROWS = 4;
-    /** 一度に出せる板の数。升目の画素が 34 MB になる。遊ぶ人の設定（{@code trackerLimit}）で減らせる。 */
+    /** 一度に出せる板の数。マス目の画素が 34 MB になる。プレイヤーの設定（{@code trackerLimit}）で減らせる。 */
     public static final int LIMIT = 64;
     static final int NEW_PER_FRAME = 4;
 
     private static final String PAGE_CSS = "html,body{margin:0;padding:0;background:transparent;overflow:hidden}ef-cell>*{position:absolute;left:0;top:0}";
-    /** ページの作者の規則（{@code *} など）が、升の置き方を変えないようにする。 */
+    /** ページの作者の規則（{@code *} など）が、マスの置き方を変えないようにする。 */
     private static final String CELL_STYLE = "display:block!important;position:absolute!important;overflow:hidden!important;margin:0!important;"
             + "padding:0!important;border:0!important;background:none!important;width:" + CELL_W + "px!important;height:" + CELL_H + "px!important;";
 
-    /** 板を出す実体と、写す値。 */
+    /** 板を出すエンティティと、コピーする値。 */
     public record Wanted(UUID entity, Map<String, String> values) {}
 
     /** ビューの中の、板 1 枚の範囲（CSS px）。 */
@@ -51,10 +51,10 @@ public final class TrackerBoards implements AutoCloseable {
     /** 描けるフレームと、その中の板。 */
     public record Shown(@Nullable FrameSnapshot frame, Map<UUID, Board> boards) {}
 
-    /** 描く側からの頼み。{@code near} は、いま出さなくても升を残しておく実体。 */
+    /** 描く側からの頼み。{@code near} は、いま出さなくてもマスを残しておくエンティティ。 */
     private record Request(List<Wanted> wanted, Set<UUID> near, Map<String, String> variables) {}
 
-    /** 1 升。実体を入れ替えて使い回す。 */
+    /** 1 マス。実体を入れ替えて使い回す。 */
     private static final class Cell {
         final Element box;
         @Nullable UUID entity;
@@ -79,7 +79,7 @@ public final class TrackerBoards implements AutoCloseable {
     /** 全て済ませた頼み。 */
     private volatile @Nullable Request done = request;
     private volatile Shown shown = new Shown(null, Map.of());
-    /** 升目の行の数（増やすのは描画スレッド）。 */
+    /** マス目の行の数（増やすのは描画スレッド）。 */
     private volatile int rows;
 
     // 論理の側だけが触る
@@ -88,7 +88,7 @@ public final class TrackerBoards implements AutoCloseable {
 
     /**
      * ページ {@code session} の追跡表示 {@code entry} の板を作る（描画スレッド）。{@code expected} は、すぐに出しそうな板の数。広げ直すのは作るのと
-     * 同じくらい掛かるので、初めからその数の升で作る。
+     * 同じくらい掛かるので、初めからその数のマスで作る。
      */
     public TrackerBoards(SessionContext session, TrackerEntry entry, int expected) {
         rows = rowsFor(expected, FIRST_ROWS);
@@ -137,7 +137,7 @@ public final class TrackerBoards implements AutoCloseable {
      * 出す板を決める（描画スレッド）。
      *
      * @param nearestFirst 出す板。近い順に、{@link #LIMIT} まで
-     * @param near         板を残してよい実体（{@code nearestFirst} の全てと、範囲の中の画面の外の実体）。今は出さなくても、升が足りる間は板を残す
+     * @param near         板を残してよいエンティティ（{@code nearestFirst} の全てと、範囲の中の画面の外のエンティティ）。今は出さなくても、マスが足りる間は板を残す
      * @param variables    テンプレート変数の値（前の頼みと違うときだけ呼ぶ）
      */
     public void want(List<Wanted> nearestFirst, Set<UUID> near, Supplier<Map<String, String>> variables) {
@@ -175,7 +175,7 @@ public final class TrackerBoards implements AutoCloseable {
         publish();
     }
 
-    /** 升を頼み {@code now} に合わせる。新しく作る板が残れば false。 */
+    /** マスを頼み {@code now} に合わせる。新しく作る板が残れば false。 */
     private boolean arrange(Document doc, Request now) {
         Map<UUID, Cell> held = new HashMap<>();
         for (Cell cell : cells) {
@@ -205,7 +205,7 @@ public final class TrackerBoards implements AutoCloseable {
         return true;
     }
 
-    /** 空いた升。無ければ新しい升、升目が埋まっていれば今は出さない実体の升。 */
+    /** 空いたマス。無ければ新しいマス、マス目が埋まっていれば今は出さないエンティティのマス。 */
     private Cell spare(Document doc, Set<UUID> wanted) {
         for (Cell cell : cells) if (cell.entity == null) return cell;
         int index = cells.size();

@@ -33,7 +33,7 @@ import java.util.zip.ZipInputStream;
  * その版から次の長版の前まで、プレリリースの版ならその版だけ（M6f-7H-7B）。
  * 内包した JAR は解決した入力の JAR とバイト単位で同じ（SHA-256）で、明示のモジュールの名前を持ち、記述子の {@code provides} と
  * {@code META-INF/services} が一致する。根にエンジンの型・記述子・サービス登録、ゲームが持つライブラリ（LWJGL・Gson・SLF4J・JNA）、
- * 開発用の見本が無く、MOD の LICENSE と NOTICE がある。JEI は内包せず、連携は JEI の無い起動で読まれない（EF6-5）。ページの動画は JAR の中の資源か版を固定した URL を指す（{@link MediaReferences}。M6f-7H-7B）。
+ * 開発用のサンプルが無く、MOD の LICENSE と NOTICE がある。JEI は内包せず、連携は JEI の無い起動で読まれない（EF6-5）。ページの動画は JAR の中の資源か版を固定した URL を指す（{@link MediaReferences}。M6f-7H-7B）。
  * 根のテキストの項目（NUL を含まない UTF-8。{@code MANIFEST.MF} と画像・動画などのバイナリを除く）に CR が無い（M6f-7H-8。作業木の改行や
  * 組んだ OS に依らず、同じコミットから同じバイト列になる）。</p>
  */
@@ -48,7 +48,7 @@ final class ModJarInspector {
         return "[" + version + "," + (Integer.parseInt(version.split("[.-]")[0]) + 1) + ".0.0)";
     }
 
-    /** 根に置いてはいけないもの（エンジンの展開・ゲームが持つライブラリの二重収録・開発用の見本）。 */
+    /** 根に置いてはいけないもの（エンジンの展開・ゲームが持つライブラリの二重収録・開発用のサンプル）。 */
     private static final List<String> FORBIDDEN_ROOT_PREFIXES = List.of(
             "io/github/bulixengine/", "org/lwjgl/", "com/google/gson/", "org/slf4j/", "com/sun/jna/", "org/jetbrains/annotations/", "com/nishiyu/enderframelib/devtest/", "com/nishiyu/enderframelib/devtools/",
             "com/example/", "assets/tinyquarry/", "data/tinyquarry/", "data/quarry/");
@@ -73,7 +73,7 @@ final class ModJarInspector {
     /** 配らない試験の物（src/gametest と src/devTest。EF13-11）。 */
     private static final Pattern TESTS = Pattern.compile("^com/nishiyu/enderframelib/gametest/|^data/[^/]+/structure/|^assets/enderframelib/media/|_test\\.html$");
 
-    /** 本体が持たない物（EF13-11）: ブロックと品物の登録・資源、見本のページ、DevTools のコード。 */
+    /** 本体が持たない物（EF13-11）: ブロックとアイテムの登録・資源、サンプルのページ、DevTools のコード。 */
     private static final Pattern TOOLS = Pattern.compile("devtools/|^assets/[^/]+/(?:blockstates|models|items|preview|enderframe_ui)/|^data/|/(?:LinuxDesktop|WebDevKit|InGameProfiler|FrameProfile)\\w*(?:\\$\\w+)*\\.class$");
 
     /** 組んだ版から上の NeoForge を全て受ける（EF7-1。同じ JAR が動くことは check.sh が最も新しい版で確かめる）。 */

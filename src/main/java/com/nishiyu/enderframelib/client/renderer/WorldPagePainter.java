@@ -22,8 +22,8 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 /**
- * ブロックの画面と、好きな所に置いたページを世界に描く（公開の {@code EnderScreenRenderer}・{@code Surfaces.drawPage} の実装。EF8-4 で、Minecraft の
- * 描き手の型から描く処理だけを分けた）。
+ * ブロックの画面と、好きな所に置いたページをワールドに描く（公開の {@code EnderScreenRenderer}・{@code Surfaces.drawPage} の実装。EF8-4 で、Minecraft の
+ * レンダラーの型から描く処理だけを分けた）。
  */
 public final class WorldPagePainter {
 
@@ -33,7 +33,7 @@ public final class WorldPagePainter {
     private WorldPagePainter() {}
 
     /**
-     * ブロックの画面を描く。{@code poseStack} はブロックの角が原点（ブロックエンティティの描き手が受け取るまま）。
+     * ブロックの画面を描く。{@code poseStack} はブロックの角が原点（ブロックエンティティのレンダラーが受け取るまま）。
      *
      * @return 何かを描いたか
      */

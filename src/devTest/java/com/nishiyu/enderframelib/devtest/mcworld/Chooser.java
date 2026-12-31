@@ -39,7 +39,7 @@ final class Chooser {
         this.of = of;
     }
 
-    /** ワールドの一覧をサーバーに聞いて出す。いつもの中の世界しか無ければ、出さずにそれを選ぶ。 */
+    /** ワールドの一覧をサーバーに聞いて出す。いつもの中のワールドしか無ければ、出さずにそれを選ぶ。 */
     static Chooser list(Sheet sheet, View of, Consumer<Pick> chosen) {
         Chooser c = new Chooser(sheet, of);
         c.chosen = chosen;
@@ -96,7 +96,7 @@ final class Chooser {
 
     private void edit(Consumer<Document> task) { sheet.execute(() -> task.accept(of.window().getDocument())); }
 
-    /** 板を出す。照準は消す（中の世界の照準は、中の HUD が出す）。 */
+    /** 板を出す。照準は消す（中のワールドの照準は、中の HUD が出す）。 */
     private static void show(Document d, String id) {
         d.getElementById(id).getClassList().add("on");
         d.getElementById("cross").getClassList().add("off");
@@ -120,7 +120,7 @@ final class Chooser {
 
     private void fill(Document d, List<Shelf.Row> rows) {
         Element list = d.getElementById("worlds");
-        list.replaceChildren(row(d, new Shelf.Row("", "いつもの中の世界", "このワールドの中にある、もう 1 つの世界", "", "", false)));
+        list.replaceChildren(row(d, new Shelf.Row("", "いつもの中のワールド", "このワールドの中にある、もう 1 つのワールド", "", "", false)));
         for (Shelf.Row r : rows) list.append(row(d, r));
         show(d, "choose");
     }
@@ -134,8 +134,8 @@ final class Chooser {
         if (!open) e.append(text(d, "p", "why", r.refusal()));
         if (open && !r.note().isEmpty()) e.append(text(d, "p", "", r.note()));
         if (r.copied()) {
-            e.append(text(d, "p", "", open ? "写しの続きから開きます" : "写しがあります。元のワールドが開けるようになれば、続きから開けます"));
-            if (open) e.append(button(d, "again", "写し直す", () -> choose(new Pick(r.id(), true, false))));
+            e.append(text(d, "p", "", open ? "コピーの続きから開きます" : "コピーがあります。元のワールドが開けるようになれば、続きから開けます"));
+            if (open) e.append(button(d, "again", "コピーし直す", () -> choose(new Pick(r.id(), true, false))));
         }
         if (open) e.addEventListener("click", ev -> mc.execute(() -> choose(new Pick(r.id(), false, false))));
         return e;

@@ -11,7 +11,7 @@ import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * サーバーのページ（世界に貼ったページなど）の、直したファイル。サーバーは 1 秒に 1 回しか見ないので、道具が答える前に見てもらい、届くのを待つ。同じゲームの中の
+ * サーバーのページ（ワールドに貼ったページなど）の、直したファイル。サーバーは 1 秒に 1 回しか見ないので、ツールが答える前に見てもらい、届くのを待つ。同じゲームの中の
  * サーバーだけ: 別のプロセスのサーバーのページは、今までどおり、見張りの後に替わる。
  */
 final class AiServerFiles {
@@ -20,7 +20,7 @@ final class AiServerFiles {
 
     private @Nullable PageWatch watch;
 
-    /** 直したファイルがあれば、そのページが届くまで待つ。道具を動かすスレッドで呼ぶ。 */
+    /** 直したファイルがあれば、そのページが届くまで待つ。ツールを動かすスレッドで呼ぶ。 */
     boolean readAgain() {
         MinecraftServer server = OnGame.call(() -> {
             Minecraft mc = Minecraft.getInstance(); // 単体試験では無い

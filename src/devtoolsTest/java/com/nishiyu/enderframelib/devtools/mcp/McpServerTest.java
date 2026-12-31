@@ -24,7 +24,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** MCP の規格の、道具の一覧と呼び出し（EF13-8）。 */
+/** MCP の規格の、ツールの一覧と呼び出し（EF13-8）。 */
 class McpServerTest {
     private static final String META = "\"_meta\": {\"io.modelcontextprotocol/protocolVersion\": \"2026-07-28\", \"io.modelcontextprotocol/clientCapabilities\": {}}";
 
@@ -85,7 +85,7 @@ class McpServerTest {
     }
 
     @Test
-    @DisplayName("規格の間違いは、決まった番号で断る。道具には頼まない")
+    @DisplayName("規格のエラーは、決まった番号で断る。ツールには頼まない")
     void protocolErrors() throws Exception {
         List<JsonObject> answers = say("{", "[]", "{\"id\": 1}", request(2, "tools/list", ""), request(3, "tools/list", "\"_meta\": {\"io.modelcontextprotocol/protocolVersion\": \"1900-01-01\"}"),
                 request(4, "tools/list", "\"_meta\": {\"io.modelcontextprotocol/protocolVersion\": \"2026-07-28\"}"), request(5, "tools/call", META + ", \"name\": \"format_disk\""),
@@ -100,7 +100,7 @@ class McpServerTest {
     private static String sorted(JsonObject data) { return "{\"supported\":" + data.get("supported") + ",\"requested\":" + data.get("requested") + "}"; }
 
     @Test
-    @DisplayName("ゲームが無ければ、道具の失敗として、どうすればよいかを答える。つなぎは切れない")
+    @DisplayName("ゲームが無ければ、ツールの失敗として、どうすればよいかを答える。つなぎは切れない")
     void saysWhenThereIsNoGame() throws Exception {
         GameLink link = new GameLink(Path.of("build", "no-such-game"), "9.9");
         List<JsonObject> answers = say(link::call, request(1, "tools/call", META + ", \"name\": \"pages\""), request(2, "tools/list", META));

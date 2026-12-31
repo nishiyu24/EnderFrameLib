@@ -2,14 +2,14 @@ package com.nishiyu.enderframelib.devtest.mcworld;
 
 import org.jetbrains.annotations.Nullable;
 
-/** 遊んでいる所（画面かモニター）のうち、試しの台本が触る口。 */
+/** 遊んでいる所（画面かモニター）のうち、試しのスクリプトが触る口。 */
 interface Playing {
-    /** 映している世界（まだ作れなければ null）。 */
+    /** 映しているワールド（まだ作れなければ null）。 */
     @Nullable WorldView view();
 
-    /** 中の世界（外の世界の写しなら null）。 */
+    /** 中のワールド（外のワールドのコピーなら null）。 */
     @Nullable InnerClient client();
 
-    /** 本物のキーとマウスの代わりに台本で動かす。 */
+    /** 本物のキーとマウスの代わりにスクリプトで動かす。 */
     void script(Body.Keys keys);
 }

@@ -8,7 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import org.lwjgl.opengl.GL11;
 
-/** 今映っているものの写し。 */
+/** 今映っているもののコピー。 */
 public final class Picture {
     private Picture() {}
 
@@ -21,7 +21,7 @@ public final class Picture {
         return new int[] {from.width, from.height};
     }
 
-    /** 映っているものを、下の行から並べて {@code into} へ読む（毎フレーム読めるように、写しを作らない）。 */
+    /** 映っているものを、下の行から並べて {@code into} へ読む（毎フレーム読めるように、コピーを作らない）。 */
     public static void read(ByteBuffer into) {
         RenderSystem.bindTexture(Minecraft.getInstance().getMainRenderTarget().getColorTextureId());
         GL11.glPixelStorei(GL11.GL_PACK_ROW_LENGTH, 0);

@@ -47,7 +47,7 @@ public final class Declarations {
             String type = root.getAttribute("data-tracker-type");
             sink.bindTracker(root, doubleAttr(root, "data-tracker-radius", 24.0), doubleAttr(root, "data-tracker-y-offset", 0.8),
                     type != null ? type : "living", csv(root.getAttribute("data-tracker-require-nbt")));
-            return; // 雛形の中は宣言として読まない（板ごとに写す）
+            return; // 雛形の中は宣言として読まない（板ごとにコピーする）
         }
         for (Element child = root.getFirstElementChild(); child != null; child = child.getNextElementSibling()) {
             if (!(child instanceof HTMLTemplateElement)) scan(child, sink);

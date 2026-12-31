@@ -25,19 +25,19 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.LoggerFactory;
 
 /**
- * 中の世界に入るのを待っている人（サーバーのスレッドだけ）。いつもの中の世界には、すぐ入れる。ほかのワールドは、棚（{@link Shelf}）と照らし、{@code level.dat} を見て、
- * まだ写していなければ写してから入れる。ファイルを読み書きする仕事は別のスレッドでするので、外の世界の刻みは止まらない。
+ * 中のワールドに入るのを待っている人（サーバーのスレッドだけ）。いつもの中のワールドには、すぐ入れる。ほかのワールドは、棚（{@link Shelf}）と照らし、{@code level.dat} を見て、
+ * まだコピーしていなければコピーしてから入れる。ファイルを読み書きする仕事は別のスレッドでするので、外のワールドの刻みは止まらない。
  */
 @EventBusSubscriber(modid = McWorld.OWNER)
 final class Visits {
-    private static final String UNLISTED = "一覧に無いワールドです", OTHERS = "ほかの人が、別の中の世界で遊んでいます", COPYING = "ほかの人がワールドを写しています", BUSY = "ほかの世界を片付けています";
-    /** 写している割合を知らせる間（刻み）。 */
+    private static final String UNLISTED = "一覧に無いワールドです", OTHERS = "ほかの人が、別の中のワールドで遊んでいます", COPYING = "ほかの人がワールドをコピーしています", BUSY = "ほかのワールドを片付けています";
+    /** コピーしている割合を知らせる間（刻み）。 */
     private static final int EVERY = 5;
 
     /**
      * 別のスレッドで見てきたこと。
      *
-     * @param from    写す元（今ある写しの続きを開くなら null）
+     * @param from    コピーする元（今あるコピーの続きを開くなら null）
      * @param asks    開く前に確かめること
      * @param refusal 開けない理由（開ければ null）
      */
@@ -65,7 +65,7 @@ final class Visits {
     private static final Map<UUID, Visit> WAITING = new LinkedHashMap<>();
     /** 一覧を作っている相手。1 人に 1 つずつにする。 */
     private static final Set<UUID> LOOKING = new HashSet<>();
-    /** 写す仕事は、サーバーで 1 つずつ。やめた物も、片付くまで残る。 */
+    /** コピーする仕事は、サーバーで 1 つずつ。やめた物も、片付くまで残る。 */
     @Nullable
     private static Copying copying;
 
@@ -99,7 +99,7 @@ final class Visits {
 
     // ------------------------------------------------------------------ 入る
 
-    /** {@code outer} を {@code pick} の世界に入れる。すぐには入れられなければ、待たせる。 */
+    /** {@code outer} を {@code pick} のワールドに入れる。すぐには入れられなければ、待たせる。 */
     static void ask(ServerPlayer outer, @Nullable Seat seat, Pick pick) {
         MinecraftServer server = outer.server;
         Visit v;
@@ -122,9 +122,9 @@ final class Visits {
             Path to = Shelf.copies(server).resolve(from.getFileName().toString());
             boolean copied = Files.isRegularFile(to.resolve(WorldFile.NAME)), again = copied && !pick.fresh();
             List<String> asks = new ArrayList<>();
-            if (copied && pick.fresh()) asks.add("今の写しで遊んだ分は消えます");
-            Shelf.Look look = again && to.equals(opened) ? null : Shelf.look(again ? to : from, server); // 今開いている写しは、鍵がかかっている
-            if (look != null && look.older()) asks.add(look.version() + " で保存したワールドです。開くと今の版に変わり、その写しは元の版に戻せません（元のワールドは変わりません）");
+            if (copied && pick.fresh()) asks.add("今のコピーで遊んだ分は消えます");
+            Shelf.Look look = again && to.equals(opened) ? null : Shelf.look(again ? to : from, server); // 今開いているコピーは、鍵がかかっている
+            if (look != null && look.older()) asks.add(look.version() + " で保存したワールドです。開くと今の版に変わり、そのコピーは元の版に戻せません（元のワールドは変わりません）");
             return new Found(again ? null : from, to, asks, look == null ? null : look.refusal());
         } catch (IOException | RuntimeException e) {
             LoggerFactory.getLogger(McWorld.NAMESPACE).error("ワールドを調べられない", e);
@@ -142,7 +142,7 @@ final class Visits {
         InnerWorld.refuse(outer, why);
     }
 
-    /** 写しを用意する。入れられない理由（まだ分からなければ null）を返す。 */
+    /** コピーを用意する。入れられない理由（まだ分からなければ null）を返す。 */
     @Nullable
     private static String prepare(ServerPlayer outer, Visit v) {
         if (!v.found.isDone()) return null;
@@ -171,7 +171,7 @@ final class Visits {
             return null;
         }
         if (v.copying.bad() != null) return v.copying.bad();
-        if (f.to.equals(InnerWorld.opened())) { // 写している間に、前の写しへ誰かが入ったか、まだ閉じ切っていない
+        if (f.to.equals(InnerWorld.opened())) { // コピーしている間に、前のコピーへ誰かが入ったか、まだ閉じ切っていない
             if (InnerWorld.busy()) return OTHERS;
             say(outer, v, BUSY);
             return null;
@@ -179,15 +179,15 @@ final class Visits {
         try {
             v.copying.finish();
         } catch (IOException e) {
-            LoggerFactory.getLogger(McWorld.NAMESPACE).error("写しを置けない: {}", f.to, e);
-            return "写しを置けません（ログを見てください）";
+            LoggerFactory.getLogger(McWorld.NAMESPACE).error("コピーを置けない: {}", f.to, e);
+            return "コピーを置けません（ログを見てください）";
         }
         v.copying = copying = null;
         v.folder = f.to;
         return null;
     }
 
-    /** 開く世界が決まった。別の世界が開いていれば、閉じ切るのを待つ。 */
+    /** 開くワールドが決まった。別のワールドが開いていれば、閉じ切るのを待つ。 */
     @Nullable
     private static String arrive(ServerPlayer outer, Visit v) {
         Path opened = InnerWorld.opened();
@@ -207,7 +207,7 @@ final class Visits {
         PacketDistributor.sendToPlayer(outer, new Tunnel.Say(text, false));
     }
 
-    /** 待つのをやめる（写している途中なら、写しかけの物を消す）。 */
+    /** 待つのをやめる（コピーしている途中なら、コピー途中の物を消す）。 */
     static void forget(UUID outer) {
         Visit v = WAITING.remove(outer);
         if (v != null && v.copying != null) v.copying.cancel();

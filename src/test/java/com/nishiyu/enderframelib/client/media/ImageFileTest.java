@@ -20,7 +20,7 @@ import java.util.zip.CRC32;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
-/** 画像のファイルを画素にする（EF3-16）。見本は、同じファイルを中身のまま渡したときの、エンジンの絵。 */
+/** 画像のファイルを画素にする（EF3-16）。サンプルは、同じファイルを中身のまま渡したときの、エンジンの絵。 */
 class ImageFileTest {
     private static final int W = 80, H = 64;
 

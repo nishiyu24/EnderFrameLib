@@ -6,9 +6,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * {@code onWebDrop} の見本の画面（M6f-7H-7。開発の起動だけ。{@code /efdevc drop}）。ページの札（{@code draggable}）を箱へ落とすと、
- * MOD のドラッグ＆ドロップ（{@code DocumentDragDrop}）が画面の {@link #onWebDrop} へ「運んだ札・落とした箱・箱の {@code ondrop}」を渡し、
- * ここでページの {@code #last}・{@code #count} に写してクライアントのログへ {@code [efl_sample] drop …} を出す。
+ * {@code onWebDrop} のサンプルの画面（M6f-7H-7。開発の起動だけ。{@code /efdevc drop}）。ページのカード（{@code draggable}）を箱へ落とすと、
+ * MOD のドラッグ＆ドロップ（{@code DocumentDragDrop}）が画面の {@link #onWebDrop} へ「運んだカード・落とした箱・箱の {@code ondrop}」を渡し、
+ * ここでページの {@code #last}・{@code #count} にコピーしてクライアントのログへ {@code [efl_sample] drop …} を出す。
  */
 public class DropCheckScreen extends AbstractEnderScreen {
     public static final ResourceLocation PAGE = ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "devtest/drop_check.html");

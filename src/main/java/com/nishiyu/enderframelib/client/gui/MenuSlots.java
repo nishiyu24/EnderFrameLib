@@ -25,7 +25,7 @@ import java.util.Map;
 final class MenuSlots {
     /** 見えない枠を置く場所。 */
     private static final int HIDDEN = -10000;
-    /** 品物の大きさ。 */
+    /** アイテムの大きさ。 */
     static final int ITEM = 16;
     /** 枠の座標は final なので反射で書く。 */
     private static final @Nullable Field SLOT_X = coordinate("x", "xPos"), SLOT_Y = coordinate("y", "yPos");
@@ -49,7 +49,7 @@ final class MenuSlots {
         if (menu == null) return;
         FrameSnapshot shown = waiting ? null : session.shownFrame().orElse(null);
         for (Slot slot : menu.slots) before.computeIfAbsent(slot, s -> new int[] {s.x, s.y});
-        if (shown == null) { // ページが出ていない: 品物だけを見せない
+        if (shown == null) { // ページが出ていない: アイテムだけを見せない
             menu.slots.forEach(slot -> put(slot, HIDDEN, HIDDEN));
             return;
         }
@@ -68,7 +68,7 @@ final class MenuSlots {
         }
     }
 
-    /** 要素の中央に置く品物の位置。要素が見えないか、品物が切り抜き（スクロールの箱・ページの端）に掛かれば null（Minecraft は品物を切り抜けない）。 */
+    /** 要素の中央に置くアイテムの位置。要素が見えないか、アイテムが切り抜き（スクロールのボックス・ページの端）に掛かれば null（Minecraft はアイテムを切り抜けない）。 */
     private static int @Nullable [] position(FrameSnapshot frame, ElementHandle element) {
         DOMRect box = frame.bounds(element).orElse(null), seen = frame.visibleBounds(element).orElse(null);
         if (box == null || seen == null || seen.getWidth() <= 0 || seen.getHeight() <= 0) return null;
@@ -77,7 +77,7 @@ final class MenuSlots {
                 ? null : new int[] {x, y};
     }
 
-    /** 要素（{@code from}〜{@code to}）の見える所（{@code start}〜{@code end}）が切られていて、{@code item} からの品物に掛かるか。 */
+    /** 要素（{@code from}〜{@code to}）の見える所（{@code start}〜{@code end}）が切られていて、{@code item} からのアイテムに掛かるか。 */
     private static boolean cut(double from, double to, double start, double end, int item) {
         return start > from + 0.5 && start > item + 0.5 || end < to - 0.5 && end < item + ITEM - 0.5;
     }
@@ -102,13 +102,13 @@ final class MenuSlots {
         put(slot, x == HIDDEN ? HIDDEN : Math.round(x * scale), y == HIDDEN ? HIDDEN : Math.round(y * scale));
     }
 
-    /** 枠の品物の左上（ページの CSS px）。 */
+    /** 枠のアイテムの左上（ページの CSS px）。 */
     float[] at(Slot slot, float scale) {
         int[] at = places.get(slot);
         return at == null || slot.x == HIDDEN ? new float[] {slot.x / scale, slot.y / scale} : new float[] {at[0], at[1]};
     }
 
-    /** ページの点が、枠の品物の上か。Minecraft と同じく、周りの 1 つ分も入れる。 */
+    /** ページの点が、枠のアイテムの上か。Minecraft と同じく、周りの 1 つ分も入れる。 */
     boolean over(Slot slot, double webX, double webY, float scale) {
         float[] at = at(slot, scale);
         return webX >= at[0] - 1 && webX < at[0] + ITEM + 1 && webY >= at[1] - 1 && webY < at[1] + ITEM + 1;

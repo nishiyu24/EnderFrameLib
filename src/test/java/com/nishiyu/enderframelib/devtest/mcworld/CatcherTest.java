@@ -250,12 +250,12 @@ class CatcherTest {
         assertEquals(0, cut.quads, "後ろ");
     }
 
-    /** 向きの升は、どの向きでも、入れた升から引ける。調べていない所は分からないと答える。 */
+    /** 向きのマスは、どの向きでも、入れたマスから引ける。調べていない所は分からないと答える。 */
     @Test
     void findsTheColorBehindByDirection() {
         float[] out = new float[3];
         assertTrue(!Backdrop.at(new int[Backdrop.N * Backdrop.N], 0, 0, -1, out));
-        for (int i = 0; i < Backdrop.N * Backdrop.N; i++) assertEquals(i, Backdrop.cell(Backdrop.way(i, new Vector3f())), "升の真ん中の向き");
+        for (int i = 0; i < Backdrop.N * Backdrop.N; i++) assertEquals(i, Backdrop.cell(Backdrop.way(i, new Vector3f())), "マスの真ん中の向き");
         for (int i = 0; i < 500; i++) {
             Vector3f way = new Vector3f((float) Math.sin(i * 1.7), (float) Math.cos(i * 0.9), (float) Math.sin(i * 2.3 + 1)).normalize();
             int[] cells = new int[Backdrop.N * Backdrop.N];

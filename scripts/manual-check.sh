@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # MOD の人の手の確認（M6f-7H-7）の準備: 開発の起動（run/）と配布 JAR の起動（build/packagedRun/client）の
-# ゲームのディレクトリに、世界・確認用のデータパックと資源パック（scripts/manual/）・外部メディアを許す設定を置く。
+# ゲームのディレクトリに、ワールド・確認用のデータパックと資源パック（scripts/manual/）・外部メディアを許す設定を置く。
 # 手順は docs/TEST_SPEC_MANUAL_7H7.html。起動は IntelliJ か gradlew。
 #
-#   bash scripts/manual-check.sh [<写す世界の名前>]
+#   bash scripts/manual-check.sh [<コピーするワールドの名前>]
 #
-# 世界は run/saves/<写す世界の名前>（既定 New World）を saves/efcheck へ写す。無ければ起動して作る（クリエイティブ・
-# スーパーフラット・チート有効。フォルダの名前を efcheck に）。既にある世界・設定は上書きしない（データパックと資源パックだけは毎回置き直す）。
+# ワールドは run/saves/<コピーするワールドの名前>（既定 New World）を saves/efcheck へコピーする。無ければ起動して作る（クリエイティブ・
+# スーパーフラット・チート有効。フォルダの名前を efcheck に）。既にあるワールド・設定は上書きしない（データパックと資源パックだけは毎回置き直す）。
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -21,7 +21,7 @@ prepare() { # $1 = ゲームのディレクトリ
       cp -R "$ROOT/run/saves/$SOURCE_WORLD" "$game/saves/$WORLD"
       rm -f "$game/saves/$WORLD/session.lock"
     else
-      echo "[manual-check] 世界 $ROOT/run/saves/$SOURCE_WORLD が無い: $game で起動して作る（フォルダの名前は $WORLD）"
+      echo "[manual-check] ワールド $ROOT/run/saves/$SOURCE_WORLD が無い: $game で起動して作る（フォルダの名前は $WORLD）"
     fi
   fi
   if [ -d "$game/saves/$WORLD" ]; then
@@ -45,7 +45,7 @@ prepare() { # $1 = ゲームのディレクトリ
   else
     printf '{\n  "Media": {\n    "enableExternalWebMedia": true\n  }\n}\n' > "$game/config/enderframelib.json"
   fi
-  echo "[manual-check] 用意した: $game（世界 $WORLD・データパック efcheck・資源パック efcheck・外部メディア許可）"
+  echo "[manual-check] 用意した: $game（ワールド $WORLD・データパック efcheck・資源パック efcheck・外部メディア許可）"
 }
 
 prepare "$ROOT/run"

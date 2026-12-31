@@ -212,7 +212,7 @@ public final class PageMenu {
     /** 枠の決まりのうち、クライアントが先に答えを出すのに要る分を書く。 */
     @ApiStatus.Internal
     public void write(RegistryFriendlyByteBuf buf) {
-        List<Ingredient> known = new ArrayList<>(); // 同じ決まりの枠が並ぶので、品物の一覧は 1 度だけ書く
+        List<Ingredient> known = new ArrayList<>(); // 同じ決まりの枠が並ぶので、アイテムの一覧は 1 度だけ書く
         List<Integer> each = new ArrayList<>();
         for (Slot slot : slots) {
             Ingredient items = slot instanceof RuledSlot ruled && ruled.rule.accepts instanceof Ingredient i ? i : null;

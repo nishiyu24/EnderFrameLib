@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.client;
 import net.minecraft.core.BlockPos;
 
 /**
- * 照準（またはカーソル）が指す、世界内の面の点。
+ * 照準（またはカーソル）が指す、ワールド内の面の点。
  *
  * @param sessionId 面のセッション
  * @param pixelX    セッションのピクセル座標

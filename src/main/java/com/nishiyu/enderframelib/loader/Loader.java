@@ -33,7 +33,7 @@ public final class Loader {
     public static boolean client() { return FMLEnvironment.dist.isClient(); }
 
     /**
-     * 開発の起動か（遊ぶ人の起動なら false）。Gradle から配布の JAR を動かす起動も、ローダーから見ると開発の起動なので、遊ぶ人と同じに振る舞わせるときは
+     * 開発の起動か（プレイヤーの起動なら false）。Gradle から配布の JAR を動かす起動も、ローダーから見ると開発の起動なので、プレイヤーと同じに振る舞わせるときは
      * {@code -Denderframelib.production=true} を付ける。
      */
     public static boolean development() { return !FMLEnvironment.production && !"true".equals(System.getProperty("enderframelib.production")); }
@@ -55,7 +55,7 @@ public final class Loader {
 
     /**
      * 資源のパック {@code pack} が MOD のものなら、その MOD の ID（1 つの JAR に複数あることがある）。ほかのパックなら空。名前は、ローダーが MOD の
-     * パックに付けるもの（遊ぶ人のパックは {@code file/}、サーバーのパックは {@code server/} で始まる）。
+     * パックに付けるもの（プレイヤーのパックは {@code file/}、サーバーのパックは {@code server/} で始まる）。
      */
     public static List<String> modsOf(String pack) {
         return pack.startsWith("mod/") ? List.of(pack.substring("mod/".length()).split(",")) : List.of();

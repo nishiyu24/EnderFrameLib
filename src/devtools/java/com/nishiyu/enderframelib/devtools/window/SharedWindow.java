@@ -19,7 +19,7 @@ public interface SharedWindow {
     /** 窓の全体の幅（OS の単位）。 */
     int enderframelib$units();
 
-    /** ゲームの絵を窓へ写し終えた。 */
+    /** ゲームの絵を窓へコピーし終えた。 */
     static void presented(Window window) {
         SharedWindow shared = of(window);
         WindowSide side = shared.enderframelib$side();

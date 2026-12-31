@@ -54,7 +54,7 @@ public final class PageCanvas {
         this.taker = taker;
     }
 
-    /** 世界（ブロック・品物・ホログラム）の今の姿勢へ貼る。 */
+    /** ワールド（ブロック・アイテム・ホログラム）の今の姿勢へ貼る。 */
     static PageCanvas world(PoseStack poses, MultiBufferSource buffers) {
         return new PageCanvas(poses, buffers);
     }
@@ -111,7 +111,7 @@ public final class PageCanvas {
 
     /**
      * ページの共有テクスチャ {@code texture}（事前乗算・行は上から）を、面の左上を原点とする {@code w × h} の板に貼る。{@code repainted} は、
-     * 前に世界へ貼った後で描き直したか（ミップマップを作り直す）。
+     * 前にワールドへ貼った後で描き直したか（ミップマップを作り直す）。
      */
     void page(TextureHandle texture, int w, int h, boolean world, float opacity, boolean repainted) {
         if (taker != null) {
@@ -119,14 +119,14 @@ public final class PageCanvas {
             return;
         }
         int tex = (int) texture.handle();
-        // シェーダーパックは板を頂点の形で見分ける。色だけの板は粒子として光を足されて白く飛ぶので、世界では看板の字の形で渡す（EF7-2）
+        // シェーダーパックは板を頂点の形で見分ける。色だけの板はパーティクルとして光を足されて白く飛ぶので、ワールドでは看板の字の形で渡す（EF7-2）
         boolean asText = world && ShaderPack.inUse();
         if (world && MIPMAPS) useMipmaps(tex, repainted);
         paste(tex, quad(Tesselator.getInstance(), pose(), w, h, opacity, world && !asText ? fog() : SurfaceFog.NONE, asText), asText); // シェーダーパックは自分で霧を掛ける
         if (world && MIPMAPS) restoreNearest(tex);
     }
 
-    /** ページの部分 {@code pieces} を、並びの順に世界へ貼る（{@code width × height} はページの大きさ。CSS px）。 */
+    /** ページの部分 {@code pieces} を、並びの順にワールドへ貼る（{@code width × height} はページの大きさ。CSS px）。 */
     void pieces(TextureHandle texture, float width, float height, List<MinecraftHostSurface.Piece> pieces) {
         boolean asText = ShaderPack.inUse();
         BufferBuilder builder = begin(Tesselator.getInstance(), asText);
@@ -136,7 +136,7 @@ public final class PageCanvas {
         paste((int) texture.handle(), builder.buildOrThrow(), asText);
     }
 
-    /** ゴーストの品物 {@code placed} を、ページの上に重ねる。{@code sx}・{@code sy} は、ページの 1 CSS px が姿勢の何単位か。 */
+    /** ゴーストのアイテム {@code placed} を、ページの上に重ねる。{@code sx}・{@code sy} は、ページの 1 CSS px が姿勢の何単位か。 */
     void ghosts(List<MinecraftHostSurface.GhostPlacement> placed, float sx, float sy) {
         if (taker != null || placed.isEmpty() || !(buffers instanceof MultiBufferSource.BufferSource bs)) return;
         GuiGraphics g = new GuiGraphics(Minecraft.getInstance(), bs);
@@ -210,7 +210,7 @@ public final class PageCanvas {
         return builder.buildOrThrow();
     }
 
-    /** Minecraft が今、世界に掛けている霧（GUI と手に持った物では、掛けていない）。 */
+    /** Minecraft が今、ワールドに掛けている霧（GUI と手に持った物では、掛けていない）。 */
     private static SurfaceFog fog() {
         return new SurfaceFog(RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd(), RenderSystem.getShaderFogShape() == FogShape.CYLINDER);
     }

@@ -32,7 +32,7 @@ final class TipPart implements ClientTooltipComponent {
         if (inside()) page.draw(PageCanvas.gui(graphics), x, y);
     }
 
-    /** 丸ごとのページを、画面と持っている品物より手前に描く（26 のツールチップは、画面を描き終えた後の番で描くので、奥行きは要らない）。 */
+    /** 丸ごとのページを、画面と持っているアイテムより手前に描く（26 のツールチップは、画面を描き終えた後の番で描くので、奥行きは要らない）。 */
     void drawWhole(GuiGraphics graphics, int x, int y) {
         graphics.pose().pushPose();
         graphics.pose().translate(0f, 0f, 400f); // Minecraft のツールチップと同じ

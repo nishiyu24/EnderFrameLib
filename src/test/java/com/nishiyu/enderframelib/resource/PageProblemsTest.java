@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** ページの間違いの覚え方（EF13-2）。 */
+/** ページのエラーの覚え方（EF13-2）。 */
 class PageProblemsTest {
     private final PageProblems problems = new PageProblems();
 
@@ -53,7 +53,7 @@ class PageProblemsTest {
         assertEquals(2, problems.list().get(5).count(), "覚えている物は、数え続ける");
     }
 
-    /** 不具合の報告に写される文に、例外の文（URL や入力の値が入りうる）を入れない。 */
+    /** 不具合の報告にコピーされる文に、例外の文（URL や入力の値が入りうる）を入れない。 */
     @Test
     void theLastFailureNamesOnlyTheTypeAndThePlace() {
         assertEquals("", problems.lastFailure());

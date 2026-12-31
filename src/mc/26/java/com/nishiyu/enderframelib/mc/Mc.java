@@ -42,7 +42,7 @@ public final class Mc {
         return type;
     }
 
-    /** 実体の全ての値。 */
+    /** エンティティの全ての値。 */
     public static CompoundTag saved(Entity entity) {
         TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, entity.registryAccess());
         entity.saveWithoutId(out);

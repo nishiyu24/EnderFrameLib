@@ -29,13 +29,13 @@ public class LibraryOnlyGameTest {
         Set<String> added = new TreeSet<>();
         BuiltInRegistries.REGISTRY.stream().filter(registry -> !registry.key().location().getPath().startsWith("test_")) // 26 は、この試験自身も登録簿に載る
                 .forEach(registry -> registry.keySet().stream()
-                .filter(id -> id.getNamespace().equals(EnderFrameLib.MODID) && !id.getPath().startsWith("devtest_")) // devtest_: 開発の起動だけの、実機の台本の物
+                .filter(id -> id.getNamespace().equals(EnderFrameLib.MODID) && !id.getPath().startsWith("devtest_")) // devtest_: 開発の起動だけの、実機のスクリプトの物
                 .forEach(id -> added.add(registry.key().location() + " " + id)));
         helper.assertTrue(added.equals(Set.of("minecraft:menu enderframelib:page", "minecraft:command_argument_type enderframelib:id")), "the library registers " + added);
         helper.succeed();
     }
 
-    /** 品物を替えると、持っていた物が消える。どの品物に面があるかは、クライアントの MOD だけが知っている。 */
+    /** アイテムを替えると、持っていた物が消える。どのアイテムに面があるかは、クライアントの MOD だけが知っている。 */
     @GameTest(template = "empty_floor", batch = "item_bind")
     public static void bindingAPageKeepsTheHeldItem(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();

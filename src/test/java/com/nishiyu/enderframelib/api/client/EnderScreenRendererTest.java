@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** ブロックの画面の描き手（EF8-4 で公開）が、描く範囲と、後ろから見たときを正しく決める。 */
+/** ブロックの画面のレンダラー（EF8-4 で公開）が、描く範囲と、後ろから見たときを正しく決める。 */
 class EnderScreenRendererTest {
     private static final BlockPos POS = new BlockPos(10, 64, 20);
 
@@ -45,12 +45,12 @@ class EnderScreenRendererTest {
     @Test
     void aScreenThatLooksBigIsDrawnBeyond64Blocks() {
         Vec3 near = Vec3.atCenterOf(POS).add(0, 0, 60), far = Vec3.atCenterOf(POS).add(0, 0, 300);
-        assertTrue(shown(near, 110), "64 ブロックまでは、描き手がページのほかにも描くので、いつも呼ぶ");
+        assertTrue(shown(near, 110), "64 ブロックまでは、レンダラーがページのほかにも描くので、いつも呼ぶ");
         assertTrue(shown(far, 7));
         assertFalse(shown(far, 70), "見分けられない大きさなら呼ばない");
     }
 
-    /** 遊ぶ人が距離を縮めれば、大きく見えても描かない（EF5-2）。 */
+    /** プレイヤーが距離を縮めれば、大きく見えても描かない（EF5-2）。 */
     @Test
     void thePlayersDistanceEndsItSooner() {
         Vec3 far = Vec3.atCenterOf(POS).add(0, 0, 300);

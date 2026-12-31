@@ -39,7 +39,7 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 専用サーバーに 2 人でつなぐ実機の確認（{@code -Dcompat.check=duo}。EF7-3・EF1-3）: 同じページ・大きいページ・追跡表示・見ている物の値・世界の画面と
+ * 専用サーバーに 2 人でつなぐ実機の確認（{@code -Dcompat.check=duo}。EF7-3・EF1-3）: 同じページ・大きいページ・追跡表示・見ている物の値・ワールドの画面と
  * ホログラムが 2 人に届くこと、押した人の区別、権限の無い人の拒否、入り直し。起動は {@code scripts/duo-check.sh}。1 人目（{@code Dev}）だけが
  * 権限を持つ。{@code compat.server} がサーバーの宛先、{@code compat.meet} が 2 人の待ち合わせの印を置くフォルダー。
  */
@@ -211,7 +211,7 @@ final class DuoCheck {
         stand(0.5);
     }
 
-    // ------------------------------------------------------------------ 世界の画面とホログラム
+    // ------------------------------------------------------------------ ワールドの画面とホログラム
 
     private static void world() {
         ops("ef dev place 1 -60 8 north 3 2 " + DuoServer.UI + " 384 256 " + DuoServer.WALL, "ef hologram spawn duo_holo 4.5 -58.5 8.0 enderframelib:devtest_swatches 1.5 1 north");
@@ -223,7 +223,7 @@ final class DuoCheck {
         meet("placed");
         stand(4.5);
         if (!first) use();
-        wall("2 人目が世界の画面のボタンを押すと、2 人に届く", "8");
+        wall("2 人目がワールドの画面のボタンを押すと、2 人に届く", "8");
         meet("second");
         if (first) use();
         wall("1 人目が押しても、2 人に届く", "9");
@@ -276,7 +276,7 @@ final class DuoCheck {
     private static void again() throws IOException {
         if (!first) {
             doing(Worlds::leave);
-            say(until(() -> on(() -> MC.level == null) && ClientWebManager.getSession(DuoServer.WALL) == null, 10_000), "抜けると、世界の画面のページが残らない");
+            say(until(() -> on(() -> MC.level == null) && ClientWebManager.getSession(DuoServer.WALL) == null, 10_000), "抜けると、ワールドの画面のページが残らない");
         }
         meet("gone");
         if (first) say(until(() -> players() == 1, 10_000), "1 人が抜ける（%d 人）", players());
@@ -303,7 +303,7 @@ final class DuoCheck {
         say(until(() -> on(() -> ClientWebManager.getSession(DuoServer.WALL) == null) && !near(swatch(), RED, 60), 15_000), "消すと、2 人の画面からも消えて、ページが残らない");
     }
 
-    // ------------------------------------------------------------------ 道具
+    // ------------------------------------------------------------------ ツール
 
     /** サーバーが起きるのを待って、つなぐ。 */
     static void join() {

@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 
-/** 台本から見た 1 つのページ。サーバーの台本のページ（{@link ServerScriptPage}）と、クライアントの台本のページ（{@link ClientScriptPage}）で、同じ書き方にする。 */
+/** スクリプトから見た 1 つのページ。サーバーのスクリプトのページ（{@link ServerScriptPage}）と、クライアントのスクリプトのページ（{@link ClientScriptPage}）で、同じ書き方にする。 */
 public abstract class ScriptPage {
     ScriptPage() {}
 

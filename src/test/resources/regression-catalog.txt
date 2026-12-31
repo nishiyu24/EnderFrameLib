@@ -9,42 +9,42 @@ dcbad05 | WebControlInteractionTest#testClickingNonFocusableElementDoesNotFocusA
 98454c4 | ServerPageTest#scrollFocusHoverAndTypingSurvive | 再同期でスクロール・フォーカス・ホバーが失われた
 
 # --- 差分ファズ（夜間 mutationFuzz が見つけた種は mutation-seeds.txt へ。ここは仕組みの行） ---
-M3b | SurfaceStyleTest#hudHidesElementsMountedToEntities | MOD の HUD は data-mount-entity の要素を描かないつもりで、表示項目の属性の写し（events）でその属性を探していたが、写しは決まった数個の属性しか通さないので一度も当たらず、エンティティに載せる要素を HUD にも描いていた（絞った列にはシーンも無く、HUD は毎フレーム全面を描いていた）。M3b-4.13 で除く節をフレームの値に入れ、シーンの層の DOM の写し（DomValues）で決める形にして見つけた。項目の属性の写しで探す変異で落ちる
+M3b | SurfaceStyleTest#hudHidesElementsMountedToEntities | MOD の HUD は data-mount-entity の要素を描かないつもりで、表示項目の属性のコピー（events）でその属性を探していたが、コピーは決まった数個の属性しか通さないので一度も当たらず、エンティティに載せる要素を HUD にも描いていた（絞った列にはシーンも無く、HUD は毎フレーム全面を描いていた）。M3b-4.13 で除く節をフレームの値に入れ、シーンの層の DOM のコピー（DomValues）で決める形にして見つけた。項目の属性のコピーで探す変異で落ちる
 M6a-6 | WebViewportDprTest#theScreenScaleReachesTheViewAsItsDevicePixelRatio | 公開 API の面（BulixEngine…devicePixelRatio(2)）と窓は DPR を描画器にだけ渡し、ビューは 1 のままで @media (min-resolution: 1.5dppx) が掛からず、srcset の候補もビューの DPR で選んだ（窓は別の倍率の画面へ移っても同じ）。面の DPR は StandaloneHost#resize(w, h, dpr) の 1 つの口でビューへ渡し、面の描画器の大きさもビューの値から決める
 M6f-3B | ClientActionRoutingTest#testHeadlessStateDataForwardActionRouting | 解析で作った節の cloneNode の複製が ownerDocument を持たず null を返した（解析した節は文書の欄を持たず祖先から引くので、親の無い複製では引けない）。複製に元の節の文書を結ぶ。文書の複製では子孫を複製した文書に結ぶ（DOM §4.4 clone a node。元の文書に結ぶと、MOD の型紙の文書の複製のイベントが型紙の文書へ届き、サーバーへの転送が消えた）
-M6f-7C | HudTemplateTest#templateVariablesFollowTheGameClockAndTheEnvironment | テンプレート変数（{{@…}}）を生きている文書へ写す Bindings#applyLocalVariables が文字の節を NodeBuild#writeText で黙って書き換え、変更台帳に載らなかったので、ビューは組み直さず前のフレームの文字のまま描いた（MOD の HUD がゲームの中で {{@fps}} のまま。以前はホストが全体の組み直しを頼んで隠れていた）。文字の節は CharacterData#setData と同じ変異として書く（M6f-7D でテンプレート変数を MOD の公開の DOM の写しへ移したので、描く文字で見る試験を MOD の HUD の試験に寄せた）
+M6f-7C | HudTemplateTest#templateVariablesFollowTheGameClockAndTheEnvironment | テンプレート変数（{{@…}}）を生きている文書へコピーする Bindings#applyLocalVariables が文字の節を NodeBuild#writeText で黙って書き換え、変更台帳に載らなかったので、ビューは組み直さず前のフレームの文字のまま描いた（MOD の HUD がゲームの中で {{@fps}} のまま。以前はホストが全体の組み直しを頼んで隠れていた）。文字の節は CharacterData#setData と同じ変異として書く（M6f-7D でテンプレート変数を MOD の公開の DOM のコピーへ移したので、描く文字で見る試験を MOD の HUD の試験に寄せた）
 M6f-7C | HudTemplateTest#variablesRegisteredFromAViewContextReachTheGameThread | MOD の環境の値の元（LocalEnvironment#useBaseSource・registerCustomVariable）が呼んだスレッドの文脈（EngineContext.current()）へ書き、ビューの論理の側から登録した値がゲームのスレッドの HUD に届かなかった（ゲームの中の HUD の環境の値が 2 つだけ）。MOD の登録と読み出しを global の文脈で行う
-M6f-7C | HudTemplateTest#theHudContainerIsHiddenWithoutATarget | HUD の照準の先の器の中身を内部の NodeBuild#clearChildren・appendChild で差し替え、変更台帳に載らなかったので、ビューは前の中身（{{name}} の未置換の写し）のまま描いた。公開の Element#replaceChildren で差し替え、試験は描いた画素で見る
-M6f-7C | LiveHostContentTest#theDataSpellingOfAutoRotateAlsoRedraws | M9-3B で mc-scene の属性の写しを MOD へ移したとき auto-rotate しか読まなくなり、見本のページの data-auto-rotate="true" の場面が回らなかった（slice-y は両方の綴りを読んでいた）。両方の綴りを読み、自動で回る場面だけを毎フレーム描き直す
-M6f-7D | HudTemplateTest#templateVariablesFollowTheGameClockAndTheEnvironment, DeclarationsTest#templateVariablesCanChangeMoreThanOnce | テンプレート変数（{{@…}}）を写す口が雛形と書き先に同じ木を受け、1 回目で字句が消えたので 2 回目からはゲームの値が変わっても写らなかった（穴②。7C より前から）。MOD の TemplateVariables が字句を含む文字の節・属性の元の文を覚え、毎回そこから解く
+M6f-7C | HudTemplateTest#theHudContainerIsHiddenWithoutATarget | HUD の照準の先の器の中身を内部の NodeBuild#clearChildren・appendChild で差し替え、変更台帳に載らなかったので、ビューは前の中身（{{name}} の未置換のコピー）のまま描いた。公開の Element#replaceChildren で差し替え、試験は描いた画素で見る
+M6f-7C | LiveHostContentTest#theDataSpellingOfAutoRotateAlsoRedraws | M9-3B で mc-scene の属性のコピーを MOD へ移したとき auto-rotate しか読まなくなり、サンプルのページの data-auto-rotate="true" の場面が回らなかった（slice-y は両方の綴りを読んでいた）。両方の綴りを読み、自動で回る場面だけを毎フレーム描き直す
+M6f-7D | HudTemplateTest#templateVariablesFollowTheGameClockAndTheEnvironment, DeclarationsTest#templateVariablesCanChangeMoreThanOnce | テンプレート変数（{{@…}}）をコピーする口が雛形と書き先に同じ木を受け、1 回目で字句が消えたので 2 回目からはゲームの値が変わっても写らなかった（穴②。7C より前から）。MOD の TemplateVariables が字句を含む文字の節・属性の元の文を覚え、毎回そこから解く
 M6f-7D | DeclarationsTest#scanFindsEachDeclarationAndReadsTheChannelFromAncestors | pub/sub の data-bind のチャンネルを要素自身の data-channel からしか読まず（祖先の data-channel を読まず）、チャンネルの無い data-bind はキーと同じ名前の無いチャンネルを購読していた（hud_test.html の Broadcast が写らなかった。画面の状態の束縛とも同じ属性を 2 重に読んでいた）。祖先の data-channel を読み、チャンネルの無い data-bind は pub/sub として読まない
-M6f-7D | ClientFrameBoundaryTest#screenInputAndStateReachTheDomOnTheLogicThread | MOD の状態の店を公開の View#state() の上に作り直したとき、値を変えたスレッドからそのままビューの店へ渡し、論理のスレッドの外で DOM を書いた（移す途中で既存の試験が捕まえた）。ビューの店へ渡す仕事はセッションの論理の側（onLogic）で動かす
-M6f-7D | ClientApiScreenRebindTest#listenersWiredAfterOpenSurviveTheScreenBindingTheSamePage | クライアント API の open で開いたページへ Java でつないだリスナーが、続く画面の init（同じ HTML での結び直し）でページごと読み直されて消えた（ブロックの見本をゲームの中で開いて見つけた）。セッションが自分で読んだ HTML を覚え、同じページへの結び直しは大きさだけを渡す
+M6f-7D | ClientFrameBoundaryTest#screenInputAndStateReachTheDomOnTheLogicThread | MOD の状態のストアを公開の View#state() の上に作り直したとき、値を変えたスレッドからそのままビューのストアへ渡し、論理のスレッドの外で DOM を書いた（移す途中で既存の試験が捕まえた）。ビューのストアへ渡す仕事はセッションの論理の側（onLogic）で動かす
+M6f-7D | ClientApiScreenRebindTest#listenersWiredAfterOpenSurviveTheScreenBindingTheSamePage | クライアント API の open で開いたページへ Java でつないだリスナーが、続く画面の init（同じ HTML での結び直し）でページごと読み直されて消えた（ブロックのサンプルをゲームの中で開いて見つけた）。セッションが自分で読んだ HTML を覚え、同じページへの結び直しは大きさだけを渡す
 M6f-3G | SessionFileDropTest#filesDroppedOnTheWindowReachTheZoneUnderTheMouse | Minecraft の窓へ OS から落としたファイル（Screen#onFilesDrop）がページへ届かず、ゲームの中では外からのドロップを受けられなかった。画面がマウスの位置で dragenter・dragover・drop をエンジンへ渡す
 M6f-7E | PacketWireTest#largePagesSurvive, ServerPageParityTest#aCorrectedPageLooksLikeAFreshOne | サーバーの木の直列化が属性を CompoundTag（順を持たない）に入れていて、クライアントで属性の順が変わった（showcase.html の往復で id と class が入れ替わる）。直列化は EF8-2 で消え、本文のまま届く
 M6f-7E | PacketWireTest#largePagesSurvive | サーバーの木の直列化の根の印 "root" が利用者の <root> 要素と重なり、その要素がクライアントで落ちた。直列化は EF8-2 で消え、本文のまま届く
-M6f-7E | ServerPageTest#whatThePageDidNotChangeIsLeftAlone, ServerPageTest#leftoversAreRemovedAndTheOrderFollowsThePage | サーバーの木を同じ文書へ写すとき、別の親の下へ移ったクライアント所有の島が外れて中身が消えた
+M6f-7E | ServerPageTest#whatThePageDidNotChangeIsLeftAlone, ServerPageTest#leftoversAreRemovedAndTheOrderFollowsThePage | サーバーの木を同じ文書へコピーするとき、別の親の下へ移ったクライアント所有の島が外れて中身が消えた
 M6f-7G | McImagesTest#eachViewReadsResourcePackImagesThroughItsOwnReader | 画像の固有サイズの解決と SVG の取得元（資源の読み手・HTTP）が global の文脈（HostServices の intrinsicSizeResolver・svgSource・svgResourceReader・svgHttpSource）にあり、MOD の起動が入れた解決を全てのビューが引いた（同じ名前をビューごとに別の資源へ解けず、画像が届くたびに全てのセッションを書体の変化として全面組み直した）。ビューの画像の口（View.Builder#images・EncodedImage・invalidate().images()）へ移し、global の欄と SvgSources を消した
 M6f-7G | McImagesTest#aFailedFetchIsRememberedAndNotRetriedEveryFrame | MOD の HTTP の画像の取得が失敗すると取得中の印を外すだけで何も覚えず、その画像を引くたびに（描くたびに）取り直していた（404 の画像 1 枚で毎フレームの取得）。失敗を覚えて取り直さない
 M6f-7H | ModJarPackagingTest#theBuiltJarEmbedsTheThreeEngineJarsUnchanged | MOD の配布 JAR に jarJar で内包した bulix-lwjgl が LWJGL を必須に requires していたので、LWJGL の無い専用サーバーで NeoForge が層を組めず FindException で起動しなかった（開発起動も同じ）。LWJGL を requires static にし、読めない層では GL と GLFW が使えないと答える。MOD 側は runPackagedGameTestServer で配布 JAR を読む
 M6f-7G | LiveHostContentTest#aStillSceneIsNotRedrawn, ClientFrameBoundaryTest#frameRequestsBelongToEachSessionAndAreTakenOnce | 画像の取得の口を持つビュー（webImages・videos）は、前に見た到着の数の初めの値が -1 で、何も届いていないのに最初の描画の後に「画像が届いた」として組み直し、1 度描き直していた（MOD のビューを動画だけの面にして表に出た）。読み方を替えた時点の到着の数から数える。初めの値に戻す変異で落ちる
-M6f-7H | SampleContainerScreenTest#everySlotIsPlacedOnItsFrameWhereItIsDrawnAndClicked, SampleContainerScreenTest#theRecipeViewerSeesTheGhostTargetsAndTheWholePage | MOD のコンテナ画面（AbstractEnderContainerScreen）はページを等倍で leftPos=(width-imageWidth)/2 に描き、品物の枠は同じ原点から倍率を掛けて描き、押下と外形は別の原点（WebViewport の offsetX）でページへ写したので、倍率が 1 でないと品物がページの枠からずれ、押下が別の枠に当たり、レシピビューアのゴーストの的もずれた（コンテナの見本を作ってゲームの中で見つけた）。原点をページの原点・大きさをページの CSS px に合わせ、ページを倍率で描き、大きさの決まった画面はページの全体をレシピビューアの除外領域にする。修正前のコードで 2 件が落ちる
-M6f-7H | SampleContainerScreenTest#aPressOnASlotGoesToTheSlotAndNotToThePage | MOD のコンテナ画面は押下を先にページへ渡し、ページが使わなかった時だけ品物の枠へ渡したので、全面を塗るページでは押下が全てページに使われ、品物を 1 つも動かせなかった（コンテナの見本でゲームの中で見つけた）。品物の枠はページの上に描くので、押した点に枠があれば押下・ドラッグ・離しを枠へ渡し、ページへは渡さない。修正前のコードで落ちる
-M6f-7H | ScreenSpaceSurfaceTest#aScreenSurfaceIsPaintedAtTheViewsOwnSize, ScreenSpaceSurfaceTest#screenSpaceHostsDoNotRoundThePageToBlocks | 画面に重ねる面（GUI の画面・コンテナの画面・HUD）がページを世界の面と同じく 32px の塊の倍数へ切り上げた大きさで描いたので、320×200 のページが 320×224 へ縦に伸びた（コンテナの見本でゲームの中で見つけた）。画面に重ねる面はビューの確定したフレームの大きさ（CSS px）で描く SurfaceRenderer#drawView を通す。切り上げの経路に戻す変異で後者が落ちる
-M6f-7H | OsVideoDecoderTest#aBundledVideoOpensWhileExternalMediaIsOff, OsVideoDecoderTest#pagesCannotOpenLocalFiles, ModJarPackagingTest#aMissingVideoSampleOrABranchUrlIsCaught | MOD の動画の見本（media_test.html・確認用の video.html）が旧リポジトリの dev 枝の生の URL（分割で消える）を指し、外部の取得を許さないと見本が 1 つも再生できなかった（MOD の動画の口は名前空間:パスの資源を開けなかった）。3 本の見本を MOD の資源へ移し、資源の名前は外部の取得の許可なしにキャッシュへ取り出して OS のデコーダで開く。ページからの file: は開かない。配布 JAR のページは資源か版を固定した URL だけを指す。修正前のコードで 5 件が落ちる
+M6f-7H | SampleContainerScreenTest#everySlotIsPlacedOnItsFrameWhereItIsDrawnAndClicked, SampleContainerScreenTest#theRecipeViewerSeesTheGhostTargetsAndTheWholePage | MOD のコンテナ画面（AbstractEnderContainerScreen）はページを等倍で leftPos=(width-imageWidth)/2 に描き、アイテムの枠は同じ原点から倍率を掛けて描き、押下と外形は別の原点（WebViewport の offsetX）でページへコピーしたので、倍率が 1 でないとアイテムがページの枠からずれ、押下が別の枠に当たり、レシピビューアのゴーストのドロップ先もずれた（コンテナのサンプルを作ってゲームの中で見つけた）。原点をページの原点・大きさをページの CSS px に合わせ、ページを倍率で描き、大きさの決まった画面はページの全体をレシピビューアの除外領域にする。修正前のコードで 2 件が落ちる
+M6f-7H | SampleContainerScreenTest#aPressOnASlotGoesToTheSlotAndNotToThePage | MOD のコンテナ画面は押下を先にページへ渡し、ページが使わなかった時だけアイテムの枠へ渡したので、全面を塗るページでは押下が全てページに使われ、アイテムを 1 つも動かせなかった（コンテナのサンプルでゲームの中で見つけた）。アイテムの枠はページの上に描くので、押した点に枠があれば押下・ドラッグ・離しを枠へ渡し、ページへは渡さない。修正前のコードで落ちる
+M6f-7H | ScreenSpaceSurfaceTest#aScreenSurfaceIsPaintedAtTheViewsOwnSize, ScreenSpaceSurfaceTest#screenSpaceHostsDoNotRoundThePageToBlocks | 画面に重ねる面（GUI の画面・コンテナの画面・HUD）がページをワールドの面と同じく 32px の塊の倍数へ切り上げた大きさで描いたので、320×200 のページが 320×224 へ縦に伸びた（コンテナのサンプルでゲームの中で見つけた）。画面に重ねる面はビューの確定したフレームの大きさ（CSS px）で描く SurfaceRenderer#drawView を通す。切り上げの経路に戻す変異で後者が落ちる
+M6f-7H | OsVideoDecoderTest#aBundledVideoOpensWhileExternalMediaIsOff, OsVideoDecoderTest#pagesCannotOpenLocalFiles, ModJarPackagingTest#aMissingVideoSampleOrABranchUrlIsCaught | MOD の動画のサンプル（media_test.html・確認用の video.html）が旧リポジトリの dev 枝の生の URL（分割で消える）を指し、外部の取得を許さないとサンプルが 1 つも再生できなかった（MOD の動画の口は名前空間:パスの資源を開けなかった）。3 本のサンプルを MOD の資源へ移し、資源の名前は外部の取得の許可なしにキャッシュへ取り出して OS のデコーダで開く。ページからの file: は開かない。配布 JAR のページは資源か版を固定した URL だけを指す。修正前のコードで 5 件が落ちる
 M6f-7H | ClientViewsShutdownTest#logicThatListsTheViewsWhileTheEngineClosesDoesNotDeadlock, ClientViewsShutdownTest#viewsCreatedWhileShuttingDownAreEitherOpenOnANewEngineOrClosed | MOD のエンジンの終了（ClientViews#shutdown）が錠を持ったまま engine.close() でビューの論理の仕事の終わりを待ったので、その仕事が ClientViews の一覧・作成で錠を待つと互いに止まった。終了と同時の作成は閉じたエンジンで作って投げた。閉じる相手を錠の中で決めて錠の外で閉じ、閉じている間の作成は新しいエンジンで作り、割り込まれた終了は次の呼び出しが続きを閉じる。修正前のコードで 2 件が落ちる
 M6f-7H | ClientWorldLeaveTest#leavingAWorldClosesItsSessionsAndForgetsWhatTheServerSent, ClientWorldLeaveTest#joiningAnotherWorldStartsFromFreshSessions | ワールドを離れても（LoggingOut）セッションを閉じなかったので、ビューと再生中の動画・音の出口・GPU の資源・チャンネルの値・HUD の宛先が次のワールドへ残り、同じ ID の画面は前のワールドの文書を使い回し、入り直すたびにビューが増えた。ワールドのセッションを閉じて値を捨て（クライアントの API が開いたものは残す）、ゲームの終了では GL の文脈が有効な描画スレッドでエンジンを閉じる。修正前のコードで 2 件が落ちる
 M6f-7H | BundledEngineSelectionTest#anotherModWithOnlyANewerCoreNeverRunsAMixedEngine, BundledEngineSelectionTest#anotherModWithTheThreeArtifactsAtANewerVersion, EngineVersionsTest#aNewerCoreWithOlderDevicesIsStopped | NeoForge の jarJar は成果物ごとに範囲の重なりに入る版を選ぶので、別の MOD が新しい core だけを内包すると core だけ新しい版で読み込まれ、公式の装置は core と同じ版とだけ組む約束が破れた（プレリリースでも新しい版を黙って選んだ）。エンジンの JAR は版を持たず見分けられなかった。プレリリースは範囲をその版だけに固め、エンジンの記述子に版を入れ、MOD を作る最初に 3 成果物の版を照合して止める。rc.3 で前 2 件、修正前の記述子で最後の 1 件が落ちる
 M6f-7H | ModJarPackagingTest#aCarriageReturnInATextEntryIsCaught, ModJarPackagingTest#theBuiltJarEmbedsTheThreeEngineJarsUnchanged | 同じコミットから組んだ公開物が OS と作業木で違うバイト列になった（rc.4 の 15 本の JAR 全てと MOD の配布 JAR）: 資源・ソース・javadoc のページは作業木（Windows の core.autocrlf で CRLF）や OS の改行のまま、POM と jarJar の一覧は OS の改行、javadoc の見出しは OS の言語、Windows の JDK 21 の legal/ の告知は JDK の中を指す 1 行だった。公開物の改行を LF に、javadoc の言語を ja に固め、告知は本文に置き換え、空のディレクトリを入れない（gradle/reproducible-publication.gradle と MOD のビルドの同じ決まり）。候補の検査（CandidateInspector）が CR と指すだけの告知を落とす。修正前の候補・MOD の JAR で落ちる
-M6f-7H | MinecraftHostSurfaceEvictionTest#decidingOnTheLiveAccessOrderedTableDoesNotDisturbIt | 描画先の面の追い出しを決める読みが、使った順の表（アクセス順の LinkedHashMap）を走査しながら get で並べ替え、2 枚目の画面を開いた拍に ConcurrentModificationException で描画が落ちた（7H-7D の E-2・E-3）。走査の 1 回で鍵と最後に使った時刻を写してから決める。修正前のコードで落ちる
+M6f-7H | MinecraftHostSurfaceEvictionTest#decidingOnTheLiveAccessOrderedTableDoesNotDisturbIt | 描画先の面の追い出しを決める読みが、使った順の表（アクセス順の LinkedHashMap）を走査しながら get で並べ替え、2 枚目の画面を開いた瞬間に ConcurrentModificationException で描画が落ちた（7H-7D の E-2・E-3）。走査の 1 回で鍵と最後に使った時刻をコピーしてから決める。修正前のコードで落ちる
 M6f-7H | ScreenSessionLifecycleTest#aTaskQueuedByAClosingScreenDoesNotRecreateTheSession | 閉じた画面が論理のスレッドへ積んだ仕事（入力欄のフォーカスを外す）が、動く時にセッションを名前で引き直して作り直し、ゲームのスレッドを待ち切れずにビューを作れない例外を残した（7H-7D のログ）。仕事は積んだ時のセッションを使う。修正前のコードで落ちる
 M6f-7H | UiOpenerTest#aSharedPageKeepsItsSize | 文書を書き換える命令（ef patch ほか）が、既にあるセッションを既定の大きさ（854×480）へ大きさを変え直したので、画面の大きさで開いたページの配置がずれた（7H-7D）。在るセッションは大きさを変えずに使い、無いときだけ既定の大きさで作る。修正前のコードで前の 1 件が落ちる
 M6f-7H | YtDlpResolverTest#streams, OsVideoDecoderTest#aYouTubeVideoWithSeparateSoundOpensBothAndPairsThem, OsVideoDecoderTest#aYouTubeVideoStillPlaysWhenItsSoundCannotBeOpened, PairedVideoStreamTest#aPictureThatFallsBehindIsMovedAheadByTheLagAndTheSoundIsNotTouched, PairedVideoStreamTest#aPictureThatRunsAheadWaitsForTheSound | YouTube が音も入った 1 本の形式（18・22）を出さなくなり、動画が開かなかった（7H-7D の V-6）。映像だけと音だけの 2 本を解いて別々に開き、音を基準に映像を寄せる 1 本の流れに組む。1 本目の URL だけを読み、寄せない変異で落ちる
 M6f-7H | YtDlpResolverTest#urlsThatRefuseTheRestAreResolvedAgain, YtDlpResolverTest#resolvingAgainIsLimited | YouTube は先頭の約 1 MiB より後を 403 で断る URL を時々返し（12 本中 2 本）、そのまま使うと映像は数秒・音は 1 分ほどで止まり、覚えた 1 時間は開き直しても直らなかった。先頭より後の 1 バイトを読めるか確かめ、読めなければ 4 回まで解き直す。確かめを外す変異で落ちる
 M6f-7H | McVideoTest#linkedSpeakersPlayWithoutAnExternalContext | 画面にスピーカーを結ぶと、画面からもスピーカーからも音が鳴らなくなった（7H-7D の V-4）。別の MOD が差し込む文脈（MediaSettings#externalContext）が無いと、結んだスピーカーを全て捨てていた。文脈が無ければ結びをそのまま使う
-M6f-7H | UnseenScreenAudioTest#anUnseenScreenKeepsPlayingOnlyWhereItsSoundReaches | 世界に置いた画面に背を向けると、動画の音が止まった（7H-7D の V-4）。音はビューを描く拍にだけ送っていた。描かずに音だけを進める口 View#stepMedia を足し、MOD は届く距離に聞き手がいる間だけ呼ぶ
-M6f-7H | ServerPageTest#itemNamesSurvive | ページを開き直すと、品物の画像の上で品名のツールチップが出なくなった（7H-7D の D-1）。届いたサーバーの木に無い属性を外すときに MOD が付けた title も外れ、付け直しは src の変化しか見ていなかった。title の変化も見る
-M6f-9 | McDrawingTargetTest#newContentLeavesTheScreenAsTheTarget, McDrawingTargetTest#readingAnImageBackLeavesTheScreenAsTheTarget, McDrawingTargetTest#droppingIdleContentLeavesTheScreenAsTheTarget | スクロールや描き直しで新しい文字・品物が見えるたびに、GUI のページが 1 フレーム消えて画面が光った。Minecraft の RenderTarget は作る・捨てるときに窓（0）を描画先にするのに、McDrawing は作った後の描画先を覚えて戻し、捨てた後は戻さなかったので、続けて貼るページが Minecraft の画面でなく窓へ描かれた。作る前から捨てた後までを囲んで戻す
+M6f-7H | UnseenScreenAudioTest#anUnseenScreenKeepsPlayingOnlyWhereItsSoundReaches | ワールドに置いた画面に背を向けると、動画の音が止まった（7H-7D の V-4）。音はビューを描くときにだけ送っていた。描かずに音だけを進める口 View#stepMedia を足し、MOD は届く距離に聞き手がいる間だけ呼ぶ
+M6f-7H | ServerPageTest#itemNamesSurvive | ページを開き直すと、アイテムの画像の上で品名のツールチップが出なくなった（7H-7D の D-1）。届いたサーバーの木に無い属性を外すときに MOD が付けた title も外れ、付け直しは src の変化しか見ていなかった。title の変化も見る
+M6f-9 | McDrawingTargetTest#newContentLeavesTheScreenAsTheTarget, McDrawingTargetTest#readingAnImageBackLeavesTheScreenAsTheTarget, McDrawingTargetTest#droppingIdleContentLeavesTheScreenAsTheTarget | スクロールや描き直しで新しい文字・アイテムが見えるたびに、GUI のページが 1 フレーム消えて画面が光った。Minecraft の RenderTarget は作る・捨てるときに窓（0）を描画先にするのに、McDrawing は作った後の描画先を覚えて戻し、捨てた後は戻さなかったので、続けて貼るページが Minecraft の画面でなく窓へ描かれた。作る前から捨てた後までを囲んで戻す
 M6f-9 | SessionViewSmokeTest#theHeldModifierKeysReachClicksAndTheWheel | Ctrl・Shift・Alt を押しながらのクリックとホイールが、ページのイベントではいつも修飾キーなしになった。Minecraft のマウスの知らせは修飾キーを運ばないので、今押しているキーを読んでポインターの状態に添える
 EF1-1 | StateRobustnessTest#mixedNumbersWiden, StateRobustnessTest#mixedKindsKeepTheirTypes, StateRobustnessTest#tickSurvivesAMixedList, StateRobustnessTest#oneBrokenValueDoesNotStopTheOthers | 状態に型の混ざった一覧（List.of(1, 2.5)）を入れると、次の tick でサーバーが止まった。NBT の一覧は 1 つの型しか持てず、例外を誰も受けなかった。数は広い型へそろえ、それ以外は包んで送る。書けない値は鍵ごとに飛ばす
 EF1-2 | SessionLoopTest#postContinuesAfterAnError, SessionLoopTest#answerFallsBackAndContinues | 論理の仕事が StackOverflowError などを投げると列が止まり、その画面が固まったまま仕事だけが溜まった。Throwable を受けて列を続ける
@@ -58,31 +58,31 @@ EF1-9 | NbtPathFilterTest#secretsOfContainersAreNotReadable | HUD が読める N
 EF1-10 | SurfaceRetryTest#attemptsBackOff, SurfaceRetryTest#retriesAtOnceWhenTheSubjectChanges | 描けない面を毎フレーム試し直し、ゲームごと重くなった。0.5 秒から最大 30 秒まで間を空け、文書が替わればすぐ試す
 EF2-2 | HeadlessContainerScreenTest#screenBindingsSurviveTheDocumentLoad | コンテナ画面の registerWebActions で結んだ値が、直後の文書の読み込みで消えた。文書を外すときに画面の結びを消さない
 EF2-10 | WatchedEntitiesTest#onlyWhatArrivesChanges | 追跡のデータだけが届くと、照準の HUD が「対象なし」になってちらついた。届いたものだけを変え、空で届いたものだけを消す
-EF2-12 | McPicturesTest#itemsAreRepaintedAfterAReload | 資源パックを読み直しても、開いたままの画面の品物の絵が古いままだった。絵の印を名前から資源の個体に替えた
+EF2-12 | McPicturesTest#itemsAreRepaintedAfterAReload | 資源パックを読み直しても、開いたままの画面のアイテムの絵が古いままだった。絵の印を名前から資源の個体に替えた
 EF3-8 | SessionLoopTest#syncedSurfacesPostNothing | 同期済みの面を描くたびに、論理の列へ仕事を 1 つ入れていた。文書があれば入れない
-EF6-4 | StateRobustnessTest#mutatedCollectionsAreSentAgain | 同じ一覧に足してから入れ直すと、前の値と同じ物なので「変わっていない」と判定し、黙って送らなかった。入れるときに中身まで写す
+EF6-4 | StateRobustnessTest#mutatedCollectionsAreSentAgain | 同じ一覧に足してから入れ直すと、前の値と同じ物なので「変わっていない」と判定し、黙って送らなかった。入れるときに中身までコピーする
 EF2-6 | MachineStateApiTest#sameCoordinatesInAnotherDimensionAreAnotherState, UiIdsTest#theDimensionAndPositionRoundTrip, UiIdsTest#otherShapesAreRefused | ブロックの UI の ID にディメンションが無く、オーバーワールドとネザーの同じ座標の機械が 1 つの状態を分け合い、操作は送り手のいる側のブロックへ届いた。ID を block:<ディメンション>/x,y,z にし、閲覧と操作は同じディメンションだけに許す（本物のワールドでは GameTest の DimensionStateGameTest）
 EF2-7 | UiAccessTest#onlyInvitedPlayersSeeAPlacedPageFromAfar, UiAccessTest#aRemovedScreenNoLongerRestrictsItsPage, ScreenSpaceTest#theBoxCoversTheWholeScreen | 置いた HTML の画面は、ID を知っていれば遠くや別のディメンションから見て操作でき、操作は WebActionReceiver を実装したブロックへ届かなかった。大きい画面は左下からの距離で断られた。画面とセッションの組を覚え、画面の箱の最も近い点までの距離で許す（距離と届け先は GameTest の ScreenReachGameTest）
 EF1-11 | UiAccessTest#aRefusedPlayerNeitherViewsNorActs, UiAccessTest#everyResponsibleProviderMustAllow, UiAccessTest#aThrowingProviderRefuses, UiAccessTest#theServerCannotShowWhatTheProviderRefuses | 提供元の allowsPlayer が false を返しても、登録簿のセッションは見られ、欄の値を書け、操作がメニューとブロックへ届いた。止まるのは提供元の onClientEvent だけだった。canBeShown の 1 か所で聞き、全ての入口を同じ検査に通す（ブロックへの操作は GameTest の ScreenReachGameTest）
 EF1-12 | RateLimitKeyTest#rotatingUnknownIdsDoesNotHelp, RateLimitKeyTest#rotatingKnownIdsIsCappedInTotal, RateLimitKeyTest#subscriptionsAreCappedButAFullPageSubscribes, RateLimitKeyTest#theLastWatchAlwaysArrives, RateLimitKeyTest#malformedKeysAreNotRemembered | 回数の制限の鍵がクライアントの決めるセッション ID・チャンネル・購読の内容だったので、変え続けるだけで上限が 64 倍になった。知らないセッションは 1 つにまとめ、種類ごとに 1 人の合計の上限を置く
 EF1-12 | RateLimitKeyTest#syncsAreCappedButAWorldFullOfScreensLoads | 鍵 64 個の上限を全ての種類で分け合っていたので、画面が 64 枚あるワールドに入った直後は、普通のクリックまで捨てた。種類ごとの合計に替えた
-EF1-13 | BusyLogicAnswersTest#fieldValuesAreKept, BusyLogicAnswersTest#typedTextIsKept, BusyLogicAnswersTest#assignedValuesAreKept, BusyLogicAnswersTest#addedFieldsAreKept, BusyLogicAnswersTest#emptyAndMissingAreDifferent, BusyLogicAnswersTest#anotherPageForgetsTheValues, BusyLogicAnswersTest#theReceiverGetsTheValueAfterQueuedChanges | getInputValue が、論理の列に仕事が 1 つでもあると空文字を返し、呼び手は空の欄と区別できなかった。仕事が終わるたびに欄の値を写し、塞がっている間はそれを返す。読める値が無ければ null。確かな値は readInputValue で受け取る
-EF1-13 | BusyLogicAnswersTest#boundsAndIngredientsAreKept | 論理の側が塞がっていると、elementBounds は null（無い要素と同じ）、レシピの品物は「無い」と答えた。前の答えを返す
+EF1-13 | BusyLogicAnswersTest#fieldValuesAreKept, BusyLogicAnswersTest#typedTextIsKept, BusyLogicAnswersTest#assignedValuesAreKept, BusyLogicAnswersTest#addedFieldsAreKept, BusyLogicAnswersTest#emptyAndMissingAreDifferent, BusyLogicAnswersTest#anotherPageForgetsTheValues, BusyLogicAnswersTest#theReceiverGetsTheValueAfterQueuedChanges | getInputValue が、論理の列に仕事が 1 つでもあると空文字を返し、呼び手は空の欄と区別できなかった。仕事が終わるたびに欄の値をコピーし、塞がっている間はそれを返す。読める値が無ければ null。確かな値は readInputValue で受け取る
+EF1-13 | BusyLogicAnswersTest#boundsAndIngredientsAreKept | 論理の側が塞がっていると、elementBounds は null（無い要素と同じ）、レシピのアイテムは「無い」と答えた。前の答えを返す
 EF1-13 | BusyLogicAnswersTest#readingAClosedScreenDoesNotReviveIt | 閉じた画面の欄の値を読むと、空のセッションを作り直した。無ければ null を返す
-EF9-1 | ListeningTest#closingLetsGoOfTheWorldAtOnce | 写しの世界（devTest の mcworld）を閉じて催しの受け手を外しても、NeoForge のバスは次に塊が読み込まれるまで受け手の配列を持ち続けるので、閉じた世界が丸ごとメモリに残った。閉じるときに受け手の側から行き先の手を離す
-EF9-1 | RoundsTest#slowLooksStopInTimeAndGoOnFromThere | 写しの世界の見回りに時間の区切りが無く、見える塊 12 では 1 フレームの持ち時間を見回りだけで使い切って、区画を写す番が来なかった（全部の形が出るまで 25〜120 秒以上かかり、15 秒以上 1 つも進まない間があった）。見回りは持ち時間の半分で止め、次は続きから見る
-EF9-3 | ThingsTest#hidesTheOuterBodyUntilTheEyeLeavesIt | 写しの世界（/efdevc mc）を観戦以外の遊び方で開くと、外の自分の体も描くので、顔の内側から始まって前が見えなかった。目が体から離れるまで描かない
-EF9-5 | WorldSurfaceSizeTest#thePageCoversExactlyItsBlocks | 世界の面（ブロック・ホログラム・品物）の大きさを 32 px の倍数に切り上げて貼っていたので、ページの大きさが 32 の倍数でないと、ページが引き伸ばされて面からはみ出し、照準の当たる所とずれた（680×340 のページを 4×2 ブロックに貼ると 4.14×2.07 ブロック）。ページの大きさのまま貼る
-EF3-13 | InputWithoutPageTest#noInputMakesAPage | 世界の面への入力（照準の移動・押す・押したままの移動・離す）がセッションを「無ければ作る」で引いていたので、ページの無い画面（自分で絵を描くブロック）は、照準が重なっただけで空のページを作り、初めての 1 つでは描画のスレッドが 0.5 秒ほど止まった。ページがあるときだけ渡す
-EF9-2 | McWorldBoundaryTest#chunksAreUnloadedInLimitedTime | 中の世界（devTest の mcworld）を閉じるとき、塊を下ろす処理を時間の上限なしで回していたので、下ろすと決めた後にまた要るようになって作られている途中の塊があると、列に並び直し続けて、サーバーのスレッドが戻って来なかった。新しい土地を動き回ってすぐ抜けると、外の世界ごと止まり、もう入れなかった。時間を限り、外のワールドを終えるときは先に閉じ切る（止まらないことは GameTest の InnerWorldGameTest#leavingWhileTheLandGrowsDoesNotFreezeTheServer）
-EF9-5 | McWorldBoundaryTest#theWindowIsSeenByTheEyeThatDraws, EyeTest#theSwayIsAnEyeThatMoves | モニターに残した景色の窓を、体の目の場所から見ていた。外の世界を描く目は、歩く揺れで最大 0.1 ブロック動き、しゃがむと数刻みかけてなめらかに下がるので、その間は奥が枠と一緒に揺れて、貼った絵に見えた。描く目そのものから見る
-EF9-8 | McWorldBoundaryTest#ridersAreWrittenBeforeTheyGetOff | 中の世界（devTest の mcworld）から乗り物に乗ったまま抜けると、降ろしてから人の記録を書いていたので、次に入ったとき乗っていなかった。Minecraft と同じく、記録を書いてから降ろし、1 人で乗っていた乗り物も一緒に下ろす（続きから同じ乗り物に乗っていて、乗り物が増えないことは GameTest の ShelfGameTest#aRiderComesBackOnTheSameBoat）
-EF3-14 | McGlyphAdvancesTest#aGameThreadThatCannotAnswerIsNotWaitedForAgainAndAgain, McGlyphAdvancesTest#commonCharactersAreCopiedBeforeTheyAreAskedFor | エンジンの rc.12 から、ビューを描く途中の Minecraft のスレッドは画像の知らせのために論理の側を待つことがあり、その間に論理の側が初めての字の幅を Minecraft のスレッドに聞くと、時間切れ（1 秒）まで互いに待ち合い、字を測るたびにくり返して数秒止まった。いつもの書体の幅は少しずつ先に写し、答えが無いまま待つのは合わせて 1 秒までにして、届いたら測り直す
+EF9-1 | ListeningTest#closingLetsGoOfTheWorldAtOnce | コピーのワールド（devTest の mcworld）を閉じて催しの受け手を外しても、NeoForge のバスは次に塊が読み込まれるまで受け手の配列を持ち続けるので、閉じたワールドが丸ごとメモリに残った。閉じるときに受け手の側から行き先の手を離す
+EF9-1 | RoundsTest#slowLooksStopInTimeAndGoOnFromThere | コピーのワールドの見回りに時間の区切りが無く、見える塊 12 では 1 フレームの持ち時間を見回りだけで使い切って、区画をコピーする番が来なかった（全部の形が出るまで 25〜120 秒以上かかり、15 秒以上 1 つも進まない間があった）。見回りは持ち時間の半分で止め、次は続きから見る
+EF9-3 | ThingsTest#hidesTheOuterBodyUntilTheEyeLeavesIt | コピーのワールド（/efdevc mc）を観戦以外の遊び方で開くと、外の自分の体も描くので、顔の内側から始まって前が見えなかった。目が体から離れるまで描かない
+EF9-5 | WorldSurfaceSizeTest#thePageCoversExactlyItsBlocks | ワールドの面（ブロック・ホログラム・アイテム）の大きさを 32 px の倍数に切り上げて貼っていたので、ページの大きさが 32 の倍数でないと、ページが引き伸ばされて面からはみ出し、照準の当たる所とずれた（680×340 のページを 4×2 ブロックに貼ると 4.14×2.07 ブロック）。ページの大きさのまま貼る
+EF3-13 | InputWithoutPageTest#noInputMakesAPage | ワールドの面への入力（照準の移動・押す・押したままの移動・離す）がセッションを「無ければ作る」で引いていたので、ページの無い画面（自分で絵を描くブロック）は、照準が重なっただけで空のページを作り、初めての 1 つでは描画のスレッドが 0.5 秒ほど止まった。ページがあるときだけ渡す
+EF9-2 | McWorldBoundaryTest#chunksAreUnloadedInLimitedTime | 中のワールド（devTest の mcworld）を閉じるとき、塊を下ろす処理を時間の上限なしで回していたので、下ろすと決めた後にまた要るようになって作られている途中の塊があると、列に並び直し続けて、サーバーのスレッドが戻って来なかった。新しい土地を動き回ってすぐ抜けると、外のワールドごと止まり、もう入れなかった。時間を限り、外のワールドを終えるときは先に閉じ切る（止まらないことは GameTest の InnerWorldGameTest#leavingWhileTheLandGrowsDoesNotFreezeTheServer）
+EF9-5 | McWorldBoundaryTest#theWindowIsSeenByTheEyeThatDraws, EyeTest#theSwayIsAnEyeThatMoves | モニターに残した景色の窓を、体の目の場所から見ていた。外のワールドを描く目は、歩く揺れで最大 0.1 ブロック動き、しゃがむと数刻みかけてなめらかに下がるので、その間は奥が枠と一緒に揺れて、貼った絵に見えた。描く目そのものから見る
+EF9-8 | McWorldBoundaryTest#ridersAreWrittenBeforeTheyGetOff | 中のワールド（devTest の mcworld）から乗り物に乗ったまま抜けると、降ろしてから人の記録を書いていたので、次に入ったとき乗っていなかった。Minecraft と同じく、記録を書いてから降ろし、1 人で乗っていた乗り物も一緒に下ろす（続きから同じ乗り物に乗っていて、乗り物が増えないことは GameTest の ShelfGameTest#aRiderComesBackOnTheSameBoat）
+EF3-14 | McGlyphAdvancesTest#aGameThreadThatCannotAnswerIsNotWaitedForAgainAndAgain, McGlyphAdvancesTest#commonCharactersAreCopiedBeforeTheyAreAskedFor | エンジンの rc.12 から、ビューを描く途中の Minecraft のスレッドは画像の知らせのために論理の側を待つことがあり、その間に論理の側が初めての字の幅を Minecraft のスレッドに聞くと、時間切れ（1 秒）まで互いに待ち合い、字を測るたびにくり返して数秒止まった。いつもの書体の幅は少しずつ先にコピーし、答えが無いまま待つのは合わせて 1 秒までにして、届いたら測り直す
 EF2-1 | ScreenComebackTest#aMachineKeepsWorkingAfterARecipeScreen, ScreenComebackTest#aMachineClosesWhenItsMenuEndsBehindAnotherScreen | コンテナ画面は、別の画面（JEI のレシピなど）に差し替わるだけでサーバーへ「閉じた」と送っていたので、戻ると値が止まり、ボタンも断られた。自分のメニューが終わったときにだけ送る
 EF2-1 | ScreenComebackTest#aLeftScreenIsClosedAfterAShortWait, ScreenComebackTest#replacingScreensDoesNotPileUpSessions, EnderConfigScreenTest#savingAndCancellingCloseTheSession | 差し替えられたまま戻らない画面と、保存・取り消しで閉じた設定画面のセッションが残り、毎フレームの仕事の対象であり続けた
 EF2-1 | ScreenComebackTest#closingAMachineTellsTheServerOnce, ScreenSessionLifecycleTest#closingTellsTheServerEvenWhenTheLogicSideIsBusy | テンプレートのコンテナ画面を Esc で閉じても「閉じた」がサーバーに届かず、閉じた画面へ値を送り続けた（先にセッションを消し、送る仕事も論理のスレッドごと捨てていた）
-EF7-2 | MinecraftHostSurfaceTest#pagesUnderAShaderPackAreDrawnLikeSignText | Iris のシェーダーパックの下で、世界のページを粒子の形で描いていたので、光を足されて灰色がほぼ白に飛んだ。看板の字と同じ形（明るさつき）で描く
-EF5-7 | OsVideoDecoderTest#theSameVideoOpensForEveryPlaybackThatStartsAtOnce | 1 つのページに同じ動画（MOD か資源パックのもの）を並べると、写しがまだ無い初回だけ、いくつもの再生が同時に写しへ名前を付け、Windows が付け替えを断って（AccessDeniedException）、遅れた再生が黒いままになった。名前を付けるのは 1 つずつにする
+EF7-2 | MinecraftHostSurfaceTest#pagesUnderAShaderPackAreDrawnLikeSignText | Iris のシェーダーパックの下で、ワールドのページをパーティクルの形で描いていたので、光を足されて灰色がほぼ白に飛んだ。看板の字と同じ形（明るさつき）で描く
+EF5-7 | OsVideoDecoderTest#theSameVideoOpensForEveryPlaybackThatStartsAtOnce | 1 つのページに同じ動画（MOD か資源パックのもの）を並べると、コピーがまだ無い初回だけ、いくつもの再生が同時にコピーへ名前を付け、Windows が付け替えを断って（AccessDeniedException）、遅れた再生が黒いままになった。名前を付けるのは 1 つずつにする
 EF1-14 | SessionCloseTest#closingDoesNotWaitForATaskThatAsksTheGame, SessionCloseTest#leavingAWorldClosesEverythingWithoutWaitingForEachOther, SessionCloseTest#aTaskThatNeverEndsDoesNotKeepTheGameOpen | 画面を閉じるとき、Minecraft のスレッドが動いている論理の仕事の終わりを上限なしで待った。その仕事が Minecraft のスレッドの答えを待っていると、聞くたびに 1 秒ずつ互いに待ち合ってゲームが止まった。残りの仕事を捨て、動いている仕事が終わってからビューを閉じる
 EF1-14 | SessionCloseTest#whatIsMadeTooLateIsHandedBack | 別のスレッドからのセッションの作成が時間切れになった後、遅れて出来たビューが登録されずに残った。始まっていなければ作らず、出来てしまったら閉じる
 EF2-14 | UiPageTest#actionsFollowThePage, UiPageTest#onlyActionsInThePageAreAccepted | 後から getDocument() で足して送り直したボタンと欄、patchAttribute で付けた動作が、画面には出るのに断られた。替えた印を付け、操作が届いたときに一覧を作り直す
@@ -97,39 +97,39 @@ EF2-9 | SessionOpenersTest#aClosedHudIsForgotten, HudListTest#hudsAreStackedInTh
 EF2-4 | UiPageTest#theSamePageIsReadOnce, UiPageTest#sharedPagesAreBounded | 同じページを開くたびに、サーバーが本文と CSS を読み直し、文書を 1 つずつ持った。使われている間は、読んだページを分け合う
 EF8-3 | ActionForwardingTest#theWrittenArgumentArrives, ActionForwardingTest#theDeclaredArgumentArrives, DocumentActionsTest#onlyDeclaredControlsForwardTheirValue | ワールドの画面と HUD で、onclick="server:buy:sword" と data-forward-action="buy:sword" の引数が、クリックの位置の値に替わって失われた。操作の名前・引数・値は 1 か所（UiActionC2SPacket.of）で分ける
 EF8-3 | ActionForwardingTest#aTemplateSurfaceSplitsItsActions | テンプレートのワールドの画面では、操作が buy:sword のまま届き、buy の受け手が呼ばれなかった
-EF8-3 | SampleContainerScreenTest#aDroppedGhostItemIsWrittenToThePageAndTheServer | JEI から落とした品物の知らせに、落とした先の要素の ID が付かなかった
-EF8-4 | ItemSessionsTest#theFirstFinderThatKnowsTheItemAnswers, ItemSessionsTest#anItemIsShownWhileEveryConditionHolds | 品物からページを引く差し込み口が欄 1 つで、2 つ目の MOD が差し替えると、前の MOD の品物が映らなくなった。足す・外す形にし、足した順に聞く
+EF8-3 | SampleContainerScreenTest#aDroppedGhostItemIsWrittenToThePageAndTheServer | JEI から落としたアイテムの知らせに、落とした先の要素の ID が付かなかった
+EF8-4 | ItemSessionsTest#theFirstFinderThatKnowsTheItemAnswers, ItemSessionsTest#anItemIsShownWhileEveryConditionHolds | アイテムからページを引く差し込み口が欄 1 つで、2 つ目の MOD が差し替えると、前の MOD のアイテムが映らなくなった。足す・外す形にし、足した順に聞く
 EF3-15 | FirstPageSizeTest#openingAServerPageBuildsItsViewOnce, FirstPageSizeTest#aScreenCreatesItsPageAtItsSize | ページを仮の大きさで作ってから、ページの大きさと細かさに変えたので、開くたびに描画器を 2〜3 回作り、1 回につき約 20 ms ゲームが止まった
 EF4-1 | McImagesTest#aHugeWebImageIsRefusedBeforeItIsDecoded, ImageMemoryTest#whatIsHeldStaysUnderTheLimit, ImageMemoryTest#anImageInUseIsNotFetchedAgain | 網の画像を、大きさに関わらず 256 枚まで画素で持ち（4K なら 1 枚 33 MB）、寸法を見ずに復号した。資源パックの画像はビューごとに復号して持った
-EF3-5 | MenuSlotsTest#slotsThatAScrollBoxCutsAreHidden, MenuSlotsTest#slotsWithoutAShownElementAreHidden, MenuSlotsTest#slotsWaitForThePage | コンテナの枠の品物が、スクロールの箱の外・外した要素の所に描かれ、ページが出る前には左上の角に重なって見えた。見えているフレームの、切り抜かれた範囲で決める
-EF3-5 | MenuSlotsTest#aFrameDrawnToAnotherOutputIsFollowedToo | 画面と世界の両方に出すページや、開いたまま GUI の倍率を変えた画面では、「最後に描いたフレーム」が古いまま進まず、当たりとゴーストの品物が前の配置で決まった
-EF3-7 | McPicturesTest#theFirstFrameReadsBackOnce, McPicturesTest#anotherPageUsesTheSamePictures | 品物の絵を 1 つずつ描いて読み戻し、ページごとに覚えたので、54 個を並べたページを開くたびに 45 ms 前後ゲームが止まった
+EF3-5 | MenuSlotsTest#slotsThatAScrollBoxCutsAreHidden, MenuSlotsTest#slotsWithoutAShownElementAreHidden, MenuSlotsTest#slotsWaitForThePage | コンテナの枠のアイテムが、スクロールのボックスの外・外した要素の所に描かれ、ページが出る前には左上の角に重なって見えた。見えているフレームの、切り抜かれた範囲で決める
+EF3-5 | MenuSlotsTest#aFrameDrawnToAnotherOutputIsFollowedToo | 画面とワールドの両方に出すページや、開いたまま GUI の倍率を変えた画面では、「最後に描いたフレーム」が古いまま進まず、当たりとゴーストのアイテムが前の配置で決まった
+EF3-7 | McPicturesTest#theFirstFrameReadsBackOnce, McPicturesTest#anotherPageUsesTheSamePictures | アイテムの絵を 1 つずつ描いて読み戻し、ページごとに覚えたので、54 個を並べたページを開くたびに 45 ms 前後ゲームが止まった
 EF3-7 | McDrawingTargetTest#contentIsKeptForTheSameTimeHoweverManySurfacesAreDrawn | 使わない絵を捨てるまでを、面を描いた回数で数えたので、面が 20 枚あると 0.5 秒で捨てて描き直した
-EF3-3 | TrackerBoardsTest#theNearestComeFirst, TrackerBoardsTest#cellsAreReused | 追跡表示の板を 1 体につき 1 つのビューで作ったので、100 体が一度に範囲へ入ると約 1.7 秒ゲームが止まった。1 つのビューの升目に並べ、近い順に 1 フレーム 4 枚ずつ出す
-EF3-3 | TrackerRendererTest#effectTimesAreInSeconds, TrackerBoardsTest#aChangedValueKeepsTheElements | 効果の残り時間が毎 tick 変わり、効果の付いた実体の板を毎 tick 読み込み直した。使う雛形にだけ秒で渡し、変わった所だけを書き換える
+EF3-3 | TrackerBoardsTest#theNearestComeFirst, TrackerBoardsTest#cellsAreReused | 追跡表示の板を 1 体につき 1 つのビューで作ったので、100 体が一度に範囲へ入ると約 1.7 秒ゲームが止まった。1 つのビューのマス目に並べ、近い順に 1 フレーム 4 枚ずつ出す
+EF3-3 | TrackerRendererTest#effectTimesAreInSeconds, TrackerBoardsTest#aChangedValueKeepsTheElements | 効果の残り時間が毎 tick 変わり、効果の付いたエンティティの板を毎 tick 読み込み直した。使う雛形にだけ秒で渡し、変わった所だけを書き換える
 EF3-3 | TrackerBoardsTest#theTemplateMayHideItself | 追跡表示の雛形の一番外に data-show を書いても、板が隠れなかった
 EF3-12 | TrackerRendererTest#everyKindIsAskedFor, TrackerRendererTest#hiddenPagesAskForNothing | 種類の違う追跡表示が 2 つあると、サーバーの値は片方の種類にしか届かず、見えていないページの分まで頼んでいた。見えている分を種類ごとに頼む
-EF3-2 | MinecraftHostSurfaceTest#anUnevenFrameTimeDoesNotSkipARepaint | 世界の面を描き直す間隔をちょうどで比べていたので、60 FPS の 2 フレーム（33.3 ms）が少し早く来ると 1 フレーム遅れ、約 30 回/秒のはずの動く画面が約 22 回/秒だった
-EF3-10 | LogicWorkersTest#heavyPagesDoNotStarveTheOthers, LogicWorkersTest#aFrontPageDoesNotWaitForHeavyPagesBehind | 1 フレームの仕事が次のフレームより長い画面が世界に 2 枚あると、2 本のワーカーを手放さず、開いた画面と HUD の仕事が 1 つも動かなかった
-EF2-5 | LeavingPlacesTest#comingBackInAnotherDimensionLeavesThePlaces, LeavingPlacesTest#comingBackInTheSameDimensionKeepsThePages | 復活を扱っていなかったので、別のディメンションで死んだ後とエンドから帰った後に、ホログラムが前のディメンションのままで、ページの閲覧者がもう世界にいないプレイヤーのままだった（本物の復活は GameTest の TravelGameTest）
-EF2-5 | LeavingPlacesTest#aHudOnAPageThatIsAlsoInTheWorldGoesAlong | 世界の画面にも映っているページを HUD に出していると、ディメンションの移動で HUD まで閉じた。サーバーが見せたページは続ける
+EF3-2 | MinecraftHostSurfaceTest#anUnevenFrameTimeDoesNotSkipARepaint | ワールドの面を描き直す間隔をちょうどで比べていたので、60 FPS の 2 フレーム（33.3 ms）が少し早く来ると 1 フレーム遅れ、約 30 回/秒のはずの動く画面が約 22 回/秒だった
+EF3-10 | LogicWorkersTest#heavyPagesDoNotStarveTheOthers, LogicWorkersTest#aFrontPageDoesNotWaitForHeavyPagesBehind | 1 フレームの仕事が次のフレームより長い画面がワールドに 2 枚あると、2 本のワーカーを手放さず、開いた画面と HUD の仕事が 1 つも動かなかった
+EF2-5 | LeavingPlacesTest#comingBackInAnotherDimensionLeavesThePlaces, LeavingPlacesTest#comingBackInTheSameDimensionKeepsThePages | 復活を扱っていなかったので、別のディメンションで死んだ後とエンドから帰った後に、ホログラムが前のディメンションのままで、ページの閲覧者がもうワールドにいないプレイヤーのままだった（本物の復活は GameTest の TravelGameTest）
+EF2-5 | LeavingPlacesTest#aHudOnAPageThatIsAlsoInTheWorldGoesAlong | ワールドの画面にも映っているページを HUD に出していると、ディメンションの移動で HUD まで閉じた。サーバーが見せたページは続ける
 EF2-5 | HologramDimensionTest#itIsNeitherDrawnNorClickedInAnotherDimension | ホログラムがディメンションを持たず、クライアントの MOD が出したものが、別のディメンションの同じ座標にも映って押せた
 EF2-5 | HologramDimensionTest#theServerClearsOnlyItsOwn | サーバーが移動のたびに送る「全部消す」が、クライアントの MOD が出したホログラムまで消した。サーバーが出したものだけを消す
 EF3-16 | ImageFileTest#aPhotoIsTurnedAsTheEngineTurnsIt, ImageFileTest#aGrayscaleJpegKeepsItsColour | 外部の JPEG を中身のままエンジンに渡したので、復号が済むまで描画のスレッドが待ち、4K の写真が届くと 1 フレームが 200 ms を超えた。取得のスレッドで画素にし、写真の向き（EXIF）も直す。PNG は前から画素で渡していて、向きを捨てていた
 EF3-11 | SessionLoopTest#answerRunsNothingElseOnTheAskingThread | 描画のスレッドで論理の答えを 1 つ作ると、その間にほかのスレッドが積んだ仕事まで、続けて描画のスレッドで片付けた
-EF3-11 | RenderThreadWorkTest#questionsAskedEveryFrameAreAnsweredBeforehand, RenderThreadWorkTest#inputsWithoutAReplyAreHandedOver | 動くページでは、レシピを見る MOD の範囲・要素の箱・欄の値を、毎フレーム描画のスレッドで文書から調べた。ポインターの移動と離す入力も、描画のスレッドで配った
-EF3-11 | RenderThreadWorkTest#aPressIsAnsweredTheSameWhileBusy, RenderThreadWorkTest#aWheelIsAnsweredTheSameWhileBusy | 論理の側が塞がっている間に、押せる部品でない所（文字・onclick の付いた div・スクロールする箱）を押すと「使わなかった」と答え、コンテナの画面では品物の枠にも押下が渡った
-EF9-2 | McWorldBoundaryTest#theWorldIsNotClosedWhileItsOwnWorkIsLeft | 中の世界（devTest の mcworld）の地形を作るスレッドは、蜂の巣やベッドの場所の登録をサーバー全体の列に頼む。登録が残ったまま中の世界を閉じると、もう答えない保存先を待って、サーバーが無期限に止まった。中の世界の列に積み、空くまで閉じない（止まらないことは GameTest の InnerWorldGameTest#leavingWhileTheLandGrowsDoesNotFreezeTheServer）
-EF9-2 | McWorldBoundaryTest#aTickIsLimitedInTime | 中の世界（devTest の mcworld）を閉じ切る前に入り直すと、作られている途中の塊が下ろす列に並び直し続け、サーバーの残り時間が尽きるまで刻みが終わらなかった。休まずに刻む GameTest のサーバーでは残り時間が何十秒も溜まり、CI が止まった。刻みも 50 ms に限る（止まらないことは GameTest の InnerWorldGameTest#leavingWhileTheLandGrowsDoesNotFreezeTheServer）
+EF3-11 | RenderThreadWorkTest#questionsAskedEveryFrameAreAnsweredBeforehand, RenderThreadWorkTest#inputsWithoutAReplyAreHandedOver | 動くページでは、レシピを見る MOD の範囲・要素のボックス・欄の値を、毎フレーム描画のスレッドで文書から調べた。ポインターの移動と離す入力も、描画のスレッドで配った
+EF3-11 | RenderThreadWorkTest#aPressIsAnsweredTheSameWhileBusy, RenderThreadWorkTest#aWheelIsAnsweredTheSameWhileBusy | 論理の側が塞がっている間に、押せる部品でない所（文字・onclick の付いた div・スクロールするボックス）を押すと「使わなかった」と答え、コンテナの画面ではアイテムの枠にも押下が渡った
+EF9-2 | McWorldBoundaryTest#theWorldIsNotClosedWhileItsOwnWorkIsLeft | 中のワールド（devTest の mcworld）の地形を作るスレッドは、蜂の巣やベッドの場所の登録をサーバー全体の列に頼む。登録が残ったまま中のワールドを閉じると、もう答えない保存先を待って、サーバーが無期限に止まった。中のワールドの列に積み、空くまで閉じない（止まらないことは GameTest の InnerWorldGameTest#leavingWhileTheLandGrowsDoesNotFreezeTheServer）
+EF9-2 | McWorldBoundaryTest#aTickIsLimitedInTime | 中のワールド（devTest の mcworld）を閉じ切る前に入り直すと、作られている途中の塊が下ろす列に並び直し続け、サーバーの残り時間が尽きるまで刻みが終わらなかった。休まずに刻む GameTest のサーバーでは残り時間が何十秒も溜まり、CI が止まった。刻みも 50 ms に限る（止まらないことは GameTest の InnerWorldGameTest#leavingWhileTheLandGrowsDoesNotFreezeTheServer）
 EF4-2 | PageMemoryTest#sparePixelsGoBeforePages, PageMemoryTest#trimmingChangesNoPicture | ページの画素の量に上限が無く、効果の多いページは、止まっていても描き直すときだけ要る層（1 枚 約 95 MB）を持ち続けた
-EF4-4 | PageMemoryTest#theLongestUnseenPagesCloseUntilTheRestFits, PageMemoryTest#anUnseenWorldScreenGivesItsMemoryBack | 世界の画面は、どれだけ多くても見えなくなってから 130 秒は画素を持ち続けた。GPU のメモリの上限のはずの HARD_MAX は、追加の出力の数しか抑えていなかった
+EF4-4 | PageMemoryTest#theLongestUnseenPagesCloseUntilTheRestFits, PageMemoryTest#anUnseenWorldScreenGivesItsMemoryBack | ワールドの画面は、どれだけ多くても見えなくなってから 130 秒は画素を持ち続けた。GPU のメモリの上限のはずの HARD_MAX は、追加の出力の数しか抑えていなかった
 EF4-4 | UnseenScreenAudioTest#aPageThatIsHeardIsNotClosedAsUnused | 音の聞こえる画面に背を向けていると、130 秒でページごと閉じて音が止まった
-EF4-3 | OsVideoDecoderTest#openingAgainReadsAndWritesNothing, OsVideoDecoderTest#onlyOldCopiesAreRemoved, OsVideoDecoderTest#theLeastRecentlyUsedCopiesGoFirst, OsVideoDecoderTest#usingACopyKeepsItFresh | 資源パックの動画を開くたびに全体を書いてハッシュを計算し、作った写しは消えずに増え続けた
+EF4-3 | OsVideoDecoderTest#openingAgainReadsAndWritesNothing, OsVideoDecoderTest#onlyOldCopiesAreRemoved, OsVideoDecoderTest#theLeastRecentlyUsedCopiesGoFirst, OsVideoDecoderTest#usingACopyKeepsItFresh | 資源パックの動画を開くたびに全体を書いてハッシュを計算し、作ったコピーは消えずに増え続けた
 EF4-5 | PageElementsTest#aPageThatKeepsAddingStopsAtTheLimit, PageElementsTest#aPageUnderTheLimitIsLeftAlone | 要素を足し続けて消さないページは、ヒープを使い切るまで大きくなった
 EF4-5 | McImagesTest#aPageUsesOnlySoManyWebImages, PageImagesTest#imagesInUseKeepTheirPlace | 1 つのページが使う外部の画像の合計に上限が無く、大きな写真を並べたページがヒープを使い切れた
-EF5-1 | SurfacePointerTest#aTapPressesOnce, SurfacePointerTest#aKeyHeldFromTheWorldDoesNotPressThePageItReaches, SurfaceHitResolverTest#onlyTheFrontOfADrawnScreenIsThePage | 世界の画面へのクリックがブロックにも届き、クリエイティブでは画面が壊れ、手に持ったブロックが置かれた。攻撃・使用をキーに割り当て直すと押せなかった
-EF5-1 | SurfacePointerTest#theWheelStaysWithAListEvenAtItsEnd, SurfacePointerTest#theWheelGoesBackToTheHotbarWhereNothingScrolls | 世界の画面の上でホイールがページに届かず、ホットバーが切り替わった
-EF5-1 | SurfacePointerTest#lettingGoOutsideThePageIsNotAClick, SurfacePointerTest#aScreenThatOpensEndsThePress | 世界の画面のボタンを押したまま照準を外して離すと、ページでは押したままになった
+EF5-1 | SurfacePointerTest#aTapPressesOnce, SurfacePointerTest#aKeyHeldFromTheWorldDoesNotPressThePageItReaches, SurfaceHitResolverTest#onlyTheFrontOfADrawnScreenIsThePage | ワールドの画面へのクリックがブロックにも届き、クリエイティブでは画面が壊れ、手に持ったブロックが置かれた。攻撃・使用をキーに割り当て直すと押せなかった
+EF5-1 | SurfacePointerTest#theWheelStaysWithAListEvenAtItsEnd, SurfacePointerTest#theWheelGoesBackToTheHotbarWhereNothingScrolls | ワールドの画面の上でホイールがページに届かず、ホットバーが切り替わった
+EF5-1 | SurfacePointerTest#lettingGoOutsideThePageIsNotAClick, SurfacePointerTest#aScreenThatOpensEndsThePress | ワールドの画面のボタンを押したまま照準を外して離すと、ページでは押したままになった
 EF5-1 | SurfacePointerTest#movingStraightToAnotherPageLeavesTheFirst | 隣り合う画面へ照準を直に移すと、前の画面の :hover が残った
 EF5-1 | BusyLogicAnswersTest#theWheelBelongsToTheListUnderIt | ページの全体をスクロールさせないページ（body の overflow: hidden）では、ページの処理が塞がっている間、一覧の上のホイールを使わなかったと答えた
 EF5-2 | BuiltInSettingsTest#everySettingIsRead | 設定画面の accentColor と defaultTheme は、変えてもどこも読まなかった
@@ -140,17 +140,17 @@ EF5-4 | YtDlpProvisionerTest#aFileInTheDocumentedFolderIsUsed | 文書のとお�
 EF5-4 | YtDlpResolverTest#anOldProgramIsReplacedAndAskedAgain, YtDlpProvisionerTest#theFileIsBroughtUpToDateWhenTheGameStarts, YtDlpProvisionerTest#anOldFileIsReplacedAfterAFailure | 1 度置いた yt-dlp を使い続け、YouTube の仕様が変わると、手で消すまで動画が開かなかった
 EF5-5 | EnderScreenRendererTest#aScreenThatLooksBigIsDrawnBeyond64Blocks | 16×16 の大きい画面も、望遠鏡で覗いた画面も、64 ブロックを超えると急に消えた（サーバーが遠くの人を断るのは GameTest の ScreenReachGameTest#aScreenIsReadFromWhereverItsChunkIsSent）
 EF5-5 | WorldPagePresenceTest#thePageStaysInFrontOfItsBlock | ページとブロックの面の間が深度の刻みより小さく、約 30 ブロックより遠くでは面がちらついたり、ページが隠れたりし得た
-EF5-5 | SurfaceFogTest#thePageFadesWhereTheTerrainDoes, MinecraftHostSurfaceTest#thePageFadesWithItsSizeAndTheFog | 世界の画面とホログラムは霧に隠れず、盲目の間や溶岩の中でも光って見えた
+EF5-5 | SurfaceFogTest#thePageFadesWhereTheTerrainDoes, MinecraftHostSurfaceTest#thePageFadesWithItsSizeAndTheFog | ワールドの画面とホログラムは霧に隠れず、盲目の間や溶岩の中でも光って見えた
 EF5-5 | RepaintSequenceTest#smallScreensFarAwayDoNotSlowDownTheNearOnes, RepaintTurnsTest#urgentScreensGoFirst | 遠くに小さく映る動く画面が並ぶと、目の前の画面の描き直しが待たされた（40 枚で 30 回/秒 → 4.5 回/秒）
 EF5-5 | ScreenSpaceTest#theDistanceIsToTheNearestPoint | 描く距離の設定は、画面の左下のブロックから測っていたので、大きい画面の反対の端の前に立つとページが消えた
 EF5-6 | PageTranslationTest#argumentsAreFilledIn, PageTranslationTest#aPlainPercentSignIsText | ページの {{i18n:鍵, 値}} は、値の入る文だと「Format error: 」が前に付いた。値を取らない文に % があるときも同じ
-EF6-1 | DeveloperKeysTest#onlyADeveloperReadsThePageAgain | 遊ぶ人でも F5 でページを読み直せて、打った文字と Java でつないだリスナーが消えた。F12 もいつも開いた
+EF6-1 | DeveloperKeysTest#onlyADeveloperReadsThePageAgain | プレイヤーでも F5 でページを読み直せて、打った文字と Java でつないだリスナーが消えた。F12 もいつも開いた
 EF6-1 | DeveloperKeysTest#f5ReadsATemplateTheServerOpened, HeadlessContainerScreenTest#f5ReadsTheTemplateFileAgain | テンプレートの画面の F5 は、覚えた HTML を使い回し、直したファイルを読まなかった
 EF6-1 | DatapackReloadTest#onlyChangedPagesAreSentAgain | /reload は、開いている画面と置いた画面に効かず、開き直すまで前のページが出た
 EF6-2 | DocumentedCommandsTest#documentedSyntaxRuns, CommandLinesTest#suggestionsRun | コマンドの ID とチャンネルに : と / と , を打てず、mymod:stats も、Tab の候補に出た ID も「余分な字がある」で断られた
 EF6-2 | CommandLinesTest#impossibleCommandsChangeNothing | 無い ID の session clear と使えない名前への publish が成功と言い、ID が別の種類の UI のものだと「予期しない誤り」と出た。できない hologram spawn がページを残した。無いホログラムの remove が、同じ ID のほかの状態を閉じてから「無い」と言った
 EF6-3 | UiLimitsTest#statesWithoutABlockAreBounded, UiLimitsTest#personalUisAreBoundedPerPlayer | テンプレートの状態と 1 人だけの UI に上限が無く、MOD が閉じ忘れるとサーバーが止まるまで増え続けた
-EF6-5 | PageTypingTest#keysTypedInAFieldGoToThePageFirst | JEI があると、ページの欄に打った「r」や「u」を JEI が取り、ポインターの下の品物のレシピを開いた
+EF6-5 | PageTypingTest#keysTypedInAFieldGoToThePageFirst | JEI があると、ページの欄に打った「r」や「u」を JEI が取り、ポインターの下のアイテムのレシピを開いた
 EF6-5 | JeiIntegrationTest#otherModsSeeTheSizeInTheWindow | 縮めて描いたコンテナ画面の大きさを、倍率を掛ける前のページの大きさで答えたので、横に空きがあっても JEI の一覧が消えた
 EF7-3 | SessionInputPipelineTest#theTextBeingConvertedDoesNotStay | Minecraft 26 では、ページの欄を選んでも日本語の入力が切られ（26.3 では文字が届かず）、変換の途中の文字も出なかった。欄を選んだことは TypingCheck が実機で見る
 EF7-3 | McSavesGameTest#savesOfTheOldMinecraftAreRead, McSavesGameTest#aBrokenOldSaveIsLeftAlone | 1.21.1 のワールドを Minecraft 26 で開くと、保存の置き場所が変わり、ホログラムとサーバーのページの保存が消えたように見えた
@@ -158,10 +158,10 @@ EF7-3 | EntityValuesGameTest#theProgressOfAFurnaceCanBeRead, EntityValuesGameTes
 EF7-3 | EngineVersionsTest#theVersionsAreReadWithoutNamedModulesToo, WebScreenGameTest#screenBlocksFormRectangleAndSplitOnBreak | Minecraft 26 では、起動時のエンジンの版の照合が版を 1 つも読めず、混ざった版のエンジンを止めなかった
 EF7-3 | EntityValuesGameTest#theProgressOfAFurnaceCanBeRead | 見ているブロックの向こう（20 ブロック以内）に動物が居ると、ブロックの値が HUD から消え、動物の値が出た（どの版でも）
 EF7-3 | McSavesGameTest#theSettingsKeepTheirFile | Minecraft 26.3 では運営の設定が enderframelib-synced.toml という別のファイルになり、前の版で書いた値を読まなかった
-EF7-3 | OtherMinecraftVersionsTest#otherModsDrawOnTheContainerScreen | Minecraft 26 の品物の枠のある画面に、JEI の一覧などほかの MOD の描画が出ず、背景の段に描いたものは暗くなった
+EF7-3 | OtherMinecraftVersionsTest#otherModsDrawOnTheContainerScreen | Minecraft 26 のアイテムの枠のある画面に、JEI の一覧などほかの MOD の描画が出ず、背景の段に描いたものは暗くなった
 EF7-3 | OtherMinecraftVersionsTest#theOldShapeOfTheInputWorksByItself | Minecraft 26 で、画面の 1.21.1 の形の入力のメソッドをほかの MOD が直に呼ぶと落ちた
 EF7-3 | ScreenBreakGameTest#aScreenRemovedByACommandClosesItsPage | Minecraft 26 で、画面のブロックを /fill や /setblock で消すと、ページが開いたまま残り、残りのブロックも画面のままだった
-EF8-5 | BothScreensTest#serverValuesReachTheScreen | メニューの無い画面の watch に、サーバーの値の変化が届かなかった（画面の値の店が、サーバーの値の店と別だった）
+EF8-5 | BothScreensTest#serverValuesReachTheScreen | メニューの無い画面の watch に、サーバーの値の変化が届かなかった（画面の値のストアが、サーバーの値のストアと別だった）
 EF8-5 | BothScreensTest#theLastWriterWins | メニューの無い画面で、ページを読み直すと、画面が前に入れた値がサーバーの新しい値を上書きした。サーバーが替えた後に前と同じ値を入れ直しても、ページに出なかった
 EF8-5 | BothScreensTest#valuesSurviveAClosedSession | コンテナの画面を閉じてから同じ画面を出し直すと、state の値がページに出ず、その後に入れた値も届かなかった
 EF8-5 | BothScreensTest#suppliersAreReadOnlyBeforeAFrame | コンテナの画面の bind の読み口が、サーバーの値が届くたびに、Minecraft のスレッドの外で読まれた
@@ -169,42 +169,42 @@ EF8-5 | BothScreensTest#watchersRunOnTheGameThread | watch の受け手が、サ
 EF8-5 | BothScreensTest#bindingsEndWhenTheScreenCloses | コンテナの画面の bind と watch が、上に別の画面を出している間は外れた
 EF8-5 | BothScreensTest#thePageShowsWhatTheStateHolds | サーバーと画面が同時に同じ鍵を書くと、ページに出る値と state の値が食い違うことがあった
 EF8-5 | BothScreensTest#twoScreensShareTheValues | 同じセッションの 2 つのメニューの無い画面が、互いの値を読めなかった
-EF8-5 | SessionInputPipelineTest#typingWithoutAScreenReachesTheStore | 世界の画面で data-model の欄に打った値が state に入らず、サーバーが前と同じ値を送ってもページが戻らなかった
-EF8-7 | SizeWaitTest#aFrameOfTheOldSizeIsNotShown, SizeWaitTest#aFrameResizedWhileItWasBuiltIsNotShown, MenuSlotsTest#slotsHideWhileThePageWaitsForItsNewSize | 窓の大きさを変えると、HUD と画面が、前の窓の大きさで組んだ絵を数フレーム出し、要素と品物の枠が違う場所に出た
-EF8-7 | HeadlessContainerScreenTest#slotsGoBackWhenTheScreenLeaves | プレイヤーの持ち物のメニューでページの画面を出すと、閉じた後も枠が動いたままで、Minecraft の持ち物の画面の品物が違う場所に出るか、消えた
+EF8-5 | SessionInputPipelineTest#typingWithoutAScreenReachesTheStore | ワールドの画面で data-model の欄に打った値が state に入らず、サーバーが前と同じ値を送ってもページが戻らなかった
+EF8-7 | SizeWaitTest#aFrameOfTheOldSizeIsNotShown, SizeWaitTest#aFrameResizedWhileItWasBuiltIsNotShown, MenuSlotsTest#slotsHideWhileThePageWaitsForItsNewSize | 窓の大きさを変えると、HUD と画面が、前の窓の大きさで組んだ絵を数フレーム出し、要素とアイテムの枠が違う場所に出た
+EF8-7 | HeadlessContainerScreenTest#slotsGoBackWhenTheScreenLeaves | プレイヤーの持ち物のメニューでページの画面を出すと、閉じた後も枠が動いたままで、Minecraft の持ち物の画面のアイテムが違う場所に出るか、消えた
 EF2-19 | TypedOrderTest#aLaterValueDoesNotOvertakeOneThatWaitsForMinecraft, TypedOrderTest#aFieldFocusedSinceTheLastFrameTakesTheKeyWhileMinecraftIsBehind, BorrowedThreadTest#readingAPageNeverRunsItsWork, PagePartTest#tabLeavesABusyPageAtItsEnd | 続けて打つと、ページのスレッドが処理した字の知らせを、Minecraft のスレッドが処理した次の字が追い越し、サーバーに古い値が最後に届くことがあった。その場で処理したときと、ページの状態を読む間にページの仕事を引き受けたとき。ページが塞がっている間の Tab も、ページの終わりから次の部品へ移れなかった
 EF10-1 | OptionalNetworkTest#everyPacketIsOptional, ServerLinkTest#nothingIsSentWithoutAChannel, ServerLinkTest#withoutAConnectionNothingHappens | EnderFrameLib の無いサーバー（素の Minecraft を含む）に入れず、「NeoForge の動いていないサーバー」と出て切断された
-EF10-2 | SurfaceRegistrationTest#aSurfaceAskedForTooLateIsRefused | 品物・ブロック・実体の面を、Minecraft が描き手を集めた後に登録すると、何も言わずに捨てられ、面が映らなかった
+EF10-2 | SurfaceRegistrationTest#aSurfaceAskedForTooLateIsRefused | アイテム・ブロック・エンティティの面を、Minecraft がレンダラーを集めた後に登録すると、何も言わずに捨てられ、面が映らなかった
 EF10-4 | ClientResourcesTest#aPackOfAModIsOwn | ゲームの中では、全ての MOD のページが「サーバーのページ」と判定された（NeoForge が MOD のパックの印を付け替える）
 EF10-4 | ClientWorldLeaveTest#aTemplateOfTheLastWorldIsNotUsedInTheNext | 前のワールドのデータパックから読んだテンプレートが、次のワールド（別のサーバー）でも使われた
 EF2-11 | McAudioOutputTest#theSoundComesBackOnTheNewDevice, McAudioOutputTest#nothingTouchesTheOldNumbers, McAudioOutputTest#aPausedVideoStaysPaused | F3+T や音の出力先の切り替えで Minecraft が音の装置を開き直すと、動画の音が消えたままになり、古い番号で Minecraft の音を止める恐れもあった
 EF5-8 | HudOrderTest#pagesStayUnderTheDebugText, HudOrderTest#pagesComeBeforeAReplacedDebugText | F3 の文字の帯やチャットの地と重なった所の、HUD のページが欠けた（Minecraft の HUD が層ごとに書き残す奥行きに負けた）。欠けないことは PagesCheck が実機で見る
-EF11-2 | ImageTitlesTest#imagesAddedOrChangedLaterAreNamedToo | 品物の画像の src が替わっても、前の品物の名前（title）が残った
+EF11-2 | ImageTitlesTest#imagesAddedOrChangedLaterAreNamedToo | アイテムの画像の src が替わっても、前のアイテムの名前（title）が残った
 EF7-4 | SampleContainerScreenTest#otherModsReadTheScreenAndTheSlotsInGuiUnits | コンテナのページの大きさと枠の位置を CSS px で持ち、画面の全体にページの倍率を掛けたので、EMI の一覧がページに重なり、REI の一覧が出なかった
 EF11-3 | PageMenuGameTest#aLateCloseDoesNotCloseTheNextPage | Esc と行き違いに開いた次のページを、前の画面を閉じた知らせが閉じ、画面だけが残って何も動かせなくなった
 EF11-3 | PageMenuGameTest#aPageCanOpenAnotherWhenItCloses | 閉じたときの受け手（onClose）で次のページを開くと、閉じる処理が終わらず、サーバーが落ちた
-EF7-5 | PageTypingTest#keysTypedInAFieldGoToThePageFirst, PageTypingTest#aPressOutsideThePageLeavesTheField, PageTypingTest#anotherFieldOnTheScreenKeepsItsKeys | EMI か REI があると、品物の上にポインターを置いてページの欄に打った「r」や「u」が入らず、レシピが開いた
-EF12-2 | PageActionTest#theTypeIsTheEventOfThePage | KubeJS の台本の event.type が、手引きにある click でなく onclick になった
+EF7-5 | PageTypingTest#keysTypedInAFieldGoToThePageFirst, PageTypingTest#aPressOutsideThePageLeavesTheField, PageTypingTest#anotherFieldOnTheScreenKeepsItsKeys | EMI か REI があると、アイテムの上にポインターを置いてページの欄に打った「r」や「u」が入らず、レシピが開いた
+EF12-2 | PageActionTest#theTypeIsTheEventOfThePage | KubeJS のスクリプトの event.type が、手引きにある click でなく onclick になった
 EF7-5 | ViewerAnswersTest#theListAvoidsEveryPage | 持ち物などの画面の右に置いたページに、EMI と REI の一覧が重なった
 EF11-4 | McHostElementsTest#hiddenElementsTakeNoSpace, McTagMacrosTest#attributesOfTheTagStayOnTheElement | mc-entity・mc-slot などが hidden と data-if で隠れず、mc-slot-grid・mc-inventory・mc-bar に書いた id・class・data-if が消えた
 EF2-9 | HudListTest#aClosedHudIsNotShownAgainWithTheNextPage | HUD を閉じてすぐ同じ ID で画面を開くと、そのページが HUD にも出た（閉じた ID が、次に描くまで HUD の一覧に残った）
-EF13-11 | LibraryOnlyGameTest#bindingAPageKeepsTheHeldItem | /ef item bind と /ef item session が、画面の品物でない物を持っていると、それを空アイテムに替えて、持っていた物を消した
-EF9-11 | RoundsTest#theNearestAreSeenEveryTimeEvenWithoutTime, UrgentFirstTest#urgentWorkStartsBeforeEverythingThatWaits, RegionTest#aNearChangeDoesNotWaitForWorkThatIsNotUrgent | 見本のページ（devTest の mcworld）で壊した・置いたブロックが、遠くの地形の見回りと組み立ての後ろに並び、中央 0.2〜1.2 秒遅れて出た
+EF13-11 | LibraryOnlyGameTest#bindingAPageKeepsTheHeldItem | /ef item bind と /ef item session が、画面のアイテムでない物を持っていると、それを空アイテムに替えて、持っていた物を消した
+EF9-11 | RoundsTest#theNearestAreSeenEveryTimeEvenWithoutTime, UrgentFirstTest#urgentWorkStartsBeforeEverythingThatWaits, RegionTest#aNearChangeDoesNotWaitForWorkThatIsNotUrgent | サンプルのページ（devTest の mcworld）で壊した・置いたブロックが、遠くの地形の見回りと組み立ての後ろに並び、中央 0.2〜1.2 秒遅れて出た
 EF13-2 | ProblemWatchTest#listsWhenMadeBeforeMinecraft | 26.x で /ef dev problems を実行すると例外で落ちた（MOD の起動の間は Minecraft が無く、無いことを覚えたままだった）
 EF13-4 | WebSceneContextAttributesTest#autoRotateFollowsTheClockOfThePage | 自動で回る <mc-scene> と <mc-entity> が、ページの時刻でなく PC の時計で回った（同じ時刻のページを撮っても、絵が毎回違った）
 EF13-4 | McContentKeyTest#aReopenedPageDoesNotShowTheOldScene | ページを閉じて同じ ID で開き直すと、<mc-scene> に、閉じたページの絵が出ることがあった
 EF13-8 | PageHandsTest#aStillPageSettlesAtOnce | DevTools のページの試験が、動かないページでも撮るたびに 1 秒ぶんのフレームを回した（描いていないページのビューは、いつも次のフレームが要ると答える）
 EF13-8 | PageHandsTest#aTurningSceneSettlesAfterOneSecond | ページの試験が、回り続ける <mc-scene> のあるページを、止まっていると見てすぐ撮った（a79d5494 から。前に認めた絵と、3D の向きが違った）
-EF13-13 | PageHandsTest#aShownPageWithATurningSceneSettlesAtOnce | AI の道具が、ゲームの出しているページを撮るとき、まだ描いていないだけのフレームを動きと見て、1 秒待った（回る <mc-scene> のあるページ。26.1.2 の実機では毎回）
-EF13-13 | PageHandsTest#aRestingPageDoesNotMakeUsWait | AI の道具が、ゲームの出している止まったページで、操作のたびに 2 秒待った（休んでいるページに、来ない 2 つ目のフレームを待っていた）
-EF13-14 | GameRulesTest#typingIntoThePageOfAWorldIsAPageToo | AI の道具で、1.21.1 の世界に貼ったページの欄へ、Ctrl 付きのキー（Ctrl+A など）を打てなかった
-EF13-13 | PlacedServerPagesTest#toolsDoNotWaitForTheWatch | AI の道具で、世界に貼ったページ（サーバーのページ）の HTML を直した直後に撮ると、直す前の絵が返り、書き間違いも知らせなかった（サーバーの見張りは 1 秒に 1 回。届くまで待たせていたのは、上の余計な 2 秒だけだった）
+EF13-13 | PageHandsTest#aShownPageWithATurningSceneSettlesAtOnce | AI のツールが、ゲームの出しているページを撮るとき、まだ描いていないだけのフレームを動きと見て、1 秒待った（回る <mc-scene> のあるページ。26.1.2 の実機では毎回）
+EF13-13 | PageHandsTest#aRestingPageDoesNotMakeUsWait | AI のツールが、ゲームの出している止まったページで、操作のたびに 2 秒待った（休んでいるページに、来ない 2 つ目のフレームを待っていた）
+EF13-14 | GameRulesTest#typingIntoThePageOfAWorldIsAPageToo | AI のツールで、1.21.1 のワールドに貼ったページの欄へ、Ctrl 付きのキー（Ctrl+A など）を打てなかった
+EF13-13 | PlacedServerPagesTest#toolsDoNotWaitForTheWatch | AI のツールで、ワールドに貼ったページ（サーバーのページ）の HTML を直した直後に撮ると、直す前の絵が返り、書き間違いも知らせなかった（サーバーの見張りは 1 秒に 1 回。届くまで待たせていたのは、上の余計な 2 秒だけだった）
 EF13-12 | ServerPageAgainTest#startsAServerPageAgain | サーバーの HTML のページが、開発者モードの F5 で読み直されなかった（ページがもう映っていれば、何も頼まなかった）
 EF13-16 | MixedTextTest#translationWithAValue | 1 つの字に訳とページの値を混ぜると（「{{i18n:shop.gold}}: {{gold}}」）、値が生の {{gold}} に戻り、次に変わるまでそのままだった。訳に入れる値も、鍵の名前になった
 EF13-16 | MixedTextTest#variableWithAValue | 1 つの字に {{@変数}} とページの値を混ぜると、値が 1 度も出なかった
-EF13-14 | OtherMinecraftVersionsTest#mouseButtonsAreNamed | AI の道具で、Minecraft 26.3 の画面のボタンを押したり、押したまま動かしたりしても、何も起きなかった（左のボタンの番号が 26.3 で変わった）
-EF13-14 | GameRulesTest#theInsideIsCalledByItsTypes | AI の道具で、Minecraft 26.3 の持ち物の枠を押すと、起動によっては「argument type mismatch」で失敗した（同じ名前で引数の数も同じメソッドが 2 つあり、どちらを拾うかが決まっていなかった）
+EF13-14 | OtherMinecraftVersionsTest#mouseButtonsAreNamed | AI のツールで、Minecraft 26.3 の画面のボタンを押したり、押したまま動かしたりしても、何も起きなかった（左のボタンの番号が 26.3 で変わった）
+EF13-14 | GameRulesTest#theInsideIsCalledByItsTypes | AI のツールで、Minecraft 26.3 の持ち物の枠を押すと、起動によっては「argument type mismatch」で失敗した（同じ名前で引数の数も同じメソッドが 2 つあり、どちらを拾うかが決まっていなかった）
 EF14-5 | WebViewportDprTest#aPageThatFillsTheWindowCoversItsLastRowAndColumn, WebViewportDprTest#thePartOutsideTheWindowIsOnTheRightAndBottom | 画面の拡大率が 125% 以上のとき、窓の大きさによっては、窓いっぱいのページが最後の数画素を覆わず、ゲームの画面が線になって見えた（1280×720・200% で最下行の 1 画素）。ページの倍率も 2 でなく 1.998 になっていた
-EF13-1 | RulePlacesTest#declarationsAfterANestedRuleBelongToTheOuterRule | DevTools のパネルと AI の道具で、規則の中に別の規則があると、その後ろの宣言の場所（ファイルと行）が、ほかの規則の所と並んだり、違う所になったりした
-EF13-1 | PageFilesTest#knowsTheStylesThatTheServerSent | 自分のワールドのサーバーが開いた、フォルダーのページでは、CSS のファイルの書き間違いが「間違い」に出ず、規則の場所も分からなかった
+EF13-1 | RulePlacesTest#declarationsAfterANestedRuleBelongToTheOuterRule | DevTools のパネルと AI のツールで、規則の中に別の規則があると、その後ろの宣言の場所（ファイルと行）が、ほかの規則の所と並んだり、違う所になったりした
+EF13-1 | PageFilesTest#knowsTheStylesThatTheServerSent | 自分のワールドのサーバーが開いた、フォルダーのページでは、CSS のファイルの書き間違いが「エラー」に出ず、規則の場所も分からなかった
 EF13-9 | RhinoPagesTest#consoleSaysWhatItWasGiven | ページのスクリプトで、自分自身を含む物を `console.log` に渡すと、出力されずにエラーになり、その後の行が動かなかった

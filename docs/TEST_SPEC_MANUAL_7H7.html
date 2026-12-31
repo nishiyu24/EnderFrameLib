@@ -23,7 +23,7 @@
 <h1>EnderFrameLib 候補での人の手の確認（M6f-7H-7）</h1>
 <p class="intro">開発起動と配布 JAR を区別し、実行した候補の版と結果を記録してください。</p>
 <p>配布候補のエンジンで組んだ MOD を実際のクライアントで動かし、機械の操作（窓へ送る入力・画面の撮影）では確かめられない項目を人が確かめるための手順です。項目は計画書の <a href="https://github.com/bulixengine/bulix/blob/dev/docs/plan/archive/18_public_api_design_through_m6f11.md#m6f-7h-7">7H-7 の表</a>（7C〜7G-4）のうち、まだ人が確かめていないものです。機械で済んだ項目は<a href="https://github.com/bulixengine/bulix/blob/dev/docs/plan/ENGINE_REARCHITECTURE_PLAN.md#candidate-results">候補の記録</a>を見てください。</p>
-<p>各項目に<strong>起動</strong>（配布 = 配布の JAR、開発 = 開発の起動）を書いています。開発の起動にしかない見本（<code>/efdev</code>・<code>/efdevc</code>）で確かめた結果は、配布 JAR の結果と分けて記録します。</p>
+<p>各項目に<strong>起動</strong>（配布 = 配布の JAR、開発 = 開発の起動）を書いています。開発の起動にしかないサンプル（<code>/efdev</code>・<code>/efdevc</code>）で確かめた結果は、配布 JAR の結果と分けて記録します。</p>
 <hr />
 <h2 id="section-1">1. 準備</h2>
 <p>Windows の Git Bash で MOD のリポジトリの直下から実行します。検査するエンジンの版と SHA-256 は <code>engine.lock.tsv</code> で固定しています。別の候補を検査するときは、このファイルを候補の <code>manifest.tsv</code> に合わせて書き換えます。</p>
@@ -35,7 +35,7 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 <p><code>check.sh</code> は成果物を照合し、組み立て、試験、GameTest を回します。合格したら次へ進みます。<code>manual-check.sh</code> は開発と配布の両方に確認用のワールドとパックを置き、外部メディアを許可します。テスト用の環境を使ってください。</p>
 <p>同じターミナルで、確認する経路を一つずつ起動します。配布 JAR のハッシュと内包版を、<code>build/mod-jar.tsv</code> と照合してから記録します。</p>
 <ul>
-<li><strong>開発</strong>　<code>./gradlew.bat "${candidate[@]}" runClient</code>。JEI が必要な場合は <code>-PefJei</code> を追加します。タイトルから「シングルプレイ」→ 世界 <code>efcheck</code> を選びます。<code>/efdev</code> と <code>/efdevc</code> は開発専用です。</li>
+<li><strong>開発</strong>　<code>./gradlew.bat "${candidate[@]}" runClient</code>。JEI が必要な場合は <code>-PefJei</code> を追加します。タイトルから「シングルプレイ」→ ワールド <code>efcheck</code> を選びます。<code>/efdev</code> と <code>/efdevc</code> は開発専用です。</li>
 <li><strong>配布</strong>　<code>./gradlew.bat "${candidate[@]}" runPackagedClient</code>。配布用の MOD JAR を読み込みます。DevTools のコマンド（<code>ef dev</code>）と <code>enderframelib_devtools:</code> のページを使う項目は <code>-PefDevtools</code>、試験のコマンド（<code>efl_dev</code>）と試験のページ（<code>state_test</code> など）を使う項目は <code>-PefGametest</code> を付けます（両方でもよい）。</li>
 <li><strong>IntelliJ</strong>　プロジェクトを開いて上記のタスクを実行します。版や置き場所を指定しなければ、<code>engine.lock.tsv</code> で固定したエンジンを使います。</li>
 <li>終えるときは「保存してタイトルへ戻る」→ 窓を閉じる。古い実行の設定「mod - Client」など（MOD がルートのビルドの一部だった頃のもの）が残っていたら消す。</li>
@@ -50,8 +50,8 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left">世界</td>
-<td style="text-align:left"><code>run/saves/New World</code> を <code>saves/efcheck</code> へ写したもの（既にあれば触らない。起動はこの世界へ直接入る）</td>
+<td style="text-align:left">ワールド</td>
+<td style="text-align:left"><code>run/saves/New World</code> を <code>saves/efcheck</code> へコピーしたもの（既にあれば触らない。起動はこのワールドへ直接入る）</td>
 </tr>
 <tr>
 <td style="text-align:left">データパック <code>efcheck</code></td>
@@ -68,8 +68,8 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 </tbody>
 </table></div>
 <p><strong>記録すること</strong>: 実行日・OS・GPU・JDK・リポジトリのコミット（<code>git log -1</code>）・起動（配布 / 開発）・項目ごとの合否と気づいたこと。ログは <code>&lt;ゲームのディレクトリ&gt;/logs/latest.log</code>。</p>
-<p><strong>前提</strong>: チートは有効、クリエイティブ。世界の面（ブロックの画面）への左右のクリックとホイールはページだけに届く（しゃがんでいる間だけ、ブロックを壊せる）。画面の外でコマンドを打つ必要がある項目は、画面を閉じてから打つ。世界の画面は暗いと見えにくいので、最初に <code>/time set noon</code>・<code>/weather clear</code>・<code>/gamerule doDaylightCycle false</code> を打っておく。</p>
-<p><strong>置き場所</strong>: 世界の画面は下の絶対座標に置く（<code>~</code> は歩くとずれるため）。最初に <code>/tp @s 200 -60 0 180 0</code>（地面の上・北向き）で基準の位置へ移る（写した世界の原点の近くには前の確認で置いた画面があるので、何も無い x = 200 の辺りを使う。画面の手前に別のブロックが無いことを確かめる）。画面は全て南（基準の位置の側）を向く。</p>
+<p><strong>前提</strong>: チートは有効、クリエイティブ。ワールドの面（ブロックの画面）への左右のクリックとホイールはページだけに届く（しゃがんでいる間だけ、ブロックを壊せる）。画面の外でコマンドを打つ必要がある項目は、画面を閉じてから打つ。ワールドの画面は暗いと見えにくいので、最初に <code>/time set noon</code>・<code>/weather clear</code>・<code>/gamerule doDaylightCycle false</code> を打っておく。</p>
+<p><strong>置き場所</strong>: ワールドの画面は下の絶対座標に置く（<code>~</code> は歩くとずれるため）。最初に <code>/tp @s 200 -60 0 180 0</code>（地面の上・北向き）で基準の位置へ移る（コピーしたワールドの原点の近くには前の確認で置いた画面があるので、何も無い x = 200 の辺りを使う。画面の手前に別のブロックが無いことを確かめる）。画面は全て南（基準の位置の側）を向く。</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -138,7 +138,7 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 <tr>
 <td style="text-align:left">C-3</td>
 <td style="text-align:left">開発</td>
-<td style="text-align:left"><code>/efdev container</code>。持ち物の品物を Shift＋クリックする。箱の品物も Shift＋クリックする</td>
+<td style="text-align:left"><code>/efdev container</code>。持ち物のアイテムを Shift＋クリックする。箱のアイテムも Shift＋クリックする</td>
 <td style="text-align:left">箱へ / 持ち物へ移る。ログに <code>[efl_sample] box …</code></td>
 </tr>
 <tr>
@@ -169,13 +169,13 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 <tr>
 <td style="text-align:left">D-1</td>
 <td style="text-align:left">配布</td>
-<td style="text-align:left"><code>/ef open enderframelib:item_block_test</code>。品物の画像の上にポインターを止める</td>
-<td style="text-align:left">品物の名前（日本語）のツールチップが出る（[I-03] の品物で見る。[I-01]・[I-02] も画像の上なら日本語、画像の外の札の上ではページが書いた英語の title）。ページを閉じて開き直しても出る</td>
+<td style="text-align:left"><code>/ef open enderframelib:item_block_test</code>。アイテムの画像の上にポインターを止める</td>
+<td style="text-align:left">アイテムの名前（日本語）のツールチップが出る（[I-03] のアイテムで見る。[I-01]・[I-02] も画像の上なら日本語、画像の外のカードの上ではページが書いた英語の title）。ページを閉じて開き直しても出る</td>
 </tr>
 <tr>
 <td style="text-align:left">D-2</td>
 <td style="text-align:left">開発</td>
-<td style="text-align:left"><code>/efdevc drop</code>。「赤の札」を「捨てる箱」へ、「青の札」を「残す箱」へドラッグする。札を箱の外で離す</td>
+<td style="text-align:left"><code>/efdevc drop</code>。「赤のカード」を「捨てる箱」へ、「青のカード」を「残す箱」へドラッグする。カードを箱の外で離す</td>
 <td style="text-align:left">ページの下に「最後に落とした: card-red → trash（trash）」などと回数が出る。ログに <code>[efl_sample] drop …</code>。外で離すと何も変わらない</td>
 </tr>
 <tr>
@@ -206,14 +206,14 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 <tr>
 <td style="text-align:left">E-2</td>
 <td style="text-align:left">配布（a）／配布のクライアントと開発のサーバー（b）</td>
-<td style="text-align:left">（a）1 人用: <code>/ef dev place 200 -60 -8 south 3 2 efcheck:resync 768 512 board</code>。<code>/function efcheck:patch</code> を打つ。次に「保存してタイトルへ戻る」→ 世界に入り直す。（b）下の「E-2（b）の専用サーバー」でサーバーを起動し、配布のクライアントの「マルチプレイ」→「ダイレクト接続」で <code>localhost</code> へ入る。（a）と同じ 2 つのコマンドを打ち、「切断」→ 同じサーバーへ入り直す。最後にサーバーを動かしているターミナルで <code>Ctrl+C</code></td>
+<td style="text-align:left">（a）1 人用: <code>/ef dev place 200 -60 -8 south 3 2 efcheck:resync 768 512 board</code>。<code>/function efcheck:patch</code> を打つ。次に「保存してタイトルへ戻る」→ ワールドに入り直す。（b）下の「E-2（b）の専用サーバー」でサーバーを起動し、配布のクライアントの「マルチプレイ」→「ダイレクト接続」で <code>localhost</code> へ入る。（a）と同じ 2 つのコマンドを打ち、「切断」→ 同じサーバーへ入り直す。最後にサーバーを動かしているターミナルで <code>Ctrl+C</code></td>
 <td style="text-align:left">（a）patch の直後に画面の文が「書き換えた」・四角が赤になり、配置はずれない。入り直すと初めの内容（「初め」・青）に戻る（<code>ef state set</code> の値はサーバーの記憶だけにあり、1 人用の「保存してタイトルへ戻る」はサーバーごと止めるため。保存はしない）。（b）入り直しても「書き換えた」・赤で出る（動き続けるサーバーからページと値が届き直す）</td>
 </tr>
 <tr>
 <td style="text-align:left">E-3</td>
 <td style="text-align:left">配布</td>
 <td style="text-align:left"><code>/efl_dev state open 203 -60 0 @s</code>（その位置にかまどを置き、かまどの状態でテンプレート <code>enderframelib:state_test</code> を開く）。Toggle を押し、欄に文字を打つ。閉じて <code>/efl_dev state set 203 -60 0 status hello</code> の後、もう一度開く</td>
-<td style="text-align:left">Toggle で status と clicks が変わり、打った文字が typed に写る。開き直すと status が hello。緑の帯と数字（progress）は見本の値で、かまどの精錬の進みとは繋がっていない（<code>/efl_dev state set 203 -60 0 progress 0.5</code> で半分になる）</td>
+<td style="text-align:left">Toggle で status と clicks が変わり、打った文字が typed に写る。開き直すと status が hello。緑の帯と数字（progress）はサンプルの値で、かまどの精錬の進みとは繋がっていない（<code>/efl_dev state set 203 -60 0 progress 0.5</code> で半分になる）</td>
 </tr>
 <tr>
 <td style="text-align:left">E-4</td>
@@ -223,14 +223,14 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 </tr>
 </tbody>
 </table></div>
-<p><strong>E-2（b）の専用サーバー</strong>: 配布のクライアントとはゲームのディレクトリが別（サーバーは <code>run</code>）なので同時に動かせる。準備の 1 度だけ、同じ Git Bash で次を打つ（確認用の世界をサーバーの世界として写し、オフラインの名前 <code>Dev</code> を管理者にする。<code>380df991-…</code> は名前 <code>Dev</code> のオフラインの UUID）。</p>
+<p><strong>E-2（b）の専用サーバー</strong>: 配布のクライアントとはゲームのディレクトリが別（サーバーは <code>run</code>）なので同時に動かせる。準備の 1 度だけ、同じ Git Bash で次を打つ（確認用のワールドをサーバーのワールドとしてコピーし、オフラインの名前 <code>Dev</code> を管理者にする。<code>380df991-…</code> は名前 <code>Dev</code> のオフラインの UUID）。</p>
 <pre><code>cp -R build/packagedRun/client/saves/efcheck run/efcheck-server
 echo &quot;eula=true&quot; &gt; run/eula.txt
 f=run/server.properties; touch &quot;$f&quot;
 for kv in level-name=efcheck-server online-mode=false; do k=${kv%%=*}; grep -q &quot;^$k=&quot; &quot;$f&quot; &amp;&amp; sed -i &quot;s/^$k=.*/$kv/&quot; &quot;$f&quot; || echo &quot;$kv&quot; &gt;&gt; &quot;$f&quot;; done
 echo &#x27;[{&quot;uuid&quot;:&quot;380df991-f603-344c-a090-369bad2a924a&quot;,&quot;name&quot;:&quot;Dev&quot;,&quot;level&quot;:4,&quot;bypassesPlayerLimit&quot;:false}]&#x27; &gt; run/ops.json
 ./gradlew.bat &quot;${candidate[@]}&quot; runServer</code></pre>
-<p>サーバーのターミナルに <code>Done</code> が出てからクライアントで接続する。終えたら <code>run/server.properties</code> の <code>level-name</code> を元の値（既定は <code>world</code>）へ戻し、<code>run/efcheck-server</code> を消してよい（次の準備で写し直す。既にある <code>server.properties</code> は上書きせず、2 つの値だけを書き換える）。</p>
+<p>サーバーのターミナルに <code>Done</code> が出てからクライアントで接続する。終えたら <code>run/server.properties</code> の <code>level-name</code> を元の値（既定は <code>world</code>）へ戻し、<code>run/efcheck-server</code> を消してよい（次の準備でコピーし直す。既にある <code>server.properties</code> は上書きせず、2 つの値だけを書き換える）。</p>
 <h2 id="section-5">5. 7G-1 画像・7G-2 Canvas</h2>
 <div class="table"><table>
 <thead>
@@ -257,7 +257,7 @@ echo &#x27;[{&quot;uuid&quot;:&quot;380df991-f603-344c-a090-369bad2a924a&quot;,&
 </tbody>
 </table></div>
 <h2 id="section-6">6. 7G-3 動画と音</h2>
-<p>音を聞いて確かめます。ゲームの音量（主音量）を上げておきます。動画は MOD に同梱した試料（<code>enderframelib:media/…</code>）で、外部メディアの設定に依らず流れます。外部 HTTP の取得は V-5 の札 1 枚（コミットで版を固定した <code>raw.githubusercontent.com</code> の URL）だけで確かめます。</p>
+<p>音を聞いて確かめます。ゲームの音量（主音量）を上げておきます。動画は MOD に同梱した試料（<code>enderframelib:media/…</code>）で、外部メディアの設定に依らず流れます。外部 HTTP の取得は V-5 のカード 1 枚（コミットで版を固定した <code>raw.githubusercontent.com</code> の URL）だけで確かめます。</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -277,7 +277,7 @@ echo &#x27;[{&quot;uuid&quot;:&quot;380df991-f603-344c-a090-369bad2a924a&quot;,&
 <tr>
 <td style="text-align:left">V-2</td>
 <td style="text-align:left">配布</td>
-<td style="text-align:left"><code>/ef dev item @s efcheck:video</code> で品物を受け、手に持つ。別の欄へ持ち替える</td>
+<td style="text-align:left"><code>/ef dev item @s efcheck:video</code> でアイテムを受け、手に持つ。別の欄へ持ち替える</td>
 <td style="text-align:left">持っている間は手の画面に動画が出て音は 2D。持ち替えると音が止まる</td>
 </tr>
 <tr>
@@ -296,19 +296,19 @@ echo &#x27;[{&quot;uuid&quot;:&quot;380df991-f603-344c-a090-369bad2a924a&quot;,&
 <td style="text-align:left">V-5</td>
 <td style="text-align:left">配布</td>
 <td style="text-align:left">タイトル画面の「Mods」→ EnderFrameLib →「設定」で外部メディアを切り、<code>/ef open enderframelib:media_test</code>。次に設定で入れ直して開き直す</td>
-<td style="text-align:left">切ると外部の画像と「External HTTP Stream」の札・Drive・YouTube は黒（取りに行かない）。同梱の動画（1. の札・音の札）は流れる。入れると外部の札も再生する。Google Drive の札は 1 分ほど見ても、数秒ごとに止まらず、途中で終わらない（始めの数秒は取得を待つ間の黒）</td>
+<td style="text-align:left">切ると外部の画像と「External HTTP Stream」のカード・Drive・YouTube は黒（取りに行かない）。同梱の動画（1. のカード・音のカード）は流れる。入れると外部のカードも再生する。Google Drive のカードは 1 分ほど見ても、数秒ごとに止まらず、途中で終わらない（始めの数秒は取得を待つ間の黒）</td>
 </tr>
 <tr>
 <td style="text-align:left">V-6</td>
 <td style="text-align:left">配布</td>
-<td style="text-align:left">設定で yt-dlp（<code>allowYtDlp</code>）を入れる（GitHub から yt-dlp を <code>&lt;ゲームのディレクトリ&gt;/enderframelib</code> へ取得することへの同意）。<code>media_test</code> の YouTube の札を見る</td>
-<td style="text-align:left">YouTube の動画が 720p までの画質で、映像と音がそろって流れる（別々の 2 本を組んでいる。始めの数秒は URL を解く間の黒）。1 分を過ぎても映像と音が続き、札を画面の外へ出しても音が鳴り続け、戻すと 1 秒ほどでそろう。ログに <code>Video open failed</code>・<code>Video plays without sound</code> が出ない（<code>Stream URL refused past its start</code> は解き直しの印で、続けて再生されればよい）。YouTube の側の変化で取れなくなることがあるので、結果に日付を書く</td>
+<td style="text-align:left">設定で yt-dlp（<code>allowYtDlp</code>）を入れる（GitHub から yt-dlp を <code>&lt;ゲームのディレクトリ&gt;/enderframelib</code> へ取得することへの同意）。<code>media_test</code> の YouTube のカードを見る</td>
+<td style="text-align:left">YouTube の動画が 720p までの画質で、映像と音がそろって流れる（別々の 2 本を組んでいる。始めの数秒は URL を解く間の黒）。1 分を過ぎても映像と音が続き、カードを画面の外へ出しても音が鳴り続け、戻すと 1 秒ほどでそろう。ログに <code>Video open failed</code>・<code>Video plays without sound</code> が出ない（<code>Stream URL refused past its start</code> は解き直しの印で、続けて再生されればよい）。YouTube の側の変化で取れなくなることがあるので、結果に日付を書く</td>
 </tr>
 <tr>
 <td style="text-align:left">V-7</td>
 <td style="text-align:left">配布</td>
-<td style="text-align:left"><code>media_test</code> の「Scroll Sync Check」の札の音を聞きながら、札が画面の外へ出るまでスクロールし、5 秒以上待ってから戻す</td>
-<td style="text-align:left">札が画面の外にある間も音が途切れずに鳴り続け（ページを開いている間は鳴らす。Chrome と同じ）、戻すと映像と音がそろって続く。古い音がまとめて鳴らない</td>
+<td style="text-align:left"><code>media_test</code> の「Scroll Sync Check」のカードの音を聞きながら、カードが画面の外へ出るまでスクロールし、5 秒以上待ってから戻す</td>
+<td style="text-align:left">カードが画面の外にある間も音が途切れずに鳴り続け（ページを開いている間は鳴らす。Chrome と同じ）、戻すと映像と音がそろって続く。古い音がまとめて鳴らない</td>
 </tr>
 <tr>
 <td style="text-align:left">V-8</td>
@@ -350,8 +350,8 @@ echo &#x27;[{&quot;uuid&quot;:&quot;380df991-f603-344c-a090-369bad2a924a&quot;,&
 <tr>
 <td style="text-align:left">L-4</td>
 <td style="text-align:left">配布</td>
-<td style="text-align:left">L-3 の前に <code>/ef dev place 208 -60 -8 south 2 1 efcheck:images 768 384 img_board</code> で世界の画面にも出しておき、L-3 の読み直しの後にそれを見る</td>
-<td style="text-align:left">世界の画面の PNG も赤に変わる</td>
+<td style="text-align:left">L-3 の前に <code>/ef dev place 208 -60 -8 south 2 1 efcheck:images 768 384 img_board</code> でワールドの画面にも出しておき、L-3 の読み直しの後にそれを見る</td>
+<td style="text-align:left">ワールドの画面の PNG も赤に変わる</td>
 </tr>
 </tbody>
 </table></div>

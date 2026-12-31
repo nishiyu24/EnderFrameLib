@@ -336,7 +336,7 @@ final class ThingScene {
         return Math.min(1, (a + b) * 0.6f + 0.4f);
     }
 
-    /** 光の表の値。実体のシェーダは、地形と違って段の升をそのまま引く（{@code texelFetch}）。 */
+    /** 光の表の値。エンティティのシェーダは、地形と違って段のマスをそのまま引く（{@code texelFetch}）。 */
     static float light(double[] table, int packed, int channel) {
         return (float) table[((Math.min(packed & 0xFFFF, 240) >> 4 & 15) << 4 | Math.min(packed >>> 16, 240) >> 4 & 15) * 3 + channel];
     }

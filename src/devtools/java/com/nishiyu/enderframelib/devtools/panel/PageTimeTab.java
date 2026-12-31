@@ -12,13 +12,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import org.jetbrains.annotations.Nullable;
 
-/** 「時間」の札の、見ているページ 1 枚の分（EF13-5）: 開くまでと、出ている間。出している間だけ測る。{@link #opens} のほかは、Minecraft のスレッドだけ。 */
+/** 「計測」のタブの、見ているページ 1 枚の分（EF13-5）: 開くまでと、出ている間。出している間だけ測る。{@link #opens} のほかは、Minecraft のスレッドだけ。 */
 final class PageTimeTab {
     /** 出ている間の数をまとめ直す間隔（秒）。 */
     private static final double EVERY = 1;
 
     private final Branches<String> tree = new Branches<>();
-    /** 測っているページ: 見ているページと、この札を出している間に開いたページ（開くところから測れるように）。 */
+    /** 測っているページ: 見ているページと、このタブを出している間に開いたページ（開くところから測れるように）。 */
     private final Map<SessionContext, PageWork> works = new ConcurrentHashMap<>();
     private volatile boolean on;
     private boolean held;
@@ -33,10 +33,10 @@ final class PageTimeTab {
         if (!on || session.sessionId().equals(DevPanel.ID)) return;
         PageWork work = new PageWork(session);
         works.put(session, work);
-        if (!on && works.remove(session, work)) work.stop(); // 付ける間に、札を離れた
+        if (!on && works.remove(session, work)) work.stop(); // 付ける間に、タブを離れた
     }
 
-    /** この札を出している 1 フレーム。 */
+    /** このタブを出している 1 フレーム。 */
     void frame(SessionContext target, BiConsumer<String, Object> put) {
         on = true;
         works.entrySet().removeIf(each -> {
@@ -110,7 +110,7 @@ final class PageTimeTab {
         at = null;
     }
 
-    /** この札を離れた。ページに何も残さない。 */
+    /** このタブを離れた。ページに何も残さない。 */
     void leave() {
         if (!on) return;
         on = false;

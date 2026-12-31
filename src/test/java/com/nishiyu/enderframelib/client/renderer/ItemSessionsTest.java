@@ -12,15 +12,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 品物の面に映すセッションの探し方と条件（EF8-4）。公開の口 {@link Surfaces} から足し、外すと元へ戻る。
- * 試験の JVM では品物を作れない（レジストリ）ので、空の品物で順だけを見る。
+ * アイテムの面に映すセッションの探し方と条件（EF8-4）。公開の口 {@link Surfaces} から足し、外すと元へ戻る。
+ * 試験の JVM ではアイテムを作れない（レジストリ）ので、空のアイテムで順だけを見る。
  */
 class ItemSessionsTest {
     private static final ItemStack STACK = ItemStack.EMPTY;
 
     @Test
     void theFirstFinderThatKnowsTheItemAnswers() {
-        // 以前は欄が 1 つで、後から差し替えた MOD が前の MOD の品物を映らなくした
+        // 以前は欄が 1 つで、後から差し替えた MOD が前の MOD のアイテムを映らなくした
         Function<ItemStack, String> unknown = stack -> null, first = stack -> "mod_a:1", second = stack -> "mod_b:1";
         Surfaces.addItemSessionFinder(unknown);
         Surfaces.addItemSessionFinder(first);

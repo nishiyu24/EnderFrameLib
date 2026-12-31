@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * HUD のテンプレート（{@code data-hud} の器と {@code {{@…}}} のテンプレート変数）がセッションのビューで動くこと（M6f-7C。ゲームの中で
- * 変数が置き換わらなかった〔間引きの時刻が実時間とゲームの時刻で食い違った〕不具合と、照準の先を写すと器が空になった〔浅い
- * cloneNode でテンプレートの子を写さなかった〕不具合の再現）。時刻はゲームの時刻を渡し、実時間を読まない。
+ * 変数が置き換わらなかった〔間引きの時刻が実時間とゲームの時刻で食い違った〕不具合と、照準の先をコピーすると器が空になった〔浅い
+ * cloneNode でテンプレートの子をコピーしなかった〕不具合の再現）。時刻はゲームの時刻を渡し、実時間を読まない。
  */
 class HudTemplateTest {
     private static final String SESSION = "hud-template-test";
@@ -25,7 +25,7 @@ class HudTemplateTest {
     @AfterEach
     void tearDown() {
         ClientWebManager.clearSession(SESSION);
-        ClientPubSubManager.clearAll(); // 購読の写しを、同じプロセスの次の試験へ残さない
+        ClientPubSubManager.clearAll(); // 購読のコピーを、同じプロセスの次の試験へ残さない
     }
 
     private static SessionContext open() throws Exception {
@@ -58,7 +58,7 @@ class HudTemplateTest {
         assertFalse(shown.contains("{{@"), "変数は全て置き換わる: " + shown);
         int[] fps60 = drawn(s);
 
-        // 2 回目以降も値を写す（M6f-7D で穴②を直した。以前は表示の木そのものを雛形として書き換え、1 回目で原文が消えた）
+        // 2 回目以降も値をコピーする（M6f-7D で穴②を直した。以前は表示の木そのものを雛形として書き換え、1 回目で原文が消えた）
         s.requestTick(1_400, env("30"));
         SessionTesting.step(s);
         shown = text(s);
@@ -67,7 +67,7 @@ class HudTemplateTest {
         assertFalse(java.util.Arrays.equals(fps60, drawn(s)), "2 回目の値で描いた絵も替わる");
         s.requestTick(1_450, env("15"));
         SessionTesting.step(s);
-        assertTrue(text(s).contains("30 FPS"), "写す間隔（100 ms）より短ければ写さない: " + text(s));
+        assertTrue(text(s).contains("30 FPS"), "コピーする間隔（100 ms）より短ければコピーしない: " + text(s));
         s.requestTick(1_600, env("15"));
         SessionTesting.step(s);
         assertTrue(text(s).contains("15 FPS"), text(s));
@@ -109,7 +109,7 @@ class HudTemplateTest {
 
     @Test
     void variablesRegisteredFromAViewContextReachTheGameThread() throws Exception {
-        // セッションの論理のスレッドはビューの文脈の中で動く。そこで登録しても、Minecraft のスレッド（全体の文脈）が写す値に入る
+        // セッションの論理のスレッドはビューの文脈の中で動く。そこで登録しても、Minecraft のスレッド（全体の文脈）がコピーする値に入る
         try (var view = io.github.bulixengine.host.BulixEngine.empty().manualTime().build()) {
             view.post(w -> ClientLocalEnvProvider.registerCustomVariable("hud_test_mana", () -> "42")).get();
             view.frame(0, false);
@@ -119,7 +119,7 @@ class HudTemplateTest {
                 view.post(w -> inView[0] = ClientLocalEnvProvider.captureCurrentEnv()).get();
                 view.frame(16, false);
                 assertEquals("42", ClientLocalEnvProvider.captureCurrentEnv().get("@hud_test_mana"));
-                assertEquals("42", inView[0].get("@hud_test_mana"), "どのスレッド・文脈から写しても全体の文脈の値");
+                assertEquals("42", inView[0].get("@hud_test_mana"), "どのスレッド・文脈からコピーしても全体の文脈の値");
             } finally {
                 ClientLocalEnvProvider.clearCustomVariables();
             }

@@ -1,4 +1,4 @@
-// 実機の台本（KubeCheck）が logs/kubejs/client.log で見るもの: 出来事と、行つきの知らせ
+// 実機のスクリプト（KubeCheck）が logs/kubejs/client.log で見るもの: 出来事と、行つきの知らせ
 let actions = 0
 EnderFrameEvents.action('kubetest:journal', event => { actions++ })
 EnderFrameEvents.closed('kubetest:journal', event => console.info(`journal closed after ${actions} actions, ${event.values.notes.length} notes`))

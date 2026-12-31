@@ -231,7 +231,7 @@ public class EnderConfigManager {
             RegisteredConfig reg = buildRegistration(modId, configClass, instance);
             CONFIGS.put(modId, reg);
             // 以前は load() と save() がそれぞれ通知していたため、登録だけで 2 回発火していた。
-            // 読めないファイルの写しも取れないときは書かない（利用者の設定を既定値で潰さない。EF1-4）
+            // 読めないファイルのコピーも取れないときは書かない（利用者の設定を既定値で潰さない。EF1-4）
             if (loadInternal(modId, false)) saveInternal(modId, false);
             reg.notifyListeners();
             return reg;
@@ -307,9 +307,9 @@ public class EnderConfigManager {
     }
 
     /**
-     * ファイルを読む。全体か一部の項目が読めないときは、次の保存で消える前に {@code <名前>.json.broken} へ写しを取る。
+     * ファイルを読む。全体か一部の項目が読めないときは、次の保存で消える前に {@code <名前>.json.broken} へコピーを取る。
      *
-     * @return この後ファイルを書き換えてよいか（写しが要るのに取れなかったときだけ false）
+     * @return この後ファイルを書き換えてよいか（コピーが要るのに取れなかったときだけ false）
      */
     private static boolean loadInternal(String modId, boolean notify) {
         RegisteredConfig reg = CONFIGS.get(modId);
@@ -341,7 +341,7 @@ public class EnderConfigManager {
         return safe;
     }
 
-    /** 読めなかった設定ファイルの写しを隣に残し、両方の場所を記録する。残せたら true。 */
+    /** 読めなかった設定ファイルのコピーを隣に残し、両方の場所を記録する。残せたら true。 */
     private static boolean keepBroken(RegisteredConfig reg) {
         Path copy = reg.filePath.resolveSibling(reg.filePath.getFileName() + ".broken");
         try {

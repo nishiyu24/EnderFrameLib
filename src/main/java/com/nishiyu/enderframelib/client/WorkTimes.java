@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * ページ 1 枚のための仕事が、いつ始まって、いつ終わったか（EF13-5。DevTools の時間の札と {@code /ef debug} が聞く）。聞く物が無い間は、volatile の読みが
+ * ページ 1 枚のための仕事が、いつ始まって、いつ終わったか（EF13-5。DevTools の計測のタブと {@code /ef debug} が聞く）。聞く物が無い間は、volatile の読みが
  * 1 回だけで、時計も読まない。どのスレッドからでもよい。時刻は {@link System#nanoTime}。
  *
  * <pre>{@code

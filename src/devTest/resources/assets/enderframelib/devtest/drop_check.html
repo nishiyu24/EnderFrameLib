@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- onWebDrop の見本（M6f-7H-7。開発の起動だけ。DropCheckScreen。手順は docs/TEST_SPEC_MANUAL_7H7.html）。
-     札（draggable）を箱へ落とすと、画面の onWebDrop が「運んだ札 → 箱（箱の ondrop の動作名）」を #last と回数に写し、ログへ出す -->
+<!-- onWebDrop のサンプル（M6f-7H-7。開発の起動だけ。DropCheckScreen。手順は docs/TEST_SPEC_MANUAL_7H7.html）。
+     カード（draggable）を箱へ落とすと、画面の onWebDrop が「運んだカード → 箱（箱の ondrop の動作名）」を #last と回数にコピーし、ログへ出す -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -17,10 +17,10 @@
 </style>
 </head>
 <body>
-  <h1 id="title">onWebDrop の見本</h1>
+  <h1 id="title">onWebDrop のサンプル</h1>
   <div class="row">
-    <div class="card" id="card-red" draggable="true">赤の札</div>
-    <div class="card" id="card-blue" draggable="true">青の札</div>
+    <div class="card" id="card-red" draggable="true">赤のカード</div>
+    <div class="card" id="card-blue" draggable="true">青のカード</div>
   </div>
   <div class="row">
     <div class="zone" id="keep" ondrop="keep">残す箱（ondrop="keep"）</div>

@@ -19,8 +19,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * ページを作る人の道具の MOD（{@code src/devtools}。EF13-7）が本体と分かれていること。本体は道具を名指さず（遊ぶ人は本体だけを入れる）、道具は本体の規則を
- * 守る。道具を入れた画面の動きは {@code src/devtoolsTest} が見る。
+ * ページを作る人のツールの MOD（{@code src/devtools}。EF13-7）が本体と分かれていること。本体はツールを名指さず（プレイヤーは本体だけを入れる）、ツールは本体の規則を
+ * 守る。ツールを入れた画面の動きは {@code src/devtoolsTest} が見る。
  */
 class DevToolsModTest {
     private static final Path SOURCES = Path.of("src/devtools/java");
@@ -35,7 +35,7 @@ class DevToolsModTest {
     }
 
     @Test
-    @DisplayName("道具の JAR には、道具の型と説明だけが入る。本体もエンジンも入れない")
+    @DisplayName("ツールの JAR には、ツールの型と説明だけが入る。本体もエンジンも入れない")
     void theJarHoldsOnlyTheTools() throws IOException {
         Map<String, byte[]> jar = jar();
         List<String> bad = new ArrayList<>();
@@ -52,7 +52,7 @@ class DevToolsModTest {
     }
 
     @Test
-    @DisplayName("道具は、同じ版の本体だけと組む（mods.toml と、公開する POM）")
+    @DisplayName("ツールは、同じ版の本体だけと組む（mods.toml と、公開する POM）")
     void theToolsNeedTheSameVersionOfTheMod() throws IOException {
         Matcher version = Pattern.compile("(?m)^mod_version=(\\S+)").matcher(Files.readString(Path.of("gradle.properties")));
         assertTrue(version.find());
@@ -65,7 +65,7 @@ class DevToolsModTest {
     }
 
     @Test
-    @DisplayName("道具の JAR は、それだけで AI の道具（MCP）として動く（EF13-8）。版は MOD と同じ")
+    @DisplayName("ツールの JAR は、それだけで AI のツール（MCP）として動く（EF13-8）。版は MOD と同じ")
     void theJarRunsAsAnAiTool() throws Exception {
         Path answer = Files.createTempFile("mcp", ".txt"), asked = Files.createTempFile("mcp", ".json");
         try {
@@ -86,12 +86,12 @@ class DevToolsModTest {
     }
 
     @Test
-    @DisplayName("本体のソースは、道具の MOD を名指さない")
+    @DisplayName("本体のソースは、ツールの MOD を名指さない")
     void theModDoesNotNameTheTools() throws IOException {
         List<String> bad = new ArrayList<>();
         for (Path root : List.of(Path.of("src/main/java"), Path.of("src/mc"))) {
             for (Path file : ModRatchetSupport.javaFiles(root)) {
-                if (file.toString().replace('\\', '/').matches(".*/(devtools|gametest|devTest)/.*")) continue; // src/mc/<層> の、道具と試験の側
+                if (file.toString().replace('\\', '/').matches(".*/(devtools|gametest|devTest)/.*")) continue; // src/mc/<層> の、ツールと試験の側
                 if (ModRatchetSupport.stripCommentsAndStrings(Files.readString(file), true).contains("enderframelib_devtools")
                         || ModRatchetSupport.stripCommentsAndStrings(Files.readString(file), true).contains("enderframelib.devtools")) bad.add(file.toString());
             }
@@ -100,7 +100,7 @@ class DevToolsModTest {
     }
 
     @Test
-    @DisplayName("道具のソースも、エンジンの公開 API だけを使い、継承・循環・受け手の規則を守る")
+    @DisplayName("ツールのソースも、エンジンの公開 API だけを使い、継承・循環・受け手の規則を守る")
     void theToolsFollowTheRulesOfTheMod() throws IOException {
         List<String> bad = new ArrayList<>();
         Map<String, String> tools = new TreeMap<>(), mod = new TreeMap<>();

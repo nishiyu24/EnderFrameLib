@@ -276,7 +276,7 @@ class PagePartTest {
         assertFalse(part.keyPressed(GLFW.GLFW_KEY_1, 0, 0));
         part.focusWebInput("f", "");
         part.frame();
-        assertTrue(part.keyPressed(GLFW.GLFW_KEY_1, 0, 0), "品物を入れ替えるキー");
+        assertTrue(part.keyPressed(GLFW.GLFW_KEY_1, 0, 0), "アイテムを入れ替えるキー");
         assertTrue(part.charTyped('1', 0));
         assertEquals("1", part.getInputValue("f"));
     }

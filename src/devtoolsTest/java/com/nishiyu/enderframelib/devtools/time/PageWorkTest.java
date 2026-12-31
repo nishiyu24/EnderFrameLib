@@ -167,7 +167,7 @@ class PageWorkTest {
         SessionTesting.step(session);
         draw(1);
         longest = PageTimes.longest(work.take().opening().stages());
-        assertEquals("FILE [pages:big.png, worktest:page]", longest.stage() + " " + longest.names().keySet(), "道具で読み直すと、覚えている画像も読み直す");
+        assertEquals("FILE [pages:big.png, worktest:page]", longest.stage() + " " + longest.names().keySet(), "ツールで読み直すと、覚えている画像も読み直す");
     }
 
     @Test

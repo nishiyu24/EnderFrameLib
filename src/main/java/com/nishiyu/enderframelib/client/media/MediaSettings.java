@@ -53,7 +53,7 @@ public final class MediaSettings {
         static Allowance now() { return new Allowance(allowExternalMedia, allowYtDlp, blockPrivateNetworkAccess, CONFIG_ALLOWED_DOMAINS); }
     }
 
-    /** 利用者の設定を写す（起動のときと、設定を保存したとき）。許可が変わったかを返す。 */
+    /** 利用者の設定をコピーする（起動のときと、設定を保存したとき）。許可が変わったかを返す。 */
     public static boolean apply(EnderFrameBuiltInConfig config) {
         Allowance before = Allowance.now();
         allowExternalMedia = config.enableExternalWebMedia;
@@ -93,7 +93,7 @@ public final class MediaSettings {
         return allowExternalMedia && allowYtDlp && (ctx == null || ctx.isYouTubeSupportEnabled());
     }
 
-    /** yt-dlp と動画の写しを置くディレクトリ（ゲームのディレクトリの {@code enderframelib}）。 */
+    /** yt-dlp と動画のコピーを置くディレクトリ（ゲームのディレクトリの {@code enderframelib}）。 */
     static File dataDirectory() { return dataDirectory(Minecraft.getInstance().gameDirectory); }
 
     static File dataDirectory(File gameDirectory) { return new File(gameDirectory, "enderframelib"); }

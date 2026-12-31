@@ -24,14 +24,14 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * ページの共有テクスチャを、Minecraft 26 のテクスチャと、世界へ貼る描き方（{@link RenderType}）として見せる。描画スレッドだけで使う。
+ * ページの共有テクスチャを、Minecraft 26 のテクスチャと、ワールドへ貼る描き方（{@link RenderType}）として見せる。描画スレッドだけで使う。
  */
 final class PageTexture extends AbstractTexture {
     /** 最後に使ったのが古い順。これを超えたら、古いものから忘れる（番号の物はエンジンが消す）。 */
     private static final int KEEP = 256;
     private static final Map<Integer, PageTexture> PAGES = new LinkedHashMap<>(16, 0.75f, true);
 
-    /** ページを世界に貼る: 事前乗算で重ね、奥行きを比べて書き、両面を描く。 */
+    /** ページをワールドに貼る: 事前乗算で重ね、奥行きを比べて書き、両面を描く。 */
     private static final RenderPipeline WORLD = RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
             .withLocation(name("pipeline/page"))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))

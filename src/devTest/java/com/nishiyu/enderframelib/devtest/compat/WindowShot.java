@@ -21,13 +21,13 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * 使う人が見ている、窓の全体の絵（色は RGB、行は上から）。DevTools のパネルが寄っている間は、ゲームの絵の右にあるので、窓へ写し終えた所を読む
+ * 使う人が見ている、窓の全体の絵（色は RGB、行は上から）。DevTools のパネルが寄っている間は、ゲームの絵の右にあるので、窓へコピーし終えた所を読む
  * （{@link Picture} は、ゲームの絵だけ）。
  */
 record WindowShot(int width, int height, int[] rgb) {
     private static final Minecraft MC = Minecraft.getInstance();
 
-    /** 次に出る 1 フレームを撮る。台本のスレッドで呼ぶ。 */
+    /** 次に出る 1 フレームを撮る。スクリプトのスレッドで呼ぶ。 */
     static WindowShot take() {
         CompletableFuture<WindowShot> taken = new CompletableFuture<>();
         doing(() -> {

@@ -18,11 +18,11 @@ import java.util.TreeSet;
 import java.util.WeakHashMap;
 
 /**
- * どの道具の答えにも、頼まれなくても付けること: ページが送った動作、間違い（ファイルと行つき）、描けない物。別の道具で聞くまで分からないと、AI は間違えた
+ * どのツールの答えにも、頼まれなくても付けること: ページが送った動作、エラー（ファイルと行つき）、描けない物。別のツールで聞くまで分からないと、AI は間違えた
  * まま先へ進む（EF13-13）。同じことは、2 度並べない。
  */
 final class AiNews {
-    /** 1 度に並べる間違いの数（全ては {@code problems}）。 */
+    /** 1 度に並べるエラーの数（全ては {@code problems}）。 */
     private static final int MOST = 10;
     /** Minecraft だけが描ける中身を持つ要素。 */
     private static final String DRAWN_BY_GAME = "mc-scene, mc-entity, img[src^='item:'], img[src^='player:'], img[src^='effect:'], img[src^='fluid:']";
@@ -30,7 +30,7 @@ final class AiNews {
     private record Checked(int version, PageCheck check) {}
 
     private final Map<SessionContext, Checked> checks = new WeakHashMap<>();
-    /** ページの ID → 前に知らせた間違いと、描けない物。 */
+    /** ページの ID → 前に知らせたエラーと、描けない物。 */
     private final Map<String, List<String>> problems = new HashMap<>(), undrawn = new HashMap<>();
 
     /** ページを開いた: 前に開いたときのことは、知らないものとする。 */
@@ -63,7 +63,7 @@ final class AiNews {
 
     private static String count(int problems) { return problems + (problems == 1 ? " problem" : " problems"); }
 
-    /** ページの全ての間違い（1 つが 1 行）。 */
+    /** ページの全てのエラー（1 つが 1 行）。 */
     List<String> problems(AiPages.Target page) { return check(page).with(page.page().happened()).stream().map(ProblemLines::plain).toList(); }
 
     /** ページのファイルを読んで調べたこと。ファイルを読み直すまでは、同じ答え。 */

@@ -22,7 +22,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 遊ぶ人が見る文は言語ファイルにあり、英語と日本語が揃っている（EF5-6）。 */
+/** プレイヤーが見る文は言語ファイルにあり、英語と日本語が揃っている（EF5-6）。 */
 class LanguageFilesTest {
     private static final Path CODE = Path.of("src/main/java/com/nishiyu/enderframelib");
     private static final Path DEVTOOLS = Path.of("src/devtools/java/com/nishiyu/enderframelib/devtools");
@@ -31,7 +31,7 @@ class LanguageFilesTest {
     private static final Pattern STRING = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*+)\"");
     /**
      * 訳さない文。{@code /ef debug} の表と {@code /ef dev profile} の計測は、不具合の報告に貼ってもらうもの。
-     * GameTest は、遊ぶ人の所では動かない。
+     * GameTest は、プレイヤーの所では動かない。
      */
     private static final Set<String> NOT_FOR_PLAYERS = Set.of("FrameProfile.java");
 
@@ -48,7 +48,7 @@ class LanguageFilesTest {
     @Test
     @DisplayName("画面に出る日本語は、ふつうの開発ツールと同じ言葉で書く（「頁」などの独自の言い換えを使わない）")
     void japaneseUsesTheUsualWords() {
-        Pattern ours = Pattern.compile("頁|間違い|選択子|写す|見本|札|実体|粒子|品物|道具");
+        Pattern ours = Pattern.compile("頁|間違い|選択子|写す|見本|札|実体|粒子|品物|道具|世界|台本|遊ぶ人");
         List<String> odd = new ArrayList<>();
         for (Map<String, String> texts : List.of(ja, toolsJa)) texts.forEach((key, text) -> { if (ours.matcher(text).find()) odd.add(key + ": " + text); });
         assertEquals(List.of(), odd);

@@ -11,12 +11,12 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
 /**
- * 試験用サイト {@code enderframelib:blocks_test}（ブロックを並べるドラッグ＆ドロップの見本。{@code docs/TEST_SPEC_DRAG_DROP.html}）の
+ * 試験用サイト {@code enderframelib:blocks_test}（ブロックを並べるドラッグ＆ドロップのサンプル。{@code docs/TEST_SPEC_DRAG_DROP.html}）の
  * 振る舞い。ページの {@code <body data-block-editor>} がクライアントのセッションの文書につながったら、MOD の {@code devTest} 内に持つ
  * {@link BlocksApp#wire} で部品をつなぐ。制御棒でどこに出しても（ディスプレイの面・フローティング画面・自分の画面）同じに動く。
  *
  * <p>処理はクライアントのセッションの中だけで動く（サーバーの文書は変えない）。同じ面を見る他のプレイヤーとは並べたブロックを
- * 分け合わない。開発の起動だけにあり（{@code build.gradle} の {@code devTest}）、配布物にもエンジンの見本にも依存しない（M6f-7T）。</p>
+ * 分け合わない。開発の起動だけにあり（{@code build.gradle} の {@code devTest}）、配布物にもエンジンのサンプルにも依存しない（M6f-7T）。</p>
  */
 @EventBusSubscriber(modid = EnderFrameLib.MODID, value = Dist.CLIENT)
 public final class BlocksTestSite {
@@ -35,7 +35,7 @@ public final class BlocksTestSite {
         return ctx -> ctx.behaviors().register(ATTRIBUTE, Wiring::new);
     }
 
-    /** 印の要素 1 つ（文書 1 つ）につき 1 度だけ見本をつなぐ。 */
+    /** 印の要素 1 つ（文書 1 つ）につき 1 度だけサンプルをつなぐ。 */
     private static final class Wiring implements ElementBehavior {
         private final Element element;
         private boolean wired;

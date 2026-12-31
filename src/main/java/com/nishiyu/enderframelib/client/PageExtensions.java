@@ -12,7 +12,7 @@ import java.util.function.Function;
 
 /**
  * ほかの MOD がこれから開くページに足す、エンジンの拡張（公開の口は {@code EnderFrameClientAPI#addPageExtension}。EF8-4。以前は {@code ServiceLoader}
- * で探す内部の口で、開発用の見本だけが使った）。
+ * で探す内部の口で、開発用のサンプルだけが使った）。
  */
 public final class PageExtensions {
     private static final List<Function<String, @Nullable Extension>> ADDED = new CopyOnWriteArrayList<>();

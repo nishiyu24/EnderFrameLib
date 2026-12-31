@@ -80,7 +80,7 @@ final class HtmlEdit {
         return from > at.from() ? from : last;
     }
 
-    /** 要素のすぐ後ろに、同じものをもう 1 つ書く（{@code id} は 2 つ書けないので、写しからは外す）。 */
+    /** 要素のすぐ後ろに、同じものをもう 1 つ書く（{@code id} は 2 つ書けないので、コピーからは外す）。 */
     static Edited twice(HtmlText in, HtmlText.Place at) {
         String text = in.text;
         StringBuilder copy = new StringBuilder(text.substring(at.from(), at.to()));

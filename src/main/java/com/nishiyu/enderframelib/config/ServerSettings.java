@@ -18,10 +18,10 @@ import com.nishiyu.enderframelib.loader.SettingsFile.Values;
  * @param actionIntervalMs    1 つの UI の操作を、長い平均でこの間隔に 1 回まで受ける（ms）
  * @param pagesAtOnce         1 人の操作の合計の上限。UI 何枚ぶんか
  * @param reach               ワールドに置いた画面の操作を受ける距離（ブロック）
- * @param entityValues        実体の値を、頼んだ HUD と追跡表示へ送るか
- * @param entityIntervalTicks 実体の値を集める間隔（tick）
- * @param entityRadius        実体を探す距離の上限（ブロック）
- * @param maxEntities         1 種類につき、近い順に見る実体の数
+ * @param entityValues        エンティティの値を、頼んだ HUD と追跡表示へ送るか
+ * @param entityIntervalTicks エンティティの値を集める間隔（tick）
+ * @param entityRadius        エンティティを探す距離の上限（ブロック）
+ * @param maxEntities         1 種類につき、近い順に見るエンティティの数
  * @param permissionLevel     {@code /ef} に要る権限の段
  */
 public record ServerSettings(int maxPages, int idleMinutes, int maxPagesPerPlayer, int maxTemplateStates,

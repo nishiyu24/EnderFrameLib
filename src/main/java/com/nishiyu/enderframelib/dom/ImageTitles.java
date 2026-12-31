@@ -14,7 +14,7 @@ import java.util.function.UnaryOperator;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 品物・液体の画像（{@code <img src="item:…">}・{@code fluid:…}）に、その名前を {@code alt} と {@code title} として付ける（M6f-7D）。
+ * アイテム・液体の画像（{@code <img src="item:…">}・{@code fluid:…}）に、その名前を {@code alt} と {@code title} として付ける（M6f-7D）。
  * {@code alt} は読み上げが、{@code title} はエンジンの標準のツールチップが使う。画面が Minecraft のツールチップを出す画像（{@code tipped}。
  * EF11-2）には {@code title} を付けない。作者が書いた値（空を含む）は残す。文書を結んだときと、後から足した・{@code src} を替えた画像
  * （{@link MutationObserver}）に付ける。論理の側だけが使う。

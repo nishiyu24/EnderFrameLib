@@ -49,8 +49,8 @@ import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ページのファイルを直したときの実機の確認（{@code -Dcompat.check=reload}。EF6-1）。{@code src/devTest/resources} の見本（{@code devtest_reload*}）を
- * 書き換え、開いた画面と世界に置いた画面が、ビルドも {@code /reload} も無しに替わるかを見る。書き換えたファイルは、終わると元に戻す。
+ * ページのファイルを直したときの実機の確認（{@code -Dcompat.check=reload}。EF6-1）。{@code src/devTest/resources} のサンプル（{@code devtest_reload*}）を
+ * 書き換え、開いた画面とワールドに置いた画面が、ビルドも {@code /reload} も無しに替わるかを見る。書き換えたファイルは、終わると元に戻す。
  */
 final class ReloadCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -66,7 +66,7 @@ final class ReloadCheck {
             command("fill -3 -60 6 3 -57 9 air", "tp @a 0.5 -60 0.5 0 0",
                     "ef dev place 1 -60 8 north 3 2 enderframelib:devtest_reload_board 96 64 " + BOARD);
             PagesCheck.server(p -> EnderFrameAPI.get().open(p, Ui.template("enderframelib:devtest_reload").instance(PANEL)).set("count", 7));
-            say(until(() -> "one 7 page".equals(panel()), 10_000), "見本のページが開く（%s）", panel());
+            say(until(() -> "one 7 page".equals(panel()), 10_000), "サンプルのページが開く（%s）", panel());
             keys();
             saved(ui);
             doing(() -> key(InputConstants.KEY_ESCAPE));
@@ -103,7 +103,7 @@ final class ReloadCheck {
         change();
         doing(() -> key(InputConstants.KEY_F5));
         frames(40);
-        say("one 7 java".equals(panel()), "遊ぶ人の F5 では、ページが替わらない（%s）", panel());
+        say("one 7 java".equals(panel()), "プレイヤーの F5 では、ページが替わらない（%s）", panel());
         shot("reload-player");
         EnderFrameBuiltInConfig.CURRENT.developerMode = true;
         doing(() -> key(InputConstants.KEY_F5));
@@ -139,7 +139,7 @@ final class ReloadCheck {
         note("保存から替わるまで: CSS %d ms、HTML %d ms", ms, html);
     }
 
-    /** 世界に置いた画面のデータパックのページ。{@code /reload} は打たない。 */
+    /** ワールドに置いた画面のデータパックのページ。{@code /reload} は打たない。 */
     private static void placed(Path page) throws IOException {
         doing(() -> showHud(false)); // チャットの帯が、色を見る所に重なる
         say(until(() -> near(world(), RED, 6), 10_000), "置いた画面が映る");
@@ -183,7 +183,7 @@ final class ReloadCheck {
         String before = text(id, "title") + "・" + origin(id);
         UUID pack = UUID.randomUUID();
         doing(() -> {
-            MC.getDownloadedPackSource().allowServerPacks(); // 1 人用の世界では、サーバーの代わりに許す
+            MC.getDownloadedPackSource().allowServerPacks(); // 1 人用のワールドでは、サーバーの代わりに許す
             MC.getDownloadedPackSource().pushLocalPack(pack, zip);
         });
         boolean server = until(() -> text(id, "title").equals("pack") && origin(id) == PageOrigin.SERVER, 60_000);

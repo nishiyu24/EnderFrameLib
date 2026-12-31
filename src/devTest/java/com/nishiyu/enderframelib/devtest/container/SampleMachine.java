@@ -30,7 +30,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * サーバーの状態（{@link UIState}）とテンプレートで動く機械の見本（EF2-1。開発の起動だけにあり、配布 JAR に入らない）。命令
+ * サーバーの状態（{@link UIState}）とテンプレートで動く機械のサンプル（EF2-1。開発の起動だけにあり、配布 JAR に入らない）。命令
  * {@code /efdev machine} で開く。開いている間、サーバーが {@code count} を 0.5 秒ごとに増やし、ページのボタンが {@code pressed} を増やすので、
  * JEI のレシピなど別の画面から戻った後も値とボタンが生きているかを見られる。
  */
@@ -113,7 +113,7 @@ public final class SampleMachine {
 
     /** 機械の画面。 */
     public static final class MachineScreen extends AbstractEnderContainerScreen<Menu> {
-        /** {@code count} の見張りが動いたスレッド（実機の台本が見る。EF8-5）。 */
+        /** {@code count} の見張りが動いたスレッド（実機のスクリプトが見る。EF8-5）。 */
         public final Set<String> watchedOn = ConcurrentHashMap.newKeySet();
 
         MachineScreen(Menu menu, Inventory inventory, Component title) {

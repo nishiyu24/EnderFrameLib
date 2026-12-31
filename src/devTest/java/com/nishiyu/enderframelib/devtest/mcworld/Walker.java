@@ -18,12 +18,12 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForgeMod;
 
 /**
- * 画面の中を歩く実体。世界に登録しないので、本物のプレイヤー・サーバー・他の実体からは見えない。歩く・跳ぶ・泳ぐ・登る・しゃがむ・当たりは、全て
- * Minecraft 自身の実体の処理（{@code LivingEntity#aiStep} → {@code travel} → {@code move}）が決める。ここが持つのは、入力をその引数にする所
+ * 画面の中を歩くエンティティ。ワールドに登録しないので、本物のプレイヤー・サーバー・他のエンティティからは見えない。歩く・跳ぶ・泳ぐ・登る・しゃがむ・当たりは、全て
+ * Minecraft 自身のエンティティの処理（{@code LivingEntity#aiStep} → {@code travel} → {@code move}）が決める。ここが持つのは、入力をその引数にする所
  * （本物では通信と一体の {@code LocalPlayer} にあり、呼べない）だけ。
  */
 final class Walker extends AbstractClientPlayer implements Body {
-    /** {@code LightTexture} が登録した、外の世界の光の表。 */
+    /** {@code LightTexture} が登録した、外のワールドの光の表。 */
     private static final ResourceLocation LIGHT = ResourceLocation.withDefaultNamespace("dynamic/light_map_1");
     /** 2 度押しと数える間隔（刻み。{@code LocalPlayer} と同じ）。 */
     private static final int DOUBLE_TAP = 7;
@@ -54,7 +54,7 @@ final class Walker extends AbstractClientPlayer implements Body {
     public void step(Keys k) {
         setOldPosAndRot();
         oBob = bob;
-        if (!level().hasChunkAt(blockPosition())) return; // 読み込まれた世界の外へは出ない
+        if (!level().hasChunkAt(blockPosition())) return; // 読み込まれたワールドの外へは出ない
         tickCount++;
         baseTick();
         updateIsUnderwater();
@@ -121,7 +121,7 @@ final class Walker extends AbstractClientPlayer implements Body {
 
     @Override public boolean gone() { return mc.level != clientLevel; }
 
-    // ------------------------------------------------------------------ 自分で動く実体として振る舞う
+    // ------------------------------------------------------------------ 自分で動くエンティティとして振る舞う
 
     @Override public boolean isEffectiveAi() { return true; }
 
@@ -137,7 +137,7 @@ final class Walker extends AbstractClientPlayer implements Body {
 
     @Override public boolean isCreative() { return false; }
 
-    // ------------------------------------------------------------------ 本物の世界へ跡を残さない
+    // ------------------------------------------------------------------ 本物のワールドへ跡を残さない
 
     @Override protected void pushEntities() { }
 
@@ -149,6 +149,6 @@ final class Walker extends AbstractClientPlayer implements Body {
 
     @Override protected void doWaterSplashEffect() { }
 
-    /** 乗ると変わるブロック（レッドストーン鉱石の点灯など）を、クライアントの世界だけで変えない。 */
+    /** 乗ると変わるブロック（レッドストーン鉱石の点灯など）を、クライアントのワールドだけで変えない。 */
     @Override public boolean isSteppingCarefully() { return true; }
 }

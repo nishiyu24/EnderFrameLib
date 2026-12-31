@@ -24,8 +24,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 試験用サイト {@code enderframelib:blocks_test}（{@link BlocksTestSite}。手順は {@code docs/TEST_SPEC_DRAG_DROP.html}）を MOD のクライアントの
- * セッションで動かす: ページの印で見本がつながり、ブロックをパレットから写す・並べ替える・パレットへ戻して消す・実行するが、画面の入力
- * （{@code SessionInput}）と世界の面の入力（照準の押下・押したままの移動・離す）の両方で、手元で読んだページとサーバーから届いた木の両方で効く。
+ * セッションで動かす: ページの印でサンプルがつながり、ブロックをパレットからコピーする・並べ替える・パレットへ戻して消す・実行するが、画面の入力
+ * （{@code SessionInput}）とワールドの面の入力（照準の押下・押したままの移動・離す）の両方で、手元で読んだページとサーバーから届いた木の両方で効く。
  */
 public class BlocksTestSiteTest {
     private static final String SCREEN = "blocks_test_screen";
@@ -49,7 +49,7 @@ public class BlocksTestSiteTest {
         ClientWebManager.clearSession(SERVER);
     }
 
-    /** 開発の起動の MOD が読むページ（devTest の資源。ビルドがエンジンの見本から写す）。 */
+    /** 開発の起動の MOD が読むページ（devTest の資源。ビルドがエンジンのサンプルからコピーする）。 */
     static String page() throws IOException {
         try (InputStream in = BlocksTestSiteTest.class.getResourceAsStream("/data/enderframelib/enderframe_ui/blocks_test.html")) {
             assertNotNull(in, "blocks_test.html が devTest の資源に無い");
@@ -57,7 +57,7 @@ public class BlocksTestSiteTest {
         }
     }
 
-    /** ドラッグの入力の口（画面か、世界の面か）。 */
+    /** ドラッグの入力の口（画面か、ワールドの面か）。 */
     private interface Pointer {
         void press(double x, double y);
 
@@ -107,11 +107,11 @@ public class BlocksTestSiteTest {
         exercise(s, world(SERVER));
     }
 
-    /** 写す → 写す（前へ）→ 並べ替え → 消す → 実行。 */
+    /** コピーする → コピーする（前へ）→ 並べ替え → 消す → 実行。 */
     private static void exercise(SessionContext s, Pointer p) {
         drag(s, p, palette("move", "60"), "#script");
         drag(s, p, palette("right", "90"), "#script");
-        assertEquals(List.of("move 60", "right 90"), script(s), "パレットから写して並べた");
+        assertEquals(List.of("move 60", "right 90"), script(s), "パレットからコピーして並べた");
 
         drag(s, p, "#script .block:nth-child(2)", "#script .block:nth-child(1)");
         assertEquals(List.of("right 90", "move 60"), script(s), "前へ落とすと並べ替わる");
@@ -119,7 +119,7 @@ public class BlocksTestSiteTest {
         drag(s, p, "#script .block:nth-child(1)", "#palette");
         assertEquals(List.of("move 60"), script(s), "パレットへ戻すと消える");
 
-        drag(s, p, palette("pen", "0"), "#script"); // 消した後も写せる（dragend の来ない要素の記録を残さない）
+        drag(s, p, palette("pen", "0"), "#script"); // 消した後もコピーできる（dragend の来ない要素の記録を残さない）
         assertEquals(List.of("move 60", "pen 0"), script(s));
 
         click(s, p, "#run");

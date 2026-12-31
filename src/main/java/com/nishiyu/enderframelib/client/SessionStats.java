@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
 /**
- * 1 つのセッションがした仕事の数（{@code /ef debug} と計測の台本が読む。EF0-2）。費用は 1 フレームに足し算が数回だけなので、いつも数える。
+ * 1 つのセッションがした仕事の数（{@code /ef debug} と計測のスクリプトが読む。EF0-2）。費用は 1 フレームに足し算が数回だけなので、いつも数える。
  * それぞれの欄は、書くスレッドが 1 つに決まっている。
  */
 public final class SessionStats {

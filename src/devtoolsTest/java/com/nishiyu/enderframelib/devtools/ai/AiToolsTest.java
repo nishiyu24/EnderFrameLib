@@ -34,7 +34,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** AI の道具の中身（EF13-8）。 */
+/** AI のツールの中身（EF13-8）。 */
 class AiToolsTest {
     static {
         SharedConstants.tryDetectVersion();
@@ -114,7 +114,7 @@ class AiToolsTest {
     }
 
     @Test
-    @DisplayName("直したファイルは、撮らなくても、次の道具と、開き直したページに出る")
+    @DisplayName("直したファイルは、撮らなくても、次のツールと、開き直したページに出る")
     void everyToolSeesTheEditedFiles() {
         open();
         file("mymod:enderframe_ui/shop.css", CSS + " #gold { background: blue }");
@@ -146,7 +146,7 @@ class AiToolsTest {
     }
 
     @Test
-    @DisplayName("CSS を書き間違えたことは、聞かなくても、次に撮ったときに分かる。同じ間違いは並べ直さず、直せば無くなったと言う")
+    @DisplayName("CSS を書き間違えたことは、聞かなくても、次に撮ったときに分かる。同じエラーは並べ直さず、直せば無くなったと言う")
     void tellsMistakesWithoutBeingAsked() {
         openWith("");
         file("mymod:enderframe_ui/shop.css", CSS + "\n#gold { colour: red }");
@@ -188,7 +188,7 @@ class AiToolsTest {
     }
 
     @Test
-    @DisplayName("使う道具は、頼めば、使った後の絵も返す")
+    @DisplayName("使うツールは、頼めば、使った後の絵も返す")
     void usingCanReturnAPicture() {
         openWith("");
         JsonArray typed = call("type", "\"text\": \"Alex\", \"into\": \"#name\", \"picture\": true").getAsJsonArray("content");
@@ -220,7 +220,7 @@ class AiToolsTest {
     }
 
     @Test
-    @DisplayName("一覧の箱の中で、見えない所へ送られている要素も、送って見せてから押せる。隠れた要素・無い要素・覆われた要素は、理由を答える（EF13-15）")
+    @DisplayName("一覧のボックスの中で、見えない所へ送られている要素も、送って見せてから押せる。隠れた要素・無い要素・覆われた要素は、理由を答える（EF13-15）")
     void bringsTheElementIntoView() {
         file("mymod:enderframe_ui/shop.html", """
                 <div style="height: 40px; overflow: auto"><div style="height: 200px"></div><button id=last onclick="server:last">Last</button></div>
@@ -234,7 +234,7 @@ class AiToolsTest {
     }
 
     @Test
-    @DisplayName("パスワードの欄の値は、どの道具からも返らない")
+    @DisplayName("パスワードの欄の値は、どのツールからも返らない")
     void neverReturnsPasswords() {
         open();
         good("type", "\"text\": \"hunter2\", \"into\": \"#secret\"");
@@ -243,7 +243,7 @@ class AiToolsTest {
     }
 
     @Test
-    @DisplayName("間違いは、ファイルと行つきで分かる")
+    @DisplayName("エラーは、ファイルと行つきで分かる")
     void listsProblems() {
         open();
         assertEquals("No problems in 1 page.", good("problems", "\"page\": \"ai/mymod:shop\""));
@@ -253,7 +253,7 @@ class AiToolsTest {
     }
 
     @Test
-    @DisplayName("ほかの人のサーバーと、LAN に公開した世界では、見る道具も操作する道具も、全て断る")
+    @DisplayName("ほかの人のサーバーと、LAN に公開したワールドでは、見るツールも操作するツールも、全て断る")
     void refusesOnServersOfOthers() throws IOException {
         open();
         for (AiPlace away : List.of(AiPlace.OTHERS, AiPlace.SHARED)) {
@@ -269,7 +269,7 @@ class AiToolsTest {
     }
 
     @Test
-    @DisplayName("道具が動いている間にサーバーへ入ったら、答えを渡さない")
+    @DisplayName("ツールが動いている間にサーバーへ入ったら、答えを渡さない")
     void checksAgainBeforeAnswering() {
         open();
         AiPlace[] now = {AiPlace.OWN, AiPlace.OTHERS};
@@ -296,7 +296,7 @@ class AiToolsTest {
     }
 
     @Test
-    @DisplayName("ゲームそのものの道具は、遊ぶ人が別に許したときだけ動く")
+    @DisplayName("ゲームそのもののツールは、プレイヤーが別に許したときだけ動く")
     void theGameNeedsItsOwnConsent() {
         String why = "The user has allowed only the tools for pages. To let you use the game itself, they type /ef dev ai on game in the chat.";
         assertEquals(why, wrong("game", ""));
@@ -412,7 +412,7 @@ class AiToolsTest {
     private static JsonArray list() throws IOException { return JsonParser.parseString(Files.readString(Path.of("src/devtools/resources/assets/enderframelib_devtools/mcp/tools.json"))).getAsJsonObject().getAsJsonArray("tools"); }
 
     @Test
-    @DisplayName("一覧にある道具と引数は、全てゲームの側にある")
+    @DisplayName("一覧にあるツールと引数は、全てゲームの側にある")
     void theListMatchesTheTools() throws IOException {
         String code = Files.readString(Path.of("src/devtools/java/com/nishiyu/enderframelib/devtools/ai/AiTools.java"));
         List<String> names = new ArrayList<>();

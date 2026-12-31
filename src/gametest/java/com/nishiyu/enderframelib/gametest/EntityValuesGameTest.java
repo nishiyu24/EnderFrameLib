@@ -33,7 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** HUD と追跡表示へ送る実体の値（EF3-3・EF3-12）。 */
+/** HUD と追跡表示へ送るエンティティの値（EF3-3・EF3-12）。 */
 @GameTestHolder(EnderFrameLib.MODID)
 @PrefixGameTestTemplate(false)
 public class EntityValuesGameTest {

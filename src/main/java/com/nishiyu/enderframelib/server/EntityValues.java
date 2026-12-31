@@ -24,8 +24,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * 1 tick の間だけ使う、実体の値の写し（EF3-3）。同じ実体を何人が見ていても、NBT へ書き出すのは 1 度だけにする。よく使う値は書き出さずに
- * 読む。以前は見る人ごとに全ての実体を丸ごと書き出していた（プレイヤーなら持ち物も含む）。
+ * 1 tick の間だけ使う、エンティティの値のコピー（EF3-3）。同じエンティティを何人が見ていても、NBT へ書き出すのは 1 度だけにする。よく使う値は書き出さずに
+ * 読む。以前は見る人ごとに全てのエンティティを丸ごと書き出していた（プレイヤーなら持ち物も含む）。
  */
 public final class EntityValues {
     private static final int MAX_VALUE_LENGTH = 256;
@@ -33,7 +33,7 @@ public final class EntityValues {
     private final Map<Entity, One> seen = new IdentityHashMap<>();
     private int saved;
 
-    /** 実体 {@code entity} の {@code paths} の値。読み出しを許していないパスと、数でも文字列でもないものは入れない。 */
+    /** エンティティ {@code entity} の {@code paths} の値。読み出しを許していないパスと、数でも文字列でもないものは入れない。 */
     public Map<String, String> of(Entity entity, List<String> paths) {
         One one = seen.computeIfAbsent(entity, One::new);
         Map<String, String> out = new HashMap<>();

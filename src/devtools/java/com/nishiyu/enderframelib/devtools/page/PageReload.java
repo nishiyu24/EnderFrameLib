@@ -9,7 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.server.MinecraftServer;
 
-/** ページを初めから読み直す（道具が頼む。Minecraft のスレッド）。 */
+/** ページを初めから読み直す（ツールが頼む。Minecraft のスレッド）。 */
 public enum PageReload {
     /** 全て読み直した。 */
     WHOLE,

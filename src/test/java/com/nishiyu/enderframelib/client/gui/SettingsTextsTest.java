@@ -88,7 +88,7 @@ class SettingsTextsTest {
         EnderConfigManager.register("enderframelib", EnderFrameBuiltInConfig.class, new EnderFrameBuiltInConfig());
         open("enderframelib");
         assertEquals("EnderFrameLib の設定", screen.getTitle().getString());
-        assertEquals(List.of("描画", "操作", "世界の画面", "HUD", "画像・動画", "開発者向け"), texts(".cfg-summary"));
+        assertEquals(List.of("描画", "操作", "ワールドの画面", "HUD", "画像・動画", "開発者向け"), texts(".cfg-summary"));
         assertEquals(List.of("自動", "1x", "2x"), texts("#field_worldSharpness option"));
         assertEquals(List.of("全て既定に戻す", "キャンセル", "保存して適用"), texts(".cfg-footer button"));
         assertEquals(List.of(), texts(".cfg-row").stream().filter(t -> !t.matches("(?s).*[\\u3040-\\u30ff\\u4e00-\\u9fff].*")).toList());

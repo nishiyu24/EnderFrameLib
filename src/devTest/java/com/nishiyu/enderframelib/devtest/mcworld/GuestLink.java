@@ -18,7 +18,7 @@ import net.minecraft.util.StringUtil;
 
 /**
  * 中のプレイヤーの、サーバーの側の受け手。届いた値の検査（動ける速さ・手の届く距離・持ち物）は、全て親の本物の処理がする。ここで足すのは、
- * 外の世界へ届く口（チャット・命令・観戦の移動・MOD の荷・切断の後始末）を塞ぐことだけ。チャットは、中にいる人だけに届け直す。
+ * 外のワールドへ届く口（チャット・命令・観戦の移動・MOD の荷・切断の後始末）を塞ぐことだけ。チャットは、中にいる人だけに届け直す。
  */
 final class GuestLink extends ServerGamePacketListenerImpl {
     /** 続けて送れるチャットの数と、1 つ分が戻るまでの刻み。 */
@@ -37,7 +37,7 @@ final class GuestLink extends ServerGamePacketListenerImpl {
     /** 親は、外の全員へ「退出しました」と知らせ、外のフォルダーへ保存する。 */
     @Override public void onDisconnect(DisconnectionDetails details) { gone.accept(details.reason().getString()); }
 
-    /** 親は、署名と文字の検査を別のスレッドへ回し、終わったときの全員（外の人）へ送る。ここでは検査の後、中の世界にいる人へすぐ送る。 */
+    /** 親は、署名と文字の検査を別のスレッドへ回し、終わったときの全員（外の人）へ送る。ここでは検査の後、中のワールドにいる人へすぐ送る。 */
     @Override
     public void handleChat(ServerboundChatPacket packet) {
         String text = packet.message().strip();
@@ -58,9 +58,9 @@ final class GuestLink extends ServerGamePacketListenerImpl {
         return true;
     }
 
-    private void refuse() { if (room(player.server.getTickCount())) player.sendSystemMessage(Component.literal("中の世界では、命令は使えません").withStyle(ChatFormatting.RED)); }
+    private void refuse() { if (room(player.server.getTickCount())) player.sendSystemMessage(Component.literal("中のワールドでは、命令は使えません").withStyle(ChatFormatting.RED)); }
 
-    /** 命令の多くは、外の世界とサーバー全体に効く。 */
+    /** 命令の多くは、外のワールドとサーバー全体に効く。 */
     @Override public void handleChatCommand(ServerboundChatCommandPacket packet) { refuse(); }
 
     @Override public void handleSignedChatCommand(ServerboundChatCommandSignedPacket packet) { refuse(); }

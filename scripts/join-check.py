@@ -2,7 +2,7 @@
 
   python -I scripts/join-check.py [--kubejs] [--mc 26.1.2] [組…]
 
---kubejs は、この MOD のクライアントに KubeJS と見本の台本を載せ、クライアントの台本のページも見る（EF12-4）。
+--kubejs は、この MOD のクライアントに KubeJS とサンプルのスクリプトを載せ、クライアントのスクリプトのページも見る（EF12-4）。
 
 組（省略すると全部を上から順に。起きている Minecraft は、いつもサーバー 1 つとクライアント 1 つまで。ほかの Minecraft が動いていないときに流す）:
   to-vanilla    この MOD のクライアント → 素の Minecraft のサーバー
@@ -11,7 +11,7 @@
   from-neo      この MOD の無い NeoForge のクライアント → 同じサーバー（入れない。理由が出ることを確かめる）
   version       版の違う EnderFrameLib のクライアント → 同じサーバー（入れない）
   tools-to-mod  DevTools も入れたクライアント → 同じサーバー（本体だけ。EF13-11）
-  ai-refuses    配布 JAR の本体と DevTools のクライアント → 同じサーバー。AI の道具（MCP）が全て断り、出ると動く（EF13-8）
+  ai-refuses    配布 JAR の本体と DevTools のクライアント → 同じサーバー。AI のツール（MCP）が全て断り、出ると動く（EF13-8）
 
 素の Minecraft は、ModDevGradle が Gradle の置き場所に取ったものを使う（先に 1 度組んでおく）。そこに無い部品は、Minecraft の一覧にある公式の場所から取る。サーバーの使用許諾は、run/eula.txt で同意済みのときだけ引き継ぐ。
 起動先は build/（ほかの版は build/mc-<版>/）の joinRun。
@@ -184,7 +184,7 @@ def neo_server():
 def mod_server():
     at = fresh('modServer')
     properties(at)
-    pages = at / 'enderframelib/pages' # 本体は見本のページを持たないので、サーバーのフォルダーに置く
+    pages = at / 'enderframelib/pages' # 本体はサンプルのページを持たないので、サーバーのフォルダーに置く
     pages.mkdir(parents=True, exist_ok=True)
     pages.joinpath('join.html').write_text('<p id="n">join</p>', 'utf-8')
     return gradle('modServer', 'runPackagedServer')
@@ -257,7 +257,7 @@ def inside(): return 'Dev' in rcon('list')
 # ---------------------------------------------------------------- 組
 
 def checked(server, name):
-    """この MOD のクライアントが台本 JoinCheck を流す。"""
+    """この MOD のクライアントがスクリプト JoinCheck を流す。"""
     client = mod_client(*KUBEJS, f'-PefJvm=compat.check=join,compat.server=127.0.0.1:{PORT}')
     try:
         until(lambda: not client.alive(), 300)
@@ -302,7 +302,7 @@ def from_vanilla(server):
 def from_neo(server): refused(server, neo_client(), 'MOD の無い NeoForge のクライアントから', 'enderframelib', 'neoforge.network')
 
 def tools_to_mod(server):
-    """遊ぶ人だけのサーバーに、ページを作る人が DevTools を入れたまま入れる。"""
+    """プレイヤーだけのサーバーに、ページを作る人が DevTools を入れたまま入れる。"""
     client = mod_client(f'-PefJvm=compat.check=join,compat.tools=true,compat.server=127.0.0.1:{PORT}')
     try:
         until(lambda: '[compat] 合 サーバーに' in client.text() or not client.alive(), 240)
@@ -312,12 +312,12 @@ def tools_to_mod(server):
         for line in text.splitlines():
             if '[compat]' in line and any(w in line for w in (' 合 ', ' 否 ', '止まった')): print('   ', line.split('[compat]', 1)[1].strip(), flush=True)
         say('in-game profile' in text and 'engine ' in text, 'DevTools を入れたクライアントから: /ef dev profile が表を出す')
-        say('[compat] 終わり' in text and '[compat] 否' not in text, 'DevTools を入れたクライアントから: 本体だけのサーバーに入れて、クライアントの道具が動く')
+        say('[compat] 終わり' in text and '[compat] 否' not in text, 'DevTools を入れたクライアントから: 本体だけのサーバーに入れて、クライアントのツールが動く')
     finally: client.stop()
 
 
 def ask_as_ai(game, *tools):
-    """配布の DevTools の JAR を、AI の道具と同じに動かし、道具ごとの（失敗か, 文）を返す。"""
+    """配布の DevTools の JAR を、AI のツールと同じに動かし、ツールごとの（失敗か, 文）を返す。"""
     jar, = (game / 'mods').glob('enderframelib_devtools*.jar')
     lines = [{'method': 'initialize', 'params': {'protocolVersion': '2025-06-18'}}] + [{'method': 'tools/call', 'params': {'name': t}} for t in tools]
     run = subprocess.run([java(), '-jar', str(jar), '--game', str(game)], input=''.join(json.dumps({'jsonrpc': '2.0', 'id': n, **line}) + '\n' for n, line in enumerate(lines)),
@@ -327,21 +327,21 @@ def ask_as_ai(game, *tools):
 
 
 def ai_refuses(server):
-    """runPackagedClient は遊ぶ人の起動と同じに振る舞うので、この PC のサーバーも、ほかの人のサーバーと同じに扱う。"""
+    """runPackagedClient はプレイヤーの起動と同じに振る舞うので、この PC のサーバーも、ほかの人のサーバーと同じに扱う。"""
     game = OUT / 'packagedRun/client'
     options(game)
     client = gradle('aiClient', 'runPackagedClient', '-PefDevtools', '-PefAi', f'-PefServer=127.0.0.1:{PORT}')
     try:
         link = game / 'enderframelib/ai-link.properties'
         link.unlink(missing_ok=True) # 前に落ちた起動の残り
-        say(until(lambda: link.is_file() and inside() or not client.alive(), 240) and client.alive(), 'AI の道具: 起動の引数でつなげるようになり、サーバーに入れる')
+        say(until(lambda: link.is_file() and inside() or not client.alive(), 240) and client.alive(), 'AI のツール: 起動の引数でつなげるようになり、サーバーに入れる')
         time.sleep(2)
         names = [t['name'] for t in json.loads((ROOT / 'src/devtools/resources/assets/enderframelib_devtools/mcp/tools.json').read_text('utf-8'))['tools']]
         given = ask_as_ai(game, *names)
         print('   ', given[0][1], flush=True)
-        say(len(given) == len(names) and all(wrong and 'do not work on servers' in text for wrong, text in given), f'AI の道具: ほかの人のサーバーでは、{len(names)} 個とも断る')
+        say(len(given) == len(names) and all(wrong and 'do not work on servers' in text for wrong, text in given), f'AI のツール: ほかの人のサーバーでは、{len(names)} 個とも断る')
         rcon('kick Dev')
-        say(until(lambda: not ask_as_ai(game, 'pages')[0][0], 20), 'AI の道具: サーバーを出ると動く')
+        say(until(lambda: not ask_as_ai(game, 'pages')[0][0], 20), 'AI のツール: サーバーを出ると動く')
         print('   ', ask_as_ai(game, 'pages')[0][1].splitlines()[0], flush=True)
     finally: client.stop()
 
