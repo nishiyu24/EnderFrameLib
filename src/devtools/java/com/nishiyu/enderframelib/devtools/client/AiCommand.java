@@ -114,11 +114,12 @@ final class AiCommand {
     private void sign(GuiGraphics graphics) {
         if (link.connected() == 0) return;
         Font font = Minecraft.getInstance().font;
-        AiSign.Done done = link.sign().now();
-        Component text = Component.translatable("enderframelib_devtools.ai.sign").append(done == null ? "" : ": " + done.what());
+        String done = link.sign().now();
+        AiSign.Place pressed = link.sign().pressed();
+        Component text = Component.translatable("enderframelib_devtools.ai.sign").append(done.isEmpty() ? "" : ": " + done);
         int w = font.width(text), x = (graphics.guiWidth() - w) / 2;
         graphics.fill(x - 4, 0, x + w + 4, 12, 0xE0204A87);
         graphics.drawString(font, text, x, 2, 0xFFFFFFFF, false);
-        if (done != null && done.somewhere()) graphics.renderOutline((int) done.x() - 5, (int) done.y() - 5, 10, 10, 0xFFFF8A1E);
+        if (pressed != null) graphics.renderOutline((int) pressed.x() - 5, (int) pressed.y() - 5, 10, 10, 0xFFFF8A1E);
     }
 }

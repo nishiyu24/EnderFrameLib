@@ -31,7 +31,7 @@ public final class PageHands {
     private static final long MOST_IMAGES_MS = 10_000;
 
     /** 頁の点（CSS px）。 */
-    private record Spot(double x, double y) {}
+    public record Spot(double x, double y) {}
 
     private final SessionContext session;
     private final PageClock clock;
@@ -48,6 +48,9 @@ public final class PageHands {
 
     public PageClock clock() { return clock; }
 
+    /** 頁の ID。 */
+    public String page() { return session.sessionId(); }
+
     // ------------------------------------------------------------------ 押す
 
     public void hover(String selector) {
@@ -55,9 +58,10 @@ public final class PageHands {
         send(HostInput.pointerMove(at.x, at.y));
     }
 
-    public void click(String selector) { click(selector, MouseButton.LEFT); }
+    public Spot click(String selector) { return click(selector, MouseButton.LEFT); }
 
-    public void click(String selector, MouseButton button) {
+    /** @return 押した点 */
+    public Spot click(String selector, MouseButton button) {
         hover(selector);
         Spot at = spot(selector); // 指したら動く要素もある
         HostInput to = HostInput.pointerMove(at.x, at.y), down = HostInput.pointerButton(button, true), up = HostInput.pointerButton(button, false);
@@ -66,6 +70,7 @@ public final class PageHands {
             send(to, down);
             send(up);
         }
+        return at;
     }
 
     /** ホイールを {@code notches} 目盛り回す（正なら下へ）。 */

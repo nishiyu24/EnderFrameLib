@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.devtools.game;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.client.renderer.SurfaceHitResolver;
 import com.nishiyu.enderframelib.devtools.page.OnGame;
 import com.nishiyu.enderframelib.devtools.page.PageHands;
@@ -139,7 +138,7 @@ public final class GameHands {
         Screen was = OnGame.call(() -> {
             Screen screen = GameScreen.now();
             refuse(GameScreen.closed(screen));
-            if (mods != 0 && !OsInput.SHIFT && !(screen instanceof EnderScreen)) throw new PageHands.Missed("In this version of Minecraft, Ctrl, Shift and Alt reach only screens that are pages");
+            if (mods != 0 && !OsInput.SHIFT && GameScreen.page(screen) == null) throw new PageHands.Missed("In this version of Minecraft, Ctrl, Shift and Alt reach only screens that are pages");
             if (screen != null && (key.key().equals("Enter") || key.key().equals(" "))) refuse(GameScreen.kept(GameScreen.focused(screen)));
             if (key.key().equals("Enter")) allowed(GameScreen.chatLine(screen));
             OsInput.key(code, InputConstants.PRESS, mods);

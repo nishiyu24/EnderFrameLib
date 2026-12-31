@@ -62,10 +62,12 @@ public sealed interface PageClock {
 
         public Live(SessionContext session) { this.session = session; }
 
+        /** 今までに頼んだことが済んだフレームを待つ。用の無い頁はゲームが休ませるので、起こす。 */
         @Override
         public void frame() {
             long before = OnGame.await(session.ask(session::finished));
-            for (long end = System.currentTimeMillis() + MOST_MS; session.finished() <= before + 1 && System.currentTimeMillis() < end; ) sleep(5);
+            session.post(() -> {});
+            for (long end = System.currentTimeMillis() + MOST_MS; session.finished() <= before && System.currentTimeMillis() < end; ) sleep(5);
         }
 
         @Override public double untilNext() { return OnGame.call(() -> session.frame().committed() == null ? 0 : PagePicture.whileDrawn(session, session.nowMs(), session.view()::untilNextFrameMs)); }

@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
+import io.github.bulixengine.host.ViewOutput;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -70,6 +71,25 @@ class PageHandsTest {
             hands.click("#a");
             assertEquals("1", hands.text("#n"));
         });
+    }
+
+    @Test
+    @DisplayName("止まっている頁は、ゲームが休ませる。操作の後に待つのは、次のフレームまで")
+    void aRestingPageDoesNotMakeUsWait() throws Exception {
+        session.post(() -> session.loadLocalHtml("<h1>Shop</h1><p id=n>0</p>", 400, 300));
+        SessionTesting.step(session);
+        PageHands hands = new PageHands(session, new PageClock.Live(session), true);
+        int frames = 0;
+        try (ViewOutput screen = session.view().openOutput(1)) { // 描いていない頁のビューは、いつも次のフレームが要ると答える
+            CompletableFuture<Void> done = null;
+            for (double now = session.nowMs() + 16; (done == null || !done.isDone()) && frames < 20_000; now += 16, frames++, Thread.sleep(1)) {
+                if (frames == 50) done = CompletableFuture.runAsync(hands::settle); // もう休んでいる
+                SessionTesting.gameFrame(session, now);
+                screen.render(session.frame().committed(), now);
+            }
+            done.get(1, TimeUnit.SECONDS);
+        }
+        assertTrue(frames < 50 + 300, "待ったフレーム " + (frames - 50));
     }
 
     @Test

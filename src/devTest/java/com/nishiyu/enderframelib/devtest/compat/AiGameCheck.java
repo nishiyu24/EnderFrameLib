@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Function;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -73,6 +74,8 @@ final class AiGameCheck {
         say(server(p -> p.containerMenu.getSlot(2).getItem().getCount()) == 3, "3 つ砕く: %s", crushed);
         text(tool.call("click", page + ",\"selector\":\"#reset\""));
         say(until(() -> OnPage.text("#crushed").equals("0"), 3000), "頁のボタンは、頁の道具で押せて、サーバーへ届く（%s）", OnPage.text("#crushed"));
+        BufferedImage marked = AiToolsCheck.image(tool.call("picture", "\"window\":true"), 0);
+        say(IntStream.range(0, marked.getWidth() * marked.getHeight()).filter(i -> (marked.getRGB(i % marked.getWidth(), i / marked.getWidth()) & 0xFFFFFF) == 0xFF8A1E).count() > 20, "頁の道具で押した所にも、枠が出る（次の道具を呼んだ後も）");
         CompatCheck.sleep(400);
         String taken = play(tool, "{\"slot\":2,\"to\":5},{\"key\":\"Escape\"},{\"screen\":\"\"}");
         say(until(() -> server(p -> p.containerMenu == p.inventoryMenu && count(p, "gravel") == 3), 3000), "できた物を持ち物へ移し、Esc で閉じる: %s", taken);
@@ -90,9 +93,16 @@ final class AiGameCheck {
         say(InputCheck.clicks() == 1 && screens() == 6, "左クリックは頁のボタンを 1 回押し、画面のブロックは壊れない（%d 回、残り %d 個）: %s", InputCheck.clicks(), screens(), left);
         play(tool, "{\"look\":\"#press\"," + WALL + "},{\"control\":\"use\"},{\"wait\":300}");
         say(InputCheck.clicks() == 2 && on(() -> MC.level.getBlockState(new BlockPos(1, -59, 7)).isAir()), "右クリックも頁のボタンを 1 回押し、石を置かない（%d 回）", InputCheck.clicks());
-        String typed = play(tool, "{\"look\":\"#text\"," + WALL + "},{\"control\":\"use\"},{\"screen\":\"Input\"},{\"key\":\"End\"},{\"type\":\"de\"},{\"key\":\"Escape\"},{\"screen\":\"\"}");
+        String typed = play(tool, "{\"look\":\"#text\"," + WALL + "},{\"control\":\"use\"},{\"screen\":\"Input\"},{\"key\":\"End\"},{\"type\":\"de\"}");
         String values = text(tool.call("values", WALL));
-        say(values.contains("text = abcde"), "世界に貼った頁の欄に打てる: %s / %s", typed, values);
+        say(values.contains("text = abcde") && typed.contains("What is typed goes into the page "), "世界に貼った頁の欄に打てる: %s / %s", typed, values);
+        String all = play(tool, "{\"key\":\"Ctrl+A\"},{\"type\":\"new\"},{\"key\":\"Escape\"},{\"screen\":\"\"}");
+        String replaced = text(tool.call("values", WALL));
+        say(replaced.contains("text = new"), "世界の中の欄でも、Ctrl+A で全て選んで打ち直せる: %s / %s", all, replaced);
+        long from = System.currentTimeMillis();
+        tool.call("wait", WALL + ",\"ms\":0");
+        long took = System.currentTimeMillis() - from;
+        say(took < 1000, "止まっている頁の道具は、すぐ返る（%d ms）", took);
         command("fill -3 -60 6 3 -57 9 air");
     }
 

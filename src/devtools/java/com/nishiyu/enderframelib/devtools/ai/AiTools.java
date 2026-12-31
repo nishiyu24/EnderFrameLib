@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.nishiyu.enderframelib.client.gui.PageRefresh;
 import com.nishiyu.enderframelib.devtools.DevTools;
+import com.nishiyu.enderframelib.devtools.game.GameScreen;
 import com.nishiyu.enderframelib.devtools.page.ElementFacts;
 import com.nishiyu.enderframelib.devtools.page.JsonFields;
 import com.nishiyu.enderframelib.devtools.page.OnGame;
@@ -147,7 +148,7 @@ public final class AiTools {
             case "click" -> {
                 String selector = f.text("selector"), button = f.has("button") ? f.text("button") : "left";
                 if (!button.equals("left") && !button.equals("right")) throw new JsonParseException("\"button\" is \"left\" or \"right\"");
-                yield use(f, "Clicked " + selector + ".", hands -> hands.click(selector, button.equals("right") ? MouseButton.RIGHT : MouseButton.LEFT));
+                yield use(f, "Clicked " + selector + ".", hands -> clicked(tool, hands, selector, button.equals("right") ? MouseButton.RIGHT : MouseButton.LEFT));
             }
             case "hover" -> {
                 String selector = f.text("selector");
@@ -160,7 +161,7 @@ public final class AiTools {
                 String text = f.text("text"), into = f.has("into") ? f.text("into") : null;
                 if (text.length() > 10_000) throw new JsonParseException("\"text\" is longer than 10000 characters");
                 yield use(f, "Typed " + text.length() + " characters.", hands -> {
-                    if (into != null) hands.click(into);
+                    if (into != null) clicked(tool, hands, into, MouseButton.LEFT);
                     hands.type(text);
                 });
             }
@@ -273,6 +274,13 @@ public final class AiTools {
         AiPages.Target page = choose(wanted);
         work.accept(page.hands());
         return after(AiAnswer.of(done), page, look);
+    }
+
+    /** 押して、押した所を、見ている人に見せる。 */
+    private void clicked(String tool, PageHands hands, String selector, MouseButton button) {
+        PageHands.Spot at = hands.click(selector, button);
+        double[] place = OnGame.call(() -> GameScreen.place(hands.page(), at.x(), at.y()));
+        if (place != null) sign.did(tool + " " + selector, place[0], place[1]);
     }
 
     /** 何かをした後の答え。{@code look} なら、動きが止まってから撮った絵も。 */

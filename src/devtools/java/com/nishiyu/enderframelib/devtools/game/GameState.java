@@ -51,7 +51,8 @@ public final class GameState {
             lines.add("  " + closed);
             return;
         }
-        if (screen instanceof EnderScreen page) lines.add("  This screen is the page " + page.getWebSessionId() + ". Use the page tools with that id for what is in it.");
+        String page = GameScreen.page(screen);
+        if (page != null) lines.add((screen instanceof EnderScreen ? "  This screen is the page " : "  What is typed goes into the page ") + page + ". Use the page tools with that id for what is in it.");
         List<GameScreen.Part> parts = GameScreen.parts(screen);
         for (GameScreen.Part part : parts.subList(0, Math.min(parts.size(), MOST_PARTS))) lines.add("  " + part(part, unit));
         if (parts.size() > MOST_PARTS) lines.add("  … " + (parts.size() - MOST_PARTS) + " more");

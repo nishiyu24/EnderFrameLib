@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.devtools.game;
 
+import com.nishiyu.enderframelib.api.client.EnderScreen;
+import com.nishiyu.enderframelib.client.gui.InvisibleInputScreen;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -12,6 +14,7 @@ import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.jetbrains.annotations.Nullable;
 
@@ -43,7 +46,23 @@ public final class GameScreen {
 
     private GameScreen() {}
 
-    static @Nullable Screen now() { return Minecraft.getInstance().screen; }
+    static @Nullable Screen now() {
+        Minecraft mc = Minecraft.getInstance(); // 単体試験では無い
+        return mc == null ? null : mc.screen;
+    }
+
+    /** この画面でキーを受ける頁の ID（頁の画面でなければ null）。 */
+    static @Nullable String page(@Nullable Screen screen) {
+        if (screen instanceof InvisibleInputScreen typing) return typing.sessionId();
+        return screen instanceof EnderScreen page ? page.getWebSessionId() : null;
+    }
+
+    /** 頁 {@code id} の点（CSS px）の、画面での場所（GUI の座標）。その頁の画面が開いていなければ null。 */
+    public static double @Nullable [] place(String id, double x, double y) {
+        if (!(now() instanceof EnderScreen page) || !page.getWebSessionId().equals(id)) return null;
+        Rect2i at = page.toScreenRect((int) x, (int) y, 1, 1);
+        return new double[] {at.getX(), at.getY()};
+    }
 
     /** 画面の名前: 題（無ければ型の名前）と、型。 */
     static String name(Screen screen) {

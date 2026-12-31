@@ -18,6 +18,12 @@ public final class SessionTesting {
         return session.frame();
     }
 
+    /** Minecraft の描画の合図 1 回。{@link #step} と違い、動かす用の無い頁は休んだまま。 */
+    public static void gameFrame(SessionContext session, double nowMs) {
+        session.seenAt(nowMs);
+        session.beginFrame(nowMs, java.util.Map::of);
+    }
+
     /** 読めなかったテンプレート（読めていれば null）。 */
     public static String missingTemplate(SessionContext session) { return session.missingTemplate(); }
 

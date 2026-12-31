@@ -3,8 +3,10 @@ package com.nishiyu.enderframelib.devtools.game;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.client.gui.InvisibleInputScreen;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,13 @@ class GameRulesTest {
     void namesAreForgiving() {
         assertEquals(GameScreen.plain("Options..."), GameScreen.plain(" options… "));
         assertNotEquals(GameScreen.plain("Options"), GameScreen.plain("Options..."));
+    }
+
+    @Test
+    @DisplayName("世界の中の頁の欄に打つ画面も、頁の画面と見る（どの頁かを答え、Ctrl 付きのキーを通す）")
+    void typingIntoThePageOfAWorldIsAPageToo() {
+        assertEquals("block:minecraft:overworld/1,2,3", GameScreen.page(new InvisibleInputScreen("block:minecraft:overworld/1,2,3", null)));
+        assertNull(GameScreen.page(null));
     }
 
     @Test
