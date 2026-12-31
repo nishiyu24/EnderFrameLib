@@ -3,34 +3,31 @@ package com.nishiyu.enderframelib.devtools.panel;
 import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
-import com.nishiyu.enderframelib.client.SessionFrame;
 import com.nishiyu.enderframelib.client.gui.OwnPage;
 import com.nishiyu.enderframelib.devtools.DevTools;
-import com.nishiyu.enderframelib.devtools.page.ElementFacts;
 import com.nishiyu.enderframelib.devtools.page.OpenPage;
-import com.nishiyu.enderframelib.devtools.page.PageChanges;
-import com.nishiyu.enderframelib.devtools.page.PageCheck;
-import com.nishiyu.enderframelib.devtools.page.PageOutline;
 import com.nishiyu.enderframelib.devtools.page.ProblemLines;
+import com.nishiyu.enderframelib.devtools.time.FrameSource;
+import com.nishiyu.enderframelib.devtools.tree.Branches;
+import com.nishiyu.enderframelib.devtools.tree.Outline;
 import com.nishiyu.enderframelib.resource.PageProblem;
-import io.github.bulixengine.host.ElementHandle;
+import io.github.bulixengine.web.Element;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.CancellationException;
+import java.util.function.BiConsumer;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 
 /**
- * パネルに出すこと（EF13-12）: どの頁の、どの札を見ているか。頁は変わったときだけ、間を空けて読み、読むのは頁の論理の側。出している間だけ
- * {@link #frame} を呼ぶので、閉じたパネルは何もしない。Minecraft のスレッドだけ。
+ * パネルに出すこと（EF13-12・EF13-16）: 何を見て（{@link Look}）、どの札を出しているか。出している間だけ {@link #frame} を呼ぶので、閉じたパネルは何も
+ * しない。Minecraft のスレッドだけ。
  */
 final class PanelContent implements OwnPage.Listener {
     /** パネルの外でしてもらうこと。 */
@@ -42,8 +39,7 @@ final class PanelContent implements OwnPage.Listener {
         void hide();
     }
 
-    /** 頁を読み直す最短の間隔（ミリ秒）。使う人が木を触ったときは、すぐ読む。 */
-    static final int EVERY_MS = 300;
+    private static final List<String> TABS = List.of("elements", "problems", "time", "tools"), DETAILS = List.of("style", "attributes", "box");
     /** 欄に出す頁の名前の長さ（後ろの、どこの頁かと大きさが隠れないように）。 */
     private static final int LONGEST_NAME = 24;
     /** 道具の答えの行の上限。 */
@@ -54,50 +50,69 @@ final class PanelContent implements OwnPage.Listener {
     private final PanelTools tools;
     private final PanelWindow window;
     private final Around around;
+    private final TimeTab time;
     /** 最後に頁へ渡した値。 */
     private final Map<String, Object> given = new HashMap<>();
     private String tab = "elements", detail = "style";
     private long listedAt;
 
-    // 見ている頁
-    private @Nullable SessionContext target;
-    /** 使う人が選んだ頁か（でなければ、一番手前の頁に付いていく）。 */
-    private boolean chosenPage;
-    private @Nullable PageChanges changes;
-    private @Nullable PageOutline outline;
-    /** {@link #open} の枝がある頁の版。 */
-    private int version = -1;
-    /** 開いてある枝（初めて読むまで null）と、使う人が開け閉めした回数。 */
-    private @Nullable Set<ElementHandle> open;
-    private int folds;
-    private boolean asking, stale, now;
-    private long readAt;
+    private final GameLook game;
+    private Look look;
+    /** 使う人が選んだ物か（でなければ、一番手前の頁か、ゲームの画面に付いていく）。 */
+    private boolean chosenLook;
 
-    // 選んだ要素
-    private @Nullable ElementHandle chosen, pointed;
-    /** この要素の行が見えるように、次に読むときに開いて送る。 */
-    private @Nullable ElementHandle reveal;
-    private @Nullable ElementFacts facts;
-    private @Nullable SessionFrame factsFrame;
-    private boolean askingFacts;
-    private long factsAt;
+    /** 木の行を出す所。 */
+    private final class Lines {
+        private final TreeList list;
+        private @Nullable TreeList.Shown shown;
+        private int in = -1;
 
-    // 木の行
-    private final TreeList tree = new TreeList(new TreeList.Touched() {
-        @Override public void pressed(PageOutline.Row row, boolean fold) { ClientLogicThreads.toGame(() -> rowPressed(row, fold)); }
+        Lines(String at, Supplier<Look> look, BiConsumer<Outline.Row<?>, Boolean> pressed) {
+            list = new TreeList(at, new TreeList.Touched() {
+                @Override
+                public void pressed(Outline.Row<?> row, boolean fold) {
+                    ClientLogicThreads.toGame(() -> {
+                        keys = at;
+                        pressed.accept(row, fold);
+                        listedAt = 0;
+                    });
+                }
 
-        @Override public void over(@Nullable ElementHandle at) { ClientLogicThreads.toGame(() -> pointed = at); }
-    });
-    private @Nullable TreeList.Shown shownTree;
-    private int shownIn = -1;
-    private boolean onTree;
+                @Override public void over(@Nullable Object at) { ClientLogicThreads.toGame(() -> { if (look.get() != null) look.get().over(at); }); }
+            });
+        }
+
+        /** パネルの頁へ渡す（変わったときだけ）。 */
+        void show(Branches<?> tree) {
+            SessionContext panel = page.session();
+            if (panel == null || !panel.hasDocument()) return;
+            int to = tree.takeScroll(), now = panel.documentVersion();
+            TreeList.Shown next = new TreeList.Shown(tree.outline(), tree.chosen(), shown == null ? text("enderframelib_devtools.panel.more") : shown.more());
+            if (now == in && next.equals(shown) && to < 0) return;
+            in = now;
+            shown = next;
+            panel.onLogic(() -> list.show(panel.dom(), next, to));
+        }
+
+        void forget() {
+            shown = null;
+            in = -1;
+        }
+    }
+
+    private final Lines elements = new Lines("tree", () -> look, (row, fold) -> look.press(row, fold)), times;
+    /** 矢印のキーで動く木（{@link TreeList} の名前。無ければ空）。 */
+    private String keys = "";
     private final List<Map<String, String>> output = new ArrayList<>();
 
-    PanelContent(PanelProblems problems, PanelTools tools, PanelWindow window, Around around) {
+    PanelContent(PanelProblems problems, PanelTools tools, PanelWindow window, FrameSource clock, Around around) {
         this.problems = problems;
         this.tools = tools;
         this.window = window;
         this.around = around;
+        time = new TimeTab(clock, this::graph);
+        times = new Lines("times", () -> null, this::pressTime);
+        look = game = new GameLook(window);
         page.show(DevPanel.ID, "", 0, 0);
         page.keep();
         page.listener(this);
@@ -105,153 +120,107 @@ final class PanelContent implements OwnPage.Listener {
         showOutput();
     }
 
+    @SuppressWarnings("unchecked") // この木の行は、全て処理の名前
+    private void pressTime(Outline.Row<?> row, boolean fold) { time.tree().press((Outline.Row<String>) row, fold); }
+
     /** 画面の無い所で開いた。見る頁が 1 つも無ければ、道具から始める。 */
     void openedAlone() { if (OpenPage.all().isEmpty()) tab = "tools"; }
 
-    @Nullable SessionContext target() { return target; }
+    /** 見ている頁（ゲームの画面を見ていれば null）。 */
+    @Nullable SessionContext target() { return look instanceof PageLook at ? at.session : null; }
 
-    @Nullable PageMarks.Spot chosen() { return target == null || chosen == null ? null : new PageMarks.Spot(target, chosen); }
+    @Nullable PageMarks.Spot chosen() { return look.chosen(); }
 
-    @Nullable PageMarks.Spot pointed() { return target == null || pointed == null || pointed.equals(chosen) ? null : new PageMarks.Spot(target, pointed); }
+    @Nullable PageMarks.Spot pointed() { return look.pointed(); }
 
-    /** 画面の要素を選んだ。 */
+    /** 画面の物を選んだ。 */
     void choose(PageMarks.Spot spot) {
-        if (spot.session() != target) look(spot.session());
-        chosenPage = true;
-        put("tab", tab = "elements");
-        choose(spot.at());
-        reveal = spot.at();
-        again();
-    }
-
-    private void choose(ElementHandle at) {
-        if (at.equals(chosen)) return;
-        chosen = at;
-        facts = null;
-        factsFrame = null;
-    }
-
-    private void again() {
-        stale = true;
-        now = true;
+        switch (spot) {
+            case PageMarks.OnPage at -> {
+                if (at.session() != target()) look(new PageLook(at.session(), problems));
+                ((PageLook) look).show(at.at());
+            }
+            case PageMarks.OnScreen at -> {
+                look(game);
+                game.show(at.part());
+            }
+        }
+        chosenLook = true;
+        tab = "elements";
         listedAt = 0;
     }
 
-    private void look(@Nullable SessionContext at) {
-        if (at == target) return;
-        rest();
-        target = at;
-        chosen = null;
-        pointed = null;
-        reveal = null;
-        facts = null;
-        factsFrame = null;
-        outline = null;
-        open = null;
-        again();
+    private void look(Look at) {
+        if (at == look) return;
+        look.rest();
+        look = at;
+        elements.forget();
+        listedAt = 0;
     }
 
-    /** 見るのをやめる（パネルを閉じた・隠れた）。見ていた頁に、何も残さない。 */
+    /** 見るのをやめる（パネルを閉じた・隠れた）。見ていた物に、何も残さない。 */
     void rest() {
-        if (changes != null) changes.close();
-        changes = null;
-        pointed = null;
+        look.rest();
+        time.leave();
     }
 
     // ------------------------------------------------------------------ 1 フレーム
 
     /**
-     * @param time  今の時刻（ミリ秒）
+     * @param now   今の時刻（ミリ秒）
      * @param front 窓の一番手前に描いた頁
      */
-    void frame(long time, @Nullable SessionContext front) {
+    void frame(long now, @Nullable SessionContext front) {
+        SessionContext target = target();
         if (target != null && ClientWebManager.getSession(target.sessionId()) != target) {
             SessionContext again = ClientWebManager.getSession(target.sessionId()); // 同じ名前で開き直した頁なら、見続ける
-            boolean kept = chosenPage && again != null;
-            look(again);
-            chosenPage = kept;
+            chosenLook &= again != null;
+            look(again == null ? game : new PageLook(again, problems));
         }
-        if (!chosenPage && front != null) look(front);
-        List<OpenPage> all = target == null || time - listedAt >= EVERY_MS ? OpenPage.all() : List.of();
-        if (target == null && !all.isEmpty()) look(all.getFirst().session());
-        OpenPage at = target == null ? null : new OpenPage(target);
-        if (at != null && tab.equals("elements")) {
-            readTree(time, at);
-            readFacts(time, at);
+        if (!chosenLook) follow(front);
+        if (tab.equals("elements")) {
+            look.read(now);
+            elements.show(look.tree());
         }
-        if (time - listedAt >= EVERY_MS) {
-            listedAt = time;
-            lists(all.isEmpty() ? OpenPage.all() : all, at);
+        if (tab.equals("time")) {
+            time.frame(now, this::put);
+            times.show(time.tree());
+        } else {
+            time.leave();
         }
-        showTree();
+        if (now - listedAt >= Look.EVERY_MS) {
+            listedAt = now;
+            lists(OpenPage.all());
+        }
     }
 
-    /** 上のボタンの様子。 */
-    void showState(boolean picking, boolean beside) {
+    /** 使う人が選ぶまでは、一番手前の頁。頁の無い画面なら、ゲームの画面。 */
+    private void follow(@Nullable SessionContext front) {
+        if (front == null) look(game);
+        else if (front != target()) look(new PageLook(front, problems));
+    }
+
+    /**
+     * 上のボタンの様子。
+     *
+     * @param playing カーソルがゲームにある間の案内（パネルを触れるなら null）
+     */
+    void showState(boolean picking, boolean beside, @Nullable String playing) {
         put("picking", picking);
         put("beside", beside);
+        put("playing", playing != null);
+        if (playing != null) put("playing_text", playing);
     }
 
-    private void readTree(long time, OpenPage at) {
-        if (changes == null) changes = new PageChanges(target);
-        if (changes.take()) stale = true;
-        if (target.documentVersion() != version) { // 頁を初めから読み直した: 前の頁の枝と要素は、もう無い
-            version = target.documentVersion();
-            open = null;
-            stale = true;
-        }
-        if (!stale || asking || !now && time - readAt < EVERY_MS) return;
-        stale = false;
-        now = false;
-        asking = true;
-        readAt = time;
-        SessionContext of = target;
-        ElementHandle to = reveal;
-        reveal = null;
-        int foldsThen = folds;
-        at.outline(open, to).whenComplete((got, e) -> ClientLogicThreads.toGame(() -> {
-            asking = false;
-            if (of != target) return;
-            if (got == null) {
-                if (!(e instanceof CancellationException)) DevTools.LOGGER.warn("could not read the elements of {}", of.sessionId(), e);
-                return;
-            }
-            outline = got;
-            if (open == null || folds == foldsThen) open = new HashSet<>(got.open());
-            if (to != null) shownTree = null;
-            showTree(got.indexOf(to));
-        }));
-    }
-
-    private void readFacts(long time, OpenPage at) {
-        if (chosen == null || askingFacts) return;
-        SessionFrame frame = target.frame();
-        if (facts != null && (frame == factsFrame || time - factsAt < EVERY_MS)) return;
-        askingFacts = true;
-        factsAt = time;
-        factsFrame = frame;
-        ElementHandle of = chosen;
-        at.facts(of).whenComplete((got, e) -> ClientLogicThreads.toGame(() -> {
-            askingFacts = false;
-            if (!of.equals(chosen)) return;
-            facts = got == null ? null : got.orElse(null);
-            if (facts == null) chosen = null; // もう頁に無い
-            showDetails();
-        }));
-    }
-
-    private void showTree() { showTree(-1); }
-
-    /** 木をパネルの頁へ渡す（変わったときだけ）。 */
-    private void showTree(int to) {
+    private void graph(String bars, String line) {
         SessionContext panel = page.session();
         if (panel == null || !panel.hasDocument()) return;
-        TreeList.Shown next = new TreeList.Shown(outline == null ? PageOutline.EMPTY : outline, chosen, shownTree == null ? text("enderframelib_devtools.panel.more") : shownTree.more());
-        int in = panel.documentVersion();
-        if (in == shownIn && next.equals(shownTree) && to < 0) return;
-        shownIn = in;
-        shownTree = next;
-        panel.onLogic(() -> tree.show(panel.dom(), next, to));
+        panel.onLogic(() -> {
+            for (Map.Entry<String, String> each : Map.of("graph_bars", bars, "graph_line", line).entrySet()) {
+                Element path = panel.element(each.getKey());
+                if (path != null) path.setAttribute("d", each.getValue());
+            }
+        });
     }
 
     // ------------------------------------------------------------------ 値
@@ -261,17 +230,20 @@ final class PanelContent implements OwnPage.Listener {
         page.set(key, value);
     }
 
-    private void lists(List<OpenPage> all, @Nullable OpenPage at) {
-        put("tab", tab);
-        for (String each : List.of("elements", "problems", "tools")) put("tab_" + each, each.equals(tab));
-        for (String each : List.of("style", "attributes", "box")) put("detail_" + each, each.equals(detail));
-        put("pages", all.isEmpty() ? List.of(Map.of("id", "", "name", text("enderframelib_devtools.panel.no_page.name")))
-                : all.stream().map(p -> Map.of("id", p.session().sessionId(), "name", label(p))).toList());
-        put("page", target == null ? "" : target.sessionId());
-        put("no_page", all.isEmpty());
-        put("closable", target != null && window.closes(target));
-        put("total", outline == null ? "" : String.valueOf(outline.total()));
-        List<PageProblem> found = at == null ? List.of() : problems.of(at);
+    private void lists(List<OpenPage> all) {
+        SessionContext target = target();
+        boolean ofPage = target != null;
+        for (String each : TABS) put("tab_" + each, each.equals(tab));
+        for (String each : DETAILS) put("detail_" + each, ofPage ? each.equals(detail) : each.equals("attributes"));
+        put("of_page", ofPage);
+        List<Map<String, String>> looks = new ArrayList<>(List.of(Map.of("id", GameLook.ID, "name", gameLabel())));
+        for (OpenPage each : all) looks.add(Map.of("id", each.session().sessionId(), "name", label(each)));
+        put("pages", looks);
+        put("page", look.id());
+        put("closable", ofPage ? window.closes(target) : window.gameScreen() != null);
+        put("shut", text(ofPage ? "enderframelib_devtools.panel.shut" : "enderframelib_devtools.panel.shut.screen"));
+        put("total", look.tree().outline().total() == 0 ? "" : String.valueOf(look.tree().outline().total()));
+        List<PageProblem> found = ofPage ? problems.of(new OpenPage(target)) : all.stream().flatMap(each -> problems.of(each).stream()).toList();
         put("bad", found.isEmpty() ? "" : String.valueOf(found.size()));
         put("no_problems", found.isEmpty());
         if (tab.equals("problems")) put("problems", found.stream().map(PanelContent::problem).toList());
@@ -283,32 +255,26 @@ final class PanelContent implements OwnPage.Listener {
         return Map.of("place", ProblemLines.place(problem), "what", ProblemLines.what(problem).getString(), "times", problem.count() > 1 ? "×" + problem.count() : "");
     }
 
+    private String gameLabel() {
+        Screen screen = window.gameScreen();
+        return text("enderframelib_devtools.panel.game") + (screen == null ? "" : " · " + shorter(screen.getClass().getSimpleName()));
+    }
+
+    private static String shorter(String name) { return name.length() > LONGEST_NAME ? name.substring(0, LONGEST_NAME) + "…" : name; }
+
     private String label(OpenPage page) {
         SessionContext session = page.session();
         String where = window.isScreen(session) ? "enderframelib_devtools.panel.where.screen" : window.isHud(session) ? "enderframelib_devtools.panel.where.hud"
                 : page.summary().shown() ? "enderframelib_devtools.panel.where.world" : "enderframelib_devtools.panel.where.hidden";
         int found = problems.known(session);
-        String name = page.name();
-        if (name.length() > LONGEST_NAME) name = name.substring(0, LONGEST_NAME) + "…";
-        return (found == 0 ? "" : "⚠" + found + " ") + name + " · " + text(where) + " · " + session.width() + "×" + session.height();
+        return (found == 0 ? "" : "⚠" + found + " ") + shorter(page.name()) + " · " + text(where) + " · " + session.width() + "×" + session.height();
     }
 
     private void showDetails() {
-        boolean none = chosen == null;
-        put("chosen", !none);
-        List<Map<String, String>> rows;
-        if (none) rows = Details.note("enderframelib_devtools.panel.choose");
-        else if (facts == null) rows = Details.note("enderframelib_devtools.panel.reading");
-        else if (detail.equals("attributes")) rows = Details.attributes(facts);
-        else if (detail.equals("box")) rows = facts.report() == null ? Details.note("enderframelib_devtools.panel.not_shown") : List.of();
-        else {
-            PageCheck check = problems.check(new OpenPage(target));
-            rows = Details.style(facts, check);
-        }
-        put("details", rows);
-        boolean box = detail.equals("box") && facts != null && facts.report() != null;
-        put("has_box", box);
-        if (box) Details.box(facts.report()).forEach(this::put);
+        put("details", look.details(detail));
+        Map<String, String> box = detail.equals("box") ? look.box() : null;
+        put("has_box", box != null);
+        if (box != null) box.forEach(this::put);
     }
 
     // ------------------------------------------------------------------ 押された
@@ -316,6 +282,7 @@ final class PanelContent implements OwnPage.Listener {
     @Override
     public void action(OwnPage.Action action) {
         String value = action.value();
+        SessionContext target = target();
         put("notice", "");
         switch (action.name()) {
             case "pick" -> around.pick();
@@ -323,18 +290,24 @@ final class PanelContent implements OwnPage.Listener {
             case "hide" -> around.hide();
             case "reload" -> {
                 String said = target == null ? null : window.reload(target);
+                if (target == null) window.rebuild();
                 if (said != null) put("notice", text(said));
             }
-            case "shut" -> { if (target != null) window.close(target); }
+            case "shut" -> {
+                if (target == null) window.closeScreen();
+                else window.close(target);
+            }
             case "page" -> {
                 SessionContext session = ClientWebManager.getSession(value);
-                if (session == null || session.ofTool()) return;
+                if (value.equals(GameLook.ID)) look(game);
+                else if (session == null || session.ofTool()) return;
+                else if (session != target) look(new PageLook(session, problems));
                 given.put("page", value); // 欄が、もうこの値にしてある
-                look(session);
-                chosenPage = true;
+                chosenLook = true;
             }
-            case "tab" -> { if (Set.of("elements", "problems", "tools").contains(value)) tab = value; }
-            case "detail" -> { if (Set.of("style", "attributes", "box").contains(value)) detail = value; }
+            case "tab" -> { if (TABS.contains(value)) tab = value; }
+            case "detail" -> { if (DETAILS.contains(value)) detail = value; }
+            case "time" -> time.press(value);
             case "tool" -> run(value);
             case "copy" -> window.copy(output.stream().map(line -> line.get("text")).collect(Collectors.joining("\n")));
             default -> DevTools.LOGGER.warn("the panel has no action {}", action.name());
@@ -358,69 +331,27 @@ final class PanelContent implements OwnPage.Listener {
         put("has_output", !output.isEmpty());
     }
 
-    /** パネルを押した（木の行なら、この後 {@link #rowPressed} が来る）。 */
-    void pressed() { onTree = false; }
-
-    private void rowPressed(PageOutline.Row row, boolean fold) {
-        onTree = true;
-        if (row.parent() && (fold || row.at().equals(chosen))) fold(row);
-        if (!fold) choose(row.at());
-        listedAt = 0;
-    }
-
-    private void fold(PageOutline.Row row) {
-        if (open == null) return;
-        folds++;
-        if (!open.remove(row.at())) open.add(row.at());
-        stale = true;
-        now = true;
-    }
+    /** パネルを押した（木の行なら、この後に行を押した知らせが来る）。 */
+    void pressed() { keys = ""; }
 
     /** 木を押した後の矢印のキー。使ったら true。 */
     boolean key(int code) {
-        if (!onTree || !tab.equals("elements") || outline == null) return false;
-        int at = outline.indexOf(chosen);
-        if (at < 0) return false;
-        List<PageOutline.Row> rows = outline.rows();
-        PageOutline.Row row = rows.get(at);
-        switch (code) {
-            case GLFW.GLFW_KEY_UP -> moveTo(at - 1);
-            case GLFW.GLFW_KEY_DOWN -> moveTo(at + 1);
-            case GLFW.GLFW_KEY_RIGHT -> {
-                if (row.parent() && !row.open()) fold(row);
-                else if (row.parent()) moveTo(at + 1);
-            }
-            case GLFW.GLFW_KEY_LEFT -> {
-                if (row.open()) {
-                    fold(row);
-                    return true;
-                }
-                int up = at - 1;
-                while (up >= 0 && rows.get(up).depth() >= row.depth()) up--;
-                moveTo(up);
-            }
-            default -> { return false; }
-        }
-        return true;
-    }
-
-    private void moveTo(int row) {
-        if (row < 0 || row >= outline.rows().size()) return;
-        choose(outline.rows().get(row).at());
+        Branches<?> tree = keys.equals("tree") && tab.equals("elements") ? look.tree() : keys.equals("times") && tab.equals("time") ? time.tree() : null;
+        if (tree == null || !tree.key(code)) return false;
         listedAt = 0;
-        showTree(row);
+        return true;
     }
 
     /** パネルの頁のセッションが閉じた（隠したか、世界を離れた）。値は残る。 */
     @Override
     public void gone() {
-        shownTree = null;
-        shownIn = -1;
-        onTree = false;
+        elements.forget();
+        times.forget();
+        keys = "";
     }
 
     private static String text(String key) { return Component.translatable(key).getString(); }
 
     /** 見ている頁の変化を待っているか（試験）。 */
-    boolean watches() { return changes != null; }
+    boolean watches() { return look instanceof PageLook at && at.watches(); }
 }

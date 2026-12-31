@@ -13,6 +13,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.nishiyu.enderframelib.client.renderer.surface.ShaderPack;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceFog;
 import io.github.bulixengine.host.TextureHandle;
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -21,6 +22,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
@@ -41,10 +43,15 @@ public final class PageCanvas {
 
     private final PoseStack poses;
     private final MultiBufferSource buffers;
+    /** 貼らずに、頁の絵を受け取る人（無ければ null）。 */
+    private final @Nullable Consumer<TextureHandle> taker;
 
-    private PageCanvas(PoseStack poses, MultiBufferSource buffers) {
+    private PageCanvas(PoseStack poses, MultiBufferSource buffers) { this(poses, buffers, null); }
+
+    private PageCanvas(PoseStack poses, MultiBufferSource buffers, @Nullable Consumer<TextureHandle> taker) {
         this.poses = poses;
         this.buffers = buffers;
+        this.taker = taker;
     }
 
     /** 世界（ブロック・品物・ホログラム）の今の姿勢へ貼る。 */
@@ -74,6 +81,14 @@ public final class PageCanvas {
         return canvas;
     }
 
+    /** 貼らずに、描き終えた頁の絵（事前乗算・行は上から）を {@code taker} に渡す。1 CSS px を {@code density} 画素で描く。描けなければ、何も渡さない。 */
+    public static PageCanvas picture(float density, Consumer<TextureHandle> taker) {
+        Minecraft mc = Minecraft.getInstance();
+        PageCanvas canvas = new PageCanvas(new PoseStack(), mc.renderBuffers().bufferSource(), taker);
+        canvas.push(0, 0, (float) (density / mc.getWindow().getGuiScale()));
+        return canvas;
+    }
+
     /** 原点を {@code (x, y)} へ移し、{@code scale} 倍にする（{@link #pop} まで）。 */
     public void push(double x, double y, float scale) {
         poses.pushPose();
@@ -99,6 +114,10 @@ public final class PageCanvas {
      * 前に世界へ貼った後で描き直したか（ミップマップを作り直す）。
      */
     void page(TextureHandle texture, int w, int h, boolean world, float opacity, boolean repainted) {
+        if (taker != null) {
+            taker.accept(texture);
+            return;
+        }
         int tex = (int) texture.handle();
         // シェーダーパックは板を頂点の形で見分ける。色だけの板は粒子として光を足されて白く飛ぶので、世界では看板の字の形で渡す（EF7-2）
         boolean asText = world && ShaderPack.inUse();
@@ -119,7 +138,7 @@ public final class PageCanvas {
 
     /** ゴーストの品物 {@code placed} を、頁の上に重ねる。{@code sx}・{@code sy} は、頁の 1 CSS px が姿勢の何単位か。 */
     void ghosts(List<MinecraftHostSurface.GhostPlacement> placed, float sx, float sy) {
-        if (placed.isEmpty() || !(buffers instanceof MultiBufferSource.BufferSource bs)) return;
+        if (taker != null || placed.isEmpty() || !(buffers instanceof MultiBufferSource.BufferSource bs)) return;
         GuiGraphics g = new GuiGraphics(Minecraft.getInstance(), bs);
         g.pose().last().pose().mul(pose());
         g.pose().scale(sx, sy, 1f);
@@ -140,6 +159,7 @@ public final class PageCanvas {
      * 描けない面の代わりの板: 地の色と {@code text}（EF1-10）。{@code width × height} の全体を塗るか、{@code aroundText} なら文字の周りだけを塗る。
      */
     void notice(Component text, int width, int height, boolean aroundText) {
+        if (taker != null) return;
         Font font = Minecraft.getInstance().font;
         float textW = font.width(text), scale = Math.min(2f, width * 0.9f / textW);
         float w = aroundText ? (textW + 8) * scale : width, h = aroundText ? (font.lineHeight + 8) * scale : height;

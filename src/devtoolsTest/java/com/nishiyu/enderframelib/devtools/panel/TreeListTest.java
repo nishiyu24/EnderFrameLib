@@ -7,7 +7,7 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
 import com.nishiyu.enderframelib.devtools.page.OpenPage;
-import com.nishiyu.enderframelib.devtools.page.PageOutline;
+import com.nishiyu.enderframelib.devtools.tree.Outline;
 import io.github.bulixengine.host.ElementHandle;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,10 +22,10 @@ class TreeListTest {
     private static final int VIEW = 380;
 
     private final List<String> touched = new ArrayList<>();
-    private final TreeList tree = new TreeList(new TreeList.Touched() {
-        @Override public void pressed(PageOutline.Row row, boolean fold) { touched.add((fold ? "fold " : "row ") + row.attributes().get("id")); }
+    private final TreeList tree = new TreeList("tree", new TreeList.Touched() {
+        @Override public void pressed(Outline.Row<?> row, boolean fold) { touched.add((fold ? "fold " : "row ") + row.text()); }
 
-        @Override public void over(@Nullable ElementHandle at) {}
+        @Override public void over(@Nullable Object at) {}
     });
 
     @AfterEach
@@ -42,7 +42,7 @@ class TreeListTest {
     }
 
     /** 要素が 1500 個を超える頁の、全て開いた木。 */
-    private static PageOutline large() {
+    private static Outline<ElementHandle> large() {
         StringBuilder html = new StringBuilder("<main id=top>");
         for (int i = 0; i < 1500; i++) html.append("<p id=p").append(i).append("><b>x</b></p>");
         SessionContext session = open(PAGE, html + "</main>");
@@ -52,7 +52,7 @@ class TreeListTest {
     }
 
     private static SessionContext panel() {
-        return open(PANEL, "<style>*{margin:0}#tree{height:" + VIEW + "px;overflow:auto;white-space:nowrap}.row{height:19px}</style><div id=tree><div id=rows></div></div>");
+        return open(PANEL, "<style>*{margin:0}#tree{height:" + VIEW + "px;overflow:auto;white-space:nowrap}.row{height:19px;line-height:19px}</style><div id=tree><div id=tree_rows></div></div>");
     }
 
     private static String at(SessionContext panel, int row) {
@@ -63,7 +63,7 @@ class TreeListTest {
     @Test
     @DisplayName("1500 個の要素の頁でも、作る行は見える分とその上下だけ。送った先も、合った行が出る")
     void makesOnlyTheRowsInView() {
-        PageOutline outline = large();
+        Outline<ElementHandle> outline = large();
         assertTrue(outline.rows().size() > 1500);
         SessionContext panel = panel();
         int most = VIEW / TreeList.ROW + 2 + 2 * TreeList.SPARE;
@@ -78,7 +78,7 @@ class TreeListTest {
             assertTrue(tree.madeRows() <= most, tree.madeRows() + " 行");
             double top = SessionTesting.read(panel, () -> panel.element("tree").getScrollTop());
             int row = (int) (top / TreeList.ROW) + 1;
-            assertTrue(at(panel, 1).contains("id=\"" + outline.rows().get(row).attributes().get("id") + "\"") || outline.rows().get(row).attributes().isEmpty(), at(panel, 1) + " は " + row + " 行目のはず");
+            assertEquals(outline.rows().get(row).text(), at(panel, 1).replaceAll("^[▾▸]", ""), row + " 行目のはず");
         }
         double all = SessionTesting.read(panel, () -> (double) panel.element("tree").getScrollHeight());
         assertEquals(outline.rows().size() * TreeList.ROW, all, "つまみの大きさは、全ての行の分");
@@ -87,7 +87,7 @@ class TreeListTest {
     @Test
     @DisplayName("同じ木を渡し直しても、行を作り直さない。選んだ行は、見える所まで送る")
     void leavesTheSameTreeAlone() {
-        PageOutline outline = large();
+        Outline<ElementHandle> outline = large();
         SessionContext panel = panel();
         TreeList.Shown shown = new TreeList.Shown(outline, null, "");
         panel.post(() -> tree.show(panel.dom(), shown, -1));
@@ -105,7 +105,7 @@ class TreeListTest {
     @DisplayName("行と ▸ を押し分けられる。HTML の記号は、字のまま出る")
     void tellsWhatWasPressed() {
         SessionContext session = open(PAGE, "<main id=top title='<b>&amp;\"'><p>1 &lt; 2</p></main>");
-        PageOutline outline = new OpenPage(session).outline(null, null).join();
+        Outline<ElementHandle> outline = new OpenPage(session).outline(null, null).join();
         SessionContext panel = panel();
         panel.post(() -> tree.show(panel.dom(), new TreeList.Shown(outline, null, ""), -1));
         SessionTesting.step(panel);
@@ -115,6 +115,7 @@ class TreeListTest {
         panel.input().release(100, 3 * TreeList.ROW + 5, 0);
         panel.input().press(4 + 2 * 12 + 5, 3 * TreeList.ROW + 5, 0);
         panel.input().release(4 + 2 * 12 + 5, 3 * TreeList.ROW + 5, 0);
-        assertEquals(List.of("row top", "fold top"), touched);
+        String top = outline.rows().get(3).text();
+        assertEquals(List.of("row " + top, "fold " + top), touched);
     }
 }

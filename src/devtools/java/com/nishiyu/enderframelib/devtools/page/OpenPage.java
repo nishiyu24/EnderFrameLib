@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.client.ClientFrameClock;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionKind;
+import com.nishiyu.enderframelib.devtools.tree.Outline;
 import com.nishiyu.enderframelib.loader.Loader;
 import com.nishiyu.enderframelib.resource.PageOrigin;
 import com.nishiyu.enderframelib.resource.PageProblem;
@@ -77,8 +78,8 @@ public final class OpenPage {
         return session.ask(() -> element(from).map(el -> PageNode.of(session.view(), el, limits)));
     }
 
-    /** 開いた枝だけを並べた木（{@link PageOutline#of}）。 */
-    public CompletableFuture<PageOutline> outline(@Nullable Set<ElementHandle> open, @Nullable ElementHandle reveal) {
+    /** 開いた枝だけを並べた木（{@code open} が null なら、初めて見せる形。{@code reveal} の行が出るように、外の要素を開く）。 */
+    public CompletableFuture<Outline<ElementHandle>> outline(@Nullable Set<ElementHandle> open, @Nullable ElementHandle reveal) {
         return session.ask(() -> PageOutline.of(session.view(), session.dom().getDocumentElement(), open, reveal));
     }
 

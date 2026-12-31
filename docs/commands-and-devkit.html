@@ -92,20 +92,36 @@ changed, and F3+T updates those whose resource pack files changed.</p>
 <p>With <strong>Developer Mode</strong> turned on in the settings of EnderFrameLib (<code>/ef settings</code>, off by default),
 F5 starts the page of the open screen again and reads its files again. While it is off, F5 goes to the page like any other key.</p>
 <p id="devtools-panel"><strong>EnderFrameLib DevTools</strong> is a separate mod for people who make pages. With it, F12 opens a panel at the right of the
-window, on a page or in the world. Every tool is a button there, so you do not have to remember commands:</p>
+window: on a page, on any other screen of Minecraft or of a mod, or in the world. It stays until you press F12 or <strong>Close</strong>, also while you play and
+when screens change. Every tool is a button there, so you do not have to remember commands:</p>
 <ul>
-<li><strong>Pick</strong>: click an element on the screen to choose it. The panel shows its place in the page, the CSS written for it with file and line, its
-attributes and its box. An element of a page in the world can be picked too, but the frame around it is only drawn on screens and HUDs.</li>
-<li><strong>Beside</strong>: the page moves to the left, next to the panel. Off, the panel covers the page.</li>
-<li><strong>Reload</strong>: starts the page again and reads its files again. Values from the server stay, typed text is lost.</li>
-<li>The list below the buttons chooses the page to look at: screens, HUDs, pages in the world. <strong>Close page</strong> closes a screen or a HUD.</li>
-<li><strong>Elements</strong>: click a row to choose the element, and ▸ to open it. After a click, the arrow keys move in the tree.</li>
+<li><strong>Pick</strong>: click something on the screen to choose it. It is not pressed. For an element of a page, the panel shows its place in the page, the CSS
+written for it with file and line, its attributes and its box. For a button, a text field or an item slot of any other screen, it shows the class, the mod, the
+place and size, the text or the item.</li>
+<li><strong>Beside</strong>: the whole game moves to the left, next to the panel, as if the window were narrower: the world, the HUD, the screens and what other
+mods draw. Nothing is hidden. Off, the game keeps the whole window and the panel covers its right side.</li>
+<li><strong>Reload</strong>: starts the page again and reads its files again. Values from the server stay, typed text is lost. A game screen is built again.</li>
+<li>The list below the buttons chooses what to look at: the game screen with the layers of the HUD, or a page (screens, HUDs, pages in the world).
+The button next to it closes the page or the screen.</li>
+<li><strong>Elements</strong>: click a row to choose it, and ▸ to open it. After a click, the arrow keys move in the tree.</li>
 <li><strong>Problems</strong>: the mistakes in the page, as described below.</li>
+<li><strong>Time</strong>: how long the whole game takes for one frame, and which part takes it, as described below.</li>
 <li><strong>Tools</strong>: the <a href="COMMAND_GUIDE.html#dev-tools"><code>/ef dev</code> commands</a> as buttons: measure drawing time, run page tests, export the
 DevKit, show the sample page in the world, and connect AI tools. Buttons for the world appear when the server lets you use the command.</li>
 </ul>
-<p>Drag the left edge of the panel to change its width. The panel is always in front, also of tooltips and messages, and the page does not get the clicks and keys that it
-takes. You can change the key in Options → Controls → Key Binds. In the development runs of a mod it works right away
+<p><strong>In the world</strong>, F12 also frees the cursor. Esc goes back to playing and leaves the panel open. F12 then moves the cursor to the panel again, and
+pressing it once more closes the panel.</p>
+<p><strong>To look at a page in the world</strong>, turn to it and press F12. Then either press <strong>Pick</strong> and click an element of the page (up to 64 blocks away),
+or choose the page in the list (it says “world, other”) and click a row in <strong>Elements</strong>. The frame around the chosen element is only drawn on
+screens and HUDs, not on a page in the world.</p>
+<p><strong>Time</strong> measures only while this tab is shown. It works on every screen and while you play, so you can see what a menu, a HUD or a mod costs.
+<strong>Average now</strong> lists the parts of the last second, <strong>Slowest frame</strong> those of the longest frame since it started, and <strong>Hold</strong> stops the
+numbers so that you can read them. The names are the ones that Minecraft and the mods give to their own work; what has no name is “the rest”. Each
+EnderFrameLib page has its own row. The work of the panel is not in the numbers; it is written below them. F3+L does not record while this tab is shown.</p>
+<p>When the panel opens, closes or changes its width, the game is built for its new size, as when you resize the window. Some screens forget typed text then, and in
+a small window the GUI also gets smaller. While the panel is beside the game, screenshots (F2) and the pictures that AI tools take show the game without the panel.</p>
+<p>Drag the left edge of the panel to change its width. With <strong>Beside</strong> off, it is in front of everything, also of tooltips and messages, and what is
+below does not get the clicks and keys that it takes. You can change the key in Options → Controls → Key Binds. In the development runs of a mod it works right away
 (<a href="getting-started.html#section-1">one line in Gradle</a>). In a normal game, for example for KubeJS or a modpack, put
 <code>enderframelib_devtools-&lt;version&gt;.jar</code> in <code>mods/</code> next to EnderFrameLib and turn on Developer Mode. Both must be
 the same version; the game says so at the start if they are not. Players do not need it: without it, F12 goes to the page, and the page gets the whole window.</p>

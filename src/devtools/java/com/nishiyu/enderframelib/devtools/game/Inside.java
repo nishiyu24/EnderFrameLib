@@ -34,7 +34,7 @@ public final class Inside {
         throw new IllegalStateException("no method " + name + " in " + target.getClass());
     }
 
-    static Object get(Class<?> of, String name, Object target) {
+    public static Object get(Class<?> of, String name, Object target) {
         try {
             Field f = of.getDeclaredField(name);
             f.setAccessible(true);

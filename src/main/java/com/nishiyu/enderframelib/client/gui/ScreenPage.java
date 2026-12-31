@@ -28,7 +28,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -124,7 +123,7 @@ public final class ScreenPage implements ScreenSupport {
 
     @Override
     public void fit(int screenWidth, int screenHeight) {
-        viewport.update(PageTool.get().room(screenWidth), screenHeight, viewport.virtualWidth(), viewport.virtualHeight(), responsive, marginRatio, session());
+        viewport.update(screenWidth, screenHeight, viewport.virtualWidth(), viewport.virtualHeight(), responsive, marginRatio, session());
     }
 
     /** 画面の一部に置く。 */
@@ -389,9 +388,6 @@ public final class ScreenPage implements ScreenSupport {
     public List<Rect2i> exclusionZones() {
         List<Rect2i> zones = WebRecipeViewerBridge.exclusionZones(session(), viewport);
         if (zones.isEmpty() || !responsive) zones.add(bounds());
-        Screen screen = hooks.screen();
-        int room = PageTool.get().room(screen.width);
-        if (room < screen.width) zones.add(new Rect2i(room, 0, screen.width - room, screen.height)); // 一覧も、道具を避ける
         return zones;
     }
 

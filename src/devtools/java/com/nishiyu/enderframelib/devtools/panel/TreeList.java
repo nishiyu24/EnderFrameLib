@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.devtools.panel;
 
-import com.nishiyu.enderframelib.devtools.page.PageOutline;
-import io.github.bulixengine.host.ElementHandle;
+import com.nishiyu.enderframelib.devtools.tree.Outline;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Event;
@@ -13,7 +12,7 @@ import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * パネルの中の、要素の木の行（{@code panel.html} の {@code #tree}）。見えている行と、その上下の少しだけを作る（EF13-12）: 要素が 1500 個の頁でも、
+ * パネルの中の、木の行（{@code panel.html} の {@code #tree} など）。見えている行と、その上下の少しだけを作る（EF13-12）: 要素が 1500 個の頁でも、
  * パネルに足す要素は画面に入る分で済む。パネルの頁の論理の側だけで使う。
  */
 final class TreeList {
@@ -27,24 +26,29 @@ final class TreeList {
     /** 木を触られた（パネルの頁の論理の側から呼ぶ）。 */
     interface Touched {
         /** @param fold 中を開くか閉じる所（▸）を押したか */
-        void pressed(PageOutline.Row row, boolean fold);
+        void pressed(Outline.Row<?> row, boolean fold);
 
         /** 行の上にポインターがある（行の外なら null）。 */
-        void over(@Nullable ElementHandle at);
+        void over(@Nullable Object at);
     }
 
     /** 見せるもの。 */
-    record Shown(PageOutline outline, @Nullable ElementHandle chosen, String more) {}
+    record Shown(Outline<?> outline, @Nullable Object chosen, String more) {}
 
+    private final String at;
     private final Touched touched;
     private @Nullable Document document;
     private @Nullable Element box, lines;
-    private Shown shown = new Shown(PageOutline.EMPTY, null, "");
+    private Shown shown = new Shown(Outline.empty(), null, "");
     private int from, to;
     /** 作った行の要素 → 行。 */
-    private final Map<Element, PageOutline.Row> made = new IdentityHashMap<>();
+    private final Map<Element, Outline.Row<?>> made = new IdentityHashMap<>();
 
-    TreeList(Touched touched) { this.touched = touched; }
+    /** @param at 行を送る箱の {@code id}（行を入れる要素の {@code id} は、これに {@code _rows} を付けたもの） */
+    TreeList(String at, Touched touched) {
+        this.at = at;
+        this.touched = touched;
+    }
 
     /**
      * 木を {@code next} にする。
@@ -54,15 +58,15 @@ final class TreeList {
     void show(Document in, Shown next, int to) {
         if (in != document) {
             document = in;
-            box = in.getElementById("tree");
-            lines = in.getElementById("rows");
+            box = in.getElementById(at);
+            lines = in.getElementById(at + "_rows");
             made.clear();
             if (box == null || lines == null) return;
             box.addEventListener("scroll", e -> window(false));
             box.addEventListener("click", this::pressed);
             box.addEventListener("mouseover", e -> {
                 Element row = row(e);
-                PageOutline.Row over = row == null ? null : made.get(row);
+                Outline.Row<?> over = row == null ? null : made.get(row);
                 touched.over(over == null ? null : over.at());
             });
             box.addEventListener("mouseleave", e -> touched.over(null));
@@ -72,7 +76,7 @@ final class TreeList {
         shown = next;
         if (box == null || lines == null) return;
         int all = next.outline.rows().size() + (next.outline.left() ? 1 : 0), wide = 0;
-        for (PageOutline.Row row : next.outline.rows()) wide = Math.max(wide, INDENT * row.depth() + LETTER * row.columns() + 40);
+        for (Outline.Row<?> row : next.outline.rows()) wide = Math.max(wide, INDENT * row.depth() + LETTER * row.columns() + 40);
         lines.getStyle().setProperty("height", all * ROW + "px");
         lines.getStyle().setProperty("width", wide + "px");
         if (to >= 0) {
@@ -84,7 +88,7 @@ final class TreeList {
 
     /** 見えている行を作る。{@code again} でなければ、作ってある行で足りる間は何もしない。 */
     private void window(boolean again) {
-        List<PageOutline.Row> rows = shown.outline.rows();
+        List<? extends Outline.Row<?>> rows = shown.outline.rows();
         int first = (int) (box.getScrollTop() / ROW), last = Math.min(rows.size(), first + box.getClientHeight() / ROW + 2);
         if (!again && first >= from && last <= to) return;
         from = Math.max(0, first - SPARE);
@@ -94,7 +98,7 @@ final class TreeList {
         Element above = document.createElement("div");
         above.getStyle().setProperty("height", from * ROW + "px");
         now.add(above);
-        for (PageOutline.Row row : rows.subList(from, Math.max(from, to))) {
+        for (Outline.Row<?> row : rows.subList(from, Math.max(from, to))) {
             Element line = line(row);
             made.put(line, row);
             now.add(line);
@@ -103,20 +107,11 @@ final class TreeList {
         lines.replaceChildren(now.toArray(new Node[0]));
     }
 
-    private Element line(PageOutline.Row row) {
+    private Element line(Outline.Row<?> row) {
         Element line = part("div", row.at().equals(shown.chosen) ? "row on" : "row", null);
         line.getStyle().setProperty("padding-left", 4 + row.depth() * INDENT + "px");
         line.appendChild(part("span", "fold", row.parent() ? row.open() ? "▾" : "▸" : ""));
-        line.appendChild(part("span", "t", "<" + row.tag()));
-        row.attributes().forEach((name, value) -> {
-            line.appendChild(part("span", "n", " " + name));
-            if (!value.isEmpty()) {
-                line.appendChild(document.createTextNode("="));
-                line.appendChild(part("span", "v", "\"" + value + "\""));
-            }
-        });
-        line.appendChild(part("span", "t", ">"));
-        if (!row.text().isEmpty()) line.appendChild(part("span", "x", row.text()));
+        for (Outline.Piece each : row.pieces()) line.appendChild(part("span", each.look(), each.text()));
         return line;
     }
 
@@ -129,8 +124,8 @@ final class TreeList {
 
     private void pressed(Event e) {
         Element row = row(e);
-        PageOutline.Row at = row == null ? null : made.get(row);
-        if (at != null) touched.pressed(at, e.getTarget() instanceof Element el && el.closest(".fold") != null);
+        Outline.Row<?> pressed = row == null ? null : made.get(row);
+        if (pressed != null) touched.pressed(pressed, e.getTarget() instanceof Element el && el.closest(".fold") != null);
     }
 
     private static @Nullable Element row(Event e) { return e.getTarget() instanceof Element el ? el.closest(".row") : null; }

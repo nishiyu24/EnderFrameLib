@@ -152,4 +152,6 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~[NoticesCheck] "visible" => "visibleToasts"
 ~[devtest/compat/] \bMC\.resizeDisplay\(\) => MC.resizeGui()
 ~[devtools/game/] \bmc\.resizeDisplay\(\) => mc.resizeGui()
+~[panel/PanelWindow] \bmc\.resizeDisplay\(\) => mc.resizeGui()
+~[panel/PanelWindow] \bscreen\.resize\(mc, => screen.resize(
 ~[gui/ScreenPage] \bgraphics\.renderTooltip\( => graphics.setTooltipForNextFrame(

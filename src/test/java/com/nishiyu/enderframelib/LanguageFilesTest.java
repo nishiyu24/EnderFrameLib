@@ -133,6 +133,9 @@ class LanguageFilesTest {
             if (file.endsWith("ProblemLines.java")) {
                 for (Matcher m = Pattern.compile("\\btext\\(\"([a-z_.]+)\"").matcher(code); m.find(); ) used.add("enderframelib_devtools.problem." + m.group(1));
             }
+            if (file.endsWith("GameTree.java")) {
+                for (Matcher m = Pattern.compile("facts\\.put\\(\"([a-z_]+)\"").matcher(code); m.find(); ) used.add("enderframelib_devtools.panel.game." + m.group(1));
+            }
             if (!Set.of("DisplayRodMenu.java", "SelfDisplay.java").contains(file.getFileName().toString())) continue;
             for (Matcher m = Pattern.compile("\\btext\\((?:hud \\? \"([a-z_.]+)\" : )?\"([a-z_.]+)\"").matcher(code); m.find(); ) {
                 if (m.group(1) != null) used.add("enderframelib_devtools.rod." + m.group(1));
@@ -152,7 +155,7 @@ class LanguageFilesTest {
         assertEquals(Set.of(), missing, "言語ファイルに無い鍵");
         Set<String> left = new TreeSet<>(toolsEn.keySet());
         left.removeAll(used);
-        left.removeIf(k -> k.matches("(item|block|itemGroup)\\..*")); // 名前がゲームの登録から決まるもの
+        left.removeIf(k -> k.matches("(item|block|itemGroup)\\..*") || k.startsWith("enderframelib_devtools.time.")); // 名前がゲームの登録と、Minecraft が付けた処理の名前から決まるもの
         assertEquals(Set.of(), left, "使っていない鍵");
     }
 

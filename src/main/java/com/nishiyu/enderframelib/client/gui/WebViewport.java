@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.client.PageSize;
-import com.nishiyu.enderframelib.client.PageTool;
 import com.nishiyu.enderframelib.client.SessionContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Rect2i;
@@ -80,7 +79,7 @@ public class WebViewport {
     static PageSize sizeInWindow(int virtualW, int virtualH, boolean fullscreenResponsive, float marginRatio) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.getWindow() == null) return PageSize.of(virtualW, virtualH, 1f);
-        Fit fit = fit(PageTool.get().room(mc.getWindow().getGuiScaledWidth()), mc.getWindow().getGuiScaledHeight(), virtualW, virtualH, fullscreenResponsive, marginRatio);
+        Fit fit = fit(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), virtualW, virtualH, fullscreenResponsive, marginRatio);
         return PageSize.of(fit.width(), fit.height(), fit.dpr());
     }
 

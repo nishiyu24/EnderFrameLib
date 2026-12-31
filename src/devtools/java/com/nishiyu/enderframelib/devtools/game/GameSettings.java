@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.devtools.game;
 
 import com.nishiyu.enderframelib.devtools.page.PageHands;
+import com.nishiyu.enderframelib.devtools.window.SharedWindow;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,7 +46,7 @@ public final class GameSettings {
     void window(int width, int height) {
         var window = mc().getWindow();
         if (window.isFullscreen()) throw new PageHands.Missed("The game is in full screen, so its window has no size to change.");
-        int w = window.getScreenWidth(), h = window.getScreenHeight();
+        int w = SharedWindow.of(window).enderframelib$units(), h = window.getScreenHeight();
         change("window", () -> {}, () -> window.setWindowed(w, h));
         window.setWindowed(width, height);
     }

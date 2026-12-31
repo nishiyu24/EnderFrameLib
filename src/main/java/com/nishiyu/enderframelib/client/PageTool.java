@@ -8,9 +8,6 @@ import java.util.ServiceLoader;
  * いなければ、何もしない道具が答える。Minecraft のスレッドで呼ぶ。座標は GUI の単位。
  */
 public interface PageTool {
-    /** 幅 {@code screenWidth} の窓で、画面の頁を置いてよい幅。残った右の側は、道具が使う。 */
-    default int room(int screenWidth) { return screenWidth; }
-
     /** 頁 {@code session} を、窓の {@code (x, y)} から、1 CSS px を {@code scale} 単位にして描いた。 */
     default void drawn(SessionContext session, double x, double y, float scale) {}
 

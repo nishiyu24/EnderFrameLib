@@ -391,7 +391,7 @@ public final class GameHands {
         frames(5);
         return OnGame.call(() -> {
             var window = Minecraft.getInstance().getWindow();
-            return "Now GUI scale " + (int) window.getGuiScale() + ", window " + window.getWidth() + " x " + window.getHeight() + ", language " + Minecraft.getInstance().getLanguageManager().getSelected() + ".";
+            return "Now GUI scale " + (int) window.getGuiScale() + ", " + GameState.window() + ", language " + Minecraft.getInstance().getLanguageManager().getSelected() + ".";
         });
     }
 }

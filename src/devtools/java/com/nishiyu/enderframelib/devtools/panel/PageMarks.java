@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.devtools.panel;
 
 import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.devtools.game.GamePart;
 import com.nishiyu.enderframelib.devtools.page.OpenPage;
 import com.nishiyu.enderframelib.devtools.page.PageNode;
 import io.github.bulixengine.host.ElementHandle;
@@ -19,8 +20,14 @@ final class PageMarks {
         boolean over(double atX, double atY) { return atX >= x && atY >= y && atX < x + session.width() * scale && atY < y + session.height() * scale; }
     }
 
+    /** 枠を付けて示す物。 */
+    sealed interface Spot {}
+
     /** 頁の中の要素。 */
-    record Spot(SessionContext session, ElementHandle at) {}
+    record OnPage(SessionContext session, ElementHandle at) implements Spot {}
+
+    /** ゲームの画面の部品。 */
+    record OnScreen(GamePart part) implements Spot {}
 
     static final int CHOSEN = 0xFF35C9A5, POINTED = 0xFF6CC7FF;
 
@@ -53,27 +60,40 @@ final class PageMarks {
     }
 
     /** 点（GUI の単位）にある、一番手前の頁の要素。 */
-    @Nullable Spot at(double x, double y) {
+    @Nullable OnPage at(double x, double y) {
         for (Drawn each : drawn.reversed()) {
             if (!each.over(x, y)) continue;
             var hit = each.session.input().hitAt((x - each.x) / each.scale, (y - each.y) / each.scale);
-            if (hit.isPresent()) return new Spot(each.session, hit.get().element());
+            if (hit.isPresent()) return new OnPage(each.session, hit.get().element());
         }
         return null;
     }
 
-    /** 要素の枠と、名前と大きさの札。描いていない頁（世界の頁）の要素は、何も出さない。 */
+    /** 枠と、名前と大きさの札。描いていない頁（世界の頁）の要素と、場所の無い部品は、何も出さない。 */
     void frame(GuiGraphics graphics, Font font, @Nullable Spot spot, int color, boolean named) {
-        Drawn page = spot == null ? null : find(spot.session);
-        var box = page == null ? null : spot.session.shownFrame().flatMap(f -> f.bounds(spot.at)).orElse(null);
-        if (box == null) return;
-        int x = (int) Math.round(page.x + box.getX() * page.scale), y = (int) Math.round(page.y + box.getY() * page.scale);
-        int w = Math.max(1, (int) Math.round(box.getWidth() * page.scale)), h = Math.max(1, (int) Math.round(box.getHeight() * page.scale));
+        switch (spot) {
+            case OnPage at -> {
+                Drawn page = find(at.session);
+                var box = page == null ? null : at.session.shownFrame().flatMap(f -> f.bounds(at.at)).orElse(null);
+                if (box == null) return;
+                PageNode node = named ? new OpenPage(at.session).lately(at.at) : null;
+                frame(graphics, font, page.x + box.getX() * page.scale, page.y + box.getY() * page.scale, box.getWidth() * page.scale, box.getHeight() * page.scale, color,
+                        node == null ? null : node.selector(), Math.round(box.getWidth()) + " × " + Math.round(box.getHeight()));
+            }
+            case OnScreen at -> {
+                GamePart.Spot box = at.part.spot().get();
+                if (box != null) frame(graphics, font, box.x(), box.y(), box.width(), box.height(), color, named ? at.part.type() : null, Math.round(box.width()) + " × " + Math.round(box.height()));
+            }
+            case null -> {}
+        }
+    }
+
+    private static void frame(GuiGraphics graphics, Font font, double atX, double atY, double width, double height, int color, @Nullable String name, String size) {
+        int x = (int) Math.round(atX), y = (int) Math.round(atY), w = Math.max(1, (int) Math.round(width)), h = Math.max(1, (int) Math.round(height));
         graphics.fill(x, y, x + w, y + h, color & 0xFFFFFF | 0x33000000);
         graphics.renderOutline(x, y, w, h, color);
-        PageNode node = named ? new OpenPage(spot.session).lately(spot.at) : null;
-        if (node == null) return;
-        String text = font.plainSubstrByWidth(node.selector(), 180) + "  " + Math.round(box.getWidth()) + " × " + Math.round(box.getHeight());
+        if (name == null) return;
+        String text = font.plainSubstrByWidth(name, 180) + "  " + size;
         int wide = font.width(text) + 6;
         int left = Math.clamp(x, 0, Math.max(0, graphics.guiWidth() - wide)), top = y >= 13 ? y - 13 : Math.min(y + h + 1, graphics.guiHeight() - 12);
         graphics.fill(left, top, left + wide, top + 12, 0xF014181D);

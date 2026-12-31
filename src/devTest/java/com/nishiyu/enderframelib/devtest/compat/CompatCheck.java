@@ -39,7 +39,7 @@ import org.jetbrains.annotations.Nullable;
  * viewer は {@link ViewerCheck}（レシピを見る MOD と一緒の操作。EF7-5。JEI・EMI・REI のどれかが要る）、kubejs は {@link KubeCheck}（KubeJS の台本の頁。EF12-2。KubeJS が要る）、script は {@link ScriptCheck}（頁の {@code <script>}。EF12-3）、
  * example は {@link ExampleCheck}（見本の MOD。EF11-4。examples/tiny-quarry の JAR が要る）、
  * items は {@link ItemsCheck}（値で渡した品物の絵。EF11-2）、menu は {@link MenuCheck}（メニューの型を書かない容れ物の頁。EF11-3）、part は {@link PartCheck}（画面の一部に置いた頁。EF8-7）、tips は {@link TipsCheck}（ツールチップの頁。EF8-7）、place は {@link PlaceCheck}（頁が違う場所に出るフレームが無いこと。EF8-7）、
- * panel は {@link PanelCheck}（DevTools のパネルの全てのボタン）、overlap は通知・ツールチップ・JEI などが重なってもパネルが隠れないこと、shapes は世界・小さい窓・幅の変更・要素の多い頁（どちらも {@link PanelCheck}。EF13-12）、
+ * panel は {@link PanelCheck}（DevTools のパネルの全てのボタン）、overlap は通知・ツールチップ・JEI などが重なってもパネルが隠れないこと、shapes は世界・小さい窓・幅の変更・要素の多い頁（どちらも {@link PanelCheck}。EF13-12）、anyscreen は {@link GamePanelCheck}（頁でない画面と世界でのパネルと、「時間」の札。EF13-16）、
  * busy は {@link BusyCheck}（重い頁があるときに待つ時間。EF3-10）、travel は {@link TravelCheck}（ディメンションの移動と復活。EF2-5）、
  * perf は {@link PerfCheck}（実用に足るかの計測。EF0-1）。遊ぶ人の設定は、どの起動でも既定にしてから始め、
  * {@code -Dcompat.set=worldRepaints=Unlimited+worldSharpness=1x} の形で変えられる。結果は
@@ -166,6 +166,7 @@ public final class CompatCheck {
             if (ASKED.contains("problems")) ProblemsCheck.run();
             if (ASKED.contains("pagetest")) PageTestCheck.run();
             if (ASKED.contains("panel")) PanelCheck.run();
+            if (ASKED.contains("anyscreen")) GamePanelCheck.run();
             if (ASKED.contains("overlap")) PanelCheck.overlap();
             if (ASKED.contains("shapes")) PanelCheck.shapes();
             if (ASKED.contains("aitools")) AiToolsCheck.run();
@@ -489,13 +490,6 @@ public final class CompatCheck {
         }
     }
 
-    static void shot(String name) {
-        doing(() -> {
-            try (NativeImage img = Picture.take()) {
-                img.writeToFile(OUT.resolve(name + ".png"));
-            } catch (IOException e) {
-                throw new java.io.UncheckedIOException(e);
-            }
-        });
-    }
+    /** 窓の全体（パネルが寄っていれば、その分も）を撮る。 */
+    static void shot(String name) { WindowShot.take().write(OUT.resolve(name + ".png")); }
 }

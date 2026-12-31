@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client.renderer;
 
+import com.nishiyu.enderframelib.loader.client.GameSections;
 import net.minecraft.network.chat.Component;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -122,6 +123,8 @@ public final class SurfaceRenderer {
     /** 描く（描く時刻は描画の側の時刻。ビューの補間はこの時刻で進む）。 */
     private static boolean paint(PaintRequest request) {
         long tSurface = request.begin(HostStageTimes.Stage.SURFACE);
+        GameSections.push("enderframelib");
+        GameSections.push(request.session().sessionId());
         try {
             boolean drawable = HostGraphics.openGl();
             if (drawable && MinecraftHostSurface.draw(request)) return true;
@@ -132,6 +135,8 @@ public final class SurfaceRenderer {
             request.canvas().notice(reason, request.width(), request.height(), request.screenSpaceText());
             return true;
         } finally {
+            GameSections.pop();
+            GameSections.pop();
             HostStageTimes.GAME.end(HostStageTimes.Stage.SURFACE, tSurface);
         }
     }

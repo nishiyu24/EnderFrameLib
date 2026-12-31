@@ -1,7 +1,9 @@
 package com.nishiyu.enderframelib.devtools.game;
 
+import com.mojang.blaze3d.platform.Window;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.client.ItemSpecs;
+import com.nishiyu.enderframelib.devtools.window.SharedWindow;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -153,4 +155,11 @@ public final class GameState {
     private static List<?> messages() { return (List<?>) Inside.get(ChatComponent.class, "allMessages", Minecraft.getInstance().gui.getChat()); }
 
     private static String text(Object message) { return ((GuiMessage) message).content().getString(); }
+
+    /** 窓の大きさ（ゲームの絵の大きさ）。DevTools のパネルが窓の右を使っていれば、それも言う。Minecraft のスレッドで。 */
+    public static String window() {
+        Window window = Minecraft.getInstance().getWindow();
+        int game = window.getWidth(), all = SharedWindow.of(window).enderframelib$pixels();
+        return "window " + all + " x " + window.getHeight() + (game == all ? "" : " (the game has the left " + game + ", the DevTools panel has the rest)");
+    }
 }

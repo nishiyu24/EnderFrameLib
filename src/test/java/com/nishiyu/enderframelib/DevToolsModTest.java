@@ -40,7 +40,8 @@ class DevToolsModTest {
         Map<String, byte[]> jar = jar();
         List<String> bad = new ArrayList<>();
         for (String name : jar.keySet()) {
-            boolean ours = name.startsWith(PACKAGE) || name.startsWith("assets/enderframelib_devtools/") || name.startsWith("data/enderframelib_devtools/") || name.startsWith("META-INF/");
+            boolean ours = name.startsWith(PACKAGE) || name.startsWith("assets/enderframelib_devtools/") || name.startsWith("data/enderframelib_devtools/") || name.startsWith("META-INF/")
+                    || name.equals("enderframelib_devtools.mixins.json");
             if (!ours || name.startsWith("META-INF/jarjar/")) bad.add(name);
             if (ModJarInspector.hasCarriageReturnInText(name, jar.get(name))) bad.add("改行に CR がある: " + name);
         }

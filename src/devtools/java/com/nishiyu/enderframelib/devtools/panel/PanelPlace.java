@@ -6,13 +6,14 @@ import com.nishiyu.enderframelib.client.gui.WebViewport;
 /**
  * 窓の右の端の、パネルの場所。
  *
- * @param left    左の端（GUI の単位）
+ * @param left    左の端（窓の画素）
  * @param width   幅（CSS px）
  * @param height  高さ（CSS px）
- * @param scale   1 CSS px が GUI の何単位か
  * @param density 1 CSS px が何画素か
+ * @param across  カーソルの座標で、1 画素が GUI の何単位か（横）
+ * @param down    同じ物の縦
  */
-record PanelPlace(int left, int width, int height, float scale, float density) {
+record PanelPlace(int left, int width, int height, float density, double across, double down) {
     /** 何もしなければ、窓の幅のこの割合を、この幅の中で使う。 */
     static final float SHARE = 0.3f;
     static final int NARROW = 380, WIDE = 560;
@@ -22,19 +23,19 @@ record PanelPlace(int left, int width, int height, float scale, float density) {
     private static final int GRIP_OUT = 3, GRIP_IN = 4;
 
     /**
-     * @param guiWidth 窓の幅（GUI の単位）
-     * @param guiScale GUI の 1 単位が何画素か
-     * @param density  1 CSS px が何画素か
-     * @param wanted   使う人が決めた幅（CSS px。0 なら決めていない）
+     * @param window 窓の幅（画素）
+     * @param tall   窓の高さ（画素）
+     * @param wanted 使う人が決めた幅（CSS px。0 なら決めていない）
      */
-    static PanelPlace of(int guiWidth, int guiHeight, double guiScale, float density, int wanted) {
-        float scale = (float) (density / guiScale);
-        int width = width(css(guiWidth, guiScale, density), wanted);
-        int left = Math.max(0, guiWidth - Math.round(width * scale));
-        return new PanelPlace(left, css(guiWidth - left, guiScale, density), css(guiHeight, guiScale, density), scale, density);
+    static PanelPlace of(int window, int tall, float density, int wanted, double across, double down) {
+        int left = left(window, density, wanted);
+        return new PanelPlace(left, WebViewport.cssLength(window - left, density), WebViewport.cssLength(tall, density), density, across, down);
     }
 
-    private static int css(int gui, double guiScale, float density) { return WebViewport.cssLength((int) Math.round(gui * guiScale), density); }
+    /** 左の端。ここまでがゲームの分で、狭い窓でも 1 画素は残す。 */
+    static int left(int window, float density, int wanted) {
+        return Math.max(1, window - Math.round(width(WebViewport.cssLength(window, density), wanted) * density));
+    }
 
     /** 幅 {@code window}（CSS px）の窓でのパネルの幅。小さい窓でも、頁に半分は残す。 */
     static int width(int window, int wanted) {
@@ -45,15 +46,21 @@ record PanelPlace(int left, int width, int height, float scale, float density) {
 
     PageSize size() { return PageSize.of(width, height, density); }
 
-    boolean over(double x) { return x >= left; }
+    /** 左の端（GUI の単位）。 */
+    double edge() { return left * across; }
+
+    /** 1 CSS px が GUI の何単位か。 */
+    private double unit() { return density * across; }
+
+    boolean over(double x) { return x >= edge(); }
 
     /** 幅を変える端の上か。 */
-    boolean grip(double x) { return x >= left - GRIP_OUT * scale && x < left + GRIP_IN * scale; }
+    boolean grip(double x) { return x >= edge() - GRIP_OUT * unit() && x < edge() + GRIP_IN * unit(); }
 
     /** 左の端を {@code x} へ動かしたときの幅（CSS px）。 */
-    int widthTo(double x) { return width + (int) Math.round((left - x) / scale); }
+    int widthTo(double x) { return width + (int) Math.round((edge() - x) / unit()); }
 
-    double pageX(double x) { return (x - left) / scale; }
+    double pageX(double x) { return (x - edge()) / unit(); }
 
-    double pageY(double y) { return y / scale; }
+    double pageY(double y) { return y / (density * down); }
 }

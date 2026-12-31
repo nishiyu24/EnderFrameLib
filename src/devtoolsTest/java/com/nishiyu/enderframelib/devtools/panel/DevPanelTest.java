@@ -13,6 +13,10 @@ import com.nishiyu.enderframelib.client.SessionTesting;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.devtools.page.OpenPage;
 import com.nishiyu.enderframelib.devtools.page.PageCheck;
+import com.nishiyu.enderframelib.devtools.time.FrameSections;
+import com.nishiyu.enderframelib.devtools.time.FrameSource;
+import com.nishiyu.enderframelib.devtools.time.FrameTimes;
+import com.nishiyu.enderframelib.devtools.window.WindowSide;
 import com.nishiyu.enderframelib.resource.McResourceText;
 import com.nishiyu.enderframelib.resource.PageProblem;
 import com.nishiyu.enderframelib.resource.ProblemKind;
@@ -24,6 +28,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
@@ -41,9 +48,12 @@ class DevPanelTest {
 
     /** 頁の画面が開いている窓。GUI の 1 単位が 1 CSS px。 */
     private static final class Window extends PanelWindow {
-        boolean allowed = true;
+        boolean allowed = true, divides = true;
         @Nullable Screen screen = new AbstractEnderScreen(Component.literal("probe"), PAGE, 400, 300) { };
-        boolean page = true;
+        /** 今の「ゲームの分」（窓の全体なら null）と、ゲームを組み直した幅。 */
+        @Nullable WindowSide side;
+        final List<Integer> widths = new ArrayList<>();
+        boolean watched;
         double x, y;
         final List<String> done = new ArrayList<>();
 
@@ -51,13 +61,41 @@ class DevPanelTest {
 
         @Override @Nullable Screen screen() { return screen; }
 
-        @Override boolean hasPage() { return page; }
+        @Override void openAlone() { screen = new PanelScreen(); }
 
-        @Override int width() { return WIDTH; }
+        @Override void watch(FrameSections to) { watched = true; }
 
-        @Override int height() { return HEIGHT; }
+        @Override void unwatch() { watched = false; }
 
-        @Override double guiScale() { return 1; }
+        @Override List<String> layers() { return List.of("minecraft:hotbar", "probe:map"); }
+
+        @Override String modOf(Class<?> type) { return "probe"; }
+
+        @Override void later(Runnable run) { run.run(); }
+
+        @Override
+        void divide(@Nullable WindowSide side) {
+            this.side = side;
+            widths.add(gameWidth());
+        }
+
+        @Override @Nullable WindowSide side() { return side; }
+
+        @Override boolean divides() { return divides; }
+
+        int gameWidth() { return side == null ? WIDTH : side.gameWidth(WIDTH); }
+
+        @Override void rebuild() { done.add("rebuild"); }
+
+        @Override void closeScreen() { done.add("closeScreen"); }
+
+        @Override int pixels() { return WIDTH; }
+
+        @Override int tall() { return HEIGHT; }
+
+        @Override double across() { return 1; }
+
+        @Override double down() { return 1; }
 
         @Override float density() { return 1; }
 
@@ -65,7 +103,7 @@ class DevPanelTest {
 
         @Override double mouseY() { return y; }
 
-        @Override void closeAlone() { done.add("closeAlone"); }
+        @Override void closeAlone() { if (screen instanceof PanelScreen) screen = null; }
 
         @Override boolean isHud(SessionContext page) { return page.sessionId().equals(OTHER); }
 
@@ -103,6 +141,24 @@ class DevPanelTest {
 
         @Override public Map<String, Object> state() { return Map.of("measuring", false, "not_measuring", true, "tests", List.of(Map.of("name", "shop")), "ai_off", true); }
     };
+    /** 集める所の代わり。 */
+    private final class Clock implements FrameSource {
+        long now = 1;
+        final FrameTimes times = new FrameTimes(() -> now);
+        boolean running;
+
+        @Override public FrameTimes times() { return times; }
+
+        @Override public void run() { running = true; }
+
+        @Override public void leave() { running = false; }
+
+        @Override public void clear() { window.done.add("clear"); }
+
+        @Override public Around around() { return new Around(40, 0, 1_500_000_000L, 4_000_000_000L, 12); }
+    }
+
+    private final Clock clock = new Clock();
     private final DevPanel panel = new DevPanel();
     private final DevPanel.Input input = panel.new Input();
     private SessionContext page;
@@ -115,7 +171,7 @@ class DevPanelTest {
             McResourceText.client(name -> name.equals(text.at()) ? text : null);
         }
         ClientTemplateManager.clearCache();
-        panel.start(window, null, problems, tools);
+        panel.start(window, null, problems, tools, clock);
         page = open(PAGE, HTML);
     }
 
@@ -133,13 +189,13 @@ class DevPanelTest {
         return session;
     }
 
-    private PanelPlace place() { return PanelPlace.of(WIDTH, HEIGHT, 1, 1, 0); }
+    private PanelPlace place() { return PanelPlace.of(WIDTH, HEIGHT, 1, 0, 1, 1); }
 
     /** 描く側の 1 フレーム（絵は描かない）。 */
     private void frame() {
         time += 400;
         panel.marks().clear();
-        panel.drawn(page, 0, 0, 1);
+        if (window.screen instanceof AbstractEnderScreen) panel.drawn(page, 0, 0, 1);
         if (!panel.showing()) return;
         panel.frame(place(), window.x, window.y, time);
         SessionTesting.step(page);
@@ -175,57 +231,227 @@ class DevPanelTest {
         assertNull(shown());
         assertEquals(0, asked);
         assertFalse(panel.content().watches());
-        assertEquals(WIDTH, panel.room(WIDTH));
+        assertEquals(WIDTH, window.gameWidth());
         assertFalse(input.pressed(WIDTH - 5, 5, 0), "押したものは、画面へ届く");
 
-        panel.toggle(window.screen);
+        panel.toggle();
         frames();
         assertNotNull(shown());
         assertEquals(0, SessionTesting.read(shown(), () -> shown().dom().querySelector(".notice").getBoundingClientRect().getHeight()), "言うことが無い間は、欄も無い");
         assertTrue(panel.content().watches());
-        assertEquals(WIDTH - 450, panel.room(WIDTH), "頁を左へ寄せる");
+        assertEquals(WIDTH - 450, window.gameWidth(), "ゲームを左へ寄せる");
 
-        panel.toggle(window.screen);
+        panel.toggle();
         int before = asked;
         frames();
         assertNull(shown());
         assertEquals(before, asked);
         assertFalse(panel.content().watches());
-        assertEquals(WIDTH, panel.room(WIDTH));
+        assertEquals(WIDTH, window.gameWidth());
     }
 
     @Test
     @DisplayName("配った JAR の起動では、開発者モードを切ると、出ているパネルも消える")
     void worksOnlyWhileItIsAllowed() {
         window.allowed = false;
-        panel.toggle(window.screen);
+        panel.toggle();
         assertFalse(panel.showing());
         window.allowed = true;
         assertTrue(panel.showing());
+        panel.frameStarts();
+        assertEquals(WIDTH - 450, window.gameWidth());
         window.allowed = false;
         assertFalse(panel.showing());
-        assertEquals(WIDTH, panel.room(WIDTH));
+        panel.frameStarts();
+        assertEquals(WIDTH, window.gameWidth());
     }
 
     @Test
-    @DisplayName("頁の無い別の画面には出ず、頁の画面へ戻ると、また出る。頁の無い画面でも、F12 を押せばそこに出る")
-    void staysWithThePages() {
-        panel.toggle(window.screen);
-        Screen first = window.screen;
-        window.screen = new AbstractEnderScreen(Component.literal("other"), OTHER, 400, 300) { };
-        window.page = false;
+    @DisplayName("開いたら、閉じるまで、どの画面でも、画面の無い世界でも出す。カーソルがゲームにある間は、押せない")
+    void staysUntilItIsClosed() {
+        panel.toggle();
+        frames();
+        window.screen = new Plain();
+        assertTrue(panel.showing(), "頁の無い画面");
+        assertTrue(panel.covers(place().left() + 20, 100));
+        window.screen = null;
+        frames();
+        assertTrue(panel.showing(), "画面の無い世界");
+        assertFalse(panel.covers(place().left() + 20, 100));
+        panel.toggle();
         assertFalse(panel.showing());
-        panel.toggle(window.screen);
+    }
+
+    @Test
+    @DisplayName("開くと、ゲームの描く所そのもの（世界・HUD・画面）が、パネルの左の幅になる。重ねる形にするか、閉じると、窓の幅に戻す")
+    void givesTheGameTheRestOfTheWindow() {
+        panel.frameStarts();
+        assertEquals(List.of(), window.widths);
+        int left = place().left();
+        panel.toggle();
+        assertEquals(List.of(left), window.widths);
+        frames();
+        press(button("side"));
+        assertEquals(List.of(left, WIDTH), window.widths);
+        press(button("side"));
+        assertTrue(input.pressed(left, 300, 0));
+        assertTrue(input.dragged(left - 100, 300));
+        assertTrue(input.released(left - 100, 300, 0));
+        assertEquals(List.of(left, WIDTH, left, left - 100), window.widths);
+        panel.toggle();
+        assertEquals(List.of(left, WIDTH, left, left - 100, WIDTH), window.widths);
+        window.widths.clear();
+        panel.frameStarts();
+        assertEquals(List.of(), window.widths, "閉じた後は、もう触らない");
+    }
+
+    @Test
+    @DisplayName("窓の大きさが変わっても、ゲームの幅は、その窓でのパネルの左に合う。端をつかんで変えた幅も残る")
+    void followsTheWindow() {
+        panel.toggle();
+        frames();
+        for (int wide : new int[]{640, 854, 1920, 2560}) assertEquals(PanelPlace.of(wide, HEIGHT, 1, 0, 1, 1).left(), window.side.gameWidth(wide), "窓 " + wide);
+        int left = place().left();
+        assertTrue(input.pressed(left, 300, 0));
+        assertTrue(input.dragged(left - 100, 300));
+        assertTrue(input.released(left - 100, 300, 0));
+        assertEquals(PanelPlace.of(1920, HEIGHT, 1, 550, 1, 1).left(), window.side.gameWidth(1920));
+    }
+
+    @Test
+    @DisplayName("パネルの頁を窓に直に写せない所（Vulkan）では、ゲームを狭めず、上に重ねる")
+    void staysOnTopWhereItCannotDivide() {
+        window.divides = false;
+        panel.toggle();
+        frames();
+        panel.frameStarts();
         assertTrue(panel.showing());
-        window.screen = first;
-        window.page = true;
-        assertTrue(panel.showing());
+        assertEquals(WIDTH, window.gameWidth());
+        assertEquals(List.of(), window.widths);
+    }
+
+    @Test
+    @DisplayName("世界を離れてパネルの頁が先に閉じていても、閉じれば、計測も聞き手もゲームに残らない")
+    void leavesNothingBehindWithoutItsPage() {
+        panel.toggle();
+        panel.frameStarts();
+        frames();
+        press(button("tab:time"));
+        assertTrue(clock.running && window.watched);
+        ClientWebManager.clearSession(DevPanel.ID);
+        panel.toggle();
+        assertFalse(clock.running);
+        assertFalse(window.watched);
+    }
+
+    /** 頁の無い、ふつうの画面。 */
+    private static class Plain extends Screen {
+        final Button deep = new Button(30, 40, 80, 20, "Deep");
+
+        Plain() {
+            super(Component.literal("Settings"));
+            width = 1000;
+            height = HEIGHT;
+            addWidget(deep);
+            addWidget(new Button(30, 80, 80, 20, "Far"));
+        }
+    }
+
+    private static final class Button extends AbstractWidget {
+        Button(int x, int y, int width, int height, String text) { super(x, y, width, height, Component.literal(text)); }
+
+        @Override protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
+
+        @Override protected void updateWidgetNarration(NarrationElementOutput to) {}
+    }
+
+    @Test
+    @DisplayName("頁の無い画面では、その画面の部品を木で見せ、「選ぶ」で部品を選べる。中身は、クラスと MOD と場所")
+    void looksAtAnyScreenOfTheGame() {
+        window.screen = new Plain();
+        panel.toggle();
+        frames();
+        assertNull(panel.content().target());
+        assertEquals("game:", SessionTesting.read(shown(), () -> ((io.github.bulixengine.web.HTMLSelectElement) shown().dom().querySelector("select")).getValue()));
+        String tree = text("#tree_rows");
+        assertTrue(tree.contains("Plain \"Settings\"") && tree.contains("Button \"Deep\"") && tree.contains("HUD"), tree);
+        press(button("pick"));
+        assertTrue(input.pressed(35, 45, 0));
+        assertTrue(input.released(35, 45, 0));
+        frames();
+        assertTrue(text(".row.on").contains("Deep"), text(".row.on"));
+        String details = text(".details");
+        assertTrue(details.contains(Button.class.getName()) && details.contains("probe") && details.contains("30, 40 · 80 × 20"), details);
+        assertEquals(0, SessionTesting.read(shown(), () -> shown().dom().querySelector(button("detail:style")).getBoundingClientRect().getHeight()), "スタイルは、頁の要素だけ");
+        press(button("reload"));
+        press(button("shut"));
+        assertEquals(List.of("rebuild", "closeScreen"), window.done);
+    }
+
+    @Test
+    @DisplayName("画面が替わると、前の画面の部品は残らない。頁が出れば、頁へ付いていく")
+    void followsWhatIsInFront() {
+        window.screen = new Plain();
+        panel.toggle();
+        frames();
+        window.screen = null;
+        frames();
+        String tree = text("#tree_rows");
+        assertTrue(!tree.contains("Deep") && tree.contains("probe:map"), tree);
+        window.screen = new AbstractEnderScreen(Component.literal("probe"), PAGE, 400, 300) { };
+        frames();
+        assertEquals(page, panel.content().target());
+    }
+
+    @Test
+    @DisplayName("「時間」の札を出している間だけ集める。処理は長い順に並び、数と図が出る。止めると集めない")
+    void showsTheTimeOfTheGame() {
+        panel.toggle();
+        frames();
+        assertFalse(clock.running);
+        press(button("tab:time"));
+        assertTrue(clock.running);
+        assertTrue(text(".numbers").contains("–"), "集め終わるまで、数は出さない");
+        fakeSecond();
+        frames();
+        String tree = text("#times_rows");
+        assertTrue(tree.indexOf("render") >= 0 && tree.indexOf("render") < tree.indexOf("tick") && tree.contains("mymod:map"), tree);
+        String numbers = text(".numbers");
+        for (String each : List.of("fps100", "frame10.0 ms", "gpu40%", "memory1.5 / 4.0 GB", "server–")) assertTrue(numbers.contains(each), numbers);
+        assertTrue(SessionTesting.read(shown(), () -> shown().element("graph_bars").getAttribute("d")).length() > 20);
+        press(button("time:slowest"));
+        assertEquals("on", SessionTesting.read(shown(), () -> shown().dom().querySelector(button("time:slowest")).getAttribute("class")).strip());
+        press(button("time:hold"));
+        assertFalse(clock.running);
+        press(button("time:clear"));
+        assertTrue(clock.running && window.done.contains("clear"));
+        press(button("tab:elements"));
+        assertFalse(clock.running);
+        press(button("tab:time"));
+        panel.toggle();
+        assertFalse(clock.running, "閉じたら、集めない");
+    }
+
+    /** 1 秒を少し超える、同じ形のフレーム。 */
+    private void fakeSecond() {
+        FrameSections to = clock.times.sections();
+        for (int i = 0; i < 120; i++) {
+            to.startTick();
+            to.push("tick");
+            clock.now += 1_000_000;
+            to.popPush("render");
+            to.push("mymod:map");
+            clock.now += 9_000_000;
+            to.pop();
+            to.pop();
+            to.endTick();
+        }
     }
 
     @Test
     @DisplayName("パネルの上の入力は、全てパネルが取る。外の入力は取らない")
     void takesTheInputOverIt() {
-        panel.toggle(window.screen);
+        panel.toggle();
         frames();
         int left = place().left();
         assertTrue(panel.covers(left + 20, 100));
@@ -246,7 +472,7 @@ class DevPanelTest {
     void picksAnElementOfThePage() {
         List<String> clicked = new ArrayList<>();
         page.post(() -> page.element("buy").addEventListener("click", e -> clicked.add("click")));
-        panel.toggle(window.screen);
+        panel.toggle();
         frames();
         press(button("pick"));
         assertTrue(panel.picking());
@@ -270,7 +496,7 @@ class DevPanelTest {
     @Test
     @DisplayName("木の行を押すと選び、▸ で開け閉めする。選んだ後は、矢印のキーで動ける")
     void walksTheTree() {
-        panel.toggle(window.screen);
+        panel.toggle();
         frames();
         assertEquals("8", text(".tabs small"), "閉じた枝の中も数える");
         press(".row:nth-child(5)");
@@ -282,7 +508,7 @@ class DevPanelTest {
         assertTrue(panel.content().key(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT));
         frames();
         assertTrue(text(".row.on").startsWith("▸"), text(".row.on"));
-        assertFalse(text("#rows").contains("id=\"buy\""));
+        assertFalse(text("#tree_rows").contains("id=\"buy\""));
         press(button("tab:tools"));
         assertFalse(panel.content().key(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN), "木を出していない間は、使わない");
     }
@@ -290,40 +516,35 @@ class DevPanelTest {
     @Test
     @DisplayName("頁が変わると、木にも出る。変わらなければ、読み直さない")
     void followsThePage() {
-        panel.toggle(window.screen);
+        panel.toggle();
         frames();
         var row = SessionTesting.read(shown(), () -> shown().dom().querySelector(".row"));
         frames();
         assertEquals(row, SessionTesting.read(shown(), () -> shown().dom().querySelector(".row")));
         page.post(() -> page.element("p").setTextContent("changed"));
         frames();
-        assertTrue(text("#rows").contains("changed"), text("#rows"));
+        assertTrue(text("#tree_rows").contains("changed"), text("#tree_rows"));
 
         page.post(() -> page.loadLocalHtml(HTML.replace("text", "read again"), 400, 300));
         SessionTesting.step(page);
         frames();
-        assertTrue(text("#rows").contains("read again"), "初めから読み直した頁も、枝を開いて出す: " + text("#rows"));
+        assertTrue(text("#tree_rows").contains("read again"), "初めから読み直した頁も、枝を開いて出す: " + text("#tree_rows"));
     }
 
     @Test
     @DisplayName("欄で別の頁を選べる。パネル自身は並ばず、頁の一覧にも入らない。題の無い頁も、名前で分かる")
     void choosesAnotherPage() {
         SessionContext other = open(OTHER, "<p id=q>other</p>");
-        panel.toggle(window.screen);
+        panel.toggle();
         frames();
         assertEquals(page, panel.content().target());
         String options = text("select");
         assertTrue(options.contains("Shop") && options.contains(OTHER) && !options.contains(DevPanel.ID), options);
         assertEquals(PAGE, SessionTesting.read(shown(), () -> ((io.github.bulixengine.web.HTMLSelectElement) shown().dom().querySelector("select")).getValue()));
         assertFalse(OpenPage.all().stream().anyMatch(p -> p.session().sessionId().equals(DevPanel.ID)));
-        shown().post(() -> {
-            var select = (io.github.bulixengine.web.HTMLSelectElement) shown().dom().querySelector("select");
-            select.setValue(OTHER);
-            select.dispatchEvent(SessionTesting.event(shown().dom(), "change"));
-        });
-        frames();
+        chooseInTheList(OTHER);
         assertEquals(other, panel.content().target());
-        assertTrue(text("#rows").contains("id=\"q\""), text("#rows"));
+        assertTrue(text("#tree_rows").contains("id=\"q\""), text("#tree_rows"));
         press(button("shut"));
         press(button("reload"));
         assertEquals(List.of("close " + OTHER, "reload " + OTHER), window.done);
@@ -331,28 +552,52 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("頁が 1 つも無い世界で開くと、道具から始まり、欄は頁が無いと言う。頁が出れば、それを見る")
+    @DisplayName("欄で選んだ頁が閉じると、一番手前の頁に戻る。欄の選択も同じ頁になる")
+    void leavesAPageThatWasClosed() {
+        SessionContext other = open(OTHER, "<p id=q>other</p>");
+        panel.toggle();
+        frames();
+        chooseInTheList(OTHER);
+        assertEquals(other, panel.content().target());
+        ClientWebManager.clearSession(OTHER);
+        frames();
+        assertEquals(page, panel.content().target());
+        assertEquals(PAGE, SessionTesting.read(shown(), () -> ((io.github.bulixengine.web.HTMLSelectElement) shown().dom().querySelector("select")).getValue()));
+    }
+
+    /** 使う人が、欄で {@code id} を選ぶ。 */
+    private void chooseInTheList(String id) {
+        shown().post(() -> {
+            var select = (io.github.bulixengine.web.HTMLSelectElement) shown().dom().querySelector("select");
+            select.setValue(id);
+            select.dispatchEvent(SessionTesting.event(shown().dom(), "change"));
+        });
+        frames();
+    }
+
+    @Test
+    @DisplayName("頁が 1 つも無い世界で開くと、道具から始まり、欄はゲームの画面。頁が出れば、それを見る")
     void startsWithTheToolsInAnEmptyWorld() {
         ClientWebManager.clearSession(PAGE);
         panel.content().openedAlone();
-        panel.toggle(window.screen);
+        panel.toggle();
         for (int i = 0; i < 4; i++) {
             time += 400;
             panel.frame(place(), window.x, window.y, time);
             SessionTesting.step(shown());
         }
         assertTrue(SessionTesting.read(shown(), () -> shown().dom().querySelector(button("tool:devkit")).getBoundingClientRect().getHeight() > 0));
-        assertEquals("enderframelib_devtools.panel.no_page.name", text("select"));
+        assertTrue(text("select").startsWith("enderframelib_devtools.panel.game"), text("select"));
         page = open(PAGE, HTML);
         frames();
         assertEquals(page, panel.content().target());
-        assertTrue(text("select").startsWith("Shop"), text("select"));
+        assertTrue(text("select").contains("Shop"), text("select"));
     }
 
     @Test
     @DisplayName("間違いの札は、数と、直す所と、何が間違いかを出す")
     void listsTheProblems() {
-        panel.toggle(window.screen);
+        panel.toggle();
         frames();
         assertEquals("", text(".tabs b"));
         found.add(new PageProblem(ProblemKind.FILE, "gone.css", "", "mymod:ui/shop.html", 12, 3));
@@ -365,7 +610,7 @@ class DevPanelTest {
     @Test
     @DisplayName("道具のボタンは、名前どおりの道具を動かし、答えをパネルに出す")
     void runsTheTools() {
-        panel.toggle(window.screen);
+        panel.toggle();
         frames();
         press(button("tab:tools"));
         assertEquals(0, SessionTesting.read(shown(), () -> shown().dom().querySelector(button("tool:profile.stop")).getBoundingClientRect().getHeight()), "測っていない間は、やめるボタンを出さない");
@@ -379,17 +624,17 @@ class DevPanelTest {
     @Test
     @DisplayName("上のボタン: 重ねる形にすると頁の幅が戻り、「閉じる」でパネルが閉じる。端をつかむと幅が変わる")
     void changesItsShape() {
-        panel.toggle(window.screen);
+        panel.toggle();
         frames();
         press(button("side"));
-        assertEquals(WIDTH, panel.room(WIDTH));
+        assertEquals(WIDTH, window.gameWidth());
         press(button("side"));
         int left = place().left();
         assertTrue(input.pressed(left, 300, 0));
         assertTrue(input.dragged(left - 100, 300));
-        assertEquals(left, panel.room(WIDTH), "動かしている間は、組み直さない");
+        assertEquals(left, window.gameWidth(), "動かしている間は、組み直さない");
         assertTrue(input.released(left - 100, 300, 0));
-        assertEquals(left - 100, panel.room(WIDTH));
+        assertEquals(left - 100, window.gameWidth());
         shown().post(() -> ((io.github.bulixengine.web.HTMLElement) shown().dom().querySelector(button("hide"))).click());
         assertFalse(panel.showing());
         assertNull(shown());

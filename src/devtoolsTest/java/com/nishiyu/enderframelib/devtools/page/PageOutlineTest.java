@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
+import com.nishiyu.enderframelib.devtools.tree.Outline;
 import io.github.bulixengine.host.ElementHandle;
 import java.util.HashSet;
 import java.util.List;
@@ -32,15 +33,15 @@ class PageOutlineTest {
 
     private static ElementHandle handle(SessionContext session, String id) { return SessionTesting.read(session, () -> session.view().elements().handle(session.element(id))); }
 
-    private static List<String> lines(PageOutline outline) {
-        return outline.rows().stream().map(r -> r.depth() + " " + r.tag() + (r.attributes().containsKey("id") ? "#" + r.attributes().get("id") : "") + (r.open() ? " -" : r.parent() ? " +" : "")).toList();
+    private static List<String> lines(Outline<ElementHandle> outline) {
+        return outline.rows().stream().map(r -> r.depth() + " " + r.text().replaceAll("^<(\\w+)(?: id=\"(\\w+)\")?>.*$", "$1#$2").replaceAll("#$", "") + (r.open() ? " -" : r.parent() ? " +" : "")).toList();
     }
 
     @Test
     @DisplayName("初めは浅い所だけを開き、閉じた枝の中は並べない。数は、閉じた枝の中も数える")
     void opensOnlyTheTopAtFirst() {
         SessionContext session = open(PAGE);
-        PageOutline outline = new OpenPage(session).outline(null, null).join();
+        Outline<ElementHandle> outline = new OpenPage(session).outline(null, null).join();
         assertEquals(List.of("0 html -", "1 head", "1 body -", "2 main#top -", "3 section#a +", "3 section#b"), lines(outline));
         assertEquals(10, outline.total());
         assertFalse(outline.left());
@@ -51,13 +52,13 @@ class PageOutlineTest {
     void opensTheWayToAnElement() {
         SessionContext session = open(PAGE);
         OpenPage page = new OpenPage(session);
-        PageOutline first = page.outline(null, null).join();
-        PageOutline shown = page.outline(first.open(), handle(session, "deeper")).join();
+        Outline<ElementHandle> first = page.outline(null, null).join();
+        Outline<ElementHandle> shown = page.outline(first.open(), handle(session, "deeper")).join();
         assertEquals(List.of("0 html -", "1 head", "1 body -", "2 main#top -", "3 section#a -", "4 p#deep -", "5 b#deeper", "5 i", "4 p", "3 section#b"), lines(shown));
         assertEquals(6, shown.indexOf(handle(session, "deeper")));
         Set<ElementHandle> folded = new HashSet<>(shown.open());
         folded.remove(handle(session, "top"));
-        PageOutline closed = page.outline(folded, null).join();
+        Outline<ElementHandle> closed = page.outline(folded, null).join();
         assertEquals(List.of("0 html -", "1 head", "1 body -", "2 main#top +"), lines(closed));
         assertEquals(-1, closed.indexOf(handle(session, "deeper")));
     }
@@ -65,10 +66,10 @@ class PageOutlineTest {
     @Test
     @DisplayName("行の数には上限があり、残りがあることが分かる")
     void stopsAtTheMost() {
-        SessionContext session = open("<main>" + "<i></i>".repeat(PageOutline.MOST) + "</main>");
+        SessionContext session = open("<main>" + "<i></i>".repeat(Outline.MOST) + "</main>");
         OpenPage page = new OpenPage(session);
-        PageOutline all = page.outline(page.outline(null, SessionTesting.read(session, () -> session.view().elements().handle(session.dom().querySelector("i")))).join().open(), null).join();
-        assertEquals(PageOutline.MOST, all.rows().size());
+        Outline<ElementHandle> all = page.outline(page.outline(null, SessionTesting.read(session, () -> session.view().elements().handle(session.dom().querySelector("i")))).join().open(), null).join();
+        assertEquals(Outline.MOST, all.rows().size());
         assertTrue(all.left());
     }
 

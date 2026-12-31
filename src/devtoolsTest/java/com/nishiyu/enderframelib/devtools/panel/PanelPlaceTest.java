@@ -28,17 +28,19 @@ class PanelPlaceTest {
     }
 
     @Test
-    @DisplayName("GUI の倍率と OS の拡大率が違っても、パネルは窓の右の端まで届き、点が合う")
+    @DisplayName("OS の拡大率が違っても、パネルは窓の右の端まで届く。GUI の 1 単位が何画素でも、点が合う")
     void reachesTheRightEdge() {
-        for (double gui : new double[]{1, 2, 3, 4}) for (float density : new float[]{1, 1.5f, 2}) {
-            int guiWidth = (int) Math.ceil(1920 / gui), guiHeight = (int) Math.ceil(1080 / gui);
-            PanelPlace at = PanelPlace.of(guiWidth, guiHeight, gui, density, 0);
-            assertEquals(guiWidth, at.left() + at.width() * at.scale(), 1.01 * at.scale(), "gui " + gui + " density " + density);
-            assertEquals(at.width(), at.pageX(guiWidth), 1.01);
-            assertTrue(at.over(at.left()));
-            assertFalse(at.over(at.left() - 1));
-            assertTrue(at.grip(at.left()));
-            assertEquals(at.width() + 100, at.widthTo(at.left() - 100 * at.scale()), 1);
+        for (double gui : new double[]{1, 2, 3, 4}) for (float density : new float[]{1, 1.25f, 1.5f, 2}) {
+            PanelPlace at = PanelPlace.of(1920, 1080, density, 0, 1 / gui, 1 / gui);
+            assertEquals(1920, at.left() + at.width() * density, 1.01 * density, "density " + density);
+            double edge = at.left() / gui;
+            assertEquals(edge, at.edge(), 1e-9);
+            assertEquals(at.width(), at.pageX(1920 / gui), 1.01);
+            assertEquals(at.height(), at.pageY(1080 / gui), 1.01);
+            assertTrue(at.over(edge));
+            assertFalse(at.over(edge - 1 / gui));
+            assertTrue(at.grip(edge));
+            assertEquals(at.width() + 100, at.widthTo(edge - 100 * density / gui), 1);
         }
     }
 }

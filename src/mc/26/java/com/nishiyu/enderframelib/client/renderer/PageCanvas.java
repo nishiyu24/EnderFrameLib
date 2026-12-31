@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceFog;
 import io.github.bulixengine.host.TextureHandle;
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -36,11 +37,16 @@ public final class PageCanvas {
     private final PoseStack poses;
     /** 世界の描く口（GUI と、見せない描画では null）。 */
     private final @Nullable SubmitNodeCollector world;
+    /** 貼らずに、頁の絵を受け取る人（無ければ null）。 */
+    private final @Nullable Consumer<TextureHandle> taker;
 
-    private PageCanvas(@Nullable GuiGraphicsExtractor gui, PoseStack poses, @Nullable SubmitNodeCollector world) {
+    private PageCanvas(@Nullable GuiGraphicsExtractor gui, PoseStack poses, @Nullable SubmitNodeCollector world) { this(gui, poses, world, null); }
+
+    private PageCanvas(@Nullable GuiGraphicsExtractor gui, PoseStack poses, @Nullable SubmitNodeCollector world, @Nullable Consumer<TextureHandle> taker) {
         this.gui = gui;
         this.poses = poses;
         this.world = world;
+        this.taker = taker;
     }
 
     static PageCanvas world(PoseStack poses, SubmitNodeCollector nodes) {
@@ -57,6 +63,13 @@ public final class PageCanvas {
     public static PageCanvas offScreen(float scale) {
         PageCanvas canvas = new PageCanvas(null, new PoseStack(), null);
         canvas.push(0, 0, scale);
+        return canvas;
+    }
+
+    /** 貼らずに、描き終えた頁の絵（事前乗算・行は上から）を {@code taker} に渡す。1 CSS px を {@code density} 画素で描く。描けなければ、何も渡さない。 */
+    public static PageCanvas picture(float density, Consumer<TextureHandle> taker) {
+        PageCanvas canvas = new PageCanvas(null, new PoseStack(), null, taker);
+        canvas.push(0, 0, (float) (density / Minecraft.getInstance().getWindow().getGuiScale()));
         return canvas;
     }
 
@@ -90,6 +103,7 @@ public final class PageCanvas {
     public void flush() {}
 
     void page(TextureHandle texture, int w, int h, boolean inWorld, float opacity, boolean repainted) {
+        if (taker != null) taker.accept(texture);
         if (gui == null && world == null) return;
         PageTexture page = PageTexture.of(texture);
         if (gui != null) {

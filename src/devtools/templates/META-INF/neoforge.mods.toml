@@ -21,6 +21,9 @@ versionRange="[${mod_version}]"
 ordering="AFTER"
 side="BOTH"
 
+[[mixins]]
+config="${mod_id}_devtools.mixins.json"
+
 [[dependencies.${mod_id}_devtools]]
 modId="neoforge"
 type="required"

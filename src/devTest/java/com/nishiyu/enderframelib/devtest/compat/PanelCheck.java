@@ -12,7 +12,6 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.sleep;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.NativeImage;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.Ui;
@@ -21,7 +20,9 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
 import com.nishiyu.enderframelib.devtools.game.OsInput;
+import com.nishiyu.enderframelib.devtools.window.SharedWindow;
 import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.HTMLSelectElement;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -44,7 +45,7 @@ import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * F12 のパネルの実機の確認（EF13-12）。{@code panel} は全てのボタンを押して結果を見る。{@code overlap} は、ツールチップ・通知・見本のデスクトップの窓・JEI
+ * F12 のパネルの実機の確認（EF13-12。ゲームの画面と時間は {@link GamePanelCheck}）。{@code panel} は全てのボタンを押して結果を見る。{@code overlap} は、ツールチップ・通知・見本のデスクトップの窓・JEI
  * （{@code -PefJei}）が重なっても隠れないことを画素で見る。{@code shapes} は、頁の無い世界・小さい窓・幅の変更・要素の多い頁を撮る。
  */
 final class PanelCheck {
@@ -62,7 +63,7 @@ final class PanelCheck {
 
     private static @Nullable SessionContext panel() { return ClientWebManager.getSession(PANEL); }
 
-    private static <T> T read(Function<SessionContext, T> logic, T none) {
+    static <T> T read(Function<SessionContext, T> logic, T none) {
         SessionContext panel = panel();
         if (panel == null) return none;
         try {
@@ -73,12 +74,12 @@ final class PanelCheck {
         }
     }
 
-    private static String text(String selector) { return read(p -> p.dom().querySelector(selector) == null ? "" : p.dom().querySelector(selector).getTextContent().strip(), ""); }
+    static String text(String selector) { return read(p -> p.dom().querySelector(selector) == null ? "" : p.dom().querySelector(selector).getTextContent().strip(), ""); }
 
-    private static boolean has(String selector) { return read(p -> p.dom().querySelector(selector) != null && p.dom().querySelector(selector).getBoundingClientRect().getWidth() > 0, false); }
+    static boolean has(String selector) { return read(p -> p.dom().querySelector(selector) != null && p.dom().querySelector(selector).getBoundingClientRect().getWidth() > 0, false); }
 
     /** 要素の真ん中（左へ寄せて 40 px まで）と、その要素を送る箱の上下。パネルの頁の px。 */
-    private static double[] box(String selector) {
+    static double[] box(String selector) {
         double[] at = read(p -> {
             Element e = p.dom().querySelector(selector), scroll = e == null ? null : e.closest(".scroll");
             if (e == null || e.getBoundingClientRect().getWidth() <= 0) return null;
@@ -91,16 +92,16 @@ final class PanelCheck {
     }
 
     /** パネルの頁の px を、GUI の座標へ。 */
-    private static double[] gui(double x, double y) {
+    static double[] gui(double x, double y) {
         SessionContext panel = panel();
         return on(() -> {
             double k = MC.getWindow().getGuiScaledHeight() / (double) panel.height();
-            return new double[] {MC.getWindow().getGuiScaledWidth() - (panel.width() - x) * k, y * k};
+            return new double[] {SharedWindow.of(MC.getWindow()).enderframelib$pixels() * (double) MC.getWindow().getGuiScaledWidth() / MC.getWindow().getWidth() - (panel.width() - x) * k, y * k};
         });
     }
 
     /** 見える所までホイールで送り、本物の入力の口で押す。 */
-    private static void press(String selector) {
+    static void press(String selector) {
         double[] at = box(selector);
         for (int i = 0; i < 40 && (at[1] < at[2] + 6 || at[1] > at[3] - 6); i++) {
             OnPage.move(gui(at[0], (at[2] + at[3]) / 2));
@@ -119,14 +120,14 @@ final class PanelCheck {
     private static int rows() {
         return read(p -> {
             int n = 0;
-            for (var row : p.dom().querySelectorAll(".row")) n++;
+            for (var row : p.dom().querySelectorAll("#tree_rows .row")) n++;
             return n;
         }, 0);
     }
 
-    private static void button(String action) { press("[onclick='" + action + "']"); }
+    static void button(String action) { press("[onclick='" + action + "']"); }
 
-    private static boolean shows(String action) { return has("[onclick='" + action + "']"); }
+    static boolean shows(String action) { return has("[onclick='" + action + "']"); }
 
     /** 道具を動かし、答えの行を返す（{@code expected} が出るまで待つ）。 */
     private static String tool(String name, String expected) {
@@ -135,24 +136,71 @@ final class PanelCheck {
         return text(".output .scroll");
     }
 
-    private static void f12() {
+    static void f12() {
         doing(() -> key(InputConstants.KEY_F12));
         frames(3);
     }
 
-    private static boolean opened() { return until(() -> panel() != null && panel().frame().hasScene() && has(".tabs button"), 5000); }
+    /** 画面もパネルも閉じる（画面の無い所では、1 度目の F12 でカーソルがパネルへ移り、2 度目で閉じる）。 */
+    static void shut() {
+        closeAll();
+        for (int i = 0; i < 3 && panel() != null; i++) {
+            f12();
+            frames(5);
+        }
+        closeAll();
+    }
+
+    /** 欄で選んである物（頁の ID か {@code game:}）。 */
+    static String looking() { return read(p -> ((HTMLSelectElement) p.dom().querySelector("select")).getValue(), ""); }
+
+    static boolean opened() { return until(() -> panel() != null && panel().frame().hasScene() && has(".tabs button"), 5000); }
 
     private static double screenWidth() { return on(() -> (double) MC.getWindow().getGuiScaledWidth()); }
 
     private static double screenHeight() { return on(() -> (double) MC.getWindow().getGuiScaledHeight()); }
 
-    private static double left() { return gui(0, 0)[0]; }
+    /** パネルの左の端（GUI の単位と、窓の画素）。 */
+    static double left() { return gui(0, 0)[0]; }
 
-    private static void away() { OnPage.move(new double[] {2, 2}); }
+    static int leftPixels() {
+        double left = left();
+        return on(() -> (int) Math.round(left * MC.getWindow().getWidth() / MC.getWindow().getGuiScaledWidth()));
+    }
+
+    /** 窓の全体の幅（画素）。 */
+    static int pixels() { return on(() -> SharedWindow.of(MC.getWindow()).enderframelib$pixels()); }
+
+    /** ゲームの描く所の幅（画素）。Minecraft が答える窓の幅と、描いた絵の幅が同じかも見る。 */
+    static int game() {
+        int[] size = on(() -> new int[] {MC.getWindow().getWidth(), Picture.size()[0]});
+        if (size[0] != size[1]) say(false, "窓の幅の答え %d と、描いた絵の幅 %d が違う", size[0], size[1]);
+        return size[0];
+    }
+
+    /** ゲームが、パネルの左だけに描かれ、残りはパネルで埋まっている。 */
+    static void divided(String when) {
+        frames(3);
+        int game = game(), all = pixels(), left = leftPixels();
+        WindowShot shot = WindowShot.take();
+        int back = 0, panel = 0;
+        for (int y = 0; y < shot.height(); y += 7) for (int x = game + 2; x < all; x += 7) {
+            panel++;
+            int c = shot.at(x, y);
+            if ((c >> 16 & 255) < 60 && (c >> 8 & 255) < 60 && (c & 255) < 70) back++;
+        }
+        int bar = shot.at(all - 6, 4), under = shot.at(all - 6, shot.height() - 4);
+        say(game < all && Math.abs(game - left) <= 1 && shot.width() == all && back > panel * 0.6 && bar == 0x1D2329 && under == 0x14181D,
+                "%s: ゲームはパネルの左だけ（ゲーム %d、パネルの左 %d、窓 %d 画素）、右はパネル（地 %d / %d、上の帯 %06X、下 %06X）", when, game, left, all, back, panel, bar, under);
+    }
+
+    static void whole(String when) { say(game() == pixels(), "%s: ゲームは窓の全体（%d / %d 画素）", when, game(), pixels()); }
+
+    static void away() { OnPage.move(new double[] {2, 2}); }
 
     // ------------------------------------------------------------------ 頁
 
-    private static void shop() {
+    static void shop() {
         PagesCheck.server(p -> EnderFrameAPI.get().open(p, Ui.html("""
                 <title>Shop</title><style>body{margin:0;background:#2b3a4a;color:white;font:16px sans-serif} h1{margin:12px;font-size:22px} #buy{margin:12px;padding:8px 20px;background:#2f8f5b;color:white}</style>
                 <h1>Shop</h1><p>Gold: <span id=gold>{{gold}}</span></p><button id=buy onclick="server:buy">Buy</button><p><input id=name value=Alex></p>""").session(SHOP)).set("gold", 120)
@@ -161,13 +209,13 @@ final class PanelCheck {
         sleep(300);
     }
 
-    private static double[] page(String selector) {
+    static double[] page(String selector) {
         double[] at = OnPage.at(selector);
         if (at == null) throw new IllegalStateException("頁に " + selector + " が無い");
         return at;
     }
 
-    private static void closeAll() {
+    static void closeAll() {
         doing(() -> MC.setScreen(null));
         until(() -> on(() -> MC.screen == null), 3000);
     }
@@ -184,13 +232,14 @@ final class PanelCheck {
             above();
             elements();
             pages();
+            GamePanelCheck.time();
             tools();
             inWorld();
             all();
         } finally {
             Files.deleteIfExists(TEST);
             doing(() -> MC.keyboardHandler.setClipboard(clipboard));
-            closeAll();
+            shut();
         }
     }
 
@@ -205,10 +254,12 @@ final class PanelCheck {
         double wide = on(() -> (double) ((EnderScreen) MC.screen).getWebViewportBounds().getWidth());
         say(wide <= left() + 1, "頁は左へ寄る（頁の幅 %.0f、パネルの左 %.0f）", wide, left());
         away();
+        divided("頁の画面");
         shot("panel-1-beside");
         button("side");
         sleep(400);
         say(on(() -> ((EnderScreen) MC.screen).getWebViewportBounds().getWidth()) > left() + 20, "「寄せる」を切ると、頁の幅が元に戻る");
+        whole("「寄せる」を切ると");
         away();
         shot("panel-2-over");
         say(Math.abs(page("#buy")[0] - before) < 2, "頁の要素も、元の所");
@@ -268,14 +319,14 @@ final class PanelCheck {
         shot("panel-6-choosing");
         doing(() -> key(InputConstants.KEY_DOWN));
         doing(() -> key(InputConstants.KEY_RETURN));
-        boolean chosen = until(() -> text("#rows").contains("id=\"h\""), 3000);
-        say(chosen, "欄で HUD の頁を選べる: %s", text("#rows"));
+        boolean chosen = until(() -> text("#tree_rows").contains("id=\"h\""), 3000);
+        say(chosen, "欄で HUD の頁を選べる: %s", text("#tree_rows"));
         button("tab:problems");
         say(until(() -> text(".bad").contains("colour"), 5000), "その頁の間違いが出る: %s", text(".bad"));
         shot("panel-7-problems");
         button("shut");
         say(until(() -> ClientWebManager.getSession(HUD) == null, 3000), "「頁を閉じる」で HUD が消える");
-        say(on(() -> MC.screen instanceof EnderScreen) && until(() -> text("select").startsWith("Shop"), 3000), "開いている画面は残り、欄は残った頁へ移る: %s", text("select"));
+        say(on(() -> MC.screen instanceof EnderScreen) && until(() -> looking().equals(SHOP), 3000), "開いている画面は残り、欄は残った頁へ移る: %s", looking());
         button("tab:elements");
         say(until(() -> has("#tree"), 2000), "要素の札へ戻れる");
     }
@@ -354,7 +405,9 @@ final class PanelCheck {
         sleep(1500);
         shot("panel-12-placed");
         doing(() -> key(InputConstants.KEY_ESCAPE));
-        say(until(() -> panel() == null && on(() -> MC.screen == null), 3000), "Esc で世界へ戻り、パネルも消える");
+        say(until(() -> on(() -> MC.screen == null), 3000) && panel() != null, "Esc で遊ぶのに戻り、パネルは出たまま");
+        shut();
+        say(panel() == null, "世界でも、F12 でパネルを閉じられる");
         command("fill -8 -60 -8 8 -52 8 minecraft:air", "clear @a", "tp @a 0.5 -60 0.5 0 0");
     }
 
@@ -396,9 +449,7 @@ final class PanelCheck {
         frames(10);
         doing(() -> MC.setScreen(new InventoryScreen(MC.player)));
         sleep(300);
-        say(panel() == null, "頁の無い画面へ移ると、パネルは引っ込む");
-        f12();
-        opened();
+        say(panel() != null, "頁の無い画面へ移っても、パネルは出たまま");
         sleep(800);
         away();
         int[] plain = inside();
@@ -417,7 +468,7 @@ final class PanelCheck {
         if (on(() -> ModList.get().isLoaded("jei"))) jei();
         closeAll();
         desktop();
-        closeAll();
+        shut();
         command("gamemode creative @a", "clear @a");
     }
 
@@ -433,7 +484,7 @@ final class PanelCheck {
             say(pages.contains(SHOP) && !pages.contains(PANEL), "AI の道具の頁の一覧に、パネルは出ない: %s", pages);
             ai.call("play", "\"steps\":[{\"at\":[%.0f,%.0f]}]".formatted(gui[0] * scale, gui[1] * scale));
             frames(3);
-            long orange = java.util.Arrays.stream(inside()).filter(c -> c == 0x1E8AFF).count(); // 並びは ABGR
+            long orange = java.util.Arrays.stream(inside()).filter(c -> c == 0xFF8A1E).count();
             say(orange > 20, "AI の道具が押した所の枠は、パネルよりも手前に出る（%d 画素）", orange);
             shot("overlap-ai");
         } finally {
@@ -482,15 +533,11 @@ final class PanelCheck {
 
     /** 窓のうち、パネルの所の画素。 */
     private static int[] inside() {
-        double from = left();
-        return on(() -> {
-            try (NativeImage img = Picture.take()) {
-                int x0 = (int) Math.ceil(from * MC.getWindow().getGuiScale()) + 3, w = img.getWidth() - x0, h = img.getHeight();
-                int[] out = new int[w * h];
-                for (int i = 0; i < out.length; i++) out[i] = Picture.abgr(img, x0 + i % w, i / w) & 0xFFFFFF;
-                return out;
-            }
-        });
+        int x0 = leftPixels() + 3;
+        WindowShot shot = WindowShot.take();
+        int[] out = new int[(shot.width() - x0) * shot.height()];
+        for (int i = 0; i < out.length; i++) out[i] = shot.at(x0 + i % (shot.width() - x0), i / (shot.width() - x0));
+        return out;
     }
 
     private static void same(int[] before, String what) {
@@ -510,8 +557,7 @@ final class PanelCheck {
         sleep(800);
         away();
         shot("shape-world");
-        doing(() -> key(InputConstants.KEY_F12));
-        until(() -> on(() -> MC.screen == null), 3000);
+        shut();
         shop();
         f12();
         opened();
@@ -525,24 +571,64 @@ final class PanelCheck {
             sleep(1200);
             String name = size[0] + "x" + size[1] + (size[2] == 0 ? "" : "-gui" + size[2]);
             shot("shape-" + name);
-            note("%s: 窓 %.0f（GUI）、パネルの左 %.0f、パネルの頁 %d × %d、頁 %s", name, screenWidth(), left(), panel().width(), panel().height(), on(() -> ((EnderScreen) MC.screen).getWebViewportBounds().getWidth()));
+            divided("窓を " + name + " にして");
+            note("%s: ゲーム %.0f（GUI）、パネルの左 %.0f、パネルの頁 %d × %d、頁 %s", name, screenWidth(), left(), panel().width(), panel().height(), on(() -> ((EnderScreen) MC.screen).getWebViewportBounds().getWidth()));
         }
         doing(() -> {
             MC.options.guiScale().set(scale);
             MC.resizeDisplay();
         });
-        double was = left(), y = screenHeight() / 2;
-        OnPage.move(new double[] {was, y});
-        doing(() -> OsInput.mouse(0, true));
+        sleep(500);
+        int was = leftPixels();
+        double y = screenHeight() / 2, unit = on(() -> MC.getWindow().getGuiScale());
+        OnPage.move(new double[] {left(), y});
+        doing(() -> OsInput.mouse(InputConstants.MOUSE_BUTTON_LEFT, true));
         frames(2);
-        OnPage.move(new double[] {was - 40, y});
+        OnPage.move(new double[] {(was - 120) / unit, y});
         shot("shape-dragging");
-        doing(() -> OsInput.mouse(0, false));
+        doing(() -> OsInput.mouse(InputConstants.MOUSE_BUTTON_LEFT, false));
         sleep(800);
-        say(Math.abs(left() - (was - 40)) < 2, "端をつかんで動かすと、幅が変わる（左 %.0f → %.0f）", was, left());
+        say(Math.abs(leftPixels() - (was - 120)) <= unit, "端をつかんで動かすと、幅が変わる（左 %d → %d 画素）", was, leftPixels());
         shot("shape-wider");
+        divided("端を動かして");
+        curtain();
+        fullScreen();
         closeAll();
         many();
+    }
+
+    /** 資源を読み直す間（F3+T）も、窓の右に前の絵や屑を残さない。 */
+    private static void curtain() {
+        var done = on(MC::reloadResourcePacks);
+        until(() -> on(() -> MC.getOverlay() != null), 3000);
+        shot("shape-reloading");
+        int game = game();
+        WindowShot shot = WindowShot.take();
+        int bright = 0;
+        for (int y = 0; y < shot.height(); y += 5) for (int x = game + 2; x < shot.width(); x += 5) {
+            int c = shot.at(x, y);
+            if ((c >> 16 & 255) > 0xC0 && (c >> 8 & 255) < 0x60) bright++; // 幕は赤い
+        }
+        say(game < pixels() && bright == 0, "読み直す間の幕も、パネルの左だけに出る（右にある幕の色 %d）", bright);
+        done.join();
+        until(() -> on(() -> MC.getOverlay() == null), 60_000);
+        sleep(1500);
+        away();
+        divided("読み直した後");
+    }
+
+    /** 全画面にして戻す。窓そのものの大きさは変わらない。 */
+    private static void fullScreen() {
+        int[] before = on(() -> new int[] {SharedWindow.of(MC.getWindow()).enderframelib$units(), MC.getWindow().getScreenHeight()});
+        doing(() -> MC.options.fullscreen().set(true));
+        sleep(1500);
+        shot("shape-full");
+        divided("全画面");
+        doing(() -> MC.options.fullscreen().set(false));
+        sleep(1500);
+        int[] after = on(() -> new int[] {SharedWindow.of(MC.getWindow()).enderframelib$units(), MC.getWindow().getScreenHeight()});
+        say(java.util.Arrays.equals(before, after), "全画面から戻っても、窓の大きさは前と同じ（%s → %s）", java.util.Arrays.toString(before), java.util.Arrays.toString(after));
+        divided("全画面から戻って");
     }
 
     /** 1500 個の頁を、値を変え続けながら見る。 */
@@ -568,8 +654,7 @@ final class PanelCheck {
         moves.set(Integer.MIN_VALUE);
         note("1500 個の頁（値が動き続ける）: 1 フレーム %.2f ms、パネルを開くと %.2f ms、木の行の要素 %d、要素 %s", closed, open, rows, text(".tabs small"));
         say(rows > 5 && rows < 120, "木は、見える分の行だけを作る（%d 行）", rows);
-        f12();
-        closeAll();
+        shut();
     }
 
     private static void step(SessionContext s, AtomicInteger moves) {
@@ -580,7 +665,7 @@ final class PanelCheck {
     }
 
     /** 3 秒の平均の、1 フレームの時間（ミリ秒）。 */
-    private static double pace() {
+    static double pace() {
         sleep(500);
         int limit = on(() -> MC.options.framerateLimit().get());
         doing(() -> MC.options.framerateLimit().set(260));

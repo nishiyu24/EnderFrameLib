@@ -32,7 +32,22 @@ button:focus-visible, select:focus-visible { outline: 2px solid #35c9a5; outline
 .scroll { flex: 1; min-height: 0; overflow: auto; }
 .code { font: 12px/19px Consolas, "Cascadia Mono", monospace; }
 #tree { flex: 1.2; white-space: nowrap; }
-#rows { min-width: 100%; }
+#times { white-space: nowrap; }
+#times_rows { width: 100% !important; }
+#times .row { position: relative; overflow: hidden; }
+.ms { position: absolute; right: 0; top: 0; padding: 0 10px 0 8px; background: #14181d; color: #d5dce3; white-space: pre; }
+.row:hover .ms { background: #222a32; }
+.row.on .ms { background: #0f4a40; }
+.ms.hot { color: #ffb36b; }
+.numbers { flex: none; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1px; background: #2c353e; border-bottom: 1px solid #2c353e; }
+.numbers div { background: #14181d; padding: 5px 10px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.numbers small { display: block; color: #9fb0bf; font-size: 11px; }
+.graph { flex: none; position: relative; height: 54px; padding: 3px 0; background: #0d1013; border-bottom: 1px solid #2c353e; }
+.graph svg { display: block; width: 100%; height: 48px; }
+.graph small { position: absolute; left: 6px; top: 1px; color: #8fa1b0; font-size: 10px; }
+.tools.pair { flex: none; padding: 8px 10px 2px; }
+.self { flex: none; margin: 0; padding: 4px 10px; border-top: 1px solid #2c353e; color: #8fa1b0; font-size: 11px; }
+#tree_rows, #times_rows { min-width: 100%; }
 .row { height: 19px; padding-right: 10px; cursor: default; }
 .row:hover { background: #222a32; }
 .row.on { background: #0f4a40; }
@@ -40,11 +55,10 @@ button:focus-visible, select:focus-visible { outline: 2px solid #35c9a5; outline
 .t { color: #6cc7ff; } .n { color: #e2b86b; } .v { color: #9ad48a; } .x { color: #8fa1b0; }
 .middle { border-top: 1px solid #2c353e; }
 .details p { margin: 0; padding: 0 10px 0 20px; overflow-wrap: anywhere; }
-.details p .place { color: #8fa1b0; }
+.details p .place { float: right; margin-left: 10px; color: #8fa1b0; }
 .details p.head { padding: 7px 10px 2px; margin-top: 6px; border-top: 1px solid #262e36; }
 .details p.head:first-child { margin-top: 0; border-top: 0; }
 .details p.head .n { color: #6cc7ff; }
-.details p.head .place { float: right; margin-left: 10px; }
 .details p.lost { text-decoration: line-through; opacity: .55; }
 .details p.note { padding: 12px; font: 13px/1.5 sans-serif; }
 .details p.note .v { color: #9fb0bf; }
@@ -89,20 +103,21 @@ button:focus-visible, select:focus-visible { outline: 2px solid #35c9a5; outline
 <button onclick="reload" title="{{i18n:enderframelib_devtools.panel.reload.tip}}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a6 6 0 1 1-2-4.500M16 3v4h-4"/></svg>{{i18n:enderframelib_devtools.panel.reload}}</button>
 <button onclick="hide" title="{{i18n:enderframelib_devtools.panel.hide.tip}}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l10 10M15 5L5 15"/></svg>{{i18n:enderframelib_devtools.panel.hide}}</button>
 </div>
-<div class="which"><select data-model="page" onchange="page" data-for="p in pages" data-row-key="id"><option value="{{p.id}}">{{p.name}}</option></select><button onclick="shut" data-show="closable" title="{{i18n:enderframelib_devtools.panel.shut.tip}}">{{i18n:enderframelib_devtools.panel.shut}}</button></div>
+<div class="which"><select id="look" data-model="page" onchange="page" data-for="p in pages" data-row-key="id"><option value="{{p.id}}">{{p.name}}</option></select><button onclick="shut" data-show="closable">{{shut}}</button></div>
 <p class="notice" data-if="notice">{{notice}}</p>
+<p class="notice" id="playing" data-if="playing">{{playing_text}}</p>
 <div class="tabs">
 <button onclick="tab:elements" data-class="on:tab_elements">{{i18n:enderframelib_devtools.panel.elements}} <small>{{total}}</small></button>
 <button onclick="tab:problems" data-class="on:tab_problems">{{i18n:enderframelib_devtools.panel.problems}}<b>{{bad}}</b></button>
+<button onclick="tab:time" data-class="on:tab_time">{{i18n:enderframelib_devtools.panel.time}}</button>
 <button onclick="tab:tools" data-class="on:tab_tools">{{i18n:enderframelib_devtools.panel.tools}}</button>
 </div>
 <div class="view" data-class="on:tab_elements">
-<p class="empty" data-if="no_page">{{i18n:enderframelib_devtools.panel.no_page}}</p>
-<div class="scroll code" id="tree"><div id="rows"></div></div>
+<div class="scroll code" id="tree"><div id="tree_rows"></div></div>
 <div class="tabs middle">
-<button onclick="detail:style" data-class="on:detail_style">{{i18n:enderframelib_devtools.panel.style}}</button>
+<button onclick="detail:style" data-class="on:detail_style" data-show="of_page">{{i18n:enderframelib_devtools.panel.style}}</button>
 <button onclick="detail:attributes" data-class="on:detail_attributes">{{i18n:enderframelib_devtools.panel.attributes}}</button>
-<button onclick="detail:box" data-class="on:detail_box">{{i18n:enderframelib_devtools.panel.box}}</button>
+<button onclick="detail:box" data-class="on:detail_box" data-show="of_page">{{i18n:enderframelib_devtools.panel.box}}</button>
 </div>
 <div class="scroll">
 <div class="details code" data-for="d in details"><p class="{{d.look}}"><span class="place">{{d.place}}</span><span class="n">{{d.name}}</span><span class="v">{{d.value}}</span></p></div>
@@ -112,6 +127,14 @@ button:focus-visible, select:focus-visible { outline: 2px solid #35c9a5; outline
 <div class="view" data-class="on:tab_problems">
 <p class="empty" data-if="no_problems">{{i18n:enderframelib_devtools.panel.no_problems}}</p>
 <div class="scroll" data-for="p in problems"><div class="bad"><span class="code">{{p.place}}</span>{{p.what}} <i>{{p.times}}</i></div></div>
+</div>
+<div class="view" data-class="on:tab_time">
+<div class="numbers"><div><small>{{i18n:enderframelib_devtools.panel.time.fps}}</small>{{fps}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.frame}}</small>{{frame_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.work}}</small>{{work_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.slow}}</small>{{slow_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.worst}}</small>{{worst_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.gpu}}</small>{{gpu}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.memory}}</small>{{memory}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.collected}}</small>{{collected}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.server}}</small>{{server_ms}}</div></div>
+<div class="graph"><svg viewBox="0 0 160 48" preserveAspectRatio="none" fill="none"><path id="graph_bars" stroke="#35c9a5" stroke-width="1" d="M0 48"/><path id="graph_line" stroke="#ffb36b" stroke-width="0.500" d="M0 48"/></svg><small>{{i18n:enderframelib_devtools.panel.time.line}}</small></div>
+<div class="tools pair"><button onclick="time:average" data-class="on:time_average">{{i18n:enderframelib_devtools.panel.time.average}}</button><button onclick="time:slowest" data-class="on:time_slowest">{{i18n:enderframelib_devtools.panel.time.slowest}}</button><button onclick="time:hold" data-class="on:time_held">{{i18n:enderframelib_devtools.panel.time.hold}}</button><button onclick="time:clear">{{i18n:enderframelib_devtools.panel.time.clear}}</button></div>
+<p class="empty" data-if="time_none">{{i18n:enderframelib_devtools.panel.time.none}}</p>
+<div class="scroll code" id="times"><div id="times_rows"></div></div>
+<p class="self">{{i18n:enderframelib_devtools.panel.time.self}} {{panel_ms}}</p>
 </div>
 <div class="view" data-class="on:tab_tools">
 <div class="scroll tools">

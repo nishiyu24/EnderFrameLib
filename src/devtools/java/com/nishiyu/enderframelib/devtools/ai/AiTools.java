@@ -6,6 +6,7 @@ import com.google.gson.JsonParseException;
 import com.nishiyu.enderframelib.client.gui.PageRefresh;
 import com.nishiyu.enderframelib.devtools.DevTools;
 import com.nishiyu.enderframelib.devtools.game.GameScreen;
+import com.nishiyu.enderframelib.devtools.game.GameState;
 import com.nishiyu.enderframelib.devtools.page.ElementFacts;
 import com.nishiyu.enderframelib.devtools.page.JsonFields;
 import com.nishiyu.enderframelib.devtools.page.OnGame;
@@ -207,7 +208,7 @@ public final class AiTools {
     private static String where() {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null) return "No game";
-        return "Minecraft " + SharedConstants.getCurrentVersion().getName() + ", window " + mc.getWindow().getWidth() + " x " + mc.getWindow().getHeight() + ", " + (mc.level == null ? "not in a world" : "in a world");
+        return "Minecraft " + SharedConstants.getCurrentVersion().getName() + ", " + GameState.window() + ", " + (mc.level == null ? "not in a world" : "in a world");
     }
 
     private AiAnswer open(JsonFields f) {

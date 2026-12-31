@@ -77,6 +77,14 @@ final class Details {
         box.put("box_" + name + "_left", px(edges.left()));
     }
 
+    /** ゲームの部品の中身（{@code facts} の名前は、言語の鍵の終わり）。 */
+    static List<Map<String, String>> game(String type, Map<String, String> facts) {
+        Details to = new Details();
+        to.head(type, "");
+        facts.forEach((name, value) -> to.line(text("enderframelib_devtools.panel.game." + name), value, false));
+        return to.rows;
+    }
+
     /** 1 行の案内だけ。 */
     static List<Map<String, String>> note(String key) { return List.of(row("note", "", text(key), "")); }
 
