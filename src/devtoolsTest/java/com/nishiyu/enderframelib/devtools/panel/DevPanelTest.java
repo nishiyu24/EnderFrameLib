@@ -16,15 +16,9 @@ import com.nishiyu.enderframelib.client.gui.OwnPage;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.devtools.page.KnownPage;
 import com.nishiyu.enderframelib.devtools.page.OpenPage;
-import com.nishiyu.enderframelib.devtools.page.PageCheck;
-import com.nishiyu.enderframelib.devtools.page.PageSources;
 import com.nishiyu.enderframelib.devtools.time.FrameSections;
-import com.nishiyu.enderframelib.devtools.time.FrameSource;
-import com.nishiyu.enderframelib.devtools.time.FrameTimes;
-import com.nishiyu.enderframelib.devtools.window.WindowSide;
 import com.nishiyu.enderframelib.loader.client.KeyPress;
 import com.nishiyu.enderframelib.resource.McResourceText;
-import com.nishiyu.enderframelib.resource.PageFolder;
 import com.nishiyu.enderframelib.resource.PageProblem;
 import com.nishiyu.enderframelib.resource.ProblemKind;
 import com.nishiyu.enderframelib.resource.SourcedText;
@@ -40,268 +34,21 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
-import java.util.function.Consumer;
-import net.minecraft.client.KeyMapping;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import org.jetbrains.annotations.Nullable;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.lwjgl.glfw.GLFW;
 
-/** F12 のパネル（EF13-12）。実物の {@code panel.html} を、Minecraft の窓なしで動かす。 */
-class DevPanelTest {
-    private static final String PAGE = "devtools_panel_page", OTHER = "devtools_panel_other";
-    private static final String HTML = "<title>Shop</title><style>body{margin:0}#buy{position:absolute;left:20px;top:30px;width:80px;height:40px;color:red}</style>"
-            + "<main id=top><button id=buy style='opacity: 1' onclick=buy>Buy</button><p id=p>text</p></main>";
-    private static final int WIDTH = 1500, HEIGHT = 800;
-
-    /** ページの画面が開いている窓。GUI の 1 単位が 1 CSS px。 */
-    private static final class Window extends PanelWindow {
-        boolean allowed = true, divides = true;
-        @Nullable Screen screen = new AbstractEnderScreen(Component.literal("probe"), PAGE, 400, 300) { };
-        /** 今の「ゲームの分」（窓の全体なら null）と、ゲームを組み直した幅。 */
-        @Nullable WindowSide side;
-        final List<Integer> widths = new ArrayList<>();
-        boolean watched;
-        double x, y;
-        final List<String> done = new ArrayList<>();
-
-        @Override boolean allowed() { return allowed; }
-
-        @Override @Nullable Screen screen() { return screen; }
-
-        @Override void openAlone() { screen = new PanelScreen(); }
-
-        @Override void watch(FrameSections to) { watched = true; }
-
-        @Override void unwatch() { watched = false; }
-
-        @Override List<String> layers() { return List.of("minecraft:hotbar", "probe:map"); }
-
-        @Override String modOf(Class<?> type) { return "probe"; }
-
-        @Override void later(Runnable run) { run.run(); }
-
-        @Override
-        void divide(@Nullable WindowSide side) {
-            this.side = side;
-            widths.add(gameWidth());
-        }
-
-        @Override @Nullable WindowSide side() { return side; }
-
-        @Override boolean divides() { return divides; }
-
-        int gameWidth() { return side == null ? WIDTH : side.gameWidth(WIDTH); }
-
-        @Override void rebuild() { done.add("rebuild"); }
-
-        @Override void closeScreen() { done.add("closeScreen"); }
-
-        @Override int pixels() { return WIDTH; }
-
-        @Override int tall() { return HEIGHT; }
-
-        @Override double across() { return 1; }
-
-        @Override double down() { return 1; }
-
-        @Override float density() { return 1; }
-
-        @Override double mouseX() { return x; }
-
-        @Override double mouseY() { return y; }
-
-        @Override void closeAlone() { if (screen instanceof PanelScreen) screen = null; }
-
-        @Override boolean isHud(SessionContext page) { return page.sessionId().equals(OTHER); }
-
-        @Override void close(SessionContext page) { done.add("close " + page.sessionId()); }
-
-        @Override
-        String reload(SessionContext page) {
-            done.add("reload " + page.sessionId());
-            return "enderframelib_devtools.panel.reload.made";
-        }
-
-        @Override void copy(String text) { done.add("copy " + text); }
-
-        /** 入っているページと、試しに開いたページに渡っている値（開いていなければ null）。 */
-        List<KnownPage> pages = List.of();
-        @Nullable Map<String, Object> tried;
-        Consumer<OwnPage.Action> acted;
-
-        @Override Map<String, @Nullable Path> sources(OpenPage page) { return PageSources.now(page); }
-
-        @Override List<KnownPage> knownPages() { return pages; }
-
-        @Override
-        TrialPage tryPage(KnownPage page, TrialPage.Way way, Consumer<OwnPage.Action> acted) {
-            done.add("try " + page.name() + " " + way.width() + "x" + way.height() + (way.hud() ? " hud" : ""));
-            tried = new TreeMap<>(way.values());
-            this.acted = acted;
-            return new TrialPage() {
-                @Override
-                public void value(String key, @Nullable Object value) {
-                    if (value == null) tried.remove(key);
-                    else tried.put(key, value);
-                }
-
-                @Override public boolean isOpen() { return tried != null; }
-
-                @Override
-                public void close() {
-                    done.add("close trial");
-                    tried = null;
-                }
-            };
-        }
-    }
-
-    private static final KeyMapping KEY = new KeyMapping("key.devpaneltest", GLFW.GLFW_KEY_F12, "key.categories.misc");
-
-    private final Window window = new Window();
-    private final List<PageProblem> found = new ArrayList<>();
-    private int asked;
-    private boolean checks;
-    private int checked = -1;
-    private final PanelProblems problems = new PanelProblems() {
-        @Override
-        public List<PageProblem> of(OpenPage page) {
-            asked++;
-            return List.copyOf(found);
-        }
-
-        @Override public int known(SessionContext page) { return found.size(); }
-
-        /** ゲームでは、ページのファイルを調べ終えるまで、答えが無い。 */
-        @Override
-        public @Nullable PageCheck check(OpenPage page) {
-            boolean known = page.version() == checked;
-            checked = page.version();
-            return checks && known ? page.check().join() : null;
-        }
-    };
-    private final PanelTools tools = new PanelTools() {
-        @Override
-        public void run(String name, Consumer<Component> say) {
-            window.done.add("tool " + name);
-            say.accept(Component.literal("answer of " + name));
-        }
-
-        @Override public Map<String, Object> state() { return Map.of("measuring", false, "not_measuring", true, "tests", List.of(Map.of("name", "shop")), "ai_off", true); }
-    };
-    /** 集める所の代わり。 */
-    private final class Clock implements FrameSource {
-        long now = 1;
-        final FrameTimes times = new FrameTimes(() -> now);
-        boolean running;
-
-        @Override public FrameTimes times() { return times; }
-
-        @Override public void run() { running = true; }
-
-        @Override public void leave() { running = false; }
-
-        @Override public void clear() { window.done.add("clear"); }
-
-        @Override public Around around() { return new Around(40, 0, 1_500_000_000L, 4_000_000_000L, 12); }
-    }
-
-    private final Clock clock = new Clock();
-    private final DevPanel panel = new DevPanel();
-    private final DevPanel.Input input = panel.new Input();
-    private SessionContext page;
-    private long time = 1000;
-
-    @BeforeEach
-    void start() throws IOException {
-        try (InputStream in = getClass().getResourceAsStream("/assets/enderframelib_devtools/enderframe_ui/panel.html")) {
-            SourcedText text = SourcedText.own(new String(in.readAllBytes(), StandardCharsets.UTF_8), "enderframelib_devtools:enderframe_ui/panel.html");
-            McResourceText.client(name -> name.equals(text.at()) ? text : null);
-        }
-        ClientTemplateManager.clearCache();
-        panel.start(window, KEY, problems, tools, clock);
-        page = open(PAGE, HTML);
-    }
-
-    @AfterEach
-    void stop() {
-        for (String id : List.of(DevPanel.ID, PAGE, OTHER)) ClientWebManager.clearSession(id);
-        McResourceText.client(null);
-        McResourceText.folder(null);
-        ClientTemplateManager.clearCache();
-    }
-
-    private static SessionContext open(String id, String html) {
-        SessionContext session = ClientWebManager.getOrCreateSession(id);
-        session.post(() -> session.loadLocalHtml(html, 400, 300));
-        SessionTesting.step(session);
-        return session;
-    }
-
-    /** プレイヤーが決めた、パネルの幅（決めていなければ 0）。 */
-    private int wanted;
-
-    private PanelPlace place() { return PanelPlace.of(WIDTH, HEIGHT, 1, wanted, 1, 1); }
-
-    /** 描く側の 1 フレーム（絵は描かない）。 */
-    private void frame() {
-        time += 400;
-        panel.marks().clear();
-        if (window.screen instanceof AbstractEnderScreen) panel.drawn(page, 0, 0, 1);
-        if (!panel.showing()) return;
-        panel.frame(place(), window.x, window.y, time);
-        SessionTesting.step(page);
-        SessionTesting.step(shown());
-    }
-
-    private void frames() { for (int i = 0; i < 4; i++) frame(); }
-
-    private static SessionContext shown() { return ClientWebManager.getSession(DevPanel.ID); }
-
-    private static String text(String selector) {
-        return SessionTesting.read(shown(), () -> {
-            var el = shown().dom().querySelector(selector);
-            return el == null ? null : el.getTextContent().strip();
-        });
-    }
-
-    /** パネルの中の要素の真ん中を、見える所まで送ってから、窓の上で押して離す。 */
-    private void press(String selector) {
-        SessionTesting.read(shown(), () -> {
-            shown().dom().querySelector(selector).scrollIntoView(false);
-            return true;
-        });
-        SessionTesting.step(shown());
-        var box = SessionTesting.read(shown(), () -> shown().dom().querySelector(selector).getBoundingClientRect());
-        double x = place().left() + box.getX() + Math.min(box.getWidth(), 300) / 2, y = box.getY() + box.getHeight() / 2;
-        assertTrue(input.pressed(x, y, 0), selector);
-        assertTrue(input.released(x, y, 0), selector);
-        frames();
-    }
-
-    /** パネルの欄を押し、本物のキーと同じ口から打つ。 */
-    private void type(String selector, String text) {
-        press(selector);
-        for (char c : text.toCharArray()) assertTrue(input.typed(String.valueOf(c)));
-        frames();
-    }
-
-    private boolean key(int code) { return panel.key(new KeyPress(window.screen, code, 0, 0)); }
-
-    private static int count(String selector) { return SessionTesting.read(shown(), () -> shown().dom().querySelectorAll(selector).getLength()); }
-
-    private static String button(String action) { return "[onclick='" + action + "']"; }
-
+/** F12 のパネル（EF13-12）。 */
+class DevPanelTest extends PanelFixture {
     @Test
     @DisplayName("閉じている間は、ページも持たず、ページを読まず、エラーも調べない。もう一度 F12 で閉じると、その形に戻る")
     void costsNothingWhileItIsClosed() {
@@ -422,44 +169,6 @@ class DevPanelTest {
         assertEquals("copy EnderFrameAPI.get().open(player, Ui.datapack(\"other:empty\"));\n", window.done.getLast());
     }
 
-    private static final String CSS = ".b {\n  color: red;\n  opacity: 1;\n}\n";
-
-    @TempDir Path game;
-
-    /** 置いたページを開き、ボタンを選んで「スタイル」を出す。 */
-    private Path showStyles() throws IOException {
-        checks = true;
-        Path pages = Files.createDirectories(game.resolve("enderframelib/pages"));
-        Files.writeString(pages.resolve("shop.html"), "<link rel=stylesheet href=shop.css><style>body{margin:0}</style><button id=buy class=b style='width: 80px'>Buy</button>");
-        Files.writeString(pages.resolve("shop.css"), CSS);
-        McResourceText.folder(PageFolder.in(game));
-        page.post(() -> page.loadLocalHtml(McResourceText.find("pages:shop.html"), () -> McResourceText.find("pages:shop.html").text(), 400, 300));
-        SessionTesting.step(page);
-        panel.toggle();
-        frames();
-        chooseTheButton();
-        return pages.resolve("shop.css");
-    }
-
-    private void chooseTheButton() {
-        panel.content().choose(new PageMarks.OnPage(page, SessionTesting.read(page, () -> page.view().elements().handle(page.element("buy")))));
-        frames();
-    }
-
-    private String color() { return SessionTesting.read(page, () -> page.dom().getDefaultView().getComputedStyle(page.element("buy")).getPropertyValue("color")); }
-
-    /** 「スタイル」の、{@code name} の行の中（{@code part}）のセレクター。 */
-    private static String line(String name, String part) {
-        return SessionTesting.read(shown(), () -> {
-            for (var each : shown().dom().querySelectorAll(".details p.own")) {
-                if (each instanceof Element row && row.getTextContent().contains(name + ":")) return part + "[onclick='" + row.querySelector(part).getAttribute("onclick") + "']";
-            }
-            throw new AssertionError(name);
-        });
-    }
-
-    private static final String INPUT = ".details input:not([hidden])";
-
     @Test
     @DisplayName("値を押すと欄になり、打つとすぐページに出る。Enter で決め、上下のキーで数を動かし、Esc で打つ前に戻る。保存するとその行だけが変わる（EF13-1）")
     void editsAValueInPlace() throws IOException {
@@ -500,15 +209,6 @@ class DevPanelTest {
         assertEquals("rgb(255, 0, 0)", color());
         press(button("edits:redo"));
         assertEquals("rgb(0, 0, 255)", color());
-    }
-
-    private static String placeOf(String selector) {
-        return SessionTesting.read(shown(), () -> {
-            for (var each : shown().dom().querySelectorAll(".details p.head")) {
-                if (each instanceof Element head && head.querySelector(".n").getTextContent().equals(selector)) return head.querySelector(".place").getTextContent();
-            }
-            return null;
-        });
     }
 
     @Test
@@ -580,12 +280,6 @@ class DevPanelTest {
             return all;
         });
         assertEquals(List.of("80px", ".5", "red", "-1"), own);
-    }
-
-    private boolean control(int code) { return panel.key(new KeyPress(window.screen, code, 0, GLFW.GLFW_MOD_CONTROL)); }
-
-    private String onPage(String selector) {
-        return SessionTesting.read(page, () -> page.dom().querySelector(selector) instanceof Element at ? at.getOuterHTML() : null);
     }
 
     @Test
@@ -740,6 +434,13 @@ class DevPanelTest {
             assertEquals(List.of("warn|two"), said());
             press(button("console:copy"));
             assertEquals("copy [warn] two (pages:shop.html:2)", window.done.getLast());
+            press(button("console:log"));
+            assertEquals(List.of("log|one 5"), said());
+            press(button("console:error"));
+            assertTrue(said().size() == 1 && said().getFirst().startsWith("error|"), said().toString());
+            press(button("console:all"));
+            assertEquals(3, said().size());
+            press(button("console:warn"));
 
             press("#console_code");
             typeAndEnter("gold + 1");
@@ -756,6 +457,10 @@ class DevPanelTest {
             assertTrue(key(GLFW.GLFW_KEY_DOWN));
             typeAndEnter("$$('button, i')");
             assertEquals(List.of("typed|$$('button, i')", "answer|(2) [button#buy.b, i]", "part|button#buy.b*", "part|i*"), said());
+            press(button("console:clear"));
+            assertEquals(List.of(), said());
+            press("#console_code");
+            typeAndEnter("$$('button, i')");
             press("[onclick^='console_element:'][onclick$='/1']");
             assertTrue(displayed("#tree"));
             assertEquals(PageMarks.OnPage.class, panel.content().chosen().getClass());
@@ -851,8 +556,6 @@ class DevPanelTest {
         var box = SessionTesting.read(shown(), () -> shown().element("color").getBoundingClientRect());
         return new double[] {place().left() + box.getX() + x, box.getY() + y};
     }
-
-    private static String fieldText() { return SessionTesting.read(shown(), () -> ((HTMLInputElement) shown().dom().querySelector(INPUT)).getValue()); }
 
     @Test
     @DisplayName("色の値の欄には、色を選ぶ所が出る。選ぶとその場でページに出て、欄は開いたまま。Esc で、打つ前に戻る（EF13-9）")
@@ -1102,6 +805,8 @@ class DevPanelTest {
         assertTrue(SessionTesting.read(shown(), () -> shown().element("graph_bars").getAttribute("d")).length() > 20);
         press(button("time:slowest"));
         assertEquals("on", SessionTesting.read(shown(), () -> shown().dom().querySelector(button("time:slowest")).getAttribute("class")).strip());
+        press(button("time:average"));
+        assertEquals("on", SessionTesting.read(shown(), () -> shown().dom().querySelector(button("time:average")).getAttribute("class")).strip());
         press(button("time:hold"));
         assertFalse(clock.running);
         press(button("time:clear"));
@@ -1194,13 +899,6 @@ class DevPanelTest {
     }
 
     private static double percent(Element at, String side) { return Double.parseDouble(at.getAttribute("style").replaceAll(".*" + side + ":([0-9.]+)%.*", "$1")); }
-
-    private static boolean displayed(String selector) {
-        return SessionTesting.read(shown(), () -> {
-            Element at = shown().dom().querySelector(selector);
-            return at != null && at.getClientHeight() > 0;
-        });
-    }
 
     /** 1 秒を少し超える、同じ形のフレーム。 */
     private void fakeSecond() {
@@ -1319,6 +1017,34 @@ class DevPanelTest {
         press(button("reload"));
         assertEquals(List.of("close " + OTHER, "reload " + OTHER), window.done);
         assertEquals("enderframelib_devtools.panel.reload.made", text(".notice"));
+    }
+
+    @Test
+    @DisplayName("ページの欄は、押して開き、矢印のキーと Enter でも選べる。選ぶ間のキーは、ゲームに届かない")
+    void choosesAPageWithTheKeys() {
+        SessionContext other = open(OTHER, "<p id=q>other</p>");
+        panel.toggle();
+        frames();
+        press("select");
+        assertTrue(key(GLFW.GLFW_KEY_UP));
+        assertTrue(key(GLFW.GLFW_KEY_ENTER));
+        frames();
+        assertEquals(other, panel.content().target(), text("select"));
+        assertTrue(text("#tree_rows").contains("id=\"q\""), text("#tree_rows"));
+    }
+
+    @Test
+    @DisplayName("panel.html のボタンは、全て、どれかの試験が押している（ツールのボタンは PanelActionsTest）")
+    void everyButtonIsPressedByATest() throws IOException {
+        StringBuilder tests = new StringBuilder();
+        try (var files = Files.list(Path.of("src/devtoolsTest/java/com/nishiyu/enderframelib/devtools/panel"))) {
+            for (Path each : files.toList()) tests.append(Files.readString(each));
+        }
+        Set<String> left = new TreeSet<>(), all = new TreeSet<>();
+        for (Matcher m = Pattern.compile("onclick=\"([^\"]+)\"").matcher(McResourceText.find("enderframelib_devtools:enderframe_ui/panel.html").text()); m.find(); ) all.add(m.group(1));
+        for (String each : all) if (!each.startsWith("tool:") && !each.contains("{{") && !tests.toString().contains("button(\"" + each + "\")")) left.add(each);
+        assertTrue(all.size() > 60, all.toString());
+        assertEquals(Set.of(), left);
     }
 
     @Test

@@ -28,8 +28,8 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 
 /**
- * パネルの「ページ」のタブ（{@code known}。EF13-3）: 入っているページを探し、大きさと仮の値を決めて、画面と HUD に出し、コードをコピーする。手元のファイルのページと、自分の
- * ワールドのデータパックのページを、本物のキーとマウスで。
+ * パネルの「ページ」のタブ（{@code known}。EF13-3）: 入っているページを、決めた大きさと仮の値で、本物の画面と HUD に出す。手元のファイルのページと、自分の
+ * ワールドのデータパックのページで。探し方・コードのコピー・欄の決まりは、単体試験（{@code DevPanelTest}）が見る。
  */
 final class KnownPagesCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -39,14 +39,12 @@ final class KnownPagesCheck {
     private KnownPagesCheck() {}
 
     static void run() throws IOException {
-        String clipboard = on(() -> MC.keyboardHandler.getClipboard());
         try {
             PanelCheck.shop();
             PanelCheck.f12();
             PanelCheck.opened();
             steps();
         } finally {
-            doing(() -> MC.keyboardHandler.setClipboard(clipboard));
             PanelCheck.shut();
         }
     }
@@ -93,38 +91,25 @@ final class KnownPagesCheck {
 
     private static void own() {
         button("tab:pages");
-        say(until(() -> rows() > 3, 5000), "入っているページが並ぶ（%d 枚）: %s", rows(), text("#known"));
+        until(() -> rows() > 3, 5000);
         away();
         shot("known-0-list");
-        String before = on(() -> MC.screen == null ? "" : MC.screen.getClass().getName());
         type("#find", "known");
         say(field("#find").equals("known") && until(() -> rows() == 1, 3000), "本物のキーで探せる: 「%s」→ %s", field("#find"), text("#known"));
-        say(on(() -> MC.screen == null ? "" : MC.screen.getClass().getName()).equals(before), "打った「e」や「k」で、画面は閉じず、替わらない");
         press("#known button");
-        say(until(() -> has("#try") && text("#try").contains("gold") && text("#try").contains("goods"), 3000), "選ぶと、読む値が並ぶ: %s", text("#try"));
+        until(() -> has("#try") && text("#try").contains("gold"), 3000);
         type("[id^='give_k_gold/']", "12");
         type("#try_wide", "300");
         type("#try_high", "200");
         button("try:screen");
-        say(until(() -> onScreen(TRIAL) && page(TRIAL, "#gold").equals("12"), 5000), "その大きさと値で、画面に出る: %s（%s）", page(TRIAL, "#gold"), size());
-        say(size().equals("300×200"), "ページの大きさは、書いたとおり: %s", size());
-        type("[id^='give_k_gold/']", "345");
-        say(until(() -> page(TRIAL, "#gold").equals("345"), 3000), "打った値が、開いているページにすぐ出る: %s", page(TRIAL, "#gold"));
+        say(until(() -> onScreen(TRIAL) && page(TRIAL, "#gold").equals("12") && size().equals("300×200"), 5000), "その大きさと値で、画面に出る: %s（%s）", page(TRIAL, "#gold"), size());
         button("try:fill");
-        say(until(() -> page(TRIAL, "ul").contains("name 3 / price 3"), 3000), "サンプルの値で、一覧も埋まる: %s", page(TRIAL, "ul"));
+        say(until(() -> page(TRIAL, "ul").contains("name 3 / price 3"), 3000), "替えた値は、開いているページにすぐ出る: %s", page(TRIAL, "ul"));
         double[] buy = OnPage.at("#buy");
         OnPage.click(buy);
         say(until(() -> text("#try_said").contains("buy") && text("#try_said").contains("3"), 3000), "ページの操作は、サーバーへ送らずに見せる: %s", text("#try_said"));
         away();
         shot("known-1-trial");
-        button("try:full");
-        say(until(() -> onScreen(TRIAL) && !size().equals("300×200") && !size().equals("0×0") && page(TRIAL, "ul").contains("name 1"), 5000), "画面いっぱいに開き直しても、値は残る: %s", size());
-        away();
-        shot("known-2-full");
-        button("try:java");
-        say(clipboard().contains("Ui.datapack(\"" + PAGE + "\")") && clipboard().contains(".set(\"goods\", List.of(Map.of("), "Java をコピーできる: %s", clipboard());
-        button("try:kubejs");
-        say(clipboard().startsWith("EnderFrame.open(player, '" + PAGE + "').set({ "), "KubeJS をコピーできる: %s", clipboard());
         button("try:hud");
         say(until(() -> on(() -> HudList.shown().contains(TRIAL)), 5000) && !onScreen(TRIAL), "HUD に出せる");
         button("try:close");
@@ -158,6 +143,4 @@ final class KnownPagesCheck {
         SessionContext page = ClientWebManager.getSession(TRIAL);
         return page == null ? "" : page.width() + "×" + page.height();
     }
-
-    private static String clipboard() { return on(() -> MC.keyboardHandler.getClipboard()); }
 }

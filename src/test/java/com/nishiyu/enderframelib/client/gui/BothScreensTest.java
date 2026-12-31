@@ -489,6 +489,31 @@ class BothScreensTest {
         }
 
         @Test
+        @DisplayName("サーバーの値・画面の値・打った値は、書いた順に 1 つの watch に届く。Esc は 1 回目で欄を抜け、2 回目は画面が受ける")
+        void valuesFromEverySideArriveInOrder() {
+            List<String> watched = new ArrayList<>();
+            mod.wiring = s -> s.state().watch("n", watched::add).watch("name", watched::add);
+            var screen = openTemplate();
+            FromServer.change(ID, n(2));
+            screen.state().set("n", 10);
+            FromServer.change(ID, n(3));
+            click(screen, "name");
+            type(screen, "a");
+            step();
+            assertEquals(List.of("2", "10", "3", "a"), watched);
+            assertEquals("3 a", text("n") + " " + text("typed"));
+            assertTrue(screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0));
+            step();
+            assertFalse(screen.support().editing());
+            sent.clear();
+            quietly(() -> screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0));
+            pass(20_000);
+            assertNull(session(), "2 回目の Esc で閉じる");
+            FromServer.change(ID, n(4));
+            assertEquals(4, watched.size(), "閉じた後は届かない");
+        }
+
+        @Test
         @DisplayName("画面とサーバーが同じ値を書いたら、後に書いた方がページに出る。読み直しても戻らない")
         void theLastWriterWins() {
             var screen = openTemplate();

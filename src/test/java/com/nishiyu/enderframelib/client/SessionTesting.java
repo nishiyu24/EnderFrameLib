@@ -39,6 +39,17 @@ public final class SessionTesting {
         PageScripting.use(folder == null ? null : new PageScripting(PageScriptRuntime.find(), new PageStorage(folder)));
     }
 
+    /** ページ {@code session} から見て、サーバーがこのゲームの中で動いている（1 人のワールド）ことにする。 */
+    public static void serverIsHere(SessionContext session) {
+        try {
+            java.lang.reflect.Field here = PageFiles.class.getDeclaredField("serverIsHere");
+            here.setAccessible(true);
+            here.set(session.files(), (java.util.function.BooleanSupplier) () -> true);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** 公開 API のバブリング・取消可能な合成イベントを作る。 */
     public static io.github.bulixengine.web.Event event(io.github.bulixengine.web.Document doc, String type) {
         return doc.getDefaultView().newEvent(type, new io.github.bulixengine.web.EventInit().setBubbles(true).setCancelable(true));

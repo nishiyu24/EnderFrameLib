@@ -39,8 +39,8 @@ import org.jetbrains.annotations.Nullable;
  * viewer は {@link ViewerCheck}（レシピを見る MOD と一緒の操作。EF7-5。JEI・EMI・REI のどれかが要る）、kubejs は {@link KubeCheck}（KubeJS のスクリプトのページ。EF12-2。KubeJS が要る）、script は {@link ScriptCheck}（ページの {@code <script>}。EF12-3）、
  * example は {@link ExampleCheck}（サンプルの MOD。EF11-4。examples/tiny-quarry の JAR が要る）、
  * items は {@link ItemsCheck}（値で渡したアイテムの絵。EF11-2）、menu は {@link MenuCheck}（メニューの型を書かない容れ物のページ。EF11-3）、part は {@link PartCheck}（画面の一部に置いたページ。EF8-7）、tips は {@link TipsCheck}（ツールチップのページ。EF8-7）、place は {@link PlaceCheck}（ページが違う場所に出るフレームが無いこと。EF8-7）、
- * panel は {@link PanelCheck}（DevTools のパネルの全てのボタン）、overlap は通知・ツールチップ・JEI などが重なってもパネルが隠れないこと、shapes はワールド・小さい窓・幅の変更・要素の多いページ（どちらも {@link PanelCheck}。EF13-12）、anyscreen は {@link GamePanelCheck}（ページでない画面とワールドでのパネルと、「計測」のタブ。EF13-16）、
- * pagetime は {@link PageTimeCheck}（わざと遅くしたページの、開くまでと出ている間の時間。EF13-5）、known は {@link KnownPagesCheck}（入っているページを探して試すタブ。EF13-3）、style は {@link StyleCheck}（パネルで CSS を直して保存する。EF13-1）、html は {@link HtmlCheck}（HTML・色・重なり・コンソール。EF13-9）、
+ * panel は {@link PanelCheck}（DevTools のパネル。本物の窓・入力・サーバーがいるものだけ）、overlap は通知・ツールチップ・JEI などが重なってもパネルが隠れないこと、shapes はワールド・小さい窓・幅の変更・要素の多いページ（どちらも {@link PanelCheck}。EF13-12）、anyscreen は {@link GamePanelCheck}（ページでない画面とワールドでのパネルと、「計測」のタブ。EF13-16）、
+ * pagetime は {@link PageTimeCheck}（わざと遅くしたページの、開くまでと出ている間の時間。EF13-5）、known は {@link KnownPagesCheck}（入っているページを探して試すタブ。EF13-3）、edit は {@link EditCheck}（パネルでページを直して保存する・レイヤー・コンソール。EF13-1・EF13-9）、
  * busy は {@link BusyCheck}（重いページがあるときに待つ時間。EF3-10）、travel は {@link TravelCheck}（ディメンションの移動と復活。EF2-5）、
  * perf は {@link PerfCheck}（実用に足るかの計測。EF0-1）。プレイヤーの設定は、どの起動でも既定にしてから始め、
  * {@code -Dcompat.set=worldRepaints=Unlimited+worldSharpness=1x} の形で変えられる。結果は
@@ -170,8 +170,7 @@ public final class CompatCheck {
             if (ASKED.contains("anyscreen")) GamePanelCheck.run();
             if (ASKED.contains("pagetime")) PageTimeCheck.run();
             if (ASKED.contains("known")) KnownPagesCheck.run();
-            if (ASKED.contains("style")) StyleCheck.run();
-            if (ASKED.contains("html")) HtmlCheck.run();
+            if (ASKED.contains("edit")) EditCheck.run();
             if (ASKED.contains("overlap")) PanelCheck.overlap();
             if (ASKED.contains("shapes")) PanelCheck.shapes();
             if (ASKED.contains("aitools")) AiToolsCheck.run();

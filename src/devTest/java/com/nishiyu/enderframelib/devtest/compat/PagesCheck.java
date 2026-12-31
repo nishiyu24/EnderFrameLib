@@ -24,7 +24,6 @@ import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.Ui;
-import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.api.client.ConfigScreens;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.api.client.ItemSurfaceSpec;
@@ -42,26 +41,23 @@ import io.github.bulixengine.extension.ElementBehavior;
 import io.github.bulixengine.extension.Extension;
 import io.github.bulixengine.web.Element;
 import java.util.List;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntPredicate;
-import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-/** ページの寿命の実機の確認（{@code -Dcompat.check=pages}）: {@code /ef debug}・HUD の重なりと持ち主・閉じるときの固まり・手に持ったアイテムの面・設定画面・自分のレンダラーから描くページ・見終わったページの片付けと復帰・起動し直し。 */
+/**
+ * ページの実機の確認（{@code -Dcompat.check=pages}）: 描いた絵（HUD の重なり・画像・アイテム・自分のレンダラー・ワールドの画面）と、本物の接続（{@code /ef debug}・Tab・打った値の
+ * 往復・ワールドの開き直し）。値の順・開け閉めの後始末・忙しいページは、単体試験（{@code BothScreensTest}・{@code TypedOrderTest}・{@code ViewersLeaveTest}・{@code SessionCloseTest}）が見る。
+ */
 final class PagesCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final int[] RED = {192, 0, 0}, GREEN = {0, 192, 0}, BLUE = {0, 0, 192};
@@ -79,11 +75,7 @@ final class PagesCheck {
         itemPictures();
         huds();
         debugText();
-        templates();
-        values();
         update();
-        typing();
-        busy();
         item();
         settings();
         drawn();
@@ -106,7 +98,7 @@ final class PagesCheck {
         command("ef hud clear @a");
     }
 
-    /** Tab の候補から選んだ ID を、そのまま打てる。打つ所の赤い字は、クライアントが自分で決める（EF6-2）。 */
+    /** 本物の接続で届いた Tab の候補から選んだ ID を、そのまま打てる（EF6-2。断り方は、単体試験の {@code CommandLinesTest}）。 */
     private static void names() {
         command("ef session load mymod:board/1 " + SWATCHES);
         String asked = "ef session info mymod:b";
@@ -118,8 +110,6 @@ final class PagesCheck {
         String said = answer(picked, "mymod:board/1 ");
         say(picked.equals("ef session info mymod:board/1") && !parsed.getReader().canRead() && parsed.getExceptions().isEmpty() && said.contains("=mymod:board/1 "),
                 "Tab で選んだ ID がそのまま打てる: %s → %s", picked, said);
-        String wrong = answer("ef session info mymod+board", "mymod+board");
-        say(wrong.contains("ID が正しくありません") || wrong.contains("Invalid id"), "使えない字は、どの字が使えるかを言って断る: %s", wrong);
         command("ef session clear mymod:board/1");
     }
 
@@ -253,9 +243,6 @@ final class PagesCheck {
         doing(own::close);
         sleep(1500);
         hud("閉じた青", 500, 200, BLUE, false);
-        say(!open("pages:blue"), "閉じた HUD は復活しない");
-        say(until(() -> viewers("pages:red") == 0 && viewers("pages:green") == 0, 15_000), "消した HUD の閲覧者が残らない（赤 %d 人・緑 %d 人）",
-                viewers("pages:red"), viewers("pages:green"));
     }
 
     /** HUD のページは、Minecraft の HUD より手前で、F3 の文字の後ろ（EF5-8）。 */
@@ -413,97 +400,6 @@ final class PagesCheck {
         throw new IllegalStateException("全て透けている");
     }
 
-    // ------------------------------------------------------------------ テンプレートの画面（EF2-15）と、忙しいページ（EF1-14）
-
-    private static void templates() {
-        doing(() -> ClientTemplateManager.registerTemplate("pages:panel", "<p>{{n}}</p>"));
-        int good = 0;
-        for (int i = 0; i < 20; i++) {
-            server(p -> EnderFrameAPI.get().open(p, Ui.template("pages:panel").instance("pages:panel")));
-            if (!until(() -> MC.screen != null && open("pages:panel"), 5000)) break;
-            frames(3);
-            doing(() -> key(InputConstants.KEY_ESCAPE));
-            if (until(() -> MC.screen == null && !open("pages:panel"), 3000)) good++;
-        }
-        int[] left = new int[1];
-        until(() -> { // 見るのをやめた知らせは、サーバーの次の tick で効く
-            server(p -> left[0] = EnderFrameAPI.get().stateOf("pages:panel", "pages:panel").viewers().size());
-            return left[0] == 0;
-        }, 2000);
-        say(good == 20 && left[0] == 0, "テンプレートの画面を 20 回開け閉めしても、セッションも見ている人も残らない（%d 回・%d 人）", good, left[0]);
-    }
-
-    // ------------------------------------------------------------------ 画面の値（EF8-5）
-
-    /** ほかの MOD の、メニューの無い画面。値を見張り、読み口を結ぶ。 */
-    private static final class ValuesScreen extends AbstractEnderScreen {
-        final List<String> heard = new CopyOnWriteArrayList<>();
-        /** 見張りと読み口が動いたスレッド。 */
-        final Set<String> threads = ConcurrentHashMap.newKeySet();
-        final AtomicInteger reads = new AtomicInteger();
-
-        ValuesScreen() { super(Component.literal("values"), "pages:values", 300, 200); }
-
-        @Override
-        protected void registerWebActions() {
-            state().watch("n", this::hear).watch("name", this::hear).bind("reads", () -> {
-                threads.add(Thread.currentThread().getName());
-                return reads.incrementAndGet();
-            });
-        }
-
-        private void hear(String value) {
-            threads.add(Thread.currentThread().getName());
-            heard.add(value);
-        }
-    }
-
-    /** メニューの無い画面も、サーバーの値と同じストアを使う。見張りと読み口は、どこから値が来ても Minecraft のスレッドで動く。 */
-    private static void values() {
-        String id = "pages:values";
-        doing(() -> ClientTemplateManager.registerTemplate(id, "<p id='n'>{{n}}</p><p>{{reads}}</p><input id='name' data-model='name'>"));
-        server(p -> {
-            EnderFrameAPI.get().open(p, Ui.template(id).instance(id));
-            EnderFrameAPI.get().stateOf(id, id).set("n", 1);
-        });
-        until(() -> MC.screen != null && open(id) && on(() -> "1".equals(ClientWebManager.getSession(id).stateStore().get("n"))), 5000);
-        ValuesScreen screen = on(ValuesScreen::new);
-        doing(() -> MC.setScreen(screen));
-        frames(30);
-        server(p -> EnderFrameAPI.get().stateOf(id, id).set("n", 2));
-        boolean came = until(() -> screen.heard.contains("2"), 3000);
-        doing(() -> screen.state().set("n", 10));
-        server(p -> EnderFrameAPI.get().stateOf(id, id).set("n", 3));
-        until(() -> screen.heard.contains("3"), 3000);
-        doing(() -> {
-            var session = ClientWebManager.getSession(id);
-            session.onLogic(() -> session.element("name").focus());
-            OsInput.typed('a');
-        });
-        boolean typed = until(() -> screen.heard.contains("a"), 3000);
-        frames(10);
-        String shown = on(() -> ClientWebManager.getSession(id).answerOrLast("text:n", () -> ClientWebManager.getSession(id).element("n").getTextContent()));
-        say(came && typed && screen.heard.equals(List.of("2", "10", "3", "a")) && "3".equals(on(() -> screen.state().get("n"))) && "3".equals(shown),
-                "メニューの無い画面に、サーバーの値・画面の値・打った値が順に届き、後に書いた値が出る（%s、ページ %s）", screen.heard, shown);
-        doing(() -> MC.setScreen(new Screen(Component.literal("other")) {
-            @Override public boolean isPauseScreen() { return false; } // 既定では 1 人用のサーバーが止まり、値が送られない
-        }));
-        server(p -> EnderFrameAPI.get().stateOf(id, id).set("n", 4));
-        boolean below = until(() -> screen.heard.contains("4"), 3000);
-        doing(() -> MC.setScreen(screen));
-        frames(10);
-        say(below, "上に別の画面が出ている間も、見張りに届く（%s）", screen.heard);
-        doing(() -> key(InputConstants.KEY_ESCAPE));
-        frames(10);
-        boolean left = MC.screen == screen;
-        doing(() -> key(InputConstants.KEY_ESCAPE));
-        boolean closed = until(() -> MC.screen == null && !open(id), 3000);
-        int reads = screen.reads.get();
-        frames(10);
-        say(left && closed && screen.reads.get() == reads, "1 回目の Esc は欄を抜け（%s）、2 回目で閉じ（%s）、結びも外れる（閉じた後に読んだ回数 %d）", left, closed, screen.reads.get() - reads);
-        say(screen.threads.equals(Set.of("Render thread")), "見張りと読み口は Minecraft のスレッドで動く（%s）", screen.threads);
-    }
-
     // ------------------------------------------------------------------ ページの差し替え（EF8-2）
 
     private static String form(int[] c, String title) {
@@ -546,48 +442,6 @@ final class PagesCheck {
         say(until(() -> MC.screen == null && !open("pages:form"), 3000), "サーバーが閉じると、画面も閉じる");
     }
 
-    /** 続けて打った値が、打った順にサーバーへ届くか（EF2-19）。1 字目をページのスレッドが、2 字目を Minecraft のスレッドがその場で処理する所を、毎回作る。 */
-    private static void typing() {
-        List<String> got = new CopyOnWriteArrayList<>();
-        server(p -> EnderFrameAPI.get().open(p, Ui.html(form(RED, "typing")).session("pages:form")).set("count", 1)
-                .onAction("rename", (who, payload) -> got.add(payload.getString("Value"))));
-        until(() -> MC.screen != null && "1".equals(text("count")), 5000);
-        var page = on(() -> ClientWebManager.getSession("pages:form"));
-        page.post(() -> page.element("name").focus());
-        frames(10);
-        for (int i = 0; i < 20; i++) {
-            doing(() -> {
-                page.post(() -> sleep(1));
-                OsInput.typed('a');
-                sleep(5);
-                OsInput.typed('b');
-            });
-            frames(3);
-        }
-        String all = "ab".repeat(20);
-        boolean last = until(() -> !got.isEmpty() && got.getLast().equals(all), 3000);
-        int back = 0;
-        for (int i = 1; i < got.size(); i++) if (got.get(i).length() < got.get(i - 1).length()) back++;
-        say(last && back == 0 && all.equals(typed()), "続けて打った値が、打った順にサーバーへ届く（届いた %d 回のうち、古い値に戻った %d 回。最後は %d 字、ページは %d 字）",
-                got.size(), back, got.isEmpty() ? 0 : got.getLast().length(), typed().length());
-        server(p -> UIStateManager.close("pages:form"));
-        until(() -> MC.screen == null, 3000);
-    }
-
-    private static void busy() {
-        ClientSession page = on(() -> EnderFrameClientAPI.get().open(Ui.html("<p>busy</p>").session("pages:busy")));
-        until(() -> MC.screen != null, 5000);
-        frames(30);
-        page.post(() -> sleep(3000)); // MOD の重い処理が、ページの論理のスレッドで動いている
-        sleep(200);
-        CompatCheck.longestGap.set(0);
-        doing(() -> key(InputConstants.KEY_ESCAPE));
-        doing(page::close);
-        sleep(3500);
-        long ms = CompatCheck.longestGap.get() / 1_000_000;
-        say(MC.screen == null && !open("pages:busy") && ms < 500, "3 秒かかる仕事が動いているページを閉じても、ゲームが止まらない（最も長いフレーム %d ms）", ms);
-    }
-
     // ------------------------------------------------------------------ アイテムの面と設定画面（EF8-4。公開の口だけから出す）
 
     /** 手に持ったアイテムの面の色の画素の数。 */
@@ -613,18 +467,11 @@ final class PagesCheck {
         until(() -> open("pages:held"), 5000);
         int before = held();
         Function<ItemStack, String> finder = stack -> stack.is(DisplayContent.BLANK_ITEM) ? "pages:held" : null;
-        Predicate<ItemStack> never = stack -> false;
         doing(() -> Surfaces.addItemSessionFinder(finder));
         int found = held();
         shot("held");
-        doing(() -> Surfaces.addItemCondition(never));
-        int refused = held();
-        doing(() -> Surfaces.removeItemCondition(never));
-        int again = held();
         doing(() -> Surfaces.removeItemSessionFinder(finder));
-        int after = held();
-        say(before == 0 && found > 500 && refused == 0 && again > 500 && after == 0,
-                "手に持ったアイテムに、探し方を足すと映り、条件が偽の間と外した後は映らない（%d・%d・%d・%d・%d 画素）", before, found, refused, again, after);
+        say(before == 0 && found > 500, "手に持ったアイテムに、探し方を足すと映る（%d → %d 画素）", before, found);
         server(p -> EnderFrameAPI.get().hideSurface(p, Ui.template("pages:held").instance("pages:held")));
         command("item replace entity @a weapon.mainhand with minecraft:air");
     }
@@ -700,7 +547,6 @@ final class PagesCheck {
             EnderFrameClientAPI.get().removeTemplateSource(source);
         });
         server(p -> EnderFrameAPI.get().hideSurface(p, Ui.template("pages:made").instance("pages:made")));
-        say(on(() -> ClientTemplateManager.getTemplate("pages:made")) == null, "外した取得元のテンプレートは残らない");
     }
 
     private record Green(Element element) implements ElementBehavior {

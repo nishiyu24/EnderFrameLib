@@ -35,7 +35,7 @@ final class PageTestCommand {
     private final PageTests tests;
     private final AtomicBoolean running = new AtomicBoolean();
 
-    private PageTestCommand(PageTests tests) { this.tests = tests; }
+    PageTestCommand(PageTests tests) { this.tests = tests; }
 
     static PageTestCommand start(ClientEvents events) {
         Path ours = Loader.gameFolder().resolve("enderframelib");
@@ -59,6 +59,8 @@ final class PageTestCommand {
     }
 
     List<String> names() { return tests.names(); }
+
+    boolean running() { return running.get(); }
 
     int run(List<String> names, Answer to) {
         if (names.isEmpty()) {

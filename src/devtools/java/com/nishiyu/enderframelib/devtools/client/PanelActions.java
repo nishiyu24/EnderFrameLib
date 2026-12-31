@@ -28,14 +28,66 @@ final class PanelActions implements PanelTools {
     private final AiCommand ai;
     private final ProblemWatch problems;
     private final ClientTools.DevKit devkit;
+    private final Game game;
     private int wide = 3, high = 2;
 
-    PanelActions(FrameProfile profile, PageTestCommand tests, AiCommand ai, ProblemWatch problems, ClientTools.DevKit devkit) {
+    /** ボタンがゲームに頼むこと（試験は替える）。Minecraft のスレッド。 */
+    interface Game {
+        /** コマンドを、プレイヤーが打ったときと同じに送る。ワールドにいなければ、送らずに false。 */
+        boolean send(String command);
+
+        /** 見ているブロックの面（無ければ null）。 */
+        @Nullable BlockHitResult looksAt();
+
+        /** プレイヤーの向き。 */
+        Direction facing();
+
+        /** 今のサーバーで、この人が使えるコマンド（ワールドにいなければ null）。 */
+        @Nullable CommandNode<?> commands();
+
+        /** AI のツールの設定をコピーする。 */
+        void copyAiSettings();
+
+        void openDesktop();
+    }
+
+    /** 26.x は、ボタンを作るとき（MOD の起動の間）には Minecraft が無いので、頼まれるたびに引く。 */
+    private static final class InGame implements Game {
+        @Override
+        public boolean send(String command) {
+            var player = Minecraft.getInstance().player;
+            if (player != null) player.connection.sendCommand(command);
+            return player != null;
+        }
+
+        @Override
+        public @Nullable BlockHitResult looksAt() {
+            Minecraft mc = Minecraft.getInstance();
+            return mc.player != null && mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK ? hit : null;
+        }
+
+        @Override public Direction facing() { return Minecraft.getInstance().player.getDirection(); }
+
+        @Override
+        public @Nullable CommandNode<?> commands() {
+            var connection = Minecraft.getInstance().getConnection();
+            return connection == null ? null : connection.getCommands().getRoot();
+        }
+
+        @Override public void copyAiSettings() { Minecraft.getInstance().keyboardHandler.setClipboard(AiCommand.settings()); }
+
+        @Override public void openDesktop() { ClientTools.openDesktop(); }
+    }
+
+    PanelActions(FrameProfile profile, PageTestCommand tests, AiCommand ai, ProblemWatch problems, ClientTools.DevKit devkit) { this(profile, tests, ai, problems, devkit, new InGame()); }
+
+    PanelActions(FrameProfile profile, PageTestCommand tests, AiCommand ai, ProblemWatch problems, ClientTools.DevKit devkit, Game game) {
         this.profile = profile;
         this.tests = tests;
         this.ai = ai;
         this.problems = problems;
         this.devkit = devkit;
+        this.game = game;
     }
 
     @Override
@@ -51,7 +103,7 @@ final class PanelActions implements PanelTools {
             case "profile.stop" -> profile.stop(to);
             case "profile.reset" -> profile.clear(to);
             case "devkit" -> devkit.export(to);
-            case "desktop" -> ClientTools.openDesktop();
+            case "desktop" -> game.openDesktop();
             case "problems" -> problems.list(say);
             case "problems.server" -> send("ef dev problems server", to);
             case "tests" -> tests.run(tests.names(), to);
@@ -60,7 +112,7 @@ final class PanelActions implements PanelTools {
             case "ai.pages" -> ai.on(false, Component.translatable("enderframelib_devtools.panel.ai.next"), to);
             case "ai.game" -> ai.on(true, Component.translatable("enderframelib_devtools.panel.ai.next"), to);
             case "ai.copy" -> {
-                Minecraft.getInstance().keyboardHandler.setClipboard(AiCommand.settings());
+                game.copyAiSettings();
                 to.say(Component.translatable("enderframelib_devtools.panel.ai.copied"));
             }
             case "rod" -> send("give @s " + DevTools.MODID + ":display_rod", to);
@@ -76,21 +128,18 @@ final class PanelActions implements PanelTools {
 
     /** 見ている面の手前に、こちらを向けて置く。 */
     private void place(Answer to) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+        BlockHitResult hit = game.looksAt();
+        if (hit == null) {
             to.failed(Component.translatable("enderframelib_devtools.panel.place.look"));
             return;
         }
         BlockPos at = hit.getBlockPos().relative(hit.getDirection());
-        Direction facing = hit.getDirection().getAxis().isHorizontal() ? hit.getDirection() : mc.player.getDirection().getOpposite();
+        Direction facing = hit.getDirection().getAxis().isHorizontal() ? hit.getDirection() : game.facing().getOpposite();
         send("ef dev place " + at.getX() + " " + at.getY() + " " + at.getZ() + " " + facing.getName() + " " + wide + " " + high, to);
     }
 
-    private static void send(String command, Answer to) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) return;
-        mc.player.connection.sendCommand(command);
-        to.say(Component.translatable("enderframelib_devtools.panel.sent", "/" + command));
+    private void send(String command, Answer to) {
+        if (game.send(command)) to.say(Component.translatable("enderframelib_devtools.panel.sent", "/" + command));
     }
 
     @Override
@@ -104,9 +153,8 @@ final class PanelActions implements PanelTools {
     }
 
     /** 今のサーバーに、この人が使えるコマンドがあるか（サーバーは、使えるものだけを送ってくる）。 */
-    private static boolean serverHas(String... path) {
-        var connection = Minecraft.getInstance().getConnection();
-        CommandNode<?> at = connection == null ? null : connection.getCommands().getRoot();
+    private boolean serverHas(String... path) {
+        CommandNode<?> at = game.commands();
         for (String each : path) at = at == null ? null : child(at, each);
         return at != null;
     }

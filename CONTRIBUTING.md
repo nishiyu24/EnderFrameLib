@@ -98,11 +98,36 @@ bash scripts/duo-check.sh 26.1.2                             # 専用サーバ�
   と `describeState()` にも足すこと。破棄の経路は
   `EnderFrameServerState` の 1 箇所に集める（Headless State の `UIStateManager` もここから
   tick の flush・閲覧者の除去・全消去を呼ばれる）。
+- **Minecraft の外で確かめられることは、単体試験で確かめる。** どこに書くかと、足すときの決まりは[試験の足し方](#試験の足し方)。
 - **速さは、まず回数で確かめる。** 時間は機械とほかの仕事で揺れるので、普段の試験では合否を付けない。何枚・何回・何バイトの仕事をするかは、入力と
   時刻だけを受け取る計算に分けて、フレームの並びを単体試験で進める（サンプルは `Repaint` と `RepaintSequenceTest`）。GL や Minecraft に触る
   コードは、決まったとおりに描くだけにする。
 - サーバーがページと値を送る量は `HeadlessStateBandwidthAndMemoryTest` が上限を見張る（比べる相手の、以前の方式の実測値も
   この試験の定数にある）。
+
+## 試験の足し方
+
+直すたびに Minecraft を起動しなくて済むように、確かめる所を先に決める。上から見て、初めに当てはまる所に書く。
+
+| 確かめること | 書く所 | 元にする試験 |
+| --- | --- | --- |
+| 計算・文字列・ファイルの中身・仕事の回数 | `src/test` | `RepaintSequenceTest` |
+| ページの値・入力・フォーカス・画面の開け閉め | `src/test`（本物のセッションとページを `SessionTesting` で進める） | `BothScreensTest` |
+| サーバーとクライアントの往復・見終わった後の後始末 | `src/test`（`FromServer`・`SentPackets` でつなぐ） | `ViewersLeaveTest` |
+| スレッドの順番・追い越し | `src/test`（2 つの列を手で進める） | `TypedOrderTest`・`SessionLoopTest` |
+| DevTools のパネルの操作・ツールのボタン・保存 | `src/devtoolsTest`（`PanelFixture` を継ぐ） | `DevPanelTest`・`PanelActionsTest`・`PanelSaveTest` |
+| ブロックとアイテム・サーバーの起動から停止まで | `src/gametest`（GameTest） | `WebScreenGameTest` |
+| 描いた絵の色と場所・本物のキーとマウス・本物の接続とワールドの開き直し・ほかの MOD・速さ | 実機のスクリプト（`CompatCheck`） | `EditCheck` |
+
+- **足した試験は、落ちるのを 1 度見てから残す。** 不具合なら直す前のコードで、ほかは、わざと壊したコードで落とす。壊しても通る試験は、何も見ていない。
+- **実機のスクリプトに足すのは、ほかの所で言えないものだけ。** なぜゲームの中でしか分からないかを、スクリプトの説明に書く。同じことを 2 か所で見ない。
+- **スクリプトの項目を単体試験へ移すとき**は、単体試験を書く → わざと壊したコードで落ちるのを見る → スクリプトの項目を消す、の順にする。外で測れないと分かったものは、
+  移さずに残し、理由を記録に書く。
+- **スクリプトで見つけた不具合も、外で起こせるなら、単体試験で再現してから直す。**
+- **Minecraft を起動するのは、件の終わりに 1 回。** 関係するスクリプトだけを `+` でつないで、まとめて流す。直している間は単体試験だけで進める。
+  `bash scripts/check.sh` も、件の終わりに 1 回でよい。
+- **待つ時間に頼らない。** 時刻は引数で渡して進め、`sleep` で間に合わせない。たまに落ちる試験は、待ちを伸ばさずに原因を直す。
+- パネルにボタンを足したら、押す試験も足す（無ければ `DevPanelTest#everyButtonIsPressedByATest` か `PanelActionsTest#everyButtonDoesSomething` が落ちる）。
 
 ## セキュリティ
 

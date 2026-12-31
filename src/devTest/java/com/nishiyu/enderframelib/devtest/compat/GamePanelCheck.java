@@ -31,7 +31,6 @@ import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.PauseScreen;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
@@ -42,7 +41,7 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * F12 のパネルを、ページの無い所で使う実機の確認（EF13-16。{@code anyscreen}）: 持ち物・設定・タイトルの画面の部品を見て選ぶ、画面が左へ寄る、遊びながら
- * 時間を見る、ワールドに貼ったページの要素を見る、閉じた後にゲームへ何も残さない。{@link #time} は、計測のタブの全てのボタン（{@code panel} からも呼ぶ）。
+ * 時間を見る、ワールドに貼ったページの要素を見る、閉じた後にゲームへ何も残さない。
  */
 final class GamePanelCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -171,8 +170,8 @@ final class GamePanelCheck {
 
     // ------------------------------------------------------------------ 時間
 
-    /** 計測のタブの全てのボタン。パネルが開いていて、カーソルがあるときに呼ぶ。 */
-    static void time() {
+    /** 本物の計測から出る数と内訳。ボタンの 1 つずつは、単体試験（{@code DevPanelTest}）が見る。 */
+    private static void time() {
         button("tab:time");
         say(until(() -> text("#times_rows").contains("ms") && text(".numbers").matches("(?s).*\\d+\\.\\d+ ms.*"), 8000), "計測のタブに、1 秒ごとの数が出る: %s", text(".numbers"));
         String tree = text("#times_rows");
@@ -180,29 +179,9 @@ final class GamePanelCheck {
         away();
         shot("time-1-average");
         button("time:slowest");
-        say(until(() -> has("[onclick='time:slowest'].on"), 2000) && until(() -> text("#times_rows").contains("ms"), 3000), "一番遅いフレームの内訳: %s", text("#times_rows"));
+        say(until(() -> has("[onclick='time:slowest'].on") && text("#times_rows").contains("ms"), 5000), "一番遅いフレームの内訳: %s", text("#times_rows"));
         shot("time-2-slowest");
         button("time:average");
-        button("time:hold");
-        until(() -> has("[onclick='time:hold'].on"), 2000);
-        sleep(300);
-        String held = text(".numbers");
-        sleep(1500);
-        say(held.equals(text(".numbers")), "「止めて読む」の間は、数が動かない");
-        press("#times_rows .row");
-        say(until(() -> has("#times_rows .row.on"), 2000), "処理を選べる: %s", text("#times_rows .row.on"));
-        button("time:hold");
-        button("time:clear");
-        say(until(() -> text(".numbers").contains("–"), 2000) || until(() -> !held.equals(text(".numbers")), 3000), "集め直す");
-        button("time:page");
-        if (looking().equals(GAME)) {
-            say(until(() -> has("[data-if=time_no_page]"), 2000) && !has("#page_numbers") && !PanelCheck.shows("time:reload"), "ページを見ていなければ、ページの時間は出さずに、そう言う");
-        } else {
-            button("time:reload");
-            say(until(() -> has(".band"), 8000), "読み直すと、ページの時間が出る: %s", text("#page_numbers"));
-        }
-        button("time:game");
-        say(until(() -> has(".graph") && !has("#page_numbers") && !has(".band"), 2000), "ゲーム全体に戻る");
         button("tab:elements");
     }
 

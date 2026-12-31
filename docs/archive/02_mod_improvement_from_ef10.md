@@ -1,6 +1,6 @@
 # EnderFrameLib 改善計画の記録（EF10 から）
 
-> **済んだ件の記録で、指示ではない。** 残っている件と順番は [MOD_IMPROVEMENT_PLAN.md](../MOD_IMPROVEMENT_PLAN.md)、EF0〜EF9 の済んだ件は [01](01_mod_improvement_plan_through_ef2-19.md)（後から足した [EF2-20](#ef2-20) は、ここ）。
+> **済んだ件の記録で、指示ではない。** 残っている件と順番は [MOD_IMPROVEMENT_PLAN.md](../MOD_IMPROVEMENT_PLAN.md)、EF0〜EF9 の済んだ件は [01](01_mod_improvement_plan_through_ef2-19.md)（後から足した [EF2-20](#ef2-20) と [EF8-8](#ef8-8) は、ここ）。
 > 各件は、計画書から移した節（「結果」より前）と、終えたときに書いた「結果」でできている。
 
 <a id="ef10-1"></a>
@@ -1272,3 +1272,27 @@ AI のツール（[EF13-8](#ef13-8)）にも、同じ内訳を返すツールを
 **確かめる間に分かったこと**　26.3 で窓を広げると、HUD が 1 フレームだけ、前の窓の大きさの場所に出る。直す前のコードでも同じ数だけ出る（2 回ずつ流して、どれも 3 回広げて 3 フレーム）ので、この件とは別。[EF7-3](../MOD_IMPROVEMENT_PLAN.md#ef7-3) に足した。
 
 **残ること**　画像が届いたときの知らせと、描くときにエンジンが自分で入れる仕事では、今も番を取らない（計画書の [3.2 と 5.1](../MOD_IMPROVEMENT_PLAN.md#engine-open)）。
+
+<a id="ef8-8"></a>
+
+### EF8-8　Minecraft の外で確かめられる項目を、単体試験へ移す
+
+**起きること**（報告。2027-01-01、利用者）　直すたびに Minecraft を起動して確かめていて、開発が遅い。ゲームの中のスクリプト（`CompatCheck`）の多くは、画面の値やファイルの中身のように、外でも確かめられることを見ていた。
+
+**直し方**　スクリプトの項目を 1 つずつ見て、外で言えることは単体試験へ移した。移す前に、わざと壊したコードで単体試験が落ちるのを見た（28 通り。全て落ちた）。
+
+| スクリプト | 移した先 | ゲームの中に残したもの |
+| --- | --- | --- |
+| `style`・`html`（パネルで直して保存する） | `PanelSaveTest`（本物のファイル・サーバーの見張り・送り直しまで）と、前からの `DevPanelTest` | 1 つの `edit` にまとめた。本物のキーとマウス、送り直しの後も打った字が残ること、コンソールの JavaScript、レイヤーの図の重さ |
+| `panel` | `DevPanelTest`・`PanelActionsTest`（ツールのボタンを、本物の処理で全て押す） | F12、ゲームの画面を左へ寄せる所、本物のマウスで選ぶ、サーバーと置くツール |
+| `known`・`anyscreen` の計測のタブ | 前からの `DevPanelTest` | 本物の画面と HUD に出す所、本物のフレームの時間 |
+| `pages` | `ViewersLeaveTest`（サーバーとクライアントをつないだ、開け閉めの後始末）・`BothScreensTest`・`TypedOrderTest`・`SessionCloseTest`・`ItemSessionsTest`・`CommandLinesTest` | 描いた色、`/ef debug` と Tab、打った値の往復 1 つ、ワールドの開き直し |
+
+- パネルの全てのボタンを試験が押すことは、`DevPanelTest#everyButtonIsPressedByATest` と `PanelActionsTest#everyButtonDoesSomething` が見張る。ボタンを足して試験を書かなければ落ちる。
+- `PanelActions` は、ゲームに頼む所（サーバーへのコマンド・見ているブロックなど）だけを `Game` に分けた。動きは変えていない。
+- 同じ画像を使うページが画素を分け合うことは、外では測れない（単体試験では、画素の量が 0 と出る）ので、`pages` に残した。
+- `SessionLifetimeTest` は、ページを使った時刻（本物の時計）よりも後へ進めてから待つ形にした。
+
+**結果（2027-01-01。実機 1.21.1）**　`panel` は 85 秒・131 項目から 15 秒・22 項目に、`pages` は 49 秒・63 項目から 33 秒・52 項目になった。`edit`・`panel`・`known`・`anyscreen`・`pages` の 5 つを、1 回の起動でまとめて流せる（106 秒）。144 項目を見て、否 0（初めの回の否 2 つは、前に選んだページをパネルが見続ける所を、新しい `edit` が考えていなかったため。直して `edit` だけを流し直した）。`test` 1,299 件・`devtoolsTest` 271 件、失敗 0。
+
+これからの試験の足し方は、[CONTRIBUTING の「試験の足し方」](../../CONTRIBUTING.md#試験の足し方)に決まりとして書いた。

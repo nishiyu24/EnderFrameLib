@@ -33,7 +33,7 @@ class SessionLifetimeTest {
 
     private final List<String> sent = new ArrayList<>();
     private final HiddenScreens ticks = new HiddenScreens();
-    private double now = ClientFrameClock.now();
+    private double now;
 
     @BeforeEach
     void setUp() {
@@ -65,7 +65,9 @@ class SessionLifetimeTest {
         return screen;
     }
 
+    /** ページを使った時刻は本物の時計なので、いつもそれより後へ進める（読み込みに何秒掛かっても、同じ答えになる）。 */
     private void pass(double ms) {
+        now = Math.max(now, ClientFrameClock.now());
         for (double end = now + ms; now < end; ) ticks.tick(null, now += 500);
     }
 

@@ -32,12 +32,13 @@ import net.minecraft.network.chat.Component;
  * {@code /ef dev ai} は、今の様子と、AI のツールにコピーする設定を出す。つながっている間は、画面の上に印と、AI が今したことを出す。
  */
 final class AiCommand {
-    private final AiLink link = new AiLink(Loader.gameFolder());
+    private final AiLink link;
 
-    private AiCommand() {}
+    /** @param game ゲームのフォルダー */
+    AiCommand(Path game) { link = new AiLink(game); }
 
     static AiCommand start(ClientEvents events) {
-        AiCommand command = new AiCommand();
+        AiCommand command = new AiCommand(Loader.gameFolder());
         String wanted = System.getProperty("enderframelib.ai", "");
         if (wanted.equals("true") || wanted.equals("game")) events.tickEndUntil(() -> {
             Minecraft mc = Minecraft.getInstance();

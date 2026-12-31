@@ -23,29 +23,20 @@ import com.nishiyu.enderframelib.devtools.game.OsInput;
 import com.nishiyu.enderframelib.devtools.window.SharedWindow;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLSelectElement;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
-import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * F12 のパネルの実機の確認（EF13-12。ゲームの画面と時間は {@link GamePanelCheck}）。{@code panel} は全てのボタンを押して結果を見る。{@code overlap} は、ツールチップ・通知・サンプルのデスクトップの窓・JEI
+ * F12 のパネルの実機の確認（EF13-12。ゲームの画面と時間は {@link GamePanelCheck}）。{@code panel} は、本物の窓・入力・サーバーが要るものだけを見る（ボタンの 1 つずつと
+ * 表示の中身は、単体試験の {@code DevPanelTest}・{@code PanelActionsTest}）。{@code overlap} は、ツールチップ・通知・サンプルのデスクトップの窓・JEI
  * （{@code -PefJei}）が重なっても隠れないことを画素で見る。{@code shapes} は、ページの無いワールド・小さい窓・幅の変更・要素の多いページを撮る。
  */
 final class PanelCheck {
@@ -53,10 +44,7 @@ final class PanelCheck {
     static final String PANEL = "enderframelib_devtools:panel";
     static final String SHOP = "panel:shop";
     private static final String HUD = "panel_hud";
-    private static final Path TEST = MC.gameDirectory.toPath().resolve("enderframelib/tests/devtest_tested.json"), KIT = MC.gameDirectory.toPath().resolve("enderframe_devkit");
     private static final AtomicInteger bought = new AtomicInteger();
-    /** 押したボタン（{@code onclick} の値）。 */
-    private static final TreeSet<String> pressed = new TreeSet<>();
 
     private PanelCheck() {}
 
@@ -111,8 +99,6 @@ final class PanelCheck {
             sleep(60);
             at = box(selector);
         }
-        String action = read(p -> p.dom().querySelector(selector).getAttribute("onclick"), "");
-        if (!action.isEmpty()) pressed.add(action);
         OnPage.click(gui(at[0], at[1]));
         sleep(150);
     }
@@ -221,53 +207,37 @@ final class PanelCheck {
         until(() -> on(() -> MC.screen == null), 3000);
     }
 
-    // ------------------------------------------------------------------ 全てのボタン
+    // ------------------------------------------------------------------ 使う順に
 
-    static void run() throws Exception {
-        String clipboard = on(() -> MC.keyboardHandler.getClipboard());
-        Files.createDirectories(TEST.getParent());
-        Files.deleteIfExists(TEST.resolveSibling("devtest_tested/panel.png")); // 前の回に認めた絵
-        Files.writeString(TEST, "{\"page\": \"enderframelib:devtest_tested\", \"size\": [300, 260], \"values\": {\"gold\": 120}, \"steps\": [{\"expect\": \"#gold\", \"text\": \"120\"}, {\"shot\": \"panel\"}]}");
+    static void run() {
         try {
             shop();
             above();
             elements();
             pages();
-            GamePanelCheck.time();
-            KnownPagesCheck.steps();
-            StyleCheck.steps();
-            HtmlCheck.steps();
-            shop();
             tools();
             inWorld();
-            all();
         } finally {
-            Files.deleteIfExists(TEST);
-            doing(() -> MC.keyboardHandler.setClipboard(clipboard));
             shut();
         }
     }
 
     /** 上のボタン。 */
     private static void above() {
-        say(panel() == null, "F12 を押すまで、パネルのページは無い");
         double before = page("#buy")[0];
         shot("panel-0-closed");
         f12();
-        say(opened(), "F12 で開く");
+        say(opened(), "本物の F12 で開く");
         sleep(500);
-        double wide = on(() -> (double) ((EnderScreen) MC.screen).getWebViewportBounds().getWidth());
-        say(wide <= left() + 1, "ページは左へ寄る（ページの幅 %.0f、パネルの左 %.0f）", wide, left());
         away();
         divided("ページの画面");
         shot("panel-1-beside");
         button("side");
         sleep(400);
-        say(on(() -> ((EnderScreen) MC.screen).getWebViewportBounds().getWidth()) > left() + 20, "「並べて表示」を切ると、ページの幅が元に戻る");
         whole("「並べて表示」を切ると");
         away();
         shot("panel-2-over");
-        say(Math.abs(page("#buy")[0] - before) < 2, "ページの要素も、元の所");
+        say(Math.abs(page("#buy")[0] - before) < 2, "ページの要素も、元の所に戻る");
         button("side");
         sleep(400);
         ClientWebManager.getSession(SHOP).onLogic(() -> ClientWebManager.getSession(SHOP).element("gold").setAttribute("data-kept", "yes"));
@@ -276,36 +246,27 @@ final class PanelCheck {
                 "「再読み込み」で、ページを初めから作り直し、サーバーの値は残る（%s）", OnPage.text("#gold"));
     }
 
-    /** 選ぶ・木・細部。 */
+    /** ページの要素を、本物のマウスとキーで。木と細部の中身は、単体試験（{@code DevPanelTest}）が見る。 */
     private static void elements() {
         button("pick");
-        say(has("[onclick='pick'].on"), "「選択」が光る");
         double[] buy = page("#buy");
         OnPage.move(buy);
         sleep(400);
         shot("panel-3-picking");
         OnPage.click(buy);
-        say(until(() -> text(".row.on").contains("id=\"buy\""), 3000), "押した要素の行が選ばれる: %s", text(".row.on"));
+        say(until(() -> text(".row.on").contains("id=\"buy\""), 3000) && until(() -> text(".details").contains("padding"), 3000), "押した要素の行が選ばれ、書いてあるスタイルが出る: %s", text(".row.on"));
         say(bought.get() == 0 && !has("[onclick='pick'].on"), "選ぶ間の押下は、ページに届かない（%d 回）", bought.get());
-        say(until(() -> text(".details").contains("padding"), 3000), "書いてあるスタイルが出る: %s", text(".details"));
         away();
         sleep(300);
         shot("panel-4-picked");
-        button("detail:attributes");
-        say(until(() -> text(".details").contains("server:buy"), 2000), "属性が出る: %s", text(".details"));
         button("detail:box");
-        say(until(() -> has(".box .content"), 2000), "箱が出る: %s", text(".box"));
+        until(() -> has(".box .content"), 2000);
         shot("panel-5-box");
         button("detail:style");
-        int rows = rows();
-        press(".row:nth-child(2) .fold");
-        say(until(() -> rows() != rows, 2000), "▸ で枝が開け閉めできる（%d 行から %d 行）", rows, rows());
-        press(".row:nth-child(2) .fold");
-        until(() -> rows() == rows, 2000);
         press(".row:nth-child(2)");
-        say(until(() -> text(".row.on").contains("<html"), 2000), "行を押すと選ばれる: %s", text(".row.on"));
+        until(() -> text(".row.on").contains("<html"), 2000);
         doing(() -> key(InputConstants.KEY_DOWN));
-        say(until(() -> !text(".row.on").contains("<html") && !text(".row.on").isEmpty(), 2000), "矢印のキーで次の行へ: %s", text(".row.on"));
+        say(until(() -> !text(".row.on").contains("<html") && !text(".row.on").isEmpty(), 2000), "木の行を押すと、矢印のキーで動ける: %s", text(".row.on"));
         OnPage.click(page("#buy"));
         say(until(() -> bought.get() == 1, 3000), "選んでいなければ、ページのボタンは普通に押せる（%d 回）", bought.get());
         OnPage.click(page("#name"));
@@ -314,65 +275,40 @@ final class PanelCheck {
                 OnPage.read(s -> ((io.github.bulixengine.web.HTMLInputElement) s.element("name")).getValue(), ""));
     }
 
-    /** ページの選択欄・ページを閉じる・エラーのタブ。 */
+    /** 本物の HUD を、欄で選んで閉じる。 */
     private static void pages() {
         doing(() -> EnderFrameClientAPI.get().hud(Ui.html("<title>Gold HUD</title><p id=h style='position:absolute;left:4px;top:4px;colour:red'>HUD</p>").session(HUD)));
-        say(until(() -> text("select").contains("Gold HUD"), 3000), "後から出たページも、欄に並ぶ: %s", text("select"));
-        say(!text("select").contains("EnderFrame DevTools"), "パネル自身は並ばない");
+        until(() -> text("select").contains("Gold HUD"), 3000);
         press("select");
         sleep(300);
         shot("panel-6-choosing");
         doing(() -> key(InputConstants.KEY_DOWN));
         doing(() -> key(InputConstants.KEY_RETURN));
-        boolean chosen = until(() -> text("#tree_rows").contains("id=\"h\""), 3000);
-        say(chosen, "欄で HUD のページを選べる: %s", text("#tree_rows"));
+        say(until(() -> text("#tree_rows").contains("id=\"h\""), 3000), "後から出た HUD のページを、欄で選べる: %s", text("#tree_rows"));
         button("tab:problems");
-        say(until(() -> text(".bad").contains("colour"), 5000), "そのページのエラーが出る: %s", text(".bad"));
+        until(() -> text(".bad").contains("colour"), 5000);
         shot("panel-7-problems");
         button("shut");
-        say(until(() -> ClientWebManager.getSession(HUD) == null, 3000), "「ページを閉じる」で HUD が消える");
-        say(on(() -> MC.screen instanceof EnderScreen) && until(() -> looking().equals(SHOP), 3000), "開いている画面は残り、欄は残ったページへ移る: %s", looking());
+        say(until(() -> ClientWebManager.getSession(HUD) == null, 3000) && on(() -> MC.screen instanceof EnderScreen) && until(() -> looking().equals(SHOP), 3000), "「ページを閉じる」で HUD だけが消え、欄は残ったページへ移る: %s", looking());
         button("tab:elements");
-        say(until(() -> has("#tree"), 2000), "要素のタブへ戻れる");
     }
 
-    /** ツールのタブ。画面を開いたまま押せるもの。 */
-    private static void tools() throws Exception {
+    /** ツールのうち、本物のフレーム・サーバー・画面が要るもの。ほかのボタンは、単体試験（{@code PanelActionsTest}）が全て押す。 */
+    private static void tools() {
         button("tab:tools");
-        say(until(() -> shows("tool:profile.start"), 3000) && !shows("tool:profile.stop"), "初めは、計測を始めるボタンだけが出る");
+        until(() -> shows("tool:profile.start"), 3000);
         away();
         shot("panel-8-tools");
-        String on = tool("profile.start", ".+");
-        say(until(() -> shows("tool:profile.report") && !shows("tool:profile.start"), 3000), "計測を始めると、始めるボタンが、見る・やめるに替わる: %s", on);
+        tool("profile.start", ".+");
         sleep(1000);
         String report = tool("profile.report", "host ui frame");
-        say(report.contains("surface") && !report.contains(PANEL), "表にはページだけが出て、パネル自身は出ない: %s", report);
+        say(report.contains("host ui frame") && report.contains("surface"), "本物のフレームの時間が集まる: %s", report);
         shot("panel-9-report");
-        button("copy");
-        say(on(() -> MC.keyboardHandler.getClipboard()).contains("host ui frame"), "答えをコピーできる");
-        say(!tool("profile.reset", ".+").isEmpty(), "測り直す: %s", text(".output .scroll"));
         button("tool:profile.stop");
-        say(until(() -> shows("tool:profile.start"), 3000), "やめると、元のボタンに戻る");
-        say(!tool("problems", ".+").isEmpty(), "全てのページのエラー: %s", text(".output .scroll"));
-        PagesCheck.server(p -> { });
         doing(() -> MC.gui.getChat().clearMessages(false));
         say(!tool("problems.server", ".+").isEmpty() && until(() -> !PagesCheck.chat().isEmpty(), 8000), "サーバーのエラーは、チャットに出る: %s / %s", text(".output .scroll"), PagesCheck.chat());
-        String ran = tool("tests", "1.*1");
-        say(ran.contains("panel"), "試験を動かす: %s", ran);
-        say(!tool("tests.accept", ".+").isEmpty(), "撮った絵を認める: %s", text(".output .scroll"));
-        String one = tool("test/devtest_tested", "1.*1");
-        say(!one.isEmpty(), "試験を 1 つだけ動かす: %s", one);
-        say(!tool("devkit", ".+").isEmpty() && until(() -> Files.exists(KIT), 5000), "型とリファレンスを書き出す: %s", text(".output .scroll"));
-        for (String way : List.of("pages", "game", "off")) {
-            tool("ai." + way, ".+");
-            say(until(() -> has("[onclick='tool:ai." + way + "'].on"), 3000), "AI のツール: %s → %s", way, text(".output .scroll"));
-            if (way.equals("game")) shot("panel-10-ai");
-        }
-        tool("ai.copy", ".+");
-        say(on(() -> MC.keyboardHandler.getClipboard()).contains("mcp"), "AI のツールの設定をコピーできる: %s", text(".output .scroll"));
         button("tool:desktop");
-        say(until(() -> on(() -> MC.screen != null && MC.screen.getClass().getSimpleName().equals("LinuxDesktopScreen")), 5000), "サンプルのデスクトップが開く");
-        say(until(() -> has(".tabs button"), 3000), "移った先の画面にも、パネルは出たまま");
+        say(until(() -> on(() -> MC.screen != null && MC.screen.getClass().getSimpleName().equals("LinuxDesktopScreen")), 5000) && until(() -> has(".tabs button"), 3000), "サンプルのデスクトップが開き、移った先の画面にも、パネルは出たまま");
         button("hide");
         say(until(() -> panel() == null, 3000) && on(() -> MC.screen != null), "「閉じる」でパネルだけが消える");
         closeAll();
@@ -393,10 +329,7 @@ final class PanelCheck {
         String before = held();
         tool("item", "item");
         say(until(() -> !held().equals(before), 3000), "ページの付いたアイテムをもらう: %s", held());
-        String refused = tool("place", ".+");
-        say(!refused.contains("/ef dev place"), "ブロックを見ていなければ、置かずに言う: %s", refused);
-        for (String step : List.of("wider", "taller", "narrower", "shorter", "wider")) button("tool:place." + step);
-        say(until(() -> text("[data-if=can_place] .step").contains("4") && text("[data-if=can_place] .step").contains("2"), 2000), "置く画面の大きさを変える: %s", text("[data-if=can_place] .step"));
+        button("tool:place.wider");
         command("tp @a 0.5 -60 0.5 0 40");
         frames(20);
         sleep(300);
@@ -418,17 +351,6 @@ final class PanelCheck {
 
     private static String held() {
         return on(() -> java.util.stream.IntStream.range(0, 36).mapToObj(i -> MC.player.getInventory().getItem(i)).filter(s -> !s.isEmpty()).map(Object::toString).toList().toString());
-    }
-
-    /** パネルの全てのボタンを、このスクリプトが押したか。 */
-    private static void all() throws Exception {
-        String html;
-        try (var in = MC.getResourceManager().getResourceOrThrow(ResourceLocation.fromNamespaceAndPath("enderframelib_devtools", "enderframe_ui/panel.html")).open()) {
-            html = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        }
-        List<String> left = new ArrayList<>();
-        for (Matcher m = Pattern.compile("onclick=\"([^\"{]+)").matcher(html); m.find(); ) if (pressed.stream().noneMatch(p -> p.startsWith(m.group(1)))) left.add(m.group(1));
-        say(left.isEmpty() && pressed.size() > 30, "パネルのボタンを、全て押した（%d 個。残り %s）", pressed.size(), left);
     }
 
     // ------------------------------------------------------------------ 重なり
