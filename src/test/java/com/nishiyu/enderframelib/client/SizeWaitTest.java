@@ -46,13 +46,10 @@ class SizeWaitTest {
         SessionContext s = ClientWebManager.getOrCreateSession(ID);
         s.loadLocalHtml("<body style='margin:0'><i id=corner style='position:fixed;right:0;bottom:0;width:10px;height:10px'></i>", 400, 200);
         SessionTesting.step(s);
-        boolean[] resized = new boolean[1];
-        s.dom().getDefaultView().requestAnimationFrame(at -> CompletableFuture.runAsync(() -> { // ゲームでは、論理の側が組んでいる間に Minecraft のスレッドが変える
-            s.view().resize(300, 200, 1f);
-            resized[0] = true;
-        }).orTimeout(10, TimeUnit.SECONDS).join());
+        // ゲームでは、論理の側が組んでいる間に Minecraft のスレッドが変える
+        s.dom().getDefaultView().requestAnimationFrame(at -> CompletableFuture.runAsync(() -> s.requestResize(300, 200)).orTimeout(10, TimeUnit.SECONDS).join());
         SessionTesting.step(s);
-        assertTrue(resized[0]);
+        assertEquals(300, s.view().width());
         assertEquals(400, s.frame().width(), "組み始めたときの大きさのフレームとして出す");
         assertTrue(wait.waits(s, 300, 200));
         SessionTesting.step(s);

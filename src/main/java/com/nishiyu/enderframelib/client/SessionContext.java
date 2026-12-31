@@ -489,7 +489,7 @@ public final class SessionContext {
      */
     void beginFrame(double now, Supplier<Map<String, String>> env) {
         if (steered) return;
-        applyPendingSize(); // 論理の仕事が頼んだ大きさ（フレームの始め。論理の外）
+        loop.runForGame();
         pace.frame(now, frame.hasScene(), keepsRunning());
         ask(now, env);
     }
@@ -568,7 +568,7 @@ public final class SessionContext {
      * ゲームの時刻（{@code requestAnimationFrame} とタイマーの時刻）。
      */
     void requestTick(double timestampMs, Map<String, String> env) {
-        applyPendingSize(); // 論理の仕事が頼んだ大きさ（フレームの始め。論理の外）
+        loop.runForGame();
         tickAt = timestampMs;
         if (env != null) this.env = env;
         if (!tickQueued.compareAndSet(false, true)) return;
@@ -609,9 +609,8 @@ public final class SessionContext {
             tickTemplateVariables();
             if (shown) live = liveContent.invalidate(view, view.window().getDocument()); // 時刻で動く Minecraft の中身を描き直させる
         });
-        int width = view.width(), height = view.height(); // 組んでいる間に変わったら、前の大きさのフレームとして出す（すぐ次のフレームが来る。EF8-7）
         view.stepLogic(at);
-        inView(() -> publish(width, height));
+        inView(() -> publish(view.width(), view.height()));
         finished++;
         work.end(WorkPart.FRAME, "", from);
     }
@@ -928,14 +927,19 @@ public final class SessionContext {
         return dpr;
     }
 
-    /** 大きさと細かさを変える（Minecraft の描画スレッドで。変わらなければ何もしない）。 */
+    /**
+     * 大きさと細かさを変える（Minecraft のスレッドか、論理の側で。変わらなければ何もしない）。ビューの大きさは描画の側で変える（HostGpu の約束）ので、
+     * 列の順番が来たら Minecraft のスレッドが当てる。ページが塞がっていなければ、すぐに変わる。
+     */
     public void resize(int width, int height, float dpr) {
         if (width <= 0 || height <= 0 || !(dpr > 0f)) return;
         this.dpr = dpr;
-        pendingSize.set(new PageSize(width, height, dpr));
-        // ビューの大きさは描画の側で変える（HostGpu の約束）。論理の側の仕事の中からは、次のフレームの始め（requestTick）で当てる
-        if (!loop.onLogicThread()) ClientLogicThreads.toGame(this::applyPendingSize);
+        PageSize next = new PageSize(width, height, dpr);
+        if (pendingSize.get() == null && hasSize(next)) return;
+        if (pendingSize.getAndSet(next) == null) loop.postToGame(this::applyPendingSize);
     }
+
+    private boolean hasSize(PageSize size) { return view.width() == size.width() && view.height() == size.height() && viewDpr == size.dpr(); }
 
     /** 文書の幅（CSS px。頼んでまだビューへ当てていない大きさがあればその値）。 */
     public int width() {
@@ -949,13 +953,13 @@ public final class SessionContext {
         return p != null ? p.height() : view.height();
     }
 
-    /** 頼まれた大きさ・細かさ（まだ当てていなければ。Minecraft のスレッドが論理の外で当てる）。 */
+    /** 頼まれた大きさ・細かさ（まだ当てていなければ）。 */
     private final java.util.concurrent.atomic.AtomicReference<PageSize> pendingSize = new java.util.concurrent.atomic.AtomicReference<>();
 
-    /** 頼まれた大きさを当てる（Minecraft のスレッド。論理の側の仕事の外）。同じ大きさ・細かさなら何もしない（描画器を作り直さない）。 */
-    void applyPendingSize() {
+    /** 頼まれた大きさを当てる（Minecraft のスレッド。列の番を取って、ビューの仕事の外で）。同じ大きさ・細かさなら何もしない（描画器を作り直さない）。 */
+    private void applyPendingSize() {
         PageSize p = pendingSize.getAndSet(null);
-        if (p == null || view.isClosed() || (view.width() == p.width() && view.height() == p.height() && viewDpr == p.dpr())) return;
+        if (p == null || view.isClosed() || hasSize(p)) return;
         viewDpr = p.dpr();
         work.timed(WorkPart.JOB, () -> view.resize(p.width(), p.height(), p.dpr())).run();
         pace.touch();

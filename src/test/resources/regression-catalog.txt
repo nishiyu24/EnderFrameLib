@@ -208,3 +208,4 @@ EF14-5 | WebViewportDprTest#aPageThatFillsTheWindowCoversItsLastRowAndColumn, We
 EF13-1 | RulePlacesTest#declarationsAfterANestedRuleBelongToTheOuterRule | DevTools のパネルと AI のツールで、規則の中に別の規則があると、その後ろの宣言の場所（ファイルと行）が、ほかの規則の所と並んだり、違う所になったりした
 EF13-1 | PageFilesTest#knowsTheStylesThatTheServerSent | 自分のワールドのサーバーが開いた、フォルダーのページでは、CSS のファイルの書き間違いが「エラー」に出ず、規則の場所も分からなかった
 EF13-9 | RhinoPagesTest#consoleSaysWhatItWasGiven | ページのスクリプトで、自分自身を含む物を `console.log` に渡すと、出力されずにエラーになり、その後の行が動かなかった
+EF2-20 | BorrowedThreadTest#readingAPageNeverRunsItsWork, PageResizeTest#theSizeChangesInItsTurn, SessionLoopTest#workForMinecraftTakesItsTurn | ページの大きさを変えるとき、同じときに届いたページの仕事を Minecraft の描画のスレッドが動かし、描画が止まったり、打った値の順が入れ替わったりし得た

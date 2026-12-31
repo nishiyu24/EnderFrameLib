@@ -323,7 +323,7 @@ public final class MinecraftHostSurface {
         View view = session.view();
         boolean own = Math.round(session.devicePixelRatio() * 1000) == key.dprMilli();
         if (!own && !hasSurface(session.sessionId())) { // まだ描いていないビュー: ビュー自身の細かさをこの面に合わせる
-            session.resize(view.width(), view.height(), dpr);
+            session.resize(session.width(), session.height(), dpr);
             own = true;
         }
         s = new Surface(session, own ? null : view.openOutput(dpr), now);

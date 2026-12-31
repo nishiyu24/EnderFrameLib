@@ -66,6 +66,41 @@ class SessionLoopTest {
     }
 
     @Test
+    @DisplayName("postToGame: 順番が来たら Minecraft の番を待ち、終えるまで後ろの仕事は動かない（EF2-20）")
+    void workForMinecraftTakesItsTurn() {
+        ArrayDeque<Runnable> worker = new ArrayDeque<>(), game = new ArrayDeque<>();
+        ClientLogicThreads.useGame(game::add);
+        try {
+            SessionLoop asked = new SessionLoop(worker::add, () -> false);
+            asked.post(() -> ran.add("before"));
+            asked.postToGame(() -> ran.add("resize " + asked.onLogicThread()));
+            asked.postToGame(() -> {
+                throw new StackOverflowError("test");
+            });
+            asked.post(() -> ran.add("after"));
+            worker.poll().run();
+            assertEquals(List.of("before"), ran);
+            assertEquals("frame", asked.answer(() -> "logic", () -> "frame"), "待っている仕事を追い越さない");
+            assertEquals(0, worker.size(), "Minecraft を待つ間、ワーカーを塞がない");
+            for (int i = 0; i < 2; i++) { // 失敗しても、列は続く
+                while (!game.isEmpty()) game.poll().run();
+                worker.poll().run();
+            }
+            assertEquals(List.of("before", "resize true", "after"), ran);
+            assertEquals("logic", asked.answer(() -> "logic", () -> "frame"));
+
+            asked.postToGame(() -> ran.add("dropped")); // 空いていても、Minecraft のスレッドの外からなら待つ
+            asked.close(() -> ran.add("closed"));
+            while (!game.isEmpty()) game.poll().run();
+            asked.postToGame(() -> ran.add("too late"));
+            assertEquals(List.of("before", "resize true", "after", "closed"), ran);
+            assertEquals(0, worker.size() + game.size());
+        } finally {
+            ClientLogicThreads.useGame(Runnable::run);
+        }
+    }
+
+    @Test
     @DisplayName("文書のある面の同期の確かめは、論理の列に仕事を入れない（EF3-8）")
     void syncedSurfacesPostNothing() {
         String id = "loop_test:synced";

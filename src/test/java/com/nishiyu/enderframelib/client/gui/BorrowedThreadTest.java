@@ -62,6 +62,8 @@ class BorrowedThreadTest {
                 reading[0] = "frame";
                 ClientWebManager.beginFrame();
                 session.seen();
+                reading[0] = "resize";
+                if (i % 10 == 0) session.resize(200 + i / 10 % 2, 100, 1f); // 窓の大きさを変えている間
             }
             CountDownLatch done = new CountDownLatch(1);
             session.post(done::countDown);

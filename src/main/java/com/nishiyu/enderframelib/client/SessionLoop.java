@@ -18,13 +18,16 @@ import java.util.function.Supplier;
  *
  * <p>閉じるとき（{@link #close}）、Minecraft のスレッドは動いている仕事を待たない（EF1-14）。まだ始まっていない仕事を捨て、動いている仕事が
  * 終わってから、Minecraft のスレッドの番でビューを閉じる。</p>
+ *
+ * <p>Minecraft のスレッドでしかできない仕事（描画器を作り直す）も、この列に並べる（{@link #postToGame}。EF2-20）。ビューの列は、触ったスレッドが
+ * ほかのスレッドの入れた仕事まで片付けるので、番の外で触ると、ページの処理を Minecraft のスレッドが引き受けてしまう。</p>
  */
 final class SessionLoop {
     /** 閉じ始めて、まだビューを閉じていない列。 */
     private static final Set<SessionLoop> CLOSING = ConcurrentHashMap.newKeySet();
 
-    /** 仕事と、動かさずに捨てたときにすること。 */
-    private record Job(Runnable task, Runnable dropped) {}
+    /** 仕事と、動かさずに捨てたときにすること。{@code game} なら、Minecraft のスレッドが動かす。 */
+    private record Job(Runnable task, Runnable dropped, boolean game) {}
 
     private static final Runnable NOTHING = () -> { };
 
@@ -34,8 +37,10 @@ final class SessionLoop {
     private final ArrayDeque<Job> queue = new ArrayDeque<>();
     /** 列を片付けている途中のスレッド（片付けていなければ null）。 */
     private Thread running;
-    /** 実行器へ片付けを頼んだ（まだ始まっていない・片付けている途中）。 */
+    /** 実行器へ片付けを頼んだ（まだ始まっていない・片付けている途中・Minecraft のスレッドを待っている）。 */
     private boolean scheduled;
+    /** 順番が来て、Minecraft のスレッドを待っている仕事（無ければ null）。動かすまで、後ろの仕事は待つ。 */
+    private Runnable forGame;
     /** 閉じ始めた後の仕事（{@link #close} の {@code closer}）。閉じ始めていなければ null。 */
     private Runnable closer;
     /**
@@ -69,12 +74,45 @@ final class SessionLoop {
         boolean start, late;
         synchronized (this) {
             late = closer != null;
-            if (!late) queue.add(new Job(task, dropped));
+            if (!late) queue.add(new Job(task, dropped, false));
             start = !late && !scheduled;
             if (start) scheduled = true;
         }
         if (late) dropped.run();
         if (start) executor.execute(turn);
+    }
+
+    /**
+     * Minecraft のスレッドが動かす仕事を入れる。順番が来たら、列を止めて Minecraft のスレッドに番を渡し、終えたら続きを実行器へ返す。列が空いて
+     * いて、呼び手が Minecraft のスレッドなら、この中で動かす。閉じたら捨てる。
+     */
+    void postToGame(Runnable task) {
+        synchronized (this) {
+            if (closer != null) return;
+            if (scheduled) {
+                queue.add(new Job(task, NOTHING, true));
+                return;
+            }
+            scheduled = true;
+            forGame = task;
+        }
+        ClientLogicThreads.toGame(this::runForGame);
+    }
+
+    /**
+     * Minecraft のスレッドを待っている仕事があれば動かし、列を続ける（Minecraft のスレッド。頼んだ番と、次のフレームの始めの早い方。Minecraft は、
+     * ワールドを離れるときに、頼んだ番を捨てる）。
+     */
+    void runForGame() {
+        Runnable task;
+        synchronized (this) {
+            task = forGame;
+            if (task == null) return;
+            forGame = null;
+            running = Thread.currentThread();
+        }
+        runSafely(task);
+        if (leave()) executor.execute(turn);
     }
 
     /** もう入っている仕事を全て終えたら届く（捨てたら取り消し）。ビューの仕事は足さない: 足すと、ビューは次のフレームが要ると見る。 */
@@ -97,6 +135,7 @@ final class SessionLoop {
             CLOSING.add(this);
             left = List.copyOf(queue);
             queue.clear();
+            forGame = null;
             idle = running == null;
         }
         for (Job job : left) runSafely(job.dropped);
@@ -149,8 +188,16 @@ final class SessionLoop {
             Job next;
             synchronized (this) {
                 next = System.nanoTime() - from >= nanos ? null : queue.poll();
+                if (next != null && next.game) {
+                    forGame = next.task;
+                    running = null;
+                }
             }
             if (next == null) return leave();
+            if (next.game) {
+                ClientLogicThreads.toGame(this::runForGame);
+                return false; // 続きは、Minecraft のスレッドが終えてから
+            }
             long asked = ClientLogicThreads.askedOfGame();
             runSafely(next.task);
             // 前の目印が着いていなければ、積み直す（Minecraft は、ワールドを離れるときに列を捨てる）

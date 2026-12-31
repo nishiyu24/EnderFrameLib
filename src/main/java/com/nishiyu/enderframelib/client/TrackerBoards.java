@@ -145,16 +145,17 @@ public final class TrackerBoards implements AutoCloseable {
         if (now.wanted.equals(nearestFirst) && now.near.equals(near)) return;
         int needed = rowsFor(nearestFirst.size(), rows);
         if (needed != rows) {
-            view.resize(COLUMNS * CELL_W, needed * CELL_H);
             rows = needed;
+            loop.postToGame(() -> view.resize(COLUMNS * CELL_W, needed * CELL_H));
         }
         request = new Request(List.copyOf(nearestFirst), Set.copyOf(near), variables.get());
     }
 
     /** 1 フレーム進める（描画の合図ごと。待たない）。{@code visible} は、今どれかの板を描いているか。 */
     public void step(double nowMs, boolean visible) {
+        loop.runForGame();
         boolean changed = request != done;
-        if (view.isClosed() || !changed && !(visible && view.untilNextFrameMs() <= 0)) return;
+        if (view.isClosed() || !changed && !(visible && loop.answer(view::untilNextFrameMs, () -> 1.0) <= 0)) return; // 列の番を取って聞く（EF2-19）
         if (!busy.compareAndSet(false, true)) return; // 前のフレームの分がまだ済んでいない
         loop.post(() -> {
             try {
