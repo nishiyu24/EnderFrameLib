@@ -6,12 +6,17 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.say;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
 
 import com.google.gson.JsonObject;
+import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.state.UIState;
+import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
+import io.github.bulixengine.web.HTMLInputElement;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
@@ -46,6 +51,7 @@ final class AiGameCheck {
             String game = text(tool.call("game", ""));
             say(game.contains("Player at 0.50 -60.00 0.50 in minecraft:overworld, yaw 0") && game.contains("creative"), "世界の様子: %s", game);
             container(tool);
+            named(tool);
             wall(tool);
             edited(tool);
             screens(tool);
@@ -82,6 +88,34 @@ final class AiGameCheck {
         say(until(() -> server(p -> p.containerMenu == p.inventoryMenu && count(p, "gravel") == 3), 3000), "できた物を持ち物へ移し、Esc で閉じる: %s", taken);
     }
 
+    /** 頁の要素を名前で押す（EF13-15）: 絵を撮らずに 10 回掘る・送って見せる・つかんで動かす・押せない理由。 */
+    private static void named(AiToolsCheck.Tool tool) throws IOException {
+        AtomicInteger dug = new AtomicInteger(), last = new AtomicInteger();
+        PagesCheck.server(p -> {
+            UIState mine = EnderFrameAPI.get().open(p, Ui.html("""
+                <title>Mine</title><style>body{margin:0;padding:10px;font:15px sans-serif;background:#26313d;color:white} #list{height:60px;overflow:auto;width:200px} .tall{height:400px}</style>
+                <h1>Ore: <span id=ore>{{ore}}</span></h1><button id=dig onclick="server:dig">Dig</button> <button id=gone style="display:none">Gone</button>
+                <div id=list><div class=tall></div><button id=last onclick="server:last">Last</button></div>
+                <div style="position:relative;width:120px"><button id=under>Under</button><div id=cover style="position:absolute;inset:0"></div></div>
+                <p><input id=range type=range min=0 max=100 value=0 style="width:300px"> <span id=end>End</span></p>""").session("ai_mine")).set("ore", 0);
+            mine.onAction("dig", (who, data) -> mine.set("ore", dug.incrementAndGet())).onAction("last", (who, data) -> last.incrementAndGet());
+        });
+        until(() -> OnPage.text("#ore").equals("0"), 8000);
+        long from = System.currentTimeMillis();
+        String ten = play(tool, "{\"at\":\"#dig\",\"times\":10},{\"until\":\"Ore: 10\"}");
+        say(dug.get() == 10 && ten.contains("1. click at #dig, 10 times"), "絵を撮らずに、1 回の頼みで 10 回掘る（サーバーの数 %d、%d ms）: %s", dug.get(), System.currentTimeMillis() - from, ten);
+        play(tool, "{\"at\":\"#last\",\"page\":\"ai_mine\"},{\"wait\":200}");
+        say(until(() -> last.get() == 1, 2000), "一覧の、見えない所にある要素は、送って見せてから押す（%d 回）", last.get());
+        play(tool, "{\"at\":\"#range\",\"drag\":\"#end\"}");
+        String range = OnPage.read(s -> ((HTMLInputElement) s.element("range")).getValue(), "");
+        say(range.equals("100"), "要素から要素へ、つかんで動かす（つまみ %s）", range);
+        String gone = no(tool, "{\"at\":\"#gone\"}"), none = no(tool, "{\"at\":\"#none\"}"), under = no(tool, "{\"at\":\"#under\"}"), split = no(tool, "{\"at\":\"#none\",\"times\":3},{\"at\":\"#dig\"}");
+        say(gone.contains("#gone is not shown") && none.contains("no element matches #none") && under.contains("div#cover is in front of it"), "隠れた要素・無い要素・覆われた要素は、理由を答えて止まる: %s / %s / %s", gone, none, under);
+        say(split.contains("were not done") && dug.get() == 10, "止まった後の手順は動かない: %s", split);
+        String closed = play(tool, "{\"key\":\"Escape\"},{\"screen\":\"\"}") + no(tool, "{\"at\":\"#dig\"}");
+        say(closed.contains("No page is the open screen"), "頁の画面が無ければ、そう答える: %s", closed);
+    }
+
     /** {@link InputCheck} の初めの 2 つと同じ: 世界に貼った頁を、左でも右でも 1 回ずつ押し、欄に文字を打つ。 */
     private static void wall(AiToolsCheck.Tool tool) throws IOException {
         play(tool, "{\"command\":\"tp @s 0.5 -60 5.0 0 0\"},{\"command\":\"item replace entity @s weapon.mainhand with minecraft:stone 64\"}");
@@ -90,6 +124,8 @@ final class AiGameCheck {
             say(false, "世界に貼った頁が映らない");
             return;
         }
+        String at = no(tool, "{\"at\":\"#press\"," + WALL + "}");
+        say(at.contains("{\"look\": \"#press\", \"page\": \"" + InputCheck.WALL + "\"}") && InputCheck.clicks() == 0, "世界に貼った頁の要素は、at では断り、look と control の書き方を答える: %s", at);
         String left = play(tool, "{\"look\":\"#press\"," + WALL + "},{\"control\":\"attack\"},{\"wait\":300}");
         say(InputCheck.clicks() == 1 && screens() == 6, "左クリックは頁のボタンを 1 回押し、画面のブロックは壊れない（%d 回、残り %d 個）: %s", InputCheck.clicks(), screens(), left);
         play(tool, "{\"look\":\"#press\"," + WALL + "},{\"control\":\"use\"},{\"wait\":300}");
@@ -131,7 +167,7 @@ final class AiGameCheck {
     private static void screens(AiToolsCheck.Tool tool) throws IOException {
         JsonObject options = tool.call("play", "\"picture\":true,\"steps\":[{\"key\":\"Escape\"},{\"screen\":\"PauseScreen\"},{\"press\":\"Options...\"},{\"screen\":\"OptionsScreen\"}]");
         AiToolsCheck.save("ai_game_options", AiToolsCheck.image(options, 0));
-        say(!options.has("isError") && text(options).contains("\"Done\""), "一時停止から設定へ: %s", text(options));
+        say(!options.has("isError") && text(options).contains("button \"Done\""), "一時停止から設定へ。ボタンの種類は、どの版でも button: %s", text(options));
         if (text(options).contains("World Options...")) worldOptions(tool, OptionsScreen.class); // 26 から
         play(tool, "{\"press\":\"Done\"},{\"screen\":\"PauseScreen\"}");
         String lan = no(tool, "{\"press\":\"Open to LAN\"}");

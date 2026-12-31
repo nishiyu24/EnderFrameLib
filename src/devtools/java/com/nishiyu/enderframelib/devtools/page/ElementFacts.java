@@ -22,8 +22,10 @@ import org.jetbrains.annotations.Nullable;
  * @param value     欄に今入っている値（欄でなければ null。パスワードの欄は、字の数だけの {@code •}）
  * @param computed  算出スタイルのうち、見た目に効いているもの（{@link #SHOWN} の順。初めの値のままなら入らない）
  * @param inherited 受け継いだ文字の色と書体: 名前 → 書いてある所
+ * @param written   頁の HTML に書いてある姿（Java やスクリプトが作った要素と、どれか決められない要素なら null）
  */
-public record ElementFacts(PageNode node, @Nullable ElementReport report, @Nullable String value, Map<String, String> computed, Map<String, Inherited> inherited) {
+public record ElementFacts(PageNode node, @Nullable ElementReport report, @Nullable String value, Map<String, String> computed, Map<String, Inherited> inherited,
+                           @Nullable WrittenElement written) {
     /**
      * 受け継いだ宣言。
      *
@@ -43,7 +45,7 @@ public record ElementFacts(PageNode node, @Nullable ElementReport report, @Nulla
     private static final List<String> INHERITED = List.of("color", "font", "font-size", "font-weight", "font-family", "line-height", "text-align");
 
     /** 今の要素 {@code el}（論理の側）。 */
-    static ElementFacts of(View view, Element el, @Nullable String value) {
+    static ElementFacts of(View view, Element el, @Nullable String value, @Nullable WrittenElement written) {
         Inspector inspector = Inspector.of(view);
         ElementReport report = inspector.element(view.elements().handle(el)).orElse(null);
         CSSStyleDeclaration now = el.getOwnerDocument().getDefaultView().getComputedStyle(el);
@@ -52,7 +54,7 @@ public record ElementFacts(PageNode node, @Nullable ElementReport report, @Nulla
             String is = now.getPropertyValue(shown.getKey());
             if (!is.isEmpty() && !is.equals(shown.getValue())) computed.put(shown.getKey(), is);
         }
-        return new ElementFacts(PageNode.of(view, el, PageNode.Limits.ONE), report, value, computed, report == null ? Map.of() : inherited(view, inspector, el, report));
+        return new ElementFacts(PageNode.of(view, el, PageNode.Limits.ONE), report, value, computed, report == null ? Map.of() : inherited(view, inspector, el, report), written);
     }
 
     private static Map<String, Inherited> inherited(View view, Inspector inspector, Element el, ElementReport own) {

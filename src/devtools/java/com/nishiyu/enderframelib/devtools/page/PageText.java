@@ -75,6 +75,9 @@ final class PageText {
         return at < 0 ? 0 : new Lines(text).of(at);
     }
 
+    /** 本文 {@code text} の {@code at} 文字目の行。 */
+    static int lineAt(String text, int at) { return new Lines(text).of(at); }
+
     /** 前から順に聞く、行の数え。 */
     private static final class Lines {
         private final String text;

@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import org.jetbrains.annotations.Nullable;
 
 /** CSS の規則の書いてある所。エンジンの答えには無いので、頁の CSS から、選択子と宣言の同じものを探す。 */
 final class RulePlaces {
@@ -17,14 +18,19 @@ final class RulePlaces {
     /** 合う名前より、合う値を重く見る（宣言の数より多ければよい）。 */
     private static final long MANY = 1_000_000;
 
-    private final List<Known> rules = new ArrayList<>(), attributes = new ArrayList<>();
+    private final List<Known> rules = new ArrayList<>();
+    /** HTML の中の場所 → そこの {@code style="…"}。 */
+    private final TreeMap<Integer, WrittenRule> attributes = new TreeMap<>();
 
     /** @param sheets 文書の順 */
     RulePlaces(List<CssSheet> sheets) {
         for (CssSheet sheet : sheets) {
             List<CssRule> all = sheet.rules();
-            List<Known> to = sheet.at().kind() == SheetId.Kind.ATTRIBUTE ? attributes : rules;
-            for (int i = 0; i < all.size(); i++) to.add(new Known(new WrittenRule(sheet.at(), i, sheet.place(all.get(i).line()), all.get(i)), sheet.placed()));
+            for (int i = 0; i < all.size(); i++) {
+                WrittenRule rule = new WrittenRule(sheet.at(), i, sheet.place(all.get(i).line()), all.get(i));
+                if (sheet.at().kind() == SheetId.Kind.ATTRIBUTE) attributes.put(sheet.from(), rule);
+                else rules.add(new Known(rule, sheet.placed()));
+            }
         }
     }
 
@@ -45,11 +51,13 @@ final class RulePlaces {
         return found.stream().map(Known::rule).toList();
     }
 
-    /** {@code style="…"} の中身 {@code css} の書いてある所。無ければ、どこでもない 1 つ。 */
-    List<WrittenRule> ofAttribute(String css) {
+    /** 要素 {@code in} の {@code style="…"} の中身 {@code css} の書いてある所。書いてあるものと違えば（値やスクリプトが替えた）、どこでもない所。 */
+    WrittenRule ofAttribute(String css, @Nullable WrittenElement in) {
         CssRule rule = CssReader.inside(css);
-        List<WrittenRule> found = attributes.stream().map(Known::rule).filter(each -> each.rule().values(false).equals(rule.values(false)) && each.rule().values(true).equals(rule.values(true))).toList();
-        return found.isEmpty() ? List.of(new WrittenRule(new SheetId(SheetId.Kind.ATTRIBUTE, "", -1), 0, "", rule)) : found;
+        for (WrittenRule each : in == null ? List.<WrittenRule>of() : attributes.subMap(in.from(), in.to()).values()) {
+            if (each.rule().values(false).equals(rule.values(false)) && each.rule().values(true).equals(rule.values(true))) return each;
+        }
+        return new WrittenRule(new SheetId(SheetId.Kind.ATTRIBUTE, "", -1), 0, "", rule);
     }
 
     private static boolean twins(MatchedRule a, MatchedRule b) {

@@ -174,26 +174,59 @@ public final class PageHands {
         return found;
     }
 
-    /** 押せる所（要素の真ん中）。画面の外にあれば、先に送る。 */
-    private Spot spot(String selector) {
-        boolean moved = ask(() -> {
-            Element el = one(selector);
-            Spot at = middle(selector, el);
-            if (at.x >= 0 && at.y >= 0 && at.x < session.width() && at.y < session.height()) return false;
-            el.scrollIntoView();
-            return true;
+    /** 要素を押せる所（真ん中）。頁の外か、送る箱の外にあれば、先に送って見せる。押せなければ {@link Missed}。 */
+    public Spot spot(String selector) {
+        boolean outside = ask(() -> {
+            Spot at = middle(selector, one(selector));
+            return !(at.x >= 0 && at.y >= 0 && at.x < session.width() && at.y < session.height());
         });
+        if (outside) bring(selector);
         clock.frame(); // 当たり判定は、描いた姿で決まる
-        if (moved) clock.frame();
         Spot at = ask(() -> middle(selector, one(selector)));
+        String over = over(selector, at);
+        if (!over.isEmpty() && !outside) {
+            bring(selector); // 一覧の箱の中で、見えない所へ送られているのかもしれない
+            at = ask(() -> middle(selector, one(selector)));
+            over = over(selector, at);
+        }
+        if (!over.isEmpty()) throw new Missed(selector + " cannot be reached: " + over + " is in front of it");
+        return at;
+    }
+
+    /** つかむ要素と、行き先の要素を押せる所。同時に見える所まで送る。 */
+    public Spot[] spots(String from, String to) {
+        spot(from);
+        spot(to); // それぞれは押せる。1 つずつの理由は、ここで答える
+        for (String first : new String[] {null, from, to}) { // 送るのは、選んだ要素が箱の一番上に来る所まで
+            if (first != null) bring(first);
+            Spot at = seen(from), end = seen(to);
+            if (at != null && end != null) return new Spot[] {at, end};
+        }
+        throw new Missed(from + " and " + to + " cannot be seen at the same time");
+    }
+
+    /** 今の姿のままで押せる所（送らない。押せなければ null）。 */
+    private @Nullable Spot seen(String selector) {
+        Spot at = ask(() -> middle(selector, one(selector)));
+        return at.x >= 0 && at.y >= 0 && at.x < session.width() && at.y < session.height() && over(selector, at).isEmpty() ? at : null;
+    }
+
+    private void bring(String selector) {
+        ask(() -> {
+            one(selector).scrollIntoView();
+            return null;
+        });
+        clock.frame();
+    }
+
+    /** 点 {@code at} で、要素の手前にある物（無ければ空）。 */
+    private String over(String selector, Spot at) {
         ElementHandle hit = OnGame.call(() -> session.frame().committed().hitTest(at.x, at.y).map(HitResult::element).orElse(null));
-        String over = ask(() -> {
+        return ask(() -> {
             Element wanted = one(selector), top = hit == null ? null : session.view().elements().resolve(hit).orElse(null);
             if (top != null && (wanted.contains(top) || top.contains(wanted) && !top.equals(session.dom().getBody()) && inline(top))) return "";
             return top == null ? "nothing" : PageNode.of(session.view(), top, PageNode.Limits.ONE).selector();
         });
-        if (!over.isEmpty()) throw new Missed(selector + " cannot be reached: " + over + " is in front of it");
-        return at;
     }
 
     /** ラベルの中の文字など、受けるのが外側の要素になるもの。 */

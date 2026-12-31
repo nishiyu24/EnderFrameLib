@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client.script;
 
 import com.nishiyu.enderframelib.client.ClientViews;
+import com.nishiyu.enderframelib.client.ConsoleLevel;
 import com.nishiyu.enderframelib.client.KeptValues;
 import com.nishiyu.enderframelib.client.PageScriptHost;
 import com.nishiyu.enderframelib.client.PageScriptRealm;
@@ -8,6 +9,7 @@ import com.nishiyu.enderframelib.client.PageStorage;
 import com.nishiyu.enderframelib.client.WorkTimes;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.EventInit;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -18,7 +20,7 @@ import java.util.function.Function;
 final class ScriptedPage implements PageScriptHost, AutoCloseable {
     private static final RhinoPages RHINO = new RhinoPages();
 
-    final List<String> log = new ArrayList<>(), failures = new ArrayList<>();
+    final List<String> log = new ArrayList<>(), places = new ArrayList<>(), failures = new ArrayList<>();
     boolean allowed = true;
     private final KeptValues kept = new PageStorage(Path.of("not-written")).of("test:page.html");
     private final View view;
@@ -44,9 +46,27 @@ final class ScriptedPage implements PageScriptHost, AutoCloseable {
 
     @Override public boolean allowed() { return allowed; }
     @Override public void failed(String message, String file, int line) { failures.add(file + ":" + line + ": " + message); }
-    @Override public void log(String text) { log.add(text); }
+    @Override public void log(ConsoleLevel level, String text, List<Element> elements, String file, int line) {
+        log.add(text);
+        places.add(file + ":" + line);
+    }
+
+    @Override public void clearLog() { log.clear(); }
     @Override public KeptValues storage() { return kept; }
     @Override public WorkTimes work() { return work; }
+
+    /** 開発ツールで {@code code} を打つ（{@code chosen} は、選んでいる要素の id）。答えと出力と失敗の行。 */
+    List<String> type(String code, String chosen) {
+        log.clear();
+        failures.clear();
+        view.post(w -> {
+            if (realm == null) realm = RHINO.open(w, this);
+            realm.type(code, chosen == null ? null : w.getDocument().getElementById(chosen));
+        });
+        List<String> all = new ArrayList<>(log);
+        all.addAll(failures);
+        return all;
+    }
 
     /** まだ使われている受け手の数。 */
     int callbacks() { return ((RhinoRealm) realm).callbacks(); }

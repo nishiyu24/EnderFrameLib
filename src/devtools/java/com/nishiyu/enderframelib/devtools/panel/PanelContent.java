@@ -6,11 +6,13 @@ import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.gui.OwnPage;
 import com.nishiyu.enderframelib.devtools.DevTools;
 import com.nishiyu.enderframelib.devtools.page.OpenPage;
+import com.nishiyu.enderframelib.devtools.page.PageLayers;
 import com.nishiyu.enderframelib.devtools.page.ProblemLines;
 import com.nishiyu.enderframelib.devtools.time.FrameSource;
 import com.nishiyu.enderframelib.devtools.tree.Branches;
 import com.nishiyu.enderframelib.devtools.tree.Outline;
 import com.nishiyu.enderframelib.resource.PageProblem;
+import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.web.Element;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,7 +41,7 @@ final class PanelContent implements OwnPage.Listener {
         void hide();
     }
 
-    private static final List<String> TABS = List.of("elements", "problems", "time", "pages", "tools"), DETAILS = List.of("style", "attributes", "box");
+    private static final List<String> TABS = List.of("elements", "problems", "console", "time", "pages", "tools"), DETAILS = List.of("style", "attributes", "box", "layers");
     /** 欄に出す頁の名前の長さ（後ろの、どこの頁かと大きさが隠れないように）。 */
     private static final int LONGEST_NAME = 24;
     /** 道具の答えの行の上限。 */
@@ -52,7 +54,12 @@ final class PanelContent implements OwnPage.Listener {
     private final Around around;
     private final TimeTab time;
     private final PagesTab known;
+    private final ConsoleTab console;
+    private final DepthView depth;
+    private final EditRows edits;
+    private final ColorPick colors;
     private final StyleTab styles;
+    private final HtmlTab html;
     /** 最後に頁へ渡した値。 */
     private final Map<String, Object> given = new HashMap<>();
     private String tab = "elements", detail = "style";
@@ -121,7 +128,25 @@ final class PanelContent implements OwnPage.Listener {
         put("notice", "");
         showOutput();
         known = new PagesTab(window, page);
-        styles = new StyleTab(page, window);
+        console = new ConsoleTab(page, window, (session, at) -> choose(new PageMarks.OnPage(session, at)));
+        depth = new DepthView(new DepthView.Touched() {
+            @Override
+            public void chosen(ElementHandle at) {
+                ClientLogicThreads.toGame(() -> {
+                    if (look instanceof PageLook of) of.show(at);
+                    listedAt = 0;
+                });
+            }
+
+            @Override public void over(@Nullable ElementHandle at) { ClientLogicThreads.toGame(() -> look.over(at)); }
+        });
+        edits = new EditRows(page, window);
+        colors = new ColorPick((id, text) -> ClientLogicThreads.toGame(() -> edits.typed(id, text)));
+        styles = new StyleTab(edits);
+        html = new HtmlTab(edits, page, window, at -> {
+            if (look instanceof PageLook of) of.show(at);
+            listedAt = 0;
+        });
     }
 
     @SuppressWarnings("unchecked") // この木の行は、全て処理の名前
@@ -144,7 +169,7 @@ final class PanelContent implements OwnPage.Listener {
     void choose(PageMarks.Spot spot) {
         switch (spot) {
             case PageMarks.OnPage at -> {
-                if (at.session() != target()) look(new PageLook(at.session(), problems, styles));
+                if (at.session() != target()) look(lookAt(at.session()));
                 ((PageLook) look).show(at.at());
             }
             case PageMarks.OnScreen at -> {
@@ -157,6 +182,8 @@ final class PanelContent implements OwnPage.Listener {
         listedAt = 0;
     }
 
+    private PageLook lookAt(SessionContext session) { return new PageLook(session, problems, styles, html); }
+
     private void look(Look at) {
         if (at == look) return;
         look.rest();
@@ -168,6 +195,7 @@ final class PanelContent implements OwnPage.Listener {
     /** 見るのをやめる（パネルを閉じた・隠れた）。見ていた物に、何も残さない。 */
     void rest() {
         look.rest();
+        html.rest();
         time.leave();
     }
 
@@ -182,14 +210,18 @@ final class PanelContent implements OwnPage.Listener {
         if (target != null && ClientWebManager.getSession(target.sessionId()) != target) {
             SessionContext again = ClientWebManager.getSession(target.sessionId()); // 同じ名前で開き直した頁なら、見続ける
             chosenLook &= again != null;
-            look(again == null ? game : new PageLook(again, problems, styles));
+            look(again == null ? game : lookAt(again));
         }
         if (!chosenLook) follow(front);
-        styles.frame();
+        edits.frame();
+        showColors(edits.valueField());
+        html.frame();
         if (tab.equals("elements")) {
             look.read(now);
             elements.show(look.tree());
+            if (detail.equals("layers") && look instanceof PageLook of) showLayers(of.layers(now), of.tree().chosen());
         }
+        if (tab.equals("console")) console.frame();
         if (tab.equals("time")) {
             time.frame(now, target(), this::put);
             times.show(time.tree());
@@ -202,10 +234,22 @@ final class PanelContent implements OwnPage.Listener {
         }
     }
 
+    private void showColors(@Nullable String field) {
+        SessionContext panel = page.session();
+        if (panel != null && panel.hasDocument()) panel.onLogic(() -> colors.show(panel.dom(), field));
+    }
+
+    private void showLayers(@Nullable PageLayers layers, @Nullable ElementHandle chosen) {
+        SessionContext panel = page.session();
+        if (panel == null || !panel.hasDocument()) return;
+        panel.onLogic(() -> depth.show(panel.dom(), layers, chosen));
+        put("depth_text", layers == null ? "" : text(layers.more() ? "enderframelib_devtools.panel.layers.more" : "enderframelib_devtools.panel.layers.text", layers.layers().size(), layers.deepest() + 1));
+    }
+
     /** 使う人が選ぶまでは、一番手前の頁。頁の無い画面なら、ゲームの画面。 */
     private void follow(@Nullable SessionContext front) {
         if (front == null) look(game);
-        else if (front != target()) look(new PageLook(front, problems, styles));
+        else if (front != target()) look(lookAt(front));
     }
 
     /**
@@ -256,6 +300,7 @@ final class PanelContent implements OwnPage.Listener {
         put("no_problems", found.isEmpty());
         if (tab.equals("problems")) put("problems", found.stream().map(PanelContent::problem).toList());
         if (tab.equals("pages")) known.show(this::put);
+        if (tab.equals("console")) console.show(this::put, target, look instanceof PageLook of ? of.tree().chosen() : null);
         if (tab.equals("tools")) tools.state().forEach(this::put);
         if (tab.equals("elements")) showDetails();
     }
@@ -281,7 +326,12 @@ final class PanelContent implements OwnPage.Listener {
 
     private void showDetails() {
         put("details", look.details(detail));
-        styles.show(this::put, target() != null && detail.equals("style"));
+        boolean layers = detail.equals("layers") && look instanceof PageLook;
+        put("depth_on", layers);
+        put("depth_off", !layers);
+        PageLook of = look instanceof PageLook at ? at : null;
+        edits.show(this::put, of != null && (detail.equals("style") || detail.equals("attributes")));
+        html.show(this::put, target(), of == null ? null : of.tree().chosen(), of == null ? "" : of.chosenName(), detail.equals("attributes"));
         Map<String, String> box = detail.equals("box") ? look.box() : null;
         put("has_box", box != null);
         if (box != null) box.forEach(this::put);
@@ -307,15 +357,17 @@ final class PanelContent implements OwnPage.Listener {
                 SessionContext session = ClientWebManager.getSession(value);
                 if (value.equals(GameLook.ID)) look(game);
                 else if (session == null || session.ofTool()) return;
-                else if (session != target) look(new PageLook(session, problems, styles));
+                else if (session != target) look(lookAt(session));
                 given.put("page", value); // 欄が、もうこの値にしてある
                 chosenLook = true;
             }
             case "tab" -> {
                 if (TABS.contains(value)) tab = value;
-                styles.leave();
+                edits.leave();
                 if (tab.equals("pages")) known.enter();
             }
+            case "console" -> console.press(value);
+            case "console_element" -> console.pressElement(value);
             case "known" -> known.choose(value);
             case "give" -> known.give(action.element(), value);
             case "find" -> { } // 欄の字は、値として届いている
@@ -323,11 +375,15 @@ final class PanelContent implements OwnPage.Listener {
             case "try" -> known.press(value);
             case "detail" -> {
                 if (DETAILS.contains(value)) detail = value;
-                styles.leave();
+                edits.leave();
             }
-            case "edit", "add", "remove", "where", "edits" -> styles.press(action.name(), value);
+            case "depth" -> { if (page.session() != null) page.session().onLogic(depth::reset); }
+            case "edit", "add", "remove", "edits" -> edits.press(action.name(), value);
+            case "where" -> styles.choose(value);
+            case "act" -> html.press(value);
+            case "html" -> html.typed(value);
             case "" -> { } // 書き替えられない行
-            case "typed" -> styles.typed(action.element(), value);
+            case "typed" -> edits.typed(action.element(), value);
             case "time" -> {
                 if (value.equals("reload")) {
                     time.page.follow();
@@ -380,7 +436,11 @@ final class PanelContent implements OwnPage.Listener {
 
     /** 書き替えの欄に打つ間のキーと、木を押した後の矢印のキー。使ったら true。 */
     boolean key(int code, int modifiers) {
-        if (styles.key(code, modifiers)) {
+        if (edits.key(code, modifiers) || html.key(code, modifiers) || tab.equals("elements") && !html.writes() && edits.turn(code, modifiers)) {
+            listedAt = 0;
+            return true;
+        }
+        if (tab.equals("console") && console.key(code, modifiers, page.session().inputState().editing())) {
             listedAt = 0;
             return true;
         }
@@ -396,11 +456,13 @@ final class PanelContent implements OwnPage.Listener {
         elements.forget();
         times.forget();
         known.fields();
-        styles.leave();
+        edits.leave();
         keys = "";
     }
 
-    private static String text(String key) { return Component.translatable(key).getString(); }
+    private static String text(String key, Object... with) { return Component.translatable(key, with).getString(); }
+
+    DepthView depth() { return depth; }
 
     /** 見ている頁の変化を待っているか（試験）。 */
     boolean watches() { return look instanceof PageLook at && at.watches(); }

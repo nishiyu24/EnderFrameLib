@@ -3,8 +3,10 @@ package com.nishiyu.enderframelib.devtools.panel;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.devtools.game.GamePart;
 import com.nishiyu.enderframelib.devtools.page.OpenPage;
+import com.nishiyu.enderframelib.devtools.page.PageBox;
 import com.nishiyu.enderframelib.devtools.page.PageNode;
 import io.github.bulixengine.host.ElementHandle;
+import io.github.bulixengine.inspect.BoxEdges;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.ToIntFunction;
@@ -30,6 +32,8 @@ final class PageMarks {
     record OnScreen(GamePart part) implements Spot {}
 
     static final int CHOSEN = 0xFF35C9A5, POINTED = 0xFF6CC7FF;
+    /** 指している要素の、余白・枠・内側・中身の色（「箱」の図と同じ色）。 */
+    private static final int MARGIN = 0x99E8B27A, BORDER = 0x99F1D694, PADDING = 0x99A9D59B, CONTENT = 0x778EC3E6;
 
     private final List<Drawn> drawn = new ArrayList<>();
     /** このフレームの頁を、まだ描いていない。26 では、この間にも押したことが届くので、描き始めるまでは前のフレームの場所で答える。 */
@@ -69,8 +73,44 @@ final class PageMarks {
         return null;
     }
 
+    /** 指している要素の、余白・枠・内側・中身を塗り分ける。塗れたら true。 */
+    boolean parts(GuiGraphics graphics, @Nullable Spot spot) {
+        if (!(spot instanceof OnPage at) || find(at.session) == null) return false;
+        Drawn page = find(at.session);
+        var box = at.session.shownFrame().flatMap(f -> f.bounds(at.at)).orElse(null);
+        PageBox parts = box == null ? null : new OpenPage(at.session).latelyBox(at.at);
+        if (parts == null) return false;
+        double[] edge = {page.x + box.getX() * page.scale, page.y + box.getY() * page.scale, page.x + (box.getX() + box.getWidth()) * page.scale, page.y + (box.getY() + box.getHeight()) * page.scale};
+        BoxEdges margin = parts.margin();
+        double[] outer = inside(edge, new BoxEdges(Math.min(0, -margin.top()), Math.min(0, -margin.right()), Math.min(0, -margin.bottom()), Math.min(0, -margin.left())), page.scale);
+        double[] padding = inside(edge, parts.border(), page.scale), content = inside(padding, parts.padding(), page.scale);
+        ring(graphics, outer, edge, MARGIN);
+        ring(graphics, edge, padding, BORDER);
+        ring(graphics, padding, content, PADDING);
+        fill(graphics, content[0], content[1], content[2], content[3], CONTENT);
+        return true;
+    }
+
+    /** 四角（左・上・右・下）を、{@code by} だけ狭める。 */
+    private static double[] inside(double[] box, BoxEdges by, double scale) {
+        return new double[] {box[0] + by.left() * scale, box[1] + by.top() * scale, box[2] - by.right() * scale, box[3] - by.bottom() * scale};
+    }
+
+    /** {@code outer} の中の、{@code inner} の外。 */
+    private static void ring(GuiGraphics graphics, double[] outer, double[] inner, int color) {
+        fill(graphics, outer[0], outer[1], outer[2], inner[1], color);
+        fill(graphics, outer[0], inner[3], outer[2], outer[3], color);
+        fill(graphics, outer[0], inner[1], inner[0], inner[3], color);
+        fill(graphics, inner[2], inner[1], outer[2], inner[3], color);
+    }
+
+    private static void fill(GuiGraphics graphics, double left, double top, double right, double bottom, int color) {
+        int x = (int) Math.round(left), y = (int) Math.round(top), toX = (int) Math.round(right), toY = (int) Math.round(bottom);
+        if (toX > x && toY > y) graphics.fill(x, y, toX, toY, color);
+    }
+
     /** 枠と、名前と大きさの札。描いていない頁（世界の頁）の要素と、場所の無い部品は、何も出さない。 */
-    void frame(GuiGraphics graphics, Font font, @Nullable Spot spot, int color, boolean named) {
+    void frame(GuiGraphics graphics, Font font, @Nullable Spot spot, int color, boolean named, boolean filled) {
         switch (spot) {
             case OnPage at -> {
                 Drawn page = find(at.session);
@@ -78,19 +118,19 @@ final class PageMarks {
                 if (box == null) return;
                 PageNode node = named ? new OpenPage(at.session).lately(at.at) : null;
                 frame(graphics, font, page.x + box.getX() * page.scale, page.y + box.getY() * page.scale, box.getWidth() * page.scale, box.getHeight() * page.scale, color,
-                        node == null ? null : node.selector(), Math.round(box.getWidth()) + " × " + Math.round(box.getHeight()));
+                        node == null ? null : node.selector(), Math.round(box.getWidth()) + " × " + Math.round(box.getHeight()), filled);
             }
             case OnScreen at -> {
                 GamePart.Spot box = at.part.spot().get();
-                if (box != null) frame(graphics, font, box.x(), box.y(), box.width(), box.height(), color, named ? at.part.type() : null, Math.round(box.width()) + " × " + Math.round(box.height()));
+                if (box != null) frame(graphics, font, box.x(), box.y(), box.width(), box.height(), color, named ? at.part.type() : null, Math.round(box.width()) + " × " + Math.round(box.height()), filled);
             }
             case null -> {}
         }
     }
 
-    private static void frame(GuiGraphics graphics, Font font, double atX, double atY, double width, double height, int color, @Nullable String name, String size) {
+    private static void frame(GuiGraphics graphics, Font font, double atX, double atY, double width, double height, int color, @Nullable String name, String size, boolean filled) {
         int x = (int) Math.round(atX), y = (int) Math.round(atY), w = Math.max(1, (int) Math.round(width)), h = Math.max(1, (int) Math.round(height));
-        graphics.fill(x, y, x + w, y + h, color & 0xFFFFFF | 0x33000000);
+        if (filled) graphics.fill(x, y, x + w, y + h, color & 0xFFFFFF | 0x33000000);
         graphics.renderOutline(x, y, w, h, color);
         if (name == null) return;
         String text = font.plainSubstrByWidth(name, 180) + "  " + size;

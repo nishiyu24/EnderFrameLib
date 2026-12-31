@@ -55,7 +55,7 @@ class StyleEditsTest {
     @TempDir Path game;
     private Path pages;
     private SessionContext session;
-    private StyleEdits edits;
+    private PageEdits edits;
 
     @BeforeEach
     void place() throws IOException {
@@ -75,7 +75,7 @@ class StyleEditsTest {
     private void open() {
         session = ClientWebManager.getOrCreateSession(ID);
         read();
-        edits = new StyleEdits(session);
+        edits = new PageEdits(session);
     }
 
     private void read() {
@@ -89,7 +89,7 @@ class StyleEditsTest {
         FromServer.send(PageContent.html(HTML, css, at), ID, new CompoundTag(), UiPlacement.SCREEN, 400, 300);
         session = ClientWebManager.getSession(ID);
         SessionTesting.step(session);
-        edits = new StyleEdits(session);
+        edits = new PageEdits(session);
     }
 
     private ElementHandle handle(String id) { return SessionTesting.read(session, () -> session.view().elements().handle(session.element(id))); }
@@ -115,7 +115,7 @@ class StyleEditsTest {
     private String change(String id, String name, String value, long typing) {
         WrittenRule rule = rule(id, name).getFirst();
         List<String> names = rule.rule().declarations().stream().map(CssDeclaration::name).toList();
-        return edits.value(rule, names.lastIndexOf(name), name, value, handle(id), typing).join();
+        return edits.styles().value(rule, names.lastIndexOf(name), name, value, handle(id), typing).join();
     }
 
     private List<SavedFile> save() { return edits.save(Map.of("pages:shop.css", pages.resolve("shop.css"), "pages:shop.html", pages.resolve("shop.html"))).join(); }
@@ -164,9 +164,9 @@ class StyleEditsTest {
     @DisplayName("宣言を足す・外す。元に戻す・やり直すは、保存した後もできる")
     void addsRemovesAndGoesBack() throws IOException {
         String before = file("shop.css");
-        assertNull(edits.add(rule("buy", "color").getFirst(), "z-index: 3", handle("buy")).join());
+        assertNull(edits.styles().add(rule("buy", "color").getFirst(), "z-index: 3", handle("buy")).join());
         assertEquals(before.replace("opacity: 1;\n", "opacity: 1;\n  z-index: 3;\n"), save().getFirst().done() ? file("shop.css") : null);
-        assertNull(edits.remove(rule("buy", "color").getFirst(), 0, "color", handle("buy")).join());
+        assertNull(edits.styles().remove(rule("buy", "color").getFirst(), 0, "color", handle("buy")).join());
         assertEquals("rgb(0, 0, 0)", now("buy", "color"));
         assertNull(edits.undo().join());
         assertEquals("rgb(255, 0, 0)", now("buy", "color"));
@@ -187,7 +187,7 @@ class StyleEditsTest {
     void typingIsOneStep() throws IOException {
         WrittenRule rule = rule("buy", "color").getFirst();
         for (String typed : List.of("re", "", "b", "bl", "blue")) {
-            assertNull(edits.value(rule, 0, "color", typed, handle("buy"), 7).join());
+            assertNull(edits.styles().value(rule, 0, "color", typed, handle("buy"), 7).join());
             assertTrue(rule("buy", "opacity").getFirst().isAt(rule), typed);
         }
         assertEquals("rgb(0, 0, 255)", now("buy", "color"));
@@ -270,9 +270,11 @@ class StyleEditsTest {
         read();
         List<WrittenRule> both = rule("buy", "color");
         assertEquals(List.of("pages:shop.css:2", "pages:shop.css:7"), both.stream().map(WrittenRule::place).toList());
-        assertNull(edits.value(both.getFirst(), 0, "color", "blue", handle("buy"), 0).join());
+        assertNull(edits.styles().value(both.getFirst(), 0, "color", "blue", handle("buy"), 0).join());
         assertEquals("rgb(0, 0, 255)", now("buy", "color"));
-        assertEquals(List.of("pages:shop.html:5", "pages:shop.html:5"), rule("i", "top").stream().map(WrittenRule::place).toList(), "同じ style=\"…\" が 2 つ");
+        assertEquals(List.of("pages:shop.html:5"), rule("i", "top").stream().map(WrittenRule::place).toList(), "同じ style=\"…\" が 2 つあっても、要素の場所で決まる");
+        assertNull(change("i", "top", "1px"));
+        assertTrue(WrittenPage.text(session).contains("class=\"b\" style=\"top: 1px\">x</i><i style=\"top: 0\">y</i>"));
     }
 
     @Test

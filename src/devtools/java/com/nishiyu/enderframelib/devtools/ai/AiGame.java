@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
 import com.nishiyu.enderframelib.devtools.game.GameHands;
+import com.nishiyu.enderframelib.devtools.game.GameScreen;
 import com.nishiyu.enderframelib.devtools.game.GameSettings;
 import com.nishiyu.enderframelib.devtools.game.GameState;
 import com.nishiyu.enderframelib.devtools.page.JsonFields;
@@ -20,18 +21,31 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /** ゲームそのものの道具（{@code game} と {@code play}。EF13-14）。手順は、全て読んでから、順に動かす。 */
 final class AiGame {
-    private static final int MOST_STEPS = 50, MOST_WAIT_MS = 30_000;
+    private static final int MOST_STEPS = 50, MOST_WAIT_MS = 30_000, MOST_TIMES = 100;
     /** 1 つの手順に、このうちの 1 つを書く。 */
     static final List<String> ACTIONS = List.of("press", "at", "slot", "type", "key", "scroll", "control", "look", "command", "until", "screen", "wait", "world", "set", "reload");
 
+    /** 頁が、開いている画面でないときの、ほかの押し方（選択子と、頁の ID）。 */
+    private static final String OTHERWISE = "For a page on blocks in the world, use {\"look\": \"%1$s\", \"page\": \"%2$s\"} and then {\"control\": \"attack\"}. For a HUD, or a page in a part of a screen, use the tool \"click\".";
+
     /** 手順 1 つ。{@code does} は、したことに添える文（無ければ空）を返す。 */
     private record Step(String says, Function<GameHands, String> does) {}
+
+    /**
+     * 押す所: 窓の絵の点か、開いている画面の頁の要素。
+     *
+     * @param selector 点なら null
+     * @param find     GUI の座標（要素は、聞くたびに探し直し、見えていなければ送って見せる）
+     */
+    private record Place(@Nullable String selector, String says, Supplier<double[]> find) {}
 
     private final GameState state = new GameState();
     private final GameSettings settings = new GameSettings();
@@ -102,22 +116,12 @@ final class AiGame {
                 String text = f.text("press");
                 int nth = f.has("nth") ? f.whole("nth", 1, 1000) : 0;
                 boolean right = right(f);
-                yield new Step("press \"" + text + "\"", hands -> {
+                yield repeated("press \"" + text + "\"", times(f), hands -> {
                     double[] at = hands.press(text, nth, right);
                     sign.did("press \"" + text + "\"", at[0], at[1]);
-                    return "";
                 });
             }
-            case "at" -> {
-                double[] at = numbers(f, "at", Set.of(2)), to = f.has("drag") ? numbers(f, "drag", Set.of(2)) : at;
-                boolean right = right(f);
-                yield new Step((to == at ? "click at " : "drag to " + (int) to[0] + "," + (int) to[1] + " from ") + (int) at[0] + "," + (int) at[1], hands -> {
-                    double unit = OnGame.call(() -> GameHands.unit(AiTools.WINDOW_SIDE));
-                    sign.did("click", at[0] * unit, at[1] * unit);
-                    hands.click(at[0] * unit, at[1] * unit, to[0] * unit, to[1] * unit, right);
-                    return "";
-                });
-            }
+            case "at" -> at(f);
             case "slot" -> {
                 int slot = f.whole("slot", 0, 1000), to = f.has("to") ? f.whole("to", 0, 1000) : -1;
                 boolean right = right(f), shift = f.yes("shift");
@@ -180,6 +184,79 @@ final class AiGame {
             default -> throw new IllegalArgumentException(action);
         };
     }
+
+    // ------------------------------------------------------------------ 押す
+
+    private Step at(JsonFields f) {
+        boolean dragged = f.has("drag");
+        String page = (named(f, "at") || dragged && named(f, "drag")) && f.has("page") ? f.text("page") : null;
+        Place from = place(f, "at", page), to = dragged ? place(f, "drag", page) : from;
+        boolean right = right(f);
+        int times = times(f);
+        if (dragged && times > 1) throw new JsonParseException(f.where() + ": \"drag\" and \"times\" do not go together");
+        return repeated((dragged ? "drag to " + to.says + " from " : "click at ") + from.says, times, hands -> {
+            double[] at = from.find.get(), end;
+            if (from.selector != null) { // 指したら動く要素もある
+                hands.point(at[0], at[1]);
+                at = from.find.get();
+            }
+            if (dragged && from.selector != null && to.selector != null) { // 行き先を見せるために送ると、つかむ所も動く
+                double[][] both = onScreen(page, on -> on.spots(from.selector, to.selector), from.selector);
+                at = both[0];
+                end = both[1];
+            } else end = dragged ? to.find.get() : at;
+            sign.did(from.selector == null ? "click" : "click " + from.selector, at[0], at[1]);
+            hands.click(at[0], at[1], end[0], end[1], right);
+        });
+    }
+
+    private static boolean named(JsonFields f, String name) { return f.take(name) instanceof JsonPrimitive p && p.isString(); }
+
+    private Place place(JsonFields f, String name, @Nullable String page) {
+        if (named(f, name)) {
+            String selector = f.text(name);
+            return new Place(selector, selector + (page == null ? "" : " of " + page), () -> onScreen(page, on -> new PageHands.Spot[] {on.spot(selector)}, selector)[0]);
+        }
+        double[] at = numbers(f, name, Set.of(2));
+        return new Place(null, (int) at[0] + "," + (int) at[1], () -> {
+            double unit = OnGame.call(() -> GameHands.unit(AiTools.WINDOW_SIDE));
+            return new double[] {at[0] * unit, at[1] * unit};
+        });
+    }
+
+    /** 開いている画面の頁の要素の、今の場所（GUI の座標）。{@code wanted} は頁の ID（null なら、開いている画面の頁）。{@code selector} は、断る文に書く要素。 */
+    private double[][] onScreen(@Nullable String wanted, Function<PageHands, PageHands.Spot[]> find, String selector) {
+        String open = OnGame.call(GameScreen::openPage);
+        if (wanted == null && open == null) throw new PageHands.Missed("No page is the open screen, so " + selector + " cannot be clicked. " + OTHERWISE.formatted(selector, "<id>"));
+        AiPages.Target page = pages.apply(wanted == null ? open : wanted);
+        if (!page.id().equals(open)) throw new PageHands.Missed("The page " + page.id() + " is not the open screen. " + OTHERWISE.formatted(selector, page.id()));
+        PageHands.Spot[] spots = find.apply(page.hands());
+        double[][] places = new double[spots.length][];
+        for (int i = 0; i < spots.length; i++) {
+            PageHands.Spot at = spots[i];
+            places[i] = OnGame.call(() -> GameScreen.place(page.id(), at.x(), at.y()));
+            if (places[i] == null) throw new PageHands.Missed("The page " + page.id() + " was just closed");
+        }
+        return places;
+    }
+
+    private static int times(JsonFields f) { return f.has("times") ? f.whole("times", 1, MOST_TIMES) : 1; }
+
+    /** 同じことを {@code times} 回。途中でできなくなったら、何回できたかを言う。 */
+    private static Step repeated(String says, int times, Consumer<GameHands> work) {
+        return does(times == 1 ? says : says + ", " + times + " times", hands -> {
+            for (int done = 0; done < times; done++) {
+                try {
+                    hands.pause(0); // 時間の上限を見る
+                    work.accept(hands);
+                } catch (PageHands.Missed e) {
+                    throw done == 0 ? e : new PageHands.Missed("After " + done + (done == 1 ? " time: " : " times: ") + e.getMessage());
+                }
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ ほかの手順
 
     /** {@code [x, y, z]} の点、{@code [yaw, pitch]} の向き、{@code "選択子"} と頁の要素。 */
     private Step look(JsonFields f) {

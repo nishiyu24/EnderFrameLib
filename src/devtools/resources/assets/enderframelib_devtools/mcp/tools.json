@@ -560,7 +560,7 @@
     {
       "name": "play",
       "title": "Use the game",
-      "description": "Does steps in the game itself, in order, with the same input as the user: buttons and fields of Minecraft and mods, item slots, walking, breaking, placing, commands. Stops at the first step that fails and tells which. Then tells what the game shows, like \"game\". Send steps that belong together in one call: at most 50, and 50 seconds. Each step has exactly one of: press, at, slot, type, key, scroll, control, look, command, until, screen, wait, world, set, reload. Use the page tools for a page on the screen; they know its elements. Screens that delete worlds, join servers, open the world to others, use the account or leave the game stay with the user. Works only after the user typed /ef dev ai on game.",
+      "description": "Does steps in the game itself, in order, with the same input as the user: buttons and fields of Minecraft and mods, item slots, walking, breaking, placing, commands. Stops at the first step that fails and tells which. Then tells what the game shows, like \"game\". Send steps that belong together in one call: at most 50, and 50 seconds. Each step has exactly one of: press, at, slot, type, key, scroll, control, look, command, until, screen, wait, world, set, reload. For a page that is the open screen, give \"at\" the CSS selector of an element, so you need no picture first: {\"at\": \"#buy\", \"times\": 10}. Screens that delete worlds, join servers, open the world to others, use the account or leave the game stay with the user. Works only after the user typed /ef dev ai on game.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -582,22 +582,42 @@
                   "maximum": 1000
                 },
                 "at": {
-                  "type": "array",
-                  "description": "Click the screen at [x, y], in pixels of the picture of the window.",
-                  "items": {
-                    "type": "number"
-                  },
-                  "minItems": 2,
-                  "maxItems": 2
+                  "description": "Click an element (CSS selector) of the page that is the open screen, or the point [x, y] in pixels of the picture of the window. An element is scrolled into view first; the step fails if it is hidden or something is in front of it.",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  ]
                 },
                 "drag": {
-                  "type": "array",
-                  "description": "With \"at\": keep the button down, move to this [x, y], and let go there. For sliders, and to spread the items on the cursor over slots.",
-                  "items": {
-                    "type": "number"
-                  },
-                  "minItems": 2,
-                  "maxItems": 2
+                  "description": "With \"at\": keep the button down, move to this element or [x, y], and let go there. For sliders, for elements that can be dragged, and to spread the items on the cursor over slots.",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  ]
+                },
+                "times": {
+                  "type": "integer",
+                  "description": "With \"press\", or \"at\" without \"drag\": click this many times in a row. 1 by default.",
+                  "minimum": 1,
+                  "maximum": 100
                 },
                 "button": {
                   "type": "string",
@@ -676,7 +696,7 @@
                 },
                 "page": {
                   "type": "string",
-                  "description": "With \"look\" and a selector: id of the page, from \"pages\"."
+                  "description": "With a selector: id of the page, from \"pages\". \"look\" needs it; with \"at\", leave it out for the page that is the open screen."
                 },
                 "command": {
                   "type": "string",

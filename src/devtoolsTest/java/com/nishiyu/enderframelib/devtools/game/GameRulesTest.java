@@ -8,6 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.client.gui.InvisibleInputScreen;
 import java.util.List;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -30,6 +33,21 @@ class GameRulesTest {
     void namesAreForgiving() {
         assertEquals(GameScreen.plain("Options..."), GameScreen.plain(" options… "));
         assertNotEquals(GameScreen.plain("Options"), GameScreen.plain("Options..."));
+    }
+
+    /** 26 の {@code Button} と同じ形。 */
+    private abstract static class Knob extends AbstractWidget {
+        Knob() { super(0, 0, 10, 10, Component.empty()); }
+
+        private abstract static class Plain extends Knob {}
+    }
+
+    @Test
+    @DisplayName("部品の種類は、どの版でも同じ名前で答える（26 のボタンの型は Button.Plain。EF13-15）")
+    void kindsAreTheSameInEveryVersion() {
+        assertEquals("button", GameScreen.kind(Button.class));
+        assertEquals("knob", GameScreen.kind(Knob.Plain.class));
+        assertEquals("knob", GameScreen.kind(Knob.class), "部品でない型の中の部品は、そのまま");
     }
 
     @Test

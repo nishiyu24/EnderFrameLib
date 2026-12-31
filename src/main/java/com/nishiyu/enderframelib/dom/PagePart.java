@@ -18,6 +18,8 @@ import java.util.Objects;
  */
 public final class PagePart {
     private final Node live;
+    /** 後から結び付けた節か。生きた方には、本文に無い子や、どれを映しているか分からない子がある。 */
+    private final boolean loose;
     private final String name;
     private final String id;
     /** 文字と注釈の中身（要素なら null）。 */
@@ -26,14 +28,25 @@ public final class PagePart {
     private List<PagePart> children = new ArrayList<>();
 
     /** まだ値を写していない節 {@code node} を読む。 */
-    public PagePart(Node node) {
-        live = node;
+    public PagePart(Node node) { this(node, null); }
+
+    /** 本文を読んだ節 {@code node} を、{@code pairs} の生きた節が映しているものとして読む（映していない節は、読んだ節のまま）。 */
+    private PagePart(Node node, @Nullable WrittenNodes pairs) {
+        Node shown = pairs == null ? null : pairs.live(node);
+        live = shown == null ? node : shown;
+        loose = pairs != null;
         name = node.getNodeName();
         text = node instanceof CharacterData c ? c.getData() : null;
         id = node instanceof Element el ? el.getId() : "";
         if (node instanceof Element el) attributes = attributesOf(el);
-        for (Node child : childrenOf(node)) children.add(new PagePart(child));
+        for (Node child : WrittenNodes.children(node)) children.add(new PagePart(child, pairs));
     }
+
+    /**
+     * 本文 {@code from} から始まった生きた文書 {@code root} を、本文 {@code to} にする（どれも {@code <html>}）。値・打った字・一覧の行は、書き替わった
+     * 所の外では残る。
+     */
+    public static void rewrite(Element root, Element from, Element to) { new PagePart(from, new WrittenNodes(root, from)).become(to); }
 
     /** 本文を映している節。{@link #become} が作り直すと替わる。 */
     public Node live() {
@@ -56,8 +69,8 @@ public final class PagePart {
             if (!value.equals(attributes.get(key))) el.setAttribute(key, value);
         });
         attributes = next;
-        List<Node> content = childrenOf(now);
-        if (stillHasItsContent()) arrange(content);
+        List<Node> content = WrittenNodes.children(now);
+        if (loose || stillHasItsContent()) arrange(content);
         else if (!sameContent(content)) refill(content);
         return this;
     }
@@ -107,15 +120,36 @@ public final class PagePart {
     /** 子を {@code now} の並びにする。合う子は動かして直し、余った子は外す。 */
     private void arrange(List<Node> now) {
         List<PagePart> left = children;
+        boolean inPlace = loose && sameKinds(now);
         children = new ArrayList<>(now.size());
         for (Node n : now) {
-            int at = matchFor(n, left);
+            int at = inPlace ? 0 : matchFor(n, left);
             PagePart part = at >= 0 ? left.remove(at) : new PagePart(n);
+            boolean here = at < 0 || part.isShownIn(live);
             // 並びの通りの子は動かさない（動かした要素はフォーカスを失う）
-            if (at != 0) live.insertBefore(part.live, left.isEmpty() ? null : left.getFirst().live);
-            children.add(at >= 0 ? part.become(n) : part);
+            if (at != 0 && here) live.insertBefore(part.live, placeBefore(left));
+            children.add(at >= 0 && here ? part.become(n) : part);
         }
-        for (PagePart extra : left) live.removeChild(extra.live);
+        for (PagePart extra : left) if (extra.isShownIn(live)) live.removeChild(extra.live);
+    }
+
+    private boolean isShownIn(Node parent) { return live.getParentNode() == parent; }
+
+    private @Nullable PagePart firstShown(List<PagePart> parts) {
+        for (PagePart part : parts) if (part.isShownIn(live)) return part;
+        return null;
+    }
+
+    /** 次に置く子の、すぐ後ろに来る生きた節（{@code left} は、まだ置いていない子）。 */
+    private @Nullable Node placeBefore(List<PagePart> left) {
+        PagePart next = firstShown(left), last = firstShown(children.reversed());
+        return next != null ? next.live : last != null ? last.live.getNextSibling() : null;
+    }
+
+    private boolean sameKinds(List<Node> now) {
+        if (now.size() != children.size()) return false;
+        for (int i = 0; i < now.size(); i++) if (!children.get(i).name.equals(now.get(i).getNodeName())) return false;
+        return true;
     }
 
     /** {@code n} に合う子（同じ種類で同じ id。id の無い節は、残っている中で初めの同じ種類）の位置。無ければ -1。 */
@@ -131,7 +165,7 @@ public final class PagePart {
         if (!name.equals(n.getNodeName())) return false;
         if (n instanceof CharacterData c) return Objects.equals(text, c.getData());
         if (n instanceof Element el && !attributes.equals(attributesOf(el))) return false;
-        return sameContent(childrenOf(n));
+        return sameContent(WrittenNodes.children(n));
     }
 
     private boolean sameContent(List<Node> now) {
@@ -143,13 +177,6 @@ public final class PagePart {
     private static Map<String, String> attributesOf(Element el) {
         Map<String, String> out = new LinkedHashMap<>();
         for (String name : el.getAttributeNames()) out.put(name, Objects.requireNonNullElse(el.getAttribute(name), ""));
-        return out;
-    }
-
-    private static List<Node> childrenOf(Node node) {
-        List<Node> out = new ArrayList<>();
-        Node host = node instanceof HTMLTemplateElement t ? t.getContent() : node;
-        for (Node c = host.getFirstChild(); c != null; c = c.getNextSibling()) out.add(c);
         return out;
     }
 }

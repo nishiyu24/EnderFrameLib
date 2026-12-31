@@ -26,7 +26,7 @@ class RulePlacesTest {
         SessionTesting.step(session);
         List<String> places = SessionTesting.read(session, () -> {
             PageCheck check = new PageCheck(session);
-            return ElementFacts.of(session.view(), session.dom().getElementById("p"), null).report().rules().stream()
+            return ElementFacts.of(session.view(), session.dom().getElementById("p"), null, null).report().rules().stream()
                     .filter(rule -> rule.origin() == MatchedRule.Origin.AUTHOR).map(check::place).toList();
         });
         assertEquals(List.of("HTML:1", "HTML:1", "HTML:5"), places, "エンジンは、後ろの宣言を別の規則として答える");

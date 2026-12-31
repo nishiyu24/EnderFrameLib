@@ -35,16 +35,21 @@ import net.minecraft.resources.ResourceLocation;
  */
 final class StyleCheck {
     private static final Minecraft MC = Minecraft.getInstance();
-    private static final String PAGE = "pages:devtest_style", INPUT = ".details input:not([hidden])";
-    private static final Path FOLDER = MC.gameDirectory.toPath().resolve("enderframelib/pages"), HTML = FOLDER.resolve("devtest_style.html"), CSS = FOLDER.resolve("devtest_style.css");
+    private static final String PAGE = "pages:devtest_style";
+    static final String INPUT = ".details input:not([hidden])";
+    static final Path FOLDER = MC.gameDirectory.toPath().resolve("enderframelib/pages");
+    private static final Path HTML = FOLDER.resolve("devtest_style.html"), CSS = FOLDER.resolve("devtest_style.css");
     private static final String TEXT = "/* shop */\r\n.buy {\r\n  color: white;\r\n  background: #aa2222; /* loud */\r\n  padding: 6px 12px;\r\n}\r\n";
 
     /** 手元のファイルを出す画面。 */
     private static final class StyledScreen extends AbstractEnderScreen {
-        StyledScreen() { super(Component.literal("style"), ResourceLocation.parse(PAGE)); }
+        StyledScreen(String page) { super(Component.literal("style"), ResourceLocation.parse(page)); }
     }
 
     private StyleCheck() {}
+
+    /** 手元のファイルの頁 {@code page} を、画面に出す。 */
+    static void open(String page) { doing(() -> MC.setScreen(new StyledScreen(page))); }
 
     static void run() throws IOException {
         PanelCheck.shop();
@@ -65,7 +70,7 @@ final class StyleCheck {
                 <title>Style</title><link rel="stylesheet" href="devtest_style.css"><style>body{margin:0;background:#26313d;color:white;font:15px sans-serif;padding:10px}</style>
                 <h1 id=top>Style</h1><button id=buy class=buy>Buy</button> <input id=name value=Alex>""");
         try {
-            doing(() -> MC.setScreen(new StyledScreen()));
+            open(PAGE);
             page("手元で開いた頁");
             closeScreen();
             Files.writeString(CSS, TEXT);
@@ -78,16 +83,16 @@ final class StyleCheck {
         }
     }
 
-    private static void closeScreen() {
+    static void closeScreen() {
         doing(() -> { if (MC.screen != null) MC.screen.onClose(); });
         sleep(300);
     }
 
     private static String style(String name) { return OnPage.read(s -> s.dom().getDefaultView().getComputedStyle(s.element("buy")).getPropertyValue(name), ""); }
 
-    /** {@code .buy} の規則の、宣言 {@code name} の行の中（{@code part}）の選択子。 */
-    private static String line(String name, String part) {
-        return "[onclick='" + read(p -> {
+    /** 細部の、{@code name} の行の中の {@code part} の選択子。 */
+    static String line(String name, String part) {
+        return part + "[onclick='" + read(p -> {
             for (var each : p.dom().querySelectorAll(".details p.own")) {
                 if (each instanceof Element row && row.querySelector(".n").getTextContent().equals(name + ": ") && row.querySelector(part) != null) return row.querySelector(part).getAttribute("onclick");
             }
@@ -95,15 +100,15 @@ final class StyleCheck {
         }, "") + "']";
     }
 
-    private static void type(String text) {
+    static void type(String text) {
         until(() -> has(INPUT) && read(p -> p.dom().getActiveElement() == p.dom().querySelector(INPUT), false), 3000);
         for (char c : text.toCharArray()) {
-            if (c == ':') OnPage.type(InputConstants.KEY_1, c);
+            if (c == ':' || c == '=') OnPage.type(InputConstants.KEY_1, c);
             else OnPage.type(String.valueOf(c));
         }
     }
 
-    private static void enter() {
+    static void enter() {
         doing(() -> CompatCheck.key(InputConstants.KEY_RETURN));
         until(() -> !has(INPUT), 2000);
     }

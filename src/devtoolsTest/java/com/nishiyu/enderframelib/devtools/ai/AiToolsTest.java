@@ -220,6 +220,20 @@ class AiToolsTest {
     }
 
     @Test
+    @DisplayName("一覧の箱の中で、見えない所へ送られている要素も、送って見せてから押せる。隠れた要素・無い要素・覆われた要素は、理由を答える（EF13-15）")
+    void bringsTheElementIntoView() {
+        file("mymod:enderframe_ui/shop.html", """
+                <div style="height: 40px; overflow: auto"><div style="height: 200px"></div><button id=last onclick="server:last">Last</button></div>
+                <div style="position: relative; height: 40px"><button id=under>Under</button><div id=cover style="position: absolute; inset: 0"></div></div>
+                <p id=hidden style="display: none">x</p>""");
+        openWith("");
+        assertTrue(good("click", "\"selector\": \"#last\"").startsWith("Clicked #last.\nThe page sent the action last"));
+        assertEquals("#under cannot be reached: div#cover is in front of it", wrong("click", "\"selector\": \"#under\""));
+        assertEquals("#hidden is not shown", wrong("click", "\"selector\": \"#hidden\""));
+        assertEquals("no element matches #none", wrong("click", "\"selector\": \"#none\""));
+    }
+
+    @Test
     @DisplayName("パスワードの欄の値は、どの道具からも返らない")
     void neverReturnsPasswords() {
         open();
@@ -326,6 +340,10 @@ class AiToolsTest {
         assertTrue(wrongStep("{\"wait\": 1, \"key\": \"E\"}").startsWith("step 1 needs exactly one of: "));
         assertEquals("step 1: \"colour\" is not used here", wrongStep("{\"wait\": 1, \"colour\": 1}"));
         assertEquals("step 1: \"at\" is a list of 2 numbers", wrongStep("{\"at\": [1, 2, 3]}"));
+        assertEquals("step 1: \"drag\" and \"times\" do not go together", wrongStep("{\"at\": \"#a\", \"drag\": \"#b\", \"times\": 2}"));
+        assertEquals("\"times\" is a whole number from 1 to 100", wrongStep("{\"at\": \"#a\", \"times\": 101}"));
+        assertEquals("step 1: \"page\" is not used here", wrongStep("{\"at\": [1, 2], \"page\": \"mymod:shop\"}"));
+        assertEquals("There is no game", wrongStep("{\"at\": \"#a\", \"page\": \"mymod:shop\", \"times\": 10, \"button\": \"right\"}, {\"at\": [1, 2], \"drag\": \"#b\"}, {\"press\": \"+\", \"times\": 3}"));
         assertEquals("step 1: \"look\" is a list of 2 or 3 numbers", wrongStep("{\"look\": [1]}"));
         assertEquals("step 1: \"page\" is missing", wrongStep("{\"look\": \"#buy\"}"));
         assertEquals("step 1: \"button\" is \"left\" or \"right\"", wrongStep("{\"press\": \"Done\", \"button\": \"middle\"}"));

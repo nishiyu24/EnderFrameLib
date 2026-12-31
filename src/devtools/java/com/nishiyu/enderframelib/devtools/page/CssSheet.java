@@ -16,10 +16,11 @@ import org.jetbrains.annotations.Nullable;
  * @param at     どれか
  * @param file   ファイルの名前（ファイルでなければ null）
  * @param line   本文の初めの行（1 から）
+ * @param from   本文の初めの、HTML の中の場所（ファイルなら 0）
  * @param css    本文
  * @param placed 文書の中の順が分かるか（{@code @import} の先と、文書の木に見つからない {@code <style>} は分からない）
  */
-record CssSheet(SheetId at, @Nullable String file, int line, String css, boolean placed) {
+record CssSheet(SheetId at, @Nullable String file, int line, int from, String css, boolean placed) {
 
     /** 頁 {@code session} の全て（分かる限り、文書の順。{@code style="…"} は終わりに）。論理の側。 */
     static List<CssSheet> of(SessionContext session) {
@@ -30,7 +31,7 @@ record CssSheet(SheetId at, @Nullable String file, int line, String css, boolean
         List<CssSheet> found = new ArrayList<>(), late = new ArrayList<>();
         List<Integer> styles = new ArrayList<>();
         for (int i = 0; i < pieces.size(); i++) {
-            if (pieces.get(i).inline()) late.add(new CssSheet(new SheetId(SheetId.Kind.ATTRIBUTE, "", i), page.at(), pieces.get(i).line(), pieces.get(i).css(), false));
+            if (pieces.get(i).inline()) late.add(new CssSheet(new SheetId(SheetId.Kind.ATTRIBUTE, "", i), page.at(), pieces.get(i).line(), pieces.get(i).from(), pieces.get(i).css(), false));
             else styles.add(i);
         }
         int nth = 0;
@@ -46,7 +47,7 @@ record CssSheet(SheetId at, @Nullable String file, int line, String css, boolean
             boolean sent = el.hasAttribute(ServerPage.SERVER_CSS); // サーバーが送った、<link> の先の写し
             if (sent && used.stream().anyMatch(each -> !each.file().isEmpty() && el.getTextContent().contains(each.file().text()))) continue;
             if (sent || page.isEmpty()) {
-                found.add(new CssSheet(new SheetId(SheetId.Kind.PAGE, "", own), null, 1, el.getTextContent(), true));
+                found.add(new CssSheet(new SheetId(SheetId.Kind.PAGE, "", own), null, 1, 0, el.getTextContent(), true));
             } else {
                 Integer same = styles.stream().filter(i -> alike(pieces.get(i).css(), el.getTextContent())).findFirst().orElse(null);
                 if (same == null) continue;
@@ -62,11 +63,11 @@ record CssSheet(SheetId at, @Nullable String file, int line, String css, boolean
 
     private static CssSheet file(PageFiles.Used file, boolean placed) {
         String at = file.file().at();
-        return new CssSheet(new SheetId(SheetId.Kind.FILE, file.written(), 0), at != null ? at : file.written(), 1, file.file().text(), placed);
+        return new CssSheet(new SheetId(SheetId.Kind.FILE, file.written(), 0), at != null ? at : file.written(), 1, 0, file.file().text(), placed);
     }
 
     private static CssSheet style(List<PageText.Css> pieces, int at, SourcedText page, boolean placed) {
-        return new CssSheet(new SheetId(SheetId.Kind.STYLE, "", at), page.at(), pieces.get(at).line(), pieces.get(at).css(), placed);
+        return new CssSheet(new SheetId(SheetId.Kind.STYLE, "", at), page.at(), pieces.get(at).line(), pieces.get(at).from(), pieces.get(at).css(), placed);
     }
 
     /** 同じ本文か（HTML を読むと、改行は 1 字になる）。 */

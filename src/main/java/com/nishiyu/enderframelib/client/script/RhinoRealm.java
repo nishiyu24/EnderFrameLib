@@ -13,6 +13,7 @@ import dev.latvian.mods.rhino.Scriptable;
 import dev.latvian.mods.rhino.ScriptableObject;
 import dev.latvian.mods.rhino.Undefined;
 import dev.latvian.mods.rhino.type.TypeInfo;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Event;
 import io.github.bulixengine.web.Node;
 import io.github.bulixengine.web.Window;
@@ -48,6 +49,7 @@ final class RhinoRealm implements PageScriptRealm {
     private final Map<Object, Map<Class<?>, WeakReference<Object>>> callbacks = new WeakHashMap<>();
     /** スクリプトが要素に付けた値。 */
     private final Map<Object, Map<String, Object>> kept = new WeakHashMap<>();
+    private final ConsoleObject console;
     private PageContext cx;
     /** 今の呼び出しを止める時刻（{@link System#nanoTime}）。 */
     private long until;
@@ -58,6 +60,7 @@ final class RhinoRealm implements PageScriptRealm {
         this.factory = factory;
         this.window = window;
         this.host = host;
+        console = new ConsoleObject(this, host);
         cx = new PageContext(factory, this);
         scope = cx.initSafeStandardObjects();
         globals();
@@ -86,7 +89,7 @@ final class RhinoRealm implements PageScriptRealm {
         set("clearInterval", function("clearInterval", 1, args -> clear(args[0])));
         NativeObject console = new NativeObject(factory);
         console.setParentScope(scope);
-        for (String level : List.of("log", "info", "warn", "error", "debug")) console.put(cx, level, console, function(level, this::log));
+        this.console.define(console);
         set("console", console);
         set("localStorage", storage(host.storage()));
         ScriptableObject.putProperty((Scriptable) scope.get(cx, "JSON", scope), "stringify", function("stringify", 3, args -> PageJson.stringify(cx, scope, args[0], args[1], args[2])), cx);
@@ -121,16 +124,6 @@ final class RhinoRealm implements PageScriptRealm {
         };
     }
 
-    private Object log(Object[] args) {
-        StringBuilder text = new StringBuilder();
-        for (Object arg : args) {
-            if (!text.isEmpty()) text.append(' ');
-            text.append(arg instanceof NativeObject || arg instanceof NativeArray ? PageJson.stringify(cx, scope, arg, null, null) : cx.toString(arg));
-        }
-        host.log(text.toString());
-        return Undefined.INSTANCE;
-    }
-
     private StorageObject storage(KeptValues values) {
         StorageObject storage = new StorageObject(scope, ScriptableObject.getObjectPrototype(scope, cx), values);
         storage.define(cx, "getItem", function("getItem", 1, args -> values.get(cx.toString(args[0]))));
@@ -159,6 +152,28 @@ final class RhinoRealm implements PageScriptRealm {
     @Override
     public void run(String code, String file, int line) { guarded(file, () -> cx.evaluateString(scope, code, file, line, null)); }
 
+    /** 頁の側で時間切れが続いて止めていても、打ったコードは動く。その時間切れは、頁の分に数えない。 */
+    @Override
+    public void type(String code, @Nullable Element chosen) {
+        guarded(PageScriptHost.TYPED, true, () -> {
+            helper("$", args -> window.getDocument().querySelector(cx.toString(args[0])));
+            helper("$$", args -> window.getDocument().querySelectorAll(cx.toString(args[0])));
+            set("$0", chosen == null ? Undefined.INSTANCE : cx.javaToJS(chosen, scope));
+            String typed = code.strip();
+            console.answer(cx.evaluateString(scope, typed.startsWith("{") && typed.endsWith("}") ? "(" + typed + ")" : typed, PageScriptHost.TYPED, 1, null)); // {a: 1} は、塊でなく値
+            return null;
+        });
+    }
+
+    /** 頁が同じ名前を使っていなければ、足す。 */
+    private void helper(String name, PageFunction.Body body) {
+        if (!ScriptableObject.hasProperty(scope, name, cx)) set(name, function(name, 1, args -> cx.javaToJS(body.call(args), scope)));
+    }
+
+    PageContext cx() { return cx; }
+
+    Scriptable scope() { return scope; }
+
     /** 今の呼び出しが、時間を使い切ったか。 */
     boolean isLate() { return running && System.nanoTime() - until > 0; }
 
@@ -166,8 +181,10 @@ final class RhinoRealm implements PageScriptRealm {
      * スクリプトへ入る全ての所が通る。スクリプトの失敗は知らせて、呼んだ側（エンジン）には投げない。入れ子（スクリプトの中の {@code el.click()} が
      * 受け手を呼ぶ）は、外の時間の中で動く。
      */
-    private @Nullable Object guarded(String what, Supplier<Object> call) {
-        if (late >= MAX_LATE || !host.allowed()) return null;
+    private @Nullable Object guarded(String what, Supplier<Object> call) { return guarded(what, false, call); }
+
+    private @Nullable Object guarded(String what, boolean typed, Supplier<Object> call) {
+        if (late >= MAX_LATE && !typed || !host.allowed()) return null;
         boolean outer = !running;
         if (outer) {
             running = true;
@@ -182,9 +199,10 @@ final class RhinoRealm implements PageScriptRealm {
             if (!outer) throw e;
             cx = new PageContext(factory, this); // 途中で止めたので、Rhino の側の「今の呼び出し」が残っている
             boolean slow = isLate(); // 遅れた後の失敗は、Rhino が包んでいても時間切れ
-            if (slow) late++;
+            boolean counts = slow && !typed;
+            if (counts) late++;
             RhinoException at = e instanceof TooLong stopped ? stopped.at : null;
-            host.failed((slow ? TooLong.TEXT : message(e)) + (late >= MAX_LATE ? ". It was the time number " + MAX_LATE + ", so this page runs no more scripts" : ""),
+            host.failed((slow ? TooLong.TEXT : message(e)) + (counts && late >= MAX_LATE ? ". It was the time number " + MAX_LATE + ", so this page runs no more scripts" : ""),
                     at != null && at.sourceName() != null ? at.sourceName() : what, at != null ? at.lineNumber() : 0);
         } finally {
             if (outer) running = false;

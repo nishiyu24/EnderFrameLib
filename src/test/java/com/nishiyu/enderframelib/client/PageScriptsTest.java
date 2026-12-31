@@ -41,9 +41,18 @@ class PageScriptsTest {
         storage = new PageStorage(folder);
         PageScripting.use(new PageScripting((window, host) -> {
             hosts.add(host);
-            return (code, file, line) -> {
-                ran.add(file + ":" + line + " " + code.strip());
-                onRun.accept(window);
+            return new PageScriptRealm() {
+                @Override
+                public void run(String code, String file, int line) {
+                    ran.add(file + ":" + line + " " + code.strip());
+                    onRun.accept(window);
+                }
+
+                @Override
+                public void type(String code, Element chosen) {
+                    ran.add("typed " + code);
+                    host.log(ConsoleLevel.ANSWER, "answer", chosen == null ? List.of() : List.of(chosen), "", 0);
+                }
             };
         }, storage));
         McResourceText.client(files::get);
@@ -214,6 +223,57 @@ class PageScriptsTest {
         SessionContext session = open("<p id=a>1</p><script>one()</script><p id=b>2</p>");
         assertEquals(List.of(), ran);
         assertEquals("12", SessionTesting.read(session, () -> session.element("a").getTextContent() + session.element("b").getTextContent()));
+    }
+
+    private static List<String> lines(SessionContext session) {
+        return PageConsole.of(session).lines().stream().map(each -> each.level() + " " + each.text() + (each.place().isEmpty() ? "" : " @" + each.place()) + (each.times() == 1 ? "" : " x" + each.times())
+                + each.elements().stream().map(el -> " <" + el.name() + ">").reduce("", String::concat)).toList();
+    }
+
+    @Test
+    @DisplayName("出力と失敗は、頁ごとに残る。続けて同じなら数え、頁を読み直しても残り、区切りが入る（EF13-9）")
+    void theOutputOfThePageIsKept() {
+        SessionContext session = open("<p id=a class='x y'>1</p><script>one()</script>");
+        assertEquals(List.of(), lines(session), "開いただけでは、何も出ない");
+        PageScriptHost host = hosts.getFirst();
+        for (int i = 0; i < 3; i++) host.log(ConsoleLevel.LOG, "hi", List.of(), FILE, 2);
+        host.log(ConsoleLevel.WARN, "el", List.of(session.element("a")), FILE, 0);
+        host.failed("broken", FILE, 7);
+        assertEquals(List.of("LOG hi @mymod:ui/shop.html:2 x3", "WARN el @mymod:ui/shop.html <p#a.x.y>", "ERROR broken @mymod:ui/shop.html:7"), lines(session));
+        long version = PageConsole.of(session).version();
+        open("<p id=a>2</p>");
+        assertEquals("PAGE mymod:ui/shop.html", lines(session).getLast());
+        assertTrue(PageConsole.of(session).version() > version);
+        host.clearLog();
+        assertEquals(List.of(), lines(session));
+
+        for (int i = 0; i < PageConsole.MOST + 5; i++) host.log(ConsoleLevel.LOG, "line " + i, List.of(), "", 0);
+        assertEquals(PageConsole.MOST, lines(session).size());
+        assertEquals("LOG line 5", lines(session).getFirst());
+        host.log(ConsoleLevel.LOG, "x".repeat(5_000), List.of(), "", 0);
+        assertEquals("LOG ".length() + PageConsole.LONGEST + 1, lines(session).getLast().length());
+    }
+
+    @Test
+    @DisplayName("打ったコードは、手元の頁でだけ動く（スクリプトの無い頁でも）。その失敗は、頁の間違いに数えない（EF13-9）")
+    void typedCodeRunsOnlyInOwnPages() {
+        SessionContext session = open("<p id=a>1</p>");
+        PageConsole console = PageConsole.of(session);
+        assertTrue(console.canType());
+        session.post(() -> console.type(session.dom().getDefaultView(), "1 + 1", session.element("a")));
+        assertEquals(List.of("typed 1 + 1"), ran);
+        assertEquals(List.of("TYPED 1 + 1", "ANSWER answer <p#a>"), lines(session));
+        hosts.getFirst().failed("no such name", PageScriptHost.TYPED, 1);
+        assertEquals("ERROR no such name", lines(session).getLast());
+        assertEquals(List.of(), session.problems().list());
+
+        FromServer.page(ID, PageContent.html("<p>1</p>", "", "pages:shop.html"), new CompoundTag(), 200, 100);
+        SessionContext now = ClientWebManager.getSession(ID);
+        SessionTesting.step(now);
+        PageConsole served = PageConsole.of(now);
+        assertEquals(List.of(true, false), List.of(served.hasRuntime(), served.canType()));
+        now.post(() -> served.type(now.dom().getDefaultView(), "evil()", null));
+        assertEquals(List.of("typed 1 + 1"), ran);
     }
 
     @Test

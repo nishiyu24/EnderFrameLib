@@ -30,13 +30,29 @@ public final class ServerPage {
     /** 文書 {@code doc} に {@code page} を映す。同じ頁をもう映していれば、何もせずに false。 */
     public boolean show(Document doc, PageContent page) {
         if (page.equals(shown)) return false;
-        Element fresh = McHostElements.documentParser().parseFromString(page.html(), "text/html").getDocumentElement();
+        Element fresh = read(page.html());
         putServerCss(fresh, page.css());
         if (root == null) root = new PagePart(doc.getDocumentElement()); // 初めは、今ある文書（作ったときの空の頁）との違いを当てる
         root = root.become(fresh);
         shown = page;
         return true;
     }
+
+    /**
+     * 文書 {@code doc} の本文を、{@code from} から {@code to} に書き替えて、違う所だけを当てる（開発の道具。EF13-9）。サーバーの頁でなくてもよい。サーバーが
+     * 後で同じ本文を送ってきたら、もう映っている。
+     */
+    public void rewrite(Document doc, String from, String to) {
+        if (!keepUp(doc, from, to)) PagePart.rewrite(doc.getDocumentElement(), read(from), read(to));
+    }
+
+    /** 映している本文（サーバーの頁でなければ空）。 */
+    public String html() { return shown == null ? "" : shown.html(); }
+
+    /** 本文が {@code from} のサーバーの頁なら、もう {@code to} を映しているものとする（まだの所は、当てる）。 */
+    public boolean keepUp(Document doc, String from, String to) { return shown != null && shown.html().equals(from) && show(doc, PageContent.html(to, shown.css(), shown.at())); }
+
+    private static Element read(String html) { return McHostElements.documentParser().parseFromString(html, "text/html").getDocumentElement(); }
 
     /** {@code <head>} の先頭にサーバーの CSS を置く（頁の CSS が後に来て勝つ）。 */
     private static void putServerCss(Element html, String css) {

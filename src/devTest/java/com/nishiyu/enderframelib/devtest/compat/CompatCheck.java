@@ -40,7 +40,7 @@ import org.jetbrains.annotations.Nullable;
  * example は {@link ExampleCheck}（見本の MOD。EF11-4。examples/tiny-quarry の JAR が要る）、
  * items は {@link ItemsCheck}（値で渡した品物の絵。EF11-2）、menu は {@link MenuCheck}（メニューの型を書かない容れ物の頁。EF11-3）、part は {@link PartCheck}（画面の一部に置いた頁。EF8-7）、tips は {@link TipsCheck}（ツールチップの頁。EF8-7）、place は {@link PlaceCheck}（頁が違う場所に出るフレームが無いこと。EF8-7）、
  * panel は {@link PanelCheck}（DevTools のパネルの全てのボタン）、overlap は通知・ツールチップ・JEI などが重なってもパネルが隠れないこと、shapes は世界・小さい窓・幅の変更・要素の多い頁（どちらも {@link PanelCheck}。EF13-12）、anyscreen は {@link GamePanelCheck}（頁でない画面と世界でのパネルと、「時間」の札。EF13-16）、
- * pagetime は {@link PageTimeCheck}（わざと遅くした頁の、開くまでと出ている間の時間。EF13-5）、known は {@link KnownPagesCheck}（入っている頁を探して試す札。EF13-3）、style は {@link StyleCheck}（パネルで CSS を直して保存する。EF13-1）、
+ * pagetime は {@link PageTimeCheck}（わざと遅くした頁の、開くまでと出ている間の時間。EF13-5）、known は {@link KnownPagesCheck}（入っている頁を探して試す札。EF13-3）、style は {@link StyleCheck}（パネルで CSS を直して保存する。EF13-1）、html は {@link HtmlCheck}（HTML・色・重なり・コンソール。EF13-9）、
  * busy は {@link BusyCheck}（重い頁があるときに待つ時間。EF3-10）、travel は {@link TravelCheck}（ディメンションの移動と復活。EF2-5）、
  * perf は {@link PerfCheck}（実用に足るかの計測。EF0-1）。遊ぶ人の設定は、どの起動でも既定にしてから始め、
  * {@code -Dcompat.set=worldRepaints=Unlimited+worldSharpness=1x} の形で変えられる。結果は
@@ -171,6 +171,7 @@ public final class CompatCheck {
             if (ASKED.contains("pagetime")) PageTimeCheck.run();
             if (ASKED.contains("known")) KnownPagesCheck.run();
             if (ASKED.contains("style")) StyleCheck.run();
+            if (ASKED.contains("html")) HtmlCheck.run();
             if (ASKED.contains("overlap")) PanelCheck.overlap();
             if (ASKED.contains("shapes")) PanelCheck.shapes();
             if (ASKED.contains("aitools")) AiToolsCheck.run();

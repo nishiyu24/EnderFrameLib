@@ -46,7 +46,7 @@ public final class PageCheck {
     public List<WrittenRule> written(ElementFacts facts, int at) {
         MatchedRule rule = facts.report().rules().get(at);
         if (rule.source() != MatchedRule.Source.STYLE_ATTRIBUTE) return rules.of(facts.report(), at);
-        return rules.ofAttribute(facts.node().attributes().getOrDefault("style", ""));
+        return List.of(rules.ofAttribute(facts.node().attributes().getOrDefault("style", ""), facts.written()));
     }
 
     /** エンジンが読まずに捨てた宣言か。 */

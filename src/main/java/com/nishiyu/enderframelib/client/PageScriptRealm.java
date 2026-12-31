@@ -1,5 +1,8 @@
 package com.nishiyu.enderframelib.client;
 
+import io.github.bulixengine.web.Element;
+import org.jetbrains.annotations.Nullable;
+
 /** 文書 1 つの、スクリプトの実行の場。頁の論理の側だけで使う。 */
 public interface PageScriptRealm {
 
@@ -10,4 +13,7 @@ public interface PageScriptRealm {
      * @param line {@code code} の 1 行目が、そのファイルの何行目か
      */
     void run(String code, String file, int line);
+
+    /** 開発ツールで打ったコードを、大域で動かす。答えは {@link PageScriptHost#log} へ（{@link PageConsole#type}）。 */
+    void type(String code, @Nullable Element chosen);
 }

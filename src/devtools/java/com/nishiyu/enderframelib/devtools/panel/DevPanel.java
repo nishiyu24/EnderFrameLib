@@ -247,8 +247,9 @@ public final class DevPanel implements PageTool {
         PanelPlace at = place();
         double x = window.mouseX(), y = window.mouseY();
         PageMarks.Spot under = picking && !at.over(x) ? spot(x, y) : null;
-        marks.frame(graphics, font, content.chosen(), PageMarks.CHOSEN, under == null);
-        marks.frame(graphics, font, under != null ? under : content.pointed(), PageMarks.POINTED, true);
+        marks.frame(graphics, font, content.chosen(), PageMarks.CHOSEN, under == null, true);
+        PageMarks.Spot pointed = under != null ? under : content.pointed();
+        marks.frame(graphics, font, pointed, PageMarks.POINTED, true, !marks.parts(graphics, pointed));
         frame(at, x, y, System.currentTimeMillis());
         if (window.side() == null) paintOver(graphics, at);
     }

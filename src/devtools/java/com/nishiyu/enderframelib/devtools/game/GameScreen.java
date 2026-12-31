@@ -44,6 +44,8 @@ public final class GameScreen {
         boolean plain() { return widget instanceof AbstractStringWidget; }
     }
 
+    private static final int LONG = 10_000;
+
     private GameScreen() {}
 
     static @Nullable Screen now() {
@@ -57,11 +59,14 @@ public final class GameScreen {
         return screen instanceof EnderScreen page ? page.getWebSessionId() : null;
     }
 
+    /** 開いている画面が頁なら、その ID（でなければ null）。 */
+    public static @Nullable String openPage() { return now() instanceof EnderScreen page ? page.getWebSessionId() : null; }
+
     /** 頁 {@code id} の点（CSS px）の、画面での場所（GUI の座標）。その頁の画面が開いていなければ null。 */
     public static double @Nullable [] place(String id, double x, double y) {
         if (!(now() instanceof EnderScreen page) || !page.getWebSessionId().equals(id)) return null;
-        Rect2i at = page.toScreenRect((int) x, (int) y, 1, 1);
-        return new double[] {at.getX(), at.getY()};
+        Rect2i at = page.toScreenRect(0, 0, LONG, LONG); // 整数で返るので、長く測って、1 px の長さを細かく知る
+        return new double[] {at.getX() + x * at.getWidth() / LONG, at.getY() + y * at.getHeight() / LONG};
     }
 
     /** 画面の名前: 題（無ければ型の名前）と、型。 */
@@ -93,6 +98,13 @@ public final class GameScreen {
 
     /** 大文字と小文字、{@code …} と {@code ...} を分けない形。 */
     static String plain(String text) { return text.strip().toLowerCase(Locale.ROOT).replace("…", "..."); }
+
+    /** 部品の種類（{@code button}）。名前の無い型は上の型の、部品の中の型（26 の {@code Button.Plain}）は外の型の名前。 */
+    static String kind(Class<?> type) {
+        while (type.isAnonymousClass()) type = type.getSuperclass();
+        while (type.getEnclosingClass() != null && AbstractWidget.class.isAssignableFrom(type.getEnclosingClass())) type = type.getEnclosingClass();
+        return type.getSimpleName().toLowerCase(Locale.ROOT);
+    }
 
     /** 部品に付いた名前（欄なら、入っている文字でなく、欄の名前）。 */
     static String label(Part part) { return part.widget.getMessage().getString().strip(); }

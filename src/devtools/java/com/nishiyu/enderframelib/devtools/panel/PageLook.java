@@ -7,6 +7,7 @@ import com.nishiyu.enderframelib.devtools.DevTools;
 import com.nishiyu.enderframelib.devtools.page.ElementFacts;
 import com.nishiyu.enderframelib.devtools.page.OpenPage;
 import com.nishiyu.enderframelib.devtools.page.PageCheck;
+import com.nishiyu.enderframelib.devtools.page.PageLayers;
 import com.nishiyu.enderframelib.devtools.page.PageChanges;
 import com.nishiyu.enderframelib.devtools.tree.Branches;
 import com.nishiyu.enderframelib.devtools.tree.Outline;
@@ -18,10 +19,14 @@ import org.jetbrains.annotations.Nullable;
 
 /** 頁 1 枚を見る（EF13-12）。頁は変わったときだけ、間を空けて読み、読むのは頁の論理の側。 */
 final class PageLook implements Look {
+    /** 動き続ける頁の重なりを、読み直す間隔。 */
+    private static final long LAYERS_EVERY_MS = 1_000;
+
     final SessionContext session;
     private final OpenPage page;
     private final PanelProblems problems;
     private final StyleTab styles;
+    private final HtmlTab html;
     private final Branches<ElementHandle> tree = new Branches<>();
     private @Nullable PageChanges changes;
     /** 枝がある頁の版。 */
@@ -33,13 +38,18 @@ final class PageLook implements Look {
     private @Nullable SessionFrame factsFrame;
     private boolean askingFacts;
     private long factsAt;
+    private @Nullable PageLayers layers;
+    private @Nullable SessionFrame layersFrame;
+    private boolean askingLayers;
+    private long layersAt;
     /** 要素のことを読んだときの、ファイルの版（絵の変わらない書き替えもある）。 */
     private int factsVersion;
 
-    PageLook(SessionContext session, PanelProblems problems, StyleTab styles) {
+    PageLook(SessionContext session, PanelProblems problems, StyleTab styles, HtmlTab html) {
         this.session = session;
         this.problems = problems;
         this.styles = styles;
+        this.html = html;
         page = new OpenPage(session);
     }
 
@@ -97,6 +107,21 @@ final class PageLook implements Look {
         }));
     }
 
+    /** 要素の重なり（図を出している間、毎フレーム呼ぶ。頁が描き替わったときだけ読み直す。まだ読めていなければ null）。 */
+    @Nullable PageLayers layers(long time) {
+        SessionFrame frame = session.frame();
+        if (askingLayers || frame == layersFrame || layers != null && time - layersAt < LAYERS_EVERY_MS) return layers;
+        askingLayers = true;
+        layersAt = time;
+        layersFrame = frame;
+        page.layers().whenComplete((got, e) -> ClientLogicThreads.toGame(() -> {
+            askingLayers = false;
+            if (got != null) layers = got;
+            else if (!(e instanceof CancellationException)) DevTools.LOGGER.warn("could not read the layers of {}", id(), e);
+        }));
+        return layers;
+    }
+
     @Override
     @SuppressWarnings("unchecked") // この木の行は、全てこの頁の要素
     public void press(Outline.Row<?> row, boolean fold) { tree.press((Outline.Row<ElementHandle>) row, fold); }
@@ -107,6 +132,9 @@ final class PageLook implements Look {
 
     @Override public @Nullable PageMarks.Spot pointed() { return pointed == null || pointed.equals(tree.chosen()) ? null : new PageMarks.OnPage(session, pointed); }
 
+    /** 選んだ要素の名前（{@code button#buy}。まだ分からなければ空）。 */
+    String chosenName() { return facts() == null ? "" : facts().node().selector(); }
+
     private @Nullable ElementFacts facts() { return tree.chosen() != null && tree.chosen().equals(factsOf) ? facts : null; }
 
     @Override
@@ -114,10 +142,10 @@ final class PageLook implements Look {
         ElementFacts of = facts();
         if (tree.chosen() == null) return Details.note("enderframelib_devtools.panel.choose");
         if (of == null) return Details.note("enderframelib_devtools.panel.reading");
-        if (part.equals("attributes")) return Details.attributes(of);
+        if (part.equals("attributes")) return styles.rows.rows(session, tree.chosen(), part, true, () -> Details.attributes(of, html, styles.rows));
         if (part.equals("box")) return of.report() == null ? Details.note("enderframelib_devtools.panel.not_shown") : List.of();
         PageCheck check = problems.check(page);
-        return styles.rows(session, tree.chosen(), check != null, () -> Details.style(of, check, styles));
+        return styles.rows.rows(session, tree.chosen(), part, check != null, () -> Details.style(of, check, styles, html));
     }
 
     @Override public @Nullable Map<String, String> box() { return facts() == null || facts().report() == null ? null : Details.box(facts().report()); }

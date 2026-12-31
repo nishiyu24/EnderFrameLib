@@ -1,8 +1,10 @@
 package com.nishiyu.enderframelib.devtools.panel;
 
+import com.nishiyu.enderframelib.devtools.page.CssColors;
 import com.nishiyu.enderframelib.devtools.page.CssDeclaration;
 import com.nishiyu.enderframelib.devtools.page.ElementFacts;
 import com.nishiyu.enderframelib.devtools.page.PageCheck;
+import com.nishiyu.enderframelib.devtools.page.WrittenElement;
 import com.nishiyu.enderframelib.devtools.page.WrittenRule;
 import io.github.bulixengine.inspect.BoxEdges;
 import io.github.bulixengine.inspect.Declaration;
@@ -28,7 +30,7 @@ final class Details {
     private Details() {}
 
     /** 直に書いた分、掛かった規則（強い順）、受け継いだ値、計算した値の順。 */
-    static List<Map<String, String>> style(ElementFacts facts, @Nullable PageCheck check, StyleTab edits) {
+    static List<Map<String, String>> style(ElementFacts facts, @Nullable PageCheck check, StyleTab edits, HtmlTab html) {
         Details to = new Details();
         ElementReport report = facts.report();
         if (report == null) return note("enderframelib_devtools.panel.not_shown");
@@ -36,6 +38,11 @@ final class Details {
         for (int i = 0; i < rules.size() && check != null; i++) {
             WrittenRule one = edits.which(check.written(facts, i));
             if (one != null) to.places.put(i, one);
+        }
+        if (facts.written() != null && facts.node().attributes().getOrDefault("style", "").isBlank()) {
+            String key = html.styleKey(), field = edits.rows.fieldAt(key);
+            to.rows.add(row("head", "style=\"…\"", "", "", key, "adds", key));
+            if (field != null) to.rows.add(row("line own", "", "", "", field, "field", "1", "hint", "color: red"));
         }
         for (int i = 0; i < rules.size(); i++) if (rules.get(i).source() != MatchedRule.Source.RULE) to.rule(facts, i, "style=\"…\"", check, edits);
         for (int i = rules.size() - 1; i >= 0; i--) {
@@ -63,7 +70,7 @@ final class Details {
         head((name == null ? "" : name) + (rule.important() ? "  !important" : ""), "");
         if (written.size() > 1) {
             line(text("enderframelib_devtools.panel.edit.where"), "", false);
-            for (WrittenRule each : written) rows.add(row("line where", "", each.place(), "", edits.ruleKey(each), "action", "where"));
+            for (WrittenRule each : written) rows.add(row("line where", "", each.place(), "", edits.offer(each), "action", "where"));
         }
         rule.declarations().forEach((property, value) -> line(property, value, isLost(report, at, property)));
     }
@@ -80,13 +87,13 @@ final class Details {
         for (int i = 0; i < all.size(); i++) {
             CssDeclaration each = all.get(i);
             if (each.important() != important) continue;
-            String line = edits.declarationKey(rule, i), field = edits.fieldAt(line);
+            String line = edits.declarationKey(rule, i), field = edits.rows.fieldAt(line);
             boolean bad = check != null && check.isDropped(each);
             String look = "line own" + (bad ? " dropped" : pieces.stream().allMatch(piece -> isLost(report, piece, each.name())) ? " lost" : "");
-            if (field != null) rows.add(row("line own", each.name() + ": ", "", "", field, "field", "1", "text", edits.fieldText()));
-            else rows.add(row(look, each.name() + ": ", each.value(), "", line, "action", "edit", "edits", "1", "tip", bad ? text("enderframelib_devtools.panel.edit.dropped") : ""));
+            if (field != null) rows.add(row("line own", each.name() + ": ", "", "", field, "field", "1", "text", edits.rows.fieldText()));
+            else rows.add(row(look, each.name() + ": ", each.value(), "", line, "action", "edit", "edits", "1", "color", CssColors.first(each.value()), "tip", bad ? text("enderframelib_devtools.panel.edit.dropped") : ""));
         }
-        String field = key.isEmpty() ? null : edits.fieldAt(key);
+        String field = key.isEmpty() ? null : edits.rows.fieldAt(key);
         if (field != null) rows.add(row("line own", "", "", "", field, "field", "1", "hint", "color: red"));
     }
 
@@ -95,13 +102,33 @@ final class Details {
         return won != null && won.rule() != at;
     }
 
-    static List<Map<String, String>> attributes(ElementFacts facts) {
+    /** 書いてある属性と文字（その場で直せる）、頁が動いてから付いた属性、欄の今の値の順。 */
+    static List<Map<String, String>> attributes(ElementFacts facts, HtmlTab html, EditRows edits) {
         Details to = new Details();
-        to.head(facts.node().selector(), "");
-        facts.node().attributes().forEach((name, value) -> to.line(name, value, false));
+        WrittenElement written = facts.written();
+        Map<String, String> now = facts.node().attributes();
+        if (written == null) {
+            to.head(facts.node().selector(), "");
+            to.rows.add(row("line x", "", text("enderframelib_devtools.panel.attributes.made"), "", "made"));
+        } else {
+            String more = html.moreKey(), field = edits.fieldAt(more);
+            to.rows.add(row("head", facts.node().selector(), "", written.place(), more, "adds", more));
+            if (written.repeated()) to.rows.add(row("line x", "", text("enderframelib_devtools.panel.attributes.repeated"), "", "repeated"));
+            written.attributes().forEach((name, value) -> to.own(name, now.getOrDefault(name, value), value, html.attributeKey(facts, name), edits, true));
+            if (field != null) to.rows.add(row("line own", "", "", "", field, "field", "1", "hint", "title=\"…\""));
+        }
+        now.forEach((name, value) -> { if (written == null || !written.attributes().containsKey(name)) to.line(name, value, false); });
         if (facts.value() != null) to.line(text("enderframelib_devtools.panel.value_now"), facts.value(), false);
-        if (!facts.node().text().isEmpty()) to.line(text("enderframelib_devtools.panel.text"), facts.node().text(), false);
+        if (written != null && written.text() != null) to.own(text("enderframelib_devtools.panel.text"), facts.node().text(), written.text(), html.textKey(facts), edits, false);
+        else if (!facts.node().text().isEmpty()) to.line(text("enderframelib_devtools.panel.text"), facts.node().text(), false);
         return to.rows;
+    }
+
+    /** その場で直せる行。今の値 {@code now} が書いてある {@code written} と違えば（値やスクリプトが替えた）、書いてある方も見せる。 */
+    private void own(String name, String now, String written, String key, EditRows edits, boolean removes) {
+        String field = edits.fieldAt(key);
+        if (field != null) rows.add(row("line own", name + ": ", "", "", field, "field", "1", "text", edits.fieldText()));
+        else rows.add(row("line own", name + ": ", now.isBlank() ? "\"" + now + "\"" : now, now.strip().equals(written.strip()) ? "" : written, key, "action", "edit", "edits", removes ? "1" : ""));
     }
 
     /** 箱の図の値（{@code box_margin_top} など。箱が無ければ空の字）。 */
@@ -144,12 +171,12 @@ final class Details {
      * 1 行。
      *
      * @param key  行の鍵（同じ鍵の行は、中身が替わっても作り直さない）
-     * @param more 名前と値の組: {@code action}（値を押したときの動作）・{@code adds}（宣言を足せる規則の鍵）・{@code edits}（外せるか）・
+     * @param more 名前と値の組: {@code action}（値を押したときの動作）・{@code adds}（宣言を足せる規則の鍵）・{@code edits}（外せるか）・{@code color}（色の見本）・
      *             {@code field}（欄を出すか）・{@code text}（欄の字）・{@code hint}・{@code tip}
      */
     private static Map<String, String> row(String look, String name, String value, String place, String key, String... more) {
-        Map<String, String> row = new HashMap<>(Map.of("look", look, "name", name, "value", value, "place", place, "key", key));
-        for (String each : List.of("action", "adds", "edits", "field", "text", "hint", "tip")) row.put(each, "");
+        Map<String, String> row = new HashMap<>(Map.of("look", look, "name", name, "value", value, "has", value.isEmpty() ? "" : "1", "place", place, "key", key)); // data-if は、字の 0 も偽と読む
+        for (String each : List.of("action", "adds", "edits", "color", "field", "text", "hint", "tip")) row.put(each, "");
         for (int i = 0; i < more.length; i += 2) row.put(more[i], more[i + 1]);
         return row;
     }

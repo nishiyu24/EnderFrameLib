@@ -64,8 +64,8 @@ public final class GameState {
     private static String part(GameScreen.Part part, double unit) {
         AbstractWidget w = part.widget();
         if (part.plain()) return "text \"" + part.text() + "\"";
-        String kind = w instanceof EditBox ? "field" : w.getClass().getSimpleName().toLowerCase(Locale.ROOT), label = GameScreen.label(part);
-        return (kind.isEmpty() ? "widget" : kind) + " \"" + label + "\"" + (w instanceof EditBox ? " holds \"" + part.text() + "\"" : "") + "  " + Math.round(w.getX() / unit) + "," + Math.round(w.getY() / unit) + " "
+        String kind = w instanceof EditBox ? "field" : GameScreen.kind(w.getClass()), label = GameScreen.label(part);
+        return kind + " \"" + label + "\"" + (w instanceof EditBox ? " holds \"" + part.text() + "\"" : "") + "  " + Math.round(w.getX() / unit) + "," + Math.round(w.getY() / unit) + " "
                 + Math.round(w.getWidth() / unit) + "×" + Math.round(w.getHeight() / unit) + (w.active ? "" : "  disabled") + (w.isFocused() ? "  focused" : "");
     }
 

@@ -378,4 +378,51 @@ class RhinoPagesTest {
     }
 
     private static String quoted(String code) { return "'" + code.replace("'", "\\'") + "'"; }
+
+    @Test
+    @DisplayName("console: 種類・呼んだ行・要素の名前。自分を含むものでも投げない（EF13-9）")
+    void consoleSaysWhatItWasGiven() {
+        try (ScriptedPage page = new ScriptedPage("""
+                <p id=x class='a b'>text</p><p>2</p>
+                <script>
+                console.log('a', 1, {n: [1]}, document.getElementById('x'));
+                console.log(document.querySelectorAll('p'));
+                const me = {}; me.me = me;
+                console.log(me, undefined, null);
+                console.table([{n: 1}, 'x']);
+                console.assert(1 === 1, 'no');
+                console.assert(false, 'yes');
+                console.count(); console.count(); console.count('c');
+                </script>""")) {
+            assertEquals(List.of(), page.failures);
+            assertEquals(List.of("a 1 {\"n\":[1]} p#x.a.b", "(2) [p#x.a.b, p]", "[object Object] undefined null", "0: {\"n\":1}\n1: x", "assertion failed: yes", "default: 1", "default: 2", "c: 1"), page.log);
+            assertEquals("page.html:2", page.places.getFirst());
+        }
+    }
+
+    @Test
+    @DisplayName("打ったコード: 答え・$・$$・$0・前に打った変数。頁の名前は隠さない。失敗と時間切れは、頁を止めない（EF13-9）")
+    void typedCode() {
+        try (ScriptedPage page = new ScriptedPage("<p id=x>text</p><p>2</p><script>var gold = 5; function add() { return ++gold; }</script>")) {
+            assertEquals(List.of("6"), page.type("add()", null));
+            assertEquals(List.of("\"6!\""), page.type("gold + '!'", null));
+            assertEquals(List.of("undefined"), page.type("var mine = $0.textContent", "x"));
+            assertEquals(List.of("\"text\""), page.type("mine", null));
+            assertEquals(List.of("undefined"), page.type("$0", null));
+            assertEquals(List.of("p#x"), page.type("$('p')", null));
+            assertEquals(List.of("(2) [p#x, p]"), page.type("$$('p')", null));
+            assertEquals(List.of("{\"a\":1}"), page.type("{a: 1}", null));
+            assertEquals(List.of("said", "undefined"), page.type("console.log('said')", null));
+            assertEquals(1, page.type("nothing.here", null).size());
+            assertTrue(page.failures.getFirst().startsWith("console:1: "), page.failures.toString());
+            for (int i = 0; i < 4; i++) assertTrue(page.type("while (true) {}", null).getFirst().contains(TooLong.TEXT));
+            assertEquals(List.of("7"), page.type("add()", null));
+        }
+        try (ScriptedPage page = new ScriptedPage("<p>1</p>")) {
+            assertEquals(List.of("(1) [p]"), page.type("$$('p')", null), "スクリプトの無い頁でも");
+        }
+        try (ScriptedPage page = new ScriptedPage("<script>var $ = 'mine'</script>")) {
+            assertEquals(List.of("\"mine\""), page.type("$", null));
+        }
+    }
 }

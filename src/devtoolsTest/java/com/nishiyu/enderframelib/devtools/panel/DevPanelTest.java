@@ -27,8 +27,10 @@ import com.nishiyu.enderframelib.resource.PageFolder;
 import com.nishiyu.enderframelib.resource.PageProblem;
 import com.nishiyu.enderframelib.resource.ProblemKind;
 import com.nishiyu.enderframelib.resource.SourcedText;
+import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLInputElement;
+import io.github.bulixengine.web.HTMLTextAreaElement;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -446,7 +448,7 @@ class DevPanelTest {
     private static String line(String name, String part) {
         return SessionTesting.read(shown(), () -> {
             for (var each : shown().dom().querySelectorAll(".details p.own")) {
-                if (each instanceof Element row && row.getTextContent().contains(name + ":")) return "[onclick='" + row.querySelector(part).getAttribute("onclick") + "']";
+                if (each instanceof Element row && row.getTextContent().contains(name + ":")) return part + "[onclick='" + row.querySelector(part).getAttribute("onclick") + "']";
             }
             throw new AssertionError(name);
         });
@@ -574,6 +576,318 @@ class DevPanelTest {
             return all;
         });
         assertEquals(List.of("80px", ".5", "red", "-1"), own);
+    }
+
+    private boolean control(int code) { return panel.key(new KeyPress(window.screen, code, 0, GLFW.GLFW_MOD_CONTROL)); }
+
+    private String onPage(String selector) {
+        return SessionTesting.read(page, () -> page.dom().querySelector(selector) instanceof Element at ? at.getOuterHTML() : null);
+    }
+
+    @Test
+    @DisplayName("「属性」で、属性は決めたときに、文字は打つたびに頁へ出る。足す・外す・元に戻す・保存もできる（EF13-9）")
+    void editsAttributesInPlace() throws IOException {
+        Path html = showStyles().resolveSibling("shop.html");
+        String before = Files.readString(html);
+        press(button("detail:attributes"));
+        assertEquals("pages:shop.html:1", placeOf("button#buy.b"));
+        press(line("class", ".v"));
+        assertEquals("b", SessionTesting.read(shown(), () -> ((HTMLInputElement) shown().dom().querySelector(INPUT)).getValue()));
+        for (char c : "c".toCharArray()) input.typed(String.valueOf(c));
+        frames();
+        assertEquals("rgb(255, 0, 0)", color(), "決めるまでは、頁はそのまま");
+        assertTrue(key(GLFW.GLFW_KEY_ENTER));
+        frames();
+        assertEquals("<button id=\"buy\" class=\"c\" style=\"width: 80px\">Buy</button>", onPage("button"));
+        assertTrue(control(GLFW.GLFW_KEY_Z));
+        frames();
+        assertEquals("rgb(255, 0, 0)", color());
+        assertTrue(control(GLFW.GLFW_KEY_Y));
+
+        press(line("enderframelib_devtools.panel.text", ".v"));
+        for (char c : "Sell".toCharArray()) input.typed(String.valueOf(c));
+        frames();
+        assertEquals("Sell", SessionTesting.read(page, () -> page.element("buy").getTextContent()));
+        assertTrue(key(GLFW.GLFW_KEY_ENTER));
+        frames();
+        press(".details p.head [onclick^='add:']");
+        for (char c : "title=\"a b\"".toCharArray()) input.typed(String.valueOf(c));
+        assertTrue(key(GLFW.GLFW_KEY_ENTER));
+        frames();
+        assertTrue(key(GLFW.GLFW_KEY_ESCAPE), "続けて足せる");
+        frames();
+        press(line("style", "[onclick^=remove]"));
+        assertEquals("<button id=\"buy\" class=\"c\" title=\"a b\">Sell</button>", onPage("button"));
+        press(button("edits:save"));
+        assertEquals(before.replace("class=b style='width: 80px'>Buy", "class=\"c\" title=\"a b\">Sell"), Files.readString(html));
+
+        press(button("detail:style"));
+        press(".details p.head [onclick^='add:']");
+        for (char c : "color: lime".toCharArray()) input.typed(String.valueOf(c));
+        assertTrue(key(GLFW.GLFW_KEY_ENTER));
+        frames();
+        assertEquals("rgb(0, 255, 0)", color(), "style の無い要素にも、「スタイル」から足せる");
+    }
+
+    @Test
+    @DisplayName("要素のボタン: HTML をまとめて直す・中に足す・複製・消す・隠す・写す（EF13-9）")
+    void editsTheHtmlOfAnElement() throws IOException {
+        showStyles();
+        press(button("detail:attributes"));
+        press(button("act:copy"));
+        assertEquals("copy <button id=buy class=b style='width: 80px'>Buy</button>", window.done.getLast());
+        press(button("act:selector"));
+        assertEquals("copy #buy", window.done.getLast());
+
+        press(button("act:twice"));
+        assertEquals("button.b", text(".details p.head .n"), "写しを選ぶ");
+        assertEquals("<button class=\"b\" style=\"width: 80px\">Buy</button>", onPage("button + button"));
+        press(button("act:hide"));
+        assertEquals("none", SessionTesting.read(page, () -> page.dom().getDefaultView().getComputedStyle((Element) page.dom().querySelector("button + button")).getPropertyValue("display")));
+        assertEquals(1, count("[onclick='act:hide'].on"));
+        press(button("act:hide"));
+        assertEquals("<button class=\"b\" style=\"width: 80px\">Buy</button>", onPage("button + button"));
+        press(button("act:remove"));
+        assertNull(onPage("button + button"));
+        assertEquals("body", text(".details p.head .n"), "消したら親を選ぶ");
+
+        chooseTheButton();
+        press(button("act:edit"));
+        assertFalse(displayed("[onclick='act:twice']"));
+        String area = "#html";
+        assertEquals("<button id=buy class=b style='width: 80px'>Buy</button>", SessionTesting.read(shown(), () -> ((HTMLTextAreaElement) shown().dom().querySelector(area)).getValue()));
+        SessionTesting.read(shown(), () -> {
+            ((HTMLTextAreaElement) shown().dom().querySelector(area)).setSelectionRange(0, 1000);
+            return true;
+        });
+        for (char c : "<i id=buy>x</i>".toCharArray()) input.typed(String.valueOf(c));
+        assertFalse(control(GLFW.GLFW_KEY_Z) && onPage("i") != null, "欄の中の Ctrl+Z は、欄のもの");
+        for (char c : "<!-- -->".toCharArray()) input.typed(String.valueOf(c));
+        assertTrue(control(GLFW.GLFW_KEY_ENTER));
+        frames();
+        assertNotNull(onPage("i#buy"));
+        assertEquals("i#buy", text(".details p.head .n"));
+
+        press(button("act:inside"));
+        for (char c : "<b>new</b>".toCharArray()) input.typed(String.valueOf(c));
+        assertTrue(key(GLFW.GLFW_KEY_ESCAPE));
+        frames();
+        assertNull(onPage("i b"), "Esc でやめる");
+        assertTrue(panel.showing());
+        press(button("act:inside"));
+        double[] right = SessionTesting.read(shown(), () -> new double[] {shown().element("html").getBoundingClientRect().getRight(), shown().dom().getBody().getClientWidth()});
+        assertEquals(right[1] - 8, right[0], 1, "欄は、パネルの中に収まる");
+        for (char c : "<b>new</b>".toCharArray()) input.typed(String.valueOf(c));
+        press(button("act:apply"));
+        assertEquals("<b>new</b>", onPage("i b"));
+        assertEquals("b", text(".details p.head .n"), "足した要素を選ぶ");
+        press(button("act:hide"));
+        panel.toggle();
+        assertEquals("<b>new</b>", onPage("i b"), "パネルを閉じたら、隠した要素は戻る");
+    }
+
+    @Test
+    @DisplayName("値が 0 の行も、値が見えて、押して直せる（EF13-9）")
+    void showsTheValueZero() throws IOException {
+        showStyles();
+        press(line("opacity", ".v"));
+        for (char c : "0".toCharArray()) input.typed(String.valueOf(c));
+        assertTrue(key(GLFW.GLFW_KEY_ENTER));
+        frames();
+        assertTrue(displayed(line("opacity", ".v")));
+    }
+
+    /** 並んでいる行（{@code 種類|字}。押せる行は、後ろに {@code *}）。 */
+    private static List<String> said() {
+        return SessionTesting.read(shown(), () -> {
+            List<String> all = new ArrayList<>();
+            for (var each : shown().dom().querySelectorAll(".say")) {
+                if (each instanceof Element row) all.add(row.getAttribute("class").replaceFirst("say (\\w+).*", "$1") + "|" + row.querySelector(".said").getTextContent() + (row.getClassList().contains("link") ? "*" : ""));
+            }
+            return all;
+        });
+    }
+
+    private void typeAndEnter(String text) {
+        for (char c : text.toCharArray()) input.typed(String.valueOf(c));
+        frame();
+        assertTrue(key(GLFW.GLFW_KEY_ENTER));
+        frames();
+    }
+
+    @Test
+    @DisplayName("コンソール: 頁の出力とエラーが並び、絞り込める。JavaScript を打って動かし、答えの要素を押すと木で選ぶ（EF13-9）")
+    void showsTheOutputOfThePage() throws IOException {
+        SessionTesting.scripts(game.resolve("kept"));
+        try {
+            ClientWebManager.clearSession(PAGE);
+            page = open(PAGE, "");
+            showStyles();
+            Files.writeString(game.resolve("enderframelib/pages/shop.html"), "<button id=buy class=b>Buy</button><i>1</i>\n<script>var gold = 5; console.log('one', gold); console.warn('two'); none.x = 1;</script>");
+            page.post(() -> page.loadLocalHtml(McResourceText.find("pages:shop.html"), () -> McResourceText.find("pages:shop.html").text(), 400, 300));
+            SessionTesting.step(page);
+            chooseTheButton();
+            press(button("tab:console"));
+            assertEquals(List.of("log|one 5", "warn|two"), said().subList(0, 2));
+            assertEquals(3, said().size());
+            assertTrue(said().getLast().startsWith("error|"));
+            assertEquals("pages:shop.html:2", text(".say.log .place"));
+            press(button("console:warn"));
+            assertEquals(List.of("warn|two"), said());
+            press(button("console:copy"));
+            assertEquals("copy [warn] two (pages:shop.html:2)", window.done.getLast());
+
+            press("#console_code");
+            typeAndEnter("gold + 1");
+            assertEquals(List.of("typed|gold + 1", "answer|6"), said().subList(3, 5), "打つと、答えが見えるように、全てに戻る");
+            typeAndEnter("$0");
+            assertEquals("answer|button#buy.b*", said().getLast());
+            assertTrue(key(GLFW.GLFW_KEY_UP));
+            assertTrue(key(GLFW.GLFW_KEY_UP));
+            assertEquals("gold + 1", SessionTesting.read(shown(), () -> ((HTMLInputElement) shown().dom().querySelector("#console_code")).getValue()));
+            assertTrue(control(GLFW.GLFW_KEY_L));
+            frames();
+            assertEquals(List.of(), said());
+            assertTrue(key(GLFW.GLFW_KEY_DOWN));
+            assertTrue(key(GLFW.GLFW_KEY_DOWN));
+            typeAndEnter("$$('button, i')");
+            assertEquals(List.of("typed|$$('button, i')", "answer|(2) [button#buy.b, i]", "part|button#buy.b*", "part|i*"), said());
+            press("[onclick^='console_element:'][onclick$='/1']");
+            assertTrue(displayed("#tree"));
+            assertEquals(PageMarks.OnPage.class, panel.content().chosen().getClass());
+            assertEquals("i", SessionTesting.read(page, () -> page.view().elements().resolve(((PageMarks.OnPage) panel.content().chosen()).at()).orElseThrow().getLocalName()));
+        } finally {
+            SessionTesting.scripts(null);
+        }
+    }
+
+    @Test
+    @DisplayName("コンソール: スクリプトの動かない頁では、訳を言い、選択子で要素を探せる（EF13-9）")
+    void findsElementsWhereScriptsDoNotRun() {
+        SessionTesting.scripts(game.resolve("kept"));
+        try {
+            ClientWebManager.clearSession(PAGE);
+            page = open(PAGE, "<p>1</p><p class=x>2</p>");
+            panel.toggle();
+            frames();
+            press(button("tab:console"));
+            assertEquals("enderframelib_devtools.panel.console.none", text("#console_lines .empty"));
+            assertTrue(displayed(".view.on .self"));
+            press("#console_code");
+            typeAndEnter("p.x");
+            assertEquals(List.of("typed|p.x", "answer|(1) [p.x]*"), said());
+            typeAndEnter("p[");
+            assertEquals("error|not a selector: p[", said().getLast());
+        } finally {
+            SessionTesting.scripts(null);
+        }
+    }
+
+    /** 重なりの図の、要素 {@code id} の真ん中（窓の点）。 */
+    private double[] inDepth(String id) {
+        ElementHandle of = SessionTesting.read(page, () -> page.view().elements().handle(page.element(id)));
+        return SessionTesting.read(shown(), () -> {
+            var box = shown().element("depth").getBoundingClientRect();
+            double[] at = panel.content().depth().middle(of);
+            return new double[] {place().left() + box.getX() + at[0], box.getY() + at[1]};
+        });
+    }
+
+    private String chosenId() {
+        return SessionTesting.read(page, () -> panel.content().chosen() instanceof PageMarks.OnPage at ? page.view().elements().resolve(at.at()).orElseThrow().getId() : null);
+    }
+
+    @Test
+    @DisplayName("重なりの図: 手前の物を押すと木で選ぶ。ドラッグで向きが、右ドラッグで場所が、ホイールで大きさが変わり、戻せる（EF13-9）")
+    void turnsTheLayers() {
+        page.post(() -> page.loadLocalHtml("<style>body{margin:0} div{position:absolute;left:0;top:0;width:300px;height:200px}</style><div id=back></div><div id=front style='z-index:1'></div>", 400, 300));
+        SessionTesting.step(page);
+        panel.toggle();
+        frames();
+        press(button("detail:layers"));
+        assertTrue(displayed("#depth") && !displayed(".details"));
+        double[] front = inDepth("front"), back = inDepth("back");
+        assertTrue(Math.hypot(front[0] - back[0], front[1] - back[1]) > 3, "ずれて見える");
+        window.x = front[0];
+        window.y = front[1];
+        frames();
+        assertEquals("front", SessionTesting.read(page, () -> page.view().elements().resolve(((PageMarks.OnPage) panel.content().pointed()).at()).orElseThrow().getId()));
+        assertTrue(input.pressed(front[0], front[1], 0) && input.released(front[0], front[1], 0));
+        frames();
+        assertEquals("front", chosenId());
+
+        for (int button : new int[] {0, 1}) {
+            double[] before = inDepth("back"), over = inDepth("front");
+            assertTrue(input.pressed(front[0], front[1], button));
+            for (int i = 1; i <= 5; i++) {
+                window.x = front[0] - 12 * i;
+                window.y = front[1] + 8 * i;
+                frame();
+            }
+            assertTrue(input.released(window.x, window.y, button));
+            frames();
+            double[] after = inDepth("back");
+            if (button == 0) assertTrue(Math.hypot(inDepth("front")[0] - after[0], inDepth("front")[1] - after[1]) < Math.hypot(over[0] - before[0], over[1] - before[1]) / 2, "正面へ回すと、ずれが減る");
+            else assertEquals(-60, after[0] - before[0], 1);
+        }
+        assertEquals("front", chosenId(), "動かしただけでは選ばない");
+        double[] near = inDepth("front"), far = inDepth("back");
+        assertTrue(input.wheel(near[0], near[1], 0, 3));
+        frames();
+        double[] nearer = inDepth("front"), farther = inDepth("back");
+        double grown = Math.hypot(nearer[0] - farther[0], nearer[1] - farther[1]) / Math.hypot(near[0] - far[0], near[1] - far[1]);
+        assertTrue(grown > 1.2, "大きくなる: " + grown);
+        assertEquals(near[0], nearer[0], .01, "指している所は動かない");
+        press(button("depth:reset"));
+        assertEquals(front[0], inDepth("front")[0], .01);
+    }
+
+    /** 色を選ぶ所の中の点の、窓の上の場所。 */
+    private double[] onColors(double x, double y) {
+        var box = SessionTesting.read(shown(), () -> shown().element("color").getBoundingClientRect());
+        return new double[] {place().left() + box.getX() + x, box.getY() + y};
+    }
+
+    private static String fieldText() { return SessionTesting.read(shown(), () -> ((HTMLInputElement) shown().dom().querySelector(INPUT)).getValue()); }
+
+    @Test
+    @DisplayName("色の値の欄には、色を選ぶ所が出る。選ぶとその場で頁に出て、欄は開いたまま。Esc で、打つ前に戻る（EF13-9）")
+    void picksAColor() throws IOException {
+        showStyles();
+        assertEquals("background:red", SessionTesting.read(shown(), () -> {
+            for (var each : shown().dom().querySelectorAll(".swatch:not([hidden])")) return ((Element) each).getAttribute("style");
+            return null;
+        }));
+        assertFalse(displayed("#colors"));
+        press(line("opacity", ".v"));
+        assertFalse(displayed("#colors"), "色でない値");
+        assertTrue(key(GLFW.GLFW_KEY_ESCAPE));
+        press(line("color", ".v"));
+        assertTrue(displayed("#colors"));
+        double[] at = onColors(90, 48);
+        assertTrue(input.pressed(at[0], at[1], 0));
+        frames();
+        assertEquals("#804040", fieldText(), "鮮やかさと明るさが半分の赤");
+        window.x = at[0] + 90;
+        window.y = at[1] - 48;
+        assertTrue(input.released(window.x, window.y, 0));
+        frames();
+        assertEquals("#ff0000", fieldText());
+        at = onColors(198, 32);
+        assertTrue(input.pressed(at[0], at[1], 0) && input.released(at[0], at[1], 0));
+        frames();
+        assertEquals("#00ff00", fieldText(), "色合いの棒の、上から 1/3");
+        assertEquals("rgb(0, 255, 0)", color());
+        at = onColors(222, 48);
+        assertTrue(input.pressed(at[0], at[1], 0) && input.released(at[0], at[1], 0));
+        frames();
+        assertEquals("rgba(0, 255, 0, 0.5)", fieldText());
+        assertTrue(color().startsWith("rgba(0, 255, 0, 0.5"), color());
+        assertTrue(key(GLFW.GLFW_KEY_ESCAPE));
+        frames();
+        assertEquals("rgb(255, 0, 0)", color());
+        assertFalse(displayed("#colors"));
+        assertFalse(displayed(".edits button:not(.off)"), "元に戻す物は無い");
     }
 
     @Test

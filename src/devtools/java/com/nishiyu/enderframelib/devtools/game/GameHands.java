@@ -86,6 +86,15 @@ public final class GameHands {
         return at;
     }
 
+    /** 押さずに、点の上へカーソルを動かす（指しただけで動く要素もある）。 */
+    public void point(double x, double y) {
+        OnGame.run(() -> {
+            open();
+            OsInput.move(x, y);
+        });
+        frames(2);
+    }
+
     /** 開いている画面の、GUI の座標の点を押し、点 {@code toX}・{@code toY} で離す（違う点なら、押したまま動かす）。 */
     public void click(double x, double y, double toX, double toY, boolean right) {
         int button = right ? InputConstants.MOUSE_BUTTON_RIGHT : InputConstants.MOUSE_BUTTON_LEFT; // 番号は版で違う

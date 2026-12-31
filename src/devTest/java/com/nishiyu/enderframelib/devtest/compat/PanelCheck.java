@@ -236,6 +236,7 @@ final class PanelCheck {
             GamePanelCheck.time();
             KnownPagesCheck.steps();
             StyleCheck.steps();
+            HtmlCheck.steps();
             shop();
             tools();
             inWorld();
@@ -533,6 +534,7 @@ final class PanelCheck {
         OnPage.move(new double[] {x, y});
         shot("overlap-desktop");
         same(alone, "見本のデスクトップの窓");
+        if (game() == pixels()) button("side"); // 後の台本のために、寄せる形へ戻す
     }
 
     /** 窓のうち、パネルの所の画素。 */

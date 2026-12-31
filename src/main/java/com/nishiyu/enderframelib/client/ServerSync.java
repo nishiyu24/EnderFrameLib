@@ -126,11 +126,28 @@ public final class ServerSync {
         if (session.scripts() != null) session.scripts().served(packet.page().html());
         session.documentLoaded();
         session.elements().loaded();
-        store.reapply();
+        applied();
+    }
+
+    /** 当てた本文の新しい節に、値と結び付きを写す。 */
+    private void applied() {
+        session.stateStore().reapply();
         session.bindings().rescan(session.dom().getDocumentElement());
         session.bindings().applyVariablesNow(session.env());
         session.view().requestFrame();
     }
+
+    /** 今の頁の本文を {@code from} から {@code to} に書き替えて、違う所だけを文書に当てる（開発の道具。EF13-9。論理の側）。ファイルには書かない。 */
+    public void rewrite(String from, String to) {
+        page.rewrite(session.dom(), from, to);
+        applied();
+    }
+
+    /** サーバーが送った頁の本文（{@link #rewrite} の後なら、直した方。サーバーの HTML の頁でなければ空。論理の側）。 */
+    public String html() { return page.html(); }
+
+    /** 文書はもう直してある: サーバーが同じ本文を送ってきたときに、もう一度当てないようにするだけ。 */
+    public void rewritten(String from, String to) { page.keepUp(session.dom(), from, to); }
 
     /** サーバーが決めた大きさにする。画面が自分で決めた大きさは、面として開くときだけ替える。HUD はいつも窓に合わせる。 */
     private void fit(OpenUiS2CPacket packet) {

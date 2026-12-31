@@ -215,17 +215,23 @@ public final class PageFiles {
      */
     public List<Used> used() {
         String from = at;
-        Read page = read.get(PAGE);
-        String html = page != null ? page.file.get() : made;
         List<Used> all = new ArrayList<>();
-        all.add(new Used(PAGE, shown(PAGE, served && from != null ? McResourceText.find(from) : new SourcedText(html == null ? "" : html, origin, from))));
+        all.add(page());
         Set<String> names = new TreeSet<>(read.keySet());
         names.addAll(sent);
         for (String name : names) if (!name.equals(PAGE)) all.add(new Used(name, shown(name, McResourceText.find(from, name))));
         return all;
     }
 
-    // ------------------------------------------------------------------ 書き替え（開発の道具。EF13-1）
+    /** {@link #used} の初めの、頁の HTML だけ。 */
+    public Used page() {
+        String from = at;
+        Read page = read.get(PAGE);
+        String html = page != null ? page.file.get() : made;
+        return new Used(PAGE, shown(PAGE, served && from != null ? McResourceText.find(from) : new SourcedText(html == null ? "" : html, origin, from)));
+    }
+
+    // ------------------------------------------------------------------ 書き替え（開発の道具。EF13-1・EF13-9）
 
     /** {@code file} の代わりに見せる本文。書き替えた後でファイルが変わっていれば、ファイルの方を見せる。 */
     private SourcedText shown(String written, SourcedText file) {

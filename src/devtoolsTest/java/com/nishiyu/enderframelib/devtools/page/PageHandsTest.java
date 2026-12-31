@@ -93,6 +93,23 @@ class PageHandsTest {
     }
 
     @Test
+    @DisplayName("つかむ要素と行き先の要素は、両方が見える所まで送ってから、場所を答える。同時に見えないなら断る（EF13-15）")
+    void bothEndsOfADragAreInView() {
+        session.steer();
+        session.post(() -> session.loadLocalHtml("""
+                <style>body{margin:0} #list{height:100px;overflow:auto} #list div{height:30px} .gap{height:300px!important}</style>
+                <div id=list><div id=a>a</div><div class=gap></div><div id=b>b</div><div id=c>c</div><div class=gap></div><div id=d>d</div></div>""", 400, 300));
+        PageHands hands = new PageHands(session, new PageClock.Steered(session, Map.of()));
+        PageHands.Spot[] near = hands.spots("#b", "#c");
+        assertEquals(30, near[1].y() - near[0].y(), 0.5, "同じ送りで測った 2 つの場所");
+        PageHands.Spot[] back = hands.spots("#c", "#b");
+        assertEquals(-30, back[1].y() - back[0].y(), 0.5);
+        for (PageHands.Spot each : back) assertTrue(each.y() > 0 && each.y() < 100, "どちらも見えている: " + each);
+        assertEquals("#a and #d cannot be seen at the same time", assertThrows(PageHands.Missed.class, () -> hands.spots("#a", "#d")).getMessage());
+        assertEquals("no element matches #e", assertThrows(PageHands.Missed.class, () -> hands.spots("#a", "#e")).getMessage());
+    }
+
+    @Test
     @DisplayName("動かない頁は、待たずに落ち着く")
     void aStillPageSettlesAtOnce() {
         session.steer();

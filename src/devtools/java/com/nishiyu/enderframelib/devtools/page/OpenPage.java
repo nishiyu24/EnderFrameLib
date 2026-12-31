@@ -2,6 +2,9 @@ package com.nishiyu.enderframelib.devtools.page;
 
 import com.nishiyu.enderframelib.client.ClientFrameClock;
 import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.ConsoleElement;
+import com.nishiyu.enderframelib.client.ConsoleLevel;
+import com.nishiyu.enderframelib.client.PageConsole;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionKind;
 import com.nishiyu.enderframelib.devtools.tree.Outline;
@@ -12,12 +15,14 @@ import com.nishiyu.enderframelib.resource.ProblemKind;
 import com.nishiyu.enderframelib.server.state.UIStateImpl;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import io.github.bulixengine.host.ElementHandle;
+import io.github.bulixengine.inspect.Inspector;
 import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLInputElement;
 import io.github.bulixengine.web.HTMLSelectElement;
 import io.github.bulixengine.web.HTMLTextAreaElement;
 import io.github.bulixengine.web.Node;
+import io.github.bulixengine.web.NodeList;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -27,6 +32,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -50,9 +56,16 @@ public final class OpenPage {
     /** 大きさ（CSS px）。 */
     public record Extent(int width, int height) {}
 
-    private final SessionContext session;
+    /** 選択子で探して、並べる数。 */
+    private static final int MOST_FOUND = 100;
 
-    public OpenPage(SessionContext session) { this.session = session; }
+    private final SessionContext session;
+    private final WrittenPage.Reader written;
+
+    public OpenPage(SessionContext session) {
+        this.session = session;
+        written = new WrittenPage.Reader(session);
+    }
 
     public SessionContext session() { return session; }
 
@@ -93,8 +106,19 @@ public final class OpenPage {
 
     /** 要素 {@code at} の全て。もう頁に無ければ空。 */
     public CompletableFuture<Optional<ElementFacts>> facts(ElementHandle at) {
-        return session.ask(() -> element(at).map(el -> ElementFacts.of(session.view(), el, value(el))));
+        return session.ask(() -> element(at).map(el -> ElementFacts.of(session.view(), el, value(el), written.page(false).of(el))));
     }
+
+    /** 要素 {@code at} だけに合う CSS の選択子。もう頁に無ければ空。 */
+    public CompletableFuture<Optional<String>> selector(ElementHandle at) { return session.ask(() -> element(at).map(Selectors::of)); }
+
+    /** 要素 {@code at} の HTML: 書いてあるまま。頁が作った要素なら、今の姿。もう頁に無ければ空。 */
+    public CompletableFuture<Optional<String>> html(ElementHandle at) {
+        return session.ask(() -> element(at).map(el -> written.page(false).of(el) instanceof WrittenElement in ? in.html() : el.getOuterHTML()));
+    }
+
+    /** 今の、要素の重なり。全ての要素を調べるので、毎フレームは頼まない。 */
+    public CompletableFuture<PageLayers> layers() { return session.ask(() -> PageLayers.of(session)); }
 
     /** 頁のファイルを読み、間違いを調べる。ファイルを読み直すので、{@link #version} が替わったときだけ頼む。 */
     public CompletableFuture<PageCheck> check() { return session.ask(() -> new PageCheck(session)); }
@@ -133,6 +157,33 @@ public final class OpenPage {
         });
     }
 
+    /**
+     * 頁のコンソールに打った。スクリプトの動く頁なら JavaScript として動かし、でなければ、CSS の選択子として要素を探す。答えは {@link PageConsole} の行。
+     *
+     * @param chosen 選んでいる要素（{@code $0}）
+     */
+    public void type(String typed, @Nullable ElementHandle chosen) {
+        PageConsole console = PageConsole.of(session);
+        if (console == null) return;
+        session.onLogic(() -> {
+            Element at = chosen == null ? null : element(chosen).orElse(null);
+            if (console.canType()) console.type(session.dom().getDefaultView(), typed, at);
+            else search(console, typed);
+        });
+    }
+
+    private void search(PageConsole console, String selector) {
+        console.add(ConsoleLevel.TYPED, selector, List.of());
+        List<Element> found = new ArrayList<>();
+        try {
+            NodeList all = session.dom().querySelectorAll(selector);
+            for (Node each : all) if (each instanceof Element el && found.size() < MOST_FOUND) found.add(el);
+            console.add(ConsoleLevel.ANSWER, "(" + all.getLength() + ") [" + found.stream().map(ConsoleElement::nameOf).collect(Collectors.joining(", ")) + (all.getLength() > found.size() ? ", …" : "") + "]", found);
+        } catch (DOMException e) {
+            console.add(ConsoleLevel.ERROR, "not a selector: " + selector, List.of());
+        }
+    }
+
     /** 頁に渡っている値（{@code data-bind} などの鍵 → 文字。一覧は入らない）。パスワードの欄の値は、字の数だけの {@code •}。 */
     public CompletableFuture<Map<String, String>> values() {
         return session.ask(() -> {
@@ -162,6 +213,12 @@ public final class OpenPage {
     /** 毎フレーム聞くときの、要素 {@code at} の名前と属性（待たない。まだ答えが無いか、もう頁に無ければ null）。 */
     public @Nullable PageNode lately(ElementHandle at) {
         return session.answerOrLast(List.of("devtools", at), () -> element(at).map(el -> PageNode.of(session.view(), el, PageNode.Limits.ONE)).orElse(null));
+    }
+
+    /** 毎フレーム聞くときの、要素 {@code at} の余白・枠・内側（待たない。まだ答えが無いか、箱が無いか、変形していれば null）。 */
+    public @Nullable PageBox latelyBox(ElementHandle at) {
+        return session.answerOrLast(List.of("devtools box", at), () -> Inspector.of(session.view()).element(at).filter(of -> !of.layer().transformed())
+                .map(of -> new PageBox(of.margin(), of.border(), of.padding())).orElse(null));
     }
 
     private Optional<Element> element(ElementHandle at) { return session.view().elements().resolve(at); }
