@@ -88,7 +88,7 @@
   "enderframelib.configuration.mediaVolume": "動画の音量 (%)",
   "enderframelib.configuration.mediaVolume.tooltip": "ページの動画の音の大きさです。Minecraft の主音量と「ジュークボックス/音符ブロック」の音量も掛かります。",
   "enderframelib.configuration.developerMode": "開発者モード",
-  "enderframelib.configuration.developerMode.tooltip": "ページを作る人のための設定です。画面を開いているとき、F5 でページをファイルから読み直します。別の MOD「EnderFrameLib DevTools」も入れると、F12 でカーソルの下の要素を調べられます。F5 を押すとページに打った文字が消えるので、遊ぶときはオフのままにしてください。",
+  "enderframelib.configuration.developerMode.tooltip": "ページを作る人のための設定です。画面を開いているとき、F5 でページをファイルから読み直します。別の MOD「EnderFrameLib DevTools」も入れると、F12 でパネルを開き、ページの要素やエラーを調べられます。F5 を押すとページに入力した文字が消えるので、遊ぶときはオフのままにしてください。",
   "commands.enderframelib.ui.none": "データパックの UI がありません: %s（data/%s/enderframe_ui/%s.html に置いてください）",
   "commands.enderframelib.ui.conflict": "この ID は、別の種類の UI が使っています: %s",
   "commands.enderframelib.ui.invalid_id": "ID が正しくありません: 「%s」。使えるのは、半角の英数字と _ - . : , / で、128 文字までです",

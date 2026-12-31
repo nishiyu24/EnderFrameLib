@@ -31,7 +31,7 @@ public final class UiRequests {
     /** 映そうとしている UI の頁を渡す。見せてよいと分かってから、作り直しと閲覧者への登録をする（I-7）。 */
     public static void request(ServerPlayer player, String id) {
         if (!UiAccess.mayRequest(player, id)) {
-            EnderFrameLib.LOGGER.debug("UI の頼みを断りました: {}", id);
+            EnderFrameLib.LOGGER.debug("UI の要求を拒否しました: {}", id);
             return;
         }
         UIStateImpl state = UiOpener.findOrRestore(player, id);
@@ -55,7 +55,7 @@ public final class UiRequests {
         if (id.isEmpty()) return isShort(packet) && toMenu(player, packet, payload);
 
         if (!UiAccess.mayAct(player, id)) {
-            EnderFrameLib.LOGGER.debug("操作を断りました: ui={} action={}", id, packet.action());
+            EnderFrameLib.LOGGER.debug("操作を拒否しました: ui={} action={}", id, packet.action());
             return false;
         }
         UIStateImpl state = UIStateManager.find(id);

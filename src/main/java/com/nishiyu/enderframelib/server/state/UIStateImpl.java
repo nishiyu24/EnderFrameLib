@@ -463,7 +463,7 @@ public class UIStateImpl implements UIState {
         Objects.requireNonNull(player, "player cannot be null");
         if (refusesUpdate()) return false;
         if (!UiAccess.mayShow(player, instanceId, hasPage())) {
-            EnderFrameLib.LOGGER.debug("UI を見せられません: {} player={}", instanceId, player.getUUID());
+            EnderFrameLib.LOGGER.debug("UI を表示できません: {} player={}", instanceId, player.getUUID());
             return false;
         }
         viewers.invite(player);

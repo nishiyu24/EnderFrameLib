@@ -88,7 +88,7 @@
   "enderframelib.configuration.mediaVolume": "Media Volume (%)",
   "enderframelib.configuration.mediaVolume.tooltip": "Loudness of videos on pages. The Master Volume and the Jukebox/Note Blocks volume of Minecraft apply as well.",
   "enderframelib.configuration.developerMode": "Developer Mode",
-  "enderframelib.configuration.developerMode.tooltip": "For people who make pages. On a screen, F5 reads the page again from its files. With the separate mod EnderFrameLib DevTools, F12 shows what is under the cursor. F5 clears what was typed into the page, so leave this off to play.",
+  "enderframelib.configuration.developerMode.tooltip": "For people who make pages. On a screen, F5 reads the page again from its files. With the separate mod EnderFrameLib DevTools, F12 opens a panel to look at the elements and mistakes of a page. F5 clears what was typed into the page, so leave this off to play.",
   "commands.enderframelib.ui.none": "Datapack UI not found: %s (place it at data/%s/enderframe_ui/%s.html)",
   "commands.enderframelib.ui.conflict": "The id is already used by another kind of UI: %s",
   "commands.enderframelib.ui.invalid_id": "Invalid id: '%s'. Use letters, digits and _ - . : , / (128 characters at most)",

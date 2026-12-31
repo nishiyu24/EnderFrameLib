@@ -228,10 +228,10 @@ public final class UIStateManager {
         while (pageCount() >= max) {
             UIStateImpl oldest = STATES.values().stream().filter(UIStateImpl::isEvictable).min(LEAST_NEEDED).orElse(null);
             if (oldest == null) {
-                EnderFrameLib.LOGGER.warn("HTML の頁が上限 {} に達し、全てに閲覧者が居るか固定されているため片付けられません。", max);
+                EnderFrameLib.LOGGER.warn("HTML のページが上限 {} に達しましたが、すべて表示中か固定されているため、削除できません。", max);
                 return;
             }
-            EnderFrameLib.LOGGER.debug("使われていない HTML の頁を片付けました: {}", oldest.instanceId());
+            EnderFrameLib.LOGGER.debug("使われていない HTML のページを削除しました: {}", oldest.instanceId());
             oldest.close();
         }
     }

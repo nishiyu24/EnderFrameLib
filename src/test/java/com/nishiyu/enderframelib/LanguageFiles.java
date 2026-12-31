@@ -35,9 +35,13 @@ public final class LanguageFiles {
     }
 
     /** ゲームの言語を {@code code} にする。戻り値で元に戻す。 */
-    public static Runnable use(String code) {
+    public static Runnable use(String code) { return use(read(code)); }
+
+    /** {@link #use} の、DevTools の分。 */
+    public static Runnable useDevTools(String code) { return use(readDevTools(code)); }
+
+    private static Runnable use(Map<String, String> own) {
         Language was = Language.getInstance();
-        Map<String, String> own = read(code);
         Function<String, String> text = key -> own.getOrDefault(key, was.getOrDefault(key));
         Language.inject(new Language() {
             @Override public String getOrDefault(String key, String fallback) { return has(key) ? text.apply(key) : fallback; }

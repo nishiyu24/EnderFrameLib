@@ -45,6 +45,15 @@ class LanguageFilesTest {
         sayTheSame(toolsEn, toolsJa);
     }
 
+    @Test
+    @DisplayName("画面に出る日本語は、ふつうの開発ツールと同じ言葉で書く（ソースのコメントで使う「頁」などを、画面に出さない）")
+    void japaneseUsesTheUsualWords() {
+        Pattern ours = Pattern.compile("頁|間違い|選択子|写す|見本|札|実体|粒子|品物|道具");
+        List<String> odd = new ArrayList<>();
+        for (Map<String, String> texts : List.of(ja, toolsJa)) texts.forEach((key, text) -> { if (ours.matcher(text).find()) odd.add(key + ": " + text); });
+        assertEquals(List.of(), odd);
+    }
+
     private static void sayTheSame(Map<String, String> en, Map<String, String> ja) {
         assertEquals(List.copyOf(en.keySet()), List.copyOf(ja.keySet()));
         List<String> bad = new ArrayList<>();

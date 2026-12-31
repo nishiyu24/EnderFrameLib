@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.LanguageFiles;
 import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
@@ -247,7 +248,10 @@ class DevPanelTest {
         return session;
     }
 
-    private PanelPlace place() { return PanelPlace.of(WIDTH, HEIGHT, 1, 0, 1, 1); }
+    /** 遊ぶ人が決めた、パネルの幅（決めていなければ 0）。 */
+    private int wanted;
+
+    private PanelPlace place() { return PanelPlace.of(WIDTH, HEIGHT, 1, wanted, 1, 1); }
 
     /** 描く側の 1 フレーム（絵は描かない）。 */
     private void frame() {
@@ -956,6 +960,43 @@ class DevPanelTest {
         assertTrue(input.dragged(left - 100, 300));
         assertTrue(input.released(left - 100, 300, 0));
         assertEquals(PanelPlace.of(1920, HEIGHT, 1, 550, 1, 1).left(), window.side.gameWidth(1920));
+    }
+
+    @Test
+    @DisplayName("日本語でも英語でも、普通の窓での一番狭い幅で、タブは 1 行に並び、上のボタンの字もはみ出さない")
+    void bothLanguagesFit() throws IOException {
+        wanted = PanelPlace.NARROW;
+        for (String code : List.of("ja_jp", "en_us")) {
+            Runnable back = LanguageFiles.useDevTools(code);
+            try {
+                ClientTemplateManager.clearCache();
+                panel.toggle();
+                frames();
+                for (String tab : List.of("tools", "pages", "time", "console", "problems", "elements")) {
+                    press(button("tab:" + tab));
+                    frames();
+                    String shown = SessionTesting.read(shown(), () -> {
+                        StringBuilder out = new StringBuilder();
+                        for (String row : List.of(".bar", ".tabs", ".tabs.middle")) {
+                            double top = -1;
+                            for (var each : shown().dom().querySelectorAll(row + " > button")) {
+                                var box = ((Element) each).getBoundingClientRect();
+                                if (box.getWidth() == 0) continue;
+                                if (box.getX() < 0 || box.getX() + box.getWidth() > wanted + 0.5 || ((Element) each).getScrollWidth() > box.getWidth() + 1) out.append(" はみ出し ").append(each.getTextContent().strip());
+                                if (row.equals(".tabs") && ((Element) each).closest(".middle") != null) continue;
+                                if (top >= 0 && Math.abs(box.getY() - top) > 1) out.append(" 折り返し ").append(each.getTextContent().strip());
+                                top = box.getY();
+                            }
+                        }
+                        return out.toString();
+                    });
+                    assertEquals("", shown, code + " " + tab);
+                }
+                panel.toggle();
+            } finally {
+                back.run();
+            }
+        }
     }
 
     @Test
