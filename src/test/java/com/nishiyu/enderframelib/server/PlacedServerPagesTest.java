@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -88,6 +89,25 @@ class PlacedServerPagesTest {
         watch.lookAtFolder();
         UIStateManager.tickAll();
         assertEquals(List.of("<p>new</p>"), sent(sent).stream().map(PageContent::html).toList());
+    }
+
+    @Test
+    @DisplayName("開発の道具は、サーバーの見張りの回を待たずに見られる。後から見張りが同じ変化を見つけても、送り直さない")
+    void toolsDoNotWaitForTheWatch() throws IOException {
+        UIStateImpl state = UiOpener.loadUi("board", SHOP, 320, 200);
+        SentPackets sent = SentPackets.of(state);
+        state.show(alice, UiPlacement.SURFACE);
+        state.flush();
+        sent.clear();
+        PageWatch tools = PageWatch.open();
+        assertFalse(tools.lookAtFolder());
+        save("shop.html", "<p>new</p>");
+        assertTrue(tools.lookAtFolder());
+        UIStateManager.tickAll();
+        assertEquals(List.of("<p>new</p>"), sent(sent).stream().map(PageContent::html).toList());
+        assertTrue(watch.lookAtFolder());
+        UIStateManager.tickAll();
+        assertEquals(List.of(), sent(sent));
     }
 
     @Test

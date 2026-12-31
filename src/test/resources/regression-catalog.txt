@@ -198,3 +198,4 @@ EF13-8 | PageHandsTest#aTurningSceneSettlesAfterOneSecond | 頁の試験が、�
 EF13-13 | PageHandsTest#aShownPageWithATurningSceneSettlesAtOnce | AI の道具が、ゲームの出している頁を撮るとき、まだ描いていないだけのフレームを動きと見て、1 秒待った（回る <mc-scene> のある頁。26.1.2 の実機では毎回）
 EF13-13 | PageHandsTest#aRestingPageDoesNotMakeUsWait | AI の道具が、ゲームの出している止まった頁で、操作のたびに 2 秒待った（休んでいる頁に、来ない 2 つ目のフレームを待っていた）
 EF13-14 | GameRulesTest#typingIntoThePageOfAWorldIsAPageToo | AI の道具で、1.21.1 の世界に貼った頁の欄へ、Ctrl 付きのキー（Ctrl+A など）を打てなかった
+EF13-13 | PlacedServerPagesTest#toolsDoNotWaitForTheWatch | AI の道具で、世界に貼った頁（サーバーの頁）の HTML を直した直後に撮ると、直す前の絵が返り、書き間違いも知らせなかった（サーバーの見張りは 1 秒に 1 回。届くまで待たせていたのは、上の余計な 2 秒だけだった）

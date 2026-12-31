@@ -51,6 +51,7 @@ public final class AiTools {
     private final AiPages pages = new AiPages(shots);
     private final AiNews news = new AiNews();
     private final AiSign sign = new AiSign();
+    private final AiServerFiles serverFiles = new AiServerFiles();
     private final AiGame game = new AiGame(sign, pages::find, this::onPages);
     private final Supplier<AiPlace> place;
     private final BooleanSupplier playing;
@@ -252,11 +253,12 @@ public final class AiTools {
         return page;
     }
 
-    private static boolean readFilesAgain() {
+    private boolean readFilesAgain() {
+        boolean sent = serverFiles.readAgain();
         return OnGame.call(() -> {
             Minecraft mc = Minecraft.getInstance();
             return PageRefresh.refresh(mc == null ? null : mc.screen);
-        });
+        }) || sent;
     }
 
     /** AI が開いた頁と、画面に出ている頁。 */

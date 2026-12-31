@@ -47,6 +47,7 @@ final class AiGameCheck {
             say(game.contains("Player at 0.50 -60.00 0.50 in minecraft:overworld, yaw 0") && game.contains("creative"), "世界の様子: %s", game);
             container(tool);
             wall(tool);
+            edited(tool);
             screens(tool);
             hands(tool);
             settings(tool);
@@ -104,6 +105,26 @@ final class AiGameCheck {
         long took = System.currentTimeMillis() - from;
         say(took < 1000, "止まっている頁の道具は、すぐ返る（%d ms）", took);
         command("fill -3 -60 6 3 -57 9 air");
+    }
+
+    /** 世界に貼ったサーバーの頁も、ファイルを直した次の答えに、もう出ている。作るファイルは、この起動のフォルダーの中だけ。 */
+    private static void edited(AiToolsCheck.Tool tool) throws IOException {
+        Path file = Files.createDirectories(Path.of("enderframelib/pages/check")).resolve("ai.html");
+        String page = "<style>p{color:red}</style><p>board</p>", id = "ai_served", it = "\"page\":\"" + id + "\"";
+        try {
+            Files.writeString(file, page);
+            command("ef dev place 1 -60 8 north 3 2 pages:check/ai 384 256 " + id);
+            InputCheck.watch(id);
+            tool.call("picture", it);
+            Files.writeString(file, page.replace("color", "colr"));
+            String wrong = text(tool.call("picture", it));
+            Files.writeString(file, page);
+            String right = text(tool.call("picture", it));
+            say(wrong.contains("css colr:red") && right.contains("No problems are left"), "サーバーの頁を書き間違えて、直すと、次の答えに出る: %s / %s", wrong, right);
+        } finally {
+            Files.deleteIfExists(file);
+            command("fill -3 -60 6 3 -57 9 air");
+        }
     }
 
     /** Minecraft の画面: 一時停止・設定・触らない物・持ち物。 */
