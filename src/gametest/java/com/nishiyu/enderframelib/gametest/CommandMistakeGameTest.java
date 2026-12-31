@@ -70,7 +70,7 @@ public class CommandMistakeGameTest {
         fails(helper, bad, "ef hologram spawn sideways " + pos + " " + PAGE + " 2 1 sideways", "Invalid orientation");
         if (UIStateManager.find("holo_sideways") != null) bad.add("hologram spawn: 向きを間違えると、映す所の無いページが残る");
         fails(helper, bad, "ef session clear nobody_has_this", "Session not found");
-        fails(helper, bad, "ef publish a+b {x:1}", "Invalid");
+        fails(helper, bad, "ef publish a+b {x:1}", "Invalid id: 'a+b'");
         fails(helper, bad, "ef publish a,b {x:1}", "Invalid channel name");
 
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
@@ -105,10 +105,10 @@ public class CommandMistakeGameTest {
             String said = run(helper, command);
             if (!said.startsWith("成功")) bad.add(command + " → " + said);
         }
-        // 打っている最中の誤りは、クライアントが、サーバーから届いたコマンドの木で見る
+        // 打っている最中は、クライアントが、サーバーから届いたコマンドの木で読む。ID は Minecraft の型として届くので（EF10-5）、使えない字は送った後に断る
         CommandDispatcher<SharedSuggestionProvider> client = SentCommands.of(helper.getLevel());
         if (client.parse("ef publish mymod:stats {kills:12}", null).getReader().canRead()) bad.add("クライアントが mymod:stats を誤りと見る");
-        if (!client.parse("ef publish a+b {kills:12}", null).getReader().canRead()) bad.add("クライアントが a+b を誤りと見ない");
+        if (client.parse("ef state set " + Ui.Template.blockInstanceId(helper.getLevel().dimension(), at) + " hp 3", null).getReader().canRead()) bad.add("クライアントがブロックの ID を誤りと見る");
 
         run(helper, "ef session clear_all");
         EnderFrameServerState.onPlayerLogout(player);

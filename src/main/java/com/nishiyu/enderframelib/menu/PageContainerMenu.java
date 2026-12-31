@@ -2,32 +2,28 @@ package com.nishiyu.enderframelib.menu;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.PageMenu;
-import com.nishiyu.enderframelib.loader.Loader;
-import com.nishiyu.enderframelib.loader.Registration;
+import com.nishiyu.enderframelib.network.OpenMenuS2CPacket;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * {@link PageMenu} のメニュー（EF11-3）。どのページでもこの 1 つの型で開く。枠の番号は、ページの枠、持ち物の 27 枠、ホットバーの 9 枠の順。
+ * {@link PageMenu} のメニュー（EF11-3）。枠の番号は、ページの枠、持ち物の 27 枠、ホットバーの 9 枠の順。Minecraft の持ち物の画面と同じく、メニューの型
+ * （{@code MenuType}）を持たない。登録すると、この MOD の無いクライアントがサーバーに入れなくなる（EF10-5）。
  *
  * <p>アイテムを動かすのは Minecraft の {@link #clicked} で、クライアントが言うのは「どの枠をどう押したか」だけ。枠の決まりはサーバーの物を見る。</p>
  */
 public final class PageContainerMenu extends AbstractContainerMenu {
-    private static final MenuType<PageContainerMenu> TYPE = Loader.menuType(PageContainerMenu::new);
     /** 持ち物とホットバーの枠の数。 */
     private static final int MAIN = 27, HOTBAR = 9;
 
@@ -40,13 +36,8 @@ public final class PageContainerMenu extends AbstractContainerMenu {
     /** 見せないまま閉じるページ（{@link #closeOpen}）。 */
     private boolean skipped;
 
-    /** クライアントの側。 */
-    private PageContainerMenu(int id, Inventory inventory, RegistryFriendlyByteBuf buf) {
-        this(id, inventory, buf.readUtf(256), buf.readVarInt(), buf.readVarInt(), PageMenu.read(buf), null);
-    }
-
     private PageContainerMenu(int id, Inventory inventory, String sessionId, int width, int height, PageMenu menu, @Nullable MenuPage page) {
-        super(TYPE, id);
+        super(null, id);
         this.menu = menu;
         this.sessionId = sessionId;
         this.width = width;
@@ -63,12 +54,18 @@ public final class PageContainerMenu extends AbstractContainerMenu {
         }
     }
 
-    public static void register(Registration mod) {
-        mod.menuType(ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "page"), TYPE);
+    /** サーバーの側。 */
+    public static PageContainerMenu onServer(int id, Inventory inventory, PageMenu menu, MenuPage page, int width, int height) {
+        return new PageContainerMenu(id, inventory, page.id(), width, height, menu, page);
     }
 
-    /** 画面を足すときの型。 */
-    public static MenuType<PageContainerMenu> type() { return TYPE; }
+    /** 届いた知らせから作る、クライアントの側。 */
+    public static PageContainerMenu onClient(OpenMenuS2CPacket opened, Inventory inventory) {
+        return new PageContainerMenu(opened.containerId(), inventory, opened.sessionId(), opened.width(), opened.height(), opened.menu(), null);
+    }
+
+    /** クライアントの側を作る知らせ。 */
+    public OpenMenuS2CPacket opened() { return new OpenMenuS2CPacket(containerId, sessionId, width, height, menu.forClient()); }
 
     /**
      * {@code player} の開いているページのメニューを閉じる（別のページを開く前に）。閉じたときの {@code onClose} が開いたページは、見せないまま閉じる。
@@ -81,16 +78,6 @@ public final class PageContainerMenu extends AbstractContainerMenu {
             unseen.skipped = true;
             player.closeContainer();
         }
-    }
-
-    /** {@code player} に開く。開けなければ false。 */
-    public static boolean open(ServerPlayer player, PageMenu menu, MenuPage page, int width, int height) {
-        return Loader.openMenu(player, menu.title(), (id, inventory, by) -> new PageContainerMenu(id, inventory, page.id(), width, height, menu, page), buf -> {
-            buf.writeUtf(page.id(), 256);
-            buf.writeVarInt(width);
-            buf.writeVarInt(height);
-            menu.write(buf);
-        });
     }
 
     public String sessionId() { return sessionId; }

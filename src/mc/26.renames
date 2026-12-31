@@ -139,6 +139,10 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 # 26 は、画面の背景を render の前の段で頼む（McScreen.extractBackground）
 ~[AbstractEnderScreen] ^ *this\.renderBackground\(guiGraphics, mouseX, mouseY, partialTick\);$ =>
 
+# ゲームの中の試験
+~[gametest/PageMenuGameTest] \bcontent\.getContainerId\(\) => content.containerId()
+~[gametest/PageMenuGameTest] \bcontent\.getItems\(\) => content.items()
+
 # 実機のスクリプト（devTest の compat）
 ~[compat/] \bgetInventory\(\)\.selected = (\d)\b => getInventory().setSelectedSlot($1)
 ~[compat/] \bgetInventory\(\)\.selected\b => getInventory().getSelectedSlot()

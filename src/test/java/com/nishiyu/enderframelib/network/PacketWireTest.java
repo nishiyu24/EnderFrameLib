@@ -1,9 +1,12 @@
 package com.nishiyu.enderframelib.network;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.MinecraftTestBootstrap;
+import com.nishiyu.enderframelib.api.PageMenu;
 import com.nishiyu.enderframelib.config.ServerSettings;
 import com.nishiyu.enderframelib.config.TestServerSettings;
 import io.netty.buffer.Unpooled;
@@ -18,17 +21,26 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * 全てのパケットを実際のバイト列に通す（EF1-3）。シングルプレイは直列化を通らないので、大きいページがマルチプレイでだけ切断になることに
  * 気づけなかった。
  */
+@ExtendWith(MinecraftTestBootstrap.class)
 class PacketWireTest {
 
     static <T> T roundTrip(StreamCodec<FriendlyByteBuf, T> codec, T packet) {
@@ -192,6 +204,39 @@ class PacketWireTest {
             assertEquals(values, roundTrip(EntityValuesS2CPacket.STREAM_CODEC, values));
         } finally {
             TestServerSettings.defaults();
+        }
+    }
+
+    /** 入れてよいアイテムの一覧は、アイテムの登録簿が要るので、ゲームの中で見る（{@code PageMenuGameTest#theClientKnowsTheSameAnswer}）。 */
+    @Test
+    @DisplayName("メニューは、クライアントが先に答えを出すのに要る枠の決まりだけを運び、サーバーの容れ物を渡さない（EF10-5）")
+    void theMenuCarriesTheRulesButNotTheItems() {
+        SimpleContainer items = new SimpleContainer(6);
+        PageMenu menu = PageMenu.create().title(Component.literal("粉砕機")).slot(items, 0).slot(items, 1, s -> s.takeOnly()).slot(items, 2, s -> s.viewOnly())
+                .slot(items, 3, s -> s.max(1).noShiftClick()).slot(items, 4, s -> s.acceptsIf(stack -> { throw new IllegalStateException("サーバーだけの決まり"); }))
+                .slot(new Slot(items, 5, 0, 0) {
+                    @Override public int getMaxStackSize() { return 3; }
+                }).withoutInventory();
+        OpenMenuS2CPacket sent = new OpenMenuS2CPacket(42, "menu_1", 176, 90, menu.forClient());
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY, ConnectionType.NEOFORGE);
+        OpenMenuS2CPacket read;
+        try {
+            OpenMenuS2CPacket.STREAM_CODEC.encode(buf, sent);
+            read = OpenMenuS2CPacket.STREAM_CODEC.decode(buf);
+            assertEquals(0, buf.readableBytes(), "読み残しが無いこと");
+        } finally {
+            buf.release();
+        }
+        assertEquals("42 menu_1 176 90", read.containerId() + " " + read.sessionId() + " " + read.width() + " " + read.height());
+        for (PageMenu client : List.of(sent.menu(), read.menu())) { // 1 人で遊ぶワールドでは、バイトにせずに前の方が届く
+            List<Slot> slots = client.slots();
+            assertEquals("粉砕機", client.title().getString());
+            assertFalse(client.hasInventory());
+            assertEquals(List.of(true, false, false, true, true, true), slots.stream().map(slot -> slot.mayPlace(ItemStack.EMPTY)).toList(), "入れられる");
+            assertEquals(List.of(true, true, false, true, true, true), slots.stream().map(slot -> slot.mayPickup(null)).toList(), "取れる");
+            assertEquals(List.of(true, true, true, false, true, true), slots.stream().map(PageMenu::fillsByShiftClick).toList(), "Shift＋クリック");
+            assertEquals(List.of(99, 99, 99, 1, 99, 3), slots.stream().map(Slot::getMaxStackSize).toList(), "上限");
+            slots.forEach(slot -> assertTrue(slot.container != items, "サーバーの容れ物が見えている"));
         }
     }
 

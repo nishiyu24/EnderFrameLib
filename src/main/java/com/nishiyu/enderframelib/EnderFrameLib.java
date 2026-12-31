@@ -11,7 +11,6 @@ import com.nishiyu.enderframelib.loader.Registration;
 import com.nishiyu.enderframelib.loader.ServerEvents;
 import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import com.nishiyu.enderframelib.loader.client.ClientRegistration;
-import com.nishiyu.enderframelib.menu.PageContainerMenu;
 import com.nishiyu.enderframelib.network.EnderFrameNetwork;
 import com.nishiyu.enderframelib.resource.McResourceText;
 import com.nishiyu.enderframelib.resource.PageFolder;
@@ -25,7 +24,10 @@ import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** MOD の起動。部品をつなぎ、受け手を登録するだけの型で、ローダーが呼ぶ入口は {@code loader.entry} にある。 */
+/**
+ * MOD の起動。部品をつなぎ、受け手を登録するだけの型で、ローダーが呼ぶ入口は {@code loader.entry} にある。Minecraft の登録簿には何も足さない: ブロックや
+ * アイテム（EF13-11）はもちろん、メニューの型 1 つでも、この MOD の無いクライアントがサーバーに入れなくなる（EF10-5）。
+ */
 public final class EnderFrameLib {
     public static final String MODID = "enderframelib";
     public static final Logger LOGGER = LoggerFactory.getLogger(EnderFrameLib.class);
@@ -80,9 +82,6 @@ public final class EnderFrameLib {
 
         // 5. クライアント環境のみクライアントコールバックとシェーダーを初期化 (Dedicated Serverでクラッシュしない)
         if (Loader.client()) EnderFrameClientInit.init(new ClientEvents(), new ClientRegistration(mod), added);
-
-        // 6. メニューの型。本体が登録するのは、これとコマンドの引数の型だけで、ブロックもアイテムも持たない（EF13-11）
-        PageContainerMenu.register(mod);
 
         LOGGER.info("EnderFrameLib Initialized.");
     }

@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.network;
 
 import com.nishiyu.enderframelib.loader.Channels;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,6 +31,7 @@ public final class EnderFrameNetwork {
     /** 送る側は、相手に口があるかを見てから送る（{@link ServerPacketSender}・クライアントは {@code ServerLink}）。 */
     public static void register(Channels channels, ServerHandlers server) {
         toClient(channels, OpenUiS2CPacket.TYPE, OpenUiS2CPacket.STREAM_CODEC, OpenUiS2CPacket::handle);
+        toClient(channels, OpenMenuS2CPacket.TYPE, OpenMenuS2CPacket.STREAM_CODEC, OpenMenuS2CPacket::handle);
         toClient(channels, StateDeltaS2CPacket.TYPE, StateDeltaS2CPacket.STREAM_CODEC, StateDeltaS2CPacket::handle);
         toClient(channels, ClearHudS2CPacket.TYPE, ClearHudS2CPacket.STREAM_CODEC, ClearHudS2CPacket::handle);
         toClient(channels, HologramS2CPacket.TYPE, HologramS2CPacket.STREAM_CODEC, HologramS2CPacket::handle);
@@ -48,7 +49,7 @@ public final class EnderFrameNetwork {
     }
 
     private static <P extends CustomPacketPayload> void toClient(Channels channels, CustomPacketPayload.Type<P> type,
-                                                                 StreamCodec<FriendlyByteBuf, P> codec, BiConsumer<P, ClientReceiver> handle) {
+                                                                 StreamCodec<? super RegistryFriendlyByteBuf, P> codec, BiConsumer<P, ClientReceiver> handle) {
         channels.toClient(type, Traffic.counted(type, codec), packet -> {
             ClientReceiver receiver = clientReceiver;
             if (receiver != null) handle.accept(packet, receiver);

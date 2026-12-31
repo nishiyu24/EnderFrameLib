@@ -89,13 +89,15 @@ side = &quot;BOTH&quot;
 <thead><tr><th>Player</th><th>Server</th><th></th></tr></thead>
 <tbody>
 <tr><td>with the mod</td><td>plain Minecraft, or NeoForge without the mod</td><td>Can join. <a href="client-and-hybrid.html#section-1">Screens and HUDs opened by client code</a> work.</td></tr>
-<tr><td>plain Minecraft</td><td>with the mod</td><td>Can join, and is shown no pages. Minecraft disconnects the player near a display block, or when an item of the mod comes into view, because it does not know them.</td></tr>
-<tr><td>NeoForge without the mod</td><td>with the mod</td><td>Cannot join: NeoForge compares the blocks and items of both sides.</td></tr>
+<tr><td>plain Minecraft, or NeoForge without the mod</td><td>with the mod</td><td>Can join, and is shown no pages.</td></tr>
 <tr><td>another version of the mod</td><td>with the mod</td><td>Cannot join. The screen names both versions.</td></tr>
 </tbody>
 </table>
 <p>On the server, <code>EnderFrameAPI.get().isInstalledFor(player)</code> tells whether a player can see pages, for example to send a chat
-message instead. A mod that adds blocks or items of its own has the same limits for its players.</p>
+message instead.</p>
+<p>EnderFrameLib adds no blocks, items or menu types, so there is nothing for NeoForge to compare. A mod that does add some, such as your own or
+<a href="commands-and-devkit.html#section-3">EnderFrameLib DevTools</a>, still needs them on both sides: NeoForge does not let a player without them
+join, and plain Minecraft disconnects the player when one comes into view.</p>
 <hr />
 <h2 id="section-2">Minimal example</h2>
 <p>Use only the types below <code>com.nishiyu.enderframelib.api</code>. Every other package is marked

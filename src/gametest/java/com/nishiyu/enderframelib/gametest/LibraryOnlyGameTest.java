@@ -19,19 +19,19 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.Set;
 import java.util.TreeSet;
 
-/** 本体は純粋なライブラリ（EF13-11）: 入れただけでは、ゲームに何も増えない。 */
+/** 本体は純粋なライブラリ（EF13-11）: 入れただけでは、ゲームに何も増えない。登録簿も同じままなので、EnderFrameLib の無いクライアントも入れる（EF10-5）。 */
 @GameTestHolder(EnderFrameLib.MODID)
 @PrefixGameTestTemplate(false)
 public class LibraryOnlyGameTest {
 
     @GameTest(template = "empty_floor", batch = "library_only")
-    public static void theModAddsNoBlocksOrItems(GameTestHelper helper) {
+    public static void theModAddsNothingToTheRegistries(GameTestHelper helper) {
         Set<String> added = new TreeSet<>();
         BuiltInRegistries.REGISTRY.stream().filter(registry -> !registry.key().location().getPath().startsWith("test_")) // 26 は、この試験自身も登録簿に載る
                 .forEach(registry -> registry.keySet().stream()
                 .filter(id -> id.getNamespace().equals(EnderFrameLib.MODID) && !id.getPath().startsWith("devtest_")) // devtest_: 開発の起動だけの、実機のスクリプトの物
                 .forEach(id -> added.add(registry.key().location() + " " + id)));
-        helper.assertTrue(added.equals(Set.of("minecraft:menu enderframelib:page", "minecraft:command_argument_type enderframelib:id")), "the library registers " + added);
+        helper.assertTrue(added.isEmpty(), "the library registers " + added);
         helper.succeed();
     }
 

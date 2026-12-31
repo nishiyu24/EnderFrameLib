@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client.boot;
 
 import com.nishiyu.enderframelib.client.ServerLink;
+import com.nishiyu.enderframelib.client.gui.PageMenuScreen;
 import com.nishiyu.enderframelib.client.gui.UiScreen;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.api.client.Hologram;
@@ -25,9 +26,11 @@ import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
 import com.nishiyu.enderframelib.network.EntityValuesS2CPacket;
 import com.nishiyu.enderframelib.client.template.ClientTemplate;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
+import com.nishiyu.enderframelib.menu.PageContainerMenu;
 import com.nishiyu.enderframelib.network.ClientReceiver;
 import com.nishiyu.enderframelib.network.HologramS2CPacket;
 import com.nishiyu.enderframelib.network.ImageS2CPacket;
+import com.nishiyu.enderframelib.network.OpenMenuS2CPacket;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.PageContent;
 import com.nishiyu.enderframelib.network.StopViewingC2SPacket;
@@ -70,6 +73,16 @@ public final class ServerPackets implements ClientReceiver {
             session.sync().show(packet, template);
             if (packet.placement() == UiPlacement.SCREEN) ClientLogicThreads.toGame(() -> openScreen(id, packet.width(), packet.height()));
         });
+    }
+
+    /** Minecraft のメニューが開くときと同じく、メニューを持ち替えてから画面を出す。 */
+    @Override
+    public void openMenu(OpenMenuS2CPacket packet) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        PageContainerMenu menu = PageContainerMenu.onClient(packet, mc.player.getInventory());
+        mc.player.containerMenu = menu;
+        mc.setScreen(new PageMenuScreen(menu, mc.player.getInventory(), packet.menu().title()));
     }
 
     /** これから映す所でのページの大きさ（中身だけのページは、ワールドの面が頼んだもの）。 */

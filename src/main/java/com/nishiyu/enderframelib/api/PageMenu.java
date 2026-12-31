@@ -14,6 +14,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -215,12 +216,13 @@ public final class PageMenu {
         List<Ingredient> known = new ArrayList<>(); // 同じ決まりの枠が並ぶので、アイテムの一覧は 1 度だけ書く
         List<Integer> each = new ArrayList<>();
         for (Slot slot : slots) {
-            Ingredient items = slot instanceof RuledSlot ruled && ruled.rule.accepts instanceof Ingredient i ? i : null;
+            Ingredient items = knownItems(slot);
             int at = 0;
             while (at < known.size() && known.get(at) != items) at++;
             if (items != null && at == known.size()) known.add(items);
             each.add(items == null ? 0 : at + 1);
         }
+        ComponentSerialization.STREAM_CODEC.encode(buf, title);
         buf.writeBoolean(inventory);
         buf.writeVarInt(known.size());
         for (Ingredient items : known) Ingredient.CONTENTS_STREAM_CODEC.encode(buf, items);
@@ -237,17 +239,47 @@ public final class PageMenu {
         }
     }
 
-    /** クライアントの側のメニュー。枠は空の容れ物を指し、中身は Minecraft の同期で届く。 */
+    /** {@code slot} に入れてよいアイテムのうち、クライアントも知ってよい分（無ければ null）。 */
+    private static @Nullable Ingredient knownItems(Slot slot) { return slot instanceof RuledSlot ruled && ruled.rule.accepts instanceof Ingredient items ? items : null; }
+
+    /** クライアントの側のメニュー。枠は空の容れ物を指し、中身は Minecraft の同期で届く。サーバーの容れ物と、MOD の書いた処理は入らない。 */
+    @ApiStatus.Internal
+    public PageMenu forClient() {
+        PageMenu menu = create();
+        menu.title = title;
+        menu.inventory = inventory;
+        Container items = emptySlots(slots.size());
+        for (int i = 0; i < slots.size(); i++) {
+            Slot slot = slots.get(i);
+            menu.slot(items, i, rule -> {
+                if (slot instanceof RuledSlot ruled) {
+                    rule.takeOnly = ruled.rule.takeOnly;
+                    rule.viewOnly = ruled.rule.viewOnly;
+                    rule.noShiftClick = ruled.rule.noShiftClick;
+                }
+                rule.max = Math.max(1, slot.getMaxStackSize());
+                rule.accepts = knownItems(slot);
+            });
+        }
+        return menu;
+    }
+
+    private static Container emptySlots(int count) {
+        return new SimpleContainer(count) {
+            @Override public int getMaxStackSize() { return Integer.MAX_VALUE; } // 上限は枠ごとに届く
+        };
+    }
+
+    /** {@link #write} の書いた、クライアントの側のメニュー。 */
     @ApiStatus.Internal
     public static PageMenu read(RegistryFriendlyByteBuf buf) {
         PageMenu menu = create();
+        menu.title = ComponentSerialization.STREAM_CODEC.decode(buf);
         menu.inventory = buf.readBoolean();
         List<Ingredient> known = new ArrayList<>();
         for (int i = count(buf); i > 0; i--) known.add(Ingredient.CONTENTS_STREAM_CODEC.decode(buf));
         int count = count(buf);
-        Container items = new SimpleContainer(count) {
-            @Override public int getMaxStackSize() { return Integer.MAX_VALUE; } // 上限は枠ごとに届く
-        };
+        Container items = emptySlots(count);
         for (int i = 0; i < count; i++) {
             int flags = buf.readByte(), max = Math.max(1, buf.readVarInt()), accepts = buf.readVarInt();
             menu.slot(items, i, rule -> {

@@ -594,7 +594,7 @@ StartupEvents.registry('block', event => event.create('mypack:screen', 'enderfra
 - **大きさ**　本体の JAR は 7,310,322 → 6,961,410 バイト（−349 KB、4.8%）。DevTools は 143,562 バイト。
 - **コマンド**　`/ef screen place` → `/ef dev place`、`/ef item give` → `/ef dev item`、`/ef desktop` → `/ef dev desktop`、`/ef devkit` → `/ef dev devkit`、`/enderframe_profile` → `/ef dev profile start`（`report`・`stop`・`reset`）。
 - **クライアントだけで動くツール**　`desktop`・`devkit`・`profile` は、打った人のゲームの中だけで済むので、クライアントのコマンドにした。本体だけのサーバーでも使え、専用のパケットが 1 つ減った。代わりに、`/ef desktop <相手>` のように、ほかの人の画面に開くことはできなくなった。
-- **登録**　本体が登録するのは、ページのメニューの型と、コマンドの引数の型の 2 つだけ。`LibraryOnlyGameTest` が見張る。残る 2 つも無くせる見込みがあり、新しい件 [EF10-5](../MOD_IMPROVEMENT_PLAN.md#ef10-5) にした。
+- **登録**　本体が登録するのは、ページのメニューの型と、コマンドの引数の型の 2 つだけ。`LibraryOnlyGameTest` が見張る。残る 2 つも無くせる見込みがあり、新しい件 [EF10-5](#ef10-5) にした。
 - **JAR の中身**　`ModJarPackagingTest` が、移した物と試験の物が本体の JAR に 1 つでも入ると落ちる。
 - **規則チェック**　行数・static・循環・言語ファイルの見張りは、DevTools のソースも同じ決まりで見る。
 - **DevTools を入れたクライアント**　本体だけのサーバーに入れて、クライアントのツールが動く（`scripts/join-check.py` の `tools-to-mod`）。素の Minecraft のクライアントは、本体だけのサーバーでは切断されなくなった（表せないブロックとアイテムが、本体に無い）。
@@ -1296,3 +1296,35 @@ AI のツール（[EF13-8](#ef13-8)）にも、同じ内訳を返すツールを
 **結果（2027-01-01。実機 1.21.1）**　`panel` は 85 秒・131 項目から 15 秒・22 項目に、`pages` は 49 秒・63 項目から 33 秒・52 項目になった。`edit`・`panel`・`known`・`anyscreen`・`pages` の 5 つを、1 回の起動でまとめて流せる（106 秒）。144 項目を見て、否 0（初めの回の否 2 つは、前に選んだページをパネルが見続ける所を、新しい `edit` が考えていなかったため。直して `edit` だけを流し直した）。`test` 1,299 件・`devtoolsTest` 271 件、失敗 0。
 
 これからの試験の足し方は、[CONTRIBUTING の「試験の足し方」](../../CONTRIBUTING.md#試験の足し方)に決まりとして書いた。
+
+<a id="ef10-5"></a>
+
+### EF10-5　EnderFrameLib の無い NeoForge のクライアントも、入れたサーバーに入れる
+
+**起きること**　NeoForge は、サーバーと両方の登録簿を照らし、足りないクライアントを断る。[EF13-11](#ef13-11) の後も、本体は 2 つを登録していた（ページのコンテナのメニューの型 `enderframelib:page` と、コマンドの ID の引数の型 `enderframelib:id`）。この 2 つだけのために、EnderFrameLib の無い NeoForge のプレイヤーは、入れたサーバーに入れなかった。
+
+**直し方**　2 つとも登録をやめ、本体が登録簿に足す物を 0 にした。
+
+- **コマンドの引数**　サーバーだけが自分の型を持ち、クライアントには Minecraft の型として送る（`Registration.argumentType`）。送る型は、計画の案の `minecraft:resource_location` でなく `minecraft:score_holder` にした。前者は `block:minecraft:overworld/1,64,-3` のような ID（`:` が 2 つ、`,` がある）を断るので、クライアントがその後の引数を読めず、Tab の候補も出なくなる。後者は、サーバーの型と同じく次の空白までを読む。
+- **ページのコンテナ**　Minecraft の「画面を開く」パケットは、登録した型の番号を送る。代わりに、自分のパケット `OpenMenuS2CPacket` で開く。前のメニューを閉じる・番号を 1 つ進める・「開く」を送る・中身を送る・ほかの MOD に知らせる（`PlayerContainerEvent.Open`）、の順は `ServerPlayer#openMenu` と同じ（`MenuOpener`）。メニューは、Minecraft の持ち物の画面と同じく型を持たない。
+- 1 人で遊ぶワールドでは、パケットがバイトにならずに渡る。サーバーの容れ物と MOD の処理がクライアントに見えないよう、枠の決まりだけのコピーを送る（`PageMenu#forClient`）。
+
+**結果（2027-01-01）**　EnderFrameLib の無い NeoForge のクライアントも、入れたサーバーに入れる。ページを開く命令が来ても切断されない。素の Minecraft のクライアントには、NeoForge が Minecraft に無い型の引数を外して送るので、`/ef` の ID の引数が届いていなかった。これも届くようになる見込み（NeoForge のソースで見ただけで、実機では確かめていない）。
+
+- 見張り: `LibraryOnlyGameTest`（本体が登録簿に足す物が 0）、`IdArgumentWireTest`（送る型が全て Minecraft の物で、どの ID も、その後の引数までクライアントで読める）、`PacketWireTest`（枠の決まりの往復）、`PageMenuGameTest#aPageOpensAsAContainerOfMinecraftDoes`（番号・送る順・ほかの MOD への知らせ）。わざと壊したコード（送る型を `resource_location` にする、サーバーのメニューをそのまま送る、送る順を入れ替える、知らせを抜く）で、どれも落ちるのを見た。
+- `test` 1,305 件・`devtoolsTest` 271 件・GameTest 77 件、失敗 0。`scripts/check.sh`: exit 0（1.21.1・26.1.2・26.2 と、KubeJS・サンプル。26.3 は決まりどおり飛ばす）。
+- つなぐ確認（`scripts/join-check.py`）: 1.21.1 と 26.1.2 の 7 組とも否 0。
+- 実機（`pages`・`container`・`menu`・`kubejs`・`example`・`viewer`・`jei`・`recipe`）: 1.21.1 は 186 項目、否 0。26.1.2（`example` を除く）は 169 項目、26.3（公開前のエンジン。KubeJS と `example` を除く）は 136 項目が合で、残る否は、26.x にまだ無い機能の 4 項目（アイテムの絵など。[EF7-3](../MOD_IMPROVEMENT_PLAN.md#ef7-3)）と、26.3 の画面の大きさの 2 項目（下。直した）。26.3 の GameTest は 63 件とも合。
+
+**確かめる間に分かったこと**
+
+- 26.x は、Mixin の一覧（`enderframelib.mixins.json`）をファイルごと差し替える。初めは 1.21.1 の一覧にだけ足したので、26.x では、コンテナのページを開くと落ちた（コンパイルは通る。26.3 の GameTest で見つけた）。どの版の一覧にも全ての Mixin があることを、単体試験 `OtherMinecraftVersionsTest#everyMixinIsListedInEveryVersion` が見る。
+- 26.x では、アイテムの枠のある画面の大きさを NeoForge の新しい名前（`getImageWidth`・`getImageHeight`）で聞くと、いつも 176×166 が返った。前からの不具合で、この件とは別（[EF7-3](../MOD_IMPROVEMENT_PLAN.md#ef7-3)）。どの名前にもページの大きさを答えるようにした。直した後、`container`・`menu`・`viewer`・`jei` を 26.1.2・26.2・26.3 で流し直し、画面の大きさは全て合。
+- その流し直しで、26.1.2 と 26.2 の「コンテナのページに、一覧が重ならない」が 1 度ずつ否になった。重なっていたのは JEI でなく、DevTools の「エラー 1 件」の札（26.x でまだ動かないアイテムの絵。[EF7-3](../MOD_IMPROVEMENT_PLAN.md#ef7-3)）で、出る時期によって数えられたり数えられなかったりする。確認の行に、ページのエラーの中身も出すようにした。
+- `join-check.py` で、入れる組の後に `version` を流すと、前のクライアントが出た行を自分の切断と取り違え、起動する前に否になった。前の人が出たことを見てから、次の組へ進むようにした。
+
+**残ること**
+
+- ID とチャンネルの使えない字（`a+b` など）は、打っている間は赤くならない。送ると、今までどおり理由が返る。
+- ページのコンテナは型を持たないので、型の名前で絞る MOD からは選べない（KubeJS の `PlayerEvents.inventoryOpened` に型を書く形など）。KubeJS・JEI・EMI は、型の無いメニューをそのまま扱う。
+- ブロックやアイテムを足す MOD（DevTools も）がサーバーにあれば、それの無い NeoForge のクライアントは、今までどおり入れない。

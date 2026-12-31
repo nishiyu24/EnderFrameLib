@@ -7,6 +7,7 @@ import com.nishiyu.enderframelib.api.PageMenu;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.menu.PageContainerMenu;
+import com.nishiyu.enderframelib.network.OpenMenuS2CPacket;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import io.netty.buffer.Unpooled;
@@ -20,12 +21,17 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.game.ClientboundContainerClosePacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -36,10 +42,11 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.connection.ConnectionType;
-import net.neoforged.neoforge.network.payload.AdvancedOpenScreenPayload;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 import java.util.ArrayList;
@@ -49,6 +56,7 @@ import java.util.Random;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 /** アイテムの枠のあるページ（EF11-3）: 枠の決まりをサーバーが守り、どう押されてもアイテムが増えも減りもせず、開いてよい間だけ開く。 */
 @GameTestHolder(EnderFrameLib.MODID)
@@ -304,6 +312,37 @@ public class PageMenuGameTest {
         finish(helper, player);
     }
 
+    /** 自分のパケットで開いても（EF10-5）、番号・知らせる順・ほかの MOD への知らせは、Minecraft のコンテナと同じ。 */
+    @GameTest(template = "empty_floor", batch = "page_menu_like_minecraft")
+    public static void aPageOpensAsAContainerOfMinecraftDoes(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        List<AbstractContainerMenu> told = new ArrayList<>();
+        Consumer<PlayerContainerEvent.Open> listener = event -> { if (event.getEntity() == player) told.add(event.getContainer()); };
+        NeoForge.EVENT_BUS.addListener(PlayerContainerEvent.Open.class, listener);
+        try {
+            SimpleContainer items = new SimpleContainer(27);
+            items.setItem(0, new ItemStack(Items.DIAMOND, 3));
+            SimpleMenuProvider chest = new SimpleMenuProvider((id, inventory, by) -> ChestMenu.threeRows(id, inventory, items), Component.literal("chest"));
+            player.openMenu(chest);
+            int first = player.containerMenu.containerId;
+            EnderFrameAPI.get().open(player, PAGE, PageMenu.create().slots(items));
+            AbstractContainerMenu page = player.containerMenu;
+            helper.assertTrue(page instanceof PageContainerMenu && page.containerId == first + 1, "the number of the page: " + page.containerId + " after " + first);
+            List<String> order = new ArrayList<>();
+            for (Object sent : sent(player)) {
+                if (sent instanceof ClientboundContainerClosePacket closed && closed.getContainerId() == first) order.add("close the chest");
+                if (sent instanceof OpenMenuS2CPacket opened && opened.containerId() == page.containerId) order.add("open");
+                if (sent instanceof ClientboundContainerSetContentPacket content && content.getContainerId() == page.containerId) order.add(named(content.getItems().get(0)));
+            }
+            same(helper, "[close the chest, open, minecraft:diamond*3]", order.toString(), "what the client was told");
+            player.openMenu(chest);
+            helper.assertTrue(player.containerMenu.containerId == first + 2 && told.size() == 3 && told.get(1) == page, "what other mods were told: " + told);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(listener);
+        }
+        finish(helper, player);
+    }
+
     /** Esc の知らせが届く前に次のページを開いても、次のページは閉じない。 */
     @GameTest(template = "empty_floor", batch = "page_menu_late_close")
     public static void aLateCloseDoesNotCloseTheNextPage(GameTestHelper helper) {
@@ -383,15 +422,23 @@ public class PageMenuGameTest {
 
     /** {@code player} に届いた「開く」から、{@code seen} を持ち主にして作った、クライアントの側のメニュー。 */
     private static PageContainerMenu clientMenu(ServerPlayer player, ServerPlayer seen) {
-        AdvancedOpenScreenPayload open = null;
-        for (Object sent : ((EmbeddedChannel) player.connection.getConnection().channel()).outboundMessages()) {
-            if (sent instanceof ClientboundCustomPayloadPacket packet && packet.payload() instanceof AdvancedOpenScreenPayload found) open = found;
-        }
+        OpenMenuS2CPacket open = null;
+        for (Object sent : sent(player)) if (sent instanceof OpenMenuS2CPacket found) open = found;
         if (open == null) throw new IllegalStateException("the client was not told to open the menu");
-        var buf = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(open.additionalData()), player.registryAccess(), ConnectionType.NEOFORGE);
-        PageContainerMenu made = PageContainerMenu.type().create(open.windowId(), seen.getInventory(), buf);
+        var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), player.registryAccess(), ConnectionType.NEOFORGE); // ほかの PC に届くときと同じに、バイト列に通す
+        OpenMenuS2CPacket.STREAM_CODEC.encode(buf, open);
+        PageContainerMenu made = PageContainerMenu.onClient(OpenMenuS2CPacket.STREAM_CODEC.decode(buf), seen.getInventory());
         if (buf.isReadable()) throw new IllegalStateException(buf.readableBytes() + " bytes were not read");
         return made;
+    }
+
+    /** {@code player} に送ったパケット（送った順。MOD のパケットは中身）。 */
+    private static List<Object> sent(ServerPlayer player) {
+        List<Object> out = new ArrayList<>();
+        for (Object sent : ((EmbeddedChannel) player.connection.getConnection().channel()).outboundMessages()) {
+            out.add(sent instanceof ClientboundCustomPayloadPacket packet ? packet.payload() : sent);
+        }
+        return out;
     }
 
     private static Container chest(GameTestHelper helper, BlockPos pos) {

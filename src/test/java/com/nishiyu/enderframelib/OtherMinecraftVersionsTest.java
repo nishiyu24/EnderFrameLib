@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -13,6 +15,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Properties;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -68,6 +71,45 @@ class OtherMinecraftVersionsTest {
             }
         }
         assertEquals(List.of(), bad);
+    }
+
+    /** 一覧に無い Mixin は、組んでも起動しても気付かず、初めて使う所で落ちる。26 は、一覧のファイルごと差し替える。 */
+    @Test
+    @DisplayName("どの版でも、Mixin の一覧に、その版で組む Mixin が全て載っている")
+    void everyMixinIsListedInEveryVersion() throws IOException {
+        List<String> bad = new ArrayList<>();
+        checkMixins(bad, "1.21.1", List.of(), "");
+        for (Path file : in(".properties")) {
+            Properties values = new Properties();
+            try (Reader in = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+                values.load(in);
+            }
+            checkMixins(bad, file.getFileName().toString(), List.of(values.getProperty("layers").split(",")), values.getProperty("later", ""));
+        }
+        assertEquals(List.of(), bad);
+    }
+
+    private static void checkMixins(List<String> bad, String version, List<String> layers, String later) throws IOException {
+        Set<String> built = new TreeSet<>(mixins(Path.of("src/main")));
+        Path list = Path.of("src/main/resources/enderframelib.mixins.json");
+        for (String layer : layers) {
+            Path at = MC.resolve(layer.trim());
+            built.addAll(mixins(at));
+            if (Files.isRegularFile(at.resolve("resources/enderframelib.mixins.json"))) list = at.resolve("resources/enderframelib.mixins.json");
+        }
+        for (String left : later.split(",")) if (left.contains("/mixin/")) built.remove(left.substring(left.lastIndexOf('/') + 1).replace(".java", ""));
+        JsonObject config = JsonParser.parseString(Files.readString(list)).getAsJsonObject();
+        Set<String> listed = new TreeSet<>();
+        for (String side : List.of("mixins", "client")) config.getAsJsonArray(side).forEach(name -> listed.add(name.getAsString()));
+        if (!built.equals(listed)) bad.add(version + ": 組む Mixin " + built + "、" + list + " の一覧 " + listed);
+    }
+
+    private static List<String> mixins(Path root) throws IOException {
+        Path at = root.resolve("java/com/nishiyu/enderframelib/mixin");
+        if (!Files.isDirectory(at)) return List.of();
+        try (Stream<Path> files = Files.list(at)) {
+            return files.map(f -> f.getFileName().toString().replace(".java", "")).filter(name -> !name.equals("package-info")).toList();
+        }
     }
 
     @Test

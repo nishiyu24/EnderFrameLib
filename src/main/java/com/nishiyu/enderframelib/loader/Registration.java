@@ -1,14 +1,15 @@
 package com.nishiyu.enderframelib.loader;
 
+import com.google.gson.JsonObject;
 import com.mojang.brigadier.arguments.ArgumentType;
 import net.minecraft.commands.synchronization.ArgumentTypeInfo;
 import net.minecraft.commands.synchronization.ArgumentTypeInfos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
@@ -41,13 +42,26 @@ public final class Registration {
         bus.addListener(RegisterEvent.class, event -> event.register(registry, helper -> fill.accept(helper::register)));
     }
 
-    /** コマンドの引数の型（クライアントも同じ型を持つ）。 */
-    public <A extends ArgumentType<?>> void argumentType(ResourceLocation id, Class<A> type, ArgumentTypeInfo<A, ?> info) {
-        entries(Registries.COMMAND_ARGUMENT_TYPE, add -> add.accept(id, ArgumentTypeInfos.registerByClass(type, info)));
+    /**
+     * サーバーだけが知っている、コマンドの引数の型。クライアントには、Minecraft の型 {@code sentAs} として送る。登録簿には何も足さないので、この型の無い
+     * クライアントも入れる（EF10-5）。
+     */
+    public <A extends ArgumentType<?>> void argumentType(Class<A> type, Supplier<? extends ArgumentType<?>> sentAs) {
+        ArgumentTypeInfos.registerByClass(type, new SentAs<>(sentAs));
     }
 
-    /** メニューの型。 */
-    public void menuType(ResourceLocation id, MenuType<?> type) { entries(Registries.MENU, add -> add.accept(id, type)); }
+    /** 送るときに Minecraft の型の物に替わるので、自分の形で書くことも読むことも無い。 */
+    private record SentAs<A extends ArgumentType<?>>(Supplier<? extends ArgumentType<?>> known) implements ArgumentTypeInfo<A, ArgumentTypeInfo.Template<A>> {
+        @Override
+        @SuppressWarnings("unchecked") // Minecraft は、この型の物を「引数の型」としてしか使わない
+        public Template<A> unpack(A argument) { return (Template<A>) ArgumentTypeInfos.unpack(known.get()); }
+
+        @Override public void serializeToNetwork(Template<A> template, FriendlyByteBuf buf) { throw new UnsupportedOperationException(); }
+
+        @Override public Template<A> deserializeFromNetwork(FriendlyByteBuf buf) { throw new UnsupportedOperationException(); }
+
+        @Override public void serializeToJson(Template<A> template, JsonObject json) { throw new UnsupportedOperationException(); }
+    }
 
     /** クリエイティブタブ。 */
     public void creativeTab(ResourceLocation id, Component title, Supplier<ItemStack> icon, CreativeModeTab.DisplayItemsGenerator items) {

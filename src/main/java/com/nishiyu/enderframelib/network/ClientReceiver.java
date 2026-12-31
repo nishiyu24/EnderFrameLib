@@ -14,6 +14,9 @@ public interface ClientReceiver {
     /** ページと値の全体が届いた。 */
     void openUi(OpenUiS2CPacket packet);
 
+    /** アイテムの枠のあるページのメニューが開いた。 */
+    void openMenu(OpenMenuS2CPacket packet);
+
     /** 値の差分が届いた。 */
     void changeState(String instanceId, CompoundTag changed, List<String> removed);
 

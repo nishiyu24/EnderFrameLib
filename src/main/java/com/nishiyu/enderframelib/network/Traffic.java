@@ -34,12 +34,12 @@ public final class Traffic {
     static void sent(CustomPacketPayload payload) { of(payload.type()).packets.increment(); }
 
     /** 書いた量を数える口（人数分だけ書くので、全員に送った量になる）。 */
-    static <T extends CustomPacketPayload> StreamCodec<FriendlyByteBuf, T> counted(CustomPacketPayload.Type<T> type, StreamCodec<FriendlyByteBuf, T> codec) {
+    static <B extends FriendlyByteBuf, T extends CustomPacketPayload> StreamCodec<B, T> counted(CustomPacketPayload.Type<T> type, StreamCodec<? super B, T> codec) {
         return StreamCodec.of((buf, payload) -> {
             int from = buf.writerIndex();
             codec.encode(buf, payload);
             of(type).bytes.add(buf.writerIndex() - from);
-        }, codec);
+        }, codec::decode);
     }
 
     /** 種類の名前 → サーバーが始まってからの合計（コピー）。 */

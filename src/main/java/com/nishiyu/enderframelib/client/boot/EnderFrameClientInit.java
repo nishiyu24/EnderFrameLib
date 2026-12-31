@@ -18,7 +18,6 @@ import com.nishiyu.enderframelib.client.PageScripting;
 import com.nishiyu.enderframelib.client.UnseenScreenAudio;
 import com.nishiyu.enderframelib.client.gui.BlockedSites;
 import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
-import com.nishiyu.enderframelib.client.gui.PageMenuScreen;
 import com.nishiyu.enderframelib.client.gui.PageParts;
 import com.nishiyu.enderframelib.client.gui.PageRefresh;
 import com.nishiyu.enderframelib.client.gui.PageTyping;
@@ -36,7 +35,6 @@ import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.loader.Loader;
 import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import com.nishiyu.enderframelib.loader.client.ClientRegistration;
-import com.nishiyu.enderframelib.menu.PageContainerMenu;
 import com.nishiyu.enderframelib.network.EnderFrameNetwork;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.UnaryOperator;
@@ -53,7 +51,6 @@ public final class EnderFrameClientInit {
     private EnderFrameClientInit() {}
 
     public static void init(ClientEvents events, ClientRegistration mod, AddedCommands commands) {
-        mod.menuScreen(PageContainerMenu.type(), PageMenuScreen::new);
         useGameThreads();
         // セッションのビューは Minecraft の窓の GL の文脈と共有して描く（M6f-7C。ビューは描画スレッドで作り・描き・閉じる）
         ClientViews.useHostWindow(() -> Minecraft.getInstance().getWindow().getWindow());

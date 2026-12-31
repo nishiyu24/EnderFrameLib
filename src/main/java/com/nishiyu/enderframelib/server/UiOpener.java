@@ -71,7 +71,7 @@ public final class UiOpener {
         UIStateImpl state = page.state();
         int width = menu.width() > 0 ? menu.width() : page.width() > 0 ? page.width() : MENU_W;
         int height = menu.height() > 0 ? menu.height() : page.height() > 0 ? page.height() : MENU_H;
-        if (PageContainerMenu.open(player, menu, new MenuState(state, page.personal()), width, height)) {
+        if (MenuOpener.open(player, menu, new MenuState(state, page.personal()), width, height)) {
             if (state.show(player, UiPlacement.CONTENT, width, height)) return state;
             player.closeContainer();
         }

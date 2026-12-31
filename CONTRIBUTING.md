@@ -53,6 +53,7 @@ bash scripts/duo-check.sh 26.1.2                             # 専用サーバ�
 
 `src/main` は 1.21.1 の名前で書く。ほかの版で名前だけが違う所は改名の表 `src/mc/<層>.renames` に、作りが違う所は差し替えのソース
 `src/mc/<層>/java` に書く。`src/gametest` の試験は、どの版でも流れる（26 には `@GameTest` が無いので、`McGameTests` が登録する）。
+Mixin を足したら、26 の一覧（`src/mc/26/resources/enderframelib.mixins.json`）にも足す（`OtherMinecraftVersionsTest`）。
 26 だけの試験は `src/mc/26/gametest` に、`@McGameTest` を付けて書く。実機のスクリプト（`src/devTest` の `devtest/compat`）も、どの版でも
 同じものを流す。版で操作が違う所だけを `compat/mc` の部品に分け、`src/mc/<層>/devTest/java` の同じ名前の部品で差し替える
 （`OtherMinecraftVersionsTest`）。入力とワールドの部品（`OsInput`・`Worlds`）は、AI のツールも使うので、DevTools の `devtools/game` にある。スクリプトの名前と中身は `CompatCheck` の頭にある。`overlap` は `-PefJei` を付けると、JEI の一覧の上も見る。ほかの MOD が要るのは `jei`（`-PefJei`）・`kubejs` と `script`（`-PefKubejs`。`script` は、付けずに流すと、Rhino が無いときの振る舞いを確かめる）と、

@@ -8,7 +8,7 @@
   to-vanilla    この MOD のクライアント → 素の Minecraft のサーバー
   to-neo        この MOD のクライアント → この MOD の無い NeoForge のサーバー
   from-vanilla  素の Minecraft のクライアント → この MOD（配布 JAR）のサーバー
-  from-neo      この MOD の無い NeoForge のクライアント → 同じサーバー（入れない。理由が出ることを確かめる）
+  from-neo      この MOD の無い NeoForge のクライアント → 同じサーバー（EF10-5）
   version       版の違う EnderFrameLib のクライアント → 同じサーバー（入れない）
   tools-to-mod  DevTools も入れたクライアント → 同じサーバー（本体だけ。EF13-11）
   ai-refuses    配布 JAR の本体と DevTools のクライアント → 同じサーバー。AI のツール（MCP）が全て断り、出ると動く（EF13-8）
@@ -252,6 +252,7 @@ def halt(server):
 
 
 def inside(): return 'Dev' in rcon('list')
+def left(server): return server.text().count('joined the game') == server.text().count('left the game')
 
 
 # ---------------------------------------------------------------- 組
@@ -286,20 +287,22 @@ def to_vanilla(server): checked(server, '素の Minecraft のサーバーへ')
 def to_neo(server): checked(server, 'MOD の無い NeoForge のサーバーへ')
 
 
-def from_vanilla(server):
-    client = vanilla_client()
+def without_the_mod(client, name):
+    """この MOD の無いクライアントが、入れたサーバーで遊べる。"""
     try:
-        say(until(lambda: inside() or not client.alive(), 120) and inside(), '素の Minecraft のクライアントから: 入れる')
+        say(until(lambda: inside() or not client.alive(), 240) and inside(), f'{name}: 入れる')
         time.sleep(5)
-        say(inside(), '素の Minecraft のクライアントから: 5 秒たっても切断されない')
+        say(inside(), f'{name}: 5 秒たっても切断されない')
         opened = rcon('ef open @a pages:join') + rcon('ef hud set @a pages:join')
-        say("Opened UI 'pages:join'" in opened and "Set HUD 'pages:join'" in opened, f'素の Minecraft のクライアントから: ページを開く命令が通る（{opened.strip()}）')
+        say("Opened UI 'pages:join'" in opened and "Set HUD 'pages:join'" in opened, f'{name}: ページを開く命令が通る（{opened.strip()}）')
         time.sleep(3)
-        say(inside(), '素の Minecraft のクライアントから: ページを開く命令が来ても切断されない')
+        say(inside(), f'{name}: ページを開く命令が来ても切断されない')
     finally: client.stop()
 
 
-def from_neo(server): refused(server, neo_client(), 'MOD の無い NeoForge のクライアントから', 'enderframelib', 'neoforge.network')
+def from_vanilla(server): without_the_mod(vanilla_client(), '素の Minecraft のクライアントから')
+def from_neo(server): without_the_mod(neo_client(), 'MOD の無い NeoForge のクライアントから')
+
 
 def tools_to_mod(server):
     """プレイヤーだけのサーバーに、ページを作る人が DevTools を入れたまま入れる。"""
@@ -359,6 +362,7 @@ for make in dict.fromkeys(SERVERS[case] for case in CASES): # 同じサーバー
             print(f'[join] == {MC} {case}', flush=True)
             server.forget()
             globals()[case.replace('-', '_')](server)
+            if not until(lambda: left(server), 60): say(False, f'{case}: 止めたクライアントが、サーバーから出ない') # 遅れて届く切断の行を、次の組が自分のものと取り違えない
     finally: halt(server)
 print(f'[join] 終わり: 否 {len(bad)}')
 sys.exit(1 if bad else 0)
