@@ -52,6 +52,9 @@ public final class OwnPage {
 
         /** 画面からも HUD からも消えた（値はまだ読める。{@link #isClosed} でなければ、また出せる）。 */
         void gone();
+
+        /** 直されたファイルを頁に出す直前。頁は、まだ前の姿。 */
+        default void beforeNewFiles() {}
     }
 
     private final String sessionId;
@@ -204,6 +207,8 @@ public final class OwnPage {
         }
 
         @Override public boolean takesServerActions() { return takesServerActions; }
+
+        @Override public void beforeNewFiles() { listener.beforeNewFiles(); }
 
         @Override
         public void closed(SessionContext session) {

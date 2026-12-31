@@ -125,6 +125,12 @@ public final class PageFolder {
     }
 
     /** 名前の、フォルダーからの道（このフォルダーの名前でない・使えない名前なら null）。 */
+    /** 頁か CSS {@code name}（{@link SourcedText#at} の形）のファイル。無ければ null。 */
+    public @Nullable Path fileOf(@Nullable String name) {
+        String path = pathOf(name);
+        return path == null ? null : file(path);
+    }
+
     private static @Nullable String pathOf(@Nullable String name) {
         if (!names(name)) return null;
         String path = McResources.sanitizeResourcePath(name.trim().substring(NAMESPACE.length() + 1));

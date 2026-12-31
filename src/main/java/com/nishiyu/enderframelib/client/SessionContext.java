@@ -152,7 +152,7 @@ public final class SessionContext {
 
     public void owner(PageOwner owner) { this.owner = owner; }
 
-    @Nullable PageOwner owner() { return owner; }
+    public @Nullable PageOwner owner() { return owner; }
 
     /** サーバーのものか（サーバーが閉じられ、閉じてもまた頼める）。クライアントの MOD か台本が開いた頁は違う。 */
     public boolean ofServer() { return !clientOwned && owner == null; }

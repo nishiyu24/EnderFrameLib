@@ -107,6 +107,28 @@ class OwnPageTest {
     }
 
     @Test
+    @DisplayName("直されたファイルを出す直前に 1 度だけ、まだ前の姿のときに知らせる（EF13-13）")
+    void tellsBeforeNewFilesAreShown() {
+        List<String> before = new ArrayList<>();
+        page.listener(new OwnPage.Listener() {
+            @Override public void action(OwnPage.Action a) {}
+
+            @Override public void gone() {}
+
+            @Override public void beforeNewFiles() { before.add(text("p")); }
+        });
+        file("<p id=p>old</p>");
+        page.openHud();
+        assertEquals("old", text("p"));
+        PageRefresh.refresh(null);
+        assertEquals(List.of(), before, "何も直していない");
+        files.put(FILE, SourcedText.own("<p id=p>new</p>", FILE));
+        PageRefresh.refresh(null);
+        assertEquals(List.of("old"), before);
+        assertEquals("new", text("p"));
+    }
+
+    @Test
     @DisplayName("ファイルの無い頁は、サーバーの頁と同じく、テンプレートが無いと分かる（EF13-2）")
     void aPageWithoutItsFileSaysSo() {
         page.show("mymod:nowhere", "", 0, 0);

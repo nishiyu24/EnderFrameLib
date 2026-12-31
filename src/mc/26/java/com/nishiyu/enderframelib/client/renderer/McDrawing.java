@@ -11,6 +11,8 @@ final class McDrawing {
 
     static void pass(boolean world, double now) {}
 
+    static void still(boolean still) {}
+
     static void hostContext() {}
 
     static void frameDone() {}

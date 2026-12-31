@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -157,6 +158,13 @@ public class ReactiveStateStore {
         if (v != null) return v;
         View current = view.get();
         return current != null && !current.isClosed() ? current.state().get(key) : "";
+    }
+
+    /** 値か一覧のある鍵の写し。 */
+    public Set<String> keys() {
+        Set<String> keys = new HashSet<>(values.keySet());
+        keys.addAll(lists.keySet());
+        return keys;
     }
 
     /** 今の値の写し（一覧は入らない）。 */

@@ -8,6 +8,7 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.nishiyu.enderframelib.devtest.container.SampleMachine;
 import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -36,7 +37,7 @@ import net.minecraft.network.chat.Component;
  */
 final class AiToolsCheck {
     private static final Minecraft MC = Minecraft.getInstance();
-    private static final Path OURS = MC.gameDirectory.toPath().resolve("enderframelib"), LINK = OURS.resolve("ai-link.properties"), PAGE = OURS.resolve("pages/devtest_ai.html"), CSS = OURS.resolve("pages/devtest_ai.css");
+    private static final Path OURS = MC.gameDirectory.toPath().resolve("enderframelib"), LINK = OURS.resolve("ai-link.properties"), PAGE = OURS.resolve("pages/devtest_ai.html"), PAGE3D = OURS.resolve("pages/devtest_ai3d.html"), CSS = OURS.resolve("pages/devtest_ai.css");
 
     private AiToolsCheck() {}
 
@@ -46,8 +47,11 @@ final class AiToolsCheck {
         say(Files.exists(LINK), "つなげるようにする: %s", chat);
         String settings = on(AiToolsCheck::copied);
         Files.createDirectories(PAGE.getParent());
-        Files.writeString(PAGE, "<link rel=stylesheet href=devtest_ai.css><h1 id=title>Shop {{gold}}</h1><button id=buy onclick=\"server:buy:sword\">Buy</button><input id=pin type=password data-model=pin>");
+        Files.writeString(PAGE, "<link rel=stylesheet href=devtest_ai.css><h1 id=title>Shop {{gold}}</h1><button id=buy onclick=\"server:buy:sword\">Buy</button><input id=pin type=password data-model=pin><input id=name data-model=name>");
         Files.writeString(CSS, "body { margin: 0; background: #203040; color: white } #title { margin: 0; color: #ff0000 }");
+        String box = "style='position:absolute;top:0;width:100px;height:100px;left:";
+        Files.writeString(PAGE3D, "<body style='margin:0;background:#203040'><mc-scene id=pit " + box + "0' data-blocks='0,0,0:minecraft:stone;1,0,0:minecraft:barrel' auto-rotate=true></mc-scene><mc-entity id=cow entity='minecraft:cow' " + box + "100px'></mc-entity>"
+                + "<mc-entity id=none entity='minecraft:nobody' " + box + "200px'></mc-entity><p style='position:absolute;top:100px;margin:0'>{{title}}</p>");
         JsonObject server = JsonParser.parseString(settings).getAsJsonObject().getAsJsonObject("mcpServers").getAsJsonObject("enderframelib");
         List<String> command = new ArrayList<>(List.of(server.get("command").getAsString()));
         server.getAsJsonArray("args").forEach(a -> command.add(a.getAsString()));
@@ -59,6 +63,7 @@ final class AiToolsCheck {
         }
         if (System.getProperty("compat.ai") != null) real();
         Files.deleteIfExists(PAGE);
+        Files.deleteIfExists(PAGE3D);
         Files.deleteIfExists(CSS);
     }
 
@@ -71,7 +76,13 @@ final class AiToolsCheck {
         Files.writeString(CSS, Files.readString(CSS).replace("#ff0000", "#0000ff"));
         CompatCheck.sleep(1500); // 見張りの回が過ぎても、画面に出していない頁の変化は、道具が見つける
         JsonObject changed = tool.call("picture", "\"page\":\"ai/pages:devtest_ai\",\"compare\":true");
-        say(blue(image(changed, 0)) > 50 && red(image(changed, 0)) == 0 && text(changed).contains(" pixels differ from the last picture"), "CSS を直して撮り直す: %s", text(changed));
+        say(blue(image(changed, 0)) > 50 && red(image(changed, 0)) == 0 && text(changed).contains("Changed since its files were edited: "), "CSS を直して撮り直す: %s", text(changed));
+        String css = Files.readString(CSS);
+        Files.writeString(CSS, css + "\n#buy { colour: red }");
+        String mistake = text(tool.call("picture", "\"page\":\"ai/pages:devtest_ai\""));
+        say(mistake.contains("1 problem in ai/pages:devtest_ai:") && mistake.contains("devtest_ai.css:2") && mistake.contains("colour"), "書き間違いは、聞かなくても分かる: %s", mistake);
+        Files.writeString(CSS, css);
+        say(text(tool.call("inspect", "\"page\":\"ai/pages:devtest_ai\",\"selector\":\"#title\"")).contains("#title  pages:devtest_ai.css:1 {"), "規則の書いてある行が分かる");
         say(text(tool.call("click", "\"page\":\"ai/pages:devtest_ai\",\"selector\":\"#buy\"")).contains("The page sent the action buy with \"sword\""), "押すと、動作が AI に返る");
         tool.call("type", "\"page\":\"ai/pages:devtest_ai\",\"into\":\"#pin\",\"text\":\"4321\"");
         String values = text(tool.call("values", "\"page\":\"ai/pages:devtest_ai\""));
@@ -90,20 +101,73 @@ final class AiToolsCheck {
         save("ai_window_page", over);
         say(sign(over), "画面を開いていても、印は手前");
         doing(() -> MC.screen.onClose());
+        tool.call("open", "\"name\":\"pages:devtest_ai\",\"width\":240,\"height\":120,\"show\":true");
+        keys(tool);
         String[] left = {""};
         say(until(() -> !(left[0] = pages(tool)).contains("ai/"), 3_000), "遊ぶ人が閉じたら、無くなる: %s", left[0]);
         tool.call("open", "\"name\":\"pages:devtest_ai\",\"width\":240,\"height\":120");
         String hover = text(tool.call("hover", "\"selector\":\"#buy\",\"page\":\"ai/pages:devtest_ai\""));
         say(hover.startsWith("The mouse is on #buy."), "画面に出していない頁は、指せる: %s", hover);
+        many(tool, "動かない頁", "ai/pages:devtest_ai", 240);
+        boolean draws = pages.startsWith("Minecraft 1.21"); // 26 は、3D と実体をまだ描かない
+        turning(tool, draws, false);
+        turning(tool, draws, true);
+        doing(() -> MC.screen.onClose());
+        theirs(tool);
+    }
+
+    /** 画面に出した頁を、キーで動かす。 */
+    private static void keys(Tool tool) throws IOException {
+        String page = "\"page\":\"ai/pages:devtest_ai\"";
+        tool.call("type", page + ",\"into\":\"#name\",\"text\":\"Alexx\"");
+        tool.call("key", page + ",\"key\":\"Backspace\"");
+        String typed = text(tool.call("values", page));
+        say(typed.contains("name = Alex\n") || typed.endsWith("name = Alex"), "Backspace で 1 字消える: %s", typed);
+        tool.call("key", page + ",\"key\":\"Shift+Tab\"");
+        tool.call("type", page + ",\"text\":\"77\"");
+        String moved = text(tool.call("values", page));
+        say(moved.contains("pin = ••") && moved.contains("name = Alex"), "Shift+Tab で前の欄へ移る: %s", moved);
+        tool.call("key", page + ",\"key\":\"Shift+Tab\"");
+        String entered = text(tool.call("key", page + ",\"key\":\"Enter\""));
+        say(entered.contains("The page sent the action buy with \"sword\""), "ボタンへ移って、Enter で押せる: %s", entered);
+    }
+
+    /** 遊ぶ人が開いた頁を押すと、遊ぶ人が押したのと同じに、サーバーへ届く。 */
+    private static void theirs(Tool tool) throws IOException {
+        MC.execute(() -> MC.player.connection.sendCommand("efdev machine"));
+        say(until(() -> MC.screen instanceof SampleMachine.MachineScreen && !OnPage.text("#pressed").isEmpty(), 10_000), "遊ぶ人が機械の頁を開く");
+        int before = Integer.parseInt(OnPage.text("#pressed"));
+        String pressed = text(tool.call("click", "\"page\":\"" + SampleMachine.INSTANCE + "\",\"selector\":\"#press\""));
+        say(until(() -> OnPage.text("#pressed").equals(String.valueOf(before + 1)), 5_000), "遊ぶ人の頁を押すと、サーバーの数が変わる（%d → %s）: %s", before, OnPage.text("#pressed"), pressed);
+        doing(() -> MC.screen.onClose());
+    }
+
+    /** 回り続ける 3D と実体のある頁も、待たずに、いつも同じ絵で撮れる。{@code show} なら、画面に出した頁。 */
+    private static void turning(Tool tool, boolean draws, boolean show) throws IOException {
+        String opened = text(tool.call("open", "\"name\":\"pages:devtest_ai3d\",\"width\":320,\"height\":120,\"show\":" + show));
+        say(opened.contains("Values that the page reads and nobody has set: title.") && opened.contains(draws ? "empty box: mc-entity#none (there is no entity minecraft:nobody)." : "empty box: mc-entity#cow, mc-entity#none, mc-scene#pit (this version of Minecraft does not draw them yet).") && opened.contains(PAGE3D.getFileName().toString()), "開いた答え: %s", opened);
+        JsonObject last = tool.call("picture", "\"page\":\"ai/pages:devtest_ai3d\"");
+        BufferedImage picture = image(last, 0);
+        save("ai_3d" + (show ? "_shown" : ""), picture);
+        say(draws == colors(picture, 0, 100) > 10 && draws == colors(picture, 100, 200) > 10 && colors(picture, 200, 300) == 1, "場面と実体が写り、無い実体の所は空（%d・%d・%d 色）", colors(picture, 0, 100), colors(picture, 100, 200), colors(picture, 200, 300));
+        many(tool, show ? "回る 3D のある、画面に出した頁" : "回る 3D のある頁", "ai/pages:devtest_ai3d", 320);
+        String same = text(tool.call("picture", "\"page\":\"ai/pages:devtest_ai3d\""));
+        say(same.contains("Nothing changed since the last picture."), "3D は、いつ撮っても同じ絵: %s", same);
+    }
+
+    private static void many(Tool tool, String which, String page, int width) throws IOException {
         List<Double> took = new ArrayList<>();
         for (int i = 0; i < 20; i++) {
             long from = System.nanoTime();
-            say(image(tool.call("picture", "\"page\":\"ai/pages:devtest_ai\""), 0).getWidth() == 240, "続けて撮れる");
+            if (image(tool.call("picture", "\"page\":\"" + page + "\""), 0).getWidth() != width) say(false, "続けて撮れる: %s", which);
             took.add((System.nanoTime() - from) / 1e6);
         }
         took.sort(null);
-        CompatCheck.note("頁を撮る時間 20 回の中央 %.0f ms、最大 %.0f ms", took.get(10), took.getLast());
+        say(took.get(10) < 500, "%s を撮る時間 20 回の中央 %.0f ms、最大 %.0f ms", which, took.get(10), took.getLast());
     }
+
+    /** 絵の横 {@code from} から {@code to} までにある色の数（背景も 1 色）。 */
+    private static long colors(BufferedImage image, int from, int to) { return java.util.Arrays.stream(image.getRGB(from, 0, to - from, 100, null, 0, to - from)).distinct().count(); }
 
     private static String pages(Tool tool) {
         try {

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.nishiyu.enderframelib.client.ItemSpecs;
 import com.nishiyu.enderframelib.client.McHostFont;
 import com.nishiyu.enderframelib.client.WebSceneContext;
 import com.nishiyu.enderframelib.dom.McHostElements;
@@ -18,6 +19,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Minecraft だけが描ける中身を、エンジンの公開の拡張の口で渡す（M6f-7F。以前は {@code MinecraftHostTextures} がエンジンの内部の口
@@ -40,9 +42,9 @@ public final class McContent implements McHostElements.ClientContent {
     private net.minecraft.world.level.Level previewLevel;
 
     /** 頁（この {@link McContent}）ごと。セッションの ID で引くと、開き直した頁に、閉じた頁の絵が出る。 */
-    private record SceneKey(McContent owner, String scene) {}
+    private record SceneKey(McContent owner, String scene, boolean still) {}
 
-    private record EntityKey(McContent owner, long element) {}
+    private record EntityKey(McContent owner, long element, boolean still) {}
 
     private final McPictures.Page pictures = McPictures.page();
 
@@ -73,17 +75,35 @@ public final class McContent implements McHostElements.ClientContent {
         };
     }
 
-    /** 場面 {@code scene} の絵を覚えておく鍵。 */
-    Object sceneKey(String scene) { return new SceneKey(this, scene); }
+    /** 場面 {@code scene} の絵を覚えておく鍵。止めて撮る絵は、画面で回っている絵と分ける。 */
+    Object sceneKey(String scene) { return new SceneKey(this, scene, McDrawing.isStill()); }
 
     @Override
     public ElementRenderer entity() {
         return slot -> {
             String spec = entitySpec(slot.attributes());
             float w = slot.contentWidth(), h = slot.contentHeight();
-            return McDrawing.draw(new EntityKey(this, slot.element()), slot.version(), w, h, slot.pixelWidth(), slot.pixelHeight(), false,
+            return McDrawing.draw(new EntityKey(this, slot.element(), McDrawing.isStill()), slot.version(), w, h, slot.pixelWidth(), slot.pixelHeight(), false,
                     g -> drawEntity(g, spec, w, h));
         };
+    }
+
+    /**
+     * 要素 {@code tag}（属性は {@code attributes}）の、Minecraft だけが描ける中身を描けないなら、その理由（描ける・そういう中身が無いなら null）。
+     * 頁を作る人には、何も出ないことしか見えない。Minecraft のスレッドで。
+     */
+    public static @Nullable String undrawn(String tag, Map<String, String> attributes) {
+        if (tag.equals("mc-entity")) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc == null || mc.level == null) return "entities are drawn only in a world";
+            String spec = entitySpec(attributes);
+            ResourceLocation id = ResourceLocation.tryParse(spec);
+            return spec.equalsIgnoreCase("@self") || id != null && BuiltInRegistries.ENTITY_TYPE.containsKey(id) ? null : "there is no entity " + spec;
+        }
+        String src = attributes.getOrDefault("src", "").trim();
+        if (!tag.equals("img") || !src.startsWith("item:")) return null;
+        String item = src.substring(5).trim();
+        return item.isEmpty() || item.matches("(minecraft:)?air") || !ItemSpecs.item(item).isEmpty() ? null : "there is no item " + item;
     }
 
     /** {@code <mc-entity entity="…">}（無ければ {@code src}、どちらも無ければ自分）の実体の指定。{@code entity:} の接頭辞は外す。 */

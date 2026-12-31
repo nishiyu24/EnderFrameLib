@@ -13,6 +13,9 @@ public interface PageOwner {
     /** サーバーへ送ると書いた操作（{@code onclick="server:buy:3"}）も、送らずに受けるか。 */
     boolean takesServerActions();
 
+    /** 直されたファイルを頁に出す直前（Minecraft のスレッド）。頁は、まだ前の姿。 */
+    void beforeNewFiles();
+
     /** セッション {@code session} が閉じた（Minecraft のスレッド。画面を閉じた・ワールドを離れた・HUD を消した）。 */
     void closed(SessionContext session);
 }

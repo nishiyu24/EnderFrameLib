@@ -59,18 +59,19 @@ public final class SourceFolders {
 
     /** {@code type} の資源 {@code at} の本文。{@code found} は、資源パックの重なりから Minecraft が選んだもの。 */
     public String text(Resource found, PackType type, ResourceLocation at) throws IOException {
-        Path written = written(found.sourcePackId(), type.getDirectory() + "/" + at.getNamespace() + "/" + at.getPath());
+        Path written = file(found, type, at);
         try (InputStream in = written != null ? Files.newInputStream(written) : found.open()) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
 
-    private @Nullable Path written(String pack, String file) {
+    /** 作る人が書いている方のファイル（開発の起動の、フォルダーの MOD でなければ null）。 */
+    public @Nullable Path file(Resource found, PackType type, ResourceLocation at) {
         if (folders.isEmpty()) return null;
-        for (String mod : Loader.modsOf(pack)) {
+        for (String mod : Loader.modsOf(found.sourcePackId())) {
             for (Path folder : folders.getOrDefault(mod, List.of())) {
-                Path at = folder.resolve(file);
-                if (Files.isRegularFile(at)) return at;
+                Path written = folder.resolve(type.getDirectory() + "/" + at.getNamespace() + "/" + at.getPath());
+                if (Files.isRegularFile(written)) return written;
             }
         }
         return null;

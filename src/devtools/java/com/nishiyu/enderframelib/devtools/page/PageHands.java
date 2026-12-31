@@ -35,10 +35,15 @@ public final class PageHands {
 
     private final SessionContext session;
     private final PageClock clock;
+    private final boolean still;
 
-    public PageHands(SessionContext session, PageClock clock) {
+    public PageHands(SessionContext session, PageClock clock) { this(session, clock, false); }
+
+    /** @param still 回り続ける 3D と実体を、待たずに、いつも初めの向きで撮るか */
+    public PageHands(SessionContext session, PageClock clock, boolean still) {
         this.session = session;
         this.clock = clock;
+        this.still = still;
     }
 
     public PageClock clock() { return clock; }
@@ -100,6 +105,11 @@ public final class PageHands {
     /** 初めの要素。 */
     public ElementHandle at(String selector) { return ask(() -> session.view().elements().handle(one(selector))); }
 
+    /** 頁の点（CSS px）に見えている要素。 */
+    public ElementHandle at(double x, double y) {
+        return OnGame.call(() -> session.frame().committed().hitTest(x, y).map(HitResult::element)).orElseThrow(() -> new Missed("there is no element at " + x + ", " + y));
+    }
+
     public boolean has(String selector) { return ask(() -> first(selector) != null); }
 
     /** 初めの要素の文字（前後と、続いた空白を詰めたもの）。 */
@@ -117,7 +127,7 @@ public final class PageHands {
             }
         }
         clock.frame(); // 揃った画像の大きさで、組み直す
-        for (double end = clock.now() + MOST_SETTLE_MS; clock.untilNext() <= STILL_MS && clock.now() < end; ) clock.frame();
+        for (double end = clock.now() + MOST_SETTLE_MS; (!still && session.moves() || clock.untilNext() <= STILL_MS) && clock.now() < end; ) clock.frame();
     }
 
     private boolean imagesHere() {
@@ -128,8 +138,11 @@ public final class PageHands {
     }
 
     /** 今の頁を撮る。1 CSS px を {@code density} 画素にする。 */
-    public Picture picture(float density) {
-        PagePicture taken = OnGame.call(() -> PagePicture.take(session, clock.now(), density));
+    public Picture picture(float density) { return OnGame.call(() -> pictureNow(density)); }
+
+    /** {@link #picture} の、Minecraft のスレッドで動いている中から呼ぶ形。 */
+    public Picture pictureNow(float density) {
+        PagePicture taken = PagePicture.take(session, clock.now(), density, still);
         return Picture.ofPremultiplied(taken.width(), taken.height(), taken.pixels());
     }
 

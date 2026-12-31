@@ -11,7 +11,6 @@ import com.nishiyu.enderframelib.resource.ProblemKind;
 import com.nishiyu.enderframelib.server.state.UIStateImpl;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import io.github.bulixengine.host.ElementHandle;
-import io.github.bulixengine.inspect.Inspector;
 import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLInputElement;
@@ -24,6 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.Nullable;
@@ -45,6 +45,9 @@ public final class OpenPage {
      * @param shown   今、映っているか
      */
     public record Summary(String id, SessionKind kind, PageOrigin origin, int width, int height, float density, boolean shown) {}
+
+    /** 大きさ（CSS px）。 */
+    public record Extent(int width, int height) {}
 
     private final SessionContext session;
 
@@ -76,8 +79,7 @@ public final class OpenPage {
 
     /** 要素 {@code at} の全て。もう頁に無ければ空。 */
     public CompletableFuture<Optional<ElementFacts>> facts(ElementHandle at) {
-        return session.ask(() -> element(at).map(el -> new ElementFacts(PageNode.of(session.view(), el, PageNode.Limits.ONE),
-                Inspector.of(session.view()).element(at).orElse(null), value(el))));
+        return session.ask(() -> element(at).map(el -> ElementFacts.of(session.view(), el, value(el))));
     }
 
     /** 頁のファイルを読み、間違いを調べる。ファイルを読み直すので、{@link #version} が替わったときだけ頼む。 */
@@ -126,6 +128,21 @@ public final class OpenPage {
             }
             return values;
         });
+    }
+
+    /** 頁の HTML が読むのに、まだ渡っていない値（一覧なら、行の項目の名前つき）。 */
+    public CompletableFuture<Map<String, Set<String>>> unset() {
+        return session.ask(() -> {
+            Map<String, Set<String>> needs = PageNeeds.of(session.files().used().getFirst().file().text());
+            needs.keySet().removeAll(session.stateStore().keys());
+            needs.keySet().removeIf(name -> !session.stateStore().get(name).isEmpty()); // 欄の初めの値
+            return needs;
+        });
+    }
+
+    /** 中身の大きさ（CSS px）。頁より大きければ、はみ出している。 */
+    public CompletableFuture<Extent> content() {
+        return session.ask(() -> new Extent(session.dom().getDocumentElement().getScrollWidth(), session.dom().getDocumentElement().getScrollHeight()));
     }
 
     /** 毎フレーム聞くときの、要素 {@code at} の名前と属性（待たない。まだ答えが無いか、もう頁に無ければ null）。 */

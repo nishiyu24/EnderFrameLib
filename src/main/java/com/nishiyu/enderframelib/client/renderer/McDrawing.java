@@ -81,6 +81,8 @@ public final class McDrawing {
     private final List<Long> fences = new ArrayList<>();
     /** 今描いている面の時刻と、最後に使わない鍵を捨てた時刻（ミリ秒）。 */
     private double now, swept;
+    /** 時刻で動く中身を、初めの姿で描くか（{@link #still}）。 */
+    private boolean still;
     /** 次に描く面がワールドの中か（描き終えた後の GL の照明の戻し方。{@link #pass}）。 */
     private boolean worldLighting;
     /** Minecraft の窓の GL の文脈と、その文脈の LWJGL の能力（{@link #hostContext} で覚える）。 */
@@ -110,8 +112,13 @@ public final class McDrawing {
         INSTANCE.now = now;
     }
 
+    /** これから描く面の、時刻で動く中身を、初めの姿で描くか（撮って比べるとき。描いたら戻す）。 */
+    static void still(boolean still) { INSTANCE.still = still; }
+
+    static boolean isStill() { return INSTANCE.still; }
+
     /** 今描いている面の時刻（ミリ秒。{@link #pass}）。時刻で動く中身は、これで決まる姿を描く。 */
-    static double now() { return INSTANCE.now; }
+    static double now() { return INSTANCE.still ? 0 : INSTANCE.now; }
 
     /**
      * 鍵 {@code content} の中身を {@code w × h}（CSS px）の内容を {@code pw × ph} 画素のテクスチャへ描き、貼る中身にする。版

@@ -31,10 +31,10 @@ final class AiPages {
         final boolean shown;
         /** 頁が送った動作のうち、まだ知らせていないもの。 */
         final ConcurrentLinkedQueue<OwnPage.Action> sent = new ConcurrentLinkedQueue<>();
-        SessionContext session;
-        PageClock clock;
+        volatile SessionContext session;
+        volatile PageClock clock;
 
-        Opened(String id, String name, boolean shown) {
+        Opened(String id, String name, boolean shown, AiShots shots) {
             this.name = name;
             this.shown = shown;
             page = new OwnPage(id);
@@ -43,8 +43,15 @@ final class AiPages {
                 @Override public void action(OwnPage.Action action) { if (sent.size() < 100) sent.add(action); }
 
                 @Override public void gone() {}
+
+                @Override
+                public void beforeNewFiles() {
+                    if (session != null && clock != null) shots.beforeNewFiles(id, session, hands());
+                }
             });
         }
+
+        PageHands hands() { return new PageHands(session, clock, true); }
     }
 
     /**
@@ -57,13 +64,16 @@ final class AiPages {
     }
 
     private final Map<String, Opened> opened = new TreeMap<>();
+    private final AiShots shots;
+
+    AiPages(AiShots shots) { this.shots = shots; }
 
     /** 頁 {@code name} を開く。同じ名前で開いた頁があれば、閉じて初めから。 */
     Target open(String name, int width, int height, Map<String, Object> values, Map<String, String> variables, boolean show) {
         String id = OWN + name;
         close(id);
         if (opened.size() >= MOST) throw new PageHands.Missed("You have " + MOST + " pages open. Close one first: " + String.join(", ", opened.keySet()));
-        Opened made = new Opened(id, name, show);
+        Opened made = new Opened(id, name, show, shots);
         opened.put(id, made);
         OnGame.run(() -> {
             ClientTemplateManager.clearCache(); // 閉じている間に直されたファイル
@@ -78,6 +88,14 @@ final class AiPages {
         if (made.session.missingTemplate() == null) return target;
         close(id);
         throw new PageHands.Missed("There is no page " + name + ". The file is assets/<mod>/enderframe_ui/<name>.html, and the name is <mod>:<name>.");
+    }
+
+    /** 頁の大きさを変える。画面に出している頁の大きさは、開くときに決まるので、同じ値で開き直す。 */
+    Target resize(Target page, int width, int height) {
+        Opened old = page.opened;
+        if (old.shown) return open(old.name, width, height, OnGame.call(old.page::values), Map.of(), true);
+        OnGame.run(() -> old.session.resize(width, height, 1));
+        return page;
     }
 
     /** AI が開いた頁を閉じる。無ければ false。 */
@@ -110,7 +128,7 @@ final class AiPages {
         if (mine.containsKey(id)) return target(id, mine.get(id));
         SessionContext session = ClientWebManager.getSession(id);
         if (session == null) throw new PageHands.Missed("The page " + id + " was just closed.");
-        return new Target(id, session, new PageHands(session, new PageClock.Live(session)), null);
+        return new Target(id, session, new PageHands(session, new PageClock.Live(session), true), null);
     }
 
     /** AI が開いた頁だけ。 */
@@ -120,5 +138,5 @@ final class AiPages {
         return found;
     }
 
-    private static Target target(String id, Opened made) { return new Target(id, made.session, new PageHands(made.session, made.clock), made); }
+    private static Target target(String id, Opened made) { return new Target(id, made.session, made.hands(), made); }
 }

@@ -182,12 +182,16 @@ on from the start, add <code>-Denderframelib.ai=true</code> to the Java argument
 <div class="table"><table>
 <thead><tr><th scope="col">The AI can</th><th scope="col">Tools</th></tr></thead>
 <tbody>
-<tr><td>Open its own copy of a page, with any size and values. It is not on your screen, unless the AI asks for that.</td><td><code>open</code>, <code>change</code>, <code>close</code></td></tr>
-<tr><td>Take a picture of a page, a part of it, or the game window, and see what changed since the last one.</td><td><code>picture</code></td></tr>
-<tr><td>Read the elements, the CSS rules that apply, the values and the mistakes.</td><td><code>pages</code>, <code>tree</code>, <code>find</code>, <code>inspect</code>, <code>values</code>, <code>problems</code></td></tr>
+<tr><td>Open its own copy of a page, with any size and values. It is not on your screen, unless the AI asks for that. The answer has a
+picture, the files of the page on your disk, the values that the page reads and nobody gave, and the size that its content needs.</td><td><code>open</code>, <code>change</code>, <code>close</code></td></tr>
+<tr><td>Take a picture of a page, a part of it, or the game window, and see what changed since the last one, or since the files were edited.
+Turning 3D scenes and entities stand still in pictures of a page.</td><td><code>picture</code></td></tr>
+<tr><td>Read the elements, their computed style, the CSS rules that apply with file and line, the values and the mistakes.</td><td><code>pages</code>, <code>tree</code>, <code>find</code>, <code>inspect</code>, <code>values</code>, <code>problems</code></td></tr>
 <tr><td>Use a page like a player.</td><td><code>click</code>, <code>hover</code>, <code>type</code>, <code>key</code>, <code>scroll</code>, <code>wait</code></td></tr>
 </tbody>
 </table></div>
+<p>The AI does not have to ask for mistakes: every answer about a page lists the new ones with file and line, and the elements that the game
+cannot draw.</p>
 <p>What it cannot do, and where it stops:</p>
 <ul>
 <li>It works on the title screen, in your single-player world, and in a development run with a server on the same computer. <b>On every

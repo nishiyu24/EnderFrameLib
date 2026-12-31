@@ -6,6 +6,7 @@ import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.ClientViews;
 import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.PageOwner;
 import com.nishiyu.enderframelib.client.PageFiles;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
@@ -101,6 +102,8 @@ public final class PageRefresh {
         if (!found.placed.isEmpty() || !found.pages.isEmpty()) ClientTemplateManager.clearCache();
         if (!found.placed.isEmpty()) ClientViews.filesChanged(found.placed);
         for (Stale s : found.pages) {
+            PageOwner owner = s.session.owner();
+            if (owner != null) owner.beforeNewFiles();
             if (s.changes.page()) readAgain(s.session, current);
             else s.session.post(() -> {
                 if (!DocumentCss.readAgain(s.session.dom(), s.changes.styles())) ClientLogicThreads.toGame(() -> readAgain(s.session, current));

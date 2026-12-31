@@ -93,6 +93,22 @@ class PageHandsTest {
         PageClock clock = new PageClock.Steered(session, Map.of());
         new PageHands(session, clock).settle();
         assertEquals(1000, clock.now(), 40);
+        double before = clock.now();
+        new PageHands(session, clock, true).settle();
+        assertEquals(before, clock.now(), 40, "3D を止めて撮るなら、待たない");
+    }
+
+    @Test
+    @DisplayName("3D を止めて撮るなら、ゲームが出している頁でも待たない。まだ描いていないフレームがあることを、動きと見ない")
+    void aShownPageWithATurningSceneSettlesAtOnce() throws Exception {
+        session.post(() -> session.loadLocalHtml("<mc-scene id=s auto-rotate=true style='display:block;width:50px;height:50px'></mc-scene>", 400, 300));
+        SessionTesting.step(session);
+        PageHands hands = new PageHands(session, new PageClock.Live(session), true);
+        whileTheGameRuns(() -> {
+            double at = hands.clock().now();
+            hands.settle();
+            assertTrue(hands.clock().now() - at < 500, "進んだ " + (hands.clock().now() - at) + " ms");
+        });
     }
 
     @Test

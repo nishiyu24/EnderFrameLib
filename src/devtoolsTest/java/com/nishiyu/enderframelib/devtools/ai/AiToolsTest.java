@@ -87,14 +87,16 @@ class AiToolsTest {
         return text(answer);
     }
 
-    private void open() { assertEquals("Opened ai/mymod:shop, 200 x 150.", good("open", "\"name\": \"mymod:shop\", \"width\": 200, \"height\": 150, \"values\": {\"gold\": 5}")); }
+    private void open() { assertTrue(openWith("").startsWith("Opened ai/mymod:shop, 200 x 150.\nFile mymod:enderframe_ui/shop.html\nFile mymod:enderframe_ui/shop.css")); }
+
+    private String openWith(String more) { return good("open", "\"name\": \"mymod:shop\", \"width\": 200, \"height\": 150, \"values\": {\"gold\": 5}" + more); }
 
     @Test
     @DisplayName("開いて、撮り、CSS のファイルを直して、撮り直すと、違う所が分かる")
     void editsAndLooksAgain() throws IOException {
         open();
         JsonArray first = call("picture", "\"compare\": true").getAsJsonArray("content");
-        assertTrue(first.get(0).getAsJsonObject().get("text").getAsString().endsWith("There is no earlier picture to compare with."));
+        assertTrue(first.get(0).getAsJsonObject().get("text").getAsString().endsWith("Nothing changed since the last picture."), "開いたときに、もう撮っている");
         JsonObject image = first.get(1).getAsJsonObject();
         assertEquals("image image/png", image.get("type").getAsString() + " " + image.get("mimeType").getAsString());
         assertEquals(200, ImageIO.read(new ByteArrayInputStream(Base64.getDecoder().decode(image.get("data").getAsString()))).getWidth());
@@ -102,7 +104,7 @@ class AiToolsTest {
 
         file("mymod:enderframe_ui/shop.css", CSS + " #gold { background: blue }");
         JsonArray changed = call("picture", "\"compare\": true").getAsJsonArray("content");
-        assertTrue(changed.get(0).getAsJsonObject().get("text").getAsString().contains(" pixels differ from the last picture, in 200 x "), changed.get(0).toString());
+        assertTrue(changed.get(0).getAsJsonObject().get("text").getAsString().contains("Changed since its files were edited: 0,0 200×"), changed.get(0).toString());
         assertEquals(3, changed.size(), "絵と、違いの絵");
     }
 
@@ -122,6 +124,75 @@ class AiToolsTest {
     }
 
     @Test
+    @DisplayName("撮っておくのを忘れても、直した所が分かる。続けて直したら、初めの直しからの違い")
+    void knowsHowThePageLookedBeforeTheEdit() {
+        openWith(", \"picture\": false");
+        good("change", "\"values\": {\"gold\": 5000000}");
+        file("mymod:enderframe_ui/shop.css", CSS + " #gold { background: blue }");
+        good("tree", "");
+        file("mymod:enderframe_ui/shop.css", CSS + " #gold { background: blue } #buy { background: green }");
+        String all = good("picture", "");
+        assertTrue(all.contains("Changed since its files were edited: 0,0 200×"), all);
+        String none = good("picture", "\"selector\": \"#gold\"");
+        assertTrue(none.endsWith("Nothing changed since the last picture."), none);
+        file("mymod:enderframe_ui/shop.css", CSS + " #gold { background: blue }");
+        String elsewhere = good("picture", "\"selector\": \"#gold\", \"scale\": 2");
+        assertTrue(elsewhere.contains(" pixels, 2 per CSS pixel.") && elsewhere.endsWith("Nothing changed here, but something outside did, since its files were edited."), elsewhere);
+    }
+
+    @Test
+    @DisplayName("CSS を書き間違えたことは、聞かなくても、次に撮ったときに分かる。同じ間違いは並べ直さず、直せば無くなったと言う")
+    void tellsMistakesWithoutBeingAsked() {
+        openWith("");
+        file("mymod:enderframe_ui/shop.css", CSS + "\n#gold { colour: red }");
+        String first = good("picture", "");
+        assertTrue(first.contains("1 problem in ai/mymod:shop:\n  mymod:enderframe_ui/shop.css:2 css colour: red"), first);
+        String again = good("click", "\"selector\": \"#buy\"");
+        assertTrue(again.endsWith("1 problem in ai/mymod:shop, the same as before."), again);
+        file("mymod:enderframe_ui/shop.css", CSS);
+        assertTrue(good("tree", "").endsWith("No problems are left in ai/mymod:shop."));
+        assertFalse(good("tree", "").contains("problem"));
+    }
+
+    @Test
+    @DisplayName("開くと、渡していない値・中身のはみ出し・描けない物が分かる")
+    void tellsWhatThePageLacks() {
+        file("mymod:enderframe_ui/shop.html", PAGE + "<div data-for='u in upgrades'>{{u.name}}</div><b>{{title}}</b><mc-entity id=cow entity='minecraft:cow' style='display:block;width:20px;height:20px'></mc-entity>"
+                + "<img src='item:{{icon}}'><div style='height:400px'></div>");
+        String opened = openWith("");
+        assertTrue(opened.contains("Values that the page reads and nobody has set: upgrades (a list of objects with name), title, icon."), opened);
+        assertTrue(opened.contains("The content is larger than the page: it needs 200 x "), opened);
+        assertTrue(opened.contains("Not drawn, only an empty box: mc-entity#cow (entities are drawn only in a world)."), opened);
+        assertFalse(good("tree", "").contains("Not drawn"), "1 度だけ");
+        String resized = good("change", "\"height\": 900, \"values\": {\"title\": \"x\"}");
+        assertTrue(resized.startsWith("Changed ai/mymod:shop, now 200 x 900.") && !resized.contains("title") && !resized.contains("larger"), resized);
+    }
+
+    @Test
+    @DisplayName("調べると、今の姿と、規則の書いてある行、受け継いだ色の元が分かる。点でも選べる")
+    void explainsAnElement() {
+        file("mymod:enderframe_ui/shop.html", "<link rel=stylesheet href=shop.css><style>\n.card { color: #ff0000; font: 20px sans-serif }\n</style><div class=card><p id=gold class=big style='opacity: 0.5'>Gold</p></div>");
+        file("mymod:enderframe_ui/shop.css", "body { margin: 0 }\n#gold { margin: 0; background-color: blue }\n\n.big, .huge { background-color: green;\n  padding: 3px }");
+        openWith("");
+        String facts = good("inspect", "\"selector\": \"#gold\"");
+        for (String line : List.of("color: rgb(255, 0, 0)", "font-size: 20px", "opacity: 0.5", "  #gold  mymod:enderframe_ui/shop.css:2 { background-color: blue; margin: 0", "mymod:enderframe_ui/shop.css:4 { background-color: green (overridden); padding: 3px",
+                "  style attribute { opacity: 0.5 }", "Inherited color: #ff0000 from div.card, .card  mymod:enderframe_ui/shop.html:2")) assertTrue(facts.contains(line), line + "\n" + facts);
+        assertTrue(facts.indexOf("style attribute") < facts.indexOf("#gold  mymod") && facts.indexOf("#gold  mymod") < facts.indexOf("shop.css:4"), "強い順");
+        assertEquals(facts, good("inspect", "\"x\": 5, \"y\": 5"));
+        assertTrue(wrong("inspect", "\"x\": 5").contains("\"selector\""));
+    }
+
+    @Test
+    @DisplayName("使う道具は、頼めば、使った後の絵も返す")
+    void usingCanReturnAPicture() {
+        openWith("");
+        JsonArray typed = call("type", "\"text\": \"Alex\", \"into\": \"#name\", \"picture\": true").getAsJsonArray("content");
+        assertEquals(2, typed.size());
+        assertTrue(typed.get(0).getAsJsonObject().get("text").getAsString().contains("Changed since the last picture: "), typed.get(0).toString());
+        assertEquals(1, call("type", "\"text\": \"Alex\"").getAsJsonArray("content").size());
+    }
+
+    @Test
     @DisplayName("値を変え、打ち、押せる。頁が送る動作は AI に返り、サーバーには行かない")
     void usesThePage() {
         open();
@@ -136,7 +207,7 @@ class AiToolsTest {
         good("scroll", "\"selector\": \"body\", \"by\": 10");
         good("wait", "\"ms\": 50, \"selector\": \"#buy\"");
         String facts = good("inspect", "\"selector\": \"#gold\"");
-        assertTrue(facts.contains("color: red   from #gold") && facts.contains("#gold { "), facts);
+        assertTrue(facts.contains("#gold  mymod:enderframe_ui/shop.css:1 { color: red;"), facts);
         assertTrue(good("pages", "").contains("ai/mymod:shop  300 x 150  opened by you, not shown to the user"));
         assertTrue(good("tree", "\"page\": \"mymod:shop\"").startsWith("html"), "開いたときの名前でも選べる");
         assertEquals("Closed ai/mymod:shop.", good("close", ""));
