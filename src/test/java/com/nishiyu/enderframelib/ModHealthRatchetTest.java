@@ -33,7 +33,7 @@ class ModHealthRatchetTest {
     private static final Path MOD_DEV_TEST = Path.of("src/devTest/java");
     private static final Path MOD_TEST_CLASSES = Path.of("build/classes/java/test");
     private static final Path MOD_DEV_TEST_CLASSES = Path.of("build/classes/java/devTest");
-    /** 頁を作る人の道具の MOD（EF13-7）。本体から移した物も、同じ決まりで見る。 */
+    /** ページを作る人の道具の MOD（EF13-7）。本体から移した物も、同じ決まりで見る。 */
     private static final Path DEVTOOLS = Path.of("src/devtools/java");
     private static final Path MOD_TREE = MOD_MAIN.resolve("com/nishiyu/enderframelib");
     private static final Path MOD_RESOURCES = Path.of("src/test/resources");
@@ -215,7 +215,7 @@ class ModHealthRatchetTest {
         assertEquals(List.of(), bad, "MOD の消した型が戻った（編集は TextEditController、描くのは :core の描画、ホストは EngineView を持つ）");
     }
 
-    /** セッションを作ってよいファイル（開く口: パケットとクライアントの API・画面の結び・サーバーを通さない頁・ツールチップの頁の入れ物。面を描く側は、届くのを待つ。EF8-1・EF2-18）。ほかは {@code getSession} で引く。 */
+    /** セッションを作ってよいファイル（開く口: パケットとクライアントの API・画面の結び・サーバーを通さないページ・ツールチップのページの入れ物。面を描く側は、届くのを待つ。EF8-1・EF2-18）。ほかは {@code getSession} で引く。 */
     static final Set<String> SESSION_OPENERS = Set.of("client/ClientWebManager.java", "client/boot/EnderFrameClientAPIImpl.java", "client/boot/ServerPackets.java",
             "client/gui/EnderScreenDelegate.java", "client/gui/OwnPage.java", "client/gui/ScreenPage.java", "client/tooltip/TipPage.java");
 
@@ -247,7 +247,7 @@ class ModHealthRatchetTest {
         }
         // M4-4a: ホストはビューを継がずに持つ
         for (String hit : ModRatchetSupport.codeLineHits(MOD_MAIN, Pattern.compile("\\bextends\\s+EngineView\\b"))) bad.add("M4-4a " + hit);
-        // EF2-19: Minecraft のスレッドは、頁の入力の状態を写しから読む（エンジンに直接聞くと、頁の仕事を Minecraft のスレッドが引き受ける）
+        // EF2-19: Minecraft のスレッドは、ページの入力の状態を写しから読む（エンジンに直接聞くと、ページの仕事を Minecraft のスレッドが引き受ける）
         for (Path root : List.of(MOD_MAIN, Path.of("src/mc"))) {
             for (String hit : ModRatchetSupport.codeLineHits(root, Pattern.compile("\\binput\\(\\)\\.(focus|pointerCapture|pointerLock|tooltip|edit|drag)\\(\\)"))) bad.add("EF2-19 " + hit);
         }

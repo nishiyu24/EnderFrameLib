@@ -25,7 +25,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 
-/** 見終わった頁の片付けと、片付けた頁・再起動の後の復帰（EF2-3・EF2-8）。 */
+/** 見終わったページの片付けと、片付けたページ・再起動の後の復帰（EF2-3・EF2-8）。 */
 @GameTestHolder(EnderFrameLib.MODID)
 @PrefixGameTestTemplate(false)
 public class SessionLifecycleGameTest {
@@ -51,7 +51,7 @@ public class SessionLifecycleGameTest {
         finish(helper, player);
     }
 
-    /** {@code docs/COMMAND_GUIDE.html} の 3.6: 頁の値を命令で替え、片付ける（EF6-2・EF8-2）。 */
+    /** {@code docs/COMMAND_GUIDE.html} の 3.6: ページの値を命令で替え、片付ける（EF6-2・EF8-2）。 */
     @GameTest(template = "empty_floor", batch = "state_commands", timeoutTicks = 100)
     public static void commandsChangeTheValuesOfAPage(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
@@ -85,7 +85,7 @@ public class SessionLifecycleGameTest {
         UIStateImpl shared = UIStateManager.find("gametest:hud");
         helper.assertTrue(UIStateManager.find(screen).isViewer(player) && shared.isViewer(player), "nobody views the opened pages");
 
-        // クライアントが送るもの（閉じた頁と、使わなくなったチャンネル）
+        // クライアントが送るもの（閉じたページと、使わなくなったチャンネル）
         ServerPayloadHandler.handleStopViewing(new StopViewingC2SPacket(screen, Integer.MAX_VALUE), player);
         ServerPayloadHandler.handleStopViewing(new StopViewingC2SPacket("gametest:hud", Integer.MAX_VALUE), player);
         ServerPayloadHandler.handleStopViewing(new StopViewingC2SPacket(unnamed, Integer.MAX_VALUE), player);

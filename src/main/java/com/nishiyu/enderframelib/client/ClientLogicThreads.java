@@ -40,7 +40,7 @@ public final class ClientLogicThreads {
         executor = Objects.requireNonNull(e, "executor");
     }
 
-    /** ゲームの既定の実行器: 世界の面の頁を同時に {@code threads} 個まで動かし、手前の頁のためにもう 1 本を空けておく（{@link LogicWorkers}）。 */
+    /** ゲームの既定の実行器: 世界の面のページを同時に {@code threads} 個まで動かし、手前のページのためにもう 1 本を空けておく（{@link LogicWorkers}）。 */
     public static Executor workers(int threads) {
         return new LogicWorkers(threads);
     }

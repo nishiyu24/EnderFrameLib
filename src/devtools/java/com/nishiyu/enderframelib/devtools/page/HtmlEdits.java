@@ -11,7 +11,7 @@ import java.util.function.BiFunction;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁の HTML の、要素 1 つの所だけの書き替え（EF13-9）。書き替えた本文と前の本文の違いだけを、生きている頁に当てるので、ほかの所に打った字・値・
+ * ページの HTML の、要素 1 つの所だけの書き替え（EF13-9）。書き替えた本文と前の本文の違いだけを、生きているページに当てるので、ほかの所に打った字・値・
  * 一覧の行は残る。どこで動くかは {@link PageEdits}。
  */
 public final class HtmlEdits {
@@ -102,14 +102,14 @@ public final class HtmlEdits {
         });
     }
 
-    /** 頁の HTML の本文。 */
+    /** ページの HTML の本文。 */
     private final class Page implements PageEdits.Text {
         @Override public String now() { return WrittenPage.text(session); }
 
         @Override
         public @Nullable String show(String from, String to) {
             PageFiles.Used file = session.files().page();
-            if (!file.file().isEmpty()) session.files().rewrite(file, to); // ここにファイルの無いサーバーの頁は、頁の上だけ
+            if (!file.file().isEmpty()) session.files().rewrite(file, to); // ここにファイルの無いサーバーのページは、ページの上だけ
             session.sync().rewrite(from, to);
             return null;
         }

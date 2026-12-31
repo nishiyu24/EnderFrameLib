@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 /** 台本へ渡す操作（EF12-2）。 */
 class PageActionTest {
     @Test
-    @DisplayName("event.type は、頁のイベントの名前（click）。属性の名前（onclick）ではない")
+    @DisplayName("event.type は、ページのイベントの名前（click）。属性の名前（onclick）ではない")
     void theTypeIsTheEventOfThePage() {
         assertEquals("click", new PageAction(null, null, "buy", "3", "", "onclick").getType());
         assertEquals("change", new PageAction(null, null, "buy", "3", "", "change").getType());

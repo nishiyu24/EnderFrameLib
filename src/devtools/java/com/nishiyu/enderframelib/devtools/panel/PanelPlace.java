@@ -17,7 +17,7 @@ record PanelPlace(int left, int width, int height, float density, double across,
     /** 何もしなければ、窓の幅のこの割合を、この幅の中で使う。 */
     static final float SHARE = 0.3f;
     static final int NARROW = 380, WIDE = 560;
-    /** 端をつかんで変えられる幅の下限と、そのとき頁に残す幅。 */
+    /** 端をつかんで変えられる幅の下限と、そのときページに残す幅。 */
     static final int LEAST = 280, PAGE_LEAST = 240;
     /** 端をつかめる幅（CSS px。境目の左と右）。 */
     private static final int GRIP_OUT = 3, GRIP_IN = 4;
@@ -37,7 +37,7 @@ record PanelPlace(int left, int width, int height, float density, double across,
         return Math.max(1, window - Math.round(width(WebViewport.cssLength(window, density), wanted) * density));
     }
 
-    /** 幅 {@code window}（CSS px）の窓でのパネルの幅。小さい窓でも、頁に半分は残す。 */
+    /** 幅 {@code window}（CSS px）の窓でのパネルの幅。小さい窓でも、ページに半分は残す。 */
     static int width(int window, int wanted) {
         if (wanted <= 0) return Math.max(1, Math.min(Math.clamp(Math.round(window * SHARE), NARROW, WIDE), window / 2));
         int least = Math.max(1, Math.min(LEAST, window / 2));

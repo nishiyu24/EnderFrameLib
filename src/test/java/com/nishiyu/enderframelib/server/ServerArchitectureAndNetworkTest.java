@@ -35,6 +35,6 @@ public class ServerArchitectureAndNetworkTest {
     void theRegistryIsASingleMap() {
         long maps = Arrays.stream(UIStateManager.class.getDeclaredFields())
                 .filter(f -> Modifier.isStatic(f.getModifiers()) && Map.class.isAssignableFrom(f.getType())).count();
-        assertEquals(1, maps, "閲覧者・持ち主・頁は UIStateImpl が持つ");
+        assertEquals(1, maps, "閲覧者・持ち主・ページは UIStateImpl が持つ");
     }
 }

@@ -13,9 +13,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** Minecraft のツールチップの 1 行を、頁に入れる形にしたもの: 飾りの同じ字の続きの並び。 */
+/** Minecraft のツールチップの 1 行を、ページに入れる形にしたもの: 飾りの同じ字の続きの並び。 */
 record TipText(List<Run> runs) {
-    /** {@code css} は、Minecraft が決めた飾りだけ（決めていない色は、頁の色になる）。 */
+    /** {@code css} は、Minecraft が決めた飾りだけ（決めていない色は、ページの色になる）。 */
     record Run(String text, Map<String, String> css) {}
 
     static TipText of(FormattedText line) {
@@ -47,7 +47,7 @@ record TipText(List<Run> runs) {
     /** 初めの字の色（決めていなければ null）。 */
     @Nullable String color() { return runs.isEmpty() ? null : runs.getFirst().css.get("color"); }
 
-    /** 頁の {@code id="name"} の要素に 1 行目を、{@code id="lines"} の要素に残りを入れる（論理の側）。 */
+    /** ページの {@code id="name"} の要素に 1 行目を、{@code id="lines"} の要素に残りを入れる（論理の側）。 */
     static void fill(Document document, List<TipText> lines) {
         Element name = document.getElementById("name"), rest = document.getElementById("lines");
         if (name != null) name.replaceChildren(lines.isEmpty() ? new Node[0] : lines.getFirst().nodes(document));

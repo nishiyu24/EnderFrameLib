@@ -11,7 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 頁の要素から、読み上げる名前・値・状態を取り出す（EF5-6）。 */
+/** ページの要素から、読み上げる名前・値・状態を取り出す（EF5-6）。 */
 class SpokenElementTest {
 
     /** {@code id=x} の要素を読む。 */

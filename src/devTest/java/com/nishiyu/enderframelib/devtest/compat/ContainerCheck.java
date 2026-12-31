@@ -35,7 +35,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * 品物の枠のある画面の実機の確認（{@code -Dcompat.check=container}。EF7-3）: 頁の枠に品物が並び、
+ * 品物の枠のある画面の実機の確認（{@code -Dcompat.check=container}。EF7-3）: ページの枠に品物が並び、
  * 押下・ドラッグ・キーで品物が動くことを、サーバーの側の中身で見る。マウスとキーは、Minecraft が窓から受け取る口へ渡す。
  */
 final class ContainerCheck {
@@ -69,13 +69,13 @@ final class ContainerCheck {
         command("clear @a", "kill @e[type=item]");
     }
 
-    /** 枠の番号ごとに、頁の要素の真ん中を指すと、その番号の枠に当たる。 */
+    /** 枠の番号ごとに、ページの要素の真ん中を指すと、その番号の枠に当たる。 */
     private static void lined(SampleContainerScreen box, String when) {
         List<Integer> off = IntStream.of(0, 8, 9, 22, 35, 36, 44).filter(i -> {
             move(at(slot(i)));
             return on(() -> box.pointed() == null ? -1 : box.pointed().index) != i;
         }).boxed().toList();
-        say(off.isEmpty(), "%s、頁の枠と品物の枠がそろう（ずれた枠 %s）", when, off);
+        say(off.isEmpty(), "%s、ページの枠と品物の枠がそろう（ずれた枠 %s）", when, off);
         move(at(slot(9)));
         frames(5);
         shot("container-" + (when.equals("開いたとき") ? "open" : "resized")); // 品物・枠の色・題の説明
@@ -97,9 +97,9 @@ final class ContainerCheck {
         if (ScreenDraw.BEHIND) say(seen[0] == 0x0000E0, "ほかの MOD が背景の上に描いた物が、暗くならない（%06x）", seen[0]);
     }
 
-    /** 頁の倍率を変えても、手に持った品物は枠の品物と同じ大きさで、ほかの MOD が枠の位置（{@link Slot#x}）へ描く物は枠の上に出る（EF7-4）。 */
+    /** ページの倍率を変えても、手に持った品物は枠の品物と同じ大きさで、ほかの MOD が枠の位置（{@link Slot#x}）へ描く物は枠の上に出る（EF7-4）。 */
     private static void sizes(SampleContainerScreen box) {
-        doing(() -> MC.gui.getChat().clearMessages(false)); // 頁の外で薄れていくチャットも
+        doing(() -> MC.gui.getChat().clearMessages(false)); // ページの外で薄れていくチャットも
         for (float margin : new float[] {0.5f, 0.95f}) {
             doing(() -> box.support().setMarginRatio(margin));
             frames(40);
@@ -118,7 +118,7 @@ final class ContainerCheck {
                 move(new double[] {1, 1});
                 frames(5);
             });
-            say(hand[0] > 8 && Math.abs(hand[0] - item[0]) <= 1 && Math.abs(hand[1] - item[1]) <= 1, "頁の幅 %d で、手に持った品物が、枠の品物と同じ大きさ（%d×%d と %d×%d 画素）",
+            say(hand[0] > 8 && Math.abs(hand[0] - item[0]) <= 1 && Math.abs(hand[1] - item[1]) <= 1, "ページの幅 %d で、手に持った品物が、枠の品物と同じ大きさ（%d×%d と %d×%d 画素）",
                     box.getXSize(), hand[0], hand[1], item[0], item[1]);
             Runnable stop = on(() -> ScreenDraw.listen(g -> {}, g -> {
                 Slot slot = box.getMenu().getSlot(22);
@@ -136,12 +136,12 @@ final class ContainerCheck {
             shot("container-margin-" + (int) (margin * 100));
             doing(stop);
             sleep(400);
-            say(seen == 0x0000E0, "ほかの MOD が枠の位置へ描いた物が、頁の枠の角に出る（%06x）", seen);
+            say(seen == 0x0000E0, "ほかの MOD が枠の位置へ描いた物が、ページの枠の角に出る（%06x）", seen);
         }
     }
 
     /** {@code task} の前と後で、{@code gui} の周りの違う画素の、幅と高さ。 */
-    private static int[] around(double[] gui, Runnable task) { // 頁の外で雲が動くので、わずかな色の差は数えない
+    private static int[] around(double[] gui, Runnable task) { // ページの外で雲が動くので、わずかな色の差は数えない
         int[][] before = on(() -> part(gui));
         task.run();
         frames(5);
@@ -239,7 +239,7 @@ final class ContainerCheck {
         say(until(() -> count(0) == 39, 2000) && MC.screen == box, "捨てるキーで 1 つ捨てる（枠 %d）", count(0));
     }
 
-    /** 頁の欄へ打つ間は、品物の枠を指していても、キーは品物に効かず、画面も閉じない。 */
+    /** ページの欄へ打つ間は、品物の枠を指していても、キーは品物に効かず、画面も閉じない。 */
     private static void typed(SampleContainerScreen box) {
         click(at(FIELD));
         move(at(slot(0)));
@@ -274,7 +274,7 @@ final class ContainerCheck {
         frames(10);
     }
 
-    /** 閉じると頁も閉じ、箱の中身は戻る。 */
+    /** 閉じるとページも閉じ、箱の中身は戻る。 */
     private static void closed(SampleContainerScreen box) {
         click(at(slot(9)));
         click(at(slot(0)));
@@ -285,7 +285,7 @@ final class ContainerCheck {
         // サーバーも閉じるまで待つ。26 のサーバーは「閉じた」を次の tick まで待たせ、その間のコマンドを先に動かすので、すぐ次を開くと、それが閉じる
         say(until(() -> server(p -> p.containerMenu == p.inventoryMenu && p.getInventory().countItem(STONE) == 40), 2000), "サーバーも閉じて、箱の品物が持ち物へ戻る（%d）",
                 (int) server(p -> p.getInventory().countItem(STONE)));
-        say(until(() -> on(() -> ClientWebManager.getSession(session)) == null, 3000), "頁も閉じる");
+        say(until(() -> on(() -> ClientWebManager.getSession(session)) == null, 3000), "ページも閉じる");
     }
 
     /** サーバーの値とテンプレートで動く画面: 値が届き、ボタンがサーバーへ届く。 */
@@ -301,7 +301,7 @@ final class ContainerCheck {
         say(threads.equals(java.util.Set.of("Render thread")), "値の見張りは Minecraft のスレッドで動く（%s）", threads);
         int before = number("#pressed");
         click(at("#press"));
-        say(until(() -> number("#pressed") == before + 1, 3000), "頁のボタンがサーバーへ 1 回届く（%d → %d）", before, number("#pressed"));
+        say(until(() -> number("#pressed") == before + 1, 3000), "ページのボタンがサーバーへ 1 回届く（%d → %d）", before, number("#pressed"));
         frames(5);
         shot("container-machine");
         press(InputConstants.KEY_ESCAPE, (char) 0);

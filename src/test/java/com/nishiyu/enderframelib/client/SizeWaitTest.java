@@ -10,7 +10,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-/** 頁の大きさを変えた後、前の大きさのフレームを出さない（EF8-7。{@link SizeWait}）。 */
+/** ページの大きさを変えた後、前の大きさのフレームを出さない（EF8-7。{@link SizeWait}）。 */
 class SizeWaitTest {
     private static final String ID = "size-wait-test";
     private final SizeWait wait = new SizeWait();
@@ -60,7 +60,7 @@ class SizeWaitTest {
         assertEquals(300, right(s));
     }
 
-    /** 重い頁は、組み終わるまで何秒でも出さない。別の大きさに取られた頁は、出ないままにしない。 */
+    /** 重いページは、組み終わるまで何秒でも出さない。別の大きさに取られたページは、出ないままにしない。 */
     @Test
     void itWaitsAsLongAsTheSizeIsComing() {
         assertTrue(wait.waits(false, true, 0));

@@ -34,7 +34,7 @@ public class ClientLocalEnvProvider {
         }
     }
 
-    /** 値を渡さずに引く。値の入る文は {@code %s} を残して返す（エンジンが頁の値を入れる）。 */
+    /** 値を渡さずに引く。値の入る文は {@code %s} を残して返す（エンジンがページの値を入れる）。 */
     public static String translateKey(String key) {
         return translateKey(key, new Object[0]);
     }

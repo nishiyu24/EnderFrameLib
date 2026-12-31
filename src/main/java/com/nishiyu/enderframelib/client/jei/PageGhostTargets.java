@@ -15,7 +15,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * JEI の一覧の品物を、コンテナ画面の頁へ落とす。的は頁の {@code data-ghost-slot}・{@code data-dropzone}・{@code data-ghost-item} の要素で、
+ * JEI の一覧の品物を、コンテナ画面のページへ落とす。的はページの {@code data-ghost-slot}・{@code data-dropzone}・{@code data-ghost-item} の要素で、
  * 外形と受け取りは画面の {@code getGhostTargets} が決める。品物と液体だけを受ける。
  */
 final class PageGhostTargets implements IGhostIngredientHandler<AbstractEnderContainerScreen<?>> {
@@ -54,7 +54,7 @@ final class PageGhostTargets implements IGhostIngredientHandler<AbstractEnderCon
     @Override
     public void onComplete() {}
 
-    /** 頁の的 1 つ。 */
+    /** ページの的 1 つ。 */
     private record PageTarget<I>(GhostDropTarget target) implements Target<I> {
         @Override
         public @NotNull Rect2i getArea() {

@@ -19,7 +19,7 @@ bash scripts/check.sh --engine ../bulix/build/repo 2.0.0
 # 手元の反復。先に 1 度だけ（clean の後も）、固定したエンジンを取って照合する
 bash scripts/engine-repo.sh build/engine-repo
 ./gradlew test                     # Minecraft を起動しないヘッドレスのテスト。配布 JAR の検査 ModJarPackagingTest を含む
-./gradlew devtoolsTest             # DevTools（頁を作る人の道具の MOD。src/devtools）を入れた画面のテスト
+./gradlew devtoolsTest             # DevTools（ページを作る人の道具の MOD。src/devtools）を入れた画面のテスト
 ./gradlew runGameTestServer        # サーバー側ライフサイクルのゲームテスト（ソース）
 ./gradlew runPackagedGameTestServer   # 同じゲームテストを配布 JAR（jarJar）を mods/ から読んで
 ./gradlew runGameTestServer -PefKubejs   # KubeJS と一緒に、見本の台本（src/devTest/kubejs と examples/kubejs）の GameTest だけを
@@ -27,12 +27,12 @@ bash scripts/engine-repo.sh build/engine-repo
 ./gradlew publish && (cd examples/tiny-quarry && ./gradlew build runGameTestServer)   # 写して使う見本の MOD を、発行した MOD の JAR だけで組んで動かす
 ./gradlew runPackagedGameTestServer -PefMods=<フォルダー>   # ほかの MOD の JAR を配布 JAR と一緒に mods/ へ置いて（runPackagedClient も）
 ./gradlew runClient                # 開発クライアント（IDE では「Client」）
-./gradlew runPackagedClient        # 配布 JAR だけを mods/ から読むクライアント。-PefDevtools を付けると DevTools の JAR も（runPackagedGameTestServer も）、-PefGametest なら試験の MOD（src/gametest。/efl_dev と試験の頁）も
+./gradlew runPackagedClient        # 配布 JAR だけを mods/ から読むクライアント。-PefDevtools を付けると DevTools の JAR も（runPackagedGameTestServer も）、-PefGametest なら試験の MOD（src/gametest。/efl_dev と試験のページ）も
 ./gradlew -PefNeo=21.1.269 runPackagedClient   # 組んである配布 JAR を、別の版の NeoForge で（runPackagedGameTestServer も。先に ./gradlew assemble）
 ./gradlew runProfileClient -PefQuickPlay=<ワールド名> -PefProfile=3   # 計測用。30 秒ごとに FPS と段ごとの表をログへ出す
                                    # （-PefProfile=N は N 回目の表でゲームを閉じる、-PefJvm=k=v,k=v は描画のスイッチ）
 ./gradlew build                    # エンジンの 3 JAR を内包した MOD の JAR と、DevTools の JAR（build/libs）
-python -I scripts/join-check.py    # EnderFrameLib の無い相手とつながるか（素の Minecraft、MOD の無い NeoForge、版の違う相手。--mc 26.1.2 でほかの版、--kubejs でクライアントの台本の頁も）
+python -I scripts/join-check.py    # EnderFrameLib の無い相手とつながるか（素の Minecraft、MOD の無い NeoForge、版の違う相手。--mc 26.1.2 でほかの版、--kubejs でクライアントの台本のページも）
 bash scripts/manual-check.sh       # 実機の確認用の世界とパックを置く（手順は docs/TEST_SPEC_MANUAL_7H7.html）
 powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1   # 時間を測る（低性能 PC での判断と、エンジンの版か描画そのものを変えたときだけ。場面・合格の線・手順は docs/MOD_IMPROVEMENT_PLAN.md の EF0-1。-Mc 26.1.2 でほかの版）
 ```
@@ -47,8 +47,8 @@ powershell -ExecutionPolicy Bypass -File scripts\perf-check.ps1   # 時間を測
 ./gradlew jar -Pmc=26.1.2                                    # 26.2 も同じ
 ./gradlew jar -Pmc=26.3 -Pbulix.repo=../bulix/build/repo -Pbulix_version=2.0.0   # 26.3 は、公開前のエンジンが要る
 ./gradlew runMcworldClient -Pmc=26.1.2 -PefJvm=compat.check=input+container # 実機の台本。-Pmc を外せば 1.21.1 で同じ台本が流れる（画像は build/mc-<版>/mcworldRun/compat）
-./gradlew runMcworldClient -Pmc=26.1.2 -PefJvm=compat.check=keys # 頁の欄を選んで待つ。日本語の入力などを、本物のキーボードで打って確かめる
-bash scripts/duo-check.sh 26.1.2                             # 専用サーバーに 2 人でつなぎ、同じ頁・HUD・ホログラム・権限を確かめる
+./gradlew runMcworldClient -Pmc=26.1.2 -PefJvm=compat.check=keys # ページの欄を選んで待つ。日本語の入力などを、本物のキーボードで打って確かめる
+bash scripts/duo-check.sh 26.1.2                             # 専用サーバーに 2 人でつなぎ、同じページ・HUD・ホログラム・権限を確かめる
 ```
 
 `src/main` は 1.21.1 の名前で書く。ほかの版で名前だけが違う所は改名の表 `src/mc/<層>.renames` に、作りが違う所は差し替えのソース
@@ -101,7 +101,7 @@ bash scripts/duo-check.sh 26.1.2                             # 専用サーバ�
 - **速さは、まず回数で確かめる。** 時間は機械とほかの仕事で揺れるので、普段の試験では合否を付けない。何枚・何回・何バイトの仕事をするかは、入力と
   時刻だけを受け取る計算に分けて、フレームの並びを単体試験で進める（見本は `Repaint` と `RepaintSequenceTest`）。GL や Minecraft に触る
   コードは、決まったとおりに描くだけにする。
-- サーバーが頁と値を送る量は `HeadlessStateBandwidthAndMemoryTest` が上限を見張る（比べる相手の、以前の方式の実測値も
+- サーバーがページと値を送る量は `HeadlessStateBandwidthAndMemoryTest` が上限を見張る（比べる相手の、以前の方式の実測値も
   この試験の定数にある）。
 
 ## セキュリティ
@@ -117,11 +117,11 @@ bash scripts/duo-check.sh 26.1.2                             # 専用サーバ�
   本人専用の UI の持ち主と、提供元の `UiProvider.allowsPlayer` もこの中で聞くので、入口ごとに聞かない。ID を受け持つ提供元が
   複数あれば全員の許可が要り、例外は断ったとみなす。
 - **ブロックの ID（`block:<ディメンション>/x,y,z`）は `Ui.Template.blockInstanceId` でだけ作る。** 同じディメンションの近くの
-  プレイヤーにだけ許す。ワールドの画面に映っているほかの頁は `PlacedScreens` が場所を覚え、距離は `ScreenReach` で測る。サーバーが
+  プレイヤーにだけ許す。ワールドの画面に映っているほかのページは `PlacedScreens` が場所を覚え、距離は `ScreenReach` で測る。サーバーが
   見せた人は離れていても使える。
 - **テンプレートの状態は、サーバーが見せた閲覧者だけのもの。** ID を言い当てても、見ることも操作もできない。操作（`UiActionC2SPacket`）は、
-  頁に書いてある動作か `onAction` に登録した動作だけを受け、値はクライアントが決めるので、受け手で信用しない。
-- **サーバーは頁を文書として持たない**（`ArchitectureTest#theServerHoldsNoDocument`）。頁は文字列のまま扱い、動作の一覧は `PageText` が
+  ページに書いてある動作か `onAction` に登録した動作だけを受け、値はクライアントが決めるので、受け手で信用しない。
+- **サーバーはページを文書として持たない**（`ArchitectureTest#theServerHoldsNoDocument`）。ページは文字列のまま扱い、動作の一覧は `PageText` が
   1 度読んで捨てる。プレイヤーが書いた文字を HTML へ混ぜず、値として渡す（`{{鍵}}` は値の字句になる）。
 - **パケットの受け手は、サーバーは `ServerPayloadHandler`、クライアントは `ClientReceiver` の 1 か所。** 中身は型のある欄にし、
   `CompoundTag` は値を運ぶときだけ使う（`PacketWireTest#packetsHaveTypedFields`）。
@@ -133,14 +133,14 @@ bash scripts/duo-check.sh 26.1.2                             # 専用サーバ�
 - **パケットの NBT は `WireTags` で読み書きする。** `FriendlyByteBuf` の `readNbt` / `writeNbt` は、65,535 バイトを超える文字列・2 MiB の勘定・
   512 段で例外になり、受け手が切断される。上限は `WireLimit`。大きさが決まらないものは、送る前に `WireTags.measure` で確かめる。新しいパケットは
   `PacketWireTest` でバイト列に通す（シングルプレイは直列化を通らないので気づけない）。
-- **サーバーのファイルを人に渡すのは `ServedImages` だけ。** 渡すのは画像の名前のファイルに限り、サーバーが送った頁を今見ている人にだけ渡す
+- **サーバーのファイルを人に渡すのは `ServedImages` だけ。** 渡すのは画像の名前のファイルに限り、サーバーが送ったページを今見ている人にだけ渡す
   （`UiAccess.mayHaveImages`）。名前はクライアントが決めるので、`PageFolder` と `enderframe_ui/` の外は読まない。渡す量は `PartTurns`、頼む量は
   `DownloadPace` が抑える。
 - **PubSub のチャンネルは ACL を通る。** `EnderFrameAPI.addSubscriptionCheck`
   で登録された検査はすべて通過しなければならない。登録の期間は `RegistrationScope`（既定の `GAME` はサーバーの停止でも残る。
   サーバーごとに動くコードからは `SERVER`）。
 - **外部のメディアを許す操作は、設定の画面だけに置く。** サーバーは、押すとコマンドが走る文をチャットに出せるので、許すコマンドを作らない
-  （`/ef settings` は画面を開くだけ）。頁やサーバーが決めた文字を知らせに出すときは、使える文字と長さを絞り、回数を抑える（`PageNotices`）。
+  （`/ef settings` は画面を開くだけ）。ページやサーバーが決めた文字を知らせに出すときは、使える文字と長さを絞り、回数を抑える（`PageNotices`）。
 - 外部プロセスの起動（`yt-dlp` の実行）と、公式 GitHub リリースからの自動配置
   （`SHA2-256SUMS` による SHA-256 検証）は MOD の `client.media` の `YtDlpProvisioner` / `YtDlpResolver` の 1 箇所だけ。
   自己更新（`-U`）はしない。許してあれば、ゲームの起動（エンジンの準備の後。1 日に 1 度まで）と、動画を解けなかったとき（1 時間に 1 度まで）に公式の

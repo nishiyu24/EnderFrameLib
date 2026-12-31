@@ -159,12 +159,12 @@ class EnderConfigScreenTest {
     }
 
     @Test
-    @DisplayName("検索しても頁を読み直さず、保存前の変更が残る")
+    @DisplayName("検索してもページを読み直さず、保存前の変更が残る")
     void searchKeepsUnsavedEdits() {
         type("field_domains", "a.example");
         Element edited = el("field_domains");
         type("cfg_search", "zoom");
-        assertSame(edited, el("field_domains"), "頁を読み直している");
+        assertSame(edited, el("field_domains"), "ページを読み直している");
         assertEquals("a.example", value("field_domains"));
         assertEquals("zoom", value("cfg_search"));
         assertEquals(0, el("field_domains").getBoundingClientRect().getHeight(), "合わない行は隠す");

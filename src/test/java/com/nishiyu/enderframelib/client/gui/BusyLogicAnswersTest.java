@@ -122,7 +122,7 @@ class BusyLogicAnswersTest {
     }
 
     @Test
-    @DisplayName("ホイールは、塞がっていても、下に一覧があれば頁の物（頁の全体がスクロールしなくても）")
+    @DisplayName("ホイールは、塞がっていても、下に一覧があればページの物（ページの全体がスクロールしなくても）")
     void theWheelBelongsToTheListUnderIt() {
         for (String body : List.of("margin:0;overflow:hidden", "margin:0")) {
             load("<body style='" + body + "'><div style='height:100px;overflow:auto'><div style='height:900px'></div></div><p>x</p></body>");
@@ -142,7 +142,7 @@ class BusyLogicAnswersTest {
     }
 
     @Test
-    @DisplayName("頁を替えたら、前の頁の値を返さない")
+    @DisplayName("ページを替えたら、前のページの値を返さない")
     void anotherPageForgetsTheValues() {
         assertEquals("shown", screen.getInputValue("gem"));
         load("<input id='other' value='x'>");

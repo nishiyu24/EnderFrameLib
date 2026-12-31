@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * 開発の起動で、MOD の頁と CSS を、ビルドが写した方（{@code build/resources/main}）でなく、作る人が書いている方（{@code src/main/resources}）から
+ * 開発の起動で、MOD のページと CSS を、ビルドが写した方（{@code build/resources/main}）でなく、作る人が書いている方（{@code src/main/resources}）から
  * 読む（EF6-1）。保存しただけで、見張りが気づく。配布の起動と、JAR の MOD・資源パックのファイルには効かない。
  */
 public final class SourceFolders {

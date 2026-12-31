@@ -45,7 +45,7 @@ class EnderScreenRendererTest {
     @Test
     void aScreenThatLooksBigIsDrawnBeyond64Blocks() {
         Vec3 near = Vec3.atCenterOf(POS).add(0, 0, 60), far = Vec3.atCenterOf(POS).add(0, 0, 300);
-        assertTrue(shown(near, 110), "64 ブロックまでは、描き手が頁のほかにも描くので、いつも呼ぶ");
+        assertTrue(shown(near, 110), "64 ブロックまでは、描き手がページのほかにも描くので、いつも呼ぶ");
         assertTrue(shown(far, 7));
         assertFalse(shown(far, 70), "見分けられない大きさなら呼ばない");
     }

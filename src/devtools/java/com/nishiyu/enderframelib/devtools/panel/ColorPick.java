@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 値の欄に色があるときに出る、色を選ぶ所（EF13-9）: 左の四角が鮮やかさと明るさ、右の 2 本が色合いと濃さ。欄の字の、色の所だけを書き替える。色の字を読むのは
- * canvas なので、エンジンの読める書き方は全て読める。パネルの頁の論理の側だけ。
+ * canvas なので、エンジンの読める書き方は全て読める。パネルのページの論理の側だけ。
  */
 final class ColorPick {
     private static final String BOX = "colors", CANVAS = "color";

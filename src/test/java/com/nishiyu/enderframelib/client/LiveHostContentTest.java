@@ -37,7 +37,7 @@ class LiveHostContentTest {
 
     @Test
     void theDataSpellingOfAutoRotateAlsoRedraws() {
-        // 見本の頁（item_block_test.html）の綴り。M9-3B から MOD は auto-rotate しか読まず、頁の場面が回らなかった
+        // 見本のページ（item_block_test.html）の綴り。M9-3B から MOD は auto-rotate しか読まず、ページの場面が回らなかった
         assertTrue(secondFrameDraws("<mc-scene data-auto-rotate='true' style='width:64px;height:64px'></mc-scene>"));
         assertTrue(WebSceneContext.autoRotates(null, "true"));
         assertTrue(WebSceneContext.autoRotates("TRUE", null));

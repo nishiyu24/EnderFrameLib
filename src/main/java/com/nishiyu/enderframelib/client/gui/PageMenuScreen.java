@@ -6,7 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.NotNull;
 
-/** 品物の枠のある頁（{@code PageMenu}。EF11-3）の画面。頁の 1 CSS px を GUI の 1 単位にし、窓に入らないときだけ縮める。 */
+/** 品物の枠のあるページ（{@code PageMenu}。EF11-3）の画面。ページの 1 CSS px を GUI の 1 単位にし、窓に入らないときだけ縮める。 */
 public final class PageMenuScreen extends AbstractEnderContainerScreen<PageContainerMenu> {
     private final PageTitle pageTitle = new PageTitle(support());
 

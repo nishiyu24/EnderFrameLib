@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * フォルダーに置いた頁の試験（{@code <名前>.json}）と、認めた絵（{@code <名前>/<絵>.png}）。動かして撮った絵は {@code results} に置く: 前と違えば、
+ * フォルダーに置いたページの試験（{@code <名前>.json}）と、認めた絵（{@code <名前>/<絵>.png}）。動かして撮った絵は {@code results} に置く: 前と違えば、
  * 違う所を赤くした {@code <絵>.diff.png} も。見て、それでよければ {@link #accept} で、認めた絵にする。
  */
 public final class PageTests {

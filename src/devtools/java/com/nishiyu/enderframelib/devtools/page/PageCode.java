@@ -6,10 +6,10 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * 頁を開くコード（EF13-3）。サーバーの側の、1 人に画面として見せる形。名前の頁がサーバーに無ければ、見る人の手元のファイルが開くので、どちらの頁でも同じ。
+ * ページを開くコード（EF13-3）。サーバーの側の、1 人に画面として見せる形。名前のページがサーバーに無ければ、見る人の手元のファイルが開くので、どちらのページでも同じ。
  *
- * @param page   頁の名前
- * @param width  頁の幅（CSS px。0 なら決めない。{@code height} も同じ）
+ * @param page   ページの名前
+ * @param width  ページの幅（CSS px。0 なら決めない。{@code height} も同じ）
  * @param values 渡す値（字・数・真偽・一覧・組）
  */
 public record PageCode(String page, int width, int height, Map<String, Object> values) {

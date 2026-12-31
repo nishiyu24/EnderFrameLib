@@ -23,8 +23,8 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 遊びの中身（{@link Play}）を、外の世界の手前に置いた窓に映す画面。外の世界の写しと、中の世界の 2 つの使い方がある。EnderFrameLib のクライアントの側（画面・頁・計測）に
- * 触るのは、この型だけ（モニターの頁 {@link Loose} も、ここに置く）。
+ * 遊びの中身（{@link Play}）を、外の世界の手前に置いた窓に映す画面。外の世界の写しと、中の世界の 2 つの使い方がある。EnderFrameLib のクライアントの側（画面・ページ・計測）に
+ * 触るのは、この型だけ（モニターのページ {@link Loose} も、ここに置く）。
  */
 final class McWorldScreen extends AbstractEnderScreen implements Playing {
     private static final String SESSION = "mcworld_";
@@ -69,7 +69,7 @@ final class McWorldScreen extends AbstractEnderScreen implements Playing {
 
     // ------------------------------------------------------------------ キーとマウス
 
-    /** 画面の GUI の座標の、頁の中の場所。 */
+    /** 画面の GUI の座標の、ページの中の場所。 */
     private Spot spot(double x, double y) { return new Spot(x / width * window().getWidth(), y / height * window().getHeight()); }
 
     @Override
@@ -130,18 +130,18 @@ final class McWorldScreen extends AbstractEnderScreen implements Playing {
     public void removed() {
         play.close();
         super.removed();
-        closeWebUI(); // 別の画面に替わったときも、頁を残さない（開くたびに新しい頁を作る）
+        closeWebUI(); // 別の画面に替わったときも、ページを残さない（開くたびに新しいページを作る）
     }
 
-    // ------------------------------------------------------------------ モニターに映す頁
+    // ------------------------------------------------------------------ モニターに映すページ
 
-    /** 画面を開かずに持つ頁。{@link Monitor#page} に名前を渡すと、ブロックの面に貼られる。 */
+    /** 画面を開かずに持つページ。{@link Monitor#page} に名前を渡すと、ブロックの面に貼られる。 */
     static final class Loose implements Sheet, AutoCloseable {
         final String session = SESSION + opened++;
         private final int width, height;
 
         /**
-         * @param width   頁の大きさ（CSS px）
+         * @param width   ページの大きさ（CSS px）
          * @param density 1 CSS px の画素
          */
         Loose(int width, int height, int density) {
@@ -171,7 +171,7 @@ final class McWorldScreen extends AbstractEnderScreen implements Playing {
         @Override public void close() { ClientWebManager.clearSession(session); }
     }
 
-    /** 頁 {@code session} の最初の絵ができているか。 */
+    /** ページ {@code session} の最初の絵ができているか。 */
     private static boolean painted(String session) {
         SessionContext s = ClientWebManager.getSession(session);
         return s != null && s.frame() != null && s.frame().hasScene();
@@ -184,11 +184,11 @@ final class McWorldScreen extends AbstractEnderScreen implements Playing {
 
         @SubscribeEvent static void onRegister(EntityRenderersEvent.RegisterRenderers e) { e.registerBlockEntityRenderer(Monitor.type, Surface::new); }
 
-        /** 頁に、中の世界の絵の置き場を足す。 */
+        /** ページに、中の世界の絵の置き場を足す。 */
         @SubscribeEvent static void onSetup(FMLClientSetupEvent e) { EnderFrameClientAPI.get().addPageExtension(id -> id.startsWith(SESSION) ? Album.extension() : null); }
     }
 
-    /** モニターの面: 頁があればそれを貼る。頁が無い間と、頁の最初の絵ができるまでは {@link Idle}。 */
+    /** モニターの面: ページがあればそれを貼る。ページが無い間と、ページの最初の絵ができるまでは {@link Idle}。 */
     private static final class Surface extends EnderScreenRenderer<Monitor> {
         Surface(BlockEntityRendererProvider.Context context) { super(context); }
 
@@ -233,15 +233,15 @@ final class McWorldScreen extends AbstractEnderScreen implements Playing {
     /** 描画のスレッドで UI（3D を含む）が使った時間の合計（ns）。 */
     static long uiNanos() { return HostStageTimes.GAME.totalNanos(HostStageTimes.Stage.HOST_UI_FRAME); }
 
-    /** 描画のスレッドで頁を描き直した時間の合計（ns）。フレームの間に増えていれば、そのフレームに描き直している。 */
+    /** 描画のスレッドでページを描き直した時間の合計（ns）。フレームの間に増えていれば、そのフレームに描き直している。 */
     static long paintNanos() { return HostStageTimes.GAME.totalNanos(HostStageTimes.Stage.CORE_RENDER); }
 
-    /** 今持っている頁の数（画面とモニターの物）。 */
+    /** 今持っているページの数（画面とモニターの物）。 */
     static long pages() { return ClientWebManager.sessions().stream().filter(s -> s.sessionId().startsWith(SESSION)).count(); }
 
     static void measure() { HostStageTimes.GAME.enable(true); }
 
-    /** 世界を作らずに頁だけを動かす（3D の費用を比べる相手）。 */
+    /** 世界を作らずにページだけを動かす（3D の費用を比べる相手）。 */
     void empty() { play.empty(); }
 
     /** 窓を画面いっぱいに広げ、枠を消す（本物の画面と比べるとき。画面を開く前に呼ぶ）。 */

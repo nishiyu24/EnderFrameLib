@@ -14,10 +14,10 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * 制御棒で設定したサイトを映す頁（空アイテムとフローティング画面）。
+ * 制御棒で設定したサイトを映すページ（空アイテムとフローティング画面）。
  *
  * <p>セッション ID にサイトを埋め込む（{@code efsite:<key>:<namespace>:<path>}）。サーバーの再起動や
- * 放置での片付けで頁が無くなっていても、クライアントが頼んできたときにこの提供元が
+ * 放置での片付けでページが無くなっていても、クライアントが頼んできたときにこの提供元が
  * サイトの HTML から作り直す。そのため、アイテムやホログラムの側はサイトの ID だけを覚えておけばよい。</p>
  *
  * <ul>
@@ -71,7 +71,7 @@ public final class SiteSessions implements UiProvider {
 
     // ------------------------------------------------------------------ セッション
 
-    /** サイトの頁。無ければ作る。分からない ID なら null。 */
+    /** サイトのページ。無ければ作る。分からない ID なら null。 */
     public static @Nullable UIState ensureLoaded(String id) {
         UIStateImpl existing = UIStateManager.find(id);
         if (existing != null) return existing;

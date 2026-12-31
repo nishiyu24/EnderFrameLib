@@ -23,7 +23,7 @@ import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL30;
 
 /**
- * 中の世界のブロックが変わってから、見本の頁の絵に出るまでの時間（{@code -Dmcworld.check=lag}。EF9-11）。足元のブロックを赤と緑に替え、
+ * 中の世界のブロックが変わってから、見本のページの絵に出るまでの時間（{@code -Dmcworld.check=lag}。EF9-11）。足元のブロックを赤と緑に替え、
  * クライアントの世界が替わったフレームと、窓の真ん中の画素が替わったフレームを見る。遠くの地形を読み込んでいる間と、出そろった後。
  */
 final class LagCheck {

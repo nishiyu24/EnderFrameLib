@@ -65,7 +65,7 @@ class CommandLinesTest {
     }
 
     @Test
-    @DisplayName("できない命令は、理由を言って 0 を返し、頁を作らず、ほかの状態を替えない")
+    @DisplayName("できない命令は、理由を言って 0 を返し、ページを作らず、ほかの状態を替えない")
     void impossibleCommandsChangeNothing() throws CommandSyntaxException {
         UIStateManager.getOrCreateState("mymod:panel", "holo_mymod:sign");
         String page = "mymod:menu";

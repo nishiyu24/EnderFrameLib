@@ -62,7 +62,7 @@ class McPicturesTest {
     }
 
     @Test
-    @DisplayName("54 個を初めて出す頁は、1 枚にまとめて 1 度だけ読み戻す")
+    @DisplayName("54 個を初めて出すページは、1 枚にまとめて 1 度だけ読み戻す")
     void theFirstFrameReadsBackOnce() {
         Page page = pictures.open();
         ask(page, items(0, 54));
@@ -78,7 +78,7 @@ class McPicturesTest {
     }
 
     @Test
-    @DisplayName("同じ品物を出す別の頁と、開き直した頁は、描かずに分け合う")
+    @DisplayName("同じ品物を出す別のページと、開き直したページは、描かずに分け合う")
     void anotherPageUsesTheSamePictures() {
         Page first = pictures.open(), second = pictures.open();
         ask(first, items(0, 20));
@@ -89,7 +89,7 @@ class McPicturesTest {
     }
 
     @Test
-    @DisplayName("品物の多い頁は、見えている所から先に、限った数ずつ描く")
+    @DisplayName("品物の多いページは、見えている所から先に、限った数ずつ描く")
     void aLongListIsDrawnFromWhereItIsSeen() {
         Page page = pictures.open();
         List<String> all = items(0, McPictures.SHEET * 3);
@@ -107,7 +107,7 @@ class McPicturesTest {
         Page page = pictures.open();
         ask(page, items(0, 9));
         SurfaceImage before = draw(page, items(0, 9)).getFirst();
-        pictures.clear(); // 資源パックを読み直した。頁は画像を聞き直す
+        pictures.clear(); // 資源パックを読み直した。ページは画像を聞き直す
         ask(page, items(0, 9));
         painter.resources = new Object();
         SurfaceImage after = draw(page, items(0, 9)).getFirst();

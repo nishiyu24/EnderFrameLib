@@ -8,7 +8,7 @@ import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 頁が読む値の名前（EF13-13）。 */
+/** ページが読む値の名前（EF13-13）。 */
 class PageNeedsTest {
     @Test
     @DisplayName("文字・属性・条件・束縛・CSS の中の名前を、出てきた順に、1 度ずつ")

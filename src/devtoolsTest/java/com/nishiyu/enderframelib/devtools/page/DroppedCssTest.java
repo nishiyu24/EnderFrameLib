@@ -71,14 +71,14 @@ class DroppedCssTest {
     }
 
     @Test
-    @DisplayName("頁の <style> と style=\"…\" の中も、頁の行で言う。コメントとスクリプトの中は見ない")
+    @DisplayName("ページの <style> と style=\"…\" の中も、ページの行で言う。コメントとスクリプトの中は見ない")
     void findsMistakesInThePage() {
         String html = "<!-- <style>a{x:y}</style> -->\n<style>\na { colr: red }\n</style>\n<script>'<p style=\"x:y\">'</script>\n<p title=\"a > b style='x:y'\"\n  style='top:0;\n  colour: red'>a</p>\n<p style=\"width:{{w}}px; content: &quot;x\">";
         assertEquals(List.of("3 colr: red", "8 colour: red"), find(d -> d.inPage(html, "a.html")).stream().map(p -> p.line() + " " + p.subject()).filter(s -> !s.contains("content")).toList());
     }
 
     @Test
-    @DisplayName("この MOD が配る頁と CSS に、捨てられる物が無い")
+    @DisplayName("この MOD が配るページと CSS に、捨てられる物が無い")
     void whatWeShipIsRead() throws IOException {
         int seen = 0;
         for (String root : List.of("src/main/resources", "src/devtools/resources", "examples")) {

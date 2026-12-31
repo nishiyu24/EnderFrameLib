@@ -58,7 +58,7 @@ public final class VoxelGame {
      * @param builders 塊の形を組む実行器（呼び手のスレッドでもよい）
      * @param logic    仕事を論理の側へ戻す口（{@code task -> view.post(w -> task.run())}）
      * @param perFrame 1 フレームに組み始める塊の数
-     * @param radius   塊を足す半径（塊の数）。負なら世界を作らず映さない（3D の費用を比べる相手。頁・操作・HUD は同じ）
+     * @param radius   塊を足す半径（塊の数）。負なら世界を作らず映さない（3D の費用を比べる相手。ページ・操作・HUD は同じ）
      */
     public VoxelGame(Document doc, Scene3D scene3d, Executor builders, Consumer<Runnable> logic, int perFrame, int radius) {
         this.doc = doc;
@@ -190,7 +190,7 @@ public final class VoxelGame {
         doc.addEventListener("pointerlockchange", e -> {
             held.clear();
             left = right = dashing = false;
-            if (!playing() && !released) open("menu"); // Escape は捕捉を解くだけで頁へは届かない
+            if (!playing() && !released) open("menu"); // Escape は捕捉を解くだけでページへは届かない
             released = false;
             doc.getElementById("help").setAttribute("style", "display:none"); // 初めの 1 度だけ出す
         });

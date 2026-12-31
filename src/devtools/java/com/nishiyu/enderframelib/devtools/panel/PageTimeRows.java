@@ -10,7 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 import net.minecraft.locale.Language;
 
-/** 頁の時間（{@link PageTimes}）を、木の行と、図の帯にする（EF13-5）。 */
+/** ページの時間（{@link PageTimes}）を、木の行と、図の帯にする（EF13-5）。 */
 final class PageTimeRows implements Outline.Shape<String, PageTimeRows.Row> {
     static final PageTimeRows SHAPE = new PageTimeRows();
     private static final String KEY = "enderframelib_devtools.time.page.";

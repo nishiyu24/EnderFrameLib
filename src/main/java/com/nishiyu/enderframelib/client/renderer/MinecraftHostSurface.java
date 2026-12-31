@@ -47,7 +47,7 @@ public final class MinecraftHostSurface {
     static final int KEEP_IDLE = 8;
     /**
      * 描いている出力でも、これを超えたら古い順に閉じる。追加の出力の数だけを抑える: ビュー自身の描画先は、ビューを閉じるまで返らない（GL は、追加の出力
-     * だけで描いても持つ）。画素の量は、頁ごと閉じて抑える（{@code PageMemory}）。
+     * だけで描いても持つ）。画素の量は、ページごと閉じて抑える（{@code PageMemory}）。
      */
     static final int HARD_MAX = 32;
     /** この時間描いていない出力を「使っていない」とみなす。 */
@@ -126,7 +126,7 @@ public final class MinecraftHostSurface {
         try {
             boolean world = !pass.screenSpaceText();
             Looks looks = world ? looks(pass, w, h) : null;
-            int every = world && !pass.frame().video() ? SurfaceDetail.frameMs(pass.frameMs(), looks.share) : pass.frameMs(); // 動画の頁は間を空けない
+            int every = world && !pass.frame().video() ? SurfaceDetail.frameMs(pass.frameMs(), looks.share) : pass.frameMs(); // 動画のページは間を空けない
             float wanted = world ? worldDensity(session, looks) : Math.max(1f, devicePixelRatio(pass));
             float dpr = withinTexture(wanted, view.width(), view.height());
             Surface surface = surfaceFor(session, dpr);
@@ -197,7 +197,7 @@ public final class MinecraftHostSurface {
 
     private static float withinTexture(float dpr, int width, int height) { return Math.min(dpr, (float) MAX_TEXTURE_SIDE / Math.max(width, height)); }
 
-    /** 世界の面 {@code blocks}（頁を頼んだ面。分からなければ null）に初めて描くときの、頁の大きさ。 */
+    /** 世界の面 {@code blocks}（ページを頼んだ面。分からなければ null）に初めて描くときの、ページの大きさ。 */
     public static PageSize pageSize(int width, int height, PageRequests.@org.jetbrains.annotations.Nullable Blocks blocks) {
         PageSize size = PageSize.of(width, height, SurfaceDetail.FINE);
         Minecraft mc = Minecraft.getInstance();
@@ -233,13 +233,13 @@ public final class MinecraftHostSurface {
     }
 
     /**
-     * ワールドの面を描く倍率: 頁を作ったときに選んだ細かさ（{@link #pageSize}）。1 倍の頁に寄って足りなくなったら 2 倍の出力を開き、
+     * ワールドの面を描く倍率: ページを作ったときに選んだ細かさ（{@link #pageSize}）。1 倍のページに寄って足りなくなったら 2 倍の出力を開き、
      * あとは離れても戻さない（作るたびに止まるので）。遊ぶ人が 1 倍か 2 倍に決めていれば、映り方では選ばない。
      */
     private static float worldDensity(SessionContext session, Looks looks) {
         WorldSharpness choice = EnderFrameBuiltInConfig.CURRENT.worldSharpness;
         float own = session.devicePixelRatio(), fine = withinTexture(SurfaceDetail.FINE, session.view().width(), session.view().height());
-        if (own >= fine || choice == WorldSharpness.ONE) return own; // GUI で開いた細かい頁も、そのまま使う（同じ頁を 2 つの描画器で描かない）
+        if (own >= fine || choice == WorldSharpness.ONE) return own; // GUI で開いた細かいページも、そのまま使う（同じページを 2 つの描画器で描かない）
         if (SURFACES.containsKey(Key.of(session.sessionId(), fine))) return fine;
         Surface current = SURFACES.get(Key.of(session.sessionId(), own));
         boolean finer = SurfaceDetail.finer(choice, own, looks.pixels);
@@ -286,7 +286,7 @@ public final class MinecraftHostSurface {
         return out;
     }
 
-    /** 頁の 1 部分を貼る所: 頁の {@code (x, y)} から {@code w × h}（CSS px）を、姿勢 {@code pose} の板に。 */
+    /** ページの 1 部分を貼る所: ページの {@code (x, y)} から {@code w × h}（CSS px）を、姿勢 {@code pose} の板に。 */
     record Piece(Matrix4f pose, float x, float y, float w, float h) {}
 
     /** ビュー {@code view} のフレーム {@code frame} を描き、その部分 {@code pieces} を世界へ並びの順に貼る（追跡表示の板。描画スレッド）。 */

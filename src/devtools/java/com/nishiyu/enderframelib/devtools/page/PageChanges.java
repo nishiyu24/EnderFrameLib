@@ -7,7 +7,7 @@ import io.github.bulixengine.web.MutationObserverInit;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁の要素・属性・文字が変わったかを見る（EF13-12）。木を出している間だけ見て、見終わったら {@link #close} する。頁が変わらない間は、何の仕事も無い。
+ * ページの要素・属性・文字が変わったかを見る（EF13-12）。木を出している間だけ見て、見終わったら {@link #close} する。ページが変わらない間は、何の仕事も無い。
  */
 public final class PageChanges implements AutoCloseable {
     private static final MutationObserverInit ALL = MutationObserverInit.builder().childList(true).subtree(true).attributes(true).characterData(true).build();

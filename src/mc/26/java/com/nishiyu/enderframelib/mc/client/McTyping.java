@@ -14,8 +14,8 @@ import net.minecraft.client.renderer.Rect2i;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1 つの画面か、画面の一部に置いた頁の、頁の文字の欄への打ち込み。26 の Minecraft は、欄を選んだと知らされた間だけ、日本語の入力を許し（26.1.2・26.2）、文字を届ける（26.3）。
- * 変換の途中の文字も、OS ではなく画面が出す決まりなので、頁の欄に出させる。
+ * 1 つの画面か、画面の一部に置いたページの、ページの文字の欄への打ち込み。26 の Minecraft は、欄を選んだと知らされた間だけ、日本語の入力を許し（26.1.2・26.2）、文字を届ける（26.3）。
+ * 変換の途中の文字も、OS ではなく画面が出す決まりなので、ページの欄に出させる。
  */
 final class McTyping {
     /** 画面か、画面の部品。 */
@@ -27,13 +27,13 @@ final class McTyping {
 
     McTyping(GuiEventListener owner) { this.owner = owner; }
 
-    /** 知らせる頁（開いていなければ null）。 */
+    /** 知らせるページ（開いていなければ null）。 */
     private @Nullable SessionContext page() {
         String id = owner instanceof EnderScreen page ? page.support().sessionId() : owner instanceof InvisibleInputScreen field ? field.sessionId() : null;
         return id == null ? null : ClientWebManager.getSession(id);
     }
 
-    /** 毎フレーム: 頁の欄を編集しているかと、欄の場所を知らせる。 */
+    /** 毎フレーム: ページの欄を編集しているかと、欄の場所を知らせる。 */
     void frame() {
         SessionContext page = page();
         typing(page != null && (owner instanceof Screen || owner.isFocused()) && page.inputState().editing());
@@ -71,7 +71,7 @@ final class McTyping {
         return b != null && a.getX() == b.getX() && a.getY() == b.getY() && a.getWidth() == b.getWidth() && a.getHeight() == b.getHeight();
     }
 
-    /** 変換の途中の文字（null なら終わり）。頁の欄が受けたか。 */
+    /** 変換の途中の文字（null なら終わり）。ページの欄が受けたか。 */
     boolean composing(@Nullable PreeditEvent event) {
         SessionContext page = page();
         if (page == null || !on && event != null) return false;

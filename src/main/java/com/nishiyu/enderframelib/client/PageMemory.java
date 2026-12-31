@@ -9,25 +9,25 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 頁が描くために持つ画素の量を抑える（EF4-2・EF4-4。Minecraft のスレッドだけが使う）。上限を超えたら、まず止まった頁に、
- * 描き直すときだけ要る層を返させ、足りなければ、見えていない頁を長く見ていない順に閉じる。それでも足りなければ、小さく映る画面から溶かして消し
- * （{@link #faintest}。EF5-5）、消えた頁を同じように閉じる。大きく映る頁の絵は落とさないので、それだけで上限を超える分は、そのまま持つ。
+ * ページが描くために持つ画素の量を抑える（EF4-2・EF4-4。Minecraft のスレッドだけが使う）。上限を超えたら、まず止まったページに、
+ * 描き直すときだけ要る層を返させ、足りなければ、見えていないページを長く見ていない順に閉じる。それでも足りなければ、小さく映る画面から溶かして消し
+ * （{@link #faintest}。EF5-5）、消えたページを同じように閉じる。大きく映るページの絵は落とさないので、それだけで上限を超える分は、そのまま持つ。
  *
- * <p>エンジンの予算（{@code ResourceBudget#limits}）は使わない: GPU の上限を超えると、ぼかしなどの効果を CPU で描き始め、1 枚 1 ms の頁が 40 ms になる。</p>
+ * <p>エンジンの予算（{@code ResourceBudget#limits}）は使わない: GPU の上限を超えると、ぼかしなどの効果を CPU で描き始め、1 枚 1 ms のページが 40 ms になる。</p>
  */
 final class PageMemory {
-    /** 見る間隔と、目を離した頁を閉じるまで・動かなくなった頁の層を返させるまでの時間（ミリ秒）。 */
+    /** 見る間隔と、目を離したページを閉じるまで・動かなくなったページの層を返させるまでの時間（ミリ秒）。 */
     static final double CHECK_MS = 1000, UNSEEN_MS = 5000, STILL_MS = 5000;
-    /** 層を返させる間隔（ミリ秒）と、返させる値打ちのある量（バイト）。動いている頁も巻き込むので、続けてはしない。 */
+    /** 層を返させる間隔（ミリ秒）と、返させる値打ちのある量（バイト）。動いているページも巻き込むので、続けてはしない。 */
     static final double TRIM_EVERY_MS = 10_000;
     static final long WORTH = 16L << 20;
-    /** 描かなくなる大きさを、1 度に何倍に変えるか。戻すのは、使う量が上限のこの割合を下回ってから（消した頁がすぐ戻って、また溢れないように）。 */
+    /** 描かなくなる大きさを、1 度に何倍に変えるか。戻すのは、使う量が上限のこの割合を下回ってから（消したページがすぐ戻って、また溢れないように）。 */
     static final double STEP = 1.25, ROOM = 0.7;
     /** 1 度に閉じる数（閉じるのにも時間が掛かる）。 */
     static final int CLOSE_AT_ONCE = 4;
 
     /**
-     * 頁 1 つ。
+     * ページ 1 つ。
      *
      * @param bytes    持っている画素
      * @param spare    そのうち、描き直すときだけ要る分
@@ -37,7 +37,7 @@ final class PageMemory {
      */
     record Page(String id, long bytes, long spare, double unseenMs, double stillMs, boolean closable) {}
 
-    /** すること: 閉じる頁と、層を返させるか。 */
+    /** すること: 閉じるページと、層を返させるか。 */
     record Plan(List<String> close, boolean trim) {
         static final Plan NOTHING = new Plan(List.of(), false);
     }
@@ -48,7 +48,7 @@ final class PageMemory {
         long over = used - limit;
         if (over <= 0) return Plan.NOTHING;
         long spare = pages.stream().filter(p -> p.stillMs >= STILL_MS).mapToLong(Page::spare).sum();
-        if (spare >= WORTH && sinceTrimMs >= TRIM_EVERY_MS) return new Plan(List.of(), true); // 頁の状態を失わない
+        if (spare >= WORTH && sinceTrimMs >= TRIM_EVERY_MS) return new Plan(List.of(), true); // ページの状態を失わない
         List<String> close = new ArrayList<>();
         for (Page p : pages.stream().filter(p -> p.closable && p.unseenMs >= UNSEEN_MS).sorted(Comparator.comparingDouble(Page::unseenMs).reversed()).toList()) {
             if (over <= 0 || close.size() == CLOSE_AT_ONCE) break;
@@ -59,7 +59,7 @@ final class PageMemory {
     }
 
     /**
-     * 世界の画面を描かなくなる大きさ（窓の高さに対する割合）を、今の {@code current} からどう変えるか。見えていない頁を閉じるだけでは上限に収まらない
+     * 世界の画面を描かなくなる大きさ（窓の高さに対する割合）を、今の {@code current} からどう変えるか。見えていないページを閉じるだけでは上限に収まらない
      * 間は上げ、空きができたら戻す。
      */
     static double faintest(double current, long used, long limit, List<Page> pages) {
@@ -97,7 +97,7 @@ final class PageMemory {
     }
 
     /**
-     * 描き直すときだけ要る層と、使っていない書体のファイルを返させる。絵は変わらない。ビューが返すのは次に描くときなので、見えていない頁には、
+     * 描き直すときだけ要る層と、使っていない書体のファイルを返させる。絵は変わらない。ビューが返すのは次に描くときなので、見えていないページには、
      * ここで今の絵をもう 1 度渡す（渡さないと、返し終わるまで論理のフレームが動き続ける）。
      */
     static void trim() {

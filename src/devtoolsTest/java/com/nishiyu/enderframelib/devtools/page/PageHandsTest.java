@@ -16,7 +16,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** ゲームが動かしている頁を、裏のスレッドから操作する（EF13-4）。自分で時刻を進める頁は {@code PageTestsTest} が見る。 */
+/** ゲームが動かしているページを、裏のスレッドから操作する（EF13-4）。自分で時刻を進めるページは {@code PageTestsTest} が見る。 */
 class PageHandsTest {
     private static final String ID = "devtools_hands";
 
@@ -25,7 +25,7 @@ class PageHandsTest {
     @AfterEach
     void close() { ClientWebManager.clearSession(ID); }
 
-    /** 遊ぶ人のマウスが、頁の別の所にあるか（ゲームは、頁が変わるたびにその場所を送る）。 */
+    /** 遊ぶ人のマウスが、ページの別の所にあるか（ゲームは、ページが変わるたびにその場所を送る）。 */
     private volatile boolean realMouse;
 
     /** {@code work} を裏で動かし、終わるまで、ゲームの代わりにフレームを進める。 */
@@ -39,7 +39,7 @@ class PageHandsTest {
     }
 
     @Test
-    @DisplayName("出ている頁の時計は、ゲームのフレームを待つ。操作の後には、その結果が見える")
+    @DisplayName("出ているページの時計は、ゲームのフレームを待つ。操作の後には、その結果が見える")
     void waitsForTheFramesOfTheGame() throws Exception {
         session.post(() -> session.loadLocalHtml("<button id=a>a</button><p id=n>0</p>", 400, 300));
         SessionTesting.step(session);
@@ -57,7 +57,7 @@ class PageHandsTest {
     }
 
     @Test
-    @DisplayName("画面に出ている頁では、ゲームが毎フレーム本当のマウスの場所を送っても、頼んだ所が押される")
+    @DisplayName("画面に出ているページでは、ゲームが毎フレーム本当のマウスの場所を送っても、頼んだ所が押される")
     void clicksWhileTheRealMouseIsElsewhere() throws Exception {
         session.post(() -> session.loadLocalHtml("<style>#a:hover{color:red}#z:hover{color:blue}</style><button id=a>a</button><p id=n>0</p><p id=z style='position:absolute;left:200px;top:200px'>z</p>", 400, 300));
         SessionTesting.step(session);
@@ -74,13 +74,13 @@ class PageHandsTest {
     }
 
     @Test
-    @DisplayName("止まっている頁は、ゲームが休ませる。操作の後に待つのは、次のフレームまで")
+    @DisplayName("止まっているページは、ゲームが休ませる。操作の後に待つのは、次のフレームまで")
     void aRestingPageDoesNotMakeUsWait() throws Exception {
         session.post(() -> session.loadLocalHtml("<h1>Shop</h1><p id=n>0</p>", 400, 300));
         SessionTesting.step(session);
         PageHands hands = new PageHands(session, new PageClock.Live(session), true);
         int frames = 0;
-        try (ViewOutput screen = session.view().openOutput(1)) { // 描いていない頁のビューは、いつも次のフレームが要ると答える
+        try (ViewOutput screen = session.view().openOutput(1)) { // 描いていないページのビューは、いつも次のフレームが要ると答える
             CompletableFuture<Void> done = null;
             for (double now = session.nowMs() + 16; (done == null || !done.isDone()) && frames < 20_000; now += 16, frames++, Thread.sleep(1)) {
                 if (frames == 50) done = CompletableFuture.runAsync(hands::settle); // もう休んでいる
@@ -110,7 +110,7 @@ class PageHandsTest {
     }
 
     @Test
-    @DisplayName("動かない頁は、待たずに落ち着く")
+    @DisplayName("動かないページは、待たずに落ち着く")
     void aStillPageSettlesAtOnce() {
         session.steer();
         session.post(() -> session.loadLocalHtml("<h1>Shop</h1><button>Buy</button><input type=password data-model=pin>", 400, 300));
@@ -123,7 +123,7 @@ class PageHandsTest {
     }
 
     @Test
-    @DisplayName("回り続ける 3D のある頁は、いつも同じ時刻（1 秒後）で落ち着く。ビューは、Minecraft の中身が動くことを知らない")
+    @DisplayName("回り続ける 3D のあるページは、いつも同じ時刻（1 秒後）で落ち着く。ビューは、Minecraft の中身が動くことを知らない")
     void aTurningSceneSettlesAfterOneSecond() {
         session.steer();
         session.post(() -> session.loadLocalHtml("<mc-scene id=s auto-rotate=true style='display:block;width:50px;height:50px'></mc-scene>", 400, 300));
@@ -136,7 +136,7 @@ class PageHandsTest {
     }
 
     @Test
-    @DisplayName("3D を止めて撮るなら、ゲームが出している頁でも待たない。まだ描いていないフレームがあることを、動きと見ない")
+    @DisplayName("3D を止めて撮るなら、ゲームが出しているページでも待たない。まだ描いていないフレームがあることを、動きと見ない")
     void aShownPageWithATurningSceneSettlesAtOnce() throws Exception {
         session.post(() -> session.loadLocalHtml("<mc-scene id=s auto-rotate=true style='display:block;width:50px;height:50px'></mc-scene>", 400, 300));
         SessionTesting.step(session);
@@ -149,7 +149,7 @@ class PageHandsTest {
     }
 
     @Test
-    @DisplayName("自分で進める頁では、届く物を待っても、時刻は動かない")
+    @DisplayName("自分で進めるページでは、届く物を待っても、時刻は動かない")
     void waitingDoesNotMoveTheClock() {
         session.steer();
         session.post(() -> session.loadLocalHtml("<p id=n>0</p>", 400, 300));
@@ -165,7 +165,7 @@ class PageHandsTest {
     }
 
     @Test
-    @DisplayName("ゲームが時刻を進める頁を、自分では進めない")
+    @DisplayName("ゲームが時刻を進めるページを、自分では進めない")
     void refusesToSteerAPageOfTheGame() {
         assertFalse(session.steered());
         assertThrows(IllegalArgumentException.class, () -> new PageClock.Steered(session, Map.of()));

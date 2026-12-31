@@ -18,7 +18,7 @@ import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁の要素の重なり（EF13-9）。要素を描く順（CSS 2 付録 E）に並べ、先に描いた物に重なる分だけ、手前へ出す。
+ * ページの要素の重なり（EF13-9）。要素を描く順（CSS 2 付録 E）に並べ、先に描いた物に重なる分だけ、手前へ出す。
  *
  * @param layers  奥から手前へ
  * @param deepest 一番手前の {@link PageLayer#depth}
@@ -48,7 +48,7 @@ public record PageLayers(int width, int height, List<PageLayer> layers, int deep
         boolean isRaised() { return kind == Stacking.POSITIONED || kind == Stacking.STACKING; }
     }
 
-    /** 頁を読む側（論理の側だけ）。 */
+    /** ページを読む側（論理の側だけ）。 */
     private static final class Reader {
         private final SessionContext session;
         private final Inspector inspector;
@@ -143,7 +143,7 @@ public record PageLayers(int width, int height, List<PageLayer> layers, int deep
         }
     }
 
-    /** 頁 {@code session} の、今の重なり。論理の側だけ。 */
+    /** ページ {@code session} の、今の重なり。論理の側だけ。 */
     static PageLayers of(SessionContext session) {
         Reader reader = new Reader(session);
         List<Item> roots = new ArrayList<>();

@@ -18,7 +18,7 @@ import java.util.TreeSet;
 import java.util.WeakHashMap;
 
 /**
- * どの道具の答えにも、頼まれなくても付けること: 頁が送った動作、間違い（ファイルと行つき）、描けない物。別の道具で聞くまで分からないと、AI は間違えた
+ * どの道具の答えにも、頼まれなくても付けること: ページが送った動作、間違い（ファイルと行つき）、描けない物。別の道具で聞くまで分からないと、AI は間違えた
  * まま先へ進む（EF13-13）。同じことは、2 度並べない。
  */
 final class AiNews {
@@ -30,10 +30,10 @@ final class AiNews {
     private record Checked(int version, PageCheck check) {}
 
     private final Map<SessionContext, Checked> checks = new WeakHashMap<>();
-    /** 頁の ID → 前に知らせた間違いと、描けない物。 */
+    /** ページの ID → 前に知らせた間違いと、描けない物。 */
     private final Map<String, List<String>> problems = new HashMap<>(), undrawn = new HashMap<>();
 
-    /** 頁を開いた: 前に開いたときのことは、知らないものとする。 */
+    /** ページを開いた: 前に開いたときのことは、知らないものとする。 */
     void opened(String page) {
         problems.remove(page);
         undrawn.remove(page);
@@ -63,10 +63,10 @@ final class AiNews {
 
     private static String count(int problems) { return problems + (problems == 1 ? " problem" : " problems"); }
 
-    /** 頁の全ての間違い（1 つが 1 行）。 */
+    /** ページの全ての間違い（1 つが 1 行）。 */
     List<String> problems(AiPages.Target page) { return check(page).with(page.page().happened()).stream().map(ProblemLines::plain).toList(); }
 
-    /** 頁のファイルを読んで調べたこと。ファイルを読み直すまでは、同じ答え。 */
+    /** ページのファイルを読んで調べたこと。ファイルを読み直すまでは、同じ答え。 */
     PageCheck check(AiPages.Target page) {
         int version = page.page().version();
         Checked known = checks.get(page.session());
@@ -92,7 +92,7 @@ final class AiNews {
         return lines;
     }
 
-    /** 頁を開いたときと、大きさを変えたときに分かること: 渡していない値、中身のはみ出し。 */
+    /** ページを開いたときと、大きさを変えたときに分かること: 渡していない値、中身のはみ出し。 */
     static AiAnswer needs(AiAnswer answer, AiPages.Target page) {
         List<String> names = new ArrayList<>();
         OnGame.await(page.page().unset()).forEach((name, fields) -> names.add(fields.isEmpty() ? name : name + " (a list of objects with " + String.join(", ", fields) + ")"));

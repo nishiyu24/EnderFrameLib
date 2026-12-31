@@ -50,7 +50,7 @@ class ImageMemoryTest {
     }
 
     @Test
-    @DisplayName("頁が使っている画像は、溢れてもワールドを離れても取り直さない。使う頁が無くなれば消える")
+    @DisplayName("ページが使っている画像は、溢れてもワールドを離れても取り直さない。使うページが無くなれば消える")
     void anImageInUseIsNotFetchedAgain() throws Exception {
         int[][] inUse = {new int[150]}; // エンジンは、使っている画像の配列を握り続ける
         memory.arrived("shown", SurfaceImage.of(15, 10, inUse[0]));
@@ -101,7 +101,7 @@ class ImageMemoryTest {
     }
 
     @Test
-    @DisplayName("名前を作り続ける頁でも、覚える名前の数は増え続けない")
+    @DisplayName("名前を作り続けるページでも、覚える名前の数は増え続けない")
     void theNumberOfNamesIsBounded() {
         memory.get("waiting", () -> { }, () -> { });
         for (int i = 0; i < ImageMemory.MAX_NAMES * 2; i++) memory.arrived("missing" + i, null);

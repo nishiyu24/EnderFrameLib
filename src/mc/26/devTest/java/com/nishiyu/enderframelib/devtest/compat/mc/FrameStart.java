@@ -9,7 +9,7 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 
 /**
  * 1 フレームの仕事の始まり（計測。{@code PerfMeter}）。ワールドに居る間だけ使う。26 は、描く物を集めてから（{@code extract}）描き、
- * {@code RenderFrameEvent.Pre} はその間に来る。頁を集める分も数えるため、集める前に、見る向きを決めるときから数える。
+ * {@code RenderFrameEvent.Pre} はその間に来る。ページを集める分も数えるため、集める前に、見る向きを決めるときから数える。
  */
 @EventBusSubscriber(modid = EnderFrameLib.MODID, value = Dist.CLIENT)
 public final class FrameStart {

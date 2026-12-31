@@ -57,7 +57,7 @@ public final class AiTools {
     private final Supplier<AiPlace> place;
     private final BooleanSupplier playing;
 
-    /** @param playing 頁だけでなく、ゲームそのものも操作してよいか（遊ぶ人が決める） */
+    /** @param playing ページだけでなく、ゲームそのものも操作してよいか（遊ぶ人が決める） */
     public AiTools(BooleanSupplier playing) { this(AiPlace::now, playing); }
 
     AiTools(Supplier<AiPlace> place, BooleanSupplier playing) {
@@ -84,7 +84,7 @@ public final class AiTools {
         }
     }
 
-    /** AI が開いた頁を全て閉じ、覚えた絵を捨てる。 */
+    /** AI が開いたページを全て閉じ、覚えた絵を捨てる。 */
     public synchronized void forget() {
         pages.closeAll();
         game.forget();
@@ -196,7 +196,7 @@ public final class AiTools {
         };
     }
 
-    // ------------------------------------------------------------------ 頁
+    // ------------------------------------------------------------------ ページ
 
     private static @Nullable String page(JsonFields f) { return f.has("page") ? f.text("page") : null; }
 
@@ -255,10 +255,10 @@ public final class AiTools {
 
     // ------------------------------------------------------------------ 使う
 
-    /** 頁を選ぶ。使っているファイルが直されていれば、見張りの回を待たずに読み直してから渡す。 */
+    /** ページを選ぶ。使っているファイルが直されていれば、見張りの回を待たずに読み直してから渡す。 */
     private AiPages.Target choose(@Nullable String wanted) {
         AiPages.Target page = pages.find(wanted);
-        if (readFilesAgain()) all().forEach(each -> each.hands().settle()); // 変化は 1 度しか答えが返らないので、全ての頁に出しておく
+        if (readFilesAgain()) all().forEach(each -> each.hands().settle()); // 変化は 1 度しか答えが返らないので、全てのページに出しておく
         return page;
     }
 
@@ -270,7 +270,7 @@ public final class AiTools {
         }) || sent;
     }
 
-    /** AI が開いた頁と、画面に出ている頁。 */
+    /** AI が開いたページと、画面に出ているページ。 */
     private List<AiPages.Target> all() {
         List<AiPages.Target> all = new ArrayList<>();
         for (String mine : List.copyOf(pages.opened().keySet())) all.add(pages.find(mine));
@@ -343,7 +343,7 @@ public final class AiTools {
     }
 
     /**
-     * 今の頁の絵と、前の姿（{@link AiShots}）から変わった所。
+     * 今のページの絵と、前の姿（{@link AiShots}）から変わった所。
      *
      * @param selector この要素の所だけ（null なら全体）
      * @param scale    1 CSS px の画素の数（0 なら、上限に収まる 1 以下）
@@ -364,13 +364,13 @@ public final class AiTools {
         return changes(answer, last, same, box, marked);
     }
 
-    /** 出ている頁の分の、知らせること。 */
+    /** 出ているページの分の、知らせること。 */
     private AiAnswer shown(AiAnswer answer) {
         out().forEach(page -> news.add(answer, page));
         return answer;
     }
 
-    /** 画面か世界に出ている頁。 */
+    /** 画面か世界に出ているページ。 */
     private List<AiPages.Target> out() { return all().stream().filter(page -> page.page().summary().shown()).toList(); }
 
     private boolean onPages(String text) { return out().stream().anyMatch(page -> page.hands().text("body").contains(text)); }
@@ -389,7 +389,7 @@ public final class AiTools {
         return box == null ? whole : whole.part((int) Math.floor(box.x() * density), (int) Math.floor(box.y() * density), (int) Math.ceil(box.width() * density), (int) Math.ceil(box.height() * density));
     }
 
-    /** 前の姿 {@code last} から変わった所を、頁の CSS px で言う（{@code box} の中だけ。null なら全体）。 */
+    /** 前の姿 {@code last} から変わった所を、ページの CSS px で言う（{@code box} の中だけ。null なら全体）。 */
     private static AiAnswer changes(AiAnswer answer, AiShots.@Nullable Shot last, Picture now, @Nullable PageNode.Box box, boolean marked) {
         if (last == null) return marked ? answer.line("There is no earlier picture to compare with.") : answer;
         String since = last.edited() ? " since its files were edited" : " since the last picture";

@@ -42,7 +42,7 @@ final class PanelContent implements OwnPage.Listener {
     }
 
     private static final List<String> TABS = List.of("elements", "problems", "console", "time", "pages", "tools"), DETAILS = List.of("style", "attributes", "box", "layers");
-    /** 欄に出す頁の名前の長さ（後ろの、どこの頁かと大きさが隠れないように）。 */
+    /** 欄に出すページの名前の長さ（後ろの、どこのページかと大きさが隠れないように）。 */
     private static final int LONGEST_NAME = 24;
     /** 道具の答えの行の上限。 */
     private static final int MOST_LINES = 300;
@@ -60,14 +60,14 @@ final class PanelContent implements OwnPage.Listener {
     private final ColorPick colors;
     private final StyleTab styles;
     private final HtmlTab html;
-    /** 最後に頁へ渡した値。 */
+    /** 最後にページへ渡した値。 */
     private final Map<String, Object> given = new HashMap<>();
     private String tab = "elements", detail = "style";
     private long listedAt;
 
     private final GameLook game;
     private Look look;
-    /** 使う人が選んだ物か（でなければ、一番手前の頁か、ゲームの画面に付いていく）。 */
+    /** 使う人が選んだ物か（でなければ、一番手前のページか、ゲームの画面に付いていく）。 */
     private boolean chosenLook;
 
     /** 木の行を出す所。 */
@@ -91,7 +91,7 @@ final class PanelContent implements OwnPage.Listener {
             });
         }
 
-        /** パネルの頁へ渡す（変わったときだけ）。 */
+        /** パネルのページへ渡す（変わったときだけ）。 */
         void show(Branches<?> tree) {
             SessionContext panel = page.session();
             if (panel == null || !panel.hasDocument()) return;
@@ -152,13 +152,13 @@ final class PanelContent implements OwnPage.Listener {
     @SuppressWarnings("unchecked") // この木の行は、全て処理の名前
     private void pressTime(Outline.Row<?> row, boolean fold) { time.tree().press((Outline.Row<String>) row, fold); }
 
-    /** 画面の無い所で開いた。見る頁が 1 つも無ければ、道具から始める。 */
+    /** 画面の無い所で開いた。見るページが 1 つも無ければ、道具から始める。 */
     void openedAlone() { if (OpenPage.all().isEmpty()) tab = "tools"; }
 
-    /** 頁が開き始めた（どのスレッドからでも）。 */
+    /** ページが開き始めた（どのスレッドからでも）。 */
     void opens(SessionContext session) { time.page.opens(session); }
 
-    /** 見ている頁（ゲームの画面を見ていれば null）。 */
+    /** 見ているページ（ゲームの画面を見ていれば null）。 */
     @Nullable SessionContext target() { return look instanceof PageLook at ? at.session : null; }
 
     @Nullable PageMarks.Spot chosen() { return look.chosen(); }
@@ -203,12 +203,12 @@ final class PanelContent implements OwnPage.Listener {
 
     /**
      * @param now   今の時刻（ミリ秒）
-     * @param front 窓の一番手前に描いた頁
+     * @param front 窓の一番手前に描いたページ
      */
     void frame(long now, @Nullable SessionContext front) {
         SessionContext target = target();
         if (target != null && ClientWebManager.getSession(target.sessionId()) != target) {
-            SessionContext again = ClientWebManager.getSession(target.sessionId()); // 同じ名前で開き直した頁なら、見続ける
+            SessionContext again = ClientWebManager.getSession(target.sessionId()); // 同じ名前で開き直したページなら、見続ける
             chosenLook &= again != null;
             look(again == null ? game : lookAt(again));
         }
@@ -246,7 +246,7 @@ final class PanelContent implements OwnPage.Listener {
         put("depth_text", layers == null ? "" : text(layers.more() ? "enderframelib_devtools.panel.layers.more" : "enderframelib_devtools.panel.layers.text", layers.layers().size(), layers.deepest() + 1));
     }
 
-    /** 使う人が選ぶまでは、一番手前の頁。頁の無い画面なら、ゲームの画面。 */
+    /** 使う人が選ぶまでは、一番手前のページ。ページの無い画面なら、ゲームの画面。 */
     private void follow(@Nullable SessionContext front) {
         if (front == null) look(game);
         else if (front != target()) look(lookAt(front));
@@ -450,7 +450,7 @@ final class PanelContent implements OwnPage.Listener {
         return true;
     }
 
-    /** パネルの頁のセッションが閉じた（隠したか、世界を離れた）。値は残る。 */
+    /** パネルのページのセッションが閉じた（隠したか、世界を離れた）。値は残る。 */
     @Override
     public void gone() {
         elements.forget();
@@ -464,6 +464,6 @@ final class PanelContent implements OwnPage.Listener {
 
     DepthView depth() { return depth; }
 
-    /** 見ている頁の変化を待っているか（試験）。 */
+    /** 見ているページの変化を待っているか（試験）。 */
     boolean watches() { return look instanceof PageLook at && at.watches(); }
 }

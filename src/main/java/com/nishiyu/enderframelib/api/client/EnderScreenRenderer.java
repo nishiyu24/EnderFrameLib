@@ -63,7 +63,7 @@ public class EnderScreenRenderer<T extends BlockEntity & WebScreenBlockEntity> i
         return dispatcher.camera == null || isInFront(screen, screen.getBlockPos(), dispatcher.camera.getPosition());
     }
 
-    /** 画面はブロックの facing 側の面（中心から 0.5 先）に貼られている。後ろからは見えないので、頁を組んで描く手間を省く。 */
+    /** 画面はブロックの facing 側の面（中心から 0.5 先）に貼られている。後ろからは見えないので、ページを組んで描く手間を省く。 */
     static boolean isInFront(WebScreenBlockEntity screen, BlockPos pos, Vec3 camera) {
         Direction facing = facing(screen);
         Vec3 face = Vec3.atCenterOf(pos).add(facing.getStepX() * 0.5, 0, facing.getStepZ() * 0.5);

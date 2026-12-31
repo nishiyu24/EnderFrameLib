@@ -36,18 +36,18 @@ import java.util.stream.Collectors;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 開いている頁 1 枚。頁の一覧・要素の木・規則と箱・値を答えるのは、ここだけ: パネル・頁の試験・AI の道具は、別々に頁を読まない。どのスレッドから
- * 呼んでもよく、答えは全て値の写し。木と要素の答えは、先に頼んだ仕事（入力など）を頁が済ませた後のもので、答える前に頁が閉じたら取り消しになる。
+ * 開いているページ 1 枚。ページの一覧・要素の木・規則と箱・値を答えるのは、ここだけ: パネル・ページの試験・AI の道具は、別々にページを読まない。どのスレッドから
+ * 呼んでもよく、答えは全て値の写し。木と要素の答えは、先に頼んだ仕事（入力など）をページが済ませた後のもので、答える前にページが閉じたら取り消しになる。
  */
 public final class OpenPage {
     /**
-     * 頁の一覧の 1 行。
+     * ページの一覧の 1 行。
      *
      * @param id      セッションの ID
      * @param kind    文書がどこのものか
-     * @param origin  頁のファイルがどこから来たか
-     * @param width   頁の幅（CSS px）
-     * @param height  頁の高さ（CSS px）
+     * @param origin  ページのファイルがどこから来たか
+     * @param width   ページの幅（CSS px）
+     * @param height  ページの高さ（CSS px）
      * @param density 1 CSS px を描いた画素の数（まだ描いていなければ 0）
      * @param shown   今、映っているか
      */
@@ -69,7 +69,7 @@ public final class OpenPage {
 
     public SessionContext session() { return session; }
 
-    /** 開いている全ての頁（ID の順。頁の試験が、画面に出さずに動かしている頁と、道具が自分のために開いた頁を除く）。 */
+    /** 開いている全てのページ（ID の順。ページの試験が、画面に出さずに動かしているページと、道具が自分のために開いたページを除く）。 */
     public static List<OpenPage> all() {
         return ClientWebManager.sessions().stream().filter(s -> !s.steered() && !s.ofTool()).sorted(Comparator.comparing(SessionContext::sessionId)).map(OpenPage::new).toList();
     }
@@ -81,12 +81,12 @@ public final class OpenPage {
                 session.stats().shown(ClientFrameClock.now()));
     }
 
-    /** 頁の全体（{@code <html>} から）。 */
+    /** ページの全体（{@code <html>} から）。 */
     public CompletableFuture<PageNode> tree(PageNode.Limits limits) {
         return session.ask(() -> PageNode.of(session.view(), session.dom().getDocumentElement(), limits));
     }
 
-    /** 要素 {@code from} とその中。もう頁に無ければ空。 */
+    /** 要素 {@code from} とその中。もうページに無ければ空。 */
     public CompletableFuture<Optional<PageNode>> tree(ElementHandle from, PageNode.Limits limits) {
         return session.ask(() -> element(from).map(el -> PageNode.of(session.view(), el, limits)));
     }
@@ -96,7 +96,7 @@ public final class OpenPage {
         return session.ask(() -> PageOutline.of(session.view(), session.dom().getDocumentElement(), open, reveal));
     }
 
-    /** 人に見せる名前: 頁の題。無ければファイルの名前、それも無ければ ID（待たない。毎フレーム聞いてよい）。 */
+    /** 人に見せる名前: ページの題。無ければファイルの名前、それも無ければ ID（待たない。毎フレーム聞いてよい）。 */
     public String name() {
         String title = session.answerOrLast("devtools:title", () -> session.dom().getTitle());
         if (title != null && !title.isBlank()) return title.strip();
@@ -104,15 +104,15 @@ public final class OpenPage {
         return file == null ? session.sessionId() : file.substring(file.lastIndexOf('/') + 1);
     }
 
-    /** 要素 {@code at} の全て。もう頁に無ければ空。 */
+    /** 要素 {@code at} の全て。もうページに無ければ空。 */
     public CompletableFuture<Optional<ElementFacts>> facts(ElementHandle at) {
         return session.ask(() -> element(at).map(el -> ElementFacts.of(session.view(), el, value(el), written.page(false).of(el))));
     }
 
-    /** 要素 {@code at} だけに合う CSS の選択子。もう頁に無ければ空。 */
+    /** 要素 {@code at} だけに合う CSS の選択子。もうページに無ければ空。 */
     public CompletableFuture<Optional<String>> selector(ElementHandle at) { return session.ask(() -> element(at).map(Selectors::of)); }
 
-    /** 要素 {@code at} の HTML: 書いてあるまま。頁が作った要素なら、今の姿。もう頁に無ければ空。 */
+    /** 要素 {@code at} の HTML: 書いてあるまま。ページが作った要素なら、今の姿。もうページに無ければ空。 */
     public CompletableFuture<Optional<String>> html(ElementHandle at) {
         return session.ask(() -> element(at).map(el -> written.page(false).of(el) instanceof WrittenElement in ? in.html() : el.getOuterHTML()));
     }
@@ -120,13 +120,13 @@ public final class OpenPage {
     /** 今の、要素の重なり。全ての要素を調べるので、毎フレームは頼まない。 */
     public CompletableFuture<PageLayers> layers() { return session.ask(() -> PageLayers.of(session)); }
 
-    /** 頁のファイルを読み、間違いを調べる。ファイルを読み直すので、{@link #version} が替わったときだけ頼む。 */
+    /** ページのファイルを読み、間違いを調べる。ファイルを読み直すので、{@link #version} が替わったときだけ頼む。 */
     public CompletableFuture<PageCheck> check() { return session.ask(() -> new PageCheck(session)); }
 
-    /** 頁か CSS を読み直すたびに替わる数。 */
+    /** ページか CSS を読み直すたびに替わる数。 */
     public int version() { return session.files().version(); }
 
-    /** 今の頁で起きた間違い（見つかった順。同じ PC で動くサーバーの側の分も。捨てられた CSS は {@link #check} で分かる）。 */
+    /** 今のページで起きた間違い（見つかった順。同じ PC で動くサーバーの側の分も。捨てられた CSS は {@link #check} で分かる）。 */
     public List<PageProblem> happened() {
         List<PageProblem> all = new ArrayList<>(session.problems().list());
         String missing = session.missingTemplate();
@@ -158,7 +158,7 @@ public final class OpenPage {
     }
 
     /**
-     * 頁のコンソールに打った。スクリプトの動く頁なら JavaScript として動かし、でなければ、CSS の選択子として要素を探す。答えは {@link PageConsole} の行。
+     * ページのコンソールに打った。スクリプトの動くページなら JavaScript として動かし、でなければ、CSS の選択子として要素を探す。答えは {@link PageConsole} の行。
      *
      * @param chosen 選んでいる要素（{@code $0}）
      */
@@ -184,7 +184,7 @@ public final class OpenPage {
         }
     }
 
-    /** 頁に渡っている値（{@code data-bind} などの鍵 → 文字。一覧は入らない）。パスワードの欄の値は、字の数だけの {@code •}。 */
+    /** ページに渡っている値（{@code data-bind} などの鍵 → 文字。一覧は入らない）。パスワードの欄の値は、字の数だけの {@code •}。 */
     public CompletableFuture<Map<String, String>> values() {
         return session.ask(() -> {
             Map<String, String> values = new TreeMap<>(session.stateStore().values());
@@ -195,7 +195,7 @@ public final class OpenPage {
         });
     }
 
-    /** 頁の HTML が読むのに、まだ渡っていない値（一覧なら、行の項目の名前つき）。 */
+    /** ページの HTML が読むのに、まだ渡っていない値（一覧なら、行の項目の名前つき）。 */
     public CompletableFuture<Map<String, Set<String>>> unset() {
         return session.ask(() -> {
             Map<String, Set<String>> needs = PageNeeds.of(session.files().used().getFirst().file().text());
@@ -205,12 +205,12 @@ public final class OpenPage {
         });
     }
 
-    /** 中身の大きさ（CSS px）。頁より大きければ、はみ出している。 */
+    /** 中身の大きさ（CSS px）。ページより大きければ、はみ出している。 */
     public CompletableFuture<Extent> content() {
         return session.ask(() -> new Extent(session.dom().getDocumentElement().getScrollWidth(), session.dom().getDocumentElement().getScrollHeight()));
     }
 
-    /** 毎フレーム聞くときの、要素 {@code at} の名前と属性（待たない。まだ答えが無いか、もう頁に無ければ null）。 */
+    /** 毎フレーム聞くときの、要素 {@code at} の名前と属性（待たない。まだ答えが無いか、もうページに無ければ null）。 */
     public @Nullable PageNode lately(ElementHandle at) {
         return session.answerOrLast(List.of("devtools", at), () -> element(at).map(el -> PageNode.of(session.view(), el, PageNode.Limits.ONE)).orElse(null));
     }

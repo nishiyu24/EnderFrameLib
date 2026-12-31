@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * 頁 1 枚のための仕事が、いつ始まって、いつ終わったか（EF13-5。DevTools の時間の札と {@code /ef debug} が聞く）。聞く物が無い間は、volatile の読みが
+ * ページ 1 枚のための仕事が、いつ始まって、いつ終わったか（EF13-5。DevTools の時間の札と {@code /ef debug} が聞く）。聞く物が無い間は、volatile の読みが
  * 1 回だけで、時計も読まない。どのスレッドからでもよい。時刻は {@link System#nanoTime}。
  *
  * <pre>{@code
@@ -62,7 +62,7 @@ public final class WorkTimes {
         });
     }
 
-    /** 頁を開くか、初めから読み直すように、{@code at} に頼まれた。 */
+    /** ページを開くか、初めから読み直すように、{@code at} に頼まれた。 */
     void asked(long at) { for (WorkListener each : listeners) each.asked(at); }
 
     /** {@link #asked(long)} と同じ（今）。 */

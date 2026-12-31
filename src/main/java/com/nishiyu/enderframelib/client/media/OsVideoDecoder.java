@@ -21,7 +21,7 @@ import java.util.function.Supplier;
  * Java の分離器と、Windows は Media Foundation・Linux は GStreamer。M6f-7G-4 で公開の作り手へ移した）を JNA 版の {@link JnaNativeCall} で呼ぶ。
  * 取得は {@link MediaHttp} の公開の取得の口の範囲取得（許可の判定・公開のアドレスだけ。読む位置の上限は {@link MediaSettings#maxVideoDownloadBytes}）で、MOD は
  * ネイティブを同梱しない。外部メディアを許していなければ {@code http(s)} は開かない（要素は何も描かない）。MOD と資源パックの動画
- * （{@code 名前空間:パス}）は設定に依らず開き（{@link ResourceVideos}。M6f-7H-7B）、頁が指す {@code file:} は開かない。YouTube の URL は、設定で許したときだけ
+ * （{@code 名前空間:パス}）は設定に依らず開き（{@link ResourceVideos}。M6f-7H-7B）、ページが指す {@code file:} は開かない。YouTube の URL は、設定で許したときだけ
  * {@link YtDlpResolver} で直リンクに解き、映像と音が別々なら 2 本を開いて {@link PairedVideoStream} で組む（7H-7D の V-6）。macOS と、OS にデコーダが無い形式は「再生できない」と描く。開けなかった動画はページの URL と理由を
  * ログに書く（エンジンの再生は失敗を画で示すだけで、理由を残さない）。
  */
@@ -68,8 +68,8 @@ public final class OsVideoDecoder implements VideoDecoder {
 
     /**
      * {@code src} の形で分ける（M6f-7H-7B）: MOD と資源パックの動画（{@code 名前空間:パス}）は外部メディアの設定に依らず開き、
-     * {@code http(s)} は外部メディアを許したときだけ開く。頁が指すローカルのファイル（{@code file:}）とそれ以外の形は開かない
-     * （サーバーが送る頁が利用者の機械のファイルを読まない）。
+     * {@code http(s)} は外部メディアを許したときだけ開く。ページが指すローカルのファイル（{@code file:}）とそれ以外の形は開かない
+     * （サーバーが送るページが利用者の機械のファイルを読まない）。
      */
     @Override
     public VideoStream open(String src) throws IOException {
@@ -114,7 +114,7 @@ public final class OsVideoDecoder implements VideoDecoder {
         return null;
     }
 
-    /** 公式の復号器で開く（{@code src} はログに書く頁の URL）。 */
+    /** 公式の復号器で開く（{@code src} はログに書くページの URL）。 */
     private VideoStream openStream(String stream, String src) throws IOException {
         try {
             return engine.open(stream);

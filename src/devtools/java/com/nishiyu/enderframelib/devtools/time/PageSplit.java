@@ -64,7 +64,7 @@ final class PageSplit {
         to.add(new Segment(best == null ? PageStage.REST : stage(best.part), best == null ? "" : best.what, from, until));
     }
 
-    /** サーバーの答えを待つ間は、ほかに何をしていても、頁は進まない。論理の番を待つ間に自分の仕事をしていれば、その仕事の時間。 */
+    /** サーバーの答えを待つ間は、ほかに何をしていても、ページは進まない。論理の番を待つ間に自分の仕事をしていれば、その仕事の時間。 */
     private static int rank(Work work) {
         return switch (work.part) {
             case SERVER -> 2;

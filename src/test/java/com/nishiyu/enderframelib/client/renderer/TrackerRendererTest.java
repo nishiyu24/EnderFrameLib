@@ -48,7 +48,7 @@ class TrackerRendererTest {
     }
 
     @Test
-    @DisplayName("見えていない頁の分は頼まない")
+    @DisplayName("見えていないページの分は頼まない")
     void hiddenPagesAskForNothing() {
         page("hud", "<div data-hud data-hud-require-nbt='Health'>{{name}}</div>");
         page("screen", "<div data-hud data-hud-require-nbt='Energy'>{{name}}</div><div data-tracker data-tracker-require-nbt='Age'>{{name}}</div>");

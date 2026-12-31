@@ -27,7 +27,7 @@ public class EmiIntegrationTest {
     void close() { ViewerProbe.close(); }
 
     @Test
-    @DisplayName("どの画面にも効く口で 3 つを登録し、一覧の避ける所は頁の範囲")
+    @DisplayName("どの画面にも効く口で 3 つを登録し、一覧の避ける所はページの範囲")
     @SuppressWarnings("unchecked")
     void thePagesAreasAreHandedToEmi() throws ReflectiveOperationException {
         Map<String, Object> registered = new HashMap<>();

@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 重なりの図（EF13-9）: 要素を、描く順に手前へずらして、斜めから見た形で canvas に描く。ドラッグで回し、右ドラッグで動かし、ホイールで大きさを変える。
- * 平行な投影なので、1 枚は 1 つの行列で描け、奥から順に描けば、手前の物が必ず上に来る。パネルの頁の論理の側だけ。
+ * 平行な投影なので、1 枚は 1 つの行列で描け、奥から順に描けば、手前の物が必ず上に来る。パネルのページの論理の側だけ。
  */
 final class DepthView {
     /** 図の上でしたこと。 */
@@ -28,12 +28,12 @@ final class DepthView {
     private static final String AT = "depth";
     /** 裏へ回ると、描く順が逆になる。 */
     private static final double STEEPEST = 1.35, FIRST_TURN = .55, FIRST_TILT = .4;
-    /** 1 枚の間（頁の長い方の辺に対する割合）。 */
+    /** 1 枚の間（ページの長い方の辺に対する割合）。 */
     private static final double GAP = .05;
     /** 押したのか、動かしたのかの境（CSS px）。 */
     private static final int MOVED = 4;
 
-    /** 頁の座標（左上が原点）を、深さ {@code z} の面で canvas の座標にする行列。 */
+    /** ページの座標（左上が原点）を、深さ {@code z} の面で canvas の座標にする行列。 */
     private record Plane(double a, double b, double d, double e, double f) {
         double x(double x) { return a * x + e; }
 
@@ -205,7 +205,7 @@ final class DepthView {
         if (layers == null || width == 0) return;
         Plane floor = plane(0);
         to.setTransform(floor.a * density, floor.b * density, 0, floor.d * density, floor.e * density, floor.f * density);
-        to.setStrokeStyle("#4a5864"); // 頁の大きさ（html と body が、それより小さいこともある）
+        to.setStrokeStyle("#4a5864"); // ページの大きさ（html と body が、それより小さいこともある）
         to.setLineWidth(1 / floor.d);
         to.strokeRect(0, 0, layers.width(), layers.height());
         PageLayer named = null;
@@ -226,7 +226,7 @@ final class DepthView {
         if (named != null) label(to, named.name() + "  " + Math.round(named.width()) + " × " + Math.round(named.height()), 6, height - 10, named.at().equals(chosen) ? "#35c9a5" : "#6cc7ff");
     }
 
-    /** @param px 画面の 1 px の、頁での長さ */
+    /** @param px 画面の 1 px の、ページでの長さ */
     private static void layer(CanvasRenderingContext2D to, PageLayer each, boolean on, boolean under, double px) {
         to.setGlobalAlpha(each.back().isEmpty() ? 1 : .8);
         to.setFillStyle(each.back().isEmpty() ? "rgba(140,180,210,.05)" : each.back());

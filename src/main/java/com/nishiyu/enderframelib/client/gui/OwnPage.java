@@ -32,12 +32,12 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * サーバーを通さずに開く頁 1 つ（EF12-4）: 手元のファイルか HTML と、その値。サーバーの {@code UIState} にあたるものを手元だけで持つので、サーバーに
+ * サーバーを通さずに開くページ 1 つ（EF12-4）: 手元のファイルか HTML と、その値。サーバーの {@code UIState} にあたるものを手元だけで持つので、サーバーに
  * この MOD が無くても動く。画面か HUD に出ている間だけセッションがあり、値はここに残る。Minecraft のスレッドで使う。
  */
 public final class OwnPage {
     /**
-     * 頁の操作 1 つ。
+     * ページの操作 1 つ。
      *
      * @param name    {@code onclick="buy:3"} の {@code buy}
      * @param value   {@code 3}。書いていなければ、イベントの値
@@ -46,14 +46,14 @@ public final class OwnPage {
      */
     public record Action(String name, String value, String element, String event) {}
 
-    /** 頁の出来事を受ける側（Minecraft のスレッド）。 */
+    /** ページの出来事を受ける側（Minecraft のスレッド）。 */
     public interface Listener {
         void action(Action action);
 
         /** 画面からも HUD からも消えた（値はまだ読める。{@link #isClosed} でなければ、また出せる）。 */
         void gone();
 
-        /** 直されたファイルを頁に出す直前。頁は、まだ前の姿。 */
+        /** 直されたファイルをページに出す直前。ページは、まだ前の姿。 */
         default void beforeNewFiles() {}
     }
 
@@ -61,7 +61,7 @@ public final class OwnPage {
     private Listener listener;
     private volatile boolean takesServerActions, tool;
     private final Map<String, Object> values = new LinkedHashMap<>();
-    /** 頁に渡した値の、頁での文字。頁の値がこれと違えば、遊ぶ人が打った値。 */
+    /** ページに渡した値の、ページでの文字。ページの値がこれと違えば、遊ぶ人が打った値。 */
     private final Map<String, String> given = new HashMap<>();
     private @Nullable String template;
     private String html = "";
@@ -70,12 +70,12 @@ public final class OwnPage {
     private boolean kept;
     private boolean closed;
 
-    /** @param sessionId ほかの頁と重ならない名前 */
+    /** @param sessionId ほかのページと重ならない名前 */
     public OwnPage(String sessionId) { this.sessionId = sessionId; }
 
     public void listener(Listener listener) { this.listener = listener; }
 
-    /** {@code onclick="server:…"} と書いた操作も、サーバーへ送らずに {@link Listener} で受ける（開発の道具が、頁だけを試すとき）。 */
+    /** {@code onclick="server:…"} と書いた操作も、サーバーへ送らずに {@link Listener} で受ける（開発の道具が、ページだけを試すとき）。 */
     public void takeServerActions() { takesServerActions = true; }
 
     /** 映すファイルか HTML を替える。値は残る。大きさは、画面として出すときのもの（0 なら画面いっぱい）。 */
@@ -191,7 +191,7 @@ public final class OwnPage {
         });
     }
 
-    /** 画面からも HUD からも下げる。{@link #keep} した頁は残る。 */
+    /** 画面からも HUD からも下げる。{@link #keep} したページは残る。 */
     public void hide() {
         SessionContext session = session();
         if (session == null) return;
@@ -231,9 +231,9 @@ public final class OwnPage {
         }
     }
 
-    // ------------------------------------------------------------------ 頁に書いてあること
+    // ------------------------------------------------------------------ ページに書いてあること
 
-    /** 頁に書いてある操作の名前（ファイルが無ければ空）。サーバーへ送ると書いたものは入らない。 */
+    /** ページに書いてある操作の名前（ファイルが無ければ空）。サーバーへ送ると書いたものは入らない。 */
     public Set<String> actions() {
         ClientTemplate file = template != null ? ClientTemplateManager.getTemplate(template) : null;
         Set<String> names = new HashSet<>();

@@ -9,7 +9,7 @@ class SessionPaceTest {
     private static final double NEVER = Double.POSITIVE_INFINITY;
     private final SessionPace pace = new SessionPace();
 
-    /** 前のフレームで描いた頁の、次のフレーム。 */
+    /** 前のフレームで描いたページの、次のフレーム。 */
     private void drawnFrame(double now, int every) {
         pace.seen(now);
         pace.drawn(every);
@@ -21,7 +21,7 @@ class SessionPaceTest {
     void aSeenPageMovesOnlyWhenSomethingNeedsAFrame() {
         assertTrue(pace.due(0, 0, NEVER, false), "まだ 1 度も動かしていない");
         drawnFrame(16, 0);
-        assertFalse(pace.due(32, 16, NEVER, false), "止まった頁");
+        assertFalse(pace.due(32, 16, NEVER, false), "止まったページ");
         assertFalse(pace.due(32, 16, 17, false), "タイマーの期限の前");
         assertTrue(pace.due(33, 16, 17, false), "タイマーの期限");
         assertTrue(pace.due(32, 16, 0, false), "ビューが今要ると言う");
@@ -42,7 +42,7 @@ class SessionPaceTest {
         pace.drawn(33);
         pace.frame(16, true, false);
         pace.take();
-        assertTrue(pace.due(20, 16, 0, false), "同じ頁を何枚も出したら、一番短い拍");
+        assertTrue(pace.due(20, 16, 0, false), "同じページを何枚も出したら、一番短い拍");
     }
 
     @Test
@@ -59,7 +59,7 @@ class SessionPaceTest {
         assertFalse(pace.due(1024, 1008, NEVER, true), "見えない間は、Minecraft の中身のためには動かさない");
         pace.seen(1030);
         assertFalse(pace.hidden());
-        assertTrue(pace.touched(), "見えた頁は、すぐ動かす");
+        assertTrue(pace.touched(), "見えたページは、すぐ動かす");
     }
 
     @Test
@@ -77,9 +77,9 @@ class SessionPaceTest {
         for (int t = 0; t < 5000; t += 100) pace.frame(t, false, false);
         assertFalse(pace.hidden(), "まだ組んでいない");
         for (int t = 5000; t < 7000; t += 100) pace.frame(t, true, true);
-        assertFalse(pace.hidden(), "見えなくても動かす頁");
+        assertFalse(pace.hidden(), "見えなくても動かすページ");
         pace.take();
-        assertFalse(pace.due(6916, 6900, 0, false), "見えなくても動かす頁は、毎フレームではなく世界の面の拍");
+        assertFalse(pace.due(6916, 6900, 0, false), "見えなくても動かすページは、毎フレームではなく世界の面の拍");
         assertTrue(pace.due(6933, 6900, 0, false));
         pace.frame(7000, true, false);
         assertTrue(pace.hidden(), "指定を外したら休む");

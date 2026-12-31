@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
 /**
- * 頁を作る人が、世界の中で頁を試すためのブロックとアイテム。
+ * ページを作る人が、世界の中でページを試すためのブロックとアイテム。
  *
  * <ul>
  *   <li>ディスプレイブロック: 並べて制御棒で右クリックすると、つながった面が 1 枚の画面になり、選んだサイトを映す。</li>

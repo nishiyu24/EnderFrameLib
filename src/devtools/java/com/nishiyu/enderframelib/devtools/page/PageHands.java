@@ -14,23 +14,23 @@ import java.util.function.Supplier;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁 1 枚を外から操作する（EF13-4）。頁の試験も AI の道具も、ここだけを通す。裏のスレッドから呼び、それぞれの操作は、頁がそれを済ませて 1 フレーム
+ * ページ 1 枚を外から操作する（EF13-4）。ページの試験も AI の道具も、ここだけを通す。裏のスレッドから呼び、それぞれの操作は、ページがそれを済ませて 1 フレーム
  * 進んでから戻る。遊ぶ人の手と同じ入力を送るので、見えない要素や、ほかの物の下にある要素は押せない（{@link Missed}）。
  */
 public final class PageHands {
-    /** 操作できなかった。文は、頁を作る人に見せる。 */
+    /** 操作できなかった。文は、ページを作る人に見せる。 */
     public static final class Missed extends RuntimeException {
         public Missed(String why) { super(why); }
     }
 
-    /** 動きが止まるのを待つ上限（頁の時刻のミリ秒）。ずっと動く頁は、ここで進めるのをやめる。 */
+    /** 動きが止まるのを待つ上限（ページの時刻のミリ秒）。ずっと動くページは、ここで進めるのをやめる。 */
     private static final int MOST_SETTLE_MS = 1000;
     /** 次のフレームまでがこれより長ければ、動きは止まっている（時計の針のように、たまに変わるだけ）。 */
     private static final double STILL_MS = 100;
     /** 画像が届くのを待つ上限（実際の時間）。 */
     private static final long MOST_IMAGES_MS = 10_000;
 
-    /** 頁の点（CSS px）。 */
+    /** ページの点（CSS px）。 */
     public record Spot(double x, double y) {}
 
     private final SessionContext session;
@@ -48,7 +48,7 @@ public final class PageHands {
 
     public PageClock clock() { return clock; }
 
-    /** 頁の ID。 */
+    /** ページの ID。 */
     public String page() { return session.sessionId(); }
 
     // ------------------------------------------------------------------ 押す
@@ -110,7 +110,7 @@ public final class PageHands {
     /** 初めの要素。 */
     public ElementHandle at(String selector) { return ask(() -> session.view().elements().handle(one(selector))); }
 
-    /** 頁の点（CSS px）に見えている要素。 */
+    /** ページの点（CSS px）に見えている要素。 */
     public ElementHandle at(double x, double y) {
         return OnGame.call(() -> session.frame().committed().hitTest(x, y).map(HitResult::element)).orElseThrow(() -> new Missed("there is no element at " + x + ", " + y));
     }
@@ -120,7 +120,7 @@ public final class PageHands {
     /** 初めの要素の文字（前後と、続いた空白を詰めたもの）。 */
     public String text(String selector) { return ask(() -> one(selector).getTextContent().replaceAll("\\s+", " ").strip()); }
 
-    /** 画像が揃い、動きが止まるまで進める（ずっと動く頁は、1 秒ぶんで戻る）。 */
+    /** 画像が揃い、動きが止まるまで進める（ずっと動くページは、1 秒ぶんで戻る）。 */
     public void settle() {
         for (long end = System.currentTimeMillis() + MOST_IMAGES_MS; !imagesHere() && System.currentTimeMillis() < end; ) {
             clock.receive();
@@ -142,7 +142,7 @@ public final class PageHands {
         });
     }
 
-    /** 今の頁を撮る。1 CSS px を {@code density} 画素にする。 */
+    /** 今のページを撮る。1 CSS px を {@code density} 画素にする。 */
     public Picture picture(float density) { return OnGame.call(() -> pictureNow(density)); }
 
     /** {@link #picture} の、Minecraft のスレッドで動いている中から呼ぶ形。 */
@@ -174,7 +174,7 @@ public final class PageHands {
         return found;
     }
 
-    /** 要素を押せる所（真ん中）。頁の外か、送る箱の外にあれば、先に送って見せる。押せなければ {@link Missed}。 */
+    /** 要素を押せる所（真ん中）。ページの外か、送る箱の外にあれば、先に送って見せる。押せなければ {@link Missed}。 */
     public Spot spot(String selector) {
         boolean outside = ask(() -> {
             Spot at = middle(selector, one(selector));

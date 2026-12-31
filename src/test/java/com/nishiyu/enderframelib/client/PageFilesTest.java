@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** 頁の読んだファイルのうち、変わったものを答える（EF6-1）。 */
+/** ページの読んだファイルのうち、変わったものを答える（EF6-1）。 */
 class PageFilesTest {
     private final Map<String, String> disk = new HashMap<>(Map.of("mymod:a.html", "<p>1</p>", "mymod:a.css", "p{color:red}"));
     private final PageProblems problems = new PageProblems();
@@ -38,7 +38,7 @@ class PageFilesTest {
     void close() { McResourceText.client(null); }
 
     @Test
-    @DisplayName("1 つの変化は 1 度だけ答える（隠れた画面の頁は、戻るまで読み直さない）")
+    @DisplayName("1 つの変化は 1 度だけ答える（隠れた画面のページは、戻るまで読み直さない）")
     void eachChangeIsToldOnce() {
         assertFalse(files.changes().any());
         disk.put("mymod:a.html", "<p>2</p>");
@@ -50,7 +50,7 @@ class PageFilesTest {
     }
 
     @Test
-    @DisplayName("無い CSS は間違いとして残り、頁を読み直すと消える（EF13-2）")
+    @DisplayName("無い CSS は間違いとして残り、ページを読み直すと消える（EF13-2）")
     void aMissingFileIsAProblemOfThePage() {
         assertNull(files.style("gone.css"));
         assertNull(files.style("gone.css"));
@@ -58,7 +58,7 @@ class PageFilesTest {
         assertEquals(List.of(new PageProblem(ProblemKind.FILE, "gone.css", "", null, 0, 2), new PageProblem(ProblemKind.IMAGE, "gone.png", "", null, 0, 1)), problems.list());
         disk.put("gone.css", "p{}");
         files.style("gone.css");
-        assertEquals(List.of("gone.png"), problems.list().stream().map(PageProblem::subject).toList(), "置いたファイルは、頁を読み直さなくても消える");
+        assertEquals(List.of("gone.png"), problems.list().stream().map(PageProblem::subject).toList(), "置いたファイルは、ページを読み直さなくても消える");
         int version = files.version();
         files.opened(() -> disk.get("mymod:a.html"), SourcedText.own(disk.get("mymod:a.html")));
         assertEquals(List.of(), problems.list());
@@ -66,7 +66,7 @@ class PageFilesTest {
     }
 
     @Test
-    @DisplayName("頁が使っているファイルを、名前と今の中身で答える（EF13-2）")
+    @DisplayName("ページが使っているファイルを、名前と今の中身で答える（EF13-2）")
     void theUsedFilesAreReadAgain() {
         disk.put("mymod:a.css", "p{color:blue}");
         assertEquals(List.of("", "mymod:a.css"), files.used().stream().map(PageFiles.Used::written).toList());
@@ -87,7 +87,7 @@ class PageFilesTest {
     }
 
     @Test
-    @DisplayName("サーバーの頁に替わったら、HTML のファイルは見ない")
+    @DisplayName("サーバーのページに替わったら、HTML のファイルは見ない")
     void theServerWatchesItsOwnPages() {
         files.servedByServer(null);
         disk.put("mymod:a.html", "<p>2</p>");
@@ -95,7 +95,7 @@ class PageFilesTest {
     }
 
     @Test
-    @DisplayName("サーバーのフォルダーの画像: ほかのサーバーの頁では、遊ぶ人のフォルダーを見ない。このゲームの中のサーバーなら、同じフォルダーなので見る")
+    @DisplayName("サーバーのフォルダーの画像: ほかのサーバーのページでは、遊ぶ人のフォルダーを見ない。このゲームの中のサーバーなら、同じフォルダーなので見る")
     void imagesOfTheServersFolder() {
         for (boolean here : new boolean[]{false, true}) {
             PageFiles page = new PageFiles(problems, new WorkTimes(), () -> here);
@@ -109,13 +109,13 @@ class PageFilesTest {
             assertEquals("mymod:a.png", names.atServer("mymod:a.png"), "データパックの物かもしれない");
             assertNull(names.atServer("pages:rules.txt"), "画像だけ");
             page.opened(null, new SourcedText("<p>", com.nishiyu.enderframelib.resource.PageOrigin.OWN, "pages:shop.html"));
-            assertEquals("pages:a.png", names.here("a.png"), "遊ぶ人が開いた頁");
-            assertNull(names.atServer("mymod:a.png"), "サーバーの頁でなければ、頼まない");
+            assertEquals("pages:a.png", names.here("a.png"), "遊ぶ人が開いたページ");
+            assertNull(names.atServer("mymod:a.png"), "サーバーのページでなければ、頼まない");
         }
     }
 
     @Test
-    @DisplayName("ファイルに書いていない書き替えは、頁にだけ見せる。書いたら見張りに言わせず、ほかで変わったファイルには負ける（EF13-1）")
+    @DisplayName("ファイルに書いていない書き替えは、ページにだけ見せる。書いたら見張りに言わせず、ほかで変わったファイルには負ける（EF13-1）")
     void showsWhatIsNotSavedYet() {
         PageFiles.Used css = files.used().get(1);
         files.rewrite(css, "p{color:blue}");
@@ -142,7 +142,7 @@ class PageFilesTest {
         files.rewrite(files.used().getFirst(), "<p>3</p>");
         assertEquals("<p>3</p>", files.used().getFirst().file().text());
         files.opened(() -> disk.get("mymod:a.html"), SourcedText.own(disk.get("mymod:a.html")));
-        assertEquals("<p>1</p>", files.used().getFirst().file().text(), "頁を読み直したら、捨てる");
+        assertEquals("<p>1</p>", files.used().getFirst().file().text(), "ページを読み直したら、捨てる");
     }
 
     @Test
@@ -151,7 +151,7 @@ class PageFilesTest {
         for (boolean here : new boolean[]{false, true}) {
             PageFiles page = new PageFiles(problems, new WorkTimes(), () -> here);
             page.servedByServer("pages:shop.html");
-            assertNull(page.style("shop.css"), "本文は、サーバーが頁と一緒に送っている");
+            assertNull(page.style("shop.css"), "本文は、サーバーがページと一緒に送っている");
             assertEquals(here ? List.of("", "shop.css") : List.of(""), page.used().stream().map(PageFiles.Used::written).toList());
         }
     }

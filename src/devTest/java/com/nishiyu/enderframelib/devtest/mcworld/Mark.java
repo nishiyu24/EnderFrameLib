@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.devtest.mcworld;
 
 import org.jetbrains.annotations.Nullable;
 
-/** 頁に置く物 1 つ（{@link Brush} が受け取った描く命令を、HTML の要素 1 つにした物）。場所と大きさは、中の窓の左上からの画素。 */
+/** ページに置く物 1 つ（{@link Brush} が受け取った描く命令を、HTML の要素 1 つにした物）。場所と大きさは、中の窓の左上からの画素。 */
 sealed interface Mark {
     record Box(float x, float y, float w, float h) {
         boolean meets(Box o) { return x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h; }

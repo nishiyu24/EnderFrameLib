@@ -41,7 +41,7 @@ import java.util.regex.Pattern;
  *
  * <p>写しの名前は中身の SHA-256 なので、同じ中身は 1 つの写しを使い回し、資源パックで中身が替われば別の写しになる（書き換え中の写しを
  * 読みかけの再生と取り合わない）。読む大きさは動画の上限（{@link MediaSettings#maxVideoDownloadBytes}）まで。書きかけは一時の名前で書き、
- * 終えてから名前を付ける。名前と写しの対応は資源を読み直すまで覚え、2 回目からは何も読み書きしない（EF4-3）。頁が指す {@code file:} はここを通らない（{@link OsVideoDecoder} が断る）。</p>
+ * 終えてから名前を付ける。名前と写しの対応は資源を読み直すまで覚え、2 回目からは何も読み書きしない（EF4-3）。ページが指す {@code file:} はここを通らない（{@link OsVideoDecoder} が断る）。</p>
  */
 final class ResourceVideos {
     private final Function<String, InputStream> resources;
@@ -110,7 +110,7 @@ final class ResourceVideos {
                 }
             }
             Path target = dir.resolve(HexFormat.of().formatHex(sha.digest(), 0, 16) + extension(name));
-            synchronized (this) { // 1 つの頁の同じ動画は、同時に開かれる。名前を付けるのは初めの 1 つだけ
+            synchronized (this) { // 1 つのページの同じ動画は、同時に開かれる。名前を付けるのは初めの 1 つだけ
                 if (intact(target, total)) used(target); // 同じ中身の写しがある
                 else try {
                     Files.move(part, target, StandardCopyOption.ATOMIC_MOVE);

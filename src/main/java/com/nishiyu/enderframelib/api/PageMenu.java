@@ -47,7 +47,7 @@ import org.jetbrains.annotations.Nullable;
  */
 @ApiStatus.AvailableSince("2.0")
 public final class PageMenu {
-    /** 頁の枠の数の上限（サーバーから届く数も、この中かを見る）。 */
+    /** ページの枠の数の上限（サーバーから届く数も、この中かを見る）。 */
     private static final int MAX_SLOTS = 1024;
     private static final int TAKE_ONLY = 1, VIEW_ONLY = 2, NO_SHIFT_CLICK = 4;
 
@@ -164,7 +164,7 @@ public final class PageMenu {
 
     // ------------------------------------------------------------------ 実装から読む口
 
-    /** 頁の枠（番号の順）。 */
+    /** ページの枠（番号の順）。 */
     @ApiStatus.Internal
     public List<Slot> slots() { return Collections.unmodifiableList(slots); }
 

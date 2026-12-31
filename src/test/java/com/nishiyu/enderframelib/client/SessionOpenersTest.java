@@ -95,7 +95,7 @@ class SessionOpenersTest {
     }
 
     @Test
-    @DisplayName("世界の面を描く側は、頁を頼むだけでセッションを作らない。ID の無い面は頼みもしない（EF2-18）")
+    @DisplayName("世界の面を描く側は、ページを頼むだけでセッションを作らない。ID の無い面は頼みもしない（EF2-18）")
     void drawingASurfaceAsksForItsPage() {
         List<String> sent = new ArrayList<>();
         ServerLink.use(p -> sent.add(p.type().id().getPath()));
@@ -115,7 +115,7 @@ class SessionOpenersTest {
     }
 
     @Test
-    @DisplayName("テンプレートが無くて断った頁を、描くたびに頼み直さない")
+    @DisplayName("テンプレートが無くて断ったページを、描くたびに頼み直さない")
     void aRefusedPageIsNotAskedForOnEveryFrame() {
         List<String> sent = new ArrayList<>();
         ServerLink.use(p -> sent.add(p.type().id().getPath()));

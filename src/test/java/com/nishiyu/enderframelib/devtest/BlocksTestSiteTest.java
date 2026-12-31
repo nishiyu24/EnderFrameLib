@@ -24,8 +24,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 試験用サイト {@code enderframelib:blocks_test}（{@link BlocksTestSite}。手順は {@code docs/TEST_SPEC_DRAG_DROP.html}）を MOD のクライアントの
- * セッションで動かす: 頁の印で見本がつながり、ブロックをパレットから写す・並べ替える・パレットへ戻して消す・実行するが、画面の入力
- * （{@code SessionInput}）と世界の面の入力（照準の押下・押したままの移動・離す）の両方で、手元で読んだ頁とサーバーから届いた木の両方で効く。
+ * セッションで動かす: ページの印で見本がつながり、ブロックをパレットから写す・並べ替える・パレットへ戻して消す・実行するが、画面の入力
+ * （{@code SessionInput}）と世界の面の入力（照準の押下・押したままの移動・離す）の両方で、手元で読んだページとサーバーから届いた木の両方で効く。
  */
 public class BlocksTestSiteTest {
     private static final String SCREEN = "blocks_test_screen";
@@ -49,7 +49,7 @@ public class BlocksTestSiteTest {
         ClientWebManager.clearSession(SERVER);
     }
 
-    /** 開発の起動の MOD が読む頁（devTest の資源。ビルドがエンジンの見本から写す）。 */
+    /** 開発の起動の MOD が読むページ（devTest の資源。ビルドがエンジンの見本から写す）。 */
     static String page() throws IOException {
         try (InputStream in = BlocksTestSiteTest.class.getResourceAsStream("/data/enderframelib/enderframe_ui/blocks_test.html")) {
             assertNotNull(in, "blocks_test.html が devTest の資源に無い");
@@ -100,7 +100,7 @@ public class BlocksTestSiteTest {
 
     @Test
     void theSiteWiresItselfWhenThePageComesFromTheServer() throws IOException {
-        FromServer.page(SERVER, page(), W, H); // 制御棒がサイトを映すときと同じ: サーバーが頁の本文を送る
+        FromServer.page(SERVER, page(), W, H); // 制御棒がサイトを映すときと同じ: サーバーがページの本文を送る
         SessionContext s = ClientWebManager.getSession(SERVER);
         SessionTesting.step(s);
         assertEquals(SessionKind.SERVER, s.kind());

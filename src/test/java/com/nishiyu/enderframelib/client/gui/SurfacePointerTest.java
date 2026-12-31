@@ -17,7 +17,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** 世界の面のポインター（EF5-1）: 1 tick ごとの照準の点とキーの押下から、頁に何が届くか。 */
+/** 世界の面のポインター（EF5-1）: 1 tick ごとの照準の点とキーの押下から、ページに何が届くか。 */
 public class SurfacePointerTest {
     private static final String PAGE = "surface_pointer", OTHER = "surface_pointer_other";
     private static final String HTML = "<style>*{box-sizing:border-box}</style>"
@@ -161,7 +161,7 @@ public class SurfacePointerTest {
         pointer.tick(on("b"), null, PRESS, UP);
         ClientWebManager.clearSession(PAGE);
         pointer.tick(null, null, HELD, UP);
-        assertTrue(pointer.holding(), "閉じた頁の後ろのブロックを、続けて掘らない");
+        assertTrue(pointer.holding(), "閉じたページの後ろのブロックを、続けて掘らない");
         pointer.tick(null, null, UP, UP);
         assertFalse(pointer.holding());
     }
@@ -197,7 +197,7 @@ public class SurfacePointerTest {
         assertTrue(SurfacePointer.wheel(list, 0, -1));
         double now = s.nowMs();
         for (int i = 0; i < 40; i++) {
-            assertTrue(SurfacePointer.wheel(list, 0, -1), "端でも頁の物: " + i);
+            assertTrue(SurfacePointer.wheel(list, 0, -1), "端でもページの物: " + i);
             SessionTesting.step(s, now += 100);
         }
         assertEquals(200, SessionTesting.read(s, () -> page.node("list").getScrollTop()), 0.5);
@@ -216,9 +216,9 @@ public class SurfacePointerTest {
     @Test
     void aPageThatOverflowsScrollsUnlessItsBodyForbidsIt() {
         page.load("<div style='height:2000px'></div>");
-        for (int i = 0; i < 2; i++) assertTrue(SurfacePointer.wheel(at(50, 50), 0, 1), "上の端でも、長い頁の物");
+        for (int i = 0; i < 2; i++) assertTrue(SurfacePointer.wheel(at(50, 50), 0, 1), "上の端でも、長いページの物");
         page.load("<style>body{overflow:hidden}</style><div style='height:2000px'></div>");
-        assertFalse(SurfacePointer.wheel(at(50, 50), 0, 1), "スクロールさせない頁");
+        assertFalse(SurfacePointer.wheel(at(50, 50), 0, 1), "スクロールさせないページ");
     }
 
     /** タッチパッド: Minecraft は 1 目盛り溜まるごとに、最後の細かい量だけを知らせる。 */

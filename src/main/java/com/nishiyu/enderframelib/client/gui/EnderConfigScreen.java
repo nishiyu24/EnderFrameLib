@@ -58,7 +58,7 @@ public class EnderConfigScreen extends AbstractEnderScreen {
         if (this.config == null) {
             return "<html><body style=\"padding:24px;color:#f38ba8;\">" + ConfigTexts.html(this.texts.common("missing") + ": " + modId) + "</body></html>";
         }
-        // 頁を読み直しても（F5 ほか）下書きを今の設定で上書きしない（EF1-6）。欄へはこの後の状態の同期（data-model）が写す
+        // ページを読み直しても（F5 ほか）下書きを今の設定で上書きしない（EF1-6）。欄へはこの後の状態の同期（data-model）が写す
         if (!this.draftFilled) {
             this.draftFilled = true;
             for (EnderConfigManager.FieldSpec spec : this.config.fields) {
@@ -97,7 +97,7 @@ public class EnderConfigScreen extends AbstractEnderScreen {
         }
     }
 
-    /** 検索に合わない行と、合う行の無い区分を隠す。頁は読み直さない（入力中の値・フォーカス・日本語の変換を失わない）。 */
+    /** 検索に合わない行と、合う行の無い区分を隠す。ページは読み直さない（入力中の値・フォーカス・日本語の変換を失わない）。 */
     private void applySearchFilter() {
         if (this.config == null) return;
         String filter = this.currentSearchFilter;
@@ -164,7 +164,7 @@ public class EnderConfigScreen extends AbstractEnderScreen {
         onClose();
     }
 
-    /** 保存・取り消し・Esc のどれでも、頁を閉じて親の画面へ戻る。 */
+    /** 保存・取り消し・Esc のどれでも、ページを閉じて親の画面へ戻る。 */
     @Override
     public void onClose() {
         if (this.parentScreen == null) {

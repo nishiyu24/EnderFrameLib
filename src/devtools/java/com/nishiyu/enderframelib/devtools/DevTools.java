@@ -6,7 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 頁を作る人の道具（EF13-7）。本体とは別の JAR で、遊ぶ人は入れない。いつも同じ版の本体と組で動くので（違う版は、起動のときにローダーが理由を出して
+ * ページを作る人の道具（EF13-7）。本体とは別の JAR で、遊ぶ人は入れない。いつも同じ版の本体と組で動くので（違う版は、起動のときにローダーが理由を出して
  * 断る）、本体の内部の型を使ってよい。本体はこの MOD を知らず、道具の口（{@code META-INF/services}）で見つける。
  */
 public final class DevTools {

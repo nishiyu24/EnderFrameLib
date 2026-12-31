@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
-/** {@link Mark} の並びを、頁の要素の並びに保つ（論理の側だけ）。前と違う所だけを変える。 */
+/** {@link Mark} の並びを、ページの要素の並びに保つ（論理の側だけ）。前と違う所だけを変える。 */
 final class Board<N> {
     /** 要素を作る・変える口。 */
     interface Nodes<N> {

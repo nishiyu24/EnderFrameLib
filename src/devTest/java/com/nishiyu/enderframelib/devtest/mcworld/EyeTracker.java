@@ -61,7 +61,7 @@ final class EyeTracker {
     /**
      * 今の見え方。{@link Body#draw} の中で呼ぶ。
      *
-     * @param part 映す窓が、頁 {@code sheet} のうちに占める割合
+     * @param part 映す窓が、ページ {@code sheet} のうちに占める割合
      */
     Eye look(float partial, long tick, Part part, Sheet sheet) {
         camera.setup(level, body.self(), false, false, partial);

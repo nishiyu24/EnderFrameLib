@@ -16,11 +16,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** レシピを見る MOD（JEI・EMI・REI）へ、頁について答えること。相手の型は使わない（つなぐのは {@code client.jei} など）。 */
+/** レシピを見る MOD（JEI・EMI・REI）へ、ページについて答えること。相手の型は使わない（つなぐのは {@code client.jei} など）。 */
 public final class ViewerAnswers {
     private ViewerAnswers() {}
 
-    /** 頁が占める所。一覧はここを避ける（{@code aside}・{@code dialog[open]}・{@code data-jei-exclude} ほかを含む）。 */
+    /** ページが占める所。一覧はここを避ける（{@code aside}・{@code dialog[open]}・{@code data-jei-exclude} ほかを含む）。 */
     public static List<Rect2i> areas(@Nullable Screen screen) {
         List<Rect2i> out = new ArrayList<>();
         if (screen instanceof AbstractEnderContainerScreen<?> container) out.addAll(container.getWebExclusionZones());
@@ -29,7 +29,7 @@ public final class ViewerAnswers {
         return out;
     }
 
-    /** この位置（GUI の単位）の頁の要素が見せている {@link ItemStack} か {@link FluidAmount}。無ければ null。 */
+    /** この位置（GUI の単位）のページの要素が見せている {@link ItemStack} か {@link FluidAmount}。無ければ null。 */
     public static @Nullable Object under(@Nullable Screen screen, double x, double y) {
         Object found = null;
         if (screen instanceof AbstractEnderContainerScreen<?> container) {
@@ -55,7 +55,7 @@ public final class ViewerAnswers {
         return screen instanceof AbstractEnderContainerScreen<?> container ? container.getGhostTargets() : List.of();
     }
 
-    /** {@code value}（{@link ItemStack} か {@link FluidAmount}）を、この位置の頁の要素へ落とす。受ける要素が無ければ false。 */
+    /** {@code value}（{@link ItemStack} か {@link FluidAmount}）を、この位置のページの要素へ落とす。受ける要素が無ければ false。 */
     public static boolean drop(@Nullable Screen screen, @Nullable Object value, double x, double y) {
         if (!(value instanceof ItemStack) && !(value instanceof FluidAmount)) return false;
         for (GhostDropTarget target : targets(screen)) {

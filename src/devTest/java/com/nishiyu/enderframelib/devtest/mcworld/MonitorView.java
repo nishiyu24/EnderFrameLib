@@ -29,7 +29,7 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * モニターに映している遊び（クライアントで 1 つだけ。Minecraft のスレッドだけ）。頁はブロックの面に EnderFrameLib が貼るので、ここは中身（{@link Play}）を進め、
+ * モニターに映している遊び（クライアントで 1 つだけ。Minecraft のスレッドだけ）。ページはブロックの面に EnderFrameLib が貼るので、ここは中身（{@link Play}）を進め、
  * 続けられなくなったら片付ける。中の世界の欄の入れ替えは、外の世界を描き始める前（フレームの初め）と、刻みの終わりにだけ起きる。
  *
  * <p>遊ぶのをやめると（{@link #rest}）、中の世界から出て、最後にいた所の景色だけが、見る位置で奥が変わる窓として残る（{@link Pane}）。もう動かない。</p>
@@ -102,7 +102,7 @@ final class MonitorView implements Playing, AutoCloseable {
         return new Face.Lens(c.getPosition(), c.getLookVector(), c.getUpVector(), c.getLeftVector(), fov, (double) window().getWidth() / window().getHeight());
     }
 
-    /** 画面のうちの割合の場所（左上が 0）が指す、頁の中の場所。 */
+    /** 画面のうちの割合の場所（左上が 0）が指す、ページの中の場所。 */
     @Nullable
     Spot under(double x, double y) { return face.under(lens(), x * 2 - 1, 1 - y * 2); }
 
@@ -142,7 +142,7 @@ final class MonitorView implements Playing, AutoCloseable {
         return true;
     }
 
-    /** 見えていないときは、頁も 3D も進めない（中の世界へ入るところまでと、中の世界の刻みは進む）。 */
+    /** 見えていないときは、ページも 3D も進めない（中の世界へ入るところまでと、中の世界の刻みは進む）。 */
     private void frame() {
         if (ended()) return;
         if (resting()) {
@@ -243,7 +243,7 @@ final class MonitorView implements Playing, AutoCloseable {
 
     // ------------------------------------------------------------------ 催し
 
-    /** 頁の論理の側に今のフレームを頼む前に済ませる（今の目の位置が、このフレームに間に合う）。 */
+    /** ページの論理の側に今のフレームを頼む前に済ませる（今の目の位置が、このフレームに間に合う）。 */
     @SubscribeEvent(priority = EventPriority.HIGH)
     static void onFrame(RenderFrameEvent.Pre e) { if (now != null) now.frame(); }
 

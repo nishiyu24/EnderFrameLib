@@ -20,7 +20,7 @@ import org.lwjgl.opengl.GL30;
 
 /**
  * Minecraft の中身をテクスチャへ描く {@link McDrawing} が、Minecraft の描画先と視野を変えないこと。Minecraft の {@code RenderTarget} は作る・
- * 捨てるときに窓（0）を描画先にする。戻さないと、続けて貼る頁が Minecraft の画面でなく窓へ描かれ、そのフレームだけ頁が消える
+ * 捨てるときに窓（0）を描画先にする。戻さないと、続けて貼るページが Minecraft の画面でなく窓へ描かれ、そのフレームだけページが消える
  * （スクロールや描き直しで新しい文字・品物が見えるたびに画面が光った）。実の GL の見えない窓で確かめる（GL の無い機械では飛ばす）。
  */
 class McDrawingTargetTest {

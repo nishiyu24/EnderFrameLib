@@ -29,19 +29,19 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * ほかの MOD と一緒に動かしたときの実機の確認（EF7-2。{@code -Dcompat.check=recipe+world}。開発の起動だけ）: 平らな世界を作り、機械の画面から
- * レシピの画面へ行って戻り（recipe。JEI が要る）、世界に貼った画面の色と前後関係を画素で見て、描き直しの回数を数える（world）。頁の寿命
+ * レシピの画面へ行って戻り（recipe。JEI が要る）、世界に貼った画面の色と前後関係を画素で見て、描き直しの回数を数える（world）。ページの寿命
  * （{@link PagesCheck}。pages。ほかの MOD は要らない）も見る。trackers は {@link TrackersCheck}（追跡表示。EF3-3）、screens は
- * {@link ScreensCheck}（世界に置いた画面の描き直しと細かさ。EF3-2）、resting は {@link RestCheck}（要らない頁を動かさないこと。EF3-1）、
+ * {@link ScreensCheck}（世界に置いた画面の描き直しと細かさ。EF3-2）、resting は {@link RestCheck}（要らないページを動かさないこと。EF3-1）、
  * input は {@link InputCheck}（世界の画面への入力。EF5-1）、container は {@link ContainerCheck}（品物の枠のある画面。EF7-3）、
- * typing と keys は {@link TypingCheck}（頁の欄に打つこと。EF7-3）、duo は {@link DuoCheck}（専用サーバーに 2 人。EF7-3）、join は {@link JoinCheck}（EnderFrameLib の無いサーバー。EF10-1）、
+ * typing と keys は {@link TypingCheck}（ページの欄に打つこと。EF7-3）、duo は {@link DuoCheck}（専用サーバーに 2 人。EF7-3）、join は {@link JoinCheck}（EnderFrameLib の無いサーバー。EF10-1）、
  * settings は {@link SettingsCheck}（遊ぶ人の設定。EF5-2）、notices は {@link NoticesCheck}（画像が出ない理由の知らせ。EF5-3）、speech は {@link SpeechCheck}（日本語の表示と読み上げ。EF5-6）、
  * reload は {@link ReloadCheck}（ファイルを直したらすぐ替わること。EF6-1）、jei は {@link JeiCheck}（JEI との連携。EF6-5。JEI が要る）、
- * viewer は {@link ViewerCheck}（レシピを見る MOD と一緒の操作。EF7-5。JEI・EMI・REI のどれかが要る）、kubejs は {@link KubeCheck}（KubeJS の台本の頁。EF12-2。KubeJS が要る）、script は {@link ScriptCheck}（頁の {@code <script>}。EF12-3）、
+ * viewer は {@link ViewerCheck}（レシピを見る MOD と一緒の操作。EF7-5。JEI・EMI・REI のどれかが要る）、kubejs は {@link KubeCheck}（KubeJS の台本のページ。EF12-2。KubeJS が要る）、script は {@link ScriptCheck}（ページの {@code <script>}。EF12-3）、
  * example は {@link ExampleCheck}（見本の MOD。EF11-4。examples/tiny-quarry の JAR が要る）、
- * items は {@link ItemsCheck}（値で渡した品物の絵。EF11-2）、menu は {@link MenuCheck}（メニューの型を書かない容れ物の頁。EF11-3）、part は {@link PartCheck}（画面の一部に置いた頁。EF8-7）、tips は {@link TipsCheck}（ツールチップの頁。EF8-7）、place は {@link PlaceCheck}（頁が違う場所に出るフレームが無いこと。EF8-7）、
- * panel は {@link PanelCheck}（DevTools のパネルの全てのボタン）、overlap は通知・ツールチップ・JEI などが重なってもパネルが隠れないこと、shapes は世界・小さい窓・幅の変更・要素の多い頁（どちらも {@link PanelCheck}。EF13-12）、anyscreen は {@link GamePanelCheck}（頁でない画面と世界でのパネルと、「時間」の札。EF13-16）、
- * pagetime は {@link PageTimeCheck}（わざと遅くした頁の、開くまでと出ている間の時間。EF13-5）、known は {@link KnownPagesCheck}（入っている頁を探して試す札。EF13-3）、style は {@link StyleCheck}（パネルで CSS を直して保存する。EF13-1）、html は {@link HtmlCheck}（HTML・色・重なり・コンソール。EF13-9）、
- * busy は {@link BusyCheck}（重い頁があるときに待つ時間。EF3-10）、travel は {@link TravelCheck}（ディメンションの移動と復活。EF2-5）、
+ * items は {@link ItemsCheck}（値で渡した品物の絵。EF11-2）、menu は {@link MenuCheck}（メニューの型を書かない容れ物のページ。EF11-3）、part は {@link PartCheck}（画面の一部に置いたページ。EF8-7）、tips は {@link TipsCheck}（ツールチップのページ。EF8-7）、place は {@link PlaceCheck}（ページが違う場所に出るフレームが無いこと。EF8-7）、
+ * panel は {@link PanelCheck}（DevTools のパネルの全てのボタン）、overlap は通知・ツールチップ・JEI などが重なってもパネルが隠れないこと、shapes は世界・小さい窓・幅の変更・要素の多いページ（どちらも {@link PanelCheck}。EF13-12）、anyscreen は {@link GamePanelCheck}（ページでない画面と世界でのパネルと、「時間」の札。EF13-16）、
+ * pagetime は {@link PageTimeCheck}（わざと遅くしたページの、開くまでと出ている間の時間。EF13-5）、known は {@link KnownPagesCheck}（入っているページを探して試す札。EF13-3）、style は {@link StyleCheck}（パネルで CSS を直して保存する。EF13-1）、html は {@link HtmlCheck}（HTML・色・重なり・コンソール。EF13-9）、
+ * busy は {@link BusyCheck}（重いページがあるときに待つ時間。EF3-10）、travel は {@link TravelCheck}（ディメンションの移動と復活。EF2-5）、
  * perf は {@link PerfCheck}（実用に足るかの計測。EF0-1）。遊ぶ人の設定は、どの起動でも既定にしてから始め、
  * {@code -Dcompat.set=worldRepaints=Unlimited+worldSharpness=1x} の形で変えられる。結果は
  * ログの {@code [compat] 合／否} と、起動先の {@code compat/} の画像。相手の MOD は、起動先の {@code mods/} に置く。どの版の Minecraft でも同じ台本を流し、
@@ -296,7 +296,7 @@ public final class CompatCheck {
                 "Esc で閉じたら、見ている人もセッションも残らない（%d 人）", viewers());
     }
 
-    /** 毎フレーム動く頁に、レシピを見る MOD が毎フレーム範囲を聞いても、描画のスレッドでは文書を調べない（EF3-11）。 */
+    /** 毎フレーム動くページに、レシピを見る MOD が毎フレーム範囲を聞いても、描画のスレッドでは文書を調べない（EF3-11）。 */
     private static void asked() {
         SessionContext s = ClientWebManager.getSession(SampleMachine.INSTANCE);
         AtomicLong moves = new AtomicLong();
@@ -306,7 +306,7 @@ public final class CompatCheck {
         sleep(2000);
         long[] to = on(() -> new long[] {FRAMES.get(), s.stats().logicFrames(), s.stats().answered()});
         moves.set(Long.MIN_VALUE); // 止める
-        say(to[1] - from[1] > (to[0] - from[0]) / 2 && to[2] - from[2] <= 2, "動く頁に毎フレーム聞かれても、描画のスレッドで答えを作らない（%d フレーム、論理 %d フレーム、作った答え %d 個）",
+        say(to[1] - from[1] > (to[0] - from[0]) / 2 && to[2] - from[2] <= 2, "動くページに毎フレーム聞かれても、描画のスレッドで答えを作らない（%d フレーム、論理 %d フレーム、作った答え %d 個）",
                 to[0] - from[0], to[1] - from[1], to[2] - from[2]);
     }
 
@@ -346,7 +346,7 @@ public final class CompatCheck {
         OsInput.key(key, InputConstants.RELEASE);
     }
 
-    /** 機械の頁の数（まだ無ければ -1）。 */
+    /** 機械のページの数（まだ無ければ -1）。 */
     private static int number(String id) {
         return on(() -> {
             SessionContext s = ClientWebManager.getSession(SampleMachine.INSTANCE);
@@ -356,7 +356,7 @@ public final class CompatCheck {
         });
     }
 
-    /** 頁のボタンを画面の上から押す。 */
+    /** ページのボタンを画面の上から押す。 */
     private static void press() {
         doing(() -> {
             if (!(MC.screen instanceof SampleMachine.MachineScreen screen)) return;
@@ -408,7 +408,7 @@ public final class CompatCheck {
         paints("手に持った画面も");
     }
 
-    /** 画素で見る点: 名前・世界の点・頁の色（{@code null} なら頁の色でないこと）。 */
+    /** 画素で見る点: 名前・世界の点・ページの色（{@code null} ならページの色でないこと）。 */
     private record Spot(String name, double x, double y, double z, int @Nullable [] page, int @Nullable [] not) {}
 
     private static void probe(String when, boolean shaders) {
@@ -416,7 +416,7 @@ public final class CompatCheck {
             try (NativeImage img = Picture.take()) {
                 int[] plain = pixel(img, 7.0, -59.0, 8), page = pixel(img, 0.5, -58.5, 8);
                 // 白飛びを見る: シェーダーの下でも、素の Minecraft が光らせた物より明るくならない
-                say(shaders ? light(page) <= light(plain) + 24 : near(page, plain, 6), "%s 頁の灰色 %d,%d,%d は、素の Minecraft が光らせた同じ灰色の板 %d,%d,%d より明るく飛ばない", when,
+                say(shaders ? light(page) <= light(plain) + 24 : near(page, plain, 6), "%s ページの灰色 %d,%d,%d は、素の Minecraft が光らせた同じ灰色の板 %d,%d,%d より明るく飛ばない", when,
                         page[0], page[1], page[2], plain[0], plain[1], plain[2]);
             }
         });
@@ -434,7 +434,7 @@ public final class CompatCheck {
                     // シェーダーは光と色を作り替えるので、値は控えるだけにして、黒くつぶれていないかと色の順だけを見る
                     boolean good = s.page != null ? (shaders ? alike(got, s.page) : near(got, s.page, 6)) : !near(got, s.not, shaders ? 5 : 24);
                     say(good, "%s %s: 画面 %d,%d,%d%s", when, s.name, got[0], got[1], got[2],
-                            s.page != null ? String.format(Locale.ROOT, "（頁 %d,%d,%d）", s.page[0], s.page[1], s.page[2]) : "");
+                            s.page != null ? String.format(Locale.ROOT, "（ページ %d,%d,%d）", s.page[0], s.page[1], s.page[2]) : "");
                 }
             }
         });
@@ -447,7 +447,7 @@ public final class CompatCheck {
         return true;
     }
 
-    /** 明るさは違ってよいが、強い成分と弱い成分の順が頁と同じで、見える明るさか。 */
+    /** 明るさは違ってよいが、強い成分と弱い成分の順がページと同じで、見える明るさか。 */
     private static boolean alike(int[] got, int[] page) {
         int max = Math.max(got[0], Math.max(got[1], got[2]));
         if (max < 24) return false;

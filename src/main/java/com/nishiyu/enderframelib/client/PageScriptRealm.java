@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.client;
 import io.github.bulixengine.web.Element;
 import org.jetbrains.annotations.Nullable;
 
-/** 文書 1 つの、スクリプトの実行の場。頁の論理の側だけで使う。 */
+/** 文書 1 つの、スクリプトの実行の場。ページの論理の側だけで使う。 */
 public interface PageScriptRealm {
 
     /**

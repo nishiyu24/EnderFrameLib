@@ -27,12 +27,12 @@ public class WebViewport {
         Fit fit = fit(screenW, screenH, currentVirtualW, currentVirtualH, fullscreenResponsive, marginRatio);
         boolean resize = fullscreenResponsive && (currentVirtualW != fit.width() || currentVirtualH != fit.height());
         use(fit, resize, session);
-        // 窓いっぱいの頁のはみ出しは、右と下へ寄せる
+        // 窓いっぱいのページのはみ出しは、右と下へ寄せる
         this.offsetX = Math.max(0, Math.round((screenW - virtualWidth * this.guiScaleFactor) / 2.0f));
         this.offsetY = Math.max(0, Math.round((screenH - virtualHeight * this.guiScaleFactor) / 2.0f));
     }
 
-    /** 画面の一部に、GUI の 1 単位を 1 CSS px にして置く（EF8-7）。頁の大きさは、置く所と同じ。 */
+    /** 画面の一部に、GUI の 1 単位を 1 CSS px にして置く（EF8-7）。ページの大きさは、置く所と同じ。 */
     void place(int x, int y, int w, int h, @Nullable SessionContext session) {
         use(new Fit(w, h, 1f), w != virtualWidth || h != virtualHeight, session);
         this.offsetX = x;
@@ -54,7 +54,7 @@ public class WebViewport {
     /** {@link #place} が決める大きさ（ビューを作る前に聞く）。 */
     static PageSize partSize(int w, int h) { return PageSize.of(w, h, new Fit(w, h, 1f).dpr()); }
 
-    /** 窓に置いた頁の大きさ（CSS px）と、GUI の単位への倍率。 */
+    /** 窓に置いたページの大きさ（CSS px）と、GUI の単位への倍率。 */
     record Fit(int width, int height, float scale) {
         float dpr() { return (float) (scale * guiScale()); }
     }
@@ -69,11 +69,11 @@ public class WebViewport {
         float scaleX = (screenW * marginRatio) / Math.max(1, virtualW);
         float scaleY = (screenH * marginRatio) / Math.max(1, virtualH);
         float scale = Math.min(scaleX, scaleY);
-        return new Fit(virtualW, virtualH, Math.abs(scale - 1) < 1e-4f ? 1f : scale); // 等倍のつもりの頁を、丸めの誤差でぼかさない
+        return new Fit(virtualW, virtualH, Math.abs(scale - 1) < 1e-4f ? 1f : scale); // 等倍のつもりのページを、丸めの誤差でぼかさない
     }
 
     /**
-     * 画面いっぱいの頁（余白を残すなら {@code marginRatio} 倍）。ブラウザと同じく、CSS px = 実ピクセル ÷ デバイスピクセル比（OS の拡大率 × ズーム）。
+     * 画面いっぱいのページ（余白を残すなら {@code marginRatio} 倍）。ブラウザと同じく、CSS px = 実ピクセル ÷ デバイスピクセル比（OS の拡大率 × ズーム）。
      *
      * @param screenW 置く所の幅（GUI の単位）。Minecraft が切り上げた値なので、実ピクセルは窓の幅 {@code windowW} を超えない
      */
@@ -90,7 +90,7 @@ public class WebViewport {
         return PageSize.of(fit.width(), fit.height(), fit.dpr());
     }
 
-    /** 窓いっぱいに出す頁の 1 CSS px が、何画素か。 */
+    /** 窓いっぱいに出すページの 1 CSS px が、何画素か。 */
     public static float windowDensity() { return devicePixelRatio(osContentScale(), EnderFrameBuiltInConfig.CURRENT.uiZoomPercent); }
 
     /** デバイスピクセル比の下限（0 や負の値〈取得の失敗〉から守る）。 */

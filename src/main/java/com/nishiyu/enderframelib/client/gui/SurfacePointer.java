@@ -9,10 +9,10 @@ import java.util.function.Consumer;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 世界に貼った面を照準で指す 1 つのポインター（EF5-1）: 1 tick ごとの照準の点と、攻撃・使用のキーの押下から、頁へのホバー・押下・ドラッグ・解放を
+ * 世界に貼った面を照準で指す 1 つのポインター（EF5-1）: 1 tick ごとの照準の点と、攻撃・使用のキーの押下から、ページへのホバー・押下・ドラッグ・解放を
  * 決める。Minecraft には触らない（点とキーを渡すのは {@link WorldSurfaceInput}）。
  *
- * <p>面では攻撃も使用も、同じ左ボタンの押下にする（画面の中では、右ボタンは右ボタンのまま）。押している間は、照準が頁の外へ出ても同じ頁を押している
+ * <p>面では攻撃も使用も、同じ左ボタンの押下にする（画面の中では、右ボタンは右ボタンのまま）。押している間は、照準がページの外へ出ても同じページを押している
  * ままにし（窓の中のブラウザーと同じ）、外で離せば {@code click} にならない。</p>
  */
 final class SurfacePointer {
@@ -31,7 +31,7 @@ final class SurfacePointer {
 
     /** 文字の欄を押して離したとき、その点を渡す（書くための画面を開く）。 */
     private final Consumer<SurfaceHit> edit;
-    /** ポインターが乗っている頁（無ければ null）。 */
+    /** ポインターが乗っているページ（無ければ null）。 */
     private @Nullable String over;
     /** 押している点と、押しているキーの番号（押していなければ −1）。 */
     private @Nullable SurfaceHit held;
@@ -44,7 +44,7 @@ final class SurfacePointer {
         this.edit = edit;
     }
 
-    /** 頁で押したキーを、まだ離していないか。離すまで、そのキーは世界に効かない（頁が閉じても）。 */
+    /** ページで押したキーを、まだ離していないか。離すまで、そのキーは世界に効かない（ページが閉じても）。 */
     boolean holding() { return holder >= 0; }
 
     /** 押している点（押していなければ null）。 */
@@ -53,8 +53,8 @@ final class SurfacePointer {
     /**
      * 1 tick 進める。
      *
-     * @param aim  照準の先の頁の点（無ければ null）
-     * @param drag 押している頁の、今の照準の点（頁の外の点でもよい。分からなければ null）
+     * @param aim  照準の先のページの点（無ければ null）
+     * @param drag 押しているページの、今の照準の点（ページの外の点でもよい。分からなければ null）
      * @return 新しく押したか
      */
     boolean tick(@Nullable SurfaceHit aim, @Nullable SurfaceHit drag, Key... keys) {
@@ -82,7 +82,7 @@ final class SurfacePointer {
         return pressed;
     }
 
-    /** 離した頁の文字の欄にフォーカスがあれば、書く画面を開く。 */
+    /** 離したページの文字の欄にフォーカスがあれば、書く画面を開く。 */
     private boolean editing() {
         if (editTicks == 0 || released == null) return false;
         editTicks--;
@@ -106,7 +106,7 @@ final class SurfacePointer {
         holder = key;
     }
 
-    /** {@code at} で離す。null なら頁の外で離す（何も押したことにしない）。 */
+    /** {@code at} で離す。null ならページの外で離す（何も押したことにしない）。 */
     private void release(@Nullable SurfaceHit at) {
         if (held != null) ClientScreenInteractionManager.handleRelease(held.sessionId(), at != null ? at.pixelX() : -1, at != null ? at.pixelY() : -1, LEFT);
         released = at;
@@ -115,7 +115,7 @@ final class SurfacePointer {
         holder = -1;
     }
 
-    /** 画面が開いたなどで、照準の入力が途切れた: 押していたら頁の外で離す。今押しているキーの繰り返しは、押下に数えない。 */
+    /** 画面が開いたなどで、照準の入力が途切れた: 押していたらページの外で離す。今押しているキーの繰り返しは、押下に数えない。 */
     void interrupt() {
         if (holding()) release(null);
         editTicks = 0;
@@ -123,7 +123,7 @@ final class SurfacePointer {
     }
 
     /**
-     * 頁の点 {@code at} でホイールを回す。頁の物なら true（端に着いた一覧の上でも）、頁に受けるものが無ければ false。
+     * ページの点 {@code at} でホイールを回す。ページの物なら true（端に着いた一覧の上でも）、ページに受けるものが無ければ false。
      * Minecraft は、細かい量（タッチパッド）を 1 目盛り溜まるごとに 1 回だけ、最後の量を添えて知らせるので、1 目盛りに直す。
      */
     static boolean wheel(SurfaceHit at, double dx, double dy) {

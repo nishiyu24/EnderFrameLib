@@ -201,7 +201,7 @@ final class PerfCheck {
 
     // ------------------------------------------------------------------ 場面
 
-    /** F: エンジンをまだ 1 度も使っていないときに開く頁。 */
+    /** F: エンジンをまだ 1 度も使っていないときに開くページ。 */
     private static void first() {
         Opening o = PerfMeter.opening("perf_first", () -> server(p -> EnderFrameAPI.get().open(p, Ui.datapack(STILL).session("perf_first"))));
         note("F\t最長 %.1f\t映るまで %.1f", o.longest(), o.shown());
@@ -249,7 +249,7 @@ final class PerfCheck {
                 screens("B1", true);
             }
             command(BACK);
-            sleep(1500); // 頁は 1 秒で隠れる。隠れたと知らせる 1 度のフレームは数えない（EF3-1）
+            sleep(1500); // ページは 1 秒で隠れる。隠れたと知らせる 1 度のフレームは数えない（EF3-1）
             Pair back = pair("B2");
             for (Reading r : front == null ? List.of(back.paced) : List.of(front, back.paced)) {
                 if (r.logicPerSecond() > 0) say(false, "止まった画面の論理のフレームが動いた（%s %.1f 回/秒）", r == front ? "前" : "後ろ", r.logicPerSecond());
@@ -309,13 +309,13 @@ final class PerfCheck {
             value("D shown", o.shown());
             doing(() -> key(InputConstants.KEY_ESCAPE));
             emptied();
-            // 開く瞬間の内訳: 品物の無い頁を開くときと、ビューを 1 つ作るだけのとき
+            // 開く瞬間の内訳: 品物の無いページを開くときと、ビューを 1 つ作るだけのとき
             Opening plain = PerfMeter.opening("perf_plain", () -> server(p -> EnderFrameAPI.get().open(p, Ui.datapack(STILL).session("perf_plain"))));
-            value("参考 品物の無い頁 longest", plain.longest());
+            value("参考 品物の無いページ longest", plain.longest());
             doing(() -> key(InputConstants.KEY_ESCAPE));
             emptied();
             Opening pictures = PerfMeter.opening("perf_pictures", () -> server(p -> EnderFrameAPI.get().open(p, Ui.html(PerfContainer.pictures(now + 2 * ROUNDS)).size(178, 222).session("perf_pictures"))));
-            value("参考 品物の絵 54 個の頁 longest", pictures.longest());
+            value("参考 品物の絵 54 個のページ longest", pictures.longest());
             doing(() -> key(InputConstants.KEY_ESCAPE));
             emptied();
             value("参考 ビューを作る", on(() -> {
@@ -379,7 +379,7 @@ final class PerfCheck {
         }
     }
 
-    /** G: 閲覧者 40 人の頁で、毎 tick 50 個の値を変える。書き出し（普段は通信のスレッド）も 1 tick に含めるので、少し多めに出る。 */
+    /** G: 閲覧者 40 人のページで、毎 tick 50 個の値を変える。書き出し（普段は通信のスレッド）も 1 tick に含めるので、少し多めに出る。 */
     private static void viewers() {
         int people = 40, values = 50, ticks = 400;
         server(host -> {

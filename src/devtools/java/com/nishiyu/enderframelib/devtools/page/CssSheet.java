@@ -11,7 +11,7 @@ import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁の CSS の書いてある所 1 つ（EF13-1）。
+ * ページの CSS の書いてある所 1 つ（EF13-1）。
  *
  * @param at     どれか
  * @param file   ファイルの名前（ファイルでなければ null）
@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
  */
 record CssSheet(SheetId at, @Nullable String file, int line, int from, String css, boolean placed) {
 
-    /** 頁 {@code session} の全て（分かる限り、文書の順。{@code style="…"} は終わりに）。論理の側。 */
+    /** ページ {@code session} の全て（分かる限り、文書の順。{@code style="…"} は終わりに）。論理の側。 */
     static List<CssSheet> of(SessionContext session) {
         List<PageFiles.Used> used = new ArrayList<>(session.files().used());
         SourcedText page = used.removeFirst().file();

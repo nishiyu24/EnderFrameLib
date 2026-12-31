@@ -10,19 +10,19 @@ import org.junit.jupiter.api.Test;
 /** 世界の面の細かさと描き直しの間隔（EF3-2）。 */
 class SurfaceDetailTest {
 
-    /** 2 ブロックまで近づいても 1 倍で足りる頁だけを、1 倍で作る。 */
+    /** 2 ブロックまで近づいても 1 倍で足りるページだけを、1 倍で作る。 */
     @Test
     void onlyPagesDenserThanTheWindowCanShowStartCoarse() {
-        assertEquals(1f, SurfaceDetail.initial(WorldSharpness.AUTO, 1152, 768, 3, 2, 720, 70), "1 ブロック 384 px の頁。720p の窓では 257 画素に映る");
+        assertEquals(1f, SurfaceDetail.initial(WorldSharpness.AUTO, 1152, 768, 3, 2, 720, 70), "1 ブロック 384 px のページ。720p の窓では 257 画素に映る");
         assertEquals(1f, SurfaceDetail.initial(WorldSharpness.AUTO, 1152, 768, 3, 2, 1080, 70));
         assertEquals(2f, SurfaceDetail.initial(WorldSharpness.AUTO, 1152, 768, 3, 2, 1440, 70));
-        assertEquals(2f, SurfaceDetail.initial(WorldSharpness.AUTO, 192, 128, 3, 2, 720, 70), "1 ブロック 64 px の頁は、2 倍でも足りない");
+        assertEquals(2f, SurfaceDetail.initial(WorldSharpness.AUTO, 192, 128, 3, 2, 720, 70), "1 ブロック 64 px のページは、2 倍でも足りない");
         assertEquals(2f, SurfaceDetail.initial(WorldSharpness.AUTO, 1152, 768, 3, 2, 1080, 30), "狭い視野角では大きく映る");
         assertEquals(1f, SurfaceDetail.initial(WorldSharpness.AUTO, 1152, 100, 3, 2, 720, 70), "縦横比が違えば、詰まる方の辺で決める");
         assertEquals(2f, SurfaceDetail.initial(WorldSharpness.AUTO, 1152, 768, 0, 0, 720, 70), "面の大きさが分からなければ 2 倍");
     }
 
-    /** 遊ぶ人が決めた細かさは、頁の細かさや映り方では変わらない（EF5-2）。 */
+    /** 遊ぶ人が決めた細かさは、ページの細かさや映り方では変わらない（EF5-2）。 */
     @Test
     void thePlayersChoiceWinsOverWhatThePageNeeds() {
         for (int blocks : new int[] {0, 3}) {

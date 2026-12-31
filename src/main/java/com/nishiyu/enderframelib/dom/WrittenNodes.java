@@ -12,7 +12,7 @@ import java.util.function.BiPredicate;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁の本文を読んだ木と、その本文から始まった生きた文書の、同じ節の対（EF13-9）。生きた方は、値・一覧の行・スクリプトが足した要素で本文と違って
+ * ページの本文を読んだ木と、その本文から始まった生きた文書の、同じ節の対（EF13-9）。生きた方は、値・一覧の行・スクリプトが足した要素で本文と違って
  * いる。1 つに決まらない節は、対にしない。
  */
 public final class WrittenNodes {

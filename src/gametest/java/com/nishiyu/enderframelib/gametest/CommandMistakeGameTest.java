@@ -44,13 +44,13 @@ public class CommandMistakeGameTest {
         if (!"mymod:panel".equals(screen.getTemplateId())) bad.add("screen load: 無い UI で、画面のテンプレートが " + screen.getTemplateId() + " に替わった");
 
         run(helper, "ef screen load " + pos + " " + PAGE + " 96 64 mistake_board");
-        if (screen.getTemplateId() != null) bad.add("screen load: テンプレートの画面に頁を映しても、テンプレートのまま: " + screen.getTemplateId());
+        if (screen.getTemplateId() != null) bad.add("screen load: テンプレートの画面にページを映しても、テンプレートのまま: " + screen.getTemplateId());
 
-        // 頁を閉じた間に、同じ ID をほかのテンプレートが使った。画面を描き直しても、その状態を消さない
+        // ページを閉じた間に、同じ ID をほかのテンプレートが使った。画面を描き直しても、その状態を消さない
         run(helper, "ef session clear mistake_board");
         UIStateManager.getOrCreateState("mymod:panel", "mistake_board");
         run(helper, "ef screen draw " + pos);
-        if (UIStateManager.findState("mistake_board") == null || UIStateManager.pageIds().contains("mistake_board")) bad.add("screen draw: ほかのテンプレートの状態を消して頁にした");
+        if (UIStateManager.findState("mistake_board") == null || UIStateManager.pageIds().contains("mistake_board")) bad.add("screen draw: ほかのテンプレートの状態を消してページにした");
         // 画面に付いている ID がそのテンプレートのものなら、画面を替える前に断る
         fails(helper, bad, "ef screen load " + pos + " " + OTHER, conflict);
         if (!PAGE.equals(screen.getDatapackUiId())) bad.add("ID が使われていても、画面の UI が " + screen.getDatapackUiId() + " に替わった");
@@ -68,7 +68,7 @@ public class CommandMistakeGameTest {
         run(helper, "ef screen clear " + pos + " true");
 
         fails(helper, bad, "ef hologram spawn sideways " + pos + " " + PAGE + " 2 1 sideways", "Invalid orientation");
-        if (UIStateManager.find("holo_sideways") != null) bad.add("hologram spawn: 向きを間違えると、映す所の無い頁が残る");
+        if (UIStateManager.find("holo_sideways") != null) bad.add("hologram spawn: 向きを間違えると、映す所の無いページが残る");
         fails(helper, bad, "ef session clear nobody_has_this", "Session not found");
         fails(helper, bad, "ef publish a+b {x:1}", "Invalid");
         fails(helper, bad, "ef publish a,b {x:1}", "Invalid channel name");
@@ -77,7 +77,7 @@ public class CommandMistakeGameTest {
         String name = player.getGameProfile().getName();
         fails(helper, bad, "ef hud clear " + name + " nobody_has_this", "Session not found");
         fails(helper, bad, "ef item bind " + PAGE + " " + name + " 96 64 mistake_item", "not holding");
-        if (UIStateManager.find("mistake_item") != null) bad.add("item bind: 何も持っていないのに、頁を作った");
+        if (UIStateManager.find("mistake_item") != null) bad.add("item bind: 何も持っていないのに、ページを作った");
         EnderFrameServerState.onPlayerLogout(player);
         player.connection.disconnect(Component.literal("gametest done"));
 

@@ -28,7 +28,7 @@ import java.util.List;
  *
  * <ul>
  *   <li>ブロック {@code enderframelib:devtest_speaker_screen}: スピーカーへ結べる画面（{@link SpeakerScreenBlockEntity}）。
- *       並べて {@code /ef screen load} で頁を読み込む。</li>
+ *       並べて {@code /ef screen load} でページを読み込む。</li>
  *   <li>命令 {@code /efdev speaker <画面> <スピーカー>}・{@code /efdev speaker <画面> clear}: 画面の左下（master）のブロックに
  *       スピーカーの位置を結ぶ・外す。音は結んだ位置から出る。</li>
  * </ul>

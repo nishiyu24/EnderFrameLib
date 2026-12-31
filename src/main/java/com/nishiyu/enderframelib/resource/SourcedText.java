@@ -3,9 +3,9 @@ package com.nishiyu.enderframelib.resource;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁の本文と、その出どころ（EF10-4）。本文が無ければ {@link #NONE}。
+ * ページの本文と、その出どころ（EF10-4）。本文が無ければ {@link #NONE}。
  *
- * @param at 読んだファイルの名前（{@code ns:ui/shop.html}。頁の中の相対の名前は、ここから見る。{@link PageNames}）。ファイルでなければ null
+ * @param at 読んだファイルの名前（{@code ns:ui/shop.html}。ページの中の相対の名前は、ここから見る。{@link PageNames}）。ファイルでなければ null
  */
 public record SourcedText(String text, PageOrigin origin, @Nullable String at) {
     public static final SourcedText NONE = new SourcedText("", PageOrigin.SERVER, null);

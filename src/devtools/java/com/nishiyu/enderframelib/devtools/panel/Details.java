@@ -102,7 +102,7 @@ final class Details {
         return won != null && won.rule() != at;
     }
 
-    /** 書いてある属性と文字（その場で直せる）、頁が動いてから付いた属性、欄の今の値の順。 */
+    /** 書いてある属性と文字（その場で直せる）、ページが動いてから付いた属性、欄の今の値の順。 */
     static List<Map<String, String>> attributes(ElementFacts facts, HtmlTab html, EditRows edits) {
         Details to = new Details();
         WrittenElement written = facts.written();

@@ -24,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 /**
- * 本物の HUD と画面が描く命令の受け口。GL へは出さず、頁に置く物 {@link Mark} の並びにする。塗りは塗りのまま、文字は {@link Pen} から文字のまま、
+ * 本物の HUD と画面が描く命令の受け口。GL へは出さず、ページに置く物 {@link Mark} の並びにする。塗りは塗りのまま、文字は {@link Pen} から文字のまま、
  * 絵と品物は {@link Stamps} の絵 1 枚として受ける。名指しで受けない描き方は {@link Strokes} が姿にまとめる。
  */
 final class Brush extends GuiGraphics {

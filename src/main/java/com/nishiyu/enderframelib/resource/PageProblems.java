@@ -8,13 +8,13 @@ import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁 1 つで起きた、頁を作る人が直せる間違い（EF13-2）。同じものは 1 つにまとめて数える。頁を読み直すと空になる。覚えるだけで、見せるのは
+ * ページ 1 つで起きた、ページを作る人が直せる間違い（EF13-2）。同じものは 1 つにまとめて数える。ページを読み直すと空になる。覚えるだけで、見せるのは
  * DevTools。どのスレッドからでもよい。
  */
 public final class PageProblems {
     /** 覚える種類の数の上限。毎回違う文の失敗で、覚える量が増え続けないように。 */
     static final int MOST = 100;
-    /** この始まりのクラスは、頁を作る人のものではない。 */
+    /** この始まりのクラスは、ページを作る人のものではない。 */
     private static final List<String> NOT_THEIRS = List.of("java.", "javax.", "jdk.", "sun.", "io.github.bulixengine.", "net.minecraft.", "com.mojang.", "com.nishiyu.enderframelib.");
 
     private record Key(ProblemKind kind, String subject, String detail, @Nullable String file, int line) {}
@@ -55,12 +55,12 @@ public final class PageProblems {
         return all;
     }
 
-    /** 最後に失敗した Java のコードの、例外の種類と所（無ければ空）。頁を読み直しても残る。 */
+    /** 最後に失敗した Java のコードの、例外の種類と所（無ければ空）。ページを読み直しても残る。 */
     public synchronized String lastFailure() { return lastFailure; }
 
     /** {@code subject} が使えるようになった（無かったファイルを置いた）。 */
     public synchronized void fixed(ProblemKind kind, String subject) { found.keySet().removeIf(key -> key.kind == kind && key.subject.equals(subject)); }
 
-    /** 頁を読み直した。 */
+    /** ページを読み直した。 */
     public synchronized void clear() { found.clear(); }
 }

@@ -17,7 +17,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 
 /**
- * わざと壊した頁の間違いが、ログを開かずに全て分かるか（{@code -Dcompat.check=problems}。EF13-2）。頁は {@code devtest_broken.html}。
+ * わざと壊したページの間違いが、ログを開かずに全て分かるか（{@code -Dcompat.check=problems}。EF13-2）。ページは {@code devtest_broken.html}。
  */
 final class ProblemsCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -33,7 +33,7 @@ final class ProblemsCheck {
         doing(() -> MC.gui.getChat().clearMessages(false));
         PagesCheck.server(p -> EnderFrameAPI.get().open(p, Ui.template("enderframelib:devtest_broken").instance(ID)).onAction("sell", (who, data) -> { throw new IllegalStateException("nothing to sell"); }));
         if (!until(() -> ClientWebManager.getSession(ID) != null && on(() -> MC.screen != null), 10_000)) {
-            say(false, "壊した頁が開かない");
+            say(false, "壊したページが開かない");
             return;
         }
         ClientWebManager.getSession(ID).post(() -> {

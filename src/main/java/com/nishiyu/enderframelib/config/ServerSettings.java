@@ -11,8 +11,8 @@ import com.nishiyu.enderframelib.loader.SettingsFile.Values;
  *
  * <p>ファイルを見張るスレッドが全ての値をまとめて差し替えるので、覚えておかずに、使うたびに {@link #now()} から読む。</p>
  *
- * @param maxPages            共有の HTML の頁の数の上限（本人だけの頁は数えない）
- * @param idleMinutes         見る人も更新も無い HTML の頁を片付けるまでの分
+ * @param maxPages            共有の HTML のページの数の上限（本人だけのページは数えない）
+ * @param idleMinutes         見る人も更新も無い HTML のページを片付けるまでの分
  * @param maxPagesPerPlayer   1 人だけのために開いておく UI の数の上限
  * @param maxTemplateStates   持ち主のブロックが無いテンプレートの状態の数の上限
  * @param actionIntervalMs    1 つの UI の操作を、長い平均でこの間隔に 1 回まで受ける（ms）

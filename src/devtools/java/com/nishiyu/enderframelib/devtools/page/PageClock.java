@@ -4,27 +4,27 @@ import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.renderer.PagePicture;
 import java.util.Map;
 
-/** 頁の時刻の進め方。裏のスレッドから呼ぶ（{@link OnGame}）。 */
+/** ページの時刻の進め方。裏のスレッドから呼ぶ（{@link OnGame}）。 */
 public sealed interface PageClock {
     /** 1 フレーム進める。 */
     void frame();
 
     /**
      * ビューが次にフレームを要るまでのミリ秒（動きが無ければ無限大）。回る 3D のことは、ビューは知らない（{@link SessionContext#moves}）。確定した
-     * フレームを描いてから聞くので、まだ描いていないだけの頁を、動いていると見ない。
+     * フレームを描いてから聞くので、まだ描いていないだけのページを、動いていると見ない。
      */
     double untilNext();
 
-    /** 頁の外から届く物（画像）を受け取らせる。自分で進める頁では、時刻は動かない: 待った長さが、頁の姿に出ない。 */
+    /** ページの外から届く物（画像）を受け取らせる。自分で進めるページでは、時刻は動かない: 待った長さが、ページの姿に出ない。 */
     void receive();
 
     /** {@code ms} ミリ秒、時間を進める。 */
     void pass(double ms);
 
-    /** 頁の今の時刻（ミリ秒）。 */
+    /** ページの今の時刻（ミリ秒）。 */
     double now();
 
-    /** 画面に出していない頁: 決まった歩みで自分で進めるので、同じ操作なら、いつ動かしても同じ姿になる。 */
+    /** 画面に出していないページ: 決まった歩みで自分で進めるので、同じ操作なら、いつ動かしても同じ姿になる。 */
     final class Steered implements PageClock {
         private static final double FRAME = 1000 / 60.0;
 
@@ -54,7 +54,7 @@ public sealed interface PageClock {
         @Override public double now() { return now; }
     }
 
-    /** 画面か世界に出ている頁: ゲームが進めるのを待つ。 */
+    /** 画面か世界に出ているページ: ゲームが進めるのを待つ。 */
     final class Live implements PageClock {
         private static final long MOST_MS = 2000;
 
@@ -62,7 +62,7 @@ public sealed interface PageClock {
 
         public Live(SessionContext session) { this.session = session; }
 
-        /** 今までに頼んだことが済んだフレームを待つ。用の無い頁はゲームが休ませるので、起こす。 */
+        /** 今までに頼んだことが済んだフレームを待つ。用の無いページはゲームが休ませるので、起こす。 */
         @Override
         public void frame() {
             long before = OnGame.await(session.ask(session::finished));

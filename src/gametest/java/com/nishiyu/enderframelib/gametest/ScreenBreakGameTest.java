@@ -14,7 +14,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 画面のブロックは、手で壊しても、コマンドで消しても、頁を残さない（EF7-3）。 */
+/** 画面のブロックは、手で壊しても、コマンドで消しても、ページを残さない（EF7-3）。 */
 @GameTestHolder(EnderFrameLib.MODID)
 @PrefixGameTestTemplate(false)
 public class ScreenBreakGameTest {
@@ -29,9 +29,9 @@ public class ScreenBreakGameTest {
                 "setblock " + text(at) + " stone")) {
             TestScreens.place(helper.getLevel(), at, Direction.NORTH, 2, 1);
             run(helper, "ef screen load " + text(at) + " " + PAGE + " 96 64 " + ID);
-            if (!UIStateManager.pageIds().contains(ID)) bad.add(command + " の前に、画面の頁が無い");
+            if (!UIStateManager.pageIds().contains(ID)) bad.add(command + " の前に、画面のページが無い");
             run(helper, command);
-            if (UIStateManager.pageIds().contains(ID)) bad.add(command + " の後に、頁が残った");
+            if (UIStateManager.pageIds().contains(ID)) bad.add(command + " の後に、ページが残った");
             for (BlockPos rest : List.of(at, beside)) {
                 if (helper.getLevel().getBlockEntity(rest) instanceof EnderScreenBlockEntity screen && screen.getScreenWidth() != 1) bad.add(command + " の後に、残りのブロックが画面のまま");
             }

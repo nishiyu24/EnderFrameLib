@@ -23,7 +23,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 入っている頁の一覧（EF13-3）。 */
+/** 入っているページの一覧（EF13-3）。 */
 class KnownPageTest {
     @AfterEach
     void stop() {
@@ -36,7 +36,7 @@ class KnownPageTest {
     private static PathPackResources pack(Path at, String id) { return new PathPackResources(new PackLocationInfo(id, Component.literal(id), PackSource.DEFAULT, java.util.Optional.empty()), at); }
 
     @Test
-    @DisplayName("MOD・資源パック・フォルダー・データパックの頁が、名前の順に、どこのものかと一緒に並ぶ。頁でない物は並ばない")
+    @DisplayName("MOD・資源パック・フォルダー・データパックのページが、名前の順に、どこのものかと一緒に並ぶ。ページでない物は並ばない")
     void listsEveryPage(@TempDir Path game) throws IOException {
         Path mod = game.resolve("mod"), pack = game.resolve("pack");
         write(mod.resolve("assets/mymod/enderframe_ui/shop.html"), "<p>mod</p>");
@@ -49,13 +49,13 @@ class KnownPageTest {
         try (var packs = new MultiPackResourceManager(PackType.CLIENT_RESOURCES, List.of(pack(mod, "mod/mymod"), pack(pack, "file/pack")))) {
             List<KnownPage> all = KnownPage.all(packs, folder, List.of(ResourceLocation.parse("mymod:shop"), ResourceLocation.parse("a:server"), ResourceLocation.parse("pages:my")));
             assertEquals(List.of(new KnownPage("a:server", true, "data"), new KnownPage("mymod:shop", false, "file/pack"), new KnownPage("mymod:shop", true, "data"),
-                    new KnownPage("mymod:sub/deep", false, "mod/mymod"), new KnownPage("pages:my", false, "enderframelib/pages")), all, "上に重なったパックの物。フォルダーの頁は 1 度だけ");
+                    new KnownPage("mymod:sub/deep", false, "mod/mymod"), new KnownPage("pages:my", false, "enderframelib/pages")), all, "上に重なったパックの物。フォルダーのページは 1 度だけ");
             assertEquals(all.size(), all.stream().map(KnownPage::key).distinct().count());
         }
         McResourceText.folder(folder);
         McResourceText.client(name -> name.equals("mymod:enderframe_ui/shop.html") ? SourcedText.own("<p data-if=open>{{price}}</p>", name) : null);
         assertEquals(Map.of("gold", Set.of()), new KnownPage("pages:my", false, "").needs());
         assertEquals(List.of("open", "price"), List.copyOf(new KnownPage("mymod:shop", false, "").needs().keySet()));
-        assertEquals(Map.of(), new KnownPage("mymod:gone", false, "").needs(), "無くなった頁");
+        assertEquals(Map.of(), new KnownPage("mymod:gone", false, "").needs(), "無くなったページ");
     }
 }

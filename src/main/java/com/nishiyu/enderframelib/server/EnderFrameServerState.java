@@ -38,7 +38,7 @@ public final class EnderFrameServerState {
         ServerTargetSyncHandler.onServerTick(server);
         PlayerRateLimiter.runWaiting(PlayerRateLimiter.now()); // 回数の上限で待たせた入力の値
 
-        // UI の変わった値と、替わった頁を送る
+        // UI の変わった値と、替わったページを送る
         UIStateManager.tickAll();
 
         if (server.getTickCount() % CLEANUP_INTERVAL_TICKS == 0) UIStateManager.evictIdlePages(System.currentTimeMillis());

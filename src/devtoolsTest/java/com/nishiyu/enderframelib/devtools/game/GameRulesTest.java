@@ -51,7 +51,7 @@ class GameRulesTest {
     }
 
     @Test
-    @DisplayName("世界の中の頁の欄に打つ画面も、頁の画面と見る（どの頁かを答え、Ctrl 付きのキーを通す）")
+    @DisplayName("世界の中のページの欄に打つ画面も、ページの画面と見る（どのページかを答え、Ctrl 付きのキーを通す）")
     void typingIntoThePageOfAWorldIsAPageToo() {
         assertEquals("block:minecraft:overworld/1,2,3", GameScreen.page(new InvisibleInputScreen("block:minecraft:overworld/1,2,3", null)));
         assertNull(GameScreen.page(null));

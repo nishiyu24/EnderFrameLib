@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 1 つの頁が使う外部の画像の合計の上限（EF4-5）の数え方。 */
+/** 1 つのページが使う外部の画像の合計の上限（EF4-5）の数え方。 */
 class PageImagesTest {
     private final PageImages images = new PageImages(100);
 
@@ -23,11 +23,11 @@ class PageImagesTest {
         assertTrue(images.refused("b") && images.full());
         assertEquals(USE, images.ask("c", 40));
         assertEquals(100, images.total());
-        assertEquals(REFUSE, images.ask("b", 41), "頁が変わらなければ、答えも変わらない");
+        assertEquals(REFUSE, images.ask("b", 41), "ページが変わらなければ、答えも変わらない");
     }
 
     @Test
-    @DisplayName("頁の画像が入れ替わっていれば、断る前に、今使っているものだけを 1 度数え直す")
+    @DisplayName("ページの画像が入れ替わっていれば、断る前に、今使っているものだけを 1 度数え直す")
     void aSwappedPageIsCountedAgainOnce() {
         images.ask("a", 60);
         images.ask("b", 40);
@@ -44,7 +44,7 @@ class PageImagesTest {
     }
 
     @Test
-    @DisplayName("全て使っている頁では、数え直しても、前からある画像を残して新しい画像を断る")
+    @DisplayName("全て使っているページでは、数え直しても、前からある画像を残して新しい画像を断る")
     void imagesInUseKeepTheirPlace() {
         images.ask("a", 60);
         images.ask("b", 40);
@@ -58,7 +58,7 @@ class PageImagesTest {
     }
 
     @Test
-    @DisplayName("頁から消えた画像の覚えは、数え直すと消える。文書が替われば全て忘れる")
+    @DisplayName("ページから消えた画像の覚えは、数え直すと消える。文書が替われば全て忘れる")
     void namesDoNotPileUp() {
         images.ask("a", 100);
         for (int i = 0; i < 50; i++) images.ask("gone" + i, 10);

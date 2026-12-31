@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 /** 場面の絵を覚えておく鍵（EF13-4・EF13-13）。 */
 class McContentKeyTest {
     @Test
-    @DisplayName("同じ ID で開き直した頁の場面は、閉じた頁の絵を使わない")
+    @DisplayName("同じ ID で開き直したページの場面は、閉じたページの絵を使わない")
     void aReopenedPageDoesNotShowTheOldScene() {
         McContent closed = new McContent("quarry"), reopened = new McContent("quarry");
         assertEquals(closed.sceneKey("pit"), closed.sceneKey("pit"));

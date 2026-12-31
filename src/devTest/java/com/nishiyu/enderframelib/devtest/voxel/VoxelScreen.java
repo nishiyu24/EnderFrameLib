@@ -35,7 +35,7 @@ public final class VoxelScreen extends AbstractEnderScreen {
     private final int radius;
     private boolean asked;
     private volatile VoxelGame game;
-    /** 頁がポインターを捕捉している（カーソルを隠して窓に閉じ込めている。Minecraft のスレッド）。 */
+    /** ページがポインターを捕捉している（カーソルを隠して窓に閉じ込めている。Minecraft のスレッド）。 */
     private boolean captured;
 
     /** 手で遊ぶ画面。 */
@@ -43,7 +43,7 @@ public final class VoxelScreen extends AbstractEnderScreen {
         this(Pool.BUILDERS, 8);
     }
 
-    /** @param radius 世界の半径（塊）。負なら同じ頁を 3D なしで動かす（費用を比べる相手） */
+    /** @param radius 世界の半径（塊）。負なら同じページを 3D なしで動かす（費用を比べる相手） */
     public VoxelScreen(Executor builders, int radius) {
         super(Component.literal("Voxel"), "devtest_voxel_" + opened++, 0, 0);
         this.builders = builders;
@@ -51,7 +51,7 @@ public final class VoxelScreen extends AbstractEnderScreen {
         setHtmlResource(PAGE);
     }
 
-    /** 場面が動いているか（頁を読み終えてから作る。Minecraft のスレッド）。 */
+    /** 場面が動いているか（ページを読み終えてから作る。Minecraft のスレッド）。 */
     boolean ready() {
         SessionContext session = ClientWebManager.getSession(getWebSessionId());
         if (game != null || session == null) return game != null;
@@ -90,7 +90,7 @@ public final class VoxelScreen extends AbstractEnderScreen {
     @Override
     protected double toWebY(double mouseY) { return captured ? support().mouse()[1] : super.toWebY(mouseY); }
 
-    /** 捕捉の間の Esc は捕捉を解く（頁がメニューを開く）。捕捉していなければ画面を閉じる。 */
+    /** 捕捉の間の Esc は捕捉を解く（ページがメニューを開く）。捕捉していなければ画面を閉じる。 */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (captured && keyCode == GLFW.GLFW_KEY_ESCAPE) {
@@ -107,7 +107,7 @@ public final class VoxelScreen extends AbstractEnderScreen {
         super.removed();
     }
 
-    /** 頁の大きさ（CSS px）。 */
+    /** ページの大きさ（CSS px）。 */
     int pageWidth() { return getVirtualWidth(); }
 
     int pageHeight() { return getVirtualHeight(); }

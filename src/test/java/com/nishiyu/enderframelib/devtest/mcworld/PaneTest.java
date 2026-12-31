@@ -40,7 +40,7 @@ class PaneTest {
         return new double[] {(v.x / tall / 2 + 1) / 2, (1 - v.y / tall) / 2};
     }
 
-    /** どこから見ても、どの奥行きの物も、目と窓を結ぶ線の上に映る（窓の四隅は、いつも頁の四隅）。 */
+    /** どこから見ても、どの奥行きの物も、目と窓を結ぶ線の上に映る（窓の四隅は、いつもページの四隅）。 */
     @Test
     void everythingIsSeenThroughTheWindow() {
         for (Direction into : Direction.Plane.HORIZONTAL) for (double[] eye : new double[][] {{2.4, 0, 0}, {0.5, 1, -0.4}, {6, -5, 0.6}, {1.2, 4, 3}, {30, 12, -2}}) {
@@ -114,7 +114,7 @@ class PaneTest {
         assertFalse(sight.sees(sight.at(0, 0, 2)), "壁の向こうは見えない");
     }
 
-    /** 「画面を消す」の当たり（{@link Idle}）は、頁が描く場所と同じ。遊んでいる間は出ない。 */
+    /** 「画面を消す」の当たり（{@link Idle}）は、ページが描く場所と同じ。遊んでいる間は出ない。 */
     @Test
     void theMenuIsWhereItIsDrawn() throws Exception {
         String template = "mcworld:pane_test", id = "pane_test";

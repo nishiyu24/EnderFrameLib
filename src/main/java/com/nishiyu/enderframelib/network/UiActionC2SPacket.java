@@ -8,7 +8,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁の動作（{@code onclick="server:…"}・{@code sendServerAction}）をサーバーへ知らせる。
+ * ページの動作（{@code onclick="server:…"}・{@code sendServerAction}）をサーバーへ知らせる。
  *
  * <p>動作の書き方 {@code [server:]名前[:引数]} を読むのは {@link #of} だけで、パケットには分けた後の名前と値が入る。以前は画面・HUD・
  * 世界の面で読み方が違い、面では {@code server:buy:sword} の引数が失われていた。</p>
@@ -55,7 +55,7 @@ public record UiActionC2SPacket(String instanceId, String action, String element
         return written.startsWith(PREFIX);
     }
 
-    /** 動作に引数が書いてあるか。頁に書いた引数は、イベントが自動で付ける値（クリックの位置など）に勝つ。 */
+    /** 動作に引数が書いてあるか。ページに書いた引数は、イベントが自動で付ける値（クリックの位置など）に勝つ。 */
     public static boolean hasArgument(String written) {
         return written.indexOf(':', isForServer(written) ? PREFIX.length() : 0) >= 0;
     }

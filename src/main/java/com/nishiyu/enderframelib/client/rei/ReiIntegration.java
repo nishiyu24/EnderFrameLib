@@ -31,8 +31,8 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * レシピビューア REI との連携（EF7-5）。使う MOD は何も書かなくてよい: 頁の範囲を一覧が避け、頁の品物からレシピを引け、一覧の品物を頁へ落とせる。
- * REI のキーはコンテナの画面でしか効かないので、ほかの頁（サーバーが開いた頁など）では、こちらがキーを見て引く。
+ * レシピビューア REI との連携（EF7-5）。使う MOD は何も書かなくてよい: ページの範囲を一覧が避け、ページの品物からレシピを引け、一覧の品物をページへ落とせる。
+ * REI のキーはコンテナの画面でしか効かないので、ほかのページ（サーバーが開いたページなど）では、こちらがキーを見て引く。
  */
 @REIPluginClient
 public final class ReiIntegration implements REIClientPlugin {
@@ -82,7 +82,7 @@ public final class ReiIntegration implements REIClientPlugin {
         return stack.getValue() instanceof ItemStack item ? item : null;
     }
 
-    /** 一覧から運んでいる物を、頁へ落とす。 */
+    /** 一覧から運んでいる物を、ページへ落とす。 */
     static final class PageDrops implements DraggableStackVisitor<Screen> {
         @Override
         public <R extends Screen> boolean isHandingScreen(R screen) { return !ViewerAnswers.targets(screen).isEmpty(); }

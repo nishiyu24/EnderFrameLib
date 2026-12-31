@@ -70,7 +70,7 @@ class HudListTest {
     }
 
     @Test
-    @DisplayName("HUD を閉じてすぐ同じ ID で画面を開いても、その頁は HUD に出ない")
+    @DisplayName("HUD を閉じてすぐ同じ ID で画面を開いても、そのページは HUD に出ない")
     void aClosedHudIsNotShownAgainWithTheNextPage() {
         fromMod("b:hud").close();
         ClientWebManager.initOrBindSession("b:hud", "<p>screen</p>", null, 100, 100, false);

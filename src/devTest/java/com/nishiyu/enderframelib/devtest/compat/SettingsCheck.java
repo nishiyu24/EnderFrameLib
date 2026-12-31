@@ -42,7 +42,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundSource;
 import org.lwjgl.openal.AL10;
 
-/** 遊ぶ人の設定（EF5-2）とサーバーの設定（EF6-3）が効くことの実機の確認（{@code -Dcompat.check=settings}）: どれも、頁を開いたまま変える。 */
+/** 遊ぶ人の設定（EF5-2）とサーバーの設定（EF6-3）が効くことの実機の確認（{@code -Dcompat.check=settings}）: どれも、ページを開いたまま変える。 */
 final class SettingsCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final EnderFrameBuiltInConfig CONFIG = EnderFrameBuiltInConfig.CURRENT;
@@ -82,7 +82,7 @@ final class SettingsCheck {
         shot("settings-hud-hidden");
         say(file("enderframelib.json").contains("\"showHud\": false"), "隠したことを設定ファイルに書く");
         sleep(1500);
-        say(on(() -> !session("settings_hud").stats().shown(ClientFrameClock.now()) && !session("settings_hud").view().isClosed()), "隠した頁は、閉じずに待つ");
+        say(on(() -> !session("settings_hud").stats().shown(ClientFrameClock.now()) && !session("settings_hud").view().isClosed()), "隠したページは、閉じずに待つ");
         doing(() -> CompatCheck.key(InputConstants.KEY_H));
         sleep(200);
         hud("もう一度押すと", true);
@@ -171,33 +171,33 @@ final class SettingsCheck {
     private static void sharpness() {
         CONFIG.worldSharpness = WorldSharpness.ONE;
         place(1, -60, 12, STILL, "1152 768", "settings_dense");
-        place(5, -60, 12, SWATCHES, "96 64", "settings_plain"); // 自動なら 2 倍で作る頁（screens の台本）
+        place(5, -60, 12, SWATCHES, "96 64", "settings_plain"); // 自動なら 2 倍で作るページ（screens の台本）
         shown(2);
         command("tp @a 0.5 -60 11.2 0 0");
         sleep(1500);
         say(density("settings_dense") == 1f && density("settings_plain") == 1f, "1 倍にすると、寄っても 1 倍のまま（%.1f 倍と %.1f 倍）", density("settings_dense"), density("settings_plain"));
         command("tp @a 0.5 -60 0.5 0 0");
         CONFIG.worldSharpness = WorldSharpness.TWO;
-        say(until(() -> density("settings_dense") == 2f && density("settings_plain") == 2f, 3000), "2 倍にすると、開いている頁も離れたまま 2 倍になる（%.1f 倍と %.1f 倍）",
+        say(until(() -> density("settings_dense") == 2f && density("settings_plain") == 2f, 3000), "2 倍にすると、開いているページも離れたまま 2 倍になる（%.1f 倍と %.1f 倍）",
                 density("settings_dense"), density("settings_plain"));
         CONFIG.worldSharpness = WorldSharpness.AUTO;
         cleared();
     }
 
-    /** 設定の距離より遠い画面は、頁を頼まず、消えている。近いホログラムは残る。 */
+    /** 設定の距離より遠い画面は、ページを頼まず、消えている。近いホログラムは残る。 */
     private static void distance() {
         CONFIG.worldDistance = 32;
         place(1, -60, 48, MOVING, "1152 768", "settings_far");
         sleep(2000);
-        say(on(() -> session("settings_far")) == null, "遠い画面の頁を開かない");
+        say(on(() -> session("settings_far")) == null, "遠い画面のページを開かない");
         say(on(SettingsCheck::blank), "遠い画面は、消えている");
         shot("settings-far-hidden");
         CONFIG.worldDistance = 64;
-        say(until(() -> on(() -> session("settings_far") != null && session("settings_far").stats().repaints() > 0), 10_000) && until(() -> !on(SettingsCheck::blank), 3000), "距離を戻すと、頁が映る");
+        say(until(() -> on(() -> session("settings_far") != null && session("settings_far").stats().repaints() > 0), 10_000) && until(() -> !on(SettingsCheck::blank), 3000), "距離を戻すと、ページが映る");
         shot("settings-far-shown");
         CONFIG.worldDistance = 32;
         sleep(500);
-        say(rates(1500).getOrDefault("settings_far", 0.0) == 0, "また縮めると、開いた頁も描かない");
+        say(rates(1500).getOrDefault("settings_far", 0.0) == 0, "また縮めると、開いたページも描かない");
         CONFIG.worldDistance = 64;
         cleared();
 
@@ -258,7 +258,7 @@ final class SettingsCheck {
         return on(() -> source() < 0 ? 0f : AL10.alGetSourcef(source(), AL10.AL_GAIN));
     }
 
-    /** 鳴っている頁の動画の音源（無ければ -1）。Minecraft の音源は、距離で弱める割合が 1、頁は 2。 */
+    /** 鳴っているページの動画の音源（無ければ -1）。Minecraft の音源は、距離で弱める割合が 1、ページは 2。 */
     private static int source() {
         for (int s = 1; s < 2048; s++) {
             if (AL10.alIsSource(s) && AL10.alGetSourcef(s, AL10.AL_ROLLOFF_FACTOR) == 2f && AL10.alGetSourcei(s, AL10.AL_SOURCE_STATE) == AL10.AL_PLAYING) return s;
@@ -268,7 +268,7 @@ final class SettingsCheck {
 
     private static SessionContext session(String id) { return ClientWebManager.getSession(id); }
 
-    /** 遠い画面の面が、どこも同じ暗い色か（頁の中身が無い）。26 の Minecraft は遠いブロックに薄い霧をかけるので、色は決め打ちしない。 */
+    /** 遠い画面の面が、どこも同じ暗い色か（ページの中身が無い）。26 の Minecraft は遠いブロックに薄い霧をかけるので、色は決め打ちしない。 */
     private static boolean blank() {
         try (NativeImage img = Picture.take()) {
             int[] first = pixel(img, 0.5, -59, 48);

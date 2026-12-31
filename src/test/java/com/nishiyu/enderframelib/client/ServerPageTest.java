@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 /**
- * サーバーの頁が替わったとき、生きている文書のどこを直し、どこを残すか（{@link ServerPage}。EF8-2）。無作為な編集でも、はじめから新しい頁を
+ * サーバーのページが替わったとき、生きている文書のどこを直し、どこを残すか（{@link ServerPage}。EF8-2）。無作為な編集でも、はじめから新しいページを
  * 開いたのと同じ絵になることは {@link ServerPageParityTest} が見る。
  */
 class ServerPageTest {
@@ -96,7 +96,7 @@ class ServerPageTest {
     }
 
     @Test
-    @DisplayName("サーバーが読んだ CSS は head の先頭に入り、次の頁で替わり、無くなれば消える")
+    @DisplayName("サーバーが読んだ CSS は head の先頭に入り、次のページで替わり、無くなれば消える")
     void theServerCssGoesFirst() {
         String html = "<html><head><style id=own>p{}</style></head><body></body></html>";
         show(html, "body{color:red}", new CompoundTag());
@@ -142,7 +142,7 @@ class ServerPageTest {
     // ------------------------------------------------------------------ 残す
 
     @Test
-    @DisplayName("頁が替わっていない所では、クライアントの書き込みが残る。替わった所は、サーバーの頁が勝つ")
+    @DisplayName("ページが替わっていない所では、クライアントの書き込みが残る。替わった所は、サーバーのページが勝つ")
     void whatThePageDidNotChangeIsLeftAlone() {
         show("<p id=t>old</p><div id=slot><span id=note>draft</span></div>");
         node("note").setTextContent("mine");
@@ -157,7 +157,7 @@ class ServerPageTest {
     }
 
     @Test
-    @DisplayName("頁を替えても、スクロールの位置・フォーカス・ホバー・打った文字が残る")
+    @DisplayName("ページを替えても、スクロールの位置・フォーカス・ホバー・打った文字が残る")
     void scrollFocusHoverAndTypingSurvive() {
         String style = "<style>#list{width:100px;height:40px;overflow:auto}#row{width:200px;height:200px}#btn{display:block;width:80px;height:30px}</style>";
         String rest = "<input id=name value=server><button id=btn>b</button>";
@@ -189,9 +189,9 @@ class ServerPageTest {
         assertTrue(SessionTesting.read(session, () -> node("btn").matches(":hover")));
     }
 
-    /** 7H-7D の D-1: 頁が届き直すと、MOD が付けた品物の名前が外れていた。 */
+    /** 7H-7D の D-1: ページが届き直すと、MOD が付けた品物の名前が外れていた。 */
     @Test
-    @DisplayName("品物の画像に付けた名前は、頁が替わっても残る")
+    @DisplayName("品物の画像に付けた名前は、ページが替わっても残る")
     void itemNamesSurvive() {
         show("<p><img id=named src='item:minecraft:diamond'></p><img id=untitled title='' src='item:minecraft:diamond'>");
         node("named").setAttribute("title", "Diamond"); // MOD（ImageTitles）が後から付ける属性
@@ -203,7 +203,7 @@ class ServerPageTest {
     // ------------------------------------------------------------------ 値の束縛
 
     @Test
-    @DisplayName("{{鍵}} の文は、頁を替えても今の値で出て、その後の値にも付いていく")
+    @DisplayName("{{鍵}} の文は、ページを替えても今の値で出て、その後の値にも付いていく")
     void placeholdersFollowTheState() {
         show("<p id=a>HP {{hp}}</p><p id=b title='{{hp}}'>x</p><p id=c>{{hp}}</p>", values("hp", "10"));
         Element c = node("c");
@@ -271,7 +271,7 @@ class ServerPageTest {
 
     /** {@code docs/COMMAND_GUIDE.html} の 3.6 とレシピ A が案内する書き方（{@code /ef patch} の代わり。EF8-2）。 */
     @Test
-    @DisplayName("文字・スタイル・クラス・表示は、頁を書き換えずに値だけで替えられる")
+    @DisplayName("文字・スタイル・クラス・表示は、ページを書き換えずに値だけで替えられる")
     void valuesReplaceWhatPatchingDid() {
         show("<p id=title data-bind=title>waiting</p><p id=hp>HP: {{hp}} / 1000</p><div id=bar data-bind='style.width:bar' style='height:4px'></div>"
                 + "<b id=phase class=badge data-class='visible:phase2'>2</b><i id=run data-if=running>running</i>");
@@ -304,7 +304,7 @@ class ServerPageTest {
     // ------------------------------------------------------------------ 文書が替わったとき
 
     @Test
-    @DisplayName("画面を作り直した後に届いた同じ頁も、全部当てる")
+    @DisplayName("画面を作り直した後に届いた同じページも、全部当てる")
     void aReplacedDocumentGetsTheWholePage() {
         SessionContext session = show("<p id=p>x</p>");
         Element before = node("p");

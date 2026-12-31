@@ -23,7 +23,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
- * {@code /ef debug}: 開いている頁ごとの大きさ・仕事の回数・画素の量・最後の失敗を、1 秒数えて出す（EF0-2）。不具合の報告に貼れるように、全文を
+ * {@code /ef debug}: 開いているページごとの大きさ・仕事の回数・画素の量・最後の失敗を、1 秒数えて出す（EF0-2）。不具合の報告に貼れるように、全文を
  * 写す口を付け、URL と入力の値は出さない。サーバーの側は {@code /ef debug server}（クライアントが知らない続きはサーバーへ渡る）。
  */
 public final class ClientDebug {
@@ -43,7 +43,7 @@ public final class ClientDebug {
         String text() { return count == 0 ? "" : String.format(Locale.ROOT, " (%.1f ms each, up to %.1f)", ms / count, most); }
     }
 
-    /** 重い頁が分かるように、数える間だけ聞く（EF13-5。内訳は DevTools の時間の札）。 */
+    /** 重いページが分かるように、数える間だけ聞く（EF13-5。内訳は DevTools の時間の札）。 */
     static final class Heard implements WorkListener {
         private final Spent logic = new Spent(), draw = new Spent();
 
@@ -55,7 +55,7 @@ public final class ClientDebug {
     }
 
     /**
-     * 1 つの頁の 1 行。回数は 1 秒あたり。
+     * 1 つのページの 1 行。回数は 1 秒あたり。
      *
      * @param logicTime   論理の 1 フレームの時間（していなければ空）
      * @param repaintTime 描き直し 1 回の時間
@@ -88,7 +88,7 @@ public final class ClientDebug {
      * 1 秒数える。
      *
      * @param everyTick true を返すまで、tick ごとに呼ぶ口
-     * @param done      数え始めたときの数（頁の ID ごと）と、数えた時間（秒）
+     * @param done      数え始めたときの数（ページの ID ごと）と、数えた時間（秒）
      */
     static void count(Consumer<BooleanSupplier> everyTick, BiConsumer<Map<String, Count>, Double> done) {
         Map<String, Count> before = new HashMap<>();
@@ -125,7 +125,7 @@ public final class ClientDebug {
         return lines(rows, WebHudRenderer.trackerBoards(), all == null ? 0 : all.cpuBytes(), all == null ? 0 : all.gpuBytes(), Minecraft.getInstance().getFps());
     }
 
-    /** 初めの 1 行がまとめ、残りは重い頁から順に 1 行ずつ。 */
+    /** 初めの 1 行がまとめ、残りは重いページから順に 1 行ずつ。 */
     static List<String> lines(List<Row> rows, int boards, long cpuBytes, long gpuBytes, int fps) {
         List<String> out = new ArrayList<>();
         out.add(String.format(Locale.ROOT, "EnderFrameLib client: %d fps, %d page(s), %d shown, %d tracker board(s), pixels %s CPU + %s GPU", fps, rows.size(),

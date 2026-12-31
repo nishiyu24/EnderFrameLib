@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** 要らない頁の論理のフレームを動かさない（EF3-1）: 止まった頁・見えない頁・拍の合う頁・休んだ後の時計。 */
+/** 要らないページの論理のフレームを動かさない（EF3-1）: 止まったページ・見えないページ・拍の合うページ・休んだ後の時計。 */
 class SessionRestTest {
     private static final String ID = "session_rest";
     private static final int FRAME = 10;
@@ -59,7 +59,7 @@ class SessionRestTest {
     }
 
     @Test
-    @DisplayName("見えていて止まった頁は動かさず、変えたら次のフレームで組む")
+    @DisplayName("見えていて止まったページは動かさず、変えたら次のフレームで組む")
     void aStillPageRestsUntilItChanges() {
         load("<div id=a style='width:40px;height:20px;background:#c00'></div>");
         assertEquals(0, frames(300, true));
@@ -71,7 +71,7 @@ class SessionRestTest {
     }
 
     @Test
-    @DisplayName("同じ所に照準が当たっているだけの止まった頁は動かさない。頁が変わったら、動かない照準の下を調べ直す")
+    @DisplayName("同じ所に照準が当たっているだけの止まったページは動かさない。ページが変わったら、動かない照準の下を調べ直す")
     void aRestingPointerDoesNotWakeThePage() {
         load("<style>div{width:50px;height:50px}#b:hover{background:#0c0}</style><div id=a></div><div id=b></div>");
         session.input().hover(10, 60);
@@ -125,7 +125,7 @@ class SessionRestTest {
     }
 
     @Test
-    @DisplayName("動く頁は、世界の面では描き直す拍、画面では毎フレーム動かす")
+    @DisplayName("動くページは、世界の面では描き直す拍、画面では毎フレーム動かす")
     void aMovingPageFollowsThePaceOfItsSurface() {
         load("<p id=n>0</p>");
         AtomicInteger calls = new AtomicInteger();
@@ -148,7 +148,7 @@ class SessionRestTest {
     }
 
     @Test
-    @DisplayName("見えない頁は休む: requestAnimationFrame は止まり、タイマーは 1 秒に 1 度まで。見えたら溜まった変更をまとめて出す")
+    @DisplayName("見えないページは休む: requestAnimationFrame は止まり、タイマーは 1 秒に 1 度まで。見えたら溜まった変更をまとめて出す")
     void anUnseenPageRestsAndCatchesUpWhenSeen() {
         load("<p id=n>0</p><div id=a style='width:40px;height:20px'></div>");
         AtomicInteger frames = new AtomicInteger(), ticks = new AtomicInteger();
@@ -194,7 +194,7 @@ class SessionRestTest {
     }
 
     @Test
-    @DisplayName("描いている頁は、ほかの知らせが無くても隠れない")
+    @DisplayName("描いているページは、ほかの知らせが無くても隠れない")
     void drawingAloneKeepsAPageVisible() {
         load("<p>x</p>");
         for (int i = 0; i < 300; i++) {
@@ -206,7 +206,7 @@ class SessionRestTest {
     }
 
     @Test
-    @DisplayName("背を向けた、止まった頁は 1 度も動かさない")
+    @DisplayName("背を向けた、止まったページは 1 度も動かさない")
     void anUnseenStillPageNeverMoves() {
         load("<p>x</p>");
         frames(110, false);
@@ -214,7 +214,7 @@ class SessionRestTest {
     }
 
     @Test
-    @DisplayName("見えない間に入れ替えた頁は、見えたときに出る")
+    @DisplayName("見えない間に入れ替えたページは、見えたときに出る")
     void aPageLoadedOutOfSightIsShownWhenSeen() {
         load("<p id=n style='width:40px'>old</p>");
         frames(110, false);
@@ -228,7 +228,7 @@ class SessionRestTest {
     }
 
     @Test
-    @DisplayName("見えなくても動かすと決めた頁は、休まない")
+    @DisplayName("見えなくても動かすと決めたページは、休まない")
     void aPageMayAskToRunOutOfSight() {
         load("<p id=n>0</p>");
         AtomicInteger calls = new AtomicInteger();
@@ -245,7 +245,7 @@ class SessionRestTest {
     }
 
     @Test
-    @DisplayName("Java で変えた場面は、止まった頁でも描き直す。自分で回る場面は動かし続ける")
+    @DisplayName("Java で変えた場面は、止まったページでも描き直す。自分で回る場面は動かし続ける")
     void scenesWakeTheirPage() {
         load("<mc-scene id=s style='display:block;width:50px;height:50px'></mc-scene>");
         frames(5, true);
@@ -261,12 +261,12 @@ class SessionRestTest {
     }
 
     @Test
-    @DisplayName("テンプレート変数は、見えている頁の分だけ、使う頁だけに写す")
+    @DisplayName("テンプレート変数は、見えているページの分だけ、使うページだけに写す")
     void variablesAreReadOnlyForPagesThatShowThem() {
         load("<p>x</p>");
         envReads = 0;
         frames(100, true);
-        assertEquals(0, envReads, "変数の無い頁");
+        assertEquals(0, envReads, "変数の無いページ");
         load("<p id=n>{{@player.health}}</p>");
         envReads = 0;
         assertTrue(frames(100, true) <= 12, "写すときだけ動く");

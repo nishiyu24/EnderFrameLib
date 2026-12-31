@@ -8,11 +8,11 @@ import com.nishiyu.enderframelib.network.UiPlacement;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1 つのセッションの、サーバーの UI（{@code UIState}）との同期: 届いた頁と値を文書へ当てる・まだ届いていない頁を頼む間隔・画面の大きさを
- * 誰が決めるか（M4-6b で {@link SessionContext} から分けた。EF8-2 で、サーバーは文書を持たず、頁の本文を送るようになった）。
+ * 1 つのセッションの、サーバーの UI（{@code UIState}）との同期: 届いたページと値を文書へ当てる・まだ届いていないページを頼む間隔・画面の大きさを
+ * 誰が決めるか（M4-6b で {@link SessionContext} から分けた。EF8-2 で、サーバーは文書を持たず、ページの本文を送るようになった）。
  */
 public final class ServerSync {
-    /** 頁を頼み直すまでの間隔（ミリ秒）。 */
+    /** ページを頼み直すまでの間隔（ミリ秒）。 */
     private static final double REQUEST_INTERVAL_MS = 2000;
 
     private final SessionContext session;
@@ -20,16 +20,16 @@ public final class ServerSync {
     private final ServerPage page = new ServerPage();
     /** 最後に受け取った「開く」の番号（{@link ClientWebManager#closeUnused} が、見終わった知らせに添える）。 */
     private volatile int received;
-    /** 最後に頁を頼んだゲームの時刻（まだ頼んでいなければ、どの時刻からも十分に前）。 */
+    /** 最後にページを頼んだゲームの時刻（まだ頼んでいなければ、どの時刻からも十分に前）。 */
     private double requestedAt = Double.NEGATIVE_INFINITY;
     /**
      * GUI など、クライアントが画面の大きさを自分で決めているセッションか。そうでない（ブロック・アイテム・ホログラムの
-     * ように世界に貼る）セッションは、サーバーが決めた頁の大きさを使う。
+     * ように世界に貼る）セッションは、サーバーが決めたページの大きさを使う。
      */
     private boolean explicitSize;
-    /** 頼んだ頁を待ち始めた時刻（{@link WorkTimes#now}。待っていないか、測っていなければ 0）。 */
+    /** 頼んだページを待ち始めた時刻（{@link WorkTimes#now}。待っていないか、測っていなければ 0）。 */
     private volatile long waitedFrom;
-    /** 次に届く頁は、今の文書との違いを当てるのではなく、新しい文書に映す（{@link #readAgain}）。{@code arrived} は、新しい文書を待っている頁。 */
+    /** 次に届くページは、今の文書との違いを当てるのではなく、新しい文書に映す（{@link #readAgain}）。{@code arrived} は、新しい文書を待っているページ。 */
     private boolean again;
     private @Nullable OpenUiS2CPacket arrived;
 
@@ -49,7 +49,7 @@ public final class ServerSync {
     /**
      * 「開く」が届いた（Minecraft のスレッド。論理の側が当てるのは後）。
      *
-     * @param template 届いてすぐ読んだテンプレート（サーバーの HTML の頁なら null）
+     * @param template 届いてすぐ読んだテンプレート（サーバーの HTML のページなら null）
      * @param from     届いた時刻（{@link System#nanoTime}）
      * @param read     {@code template} を読み終えた時刻
      */
@@ -66,7 +66,7 @@ public final class ServerSync {
         return received;
     }
 
-    /** 頁を頼む間隔を空ける。頼むべきなら true。 */
+    /** ページを頼む間隔を空ける。頼むべきなら true。 */
     public boolean shouldRequestSync() {
         double now = session.nowMs();
         if (now - requestedAt <= REQUEST_INTERVAL_MS) return false;
@@ -79,29 +79,29 @@ public final class ServerSync {
         page.forget();
     }
 
-    /** 新しい文書の見張りが揃った（論理の側）。待っていた頁を、空の文書を 1 フレームも見せずに映す。 */
+    /** 新しい文書の見張りが揃った（論理の側）。待っていたページを、空の文書を 1 フレームも見せずに映す。 */
     void documentReady() {
         OpenUiS2CPacket next = arrived;
         arrived = null;
         if (next != null) show(next, null);
     }
 
-    /** 頁を初めから作り直す（論理の側）。サーバーに頼み、届くまでは今の頁のまま。 */
+    /** ページを初めから作り直す（論理の側）。サーバーに頼み、届くまでは今のページのまま。 */
     void readAgain() {
         again = true;
         request();
     }
 
-    /** サーバーに、頁を頼む。 */
+    /** サーバーに、ページを頼む。 */
     void request() {
         if (waitedFrom == 0) waitedFrom = session.work().start(WorkPart.SERVER);
         ServerLink.send(new RequestUiC2SPacket(session.sessionId()));
     }
 
     /**
-     * 届いた頁と値の全体を当てる（論理の側）。同じ頁をもう映していれば、文書はそのままで値だけを合わせる。
+     * 届いたページと値の全体を当てる（論理の側）。同じページをもう映していれば、文書はそのままで値だけを合わせる。
      *
-     * @param template テンプレート（サーバーの HTML の頁なら null）
+     * @param template テンプレート（サーバーの HTML のページなら null）
      */
     public void show(OpenUiS2CPacket packet, @Nullable ClientTemplate template) {
         fit(packet);
@@ -137,13 +137,13 @@ public final class ServerSync {
         session.view().requestFrame();
     }
 
-    /** 今の頁の本文を {@code from} から {@code to} に書き替えて、違う所だけを文書に当てる（開発の道具。EF13-9。論理の側）。ファイルには書かない。 */
+    /** 今のページの本文を {@code from} から {@code to} に書き替えて、違う所だけを文書に当てる（開発の道具。EF13-9。論理の側）。ファイルには書かない。 */
     public void rewrite(String from, String to) {
         page.rewrite(session.dom(), from, to);
         applied();
     }
 
-    /** サーバーが送った頁の本文（{@link #rewrite} の後なら、直した方。サーバーの HTML の頁でなければ空。論理の側）。 */
+    /** サーバーが送ったページの本文（{@link #rewrite} の後なら、直した方。サーバーの HTML のページでなければ空。論理の側）。 */
     public String html() { return page.html(); }
 
     /** 文書はもう直してある: サーバーが同じ本文を送ってきたときに、もう一度当てないようにするだけ。 */

@@ -7,7 +7,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
 /**
- * GL から読み戻した絵 1 枚（実体の絵・粒子の絵・文字の頁）。遊ぶ人の Minecraft が今使っている画素そのもので、リソースパックや通信で届く姿も同じ道で読める。
+ * GL から読み戻した絵 1 枚（実体の絵・粒子の絵・文字のページ）。遊ぶ人の Minecraft が今使っている画素そのもので、リソースパックや通信で届く姿も同じ道で読める。
  * {@link #ask} のほかは、どのスレッドから読んでもよい。
  */
 final class Picture {
@@ -18,7 +18,7 @@ final class Picture {
     /** {@code 0xAARRGGBB}。 */
     final int[] argb;
     final boolean repeat, smooth;
-    /** 何も描かれていない所を使われた（文字は、使うときに頁へ足される）。読み直して同じなら、本当に空。 */
+    /** 何も描かれていない所を使われた（文字は、使うときにページへ足される）。読み直して同じなら、本当に空。 */
     volatile boolean doubted;
     /** 升目の左上までの合計（{@code [(y * (across + 1) + x) * 5]}: 不透明さを掛けた赤・緑・青と、不透明さと、不透明さの 2 乗）。 */
     private final int cell, across, down;

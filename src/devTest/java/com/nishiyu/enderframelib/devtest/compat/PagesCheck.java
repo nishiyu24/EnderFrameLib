@@ -61,7 +61,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-/** 頁の寿命の実機の確認（{@code -Dcompat.check=pages}）: {@code /ef debug}・HUD の重なりと持ち主・閉じるときの固まり・手に持った品物の面・設定画面・自分の描き手から描く頁・見終わった頁の片付けと復帰・起動し直し。 */
+/** ページの寿命の実機の確認（{@code -Dcompat.check=pages}）: {@code /ef debug}・HUD の重なりと持ち主・閉じるときの固まり・手に持った品物の面・設定画面・自分の描き手から描くページ・見終わったページの片付けと復帰・起動し直し。 */
 final class PagesCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final int[] RED = {192, 0, 0}, GREEN = {0, 192, 0}, BLUE = {0, 0, 192};
@@ -123,7 +123,7 @@ final class PagesCheck {
         command("ef session clear mymod:board/1");
     }
 
-    /** 見えている画面を壊しても、空の頁が残らず、固まらない（EF2-18）。 */
+    /** 見えている画面を壊しても、空のページが残らず、固まらない（EF2-18）。 */
     private static void broken() {
         CompatCheck.longestGap.set(0);
         for (int i = 0; i < 3; i++) command("ef dev place " + (5 - 4 * i) + " -60 8 north 3 2 enderframelib:devtest_perf_still 1152 768 broken_" + i);
@@ -134,20 +134,20 @@ final class PagesCheck {
         sleep(1000);
         long longest = CompatCheck.longestGap.get() / 1_000_000;
         var left = on(() -> ClientWebManager.sessions().stream().map(s -> s.sessionId()).filter(id -> id.startsWith("broken_")).toList());
-        say(left.isEmpty(), "見えている画面を 3 枚壊すと頁が残らない（残り %s）。最も長いフレーム %d ms", left, longest);
+        say(left.isEmpty(), "見えている画面を 3 枚壊すとページが残らない（残り %s）。最も長いフレーム %d ms", left, longest);
     }
 
-    /** データパックの頁の隣に置いた画像は、1 人の世界でも、サーバーから受け取る（EF11-5）。 */
+    /** データパックのページの隣に置いた画像は、1 人の世界でも、サーバーから受け取る（EF11-5）。 */
     private static void fromTheDatapack() {
         command("ef open @a enderframelib:devtest_picture");
         until(() -> on(() -> MC.screen instanceof EnderScreen), 10_000);
         java.util.function.ToIntFunction<String> width = id -> OnPage.read(s -> ((io.github.bulixengine.web.HTMLImageElement) s.dom().getElementById(id)).getNaturalWidth(), 0);
-        say(until(() -> width.applyAsInt("near") == 48 && width.applyAsInt("named") == 48, 5000), "データパックの頁の画像が出る（幅 %d・%d）", width.applyAsInt("near"), width.applyAsInt("named"));
+        say(until(() -> width.applyAsInt("near") == 48 && width.applyAsInt("named") == 48, 5000), "データパックのページの画像が出る（幅 %d・%d）", width.applyAsInt("near"), width.applyAsInt("named"));
         doing(() -> key(InputConstants.KEY_ESCAPE));
         until(() -> on(() -> MC.screen == null), 3000);
     }
 
-    /** どこに映す頁も、描画器を 1 度しか作らない（EF3-15）。 */
+    /** どこに映すページも、描画器を 1 度しか作らない（EF3-15）。 */
     private static void once() {
         command("ef hud set @a " + SWATCHES + " once_hud", "ef dev place 1 -60 8 north 3 2 " + SWATCHES + " 96 64 once_wall",
                 "ef hologram spawn once_holo 3.5 -58.5 8.0 " + SWATCHES + " 1.5 1 north");
@@ -258,7 +258,7 @@ final class PagesCheck {
                 viewers("pages:red"), viewers("pages:green"));
     }
 
-    /** HUD の頁は、Minecraft の HUD より手前で、F3 の文字の後ろ（EF5-8）。 */
+    /** HUD のページは、Minecraft の HUD より手前で、F3 の文字の後ろ（EF5-8）。 */
     private static void debugText() {
         String id = "pages:under_f3";
         ClientSession own = on(() -> EnderFrameClientAPI.get().hud(Ui.html("<body style='margin:0;background:transparent'><div style='width:400px;height:100vh;background:rgb(0,192,0)'></div></body>").session(id)));
@@ -267,13 +267,13 @@ final class PagesCheck {
         frames(30);
         double chat = pixels(720, PagesCheck::green);
         shot("hud-chat");
-        say(chat == 1, "HUD の頁は、チャットに重なっても欠けない（映っている割合 %.2f）", chat);
+        say(chat == 1, "HUD のページは、チャットに重なっても欠けない（映っている割合 %.2f）", chat);
         toggleDebugText();
         boolean on = on(() -> MC.getDebugOverlay().showDebugScreen());
         double text = pixels(300, PagesCheck::white), kept = pixels(300, c -> green(c) || white(c));
         shot("hud-f3");
         toggleDebugText();
-        say(on && kept == 1 && text > 0.02, "F3 の文字は HUD の頁の上に読め、帯の下の頁は欠けない（文字 %.2f、頁か文字の割合 %.2f）", text, kept);
+        say(on && kept == 1 && text > 0.02, "F3 の文字は HUD のページの上に読め、帯の下のページは欠けない（文字 %.2f、ページか文字の割合 %.2f）", text, kept);
         doing(own::close);
     }
 
@@ -298,13 +298,13 @@ final class PagesCheck {
         });
     }
 
-    /** 緑の頁か、半透明の帯を透かした緑か。 */
+    /** 緑のページか、半透明の帯を透かした緑か。 */
     private static boolean green(int abgr) { return (abgr >> 8 & 255) > Math.max(abgr & 255, abgr >> 16 & 255) + 50; }
 
     /** F3 の文字の色か。 */
     private static boolean white(int abgr) { return Math.min(abgr & 255, Math.min(abgr >> 8 & 255, abgr >> 16 & 255)) > 200; }
 
-    /** 資源パックの画像が Minecraft と同じ色で出て、何枚の頁で使っても画素は 1 組（EF4-1）。 */
+    /** 資源パックの画像が Minecraft と同じ色で出て、何枚のページで使っても画素は 1 組（EF4-1）。 */
     private static void images() {
         String[] names = {"block/anvil", "block/pink_petals_stem", "block/stone", "block/oak_planks", "item/diamond"}; // 白黒・白黒と透明・それ以外
         StringBuilder html = new StringBuilder();
@@ -342,12 +342,12 @@ final class PagesCheck {
         until(() -> on(() -> ClientWebManager.getSession("images_5").stats().repaints() > 0), 10_000);
         sleep(1000);
         long six = pictures();
-        say(one > before && six == one, "同じ画像を 6 枚の頁で使っても、画素は 1 組: 1 枚 %d バイト、6 枚 %d バイト", one - before, six - before);
+        say(one > before && six == one, "同じ画像を 6 枚のページで使っても、画素は 1 組: 1 枚 %d バイト、6 枚 %d バイト", one - before, six - before);
         for (int i = 0; i < 6; i++) {
             String id = "images_" + i;
             doing(() -> ClientWebManager.clearSession(id));
         }
-        say(until(() -> pictures() <= before, 5000), "頁を閉じると、画像の画素が残らない（%d バイト）", pictures() - before);
+        say(until(() -> pictures() <= before, 5000), "ページを閉じると、画像の画素が残らない（%d バイト）", pictures() - before);
     }
 
     /** {@code item:} の絵は、まとめて 1 枚に描いても、それぞれ自分の絵になる。資源パックを読み直しても（EF3-7）。 */
@@ -368,7 +368,7 @@ final class PagesCheck {
         doing(() -> EnderFrameClientAPI.get().hud(Ui.html(html.toString()).session("item_again")));
         until(() -> on(() -> ClientWebManager.getSession("item_again").stats().repaints() > 0), 10_000);
         sleep(500);
-        say(pictures() == one, "同じ品物の別の頁は、画素を分け合う（%d バイト増えた）", pictures() - one);
+        say(pictures() == one, "同じ品物の別のページは、画素を分け合う（%d バイト増えた）", pictures() - one);
         doing(() -> ClientWebManager.clearSession("item_again"));
         on(MC::reloadResourcePacks).join();
         until(() -> on(() -> MC.getOverlay() == null), 20_000);
@@ -413,7 +413,7 @@ final class PagesCheck {
         throw new IllegalStateException("全て透けている");
     }
 
-    // ------------------------------------------------------------------ テンプレートの画面（EF2-15）と、忙しい頁（EF1-14）
+    // ------------------------------------------------------------------ テンプレートの画面（EF2-15）と、忙しいページ（EF1-14）
 
     private static void templates() {
         doing(() -> ClientTemplateManager.registerTemplate("pages:panel", "<p>{{n}}</p>"));
@@ -484,7 +484,7 @@ final class PagesCheck {
         frames(10);
         String shown = on(() -> ClientWebManager.getSession(id).answerOrLast("text:n", () -> ClientWebManager.getSession(id).element("n").getTextContent()));
         say(came && typed && screen.heard.equals(List.of("2", "10", "3", "a")) && "3".equals(on(() -> screen.state().get("n"))) && "3".equals(shown),
-                "メニューの無い画面に、サーバーの値・画面の値・打った値が順に届き、後に書いた値が出る（%s、頁 %s）", screen.heard, shown);
+                "メニューの無い画面に、サーバーの値・画面の値・打った値が順に届き、後に書いた値が出る（%s、ページ %s）", screen.heard, shown);
         doing(() -> MC.setScreen(new Screen(Component.literal("other")) {
             @Override public boolean isPauseScreen() { return false; } // 既定では 1 人用のサーバーが止まり、値が送られない
         }));
@@ -504,7 +504,7 @@ final class PagesCheck {
         say(screen.threads.equals(Set.of("Render thread")), "見張りと読み口は Minecraft のスレッドで動く（%s）", screen.threads);
     }
 
-    // ------------------------------------------------------------------ 頁の差し替え（EF8-2）
+    // ------------------------------------------------------------------ ページの差し替え（EF8-2）
 
     private static String form(int[] c, String title) {
         return "<body style='margin:0;background:rgb(%d,%d,%d)'><p id='title'>%s</p><p id='count'>{{count}}</p><input id='name' oninput='server:rename'></body>"
@@ -539,14 +539,14 @@ final class PagesCheck {
         doing(() -> OsInput.typed('c'));
         frames(30);
         say("two".equals(text("title")) && "2".equals(text("count")) && "abc".equals(typed()),
-                "開いたまま頁を替えても、打った値とフォーカスが残る（%s・%s・%s）", text("title"), text("count"), typed());
-        hud("替えた頁の背景", 640, 600, GREEN, true);
+                "開いたままページを替えても、打った値とフォーカスが残る（%s・%s・%s）", text("title"), text("count"), typed());
+        hud("替えたページの背景", 640, 600, GREEN, true);
         shot("update");
         server(p -> UIStateManager.close("pages:form"));
         say(until(() -> MC.screen == null && !open("pages:form"), 3000), "サーバーが閉じると、画面も閉じる");
     }
 
-    /** 続けて打った値が、打った順にサーバーへ届くか（EF2-19）。1 字目を頁のスレッドが、2 字目を Minecraft のスレッドがその場で処理する所を、毎回作る。 */
+    /** 続けて打った値が、打った順にサーバーへ届くか（EF2-19）。1 字目をページのスレッドが、2 字目を Minecraft のスレッドがその場で処理する所を、毎回作る。 */
     private static void typing() {
         List<String> got = new CopyOnWriteArrayList<>();
         server(p -> EnderFrameAPI.get().open(p, Ui.html(form(RED, "typing")).session("pages:form")).set("count", 1)
@@ -568,7 +568,7 @@ final class PagesCheck {
         boolean last = until(() -> !got.isEmpty() && got.getLast().equals(all), 3000);
         int back = 0;
         for (int i = 1; i < got.size(); i++) if (got.get(i).length() < got.get(i - 1).length()) back++;
-        say(last && back == 0 && all.equals(typed()), "続けて打った値が、打った順にサーバーへ届く（届いた %d 回のうち、古い値に戻った %d 回。最後は %d 字、頁は %d 字）",
+        say(last && back == 0 && all.equals(typed()), "続けて打った値が、打った順にサーバーへ届く（届いた %d 回のうち、古い値に戻った %d 回。最後は %d 字、ページは %d 字）",
                 got.size(), back, got.isEmpty() ? 0 : got.getLast().length(), typed().length());
         server(p -> UIStateManager.close("pages:form"));
         until(() -> MC.screen == null, 3000);
@@ -578,14 +578,14 @@ final class PagesCheck {
         ClientSession page = on(() -> EnderFrameClientAPI.get().open(Ui.html("<p>busy</p>").session("pages:busy")));
         until(() -> MC.screen != null, 5000);
         frames(30);
-        page.post(() -> sleep(3000)); // MOD の重い処理が、頁の論理のスレッドで動いている
+        page.post(() -> sleep(3000)); // MOD の重い処理が、ページの論理のスレッドで動いている
         sleep(200);
         CompatCheck.longestGap.set(0);
         doing(() -> key(InputConstants.KEY_ESCAPE));
         doing(page::close);
         sleep(3500);
         long ms = CompatCheck.longestGap.get() / 1_000_000;
-        say(MC.screen == null && !open("pages:busy") && ms < 500, "3 秒かかる仕事が動いている頁を閉じても、ゲームが止まらない（最も長いフレーム %d ms）", ms);
+        say(MC.screen == null && !open("pages:busy") && ms < 500, "3 秒かかる仕事が動いているページを閉じても、ゲームが止まらない（最も長いフレーム %d ms）", ms);
     }
 
     // ------------------------------------------------------------------ 品物の面と設定画面（EF8-4。公開の口だけから出す）
@@ -656,7 +656,7 @@ final class PagesCheck {
     /** 暗い所でも同じ明るさで描く値。 */
     private static final int FULL_BRIGHT = 0xF000F0;
 
-    /** ほかの MOD の描き手から描く頁と品物の面。頁の HTML は Java から渡し（青）、色は頁の拡張が替える（緑）。 */
+    /** ほかの MOD の描き手から描くページと品物の面。ページの HTML は Java から渡し（青）、色はページの拡張が替える（緑）。 */
     private static void drawn() {
         Function<String, String> source = id -> id.equals("pages:made") ? "<body style='margin:0;background:rgb(0,0,192)' data-pages-green></body>" : null;
         Function<String, Extension> green = id -> id.equals("pages:made") ? ctx -> ctx.behaviors().register("data-pages-green", Green::new) : null;
@@ -665,7 +665,7 @@ final class PagesCheck {
         ItemSurfaceSpec whole = ItemSurfaceSpec.centered(64, 64, 1f);
         boolean[] drew = new boolean[2];
         WorldDraw.Painter painter = (pose, buffer) -> {
-            pose.translate(2.0, -58.0, 8.0); // 北（カメラの方）を向けるので、頁の右は西
+            pose.translate(2.0, -58.0, 8.0); // 北（カメラの方）を向けるので、ページの右は西
             pose.mulPose(Axis.YP.rotationDegrees(180));
             drew[0] = Surfaces.drawPage("pages:made", 1f, pose, buffer, FULL_BRIGHT);
             pose.translate(2.0, -1.0, 0.0); // 品物の空間は左下が原点
@@ -686,7 +686,7 @@ final class PagesCheck {
         doing(() -> {
             try (NativeImage img = Picture.take()) {
                 int[] page = pixel(img, 1.5, -58.5, 8), held = pixel(img, -0.5, -58.5, 7.5), beside = pixel(img, 0.5, -58.5, 8);
-                say(drew[0] && near(page, GREEN, 6), "自分の描き手から描いた頁が映る（Java のテンプレートと頁の拡張。%d,%d,%d）", page[0], page[1], page[2]);
+                say(drew[0] && near(page, GREEN, 6), "自分の描き手から描いたページが映る（Java のテンプレートとページの拡張。%d,%d,%d）", page[0], page[1], page[2]);
                 say(drew[1] && near(held, GREEN, 6), "自分の描き手から描いた品物の面が映る（%d,%d,%d）", held[0], held[1], held[2]);
                 say(!near(beside, GREEN, 24), "面の外には何も描かない（%d,%d,%d）", beside[0], beside[1], beside[2]);
             }

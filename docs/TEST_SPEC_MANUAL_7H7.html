@@ -36,7 +36,7 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 <p>同じターミナルで、確認する経路を一つずつ起動します。配布 JAR のハッシュと内包版を、<code>build/mod-jar.tsv</code> と照合してから記録します。</p>
 <ul>
 <li><strong>開発</strong>　<code>./gradlew.bat "${candidate[@]}" runClient</code>。JEI が必要な場合は <code>-PefJei</code> を追加します。タイトルから「シングルプレイ」→ 世界 <code>efcheck</code> を選びます。<code>/efdev</code> と <code>/efdevc</code> は開発専用です。</li>
-<li><strong>配布</strong>　<code>./gradlew.bat "${candidate[@]}" runPackagedClient</code>。配布用の MOD JAR を読み込みます。DevTools のコマンド（<code>ef dev</code>）と <code>enderframelib_devtools:</code> の頁を使う項目は <code>-PefDevtools</code>、試験のコマンド（<code>efl_dev</code>）と試験の頁（<code>state_test</code> など）を使う項目は <code>-PefGametest</code> を付けます（両方でもよい）。</li>
+<li><strong>配布</strong>　<code>./gradlew.bat "${candidate[@]}" runPackagedClient</code>。配布用の MOD JAR を読み込みます。DevTools のコマンド（<code>ef dev</code>）と <code>enderframelib_devtools:</code> のページを使う項目は <code>-PefDevtools</code>、試験のコマンド（<code>efl_dev</code>）と試験のページ（<code>state_test</code> など）を使う項目は <code>-PefGametest</code> を付けます（両方でもよい）。</li>
 <li><strong>IntelliJ</strong>　プロジェクトを開いて上記のタスクを実行します。版や置き場所を指定しなければ、<code>engine.lock.tsv</code> で固定したエンジンを使います。</li>
 <li>終えるときは「保存してタイトルへ戻る」→ 窓を閉じる。古い実行の設定「mod - Client」など（MOD がルートのビルドの一部だった頃のもの）が残っていたら消す。</li>
 </ul>
@@ -55,7 +55,7 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 </tr>
 <tr>
 <td style="text-align:left">データパック <code>efcheck</code></td>
-<td style="text-align:left"><code>saves/efcheck/datapacks/efcheck</code>。頁 <code>efcheck:hello</code>・<code>efcheck:resync</code>・<code>efcheck:video</code>・<code>efcheck:images</code> と関数 <code>efcheck:patch</code>（元は <code>scripts/manual/datapack</code>）</td>
+<td style="text-align:left"><code>saves/efcheck/datapacks/efcheck</code>。ページ <code>efcheck:hello</code>・<code>efcheck:resync</code>・<code>efcheck:video</code>・<code>efcheck:images</code> と関数 <code>efcheck:patch</code>（元は <code>scripts/manual/datapack</code>）</td>
 </tr>
 <tr>
 <td style="text-align:left">資源パック <code>efcheck</code></td>
@@ -68,7 +68,7 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 </tbody>
 </table></div>
 <p><strong>記録すること</strong>: 実行日・OS・GPU・JDK・リポジトリのコミット（<code>git log -1</code>）・起動（配布 / 開発）・項目ごとの合否と気づいたこと。ログは <code>&lt;ゲームのディレクトリ&gt;/logs/latest.log</code>。</p>
-<p><strong>前提</strong>: チートは有効、クリエイティブ。世界の面（ブロックの画面）への左右のクリックとホイールは頁だけに届く（しゃがんでいる間だけ、ブロックを壊せる）。画面の外でコマンドを打つ必要がある項目は、画面を閉じてから打つ。世界の画面は暗いと見えにくいので、最初に <code>/time set noon</code>・<code>/weather clear</code>・<code>/gamerule doDaylightCycle false</code> を打っておく。</p>
+<p><strong>前提</strong>: チートは有効、クリエイティブ。世界の面（ブロックの画面）への左右のクリックとホイールはページだけに届く（しゃがんでいる間だけ、ブロックを壊せる）。画面の外でコマンドを打つ必要がある項目は、画面を閉じてから打つ。世界の画面は暗いと見えにくいので、最初に <code>/time set noon</code>・<code>/weather clear</code>・<code>/gamerule doDaylightCycle false</code> を打っておく。</p>
 <p><strong>置き場所</strong>: 世界の画面は下の絶対座標に置く（<code>~</code> は歩くとずれるため）。最初に <code>/tp @s 200 -60 0 180 0</code>（地面の上・北向き）で基準の位置へ移る（写した世界の原点の近くには前の確認で置いた画面があるので、何も無い x = 200 の辺りを使う。画面の手前に別のブロックが無いことを確かめる）。画面は全て南（基準の位置の側）を向く。</p>
 <div class="table"><table>
 <thead>
@@ -150,7 +150,7 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 <tr>
 <td style="text-align:left">C-5</td>
 <td style="text-align:left">配布</td>
-<td style="text-align:left">C-4 の頁で、一覧の上にポインターを置かずに PageDown を押す</td>
+<td style="text-align:left">C-4 のページで、一覧の上にポインターを置かずに PageDown を押す</td>
 <td style="text-align:left">何も起きない（<a href="https://github.com/bulixengine/bulix/blob/dev/docs/plan/archive/13_public_api_through_7g4.md#m6f-7c">7C の記録</a>の制限どおり。一覧の地を押してもフォーカスは移らないので、押した後も動かない）</td>
 </tr>
 </tbody>
@@ -170,13 +170,13 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 <td style="text-align:left">D-1</td>
 <td style="text-align:left">配布</td>
 <td style="text-align:left"><code>/ef open enderframelib:item_block_test</code>。品物の画像の上にポインターを止める</td>
-<td style="text-align:left">品物の名前（日本語）のツールチップが出る（[I-03] の品物で見る。[I-01]・[I-02] も画像の上なら日本語、画像の外の札の上では頁が書いた英語の title）。頁を閉じて開き直しても出る</td>
+<td style="text-align:left">品物の名前（日本語）のツールチップが出る（[I-03] の品物で見る。[I-01]・[I-02] も画像の上なら日本語、画像の外の札の上ではページが書いた英語の title）。ページを閉じて開き直しても出る</td>
 </tr>
 <tr>
 <td style="text-align:left">D-2</td>
 <td style="text-align:left">開発</td>
 <td style="text-align:left"><code>/efdevc drop</code>。「赤の札」を「捨てる箱」へ、「青の札」を「残す箱」へドラッグする。札を箱の外で離す</td>
-<td style="text-align:left">頁の下に「最後に落とした: card-red → trash（trash）」などと回数が出る。ログに <code>[efl_sample] drop …</code>。外で離すと何も変わらない</td>
+<td style="text-align:left">ページの下に「最後に落とした: card-red → trash（trash）」などと回数が出る。ログに <code>[efl_sample] drop …</code>。外で離すと何も変わらない</td>
 </tr>
 <tr>
 <td style="text-align:left">D-3</td>
@@ -207,7 +207,7 @@ candidate=("-Pbulix.repo=$(pwd -W)/build/engine-repo" "-Pbulix_version=$(bash sc
 <td style="text-align:left">E-2</td>
 <td style="text-align:left">配布（a）／配布のクライアントと開発のサーバー（b）</td>
 <td style="text-align:left">（a）1 人用: <code>/ef dev place 200 -60 -8 south 3 2 efcheck:resync 768 512 board</code>。<code>/function efcheck:patch</code> を打つ。次に「保存してタイトルへ戻る」→ 世界に入り直す。（b）下の「E-2（b）の専用サーバー」でサーバーを起動し、配布のクライアントの「マルチプレイ」→「ダイレクト接続」で <code>localhost</code> へ入る。（a）と同じ 2 つのコマンドを打ち、「切断」→ 同じサーバーへ入り直す。最後にサーバーを動かしているターミナルで <code>Ctrl+C</code></td>
-<td style="text-align:left">（a）patch の直後に画面の文が「書き換えた」・四角が赤になり、配置はずれない。入り直すと初めの内容（「初め」・青）に戻る（<code>ef state set</code> の値はサーバーの記憶だけにあり、1 人用の「保存してタイトルへ戻る」はサーバーごと止めるため。保存はしない）。（b）入り直しても「書き換えた」・赤で出る（動き続けるサーバーから頁と値が届き直す）</td>
+<td style="text-align:left">（a）patch の直後に画面の文が「書き換えた」・四角が赤になり、配置はずれない。入り直すと初めの内容（「初め」・青）に戻る（<code>ef state set</code> の値はサーバーの記憶だけにあり、1 人用の「保存してタイトルへ戻る」はサーバーごと止めるため。保存はしない）。（b）入り直しても「書き換えた」・赤で出る（動き続けるサーバーからページと値が届き直す）</td>
 </tr>
 <tr>
 <td style="text-align:left">E-3</td>
@@ -246,7 +246,7 @@ echo &#x27;[{&quot;uuid&quot;:&quot;380df991-f603-344c-a090-369bad2a924a&quot;,&
 <td style="text-align:left">G-1</td>
 <td style="text-align:left">配布</td>
 <td style="text-align:left"><code>/ef open efcheck:images</code></td>
-<td style="text-align:left">資源パックの PNG（青の四角に白のチェック。16 px を 160 px に引き伸ばすので滑らかにぼける。頁が CSS の <code>image-rendering</code> を指定していないため）・SVG（緑の角丸に白のチェック）が出る。無い画像は枠だけ</td>
+<td style="text-align:left">資源パックの PNG（青の四角に白のチェック。16 px を 160 px に引き伸ばすので滑らかにぼける。ページが CSS の <code>image-rendering</code> を指定していないため）・SVG（緑の角丸に白のチェック）が出る。無い画像は枠だけ</td>
 </tr>
 <tr>
 <td style="text-align:left">G-2</td>
@@ -308,7 +308,7 @@ echo &#x27;[{&quot;uuid&quot;:&quot;380df991-f603-344c-a090-369bad2a924a&quot;,&
 <td style="text-align:left">V-7</td>
 <td style="text-align:left">配布</td>
 <td style="text-align:left"><code>media_test</code> の「Scroll Sync Check」の札の音を聞きながら、札が画面の外へ出るまでスクロールし、5 秒以上待ってから戻す</td>
-<td style="text-align:left">札が画面の外にある間も音が途切れずに鳴り続け（頁を開いている間は鳴らす。Chrome と同じ）、戻すと映像と音がそろって続く。古い音がまとめて鳴らない</td>
+<td style="text-align:left">札が画面の外にある間も音が途切れずに鳴り続け（ページを開いている間は鳴らす。Chrome と同じ）、戻すと映像と音がそろって続く。古い音がまとめて鳴らない</td>
 </tr>
 <tr>
 <td style="text-align:left">V-8</td>

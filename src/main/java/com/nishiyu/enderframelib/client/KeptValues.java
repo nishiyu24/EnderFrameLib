@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 import org.jetbrains.annotations.Nullable;
 
-/** 1 つの MOD の頁が分け合う、残す値（{@link PageStorage}）。どのスレッドから使ってもよい。 */
+/** 1 つの MOD のページが分け合う、残す値（{@link PageStorage}）。どのスレッドから使ってもよい。 */
 public final class KeptValues {
     /** 1 つの MOD が残せる字の数（名前と値の合計）。 */
     public static final int LIMIT = 256 * 1024;

@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 設定の画面で、頁が使おうとして止めたサイトを、1 つずつ許す（EF5-3）。 */
+/** 設定の画面で、ページが使おうとして止めたサイトを、1 つずつ許す（EF5-3）。 */
 class BlockedSitesTest {
     private static final String MOD = "blocked_sites_test";
 

@@ -22,7 +22,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * {@link PageMenu} のメニュー（EF11-3）。どの頁でもこの 1 つの型で開く。枠の番号は、頁の枠、持ち物の 27 枠、ホットバーの 9 枠の順。
+ * {@link PageMenu} のメニュー（EF11-3）。どのページでもこの 1 つの型で開く。枠の番号は、ページの枠、持ち物の 27 枠、ホットバーの 9 枠の順。
  *
  * <p>品物を動かすのは Minecraft の {@link #clicked} で、クライアントが言うのは「どの枠をどう押したか」だけ。枠の決まりはサーバーの物を見る。</p>
  */
@@ -34,10 +34,10 @@ public final class PageContainerMenu extends AbstractContainerMenu {
     private final PageMenu menu;
     private final String sessionId;
     private final int width, height;
-    /** サーバーの側の、この頁（クライアントでは null）。 */
+    /** サーバーの側の、このページ（クライアントでは null）。 */
     private final @Nullable MenuPage page;
     private final Set<String> failed = new HashSet<>();
-    /** 見せないまま閉じる頁（{@link #closeOpen}）。 */
+    /** 見せないまま閉じるページ（{@link #closeOpen}）。 */
     private boolean skipped;
 
     /** クライアントの側。 */
@@ -71,7 +71,7 @@ public final class PageContainerMenu extends AbstractContainerMenu {
     public static MenuType<PageContainerMenu> type() { return TYPE; }
 
     /**
-     * {@code player} の開いている頁のメニューを閉じる（別の頁を開く前に）。閉じたときの {@code onClose} が開いた頁は、見せないまま閉じる。
+     * {@code player} の開いているページのメニューを閉じる（別のページを開く前に）。閉じたときの {@code onClose} が開いたページは、見せないまま閉じる。
      * そちらの {@code onClose} は呼ばない（「閉じたら開き直す」作りどうしで、終わらなくなる）。
      */
     public static void closeOpen(ServerPlayer player) {
@@ -95,7 +95,7 @@ public final class PageContainerMenu extends AbstractContainerMenu {
 
     public String sessionId() { return sessionId; }
 
-    /** 頁の大きさ（CSS px）。 */
+    /** ページの大きさ（CSS px）。 */
     public int width() { return width; }
 
     public int height() { return height; }
@@ -148,7 +148,7 @@ public final class PageContainerMenu extends AbstractContainerMenu {
         page.closed(by);
     }
 
-    /** 閉じ終わった。{@code onClose} の中で次の頁を開いてよい。 */
+    /** 閉じ終わった。{@code onClose} の中で次のページを開いてよい。 */
     public void closed(ServerPlayer by) {
         if (page == null || skipped) return;
         try {
@@ -161,7 +161,7 @@ public final class PageContainerMenu extends AbstractContainerMenu {
     // ------------------------------------------------------------------ Shift＋クリック
 
     /**
-     * 頁の枠からは持ち物へ（後ろから）、持ち物からは、入れられる頁の枠へ（番号の順）。その品物を入れる枠が頁に無ければ、持ち物とホットバーの間で移る。
+     * ページの枠からは持ち物へ（後ろから）、持ち物からは、入れられるページの枠へ（番号の順）。その品物を入れる枠がページに無ければ、持ち物とホットバーの間で移る。
      * 枠が満ちて入り切らなかった分は、動かさない（Minecraft の箱・かまどと同じ）。
      *
      * <p>Minecraft の {@code moveItemStackTo} は、同じ品物のある枠へ {@link Slot#mayPlace} を聞かずに足すので使わない。</p>

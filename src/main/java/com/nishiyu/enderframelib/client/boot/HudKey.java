@@ -10,7 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 /**
- * 頁の HUD を出す・隠すキー（設定の {@code showHud} を切り替える。EF5-2）。初めは割り当てない。
+ * ページの HUD を出す・隠すキー（設定の {@code showHud} を切り替える。EF5-2）。初めは割り当てない。
  */
 final class HudKey {
     private HudKey() {}

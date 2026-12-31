@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.client;
 import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
-/** HUD か追跡表示にした頁の状態（{@link SessionContext#hud}）。文書を外すと、大きさの待ちのほかは空に戻る。 */
+/** HUD か追跡表示にしたページの状態（{@link SessionContext#hud}）。文書を外すと、大きさの待ちのほかは空に戻る。 */
 public final class SessionHud {
     /** 論理の側が文書を読んだときに結ぶ。Minecraft のスレッドは、購読と照準のデータを集めるときに読む。 */
     private volatile @Nullable HudTemplateConfig config;

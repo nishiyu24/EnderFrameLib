@@ -22,12 +22,12 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 /**
- * ブロックの画面と、好きな所に置いた頁を世界に描く（公開の {@code EnderScreenRenderer}・{@code Surfaces.drawPage} の実装。EF8-4 で、Minecraft の
+ * ブロックの画面と、好きな所に置いたページを世界に描く（公開の {@code EnderScreenRenderer}・{@code Surfaces.drawPage} の実装。EF8-4 で、Minecraft の
  * 描き手の型から描く処理だけを分けた）。
  */
 public final class WorldPagePainter {
 
-    /** 頁をブロックの面から離す、深度の刻みの数（Minecraft が看板の字を板から離すのと同じ）。 */
+    /** ページをブロックの面から離す、深度の刻みの数（Minecraft が看板の字を板から離すのと同じ）。 */
     private static final int DEPTH_STEPS = 10;
 
     private WorldPagePainter() {}
@@ -40,7 +40,7 @@ public final class WorldPagePainter {
     public static boolean drawScreen(WebScreenBlockEntity screen, BlockPos pos, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         ScreenSpeakers.link(pos, screen.getLinkedSpeakers());
 
-        // 小さく映って見分けられない画面と、設定の距離より遠い画面の頁は、サーバーに頼まず、見えていない頁と同じく休ませる（EF5-5・EF5-2）
+        // 小さく映って見分けられない画面と、設定の距離より遠い画面のページは、サーバーに頼まず、見えていないページと同じく休ませる（EF5-5・EF5-2）
         double distSqr = ScreenSpace.distanceSqr(screen, pos, Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
         float presence = presence(longerSide(screen), distSqr, Double.POSITIVE_INFINITY);
         if (presence <= 0) return false;
@@ -68,12 +68,12 @@ public final class WorldPagePainter {
     }
 
     /**
-     * 頁を幅 {@code widthBlocks} の板に描く。左上が原点、x が右、y が上、手前が +z。
+     * ページを幅 {@code widthBlocks} の板に描く。左上が原点、x が右、y が上、手前が +z。
      *
      * @return 何かを描いたか
      */
     public static boolean drawPage(String sessionId, float widthBlocks, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        SessionContext session = SurfaceRenderer.open(sessionId, new PageRequests.Blocks(widthBlocks, Float.POSITIVE_INFINITY)); // 高さは頁が決める
+        SessionContext session = SurfaceRenderer.open(sessionId, new PageRequests.Blocks(widthBlocks, Float.POSITIVE_INFINITY)); // 高さはページが決める
         SessionFrame committed = session != null ? session.frame() : null;
         if (committed == null || !committed.hasScene() || committed.width() <= 0 || !(widthBlocks > 0)) return false;
         float scale = widthBlocks / committed.width();
@@ -90,13 +90,13 @@ public final class WorldPagePainter {
         poseStack.translate(0.5, 0.5, 0.5);
         poseStack.mulPose(Axis.YP.rotationDegrees(-(facing == null ? Direction.NORTH : facing).toYRot()));
         poseStack.translate(-0.5, -0.5, 0.501);
-        // 深度の刻みは距離の 2 乗で粗くなり、遠くでは 0.001 の間が消えて、ブロックの面が頁を隠す（EF5-5）。カメラへ寄せるだけなら、映る所は変わらない
+        // 深度の刻みは距離の 2 乗で粗くなり、遠くでは 0.001 の間が消えて、ブロックの面がページを隠す（EF5-5）。カメラへ寄せるだけなら、映る所は変わらない
         poseStack.last().pose().scaleLocal((float) (1 - DEPTH_STEPS * distance / (GameRenderer.PROJECTION_Z_NEAR * (1 << 24))));
     }
 
     private static int longerSide(WebScreenBlockEntity screen) { return Math.max(screen.getScreenWidth(), screen.getScreenHeight()); }
 
-    /** {@code eye} から見て、画面の頁を描くか。 */
+    /** {@code eye} から見て、画面のページを描くか。 */
     public static boolean isSeen(WebScreenBlockEntity screen, BlockPos pos, Vec3 eye) {
         return presence(longerSide(screen), ScreenSpace.distanceSqr(screen, pos, eye), Double.POSITIVE_INFINITY) > 0;
     }
@@ -104,7 +104,7 @@ public final class WorldPagePainter {
     /** 長い辺が {@code length} ブロックの面を、{@code distSqr} だけ離れた所から、今の視野でどれだけ濃く描くか（0 なら描かない）。{@code own} は、面が決めた距離。 */
     static float presence(double length, double distSqr, double own) {
         Matrix4f projection = PageCanvas.projection();
-        // 正射影（シェーダーの影）でも、頁を頼むかと濃さは、画面に描くときと同じに決める
+        // 正射影（シェーダーの影）でも、ページを頼むかと濃さは、画面に描くときと同じに決める
         double scale = projection.m33() == 0f ? projection.m11() : SurfaceDetail.scale(Minecraft.getInstance().options.fov().get());
         return presence(length, distSqr, EnderFrameBuiltInConfig.CURRENT.drawDistance(own), scale, ClientViews.faintest());
     }

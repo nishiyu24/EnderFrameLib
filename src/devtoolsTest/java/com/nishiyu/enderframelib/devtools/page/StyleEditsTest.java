@@ -31,7 +31,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 開いている頁の CSS を書き替え、元のファイルへ保存する（EF13-1）。置いた頁のフォルダーの、本物のファイルで。 */
+/** 開いているページの CSS を書き替え、元のファイルへ保存する（EF13-1）。置いたページのフォルダーの、本物のファイルで。 */
 class StyleEditsTest {
     private static final String ID = "devtools_edits";
     private static final String HTML = """
@@ -83,7 +83,7 @@ class StyleEditsTest {
         SessionTesting.step(session);
     }
 
-    /** サーバーが頁を開いた。 */
+    /** サーバーがページを開いた。 */
     private void served(String css, String at) {
         ClientWebManager.clearSession(ID);
         FromServer.send(PageContent.html(HTML, css, at), ID, new CompoundTag(), UiPlacement.SCREEN, 400, 300);
@@ -125,7 +125,7 @@ class StyleEditsTest {
     private boolean changedToTheWatch() { return session.files().changes().any(); }
 
     @Test
-    @DisplayName("値を替えるとすぐ頁に出て、保存すると、ファイルのその 1 行だけが変わる")
+    @DisplayName("値を替えるとすぐページに出て、保存すると、ファイルのその 1 行だけが変わる")
     void oneValueIsOneLine() throws IOException {
         String before = file("shop.css");
         assertEquals("rgb(255, 0, 0)", now("buy", "color"));
@@ -141,13 +141,13 @@ class StyleEditsTest {
         assertEquals(was.size(), is.size());
         for (int i = 0; i < was.size(); i++) assertEquals(i == 2 ? "  color: blue;   /* loud */" : was.get(i), is.get(i));
         assertEquals(new EditState(true, false, List.of(), 0), edits.state());
-        assertFalse(changedToTheWatch(), "自分で書いた分で、頁を読み直さない（打った文字が消える）");
+        assertFalse(changedToTheWatch(), "自分で書いた分で、ページを読み直さない（打った文字が消える）");
         assertEquals("rgb(0, 0, 255)", now("buy", "color"));
         assertEquals(List.of(), save());
     }
 
     @Test
-    @DisplayName("頁の HTML の <style> と style=\"…\" も、その場で替わり、HTML のその所だけに保存する")
+    @DisplayName("ページの HTML の <style> と style=\"…\" も、その場で替わり、HTML のその所だけに保存する")
     void editsThePageItself() throws IOException {
         assertNull(change("buy", "width", "120px"));
         assertNull(change("buy", "height", "50px"));
@@ -204,7 +204,7 @@ class StyleEditsTest {
     }
 
     @Test
-    @DisplayName("頁を読み直すと、保存していない書き替えは外れる。やり直すで戻せる")
+    @DisplayName("ページを読み直すと、保存していない書き替えは外れる。やり直すで戻せる")
     void readingAgainDropsWhatIsNotSaved() {
         change("buy", "color", "blue");
         change("buy", "opacity", "0.5");
@@ -278,7 +278,7 @@ class StyleEditsTest {
     }
 
     @Test
-    @DisplayName("ファイルに無い style=\"…\" は、頁にだけ出る。Java が作った HTML は、保存できないと言う")
+    @DisplayName("ファイルに無い style=\"…\" は、ページにだけ出る。Java が作った HTML は、保存できないと言う")
     void showsWhatCannotBeSaved() {
         session.post(() -> session.element("i").setAttribute("style", "left: 1px"));
         assertTrue(rule("i", "left").getFirst().nowhere());
@@ -293,7 +293,7 @@ class StyleEditsTest {
     }
 
     @Test
-    @DisplayName("@import の先は、頁に出せないので、書き替えずにそう言う")
+    @DisplayName("@import の先は、ページに出せないので、書き替えずにそう言う")
     void saysThatAnImportedFileCannotBeShown() throws IOException {
         Files.writeString(pages.resolve("base.css"), ".b { color: red }");
         Files.writeString(pages.resolve("shop.css"), "@import 'base.css';");
@@ -304,7 +304,7 @@ class StyleEditsTest {
     }
 
     @Test
-    @DisplayName("サーバーが開いた頁: サーバーが送った CSS の中でも、その場で替わる")
+    @DisplayName("サーバーが開いたページ: サーバーが送った CSS の中でも、その場で替わる")
     void editsAPageOfTheServer() throws IOException {
         String css = file("shop.css");
         served(css + "\n", "pages:shop.html");
@@ -320,7 +320,7 @@ class StyleEditsTest {
     }
 
     @Test
-    @DisplayName("HTML のファイルがここに無いサーバーの頁も、頁の上では替えられる")
+    @DisplayName("HTML のファイルがここに無いサーバーのページも、ページの上では替えられる")
     void editsAPageWithoutAFile() {
         served(".b { color: red }", "far:shop.html");
         assertNull(change("buy", "color", "blue"));

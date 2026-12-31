@@ -62,7 +62,7 @@ public class DimensionStateGameTest {
         String idHere = stateHere.instanceId();
         String idThere = stateThere.instanceId();
 
-        // 同じ ID を HTML の頁として使うと、閲覧（48 ブロック）と操作（12 ブロック）は、その座標でなく、そのディメンションのその座標の近くにいる
+        // 同じ ID を HTML のページとして使うと、閲覧（48 ブロック）と操作（12 ブロック）は、その座標でなく、そのディメンションのその座標の近くにいる
         // 人だけ
         stateHere.close();
         stateThere.close();

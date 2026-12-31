@@ -53,16 +53,16 @@ public final class GameScreen {
         return mc == null ? null : mc.screen;
     }
 
-    /** この画面でキーを受ける頁の ID（頁の画面でなければ null）。 */
+    /** この画面でキーを受けるページの ID（ページの画面でなければ null）。 */
     static @Nullable String page(@Nullable Screen screen) {
         if (screen instanceof InvisibleInputScreen typing) return typing.sessionId();
         return screen instanceof EnderScreen page ? page.getWebSessionId() : null;
     }
 
-    /** 開いている画面が頁なら、その ID（でなければ null）。 */
+    /** 開いている画面がページなら、その ID（でなければ null）。 */
     public static @Nullable String openPage() { return now() instanceof EnderScreen page ? page.getWebSessionId() : null; }
 
-    /** 頁 {@code id} の点（CSS px）の、画面での場所（GUI の座標）。その頁の画面が開いていなければ null。 */
+    /** ページ {@code id} の点（CSS px）の、画面での場所（GUI の座標）。そのページの画面が開いていなければ null。 */
     public static double @Nullable [] place(String id, double x, double y) {
         if (!(now() instanceof EnderScreen page) || !page.getWebSessionId().equals(id)) return null;
         Rect2i at = page.toScreenRect(0, 0, LONG, LONG); // 整数で返るので、長く測って、1 px の長さを細かく知る

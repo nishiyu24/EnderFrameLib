@@ -24,12 +24,12 @@ import net.minecraft.client.Minecraft;
 
 /**
  * 世界に置いた画面の描き直しと細かさの実機の確認（{@code -Dcompat.check=screens}。EF3-2）: 1 フレームの枚数・順番・小さく映るときの回数・寄ったときの
- * 細かさ。{@code sharpness} は、同じ頁を決まった距離から撮るだけ（{@code -Dcompat.set=worldSharpness=1x} と {@code 2x} の起動で撮り比べる）。
+ * 細かさ。{@code sharpness} は、同じページを決まった距離から撮るだけ（{@code -Dcompat.set=worldSharpness=1x} と {@code 2x} の起動で撮り比べる）。
  */
 final class ScreensCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     static final String MOVING = "enderframelib:devtest_perf_moving", STILL = "enderframelib:devtest_perf_still", SWATCHES = "enderframelib:devtest_swatches";
-    /** 見本の頁の中央（左下が緑・中下が赤）。頁を塗り替えた後の色。 */
+    /** 見本のページの中央（左下が緑・中下が赤）。ページを塗り替えた後の色。 */
     private static final int[] RED = {192, 0, 0}, PAINTED = {10, 20, 240};
 
     private ScreensCheck() {}
@@ -68,7 +68,7 @@ final class ScreensCheck {
         }
     }
 
-    /** {@code ms} の間の、頁ごとの描き直しの回数（回/秒）と、1 フレームあたりの枚数（{@code ""}）。 */
+    /** {@code ms} の間の、ページごとの描き直しの回数（回/秒）と、1 フレームあたりの枚数（{@code ""}）。 */
     static Map<String, Double> rates(long ms) {
         Count from = on(Count::now);
         sleep(ms);
@@ -99,7 +99,7 @@ final class ScreensCheck {
         say(shown(13), "動く画面が並んで待っていても、止まった画面が映る");
         sleep(500);
         long repaints = on(() -> session("screens_still").stats().repaints());
-        doing(() -> { // 頁の値が変わったのと同じ
+        doing(() -> { // ページの値が変わったのと同じ
             SessionContext s = session("screens_still");
             s.onLogic(() -> s.dom().getBody().setAttribute("style", "display:block;background:rgb(10,20,240)"));
             s.onLogic(() -> s.dom().getBody().setInnerHTML(""));
@@ -133,12 +133,12 @@ final class ScreensCheck {
         cleared();
     }
 
-    /** 細かい頁は 1 倍で作り、作り直さない。寄ったら、消えずに 2 倍になり、離れても行き来しない。 */
+    /** 細かいページは 1 倍で作り、作り直さない。寄ったら、消えずに 2 倍になり、離れても行き来しない。 */
     private static void nearer() {
         place(1, -60, 12, STILL, "1152 768", "screens_dense");
         place(5, -60, 12, SWATCHES, "96 64", "screens_plain");
         shown(2);
-        say(density("screens_dense") == 1f && density("screens_plain") == 2f, "2 ブロックから見て足りる頁だけ 1 倍（%.1f 倍と %.1f 倍）", density("screens_dense"), density("screens_plain"));
+        say(density("screens_dense") == 1f && density("screens_plain") == 2f, "2 ブロックから見て足りるページだけ 1 倍（%.1f 倍と %.1f 倍）", density("screens_dense"), density("screens_plain"));
         say(on(() -> session("screens_dense").stats().rebuilds()) == 0, "描画器を作り直さない");
         command("tp @a 0.5 -60 11.2 0 0");
         boolean blank = false, finer = false;
@@ -151,7 +151,7 @@ final class ScreensCheck {
             finer = density("screens_dense") == 2f;
         }
         say(finer, "間近に寄ると 2 倍になる");
-        say(!blank, "替わる間も、頁が消えない");
+        say(!blank, "替わる間も、ページが消えない");
         shot("screens-near");
         command("tp @a 0.5 -60 0.5 0 0");
         sleep(2500);
@@ -160,7 +160,7 @@ final class ScreensCheck {
         cleared();
     }
 
-    /** 動画の頁は、小さく映っても回数を減らさない。 */
+    /** 動画のページは、小さく映っても回数を減らさない。 */
     private static void video() {
         place(1, -60, 48, SWATCHES, "96 64", "screens_video");
         shown(1);
@@ -168,7 +168,7 @@ final class ScreensCheck {
             SessionContext s = session("screens_video");
             s.onLogic(() -> s.dom().getBody().setInnerHTML("<video src='enderframelib:media/h264_aac.mp4' autoplay loop muted style='width:96px;height:64px'></video>"));
         });
-        say(until(() -> on(() -> session("screens_video").frame().video()), 5000), "頁に動画があると分かる");
+        say(until(() -> on(() -> session("screens_video").frame().video()), 5000), "ページに動画があると分かる");
         sleep(1500);
         double rate = rates(2000).get("screens_video");
         say(rate > 18, "小さく映る動画も、減らさない（%.1f 回/秒）", rate);

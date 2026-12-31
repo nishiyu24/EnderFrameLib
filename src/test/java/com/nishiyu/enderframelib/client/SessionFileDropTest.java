@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * OS から Minecraft の窓へ落としたファイル（{@code Screen#onFilesDrop}）が、頁のドラッグ＆ドロップ（{@code dragenter} → {@code dragover} →
+ * OS から Minecraft の窓へ落としたファイル（{@code Screen#onFilesDrop}）が、ページのドラッグ＆ドロップ（{@code dragenter} → {@code dragover} →
  * {@code drop}。中身は {@code drop} で読む）として届く（M6f-3G。受けない所へ落とせば {@code dragleave}）。
  */
 public class SessionFileDropTest {

@@ -12,7 +12,7 @@ import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
 
 /**
- * 世界にいる間に {@code /ef dev test} で頁の試験を動かす（{@code -Dcompat.check=pagetest}。EF13-4）。頁は {@code devtest_tested.html}。起動の引数で
+ * 世界にいる間に {@code /ef dev test} でページの試験を動かす（{@code -Dcompat.check=pagetest}。EF13-4）。ページは {@code devtest_tested.html}。起動の引数で
  * 動かす形は、見本の MOD（{@code examples/tiny-quarry} の {@code runPageTests}）が見せる。
  */
 final class PageTestCheck {
@@ -47,7 +47,7 @@ final class PageTestCheck {
         ImageIO.write(known, "png", KNOWN.toFile());
         String changed = test("0 ");
         say(changed.contains("bought: 1 pixels differ, in 1 x 1 at (10, 500)") && Files.exists(DIFF), "1 画素違えば落ちる: %s", changed);
-        say(on(() -> MC.screen == null), "試験の頁は、画面に出ない");
+        say(on(() -> MC.screen == null), "試験のページは、画面に出ない");
     }
 
     /** 全ての試験を動かし、終わりの行（{@code 1 / 1 件} の、合格の数 {@code good} の後）が出たチャットを返す。 */

@@ -53,7 +53,7 @@ class UiOpenerTest {
     }
 
     @Test
-    @DisplayName("その人だけの画面を別の頁で開き直すと、前の頁の値と操作を引き継がない")
+    @DisplayName("その人だけの画面を別のページで開き直すと、前のページの値と操作を引き継がない")
     void openingAnotherPersonalPageStartsOver() {
         UIState first = api.open(alice, Ui.html("<p>one"));
         first.set("secret", 1).onAction("pay", (player, payload) -> {});
@@ -72,9 +72,9 @@ class UiOpenerTest {
         assertEquals(Set.of(alice, bob), board.viewers());
     }
 
-    /** 大きさを書かずに開き直すと既定の大きさに替わり、置いた画面の頁の縦横の比が崩れていた（7H-7D の E-1・E-2）。 */
+    /** 大きさを書かずに開き直すと既定の大きさに替わり、置いた画面のページの縦横の比が崩れていた（7H-7D の E-1・E-2）。 */
     @Test
-    @DisplayName("共有の頁を大きさを書かずに開いても、読み直しても、大きさは変わらない")
+    @DisplayName("共有のページを大きさを書かずに開いても、読み直しても、大きさは変わらない")
     void aSharedPageKeepsItsSize() {
         api.stateOf(Ui.html("<p>x").size(768, 512).session("board"));
         UIStateImpl state = UIStateManager.find("board");

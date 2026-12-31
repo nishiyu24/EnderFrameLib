@@ -21,7 +21,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 頁を操作し、撮った絵を前と比べる試験（EF13-4）。 */
+/** ページを操作し、撮った絵を前と比べる試験（EF13-4）。 */
 class PageTestsTest {
     private static final String PAGE = """
             <style>
@@ -66,7 +66,7 @@ class PageTestsTest {
         ServerLink.use(null);
         ClientTemplateManager.clearSources();
         ClientTemplateManager.clearCache();
-        assertEquals(List.of(), ClientWebManager.sessions().stream().map(s -> s.sessionId()).filter(id -> id.contains("test/")).toList(), "試験の頁は、残さない");
+        assertEquals(List.of(), ClientWebManager.sessions().stream().map(s -> s.sessionId()).filter(id -> id.contains("test/")).toList(), "試験のページは、残さない");
     }
 
     private PageTests.Result run(String steps) throws IOException {
@@ -75,7 +75,7 @@ class PageTestsTest {
     }
 
     @Test
-    @DisplayName("認めた絵と同じなら合格し、頁の見た目が変わると、違う所を言って落ちる")
+    @DisplayName("認めた絵と同じなら合格し、ページの見た目が変わると、違う所を言って落ちる")
     void failsWhenThePictureChanges() throws IOException {
         assertEquals(List.of("start: no accepted picture yet"), run("{\"shot\": \"start\"}").wrong());
         assertEquals(1, tests.accept(List.of("shop")));
@@ -108,7 +108,7 @@ class PageTestsTest {
     }
 
     @Test
-    @DisplayName("動く頁も、動きが止まってから撮る")
+    @DisplayName("動くページも、動きが止まってから撮る")
     void waitsForAnimations() throws IOException {
         run("{\"shot\": \"a\"}, {\"wait\": 2000}, {\"shot\": \"b\"}");
         Path shots = tests.results().resolve("shop");
@@ -141,7 +141,7 @@ class PageTestsTest {
     }
 
     @Test
-    @DisplayName("頁が無い・頁のファイルが無いときも落ちる")
+    @DisplayName("ページが無い・ページのファイルが無いときも落ちる")
     void failsForPageProblems() throws IOException {
         pages.put("mymod:shop", "<link rel=stylesheet href=gone.css><p>a</p>");
         String wrong = run("{\"expect\": \"p\", \"text\": \"a\"}").wrong().getFirst();

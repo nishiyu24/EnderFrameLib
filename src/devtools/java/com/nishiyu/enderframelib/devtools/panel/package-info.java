@@ -1,4 +1,4 @@
-/** 画面の右に付く DevTools のパネル（EF13-12）。自分の HTML の頁で、頁の一覧にも計測にも数えない。 */
+/** 画面の右に付く DevTools のパネル（EF13-12）。自分の HTML のページで、ページの一覧にも計測にも数えない。 */
 @ApiStatus.Internal
 package com.nishiyu.enderframelib.devtools.panel;
 

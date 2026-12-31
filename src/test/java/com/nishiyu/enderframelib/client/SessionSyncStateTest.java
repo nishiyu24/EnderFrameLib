@@ -14,8 +14,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * サーバーの頁との同期の状態（同じ頁か・頼む間隔・画面の大きさを誰が決めるか）は MOD の {@link SessionContext} だけが持つ（M4-1・EF8-2）。
- * 頁の差分の当て方は {@link ServerPageTest}。
+ * サーバーのページとの同期の状態（同じページか・頼む間隔・画面の大きさを誰が決めるか）は MOD の {@link SessionContext} だけが持つ（M4-1・EF8-2）。
+ * ページの差分の当て方は {@link ServerPageTest}。
  */
 public class SessionSyncStateTest {
 
@@ -49,7 +49,7 @@ public class SessionSyncStateTest {
     }
 
     @Test
-    @DisplayName("同じ頁が届いても値だけを合わせ、違う頁なら同じ文書の同じ要素を直す")
+    @DisplayName("同じページが届いても値だけを合わせ、違うページなら同じ文書の同じ要素を直す")
     void theSamePageIsNotAppliedAgain() {
         page("<p id=\"title\">old</p>", WIDTH, HEIGHT);
         assertEquals(SessionKind.SERVER, session().kind());
@@ -57,7 +57,7 @@ public class SessionSyncStateTest {
         Element title = node("title");
         title.setTextContent("changed on the client");
         page("<p id=\"title\">old</p>", WIDTH, HEIGHT);
-        assertEquals("changed on the client", title.getTextContent(), "同じ頁なら、文書に触らない");
+        assertEquals("changed on the client", title.getTextContent(), "同じページなら、文書に触らない");
 
         page("<p id=\"title\">new</p>", WIDTH, HEIGHT);
         assertSame(title, node("title"));
@@ -66,19 +66,19 @@ public class SessionSyncStateTest {
     }
 
     @Test
-    @DisplayName("届いた頁の欄に古い値が書いてあっても、打っている文字は消えない")
+    @DisplayName("届いたページの欄に古い値が書いてあっても、打っている文字は消えない")
     void aNewPageKeepsWhatIsBeingTyped() {
         page("<input id=\"name\" value=\"server\">", WIDTH, HEIGHT);
         typeInto("name", "typing");
         assertEquals("typing", node("name").getAttribute("value"));
 
         page("<input id=\"name\" value=\"server\"><p id=\"more\">x</p>", WIDTH, HEIGHT);
-        assertNotNull(node("more"), "頁は替わっている");
+        assertNotNull(node("more"), "ページは替わっている");
         assertEquals("typing", node("name").getAttribute("value"));
     }
 
     @Test
-    @DisplayName("テンプレートとサーバーの頁は、同じ ID で入れ替えられ、値も新しい文書に当たる")
+    @DisplayName("テンプレートとサーバーのページは、同じ ID で入れ替えられ、値も新しい文書に当たる")
     void aTemplateAndAPageCanReplaceEachOther() {
         ClientTemplateManager.registerTemplate("mymod:swap", "<p id='p'>template {{n}}</p>");
         try {

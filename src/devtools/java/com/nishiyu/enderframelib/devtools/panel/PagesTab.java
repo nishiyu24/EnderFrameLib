@@ -15,7 +15,7 @@ import java.util.function.BiConsumer;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
-/** 「頁」の札（EF13-3）: 入っている頁の一覧。1 枚を選び、大きさと仮の値を決めて試しに開き、開くコードを写す。Minecraft のスレッドだけ。 */
+/** 「ページ」の札（EF13-3）: 入っているページの一覧。1 枚を選び、大きさと仮の値を決めて試しに開き、開くコードを写す。Minecraft のスレッドだけ。 */
 final class PagesTab {
     /** 1 度に並べる数（多ければ、探して絞る）。 */
     static final int MOST_ROWS = 200;
@@ -27,7 +27,7 @@ final class PagesTab {
     private final OwnPage panel;
     private List<KnownPage> all = List.of();
     private @Nullable KnownPage chosen;
-    /** 選んだ頁が読む値と、欄に書いた字。 */
+    /** 選んだページが読む値と、欄に書いた字。 */
     private Map<String, Set<String>> needs = Map.of();
     private final Map<String, String> texts = new LinkedHashMap<>();
     /** 値の欄を作り直すたびに増やす（同じ欄のままだと、打った字が残る）。 */
@@ -43,7 +43,7 @@ final class PagesTab {
         for (String each : List.of("find", "try_wide", "try_high")) panel.set(each, "");
     }
 
-    /** 札を出した: 一覧を読み直す（置いたばかりの頁も出る）。 */
+    /** 札を出した: 一覧を読み直す（置いたばかりのページも出る）。 */
     void enter() { all = window.knownPages(); }
 
     private String typed(String key) { return String.valueOf(panel.values().getOrDefault(key, "")).strip(); }
@@ -66,7 +66,7 @@ final class PagesTab {
 
     private static String text(String key, Object... with) { return Component.translatable(key, with).getString(); }
 
-    /** 一覧の頁を選んだ。 */
+    /** 一覧のページを選んだ。 */
     void choose(String key) {
         KnownPage page = all.stream().filter(each -> each.key().equals(key)).findFirst().orElse(null);
         if (page == null || page.equals(chosen)) return;
@@ -85,7 +85,7 @@ final class PagesTab {
                 "text", texts.getOrDefault(each.getKey(), ""), "shape", GivenValue.shape(each.getValue()))).toList();
     }
 
-    /** 値の欄 {@code field} に打った。開いている頁には、すぐ出る。 */
+    /** 値の欄 {@code field} に打った。開いているページには、すぐ出る。 */
     void give(String field, String text) {
         if (!field.startsWith(FIELD) || !field.endsWith("/" + made)) return;
         String name = field.substring(FIELD.length(), field.lastIndexOf('/'));
@@ -124,7 +124,7 @@ final class PagesTab {
         return px <= MOST_PX ? px : 0;
     }
 
-    /** 大きさの欄を決めた: 画面に出している頁なら、その大きさで開き直す。 */
+    /** 大きさの欄を決めた: 画面に出しているページなら、その大きさで開き直す。 */
     void sized() { if (trial != null && trial.isOpen() && !asHud) open(false); }
 
     void press(String button) {
@@ -167,7 +167,7 @@ final class PagesTab {
         said = text("enderframelib_devtools.panel.pages.copied");
     }
 
-    /** 試しに開いた頁を閉じる。画面が無くなるとカーソルがゲームへ戻るので、画面なら、先にパネルだけの画面へ替える。 */
+    /** 試しに開いたページを閉じる。画面が無くなるとカーソルがゲームへ戻るので、画面なら、先にパネルだけの画面へ替える。 */
     void close() {
         if (trial != null && trial.isOpen() && !asHud) window.openAlone();
         if (trial != null) trial.close();

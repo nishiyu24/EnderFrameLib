@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** 変わったファイルを、それを使う開いている頁に出す（EF6-1）。 */
+/** 変わったファイルを、それを使う開いているページに出す（EF6-1）。 */
 class PageRefreshTest {
     private static final String ID = "page_refresh";
     private static final String LINK = "<link rel=stylesheet href='mymod:a.css'>";
@@ -93,7 +93,7 @@ class PageRefreshTest {
     }
 
     @Test
-    @DisplayName("サーバーの頁も、<link> の先のクライアントの CSS だけを替える")
+    @DisplayName("サーバーのページも、<link> の先のクライアントの CSS だけを替える")
     void aServerPageFollowsTheStylesheetsOfTheClient() {
         FromServer.send(PageContent.html(LINK + "<div id=p></div>", "", null), ID, new CompoundTag(), UiPlacement.SURFACE, 200, 100);
         assertEquals(10, width());
@@ -122,7 +122,7 @@ class PageRefreshTest {
     }
 
     @Test
-    @DisplayName("画面の一部に置いた頁も読み直し、動作を登録し直す")
+    @DisplayName("画面の一部に置いたページも読み直し、動作を登録し直す")
     void aChangedPageOnAPartOfAScreenIsReadAgain() {
         files.put("mymod:part.html", "<div id=p>old</div>");
         int[] registered = {0};
@@ -144,7 +144,7 @@ class PageRefreshTest {
     }
 
     @Test
-    @DisplayName("読めなくなったファイルでは、今の頁のまま。また読めたら替わる")
+    @DisplayName("読めなくなったファイルでは、今のページのまま。また読めたら替わる")
     void aMissingFileKeepsThePage() {
         template("<div id=p>old</div>");
         String name = "mymod:enderframe_ui/panel.html";
@@ -159,7 +159,7 @@ class PageRefreshTest {
     }
 
     @Test
-    @DisplayName("@import の先が変わったら、頁ごと読み直す")
+    @DisplayName("@import の先が変わったら、ページごと読み直す")
     void anImportedStylesheetReadsThePageAgain() {
         files.put("mymod:a.css", "@import 'mymod:b.css';");
         files.put("mymod:b.css", "#p{width:10px}");
@@ -173,7 +173,7 @@ class PageRefreshTest {
     }
 
     @Test
-    @DisplayName("画面の頁は、画面が読み直す（操作とリスナーをつなぎ直せる）。隠れている画面は、戻ったときに読む")
+    @DisplayName("画面のページは、画面が読み直す（操作とリスナーをつなぎ直せる）。隠れている画面は、戻ったときに読む")
     void aScreenReadsItsOwnPage() {
         files.put("mymod:ui/map.html", "<div id=p>old</div>");
         AtomicInteger wired = new AtomicInteger();

@@ -4,13 +4,13 @@ import java.util.Map;
 import java.util.TreeMap;
 import net.minecraft.server.packs.resources.ResourceManager;
 
-/** MOD と資源パックに入っている頁の一覧（ゲームのフォルダーに置いた頁は {@link PageFolder#pages}）。 */
+/** MOD と資源パックに入っているページの一覧（ゲームのフォルダーに置いたページは {@link PageFolder#pages}）。 */
 public final class PackPages {
     private static final String FOLDER = "enderframe_ui", ENDING = ".html";
 
     private PackPages() {}
 
-    /** 頁の名前（{@code mymod:shop}。名前の順）→ 入っているパックの ID。 */
+    /** ページの名前（{@code mymod:shop}。名前の順）→ 入っているパックの ID。 */
     public static Map<String, String> of(ResourceManager resources) {
         Map<String, String> pages = new TreeMap<>();
         resources.listResources(FOLDER, file -> file.getPath().endsWith(ENDING)).forEach((file, from) -> {

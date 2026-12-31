@@ -6,7 +6,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 
 /**
- * ゲームの中の試験と、試験の頁・動画だけの MOD（EF13-11）。配らない。試験の名前空間は、本体の分が {@code enderframelib}、DevTools の要る分
+ * ゲームの中の試験と、試験のページ・動画だけの MOD（EF13-11）。配らない。試験の名前空間は、本体の分が {@code enderframelib}、DevTools の要る分
  * （{@code gametest.devtools}）が {@code enderframelib_devtools}。
  */
 @Mod(GameTestMod.MODID)

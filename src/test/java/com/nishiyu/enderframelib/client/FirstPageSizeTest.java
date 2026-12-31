@@ -16,7 +16,7 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
-/** 頁は、初めから映す大きさと細かさで作る。後から変えると、ビューの描画器を丸ごと作り直す（EF3-15）。 */
+/** ページは、初めから映す大きさと細かさで作る。後から変えると、ビューの描画器を丸ごと作り直す（EF3-15）。 */
 class FirstPageSizeTest {
     private static final String ID = "first_size:page";
 
@@ -31,7 +31,7 @@ class FirstPageSizeTest {
     }
 
     @TestFactory
-    @DisplayName("サーバーの頁を開いても、描画器を作り直さない")
+    @DisplayName("サーバーのページを開いても、描画器を作り直さない")
     Stream<DynamicTest> openingAServerPageBuildsItsViewOnce() {
         return Stream.of(UiPlacement.values()).map(placement -> DynamicTest.dynamicTest(placement.name(), () -> {
             close();
@@ -44,7 +44,7 @@ class FirstPageSizeTest {
     }
 
     @Test
-    @DisplayName("画面は、頁の大きさでセッションを作る")
+    @DisplayName("画面は、ページの大きさでセッションを作る")
     void aScreenCreatesItsPageAtItsSize() {
         new AbstractEnderScreen(Component.literal("t"), ID, 320, 200);
         SessionContext session = ClientWebManager.getSession(ID);

@@ -35,8 +35,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * KubeJS の見本の台本（{@code src/devTest/kubejs}）が作る頁の、実機の確認（{@code -PefKubejs -PefJvm=compat.check=kubejs}。EF12-2）: 店の画面で買い、
- * HUD を 2 つ出して片方だけ消し、コンテナを閉じて前の画面へ戻り、世界の画面とホログラムを見る。クライアントの台本の頁（{@link #local}。EF12-4）も見る。
+ * KubeJS の見本の台本（{@code src/devTest/kubejs}）が作るページの、実機の確認（{@code -PefKubejs -PefJvm=compat.check=kubejs}。EF12-2）: 店の画面で買い、
+ * HUD を 2 つ出して片方だけ消し、コンテナを閉じて前の画面へ戻り、世界の画面とホログラムを見る。クライアントの台本のページ（{@link #local}。EF12-4）も見る。
  */
 final class KubeCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -100,7 +100,7 @@ final class KubeCheck {
         say(until(() -> "16".equals(text("#coal")), 3000) && on(() -> MC.player.containerMenu.getCarried().getCount()) == 4, "台本の決めた数だけ入り、値が追う（%s）", text("#coal"));
         click(at("[data-slot='30']"));
         click(at("#make"));
-        say(until(() -> on(() -> MC.player.containerMenu.getSlot(2).getItem().getCount()) == 3, 3000), "頁のボタンで、台本が品物を作る");
+        say(until(() -> on(() -> MC.player.containerMenu.getSlot(2).getItem().getCount()) == 3, 3000), "ページのボタンで、台本が品物を作る");
         shot("kube-box");
         press(InputConstants.KEY_ESCAPE, (char) 0);
         say(until(() -> MC.screen instanceof UiScreen && "10".equals(text("#coins")), 5000), "閉じると、onClose の開いた店が残る（%s）", MC.screen);
@@ -151,13 +151,13 @@ final class KubeCheck {
         return page == null ? "" : page.answer(() -> page.dom().getBody().getTextContent().replaceAll("\\s+", " ").strip(), () -> "");
     }
 
-    /** 世界に映している頁 {@code id} の、回の数字。 */
+    /** 世界に映しているページ {@code id} の、回の数字。 */
     private static String shown(String id) {
         SessionContext page = on(() -> ClientWebManager.getSession(id));
         return page == null ? "" : page.answer(() -> Optional.ofNullable(page.element("round")).map(e -> e.getTextContent()).orElse(""), () -> "");
     }
 
-    /** クライアントの台本の頁: キーで開く画面と、手元だけの HUD。サーバーには、KubeJS も EnderFrameLib も無くてよい。 */
+    /** クライアントの台本のページ: キーで開く画面と、手元だけの HUD。サーバーには、KubeJS も EnderFrameLib も無くてよい。 */
     static void local() {
         doing(() -> MC.setScreen(null));
         key('J', 0x24);

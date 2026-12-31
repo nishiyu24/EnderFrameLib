@@ -5,7 +5,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
-/** HUD の頁を描く順。26 は、F3 の文字を HUD の知らせの後に描く。 */
+/** HUD のページを描く順。26 は、F3 の文字を HUD の知らせの後に描く。 */
 final class HudOrder {
     private HudOrder() {}
 

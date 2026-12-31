@@ -27,7 +27,7 @@ public final class SurfaceHitResolver {
 
     private SurfaceHitResolver() {}
 
-    /** {@code screen} の面 {@code face} に照準が当たったとき、頁を操作できるか: 描いている画面の正面で、見るだけの画面でない。 */
+    /** {@code screen} の面 {@code face} に照準が当たったとき、ページを操作できるか: 描いている画面の正面で、見るだけの画面でない。 */
     static boolean usable(WebScreenBlockEntity screen, WebScreenBlockEntity master, Direction face) {
         return screen.isActive() && master.isInteractive() && face == screen.getFacing();
     }

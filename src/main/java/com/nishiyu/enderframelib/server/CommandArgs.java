@@ -40,7 +40,7 @@ public final class CommandArgs {
     }
 
     /**
-     * データパックの UI {@code uiId} を、{@code id} の頁に読み込めるか。読み込めなければ、理由を知らせて false。世界や状態に触る前に呼ぶ
+     * データパックの UI {@code uiId} を、{@code id} のページに読み込めるか。読み込めなければ、理由を知らせて false。世界や状態に触る前に呼ぶ
      * （できないと言いながら、ブロックや別の画面を替えたままにしない。EF6-2）。{@code id} が空なら、置く場所から決まる ID なので UI だけを見る。
      */
     public static boolean canLoad(CommandSourceStack source, String id, ResourceLocation uiId) {

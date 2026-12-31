@@ -17,7 +17,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * クライアントの台本の {@code EnderFrame}（EF12-4）。手元の頁を、サーバーを通さずに出す。ゲームに 1 つで、台本を読み直しても、開いている頁を覚えて
+ * クライアントの台本の {@code EnderFrame}（EF12-4）。手元のページを、サーバーを通さずに出す。ゲームに 1 つで、台本を読み直しても、開いているページを覚えて
  * いる。使い方は docs/kubejs.html。
  */
 public final class ClientPages {
@@ -25,7 +25,7 @@ public final class ClientPages {
 
     private final PageEvents events;
     private final Map<String, ClientScriptPage> pages = new HashMap<>();
-    /** これまでに作った頁の数（同じ ID の頁を作り直しても、セッションの名前が重ならないように）。 */
+    /** これまでに作ったページの数（同じ ID のページを作り直しても、セッションの名前が重ならないように）。 */
     private int made;
 
     ClientPages(PageEvents events) { this.events = events; }
@@ -72,7 +72,7 @@ public final class ClientPages {
 
     // ------------------------------------------------------------------
 
-    /** ID {@code id} の頁に {@code ref} を映す。{@code fresh} なら、前の頁の値と操作を引き継がない。 */
+    /** ID {@code id} のページに {@code ref} を映す。{@code fresh} なら、前のページの値と操作を引き継がない。 */
     private ClientScriptPage at(PageRef ref, String id, boolean fresh) {
         ClientScriptPage page = find(id);
         if (page != null && fresh) page.close();
@@ -108,7 +108,7 @@ public final class ClientPages {
         });
     }
 
-    /** 名前空間 {@code namespace} にある頁（資源パックと、ゲームのフォルダー）。 */
+    /** 名前空間 {@code namespace} にあるページ（資源パックと、ゲームのフォルダー）。 */
     private static Set<String> names(String namespace) {
         Set<String> names = new TreeSet<>(PackPages.of(Minecraft.getInstance().getResourceManager()).keySet());
         names.removeIf(name -> !name.startsWith(namespace + ":"));

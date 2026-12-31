@@ -13,7 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 頁がチャンネルを使わなくなったら、購読をやめる（EF2-3）。 */
+/** ページがチャンネルを使わなくなったら、購読をやめる（EF2-3）。 */
 class ChannelUseTest {
     private static final String ID = "channel_test:a", OTHER = "channel_test:b";
     private static final String PAGE = "<div id='box'><span data-channel='mymod:stats' data-bind='kills'></span>"
@@ -50,7 +50,7 @@ class ChannelUseTest {
     }
 
     @Test
-    @DisplayName("同じチャンネルは 1 度だけ頼み、最後の頁が閉じたらやめて、値の写しも捨てる")
+    @DisplayName("同じチャンネルは 1 度だけ頼み、最後のページが閉じたらやめて、値の写しも捨てる")
     void theLastPageEndsTheSubscription() {
         open(ID);
         assertEquals(List.of("+mymod:stats"), sent);
@@ -60,7 +60,7 @@ class ChannelUseTest {
 
         ClientWebManager.clearSession(ID);
         ClientPubSubManager.dropUnused();
-        assertEquals(List.of(), sent, "別の頁がまだ使っている");
+        assertEquals(List.of(), sent, "別のページがまだ使っている");
         ClientWebManager.clearSession(OTHER);
         ClientPubSubManager.dropUnused();
         ClientPubSubManager.dropUnused();

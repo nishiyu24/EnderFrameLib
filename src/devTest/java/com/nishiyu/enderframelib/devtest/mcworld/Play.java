@@ -16,15 +16,15 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * 遊びの中身: 世界（{@link WorldView}）と HUD（{@link GuiView}）を {@link Sheet} に映し、キーとマウスを中の体（{@link Body}）へ渡す（Minecraft のスレッドだけ）。
- * 外の世界の写しと、中の世界の 2 つの使い方がある。どこに置かれたか（画面・モニター）は知らない。頁が読めてから世界を作り、閉じたら全て放す。
+ * 外の世界の写しと、中の世界の 2 つの使い方がある。どこに置かれたか（画面・モニター）は知らない。ページが読めてから世界を作り、閉じたら全て放す。
  */
 final class Play implements Playing, AutoCloseable {
     /** 置かれた所に頼む、OS のカーソルの扱い。 */
     interface Cursor {
-        /** カーソルが指す、頁の中の場所（頁の面を指していなければ null）。 */
+        /** カーソルが指す、ページの中の場所（ページの面を指していなければ null）。 */
         @Nullable Spot at();
 
-        /** カーソルを、頁の中の場所へ動かす。 */
+        /** カーソルを、ページの中の場所へ動かす。 */
         void to(Spot at);
     }
 
@@ -43,7 +43,7 @@ final class Play implements Playing, AutoCloseable {
     private InnerClient client;
     private String note = "";
     private boolean asked;
-    /** 読めた頁の、世界を映す窓の大きさ（読めるまで null）。 */
+    /** 読めたページの、世界を映す窓の大きさ（読めるまで null）。 */
     @Nullable
     private volatile Part part;
     private volatile boolean full;
@@ -53,7 +53,7 @@ final class Play implements Playing, AutoCloseable {
     /** 中の世界の HUD と画面（中の世界のとき、{@link #view} と一緒に作る）。 */
     @Nullable
     private GuiView gui;
-    /** 頁の絵の置き場（読めるまで null）。 */
+    /** ページの絵の置き場（読めるまで null）。 */
     @Nullable
     private volatile Album album;
     /** 中の画面が開いている。閉じたら、開く前の捕捉へ戻す。 */
@@ -75,7 +75,7 @@ final class Play implements Playing, AutoCloseable {
         this.pick = pick;
     }
 
-    /** 頁の要素 {@code id} を論理の側で変える（まだ読めていなければ何もしない）。 */
+    /** ページの要素 {@code id} を論理の側で変える（まだ読めていなければ何もしない）。 */
     private void page(String id, Consumer<Element> task) {
         View of = sheet.view();
         if (of == null) return;
@@ -176,7 +176,7 @@ final class Play implements Playing, AutoCloseable {
         });
     }
 
-    /** 1 フレーム（頁を描く前）。 */
+    /** 1 フレーム（ページを描く前）。 */
     void frame() {
         WorldView v = view();
         if (chooser != null && script == null) chooser.move(cursor.at());
@@ -272,7 +272,7 @@ final class Play implements Playing, AutoCloseable {
         if (open) point(cursor.at());
     }
 
-    /** 頁の中の場所を、中の窓の GUI の座標にして伝える。窓の外なら false。 */
+    /** ページの中の場所を、中の窓の GUI の座標にして伝える。窓の外なら false。 */
     boolean point(@Nullable Spot at) {
         if (at == null) return false;
         GuiView.Place p = gui.place();
@@ -316,7 +316,7 @@ final class Play implements Playing, AutoCloseable {
         pass(at, false, (s, m) -> s.mouseReleased(m.x, m.y, button));
     }
 
-    /** @param dx 頁の画素で動いた長さ */
+    /** @param dx ページの画素で動いた長さ */
     void dragged(@Nullable Spot at, int button, double dx, double dy) { pass(at, false, (s, m) -> s.mouseDragged(m.x, m.y, button, dx / client.gui().scale(), dy / client.gui().scale())); }
 
     void scrolled(@Nullable Spot at, double sx, double sy) {
@@ -393,17 +393,17 @@ final class Play implements Playing, AutoCloseable {
     /** 写しと HUD・画面のために、描画のスレッドで使った時間の合計（ns）。 */
     long hostNanos() { return (view == null ? 0 : view.hostNanos()) + (gui == null ? 0 : gui.nanos()); }
 
-    /** 中の窓の GUI の座標の、頁の中の場所（台本がマウスを動かすとき）。 */
+    /** 中の窓の GUI の座標の、ページの中の場所（台本がマウスを動かすとき）。 */
     Spot spot(double x, double y) {
         GuiView.Place p = gui.place();
         int scale = client.gui().scale();
         return new Spot(x * scale + Math.round(p.left()), y * scale + Math.round(p.top()));
     }
 
-    /** 世界を作らずに頁だけを動かす（3D の費用を比べる相手）。 */
+    /** 世界を作らずにページだけを動かす（3D の費用を比べる相手）。 */
     void empty() { empty = true; }
 
-    /** 窓を頁いっぱいに広げ、枠を消す（頁を開く前に呼ぶ）。 */
+    /** 窓をページいっぱいに広げ、枠を消す（ページを開く前に呼ぶ）。 */
     void full() { full = true; }
 
     void hud(boolean on) { for (String id : new String[] {"cross", "sight", "hud"}) page(id, e -> e.getClassList().toggle("off", !on || id.equals("cross"))); }

@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
- * サーバーの台本から見た 1 つの頁。頁を見せられなかったとき（EnderFrameLib の無い人）は {@code state} が null で、何をしても何も起きない（台本に毎回
+ * サーバーの台本から見た 1 つのページ。ページを見せられなかったとき（EnderFrameLib の無い人）は {@code state} が null で、何をしても何も起きない（台本に毎回
  * 確かめさせない）。
  */
 public final class ServerScriptPage extends ScriptPage {

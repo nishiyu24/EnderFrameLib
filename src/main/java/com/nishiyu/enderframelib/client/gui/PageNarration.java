@@ -15,20 +15,20 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Objects;
 
 /**
- * 1 つの画面の頁を Minecraft のナレーターへ渡す（EF5-6。Minecraft のスレッド）: フォーカスのある要素の名前・値・使い方と、頁の題。いつ・どこまで読むかは
- * Minecraft の画面の仕組みに任せる（変わったものだけを、キーを押し終えてから読む）。頁のフォーカスは論理の側で動くので、キーを押したときでなく、描く
+ * 1 つの画面のページを Minecraft のナレーターへ渡す（EF5-6。Minecraft のスレッド）: フォーカスのある要素の名前・値・使い方と、ページの題。いつ・どこまで読むかは
+ * Minecraft の画面の仕組みに任せる（変わったものだけを、キーを押し終えてから読む）。ページのフォーカスは論理の側で動くので、キーを押したときでなく、描く
  * フレームに届いたときに読ませる。
  */
 final class PageNarration {
-    /** 最後に見た頁の文。 */
+    /** 最後に見たページの文。 */
     private @Nullable PageSpeech speech;
     /** 最後に読んだ要素と、その深さ（同じ文の要素へ移っても読むように、移るたびに替える。{@link #narrate}）。 */
     private @Nullable ElementHandle narrated;
     private boolean deeper;
-    /** この画面で、頁を操作したか。 */
+    /** この画面で、ページを操作したか。 */
     private boolean used;
 
-    /** キーかマウスで頁を操作した。 */
+    /** キーかマウスでページを操作した。 */
     void used() { used = true; }
 
     /** 描く前に毎フレーム呼ぶ。 */
@@ -38,7 +38,7 @@ final class PageNarration {
         if (changed(listening ? session.frame().speech() : null)) speak(screen);
     }
 
-    /** 頁の文が変わったか（無くなっただけなら、読むものは無い）。 */
+    /** ページの文が変わったか（無くなっただけなら、読むものは無い）。 */
     boolean changed(@Nullable PageSpeech now) {
         if (Objects.equals(now, speech)) return false;
         speech = now;
@@ -56,7 +56,7 @@ final class PageNarration {
         return mc != null && mc.getNarrator().isActive() && mc.options.narrator().get().shouldNarrateSystem();
     }
 
-    /** 頁の題（題の無い頁なら空。まだ届いていなければ null）。 */
+    /** ページの題（題の無いページなら空。まだ届いていなければ null）。 */
     @Nullable String title() { return speech == null ? null : speech.title(); }
 
     /** フォーカスのある要素を渡す。無ければ false。 */

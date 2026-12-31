@@ -18,7 +18,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** サーバーの頁が使う画像のファイル（EF11-5）。名前は、つないでいる人が決める。 */
+/** サーバーのページが使う画像のファイル（EF11-5）。名前は、つないでいる人が決める。 */
 class ServedFilesTest {
     private static final int MOST = 1000;
 
@@ -51,7 +51,7 @@ class ServedFilesTest {
         assertArrayEquals(new byte[]{1, 2, 3}, read("pages:ui/logo.png"));
         assertArrayEquals(new byte[]{1, 2, 3}, files.known("pages:ui/logo.png").bytes());
         assertArrayEquals(new byte[]{4}, read("mypack:enderframe_ui/a.gif"));
-        assertArrayEquals(new byte[]{4}, read("mypack:a.gif"), "頁と CSS と同じ、短い名前");
+        assertArrayEquals(new byte[]{4}, read("mypack:a.gif"), "ページと CSS と同じ、短い名前");
     }
 
     @Test
@@ -116,7 +116,7 @@ class ServedFilesTest {
     }
 
     @Test
-    @DisplayName("無い名前をいくら頼まれても、頁のファイルを見張る対象は減らない")
+    @DisplayName("無い名前をいくら頼まれても、ページのファイルを見張る対象は減らない")
     void askingDoesNotPushOutThePages() throws IOException {
         Files.writeString(pages.resolve("shop.html"), "<p>1");
         folder.text("pages:shop");

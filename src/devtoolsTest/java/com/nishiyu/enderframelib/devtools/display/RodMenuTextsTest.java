@@ -27,7 +27,7 @@ class RodMenuTextsTest {
         return DisplayRodMenu.render(null, ctx);
     }
 
-    /** ゲームの言語の文に訳して読んだ頁の文字。 */
+    /** ゲームの言語の文に訳して読んだページの文字。 */
     private static String read(String html, String language) {
         Map<String, String> texts = LanguageFiles.readDevTools(language);
         try (View v = BulixEngine.html(html).size(600, 400).manualTime()
@@ -39,7 +39,7 @@ class RodMenuTextsTest {
     }
 
     @Test
-    @DisplayName("サーバーの頁に、訳す前の文は無い")
+    @DisplayName("サーバーのページに、訳す前の文は無い")
     void theServerSendsKeysOnly() {
         for (boolean hud : new boolean[] {false, true}) {
             String words = menu(hud).replaceAll("(?s)<style>.*?</style>", "").replaceAll("<[^>]*>", " ").replaceAll("\\{\\{i18n:enderframelib_devtools\\.rod\\.[a-z_.]+(?:, '[^']*')*}}", " ");
@@ -48,7 +48,7 @@ class RodMenuTextsTest {
     }
 
     @Test
-    @DisplayName("同じ頁が、見る人の言語で出る")
+    @DisplayName("同じページが、見る人の言語で出る")
     void everyViewerReadsTheirOwnLanguage() {
         String ja = read(menu(true), "ja_jp"), en = read(menu(true), "en_us");
         for (String wanted : List.of("ディスプレイ制御棒|", "HUD を消しました。", "空アイテム", "HUD に出す", "操作はできません", "サイト (0)")) assertTrue(ja.contains(wanted), wanted + ": " + ja);

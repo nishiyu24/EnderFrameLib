@@ -104,7 +104,7 @@ class TrackerBoardsTest {
         assertEquals(Set.of(id(0), id(1), id(2), id(3)), step().keySet());
         assertEquals(8, step().size());
         assertEquals(10, step().size());
-        assertEquals(2, views, "頁のビューと、板のビュー");
+        assertEquals(2, views, "ページのビューと、板のビュー");
         for (int i = 0; i < 10; i++) {
             assertEquals("cow" + i + "10", text(id(i)));
             Board board = boards.shown().boards().get(id(i));
@@ -186,7 +186,7 @@ class TrackerBoardsTest {
     }
 
     @Test
-    @DisplayName("頁の規則は板の中に効くが、升の置き方は変えない。升からはみ出す板は升で切る")
+    @DisplayName("ページの規則は板の中に効くが、升の置き方は変えない。升からはみ出す板は升で切る")
     void theRulesOfThePageDoNotMoveTheCells() {
         open("<style>*{margin:9px;padding:0} body>*{position:static;left:77px;display:inline} p{width:900px;height:900px;color:red}</style>"
                 + "<div data-tracker style='display:none;margin:0'><p style='margin:0'>{{name}}</p></div>");
@@ -214,7 +214,7 @@ class TrackerBoardsTest {
     }
 
     @Test
-    @DisplayName("頁を読み直すと、同じビューのまま新しい雛形で出し直す")
+    @DisplayName("ページを読み直すと、同じビューのまま新しい雛形で出し直す")
     void aReloadedPageUsesTheNewTemplate() {
         open(PAGE);
         want(cows(0, 6));

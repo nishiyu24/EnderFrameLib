@@ -33,7 +33,7 @@ public final class ScreenReach {
     }
 
     /**
-     * {@code pos} の画面の頁を {@code player} に渡してよいか。近くの人と、画面のあるチャンクを送ってある人（EF5-5）: 大きい画面と望遠鏡で覗いた
+     * {@code pos} の画面のページを {@code player} に渡してよいか。近くの人と、画面のあるチャンクを送ってある人（EF5-5）: 大きい画面と望遠鏡で覗いた
      * 画面は遠くからでも見えるが、どれだけ大きく映るかはクライアントしか知らない。チャンクを送ってあれば、画面のブロックは既に渡っている。
      */
     public static boolean canView(ServerPlayer player, @Nullable Level level, BlockPos pos) {

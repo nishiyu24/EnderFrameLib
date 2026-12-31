@@ -30,12 +30,12 @@ import java.util.function.Supplier;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 文書 1 つの、スクリプトの実行の場。スクリプト・受け手・タイマーは、エンジンが全て頁の論理の側で順に呼ぶ。1 回の呼び出しは {@link #LIMIT_MS} で
- * 止める。書き間違いからゲームを守る物で、悪意への壁ではない（組み込みの処理 1 回の中は止められない）ので、手元の頁だけで動かす。
+ * 文書 1 つの、スクリプトの実行の場。スクリプト・受け手・タイマーは、エンジンが全てページの論理の側で順に呼ぶ。1 回の呼び出しは {@link #LIMIT_MS} で
+ * 止める。書き間違いからゲームを守る物で、悪意への壁ではない（組み込みの処理 1 回の中は止められない）ので、手元のページだけで動かす。
  */
 final class RhinoRealm implements PageScriptRealm {
     static final long LIMIT_MS = 200;
-    /** この回数だけ時間切れになった頁では、もう何も動かさない（毎フレーム止まり続ける受け手が、CPU を使い切る）。 */
+    /** この回数だけ時間切れになったページでは、もう何も動かさない（毎フレーム止まり続ける受け手が、CPU を使い切る）。 */
     private static final int MAX_LATE = 3;
 
     private final RhinoPages factory;
@@ -114,7 +114,7 @@ final class RhinoRealm implements PageScriptRealm {
         return delay > 0 ? (long) Math.min(delay, Integer.MAX_VALUE) : 0; // NaN と負も 0
     }
 
-    /** @param stop もう動かしてはいけない頁になっていたら呼ぶ */
+    /** @param stop もう動かしてはいけないページになっていたら呼ぶ */
     private Runnable later(Object[] args, @Nullable Runnable stop) {
         if (!(args[0] instanceof Function function)) throw Context.reportRuntimeError("a timer needs a function", cx);
         Object[] rest = args.length > 2 ? Arrays.copyOfRange(args, 2, args.length) : new Object[0];
@@ -152,7 +152,7 @@ final class RhinoRealm implements PageScriptRealm {
     @Override
     public void run(String code, String file, int line) { guarded(file, () -> cx.evaluateString(scope, code, file, line, null)); }
 
-    /** 頁の側で時間切れが続いて止めていても、打ったコードは動く。その時間切れは、頁の分に数えない。 */
+    /** ページの側で時間切れが続いて止めていても、打ったコードは動く。その時間切れは、ページの分に数えない。 */
     @Override
     public void type(String code, @Nullable Element chosen) {
         guarded(PageScriptHost.TYPED, true, () -> {
@@ -165,7 +165,7 @@ final class RhinoRealm implements PageScriptRealm {
         });
     }
 
-    /** 頁が同じ名前を使っていなければ、足す。 */
+    /** ページが同じ名前を使っていなければ、足す。 */
     private void helper(String name, PageFunction.Body body) {
         if (!ScriptableObject.hasProperty(scope, name, cx)) set(name, function(name, 1, args -> cx.javaToJS(body.call(args), scope)));
     }

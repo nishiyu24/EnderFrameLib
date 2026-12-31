@@ -75,7 +75,7 @@ class AiServerTest {
     }
 
     @Test
-    @DisplayName("合言葉が違う相手と、Web の頁からの HTTP には、何も答えずに切る。道具は動かない")
+    @DisplayName("合言葉が違う相手と、Web のページからの HTTP には、何も答えずに切る。道具は動かない")
     void refusesStrangers() throws IOException {
         String call = "{\"tool\": \"pages\", \"arguments\": {}}\n";
         for (String first : List.of("enderframelib-ai " + "0".repeat(64) + "\n" + call, "enderframelib-ai \n" + call, call, word() + "\n" + call,

@@ -76,7 +76,7 @@ public final class ServerPages {
 
     private static String hudName(String name) { return "kubejs_hud_" + PageRef.id(name); }
 
-    // ------------------------------------------------------------------ 何人かで見る頁
+    // ------------------------------------------------------------------ 何人かで見るページ
 
     @Info("A page that several players see with the same values: EnderFrame.page('mypack:board', 'board').set('round', 1). It stays until page.close().")
     public ServerScriptPage page(KubeJSContext cx, Object page, String id) {

@@ -29,11 +29,11 @@ import java.util.Objects;
 import java.util.function.Predicate;
 
 /**
- * 品物のツールチップに出す頁（{@code Surfaces.tooltip}。EF8-7）。Minecraft が行を集めるときに頁を部品として混ぜ、描く直前に、出すか・待つか・
+ * 品物のツールチップに出すページ（{@code Surfaces.tooltip}。EF8-7）。Minecraft が行を集めるときにページを部品として混ぜ、描く直前に、出すか・待つか・
  * Minecraft のツールチップのままにするかを決める。
  */
 public final class ItemTooltips {
-    /** 1 フレームに出す頁の数の上限（1 つのツールチップに足す頁と、ほかの MOD が並べて出すツールチップの分）。 */
+    /** 1 フレームに出すページの数の上限（1 つのツールチップに足すページと、ほかの MOD が並べて出すツールチップの分）。 */
     private static final int MOST = 4;
 
     private record Entry(Predicate<ItemStack> items, TooltipPage page) {}
@@ -44,7 +44,7 @@ public final class ItemTooltips {
 
     private final @Nullable TipPage[] pages = new TipPage[MOST];
     private int used;
-    /** ワールドに入ってから、最初のツールチップの前に用意する頁（用意が済めば null）。 */
+    /** ワールドに入ってから、最初のツールチップの前に用意するページ（用意が済めば null）。 */
     private @Nullable TooltipPage preparing;
 
     public synchronized void show(String id, Predicate<ItemStack> items, TooltipPage page) {
@@ -76,7 +76,7 @@ public final class ItemTooltips {
 
     // ------------------------------------------------------------------ 行を集める
 
-    /** {@code stack} のツールチップの行 {@code rows} に頁を足す。 */
+    /** {@code stack} のツールチップの行 {@code rows} にページを足す。 */
     private void add(ItemStack stack, List<Either<FormattedText, TooltipComponent>> rows) {
         List<TooltipPage> fitting = stack.isEmpty() ? List.of() : fitting(stack);
         if (fitting.isEmpty()) return;
@@ -85,7 +85,7 @@ public final class ItemTooltips {
         for (TooltipPage page : fitting) rows.add(at++, Either.right(TipContent.of(page, stack, texts)));
     }
 
-    /** {@code stack} に出す頁: 丸ごとの頁があれば、最後に登録したもの 1 つ。無ければ、中に足す頁の全て。 */
+    /** {@code stack} に出すページ: 丸ごとのページがあれば、最後に登録したもの 1 つ。無ければ、中に足すページの全て。 */
     List<TooltipPage> fitting(ItemStack stack) {
         TooltipPage whole = null;
         List<TooltipPage> within = new ArrayList<>();
@@ -138,7 +138,7 @@ public final class ItemTooltips {
         return new TipPage.Target(slot, stack.getItem(), stack.getComponents(), mouseX, mouseY);
     }
 
-    /** 頁の大きさの上限（窓より大きくしない）。1 CSS px は GUI の 1 単位。 */
+    /** ページの大きさの上限（窓より大きくしない）。1 CSS px は GUI の 1 単位。 */
     private static PageSize size(TooltipPage page) {
         var window = Minecraft.getInstance().getWindow();
         return PageSize.of(Math.min(page.maxWidth(), window.getGuiScaledWidth()), Math.min(page.maxHeight(), window.getGuiScaledHeight()), (float) window.getGuiScale());
@@ -146,7 +146,7 @@ public final class ItemTooltips {
 
     // ------------------------------------------------------------------ 用意
 
-    /** 頁の入れ物を作り、見えない所に 1 度描いておく（どちらも、初めて指したときにすると、ゲームが 1 フレーム止まる）。 */
+    /** ページの入れ物を作り、見えない所に 1 度描いておく（どちらも、初めて指したときにすると、ゲームが 1 フレーム止まる）。 */
     private void prepare() {
         if (preparing == null) return;
         ClientTemplate template = ClientTemplateManager.getTemplate(preparing.templateId());
@@ -157,6 +157,6 @@ public final class ItemTooltips {
             show = page.look(new TipPage.Content(template, Map.of(), List.of()), target(ItemStack.EMPTY, 0, 0), size, ClientFrameClock.now());
             if (show == Show.PAGE) page.draw(PageCanvas.offScreen(1f), 0, 0);
         }
-        if (show != Show.NOTHING) preparing = null; // 用意できたか、出来ない頁か、もうツールチップが出ている
+        if (show != Show.NOTHING) preparing = null; // 用意できたか、出来ないページか、もうツールチップが出ている
     }
 }

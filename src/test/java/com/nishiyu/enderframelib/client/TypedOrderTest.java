@@ -16,13 +16,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 続けて打った値が、打った順にサーバーへ届く（EF2-19）。入力は、頁のスレッドが空いていれば Minecraft のスレッドがその場で処理し、塞がっていれば
- * 頁のスレッドが処理する。ここでは、2 つのスレッドの番を手で進める。
+ * 続けて打った値が、打った順にサーバーへ届く（EF2-19）。入力は、ページのスレッドが空いていれば Minecraft のスレッドがその場で処理し、塞がっていれば
+ * ページのスレッドが処理する。ここでは、2 つのスレッドの番を手で進める。
  */
 class TypedOrderTest {
     private static final String ID = "typed_order";
     private final Thread game = Thread.currentThread();
-    /** Minecraft の列と、頁のスレッドの列。 */
+    /** Minecraft の列と、ページのスレッドの列。 */
     private final Queue<Runnable> gameTasks = new ConcurrentLinkedQueue<>(), logic = new ConcurrentLinkedQueue<>();
     private final List<String> sent = new ArrayList<>();
     private Executor was;
@@ -43,7 +43,7 @@ class TypedOrderTest {
         session.requestTick(0, null);
         pageThread();
         session.post(() -> session.element("name").focus());
-        session.requestTick(16, null); // 欄を選んだ頁が、もう出ている
+        session.requestTick(16, null); // 欄を選んだページが、もう出ている
         pageThread();
         minecraft();
     }
@@ -56,7 +56,7 @@ class TypedOrderTest {
         ServerLink.use(null);
     }
 
-    /** 頁のスレッドの番。 */
+    /** ページのスレッドの番。 */
     private void pageThread() throws InterruptedException {
         Thread worker = new Thread(() -> run(logic));
         worker.start();
@@ -68,7 +68,7 @@ class TypedOrderTest {
 
     private static void run(Queue<Runnable> tasks) { for (Runnable next; (next = tasks.poll()) != null;) next.run(); }
 
-    /** 頁のスレッドが塞がっている間に、1 字目を打つ。 */
+    /** ページのスレッドが塞がっている間に、1 字目を打つ。 */
     private void typeWhileThePageIsBusy() throws InterruptedException {
         session.post(() -> { });
         session.input().text("a");
@@ -89,7 +89,7 @@ class TypedOrderTest {
         assertTrue(logic.isEmpty());
     }
 
-    /** 答えは、最後に出たフレームではなく、頁のスレッドが処理し終えた所から（違えば、欄に打った E で持ち物の画面が閉じる）。 */
+    /** 答えは、最後に出たフレームではなく、ページのスレッドが処理し終えた所から（違えば、欄に打った E で持ち物の画面が閉じる）。 */
     @Test
     void aFieldFocusedSinceTheLastFrameTakesTheKeyWhileMinecraftIsBehind() throws InterruptedException {
         session.post(() -> session.element("name").blur());

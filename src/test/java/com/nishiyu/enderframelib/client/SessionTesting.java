@@ -18,7 +18,7 @@ public final class SessionTesting {
         return session.frame();
     }
 
-    /** Minecraft の描画の合図 1 回。{@link #step} と違い、動かす用の無い頁は休んだまま。 */
+    /** Minecraft の描画の合図 1 回。{@link #step} と違い、動かす用の無いページは休んだまま。 */
     public static void gameFrame(SessionContext session, double nowMs) {
         session.seenAt(nowMs);
         session.beginFrame(nowMs, java.util.Map::of);
@@ -34,7 +34,7 @@ public final class SessionTesting {
         });
     }
 
-    /** これから開く頁のスクリプトを、入っている実行系で動かす（{@code folder} は、残した値を置く所。null なら動かさない）。 */
+    /** これから開くページのスクリプトを、入っている実行系で動かす（{@code folder} は、残した値を置く所。null なら動かさない）。 */
     public static void scripts(java.nio.file.Path folder) {
         PageScripting.use(folder == null ? null : new PageScripting(PageScriptRuntime.find(), new PageStorage(folder)));
     }

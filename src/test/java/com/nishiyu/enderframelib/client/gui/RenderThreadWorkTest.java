@@ -80,7 +80,7 @@ class RenderThreadWorkTest {
     }
 
     @Test
-    @DisplayName("動く頁に毎フレーム聞いても、描画のスレッドで作る答えは初めの 1 度だけ。答えは確定したフレームのもの")
+    @DisplayName("動くページに毎フレーム聞いても、描画のスレッドで作る答えは初めの 1 度だけ。答えは確定したフレームのもの")
     void questionsAskedEveryFrameAreAnsweredBeforehand() {
         long before = -1;
         for (int i = 0; i < 100; i++) {
@@ -133,7 +133,7 @@ class RenderThreadWorkTest {
     }
 
     @Test
-    @DisplayName("動かしたポインターの頁は、そのフレームのうちに組み直しを頼む")
+    @DisplayName("動かしたポインターのページは、そのフレームのうちに組み直しを頼む")
     void aMoveIsComposedInTheSameFrame() {
         frame();
         long before = session.stats().logicFrames();

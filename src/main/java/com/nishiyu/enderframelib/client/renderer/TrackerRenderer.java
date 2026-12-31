@@ -47,7 +47,7 @@ final class TrackerRenderer {
 
     private TrackerRenderer() {}
 
-    /** 1 つの頁の追跡表示。 */
+    /** 1 つのページの追跡表示。 */
     private static final class Trackers {
         final TrackerBoards boards;
         TrackerEntry entry;
@@ -62,7 +62,7 @@ final class TrackerRenderer {
         }
     }
 
-    /** 見えている頁 {@code visible} の追跡表示を描く。 */
+    /** 見えているページ {@code visible} の追跡表示を描く。 */
     static void draw(WorldStage stage, List<String> visible) {
         Minecraft mc = Minecraft.getInstance();
         closeUnused();
@@ -72,14 +72,14 @@ final class TrackerRenderer {
             TrackerEntry entry = session != null ? session.hud().tracker() : null;
             if (entry == null) continue;
             Trackers open = OPEN.get(id);
-            if (open != null && open.entry != entry) { // 頁を読み直した
+            if (open != null && open.entry != entry) { // ページを読み直した
                 open.entry = entry;
                 open.tick = -1;
                 open.failed = false;
                 open.boards.load(session, entry);
             }
             if (open == null) {
-                if (session.stats().repaints() == 0) continue; // 頁のビューを作ったのと同じフレームでは、板のビューを作らない（1 つに約 20 ms）
+                if (session.stats().repaints() == 0) continue; // ページのビューを作ったのと同じフレームでは、板のビューを作らない（1 つに約 20 ms）
                 int around = mc.level.getEntitiesOfClass(entry.config.kind.type(), range(mc, entry), e -> e != mc.player).size();
                 if (around == 0) continue;
                 open = new Trackers(new TrackerBoards(session, entry, Math.min(around, EnderFrameBuiltInConfig.CURRENT.trackerLimit)), entry);
@@ -93,7 +93,7 @@ final class TrackerRenderer {
                 }
                 draw(stage, open);
             } catch (RuntimeException e) {
-                open.failed = true; // 頁を読み直すまで描かない。毎フレーム失敗し続けない
+                open.failed = true; // ページを読み直すまで描かない。毎フレーム失敗し続けない
                 EnderFrameLib.LOGGER.error("[EnderFrameLib] failed to draw the trackers of '{}'", id, e);
             }
         }
@@ -179,7 +179,7 @@ final class TrackerRenderer {
         return at.subtract(camera.getPosition()).dot(new Vec3(look.x(), look.y(), look.z())) > 0;
     }
 
-    /** 閉じた頁と、追跡表示をやめた頁の板を閉じる。 */
+    /** 閉じたページと、追跡表示をやめたページの板を閉じる。 */
     private static void closeUnused() {
         OPEN.entrySet().removeIf(e -> {
             SessionContext session = ClientWebManager.getSession(e.getKey());

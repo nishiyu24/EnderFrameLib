@@ -11,7 +11,7 @@ import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 /**
- * HUD の頁を描く順: Minecraft とほかの MOD の HUD より手前で、F3 の文字の後ろ（文字が頁の上に読める。Minecraft 26 と同じ。EF5-8）。1.21.1 は F3 の文字を
+ * HUD のページを描く順: Minecraft とほかの MOD の HUD より手前で、F3 の文字の後ろ（文字がページの上に読める。Minecraft 26 と同じ。EF5-8）。1.21.1 は F3 の文字を
  * HUD の途中で描くので、文字を出している間だけ、その直前に描く。
  */
 final class HudOrder {

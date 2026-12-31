@@ -46,7 +46,7 @@ class LanguageFilesTest {
     }
 
     @Test
-    @DisplayName("画面に出る日本語は、ふつうの開発ツールと同じ言葉で書く（ソースのコメントで使う「頁」などを、画面に出さない）")
+    @DisplayName("画面に出る日本語は、ふつうの開発ツールと同じ言葉で書く（「頁」などの独自の言い換えを使わない）")
     void japaneseUsesTheUsualWords() {
         Pattern ours = Pattern.compile("頁|間違い|選択子|写す|見本|札|実体|粒子|品物|道具");
         List<String> odd = new ArrayList<>();

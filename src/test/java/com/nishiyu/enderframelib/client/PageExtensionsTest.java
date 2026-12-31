@@ -13,7 +13,7 @@ import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** ほかの MOD が頁に足す拡張（EF8-4）: これから開く頁に付き、外した後の頁には付かず、1 つの失敗でほかの頁を止めない。 */
+/** ほかの MOD がページに足す拡張（EF8-4）: これから開くページに付き、外した後のページには付かず、1 つの失敗でほかのページを止めない。 */
 class PageExtensionsTest {
     private static final String PAGE = "page_extensions_test", OTHER = "page_extensions_other";
 
@@ -51,12 +51,12 @@ class PageExtensionsTest {
         api.addPageExtension(mine);
         try {
             assertEquals("hello", greeting(PAGE), "ほかの MOD の拡張が失敗しても付く");
-            assertEquals("", greeting(OTHER), "null を返した頁には付かない");
+            assertEquals("", greeting(OTHER), "null を返したページには付かない");
         } finally {
             api.removePageExtension(broken);
             api.removePageExtension(mine);
         }
         ClientWebManager.clearSession(PAGE);
-        assertEquals("", greeting(PAGE), "外した後に開いた頁には付かない");
+        assertEquals("", greeting(PAGE), "外した後に開いたページには付かない");
     }
 }

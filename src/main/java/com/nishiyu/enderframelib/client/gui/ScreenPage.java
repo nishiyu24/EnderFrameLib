@@ -43,8 +43,8 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * 画面 1 つの頁。公開の基底の型 2 つ（{@code AbstractEnderScreen}・{@code AbstractEnderContainerScreen}）は Minecraft の画面の口をここへ渡す
- * だけで、頁の読み込み・配置・入力・描画はここが受け持つ（EF8-4。以前は 2 つの型が同じ処理を別々に持ち、その欄を下流に見せていた）。
+ * 画面 1 つのページ。公開の基底の型 2 つ（{@code AbstractEnderScreen}・{@code AbstractEnderContainerScreen}）は Minecraft の画面の口をここへ渡す
+ * だけで、ページの読み込み・配置・入力・描画はここが受け持つ（EF8-4。以前は 2 つの型が同じ処理を別々に持ち、その欄を下流に見せていた）。
  * Minecraft のスレッドで使う。
  */
 public final class ScreenPage implements ScreenSupport {
@@ -55,9 +55,9 @@ public final class ScreenPage implements ScreenSupport {
     private final boolean container;
     private final EnderScreenDelegate input;
     private final WebViewport viewport;
-    /** 頁を画面の大きさに合わせるか（大きさの決まった頁は倍率で拡げて中央に置く）。 */
+    /** ページを画面の大きさに合わせるか（大きさの決まったページは倍率で拡げて中央に置く）。 */
     private final boolean responsive;
-    /** 画面の一部に置いた頁か（{@link PagePart}。頁の大きさは、置く所と同じ）。 */
+    /** 画面の一部に置いたページか（{@link PagePart}。ページの大きさは、置く所と同じ）。 */
     private final boolean part;
     private float marginRatio;
     private @Nullable ResourceLocation htmlResource;
@@ -85,7 +85,7 @@ public final class ScreenPage implements ScreenSupport {
 
     private static float margin(int width, int height, boolean container) { return responsive(width, height) && !container ? 1.0f : 0.94f; }
 
-    /** 今の窓でこの大きさの画面を開くと決まる、頁の大きさ（画面を作る前にセッションを作る側が聞く）。 */
+    /** 今の窓でこの大きさの画面を開くと決まる、ページの大きさ（画面を作る前にセッションを作る側が聞く）。 */
     public static PageSize firstSize(int width, int height, boolean container) {
         return WebViewport.sizeInWindow(width, height, responsive(width, height), margin(width, height, container));
     }
@@ -108,7 +108,7 @@ public final class ScreenPage implements ScreenSupport {
         return new ScreenPage(hooks, sessionId, null, false, true, width, height);
     }
 
-    /** 画面の一部に置いた頁として、画面の開閉に従う。 */
+    /** 画面の一部に置いたページとして、画面の開閉に従う。 */
     void follow(Supplier<Comeback> comeback) { input.followScreen(hooks.screen(), comeback, this::close); }
 
     @Nullable SessionContext session() {
@@ -154,7 +154,7 @@ public final class ScreenPage implements ScreenSupport {
 
     @Override public Rect2i bounds() { return viewport.getViewportBounds(); }
 
-    // ------------------------------------------------------------------ 頁
+    // ------------------------------------------------------------------ ページ
 
     @Override public void setHtmlResource(@Nullable ResourceLocation location) { htmlResource = location; }
 
@@ -169,7 +169,7 @@ public final class ScreenPage implements ScreenSupport {
         input.state().forceSync();
     }
 
-    /** 頁をファイルから読み直す（開発者モードの F5 と、ファイルが変わったとき）。 */
+    /** ページをファイルから読み直す（開発者モードの F5 と、ファイルが変わったとき）。 */
     void readAgain() {
         SessionContext session = session();
         if (session != null) session.work().asked();
@@ -236,7 +236,7 @@ public final class ScreenPage implements ScreenSupport {
 
     // ------------------------------------------------------------------ 1 フレーム
 
-    /** 描く前の論理の側（M4-6b）: 画面の値を DOM へ写し、変わっていれば組ませる。サーバーの頁がまだ無ければ頼む。 */
+    /** 描く前の論理の側（M4-6b）: 画面の値を DOM へ写し、変わっていれば組ませる。サーバーのページがまだ無ければ頼む。 */
     @Override
     public void beforeFrame() {
         input.state().syncToDom();
@@ -251,13 +251,13 @@ public final class ScreenPage implements ScreenSupport {
 
     @Override
     public void hover(double webX, double webY) {
-        if (underTool(webX, webY)) input.hoverAt(-1, -1); // 頁の外
+        if (underTool(webX, webY)) input.hoverAt(-1, -1); // ページの外
         else input.hoverAt(webX, webY);
     }
 
     private boolean underTool(double webX, double webY) { return PageTool.get().covers(offsetX() + webX * scale(), offsetY() + webY * scale()); }
 
-    /** 描画の側（M4-6b）: ビューが確定したフレームの値を面として描き（頁の CSS px のまま）、道具に知らせる。 */
+    /** 描画の側（M4-6b）: ビューが確定したフレームの値を面として描き（ページの CSS px のまま）、道具に知らせる。 */
     @Override
     public void draw(GuiGraphics graphics, Font font, double webX, double webY) {
         SessionContext session = session();
@@ -278,7 +278,7 @@ public final class ScreenPage implements ScreenSupport {
         if (!stack.isEmpty()) graphics.renderTooltip(font, stack, mouseX, mouseY);
     }
 
-    /** 窓の大きさが変わり、その大きさで組んだフレームがまだ無い。大きさの決まった頁は、組み直さずに倍率だけが変わる。 */
+    /** 窓の大きさが変わり、その大きさで組んだフレームがまだ無い。大きさの決まったページは、組み直さずに倍率だけが変わる。 */
     private boolean waiting(SessionContext session) { return (responsive || part) && size.waits(session, width(), height()); }
 
     @Override public boolean narrate(NarrationElementOutput output) { return narration.narrate(output); }
@@ -318,7 +318,7 @@ public final class ScreenPage implements ScreenSupport {
 
     @Override public boolean editing() { return input.editing(); }
 
-    /** OS から窓へ落としたファイルを、今のマウスの位置で頁へ渡す（M6f-3G。GLFW は落としたことだけを知らせる）。 */
+    /** OS から窓へ落としたファイルを、今のマウスの位置でページへ渡す（M6f-3G。GLFW は落としたことだけを知らせる）。 */
     @Override
     public void dropFiles(List<Path> paths) {
         double[] at = mouse();
@@ -371,7 +371,7 @@ public final class ScreenPage implements ScreenSupport {
         scaled(guiGraphics, x + smaller, y + smaller, x, y, draw);
     }
 
-    /** {@code draw} が {@code (fromX, fromY)} に描く物を、頁の倍率で {@code (toX, toY)} に描く。 */
+    /** {@code draw} が {@code (fromX, fromY)} に描く物を、ページの倍率で {@code (toX, toY)} に描く。 */
     private void scaled(GuiGraphics guiGraphics, float toX, float toY, int fromX, int fromY, Runnable draw) {
         PoseStack pose = guiGraphics.pose();
         pose.pushPose();
@@ -385,7 +385,7 @@ public final class ScreenPage implements ScreenSupport {
         }
     }
 
-    /** 大きさの決まった頁は倍率を掛けて描くので、描いた頁の全体も除く（枠の座標の幅だけではレシピビューアが右と下を覆う。M6f-7H-7）。 */
+    /** 大きさの決まったページは倍率を掛けて描くので、描いたページの全体も除く（枠の座標の幅だけではレシピビューアが右と下を覆う。M6f-7H-7）。 */
     @Override
     public List<Rect2i> exclusionZones() {
         List<Rect2i> zones = WebRecipeViewerBridge.exclusionZones(session(), viewport);

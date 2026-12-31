@@ -9,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 描画の側が文書について聞いた、問いごとの答え（EF3-11）。聞かれている間は、論理の側がフレームを確定するたびに答え直しておくので、描画の側は
- * 覚えた答えを読むだけで済む。以前は、頁が動くたびに、描画のスレッドで文書を調べていた。
+ * 覚えた答えを読むだけで済む。以前は、ページが動くたびに、描画のスレッドで文書を調べていた。
  */
 final class LastAnswers {
     private static final int MOST = 256;

@@ -20,7 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
 /**
- * 1 つの頁の追跡表示の板の全て（EF3-3）。1 つのビューを升目に分け、実体 1 体に 1 升を使う。以前は 1 体につきビューを 1 つ作っていて、1 つに
+ * 1 つのページの追跡表示の板の全て（EF3-3）。1 つのビューを升目に分け、実体 1 体に 1 升を使う。以前は 1 体につきビューを 1 つ作っていて、1 つに
  * 約 18 ms かかるので、大勢が一度に範囲へ入ると秒の単位で止まった。升を足すのは論理の側の仕事で、描く側を待たせない。
  *
  * <p>近い実体から順に、1 フレームに {@link #NEW_PER_FRAME} 枚ずつ中身を作り、できた板から出す。値が変わった板は、違う所だけを書き換える。</p>
@@ -38,7 +38,7 @@ public final class TrackerBoards implements AutoCloseable {
     static final int NEW_PER_FRAME = 4;
 
     private static final String PAGE_CSS = "html,body{margin:0;padding:0;background:transparent;overflow:hidden}ef-cell>*{position:absolute;left:0;top:0}";
-    /** 頁の作者の規則（{@code *} など）が、升の置き方を変えないようにする。 */
+    /** ページの作者の規則（{@code *} など）が、升の置き方を変えないようにする。 */
     private static final String CELL_STYLE = "display:block!important;position:absolute!important;overflow:hidden!important;margin:0!important;"
             + "padding:0!important;border:0!important;background:none!important;width:" + CELL_W + "px!important;height:" + CELL_H + "px!important;";
 
@@ -87,7 +87,7 @@ public final class TrackerBoards implements AutoCloseable {
     private @Nullable Element template;
 
     /**
-     * 頁 {@code session} の追跡表示 {@code entry} の板を作る（描画スレッド）。{@code expected} は、すぐに出しそうな板の数。広げ直すのは作るのと
+     * ページ {@code session} の追跡表示 {@code entry} の板を作る（描画スレッド）。{@code expected} は、すぐに出しそうな板の数。広げ直すのは作るのと
      * 同じくらい掛かるので、初めからその数の升で作る。
      */
     public TrackerBoards(SessionContext session, TrackerEntry entry, int expected) {
@@ -103,7 +103,7 @@ public final class TrackerBoards implements AutoCloseable {
         return rows;
     }
 
-    /** 雛形と作者の CSS を、頁 {@code session} の今の文書から読み直す。 */
+    /** 雛形と作者の CSS を、ページ {@code session} の今の文書から読み直す。 */
     public void load(SessionContext session, TrackerEntry entry) {
         session.post(() -> {
             String css = DocumentCss.authorCss(session.dom(), session.files()::style), html = entry.templateNode.getOuterHTML();
@@ -117,7 +117,7 @@ public final class TrackerBoards implements AutoCloseable {
             Element holder = w.getDocument().createElement("div");
             holder.setInnerHTML(html);
             template = holder.getFirstElementChild();
-            // 頁の中では隠してある雛形を、板では出す。中の data-show が隠すのは、この後
+            // ページの中では隠してある雛形を、板では出す。中の data-show が隠すのは、この後
             if (template != null) template.setAttribute("style", java.util.Objects.requireNonNullElse(template.getAttribute("style"), "") + "; display: flex;");
         });
         cells.clear();

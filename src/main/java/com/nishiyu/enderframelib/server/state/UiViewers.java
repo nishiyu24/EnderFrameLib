@@ -19,7 +19,7 @@ final class UiViewers {
     /** 見ている 1 人。 */
     static final class Viewer {
         private volatile ServerPlayer player;
-        /** 最後に送った頁の版（まだ送っていなければ 0）。 */
+        /** 最後に送ったページの版（まだ送っていなければ 0）。 */
         private volatile int page;
         /** 最後に送った「開く」の番号。 */
         private volatile int sync;
@@ -30,7 +30,7 @@ final class UiViewers {
             return player;
         }
 
-        /** 今の頁 {@code version} を持っているか。持っていなければ、差分ではなく全体を送る。 */
+        /** 今のページ {@code version} を持っているか。持っていなければ、差分ではなく全体を送る。 */
         boolean has(int version) {
             return page == version;
         }
@@ -40,7 +40,7 @@ final class UiViewers {
             this.sync = sync;
         }
 
-        /** 頁を送れなかった。同じ版を tick ごとに試さない。 */
+        /** ページを送れなかった。同じ版を tick ごとに試さない。 */
         void skip(int version) {
             this.page = version;
         }
@@ -67,7 +67,7 @@ final class UiViewers {
         return viewer;
     }
 
-    /** 同じ所へ別の頁を開く: 見ている人は、前の頁を見終わり、次に見せたときに見始める。 */
+    /** 同じ所へ別のページを開く: 見ている人は、前のページを見終わり、次に見せたときに見始める。 */
     void startOver() {
         for (Viewer viewer : viewers.values()) {
             viewer.skip(0);
@@ -97,7 +97,7 @@ final class UiViewers {
     }
 
     /**
-     * {@code player} が見終わった。{@code sync} はその人が最後に受け取った「開く」の番号。その後に送ったものがあれば、開き直した頁と
+     * {@code player} が見終わった。{@code sync} はその人が最後に受け取った「開く」の番号。その後に送ったものがあれば、開き直したページと
      * 行き違った知らせなので、外さずに false。
      */
     boolean leave(ServerPlayer player, int sync) {

@@ -7,9 +7,9 @@ import java.util.Set;
 import java.util.function.Function;
 import org.jetbrains.annotations.Nullable;
 
-/** 1 つの頁で、設定か yt-dlp のせいで出なかった画像・動画の理由（EF5-3）。どのスレッドからでもよい。 */
+/** 1 つのページで、設定か yt-dlp のせいで出なかった画像・動画の理由（EF5-3）。どのスレッドからでもよい。 */
 public final class RefusedMedia {
-    /** 理由を調べる数の上限。何枚の画像を使うかは、サーバーの頁が決める。 */
+    /** 理由を調べる数の上限。何枚の画像を使うかは、サーバーのページが決める。 */
     private static final int MAX_ASKED = 256;
 
     /** 調べた {@code src}。描くたびに同じ画像を聞かれる。 */

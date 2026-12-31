@@ -1,4 +1,4 @@
-/** 頁をブラウザーで試すための書き出し。 */
+/** ページをブラウザーで試すための書き出し。 */
 @ApiStatus.Internal
 package com.nishiyu.enderframelib.devtools.devkit;
 

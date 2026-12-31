@@ -11,16 +11,16 @@ import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * サーバーの頁（世界に貼った頁など）の、直したファイル。サーバーは 1 秒に 1 回しか見ないので、道具が答える前に見てもらい、届くのを待つ。同じゲームの中の
- * サーバーだけ: 別のプロセスのサーバーの頁は、今までどおり、見張りの後に替わる。
+ * サーバーのページ（世界に貼ったページなど）の、直したファイル。サーバーは 1 秒に 1 回しか見ないので、道具が答える前に見てもらい、届くのを待つ。同じゲームの中の
+ * サーバーだけ: 別のプロセスのサーバーのページは、今までどおり、見張りの後に替わる。
  */
 final class AiServerFiles {
-    /** 送り直した頁が届くのを待つ上限。CSS だけの変化は、文書が替わらないので、ここまで待つ。 */
+    /** 送り直したページが届くのを待つ上限。CSS だけの変化は、文書が替わらないので、ここまで待つ。 */
     private static final long MOST_MS = 500;
 
     private @Nullable PageWatch watch;
 
-    /** 直したファイルがあれば、その頁が届くまで待つ。道具を動かすスレッドで呼ぶ。 */
+    /** 直したファイルがあれば、そのページが届くまで待つ。道具を動かすスレッドで呼ぶ。 */
     boolean readAgain() {
         MinecraftServer server = OnGame.call(() -> {
             Minecraft mc = Minecraft.getInstance(); // 単体試験では無い
@@ -41,6 +41,6 @@ final class AiServerFiles {
         return true;
     }
 
-    /** サーバーの頁ごとの、文書を入れた回数。 */
+    /** サーバーのページごとの、文書を入れた回数。 */
     private static List<Integer> versions() { return OnGame.call(() -> ClientWebManager.sessions().stream().filter(s -> s.kind() == SessionKind.SERVER).map(SessionContext::documentVersion).toList()); }
 }

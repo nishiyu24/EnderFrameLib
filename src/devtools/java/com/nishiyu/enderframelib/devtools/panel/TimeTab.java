@@ -16,7 +16,7 @@ import net.minecraft.locale.Language;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 「時間」の札（EF13-16・EF13-5）: ゲーム全体の、フレームの間隔と、何に時間が掛かったか。切り替えると、見ている頁の分（{@link PageTimeTab}）。出している間だけ
+ * 「時間」の札（EF13-16・EF13-5）: ゲーム全体の、フレームの間隔と、何に時間が掛かったか。切り替えると、見ているページの分（{@link PageTimeTab}）。出している間だけ
  * 集める。Minecraft のスレッドだけ。
  */
 final class TimeTab {
@@ -34,7 +34,7 @@ final class TimeTab {
     private final Branches<String> tree = new Branches<>();
     private final BiConsumer<String, String> graph;
     final PageTimeTab page = new PageTimeTab();
-    /** ゲーム全体でなく、見ている頁の分を出すか。 */
+    /** ゲーム全体でなく、見ているページの分を出すか。 */
     private boolean ofPage;
     private boolean slowest, held;
     private int version = -1;
@@ -51,7 +51,7 @@ final class TimeTab {
     /**
      * この札を出している 1 フレーム。
      *
-     * @param target 見ている頁（ゲームの画面を見ていれば null）
+     * @param target 見ているページ（ゲームの画面を見ていれば null）
      */
     void frame(long time, @Nullable SessionContext target, BiConsumer<String, Object> put) {
         put.accept("time_of_game", !ofPage);

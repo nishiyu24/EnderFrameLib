@@ -22,7 +22,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** 頁へ渡す品物の文字（EF11-2）: 部品ごと渡り、同じ品物は同じ文字になり、大きさに上限がある。 */
+/** ページへ渡す品物の文字（EF11-2）: 部品ごと渡り、同じ品物は同じ文字になり、大きさに上限がある。 */
 @GameTestHolder(EnderFrameLib.MODID)
 @PrefixGameTestTemplate(false)
 public class ItemTextGameTest {

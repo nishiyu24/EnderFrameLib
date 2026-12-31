@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * MOD のビューの画像の口（公開の {@code View.Builder#images}。M6f-7G-1）: {@code http(s)} の画像は MOD の通信の規則で取り寄せ
- * （{@link WebImages}）、資源パックの名前（{@code 名前空間:パス}）はゲームの資源から読み、サーバーの頁なら、無い画像をサーバーに頼む（{@link ServerImages}）。{@code data:}・クラスパスはエンジンの既定の読み方、
+ * （{@link WebImages}）、資源パックの名前（{@code 名前空間:パス}）はゲームの資源から読み、サーバーのページなら、無い画像をサーバーに頼む（{@link ServerImages}）。{@code data:}・クラスパスはエンジンの既定の読み方、
  * {@code item:}・{@code fluid:} ほか Minecraft が描く画像は拡張のスキーム（{@code McContent}）が答える。
  *
  * <p>ビューごとに 1 つ作る。非同期の取得が届くか失敗したら、その画像を待っていたビューにだけ {@code invalidate().images()} で知らせる（閉じたビューと
@@ -19,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class McImages implements ImageSource {
 
-    /** 1 つの頁が使う外部の画像の合計の上限（ヒープの 1/8、128〜512 MB。4K の写真なら 1 枚 33 MB）。 */
+    /** 1 つのページが使う外部の画像の合計の上限（ヒープの 1/8、128〜512 MB。4K の写真なら 1 枚 33 MB）。 */
     static final long MAX_BYTES = Math.clamp(Runtime.getRuntime().maxMemory() / 8, 128L << 20, 512L << 20);
 
     /** 数え直すときに、描く側も含めて引き直すのを待つ時間。 */
@@ -92,7 +92,7 @@ public final class McImages implements ImageSource {
 
     private @Nullable HostImage web(String src) { return counted(src, () -> WebImages.get(src, onArrival)); }
 
-    /** 届いた画像を、1 つの頁の上限に数えて使わせる。 */
+    /** 届いた画像を、1 つのページの上限に数えて使わせる。 */
     private @Nullable HostImage counted(String name, Supplier<@Nullable HostImage> get) {
         Long before = page.kept(name);
         if (before != null && !mayUse(name, before)) return null; // 使わせない画像を、また取り寄せない
@@ -125,10 +125,10 @@ public final class McImages implements ImageSource {
         });
     }
 
-    /** 頁から要素が外れたか、画像が替わった。 */
+    /** ページから要素が外れたか、画像が替わった。 */
     public void swapped() { page.swapped(); }
 
-    /** 頁が使っている、網とサーバーの画像のバイト数。 */
+    /** ページが使っている、網とサーバーの画像のバイト数。 */
     public long bytes() { return page.total(); }
 
     /** 上限を超えて、使わせなかった画像があるか。 */
@@ -149,7 +149,7 @@ public final class McImages implements ImageSource {
     /** 設定か yt-dlp のせいで出なかった画像・動画（EF5-3）。 */
     public RefusedMedia refused() { return refused; }
 
-    /** 外部のメディアの許可が変わった: 出なかった画像と動画を、頁を読み直さずにもう 1 度引かせる（EF5-3）。 */
+    /** 外部のメディアの許可が変わった: 出なかった画像と動画を、ページを読み直さずにもう 1 度引かせる（EF5-3）。 */
     public void allowanceChanged() {
         refused.clear();
         arrived();

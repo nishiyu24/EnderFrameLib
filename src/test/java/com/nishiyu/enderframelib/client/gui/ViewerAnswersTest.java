@@ -35,12 +35,12 @@ public class ViewerAnswersTest {
             assertNull(ViewerAnswers.under(screen, 101.4, 57.6), "答えない: " + (nothing == null ? null : nothing.getClass().getSimpleName()));
         }
         assertEquals(3, screen.asked.size());
-        assertEquals(List.of(101.4, 57.6), List.of(screen.asked.get(0)[0], screen.asked.get(0)[1]), "渡された GUI の座標のまま頁に聞く");
+        assertEquals(List.of(101.4, 57.6), List.of(screen.asked.get(0)[0], screen.asked.get(0)[1]), "渡された GUI の座標のままページに聞く");
         assertNull(ViewerAnswers.under(null, 1, 1), "画面が無い");
     }
 
     @Test
-    @DisplayName("一覧が避ける所は、コンテナ画面の頁と、ほかの MOD の画面に置いた頁")
+    @DisplayName("一覧が避ける所は、コンテナ画面のページと、ほかの MOD の画面に置いたページ")
     void theListAvoidsEveryPage() throws ReflectiveOperationException {
         ViewerProbe screen = ViewerProbe.open();
         assertEquals(ViewerProbe.areas(screen.getWebExclusionZones()), ViewerProbe.areas(ViewerAnswers.areas(screen)));

@@ -18,8 +18,8 @@ import org.jetbrains.annotations.Nullable;
  * @param ghosts    ゴーストの品物（要素と品物の名前。面は貼ったテクスチャの上に描く）
  * @param slots     メニューの枠の要素（同じ番号は後のものが勝つ）
  * @param editing   テキスト欄を編集中か一覧が開いている（キーと文字を画面が消費するかの答え）
- * @param video     頁に {@code <video>} がある（世界の面で小さく映っても、描き直しを減らさない）
- * @param root      文書の根の要素（{@link FrameSnapshot#scrollContainersAt} が、頁の全体として返すもの。文書が無ければ null）
+ * @param video     ページに {@code <video>} がある（世界の面で小さく映っても、描き直しを減らさない）
+ * @param root      文書の根の要素（{@link FrameSnapshot#scrollContainersAt} が、ページの全体として返すもの。文書が無ければ null）
  * @param speech    読み上げるもの（読み上げを頼まれていなければ null。{@link SessionContext#narrate}）
  */
 public record SessionFrame(FrameSnapshot committed, int width, int height, List<ElementHandle> mounted, List<Ghost> ghosts, List<MenuSlot> slots,

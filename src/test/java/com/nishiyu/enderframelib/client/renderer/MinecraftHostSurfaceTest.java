@@ -155,7 +155,7 @@ class MinecraftHostSurfaceTest {
         return count / 10.0;
     }
 
-    /** EF3-2: 動画のある頁と、照準の当たっている・入力したばかりの頁は、世界の面の描き直しを減らさない・待たせない。その印。 */
+    /** EF3-2: 動画のあるページと、照準の当たっている・入力したばかりのページは、世界の面の描き直しを減らさない・待たせない。その印。 */
     @Test
     void videosAndPagesInUseAreKnown() {
         String id = "surface_in_use";
@@ -189,7 +189,7 @@ class MinecraftHostSurfaceTest {
         assertTrue(com.nishiyu.enderframelib.client.ClientFrameClock.due(100, 100, 0));
     }
 
-    /** 頁の板は、濃さと、角ごとの霧の分だけ薄くなる。テクスチャは事前乗算なので、4 つの成分を同じだけ下げる（EF5-5）。 */
+    /** ページの板は、濃さと、角ごとの霧の分だけ薄くなる。テクスチャは事前乗算なので、4 つの成分を同じだけ下げる（EF5-5）。 */
     @Test
     void thePageFadesWithItsSizeAndTheFog() {
         org.joml.Matrix4f pose = new org.joml.Matrix4f().translate(0, 0, -50); // 左上がカメラの正面、右の辺は遠い
@@ -210,7 +210,7 @@ class MinecraftHostSurfaceTest {
     }
 
     /**
-     * シェーダーパックの下では、世界の頁を看板の字と同じ形（明るさつき。最大の明るさ）で描く。粒子の形で描くと、パックが光を足しすぎて灰色が
+     * シェーダーパックの下では、世界のページを看板の字と同じ形（明るさつき。最大の明るさ）で描く。粒子の形で描くと、パックが光を足しすぎて灰色が
      * ほぼ白になっていた（EF7-2。実機で見つけた）。
      */
     @Test
@@ -218,7 +218,7 @@ class MinecraftHostSurfaceTest {
         org.joml.Matrix4f pose = new org.joml.Matrix4f();
         var tesselator = new com.mojang.blaze3d.vertex.Tesselator();
         try (com.mojang.blaze3d.vertex.MeshData plain = PageCanvas.quad(tesselator, pose, 32, 16, 1f, SurfaceFog.NONE, false)) {
-            assertEquals(com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR, plain.drawState().format(), "シェーダーが無ければ、頁の色のまま");
+            assertEquals(com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR, plain.drawState().format(), "シェーダーが無ければ、ページの色のまま");
         }
         try (com.mojang.blaze3d.vertex.MeshData text = PageCanvas.quad(tesselator, pose, 32, 16, 1f, SurfaceFog.NONE, true)) {
             var format = com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP;

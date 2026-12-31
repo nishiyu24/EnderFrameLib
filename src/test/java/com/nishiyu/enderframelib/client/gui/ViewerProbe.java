@@ -19,13 +19,13 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import sun.misc.Unsafe;
 
-/** レシピを見る MOD（JEI・EMI・REI）との連携の試験が開く、見本のコンテナ画面。頁に聞いた点・落とした物・届いたキーを覚える。 */
+/** レシピを見る MOD（JEI・EMI・REI）との連携の試験が開く、見本のコンテナ画面。ページに聞いた点・落とした物・届いたキーを覚える。 */
 public final class ViewerProbe extends SampleContainerScreen {
     public static final String SESSION = "viewer_test";
 
     /** 的が受けた物（元の材料のまま。名前への解決は Minecraft のレジストリが要るのでゲームの中で見る）。 */
     public final List<Object[]> dropped = new ArrayList<>();
-    /** 頁に品物を聞いた点と、その答え。 */
+    /** ページに品物を聞いた点と、その答え。 */
     public final List<double[]> asked = new ArrayList<>();
     public Object hovered;
     /** 画面に届いたキーの数。 */

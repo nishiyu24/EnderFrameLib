@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * セッションのビューがエンジンの公式の 3D 拡張（{@code OfficialExtensions#scene3d}）を持ち、頁に置いた窓 {@code <viewport-3d>} に Java で作った場面を映す。
+ * セッションのビューがエンジンの公式の 3D 拡張（{@code OfficialExtensions#scene3d}）を持ち、ページに置いた窓 {@code <viewport-3d>} に Java で作った場面を映す。
  */
 class SessionScene3DTest {
     private static final String ID = "scene3d_view";
@@ -24,7 +24,7 @@ class SessionScene3DTest {
 
     private Mesh box;
 
-    /** 頁を読み、原点の赤い箱を距離 {@code z} のカメラで窓に映す。 */
+    /** ページを読み、原点の赤い箱を距離 {@code z} のカメラで窓に映す。 */
     private SessionContext open(double z, boolean orbit) {
         SessionContext s = ClientWebManager.getOrCreateSession(ID);
         s.loadLocalHtml(PAGE, W, H);
@@ -51,7 +51,7 @@ class SessionScene3DTest {
         ClientWebManager.clearSession(ID);
     }
 
-    /** 頁の CSS px の点 (x, y) の画素。 */
+    /** ページの CSS px の点 (x, y) の画素。 */
     private static int pixel(SessionContext s, int x, int y) {
         SessionFrame f = SessionTesting.step(s);
         s.view().render(f.committed(), s.nowMs(), List.of());
@@ -69,7 +69,7 @@ class SessionScene3DTest {
         SessionContext s = open(4, false);
         assertTrue(red(pixel(s, 50, 50)), "場面の中央に赤い箱が無い");
         assertEquals(0xFF101820, pixel(s, 3, 3), "場面の背景色が出ない");
-        assertEquals(0xFFFFFFFF, pixel(s, 130, 50), "場面の外は頁の背景");
+        assertEquals(0xFFFFFFFF, pixel(s, 130, 50), "場面の外はページの背景");
 
         SessionTesting.read(s, () -> {
             box.setPosition(50, 0, 0);

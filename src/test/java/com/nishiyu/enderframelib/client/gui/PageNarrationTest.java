@@ -62,7 +62,7 @@ class PageNarrationTest {
     }
 
     @Test
-    @DisplayName("ナレーターを使わない人の頁では、読む文を作らない。使い始めると、触らなくても今のものが届く")
+    @DisplayName("ナレーターを使わない人のページでは、読む文を作らない。使い始めると、触らなくても今のものが届く")
     void nothingIsReadFromThePageUntilAsked() {
         page("<button id=a>買う</button>");
         focus("a");

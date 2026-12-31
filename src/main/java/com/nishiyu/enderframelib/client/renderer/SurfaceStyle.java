@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
  * @param opacity         どれだけ濃く描くか（小さく映る世界の面は、消える前に溶ける。EF5-5）
  * @param hideMounted     エンティティの上に描く要素（{@code data-mount-entity}。{@link com.nishiyu.enderframelib.client.SessionFrame#mounted}）を
  *                        描かないか（HUD。ビューの {@code render} の {@code hidden} で省くので、レイアウトと当たり判定は変わらない）
- * @param frameMs         動く頁を描き直す最短の間隔（ms。これより短い間は、前に描いたテクスチャを貼る。0 なら毎フレーム）
+ * @param frameMs         動くページを描き直す最短の間隔（ms。これより短い間は、前に描いたテクスチャを貼る。0 なら毎フレーム）
  *
  * <p>ホバー中の要素の {@code title} のツールチップはエンジンが描く（M6f-7C。以前の面の上の Minecraft の飾りと、それを止める
  * {@code withHovered} は無くした）。</p>
@@ -73,7 +73,7 @@ public record SurfaceStyle(int light, Audio audio, boolean screenSpaceText,
         return new SurfaceStyle(light, audio, screenSpaceText, opacity, hideMounted, frameMs);
     }
 
-    /** 動く頁を、{@code ms} より短い間隔では描き直さない（画面に平行な面。0 なら毎フレーム。遊ぶ人の設定は、ワールドの中の面だけに効く）。 */
+    /** 動くページを、{@code ms} より短い間隔では描き直さない（画面に平行な面。0 なら毎フレーム。遊ぶ人の設定は、ワールドの中の面だけに効く）。 */
     public SurfaceStyle repaintedEvery(int ms) {
         return new SurfaceStyle(light, audio, screenSpaceText, opacity, hideMounted, ms);
     }
@@ -81,7 +81,7 @@ public record SurfaceStyle(int light, Audio audio, boolean screenSpaceText,
     /** ワールドの中の面（ブロック・ホログラム・手に持った面）の描き直しの間隔。面が決めた間隔（0 なら決めていない）と、遊ぶ人の設定で決まる。 */
     private static int frameMs(int asked) { return EnderFrameBuiltInConfig.CURRENT.worldRepaints.intervalMs(asked); }
 
-    /** ワールドの中の面が、動く頁を描き直す最短の間隔を {@code ms} に決める（0 以下なら、面の既定のまま。遊ぶ人の設定が上限）。 */
+    /** ワールドの中の面が、動くページを描き直す最短の間隔を {@code ms} に決める（0 以下なら、面の既定のまま。遊ぶ人の設定が上限）。 */
     public SurfaceStyle withFrameInterval(int ms) {
         return ms <= 0 ? this : new SurfaceStyle(light, audio, screenSpaceText, opacity, hideMounted, frameMs(ms));
     }

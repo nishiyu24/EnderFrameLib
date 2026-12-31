@@ -25,8 +25,8 @@ import java.util.regex.Pattern;
  * <p>字句を含む文字の節と属性の<b>書かれた元の文</b>を覚え、毎回そこから解く（以前は雛形と書き先に同じ木を渡していたので、1 度解くと字句が
  * 消え、2 度目からは値が変わっても写らなかった〔穴②〕）。後から入れた節は {@link #collect} で覚える。</p>
  *
- * <p>1 つの文を書くのは、どちらか一方だけ（EF13-16）。{@code {{@…}}} のある文は、エンジンが触れないので、頁の値と訳もここで解く。訳だけの文は、
- * 頁の値も知っているエンジンが解き、ここは、言語が替わったことを {@link #takeTranslation} で知らせるだけ。エンジンが解かない文（スクリプトや
+ * <p>1 つの文を書くのは、どちらか一方だけ（EF13-16）。{@code {{@…}}} のある文は、エンジンが触れないので、ページの値と訳もここで解く。訳だけの文は、
+ * ページの値も知っているエンジンが解き、ここは、言語が替わったことを {@link #takeTranslation} で知らせるだけ。エンジンが解かない文（スクリプトや
  * Java が {@code textContent} で入れた字）は、{@link #adopt} でここが引き取る。</p>
  */
 public final class TemplateVariables {
@@ -40,9 +40,9 @@ public final class TemplateVariables {
     /** {@code data-i18n*} を持つ要素。 */
     private final Map<Element, Boolean> translated = new WeakHashMap<>();
     private Set<String> keys = Set.of();
-    /** {@code {{@…}}} と同じ文にある、頁の値の鍵。 */
+    /** {@code {{@…}}} と同じ文にある、ページの値の鍵。 */
     private final Set<String> valueKeys = new HashSet<>();
-    /** 最後に書いた変数と頁の値（まだ無ければ null）。{@code stale} なら、同じ値でも書き直す。 */
+    /** 最後に書いた変数とページの値（まだ無ければ null）。{@code stale} なら、同じ値でも書き直す。 */
     private Map<String, String> applied;
     private Map<String, String> values = Map.of();
     private boolean stale;
@@ -84,9 +84,9 @@ public final class TemplateVariables {
     }
 
     /**
-     * 変数 {@code env} と頁の値で書き直す（使う鍵の値が前と同じなら何もしない）。書き換えたか。
+     * 変数 {@code env} とページの値で書き直す（使う鍵の値が前と同じなら何もしない）。書き換えたか。
      *
-     * @param value 頁の値（無ければ null）
+     * @param value ページの値（無ければ null）
      */
     public boolean apply(Map<String, String> env, UnaryOperator<String> value) {
         if (env == null) return false;
@@ -124,7 +124,7 @@ public final class TemplateVariables {
         return changed;
     }
 
-    /** 頁の値だけが変わったとき: 最後の変数で書き直す。書き換えたか。 */
+    /** ページの値だけが変わったとき: 最後の変数で書き直す。書き換えたか。 */
     public boolean applyValues(UnaryOperator<String> value) { return !valueKeys.isEmpty() && apply(applied, value); }
 
     /** エンジンに、訳だけの文を解き直してもらうか（言語が替わったときと、訳のある文が増えたときに、1 度だけ真）。続けて {@link #adopt} を呼ぶ。 */
@@ -135,7 +135,7 @@ public final class TemplateVariables {
         return true;
     }
 
-    /** エンジンが解き終えた後: 書いたままで残っている文を、ここで解く文にする（頁の値に字句が書いてあっても、それは元の文でないので触らない）。 */
+    /** エンジンが解き終えた後: 書いたままで残っている文を、ここで解く文にする（ページの値に字句が書いてあっても、それは元の文でないので触らない）。 */
     public void adopt() {
         undecided.forEach((node, written) -> written.forEach((name, text) -> {
             if (node instanceof Text t && text.equals(t.getData())) take(t, text);

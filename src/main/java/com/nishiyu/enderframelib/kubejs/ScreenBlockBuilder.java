@@ -68,7 +68,7 @@ public final class ScreenBlockBuilder extends BlockBuilder {
         }
     }
 
-    /** 台本のブロックの画面。頁は、画面の形が決まるたびに読み込む。 */
+    /** 台本のブロックの画面。ページは、画面の形が決まるたびに読み込む。 */
     static final class ScreenEntity extends EnderScreenBlockEntity {
         private final int pixelsPerBlock;
 

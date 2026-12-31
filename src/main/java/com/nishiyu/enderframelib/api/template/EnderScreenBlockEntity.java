@@ -128,7 +128,7 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
 
     /**
      * 画面を動かすクライアント側のテンプレート（例: {@code "mymod:panel"}）。上書きすると、{@link #screenState()} の値だけでこの画面を
-     * 動かす。{@code null}（既定）なら、サーバーが頁を渡す {@link #getSessionId()} の UI を映す。
+     * 動かす。{@code null}（既定）なら、サーバーがページを渡す {@link #getSessionId()} の UI を映す。
      */
     @Override
     public @Nullable String getTemplateId() {
@@ -228,7 +228,7 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
      * セッションを読み込む、または大きさを合わせ直す場所。幅・高さはブロック数。
      *
      * <p>サーバーを起動し直した後は、画面のチャンクが初めてプレイヤーに送られるときにも呼ばれる（セッションがまだ無ければ）。
-     * 何度呼ばれてもよいように、ブロックの保存した値から頁を作る。</p>
+     * 何度呼ばれてもよいように、ブロックの保存した値からページを作る。</p>
      */
     protected void onScreenFormed(int width, int height) {
     }

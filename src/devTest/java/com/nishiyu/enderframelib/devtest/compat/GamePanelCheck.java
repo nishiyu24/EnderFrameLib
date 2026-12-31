@@ -41,8 +41,8 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * F12 のパネルを、頁の無い所で使う実機の確認（EF13-16。{@code anyscreen}）: 持ち物・設定・タイトルの画面の部品を見て選ぶ、画面が左へ寄る、遊びながら
- * 時間を見る、世界に貼った頁の要素を見る、閉じた後にゲームへ何も残さない。{@link #time} は、時間の札の全てのボタン（{@code panel} からも呼ぶ）。
+ * F12 のパネルを、ページの無い所で使う実機の確認（EF13-16。{@code anyscreen}）: 持ち物・設定・タイトルの画面の部品を見て選ぶ、画面が左へ寄る、遊びながら
+ * 時間を見る、世界に貼ったページの要素を見る、閉じた後にゲームへ何も残さない。{@link #time} は、時間の札の全てのボタン（{@code panel} からも呼ぶ）。
  */
 final class GamePanelCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -90,7 +90,7 @@ final class GamePanelCheck {
         sleep(300);
         shot("game-0-closed");
         f12();
-        say(opened() && looking().equals(GAME), "頁の無い画面でも F12 で開き、ゲームの画面を見る（%s）", looking());
+        say(opened() && looking().equals(GAME), "ページの無い画面でも F12 で開き、ゲームの画面を見る（%s）", looking());
         button("tab:elements"); // 前の台本が、別の札を出したままかもしれない
         say(Math.abs(width() - left()) < 1, "持ち物の画面が、パネルの左に組み直される（画面 %.0f、パネルの左 %.0f）", width(), left());
         PanelCheck.divided("持ち物の画面");
@@ -196,10 +196,10 @@ final class GamePanelCheck {
         say(until(() -> text(".numbers").contains("–"), 2000) || until(() -> !held.equals(text(".numbers")), 3000), "集め直す");
         button("time:page");
         if (looking().equals(GAME)) {
-            say(until(() -> has("[data-if=time_no_page]"), 2000) && !has("#page_numbers") && !PanelCheck.shows("time:reload"), "頁を見ていなければ、頁の時間は出さずに、そう言う");
+            say(until(() -> has("[data-if=time_no_page]"), 2000) && !has("#page_numbers") && !PanelCheck.shows("time:reload"), "ページを見ていなければ、ページの時間は出さずに、そう言う");
         } else {
             button("time:reload");
-            say(until(() -> has(".band"), 8000), "読み直すと、頁の時間が出る: %s", text("#page_numbers"));
+            say(until(() -> has(".band"), 8000), "読み直すと、ページの時間が出る: %s", text("#page_numbers"));
         }
         button("time:game");
         say(until(() -> has(".graph") && !has("#page_numbers") && !has(".band"), 2000), "ゲーム全体に戻る");
@@ -266,7 +266,7 @@ final class GamePanelCheck {
         return grey;
     }
 
-    // ------------------------------------------------------------------ 世界に貼った頁
+    // ------------------------------------------------------------------ 世界に貼ったページ
 
     /** 値を持ったまま何度開き直しても、差し込みの字が生のまま残らない。 */
     private static void again() {
@@ -285,21 +285,21 @@ final class GamePanelCheck {
         }
     }
 
-    /** 世界に貼った頁の要素を、木からも、直に押しても見られる。 */
+    /** 世界に貼ったページの要素を、木からも、直に押しても見られる。 */
     private static void worldPage() {
         command("ef hologram spawn panel_floating 0.5 -58.4 8.0 enderframelib:devtest_input 3 2 north true 384 256");
         until(() -> ClientWebManager.getSession(HOLO) != null && ClientWebManager.getSession(HOLO).frame().hasScene(), 10_000);
         InputCheck.aim(new Vec3(0.5, -58.4, 8));
         f12();
         opened();
-        say(until(() -> PanelCheck.read(p -> p.dom().querySelector("option[value='" + HOLO + "']") != null, false), 3000), "欄に、世界の頁が並ぶ: %s", text("select"));
+        say(until(() -> PanelCheck.read(p -> p.dom().querySelector("option[value='" + HOLO + "']") != null, false), 3000), "欄に、世界のページが並ぶ: %s", text("select"));
         button("pick");
         double[] at = on(() -> new double[] {MC.getWindow().getGuiScaledWidth() / 2.0, MC.getWindow().getGuiScaledHeight() / 2.0});
         OnPage.move(at);
         sleep(300);
         shot("world-1-picking");
         OnPage.click(at);
-        say(until(() -> looking().equals(HOLO) && !text("#tree_rows .row.on").isEmpty(), 3000), "世界に貼った頁の要素を、直に押して選べる: %s %s", looking(), text("#tree_rows .row.on"));
+        say(until(() -> looking().equals(HOLO) && !text("#tree_rows .row.on").isEmpty(), 3000), "世界に貼ったページの要素を、直に押して選べる: %s %s", looking(), text("#tree_rows .row.on"));
         say(until(() -> text(".details").contains("×"), 3000), "その要素のスタイルが出る: %s", text(".details"));
         away();
         shot("world-2-picked");

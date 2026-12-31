@@ -11,7 +11,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** サーバーの HTML の頁を、初めから読み直す（開発者モードの F5 と、DevTools のパネル。EF13-12）。 */
+/** サーバーの HTML のページを、初めから読み直す（開発者モードの F5 と、DevTools のパネル。EF13-12）。 */
 class ServerPageAgainTest {
     private static final String ID = "test:page_again", HTML = "<p id=gold>{{gold}}</p><input id=name value=Alex>";
 
@@ -26,7 +26,7 @@ class ServerPageAgainTest {
         FromServer.page(ID, PageContent.html(HTML, "p{color:red}", null), values, 200, 100);
         for (int i = 0; i < 3; i++) {
             SessionTesting.step(session());
-            assertTrue(SessionTesting.read(session(), () -> session().element("gold") != null), "途中で空の頁を見せない");
+            assertTrue(SessionTesting.read(session(), () -> session().element("gold") != null), "途中で空のページを見せない");
         }
     }
 
@@ -35,7 +35,7 @@ class ServerPageAgainTest {
     private static boolean touched() { return SessionTesting.read(session(), () -> session().element("gold").hasAttribute("data-kept") || !((HTMLInputElement) session().element("name")).getValue().equals("Alex")); }
 
     @Test
-    @DisplayName("サーバーの頁も F5 で初めから作り直す。届くまでは前の頁のままで、値と CSS は残る")
+    @DisplayName("サーバーのページも F5 で初めから作り直す。届くまでは前のページのままで、値と CSS は残る")
     void startsAServerPageAgain() {
         ClientWebManager.initOrBindSession(ID, null, null, 200, 100, false);
         send(120);
@@ -44,11 +44,11 @@ class ServerPageAgainTest {
             ((HTMLInputElement) session().element("name")).setValue("typed");
         });
         send(120);
-        assertTrue(touched(), "同じ頁がもう 1 度届いただけなら、打った文字は残る");
+        assertTrue(touched(), "同じページがもう 1 度届いただけなら、打った文字は残る");
 
         ClientWebManager.initOrBindSession(ID, null, null, 200, 100, true);
         SessionTesting.step(session());
-        assertEquals("120", gold(), "届くまでは、前の頁のまま");
+        assertEquals("120", gold(), "届くまでは、前のページのまま");
         send(130);
         assertFalse(touched());
         assertEquals("130", gold());

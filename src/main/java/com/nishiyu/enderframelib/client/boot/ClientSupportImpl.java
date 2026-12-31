@@ -40,7 +40,7 @@ public final class ClientSupportImpl implements ClientSupport {
     private final ItemTooltips tooltips = new ItemTooltips();
     private final SurfaceRegistration surfaces = new SurfaceRegistration();
 
-    /** ほかの MOD が登録する、品物のツールチップの頁（受け手は、起動が登録する）。 */
+    /** ほかの MOD が登録する、品物のツールチップのページ（受け手は、起動が登録する）。 */
     static ItemTooltips tooltips() { return ((ClientSupportImpl) ClientSupport.get()).tooltips; }
 
     /** ほかの MOD が登録する、ブロックと品物の面（受け手は、起動が登録する）。 */

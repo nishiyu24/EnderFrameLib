@@ -23,11 +23,11 @@ import java.util.function.Supplier;
 /**
  * セッションの値の店（{@code data-bind}・{@code data-model}・{@code data-if}・{@code data-for} ほかへ写す値）。1 つのセッションに 1 つだけあり
  * （{@link SessionContext#stateStore}）、サーバーの値・画面の {@code state()}・欄に打った値が、全てここへ入る（EF8-5。以前は普通の画面が自分の店を
- * 別に持ち、2 つの店が同じ頁へ書いていた）。DOM へは、セッションのビューの公開の状態 {@link View#state()} を通して写す（M6f-7D）。
+ * 別に持ち、2 つの店が同じページへ書いていた）。DOM へは、セッションのビューの公開の状態 {@link View#state()} を通して写す（M6f-7D）。
  *
- * <p>値はどのスレッドから変えてもよい。ビューへ渡すのは論理の側で、そのときの店の値を渡すので、2 つのスレッドが同じ鍵を書いても、頁に出る値は
+ * <p>値はどのスレッドから変えてもよい。ビューへ渡すのは論理の側で、そのときの店の値を渡すので、2 つのスレッドが同じ鍵を書いても、ページに出る値は
  * 店の値と同じになる。サプライヤは {@link #syncToDom} を呼んだスレッドで読み、見張りは Minecraft のスレッドで呼ぶ。サプライヤと見張りは今の画面の
- * もので、画面が頁を読むときと閉じるときに外す（{@link #clearBindings}）。</p>
+ * もので、画面がページを読むときと閉じるときに外す（{@link #clearBindings}）。</p>
  */
 public class ReactiveStateStore {
 

@@ -28,13 +28,13 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 選んだ要素の行を、その場で書き替える（EF13-1・EF13-9）。どの行を書き替えられるかと、打っている欄を持つ。書き替えるのは {@link PageEdits} で、頁ごとに
- * 1 つ。パネルを閉じても、書き替えた頁と、元に戻す分は残る。Minecraft のスレッドだけ。
+ * 選んだ要素の行を、その場で書き替える（EF13-1・EF13-9）。どの行を書き替えられるかと、打っている欄を持つ。書き替えるのは {@link PageEdits} で、ページごとに
+ * 1 つ。パネルを閉じても、書き替えたページと、元に戻す分は残る。Minecraft のスレッドだけ。
  */
 final class EditRows {
     /** 値の欄の、要素の ID の始まり（後ろに行の鍵が付く）。 */
     private static final String FIELD = "edit_k_";
-    /** 頁のファイルを調べる答えを待つ回数（調べられない頁でも、行を止めたままにしない）。 */
+    /** ページのファイルを調べる答えを待つ回数（調べられないページでも、行を止めたままにしない）。 */
     private static final int MOST_WAITS = 12;
 
     /**
@@ -48,9 +48,9 @@ final class EditRows {
     record Row(String text, How how, BiFunction<String, Long, CompletableFuture<@Nullable String>> set, @Nullable Supplier<CompletableFuture<@Nullable String>> remove) {}
 
     enum How {
-        /** CSS の値: 打つたびに頁に出す。色も選べる。 */
+        /** CSS の値: 打つたびにページに出す。色も選べる。 */
         VALUE,
-        /** 打つたびに頁に出す。 */
+        /** 打つたびにページに出す。 */
         LIVE,
         /** 決めたとき（Enter か、欄を離れたとき）に 1 度。 */
         ONCE,
@@ -60,7 +60,7 @@ final class EditRows {
         boolean isLive() { return this == VALUE || this == LIVE; }
     }
 
-    /** 頁 1 枚の書き替えと、同じ規則が何か所にもあるときに、使う人が選んだ所。 */
+    /** ページ 1 枚の書き替えと、同じ規則が何か所にもあるときに、使う人が選んだ所。 */
     record Page(PageEdits edits, List<WrittenRule> chosen) {}
 
     /** 打っている欄。 */
@@ -116,9 +116,9 @@ final class EditRows {
     // ------------------------------------------------------------------ 行（Details が作る間）
 
     /**
-     * 頁 {@code session} の要素 {@code at} の、{@code of} の札の行。
+     * ページ {@code session} の要素 {@code at} の、{@code of} の札の行。
      *
-     * @param known 頁のファイルを調べ終えたか。終えるまでと、打っている欄の行が一時だけ無い間（{@code display: none} と打つと、箱が無くなる）は、
+     * @param known ページのファイルを調べ終えたか。終えるまでと、打っている欄の行が一時だけ無い間（{@code display: none} と打つと、箱が無くなる）は、
      *              前の行のまま: 作り直すと、打っている途中で欄が消える
      */
     List<Map<String, String>> rows(SessionContext session, ElementHandle at, String of, boolean known, Supplier<List<Map<String, String>>> make) {
@@ -245,7 +245,7 @@ final class EditRows {
 
     private static String told(SavedFile file) { return text(file.said(), file.at()); }
 
-    /** 欄 {@code id} に打った。打つたびに使う欄なら、すぐ頁に出す。 */
+    /** 欄 {@code id} に打った。打つたびに使う欄なら、すぐページに出す。 */
     void typed(String id, String text) {
         if (field == null || !id.equals(FIELD + field.key)) return;
         field.typed = text;

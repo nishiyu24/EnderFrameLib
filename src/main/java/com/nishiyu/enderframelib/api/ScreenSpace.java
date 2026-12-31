@@ -6,7 +6,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.ApiStatus;
 
-/** ワールドに置いた画面が占める箱。描く側（クライアント）と、頁と操作の検査（サーバー）が同じ箱を使う。 */
+/** ワールドに置いた画面が占める箱。描く側（クライアント）と、ページと操作の検査（サーバー）が同じ箱を使う。 */
 @ApiStatus.Internal
 public final class ScreenSpace {
 

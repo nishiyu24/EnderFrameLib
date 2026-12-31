@@ -15,7 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** サーバーの頁の画像を、だれに渡すか（EF11-5）。 */
+/** サーバーのページの画像を、だれに渡すか（EF11-5）。 */
 @GameTestHolder(EnderFrameLib.MODID)
 @PrefixGameTestTemplate(false)
 public class PageImageGameTest {

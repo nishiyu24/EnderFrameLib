@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.jetbrains.annotations.Nullable;
 
-/** 頁 1 枚の、少しの間だけ隠した要素（EF13-9）。書き替えではないので、保存されず、見るのをやめたら戻る。 */
+/** ページ 1 枚の、少しの間だけ隠した要素（EF13-9）。書き替えではないので、保存されず、見るのをやめたら戻る。 */
 public final class HiddenElements {
     /** 隠す前と隠した後の {@code style="…"}（無ければ null）と、その前の {@code display}。 */
     private record Before(@Nullable String style, String hidden, String value, String priority) {}

@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * サーバーの頁が使う画像のファイル（EF11-5）: ゲームのフォルダーに置いた物（{@link PageFolder}）と、データパックの {@code enderframe_ui/} の物。読んだ物を
+ * サーバーのページが使う画像のファイル（EF11-5）: ゲームのフォルダーに置いた物（{@link PageFolder}）と、データパックの {@code enderframe_ui/} の物。読んだ物を
  * 決まった量まで覚え、替わったら答える。名前は、つないでいる人が決める。どのスレッドからでもよい。
  */
 public final class ServedFiles {
@@ -87,7 +87,7 @@ public final class ServedFiles {
         }
     }
 
-    /** {@code ns:logo.png} も {@code ns:enderframe_ui/logo.png} も同じファイル（頁と CSS の名前と同じ）。ほかのデータパックのファイルは渡さない。 */
+    /** {@code ns:logo.png} も {@code ns:enderframe_ui/logo.png} も同じファイル（ページと CSS の名前と同じ）。ほかのデータパックのファイルは渡さない。 */
     private static @Nullable InputStream fromDatapack(String name, Datapacks packs) throws IOException {
         ResourceLocation id = ResourceLocation.tryParse(name);
         if (id == null || McResources.sanitizeResourcePath(id.getPath()) == null) return null;

@@ -32,7 +32,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 頁の時間を集める（EF13-5）。わざと遅くした頁で、遅い段が一番長く出る。 */
+/** ページの時間を集める（EF13-5）。わざと遅くしたページで、遅い段が一番長く出る。 */
 class PageWorkTest {
     private static final String ID = "devtools_page_work", PAGE = "worktest:page";
 
@@ -75,7 +75,7 @@ class PageWorkTest {
 
     private void page(String html) { files.put("worktest:enderframe_ui/page.html", html); }
 
-    /** 頁を初めから読み、組む。 */
+    /** ページを初めから読み、組む。 */
     private void reload() {
         ClientTemplateManager.clearCache();
         session.work().asked();
@@ -110,7 +110,7 @@ class PageWorkTest {
     }
 
     @Test
-    @DisplayName("読むのが遅いファイルは、名前つきで一番長く出る（頁の HTML も、頁の中の CSS も）")
+    @DisplayName("読むのが遅いファイルは、名前つきで一番長く出る（ページの HTML も、ページの中の CSS も）")
     void tellsTheSlowFile() {
         page("<link rel=stylesheet href='worktest:slow.css'><p>text</p>");
         files.put("worktest:slow.css", "p{color:red}");
@@ -137,7 +137,7 @@ class PageWorkTest {
     }
 
     @Test
-    @DisplayName("要素の多い頁は、エンジンが答えた段の長さのとおりに出る。スクリプトもファイルも、長く出ない")
+    @DisplayName("要素の多いページは、エンジンが答えた段の長さのとおりに出る。スクリプトもファイルも、長く出ない")
     void tellsTheManyElements() {
         page("<style>" + ".a .b:nth-child(3n+1) > span{color:red}".repeat(100) + "</style>" + "<div class=a><p class=b><span>some text to lay out</span></p></div>".repeat(1500));
         Inspector.of(session.view()).resetStages();
@@ -171,7 +171,7 @@ class PageWorkTest {
     }
 
     @Test
-    @DisplayName("画面がその場で頁を結ぶとき（論理の側が空いていれば、Minecraft のスレッドで組む）も、組む時間が段に入る")
+    @DisplayName("画面がその場でページを結ぶとき（論理の側が空いていれば、Minecraft のスレッドで組む）も、組む時間が段に入る")
     void tellsTheWorkOfAPageThatIsBuiltOnTheSpot() {
         String html = "<style>" + ".a .b:nth-child(3n+1) > span{color:red}".repeat(100) + "</style>" + "<div class=a><p class=b><span>some text to lay out</span></p></div>".repeat(1500);
         work = new PageWork(session);
@@ -188,7 +188,7 @@ class PageWorkTest {
     }
 
     @Test
-    @DisplayName("絵が出るまでの隙間は「ほか」になる。出ない頁は、組み終わるまでの時間だけを言う")
+    @DisplayName("絵が出るまでの隙間は「ほか」になる。出ないページは、組み終わるまでの時間だけを言う")
     void endsWithTheFirstPicture() {
         work = new PageWork(session);
         reload();
@@ -207,7 +207,7 @@ class PageWorkTest {
     }
 
     @Test
-    @DisplayName("取り寄せた画像は、絵が出た後に届いても、頼んでからの時刻で並べる。前の頁の画像は入れない")
+    @DisplayName("取り寄せた画像は、絵が出た後に届いても、頼んでからの時刻で並べる。前のページの画像は入れない")
     void tellsWhenImagesArrive() {
         work = new PageWork(session);
         long old = session.work().now();
@@ -252,7 +252,7 @@ class PageWorkTest {
     }
 
     @Test
-    @DisplayName("やめた後と、初めからは、頁の仕事もエンジンの段も測らない")
+    @DisplayName("やめた後と、初めからは、ページの仕事もエンジンの段も測らない")
     void measuresOnlyWhileAsked() {
         assertFalse(session.work().on());
         work = new PageWork(session);
@@ -267,7 +267,7 @@ class PageWorkTest {
     }
 
     @Test
-    @DisplayName("読み直すものが無くて頁が替わらなければ、前に開いた時間のまま")
+    @DisplayName("読み直すものが無くてページが替わらなければ、前に開いた時間のまま")
     void keepsTheLastOpeningWhenNothingWasRead() {
         PageTimes.Opening first = opened();
         pause(20);
@@ -277,7 +277,7 @@ class PageWorkTest {
         session.post(() -> session.loadLocalHtml("<p>made by Java</p>", 400, 300));
         SessionTesting.step(session);
         PageTimes.Opening made = work.take().opening();
-        assertTrue(made.ms() < first.ms() + 20, () -> "頼まれずに替えた頁は、替えた仕事の初めから数える: " + made);
+        assertTrue(made.ms() < first.ms() + 20, () -> "頼まれずに替えたページは、替えた仕事の初めから数える: " + made);
         assertNull(PageTimes.longest(List.of()));
     }
 }

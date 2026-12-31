@@ -14,7 +14,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** Rhino で動かす頁の {@code <script>}（EF12-3）: 何ができ、何に触れず、書き間違いがどう止まるか。 */
+/** Rhino で動かすページの {@code <script>}（EF12-3）: 何ができ、何に触れず、書き間違いがどう止まるか。 */
 class RhinoPagesTest {
 
     /** 式と、その値。 */
@@ -242,7 +242,7 @@ class RhinoPagesTest {
     }
 
     @Test
-    @DisplayName("止まらないスクリプトは、受けも片付けもさせずに止まり、頁は続く")
+    @DisplayName("止まらないスクリプトは、受けも片付けもさせずに止まり、ページは続く")
     void endlessScriptsStop() {
         for (String endless : List.of("while (true) {}", "try { while (true) {} } catch (e) { mark('caught'); } finally { mark('finally'); }", "(function f() { return f(); })()", "(function f() { f(); f(); })()",
                 "(function () { let l = []; for (;;) l.push([1, 2, 3]); })()", "(function () { let s = 'x'; for (;;) s += 'x'; })()", "for (;;) document.getElementById('p').title = 'x'")) {
@@ -267,7 +267,7 @@ class RhinoPagesTest {
     }
 
     @Test
-    @DisplayName("止まらない受け手が続けば、その頁のスクリプトを全て止める")
+    @DisplayName("止まらない受け手が続けば、そのページのスクリプトを全て止める")
     void aPageThatKeepsHangingIsStopped() {
         try (ScriptedPage page = new ScriptedPage("<p id=p></p><script>document.getElementById('p').addEventListener('click', () => { console.log('in'); while (true) {} });</script>")) {
             for (int i = 0; i < 5; i++) page.click("p");
@@ -277,7 +277,7 @@ class RhinoPagesTest {
     }
 
     @Test
-    @DisplayName("動かしてはいけない頁になったら、受け手もタイマーも動かず、くり返すタイマーは消える")
+    @DisplayName("動かしてはいけないページになったら、受け手もタイマーも動かず、くり返すタイマーは消える")
     void stopsWhenNoLongerAllowed() {
         try (ScriptedPage page = new ScriptedPage("<p id=p></p><script>document.getElementById('p').addEventListener('click', () => console.log('click')); setInterval(() => console.log('tick'), 20);</script>")) {
             page.frames(4);
@@ -351,7 +351,7 @@ class RhinoPagesTest {
     }
 
     @Test
-    @DisplayName("手引き（docs/page-scripts.html）の見本は、そのまま動く。実機の台本が開く頁も、同じもの")
+    @DisplayName("手引き（docs/page-scripts.html）の見本は、そのまま動く。実機の台本が開くページも、同じもの")
     void theGuide() throws IOException {
         String guide = Files.readString(Path.of("docs/page-scripts.html"));
         String page = code(guide, "html"), script = code(guide, "js"), folder = "src/devTest/kubejs/assets/kubetest/enderframe_ui/notes.";
@@ -401,7 +401,7 @@ class RhinoPagesTest {
     }
 
     @Test
-    @DisplayName("打ったコード: 答え・$・$$・$0・前に打った変数。頁の名前は隠さない。失敗と時間切れは、頁を止めない（EF13-9）")
+    @DisplayName("打ったコード: 答え・$・$$・$0・前に打った変数。ページの名前は隠さない。失敗と時間切れは、ページを止めない（EF13-9）")
     void typedCode() {
         try (ScriptedPage page = new ScriptedPage("<p id=x>text</p><p>2</p><script>var gold = 5; function add() { return ++gold; }</script>")) {
             assertEquals(List.of("6"), page.type("add()", null));
@@ -419,7 +419,7 @@ class RhinoPagesTest {
             assertEquals(List.of("7"), page.type("add()", null));
         }
         try (ScriptedPage page = new ScriptedPage("<p>1</p>")) {
-            assertEquals(List.of("(1) [p]"), page.type("$$('p')", null), "スクリプトの無い頁でも");
+            assertEquals(List.of("(1) [p]"), page.type("$$('p')", null), "スクリプトの無いページでも");
         }
         try (ScriptedPage page = new ScriptedPage("<script>var $ = 'mine'</script>")) {
             assertEquals(List.of("\"mine\""), page.type("$", null));

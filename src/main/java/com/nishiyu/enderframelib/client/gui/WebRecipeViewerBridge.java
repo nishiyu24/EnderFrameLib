@@ -87,7 +87,7 @@ public class WebRecipeViewerBridge {
     }
 
     /**
-     * 頁の点 ({@code webX}, {@code webY}) の下の要素と祖先の、品物・液体の指定（{@code "item:…"}・{@code "fluid:…"}）を近い順に。当たりは
+     * ページの点 ({@code webX}, {@code webY}) の下の要素と祖先の、品物・液体の指定（{@code "item:…"}・{@code "fluid:…"}）を近い順に。当たりは
      * 描いたフレームで決め、指定を探すのは論理の側（すぐ答えられなければ同じ要素への前の答え。まだ聞いていなければ空）。
      */
     public static List<String> ingredientSpecsAt(String sessionId, double webX, double webY) {
@@ -102,7 +102,7 @@ public class WebRecipeViewerBridge {
     /** {@link #pictureAt} の問い（同じ要素への {@link #ingredientSpecsAt} と分ける）。 */
     private record PictureUnder(ElementHandle element) {}
 
-    /** 頁の点の下の、品物の画像の品物。作者が {@code title} を書いた画像と、ほかの物なら空（EF11-2）。 */
+    /** ページの点の下の、品物の画像の品物。作者が {@code title} を書いた画像と、ほかの物なら空（EF11-2）。 */
     static ItemStack pictureAt(SessionContext session, double webX, double webY) {
         var hit = session.input().hitAt(webX, webY).orElse(null);
         if (hit == null) return ItemStack.EMPTY;

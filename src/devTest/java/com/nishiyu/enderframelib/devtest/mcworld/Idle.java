@@ -14,9 +14,9 @@ import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 遊んでいないモニターの見た目: Minecraft のタイトル画面のロゴ。Minecraft の絵と文字だけで描き、頁を作らない（頁を作るのは、遊び始めるときが初めて）。
+ * 遊んでいないモニターの見た目: Minecraft のタイトル画面のロゴ。Minecraft の絵と文字だけで描き、ページを作らない（ページを作るのは、遊び始めるときが初めて）。
  * ロゴは、この Minecraft が持っている絵（リソースパックで替えていれば、その絵）。遊び始めるには、表のどこでも「使う」（{@link MonitorView}）。
- * 遊び始めた後は、頁の最初の絵ができるまでをつなぐ。
+ * 遊び始めた後は、ページの最初の絵ができるまでをつなぐ。
  */
 final class Idle {
     /** 遊ぶのをやめた後の、右下の「画面を消す」の幅・高さと、隅からの余白（CSS px。{@code world.html} の {@code .menu} と同じ）。 */
@@ -30,7 +30,7 @@ final class Idle {
         boolean off() { return Idle.off(monitor.face(), at); }
     }
 
-    /** 頁の中の場所 {@code at} が、「画面を消す」の上か。 */
+    /** ページの中の場所 {@code at} が、「画面を消す」の上か。 */
     static boolean off(Face f, Spot at) {
         double x = f.width() * f.pageUnits() - GAP - at.x() / (double) Face.DENSITY, y = f.height() * f.pageUnits() - GAP - at.y() / (double) Face.DENSITY;
         return x >= 0 && x <= WIDE && y >= 0 && y <= HIGH;

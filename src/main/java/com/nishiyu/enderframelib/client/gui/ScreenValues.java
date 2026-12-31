@@ -33,10 +33,10 @@ final class ScreenValues implements ScreenState {
     /** サプライヤと見張りを外す（値は残す）。 */
     void clearBindings() { store.clearBindings(); }
 
-    /** サプライヤを読み、変わった値を頁へ渡す（描く前に毎フレーム。Minecraft のスレッド）。 */
+    /** サプライヤを読み、変わった値をページへ渡す（描く前に毎フレーム。Minecraft のスレッド）。 */
     void syncToDom() { store.syncToDom(); }
 
-    /** 値が変わっていなくても、頁の全体へ当て直す。 */
+    /** 値が変わっていなくても、ページの全体へ当て直す。 */
     void forceSync() { store.forceSync(); }
 
     @Override

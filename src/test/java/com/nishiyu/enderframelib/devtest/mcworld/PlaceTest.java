@@ -7,11 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.nishiyu.enderframelib.devtest.mcworld.GuiView.Place;
 import org.junit.jupiter.api.Test;
 
-/** 中の窓の場所を、頁の長さから画面の画素に直す計算。 */
+/** 中の窓の場所を、ページの長さから画面の画素に直す計算。 */
 class PlaceTest {
     @Test
-    void 頁が画面より1px広くても画素の大きさは変わらない() {
-        // 1280 画素の画面で GUI が 3 倍なら、頁の幅は 427 目盛り × 3 = 1281px
+    void ページが画面より1px広くても画素の大きさは変わらない() {
+        // 1280 画素の画面で GUI が 3 倍なら、ページの幅は 427 目盛り × 3 = 1281px
         assertEquals(new Place(0, 0, 1280, 720), Place.of(0, 0, 1281, 720, 1, 1280, 720));
         assertEquals(896, Place.of(192.15, 86.4, 896.7, 504, 1, 1280, 720).width());
         assertEquals(504, Place.of(192.15, 86.4, 896.7, 504, 1, 1280, 720).height());

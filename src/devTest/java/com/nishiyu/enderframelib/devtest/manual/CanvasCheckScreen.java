@@ -7,7 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Canvas の見本の画面（M6f-7H-7。開発の起動だけ。{@code /efdevc canvas}）。「描く」で MOD の補助関数（{@code Canvas2DContext}）が
- * 頁の {@code <canvas id="board">} へ描き、「文書を替える」で canvas の無い文書（{@link #OTHER}）へ替え、「戻る」で {@link #PAGE} を
+ * ページの {@code <canvas id="board">} へ描き、「文書を替える」で canvas の無い文書（{@link #OTHER}）へ替え、「戻る」で {@link #PAGE} を
  * 読み直す。canvas の中身は要素のものなので、替えて戻ると空（白）に戻り、画面を閉じて開き直しても空から始まる。
  */
 public class CanvasCheckScreen extends AbstractEnderScreen {

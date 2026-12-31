@@ -22,7 +22,7 @@ class LeavingPlacesTest {
     private final Level overworld = TestBlockEntityHelper.createMockBlockEntity(Level.OVERWORLD, AT).getLevel();
     private final Level nether = TestBlockEntityHelper.createMockBlockEntity(Level.NETHER, AT).getLevel();
     private ServerPlayer player;
-    /** 世界の画面に映っている頁。1 つは近くにいるから見ているだけ、もう 1 つはサーバーが HUD にも出した。 */
+    /** 世界の画面に映っているページ。1 つは近くにいるから見ているだけ、もう 1 つはサーバーが HUD にも出した。 */
     private UIStateImpl wall, board;
     /** ブロックの状態。 */
     private UIStateImpl machine;

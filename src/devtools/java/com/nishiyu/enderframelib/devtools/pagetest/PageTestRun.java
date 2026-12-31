@@ -16,15 +16,15 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
 
-/** 試験 1 つを動かす（裏のスレッド）。頁は画面に出さず、時刻も自分で進めるので、遊んでいる画面にも、PC の速さにも左右されない。 */
+/** 試験 1 つを動かす（裏のスレッド）。ページは画面に出さず、時刻も自分で進めるので、遊んでいる画面にも、PC の速さにも左右されない。 */
 final class PageTestRun {
-    /** {@code wait} で要素を待つ上限（頁の時刻のミリ秒）。 */
+    /** {@code wait} で要素を待つ上限（ページの時刻のミリ秒）。 */
     private static final double MOST_WAIT_MS = 10_000;
 
     private final PageTest test;
     /** 撮った絵を受ける口（名前と絵）。 */
     private final BiConsumer<String, Picture> shots;
-    /** 頁が送った動作のうち、まだ {@code sent} で確かめていないもの。 */
+    /** ページが送った動作のうち、まだ {@code sent} で確かめていないもの。 */
     private final List<OwnPage.Action> sent = new CopyOnWriteArrayList<>();
 
     PageTestRun(PageTest test, BiConsumer<String, Picture> shots) {

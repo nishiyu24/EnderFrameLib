@@ -39,8 +39,8 @@ import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
- * JEI と一緒の実機の確認（{@code -PefJei -Dcompat.check=jei}。EF6-5）: 頁の品物から R でレシピを引き、頁の欄に打つ字を JEI にも品物の枠にも
- * 取られず、JEI の一覧から頁へ品物を落とす。マウスとキーは、Minecraft が OS から受ける口へ渡す。
+ * JEI と一緒の実機の確認（{@code -PefJei -Dcompat.check=jei}。EF6-5）: ページの品物から R でレシピを引き、ページの欄に打つ字を JEI にも品物の枠にも
+ * 取られず、JEI の一覧からページへ品物を落とす。マウスとキーは、Minecraft が OS から受ける口へ渡す。
  */
 final class JeiCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -65,7 +65,7 @@ final class JeiCheck {
         doing(() -> box.support().setMarginRatio(0.6f)); // 横に JEI の一覧を置く幅を残す
         frames(30);
         around(jei, box);
-        lookup(items, box, "コンテナの頁");
+        lookup(items, box, "コンテナのページ");
         if (items) fluid(jei, box);
         typing(jei, box);
         dropping(jei, box);
@@ -75,19 +75,19 @@ final class JeiCheck {
 
         MC.execute(() -> MC.player.connection.sendCommand("ef open enderframelib:item_block_test"));
         if (!until(() -> MC.screen instanceof UiScreen && at("[data-item]") != null, 10_000)) {
-            say(false, "サーバーの頁が開かない");
+            say(false, "サーバーのページが開かない");
             return;
         }
         frames(30);
         Screen page = MC.screen;
         move(at("[data-item]"));
-        lookup(true, page, "サーバーが開いた頁");
+        lookup(true, page, "サーバーが開いたページ");
         doing(() -> key(InputConstants.KEY_ESCAPE));
         until(() -> MC.screen == null, 5000);
         command("clear @a");
     }
 
-    /** 頁の品物を JEI へ教える口は 19.24 から（それより前の JEI では、範囲とゴーストだけが効く）。 */
+    /** ページの品物を JEI へ教える口は 19.24 から（それより前の JEI では、範囲とゴーストだけが効く）。 */
     private static boolean looksUpItems() {
         try {
             Class.forName("mezz.jei.api.gui.builder.IClickableIngredientFactory");
@@ -102,10 +102,10 @@ final class JeiCheck {
     private static void around(IJeiRuntime jei, SampleContainerScreen box) {
         Rect2i page = box.getWebViewportBounds();
         List<Rect2i> kept = on(() -> jei.getScreenHelper().getGuiExclusionAreas(box).toList());
-        say(kept.stream().anyMatch(r -> covers(r, page)), "JEI は頁の全体を避ける（%d か所）", kept.size());
+        say(kept.stream().anyMatch(r -> covers(r, page)), "JEI はページの全体を避ける（%d か所）", kept.size());
         say(on(() -> jei.getIngredientListOverlay().isListDisplayed()), "JEI の一覧が出ている");
         int bright = on(() -> ViewerCheck.brightRightOf(page));
-        say(bright > 200, "一覧の品物が、頁の右に描かれている（暗い背景の中の明るい画素 %d）", bright);
+        say(bright > 200, "一覧の品物が、ページの右に描かれている（暗い背景の中の明るい画素 %d）", bright);
         shot("jei-list");
     }
 
@@ -113,7 +113,7 @@ final class JeiCheck {
         return r.getX() <= in.getX() && r.getY() <= in.getY() && r.getX() + r.getWidth() >= in.getX() + in.getWidth() && r.getY() + r.getHeight() >= in.getY() + in.getHeight();
     }
 
-    // ------------------------------------------------------------------ 頁の品物から引く
+    // ------------------------------------------------------------------ ページの品物から引く
 
     private static void lookup(boolean items, Screen screen, String what) {
         if (screen instanceof SampleContainerScreen) move(at(LOOKUP));
@@ -143,7 +143,7 @@ final class JeiCheck {
         move(at);
         Object[] got = new Object[1];
         until(() -> (got[0] = on(() -> jei.getScreenHelper().getClickableIngredientUnderMouse(box, at[0], at[1]).findFirst().map(c -> c.getTypedIngredient().getIngredient()).orElse(null))) != null, 2000);
-        say(got[0] instanceof FluidStack f && f.is(Fluids.WATER), "頁の液体も JEI に答える（%s）", got[0]);
+        say(got[0] instanceof FluidStack f && f.is(Fluids.WATER), "ページの液体も JEI に答える（%s）", got[0]);
         read(s -> {
             s.element("side").removeAttribute("data-fluid");
             return "";
@@ -170,7 +170,7 @@ final class JeiCheck {
         sleep(300);
         ItemStack slot = on(() -> box.getMenu().getSlot(9).getItem().copy());
         say(slot.is(Items.COBBLESTONE) && slot.getCount() == 40 && "q1f".equals(typed()), "品物の枠の上で欄に打っても、品物は動かない（「%s」、枠 %s）", typed(), slot);
-        // 頁の欄を編集したまま、JEI の検索の欄を押す: 字は検索の欄へ入る
+        // ページの欄を編集したまま、JEI の検索の欄を押す: 字は検索の欄へ入る
         double[] search = on(() -> new double[] {box.width, box.height});
         boolean found = false;
         for (double dy = 6; dy <= 24 && !found; dy += 6) {
@@ -182,7 +182,7 @@ final class JeiCheck {
         String before = typed();
         type("red");
         String asked = on(() -> jei.getIngredientFilter().getFilterText());
-        say(found && "red".equals(asked) && before.equals(typed()), "JEI の検索の欄を押せば、字はそちらへ入る（検索「%s」、頁「%s」）", asked, typed());
+        say(found && "red".equals(asked) && before.equals(typed()), "JEI の検索の欄を押せば、字はそちらへ入る（検索「%s」、ページ「%s」）", asked, typed());
         doing(() -> jei.getIngredientFilter().setFilterText(""));
         empty();
     }
@@ -200,12 +200,12 @@ final class JeiCheck {
 
     private static String typed() { return read(s -> ((HTMLInputElement) s.dom().querySelector(FIELD)).getValue(), "?"); }
 
-    // ------------------------------------------------------------------ 一覧から頁へ落とす
+    // ------------------------------------------------------------------ 一覧からページへ落とす
 
     private static void dropping(IJeiRuntime jei, SampleContainerScreen box) {
         drag(jei, box, "#filter-1", "jei-drag");
         String got = until(() -> text("#picked-1").startsWith("minecraft:"), 2000) ? text("#picked-1") : "";
-        say(!got.isEmpty(), "JEI の一覧から頁の的へ品物を落とせる（%s）", got);
+        say(!got.isEmpty(), "JEI の一覧からページの的へ品物を落とせる（%s）", got);
         dropFluid(jei, box);
     }
 
@@ -217,7 +217,7 @@ final class JeiCheck {
         List<Target<FluidStack>> targets = on(() -> jei.getScreenHelper().getGhostIngredientHandlers((Screen) box).stream().distinct()
                 .flatMap(h -> h.getTargetsTyped(box, water, true).stream()).filter(t -> t.getArea().contains((int) to[0], (int) to[1])).toList());
         for (Target<FluidStack> target : targets) doing(() -> target.accept(water.getIngredient()));
-        say(targets.size() == 1 && until(() -> text("#picked-0").equals("minecraft:water"), 2000), "JEI の液体を頁の的へ落とせる（的 %d、頁「%s」）", targets.size(), text("#picked-0"));
+        say(targets.size() == 1 && until(() -> text("#picked-0").equals("minecraft:water"), 2000), "JEI の液体をページの的へ落とせる（的 %d、ページ「%s」）", targets.size(), text("#picked-0"));
     }
 
     private static void drag(IJeiRuntime jei, SampleContainerScreen box, String to, String picture) {
@@ -255,7 +255,7 @@ final class JeiCheck {
                     .flatMap(h -> h.getTargetsTyped(box, ingredient, true).stream()).toList());
             say(count(all, target) == 1 && count(all, free) == 1, "作者の的と重なる所には、作者の的だけが出る（重なる所 %d、ほか %d）", count(all, target), count(all, free));
             drag(jei, box, "#filter-2", "jei-author");
-            say(until(() -> DevTestJeiPlugin.dropped != null, 2000) && text("#picked-2").isEmpty(), "落とした品物は、作者の的が受ける（%s、頁「%s」）", DevTestJeiPlugin.dropped, text("#picked-2"));
+            say(until(() -> DevTestJeiPlugin.dropped != null, 2000) && text("#picked-2").isEmpty(), "落とした品物は、作者の的が受ける（%s、ページ「%s」）", DevTestJeiPlugin.dropped, text("#picked-2"));
             if (!items) return;
             double[] lookup = at(LOOKUP);
             var first = on(() -> jei.getScreenHelper().getClickableIngredientUnderMouse(box, lookup[0], lookup[1]).findFirst().map(c -> c.getTypedIngredient().getIngredient()).orElse(null));

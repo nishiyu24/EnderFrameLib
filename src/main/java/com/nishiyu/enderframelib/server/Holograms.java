@@ -17,16 +17,16 @@ public final class Holograms {
 
     private Holograms() {}
 
-    /** 頁の名前だけで出したホログラム {@code id} の、そのホログラムのために作る頁の ID。 */
+    /** ページの名前だけで出したホログラム {@code id} の、そのホログラムのために作るページの ID。 */
     public static String ownSession(String id) { return "holo_" + id; }
 
-    /** ホログラム {@code id} のための頁を用意する。サーバーに無い頁なら null。 */
+    /** ホログラム {@code id} のためのページを用意する。サーバーに無いページなら null。 */
     public static @Nullable UIStateImpl loadOwnPage(MinecraftServer server, String id, ResourceLocation uiId, int width, int height) {
         return UiOpener.loadSavedUi(server, ownSession(id), uiId, width, height);
     }
 
     /**
-     * 頁 {@code sessionId} を映すホログラム {@code id} を出し、起動し直しても残るように、ワールドに覚える（EF2-8）。
+     * ページ {@code sessionId} を映すホログラム {@code id} を出し、起動し直しても残るように、ワールドに覚える（EF2-8）。
      *
      * @param width ブロックの数。{@code height} も同じ
      * @param yaw   向き（度）。null なら、いつも見る人の方を向く
@@ -39,7 +39,7 @@ public final class Holograms {
         if (saved != null) saved.putHologram(hologram);
     }
 
-    /** ホログラム {@code id} を、頁とワールドの保存からも消す。無ければ false。 */
+    /** ホログラム {@code id} を、ページとワールドの保存からも消す。無ければ false。 */
     public static boolean remove(MinecraftServer server, String id) {
         if (removeAndBroadcast(server, id) == null) return false;
         // 制御棒で出した画面はワールドに保存されているので、保存からも外させる（外さないと再起動で戻る）
@@ -63,7 +63,7 @@ public final class Holograms {
 
     /**
      * ホログラムを登録し、同じディメンションのプレイヤーへ配信する（同じ ID は置き換える）。
-     * 映す頁がサーバーに在れば、先に渡す。
+     * 映すページがサーバーに在れば、先に渡す。
      */
     public static void registerAndBroadcast(ServerLevel level, ServerHologram holo) {
         HologramRegistry.register(holo);
@@ -87,7 +87,7 @@ public final class Holograms {
         return removed;
     }
 
-    /** ホログラム {@code id} のために作った頁を片付ける。同じ ID がテンプレートの状態のものなら触らない（EF6-2）。 */
+    /** ホログラム {@code id} のために作ったページを片付ける。同じ ID がテンプレートの状態のものなら触らない（EF6-2）。 */
     private static void discardOwnPage(@Nullable SavedDisplays saved, String id) {
         if (saved != null) saved.removePage(ownSession(id));
         UIStateImpl state = UIStateManager.find(ownSession(id));

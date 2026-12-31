@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** 頁の間違いの覚え方（EF13-2）。 */
+/** ページの間違いの覚え方（EF13-2）。 */
 class PageProblemsTest {
     private final PageProblems problems = new PageProblems();
 
@@ -29,7 +29,7 @@ class PageProblemsTest {
         assertEquals(List.of(new PageProblem(ProblemKind.FILE, "shop.css", "", null, 0, 2), new PageProblem(ProblemKind.IMAGE, "shop.css", "", null, 0, 1)), problems.list());
         problems.clear();
         assertEquals(List.of(), problems.list());
-        assertTrue(problems.add(ProblemKind.FILE, "shop.css", ""), "読み直した頁でまた起きたら、また初めて");
+        assertTrue(problems.add(ProblemKind.FILE, "shop.css", ""), "読み直したページでまた起きたら、また初めて");
     }
 
     /** 失敗した所が Minecraft やこの MOD の中でも、作る人のコードの行を指す。 */

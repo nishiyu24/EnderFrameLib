@@ -8,7 +8,7 @@ final class SessionPace {
     /** 描かれなくなってから見えないとみなすまで。時間とフレームの数の両方を過ぎたら（視界の端で出入りする面と、長く止まったフレームの直後を除く）。 */
     static final double AWAY_MS = 1000;
     static final int AWAY_FRAMES = 3;
-    /** 見えなくても動かす頁（{@link com.nishiyu.enderframelib.api.ClientSession#setRunsWhenHidden}）の間隔。世界の面の既定と同じ。 */
+    /** 見えなくても動かすページ（{@link com.nishiyu.enderframelib.api.ClientSession#setRunsWhenHidden}）の間隔。世界の面の既定と同じ。 */
     static final int UNSEEN_MS = 33;
     private static final int NONE = Integer.MAX_VALUE;
 
@@ -37,7 +37,7 @@ final class SessionPace {
         touched = true; // ビューに知らせるフレームが要る
     }
 
-    /** このフレームで描く（描く前に呼ぶ）。見えなかった頁なら、すぐ動かす。 */
+    /** このフレームで描く（描く前に呼ぶ）。見えなかったページなら、すぐ動かす。 */
     void seen(double now) {
         seenAt = now;
         framesAway = 0;

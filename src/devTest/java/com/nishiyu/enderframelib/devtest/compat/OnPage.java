@@ -19,19 +19,19 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Rect2i;
 import org.jetbrains.annotations.Nullable;
 
-/** 開いている画面の頁の、要素を読み、指して押し、打つ。 */
+/** 開いている画面のページの、要素を読み、指して押し、打つ。 */
 final class OnPage {
     private static final Minecraft MC = Minecraft.getInstance();
 
     private OnPage() {}
 
-    /** 頁のスレッドで {@code logic} を読む（頁が無い・5 秒かかった・失敗したなら {@code none}）。 */
+    /** ページのスレッドで {@code logic} を読む（ページが無い・5 秒かかった・失敗したなら {@code none}）。 */
     static <T> T read(Function<SessionContext, T> logic, T none) { return read(page(), logic, none); }
 
-    /** 開いている画面の頁（頁の画面でなければ null）。 */
+    /** 開いている画面のページ（ページの画面でなければ null）。 */
     private static @Nullable EnderScreen page() { return on(() -> Optional.ofNullable(MC.screen instanceof EnderScreen e ? e : null)).orElse(null); }
 
-    /** {@code page}（画面か、画面に置いた部品）の頁で読む。 */
+    /** {@code page}（画面か、画面に置いた部品）のページで読む。 */
     static <T> T read(@Nullable EnderScreen page, Function<SessionContext, T> logic, T none) {
         SessionContext s = page == null ? null : on(() -> Optional.ofNullable(ClientWebManager.getSession(page.getWebSessionId()))).orElse(null);
         if (s == null) return none;

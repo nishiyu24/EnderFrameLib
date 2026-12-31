@@ -92,7 +92,7 @@ public final class WebHudRenderer {
         if (mc.player != null) WatchedEntities.want(wanted(HudList.visible(mc)));
     }
 
-    /** 今の窓での HUD の頁の大きさ: 高さを {@link #VIRTUAL_HEIGHT} に決め、幅を窓の形に合わせる。 */
+    /** 今の窓での HUD のページの大きさ: 高さを {@link #VIRTUAL_HEIGHT} に決め、幅を窓の形に合わせる。 */
     public static PageSize pageSize() {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.getWindow() == null) return PageSize.of(1280, (int) VIRTUAL_HEIGHT, 1f);

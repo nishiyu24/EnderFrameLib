@@ -7,7 +7,7 @@ import io.github.bulixengine.host.ViewInput;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁の入力の状態の写し。論理の側が仕事を 1 つ終えるたびに写し、Minecraft のスレッドはこれだけを読む（{@link SessionContext#inputState}）。
+ * ページの入力の状態の写し。論理の側が仕事を 1 つ終えるたびに写し、Minecraft のスレッドはこれだけを読む（{@link SessionContext#inputState}）。
  *
  * <p>{@code view.input()} に Minecraft のスレッドから直接聞くと、答える間だけ Minecraft のスレッドがビューの列を受け持つ。そこへ論理の側が渡した
  * 入力は Minecraft のスレッドで動き、Minecraft の列で待っている古い値を追い越す（EF2-19）。</p>

@@ -189,7 +189,7 @@ public class EnderScreenDelegate {
         return s != null && s.input().text(String.valueOf(codePoint));
     }
 
-    /** 頁の文字の欄を編集しているか。 */
+    /** ページの文字の欄を編集しているか。 */
     public boolean editing() {
         SessionContext s = session();
         return s != null && s.inputState().editing();
@@ -242,7 +242,7 @@ public class EnderScreenDelegate {
     }
 
     /**
-     * 画面をセッションに結ぶ（頁を読む・読み直すたび）。同じセッションを使う前の画面があれば、この画面が引き継ぐ。片付けた後に同じ画面を
+     * 画面をセッションに結ぶ（ページを読む・読み直すたび）。同じセッションを使う前の画面があれば、この画面が引き継ぐ。片付けた後に同じ画面を
      * 出し直したときも、作り直したセッションへここで結び直す。前に登録した動作と値の結びは外す（画面が {@code registerWebActions} で登録し直す）。
      */
     public void bindScreen() {
@@ -255,13 +255,13 @@ public class EnderScreenDelegate {
         state.clearBindings();
     }
 
-    /** 画面の一部に置いた頁として、{@code screen} の開閉に従う（{@link ScreenHold#follow}）。引数は {@link #screenRemoved} と同じ。 */
+    /** 画面の一部に置いたページとして、{@code screen} の開閉に従う（{@link ScreenHold#follow}）。引数は {@link #screenRemoved} と同じ。 */
     void followScreen(Screen screen, Supplier<ScreenSupport.Comeback> comeback, Runnable close) {
         bindScreen();
         hold.follow(screen, comeback, close);
     }
 
-    /** サーバーの頁を映す画面なら、まだ届いていない頁を頼む（描く前に毎フレーム呼ぶ）。 */
+    /** サーバーのページを映す画面なら、まだ届いていないページを頼む（描く前に毎フレーム呼ぶ）。 */
     void ensureSynced() {
         SessionContext s = session();
         if (s != null && s.kind() == SessionKind.SERVER) ClientScreenInteractionManager.ensureSynced(sessionId);

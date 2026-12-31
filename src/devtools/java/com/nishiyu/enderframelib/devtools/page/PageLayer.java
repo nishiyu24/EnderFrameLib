@@ -6,7 +6,7 @@ import io.github.bulixengine.host.ElementHandle;
  * 重なりの図の 1 枚（EF13-9）: 要素 1 つの、見えている所と、手前へ出す分。
  *
  * @param name    {@code button#buy.b}
- * @param x       頁の見えている所の左上から（CSS px）。はみ出して切られた分は入らない
+ * @param x       ページの見えている所の左上から（CSS px）。はみ出して切られた分は入らない
  * @param depth   下に重なっている枚数（一番下が 0）
  * @param zIndex  書いてある {@code z-index}（{@code auto} なら空）
  * @param context 重ね合わせの文脈を作るか（中の要素は、外の要素の間に入れない）

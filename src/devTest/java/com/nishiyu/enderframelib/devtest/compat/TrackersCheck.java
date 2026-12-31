@@ -52,7 +52,7 @@ final class TrackersCheck {
         seen("左の豚", -1.5, 6, GREEN);
         seen("右の豚", 2.5, 6, GREEN);
         seen("遠い豚", -0.7, 12, GREEN);
-        say(on(() -> ClientViews.live().size()) == views + 2, "何体いても、増えるビューは頁と板の 2 つ（%d → %d）", views, on(() -> ClientViews.live().size()));
+        say(on(() -> ClientViews.live().size()) == views + 2, "何体いても、増えるビューはページと板の 2 つ（%d → %d）", views, on(() -> ClientViews.live().size()));
 
         command("data merge entity @e[tag=left,limit=1] {Health:3f}", "effect give @e[tag=left] minecraft:poison 100 0 true");
         command("data merge entity @e[tag=right,limit=1] {Age:-24000}");
@@ -74,7 +74,7 @@ final class TrackersCheck {
         say(until(() -> boards() == 4, 5000), "振り向くと、後ろの豚にも板が出る（%d 枚）", boards());
         command("tp @a 0.5 -60 0.5 0 0");
         doing(page::close);
-        say(until(() -> boards() == 0 && on(() -> ClientViews.live().size()) == views, 15_000), "頁を閉じると、板もビューも残らない（板 %d 枚）", boards());
+        say(until(() -> boards() == 0 && on(() -> ClientViews.live().size()) == views, 15_000), "ページを閉じると、板もビューも残らない（板 %d 枚）", boards());
         command("kill @e[type=!player]");
     }
 

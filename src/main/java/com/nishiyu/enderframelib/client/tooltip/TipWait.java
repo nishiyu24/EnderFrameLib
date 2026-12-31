@@ -1,23 +1,23 @@
 package com.nishiyu.enderframelib.client.tooltip;
 
 /**
- * ツールチップの頁が出せないフレームで、出さずに待つか、Minecraft のツールチップに戻すか。渡された値だけで決める。
+ * ツールチップのページが出せないフレームで、出さずに待つか、Minecraft のツールチップに戻すか。渡された値だけで決める。
  *
- * <p>数えるのは、頁を出せなかった時間の全体。指す品物や値が替わるたびに数え直すと、出来ない頁のために、いつまでも何も出ない。</p>
+ * <p>数えるのは、ページを出せなかった時間の全体。指す品物や値が替わるたびに数え直すと、出来ないページのために、いつまでも何も出ない。</p>
  */
 final class TipWait {
-    /** 頁が出来ないときに、Minecraft のツールチップへ戻すまで（ミリ秒）。ツールチップがこの間出ていなければ、次は初めから数える。 */
+    /** ページが出来ないときに、Minecraft のツールチップへ戻すまで（ミリ秒）。ツールチップがこの間出ていなければ、次は初めから数える。 */
     static final double GIVE_UP_MS = 500;
 
     enum Show {
         PAGE,
-        /** ツールチップごと出さない（前の品物の絵を残さず、頁の分だけずれた行も見せない）。 */
+        /** ツールチップごと出さない（前の品物の絵を残さず、ページの分だけずれた行も見せない）。 */
         NOTHING,
         MINECRAFT
     }
 
     private double since = Double.NaN, last = Double.NEGATIVE_INFINITY;
-    /** 1 度戻したら、頁が出来るまで戻したまま（指すたびに待たせない）。 */
+    /** 1 度戻したら、ページが出来るまで戻したまま（指すたびに待たせない）。 */
     private boolean gaveUp;
 
     Show next(boolean ready, double now) {

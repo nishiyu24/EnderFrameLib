@@ -100,7 +100,7 @@ public record ForwardDeclarations(String eventType, Payload payload, String acti
         return names;
     }
 
-    /** 要素 {@code el} の {@code on*="…"} のうち、サーバーへ送ると書いていないものの名前（サーバーを通さずに開いた頁の操作）。 */
+    /** 要素 {@code el} の {@code on*="…"} のうち、サーバーへ送ると書いていないものの名前（サーバーを通さずに開いたページの操作）。 */
     public static Set<String> localActionNames(Element el) {
         Set<String> names = new LinkedHashSet<>();
         for (String name : el.getAttributeNames()) {

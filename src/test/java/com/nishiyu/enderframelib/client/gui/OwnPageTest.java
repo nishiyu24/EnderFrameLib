@@ -31,7 +31,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** サーバーを通さずに開く頁（EF12-4）。台本からの使い方は、実機の台本 kubejs が見る。 */
+/** サーバーを通さずに開くページ（EF12-4）。台本からの使い方は、実機の台本 kubejs が見る。 */
 class OwnPageTest {
     private static final String ID = "own_page_test", FILE = "mymod:enderframe_ui/journal.html";
 
@@ -129,7 +129,7 @@ class OwnPageTest {
     }
 
     @Test
-    @DisplayName("ファイルの無い頁は、サーバーの頁と同じく、テンプレートが無いと分かる（EF13-2）")
+    @DisplayName("ファイルの無いページは、サーバーのページと同じく、テンプレートが無いと分かる（EF13-2）")
     void aPageWithoutItsFileSaysSo() {
         page.show("mymod:nowhere", "", 0, 0);
         page.openHud();
@@ -152,7 +152,7 @@ class OwnPageTest {
     }
 
     @Test
-    @DisplayName("開発の道具が開いた頁は、出ていても、server: と書いた操作を送らずに持ち主が受ける（EF13-8）")
+    @DisplayName("開発の道具が開いたページは、出ていても、server: と書いた操作を送らずに持ち主が受ける（EF13-8）")
     void aPageOfAToolSendsNothing() {
         page.show(null, "<button id=a onclick='server:buy:3'>a</button><button id=b onclick='buy:4'>b</button><div id=c data-event-click='server:open'>c</div>", 0, 0);
         page.takeServerActions();
@@ -164,7 +164,7 @@ class OwnPageTest {
     }
 
     @Test
-    @DisplayName("打った値が読める。残す頁は、消しても値を覚えていて、また出せる")
+    @DisplayName("打った値が読める。残すページは、消しても値を覚えていて、また出せる")
     void typedValuesStay() {
         file("<input id=i data-model=name><p id=p>{{name}} {{n}}</p>");
         page.keep();
@@ -189,7 +189,7 @@ class OwnPageTest {
         page.close();
         assertTrue(page.isClosed());
         page.openHud();
-        assertNull(ClientWebManager.getSession(ID), "閉じた頁は、もう出ない");
+        assertNull(ClientWebManager.getSession(ID), "閉じたページは、もう出ない");
     }
 
     @Test
@@ -208,7 +208,7 @@ class OwnPageTest {
     }
 
     @Test
-    @DisplayName("画面として閉じると、残さない頁は終わる。HUD にも出ていれば続く")
+    @DisplayName("画面として閉じると、残さないページは終わる。HUD にも出ていれば続く")
     void closingTheScreen() {
         file("<p>1</p>");
         page.openHud();
@@ -221,7 +221,7 @@ class OwnPageTest {
     }
 
     @Test
-    @DisplayName("映すものを替えると頁が替わり、値は残る。同じものなら読み直さない")
+    @DisplayName("映すものを替えるとページが替わり、値は残る。同じものなら読み直さない")
     void anotherPage() {
         file("<p id=p>1 {{v}}</p>");
         page.set("v", "x");

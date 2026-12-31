@@ -15,7 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 頁のスクリプトが残す値（{@code localStorage}。EF12-3）。 */
+/** ページのスクリプトが残す値（{@code localStorage}。EF12-3）。 */
 class PageStorageTest {
     @TempDir
     Path folder;
@@ -28,7 +28,7 @@ class PageStorageTest {
     private PageStorage storage() { return new PageStorage(folder.resolve("s")); }
 
     @Test
-    @DisplayName("同じ MOD の頁は分け合い、ほかの MOD の頁の値は見えない。ゲームを起こし直しても残る")
+    @DisplayName("同じ MOD のページは分け合い、ほかの MOD のページの値は見えない。ゲームを起こし直しても残る")
     void valuesBelongToTheMod() throws IOException {
         PageStorage storage = storage();
         assertSame(storage.of("a:ui/one.html"), storage.of("a:enderframe_ui/two.html"));
@@ -79,7 +79,7 @@ class PageStorageTest {
     }
 
     @Test
-    @DisplayName("どの MOD の頁か分からない頁と、フォルダーの外を指す名前は、ファイルに残らない")
+    @DisplayName("どの MOD のページか分からないページと、フォルダーの外を指す名前は、ファイルに残らない")
     void strangeNames() throws IOException {
         PageStorage storage = storage();
         for (String at : new String[] {null, "", "x.html", "..:x.html", ".:x.html", "a/../../b:x.html", "A:x.html", ":x"}) {
@@ -92,7 +92,7 @@ class PageStorageTest {
     }
 
     @Test
-    @DisplayName("壊れたファイルでも頁は開き、空から始まる")
+    @DisplayName("壊れたファイルでもページは開き、空から始まる")
     void aBrokenFile() throws IOException {
         Files.createDirectories(folder.resolve("s"));
         for (String broken : List.of("{", "[1]", "", "{\"a\": {}}", "{\"a\": null}")) {

@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
  */
 final class InnerGui {
     /**
-     * 頁に出す物。
+     * ページに出す物。
      *
      * @param sight  後ろの 3D と混ぜる物（照準）と、それより下の物
      * @param hud    視界に重なる、残りの物

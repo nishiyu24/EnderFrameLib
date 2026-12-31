@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁の HTML が読む値の名前（EF13-13）。値を渡す側は、HTML を読まなくても、何を渡せばよいか分かる。値の決まる所が頁の外か頁の中にあるもの
+ * ページの HTML が読む値の名前（EF13-13）。値を渡す側は、HTML を読まなくても、何を渡せばよいか分かる。値の決まる所がページの外かページの中にあるもの
  * （{@code {{i18n:…}}}・{@code {{@…}}}・{@code data-model} の欄・チャンネル）は入らない。
  */
 final class PageNeeds {

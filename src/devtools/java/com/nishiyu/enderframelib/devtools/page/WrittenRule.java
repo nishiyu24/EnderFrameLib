@@ -12,6 +12,6 @@ public record WrittenRule(SheetId sheet, int index, String place, CssRule rule) 
     /** 同じ所の同じ規則か（書き替えた後の中身とは比べない）。 */
     public boolean isAt(WrittenRule other) { return sheet.equals(other.sheet) && index == other.index; }
 
-    /** 場所の決まっている {@code style="…"} でないもの（書き替えは頁に出るが、ファイルへは書けない）か。 */
+    /** 場所の決まっている {@code style="…"} でないもの（書き替えはページに出るが、ファイルへは書けない）か。 */
     public boolean nowhere() { return sheet.kind() == SheetId.Kind.ATTRIBUTE && sheet.index() < 0; }
 }

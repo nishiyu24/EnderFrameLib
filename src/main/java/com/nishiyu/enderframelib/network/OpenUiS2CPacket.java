@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 1 つの UI（{@code UIState}）の頁と値の全体を渡す。画面・HUD・面を開くときと、頁を差し替えたとき・頼まれたときに送る。
+ * 1 つの UI（{@code UIState}）のページと値の全体を渡す。画面・HUD・面を開くときと、ページを差し替えたとき・頼まれたときに送る。
  *
  * <p>以後の {@link StateDeltaS2CPacket} はインスタンス ID とキー名を番号で送るため、ここでインスタンスの番号（{@code wireId}）と
  * キー辞書（{@code keys}）の全体を渡す。受信側はデコード時に {@link ReceivedKeyTables} へ登録する。</p>

@@ -16,7 +16,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.BiFunction;
 import org.jetbrains.annotations.Nullable;
 
-/** 頁の CSS の、宣言 1 つの所だけの書き替え（EF13-1）。どこで動き、何を答えるかは {@link PageEdits}。 */
+/** ページの CSS の、宣言 1 つの所だけの書き替え（EF13-1）。どこで動き、何を答えるかは {@link PageEdits}。 */
 public final class StyleEdits {
     private final SessionContext session;
     private final PageEdits edits;
@@ -66,7 +66,7 @@ public final class StyleEdits {
         return rule.index() < all.size() && all.get(rule.index()).selectors().equals(rule.rule().selectors()) ? all.get(rule.index()) : null;
     }
 
-    // ------------------------------------------------------------------ 頁に出す
+    // ------------------------------------------------------------------ ページに出す
 
     /** CSS の本文 1 つ。{@code element} は、{@code style="…"} の要素。 */
     private final class Sheet implements PageEdits.Text {
@@ -134,7 +134,7 @@ public final class StyleEdits {
         session.sync().rewritten(text, to);
     }
 
-    /** 中の文字だけを替える（要素も文字の節も、サーバーの頁との対応を保つ）。 */
+    /** 中の文字だけを替える（要素も文字の節も、サーバーのページとの対応を保つ）。 */
     private static void write(Element style, String css) {
         if (css.equals(style.getTextContent())) return;
         if (style.getFirstChild() instanceof Text text && text.getNextSibling() == null) text.setData(css);

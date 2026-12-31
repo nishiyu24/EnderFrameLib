@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** 道具 {@code times}: 頁を開くまでと、出ている間に、何に時間が掛かったか（EF13-5）。測るのは、この道具が動いている間だけ。 */
+/** 道具 {@code times}: ページを開くまでと、出ている間に、何に時間が掛かったか（EF13-5）。測るのは、この道具が動いている間だけ。 */
 final class AiTimes {
     /** 1 つの段で並べる名前と、1 つの答えで並べる、線を越えた回の数。 */
     private static final int MOST_NAMES = 10, MOST_SLOW = 5;
@@ -24,7 +24,7 @@ final class AiTimes {
      * 測る。
      *
      * @param reload 初めから読み直して、開くまでの時間も測るか
-     * @param ms     出ている間を測る時間（頁の時刻）
+     * @param ms     出ている間を測る時間（ページの時刻）
      */
     static AiAnswer measure(AiPages.Target page, boolean reload, int ms) {
         AiAnswer answer = new AiAnswer();
@@ -37,7 +37,7 @@ final class AiTimes {
                 if (said == PageReload.MADE) answer.line("The HTML of this page was made by Java code, so there is no file to read again.");
                 if (said == PageReload.FAR) answer.line("The server is on another computer, so its HTML was not read again from the file.");
                 hands.clock().frame();
-                if (unseen) hands.picture(1); // ゲームは描かない頁なので、開いてすぐの絵を、ここで描く
+                if (unseen) hands.picture(1); // ゲームは描かないページなので、開いてすぐの絵を、ここで描く
                 hands.settle();
             }
             hands.clock().pass(ms);

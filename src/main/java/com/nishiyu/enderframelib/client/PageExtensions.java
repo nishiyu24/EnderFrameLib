@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * ほかの MOD がこれから開く頁に足す、エンジンの拡張（公開の口は {@code EnderFrameClientAPI#addPageExtension}。EF8-4。以前は {@code ServiceLoader}
+ * ほかの MOD がこれから開くページに足す、エンジンの拡張（公開の口は {@code EnderFrameClientAPI#addPageExtension}。EF8-4。以前は {@code ServiceLoader}
  * で探す内部の口で、開発用の見本だけが使った）。
  */
 public final class PageExtensions {
@@ -23,7 +23,7 @@ public final class PageExtensions {
 
     public static void remove(Function<String, @Nullable Extension> factory) { ADDED.remove(factory); }
 
-    /** セッション {@code sessionId} のビューに足すものを渡す。1 つの MOD の失敗で、ほかの MOD の頁まで開けなくしない。 */
+    /** セッション {@code sessionId} のビューに足すものを渡す。1 つの MOD の失敗で、ほかの MOD のページまで開けなくしない。 */
     static void forEach(String sessionId, Consumer<Extension> into) {
         for (Function<String, @Nullable Extension> factory : ADDED) {
             Extension extension;

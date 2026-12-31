@@ -5,7 +5,7 @@ import io.github.bulixengine.extension.HostImage;
 import java.util.function.Function;
 import org.jetbrains.annotations.Nullable;
 
-/** 資源パックの画像（{@code 名前空間:パス}）。全てのビューが 1 つを分け合う（EF4-1。以前はビューごとに復号し、同じ頁を 20 枚置くと 20 組を持った）。 */
+/** 資源パックの画像（{@code 名前空間:パス}）。全てのビューが 1 つを分け合う（EF4-1。以前はビューごとに復号し、同じページを 20 枚置くと 20 組を持った）。 */
 public final class PackImages {
     /** 強く持つ画像の合計。溢れても、資源から読み直せる。 */
     private static final long LIMIT = 32L << 20;
@@ -26,7 +26,7 @@ public final class PackImages {
         if (known != null || memory.failed(name)) return known;
         HostImage read = from.reading(name, () -> read(name));
         memory.arrived(name, read);
-        HostImage shared = memory.get(name); // 同時に読んだ頁とも、同じ配列にする
+        HostImage shared = memory.get(name); // 同時に読んだページとも、同じ配列にする
         return shared != null ? shared : read;
     }
 

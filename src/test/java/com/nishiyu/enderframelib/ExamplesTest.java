@@ -61,7 +61,7 @@ class ExamplesTest {
     }
 
     @Test
-    @DisplayName("見本の MOD の文言は、英語と日本語で揃い、頁とコードの使うものが全てある")
+    @DisplayName("見本の MOD の文言は、英語と日本語で揃い、ページとコードの使うものが全てある")
     void everyTextIsTranslated() throws IOException {
         Path assets = MOD.resolve("src/main/resources/assets/tinyquarry");
         Set<String> english = keys(assets.resolve("lang/en_us.json"));
@@ -77,7 +77,7 @@ class ExamplesTest {
     }
 
     @Test
-    @DisplayName("KubeJS の一式には、画面・HUD・容れ物・世界の画面が 1 つずつあり、台本の指す頁がある")
+    @DisplayName("KubeJS の一式には、画面・HUD・容れ物・世界の画面が 1 つずつあり、台本の指すページがある")
     void theScriptsHaveTheirPages() throws IOException {
         Set<String> named = new TreeSet<>(), pages = new TreeSet<>();
         StringBuilder scripts = new StringBuilder();

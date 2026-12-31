@@ -39,7 +39,7 @@ public final class WebImages {
 
     /** 画像としての SVG の本文の上限（エンジンが読む SVG の文書の上限と同じ 4 MiB）。 */
     static final int MAX_SVG_BYTES = 4 * 1024 * 1024;
-    /** 1 枚の画素の数の上限（画素にすると 64 MB）。何を取り寄せるかは、サーバーの頁が決める。 */
+    /** 1 枚の画素の数の上限（画素にすると 64 MB）。何を取り寄せるかは、サーバーのページが決める。 */
     static final long MAX_PIXELS = 4096L * 4096;
     /** 強く持つのは、ヒープの 1/16（64〜128 MB）まで。 */
     private static final ImageMemory MEMORY = new ImageMemory(Math.clamp(Runtime.getRuntime().maxMemory() / 16, 64L << 20, 128L << 20));
@@ -131,7 +131,7 @@ public final class WebImages {
         MEMORY.clear();
     }
 
-    /** ワールドを離れた: 頁が使っている画像だけを残す。 */
+    /** ワールドを離れた: ページが使っている画像だけを残す。 */
     public static void leaveWorld() {
         MEMORY.letGo();
     }

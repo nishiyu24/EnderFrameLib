@@ -20,7 +20,7 @@ import net.minecraft.client.Minecraft;
 
 /**
  * 重い世界の画面があるとき、開いた画面と HUD の仕事が待つ時間の実機の確認（{@code -Dcompat.check=busy}。EF3-10）。重い画面は、1 フレームに
- * 50 ms かかる {@code requestAnimationFrame} を続ける頁。
+ * 50 ms かかる {@code requestAnimationFrame} を続けるページ。
  */
 final class BusyCheck {
     private static final Minecraft MC = Minecraft.getInstance();

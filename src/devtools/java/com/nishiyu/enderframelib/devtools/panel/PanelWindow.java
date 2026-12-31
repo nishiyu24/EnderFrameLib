@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** パネルが使う、ゲームの窓と画面（試験は替える）。Minecraft のスレッドだけ。 */
 class PanelWindow {
-    /** 世界の頁を指せる距離（ブロック）。 */
+    /** 世界のページを指せる距離（ブロック）。 */
     private static final double REACH = 64;
 
     /** DevTools のキーと印を出してよいか。 */
@@ -62,7 +62,7 @@ class PanelWindow {
 
     private static Window window() { return Minecraft.getInstance().getWindow(); }
 
-    /** 窓の右の側を、パネルに分けられるか。頁の絵を窓へ直に写すので、OpenGL で描いているときだけ。 */
+    /** 窓の右の側を、パネルに分けられるか。ページの絵を窓へ直に写すので、OpenGL で描いているときだけ。 */
     boolean divides() { return HostGraphics.openGl(); }
 
     /** 今、窓の右の側を使っている物（無ければ null）。 */
@@ -135,7 +135,7 @@ class PanelWindow {
 
     void closeScreen() { if (gameScreen() != null) screen().onClose(); }
 
-    /** カーソルの下の、世界に貼った頁の要素。 */
+    /** カーソルの下の、世界に貼ったページの要素。 */
     @Nullable PageMarks.OnPage inWorld(double x, double y) {
         SurfaceHit hit = SurfaceHitResolver.underCursor(Minecraft.getInstance(), x, y, REACH);
         SessionContext session = hit == null ? null : ClientWebManager.getSession(hit.sessionId());
@@ -143,9 +143,9 @@ class PanelWindow {
         return session.input().hitAt(hit.pixelX(), hit.pixelY()).map(at -> new PageMarks.OnPage(session, at.element())).orElse(null);
     }
 
-    // ------------------------------------------------------------------ 頁への操作
+    // ------------------------------------------------------------------ ページへの操作
 
-    /** ここから閉じられる頁か: 今の画面か、HUD。世界に貼った頁は、置いた側が閉じる。 */
+    /** ここから閉じられるページか: 今の画面か、HUD。世界に貼ったページは、置いた側が閉じる。 */
     boolean closes(SessionContext page) { return isScreen(page) || isHud(page); }
 
     boolean isScreen(SessionContext page) { return screen() instanceof EnderScreen shown && shown.getWebSessionId().equals(page.sessionId()); }
@@ -157,7 +157,7 @@ class PanelWindow {
         else if (isHud(page)) HudList.clear(page);
     }
 
-    /** 頁を初めから読み直す。全ては読み直せないなら、使う人に言うことの鍵。 */
+    /** ページを初めから読み直す。全ては読み直せないなら、使う人に言うことの鍵。 */
     @Nullable String reload(SessionContext page) {
         return switch (PageReload.again(page)) {
             case WHOLE -> null;
@@ -166,16 +166,16 @@ class PanelWindow {
         };
     }
 
-    /** 入っている全ての頁。別の PC のサーバーの頁は、名前が分からないので入らない。 */
+    /** 入っている全てのページ。別の PC のサーバーのページは、名前が分からないので入らない。 */
     List<KnownPage> knownPages() {
         Minecraft mc = Minecraft.getInstance();
         return KnownPage.all(mc.getResourceManager(), McResourceText.folder(), mc.hasSingleplayerServer() ? EnderFrameDataPackManager.getAvailableShortIds() : List.of());
     }
 
-    /** 頁のファイルの、書いてよい場所（{@link PageSources}）。 */
+    /** ページのファイルの、書いてよい場所（{@link PageSources}）。 */
     Map<String, @Nullable Path> sources(OpenPage page) { return PageSources.now(page); }
 
-    /** 頁を試しに開く。 */
+    /** ページを試しに開く。 */
     TrialPage tryPage(KnownPage page, TrialPage.Way way, Consumer<OwnPage.Action> acted) { return TrialPage.open(page, way, acted); }
 
     void copy(String text) { Minecraft.getInstance().keyboardHandler.setClipboard(text); }

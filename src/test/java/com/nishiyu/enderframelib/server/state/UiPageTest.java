@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-/** HTML の頁を持つ {@link UIStateImpl}: 何をいつ送るか・受け付ける動作・放置での片付け（EF8-2・EF2-4・EF2-8・EF1-3）。 */
+/** HTML のページを持つ {@link UIStateImpl}: 何をいつ送るか・受け付ける動作・放置での片付け（EF8-2・EF2-4・EF2-8・EF1-3）。 */
 class UiPageTest {
 
     private static final String ID = "page:1";
@@ -68,7 +68,7 @@ class UiPageTest {
 
         state.set("count", 2);
         UIStateManager.tickAll();
-        assertEquals(0, sent.pagesTo(alice).size(), "値を替えるだけなら、頁を送り直さない");
+        assertEquals(0, sent.pagesTo(alice).size(), "値を替えるだけなら、ページを送り直さない");
         assertEquals(2, sent.deltasTo(alice).getFirst().deltas().getInt("count"));
     }
 
@@ -107,7 +107,7 @@ class UiPageTest {
     }
 
     @Test
-    @DisplayName("大きすぎる頁は送らず、同じ頁では 1 人に 1 度だけ伝え、小さい頁に替えれば届く")
+    @DisplayName("大きすぎるページは送らず、同じページでは 1 人に 1 度だけ伝え、小さいページに替えれば届く")
     void anOversizedPageIsRefusedAndReportedOnce() {
         UIStateImpl state = page(ID, "<p>small</p>");
         SentPackets sent = SentPackets.of(state);
@@ -119,7 +119,7 @@ class UiPageTest {
         state.set("count", 1);
         for (int i = 0; i < 3; i++) UIStateManager.tickAll();
         assertEquals(0, sent.pagesTo(alice).size());
-        assertEquals(1, sent.deltasTo(alice).size(), "前の頁のまま、値は届く");
+        assertEquals(1, sent.deltasTo(alice).size(), "前のページのまま、値は届く");
 
         state.loadHtml("<p>small again</p>");
         UIStateManager.tickAll();
@@ -152,7 +152,7 @@ class UiPageTest {
     }
 
     @Test
-    @DisplayName("値と頁の元が失敗しても、空の頁を見せない")
+    @DisplayName("値とページの元が失敗しても、空のページを見せない")
     void aFailingSourceShowsNothing() {
         assertThrows(IllegalStateException.class, () -> UIStateManager.getOrCreatePage(ID).loadFrom(() -> null));
         UIStateImpl state = UIStateManager.find(ID);
@@ -162,12 +162,12 @@ class UiPageTest {
     }
 
     @Test
-    @DisplayName("テンプレートの状態には、頁を読み込ませられない")
+    @DisplayName("テンプレートの状態には、ページを読み込ませられない")
     void aTemplateHasNoPage() {
         var state = UIStateManager.createState("mymod:t", "inst:1");
         assertThrows(IllegalStateException.class, () -> state.loadHtml("<p>x"));
         assertThrows(IllegalStateException.class, () -> state.resize(1, 1));
-        assertThrows(IllegalStateException.class, () -> UIStateManager.getOrCreatePage("inst:1"), "同じ ID の HTML の頁も作らない");
+        assertThrows(IllegalStateException.class, () -> UIStateManager.getOrCreatePage("inst:1"), "同じ ID の HTML のページも作らない");
         page(ID, "<p>x");
         assertThrows(IllegalStateException.class, () -> UIStateManager.getOrCreateState("mymod:t", ID));
         assertThrows(IllegalArgumentException.class, () -> UIStateManager.getOrCreatePage("no such id"));
@@ -176,7 +176,7 @@ class UiPageTest {
     // ------------------------------------------------------------------ 受け付ける動作（R3・I-3）
 
     @Test
-    @DisplayName("送った頁に書いてある動作だけを受け付ける。handler のある動作は、頁に無くても受け付ける")
+    @DisplayName("送ったページに書いてある動作だけを受け付ける。handler のある動作は、ページに無くても受け付ける")
     void onlyActionsInThePageAreAccepted() {
         UIStateImpl state = page(ID, "<body>"
                 + "<button id=\"buy\" data-forward=\"click\" data-forward-action=\"buy:sword\">buy</button>"
@@ -191,9 +191,9 @@ class UiPageTest {
         assertTrue(state.declares("from_script"));
     }
 
-    /** 以前は、頁を書き換えても受け付ける動作の一覧が替わらず、足したボタンが断られた（EF2-14）。 */
+    /** 以前は、ページを書き換えても受け付ける動作の一覧が替わらず、足したボタンが断られた（EF2-14）。 */
     @Test
-    @DisplayName("頁を替えると、受け付ける動作も替わる")
+    @DisplayName("ページを替えると、受け付ける動作も替わる")
     void actionsFollowThePage() {
         UIStateImpl state = page(ID, "<button onclick='server:old'>old</button>");
         assertTrue(state.declares("old"));
@@ -205,7 +205,7 @@ class UiPageTest {
     // ------------------------------------------------------------------ 放置（EF2-8）
 
     @Test
-    @DisplayName("片付けた後の古い状態の更新が、同じ ID で作り直した頁の閲覧者へ届かない")
+    @DisplayName("片付けた後の古い状態の更新が、同じ ID で作り直したページの閲覧者へ届かない")
     void anEvictedStateReachesNobodyElse() {
         UIStateImpl old = page(ID, "<p>old</p>");
         SentPackets sentByOld = SentPackets.of(old);
@@ -221,11 +221,11 @@ class UiPageTest {
         old.flush();
         assertFalse(old.show(alice, UiPlacement.SCREEN));
         UIStateManager.tickAll();
-        assertEquals(0, sentByOld.count() + sent.count(), "ほかの頁の更新が届いた");
+        assertEquals(0, sentByOld.count() + sent.count(), "ほかのページの更新が届いた");
     }
 
     @Test
-    @DisplayName("元から読み直せる頁は、登録と値が残り、次に見せるときに今の中身を読む")
+    @DisplayName("元から読み直せるページは、登録と値が残り、次に見せるときに今の中身を読む")
     void aPageWithASourceIsReadAgain() {
         int[] reads = {0};
         UIStateImpl state = UIStateManager.getOrCreatePage(ID);
@@ -243,7 +243,7 @@ class UiPageTest {
     }
 
     @Test
-    @DisplayName("固定した頁・見ている人がいる頁・更新が続く頁は、放置で片付けない")
+    @DisplayName("固定したページ・見ている人がいるページ・更新が続くページは、放置で片付けない")
     void pagesInUseAreKept() {
         UIStateImpl pinned = page("idle:pinned", "<p>x"), watched = page("idle:watched", "<p>x"), unused = page("idle:unused", "<p>x");
         pinned.setPinned(true);
@@ -261,7 +261,7 @@ class UiPageTest {
     }
 
     @Test
-    @DisplayName("共有の頁は 256 枚まで。古いものから片付け、見ている人がいる頁とその人だけの頁は残す")
+    @DisplayName("共有のページは 256 枚まで。古いものから片付け、見ている人がいるページとその人だけのページは残す")
     void sharedPagesAreBounded() {
         UIStateImpl watched = page("many:watched", "<p>x");
         watched.show(alice, UiPlacement.SCREEN);

@@ -14,11 +14,11 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 画像の記憶（EF4-1）。名前ごとに、画像・取得の失敗・届くのを待つ相手のどれかを持つ。
  *
- * <p>強く持つのは、合計のバイトが上限に収まる分だけ。溢れた分は弱い参照で覚える: エンジンは、頁が使っている画像の配列を握り続けるので、使っている
- * 画像は取り直さずに済み、使う頁が無くなれば消える。以前は大きさに関わらず 256 枚まで持った（4K なら 1 枚 33 MB）。</p>
+ * <p>強く持つのは、合計のバイトが上限に収まる分だけ。溢れた分は弱い参照で覚える: エンジンは、ページが使っている画像の配列を握り続けるので、使っている
+ * 画像は取り直さずに済み、使うページが無くなれば消える。以前は大きさに関わらず 256 枚まで持った（4K なら 1 枚 33 MB）。</p>
  */
 public final class ImageMemory {
-    /** 覚える名前の数の上限（名前はサーバーの頁が決めるので、失敗だけでも溜まる）。 */
+    /** 覚える名前の数の上限（名前はサーバーのページが決めるので、失敗だけでも溜まる）。 */
     static final int MAX_NAMES = 4096;
     /** 失敗した画像を取り直すまでの時間。続けて失敗するほど長く待つ。 */
     private static final long[] RETRY_MS = {30_000, 120_000, 600_000};
@@ -145,7 +145,7 @@ public final class ImageMemory {
     /** 画像か、失敗か、待つ相手を覚えているか。 */
     synchronized boolean has(String name) { return names.containsKey(name); }
 
-    /** 頁が使っている画像だけを残す。 */
+    /** ページが使っている画像だけを残す。 */
     synchronized void letGo() {
         names.values().forEach(this::loosen);
         names.values().removeIf(k -> k.waiters == null && k.data.get() == null);

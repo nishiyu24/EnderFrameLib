@@ -17,7 +17,7 @@
 <article>
 <h1>EnderFrameLib コンテナ・ゴーストの品物・IME テスト仕様書</h1>
 <p class="intro">コンテナ操作、JEI 連携、日本語入力を実際の画面で確認します。</p>
-<p>Web の頁で作ったコンテナの画面（<code>AbstractEnderContainerScreen</code>）の上で、品物の出し入れ・レシピビューア（JEI）からのゴーストの品物・レシピの表示・日本語の入力が効くかを人の手で確かめるための手順です。試験には、9 マスの箱と選別の 3 マスを持つ見本の画面（<code>/efdev container</code>）を使います（M6f-7H-7）。</p>
+<p>Web のページで作ったコンテナの画面（<code>AbstractEnderContainerScreen</code>）の上で、品物の出し入れ・レシピビューア（JEI）からのゴーストの品物・レシピの表示・日本語の入力が効くかを人の手で確かめるための手順です。試験には、9 マスの箱と選別の 3 マスを持つ見本の画面（<code>/efdev container</code>）を使います（M6f-7H-7）。</p>
 <hr />
 <h2 id="section-1">1. 前提</h2>
 <div class="table"><table>
@@ -42,7 +42,7 @@
 </tr>
 <tr>
 <td style="text-align:left">設計の大きさ</td>
-<td style="text-align:left">320 × 200（CSS px）。窓の大きさに合わせて頁と品物の枠を同じ倍率で広げる</td>
+<td style="text-align:left">320 × 200（CSS px）。窓の大きさに合わせてページと品物の枠を同じ倍率で広げる</td>
 </tr>
 <tr>
 <td style="text-align:left">サーバーの記録</td>
@@ -63,7 +63,7 @@
 <tbody>
 <tr>
 <td style="text-align:left">窓の大きさ・GUI の倍率を変える</td>
-<td style="text-align:left">品物が頁の枠（灰色のマス）の中にぴったり収まったまま、頁と一緒に伸び縮みする。頁が縦や横にだけ伸びない</td>
+<td style="text-align:left">品物がページの枠（灰色のマス）の中にぴったり収まったまま、ページと一緒に伸び縮みする。ページが縦や横にだけ伸びない</td>
 </tr>
 <tr>
 <td style="text-align:left">持ち物の品物を左クリックで拾い、箱のマスで左クリック</td>
@@ -79,7 +79,7 @@
 </tr>
 <tr>
 <td style="text-align:left">枠の外（見出し・空いた所）をクリック</td>
-<td style="text-align:left">品物は動かない。頁がクリックを受ける</td>
+<td style="text-align:left">品物は動かない。ページがクリックを受ける</td>
 </tr>
 <tr>
 <td style="text-align:left">画面を閉じる</td>
@@ -105,8 +105,8 @@
 <td style="text-align:left">何も起きない（的は <code>data-ghost-slot</code> を持つ要素だけ）</td>
 </tr>
 <tr>
-<td style="text-align:left">JEI の一覧が頁と重ならない</td>
-<td style="text-align:left">JEI の一覧は頁の右側に並び、頁の上に品物が出ない（頁の全体を除外領域として渡す）</td>
+<td style="text-align:left">JEI の一覧がページと重ならない</td>
+<td style="text-align:left">JEI の一覧はページの右側に並び、ページの上に品物が出ない（ページの全体を除外領域として渡す）</td>
 </tr>
 </tbody>
 </table></div>
@@ -176,7 +176,7 @@
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left">品物の枠と頁の枠の位置・押下の当たり・押下の振り分け・ゴーストの的・除外領域・ゴーストを落とした時の頁とサーバーへの知らせ・ポインターの下の品物の問い</td>
+<td style="text-align:left">品物の枠とページの枠の位置・押下の当たり・押下の振り分け・ゴーストの的・除外領域・ゴーストを落とした時のページとサーバーへの知らせ・ポインターの下の品物の問い</td>
 <td style="text-align:left"><code>src/test</code> の <code>SampleContainerScreenTest</code>・<code>JeiIntegrationTest</code>（JUnit。Minecraft の品物の登録表は使えないので、品物は資源の名前で渡す）</td>
 </tr>
 <tr>

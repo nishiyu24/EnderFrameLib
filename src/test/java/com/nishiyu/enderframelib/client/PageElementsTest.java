@@ -12,7 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 1 つの頁の要素の数の上限（EF4-5）。 */
+/** 1 つのページの要素の数の上限（EF4-5）。 */
 class PageElementsTest {
     private static final String ID = "page_elements:page";
     private static final int LIMIT = 200;
@@ -34,7 +34,7 @@ class PageElementsTest {
         inPage(elements::attach);
     }
 
-    /** 頁の仕事 1 つ。済むと、変化が見張りに届く。 */
+    /** ページの仕事 1 つ。済むと、変化が見張りに届く。 */
     private void inPage(Consumer<Document> task) { session.post(() -> task.accept(session.dom())); }
 
     private int real() { return SessionTesting.read(session, () -> session.dom().querySelectorAll("*").getLength()); }
@@ -64,7 +64,7 @@ class PageElementsTest {
     }
 
     @Test
-    @DisplayName("上限に届かない頁では、何も外さない")
+    @DisplayName("上限に届かないページでは、何も外さない")
     void aPageUnderTheLimitIsLeftAlone() {
         for (int i = 0; i < 90; i++) append(i, 1);
         assertEquals(90, rows());
@@ -100,7 +100,7 @@ class PageElementsTest {
     }
 
     @Test
-    @DisplayName("読み込んだときから上限より大きい頁は、そのまま出し、それ以上は増やさない")
+    @DisplayName("読み込んだときから上限より大きいページは、そのまま出し、それ以上は増やさない")
     void aPageThatStartsBiggerKeepsWhatItHas() {
         load("<div id=log>" + "<p></p>".repeat(400) + "</div>");
         int start = real();
@@ -124,7 +124,7 @@ class PageElementsTest {
     }
 
     @Test
-    @DisplayName("セッションの頁は 10 万個で止まる。サーバーの頁は、届いた分をそのまま認める")
+    @DisplayName("セッションのページは 10 万個で止まる。サーバーのページは、届いた分をそのまま認める")
     void aSessionHasTheRealLimit() {
         String mine = "page_elements:mine", server = "page_elements:server";
         // 1,000 個ずつの組。1 つの親に 10 万個を並べると、エンジンが子を 1 つ移すたびに番号を振り直し、数十秒掛かる

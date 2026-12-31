@@ -74,7 +74,7 @@ class PageOutlineTest {
     }
 
     @Test
-    @DisplayName("頁が変わったときだけ、変わったと答える。見終わったら、何も覚えない")
+    @DisplayName("ページが変わったときだけ、変わったと答える。見終わったら、何も覚えない")
     void tellsWhenThePageChanged() {
         SessionContext session = open(PAGE);
         PageChanges changes = new PageChanges(session);

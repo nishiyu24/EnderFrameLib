@@ -41,7 +41,7 @@ class TreeListTest {
         return session;
     }
 
-    /** 要素が 1500 個を超える頁の、全て開いた木。 */
+    /** 要素が 1500 個を超えるページの、全て開いた木。 */
     private static Outline<ElementHandle> large() {
         StringBuilder html = new StringBuilder("<main id=top>");
         for (int i = 0; i < 1500; i++) html.append("<p id=p").append(i).append("><b>x</b></p>");
@@ -61,7 +61,7 @@ class TreeListTest {
     }
 
     @Test
-    @DisplayName("1500 個の要素の頁でも、作る行は見える分とその上下だけ。送った先も、合った行が出る")
+    @DisplayName("1500 個の要素のページでも、作る行は見える分とその上下だけ。送った先も、合った行が出る")
     void makesOnlyTheRowsInView() {
         Outline<ElementHandle> outline = large();
         assertTrue(outline.rows().size() > 1500);

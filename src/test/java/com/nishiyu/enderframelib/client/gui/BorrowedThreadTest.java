@@ -20,15 +20,15 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * Minecraft のスレッドが、頁の状態を読むたびに、頁のスレッドの仕事を引き受けない（EF2-19）。引き受けると、頁の処理が描画の途中で動くうえ、Minecraft
- * の列で待っている古い値を、新しい値が追い越す。頁のスレッドは本物を使い、引き受けた数を数える（速さには頼らない: 正しければ、いつ走らせても 0）。
+ * Minecraft のスレッドが、ページの状態を読むたびに、ページのスレッドの仕事を引き受けない（EF2-19）。引き受けると、ページの処理が描画の途中で動くうえ、Minecraft
+ * の列で待っている古い値を、新しい値が追い越す。ページのスレッドは本物を使い、引き受けた数を数える（速さには頼らない: 正しければ、いつ走らせても 0）。
  */
 class BorrowedThreadTest {
     private static final String ID = "borrowed_thread";
     private static final int TIMES = 3000;
 
     @Test
-    @DisplayName("画面が毎フレーム読むものを読み続けても、頁の仕事は頁のスレッドだけで動く")
+    @DisplayName("画面が毎フレーム読むものを読み続けても、ページの仕事はページのスレッドだけで動く")
     void readingAPageNeverRunsItsWork() throws InterruptedException {
         Executor was = ClientLogicThreads.executor();
         ExecutorService page = Executors.newSingleThreadExecutor();
@@ -54,7 +54,7 @@ class BorrowedThreadTest {
             session.post(ready::countDown);
             assertTrue(ready.await(10, TimeUnit.SECONDS));
             for (int i = 0; i < TIMES; i++) {
-                session.input().release(20 + i % 100, 20, 0); // 頁のスレッドに渡る（1 回ずつ届く）
+                session.input().release(20 + i % 100, 20, 0); // ページのスレッドに渡る（1 回ずつ届く）
                 reading[0] = "editing";
                 for (int n = 0; n < 5; n++) screen.editing();
                 reading[0] = "drag";

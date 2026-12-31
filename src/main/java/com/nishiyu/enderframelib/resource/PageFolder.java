@@ -20,21 +20,21 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ゲームのフォルダーに置いた頁（EF11-1）: {@code enderframelib/pages/shop.html} が {@code pages:shop} になる。MOD もパックも要らず、置いたファイルも
+ * ゲームのフォルダーに置いたページ（EF11-1）: {@code enderframelib/pages/shop.html} が {@code pages:shop} になる。MOD もパックも要らず、置いたファイルも
  * 保存した変更も、起動し直さずに使える。どのスレッドからでもよい。
  *
  * <p>名前はサーバーやクライアントから届くこともあるので、フォルダーの外は決して読まない: 名前の文字を限り、実際の場所が、フォルダーに名前を続けた
  * ものと同じファイルだけを読む（フォルダーの中のリンクも、大文字と小文字が違う名前も断る）。{@code .} で始まる名前は、エディターなどの物なので見ない。</p>
  */
 public final class PageFolder {
-    /** このフォルダーの頁の名前空間。 */
+    /** このフォルダーのページの名前空間。 */
     public static final String NAMESPACE = "pages";
-    /** 1 つの頁・CSS の大きさの上限（間違えて置いた大きなファイルで、メモリを使い切らない）。 */
+    /** 1 つのページ・CSS の大きさの上限（間違えて置いた大きなファイルで、メモリを使い切らない）。 */
     static final int MAX_TEXT_BYTES = 8 << 20;
     /** 一覧に出す数と、そのために見るファイルの数と、見張る数。 */
     static final int MOST_LISTED = 2000, MOST_VISITED = 20_000, MOST_WATCHED = 4000;
     private static final int DEPTH = 8;
-    /** 頁として開けるファイル。名前の後ろを省いたときは、この順に探す。 */
+    /** ページとして開けるファイル。名前の後ろを省いたときは、この順に探す。 */
     private static final List<String> PAGES = List.of(".html", ".htm", ".md");
 
     /** 何も無いフォルダー（起動の前と、試験）。 */
@@ -64,7 +64,7 @@ public final class PageFolder {
 
     // ------------------------------------------------------------------ 読む
 
-    /** 頁か CSS の本文（無ければ {@link SourcedText#NONE}）。{@code pages:shop} のように後ろを省くと、頁を探す。 */
+    /** ページか CSS の本文（無ければ {@link SourcedText#NONE}）。{@code pages:shop} のように後ろを省くと、ページを探す。 */
     public SourcedText text(@Nullable String name) {
         String path = pathOf(name);
         if (path == null) return SourcedText.NONE;
@@ -98,7 +98,7 @@ public final class PageFolder {
         return peek(name);
     }
 
-    /** {@link #open} と同じで、見張らない。名前をほかの人が決めるときに使う（無い名前を並べるだけで、頁のファイルを見張る対象から追い出せてしまう）。 */
+    /** {@link #open} と同じで、見張らない。名前をほかの人が決めるときに使う（無い名前を並べるだけで、ページのファイルを見張る対象から追い出せてしまう）。 */
     @Nullable InputStream peek(@Nullable String name) throws IOException {
         String path = pathOf(name);
         Path file = path == null ? null : file(path);
@@ -125,7 +125,7 @@ public final class PageFolder {
     }
 
     /** 名前の、フォルダーからの道（このフォルダーの名前でない・使えない名前なら null）。 */
-    /** 頁か CSS {@code name}（{@link SourcedText#at} の形）のファイル。無ければ null。 */
+    /** ページか CSS {@code name}（{@link SourcedText#at} の形）のファイル。無ければ null。 */
     public @Nullable Path fileOf(@Nullable String name) {
         String path = pathOf(name);
         return path == null ? null : file(path);
@@ -150,7 +150,7 @@ public final class PageFolder {
 
     // ------------------------------------------------------------------ 一覧
 
-    /** 置いてある頁の ID（後ろを省いたもの。ID 順）。フォルダーが無ければ空。 */
+    /** 置いてあるページの ID（後ろを省いたもの。ID 順）。フォルダーが無ければ空。 */
     public List<ResourceLocation> pages() {
         if (root == null || !Files.isDirectory(root)) return List.of();
         Set<ResourceLocation> found = new TreeSet<>();

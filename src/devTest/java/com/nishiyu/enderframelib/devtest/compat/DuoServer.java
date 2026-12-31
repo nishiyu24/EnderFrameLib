@@ -31,7 +31,7 @@ import javax.imageio.ImageIO;
 /** 2 人でつなぐ確認（{@link DuoCheck}）の、サーバーの側の命令 {@code /efdev duo …}（開発の起動だけ）。 */
 @EventBusSubscriber(modid = EnderFrameLib.MODID)
 final class DuoServer {
-    /** 全員で分け合う頁と、世界の画面と、大きい頁の ID。 */
+    /** 全員で分け合うページと、世界の画面と、大きいページの ID。 */
     static final String PAGE = "duo_page", WALL = "duo_wall", BIG = "duo_big";
     static final String UI = EnderFrameLib.MODID + ":devtest_duo";
 
@@ -64,7 +64,7 @@ final class DuoServer {
                         }))))));
     }
 
-    /** サーバーのフォルダーに置く頁。相対の名前・名前空間つき・データパックの画像と、渡せない画像を使う。 */
+    /** サーバーのフォルダーに置くページ。相対の名前・名前空間つき・データパックの画像と、渡せない画像を使う。 */
     private static final String PICTURES = "<body style='margin:0;padding:8px;background:#203040;color:#fff'><button id=n onclick='server:press'>{{n}}</button> <b id=who>{{who}}</b><br>"
             + "<img id=logo src='logo.png'> <img id=pack src='enderframelib:devtest_picture.png'> <img id=huge src='huge.png'> <img id=none src='none.png'><br>"
             + "<img id=photo src='pages:duo/photo.png' style='width:300px'></body>";
@@ -109,7 +109,7 @@ final class DuoServer {
         state.onAction("press", (by, data) -> state.set("n", state.getInt("n", 0) + 1).set("who", by.getScoreboardName()));
     }
 
-    /** CSS が {@code kb} キロバイト、要素が {@code elements} 個の頁。最後の要素の ID は last。 */
+    /** CSS が {@code kb} キロバイト、要素が {@code elements} 個のページ。最後の要素の ID は last。 */
     private static String big(int kb, int elements) {
         StringBuilder out = new StringBuilder("<style>body{font-size:4px}");
         for (int i = 0, end = out.length() + kb * 1000; out.length() < end; i++) out.append(".unused-").append(i).append("{color:#123456;margin:0 1px 2px 3px}\n");

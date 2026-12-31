@@ -70,7 +70,7 @@ class AiToolsTest {
         ServerLink.use(null);
         McResourceText.client(null);
         ClientTemplateManager.clearCache();
-        assertEquals(List.of(), ClientWebManager.sessions().stream().map(s -> s.sessionId()).filter(id -> id.startsWith("ai/")).toList(), "離れたら、開いた頁は閉じる");
+        assertEquals(List.of(), ClientWebManager.sessions().stream().map(s -> s.sessionId()).filter(id -> id.startsWith("ai/")).toList(), "離れたら、開いたページは閉じる");
         assertEquals(List.of(), toServer, "サーバーには何も送らない");
     }
 
@@ -114,7 +114,7 @@ class AiToolsTest {
     }
 
     @Test
-    @DisplayName("直したファイルは、撮らなくても、次の道具と、開き直した頁に出る")
+    @DisplayName("直したファイルは、撮らなくても、次の道具と、開き直したページに出る")
     void everyToolSeesTheEditedFiles() {
         open();
         file("mymod:enderframe_ui/shop.css", CSS + " #gold { background: blue }");
@@ -198,7 +198,7 @@ class AiToolsTest {
     }
 
     @Test
-    @DisplayName("値を変え、打ち、押せる。頁が送る動作は AI に返り、サーバーには行かない")
+    @DisplayName("値を変え、打ち、押せる。ページが送る動作は AI に返り、サーバーには行かない")
     void usesThePage() {
         open();
         assertTrue(good("find", "\"text\": \"gold 5\"").contains("p#gold.big \"Gold 5\"  0,0 200×"));
@@ -366,7 +366,7 @@ class AiToolsTest {
     }
 
     @Test
-    @DisplayName("遅い頁の、遅い段を、ファイルの名前つきで言う。読み直さずに測ることもできる。測り終えると、何も残さない")
+    @DisplayName("遅いページの、遅い段を、ファイルの名前つきで言う。読み直さずに測ることもできる。測り終えると、何も残さない")
     void tellsWhereTheTimeGoes() {
         open();
         McResourceText.client(name -> {
@@ -393,7 +393,7 @@ class AiToolsTest {
     }
 
     @Test
-    @DisplayName("開いておける頁と、1 回に返す量には、上限がある")
+    @DisplayName("開いておけるページと、1 回に返す量には、上限がある")
     void hasLimits() {
         for (int i = 0; i < AiPages.MOST; i++) {
             file("mymod:enderframe_ui/p" + i + ".html", "<p>a</p>");

@@ -169,7 +169,7 @@ public class HeadlessStateBandwidthAndMemoryTest {
     }
 
     @Test
-    @DisplayName("HTML の頁を開くパケットは本文とほぼ同じ大きさで、同じ機械 UI を木で送っていた頃より小さい（EF8-2）")
+    @DisplayName("HTML のページを開くパケットは本文とほぼ同じ大きさで、同じ機械 UI を木で送っていた頃より小さい（EF8-2）")
     void openingAPageCostsItsText() throws IOException {
         String html = Files.readString(Path.of("src/test/resources/fixtures/machine_ui.html"), StandardCharsets.UTF_8);
         UIStateImpl state = UIStateManager.getOrCreatePage("bandwidth:page");

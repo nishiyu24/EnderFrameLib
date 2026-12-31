@@ -201,7 +201,7 @@ public final class McAudioOutput implements AudioOutput {
     }
 
     /**
-     * 頁の動画の大きさ（0〜1）: 設定の割合 {@code percent}（0〜100）と、Minecraft の「ジュークボックス/音符ブロック」の音量 {@code records}
+     * ページの動画の大きさ（0〜1）: 設定の割合 {@code percent}（0〜100）と、Minecraft の「ジュークボックス/音符ブロック」の音量 {@code records}
      * （0〜1）の積。主音量は、Minecraft が聞き手に掛けている。
      */
     static float volume(int percent, float records) {

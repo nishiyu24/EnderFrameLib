@@ -44,7 +44,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
- * 頁の画像が出ない理由の知らせと、設定の画面での許し方の実機の確認（{@code -Dcompat.check=notices}。EF5-3）。画像はこの機械の中の HTTP から取る。
+ * ページの画像が出ない理由の知らせと、設定の画面での許し方の実機の確認（{@code -Dcompat.check=notices}。EF5-3）。画像はこの機械の中の HTTP から取る。
  */
 final class NoticesCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -86,7 +86,7 @@ final class NoticesCheck {
         say(asked.get() == 0, "許すまでは、取りに行かない（%d 回）", asked.get());
         seen("許すまでは、映らない", false);
 
-        // 知らせを待っている頁がもう 1 つあっても、設定の画面の上には出さない
+        // 知らせを待っているページがもう 1 つあっても、設定の画面の上には出さない
         ClientSession other = on(() -> EnderFrameClientAPI.get().hud(Ui.html("<img src='https://waiting.example/a.png'>").session("notices_other")));
         until(() -> ClientWebManager.getSession("notices_other").stats().repaints() > 0, 5000);
         MC.execute(() -> MC.player.connection.sendCommand("ef settings"));
@@ -110,7 +110,7 @@ final class NoticesCheck {
         say(CONFIG.enableExternalWebMedia && CONFIG.allowedMediaDomains.equals("127.0.0.1"), "選んだサイトだけを許す（%s）", CONFIG.allowedMediaDomains);
         until(() -> asked.get() > 0, 5000);
         sleep(500);
-        seen("開いたままの頁に、画像が映る", true);
+        seen("開いたままのページに、画像が映る", true);
         shot("notices-shown");
         say(asked.get() == 1, "取りに行くのは 1 度（%d 回）", asked.get());
         doing(page::close);

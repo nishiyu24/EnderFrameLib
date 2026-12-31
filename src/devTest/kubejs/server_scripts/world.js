@@ -1,4 +1,4 @@
-// 世界の画面とホログラム: 何人かで見る、同じ値の頁。/kubetest world、/kubetest noworld
+// 世界の画面とホログラム: 何人かで見る、同じ値のページ。/kubetest world、/kubetest noworld
 let round = 0
 
 function corner(player) { return player.level.getBlock(player.blockX - 1, player.blockY, player.blockZ - 4) }
@@ -16,7 +16,7 @@ function showWorld(player) {
 EnderFrameEvents.opened('kubetest:board', event => { if (event.page.get('round') == null) event.page.set('round', round) })
 
 function hideWorld(player) {
-  EnderFrame.find('kubetest:round').close() // 画面を片付けても、ID の付いた頁はしばらく残る
+  EnderFrame.find('kubetest:round').close() // 画面を片付けても、ID の付いたページはしばらく残る
   EnderFrame.removeScreen(corner(player))
   EnderFrame.removeHologram(player.level, 'kubetest_sign')
 }

@@ -28,7 +28,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * ディスプレイ制御棒のメニュー。サーバーが HTML を組み立て、プレイヤー専用の頁で開く（EnderFrame 自身の UI）。
+ * ディスプレイ制御棒のメニュー。サーバーが HTML を組み立て、プレイヤー専用のページで開く（EnderFrame 自身の UI）。
  *
  * <p>ボタンは {@code server:<名前>:<値>} のアクションを送り、{@link #onAction} に届く。値はクライアントが
  * 書き換えられるので、サイトは選べる一覧にあるか、ホログラムは近くにあるか、ブロックは届く距離にあるかを、
@@ -486,7 +486,7 @@ public final class DisplayRodMenu implements UiProvider {
 
     /**
      * 言語ファイルの文 {@code enderframelib_devtools.rod.<key>} を指す HTML。訳すのは見る人のクライアント（サーバーは、どの言語があるかを知らない）。
-     * {@code args} は ID・位置・数だけ（頁の字句の {@code '} と {@code }} を含まない）。
+     * {@code args} は ID・位置・数だけ（ページの字句の {@code '} と {@code }} を含まない）。
      */
     static String text(String key, Object... args) {
         StringBuilder out = new StringBuilder("{{i18n:").append(TEXTS).append(key);

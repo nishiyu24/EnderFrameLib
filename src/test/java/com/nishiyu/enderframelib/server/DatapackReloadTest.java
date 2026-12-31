@@ -24,7 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** {@code /reload} で、開いている頁と置いた画面の頁も替わる（EF6-1）。 */
+/** {@code /reload} で、開いているページと置いた画面のページも替わる（EF6-1）。 */
 class DatapackReloadTest {
     private static final long LATER = 11 * 60 * 1000L;
 
@@ -73,7 +73,7 @@ class DatapackReloadTest {
     }
 
     @Test
-    @DisplayName("変わった頁だけを、見ている人へ 1 度だけ送る。値はそのまま")
+    @DisplayName("変わったページだけを、見ている人へ 1 度だけ送る。値はそのまま")
     void onlyChangedPagesAreSentAgain() {
         SentPackets shop = show("board", "mymod:shop"), map = show("wall", "mymod:map");
         UIStateManager.find("board").set("count", 3);
@@ -103,7 +103,7 @@ class DatapackReloadTest {
     }
 
     @Test
-    @DisplayName("消えた UI を見ている人には、今の頁を見せ続ける。戻れば、また替わる")
+    @DisplayName("消えた UI を見ている人には、今のページを見せ続ける。戻れば、また替わる")
     void aDeletedPageStaysForItsViewers() {
         SentPackets map = show("wall", "mymod:map");
         ResourceLocation id = ResourceLocation.parse("mymod:map");
@@ -117,7 +117,7 @@ class DatapackReloadTest {
     }
 
     @Test
-    @DisplayName("見る人がいなくて手放した頁は、次に見る人が来たときに新しい方を読む")
+    @DisplayName("見る人がいなくて手放したページは、次に見る人が来たときに新しい方を読む")
     void aSleepingPageIsReadForTheNextViewer() {
         SentPackets map = show("wall", "mymod:map");
         UIStateImpl state = UIStateManager.find("wall");

@@ -60,7 +60,7 @@ final class PerfMeter {
     @Nullable
     private static volatile Phase phase;
     private static long frameFrom, tickWork, tickFrom, eventFrom, serverFrom;
-    /** 初めて描いた時刻を待つ頁と、その時刻（まだなら 0）。 */
+    /** 初めて描いた時刻を待つページと、その時刻（まだなら 0）。 */
     @Nullable
     private static volatile String awaited;
     private static volatile long shownAt;
@@ -241,7 +241,7 @@ final class PerfMeter {
         return (int) Math.ceil(ms / Math.max(each, 1e-4));
     }
 
-    /** 頁を開く間の、最も長いフレームと、描けるまでの時間（ms）。 */
+    /** ページを開く間の、最も長いフレームと、描けるまでの時間（ms）。 */
     record Opening(double longest, double shown) {}
 
     /** {@code sessionId} が null なら（Minecraft の画面）、画面が出るまでを待つ。 */

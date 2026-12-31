@@ -9,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 class BoardTest {
-    /** 子の並びと、触った回数を覚える、頁の代わり。 */
+    /** 子の並びと、触った回数を覚える、ページの代わり。 */
     private static final class Page implements Board.Nodes<Mark[]> {
         final List<Mark[]> children = new ArrayList<>();
         int made, changed, dropped;

@@ -4,7 +4,7 @@ import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Window;
 
-/** 中の世界を映す窓が、頁のうちに占める場所と大きさの割合（0〜1）。決めるのは頁の CSS で、ここは測るだけ。 */
+/** 中の世界を映す窓が、ページのうちに占める場所と大きさの割合（0〜1）。決めるのはページの CSS で、ここは測るだけ。 */
 record Part(double left, double top, double width, double height) {
     static final Part ALL = new Part(0, 0, 1, 1);
 
@@ -15,10 +15,10 @@ record Part(double left, double top, double width, double height) {
         return w > 0 && h > 0 && w < 100 && h < 100 ? new Part(r.getLeft() / page.getInnerWidth(), r.getTop() / page.getInnerHeight(), w, h) : ALL;
     }
 
-    /** 高さ {@code screen} 画素の頁での、窓の高さ（画素）。 */
+    /** 高さ {@code screen} 画素のページでの、窓の高さ（画素）。 */
     int pixels(int screen) { return Math.max(1, (int) Math.round(screen * height)); }
 
-    /** 幅 {@code screen} 画素の頁での、窓の幅（画素）。 */
+    /** 幅 {@code screen} 画素のページでの、窓の幅（画素）。 */
     int across(int screen) { return Math.max(1, (int) Math.round(screen * width)); }
 
     /** 窓の縦横の比（幅 ÷ 高さ）。 */

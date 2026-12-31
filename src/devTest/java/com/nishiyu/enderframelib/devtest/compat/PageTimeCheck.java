@@ -38,14 +38,14 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.fml.ModList;
 
 /**
- * 「時間」の札の、頁の分（{@code pagetime}。EF13-5）: わざと遅くした頁（大きい画像・遅いスクリプト・要素の多い頁）で、遅い段が一番長く出ること、段の
- * 合計が全体と同じこと、離れると頁を測らないことを、本物の画面で見る。スクリプトは、Rhino がある起動（{@code -PefKubejs}）だけ。
+ * 「時間」の札の、ページの分（{@code pagetime}。EF13-5）: わざと遅くしたページ（大きい画像・遅いスクリプト・要素の多いページ）で、遅い段が一番長く出ること、段の
+ * 合計が全体と同じこと、離れるとページを測らないことを、本物の画面で見る。スクリプトは、Rhino がある起動（{@code -PefKubejs}）だけ。
  */
 final class PageTimeCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final Path PAGES = MC.gameDirectory.toPath().resolve("enderframelib/pages");
 
-    /** フォルダーの頁の {@code .js} は読まないので、頁の中に書く。 */
+    /** フォルダーのページの {@code .js} は読まないので、ページの中に書く。 */
     private static final String SCRIPT = "var end = Date.now() + 150; while (Date.now() < end) {}\nfunction step() { document.getElementById('h').style.color = 'rgb(' + (Date.now() % 255) + ',200,200)'; requestAnimationFrame(step); }\nrequestAnimationFrame(step);";
 
     private PageTimeCheck() {}
@@ -80,12 +80,12 @@ final class PageTimeCheck {
 
     private static void slow(String which, Set<PageStage> expected, String name) {
         SessionContext page = open(which);
-        say(!page.work().on(), "%s: 札を出すまで、頁は測らない", which);
+        say(!page.work().on(), "%s: 札を出すまで、ページは測らない", which);
         f12();
         opened();
         button("tab:time");
         button("time:page");
-        say(until(() -> has("#page_numbers") && page.work().on(), 3000), "%s: 「この頁」に切り替わる", which);
+        say(until(() -> has("#page_numbers") && page.work().on(), 3000), "%s: 「このページ」に切り替わる", which);
         button("time:reload");
         say(until(() -> has(".band") && !text("#page_numbers").contains("––"), 8000), "%s: 読み直すと、帯が出る: %s", which, text("#page_numbers"));
         sleep(2300);
@@ -98,7 +98,7 @@ final class PageTimeCheck {
             say(until(() -> text("#times_rows").contains(name), 3000), "%s: 段を開くと、名前が出る: %s", which, text("#times_rows"));
             away();
             shot("pagetime-" + which + "-names");
-            if (which.equals("script")) say(text("#page_numbers").matches("(?s).*GPU[0-9.]+ ms.*") && text("#times_rows").contains("GPU"), "%s: 動き続ける頁の、GPU の時間が出る: %s", which, text("#page_numbers"));
+            if (which.equals("script")) say(text("#page_numbers").matches("(?s).*GPU[0-9.]+ ms.*") && text("#times_rows").contains("GPU"), "%s: 動き続けるページの、GPU の時間が出る: %s", which, text("#page_numbers"));
         }
         shut();
         say(until(() -> !page.work().on(), 2000), "%s: パネルを閉じると、測らない", which);
@@ -116,7 +116,7 @@ final class PageTimeCheck {
         }, 2);
     }
 
-    /** 動き続ける頁で、段の合計と全体の差と、測る間のフレームの長さ。 */
+    /** 動き続けるページで、段の合計と全体の差と、測る間のフレームの長さ。 */
     private static void overhead() {
         SessionContext page = open("many");
         double without = PanelCheck.pace();

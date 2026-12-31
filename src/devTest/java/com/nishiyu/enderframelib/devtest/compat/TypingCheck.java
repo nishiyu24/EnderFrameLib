@@ -17,7 +17,7 @@ import io.github.bulixengine.web.HTMLInputElement;
 import net.minecraft.client.Minecraft;
 
 /**
- * 頁の欄に打つことの実機の確認（{@code -Dcompat.check=typing}。EF7-3）: 欄を選んだ間だけ Minecraft が文字を届けることと、確定した文字・変換の途中の
+ * ページの欄に打つことの実機の確認（{@code -Dcompat.check=typing}。EF7-3）: 欄を選んだ間だけ Minecraft が文字を届けることと、確定した文字・変換の途中の
  * 文字。文字は Minecraft が受け取る口へ渡す。{@code compat.check=keys} なら、欄を選んで 20 秒待ち、本物のキーボードで打った結果を控える。
  */
 final class TypingCheck {
@@ -67,7 +67,7 @@ final class TypingCheck {
     private static boolean opened() {
         MC.execute(() -> MC.player.connection.sendCommand("ef open enderframelib:devtest_typing"));
         boolean open = until(() -> MC.screen instanceof UiScreen && OnPage.at(FIELD) != null, 10_000);
-        say(open, "欄のある頁が開く");
+        say(open, "欄のあるページが開く");
         frames(20);
         return open;
     }

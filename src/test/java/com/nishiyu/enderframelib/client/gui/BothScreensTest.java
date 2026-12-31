@@ -56,13 +56,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 画面の 2 つの基底の型（{@code AbstractEnderScreen}・{@code AbstractEnderContainerScreen}）は、頁の扱いが同じ（EF8-5）。同じ試験を、両方の型で
+ * 画面の 2 つの基底の型（{@code AbstractEnderScreen}・{@code AbstractEnderContainerScreen}）は、ページの扱いが同じ（EF8-5）。同じ試験を、両方の型で
  * 動かす。片方にしかないもの（品物の枠・レシピビューア・メニューの寿命）は、ここには書かない。
  */
 class BothScreensTest {
     private static final String ID = "both_screens";
     private static final String TEMPLATE = "mymod:both";
-    /** 窓の大きさ。頁（200×100）は、1 でない倍率で中央に置かれる。 */
+    /** 窓の大きさ。ページ（200×100）は、1 でない倍率で中央に置かれる。 */
     private static final int WINDOW_W = 640, WINDOW_H = 400;
     private static final String PAGE = """
             <body style="margin:0;font-size:10px">
@@ -242,7 +242,7 @@ class BothScreensTest {
             shown = null;
         }
 
-        /** 上位のクラスは、試験には無い Minecraft の実体を、頁の仕事の後に見る。 */
+        /** 上位のクラスは、試験には無い Minecraft の実体を、ページの仕事の後に見る。 */
         static void quietly(Runnable minecraft) {
             try {
                 minecraft.run();
@@ -354,10 +354,10 @@ class BothScreensTest {
             assertTrue(SessionTesting.read(s, () -> s.element("list").getScrollTop()) > 0);
         }
 
-        // ------------------------------------------------------------------ 頁の読み込みと大きさ
+        // ------------------------------------------------------------------ ページの読み込みと大きさ
 
         @Test
-        @DisplayName("窓の大きさが変わっても、頁を読み直さない")
+        @DisplayName("窓の大きさが変わっても、ページを読み直さない")
         void resizingKeepsThePage() {
             var screen = create(mod);
             show(screen);
@@ -377,7 +377,7 @@ class BothScreensTest {
         }
 
         @Test
-        @DisplayName("頁を読み直すと、動作を 1 度だけつなぎ直し、値は残る")
+        @DisplayName("ページを読み直すと、動作を 1 度だけつなぎ直し、値は残る")
         void readingAgainWiresTheScreenOnce() {
             var screen = create(mod);
             show(screen);
@@ -405,7 +405,7 @@ class BothScreensTest {
         }
 
         @Test
-        @DisplayName("資源パックのファイルから頁を読み、変わったら読み直す")
+        @DisplayName("資源パックのファイルからページを読み、変わったら読み直す")
         void aPageIsReadFromAFile() {
             Map<String, String> files = new HashMap<>(Map.of("mymod:ui/map.html", "<p id=p>old</p>"));
             McResourceText.client(name -> com.nishiyu.enderframelib.resource.SourcedText.own(files.get(name)));
@@ -423,7 +423,7 @@ class BothScreensTest {
         // ------------------------------------------------------------------ 開閉
 
         @Test
-        @DisplayName("手元の頁の画面を閉じると、セッションも閉じ、サーバーへは何も送らない")
+        @DisplayName("手元のページの画面を閉じると、セッションも閉じ、サーバーへは何も送らない")
         void closingALocalPageClosesItsSession() {
             var screen = create(mod);
             show(screen);
@@ -465,7 +465,7 @@ class BothScreensTest {
 
         // ------------------------------------------------------------------ 値（state）
 
-        /** サーバーが開いたテンプレートを、この画面で出す（同じ頁を、面にも貼っておける）。 */
+        /** サーバーが開いたテンプレートを、この画面で出す（同じページを、面にも貼っておける）。 */
         <T extends Screen & EnderScreen & Both> T openTemplate() {
             mod.html = null;
             ClientTemplateManager.registerTemplate(TEMPLATE, PAGE);
@@ -489,7 +489,7 @@ class BothScreensTest {
         }
 
         @Test
-        @DisplayName("画面とサーバーが同じ値を書いたら、後に書いた方が頁に出る。読み直しても戻らない")
+        @DisplayName("画面とサーバーが同じ値を書いたら、後に書いた方がページに出る。読み直しても戻らない")
         void theLastWriterWins() {
             var screen = openTemplate();
             screen.state().set("n", 10);
@@ -503,7 +503,7 @@ class BothScreensTest {
         }
 
         @Test
-        @DisplayName("論理の側が後で回っても、頁に出る値と state の値は同じ")
+        @DisplayName("論理の側が後で回っても、ページに出る値と state の値は同じ")
         void thePageShowsWhatTheStateHolds() {
             ArrayDeque<Runnable> logic = new ArrayDeque<>();
             Executor was = ClientLogicThreads.executor();
@@ -575,7 +575,7 @@ class BothScreensTest {
         }
 
         @Test
-        @DisplayName("結びは、隠れている間は残り、画面を閉じると外れる（頁が面に残っていても）")
+        @DisplayName("結びは、隠れている間は残り、画面を閉じると外れる（ページが面に残っていても）")
         void bindingsEndWhenTheScreenCloses() {
             List<String> watched = new ArrayList<>();
             AtomicInteger reads = new AtomicInteger();

@@ -34,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
  * 中の世界で遊べるモニター（{@code mcworld:monitor}）。並べて置くと 1 枚の画面になり、表を右クリックすると、その場で中の世界に入る。EnderFrameLib のブロックの画面を
  * 継ぐので、{@link McWorldScreen} のほかに EnderFrameLib に触ってよい、ただ 1 つの型（ブロックも、このファイルの中に置く）。サーバーとクライアントの両方で動く。
  *
- * <p>遊んでいる本人のクライアントだけが {@link #page} に中の世界を映す。それまでは、本人にもほかの人にも頁を作らない（{@link Idle} が、Minecraft の絵と文字だけで描く）。
+ * <p>遊んでいる本人のクライアントだけが {@link #page} に中の世界を映す。それまでは、本人にもほかの人にもページを作らない（{@link Idle} が、Minecraft の絵と文字だけで描く）。
  * 置く・並べるだけなら、何も重くならない。</p>
  */
 @EventBusSubscriber(modid = McWorld.OWNER)
@@ -46,7 +46,7 @@ final class Monitor extends EnderScreenBlockEntity {
     static Case block;
     static BlockEntityType<Monitor> type;
 
-    /** この画面に映している、クライアントだけの頁（遊び始めてから、景色を消すまで。サーバーでは常に null）と、その描き直しの間隔。 */
+    /** この画面に映している、クライアントだけのページ（遊び始めてから、景色を消すまで。サーバーでは常に null）と、その描き直しの間隔。 */
     @Nullable
     String page;
     int interval = LIVELY;
@@ -60,12 +60,12 @@ final class Monitor extends EnderScreenBlockEntity {
     @Nullable
     static Monitor at(Level level, BlockPos pos) { return level.isLoaded(pos) && level.getBlockEntity(pos) instanceof Monitor m && m.isMaster() ? m : null; }
 
-    /** EnderFrameLib の画面か（中の世界と写しの世界では、消えた画面として描く。画面の中の画面が自分の頁を描くと、終わらなくなりうる）。 */
+    /** EnderFrameLib の画面か（中の世界と写しの世界では、消えた画面として描く。画面の中の画面が自分のページを描くと、終わらなくなりうる）。 */
     static boolean screen(BlockEntity b) { return b instanceof WebScreenBlockEntity; }
 
     Face face() { return new Face(getScreenMasterPos(), getFacing(), getScreenWidth(), getScreenHeight()); }
 
-    // ------------------------------------------------------------------ 映す頁
+    // ------------------------------------------------------------------ 映すページ
 
     @Override public String getSessionId() { return page != null ? page : super.getSessionId(); }
 

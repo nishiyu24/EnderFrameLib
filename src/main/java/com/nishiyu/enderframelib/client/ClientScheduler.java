@@ -56,7 +56,7 @@ public final class ClientScheduler {
 
     private static int register(String sessionId, Kind kind, Registrar registrar) {
         SessionContext session = ClientWebManager.getSession(sessionId);
-        if (session == null) return -1; // 閉じた頁のタイマーは登録しない
+        if (session == null) return -1; // 閉じたページのタイマーは登録しない
         int id = NEXT.getAndIncrement();
         Entry entry = new Entry(kind);
         session.apiTimers.put(id, entry);

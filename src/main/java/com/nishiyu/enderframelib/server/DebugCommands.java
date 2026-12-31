@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.TreeSet;
 
 /**
- * {@code /ef debug server}: サーバーが持つ頁と状態・見ている人の数・送った量（EF0-2）。値の中身は出さない。続きの無い {@code /ef debug} は、
+ * {@code /ef debug server}: サーバーが持つページと状態・見ている人の数・送った量（EF0-2）。値の中身は出さない。続きの無い {@code /ef debug} は、
  * 専用サーバーの入力からはここへ、遊んでいる人からはクライアントの側（{@code ClientDebug}）へ行く。
  */
 final class DebugCommands {

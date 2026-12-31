@@ -41,14 +41,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * {@code /ef dev place}（ディスプレイブロックを並べて頁を映す）・{@code /ef dev item}（頁を映した空アイテムを渡す）・{@code /ef dev problems server}。置いた画面の操作は、本体の
+ * {@code /ef dev place}（ディスプレイブロックを並べてページを映す）・{@code /ef dev item}（ページを映した空アイテムを渡す）・{@code /ef dev problems server}。置いた画面の操作は、本体の
  * {@code /ef screen}・{@code /ef item} で行う。
  */
 public final class DevCommands {
-    /** 頁を省いたときの見本。 */
+    /** ページを省いたときの見本。 */
     private static final ResourceLocation SAMPLE = ResourceLocation.fromNamespaceAndPath(DevTools.MODID, "showcase");
 
-    /** 映す頁。大きさの 0 と空の ID は、任せる。 */
+    /** 映すページ。大きさの 0 と空の ID は、任せる。 */
     private record Page(ResourceLocation ui, int width, int height, String id) {}
 
     private interface Shows {
@@ -63,7 +63,7 @@ public final class DevCommands {
 
     static void build(LiteralArgumentBuilder<CommandSourceStack> dev) {
         dev
-                // /ef dev problems server （開いている頁の、サーバーの側の間違い。server の無い方は、打った人のクライアントが答える）
+                // /ef dev problems server （開いているページの、サーバーの側の間違い。server の無い方は、打った人のクライアントが答える）
                 .then(literal("problems").then(literal("server").executes(run -> problems(run.getSource()))))
                 // /ef dev place <pos> <facing> <blocks_w> <blocks_h> [<ui_id> [<px_w> <px_h> [<session_id>]]]
                 .then(literal("place").then(argument("pos", BlockPosArgument.blockPos())

@@ -28,7 +28,7 @@ class KubeGuideTest {
             "page", List.of(ServerScriptPage.class, ScriptPage.class), "event", List.of(PageAction.class));
     private static final Map<String, List<Class<?>>> CLIENT = Map.of("EnderFrame", List.of(ClientPages.class), "page", List.of(ClientScriptPage.class, ScriptPage.class),
             "event", List.of(PageAction.class));
-    /** {@code KubeEvent} の口と、頁の話でない出来事（コマンドとブロックの登録・ログイン）の口。 */
+    /** {@code KubeEvent} の口と、ページの話でない出来事（コマンドとブロックの登録・ログイン）の口。 */
     private static final Set<String> OF_OTHERS = Set.of("cancel", "register", "create", "has", "get", "keys", "values");
 
     private static String guide() throws IOException {
@@ -80,7 +80,7 @@ class KubeGuideTest {
         String client = guide(true);
         for (Class<?> types : List.of(ClientPages.class, ClientScriptPage.class)) {
             Set<String> own = names(types);
-            own.removeAll(names(ScriptPage.class)); // サーバーの台本の頁と同じ口は、上で見た
+            own.removeAll(names(ScriptPage.class)); // サーバーの台本のページと同じ口は、上で見た
             for (String method : own) assertTrue(Pattern.compile("[.>]" + method + "\\b").matcher(client).find(), types + " の " + method + " が、クライアントの台本の節に無い");
         }
         for (Class<?> event : List.of(PageOpened.class, PageClosed.class, PageValues.class)) {

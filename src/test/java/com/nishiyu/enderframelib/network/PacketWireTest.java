@@ -26,7 +26,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * 全てのパケットを実際のバイト列に通す（EF1-3）。シングルプレイは直列化を通らないので、大きい頁がマルチプレイでだけ切断になることに
+ * 全てのパケットを実際のバイト列に通す（EF1-3）。シングルプレイは直列化を通らないので、大きいページがマルチプレイでだけ切断になることに
  * 気づけなかった。
  */
 class PacketWireTest {
@@ -54,7 +54,7 @@ class PacketWireTest {
     }
 
     @Test
-    @DisplayName("70 KB の CSS・5,000 要素・深い入れ子を持つ頁が往復する")
+    @DisplayName("70 KB の CSS・5,000 要素・深い入れ子を持つページが往復する")
     void largePagesSurvive() {
         String css = ".あ{color:red}".repeat(5000); // UTF-8 で 70 KB を超える
         survives(PageContent.html("<p>x</p>", css, "mymod:enderframe_ui/x.html"));
@@ -67,7 +67,7 @@ class PacketWireTest {
     }
 
     @Test
-    @DisplayName("頁の本文は、書いたバイト数で上限を確かめられる")
+    @DisplayName("ページの本文は、書いたバイト数で上限を確かめられる")
     void theMeasuredPageIsTheWrittenPage() {
         PageContent page = PageContent.html("<p>日本語</p>", ".あ::before{content:'😀'}", null);
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());

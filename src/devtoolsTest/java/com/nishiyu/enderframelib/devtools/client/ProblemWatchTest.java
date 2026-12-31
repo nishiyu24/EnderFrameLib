@@ -27,7 +27,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** わざと壊した頁の間違いが、ファイルと行つきで全て分かり、チャットに知らせが出る（EF13-2）。 */
+/** わざと壊したページの間違いが、ファイルと行つきで全て分かり、チャットに知らせが出る（EF13-2）。 */
 class ProblemWatchTest {
     private static final String ID = "devtools_problems", FILE = "mymod:ui/shop.html";
     private static final String BROKEN = """
@@ -96,7 +96,7 @@ class ProblemWatchTest {
     }
 
     @Test
-    @DisplayName("直して読み直すと、間違いは消える。正しい頁では何も言わない")
+    @DisplayName("直して読み直すと、間違いは消える。正しいページでは何も言わない")
     void aMistakeGoesAwayWhenItIsFixed() {
         look(open("<p style='colr:red'>a</p>"));
         assertEquals(1, told.size());
@@ -106,7 +106,7 @@ class ProblemWatchTest {
     }
 
     @Test
-    @DisplayName("頁のファイルかテンプレートが無いことも分かる")
+    @DisplayName("ページのファイルかテンプレートが無いことも分かる")
     void aPageThatDoesNotExistIsAMistake() {
         ClientWebManager.initOrBindSession(ID, null, ResourceLocation.parse("mymod:ui/nowhere.html"), 200, 100, true);
         SessionContext session = ClientWebManager.getSession(ID);
@@ -120,7 +120,7 @@ class ProblemWatchTest {
     }
 
     @Test
-    @DisplayName("次々に違う失敗をする頁が、チャットを埋めない")
+    @DisplayName("次々に違う失敗をするページが、チャットを埋めない")
     void aPageThatKeepsFailingDoesNotFillTheChat() {
         SessionContext session = open("<p>a</p>");
         look(session);
@@ -154,6 +154,6 @@ class ProblemWatchTest {
     void listsWhenMadeBeforeMinecraft() {
         List<Component> lines = new ArrayList<>();
         ProblemWatch.inChat().list(lines::add);
-        assertEquals(1, lines.size(), "頁が無ければ、無いと言う 1 行");
+        assertEquals(1, lines.size(), "ページが無ければ、無いと言う 1 行");
     }
 }

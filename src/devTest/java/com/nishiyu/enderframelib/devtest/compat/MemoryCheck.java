@@ -19,7 +19,7 @@ import io.github.bulixengine.host.ResourceUsage;
 import java.util.Arrays;
 import net.minecraft.client.Minecraft;
 
-/** 頁の画素の量の上限の実機の確認（{@code -Dcompat.check=memory}。EF4-2・EF4-4）: 50 枚の画面を見て回る。 */
+/** ページの画素の量の上限の実機の確認（{@code -Dcompat.check=memory}。EF4-2・EF4-4）: 50 枚の画面を見て回る。 */
 final class MemoryCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final int SCREENS = 50, APART = 8, LIMIT_MB = 128;
@@ -52,7 +52,7 @@ final class MemoryCheck {
 
     private static SessionContext session(String id) { return ClientWebManager.getSession(id); }
 
-    /** 効果の多い止まった頁: 上限を超えたら作業用の層を返し、絵も休み方も変わらない。上限の内なら返さない。 */
+    /** 効果の多い止まったページ: 上限を超えたら作業用の層を返し、絵も休み方も変わらない。上限の内なら返さない。 */
     private static void trimmed() {
         String id = "memory_effects";
         doing(() -> showHud(true));
@@ -64,12 +64,12 @@ final class MemoryCheck {
         sleep(6500);
         say(full > 16 << 20 && work(id) == full, "上限の内では、層を持ち続ける（%d MB）", full >> 20);
         EnderFrameBuiltInConfig.CURRENT.pageMemoryMb = 1;
-        say(until(() -> work(id) == 0, 3000), "上限を超えると、止まった頁が層を返す（残り %d MB）", work(id) >> 20);
+        say(until(() -> work(id) == 0, 3000), "上限を超えると、止まったページが層を返す（残り %d MB）", work(id) >> 20);
         EnderFrameBuiltInConfig.CURRENT.pageMemoryMb = 4096;
         long logic = on(() -> session(id).stats().logicFrames());
         sleep(1000);
         long after = on(() -> session(id).stats().logicFrames()) - logic;
-        say(after == 0 && work(id) == 0, "返した後も、止まった頁は休んだまま（論理のフレーム %d 回）", after);
+        say(after == 0 && work(id) == 0, "返した後も、止まったページは休んだまま（論理のフレーム %d 回）", after);
         say(on(() -> Arrays.equals(picture, session(id).view().pixels())), "絵は 1 画素も変わらない");
         doing(page::close);
         doing(() -> showHud(false));
@@ -92,14 +92,14 @@ final class MemoryCheck {
         sleep(8000);
         int open = on(() -> ClientWebManager.sessions().size());
         long rest = megabytes();
-        say(rest <= LIMIT_MB && open < SCREENS, "見終えた頁を閉じて、上限の %d MB に収まる（%d MB、頁は %d 枚。途中の最大 %d MB）", LIMIT_MB, rest, open, most);
+        say(rest <= LIMIT_MB && open < SCREENS, "見終えたページを閉じて、上限の %d MB に収まる（%d MB、ページは %d 枚。途中の最大 %d MB）", LIMIT_MB, rest, open, most);
 
         seen = 0;
         for (int i = SCREENS - 1; i >= 0; i -= 7) {
             command("tp @a %.1f -60 0.5 0 0".formatted(at(i)));
             if (appears(i)) seen++;
         }
-        say(seen == 8, "戻って見ると、閉じた頁もまた映る（%d / 8 枚）", seen);
+        say(seen == 8, "戻って見ると、閉じたページもまた映る（%d / 8 枚）", seen);
         sleep(8000);
         rest = megabytes();
         int stays = on(() -> ClientWebManager.sessions().stream().filter(s -> s.stats().shown(com.nishiyu.enderframelib.client.ClientFrameClock.now())).toList().size());

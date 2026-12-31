@@ -46,7 +46,7 @@ class UiLimitsTest {
     }
 
     @Test
-    @DisplayName("共有の頁の数と、片付けるまでの時間は、設定で変わる")
+    @DisplayName("共有のページの数と、片付けるまでの時間は、設定で変わる")
     void pagesFollowTheFile() {
         TestServerSettings.write("[pages]\nmaxPages = 16\nidleMinutes = 2");
         for (int i = 0; i < 40; i++) page("many:" + i);

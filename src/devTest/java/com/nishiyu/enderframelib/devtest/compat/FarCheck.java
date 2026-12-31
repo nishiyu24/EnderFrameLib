@@ -20,11 +20,11 @@ import org.joml.Vector2d;
 import org.joml.Vector3f;
 
 /**
- * 見かけの大きさで決める詳しさの実機の確認（{@code -Dcompat.check=far}。EF5-5）: 大きければ遠くても鮮明に見え、小さければ溶けて消え、消えた頁は動かない。
+ * 見かけの大きさで決める詳しさの実機の確認（{@code -Dcompat.check=far}。EF5-5）: 大きければ遠くても鮮明に見え、小さければ溶けて消え、消えたページは動かない。
  */
 final class FarCheck {
     private static final Minecraft MC = Minecraft.getInstance();
-    /** 見本の頁の 6 色（上の段の左から。{@code devtest_swatches.html}）。 */
+    /** 見本のページの 6 色（上の段の左から。{@code devtest_swatches.html}）。 */
     private static final int[][] SWATCHES = {{255, 255, 255}, {128, 128, 128}, {255, 255, 255}, {0, 192, 0}, {192, 0, 0}, {0, 0, 192}};
     /** 16×16 の看板の、奥行きと左下（正面から見て）の x。重ならないように並べる。 */
     private static final int[][] BOARDS = {{48, 8}, {100, 48}, {180, -44}, {250, 138}};
@@ -63,7 +63,7 @@ final class FarCheck {
     private static void boards() {
         for (int[] b : BOARDS) until(() -> on(() -> MC.level.getChunkSource().hasChunk(b[1] >> 4, b[0] >> 4) && MC.level.getChunkSource().hasChunk(b[1] - 15 >> 4, b[0] >> 4)), 20_000);
         for (int[] b : BOARDS) command("ef dev place %d -60 %d north 16 16 %s 96 64 far_%d".formatted(b[1], b[0], ScreensCheck.SWATCHES, b[0]));
-        for (int[] b : BOARDS) say(until(() -> painted("far_" + b[0]), 3000), "%d ブロック先の 16×16 の画面の頁が映る", b[0]);
+        for (int[] b : BOARDS) say(until(() -> painted("far_" + b[0]), 3000), "%d ブロック先の 16×16 の画面のページが映る", b[0]);
         sleep(1000);
         for (int turn : new int[] {0, -25}) {
             doing(() -> { MC.player.setYRot(turn); MC.player.yRotO = turn; });
@@ -74,7 +74,7 @@ final class FarCheck {
         doing(() -> { MC.player.setYRot(0); MC.player.yRotO = 0; });
     }
 
-    /** 画面の中の画素（色の境の 3 画素は除く）が、頁の色か。ブロックの面とちらつけば、1 画素でも違う色になる。5 枚続けて見る。 */
+    /** 画面の中の画素（色の境の 3 画素は除く）が、ページの色か。ブロックの面とちらつけば、1 画素でも違う色になる。5 枚続けて見る。 */
     private static void look(int[] board, String how) {
         int[] r = new int[3]; // 違う色の画素の数・見た画素の数・最大の差
         for (int shot = 0; shot < 5; shot++) {
@@ -88,7 +88,7 @@ final class FarCheck {
         say(r[1] > 0 && r[0] == 0, "%s %d ブロック先: 違う色の画素 %d / %d（最大の差 %d）", how, board[0], r[0], r[1], r[2]);
     }
 
-    /** 頁は 96×64 なので、面の中では幅 16・高さ 10.67（上下の真ん中）。その中の {@code i} 番目の色。 */
+    /** ページは 96×64 なので、面の中では幅 16・高さ 10.67（上下の真ん中）。その中の {@code i} 番目の色。 */
     private static void cell(NativeImage img, int[] board, int i, int[] r) {
         double cell = 16 / 3.0, left = board[1] + 1 - i % 3 * cell, top = -52 + cell - i / 3 * cell;
         Vector2d corner = project(img, left, top, board[0]), across = project(img, left - cell, top, board[0]), down = project(img, left, top - cell, board[0]);
@@ -161,10 +161,10 @@ final class FarCheck {
         String[] names = {"目の前の画面 3 枚", "45 ブロック先の 1×1 が 40 枚", "100 ブロック先の 1×1 が 20 枚"};
         for (int g = 0; g < 3; g++) CompatCheck.note("%s: 1 枚あたり 論理 %.1f 回/秒、描き直し %.1f 回/秒（合わせて 論理 %.0f、描き直し %.0f）",
                 names[g], logic[g] / sizes[g], paints[g] / sizes[g], logic[g], paints[g]);
-        CompatCheck.note("%.0f fps、開いている頁 %d 枚", (CompatCheck.frameCount() - frames) / s, on(() -> ClientWebManager.sessions().size()));
+        CompatCheck.note("%.0f fps、開いているページ %d 枚", (CompatCheck.frameCount() - frames) / s, on(() -> ClientWebManager.sessions().size()));
         say(paints[0] / 3 > 24, "目の前の画面は、遠くに小さい画面が多くても待たされない（%.1f 回/秒）", paints[0] / 3);
         say(logic[1] / 40 < 8, "小さく映る画面は、論理も描き直しも減らす（論理 %.1f 回/秒）", logic[1] / 40);
-        say(logic[2] < 1 && paints[2] == 0, "見分けられない画面の頁は動かない（論理 %.1f 回/秒）", logic[2]);
+        say(logic[2] < 1 && paints[2] == 0, "見分けられない画面のページは動かない（論理 %.1f 回/秒）", logic[2]);
         command("fill -20 -60 9 20 -58 9 air", "fill -20 -60 45 20 -50 45 air", "fill -20 -60 100 20 -50 100 air");
         until(() -> on(() -> ClientWebManager.sessions().isEmpty()), 10_000);
     }
@@ -188,7 +188,7 @@ final class FarCheck {
             if (d == 20) first = light;
             before = last = light;
         }
-        say(first > 90 && last < 12, "近ければ頁の明るさ、遠ければ消した画面の明るさ（%.0f と %.0f）", first, last);
+        say(first > 90 && last < 12, "近ければページの明るさ、遠ければ消した画面の明るさ（%.0f と %.0f）", first, last);
         say(step < 0.45 * (first - last), "その間で、急に切り替わらない（距離:明るさ%s）", seen);
         shot("far-gone");
         int fov = on(() -> MC.options.fov().get());

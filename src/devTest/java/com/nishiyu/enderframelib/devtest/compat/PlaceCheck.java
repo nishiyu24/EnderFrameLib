@@ -42,8 +42,8 @@ import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * 頁が違う場所に出るフレームが 1 つも無いか（EF8-7。{@code place}）。遅れて出るのはよい。頁に目印の色を塗り、毎フレームの画素で、あるべき場所に
- * あるかを見る: 窓の大きさを変える間の HUD・画面・画面の一部と、指す品物・値・頁の種類を替える間のツールチップ。
+ * ページが違う場所に出るフレームが 1 つも無いか（EF8-7。{@code place}）。遅れて出るのはよい。ページに目印の色を塗り、毎フレームの画素で、あるべき場所に
+ * あるかを見る: 窓の大きさを変える間の HUD・画面・画面の一部と、指す品物・値・ページの種類を替える間のツールチップ。
  */
 final class PlaceCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -70,7 +70,7 @@ final class PlaceCheck {
         @Override protected String buildInitialHtml() { return "<style>html{background:#d01884}</style>"; }
     }
 
-    /** 窓いっぱいの頁が、どの拡大率と窓の大きさでも、4 つの端の画素まで覆うか（EF14-5）。 */
+    /** 窓いっぱいのページが、どの拡大率と窓の大きさでも、4 つの端の画素まで覆うか（EF14-5）。 */
     private static void edges() {
         int zoom = EnderFrameBuiltInConfig.CURRENT.uiZoomPercent;
         doing(() -> MC.setScreen(new Filled()));
@@ -99,7 +99,7 @@ final class PlaceCheck {
             MC.setScreen(null);
             MC.getWindow().setWindowed(1280, 720);
         });
-        say(bad.isEmpty(), "窓いっぱいの頁が端まで覆わない組 %d（見た組 %d）%s", bad.size(), looked, bad.isEmpty() ? "" : " " + bad);
+        say(bad.isEmpty(), "窓いっぱいのページが端まで覆わない組 %d（見た組 %d）%s", bad.size(), looked, bad.isEmpty() ? "" : " " + bad);
     }
 
     // ------------------------------------------------------------------ 窓の大きさを変える
@@ -144,7 +144,7 @@ final class PlaceCheck {
         doing(hud::close);
         Full full = on(Full::new);
         doing(() -> MC.setScreen(full));
-        resize("頁の画面", () -> corner(full), () -> true);
+        resize("ページの画面", () -> corner(full), () -> true);
         Bag bag = on(Bag::new);
         doing(() -> MC.setScreen(bag));
         resize("品物の枠のある画面", () -> corner(bag), bag::slotFits);
@@ -155,7 +155,7 @@ final class PlaceCheck {
         frames(10);
     }
 
-    /** 頁の右下の端（窓の画素）。 */
+    /** ページの右下の端（窓の画素）。 */
     private static double[] corner(EnderScreen page) {
         Rect2i at = page.getWebViewportBounds();
         double scale = MC.getWindow().getGuiScale();
@@ -178,7 +178,7 @@ final class PlaceCheck {
             }
             n[0]++;
             double[] want = corner.get();
-            double slack = MC.getWindow().getGuiScale() + 1; // 頁の場所は、GUI の単位に丸めてある
+            double slack = MC.getWindow().getGuiScale() + 1; // ページの場所は、GUI の単位に丸めてある
             if (Math.abs(box.right() - want[0]) <= slack && Math.abs(box.bottom() - want[1]) <= slack) return;
             n[2]++;
             bad.add(String.format(Locale.ROOT, "%d,%d（正しくは %.0f,%.0f）", box.right(), box.bottom(), want[0], want[1]));
@@ -199,10 +199,10 @@ final class PlaceCheck {
 
     private static int color(ItemStack stack) { return stack.is(Items.DIAMOND_PICKAXE) ? PICKAXE : stack.is(Items.IRON_SWORD) ? SWORD : stack.is(Items.IRON_AXE) ? AXE : 0; }
 
-    /** 頁の幅に足す値（場面が変える）。 */
+    /** ページの幅に足す値（場面が変える）。 */
     private static int wider;
 
-    /** 品物の種類で色が、耐久値と {@link #wider} で大きさが変わる頁。 */
+    /** 品物の種類で色が、耐久値と {@link #wider} で大きさが変わるページ。 */
     private static Map<String, ?> values(ItemStack stack) {
         return Map.of("c", String.format("#%06x", color(stack)), "w", 40 + (stack.getDamageValue() + wider) % 100, "h", 20 + stack.getDamageValue() % 37);
     }
@@ -211,7 +211,7 @@ final class PlaceCheck {
     private static final class Seen {
         int shown, none, wrong, minecraft;
         final Set<String> bad = new HashSet<>();
-        /** 出た頁の品物（色）。1 つも出ない品物があれば、何も確かめていない。 */
+        /** 出たページの品物（色）。1 つも出ない品物があれば、何も確かめていない。 */
         final Set<Integer> items = new HashSet<>();
 
         void wrong(String how) {
@@ -222,19 +222,19 @@ final class PlaceCheck {
 
     private static void tooltips() {
         EnderFrameClientAPI.get().addTemplateSource(id -> id.equals("compat:place") ? TIP : id.equals("compat:place2") ? TIP + "<p>other</p>" : null);
-        doing(() -> MC.getWindow().setWindowed(700, 500)); // 右に入り切らず、出る場所が、頁の大きさで変わる
+        doing(() -> MC.getWindow().setWindowed(700, 500)); // 右に入り切らず、出る場所が、ページの大きさで変わる
         doing(() -> MC.setScreen(new InventoryScreen(MC.player)));
         frames(40);
 
         Surfaces.tooltip("compat", stack -> color(stack) != 0, TooltipPage.whole("compat:place").withSize(160, 80).withValues(PlaceCheck::values));
         scene("品物を 24 回替える", 24, 8, 3, i -> hover(SLOTS[i % 3], 0, 0));
-        // 動く頁を描き直す間隔（33 ms）より速く変える
+        // 動くページを描き直す間隔（33 ms）より速く変える
         scene("同じ品物の値が 2 フレームごとに変わる間に、マウスを動かす", 90, 2, 1, i -> doing(() -> {
             wider = i * 9;
             move(17, i % 7 * 2 - 6, i % 5 * 3 - 6);
         }));
         Surfaces.tooltip("compat2", stack -> stack.is(Items.IRON_SWORD), TooltipPage.whole("compat:place2").withSize(120, 100).withValues(PlaceCheck::values));
-        scene("種類の違う頁に 16 回替える", 16, 8, 2, i -> hover(SLOTS[i % 2], 0, 0));
+        scene("種類の違うページに 16 回替える", 16, 8, 2, i -> hover(SLOTS[i % 2], 0, 0));
         Surfaces.removeTooltip("compat2");
 
         Surfaces.tooltip("compat", stack -> color(stack) != 0, TooltipPage.within("compat:place").withSize(160, 80).withValues(PlaceCheck::values));
@@ -244,7 +244,7 @@ final class PlaceCheck {
         doing(() -> MC.getWindow().setWindowed(1280, 720));
     }
 
-    /** 丸ごとの頁: 指している品物の色で、Minecraft が決めた場所にあるか。 */
+    /** 丸ごとのページ: 指している品物の色で、Minecraft が決めた場所にあるか。 */
     private static void scene(String name, int times, int each, int items, Consumer<Integer> step) {
         hover(11, 0, 0); // 空の枠から始める
         frames(20);
@@ -290,7 +290,7 @@ final class PlaceCheck {
         return box;
     }
 
-    /** 中に足す頁: 出てから場所が動かず、頁の無い Minecraft のツールチップが先に出ないか。 */
+    /** 中に足すページ: 出てから場所が動かず、ページの無い Minecraft のツールチップが先に出ないか。 */
     private static void inside() {
         Seen seen = new Seen();
         Set<Box> places = new HashSet<>();
@@ -300,7 +300,7 @@ final class PlaceCheck {
         try (Marks marks = new Marks(found -> {
             Box box = theOne(found, seen);
             if (box != null && places.add(box) && places.size() > 1) seen.wrong("動いた " + places);
-            if (box == null && drawn[0]) seen.wrong("頁の無いツールチップ");
+            if (box == null && drawn[0]) seen.wrong("ページの無いツールチップ");
             drawn[0] = false;
         }, COLORS)) {
             for (int i = 0; i < 18; i++) {
@@ -313,7 +313,7 @@ final class PlaceCheck {
             }
         }
         doing(() -> NeoForge.EVENT_BUS.unregister(plain));
-        say(seen.wrong == 0 && seen.shown > 60 && seen.items.size() == 3, "Minecraft のツールチップの中の頁: 行が動いたか、違う品物のフレーム %d（%d 品が出た %d、待った %d）%s", seen.wrong, seen.items.size(), seen.shown, seen.none,
+        say(seen.wrong == 0 && seen.shown > 60 && seen.items.size() == 3, "Minecraft のツールチップの中のページ: 行が動いたか、違う品物のフレーム %d（%d 品が出た %d、待った %d）%s", seen.wrong, seen.items.size(), seen.shown, seen.none,
                 seen.bad.isEmpty() ? "" : " " + List.copyOf(seen.bad));
     }
 

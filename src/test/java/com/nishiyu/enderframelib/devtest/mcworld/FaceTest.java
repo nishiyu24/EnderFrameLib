@@ -11,9 +11,9 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
-/** モニターの面: 頁の大きさ・届く距離・向く先・カーソルが指す場所。 */
+/** モニターの面: ページの大きさ・届く距離・向く先・カーソルが指す場所。 */
 class FaceTest {
-    /** 頁は、縦横の比がブロックと同じで、広さはどれもほぼ 1280×720。細長くても小さすぎず、テクスチャの上限を超えない。 */
+    /** ページは、縦横の比がブロックと同じで、広さはどれもほぼ 1280×720。細長くても小さすぎず、テクスチャの上限を超えない。 */
     @Test
     void theSheetHasTheShapeOfTheBlocks() {
         for (int w = 1; w <= 16; w++) for (int h = 1; h <= 16; h++) {
@@ -46,7 +46,7 @@ class FaceTest {
         assertFalse(NORTH.reaches(new Vec3(Double.NaN, 65, 2), 4.5), "数でない位置");
     }
 
-    /** 面の上の点（照準が当たった所）の、頁の中の場所。左上が 0, 0。 */
+    /** 面の上の点（照準が当たった所）の、ページの中の場所。左上が 0, 0。 */
     @Test
     void aPointOnTheFaceIsAPlaceOnTheSheet() {
         int px = NORTH.pagePixels();
@@ -59,7 +59,7 @@ class FaceTest {
 
     private static final Vector3f SOUTH = new Vector3f(0, 0, 1), UP = new Vector3f(0, 1, 0), EAST = new Vector3f(1, 0, 0);
 
-    /** 正面を見ているとき: カーソルが指す頁の場所と、その逆。 */
+    /** 正面を見ているとき: カーソルが指すページの場所と、その逆。 */
     @Test
     void theCursorPointsAtTheSheet() {
         Face.Lens lens = new Face.Lens(new Vec3(9, 65, 2), SOUTH, UP, EAST, 90, 2);
@@ -84,7 +84,7 @@ class FaceTest {
         assertNull(NORTH.over(new Face.Lens(new Vec3(9, 65, 2), new Vector3f(0, 0, -1), UP, new Vector3f(-1, 0, 0), 90, 2), new Spot(0, 0)), "見えない所へは動かせない");
     }
 
-    /** 4 つの向きのどれでも、面の左上が頁の左上になる。 */
+    /** 4 つの向きのどれでも、面の左上がページの左上になる。 */
     @Test
     void everyFacingStartsAtTheTopLeft() {
         for (Direction d : Direction.Plane.HORIZONTAL) {

@@ -25,7 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 頁の画素の量の上限（EF4-2・EF4-4）。 */
+/** ページの画素の量の上限（EF4-2・EF4-4）。 */
 class PageMemoryTest {
     private static final long MB = 1 << 20;
     private static final String ID = "page_memory:screen";
@@ -54,25 +54,25 @@ class PageMemoryTest {
     private static Plan close(String... ids) { return new Plan(List.of(ids), false); }
 
     @Test
-    @DisplayName("上限までは何もせず、超えたら、見ていない時間の長い頁から、収まるまで閉じる")
+    @DisplayName("上限までは何もせず、超えたら、見ていない時間の長いページから、収まるまで閉じる")
     void theLongestUnseenPagesCloseUntilTheRestFits() {
         Page[] pages = {page("shown", 100, 0, 0, 0, true), page("old", 30, 0, 60_000, 60_000, true), page("oldest", 30, 0, 90_000, 90_000, true),
                 page("recent", 30, 0, 20_000, 20_000, true)};
         assertEquals(Plan.NOTHING, plan(190, 190, 1e9, pages));
         assertEquals(close("oldest"), plan(190, 160, 1e9, pages));
         assertEquals(close("oldest", "old"), plan(190, 159, 1e9, pages));
-        assertEquals(close("oldest", "old", "recent"), plan(190, 10, 1e9, pages), "見えている頁は、上限を超えても残す");
+        assertEquals(close("oldest", "old", "recent"), plan(190, 10, 1e9, pages), "見えているページは、上限を超えても残す");
     }
 
     @Test
-    @DisplayName("見えている頁・目を離したばかりの頁・取り直せない頁は閉じない")
+    @DisplayName("見えているページ・目を離したばかりのページ・取り直せないページは閉じない")
     void somePagesNeverClose() {
         assertEquals(Plan.NOTHING, plan(900, 100, 1e9, page("shown", 300, 0, 16, 1e6, true), page("glanced", 300, 0, PageMemory.UNSEEN_MS - 1, 1e6, true),
                 page("mine", 300, 0, 1e6, 1e6, false)));
     }
 
     @Test
-    @DisplayName("止まった頁が層を持っていれば、頁を閉じる前に、間を空けて返させる。動いている頁の層は数えない")
+    @DisplayName("止まったページが層を持っていれば、ページを閉じる前に、間を空けて返させる。動いているページの層は数えない")
     void sparePixelsGoBeforePages() {
         Page still = page("still", 110, 95, 0, 60_000, true), unseen = page("unseen", 110, 95, 60_000, 60_000, true), moving = page("moving", 110, 95, 0, 16, true);
         assertEquals(new Plan(List.of(), true), plan(330, 256, 1e9, still, unseen, moving));
@@ -89,13 +89,13 @@ class PageMemoryTest {
     }
 
     @Test
-    @DisplayName("見えていない頁を閉じても収まらないときだけ、小さく映る画面から消す。空きができたら戻す（EF5-5）")
+    @DisplayName("見えていないページを閉じても収まらないときだけ、小さく映る画面から消す。空きができたら戻す（EF5-5）")
     void smallScreensFadeWhenTheVisiblePagesDoNotFit() {
         double normal = SurfaceDetail.FAINTEST;
         Page shown = page("shown", 100, 0, 16, 0, true), leaving = page("leaving", 60, 0, 1500, 0, true), mine = page("mine", 60, 0, 1500, 0, false);
         assertEquals(normal * 1.25, PageMemory.faintest(normal, 200 * MB, 190 * MB, List.of(shown)), 1e-9);
-        assertEquals(normal, PageMemory.faintest(normal, 200 * MB, 190 * MB, List.of(shown, leaving)), "もう見えていない頁が、じきに閉じる");
-        assertEquals(normal * 1.25, PageMemory.faintest(normal, 200 * MB, 190 * MB, List.of(shown, mine)), 1e-9, "閉じられない頁は、当てにしない");
+        assertEquals(normal, PageMemory.faintest(normal, 200 * MB, 190 * MB, List.of(shown, leaving)), "もう見えていないページが、じきに閉じる");
+        assertEquals(normal * 1.25, PageMemory.faintest(normal, 200 * MB, 190 * MB, List.of(shown, mine)), 1e-9, "閉じられないページは、当てにしない");
         assertEquals(0.05, PageMemory.faintest(0.05, 150 * MB, 190 * MB, List.of(shown)), "空きが少ないうちは戻さない");
         assertEquals(0.04, PageMemory.faintest(0.05, 130 * MB, 190 * MB, List.of(shown)), 1e-9);
         double up = normal, down = SurfaceDetail.KEPT;
@@ -114,8 +114,8 @@ class PageMemoryTest {
         surface();
         double now = ClientFrameClock.now();
         assertEquals(SurfaceDetail.FAINTEST, ClientViews.faintest());
-        memory.tick(now + 1000, 0); // 描いたばかりの頁 1 枚が、上限を超えている
-        assertEquals(SurfaceDetail.FAINTEST, ClientViews.faintest(), "目を離した頁は、じきに閉じる");
+        memory.tick(now + 1000, 0); // 描いたばかりのページ 1 枚が、上限を超えている
+        assertEquals(SurfaceDetail.FAINTEST, ClientViews.faintest(), "目を離したページは、じきに閉じる");
         memory.tick(now, 0);
         assertEquals(SurfaceDetail.FAINTEST, ClientViews.faintest(), "続けては見ない");
         PageMemory other = new PageMemory();
@@ -134,7 +134,7 @@ class PageMemoryTest {
         return TestProjection.with(70, () -> WorldPagePainter.isSeen(screen, pos, new Vec3(0.5, 64.5, 1 + distance)));
     }
 
-    /** 世界の画面としてサーバーの頁を開き、今の時刻に描く。 */
+    /** 世界の画面としてサーバーのページを開き、今の時刻に描く。 */
     private SessionContext surface() {
         FromServer.page(ID, "<p>x</p>", 200, 100);
         SessionContext s = SurfaceRenderer.open(ID);
@@ -163,7 +163,7 @@ class PageMemoryTest {
     }
 
     @Test
-    @DisplayName("画面か HUD が使っている頁と、見えなくても動かす頁は、上限を超えても閉じない")
+    @DisplayName("画面か HUD が使っているページと、見えなくても動かすページは、上限を超えても閉じない")
     void aPageInUseStaysOpen() {
         PageMemory memory = new PageMemory();
         double now = ClientFrameClock.now();
@@ -181,7 +181,7 @@ class PageMemoryTest {
     }
 
     @Test
-    @DisplayName("層を返させても絵は同じで、止まった頁は休んだまま")
+    @DisplayName("層を返させても絵は同じで、止まったページは休んだまま")
     void trimmingChangesNoPicture() {
         ClientWebManager.initOrBindSession(ID, "<div style='width:80px;height:40px;opacity:.5;will-change:transform;background:#c00'>x</div>", null, 200, 100, false);
         SessionContext s = ClientWebManager.getSession(ID);

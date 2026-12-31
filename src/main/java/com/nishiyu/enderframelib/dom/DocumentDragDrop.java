@@ -14,12 +14,12 @@ import org.jetbrains.annotations.Nullable;
  * 閾値・{@code dragstart}・ドラッグの像・{@code drop}・{@code dragend}）をそのまま使い、MOD はその列の上で次だけを行う。
  *
  * <ul>
- *   <li>{@code dragstart}: id を持つ要素のドラッグに、その id を {@link #FORMAT} の形式で載せる（頁が既に載せていれば上書きしない）。</li>
+ *   <li>{@code dragstart}: id を持つ要素のドラッグに、その id を {@link #FORMAT} の形式で載せる（ページが既に載せていれば上書きしない）。</li>
  *   <li>{@code dragover}: この文書から始まったドラッグが、id を持つ別の要素（最も近い祖先）の上にあれば受ける（取り消して {@code move}）。</li>
  *   <li>{@code drop}: 運んだ要素の id・落とした要素の id・落とした要素の {@code ondrop} の動作名を {@link DropSink#dropped} へ渡す。</li>
  * </ul>
  *
- * <p>頁のリスナーが先に走り、{@code dragover}・{@code drop} を頁が取り消していれば MOD は受けない（泡立ちの段で文書が受ける）。</p>
+ * <p>ページのリスナーが先に走り、{@code dragover}・{@code drop} をページが取り消していれば MOD は受けない（泡立ちの段で文書が受ける）。</p>
  */
 public final class DocumentDragDrop {
 

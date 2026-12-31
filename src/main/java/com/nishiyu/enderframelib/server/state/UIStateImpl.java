@@ -37,21 +37,21 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * {@link UIState} の実装。サーバーが持つのは値（鍵と値の表）と、頁の元だけで、文書は持たない: 頁はクライアントのテンプレートの名前か、
- * HTML の本文（{@link UiPage}）。見せるときに {@link OpenUiS2CPacket} で頁と値の全部を、以後は tick ごとに {@link StateDeltaS2CPacket} で
- * 変わった値だけを送る。頁を替えたら、古い頁を持つ人にだけ全部を送り直す。
+ * {@link UIState} の実装。サーバーが持つのは値（鍵と値の表）と、ページの元だけで、文書は持たない: ページはクライアントのテンプレートの名前か、
+ * HTML の本文（{@link UiPage}）。見せるときに {@link OpenUiS2CPacket} でページと値の全部を、以後は tick ごとに {@link StateDeltaS2CPacket} で
+ * 変わった値だけを送る。ページを替えたら、古いページを持つ人にだけ全部を送り直す。
  */
 public class UIStateImpl implements UIState {
 
     /** パケットの番号の採番: インスタンスの番号（作り直した状態は別になる）と、「開く」の順の番号。 */
     private static final AtomicInteger NEXT_NUMBER = new AtomicInteger();
-    /** テンプレートの頁の版（替わらない）。 */
+    /** テンプレートのページの版（替わらない）。 */
     private static final int TEMPLATE_VERSION = 1;
     /** 大きさを決めずに開いたテンプレートの画面（CSS px。窓に合わせて拡大・縮小する）。 */
     private static final int TEMPLATE_SCREEN_W = 854, TEMPLATE_SCREEN_H = 480;
 
     private final @Nullable String templateId;
-    /** HTML の頁（テンプレートの状態なら null）。{@code this} で同期する。 */
+    /** HTML のページ（テンプレートの状態なら null）。{@code this} で同期する。 */
     private final @Nullable UiPage page;
     private final String instanceId;
     private final int wireId = NEXT_NUMBER.incrementAndGet();
@@ -77,7 +77,7 @@ public class UIStateImpl implements UIState {
         ServerPacketSender.send(player, payload);
     };
 
-    /** 最後に見せた・見終わった・値か頁が替わった時刻。 */
+    /** 最後に見せた・見終わった・値かページが替わった時刻。 */
     private volatile long lastUsedMillis = System.currentTimeMillis();
 
     private final AtomicBoolean closed = new AtomicBoolean(false);
@@ -104,7 +104,7 @@ public class UIStateImpl implements UIState {
         this.problems = page != null ? page.problems : new PageProblems();
     }
 
-    /** HTML の頁の状態（本文はまだ無い）。 */
+    /** HTML のページの状態（本文はまだ無い）。 */
     static UIStateImpl ofPage(String instanceId) {
         return new UIStateImpl(null, instanceId, new UiPage(instanceId));
     }
@@ -126,7 +126,7 @@ public class UIStateImpl implements UIState {
         return instanceId;
     }
 
-    /** 頁の名前（{@code ns:path}）。テンプレートか、名前のある所から読んだ頁の名前。Java が渡した HTML なら、この UI の ID。 */
+    /** ページの名前（{@code ns:path}）。テンプレートか、名前のある所から読んだページの名前。Java が渡した HTML なら、この UI の ID。 */
     public String name() {
         String name = page != null ? page.name() : templateId;
         return name != null ? name : instanceId;
@@ -347,12 +347,12 @@ public class UIStateImpl implements UIState {
         }
     }
 
-    /** この UI で起きた、サーバーの側の間違い（受け手の失敗・頁に無い動作・送れない値）。 */
+    /** この UI で起きた、サーバーの側の間違い（受け手の失敗・ページに無い動作・送れない値）。 */
     public PageProblems problems() { return problems; }
 
-    // ------------------------------------------------------------------ 頁
+    // ------------------------------------------------------------------ ページ
 
-    /** HTML の頁の状態か（テンプレートの状態でなければ真）。 */
+    /** HTML のページの状態か（テンプレートの状態でなければ真）。 */
     public boolean hasPage() {
         return page != null;
     }
@@ -409,22 +409,22 @@ public class UIStateImpl implements UIState {
         return page;
     }
 
-    /** 頁の本文がもう決まっているか。 */
+    /** ページの本文がもう決まっているか。 */
     public synchronized boolean isLoaded() {
         return page != null && page.hasSource();
     }
 
-    /** 頁の幅と高さ（{@code 640x360}。決めていなければ 0）。 */
+    /** ページの幅と高さ（{@code 640x360}。決めていなければ 0）。 */
     public String describeSize() {
         return page != null ? page.width() + "x" + page.height() : "template";
     }
 
-    /** 今の版の頁を送ったことにする番号。 */
+    /** 今の版のページを送ったことにする番号。 */
     private int pageVersion() {
         return page != null ? page.version() : TEMPLATE_VERSION;
     }
 
-    /** 別の頁を開く前に、前の頁の値と操作を捨てる（見ている人はそのまま）。次に見せるときと次の tick に、全部を送り直す。 */
+    /** 別のページを開く前に、前のページの値と操作を捨てる（見ている人はそのまま）。次に見せるときと次の tick に、全部を送り直す。 */
     public synchronized void startOver() {
         viewers.startOver();
         values.clear();
@@ -446,7 +446,7 @@ public class UIStateImpl implements UIState {
         show(player, UiPlacement.SURFACE, Math.max(1, width), Math.max(1, height));
     }
 
-    /** {@link #show(ServerPlayer, UiPlacement, int, int)} を、頁の大きさで。 */
+    /** {@link #show(ServerPlayer, UiPlacement, int, int)} を、ページの大きさで。 */
     public boolean show(@NotNull ServerPlayer player, @NotNull UiPlacement placement) {
         if (page != null) return show(player, placement, page.width(), page.height());
         boolean screen = placement == UiPlacement.SCREEN;
@@ -454,10 +454,10 @@ public class UIStateImpl implements UIState {
     }
 
     /**
-     * サーバーが決めて {@code player} に見せる: 閲覧者に足し、頁と今の値を全部送る。ワールドの画面に映っている頁でも、見せた人には離れた
+     * サーバーが決めて {@code player} に見せる: 閲覧者に足し、ページと今の値を全部送る。ワールドの画面に映っているページでも、見せた人には離れた
      * 場所からの閲覧と操作を許す（ログアウトまで）。
      *
-     * @return 見せられなければ（本人専用・提供元が断った・頁が大きすぎる・閉じた）false
+     * @return 見せられなければ（本人専用・提供元が断った・ページが大きすぎる・閉じた）false
      */
     public boolean show(@NotNull ServerPlayer player, @NotNull UiPlacement placement, int width, int height) {
         Objects.requireNonNull(player, "player cannot be null");
@@ -470,12 +470,12 @@ public class UIStateImpl implements UIState {
         return send(player, placement, width, height);
     }
 
-    /** クライアントの頼み（{@link UiAccess#mayRequest} で確かめた後）に答えて、頁と値の全部を渡す。招かない。 */
+    /** クライアントの頼み（{@link UiAccess#mayRequest} で確かめた後）に答えて、ページと値の全部を渡す。招かない。 */
     public void answer(@NotNull ServerPlayer player) {
         if (!closed.get()) send(player, UiPlacement.CONTENT, page != null ? page.width() : 0, page != null ? page.height() : 0);
     }
 
-    /** 操作を送ってきた人（{@link UiAccess#mayAct} で確かめた後）を閲覧者にする。頁と値は次の {@link #flush} で送る。 */
+    /** 操作を送ってきた人（{@link UiAccess#mayAct} で確かめた後）を閲覧者にする。ページと値は次の {@link #flush} で送る。 */
     public void join(@NotNull ServerPlayer player) {
         if (!closed.get() && !isViewer(player)) viewers.join(player);
     }
@@ -489,7 +489,7 @@ public class UIStateImpl implements UIState {
             if (page != null) {
                 content = page.content();
                 if (content == null || !page.fits(content, player)) return false;
-                room = new WireLimit(room.bytes() - (int) content.bytes(), room.tags(), room.depth()); // 頁と値を合わせて 1 つのパケット
+                room = new WireLimit(room.bytes() - (int) content.bytes(), room.tags(), room.depth()); // ページと値を合わせて 1 つのパケット
             }
             boolean firstViewer = viewers.isEmpty();
             CompoundTag snapshot = encode(values.keySet(), room);
@@ -599,7 +599,7 @@ public class UIStateImpl implements UIState {
         for (UiViewers.Viewer viewer : viewers.all()) {
             if (!viewer.has(version)) {
                 if (send(viewer.player(), UiPlacement.CONTENT, page != null ? page.width() : 0, page != null ? page.height() : 0)) continue;
-                viewer.skip(pageVersion()); // 大きすぎて送れない。前の頁のまま、値だけを送り続ける
+                viewer.skip(pageVersion()); // 大きすぎて送れない。前のページのまま、値だけを送り続ける
             }
             if (delta != null) sendPacket(viewer.player(), delta);
         }
@@ -645,7 +645,7 @@ public class UIStateImpl implements UIState {
         return actionHandlers.containsKey(actionName);
     }
 
-    /** 頁に書いてある動作の名前。テンプレートの頁はサーバーに無いので、空。 */
+    /** ページに書いてある動作の名前。テンプレートのページはサーバーに無いので、空。 */
     public synchronized Set<String> declaredActions() {
         return page != null ? page.actions() : Set.of();
     }
@@ -655,7 +655,7 @@ public class UIStateImpl implements UIState {
         actionHandlers.values().removeIf(old);
     }
 
-    /** 送った頁に書いてある動作か、handler のある動作か（I-3）。違えば 1 度だけ警告する。テンプレートはサーバーに無いので確かめられない。 */
+    /** 送ったページに書いてある動作か、handler のある動作か（I-3）。違えば 1 度だけ警告する。テンプレートはサーバーに無いので確かめられない。 */
     public boolean declares(String actionName) {
         if (page == null || handles(actionName)) return true;
         synchronized (this) {
@@ -679,7 +679,7 @@ public class UIStateImpl implements UIState {
         lastUsedMillis = System.currentTimeMillis();
     }
 
-    /** HTML の頁だけが、使われないと片付く。 */
+    /** HTML のページだけが、使われないと片付く。 */
     boolean isIdle(long now, long timeoutMillis) {
         return page != null && viewers.isEmpty() && !page.isPinned() && now - lastUsedMillis > timeoutMillis;
     }
@@ -707,7 +707,7 @@ public class UIStateImpl implements UIState {
         return page == null || page.readAgain();
     }
 
-    /** 見る人がいない間、頁の本文を手放す（値は残す）。読み直せなければ false。 */
+    /** 見る人がいない間、ページの本文を手放す（値は残す）。読み直せなければ false。 */
     synchronized boolean sleep() {
         return page != null && page.sleep();
     }
@@ -717,7 +717,7 @@ public class UIStateImpl implements UIState {
         return closed.get();
     }
 
-    /** 閉じた後の更新か。頁を持つ状態は放置で閉じることがあるので、届かないことを 1 度だけ記録する。 */
+    /** 閉じた後の更新か。ページを持つ状態は放置で閉じることがあるので、届かないことを 1 度だけ記録する。 */
     private boolean refusesUpdate() {
         if (!closed.get()) return false;
         if (page != null && warnedClosed.compareAndSet(false, true)) {

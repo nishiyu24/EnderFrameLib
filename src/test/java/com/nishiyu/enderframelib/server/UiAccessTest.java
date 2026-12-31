@@ -181,7 +181,7 @@ class UiAccessTest {
     }
 
     @Test
-    @DisplayName("サーバーが見せると決めても、提供元が断れば見せない。その人が開こうとしても、ほかの人の頁は替わらない")
+    @DisplayName("サーバーが見せると決めても、提供元が断れば見せない。その人が開こうとしても、ほかの人のページは替わらない")
     void theServerCannotShowWhatTheProviderRefuses() {
         guard("p", (player, id) -> player == alice);
         SentPackets sent = SentPackets.of(page);
@@ -207,7 +207,7 @@ class UiAccessTest {
     // ------------------------------------------------------------------ 本人専用・テンプレート
 
     @Test
-    @DisplayName("本人専用の頁は、ID を知っていてもほかの人は見られず、操作もできない")
+    @DisplayName("本人専用のページは、ID を知っていてもほかの人は見られず、操作もできない")
     void aPersonalPageBelongsToItsOwner() {
         page.setPersonal(alice);
         useEverything(mallory);
@@ -235,7 +235,7 @@ class UiAccessTest {
         assertEquals(List.of("eject"), got, "handler が受けた動作は、メニューへ重ねて渡さない");
     }
 
-    // ------------------------------------------------------------------ ワールドの画面に映っている頁（EF2-7）
+    // ------------------------------------------------------------------ ワールドの画面に映っているページ（EF2-7）
 
     @Test
     @DisplayName("近くにいない人の要求は断り、サーバーが見せた人には許す（ログアウトまで）")
@@ -258,7 +258,7 @@ class UiAccessTest {
     }
 
     @Test
-    @DisplayName("画面が無くなれば、場所に縛られない頁に戻る")
+    @DisplayName("画面が無くなれば、場所に縛られないページに戻る")
     void aRemovedScreenNoLongerRestrictsItsPage() {
         BlockEntity screen = TestBlockEntityHelper.createMockScreen(new BlockPos(1, 2, 3), PLACED);
         page(PLACED);
@@ -273,10 +273,10 @@ class UiAccessTest {
     // ------------------------------------------------------------------ 届く値
 
     @Test
-    @DisplayName("頁に無い動作・形の違う動作の名前・長すぎる値は、だれにも渡さない")
+    @DisplayName("ページに無い動作・形の違う動作の名前・長すぎる値は、だれにも渡さない")
     void malformedActionsReachNobody() {
         guard("p", (player, id) -> true);
-        assertFalse(act(alice, ID, "drop_database", ""), "頁に無い");
+        assertFalse(act(alice, ID, "drop_database", ""), "ページに無い");
         assertFalse(act(alice, ID, "go:1", ""), "分けていない字句");
         assertFalse(act(alice, ID, "", ""));
         assertFalse(act(alice, ID, "go", "x".repeat(5000)));

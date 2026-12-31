@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** 頁の欄に打つキーを、誰よりも先に頁へ渡す（{@link PageTyping}）。EMI も同じ所でキーを取るので、先に差し込む（{@code priority}）。 */
+/** ページの欄に打つキーを、誰よりも先にページへ渡す（{@link PageTyping}）。EMI も同じ所でキーを取るので、先に差し込む（{@code priority}）。 */
 @Mixin(value = KeyboardHandler.class, priority = 500)
 public abstract class KeyboardHandlerMixin {
     @Shadow

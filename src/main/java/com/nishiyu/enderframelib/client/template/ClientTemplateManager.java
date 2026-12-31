@@ -124,7 +124,7 @@ public final class ClientTemplateManager {
 
     @Nullable
     private static ClientTemplate loadTemplate(String templateId) {
-        // ゲームのフォルダーに置いた頁（EF11-1）。同じ名前の頁がパックのどこにあっても、置いた方
+        // ゲームのフォルダーに置いたページ（EF11-1）。同じ名前のページがパックのどこにあっても、置いた方
         SourcedText placed = McResourceText.folder().text(templateId);
         if (!placed.isEmpty()) return new ClientTemplate(templateId, placed, () -> McResourceText.folder().text(templateId).text());
         for (String candidate : buildCandidateResourcePaths(templateId)) {

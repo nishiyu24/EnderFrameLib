@@ -17,7 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 起動の間の準備（EF3-4）は、頁を 1 枚開いて描いて閉じ、何も残さない。 */
+/** 起動の間の準備（EF3-4）は、ページを 1 枚開いて描いて閉じ、何も残さない。 */
 class WarmUpTest {
     private final CompletableFuture<Void> engine = new CompletableFuture<>();
     private final List<String> drawn = new ArrayList<>();
@@ -35,7 +35,7 @@ class WarmUpTest {
     }
 
     @Test
-    @DisplayName("読み込みとエンジンの準備が済むまで待ち、頁を 1 度だけ描いて閉じる")
+    @DisplayName("読み込みとエンジンの準備が済むまで待ち、ページを 1 度だけ描いて閉じる")
     void drawsOnePageOnceTheGameHasLoaded() {
         assertFalse(frame(false, false));
         assertFalse(frame(true, false), "エンジンの準備が済んでいない");
@@ -59,7 +59,7 @@ class WarmUpTest {
     }
 
     @Test
-    @DisplayName("描けなくても例外にせず、頁を閉じる")
+    @DisplayName("描けなくても例外にせず、ページを閉じる")
     void aFailureLeavesNothingBehind() {
         engine.complete(null);
         WarmUp failing = new WarmUp(engine, id -> { throw new IllegalStateException("no GPU"); });

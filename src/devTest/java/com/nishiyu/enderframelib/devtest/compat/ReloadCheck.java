@@ -49,7 +49,7 @@ import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁のファイルを直したときの実機の確認（{@code -Dcompat.check=reload}。EF6-1）。{@code src/devTest/resources} の見本（{@code devtest_reload*}）を
+ * ページのファイルを直したときの実機の確認（{@code -Dcompat.check=reload}。EF6-1）。{@code src/devTest/resources} の見本（{@code devtest_reload*}）を
  * 書き換え、開いた画面と世界に置いた画面が、ビルドも {@code /reload} も無しに替わるかを見る。書き換えたファイルは、終わると元に戻す。
  */
 final class ReloadCheck {
@@ -66,7 +66,7 @@ final class ReloadCheck {
             command("fill -3 -60 6 3 -57 9 air", "tp @a 0.5 -60 0.5 0 0",
                     "ef dev place 1 -60 8 north 3 2 enderframelib:devtest_reload_board 96 64 " + BOARD);
             PagesCheck.server(p -> EnderFrameAPI.get().open(p, Ui.template("enderframelib:devtest_reload").instance(PANEL)).set("count", 7));
-            say(until(() -> "one 7 page".equals(panel()), 10_000), "見本の頁が開く（%s）", panel());
+            say(until(() -> "one 7 page".equals(panel()), 10_000), "見本のページが開く（%s）", panel());
             keys();
             saved(ui);
             doing(() -> key(InputConstants.KEY_ESCAPE));
@@ -98,12 +98,12 @@ final class ReloadCheck {
         Files.writeString(file, now.replace(from, to));
     }
 
-    /** F5 は、開発者モードのときだけ効く。F12 は DevTools のキーで、開発の起動では初めから効き、頁には届かない（EF13-7）。 */
+    /** F5 は、開発者モードのときだけ効く。F12 は DevTools のキーで、開発の起動では初めから効き、ページには届かない（EF13-7）。 */
     private static void keys() {
         change();
         doing(() -> key(InputConstants.KEY_F5));
         frames(40);
-        say("one 7 java".equals(panel()), "遊ぶ人の F5 では、頁が替わらない（%s）", panel());
+        say("one 7 java".equals(panel()), "遊ぶ人の F5 では、ページが替わらない（%s）", panel());
         shot("reload-player");
         EnderFrameBuiltInConfig.CURRENT.developerMode = true;
         doing(() -> key(InputConstants.KEY_F5));
@@ -112,7 +112,7 @@ final class ReloadCheck {
         panelOpens();
     }
 
-    /** F12 は DevTools のパネル（{@link PanelCheck}）を開け閉めし、頁には届かない。 */
+    /** F12 は DevTools のパネル（{@link PanelCheck}）を開け閉めし、ページには届かない。 */
     private static void panelOpens() {
         read(PANEL, s -> { s.dom().addEventListener("keydown", e -> s.element("java").setTextContent(((KeyboardEvent) e).getKey())); return ""; }, "");
         doing(() -> key(InputConstants.KEY_F12));
@@ -120,7 +120,7 @@ final class ReloadCheck {
         doing(() -> key(InputConstants.KEY_F12));
         say(until(() -> ClientWebManager.getSession(PanelCheck.PANEL) == null, 3000), "もう 1 度押すと消える");
         doing(() -> key(InputConstants.KEY_F13));
-        say(until(() -> panel().endsWith(" F13"), 3000), "頁にはほかのキーが届き、F12 は届かない（%s）", panel());
+        say(until(() -> panel().endsWith(" F13"), 3000), "ページにはほかのキーが届き、F12 は届かない（%s）", panel());
         change();
     }
 
@@ -135,39 +135,39 @@ final class ReloadCheck {
         shot("reload-css");
         edit(ui.resolve("devtest_reload.html"), "one", "two");
         long html = took(() -> "two 7 page".equals(panel()));
-        say(html >= 0, "HTML を保存すると、頁を読み直し、サーバーの値が残る（%s）", panel());
+        say(html >= 0, "HTML を保存すると、ページを読み直し、サーバーの値が残る（%s）", panel());
         note("保存から替わるまで: CSS %d ms、HTML %d ms", ms, html);
     }
 
-    /** 世界に置いた画面のデータパックの頁。{@code /reload} は打たない。 */
+    /** 世界に置いた画面のデータパックのページ。{@code /reload} は打たない。 */
     private static void placed(Path page) throws IOException {
         doing(() -> showHud(false)); // チャットの帯が、色を見る所に重なる
         say(until(() -> near(world(), RED, 6), 10_000), "置いた画面が映る");
         edit(page, "rgb(192, 0, 0)", "rgb(0, 160, 0)");
         long ms = took(() -> near(world(), GREEN, 6));
-        say(ms >= 0, "データパックの頁を保存すると、置いた画面が替わる");
+        say(ms >= 0, "データパックのページを保存すると、置いた画面が替わる");
         note("保存から、置いた画面が替わるまで: %d ms", ms);
         shot("reload-placed");
         doing(() -> showHud(true));
     }
 
-    /** 見張りの気づかない元（Java の口）の頁は、{@code /reload} で替わる。 */
+    /** 見張りの気づかない元（Java の口）のページは、{@code /reload} で替わる。 */
     private static void reload() {
         AtomicReference<String> page = new AtomicReference<>("<p id=title>one</p><input id=name>");
         PagesCheck.server(p -> EnderFrameAPI.get().open(p, Ui.html(page.get()).session(FORM)).loadFrom(page::get));
-        say(until(() -> "one".equals(text(FORM, "title")), 5000), "サーバーの頁が開く");
+        say(until(() -> "one".equals(text(FORM, "title")), 5000), "サーバーのページが開く");
         type(FORM);
         page.set("<p id=title>two</p><input id=name>");
         sleep(1500);
         boolean before = "one".equals(text(FORM, "title"));
         command("reload");
         say(until(() -> "two".equals(text(FORM, "title")), 20_000) && before && "ab".equals(typed(FORM)),
-                "/reload で、開いている頁が替わり、打った文字が残る（%s・%s）", text(FORM, "title"), typed(FORM));
+                "/reload で、開いているページが替わり、打った文字が残る（%s・%s）", text(FORM, "title"), typed(FORM));
         doing(() -> key(InputConstants.KEY_ESCAPE));
         until(() -> on(() -> MC.screen == null), 3000);
     }
 
-    /** サーバーが、手元と同じ名前のファイルの入ったパックを配る。配られた頁はサーバーのもの、パックが外れると手元のものに戻る（EF10-4）。 */
+    /** サーバーが、手元と同じ名前のファイルの入ったパックを配る。配られたページはサーバーのもの、パックが外れると手元のものに戻る（EF10-4）。 */
     private static void serverPack() throws IOException {
         String id = "reload:pack";
         Path zip = Files.createTempFile("server-pack", ".zip");
@@ -190,14 +190,14 @@ final class ReloadCheck {
         String during = text(id, "title") + "・" + origin(id);
         doing(() -> MC.getDownloadedPackSource().popPack(pack));
         boolean back = until(() -> before.equals(text(id, "title") + "・" + origin(id)), 60_000);
-        say(own && server && back, "サーバーのパックが同じ名前の頁を配ると、開いている頁が替わってサーバーの頁になり、外れると手元の頁に戻る（%s → %s → %s）",
+        say(own && server && back, "サーバーのパックが同じ名前のページを配ると、開いているページが替わってサーバーのページになり、外れると手元のページに戻る（%s → %s → %s）",
                 before, during, text(id, "title") + "・" + origin(id));
         doing(() -> key(InputConstants.KEY_ESCAPE));
         until(() -> on(() -> MC.screen == null), 3000);
         Files.deleteIfExists(zip);
     }
 
-    /** ゲームのフォルダーに置いた頁（EF11-1）。作るファイルは、この起動のフォルダーの中だけ。 */
+    /** ゲームのフォルダーに置いたページ（EF11-1）。作るファイルは、この起動のフォルダーの中だけ。 */
     private static void placedPages() throws IOException {
         String id = "reload:placed";
         Path folder = Path.of("").toAbsolutePath().resolve("enderframelib/pages/check");
@@ -209,23 +209,23 @@ final class ReloadCheck {
             Files.write(folder.resolve("pic.png"), png(40, 0xFFFFFF00));
             PagesCheck.server(p -> EnderFrameAPI.get().open(p, Ui.template("pages:check/shop").instance(id)));
             say(until(() -> text(id, "title").equals("one") && near(background(), RED, 6) && picture(id) == 40, 10_000) && origin(id) == PageOrigin.OWN,
-                    "フォルダーに置いただけの頁が、相対の名前の CSS と画像ごと、手元の頁として開く（%s・画像の幅 %d）", origin(id), picture(id));
+                    "フォルダーに置いただけのページが、相対の名前の CSS と画像ごと、手元のページとして開く（%s・画像の幅 %d）", origin(id), picture(id));
             shot("reload-placed");
             Files.writeString(folder.resolve("look.css"), "body{background:rgb(0, 160, 0)}");
             Files.write(folder.resolve("pic.png"), png(90, 0xFF00FFFF));
             long ms = took(() -> near(background(), GREEN, 6) && picture(id) == 90);
             Files.writeString(folder.resolve("shop.html"), page.replace("one", "two"));
             long html = took(() -> text(id, "title").equals("two"));
-            say(ms >= 0 && html >= 0, "保存すると、CSS・画像・HTML のどれも開いた頁に出る（CSS と画像 %d ms、HTML %d ms）", ms, html);
+            say(ms >= 0 && html >= 0, "保存すると、CSS・画像・HTML のどれも開いたページに出る（CSS と画像 %d ms、HTML %d ms）", ms, html);
             shot("reload-placed-saved");
             doing(() -> key(InputConstants.KEY_ESCAPE));
             until(() -> on(() -> MC.screen == null), 3000);
 
             Files.writeString(folder.resolve("later.html"), page.replace("one", "served"));
             command("ef open @a pages:check/later");
-            say(until(() -> shown("served") && near(background(), GREEN, 6), 10_000), "起動した後に置いた頁を、コマンドで開ける（サーバーの頁）");
+            say(until(() -> shown("served") && near(background(), GREEN, 6), 10_000), "起動した後に置いたページを、コマンドで開ける（サーバーのページ）");
             Files.writeString(folder.resolve("later.html"), page.replace("one", "served again"));
-            say(took(() -> shown("served again")) >= 0, "サーバーの頁も、保存すると替わる");
+            say(took(() -> shown("served again")) >= 0, "サーバーのページも、保存すると替わる");
             shot("reload-placed-served");
             doing(() -> key(InputConstants.KEY_ESCAPE));
             until(() -> on(() -> MC.screen == null), 3000);
@@ -234,7 +234,7 @@ final class ReloadCheck {
         }
     }
 
-    /** 開いている画面の頁の題が {@code title} で、画像も出ているか。 */
+    /** 開いている画面のページの題が {@code title} で、画像も出ているか。 */
     private static boolean shown(String title) {
         return on(() -> MC.screen instanceof EnderScreen s ? s.support().sessionId() : null) instanceof String id && text(id, "title").equals(title) && picture(id) == 90;
     }

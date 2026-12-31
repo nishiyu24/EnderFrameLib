@@ -13,11 +13,11 @@ import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 世界に貼った面（ブロック・ホログラム）への入力の、Minecraft の側（M4-6a で {@code ClientScreenInteractionManager} から出した）: 照準の先の頁を
- * 探し、攻撃・使用のキーとホイールを、世界の代わりに頁へ渡す（何を渡すかは {@link SurfacePointer}）。画面とホログラムの描画を使うので画面の
+ * 世界に貼った面（ブロック・ホログラム）への入力の、Minecraft の側（M4-6a で {@code ClientScreenInteractionManager} から出した）: 照準の先のページを
+ * 探し、攻撃・使用のキーとホイールを、世界の代わりにページへ渡す（何を渡すかは {@link SurfacePointer}）。画面とホログラムの描画を使うので画面の
  * パッケージに置く（セッションの操作 {@code ClientScreenInteractionManager} は描画も画面も知らない）。
  *
- * <p>頁へ渡すのは、照準が操作できる頁に当たっていて、しゃがんでいない間だけ（EF5-1）。しゃがめば普通に掘れて置ける。掘れなくする保護ではない。</p>
+ * <p>ページへ渡すのは、照準が操作できるページに当たっていて、しゃがんでいない間だけ（EF5-1）。しゃがめば普通に掘れて置ける。掘れなくする保護ではない。</p>
  *
  * <p>押下は、Minecraft が tick の中でキーの押下を使う前に、同じ所（{@link KeyMapping#consumeClick}）から取る。割り当て直したキーでも、ほかの MOD が
  * キーを押したことにしても届き、取った押下は世界に効かない。押し続けている間に Minecraft が繰り返す掘る・使うは、
@@ -61,7 +61,7 @@ public final class WorldSurfaceInput {
     private boolean onInteraction(boolean attack, boolean use) {
         Minecraft mc = Minecraft.getInstance();
         if (!attack && !use || !pointer.holding() && usable(mc) == null) return false;
-        if (attack && mc.gameMode != null) mc.gameMode.stopDestroyBlock(); // 掘っている途中で頁の上へ来た
+        if (attack && mc.gameMode != null) mc.gameMode.stopDestroyBlock(); // 掘っている途中でページの上へ来た
         return true;
     }
 
@@ -70,12 +70,12 @@ public final class WorldSurfaceInput {
         return aim != null && SurfacePointer.wheel(aim, dx, dy);
     }
 
-    /** 照準の先の、今操作できる頁の点。しゃがんでいる間は無い。 */
+    /** 照準の先の、今操作できるページの点。しゃがんでいる間は無い。 */
     private static @Nullable SurfaceHit usable(Minecraft mc) {
         return mc.player == null || mc.player.isSecondaryUseActive() ? null : aim(mc);
     }
 
-    /** 照準の先の頁の点。空中のホログラムは、照準の先のブロックや生き物より手前にあるときだけ当たる。頁の無い面は、何も指していないのと同じ（EF3-13）。 */
+    /** 照準の先のページの点。空中のホログラムは、照準の先のブロックや生き物より手前にあるときだけ当たる。ページの無い面は、何も指していないのと同じ（EF3-13）。 */
     private static @Nullable SurfaceHit aim(Minecraft mc) {
         SurfaceHit hit = SurfaceHitResolver.fromCrosshair(mc);
         SurfaceHit floating = HologramRenderer.pick(mc);
@@ -87,7 +87,7 @@ public final class WorldSurfaceInput {
         return hit != null && ClientWebManager.getSession(hit.sessionId()) != null ? hit : null;
     }
 
-    /** 押している頁の、今の照準の点。照準が頁を外れていれば、頁の面を広げた先の点（面を向いていなければ null）。 */
+    /** 押しているページの、今の照準の点。照準がページを外れていれば、ページの面を広げた先の点（面を向いていなければ null）。 */
     private static @Nullable SurfaceHit follow(Minecraft mc, SurfaceHit held) {
         SurfaceHit aim = aim(mc);
         if (aim != null && aim.sessionId().equals(held.sessionId())) return aim;

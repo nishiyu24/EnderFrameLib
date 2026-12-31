@@ -16,11 +16,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * コンテナ画面で、ポインターの下の頁の品物と液体（{@code data-item}・{@code data-fluid}・{@code item:} の画像）を JEI に答える（R・U でレシピ）。
- * 頁は、画面まるごとのものと、画面の一部に置いたもの。
+ * コンテナ画面で、ポインターの下のページの品物と液体（{@code data-item}・{@code data-fluid}・{@code item:} の画像）を JEI に答える（R・U でレシピ）。
+ * ページは、画面まるごとのものと、画面の一部に置いたもの。
  *
  * <p>どの画面にも効く口で答えるのは、JEI がこの口を、画面ごとの登録（MOD の作者のもの）の後に聞くから。JEI 19.24 より前の版には
- * この口が無く、コンテナ画面の頁の品物からは引けない（ほかの連携は効く）。</p>
+ * この口が無く、コンテナ画面のページの品物からは引けない（ほかの連携は効く）。</p>
  */
 final class PageIngredients implements IGlobalGuiHandler {
     /** ポインターの下の品物を JEI が強調する四角の一辺（GUI の座標）。 */

@@ -17,22 +17,22 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 画面の一部に置いた頁（公開の {@code EnderPageWidget} の中身。EF8-7）。頁の処理は {@link ScreenPage} が受け持ち、ここは部品としての作法だけを
- * 持つ: 部品の所へ置く・Tab を画面の次の部品へ渡す・押したボタンを必ず離す・画面が閉じたら頁を閉じる。Minecraft のスレッドで使う。
+ * 画面の一部に置いたページ（公開の {@code EnderPageWidget} の中身。EF8-7）。ページの処理は {@link ScreenPage} が受け持ち、ここは部品としての作法だけを
+ * 持つ: 部品の所へ置く・Tab を画面の次の部品へ渡す・押したボタンを必ず離す・画面が閉じたらページを閉じる。Minecraft のスレッドで使う。
  */
 public final class PagePart implements PartSupport {
     /** Tab で止まれる要素。 */
     private static final String FOCUSABLE = "a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]";
-    /** 頁のどの要素の上でもない所。 */
+    /** ページのどの要素の上でもない所。 */
     private static final double AWAY = -1e6;
 
     private final AbstractWidget widget;
     private final Screen screen;
     private final ScreenPage page;
     private boolean loaded;
-    /** フォーカスが外れたので、次に描くときに頁の要素からも外す。 */
+    /** フォーカスが外れたので、次に描くときにページの要素からも外す。 */
     private boolean leaving;
-    /** この頁で押して、まだ離していないボタン（ビット）。 */
+    /** このページで押して、まだ離していないボタン（ビット）。 */
     private int held;
     /** 画面に Tab を渡し直している（{@link #pass}）。 */
     private boolean passing;
@@ -65,7 +65,7 @@ public final class PagePart implements PartSupport {
         if (held == 0 && widget.isMouseOver(mouseX, mouseY)) page.drawTooltip(graphics, Minecraft.getInstance().font, mouseX, mouseY);
     }
 
-    /** 頁を読み、部品の今の所へ置き、値を頁へ写す。 */
+    /** ページを読み、部品の今の所へ置き、値をページへ写す。 */
     void beforeDraw() {
         if (!loaded || page.session() == null) page.load(false);
         loaded = true;
@@ -75,7 +75,7 @@ public final class PagePart implements PartSupport {
         page.beforeFrame();
     }
 
-    /** 頁の上のマウス。画面が渡した位置が本物のマウスなら、GUI の単位に丸める前の位置（上に別の画面がある間などは、画面が渡した位置）。 */
+    /** ページの上のマウス。画面が渡した位置が本物のマウスなら、GUI の単位に丸める前の位置（上に別の画面がある間などは、画面が渡した位置）。 */
     private double[] mouse(int mouseX, int mouseY) {
         double[] real = page.mouse();
         double x = page.toWebX(mouseX), y = page.toWebY(mouseY);
@@ -117,7 +117,7 @@ public final class PagePart implements PartSupport {
     }
 
     /**
-     * エンジンの Tab は、頁の終わりまで来ると初めへ戻る。部品では、そこで頁を出て、画面の次の部品へ渡す。論理の側が塞がっていて、出るかがまだ
+     * エンジンの Tab は、ページの終わりまで来ると初めへ戻る。部品では、そこでページを出て、画面の次の部品へ渡す。論理の側が塞がっていて、出るかがまだ
      * 分からなければ、分かったときに渡す。
      */
     private boolean tab(int scanCode, int modifiers) {
@@ -152,7 +152,7 @@ public final class PagePart implements PartSupport {
         }, () -> false);
     }
 
-    /** 頁を出ると後から分かった Tab を、画面へ渡し直す（その間に、ほかの部品へ移っていなければ）。 */
+    /** ページを出ると後から分かった Tab を、画面へ渡し直す（その間に、ほかの部品へ移っていなければ）。 */
     private void pass(int scanCode, int modifiers) {
         if (!widget.isFocused()) return;
         blur();
@@ -185,14 +185,14 @@ public final class PagePart implements PartSupport {
     @Override
     public void focusChanged(boolean before, boolean now) {
         if (!now) {
-            leaving |= before; // Minecraft は押すたびに外して付け直すので、頁の要素から外すのは、次に描くときまで待つ
+            leaving |= before; // Minecraft は押すたびに外して付け直すので、ページの要素から外すのは、次に描くときまで待つ
             return;
         }
         boolean again = leaving;
         leaving = false;
         Minecraft mc = Minecraft.getInstance();
         if (before || again || mc == null || !mc.getLastInputType().isKeyboard()) return;
-        page.keyPressed(GLFW.GLFW_KEY_TAB, 0, GlfwKeys.heldModifiers() & GLFW.GLFW_MOD_SHIFT); // Tab で入ってきた: 頁の端の要素へ
+        page.keyPressed(GLFW.GLFW_KEY_TAB, 0, GlfwKeys.heldModifiers() & GLFW.GLFW_MOD_SHIFT); // Tab で入ってきた: ページの端の要素へ
     }
 
     private void blur() {

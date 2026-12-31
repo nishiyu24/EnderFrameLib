@@ -25,7 +25,7 @@ import java.util.stream.Stream;
 
 /**
  * データパック内の "data/<namespace>/enderframe_ui/<path>.html" (.htm / .md / .css) を読み込み、
- * コマンドやスクリプトから ID ("namespace:path") で呼び出せるようにするマネージャー。サーバーのゲームのフォルダーに置いた頁（{@link PageFolder}）も、
+ * コマンドやスクリプトから ID ("namespace:path") で呼び出せるようにするマネージャー。サーバーのゲームのフォルダーに置いたページ（{@link PageFolder}）も、
  * ここから引く。同じ名前なら、置いた方。
  */
 public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Map<ResourceLocation, SourcedText>> {
@@ -41,7 +41,7 @@ public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Ma
         return readAll(resourceManager);
     }
 
-    /** 今のデータパックの頁と CSS（どのスレッドからでもよい）。 */
+    /** 今のデータパックのページと CSS（どのスレッドからでもよい）。 */
     static Map<ResourceLocation, SourcedText> readAll(ResourceManager resourceManager) {
         Map<ResourceLocation, SourcedText> map = new ConcurrentHashMap<>();
         Map<ResourceLocation, Resource> resources = resourceManager.listResources(FOLDER,
@@ -89,7 +89,7 @@ public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Ma
         EnderFrameLib.LOGGER.info("Loaded {} EnderFrame UI entries from datapacks.", entryCount());
     }
 
-    /** 読んだものに入れ替える。開いている頁を読み直すのは {@link UIStateManager#readPagesAgain}。 */
+    /** 読んだものに入れ替える。開いているページを読み直すのは {@link UIStateManager#readPagesAgain}。 */
     static void load(Map<ResourceLocation, SourcedText> files) {
         LOADED_UIS.keySet().retainAll(files.keySet());
         LOADED_UIS.putAll(files);
@@ -122,7 +122,7 @@ public class EnderFrameDataPackManager extends SimplePreparableReloadListener<Ma
         return page != null ? page.text() : null;
     }
 
-    /** {@code idStr} の頁か CSS と、その出どころ（無ければ null）。1 人で遊ぶ世界では、クライアントもここから読む。 */
+    /** {@code idStr} のページか CSS と、その出どころ（無ければ null）。1 人で遊ぶ世界では、クライアントもここから読む。 */
     static SourcedText find(String idStr) {
         ResourceLocation id = idStr == null || idStr.isEmpty() ? null : ResourceLocation.tryParse(idStr.trim());
         return id != null ? find(id) : null;

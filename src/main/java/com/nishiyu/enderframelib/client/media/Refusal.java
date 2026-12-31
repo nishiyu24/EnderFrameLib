@@ -6,12 +6,12 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 import org.jetbrains.annotations.Nullable;
 
-/** 遊ぶ人の設定か yt-dlp のせいで、頁に出ない画像・動画の理由と、そのサイトの名前（EF5-3）。無い画像や壊れた動画は、遊ぶ人には直せないので数えない。 */
+/** 遊ぶ人の設定か yt-dlp のせいで、ページに出ない画像・動画の理由と、そのサイトの名前（EF5-3）。無い画像や壊れた動画は、遊ぶ人には直せないので数えない。 */
 public record Refusal(RefusalReason why, String site) {
     public static final String YOUTUBE_SITE = "youtube.com";
     /** YouTube の動画そのものを流すサイト（yt-dlp の答えの URL）。 */
     public static final String YOUTUBE_STREAMS = "googlevideo.com";
-    /** サイトの名前はサーバーの頁が決め、知らせと設定の画面に出すので、名前に使える文字だけにする。 */
+    /** サイトの名前はサーバーのページが決め、知らせと設定の画面に出すので、名前に使える文字だけにする。 */
     private static final Pattern NAME = Pattern.compile("[a-z0-9.-]{1,253}");
 
     /** 読めなかった画像 {@code src} の理由（遊ぶ人に直せなければ null）。 */

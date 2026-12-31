@@ -28,7 +28,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** サーバーのゲームのフォルダーに置いた頁を、サーバーの頁として配る（EF11-1）。 */
+/** サーバーのゲームのフォルダーに置いたページを、サーバーのページとして配る（EF11-1）。 */
 class PlacedServerPagesTest {
     private static final ResourceLocation SHOP = ResourceLocation.parse("pages:shop");
 
@@ -67,7 +67,7 @@ class PlacedServerPagesTest {
     }
 
     @Test
-    @DisplayName("頁と、相対の名前の CSS と、頁の名前を送る。保存したら、見ている人へ 1 度だけ送り直す")
+    @DisplayName("ページと、相対の名前の CSS と、ページの名前を送る。保存したら、見ている人へ 1 度だけ送り直す")
     void aPlacedPageIsServedAndFollowsTheFile() throws IOException {
         UIStateImpl state = UiOpener.loadUi("board", SHOP, 320, 200);
         SentPackets sent = SentPackets.of(state);
@@ -111,7 +111,7 @@ class PlacedServerPagesTest {
     }
 
     @Test
-    @DisplayName("コマンドの候補と、選べるサイトに出る。同じ名前のデータパックの頁より先。後から置いた頁も、すぐ開ける")
+    @DisplayName("コマンドの候補と、選べるサイトに出る。同じ名前のデータパックのページより先。後から置いたページも、すぐ開ける")
     void placedPagesAreListed() throws IOException {
         EnderFrameDataPackManager.load(Map.of(SHOP, SourcedText.own("<p>datapack</p>"), ResourceLocation.parse("mymod:map"), SourcedText.own("<p>map</p>")));
         assertEquals("[mymod:map, pages:shop]", EnderFrameDataPackManager.getAvailableShortIds().stream().sorted().toList().toString());
@@ -122,7 +122,7 @@ class PlacedServerPagesTest {
     }
 
     @Test
-    @DisplayName("消えた頁を見ている人には、今の頁を見せ続ける")
+    @DisplayName("消えたページを見ている人には、今のページを見せ続ける")
     void aDeletedPageStays() throws IOException {
         UIStateImpl state = UiOpener.loadUi("board", SHOP, 320, 200);
         SentPackets sent = SentPackets.of(state);

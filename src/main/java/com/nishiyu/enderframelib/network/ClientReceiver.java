@@ -11,7 +11,7 @@ import java.util.Map;
  */
 public interface ClientReceiver {
 
-    /** 頁と値の全体が届いた。 */
+    /** ページと値の全体が届いた。 */
     void openUi(OpenUiS2CPacket packet);
 
     /** 値の差分が届いた。 */

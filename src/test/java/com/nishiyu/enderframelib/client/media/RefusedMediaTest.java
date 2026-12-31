@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 頁の画像・動画が、遊ぶ人の設定のせいで出ないことに気付き、許したら頁を読み直さずに出す（EF5-3）。 */
+/** ページの画像・動画が、遊ぶ人の設定のせいで出ないことに気付き、許したらページを読み直さずに出す（EF5-3）。 */
 class RefusedMediaTest {
     private boolean external, ytDlp, blockPrivate;
     private Set<String> sites;
@@ -132,7 +132,7 @@ class RefusedMediaTest {
     }
 
     @Test
-    @DisplayName("許したサイトが一覧に無いサイトへ転送したら、転送の先を挙げる。許すと、頁を読み直さずに映る")
+    @DisplayName("許したサイトが一覧に無いサイトへ転送したら、転送の先を挙げる。許すと、ページを読み直さずに映る")
     void theRedirectTargetIsNamedAndShownOnceAllowed() throws Exception {
         allow(true, false, "127.0.0.1");
         McImages images = new McImages(new PackImages(n -> null), new ServerImages(), n -> n);

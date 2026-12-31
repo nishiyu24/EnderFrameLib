@@ -13,7 +13,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 画面（{@link AbstractEnderScreen}）のホイールが、配布の頁（品物とブロックの頁）の内側のスクロール領域を回す（M6f-7H-7）。ゲームの中では
+ * 画面（{@link AbstractEnderScreen}）のホイールが、配布のページ（品物とブロックのページ）の内側のスクロール領域を回す（M6f-7H-7）。ゲームの中では
  * 窓へ送ったホイールの知らせが素の画面（クリエイティブのインベントリ）にも届かず確かめられないので、画面の口から論理の側までをここで見る。
  */
 public class PageWheelScrollTest {
@@ -55,7 +55,7 @@ public class PageWheelScrollTest {
         SessionTesting.step(session);
         double before = scrollTop(session);
 
-        assertTrue(screen.mouseScrolled(266, 166, 0, -1), "頁の上のホイールを画面が使わない");
+        assertTrue(screen.mouseScrolled(266, 166, 0, -1), "ページの上のホイールを画面が使わない");
         for (int i = 0; i < 30; i++) SessionTesting.step(session); // 1 目盛りは減速して動く（ビューの時刻で進む）
 
         double after = scrollTop(session);

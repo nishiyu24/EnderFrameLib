@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import org.junit.jupiter.api.Test;
 
-/** 照準の先の画面のブロックを、頁として操作するか、ただのブロックとして扱うか（EF5-1）。 */
+/** 照準の先の画面のブロックを、ページとして操作するか、ただのブロックとして扱うか（EF5-1）。 */
 public class SurfaceHitResolverTest {
 
     private record Screen(boolean isActive, boolean isInteractive) implements WebScreenBlockEntity {

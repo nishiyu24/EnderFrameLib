@@ -31,7 +31,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * サーバーの状態（{@link UIState}）とテンプレートで動く機械の見本（EF2-1。開発の起動だけにあり、配布 JAR に入らない）。命令
- * {@code /efdev machine} で開く。開いている間、サーバーが {@code count} を 0.5 秒ごとに増やし、頁のボタンが {@code pressed} を増やすので、
+ * {@code /efdev machine} で開く。開いている間、サーバーが {@code count} を 0.5 秒ごとに増やし、ページのボタンが {@code pressed} を増やすので、
  * JEI のレシピなど別の画面から戻った後も値とボタンが生きているかを見られる。
  */
 @EventBusSubscriber(modid = EnderFrameLib.MODID)

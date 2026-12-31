@@ -39,7 +39,7 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 専用サーバーに 2 人でつなぐ実機の確認（{@code -Dcompat.check=duo}。EF7-3・EF1-3）: 同じ頁・大きい頁・追跡表示・見ている物の値・世界の画面と
+ * 専用サーバーに 2 人でつなぐ実機の確認（{@code -Dcompat.check=duo}。EF7-3・EF1-3）: 同じページ・大きいページ・追跡表示・見ている物の値・世界の画面と
  * ホログラムが 2 人に届くこと、押した人の区別、権限の無い人の拒否、入り直し。起動は {@code scripts/duo-check.sh}。1 人目（{@code Dev}）だけが
  * 権限を持つ。{@code compat.server} がサーバーの宛先、{@code compat.meet} が 2 人の待ち合わせの印を置くフォルダー。
  */
@@ -79,12 +79,12 @@ final class DuoCheck {
         doing(Worlds::leave);
     }
 
-    // ------------------------------------------------------------------ 同じ頁
+    // ------------------------------------------------------------------ 同じページ
 
-    /** 2 人で 1 つの頁を分け合う: 値は 2 人に届き、押した人が分かり、欄に打った字は混ざらない。 */
+    /** 2 人で 1 つのページを分け合う: 値は 2 人に届き、押した人が分かり、欄に打った字は混ざらない。 */
     private static void shared() {
         ops("efdev duo page");
-        say(until(() -> on(() -> MC.screen instanceof UiScreen) && "0".equals(OnPage.text("#n")), 15_000), "同じ頁が開く（%s）", OnPage.text("#n"));
+        say(until(() -> on(() -> MC.screen instanceof UiScreen) && "0".equals(OnPage.text("#n")), 15_000), "同じページが開く（%s）", OnPage.text("#n"));
         meet("open");
         if (first) press(3);
         pressed("1 人目が 3 回押す", 3, FIRST);
@@ -104,7 +104,7 @@ final class DuoCheck {
         meet("left");
         if (first) {
             press(1);
-            say(until(() -> "26".equals(OnPage.text("#n")), 5000), "1 人が閉じても、残った人の頁は動き続ける（%s）", OnPage.text("#n"));
+            say(until(() -> "26".equals(OnPage.text("#n")), 5000), "1 人が閉じても、残った人のページは動き続ける（%s）", OnPage.text("#n"));
             leavePage();
         }
         meet("closed");
@@ -119,7 +119,7 @@ final class DuoCheck {
     }
 
     private static void pressed(String what, int n, String by) {
-        say(until(() -> String.valueOf(n).equals(OnPage.text("#n")) && by.equals(OnPage.text("#who")), 5000), "%sと、2 人の頁に届く（%s、押した人 %s）", what, OnPage.text("#n"), OnPage.text("#who"));
+        say(until(() -> String.valueOf(n).equals(OnPage.text("#n")) && by.equals(OnPage.text("#who")), 5000), "%sと、2 人のページに届く（%s、押した人 %s）", what, OnPage.text("#n"), OnPage.text("#who"));
         meet("pressed-" + n);
     }
 
@@ -132,26 +132,26 @@ final class DuoCheck {
         if (on(() -> MC.screen != null)) say(false, "Esc で閉じない");
     }
 
-    // ------------------------------------------------------------------ 大きい頁（EF1-3）
+    // ------------------------------------------------------------------ 大きいページ（EF1-3）
 
     private static void big() {
         long from = System.currentTimeMillis();
         ops("efdev duo big 100 5000");
         boolean open = until(() -> on(() -> MC.screen instanceof UiScreen) && "5000".equals(OnPage.text("#last")), 30_000);
-        say(open && connected(), "CSS 100 KB・5,000 要素の頁が届き、切断されない（%s）", OnPage.text("#last"));
-        note("大きい頁が開くまで %d ms", System.currentTimeMillis() - from);
+        say(open && connected(), "CSS 100 KB・5,000 要素のページが届き、切断されない（%s）", OnPage.text("#last"));
+        note("大きいページが開くまで %d ms", System.currentTimeMillis() - from);
         meet("big");
         leavePage();
         meet("big-closed");
         ops("efdev duo big 3000 10");
         sleep(2000);
-        say(connected() && on(() -> MC.screen == null), "上限を超える頁は開かず、切断もされない（画面 %s）", on(() -> String.valueOf(MC.screen)));
+        say(connected() && on(() -> MC.screen == null), "上限を超えるページは開かず、切断もされない（画面 %s）", on(() -> String.valueOf(MC.screen)));
         meet("too-big");
     }
 
     // ------------------------------------------------------------------ サーバーのファイルの画像（EF11-5）
 
-    /** サーバーのフォルダーとデータパックに置いただけの画像が、2 人の頁に出る。渡せない物は出ず、届く間も押した返事が来る。替えると、開いたままの頁に出る。 */
+    /** サーバーのフォルダーとデータパックに置いただけの画像が、2 人のページに出る。渡せない物は出ず、届く間も押した返事が来る。替えると、開いたままのページに出る。 */
     private static void pictures() {
         ops("efdev duo pictures");
         until(() -> on(() -> MC.screen instanceof UiScreen) && OnPage.at("#n") != null, 15_000);
@@ -169,7 +169,7 @@ final class DuoCheck {
         shot("duo-pictures-" + me);
         meet("pictures");
         ops("efdev duo pictures change");
-        say(until(() -> width("logo") == 32, 5000), "サーバーで替えた画像が、開いたままの頁に出る（%s）", width("logo"));
+        say(until(() -> width("logo") == 32, 5000), "サーバーで替えた画像が、開いたままのページに出る（%s）", width("logo"));
         shot("duo-pictures-changed-" + me);
         meet("pictures-changed");
         leavePage();
@@ -276,7 +276,7 @@ final class DuoCheck {
     private static void again() throws IOException {
         if (!first) {
             doing(Worlds::leave);
-            say(until(() -> on(() -> MC.level == null) && ClientWebManager.getSession(DuoServer.WALL) == null, 10_000), "抜けると、世界の画面の頁が残らない");
+            say(until(() -> on(() -> MC.level == null) && ClientWebManager.getSession(DuoServer.WALL) == null, 10_000), "抜けると、世界の画面のページが残らない");
         }
         meet("gone");
         if (first) say(until(() -> players() == 1, 10_000), "1 人が抜ける（%d 人）", players());
@@ -291,16 +291,16 @@ final class DuoCheck {
     }
 
     private static void cleared() {
-        // 閉じた頁は、すぐ開き直すときのために少し持ってから、見るのをやめる（EF2-3）
+        // 閉じたページは、すぐ開き直すときのために少し持ってから、見るのをやめる（EF2-3）
         boolean none = until(() -> {
             ops("efdev duo viewers");
             sleep(500);
             return "0".equals(text(DuoServer.WALL, "viewers"));
         }, 20_000);
-        say(none, "閉じた頁を見ている人は、サーバーにも残らない（%s 人）", text(DuoServer.WALL, "viewers"));
+        say(none, "閉じたページを見ている人は、サーバーにも残らない（%s 人）", text(DuoServer.WALL, "viewers"));
         meet("counted");
         ops("ef screen clear 1 -60 8", "ef hologram remove duo_holo");
-        say(until(() -> on(() -> ClientWebManager.getSession(DuoServer.WALL) == null) && !near(swatch(), RED, 60), 15_000), "消すと、2 人の画面からも消えて、頁が残らない");
+        say(until(() -> on(() -> ClientWebManager.getSession(DuoServer.WALL) == null) && !near(swatch(), RED, 60), 15_000), "消すと、2 人の画面からも消えて、ページが残らない");
     }
 
     // ------------------------------------------------------------------ 道具

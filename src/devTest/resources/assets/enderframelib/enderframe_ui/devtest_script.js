@@ -1,4 +1,4 @@
-// 頁の <script> の見本（EF12-3）。Rhino が入っているときだけ動く
+// ページの <script> の見本（EF12-3）。Rhino が入っているときだけ動く
 const text = (id, value) => { document.getElementById(id).textContent = value; };
 
 let count = 0;
@@ -18,7 +18,7 @@ document.getElementById('hang').addEventListener('click', () => { while (true) {
 let tick = 0;
 setInterval(() => { tick++; text('tick', tick); }, 100);
 
-// 頁を閉じても、ゲームを終えても残る
+// ページを閉じても、ゲームを終えても残る
 const opened = Number(localStorage.getItem('opened') || 0) + 1;
 localStorage.setItem('opened', opened);
 text('opened', opened);

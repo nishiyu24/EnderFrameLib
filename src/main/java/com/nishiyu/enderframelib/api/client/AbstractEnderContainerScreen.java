@@ -44,9 +44,9 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     private final ScreenSupport support;
     /** {@link #resize} から呼ばれた {@link #init()} の間だけ true。 */
     private boolean resizing;
-    /** この枚の背景と頁を、もう描いたか（{@link #drawPage}）。 */
+    /** この枚の背景とページを、もう描いたか（{@link #drawPage}）。 */
     private boolean pageDrawn;
-    /** 今の押下を品物の枠（バニラのコンテナ画面）へ渡しているか（押した点に枠があった。離すまで頁へ渡さない）。 */
+    /** 今の押下を品物の枠（バニラのコンテナ画面）へ渡しているか（押した点に枠があった。離すまでページへ渡さない）。 */
     private boolean slotPress;
 
     /** A page that fills the window, in a session of its own. */
@@ -269,7 +269,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
     }
 
     /**
-     * 画面の背景と頁を、1 枚に 1 回だけ描く。Minecraft 26 は render の前の段で背景を頼み、その後にほかの MOD が背景の上へ描くので、頁も
+     * 画面の背景とページを、1 枚に 1 回だけ描く。Minecraft 26 は render の前の段で背景を頼み、その後にほかの MOD が背景の上へ描くので、ページも
      * その段で描く。1.21.1 は render の中で頼むので、render が先に描き、二度目は何もしない。
      */
     private void drawPage(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
@@ -278,8 +278,8 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         support.beforeFrame();
         updateViewportTransform();
         support.hover(toWebX(mouseX), toWebY(mouseY));
-        super.renderBackground(guiGraphics, mouseX, mouseY, partialTick); // 頁を描く（renderBg）
-        placeSlots(); // 品物は、今描いた頁の枠に合わせる
+        super.renderBackground(guiGraphics, mouseX, mouseY, partialTick); // ページを描く（renderBg）
+        placeSlots(); // 品物は、今描いたページの枠に合わせる
     }
 
     @Override
@@ -302,7 +302,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
         if (hoveredSlot == null && menu.getCarried().isEmpty()) support.drawTooltip(guiGraphics, this.font, mouseX, mouseY);
     }
 
-    /** 枠の品物だけを、頁の倍率で描く。画面の全体に倍率を掛けると、ほかの MOD がこの画面に描く物までずれる（EF7-4）。 */
+    /** 枠の品物だけを、ページの倍率で描く。画面の全体に倍率を掛けると、ほかの MOD がこの画面に描く物までずれる（EF7-4）。 */
     @Override
     protected void renderSlot(@NotNull GuiGraphics guiGraphics, @NotNull Slot slot) {
         support.drawSlot(guiGraphics, slot, () -> super.renderSlot(guiGraphics, slot));
@@ -329,7 +329,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (slotPress) slotPress = false; // 押下は枠が受けた: 頁は押されていない（離しも渡さない）
+        if (slotPress) slotPress = false; // 押下は枠が受けた: ページは押されていない（離しも渡さない）
         else support.mouseReleased(toWebX(mouseX), toWebY(mouseY), button);
         return super.mouseReleased(mouseX, mouseY, button);
     }
@@ -369,7 +369,7 @@ public abstract class AbstractEnderContainerScreen<T extends AbstractContainerMe
 
     @Override
     public void removed() {
-        // サーバーがコンテナを閉じたとき（ブロックの破壊など）は onClose を通らずここに来る。メニューが開いたままなら頁は閉じない（EF2-1）
+        // サーバーがコンテナを閉じたとき（ブロックの破壊など）は onClose を通らずここに来る。メニューが開いたままならページは閉じない（EF2-1）
         support.removed(this::comeback);
         super.removed();
     }

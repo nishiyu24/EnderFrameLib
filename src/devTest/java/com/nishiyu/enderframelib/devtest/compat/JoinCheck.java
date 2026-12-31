@@ -22,7 +22,7 @@ import net.neoforged.fml.ModList;
 
 /**
  * EnderFrameLib の無いサーバーにつなぐ実機の確認（{@code -Dcompat.check=join}。EF10-1）: 入れて、クライアントだけの画面と HUD が動き、サーバーへ
- * 送る物のある頁でも切断されない。KubeJS があれば、クライアントの台本の頁も見る（EF12-4）。起動は {@code scripts/join-check.py}。
+ * 送る物のあるページでも切断されない。KubeJS があれば、クライアントの台本のページも見る（EF12-4）。起動は {@code scripts/join-check.py}。
  */
 final class JoinCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -41,12 +41,12 @@ final class JoinCheck {
         say(until(() -> on(() -> MC.level == null), 10_000), "抜けられる");
     }
 
-    /** DevTools も入れたクライアントで、本体だけのサーバーへ（EF13-11）。サーバーの頁は、起動した台本が開く。 */
+    /** DevTools も入れたクライアントで、本体だけのサーバーへ（EF13-11）。サーバーのページは、起動した台本が開く。 */
     private static void withTools() {
         DuoCheck.join();
         say(connected(), "入れる");
         say(on(() -> EnderFrameClientAPI.get().isInstalledOnServer()), "サーバーに EnderFrameLib があると分かる");
-        say(until(() -> on(() -> MC.screen instanceof UiScreen) && "join".equals(OnPage.text("#n")), 30_000), "サーバーの頁が開く");
+        say(until(() -> on(() -> MC.screen instanceof UiScreen) && "join".equals(OnPage.text("#n")), 30_000), "サーバーのページが開く");
         doing(() -> MC.screen.onClose());
         ask("ef dev desktop");
         say(until(() -> on(() -> MC.screen instanceof LinuxDesktopScreen), 10_000), "/ef dev desktop が、自分のゲームで開く");
@@ -72,7 +72,7 @@ final class JoinCheck {
         say(!on(() -> EnderFrameClientAPI.get().isInstalledOnServer()), "サーバーに EnderFrameLib が無いと分かる");
 
         ClientSession hud = on(() -> EnderFrameClientAPI.get().hud(Ui.html(HUD).session("join_hud")));
-        ClientSession boards = on(() -> EnderFrameClientAPI.get().hud(Ui.html(TrackersCheck.PAGE).session("join_boards"))); // 実体の値を頼む頁
+        ClientSession boards = on(() -> EnderFrameClientAPI.get().hud(Ui.html(TrackersCheck.PAGE).session("join_boards"))); // 実体の値を頼むページ
         String me = on(() -> MC.getUser().getName());
         say(until(() -> me.equals(ReloadCheck.text("join_hud", "hud")), 10_000), "HUD が出て、手元の値が入る（%s）", ReloadCheck.text("join_hud", "hud"));
 
@@ -85,7 +85,7 @@ final class JoinCheck {
         OnPage.click(OnPage.at("#server")); // 送る先が無い動作
         shot("join-page");
         sleep(3000);
-        say(connected() && on(() -> MC.screen instanceof UiScreen), "サーバーへ送る物のある頁でも、切断されない（画面 %s）", on(() -> String.valueOf(MC.screen)));
+        say(connected() && on(() -> MC.screen instanceof UiScreen), "サーバーへ送る物のあるページでも、切断されない（画面 %s）", on(() -> String.valueOf(MC.screen)));
         doing(page::close);
         if (ModList.get().isLoaded("kubejs")) KubeCheck.local();
         doing(boards::close);

@@ -36,7 +36,7 @@ public final class ClientViews {
      * 知らせる。M6f-7G-1）。
      */
     private static final java.util.Map<View, com.nishiyu.enderframelib.client.media.McImages> LIVE = new java.util.WeakHashMap<>();
-    /** 全ての頁が分け合う画像: 資源パックの物と、サーバーに頼んだ物。 */
+    /** 全てのページが分け合う画像: 資源パックの物と、サーバーに頼んだ物。 */
     private record SharedImages(com.nishiyu.enderframelib.client.media.PackImages pack, com.nishiyu.enderframelib.client.media.ServerImages server) {}
     private static final SharedImages IMAGES = new SharedImages(new com.nishiyu.enderframelib.client.media.PackImages(ClientViews::resourceBytes), new com.nishiyu.enderframelib.client.media.ServerImages());
     /** Minecraft の窓（GLFW の窓の値を返す。null なら CPU で描く）。 */
@@ -80,7 +80,7 @@ public final class ClientViews {
      * 大きさ {@code width × height}（CSS px）・細かさ {@code dpr} の空のビューを作る。{@code configure} で拡張を足す。GPU のビューは
      * Minecraft の描画スレッドから呼ぶ。
      *
-     * @param names 頁に書いてある画像の名前の読み方（{@link PageFiles#images}）
+     * @param names ページに書いてある画像の名前の読み方（{@link PageFiles#images}）
      */
     public static View create(int width, int height, float dpr, com.nishiyu.enderframelib.client.media.ImageNames names, java.util.function.Consumer<View.Builder> configure) {
         // HTTP と資源パックの画像はビューごとの画像の口（M6f-7G-1。以前は global の文脈の固有サイズの解決と SVG の取得元）
@@ -182,10 +182,10 @@ public final class ClientViews {
         PageMemory.trim();
     }
 
-    /** 覚えている資源パックの画像を忘れる: 次に引く頁が、ファイルから読み直す。 */
+    /** 覚えている資源パックの画像を忘れる: 次に引くページが、ファイルから読み直す。 */
     public static void forgetPackImages() { IMAGES.pack.forget(); }
 
-    /** ゲームのフォルダーに置いたファイル {@code names} が替わったか、出来た: 使っている頁に引き直させる（EF11-1）。 */
+    /** ゲームのフォルダーに置いたファイル {@code names} が替わったか、出来た: 使っているページに引き直させる（EF11-1）。 */
     public static void filesChanged(java.util.Set<String> names) {
         IMAGES.pack.forget(names);
         Running r = current();
@@ -196,10 +196,10 @@ public final class ClientViews {
     /** サーバーに頼んだ画像（EF11-5）。 */
     public static com.nishiyu.enderframelib.client.media.ServerImages serverImages() { return IMAGES.server; }
 
-    /** 前に渡された画像が、サーバーで替わった: 使っている頁に引き直させる。 */
+    /** 前に渡された画像が、サーバーで替わった: 使っているページに引き直させる。 */
     public static void serverImageChanged() { for (View view : live()) view.invalidate().images(); }
 
-    /** 外部のメディアの許可が変わった: 開いている頁で出なかった画像と動画を、引き直す（EF5-3）。 */
+    /** 外部のメディアの許可が変わった: 開いているページで出なかった画像と動画を、引き直す（EF5-3）。 */
     public static void mediaAllowanceChanged() {
         java.util.List<com.nishiyu.enderframelib.client.media.McImages> open;
         synchronized (LOCK) {
@@ -210,7 +210,7 @@ public final class ClientViews {
         for (var images : open) images.allowanceChanged();
     }
 
-    /** {@code <link href>}・{@code @import} の本文（MOD の資源の名前。無ければ null でエンジンの既定の解決へ回す）。頁のビューは {@link PageFiles#style} に替える。 */
+    /** {@code <link href>}・{@code @import} の本文（MOD の資源の名前。無ければ null でエンジンの既定の解決へ回す）。ページのビューは {@link PageFiles#style} に替える。 */
     private static String resourceText(String name) {
         String text = com.nishiyu.enderframelib.resource.McResourceText.read(name).text();
         return text.isEmpty() ? null : text;

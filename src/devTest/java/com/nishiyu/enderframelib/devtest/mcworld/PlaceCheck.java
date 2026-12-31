@@ -102,7 +102,7 @@ final class PlaceCheck {
         }
         look(0, 0.5, new Vec3(0, Y + 1, 4));
         shot("place-done");
-        result(all && on(() -> Monitor.at(MC.level, MonitorCheck.MAIN) instanceof Monitor m && m.getScreenWidth() == 4 && m.getScreenHeight() == 2) && idle(), "手で置いて 1 枚にしても、頁も中の世界もできない");
+        result(all && on(() -> Monitor.at(MC.level, MonitorCheck.MAIN) instanceof Monitor m && m.getScreenWidth() == 4 && m.getScreenHeight() == 2) && idle(), "手で置いて 1 枚にしても、ページも中の世界もできない");
         result(worst < MOST, "置いても重くならない（一番長いフレームが " + MOST + " ms より短い）", each, String.format(Locale.ROOT, "何もしない %.1f、ガラス %.1f", calm, glass));
     }
 

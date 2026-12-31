@@ -21,7 +21,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 仮の値の読み方と、頁を開くコード（EF13-3）。 */
+/** 仮の値の読み方と、ページを開くコード（EF13-3）。 */
 class PageCodeTest {
     private static Map<String, Object> values() {
         Map<String, Object> values = new LinkedHashMap<>();

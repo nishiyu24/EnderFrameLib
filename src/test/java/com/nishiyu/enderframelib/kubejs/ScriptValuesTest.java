@@ -16,7 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 台本の値を頁の値にする（EF12-2）。台本から渡る本物の値は、KubeScriptGameTest が見る。 */
+/** 台本の値をページの値にする（EF12-2）。台本から渡る本物の値は、KubeScriptGameTest が見る。 */
 class ScriptValuesTest {
 
     @Test
@@ -50,7 +50,7 @@ class ScriptValuesTest {
     }
 
     @Test
-    @DisplayName("頁に出せない値は、鍵の名前つきで断る。自分を含む表で、サーバーを止めない")
+    @DisplayName("ページに出せない値は、鍵の名前つきで断る。自分を含む表で、サーバーを止めない")
     void whatCannotBeShownIsRefusedByName() {
         String said = assertThrows(IllegalArgumentException.class, () -> ScriptValues.plain("goods", List.of(Map.of("made", new Thread())))).getMessage();
         assertTrue(said.contains("'goods[0].made' is a Thread"), said);

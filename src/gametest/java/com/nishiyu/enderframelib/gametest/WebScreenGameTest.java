@@ -167,7 +167,7 @@ public final class WebScreenGameTest {
         helper.succeed();
     }
 
-    /** 開いた HTML の本文と値が 1 つのパケットで届き、頁を替えると、替えた頁だけがもう一度届く（EF8-2）。 */
+    /** 開いた HTML の本文と値が 1 つのパケットで届き、ページを替えると、替えたページだけがもう一度届く（EF8-2）。 */
     @GameTest(template = TEMPLATE, batch = BATCH_DOCUMENT, timeoutTicks = 200)
     public static void screenHtmlReachesThePlayer(GameTestHelper helper) {
         requireCleanState(helper, "テスト開始前");
@@ -182,15 +182,15 @@ public final class WebScreenGameTest {
         state.addViewer(player);
         OpenUiS2CPacket opened = roundTrip(helper, sent, player, 0, OpenUiS2CPacket.class);
         if (!html.equals(opened.page().html()) || opened.initialState().getInt("count") != 7 || opened.width() != 320) {
-            helper.fail("開いた頁が違います: " + opened);
+            helper.fail("開いたページが違います: " + opened);
         }
 
         state.loadHtml(html); // 同じ本文は送り直さない
         state.flush();
-        if (sent.get(player.getUUID()).size() != 1) helper.fail("同じ頁を送り直しました");
+        if (sent.get(player.getUUID()).size() != 1) helper.fail("同じページを送り直しました");
         state.loadHtml("<p>closed</p>");
         state.flush();
-        if (!"<p>closed</p>".equals(roundTrip(helper, sent, player, 1, OpenUiS2CPacket.class).page().html())) helper.fail("替えた頁が届いていません");
+        if (!"<p>closed</p>".equals(roundTrip(helper, sent, player, 1, OpenUiS2CPacket.class).page().html())) helper.fail("替えたページが届いていません");
         state.close();
 
         EnderFrameServerState.onPlayerLogout(player);

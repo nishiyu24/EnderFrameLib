@@ -21,11 +21,11 @@ import org.jetbrains.annotations.Nullable;
  * 試験 1 つ（JSON のファイル 1 つ）。
  *
  * @param name      名前（ファイル名から {@code .json} を除いたもの）
- * @param page      開く頁（{@code mymod:shop}）
- * @param width     頁の幅（CSS px）
- * @param height    頁の高さ
+ * @param page      開くページ（{@code mymod:shop}）
+ * @param width     ページの幅（CSS px）
+ * @param height    ページの高さ
  * @param scale     1 CSS px を何画素で撮るか
- * @param values    頁に渡す値
+ * @param values    ページに渡す値
  * @param variables テンプレート変数の値（{@code @} 付き）
  * @param tolerance 同じとみなす、色の差（0〜255）
  * @param allow     違ってもよい画素の数

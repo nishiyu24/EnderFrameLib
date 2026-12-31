@@ -47,7 +47,7 @@ public final class ServerPackets implements ClientReceiver {
     /** @param notices テンプレートが無い画面を知らせる先 */
     public ServerPackets(PageNotices notices) { this.notices = notices; }
 
-    /** 頁と値を当て、頼まれた所に出す。文書を触るのはセッションの論理のスレッド（M3f-9b）。 */
+    /** ページと値を当て、頼まれた所に出す。文書を触るのはセッションの論理のスレッド（M3f-9b）。 */
     @Override
     public void openUi(OpenUiS2CPacket packet) {
         String id = packet.instanceId();
@@ -72,7 +72,7 @@ public final class ServerPackets implements ClientReceiver {
         });
     }
 
-    /** これから映す所での頁の大きさ（中身だけの頁は、世界の面が頼んだもの）。 */
+    /** これから映す所でのページの大きさ（中身だけのページは、世界の面が頼んだもの）。 */
     private static PageSize firstSize(OpenUiS2CPacket packet) {
         return switch (packet.placement()) {
             case SCREEN -> ScreenPage.firstSize(packet.width(), packet.height(), false);

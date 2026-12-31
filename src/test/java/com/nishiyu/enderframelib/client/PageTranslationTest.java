@@ -7,7 +7,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 頁の {@code {{i18n:…}}} を、ゲームの言語ファイルの文にする。 */
+/** ページの {@code {{i18n:…}}} を、ゲームの言語ファイルの文にする。 */
 class PageTranslationTest {
     private static final String SESSION = "page_translation";
 
@@ -22,7 +22,7 @@ class PageTranslationTest {
     }
 
     @Test
-    @DisplayName("値の入る文に、頁の値が入る（EF5-6）")
+    @DisplayName("値の入る文に、ページの値が入る（EF5-6）")
     void argumentsAreFilledIn() {
         assertEquals("Save button", shown("{{i18n:gui.narrate.button, 'Save'}}"), "Minecraft の文");
         Runnable back = LanguageFiles.use("en_us");

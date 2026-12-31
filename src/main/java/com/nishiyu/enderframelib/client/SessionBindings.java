@@ -26,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
  * 内部の {@code UiPubSub}・{@code DeclarativeBindings} から MOD へ移し、公開の DOM と {@link MutationObserver} で書いた）:
  * pub/sub の {@code data-bind}・{@code data-list}、HUD・追跡表示の雛形、テンプレート変数。
  *
- * <p>文書を結んだとき（{@link #attach}）に全体を読み、後から足した節は {@link MutationObserver} で読む。サーバーの頁を当てた
+ * <p>文書を結んだとき（{@link #attach}）に全体を読み、後から足した節は {@link MutationObserver} で読む。サーバーのページを当てた
  * 後は、知らせを待たずに効くように {@link #rescan} を呼ぶ。</p>
  */
 final class SessionBindings implements DeclarationSink {
@@ -122,7 +122,7 @@ final class SessionBindings implements DeclarationSink {
         return !noVariables && nowMs - envLastUpdate >= ClientLocalEnvProvider.ENV_INTERVAL_MS;
     }
 
-    /** テンプレート変数を値 {@code env} で書き直す（論理の側。前に写してから間が短ければ、変わった頁の値だけ）。 */
+    /** テンプレート変数を値 {@code env} で書き直す（論理の側。前に写してから間が短ければ、変わったページの値だけ）。 */
     void tickVariables(@Nullable Map<String, String> env, double nowMs) {
         if (noVariables) return;
         if (env == null || nowMs - envLastUpdate < ClientLocalEnvProvider.ENV_INTERVAL_MS) {
@@ -133,12 +133,12 @@ final class SessionBindings implements DeclarationSink {
         applyVariablesNow(env);
     }
 
-    /** テンプレート変数を今すぐ書き直す（サーバーの頁を当てて字句を足した後。間の制限を受けない）。 */
+    /** テンプレート変数を今すぐ書き直す（サーバーのページを当てて字句を足した後。間の制限を受けない）。 */
     void applyVariablesNow(@Nullable Map<String, String> env) {
         if (env == null) return;
         boolean changed = variables.takeTranslation(env);
         if (changed) {
-            session.stateStore().reapply(); // 訳と頁の値の文は、エンジンが解き直す
+            session.stateStore().reapply(); // 訳とページの値の文は、エンジンが解き直す
             variables.adopt();
         }
         if (variables.apply(env, session.stateStore()::find) | changed) session.view().requestFrame();

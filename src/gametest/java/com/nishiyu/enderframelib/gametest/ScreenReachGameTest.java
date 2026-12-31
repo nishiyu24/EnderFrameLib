@@ -79,7 +79,7 @@ public class ScreenReachGameTest {
         finish(helper, panel, player);
     }
 
-    /** 誰も見ないまま時間が過ぎても、サーバーを起動し直しても、近づけばブロックの作った頁が出る（EF2-8）。 */
+    /** 誰も見ないまま時間が過ぎても、サーバーを起動し直しても、近づけばブロックの作ったページが出る（EF2-8）。 */
     @GameTest(template = "empty_floor", batch = "screen_left_alone", timeoutTicks = 100)
     public static void aScreenLeftAloneStillShowsItsPage(GameTestHelper helper) {
         BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
@@ -177,7 +177,7 @@ public class ScreenReachGameTest {
         finish(helper, panel, player);
     }
 
-    /** 遠くからでも、大きい画面や望遠鏡で覗いた画面は見えるので、画面のあるチャンクを送ってある人には頁を渡す。操作は受けない（EF5-5）。 */
+    /** 遠くからでも、大きい画面や望遠鏡で覗いた画面は見えるので、画面のあるチャンクを送ってある人にはページを渡す。操作は受けない（EF5-5）。 */
     @GameTest(template = "empty_floor", batch = "screen_reach_board", timeoutTicks = 100)
     public static void aScreenIsReadFromWhereverItsChunkIsSent(GameTestHelper helper) {
         BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
@@ -313,7 +313,7 @@ public class ScreenReachGameTest {
         return session;
     }
 
-    /** {@code session} がこれから送る頁の、最後の本文。 */
+    /** {@code session} がこれから送るページの、最後の本文。 */
     private static AtomicReference<String> watch(UIStateImpl session) {
         AtomicReference<String> html = new AtomicReference<>();
         session.setPacketSender((player, packet) -> {

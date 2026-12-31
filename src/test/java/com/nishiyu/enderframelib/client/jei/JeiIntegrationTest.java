@@ -24,9 +24,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
- * JEI との連携（{@link JeiIntegration}）を、JEI の API の型だけで動かす（JEI 本体は無い。本体との組は実機の台本 {@code jei}）: ゴーストの的は頁の
- * {@code data-ghost-slot} と同じ外形で、落とした品物が頁に入る。品物・液体でない材料には的を出さない。ポインターの下の頁の品物を
- * JEI の材料として渡す（ほかの連携と共通の答えは {@code ViewerAnswersTest}、頁の欄に打つ字は {@code PageTypingTest}）。
+ * JEI との連携（{@link JeiIntegration}）を、JEI の API の型だけで動かす（JEI 本体は無い。本体との組は実機の台本 {@code jei}）: ゴーストの的はページの
+ * {@code data-ghost-slot} と同じ外形で、落とした品物がページに入る。品物・液体でない材料には的を出さない。ポインターの下のページの品物を
+ * JEI の材料として渡す（ほかの連携と共通の答えは {@code ViewerAnswersTest}、ページの欄に打つ字は {@code PageTypingTest}）。
  */
 @ExtendWith(MinecraftTestBootstrap.class)
 public class JeiIntegrationTest {
@@ -102,7 +102,7 @@ public class JeiIntegrationTest {
                 };
             }
         };
-        // 品物の有無と強調の四角は頁の答え（getHoveredWebIngredient）で決まる。品物そのものの解決はゲームの中で確かめる
+        // 品物の有無と強調の四角はページの答え（getHoveredWebIngredient）で決まる。品物そのものの解決はゲームの中で確かめる
         screen.hovered = null;
         assertTrue(PageIngredients.under(screen, factory, 101.4, 57.6).isEmpty(), "品物の無い所");
         screen.hovered = ItemStack.EMPTY;
@@ -112,7 +112,7 @@ public class JeiIntegrationTest {
         assertTrue(PageIngredients.under(null, factory, 101.4, 57.6).isEmpty(), "画面が無い");
         assertEquals(List.of(), built);
         assertEquals(3, screen.asked.size());
-        assertEquals(List.of(101.4, 57.6), List.of(screen.asked.get(0)[0], screen.asked.get(0)[1]), "JEI が渡した GUI の座標のまま頁に聞く");
+        assertEquals(List.of(101.4, 57.6), List.of(screen.asked.get(0)[0], screen.asked.get(0)[1]), "JEI が渡した GUI の座標のままページに聞く");
     }
 
     /** JEI は全ての登録の的を重ねて塗り、落としたときに受ける相手も選べないので、MOD の作者の的と重なる所はこちらが出さない。 */
@@ -139,7 +139,7 @@ public class JeiIntegrationTest {
         assertEquals(3, handler.getTargetsTyped(screen, new Typed<>(ItemStack.EMPTY), true).size(), "JEI が止まった後");
     }
 
-    /** 頁を縮めても広げても、横に描くほかの MOD には、窓の中で頁が占める大きさを答える。 */
+    /** ページを縮めても広げても、横に描くほかの MOD には、窓の中でページが占める大きさを答える。 */
     @Test
     void otherModsSeeTheSizeInTheWindow() throws ReflectiveOperationException {
         ViewerProbe screen = ViewerProbe.open();

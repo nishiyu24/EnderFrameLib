@@ -33,7 +33,7 @@ final class InputCheck {
     static final String WALL = "input_wall";
     private static final String PAGE = "enderframelib:devtest_input", FLOATING = "holo_input_floating";
     private static final int LEFT = InputConstants.MOUSE_BUTTON_LEFT, RIGHT = InputConstants.MOUSE_BUTTON_RIGHT;
-    /** 頁の点（CSS px）: ボタン・文字の欄・一覧・何も無い所。 */
+    /** ページの点（CSS px）: ボタン・文字の欄・一覧・何も無い所。 */
     static final int[] BUTTON = {64, 64}, TEXT = {64, 192}, LIST = {192, 128}, PLAIN = {320, 128};
     private static final AtomicInteger clicks = new AtomicInteger();
 
@@ -66,7 +66,7 @@ final class InputCheck {
                 "setblock 2 -59 8 minecraft:dirt", "setblock 2 -60 8 minecraft:dirt"); // ボタンの左隣
     }
 
-    /** 頁が映るまで待ち、ボタンの click を数え始める。 */
+    /** ページが映るまで待ち、ボタンの click を数え始める。 */
     static boolean watch(String id) {
         boolean shown = until(() -> on(() -> session(id) != null && session(id).stats().repaints() > 0), 10_000);
         if (!shown) return false;
@@ -76,21 +76,21 @@ final class InputCheck {
         return true;
     }
 
-    /** 頁のボタンの click の数。 */
+    /** ページのボタンの click の数。 */
     static int clicks() { return clicks.get(); }
 
     // ------------------------------------------------------------------ 台本
 
-    /** 左でも右でも、押したのは頁のボタンだけ。画面もブロックも変わらない。 */
+    /** 左でも右でも、押したのはページのボタンだけ。画面もブロックも変わらない。 */
     private static void clicked() {
         look(BUTTON);
         click(LEFT);
-        say(clicks.get() == 1 && screens() == 6, "左クリックは頁のボタンを 1 回押し、画面のブロックは壊れない（%d 回、残り %d 個）", clicks.get(), screens());
+        say(clicks.get() == 1 && screens() == 6, "左クリックはページのボタンを 1 回押し、画面のブロックは壊れない（%d 回、残り %d 個）", clicks.get(), screens());
         restore();
         look(BUTTON);
         clicks.set(0);
         click(RIGHT);
-        say(clicks.get() == 1 && inFront() == 0, "石を持った右クリックも頁のボタンを 1 回押し、石を置かない（%d 回、置いた石 %d 個）", clicks.get(), inFront());
+        say(clicks.get() == 1 && inFront() == 0, "石を持った右クリックもページのボタンを 1 回押し、石を置かない（%d 回、置いた石 %d 個）", clicks.get(), inFront());
         restore();
         clicks.set(0);
         look(BUTTON);
@@ -215,7 +215,7 @@ final class InputCheck {
         restore();
     }
 
-    /** 制御棒: 頁の映っている画面では頁を押し、しゃがめばサイトを選ぶ画面が開く。 */
+    /** 制御棒: ページの映っている画面ではページを押し、しゃがめばサイトを選ぶ画面が開く。 */
     private static void rod() {
         command("item replace entity @a weapon.mainhand with enderframelib_devtools:display_rod");
         look(BUTTON);
@@ -228,7 +228,7 @@ final class InputCheck {
         click(RIGHT);
         boolean opened = until(() -> on(() -> MC.screen != null), 3000);
         doing(() -> MC.setScreen(null)); // キーも離れる
-        say(stays && opened && clicks.get() == 1, "制御棒の右クリックは頁を押し、しゃがめば設定が開く（%d 回、設定 %s）", clicks.get(), opened ? "開いた" : "開かない");
+        say(stays && opened && clicks.get() == 1, "制御棒の右クリックはページを押し、しゃがめば設定が開く（%d 回、設定 %s）", clicks.get(), opened ? "開いた" : "開かない");
         command("item replace entity @a weapon.mainhand with minecraft:stone 64");
         doing(() -> OsInput.grab(true));
         sleep(300);
@@ -259,7 +259,7 @@ final class InputCheck {
         return count(8, p -> MC.level.getBlockEntity(p) instanceof WebScreenBlockEntity);
     }
 
-    /** しゃがめば、普通に置けて壊せる。頁には届かない。 */
+    /** しゃがめば、普通に置けて壊せる。ページには届かない。 */
     private static void sneaking() {
         look(BUTTON);
         clicks.set(0);
@@ -274,7 +274,7 @@ final class InputCheck {
         click(LEFT);
         int left = count(8, p -> MC.level.getBlockEntity(p) instanceof WebScreenBlockEntity); // 1 つ壊れると、残りは映すのをやめる
         doing(() -> MC.options.keyShift.setDown(false));
-        say(placed == 1 && left == 5 && clicks.get() == 0, "しゃがむと石を置け、画面を壊せて、頁は押されない（石 %d 個、残り %d 個、%d 回）", placed, left, clicks.get());
+        say(placed == 1 && left == 5 && clicks.get() == 0, "しゃがむと石を置け、画面を壊せて、ページは押されない（石 %d 個、残り %d 個、%d 回）", placed, left, clicks.get());
         command("fill -3 -60 6 3 -57 9 air");
         sleep(500);
     }
@@ -338,7 +338,7 @@ final class InputCheck {
         doing(() -> OsInput.grab(true));
     }
 
-    /** 壁の頁の点 {@code px} へ照準を合わせる（左上の角が x=2・y=-58、手前の面が z=8）。 */
+    /** 壁のページの点 {@code px} へ照準を合わせる（左上の角が x=2・y=-58、手前の面が z=8）。 */
     static void look(int[] px) { aim(new Vec3(2 - px[0] / 128.0, -58 - px[1] / 128.0, 8)); }
 
     static void aim(Vec3 at) {

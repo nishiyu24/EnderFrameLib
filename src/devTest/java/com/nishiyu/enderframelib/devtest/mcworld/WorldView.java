@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 1 枚の窓に映す写しの世界の全体: Minecraft のスレッドの側（{@link WorldCopy}・{@link Body}・{@link EyeTracker}）と論理の側（{@link WorldScene}）をつなぐ。
- * 画面の土台を知らない（要るのは、頁（{@link Sheet}）と {@link Scene3D} だけ）。{@link #close} で全て放す。
+ * 画面の土台を知らない（要るのは、ページ（{@link Sheet}）と {@link Scene3D} だけ）。{@link #close} で全て放す。
  */
 final class WorldView implements AutoCloseable {
     /** 描画のスレッドで、写しと仕事作りに 1 フレームで使ってよい時間（ns）。 */
@@ -56,9 +56,9 @@ final class WorldView implements AutoCloseable {
     private volatile WorldScene.Counts counts;
 
     /**
-     * @param sheet    映す頁
+     * @param sheet    映すページ
      * @param viewport 映す {@code <viewport-3d>} の id
-     * @param part     その要素が、頁のうちに占める割合
+     * @param part     その要素が、ページのうちに占める割合
      * @param radius   見える塊の数（本物の「描画距離」）
      */
     WorldView(Body body, Sheet sheet, Supplier<Scene3D> api, String viewport, Part part, int radius) {
@@ -147,7 +147,7 @@ final class WorldView implements AutoCloseable {
 
     @Nullable Pane pane() { return pane; }
 
-    /** 中の世界の点が映る、頁の場所（CSS px。試し）。 */
+    /** 中の世界の点が映る、ページの場所（CSS px。試し）。 */
     CompletableFuture<double[]> shown(Vec3 at) { return CompletableFuture.supplyAsync(() -> scene.shown(at.x, at.y, at.z), logic); }
 
     /** 1 フレーム（Minecraft のスレッド）。 */
@@ -218,7 +218,7 @@ final class WorldView implements AutoCloseable {
 
     Eye eye() { return eye; }
 
-    /** 映す窓の、頁のうちの場所。 */
+    /** 映す窓の、ページのうちの場所。 */
     Part part() { return part; }
 
     @Override

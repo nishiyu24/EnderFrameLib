@@ -12,13 +12,13 @@ import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1 つの頁の要素の数を、上限で止める（EF4-5。論理の側）。チャットの記録のように足し続けて消さない頁が、ヒープを使い切らないため。超えたら、今足された
- * 要素を後ろから外す。前からある要素には触らない。読み込んだときから上限より大きい頁は、その大きさまで。
+ * 1 つのページの要素の数を、上限で止める（EF4-5。論理の側）。チャットの記録のように足し続けて消さないページが、ヒープを使い切らないため。超えたら、今足された
+ * 要素を後ろから外す。前からある要素には触らない。読み込んだときから上限より大きいページは、その大きさまで。
  *
  * <p>全体を数えるのは 10 万個で約 25 ms 掛かるので、出入りした分だけを足し引きし、出入りが溜まったら数え直す。</p>
  */
 final class PageElements {
-    /** 1 つの頁の要素の数の上限（文字の短い行で、約 130 MB）。 */
+    /** 1 つのページの要素の数の上限（文字の短い行で、約 130 MB）。 */
     static final int LIMIT = 100_000;
 
     private final String page;
@@ -28,11 +28,11 @@ final class PageElements {
     private @Nullable MutationObserver observer;
     private volatile int count;
     private volatile boolean full;
-    /** この頁に許す数と、前に数え直してから出入りした数。 */
+    /** このページに許す数と、前に数え直してから出入りした数。 */
     private int allowed, moved;
 
     /**
-     * @param page    ログに書く頁の名前
+     * @param page    ログに書くページの名前
      * @param swapped 要素が外れたか、画像が替わったとき
      */
     PageElements(String page, int limit, Runnable swapped) {
@@ -49,7 +49,7 @@ final class PageElements {
         loaded();
     }
 
-    /** 頁の本文を入れた後: ここまでの要素は、そのまま認める。 */
+    /** ページの本文を入れた後: ここまでの要素は、そのまま認める。 */
     void loaded() {
         if (observer != null) observer.takeRecords();
         allowed = Math.max(limit, recount());

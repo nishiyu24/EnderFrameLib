@@ -7,7 +7,7 @@ import java.lang.ref.WeakReference;
  * {@link PageConsole} の行に出た要素。
  *
  * @param name    そのときの名前（{@code button#buy.b}）
- * @param element 論理の側だけで読む。頁から外れて、もう使われていなければ空
+ * @param element 論理の側だけで読む。ページから外れて、もう使われていなければ空
  */
 public record ConsoleElement(String name, WeakReference<Element> element) {
     /** 要素 {@code el} の名前。 */

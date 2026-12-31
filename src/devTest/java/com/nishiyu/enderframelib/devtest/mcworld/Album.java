@@ -8,14 +8,14 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.jetbrains.annotations.Nullable;
 
-/** 頁の絵 {@code <img src="mcgui:…">} の置き場。描画のスレッドが入れ、頁の側がどのスレッドからでも引く。頁 1 つに 1 つ（{@link #extension}）。 */
+/** ページの絵 {@code <img src="mcgui:…">} の置き場。描画のスレッドが入れ、ページの側がどのスレッドからでも引く。ページ 1 つに 1 つ（{@link #extension}）。 */
 final class Album implements ImageSource {
     private static final String SCHEME = "mcgui";
 
     private final Map<String, SurfaceImage> all = new ConcurrentHashMap<>();
     private long made;
 
-    /** 頁に入れる拡張。置き場は {@code view.extensions().require(Album.class)} で引く。 */
+    /** ページに入れる拡張。置き場は {@code view.extensions().require(Album.class)} で引く。 */
     static Extension extension() {
         return ctx -> {
             Album album = new Album();

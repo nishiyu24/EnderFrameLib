@@ -7,7 +7,7 @@ import net.minecraft.util.Mth;
  * 世界の面を、どれだけ細かく・何回描くか（EF3-2）、そもそも描くか（EF5-5）。どれも距離ではなく、見かけの大きさ（{@link #share}）で決める:
  * 大きければ遠くても鮮明に映し、小さければ描き直しを減らし、点いているか分からない大きさになったら溶けて消える。望遠鏡で覗けば、また映る。
  *
- * <p>細かさを距離で行き来させない: 変えるたびに描画器を作り直し、1 枚 約 20 ms 止まる。頁を作るときに、近くで見ても足りる細かさを 1 度だけ
+ * <p>細かさを距離で行き来させない: 変えるたびに描画器を作り直し、1 枚 約 20 ms 止まる。ページを作るときに、近くで見ても足りる細かさを 1 度だけ
  * 選び、足りない所まで寄られたら細かくする（戻さない）。縮んで映る面はミップマップで読むので、足りる細かさなら 2 倍と見分けが付かない。</p>
  */
 public final class SurfaceDetail {
@@ -35,7 +35,7 @@ public final class SurfaceDetail {
     private double lackSince, lackAt = Double.NEGATIVE_INFINITY;
 
     /**
-     * この面が足りない細かさで映っている間、描くたびに呼ぶ。細かくする時なら true。同じ頁が近くと遠くの両方にあっても、近い方だけが呼べば
+     * この面が足りない細かさで映っている間、描くたびに呼ぶ。細かくする時なら true。同じページが近くと遠くの両方にあっても、近い方だけが呼べば
      * 数え続ける。
      */
     public boolean lacking(double now) {
@@ -51,7 +51,7 @@ public final class SurfaceDetail {
     public static double scale(double fov) { return 1 / Math.tan(Math.toRadians(Mth.clamp(fov, 1, 170)) / 2); }
 
     /**
-     * 見かけの大きさ {@code share} の面を、どれだけ濃く描くか（0 なら描かず、頁も頼まない）。急に消えず、{@code faintest} に近づくほど溶ける。
+     * 見かけの大きさ {@code share} の面を、どれだけ濃く描くか（0 なら描かず、ページも頼まない）。急に消えず、{@code faintest} に近づくほど溶ける。
      *
      * @param faintest 描かなくなる大きさ（{@link #FAINTEST} 以上）
      */
@@ -69,7 +69,7 @@ public final class SurfaceDetail {
     /** 1 CSS px が窓の {@code needed} 画素に映る面が、細かさ {@code density} で足りるか。 */
     public static boolean enough(float density, double needed) { return needed * TOLERANCE <= density; }
 
-    /** 細かさ {@code own} で作った頁の、1 CSS px が窓の {@code needed} 画素に映るとき、{@link #FINE} で描き直すか。 */
+    /** 細かさ {@code own} で作ったページの、1 CSS px が窓の {@code needed} 画素に映るとき、{@link #FINE} で描き直すか。 */
     public static boolean finer(WorldSharpness choice, float own, double needed) {
         return switch (choice) {
             case AUTO -> !enough(own, needed);
@@ -79,7 +79,7 @@ public final class SurfaceDetail {
     }
 
     /**
-     * 頁を作るときの細かさ。{@code choice} が自動なら、{@code width × height}（CSS px）の頁を {@code blocksW × blocksH} ブロックの面に収めて、
+     * ページを作るときの細かさ。{@code choice} が自動なら、{@code width × height}（CSS px）のページを {@code blocksW × blocksH} ブロックの面に収めて、
      * {@link #NEAR} から見たときに足りる値。面の大きさが分からない（0）なら {@link #FINE}。
      *
      * @param choice       遊ぶ人の設定
@@ -95,7 +95,7 @@ public final class SurfaceDetail {
     }
 
     /**
-     * 動く頁を描き直す間隔（ms）: 決めた間隔 {@code ms}（0 なら毎フレーム）を、小さく映る面では延ばす。
+     * 動くページを描き直す間隔（ms）: 決めた間隔 {@code ms}（0 なら毎フレーム）を、小さく映る面では延ばす。
      *
      * @param share 面の長い辺が、窓の高さの何割に映るか
      */

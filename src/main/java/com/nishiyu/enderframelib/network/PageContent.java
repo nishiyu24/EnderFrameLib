@@ -5,13 +5,13 @@ import net.minecraft.network.FriendlyByteBuf;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 「開く」パケットが運ぶ頁の元（EF8-2）。クライアントの資源にあるテンプレートの名前か、サーバーが持つ HTML の本文。
+ * 「開く」パケットが運ぶページの元（EF8-2）。クライアントの資源にあるテンプレートの名前か、サーバーが持つ HTML の本文。
  * どちらも、値はサーバーの {@code UIState} が別に送る。
  *
- * @param templateId テンプレートの名前（HTML の頁なら null）
+ * @param templateId テンプレートの名前（HTML のページなら null）
  * @param html       HTML の本文（テンプレートなら空）
- * @param css        頁の {@code <link>} の先のうち、サーバーで読めた CSS（クライアントに無いことがある。無ければ空）
- * @param at         サーバーが読んだファイルの名前（頁の中の相対の名前は、ここから見る。ファイルでなければ null）
+ * @param css        ページの {@code <link>} の先のうち、サーバーで読めた CSS（クライアントに無いことがある。無ければ空）
+ * @param at         サーバーが読んだファイルの名前（ページの中の相対の名前は、ここから見る。ファイルでなければ null）
  */
 public record PageContent(@Nullable String templateId, String html, String css, @Nullable String at) {
     private static final int MOST_NAME = 256;

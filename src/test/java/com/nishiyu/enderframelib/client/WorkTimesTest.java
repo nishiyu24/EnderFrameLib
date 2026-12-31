@@ -20,7 +20,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 頁のための仕事の時間を知らせる口（EF13-5）。 */
+/** ページのための仕事の時間を知らせる口（EF13-5）。 */
 class WorkTimesTest {
     private static final String ID = "work_times:page";
     private static final Map<String, String> FILES = Map.of("worktimes:enderframe_ui/page.html", "<link rel=stylesheet href='worktimes:page.css'><p data-bind=gold>0</p><script src='worktimes:page.js'></script>",
@@ -80,7 +80,7 @@ class WorkTimesTest {
     }
 
     @Test
-    @DisplayName("頁を開く仕事が、ファイルとスクリプトの名前つきで、始まりと終わりの対で届く")
+    @DisplayName("ページを開く仕事が、ファイルとスクリプトの名前つきで、始まりと終わりの対で届く")
     void tellsTheWorkOfOpeningAPage() {
         session.work().listen(listener);
         open();
@@ -98,7 +98,7 @@ class WorkTimesTest {
     }
 
     @Test
-    @DisplayName("サーバーに頼んでから届くまでを、1 度だけ知らせる。頼み直しても、初めに頼んだ時刻から。頼まずに届いた頁では知らせない")
+    @DisplayName("サーバーに頼んでから届くまでを、1 度だけ知らせる。頼み直しても、初めに頼んだ時刻から。頼まずに届いたページでは知らせない")
     void tellsTheWaitForTheServer() {
         session.sync().received(1, null, 100, 100);
         session.work().listen(listener);

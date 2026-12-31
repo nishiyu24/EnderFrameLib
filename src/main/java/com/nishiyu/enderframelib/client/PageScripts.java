@@ -16,8 +16,8 @@ import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1 つのセッションの頁の {@code <script>}（EF12-3。論理の側だけ）。動かすのは、手元のファイルから読んだ頁（{@link PageOrigin#OWN}）に、初めから
- * 書いてあったものだけ。サーバーが送った頁・Java が渡した HTML・後から入れた要素・{@code {{…}}} に入った値は動かさない。
+ * 1 つのセッションのページの {@code <script>}（EF12-3。論理の側だけ）。動かすのは、手元のファイルから読んだページ（{@link PageOrigin#OWN}）に、初めから
+ * 書いてあったものだけ。サーバーが送ったページ・Java が渡した HTML・後から入れた要素・{@code {{…}}} に入った値は動かさない。
  */
 final class PageScripts implements ScriptHost {
     /** 1 つの文書で記録する、違う失敗の数（毎フレーム失敗する受け手が、ログを埋めない）。 */
@@ -47,7 +47,7 @@ final class PageScripts implements ScriptHost {
         this.work = work;
     }
 
-    /** セッションの頁のスクリプト。ゲームの用意が無ければ（試験など）null。 */
+    /** セッションのページのスクリプト。ゲームの用意が無ければ（試験など）null。 */
     static @Nullable PageScripts of(PageFiles files, PageProblems problems, WorkTimes work) {
         PageScripting game = PageScripting.current();
         return game == null ? null : new PageScripts(game, files, problems, work);
@@ -59,10 +59,10 @@ final class PageScripts implements ScriptHost {
 
     boolean canType() { return hasRuntime() && files.origin() == PageOrigin.OWN; }
 
-    /** 開発ツールで打ったコード（{@link #canType} のときだけ）。スクリプトの無い頁なら、ここで実行の場を作る。 */
+    /** 開発ツールで打ったコード（{@link #canType} のときだけ）。スクリプトの無いページなら、ここで実行の場を作る。 */
     void type(Window window, String code, @Nullable Element chosen) { realm(window).type(code, chosen); }
 
-    /** この頁のスクリプトが残す値は、頁を閉じたら忘れる。前に残した値も見せない（{@link SessionContext#steer}）。 */
+    /** このページのスクリプトが残す値は、ページを閉じたら忘れる。前に残した値も見せない（{@link SessionContext#steer}）。 */
     void keepNothing() { keepsNothing = true; }
 
     /** 実行系があるときだけ、エンジンにスクリプトを渡させる（渡させると、解析がスクリプトごとに止まる）。 */
@@ -80,7 +80,7 @@ final class PageScripts implements ScriptHost {
         }
     }
 
-    /** サーバーが送った頁を映した。その中のスクリプトは、エンジンが渡してこない（解析は別の文書でする）。 */
+    /** サーバーが送ったページを映した。その中のスクリプトは、エンジンが渡してこない（解析は別の文書でする）。 */
     void served(String html) { if (html.contains("<script")) notOwn(); }
 
     private void notOwn() {
@@ -118,7 +118,7 @@ final class PageScripts implements ScriptHost {
         return running.realm;
     }
 
-    /** 頁に書いてあるスクリプト {@code text} の 1 行目が、頁の何行目か（1 から。頁に無ければ 0）。 */
+    /** ページに書いてあるスクリプト {@code text} の 1 行目が、ページの何行目か（1 から。ページに無ければ 0）。 */
     private int lineOf(String text) {
         for (int at = next; (at = source.indexOf(text, at)) >= 0; at++) {
             int end = at + text.length();
@@ -135,7 +135,7 @@ final class PageScripts implements ScriptHost {
         private @Nullable PageScriptRealm realm;
         private boolean open = true;
 
-        /** 途中でサーバーの扱いになった頁（{@link PageFiles#servedByServer}・サーバーのパックの CSS）でも、受け手とタイマーを止める。 */
+        /** 途中でサーバーの扱いになったページ（{@link PageFiles#servedByServer}・サーバーのパックの CSS）でも、受け手とタイマーを止める。 */
         @Override
         public boolean allowed() { return open && files.origin() == PageOrigin.OWN; }
 

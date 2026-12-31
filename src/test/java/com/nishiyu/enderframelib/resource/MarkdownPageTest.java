@@ -5,9 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 /**
- * Markdown の頁（{@link MarkdownPage#html}）: 見出し・強調・リストが標準の HTML になり、MOD のテーマの
+ * Markdown のページ（{@link MarkdownPage#html}）: 見出し・強調・リストが標準の HTML になり、MOD のテーマの
  * パネルに入る。変換はエンジンの公式の Markdown の変換（{@code DocumentTransform.markdown()}。M6f-5B で内部の {@code MarkdownParser} から
- * 移した）で、前と同じ頁になる。
+ * 移した）で、前と同じページになる。
  */
 class MarkdownPageTest {
 

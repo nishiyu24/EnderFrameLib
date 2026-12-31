@@ -36,8 +36,8 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * メニューの型を書かずに開いた、品物の枠のある頁の実機の確認（{@code -Dcompat.check=menu}。EF11-3）: 見本の機械（{@link SampleCrusher}）を
- * 開き、品物を入れ、動く値を見て、できた物を取る。続けて、その人だけの頁（閉じると品物が戻る）と、窓に入らない大きさの頁を見る。
+ * メニューの型を書かずに開いた、品物の枠のあるページの実機の確認（{@code -Dcompat.check=menu}。EF11-3）: 見本の機械（{@link SampleCrusher}）を
+ * 開き、品物を入れ、動く値を見て、できた物を取る。続けて、その人だけのページ（閉じると品物が戻る）と、窓に入らない大きさのページを見る。
  */
 final class MenuCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -81,11 +81,11 @@ final class MenuCheck {
         click(at(slot(31)));
         until(() -> carried().getCount() == 2, 2000);
         click(at(slot(0)));
-        say(until(() -> !"0".equals(text("#progress")), 4000), "動くと、進み具合が頁に出る（%s）", text("#progress"));
+        say(until(() -> !"0".equals(text("#progress")), 4000), "動くと、進み具合がページに出る（%s）", text("#progress"));
         shot("menu-working");
         say(until(() -> "3".equals(text("#crushed")), 10_000) && item(2).getCount() == 3, "3 つ砕く（%s、枠 %s）", text("#crushed"), item(2));
         click(at("#reset"));
-        say(until(() -> "0".equals(text("#crushed")), 3000), "頁のボタンがサーバーへ届く（%s）", text("#crushed"));
+        say(until(() -> "0".equals(text("#crushed")), 3000), "ページのボタンがサーバーへ届く（%s）", text("#crushed"));
         sleep(400);
         click(at(slot(2)));
         say(until(() -> carried().getCount() == 3 && item(2).isEmpty(), 2000), "できた物を取れる（%s）", carried());
@@ -98,22 +98,22 @@ final class MenuCheck {
         say(until(() -> MC.screen == null && on(() -> server().containerMenu == server().inventoryMenu), 3000), "Esc で、サーバーのメニューも閉じる（%s）", MC.screen);
     }
 
-    /** その人だけの頁。開いたまま別の頁を開くと、前の頁は閉じて、入れた品物が戻る。 */
+    /** その人だけのページ。開いたまま別のページを開くと、前のページは閉じて、入れた品物が戻る。 */
     private static void bag() {
         AtomicInteger closed = new AtomicInteger(), number = new AtomicInteger(5);
         SimpleContainer first = new SimpleContainer(3), second = new SimpleContainer(3);
         onServer(player -> EnderFrameAPI.get().open(player, Ui.html(BAG.formatted("first")), PageMenu.create().slots(first).giveBack(first)
                 .value("n", number::get).onClose(by -> closed.incrementAndGet()).size(176, 150)));
         if (!opened(slot(5))) return;
-        say(until(() -> "5".equals(text("#n")), 2000), "その人だけの頁に、値が出る（%s）", text("#n"));
+        say(until(() -> "5".equals(text("#n")), 2000), "その人だけのページに、値が出る（%s）", text("#n"));
         number.set(6);
-        say(until(() -> "6".equals(text("#n")), 2000), "値が変わると、頁も変わる（%s）", text("#n"));
+        say(until(() -> "6".equals(text("#n")), 2000), "値が変わると、ページも変わる（%s）", text("#n"));
         GameNarrator narrator = MC.getNarrator();
         doing(() -> {
             Inside.set(Minecraft.class, "narrator", MC, new Narration(heard -> {})); // 声は出さない
             MC.options.narrator().set(NarratorStatus.SYSTEM);
         });
-        say(until(() -> on(() -> MC.screen.getNarrationMessage().getString()).equals("見本の袋"), 3000), "頁の題を読み上げる（%s）", on(() -> MC.screen.getNarrationMessage().getString()));
+        say(until(() -> on(() -> MC.screen.getNarrationMessage().getString()).equals("見本の袋"), 3000), "ページの題を読み上げる（%s）", on(() -> MC.screen.getNarrationMessage().getString()));
         doing(() -> {
             MC.options.narrator().set(NarratorStatus.OFF);
             Inside.set(Minecraft.class, "narrator", MC, narrator);
@@ -124,14 +124,14 @@ final class MenuCheck {
         until(() -> first.getItem(0).getCount() == 3, 2000);
         onServer(player -> EnderFrameAPI.get().open(player, Ui.html(BAG.formatted("second")), PageMenu.create().slots(second).giveBack(second).size(176, 150)));
         say(until(() -> "second".equals(text("#who")), 5000) && closed.get() == 1 && first.isEmpty() && total("gravel") == 3,
-                "開いたまま別の頁を開くと、前の頁が閉じて品物が戻る（%s、閉じた回数 %d、砂利 %d）", text("#who"), closed.get(), total("gravel"));
+                "開いたまま別のページを開くと、前のページが閉じて品物が戻る（%s、閉じた回数 %d、砂利 %d）", text("#who"), closed.get(), total("gravel"));
         lined(39, 1, 176, 150);
         shot("menu-bag");
         press(InputConstants.KEY_ESCAPE, (char) 0);
         say(until(() -> MC.screen == null, 3000), "Esc で閉じる");
     }
 
-    /** 窓に入らない頁は縮めて、枠の品物もそろう。 */
+    /** 窓に入らないページは縮めて、枠の品物もそろう。 */
     private static void large() {
         SimpleContainer items = new SimpleContainer(3);
         onServer(player -> EnderFrameAPI.get().open(player, Ui.html(BAG.formatted("large")), PageMenu.create().slots(items).size(300, 320)));
@@ -145,12 +145,12 @@ final class MenuCheck {
 
     private static boolean opened(String slot) {
         boolean open = until(() -> MC.screen instanceof PageMenuScreen && at(slot) != null, 10_000);
-        if (!open) say(false, "頁が開かない（%s）", MC.screen);
+        if (!open) say(false, "ページが開かない（%s）", MC.screen);
         frames(30);
         return open;
     }
 
-    /** 頁の大きさが {@code scale} 倍で、枠の番号ごとに、頁の要素の真ん中が、その番号の枠の真ん中。 */
+    /** ページの大きさが {@code scale} 倍で、枠の番号ごとに、ページの要素の真ん中が、その番号の枠の真ん中。 */
     private static void lined(int slots, double scale, int width, int height) {
         PageMenuScreen screen = (PageMenuScreen) MC.screen;
         List<Integer> off = IntStream.range(0, slots).filter(i -> {
@@ -159,7 +159,7 @@ final class MenuCheck {
             return Math.abs(screen.getGuiLeft() + slot.x + 8 * scale - on[0]) > 1 || Math.abs(screen.getGuiTop() + slot.y + 8 * scale - on[1]) > 1;
         }).boxed().toList();
         say(off.isEmpty() && Math.abs(screen.getXSize() - width * scale) <= 1 && Math.abs(screen.getYSize() - height * scale) <= 1,
-                "頁の大きさが %d×%d の %.2f 倍で、品物の枠が頁の枠にそろう（%d×%d、ずれた枠 %s）", width, height, scale, screen.getXSize(), screen.getYSize(), off);
+                "ページの大きさが %d×%d の %.2f 倍で、品物の枠がページの枠にそろう（%d×%d、ずれた枠 %s）", width, height, scale, screen.getXSize(), screen.getYSize(), off);
         move(new double[] {1, 1});
     }
 

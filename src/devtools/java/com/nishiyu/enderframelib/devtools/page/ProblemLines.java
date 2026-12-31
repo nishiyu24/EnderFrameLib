@@ -9,9 +9,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
-/** 頁の間違いを、読む人の言葉の 1 行にする。 */
+/** ページの間違いを、読む人の言葉の 1 行にする。 */
 public final class ProblemLines {
-    /** 1 つの頁で並べる数。直していけば、残りも出る。 */
+    /** 1 つのページで並べる数。直していけば、残りも出る。 */
     private static final int MOST = 20;
 
     private ProblemLines() {}
@@ -30,7 +30,7 @@ public final class ProblemLines {
         return String.join(" ", List.of(place(problem), problem.kind().name().toLowerCase(Locale.ROOT), problem.subject(), problem.detail())).replaceAll(" +", " ").strip();
     }
 
-    /** {@code pages}（頁の ID → 間違い）の全て。間違いのある頁が無ければ、無いと言う 1 行。 */
+    /** {@code pages}（ページの ID → 間違い）の全て。間違いのあるページが無ければ、無いと言う 1 行。 */
     public static List<Component> all(Map<String, List<PageProblem>> pages) {
         List<Component> lines = new ArrayList<>();
         pages.forEach((id, problems) -> {

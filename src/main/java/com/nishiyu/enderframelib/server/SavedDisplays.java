@@ -16,14 +16,14 @@ import java.util.Map;
 
 /**
  * コマンドで世界に出したものの保存（オーバーワールドの {@link SavedData}。EF2-8）: ホログラムと、アイテム・ホログラム・
- * {@code /ef session load} の頁がどの UI の何の大きさか。以前は登録簿にしか無く、サーバーを起動し直すと、ホログラムは消え、
- * アイテムの画面は空になった。頁の中身は保存しない（見る人が来たときに、UI の HTML から読む）。
+ * {@code /ef session load} のページがどの UI の何の大きさか。以前は登録簿にしか無く、サーバーを起動し直すと、ホログラムは消え、
+ * アイテムの画面は空になった。ページの中身は保存しない（見る人が来たときに、UI の HTML から読む）。
  */
 final class SavedDisplays extends SavedData {
     private static final String DATA_NAME = "enderframelib_displays";
     private static final Factory<SavedDisplays> FACTORY = new Factory<>(SavedDisplays::new, SavedDisplays::read, null);
 
-    /** データパックの UI を映す頁。 */
+    /** データパックの UI を映すページ。 */
     record Page(ResourceLocation ui, int width, int height) {}
 
     private final Map<String, Page> pages = new LinkedHashMap<>();

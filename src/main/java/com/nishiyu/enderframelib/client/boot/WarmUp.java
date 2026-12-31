@@ -22,12 +22,12 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 一度きりの準備を、ゲームの起動の間に済ませる（EF3-4）。以前は最初に開いた画面が全てを引き受け、開発機でもゲームが約 0.3 秒止まった。
  *
- * <p>CPU の分（クラス・既定のスタイル・書体）は、エンジンが裏のスレッドで済ませる。GPU の装置と MOD の頁の道は描画のスレッドでしか作れないので、
- * 読み込みが終わる瞬間に、見本の頁を 1 枚、ほかの MOD と同じ口で開き、見えない所に描いて閉じる。</p>
+ * <p>CPU の分（クラス・既定のスタイル・書体）は、エンジンが裏のスレッドで済ませる。GPU の装置と MOD のページの道は描画のスレッドでしか作れないので、
+ * 読み込みが終わる瞬間に、見本のページを 1 枚、ほかの MOD と同じ口で開き、見えない所に描いて閉じる。</p>
  */
 final class WarmUp {
     static final String ID = "enderframelib:warm_up";
-    /** 頁がこのフレーム数で出来なければ、やめる。 */
+    /** ページがこのフレーム数で出来なければ、やめる。 */
     private static final int PATIENCE = 600;
     private static final String PAGE = """
             <style>

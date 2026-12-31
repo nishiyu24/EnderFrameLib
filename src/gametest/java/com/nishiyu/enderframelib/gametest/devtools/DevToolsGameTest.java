@@ -54,7 +54,7 @@ public class DevToolsGameTest {
         if (!said.startsWith("成功") || !said.contains(PAGE)) bad.add("place → " + said);
         if (!"enderframelib_devtools:display_block".equals(BuiltInRegistries.BLOCK.getKey(helper.getLevel().getBlockState(at).getBlock()).toString())) bad.add("置いたブロック: " + helper.getLevel().getBlockState(at));
         EnderScreenBlockEntity screen = (EnderScreenBlockEntity) helper.getLevel().getBlockEntity(at);
-        if (screen.getScreenWidth() != 2 || !"dev_board".equals(screen.getSessionId()) || !UIStateManager.pageIds().contains("dev_board")) bad.add("置いた画面に頁が無い: " + screen.getSessionId());
+        if (screen.getScreenWidth() != 2 || !"dev_board".equals(screen.getSessionId()) || !UIStateManager.pageIds().contains("dev_board")) bad.add("置いた画面にページが無い: " + screen.getSessionId());
         run(helper, "ef screen template " + pos + " mymod:panel");
         run(helper, "ef dev place " + pos + " north 1 1");
         if (screen.getTemplateId() != null || !SAMPLE.equals(screen.getDatapackUiId())) bad.add("置き直した画面: " + screen.getTemplateId() + " " + screen.getDatapackUiId());
@@ -79,9 +79,9 @@ public class DevToolsGameTest {
         if (!said.startsWith("成功") || !"enderframelib_devtools:blank_item".equals(BuiltInRegistries.ITEM.getKey(given.getItem()).toString())) bad.add("item → " + said + " / " + given);
         else {
             CompoundTag tag = given.get(DataComponents.CUSTOM_DATA).copyTag();
-            if (!"dev_item".equals(tag.getString("SessionId"))) bad.add("渡した品物の頁: " + tag);
+            if (!"dev_item".equals(tag.getString("SessionId"))) bad.add("渡した品物のページ: " + tag);
         }
-        if (!UIStateManager.pageIds().contains("dev_item")) bad.add("渡した品物の頁が無い");
+        if (!UIStateManager.pageIds().contains("dev_item")) bad.add("渡した品物のページが無い");
 
         run(helper, "ef state clear taken");
         leave(player);
@@ -90,14 +90,14 @@ public class DevToolsGameTest {
 
     /**
      * 制御棒のメニューの「自分」: 選んだサイトを自分の HUD に出し、HUD を消し、自分の画面として開く。ボタンの操作はクライアントからの
-     * イベントと同じ口（{@link UiRequests#act}。頁が宣言したアクションかも確かめる）で渡す。
+     * イベントと同じ口（{@link UiRequests#act}。ページが宣言したアクションかも確かめる）で渡す。
      */
     @GameTest(template = "empty_floor", batch = "dev_rod", timeoutTicks = 100)
     public static void rodShowsASiteToYourself(GameTestHelper helper) {
         List<String> bad = new ArrayList<>();
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         String rod = "efrod_" + player.getUUID().toString().replace("-", ""); // DisplayRodMenu のプレイヤーごとのメニュー
-        String screenId = UiIds.personal("dp_ui_enderframelib_devtools_showcase", player); // ID を書かずに開いた頁は、その人だけのもの
+        String screenId = UiIds.personal("dp_ui_enderframelib_devtools_showcase", player); // ID を書かずに開いたページは、その人だけのもの
         EnderFrameAPI api = EnderFrameAPI.get();
 
         DisplayRodMenu.openForAir(player);

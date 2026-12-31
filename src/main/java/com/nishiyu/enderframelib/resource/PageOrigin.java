@@ -6,7 +6,7 @@ import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.resources.Resource;
 
 /**
- * 頁がどこから来たか（EF10-4）。ファイルを読んだ所で決め、本文と一緒に運ぶ（{@link SourcedText}）。名前では決めない: サーバーの資源パックは、手元の
+ * ページがどこから来たか（EF10-4）。ファイルを読んだ所で決め、本文と一緒に運ぶ（{@link SourcedText}）。名前では決めない: サーバーの資源パックは、手元の
  * ファイルと同じ名前で上書きできる。サーバーから届く値の中にも、これを選ぶ欄は無い。
  */
 public enum PageOrigin {

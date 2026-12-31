@@ -13,15 +13,15 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
-/** 一覧から試しに開いた頁 1 枚（EF13-3）。Minecraft のスレッドだけ。 */
+/** 一覧から試しに開いたページ 1 枚（EF13-3）。Minecraft のスレッドだけ。 */
 interface TrialPage {
-    /** 手元のファイルの頁を試すときの、セッションの名前。 */
+    /** 手元のファイルのページを試すときの、セッションの名前。 */
     String ID = "devtools_trial";
 
     /**
      * 開き方。
      *
-     * @param width  頁の幅（CSS px。0 なら画面いっぱい。{@code height} も同じ）
+     * @param width  ページの幅（CSS px。0 なら画面いっぱい。{@code height} も同じ）
      * @param hud    画面でなく、HUD として出すか
      * @param values 渡す値
      */
@@ -38,7 +38,7 @@ interface TrialPage {
     /**
      * 開く。
      *
-     * @param acted 頁の操作を受ける（サーバーの頁の操作はサーバーへ届くので、来ない）
+     * @param acted ページの操作を受ける（サーバーのページの操作はサーバーへ届くので、来ない）
      */
     static TrialPage open(KnownPage page, Way way, Consumer<OwnPage.Action> acted) {
         MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
@@ -46,7 +46,7 @@ interface TrialPage {
         return new Own(page.name(), way, acted);
     }
 
-    /** 手元のファイル。サーバーには何も送らないので、サーバーにこの頁を知る物が無くても試せる。 */
+    /** 手元のファイル。サーバーには何も送らないので、サーバーにこのページを知る物が無くても試せる。 */
     final class Own implements TrialPage {
         private final OwnPage page = new OwnPage(ID);
 
@@ -71,10 +71,10 @@ interface TrialPage {
         @Override public void close() { page.close(); }
     }
 
-    /** 自分の世界のデータパックの頁。{@code Ui.datapack} で開くのと同じ。 */
+    /** 自分の世界のデータパックのページ。{@code Ui.datapack} で開くのと同じ。 */
     final class Served implements TrialPage {
         private final MinecraftServer server;
-        /** 開いた頁の状態（サーバーのスレッドだけ。開けなかったら null）。 */
+        /** 開いたページの状態（サーバーのスレッドだけ。開けなかったら null）。 */
         private @Nullable UIState state;
         private volatile boolean open = true;
 

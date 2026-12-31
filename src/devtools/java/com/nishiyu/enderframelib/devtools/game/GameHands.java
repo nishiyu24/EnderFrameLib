@@ -51,7 +51,7 @@ public final class GameHands {
     /** 始めたときの、いちばん新しいチャットの行。 */
     private final @Nullable Object chat;
 
-    /** @param onPages 画面か世界に出ている頁に、その文があるか */
+    /** @param onPages 画面か世界に出ているページに、その文があるか */
     public GameHands(GameSettings settings, Predicate<String> onPages) {
         this.settings = settings;
         this.onPages = onPages;
@@ -250,7 +250,7 @@ public final class GameHands {
         pause(100);
     }
 
-    /** 世界に貼った頁の点（CSS px）を見る。 */
+    /** 世界に貼ったページの点（CSS px）を見る。 */
     public void look(String page, double x, double y) {
         look(OnGame.call(() -> {
             LocalPlayer player = player();
@@ -320,7 +320,7 @@ public final class GameHands {
         }
     }
 
-    /** 文 {@code text} が、画面か頁か、手順を始めた後のチャットに出るまで。 */
+    /** 文 {@code text} が、画面かページか、手順を始めた後のチャットに出るまで。 */
     public void waitFor(String text, int ms) {
         for (long stop = Math.min(end, System.currentTimeMillis() + ms); ; pause(50)) {
             boolean there = OnGame.call(() -> {
@@ -381,7 +381,7 @@ public final class GameHands {
         if (!until(() -> Minecraft.getInstance().level == null && GameScreen.now() instanceof TitleScreen, 30_000)) throw new PageHands.Missed("The world is still closing");
     }
 
-    /** 資源（頁・言語・絵）を読み直す。 */
+    /** 資源（ページ・言語・絵）を読み直す。 */
     public void reload() {
         OnGame.await(OnGame.call(() -> Minecraft.getInstance().reloadResourcePacks()));
         until(() -> Minecraft.getInstance().getOverlay() == null, 10_000);

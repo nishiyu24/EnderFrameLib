@@ -25,7 +25,7 @@ class ClientDebugTest {
     }
 
     @Test
-    @DisplayName("初めの行がまとめで、残りは画素の多い頁から順に並ぶ")
+    @DisplayName("初めの行がまとめで、残りは画素の多いページから順に並ぶ")
     void theHeaviestPageComesFirst() {
         List<String> lines = ClientDebug.lines(List.of(
                 new ClientDebug.Row("a:small", SessionKind.LOCAL, PageOrigin.OWN, 100, 50, 0, false, 60, "", 0, "", 1 << 20, 12, false, 0, false, ""),
@@ -37,7 +37,7 @@ class ClientDebugTest {
     }
 
     @Test
-    @DisplayName("止まった頁は、論理のフレームを 1 回ずつしか使わず、描く中身も替えない（場面 B の回数）")
+    @DisplayName("止まったページは、論理のフレームを 1 回ずつしか使わず、描く中身も替えない（場面 B の回数）")
     void aStillPageKeepsItsFrame() {
         SessionContext session = open("<p>still</p>");
         SessionTesting.step(session);
@@ -48,7 +48,7 @@ class ClientDebugTest {
     }
 
     @Test
-    @DisplayName("数える 1 秒の間だけ、頁の仕事の時間を聞く。終わると、何も残さない")
+    @DisplayName("数える 1 秒の間だけ、ページの仕事の時間を聞く。終わると、何も残さない")
     void listensOnlyWhileItCounts() {
         SessionContext session = open("<p>busy</p>");
         List<Runnable> ticks = new ArrayList<>();

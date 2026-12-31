@@ -19,7 +19,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** ゲームのフォルダーに置いた頁（EF11-1）。 */
+/** ゲームのフォルダーに置いたページ（EF11-1）。 */
 class PageFolderTest {
     @TempDir Path game;
     private Path root;
@@ -44,7 +44,7 @@ class PageFolderTest {
     private String text(String name) { return pages.text(name).text(); }
 
     @Test
-    @DisplayName("置いたファイルは、起動し直さずに見つかる。後ろを省くと html・htm・md の順に探す。手元の頁になる")
+    @DisplayName("置いたファイルは、起動し直さずに見つかる。後ろを省くと html・htm・md の順に探す。手元のページになる")
     void aFileIsFoundAsSoonAsItIsThere() throws IOException {
         assertEquals(SourcedText.NONE, pages.text("pages:shop"));
         save("shop.html", "<p>shop</p>");
@@ -70,7 +70,7 @@ class PageFolderTest {
     }
 
     @Test
-    @DisplayName("フォルダーの外へ出る名前・. で始まる名前・大きすぎる頁は読まない")
+    @DisplayName("フォルダーの外へ出る名前・. で始まる名前・大きすぎるページは読まない")
     void nothingOutsideIsRead() throws IOException {
         save(game.resolve("enderframelib/secret.html"), "secret");
         save(game.resolve("options.html"), "secret");
@@ -110,14 +110,14 @@ class PageFolderTest {
     }
 
     @Test
-    @DisplayName("大文字と小文字が違う名前では読まない（Windows で動いた頁が、Linux のサーバーで消えない）")
+    @DisplayName("大文字と小文字が違う名前では読まない（Windows で動いたページが、Linux のサーバーで消えない）")
     void lettersMustMatch() throws IOException {
         save("Shop.html", "shop");
         assertEquals(SourcedText.NONE, pages.text("pages:shop"));
     }
 
     @Test
-    @DisplayName("一覧は、開ける頁の ID だけ。フォルダーが無ければ空")
+    @DisplayName("一覧は、開けるページの ID だけ。フォルダーが無ければ空")
     void theListHasWhatCanBeOpened() throws IOException {
         assertEquals(List.of(), pages.pages());
         for (String file : List.of("shop.html", "shop.md", "admin/users.htm", "Shop List.html", "style.css", "a.png", ".old/x.html", "admin/.x.html")) save(file, "x");
@@ -136,7 +136,7 @@ class PageFolderTest {
         assertFalse(client.idle());
         assertEquals(Set.of(), client.changed());
         save("shop.html", "2");
-        text("pages:shop"); // 別の頁が先に新しい方を読んでも、古い方を出している頁へ知らせる
+        text("pages:shop"); // 別のページが先に新しい方を読んでも、古い方を出しているページへ知らせる
         assertEquals(Set.of("pages:shop.html"), client.changed());
         assertEquals(Set.of(), client.changed());
         assertEquals(Set.of("pages:shop.html"), server.changed());

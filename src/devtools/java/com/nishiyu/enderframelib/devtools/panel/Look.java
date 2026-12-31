@@ -6,12 +6,12 @@ import java.util.List;
 import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
-/** パネルで見ている物（EF13-16）: 頁 1 枚か、ゲームの画面。Minecraft のスレッドだけ。 */
+/** パネルで見ている物（EF13-16）: ページ 1 枚か、ゲームの画面。Minecraft のスレッドだけ。 */
 interface Look {
     /** 読み直す最短の間隔（ミリ秒）。使う人が木を触ったときは、すぐ読む。 */
     int EVERY_MS = 300;
 
-    /** 欄での印（頁なら、セッションの ID）。 */
+    /** 欄での印（ページなら、セッションの ID）。 */
     String id();
 
     /** 木と、選んだ物の中身を読む（要素の札を出している間、毎フレーム）。 */

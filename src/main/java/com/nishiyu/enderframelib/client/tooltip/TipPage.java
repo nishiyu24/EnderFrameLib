@@ -24,13 +24,13 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * ツールチップの頁の入れ物 1 つ（セッション 1 つ）。作るのは重い（開発機で約 30 ms）ので、品物や頁の種類が替わっても使い回し、値と文書だけを
+ * ツールチップのページの入れ物 1 つ（セッション 1 つ）。作るのは重い（開発機で約 30 ms）ので、品物やページの種類が替わっても使い回し、値と文書だけを
  * 替える。替えた後の絵が出来るまでは、前の品物の絵を出さない（遅れて出るのはよいが、違う品物の所に出さない。EF8-7）。
  *
  * <p>{@link #apply} だけが論理の側で動き、ほかは Minecraft のスレッドで使う。</p>
  */
 final class TipPage {
-    /** 動く頁を描き直す間隔（ミリ秒）。毎フレーム描くのに比べて、描く時間が約 1/4 になる。 */
+    /** 動くページを描き直す間隔（ミリ秒）。毎フレーム描くのに比べて、描く時間が約 1/4 になる。 */
     private static final int REPAINT_MS = 33;
 
     /**
@@ -48,14 +48,14 @@ final class TipPage {
         }
     }
 
-    /** 頁に入れるもの。 */
+    /** ページに入れるもの。 */
     record Content(ClientTemplate template, Map<String, Object> values, List<TipText> lines) {}
 
     /** @param turn 指す所が替わるたびに進む番号 */
     private record Wanted(Content content, int turn) {}
 
     /**
-     * 頁に入れ終えたもの。
+     * ページに入れ終えたもの。
      *
      * @param first この番のものを初めて入れたときの、{@link SessionContext#finished}（これより後のフレームは、この番の絵）
      * @param last  今のものを入れたときの、同じ数
@@ -126,7 +126,7 @@ final class TipPage {
         return box == null || box.getWidth() <= 0 || box.getHeight() <= 0 ? null : new Picture(frame, box, finished > done.last ? done.last : -1);
     }
 
-    /** 今、頼まれているものを頁に入れる（論理の側）。頁を替えたときは、次のフレームでもう 1 度呼ばれて、行を入れる。 */
+    /** 今、頼まれているものをページに入れる（論理の側）。ページを替えたときは、次のフレームでもう 1 度呼ばれて、行を入れる。 */
     private void apply() {
         queued.set(false);
         Wanted now = wanted;
@@ -167,7 +167,7 @@ final class TipPage {
         return null;
     }
 
-    /** ツールチップの大きさ（{@link #look} が頁を出すと答えたフレームだけ）。 */
+    /** ツールチップの大きさ（{@link #look} がページを出すと答えたフレームだけ）。 */
     int width() { return picture == null ? 0 : (int) Math.ceil(picture.box.getWidth()); }
 
     int height() { return picture == null ? 0 : (int) Math.ceil(picture.box.getHeight()); }

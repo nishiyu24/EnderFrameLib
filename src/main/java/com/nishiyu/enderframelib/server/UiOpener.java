@@ -27,14 +27,14 @@ public final class UiOpener {
     /** ID を付けずに出した HUD。 */
     static final String UNNAMED_HUD = "custom_hud";
     private static final String UNNAMED_SCREEN = "script", UNNAMED_MENU = "menu";
-    /** 大きさを決めずに開いた、品物の枠のある頁（Minecraft の箱の画面と同じ）。 */
+    /** 大きさを決めずに開いた、品物の枠のあるページ（Minecraft の箱の画面と同じ）。 */
     private static final int MENU_W = 176, MENU_H = 166;
 
     private UiOpener() {}
 
     // ------------------------------------------------------------------ 見せる
 
-    /** {@code ui} を {@code player} に見せる。見せられなければ（断られた・頁が大きすぎる）null。 */
+    /** {@code ui} を {@code player} に見せる。見せられなければ（断られた・ページが大きすぎる）null。 */
     static @Nullable UIState show(ServerPlayer player, Ui ui, UiPlacement placement) {
         boolean hud = placement == UiPlacement.HUD;
         if (ui instanceof Ui.Datapack d) return showDatapack(player, d, hud ? UNNAMED_HUD : null, placement);
@@ -63,9 +63,9 @@ public final class UiOpener {
         return null;
     }
 
-    /** 品物の枠のある頁を開く（EF11-3）。画面はメニューが開き、頁はその中身として渡す。 */
+    /** 品物の枠のあるページを開く（EF11-3）。画面はメニューが開き、ページはその中身として渡す。 */
     static @Nullable UIState open(ServerPlayer player, Ui ui, PageMenu menu) {
-        PageContainerMenu.closeOpen(player); // その人だけの頁は同じ ID なので、前のメニューと一緒に先に閉じる
+        PageContainerMenu.closeOpen(player); // その人だけのページは同じ ID なので、前のメニューと一緒に先に閉じる
         Ready page = ready(player, ui, UNNAMED_MENU);
         if (page == null) return null;
         UIStateImpl state = page.state();
@@ -79,7 +79,7 @@ public final class UiOpener {
         return null;
     }
 
-    /** メニューから見た頁の状態。その人だけの頁は、メニューと一緒に閉じる（クライアントの知らせを待たない）。 */
+    /** メニューから見たページの状態。その人だけのページは、メニューと一緒に閉じる（クライアントの知らせを待たない）。 */
     private record MenuState(UIStateImpl state, boolean personal) implements MenuPage {
         @Override public String id() { return state.instanceId(); }
 
@@ -127,16 +127,16 @@ public final class UiOpener {
                                         @Nullable ResourceLocation uiId, int width, int height) {
         boolean personal = isBlank(sharedId);
         String id = personal ? UiIds.personal(unnamed, player) : requireValid(sharedId);
-        if (!UiAccess.mayShow(player, id, true)) return null; // 見せられない人が開いても、ほかの人の頁を替えない
+        if (!UiAccess.mayShow(player, id, true)) return null; // 見せられない人が開いても、ほかの人のページを替えない
         UIStateImpl known = UIStateManager.find(id);
         if (personal && known != null && !known.hasPage()) known.close();
         UIStateImpl state = UIStateManager.getOrCreatePage(id);
         if (personal) {
             state.setPersonal(player);
-            state.startOver(); // 前に同じ所へ出した別の頁の値と操作を引き継がない
+            state.startOver(); // 前に同じ所へ出した別のページの値と操作を引き継がない
         }
         load(state, html, uiId);
-        if (personal || width > 0 && height > 0) state.resize(width, height); // 大きさを書かずに開いても、共有の頁の大きさは変えない
+        if (personal || width > 0 && height > 0) state.resize(width, height); // 大きさを書かずに開いても、共有のページの大きさは変えない
         return new Ready(state, personal, false, width, height);
     }
 
@@ -145,7 +145,7 @@ public final class UiOpener {
         else state.loadHtml(html);
     }
 
-    /** ホログラムやアイテムに映す頁の中身を先に渡す（クライアントが頼むのを待たない）。{@code id} の頁が無ければ何もしない。 */
+    /** ホログラムやアイテムに映すページの中身を先に渡す（クライアントが頼むのを待たない）。{@code id} のページが無ければ何もしない。 */
     public static void showContent(ServerPlayer player, String id) {
         UIStateImpl state = UIStateManager.find(id);
         if (state != null && state.hasPage()) state.show(player, UiPlacement.CONTENT);
@@ -184,7 +184,7 @@ public final class UiOpener {
     }
 
     /**
-     * データパックの UI {@code uiId} の頁を映す共有の状態。UI が無ければ null。見る人がいない間は本文を手放し、見る人が来たら UI から読み直す。
+     * データパックの UI {@code uiId} のページを映す共有の状態。UI が無ければ null。見る人がいない間は本文を手放し、見る人が来たら UI から読み直す。
      */
     public static @Nullable UIStateImpl loadUi(String id, ResourceLocation uiId, int width, int height) {
         return serverPage(uiId) != null ? (UIStateImpl) page(id, null, uiId, width, height) : null;
@@ -199,7 +199,7 @@ public final class UiOpener {
     }
 
     /**
-     * 登録簿の状態。無ければ、コマンドで出した頁の保存（{@link SavedDisplays}）、次に提供元から戻す（保存にある ID・提供元が知っている ID だけ。
+     * 登録簿の状態。無ければ、コマンドで出したページの保存（{@link SavedDisplays}）、次に提供元から戻す（保存にある ID・提供元が知っている ID だけ。
      * クライアントの頼みで、知らない ID の UI を作らない）。
      */
     static @Nullable UIStateImpl findOrRestore(ServerPlayer player, String id) {
@@ -220,7 +220,7 @@ public final class UiOpener {
         return page.isEmpty() ? null : page;
     }
 
-    /** 頁 {@code uiId} をサーバーが持っているか。 */
+    /** ページ {@code uiId} をサーバーが持っているか。 */
     public static boolean isOnServer(ResourceLocation uiId) { return serverPage(uiId) != null; }
 
     public static String nameOf(String prefix, ResourceLocation uiId) {

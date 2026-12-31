@@ -101,7 +101,7 @@ final class PaneCheck {
         result(MonitorCheck.button(GLFW.GLFW_MOUSE_BUTTON_LEFT) && on(() -> MonitorView.now() == null && MC.screen == null && McWorldScreen.pages() == 0), "「画面を消す」を押すと、消える");
     }
 
-    /** 窓の面の上の点を通る視線の先の点が、どの奥行きでも、頁の同じ所に映るか（CSS px のずれ。窓の四隅を含む）。 */
+    /** 窓の面の上の点を通る視線の先の点が、どの奥行きでも、ページの同じ所に映るか（CSS px のずれ。窓の四隅を含む）。 */
     private static void corners(MonitorView v, String where) {
         Pane p = on(() -> v.view().pane());
         double u = v.face.pageUnits(), worst = 0;
@@ -136,7 +136,7 @@ final class PaneCheck {
         return new int[] {c & 255, c >> 8 & 255};
     }
 
-    /** {@link #red} の切り口は、どこから見ても頁の同じ所が端まで赤いか（隙間・枠・穴が無い）。 */
+    /** {@link #red} の切り口は、どこから見てもページの同じ所が端まで赤いか（隙間・枠・穴が無い）。 */
     private static void edges(MonitorView v, String where) {
         int[] n = on(() -> {
             int seen = 0, bad = 0;
@@ -387,7 +387,7 @@ final class PaneCheck {
             stand(0, 1.6);
             turning(count ? t[4] : null, 180, 0);
         }
-        StringBuilder text = new StringBuilder("モニター（残した景色）・4×2 ブロック・頁 " + v.face.pagePixels() * 4 + "x" + v.face.pagePixels() * 2 + "・窓 " + on(() -> MC.getWindow().getWidth() + "x" + MC.getWindow().getHeight()) + "（ms。描画のスレッド）\n");
+        StringBuilder text = new StringBuilder("モニター（残した景色）・4×2 ブロック・ページ " + v.face.pagePixels() * 4 + "x" + v.face.pagePixels() * 2 + "・窓 " + on(() -> MC.getWindow().getWidth() + "x" + MC.getWindow().getHeight()) + "（ms。描画のスレッド）\n");
         for (McWorldCheck.Times each : t) text.append(each.rows());
         Files.writeString(Path.of("mcworld", "monitor-still.txt"), text);
         McWorld.LOG.info("[inner] 時間 {}", text);

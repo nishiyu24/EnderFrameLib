@@ -12,7 +12,7 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 /**
- * {@link UiProvider} の登録簿。登録の種類は 2 つ: ほかの MOD の普通の登録と、MOD 自身の常駐の登録（制御棒のメニュー・サイトの頁）。ゲームの間
+ * {@link UiProvider} の登録簿。登録の種類は 2 つ: ほかの MOD の普通の登録と、MOD 自身の常駐の登録（制御棒のメニュー・サイトのページ）。ゲームの間
  * 続く登録（{@link RegistrationScope#GAME}。常駐のものを含む）はサーバーを止めても外さず、後片付けの確認 {@link #countRemovable()} にも数えない。
  */
 public final class UiProviders {

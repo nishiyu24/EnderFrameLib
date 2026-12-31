@@ -26,11 +26,11 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * 1 つの頁が読んだファイル（EF6-1）: 頁の HTML と、{@code <link>}・{@code @import} の CSS、{@code <script src>}。もう 1 度読むと違う本文になるものを答える。本文は持たず、
+ * 1 つのページが読んだファイル（EF6-1）: ページの HTML と、{@code <link>}・{@code @import} の CSS、{@code <script src>}。もう 1 度読むと違う本文になるものを答える。本文は持たず、
  * 長さとハッシュだけを覚える。どのスレッドからでもよい。
  */
 public final class PageFiles {
-    /** 頁の HTML の鍵（CSS の鍵は、頁に書いてある名前）。 */
+    /** ページの HTML の鍵（CSS の鍵は、ページに書いてある名前）。 */
     private static final String PAGE = "";
 
     private record Read(Supplier<@Nullable String> file, long print) {}
@@ -38,7 +38,7 @@ public final class PageFiles {
     /**
      * 変わったファイル。
      *
-     * @param page   頁の HTML（か、頁が動かしたスクリプト）が変わったか
+     * @param page   ページの HTML（か、ページが動かしたスクリプト）が変わったか
      * @param styles 変わった CSS の名前
      */
     public record Changes(boolean page, Set<String> styles) {
@@ -48,9 +48,9 @@ public final class PageFiles {
     }
 
     /**
-     * 頁が使っているファイル 1 つ。
+     * ページが使っているファイル 1 つ。
      *
-     * @param written 頁に書いてある名前（頁の HTML なら空）
+     * @param written ページに書いてある名前（ページの HTML なら空）
      * @param file    ファイルの名前と本文
      */
     public record Used(String written, SourcedText file) {}
@@ -58,7 +58,7 @@ public final class PageFiles {
     /**
      * まだファイルに書いていない書き替え（EF13-1）。
      *
-     * @param written 頁に書いてあるファイルの名前（頁の HTML なら空）
+     * @param written ページに書いてあるファイルの名前（ページの HTML なら空）
      * @param at      ファイルの名前（Java が作った HTML なら null）
      * @param from    ファイルの本文
      * @param to      書き替えた本文
@@ -66,24 +66,24 @@ public final class PageFiles {
     public record Rewritten(String written, @Nullable String at, String from, String to) {}
 
     private final Map<String, Read> read = new ConcurrentHashMap<>();
-    /** 書き替え（鍵は {@link #read} と同じ）。頁を読み直すか、元のファイルが変わると、捨てる。 */
+    /** 書き替え（鍵は {@link #read} と同じ）。ページを読み直すか、元のファイルが変わると、捨てる。 */
     private final Map<String, Rewritten> rewritten = new ConcurrentHashMap<>();
     /** サーバーが本文を送った、フォルダーの CSS の名前（{@link #style} では読まない）。 */
     private final Set<String> sent = ConcurrentHashMap.newKeySet();
     private final PageProblems problems;
     private final WorkTimes work;
-    /** 頁か CSS を読むたびに進む数（書くのは論理の側だけ）。 */
+    /** ページか CSS を読むたびに進む数（書くのは論理の側だけ）。 */
     private volatile int version;
-    /** Java が作った HTML（ファイルから読んだ頁なら空）。 */
+    /** Java が作った HTML（ファイルから読んだページなら空）。 */
     private volatile String made = "";
-    /** 読んだものが全て手元のものなら手元（EF10-4）。1 つでもサーバーのものなら、次の頁を読むまでサーバー。 */
+    /** 読んだものが全て手元のものなら手元（EF10-4）。1 つでもサーバーのものなら、次のページを読むまでサーバー。 */
     private volatile PageOrigin origin = PageOrigin.SERVER;
-    /** 動かしたスクリプトのファイル。変わったら、頁ごと読み直す。 */
+    /** 動かしたスクリプトのファイル。変わったら、ページごと読み直す。 */
     private final Set<String> scripts = ConcurrentHashMap.newKeySet();
-    /** 頁の HTML を読んだファイルの名前（{@link SourcedText#at}）と、サーバーが送った頁か。 */
+    /** ページの HTML を読んだファイルの名前（{@link SourcedText#at}）と、サーバーが送ったページか。 */
     private volatile @Nullable String at;
     private volatile boolean served;
-    /** つないでいるサーバーが、このゲームの中で動いているか（置いた頁のフォルダーが、サーバーと同じ）。 */
+    /** つないでいるサーバーが、このゲームの中で動いているか（置いたページのフォルダーが、サーバーと同じ）。 */
     private final BooleanSupplier serverIsHere;
 
     /**
@@ -100,7 +100,7 @@ public final class PageFiles {
 
     PageOrigin origin() { return origin; }
 
-    /** 新しい頁を読んだ。{@code file} は HTML を読んだ所（Java が作った HTML なら null）。 */
+    /** 新しいページを読んだ。{@code file} は HTML を読んだ所（Java が作った HTML なら null）。 */
     void opened(@Nullable Supplier<@Nullable String> file, SourcedText page) {
         read.clear();
         scripts.clear();
@@ -115,7 +115,7 @@ public final class PageFiles {
         version++;
     }
 
-    /** サーバーの頁に替わる（文書へ当てる前に呼ぶ）。HTML を読み直すのはサーバー。{@code from} は、サーバーが読んだファイルの名前（無ければ null）。 */
+    /** サーバーのページに替わる（文書へ当てる前に呼ぶ）。HTML を読み直すのはサーバー。{@code from} は、サーバーが読んだファイルの名前（無ければ null）。 */
     void servedByServer(@Nullable String from) {
         origin = PageOrigin.SERVER;
         at = from;
@@ -127,8 +127,8 @@ public final class PageFiles {
     }
 
     /**
-     * 頁の CSS かスクリプト {@code name} の本文（{@code View.Builder#resources}。無ければ null）。サーバーの頁の {@code pages:…} はサーバーのフォルダーの物で、
-     * サーバーが頁と一緒に送っている。同じ名前の、遊ぶ人のファイルを混ぜない。
+     * ページの CSS かスクリプト {@code name} の本文（{@code View.Builder#resources}。無ければ null）。サーバーのページの {@code pages:…} はサーバーのフォルダーの物で、
+     * サーバーがページと一緒に送っている。同じ名前の、遊ぶ人のファイルを混ぜない。
      */
     public @Nullable String style(String name) {
         String from = at;
@@ -151,7 +151,7 @@ public final class PageFiles {
     /** {@link #style} で読んだ {@code name} を、スクリプトとして動かす。 */
     void script(String name) { scripts.add(name); }
 
-    /** 頁 {@code page} に書いてある画像の名前の読み方。サーバーの頁なら、ここに無い画像をサーバーに頼む（EF11-5）。 */
+    /** ページ {@code page} に書いてある画像の名前の読み方。サーバーのページなら、ここに無い画像をサーバーに頼む（EF11-5）。 */
     public ImageNames images(String page) {
         return new ImageNames() {
             /** 取り寄せている画像と、待ち始めた時刻（測っている間だけ）。 */
@@ -202,7 +202,7 @@ public final class PageFiles {
             Read before = e.getValue();
             String now = before.file.get();
             if (now == null || now.isEmpty() || print(now) == before.print) continue;
-            if (!read.replace(e.getKey(), before, new Read(before.file, print(now)))) continue; // 見ている間に、頁が読み直した
+            if (!read.replace(e.getKey(), before, new Read(before.file, print(now)))) continue; // 見ている間に、ページが読み直した
             if (e.getKey().equals(PAGE) || scripts.contains(e.getKey())) page = true;
             else styles.add(e.getKey());
         }
@@ -210,7 +210,7 @@ public final class PageFiles {
     }
 
     /**
-     * 頁が使っているファイルを、今の中身で（初めが頁の HTML）。サーバーの頁の HTML は、ここにも同じファイルがあるときだけ。ファイルを読み直す
+     * ページが使っているファイルを、今の中身で（初めがページの HTML）。サーバーのページの HTML は、ここにも同じファイルがあるときだけ。ファイルを読み直す
      * ので、間違いを調べるときだけ呼ぶ。
      */
     public List<Used> used() {
@@ -223,7 +223,7 @@ public final class PageFiles {
         return all;
     }
 
-    /** {@link #used} の初めの、頁の HTML だけ。 */
+    /** {@link #used} の初めの、ページの HTML だけ。 */
     public Used page() {
         String from = at;
         Read page = read.get(PAGE);
@@ -243,7 +243,7 @@ public final class PageFiles {
     }
 
     /**
-     * {@link #used} のファイル {@code file} を、本文が {@code text} であるかのように扱う。ファイルには書かない。頁に出すのは、呼んだ側。元の本文に
+     * {@link #used} のファイル {@code file} を、本文が {@code text} であるかのように扱う。ファイルには書かない。ページに出すのは、呼んだ側。元の本文に
      * 戻せば、書き替えていないのと同じ。
      */
     public void rewrite(Used file, String text) {
@@ -257,17 +257,17 @@ public final class PageFiles {
     /** まだファイルに書いていない書き替え（名前の順）。 */
     public List<Rewritten> rewritten() { return rewritten.values().stream().sorted(Comparator.comparing(Rewritten::written)).toList(); }
 
-    /** {@code done} をファイルに書いた。この頁にはもう出ているので、見張りに変わったと言わせない（頁を読み直すと、打った文字が消える）。 */
+    /** {@code done} をファイルに書いた。このページにはもう出ているので、見張りに変わったと言わせない（ページを読み直すと、打った文字が消える）。 */
     public void saved(Rewritten done) {
         rewritten.remove(done.written, done);
         read.computeIfPresent(done.written, (name, before) -> new Read(before.file, print(done.to)));
         version++;
     }
 
-    /** 頁のファイル（{@code ns:enderframe_ui/shop.html}。Java が作った HTML なら null）。 */
+    /** ページのファイル（{@code ns:enderframe_ui/shop.html}。Java が作った HTML なら null）。 */
     public @Nullable String at() { return at; }
 
-    /** 頁か CSS を読み直すたびに替わる数（{@link #used} の答えが替わったかを知る）。 */
+    /** ページか CSS を読み直すたびに替わる数（{@link #used} の答えが替わったかを知る）。 */
     public int version() { return version; }
 
     /** 動かしたスクリプトか（{@link Used#written}）。 */

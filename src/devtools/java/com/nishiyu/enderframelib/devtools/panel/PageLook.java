@@ -17,9 +17,9 @@ import java.util.Map;
 import java.util.concurrent.CancellationException;
 import org.jetbrains.annotations.Nullable;
 
-/** 頁 1 枚を見る（EF13-12）。頁は変わったときだけ、間を空けて読み、読むのは頁の論理の側。 */
+/** ページ 1 枚を見る（EF13-12）。ページは変わったときだけ、間を空けて読み、読むのはページの論理の側。 */
 final class PageLook implements Look {
-    /** 動き続ける頁の重なりを、読み直す間隔。 */
+    /** 動き続けるページの重なりを、読み直す間隔。 */
     private static final long LAYERS_EVERY_MS = 1_000;
 
     final SessionContext session;
@@ -29,7 +29,7 @@ final class PageLook implements Look {
     private final HtmlTab html;
     private final Branches<ElementHandle> tree = new Branches<>();
     private @Nullable PageChanges changes;
-    /** 枝がある頁の版。 */
+    /** 枝があるページの版。 */
     private int version = -1;
     private boolean asking, stale = true, now = true;
     private long readAt;
@@ -69,7 +69,7 @@ final class PageLook implements Look {
     private void readTree(long time) {
         if (changes == null) changes = new PageChanges(session);
         if (changes.take()) stale = true;
-        if (session.documentVersion() != version) { // 頁を初めから読み直した: 前の頁の枝と要素は、もう無い
+        if (session.documentVersion() != version) { // ページを初めから読み直した: 前のページの枝と要素は、もう無い
             version = session.documentVersion();
             tree.forgetOpen();
             stale = true;
@@ -103,11 +103,11 @@ final class PageLook implements Look {
             if (!of.equals(tree.chosen())) return;
             factsOf = of;
             facts = got == null ? null : got.orElse(null);
-            if (facts == null) tree.choose(null); // もう頁に無い
+            if (facts == null) tree.choose(null); // もうページに無い
         }));
     }
 
-    /** 要素の重なり（図を出している間、毎フレーム呼ぶ。頁が描き替わったときだけ読み直す。まだ読めていなければ null）。 */
+    /** 要素の重なり（図を出している間、毎フレーム呼ぶ。ページが描き替わったときだけ読み直す。まだ読めていなければ null）。 */
     @Nullable PageLayers layers(long time) {
         SessionFrame frame = session.frame();
         if (askingLayers || frame == layersFrame || layers != null && time - layersAt < LAYERS_EVERY_MS) return layers;
@@ -123,7 +123,7 @@ final class PageLook implements Look {
     }
 
     @Override
-    @SuppressWarnings("unchecked") // この木の行は、全てこの頁の要素
+    @SuppressWarnings("unchecked") // この木の行は、全てこのページの要素
     public void press(Outline.Row<?> row, boolean fold) { tree.press((Outline.Row<ElementHandle>) row, fold); }
 
     @Override public void over(@Nullable Object at) { pointed = (ElementHandle) at; }
@@ -157,6 +157,6 @@ final class PageLook implements Look {
         pointed = null;
     }
 
-    /** 頁の変化を待っているか（試験）。 */
+    /** ページの変化を待っているか（試験）。 */
     boolean watches() { return changes != null; }
 }

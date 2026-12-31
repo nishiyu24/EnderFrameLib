@@ -139,7 +139,7 @@ class ScreenComebackTest {
         }
     }
 
-    /** 自分で頁を持つ、コンテナでない画面。 */
+    /** 自分でページを持つ、コンテナでない画面。 */
     private static final class Page extends AbstractEnderScreen {
         int pressed;
 
@@ -279,7 +279,7 @@ class ScreenComebackTest {
     }
 
     @Test
-    @DisplayName("消した後に同じ画面を出し直しても、頁を読み直して動く")
+    @DisplayName("消した後に同じ画面を出し直しても、ページを読み直して動く")
     void aClosedScreenCanBeShownAgain() {
         Page page = new Page("comeback-again");
         setScreen(page);

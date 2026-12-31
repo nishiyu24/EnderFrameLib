@@ -32,11 +32,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 頁がどこから来たか（EF10-4）: 頁を開く全ての入口と、後から中身を替える全ての入口で、サーバーの頁を手元の頁と取り違えない。 */
+/** ページがどこから来たか（EF10-4）: ページを開く全ての入口と、後から中身を替える全ての入口で、サーバーのページを手元のページと取り違えない。 */
 class PageOriginTest {
     private static final String ID = "page_origin", FILE = "mymod:ui/map.html", CSS = "mymod:map.css", TEMPLATE = "mymod:panel",
             TEMPLATE_FILE = "mymod:enderframe_ui/panel.html";
-    /** 受け手を付けるスクリプト。手元の頁である間だけ、押すと印が付く（EF12-3）。 */
+    /** 受け手を付けるスクリプト。手元のページである間だけ、押すと印が付く（EF12-3）。 */
     private static final String PAGE = "<p id=p>own</p><script>document.getElementById('p').addEventListener('click', e => { e.target.title = 'ran'; })</script>";
 
     /** 読める資源パックのファイル。 */
@@ -76,7 +76,7 @@ class PageOriginTest {
         if (p != null) {
             p.removeAttribute("title");
             p.dispatchEvent(SessionTesting.clickEvent(session.dom()));
-            assertEquals(origin == PageOrigin.OWN, "ran".equals(p.getAttribute("title")), "スクリプトが動くのは、手元の頁だけ");
+            assertEquals(origin == PageOrigin.OWN, "ran".equals(p.getAttribute("title")), "スクリプトが動くのは、手元のページだけ");
         }
         return origin;
     }
@@ -90,7 +90,7 @@ class PageOriginTest {
     // ------------------------------------------------------------------ 開く
 
     @Test
-    @DisplayName("まだ何も読んでいない頁と、サーバーを待つ頁は、サーバーの頁")
+    @DisplayName("まだ何も読んでいないページと、サーバーを待つページは、サーバーのページ")
     void anEmptyPageIsNotOwn() {
         assertEquals(PageOrigin.SERVER, ClientWebManager.getOrCreateSession(ID).origin());
         openString(null);
@@ -153,7 +153,7 @@ class PageOriginTest {
     }
 
     @Test
-    @DisplayName("サーバーが送った HTML は、手元のファイルと同じ中身でもサーバーの頁")
+    @DisplayName("サーバーが送った HTML は、手元のファイルと同じ中身でもサーバーのページ")
     void aPageTheServerSent() {
         for (UiPlacement placement : UiPlacement.values()) {
             FromServer.send(PageContent.html(PAGE, "", null), ID, new CompoundTag(), placement, 200, 100);
@@ -165,13 +165,13 @@ class PageOriginTest {
     // ------------------------------------------------------------------ 後から替える
 
     @Test
-    @DisplayName("手元の頁に、サーバーが HTML を送ると、サーバーの頁になる。手元のファイルを読み直せば戻る")
+    @DisplayName("手元のページに、サーバーが HTML を送ると、サーバーのページになる。手元のファイルを読み直せば戻る")
     void theServerReplacesAnOwnPage() {
         openFile(false);
         assertEquals(PageOrigin.OWN, origin());
         FromServer.page(ID, "<p id=p>server</p>", 200, 100);
         assertEquals(PageOrigin.SERVER, origin());
-        openFile(false); // 結び直すだけでは、サーバーの頁のまま
+        openFile(false); // 結び直すだけでは、サーバーのページのまま
         assertEquals(PageOrigin.SERVER, origin());
         openFile(true);
         assertEquals(PageOrigin.OWN, origin());
@@ -183,7 +183,7 @@ class PageOriginTest {
     }
 
     @Test
-    @DisplayName("サーバーの頁を映しているセッションに画面を結んでも、サーバーの頁のまま")
+    @DisplayName("サーバーのページを映しているセッションに画面を結んでも、サーバーのページのまま")
     void bindingAScreenKeepsTheOrigin() {
         FromServer.page(ID, PAGE, 200, 100);
         openFile(false);
@@ -204,7 +204,7 @@ class PageOriginTest {
     }
 
     @Test
-    @DisplayName("サーバーがパックを配ると、開いている頁は読み直した中身の出どころになり、パックが外れると戻る")
+    @DisplayName("サーバーがパックを配ると、開いているページは読み直した中身の出どころになり、パックが外れると戻る")
     void aServerPackArrivesAndLeaves() {
         openTemplate(UiPlacement.CONTENT);
         assertEquals(PageOrigin.OWN, origin());
@@ -217,7 +217,7 @@ class PageOriginTest {
     }
 
     @Test
-    @DisplayName("中身が同じでも、サーバーのパックから読んだテンプレートで開き直せば、サーバーの頁")
+    @DisplayName("中身が同じでも、サーバーのパックから読んだテンプレートで開き直せば、サーバーのページ")
     void theSameTextFromAServerPack() {
         openTemplate(UiPlacement.CONTENT);
         assertEquals(PageOrigin.OWN, origin());
@@ -233,14 +233,14 @@ class PageOriginTest {
     }
 
     @Test
-    @DisplayName("手元の頁が、サーバーのパックの CSS を 1 つでも読むと、サーバーの頁。無い CSS では変わらない")
+    @DisplayName("手元のページが、サーバーのパックの CSS を 1 つでも読むと、サーバーのページ。無い CSS では変わらない")
     void aMixedPageIsAServerPage() {
         files.put(FILE, SourcedText.own("<link rel=stylesheet href='" + CSS + "'><link rel=stylesheet href='mymod:none.css'>" + PAGE));
         files.put(CSS, SourcedText.own("p{color:red}"));
         openFile(false);
         assertEquals(PageOrigin.OWN, origin());
         files.put(CSS, fromServer("p{color:blue}"));
-        PageRefresh.refresh(null); // 頁はそのままで、CSS だけを読み直す
+        PageRefresh.refresh(null); // ページはそのままで、CSS だけを読み直す
         assertEquals(PageOrigin.SERVER, origin());
         ClientWebManager.clearSession(ID);
         openFile(false);
@@ -249,7 +249,7 @@ class PageOriginTest {
 
     // ------------------------------------------------------------------ 入口が増えたとき
 
-    /** ここに出ない所で文書を入れると、出どころが決まらない。{@code TrackerBoards} は、頁の一部を写した絵で、頁ではない。 */
+    /** ここに出ない所で文書を入れると、出どころが決まらない。{@code TrackerBoards} は、ページの一部を写した絵で、ページではない。 */
     @Test
     @DisplayName("ビューに文書を入れるのは、出どころを決めるセッションだけ")
     void onlyTheSessionLoadsDocuments() throws IOException {

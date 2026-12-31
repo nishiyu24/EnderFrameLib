@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 頁に書いてある相対の名前は、頁のファイルから見る（EF11-1）。 */
+/** ページに書いてある相対の名前は、ページのファイルから見る（EF11-1）。 */
 class PageNamesTest {
     private static final String AT = "mymod:enderframe_ui/shop/main.html";
 
@@ -21,7 +21,7 @@ class PageNamesTest {
     }
 
     @Test
-    @DisplayName("名前空間や https: の付いた名前、ファイルでない頁の名前、外へ出る名前は、書いてあるまま")
+    @DisplayName("名前空間や https: の付いた名前、ファイルでないページの名前、外へ出る名前は、書いてあるまま")
     void otherNamesStay() {
         for (String name : new String[]{"othermod:a.css", "https://example.com/a.png", "//example.com/a.png", "data:image/png;base64,AA==", "item:minecraft:diamond", "#mask", "",
                 "../../../a.css", "../../../../../x"}) {

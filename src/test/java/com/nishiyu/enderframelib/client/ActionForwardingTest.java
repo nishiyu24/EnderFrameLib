@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 頁に書いた動作（{@code data-forward}・{@code onclick="server:…"}）が、画面を開いていない所（世界の面・HUD）から何を送るか（R3・EF8-3）。
+ * ページに書いた動作（{@code data-forward}・{@code onclick="server:…"}）が、画面を開いていない所（世界の面・HUD）から何を送るか（R3・EF8-3）。
  * 画面を開いているときの経路は {@link ClientActionRoutingTest}。
  */
 class ActionForwardingTest {

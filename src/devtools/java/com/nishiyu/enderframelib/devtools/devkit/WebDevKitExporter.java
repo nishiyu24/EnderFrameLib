@@ -22,7 +22,7 @@ import java.nio.file.Path;
  * （enderframe-devkit.css）を持っていたため、プレビューで作った見た目が
  * ゲーム内で再現しなかった。現在は Minecraft の要素のスタイル（minecraft.css）・組み込みテーマを**そのまま同梱**し、
  * プレビュー専用のスタイルはプレビューページ自身の枠組みだけに限る。要素の既定値はブラウザーの UA シートに任せる（エンジンの ua.css は
- * HTML 標準の既定値だけを持つ。エンジンの内部の UA シートと忠実度の採取の頁は M6f-7E で書き出すのをやめた）。
+ * HTML 標準の既定値だけを持つ。エンジンの内部の UA シートと忠実度の採取のページは M6f-7E で書き出すのをやめた）。
  */
 public final class WebDevKitExporter {
     private static final Logger LOGGER = LoggerFactory.getLogger(WebDevKitExporter.class);

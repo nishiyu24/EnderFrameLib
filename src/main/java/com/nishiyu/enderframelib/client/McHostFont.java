@@ -54,7 +54,7 @@ public final class McHostFont implements HostFont {
     }
 
     /**
-     * 字の送り幅を少しずつ写しておく（ゲームの 1 刻みに 1 度、Minecraft のスレッド）。いつもの書体は、頁を開く前から写す: 頁に初めて字が出たときに
+     * 字の送り幅を少しずつ写しておく（ゲームの 1 刻みに 1 度、Minecraft のスレッド）。いつもの書体は、ページを開く前から写す: ページに初めて字が出たときに
      * 論理の側が聞きに来ても、描いている途中なら答えられない（{@link McGlyphAdvances}）。
      */
     public static void tick() {

@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
-/** 頁の出来事が、起きた順に 1 度ずつ、tick の終わりに届くか（EF12-2）。 */
+/** ページの出来事が、起きた順に 1 度ずつ、tick の終わりに届くか（EF12-2）。 */
 class UiWatchersTest {
 
     private final List<String> heard = new ArrayList<>();
@@ -71,7 +71,7 @@ class UiWatchersTest {
         UIStateImpl page = page("watched");
         page.set("n", 1);
         page.show(alice, UiPlacement.SCREEN);
-        assertTrue(heard.isEmpty(), "頁を変えている途中に届いた");
+        assertTrue(heard.isEmpty(), "ページを変えている途中に届いた");
         assertEquals(List.of("opened watched", "changed [n]"), tick());
 
         page.show(alice, UiPlacement.SCREEN); // 同じ人にもう一度見せても、見始めではない
@@ -119,7 +119,7 @@ class UiWatchersTest {
     }
 
     @Test
-    @DisplayName("その人だけの所へ別の頁を開くと、前の頁を見終わり、次の頁を見始める")
+    @DisplayName("その人だけの所へ別のページを開くと、前のページを見終わり、次のページを見始める")
     void anotherPageInTheSamePlaceIsAnotherPage() {
         UIStateImpl page = page("own");
         page.show(alice, UiPlacement.SCREEN);
@@ -127,7 +127,7 @@ class UiWatchersTest {
         page.startOver();
         page.loadHtml("<b>next</b>");
         page.show(alice, UiPlacement.SCREEN);
-        assertEquals(List.of("closed own null", "opened own"), tick()); // この頁に n は無い
+        assertEquals(List.of("closed own null", "opened own"), tick()); // このページに n は無い
     }
 
     @Test

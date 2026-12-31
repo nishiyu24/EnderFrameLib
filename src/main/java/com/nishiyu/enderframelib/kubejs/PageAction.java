@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * 頁の動作（{@code EnderFrameEvents.action} と {@code page.on}）。値はクライアントが送った文字なので、長さはここで切り、型は {@link #integer} など
+ * ページの動作（{@code EnderFrameEvents.action} と {@code page.on}）。値はクライアントが送った文字なので、長さはここで切り、型は {@link #integer} など
  * で読ませる（合わなければ、受け手をそこで終える。書き換えたクライアントの値で、台本を失敗させない）。
  */
 public final class PageAction implements KubeEvent {

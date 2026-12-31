@@ -22,11 +22,11 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 
 /**
- * 頁の試験（{@link PageTests}）を動かす口（EF13-4）。
+ * ページの試験（{@link PageTests}）を動かす口（EF13-4）。
  *
  * <ul>
  *   <li>{@code /ef dev test [名前]}: 動かし、結果をチャットに出す。{@code accept} で、最後に撮った絵を認める。</li>
- *   <li>起動の引数 {@code -Denderframelib.tests.run=true}: 起動したら全て動かし、ゲームを閉じる。1 つでも落ちれば終了コードは 1 で、頁を作る人の
+ *   <li>起動の引数 {@code -Denderframelib.tests.run=true}: 起動したら全て動かし、ゲームを閉じる。1 つでも落ちれば終了コードは 1 で、ページを作る人の
  *       {@code gradlew} も落ちる。{@code accept} なら、撮った絵を全て認める。</li>
  * </ul>
  * 試験を置くフォルダーは {@code -Denderframelib.tests=<フォルダー>}。書かなければ、ゲームのフォルダーの {@code enderframelib/tests}。
@@ -130,7 +130,7 @@ final class PageTestCommand {
         });
     }
 
-    /** 裏のスレッドで動かす（頁を操作する側は、ゲームの答えを待つ）。もう動いていれば、動かさずに false。 */
+    /** 裏のスレッドで動かす（ページを操作する側は、ゲームの答えを待つ）。もう動いていれば、動かさずに false。 */
     private boolean inBackground(Runnable task) {
         if (!running.compareAndSet(false, true)) return false;
         Thread thread = new Thread(() -> {

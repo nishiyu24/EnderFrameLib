@@ -27,7 +27,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 頁のファイルの出どころは、名前でなく、Minecraft が選んだパックで決まる（EF10-4）。 */
+/** ページのファイルの出どころは、名前でなく、Minecraft が選んだパックで決まる（EF10-4）。 */
 class ClientResourcesTest {
     @TempDir Path folder;
 

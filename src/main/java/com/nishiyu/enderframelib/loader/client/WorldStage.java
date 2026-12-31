@@ -14,7 +14,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import java.util.function.Consumer;
 
 /**
- * 世界を描く途中の、ブロックに付かない頁（ホログラムと追跡表示）を貼る時。Minecraft の版で知らせの型が違う（{@code PageCanvas} と同じ。EF7-3）。
+ * 世界を描く途中の、ブロックに付かないページ（ホログラムと追跡表示）を貼る時。Minecraft の版で知らせの型が違う（{@code PageCanvas} と同じ。EF7-3）。
  *
  * @param poses カメラを原点とする姿勢
  */

@@ -33,14 +33,14 @@ final class AiGame {
     /** 1 つの手順に、このうちの 1 つを書く。 */
     static final List<String> ACTIONS = List.of("press", "at", "slot", "type", "key", "scroll", "control", "look", "command", "until", "screen", "wait", "world", "set", "reload");
 
-    /** 頁が、開いている画面でないときの、ほかの押し方（選択子と、頁の ID）。 */
+    /** ページが、開いている画面でないときの、ほかの押し方（選択子と、ページの ID）。 */
     private static final String OTHERWISE = "For a page on blocks in the world, use {\"look\": \"%1$s\", \"page\": \"%2$s\"} and then {\"control\": \"attack\"}. For a HUD, or a page in a part of a screen, use the tool \"click\".";
 
     /** 手順 1 つ。{@code does} は、したことに添える文（無ければ空）を返す。 */
     private record Step(String says, Function<GameHands, String> does) {}
 
     /**
-     * 押す所: 窓の絵の点か、開いている画面の頁の要素。
+     * 押す所: 窓の絵の点か、開いている画面のページの要素。
      *
      * @param selector 点なら null
      * @param find     GUI の座標（要素は、聞くたびに探し直し、見えていなければ送って見せる）
@@ -53,7 +53,7 @@ final class AiGame {
     private final Function<String, AiPages.Target> pages;
     private final Predicate<String> onPages;
 
-    /** @param onPages 出ている頁に、その文があるか */
+    /** @param onPages 出ているページに、その文があるか */
     AiGame(AiSign sign, Function<String, AiPages.Target> pages, Predicate<String> onPages) {
         this.sign = sign;
         this.pages = pages;
@@ -224,7 +224,7 @@ final class AiGame {
         });
     }
 
-    /** 開いている画面の頁の要素の、今の場所（GUI の座標）。{@code wanted} は頁の ID（null なら、開いている画面の頁）。{@code selector} は、断る文に書く要素。 */
+    /** 開いている画面のページの要素の、今の場所（GUI の座標）。{@code wanted} はページの ID（null なら、開いている画面のページ）。{@code selector} は、断る文に書く要素。 */
     private double[][] onScreen(@Nullable String wanted, Function<PageHands, PageHands.Spot[]> find, String selector) {
         String open = OnGame.call(GameScreen::openPage);
         if (wanted == null && open == null) throw new PageHands.Missed("No page is the open screen, so " + selector + " cannot be clicked. " + OTHERWISE.formatted(selector, "<id>"));
@@ -258,7 +258,7 @@ final class AiGame {
 
     // ------------------------------------------------------------------ ほかの手順
 
-    /** {@code [x, y, z]} の点、{@code [yaw, pitch]} の向き、{@code "選択子"} と頁の要素。 */
+    /** {@code [x, y, z]} の点、{@code [yaw, pitch]} の向き、{@code "選択子"} とページの要素。 */
     private Step look(JsonFields f) {
         if (f.take("look") instanceof JsonPrimitive) {
             String selector = f.text("look"), page = f.text("page");

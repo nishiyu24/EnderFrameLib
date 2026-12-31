@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** 頁の HTML の本文のうち、CSS の書いてある所（行つき）。文書の木には行が無いので、本文から探す。 */
+/** ページの HTML の本文のうち、CSS の書いてある所（行つき）。文書の木には行が無いので、本文から探す。 */
 final class PageText {
     /**
      * @param css    CSS の本文

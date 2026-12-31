@@ -13,7 +13,7 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 
 import java.util.function.Consumer;
 
-/** 世界を描く途中の、ブロックに付かない頁を貼る時（1.21.1 の同じ名前の型の、26 での実装）。 */
+/** 世界を描く途中の、ブロックに付かないページを貼る時（1.21.1 の同じ名前の型の、26 での実装）。 */
 public record WorldStage(PoseStack poses, SubmitNodeCollector buffers, Camera camera, Frustum frustum, DeltaTracker time) {
 
     static void listen(IEventBus bus, Consumer<WorldStage> draw) {

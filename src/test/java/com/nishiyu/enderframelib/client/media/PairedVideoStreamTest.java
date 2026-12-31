@@ -179,11 +179,11 @@ class PairedVideoStreamTest {
         video.take();
         audio.take();
         at(11 * SECOND, 11 * SECOND);
-        assertFalse(video.take().contains("paused false"), "頁が止めている間は映像を動かさない");
+        assertFalse(video.take().contains("paused false"), "ページが止めている間は映像を動かさない");
         pair.setPaused(false);
         assertEquals(List.of("paused false"), audio.take());
         at(11 * SECOND, 11 * SECOND);
-        assertTrue(video.take().contains("paused false"), "頁が続ければ、音に追いつかれた映像も続く");
+        assertTrue(video.take().contains("paused false"), "ページが続ければ、音に追いつかれた映像も続く");
     }
 
     @Test

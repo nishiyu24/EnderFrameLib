@@ -36,7 +36,7 @@ public class InvisibleInputScreen extends Screen {
 
     private final PageNarration narration = new PageNarration();
 
-    /** この画面で押したボタン（押していなければ −1。開く前から押していたボタンの解放は、頁へ渡さない）。 */
+    /** この画面で押したボタン（押していなければ −1。開く前から押していたボタンの解放は、ページへ渡さない）。 */
     private int pressed = -1;
 
     public InvisibleInputScreen(String sessionId, BlockPos blockPos) {
@@ -48,7 +48,7 @@ public class InvisibleInputScreen extends Screen {
 
     public String sessionId() { return sessionId; }
 
-    /** 編集している頁。閉じていれば null（作り直さない。EF8-1）。 */
+    /** 編集しているページ。閉じていれば null（作り直さない。EF8-1）。 */
     private @Nullable SessionContext session() {
         return ClientWebManager.getSession(sessionId);
     }
@@ -75,7 +75,7 @@ public class InvisibleInputScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
-        if (session() == null) { // 編集している間に頁が閉じた
+        if (session() == null) { // 編集している間にページが閉じた
             this.onClose();
             return;
         }
@@ -154,7 +154,7 @@ public class InvisibleInputScreen extends Screen {
         return true;
     }
 
-    /** 押しているボタンを {@code at} で離す。null なら頁の外で離す（何も押したことにしない）。 */
+    /** 押しているボタンを {@code at} で離す。null ならページの外で離す（何も押したことにしない）。 */
     private void release(@Nullable SurfaceHit at) {
         ClientScreenInteractionManager.handleRelease(sessionId, at != null ? at.pixelX() : -1, at != null ? at.pixelY() : -1, pressed);
         pressed = -1;

@@ -9,7 +9,7 @@ import org.jetbrains.annotations.NotNull;
 /**
  * この UI をもう見ていない（送った人を閲覧者から外す）。
  *
- * @param sync 最後に受け取った {@link OpenUiS2CPacket#sync}（開き直した頁と行き違ったら、サーバーが見分ける）
+ * @param sync 最後に受け取った {@link OpenUiS2CPacket#sync}（開き直したページと行き違ったら、サーバーが見分ける）
  */
 public record StopViewingC2SPacket(String instanceId, int sync) implements CustomPacketPayload {
 

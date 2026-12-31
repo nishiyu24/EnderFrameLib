@@ -41,7 +41,7 @@ class PageSplitTest {
     }
 
     @Test
-    @DisplayName("サーバーを待つ間は、前の頁が何をしていても、サーバーの時間。論理の番を待つ間に自分の仕事をしていれば、その仕事の時間")
+    @DisplayName("サーバーを待つ間は、前のページが何をしていても、サーバーの時間。論理の番を待つ間に自分の仕事をしていれば、その仕事の時間")
     void waitsAreOnlyWhatNothingElseExplains() {
         assertEquals("SERVER 100, TURN 10, JOB 5", split(115, work(WorkPart.SERVER, "", 0, 100), work(WorkPart.JOB, "", 20, 30), work(WorkPart.TURN, "", 100, 110), work(WorkPart.JOB, "", 110, 115)));
         assertEquals("JOB 20, TURN 10", split(30, work(WorkPart.TURN, "", 0, 30), work(WorkPart.JOB, "", 0, 20)));

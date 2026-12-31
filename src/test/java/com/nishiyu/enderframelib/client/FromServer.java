@@ -39,7 +39,7 @@ public final class FromServer {
         send(PageContent.template(templateId), id, values, UiPlacement.SURFACE, width, height);
     }
 
-    /** 今映っている所に、HTML の頁を送る。 */
+    /** 今映っている所に、HTML のページを送る。 */
     public static void page(String id, String html, int width, int height) {
         page(id, PageContent.html(html, "", null), new CompoundTag(), width, height);
     }

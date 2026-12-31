@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** 台本の値と、頁の値（{@link com.nishiyu.enderframelib.api.state.UIState#set}）の間の変換。 */
+/** 台本の値と、ページの値（{@link com.nishiyu.enderframelib.api.state.UIState#set}）の間の変換。 */
 final class ScriptValues {
     private static final int MAX_DEPTH = 32;
     /** これより大きい整数は、JavaScript の数では正しく持てない。 */
@@ -26,9 +26,9 @@ final class ScriptValues {
     private ScriptValues() {}
 
     /**
-     * 台本の値を頁の値にする。JavaScript の数は全て小数なので、整数は整数に戻す（{@code 3} が {@code 3.0} と出ないように）。
+     * 台本の値をページの値にする。JavaScript の数は全て小数なので、整数は整数に戻す（{@code 3} が {@code 3.0} と出ないように）。
      *
-     * @throws IllegalArgumentException 頁に出せない値（関数・循環した表など）。台本の行は KubeJS が付ける
+     * @throws IllegalArgumentException ページに出せない値（関数・循環した表など）。台本の行は KubeJS が付ける
      */
     static @Nullable Object plain(String key, @Nullable Object value) { return plain(key, value, 0); }
 
@@ -41,7 +41,7 @@ final class ScriptValues {
             case Double number -> whole(number);
             case Boolean known -> known;
             case Number known -> known;
-            case ItemStack stack -> stack.copy(); // 文字にするのは、頁に入れるとき（登録簿が、サーバーとクライアントで違う）
+            case ItemStack stack -> stack.copy(); // 文字にするのは、ページに入れるとき（登録簿が、サーバーとクライアントで違う）
             case Component text -> text.getString();
             case ResourceKey<?> k -> k.location().toString();
             case ResourceLocation name -> name.toString();

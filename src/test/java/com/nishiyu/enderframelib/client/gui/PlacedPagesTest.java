@@ -36,7 +36,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** ゲームのフォルダーに置いた頁を、手元の頁として開き、保存した変更を出す（EF11-1）。 */
+/** ゲームのフォルダーに置いたページを、手元のページとして開き、保存した変更を出す（EF11-1）。 */
 class PlacedPagesTest {
     private static final String ID = "placed_page", OTHER = "placed_other";
     private static final String PAGE = "<link rel=stylesheet href='style.css'><div id=p>old</div><img id=i src='img/a.png'>";
@@ -48,7 +48,7 @@ class PlacedPagesTest {
     @BeforeEach
     void start() throws IOException {
         ClientTemplateManager.clearCache();
-        ClientViews.resourcesReloaded(); // 画像の記憶は全ての頁で 1 つ。前の試験のフォルダーの画像を忘れる
+        ClientViews.resourcesReloaded(); // 画像の記憶は全てのページで 1 つ。前の試験のフォルダーの画像を忘れる
         PageFolder folder = PageFolder.in(game);
         McResourceText.folder(folder);
         watch = folder.watch();
@@ -99,7 +99,7 @@ class PlacedPagesTest {
     private static void openTemplate() { FromServer.send(PageContent.template("pages:shop"), ID, new CompoundTag(), UiPlacement.SCREEN, 200, 100); }
 
     @Test
-    @DisplayName("画面としてもテンプレートとしても開け、相対の名前の CSS と画像が出る。手元の頁になる")
+    @DisplayName("画面としてもテンプレートとしても開け、相対の名前の CSS と画像が出る。手元のページになる")
     void aPlacedPageOpensWithItsFiles() {
         for (Runnable open : new Runnable[]{() -> openScreen(ID, "pages:shop"), PlacedPagesTest::openTemplate}) {
             open.run();
@@ -112,7 +112,7 @@ class PlacedPagesTest {
     }
 
     @Test
-    @DisplayName("同じ名前の頁がパックにもあれば、置いた方")
+    @DisplayName("同じ名前のページがパックにもあれば、置いた方")
     void thePlacedPageWins() {
         McResourceText.client(name -> name.startsWith("pages:") ? new SourcedText("<div id=p>pack</div>", PageOrigin.SERVER, name) : SourcedText.NONE);
         openScreen(ID, "pages:shop");
@@ -125,7 +125,7 @@ class PlacedPagesTest {
     }
 
     @Test
-    @DisplayName("別のフォルダーの頁に書いた同じ名前の画像は、それぞれのフォルダーのもの")
+    @DisplayName("別のフォルダーのページに書いた同じ名前の画像は、それぞれのフォルダーのもの")
     void theSameNameInTwoFolders() throws IOException {
         save("admin/users.html", "<img id=i src='img/a.png'>".getBytes());
         save("admin/img/a.png", png(9, 9));
@@ -136,7 +136,7 @@ class PlacedPagesTest {
     }
 
     @Test
-    @DisplayName("道具が時刻を進めている頁の変化は、見張りが取らず、道具が聞いたときに分かる")
+    @DisplayName("道具が時刻を進めているページの変化は、見張りが取らず、道具が聞いたときに分かる")
     void theWatchLeavesSteeredPagesToTheTool() throws IOException {
         openTemplate();
         width();
@@ -149,7 +149,7 @@ class PlacedPagesTest {
     }
 
     @Test
-    @DisplayName("保存すると、HTML・CSS・画像のどれも、開いている頁に出る。CSS と画像だけなら、頁はそのまま")
+    @DisplayName("保存すると、HTML・CSS・画像のどれも、開いているページに出る。CSS と画像だけなら、ページはそのまま")
     void aSavedFileIsShown() throws IOException {
         openTemplate();
         width();
@@ -183,7 +183,7 @@ class PlacedPagesTest {
     }
 
     @Test
-    @DisplayName("閉じている間に直した頁は、次に開いたときに新しい")
+    @DisplayName("閉じている間に直したページは、次に開いたときに新しい")
     void aClosedPageIsFreshNextTime() throws IOException {
         openTemplate();
         assertEquals("old", text());
@@ -195,7 +195,7 @@ class PlacedPagesTest {
     }
 
     @Test
-    @DisplayName("ほかのサーバーの pages:… の頁に、遊ぶ人のフォルダーの同じ名前の CSS と画像を混ぜない")
+    @DisplayName("ほかのサーバーの pages:… のページに、遊ぶ人のフォルダーの同じ名前の CSS と画像を混ぜない")
     void anotherServersPageDoesNotUseTheOwnFolder() {
         FromServer.send(PageContent.html(PAGE, "", "pages:shop.html"), ID, new CompoundTag(), UiPlacement.SCREEN, 200, 100);
         assertEquals(200, width(), 20);
@@ -203,11 +203,11 @@ class PlacedPagesTest {
         FromServer.page(ID, PageContent.html(PAGE + "<i></i>", "#p{width:70px}", "pages:shop.html"), new CompoundTag(), 200, 100);
         assertEquals(70, width());
         openScreen(OTHER, "pages:shop");
-        assertEquals(10, width(OTHER), "自分で開いた頁は、自分の物");
+        assertEquals(10, width(OTHER), "自分で開いたページは、自分の物");
     }
 
     @Test
-    @DisplayName("MOD の頁の相対の名前も、頁のファイルから見る。無ければ、書いてあるままの名前で引く")
+    @DisplayName("MOD のページの相対の名前も、ページのファイルから見る。無ければ、書いてあるままの名前で引く")
     void aPageOfAModHasRelativeNamesToo() {
         McResourceText.client(name -> switch (name) {
             case "mymod:ui/shop.html" -> SourcedText.own("<link rel=stylesheet href='shop.css'><link rel=stylesheet href='theme/plain.css'><div id=p>x</div>", name);

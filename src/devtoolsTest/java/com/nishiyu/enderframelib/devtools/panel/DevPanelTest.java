@@ -63,7 +63,7 @@ class DevPanelTest {
             + "<main id=top><button id=buy style='opacity: 1' onclick=buy>Buy</button><p id=p>text</p></main>";
     private static final int WIDTH = 1500, HEIGHT = 800;
 
-    /** 頁の画面が開いている窓。GUI の 1 単位が 1 CSS px。 */
+    /** ページの画面が開いている窓。GUI の 1 単位が 1 CSS px。 */
     private static final class Window extends PanelWindow {
         boolean allowed = true, divides = true;
         @Nullable Screen screen = new AbstractEnderScreen(Component.literal("probe"), PAGE, 400, 300) { };
@@ -134,7 +134,7 @@ class DevPanelTest {
 
         @Override void copy(String text) { done.add("copy " + text); }
 
-        /** 入っている頁と、試しに開いた頁に渡っている値（開いていなければ null）。 */
+        /** 入っているページと、試しに開いたページに渡っている値（開いていなければ null）。 */
         List<KnownPage> pages = List.of();
         @Nullable Map<String, Object> tried;
         Consumer<OwnPage.Action> acted;
@@ -182,7 +182,7 @@ class DevPanelTest {
 
         @Override public int known(SessionContext page) { return found.size(); }
 
-        /** ゲームでは、頁のファイルを調べ終えるまで、答えが無い。 */
+        /** ゲームでは、ページのファイルを調べ終えるまで、答えが無い。 */
         @Override
         public @Nullable PageCheck check(OpenPage page) {
             boolean known = page.version() == checked;
@@ -303,7 +303,7 @@ class DevPanelTest {
     private static String button(String action) { return "[onclick='" + action + "']"; }
 
     @Test
-    @DisplayName("閉じている間は、頁も持たず、頁を読まず、間違いも調べない。もう一度 F12 で閉じると、その形に戻る")
+    @DisplayName("閉じている間は、ページも持たず、ページを読まず、間違いも調べない。もう一度 F12 で閉じると、その形に戻る")
     void costsNothingWhileItIsClosed() {
         frames();
         assertNull(shown());
@@ -344,7 +344,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("「頁」の札に、入っている頁が全て並び、欄に打つと絞れる。打つ間のキーはパネルだけが受け、Esc は欄から離れるだけ")
+    @DisplayName("「ページ」の札に、入っているページが全て並び、欄に打つと絞れる。打つ間のキーはパネルだけが受け、Esc は欄から離れるだけ")
     void findsAPage() {
         showPages();
         assertEquals(3, count("#known button"));
@@ -365,7 +365,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("頁を選ぶと、読む値が並ぶ。大きさと値を書いて開け、開いた後に打った値もすぐ渡る。頁の操作は、サーバーへ送らずに見せる")
+    @DisplayName("ページを選ぶと、読む値が並ぶ。大きさと値を書いて開け、開いた後に打った値もすぐ渡る。ページの操作は、サーバーへ送らずに見せる")
     void triesAPage() {
         showPages();
         press(button("known:client/mymod:shop"));
@@ -403,7 +403,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("書いた大きさと値のコードを写せる。パネルを閉じて開き直しても、打った値は残る。別の頁を選ぶと空に戻る")
+    @DisplayName("書いた大きさと値のコードを写せる。パネルを閉じて開き直しても、打った値は残る。別のページを選ぶと空に戻る")
     void copiesTheCode() {
         showPages();
         press(button("known:client/mymod:shop"));
@@ -426,7 +426,7 @@ class DevPanelTest {
 
     @TempDir Path game;
 
-    /** 置いた頁を開き、ボタンを選んで「スタイル」を出す。 */
+    /** 置いたページを開き、ボタンを選んで「スタイル」を出す。 */
     private Path showStyles() throws IOException {
         checks = true;
         Path pages = Files.createDirectories(game.resolve("enderframelib/pages"));
@@ -461,7 +461,7 @@ class DevPanelTest {
     private static final String INPUT = ".details input:not([hidden])";
 
     @Test
-    @DisplayName("値を押すと欄になり、打つとすぐ頁に出る。Enter で決め、上下のキーで数を動かし、Esc で打つ前に戻る。保存するとその行だけが変わる（EF13-1）")
+    @DisplayName("値を押すと欄になり、打つとすぐページに出る。Enter で決め、上下のキーで数を動かし、Esc で打つ前に戻る。保存するとその行だけが変わる（EF13-1）")
     void editsAValueInPlace() throws IOException {
         Path css = showStyles();
         assertFalse(displayed(".edits"), "直すまでは、保存のボタンも出さない");
@@ -589,7 +589,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("「属性」で、属性は決めたときに、文字は打つたびに頁へ出る。足す・外す・元に戻す・保存もできる（EF13-9）")
+    @DisplayName("「属性」で、属性は決めたときに、文字は打つたびにページへ出る。足す・外す・元に戻す・保存もできる（EF13-9）")
     void editsAttributesInPlace() throws IOException {
         Path html = showStyles().resolveSibling("shop.html");
         String before = Files.readString(html);
@@ -599,7 +599,7 @@ class DevPanelTest {
         assertEquals("b", SessionTesting.read(shown(), () -> ((HTMLInputElement) shown().dom().querySelector(INPUT)).getValue()));
         for (char c : "c".toCharArray()) input.typed(String.valueOf(c));
         frames();
-        assertEquals("rgb(255, 0, 0)", color(), "決めるまでは、頁はそのまま");
+        assertEquals("rgb(255, 0, 0)", color(), "決めるまでは、ページはそのまま");
         assertTrue(key(GLFW.GLFW_KEY_ENTER));
         frames();
         assertEquals("<button id=\"buy\" class=\"c\" style=\"width: 80px\">Buy</button>", onPage("button"));
@@ -720,7 +720,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("コンソール: 頁の出力とエラーが並び、絞り込める。JavaScript を打って動かし、答えの要素を押すと木で選ぶ（EF13-9）")
+    @DisplayName("コンソール: ページの出力とエラーが並び、絞り込める。JavaScript を打って動かし、答えの要素を押すと木で選ぶ（EF13-9）")
     void showsTheOutputOfThePage() throws IOException {
         SessionTesting.scripts(game.resolve("kept"));
         try {
@@ -766,7 +766,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("コンソール: スクリプトの動かない頁では、訳を言い、選択子で要素を探せる（EF13-9）")
+    @DisplayName("コンソール: スクリプトの動かないページでは、訳を言い、選択子で要素を探せる（EF13-9）")
     void findsElementsWhereScriptsDoNotRun() {
         SessionTesting.scripts(game.resolve("kept"));
         try {
@@ -855,7 +855,7 @@ class DevPanelTest {
     private static String fieldText() { return SessionTesting.read(shown(), () -> ((HTMLInputElement) shown().dom().querySelector(INPUT)).getValue()); }
 
     @Test
-    @DisplayName("色の値の欄には、色を選ぶ所が出る。選ぶとその場で頁に出て、欄は開いたまま。Esc で、打つ前に戻る（EF13-9）")
+    @DisplayName("色の値の欄には、色を選ぶ所が出る。選ぶとその場でページに出て、欄は開いたまま。Esc で、打つ前に戻る（EF13-9）")
     void picksAColor() throws IOException {
         showStyles();
         assertEquals("background:red", SessionTesting.read(shown(), () -> {
@@ -916,7 +916,7 @@ class DevPanelTest {
         panel.toggle();
         frames();
         window.screen = new Plain();
-        assertTrue(panel.showing(), "頁の無い画面");
+        assertTrue(panel.showing(), "ページの無い画面");
         assertTrue(panel.covers(place().left() + 20, 100));
         window.screen = null;
         frames();
@@ -1000,7 +1000,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("パネルの頁を窓に直に写せない所（Vulkan）では、ゲームを狭めず、上に重ねる")
+    @DisplayName("パネルのページを窓に直に写せない所（Vulkan）では、ゲームを狭めず、上に重ねる")
     void staysOnTopWhereItCannotDivide() {
         window.divides = false;
         panel.toggle();
@@ -1012,7 +1012,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("世界を離れてパネルの頁が先に閉じていても、閉じれば、計測も聞き手もゲームに残らない")
+    @DisplayName("世界を離れてパネルのページが先に閉じていても、閉じれば、計測も聞き手もゲームに残らない")
     void leavesNothingBehindWithoutItsPage() {
         panel.toggle();
         panel.frameStarts();
@@ -1025,7 +1025,7 @@ class DevPanelTest {
         assertFalse(window.watched);
     }
 
-    /** 頁の無い、ふつうの画面。 */
+    /** ページの無い、ふつうの画面。 */
     private static class Plain extends Screen {
         final Button deep = new Button(30, 40, 80, 20, "Deep");
 
@@ -1047,7 +1047,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("頁の無い画面では、その画面の部品を木で見せ、「選ぶ」で部品を選べる。中身は、クラスと MOD と場所")
+    @DisplayName("ページの無い画面では、その画面の部品を木で見せ、「選ぶ」で部品を選べる。中身は、クラスと MOD と場所")
     void looksAtAnyScreenOfTheGame() {
         window.screen = new Plain();
         panel.toggle();
@@ -1063,14 +1063,14 @@ class DevPanelTest {
         assertTrue(text(".row.on").contains("Deep"), text(".row.on"));
         String details = text(".details");
         assertTrue(details.contains(Button.class.getName()) && details.contains("probe") && details.contains("30, 40 · 80 × 20"), details);
-        assertEquals(0, SessionTesting.read(shown(), () -> shown().dom().querySelector(button("detail:style")).getBoundingClientRect().getHeight()), "スタイルは、頁の要素だけ");
+        assertEquals(0, SessionTesting.read(shown(), () -> shown().dom().querySelector(button("detail:style")).getBoundingClientRect().getHeight()), "スタイルは、ページの要素だけ");
         press(button("reload"));
         press(button("shut"));
         assertEquals(List.of("rebuild", "closeScreen"), window.done);
     }
 
     @Test
-    @DisplayName("画面が替わると、前の画面の部品は残らない。頁が出れば、頁へ付いていく")
+    @DisplayName("画面が替わると、前の画面の部品は残らない。ページが出れば、ページへ付いていく")
     void followsWhatIsInFront() {
         window.screen = new Plain();
         panel.toggle();
@@ -1114,12 +1114,12 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("「この頁」に切り替えると、頁を測る。読み直すと、帯と段ごとの時間が出て、段の割合の合計は全体になる。離れると、頁に何も残さない")
+    @DisplayName("「このページ」に切り替えると、ページを測る。読み直すと、帯と段ごとの時間が出て、段の割合の合計は全体になる。離れると、ページに何も残さない")
     void showsTheTimeOfThePage() {
         panel.toggle();
         frames();
         press(button("tab:time"));
-        assertFalse(page.work().on(), "ゲーム全体を見ている間は、頁を測らない");
+        assertFalse(page.work().on(), "ゲーム全体を見ている間は、ページを測らない");
         press(button("time:page"));
         frames();
         assertFalse(clock.running);
@@ -1159,7 +1159,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("「この頁」を出している間に開いた頁は、開くところから測る。頁を見ていなければ、そう言う")
+    @DisplayName("「このページ」を出している間に開いたページは、開くところから測る。ページを見ていなければ、そう言う")
     void measuresPagesThatOpenWhileTheTabIsShown() {
         panel.toggle();
         frames();
@@ -1168,9 +1168,9 @@ class DevPanelTest {
         frames();
         SessionContext other = ClientWebManager.getOrCreateSession(OTHER);
         panel.opens(shown());
-        panel.opens(other); // 本体は、頁を作る初めに知らせる
+        panel.opens(other); // 本体は、ページを作る初めに知らせる
         assertTrue(other.work().on());
-        assertFalse(shown().work().on(), "パネルの頁は測らない");
+        assertFalse(shown().work().on(), "パネルのページは測らない");
         open(OTHER, "<p>later</p>");
         frames();
         chooseInTheList(OTHER);
@@ -1183,7 +1183,7 @@ class DevPanelTest {
         assertFalse(other.work().on() || page.work().on());
     }
 
-    /** 頁の時間をまとめ直すまで。 */
+    /** ページの時間をまとめ直すまで。 */
     private void second() {
         try {
             Thread.sleep(1050);
@@ -1238,7 +1238,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("「選ぶ」を押してから頁の要素を押すと、頁には届かず、木がその行まで開き、書いてあるスタイルが出る")
+    @DisplayName("「選ぶ」を押してからページの要素を押すと、ページには届かず、木がその行まで開き、書いてあるスタイルが出る")
     void picksAnElementOfThePage() {
         List<String> clicked = new ArrayList<>();
         page.post(() -> page.element("buy").addEventListener("click", e -> clicked.add("click")));
@@ -1246,8 +1246,8 @@ class DevPanelTest {
         frames();
         press(button("pick"));
         assertTrue(panel.picking());
-        assertTrue(panel.covers(40, 50), "選ぶ間は、頁にポインターが無いことにする");
-        panel.marks().clear(); // 26 では、フレームが始まってから頁を描くまでの間に、押したことが届く
+        assertTrue(panel.covers(40, 50), "選ぶ間は、ページにポインターが無いことにする");
+        panel.marks().clear(); // 26 では、フレームが始まってからページを描くまでの間に、押したことが届く
         assertTrue(input.pressed(40, 50, 0));
         assertTrue(input.released(40, 50, 0));
         assertFalse(panel.picking());
@@ -1284,7 +1284,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("頁が変わると、木にも出る。変わらなければ、読み直さない")
+    @DisplayName("ページが変わると、木にも出る。変わらなければ、読み直さない")
     void followsThePage() {
         panel.toggle();
         frames();
@@ -1298,11 +1298,11 @@ class DevPanelTest {
         page.post(() -> page.loadLocalHtml(HTML.replace("text", "read again"), 400, 300));
         SessionTesting.step(page);
         frames();
-        assertTrue(text("#tree_rows").contains("read again"), "初めから読み直した頁も、枝を開いて出す: " + text("#tree_rows"));
+        assertTrue(text("#tree_rows").contains("read again"), "初めから読み直したページも、枝を開いて出す: " + text("#tree_rows"));
     }
 
     @Test
-    @DisplayName("欄で別の頁を選べる。パネル自身は並ばず、頁の一覧にも入らない。題の無い頁も、名前で分かる")
+    @DisplayName("欄で別のページを選べる。パネル自身は並ばず、ページの一覧にも入らない。題の無いページも、名前で分かる")
     void choosesAnotherPage() {
         SessionContext other = open(OTHER, "<p id=q>other</p>");
         panel.toggle();
@@ -1322,7 +1322,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("欄で選んだ頁が閉じると、一番手前の頁に戻る。欄の選択も同じ頁になる")
+    @DisplayName("欄で選んだページが閉じると、一番手前のページに戻る。欄の選択も同じページになる")
     void leavesAPageThatWasClosed() {
         SessionContext other = open(OTHER, "<p id=q>other</p>");
         panel.toggle();
@@ -1346,7 +1346,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("頁が 1 つも無い世界で開くと、道具から始まり、欄はゲームの画面。頁が出れば、それを見る")
+    @DisplayName("ページが 1 つも無い世界で開くと、道具から始まり、欄はゲームの画面。ページが出れば、それを見る")
     void startsWithTheToolsInAnEmptyWorld() {
         ClientWebManager.clearSession(PAGE);
         panel.content().openedAlone();
@@ -1392,7 +1392,7 @@ class DevPanelTest {
     }
 
     @Test
-    @DisplayName("上のボタン: 重ねる形にすると頁の幅が戻り、「閉じる」でパネルが閉じる。端をつかむと幅が変わる")
+    @DisplayName("上のボタン: 重ねる形にするとページの幅が戻り、「閉じる」でパネルが閉じる。端をつかむと幅が変わる")
     void changesItsShape() {
         panel.toggle();
         frames();

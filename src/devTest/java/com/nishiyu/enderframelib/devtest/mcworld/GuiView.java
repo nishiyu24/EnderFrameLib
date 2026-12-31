@@ -7,17 +7,17 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import org.jetbrains.annotations.Nullable;
 
-/** 中の世界の HUD と画面を頁に出す: Minecraft のスレッドで {@link InnerGui} に描かせ、変わったときだけ論理の側で {@link Board} に並べる。 */
+/** 中の世界の HUD と画面をページに出す: Minecraft のスレッドで {@link InnerGui} に描かせ、変わったときだけ論理の側で {@link Board} に並べる。 */
 final class GuiView implements AutoCloseable {
-    /** 中の窓が頁に占める所（画素。左上は画素の間にもなる）。 */
+    /** 中の窓がページに占める所（画素。左上は画素の間にもなる）。 */
     record Place(double left, double top, int width, int height) {
-        /** 要素の場所（CSS px）を、1px が {@code dpr} 画素の頁の画素に直す。文書は映す所より 1px 広いことがあるので、頁の内に収める。 */
+        /** 要素の場所（CSS px）を、1px が {@code dpr} 画素のページの画素に直す。文書は映す所より 1px 広いことがあるので、ページの内に収める。 */
         static Place of(double left, double top, double width, double height, double dpr, int sheetW, int sheetH) {
             double l = left * dpr, t = top * dpr;
             return new Place(l, t, Math.max(1, (int) Math.min(width * dpr + 1e-3, sheetW - Math.round(l))), Math.max(1, (int) Math.min(height * dpr + 1e-3, sheetH - Math.round(t))));
         }
 
-        /** 頁の画素を、窓の左上からの画素へ。描く物と同じく、左上を画素の境目へ寄せて数える。 */
+        /** ページの画素を、窓の左上からの画素へ。描く物と同じく、左上を画素の境目へ寄せて数える。 */
         double x(double sheet) { return sheet - Math.round(left); }
 
         double y(double sheet) { return sheet - Math.round(top); }
@@ -25,10 +25,10 @@ final class GuiView implements AutoCloseable {
         boolean has(double x, double y) { return x >= 0 && y >= 0 && x < width && y < height; }
     }
 
-    /** 頁に出す物と、そのときの頁の大きさ。{@code measure} なら、中の窓を測り直す。 */
+    /** ページに出す物と、そのときのページの大きさ。{@code measure} なら、中の窓を測り直す。 */
     private record Page(InnerGui.Drawn drawn, int width, int height, boolean measure) { }
 
-    /** 頁の大きさが変わった後、文書の大きさが追い付くまで並べ直しを続けるフレーム。 */
+    /** ページの大きさが変わった後、文書の大きさが追い付くまで並べ直しを続けるフレーム。 */
     private static final int CATCH_UP = 60;
 
     private final InnerClient client;
@@ -52,7 +52,7 @@ final class GuiView implements AutoCloseable {
     private volatile int size;
 
     /**
-     * @param page 要素 {@code world}（中の窓）と、同じ所に重なる {@code sight}・{@code hud}・{@code desk} のある頁
+     * @param page 要素 {@code world}（中の窓）と、同じ所に重なる {@code sight}・{@code hud}・{@code desk} のあるページ
      * @param part 測り終えるまでの、中の窓の場所
      */
     GuiView(InnerClient client, Sheet sheet, Supplier<Document> page, Album album, Part part) {

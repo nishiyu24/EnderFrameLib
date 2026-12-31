@@ -29,12 +29,12 @@ public final class SurfaceRenderer {
     private SurfaceRenderer() {}
 
     /**
-     * 世界の面・品物・頭の HUD のセッションを返す。面には「開く」指示が無いので、頁がまだ無ければ描く側がサーバーへ頼み、届くまでは
+     * 世界の面・品物・頭の HUD のセッションを返す。面には「開く」指示が無いので、ページがまだ無ければ描く側がサーバーへ頼み、届くまでは
      * {@code null}（ID が無いときも）。大きさを決めるために先に呼ぶ。
      */
     public static @Nullable SessionContext open(String sessionId) { return open(sessionId, null); }
 
-    /** {@link #open(String)}。{@code blocks} は、頁を収める面の大きさ（届いた頁の細かさを決める）。 */
+    /** {@link #open(String)}。{@code blocks} は、ページを収める面の大きさ（届いたページの細かさを決める）。 */
     static @Nullable SessionContext open(String sessionId, PageRequests.@Nullable Blocks blocks) {
         if (sessionId == null || sessionId.isEmpty()) return null;
         SessionContext session = ClientWebManager.getSession(sessionId);
@@ -49,7 +49,7 @@ public final class SurfaceRenderer {
     }
 
     /**
-     * セッションの頁を {@code surfaceW × surfaceH} ブロックの面に収める。頁の大きさは、論理の側が確定したフレームのもの（描画の側はビューを
+     * セッションのページを {@code surfaceW × surfaceH} ブロックの面に収める。ページの大きさは、論理の側が確定したフレームのもの（描画の側はビューを
      * 読まない。M3f-9b）。まだ無ければ面の既定の解像度。
      */
     public static SurfaceFit fit(@Nullable SessionContext session, float surfaceW, float surfaceH) {
@@ -85,8 +85,8 @@ public final class SurfaceRenderer {
     /**
      * 画面の空間の面（GUI の画面・コンテナ画面・HUD）: セッションが確定したフレームを、そのビューの大きさ（CSS px）のまま姿勢の原点から
      * 描く。{@code canvas} は CSS px 1 つが 1 単位（倍率は呼び手が掛ける）。ブロック数の {@link #draw(String, int, int, SurfaceStyle,
-     * PoseStack, MultiBufferSource)} は大きさが 32 px の倍数になり頁を引き伸ばすので、押下を頁の CSS px へ戻す画面には使わない
-     * （M6f-7H-7。高さ 200 の頁を 224 に伸ばし、下の要素ほど描いた所と押下がずれた）。
+     * PoseStack, MultiBufferSource)} は大きさが 32 px の倍数になりページを引き伸ばすので、押下をページの CSS px へ戻す画面には使わない
+     * （M6f-7H-7。高さ 200 のページを 224 に伸ばし、下の要素ほど描いた所と押下がずれた）。
      *
      * @return 何かを描いたか
      */

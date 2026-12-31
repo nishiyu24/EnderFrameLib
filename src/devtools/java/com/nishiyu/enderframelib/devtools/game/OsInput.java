@@ -11,7 +11,7 @@ import org.lwjgl.glfw.GLFW;
  * Minecraft が窓から受け取る口へ、押下・動き・ホイール・キー・文字を渡す（クライアントのスレッドで呼ぶ）。番号は {@link InputConstants} のもの。
  */
 public final class OsInput {
-    /** 押下とキーに Shift などを付けて、Minecraft の画面へ渡せるか（1.21.1 の画面は、本物のキーの状態を見る。頁には渡る）。 */
+    /** 押下とキーに Shift などを付けて、Minecraft の画面へ渡せるか（1.21.1 の画面は、本物のキーの状態を見る。ページには渡る）。 */
     public static final boolean SHIFT = false;
     /** 変換の途中の文字を、Minecraft が受けるか（1.21.1 では、OS の窓に出る）。 */
     public static final boolean COMPOSES = false;

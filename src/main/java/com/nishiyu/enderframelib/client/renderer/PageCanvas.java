@@ -30,7 +30,7 @@ import org.lwjgl.opengl.GL11;
 import java.util.List;
 
 /**
- * 頁を貼る先: Minecraft の今の姿勢と、そこへ描く口。Minecraft の描画の型は版で大きく違うので、頁（ビューの共有テクスチャ）を貼る所は
+ * ページを貼る先: Minecraft の今の姿勢と、そこへ描く口。Minecraft の描画の型は版で大きく違うので、ページ（ビューの共有テクスチャ）を貼る所は
  * この型だけが知る。ほかの版の実装は、{@code src/mc} の同じ場所にある（EF7-3）。
  */
 public final class PageCanvas {
@@ -43,7 +43,7 @@ public final class PageCanvas {
 
     private final PoseStack poses;
     private final MultiBufferSource buffers;
-    /** 貼らずに、頁の絵を受け取る人（無ければ null）。 */
+    /** 貼らずに、ページの絵を受け取る人（無ければ null）。 */
     private final @Nullable Consumer<TextureHandle> taker;
 
     private PageCanvas(PoseStack poses, MultiBufferSource buffers) { this(poses, buffers, null); }
@@ -66,7 +66,7 @@ public final class PageCanvas {
 
     /**
      * HUD へ貼る。前に描いた物の、どれよりも手前になる: Minecraft とほかの MOD の HUD は、層ごとに手前の奥行きを書き残し（チャットの地など）、そのままでは
-     * 重なった所の頁が欠ける。画面を描く前に Minecraft がするのと同じに、奥行きを消してから貼る（EF5-8）。
+     * 重なった所のページが欠ける。画面を描く前に Minecraft がするのと同じに、奥行きを消してから貼る（EF5-8）。
      */
     public static PageCanvas hud(GuiGraphics graphics) {
         graphics.flush();
@@ -81,7 +81,7 @@ public final class PageCanvas {
         return canvas;
     }
 
-    /** 貼らずに、描き終えた頁の絵（事前乗算・行は上から）を {@code taker} に渡す。1 CSS px を {@code density} 画素で描く。描けなければ、何も渡さない。 */
+    /** 貼らずに、描き終えたページの絵（事前乗算・行は上から）を {@code taker} に渡す。1 CSS px を {@code density} 画素で描く。描けなければ、何も渡さない。 */
     public static PageCanvas picture(float density, Consumer<TextureHandle> taker) {
         Minecraft mc = Minecraft.getInstance();
         PageCanvas canvas = new PageCanvas(new PoseStack(), mc.renderBuffers().bufferSource(), taker);
@@ -110,7 +110,7 @@ public final class PageCanvas {
     }
 
     /**
-     * 頁の共有テクスチャ {@code texture}（事前乗算・行は上から）を、面の左上を原点とする {@code w × h} の板に貼る。{@code repainted} は、
+     * ページの共有テクスチャ {@code texture}（事前乗算・行は上から）を、面の左上を原点とする {@code w × h} の板に貼る。{@code repainted} は、
      * 前に世界へ貼った後で描き直したか（ミップマップを作り直す）。
      */
     void page(TextureHandle texture, int w, int h, boolean world, float opacity, boolean repainted) {
@@ -126,7 +126,7 @@ public final class PageCanvas {
         if (world && MIPMAPS) restoreNearest(tex);
     }
 
-    /** 頁の部分 {@code pieces} を、並びの順に世界へ貼る（{@code width × height} は頁の大きさ。CSS px）。 */
+    /** ページの部分 {@code pieces} を、並びの順に世界へ貼る（{@code width × height} はページの大きさ。CSS px）。 */
     void pieces(TextureHandle texture, float width, float height, List<MinecraftHostSurface.Piece> pieces) {
         boolean asText = ShaderPack.inUse();
         BufferBuilder builder = begin(Tesselator.getInstance(), asText);
@@ -136,7 +136,7 @@ public final class PageCanvas {
         paste((int) texture.handle(), builder.buildOrThrow(), asText);
     }
 
-    /** ゴーストの品物 {@code placed} を、頁の上に重ねる。{@code sx}・{@code sy} は、頁の 1 CSS px が姿勢の何単位か。 */
+    /** ゴーストの品物 {@code placed} を、ページの上に重ねる。{@code sx}・{@code sy} は、ページの 1 CSS px が姿勢の何単位か。 */
     void ghosts(List<MinecraftHostSurface.GhostPlacement> placed, float sx, float sy) {
         if (taker != null || placed.isEmpty() || !(buffers instanceof MultiBufferSource.BufferSource bs)) return;
         GuiGraphics g = new GuiGraphics(Minecraft.getInstance(), bs);
@@ -199,7 +199,7 @@ public final class PageCanvas {
         RenderSystem.enableCull();
     }
 
-    /** 頁の全体を貼る板。濃さ {@code opacity} と霧の分だけ、後ろが透ける。 */
+    /** ページの全体を貼る板。濃さ {@code opacity} と霧の分だけ、後ろが透ける。 */
     static MeshData quad(Tesselator tesselator, Matrix4f pose, float w, float h, float opacity, SurfaceFog fog, boolean asText) {
         BufferBuilder builder = begin(tesselator, asText);
         for (int i = 0; i < 4; i++) { // 左下・右下・右上・左上

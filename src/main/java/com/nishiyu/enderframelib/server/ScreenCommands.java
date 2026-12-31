@@ -138,7 +138,7 @@ public final class ScreenCommands {
         return 1;
     }
 
-    /** {@code pos} の画面に映す頁の ID。省けば、今の画面に付けてある ID。それも無ければ空（置く場所から決まる）。 */
+    /** {@code pos} の画面に映すページの ID。省けば、今の画面に付けてある ID。それも無ければ空（置く場所から決まる）。 */
     public static String pageId(ServerLevel level, BlockPos pos, String customSessionId) {
         if (!customSessionId.isEmpty() || !(level.getBlockEntity(pos) instanceof EnderScreenBlockEntity be)
                 || !(level.getBlockEntity(be.getScreenMasterPos()) instanceof EnderScreenBlockEntity master) || master.getCustomSessionId() == null) return customSessionId;

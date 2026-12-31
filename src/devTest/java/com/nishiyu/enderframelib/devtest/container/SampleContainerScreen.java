@@ -9,12 +9,12 @@ import net.minecraft.world.inventory.Slot;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * コンテナの見本の画面（{@link SampleContainer}）。頁は {@link #PAGE}、大きさは {@link #WIDTH}×{@link #HEIGHT} の CSS px。
- * 枠の位置は頁の {@code data-slot} が、ゴーストの的は {@code data-ghost-slot} が決める（MOD の {@code AbstractEnderContainerScreen} と
+ * コンテナの見本の画面（{@link SampleContainer}）。ページは {@link #PAGE}、大きさは {@link #WIDTH}×{@link #HEIGHT} の CSS px。
+ * 枠の位置はページの {@code data-slot} が、ゴーストの的は {@code data-ghost-slot} が決める（MOD の {@code AbstractEnderContainerScreen} と
  * {@code WebRecipeViewerBridge}）。ゴーストの品物を受けたらクライアントのログへ {@code [efl_sample] ghost …} を出す。
  */
 public class SampleContainerScreen extends AbstractEnderContainerScreen<SampleMenu> {
-    /** 頁（devTest の資源 {@code assets/enderframelib/devtest/container_sample.html}）。 */
+    /** ページ（devTest の資源 {@code assets/enderframelib/devtest/container_sample.html}）。 */
     public static final ResourceLocation PAGE = ResourceLocation.fromNamespaceAndPath(EnderFrameLib.MODID, "devtest/container_sample.html");
     public static final int WIDTH = 320;
     public static final int HEIGHT = 200;

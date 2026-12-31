@@ -32,7 +32,7 @@ import net.minecraft.client.Minecraft;
 import net.neoforged.fml.ModList;
 
 /**
- * パネルで HTML を直す・頁の出力を読む・重なりを見る（{@code html}。EF13-9）: 手元のファイルの頁を、本物のマウスとキーで、属性・要素・色を替えて保存する。
+ * パネルで HTML を直す・ページの出力を読む・重なりを見る（{@code html}。EF13-9）: 手元のファイルのページを、本物のマウスとキーで、属性・要素・色を替えて保存する。
  * コンソールは、Rhino がある起動（{@code -PefKubejs}）では JavaScript を、無い起動では選択子を打つ。
  */
 final class HtmlCheck {
@@ -69,7 +69,7 @@ final class HtmlCheck {
         Files.writeString(FILE, TEXT);
         try {
             StyleCheck.open("pages:devtest_html");
-            say(until(() -> OnPage.text("#top").equals("Html"), 8000), "直す頁が出る");
+            say(until(() -> OnPage.text("#top").equals("Html"), 8000), "直すページが出る");
             choose();
             attributes();
             elements();
@@ -127,16 +127,16 @@ final class HtmlCheck {
         press(line("class", ".v"));
         type("big");
         sleep(200);
-        say(count(".big") == 0, "属性は、決めるまで頁に出ない");
+        say(count(".big") == 0, "属性は、決めるまでページに出ない");
         shot("html-1-attribute");
         StyleCheck.enter();
-        say(until(() -> count("#buy.big") == 1, 3000), "Enter で頁に出る: %s", onPage("#buy"));
+        say(until(() -> count("#buy.big") == 1, 3000), "Enter でページに出る: %s", onPage("#buy"));
         press(".details p.head [onclick^='add:']");
         type("title=shop");
         doing(() -> CompatCheck.key(InputConstants.KEY_RETURN));
         doing(() -> CompatCheck.key(InputConstants.KEY_ESCAPE));
         say(until(() -> onPage("#buy").contains("title=\"shop\""), 3000), "属性を足せる: %s", onPage("#buy"));
-        until(() -> !line("title", "[onclick^=remove]").endsWith("'']"), 3000); // 行は、頁より少し後に替わる
+        until(() -> !line("title", "[onclick^=remove]").endsWith("'']"), 3000); // 行は、ページより少し後に替わる
         press(line("title", "[onclick^=remove]"));
         say(until(() -> !onPage("#buy").contains("title"), 3000), "属性を外せる: %s", onPage("#buy"));
     }
@@ -192,7 +192,7 @@ final class HtmlCheck {
         say(until(() -> file().contains("class=new"), 3000) && file().lines().filter(l -> !wanted.contains(l)).count() == 1, "保存すると、直した所だけが変わる: %s", file());
         say(until(() -> text("#edits_said").contains("devtest_html.html"), 2000), "保存したと言う: %s", text("#edits_said"));
         sleep(1500); // 見張りの回を待つ
-        say(count("#shop > i.new") == 1 && count("#buy.big") == 1, "保存した後も、頁はそのまま: %s", onPage("#shop"));
+        say(count("#shop > i.new") == 1 && count("#buy.big") == 1, "保存した後も、ページはそのまま: %s", onPage("#shop"));
     }
 
     private static String file() {
@@ -214,7 +214,7 @@ final class HtmlCheck {
         say(until(() -> has("#color") && has(INPUT), 3000), "色の見本を押すと、欄と、色を選ぶ所が出る");
         double[] at = PanelCheck.box("#color");
         OnPage.click(gui(at[0] + 90, at[1] - 30));
-        say(until(() -> !background(body).equals(before), 3000) && has(INPUT), "選んだ色がすぐ頁に出て、欄は開いたまま: %s → %s（%s）", before, background(body), field());
+        say(until(() -> !background(body).equals(before), 3000) && has(INPUT), "選んだ色がすぐページに出て、欄は開いたまま: %s → %s（%s）", before, background(body), field());
         shot("html-4-colors");
         doing(() -> CompatCheck.key(InputConstants.KEY_ESCAPE));
         say(until(() -> background(body).equals(before) && !has("#color"), 3000), "Esc で元の色に戻る: %s", background(body));
@@ -250,7 +250,7 @@ final class HtmlCheck {
         button("depth:reset");
         away();
         frames(10);
-        OnPage.click(gui(at[0], at[1] - 60)); // この頁は低く、図の真ん中には何も無い
+        OnPage.click(gui(at[0], at[1] - 60)); // このページは低く、図の真ん中には何も無い
         say(until(() -> !text(".row.on").isEmpty() && !text(".row.on").contains("id=\"buy\""), 3000), "図の要素を押すと、木で選ばれる: %s", text(".row.on"));
         away();
         double open = PanelCheck.pace();
@@ -263,7 +263,7 @@ final class HtmlCheck {
         boolean rhino = ModList.get().isLoaded("rhino");
         button("tab:console");
         for (String level : new String[] {"log", "warn", "error", "all"}) button("console:" + level);
-        if (rhino) say(until(() -> text("#console_lines").contains("hello") && text("#console_lines").contains("careful"), 3000), "頁が出した字が並ぶ: %s", text("#console_lines"));
+        if (rhino) say(until(() -> text("#console_lines").contains("hello") && text("#console_lines").contains("careful"), 3000), "ページが出した字が並ぶ: %s", text("#console_lines"));
         else say(!text(".view.on .self").isEmpty(), "Rhino が無ければ、理由を言う: %s", text(".view.on .self"));
         press("#console_code");
         until(() -> read(p -> p.dom().getActiveElement() == p.element("console_code"), false), 2000);

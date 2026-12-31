@@ -1,4 +1,4 @@
-// コマンドと、確かめるための記録（記録の頁は KubeScriptGameTest が作る。無ければ何もしない）
+// コマンドと、確かめるための記録（記録のページは KubeScriptGameTest が作る。無ければ何もしない）
 const log = (key, value) => {
   const page = EnderFrame.find('kubetest:log')
   if (page) page.set(key, value)
@@ -12,9 +12,9 @@ const count = key => {
 EnderFrameEvents.opened('kubetest:shop', event => count('opened'))
 EnderFrameEvents.closed('kubetest:shop', event => log('closed', event.player.username + ' ' + event.values.coins))
 EnderFrameEvents.valueChanged('kubetest:shop', event => { if (event.has('coins')) log('coins', event.get('coins')) })
-EnderFrameEvents.action(event => count('actions')) // 全ての頁の操作
+EnderFrameEvents.action(event => count('actions')) // 全てのページの操作
 
-// 書き間違いと、失敗する受け手（kubetest:mistakes の頁のボタンで起こす）
+// 書き間違いと、失敗する受け手（kubetest:mistakes のページのボタンで起こす）
 const mistakes = {
   page: player => EnderFrame.open(player, 'kubetest shop'),
   option: player => EnderFrame.open(player, { page: 'kubetest:shop', widht: 200 }),

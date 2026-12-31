@@ -16,14 +16,14 @@ import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁の画像・動画・テンプレートが出ない理由を、遊ぶ人に知らせる（Minecraft の右上の知らせ。EF5-3）。何が出ないかはサーバーの頁が決めるので、数を
+ * ページの画像・動画・テンプレートが出ない理由を、遊ぶ人に知らせる（Minecraft の右上の知らせ。EF5-3）。何が出ないかはサーバーのページが決めるので、数を
  * 抑える: 1 つの画面につき 1 度、1 つのワールドで {@link #PER_WORLD} 度まで、同じ理由はゲームを終えるまで 1 度だけ。Minecraft のスレッドだけで使う。
  */
 public final class PageNotices {
     static final int PER_WORLD = 3;
     /** 知らせと次の知らせの間。前の知らせが消えてから出す。 */
     static final double GAP_MS = 12_000;
-    /** 画面を見て回る間隔。頁の画像が出揃うのも待つ。 */
+    /** 画面を見て回る間隔。ページの画像が出揃うのも待つ。 */
     static final double CHECK_MS = 1000;
     private static final SystemToast.SystemToastId TOAST = new SystemToast.SystemToastId(10_000L);
     /** 設定の画面に並べるサイトと、まだ知らせていないテンプレートの数の上限。 */

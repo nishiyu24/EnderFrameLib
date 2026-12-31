@@ -37,10 +37,10 @@ import org.lwjgl.glfw.GLFW;
  * 窓に出るどの物よりも手前に描く。どちらでも、押されたのは先に受ける。Minecraft のスレッドだけ。
  */
 public final class DevPanel implements PageTool {
-    /** パネルの頁の、ファイルとセッションの名前。 */
+    /** パネルのページの、ファイルとセッションの名前。 */
     public static final String ID = "enderframelib_devtools:panel";
     private static final int BACK = 0xFF14181D, EDGE = 0xFF35C9A5;
-    /** パネルを押した後に、画面でなくパネルの頁が受けるキー。 */
+    /** パネルを押した後に、画面でなくパネルのページが受けるキー。 */
     private static final Set<Integer> KEYS = Set.of(GLFW.GLFW_KEY_TAB, GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_SPACE, GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_LEFT,
             GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_HOME, GLFW.GLFW_KEY_END, GLFW.GLFW_KEY_PAGE_UP, GLFW.GLFW_KEY_PAGE_DOWN);
 
@@ -53,12 +53,12 @@ public final class DevPanel implements PageTool {
     private @Nullable FrameSource clock;
 
     private boolean open, beside = true;
-    /** 出している間に使う物（頁・HUD の層の聞き手・計測の口）を、まだ片付けていないか。 */
+    /** 出している間に使う物（ページ・HUD の層の聞き手・計測の口）を、まだ片付けていないか。 */
     private boolean working;
     /** 使う人が決めた幅（CSS px。0 なら決めていない）。 */
     private int wanted;
     private boolean picking, focused, inside;
-    /** 押している間のボタン（パネルの中で押したもの。無ければ −1）と、パネルが取った、頁の上での押下。 */
+    /** 押している間のボタン（パネルの中で押したもの。無ければ −1）と、パネルが取った、ページの上での押下。 */
     private int held = -1, taken = -1;
     /** 端をつかんでいる間の、動かした先（GUI の単位。つかんでいなければ NaN）。 */
     private double edge = Double.NaN;
@@ -146,7 +146,7 @@ public final class DevPanel implements PageTool {
         });
     }
 
-    /** 出していない間は、頁も持たず、ゲームに何も残さない（世界を離れて、頁だけが先に閉じていても）。 */
+    /** 出していない間は、ページも持たず、ゲームに何も残さない（世界を離れて、ページだけが先に閉じていても）。 */
     private void putAway() {
         if (!working) return;
         working = false;
@@ -287,7 +287,7 @@ public final class DevPanel implements PageTool {
         }
     }
 
-    /** パネルの頁を、この大きさで描けるか。 */
+    /** パネルのページを、この大きさで描けるか。 */
     private boolean ready(PanelPlace at) {
         SessionContext page = content.page.session();
         return page != null && page.frame().hasScene() && !size.waits(page, at.width(), at.height());
@@ -299,7 +299,7 @@ public final class DevPanel implements PageTool {
         return window.screen() != null && held < 0 && at.grip(window.mouseX()) ? at.left() : -10_000;
     }
 
-    /** 1 フレームの分の、描かない仕事: 頁を開き、値を渡し、ポインターを届ける。 */
+    /** 1 フレームの分の、描かない仕事: ページを開き、値を渡し、ポインターを届ける。 */
     void frame(PanelPlace at, double x, double y, long time) {
         working = true;
         SessionContext page = content.page.openForTool(at.size());
@@ -313,13 +313,13 @@ public final class DevPanel implements PageTool {
         inside = over;
     }
 
-    /** 一番手前の頁。ほかの画面を開いている間の HUD は、その後ろにある。 */
+    /** 一番手前のページ。ほかの画面を開いている間の HUD は、その後ろにある。 */
     private @Nullable SessionContext front() {
         SessionContext front = marks.front();
         return front != null && window.gameScreen() != null && window.isHud(front) ? null : front;
     }
 
-    /** 点にある、一番手前の物: 画面の頁の要素、画面の部品、HUD の頁の要素、世界の頁の要素の順。 */
+    /** 点にある、一番手前の物: 画面のページの要素、画面の部品、HUD のページの要素、世界のページの要素の順。 */
     private @Nullable PageMarks.Spot spot(double x, double y) {
         PageMarks.OnPage flat = marks.at(x, y);
         Screen screen = window.gameScreen();
@@ -369,7 +369,7 @@ public final class DevPanel implements PageTool {
         @Override
         public boolean released(double x, double y, int button) {
             if (!Double.isNaN(edge)) {
-                wanted = Math.max(1, place().widthTo(edge)); // 離してから 1 度だけ変える（変えるたびに、頁とパネルを組み直す）
+                wanted = Math.max(1, place().widthTo(edge)); // 離してから 1 度だけ変える（変えるたびに、ページとパネルを組み直す）
                 edge = Double.NaN;
                 arrange();
                 return true;

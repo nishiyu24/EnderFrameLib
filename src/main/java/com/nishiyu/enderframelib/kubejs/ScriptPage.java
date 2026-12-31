@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 
-/** 台本から見た 1 つの頁。サーバーの台本の頁（{@link ServerScriptPage}）と、クライアントの台本の頁（{@link ClientScriptPage}）で、同じ書き方にする。 */
+/** 台本から見た 1 つのページ。サーバーの台本のページ（{@link ServerScriptPage}）と、クライアントの台本のページ（{@link ClientScriptPage}）で、同じ書き方にする。 */
 public abstract class ScriptPage {
     ScriptPage() {}
 
@@ -63,7 +63,7 @@ public abstract class ScriptPage {
         return this;
     }
 
-    /** 頁に書いてある操作の名前（分からなければ空）と、その前に書くもの。 */
+    /** ページに書いてある操作の名前（分からなければ空）と、その前に書くもの。 */
     abstract Set<String> actions();
 
     abstract String prefix();

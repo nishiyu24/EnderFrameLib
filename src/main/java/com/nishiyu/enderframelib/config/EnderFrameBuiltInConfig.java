@@ -116,7 +116,7 @@ public class EnderFrameBuiltInConfig {
     @ConfigEntry(category = "Developer Tools")
     public volatile boolean developerMode = false;
 
-    /** 世界の頁を描く距離: ホログラムが決めた距離 {@code own}（決めていなければ無限大）を、設定の距離で切る。一番大きい値なら切らない。 */
+    /** 世界のページを描く距離: ホログラムが決めた距離 {@code own}（決めていなければ無限大）を、設定の距離で切る。一番大きい値なら切らない。 */
     public double drawDistance(double own) {
         return worldDistance >= FULL_DISTANCE ? own : Math.min(own, worldDistance);
     }

@@ -54,7 +54,7 @@ class StopViewingTest {
     }
 
     @Test
-    @DisplayName("閉じた知らせが、開き直した頁と行き違ったら外さない")
+    @DisplayName("閉じた知らせが、開き直したページと行き違ったら外さない")
     void aNoticeSentBeforeThePageWasOpenedAgainIsIgnored() {
         state.setPersonal(alice);
         state.show(alice, UiPlacement.SCREEN);
@@ -67,7 +67,7 @@ class StopViewingTest {
     }
 
     @Test
-    @DisplayName("本人専用の頁は、本人が閉じたら捨てる")
+    @DisplayName("本人専用のページは、本人が閉じたら捨てる")
     void aPersonalPageIsClosedWithItsOnlyViewer() {
         state.setPersonal(alice);
         state.show(alice, UiPlacement.SCREEN);
@@ -101,7 +101,7 @@ class StopViewingTest {
         assertEquals(1, sent.deltasTo(bob).size());
         stop(bob);
         assertTrue(state.viewers().isEmpty());
-        assertFalse(state.isClosed(), "共有の頁は、見る人がいなくなっても残る");
+        assertFalse(state.isClosed(), "共有のページは、見る人がいなくなっても残る");
     }
 
     @Test

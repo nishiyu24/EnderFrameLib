@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.lwjgl.glfw.GLFW;
 
-/** 頁の欄に打つキーは、ほかの MOD より先に頁へ入る（EF6-5・EF7-5。差し込む所は {@code KeyboardHandlerMixin}）。 */
+/** ページの欄に打つキーは、ほかの MOD より先にページへ入る（EF6-5・EF7-5。差し込む所は {@code KeyboardHandlerMixin}）。 */
 @ExtendWith(MinecraftTestBootstrap.class)
 public class PageTypingTest {
     @AfterEach
@@ -39,7 +39,7 @@ public class PageTypingTest {
     }
 
     @Test
-    @DisplayName("欄に打っている間だけ、キーは頁へ 1 度だけ入り、ほかの受け手には見せない")
+    @DisplayName("欄に打っている間だけ、キーはページへ 1 度だけ入り、ほかの受け手には見せない")
     void keysTypedInAFieldGoToThePageFirst() throws ReflectiveOperationException {
         ViewerProbe screen = ViewerProbe.open();
         assertFalse(press(screen, GLFW.GLFW_KEY_R), "欄の外の R は、ほかの MOD へ");
@@ -47,26 +47,26 @@ public class PageTypingTest {
         ((HTMLInputElement) ViewerProbe.session().element("ime-field")).focus();
         SessionTesting.step(ViewerProbe.session());
         assertTrue(press(screen, GLFW.GLFW_KEY_R), "欄に打つ R は渡さない");
-        assertEquals(1, screen.keys, "頁には 1 度だけ届く");
+        assertEquals(1, screen.keys, "ページには 1 度だけ届く");
     }
 
     @Test
-    @DisplayName("頁の外を押すと欄から離れ、その後のキーはほかの MOD へ行く。頁の中を押しても離れない")
+    @DisplayName("ページの外を押すと欄から離れ、その後のキーはほかの MOD へ行く。ページの中を押しても離れない")
     void aPressOutsideThePageLeavesTheField() throws ReflectiveOperationException {
         ViewerProbe screen = typing();
         Rect2i page = screen.getWebViewportBounds();
         PageTyping.pressed(screen, page.getX() + page.getWidth() / 2.0, page.getY() + page.getHeight() / 2.0, 0);
         SessionTesting.step(ViewerProbe.session());
-        assertTrue(screen.support().editing(), "頁の中");
+        assertTrue(screen.support().editing(), "ページの中");
         PageTyping.pressed(screen, 1, 1, 0);
         SessionTesting.step(ViewerProbe.session());
-        assertFalse(screen.support().editing(), "頁の外（一覧の検索の欄など）");
+        assertFalse(screen.support().editing(), "ページの外（一覧の検索の欄など）");
         assertFalse(press(screen, GLFW.GLFW_KEY_R));
         assertEquals(0, screen.keys);
     }
 
     @Test
-    @DisplayName("ほかの MOD が画面に足した欄に打つ間は、そちらへ。頁を押すと、頁へ戻る")
+    @DisplayName("ほかの MOD が画面に足した欄に打つ間は、そちらへ。ページを押すと、ページへ戻る")
     void anotherFieldOnTheScreenKeepsItsKeys() throws ReflectiveOperationException {
         ViewerProbe screen = typing();
         boolean[] focused = {false};
@@ -85,7 +85,7 @@ public class PageTypingTest {
     }
 
     @Test
-    @DisplayName("ほかの MOD の画面に置いた頁でも同じ。Esc だけは PageParts が受ける")
+    @DisplayName("ほかの MOD の画面に置いたページでも同じ。Esc だけは PageParts が受ける")
     void aPageOnAnotherScreenKeepsItsKeys() {
         List<GuiEventListener> children = new ArrayList<>();
         Screen other = new Screen(Component.literal("other")) {

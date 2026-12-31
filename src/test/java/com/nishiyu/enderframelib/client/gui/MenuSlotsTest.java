@@ -14,7 +14,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.junit.jupiter.api.Test;
 
-/** メニューの枠を頁の要素の位置へ置く {@link MenuSlots}（EF3-5）。 */
+/** メニューの枠をページの要素の位置へ置く {@link MenuSlots}（EF3-5）。 */
 class MenuSlotsTest {
     private static final List<Integer> HIDDEN = List.of(-10000, -10000);
 
@@ -61,7 +61,7 @@ class MenuSlotsTest {
         });
     }
 
-    /** 画面と世界の両方に出す頁は、どちらかが追加の出力になる。そこへ描いても、ビューの「最後に描いたフレーム」は進まない。 */
+    /** 画面と世界の両方に出すページは、どちらかが追加の出力になる。そこへ描いても、ビューの「最後に描いたフレーム」は進まない。 */
     @Test
     void aFrameDrawnToAnotherOutputIsFollowedToo() {
         page("<div id=a data-slot=0></div>", 1, (session, menu) -> {
@@ -117,7 +117,7 @@ class MenuSlotsTest {
         });
     }
 
-    /** 頁が出る前に枠を置くと、品物だけが左上の角に重なって見えた。 */
+    /** ページが出る前に枠を置くと、品物だけが左上の角に重なって見えた。 */
     @Test
     void slotsWaitForThePage() {
         SessionContext session = ClientWebManager.getOrCreateSession("menu_slots");
@@ -138,7 +138,7 @@ class MenuSlotsTest {
         }
     }
 
-    /** 窓の大きさを変えた直後は頁を描かない。品物だけを、前の窓の場所に残さない（EF8-7）。 */
+    /** 窓の大きさを変えた直後はページを描かない。品物だけを、前の窓の場所に残さない（EF8-7）。 */
     @Test
     void slotsHideWhileThePageWaitsForItsNewSize() {
         page("<div data-slot=0 style='margin-left:100px'></div>", 2, (session, menu) -> {

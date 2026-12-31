@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * M6a-6: MOD の画面も、画面の画素と CSS px の比（{@link WebViewport#update}）を DPR としてビューへ渡し、{@code @media (resolution)} と
- * 画像の候補（{@code srcset}）が実際の DPR に従う（core の {@code DevicePixelRatioTest} と同じ頁・同じ期待色）。
+ * 画像の候補（{@code srcset}）が実際の DPR に従う（core の {@code DevicePixelRatioTest} と同じページ・同じ期待色）。
  */
 class WebViewportDprTest {
     private static final int RED = 0xFF0000, GREEN = 0x00FF00, BLUE = 0x0000FF;
@@ -74,8 +74,8 @@ class WebViewportDprTest {
     }
 
     /**
-     * 窓いっぱいの頁は、窓の最後の行と列まで覆う。GUI の大きさは切り上げなので（幅 1280・GUI の倍率 3 なら 427 = 1281 画素）、そこから CSS px を
-     * 縦と横で別々に丸めて、小さい方の倍率を両方に使うと、1280×720 の窓・200% で頁が 1281×719 になり、最下行にゲームの画面が見えていた（EF14-5）。
+     * 窓いっぱいのページは、窓の最後の行と列まで覆う。GUI の大きさは切り上げなので（幅 1280・GUI の倍率 3 なら 427 = 1281 画素）、そこから CSS px を
+     * 縦と横で別々に丸めて、小さい方の倍率を両方に使うと、1280×720 の窓・200% でページが 1281×719 になり、最下行にゲームの画面が見えていた（EF14-5）。
      */
     @Test
     void aPageThatFillsTheWindowCoversItsLastRowAndColumn() {
@@ -106,7 +106,7 @@ class WebViewportDprTest {
         }
     }
 
-    /** 余白を残す頁は、窓からはみ出さず、真ん中に置く。 */
+    /** 余白を残すページは、窓からはみ出さず、真ん中に置く。 */
     @Test
     void aPageWithMarginsStaysInsideTheWindow() {
         WebViewport.Fit fit = WebViewport.fill(427, 240, 1280, 720, 3, 2f, 0.9f);

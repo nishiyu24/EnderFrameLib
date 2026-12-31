@@ -169,7 +169,7 @@ final class MonitorCheck {
             McWorldCheck.phase(count ? t[1] : null, 5000, v, Body.Keys.NONE, 0.25f);
             McWorldCheck.phase(count ? t[2] : null, 6000, v, new Body.Keys(true, false, false, false, true, false, true), 0.25f);
         }
-        StringBuilder text = new StringBuilder("モニター（" + name + "）・4×2 ブロック・頁 " + v.face.pagePixels() * 4 + "x" + v.face.pagePixels() * 2 + "・窓 " + on(() -> MC.getWindow().getWidth() + "x" + MC.getWindow().getHeight()) + "・見える塊 " + on(() -> v.view().radius) + "（ms。描画のスレッド）\n");
+        StringBuilder text = new StringBuilder("モニター（" + name + "）・4×2 ブロック・ページ " + v.face.pagePixels() * 4 + "x" + v.face.pagePixels() * 2 + "・窓 " + on(() -> MC.getWindow().getWidth() + "x" + MC.getWindow().getHeight()) + "・見える塊 " + on(() -> v.view().radius) + "（ms。描画のスレッド）\n");
         for (McWorldCheck.Times each : t) text.append(each.rows());
         Files.writeString(Path.of("mcworld", file), text);
         McWorld.LOG.info("[inner] 時間 {}", text);
@@ -221,10 +221,10 @@ final class MonitorCheck {
         result(on(() -> copy.view().failures()) == 0, "写しの世界のモニターは、消えた画面として描く");
         doing(() -> MC.setScreen(null));
         frames(10);
-        result(on(McWorldScreen::pages) == 0, "写しの画面を、別の画面に替えて閉じても、頁が残らない", on(McWorldScreen::pages));
+        result(on(McWorldScreen::pages) == 0, "写しの画面を、別の画面に替えて閉じても、ページが残らない", on(McWorldScreen::pages));
     }
 
-    /** 外の目がモニターを見ていない間は、頁を描かず、3D も進めない（中の人の刻みは進む）。 */
+    /** 外の目がモニターを見ていない間は、ページを描かず、3D も進めない（中の人の刻みは進む）。 */
     private static void unseen() {
         MonitorView v = on(() -> MonitorView.start(Monitor.at(MC.level, MAIN)));
         doing(() -> v.script(Body.Keys.NONE));
@@ -244,7 +244,7 @@ final class MonitorCheck {
         return new long[] {(on(McWorldScreen::paintNanos) - paint) / 1000, on(() -> v.client().player().tickCount) - tick};
     }
 
-    /** 撮って、頁の四隅が見えるはずの画素を記録する（絵と見比べる。カーソルの当て方と同じ計算）。 */
+    /** 撮って、ページの四隅が見えるはずの画素を記録する（絵と見比べる。カーソルの当て方と同じ計算）。 */
     private static void corners(MonitorView v, String name) {
         frames(3);
         double w = v.face.pagePixels() * 4, h = v.face.pagePixels() * 2;
@@ -429,7 +429,7 @@ final class MonitorCheck {
         enter();
         sleep(6000);
         McWorldCheck.leave(); // いきなり切る
-        result(on(() -> MonitorView.now() == null && McWorldScreen.pages() == 0), "切断すると、中の世界も頁も閉じる");
+        result(on(() -> MonitorView.now() == null && McWorldScreen.pages() == 0), "切断すると、中の世界もページも閉じる");
     }
 
     private static void watcher() {
@@ -471,15 +471,15 @@ final class MonitorCheck {
 
     private static boolean threads() { return Thread.getAllStackTraces().keySet().stream().noneMatch(t -> t.getName().equals("mcworld-build")); }
 
-    /** 抜けた後に、中の世界・頁・音・組み立てのスレッドが残らず、モニターが「誰も遊んでいない」に戻るか。 */
+    /** 抜けた後に、中の世界・ページ・音・組み立てのスレッドが残らず、モニターが「誰も遊んでいない」に戻るか。 */
     private static void over(MonitorView v, String how, @Nullable String why) {
         boolean shut = until(() -> on(() -> MonitorView.now() == null && !(MC.screen instanceof MonitorScreen)), 5_000, how);
         boolean said = why == null || why.equals(on(v::why));
-        boolean page = until(() -> on(McWorldScreen::pages) == 0, 3_000, "頁が無くなる");
+        boolean page = until(() -> on(McWorldScreen::pages) == 0, 3_000, "ページが無くなる");
         boolean world = until(() -> server(() -> InnerWorld.level() == null), 60_000, "中の世界を閉じる");
         boolean idle = List.of("", "（消えている）").contains(shown(MAIN));
         boolean threads = until(MonitorCheck::threads, 3_000, "組み立てのスレッド");
-        result(shut && said && page && world && idle && threads, "抜ける: " + how, "閉じた " + shut, "理由 " + on(v::why), "頁 " + page, "中の世界 " + world, "名前が消えた " + idle, "スレッド " + threads);
+        result(shut && said && page && world && idle && threads, "抜ける: " + how, "閉じた " + shut, "理由 " + on(v::why), "ページ " + page, "中の世界 " + world, "名前が消えた " + idle, "スレッド " + threads);
     }
 
     /** 音を鳴らしたまま離れる。閉じた後に残っていてはいけない物を返す（呼んだ側の変数が握り続けないように、手続きを分ける）。 */

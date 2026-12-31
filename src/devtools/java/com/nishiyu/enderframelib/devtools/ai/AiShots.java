@@ -9,13 +9,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 比べる相手の絵を、頁ごとに 1 枚覚える（頁の全体）。最後に撮った絵か、その後でファイルが直されていれば、直す前の姿。撮っておくのを忘れても、直した
+ * 比べる相手の絵を、ページごとに 1 枚覚える（ページの全体）。最後に撮った絵か、その後でファイルが直されていれば、直す前の姿。撮っておくのを忘れても、直した
  * ところが分かる。どのスレッドからでもよい。
  */
 final class AiShots {
     /** 撮る絵の、長い辺の画素の上限。 */
     static final int MOST_SIDE = 2048;
-    /** 覚える頁の数。 */
+    /** 覚えるページの数。 */
     private static final int MOST = 10;
 
     /**
@@ -30,7 +30,7 @@ final class AiShots {
 
     void taken(String page, Picture picture, float density) { keep(page, new Shot(picture, density, false)); }
 
-    /** 直されたファイルが頁に出る直前（Minecraft のスレッド）。続けて直されたら、初めの 1 回だけ撮る。 */
+    /** 直されたファイルがページに出る直前（Minecraft のスレッド）。続けて直されたら、初めの 1 回だけ撮る。 */
     void beforeNewFiles(String page, SessionContext session, PageHands hands) {
         Shot last = shots.get(page);
         if (last != null && last.edited || session.frame().committed() == null) return;
@@ -42,7 +42,7 @@ final class AiShots {
         }
     }
 
-    /** 頁の全体が {@link #MOST_SIDE} に収まる、1 以下の密度。 */
+    /** ページの全体が {@link #MOST_SIDE} に収まる、1 以下の密度。 */
     static float fitting(SessionContext session) { return Math.min(1, (float) MOST_SIDE / Math.max(session.width(), session.height())); }
 
     private void keep(String page, Shot shot) {

@@ -19,8 +19,8 @@ import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * レシピビューア EMI との連携（EF7-5）。使う MOD は何も書かなくてよい: 頁の範囲を一覧が避け、頁の品物からレシピを引け、一覧の品物を頁へ落とせる。
- * EMI が働くのは、コンテナの画面だけ（サーバーが開いた頁などからは引けない。引くと持ち物の画面に替わり、頁へ戻れない）。
+ * レシピビューア EMI との連携（EF7-5）。使う MOD は何も書かなくてよい: ページの範囲を一覧が避け、ページの品物からレシピを引け、一覧の品物をページへ落とせる。
+ * EMI が働くのは、コンテナの画面だけ（サーバーが開いたページなどからは引けない。引くと持ち物の画面に替わり、ページへ戻れない）。
  */
 @EmiEntrypoint
 public final class EmiIntegration implements EmiPlugin {
@@ -48,7 +48,7 @@ public final class EmiIntegration implements EmiPlugin {
         return stack.getItemStack().isEmpty() ? null : stack.getItemStack();
     }
 
-    /** 一覧から運んでいる物を、頁へ落とす。 */
+    /** 一覧から運んでいる物を、ページへ落とす。 */
     private static final class PageDrops implements EmiDragDropHandler<Screen> {
         private static final int GREEN = 0x8822BB33; // EMI が自分の的を塗る色
 

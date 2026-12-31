@@ -16,7 +16,7 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * コンテナの見本の中身（{@link SampleContainer}）: 箱の 9 枠と、プレイヤーの持ち物 27 枠・ホットバー 9 枠。枠の番号は
- * 0〜8 が箱、9〜35 が持ち物、36〜44 がホットバーで、頁の {@code data-slot} と同じ。閉じると箱の中身はプレイヤーへ返す。
+ * 0〜8 が箱、9〜35 が持ち物、36〜44 がホットバーで、ページの {@code data-slot} と同じ。閉じると箱の中身はプレイヤーへ返す。
  *
  * <p>サーバーの側では箱の中身が変わるたびに {@code [efl_sample] box …} をログへ出す（ゲームの中の確かめで、クリックと
  * Shift＋クリックが本当に品物を動かしたかを見る。{@code docs/TEST_SPEC_CONTAINER_IME.html}）。</p>
@@ -52,7 +52,7 @@ public final class SampleMenu extends AbstractContainerMenu {
         checkContainerSize(box, BOX_SLOTS);
         this.box = box;
         box.startOpen(inventory.player);
-        // 位置は頁の枠（data-slot）が決める（AbstractEnderContainerScreen）。ここの 0 は仮の値
+        // 位置はページの枠（data-slot）が決める（AbstractEnderContainerScreen）。ここの 0 は仮の値
         for (int i = 0; i < BOX_SLOTS; i++) addSlot(new Slot(box, i, 0, 0));
         for (int i = 0; i < 27; i++) addSlot(new Slot(inventory, 9 + i, 0, 0));
         for (int i = 0; i < 9; i++) addSlot(new Slot(inventory, i, 0, 0));

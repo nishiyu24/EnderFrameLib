@@ -7,7 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * サーバーから届いた頁が使う画像の、手元に無い分を頼む（EF11-5）。サーバーは {@link ImageS2CPacket} で答える。
+ * サーバーから届いたページが使う画像の、手元に無い分を頼む（EF11-5）。サーバーは {@link ImageS2CPacket} で答える。
  *
  * @param instanceId 画像を使う UI（見ている人にだけ渡す）
  * @param name       画像の名前（{@code pages:ui/logo.png}）

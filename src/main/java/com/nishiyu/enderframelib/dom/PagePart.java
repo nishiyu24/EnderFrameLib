@@ -14,7 +14,7 @@ import java.util.Objects;
 
 /**
  * 本文の 1 つの節に書いてあった内容と、それを映している生きた節。新しい本文を当てると、前の本文と違う所だけを書き換える
- * （サーバーの頁の {@link ServerPage} と、追跡表示の板）。
+ * （サーバーのページの {@link ServerPage} と、追跡表示の板）。
  */
 public final class PagePart {
     private final Node live;

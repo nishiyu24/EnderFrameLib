@@ -201,7 +201,7 @@ public final class ClientEvents {
      */
     public void aboveEverything(BooleanSupplier wanted, Consumer<GuiGraphics> draw) { TopLayer.listen(bus, wanted, draw); }
 
-    /** 世界を描く途中の、ブロックに付かない頁を貼る時。 */
+    /** 世界を描く途中の、ブロックに付かないページを貼る時。 */
     public void world(Consumer<WorldStage> draw) { WorldStage.listen(bus, draw); }
 
     /** 品物のツールチップの行が、ほかの MOD の分まで揃った。並びは書き換えてよい。 */

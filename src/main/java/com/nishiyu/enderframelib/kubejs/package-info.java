@@ -1,5 +1,5 @@
 /**
- * KubeJS の台本から頁を使う口（EF12-2）: {@code EnderFrame} と {@code EnderFrameEvents}。KubeJS のある起動でだけ読まれ、ほかのパッケージは
+ * KubeJS の台本からページを使う口（EF12-2）: {@code EnderFrame} と {@code EnderFrameEvents}。KubeJS のある起動でだけ読まれ、ほかのパッケージは
  * ここを名指さない（{@code ModJarPackagingTest}）。
  */
 @ApiStatus.Internal

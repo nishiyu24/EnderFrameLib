@@ -21,14 +21,14 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * 生きている文書へ違う所だけを当てた頁（{@link ServerPage}）が、その頁をはじめから開いたものと、同じ木・同じ矩形・同じ画素になること
- * （EF8-2）。サーバーの頁を無作為に編集し、本文の全体を届け続ける。
+ * 生きている文書へ違う所だけを当てたページ（{@link ServerPage}）が、そのページをはじめから開いたものと、同じ木・同じ矩形・同じ画素になること
+ * （EF8-2）。サーバーのページを無作為に編集し、本文の全体を届け続ける。
  */
 class ServerPageParityTest {
 
-    /** 頁を送られ続けるセッション。 */
+    /** ページを送られ続けるセッション。 */
     private static final String LIVE = "parity-live";
-    /** 毎回、今の頁をはじめから開くセッション。 */
+    /** 毎回、今のページをはじめから開くセッション。 */
     private static final String FRESH = "parity-fresh";
     private static final int W = 800;
     private static final int H = 600;
@@ -64,7 +64,7 @@ class ServerPageParityTest {
         return McHostElements.documentParser().parseFromString(html, "text/html");
     }
 
-    /** サーバーの頁（{@code page}）を 1 か所ずつ編集し、そのたびに本文の全体を届ける。 */
+    /** サーバーのページ（{@code page}）を 1 か所ずつ編集し、そのたびに本文の全体を届ける。 */
     private static void run(long seed, int steps) {
         Random random = new Random(seed);
         Document page = parse(KITCHEN_SINK);

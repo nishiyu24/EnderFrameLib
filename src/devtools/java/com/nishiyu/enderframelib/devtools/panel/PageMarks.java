@@ -15,9 +15,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
-/** このフレームで窓に描いた頁（画面と HUD）の場所と、その上に重ねる印: 要素の枠と、間違いの数。Minecraft のスレッドだけ。 */
+/** このフレームで窓に描いたページ（画面と HUD）の場所と、その上に重ねる印: 要素の枠と、間違いの数。Minecraft のスレッドだけ。 */
 final class PageMarks {
-    /** 描いた頁 1 つ。 */
+    /** 描いたページ 1 つ。 */
     record Drawn(SessionContext session, double x, double y, float scale) {
         boolean over(double atX, double atY) { return atX >= x && atY >= y && atX < x + session.width() * scale && atY < y + session.height() * scale; }
     }
@@ -25,7 +25,7 @@ final class PageMarks {
     /** 枠を付けて示す物。 */
     sealed interface Spot {}
 
-    /** 頁の中の要素。 */
+    /** ページの中の要素。 */
     record OnPage(SessionContext session, ElementHandle at) implements Spot {}
 
     /** ゲームの画面の部品。 */
@@ -36,7 +36,7 @@ final class PageMarks {
     private static final int MARGIN = 0x99E8B27A, BORDER = 0x99F1D694, PADDING = 0x99A9D59B, CONTENT = 0x778EC3E6;
 
     private final List<Drawn> drawn = new ArrayList<>();
-    /** このフレームの頁を、まだ描いていない。26 では、この間にも押したことが届くので、描き始めるまでは前のフレームの場所で答える。 */
+    /** このフレームのページを、まだ描いていない。26 では、この間にも押したことが届くので、描き始めるまでは前のフレームの場所で答える。 */
     private boolean starting;
 
     /** フレームの始まり。 */
@@ -47,13 +47,13 @@ final class PageMarks {
         drawn.add(new Drawn(session, x, y, scale));
     }
 
-    /** このフレームで描いた分だけにする（頁を描く前と、全ての頁を描き終えた後）。 */
+    /** このフレームで描いた分だけにする（ページを描く前と、全てのページを描き終えた後）。 */
     void settle() {
         if (starting) drawn.clear();
         starting = false;
     }
 
-    /** 一番手前の頁（無ければ null）。 */
+    /** 一番手前のページ（無ければ null）。 */
     @Nullable SessionContext front() { return drawn.isEmpty() ? null : drawn.getLast().session; }
 
     boolean shows(SessionContext session) { return find(session) != null; }
@@ -63,7 +63,7 @@ final class PageMarks {
         return null;
     }
 
-    /** 点（GUI の単位）にある、一番手前の頁の要素。 */
+    /** 点（GUI の単位）にある、一番手前のページの要素。 */
     @Nullable OnPage at(double x, double y) {
         for (Drawn each : drawn.reversed()) {
             if (!each.over(x, y)) continue;
@@ -109,7 +109,7 @@ final class PageMarks {
         if (toX > x && toY > y) graphics.fill(x, y, toX, toY, color);
     }
 
-    /** 枠と、名前と大きさの札。描いていない頁（世界の頁）の要素と、場所の無い部品は、何も出さない。 */
+    /** 枠と、名前と大きさの札。描いていないページ（世界のページ）の要素と、場所の無い部品は、何も出さない。 */
     void frame(GuiGraphics graphics, Font font, @Nullable Spot spot, int color, boolean named, boolean filled) {
         switch (spot) {
             case OnPage at -> {
@@ -140,7 +140,7 @@ final class PageMarks {
         graphics.drawString(font, text, left + 3, top + 2, color, false);
     }
 
-    /** 間違いのある頁の左下に、その数。 */
+    /** 間違いのあるページの左下に、その数。 */
     void problems(GuiGraphics graphics, Font font, ToIntFunction<SessionContext> known, Component key) {
         for (Drawn each : drawn) {
             int found = known.applyAsInt(each.session);

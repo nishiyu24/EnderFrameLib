@@ -28,8 +28,8 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 
 /**
- * パネルの「頁」の札（{@code known}。EF13-3）: 入っている頁を探し、大きさと仮の値を決めて、画面と HUD に出し、コードを写す。手元のファイルの頁と、自分の
- * 世界のデータパックの頁を、本物のキーとマウスで。
+ * パネルの「ページ」の札（{@code known}。EF13-3）: 入っているページを探し、大きさと仮の値を決めて、画面と HUD に出し、コードを写す。手元のファイルのページと、自分の
+ * 世界のデータパックのページを、本物のキーとマウスで。
  */
 final class KnownPagesCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -51,7 +51,7 @@ final class KnownPagesCheck {
         }
     }
 
-    /** パネルを出してから。終わったら、試した頁は残さない。 */
+    /** パネルを出してから。終わったら、試したページは残さない。 */
     static void steps() throws IOException {
         Files.createDirectories(FILE.getParent());
         Files.writeString(FILE, """
@@ -93,7 +93,7 @@ final class KnownPagesCheck {
 
     private static void own() {
         button("tab:pages");
-        say(until(() -> rows() > 3, 5000), "入っている頁が並ぶ（%d 枚）: %s", rows(), text("#known"));
+        say(until(() -> rows() > 3, 5000), "入っているページが並ぶ（%d 枚）: %s", rows(), text("#known"));
         away();
         shot("known-0-list");
         String before = on(() -> MC.screen == null ? "" : MC.screen.getClass().getName());
@@ -107,14 +107,14 @@ final class KnownPagesCheck {
         type("#try_high", "200");
         button("try:screen");
         say(until(() -> onScreen(TRIAL) && page(TRIAL, "#gold").equals("12"), 5000), "その大きさと値で、画面に出る: %s（%s）", page(TRIAL, "#gold"), size());
-        say(size().equals("300×200"), "頁の大きさは、書いたとおり: %s", size());
+        say(size().equals("300×200"), "ページの大きさは、書いたとおり: %s", size());
         type("[id^='give_k_gold/']", "345");
-        say(until(() -> page(TRIAL, "#gold").equals("345"), 3000), "打った値が、開いている頁にすぐ出る: %s", page(TRIAL, "#gold"));
+        say(until(() -> page(TRIAL, "#gold").equals("345"), 3000), "打った値が、開いているページにすぐ出る: %s", page(TRIAL, "#gold"));
         button("try:fill");
         say(until(() -> page(TRIAL, "ul").contains("name 3 / price 3"), 3000), "見本の値で、一覧も埋まる: %s", page(TRIAL, "ul"));
         double[] buy = OnPage.at("#buy");
         OnPage.click(buy);
-        say(until(() -> text("#try_said").contains("buy") && text("#try_said").contains("3"), 3000), "頁の操作は、サーバーへ送らずに見せる: %s", text("#try_said"));
+        say(until(() -> text("#try_said").contains("buy") && text("#try_said").contains("3"), 3000), "ページの操作は、サーバーへ送らずに見せる: %s", text("#try_said"));
         away();
         shot("known-1-trial");
         button("try:full");
@@ -131,7 +131,7 @@ final class KnownPagesCheck {
         say(until(() -> ClientWebManager.getSession(TRIAL) == null, 3000), "閉じると、何も残らない");
     }
 
-    /** 自分の世界のデータパックの頁は、サーバーが開く。 */
+    /** 自分の世界のデータパックのページは、サーバーが開く。 */
     private static void served() {
         type("#find", "data");
         List<String> found = read(p -> {
@@ -139,13 +139,13 @@ final class KnownPagesCheck {
             for (var each : p.dom().querySelectorAll("#known button")) if (each instanceof Element row && row.getAttribute("onclick").startsWith("known:server/")) keys.add(row.getAttribute("onclick"));
             return keys;
         }, List.of());
-        say(!found.isEmpty(), "データパックの頁も並ぶ: %s", found);
+        say(!found.isEmpty(), "データパックのページも並ぶ: %s", found);
         if (found.isEmpty()) return;
         button(found.getFirst());
         type("#try_wide", "320");
         type("#try_high", "180");
         button("try:screen");
-        say(until(() -> on(() -> MC.screen instanceof EnderScreen shown && !shown.getWebSessionId().equals(TRIAL) && !shown.getWebSessionId().equals(PanelCheck.SHOP)), 8000), "データパックの頁を開ける: %s",
+        say(until(() -> on(() -> MC.screen instanceof EnderScreen shown && !shown.getWebSessionId().equals(TRIAL) && !shown.getWebSessionId().equals(PanelCheck.SHOP)), 8000), "データパックのページを開ける: %s",
                 on(() -> MC.screen instanceof EnderScreen shown ? shown.getWebSessionId() : String.valueOf(MC.screen)));
         sleep(500);
         away();

@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
-/** スクリプトのある頁 1 つ（試験。どの頁で動かすかの判定は通らない）。 */
+/** スクリプトのあるページ 1 つ（試験。どのページで動かすかの判定は通らない）。 */
 final class ScriptedPage implements PageScriptHost, AutoCloseable {
     private static final RhinoPages RHINO = new RhinoPages();
 

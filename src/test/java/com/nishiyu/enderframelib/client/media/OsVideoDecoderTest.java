@@ -43,7 +43,7 @@ import org.junit.jupiter.api.io.TempDir;
  *   <li>復号・表示: MOD と資源パックの動画（{@code 名前空間:パス}）は外部メディアの設定に依らず開く（設定の説明どおり、ローカルの資源だけは
  *   既定で動く）。見本の動画は MOD の資源 {@code assets/enderframelib/media/} に持ち、旧リポジトリの URL に依らない。</li>
  *   <li>外部 HTTP: {@code http(s)} は外部メディアを許したときだけ開く。</li>
- *   <li>頁はローカルのファイル（{@code file:}）を開けない（サーバーが送る頁が利用者の機械のファイルを読まない）。</li>
+ *   <li>ページはローカルのファイル（{@code file:}）を開けない（サーバーが送るページが利用者の機械のファイルを読まない）。</li>
  * </ul>
  *
  * <p>入れ物の形式が分からない中身は、OS のデコーダを呼ぶ前に {@link UnsupportedVideoException}（取得の失敗と分けた「再生できない」）で
@@ -200,7 +200,7 @@ class OsVideoDecoderTest {
     }
 
     /**
-     * 1 つの頁に同じ動画を並べると、写しがまだ無いときに、いくつもの再生が同時に写しを作って開く。どれも同じ写しを開ける（Windows は、ほかの再生が
+     * 1 つのページに同じ動画を並べると、写しがまだ無いときに、いくつもの再生が同時に写しを作って開く。どれも同じ写しを開ける（Windows は、ほかの再生が
      * 開いている写しへの付け替えを断るので、遅れた再生だけが黒いままになっていた）。
      */
     @Test
@@ -356,7 +356,7 @@ class OsVideoDecoderTest {
         assertNull(decoder.open(secret.toUri().toString()));
         assertNull(decoder.open("FILE:///" + secret.toAbsolutePath().toString().replace('\\', '/')));
         assertNull(decoder.open("data:video/mp4;base64,AAAA"), "名前でも HTTP でもない形は開かない");
-        assertEquals(List.of(), inner.opened, "サーバーが送る頁は利用者の機械のファイルを読まない");
+        assertEquals(List.of(), inner.opened, "サーバーが送るページは利用者の機械のファイルを読まない");
     }
 
     @Test

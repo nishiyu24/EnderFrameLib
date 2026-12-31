@@ -11,7 +11,7 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
-/** 毎フレーム、映っているものの中から決めた色の画素を探す。頁に塗った目印が、どのフレームでどこに出たかが分かる。 */
+/** 毎フレーム、映っているものの中から決めた色の画素を探す。ページに塗った目印が、どのフレームでどこに出たかが分かる。 */
 final class Marks implements AutoCloseable {
     /** 色の画素を囲む四角（窓の画素。左上が原点で、右と下は含まない）。 */
     record Box(int left, int top, int right, int bottom) {}

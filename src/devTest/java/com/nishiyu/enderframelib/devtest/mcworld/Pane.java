@@ -11,7 +11,7 @@ import org.joml.Vector3d;
 
 /**
  * 遊ぶのをやめた後の、モニターを窓とみなした見え方（中の世界の座標）。カメラは窓の面へまっすぐ向き、斜めから見た分は、目を動かない点として場面をせん断する
- * （奥の物ほど横へずれる）。3D の要素は頁の大きさのままでよく、窓の四隅は、いつも頁の四隅に来る。
+ * （奥の物ほど横へずれる）。3D の要素はページの大きさのままでよく、窓の四隅は、いつもページの四隅に来る。
  *
  * <p>せん断は、回す・軸ごとに伸ばす・回す の 3 つに分けられるので、入れ子の 2 つの物で作れる（{@code outer} = 回す・伸ばす、{@code inner} = 回す）。</p>
  */
@@ -19,7 +19,7 @@ record Pane(double x, double y, double z, Quaternionf rotation, double fov, doub
     /** いつもの見る人の、窓からの遠さ。 */
     private static final double SEAT = 2.4;
 
-    /** 窓の、中の世界での場所: 真ん中・奥の向き・切り口・広さ（ブロック）・頁の高さ（画素）。 */
+    /** 窓の、中の世界での場所: 真ん中・奥の向き・切り口・広さ（ブロック）・ページの高さ（画素）。 */
     record Window(Vec3 at, Cut cut, int width, int height, int pixels) {
         /** 中の人がいた所を、升目にそろえた窓にする（下の縁が床、手前の面が、いたマスの後ろの面）。 */
         static Window of(Face face, Entity in) {
@@ -76,7 +76,7 @@ record Pane(double x, double y, double z, Quaternionf rotation, double fov, doub
         return new Pane(x, y, z, turn, fov, near, basis(e, into, ax / p, ay / p, bx / q, by / q), p, q, basis(e, into, c, s, -s, c).conjugate(), 1 / Math.sqrt(1 + m * m), w);
     }
 
-    /** 目から、窓の上の点（左上が 0, 0・右下が 1, 1）へ向かい、窓までの {@code k} 倍だけ進んだ所（試し）。どの {@code k} でも、頁の同じ所に映るはず。 */
+    /** 目から、窓の上の点（左上が 0, 0・右下が 1, 1）へ向かい、窓までの {@code k} 倍だけ進んだ所（試し）。どの {@code k} でも、ページの同じ所に映るはず。 */
     Vec3 beyond(double across, double down, double k) {
         Direction f = window.cut.into();
         double a = (across - 0.5) * window.width, b = (0.5 - down) * window.height;

@@ -11,13 +11,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** 頁のファイルを 1 度読んで調べたこと（EF13-2）: 捨てられた CSS と、使えないファイルの名前・規則の書いてある行。 */
+/** ページのファイルを 1 度読んで調べたこと（EF13-2）: 捨てられた CSS と、使えないファイルの名前・規則の書いてある行。 */
 public final class PageCheck {
     private final List<PageFiles.Used> files;
     private final List<PageProblem> dropped = new ArrayList<>();
     private final RulePlaces rules;
 
-    /** 頁の論理のスレッドで。 */
+    /** ページの論理のスレッドで。 */
     PageCheck(SessionContext session) {
         files = session.files().used();
         rules = new RulePlaces(CssSheet.of(session));
@@ -27,7 +27,7 @@ public final class PageCheck {
             String text = each.file().text(), at = each.file().at();
             dropped.addAll(each.written().isEmpty() ? css.inPage(text, at) : css.inSheet(text, at != null ? at : each.written()));
         }
-        // サーバーにだけあるファイルの頁は、行までは分からない
+        // サーバーにだけあるファイルのページは、行までは分からない
         if (files.getFirst().file().isEmpty()) {
             for (Node style : session.dom().querySelectorAll("style")) {
                 if (!(style instanceof Element el)) continue;

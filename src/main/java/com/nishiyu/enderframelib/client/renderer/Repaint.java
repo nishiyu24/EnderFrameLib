@@ -8,7 +8,7 @@ import com.nishiyu.enderframelib.client.ClientFrameClock;
  *
  * @param paintedAt 絵が変わった最後の時刻（まだ描いていなければ負の無限大）
  * @param frame     最後にビューへ渡したフレームの番号
- * @param moving    そのとき絵が変わったか（変わり続ける頁は、番号が同じでも補間で動く）
+ * @param moving    そのとき絵が変わったか（変わり続けるページは、番号が同じでも補間で動く）
  */
 public record Repaint(double paintedAt, long frame, boolean moving) {
     public static final Repaint NEVER = new Repaint(Double.NEGATIVE_INFINITY, -1, false);
@@ -26,7 +26,7 @@ public record Repaint(double paintedAt, long frame, boolean moving) {
      * @param frame       今のフレームの番号
      * @param world       世界の面か（画面に平行な面は待たせない）
      * @param inUse       照準が当たっているか入力中か（待たせない）
-     * @param shownBefore 同じ頁が、別の描画器で 1 度は見えていたか（作り直したばかりの描画器は待たせない）
+     * @param shownBefore 同じページが、別の描画器で 1 度は見えていたか（作り直したばかりの描画器は待たせない）
      */
     public Step next(double now, int everyMs, long frame, boolean world, boolean inUse, boolean shownBefore) {
         if (!ClientFrameClock.due(now, paintedAt, everyMs)) return Step.REUSE;

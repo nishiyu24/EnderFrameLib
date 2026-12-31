@@ -15,7 +15,7 @@ import net.minecraft.world.level.material.Fluids;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁に書いた品物・液体の名前から、Minecraft の品物・液体を引く。品物は {@link ItemText} の形（{@link ItemReader}）、液体は {@code 名前空間:id}。
+ * ページに書いた品物・液体の名前から、Minecraft の品物・液体を引く。品物は {@link ItemText} の形（{@link ItemReader}）、液体は {@code 名前空間:id}。
  * 名前が不正・登録に無いなら空。どのスレッドから呼んでもよい。
  */
 public final class ItemSpecs {
@@ -35,7 +35,7 @@ public final class ItemSpecs {
         static final HolderLookup.Provider REGISTRIES = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
     }
 
-    /** 頁の値の文字。品物は、部品ごと {@link ItemText} の形にする。 */
+    /** ページの値の文字。品物は、部品ごと {@link ItemText} の形にする。 */
     public static String text(@Nullable Object value) {
         return value == null ? "" : value instanceof ItemStack stack ? ItemText.of(stack, registries()) : String.valueOf(value);
     }

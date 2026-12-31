@@ -20,7 +20,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 頁の動作がサーバーへ届く形。テンプレートの状態でも、手元の HTML でも、同じ {@link UiActionC2SPacket} になる（EF8-2。以前は 2 種類の
+ * ページの動作がサーバーへ届く形。テンプレートの状態でも、手元の HTML でも、同じ {@link UiActionC2SPacket} になる（EF8-2。以前は 2 種類の
  * パケットがあり、名前と引数の分け方も違っていた）。
  */
 public class ClientActionRoutingTest {

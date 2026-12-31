@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Locale;
 
 /**
- * 頁の要素 1 つを、耳で分かるように表したもの（EF5-6。論理の側で文書から作る）。名前の決め方は、ブラウザが読み上げの道具へ渡す名前
+ * ページの要素 1 つを、耳で分かるように表したもの（EF5-6。論理の側で文書から作る）。名前の決め方は、ブラウザが読み上げの道具へ渡す名前
  * （HTML と ARIA の決まり）の、よく使うものだけ。
  *
  * @param name        名前（付いていなければ空）
@@ -25,7 +25,7 @@ public record SpokenElement(Role role, String name, @Nullable String value, @Nul
 
     public enum Role { OTHER, BUTTON, LINK, CHECKBOX, RADIO, SLIDER, CHOICE, EDIT, TAB }
 
-    /** 名前と補足の長さの上限（段落のある箱にフォーカスしても、頁の全部は読まない）。 */
+    /** 名前と補足の長さの上限（段落のある箱にフォーカスしても、ページの全部は読まない）。 */
     static final int NAME_LIMIT = 200, DESCRIPTION_LIMIT = 800;
 
     public static SpokenElement of(Element el) {

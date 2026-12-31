@@ -30,7 +30,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * パネルで CSS を直し、ファイルへ保存する（{@code style}。EF13-1）: 置いた頁を、手元とサーバーのそれぞれで開き、本物のマウスとキーで、値を替える・足す・
+ * パネルで CSS を直し、ファイルへ保存する（{@code style}。EF13-1）: 置いたページを、手元とサーバーのそれぞれで開き、本物のマウスとキーで、値を替える・足す・
  * 外す・元に戻す・保存する。ファイルの変わった行を数える。
  */
 final class StyleCheck {
@@ -48,7 +48,7 @@ final class StyleCheck {
 
     private StyleCheck() {}
 
-    /** 手元のファイルの頁 {@code page} を、画面に出す。 */
+    /** 手元のファイルのページ {@code page} を、画面に出す。 */
     static void open(String page) { doing(() -> MC.setScreen(new StyledScreen(page))); }
 
     static void run() throws IOException {
@@ -71,11 +71,11 @@ final class StyleCheck {
                 <h1 id=top>Style</h1><button id=buy class=buy>Buy</button> <input id=name value=Alex>""");
         try {
             open(PAGE);
-            page("手元で開いた頁");
+            page("手元で開いたページ");
             closeScreen();
             Files.writeString(CSS, TEXT);
             PagesCheck.server(p -> EnderFrameAPI.get().open(p, Ui.datapack(PAGE)));
-            page("サーバーが開いた頁");
+            page("サーバーが開いたページ");
             closeScreen();
         } finally {
             Files.deleteIfExists(HTML);
@@ -138,7 +138,7 @@ final class StyleCheck {
         String typed = value();
         press(line("background", ".v"));
         type("blue");
-        say(until(() -> style("background-color").equals("rgb(0, 0, 255)"), 3000) && file().equals(TEXT), "%s: 打つとすぐ頁に出て、ファイルはまだ変わらない: %s", how, style("background-color"));
+        say(until(() -> style("background-color").equals("rgb(0, 0, 255)"), 3000) && file().equals(TEXT), "%s: 打つとすぐページに出て、ファイルはまだ変わらない: %s", how, style("background-color"));
         away();
         shot("style-" + (how.startsWith("手元") ? "1-own" : "2-served"));
         enter();
@@ -148,10 +148,10 @@ final class StyleCheck {
         away();
         shot("style-" + (how.startsWith("手元") ? "3-own-saved" : "4-served-saved"));
         sleep(1500); // 見張りの回と、サーバーの送り直しを待つ
-        say(style("background-color").equals("rgb(0, 0, 255)") && value().equals(typed) && typed.contains("x"), "%s: 保存した後も、頁の欄に打った字は残る: %s", how, value());
+        say(style("background-color").equals("rgb(0, 0, 255)") && value().equals(typed) && typed.contains("x"), "%s: 保存した後も、ページの欄に打った字は残る: %s", how, value());
 
         press(line("padding", "[onclick^=remove]"));
-        say(until(() -> !style("padding-left").equals("12px"), 3000), "%s: 外すとすぐ頁に出る: %s", how, style("padding-left"));
+        say(until(() -> !style("padding-left").equals("12px"), 3000), "%s: 外すとすぐページに出る: %s", how, style("padding-left"));
         String add = read(p -> {
             for (var each : p.dom().querySelectorAll(".details p.head")) if (each instanceof Element row && row.querySelector(".n").getTextContent().equals(".buy")) return row.querySelector("[onclick^=add]").getAttribute("onclick");
             return "";

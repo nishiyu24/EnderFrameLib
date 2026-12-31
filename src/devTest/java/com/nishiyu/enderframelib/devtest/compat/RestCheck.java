@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 
-/** 要らない頁の論理のフレームを動かさないことの実機の確認（{@code -Dcompat.check=resting}。EF3-1）。 */
+/** 要らないページの論理のフレームを動かさないことの実機の確認（{@code -Dcompat.check=resting}。EF3-1）。 */
 final class RestCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final String MOVING = "enderframelib:devtest_perf_moving", STILL = "enderframelib:devtest_perf_still", SWATCHES = "enderframelib:devtest_swatches";
@@ -55,12 +55,12 @@ final class RestCheck {
         page("rest_value", s -> s.view().window().setInterval(ticks::incrementAndGet, 100));
         turn(180);
         sleep(1500);
-        say(on(() -> hidden("rest_moving") && hidden("rest_value")), "背を向けて 1 秒で、頁は隠れたと知る（document.hidden）");
+        say(on(() -> hidden("rest_moving") && hidden("rest_value")), "背を向けて 1 秒で、ページは隠れたと知る（document.hidden）");
         ticks.set(0);
         double all = logicPerSecond("rest_", 3000);
         int fired = ticks.get();
         say(logicPerSecond("rest_s", 1000) == 0 && logicPerSecond("rest_moving", 1000) == 0, "背を向けた画面は、止まった画面も動く画面も 0 回");
-        say(all < 2 && fired >= 2 && fired <= 4, "見えない頁のタイマー（100 ms ごと）は 1 秒に 1 度（3 秒で %d 回。全ての画面で %.1f 回/秒）", fired, all);
+        say(all < 2 && fired >= 2 && fired <= 4, "見えないページのタイマー（100 ms ごと）は 1 秒に 1 度（3 秒で %d 回。全ての画面で %.1f 回/秒）", fired, all);
 
         // 見えない間に値が変わり、振り向く: 新しい絵が出るまでのフレームの数
         page("rest_value", s -> {
@@ -159,7 +159,7 @@ final class RestCheck {
     /** 最後の {@link #logicPerSecond} の答え。 */
     private static double rate;
 
-    /** 名前が {@code prefix} で始まる頁の、論理のフレームの合計（回/秒）。 */
+    /** 名前が {@code prefix} で始まるページの、論理のフレームの合計（回/秒）。 */
     private static double logicPerSecond(String prefix, long ms) {
         long before = on(() -> logic(prefix)), from = System.nanoTime();
         sleep(ms);

@@ -191,7 +191,7 @@ final class StateCommands {
         UIState state;
         try {
             state = UIStateManager.getOrCreateBlockEntityState(templateId, be);
-        } catch (IllegalStateException e) { // このブロックの画面は、サーバーの HTML の頁を映している
+        } catch (IllegalStateException e) { // このブロックの画面は、サーバーの HTML のページを映している
             return Replies.fail(source, "ui.conflict", Ui.Template.blockInstanceId(be));
         }
         for (ServerPlayer player : targets) {

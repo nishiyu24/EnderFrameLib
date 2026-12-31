@@ -32,7 +32,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;
 
-/** 画面の一部に置いた頁（EF8-7。{@code EnderPageWidget}）。 */
+/** 画面の一部に置いたページ（EF8-7。{@code EnderPageWidget}）。 */
 class PagePartTest {
     private static final String ID = "page_part_test";
     private static final String PAGE = """
@@ -73,7 +73,7 @@ class PagePartTest {
             onAction("go", () -> pressed++);
         }
 
-        /** 描く前まで進め、頁を 1 フレーム組む。 */
+        /** 描く前まで進め、ページを 1 フレーム組む。 */
         Part frame() {
             ((PagePart) part()).beforeDraw();
             SessionTesting.step(session());
@@ -104,7 +104,7 @@ class PagePartTest {
     // ------------------------------------------------------------------ 置く所と大きさ
 
     @Test
-    @DisplayName("頁は部品と同じ大きさで、GUI の 1 単位が 1 CSS px")
+    @DisplayName("ページは部品と同じ大きさで、GUI の 1 単位が 1 CSS px")
     void thePageIsAsLargeAsTheWidget() {
         Part part = new Part(screen, 30, 40, 100, 80).frame();
         assertEquals(100, session().width());
@@ -116,12 +116,12 @@ class PagePartTest {
         part.setX(200);
         part.setWidth(150);
         part.frame();
-        assertEquals(150, session().width(), "大きさを変えたら、頁を組み直す（引き伸ばさない）");
+        assertEquals(150, session().width(), "大きさを変えたら、ページを組み直す（引き伸ばさない）");
         assertEquals(200, part.getWebViewportBounds().getX());
     }
 
     @Test
-    @DisplayName("窓の大きさが変わって部品が作り直されても、頁は続き、動作は新しい部品へ届く")
+    @DisplayName("窓の大きさが変わって部品が作り直されても、ページは続き、動作は新しい部品へ届く")
     void aWidgetMadeAgainShowsTheSamePage() {
         Part first = new Part(screen, 0, 0, 100, 80).frame();
         SessionContext before = session();
@@ -141,7 +141,7 @@ class PagePartTest {
     // ------------------------------------------------------------------ 開閉
 
     @Test
-    @DisplayName("画面が閉じたら、少し後に頁も閉じる。部品がもう画面に無くても同じ")
+    @DisplayName("画面が閉じたら、少し後にページも閉じる。部品がもう画面に無くても同じ")
     void thePageClosesAfterItsScreen() {
         new Part(screen, 0, 0, 100, 80).frame();
         pass(screen, 60_000);
@@ -170,7 +170,7 @@ class PagePartTest {
     }
 
     @Test
-    @DisplayName("部品を作っただけで、画面が開かなければ、頁を残さない")
+    @DisplayName("部品を作っただけで、画面が開かなければ、ページを残さない")
     void aPageWhoseScreenNeverOpensIsClosed() {
         Part part = new Part(screen, 0, 0, 100, 80);
         assertNotNull(session());
@@ -185,7 +185,7 @@ class PagePartTest {
     // ------------------------------------------------------------------ マウス
 
     @Test
-    @DisplayName("頁に何も無い所のマウスは、後ろの画面が使う")
+    @DisplayName("ページに何も無い所のマウスは、後ろの画面が使う")
     void emptyPlacesLetTheMouseThrough() {
         Part part = new Part(screen, 10, 10, 100, 100).frame();
         assertTrue(part.isMouseOver(15, 15), "欄の上");
@@ -197,13 +197,13 @@ class PagePartTest {
     }
 
     @Test
-    @DisplayName("Minecraft が部品へ知らせない解放も、1 度だけ頁へ届く")
+    @DisplayName("Minecraft が部品へ知らせない解放も、1 度だけページへ届く")
     void everyPressIsReleasedOnce() {
         IEventBus bus = BusBuilder.builder().build();
         PageParts.register(new ClientEvents(bus));
         Part part = screen.add(new Part(screen, 0, 0, 100, 100).frame());
         assertTrue(part.mouseClicked(5, 25, 0));
-        assertTrue(part.isMouseOver(5, 90), "押したままの間は、頁が受け続ける");
+        assertTrue(part.isMouseOver(5, 90), "押したままの間は、ページが受け続ける");
         assertTrue(part.mouseReleased(5, 25, 0));
         bus.post(new ScreenEvent.MouseButtonReleased.Post(screen, 5, 25, 0, true));
         assertEquals(1, part.pressed);
@@ -217,7 +217,7 @@ class PagePartTest {
     // ------------------------------------------------------------------ キー
 
     @Test
-    @DisplayName("Tab は頁の中を進み、終わりまで来たら画面の次の部品へ渡す")
+    @DisplayName("Tab はページの中を進み、終わりまで来たら画面の次の部品へ渡す")
     void tabLeavesThePageAtItsEnd() {
         Part part = new Part(screen, 0, 0, 100, 100).frame();
         for (String next : List.of("f", "go", "last")) {
@@ -225,7 +225,7 @@ class PagePartTest {
             assertEquals(next, focused());
         }
         assertFalse(part.keyPressed(GLFW.GLFW_KEY_TAB, 0, 0));
-        assertEquals("", focused(), "頁の要素に残さない");
+        assertEquals("", focused(), "ページの要素に残さない");
 
         for (String next : List.of("last", "go", "f")) {
             assertTrue(part.keyPressed(GLFW.GLFW_KEY_TAB, 0, GLFW.GLFW_MOD_SHIFT));
@@ -235,7 +235,7 @@ class PagePartTest {
     }
 
     @Test
-    @DisplayName("頁のスレッドが塞がっている間の Tab も、終わりまで来たら画面の次の部品へ渡す（EF2-19）")
+    @DisplayName("ページのスレッドが塞がっている間の Tab も、終わりまで来たら画面の次の部品へ渡す（EF2-19）")
     void tabLeavesABusyPageAtItsEnd() {
         Executor was = ClientLogicThreads.executor();
         Queue<Runnable> logic = new ArrayDeque<>();
@@ -259,7 +259,7 @@ class PagePartTest {
     private static void run(Queue<Runnable> tasks) { for (Runnable next; (next = tasks.poll()) != null;) next.run(); }
 
     @Test
-    @DisplayName("押せるものの無い頁には、Tab で止まらない")
+    @DisplayName("押せるものの無いページには、Tab で止まらない")
     void tabSkipsAPageWithNothingToFocus() {
         assertTrue(new Part(screen, 0, 0, 100, 100).frame().part().focusable());
         ClientWebManager.clearSession(ID);
@@ -289,7 +289,7 @@ class PagePartTest {
         Part part = screen.add(new Part(screen, 0, 0, 100, 100).frame());
         part.focusWebInput("f", "");
         part.frame();
-        assertFalse(escape(bus), "フォーカスのある部品は、頁ではない");
+        assertFalse(escape(bus), "フォーカスのある部品は、ページではない");
         screen.setFocused(part);
         assertTrue(escape(bus));
         part.frame();
@@ -300,7 +300,7 @@ class PagePartTest {
     private boolean escape(IEventBus bus) { return bus.post(new ScreenEvent.KeyPressed.Pre(screen, GLFW.GLFW_KEY_ESCAPE, 0, 0)).isCanceled(); }
 
     @Test
-    @DisplayName("フォーカスが外れたら頁の要素からも外し、押し直しで付け直したときは外さない")
+    @DisplayName("フォーカスが外れたらページの要素からも外し、押し直しで付け直したときは外さない")
     void theFocusOfThePageFollowsTheWidget() {
         Part part = screen.add(new Part(screen, 0, 0, 100, 100).frame());
         screen.setFocused(part);

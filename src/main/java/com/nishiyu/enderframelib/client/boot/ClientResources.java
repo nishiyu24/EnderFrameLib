@@ -16,7 +16,7 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
-/** 頁が名前で読む HTML・CSS の、クライアントでの引き方: 資源パック（開発の起動ではソースのフォルダー）、無ければ jar の {@code assets}。 */
+/** ページが名前で読む HTML・CSS の、クライアントでの引き方: 資源パック（開発の起動ではソースのフォルダー）、無ければ jar の {@code assets}。 */
 final class ClientResources {
     private ClientResources() {}
 

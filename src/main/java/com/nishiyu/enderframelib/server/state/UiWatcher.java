@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Set;
 
 /**
- * 頁の出来事を見る側（KubeJS の連携。EF12-2）。出来事はサーバーのスレッドで、頁の状態を変えている途中に届くので、その場では頁に触れない。することは
+ * ページの出来事を見る側（KubeJS の連携。EF12-2）。出来事はサーバーのスレッドで、ページの状態を変えている途中に届くので、その場ではページに触れない。することは
  * {@link Runnable} で返すと、その tick の終わりに、起きた順に走る。
  */
 public interface UiWatcher {

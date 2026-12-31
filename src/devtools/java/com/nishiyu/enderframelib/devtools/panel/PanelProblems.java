@@ -7,7 +7,7 @@ import com.nishiyu.enderframelib.resource.PageProblem;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
-/** パネルに出す、頁の間違い。Minecraft のスレッド。 */
+/** パネルに出す、ページの間違い。Minecraft のスレッド。 */
 public interface PanelProblems {
     /** 今の間違いの全て。 */
     List<PageProblem> of(OpenPage page);
@@ -15,6 +15,6 @@ public interface PanelProblems {
     /** 最後に見て回ったときの数（何も調べない。パネルを閉じている間も、毎フレーム聞く）。 */
     int known(SessionContext page);
 
-    /** 頁のファイルを調べた答え（まだなら null）。 */
+    /** ページのファイルを調べた答え（まだなら null）。 */
     @Nullable PageCheck check(OpenPage page);
 }

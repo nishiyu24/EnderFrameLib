@@ -30,8 +30,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * AI の道具だけで、ゲームそのものを操作する（{@code -Dcompat.check=aigame}。EF13-14）。{@link MenuCheck}（品物の枠のある頁）・{@link InputCheck}（世界に貼った
- * 頁）・Minecraft だけの画面と世界で、台本と同じことをして、結果はサーバーの側で見る。操作は全て {@link AiToolsCheck.Tool} を通す。
+ * AI の道具だけで、ゲームそのものを操作する（{@code -Dcompat.check=aigame}。EF13-14）。{@link MenuCheck}（品物の枠のあるページ）・{@link InputCheck}（世界に貼った
+ * ページ）・Minecraft だけの画面と世界で、台本と同じことをして、結果はサーバーの側で見る。操作は全て {@link AiToolsCheck.Tool} を通す。
  */
 final class AiGameCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -46,7 +46,7 @@ final class AiGameCheck {
         boolean pausing = on(() -> MC.options.pauseOnLostFocus = true);
         try (AiToolsCheck.Tool tool = new AiToolsCheck.Tool(settings)) {
             String refused = no(tool, "{\"wait\":1}");
-            say(refused.contains("/ef dev ai on game"), "頁だけを許したときは、断る: %s", refused);
+            say(refused.contains("/ef dev ai on game"), "ページだけを許したときは、断る: %s", refused);
             PagesCheck.answer("ef dev ai on game", "[");
             String game = text(tool.call("game", ""));
             say(game.contains("Player at 0.50 -60.00 0.50 in minecraft:overworld, yaw 0") && game.contains("creative"), "世界の様子: %s", game);
@@ -66,11 +66,11 @@ final class AiGameCheck {
         on(() -> MC.options.pauseOnLostFocus = false);
     }
 
-    /** {@link MenuCheck} の機械と同じ: 断る枠・材料・燃料・進み具合・頁のボタン・できた物・Esc。 */
+    /** {@link MenuCheck} の機械と同じ: 断る枠・材料・燃料・進み具合・ページのボタン・できた物・Esc。 */
     private static void container(AiToolsCheck.Tool tool) throws IOException {
         String opened = play(tool, "{\"command\":\"clear @s\"},{\"command\":\"/item replace entity @s hotbar.0 with minecraft:cobblestone 3\"},{\"command\":\"item replace entity @s hotbar.1 with minecraft:coal 2\"},{\"command\":\"efdev crusher\"},{\"screen\":\"PageMenuScreen\"}");
         var id = Pattern.compile("This screen is the page (\\S+)\\.").matcher(opened);
-        say(id.find() && opened.contains("slot 30 (player): minecraft:cobblestone"), "コマンドで、機械の頁を開く: %s", opened);
+        say(id.find() && opened.contains("slot 30 (player): minecraft:cobblestone"), "コマンドで、機械のページを開く: %s", opened);
         String page = "\"page\":\"" + id.group(1) + "\"";
         String fuel = play(tool, "{\"slot\":30},{\"slot\":0},{\"wait\":300}");
         say(server(p -> p.containerMenu.getSlot(0).getItem().isEmpty() && p.containerMenu.getCarried().getCount() == 3) && fuel.contains("on the cursor: minecraft:cobblestone"), "燃料の枠は丸石を断る: %s", fuel);
@@ -80,15 +80,15 @@ final class AiGameCheck {
         for (long end = System.currentTimeMillis() + 12_000; !(crushed = text(tool.call("find", page + ",\"selector\":\"#crushed\""))).contains("\"3\"") && System.currentTimeMillis() < end; ) CompatCheck.sleep(100);
         say(server(p -> p.containerMenu.getSlot(2).getItem().getCount()) == 3, "3 つ砕く: %s", crushed);
         text(tool.call("click", page + ",\"selector\":\"#reset\""));
-        say(until(() -> OnPage.text("#crushed").equals("0"), 3000), "頁のボタンは、頁の道具で押せて、サーバーへ届く（%s）", OnPage.text("#crushed"));
+        say(until(() -> OnPage.text("#crushed").equals("0"), 3000), "ページのボタンは、ページの道具で押せて、サーバーへ届く（%s）", OnPage.text("#crushed"));
         BufferedImage marked = AiToolsCheck.image(tool.call("picture", "\"window\":true"), 0);
-        say(IntStream.range(0, marked.getWidth() * marked.getHeight()).filter(i -> (marked.getRGB(i % marked.getWidth(), i / marked.getWidth()) & 0xFFFFFF) == 0xFF8A1E).count() > 20, "頁の道具で押した所にも、枠が出る（次の道具を呼んだ後も）");
+        say(IntStream.range(0, marked.getWidth() * marked.getHeight()).filter(i -> (marked.getRGB(i % marked.getWidth(), i / marked.getWidth()) & 0xFFFFFF) == 0xFF8A1E).count() > 20, "ページの道具で押した所にも、枠が出る（次の道具を呼んだ後も）");
         CompatCheck.sleep(400);
         String taken = play(tool, "{\"slot\":2,\"to\":5},{\"key\":\"Escape\"},{\"screen\":\"\"}");
         say(until(() -> server(p -> p.containerMenu == p.inventoryMenu && count(p, "gravel") == 3), 3000), "できた物を持ち物へ移し、Esc で閉じる: %s", taken);
     }
 
-    /** 頁の要素を名前で押す（EF13-15）: 絵を撮らずに 10 回掘る・送って見せる・つかんで動かす・押せない理由。 */
+    /** ページの要素を名前で押す（EF13-15）: 絵を撮らずに 10 回掘る・送って見せる・つかんで動かす・押せない理由。 */
     private static void named(AiToolsCheck.Tool tool) throws IOException {
         AtomicInteger dug = new AtomicInteger(), last = new AtomicInteger();
         PagesCheck.server(p -> {
@@ -113,37 +113,37 @@ final class AiGameCheck {
         say(gone.contains("#gone is not shown") && none.contains("no element matches #none") && under.contains("div#cover is in front of it"), "隠れた要素・無い要素・覆われた要素は、理由を答えて止まる: %s / %s / %s", gone, none, under);
         say(split.contains("were not done") && dug.get() == 10, "止まった後の手順は動かない: %s", split);
         String closed = play(tool, "{\"key\":\"Escape\"},{\"screen\":\"\"}") + no(tool, "{\"at\":\"#dig\"}");
-        say(closed.contains("No page is the open screen"), "頁の画面が無ければ、そう答える: %s", closed);
+        say(closed.contains("No page is the open screen"), "ページの画面が無ければ、そう答える: %s", closed);
     }
 
-    /** {@link InputCheck} の初めの 2 つと同じ: 世界に貼った頁を、左でも右でも 1 回ずつ押し、欄に文字を打つ。 */
+    /** {@link InputCheck} の初めの 2 つと同じ: 世界に貼ったページを、左でも右でも 1 回ずつ押し、欄に文字を打つ。 */
     private static void wall(AiToolsCheck.Tool tool) throws IOException {
         play(tool, "{\"command\":\"tp @s 0.5 -60 5.0 0 0\"},{\"command\":\"item replace entity @s weapon.mainhand with minecraft:stone 64\"}");
         InputCheck.place();
         if (!InputCheck.watch(InputCheck.WALL)) {
-            say(false, "世界に貼った頁が映らない");
+            say(false, "世界に貼ったページが映らない");
             return;
         }
         String at = no(tool, "{\"at\":\"#press\"," + WALL + "}");
-        say(at.contains("{\"look\": \"#press\", \"page\": \"" + InputCheck.WALL + "\"}") && InputCheck.clicks() == 0, "世界に貼った頁の要素は、at では断り、look と control の書き方を答える: %s", at);
+        say(at.contains("{\"look\": \"#press\", \"page\": \"" + InputCheck.WALL + "\"}") && InputCheck.clicks() == 0, "世界に貼ったページの要素は、at では断り、look と control の書き方を答える: %s", at);
         String left = play(tool, "{\"look\":\"#press\"," + WALL + "},{\"control\":\"attack\"},{\"wait\":300}");
-        say(InputCheck.clicks() == 1 && screens() == 6, "左クリックは頁のボタンを 1 回押し、画面のブロックは壊れない（%d 回、残り %d 個）: %s", InputCheck.clicks(), screens(), left);
+        say(InputCheck.clicks() == 1 && screens() == 6, "左クリックはページのボタンを 1 回押し、画面のブロックは壊れない（%d 回、残り %d 個）: %s", InputCheck.clicks(), screens(), left);
         play(tool, "{\"look\":\"#press\"," + WALL + "},{\"control\":\"use\"},{\"wait\":300}");
-        say(InputCheck.clicks() == 2 && on(() -> MC.level.getBlockState(new BlockPos(1, -59, 7)).isAir()), "右クリックも頁のボタンを 1 回押し、石を置かない（%d 回）", InputCheck.clicks());
+        say(InputCheck.clicks() == 2 && on(() -> MC.level.getBlockState(new BlockPos(1, -59, 7)).isAir()), "右クリックもページのボタンを 1 回押し、石を置かない（%d 回）", InputCheck.clicks());
         String typed = play(tool, "{\"look\":\"#text\"," + WALL + "},{\"control\":\"use\"},{\"screen\":\"Input\"},{\"key\":\"End\"},{\"type\":\"de\"}");
         String values = text(tool.call("values", WALL));
-        say(values.contains("text = abcde") && typed.contains("What is typed goes into the page "), "世界に貼った頁の欄に打てる: %s / %s", typed, values);
+        say(values.contains("text = abcde") && typed.contains("What is typed goes into the page "), "世界に貼ったページの欄に打てる: %s / %s", typed, values);
         String all = play(tool, "{\"key\":\"Ctrl+A\"},{\"type\":\"new\"},{\"key\":\"Escape\"},{\"screen\":\"\"}");
         String replaced = text(tool.call("values", WALL));
         say(replaced.contains("text = new"), "世界の中の欄でも、Ctrl+A で全て選んで打ち直せる: %s / %s", all, replaced);
         long from = System.currentTimeMillis();
         tool.call("wait", WALL + ",\"ms\":0");
         long took = System.currentTimeMillis() - from;
-        say(took < 1000, "止まっている頁の道具は、すぐ返る（%d ms）", took);
+        say(took < 1000, "止まっているページの道具は、すぐ返る（%d ms）", took);
         command("fill -3 -60 6 3 -57 9 air");
     }
 
-    /** 世界に貼ったサーバーの頁も、ファイルを直した次の答えに、もう出ている。作るファイルは、この起動のフォルダーの中だけ。 */
+    /** 世界に貼ったサーバーのページも、ファイルを直した次の答えに、もう出ている。作るファイルは、この起動のフォルダーの中だけ。 */
     private static void edited(AiToolsCheck.Tool tool) throws IOException {
         Path file = Files.createDirectories(Path.of("enderframelib/pages/check")).resolve("ai.html");
         String page = "<style>p{color:red}</style><p>board</p>", id = "ai_served", it = "\"page\":\"" + id + "\"";
@@ -156,7 +156,7 @@ final class AiGameCheck {
             String wrong = text(tool.call("picture", it));
             Files.writeString(file, page);
             String right = text(tool.call("picture", it));
-            say(wrong.contains("css colr:red") && right.contains("No problems are left"), "サーバーの頁を書き間違えて、直すと、次の答えに出る: %s / %s", wrong, right);
+            say(wrong.contains("css colr:red") && right.contains("No problems are left"), "サーバーのページを書き間違えて、直すと、次の答えに出る: %s / %s", wrong, right);
         } finally {
             Files.deleteIfExists(file);
             command("fill -3 -60 6 3 -57 9 air");

@@ -26,16 +26,16 @@ import org.jetbrains.annotations.Nullable;
  * {@code item:}・{@code player:}・{@code effect:}・{@code fluid:} の画像。全てのビューが 1 組を分け合い、合計のバイトで抑える（EF3-7）。
  *
  * <p>品物と頭は Minecraft が描いた画素を読み戻す。読み戻すと GPU が描き終えるまで止まるので、論理の側が先に聞いた名前（{@link Page}）をまとめて
- * 1 枚に描き、1 度で読む。以前は 1 つずつ描いて読み、54 個を初めて出す頁で 45 ms 前後止まった。</p>
+ * 1 枚に描き、1 度で読む。以前は 1 つずつ描いて読み、54 個を初めて出すページで 45 ms 前後止まった。</p>
  *
  * <p>Minecraft の登録簿・アトラス・皮膚は描画スレッドでだけ引く。ほかのスレッドには、覚えた画素か透明の仮の画素を答える。</p>
  */
 final class McPictures {
-    /** 強く持つ量（品物の絵なら 1024 個）。溢れても、頁が使っている間は {@link ImageMemory} が弱い参照で覚えている。 */
+    /** 強く持つ量（品物の絵なら 1024 個）。溢れても、ページが使っている間は {@link ImageMemory} が弱い参照で覚えている。 */
     private static final long LIMIT = 16L << 20;
     /** 1 枚にまとめる数。 */
     static final int SHEET = 128;
-    /** 頁 1 つが、描く前に控える名前の数（名前はサーバーの頁が決める）。 */
+    /** ページ 1 つが、描く前に控える名前の数（名前はサーバーのページが決める）。 */
     private static final int MAX_WANTED = 4096;
     /** 絵の画素（CSS px の 4 倍）。 */
     private static final int SCALE = 4;
@@ -93,7 +93,7 @@ final class McPictures {
         return new Page();
     }
 
-    /** 資源パックを読み直した。頁が画像を聞き直す前に呼ぶ（聞かれた名前を、またまとめて描けるように）。 */
+    /** 資源パックを読み直した。ページが画像を聞き直す前に呼ぶ（聞かれた名前を、またまとめて描けるように）。 */
     static void forget() {
         SHARED.clear();
     }
@@ -139,7 +139,7 @@ final class McPictures {
     final class Page {
         /** 論理の側が聞いて、まだ絵が無い名前（文書の順）。 */
         private final Set<String> wanted = new LinkedHashSet<>();
-        /** {@code player:…} → 最後に描いた皮膚の絵の名前（名前はサーバーの頁が決めるので、数を抑える）。 */
+        /** {@code player:…} → 最後に描いた皮膚の絵の名前（名前はサーバーのページが決めるので、数を抑える）。 */
         private final Map<String, String> faces = Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
             @Override protected boolean removeEldestEntry(Map.Entry<String, String> e) { return size() > 256; }
         });

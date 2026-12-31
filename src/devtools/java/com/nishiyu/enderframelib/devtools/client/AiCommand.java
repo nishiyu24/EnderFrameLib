@@ -28,7 +28,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * AI の道具とつなぐかを決める口（EF13-8）。初めは切ってあり、{@code /ef dev ai on} か、起動の引数 {@code -Denderframelib.ai=true} で、その起動の間だけ
- * つなげる。使わせるのは頁の道具だけで、ゲームそのものの道具（EF13-14）は、{@code on game} か {@code -Denderframelib.ai=game} と書いたときだけ。
+ * つなげる。使わせるのはページの道具だけで、ゲームそのものの道具（EF13-14）は、{@code on game} か {@code -Denderframelib.ai=game} と書いたときだけ。
  * {@code /ef dev ai} は、今の様子と、AI の道具に写す設定を出す。つながっている間は、画面の上に印と、AI が今したことを出す。
  */
 final class AiCommand {

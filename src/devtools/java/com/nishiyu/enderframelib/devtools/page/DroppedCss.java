@@ -14,8 +14,8 @@ import java.util.regex.Pattern;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * エンジンが読まずに捨てた CSS を見つける（EF13-2）。エンジンは、頁の CSS で捨てた物を知らせない。なので、宣言と規則を 1 つずつ、頁のどこにも
- * 当たらないシートに入れ、残るかを見る。頁の論理のスレッドで使う。
+ * エンジンが読まずに捨てた CSS を見つける（EF13-2）。エンジンは、ページの CSS で捨てた物を知らせない。なので、宣言と規則を 1 つずつ、ページのどこにも
+ * 当たらないシートに入れ、残るかを見る。ページの論理のスレッドで使う。
  */
 final class DroppedCss {
     /** 独自の名前（{@code --x}）と、ブラウザごとの名前・値（{@code -webkit-…}）。後のものは、書いた人も、捨てられることを知っている。 */
@@ -24,13 +24,13 @@ final class DroppedCss {
     private final CSSStyleSheet sheet;
     private final Map<String, Boolean> known = new HashMap<>();
 
-    /** @param sheet 試しに使う、頁に付けていないシート */
+    /** @param sheet 試しに使う、ページに付けていないシート */
     DroppedCss(CSSStyleSheet sheet) { this.sheet = sheet; }
 
     /** CSS のファイル {@code file} の中で、捨てられた物。 */
     List<PageProblem> inSheet(String css, @Nullable String file) { return check(CssReader.sheet(css), file, 1); }
 
-    /** 頁の HTML {@code file} の {@code <style>} と {@code style="…"} の中で、捨てられた物。 */
+    /** ページの HTML {@code file} の {@code <style>} と {@code style="…"} の中で、捨てられた物。 */
     List<PageProblem> inPage(String html, @Nullable String file) {
         List<PageProblem> found = new ArrayList<>();
         for (PageText.Css css : PageText.css(html)) found.addAll(check(css.inline() ? CssReader.declarations(css.css()) : CssReader.sheet(css.css()), file, css.line()));

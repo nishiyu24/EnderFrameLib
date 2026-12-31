@@ -9,7 +9,7 @@ import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁 1 枚の時間（EF13-5。{@link PageWork#take} の答え）。
+ * ページ 1 枚の時間（EF13-5。{@link PageWork#take} の答え）。
  *
  * @param opening 開くまで（集め始めてから、開きも読み直しもしていなければ null）
  * @param seconds {@code lanes} と {@code gpu} を集めた時間
@@ -24,7 +24,7 @@ public record PageTimes(@Nullable Opening opening, double seconds, List<Lane> la
     /**
      * 開くように頼んでから、初めて絵が出るまで。
      *
-     * @param shown  絵が出たか（出ていなければ、頁を組み終わるまで）
+     * @param shown  絵が出たか（出ていなければ、ページを組み終わるまで）
      * @param spans  帯（時刻の順。隙間も重なりも無く、合計が {@code ms}）
      * @param stages 段ごとの合計（初めに現れた順）
      * @param images 取り寄せた画像が届いた時刻（{@code ms} より後のこともある。届いた順）

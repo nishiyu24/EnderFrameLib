@@ -25,7 +25,7 @@ import org.joml.Vector3f;
 import java.util.List;
 
 /**
- * 頁を貼る先（1.21.1 の同じ名前の型の、26 での実装）。26 は、描く物を先に集めて後でまとめて描くので、ここでは頼むだけ。頁の共有テクスチャは
+ * ページを貼る先（1.21.1 の同じ名前の型の、26 での実装）。26 は、描く物を先に集めて後でまとめて描くので、ここでは頼むだけ。ページの共有テクスチャは
  * {@link PageTexture} が Minecraft のテクスチャとして見せる。
  */
 public final class PageCanvas {
@@ -37,7 +37,7 @@ public final class PageCanvas {
     private final PoseStack poses;
     /** 世界の描く口（GUI と、見せない描画では null）。 */
     private final @Nullable SubmitNodeCollector world;
-    /** 貼らずに、頁の絵を受け取る人（無ければ null）。 */
+    /** 貼らずに、ページの絵を受け取る人（無ければ null）。 */
     private final @Nullable Consumer<TextureHandle> taker;
 
     private PageCanvas(@Nullable GuiGraphicsExtractor gui, PoseStack poses, @Nullable SubmitNodeCollector world) { this(gui, poses, world, null); }
@@ -66,7 +66,7 @@ public final class PageCanvas {
         return canvas;
     }
 
-    /** 貼らずに、描き終えた頁の絵（事前乗算・行は上から）を {@code taker} に渡す。1 CSS px を {@code density} 画素で描く。描けなければ、何も渡さない。 */
+    /** 貼らずに、描き終えたページの絵（事前乗算・行は上から）を {@code taker} に渡す。1 CSS px を {@code density} 画素で描く。描けなければ、何も渡さない。 */
     public static PageCanvas picture(float density, Consumer<TextureHandle> taker) {
         PageCanvas canvas = new PageCanvas(null, new PoseStack(), null, taker);
         canvas.push(0, 0, (float) (density / Minecraft.getInstance().getWindow().getGuiScale()));
@@ -158,7 +158,7 @@ public final class PageCanvas {
         pop();
     }
 
-    /** 事前乗算の頁を {@code opacity} だけ薄くする色。 */
+    /** 事前乗算のページを {@code opacity} だけ薄くする色。 */
     private static int tint(float opacity) { return Math.round(opacity * 255) * 0x01010101; }
 
     private static void quad(VertexConsumer out, Matrix4f pose, float w, float h, float u0, float v0, float u1, float v1, float opacity, Fog fog) {

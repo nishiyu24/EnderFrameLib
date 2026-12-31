@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-/** コマンドで出した頁とホログラムの保存（EF2-8）。 */
+/** コマンドで出したページとホログラムの保存（EF2-8）。 */
 class SavedDisplaysTest {
 
     @BeforeEach
@@ -25,7 +25,7 @@ class SavedDisplaysTest {
     }
 
     @Test
-    @DisplayName("コマンドで出した頁とホログラムは、ワールドの保存を往復する。読めない記録は捨てる")
+    @DisplayName("コマンドで出したページとホログラムは、ワールドの保存を往復する。読めない記録は捨てる")
     void displaysSurviveSaving() {
         SavedDisplays saved = new SavedDisplays();
         ResourceLocation ui = ResourceLocation.parse("mymod:board"), overworld = ResourceLocation.parse("minecraft:overworld");

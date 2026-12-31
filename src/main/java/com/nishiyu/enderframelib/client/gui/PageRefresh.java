@@ -26,8 +26,8 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * 変わったファイルを、それを使う開いている頁に出す（EF6-1）。CSS なら、打った文字も Java でつないだリスナーも残して CSS だけを替え、HTML なら頁を
- * 読み直す。サーバーの頁の HTML は、サーバーが送り直す（{@code UIStateManager#readPagesAgain}）。開発の起動では、開いている頁の全てのファイルを見る。
+ * 変わったファイルを、それを使う開いているページに出す（EF6-1）。CSS なら、打った文字も Java でつないだリスナーも残して CSS だけを替え、HTML ならページを
+ * 読み直す。サーバーのページの HTML は、サーバーが送り直す（{@code UIStateManager#readPagesAgain}）。開発の起動では、開いているページの全てのファイルを見る。
  * 配布の起動で見るのは、ゲームのフォルダーに置いたものだけ（EF11-1）で、そこから何も読んでいなければ、何もしない。
  */
 public final class PageRefresh {
@@ -68,7 +68,7 @@ public final class PageRefresh {
     /**
      * 変わった分を、見張りの回を待たずに出す（資源を読み直した後と、開発の道具。Minecraft のスレッド）。{@code current} は今の画面。
      *
-     * @return 変わった頁があったか
+     * @return 変わったページがあったか
      */
     public static boolean refresh(@Nullable Screen current) {
         List<Stale> changed = look(true);
@@ -85,8 +85,8 @@ public final class PageRefresh {
     }
 
     /**
-     * @param steered 道具が時刻を進めている頁も見るか。見張りは見ない: 変化は 1 度しか答えが返らず、先に取ると、その道具が、読み直しの済んで
-     *                いない頁を、変わっていない頁と見る（EF13-8）
+     * @param steered 道具が時刻を進めているページも見るか。見張りは見ない: 変化は 1 度しか答えが返らず、先に取ると、その道具が、読み直しの済んで
+     *                いないページを、変わっていないページと見る（EF13-8）
      */
     private static List<Stale> look(boolean steered) {
         List<Stale> stale = new ArrayList<>();
@@ -111,14 +111,14 @@ public final class PageRefresh {
         }
     }
 
-    /** 頁 {@code session} のファイルが変わっていなくても、画像まで、初めから読み直す（開発の道具。サーバーの頁の HTML は、サーバーが送り直す）。 */
+    /** ページ {@code session} のファイルが変わっていなくても、画像まで、初めから読み直す（開発の道具。サーバーのページの HTML は、サーバーが送り直す）。 */
     public static void again(SessionContext session, @Nullable Screen current) {
         ClientTemplateManager.clearCache();
         ClientViews.forgetPackImages();
         readAgain(session, current);
     }
 
-    /** 頁を読み直す。隠れている画面がファイルから読んだ頁は、画面が戻ったときに読む（{@code SessionContext#bind}）。 */
+    /** ページを読み直す。隠れている画面がファイルから読んだページは、画面が戻ったときに読む（{@code SessionContext#bind}）。 */
     private static void readAgain(SessionContext session, @Nullable Screen current) {
         if (current instanceof EnderScreen shown && shown.support() instanceof ScreenPage page && page.sessionId().equals(session.sessionId())) {
             page.readAgain();

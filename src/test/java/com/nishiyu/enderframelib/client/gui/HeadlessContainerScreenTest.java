@@ -231,7 +231,7 @@ public class HeadlessContainerScreenTest {
     private static class TestMachineContainerScreen extends AbstractEnderContainerScreen<DummyMenu> {
         public TestMachineContainerScreen(DummyMenu menu, Inventory inventory, Component title, String templateId, String instanceId) {
             super(menu, inventory, title, templateId, instanceId, 800, 600);
-            // 頁の 1 CSS px が GUI の 1 単位になる窓
+            // ページの 1 CSS px が GUI の 1 単位になる窓
             setViewportMarginRatio(1f);
             width = 800;
             height = 600;
@@ -293,7 +293,7 @@ public class HeadlessContainerScreenTest {
 
     /** EF8-4: 枠の置き方と、枠が押下を取るかは、画面を継ぐ MOD が変えられる。 */
     @Test
-    @DisplayName("画面を継ぐ MOD は、枠を自分で置き、枠の上の押下を頁へ渡せる")
+    @DisplayName("画面を継ぐ MOD は、枠を自分で置き、枠の上の押下をページへ渡せる")
     void aScreenCanPlaceItsSlotsAndLetThePageHaveThePress() {
         ClientTemplateManager.registerTemplate(TEMPLATE_ID, """
                 <body style="margin:0"><div data-slot="0" onclick="server:under" style="width:40px;height:40px"></div></body>""");
@@ -313,14 +313,14 @@ public class HeadlessContainerScreenTest {
         screen.height = 600;
         screen.reloadWebUI();
         ScreenTesting.placeSlots(screen);
-        assertEquals(12, inputSlot.x, "頁が決める枠は、そのまま");
+        assertEquals(12, inputSlot.x, "ページが決める枠は、そのまま");
         assertEquals(300, outputSlot.x);
         assertEquals(40, outputSlot.y);
 
         SessionContext session = ClientWebManager.getSession(INSTANCE_ID);
         SessionTesting.step(session);
         var at = screen.toScreenRect(20, 20, 0, 0);
-        assertTrue(screen.mouseClicked(at.getX(), at.getY(), 0), "枠の上でも、頁が押下を受ける");
+        assertTrue(screen.mouseClicked(at.getX(), at.getY(), 0), "枠の上でも、ページが押下を受ける");
         screen.support().mouseReleased(20, 20, 0);
         SessionTesting.step(session);
         assertInstanceOf(UiActionC2SPacket.class, lastSent.get());

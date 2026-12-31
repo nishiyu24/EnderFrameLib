@@ -31,7 +31,7 @@ class SurfaceStyleTest {
         }
     }
 
-    /** EF9-5: 動く頁の描き直しの間隔は、面ごとに決められる。決めなければ、世界の面は今までどおり 33 ms、画面の面は毎フレーム。 */
+    /** EF9-5: 動くページの描き直しの間隔は、面ごとに決められる。決めなければ、世界の面は今までどおり 33 ms、画面の面は毎フレーム。 */
     @Test
     void eachSurfaceHasItsOwnRepaintInterval() {
         for (SurfaceStyle s : new SurfaceStyle[]{SurfaceStyle.world(0), SurfaceStyle.item(0), SurfaceStyle.overlay(0)}) assertEquals(33, s.frameMs(), s.toString());

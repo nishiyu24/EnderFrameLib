@@ -15,7 +15,7 @@ final class RuledSlot extends Slot {
     final SlotRule rule;
 
     RuledSlot(Container container, int index, SlotRule rule) {
-        super(container, index, 0, 0); // 位置は、頁の要素（data-slot）が決める
+        super(container, index, 0, 0); // 位置は、ページの要素（data-slot）が決める
         this.rule = rule;
     }
 

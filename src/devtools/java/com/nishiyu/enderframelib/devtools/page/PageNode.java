@@ -16,14 +16,14 @@ import java.util.Queue;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁の要素 1 つの写しと、その中の要素。値だけなので、どのスレッドへ渡してもよい。
+ * ページの要素 1 つの写しと、その中の要素。値だけなので、どのスレッドへ渡してもよい。
  *
- * @param at         要素を指すもの（頁を読み直すまで、同じ要素を指す）
+ * @param at         要素を指すもの（ページを読み直すまで、同じ要素を指す）
  * @param tag        要素の名前（小文字）
  * @param id         {@code id}（無ければ空）
  * @param classes    クラスの名前（書いた順）
  * @param attributes 書いてある属性の全て（{@code id} と {@code class} も。書いた順。パスワードの欄の {@code value} は隠す）
- * @param box        枠までの箱（頁の左上から。CSS px。箱が無ければ null）
+ * @param box        枠までの箱（ページの左上から。CSS px。箱が無ければ null）
  * @param text       すぐ中にある文字（中の要素の文字は入らない。空白はまとめ、長ければ切る）
  * @param children   中の要素
  * @param left       上限のために {@code children} に入れなかった、すぐ中の要素の数

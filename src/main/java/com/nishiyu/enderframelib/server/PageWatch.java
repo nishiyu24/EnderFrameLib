@@ -17,14 +17,14 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * サーバーの頁と CSS を見張り、変わったら {@code /reload} を待たずに開いている頁へ出す。ゲームのフォルダーに置いた頁（EF11-1）はいつも見て、そこから何も
+ * サーバーのページと CSS を見張り、変わったら {@code /reload} を待たずに開いているページへ出す。ゲームのフォルダーに置いたページ（EF11-1）はいつも見て、そこから何も
  * 読んでいなければ何もしない。データパック（EF6-1）を見るのは、開発の起動だけ。
  */
 public final class PageWatch {
     /** ファイルを見る間隔（tick）。 */
     private static final int EVERY_TICKS = 20;
 
-    /** 見つけた変化。{@code datapack} は、替わっていれば今のデータパックの頁。 */
+    /** 見つけた変化。{@code datapack} は、替わっていれば今のデータパックのページ。 */
     private record Found(boolean placed, @Nullable Map<ResourceLocation, SourcedText> datapack) {
         boolean any() { return placed || datapack != null; }
     }
@@ -53,7 +53,7 @@ public final class PageWatch {
     }
 
     /**
-     * 見張りの回を待たずに、今見る（開発の道具。サーバーのスレッドの外から、一度に 1 つ）。変わった頁は、次の tick に、見ている人へ送る。サーバーの
+     * 見張りの回を待たずに、今見る（開発の道具。サーバーのスレッドの外から、一度に 1 つ）。変わったページは、次の tick に、見ている人へ送る。サーバーの
      * 見張りも後で同じ変化を見つけるが、同じ本文なので送り直さない。
      *
      * @return 変わったファイルがあったか
@@ -65,7 +65,7 @@ public final class PageWatch {
         return found.any();
     }
 
-    /** 変わったかを見ずに、サーバーの全ての頁を読み直して、見ている人へ送る（開発の道具）。 */
+    /** 変わったかを見ずに、サーバーの全てのページを読み直して、見ている人へ送る（開発の道具）。 */
     public static void readAll(MinecraftServer server) {
         ResourceManager from = server.getResourceManager();
         CompletableFuture.supplyAsync(() -> new Found(true, EnderFrameDataPackManager.readAll(from)), Util.ioPool()).thenAcceptAsync(found -> {

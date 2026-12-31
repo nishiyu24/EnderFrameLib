@@ -7,7 +7,7 @@ import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁 1 枚の、スクリプトの出力と失敗（EF13-9）。覚えるのは最後の {@link #MOST} 行だけで、見せるのは DevTools。頁を読み直しても残り、読み直した所が
+ * ページ 1 枚の、スクリプトの出力と失敗（EF13-9）。覚えるのは最後の {@link #MOST} 行だけで、見せるのは DevTools。ページを読み直しても残り、読み直した所が
  * 1 行入る。読むのはどのスレッドからでもよい。
  */
 public final class PageConsole {
@@ -23,7 +23,7 @@ public final class PageConsole {
 
     PageConsole(PageScripts scripts) { this.scripts = scripts; }
 
-    /** 頁 {@code session} のもの（スクリプトの用意が無ければ null。ゲームでは、いつもある）。 */
+    /** ページ {@code session} のもの（スクリプトの用意が無ければ null。ゲームでは、いつもある）。 */
     public static @Nullable PageConsole of(SessionContext session) { return session.scripts() == null ? null : session.scripts().console(); }
 
     /** 行が替わるたびに増える数。 */
@@ -52,17 +52,17 @@ public final class PageConsole {
         lines.add(new ConsoleLine(++numbers, level, shown, place, 1, elements.stream().map(ConsoleElement::of).toList()));
     }
 
-    /** 頁を読み直した。前の行があるときだけ、区切りを入れる。 */
+    /** ページを読み直した。前の行があるときだけ、区切りを入れる。 */
     synchronized void opened(String page) { if (!lines.isEmpty()) add(ConsoleLevel.PAGE, page, "", List.of()); }
 
-    /** Rhino があるか（無ければ、どの頁でも {@link #type} は使えない）。 */
+    /** Rhino があるか（無ければ、どのページでも {@link #type} は使えない）。 */
     public boolean hasRuntime() { return scripts.hasRuntime(); }
 
-    /** この頁で {@link #type} を使えるか（スクリプトの動く頁と同じ。サーバーの頁では動かない）。 */
+    /** このページで {@link #type} を使えるか（スクリプトの動くページと同じ。サーバーのページでは動かない）。 */
     public boolean canType() { return scripts.canType(); }
 
     /**
-     * 打った JavaScript {@code code} を頁の大域で動かし、答えを行に出す。{@code $}・{@code $$}（{@code querySelector} と
+     * 打った JavaScript {@code code} をページの大域で動かし、答えを行に出す。{@code $}・{@code $$}（{@code querySelector} と
      * {@code querySelectorAll}）と {@code $0}（選んでいる要素 {@code chosen}）も使える。論理の側だけ。
      */
     public void type(Window window, String code, @Nullable Element chosen) {

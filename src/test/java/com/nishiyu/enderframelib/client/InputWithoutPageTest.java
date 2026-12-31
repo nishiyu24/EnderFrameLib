@@ -10,8 +10,8 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
 /**
- * 頁の無い面（まだ描いていない・頁を使わない・閉じた）への入力は、空の頁を作らない（EF3-13）。頁を作るのは、面を描く側（{@code ensureSynced}）と、
- * 開く側だけ。頁を 1 つ作ると描画のスレッドが止まる（初めての 1 つで 0.5 秒ほど）。
+ * ページの無い面（まだ描いていない・ページを使わない・閉じた）への入力は、空のページを作らない（EF3-13）。ページを作るのは、面を描く側（{@code ensureSynced}）と、
+ * 開く側だけ。ページを 1 つ作ると描画のスレッドが止まる（初めての 1 つで 0.5 秒ほど）。
  */
 class InputWithoutPageTest {
     private static final String SESSION = "input_test:no_page";
@@ -20,7 +20,7 @@ class InputWithoutPageTest {
     void close() { ClientWebManager.clearSession(SESSION); }
 
     @TestFactory
-    @DisplayName("どの入力も、頁を作らず、使わなかったと答える")
+    @DisplayName("どの入力も、ページを作らず、使わなかったと答える")
     Stream<DynamicTest> noInputMakesAPage() {
         return Stream.of(
                 input("照準の移動", () -> { ClientScreenInteractionManager.handleHover(SESSION, 5, 5); return false; }),

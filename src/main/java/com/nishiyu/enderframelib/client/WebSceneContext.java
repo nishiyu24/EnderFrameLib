@@ -34,7 +34,7 @@ public class WebSceneContext implements BlockScene {
 
     /** 場面を変えた回数（Java の口と操作で変えるたびに増える。セッションの論理の側が見て、ビューに描き直させる。M6f-7F）。 */
     private final java.util.concurrent.atomic.AtomicLong changes = new java.util.concurrent.atomic.AtomicLong();
-    /** 変えたことを、映している頁に知らせる（休んでいる頁は、知らせが無ければ変更を見に来ない。EF3-1）。 */
+    /** 変えたことを、映しているページに知らせる（休んでいるページは、知らせが無ければ変更を見に来ない。EF3-1）。 */
     private final Runnable onChange;
 
     WebSceneContext() { this(() -> { }); }
@@ -269,7 +269,7 @@ public class WebSceneContext implements BlockScene {
     public record Shown(Map<BlockPos, BlockState> blocks, Map<BlockPos, Integer> highlights, Map<BlockPos, String> labels,
                         float pitch, float yaw, float zoom, float panX, float panY, int maxVisibleY) {}
 
-    /** @param now 頁の時刻（ミリ秒。止まっている頁の場面は、回らない） */
+    /** @param now ページの時刻（ミリ秒。止まっているページの場面は、回らない） */
     public Shown shown(Map<String, String> attributes, float w, float h, double now) {
         syncFromHtmlAttributes(attributes);
         this.panX = Math.clamp(this.panX, -w * 0.42f, w * 0.42f);

@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * MOD の動作名と転送の宣言（M6f-7D でエンジンの内部の経路から MOD の {@link DocumentActions} へ移した）を、公開のビューと入力で確かめる。
- * 動作名・転送・押下の順と中身、頁の {@code preventDefault}、宣言した値の転送。
+ * 動作名・転送・押下の順と中身、ページの {@code preventDefault}、宣言した値の転送。
  */
 class DocumentActionsTest {
 
@@ -132,7 +132,7 @@ class DocumentActionsTest {
             name.addEventListener("focus", e -> seenBefore.set(sink.calls.size()), false);
             ((HTMLElement) name).focus();
             v.frame(16, true);
-            assertEquals(0, seenBefore.get(), "頁の的のリスナーが先");
+            assertEquals(0, seenBefore.get(), "ページの的のリスナーが先");
             assertEquals(List.of("inline name onfocus focused  b0"), sink.starting("inline"));
         }
     }

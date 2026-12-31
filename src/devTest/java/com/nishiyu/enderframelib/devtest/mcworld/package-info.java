@@ -16,7 +16,7 @@
  * （{@link com.nishiyu.enderframelib.devtest.mcworld.McWorldScreen}）と、世界に置いたモニター（{@link com.nishiyu.enderframelib.devtest.mcworld.MonitorView}。
  * 操作は、見えない画面 {@link com.nishiyu.enderframelib.devtest.mcworld.MonitorScreen} が渡す）の 2 つ。</p>
  *
- * <p><b>遊んでいないモニター</b>: 頁を作らず、Minecraft の絵だけで描く（{@link com.nishiyu.enderframelib.devtest.mcworld.Idle}）。遊ぶのをやめた後は、最後の場面を
+ * <p><b>遊んでいないモニター</b>: ページを作らず、Minecraft の絵だけで描く（{@link com.nishiyu.enderframelib.devtest.mcworld.Idle}）。遊ぶのをやめた後は、最後の場面を
  * 止めて残し、カメラだけを動かす（{@link com.nishiyu.enderframelib.devtest.mcworld.Pane}・{@link com.nishiyu.enderframelib.devtest.mcworld.Cut}）。</p>
  *
  * <p><b>中の世界</b>: {@link com.nishiyu.enderframelib.devtest.mcworld.InnerWorld} が、そこにいる人と、3 つの次元
@@ -37,8 +37,8 @@
  *
  * <p><b>HUD と画面</b>（中の世界だけ）: 本物の {@code Gui} と {@code Screen} に描かせ（{@link com.nishiyu.enderframelib.devtest.mcworld.InnerGui}）、描く命令を
  * {@link com.nishiyu.enderframelib.devtest.mcworld.Brush} が受けて {@link com.nishiyu.enderframelib.devtest.mcworld.Mark}（塗り・絵・文字）の並びにし、
- * {@link com.nishiyu.enderframelib.devtest.mcworld.Board} が頁の要素の、変わった所だけを直す。絵は {@link com.nishiyu.enderframelib.devtest.mcworld.Stamps} が
+ * {@link com.nishiyu.enderframelib.devtest.mcworld.Board} がページの要素の、変わった所だけを直す。絵は {@link com.nishiyu.enderframelib.devtest.mcworld.Stamps} が
  * Minecraft に描かせて読み戻す。絵の置き場（{@link com.nishiyu.enderframelib.devtest.mcworld.Album}）は、
- * {@code EnderFrameClientAPI.addPageExtension} で頁へ入る。</p>
+ * {@code EnderFrameClientAPI.addPageExtension} でページへ入る。</p>
  */
 package com.nishiyu.enderframelib.devtest.mcworld;

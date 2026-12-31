@@ -70,7 +70,7 @@ public class ServerPayloadHandler {
     }
 
     public static void handleStopViewing(StopViewingC2SPacket packet, ServerPlayer player) {
-        // 自分を閲覧者から外すだけなので、回数で落とさない（落とすと、閉じた頁の更新が届き続ける）
+        // 自分を閲覧者から外すだけなので、回数で落とさない（落とすと、閉じたページの更新が届き続ける）
         UIStateManager.stopViewing(player, packet.instanceId(), packet.sync());
     }
 

@@ -67,7 +67,7 @@ public final class SessionInput {
         this.scenes = new SceneGestures(session.sessionId());
     }
 
-    /** ビューを作った後: テキスト欄の編集はエンジン。クリップボードだけ Minecraft のもの（{@link SessionContext#steer} した頁は、その頁だけのもの）。 */
+    /** ビューを作った後: テキスト欄の編集はエンジン。クリップボードだけ Minecraft のもの（{@link SessionContext#steer} したページは、そのページだけのもの）。 */
     void viewCreated() {
         session.view().input().setClipboard(session.steered() ? Clipboard.inMemory() : MINECRAFT_CLIPBOARD);
     }
@@ -82,7 +82,7 @@ public final class SessionInput {
         if (gui == callbacks) gui = Gui.NONE;
     }
 
-    /** 画面がセッションを使い始めたか、返した。品物のツールチップは、画面に出ている間は Minecraft が、ほかの間は頁が出す（EF11-2）。 */
+    /** 画面がセッションを使い始めたか、返した。品物のツールチップは、画面に出ている間は Minecraft が、ほかの間はページが出す（EF11-2）。 */
     void screenChanged() {
         session.post(() -> {
             if (titles != null) titles.again();
@@ -99,8 +99,8 @@ public final class SessionInput {
     }
 
     /**
-     * 当たっている点（描くたび・tick ごとに呼ぶ）。動かず、頁も変わっていなければ届けない: 届けるたびに論理の側が 1 フレーム動く（EF3-1）。
-     * 頁が変わったら、動かないポインターの下の要素も変わりうるので届ける。
+     * 当たっている点（描くたび・tick ごとに呼ぶ）。動かず、ページも変わっていなければ届けない: 届けるたびに論理の側が 1 フレーム動く（EF3-1）。
+     * ページが変わったら、動かないポインターの下の要素も変わりうるので届ける。
      */
     public void hover(double x, double y) {
         int keys = modifiers.getAsInt();
@@ -116,7 +116,7 @@ public final class SessionInput {
         hoverKeys = keys;
     }
 
-    /** 最後に {@link #hover} で届けた点と、そのときの頁（ほかの入力が来たら、頁を null にして忘れる）。Minecraft のスレッドだけ。 */
+    /** 最後に {@link #hover} で届けた点と、そのときのページ（ほかの入力が来たら、ページを null にして忘れる）。Minecraft のスレッドだけ。 */
     private double hoverX, hoverY;
     private int hoverKeys;
     private @org.jetbrains.annotations.Nullable SessionFrame hoverFrame;
@@ -136,7 +136,7 @@ public final class SessionInput {
 
     /**
      * {@code (x, y)} で GLFW のボタン {@code button} を押す。画面が押下を使ったか（論理の側が塞がっていれば、描いたフレームでその点に
-     * 頁があるか。エンジンの答えと同じ）を返す。
+     * ページがあるか。エンジンの答えと同じ）を返す。
      */
     public boolean press(double x, double y, int button) {
         MouseButton b = GlfwKeys.button(button);
@@ -163,7 +163,7 @@ public final class SessionInput {
     }
 
     /**
-     * 点の下の頁に、この向きのホイールを受けるものがあるか: スクロールできる箱（端に着いて、もう動かないものも）か、{@code onwheel} の動作。
+     * 点の下のページに、この向きのホイールを受けるものがあるか: スクロールできる箱（端に着いて、もう動かないものも）か、{@code onwheel} の動作。
      * 世界の面では、{@link #wheel} が使わなかったホイールをホットバーに戻すかをこれで決める（EF5-1。一覧の端で持ち物が替わらないように）。
      */
     public boolean takesWheel(double x, double y, double dx, double dy) {
@@ -230,7 +230,7 @@ public final class SessionInput {
 
     private boolean captured() { return session.inputState().held() != null; }
 
-    /** 描いたフレームで、点の下に、頁の全体のほかにスクロールする箱があるか。 */
+    /** 描いたフレームで、点の下に、ページの全体のほかにスクロールする箱があるか。 */
     private boolean overScroller(double x, double y) {
         ElementHandle page = session.frame().root();
         return session.shownFrame().map(f -> f.scrollContainersAt(x, y).stream().anyMatch(h -> !h.element().equals(page))).orElse(false);

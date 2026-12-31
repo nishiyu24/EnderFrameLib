@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.devtools.time;
 
-/** 頁の時間を分ける段（EF13-5）。1 つの時刻には、いつも 1 つの段だけがある。 */
+/** ページの時間を分ける段（EF13-5）。1 つの時刻には、いつも 1 つの段だけがある。 */
 public enum PageStage {
     SERVER("waiting for the server"),
     TURN("waiting for the turn of the page"),

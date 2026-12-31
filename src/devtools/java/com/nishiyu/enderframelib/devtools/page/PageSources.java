@@ -12,11 +12,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import org.jetbrains.annotations.Nullable;
 
-/** 頁が使っているファイルの、直せば頁に出る場所。 */
+/** ページが使っているファイルの、直せばページに出る場所。 */
 public final class PageSources {
     private PageSources() {}
 
-    /** ファイルの名前 → 場所（JAR や資源パックの中で、直せなければ null）。頁の HTML が初め。裏のスレッドから。 */
+    /** ファイルの名前 → 場所（JAR や資源パックの中で、直せなければ null）。ページの HTML が初め。裏のスレッドから。 */
     public static Map<String, @Nullable Path> of(OpenPage page) {
         return OnGame.call(() -> now(page));
     }

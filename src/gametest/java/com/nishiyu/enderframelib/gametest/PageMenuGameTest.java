@@ -50,12 +50,12 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** 品物の枠のある頁（EF11-3）: 枠の決まりをサーバーが守り、どう押されても品物が増えも減りもせず、開いてよい間だけ開く。 */
+/** 品物の枠のあるページ（EF11-3）: 枠の決まりをサーバーが守り、どう押されても品物が増えも減りもせず、開いてよい間だけ開く。 */
 @GameTestHolder(EnderFrameLib.MODID)
 @PrefixGameTestTemplate(false)
 public class PageMenuGameTest {
     private static final Ui.Html PAGE = Ui.html("<mc-slot-grid cols='6' rows='1'></mc-slot-grid><mc-inventory start='6'></mc-inventory>");
-    /** 持ち物の枠の、頁の枠（6 つ）の次からの番号。 */
+    /** 持ち物の枠の、ページの枠（6 つ）の次からの番号。 */
     private static final int MAIN = 6, HOTBAR = MAIN + 27, END = HOTBAR + 9;
 
     /** 0 石炭だけ、1 板だけ（Shift＋クリックでは入らない）、2 取るだけ、3 見るだけ、4 1 つまで、5 何でも。 */
@@ -127,10 +127,10 @@ public class PageMenuGameTest {
         held.setItem(11, new ItemStack(Items.OAK_PLANKS, 5)); // Shift＋クリックでは入れない枠
         click(player, MAIN + 2, 0, ClickType.QUICK_MOVE);
         same(helper, "", named(items.getItem(1)), "planks went into a slot without Shift-click");
-        click(player, 5, 0, ClickType.QUICK_MOVE); // 頁からは、持ち物の後ろから
+        click(player, 5, 0, ClickType.QUICK_MOVE); // ページからは、持ち物の後ろから
         same(helper, " minecraft:stone*64", named(items.getItem(5)) + " " + named(held.getItem(8)), "from the page");
 
-        // その品物を入れる枠が頁に無ければ、持ち物とホットバーの間で移る
+        // その品物を入れる枠がページに無ければ、持ち物とホットバーの間で移る
         EnderFrameAPI.get().open(player, PAGE, PageMenu.create().slot(items, 0, s -> s.accepts(Ingredient.of(Items.COAL))).slot(items, 2, s -> s.takeOnly()));
         click(player, 2 + 1, 0, ClickType.QUICK_MOVE);
         same(helper, "minecraft:iron_ingot*3  minecraft:iron_ingot*5", named(items.getItem(2)) + " " + named(held.getItem(10)) + " " + named(held.getItem(0)), "to the hotbar");
@@ -285,18 +285,18 @@ public class PageMenuGameTest {
         same(helper, 9, first.get("progress"), "the value after a tick");
         helper.assertTrue(asked.get() > 1, "a value that failed once is not asked again");
 
-        // 別の頁を開くと、前の頁と値は残らない
+        // 別のページを開くと、前のページと値は残らない
         UIState second = EnderFrameAPI.get().open(player, PAGE, PageMenu.create()).onAction("go", (by, payload) -> pressed.incrementAndGet());
         helper.assertTrue(first.isClosed() && !second.isClosed() && second.get("progress") == null, "the page before is still there");
         String id = second.instanceId();
         ScreenReachGameTest.act(player, id, "go");
         helper.assertTrue(pressed.get() == 1, "a button of the page does not work");
-        // クライアントが頁を閉じたと言わなくても、メニューが閉じれば操作できない
+        // クライアントがページを閉じたと言わなくても、メニューが閉じれば操作できない
         player.closeContainer();
         ScreenReachGameTest.act(player, id, "go");
         helper.assertTrue(pressed.get() == 1 && second.isClosed() && UIStateManager.find(id) == null, "the page still works without its menu");
 
-        // 名前の付いた頁は、ほかの人のために残る
+        // 名前の付いたページは、ほかの人のために残る
         UIState shared = EnderFrameAPI.get().open(player, PAGE.session("gametest:menu"), PageMenu.create());
         player.closeContainer();
         helper.assertTrue(!shared.isClosed(), "a shared page was closed for everyone");
@@ -304,7 +304,7 @@ public class PageMenuGameTest {
         finish(helper, player);
     }
 
-    /** Esc の知らせが届く前に次の頁を開いても、次の頁は閉じない。 */
+    /** Esc の知らせが届く前に次のページを開いても、次のページは閉じない。 */
     @GameTest(template = "empty_floor", batch = "page_menu_late_close")
     public static void aLateCloseDoesNotCloseTheNextPage(GameTestHelper helper) {
         ServerPlayer player = player(helper);
@@ -322,7 +322,7 @@ public class PageMenuGameTest {
         finish(helper, player);
     }
 
-    /** 閉じたときに前の頁へ戻す作りが動く。別の頁に替わったときは、替えた頁が残る。 */
+    /** 閉じたときに前のページへ戻す作りが動く。別のページに替わったときは、替えたページが残る。 */
     @GameTest(template = "empty_floor", batch = "page_menu_back")
     public static void aPageCanOpenAnotherWhenItCloses(GameTestHelper helper) {
         ServerPlayer player = player(helper);

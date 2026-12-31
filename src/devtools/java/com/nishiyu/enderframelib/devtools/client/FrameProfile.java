@@ -93,7 +93,7 @@ final class FrameProfile {
         for (View v : ClientViews.live()) Inspector.of(v).resetStages();
     }
 
-    /** Minecraft の側の段と、全てのビュー（道具が自分のために開いた頁を除く）のエンジンの段を段の名前で足したもの。 */
+    /** Minecraft の側の段と、全てのビュー（道具が自分のために開いたページを除く）のエンジンの段を段の名前で足したもの。 */
     private static String table() {
         StringBuilder sb = new StringBuilder(HostStageTimes.header()).append(HostStageTimes.GAME.report());
         Map<String, double[]> engine = new TreeMap<>(); // 段 → {回数, 合計 ms, 最大 ms}

@@ -35,7 +35,7 @@ public final class TestScreens {
         });
     }
 
-    /** {@code origin} を左下にして、{@code width}×{@code height} の画面を置く。頁はまだ映さない。 */
+    /** {@code origin} を左下にして、{@code width}×{@code height} の画面を置く。ページはまだ映さない。 */
     static EnderScreenBlockEntity place(ServerLevel level, BlockPos origin, Direction facing, int width, int height) {
         return BlockScreens.place(level, SCREEN, origin, facing, width, height);
     }

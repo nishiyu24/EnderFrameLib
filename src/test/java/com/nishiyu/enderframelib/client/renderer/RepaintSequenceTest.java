@@ -98,7 +98,7 @@ class RepaintSequenceTest {
         assertTrue(r.soundDue(1033, never, 200));
         assertFalse(r.soundDue(1050, 1033, 200));
         assertTrue(r.soundDue(1066, 1033, 200));
-        assertTrue(r.soundDue(1016, never, 16), "速く描き直す頁は、今までどおり");
+        assertTrue(r.soundDue(1016, never, 16), "速く描き直すページは、今までどおり");
     }
 
     /**
@@ -185,7 +185,7 @@ class RepaintSequenceTest {
         for (Screen s : screens) assertTrue(s.paints.size() >= 40, "止まった画面がある: " + s.paints.size());
     }
 
-    /** 細かくするために描画器を作り直した頁は、待たずに出す（消えて見えない）。初めて出る頁は順番を待つ。 */
+    /** 細かくするために描画器を作り直したページは、待たずに出す（消えて見えない）。初めて出るページは順番を待つ。 */
     @Test
     void aRebuiltScreenIsShownAtOnce() {
         for (int i = 0; i < 20; i++) add(3);

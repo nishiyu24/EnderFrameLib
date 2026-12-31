@@ -75,7 +75,7 @@ public final class UIStateManager {
     }
 
     /**
-     * HTML の頁の {@link UIState}。無ければ作る（本文はまだ無い。呼んだ側がすぐ読み込ませる）。
+     * HTML のページの {@link UIState}。無ければ作る（本文はまだ無い。呼んだ側がすぐ読み込ませる）。
      *
      * @throws IllegalArgumentException ID の形が違う
      * @throws IllegalStateException    同じ ID の状態が、テンプレートのものとしてある
@@ -100,7 +100,7 @@ public final class UIStateManager {
      * 持ち主の無い状態（{@code openUi} で先に作られたもの）は、このブロックエンティティを持ち主にして使います。
      * 別のテンプレートの状態が残っていれば、閉じて（見ている人の画面も閉じる）作り直します（EF2-17）。</p>
      *
-     * @throws IllegalStateException このブロックが、別のテンプレートか HTML の頁の画面を映している（映している画面の値を捨てない）
+     * @throws IllegalStateException このブロックが、別のテンプレートか HTML のページの画面を映している（映している画面の値を捨てない）
      */
     @NotNull
     public static UIState getOrCreateBlockEntityState(@NotNull String templateId, @NotNull BlockEntity be) {
@@ -190,7 +190,7 @@ public final class UIStateManager {
         }
     }
 
-    /** ディメンションの移動: 場所のある UI を閉じさせる。HUD・自分の画面・アイテムの頁はそのまま続く。 */
+    /** ディメンションの移動: 場所のある UI を閉じさせる。HUD・自分の画面・アイテムのページはそのまま続く。 */
     public static void leavePlaces(@Nullable ServerPlayer player) {
         if (player == null) return;
         for (UIStateImpl state : STATES.values()) {
@@ -211,7 +211,7 @@ public final class UIStateManager {
     }
 
     /**
-     * {@code player} が、場所にいるから見ている UI か: ブロックの状態と、ワールドの画面の頁。画面の頁でも、サーバーがその人に見せたもの（HUD・
+     * {@code player} が、場所にいるから見ている UI か: ブロックの状態と、ワールドの画面のページ。画面のページでも、サーバーがその人に見せたもの（HUD・
      * 開いた画面・アイテム）は、場所に依らない（{@link UIStateImpl#show}）。
      */
     private static boolean isBoundToPlace(UIStateImpl state, ServerPlayer player) {
@@ -267,20 +267,20 @@ public final class UIStateManager {
     }
 
     /**
-     * 見る人も更新も無いまま時間が過ぎた HTML の頁の定期の掃除。元から読み直せるものは本文だけを手放し（値は残る）、次に見る人が来たら
+     * 見る人も更新も無いまま時間が過ぎた HTML のページの定期の掃除。元から読み直せるものは本文だけを手放し（値は残る）、次に見る人が来たら
      * 読み直す。テンプレートの状態は、持ち主が閉じるまで残す。
      */
     public static void evictIdlePages(long now) {
         long timeout = ServerSettings.now().idleMinutes() * 60_000L;
         for (UIStateImpl state : STATES.values()) {
             if (!state.isIdle(now, timeout) || state.sleep()) continue;
-            if (PlacedScreens.isPlaced(state.instanceId())) continue; // 置いた画面に戻ってきた人へ、読み直せない頁を空で見せない
+            if (PlacedScreens.isPlaced(state.instanceId())) continue; // 置いた画面に戻ってきた人へ、読み直せないページを空で見せない
             state.close();
         }
     }
 
     /**
-     * データパックを読み直した後（{@code /reload}）に、開いている頁と置いた画面の頁も元から読み直す（EF6-1）。本文か CSS が変わった頁だけを、次の
+     * データパックを読み直した後（{@code /reload}）に、開いているページと置いた画面のページも元から読み直す（EF6-1）。本文か CSS が変わったページだけを、次の
      * tick に、見ている人へ送る。
      */
     public static void readPagesAgain() {
@@ -323,7 +323,7 @@ public final class UIStateManager {
         return total;
     }
 
-    /** HTML の頁を持つ状態の ID（コマンドの一覧と補完）。 */
+    /** HTML のページを持つ状態の ID（コマンドの一覧と補完）。 */
     @NotNull
     public static Set<String> pageIds() {
         return STATES.values().stream().filter(UIStateImpl::hasPage).map(UIStateImpl::instanceId).collect(Collectors.toUnmodifiableSet());

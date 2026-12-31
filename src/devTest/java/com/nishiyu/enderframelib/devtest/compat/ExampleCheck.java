@@ -27,7 +27,7 @@ import java.util.Optional;
 
 /**
  * 見本の MOD（{@code examples/tiny-quarry}。EF11-4）の実機の確認（{@code compat.check=example}。組んだ JAR を起動先の {@code mods/} に置く）:
- * KubeJS があれば、台本の一式も見る。世界の鉱石を右クリックして掘り、台座から頁を開き、押して掘り、買う。頁の 3D と世界の鉱石が、買った物に合わせて変わる。
+ * KubeJS があれば、台本の一式も見る。世界の鉱石を右クリックして掘り、台座からページを開き、押して掘り、買う。ページの 3D と世界の鉱石が、買った物に合わせて変わる。
  */
 final class ExampleCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -50,13 +50,13 @@ final class ExampleCheck {
         command("tp @a 0.5 -60 0.5 180 41"); // 台座を見る
         sleep(500);
         use();
-        if (!say2(until(() -> MC.screen instanceof UiScreen && at("#dig") != null, 10_000), "台座の右クリックで、頁が開く（%s）", MC.screen)) return;
-        say(until(() -> "3".equals(text("#ore")), 3000), "世界で掘った数が、頁に出る（%s）", text("#ore"));
+        if (!say2(until(() -> MC.screen instanceof UiScreen && at("#dig") != null, 10_000), "台座の右クリックで、ページが開く（%s）", MC.screen)) return;
+        say(until(() -> "3".equals(text("#ore")), 3000), "世界で掘った数が、ページに出る（%s）", text("#ore"));
         say(at("mc-entity[entity*='villager']") == null && at("mc-entity[entity*='golem']") == null, "作業員もドリルも無い間は、村人とゴーレムが出ない");
         frames(60);
         shot("example-page");
         for (int i = 0; i < 8; i++) click(at("#dig"));
-        say(until(() -> "11".equals(text("#ore")), 3000), "頁の鉱石を押しても掘れる（%s）", text("#ore"));
+        say(until(() -> "11".equals(text("#ore")), 3000), "ページの鉱石を押しても掘れる（%s）", text("#ore"));
         buy("miner");
         buy("pickaxe");
         say(until(() -> "1".equals(text("#ore")) && "2".equals(text("#perHit")), 3000), "足りない物は買えず、足りる物は買える（%s、1 回 %s）", text("#ore"), text("#perHit"));

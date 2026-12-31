@@ -9,6 +9,6 @@ public enum ConsoleLevel {
     TYPED,
     /** 打ったものの答え。 */
     ANSWER,
-    /** 頁を読み直した所。 */
+    /** ページを読み直した所。 */
     PAGE
 }

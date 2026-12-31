@@ -17,7 +17,7 @@ import org.joml.Vector3f;
 record Face(BlockPos master, Direction facing, int width, int height) {
     /** 1 CSS px の画素（世界の面は 2 倍で描かれる）。 */
     static final int DENSITY = 2;
-    /** 頁の広さの目安（CSS px。2 倍で 1280×720 画素）と、短い辺・長い辺の限り。 */
+    /** ページの広さの目安（CSS px。2 倍で 1280×720 画素）と、短い辺・長い辺の限り。 */
     private static final double AREA = 640 * 360, SHORT = 160, LONG = 2048;
 
     /** 見る人の目と画角（{@code look}・{@code up}・{@code left} は長さ 1。{@code fov} は縦の画角、{@code aspect} は幅 ÷ 高さ）。 */
@@ -29,15 +29,15 @@ record Face(BlockPos master, Direction facing, int width, int height) {
 
     private static Vec3 step(Direction d, double by) { return new Vec3(d.getStepX() * by, d.getStepY() * by, d.getStepZ() * by); }
 
-    // ------------------------------------------------------------------ 頁の大きさ
+    // ------------------------------------------------------------------ ページの大きさ
 
-    /** 1 ブロックの辺を、頁の何 CSS px にするか。 */
+    /** 1 ブロックの辺を、ページの何 CSS px にするか。 */
     int pageUnits() {
         double wanted = Math.max(Math.sqrt(AREA / (width * height)), SHORT / Math.min(width, height));
         return (int) Math.round(Math.min(wanted, Math.floor(LONG / Math.max(width, height))));
     }
 
-    /** 1 ブロックの辺の、頁の画素。 */
+    /** 1 ブロックの辺の、ページの画素。 */
     int pagePixels() { return pageUnits() * DENSITY; }
 
     // ------------------------------------------------------------------ 場所
@@ -61,7 +61,7 @@ record Face(BlockPos master, Direction facing, int width, int height) {
 
     // ------------------------------------------------------------------ カーソル
 
-    /** 画面の場所（真ん中が 0、右と上が 1）が指す、頁の中の場所。面を正面の側から見ていなければ null。面の外も答える。 */
+    /** 画面の場所（真ん中が 0、右と上が 1）が指す、ページの中の場所。面を正面の側から見ていなければ null。面の外も答える。 */
     @Nullable
     Spot under(Lens l, double x, double y) {
         if (!before(l.eye)) return null;
@@ -75,13 +75,13 @@ record Face(BlockPos master, Direction facing, int width, int height) {
         return new Spot(across * pagePixels(), (height - (from.y + dy * t)) * pagePixels());
     }
 
-    /** 面の上の点の、頁の中の場所。 */
+    /** 面の上の点の、ページの中の場所。 */
     Spot at(Vec3 on) {
         Vec3 from = on.subtract(corner());
         return new Spot((from.x * right().getStepX() + from.z * right().getStepZ()) * pagePixels(), (height - from.y) * pagePixels());
     }
 
-    /** 頁の中の場所が見える、画面の場所（{@link #under} の逆）。目の後ろなら null。 */
+    /** ページの中の場所が見える、画面の場所（{@link #under} の逆）。目の後ろなら null。 */
     double @Nullable [] over(Lens l, Spot at) {
         Vec3 to = corner().add(step(right(), at.x() / pagePixels())).add(0, height - at.y() / pagePixels(), 0).subtract(l.eye);
         double depth = to.x * l.look.x + to.y * l.look.y + to.z * l.look.z;

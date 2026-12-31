@@ -116,7 +116,7 @@ class SessionLifetimeTest {
     }
 
     @Test
-    @DisplayName("すぐ開き直した画面は、届いているサーバーの頁を使う")
+    @DisplayName("すぐ開き直した画面は、届いているサーバーのページを使う")
     void reopeningSoonKeepsTheServerDocument() {
         open(SessionKind.SERVER);
         screen().closeScreen();
@@ -149,7 +149,7 @@ class SessionLifetimeTest {
     }
 
     @Test
-    @DisplayName("見えている画面をサーバーが閉じても、空の頁を作り直さない。頁は、届いたときにだけ作る（EF2-18）")
+    @DisplayName("見えている画面をサーバーが閉じても、空のページを作り直さない。ページは、届いたときにだけ作る（EF2-18）")
     void aClosedPageIsNotReplacedByAnEmptyOne() {
         open(SessionKind.SERVER);
         SurfaceRenderer.open(ID);
@@ -160,7 +160,7 @@ class SessionLifetimeTest {
         assertEquals(List.of("request_ui"), sent, "まだ在る面かもしれないので、1 度だけ頼む");
 
         open(SessionKind.SERVER);
-        assertEquals(ClientWebManager.getSession(ID), SurfaceRenderer.open(ID), "在る面なら、答えの頁で続ける");
+        assertEquals(ClientWebManager.getSession(ID), SurfaceRenderer.open(ID), "在る面なら、答えのページで続ける");
         FromServer.close(ID);
         SurfaceRenderer.open(ID);
         assertEquals(List.of("request_ui", "request_ui"), sent, "答えが来た後は、待たずに頼み直せる");

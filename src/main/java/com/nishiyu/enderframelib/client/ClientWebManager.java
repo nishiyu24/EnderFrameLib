@@ -74,7 +74,7 @@ public class ClientWebManager {
         if (file != null && text.isEmpty()) session.problems().add(ProblemKind.PAGE, htmlResource.toString(), "");
         // 結ぶのは論理のスレッド（M3f-9b）。空いていればここで結び終え、塞がっていれば列に入れて後で結ぶ
         session.postOrRun(() -> session.bind(text, file, targetW, targetH, forceReload, existed));
-        session.touch(); // 結んだ頁を次のフレームで組む
+        session.touch(); // 結んだページを次のフレームで組む
     }
 
     /**
@@ -93,7 +93,7 @@ public class ClientWebManager {
      */
     public static void beginFrame() {
         double now = ClientFrameClock.now(); // ビューの時刻はゲームの時刻（manualTime。M6f-7C）
-        // テンプレート変数は Minecraft の状態なのでここ（Minecraft のスレッド）で写して渡す（M3f-9b。使う頁があるときに 1 度だけ）
+        // テンプレート変数は Minecraft の状態なのでここ（Minecraft のスレッド）で写して渡す（M3f-9b。使うページがあるときに 1 度だけ）
         Supplier<Map<String, String>> env = com.google.common.base.Suppliers.memoize(ClientLocalEnvProvider::captureCurrentEnv);
         for (SessionContext session : SESSIONS.values()) session.beginFrame(now, env);
     }
@@ -118,10 +118,10 @@ public class ClientWebManager {
         }
     }
 
-    /** 閉じても、また映すときにサーバーから取り直せる頁か。 */
+    /** 閉じても、また映すときにサーバーから取り直せるページか。 */
     static boolean reopens(SessionContext session) { return session.ofServer() && session.kind() != SessionKind.LOCAL; }
 
-    /** 見えていない頁を、待つ時間より早く閉じる（画素のメモリが足りない。{@link PageMemory}）。 */
+    /** 見えていないページを、待つ時間より早く閉じる（画素のメモリが足りない。{@link PageMemory}）。 */
     static void closeUnseen(String sessionId) {
         SessionContext session = getSession(sessionId);
         if (session != null) close(session);

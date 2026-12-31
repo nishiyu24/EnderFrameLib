@@ -22,7 +22,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 開いている頁のことを答える土台（EF13-7）。 */
+/** 開いているページのことを答える土台（EF13-7）。 */
 class OpenPageTest {
     private static final String ID = "devtools_page", OTHER = "devtools_other";
     private static final PageNode.Limits ALL = new PageNode.Limits(1000, 100, 1000);
@@ -53,7 +53,7 @@ class OpenPageTest {
     private static List<String> names(List<PageNode> nodes) { return nodes.stream().map(PageNode::selector).toList(); }
 
     @Test
-    @DisplayName("頁の試験が動かしている頁は、並べない（間違いの知らせにも出ない。EF13-4）")
+    @DisplayName("ページの試験が動かしているページは、並べない（間違いの知らせにも出ない。EF13-4）")
     void leavesOutThePagesOfTests() {
         open(ID, "<p>a</p>");
         ClientWebManager.getOrCreateSession(OTHER).steer();
@@ -61,7 +61,7 @@ class OpenPageTest {
     }
 
     @Test
-    @DisplayName("開いている頁が ID の順に並び、大きさと、どこの頁かが分かる")
+    @DisplayName("開いているページが ID の順に並び、大きさと、どこのページかが分かる")
     void listsTheOpenPages() {
         open(OTHER, "<p>b</p>");
         open(ID, "<p>a</p>");
@@ -133,7 +133,7 @@ class OpenPageTest {
     }
 
     @Test
-    @DisplayName("頁に渡っている値と、もう無い要素")
+    @DisplayName("ページに渡っている値と、もう無い要素")
     void valuesAndElementsThatAreGone() {
         SessionContext session = open(ID, "<b id=n data-bind=n></b>");
         session.stateStore().set("n", 7);
@@ -146,7 +146,7 @@ class OpenPageTest {
     }
 
     @Test
-    @DisplayName("先に頼んだ仕事の後の頁を答える。答える前に頁が閉じたら、待たせずに取り消す")
+    @DisplayName("先に頼んだ仕事の後のページを答える。答える前にページが閉じたら、待たせずに取り消す")
     void answersAfterTheWorkBeforeIt() {
         ArrayDeque<Runnable> pending = new ArrayDeque<>();
         boolean[] hold = {false};

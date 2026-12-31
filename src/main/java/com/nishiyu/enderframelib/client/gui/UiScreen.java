@@ -5,12 +5,12 @@ import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-/** サーバーか、クライアントの API が開いた頁を出す画面。画面に題が無いので、頁の題（{@code <title>}）を読み上げる。 */
+/** サーバーか、クライアントの API が開いたページを出す画面。画面に題が無いので、ページの題（{@code <title>}）を読み上げる。 */
 public final class UiScreen extends AbstractEnderScreen {
     private final @Nullable String html;
     private final PageTitle pageTitle = new PageTitle(support());
 
-    /** @param html 手元の頁（サーバーの頁なら null） */
+    /** @param html 手元のページ（サーバーのページなら null） */
     public UiScreen(String sessionId, int width, int height, @Nullable String html) {
         super(Component.translatable("enderframelib.screen.page"), sessionId, width, height);
         this.html = html;

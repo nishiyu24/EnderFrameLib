@@ -1,40 +1,40 @@
 # ほかの MOD との確認表
 
-[EF7-2](MOD_IMPROVEMENT_PLAN.md#ef7-2) の結果。開発の起動（配布 JAR ではない）で、Minecraft 1.21.1・Java 21・Windows 11 の実機を使って確かめた。確かめた日は 2026-12-27（JEI との連携は 2026-12-29、画面の一部の頁とツールチップ・EMI・REI・操作とツールチップを変える MOD は 2026-12-30、KubeJS と MOD の数が多いサーバー、速さは 2026-12-31）。
+[EF7-2](MOD_IMPROVEMENT_PLAN.md#ef7-2) の結果。開発の起動（配布 JAR ではない）で、Minecraft 1.21.1・Java 21・Windows 11 の実機を使って確かめた。確かめた日は 2026-12-27（JEI との連携は 2026-12-29、画面の一部のページとツールチップ・EMI・REI・操作とツールチップを変える MOD は 2026-12-30、KubeJS と MOD の数が多いサーバー、速さは 2026-12-31）。
 
 ## 結果
 
 | 相手 | 版 | NeoForge | 結果 |
 | --- | --- | --- | --- |
-| JEI | 19.76.1.484 | 21.1.248・21.1.269 | **動く**（[EF2-1](archive/01_mod_improvement_plan_through_ef2-19.md#ef2-1) を直した後）。レシピを 7 秒見て戻っても、機械の値が動き、ボタンが効く。品物の一覧は、コンテナ画面の頁に重ならない |
-| JEI との連携（[EF6-5](archive/01_mod_improvement_plan_through_ef2-19.md#ef6-5)） | 19.8.5.119〜19.76.1.484 | 21.1.248 | **動く**。使う MOD は何も書かなくてよい。19.24 より前では、コンテナ画面の頁の品物から R・U で引けない（ほかは効く） |
-| JEI と、画面の一部の頁・ツールチップの頁（[EF8-7](archive/01_mod_improvement_plan_through_ef2-19.md#ef8-7)） | 19.76.1.484 | 21.1.248 | **動く**。品物の一覧は、持ち物の画面に置いた頁を避ける。一覧の品物を指したときも、頁のツールチップが出て、JEI が足す行も入る |
-| Sodium | 0.8.13 | 21.1.248 | **動く**。世界の画面の色は頁のままで、前後関係も素の Minecraft と同じ |
+| JEI | 19.76.1.484 | 21.1.248・21.1.269 | **動く**（[EF2-1](archive/01_mod_improvement_plan_through_ef2-19.md#ef2-1) を直した後）。レシピを 7 秒見て戻っても、機械の値が動き、ボタンが効く。品物の一覧は、コンテナ画面のページに重ならない |
+| JEI との連携（[EF6-5](archive/01_mod_improvement_plan_through_ef2-19.md#ef6-5)） | 19.8.5.119〜19.76.1.484 | 21.1.248 | **動く**。使う MOD は何も書かなくてよい。19.24 より前では、コンテナ画面のページの品物から R・U で引けない（ほかは効く） |
+| JEI と、画面の一部のページ・ツールチップのページ（[EF8-7](archive/01_mod_improvement_plan_through_ef2-19.md#ef8-7)） | 19.76.1.484 | 21.1.248 | **動く**。品物の一覧は、持ち物の画面に置いたページを避ける。一覧の品物を指したときも、ページのツールチップが出て、JEI が足す行も入る |
+| Sodium | 0.8.13 | 21.1.248 | **動く**。世界の画面の色はページのままで、前後関係も素の Minecraft と同じ |
 | Sodium | 0.8.15 | 21.1.269 | **動く**（JEI と一緒に）。この版の Sodium は NeoForge 21.1.262 以上を求める |
-| Iris（シェーダーなし） | 1.8.14-beta.1 と Sodium 0.8.13 | 21.1.248 | **動く**。色は頁のまま |
+| Iris（シェーダーなし） | 1.8.14-beta.1 と Sodium 0.8.13 | 21.1.248 | **動く**。色はページのまま |
 | Iris + Complementary Reimagined | r5.10.1 | 21.1.248 | **動く**（白飛びを直した後。JEI と一緒に） |
 | Iris + MakeUp Ultra Fast | 9.6b | 21.1.248 | **動く**。昼の灰色は、素の Minecraft の同じ板より暗い |
-| EMI | 1.1.24 | 21.1.248 | **動く**（[EF7-4](archive/02_mod_improvement_from_ef10.md#ef7-4) を直した後）。一覧は頁を避け、枠と頁の品物から R・U でレシピを開いて戻れる。一覧の品物を頁へ落とせ、頁の欄に打つ字も取られない（[EF7-5](archive/02_mod_improvement_from_ef10.md#ef7-5)）。サーバーが開いた頁など、コンテナの無い画面では、EMI は働かない |
-| REI | 16.0.799（Cloth Config・Architectury と一緒に） | 21.1.248 | **動く**（同じ直しの後）。EMI と同じことに加えて、コンテナの無い頁の品物からも R・U で引ける |
-| Controlify（コントローラー） | 3.0.1（YACL 3.8.2 と一緒に） | 21.1.248 | **動く**。入れた状態で、頁の寿命・画面の一部の頁・ツールチップの台本が全て合。コントローラーそのものは、つないで確かめていない |
-| Legendary Tooltips | 1.5.5（Iceberg・Prism と一緒に） | 21.1.248 | **動く**。頁のツールチップも、Minecraft のツールチップの中の頁も出る |
-| Obscure Tooltips | 4.2.5（Fragmentum と一緒に） | 21.1.248 | **頁のツールチップは出ない**。この MOD が全てのツールチップを自分の物に置き換えるため。落ちたり重なったりはしない |
-| KubeJS（[EF12-2](archive/02_mod_improvement_from_ef10.md#ef12-2)） | 2101.7.2-build.382（Minecraft 26.1.2 では 26.1.2-8.0.9） | 21.1.248 | **動く**。台本から頁・HUD・世界の画面・コンテナの頁を出せる。クライアントの台本からも、キーで開く画面と手元だけの HUD を出せ、この MOD の無いサーバーでも動く（[EF12-4](archive/02_mod_improvement_from_ef10.md#ef12-4)）。KubeJS と一緒に入る Rhino で、手元の頁の `<script>` も動く（[EF12-3](archive/02_mod_improvement_from_ef10.md#ef12-3)） |
-| MOD の数が多い専用サーバー | サーバー 56 個、クライアント 58 個（下の一覧） | 21.1.269 | **動く**。2 人がつなぎ、頁・HUD・世界の画面・欄の入力・追跡表示を同時に使えた。サーバーの記録に、この MOD の警告は無い |
+| EMI | 1.1.24 | 21.1.248 | **動く**（[EF7-4](archive/02_mod_improvement_from_ef10.md#ef7-4) を直した後）。一覧はページを避け、枠とページの品物から R・U でレシピを開いて戻れる。一覧の品物をページへ落とせ、ページの欄に打つ字も取られない（[EF7-5](archive/02_mod_improvement_from_ef10.md#ef7-5)）。サーバーが開いたページなど、コンテナの無い画面では、EMI は働かない |
+| REI | 16.0.799（Cloth Config・Architectury と一緒に） | 21.1.248 | **動く**（同じ直しの後）。EMI と同じことに加えて、コンテナの無いページの品物からも R・U で引ける |
+| Controlify（コントローラー） | 3.0.1（YACL 3.8.2 と一緒に） | 21.1.248 | **動く**。入れた状態で、ページの寿命・画面の一部のページ・ツールチップの台本が全て合。コントローラーそのものは、つないで確かめていない |
+| Legendary Tooltips | 1.5.5（Iceberg・Prism と一緒に） | 21.1.248 | **動く**。ページのツールチップも、Minecraft のツールチップの中のページも出る |
+| Obscure Tooltips | 4.2.5（Fragmentum と一緒に） | 21.1.248 | **ページのツールチップは出ない**。この MOD が全てのツールチップを自分の物に置き換えるため。落ちたり重なったりはしない |
+| KubeJS（[EF12-2](archive/02_mod_improvement_from_ef10.md#ef12-2)） | 2101.7.2-build.382（Minecraft 26.1.2 では 26.1.2-8.0.9） | 21.1.248 | **動く**。台本からページ・HUD・世界の画面・コンテナのページを出せる。クライアントの台本からも、キーで開く画面と手元だけの HUD を出せ、この MOD の無いサーバーでも動く（[EF12-4](archive/02_mod_improvement_from_ef10.md#ef12-4)）。KubeJS と一緒に入る Rhino で、手元のページの `<script>` も動く（[EF12-3](archive/02_mod_improvement_from_ef10.md#ef12-3)） |
+| MOD の数が多い専用サーバー | サーバー 56 個、クライアント 58 個（下の一覧） | 21.1.269 | **動く**。2 人がつなぎ、ページ・HUD・世界の画面・欄の入力・追跡表示を同時に使えた。サーバーの記録に、この MOD の警告は無い |
 
 ## MOD の数が多いサーバーで入れたもの
 
 Applied Energistics 2・Almanac・AppleSkin・Architectury・Athena・Balm・Better Advanced Tooltips・Biomes O' Plenty・Bookshelf・Carry On・CC: Tweaked・Cloth Config・Clumps・Cobblemon・Comforts・Create・Curios・Enchantment Descriptions・Explorer's Compass・Farmer's Delight・FerriteCore・GeckoLib・GlitchCore・GuideME・Immersive Engineering・Jade・JEI・JourneyMap・Kotlin for Forge・KubeJS・Lithium・Lithostitched・Lootr・Mekanism・Mezz Config・ModernFix・Moonlight・Oritech・Patchouli・Polymorph・Prickle・Refined Storage・Rhino・Sophisticated Backpacks・Sophisticated Core・spark・Supplementaries・Tectonic・TerraBlender・Terralith・Waystones・Xaero's Minimap・Xaero's World Map・YUNG's API・YUNG's Better Dungeons・YUNG's Better Mineshafts。クライアントには、これに Sodium と Iris を足した。2026-12-30 に取った、1.21.1 用の版。
 
 - Sodium と Iris は、サーバーには入れない。Sodium はサーバーの起動を止める（この MOD とは関係ない）。
-- Cobblemon の案内（画面の右）は、頁の画面の上にも出る。
+- Cobblemon の案内（画面の右）は、ページの画面の上にも出る。
 - この組では、偽のプレイヤーを使う GameTest（`runPackagedGameTestServer`）は使えない。KubeJS や Carry On が、入ったプレイヤーへすぐに送り、偽の接続では失敗する。
 
 ## シェーダーの下での色
 
-シェーダーは光と色を作り替えるので、頁の色とぴったり同じにはならない。合わせる相手は、Minecraft が最大の明るさで描く同じ灰色の板（`text_display` の背景 `#808080`）にした。値は画面の画素の赤・緑・青。
+シェーダーは光と色を作り替えるので、ページの色とぴったり同じにはならない。合わせる相手は、Minecraft が最大の明るさで描く同じ灰色の板（`text_display` の背景 `#808080`）にした。値は画面の画素の赤・緑・青。
 
-| シェーダー | 時刻 | 素の Minecraft の板 | 直す前の頁 `#808080` | 直した後 |
+| シェーダー | 時刻 | 素の Minecraft の板 | 直す前のページ `#808080` | 直した後 |
 | --- | --- | --- | --- | --- |
 | なし | 昼・夜 | 126, 126, 126 | 128, 128, 128 | 128, 128, 128 |
 | Complementary | 昼 | 130, 128, 127 | 233, 217, 209 | 137, 134, 133 |
@@ -42,11 +42,11 @@ Applied Energistics 2・Almanac・AppleSkin・Architectury・Athena・Balm・Bet
 | MakeUp | 昼 | 186, 161, 136 | 154, 124, 96 | 149, 116, 86 |
 | MakeUp | 夜 | 245, 229, 183 | 245, 230, 178 | 243, 225, 168 |
 
-直す前は、頁の板を「粒子」の形で描いていたので、Complementary が光を足しすぎて灰色がほぼ白になっていた。シェーダーパックが描いている間だけ、Minecraft が光る看板の字や地図を描くのと同じ形で描く。夜に画面の周りがにじんで光る見た目は、その分弱くなる。
+直す前は、ページの板を「粒子」の形で描いていたので、Complementary が光を足しすぎて灰色がほぼ白になっていた。シェーダーパックが描いている間だけ、Minecraft が光る看板の字や地図を描くのと同じ形で描く。夜に画面の周りがにじんで光る見た目は、その分弱くなる。
 
 ## 影の描画
 
-手に持った画面は、影のためにもう 1 度**貼られる**が、頁は**描き直されない**（動く頁で、3 秒に 84 回。置いた画面の 81〜85 回と同じ）。足される費用は板 1 枚を貼る分だけ。
+手に持った画面は、影のためにもう 1 度**貼られる**が、ページは**描き直されない**（動くページで、3 秒に 84 回。置いた画面の 81〜85 回と同じ）。足される費用は板 1 枚を貼る分だけ。
 
 ## 速さ
 
@@ -72,7 +72,7 @@ Applied Energistics 2・Almanac・AppleSkin・Architectury・Athena・Balm・Bet
 
 - **超** は、範囲の全てか 3 回の中央値が線の外。未判定は、ばらつきが線までの余裕より大きい。合になるまで測り直すことはしていない。
 - 20 ms を超えるフレームの割合は、どの組でも増えなかった。
-- **JEI**　コンテナ画面の CPU が増えたのは、JEI の一覧の分。Minecraft の普通の箱でも 0.65 → 2.56 ms になる。開くときの最も長いフレームは、普通の箱（7.5 ms）より長く、この MOD の頁で増えている。背を向けた画面の GPU は、比べる側が 1 回だけ 75 fps に落ちたので、判定できない。
+- **JEI**　コンテナ画面の CPU が増えたのは、JEI の一覧の分。Minecraft の普通の箱でも 0.65 → 2.56 ms になる。開くときの最も長いフレームは、普通の箱（7.5 ms）より長く、この MOD のページで増えている。背を向けた画面の GPU は、比べる側が 1 回だけ 75 fps に落ちたので、判定できない。
 - **Sodium**　線を超えたものは無い。背を向けた画面の CPU が 0.04 → 0.21 ms に増えた。原因は調べていない。
 - **Iris + Complementary**　世界の画面の GPU が、1.5〜2.8 倍になる。影のために画面をもう 1 度貼る分（上の「影の描画」）が入っているはずだが、内訳は測っていない。
 

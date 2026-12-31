@@ -17,12 +17,12 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 
 /**
  * コンテナとゴーストの品物の見本（M6f-7H-7。開発の起動だけにあり、配布 JAR に入らない。{@code build.gradle} の {@code devTest}）。
- * 命令 {@code /efdev container} で、頁（{@code assets/enderframelib/devtest/container_sample.html}）で枠を並べたコンテナの画面
+ * 命令 {@code /efdev container} で、ページ（{@code assets/enderframelib/devtest/container_sample.html}）で枠を並べたコンテナの画面
  * （{@link SampleContainerScreen}。MOD の {@code AbstractEnderContainerScreen}）を開く。
  *
  * <p>確かめること: 品物の描画・クリックとドラッグと Shift＋クリックでの移動（サーバーのログ {@code [efl_sample] box …}）・
- * レシピビューア（JEI。{@code -PefJei} で開発の起動に載る）からのゴーストの品物の落とし込みと重ね描き・頁の品物の上での
- * レシピの表示（R/U）・頁の入力欄への IME の入力。手順は {@code docs/TEST_SPEC_CONTAINER_IME.html}。</p>
+ * レシピビューア（JEI。{@code -PefJei} で開発の起動に載る）からのゴーストの品物の落とし込みと重ね描き・ページの品物の上での
+ * レシピの表示（R/U）・ページの入力欄への IME の入力。手順は {@code docs/TEST_SPEC_CONTAINER_IME.html}。</p>
  */
 @EventBusSubscriber(modid = EnderFrameLib.MODID)
 public final class SampleContainer {

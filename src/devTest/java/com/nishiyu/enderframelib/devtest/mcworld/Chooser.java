@@ -15,8 +15,8 @@ import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁の上に出す板 1 枚: 開くワールドの一覧か、開く前の確認（Minecraft のスレッドだけ。{@link Sheet#execute} の中だけは論理の側）。見た目は頁の HTML と CSS で、
- * 押す・重ねる・巻くは、マウスを頁にそのまま渡して本物の {@code click} などに任せる。言葉は全てサーバーが作り、文字として入れる（HTML として読ませない）。
+ * ページの上に出す板 1 枚: 開くワールドの一覧か、開く前の確認（Minecraft のスレッドだけ。{@link Sheet#execute} の中だけは論理の側）。見た目はページの HTML と CSS で、
+ * 押す・重ねる・巻くは、マウスをページにそのまま渡して本物の {@code click} などに任せる。言葉は全てサーバーが作り、文字として入れる（HTML として読ませない）。
  */
 final class Chooser {
     /** 一覧が届くのを待っている板。 */
@@ -30,7 +30,7 @@ final class Chooser {
     @Nullable
     private Consumer<Pick> chosen;
     private boolean closed;
-    /** 最後に頁へ伝えたマウスの場所。 */
+    /** 最後にページへ伝えたマウスの場所。 */
     @Nullable
     private Spot last;
 
@@ -92,7 +92,7 @@ final class Chooser {
         edit(d -> { for (String id : new String[] {"choose", "ask"}) d.getElementById(id).getClassList().remove("on"); });
     }
 
-    // ------------------------------------------------------------------ 頁（論理の側）
+    // ------------------------------------------------------------------ ページ（論理の側）
 
     private void edit(Consumer<Document> task) { sheet.execute(() -> task.accept(of.window().getDocument())); }
 
@@ -143,7 +143,7 @@ final class Chooser {
 
     // ------------------------------------------------------------------ マウス
 
-    /** 頁の画素の場所を、頁へ伝える。 */
+    /** ページの画素の場所を、ページへ伝える。 */
     private void send(@Nullable Spot at, @Nullable HostInput then) {
         double w = sheet.width(), h = sheet.height();
         sheet.execute(() -> {
@@ -164,7 +164,7 @@ final class Chooser {
 
     // ------------------------------------------------------------------ 試し
 
-    /** {@code selector} の要素の真ん中の、頁の画素の場所（無いか、見えていなければ null）。 */
+    /** {@code selector} の要素の真ん中の、ページの画素の場所（無いか、見えていなければ null）。 */
     CompletableFuture<Spot> find(String selector) {
         double w = sheet.width(), h = sheet.height();
         var out = new CompletableFuture<Spot>();

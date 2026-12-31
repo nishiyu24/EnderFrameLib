@@ -4,17 +4,17 @@ import com.nishiyu.enderframelib.loader.client.KeyPress;
 import java.util.ServiceLoader;
 
 /**
- * 頁に重ねる道具の口（EF13-7・EF13-12）。道具は別の MOD（DevTools）にあり、本体はそれを知らずに、{@code META-INF/services} で見つける。入って
+ * ページに重ねる道具の口（EF13-7・EF13-12）。道具は別の MOD（DevTools）にあり、本体はそれを知らずに、{@code META-INF/services} で見つける。入って
  * いなければ、何もしない道具が答える。{@link #opens} のほかは、Minecraft のスレッドで呼ぶ。座標は GUI の単位。
  */
 public interface PageTool {
-    /** これから {@code session} の頁を開く。まだビューも無く、時間を聞き始める（{@link SessionContext#work}）ことだけができる。どのスレッドからでも来る。 */
+    /** これから {@code session} のページを開く。まだビューも無く、時間を聞き始める（{@link SessionContext#work}）ことだけができる。どのスレッドからでも来る。 */
     default void opens(SessionContext session) {}
 
-    /** 頁 {@code session} を、窓の {@code (x, y)} から、1 CSS px を {@code scale} 単位にして描いた。 */
+    /** ページ {@code session} を、窓の {@code (x, y)} から、1 CSS px を {@code scale} 単位にして描いた。 */
     default void drawn(SessionContext session, double x, double y, float scale) {}
 
-    /** この点のポインターは、道具のものか。下の頁には、ポインターが無いことにする。 */
+    /** この点のポインターは、道具のものか。下のページには、ポインターが無いことにする。 */
     default boolean covers(double x, double y) { return false; }
 
     /** 開いている画面が、これから受けるキー。使ったら true（画面にもほかの MOD にも届かない）。 */

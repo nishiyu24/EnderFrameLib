@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client.media;
 
-/** 頁の画像・動画が出ない理由のうち、遊ぶ人に知らせるもの（{@link Refusal}。EF5-3）。 */
+/** ページの画像・動画が出ない理由のうち、遊ぶ人に知らせるもの（{@link Refusal}。EF5-3）。 */
 public enum RefusalReason {
     /** 外部のメディアが切れているか、許すサイトの一覧に無い。どちらも、このサイトを許せば出る。 */
     SITE,

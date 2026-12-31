@@ -4,7 +4,7 @@ import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 要素の、頁の HTML に書いてある姿（EF13-9）。一覧の行の中の要素なら、行の雛形。
+ * 要素の、ページの HTML に書いてある姿（EF13-9）。一覧の行の中の要素なら、行の雛形。
  *
  * @param place      書いてある所（{@code pages:shop.html:12}。Java が作った HTML なら {@code HTML:12}）
  * @param from       開始タグの初め（HTML の本文の中の場所）

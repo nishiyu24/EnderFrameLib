@@ -51,11 +51,11 @@ class WorldPagePresenceTest {
     }
 
     /**
-     * 頁は、ブロックの面より深度の刻み 2 つ以上手前にある（丸めても負けない）。間は 0.001 ブロックだが、Minecraft の深度の刻みは距離の 2 乗で
-     * 粗くなり、100 ブロック先で約 0.012 ブロックある。実機では、250 ブロック先の頁がブロックの面に隠れた。
+     * ページは、ブロックの面より深度の刻み 2 つ以上手前にある（丸めても負けない）。間は 0.001 ブロックだが、Minecraft の深度の刻みは距離の 2 乗で
+     * 粗くなり、100 ブロック先で約 0.012 ブロックある。実機では、250 ブロック先のページがブロックの面に隠れた。
      */
     @Test
-    @DisplayName("どれだけ離れても、斜めから見ても、頁がブロックの面に隠れない")
+    @DisplayName("どれだけ離れても、斜めから見ても、ページがブロックの面に隠れない")
     void thePageStaysInFrontOfItsBlock() {
         for (int distance : new int[] {3, 16, 48, 100, 180, 250, 384}) for (int turn : new int[] {0, 25, 60}) {
             Matrix4f view = new Matrix4f().perspective((float) Math.toRadians(70), 16 / 9f, GameRenderer.PROJECTION_Z_NEAR, 24 * 16 * 4)

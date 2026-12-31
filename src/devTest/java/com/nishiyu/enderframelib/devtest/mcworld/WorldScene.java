@@ -259,7 +259,7 @@ final class WorldScene {
 
     private static Quaternion turn(Quaternionf q) { return new Quaternion(q.x, q.y, q.z, q.w); }
 
-    /** 中の世界の点が映る、頁の場所（CSS px。試し）。 */
+    /** 中の世界の点が映る、ページの場所（CSS px。試し）。 */
     double[] shown(double x, double y, double z) {
         var v = window.worldToDocument(inner.localToWorld(new Vector3(x - ox, y, z - oz)));
         return new double[] {v.x(), v.y(), v.z()};

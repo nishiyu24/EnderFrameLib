@@ -72,9 +72,9 @@ final class McWorldCheck {
     /** 今測っている段（無ければ null）と、前のフレームまでの時間。 */
     @Nullable
     static volatile Times measuring;
-    /** 描き直しと数える時間（ns）。変わっていない頁も「描くか」を確かめるので、0 より大きいだけでは見分けられない（確かめるだけなら数 µs）。 */
+    /** 描き直しと数える時間（ns）。変わっていないページも「描くか」を確かめるので、0 より大きいだけでは見分けられない（確かめるだけなら数 µs）。 */
     private static final long PAINTED = 150_000;
-    /** 1 つ前のフレームの、こちらの仕事・フレームの長さ（ns）・頁を描き直したか。 */
+    /** 1 つ前のフレームの、こちらの仕事・フレームの長さ（ns）・ページを描き直したか。 */
     private record Frame(long host, long frame, boolean painted) { }
     @Nullable
     private static Frame before;
@@ -575,7 +575,7 @@ final class McWorldCheck {
     static final class Times {
         final String name;
         private final long[] ui = new long[1 << 15], host = new long[1 << 15], frame = new long[1 << 15];
-        /** そのフレームに頁を描き直したか（世界に貼った面は、間のフレームでは前の絵を貼る）。 */
+        /** そのフレームにページを描き直したか（世界に貼った面は、間のフレームでは前の絵を貼る）。 */
         private final boolean[] drawn = new boolean[1 << 15];
         private int n;
 

@@ -13,10 +13,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 品物 1 つのツールチップに出す頁の中身。Minecraft が集める行に混ぜて渡す（{@link ItemTooltips}）。
+ * 品物 1 つのツールチップに出すページの中身。Minecraft が集める行に混ぜて渡す（{@link ItemTooltips}）。
  *
  * @param values 鍵ごとの、文字か行の一覧
- * @param lines  Minecraft とほかの MOD が出す行（丸ごとの頁だけ）
+ * @param lines  Minecraft とほかの MOD が出す行（丸ごとのページだけ）
  */
 record TipContent(TooltipPage page, ItemStack stack, Map<String, Object> values, List<TipText> lines) implements TooltipComponent {
 
@@ -28,7 +28,7 @@ record TipContent(TooltipPage page, ItemStack stack, Map<String, Object> values,
                 page.whole() ? lines : List.of());
     }
 
-    /** 頁に渡す値。{@code given} は作り手が決めたもので、同じ鍵なら、こちらが勝つ。 */
+    /** ページに渡す値。{@code given} は作り手が決めたもので、同じ鍵なら、こちらが勝つ。 */
     static Map<String, Object> values(String id, String item, int count, List<TipText> lines, @Nullable Map<String, ?> given) {
         TipText name = lines.isEmpty() ? new TipText(List.of()) : lines.getFirst();
         Map<String, Object> values = new LinkedHashMap<>();

@@ -13,7 +13,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** HUD の頁を描く順（{@link HudOrder}。EF5-8）。 */
+/** HUD のページを描く順（{@link HudOrder}。EF5-8）。 */
 class HudOrderTest {
     private final IEventBus bus = BusBuilder.builder().build();
     private final List<String> drawn = new ArrayList<>();
@@ -32,26 +32,26 @@ class HudOrderTest {
     }
 
     @Test
-    @DisplayName("HUD の頁は、普段は全ての後に、F3 の文字を出している間はその直前に、1 フレームに 1 回描く")
+    @DisplayName("HUD のページは、普段は全ての後に、F3 の文字を出している間はその直前に、1 フレームに 1 回描く")
     void pagesStayUnderTheDebugText() {
-        HudOrder.listen(bus, g -> drawn.add("頁"), () -> debugText);
-        assertEquals(List.of("hotbar", "chat", "頁"), frame());
+        HudOrder.listen(bus, g -> drawn.add("ページ"), () -> debugText);
+        assertEquals(List.of("hotbar", "chat", "ページ"), frame());
         debugText = true;
-        assertEquals(List.of("hotbar", "頁", "F3", "chat"), frame());
+        assertEquals(List.of("hotbar", "ページ", "F3", "chat"), frame());
         debugText = false;
-        assertEquals(List.of("hotbar", "chat", "頁"), frame());
+        assertEquals(List.of("hotbar", "chat", "ページ"), frame());
     }
 
     @Test
-    @DisplayName("ほかの MOD が F3 の文字を自分で描いても、頁はその前に描く")
+    @DisplayName("ほかの MOD が F3 の文字を自分で描いても、ページはその前に描く")
     void pagesComeBeforeAReplacedDebugText() {
         bus.addListener((RenderGuiLayerEvent.Pre e) -> {
             if (!e.getName().equals(VanillaGuiLayers.DEBUG_OVERLAY)) return;
             drawn.add("別の F3");
             e.setCanceled(true);
         });
-        HudOrder.listen(bus, g -> drawn.add("頁"), () -> debugText);
+        HudOrder.listen(bus, g -> drawn.add("ページ"), () -> debugText);
         debugText = true;
-        assertEquals(List.of("hotbar", "頁", "別の F3", "chat"), frame());
+        assertEquals(List.of("hotbar", "ページ", "別の F3", "chat"), frame());
     }
 }

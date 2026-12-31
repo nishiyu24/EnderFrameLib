@@ -10,7 +10,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** 本物の {@code /reload} が、開いている頁を元から読み直させること（EF6-1）。 */
+/** 本物の {@code /reload} が、開いているページを元から読み直させること（EF6-1）。 */
 @GameTestHolder(EnderFrameLib.MODID)
 @PrefixGameTestTemplate(false)
 public class ReloadGameTest {

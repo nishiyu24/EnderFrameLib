@@ -46,7 +46,7 @@ final class ViewerCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final String FIELD = "#ime-field", SLOT = "[data-slot='9']", LOOKUP = "#lookup", COVER = "position:fixed;left:0;top:0;width:100vw;height:100vh;background:#ff00ff;z-index:99999";
 
-    /** 1 色の頁（上に何かが重なれば、画素の色で分かる）。 */
+    /** 1 色のページ（上に何かが重なれば、画素の色で分かる）。 */
     private static final class Plain extends EnderPageWidget {
         Plain(Screen screen, String id, int x, int y) { super(screen, id, x, y, 130, 90); }
 
@@ -97,9 +97,9 @@ final class ViewerCheck {
         move(new double[] {1, 1});
         frames(10);
         Rect2i page = box.getWebViewportBounds();
-        say(on(() -> brightRightOf(page)) > 200, "一覧の品物が、頁の右に描かれている");
+        say(on(() -> brightRightOf(page)) > 200, "一覧の品物が、ページの右に描かれている");
         int over = on(() -> covered(page));
-        say(over == 0, "コンテナの頁に、一覧が重ならない（重なった画素 %d）", over);
+        say(over == 0, "コンテナのページに、一覧が重ならない（重なった画素 %d）", over);
         shot("viewer-container");
         read(s -> {
             s.element("cover").remove();
@@ -108,7 +108,7 @@ final class ViewerCheck {
         frames(5);
     }
 
-    /** 頁より右、知らせの板より下の、明るい画素の数（画面の背景は暗いので、品物の絵だけが明るい）。 */
+    /** ページより右、知らせの板より下の、明るい画素の数（画面の背景は暗いので、品物の絵だけが明るい）。 */
     static int brightRightOf(Rect2i page) {
         double scale = MC.getWindow().getGuiScale();
         int found = 0;
@@ -123,7 +123,7 @@ final class ViewerCheck {
         return found;
     }
 
-    /** 1 色の頁の範囲の、色の違う画素の数。 */
+    /** 1 色のページの範囲の、色の違う画素の数。 */
     private static int covered(Rect2i page) {
         double scale = MC.getWindow().getGuiScale();
         int found = 0;
@@ -151,9 +151,9 @@ final class ViewerCheck {
         sleep(7000); // 隠れた画面を片付ける時間（5 秒）より長く見る
         say(on(() -> MC.player.containerMenu == box.getMenu()), "レシピを見ている間も、コンテナは開いたまま");
         doing(() -> key(InputConstants.KEY_ESCAPE));
-        say(until(() -> MC.screen == box, 5000), "Esc で頁の画面へ戻る（%s）", MC.screen == null ? "無し" : MC.screen.getClass().getName());
+        say(until(() -> MC.screen == box, 5000), "Esc でページの画面へ戻る（%s）", MC.screen == null ? "無し" : MC.screen.getClass().getName());
         frames(10);
-        say("kept".equals(typed()), "戻ると、頁の欄の文字がそのまま（「%s」）", typed());
+        say("kept".equals(typed()), "戻ると、ページの欄の文字がそのまま（「%s」）", typed());
         shot("viewer-back");
     }
 
@@ -164,7 +164,7 @@ final class ViewerCheck {
         type("ruaq1f");
         boolean stayed = !until(() -> MC.screen != box, 700);
         ItemStack slot = on(() -> box.getMenu().getSlot(9).getItem().copy());
-        say(stayed && slot.getCount() == 40 && "ruaq1f".equals(typed()), "品物の枠の上で頁の欄に打っても、字を取られず、品物も動かない（「%s」、枠 %s、画面 %s）", typed(), slot, MC.screen == null ? "無し" : MC.screen.getClass().getSimpleName());
+        say(stayed && slot.getCount() == 40 && "ruaq1f".equals(typed()), "品物の枠の上でページの欄に打っても、字を取られず、品物も動かない（「%s」、枠 %s、画面 %s）", typed(), slot, MC.screen == null ? "無し" : MC.screen.getClass().getSimpleName());
         if (!stayed) {
             doing(() -> key(InputConstants.KEY_ESCAPE));
             until(() -> MC.screen == box, 5000);
@@ -177,7 +177,7 @@ final class ViewerCheck {
         frames(5);
         press(InputConstants.KEY_R, (char) 0);
         boolean left = until(() -> MC.screen != box, 2000);
-        say(left && MC.screen != null, "頁の品物の上で R を押すと、レシピが開く: %s", MC.screen == null ? "無し" : MC.screen.getClass().getName());
+        say(left && MC.screen != null, "ページの品物の上で R を押すと、レシピが開く: %s", MC.screen == null ? "無し" : MC.screen.getClass().getName());
         if (left) back(box);
     }
 
@@ -188,7 +188,7 @@ final class ViewerCheck {
         frames(10);
     }
 
-    /** 一覧の品物を、頁の的へ運ぶ。一覧の品物は、頁の右の明るい所を順に試す。 */
+    /** 一覧の品物を、ページの的へ運ぶ。一覧の品物は、ページの右の明るい所を順に試す。 */
     private static void dropping(SampleContainerScreen box) {
         String got = "";
         int tried = 0;
@@ -207,10 +207,10 @@ final class ViewerCheck {
             if (MC.screen != box) back(box);
             if (!got.isEmpty()) break;
         }
-        say(!got.isEmpty(), "一覧から頁の的へ品物を落とせる（%s、%d 回目）", got, tried);
+        say(!got.isEmpty(), "一覧からページの的へ品物を落とせる（%s、%d 回目）", got, tried);
     }
 
-    /** 頁より右の、品物の絵がありそうな所（GUI の座標）。 */
+    /** ページより右の、品物の絵がありそうな所（GUI の座標）。 */
     private static List<double[]> picturesRightOf(Rect2i page) {
         double scale = MC.getWindow().getGuiScale();
         List<double[]> found = new ArrayList<>();
@@ -231,7 +231,7 @@ final class ViewerCheck {
         return found;
     }
 
-    /** 頁の欄を編集したまま、相手の検索の欄を押す: 字は検索の欄へ入る。頁の欄を押せば、頁へ戻る。 */
+    /** ページの欄を編集したまま、相手の検索の欄を押す: 字は検索の欄へ入る。ページの欄を押せば、ページへ戻る。 */
     private static void searching(SampleContainerScreen box, OtherViewer other) {
         click(at(FIELD));
         type("ab");
@@ -239,13 +239,13 @@ final class ViewerCheck {
         type("red");
         String asked = on(other::searched), kept = typed();
         shot("viewer-search");
-        say("red".equals(asked) && "ab".equals(kept) && MC.screen == box, "検索の欄を押せば、字はそちらへ入る（検索「%s」、頁「%s」）", asked, kept);
+        say("red".equals(asked) && "ab".equals(kept) && MC.screen == box, "検索の欄を押せば、字はそちらへ入る（検索「%s」、ページ「%s」）", asked, kept);
         sleep(700); // 同じ所を続けて押すと、2 度押し（字を選ぶ）になる
         click(at(FIELD));
         move(at(SLOT));
         type("ru");
         String after = on(other::searched);
-        say("red".equals(after) && typed().length() == 4 && MC.screen == box, "頁の欄を押せば、字は頁へ戻る（検索「%s」、頁「%s」）", after, typed());
+        say("red".equals(after) && typed().length() == 4 && MC.screen == box, "ページの欄を押せば、字はページへ戻る（検索「%s」、ページ「%s」）", after, typed());
         if (MC.screen != box) back(box);
         on(() -> {
             other.search("");
@@ -264,17 +264,17 @@ final class ViewerCheck {
         double[] at = at(LOOKUP) != null ? at(LOOKUP) : at("#side");
         move(at);
         String[] got = {""};
-        say(until(() -> (got[0] = on(() -> other.under(box, at))).equals("minecraft:water"), 3000), "頁の液体も答える（「%s」）", got[0]);
+        say(until(() -> (got[0] = on(() -> other.under(box, at))).equals("minecraft:water"), 3000), "ページの液体も答える（「%s」）", got[0]);
         double[] target = at("#filter-0");
         boolean taken = on(() -> other.dropWater(box, target));
-        say(taken && until(() -> text("#picked-0").equals("minecraft:water"), 2000), "一覧の液体を頁の的へ落とせる（頁「%s」）", text("#picked-0"));
+        say(taken && until(() -> text("#picked-0").equals("minecraft:water"), 2000), "一覧の液体をページの的へ落とせる（ページ「%s」）", text("#picked-0"));
     }
 
-    /** サーバーが開いた頁（コンテナの無い画面）の品物から引く。EMI だけは、コンテナの画面でしか働かない。 */
+    /** サーバーが開いたページ（コンテナの無い画面）の品物から引く。EMI だけは、コンテナの画面でしか働かない。 */
     private static void serverPage() {
         MC.execute(() -> MC.player.connection.sendCommand("ef open enderframelib:item_block_test"));
         if (!until(() -> MC.screen instanceof UiScreen && at("[data-item]") != null, 10_000)) {
-            say(false, "サーバーの頁が開かない");
+            say(false, "サーバーのページが開かない");
             return;
         }
         frames(30);
@@ -284,10 +284,10 @@ final class ViewerCheck {
         frames(5);
         press(InputConstants.KEY_R, (char) 0);
         boolean left = until(() -> MC.screen != page, 2000);
-        say(left != emi && MC.screen != null, "サーバーが開いた頁の品物の上で R を押すと、%s: %s", emi ? "何も起きない（EMI）" : "レシピが開く", MC.screen == null ? "無し" : MC.screen.getClass().getName());
+        say(left != emi && MC.screen != null, "サーバーが開いたページの品物の上で R を押すと、%s: %s", emi ? "何も起きない（EMI）" : "レシピが開く", MC.screen == null ? "無し" : MC.screen.getClass().getName());
         if (left) {
             back(page);
-            say(MC.screen == page, "Esc でサーバーの頁へ戻る");
+            say(MC.screen == page, "Esc でサーバーのページへ戻る");
         }
         doing(() -> key(InputConstants.KEY_ESCAPE));
         until(() -> MC.screen == null, 5000);
@@ -305,7 +305,7 @@ final class ViewerCheck {
 
     private static String typed() { return read(s -> ((HTMLInputElement) s.dom().querySelector(FIELD)).getValue(), "?"); }
 
-    /** Minecraft の持ち物の画面の、左と右に置いた頁。 */
+    /** Minecraft の持ち物の画面の、左と右に置いたページ。 */
     private static void inventory() {
         Plain[] added = new Plain[2];
         Consumer<ScreenEvent.Init.Post> init = event -> {
@@ -326,7 +326,7 @@ final class ViewerCheck {
         for (int i = 0; i < 2; i++) {
             Plain part = added[i];
             int over = on(() -> covered(new Rect2i(part.getX(), part.getY(), part.getWidth(), part.getHeight())));
-            say(over == 0, "持ち物の画面の%sに置いた頁に、一覧が重ならない（重なった画素 %d）", i == 0 ? "左" : "右", over);
+            say(over == 0, "持ち物の画面の%sに置いたページに、一覧が重ならない（重なった画素 %d）", i == 0 ? "左" : "右", over);
         }
         shot("viewer-inventory");
         doing(() -> {

@@ -24,7 +24,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** 頁を作る人のキー F5（EF6-1）。F12 は DevTools のキーで、本体だけなら頁に届く（EF13-7。入れた画面は {@code src/devtoolsTest} の InspectorTest）。 */
+/** ページを作る人のキー F5（EF6-1）。F12 は DevTools のキーで、本体だけならページに届く（EF13-7。入れた画面は {@code src/devtoolsTest} の InspectorTest）。 */
 class DeveloperKeysTest {
     private static final String ID = "developer_keys";
 
@@ -43,7 +43,7 @@ class DeveloperKeysTest {
     }
 
     @Test
-    @DisplayName("遊ぶ人の F5 は頁に届くだけで、頁を読み直さない。開発者モードでは読み直す。F12 はいつも頁に届く")
+    @DisplayName("遊ぶ人の F5 はページに届くだけで、ページを読み直さない。開発者モードでは読み直す。F12 はいつもページに届く")
     void onlyADeveloperReadsThePageAgain() {
         AtomicInteger read = new AtomicInteger();
         AbstractEnderScreen screen = new AbstractEnderScreen(Component.literal("x"), ID, 200, 100) {

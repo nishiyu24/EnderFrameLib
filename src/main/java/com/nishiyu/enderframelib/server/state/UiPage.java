@@ -16,7 +16,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * HTML で開いた {@link UIStateImpl} の、頁の側: 本文の元・今の本文・大きさ・寿命（EF8-2。以前は {@code WebSession} が文書ごと持っていた）。
+ * HTML で開いた {@link UIStateImpl} の、ページの側: 本文の元・今の本文・大きさ・寿命（EF8-2。以前は {@code WebSession} が文書ごと持っていた）。
  * 呼ぶ側（{@link UIStateImpl}）が同期する。
  */
 final class UiPage {
@@ -52,7 +52,7 @@ final class UiPage {
         this.id = id;
     }
 
-    /** 本文を替える。同じ本文なら版を進めない（共有の頁を開き直しても、ほかの人へ送り直さない）。 */
+    /** 本文を替える。同じ本文なら版を進めない（共有のページを開き直しても、ほかの人へ送り直さない）。 */
     void load(@Nullable String name, Supplier<SourcedText> html, boolean lasting) {
         PageText next = read(html);
         this.name = name;
@@ -70,7 +70,7 @@ final class UiPage {
             PageText next = read(source);
             if (!next.equals(text)) replace(next);
             return true;
-        } catch (RuntimeException e) { // 元が無くなった。見ている人の頁を消さない
+        } catch (RuntimeException e) { // 元が無くなった。見ている人のページを消さない
             return false;
         }
     }
@@ -85,7 +85,7 @@ final class UiPage {
         return name;
     }
 
-    /** 頁に書いてある動作の名前。 */
+    /** ページに書いてある動作の名前。 */
     Set<String> actions() {
         PageText page = text();
         return page != null ? page.actions() : Set.of();
@@ -139,7 +139,7 @@ final class UiPage {
         if (text == null && source != null) {
             try {
                 replace(read(source));
-            } catch (RuntimeException e) { // MOD の渡した元の失敗。空の頁を見せない
+            } catch (RuntimeException e) { // MOD の渡した元の失敗。空のページを見せない
                 if (!unreadable) EnderFrameLib.LOGGER.error("[EnderFrameLib] UI '{}': the page could not be read (logged once)", id, e);
                 unreadable = true;
                 problems.failed("page", e);
@@ -148,12 +148,12 @@ final class UiPage {
         return text;
     }
 
-    /** 頁に書いてある動作か。 */
+    /** ページに書いてある動作か。 */
     boolean declares(String action) {
         return actions().contains(action);
     }
 
-    /** 頁に無い動作を断った。初めての名前なら警告する。 */
+    /** ページに無い動作を断った。初めての名前なら警告する。 */
     void refuse(String action) {
         if (warnedActions.size() >= MAX_WARNED_ACTIONS || !warnedActions.add(action)) return;
         problems.add(ProblemKind.ACTION, action, "");

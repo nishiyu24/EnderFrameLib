@@ -20,7 +20,7 @@ class MediaSettingsTest {
     @AfterEach
     void restore() { MediaSettings.apply(new EnderFrameBuiltInConfig()); }
 
-    /** 許可が変わったときだけ true を返す（出なかった頁を引き直し、知らせ直す合図）。 */
+    /** 許可が変わったときだけ true を返す（出なかったページを引き直し、知らせ直す合図）。 */
     @Test
     void tellsWhetherTheAllowanceChanged() {
         assertFalse(MediaSettings.apply(config), "同じ設定");

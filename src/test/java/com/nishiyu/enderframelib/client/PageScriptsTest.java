@@ -25,7 +25,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 頁のどの {@code <script>} を、どの名前と行で動かすか（EF12-3）。どの入口の頁で動くかは {@link PageOriginTest}、書けることは {@code RhinoPagesTest}。 */
+/** ページのどの {@code <script>} を、どの名前と行で動かすか（EF12-3）。どの入口のページで動くかは {@link PageOriginTest}、書けることは {@code RhinoPagesTest}。 */
 class PageScriptsTest {
     private static final String ID = "page_scripts", FILE = "mymod:ui/shop.html";
 
@@ -77,7 +77,7 @@ class PageScriptsTest {
     }
 
     @Test
-    @DisplayName("名前と行: 頁の中のものは頁の行、src のものは、頁から見たファイルの名前")
+    @DisplayName("名前と行: ページの中のものはページの行、src のものは、ページから見たファイルの名前")
     void namesAndLines() {
         file("mymod:ui/a.js", "file()");
         file("mymod:lib/b.js", "lib()");
@@ -122,7 +122,7 @@ class PageScriptsTest {
     }
 
     @Test
-    @DisplayName("src の先がサーバーのパックのファイルなら、それも、その頁の残りも動かない")
+    @DisplayName("src の先がサーバーのパックのファイルなら、それも、そのページの残りも動かない")
     void aFileOfTheServer() {
         files.put("mymod:ui/a.js", new SourcedText("evil()", PageOrigin.SERVER, "mymod:ui/a.js"));
         SessionContext session = open("<script>one()</script><script src='a.js'></script><script>two()</script>");
@@ -132,7 +132,7 @@ class PageScriptsTest {
     }
 
     @Test
-    @DisplayName("続けて 2 つ読んでも、サーバーの頁を手元の頁と取り違えない")
+    @DisplayName("続けて 2 つ読んでも、サーバーのページを手元のページと取り違えない")
     void twoPagesInOneTask() {
         SessionContext session = ClientWebManager.getOrCreateSession(ID);
         session.post(() -> {
@@ -152,7 +152,7 @@ class PageScriptsTest {
     }
 
     @Test
-    @DisplayName("頁が替わるか閉じると、前の文書の受け手とタイマーは動かない")
+    @DisplayName("ページが替わるか閉じると、前の文書の受け手とタイマーは動かない")
     void anOldDocumentIsSilent() {
         open("<script>one()</script>");
         assertTrue(hosts.getFirst().allowed());
@@ -164,7 +164,7 @@ class PageScriptsTest {
     }
 
     @Test
-    @DisplayName("動かしたスクリプトのファイルが変わると、頁の変化として答える（CSS だけの差し替えでは済まない）")
+    @DisplayName("動かしたスクリプトのファイルが変わると、ページの変化として答える（CSS だけの差し替えでは済まない）")
     void aChangedScriptIsAChangeOfThePage() {
         file("mymod:ui/a.js", "one()");
         file("mymod:ui/a.css", "p{color:red}");
@@ -177,7 +177,7 @@ class PageScriptsTest {
     }
 
     @Test
-    @DisplayName("残した値は、頁の MOD のもの")
+    @DisplayName("残した値は、ページの MOD のもの")
     void valuesOfTheMod() {
         open("<script>one()</script>");
         file("other:x.html", "<script>two()</script>");
@@ -189,7 +189,7 @@ class PageScriptsTest {
     }
 
     @Test
-    @DisplayName("動かす側が別にいる頁（頁の試験）は、前に残した値を見ず、値も残さない（EF13-4）")
+    @DisplayName("動かす側が別にいるページ（ページの試験）は、前に残した値を見ず、値も残さない（EF13-4）")
     void aSteeredPageKeepsNothing() {
         storage.of("mymod:any.html").set("k", "mine");
         file(FILE, "<script>one()</script>");
@@ -204,7 +204,7 @@ class PageScriptsTest {
     }
 
     @Test
-    @DisplayName("サーバーが送った頁に <script> があれば、動かないことを知らせる（/ef open で開いた、手元のフォルダーの頁も）")
+    @DisplayName("サーバーが送ったページに <script> があれば、動かないことを知らせる（/ef open で開いた、手元のフォルダーのページも）")
     void aServedPageSaysWhy() {
         FromServer.open("", ID, new CompoundTag());
         FromServer.page(ID, "<p>no script</p>", 200, 100);
@@ -217,7 +217,7 @@ class PageScriptsTest {
     }
 
     @Test
-    @DisplayName("実行系が無ければ、スクリプトは動かず、頁はそのまま出る")
+    @DisplayName("実行系が無ければ、スクリプトは動かず、ページはそのまま出る")
     void withoutAnEngine() {
         PageScripting.use(new PageScripting(null, storage));
         SessionContext session = open("<p id=a>1</p><script>one()</script><p id=b>2</p>");
@@ -231,7 +231,7 @@ class PageScriptsTest {
     }
 
     @Test
-    @DisplayName("出力と失敗は、頁ごとに残る。続けて同じなら数え、頁を読み直しても残り、区切りが入る（EF13-9）")
+    @DisplayName("出力と失敗は、ページごとに残る。続けて同じなら数え、ページを読み直しても残り、区切りが入る（EF13-9）")
     void theOutputOfThePageIsKept() {
         SessionContext session = open("<p id=a class='x y'>1</p><script>one()</script>");
         assertEquals(List.of(), lines(session), "開いただけでは、何も出ない");
@@ -255,7 +255,7 @@ class PageScriptsTest {
     }
 
     @Test
-    @DisplayName("打ったコードは、手元の頁でだけ動く（スクリプトの無い頁でも）。その失敗は、頁の間違いに数えない（EF13-9）")
+    @DisplayName("打ったコードは、手元のページでだけ動く（スクリプトの無いページでも）。その失敗は、ページの間違いに数えない（EF13-9）")
     void typedCodeRunsOnlyInOwnPages() {
         SessionContext session = open("<p id=a>1</p>");
         PageConsole console = PageConsole.of(session);

@@ -8,7 +8,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.jetbrains.annotations.Nullable;
 
-/** 頁を試すために、人が欄に書いた仮の値（EF13-3）: {@code 12}・{@code true}・{@code [{"name": "A"}]} か、ただの字。 */
+/** ページを試すために、人が欄に書いた仮の値（EF13-3）: {@code 12}・{@code true}・{@code [{"name": "A"}]} か、ただの字。 */
 public final class GivenValue {
     /** 0 で始まる番号などは、数にすると字が変わるので、字のまま。 */
     private static final Pattern NUMBER = Pattern.compile("-?(0|[1-9][0-9]{0,14})(\\.[0-9]{1,9})?");

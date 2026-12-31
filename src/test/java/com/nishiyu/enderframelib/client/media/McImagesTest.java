@@ -141,7 +141,7 @@ class McImagesTest {
         }
     }
 
-    /** サーバーの頁の画像（EF11-5）: 手元に無い分だけを頼み、届いたら出て、替わったら替わる。無い画像には {@code error} が届く。 */
+    /** サーバーのページの画像（EF11-5）: 手元に無い分だけを頼み、届いたら出て、替わったら替わる。無い画像には {@code error} が届く。 */
     @Test
     void imagesOfTheServerAppearWhenTheyArrive() throws Exception {
         byte[] local = png(4, 3, 0xFFFF0000), first = png(12, 6, 0xFF00FF00), second = png(20, 10, 0xFF0000FF);
@@ -255,7 +255,7 @@ class McImagesTest {
         }
     }
 
-    /** 頁の Java が {@code <img>} を足し、届いた成否のイベントを順に書く。 */
+    /** ページの Java が {@code <img>} を足し、届いた成否のイベントを順に書く。 */
     private static List<String> watched(View v, String url) {
         List<String> events = new CopyOnWriteArrayList<>();
         v.post(w -> {
@@ -422,7 +422,7 @@ class McImagesTest {
         assertEquals(false, WebImages.isSvgName("https://e.test/a.svg.png"));
     }
 
-    /** 頁が今使っている外部の画像の合計を抑える（EF4-5）: 超えた画像は {@code error} になり、要らなくなった画像の分はまた使える。 */
+    /** ページが今使っている外部の画像の合計を抑える（EF4-5）: 超えた画像は {@code error} になり、要らなくなった画像の分はまた使える。 */
     @Test
     void aPageUsesOnlySoManyWebImages() throws Exception {
         McImages images = new McImages(new PackImages(name -> null), new ServerImages(), n -> n, 2 * 4 * 3 * 4); // 4×3 の画像 2 枚
@@ -458,14 +458,14 @@ class McImagesTest {
 
     private static String name(String url) { return url.replaceAll(".*/(\\w+)\\.png.*", "$1"); }
 
-    /** 画像を頁の終わりに足し、成否が決まるまで進める。 */
+    /** 画像をページの終わりに足し、成否が決まるまで進める。 */
     private static void show(View v, McImages images, String url, List<String> events, double[] now) throws Exception {
         v.post(w -> {
             Element img = w.getDocument().createElement("img");
             for (String type : List.of("load", "error")) img.addEventListener(type, e -> events.add(type + " " + name(url)));
             img.setAttribute("src", url);
             w.getDocument().getBody().append(img);
-            images.swapped(); // 頁の見張り（PageElements）の代わり
+            images.swapped(); // ページの見張り（PageElements）の代わり
         }).join();
         v.frame(now[0] += 16, false);
         awaitFetched(url);

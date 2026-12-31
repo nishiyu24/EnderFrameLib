@@ -19,7 +19,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * 頁を作る人の道具の MOD（{@code src/devtools}。EF13-7）が本体と分かれていること。本体は道具を名指さず（遊ぶ人は本体だけを入れる）、道具は本体の規則を
+ * ページを作る人の道具の MOD（{@code src/devtools}。EF13-7）が本体と分かれていること。本体は道具を名指さず（遊ぶ人は本体だけを入れる）、道具は本体の規則を
  * 守る。道具を入れた画面の動きは {@code src/devtoolsTest} が見る。
  */
 class DevToolsModTest {

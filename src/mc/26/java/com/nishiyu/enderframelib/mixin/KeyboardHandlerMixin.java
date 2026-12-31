@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** 頁の欄に打つキーを、誰よりも先に頁へ渡す（1.21.1 の同じ名前の差し込みの、26 での形。押したときと、くり返しのときだけ通る所に差し込む）。 */
+/** ページの欄に打つキーを、誰よりも先にページへ渡す（1.21.1 の同じ名前の差し込みの、26 での形。押したときと、くり返しのときだけ通る所に差し込む）。 */
 @Mixin(value = KeyboardHandler.class, priority = 500)
 public abstract class KeyboardHandlerMixin {
 

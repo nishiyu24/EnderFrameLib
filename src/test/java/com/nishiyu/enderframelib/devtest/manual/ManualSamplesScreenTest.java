@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ManualSamplesScreenTest {
     private static final String CANVAS = "devtest_canvas_test";
     private static final String DROP = "devtest_drop_test";
-    /** GUI の座標の画面の大きさ（頁 520×290 を 1 以外の倍率で描く）。 */
+    /** GUI の座標の画面の大きさ（ページ 520×290 を 1 以外の倍率で描く）。 */
     private static final int SCREEN_W = 533, SCREEN_H = 300;
 
     @AfterEach
@@ -59,16 +59,16 @@ class ManualSamplesScreenTest {
 
     private static SessionContext session(String id) {
         SessionContext s = ClientWebManager.getSession(id);
-        assertNotNull(s, "見本の頁のセッションが無い");
+        assertNotNull(s, "見本のページのセッションが無い");
         SessionTesting.step(s);
         return s;
     }
 
-    /** 頁の {@code selector} の中心の、画面（GUI の座標）の点。 */
+    /** ページの {@code selector} の中心の、画面（GUI の座標）の点。 */
     private static double[] center(com.nishiyu.enderframelib.api.client.AbstractEnderScreen screen, SessionContext s, String selector) {
         DOMRect r = SessionTesting.read(s, () -> {
             Element el = s.dom().querySelector(selector);
-            assertNotNull(el, "頁に " + selector + " が無い");
+            assertNotNull(el, "ページに " + selector + " が無い");
             return el.getBoundingClientRect();
         });
         Rect2i sr = screen.toScreenRect((int) Math.round(r.getX()), (int) Math.round(r.getY()),
@@ -143,7 +143,7 @@ class ManualSamplesScreenTest {
         screen.mouseReleased(to[0], to[1], 0);
         SessionTesting.step(s);
         SessionTesting.step(s);
-        assertEquals("最後に落とした: card-red → trash（trash）", text(s, "#last"), "札を箱へ落としても onWebDrop が頁へ写さない");
+        assertEquals("最後に落とした: card-red → trash（trash）", text(s, "#last"), "札を箱へ落としても onWebDrop がページへ写さない");
         assertEquals("落とした回数: 1", text(s, "#count"));
     }
 }

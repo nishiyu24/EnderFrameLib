@@ -102,7 +102,7 @@ final class ItemCommands {
         return updated;
     }
 
-    /** 手に持った品物に映す頁の ID。省けば UI の名前から作る。 */
+    /** 手に持った品物に映すページの ID。省けば UI の名前から作る。 */
     private static String sessionFor(ResourceLocation uiId, String customSessionId) {
         return customSessionId.isEmpty() ? UiOpener.nameOf("item_", uiId) : customSessionId;
     }

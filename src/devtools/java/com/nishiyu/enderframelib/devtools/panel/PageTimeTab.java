@@ -12,13 +12,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import org.jetbrains.annotations.Nullable;
 
-/** 「時間」の札の、見ている頁 1 枚の分（EF13-5）: 開くまでと、出ている間。出している間だけ測る。{@link #opens} のほかは、Minecraft のスレッドだけ。 */
+/** 「時間」の札の、見ているページ 1 枚の分（EF13-5）: 開くまでと、出ている間。出している間だけ測る。{@link #opens} のほかは、Minecraft のスレッドだけ。 */
 final class PageTimeTab {
     /** 出ている間の数をまとめ直す間隔（秒）。 */
     private static final double EVERY = 1;
 
     private final Branches<String> tree = new Branches<>();
-    /** 測っている頁: 見ている頁と、この札を出している間に開いた頁（開くところから測れるように）。 */
+    /** 測っているページ: 見ているページと、この札を出している間に開いたページ（開くところから測れるように）。 */
     private final Map<SessionContext, PageWork> works = new ConcurrentHashMap<>();
     private volatile boolean on;
     private boolean held;
@@ -28,7 +28,7 @@ final class PageTimeTab {
 
     Branches<String> tree() { return tree; }
 
-    /** 頁が開き始めた（どのスレッドからでも）。 */
+    /** ページが開き始めた（どのスレッドからでも）。 */
     void opens(SessionContext session) {
         if (!on || session.sessionId().equals(DevPanel.ID)) return;
         PageWork work = new PageWork(session);
@@ -40,7 +40,7 @@ final class PageTimeTab {
     void frame(SessionContext target, BiConsumer<String, Object> put) {
         on = true;
         works.entrySet().removeIf(each -> {
-            boolean closed = each.getKey().view() != null && each.getKey().view().isClosed(); // 開き始めたばかりの頁には、まだビューが無い
+            boolean closed = each.getKey().view() != null && each.getKey().view().isClosed(); // 開き始めたばかりのページには、まだビューが無い
             if (closed) each.getValue().stop();
             return closed;
         });
@@ -64,7 +64,7 @@ final class PageTimeTab {
         fresh = false;
     }
 
-    /** 見ている頁が無い。 */
+    /** 見ているページが無い。 */
     void none(BiConsumer<String, Object> put) {
         leave();
         if (!fresh && tree.outline().rows().isEmpty()) return;
@@ -99,7 +99,7 @@ final class PageTimeTab {
 
     void hold() { held = !held; }
 
-    /** これから読み直す頁を見せるので、止めていれば、また動かす。 */
+    /** これから読み直すページを見せるので、止めていれば、また動かす。 */
     void follow() { held = false; }
 
     /** 集めた分を捨てて、初めから。 */
@@ -110,7 +110,7 @@ final class PageTimeTab {
         at = null;
     }
 
-    /** この札を離れた。頁に何も残さない。 */
+    /** この札を離れた。ページに何も残さない。 */
     void leave() {
         if (!on) return;
         on = false;

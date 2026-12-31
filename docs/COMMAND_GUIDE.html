@@ -52,9 +52,9 @@
             └── hud/status.html    -&gt; UI ID は &quot;&lt;namespace&gt;:hud/status&quot;
 </code></pre>
 <ul>
-<li><code>/reload</code> を実行すると読み直します。開いている画面・HUD・置いた画面・ホログラムのうち、HTML か CSS が変わったものは、その場で新しい頁に替わります。打った文字と <code>/ef state set</code> の値は残ります。</li>
-<li>置いた頁は、コマンドの <code>&lt;ui_id&gt;</code> 引数で <strong>Tab 補完</strong>されます。</li>
-<li>頁のファイルを消して <code>/reload</code> しても、開いている画面はそのまま残ります。<code>logs/latest.log</code> に、読めなくなった頁の名前が出ます。</li>
+<li><code>/reload</code> を実行すると読み直します。開いている画面・HUD・置いた画面・ホログラムのうち、HTML か CSS が変わったものは、その場で新しいページに替わります。打った文字と <code>/ef state set</code> の値は残ります。</li>
+<li>置いたページは、コマンドの <code>&lt;ui_id&gt;</code> 引数で <strong>Tab 補完</strong>されます。</li>
+<li>ページのファイルを消して <code>/reload</code> しても、開いている画面はそのまま残ります。<code>logs/latest.log</code> に、読めなくなったページの名前が出ます。</li>
 </ul>
 <h3 id="placed-pages">データパックを作らずに置く</h3>
 <p>サーバー（シングルプレイでは自分のゲーム）のフォルダーの <code>enderframelib/pages/</code> に HTML を置くと、<code>pages:</code> で始まる UI ID で使えます。フォルダーは自分で作ります。</p>
@@ -67,7 +67,7 @@
 <li>保存すると、<code>/reload</code> をしなくても、開いている画面に約 1 秒で出ます。新しく作ったファイルもすぐ使えます。</li>
 <li>ファイル名には、半角の英小文字・数字・<code>_</code> <code>-</code> <code>.</code> を使います。</li>
 <li>マルチプレイでは、サーバーのフォルダーの HTML・CSS・画像が、プレイヤーへ届きます。プレイヤーは何も入れなくて済みます。画像は <code>.png</code>・<code>.jpg</code>・<code>.gif</code>・<code>.svg</code> で、1 枚 2 MB までです。動画と音は届かないので、リソースパックに入れてください。</li>
-<li>サーバーの頁を見ている人は、フォルダーの画像を名前で頼めます。見せたくない画像は、このフォルダーに置かないでください。</li>
+<li>サーバーのページを見ている人は、フォルダーの画像を名前で頼めます。見せたくない画像は、このフォルダーに置かないでください。</li>
 </ul>
 <hr />
 <h2 id="section-3">3. コマンド一覧・構文リファレンス</h2>
@@ -114,7 +114,7 @@
 <hr />
 <h3>3.3 ブロックスクリーン（<code>screen</code> または別名 <code>block</code>）</h3>
 <p>ワールド内のブロック表面に HTML を投影し、クロスヘア（照準）で直接ホバー・クリック・スクロール・文字入力できるマルチブロックスクリーンを操作します。</p>
-<p>照準が頁に当たっている間、攻撃・使用・ホイールは頁だけに届き、ブロックは壊れず、手に持ったブロックも置かれません（キーの割り当てを替えても同じ）。スクロールするものの無い所では、ホイールはいつもどおりホットバーを切り替えます。<strong>画面を壊す・画面に物を置く・手に持った物を使うときは、しゃがみます。</strong>画面を守る機能ではないので、壊されたくない場所は保護の MOD を使ってください。</p>
+<p>照準がページに当たっている間、攻撃・使用・ホイールはページだけに届き、ブロックは壊れず、手に持ったブロックも置かれません（キーの割り当てを替えても同じ）。スクロールするものの無い所では、ホイールはいつもどおりホットバーを切り替えます。<strong>画面を壊す・画面に物を置く・手に持った物を使うときは、しゃがみます。</strong>画面を守る機能ではないので、壊されたくない場所は保護の MOD を使ってください。</p>
 <blockquote>
 <p><strong>座標の基準</strong>: <code>&lt;pos&gt;</code> にはマルチブロックスクリーンの<strong>左下ブロック（master）</strong>または構成ブロックの座標を指定します。<code>&lt;facing&gt;</code> は画面の正面が向く方角（<code>north</code> / <code>south</code> / <code>east</code> / <code>west</code>）です。</p>
 </blockquote>
@@ -135,10 +135,10 @@
 /ef screen clear &lt;pos&gt; [&lt;destroy_blocks&gt;]
 </code></pre>
 <p><strong>使用例:</strong></p>
-<pre><code class="language-mcfunction"># 座標 (100, 65, 200) を左下に置いたスクリーンブロックに、頁を映す
+<pre><code class="language-mcfunction"># 座標 (100, 65, 200) を左下に置いたスクリーンブロックに、ページを映す
 /ef screen load 100 65 200 mypack:lobby_board 768 512 mypack:main_board
 
-# モニターの頁の &lt;span data-bind=&quot;headline&quot;&gt; に出す値を替える（mypack:main_board は上で付けたセッションID）
+# モニターのページの &lt;span data-bind=&quot;headline&quot;&gt; に出す値を替える（mypack:main_board は上で付けたセッションID）
 /ef state set mypack:main_board headline &quot;第2ウェーブ開始！&quot;
 
 # モニターをブロックごと撤去
@@ -176,7 +176,7 @@
 # 北向き固定の案内板ホログラムを設置
 /ef hologram spawn sign_north 100.5 66.5 198.0 mypack:map_sign 3.0 2.0 north true
 
-# 頁の &lt;span data-bind=&quot;message&quot;&gt; に出す値を替える（spawn 時は &quot;holo_&lt;id&gt;&quot; というセッションIDが自動作成されます）
+# ページの &lt;span data-bind=&quot;message&quot;&gt; に出す値を替える（spawn 時は &quot;holo_&lt;id&gt;&quot; というセッションIDが自動作成されます）
 /ef state set holo_guide_1 message &quot;次の目的地へ進んでください&quot;
 
 # 削除
@@ -184,7 +184,7 @@
 </code></pre>
 <hr />
 <h3>3.5 手持ちアイテムスクリーン（<code>item</code>）</h3>
-<p>手に持ったアイテムの表面にリアルタイム UI を描画します。バインドしたアイテムは別のアイテムに替わらず、面を登録したアイテムにだけ頁が映ります。アイテムやバニラの地図（<code>minecraft:filled_map</code>）の表面に描くには、そのアイテムを使う MOD がクライアントで <code>Surfaces.item</code>・<code>Surfaces.map</code> を登録します（EnderFrameLib 自身は地図を登録しません）。</p>
+<p>手に持ったアイテムの表面にリアルタイム UI を描画します。バインドしたアイテムは別のアイテムに替わらず、面を登録したアイテムにだけページが映ります。アイテムやバニラの地図（<code>minecraft:filled_map</code>）の表面に描くには、そのアイテムを使う MOD がクライアントで <code>Surfaces.item</code>・<code>Surfaces.map</code> を登録します（EnderFrameLib 自身は地図を登録しません）。</p>
 <pre><code class="language-mcfunction"># 1. 対象プレイヤーがメインハンドに持っているアイテム（面を登録したアイテム）に UI をバインド
 /ef item bind &lt;ui_id&gt; [&lt;targets&gt; [&lt;px_w&gt; &lt;px_h&gt; [&lt;session_id&gt;]]]
 
@@ -192,18 +192,18 @@
 /ef item session &lt;session_id&gt; [&lt;targets&gt;]
 </code></pre>
 <p><strong>使用例:</strong></p>
-<pre><code class="language-mcfunction"># 手に持っているアイテムに、レーダーの頁を映す
+<pre><code class="language-mcfunction"># 手に持っているアイテムに、レーダーのページを映す
 /ef item bind mypack:radar @a 512 384 shared_radar
 
 # 手に持っているアイテムにセッションをバインド
 /ef item session shared_radar @s
 </code></pre>
 <hr />
-<h3>3.6 頁に出す値（<code>state</code>）</h3>
-<p>開いている画面・HUD・ブロックスクリーン・ホログラム・手持ちアイテムのどれでも、頁が持つ値（<code>UIState</code>）を同じ命令で替えます。頁の HTML は書き換えず、値を出す所を頁に書いておきます。替えた値だけがクライアントへ届きます。</p>
+<h3>3.6 ページに出す値（<code>state</code>）</h3>
+<p>開いている画面・HUD・ブロックスクリーン・ホログラム・手持ちアイテムのどれでも、ページが持つ値（<code>UIState</code>）を同じ命令で替えます。ページの HTML は書き換えず、値を出す所をページに書いておきます。替えた値だけがクライアントへ届きます。</p>
 <div class="table"><table>
 <thead>
-<tr><th style="text-align:left" scope="col">頁に書くもの</th><th style="text-align:left" scope="col">値を替えると</th></tr>
+<tr><th style="text-align:left" scope="col">ページに書くもの</th><th style="text-align:left" scope="col">値を替えると</th></tr>
 </thead>
 <tbody>
 <tr><td style="text-align:left"><code>&lt;p data-bind=&quot;title&quot;&gt;待機中&lt;/p&gt;</code></td><td style="text-align:left">文字が替わる（値が無い間は、書いた文のまま）</td></tr>
@@ -231,7 +231,7 @@
 /ef state list
 </code></pre>
 <p><strong>使用例:</strong></p>
-<pre><code class="language-mcfunction"># 頁: &lt;p&gt;HP: {{hp}} / 1000&lt;/p&gt; &lt;div data-bind=&quot;style.width:bar&quot;&gt;&lt;/div&gt; &lt;b data-class=&quot;visible:phase2&quot;&gt;第2形態&lt;/b&gt;
+<pre><code class="language-mcfunction"># ページ: &lt;p&gt;HP: {{hp}} / 1000&lt;/p&gt; &lt;div data-bind=&quot;style.width:bar&quot;&gt;&lt;/div&gt; &lt;b data-class=&quot;visible:phase2&quot;&gt;第2形態&lt;/b&gt;
 /ef state set boss_hud_session hp 450
 /ef state set boss_hud_session bar 45%
 /ef state set boss_hud_session phase2 true
@@ -249,17 +249,17 @@
 /ef publish &lt;channel&gt; &lt;snbt&gt;
 </code></pre>
 <p><strong>使用例:</strong></p>
-<pre><code class="language-mcfunction"># 頁の &lt;p data-channel=&quot;mypack:stats&quot;&gt;&lt;b data-bind=&quot;kills&quot;&gt;&lt;/b&gt;&lt;/p&gt; に出す値を送る
+<pre><code class="language-mcfunction"># ページの &lt;p data-channel=&quot;mypack:stats&quot;&gt;&lt;b data-bind=&quot;kills&quot;&gt;&lt;/b&gt;&lt;/p&gt; に出す値を送る
 /ef publish mypack:stats {kills:12, leader:&quot;Steve&quot;}
 </code></pre>
 <hr />
-<h3 id="dev-tools">3.8 頁を作る人の道具（<code>dev</code>。別の MOD「EnderFrameLib DevTools」）</h3>
-<p>ここのコマンドは、<strong>EnderFrameLib DevTools</strong> を入れたゲームにだけあります。遊ぶ人のゲームと、公開するサーバーには入れません。DevTools は、試すための画面のブロック（<code>enderframelib_devtools:display_block</code>）・空アイテム（<code>enderframelib_devtools:blank_item</code>）・制御棒（<code>enderframelib_devtools:display_rod</code>）と、見本の頁（<code>enderframelib_devtools:showcase</code>・<code>enderframelib_devtools:voidwave</code>）も足します。</p>
-<p>ふだんは、コマンドを覚えなくても使えます。<strong>F12</strong> を押すと、窓の右に DevTools のパネルが付き、下のコマンドの全てが、名前の付いたボタンで並びます（頁・Minecraft やほかの MOD の画面・世界の、どこでも出ます。閉じるまで、遊んでいる間も残ります）。パネルでは、押した要素の CSS を書いてあるファイルと行つきで見ること、どの画面のボタンや品物の枠も、どの MOD のどのクラスかを見ること、ゲーム全体の 1 フレームの時間を内訳つきで見ること、頁の読み直しもできます。頁の CSS と HTML は、パネルの中で直してファイルへ保存でき、頁のスクリプトの出力を読み、要素の重なりを斜めから見られます。使い方は、<a href="commands-and-devkit.html#devtools-panel">DevTools のパネル</a>にあります。</p>
-<pre><code class="language-mcfunction"># 1. 画面のブロックを w×h 個並べ、頁を映す（頁を省くと見本の頁）
+<h3 id="dev-tools">3.8 ページを作る人の道具（<code>dev</code>。別の MOD「EnderFrameLib DevTools」）</h3>
+<p>ここのコマンドは、<strong>EnderFrameLib DevTools</strong> を入れたゲームにだけあります。遊ぶ人のゲームと、公開するサーバーには入れません。DevTools は、試すための画面のブロック（<code>enderframelib_devtools:display_block</code>）・空アイテム（<code>enderframelib_devtools:blank_item</code>）・制御棒（<code>enderframelib_devtools:display_rod</code>）と、見本のページ（<code>enderframelib_devtools:showcase</code>・<code>enderframelib_devtools:voidwave</code>）も足します。</p>
+<p>ふだんは、コマンドを覚えなくても使えます。<strong>F12</strong> を押すと、窓の右に DevTools のパネルが付き、下のコマンドの全てが、名前の付いたボタンで並びます（ページ・Minecraft やほかの MOD の画面・世界の、どこでも出ます。閉じるまで、遊んでいる間も残ります）。パネルでは、押した要素の CSS を書いてあるファイルと行つきで見ること、どの画面のボタンや品物の枠も、どの MOD のどのクラスかを見ること、ゲーム全体の 1 フレームの時間を内訳つきで見ること、ページの読み直しもできます。ページの CSS と HTML は、パネルの中で直してファイルへ保存でき、ページのスクリプトの出力を読み、要素の重なりを斜めから見られます。使い方は、<a href="commands-and-devkit.html#devtools-panel">DevTools のパネル</a>にあります。</p>
+<pre><code class="language-mcfunction"># 1. 画面のブロックを w×h 個並べ、ページを映す（ページを省くと見本のページ）
 /ef dev place &lt;pos&gt; &lt;facing&gt; &lt;blocks_w&gt; &lt;blocks_h&gt; [&lt;ui_id&gt; [&lt;px_w&gt; &lt;px_h&gt; [&lt;session_id&gt;]]]
 
-# 2. 頁を映した空アイテムを渡す（全て省くと、自分に見本の頁）
+# 2. ページを映した空アイテムを渡す（全て省くと、自分に見本のページ）
 /ef dev item [&lt;targets&gt; [&lt;ui_id&gt; [&lt;px_w&gt; &lt;px_h&gt; [&lt;session_id&gt;]]]]
 
 # 3. 見本のデスクトップを開く / ブラウザで試すための DevKit を書き出す（打った人のゲームの中だけで動く）
@@ -272,11 +272,11 @@
 /ef dev profile stop
 /ef dev profile reset
 
-# 5. 開いている頁の間違いを、書いてあるファイルと行つきで並べる（server を付けると、サーバーの側の分）
+# 5. 開いているページの間違いを、書いてあるファイルと行つきで並べる（server を付けると、サーバーの側の分）
 /ef dev problems
 /ef dev problems server
 
-# 6. 頁の試験を全て動かす / 1 つだけ動かす / 最後に撮った絵を、正しい絵にする（同じ）
+# 6. ページの試験を全て動かす / 1 つだけ動かす / 最後に撮った絵を、正しい絵にする（同じ）
 /ef dev test
 /ef dev test shop
 /ef dev test accept
@@ -287,30 +287,30 @@
 /ef dev ai
 </code></pre>
 <p>1 と 2 と <code>/ef dev problems server</code> は、サーバーにも DevTools が要ります。ほかは、自分のゲームに入っていれば、どのサーバーでも使えます。</p>
-<p>5 が並べるのは、無い CSS・スクリプト・画像、読めない CSS、頁のスクリプトの失敗、ボタンやタイマーで動く Java の失敗、HTML に書いていない動作、送れない値です。間違いのある頁を開くと、チャットに 1 行の知らせが出て、押すとこの一覧になります。画面として開いた頁では、左下にも数が出て、F12 のパネルの「間違い」で中身を読めます。シングルプレイでは、サーバーの側の分も一緒に出ます。KubeJS の台本の失敗は、<code>/kubejs errors</code> で見ます。</p>
-<p>6 は、頁を画面に出さずに開いて操作し、撮った絵を、前に正しいと認めた絵と比べます。試験の書き方と、<code>./gradlew runPageTests</code> の 1 つのコマンドで動かす用意は、<a href="commands-and-devkit.html#page-tests">頁の試験</a>にあります。</p>
-<p>7 でつなぐと、AI が頁を開き、撮り、押し、間違いを読めます。<code>/ef dev ai on game</code> と打つと、頁に加えて、Minecraft の画面・プレイヤーの動き・コマンドも使えます（世界の変化は元に戻せないので、試し用の世界で使ってください）。初めは切れていて、つなげるのはその起動の間だけです。1 人用の世界とタイトル画面でだけ動き、ほかの人のサーバーと、LAN に公開した世界では、全て断ります。使い方と、AI にできないことは、<a href="commands-and-devkit.html#ai-tools">AI の道具</a>にあります。</p>
+<p>5 が並べるのは、無い CSS・スクリプト・画像、読めない CSS、ページのスクリプトの失敗、ボタンやタイマーで動く Java の失敗、HTML に書いていない動作、送れない値です。間違いのあるページを開くと、チャットに 1 行の知らせが出て、押すとこの一覧になります。画面として開いたページでは、左下にも数が出て、F12 のパネルの「間違い」で中身を読めます。シングルプレイでは、サーバーの側の分も一緒に出ます。KubeJS の台本の失敗は、<code>/kubejs errors</code> で見ます。</p>
+<p>6 は、ページを画面に出さずに開いて操作し、撮った絵を、前に正しいと認めた絵と比べます。試験の書き方と、<code>./gradlew runPageTests</code> の 1 つのコマンドで動かす用意は、<a href="commands-and-devkit.html#page-tests">ページの試験</a>にあります。</p>
+<p>7 でつなぐと、AI がページを開き、撮り、押し、間違いを読めます。<code>/ef dev ai on game</code> と打つと、ページに加えて、Minecraft の画面・プレイヤーの動き・コマンドも使えます（世界の変化は元に戻せないので、試し用の世界で使ってください）。初めは切れていて、つなげるのはその起動の間だけです。1 人用の世界とタイトル画面でだけ動き、ほかの人のサーバーと、LAN に公開した世界では、全て断ります。使い方と、AI にできないことは、<a href="commands-and-devkit.html#ai-tools">AI の道具</a>にあります。</p>
 <p><strong>使用例:</strong></p>
 <pre><code class="language-mcfunction"># 座標 (100, 65, 200) を左下に、南向きで横3×縦2ブロックのモニターを置く
 /ef dev place 100 65 200 south 3 2 mypack:lobby_board 768 512 mypack:main_board
 
-# 全員に、レーダーの頁を映した空アイテムを渡す
+# 全員に、レーダーのページを映した空アイテムを渡す
 /ef dev item @a mypack:radar 512 384 shared_radar
 </code></pre>
 <h3>3.9 重い・表示されないときに状態を見る（<code>debug</code>）</h3>
-<pre><code class="language-mcfunction"># 自分の PC の側: 開いている頁ごとに、大きさ・細かさ・映っているか・1 秒あたりの論理のフレームと描き直しの数と、1 回に掛かる時間・画素の量・要素の数・外部の画像の量・最後の失敗
+<pre><code class="language-mcfunction"># 自分の PC の側: 開いているページごとに、大きさ・細かさ・映っているか・1 秒あたりの論理のフレームと描き直しの数と、1 回に掛かる時間・画素の量・要素の数・外部の画像の量・最後の失敗
 /ef debug
 
-# サーバーの側（権限レベル 2）: 状態と頁の数・見ている人の数・種類ごとに送ったパケットの数と量
+# サーバーの側（権限レベル 2）: 状態とページの数・見ている人の数・種類ごとに送ったパケットの数と量
 /ef debug server
 </code></pre>
 <p><code>/ef debug</code> は 1 秒数えてから結果を出します。最後の <code>[Copy]</code> を押すと全文をクリップボードへ写せるので、不具合の報告にそのまま貼れます。URL と、入力や状態の値は出しません。自分の PC の中だけで動くので、権限は要りません（専用サーバーの入力から打つと、サーバーの側を出します）。シングルプレイではパケットをバイトにせずに渡すので、送った量はいつも 0 です。</p>
 <ul>
-<li><strong>止まっているはずの頁の <code>repaint</code> が 0 でない</strong>: 動き続けるアニメーションや、毎 tick 変わる値を疑います。</li>
-<li><strong><code>logic</code> か <code>repaint</code> の <code>ms each</code>（1 回の平均）と <code>up to</code>（一番長い 1 回）が大きい</strong>: 重い頁です。16.7 ms を超えると、60 fps に間に合いません。何に時間が掛かっているかは、DevTools のパネルの「時間」の札で「この頁」を選ぶと、段に分けて出ます。</li>
-<li><strong><code>hidden</code></strong>: 今は映っていない頁です。サーバーの頁は、使う所が無くなると自動で閉じます。</li>
-<li><strong><code>(limit reached)</code></strong>: 1 つの頁の上限（要素 10 万個、外部の画像はヒープの 1/8 で 128〜512 MB）に届き、新しい分を出していません。古い要素や画像を消すと、また足せます。</li>
-<li><strong>初めの行の <code>pixels</code></strong>: 全ての頁の画素の合計です。設定の <code>Page Memory (MB)</code>（既定 512）を超えると、見えていない世界の画面から閉じ、足りなければ小さく映る画面も消します。また見ると読み直します。</li>
+<li><strong>止まっているはずのページの <code>repaint</code> が 0 でない</strong>: 動き続けるアニメーションや、毎 tick 変わる値を疑います。</li>
+<li><strong><code>logic</code> か <code>repaint</code> の <code>ms each</code>（1 回の平均）と <code>up to</code>（一番長い 1 回）が大きい</strong>: 重いページです。16.7 ms を超えると、60 fps に間に合いません。何に時間が掛かっているかは、DevTools のパネルの「時間」の札で「このページ」を選ぶと、段に分けて出ます。</li>
+<li><strong><code>hidden</code></strong>: 今は映っていないページです。サーバーのページは、使う所が無くなると自動で閉じます。</li>
+<li><strong><code>(limit reached)</code></strong>: 1 つのページの上限（要素 10 万個、外部の画像はヒープの 1/8 で 128〜512 MB）に届き、新しい分を出していません。古い要素や画像を消すと、また足せます。</li>
+<li><strong>初めの行の <code>pixels</code></strong>: 全てのページの画素の合計です。設定の <code>Page Memory (MB)</code>（既定 512）を超えると、見えていない世界の画面から閉じ、足りなければ小さく映る画面も消します。また見ると読み直します。</li>
 <li><strong><code>last error</code></strong>: 失敗の種類と起きた所です。詳しくは <code>logs/latest.log</code> を見てください。</li>
 </ul>
 <h3>3.10 遊ぶ人の設定</h3>
@@ -318,20 +318,20 @@
 <div class="table"><table>
 <thead><tr><th scope="col">設定</th><th scope="col">既定</th><th scope="col">効くこと</th></tr></thead>
 <tbody>
-<tr><td>World Screens: <strong>Repaints per Second</strong></td><td>Auto</td><td>動き続ける頁を、ブロック・ホログラム・品物の上で 1 秒に何回描き直すか。Auto は 30 回か、MOD が画面に決めた回数。ほかの値（5・15・30・60・Unlimited）は上限で、動画の頁にも効きます。重いときに下げます。</td></tr>
-<tr><td>World Screens: <strong>Sharpness</strong></td><td>Auto</td><td>1x は、寄っても細かくしないので軽い代わりに、近くの小さい文字がぼけます。2x はいつも細かく描きます。2x で開いた頁は、次に読み込むまで 2x のままです。</td></tr>
-<tr><td>World Screens: <strong>Distance (blocks)</strong></td><td>64</td><td>画面とホログラムの頁を描く距離。64 なら距離では切りません。大きく映る画面は遠くでも鮮明に見え、点いているか分からないほど小さく映る画面は、溶けて消えます。16〜56 では、それより遠い頁を全て描きません。</td></tr>
-<tr><td>HUD: <strong>Show HUD Pages</strong></td><td>on</td><td>MOD とサーバーが出す頁の HUD と、生き物の上の板を出すか。設定 → 操作設定 → キー割り当ての EnderFrameLib に、切り替えるキーもあります（初めは割り当て無し）。</td></tr>
-<tr><td>HUD: <strong>Boards over Creatures</strong></td><td>64</td><td>1 つの頁が、生き物の上に一度に出す板の数。近い順に出します。</td></tr>
-<tr><td>Media: <strong>Media Volume (%)</strong></td><td>100</td><td>頁の動画の音量。Minecraft の主音量と「ジュークボックス/音符ブロック」の音量も掛かります。</td></tr>
-<tr><td>Developer Tools: <strong>Developer Mode</strong></td><td>off</td><td>頁を作る人のための設定です。画面を開いているとき、F5 で頁をファイルから読み直します。別の MOD「EnderFrameLib DevTools」も入れると、F12 で、頁を調べて試すためのパネルが開きます。F5 を押すと打った文字が消えるので、遊ぶときは off のままにします。</td></tr>
-<tr><td>Rendering: <strong>Page Memory (MB)</strong></td><td>512</td><td>全ての頁が使う画素の量の目安。超えると、見えていない世界の画面から閉じます。それでも足りなければ、小さく映る画面から消します。</td></tr>
+<tr><td>World Screens: <strong>Repaints per Second</strong></td><td>Auto</td><td>動き続けるページを、ブロック・ホログラム・品物の上で 1 秒に何回描き直すか。Auto は 30 回か、MOD が画面に決めた回数。ほかの値（5・15・30・60・Unlimited）は上限で、動画のページにも効きます。重いときに下げます。</td></tr>
+<tr><td>World Screens: <strong>Sharpness</strong></td><td>Auto</td><td>1x は、寄っても細かくしないので軽い代わりに、近くの小さい文字がぼけます。2x はいつも細かく描きます。2x で開いたページは、次に読み込むまで 2x のままです。</td></tr>
+<tr><td>World Screens: <strong>Distance (blocks)</strong></td><td>64</td><td>画面とホログラムのページを描く距離。64 なら距離では切りません。大きく映る画面は遠くでも鮮明に見え、点いているか分からないほど小さく映る画面は、溶けて消えます。16〜56 では、それより遠いページを全て描きません。</td></tr>
+<tr><td>HUD: <strong>Show HUD Pages</strong></td><td>on</td><td>MOD とサーバーが出すページの HUD と、生き物の上の板を出すか。設定 → 操作設定 → キー割り当ての EnderFrameLib に、切り替えるキーもあります（初めは割り当て無し）。</td></tr>
+<tr><td>HUD: <strong>Boards over Creatures</strong></td><td>64</td><td>1 つのページが、生き物の上に一度に出す板の数。近い順に出します。</td></tr>
+<tr><td>Media: <strong>Media Volume (%)</strong></td><td>100</td><td>ページの動画の音量。Minecraft の主音量と「ジュークボックス/音符ブロック」の音量も掛かります。</td></tr>
+<tr><td>Developer Tools: <strong>Developer Mode</strong></td><td>off</td><td>ページを作る人のための設定です。画面を開いているとき、F5 でページをファイルから読み直します。別の MOD「EnderFrameLib DevTools」も入れると、F12 で、ページを調べて試すためのパネルが開きます。F5 を押すと打った文字が消えるので、遊ぶときは off のままにします。</td></tr>
+<tr><td>Rendering: <strong>Page Memory (MB)</strong></td><td>512</td><td>全てのページが使う画素の量の目安。超えると、見えていない世界の画面から閉じます。それでも足りなければ、小さく映る画面から消します。</td></tr>
 </tbody>
 </table></div>
 <h3>3.10 画像や動画が出ないとき</h3>
-<p>頁が使う外部（<code>http(s)</code>）の画像と動画は、その人が許すまで読み込みません。読み込むと、相手のサイトに IP アドレスが分かるためです。止めたときは、画面の右上に理由が出ます。</p>
+<p>ページが使う外部（<code>http(s)</code>）の画像と動画は、その人が許すまで読み込みません。読み込むと、相手のサイトに IP アドレスが分かるためです。止めたときは、画面の右上に理由が出ます。</p>
 <ul>
-<li><strong>画像・動画を止めています</strong>: <code>/ef settings</code> を開くと、頁が使おうとしたサイトが一番上に並びます。<strong>Allow</strong> を押して保存すると、そのサイトだけを許します。開いたままの頁にも、読み直さずに映ります。</li>
+<li><strong>画像・動画を止めています</strong>: <code>/ef settings</code> を開くと、ページが使おうとしたサイトが一番上に並びます。<strong>Allow</strong> を押して保存すると、そのサイトだけを許します。開いたままのページにも、読み直さずに映ります。</li>
 <li><strong>YouTube の動画を止めています</strong>: 同じ所の <strong>YouTube videos</strong> の Allow で許します。公式の yt-dlp を GitHub から取って動かすことへの同意になります。</li>
 <li><strong>YouTube の動画を開けませんでした</strong>: 許してあるのに、yt-dlp が動画を読めませんでした。理由は <code>logs/latest.log</code> にあります。EnderFrameLib が置いた yt-dlp は、ゲームの起動のとき（1 日に 1 度まで）と、動画を読めなかったとき（1 時間に 1 度まで）に、新しい公式の版が出ていれば自動で取り直します。</li>
 <li><strong>置いてある yt-dlp が古いです</strong>: 自分で <code>&lt;ゲームのフォルダ&gt;/enderframelib/</code> に置いた yt-dlp は、勝手に置き換えません。消すと、次に YouTube の動画を開いたときに新しいものを入れ直し、その後は自動で新しくします。</li>
@@ -343,8 +343,8 @@
 <div class="table"><table>
 <thead><tr><th scope="col">項目</th><th scope="col">既定</th><th scope="col">範囲</th><th scope="col">効くこと</th></tr></thead>
 <tbody>
-<tr><td><code>pages.maxPages</code></td><td>256</td><td>16–4096</td><td>みんなで見る HTML の頁を、サーバーに置いておく数。超えると、見る人のいない古い頁から閉じます。</td></tr>
-<tr><td><code>pages.idleMinutes</code></td><td>10</td><td>1–1440</td><td>見る人も更新も無い HTML の頁を閉じるまでの分。</td></tr>
+<tr><td><code>pages.maxPages</code></td><td>256</td><td>16–4096</td><td>みんなで見る HTML のページを、サーバーに置いておく数。超えると、見る人のいない古いページから閉じます。</td></tr>
+<tr><td><code>pages.idleMinutes</code></td><td>10</td><td>1–1440</td><td>見る人も更新も無い HTML のページを閉じるまでの分。</td></tr>
 <tr><td><code>pages.maxPagesPerPlayer</code></td><td>64</td><td>8–1024</td><td>1 人だけに出した UI（画面・HUD）を、同時に開いておく数。超えると、古いものから閉じます。</td></tr>
 <tr><td><code>pages.maxTemplateStates</code></td><td>4096</td><td>256–65536</td><td>ブロックに付いていないテンプレートの値を、サーバーに置いておく数。超えると、見る人のいない古いものから閉じ、どのテンプレートが多いかをログに出します。</td></tr>
 <tr><td><code>input.actionIntervalMs</code></td><td>30</td><td>10–1000</td><td>1 つの UI の操作（押す・打つ）を、平均で何ミリ秒に 1 回まで受けるか。短い連打は、そのまま届きます。</td></tr>
@@ -352,7 +352,7 @@
 <tr><td><code>input.reach</code></td><td>12</td><td>8–64</td><td>ワールドの画面を、何ブロック離れて操作できるか。見るだけなら、もっと遠くからでもできます。</td></tr>
 <tr><td><code>entities.sendValues</code></td><td>true</td><td>true / false</td><td>HUD と生き物の上の板が頼む値（体力・進み具合など）を送るか。false にすると、名前や体力など、クライアントが知っている値だけが出ます。</td></tr>
 <tr><td><code>entities.intervalTicks</code></td><td>5</td><td>1–100</td><td>その値を、何 tick ごとに調べて送るか。大きくすると軽くなります。</td></tr>
-<tr><td><code>entities.radius</code></td><td>64</td><td>8–128</td><td>頁が、何ブロック先の生き物の値まで頼めるか。</td></tr>
+<tr><td><code>entities.radius</code></td><td>64</td><td>8–128</td><td>ページが、何ブロック先の生き物の値まで頼めるか。</td></tr>
 <tr><td><code>entities.maxEntities</code></td><td>128</td><td>1–128</td><td>1 人につき、種類ごとに近い順で何体まで調べるか。</td></tr>
 <tr><td><code>commands.permissionLevel</code></td><td>2</td><td>2–4</td><td><code>/ef</code> に要る権限レベル。3 にするとコマンドブロックからは使えなくなります。データパックの function では、いつでも使えます。</td></tr>
 </tbody>
@@ -382,7 +382,7 @@
 &lt;/div&gt;
 </code></pre>
 <p><strong>2. <code>data/mypack/function/setup_stage.mcfunction</code>（初期設置）:</strong></p>
-<pre><code class="language-mcfunction"># 頁を、名前を付けて読み込む（セッションID: arena_board）
+<pre><code class="language-mcfunction"># ページを、名前を付けて読み込む（セッションID: arena_board）
 ef session load arena_board mypack:scoreboard 640 480
 
 # ロビーの壁の前に、南向きで動かない 4×3 ブロックの板を出す

@@ -19,7 +19,7 @@ public record SurfaceGeometry(float widthBlocks, float heightBlocks, float pixel
         return new SurfaceGeometry(widthBlocks, heightBlocks, RESOLUTION);
     }
 
-    /** {@code pageW × pageH}（CSS px）の頁を、縦横比を保って {@code surfaceW × surfaceH} ブロックの面に収める。配置は {@link SurfaceFit}。 */
+    /** {@code pageW × pageH}（CSS px）のページを、縦横比を保って {@code surfaceW × surfaceH} ブロックの面に収める。配置は {@link SurfaceFit}。 */
     public static SurfaceFit fit(int pageW, int pageH, float surfaceW, float surfaceH) {
         float ppb = Math.max(pageW / surfaceW, pageH / surfaceH);
         SurfaceGeometry content = new SurfaceGeometry(pageW / ppb, pageH / ppb, ppb);

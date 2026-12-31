@@ -13,12 +13,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-/** ブロックに貼った画面を置く・頁を映す・片付ける。コマンド（{@link ScreenCommands}）、制御棒、KubeJS の連携が使う（EF12-2 で分けた）。 */
+/** ブロックに貼った画面を置く・ページを映す・片付ける。コマンド（{@link ScreenCommands}）、制御棒、KubeJS の連携が使う（EF12-2 で分けた）。 */
 public final class BlockScreens {
 
     private BlockScreens() {}
 
-    /** {@code origin} を左下にして、{@code block} を {@code width}×{@code height} 個並べた画面を置いて結び、その画面（master）を返す。頁はまだ映さない。 */
+    /** {@code origin} を左下にして、{@code block} を {@code width}×{@code height} 個並べた画面を置いて結び、その画面（master）を返す。ページはまだ映さない。 */
     public static @Nullable EnderScreenBlockEntity place(ServerLevel level, Block block, BlockPos origin, Direction facing, int width, int height) {
         BlockState state = block.defaultBlockState();
         Direction right = facing.getCounterClockWise();
@@ -33,7 +33,7 @@ public final class BlockScreens {
         return masterAt(level, origin);
     }
 
-    /** {@code pos} のブロックが入っている画面の、頁を持つブロック（master）。画面でなければ null。 */
+    /** {@code pos} のブロックが入っている画面の、ページを持つブロック（master）。画面でなければ null。 */
     public static @Nullable EnderScreenBlockEntity masterAt(ServerLevel level, BlockPos pos) {
         if (!(level.getBlockEntity(pos) instanceof EnderScreenBlockEntity screen)) return null;
         BlockPos master = screen.getScreenMasterPos() != null ? screen.getScreenMasterPos() : pos;
@@ -41,10 +41,10 @@ public final class BlockScreens {
     }
 
     /**
-     * 画面（master）に頁 {@code uiId} を映す。テンプレートを映していた画面も頁に替える。
+     * 画面（master）にページ {@code uiId} を映す。テンプレートを映していた画面もページに替える。
      *
-     * @param pxW     頁の幅（CSS px）。0 なら画面の大きさから決める。{@code pxH} も同じ
-     * @param session 頁の ID。空なら今のまま（初めは、置いた場所から決まる）
+     * @param pxW     ページの幅（CSS px）。0 なら画面の大きさから決める。{@code pxH} も同じ
+     * @param session ページの ID。空なら今のまま（初めは、置いた場所から決まる）
      * @return 同じ ID がほかのテンプレートの状態で、映せなければ false
      */
     public static boolean show(EnderScreenBlockEntity master, ResourceLocation uiId, int pxW, int pxH, String session) {

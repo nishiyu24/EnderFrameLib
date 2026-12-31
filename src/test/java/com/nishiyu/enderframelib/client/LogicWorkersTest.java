@@ -14,7 +14,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 重い頁があっても、ほかの頁の論理の仕事が待たされないこと（EF3-10。{@link LogicWorkers}）。 */
+/** 重いページがあっても、ほかのページの論理の仕事が待たされないこと（EF3-10。{@link LogicWorkers}）。 */
 class LogicWorkersTest {
     private final LogicWorkers workers = new LogicWorkers(2);
     private final AtomicBoolean stop = new AtomicBoolean();
@@ -24,7 +24,7 @@ class LogicWorkersTest {
 
     private SessionLoop loop(boolean front) { return new SessionLoop(workers, () -> front); }
 
-    /** いつも次の仕事が並んでいる重い頁（動かしている間に、次のフレームの頼みが入る）。動いた回数を返す。 */
+    /** いつも次の仕事が並んでいる重いページ（動かしている間に、次のフレームの頼みが入る）。動いた回数を返す。 */
     private AtomicInteger heavy(boolean front, int ms) {
         AtomicInteger ran = new AtomicInteger();
         again(loop(front), ms, ran);
@@ -50,7 +50,7 @@ class LogicWorkersTest {
     }
 
     @Test
-    @DisplayName("重い頁が 2 枚あっても、ほかの奥の頁の仕事は動く")
+    @DisplayName("重いページが 2 枚あっても、ほかの奥のページの仕事は動く")
     void heavyPagesDoNotStarveTheOthers() throws Exception {
         heavy(false, 20);
         heavy(false, 20);
@@ -59,7 +59,7 @@ class LogicWorkersTest {
     }
 
     @Test
-    @DisplayName("奥の頁がどれだけ重くても、手前の頁の仕事は、その 1 つが終わるのを待たない")
+    @DisplayName("奥のページがどれだけ重くても、手前のページの仕事は、その 1 つが終わるのを待たない")
     void aFrontPageDoesNotWaitForHeavyPagesBehind() throws Exception {
         for (int i = 0; i < 4; i++) heavy(false, 200);
         Thread.sleep(50);
@@ -70,7 +70,7 @@ class LogicWorkersTest {
     }
 
     @Test
-    @DisplayName("手前の頁が全て重くても、奥の頁は進む")
+    @DisplayName("手前のページが全て重くても、奥のページは進む")
     void heavyFrontPagesLeaveOneWorkerForTheRest() throws Exception {
         for (int i = 0; i < 4; i++) heavy(true, 20);
         AtomicInteger behind = heavy(false, 5);
@@ -79,7 +79,7 @@ class LogicWorkersTest {
     }
 
     @Test
-    @DisplayName("奥の頁は、同時に 2 つまで")
+    @DisplayName("奥のページは、同時に 2 つまで")
     void onlyTwoPagesBehindRunAtOnce() throws Exception {
         AtomicInteger now = new AtomicInteger(), most = new AtomicInteger();
         CountDownLatch all = new CountDownLatch(12);
@@ -100,7 +100,7 @@ class LogicWorkersTest {
     }
 
     @Test
-    @DisplayName("並び直しても、1 つの頁の仕事は入れた順に 1 つずつ動く")
+    @DisplayName("並び直しても、1 つのページの仕事は入れた順に 1 つずつ動く")
     void aPageKeepsItsOrder() throws Exception {
         heavy(false, 3);
         heavy(true, 3);

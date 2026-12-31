@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/** クライアントの台本から見た 1 つの頁（EF12-4）。サーバーは関わらない。 */
+/** クライアントの台本から見た 1 つのページ（EF12-4）。サーバーは関わらない。 */
 public final class ClientScriptPage extends ScriptPage {
     private record Handler(Object reload, ScriptCall call, Consumer<PageAction> function) {}
 
@@ -25,7 +25,7 @@ public final class ClientScriptPage extends ScriptPage {
         this.page = page;
     }
 
-    /** 台本の書いた頁を映す。 */
+    /** 台本の書いたページを映す。 */
     ClientScriptPage show(PageRef ref) {
         name = ref.name() != null ? ref.name().toString() : id;
         page.show(ref.name() != null ? name : null, ref.html() != null ? ref.html() : "", ref.width(), ref.height());
@@ -56,7 +56,7 @@ public final class ClientScriptPage extends ScriptPage {
         handlers.put(action, new Handler(cx.kjsFactory, new ScriptCall(cx, "page.on('" + action + "')", false), handler));
     }
 
-    /** 頁の操作を、台本の受け手へ渡す。 */
+    /** ページの操作を、台本の受け手へ渡す。 */
     void act(OwnPage.Action action) {
         Handler handler = handlers.get(action.name());
         if (handler != null) handler.call.run(() -> handler.function.accept(event(action)));

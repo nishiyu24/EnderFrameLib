@@ -18,13 +18,13 @@ import java.util.function.Consumer;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * つないでいるサーバーの頁が使う、サーバーのファイルの画像（EF11-5）。頁が引いた分だけをサーバーに頼み、届いたら、待っていた頁に知らせる。全ての頁が 1 つを分け合い、
+ * つないでいるサーバーのページが使う、サーバーのファイルの画像（EF11-5）。ページが引いた分だけをサーバーに頼み、届いたら、待っていたページに知らせる。全てのページが 1 つを分け合い、
  * サーバーを離れるときに捨てる（次のサーバーの同じ名前の画像と取り違えない。ディスクにも残さない）。どのスレッドからでもよい。
  */
 public final class ServerImages {
-    /** 強く持つ画像の合計。溢れた分は、使っている頁がある間だけ残る。 */
+    /** 強く持つ画像の合計。溢れた分は、使っているページがある間だけ残る。 */
     private static final long LIMIT = 32L << 20;
-    /** 一度に取り寄せる枚数。名前はサーバーの頁が決める。 */
+    /** 一度に取り寄せる枚数。名前はサーバーのページが決める。 */
     static final int MOST_DOWNLOADS = 256;
     /** 1 tick に頼む切れの数。 */
     static final int ASKS_PER_TICK = 8;
@@ -34,7 +34,7 @@ public final class ServerImages {
 
     /** 取り寄せている 1 枚。 */
     private static final class Download {
-        /** この画像を使う頁。頼むときは、今も見ている頁を名乗る。 */
+        /** この画像を使うページ。頼むときは、今も見ているページを名乗る。 */
         final Set<String> pages = new LinkedHashSet<>();
         /** 返事を待っている切れの初めのバイト → 頼んだ時刻。 */
         final Map<Integer, Long> asked = new LinkedHashMap<>();
@@ -110,7 +110,7 @@ public final class ServerImages {
         asks.forEach(server);
     }
 
-    /** サーバーから届いた。前に渡された画像が替わったのなら true（呼び手が、頁に引き直させる）。 */
+    /** サーバーから届いた。前に渡された画像が替わったのなら true（呼び手が、ページに引き直させる）。 */
     public boolean received(ImageS2CPacket packet, long nowMs) {
         Collection<Runnable> waiters = List.of();
         synchronized (this) {
@@ -125,7 +125,7 @@ public final class ServerImages {
             if (d == null || d.reading) return false; // もう要らない
             if (packet.isNone()) {
                 if (!d.asked.containsKey(packet.from())) return false; // 頼み直す前の頼みへの返事
-                d.pages.remove(d.pages.iterator().next()); // 名乗った頁を、もう見ていないのかもしれない
+                d.pages.remove(d.pages.iterator().next()); // 名乗ったページを、もう見ていないのかもしれない
                 d.restart();
                 if (d.pages.isEmpty()) {
                     EnderFrameLib.LOGGER.warn("[EnderFrameLib] the server did not send the image {}: it is missing or too large (see the log of the server)", name);

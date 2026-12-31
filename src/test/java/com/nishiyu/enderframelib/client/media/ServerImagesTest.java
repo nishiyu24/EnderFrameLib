@@ -80,7 +80,7 @@ class ServerImagesTest {
     private static byte[] shown(Line line, String name) { return assertInstanceOf(EncodedImage.class, line.images.load(name, "shop", () -> {})).data(); }
 
     @Test
-    @DisplayName("頁が引いた画像だけを頼み、切れをつないで、待っていた頁に 1 度知らせる。2 度目からは頼まない")
+    @DisplayName("ページが引いた画像だけを頼み、切れをつないで、待っていたページに 1 度知らせる。2 度目からは頼まない")
     void anImageArrivesOnce() {
         Line line = new Line(20, 5e6);
         line.files.put(LOGO, file(5 * PART + 123));
@@ -110,7 +110,7 @@ class ServerImagesTest {
     }
 
     @Test
-    @DisplayName("無い画像は、待っていた頁に知らせて、すぐには頼み直さない")
+    @DisplayName("無い画像は、待っていたページに知らせて、すぐには頼み直さない")
     void aMissingImageIsToldAndNotAskedAgain() {
         Line line = new Line(10, 5e6);
         AtomicInteger told = new AtomicInteger();
@@ -124,7 +124,7 @@ class ServerImagesTest {
     }
 
     @Test
-    @DisplayName("頼むときに名乗った頁が閉じていたら、同じ画像を待つ、ほかの頁を名乗って頼み直す")
+    @DisplayName("頼むときに名乗ったページが閉じていたら、同じ画像を待つ、ほかのページを名乗って頼み直す")
     void anotherPageAsksWhenTheFirstIsClosed() {
         Line line = new Line(10, 5e6);
         line.files.put(LOGO, file(100));
@@ -166,7 +166,7 @@ class ServerImagesTest {
         assertArrayEquals(now, shown(line, LOGO));
         line.files.put(LOGO, old);
         assertTrue(line.images.received(ImageS2CPacket.changed(LOGO), line.now));
-        assertFalse(line.images.received(ImageS2CPacket.changed("pages:other.svg"), line.now), "使っていない画像では、頁を描き直さない");
+        assertFalse(line.images.received(ImageS2CPacket.changed("pages:other.svg"), line.now), "使っていない画像では、ページを描き直さない");
         line.untilArrived(LOGO, 5000);
         assertArrayEquals(old, shown(line, LOGO));
     }
@@ -207,7 +207,7 @@ class ServerImagesTest {
     }
 
     @Test
-    @DisplayName("頁がどれだけ多くの名前を書いても、一度に取り寄せる数は決まっている")
+    @DisplayName("ページがどれだけ多くの名前を書いても、一度に取り寄せる数は決まっている")
     void aPageCannotAskForEverything() {
         ServerImages images = new ServerImages(Runnable::run);
         for (int i = 0; i < 5000; i++) images.load("pages:" + i + ".png", "shop", () -> {});

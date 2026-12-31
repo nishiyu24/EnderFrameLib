@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.resource;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁を作る人が直せる間違い 1 つ（{@link PageProblems}）。
+ * ページを作る人が直せる間違い 1 つ（{@link PageProblems}）。
  *
  * @param subject 何が（ファイル・動作・鍵の名前。無ければ空）
  * @param detail  どうなったか（例外の文など。無ければ空）

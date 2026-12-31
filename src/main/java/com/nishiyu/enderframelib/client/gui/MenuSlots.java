@@ -17,10 +17,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * メニューの枠（バニラの {@link Slot}）を、頁の枠の要素（{@code data-slot}）の位置へ置く。見えているフレームだけから決め、同じフレームの間は前に
+ * メニューの枠（バニラの {@link Slot}）を、ページの枠の要素（{@code data-slot}）の位置へ置く。見えているフレームだけから決め、同じフレームの間は前に
  * 決めた位置を使う（EF3-5。以前は毎フレーム、文書に問い合わせ、枠ごとに祖先の {@code style} の文字を調べた）。
  *
- * <p>位置は頁の CSS px で覚え、{@link Slot#x} には GUI の単位で書く。{@link Slot#x} は、ほかの MOD が Minecraft の画面と同じに読む（EF7-4）。</p>
+ * <p>位置はページの CSS px で覚え、{@link Slot#x} には GUI の単位で書く。{@link Slot#x} は、ほかの MOD が Minecraft の画面と同じに読む（EF7-4）。</p>
  */
 final class MenuSlots {
     /** 見えない枠を置く場所。 */
@@ -32,9 +32,9 @@ final class MenuSlots {
 
     private @Nullable FrameSnapshot frame;
     private List<SessionFrame.MenuSlot> elements = List.of();
-    /** 枠の番号 → 位置（{x, y}。見えない枠は null）。頁が 1 度も置いていない枠は無い（画面が自分で置く）。 */
+    /** 枠の番号 → 位置（{x, y}。見えない枠は null）。ページが 1 度も置いていない枠は無い（画面が自分で置く）。 */
     private final Map<Integer, int[]> placements = new HashMap<>();
-    /** 枠の位置（頁の CSS px。初めはメニューが決めた位置）。頁が出るまで隠している間も、ここは変えない。 */
+    /** 枠の位置（ページの CSS px。初めはメニューが決めた位置）。ページが出るまで隠している間も、ここは変えない。 */
     private final Map<Slot, int[]> places = new IdentityHashMap<>();
     /** 画面が動かす前の {@link Slot#x}・{@link Slot#y}。同じメニューを、ほかの画面も使う（Minecraft の持ち物のメニューは、ワールドにいる間ずっと 1 つ）。 */
     private final Map<Slot, int[]> before = new IdentityHashMap<>();
@@ -42,14 +42,14 @@ final class MenuSlots {
     /**
      * 枠を置く。画面が動かした枠も戻すので、毎フレーム書く。
      *
-     * @param waiting 頁を、このフレームは描かないか（{@link com.nishiyu.enderframelib.client.SizeWait}）
-     * @param scale   頁の 1 CSS px の、GUI の単位での大きさ
+     * @param waiting ページを、このフレームは描かないか（{@link com.nishiyu.enderframelib.client.SizeWait}）
+     * @param scale   ページの 1 CSS px の、GUI の単位での大きさ
      */
     void place(SessionContext session, @Nullable AbstractContainerMenu menu, boolean waiting, float scale) {
         if (menu == null) return;
         FrameSnapshot shown = waiting ? null : session.shownFrame().orElse(null);
         for (Slot slot : menu.slots) before.computeIfAbsent(slot, s -> new int[] {s.x, s.y});
-        if (shown == null) { // 頁が出ていない: 品物だけを見せない
+        if (shown == null) { // ページが出ていない: 品物だけを見せない
             menu.slots.forEach(slot -> put(slot, HIDDEN, HIDDEN));
             return;
         }
@@ -68,7 +68,7 @@ final class MenuSlots {
         }
     }
 
-    /** 要素の中央に置く品物の位置。要素が見えないか、品物が切り抜き（スクロールの箱・頁の端）に掛かれば null（Minecraft は品物を切り抜けない）。 */
+    /** 要素の中央に置く品物の位置。要素が見えないか、品物が切り抜き（スクロールの箱・ページの端）に掛かれば null（Minecraft は品物を切り抜けない）。 */
     private static int @Nullable [] position(FrameSnapshot frame, ElementHandle element) {
         DOMRect box = frame.bounds(element).orElse(null), seen = frame.visibleBounds(element).orElse(null);
         if (box == null || seen == null || seen.getWidth() <= 0 || seen.getHeight() <= 0) return null;
@@ -95,20 +95,20 @@ final class MenuSlots {
         return null;
     }
 
-    /** 枠を、頁の {@code (x, y)}（CSS px）へ動かす（{@link #restore} で戻る）。 */
+    /** 枠を、ページの {@code (x, y)}（CSS px）へ動かす（{@link #restore} で戻る）。 */
     void move(Slot slot, int x, int y, float scale) {
         before.putIfAbsent(slot, new int[] {slot.x, slot.y});
         places.put(slot, new int[] {x, y});
         put(slot, x == HIDDEN ? HIDDEN : Math.round(x * scale), y == HIDDEN ? HIDDEN : Math.round(y * scale));
     }
 
-    /** 枠の品物の左上（頁の CSS px）。 */
+    /** 枠の品物の左上（ページの CSS px）。 */
     float[] at(Slot slot, float scale) {
         int[] at = places.get(slot);
         return at == null || slot.x == HIDDEN ? new float[] {slot.x / scale, slot.y / scale} : new float[] {at[0], at[1]};
     }
 
-    /** 頁の点が、枠の品物の上か。Minecraft と同じく、周りの 1 つ分も入れる。 */
+    /** ページの点が、枠の品物の上か。Minecraft と同じく、周りの 1 つ分も入れる。 */
     boolean over(Slot slot, double webX, double webY, float scale) {
         float[] at = at(slot, scale);
         return webX >= at[0] - 1 && webX < at[0] + ITEM + 1 && webY >= at[1] - 1 && webY < at[1] + ITEM + 1;

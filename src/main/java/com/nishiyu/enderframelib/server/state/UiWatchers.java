@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 
-/** 頁の出来事を {@link UiWatcher} へ伝える。見る側が居なければ、何もしない。 */
+/** ページの出来事を {@link UiWatcher} へ伝える。見る側が居なければ、何もしない。 */
 public final class UiWatchers {
 
     /** 見る側（ゲームの間続く）と、その tick の終わりに走らせるもの。 */
@@ -64,7 +64,7 @@ public final class UiWatchers {
         }
     }
 
-    /** サーバーの停止: まだ走らせていないものを捨てる（前の世界の人と頁を、次の世界へ持ち越さない）。 */
+    /** サーバーの停止: まだ走らせていないものを捨てる（前の世界の人とページを、次の世界へ持ち越さない）。 */
     static void forget() {
         for (Watch watch : ALL) synchronized (watch.later) { watch.later.clear(); }
     }

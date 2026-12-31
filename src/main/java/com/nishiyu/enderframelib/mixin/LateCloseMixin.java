@@ -10,8 +10,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * 前の画面を閉じた知らせで、その後に開いた頁を閉じない。Minecraft は届いた番号を見ずに今のメニューを閉じるので、Esc と行き違いに開いた頁は、
- * 画面だけが残って何も動かせなくなる。頁のほかのメニューは、元のまま。
+ * 前の画面を閉じた知らせで、その後に開いたページを閉じない。Minecraft は届いた番号を見ずに今のメニューを閉じるので、Esc と行き違いに開いたページは、
+ * 画面だけが残って何も動かせなくなる。ページのほかのメニューは、元のまま。
  */
 @Mixin(ServerGamePacketListenerImpl.class)
 public abstract class LateCloseMixin {

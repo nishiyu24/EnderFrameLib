@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.nishiyu.enderframelib.client.tooltip.TipWait.Show;
 import org.junit.jupiter.api.Test;
 
-/** 頁の出来ないツールチップで、待つか、Minecraft のツールチップに戻すか（EF8-7）。 */
+/** ページの出来ないツールチップで、待つか、Minecraft のツールチップに戻すか（EF8-7）。 */
 class TipWaitTest {
     private final TipWait wait = new TipWait();
 
@@ -25,13 +25,13 @@ class TipWaitTest {
         assertEquals(Show.PAGE, wait.next(true, 64));
     }
 
-    /** 試作では、値が替わるたびに待つ時間を数え直し、出来ない頁のツールチップが、いつまでも出なかった。 */
+    /** 試作では、値が替わるたびに待つ時間を数え直し、出来ないページのツールチップが、いつまでも出なかった。 */
     @Test
     void aPageThatNeverComesGivesWayToMinecraft() {
         assertEquals(Show.NOTHING, run(false, 0, 480));
         assertEquals(Show.MINECRAFT, run(false, 496, 512));
         assertEquals(Show.MINECRAFT, wait.next(false, 5_000), "1 度戻したら、次に指したときも待たせない");
-        assertEquals(Show.PAGE, wait.next(true, 5_016), "出来たら頁に戻る");
+        assertEquals(Show.PAGE, wait.next(true, 5_016), "出来たらページに戻る");
         assertEquals(Show.NOTHING, wait.next(false, 5_032));
     }
 

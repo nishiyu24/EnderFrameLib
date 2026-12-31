@@ -42,13 +42,13 @@ public final class SessionContext {
     /** 文書が大きさを決める前の既定の大きさ（CSS px）。 */
 
     private final String sessionId;
-    /** この頁のための仕事の時間（部品を作るときに渡すので、初めに作る）。 */
+    /** このページのための仕事の時間（部品を作るときに渡すので、初めに作る）。 */
     private final WorkTimes work = new WorkTimes();
     private final SessionLoop loop = new SessionLoop(ClientLogicThreads.executor(), () -> inUse(ClientFrameClock.now()));
     private final View view;
     private final SessionInput input;
     private final ReactiveStateStore stateStore;
-    /** サーバーの UI との同期（届いた頁と値・頼む間隔・画面の大きさ。M4-6b で分けた）。 */
+    /** サーバーの UI との同期（届いたページと値・頼む間隔・画面の大きさ。M4-6b で分けた）。 */
     private final ServerSync sync = new ServerSync(this);
     private final Map<String, WebSceneContext> scenes = new ConcurrentHashMap<>();
     /** ゴーストの品物とエンティティの上に描く要素（論理の側。文書の変化だけで覚え直す）。 */
@@ -82,7 +82,7 @@ public final class SessionContext {
     private final SessionPace pace = new SessionPace();
     /** ビューが休んでいる（時計も止まっている。{@link #catchUp}）。 */
     private volatile boolean resting;
-    /** 頁に、時刻で動く Minecraft の中身がある。 */
+    /** ページに、時刻で動く Minecraft の中身がある。 */
     private volatile boolean live;
     /** ビューに最後に知らせた、見えるか（論理の側）。 */
     private boolean visible = true;
@@ -131,7 +131,7 @@ public final class SessionContext {
                     // Minecraft だけが描く中身（場面はこのセッションの WebSceneContext から引く。M6f-7F）
                     b.withoutDefaultExtension(com.nishiyu.enderframelib.dom.McHostElements.class)
                             .extension(new com.nishiyu.enderframelib.dom.McHostElements(new com.nishiyu.enderframelib.client.renderer.McContent(sessionId)));
-                    b.extension(io.github.bulixengine.host.OfficialExtensions.scene3d()); // 頁の窓 <viewport-3d> と、それに映す場面を作る Java の API（エンジンの公式の 3D 拡張）
+                    b.extension(io.github.bulixengine.host.OfficialExtensions.scene3d()); // ページの窓 <viewport-3d> と、それに映す場面を作る Java の API（エンジンの公式の 3D 拡張）
                     PageExtensions.forEach(sessionId, b::extension);
                 }));
         input.viewCreated();
@@ -143,17 +143,17 @@ public final class SessionContext {
     /** 利用者の MOD がクライアントの API で開いたか（ワールドを離れても残す）。 */
     public boolean clientOwned() { return clientOwned; }
 
-    /** サーバーを通さずに開いた頁の持ち主（作った直後に決める。ほかの頁なら null）。 */
+    /** サーバーを通さずに開いたページの持ち主（作った直後に決める。ほかのページなら null）。 */
     private volatile @Nullable PageOwner owner;
 
     public void owner(PageOwner owner) { this.owner = owner; }
 
     public @Nullable PageOwner owner() { return owner; }
 
-    /** 道具が自分のために開いた頁か（{@link PageOwner#isTool}）。 */
+    /** 道具が自分のために開いたページか（{@link PageOwner#isTool}）。 */
     public boolean ofTool() { return owner != null && owner.isTool(); }
 
-    /** サーバーのものか（サーバーが閉じられ、閉じてもまた頼める）。クライアントの MOD か台本が開いた頁は違う。 */
+    /** サーバーのものか（サーバーが閉じられ、閉じてもまた頼める）。クライアントの MOD か台本が開いたページは違う。 */
     public boolean ofServer() { return !clientOwned && owner == null; }
 
     /** このセッションを使っている画面の記録（最後に結んだ画面のもの。無ければ null。替えるのは Minecraft のスレッド。EF2-1）。 */
@@ -193,30 +193,30 @@ public final class SessionContext {
         if (images != null) images.swapped();
     }
 
-    /** 今の頁で起きた間違い。 */
+    /** 今のページで起きた間違い。 */
     private final PageProblems problems = new PageProblems();
 
     public PageProblems problems() { return problems; }
 
-    /** この頁のための仕事の時間（聞く物が付くまで、測らない）。 */
+    /** このページのための仕事の時間（聞く物が付くまで、測らない）。 */
     public WorkTimes work() { return work; }
 
-    /** 頁のために動かした Java のコード {@code what} が失敗した（どのスレッドからでもよい）。頁とほかの受け手は続く。 */
+    /** ページのために動かした Java のコード {@code what} が失敗した（どのスレッドからでもよい）。ページとほかの受け手は続く。 */
     private void broke(String what, Throwable error) {
         if (problems.failed(what, error)) EnderFrameLib.LOGGER.error("[EnderFrameLib] page '{}': {} failed", sessionId, what.isEmpty() ? "a task" : what, error);
     }
 
-    /** 頁が読んだファイル（下の {@code view} を作る途中から使う）。 */
+    /** ページが読んだファイル（下の {@code view} を作る途中から使う）。 */
     private final PageFiles files = new PageFiles(problems, work);
 
     public PageFiles files() { return files; }
 
-    /** 頁の {@code <script>}（ゲームの用意が無ければ null）。 */
+    /** ページの {@code <script>}（ゲームの用意が無ければ null）。 */
     private final @Nullable PageScripts scripts = PageScripts.of(files, problems, work);
 
     @Nullable PageScripts scripts() { return scripts; }
 
-    /** 頁がどこから来たか（EF10-4）。頁を読むたびに決め直す。どのスレッドから読んでもよい。 */
+    /** ページがどこから来たか（EF10-4）。ページを読むたびに決め直す。どのスレッドから読んでもよい。 */
     public PageOrigin origin() { return files.origin(); }
 
     private final SessionUse use = new SessionUse();
@@ -353,7 +353,7 @@ public final class SessionContext {
 
     /**
      * 見えているフレームの写し（論理の側を待たない）: 最後に確定したものを、描いた時刻の姿勢で。描いたのが前のフレームなら、確定したもの。
-     * 追加の出力（画面と世界の両方に出す・開いたまま GUI の倍率を変えた）に描いても {@code drawn} は進まず、頁を入れ替えた直後は前の頁のまま。
+     * 追加の出力（画面と世界の両方に出す・開いたまま GUI の倍率を変えた）に描いても {@code drawn} は進まず、ページを入れ替えた直後は前のページのまま。
      */
     public java.util.Optional<FrameSnapshot> shownFrame() {
         java.util.Optional<FrameSnapshot> latest = view.frames().committed();
@@ -403,7 +403,7 @@ public final class SessionContext {
     }
 
     /**
-     * 先に頼んだ仕事（入力など）を全て済ませた後の頁について、{@code question} の答え（論理の側で答える）。答える前にセッションを閉じたら取り消しに
+     * 先に頼んだ仕事（入力など）を全て済ませた後のページについて、{@code question} の答え（論理の側で答える）。答える前にセッションを閉じたら取り消しに
      * なり、{@code question} が失敗したら、その例外で終わる。
      */
     public <T> java.util.concurrent.CompletableFuture<T> ask(Supplier<T> question) {
@@ -485,7 +485,7 @@ public final class SessionContext {
     /**
      * Minecraft の描画の合図ごと（EF3-1）: 論理のフレームが要るときだけ頼む。
      *
-     * @param env テンプレート変数の値（使う頁があるときだけ呼ぶ）
+     * @param env テンプレート変数の値（使うページがあるときだけ呼ぶ）
      */
     void beginFrame(double now, Supplier<Map<String, String>> env) {
         if (steered) return;
@@ -495,8 +495,8 @@ public final class SessionContext {
     }
 
     /**
-     * このフレームで描く（描く側が、描く前に呼ぶ）。見えなかった頁と、フレームが始まってから変わった頁の論理のフレームを、次のフレームを待たずに
-     * 頼む。描く側は待たないので、見えなかった頁の新しい絵は次のフレームから出る。
+     * このフレームで描く（描く側が、描く前に呼ぶ）。見えなかったページと、フレームが始まってから変わったページの論理のフレームを、次のフレームを待たずに
+     * 頼む。描く側は待たないので、見えなかったページの新しい絵は次のフレームから出る。
      */
     public void seen() { seenAt(ClientFrameClock.now()); }
 
@@ -507,7 +507,7 @@ public final class SessionContext {
 
     /**
      * 面を描く（全ての面が通る所から呼ぶ）。次に描き直すのは {@code everyMs} 後（0 なら毎フレーム）なので、論理の側もその拍で動かす。
-     * 先に {@link #seen} を呼び忘れた面も、ここで見えていることになる（隠れていた頁が動き出すのは次のフレーム）。
+     * 先に {@link #seen} を呼び忘れた面も、ここで見えていることになる（隠れていたページが動き出すのは次のフレーム）。
      */
     public void drawn(double now, int everyMs) {
         pace.seen(now);
@@ -535,8 +535,8 @@ public final class SessionContext {
     private volatile boolean steered;
 
     /**
-     * 画面に出さず、開いた側が動かす頁にする（DevTools の頁の試験。中身を入れる前に呼ぶ。EF13-4）。時刻は {@link #stepTo} だけが進める。頁の外には
-     * 触らない: サーバーへの動作は持ち主が受け、チャンネルは購読せず、クリップボードと残した値はその頁だけのもので、音も鳴らさない。
+     * 画面に出さず、開いた側が動かすページにする（DevTools のページの試験。中身を入れる前に呼ぶ。EF13-4）。時刻は {@link #stepTo} だけが進める。ページの外には
+     * 触らない: サーバーへの動作は持ち主が受け、チャンネルは購読せず、クリップボードと残した値はそのページだけのもので、音も鳴らさない。
      */
     public void steer() {
         steered = true;
@@ -550,7 +550,7 @@ public final class SessionContext {
     public boolean moves() { return live; }
 
     /**
-     * {@link #steer} した頁の、時刻 {@code now} の 1 フレーム（Minecraft のスレッド）。終えたら（先に頼んだ仕事も）、答えが届く。
+     * {@link #steer} したページの、時刻 {@code now} の 1 フレーム（Minecraft のスレッド）。終えたら（先に頼んだ仕事も）、答えが届く。
      */
     public java.util.concurrent.CompletableFuture<Void> stepTo(double now, Map<String, String> env) {
         requestTick(now, env);
@@ -619,7 +619,7 @@ public final class SessionContext {
     private volatile long finished;
 
     /**
-     * 終えた論理のフレームの数。論理の側の仕事の中で読んだ数より増えていれば、{@link #frame} は、その仕事の後の頁（頁が変わらなければ、フレームの
+     * 終えた論理のフレームの数。論理の側の仕事の中で読んだ数より増えていれば、{@link #frame} は、その仕事の後のページ（ページが変わらなければ、フレームの
      * 番号は進まない）。
      */
     public long finished() { return finished; }
@@ -649,7 +649,7 @@ public final class SessionContext {
     }
 
     /**
-     * 確定したフレームに、読み上げるもの（{@link SessionFrame#speech}）を載せるか。画面が、ナレーターを使う間だけ頼む（使わない人の頁では、文書を
+     * 確定したフレームに、読み上げるもの（{@link SessionFrame#speech}）を載せるか。画面が、ナレーターを使う間だけ頼む（使わない人のページでは、文書を
      * 読まない）。
      */
     public void narrate(boolean on) {
@@ -666,7 +666,7 @@ public final class SessionContext {
         return new PageSpeech(title != null ? title.strip() : "", at != null ? focus.element() : null, at != null ? SpokenElement.of(at) : null);
     }
 
-    /** 頁にあるメニューの枠（{@code data-slot}、または {@code <slot>} の {@code index}・{@code id}。番号でないものは除く）。 */
+    /** ページにあるメニューの枠（{@code data-slot}、または {@code <slot>} の {@code index}・{@code id}。番号でないものは除く）。 */
     private List<SessionFrame.MenuSlot> menuSlots(io.github.bulixengine.web.Document doc) {
         List<SessionFrame.MenuSlot> out = new ArrayList<>();
         for (Element el : menuSlots.elements(doc)) {
@@ -681,16 +681,16 @@ public final class SessionContext {
     }
 
     /**
-     * 画面をこのセッションに結ぶ（論理の側。{@link ClientWebManager#initOrBindSession}）: サーバーの頁があれば大きさだけ合わせて使う。
+     * 画面をこのセッションに結ぶ（論理の側。{@link ClientWebManager#initOrBindSession}）: サーバーのページがあれば大きさだけ合わせて使う。
      * なければ {@code html} を読む。{@code html} も無ければ、手元の文書やテンプレートはそのまま使い（{@code forceReload} なら、テンプレートは
-     * 読み直す）、何も無ければサーバーの頁を待つ。
+     * 読み直す）、何も無ければサーバーのページを待つ。
      *
      * @param file {@code html} を読んだファイル（Java が作ったものなら null）
      */
     void bind(@Nullable SourcedText html, @Nullable Supplier<String> file, int w, int h, boolean forceReload, boolean existed) {
         if (existed) sync.markExplicitSize();
         if (!forceReload && existed && html != null && html.equals(localHtml)) {
-            // 同じ頁をもう読んでいる（クライアント API の open の後に画面の init が結ぶ）: 読み直すと Java でつないだリスナーと DOM の状態が消える
+            // 同じページをもう読んでいる（クライアント API の open の後に画面の init が結ぶ）: 読み直すと Java でつないだリスナーと DOM の状態が消える
             requestResize(w, h);
             view.requestFrame();
             return;
@@ -704,7 +704,7 @@ public final class SessionContext {
             loadLocalHtml(html, file, w, h);
             return;
         }
-        // テンプレートの文書は開いたパケットが、手元の文書は読み込んだ側が入れる（サーバーの頁を待つ種類に変えない。EF2-15）
+        // テンプレートの文書は開いたパケットが、手元の文書は読み込んだ側が入れる（サーバーのページを待つ種類に変えない。EF2-15）
         if (kind == SessionKind.TEMPLATE || kind == SessionKind.LOCAL && hasDocument()) {
             if (forceReload) readAgain();
             requestResize(w, h);
@@ -720,12 +720,12 @@ public final class SessionContext {
     }
 
     /**
-     * MOD が文書を入れたか（読み込み・テンプレート・サーバーの頁）。ビューは作ったときから空の文書を持つので、セッションが覚える
+     * MOD が文書を入れたか（読み込み・テンプレート・サーバーのページ）。ビューは作ったときから空の文書を持つので、セッションが覚える
      * （{@link #documentLoaded}）。文書は {@link #dom()}。
      */
     public boolean hasDocument() { return documentLoaded; }
 
-    /** サーバーの頁を今の文書に映した。閉じるまで戻さない（文書の差し替えでも入れた後の状態のまま）。 */
+    /** サーバーのページを今の文書に映した。閉じるまで戻さない（文書の差し替えでも入れた後の状態のまま）。 */
     void documentLoaded() {
         loaded(null, null);
     }
@@ -749,7 +749,7 @@ public final class SessionContext {
 
     private volatile int documentVersion;
     private volatile boolean documentLoaded;
-    /** 今の文書にした HTML かテンプレート（同じ頁を読み直さないため。他の経路で文書を替えたら null）。 */
+    /** 今の文書にした HTML かテンプレート（同じページを読み直さないため。他の経路で文書を替えたら null）。 */
     private @Nullable SourcedText localHtml;
     private @Nullable ClientTemplate template;
 
@@ -763,7 +763,7 @@ public final class SessionContext {
         return id == null || id.isEmpty() ? null : dom().getElementById(id);
     }
 
-    /** 文書がまだ無く、サーバーへ頁を頼んでよければ頼む（論理の側。送るのは Minecraft のスレッド）。 */
+    /** 文書がまだ無く、サーバーへページを頼んでよければ頼む（論理の側。送るのは Minecraft のスレッド）。 */
     void requestSyncIfEmpty() {
         if (steered || hasDocument() || !sync.shouldRequestSync()) return;
         sync.request();
@@ -877,7 +877,7 @@ public final class SessionContext {
 
     /**
      * {@code page} を文書にする。文書が入れ替わるのはビューの次の仕事なので、出どころ（{@link #origin}）も、そこで一緒に替える（先に替えると、続けて
-     * 2 つ読んだときに、サーバーの頁を手元の頁として解析する）。
+     * 2 つ読んだときに、サーバーのページを手元のページとして解析する）。
      */
     private void load(SourcedText page, @Nullable Supplier<String> file) {
         view.load(page.text(), html -> {
@@ -887,7 +887,7 @@ public final class SessionContext {
         });
     }
 
-    /** 空の文書に替える（論理の側。{@link ServerSync} が、サーバーの頁を新しい文書に映す）。 */
+    /** 空の文書に替える（論理の側。{@link ServerSync} が、サーバーのページを新しい文書に映す）。 */
     void loadNothing() { load(SourcedText.NONE, null); }
 
     /** テンプレートを引く（無ければ null）。 */
@@ -899,7 +899,7 @@ public final class SessionContext {
     }
 
     /**
-     * 頁を初めから作り直す（論理の側）。テンプレートなら引き直し（引けなければ今の頁のまま）、サーバーの頁ならサーバーに頼む。サーバーの値は残る。
+     * ページを初めから作り直す（論理の側）。テンプレートなら引き直し（引けなければ今のページのまま）、サーバーのページならサーバーに頼む。サーバーの値は残る。
      * Java が渡した HTML は、渡した側がつないだ受け手が消えるので、そのまま。
      */
     public void readAgain() {

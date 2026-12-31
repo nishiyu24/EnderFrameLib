@@ -31,7 +31,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
-/** 画面の一部に置いた頁（EF8-7。{@code part}）: 普通の画面と Minecraft の持ち物の画面に頁を置き、押す・引く・打つ・Tab・Esc・閉じるを見る。 */
+/** 画面の一部に置いたページ（EF8-7。{@code part}）: 普通の画面と Minecraft の持ち物の画面にページを置き、押す・引く・打つ・Tab・Esc・閉じるを見る。 */
 final class PartCheck {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final int LEFT = InputConstants.MOUSE_BUTTON_LEFT, RIGHT = InputConstants.MOUSE_BUTTON_RIGHT;
@@ -61,7 +61,7 @@ final class PartCheck {
         }
     }
 
-    /** Minecraft の欄とボタンの間に、頁を 2 枚置いた画面。 */
+    /** Minecraft の欄とボタンの間に、ページを 2 枚置いた画面。 */
     private static final class Host extends Screen {
         Part a, b;
 
@@ -90,10 +90,10 @@ final class PartCheck {
         doing(() -> MC.setScreen(screen));
         boolean shown = until(() -> ready(screen.a) && ready(screen.b), 10_000);
         frames(20);
-        say(shown, "普通の画面に頁が 2 枚出る（最も長いフレーム %.0f ms）", CompatCheck.longestGap.get() / 1e6);
+        say(shown, "普通の画面にページが 2 枚出る（最も長いフレーム %.0f ms）", CompatCheck.longestGap.get() / 1e6);
         shot("part-plain");
         buttons(screen.a);
-        say(screen.b.adds == 0, "隣の頁には届かない");
+        say(screen.b.adds == 0, "隣のページには届かない");
         drag(screen.a);
         typed(screen.a);
         tabs(screen);
@@ -110,12 +110,12 @@ final class PartCheck {
 
         doing(() -> MC.setScreen(new TitleScreen()));
         sleep(6500);
-        say(open("part_a"), "別の画面の裏にある間（6.5 秒）、頁は残る");
+        say(open("part_a"), "別の画面の裏にある間（6.5 秒）、ページは残る");
         doing(() -> MC.setScreen(screen));
         frames(10);
         say(typed.equals(value(screen.a, "f")), "戻ると、打った文字がそのまま（「%s」）", value(screen.a, "f"));
         doing(() -> MC.setScreen(null));
-        say(until(() -> !open("part_a") && !open("part_b"), 8000), "画面を閉じると、少し後に頁が閉じる");
+        say(until(() -> !open("part_a") && !open("part_b"), 8000), "画面を閉じると、少し後にページが閉じる");
     }
 
     private static void inventory() {
@@ -127,7 +127,7 @@ final class PartCheck {
         };
         doing(() -> NeoForge.EVENT_BUS.addListener(ScreenEvent.Init.Post.class, init));
         doing(() -> MC.setScreen(new InventoryScreen(MC.player)));
-        say(until(() -> added[0] != null && ready(added[0]), 10_000), "Minecraft の持ち物の画面に頁を足せる");
+        say(until(() -> added[0] != null && ready(added[0]), 10_000), "Minecraft の持ち物の画面にページを足せる");
         frames(10);
         shot("part-inventory");
         Part part = added[0];
@@ -139,13 +139,13 @@ final class PartCheck {
         OnPage.click(OnPage.at(part, "#f"));
         press(InputConstants.KEY_ESCAPE, (char) 0);
         frames(5);
-        say(MC.screen != null && !on(() -> part.support().editing()), "頁の欄に打っている間の Esc は、編集だけを抜ける");
+        say(MC.screen != null && !on(() -> part.support().editing()), "ページの欄に打っている間の Esc は、編集だけを抜ける");
         press(InputConstants.KEY_ESCAPE, (char) 0);
         frames(5);
         say(MC.screen == null, "もう 1 度の Esc で、画面が閉じる");
         doing(() -> MC.setScreen(null));
         doing(() -> NeoForge.EVENT_BUS.unregister(init));
-        say(until(() -> !open("part_inventory"), 8000), "持ち物を閉じると、頁も閉じる");
+        say(until(() -> !open("part_inventory"), 8000), "持ち物を閉じると、ページも閉じる");
     }
 
     // ------------------------------------------------------------------ 確かめること
@@ -153,7 +153,7 @@ final class PartCheck {
     private static void buttons(Part part) {
         int before = part.adds;
         OnPage.click(OnPage.at(part, "#add"));
-        say(until(() -> part.adds == before + 1 && OnPage.text(part, "#n").equals("" + part.adds), 3000), "頁のボタンが効く（%s）", OnPage.text(part, "#n"));
+        say(until(() -> part.adds == before + 1 && OnPage.text(part, "#n").equals("" + part.adds), 3000), "ページのボタンが効く（%s）", OnPage.text(part, "#n"));
     }
 
     private static void drag(Part part) {
@@ -177,7 +177,7 @@ final class PartCheck {
         OnPage.click(OnPage.at(part, "#f"));
         OnPage.type("eq1");
         frames(5);
-        say("eq1".equals(value(part, "f")) && MC.screen == screen, "頁の欄に e・q・1 を打てて、画面は閉じない（「%s」）", value(part, "f"));
+        say("eq1".equals(value(part, "f")) && MC.screen == screen, "ページの欄に e・q・1 を打てて、画面は閉じない（「%s」）", value(part, "f"));
     }
 
     private static void rightOutside(Part part) {
@@ -192,7 +192,7 @@ final class PartCheck {
         buttons(part);
     }
 
-    /** 頁の品物の上で、JEI の「レシピ」のキー（JEI が入っているときだけ）。 */
+    /** ページの品物の上で、JEI の「レシピ」のキー（JEI が入っているときだけ）。 */
     private static void recipe(Part part) {
         if (!ModList.get().isLoaded("jei")) return;
         Screen screen = MC.screen;
@@ -204,7 +204,7 @@ final class PartCheck {
         String opened = MC.screen.getClass().getSimpleName();
         press(InputConstants.KEY_ESCAPE, (char) 0);
         frames(10);
-        say(opened.equals("RecipesGui") && MC.screen == screen && ready(part), "頁の品物の上で R を押すと、レシピが開き、Esc で戻る（%s）", opened);
+        say(opened.equals("RecipesGui") && MC.screen == screen && ready(part), "ページの品物の上で R を押すと、レシピが開き、Esc で戻る（%s）", opened);
         if (MC.screen != screen) doing(() -> MC.setScreen(screen));
     }
 
@@ -217,7 +217,7 @@ final class PartCheck {
             path.add(focus(screen));
         }
         say(path.equals(List.of("EditBox", "part_a#add", "part_a#f", "part_a#r", "part_a#s", "part_b#add", "part_b#f", "part_b#r", "part_b#s", "Button", "EditBox")),
-                "Tab で、Minecraft の部品と 2 枚の頁を順に回れる: %s", String.join(" → ", path));
+                "Tab で、Minecraft の部品と 2 枚のページを順に回れる: %s", String.join(" → ", path));
     }
 
     private static void list(Part part) {

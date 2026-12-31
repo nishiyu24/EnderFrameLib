@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.spongepowered.asm.mixin.Mixin;
 
-/** 頁のメニューの {@code onClose} を、閉じ終わってから呼ぶ（途中で呼ぶと、その中で開いた次の頁を Minecraft が忘れる）。 */
+/** ページのメニューの {@code onClose} を、閉じ終わってから呼ぶ（途中で呼ぶと、その中で開いた次のページを Minecraft が忘れる）。 */
 @Mixin(ServerPlayer.class)
 public abstract class ServerPlayerMixin {
 

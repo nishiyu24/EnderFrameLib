@@ -31,7 +31,7 @@ class McWorldBoundaryTest {
         }
     }
 
-    /** EnderFrameLib に触ってよい型と、そこから使ってよいパッケージ（画面・頁はクライアント、モニターのブロックは公開 API）。 */
+    /** EnderFrameLib に触ってよい型と、そこから使ってよいパッケージ（画面・ページはクライアント、モニターのブロックは公開 API）。 */
     private static final Map<String, List<String>> TOUCHES = Map.of("McWorldScreen.java", List.of(MOD + "api.", MOD + "client."), "Monitor.java", List.of(MOD + "api."));
 
     @Test

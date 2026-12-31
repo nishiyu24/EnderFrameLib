@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.jetbrains.annotations.Nullable;
 
-/** CSS の規則の書いてある所。エンジンの答えには無いので、頁の CSS から、選択子と宣言の同じものを探す。 */
+/** CSS の規則の書いてある所。エンジンの答えには無いので、ページの CSS から、選択子と宣言の同じものを探す。 */
 final class RulePlaces {
     /** @param placed 文書の中の順が分かるか（{@link CssSheet#placed}） */
     private record Known(WrittenRule rule, boolean placed) {}

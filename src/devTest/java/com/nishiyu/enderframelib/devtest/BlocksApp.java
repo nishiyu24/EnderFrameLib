@@ -35,7 +35,7 @@ public final class BlocksApp {
         });
     }
 
-    /** 頁の部品をつなぐ（論理の側から呼ぶ）。 */
+    /** ページの部品をつなぐ（論理の側から呼ぶ）。 */
     public static BlocksApp wire(Window window) {
         return new BlocksApp(window);
     }

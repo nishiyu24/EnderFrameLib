@@ -80,7 +80,7 @@ public final class EnderFrameClientInit {
         events.left(ClientWorld::leave);
         // ゲームの終了: GL の文脈が有効な描画スレッドでエンジンを閉じる（M6f-7H-7B。以前は誰も閉じなかった）
         events.exiting(ClientWorld::exitGame);
-        PageScripting.start(events, Loader.gameFolder().resolve("enderframelib/page-storage")); // 頁を閉じた後に、残した値を書く
+        PageScripting.start(events, Loader.gameFolder().resolve("enderframelib/page-storage")); // ページを閉じた後に、残した値を書く
 
         PageNotices notices = new PageNotices();
         notices.register(events, screen -> screen instanceof EnderConfigScreen);
@@ -108,7 +108,7 @@ public final class EnderFrameClientInit {
         WebHudRenderer.register(events);
         HologramRenderer.register(events);
         events.tickEnd(McHostFont::tick); // 字の送り幅（EF3-14）
-        events.tickEnd(() -> ClientViews.serverImages().tick(Util.getMillis(), ServerLink::send)); // サーバーの頁の画像（EF11-5）
+        events.tickEnd(() -> ClientViews.serverImages().tick(Util.getMillis(), ServerLink::send)); // サーバーのページの画像（EF11-5）
         // 1 フレームの論理の側（テンプレート変数・描画キュー）を描画の前に 1 回（M4-6b。描画のコードは不変のフレームを読むだけ）
         events.frameStart(() -> HostStageTimes.GAME.frame(ClientWebManager::beginFrame));
         events.frameEnd(() -> {

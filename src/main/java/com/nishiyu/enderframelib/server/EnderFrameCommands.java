@@ -70,7 +70,7 @@ public class EnderFrameCommands {
     public static final SuggestionProvider<CommandSourceStack> SUGGEST_DATAPACK_UIS = (ctx, builder) ->
             SharedSuggestionProvider.suggestResource(EnderFrameDataPackManager.getAvailableShortIds(), builder);
 
-    /** HTML の頁の ID。 */
+    /** HTML のページの ID。 */
     static final SuggestionProvider<CommandSourceStack> SUGGEST_SESSIONS = (ctx, builder) ->
             SharedSuggestionProvider.suggest(UIStateManager.pageIds(), builder);
 

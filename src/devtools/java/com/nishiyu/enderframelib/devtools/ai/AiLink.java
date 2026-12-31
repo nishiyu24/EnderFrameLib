@@ -18,14 +18,14 @@ public final class AiLink {
     /**
      * つなげるようにする。もうつなげるなら、使わせる道具だけを替える。
      *
-     * @param playing 頁だけでなく、ゲームそのものも操作してよいか
+     * @param playing ページだけでなく、ゲームそのものも操作してよいか
      */
     public synchronized void open(boolean playing) throws IOException {
         if (server == null) server = new AiServer(game, McpMain.version(), tools::call, tools::forget);
         this.playing = playing;
     }
 
-    /** 切る。つながっている相手も切れ、AI が開いた頁は閉じる。 */
+    /** 切る。つながっている相手も切れ、AI が開いたページは閉じる。 */
     public synchronized void close() {
         if (server != null) server.close();
         server = null;

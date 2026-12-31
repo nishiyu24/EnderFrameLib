@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * KubeJS の台本（{@code src/devTest/kubejs}）から作った頁（EF12-2）。名前空間を分けてあり、{@code -PefKubejs} の起動では、ここだけが流れる
+ * KubeJS の台本（{@code src/devTest/kubejs}）から作ったページ（EF12-2）。名前空間を分けてあり、{@code -PefKubejs} の起動では、ここだけが流れる
  * （ほかの試験の偽の人は、KubeJS が接続を断る。{@code scripts/check.sh} は、KubeJS の無い起動とある起動の両方を回す）。
  */
 @GameTestHolder("kubetest")
@@ -214,7 +214,7 @@ public final class KubeScriptGameTest {
         helper.succeedWhen(() -> {
             helper.assertTrue(step[0] == 1, "still reading");
             step[0] = 2;
-            act(player, before, "make", "2"); // 開いたままの頁は、そのまま動く
+            act(player, before, "make", "2"); // 開いたままのページは、そのまま動く
             same(helper, 2, player.containerMenu.getSlot(2).getItem().getCount(), "a page that stayed open");
             same(helper, 1, log.get("actions"), "the handlers of one action");
             UIStateImpl shop = shown(helper, player, "shop");
@@ -241,12 +241,12 @@ public final class KubeScriptGameTest {
                 .orElseThrow(() -> new IllegalStateException("no page '" + name + "': " + shownTo(player)));
     }
 
-    /** 見ている頁。入ったときに台本が出す HUD（hud.js の {@code hello}）は除く。 */
+    /** 見ているページ。入ったときに台本が出す HUD（hud.js の {@code hello}）は除く。 */
     private static List<UIStateImpl> shownTo(ServerPlayer player) {
         return UIStateManager.stateIds().stream().map(UIStateManager::find).filter(state -> state.isViewer(player) && !state.instanceId().startsWith("kubejs_hud_hello")).toList();
     }
 
-    /** {@code name} のコマンドを流し、増えた頁を返す。 */
+    /** {@code name} のコマンドを流し、増えたページを返す。 */
     private static UIStateImpl shown(GameTestHelper helper, ServerPlayer player, String name) {
         run(player, name);
         return shownTo(player).stream().filter(state -> state.name().equals("kubetest:" + name)).findFirst()

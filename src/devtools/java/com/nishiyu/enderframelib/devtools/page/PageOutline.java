@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 
-/** 頁の木を、開いた枝だけ平らに並べる（EF13-12）。閉じた枝の中は読まないので、要素の多い頁でも、見せる分の仕事しか無い。 */
+/** ページの木を、開いた枝だけ平らに並べる（EF13-12）。閉じた枝の中は読まないので、要素の多いページでも、見せる分の仕事しか無い。 */
 final class PageOutline {
     /** 1 つの属性の値と、文字の長さの上限。 */
     private static final int TEXT = 60;
@@ -20,7 +20,7 @@ final class PageOutline {
     private PageOutline() {}
 
     /**
-     * 今の頁（論理の側）。
+     * 今のページ（論理の側）。
      *
      * @param open   開いておく要素（null なら、初めて見せる形）
      * @param reveal この要素の行が出るように、外の要素を開く

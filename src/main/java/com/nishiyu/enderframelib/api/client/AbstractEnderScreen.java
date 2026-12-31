@@ -241,7 +241,7 @@ public class AbstractEnderScreen extends Screen implements EnderScreen {
 
     @Override
     public void removed() {
-        // 表示から外れただけでは頁を閉じない（別の画面から戻ることがある。戻らなければ少し後に閉じる。EF2-1）
+        // 表示から外れただけではページを閉じない（別の画面から戻ることがある。戻らなければ少し後に閉じる。EF2-1）
         support.removed(() -> ScreenSupport.Comeback.UNKNOWN);
         super.removed();
     }

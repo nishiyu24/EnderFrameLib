@@ -155,7 +155,7 @@ class RateLimitKeyTest {
     }
 
     @Test
-    @DisplayName("チャンネルの名前を回す購読は止まり、上限いっぱいの 64 チャンネルを使う頁は全て購読できる")
+    @DisplayName("チャンネルの名前を回す購読は止まり、上限いっぱいの 64 チャンネルを使うページは全て購読できる")
     void subscriptionsAreCappedButAFullPageSubscribes() {
         for (int i = 0; i < 64; i++) ServerPayloadHandler.subscribe(player, new SubscribeC2SPacket("page:" + i), T0);
         assertEquals(64, ServerPubSubManager.subscriberMapSize());

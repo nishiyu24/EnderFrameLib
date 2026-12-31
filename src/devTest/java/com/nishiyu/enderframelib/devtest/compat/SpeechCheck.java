@@ -114,7 +114,7 @@ final class SpeechCheck {
     private static void rod() {
         HEARD.clear();
         PagesCheck.server(DisplayRodMenu::openForAir);
-        say(until(() -> on(() -> MC.screen instanceof UiScreen) && heard("ディスプレイ制御棒"), 8000), "制御棒のメニューを開くと、頁の題を読む（%s）", HEARD);
+        say(until(() -> on(() -> MC.screen instanceof UiScreen) && heard("ディスプレイ制御棒"), 8000), "制御棒のメニューを開くと、ページの題を読む（%s）", HEARD);
         say(!heard("ページ."), "題の届く前に、仮の名前を読まない");
         String first = press(InputConstants.KEY_TAB), second = press(InputConstants.KEY_TAB);
         say(first.startsWith("閉じるボタン") && second.startsWith("フローティング画面ボタン：オン"), "ボタンを読む（%s ／ %s）", first, second);

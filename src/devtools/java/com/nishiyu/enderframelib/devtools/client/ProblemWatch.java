@@ -24,17 +24,17 @@ import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 開いている頁を見て回り、間違いが見つかったら、チャットで 1 行知らせる（EF13-2）。DevTools が効いている間だけ（{@link DevTools#active}）。
+ * 開いているページを見て回り、間違いが見つかったら、チャットで 1 行知らせる（EF13-2）。DevTools が効いている間だけ（{@link DevTools#active}）。
  * Minecraft のスレッドだけ。
  */
 final class ProblemWatch implements PanelProblems {
-    /** 見て回る間隔（ティック）。頁の CSS と画像が出揃うのも待つ。 */
+    /** 見て回る間隔（ティック）。ページの CSS と画像が出揃うのも待つ。 */
     static final int EVERY = 20;
-    /** 頁を 1 度読む間に、間違いが増えたことを知らせる数の上限。毎回違う文の失敗で、チャットを埋めない。 */
+    /** ページを 1 度読む間に、間違いが増えたことを知らせる数の上限。毎回違う文の失敗で、チャットを埋めない。 */
     static final int MOST_TOLD = 3;
     static final String LIST = "/ef dev problems";
 
-    /** 頁 1 枚について知っていること。 */
+    /** ページ 1 枚について知っていること。 */
     private static final class Seen {
         int version = -1, checked = -1;
         @Nullable CompletableFuture<PageCheck> check;
@@ -78,7 +78,7 @@ final class ProblemWatch implements PanelProblems {
 
     @Override public List<PageProblem> of(OpenPage page) { return problems(page); }
 
-    /** 全ての頁を 1 度見る。 */
+    /** 全てのページを 1 度見る。 */
     void look() {
         for (OpenPage page : OpenPage.all()) {
             Seen seen = seen(page);
@@ -123,7 +123,7 @@ final class ProblemWatch implements PanelProblems {
         return seen == null || seen.checked != page.files().version() ? 0 : seen.all.size();
     }
 
-    /** 頁のファイルを調べた答え（まだなら null）。 */
+    /** ページのファイルを調べた答え（まだなら null）。 */
     @Override
     public @Nullable PageCheck check(OpenPage page) {
         problems(page);
@@ -131,12 +131,12 @@ final class ProblemWatch implements PanelProblems {
         return check.isDone() && !check.isCompletedExceptionally() ? check.join() : null;
     }
 
-    /** 間違いのある頁を、チャットの行に（無ければ、無いと言う 1 行）。全ての頁を調べ終えてから、Minecraft のスレッドで渡す。 */
+    /** 間違いのあるページを、チャットの行に（無ければ、無いと言う 1 行）。全てのページを調べ終えてから、Minecraft のスレッドで渡す。 */
     void list(Consumer<Component> to) {
         List<OpenPage> open = OpenPage.all();
         open.forEach(this::problems);
         CompletableFuture<?>[] checks = open.stream().map(page -> seen(page).check).toArray(CompletableFuture[]::new);
-        CompletableFuture.allOf(checks).completeOnTimeout(null, 2, TimeUnit.SECONDS).whenCompleteAsync((done, closed) -> { // 途中で閉じた頁は、分かっている分だけ
+        CompletableFuture.allOf(checks).completeOnTimeout(null, 2, TimeUnit.SECONDS).whenCompleteAsync((done, closed) -> { // 途中で閉じたページは、分かっている分だけ
             Map<String, List<PageProblem>> found = new LinkedHashMap<>();
             for (OpenPage page : open) found.put(page.summary().id(), problems(page));
             ProblemLines.all(found).forEach(to);

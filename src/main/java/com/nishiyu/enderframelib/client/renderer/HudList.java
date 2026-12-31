@@ -49,7 +49,7 @@ public final class HudList {
         ClientWebManager.closeIfUnused(session);
     }
 
-    /** 頁 {@code sessionId} を閉じた。残すと、同じ ID で次に開いた画面が、HUD にも出る。 */
+    /** ページ {@code sessionId} を閉じた。残すと、同じ ID で次に開いた画面が、HUD にも出る。 */
     public static void closed(String sessionId) {
         SHOWN.remove(sessionId);
     }

@@ -261,7 +261,7 @@ final class ShelfCheck {
 
     private static String row(String kind) { return ".world[data-id=\"" + (kind.isEmpty() ? "" : PREFIX + kind) + "\"]"; }
 
-    /** 頁の要素の真ん中（出るまで待つ）。 */
+    /** ページの要素の真ん中（出るまで待つ）。 */
     private static Spot find(Playing s, String selector) {
         Spot[] at = {null};
         if (!until(() -> {

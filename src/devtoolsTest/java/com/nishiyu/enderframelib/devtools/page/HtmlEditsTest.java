@@ -31,7 +31,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 開いている頁の HTML を書き替え、元のファイルへ保存する（EF13-9）。置いた頁のフォルダーの、本物のファイルで。 */
+/** 開いているページの HTML を書き替え、元のファイルへ保存する（EF13-9）。置いたページのフォルダーの、本物のファイルで。 */
 class HtmlEditsTest {
     private static final String ID = "devtools_html_edits";
     private static final String REFUSED = "enderframelib_devtools.panel.edit.";
@@ -123,7 +123,7 @@ class HtmlEditsTest {
     private WrittenElement written(String selector) { return new OpenPage(session).facts(handle(selector)).join().orElseThrow().written(); }
 
     @Test
-    @DisplayName("属性を替えるとすぐ頁に出て、保存すると、ファイルのその値だけが変わる。打った字と一覧の行は残る")
+    @DisplayName("属性を替えるとすぐページに出て、保存すると、ファイルのその値だけが変わる。打った字と一覧の行は残る")
     void anAttributeIsOneValueInTheFile() throws IOException {
         ElementHandle top = handle("#top");
         assertEquals(top, done(edits.html().attribute(top, "class", "small")), "同じ要素のまま");
@@ -214,7 +214,7 @@ class HtmlEditsTest {
     }
 
     @Test
-    @DisplayName("書けないものは、頁もファイルもそのままで、訳を言う")
+    @DisplayName("書けないものは、ページもファイルもそのままで、訳を言う")
     void saysWhatCannotBeChanged() {
         onPage(() -> {
             Element made = session.dom().createElement("em");
@@ -223,7 +223,7 @@ class HtmlEditsTest {
         });
         assertEquals(REFUSED + "made", refused(edits.html().attribute(handle("em"), "class", "x")));
         assertNull(written("em"));
-        assertEquals(REFUSED + "made", refused(edits.html().remove(handle("body"))), "この頁は body を書いていない");
+        assertEquals(REFUSED + "made", refused(edits.html().remove(handle("body"))), "このページは body を書いていない");
         assertEquals(REFUSED + "holds_nothing", refused(edits.html().inside(handle("#name"), "<b></b>")));
         assertEquals(REFUSED + "attribute.twice", refused(edits.html().attributes(handle("#top"), "class=x")));
         assertEquals(REFUSED + "unreadable.attribute", refused(edits.html().attributes(handle("#top"), "><b")));
@@ -235,7 +235,7 @@ class HtmlEditsTest {
     }
 
     @Test
-    @DisplayName("サーバーが開いた頁: 保存した後にサーバーが同じ頁を送り直しても、足した要素は 1 つのまま")
+    @DisplayName("サーバーが開いたページ: 保存した後にサーバーが同じページを送り直しても、足した要素は 1 つのまま")
     void aPageOfTheServerIsNotChangedTwice() throws IOException {
         served("pages:shop.html");
         done(edits.html().inside(handle("#list"), "<li id=last>end</li>"));
@@ -251,7 +251,7 @@ class HtmlEditsTest {
     }
 
     @Test
-    @DisplayName("HTML のファイルがここに無いサーバーの頁も、頁の上では直せる（保存する物は無い）")
+    @DisplayName("HTML のファイルがここに無いサーバーのページも、ページの上では直せる（保存する物は無い）")
     void editsAPageWithoutAFile() {
         served("far:shop.html");
         done(edits.html().attribute(handle("#top"), "class", "small"));

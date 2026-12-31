@@ -36,7 +36,7 @@ public final class DocumentCss {
         return linkElements(doc).stream().map(el -> el.getAttribute("href")).toList();
     }
 
-    /** ファイル {@code at}（無ければ null）の頁の {@link #links} の先の CSS だけ（サーバーが送る前に引く。{@code <style>} は木と一緒に運ぶ）。 */
+    /** ファイル {@code at}（無ければ null）のページの {@link #links} の先の CSS だけ（サーバーが送る前に引く。{@code <style>} は木と一緒に運ぶ）。 */
     public static String linkedCss(@Nullable String at, List<String> links) {
         StringBuilder css = new StringBuilder();
         for (String link : links) {
@@ -47,7 +47,7 @@ public final class DocumentCss {
     }
 
     /**
-     * 頁はそのままで、{@code names} の CSS を読み直させる。{@code <link>} の先でないもの（{@code @import} の先）が混ざっていれば、何もせずに偽。
+     * ページはそのままで、{@code names} の CSS を読み直させる。{@code <link>} の先でないもの（{@code @import} の先）が混ざっていれば、何もせずに偽。
      */
     public static boolean readAgain(Document doc, Set<String> names) {
         if (!links(doc).containsAll(names)) return false;

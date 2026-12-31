@@ -28,7 +28,7 @@ public final class UiRequests {
 
     private UiRequests() {}
 
-    /** 映そうとしている UI の頁を渡す。見せてよいと分かってから、作り直しと閲覧者への登録をする（I-7）。 */
+    /** 映そうとしている UI のページを渡す。見せてよいと分かってから、作り直しと閲覧者への登録をする（I-7）。 */
     public static void request(ServerPlayer player, String id) {
         if (!UiAccess.mayRequest(player, id)) {
             EnderFrameLib.LOGGER.debug("UI の要求を拒否しました: {}", id);
@@ -39,9 +39,9 @@ public final class UiRequests {
     }
 
     /**
-     * 頁の動作を配る。{@code UIState.onAction} の handler があればそれだけが受け、無ければ、開いているメニュー・画面のブロック・提供元の順に渡す。
+     * ページの動作を配る。{@code UIState.onAction} の handler があればそれだけが受け、無ければ、開いているメニュー・画面のブロック・提供元の順に渡す。
      *
-     * @return 受け付けたら true（形が違う・見せてよい人でない・頁に無い動作は false）
+     * @return 受け付けたら true（形が違う・見せてよい人でない・ページに無い動作は false）
      */
     public static boolean act(ServerPlayer player, UiActionC2SPacket packet) {
         if (player == null || player.hasDisconnected()) return false;

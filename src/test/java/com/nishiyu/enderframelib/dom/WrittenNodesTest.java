@@ -18,7 +18,7 @@ class WrittenNodesTest {
 
     private static Element root(String html) { return read(html).getDocumentElement(); }
 
-    /** 動いた後の頁: 一覧の行が 3 つ、値、スクリプトが足した要素。 */
+    /** 動いた後のページ: 一覧の行が 3 つ、値、スクリプトが足した要素。 */
     private static Document running() {
         Document live = read(HTML);
         Element list = (Element) live.querySelector("ul");

@@ -25,7 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * ツールチップの頁 1 つの入れ物（EF8-7）: 品物を替えた後、その品物の絵が出来るまでは出さない。出すときは、いつも今の品物の絵。絵は、確定した
+ * ツールチップのページ 1 つの入れ物（EF8-7）: 品物を替えた後、その品物の絵が出来るまでは出さない。出すときは、いつも今の品物の絵。絵は、確定した
  * フレームの箱の大きさで見分ける。
  */
 class TipPageTest {
@@ -81,7 +81,7 @@ class TipPageTest {
 
     private void until(Content content, Target at) {
         for (int i = 0; i < 6; i++) if (frame(content, at) == Show.PAGE) return;
-        throw new AssertionError("6 フレーム待っても頁が出ない");
+        throw new AssertionError("6 フレーム待ってもページが出ない");
     }
 
     @Test
@@ -120,7 +120,7 @@ class TipPageTest {
         }
     }
 
-    /** 値の同じ品物へ移っても、頁は変わらないので、新しいフレームを待たない。 */
+    /** 値の同じ品物へ移っても、ページは変わらないので、新しいフレームを待たない。 */
     @Test
     void anItemWithTheSameValuesIsShownAtOnce() {
         until(percent(40), at(0, "pickaxe"));
@@ -128,7 +128,7 @@ class TipPageTest {
         assertEquals(Show.PAGE, look(percent(40), at(1, "pickaxe")));
     }
 
-    /** 頁が使わない値だけが違っても、絵の変わらないフレームを待ち続けない。 */
+    /** ページが使わない値だけが違っても、絵の変わらないフレームを待ち続けない。 */
     @Test
     void valuesThatThePageDoesNotUseDoNotHoldItBack() {
         until(percent(40), at(0, "pickaxe"));
@@ -157,7 +157,7 @@ class TipPageTest {
         assertEquals(Show.PAGE, look(percent(89), new Target(null, "pickaxe", "damage 701", 30, 10)), "マウスが動いていなければ、同じ品物の値が変わっただけ");
     }
 
-    /** 種類の違う頁は、同じ入れ物に読み込む。前の頁の絵も、前の頁だけの値も残さない。 */
+    /** 種類の違うページは、同じ入れ物に読み込む。前のページの絵も、前のページだけの値も残さない。 */
     @Test
     void anotherPageIsReadIntoTheSameSession() {
         until(percent(40), at(0, "pickaxe"));
@@ -167,7 +167,7 @@ class TipPageTest {
         for (int i = 0; i < 6 && show != Show.PAGE; i++) show = frame(content, at(1, "sword"));
         assertEquals(Show.PAGE, show);
         assertEquals(33, page.width());
-        assertEquals("x", read(() -> page.session().dom().getBody().getTextContent().strip()), "前の頁の percent は消えている");
+        assertEquals("x", read(() -> page.session().dom().getBody().getTextContent().strip()), "前のページの percent は消えている");
         until(percent(40), at(0, "pickaxe"));
         assertEquals(40, page.width());
     }
@@ -195,7 +195,7 @@ class TipPageTest {
         until(percent(40), at(0, "pickaxe"));
     }
 
-    /** Minecraft とほかの MOD の行は、色と飾りごと頁に入る。 */
+    /** Minecraft とほかの MOD の行は、色と飾りごとページに入る。 */
     @Test
     void theLinesKeepTheirStyle() {
         List<FormattedText> rows = List.of(
@@ -218,7 +218,7 @@ class TipPageTest {
         assertEquals("<div><br></div><div><span style=\"color: #aaaaaa;\">Power </span><span style=\"color: #ff5555; font-weight: bold;\">IV</span></div>"
                 + "<div><span style=\"text-decoration: underline line-through;\">&nbsp;7 &lt;b&gt;Attack&lt;/b&gt;</span></div>", inside("lines"));
 
-        // 読み直した頁（資源の再読込・開いたまま直したファイル）にも、行を入れ直す
+        // 読み直したページ（資源の再読込・開いたまま直したファイル）にも、行を入れ直す
         page.session().post(() -> page.session().loadLocalHtml(PAGE.page(), null, 200, 100));
         step();
         assertEquals("", read(() -> page.session().dom().getElementById("name").getInnerHTML()));

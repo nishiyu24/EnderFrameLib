@@ -13,7 +13,7 @@ public final class ItemSurfacePlacement {
         return context.firstPerson() ? Math.min(spec.widthBlocks(), spec.firstPersonWidthBlocks()) : spec.widthBlocks();
     }
 
-    /** 面の左上の角のアイテム空間での位置 {@code {x, y, z}}。{@code aspect} は頁の高さ / 幅（セッションを読み込んだときの解像度）。 */
+    /** 面の左上の角のアイテム空間での位置 {@code {x, y, z}}。{@code aspect} はページの高さ / 幅（セッションを読み込んだときの解像度）。 */
     public static float[] origin(ItemSurfaceSpec spec, ItemDisplayContext context, float aspect) {
         float w = width(spec, context), h = w * aspect;
         return switch (spec.anchor()) {

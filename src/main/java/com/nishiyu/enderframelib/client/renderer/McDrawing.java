@@ -255,7 +255,7 @@ public final class McDrawing {
 
     /**
      * {@code task} の後に、Minecraft の描画先と視野を前のものへ戻す。{@code RenderTarget} は作る・消す・捨てるときに窓（0）を描画先にして
-     * 戻さないので、テクスチャを作る前から捨てた後までを囲む。戻さないと、続けて貼る頁が窓へ描かれて Minecraft の画面の転送で消え、
+     * 戻さないので、テクスチャを作る前から捨てた後までを囲む。戻さないと、続けて貼るページが窓へ描かれて Minecraft の画面の転送で消え、
      * 新しい文字・品物が見えたフレームだけ画面が光る。
      */
     private static void keepingTarget(Runnable task) {

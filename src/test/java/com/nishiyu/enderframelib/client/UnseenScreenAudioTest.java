@@ -61,7 +61,7 @@ class UnseenScreenAudioTest {
         }
     }
 
-    /** 音の聞こえる動画の頁は、背を向けたままでも閉じない。以前は 130 秒で頁ごと閉じ、音楽が止まった（EF4-4）。 */
+    /** 音の聞こえる動画のページは、背を向けたままでも閉じない。以前は 130 秒でページごと閉じ、音楽が止まった（EF4-4）。 */
     @Test
     void aPageThatIsHeardIsNotClosedAsUnused() {
         assertFalse(closedWhileHeard("<video src='efcheck:none.mp4'></video>", 5));

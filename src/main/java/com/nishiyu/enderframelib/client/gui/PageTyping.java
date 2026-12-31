@@ -11,8 +11,8 @@ import net.minecraft.client.renderer.Rect2i;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁の欄に打つ間のキーを、ほかの MOD の受け手より先に頁へ渡す（EF7-5）。レシピを見る MOD は Minecraft の欄しか欄と見ないので、品物の上に
- * ポインターがあると、頁の欄に打った「r」でレシピを開く。頁の外を押したら頁の欄から離れ、頁を押したら画面のほかの部品から離れる
+ * ページの欄に打つ間のキーを、ほかの MOD の受け手より先にページへ渡す（EF7-5）。レシピを見る MOD は Minecraft の欄しか欄と見ないので、品物の上に
+ * ポインターがあると、ページの欄に打った「r」でレシピを開く。ページの外を押したらページの欄から離れ、ページを押したら画面のほかの部品から離れる
  * （打つ先は、いつも最後に押した所）。
  */
 public final class PageTyping {
@@ -21,12 +21,12 @@ public final class PageTyping {
     /** 受け手を登録する（クライアントの初期化が 1 回呼ぶ）。キーは {@code KeyboardHandlerMixin} が渡す。 */
     public static void register(ClientEvents events) { events.screenPressedFirst(PageTyping::pressed); }
 
-    /** 頁に重ねた道具のキーか、欄に打っているキーなら、渡して true（ほかの受け手には見せない）。 */
+    /** ページに重ねた道具のキーか、欄に打っているキーなら、渡して true（ほかの受け手には見せない）。 */
     public static boolean take(KeyPress press) {
         if (PageTool.get().key(press)) return true;
         Screen screen = press.screen();
         EnderScreen page = typed(screen);
-        if (page == null || page != screen && press.is(InputConstants.KEY_ESCAPE)) return false; // 部品の頁の Esc は PageParts が受ける
+        if (page == null || page != screen && press.is(InputConstants.KEY_ESCAPE)) return false; // 部品のページの Esc は PageParts が受ける
         GuiEventListener other = page == screen ? screen.getFocused() : null; // ほかの MOD が画面に足した部品（EMI の検索の欄など）
         if (other != null && other.isFocused()) return false;
         screen.afterKeyboardAction();
@@ -34,7 +34,7 @@ public final class PageTyping {
         return true;
     }
 
-    /** 頁の欄に打っているか。 */
+    /** ページの欄に打っているか。 */
     public static boolean typing(@Nullable Screen screen) { return screen != null && typed(screen) != null; }
 
     static void pressed(Screen screen, double x, double y, int button) {
@@ -44,7 +44,7 @@ public final class PageTyping {
         if (page != null) page.unfocusWebInput();
     }
 
-    /** 欄に打っている頁（無ければ null）。 */
+    /** 欄に打っているページ（無ければ null）。 */
     private static @Nullable EnderScreen typed(Screen screen) {
         EnderScreen page = screen instanceof EnderScreen whole ? whole : PageParts.focused(screen);
         return page != null && page.support().editing() ? page : null;

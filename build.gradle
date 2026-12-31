@@ -33,9 +33,9 @@ def kubeJs = kubeJsVersion ? ["dev.latvian.mods:kubejs-neoforge:${kubeJsVersion}
 // -PefNeo=<版>: 組んである配布 JAR（build/libs）を、別の版の NeoForge で動かす（runPackagedGameTestServer・runPackagedClient。EF7-1）。
 // 配布 JAR は neo_version で組んだまま替えない。作る物は build/neo-<版> に分け、普段の NeoForge の成果物を作り直させない
 def builtJar = file("build/libs/${mod_id}-${mod_version}.jar")
-def devtoolsId = "${mod_id}_devtools" // 頁を作る人の道具の MOD（src/devtools。EF13-7）。JAR と Maven の名前も同じ
+def devtoolsId = "${mod_id}_devtools" // ページを作る人の道具の MOD（src/devtools。EF13-7）。JAR と Maven の名前も同じ
 def builtDevtoolsJar = file("build/libs/${devtoolsId}-${mod_version}.jar")
-def gametestId = "${mod_id}_gametest" // GameTest と、試験の頁・動画の MOD（src/gametest。EF13-11）。配らないので、JAR は build/gametest に作る
+def gametestId = "${mod_id}_gametest" // GameTest と、試験のページ・動画の MOD（src/gametest。EF13-11）。配らないので、JAR は build/gametest に作る
 def builtGametestJar = file("build/gametest/${gametestId}-${mod_version}.jar")
 def otherNeo = project.findProperty('efNeo')?.toString()
 // 流す GameTest の名前空間。DevTools の要る試験は、それが載っている起動だけで流す（開発の起動にはいつも載る）
@@ -103,11 +103,11 @@ base {
 java.toolchain.languageVersion = JavaLanguageVersion.of(otherMc ? mcValue('java').toInteger() : 21)
 
 // 開発の起動（runClient・runGameTestServer ほか。下の mods の束）だけに載せる試験用サイト（docs/TEST_SPEC_DRAG_DROP.html）。
-// 頁・振る舞いとも MOD の devTest 側で完結させ、公開 API（web・extension）だけを使う（M6f-7T）。MOD の JAR は main の出力だけを
+// ページ・振る舞いとも MOD の devTest 側で完結させ、公開 API（web・extension）だけを使う（M6f-7T）。MOD の JAR は main の出力だけを
 // 取り込むので、ここは配布物に入らない（提供元が無いので、配布物のセッションには何も足されない）
 sourceSets {
     packaged {} // 中身は無い。配布 JAR の起動（packaged*）のクラスパスになる
-    // 頁を作る人の道具。いつも同じ版の本体と組で動くので、本体の内部の型も使う。本体と本体の試験（test）のクラスパスには載せない
+    // ページを作る人の道具。いつも同じ版の本体と組で動くので、本体の内部の型も使う。本体と本体の試験（test）のクラスパスには載せない
     devtools {
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
@@ -116,7 +116,7 @@ sourceSets {
         compileClasspath += sourceSets.main.output + sourceSets.devtools.output
         runtimeClasspath += sourceSets.main.output + sourceSets.devtools.output
     }
-    // ゲームの中の試験と、試験の頁・動画。開発の起動と、配布 JAR の GameTest サーバーに載せる。DevTools の型を使ってよいのは gametest.devtools だけ
+    // ゲームの中の試験と、試験のページ・動画。開発の起動と、配布 JAR の GameTest サーバーに載せる。DevTools の型を使ってよいのは gametest.devtools だけ
     gametest {
         compileClasspath += sourceSets.main.output + sourceSets.devtools.output
         runtimeClasspath += sourceSets.main.output
@@ -139,7 +139,7 @@ configurations {
 dependencies {
     // 試験用サイトの振る舞いを MOD のセッションで確かめる（BlocksTestSiteTest）
     testImplementation files(sourceSets.devTest.output)
-    // 試験の頁と動画（AnimationTestSiteTest・OsVideoDecoderTest ほか）
+    // 試験のページと動画（AnimationTestSiteTest・OsVideoDecoderTest ほか）
     testRuntimeOnly files(sourceSets.gametest.output.resourcesDir) { builtBy 'processGametestResources' }
     // JEI との連携（client/jei）と、その実機の確認（devTest の JeiCheck）。API だけでコンパイルし、試験も API の型で組む
     compileOnly "mezz.jei:jei-${mc}-neoforge-api:${mcValue('jei_api_version')}"
@@ -324,7 +324,7 @@ neoForge {
 }
 
 // GameTest のサーバーは、MOD を読み込めないと、試験を 1 件も流さずに 0（成功）で終わることがある。通った件数がログに無ければ落とす
-// -PefKubejs: KubeJS の見本の台本と頁（src/devTest/kubejs と、配る見本の examples/kubejs）を、起動のゲームのディレクトリへ写す（EF12-2）
+// -PefKubejs: KubeJS の見本の台本とページ（src/devTest/kubejs と、配る見本の examples/kubejs）を、起動のゲームのディレクトリへ写す（EF12-2）
 if (project.hasProperty('efKubejs')) ['gameTestServer', 'mcworldClient', 'mcworldServer'].each { runName ->
     def scripts = tasks.register("kubejsScriptsFor${runName.capitalize()}", Copy) {
         from('src/devTest/kubejs')

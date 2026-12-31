@@ -24,14 +24,14 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 頁の共有テクスチャを、Minecraft 26 のテクスチャと、世界へ貼る描き方（{@link RenderType}）として見せる。描画スレッドだけで使う。
+ * ページの共有テクスチャを、Minecraft 26 のテクスチャと、世界へ貼る描き方（{@link RenderType}）として見せる。描画スレッドだけで使う。
  */
 final class PageTexture extends AbstractTexture {
     /** 最後に使ったのが古い順。これを超えたら、古いものから忘れる（番号の物はエンジンが消す）。 */
     private static final int KEEP = 256;
     private static final Map<Integer, PageTexture> PAGES = new LinkedHashMap<>(16, 0.75f, true);
 
-    /** 頁を世界に貼る: 事前乗算で重ね、奥行きを比べて書き、両面を描く。 */
+    /** ページを世界に貼る: 事前乗算で重ね、奥行きを比べて書き、両面を描く。 */
     private static final RenderPipeline WORLD = RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
             .withLocation(name("pipeline/page"))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
@@ -41,7 +41,7 @@ final class PageTexture extends AbstractTexture {
 
     private final int id, width, height;
     private final Identifier location;
-    /** 元の大きさの絵だけの見せ方。Minecraft の読み方（GlSampler）は必ず小さな絵も要るので、作っていない頁を {@link #textureView} で読むと真っ黒になる。 */
+    /** 元の大きさの絵だけの見せ方。Minecraft の読み方（GlSampler）は必ず小さな絵も要るので、作っていないページを {@link #textureView} で読むと真っ黒になる。 */
     private final GpuTextureView fullSize;
     private RenderType worldType;
 

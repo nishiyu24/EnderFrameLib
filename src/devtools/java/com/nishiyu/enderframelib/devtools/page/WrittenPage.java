@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 
-/** 今の頁と、その HTML の本文（EF13-9）。生きた要素から、書いてある所を答える。論理の側だけで、その場で使い切る（頁は動く）。 */
+/** 今のページと、その HTML の本文（EF13-9）。生きた要素から、書いてある所を答える。論理の側だけで、その場で使い切る（ページは動く）。 */
 final class WrittenPage {
     /** 中身を書けない要素。 */
     private static final Set<String> EMPTY = Set.of("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr");
@@ -26,7 +26,7 @@ final class WrittenPage {
         nodes = new WrittenNodes(session.dom().getDocumentElement(), text.document.getDocumentElement());
     }
 
-    /** 頁の HTML を読み、同じ本文の間は使い回す。論理の側だけ。 */
+    /** ページの HTML を読み、同じ本文の間は使い回す。論理の側だけ。 */
     static final class Reader {
         private final SessionContext session;
         private PageFiles.@Nullable Used file;
@@ -35,7 +35,7 @@ final class WrittenPage {
 
         Reader(SessionContext session) { this.session = session; }
 
-        /** @param again ファイルを必ず読み直す（書き替える前。見せるだけなら、頁が読み直すまで前の本文でよい） */
+        /** @param again ファイルを必ず読み直す（書き替える前。見せるだけなら、ページが読み直すまで前の本文でよい） */
         WrittenPage page(boolean again) {
             if (file == null || again || session.files().version() != version) {
                 version = session.files().version();
@@ -47,7 +47,7 @@ final class WrittenPage {
         }
     }
 
-    /** 頁の HTML の、今の本文（ファイルがここに無いサーバーの頁なら、送られてきた本文）。 */
+    /** ページの HTML の、今の本文（ファイルがここに無いサーバーのページなら、送られてきた本文）。 */
     static String text(SessionContext session) {
         String html = session.files().page().file().text();
         return html.isEmpty() ? session.sync().html() : html;

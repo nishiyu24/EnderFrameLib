@@ -2,7 +2,7 @@
 
   python -I scripts/join-check.py [--kubejs] [--mc 26.1.2] [組…]
 
---kubejs は、この MOD のクライアントに KubeJS と見本の台本を載せ、クライアントの台本の頁も見る（EF12-4）。
+--kubejs は、この MOD のクライアントに KubeJS と見本の台本を載せ、クライアントの台本のページも見る（EF12-4）。
 
 組（省略すると全部を上から順に。起きている Minecraft は、いつもサーバー 1 つとクライアント 1 つまで。ほかの Minecraft が動いていないときに流す）:
   to-vanilla    この MOD のクライアント → 素の Minecraft のサーバー
@@ -184,7 +184,7 @@ def neo_server():
 def mod_server():
     at = fresh('modServer')
     properties(at)
-    pages = at / 'enderframelib/pages' # 本体は見本の頁を持たないので、サーバーのフォルダーに置く
+    pages = at / 'enderframelib/pages' # 本体は見本のページを持たないので、サーバーのフォルダーに置く
     pages.mkdir(parents=True, exist_ok=True)
     pages.joinpath('join.html').write_text('<p id="n">join</p>', 'utf-8')
     return gradle('modServer', 'runPackagedServer')
@@ -293,16 +293,16 @@ def from_vanilla(server):
         time.sleep(5)
         say(inside(), '素の Minecraft のクライアントから: 5 秒たっても切断されない')
         opened = rcon('ef open @a pages:join') + rcon('ef hud set @a pages:join')
-        say("Opened UI 'pages:join'" in opened and "Set HUD 'pages:join'" in opened, f'素の Minecraft のクライアントから: 頁を開く命令が通る（{opened.strip()}）')
+        say("Opened UI 'pages:join'" in opened and "Set HUD 'pages:join'" in opened, f'素の Minecraft のクライアントから: ページを開く命令が通る（{opened.strip()}）')
         time.sleep(3)
-        say(inside(), '素の Minecraft のクライアントから: 頁を開く命令が来ても切断されない')
+        say(inside(), '素の Minecraft のクライアントから: ページを開く命令が来ても切断されない')
     finally: client.stop()
 
 
 def from_neo(server): refused(server, neo_client(), 'MOD の無い NeoForge のクライアントから', 'enderframelib', 'neoforge.network')
 
 def tools_to_mod(server):
-    """遊ぶ人だけのサーバーに、頁を作る人が DevTools を入れたまま入れる。"""
+    """遊ぶ人だけのサーバーに、ページを作る人が DevTools を入れたまま入れる。"""
     client = mod_client(f'-PefJvm=compat.check=join,compat.tools=true,compat.server=127.0.0.1:{PORT}')
     try:
         until(lambda: '[compat] 合 サーバーに' in client.text() or not client.alive(), 240)

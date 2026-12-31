@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
  * @param value     欄に今入っている値（欄でなければ null。パスワードの欄は、字の数だけの {@code •}）
  * @param computed  算出スタイルのうち、見た目に効いているもの（{@link #SHOWN} の順。初めの値のままなら入らない）
  * @param inherited 受け継いだ文字の色と書体: 名前 → 書いてある所
- * @param written   頁の HTML に書いてある姿（Java やスクリプトが作った要素と、どれか決められない要素なら null）
+ * @param written   ページの HTML に書いてある姿（Java やスクリプトが作った要素と、どれか決められない要素なら null）
  */
 public record ElementFacts(PageNode node, @Nullable ElementReport report, @Nullable String value, Map<String, String> computed, Map<String, Inherited> inherited,
                            @Nullable WrittenElement written) {

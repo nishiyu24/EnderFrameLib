@@ -22,7 +22,7 @@ import java.util.function.Supplier;
  * <p>置いたときにプレイヤーの方を向き、隣り合うブロックと 1 枚の画面にまとまる。壊したときは残りを組み直す。
  * 向きはブロックエンティティが持つので、blockstate には property が要らない（モデルは普通の 1 枚でよい）。</p>
  *
- * <p>頁が映っている間、正面への攻撃・使用・ホイールは頁へ届き、ブロックには届かない。しゃがんでいるプレイヤーは、普通に壊せて使える
+ * <p>ページが映っている間、正面への攻撃・使用・ホイールはページへ届き、ブロックには届かない。しゃがんでいるプレイヤーは、普通に壊せて使える
  * （見るだけの画面にするには {@link com.nishiyu.enderframelib.api.WebScreenBlockEntity#isInteractive} で false を返す）。</p>
  *
  * <pre>{@code

@@ -12,8 +12,8 @@ import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * パネルの中の、木の行（{@code panel.html} の {@code #tree} など）。見えている行と、その上下の少しだけを作る（EF13-12）: 要素が 1500 個の頁でも、
- * パネルに足す要素は画面に入る分で済む。パネルの頁の論理の側だけで使う。
+ * パネルの中の、木の行（{@code panel.html} の {@code #tree} など）。見えている行と、その上下の少しだけを作る（EF13-12）: 要素が 1500 個のページでも、
+ * パネルに足す要素は画面に入る分で済む。パネルのページの論理の側だけで使う。
  */
 final class TreeList {
     /** 1 行の高さ（{@code panel.html} の {@code .row} と同じ）。 */
@@ -23,7 +23,7 @@ final class TreeList {
     /** 1 段の字下げと、等幅の 1 字の幅（CSS px）。 */
     private static final int INDENT = 12, LETTER = 7;
 
-    /** 木を触られた（パネルの頁の論理の側から呼ぶ）。 */
+    /** 木を触られた（パネルのページの論理の側から呼ぶ）。 */
     interface Touched {
         /** @param fold 中を開くか閉じる所（▸）を押したか */
         void pressed(Outline.Row<?> row, boolean fold);

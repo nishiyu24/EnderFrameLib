@@ -12,9 +12,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * 頁に書いた品物（{@link ItemText} の形。{@code 名前空間:id[部品]*数}。部品と数は省ける）を読む。どのスレッドから呼んでもよい。
+ * ページに書いた品物（{@link ItemText} の形。{@code 名前空間:id[部品]*数}。部品と数は省ける）を読む。どのスレッドから呼んでもよい。
  *
- * <p>頁の持ち主（サーバー）が書いた見た目のためのもので、クライアントが送ってきた文字を読んで品物を渡すのに使ってはならない。</p>
+ * <p>ページの持ち主（サーバー）が書いた見た目のためのもので、クライアントが送ってきた文字を読んで品物を渡すのに使ってはならない。</p>
  */
 public final class ItemReader {
     /** 括弧の入れ子の上限（Minecraft の読み手は、入れ子のぶんだけ呼び出しを重ねる）。 */

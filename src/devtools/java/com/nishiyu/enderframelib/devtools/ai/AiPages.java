@@ -16,20 +16,20 @@ import java.util.TreeMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import org.jetbrains.annotations.Nullable;
 
-/** 道具が使う頁: AI が開いたものと、ゲームにもう出ているもの。道具を動かすスレッドで使う（一度に 1 つ）。 */
+/** 道具が使うページ: AI が開いたものと、ゲームにもう出ているもの。道具を動かすスレッドで使う（一度に 1 つ）。 */
 final class AiPages {
-    /** AI が開いておける頁の数。 */
+    /** AI が開いておけるページの数。 */
     static final int MOST = 8;
-    /** AI が開いた頁の ID の始まり（続けて、開いたときの名前）。 */
+    /** AI が開いたページの ID の始まり（続けて、開いたときの名前）。 */
     private static final String OWN = "ai/";
 
-    /** AI が開いた頁。 */
+    /** AI が開いたページ。 */
     static final class Opened {
         final String name;
         final OwnPage page;
         /** 遊ぶ人の画面に出しているか。 */
         final boolean shown;
-        /** 頁が送った動作のうち、まだ知らせていないもの。 */
+        /** ページが送った動作のうち、まだ知らせていないもの。 */
         final ConcurrentLinkedQueue<OwnPage.Action> sent = new ConcurrentLinkedQueue<>();
         volatile SessionContext session;
         volatile PageClock clock;
@@ -57,7 +57,7 @@ final class AiPages {
     /**
      * 道具の相手 1 つ。
      *
-     * @param opened AI が開いた頁なら、それ
+     * @param opened AI が開いたページなら、それ
      */
     record Target(String id, SessionContext session, PageHands hands, @Nullable Opened opened) {
         OpenPage page() { return new OpenPage(session); }
@@ -68,7 +68,7 @@ final class AiPages {
 
     AiPages(AiShots shots) { this.shots = shots; }
 
-    /** 頁 {@code name} を開く。同じ名前で開いた頁があれば、閉じて初めから。 */
+    /** ページ {@code name} を開く。同じ名前で開いたページがあれば、閉じて初めから。 */
     Target open(String name, int width, int height, Map<String, Object> values, Map<String, String> variables, boolean show) {
         String id = OWN + name;
         close(id);
@@ -90,7 +90,7 @@ final class AiPages {
         throw new PageHands.Missed("There is no page " + name + ". The file is assets/<mod>/enderframe_ui/<name>.html, and the name is <mod>:<name>.");
     }
 
-    /** 頁の大きさを変える。画面に出している頁の大きさは、開くときに決まるので、同じ値で開き直す。 */
+    /** ページの大きさを変える。画面に出しているページの大きさは、開くときに決まるので、同じ値で開き直す。 */
     Target resize(Target page, int width, int height) {
         Opened old = page.opened;
         if (old.shown) return open(old.name, width, height, OnGame.call(old.page::values), Map.of(), true);
@@ -98,7 +98,7 @@ final class AiPages {
         return page;
     }
 
-    /** AI が開いた頁を閉じる。無ければ false。 */
+    /** AI が開いたページを閉じる。無ければ false。 */
     boolean close(String id) {
         Opened gone = opened.remove(id);
         if (gone != null) OnGame.run(gone.page::close);
@@ -107,13 +107,13 @@ final class AiPages {
 
     void closeAll() { for (String id : List.copyOf(opened.keySet())) close(id); }
 
-    /** AI が開いて、まだある頁。 */
+    /** AI が開いて、まだあるページ。 */
     Map<String, Opened> opened() {
         opened.values().removeIf(o -> ClientWebManager.getSession(o.session.sessionId()) != o.session); // 遊ぶ人が画面を閉じた
         return opened;
     }
 
-    /** ID が {@code id} の頁（AI が開いた頁は、開いたときの名前でもよい）。null なら、開いている頁が 1 つのときだけ、それ。 */
+    /** ID が {@code id} のページ（AI が開いたページは、開いたときの名前でもよい）。null なら、開いているページが 1 つのときだけ、それ。 */
     Target find(@Nullable String id) {
         Map<String, Opened> mine = opened();
         List<String> all = new ArrayList<>(mine.keySet());
@@ -131,7 +131,7 @@ final class AiPages {
         return new Target(id, session, new PageHands(session, new PageClock.Live(session), true), null);
     }
 
-    /** AI が開いた頁だけ。 */
+    /** AI が開いたページだけ。 */
     Target mine(@Nullable String id) {
         Target found = id == null && opened().size() == 1 ? find(opened.keySet().iterator().next()) : find(id);
         if (found.opened == null) throw new PageHands.Missed("You did not open the page " + found.id + ", so you can use it but not close or change it. \"open\" your own copy.");

@@ -16,7 +16,7 @@ import java.util.Arrays;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
-/** 頁のスクリプトの Rhino の設定: 時間の上限、見せる型、JavaScript の値と DOM の型の橋渡し。 */
+/** ページのスクリプトの Rhino の設定: 時間の上限、見せる型、JavaScript の値と DOM の型の橋渡し。 */
 final class PageContext extends Context {
     private static final int LOOK_EVERY = 1024;
 

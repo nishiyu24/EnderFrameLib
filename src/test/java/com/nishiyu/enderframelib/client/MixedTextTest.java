@@ -10,7 +10,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 1 つの字に、訳（{@code {{i18n:…}}}）・ゲームの変数（{@code {{@…}}}）・頁の値（{@code {{…}}}）が混ざる頁（EF13-16 で見つけた）。 */
+/** 1 つの字に、訳（{@code {{i18n:…}}}）・ゲームの変数（{@code {{@…}}}）・ページの値（{@code {{…}}}）が混ざるページ（EF13-16 で見つけた）。 */
 class MixedTextTest {
     private static final String ID = "mixed_text";
     private final Language was = Language.getInstance();
@@ -36,7 +36,7 @@ class MixedTextTest {
         });
     }
 
-    /** 字と {@code title} の両方に {@code text} を書いた頁。値 {@code gold} は、開く前から 1。 */
+    /** 字と {@code title} の両方に {@code text} を書いたページ。値 {@code gold} は、開く前から 1。 */
     private void open(String text) { open(text, 1); }
 
     private void open(String text, Object gold) {
@@ -111,7 +111,7 @@ class MixedTextTest {
         open("{{i18n:gold}}: {{gold}}", "{{i18n:of}} {{@name}}");
         variables("Alex", "en_us");
         shows("Gold: {{i18n:of}} {{@name}}");
-        load("{{i18n:gold}}: {{gold}}"); // 値のある頁を読み直す
+        load("{{i18n:gold}}: {{gold}}"); // 値のあるページを読み直す
         variables("Alex", "en_us");
         shows("Gold: {{i18n:of}} {{@name}}");
         gold(3);

@@ -15,7 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 場面 G の回数と量（EF0-1。{@code docs/MOD_IMPROVEMENT_PLAN.md}）: 閲覧者 40 人の頁で、毎 tick 50 個の値を変える。 */
+/** 場面 G の回数と量（EF0-1。{@code docs/MOD_IMPROVEMENT_PLAN.md}）: 閲覧者 40 人のページで、毎 tick 50 個の値を変える。 */
 class StateTrafficTest {
     private static final int VIEWERS = 40, VALUES = 50, TICKS = 20, LIMIT = 25 * 1024;
 

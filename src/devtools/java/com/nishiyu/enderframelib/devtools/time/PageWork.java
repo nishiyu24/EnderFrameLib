@@ -16,7 +16,7 @@ import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 頁 1 枚の時間を集める（EF13-5）: 開くまでと、出ている間。作ってから {@link #stop} までの間だけ、頁の仕事と、エンジンの段を測る。集める手間は、測った時間に
+ * ページ 1 枚の時間を集める（EF13-5）: 開くまでと、出ている間。作ってから {@link #stop} までの間だけ、ページの仕事と、エンジンの段を測る。集める手間は、測った時間に
  * 入らない。仕事はどのスレッドからも届く。
  */
 public final class PageWork implements WorkListener {
@@ -24,7 +24,7 @@ public final class PageWork implements WorkListener {
     static final int KEPT_SLOW = 5;
     /** 1 度の「開くまで」で覚える仕事と画像の数（溢れた分は、ほかの時間になる）。 */
     private static final int MOST_WORKS = 5000, MOST_IMAGES = 200;
-    /** 組み終わってからこの時間のうちに描かれなければ、見えない所で開いた頁とみなす。 */
+    /** 組み終わってからこの時間のうちに描かれなければ、見えない所で開いたページとみなす。 */
     private static final long UNSEEN_NS = 1_000_000_000L;
 
     /** 順番の待ちが、続けて始まった仕事のものだと見る長さ。 */
@@ -48,7 +48,7 @@ public final class PageWork implements WorkListener {
         }
     }
 
-    /** 開いている途中か、開き終えた頁（時刻は {@link System#nanoTime}。まだなら 0）。 */
+    /** 開いている途中か、開き終えたページ（時刻は {@link System#nanoTime}。まだなら 0）。 */
     private static final class Opening {
         long asked, loaded, ready, shown;
         final List<PageSplit.Work> works = new ArrayList<>();
@@ -67,7 +67,7 @@ public final class PageWork implements WorkListener {
     }
 
     private final SessionContext session;
-    /** 論理の仕事をしているスレッドと、その仕事・終わったばかりの待ち（頁を結ぶのと大きさを変えるのは、Minecraft のスレッドのこともある）。 */
+    /** 論理の仕事をしているスレッドと、その仕事・終わったばかりの待ち（ページを結ぶのと大きさを変えるのは、Minecraft のスレッドのこともある）。 */
     private final Map<Thread, Running> logic = new HashMap<>();
     private final Map<Thread, PageSplit.Work> turns = new HashMap<>();
     /** 描いているスレッドと、その仕事。 */
@@ -81,7 +81,7 @@ public final class PageWork implements WorkListener {
     private EngineStages counted = EngineStages.NONE;
     private boolean askedServer;
     private @Nullable Opening opening;
-    /** {@link #opening} が、頼まれただけで頁を替えずに終わったら、戻す物。 */
+    /** {@link #opening} が、頼まれただけでページを替えずに終わったら、戻す物。 */
     private @Nullable Opening before;
 
     private Map<WorkPart, Lane> lanes = new EnumMap<>(WorkPart.class);
@@ -194,7 +194,7 @@ public final class PageWork implements WorkListener {
         }
     }
 
-    /** 頼まれた仕事が文書を替えたら、その後は、新しい頁を読んで組む時間（替えた後の、初めのフレームまでの仕事も）。 */
+    /** 頼まれた仕事が文書を替えたら、その後は、新しいページを読んで組む時間（替えた後の、初めのフレームまでの仕事も）。 */
     private void logicEnded(WorkPart part, Running was, long from, long until, EngineStages engine) {
         if (part == WorkPart.JOB && was.loaded == 0 && opening != null && opening.loaded != 0 && opening.ready == 0) {
             waited(new PageSplit.Work(WorkPart.FRAME, "", from, until, List.copyOf(was.inside), engine));
@@ -211,7 +211,7 @@ public final class PageWork implements WorkListener {
     /** 論理の仕事でも描くのでもない物。 */
     private void waited(PageSplit.Work work) { if (opening != null && opening.ready == 0) opening.add(work); }
 
-    /** 論理の仕事か、描き直しが 1 つ終わった。頁を開く分は、出ている間の数に入れない。 */
+    /** 論理の仕事か、描き直しが 1 つ終わった。ページを開く分は、出ている間の数に入れない。 */
     private void ran(PageSplit.Work work) {
         if (opening != null && opening.shown == 0 && opens(opening, work)) return;
         double ms = work.length() / 1e6;
@@ -237,10 +237,10 @@ public final class PageWork implements WorkListener {
                     return true;
                 }
                 if (session.hasDocument() && !askedServer) opening = before; // 頼まれたが、替える物が無かった
-                return false; // 前の頁のフレーム
+                return false; // 前のページのフレーム
             }
             case DRAW -> {
-                if (of.ready == 0 || work.from() < of.ready) return false; // 前の頁の絵
+                if (of.ready == 0 || work.from() < of.ready) return false; // 前のページの絵
                 boolean seen = work.from() - of.ready < UNSEEN_NS;
                 of.shown = seen ? work.until() : of.ready;
                 if (seen) of.add(work);

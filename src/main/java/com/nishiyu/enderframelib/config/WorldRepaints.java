@@ -13,7 +13,7 @@ public enum WorldRepaints {
     }
 
     /**
-     * 動く頁を描き直す最短の間隔（ms。0 なら毎フレーム）。{@code asked} は画面が決めた間隔（0 なら決めていない）。{@link #AUTO} は画面が
+     * 動くページを描き直す最短の間隔（ms。0 なら毎フレーム）。{@code asked} は画面が決めた間隔（0 なら決めていない）。{@link #AUTO} は画面が
      * 決めたとおりにし、ほかは上限なので、画面が決めた間隔は延ばすだけ。
      */
     public int intervalMs(int asked) {

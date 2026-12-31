@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 頁の画像・動画・テンプレートが出ない理由の知らせ（EF5-3）。頁はサーバーが決めるので、何度も出させない。 */
+/** ページの画像・動画・テンプレートが出ない理由の知らせ（EF5-3）。ページはサーバーが決めるので、何度も出させない。 */
 class PageNoticesTest {
     private static final double GAP = PageNotices.GAP_MS;
     private final PageNotices notices = new PageNotices();

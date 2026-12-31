@@ -29,8 +29,8 @@ public class ClientPubSubManager {
     }
 
     /**
-     * どの頁にも結ばれていないチャンネルの購読をやめ、値の写しも捨てる（Minecraft のスレッド。{@link HiddenScreens} がときどき呼ぶ。EF2-3）。
-     * 結びが消えるたびには送らない: 中身を入れ替え続ける頁が購読と取り消しを繰り返すと、サーバーの回数の制限で購読が落ちる。
+     * どのページにも結ばれていないチャンネルの購読をやめ、値の写しも捨てる（Minecraft のスレッド。{@link HiddenScreens} がときどき呼ぶ。EF2-3）。
+     * 結びが消えるたびには送らない: 中身を入れ替え続けるページが購読と取り消しを繰り返すと、サーバーの回数の制限で購読が落ちる。
      */
     static void dropUnused() {
         for (String channel : CACHE.keySet()) {

@@ -341,7 +341,7 @@ public class ArchitectureTest {
     // サーバー・ネットワーク（T7 / S11）
     // ------------------------------------------------------------------
 
-    /** サーバーは文書を持たない（EF8-2）: 頁は読んだら捨て（{@code PageText}・{@code DocumentCss}）、文書を触るのはクライアントだけ。 */
+    /** サーバーは文書を持たない（EF8-2）: ページは読んだら捨て（{@code PageText}・{@code DocumentCss}）、文書を触るのはクライアントだけ。 */
     @Test
     public void theServerHoldsNoDocument() throws IOException {
         List<String> holders = new ArrayList<>();
@@ -349,7 +349,7 @@ public class ArchitectureTest {
             String rel = mainRelative(path);
             if ((rel.startsWith("server/") || rel.startsWith("network/")) && Files.readString(path).contains("import io.github.bulixengine.web.")) holders.add(rel);
         }
-        assertEquals(List.of("server/state/PageText.java"), holders, "サーバーと通信は、頁を文字列のまま扱ってください（EF8-2）。");
+        assertEquals(List.of("server/state/PageText.java"), holders, "サーバーと通信は、ページを文字列のまま扱ってください（EF8-2）。");
     }
 
     // ------------------------------------------------------------------

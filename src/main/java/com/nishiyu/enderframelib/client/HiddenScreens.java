@@ -38,7 +38,7 @@ public final class HiddenScreens {
         events.screenClosing(HiddenScreens::closing);
     }
 
-    /** 画面が表示から外れる。画面の一部に置いた頁へ知らせる。 */
+    /** 画面が表示から外れる。画面の一部に置いたページへ知らせる。 */
     public static void closing(Screen screen) {
         for (SessionContext session : ClientWebManager.sessions()) {
             if (session.screenHold() != null) session.screenHold().closing(screen);

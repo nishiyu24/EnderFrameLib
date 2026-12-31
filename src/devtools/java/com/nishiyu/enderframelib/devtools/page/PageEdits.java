@@ -18,11 +18,11 @@ import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 開いている頁 1 枚を、その場で書き替える（EF13-1・EF13-9）。書き替えるのは、いつもファイルの本文の、直す所だけ: 頁に出すのも、保存するのも、同じ
+ * 開いているページ 1 枚を、その場で書き替える（EF13-1・EF13-9）。書き替えるのは、いつもファイルの本文の、直す所だけ: ページに出すのも、保存するのも、同じ
  * 本文なので、見えているとおりに保存され、変わる行は、直した行だけになる。{@link #save} までは、ファイルに触らない。CSS は {@link #styles}、HTML は
  * {@link #html} で、元に戻す・やり直す・保存は、どちらも合わせて 1 つ。
  *
- * <p>頼むのはどのスレッドからでもよく、動くのは頁の論理の側。答えは、できなかった訳（言語の鍵。できたら null）。</p>
+ * <p>頼むのはどのスレッドからでもよく、動くのはページの論理の側。答えは、できなかった訳（言語の鍵。できたら null）。</p>
  */
 public final class PageEdits {
     /** 元に戻せる数。 */
@@ -33,7 +33,7 @@ public final class PageEdits {
         /** 今の本文（もう無ければ null）。 */
         @Nullable String now();
 
-        /** 本文を {@code from} から {@code to} に替え、頁に出す。出せなければ、何もせずに訳を答える。 */
+        /** 本文を {@code from} から {@code to} に替え、ページに出す。出せなければ、何もせずに訳を答える。 */
         @Nullable String show(String from, String to);
     }
 
@@ -44,7 +44,7 @@ public final class PageEdits {
 
     private final SessionContext session;
     private final ArrayDeque<Step> done = new ArrayDeque<>(), undone = new ArrayDeque<>();
-    /** 最後に確かめたときの、頁とファイルの版。 */
+    /** 最後に確かめたときの、ページとファイルの版。 */
     private int document = -1, files = -1, lost;
     private volatile EditState state = EditState.NONE;
     private final StyleEdits styles;
@@ -112,7 +112,7 @@ public final class PageEdits {
         });
     }
 
-    /** 頁かファイルが読み直されていたら、もう出ていない書き替えを、やり直せる方へ移す。替わっていなければ、何も読まない。 */
+    /** ページかファイルが読み直されていたら、もう出ていない書き替えを、やり直せる方へ移す。替わっていなければ、何も読まない。 */
     public void settle() {
         session.post(() -> {
             if (done.isEmpty() && undone.isEmpty() || session.documentVersion() == document && session.files().version() == files) return;

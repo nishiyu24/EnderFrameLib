@@ -41,7 +41,7 @@ public final class McContent implements McHostElements.ClientContent {
     private final Map<String, Entity> previewEntities = new HashMap<>();
     private net.minecraft.world.level.Level previewLevel;
 
-    /** 頁（この {@link McContent}）ごと。セッションの ID で引くと、開き直した頁に、閉じた頁の絵が出る。 */
+    /** ページ（この {@link McContent}）ごと。セッションの ID で引くと、開き直したページに、閉じたページの絵が出る。 */
     private record SceneKey(McContent owner, String scene, boolean still) {}
 
     private record EntityKey(McContent owner, long element, boolean still) {}
@@ -90,7 +90,7 @@ public final class McContent implements McHostElements.ClientContent {
 
     /**
      * 要素 {@code tag}（属性は {@code attributes}）の、Minecraft だけが描ける中身を描けないなら、その理由（描ける・そういう中身が無いなら null）。
-     * 頁を作る人には、何も出ないことしか見えない。Minecraft のスレッドで。
+     * ページを作る人には、何も出ないことしか見えない。Minecraft のスレッドで。
      */
     public static @Nullable String undrawn(String tag, Map<String, String> attributes) {
         if (tag.equals("mc-entity")) {
