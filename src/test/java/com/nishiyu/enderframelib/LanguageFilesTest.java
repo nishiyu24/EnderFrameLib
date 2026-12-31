@@ -26,7 +26,8 @@ class LanguageFilesTest {
     private static final Path CODE = Path.of("src/main/java/com/nishiyu/enderframelib");
     private static final Path DEVTOOLS = Path.of("src/devtools/java/com/nishiyu/enderframelib/devtools");
     private static final Pattern SLOT = Pattern.compile("%(?:(\\d+)\\$)?([a-zA-Z%])");
-    private static final Pattern STRING = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"");
+    /** 戻らない形（{@code *+}）にする: 戻れる形は 1 文字ごとに再帰し、引用符のずれた長いソースで、スタックが溢れることがある。 */
+    private static final Pattern STRING = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*+)\"");
     /**
      * 訳さない文。{@code /ef debug} の表と {@code /ef dev profile} の計測は、不具合の報告に貼ってもらうもの。
      * GameTest は、遊ぶ人の所では動かない。
