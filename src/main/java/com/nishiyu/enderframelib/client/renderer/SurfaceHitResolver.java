@@ -10,6 +10,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SurfaceHit;
@@ -100,6 +101,24 @@ public final class SurfaceHitResolver {
         double pixelX = (u - fit.offsetX()) * fit.content().pixelsPerBlock();
         double pixelY = (master.getScreenHeight() - relY - fit.offsetY()) * fit.content().pixelsPerBlock();
         return new SurfaceHit(master.getSessionId(), pixelX, pixelY, masterPos, t);
+    }
+
+    /** {@link #fromCursor} の逆: セッション {@code sessionId} の画面の点（セッションのピクセル座標）の、世界での場所。プレイヤーの近くの画面でなければ {@code null}。 */
+    public static @Nullable Vec3 pointAt(Minecraft mc, String sessionId, double pixelX, double pixelY) {
+        if (mc.level == null || mc.player == null) return null;
+        int chunkX = mc.player.getBlockX() >> 4, chunkZ = mc.player.getBlockZ() >> 4;
+        for (int x = chunkX - 2; x <= chunkX + 2; x++) for (int z = chunkZ - 2; z <= chunkZ + 2; z++) {
+            for (var each : mc.level.getChunk(x, z).getBlockEntities().values()) {
+                if (!(each instanceof WebScreenBlockEntity master) || !master.isMaster() || !sessionId.equals(master.getSessionId())) continue;
+                Direction facing = master.getFacing();
+                if (facing == null || facing.getAxis().isVertical()) return null;
+                Direction right = facing.getCounterClockWise();
+                SurfaceFit fit = SurfaceRenderer.fit(ClientWebManager.getSession(sessionId), master.getScreenWidth(), master.getScreenHeight());
+                double u = pixelX / fit.content().pixelsPerBlock() + fit.offsetX() - 0.5, up = master.getScreenHeight() - pixelY / fit.content().pixelsPerBlock() - fit.offsetY() - 0.5;
+                return Vec3.atCenterOf(each.getBlockPos()).add(facing.getStepX() * 0.5 + right.getStepX() * u, up, facing.getStepZ() * 0.5 + right.getStepZ() * u);
+            }
+        }
+        return null;
     }
 
     /** カメラからカーソルへ向かう方向（ワールド座標。長さは不定）。FOV は設定値（走行による変化は無視）。 */

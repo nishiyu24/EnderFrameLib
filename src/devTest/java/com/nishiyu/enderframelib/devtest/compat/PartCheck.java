@@ -13,7 +13,7 @@ import static com.nishiyu.enderframelib.devtest.compat.OnPage.press;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nishiyu.enderframelib.api.client.EnderPageWidget;
 import com.nishiyu.enderframelib.client.ClientWebManager;
-import com.nishiyu.enderframelib.devtest.compat.mc.OsInput;
+import com.nishiyu.enderframelib.devtools.game.OsInput;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.HTMLInputElement;
 import java.util.ArrayList;

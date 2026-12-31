@@ -11,7 +11,7 @@ import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.client.gui.UiScreen;
-import com.nishiyu.enderframelib.devtest.compat.mc.Worlds;
+import com.nishiyu.enderframelib.devtools.game.Worlds;
 import com.nishiyu.enderframelib.devtools.client.desktop.LinuxDesktopScreen;
 import java.nio.file.Files;
 import java.nio.file.Path;

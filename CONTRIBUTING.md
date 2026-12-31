@@ -55,7 +55,7 @@ bash scripts/duo-check.sh 26.1.2                             # 専用サーバ�
 `src/mc/<層>/java` に書く。`src/gametest` の試験は、どの版でも流れる（26 には `@GameTest` が無いので、`McGameTests` が登録する）。
 26 だけの試験は `src/mc/26/gametest` に、`@McGameTest` を付けて書く。実機の台本（`src/devTest` の `devtest/compat`）も、どの版でも
 同じものを流す。版で操作が違う所だけを `compat/mc` の部品に分け、`src/mc/<層>/devTest/java` の同じ名前の部品で差し替える
-（`OtherMinecraftVersionsTest`）。台本の名前と中身は `CompatCheck` の頭にある。ほかの MOD が要るのは `jei`（`-PefJei`）・`kubejs` と `script`（`-PefKubejs`。`script` は、付けずに流すと、Rhino が無いときの振る舞いを確かめる）と、
+（`OtherMinecraftVersionsTest`）。入力と世界の部品（`OsInput`・`Worlds`）は、AI の道具も使うので、DevTools の `devtools/game` にある。台本の名前と中身は `CompatCheck` の頭にある。ほかの MOD が要るのは `jei`（`-PefJei`）・`kubejs` と `script`（`-PefKubejs`。`script` は、付けずに流すと、Rhino が無いときの振る舞いを確かめる）と、
 `viewer`（JEI は `-PefJei`、EMI・REI は JAR を起動の場所の `mods/` へ置く。[確認表](docs/MOD_COMPATIBILITY.md)）。Minecraft は 1 つずつ起動し、並べて流さない（`duo-check.sh` だけは、1 回でサーバーと 2 人分を起こす）。ほかの版の起動は `build/mc-<版>` の中だけを使い、
 `run/` には触らない（26 で開いたワールドは、1.21.1 に戻せない）。まだ動かない機能は
 [計画書の EF7-3](docs/MOD_IMPROVEMENT_PLAN.md#ef7-3)。

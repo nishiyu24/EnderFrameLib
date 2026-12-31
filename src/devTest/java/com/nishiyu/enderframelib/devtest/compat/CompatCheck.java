@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.devtest.compat;
 
-import com.nishiyu.enderframelib.devtest.compat.mc.Worlds;
-import com.nishiyu.enderframelib.devtest.compat.mc.OsInput;
+import com.nishiyu.enderframelib.devtools.game.Worlds;
+import com.nishiyu.enderframelib.devtools.game.OsInput;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
 import com.nishiyu.enderframelib.devtest.compat.mc.RealInput;
@@ -176,6 +176,7 @@ public final class CompatCheck {
                 world();
                 leave(true);
             }
+            if (ASKED.contains("aigame")) AiGameCheck.run(); // 終わると、タイトルの画面にいる
             EnderFrameLib.LOGGER.info("[compat] スレッド{}", ThreadUse.report());
             // 使われ始めたら、数（論理コア数 − 1）が Minecraft のスレッドと取り合うので、EF3-9 を見直す
             say(ThreadUse.count(ThreadUse.PAINTERS) == 0, "エンジンの作業スレッドは使われない（%d 本）", ThreadUse.count(ThreadUse.PAINTERS));
@@ -215,6 +216,7 @@ public final class CompatCheck {
     }
 
     private static void world() {
+        doing(Worlds::keepDrawing);
         MC.execute(() -> Worlds.create(world = "compat-" + System.currentTimeMillis()));
         entered();
         command("gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "gamerule doMobSpawning false", "time set 6000", "weather clear", "tp @a 0.5 -60 0.5 0 0");

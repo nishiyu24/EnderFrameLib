@@ -11,7 +11,7 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.sleep;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.nishiyu.enderframelib.devtest.compat.mc.OsInput;
+import com.nishiyu.enderframelib.devtools.game.OsInput;
 import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.nishiyu.enderframelib.api.ClientSession;

@@ -286,6 +286,6 @@ final class PlaceCheck {
     private static void move(int slot, int dx, int dy) {
         InventoryScreen screen = (InventoryScreen) MC.screen;
         Slot on = screen.getMenu().getSlot(slot);
-        com.nishiyu.enderframelib.devtest.compat.mc.OsInput.move(screen.getGuiLeft() + on.x + 8 + dx, screen.getGuiTop() + on.y + 8 + dy);
+        com.nishiyu.enderframelib.devtools.game.OsInput.move(screen.getGuiLeft() + on.x + 8 + dx, screen.getGuiTop() + on.y + 8 + dy);
     }
 }

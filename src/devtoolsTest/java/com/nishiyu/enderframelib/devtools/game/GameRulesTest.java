@@ -1,0 +1,39 @@
+package com.nishiyu.enderframelib.devtools.game;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/** AI の道具が、ゲームでしないこと（EF13-14）。 */
+class GameRulesTest {
+    @Test
+    @DisplayName("世界の削除・ほかのサーバー・アカウント・終了の確かめの画面は、操作しない")
+    void someScreensStayWithTheUser() {
+        String screens = "net.minecraft.client.gui.screens.";
+        for (String type : List.of(screens + "worldselection.SelectWorldScreen", screens + "worldselection.EditWorldScreen", screens + "worldselection.CreateWorldScreen", screens + "multiplayer.JoinMultiplayerScreen",
+                screens + "DirectJoinServerScreen", screens + "ConnectScreen", screens + "ShareToLanScreen", screens + "ConfirmScreen", "com.mojang.realmsclient.gui.screens.RealmsCreateRealmScreen",
+                screens + "MultiplayerOptionsScreen", screens + "WorldOptionsScreen", screens + "social.SocialInteractionsScreen", screens + "friends.FriendsOverlayScreen", screens + "reporting.ChatReportScreen",
+                "com.mojang.realmsclient.RealmsMainScreen", "some.mod.AccountSwitcherScreen", "some.mod.MicrosoftLoginScreen")) assertTrue(GameScreen.closed(type), type);
+        for (String type : List.of(screens + "TitleScreen", screens + "PauseScreen", screens + "ChatScreen", screens + "options.OptionsScreen", screens + "inventory.InventoryScreen", screens + "inventory.CraftingScreen",
+                "some.mod.MachineScreen")) assertFalse(GameScreen.closed(type), type);
+    }
+
+    @Test
+    @DisplayName("ボタンの文は、大文字と小文字、点の書き方が違っても同じと見る")
+    void namesAreForgiving() {
+        assertEquals(GameScreen.plain("Options..."), GameScreen.plain(" options… "));
+        assertNotEquals(GameScreen.plain("Options"), GameScreen.plain("Options..."));
+    }
+
+    @Test
+    @DisplayName("世界を LAN に公開するコマンドは、書き方を変えても断る")
+    void neverPublishesTheWorld() {
+        for (String line : List.of("/publish", " /publish true", "/ publish", "/minecraft:publish", "/execute as @s run publish", "/execute run execute run minecraft:publish true")) assertTrue(GameHands.publishes(line), line);
+        for (String line : List.of("/say publish", "/give @s stone", "publish", "/publisher", "/tellraw @a \"run\"", "")) assertFalse(GameHands.publishes(line), line);
+    }
+}

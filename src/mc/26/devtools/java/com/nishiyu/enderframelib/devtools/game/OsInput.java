@@ -1,7 +1,6 @@
-package com.nishiyu.enderframelib.devtest.compat.mc;
+package com.nishiyu.enderframelib.devtools.game;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.nishiyu.enderframelib.devtest.compat.Inside;
 import com.mojang.blaze3d.platform.TextInputManager;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
@@ -33,8 +32,8 @@ public final class OsInput {
 
     private OsInput() {}
 
-    /** 窓が前に無くても、世界を操作しているときと同じにする（押し続けて掘れる）。 */
-    public static void grab() { Inside.set(MouseHandler.class, "mouseGrabbed", MC.mouseHandler, true); }
+    /** 窓が前に無くても、世界を操作しているときと同じにする（押し続けて掘れる）か。 */
+    public static void grab(boolean on) { Inside.set(MouseHandler.class, "mouseGrabbed", MC.mouseHandler, on); }
 
     public static void mouse(int button, boolean down) { mouse(button, down, false); }
 
@@ -59,9 +58,15 @@ public final class OsInput {
     public static void wheel(double notches) { call(MC.mouseHandler, "onScroll", window(), 0.0, notches); }
 
     /** キーの動き（{@code action} は {@link InputConstants#PRESS}・{@code RELEASE}・{@code REPEAT}）。 */
-    public static void key(int key, int action) { call(MC.keyboardHandler, "keyPress", window(), action, new KeyEvent(key, 0, 0)); }
+    public static void key(int key, int action) { key(key, action, 0); }
 
-    public static void typed(char c) { call(MC.keyboardHandler, "charTyped", window(), new CharacterEvent(c)); }
+    /** @param mods 一緒に押している修飾キー（Shift 1・Ctrl 2・Alt 4） */
+    public static void key(int key, int action, int mods) {
+        int held = ((mods & 1) != 0 ? InputConstants.MOD_SHIFT : 0) | ((mods & 2) != 0 ? InputConstants.MOD_CONTROL : 0) | ((mods & 4) != 0 ? InputConstants.MOD_ALT : 0);
+        call(MC.keyboardHandler, "keyPress", window(), action, new KeyEvent(key, 0, held));
+    }
+
+    public static void typed(int codePoint) { call(MC.keyboardHandler, "charTyped", window(), new CharacterEvent(codePoint)); }
 
     /** 変換の途中の文字（null なら、変換が終わった）。 */
     public static void compose(@Nullable String text) {

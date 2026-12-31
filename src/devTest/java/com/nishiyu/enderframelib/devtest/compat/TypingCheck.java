@@ -12,7 +12,7 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nishiyu.enderframelib.client.gui.UiScreen;
-import com.nishiyu.enderframelib.devtest.compat.mc.OsInput;
+import com.nishiyu.enderframelib.devtools.game.OsInput;
 import io.github.bulixengine.web.HTMLInputElement;
 import net.minecraft.client.Minecraft;
 

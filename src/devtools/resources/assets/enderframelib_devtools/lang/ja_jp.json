@@ -90,6 +90,8 @@
   "commands.enderframelib_devtools.ai.off": "AI の道具とのつなぎを切りました。",
   "commands.enderframelib_devtools.ai.is_on": "AI の道具は、つなげます（つながっている数: %s）。",
   "commands.enderframelib_devtools.ai.is_off": "AI の道具は、つなげません。%s でつなげるようになります。",
+  "commands.enderframelib_devtools.ai.game": "使えるのは、頁と、ゲームそのもの（画面・プレイヤーの動き・コマンド）です。",
+  "commands.enderframelib_devtools.ai.pages": "使えるのは、頁だけです。ゲームそのものも使わせるには、%s と打ってください。",
   "commands.enderframelib_devtools.ai.setup": "AI の道具（MCP）の設定に、これを足してください: %s",
   "commands.enderframelib_devtools.ai.copy": "写す",
   "commands.enderframelib_devtools.ai.only_here": "この PC の中からだけつながります。ほかの人のサーバーでは動きません。",

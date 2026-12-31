@@ -48,7 +48,8 @@ class AiToolsTest {
     private final Map<String, SourcedText> files = new HashMap<>();
     private final List<String> toServer = new ArrayList<>();
     private AiPlace place = AiPlace.OWN;
-    private final AiTools tools = new AiTools(() -> place);
+    private boolean playing;
+    private final AiTools tools = new AiTools(() -> place, () -> playing);
 
     @BeforeEach
     void start() {
@@ -255,7 +256,7 @@ class AiToolsTest {
         open();
         AiPlace[] now = {AiPlace.OWN, AiPlace.OTHERS};
         int[] asked = {0};
-        AiTools moving = new AiTools(() -> now[Math.min(asked[0]++, 1)]);
+        AiTools moving = new AiTools(() -> now[Math.min(asked[0]++, 1)], () -> true);
         JsonObject answer = moving.call("pages", new JsonObject());
         assertEquals(AiPlace.OTHERS.refusal, text(answer));
     }
@@ -274,6 +275,49 @@ class AiToolsTest {
         assertEquals("not a selector: ##", wrong("find", "\"selector\": \"##\""));
         assertTrue(wrong("tree", "\"page\": \"ai/other\"").startsWith("No open page has the id ai/other."));
         assertEquals("The game does not have the tool format_disk. It may run another version of DevTools.", wrong("format_disk", ""));
+    }
+
+    @Test
+    @DisplayName("ゲームそのものの道具は、遊ぶ人が別に許したときだけ動く")
+    void theGameNeedsItsOwnConsent() {
+        String why = "The user has allowed only the tools for pages. To let you use the game itself, they type /ef dev ai on game in the chat.";
+        assertEquals(why, wrong("game", ""));
+        assertEquals(why, wrong("play", "\"steps\": [{\"wait\": 1}]"));
+        playing = true;
+        assertFalse(good("game", "").contains(why));
+    }
+
+    private String wrongStep(String steps) { return wrong("play", "\"steps\": [" + steps + "]"); }
+
+    @Test
+    @DisplayName("手順は、動かす前に全て読み、書き間違いを、何番目かと合わせて知らせる")
+    void readsAllStepsFirst() {
+        playing = true;
+        assertEquals("\"steps\" is a list of 1 to 50 steps", wrongStep(""));
+        assertEquals("\"steps\" is a list of 1 to 50 steps", wrongStep("{\"wait\": 1}, ".repeat(50) + "{\"wait\": 1}"));
+        assertTrue(wrongStep("{\"wait\": 1}, {}").startsWith("step 2 needs exactly one of: press, at, "));
+        assertTrue(wrongStep("{\"wait\": 1, \"key\": \"E\"}").startsWith("step 1 needs exactly one of: "));
+        assertEquals("step 1: \"colour\" is not used here", wrongStep("{\"wait\": 1, \"colour\": 1}"));
+        assertEquals("step 1: \"at\" is a list of 2 numbers", wrongStep("{\"at\": [1, 2, 3]}"));
+        assertEquals("step 1: \"look\" is a list of 2 or 3 numbers", wrongStep("{\"look\": [1]}"));
+        assertEquals("step 1: \"page\" is missing", wrongStep("{\"look\": \"#buy\"}"));
+        assertEquals("step 1: \"button\" is \"left\" or \"right\"", wrongStep("{\"press\": \"Done\", \"button\": \"middle\"}"));
+        assertEquals("step 1: \"control\" is a name, or a list of 1 to 8 names", wrongStep("{\"control\": [{}]}"));
+        assertEquals("step 1: \"world\" is \"new\" or \"leave\"", wrongStep("{\"world\": \"My world\"}"));
+        assertEquals("step 1, set: \"window\" is from [320, 240] to [4096, 4096]", wrongStep("{\"set\": {\"window\": [10, 10]}}"));
+        assertEquals("There is no game", wrongStep("{\"wait\": 1}"), "ここまで書けていれば、動かす所へ進む");
+    }
+
+    @Test
+    @DisplayName("一覧にある手順の名前は、全てゲームの側にある")
+    void theStepsMatchTheList() throws IOException {
+        String code = Files.readString(Path.of("src/devtools/java/com/nishiyu/enderframelib/devtools/ai/AiGame.java"));
+        JsonObject play = list().asList().stream().map(JsonElement::getAsJsonObject).filter(t -> t.get("name").getAsString().equals("play")).findFirst().orElseThrow();
+        JsonObject step = play.getAsJsonObject("inputSchema").getAsJsonObject("properties").getAsJsonObject("steps").getAsJsonObject("items");
+        List<String> names = List.copyOf(step.getAsJsonObject("properties").keySet());
+        assertTrue(names.containsAll(AiGame.ACTIONS));
+        for (String name : names) assertTrue(code.contains("(\"" + name + "\"") || code.contains("f, \"" + name + "\""), name);
+        assertTrue(play.get("description").getAsString().contains("exactly one of: " + String.join(", ", AiGame.ACTIONS) + "."), "説明の並び");
     }
 
     @Test

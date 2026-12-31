@@ -14,6 +14,7 @@ import static com.nishiyu.enderframelib.devtest.compat.OnPage.move;
 import static com.nishiyu.enderframelib.devtest.compat.OnPage.press;
 import static com.nishiyu.enderframelib.devtest.compat.OnPage.text;
 
+import com.nishiyu.enderframelib.devtools.game.Inside;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.PageMenu;

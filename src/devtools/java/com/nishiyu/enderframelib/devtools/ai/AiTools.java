@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.devtools.ai;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.nishiyu.enderframelib.client.gui.PageRefresh;
@@ -26,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -38,23 +40,36 @@ import org.jetbrains.annotations.Nullable;
  * （{@link AiPlace}）を見て、引数を全て読んでから動き、答える前にもう一度、今いる所を見る。
  */
 public final class AiTools {
-    private static final int MOST_WAIT_MS = 10_000, WINDOW_SIDE = 1600;
+    private static final int MOST_WAIT_MS = 10_000;
+    /** 窓の絵の、長い辺の画素の上限。 */
+    static final int WINDOW_SIDE = 1600;
     /** ゲームの窓の全体を、{@link AiShots} で呼ぶ名前。 */
     private static final String WINDOW = "";
 
     private final AiShots shots = new AiShots();
     private final AiPages pages = new AiPages(shots);
     private final AiNews news = new AiNews();
+    private final AiSign sign = new AiSign();
+    private final AiGame game = new AiGame(sign, pages::find, this::onPages);
     private final Supplier<AiPlace> place;
+    private final BooleanSupplier playing;
 
-    public AiTools() { this(AiPlace::now); }
+    /** @param playing 頁だけでなく、ゲームそのものも操作してよいか（遊ぶ人が決める） */
+    public AiTools(BooleanSupplier playing) { this(AiPlace::now, playing); }
 
-    AiTools(Supplier<AiPlace> place) { this.place = place; }
+    AiTools(Supplier<AiPlace> place, BooleanSupplier playing) {
+        this.place = place;
+        this.playing = playing;
+    }
+
+    /** 今したことの印。 */
+    public AiSign sign() { return sign; }
 
     /** 道具 {@code tool} を動かす（裏のスレッドで、一度に 1 つ）。失敗も、答えとして返す。 */
     public synchronized JsonObject call(String tool, JsonObject arguments) {
         try {
             stayAway();
+            sign.did(arguments.has("selector") ? tool + " " + arguments.get("selector") : arguments.has("name") ? tool + " " + arguments.get("name") : tool);
             AiAnswer answer = run(tool, new JsonFields(tool, arguments));
             stayAway(); // 動いている間に、サーバーに入ったかもしれない
             return answer.json();
@@ -69,9 +84,13 @@ public final class AiTools {
     /** AI が開いた頁を全て閉じ、覚えた絵を捨てる。 */
     public synchronized void forget() {
         pages.closeAll();
+        game.forget();
         shots.forget();
         news.forget();
     }
+
+    /** ゲームが終わる（Minecraft のスレッドで呼ぶ。道具の途中でも、待たない）。 */
+    void exiting() { game.exiting(); }
 
     private void stayAway() {
         String refusal = OnGame.call(place).refusal;
@@ -80,6 +99,20 @@ public final class AiTools {
 
     private AiAnswer run(String tool, JsonFields f) {
         return switch (tool) {
+            case "game" -> {
+                f.done();
+                allowed();
+                yield game.tell(AiAnswer.of(OnGame.call(AiTools::where)));
+            }
+            case "play" -> {
+                JsonArray steps = f.list("steps");
+                boolean look = f.yes("picture");
+                f.done();
+                allowed();
+                AiAnswer answer = game.play(steps, this::stayAway);
+                game.tell(answer);
+                yield look ? window(answer, false) : shown(answer);
+            }
             case "pages" -> {
                 f.done();
                 yield list();
@@ -132,12 +165,7 @@ public final class AiTools {
                 });
             }
             case "key" -> {
-                PageKey key;
-                try {
-                    key = PageKey.of(f.text("key"));
-                } catch (IllegalArgumentException e) {
-                    throw new JsonParseException(e.getMessage());
-                }
+                PageKey key = AiGame.key(f.text("key"));
                 yield use(f, "Pressed " + f.text("key") + ".", hands -> hands.key(key));
             }
             case "scroll" -> {
@@ -279,21 +307,20 @@ public final class AiTools {
         f.done();
         if (f.has("scale") && !(scale >= 0.25 && scale <= 8)) throw new JsonParseException("\"scale\" is a number from 0.25 to 8");
         if (window && (wanted != null || selector != null || scale > 0)) throw new JsonParseException("with \"window\", leave out \"page\", \"selector\" and \"scale\"");
-        if (window) return window(compare);
+        if (window) return window(new AiAnswer(), compare);
         AiPages.Target page = choose(wanted);
         page.hands().settle();
         return news.add(look(new AiAnswer(), page, selector, scale, compare), page);
     }
 
-    private AiAnswer window(boolean compare) {
+    private AiAnswer window(AiAnswer answer, boolean compare) {
         if (readFilesAgain()) all().forEach(page -> page.hands().settle());
         Picture now = OnGame.await(OnGame.call(WindowPicture::take)).within(WINDOW_SIDE);
-        AiAnswer answer = AiAnswer.of("The game window, " + now.width() + " x " + now.height() + " pixels.").picture(now.on(0xFF808080));
+        answer.line("The game window, " + now.width() + " x " + now.height() + " pixels.").picture(now.on(0xFF808080));
         AiShots.Shot last = shots.last(WINDOW);
         shots.taken(WINDOW, now, 1);
         if (compare) changes(answer, last, now, null, true);
-        all().stream().filter(page -> page.page().summary().shown()).forEach(page -> news.add(answer, page));
-        return answer;
+        return shown(answer);
     }
 
     /**
@@ -318,7 +345,22 @@ public final class AiTools {
         return changes(answer, last, same, box, marked);
     }
 
-    private static PageNode.Box box(AiPages.Target page, String selector) {
+    /** 出ている頁の分の、知らせること。 */
+    private AiAnswer shown(AiAnswer answer) {
+        out().forEach(page -> news.add(answer, page));
+        return answer;
+    }
+
+    /** 画面か世界に出ている頁。 */
+    private List<AiPages.Target> out() { return all().stream().filter(page -> page.page().summary().shown()).toList(); }
+
+    private boolean onPages(String text) { return out().stream().anyMatch(page -> page.hands().text("body").contains(text)); }
+
+    private void allowed() {
+        if (!playing.getAsBoolean()) throw new PageHands.Missed("The user has allowed only the tools for pages. To let you use the game itself, they type /ef dev ai on game in the chat.");
+    }
+
+    static PageNode.Box box(AiPages.Target page, String selector) {
         PageNode node = OnGame.await(page.page().tree(page.hands().at(selector), PageNode.Limits.ONE)).orElse(null);
         if (node == null || node.box() == null) throw new PageHands.Missed(selector + " is not shown");
         return node.box();
@@ -418,7 +460,7 @@ public final class AiTools {
 
     private static String edges(BoxEdges e) { return n(e.top()) + " " + n(e.right()) + " " + n(e.bottom()) + " " + n(e.left()); }
 
-    private static String n(double value) { return value == Math.rint(value) ? String.valueOf((long) value) : String.format(Locale.ROOT, "%.1f", value); }
+    static String n(double value) { return value == Math.rint(value) ? String.valueOf((long) value) : String.format(Locale.ROOT, "%.1f", value); }
 
     static String cut(String text, int most) { return text.length() <= most ? text : text.substring(0, most) + "…"; }
 }

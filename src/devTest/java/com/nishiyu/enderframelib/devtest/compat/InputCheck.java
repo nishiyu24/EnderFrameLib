@@ -8,7 +8,7 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.say;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.sleep;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
 
-import com.nishiyu.enderframelib.devtest.compat.mc.OsInput;
+import com.nishiyu.enderframelib.devtools.game.OsInput;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.client.ClientWebManager;
@@ -43,7 +43,7 @@ final class InputCheck {
         command("kill @e[type=!player]", "clear @a", "tp @a 0.5 -60 5.0 0 0", "item replace entity @a weapon.mainhand with minecraft:stone 64");
         doing(() -> {
             MC.player.getInventory().selected = 0;
-            OsInput.grab();
+            OsInput.grab(true);
         });
         place();
         say(watch(WALL), "入力の見本が映る");
@@ -75,6 +75,9 @@ final class InputCheck {
         sleep(300);
         return true;
     }
+
+    /** 頁のボタンの click の数。 */
+    static int clicks() { return clicks.get(); }
 
     // ------------------------------------------------------------------ 台本
 
@@ -227,7 +230,7 @@ final class InputCheck {
         doing(() -> MC.setScreen(null)); // キーも離れる
         say(stays && opened && clicks.get() == 1, "制御棒の右クリックは頁を押し、しゃがめば設定が開く（%d 回、設定 %s）", clicks.get(), opened ? "開いた" : "開かない");
         command("item replace entity @a weapon.mainhand with minecraft:stone 64");
-        doing(OsInput::grab);
+        doing(() -> OsInput.grab(true));
         sleep(300);
     }
 
@@ -332,7 +335,7 @@ final class InputCheck {
         sleep(500);
         place();
         watch(WALL);
-        doing(OsInput::grab);
+        doing(() -> OsInput.grab(true));
     }
 
     /** 壁の頁の点 {@code px} へ照準を合わせる（左上の角が x=2・y=-58、手前の面が z=8）。 */

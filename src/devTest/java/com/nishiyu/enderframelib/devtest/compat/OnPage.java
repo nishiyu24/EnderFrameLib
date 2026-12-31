@@ -4,7 +4,7 @@ import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.doing;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.frames;
 import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.on;
 
-import com.nishiyu.enderframelib.devtest.compat.mc.OsInput;
+import com.nishiyu.enderframelib.devtools.game.OsInput;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.client.ClientWebManager;

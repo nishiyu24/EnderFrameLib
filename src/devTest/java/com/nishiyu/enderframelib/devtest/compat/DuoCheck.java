@@ -20,7 +20,7 @@ import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.gui.UiScreen;
 import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
-import com.nishiyu.enderframelib.devtest.compat.mc.Worlds;
+import com.nishiyu.enderframelib.devtools.game.Worlds;
 import io.github.bulixengine.web.HTMLImageElement;
 import io.github.bulixengine.web.HTMLInputElement;
 import java.io.IOException;

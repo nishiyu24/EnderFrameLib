@@ -14,7 +14,7 @@ import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.devtest.compat.mc.ItemDraw;
-import com.nishiyu.enderframelib.devtest.compat.mc.OsInput;
+import com.nishiyu.enderframelib.devtools.game.OsInput;
 import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
 import com.nishiyu.enderframelib.loader.Loader;
 import com.nishiyu.enderframelib.resource.ItemReader;

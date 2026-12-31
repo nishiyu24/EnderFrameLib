@@ -90,6 +90,8 @@
   "commands.enderframelib_devtools.ai.off": "AI tools can no longer connect.",
   "commands.enderframelib_devtools.ai.is_on": "AI tools can connect (connected: %s).",
   "commands.enderframelib_devtools.ai.is_off": "AI tools cannot connect. Type %s to let them.",
+  "commands.enderframelib_devtools.ai.game": "They can use the pages, and also the game itself: its screens, your character, and commands.",
+  "commands.enderframelib_devtools.ai.pages": "They can use only the pages. To let them use the game itself too, type %s.",
   "commands.enderframelib_devtools.ai.setup": "Add this to the settings of your AI tool (MCP): %s",
   "commands.enderframelib_devtools.ai.copy": "Copy",
   "commands.enderframelib_devtools.ai.only_here": "Only programs on this computer can connect. The tools do not work on servers of other people.",

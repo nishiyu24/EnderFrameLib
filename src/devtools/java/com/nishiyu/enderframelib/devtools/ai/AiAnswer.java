@@ -27,6 +27,12 @@ final class AiAnswer {
         return answer;
     }
 
+    /** 途中で、できなくなった。 */
+    AiAnswer failed() {
+        wrong = true;
+        return this;
+    }
+
     AiAnswer line(String line) {
         if (text.length() < MOST_TEXT) text.append(text.isEmpty() ? "" : "\n").append(line);
         return this;

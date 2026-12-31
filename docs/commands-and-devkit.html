@@ -176,8 +176,12 @@ CSS, look at the result, and go on until the page is right. You need DevTools an
 folder of your project. The text holds folders of your computer, so do not commit it.</li>
 <li>Ask the AI, for example: “Open <code>mymod:shop</code> with 120 gold, look at it, and make the button easier to read.”</li>
 </ol>
+<p>With <code>/ef dev ai on</code> the AI can use only pages. Type <code>/ef dev ai on game</code> to let it use the game itself too: the
+screens of Minecraft and of other mods, your character, and commands. Then you can ask: “Make a test world, put my machine down, open it, put
+coal in, and check that the bar moves.” Such steps change the world that is open, and nothing undoes them, so use a world for tests.</p>
 <p>The settings stay the same until you update DevTools or move the game. The connection is off again each time the game starts; to have it
-on from the start, add <code>-Denderframelib.ai=true</code> to the Java arguments of the game. <code>/ef dev ai off</code> disconnects.
+on from the start, add <code>-Denderframelib.ai=true</code> to the Java arguments of the game, or <code>-Denderframelib.ai=game</code> to
+let the AI use the game itself too. <code>/ef dev ai off</code> disconnects.
 <code>/ef dev ai</code> shows the state and the settings.</p>
 <div class="table"><table>
 <thead><tr><th scope="col">The AI can</th><th scope="col">Tools</th></tr></thead>
@@ -188,6 +192,11 @@ picture, the files of the page on your disk, the values that the page reads and 
 Turning 3D scenes and entities stand still in pictures of a page.</td><td><code>picture</code></td></tr>
 <tr><td>Read the elements, their computed style, the CSS rules that apply with file and line, the values and the mistakes.</td><td><code>pages</code>, <code>tree</code>, <code>find</code>, <code>inspect</code>, <code>values</code>, <code>problems</code></td></tr>
 <tr><td>Use a page like a player.</td><td><code>click</code>, <code>hover</code>, <code>type</code>, <code>key</code>, <code>scroll</code>, <code>wait</code></td></tr>
+<tr><td>With <code>on game</code>: read the open screen with its buttons and item slots, where you stand, what you look at and carry, and new
+lines in the chat.</td><td><code>game</code></td></tr>
+<tr><td>With <code>on game</code>: do up to 50 steps at once. Press buttons, click and drag items, type, walk, break, place, look at a block or at an
+element of a page in the world, run commands, wait for a screen or a text, make a flat world for tests, and change the GUI scale, the window
+size and the language.</td><td><code>play</code></td></tr>
 </tbody>
 </table></div>
 <p>The AI does not have to ask for mistakes: every answer about a page lists the new ones with file and line, and the elements that the game
@@ -197,7 +206,12 @@ cannot draw.</p>
 <li>It works on the title screen, in your single-player world, and in a development run with a server on the same computer. <b>On every
 other server, and while your world is open to LAN, all tools refuse.</b></li>
 <li>Only programs on your computer can connect, with a password that is new each time. A web page cannot.</li>
-<li>While an AI is connected, the game shows it at the top of the screen.</li>
+<li>While an AI is connected, the game shows it at the top of the screen, with what the AI does. A small frame marks where it clicks.</li>
+<li>The AI cannot use the screens that delete worlds, join servers, open the world to LAN, manage friends, report players, switch accounts or leave the game. Its commands have your
+permission level, not a higher one.</li>
+<li>It cannot open your worlds. It can leave the open one, which is saved, and it makes and deletes only the world in
+<code>saves/ai-test-world</code>. If you have a world of your own in that folder, it is not touched.</li>
+<li>The GUI scale, the window size and the language go back when the AI disconnects. What the AI changes in the options screens stays.</li>
 <li>No tool writes files or runs code. The AI edits files with its own tools, under the rules that you gave it.</li>
 <li>The actions of a page that the AI opened go to the AI, not to the server. In a page that you opened, a click does what your click
 would do.</li>

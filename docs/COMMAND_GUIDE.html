@@ -288,7 +288,7 @@
 <p>1 と 2 と <code>/ef dev problems server</code> は、サーバーにも DevTools が要ります。ほかは、自分のゲームに入っていれば、どのサーバーでも使えます。</p>
 <p>5 が並べるのは、無い CSS・スクリプト・画像、読めない CSS、頁のスクリプトの失敗、ボタンやタイマーで動く Java の失敗、HTML に書いていない動作、送れない値です。間違いのある頁を開くと、チャットに 1 行の知らせが出て、押すとこの一覧になります。画面として開いた頁では、左下にも数が出て、F12 で中身を読めます。シングルプレイでは、サーバーの側の分も一緒に出ます。KubeJS の台本の失敗は、<code>/kubejs errors</code> で見ます。</p>
 <p>6 は、頁を画面に出さずに開いて操作し、撮った絵を、前に正しいと認めた絵と比べます。試験の書き方と、<code>./gradlew runPageTests</code> の 1 つのコマンドで動かす用意は、<a href="commands-and-devkit.html#page-tests">頁の試験</a>にあります。</p>
-<p>7 でつなぐと、AI が頁を開き、撮り、押し、間違いを読めます。初めは切れていて、つなげるのはその起動の間だけです。1 人用の世界とタイトル画面でだけ動き、ほかの人のサーバーと、LAN に公開した世界では、全て断ります。使い方と、AI にできないことは、<a href="commands-and-devkit.html#ai-tools">AI の道具</a>にあります。</p>
+<p>7 でつなぐと、AI が頁を開き、撮り、押し、間違いを読めます。<code>/ef dev ai on game</code> と打つと、頁に加えて、Minecraft の画面・プレイヤーの動き・コマンドも使えます（世界の変化は元に戻せないので、試し用の世界で使ってください）。初めは切れていて、つなげるのはその起動の間だけです。1 人用の世界とタイトル画面でだけ動き、ほかの人のサーバーと、LAN に公開した世界では、全て断ります。使い方と、AI にできないことは、<a href="commands-and-devkit.html#ai-tools">AI の道具</a>にあります。</p>
 <p><strong>使用例:</strong></p>
 <pre><code class="language-mcfunction"># 座標 (100, 65, 200) を左下に、南向きで横3×縦2ブロックのモニターを置く
 /ef dev place 100 65 200 south 3 2 mypack:lobby_board 768 512 mypack:main_board

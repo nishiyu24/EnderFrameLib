@@ -1,0 +1,209 @@
+package com.nishiyu.enderframelib.devtest.compat;
+
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.command;
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.on;
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.say;
+import static com.nishiyu.enderframelib.devtest.compat.CompatCheck.until;
+
+import com.google.gson.JsonObject;
+import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.function.Function;
+import java.util.regex.Pattern;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * AI の道具だけで、ゲームそのものを操作する（{@code -Dcompat.check=aigame}。EF13-14）。{@link MenuCheck}（品物の枠のある頁）・{@link InputCheck}（世界に貼った
+ * 頁）・Minecraft だけの画面と世界で、台本と同じことをして、結果はサーバーの側で見る。操作は全て {@link AiToolsCheck.Tool} を通す。
+ */
+final class AiGameCheck {
+    private static final Minecraft MC = Minecraft.getInstance();
+    private static final String WALL = "\"page\":\"" + InputCheck.WALL + "\"";
+
+    private AiGameCheck() {}
+
+    static void run() throws Exception {
+        PagesCheck.answer("ef dev ai on", "[");
+        String settings = on(AiToolsCheck::copied);
+        int scale = on(() -> MC.options.guiScale().get());
+        boolean pausing = on(() -> MC.options.pauseOnLostFocus = true);
+        try (AiToolsCheck.Tool tool = new AiToolsCheck.Tool(settings)) {
+            String refused = no(tool, "{\"wait\":1}");
+            say(refused.contains("/ef dev ai on game"), "頁だけを許したときは、断る: %s", refused);
+            PagesCheck.answer("ef dev ai on game", "[");
+            String game = text(tool.call("game", ""));
+            say(game.contains("Player at 0.50 -60.00 0.50 in minecraft:overworld, yaw 0") && game.contains("creative"), "世界の様子: %s", game);
+            container(tool);
+            wall(tool);
+            screens(tool);
+            hands(tool);
+            settings(tool);
+            title(tool);
+        }
+        say(until(() -> on(() -> MC.options.guiScale().get()) == scale && on(() -> MC.options.pauseOnLostFocus) == pausing && language().equals("en_us") && on(() -> MC.getWindow().getScreenWidth()) == 1280, 20_000),
+                "道具が離れると、変えた設定が戻る（GUI %d、言語 %s、窓 %d）", on(() -> MC.options.guiScale().get()), language(), on(() -> MC.getWindow().getScreenWidth()));
+        List<String> saved = Files.readAllLines(Path.of("options.txt"));
+        say(saved.contains("lang:en_us") && saved.contains("guiScale:" + scale) && saved.contains("pauseOnLostFocus:" + pausing), "設定のファイルも、元のまま（%s）", saved.stream().filter(l -> l.matches("(lang|guiScale|pauseOnLostFocus):.*")).toList());
+        on(() -> MC.options.pauseOnLostFocus = false);
+    }
+
+    /** {@link MenuCheck} の機械と同じ: 断る枠・材料・燃料・進み具合・頁のボタン・できた物・Esc。 */
+    private static void container(AiToolsCheck.Tool tool) throws IOException {
+        String opened = play(tool, "{\"command\":\"clear @s\"},{\"command\":\"/item replace entity @s hotbar.0 with minecraft:cobblestone 3\"},{\"command\":\"item replace entity @s hotbar.1 with minecraft:coal 2\"},{\"command\":\"efdev crusher\"},{\"screen\":\"PageMenuScreen\"}");
+        var id = Pattern.compile("This screen is the page (\\S+)\\.").matcher(opened);
+        say(id.find() && opened.contains("slot 30 (player): minecraft:cobblestone"), "コマンドで、機械の頁を開く: %s", opened);
+        String page = "\"page\":\"" + id.group(1) + "\"";
+        String fuel = play(tool, "{\"slot\":30},{\"slot\":0},{\"wait\":300}");
+        say(server(p -> p.containerMenu.getSlot(0).getItem().isEmpty() && p.containerMenu.getCarried().getCount() == 3) && fuel.contains("on the cursor: minecraft:cobblestone"), "燃料の枠は丸石を断る: %s", fuel);
+        play(tool, "{\"slot\":1},{\"slot\":31,\"to\":0}");
+        say(until(() -> server(p -> p.containerMenu.getSlot(1).getItem().getCount() > 0 && p.containerMenu.getCarried().isEmpty()), 2000), "材料と燃料が入る");
+        String crushed = "";
+        for (long end = System.currentTimeMillis() + 12_000; !(crushed = text(tool.call("find", page + ",\"selector\":\"#crushed\""))).contains("\"3\"") && System.currentTimeMillis() < end; ) CompatCheck.sleep(100);
+        say(server(p -> p.containerMenu.getSlot(2).getItem().getCount()) == 3, "3 つ砕く: %s", crushed);
+        text(tool.call("click", page + ",\"selector\":\"#reset\""));
+        say(until(() -> OnPage.text("#crushed").equals("0"), 3000), "頁のボタンは、頁の道具で押せて、サーバーへ届く（%s）", OnPage.text("#crushed"));
+        CompatCheck.sleep(400);
+        String taken = play(tool, "{\"slot\":2,\"to\":5},{\"key\":\"Escape\"},{\"screen\":\"\"}");
+        say(until(() -> server(p -> p.containerMenu == p.inventoryMenu && count(p, "gravel") == 3), 3000), "できた物を持ち物へ移し、Esc で閉じる: %s", taken);
+    }
+
+    /** {@link InputCheck} の初めの 2 つと同じ: 世界に貼った頁を、左でも右でも 1 回ずつ押し、欄に文字を打つ。 */
+    private static void wall(AiToolsCheck.Tool tool) throws IOException {
+        play(tool, "{\"command\":\"tp @s 0.5 -60 5.0 0 0\"},{\"command\":\"item replace entity @s weapon.mainhand with minecraft:stone 64\"}");
+        InputCheck.place();
+        if (!InputCheck.watch(InputCheck.WALL)) {
+            say(false, "世界に貼った頁が映らない");
+            return;
+        }
+        String left = play(tool, "{\"look\":\"#press\"," + WALL + "},{\"control\":\"attack\"},{\"wait\":300}");
+        say(InputCheck.clicks() == 1 && screens() == 6, "左クリックは頁のボタンを 1 回押し、画面のブロックは壊れない（%d 回、残り %d 個）: %s", InputCheck.clicks(), screens(), left);
+        play(tool, "{\"look\":\"#press\"," + WALL + "},{\"control\":\"use\"},{\"wait\":300}");
+        say(InputCheck.clicks() == 2 && on(() -> MC.level.getBlockState(new BlockPos(1, -59, 7)).isAir()), "右クリックも頁のボタンを 1 回押し、石を置かない（%d 回）", InputCheck.clicks());
+        String typed = play(tool, "{\"look\":\"#text\"," + WALL + "},{\"control\":\"use\"},{\"screen\":\"Input\"},{\"key\":\"End\"},{\"type\":\"de\"},{\"key\":\"Escape\"},{\"screen\":\"\"}");
+        String values = text(tool.call("values", WALL));
+        say(values.contains("text = abcde"), "世界に貼った頁の欄に打てる: %s / %s", typed, values);
+        command("fill -3 -60 6 3 -57 9 air");
+    }
+
+    /** Minecraft の画面: 一時停止・設定・触らない物・持ち物。 */
+    private static void screens(AiToolsCheck.Tool tool) throws IOException {
+        JsonObject options = tool.call("play", "\"picture\":true,\"steps\":[{\"key\":\"Escape\"},{\"screen\":\"PauseScreen\"},{\"press\":\"Options...\"},{\"screen\":\"OptionsScreen\"}]");
+        AiToolsCheck.save("ai_game_options", AiToolsCheck.image(options, 0));
+        say(!options.has("isError") && text(options).contains("\"Done\""), "一時停止から設定へ: %s", text(options));
+        if (text(options).contains("World Options...")) { // 26 から。26.3 は、この中に LAN への公開がある
+            String world = no(tool, "{\"press\":\"World Options...\"}");
+            say(world.contains("closed again") && on(() -> MC.screen instanceof OptionsScreen), "世界の設定の画面は、開いても閉じる: %s", world);
+        }
+        play(tool, "{\"press\":\"Done\"},{\"screen\":\"PauseScreen\"}");
+        String lan = no(tool, "{\"press\":\"Open to LAN\"}");
+        say(lan.contains("only for the user") && on(() -> MC.screen instanceof PauseScreen), "LAN への公開は押さない: %s", lan);
+        String several = no(tool, "{\"press\":\"No such button\"},{\"key\":\"Escape\"}");
+        say(several.contains("FAILED") && several.contains("The steps after it were not done.") && on(() -> MC.screen instanceof PauseScreen), "できない手順で止まる: %s", several);
+        play(tool, "{\"key\":\"Escape\"},{\"screen\":\"\"}");
+        String publish = no(tool, "{\"command\":\"publish\"}"), chat = no(tool, "{\"control\":\"chat\"},{\"type\":\"/publish\"},{\"key\":\"Enter\"}");
+        say(publish.contains("LAN") && chat.contains("LAN") && on(() -> !MC.getSingleplayerServer().isPublished()), "コマンドでも、チャットからでも、公開しない: %s", chat);
+        String talk = play(tool, "{\"key\":\"Escape\"},{\"control\":\"chat\"},{\"type\":\"hello\"},{\"key\":\"Enter\"},{\"until\":\"hello\"}");
+        say(talk.contains("New lines in the chat:") && talk.contains("hello"), "チャットに書いて、読める: %s", talk);
+
+        play(tool, "{\"command\":\"gamemode survival @s\"},{\"command\":\"clear @s\"},{\"command\":\"item replace entity @s hotbar.0 with minecraft:stone 64\"}");
+        String moved = play(tool, "{\"control\":\"inventory\"},{\"screen\":\"InventoryScreen\"},{\"slot\":36,\"to\":20},{\"key\":\"Escape\"},{\"screen\":\"\"}");
+        say(until(() -> server(p -> p.inventoryMenu.getSlot(20).getItem().getCount()) == 64 && server(p -> p.inventoryMenu.getSlot(36).getItem().isEmpty()), 2000), "持ち物の画面で、品物を動かす: %s", moved);
+        play(tool, "{\"control\":\"inventory\"},{\"slot\":20,\"shift\":true},{\"key\":\"Escape\"}");
+        say(until(() -> server(p -> p.inventoryMenu.getSlot(20).getItem().isEmpty()), 2000), "Shift で、反対の側へ移す");
+        double[] at = on(() -> spot(9)), to = on(() -> spot(12));
+        String spread = play(tool, "{\"control\":\"inventory\"},{\"slot\":36},{\"at\":[%.0f,%.0f],\"drag\":[%.0f,%.0f]},{\"key\":\"Escape\"}".formatted(at[0], at[1], to[0], to[1]));
+        say(until(() -> server(p -> p.inventoryMenu.getSlot(9).getItem().getCount()) == 16 && server(p -> p.inventoryMenu.getSlot(12).getItem().getCount()) == 16, 2000), "押したまま動かして、4 つの枠に分ける: %s", spread);
+        play(tool, "{\"command\":\"gamemode creative @s\"}");
+    }
+
+    /** 持ち物の画面（176 × 166）の枠の真ん中の、窓の絵での場所。 */
+    private static double[] spot(int slot) {
+        var window = MC.getWindow();
+        var in = MC.player.inventoryMenu.getSlot(slot);
+        return new double[] {((window.getGuiScaledWidth() - 176) / 2.0 + in.x + 8) * window.getGuiScale(), ((window.getGuiScaledHeight() - 166) / 2.0 + in.y + 8) * window.getGuiScale()};
+    }
+
+    /** 歩く・置く・壊す・持ち替える。 */
+    private static void hands(AiToolsCheck.Tool tool) throws IOException {
+        play(tool, "{\"command\":\"tp @s 20.5 -60 0.5 0 0\"},{\"command\":\"clear @s\"},{\"command\":\"item replace entity @s hotbar.1 with minecraft:stone 64\"}");
+        Vec3 from = on(() -> MC.player.position());
+        String walked = play(tool, "{\"look\":[0,0]},{\"control\":\"forward\",\"ms\":800}");
+        double far = on(() -> MC.player.position()).subtract(from).z;
+        say(far > 1.5 && far < 8, "歩く（%.1f ブロック）: %s", far, walked);
+        play(tool, "{\"command\":\"tp @s 20.5 -60 0.5 0 0\"},{\"control\":\"hotbar.2\"},{\"look\":[20.5,-60,2.5]},{\"control\":\"use\"},{\"wait\":300}");
+        String placed = text(tool.call("game", ""));
+        say(on(() -> !MC.level.getBlockState(new BlockPos(20, -60, 2)).isAir()) && placed.contains("Looking at the block minecraft:stone at 20 -60 2"), "持ち替えて、置く: %s", placed);
+        play(tool, "{\"look\":[20.5,-59.5,2.0]},{\"control\":\"attack\"},{\"wait\":300}");
+        say(on(() -> MC.level.getBlockState(new BlockPos(20, -60, 2)).isAir()), "壊す");
+        String pig = play(tool, "{\"command\":\"summon minecraft:pig 20.5 -60 3.0 {NoAI:1b}\"},{\"wait\":300}");
+        var near = Pattern.compile("minecraft:pig at (\\S+) (\\S+) ([-0-9.]+)").matcher(pig);
+        String faced = near.find() ? play(tool, "{\"look\":[" + near.group(1) + "," + near.group(2) + "," + near.group(3) + "]}") : pig;
+        say(faced.contains("Looking at the entity minecraft:pig"), "近くの実体が分かり、向ける: %s", faced);
+        command("kill @e[type=!player]");
+        String none = no(tool, "{\"control\":\"fly\"}");
+        say(none.contains("There are: ") && none.contains("forward"), "無い操作は、ある名前を並べて断る");
+    }
+
+    /** GUI の大きさ・窓・言語。 */
+    private static void settings(AiToolsCheck.Tool tool) throws IOException {
+        String small = play(tool, "{\"set\":{\"guiScale\":3,\"window\":[1000,700]}}"), set = play(tool, "{\"set\":{\"guiScale\":3,\"window\":[1000,740],\"language\":\"ja_jp\"}}");
+        say(small.contains("Now GUI scale 2, window 1000 x 700, language en_us.") && set.contains("Now GUI scale 3, window 1000 x 740, language ja_jp."), "変えた後の値が分かる（窓に入らない大きさは下がる）: %s", set);
+        JsonObject seen = tool.call("play", "\"picture\":true,\"steps\":[{\"key\":\"Escape\"},{\"press\":\"設定...\"},{\"press\":\"完了\"},{\"key\":\"Escape\"},{\"screen\":\"\"}]");
+        BufferedImage window = AiToolsCheck.image(seen, 0);
+        AiToolsCheck.save("ai_game_ja", window);
+        say(!seen.has("isError") && on(() -> MC.options.guiScale().get()) == 3 && window.getWidth() == 1000 && window.getHeight() == 740, "GUI の大きさ・窓・言語を替える（%d × %d）: %s", window.getWidth(), window.getHeight(), text(seen));
+    }
+
+    /** 確認用の世界を作り、離れて、タイトルの画面で触らない物。 */
+    private static void title(AiToolsCheck.Tool tool) throws IOException {
+        Path mark = Path.of("saves/ai-test-world/enderframelib-ai.txt");
+        for (int round = 1; round <= 2; round++) {
+            long from = System.currentTimeMillis();
+            String made = play(tool, "{\"world\":\"new\"},{\"command\":\"setblock 0 -60 3 minecraft:gold_block\"},{\"wait\":300}");
+            say(Files.exists(mark) && on(() -> MC.level != null), "確認用の世界を作る（%d 回目、%d ms）: %s", round, System.currentTimeMillis() - from, made);
+        }
+        String left = play(tool, "{\"world\":\"leave\"}");
+        say(on(() -> MC.level == null && MC.screen instanceof TitleScreen) && left.contains("Screen "), "離れて、タイトルの画面へ: %s", left);
+        String quit = no(tool, "{\"press\":\"終了\"}"), worlds = no(tool, "{\"press\":\"シングルプレイ\"}"), servers = no(tool, "{\"press\":\"マルチプレイ\"}");
+        say(quit.contains("only for the user") && worlds.contains("closed again") && servers.contains("only for the user") && on(() -> MC.screen instanceof TitleScreen), "終了・世界の一覧・ほかのサーバーは開かない: %s / %s / %s", quit, worlds, servers);
+    }
+
+    // ------------------------------------------------------------------ 道具
+
+    private static String text(JsonObject answer) { return AiToolsCheck.text(answer); }
+
+    /** 手順を動かす。できなければ否を記す。 */
+    private static String play(AiToolsCheck.Tool tool, String steps) throws IOException {
+        JsonObject answer = tool.call("play", "\"steps\":[" + steps + "]");
+        if (answer.has("isError")) say(false, "手順ができない: %s", text(answer));
+        return text(answer);
+    }
+
+    /** 断られるはずの手順。 */
+    private static String no(AiToolsCheck.Tool tool, String steps) throws IOException {
+        JsonObject answer = tool.call("play", "\"steps\":[" + steps + "]");
+        if (!answer.has("isError")) say(false, "断られない: %s", text(answer));
+        return text(answer);
+    }
+
+    private static <T> T server(Function<ServerPlayer, T> read) { return MC.getSingleplayerServer().submit(() -> read.apply(MC.getSingleplayerServer().getPlayerList().getPlayers().getFirst())).join(); }
+
+    private static int count(ServerPlayer player, String item) {
+        return player.getInventory().countItem(BuiltInRegistries.ITEM.stream().filter(each -> BuiltInRegistries.ITEM.getKey(each).getPath().equals(item)).findFirst().orElseThrow());
+    }
+
+    private static int screens() { return on(() -> (int) BlockPos.betweenClosedStream(-3, -60, 8, 3, -58, 8).filter(p -> MC.level.getBlockEntity(p) instanceof WebScreenBlockEntity s && s.isActive()).count()); }
+
+    private static String language() { return on(() -> MC.getLanguageManager().getSelected()); }
+}

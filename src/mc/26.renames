@@ -154,4 +154,5 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~[PerfMeter] \bRenderLevelStageEvent\b => SubmitCustomGeometryEvent
 ~[NoticesCheck] "visible" => "visibleToasts"
 ~[devtest/compat/] \bMC\.resizeDisplay\(\) => MC.resizeGui()
+~[devtools/game/] \bmc\.resizeDisplay\(\) => mc.resizeGui()
 ~[gui/ScreenPage] \bgraphics\.renderTooltip\( => graphics.setTooltipForNextFrame(

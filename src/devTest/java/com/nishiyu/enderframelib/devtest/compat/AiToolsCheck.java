@@ -52,10 +52,7 @@ final class AiToolsCheck {
         String box = "style='position:absolute;top:0;width:100px;height:100px;left:";
         Files.writeString(PAGE3D, "<body style='margin:0;background:#203040'><mc-scene id=pit " + box + "0' data-blocks='0,0,0:minecraft:stone;1,0,0:minecraft:barrel' auto-rotate=true></mc-scene><mc-entity id=cow entity='minecraft:cow' " + box + "100px'></mc-entity>"
                 + "<mc-entity id=none entity='minecraft:nobody' " + box + "200px'></mc-entity><p style='position:absolute;top:100px;margin:0'>{{title}}</p>");
-        JsonObject server = JsonParser.parseString(settings).getAsJsonObject().getAsJsonObject("mcpServers").getAsJsonObject("enderframelib");
-        List<String> command = new ArrayList<>(List.of(server.get("command").getAsString()));
-        server.getAsJsonArray("args").forEach(a -> command.add(a.getAsString()));
-        try (Tool tool = new Tool(command)) {
+        try (Tool tool = new Tool(settings)) {
             use(tool);
             PagesCheck.answer("ef dev ai off", "AI");
             JsonObject off = tool.call("pages", "");
@@ -103,6 +100,7 @@ final class AiToolsCheck {
         doing(() -> MC.screen.onClose());
         tool.call("open", "\"name\":\"pages:devtest_ai\",\"width\":240,\"height\":120,\"show\":true");
         keys(tool);
+        doing(() -> MC.screen.onClose());
         String[] left = {""};
         say(until(() -> !(left[0] = pages(tool)).contains("ai/"), 3_000), "遊ぶ人が閉じたら、無くなる: %s", left[0]);
         tool.call("open", "\"name\":\"pages:devtest_ai\",\"width\":240,\"height\":120");
@@ -135,8 +133,9 @@ final class AiToolsCheck {
     /** 遊ぶ人が開いた頁を押すと、遊ぶ人が押したのと同じに、サーバーへ届く。 */
     private static void theirs(Tool tool) throws IOException {
         MC.execute(() -> MC.player.connection.sendCommand("efdev machine"));
-        say(until(() -> MC.screen instanceof SampleMachine.MachineScreen && !OnPage.text("#pressed").isEmpty(), 10_000), "遊ぶ人が機械の頁を開く");
-        int before = Integer.parseInt(OnPage.text("#pressed"));
+        say(until(() -> MC.screen instanceof SampleMachine.MachineScreen && OnPage.text("#count").matches("\\d+"), 10_000), "遊ぶ人が機械の頁を開く");
+        String first = OnPage.text("#pressed"); // 1 度も押していなければ、サーバーはまだ値を送っていない
+        int before = first.matches("\\d+") ? Integer.parseInt(first) : 0;
         String pressed = text(tool.call("click", "\"page\":\"" + SampleMachine.INSTANCE + "\",\"selector\":\"#press\""));
         say(until(() -> OnPage.text("#pressed").equals(String.valueOf(before + 1)), 5_000), "遊ぶ人の頁を押すと、サーバーの数が変わる（%d → %s）: %s", before, OnPage.text("#pressed"), pressed);
         doing(() -> MC.screen.onClose());
@@ -191,7 +190,7 @@ final class AiToolsCheck {
     }
 
     /** 「写す」を押すと写る文。 */
-    private static String copied() throws ReflectiveOperationException {
+    static String copied() throws ReflectiveOperationException {
         var all = ChatComponent.class.getDeclaredField("allMessages");
         all.setAccessible(true);
         for (Object message : (List<?>) all.get(MC.gui.getChat())) {
@@ -220,24 +219,28 @@ final class AiToolsCheck {
         return n;
     }
 
-    private static void save(String name, BufferedImage image) throws IOException { ImageIO.write(image, "png", Path.of("compat", name + ".png").toFile()); }
+    static void save(String name, BufferedImage image) throws IOException { ImageIO.write(image, "png", Path.of("compat", name + ".png").toFile()); }
 
-    private static String text(JsonObject answer) { return answer.getAsJsonArray("content").get(0).getAsJsonObject().get("text").getAsString(); }
+    static String text(JsonObject answer) { return answer.getAsJsonArray("content").get(0).getAsJsonObject().get("text").getAsString(); }
 
-    private static BufferedImage image(JsonObject answer, int number) throws IOException {
+    static BufferedImage image(JsonObject answer, int number) throws IOException {
         JsonArray content = answer.getAsJsonArray("content");
         if (content.size() <= number + 1) throw new IOException(text(answer));
         return ImageIO.read(new ByteArrayInputStream(Base64.getDecoder().decode(content.get(number + 1).getAsJsonObject().get("data").getAsString())));
     }
 
     /** 設定どおりに動かした、AI の道具の代わり。 */
-    private static final class Tool implements AutoCloseable {
+    static final class Tool implements AutoCloseable {
         private final Process process;
         private final BufferedWriter out;
         private final BufferedReader in;
         private int id;
 
-        Tool(List<String> command) throws IOException {
+        /** @param settings チャットの「写す」で写る設定 */
+        Tool(String settings) throws IOException {
+            JsonObject server = JsonParser.parseString(settings).getAsJsonObject().getAsJsonObject("mcpServers").getAsJsonObject("enderframelib");
+            List<String> command = new ArrayList<>(List.of(server.get("command").getAsString()));
+            server.getAsJsonArray("args").forEach(a -> command.add(a.getAsString()));
             process = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.INHERIT).start();
             out = new BufferedWriter(new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8));
             in = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
