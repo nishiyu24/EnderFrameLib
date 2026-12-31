@@ -25,6 +25,13 @@ public abstract class McContainerScreen<T extends AbstractContainerMenu> extends
     }
 
     /** 窓の中での大きさ（ほかの MOD が画面の横に描くとき）。 */
+    @Override
+    public int getImageWidth() { return imageWidth; }
+
+    @Override
+    public int getImageHeight() { return imageHeight; }
+
+    /** 26.2 までの名前。 */
     public int getXSize() { return imageWidth; }
 
     public int getYSize() { return imageHeight; }

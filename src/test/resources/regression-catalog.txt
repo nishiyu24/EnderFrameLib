@@ -161,6 +161,7 @@ EF7-3 | McSavesGameTest#theSettingsKeepTheirFile | Minecraft 26.3 では運営�
 EF7-3 | OtherMinecraftVersionsTest#otherModsDrawOnTheContainerScreen | Minecraft 26 のアイテムの枠のある画面に、JEI の一覧などほかの MOD の描画が出ず、背景の段に描いたものは暗くなった
 EF7-3 | OtherMinecraftVersionsTest#theOldShapeOfTheInputWorksByItself | Minecraft 26 で、画面の 1.21.1 の形の入力のメソッドをほかの MOD が直に呼ぶと落ちた
 EF7-3 | ScreenBreakGameTest#aScreenRemovedByACommandClosesItsPage | Minecraft 26 で、画面のブロックを /fill や /setblock で消すと、ページが開いたまま残り、残りのブロックも画面のままだった
+EF7-3 | OtherMinecraftVersionsTest#theSizeOfTheScreenIsThatOfThePage | Minecraft 26 で、アイテムの枠のあるページの大きさを NeoForge の新しい名前（getImageWidth・getImageHeight）で聞くと、いつも 176×166 が返り、ほかの MOD が画面の横に出す物の場所がずれ得た
 EF8-5 | BothScreensTest#serverValuesReachTheScreen | メニューの無い画面の watch に、サーバーの値の変化が届かなかった（画面の値のストアが、サーバーの値のストアと別だった）
 EF8-5 | BothScreensTest#theLastWriterWins | メニューの無い画面で、ページを読み直すと、画面が前に入れた値がサーバーの新しい値を上書きした。サーバーが替えた後に前と同じ値を入れ直しても、ページに出なかった
 EF8-5 | BothScreensTest#valuesSurviveAClosedSession | コンテナの画面を閉じてから同じ画面を出し直すと、state の値がページに出ず、その後に入れた値も届かなかった

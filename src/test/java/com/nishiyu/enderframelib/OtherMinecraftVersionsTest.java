@@ -92,6 +92,15 @@ class OtherMinecraftVersionsTest {
         assertTrue(render >= 0 && render < contents && contents < others && others < carried, "描く順が違う");
     }
 
+    /** 26 の Minecraft の欄は、作った後に変えられない（既定の 176×166 のまま）。NeoForge は、26.1.2 から名前を替え、26.3 で古い名前を消した。実機では MenuCheck が見る。 */
+    @Test
+    @DisplayName("26 のアイテムの枠のある画面は、大きさを聞くどの名前にも、ページの大きさを答える")
+    void theSizeOfTheScreenIsThatOfThePage() throws IOException {
+        String code = screen("McContainerScreen").replaceAll("\\s+", " ");
+        for (String name : List.of("getXSize", "getImageWidth")) assertTrue(code.contains("public int " + name + "() { return imageWidth; }"), name);
+        for (String name : List.of("getYSize", "getImageHeight")) assertTrue(code.contains("public int " + name + "() { return imageHeight; }"), name);
+    }
+
     /** 1.21.1 の形のメソッドは、ほかの MOD が直に呼ぶこともある。前に来た知らせを覚えて使うと、そのとき落ちる。 */
     @Test
     @DisplayName("26 の画面の 1.21.1 の形のメソッドは、渡された値だけで動く")

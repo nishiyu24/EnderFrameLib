@@ -20,8 +20,11 @@ import static com.nishiyu.enderframelib.devtest.compat.OnPage.type;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nishiyu.enderframelib.api.client.EnderPageWidget;
 import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.gui.UiScreen;
 import com.nishiyu.enderframelib.devtools.game.OsInput;
+import com.nishiyu.enderframelib.devtools.page.OpenPage;
+import com.nishiyu.enderframelib.devtools.page.ProblemLines;
 import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
 import com.nishiyu.enderframelib.devtest.container.SampleContainerScreen;
 import io.github.bulixengine.web.Element;
@@ -99,7 +102,7 @@ final class ViewerCheck {
         Rect2i page = box.getWebViewportBounds();
         say(on(() -> brightRightOf(page)) > 200, "一覧のアイテムが、ページの右に描かれている");
         int over = on(() -> covered(page));
-        say(over == 0, "コンテナのページに、一覧が重ならない（重なった画素 %d）", over);
+        say(over == 0, "コンテナのページに、一覧が重ならない（重なった画素 %d、ページのエラー %s）", over, wrong()); // エラーの数の札も、ページに重なる
         shot("viewer-container");
         read(s -> {
             s.element("cover").remove();
@@ -121,6 +124,16 @@ final class ViewerCheck {
             }
         }
         return found;
+    }
+
+    /** 開いているページのエラー。 */
+    private static List<String> wrong() {
+        List<String> all = new ArrayList<>();
+        for (SessionContext session : List.copyOf(ClientWebManager.sessions())) {
+            OpenPage page = new OpenPage(session);
+            page.check().join().with(page.happened()).forEach(problem -> all.add(ProblemLines.plain(problem)));
+        }
+        return all;
     }
 
     /** 1 色のページの範囲の、色の違う画素の数。 */
