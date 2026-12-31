@@ -204,3 +204,4 @@ EF13-16 | MixedTextTest#translationWithAValue | 1 つの字に訳と頁の値を
 EF13-16 | MixedTextTest#variableWithAValue | 1 つの字に {{@変数}} と頁の値を混ぜると、値が 1 度も出なかった
 EF13-14 | OtherMinecraftVersionsTest#mouseButtonsAreNamed | AI の道具で、Minecraft 26.3 の画面のボタンを押したり、押したまま動かしたりしても、何も起きなかった（左のボタンの番号が 26.3 で変わった）
 EF13-14 | GameRulesTest#theInsideIsCalledByItsTypes | AI の道具で、Minecraft 26.3 の持ち物の枠を押すと、起動によっては「argument type mismatch」で失敗した（同じ名前で引数の数も同じメソッドが 2 つあり、どちらを拾うかが決まっていなかった）
+EF14-5 | WebViewportDprTest#aPageThatFillsTheWindowCoversItsLastRowAndColumn, WebViewportDprTest#thePartOutsideTheWindowIsOnTheRightAndBottom | 画面の拡大率が 125% 以上のとき、窓の大きさによっては、窓いっぱいの頁が最後の数画素を覆わず、ゲームの画面が線になって見えた（1280×720・200% で最下行の 1 画素）。頁の倍率も 2 でなく 1.998 になっていた

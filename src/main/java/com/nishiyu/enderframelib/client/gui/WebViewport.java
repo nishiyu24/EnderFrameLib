@@ -27,8 +27,9 @@ public class WebViewport {
         Fit fit = fit(screenW, screenH, currentVirtualW, currentVirtualH, fullscreenResponsive, marginRatio);
         boolean resize = fullscreenResponsive && (currentVirtualW != fit.width() || currentVirtualH != fit.height());
         use(fit, resize, session);
-        this.offsetX = Math.round((screenW - virtualWidth * this.guiScaleFactor) / 2.0f);
-        this.offsetY = Math.round((screenH - virtualHeight * this.guiScaleFactor) / 2.0f);
+        // 窓いっぱいの頁のはみ出しは、右と下へ寄せる
+        this.offsetX = Math.max(0, Math.round((screenW - virtualWidth * this.guiScaleFactor) / 2.0f));
+        this.offsetY = Math.max(0, Math.round((screenH - virtualHeight * this.guiScaleFactor) / 2.0f));
     }
 
     /** 画面の一部に、GUI の 1 単位を 1 CSS px にして置く（EF8-7）。頁の大きさは、置く所と同じ。 */
@@ -54,25 +55,31 @@ public class WebViewport {
     static PageSize partSize(int w, int h) { return PageSize.of(w, h, new Fit(w, h, 1f).dpr()); }
 
     /** 窓に置いた頁の大きさ（CSS px）と、GUI の単位への倍率。 */
-    private record Fit(int width, int height, float scale) {
+    record Fit(int width, int height, float scale) {
         float dpr() { return (float) (scale * guiScale()); }
     }
 
     private static Fit fit(int screenW, int screenH, int virtualW, int virtualH, boolean fullscreenResponsive, float marginRatio) {
-        int targetW = virtualW;
-        int targetH = virtualH;
         if (fullscreenResponsive) {
-            // ブラウザと同じく、ビューポート（CSS px）= 実ピクセル ÷ デバイスピクセル比（OS の拡大率 × ズーム）。
-            // 以前は 854×480 を下限にした固定の大きさを画面いっぱいに引き伸ばしていた
-            double guiScale = guiScale();
             float ratio = windowDensity();
-            targetW = cssLength((int) Math.round(screenW * marginRatio * guiScale), ratio);
-            targetH = cssLength((int) Math.round(screenH * marginRatio * guiScale), ratio);
+            Minecraft mc = Minecraft.getInstance();
+            if (mc == null || mc.getWindow() == null) return fill(screenW, screenH, screenW, screenH, 1, ratio, marginRatio);
+            return fill(screenW, screenH, mc.getWindow().getWidth(), mc.getWindow().getHeight(), guiScale(), ratio, marginRatio);
         }
-        float scaleX = (screenW * marginRatio) / Math.max(1, targetW);
-        float scaleY = (screenH * marginRatio) / Math.max(1, targetH);
+        float scaleX = (screenW * marginRatio) / Math.max(1, virtualW);
+        float scaleY = (screenH * marginRatio) / Math.max(1, virtualH);
         float scale = Math.min(scaleX, scaleY);
-        return new Fit(targetW, targetH, Math.abs(scale - 1) < 1e-4f ? 1f : scale); // 等倍のつもりの頁を、丸めの誤差でぼかさない
+        return new Fit(virtualW, virtualH, Math.abs(scale - 1) < 1e-4f ? 1f : scale); // 等倍のつもりの頁を、丸めの誤差でぼかさない
+    }
+
+    /**
+     * 画面いっぱいの頁（余白を残すなら {@code marginRatio} 倍）。ブラウザと同じく、CSS px = 実ピクセル ÷ デバイスピクセル比（OS の拡大率 × ズーム）。
+     *
+     * @param screenW 置く所の幅（GUI の単位）。Minecraft が切り上げた値なので、実ピクセルは窓の幅 {@code windowW} を超えない
+     */
+    static Fit fill(int screenW, int screenH, int windowW, int windowH, double guiScale, float ratio, float marginRatio) {
+        int width = (int) Math.min(Math.round(screenW * guiScale), windowW), height = (int) Math.min(Math.round(screenH * guiScale), windowH);
+        return new Fit(cssLength(Math.round(width * marginRatio), ratio), cssLength(Math.round(height * marginRatio), ratio), (float) (ratio / guiScale));
     }
 
     /** 今の窓に置くと {@link #update} が決める大きさ（ビューを作る前に聞く。窓が無ければ、渡した大きさのまま）。 */
@@ -98,10 +105,10 @@ public class WebViewport {
         return Math.max(MIN_DEVICE_PIXEL_RATIO, os * Math.max(1, zoomPercent) / 100f);
     }
 
-    /** 実ピクセルの長さ {@code devicePixels} を比 {@code ratio} で割った CSS px（1 以上）。 */
+    /** 実ピクセルの長さ {@code devicePixels} を覆う CSS px（1 以上）。端数は切り上げる。足りないと、窓の端にゲームの画面が見える。 */
     public static int cssLength(int devicePixels, float ratio) {
         float dpr = Float.isFinite(ratio) ? Math.max(MIN_DEVICE_PIXEL_RATIO, ratio) : 1.0f;
-        return Math.max(1, Math.round(devicePixels / dpr));
+        return Math.max(1, (int) Math.ceil(devicePixels / (double) dpr - 1e-3)); // 引く分は、float の比（1.1 など）の誤差
     }
 
     /**

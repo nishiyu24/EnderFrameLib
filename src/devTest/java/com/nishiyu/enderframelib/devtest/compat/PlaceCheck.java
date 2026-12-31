@@ -16,12 +16,14 @@ import com.nishiyu.enderframelib.api.client.EnderPageWidget;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
 import com.nishiyu.enderframelib.api.client.Surfaces;
 import com.nishiyu.enderframelib.api.client.TooltipPage;
+import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.devtest.compat.Marks.Box;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -55,8 +57,49 @@ final class PlaceCheck {
     static void run() {
         command("gamemode survival @a", "clear @a", "item replace entity @a container.9 with minecraft:diamond_pickaxe[damage=1171]",
                 "item replace entity @a container.13 with minecraft:iron_sword[damage=50]", "item replace entity @a container.17 with minecraft:iron_axe[damage=200]");
+        edges();
         windows();
         tooltips();
+    }
+
+    // ------------------------------------------------------------------ 窓の端
+
+    private static final class Filled extends AbstractEnderScreen {
+        Filled() { super(Component.literal("filled"), "place_filled", 0, 0); }
+
+        @Override protected String buildInitialHtml() { return "<style>html{background:#d01884}</style>"; }
+    }
+
+    /** 窓いっぱいの頁が、どの拡大率と窓の大きさでも、4 つの端の画素まで覆うか（EF14-5）。 */
+    private static void edges() {
+        int zoom = EnderFrameBuiltInConfig.CURRENT.uiZoomPercent;
+        doing(() -> MC.setScreen(new Filled()));
+        Box[] seen = new Box[1];
+        Set<String> bad = new TreeSet<>();
+        int looked = 0;
+        try (Marks marks = new Marks(found -> seen[0] = found[0], MARK)) {
+            for (int percent : new int[] {100, 125, 150, 175, 200, 225, 300}) {
+                EnderFrameBuiltInConfig.CURRENT.uiZoomPercent = percent;
+                for (int[] size : new int[][] {{1280, 720}, {1001, 563}, {855, 481}}) {
+                    doing(() -> {
+                        MC.getWindow().setWindowed(size[0], size[1]);
+                        MC.resizeDisplay();
+                    });
+                    sleep(300);
+                    frames(5);
+                    int w = MC.getWindow().getWidth(), h = MC.getWindow().getHeight();
+                    Box box = on(() -> seen[0]);
+                    looked++;
+                    if (!new Box(0, 0, w, h).equals(box)) bad.add(percent + "% の " + w + "×" + h + " で " + box);
+                }
+            }
+        }
+        EnderFrameBuiltInConfig.CURRENT.uiZoomPercent = zoom;
+        doing(() -> {
+            MC.setScreen(null);
+            MC.getWindow().setWindowed(1280, 720);
+        });
+        say(bad.isEmpty(), "窓いっぱいの頁が端まで覆わない組 %d（見た組 %d）%s", bad.size(), looked, bad.isEmpty() ? "" : " " + bad);
     }
 
     // ------------------------------------------------------------------ 窓の大きさを変える
