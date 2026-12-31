@@ -144,9 +144,9 @@ public final class MinecraftHostSurface {
                     surface.lastMedia = now;
                     view.stepMedia(); // 音は描くときに進むので、待つ間も途切れさせない
                 }
-                HostStageTimes.GAME.end(HostStageTimes.Stage.CORE_SKIPPED, HostStageTimes.GAME.begin(HostStageTimes.Stage.CORE_SKIPPED));
+                HostStageTimes.GAME.end(HostStageTimes.Stage.CORE_SKIPPED, pass.begin(HostStageTimes.Stage.CORE_SKIPPED));
             } else {
-                long tRender = HostStageTimes.GAME.begin(HostStageTimes.Stage.CORE_RENDER);
+                long tRender = pass.begin(HostStageTimes.Stage.CORE_RENDER);
                 try {
                     boolean changed = surface.render(pass.frame().committed(), now, pass.hidden()); // 変わっていなければビューが描かない
                     surface.repaint = surface.repaint.after(now, frame, changed);
@@ -162,7 +162,7 @@ public final class MinecraftHostSurface {
             }
             Optional<TextureHandle> tex = surface.texture();
             if (tex.isEmpty()) return false; // CPU のビュー（ゲームの外）
-            long tBlit = HostStageTimes.GAME.begin(HostStageTimes.Stage.CORE_BLIT);
+            long tBlit = pass.begin(HostStageTimes.Stage.CORE_BLIT);
             try {
                 pass.canvas().page(tex.get(), w, h, world, pass.opacity(), surface.mipsStale);
                 if (world) surface.mipsStale = false;

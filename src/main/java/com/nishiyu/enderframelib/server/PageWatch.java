@@ -65,6 +65,18 @@ public final class PageWatch {
         return found.any();
     }
 
+    /** 変わったかを見ずに、サーバーの全ての頁を読み直して、見ている人へ送る（開発の道具）。 */
+    public static void readAll(MinecraftServer server) {
+        ResourceManager from = server.getResourceManager();
+        CompletableFuture.supplyAsync(() -> new Found(true, EnderFrameDataPackManager.readAll(from)), Util.ioPool()).thenAcceptAsync(found -> {
+            PageText.forgetAll();
+            show(server, from, found);
+        }, server).exceptionally(e -> {
+            EnderFrameLib.LOGGER.error("[EnderFrameLib] could not read the pages again", e);
+            return null;
+        });
+    }
+
     /** {@link #tick} の、フォルダーだけを今のスレッドで見る形（試験）。 */
     boolean lookAtFolder() {
         Found found = new Found(!folder.changed().isEmpty(), null);

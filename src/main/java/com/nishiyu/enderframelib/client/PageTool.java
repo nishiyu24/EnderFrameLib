@@ -1,0 +1,32 @@
+package com.nishiyu.enderframelib.client;
+
+import com.nishiyu.enderframelib.loader.client.KeyPress;
+import java.util.ServiceLoader;
+
+/**
+ * 頁に重ねる道具の口（EF13-7・EF13-12）。道具は別の MOD（DevTools）にあり、本体はそれを知らずに、{@code META-INF/services} で見つける。入って
+ * いなければ、何もしない道具が答える。Minecraft のスレッドで呼ぶ。座標は GUI の単位。
+ */
+public interface PageTool {
+    /** 幅 {@code screenWidth} の窓で、画面の頁を置いてよい幅。残った右の側は、道具が使う。 */
+    default int room(int screenWidth) { return screenWidth; }
+
+    /** 頁 {@code session} を、窓の {@code (x, y)} から、1 CSS px を {@code scale} 単位にして描いた。 */
+    default void drawn(SessionContext session, double x, double y, float scale) {}
+
+    /** この点のポインターは、道具のものか。下の頁には、ポインターが無いことにする。 */
+    default boolean covers(double x, double y) { return false; }
+
+    /** 開いている画面が、これから受けるキー。使ったら true（画面にもほかの MOD にも届かない）。 */
+    default boolean key(KeyPress press) { return false; }
+
+    /** 入っている道具。 */
+    static PageTool get() { return Installed.TOOL; }
+
+    /** 初めて聞かれたときに、1 度だけ探す。 */
+    final class Installed {
+        private static final PageTool TOOL = ServiceLoader.load(PageTool.class, PageTool.class.getClassLoader()).findFirst().orElse(new PageTool() {});
+
+        private Installed() {}
+    }
+}

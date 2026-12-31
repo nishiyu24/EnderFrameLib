@@ -90,15 +90,28 @@ players run it, and a new file there is found right away.</p>
 <p>The game does not watch any other files when players run it. There, <code>/reload</code> updates the open pages whose datapack files
 changed, and F3+T updates those whose resource pack files changed.</p>
 <p>With <strong>Developer Mode</strong> turned on in the settings of EnderFrameLib (<code>/ef settings</code>, off by default),
-F5 reads the page of the open screen again. While it is off, F5 goes to the page like any other key.</p>
-<p><strong>EnderFrameLib DevTools</strong> is a separate mod for people who make pages. With it, F12 shows the element under the cursor: its name,
-its size and the attributes that connect it to your mod. In the development runs of a mod it works right away
+F5 starts the page of the open screen again and reads its files again. While it is off, F5 goes to the page like any other key.</p>
+<p id="devtools-panel"><strong>EnderFrameLib DevTools</strong> is a separate mod for people who make pages. With it, F12 opens a panel at the right of the
+window, on a page or in the world. Every tool is a button there, so you do not have to remember commands:</p>
+<ul>
+<li><strong>Pick</strong>: click an element on the screen to choose it. The panel shows its place in the page, the CSS written for it with file and line, its
+attributes and its box. An element of a page in the world can be picked too, but the frame around it is only drawn on screens and HUDs.</li>
+<li><strong>Beside</strong>: the page moves to the left, next to the panel. Off, the panel covers the page.</li>
+<li><strong>Reload</strong>: starts the page again and reads its files again. Values from the server stay, typed text is lost.</li>
+<li>The list below the buttons chooses the page to look at: screens, HUDs, pages in the world. <strong>Close page</strong> closes a screen or a HUD.</li>
+<li><strong>Elements</strong>: click a row to choose the element, and ▸ to open it. After a click, the arrow keys move in the tree.</li>
+<li><strong>Problems</strong>: the mistakes in the page, as described below.</li>
+<li><strong>Tools</strong>: the <a href="COMMAND_GUIDE.html#dev-tools"><code>/ef dev</code> commands</a> as buttons: measure drawing time, run page tests, export the
+DevKit, show the sample page in the world, and connect AI tools. Buttons for the world appear when the server lets you use the command.</li>
+</ul>
+<p>Drag the left edge of the panel to change its width. The panel is always in front, also of tooltips and messages, and the page does not get the clicks and keys that it
+takes. You can change the key in Options → Controls → Key Binds. In the development runs of a mod it works right away
 (<a href="getting-started.html#section-1">one line in Gradle</a>). In a normal game, for example for KubeJS or a modpack, put
 <code>enderframelib_devtools-&lt;version&gt;.jar</code> in <code>mods/</code> next to EnderFrameLib and turn on Developer Mode. Both must be
-the same version; the game says so at the start if they are not. Players do not need it: without it, F12 goes to the page.</p>
+the same version; the game says so at the start if they are not. Players do not need it: without it, F12 goes to the page, and the page gets the whole window.</p>
 <p>DevTools also finds the mistakes in your page, so you do not have to search the log. When you open a page that has some, a line
 appears in the chat. Click it, or type <code>/ef dev problems</code>, to list them with the file and the line where they are written. On
-a screen, the number is at the bottom left, and F12 lists them there. It finds:</p>
+a screen, the number is at the bottom left, and the Problems tab of the F12 panel lists them. It finds:</p>
 <ul>
 <li>CSS files, scripts and pictures that do not exist</li>
 <li>CSS that the page cannot use: a misspelled property, value, selector or at-rule</li>

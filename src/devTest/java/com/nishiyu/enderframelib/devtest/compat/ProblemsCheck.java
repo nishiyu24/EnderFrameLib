@@ -43,10 +43,6 @@ final class ProblemsCheck {
         say(until(() -> PagesCheck.chat().contains(ID), 10_000), "間違いがあると、チャットに知らせが出る");
         frames(60);
         shot("problems-closed");
-        doing(() -> key(InputConstants.KEY_F12));
-        frames(10);
-        shot("problems-f12");
-        doing(() -> key(InputConstants.KEY_F12));
         List<String> lines = List.of(PagesCheck.answer("ef dev problems", ID).split(" / "));
         frames(10);
         for (List<String> wanted : WANTED) say(lines.stream().anyMatch(line -> wanted.stream().allMatch(line::contains)), "/ef dev problems に出る: %s", wanted);

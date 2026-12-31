@@ -46,7 +46,7 @@ class DevToolsModTest {
         }
         assertEquals(List.of(), bad);
         text(jar, "META-INF/LICENSE");
-        String tool = text(jar, "META-INF/services/com.nishiyu.enderframelib.client.gui.PageTool").strip();
+        String tool = text(jar, "META-INF/services/com.nishiyu.enderframelib.client.PageTool").strip();
         assertTrue(jar.containsKey(tool.replace('.', '/') + ".class"), "本体が見つける口の型: " + tool);
     }
 

@@ -55,9 +55,9 @@ public final class OpenPage {
 
     public SessionContext session() { return session; }
 
-    /** 開いている全ての頁（ID の順。頁の試験が、画面に出さずに動かしている頁を除く）。 */
+    /** 開いている全ての頁（ID の順。頁の試験が、画面に出さずに動かしている頁と、道具が自分のために開いた頁を除く）。 */
     public static List<OpenPage> all() {
-        return ClientWebManager.sessions().stream().filter(s -> !s.steered()).sorted(Comparator.comparing(SessionContext::sessionId)).map(OpenPage::new).toList();
+        return ClientWebManager.sessions().stream().filter(s -> !s.steered() && !s.ofTool()).sorted(Comparator.comparing(SessionContext::sessionId)).map(OpenPage::new).toList();
     }
 
     public static Optional<OpenPage> find(String id) { return Optional.ofNullable(ClientWebManager.getSession(id)).map(OpenPage::new); }
@@ -75,6 +75,19 @@ public final class OpenPage {
     /** 要素 {@code from} とその中。もう頁に無ければ空。 */
     public CompletableFuture<Optional<PageNode>> tree(ElementHandle from, PageNode.Limits limits) {
         return session.ask(() -> element(from).map(el -> PageNode.of(session.view(), el, limits)));
+    }
+
+    /** 開いた枝だけを並べた木（{@link PageOutline#of}）。 */
+    public CompletableFuture<PageOutline> outline(@Nullable Set<ElementHandle> open, @Nullable ElementHandle reveal) {
+        return session.ask(() -> PageOutline.of(session.view(), session.dom().getDocumentElement(), open, reveal));
+    }
+
+    /** 人に見せる名前: 頁の題。無ければファイルの名前、それも無ければ ID（待たない。毎フレーム聞いてよい）。 */
+    public String name() {
+        String title = session.answerOrLast("devtools:title", () -> session.dom().getTitle());
+        if (title != null && !title.isBlank()) return title.strip();
+        String file = session.files().at();
+        return file == null ? session.sessionId() : file.substring(file.lastIndexOf('/') + 1);
     }
 
     /** 要素 {@code at} の全て。もう頁に無ければ空。 */

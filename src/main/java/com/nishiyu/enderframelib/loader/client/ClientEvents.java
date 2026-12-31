@@ -23,7 +23,6 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -161,6 +160,19 @@ public final class ClientEvents {
         bus.addListener((ScreenEvent.MouseButtonReleased.Post e) -> run.accept(e.getScreen(), e.getMouseX(), e.getMouseY(), e.getButton()));
     }
 
+    /** {@code input} は、開いている画面へのマウスと文字を、画面とほかの MOD のどれよりも先に受ける。 */
+    public void screenInputFirst(ScreenInput input) {
+        EventPriority first = EventPriority.HIGHEST;
+        bus.addListener(first, (ScreenEvent.MouseButtonPressed.Pre e) -> { if (input.pressed(e.getMouseX(), e.getMouseY(), e.getButton())) e.setCanceled(true); });
+        bus.addListener(first, (ScreenEvent.MouseDragged.Pre e) -> { if (input.dragged(e.getMouseX(), e.getMouseY())) e.setCanceled(true); });
+        bus.addListener(first, (ScreenEvent.MouseButtonReleased.Pre e) -> { if (input.released(e.getMouseX(), e.getMouseY(), e.getButton())) e.setCanceled(true); });
+        bus.addListener(first, (ScreenEvent.MouseScrolled.Pre e) -> {
+            if (input.wheel(e.getMouseX(), e.getMouseY(), e.getScrollDeltaX(), e.getScrollDeltaY())) e.setCanceled(true);
+        });
+        bus.addListener(first, (ScreenEvent.KeyReleased.Pre e) -> { if (input.keyReleased(KeyPress.of(e))) e.setCanceled(true); });
+        bus.addListener(first, (ScreenEvent.CharacterTyped.Pre e) -> { if (input.typed(Character.toString(e.getCodePoint()))) e.setCanceled(true); });
+    }
+
     // ------------------------------------------------------------------ 世界への入力
 
     /** 掘る・使うの始まりと、押し続けている間の繰り返し。 */
@@ -182,11 +194,12 @@ public final class ClientEvents {
     /** HUD の手前。F3 の文字だけは、この後に描かれる。 */
     public void hud(Consumer<GuiGraphics> draw) { HudOrder.listen(bus, draw); }
 
-    /** 開いている画面の上（画面が無ければ、HUD の上）。ほかの MOD が画面に足した物の後に描く。 */
-    public void onTop(Consumer<GuiGraphics> draw) {
-        bus.addListener(EventPriority.LOWEST, (ScreenEvent.Render.Post e) -> draw.accept(e.getGuiGraphics()));
-        bus.addListener(EventPriority.LOWEST, (RenderGuiEvent.Post e) -> { if (Minecraft.getInstance().screen == null) draw.accept(e.getGuiGraphics()); });
-    }
+    /**
+     * 窓に出る全ての物（ツールチップと通知も）より手前。先に登録した分が下になる。
+     *
+     * @param wanted 描く物があるか（毎フレーム聞く。無ければ何もしない）
+     */
+    public void aboveEverything(BooleanSupplier wanted, Consumer<GuiGraphics> draw) { TopLayer.listen(bus, wanted, draw); }
 
     /** 世界を描く途中の、ブロックに付かない頁を貼る時。 */
     public void world(Consumer<WorldStage> draw) { WorldStage.listen(bus, draw); }

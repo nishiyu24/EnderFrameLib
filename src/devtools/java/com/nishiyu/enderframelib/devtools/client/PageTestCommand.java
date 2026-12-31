@@ -52,41 +52,43 @@ final class PageTestCommand {
     }
 
     ArgumentBuilder<CommandSourceStack, ?> command() {
-        return literal("test").executes(run -> run(run.getSource(), tests.names()))
-                .then(literal("accept").executes(run -> accept(run.getSource())))
+        return literal("test").executes(run -> run(tests.names(), Answer.to(run.getSource())))
+                .then(literal("accept").executes(run -> accept(Answer.to(run.getSource()))))
                 .then(argument("name", StringArgumentType.word()).suggests((context, builder) -> SharedSuggestionProvider.suggest(tests.names(), builder))
-                        .executes(run -> run(run.getSource(), List.of(StringArgumentType.getString(run, "name")))));
+                        .executes(run -> run(List.of(StringArgumentType.getString(run, "name")), Answer.to(run.getSource()))));
     }
 
-    private int run(CommandSourceStack source, List<String> names) {
+    List<String> names() { return tests.names(); }
+
+    int run(List<String> names, Answer to) {
         if (names.isEmpty()) {
-            source.sendFailure(Component.translatable("commands.enderframelib_devtools.test.none", tests.tests().toAbsolutePath().toString()));
+            to.failed(Component.translatable("commands.enderframelib_devtools.test.none", tests.tests().toAbsolutePath().toString()));
             return 0;
         }
         if (!tests.names().containsAll(names)) {
-            source.sendFailure(Component.translatable("commands.enderframelib_devtools.test.unknown", String.join(", ", names)));
+            to.failed(Component.translatable("commands.enderframelib_devtools.test.unknown", String.join(", ", names)));
             return 0;
         }
-        Consumer<Component> say = line -> ClientLogicThreads.toGame(() -> source.sendSuccess(() -> line, false));
+        Consumer<Component> say = line -> ClientLogicThreads.toGame(() -> to.say(line));
         boolean started = inBackground(() -> {
             int bad = runAll(names, say);
             if (bad > 0) say.accept(Component.translatable("commands.enderframelib_devtools.test.look", tests.results().toAbsolutePath().toString(), "/ef dev test accept"));
         });
-        if (!started) source.sendFailure(Component.translatable("commands.enderframelib_devtools.test.running"));
+        if (!started) to.failed(Component.translatable("commands.enderframelib_devtools.test.running"));
         return started ? 1 : 0;
     }
 
-    private int accept(CommandSourceStack source) {
+    int accept(Answer to) {
         if (running.get()) {
-            source.sendFailure(Component.translatable("commands.enderframelib_devtools.test.running"));
+            to.failed(Component.translatable("commands.enderframelib_devtools.test.running"));
             return 0;
         }
         try {
             int changed = tests.accept(tests.names());
-            source.sendSuccess(() -> Component.translatable("commands.enderframelib_devtools.test.accepted", changed), false);
+            to.say(Component.translatable("commands.enderframelib_devtools.test.accepted", changed));
             return 1;
         } catch (IOException e) {
-            source.sendFailure(Component.translatable("commands.enderframelib_devtools.test.failed", String.valueOf(e.getMessage())));
+            to.failed(Component.translatable("commands.enderframelib_devtools.test.failed", String.valueOf(e.getMessage())));
             return 0;
         }
     }

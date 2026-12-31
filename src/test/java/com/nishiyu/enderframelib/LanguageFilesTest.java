@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -128,7 +129,7 @@ class LanguageFilesTest {
         Set<String> used = new TreeSet<>();
         for (Path file : ModRatchetSupport.javaFiles(DEVTOOLS)) {
             String code = Files.readString(file, StandardCharsets.UTF_8).replaceAll("getProperty\\(\"[\\w.]+\"", ""); // 起動の引数の名前は、文言の鍵ではない
-            used.addAll(strings(code, "(?:(?:commands|item)\\.)?enderframelib(?:_devtools)?\\.[\\w.]*\\w"));
+            used.addAll(strings(code, "(?:(?:commands|item|key)\\.)?enderframelib(?:_devtools)?\\.[\\w.]*\\w"));
             if (file.endsWith("ProblemLines.java")) {
                 for (Matcher m = Pattern.compile("\\btext\\(\"([a-z_.]+)\"").matcher(code); m.find(); ) used.add("enderframelib_devtools.problem." + m.group(1));
             }
@@ -139,6 +140,11 @@ class LanguageFilesTest {
             }
             add(used, "enderframelib_devtools.rod.", strings(code, "notice\\.[a-z_]+"));
             add(used, "enderframelib_devtools.rod.done.", List.of("block", "item", "self", "float")); // 対象の名前から作る
+        }
+        try (Stream<Path> pages = Files.walk(Path.of("src/devtools/resources"))) {
+            for (Path page : pages.filter(p -> p.toString().endsWith(".html")).toList()) {
+                for (Matcher m = Pattern.compile("\\{\\{i18n:(enderframelib[\\w.]*\\w)\\}\\}").matcher(Files.readString(page, StandardCharsets.UTF_8)); m.find(); ) used.add(m.group(1));
+            }
         }
         Set<String> missing = new TreeSet<>(used);
         missing.removeAll(toolsEn.keySet());

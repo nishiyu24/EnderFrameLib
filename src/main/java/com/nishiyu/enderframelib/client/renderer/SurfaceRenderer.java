@@ -121,7 +121,7 @@ public final class SurfaceRenderer {
 
     /** 描く（描く時刻は描画の側の時刻。ビューの補間はこの時刻で進む）。 */
     private static boolean paint(PaintRequest request) {
-        long tSurface = HostStageTimes.GAME.begin(HostStageTimes.Stage.SURFACE);
+        long tSurface = request.begin(HostStageTimes.Stage.SURFACE);
         try {
             boolean drawable = HostGraphics.openGl();
             if (drawable && MinecraftHostSurface.draw(request)) return true;

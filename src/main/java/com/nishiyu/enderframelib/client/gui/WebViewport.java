@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import com.nishiyu.enderframelib.client.PageSize;
+import com.nishiyu.enderframelib.client.PageTool;
 import com.nishiyu.enderframelib.client.SessionContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Rect2i;
@@ -65,7 +66,7 @@ public class WebViewport {
             // ブラウザと同じく、ビューポート（CSS px）= 実ピクセル ÷ デバイスピクセル比（OS の拡大率 × ズーム）。
             // 以前は 854×480 を下限にした固定の大きさを画面いっぱいに引き伸ばしていた
             double guiScale = guiScale();
-            float ratio = devicePixelRatio(osContentScale(), EnderFrameBuiltInConfig.CURRENT.uiZoomPercent);
+            float ratio = windowDensity();
             targetW = cssLength((int) Math.round(screenW * marginRatio * guiScale), ratio);
             targetH = cssLength((int) Math.round(screenH * marginRatio * guiScale), ratio);
         }
@@ -79,9 +80,12 @@ public class WebViewport {
     static PageSize sizeInWindow(int virtualW, int virtualH, boolean fullscreenResponsive, float marginRatio) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.getWindow() == null) return PageSize.of(virtualW, virtualH, 1f);
-        Fit fit = fit(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), virtualW, virtualH, fullscreenResponsive, marginRatio);
+        Fit fit = fit(PageTool.get().room(mc.getWindow().getGuiScaledWidth()), mc.getWindow().getGuiScaledHeight(), virtualW, virtualH, fullscreenResponsive, marginRatio);
         return PageSize.of(fit.width(), fit.height(), fit.dpr());
     }
+
+    /** 窓いっぱいに出す頁の 1 CSS px が、何画素か。 */
+    public static float windowDensity() { return devicePixelRatio(osContentScale(), EnderFrameBuiltInConfig.CURRENT.uiZoomPercent); }
 
     /** デバイスピクセル比の下限（0 や負の値〈取得の失敗〉から守る）。 */
     static final float MIN_DEVICE_PIXEL_RATIO = 0.25f;
@@ -96,7 +100,7 @@ public class WebViewport {
     }
 
     /** 実ピクセルの長さ {@code devicePixels} を比 {@code ratio} で割った CSS px（1 以上）。 */
-    static int cssLength(int devicePixels, float ratio) {
+    public static int cssLength(int devicePixels, float ratio) {
         float dpr = Float.isFinite(ratio) ? Math.max(MIN_DEVICE_PIXEL_RATIO, ratio) : 1.0f;
         return Math.max(1, Math.round(devicePixels / dpr));
     }

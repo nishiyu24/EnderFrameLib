@@ -6,6 +6,7 @@ import com.nishiyu.enderframelib.devtools.DevTools;
 import com.nishiyu.enderframelib.devtools.page.OpenPage;
 import com.nishiyu.enderframelib.devtools.page.PageCheck;
 import com.nishiyu.enderframelib.devtools.page.ProblemLines;
+import com.nishiyu.enderframelib.devtools.panel.PanelProblems;
 import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import com.nishiyu.enderframelib.resource.PageProblem;
 import java.util.LinkedHashMap;
@@ -26,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
  * 開いている頁を見て回り、間違いが見つかったら、チャットで 1 行知らせる（EF13-2）。DevTools が効いている間だけ（{@link DevTools#active}）。
  * Minecraft のスレッドだけ。
  */
-final class ProblemWatch {
+final class ProblemWatch implements PanelProblems {
     /** 見て回る間隔（ティック）。頁の CSS と画像が出揃うのも待つ。 */
     static final int EVERY = 20;
     /** 頁を 1 度読む間に、間違いが増えたことを知らせる数の上限。毎回違う文の失敗で、チャットを埋めない。 */
@@ -68,10 +69,14 @@ final class ProblemWatch {
     static ProblemWatch start(ClientEvents events) {
         ProblemWatch watch = inChat();
         events.tickEnd(() -> {
-            if (++watch.ticks % EVERY == 0 && DevTools.active() && Minecraft.getInstance().player != null) watch.look();
+            if (++watch.ticks % EVERY != 0 || !DevTools.active()) return;
+            if (Minecraft.getInstance().player != null) watch.look();
+            else OpenPage.all().forEach(watch::problems); // チャットが無いので、数だけ（{@link #known}）
         });
         return watch;
     }
+
+    @Override public List<PageProblem> of(OpenPage page) { return problems(page); }
 
     /** 全ての頁を 1 度見る。 */
     void look() {
@@ -109,6 +114,21 @@ final class ProblemWatch {
             seen.all = check == null ? happened : check.with(happened);
         }
         return seen.all;
+    }
+
+    /** 最後に見て回ったときの {@code page} の間違いの数（調べ直さない。毎フレーム聞いてよい）。 */
+    @Override
+    public int known(SessionContext page) {
+        Seen seen = pages.get(page);
+        return seen == null || seen.checked != page.files().version() ? 0 : seen.all.size();
+    }
+
+    /** 頁のファイルを調べた答え（まだなら null）。 */
+    @Override
+    public @Nullable PageCheck check(OpenPage page) {
+        problems(page);
+        CompletableFuture<PageCheck> check = seen(page).check;
+        return check.isDone() && !check.isCompletedExceptionally() ? check.join() : null;
     }
 
     /** 間違いのある頁を、チャットの行に（無ければ、無いと言う 1 行）。全ての頁を調べ終えてから、Minecraft のスレッドで渡す。 */

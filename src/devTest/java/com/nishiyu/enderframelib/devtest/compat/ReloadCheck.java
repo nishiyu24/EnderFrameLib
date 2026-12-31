@@ -109,32 +109,19 @@ final class ReloadCheck {
         doing(() -> key(InputConstants.KEY_F5));
         say(until(() -> "one 7 page".equals(panel()), 3000), "開発者モードの F5 で読み直し、サーバーの値が残る（%s）", panel());
         EnderFrameBuiltInConfig.CURRENT.developerMode = false;
-        inspector();
+        panelOpens();
     }
 
-    /** F12 の帯は、頁の左上に出る（頁はどこも赤）。 */
-    private static void inspector() {
+    /** F12 は DevTools のパネル（{@link PanelCheck}）を開け閉めし、頁には届かない。 */
+    private static void panelOpens() {
         read(PANEL, s -> { s.dom().addEventListener("keydown", e -> s.element("java").setTextContent(((KeyboardEvent) e).getKey())); return ""; }, "");
         doing(() -> key(InputConstants.KEY_F12));
-        say(until(() -> !near(corner(), RED, 60), 3000), "DevTools のある起動では、F12 で要素の案内が出る（左上の色 %s）", java.util.Arrays.toString(corner()));
-        frames(10);
-        shot("reload-inspector");
+        say(until(() -> ClientWebManager.getSession(PanelCheck.PANEL) != null, 3000), "DevTools のある起動では、F12 でパネルが出る");
         doing(() -> key(InputConstants.KEY_F12));
-        say(until(() -> near(corner(), RED, 6), 3000), "もう 1 度押すと消える（%s）", java.util.Arrays.toString(corner()));
+        say(until(() -> ClientWebManager.getSession(PanelCheck.PANEL) == null, 3000), "もう 1 度押すと消える");
         doing(() -> key(InputConstants.KEY_F11 + 2)); // F13
         say(until(() -> panel().endsWith(" F13"), 3000), "頁にはほかのキーが届き、F12 は届かない（%s）", panel());
         change();
-    }
-
-    /** 開いた頁の、左上の角の色。 */
-    private static int[] corner() {
-        return on(() -> {
-            var page = ((EnderScreen) MC.screen).getWebViewportBounds();
-            double scale = MC.getWindow().getGuiScale();
-            try (NativeImage img = Picture.take()) {
-                return CompatCheck.average(img, (int) ((page.getX() + 2) * scale), (int) ((page.getY() + 2) * scale));
-            }
-        });
     }
 
     /** 開いたまま、CSS と HTML を保存する。 */

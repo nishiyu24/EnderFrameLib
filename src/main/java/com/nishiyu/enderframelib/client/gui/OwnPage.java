@@ -59,7 +59,7 @@ public final class OwnPage {
 
     private final String sessionId;
     private Listener listener;
-    private volatile boolean takesServerActions;
+    private volatile boolean takesServerActions, tool;
     private final Map<String, Object> values = new LinkedHashMap<>();
     /** 頁に渡した値の、頁での文字。頁の値がこれと違えば、遊ぶ人が打った値。 */
     private final Map<String, String> given = new HashMap<>();
@@ -158,6 +158,16 @@ public final class OwnPage {
         return session();
     }
 
+    /** 道具が自分のために開く（{@link PageOwner#isTool}）。出す所は、呼び手が決めて描く。もう開いていれば、大きさだけを合わせる。 */
+    public SessionContext openForTool(PageSize size) {
+        takeServerActions();
+        tool = true;
+        opened(() -> size);
+        SessionContext session = session();
+        session.requestResize(size.width(), size.height(), size.dpr());
+        return session;
+    }
+
     private void opened(Supplier<PageSize> size) {
         if (session() != null) return;
         fill(ClientWebManager.getOrCreateSession(sessionId, size));
@@ -207,6 +217,8 @@ public final class OwnPage {
         }
 
         @Override public boolean takesServerActions() { return takesServerActions; }
+
+        @Override public boolean isTool() { return tool; }
 
         @Override public void beforeNewFiles() { listener.beforeNewFiles(); }
 

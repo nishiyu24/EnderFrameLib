@@ -9,6 +9,7 @@
   ],
   "client": [
     "ContainerScreenMixin",
+    "GuiEndMixin",
     "KeyboardHandlerMixin"
   ],
   "injectors": {

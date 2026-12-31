@@ -46,7 +46,15 @@ public final class ClientRegistration {
 
     /** 遊んでいる間に使うキー。初めは割り当てない（ほかの MOD とキーを取り合わない）。 */
     public KeyMapping unboundKey(String name) {
-        KeyMapping key = new KeyMapping(name, KeyConflictContext.IN_GAME, InputConstants.UNKNOWN, "key.categories.enderframelib");
+        return registered(new KeyMapping(name, KeyConflictContext.IN_GAME, InputConstants.UNKNOWN, "key.categories.enderframelib"));
+    }
+
+    /** 画面の上でも使うキー。{@code code} は初めの割り当て（{@code InputConstants.KEY_…}）で、遊ぶ人が替えられる。 */
+    public KeyMapping key(String name, int code) {
+        return registered(new KeyMapping(name, KeyConflictContext.UNIVERSAL, InputConstants.Type.KEYSYM, code, "key.categories.enderframelib"));
+    }
+
+    private KeyMapping registered(KeyMapping key) {
         bus.addListener((RegisterKeyMappingsEvent event) -> event.register(key));
         return key;
     }

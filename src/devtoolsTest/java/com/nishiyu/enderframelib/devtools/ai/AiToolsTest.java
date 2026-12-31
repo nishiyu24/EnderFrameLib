@@ -9,8 +9,12 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.PageSize;
 import com.nishiyu.enderframelib.client.ServerLink;
+import com.nishiyu.enderframelib.client.SessionTesting;
+import com.nishiyu.enderframelib.client.gui.OwnPage;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
+import com.nishiyu.enderframelib.devtools.panel.DevPanel;
 import com.nishiyu.enderframelib.resource.McResourceText;
 import com.nishiyu.enderframelib.resource.SourcedText;
 import java.io.ByteArrayInputStream;
@@ -285,6 +289,29 @@ class AiToolsTest {
         assertEquals(why, wrong("play", "\"steps\": [{\"wait\": 1}]"));
         playing = true;
         assertFalse(good("game", "").contains(why));
+    }
+
+    @Test
+    @DisplayName("DevTools のパネルは、一覧に出ず、ID を書いても触れない（パネルの「ゲームも」を押して、許しを広げられない）")
+    void thePanelIsOutOfReach() {
+        OwnPage panel = new OwnPage(DevPanel.ID);
+        panel.show(null, "<button id=more onclick='tool:ai.game'>more</button>", 100, 100);
+        List<String> pressed = new ArrayList<>();
+        panel.listener(new OwnPage.Listener() {
+            @Override public void action(OwnPage.Action action) { pressed.add(action.name()); }
+
+            @Override public void gone() {}
+        });
+        SessionTesting.step(panel.openForTool(new PageSize(100, 100, 1)));
+        try {
+            assertEquals("No page is open. Use \"open\" with the name of a page.", wrong("picture", ""));
+            for (String tool : List.of("click", "find", "inspect")) {
+                assertTrue(wrong(tool, "\"page\": \"" + DevPanel.ID + "\", \"selector\": \"#more\"").startsWith("No open page has the id " + DevPanel.ID), tool);
+            }
+            assertEquals(List.of(), pressed);
+        } finally {
+            panel.close();
+        }
     }
 
     private String wrongStep(String steps) { return wrong("play", "\"steps\": [" + steps + "]"); }

@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.client.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
+import com.nishiyu.enderframelib.client.PageTool;
 import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import com.nishiyu.enderframelib.loader.client.KeyPress;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -20,8 +21,9 @@ public final class PageTyping {
     /** 受け手を登録する（クライアントの初期化が 1 回呼ぶ）。キーは {@code KeyboardHandlerMixin} が渡す。 */
     public static void register(ClientEvents events) { events.screenPressedFirst(PageTyping::pressed); }
 
-    /** 欄に打っているキーなら、頁へ渡して true（ほかの受け手には見せない）。 */
+    /** 頁に重ねた道具のキーか、欄に打っているキーなら、渡して true（ほかの受け手には見せない）。 */
     public static boolean take(KeyPress press) {
+        if (PageTool.get().key(press)) return true;
         Screen screen = press.screen();
         EnderScreen page = typed(screen);
         if (page == null || page != screen && press.is(InputConstants.KEY_ESCAPE)) return false; // 部品の頁の Esc は PageParts が受ける
@@ -31,6 +33,9 @@ public final class PageTyping {
         press.toScreen();
         return true;
     }
+
+    /** 頁の欄に打っているか。 */
+    public static boolean typing(@Nullable Screen screen) { return screen != null && typed(screen) != null; }
 
     static void pressed(Screen screen, double x, double y, int button) {
         boolean inside = ViewerAnswers.areas(screen).stream().anyMatch(area -> holds(area, x, y));

@@ -1,0 +1,397 @@
+package com.nishiyu.enderframelib.devtools.panel;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
+import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.SessionTesting;
+import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
+import com.nishiyu.enderframelib.devtools.page.OpenPage;
+import com.nishiyu.enderframelib.devtools.page.PageCheck;
+import com.nishiyu.enderframelib.resource.McResourceText;
+import com.nishiyu.enderframelib.resource.PageProblem;
+import com.nishiyu.enderframelib.resource.ProblemKind;
+import com.nishiyu.enderframelib.resource.SourcedText;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/** F12 のパネル（EF13-12）。実物の {@code panel.html} を、Minecraft の窓なしで動かす。 */
+class DevPanelTest {
+    private static final String PAGE = "devtools_panel_page", OTHER = "devtools_panel_other";
+    private static final String HTML = "<title>Shop</title><style>body{margin:0}#buy{position:absolute;left:20px;top:30px;width:80px;height:40px;color:red}</style>"
+            + "<main id=top><button id=buy style='opacity: 1' onclick=buy>Buy</button><p id=p>text</p></main>";
+    private static final int WIDTH = 1500, HEIGHT = 800;
+
+    /** 頁の画面が開いている窓。GUI の 1 単位が 1 CSS px。 */
+    private static final class Window extends PanelWindow {
+        boolean allowed = true;
+        @Nullable Screen screen = new AbstractEnderScreen(Component.literal("probe"), PAGE, 400, 300) { };
+        boolean page = true;
+        double x, y;
+        final List<String> done = new ArrayList<>();
+
+        @Override boolean allowed() { return allowed; }
+
+        @Override @Nullable Screen screen() { return screen; }
+
+        @Override boolean hasPage() { return page; }
+
+        @Override int width() { return WIDTH; }
+
+        @Override int height() { return HEIGHT; }
+
+        @Override double guiScale() { return 1; }
+
+        @Override float density() { return 1; }
+
+        @Override double mouseX() { return x; }
+
+        @Override double mouseY() { return y; }
+
+        @Override void closeAlone() { done.add("closeAlone"); }
+
+        @Override boolean isHud(SessionContext page) { return page.sessionId().equals(OTHER); }
+
+        @Override void close(SessionContext page) { done.add("close " + page.sessionId()); }
+
+        @Override
+        String reload(SessionContext page) {
+            done.add("reload " + page.sessionId());
+            return "enderframelib_devtools.panel.reload.made";
+        }
+
+        @Override void copy(String text) { done.add("copy " + text); }
+    }
+
+    private final Window window = new Window();
+    private final List<PageProblem> found = new ArrayList<>();
+    private int asked;
+    private final PanelProblems problems = new PanelProblems() {
+        @Override
+        public List<PageProblem> of(OpenPage page) {
+            asked++;
+            return List.copyOf(found);
+        }
+
+        @Override public int known(SessionContext page) { return found.size(); }
+
+        @Override public @Nullable PageCheck check(OpenPage page) { return null; }
+    };
+    private final PanelTools tools = new PanelTools() {
+        @Override
+        public void run(String name, Consumer<Component> say) {
+            window.done.add("tool " + name);
+            say.accept(Component.literal("answer of " + name));
+        }
+
+        @Override public Map<String, Object> state() { return Map.of("measuring", false, "not_measuring", true, "tests", List.of(Map.of("name", "shop")), "ai_off", true); }
+    };
+    private final DevPanel panel = new DevPanel();
+    private final DevPanel.Input input = panel.new Input();
+    private SessionContext page;
+    private long time = 1000;
+
+    @BeforeEach
+    void start() throws IOException {
+        try (InputStream in = getClass().getResourceAsStream("/assets/enderframelib_devtools/enderframe_ui/panel.html")) {
+            SourcedText text = SourcedText.own(new String(in.readAllBytes(), StandardCharsets.UTF_8), "enderframelib_devtools:enderframe_ui/panel.html");
+            McResourceText.client(name -> name.equals(text.at()) ? text : null);
+        }
+        ClientTemplateManager.clearCache();
+        panel.start(window, null, problems, tools);
+        page = open(PAGE, HTML);
+    }
+
+    @AfterEach
+    void stop() {
+        for (String id : List.of(DevPanel.ID, PAGE, OTHER)) ClientWebManager.clearSession(id);
+        McResourceText.client(null);
+        ClientTemplateManager.clearCache();
+    }
+
+    private static SessionContext open(String id, String html) {
+        SessionContext session = ClientWebManager.getOrCreateSession(id);
+        session.post(() -> session.loadLocalHtml(html, 400, 300));
+        SessionTesting.step(session);
+        return session;
+    }
+
+    private PanelPlace place() { return PanelPlace.of(WIDTH, HEIGHT, 1, 1, 0); }
+
+    /** 描く側の 1 フレーム（絵は描かない）。 */
+    private void frame() {
+        time += 400;
+        panel.marks().clear();
+        panel.drawn(page, 0, 0, 1);
+        if (!panel.showing()) return;
+        panel.frame(place(), window.x, window.y, time);
+        SessionTesting.step(page);
+        SessionTesting.step(shown());
+    }
+
+    private void frames() { for (int i = 0; i < 4; i++) frame(); }
+
+    private static SessionContext shown() { return ClientWebManager.getSession(DevPanel.ID); }
+
+    private static String text(String selector) {
+        return SessionTesting.read(shown(), () -> {
+            var el = shown().dom().querySelector(selector);
+            return el == null ? null : el.getTextContent().strip();
+        });
+    }
+
+    /** パネルの中の要素の真ん中を、窓の上で押して離す。 */
+    private void press(String selector) {
+        var box = SessionTesting.read(shown(), () -> shown().dom().querySelector(selector).getBoundingClientRect());
+        double x = place().left() + box.getX() + Math.min(box.getWidth(), 300) / 2, y = box.getY() + box.getHeight() / 2;
+        assertTrue(input.pressed(x, y, 0), selector);
+        assertTrue(input.released(x, y, 0), selector);
+        frames();
+    }
+
+    private static String button(String action) { return "[onclick='" + action + "']"; }
+
+    @Test
+    @DisplayName("閉じている間は、頁も持たず、頁を読まず、間違いも調べない。もう一度 F12 で閉じると、その形に戻る")
+    void costsNothingWhileItIsClosed() {
+        frames();
+        assertNull(shown());
+        assertEquals(0, asked);
+        assertFalse(panel.content().watches());
+        assertEquals(WIDTH, panel.room(WIDTH));
+        assertFalse(input.pressed(WIDTH - 5, 5, 0), "押したものは、画面へ届く");
+
+        panel.toggle(window.screen);
+        frames();
+        assertNotNull(shown());
+        assertEquals(0, SessionTesting.read(shown(), () -> shown().dom().querySelector(".notice").getBoundingClientRect().getHeight()), "言うことが無い間は、欄も無い");
+        assertTrue(panel.content().watches());
+        assertEquals(WIDTH - 450, panel.room(WIDTH), "頁を左へ寄せる");
+
+        panel.toggle(window.screen);
+        int before = asked;
+        frames();
+        assertNull(shown());
+        assertEquals(before, asked);
+        assertFalse(panel.content().watches());
+        assertEquals(WIDTH, panel.room(WIDTH));
+    }
+
+    @Test
+    @DisplayName("配った JAR の起動では、開発者モードを切ると、出ているパネルも消える")
+    void worksOnlyWhileItIsAllowed() {
+        window.allowed = false;
+        panel.toggle(window.screen);
+        assertFalse(panel.showing());
+        window.allowed = true;
+        assertTrue(panel.showing());
+        window.allowed = false;
+        assertFalse(panel.showing());
+        assertEquals(WIDTH, panel.room(WIDTH));
+    }
+
+    @Test
+    @DisplayName("頁の無い別の画面には出ず、頁の画面へ戻ると、また出る。頁の無い画面でも、F12 を押せばそこに出る")
+    void staysWithThePages() {
+        panel.toggle(window.screen);
+        Screen first = window.screen;
+        window.screen = new AbstractEnderScreen(Component.literal("other"), OTHER, 400, 300) { };
+        window.page = false;
+        assertFalse(panel.showing());
+        panel.toggle(window.screen);
+        assertTrue(panel.showing());
+        window.screen = first;
+        window.page = true;
+        assertTrue(panel.showing());
+    }
+
+    @Test
+    @DisplayName("パネルの上の入力は、全てパネルが取る。外の入力は取らない")
+    void takesTheInputOverIt() {
+        panel.toggle(window.screen);
+        frames();
+        int left = place().left();
+        assertTrue(panel.covers(left + 20, 100));
+        assertFalse(panel.covers(left - 20, 100));
+        assertTrue(input.pressed(left + 20, HEIGHT - 5, 1));
+        assertTrue(input.dragged(5, 5), "外へ動かしても、離すまではパネルのもの");
+        assertTrue(input.released(5, 5, 1));
+        assertTrue(input.wheel(left + 20, 100, 0, 1));
+        assertTrue(input.typed("a"), "パネルを押した後の文字は、下の画面に届かない");
+        assertFalse(input.pressed(5, 5, 0));
+        assertFalse(input.released(5, 5, 0));
+        assertFalse(input.wheel(5, 5, 0, 1));
+        assertFalse(input.typed("a"));
+    }
+
+    @Test
+    @DisplayName("「選ぶ」を押してから頁の要素を押すと、頁には届かず、木がその行まで開き、書いてあるスタイルが出る")
+    void picksAnElementOfThePage() {
+        List<String> clicked = new ArrayList<>();
+        page.post(() -> page.element("buy").addEventListener("click", e -> clicked.add("click")));
+        panel.toggle(window.screen);
+        frames();
+        press(button("pick"));
+        assertTrue(panel.picking());
+        assertTrue(panel.covers(40, 50), "選ぶ間は、頁にポインターが無いことにする");
+        panel.marks().clear(); // 26 では、フレームが始まってから頁を描くまでの間に、押したことが届く
+        assertTrue(input.pressed(40, 50, 0));
+        assertTrue(input.released(40, 50, 0));
+        assertFalse(panel.picking());
+        frames();
+        assertEquals(List.of(), clicked);
+        assertTrue(text(".row.on").contains("<button id=\"buy\""), text(".row.on"));
+        String details = text(".details");
+        assertTrue(details.indexOf("style=\"…\"") < details.indexOf("panel.computed") && details.indexOf("panel.computed") < details.indexOf("#buy"), details);
+        assertTrue(details.contains("80 × 40") && details.contains("color: red"), details);
+        press(button("detail:attributes"));
+        assertTrue(text(".details").contains("onclick: buy"), text(".details"));
+        press(button("detail:box"));
+        assertEquals("66 × 36", text(".box .content"), "ボタンの枠と余白を除いた分");
+    }
+
+    @Test
+    @DisplayName("木の行を押すと選び、▸ で開け閉めする。選んだ後は、矢印のキーで動ける")
+    void walksTheTree() {
+        panel.toggle(window.screen);
+        frames();
+        assertEquals("8", text(".tabs small"), "閉じた枝の中も数える");
+        press(".row:nth-child(5)");
+        assertTrue(text(".row.on").contains("id=\"top\""), text(".row.on"));
+        assertTrue(panel.content().key(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN));
+        frames();
+        assertTrue(text(".row.on").contains("id=\"buy\""), text(".row.on"));
+        assertTrue(panel.content().key(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT));
+        assertTrue(panel.content().key(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT));
+        frames();
+        assertTrue(text(".row.on").startsWith("▸"), text(".row.on"));
+        assertFalse(text("#rows").contains("id=\"buy\""));
+        press(button("tab:tools"));
+        assertFalse(panel.content().key(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN), "木を出していない間は、使わない");
+    }
+
+    @Test
+    @DisplayName("頁が変わると、木にも出る。変わらなければ、読み直さない")
+    void followsThePage() {
+        panel.toggle(window.screen);
+        frames();
+        var row = SessionTesting.read(shown(), () -> shown().dom().querySelector(".row"));
+        frames();
+        assertEquals(row, SessionTesting.read(shown(), () -> shown().dom().querySelector(".row")));
+        page.post(() -> page.element("p").setTextContent("changed"));
+        frames();
+        assertTrue(text("#rows").contains("changed"), text("#rows"));
+
+        page.post(() -> page.loadLocalHtml(HTML.replace("text", "read again"), 400, 300));
+        SessionTesting.step(page);
+        frames();
+        assertTrue(text("#rows").contains("read again"), "初めから読み直した頁も、枝を開いて出す: " + text("#rows"));
+    }
+
+    @Test
+    @DisplayName("欄で別の頁を選べる。パネル自身は並ばず、頁の一覧にも入らない。題の無い頁も、名前で分かる")
+    void choosesAnotherPage() {
+        SessionContext other = open(OTHER, "<p id=q>other</p>");
+        panel.toggle(window.screen);
+        frames();
+        assertEquals(page, panel.content().target());
+        String options = text("select");
+        assertTrue(options.contains("Shop") && options.contains(OTHER) && !options.contains(DevPanel.ID), options);
+        assertEquals(PAGE, SessionTesting.read(shown(), () -> ((io.github.bulixengine.web.HTMLSelectElement) shown().dom().querySelector("select")).getValue()));
+        assertFalse(OpenPage.all().stream().anyMatch(p -> p.session().sessionId().equals(DevPanel.ID)));
+        shown().post(() -> {
+            var select = (io.github.bulixengine.web.HTMLSelectElement) shown().dom().querySelector("select");
+            select.setValue(OTHER);
+            select.dispatchEvent(SessionTesting.event(shown().dom(), "change"));
+        });
+        frames();
+        assertEquals(other, panel.content().target());
+        assertTrue(text("#rows").contains("id=\"q\""), text("#rows"));
+        press(button("shut"));
+        press(button("reload"));
+        assertEquals(List.of("close " + OTHER, "reload " + OTHER), window.done);
+        assertEquals("enderframelib_devtools.panel.reload.made", text(".notice"));
+    }
+
+    @Test
+    @DisplayName("頁が 1 つも無い世界で開くと、道具から始まり、欄は頁が無いと言う。頁が出れば、それを見る")
+    void startsWithTheToolsInAnEmptyWorld() {
+        ClientWebManager.clearSession(PAGE);
+        panel.content().openedAlone();
+        panel.toggle(window.screen);
+        for (int i = 0; i < 4; i++) {
+            time += 400;
+            panel.frame(place(), window.x, window.y, time);
+            SessionTesting.step(shown());
+        }
+        assertTrue(SessionTesting.read(shown(), () -> shown().dom().querySelector(button("tool:devkit")).getBoundingClientRect().getHeight() > 0));
+        assertEquals("enderframelib_devtools.panel.no_page.name", text("select"));
+        page = open(PAGE, HTML);
+        frames();
+        assertEquals(page, panel.content().target());
+        assertTrue(text("select").startsWith("Shop"), text("select"));
+    }
+
+    @Test
+    @DisplayName("間違いの札は、数と、直す所と、何が間違いかを出す")
+    void listsTheProblems() {
+        panel.toggle(window.screen);
+        frames();
+        assertEquals("", text(".tabs b"));
+        found.add(new PageProblem(ProblemKind.FILE, "gone.css", "", "mymod:ui/shop.html", 12, 3));
+        press(button("tab:problems"));
+        assertEquals("1", text(".tabs b"));
+        assertEquals("mymod:ui/shop.html:12", text(".bad .code"));
+        assertTrue(text(".bad").endsWith("×3"), text(".bad"));
+    }
+
+    @Test
+    @DisplayName("道具のボタンは、名前どおりの道具を動かし、答えをパネルに出す")
+    void runsTheTools() {
+        panel.toggle(window.screen);
+        frames();
+        press(button("tab:tools"));
+        assertEquals(0, SessionTesting.read(shown(), () -> shown().dom().querySelector(button("tool:profile.stop")).getBoundingClientRect().getHeight()), "測っていない間は、やめるボタンを出さない");
+        press(button("tool:profile.start"));
+        press(button("tool:test/shop"));
+        assertEquals("answer of test/shop", text(".output p"));
+        press(button("copy"));
+        assertEquals(List.of("tool profile.start", "tool test/shop", "copy answer of test/shop"), window.done);
+    }
+
+    @Test
+    @DisplayName("上のボタン: 重ねる形にすると頁の幅が戻り、「閉じる」でパネルが閉じる。端をつかむと幅が変わる")
+    void changesItsShape() {
+        panel.toggle(window.screen);
+        frames();
+        press(button("side"));
+        assertEquals(WIDTH, panel.room(WIDTH));
+        press(button("side"));
+        int left = place().left();
+        assertTrue(input.pressed(left, 300, 0));
+        assertTrue(input.dragged(left - 100, 300));
+        assertEquals(left, panel.room(WIDTH), "動かしている間は、組み直さない");
+        assertTrue(input.released(left - 100, 300, 0));
+        assertEquals(left - 100, panel.room(WIDTH));
+        shown().post(() -> ((io.github.bulixengine.web.HTMLElement) shown().dom().querySelector(button("hide"))).click());
+        assertFalse(panel.showing());
+        assertNull(shown());
+    }
+}

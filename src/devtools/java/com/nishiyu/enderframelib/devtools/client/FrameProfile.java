@@ -4,6 +4,7 @@ import static net.minecraft.commands.Commands.literal;
 
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.nishiyu.enderframelib.client.ClientViews;
+import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.HostStageTimes;
 import com.nishiyu.enderframelib.devtools.DevTools;
 import com.nishiyu.enderframelib.loader.client.ClientEvents;
@@ -47,32 +48,37 @@ final class FrameProfile {
 
     ArgumentBuilder<CommandSourceStack, ?> command() {
         return literal("profile")
-                .then(literal("start").executes(run -> {
-                    reset();
-                    enable(true);
-                    ticks = 0;
-                    return say(run.getSource(), "EnderFrame profile: started");
-                }))
-                .then(literal("report").executes(run -> report(run.getSource())))
-                .then(literal("stop").executes(run -> {
-                    enable(false);
-                    return report(run.getSource());
-                }))
-                .then(literal("reset").executes(run -> {
-                    reset();
-                    return say(run.getSource(), "EnderFrame profile: reset");
-                }));
+                .then(literal("start").executes(run -> start(Answer.to(run.getSource()))))
+                .then(literal("report").executes(run -> report(Answer.to(run.getSource()))))
+                .then(literal("stop").executes(run -> stop(Answer.to(run.getSource()))))
+                .then(literal("reset").executes(run -> clear(Answer.to(run.getSource()))));
     }
 
-    private static int say(CommandSourceStack source, String line) {
-        source.sendSuccess(() -> Component.literal(line), false);
+    boolean measuring() { return HostStageTimes.GAME.enabled(); }
+
+    int start(Answer to) {
+        reset();
+        enable(true);
+        ticks = 0;
+        to.say(Component.translatable("commands.enderframelib_devtools.profile.started"));
         return 1;
     }
 
-    private static int report(CommandSourceStack source) {
+    int report(Answer to) {
         String table = table();
         DevTools.LOGGER.info("in-game profile\n{}", table);
-        table.lines().filter(line -> !line.isBlank()).forEach(line -> say(source, line));
+        table.lines().filter(line -> !line.isBlank()).forEach(line -> to.say(Component.literal(line)));
+        return 1;
+    }
+
+    int stop(Answer to) {
+        enable(false);
+        return report(to);
+    }
+
+    int clear(Answer to) {
+        reset();
+        to.say(Component.translatable("commands.enderframelib_devtools.profile.cleared"));
         return 1;
     }
 
@@ -87,11 +93,12 @@ final class FrameProfile {
         for (View v : ClientViews.live()) Inspector.of(v).resetStages();
     }
 
-    /** Minecraft の側の段と、全てのビューのエンジンの段を段の名前で足したもの。 */
+    /** Minecraft の側の段と、全てのビュー（道具が自分のために開いた頁を除く）のエンジンの段を段の名前で足したもの。 */
     private static String table() {
         StringBuilder sb = new StringBuilder(HostStageTimes.header()).append(HostStageTimes.GAME.report());
         Map<String, double[]> engine = new TreeMap<>(); // 段 → {回数, 合計 ms, 最大 ms}
         for (View v : ClientViews.live()) {
+            if (ofTool(v)) continue;
             for (StageTime t : Inspector.of(v).stages()) {
                 double[] a = engine.computeIfAbsent(t.stage(), k -> new double[3]);
                 a[0] += t.count();
@@ -102,4 +109,6 @@ final class FrameProfile {
         engine.forEach((stage, a) -> sb.append(HostStageTimes.row("engine " + stage, (long) a[0], a[1], a[2])));
         return sb.toString();
     }
+
+    private static boolean ofTool(View view) { return ClientWebManager.sessions().stream().anyMatch(s -> s.ofTool() && s.view() == view); }
 }

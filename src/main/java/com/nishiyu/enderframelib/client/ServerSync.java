@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.client;
 import com.nishiyu.enderframelib.client.template.ClientTemplate;
 import com.nishiyu.enderframelib.dom.ServerPage;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
+import com.nishiyu.enderframelib.network.RequestUiC2SPacket;
 import com.nishiyu.enderframelib.network.UiPlacement;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,6 +27,9 @@ public final class ServerSync {
      * ように世界に貼る）セッションは、サーバーが決めた頁の大きさを使う。
      */
     private boolean explicitSize;
+    /** 次に届く頁は、今の文書との違いを当てるのではなく、新しい文書に映す（{@link #readAgain}）。{@code arrived} は、新しい文書を待っている頁。 */
+    private boolean again;
+    private @Nullable OpenUiS2CPacket arrived;
 
     ServerSync(SessionContext session) {
         this.session = session;
@@ -62,6 +66,19 @@ public final class ServerSync {
         page.forget();
     }
 
+    /** 新しい文書の見張りが揃った（論理の側）。待っていた頁を、空の文書を 1 フレームも見せずに映す。 */
+    void documentReady() {
+        OpenUiS2CPacket next = arrived;
+        arrived = null;
+        if (next != null) show(next, null);
+    }
+
+    /** 頁を初めから作り直す（論理の側）。サーバーに頼み、届くまでは今の頁のまま。 */
+    void readAgain() {
+        again = true;
+        ServerLink.send(new RequestUiC2SPacket(session.sessionId()));
+    }
+
     /**
      * 届いた頁と値の全体を当てる（論理の側）。同じ頁をもう映していれば、文書はそのままで値だけを合わせる。
      *
@@ -74,6 +91,12 @@ public final class ServerSync {
             if (!session.showsTemplate(template)) session.loadTemplate(template, 0, 0);
             ServerState.open(store, packet.initialState());
             store.applyToDom();
+            return;
+        }
+        if (again) {
+            again = false;
+            arrived = packet;
+            session.loadNothing();
             return;
         }
         session.files().servedByServer(packet.page().at());

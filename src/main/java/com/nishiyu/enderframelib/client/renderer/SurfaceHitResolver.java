@@ -7,6 +7,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -101,6 +102,19 @@ public final class SurfaceHitResolver {
         double pixelX = (u - fit.offsetX()) * fit.content().pixelsPerBlock();
         double pixelY = (master.getScreenHeight() - relY - fit.offsetY()) * fit.content().pixelsPerBlock();
         return new SurfaceHit(master.getSessionId(), pixelX, pixelY, masterPos, t);
+    }
+
+    /** カーソルの下にある世界の面の点（開発の道具。見るだけの画面でもよい。{@code reach} ブロックまで）。 */
+    public static @Nullable SurfaceHit underCursor(Minecraft mc, double guiX, double guiY, double reach) {
+        if (mc.level == null || mc.player == null) return null;
+        Camera camera = mc.gameRenderer.getMainCamera();
+        Vec3 from = camera.getPosition();
+        BlockHitResult block = mc.level.clip(new ClipContext(from, from.add(cursorRay(mc, camera, guiX, guiY).normalize().scale(reach)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
+        double away = block.getType() == HitResult.Type.BLOCK ? block.getLocation().distanceTo(from) : reach;
+        SurfaceHit hologram = HologramRenderer.pickUnderCursor(mc, guiX, guiY, away);
+        if (hologram != null) return hologram;
+        if (block.getType() != HitResult.Type.BLOCK || !(mc.level.getBlockEntity(block.getBlockPos()) instanceof WebScreenBlockEntity screen) || block.getDirection() != screen.getFacing()) return null;
+        return fromCursor(mc, screen.isMaster() || screen.getScreenMasterPos() == null ? block.getBlockPos() : screen.getScreenMasterPos(), guiX, guiY);
     }
 
     /** {@link #fromCursor} の逆: セッション {@code sessionId} の画面の点（セッションのピクセル座標）の、世界での場所。プレイヤーの近くの画面でなければ {@code null}。 */

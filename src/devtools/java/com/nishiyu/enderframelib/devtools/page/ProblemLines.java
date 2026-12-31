@@ -48,12 +48,14 @@ public final class ProblemLines {
         return lines;
     }
 
-    private static String place(PageProblem problem) {
+    /** 直す所（{@code ns:ui/shop.html:12}。分からなければ空）。 */
+    public static String place(PageProblem problem) {
         if (problem.file() == null) return problem.line() > 0 ? "HTML:" + problem.line() : "";
         return problem.line() > 0 ? problem.file() + ":" + problem.line() : problem.file();
     }
 
-    private static MutableComponent what(PageProblem problem) {
+    /** 何が間違っているか。 */
+    public static MutableComponent what(PageProblem problem) {
         String subject = problem.subject(), detail = problem.detail();
         return switch (problem.kind()) {
             case PAGE -> detail.isEmpty() ? text("missing", subject) : text("unsent", subject, detail);

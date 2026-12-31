@@ -111,6 +111,12 @@ public final class PageRefresh {
         }
     }
 
+    /** 頁 {@code session} のファイルが変わっていなくても、初めから読み直す（開発の道具。サーバーの頁の HTML は、サーバーが送り直す）。 */
+    public static void again(SessionContext session, @Nullable Screen current) {
+        ClientTemplateManager.clearCache();
+        readAgain(session, current);
+    }
+
     /** 頁を読み直す。隠れている画面がファイルから読んだ頁は、画面が戻ったときに読む（{@code SessionContext#bind}）。 */
     private static void readAgain(SessionContext session, @Nullable Screen current) {
         if (current instanceof EnderScreen shown && shown.support() instanceof ScreenPage page && page.sessionId().equals(session.sessionId())) {
@@ -123,6 +129,6 @@ public final class PageRefresh {
                 return;
             }
         }
-        session.post(session::readTemplateAgain);
+        session.post(session::readAgain);
     }
 }

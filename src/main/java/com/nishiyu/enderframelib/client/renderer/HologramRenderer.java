@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -101,16 +102,23 @@ public final class HologramRenderer {
     public static SurfaceHit pick(Minecraft mc) {
         if (mc.player == null || mc.level == null) return null;
         Camera camera = mc.gameRenderer.getMainCamera();
-        Vec3 origin = camera.getPosition();
         var look = camera.getLookVector();
-        Vec3 dir = new Vec3(look.x(), look.y(), look.z());
+        return nearest(mc, camera, new Vec3(look.x(), look.y(), look.z()), mc.player.blockInteractionRange(), false);
+    }
+
+    /** カーソルが指す、ホログラムの点（見るだけのものも。{@code reach} ブロックまで）。 */
+    static @Nullable SurfaceHit pickUnderCursor(Minecraft mc, double guiX, double guiY, double reach) {
+        Camera camera = mc.gameRenderer.getMainCamera();
+        return nearest(mc, camera, SurfaceHitResolver.cursorRay(mc, camera, guiX, guiY), reach, true);
+    }
+
+    private static @Nullable SurfaceHit nearest(Minecraft mc, Camera camera, Vec3 dir, double reach, boolean all) {
         SurfaceHit best = null;
         for (Hologram spec : in(mc.level.dimension())) {
-            if (!spec.interactive() || spec.sessionId() == null) continue;
+            if (!all && !spec.interactive() || spec.sessionId() == null) continue;
             SessionContext session = ClientWebManager.getSession(spec.sessionId());
             if (session == null) continue;
-            SurfaceHit hit = pick(spec, origin, dir, camera.getYRot(), session,
-                    mc.player.blockInteractionRange());
+            SurfaceHit hit = pick(spec, camera.getPosition(), dir, camera.getYRot(), session, reach);
             if (hit != null && (best == null || hit.distance() < best.distance())) best = hit;
         }
         return best;

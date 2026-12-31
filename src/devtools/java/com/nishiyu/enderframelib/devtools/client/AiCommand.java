@@ -50,48 +50,60 @@ final class AiCommand {
             return true;
         });
         events.exiting(command.link::exiting);
-        events.onTop(command::sign);
         return command;
     }
 
     ArgumentBuilder<CommandSourceStack, ?> command() {
-        return literal("ai").executes(run -> show(run.getSource()))
-                .then(literal("on").executes(run -> on(run.getSource(), false)).then(literal("game").executes(run -> on(run.getSource(), true))))
-                .then(literal("off").executes(run -> {
-                    link.close();
-                    run.getSource().sendSuccess(() -> Component.translatable("commands.enderframelib_devtools.ai.off"), false);
-                    return 1;
-                }));
+        return literal("ai").executes(run -> show(Answer.to(run.getSource())))
+                .then(literal("on").executes(run -> on(false, copy(), Answer.to(run.getSource()))).then(literal("game").executes(run -> on(true, copy(), Answer.to(run.getSource())))))
+                .then(literal("off").executes(run -> off(Answer.to(run.getSource()))));
     }
 
-    private int on(CommandSourceStack source, boolean playing) {
+    AiLink link() { return link; }
+
+    int off(Answer to) {
+        link.close();
+        to.say(Component.translatable("commands.enderframelib_devtools.ai.off"));
+        return 1;
+    }
+
+    /**
+     * @param playing ゲームそのものの道具も使わせるか
+     * @param setup   AI の道具に写す設定の、取り方
+     */
+    int on(boolean playing, Component setup, Answer to) {
         try {
             link.open(playing);
         } catch (IOException e) {
-            source.sendFailure(Component.translatable("commands.enderframelib_devtools.ai.failed", String.valueOf(e.getMessage())));
+            to.failed(Component.translatable("commands.enderframelib_devtools.ai.failed", String.valueOf(e.getMessage())));
             return 0;
         }
-        source.sendSuccess(() -> Component.translatable("commands.enderframelib_devtools.ai.on"), false);
-        return setup(source);
+        to.say(Component.translatable("commands.enderframelib_devtools.ai.on"));
+        return setup(setup, to);
     }
 
-    private int show(CommandSourceStack source) {
+    private int show(Answer to) {
         if (!link.isOpen()) {
-            source.sendSuccess(() -> Component.translatable("commands.enderframelib_devtools.ai.is_off", "/ef dev ai on"), false);
+            to.say(Component.translatable("commands.enderframelib_devtools.ai.is_off", "/ef dev ai on"));
             return 1;
         }
-        source.sendSuccess(() -> Component.translatable("commands.enderframelib_devtools.ai.is_on", link.connected()), false);
-        return setup(source);
+        to.say(Component.translatable("commands.enderframelib_devtools.ai.is_on", link.connected()));
+        return setup(copy(), to);
     }
 
-    private int setup(CommandSourceStack source) {
-        source.sendSuccess(() -> link.isPlaying() ? Component.translatable("commands.enderframelib_devtools.ai.game") : Component.translatable("commands.enderframelib_devtools.ai.pages", "/ef dev ai on game"), false);
+    private int setup(Component setup, Answer to) {
+        to.say(link.isPlaying() ? Component.translatable("commands.enderframelib_devtools.ai.game") : Component.translatable("commands.enderframelib_devtools.ai.pages", "/ef dev ai on game"));
+        to.say(setup);
+        to.say(Component.translatable("commands.enderframelib_devtools.ai.only_here").withStyle(ChatFormatting.GRAY));
+        return 1;
+    }
+
+    /** チャットに出す、押すと設定を写す行。 */
+    private static Component copy() {
         String settings = settings();
         Component copy = Component.literal("[").append(Component.translatable("commands.enderframelib_devtools.ai.copy")).append("]")
                 .withStyle(style -> style.withColor(ChatFormatting.GREEN).withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, settings)));
-        source.sendSuccess(() -> Component.translatable("commands.enderframelib_devtools.ai.setup", copy), false);
-        source.sendSuccess(() -> Component.translatable("commands.enderframelib_devtools.ai.only_here").withStyle(ChatFormatting.GRAY), false);
-        return 1;
+        return Component.translatable("commands.enderframelib_devtools.ai.setup", copy);
     }
 
     /** 多くの AI の道具が読む形の設定（この Java と、この DevTools と、このゲームのフォルダー）。 */
@@ -110,9 +122,11 @@ final class AiCommand {
 
     private record Server(String command, List<String> args) {}
 
-    /** つながっている間の印（画面の上の真ん中）。 */
-    private void sign(GuiGraphics graphics) {
-        if (link.connected() == 0) return;
+    /** AI の道具がつながっているか（つながっている間は、いつも {@link #sign} を出す）。 */
+    boolean connected() { return link.connected() > 0; }
+
+    /** つながっている間の印（画面の上の真ん中）。どの物よりも手前に描く。 */
+    void sign(GuiGraphics graphics) {
         Font font = Minecraft.getInstance().font;
         String done = link.sign().now();
         AiSign.Place pressed = link.sign().pressed();

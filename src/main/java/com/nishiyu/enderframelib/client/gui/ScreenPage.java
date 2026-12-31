@@ -10,6 +10,7 @@ import com.nishiyu.enderframelib.api.client.ScreenState;
 import com.nishiyu.enderframelib.api.client.ScreenSupport;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.PageSize;
+import com.nishiyu.enderframelib.client.PageTool;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionKind;
 import com.nishiyu.enderframelib.client.SizeWait;
@@ -27,6 +28,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -64,9 +66,6 @@ public final class ScreenPage implements ScreenSupport {
     private final MenuSlots slots = new MenuSlots();
     private final SizeWait size = new SizeWait();
     private final PageNarration narration = new PageNarration();
-
-    /** 頁に重ねる道具（DevTools の MOD。無ければ null）。 */
-    private final @Nullable PageTool.OnScreen tool = PageTool.open();
 
     private ScreenPage(ScreenHooks hooks, String sessionId, @Nullable String templateId, boolean container, boolean part, int width, int height) {
         this.hooks = hooks;
@@ -125,7 +124,7 @@ public final class ScreenPage implements ScreenSupport {
 
     @Override
     public void fit(int screenWidth, int screenHeight) {
-        viewport.update(screenWidth, screenHeight, viewport.virtualWidth(), viewport.virtualHeight(), responsive, marginRatio, session());
+        viewport.update(PageTool.get().room(screenWidth), screenHeight, viewport.virtualWidth(), viewport.virtualHeight(), responsive, marginRatio, session());
     }
 
     /** 画面の一部に置く。 */
@@ -249,9 +248,15 @@ public final class ScreenPage implements ScreenSupport {
         input.ensureSynced();
     }
 
-    @Override public void hover(double webX, double webY) { input.hoverAt(webX, webY); }
+    @Override
+    public void hover(double webX, double webY) {
+        if (underTool(webX, webY)) input.hoverAt(-1, -1); // 頁の外
+        else input.hoverAt(webX, webY);
+    }
 
-    /** 描画の側（M4-6b）: ビューが確定したフレームの値を面として描き（頁の CSS px のまま）、道具を重ねる。 */
+    private boolean underTool(double webX, double webY) { return PageTool.get().covers(offsetX() + webX * scale(), offsetY() + webY * scale()); }
+
+    /** 描画の側（M4-6b）: ビューが確定したフレームの値を面として描き（頁の CSS px のまま）、道具に知らせる。 */
     @Override
     public void draw(GuiGraphics graphics, Font font, double webX, double webY) {
         SessionContext session = session();
@@ -260,14 +265,14 @@ public final class ScreenPage implements ScreenSupport {
         canvas.push(offsetX(), offsetY(), scale());
         SurfaceRenderer.drawView(sessionId, SurfaceStyle.gui(!container), canvas);
         canvas.flush();
-        if (tool != null) tool.draw(graphics, font, session, (int) webX, (int) webY, width(), height());
         canvas.pop();
+        PageTool.get().drawn(session, offsetX(), offsetY(), scale());
     }
 
     @Override
     public void drawTooltip(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         SessionContext session = session();
-        if (session == null || waiting(session)) return;
+        if (session == null || waiting(session) || PageTool.get().covers(mouseX, mouseY)) return;
         ItemStack stack = WebRecipeViewerBridge.pictureAt(session, toWebX(mouseX), toWebY(mouseY));
         if (!stack.isEmpty()) graphics.renderTooltip(font, stack, mouseX, mouseY);
     }
@@ -299,7 +304,6 @@ public final class ScreenPage implements ScreenSupport {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         narration.used();
-        if (tool != null && tool.keyPressed(keyCode, scanCode, modifiers)) return true;
         if (keyCode == GLFW.GLFW_KEY_F5 && EnderFrameBuiltInConfig.CURRENT.developerMode) { // 遊ぶ人には効かせない: 打った文字と Java でつないだリスナーを消す（EF6-1）
             readAgain();
             return true;
@@ -385,6 +389,9 @@ public final class ScreenPage implements ScreenSupport {
     public List<Rect2i> exclusionZones() {
         List<Rect2i> zones = WebRecipeViewerBridge.exclusionZones(session(), viewport);
         if (zones.isEmpty() || !responsive) zones.add(bounds());
+        Screen screen = hooks.screen();
+        int room = PageTool.get().room(screen.width);
+        if (room < screen.width) zones.add(new Rect2i(room, 0, screen.width - room, screen.height)); // 一覧も、道具を避ける
         return zones;
     }
 

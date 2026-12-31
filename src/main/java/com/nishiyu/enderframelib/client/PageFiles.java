@@ -180,6 +180,9 @@ public final class PageFiles {
         return all;
     }
 
+    /** 頁のファイル（{@code ns:enderframe_ui/shop.html}。Java が作った HTML なら null）。 */
+    public @Nullable String at() { return at; }
+
     /** 頁か CSS を読み直すたびに替わる数（{@link #used} の答えが替わったかを知る）。 */
     public int version() { return version; }
 

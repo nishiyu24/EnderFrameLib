@@ -255,6 +255,7 @@
 <hr />
 <h3 id="dev-tools">3.8 頁を作る人の道具（<code>dev</code>。別の MOD「EnderFrameLib DevTools」）</h3>
 <p>ここのコマンドは、<strong>EnderFrameLib DevTools</strong> を入れたゲームにだけあります。遊ぶ人のゲームと、公開するサーバーには入れません。DevTools は、試すための画面のブロック（<code>enderframelib_devtools:display_block</code>）・空アイテム（<code>enderframelib_devtools:blank_item</code>）・制御棒（<code>enderframelib_devtools:display_rod</code>）と、見本の頁（<code>enderframelib_devtools:showcase</code>・<code>enderframelib_devtools:voidwave</code>）も足します。</p>
+<p>ふだんは、コマンドを覚えなくても使えます。<strong>F12</strong> を押すと、窓の右に DevTools のパネルが付き、下のコマンドの全てが、名前の付いたボタンで並びます（頁を開いていても、世界にいても出ます）。パネルでは、押した要素の CSS を書いてあるファイルと行つきで見ることや、頁の読み直しもできます。使い方は、<a href="commands-and-devkit.html#devtools-panel">DevTools のパネル</a>にあります。</p>
 <pre><code class="language-mcfunction"># 1. 画面のブロックを w×h 個並べ、頁を映す（頁を省くと見本の頁）
 /ef dev place &lt;pos&gt; &lt;facing&gt; &lt;blocks_w&gt; &lt;blocks_h&gt; [&lt;ui_id&gt; [&lt;px_w&gt; &lt;px_h&gt; [&lt;session_id&gt;]]]
 
@@ -286,7 +287,7 @@
 /ef dev ai
 </code></pre>
 <p>1 と 2 と <code>/ef dev problems server</code> は、サーバーにも DevTools が要ります。ほかは、自分のゲームに入っていれば、どのサーバーでも使えます。</p>
-<p>5 が並べるのは、無い CSS・スクリプト・画像、読めない CSS、頁のスクリプトの失敗、ボタンやタイマーで動く Java の失敗、HTML に書いていない動作、送れない値です。間違いのある頁を開くと、チャットに 1 行の知らせが出て、押すとこの一覧になります。画面として開いた頁では、左下にも数が出て、F12 で中身を読めます。シングルプレイでは、サーバーの側の分も一緒に出ます。KubeJS の台本の失敗は、<code>/kubejs errors</code> で見ます。</p>
+<p>5 が並べるのは、無い CSS・スクリプト・画像、読めない CSS、頁のスクリプトの失敗、ボタンやタイマーで動く Java の失敗、HTML に書いていない動作、送れない値です。間違いのある頁を開くと、チャットに 1 行の知らせが出て、押すとこの一覧になります。画面として開いた頁では、左下にも数が出て、F12 のパネルの「間違い」で中身を読めます。シングルプレイでは、サーバーの側の分も一緒に出ます。KubeJS の台本の失敗は、<code>/kubejs errors</code> で見ます。</p>
 <p>6 は、頁を画面に出さずに開いて操作し、撮った絵を、前に正しいと認めた絵と比べます。試験の書き方と、<code>./gradlew runPageTests</code> の 1 つのコマンドで動かす用意は、<a href="commands-and-devkit.html#page-tests">頁の試験</a>にあります。</p>
 <p>7 でつなぐと、AI が頁を開き、撮り、押し、間違いを読めます。<code>/ef dev ai on game</code> と打つと、頁に加えて、Minecraft の画面・プレイヤーの動き・コマンドも使えます（世界の変化は元に戻せないので、試し用の世界で使ってください）。初めは切れていて、つなげるのはその起動の間だけです。1 人用の世界とタイトル画面でだけ動き、ほかの人のサーバーと、LAN に公開した世界では、全て断ります。使い方と、AI にできないことは、<a href="commands-and-devkit.html#ai-tools">AI の道具</a>にあります。</p>
 <p><strong>使用例:</strong></p>
@@ -322,7 +323,7 @@
 <tr><td>HUD: <strong>Show HUD Pages</strong></td><td>on</td><td>MOD とサーバーが出す頁の HUD と、生き物の上の板を出すか。設定 → 操作設定 → キー割り当ての EnderFrameLib に、切り替えるキーもあります（初めは割り当て無し）。</td></tr>
 <tr><td>HUD: <strong>Boards over Creatures</strong></td><td>64</td><td>1 つの頁が、生き物の上に一度に出す板の数。近い順に出します。</td></tr>
 <tr><td>Media: <strong>Media Volume (%)</strong></td><td>100</td><td>頁の動画の音量。Minecraft の主音量と「ジュークボックス/音符ブロック」の音量も掛かります。</td></tr>
-<tr><td>Developer Tools: <strong>Developer Mode</strong></td><td>off</td><td>頁を作る人のための設定です。画面を開いているとき、F5 で頁をファイルから読み直します。別の MOD「EnderFrameLib DevTools」も入れると、F12 でカーソルの下の要素を調べられます。F5 を押すと打った文字が消えるので、遊ぶときは off のままにします。</td></tr>
+<tr><td>Developer Tools: <strong>Developer Mode</strong></td><td>off</td><td>頁を作る人のための設定です。画面を開いているとき、F5 で頁をファイルから読み直します。別の MOD「EnderFrameLib DevTools」も入れると、F12 で、頁を調べて試すためのパネルが開きます。F5 を押すと打った文字が消えるので、遊ぶときは off のままにします。</td></tr>
 <tr><td>Rendering: <strong>Page Memory (MB)</strong></td><td>512</td><td>全ての頁が使う画素の量の目安。超えると、見えていない世界の画面から閉じます。それでも足りなければ、小さく映る画面から消します。</td></tr>
 </tbody>
 </table></div>

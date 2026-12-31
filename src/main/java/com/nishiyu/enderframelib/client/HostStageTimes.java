@@ -103,10 +103,10 @@ public final class HostStageTimes {
 
     /** 表の 1 行（エンジンの段も同じ形で出す）。 */
     public static String row(String label, long count, double totalMs, double maxMs) {
-        return String.format(Locale.ROOT, "%-24s %8d %9.3f %9.3f %10.1f%n", label, count, count == 0 ? 0 : totalMs / count, maxMs, totalMs);
+        return String.format(Locale.ROOT, "%-20s %6d %7.3f %7.3f %8.1f%n", label, count, count == 0 ? 0 : totalMs / count, maxMs, totalMs);
     }
 
     public static String header() {
-        return String.format(Locale.ROOT, "%-24s %8s %9s %9s %10s%n", "stage", "count", "mean ms", "max ms", "total ms");
+        return String.format(Locale.ROOT, "%-20s %6s %7s %7s %8s%n", "stage", "count", "mean ms", "max ms", "total ms");
     }
 }

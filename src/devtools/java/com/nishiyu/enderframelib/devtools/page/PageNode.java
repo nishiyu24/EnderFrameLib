@@ -69,13 +69,18 @@ public record PageNode(ElementHandle at, String tag, String id, List<String> cla
 
     private static PageNode copy(View view, Part part, int most) {
         Element el = part.element;
-        Map<String, String> attributes = new LinkedHashMap<>();
-        for (String name : el.getAttributeNames()) attributes.put(name, cut(name.equals("value") ? shown(el, el.getAttribute(name)) : el.getAttribute(name), most));
         String names = el.getClassName() == null ? "" : el.getClassName().strip();
         List<PageNode> children = new ArrayList<>();
         for (Part inside : part.inside) children.add(copy(view, inside, most));
         return new PageNode(view.elements().handle(el), el.getLocalName(), el.getId(), names.isEmpty() ? List.of() : List.of(names.split("\\s+")),
-                Collections.unmodifiableMap(attributes), box(el), ownText(el, most), List.copyOf(children), el.getChildElementCount() - children.size());
+                attributes(el, most), box(el), ownText(el, most), List.copyOf(children), el.getChildElementCount() - children.size());
+    }
+
+    /** 書いてある属性の全て（書いた順。値は {@code most} 字まで。パスワードの欄の値は隠す）。 */
+    static Map<String, String> attributes(Element el, int most) {
+        Map<String, String> attributes = new LinkedHashMap<>();
+        for (String name : el.getAttributeNames()) attributes.put(name, cut(name.equals("value") ? shown(el, el.getAttribute(name)) : el.getAttribute(name), most));
+        return Collections.unmodifiableMap(attributes);
     }
 
     private static @Nullable Box box(Element el) {
@@ -83,7 +88,8 @@ public record PageNode(ElementHandle at, String tag, String id, List<String> cla
         return r.getWidth() == 0 && r.getHeight() == 0 ? null : new Box(r.getX(), r.getY(), r.getWidth(), r.getHeight());
     }
 
-    private static String ownText(Element el, int most) {
+    /** すぐ中にある文字（空白はまとめ、{@code most} 字まで）。 */
+    static String ownText(Element el, int most) {
         StringBuilder text = new StringBuilder();
         for (Node n = el.getFirstChild(); n != null; n = n.getNextSibling()) {
             if (n.getNodeType() == Node.TEXT_NODE) text.append(n.getTextContent()).append(' ');

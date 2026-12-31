@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>EnderFrame DevTools</title>
+<style>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { display: flex; flex-direction: column; background: #14181d; color: #d5dce3; font: 13px/1.5 sans-serif; border-left: 1px solid #38424d; }
+button { font: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0; cursor: pointer; }
+button:focus-visible, select:focus-visible { outline: 2px solid #35c9a5; outline-offset: -2px; }
+.bar { display: flex; flex: none; background: #1d2329; border-bottom: 1px solid #2c353e; }
+.bar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 6px; font-size: 11px; color: #9fb0bf; }
+.bar button:hover { background: #28313a; color: #fff; }
+.bar button.on { background: #0f5a4c; color: #d9fff4; }
+.bar svg { width: 18px; height: 18px; }
+.which { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px; border-bottom: 1px solid #2c353e; }
+.which select { flex: 1; min-width: 0; text-overflow: ellipsis; font: inherit; color: #e8eef3; background: #0d1013; border: 1px solid #38424d; border-radius: 4px; padding: 4px 6px; }
+.which button { flex: none; padding: 4px 10px; border: 1px solid #6b3a3a; border-radius: 4px; color: #ffb4a8; }
+.which button:hover { background: #5a2020; color: #fff; }
+.notice { flex: none; margin: 0; padding: 6px 10px; background: #4a3a12; color: #ffe2a0; }
+.tabs { flex: none; display: flex; border-bottom: 1px solid #2c353e; background: #1d2329; }
+.tabs button { flex: 1; padding: 7px 4px 5px; color: #9fb0bf; border-bottom: 2px solid transparent; white-space: nowrap; }
+.tabs button:hover { color: #fff; }
+.tabs button.on { color: #fff; border-bottom-color: #35c9a5; }
+.tabs small { color: #8fa1b0; font-size: 11px; }
+.tabs b { display: inline-block; min-width: 16px; padding: 0 4px; margin-left: 4px; border-radius: 8px; background: #a93226; color: #fff; font-size: 11px; line-height: 16px; text-align: center; }
+.tabs b:empty { display: none; }
+.view { flex: 1; min-height: 0; display: none; flex-direction: column; }
+.view.on { display: flex; }
+.scroll { flex: 1; min-height: 0; overflow: auto; }
+.code { font: 12px/19px Consolas, "Cascadia Mono", monospace; }
+#tree { flex: 1.2; white-space: nowrap; }
+#rows { min-width: 100%; }
+.row { height: 19px; padding-right: 10px; cursor: default; }
+.row:hover { background: #222a32; }
+.row.on { background: #0f4a40; }
+.fold { display: inline-block; width: 14px; text-align: center; color: #8fa1b0; cursor: pointer; }
+.t { color: #6cc7ff; } .n { color: #e2b86b; } .v { color: #9ad48a; } .x { color: #8fa1b0; }
+.middle { border-top: 1px solid #2c353e; }
+.details p { margin: 0; padding: 0 10px 0 20px; overflow-wrap: anywhere; }
+.details p .place { color: #8fa1b0; }
+.details p.head { padding: 7px 10px 2px; margin-top: 6px; border-top: 1px solid #262e36; }
+.details p.head:first-child { margin-top: 0; border-top: 0; }
+.details p.head .n { color: #6cc7ff; }
+.details p.head .place { float: right; margin-left: 10px; }
+.details p.lost { text-decoration: line-through; opacity: .55; }
+.details p.note { padding: 12px; font: 13px/1.5 sans-serif; }
+.details p.note .v { color: #9fb0bf; }
+.box { margin: 14px auto; width: max-content; font: 11px/16px Consolas, "Cascadia Mono", monospace; text-align: center; color: #14181d; }
+.box div { padding: 0 6px; }
+.box .margin { background: #e8b27a; } .box .border { background: #f1d694; } .box .padding { background: #a9d59b; } .box .content { background: #8ec3e6; padding: 10px 26px; }
+.box .mid { display: flex; align-items: center; padding: 0; }
+.empty { margin: 0; padding: 12px; color: #9fb0bf; }
+.bad { padding: 7px 10px; border-bottom: 1px solid #262e36; overflow-wrap: anywhere; }
+.bad .code { display: block; color: #6cc7ff; }
+.bad i { font-style: normal; color: #8fa1b0; }
+.tools { padding: 4px 10px 10px; }
+.tools h3 { margin: 10px 0 6px; font-size: 12px; color: #9fb0bf; font-weight: normal; }
+.tools button { display: block; width: 100%; text-align: left; margin-bottom: 6px; padding: 6px 10px; background: #222a32; border: 1px solid #313b45; border-radius: 4px; }
+.tools button:hover { background: #2c3741; border-color: #35c9a5; }
+.tools button:disabled { opacity: .45; cursor: default; }
+.tools button.on { background: #0f5a4c; border-color: #35c9a5; }
+.tools small { display: block; color: #9fb0bf; font-size: 11px; }
+.pair { display: flex; gap: 6px; }
+.pair button { flex: 1; text-align: center; }
+.step { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.step span { flex: 1; color: #9fb0bf; }
+.step b { min-width: 24px; text-align: center; font-weight: normal; }
+.step button { width: 30px; margin: 0; padding: 2px 0; text-align: center; }
+.output { flex: none; display: none; max-height: 42%; flex-direction: column; border-top: 1px solid #35c9a5; background: #0d1013; }
+.output.on { display: flex; }
+.output p { margin: 0; padding: 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.output p.bad { padding: 0 10px; border: 0; color: #ff9d8f; }
+.output > button { flex: none; padding: 4px 10px; text-align: right; color: #35c9a5; }
+@media (max-height: 440px) {
+  .bar button { flex-direction: row; justify-content: center; gap: 5px; padding: 4px 2px; }
+  .bar svg { width: 14px; height: 14px; }
+  .which { padding: 4px 6px; }
+  .tabs button { padding: 4px 4px 2px; }
+}
+</style>
+</head>
+<body>
+<div class="bar">
+<button onclick="pick" data-class="on:picking" title="{{i18n:enderframelib_devtools.panel.pick.tip}}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3l5 13 2-5 5-2z"/></svg>{{i18n:enderframelib_devtools.panel.pick}}</button>
+<button onclick="side" data-class="on:beside" title="{{i18n:enderframelib_devtools.panel.side.tip}}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h14v12H3zM12 4v12M9 10H5M6.500 8L5 10l1.500 2"/></svg>{{i18n:enderframelib_devtools.panel.side}}</button>
+<button onclick="reload" title="{{i18n:enderframelib_devtools.panel.reload.tip}}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a6 6 0 1 1-2-4.500M16 3v4h-4"/></svg>{{i18n:enderframelib_devtools.panel.reload}}</button>
+<button onclick="hide" title="{{i18n:enderframelib_devtools.panel.hide.tip}}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l10 10M15 5L5 15"/></svg>{{i18n:enderframelib_devtools.panel.hide}}</button>
+</div>
+<div class="which"><select data-model="page" onchange="page" data-for="p in pages" data-row-key="id"><option value="{{p.id}}">{{p.name}}</option></select><button onclick="shut" data-show="closable" title="{{i18n:enderframelib_devtools.panel.shut.tip}}">{{i18n:enderframelib_devtools.panel.shut}}</button></div>
+<p class="notice" data-if="notice">{{notice}}</p>
+<div class="tabs">
+<button onclick="tab:elements" data-class="on:tab_elements">{{i18n:enderframelib_devtools.panel.elements}} <small>{{total}}</small></button>
+<button onclick="tab:problems" data-class="on:tab_problems">{{i18n:enderframelib_devtools.panel.problems}}<b>{{bad}}</b></button>
+<button onclick="tab:tools" data-class="on:tab_tools">{{i18n:enderframelib_devtools.panel.tools}}</button>
+</div>
+<div class="view" data-class="on:tab_elements">
+<p class="empty" data-if="no_page">{{i18n:enderframelib_devtools.panel.no_page}}</p>
+<div class="scroll code" id="tree"><div id="rows"></div></div>
+<div class="tabs middle">
+<button onclick="detail:style" data-class="on:detail_style">{{i18n:enderframelib_devtools.panel.style}}</button>
+<button onclick="detail:attributes" data-class="on:detail_attributes">{{i18n:enderframelib_devtools.panel.attributes}}</button>
+<button onclick="detail:box" data-class="on:detail_box">{{i18n:enderframelib_devtools.panel.box}}</button>
+</div>
+<div class="scroll">
+<div class="details code" data-for="d in details"><p class="{{d.look}}"><span class="place">{{d.place}}</span><span class="n">{{d.name}}</span><span class="v">{{d.value}}</span></p></div>
+<div class="box" data-if="has_box"><div class="margin"><div>margin {{box_margin_top}}</div><div class="mid"><div>{{box_margin_left}}</div><div class="border"><div>border {{box_border_top}}</div><div class="mid"><div>{{box_border_left}}</div><div class="padding"><div>padding {{box_padding_top}}</div><div class="mid"><div>{{box_padding_left}}</div><div class="content">{{box_size}}</div><div>{{box_padding_right}}</div></div><div>{{box_padding_bottom}}</div></div><div>{{box_border_right}}</div></div><div>{{box_border_bottom}}</div></div><div>{{box_margin_right}}</div></div><div>{{box_margin_bottom}}</div></div></div>
+</div>
+</div>
+<div class="view" data-class="on:tab_problems">
+<p class="empty" data-if="no_problems">{{i18n:enderframelib_devtools.panel.no_problems}}</p>
+<div class="scroll" data-for="p in problems"><div class="bad"><span class="code">{{p.place}}</span>{{p.what}} <i>{{p.times}}</i></div></div>
+</div>
+<div class="view" data-class="on:tab_tools">
+<div class="scroll tools">
+<h3>{{i18n:enderframelib_devtools.panel.measure}}</h3>
+<button onclick="tool:profile.start" data-if="not_measuring">{{i18n:enderframelib_devtools.panel.measure.start}}<small>{{i18n:enderframelib_devtools.panel.measure.start.tip}}</small></button>
+<div class="pair" data-if="measuring"><button onclick="tool:profile.report">{{i18n:enderframelib_devtools.panel.measure.report}}</button><button onclick="tool:profile.stop">{{i18n:enderframelib_devtools.panel.measure.stop}}</button><button onclick="tool:profile.reset">{{i18n:enderframelib_devtools.panel.measure.reset}}</button></div>
+<h3>{{i18n:enderframelib_devtools.panel.check}}</h3>
+<button onclick="tool:problems">{{i18n:enderframelib_devtools.panel.check.all}}<small>{{i18n:enderframelib_devtools.panel.check.all.tip}}</small></button>
+<button onclick="tool:problems.server" data-if="can_item">{{i18n:enderframelib_devtools.panel.check.server}}<small>{{i18n:enderframelib_devtools.panel.check.server.tip}}</small></button>
+<button onclick="tool:tests">{{i18n:enderframelib_devtools.panel.tests}}<small>{{i18n:enderframelib_devtools.panel.tests.tip}}</small></button>
+<div data-for="t in tests" data-row-key="name"><button onclick="tool:test/{{t.name}}">▶ {{t.name}}</button></div>
+<button onclick="tool:tests.accept" data-if="has_tests">{{i18n:enderframelib_devtools.panel.tests.accept}}<small>{{i18n:enderframelib_devtools.panel.tests.accept.tip}}</small></button>
+<h3>{{i18n:enderframelib_devtools.panel.make}}</h3>
+<button onclick="tool:devkit">{{i18n:enderframelib_devtools.panel.devkit}}<small>{{i18n:enderframelib_devtools.panel.devkit.tip}}</small></button>
+<button onclick="tool:desktop">{{i18n:enderframelib_devtools.panel.desktop}}<small>{{i18n:enderframelib_devtools.panel.desktop.tip}}</small></button>
+<h3>{{i18n:enderframelib_devtools.panel.world}}</h3>
+<p class="empty" data-if="no_world">{{i18n:enderframelib_devtools.panel.no_world}}</p>
+<button onclick="tool:rod" data-if="can_give">{{i18n:enderframelib_devtools.panel.rod}}<small>{{i18n:enderframelib_devtools.panel.rod.tip}}</small></button>
+<button onclick="tool:item" data-if="can_item">{{i18n:enderframelib_devtools.panel.item}}<small>{{i18n:enderframelib_devtools.panel.item.tip}}</small></button>
+<div data-if="can_place">
+<div class="step"><span>{{i18n:enderframelib_devtools.panel.place.wide}}</span><button onclick="tool:place.narrower">−</button><b>{{place_wide}}</b><button onclick="tool:place.wider">+</button><span></span><span>{{i18n:enderframelib_devtools.panel.place.high}}</span><button onclick="tool:place.shorter">−</button><b>{{place_high}}</b><button onclick="tool:place.taller">+</button></div>
+<button onclick="tool:place">{{i18n:enderframelib_devtools.panel.place}}<small>{{i18n:enderframelib_devtools.panel.place.tip}}</small></button>
+</div>
+<h3>{{i18n:enderframelib_devtools.panel.ai}}</h3>
+<div class="pair"><button onclick="tool:ai.off" data-class="on:ai_off">{{i18n:enderframelib_devtools.panel.ai.off}}</button><button onclick="tool:ai.pages" data-class="on:ai_pages">{{i18n:enderframelib_devtools.panel.ai.pages}}</button><button onclick="tool:ai.game" data-class="on:ai_game">{{i18n:enderframelib_devtools.panel.ai.game}}</button></div>
+<button onclick="tool:ai.copy">{{i18n:enderframelib_devtools.panel.ai.copy}}<small>{{i18n:enderframelib_devtools.panel.ai.copy.tip}}</small></button>
+</div>
+<div class="output" data-class="on:has_output"><div class="scroll code" data-for="o in output"><p class="{{o.look}}">{{o.text}}</p></div><button onclick="copy">{{i18n:enderframelib_devtools.panel.output.copy}}</button></div>
+</div>
+</body>
+</html>

@@ -89,6 +89,7 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~ \bScreen::has(Control|Shift|Alt)Down\b => () -> net.minecraft.client.Minecraft.getInstance().has$1Down()
 ~ \bkeyInventory\.matches\(keyCode, scanCode\) => keyInventory.matches(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, 0))
 ~ "key\.categories\.enderframelib"\) => com.nishiyu.enderframelib.mc.client.McScreen.KEYS)
+~[loader/client/ClientEvents] \be\.getButton\(\) => com.nishiyu.enderframelib.mc.client.McKeys.button(e.getButton())
 ~[loader/client/ClientRegistration] \bevent\.registerReloadListener\(listener\) => event.addListener(id, listener)
 ~[loader/client/ClientRegistration] <T extends BlockEntity> void add\((.*)Provider<T> renderer\); => <T extends BlockEntity, S extends net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState> void add($1Provider<T, S> renderer);
 ~ \bGameRenderer\.PROJECTION_Z_NEAR\b => net.minecraft.client.Camera.PROJECTION_Z_NEAR
@@ -96,11 +97,7 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~ \bimage\.getPixelsRGBA\(\) => image.getPixelsABGR()
 ~ \.drawString\( => .text(
 ~ \.renderOutline\( => .outline(
-~[InspectorOverlay] ^\s*RenderSystem\.(dis|en)ableDepthTest\(\);$ =>
-~[InspectorOverlay] \bpose\.translate\(0, 0, 350f\); => guiGraphics.nextStratum();
 ~ \bPoseStack pose = guiGraphics\.pose\(\); => org.joml.Matrix3x2fStack pose = guiGraphics.pose();
-~[InspectorOverlay] \bpose\.pushPose\(\) => pose.pushMatrix()
-~[InspectorOverlay] \bpose\.popPose\(\) => pose.popMatrix()
 ~[gui/ScreenPage] \bpose\.pushPose\(\) => pose.pushMatrix()
 ~[gui/ScreenPage] \bpose\.popPose\(\) => pose.popMatrix()
 ~[gui/ScreenPage] \bpose\.translate\((.+), 0\); => pose.translate($1);

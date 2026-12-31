@@ -64,6 +64,7 @@ public final class ClientDebug {
         double now = ClientFrameClock.now();
         List<Row> rows = new ArrayList<>();
         for (SessionContext s : ClientWebManager.sessions()) {
+            if (s.ofTool()) continue;
             Count then = before.getOrDefault(s.sessionId(), new Count(0, 0)), count = Count.of(s);
             ResourceUsage use = s.view().isClosed() ? null : Inspector.of(s.view()).resources();
             var images = ClientViews.images(s.view());

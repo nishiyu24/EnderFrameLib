@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.HudTemplateConfig;
 import com.nishiyu.enderframelib.client.PageSize;
 import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.PageTool;
 import com.nishiyu.enderframelib.client.TrackerEntry;
 import com.nishiyu.enderframelib.client.WatchedEntities;
 import com.nishiyu.enderframelib.loader.client.ClientEvents;
@@ -134,11 +135,13 @@ public final class WebHudRenderer {
         // data-mount-entity の要素は HUD に描かない（SurfaceStyle#hud の除く節。省くのは自分を塗る部品だけで、節〔子の原点・層〕は残す。
         // 列を絞らずフレームの値で省くので、静止したフレームは描画器が前の画素を使い回せる。M3b-4c-2b-1）
 
-        canvas.push(0, 0, mc.getWindow().getGuiScaledHeight() / VIRTUAL_HEIGHT);
+        float scale = mc.getWindow().getGuiScaledHeight() / VIRTUAL_HEIGHT;
+        canvas.push(0, 0, scale);
         // 板の大きさは、確定したフレームのビューポートのまま（M3f-9a・M3f-9b）
         SurfaceRenderer.drawView(screenKey, SurfaceStyle.hud(), canvas);
         canvas.flush();
         canvas.pop();
+        PageTool.get().drawn(session, 0, 0, scale);
     }
 
     /** 追跡表示の、出している板の数。 */

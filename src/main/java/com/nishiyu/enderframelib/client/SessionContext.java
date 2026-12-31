@@ -138,14 +138,10 @@ public final class SessionContext {
     }
 
     /** 利用者の MOD がクライアントの API で開いたセッションにする（ワールドを離れても残す）。 */
-    public void markClientOwned() {
-        clientOwned = true;
-    }
+    public void markClientOwned() { clientOwned = true; }
 
     /** 利用者の MOD がクライアントの API で開いたか（ワールドを離れても残す）。 */
-    public boolean clientOwned() {
-        return clientOwned;
-    }
+    public boolean clientOwned() { return clientOwned; }
 
     /** サーバーを通さずに開いた頁の持ち主（作った直後に決める。ほかの頁なら null）。 */
     private volatile @Nullable PageOwner owner;
@@ -153,6 +149,9 @@ public final class SessionContext {
     public void owner(PageOwner owner) { this.owner = owner; }
 
     public @Nullable PageOwner owner() { return owner; }
+
+    /** 道具が自分のために開いた頁か（{@link PageOwner#isTool}）。 */
+    public boolean ofTool() { return owner != null && owner.isTool(); }
 
     /** サーバーのものか（サーバーが閉じられ、閉じてもまた頼める）。クライアントの MOD か台本が開いた頁は違う。 */
     public boolean ofServer() { return !clientOwned && owner == null; }
@@ -173,13 +172,9 @@ public final class SessionContext {
     /** 文書の種類。開く側（Minecraft のスレッド）か文書を入れる論理の側が書き、画面が閉じるときに待たずに読む。 */
     private volatile SessionKind kind = SessionKind.LOCAL;
 
-    public SessionKind kind() {
-        return kind;
-    }
+    public SessionKind kind() { return kind; }
 
-    public void setKind(SessionKind kind) {
-        this.kind = kind;
-    }
+    public void setKind(SessionKind kind) { this.kind = kind; }
 
     /** 読めなかったテンプレート（読めていれば null。EF5-3）。 */
     private volatile @org.jetbrains.annotations.Nullable String missingTemplate;
@@ -676,7 +671,7 @@ public final class SessionContext {
         }
         // テンプレートの文書は開いたパケットが、手元の文書は読み込んだ側が入れる（サーバーの頁を待つ種類に変えない。EF2-15）
         if (kind == SessionKind.TEMPLATE || kind == SessionKind.LOCAL && hasDocument()) {
-            if (forceReload) readTemplateAgain();
+            if (forceReload) readAgain();
             requestResize(w, h);
             view.requestFrame();
             return;
@@ -684,16 +679,16 @@ public final class SessionContext {
         sync.markExplicitSize();
         kind = SessionKind.SERVER;
         requestSyncIfEmpty();
-        if (hasDocument()) requestResize(w, h);
+        if (!hasDocument()) return;
+        if (forceReload) readAgain();
+        requestResize(w, h);
     }
 
     /**
      * MOD が文書を入れたか（読み込み・テンプレート・サーバーの頁）。ビューは作ったときから空の文書を持つので、セッションが覚える
      * （{@link #documentLoaded}）。文書は {@link #dom()}。
      */
-    public boolean hasDocument() {
-        return documentLoaded;
-    }
+    public boolean hasDocument() { return documentLoaded; }
 
     /** サーバーの頁を今の文書に映した。閉じるまで戻さない（文書の差し替えでも入れた後の状態のまま）。 */
     void documentLoaded() {
@@ -758,6 +753,7 @@ public final class SessionContext {
             elements.attach(document); // 上限を超えた要素を、ほかの見張りより先に外す
             input.attach(document);
             bindings.attach(document);
+            sync.documentReady();
         }
 
         @Override
@@ -851,13 +847,9 @@ public final class SessionContext {
     /** HUD としての、大きさの待ち（同じセッションを画面にも出すと、画面は自分の待ちを持つ）。 */
     public SizeWait hudSize() { return hudSize; }
 
-    public TrackerEntry trackerEntry() {
-        return trackerEntry;
-    }
+    public TrackerEntry trackerEntry() { return trackerEntry; }
 
-    public void setTrackerEntry(TrackerEntry trackerEntry) {
-        this.trackerEntry = trackerEntry;
-    }
+    public void setTrackerEntry(TrackerEntry trackerEntry) { this.trackerEntry = trackerEntry; }
 
 
     /** Java が渡した HTML を文書にする（論理の側。画面の大きさはクライアントが決める）。どこから来たかは分からない（{@link SourcedText#unknown}）。 */
@@ -897,13 +889,20 @@ public final class SessionContext {
         });
     }
 
+    /** 空の文書に替える（論理の側。{@link ServerSync} が、サーバーの頁を新しい文書に映す）。 */
+    void loadNothing() { load(SourcedText.NONE, null); }
+
     /** テンプレート {@code other} を、もう文書にしているか（論理の側）。 */
     boolean showsTemplate(ClientTemplate other) {
         return template != null && template.page().equals(other.page());
     }
 
-    /** テンプレートの頁なら、テンプレートを引き直す（論理の側）。サーバーの値は、エンジンが新しい文書に当て直す。引けなければ、今の頁のまま。 */
-    public void readTemplateAgain() {
+    /**
+     * 頁を初めから作り直す（論理の側）。テンプレートなら引き直し（引けなければ今の頁のまま）、サーバーの頁ならサーバーに頼む。サーバーの値は残る。
+     * Java が渡した HTML は、渡した側がつないだ受け手が消えるので、そのまま。
+     */
+    public void readAgain() {
+        if (kind == SessionKind.SERVER && !steered) sync.readAgain();
         ClientTemplate next = template != null ? ClientTemplateManager.getTemplate(template.templateId()) : null;
         if (next != null) loadTemplate(next, 0, 0);
     }

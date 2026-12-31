@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client.renderer;
 
+import com.nishiyu.enderframelib.client.HostStageTimes;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionFrame;
 import io.github.bulixengine.host.ElementHandle;
@@ -38,4 +39,7 @@ record PaintRequest(
     String sessionId() {
         return session.sessionId();
     }
+
+    /** 段の計測を始める（{@link HostStageTimes#begin}）。道具の頁は測らない。 */
+    long begin(HostStageTimes.Stage stage) { return session.ofTool() ? 0L : HostStageTimes.GAME.begin(stage); }
 }

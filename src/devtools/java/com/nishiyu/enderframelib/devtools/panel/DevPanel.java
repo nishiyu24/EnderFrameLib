@@ -1,0 +1,296 @@
+package com.nishiyu.enderframelib.devtools.panel;
+
+import com.nishiyu.enderframelib.client.SessionContext;
+import com.nishiyu.enderframelib.client.SizeWait;
+import com.nishiyu.enderframelib.client.PageTool;
+import com.nishiyu.enderframelib.client.gui.PageTyping;
+import com.nishiyu.enderframelib.client.renderer.PageCanvas;
+import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
+import com.nishiyu.enderframelib.client.renderer.SurfaceStyle;
+import com.nishiyu.enderframelib.loader.client.ClientEvents;
+import com.nishiyu.enderframelib.loader.client.KeyPress;
+import com.nishiyu.enderframelib.loader.client.ScreenInput;
+import java.lang.ref.WeakReference;
+import java.util.Set;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
+import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * F12 で窓の右に付くパネル（EF13-12）。本体が {@code META-INF/services} で見つける。{@link #start} までは何もせず、閉じている間は、間違いの数の
+ * 印のほかに何も描かず、何も読まない。窓に出るどの物よりも手前に描き、押されたのも先に受ける。Minecraft のスレッドだけ。
+ */
+public final class DevPanel implements PageTool {
+    /** パネルの頁の、ファイルとセッションの名前。 */
+    public static final String ID = "enderframelib_devtools:panel";
+    private static final int BACK = 0xFF14181D, EDGE = 0xFF35C9A5;
+    /** パネルを押した後に、画面でなくパネルの頁が受けるキー。 */
+    private static final Set<Integer> KEYS = Set.of(GLFW.GLFW_KEY_TAB, GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_SPACE, GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_LEFT,
+            GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_HOME, GLFW.GLFW_KEY_END, GLFW.GLFW_KEY_PAGE_UP, GLFW.GLFW_KEY_PAGE_DOWN);
+
+    private final PageMarks marks = new PageMarks();
+    private final SizeWait size = new SizeWait();
+    private @Nullable PanelWindow window;
+    private @Nullable PanelContent content;
+    private @Nullable PanelProblems problems;
+    private @Nullable KeyMapping key;
+
+    private boolean open, beside = true;
+    /** 頁の無い画面で開いたときの、その画面。 */
+    private WeakReference<Screen> askedOn = new WeakReference<>(null);
+    /** 使う人が決めた幅（CSS px。0 なら決めていない）。 */
+    private int wanted;
+    private boolean picking, focused, inside;
+    /** 押している間のボタン（パネルの中で押したもの。無ければ −1）と、パネルが取った、頁の上での押下。 */
+    private int held = -1, taken = -1;
+    /** 端をつかんでいる間の、動かした先（GUI の単位。つかんでいなければ NaN）。 */
+    private double edge = Double.NaN;
+
+    /** ローダーが受け手を登録できるときに、1 度呼ぶ。 */
+    public void start(ClientEvents events, KeyMapping key, PanelProblems problems, PanelTools tools) {
+        start(new PanelWindow(), key, problems, tools);
+        events.frameStart(marks::clear);
+        events.aboveEverything(this::hasWork, this::draw);
+        events.screenInputFirst(new Input());
+        events.tooltip(tip -> covers(window.mouseX(), window.mouseY()));
+        events.tickEnd(this::tick);
+    }
+
+    void start(PanelWindow window, @Nullable KeyMapping key, PanelProblems problems, PanelTools tools) {
+        this.window = window;
+        this.key = key;
+        this.problems = problems;
+        content = new PanelContent(problems, tools, window, new PanelContent.Around() {
+            @Override public void pick() { picking = !picking; }
+
+            @Override public void side() { beside = !beside; }
+
+            @Override public void hide() { close(); }
+        });
+    }
+
+    private void tick() {
+        while (key.consumeClick()) if (window.allowed() && window.screen() == null) openAlone();
+        if (!showing()) putAway();
+    }
+
+    private void openAlone() {
+        open = true;
+        content.openedAlone();
+        window.openAlone(this::close);
+        askedOn = new WeakReference<>(window.screen());
+    }
+
+    /** 今、出しているか。画面の無い所と、頁の無い別の画面では、開いたままでも出さない。 */
+    boolean showing() {
+        if (!open || content == null || !window.allowed()) return false;
+        Screen screen = window.screen();
+        return screen != null && (screen == askedOn.get() || window.hasPage());
+    }
+
+    private void close() {
+        if (!open) return;
+        open = false;
+        putAway();
+        window.closeAlone();
+    }
+
+    /** 出していない間は、頁も持たない。 */
+    private void putAway() {
+        if (content == null || content.page.session() == null) return;
+        picking = focused = inside = false;
+        held = taken = -1;
+        edge = Double.NaN;
+        content.rest();
+        content.page.hide();
+    }
+
+    private PanelPlace place() { return PanelPlace.of(window.width(), window.height(), window.guiScale(), window.density(), wanted); }
+
+    // ------------------------------------------------------------------ 本体の口
+
+    @Override
+    public int room(int screenWidth) {
+        if (!open || !beside || content == null || !window.allowed()) return screenWidth;
+        return PanelPlace.of(screenWidth, window.height(), window.guiScale(), window.density(), wanted).left();
+    }
+
+    @Override
+    public void drawn(SessionContext session, double x, double y, float scale) { if (content != null && window.allowed()) marks.drawn(session, x, y, scale); }
+
+    @Override
+    public boolean covers(double x, double y) {
+        if (!showing()) return false;
+        PanelPlace at = place();
+        return picking || held >= 0 || !Double.isNaN(edge) || at.over(x) || at.grip(x);
+    }
+
+    @Override
+    public boolean key(KeyPress press) {
+        if (content == null || !window.allowed()) return false;
+        if (press.is(key) && !(press.screen() instanceof KeyBindsScreen) && !(press.code() < GLFW.GLFW_KEY_ESCAPE && types(press.screen()))) {
+            toggle(press.screen());
+            return true;
+        }
+        if (!showing()) return false;
+        if (picking && press.code() == GLFW.GLFW_KEY_ESCAPE) {
+            picking = false;
+            return true;
+        }
+        if (!focused) return false;
+        if (content.key(press.code())) return true;
+        if (!KEYS.contains(press.code())) return false;
+        content.page.session().input().key(press.code(), press.scanCode(), press.modifiers(), true, false);
+        return true;
+    }
+
+    /** 文字を打っているか（文字のキーに割り当てた人が、欄に打てなくならないように）。 */
+    private static boolean types(@Nullable Screen screen) {
+        return screen != null && screen.getFocused() instanceof EditBox || PageTyping.typing(screen);
+    }
+
+    void toggle(Screen on) {
+        if (showing()) {
+            close();
+            return;
+        }
+        open = true;
+        askedOn = new WeakReference<>(on);
+    }
+
+    // ------------------------------------------------------------------ 描く
+
+    private boolean hasWork() {
+        marks.settle();
+        return content != null && window.allowed() && (showing() || marks.any(problems::known));
+    }
+
+    private void draw(GuiGraphics graphics) {
+        Font font = Minecraft.getInstance().font;
+        if (!showing()) {
+            marks.problems(graphics, font, problems::known, key.getTranslatedKeyMessage());
+            return;
+        }
+        PanelPlace at = place();
+        double x = window.mouseX(), y = window.mouseY();
+        PageMarks.Spot under = picking && !at.over(x) ? spot(x, y) : null;
+        marks.frame(graphics, font, content.chosen(), PageMarks.CHOSEN, under == null);
+        marks.frame(graphics, font, under != null ? under : content.pointed(), PageMarks.POINTED, true);
+        frame(at, x, y, System.currentTimeMillis());
+        graphics.fill(at.left(), 0, graphics.guiWidth(), graphics.guiHeight(), BACK);
+        SessionContext page = content.page.session();
+        if (page != null && page.frame().hasScene() && !size.waits(page, at.width(), at.height())) {
+            PageCanvas canvas = PageCanvas.gui(graphics);
+            canvas.push(at.left(), 0, at.scale());
+            SurfaceRenderer.drawView(ID, SurfaceStyle.gui(true), canvas);
+            canvas.flush();
+            canvas.pop();
+        }
+        if (!Double.isNaN(edge)) graphics.fill((int) edge - 1, 0, (int) edge + 1, graphics.guiHeight(), EDGE);
+        else if (at.grip(x) && held < 0) graphics.fill(at.left() - 1, 0, at.left() + 1, graphics.guiHeight(), EDGE);
+    }
+
+    /** 1 フレームの分の、描かない仕事: 頁を開き、値を渡し、ポインターを届ける。 */
+    void frame(PanelPlace at, double x, double y, long time) {
+        SessionContext page = content.page.openForTool(at.size());
+        page.stillInUse();
+        page.seen();
+        content.showState(picking, beside);
+        content.frame(time, marks.front());
+        boolean over = at.over(x) && Double.isNaN(edge);
+        if (over || held >= 0) page.input().hover(at.pageX(x), at.pageY(y));
+        else if (inside) page.input().leave();
+        inside = over;
+    }
+
+    private @Nullable PageMarks.Spot spot(double x, double y) {
+        PageMarks.Spot flat = marks.at(x, y);
+        return flat != null || window.hasPage() ? flat : window.inWorld(x, y);
+    }
+
+    // ------------------------------------------------------------------ 押す
+
+    /** 画面とほかの MOD より先に受ける入力。 */
+    final class Input implements ScreenInput {
+        @Override
+        public boolean pressed(double x, double y, int button) {
+            if (!showing()) return false;
+            PanelPlace at = place();
+            if (button == 0 && at.grip(x)) {
+                edge = x;
+                return true;
+            }
+            focused = at.over(x);
+            if (focused) {
+                held = button;
+                content.pressed();
+                SessionContext page = content.page.session();
+                if (page != null) page.input().press(at.pageX(x), at.pageY(y), button);
+                return true;
+            }
+            if (!picking) return false;
+            taken = button;
+            PageMarks.Spot spot = button == 0 ? spot(x, y) : null;
+            if (spot != null) content.choose(spot);
+            if (spot != null || button != 0) picking = false;
+            return true;
+        }
+
+        @Override
+        public boolean dragged(double x, double y) {
+            if (!Double.isNaN(edge)) {
+                edge = x;
+                return true;
+            }
+            return held >= 0 || taken >= 0; // 動きは、毎フレームの hover が届ける
+        }
+
+        @Override
+        public boolean released(double x, double y, int button) {
+            if (!Double.isNaN(edge)) {
+                wanted = Math.max(1, place().widthTo(edge)); // 離してから 1 度だけ変える（変えるたびに、頁とパネルを組み直す）
+                edge = Double.NaN;
+                return true;
+            }
+            if (button == taken) {
+                taken = -1;
+                return true;
+            }
+            if (button != held) return false;
+            held = -1;
+            PanelPlace at = place();
+            SessionContext page = content.page.session();
+            if (page != null) page.input().release(at.pageX(x), at.pageY(y), button);
+            return true;
+        }
+
+        @Override
+        public boolean wheel(double x, double y, double dx, double dy) {
+            if (!showing() || !place().over(x)) return false;
+            SessionContext page = content.page.session();
+            if (page != null) page.input().wheel(place().pageX(x), place().pageY(y), dx, dy);
+            return true;
+        }
+
+        @Override
+        public boolean keyReleased(KeyPress press) {
+            if (!focused || !showing() || !KEYS.contains(press.code())) return false;
+            content.page.session().input().key(press.code(), press.scanCode(), press.modifiers(), false, false);
+            return true;
+        }
+
+        @Override public boolean typed(String text) { return focused && showing(); }
+    }
+
+    PanelContent content() { return content; }
+
+    PageMarks marks() { return marks; }
+
+    boolean picking() { return picking; }
+}

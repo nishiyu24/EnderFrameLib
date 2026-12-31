@@ -21,10 +21,18 @@ com.mojang.blaze3d.textures.GpuTextureView com.mojang.renderpearl.api.textures.G
 # エンジンの口（公開前の 2.0.0。M9-8）
 io.github.bulixengine.platform.HostGpu io.github.bulixengine.platform.gpu.HostGpu
 ~[client/ClientViews] HostGpu\.openGl\(window\.getAsLong\(\)\) => HostGpu.openGl(com.nishiyu.enderframelib.mc.client.McTurn.RENDER)
-~[compat/] \bInputConstants\.Type\.KEYSYM\b => InputConstants.Type.KEYBOARD
+~ \bInputConstants\.Type\.KEYSYM\b => InputConstants.Type.KEYBOARD
 
 # 26.3 は、傷を受けた直後の無敵（保存しない）と、消えない無敵（Invulnerable として保存する）を分けた
 ~[EntityValues.java] \bentity\.isInvulnerable\(\) => entity.isPermanentlyInvulnerable()
+
+# 26.3 では、部品の一覧が名前だけを返し、品物の枠を指しているかの口の名前が替わった
+~[api/ItemText] \bfor \(var e : stack\.getComponentsPatch\(\)\.entrySet\(\)\) => for (var e : stack.getComponentsPatch().keySet().stream().map(t -> java.util.Map.<DataComponentType<?>, Optional<?>>entry(t, Optional.ofNullable(stack.getComponentsPatch().getPatch(t)))).toList())
+~ \bwindow\.isFullscreen\(\) => window.isWindowFullscreen()
+~ \.getGuiLeft\(\) => .getLeftPos()
+~ \.getGuiTop\(\) => .getTopPos()
+~ \.getXSize\(\) => .getImageWidth()
+~ \.getSlotUnderMouse\(\) => .getHoveredSlot()
 
 # サーバーの試験（gametest）
 ~[EntityValuesGameTest] \bsetInvulnerable\( => setPermanentlyInvulnerable(
