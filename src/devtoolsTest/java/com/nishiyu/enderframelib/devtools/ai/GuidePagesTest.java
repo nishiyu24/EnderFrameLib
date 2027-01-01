@@ -39,13 +39,19 @@ class GuidePagesTest {
     /** ページになる例の 1 行目。 */
     private static final Pattern NAMED = Pattern.compile("<!-- (?:assets|data)/mymod/enderframe_ui/(\\w+)\\.html -->");
     /** 例のページに渡す値。 */
-    private static final Map<String, String> VALUES = Map.of(
-            "shop", "\"money\": 12, \"offers\": [{\"id\": \"bread\", \"icon\": \"minecraft:bread*4\", \"name\": \"item.minecraft.bread\", \"price\": 1}, {\"id\": \"sword\", \"icon\": \"minecraft:iron_sword\", \"name\": \"item.minecraft.iron_sword\", \"price\": 5}]",
-            "crusher", "\"progress\": 40", "money", "\"money\": 12", "board", "\"votes\": 3", "warp", "\"name\": \"\", \"color\": \"red\", \"shared\": false, \"error\": \"\"",
-            "notes", "\"notes\": [{\"row\": \"0\", \"text\": \"Buy coal\"}, {\"row\": \"1\", \"text\": \"Feed the cow\"}]", "bar", "\"health\": 20, \"width\": \"20%\"", "lang", "\"money\": 12");
+    private static final Map<String, String> VALUES = Map.ofEntries(
+            Map.entry("shop", "\"money\": 12, \"offers\": [{\"id\": \"bread\", \"icon\": \"minecraft:bread*4\", \"name\": \"item.minecraft.bread\", \"price\": 1}, {\"id\": \"sword\", \"icon\": \"minecraft:iron_sword\", \"name\": \"item.minecraft.iron_sword\", \"price\": 5}]"),
+            Map.entry("crusher", "\"progress\": 40"),
+            Map.entry("money", "\"money\": 12"),
+            Map.entry("board", "\"votes\": 3"),
+            Map.entry("warp", "\"name\": \"\", \"color\": \"red\", \"shared\": false, \"error\": \"\""),
+            Map.entry("notes", "\"notes\": [{\"row\": \"0\", \"text\": \"Buy coal\"}, {\"row\": \"1\", \"text\": \"Feed the cow\"}]"),
+            Map.entry("bar", "\"health\": 20, \"width\": \"20%\""),
+            Map.entry("lang", "\"money\": 12"),
+            Map.entry("recipe", "\"width\": 3, \"station\": \"minecraft:furnace\", \"seconds\": 10, \"result\": \"minecraft:torch*4\", \"grid\": [{\"item\": \"minecraft:coal|minecraft:charcoal\"}, {\"item\": \"\"}, {\"item\": \"\"}, {\"item\": \"minecraft:stick\"}" + ", {\"item\": \"\"}".repeat(5) + "]"));
 
     /** 例の Java が決めている大きさ（無ければ 400 x 300）。 */
-    private static final Map<String, String> SIZES = Map.of("shop", "320, 200", "crusher", "176, 136", "warp", "300, 200", "notes", "320, 240", "money", "1280, 720", "board", "192, 128");
+    private static final Map<String, String> SIZES = Map.of("shop", "320, 200", "crusher", "176, 136", "warp", "300, 200", "notes", "320, 240", "money", "1280, 720", "board", "192, 128", "recipe", "240, 140");
 
     private final AiTools tools = new AiTools(() -> AiPlace.OWN, () -> false);
     private final Map<String, String> pages = new TreeMap<>();
@@ -132,6 +138,9 @@ class GuidePagesTest {
         String kept = say("values", ""); assertTrue(kept.contains("shared = true"), kept);
         assertTrue(say("click", "\"selector\": \".mc-btn\"").contains("sent the action save"));
         close("warp");
+        open("recipe");
+        assertTrue(say("click", "\"selector\": \".cell\"").contains("sent the action show with \"minecraft:coal|minecraft:charcoal\""), "候補のある材料も、そのまま届く");
+        close("recipe");
         open("tabs");
         String hidden = say("inspect", "\"selector\": \"#stats\"");
         assertTrue(hidden.contains("no box"), hidden);

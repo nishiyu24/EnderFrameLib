@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.kubejs;
 
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.loader.Loader;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlock;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
 import com.nishiyu.enderframelib.network.StateNbtConverter;
@@ -99,6 +100,12 @@ public final class ServerPages {
 
     @Info("An item as text for the HTML: <img src=\"item:{{icon}}\">, with its count, name, enchantments and so on. Values of a page can also be items themselves.")
     public String item(ItemStack stack) { return String.valueOf(StateNbtConverter.snapshot(stack)); }
+
+    @Info("A recipe for a page: const recipe = EnderFrame.recipe('minecraft:crafting_table'), then page.set('grid', recipe.grid).set('result', recipe.result). It has id, type, width, height, grid (rows with an item), inputs, shapeless, result, station, time (in ticks) and experience. Answers null when there is no such recipe.")
+    public @Nullable Map<String, Object> recipe(ResourceLocation id) { return ScriptRecipe.of(Loader.server() != null ? Loader.server().overworld() : null, id); }
+
+    @Info("Opens the recipes that make an item in the recipe viewer of the player, such as JEI: EnderFrame.showRecipes(player, 'minecraft:furnace'). Text of a page's value works too.")
+    public void showRecipes(ServerPlayer player, String item) { EnderFrameAPI.get().showRecipes(player, item); }
 
     @Info("An inventory for the slots of a page. Its items are gone when the server stops; use the inventory of a block to keep them.")
     public Container inventory(KubeJSContext cx, int slots) {

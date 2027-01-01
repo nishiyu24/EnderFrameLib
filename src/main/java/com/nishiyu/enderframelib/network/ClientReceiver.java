@@ -38,6 +38,9 @@ public interface ClientReceiver {
     /** 頼んだ画像の 1 切れか、渡した画像が替わった知らせが届いた。 */
     void image(ImageS2CPacket packet);
 
+    /** このアイテム（{@link com.nishiyu.enderframelib.api.ItemText} の形）を作るレシピを、レシピの MOD で開く。 */
+    void showRecipes(String item);
+
     /** チャンネルの値が届いた。 */
     void pubSub(String channel, boolean full, Map<String, Object> data);
 }

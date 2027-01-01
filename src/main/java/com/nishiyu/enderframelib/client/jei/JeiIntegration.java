@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.FluidAmount;
 import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
+import com.nishiyu.enderframelib.client.boot.ClientSupportImpl;
 import com.nishiyu.enderframelib.client.gui.ViewerAnswers;
 import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import com.nishiyu.enderframelib.loader.client.KeyPress;
@@ -58,6 +59,7 @@ public final class JeiIntegration implements IModPlugin {
         onRuntimeUnavailable();
         ghosts.screens(jei.getScreenHelper());
         stopKeys = new ClientEvents().screenKeyFirst(press -> !(press.screen() instanceof AbstractContainerScreen<?>) && lookUp(jei, press));
+        ClientSupportImpl.viewers().set("jei", stack -> jei.getRecipesGui().show(jei.getJeiHelpers().getFocusFactory().createFocus(RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, stack)));
     }
 
     @Override
@@ -65,6 +67,7 @@ public final class JeiIntegration implements IModPlugin {
         ghosts.screens(null);
         if (stopKeys != null) stopKeys.run();
         stopKeys = null;
+        ClientSupportImpl.viewers().remove("jei");
     }
 
     /**

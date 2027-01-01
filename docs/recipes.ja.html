@@ -18,6 +18,7 @@
 <a href="#form">入力欄</a>
 <a href="#client-screen">キーで開く、自分の画面</a>
 <a href="#settings">設定の画面</a>
+<a href="#recipe">レシピ</a>
 <a href="#channel">全員に見せる数字</a>
 <a href="#patterns">ページの小さな工夫</a>
 <a href="#translations">翻訳</a>
@@ -41,6 +42,7 @@
 <tr><td>プレイヤーに打ってもらう文字や、選んでもらうもの</td><td><a href="#form">入力欄</a></td></tr>
 <tr><td>サーバーの要らない画面</td><td><a href="#client-screen">キーで開く、自分の画面</a></td></tr>
 <tr><td>自分の MOD の設定</td><td><a href="#settings">設定の画面</a></td></tr>
+<tr><td>アイテムの作り方</td><td><a href="#recipe">レシピ</a></td></tr>
 <tr><td>大勢に見せる、同じ数字</td><td><a href="#channel">全員に見せる数字</a></td></tr>
 <tr><td>タブ、押す前の確認、バー</td><td><a href="#patterns">ページの小さな工夫</a></td></tr>
 <tr><td>いくつもの言語</td><td><a href="#translations">翻訳</a></td></tr>
@@ -560,6 +562,61 @@ public final class MyConfigClient {
 }
 </code></pre>
 <p>文字の訳し方は、<a href="client-and-hybrid.html#section-4">自分の画面</a>（英語）にあります。</p>
+
+<h2 id="recipe">レシピ</h2>
+<p>結果の決まっているレシピなら、ほかの MOD のものも出せます。作業台・かまど・石切台・鍛冶台のどれでも同じです。</p>
+<pre><code class="language-html">&lt;!-- data/mymod/enderframe_ui/recipe.html --&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;enderframelib:dark.css&quot;&gt;
+&lt;style&gt;
+  body { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0; height: 100vh; }
+  .grid { display: grid; gap: 2px; }
+  .cell { width: 36px; height: 36px; padding: 1px; border: 1px solid #555; background: #2b2b2b; }
+  .made { text-align: center; }
+&lt;/style&gt;
+&lt;div class=&quot;grid&quot; style=&quot;grid-template-columns: repeat({{width}}, 36px)&quot; data-for=&quot;cell in grid&quot;&gt;
+  &lt;button class=&quot;cell&quot; onclick=&quot;server:show:{{cell.item}}&quot;&gt;&lt;img src=&quot;item:{{cell.item}}&quot; width=&quot;32&quot; height=&quot;32&quot;&gt;&lt;/button&gt;
+&lt;/div&gt;
+&lt;div class=&quot;made&quot;&gt;
+  &lt;img src=&quot;item:{{station}}&quot; width=&quot;16&quot; height=&quot;16&quot;&gt;
+  &lt;div&gt;→&lt;/div&gt;
+  &lt;small data-if=&quot;seconds &gt; 0&quot;&gt;{{seconds}} s&lt;/small&gt;
+&lt;/div&gt;
+&lt;img src=&quot;item:{{result}}&quot; width=&quot;32&quot; height=&quot;32&quot;&gt;
+</code></pre>
+<pre><code class="language-java">package com.example.mymod;
+
+import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.RecipeText;
+import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.api.state.UIState;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+
+public final class RecipePage {
+    private RecipePage() {}
+
+    /** For example with ResourceLocation.withDefaultNamespace(&quot;crafting_table&quot;). */
+    public static void open(ServerPlayer player, ResourceLocation id) {
+        RecipeText recipe = RecipeText.of(player.level(), id);
+        if (recipe == null) return; // there is no such recipe
+        UIState page = EnderFrameAPI.get().open(player, Ui.datapack(&quot;mymod:recipe&quot;).size(240, 140));
+        if (page == null) return; // the player does not have EnderFrameLib
+
+        page.set(&quot;width&quot;, recipe.width());
+        page.set(&quot;grid&quot;, recipe.grid());
+        page.set(&quot;station&quot;, recipe.station());
+        page.set(&quot;seconds&quot;, recipe.time() / 20);
+        page.set(&quot;result&quot;, recipe.result());
+        page.onAction(&quot;show&quot;, (viewer, data) -&gt; EnderFrameAPI.get().showRecipes(viewer, data.getString(&quot;Value&quot;)));
+    }
+}
+</code></pre>
+<ul>
+<li>「どの板材でもよい」のように、いくつかのアイテムが使える材料は、絵が 1 つずつ順に替わります。ゲームの中の全ての絵が、同じ瞬間に替わります。</li>
+<li>自分でも書けます。タグは <code>item:#minecraft:planks</code>、いくつかのアイテムは <code>item:minecraft:coal|minecraft:charcoal</code> です。
+<code>Ingredient</code> を値に入れると、自動でこの形になります。</li>
+<li>材料を押すと、その材料のレシピが JEI・REI・EMI で開きます。どれも入っていなければ、何も起きません。EMI は、アイテムのスロットの無い画面では開きません。</li>
+</ul>
 
 <h2 id="channel">全員に見せる数字</h2>
 <p>チャンネルは、見ている全てのページに同じ値を送ります。画面でも、HUD でも、壁の画面でも使えます。変わった値だけが届きます。</p>

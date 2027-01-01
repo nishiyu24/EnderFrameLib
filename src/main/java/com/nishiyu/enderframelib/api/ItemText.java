@@ -2,8 +2,10 @@ package com.nishiyu.enderframelib.api;
 
 import com.mojang.serialization.DynamicOps;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.HolderLookup;
@@ -12,6 +14,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -28,6 +31,10 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>The same item always gives the same text. A text is at most {@link #MAX_LENGTH} characters long: when an item has more, such
  * as a box full of written books, its longest components are left out.</p>
+ *
+ * <p><b>Any of several items.</b> An item tag ({@code #minecraft:planks}), or several texts with {@code |} between them
+ * ({@code minecraft:coal|minecraft:charcoal}), is a text too. Its picture shows one item after the other, one second each. All
+ * pictures in the game change at the same moment, and the tooltip and the recipe viewer go with the item that is shown.</p>
  */
 @ApiStatus.AvailableSince("2.0")
 public final class ItemText {
@@ -53,6 +60,29 @@ public final class ItemText {
             length -= longest.length() + 1;
         }
         return id + (components.isEmpty() ? "" : "[" + String.join(",", components) + "]") + (stack.getCount() == 1 ? "" : "*" + stack.getCount());
+    }
+
+    /**
+     * The text of everything that {@code ingredient} accepts, or {@code ""} for an empty ingredient. An {@code Ingredient} as a
+     * value of a page becomes this text by itself.
+     */
+    public static String of(Ingredient ingredient, HolderLookup.Provider registries) { return join(RecipeSupport.get().choices(ingredient, registries)); }
+
+    /** The text of any of {@code stacks}. Those that do not fit into {@link #MAX_LENGTH} are left out. */
+    public static String anyOf(Collection<ItemStack> stacks, HolderLookup.Provider registries) {
+        return join(stacks.stream().map(stack -> of(stack, registries)).toList());
+    }
+
+    /** {@code texts} のどれかを表す文字。 */
+    @ApiStatus.Internal
+    public static String join(Collection<String> texts) {
+        StringBuilder out = new StringBuilder();
+        for (String text : new LinkedHashSet<>(texts)) {
+            if (text.isEmpty() || out.length() + (out.isEmpty() ? 0 : 1) + text.length() > MAX_LENGTH) continue;
+            if (!out.isEmpty()) out.append('|');
+            out.append(text);
+        }
+        return out.toString();
     }
 
     /** 元のアイテムと違う所（{@code 名前=値}・{@code !名前}）。Minecraft の持つ順は起動ごとに変わるので、名前の順に並べる。 */

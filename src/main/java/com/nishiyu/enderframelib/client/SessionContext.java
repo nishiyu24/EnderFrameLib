@@ -61,8 +61,7 @@ public final class SessionContext {
     private final LastAnswers lastAnswers = new LastAnswers();
     private final LiveHostContent liveContent;
     /** 動画の音を鳴らす場所（レンダラーが描くたびにコピーし、描画のスレッドの音の出口が読む。M6f-7G-3）。 */
-    private volatile com.nishiyu.enderframelib.client.media.AudioPlace audioPlace =
-            com.nishiyu.enderframelib.client.media.AudioPlace.NONE;
+    private volatile com.nishiyu.enderframelib.client.media.AudioPlace audioPlace = com.nishiyu.enderframelib.client.media.AudioPlace.NONE;
     /** 前の {@link #takeUnseenAudio} の後に描かれたか（描画のスレッドだけ）。 */
     private boolean drawnSince;
     private long mountsVersion = -1;
@@ -518,7 +517,7 @@ public final class SessionContext {
 
     private void ask(double now, Supplier<Map<String, String>> env) {
         Map<String, String> values = !pace.hidden() && bindings.wantsEnv(now) ? env.get() : null;
-        until = loop.answer(view::untilNextFrameMs, () -> until); // 列の番を取って聞く（{@link InputState} と同じ理由）。塞がっていれば前の答え
+        until = Math.min(loop.answer(view::untilNextFrameMs, () -> until), liveContent.untilNext(nowMs)); // 列の番を取って聞く（{@link InputState} と同じ理由）。塞がっていれば前の答え
         if (values != null || pace.due(now, nowMs, until, live)) {
             requestTick(now, values);
             return;
@@ -607,7 +606,7 @@ public final class SessionContext {
         visible = shown;
         inView(() -> {
             tickTemplateVariables();
-            if (shown) live = liveContent.invalidate(view, view.window().getDocument()); // 時刻で動く Minecraft の中身を描き直させる
+            if (shown) live = liveContent.invalidate(view, view.window().getDocument(), at); // 時刻で動く Minecraft の中身を描き直させる
         });
         view.stepLogic(at);
         inView(() -> publish(view.width(), view.height()));
@@ -627,6 +626,7 @@ public final class SessionContext {
     private void publish(int width, int height) {
         FrameSnapshot committed = view.frames().committed().orElse(null);
         var doc = view.window().getDocument();
+        liveContent.settled(doc, !pace.hidden());
         List<SessionFrame.Ghost> ghostList = new ArrayList<>();
         ghosts.forEach(doc, (el, item) -> ghostList.add(new SessionFrame.Ghost(view.elements().handle(el), item)));
         List<Element> mounted = mounts.elements(doc);

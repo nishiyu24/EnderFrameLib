@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -42,6 +43,7 @@ final class ScriptValues {
             case Boolean known -> known;
             case Number known -> known;
             case ItemStack stack -> stack.copy(); // 文字にするのは、ページに入れるとき（登録簿が、サーバーとクライアントで違う）
+            case Ingredient ingredient -> ingredient; // 同じ
             case Component text -> text.getString();
             case ResourceKey<?> k -> k.location().toString();
             case ResourceLocation name -> name.toString();

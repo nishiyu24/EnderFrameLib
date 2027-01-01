@@ -107,6 +107,16 @@ public interface EnderFrameAPI {
     /** Removes the overlay {@link #hud} showed with this id. Overlays of other mods stay. */
     void clearHud(@NotNull ServerPlayer player, @NotNull String id);
 
+    /**
+     * Opens the recipes that make {@code item} in the recipe viewer of the player (JEI, REI or EMI). Nothing happens when the player
+     * has none.
+     *
+     * @param item an item as text ({@link ItemText}), such as a value of the page. When it can be several items, it is the one that
+     *             the player sees now
+     */
+    @ApiStatus.AvailableSince("2.0")
+    void showRecipes(@NotNull ServerPlayer player, @NotNull String item);
+
     // ------------------------------------------------------------------ states
 
     /**

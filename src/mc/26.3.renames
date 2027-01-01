@@ -47,3 +47,6 @@ io.github.bulixengine.platform.HostGpu io.github.bulixengine.platform.gpu.HostGp
 ~[devtools/mixin/] com/mojang/blaze3d/systems/GpuSurface; => com/mojang/renderpearl/api/device/GpuSurface;
 ~[devtools/mixin/] com/mojang/blaze3d/systems/CommandEncoder; => com/mojang/renderpearl/api/commands/CommandEncoder;
 ~[devtools/mixin/] com/mojang/blaze3d/textures/GpuTextureView; => com/mojang/renderpearl/api/textures/GpuTextureView;
+# レシピ: タグは名前でなく中身の組で、文脈の作り方も違う
+~ \bout\.add\("#" \+ tag\.tag\(\)\.location\(\)\) => addAll(tag.tag(), registries, out)
+~ \bnew ContextMap\.Builder\(\)\.withParameter\(SlotDisplayContext\.REGISTRIES, registries\)\.create\( => ContextMap.builder().set(SlotDisplayContext.REGISTRIES, registries instanceof net.minecraft.core.RegistryAccess access ? access : null).buildAndValidate(

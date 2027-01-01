@@ -11,6 +11,7 @@ import com.nishiyu.enderframelib.api.client.ScreenSupport;
 import com.nishiyu.enderframelib.api.client.TooltipPage;
 import com.nishiyu.enderframelib.client.gui.EnderConfigScreen;
 import com.nishiyu.enderframelib.client.gui.PagePart;
+import com.nishiyu.enderframelib.client.gui.RecipeViewers;
 import com.nishiyu.enderframelib.client.gui.ScreenPage;
 import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 import com.nishiyu.enderframelib.client.renderer.ItemSessions;
@@ -39,8 +40,12 @@ import java.util.function.Supplier;
 public final class ClientSupportImpl implements ClientSupport {
     private final ItemTooltips tooltips = new ItemTooltips();
     private final SurfaceRegistration surfaces = new SurfaceRegistration();
+    private final RecipeViewers viewers = new RecipeViewers();
 
     /** ほかの MOD が登録する、アイテムのツールチップのページ（受け手は、起動が登録する）。 */
+    /** レシピの MOD の画面を開く口（それぞれの連携が、動き始めに置く。EF14-1）。 */
+    public static RecipeViewers viewers() { return ((ClientSupportImpl) ClientSupport.get()).viewers; }
+
     static ItemTooltips tooltips() { return ((ClientSupportImpl) ClientSupport.get()).tooltips; }
 
     /** ほかの MOD が登録する、ブロックとアイテムの面（受け手は、起動が登録する）。 */

@@ -36,6 +36,7 @@
 <tr><td><code>hud(player, ui)</code></td><td>Shows an overlay that stays on the screen. Give the <code>Ui</code> an id of its own, so that it is shown together with those of other mods.</td></tr>
 <tr><td><code>clearHud(player)</code></td><td>Removes the overlay that was shown without an id.</td></tr>
 <tr><td><code>clearHud(player, id)</code></td><td>Removes the overlay with this id.</td></tr>
+<tr><td><code>showRecipes(player, item)</code></td><td>Opens the recipes that make this item in the recipe viewer of the player: JEI, REI or EMI. Takes the text of an item.</td></tr>
 <tr><td><code>stateOf(ui)</code></td><td>The state of a page with an id, without showing it to anybody. Made when it does not exist.</td></tr>
 <tr><td><code>stateOf(blockEntity, templateId)</code></td><td>The state of a block. It is closed when the block is removed.</td></tr>
 <tr><td><code>stateOf(templateId, instanceId)</code></td><td>The state of a template that belongs to no block. Close it yourself.</td></tr>
@@ -201,6 +202,7 @@
 <tr><td><code>open(ui)</code><br /><code>hud(ui)</code></td><td>Shows a page as a screen or as a HUD. Takes <code>Ui.html(…)</code>.</td></tr>
 <tr><td><code>find(sessionId)</code></td><td>The open session with this id, or <code>null</code>.</td></tr>
 <tr><td><code>registerVariable(key, value)</code><br /><code>unregisterVariable(key)</code></td><td>A value that every page can show with <code>{{@key}}</code>.</td></tr>
+<tr><td><code>showRecipes(item)</code></td><td>Opens the recipes that make this item in JEI, REI or EMI. Answers whether something was opened.</td></tr>
 <tr><td><code>addPageExtension(factory)</code><br /><code>removePageExtension(factory)</code></td><td>Custom elements and attributes with behaviour, for all pages.</td></tr>
 <tr><td><code>addTemplateSource(source)</code><br /><code>removeTemplateSource(source)</code></td><td>Templates that are made by code and not files.</td></tr>
 <tr><td><code>addCommand(modId, word, build)</code></td><td>A command below <code>/ef</code> that runs on the client.</td></tr>
@@ -536,7 +538,19 @@
 <thead><tr><th>Call</th><th>What it does</th></tr></thead>
 <tbody>
 <tr><td><code>of(stack, registries)</code></td><td>The text, for <code>item:</code> in HTML that you build.</td></tr>
+<tr><td><code>of(ingredient, registries)</code></td><td>The text of everything that an ingredient accepts. Its picture shows one item after the other. An <code>Ingredient</code> as a value becomes this by itself.</td></tr>
+<tr><td><code>anyOf(stacks, registries)</code></td><td>The same for items of your choice.</td></tr>
 <tr><td><code>MAX_LENGTH</code></td><td>A longer text is not shown.</td></tr>
+</tbody>
+</table>
+<h3><code>RecipeText</code></h3>
+<p>A recipe as text for a page: <code>id()</code>, <code>type()</code>, <code>width()</code>, <code>height()</code>, <code>inputs()</code>, <code>shapeless()</code>, <code>result()</code>, <code>station()</code>, <code>time()</code> in ticks and <code>experience()</code>.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>of(level, id)</code><br /><code>of(level, recipe)</code></td><td>Reads a recipe by its name, or one that you have found. <code>null</code> when there is none, or when the result is not always the same. In Minecraft 26.1 and later only on the server.</td></tr>
+<tr><td><code>grid()</code></td><td>The ingredients as rows for <code>data-for</code>, with <code>item</code> in each row. A crafting table has 3 by 3 places, and an empty place is an empty text.</td></tr>
+<tr><td><code>new RecipeText(id, type, width, height, inputs, shapeless, result, station, time, experience)</code></td><td>A recipe of your own machine, in the same form.</td></tr>
 </tbody>
 </table>
 <h3><code>FluidAmount</code></h3>

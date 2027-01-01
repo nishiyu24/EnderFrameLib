@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client.rei;
 
 import com.nishiyu.enderframelib.api.FluidAmount;
+import com.nishiyu.enderframelib.client.boot.ClientSupportImpl;
 import com.nishiyu.enderframelib.client.gui.ViewerAnswers;
 import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import com.nishiyu.enderframelib.loader.client.KeyPress;
@@ -40,6 +41,7 @@ public final class ReiIntegration implements REIClientPlugin {
     /** REI が 1 度だけ作る。 */
     public ReiIntegration() {
         new ClientEvents().screenKeyFirst(press -> !(press.screen() instanceof AbstractContainerScreen<?>) && lookUp(press));
+        ClientSupportImpl.viewers().set("rei", stack -> ViewSearchBuilder.builder().addRecipesFor(EntryStacks.of(stack)).open());
     }
 
     @Override

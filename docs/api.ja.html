@@ -36,6 +36,7 @@
 <tr><td><code>hud(player, ui)</code></td><td>画面に出したままにする表示（HUD）を出す。<code>Ui</code> に固有の ID を付けると、ほかの MOD の HUD と一緒に出る。</td></tr>
 <tr><td><code>clearHud(player)</code></td><td>ID を付けずに出した HUD を消す。</td></tr>
 <tr><td><code>clearHud(player, id)</code></td><td>この ID の HUD を消す。</td></tr>
+<tr><td><code>showRecipes(player, item)</code></td><td>このアイテムを作るレシピを、プレイヤーの JEI・REI・EMI で開く。アイテムの文字を渡す。</td></tr>
 <tr><td><code>stateOf(ui)</code></td><td>ID のあるページの状態を、誰にも見せずに取る。無ければ作る。</td></tr>
 <tr><td><code>stateOf(blockEntity, templateId)</code></td><td>ブロックの状態。ブロックが無くなると閉じる。</td></tr>
 <tr><td><code>stateOf(templateId, instanceId)</code></td><td>ブロックに属さないテンプレートの状態。使い終えたら自分で閉じる。</td></tr>
@@ -201,6 +202,7 @@
 <tr><td><code>open(ui)</code><br /><code>hud(ui)</code></td><td>ページを画面か HUD として出す。<code>Ui.html(…)</code> を渡す。</td></tr>
 <tr><td><code>find(sessionId)</code></td><td>この ID の、開いているセッション。無ければ <code>null</code>。</td></tr>
 <tr><td><code>registerVariable(key, value)</code><br /><code>unregisterVariable(key)</code></td><td>どのページからも <code>{{@key}}</code> で出せる値。</td></tr>
+<tr><td><code>showRecipes(item)</code></td><td>このアイテムを作るレシピを、JEI・REI・EMI で開く。開いたかどうかを返す。</td></tr>
 <tr><td><code>addPageExtension(factory)</code><br /><code>removePageExtension(factory)</code></td><td>全てのページに、独自の要素や、動きのある属性を足す。</td></tr>
 <tr><td><code>addTemplateSource(source)</code><br /><code>removeTemplateSource(source)</code></td><td>ファイルではなく、コードで作るテンプレート。</td></tr>
 <tr><td><code>addCommand(modId, word, build)</code></td><td>クライアントで動く、<code>/ef</code> の下のコマンド。</td></tr>
@@ -536,7 +538,19 @@
 <thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
 <tbody>
 <tr><td><code>of(stack, registries)</code></td><td>自分で組み立てる HTML の <code>item:</code> に使う文字。</td></tr>
+<tr><td><code>of(ingredient, registries)</code></td><td>材料に使える全てのアイテムを表す文字。絵は 1 つずつ順に替わる。<code>Ingredient</code> を値に入れたときも、自動でこの形になる。</td></tr>
+<tr><td><code>anyOf(stacks, registries)</code></td><td>自分で選んだアイテムを並べて、同じ形にする。</td></tr>
 <tr><td><code>MAX_LENGTH</code></td><td>これより長い文字は出ない。</td></tr>
+</tbody>
+</table>
+<h3><code>RecipeText</code></h3>
+<p>ページに出すための、文字にしたレシピ。<code>id()</code>・<code>type()</code>（種類）・<code>width()</code>・<code>height()</code>・<code>inputs()</code>（材料）・<code>shapeless()</code>（並べ方を問わない）・<code>result()</code>（結果）・<code>station()</code>（作るブロック）・<code>time()</code>（tick）・<code>experience()</code>（経験値）で読む。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>of(level, id)</code><br /><code>of(level, recipe)</code></td><td>名前か、見つけたレシピから読む。無いときと、結果が決まっていないレシピでは <code>null</code>。Minecraft 26.1 からは、サーバーだけで使える。</td></tr>
+<tr><td><code>grid()</code></td><td>材料を、<code>data-for</code> で使う行の一覧（行の中は <code>item</code>）で返す。作業台は 3×3 で、空いている場所は空の文字。</td></tr>
+<tr><td><code>new RecipeText(id, type, width, height, inputs, shapeless, result, station, time, experience)</code></td><td>自分の機械のレシピを、同じ形で作る。</td></tr>
 </tbody>
 </table>
 <h3><code>FluidAmount</code></h3>

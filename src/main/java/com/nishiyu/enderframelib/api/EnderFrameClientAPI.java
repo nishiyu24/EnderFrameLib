@@ -70,6 +70,17 @@ public interface EnderFrameClientAPI {
     ClientSession find(String sessionId);
 
     /**
+     * Opens the recipes that make {@code item} in the recipe viewer of the player (JEI, REI or EMI), as its key does over an item.
+     * Call it on the Minecraft thread, such as when the player clicks an item of the page.
+     *
+     * @param item an item as text ({@link ItemText}), such as a value of the page. When it can be several items, it is the one that
+     *             is shown now
+     * @return whether recipes were opened; {@code false} without a recipe viewer, for an item without recipes, and with EMI on a
+     *         screen without item slots
+     */
+    boolean showRecipes(@NotNull String item);
+
+    /**
      * Adds a variable that every page of this client can show with {@code {{@key}}}. It replaces a variable with the same
      * key, also a built-in one.
      *

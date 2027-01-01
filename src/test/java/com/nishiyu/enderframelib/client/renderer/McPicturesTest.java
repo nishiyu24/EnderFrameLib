@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import com.nishiyu.enderframelib.resource.ItemChoices;
 import com.nishiyu.enderframelib.client.renderer.McPictures.Page;
 import com.nishiyu.enderframelib.client.renderer.McPictures.Picture;
 import io.github.bulixengine.extension.SurfaceImage;
@@ -26,6 +27,7 @@ class McPicturesTest {
         Object resources = new Object();
         String skin = "steve";
         boolean render;
+        double now;
         /** 描くと投げるアイテムがあれば、その 1 辺の画素（頭とアイテムで違う）。 */
         int broken;
 
@@ -37,6 +39,8 @@ class McPicturesTest {
             if (pictures.stream().anyMatch(p -> p.side() == broken)) throw new IllegalStateException("broken picture");
             return pictures.stream().map(p -> new int[p.side() * p.side()]).toList();
         }
+
+        @Override public double now() { return now; }
 
         @Override public Object resources() { return resources; }
 
@@ -115,6 +119,41 @@ class McPicturesTest {
         assertEquals(List.of(9, 9), painter.sheets);
         painter.resources = new Object(); // 聞き直す前に替わっていても、古い絵は出さない
         assertNotSame(after.argb(), draw(page, items(0, 1)).getFirst().argb());
+    }
+
+    @Test
+    @DisplayName("候補の順に替わる絵は、初めに全ての候補を 1 枚に描き、替わるときは読み戻さない。どの絵も同じ瞬間に替わる（EF14-1）")
+    void choicesTakeTurnsTogether() {
+        Page page = pictures.open(), other = pictures.open();
+        List<String> planks = items(0, 12), coals = items(20, 2);
+        String many = "item:" + String.join("|", planks.stream().map(name -> name.substring(5)).toList()), two = "item:test:i20|test:i21";
+        for (String name : List.of(many, two)) assertEquals(16f, page.item(name).cssWidth(), "描くまでは仮の画素");
+        painter.render = true;
+        int[] first = page.item(many).argb(), coal = page.item(two).argb();
+        assertEquals(List.of(14), painter.sheets, "全ての候補を 1 度で");
+        painter.now = ItemChoices.TURN_MS - 1;
+        assertSame(first, page.item(many).argb());
+        assertSame(coal, page.item(two).argb());
+        for (int turn = 1; turn <= 24; turn++) {
+            painter.now = turn * ItemChoices.TURN_MS;
+            assertSame(page.drawn(planks.get(turn % 12)).argb(), page.item(many).argb(), "番 " + turn);
+            assertSame(page.drawn(coals.get(turn % 2)).argb(), other.item(two).argb(), "別のページも同じ番");
+        }
+        assertEquals(1, painter.sheets.size(), "替わるときは、もう描いてある");
+    }
+
+    @Test
+    @DisplayName("候補のとても多い絵は、少しずつ先に描く。候補が無ければ、絵は無い")
+    void aHugeTagIsDrawnInParts() {
+        Page page = pictures.open();
+        String huge = "item:" + String.join("|", items(0, 100).stream().map(name -> name.substring(5)).toList());
+        painter.render = true;
+        for (int turn = 0; turn < 100; turn++) {
+            painter.now = turn * ItemChoices.TURN_MS;
+            assertNotNull(page.item(huge));
+        }
+        assertEquals(List.of(32, 32, 32, 4), painter.sheets);
+        assertNull(page.item("item:|"));
     }
 
     @Test

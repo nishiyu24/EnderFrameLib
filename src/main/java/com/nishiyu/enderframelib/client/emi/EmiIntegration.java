@@ -2,7 +2,9 @@ package com.nishiyu.enderframelib.client.emi;
 
 import com.nishiyu.enderframelib.api.FluidAmount;
 import com.nishiyu.enderframelib.api.client.GhostDropTarget;
+import com.nishiyu.enderframelib.client.boot.ClientSupportImpl;
 import com.nishiyu.enderframelib.client.gui.ViewerAnswers;
+import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.EmiDragDropHandler;
 import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiPlugin;
@@ -11,8 +13,10 @@ import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.stack.EmiStackInteraction;
 import dev.emi.emi.api.widget.Bounds;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
@@ -32,6 +36,9 @@ public final class EmiIntegration implements EmiPlugin {
         });
         registry.addGenericStackProvider((screen, x, y) -> stack(ViewerAnswers.under(screen, x, y)));
         registry.addGenericDragDropHandler(new PageDrops());
+        ClientSupportImpl.viewers().set("emi", stack -> {
+            if (Minecraft.getInstance().screen instanceof AbstractContainerScreen<?>) EmiApi.displayRecipes(EmiStack.of(stack));
+        });
     }
 
     static EmiStackInteraction stack(@Nullable Object found) {

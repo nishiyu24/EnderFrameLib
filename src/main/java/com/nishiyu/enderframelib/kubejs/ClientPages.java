@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.kubejs;
 
+import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.client.ItemSpecs;
 import com.nishiyu.enderframelib.client.gui.OwnPage;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
@@ -8,6 +9,7 @@ import com.nishiyu.enderframelib.resource.PackPages;
 import dev.latvian.mods.kubejs.script.KubeJSContext;
 import dev.latvian.mods.kubejs.typings.Info;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -69,6 +71,12 @@ public final class ClientPages {
 
     @Info("An item as text for the HTML: <img src=\"item:{{icon}}\">, with its count, name, enchantments and so on. Values of a page can also be items themselves.")
     public String item(ItemStack stack) { return ItemSpecs.text(stack); }
+
+    @Info("A recipe for a page: const recipe = EnderFrame.recipe('minecraft:crafting_table'), then page.set('grid', recipe.grid).set('result', recipe.result). It has id, type, width, height, grid (rows with an item), inputs, shapeless, result, station, time (in ticks) and experience. Answers null when there is no such recipe. In Minecraft 26.1 and later only the server knows the recipes.")
+    public @Nullable Map<String, Object> recipe(ResourceLocation id) { return ScriptRecipe.of(Minecraft.getInstance().level, id); }
+
+    @Info("Opens the recipes that make an item in the recipe viewer, such as JEI: EnderFrame.showRecipes('minecraft:furnace'). Text of a page's value works too. Answers false when nothing was opened.")
+    public boolean showRecipes(String item) { return EnderFrameClientAPI.get().showRecipes(item); }
 
     // ------------------------------------------------------------------
 

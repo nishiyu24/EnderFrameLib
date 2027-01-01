@@ -56,7 +56,7 @@ public final class McContent implements McHostElements.ClientContent {
     @Override
     public void install(ExtensionContext ctx) {
         ctx.resources().fonts(McHostFont::of);
-        ctx.resources().register("item", pictures::drawn);
+        ctx.resources().register("item", pictures::item);
         ctx.resources().register("player", pictures::drawn);
         ctx.resources().register("effect", pictures::sprite);
         ctx.resources().register("fluid", pictures::sprite);
@@ -102,8 +102,7 @@ public final class McContent implements McHostElements.ClientContent {
         }
         String src = attributes.getOrDefault("src", "").trim();
         if (!tag.equals("img") || !src.startsWith("item:")) return null;
-        String item = src.substring(5).trim();
-        return item.isEmpty() || item.matches("(minecraft:)?air") || !ItemSpecs.item(item).isEmpty() ? null : "there is no item " + item;
+        return ItemSpecs.missing(src.substring(5));
     }
 
     /** {@code <mc-entity entity="…">}（無ければ {@code src}、どちらも無ければ自分）のエンティティの指定。{@code entity:} の接頭辞は外す。 */

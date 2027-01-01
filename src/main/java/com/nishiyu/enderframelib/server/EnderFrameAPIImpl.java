@@ -4,8 +4,10 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.nishiyu.enderframelib.command.AddedCommands;
 import com.nishiyu.enderframelib.command.CommandSide;
 import com.nishiyu.enderframelib.network.ClearHudS2CPacket;
+import com.nishiyu.enderframelib.network.ShowRecipesS2CPacket;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.ItemText;
 import com.nishiyu.enderframelib.api.PageMenu;
 import com.nishiyu.enderframelib.api.RegistrationScope;
 import com.nishiyu.enderframelib.api.Ui;
@@ -71,6 +73,12 @@ final class EnderFrameAPIImpl implements EnderFrameAPI {
         if (player == null || id == null || id.isEmpty()) return;
         // 映す所が無くなった UI は、クライアントが見終わったと知らせてくる（本人だけの UI はそこで閉じる）
         ServerPacketSender.send(player, new ClearHudS2CPacket(id));
+    }
+
+    @Override
+    public void showRecipes(@NotNull ServerPlayer player, @NotNull String item) {
+        if (player == null || item == null || item.isBlank() || item.length() > ItemText.MAX_LENGTH) return;
+        ServerPacketSender.send(player, new ShowRecipesS2CPacket(item));
     }
 
     @Override

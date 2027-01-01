@@ -90,6 +90,18 @@ page.get(&#x27;coins&#x27;)                           // 12
 page.set(&#x27;title&#x27;, null)                     // removes it
 </code></pre>
 <p>A value is text, a number, true or false, an item, or a list or an object of these. An item can be shown with <code>&lt;img src=&quot;item:{{icon}}&quot;&gt;</code>, together with its count, name and enchantments. In HTML that a script puts together itself, <code>EnderFrame.item(stack)</code> gives the text to write after <code>item:</code>. Anything else, such as a function or a player, is reported as a mistake with its line.</p>
+<p>A recipe, with pictures that open it in JEI, REI or EMI. An ingredient that can be several items, such as any planks, shows one after the other:</p>
+<pre><code class="language-js">const recipe = EnderFrame.recipe(&#x27;minecraft:torch&#x27;)          // null when there is no such recipe
+const page = EnderFrame.open(player, &#x27;mypack:recipe&#x27;)
+page.set({ grid: recipe.grid, result: recipe.result })       // also type, width, height, inputs, shapeless, station, time, experience
+page.on(&#x27;show&#x27;, event =&gt; EnderFrame.showRecipes(event.player, event.value))
+</code></pre>
+<pre><code class="language-html">&lt;div data-for=&quot;cell in grid&quot;&gt;
+  &lt;button onclick=&quot;server:show:{{cell.item}}&quot;&gt;&lt;img src=&quot;item:{{cell.item}}&quot; width=&quot;32&quot; height=&quot;32&quot;&gt;&lt;/button&gt;
+&lt;/div&gt;
+&lt;img src=&quot;item:{{result}}&quot; width=&quot;32&quot; height=&quot;32&quot;&gt;
+</code></pre>
+<p>You can write such an item yourself: <code>item:#minecraft:planks</code> for a tag, <code>item:minecraft:coal|minecraft:charcoal</code> for a few items.</p>
 <div class="table"><table><thead><tr><th>Of a page</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>page.open(player)</code>, <code>page.hud(player)</code></td><td>Shows this page to one more player, as a screen or as a HUD.</td></tr>
 <tr><td><code>page.hide(player)</code></td><td>Takes it away from one player.</td></tr>
@@ -260,6 +272,8 @@ ClientEvents.tick(event =&gt; {
 <tr><td><code>EnderFrame.page(&#x27;mypack:journal&#x27;, &#x27;journal&#x27;)</code></td><td>A page that keeps its values while it is not shown. Show it with <code>page.open()</code> or <code>page.hud()</code>, take it away with <code>page.hide()</code>. It stays until <code>page.close()</code>.</td></tr>
 <tr><td><code>EnderFrame.find(&#x27;depth&#x27;)</code></td><td>The page with this id, or <code>null</code>.</td></tr>
 <tr><td><code>EnderFrame.item(stack)</code></td><td>An item as text, as in server scripts.</td></tr>
+<tr><td><code>EnderFrame.recipe(&#x27;minecraft:torch&#x27;)</code></td><td>A recipe, as in server scripts. In Minecraft 26.1 and later, only server scripts can read recipes.</td></tr>
+<tr><td><code>EnderFrame.showRecipes(&#x27;minecraft:furnace&#x27;)</code></td><td>Opens the recipes of an item in JEI, REI or EMI. Answers whether something was opened.</td></tr>
 </tbody></table></div>
 <ul><li>A page has the same <code>set</code>, <code>get</code>, <code>values</code>, <code>on</code>, <code>html</code> and <code>close</code> as in server scripts, but no player to name: there is only one.</li>
 <li>Open pages in an event. While the game starts there are no pages yet, and leaving a world takes them all away (a page of <code>EnderFrame.page</code> keeps its values).</li>

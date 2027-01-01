@@ -1,6 +1,8 @@
 package com.nishiyu.enderframelib.client.renderer;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.client.ClientFrameClock;
+import com.nishiyu.enderframelib.resource.ItemChoices;
 import com.nishiyu.enderframelib.client.ItemSpecs;
 import com.nishiyu.enderframelib.client.media.ImageMemory;
 import com.nishiyu.enderframelib.loader.client.Drawing;
@@ -35,6 +37,8 @@ final class McPictures {
     private static final long LIMIT = 16L << 20;
     /** 1 枚にまとめる数。 */
     static final int SHEET = 128;
+    /** 候補の順に替わる絵で、先に描いておく候補の数。 */
+    private static final int AHEAD = 32;
     /** ページ 1 つが、描く前に控える名前の数（名前はサーバーのページが決める）。 */
     private static final int MAX_WANTED = 4096;
     /** 絵の画素（CSS px の 4 倍）。 */
@@ -54,6 +58,9 @@ final class McPictures {
         /** {@link McDrawing#sheet(List)}。 */
         List<int[]> sheet(List<Picture> pictures);
 
+        /** 今描いている面の時刻（ミリ秒）。描いていなければ、今の時刻。 */
+        double now();
+
         /** 今の資源の個体（資源パックを読み直すと替わる）。 */
         Object resources();
 
@@ -65,6 +72,8 @@ final class McPictures {
 
         @Override public List<int[]> sheet(List<Picture> pictures) { return McDrawing.sheet(pictures); }
 
+        @Override public double now() { return McDrawing.onRenderThread() ? McDrawing.now() : ClientFrameClock.now(); }
+
         @Override public Object resources() { return Minecraft.getInstance().getModelManager().getMissingModel(); } // 読み直すたびに全ての模型を作り直す
 
         @Override public ResourceLocation skin(String player) { return playerSkin(player); }
@@ -72,6 +81,7 @@ final class McPictures {
 
     private final Painter painter;
     private final ImageMemory memory;
+    private final ItemChoices.Memory choices = new ItemChoices.Memory();
     /** 覚えた絵を描いたときの資源（描画スレッドだけが触る）。 */
     private @Nullable Object resources;
 
@@ -144,7 +154,26 @@ final class McPictures {
             @Override protected boolean removeEldestEntry(Map.Entry<String, String> e) { return size() > 256; }
         });
 
-        /** {@code item:<アイテム>}（{@link com.nishiyu.enderframelib.api.ItemText} の形）と {@code player:<名前|UUID|@self>}。資源パックを読み直すか皮膚が届くと、別の絵になる。 */
+        /**
+         * {@code item:<アイテム>} の絵。候補が 2 つ以上あれば、今描いている時刻のもの（{@link ItemChoices}。EF14-1）。続きの候補も一緒に描いておき、
+         * 替わるたびに読み戻して止まらないようにする。
+         */
+        @Nullable SurfaceImage item(String src) {
+            long turn = ItemChoices.turn(painter.now());
+            List<String> items = choices.of(src.substring(5), turn);
+            if (items.isEmpty()) return null;
+            int at = Math.floorMod(turn, items.size());
+            String shown = "item:" + items.get(at);
+            if (known(shown) == null) {
+                for (int i = 1; i < Math.min(AHEAD, items.size()); i++) {
+                    String next = "item:" + items.get((at + i) % items.size());
+                    if (known(next) == null && !memory.failed(next)) want(next);
+                }
+            }
+            return drawn(shown);
+        }
+
+        /** 1 つのアイテム（{@code item:}。{@link com.nishiyu.enderframelib.api.ItemText} の形）と {@code player:<名前|UUID|@self>}。資源パックを読み直すか皮膚が届くと、別の絵になる。 */
         @Nullable SurfaceImage drawn(String src) {
             boolean player = src.startsWith("player:");
             float css = player ? PLAYER_CSS : ITEM_CSS;

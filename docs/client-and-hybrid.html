@@ -96,6 +96,8 @@ fixed size grows to 94% of the window, so make it smaller with <code>setViewport
 <li>An item dragged from the list can be dropped on an element of a container screen that has an <code>id</code> and
 <code>data-ghost-slot=&quot;true&quot;</code>, <code>data-dropzone</code> or <code>data-ghost-item</code>. The screen gets it in
 <code>onWebGhostDrop</code>, the server as the action <code>ghost_drop</code>.</li>
+<li>A page can open a recipe itself: <code>EnderFrameClientAPI.get().showRecipes("minecraft:furnace")</code>, or
+<code>EnderFrameAPI.get().showRecipes(player, item)</code> from the server. <a href="recipes.html#recipe">A page with a recipe</a> shows how.</li>
 <li>Letters typed in a field of the page stay in the page. A click outside the page leaves the field, so the player can type in the search
 field of the viewer.</li>
 </ul>
@@ -198,6 +200,9 @@ enchantments, color, damage or model, set the <code>ItemStack</code> as a value:
 for HTML that you build. It also works in <code>data-item</code>, in lists (<code>data-for</code>) and in channels.</li>
 <li>In a screen, pointing at the picture shows Minecraft's tooltip of that item, with what other mods add to it. In a HUD or on a placed
 screen, the page shows the name. With a <code>title</code> of your own on the picture, only that is shown; an empty one shows nothing.</li>
+<li>Something that can be several items shows one after the other, one second each: <code>item:#minecraft:planks</code> for a tag,
+<code>item:minecraft:coal|minecraft:charcoal</code> for a few items. An <code>Ingredient</code> as a value becomes this text. All pictures in the game
+change at the same moment, and the tooltip and the R and U keys go with the item that is shown. Only the pictures are painted again.</li>
 <li>Set the value again when the item changes: a value is a copy. An item that is the same is not sent and not drawn again.</li>
 <li>The text of an item is at most 8,192 characters long. Of a larger item, such as a box full of written books, the largest parts are left
 out.</li>

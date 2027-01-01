@@ -1,0 +1,9 @@
+<style>
+  body { margin: 0; padding: 8px; background: #c6c6c6; }
+  .grid { display: grid; grid-template-columns: repeat(3, 36px); }
+  .grid button { width: 36px; height: 36px; padding: 2px; }
+</style>
+<div class="grid" data-for="cell in grid">
+  <button onclick="server:show:{{cell.item}}"><img src="item:{{cell.item}}" width="32" height="32"></button>
+</div>
+<img id="result" src="item:{{result}}" width="32" height="32">

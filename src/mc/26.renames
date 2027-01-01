@@ -132,6 +132,7 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~[gametest/] \bhelper\.getBlockEntity\(([^(),]+)\) => helper.getBlockEntity($1, net.minecraft.world.level.block.entity.BlockEntity.class)
 ~[gametest/] \btype\.create\(helper\.getLevel\(\)\) => type.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND)
 ~[gametest/] \bplayer\.changeDimension\( => player.teleport(
+~[gametest/] \bIngredient\.of\((ItemTags\.\w+)\) => Ingredient.of(net.minecraft.core.registries.BuiltInRegistries.ITEM.getOrThrow($1))
 ~[gametest/] \.(op|deop)\(player\.getGameProfile\(\)\) => .$1(player.nameAndId())
 ~[gametest/] \.withPermission\((\d)\) => .withPermission(com.nishiyu.enderframelib.mc.Mc.permissions($1))
 ~[gametest/] \bVec2\.ZERO, null, (\d), => Vec2.ZERO, null, com.nishiyu.enderframelib.mc.Mc.permissions($1),

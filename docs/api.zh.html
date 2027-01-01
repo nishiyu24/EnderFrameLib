@@ -36,6 +36,7 @@
 <tr><td><code>hud(player, ui)</code></td><td>显示常驻屏幕的 HUD。给 <code>Ui</code> 一个自己的 ID，就能与其他模组的 HUD 同时显示。</td></tr>
 <tr><td><code>clearHud(player)</code></td><td>移除没有 ID 的 HUD。</td></tr>
 <tr><td><code>clearHud(player, id)</code></td><td>移除该 ID 的 HUD。</td></tr>
+<tr><td><code>showRecipes(player, item)</code></td><td>在玩家的配方查看器（JEI、REI 或 EMI）中打开制作该物品的配方。参数是物品的文本。</td></tr>
 <tr><td><code>stateOf(ui)</code></td><td>取得带 ID 的页面的状态，但不显示给任何人。不存在时会创建。</td></tr>
 <tr><td><code>stateOf(blockEntity, templateId)</code></td><td>方块的状态。方块消失时自动关闭。</td></tr>
 <tr><td><code>stateOf(templateId, instanceId)</code></td><td>不属于方块的模板的状态。用完后需自行关闭。</td></tr>
@@ -201,6 +202,7 @@
 <tr><td><code>open(ui)</code><br /><code>hud(ui)</code></td><td>以界面或 HUD 显示页面。使用 <code>Ui.html(…)</code>。</td></tr>
 <tr><td><code>find(sessionId)</code></td><td>该 ID 的已打开会话；没有时为 <code>null</code>。</td></tr>
 <tr><td><code>registerVariable(key, value)</code><br /><code>unregisterVariable(key)</code></td><td>所有页面都可以用 <code>{{@key}}</code> 显示的数值。</td></tr>
+<tr><td><code>showRecipes(item)</code></td><td>在 JEI、REI 或 EMI 中打开制作该物品的配方。返回是否已打开。</td></tr>
 <tr><td><code>addPageExtension(factory)</code><br /><code>removePageExtension(factory)</code></td><td>为所有页面添加自定义元素和带行为的属性。</td></tr>
 <tr><td><code>addTemplateSource(source)</code><br /><code>removeTemplateSource(source)</code></td><td>由代码而非文件生成的模板。</td></tr>
 <tr><td><code>addCommand(modId, word, build)</code></td><td><code>/ef</code> 下在客户端执行的命令。</td></tr>
@@ -536,7 +538,19 @@
 <thead><tr><th>调用</th><th>作用</th></tr></thead>
 <tbody>
 <tr><td><code>of(stack, registries)</code></td><td>用于自行拼接的 HTML 中的 <code>item:</code>。</td></tr>
+<tr><td><code>of(ingredient, registries)</code></td><td>表示配方原料可接受的所有物品的文本。图片会依次显示各个物品。<code>Ingredient</code> 作为数值时会自动变成这种形式。</td></tr>
+<tr><td><code>anyOf(stacks, registries)</code></td><td>对自行选择的物品做同样的处理。</td></tr>
 <tr><td><code>MAX_LENGTH</code></td><td>超过此长度的文本不会显示。</td></tr>
+</tbody>
+</table>
+<h3><code>RecipeText</code></h3>
+<p>供页面使用的文本形式的配方。用 <code>id()</code>、<code>type()</code>（种类）、<code>width()</code>、<code>height()</code>、<code>inputs()</code>（原料）、<code>shapeless()</code>（无序）、<code>result()</code>（产物）、<code>station()</code>（制作用的方块）、<code>time()</code>（刻）和 <code>experience()</code>（经验）读取。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>of(level, id)</code><br /><code>of(level, recipe)</code></td><td>按名称或用已找到的配方读取。没有该配方或结果不固定时为 <code>null</code>。在 Minecraft 26.1 及以后只能在服务器上使用。</td></tr>
+<tr><td><code>grid()</code></td><td>供 <code>data-for</code> 使用的原料行，每行有 <code>item</code>。工作台为 3×3，空位为空文本。</td></tr>
+<tr><td><code>new RecipeText(id, type, width, height, inputs, shapeless, result, station, time, experience)</code></td><td>以相同形式创建自己机器的配方。</td></tr>
 </tbody>
 </table>
 <h3><code>FluidAmount</code></h3>

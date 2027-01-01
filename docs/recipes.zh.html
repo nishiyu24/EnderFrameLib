@@ -18,6 +18,7 @@
 <a href="#form">表单</a>
 <a href="#client-screen">用按键打开的自己的界面</a>
 <a href="#settings">设置界面</a>
+<a href="#recipe">配方</a>
 <a href="#channel">给所有人看的数字</a>
 <a href="#patterns">页面的小技巧</a>
 <a href="#translations">翻译</a>
@@ -41,6 +42,7 @@
 <tr><td>让玩家输入文字或做选择</td><td><a href="#form">表单</a></td></tr>
 <tr><td>不需要服务器的界面</td><td><a href="#client-screen">用按键打开的自己的界面</a></td></tr>
 <tr><td>自己模组的设置</td><td><a href="#settings">设置界面</a></td></tr>
+<tr><td>物品的制作方法</td><td><a href="#recipe">配方</a></td></tr>
 <tr><td>给许多玩家看的相同数字</td><td><a href="#channel">给所有人看的数字</a></td></tr>
 <tr><td>标签页、点击前的确认、进度条</td><td><a href="#patterns">页面的小技巧</a></td></tr>
 <tr><td>多种语言</td><td><a href="#translations">翻译</a></td></tr>
@@ -560,6 +562,61 @@ public final class MyConfigClient {
 }
 </code></pre>
 <p>如何翻译文字，见<a href="client-and-hybrid.html#section-4">自己的界面</a>（英文）。</p>
+
+<h2 id="recipe">配方</h2>
+<p>凡是结果固定的配方都可以显示，包括其他模组的配方：工作台、熔炉、切石机、锻造台。</p>
+<pre><code class="language-html">&lt;!-- data/mymod/enderframe_ui/recipe.html --&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;enderframelib:dark.css&quot;&gt;
+&lt;style&gt;
+  body { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0; height: 100vh; }
+  .grid { display: grid; gap: 2px; }
+  .cell { width: 36px; height: 36px; padding: 1px; border: 1px solid #555; background: #2b2b2b; }
+  .made { text-align: center; }
+&lt;/style&gt;
+&lt;div class=&quot;grid&quot; style=&quot;grid-template-columns: repeat({{width}}, 36px)&quot; data-for=&quot;cell in grid&quot;&gt;
+  &lt;button class=&quot;cell&quot; onclick=&quot;server:show:{{cell.item}}&quot;&gt;&lt;img src=&quot;item:{{cell.item}}&quot; width=&quot;32&quot; height=&quot;32&quot;&gt;&lt;/button&gt;
+&lt;/div&gt;
+&lt;div class=&quot;made&quot;&gt;
+  &lt;img src=&quot;item:{{station}}&quot; width=&quot;16&quot; height=&quot;16&quot;&gt;
+  &lt;div&gt;→&lt;/div&gt;
+  &lt;small data-if=&quot;seconds &gt; 0&quot;&gt;{{seconds}} s&lt;/small&gt;
+&lt;/div&gt;
+&lt;img src=&quot;item:{{result}}&quot; width=&quot;32&quot; height=&quot;32&quot;&gt;
+</code></pre>
+<pre><code class="language-java">package com.example.mymod;
+
+import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.RecipeText;
+import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.api.state.UIState;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+
+public final class RecipePage {
+    private RecipePage() {}
+
+    /** For example with ResourceLocation.withDefaultNamespace(&quot;crafting_table&quot;). */
+    public static void open(ServerPlayer player, ResourceLocation id) {
+        RecipeText recipe = RecipeText.of(player.level(), id);
+        if (recipe == null) return; // there is no such recipe
+        UIState page = EnderFrameAPI.get().open(player, Ui.datapack(&quot;mymod:recipe&quot;).size(240, 140));
+        if (page == null) return; // the player does not have EnderFrameLib
+
+        page.set(&quot;width&quot;, recipe.width());
+        page.set(&quot;grid&quot;, recipe.grid());
+        page.set(&quot;station&quot;, recipe.station());
+        page.set(&quot;seconds&quot;, recipe.time() / 20);
+        page.set(&quot;result&quot;, recipe.result());
+        page.onAction(&quot;show&quot;, (viewer, data) -&gt; EnderFrameAPI.get().showRecipes(viewer, data.getString(&quot;Value&quot;)));
+    }
+}
+</code></pre>
+<ul>
+<li>可以使用多种物品的原料（例如任意木板）会依次显示各个物品。游戏中的所有图片都在同一时刻切换。</li>
+<li>也可以自己编写：标签写作 <code>item:#minecraft:planks</code>，几种物品写作 <code>item:minecraft:coal|minecraft:charcoal</code>。
+<code>Ingredient</code> 作为数值时会自动变成这种文本。</li>
+<li>点击原料会在 JEI、REI 或 EMI 中打开它的配方。没有安装其中任何一个时不会发生任何事。在没有物品槽的界面上，EMI 不会打开。</li>
+</ul>
 
 <h2 id="channel">给所有人看的数字</h2>
 <p>频道会把相同的数值发送给所有监听它的页面，无论是界面、HUD 还是墙上的屏幕。只发送有变化的部分。</p>

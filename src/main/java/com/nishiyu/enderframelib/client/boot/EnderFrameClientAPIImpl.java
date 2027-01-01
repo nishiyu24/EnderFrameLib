@@ -11,6 +11,7 @@ import com.nishiyu.enderframelib.client.PageExtensions;
 import com.nishiyu.enderframelib.client.ServerLink;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.gui.ScreenPage;
+import com.nishiyu.enderframelib.client.ItemSpecs;
 import com.nishiyu.enderframelib.client.gui.UiScreen;
 import com.nishiyu.enderframelib.client.renderer.HudList;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
@@ -79,6 +80,9 @@ public final class EnderFrameClientAPIImpl implements EnderFrameClientAPI {
         if (sessionId == null || sessionId.isEmpty() || ClientWebManager.getSession(sessionId) == null) return null;
         return new Handle(sessionId);
     }
+
+    @Override
+    public boolean showRecipes(String item) { return ClientSupportImpl.viewers().show(ItemSpecs.item(item)); }
 
     @Override
     public void registerVariable(String key, Supplier<String> value) {

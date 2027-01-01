@@ -18,6 +18,7 @@
 <a href="#form">A form</a>
 <a href="#client-screen">A screen of your own, opened with a key</a>
 <a href="#settings">A settings screen</a>
+<a href="#recipe">A recipe</a>
 <a href="#channel">Live numbers for everybody</a>
 <a href="#patterns">Small patterns for pages</a>
 <a href="#translations">Translations</a>
@@ -41,6 +42,7 @@ have not set up the library yet, begin with <a href="getting-started.html">Getti
 <tr><td>text and choices from the player</td><td><a href="#form">A form</a></td></tr>
 <tr><td>a screen that needs no server</td><td><a href="#client-screen">A screen of your own, opened with a key</a></td></tr>
 <tr><td>settings of my mod</td><td><a href="#settings">A settings screen</a></td></tr>
+<tr><td>how an item is made</td><td><a href="#recipe">A recipe</a></td></tr>
 <tr><td>the same numbers for many players</td><td><a href="#channel">Live numbers for everybody</a></td></tr>
 <tr><td>tabs, a question before a click, a bar</td><td><a href="#patterns">Small patterns for pages</a></td></tr>
 <tr><td>several languages</td><td><a href="#translations">Translations</a></td></tr>
@@ -560,6 +562,61 @@ public final class MyConfigClient {
 }
 </code></pre>
 <p>To translate the texts, see <a href="client-and-hybrid.html#section-4">Your own screens</a>.</p>
+
+<h2 id="recipe">A recipe</h2>
+<p>This works for every recipe with a fixed result, also those of other mods: a crafting table, a furnace, a stonecutter, a smithing table.</p>
+<pre><code class="language-html">&lt;!-- data/mymod/enderframe_ui/recipe.html --&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;enderframelib:dark.css&quot;&gt;
+&lt;style&gt;
+  body { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0; height: 100vh; }
+  .grid { display: grid; gap: 2px; }
+  .cell { width: 36px; height: 36px; padding: 1px; border: 1px solid #555; background: #2b2b2b; }
+  .made { text-align: center; }
+&lt;/style&gt;
+&lt;div class=&quot;grid&quot; style=&quot;grid-template-columns: repeat({{width}}, 36px)&quot; data-for=&quot;cell in grid&quot;&gt;
+  &lt;button class=&quot;cell&quot; onclick=&quot;server:show:{{cell.item}}&quot;&gt;&lt;img src=&quot;item:{{cell.item}}&quot; width=&quot;32&quot; height=&quot;32&quot;&gt;&lt;/button&gt;
+&lt;/div&gt;
+&lt;div class=&quot;made&quot;&gt;
+  &lt;img src=&quot;item:{{station}}&quot; width=&quot;16&quot; height=&quot;16&quot;&gt;
+  &lt;div&gt;→&lt;/div&gt;
+  &lt;small data-if=&quot;seconds &gt; 0&quot;&gt;{{seconds}} s&lt;/small&gt;
+&lt;/div&gt;
+&lt;img src=&quot;item:{{result}}&quot; width=&quot;32&quot; height=&quot;32&quot;&gt;
+</code></pre>
+<pre><code class="language-java">package com.example.mymod;
+
+import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.RecipeText;
+import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.api.state.UIState;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+
+public final class RecipePage {
+    private RecipePage() {}
+
+    /** For example with ResourceLocation.withDefaultNamespace(&quot;crafting_table&quot;). */
+    public static void open(ServerPlayer player, ResourceLocation id) {
+        RecipeText recipe = RecipeText.of(player.level(), id);
+        if (recipe == null) return; // there is no such recipe
+        UIState page = EnderFrameAPI.get().open(player, Ui.datapack(&quot;mymod:recipe&quot;).size(240, 140));
+        if (page == null) return; // the player does not have EnderFrameLib
+
+        page.set(&quot;width&quot;, recipe.width());
+        page.set(&quot;grid&quot;, recipe.grid());
+        page.set(&quot;station&quot;, recipe.station());
+        page.set(&quot;seconds&quot;, recipe.time() / 20);
+        page.set(&quot;result&quot;, recipe.result());
+        page.onAction(&quot;show&quot;, (viewer, data) -&gt; EnderFrameAPI.get().showRecipes(viewer, data.getString(&quot;Value&quot;)));
+    }
+}
+</code></pre>
+<ul>
+<li>An ingredient that can be several items, such as any planks, shows one after the other. All pictures in the game change at the same moment.</li>
+<li>You can write such an item yourself: <code>item:#minecraft:planks</code> for a tag, <code>item:minecraft:coal|minecraft:charcoal</code> for a few
+items. An <code>Ingredient</code> as a value becomes this text by itself.</li>
+<li>A click opens the recipe of the ingredient in JEI, REI or EMI. Without one of them nothing happens. On a screen without item slots, EMI does not open.</li>
+</ul>
 
 <h2 id="channel">Live numbers for everybody</h2>
 <p>A channel sends the same values to every page that listens, on screens, HUDs and walls. Only what changed is sent.</p>

@@ -17,6 +17,7 @@ import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionKind;
 import com.nishiyu.enderframelib.client.SessionUser;
 import com.nishiyu.enderframelib.client.gui.ScreenPage;
+import com.nishiyu.enderframelib.client.ItemSpecs;
 import com.nishiyu.enderframelib.client.PageNotices;
 import com.nishiyu.enderframelib.client.renderer.HologramRenderer;
 import com.nishiyu.enderframelib.client.renderer.HudList;
@@ -149,6 +150,9 @@ public final class ServerPackets implements ClientReceiver {
     public void image(ImageS2CPacket packet) {
         if (ClientViews.serverImages().received(packet, Util.getMillis())) ClientViews.serverImageChanged();
     }
+
+    @Override
+    public void showRecipes(String item) { ClientSupportImpl.viewers().show(ItemSpecs.item(item)); }
 
     @Override
     public void pubSub(String channel, boolean full, Map<String, Object> data) {

@@ -11,10 +11,11 @@ import java.util.List;
 /**
  * 時刻で動く Minecraft の中身（自動で回る {@code <mc-scene auto-rotate="true">}〔{@code data-auto-rotate} も〕と、待機の動きをする {@code <mc-entity>}）を、フレームごとに
  * ビューへ描き直させる（{@code view.invalidate().paint}。M6f-7C）。ビューは文書が変わらなければ描かないので、ホストが描く中身が時刻で変わる
- * 要素はホストが知らせる。知らせるのは印の要素だけで、数は動いている要素に比例する（文書の大きさに比例しない。決定 Y）。論理の側だけが使う。
+ * 要素はホストが知らせる。知らせるのは印の要素だけで、数は動いている要素に比例する（文書の大きさに比例しない。決定 Y）。{@link #untilNext} のほかは、論理の側だけが使う。
  */
 final class LiveHostContent {
     private final MarkedElements elements = new MarkedElements("auto-rotate", "mc-scene, mc-entity");
+    private final TurningItems items = new TurningItems();
     /** 場面を引くセッション（Java の口で変えた場面も描き直させる。M6f-7F）。 */
     private final String sessionId;
     private long version = -1;
@@ -27,8 +28,9 @@ final class LiveHostContent {
         this.sessionId = sessionId;
     }
 
-    /** 文書 {@code doc} の動く中身の要素を、ビュー {@code view} の次のフレームで描き直させる。次のフレームもまた動くものがあれば true。 */
-    boolean invalidate(View view, Document doc) {
+    /** 文書 {@code doc} の動く中身の要素を、ビュー {@code view} の時刻 {@code at} のフレームで描き直させる。次のフレームもまた動くものがあれば true。 */
+    boolean invalidate(View view, Document doc, double at) {
+        items.before(view, doc, at);
         boolean moving = false;
         List<Element> now = elements.elements(doc);
         if (elements.version() != version) { // 要素が出入りしたときだけハンドルを作り直す
@@ -60,6 +62,12 @@ final class LiveHostContent {
         }
         return moving;
     }
+
+    /** フレームを組み終えた（{@code shown} はページが見えているか）。 */
+    void settled(Document doc, boolean shown) { items.after(doc, shown); }
+
+    /** 時刻 {@code now} から、次に中身が替わるまで（ミリ秒。毎フレーム動くもの〔{@link #invalidate}〕は数えない）。どのスレッドからでもよい。 */
+    double untilNext(double now) { return items.untilNext(now); }
 
     /**
      * 場面の要素の鍵（作者の {@code id}。レンダラー〈{@code McContent}〉と操作〈{@link SceneGestures}〉・Java の口が同じ場面を引く）。id の無い

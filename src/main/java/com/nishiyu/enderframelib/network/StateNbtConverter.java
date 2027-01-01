@@ -25,6 +25,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -132,13 +133,15 @@ public final class StateNbtConverter {
     }
 
     /**
-     * 値のコピー: 配列・一覧・表は中身までコピーする（一覧と表のコピーは書き換えられない）。アイテムは {@link ItemText} の文字にする。ほかの値はそのまま返す。入れた後の書き換えが、送った値と
+     * 値のコピー: 配列・一覧・表は中身までコピーする（一覧と表のコピーは書き換えられない）。アイテムと材料は {@link ItemText} の文字にする。ほかの値はそのまま返す。入れた後の書き換えが、送った値と
      * 比べる「前の値」まで変えないようにする（EF6-4）。
      */
-    public static @Nullable Object snapshot(@Nullable Object value) { return snapshot(value, stack -> ItemText.of(stack, registries())); }
+    public static @Nullable Object snapshot(@Nullable Object value) {
+        return snapshot(value, item -> item instanceof ItemStack stack ? ItemText.of(stack, registries()) : ItemText.of((Ingredient) item, registries()));
+    }
 
-    /** @param item アイテムを文字にする（クライアントでは、つないでいるワールドの登録簿で読む） */
-    public static @Nullable Object snapshot(@Nullable Object value, Function<ItemStack, String> item) {
+    /** @param item アイテムか材料を文字にする（クライアントでは、つないでいるワールドの登録簿で読む） */
+    public static @Nullable Object snapshot(@Nullable Object value, Function<Object, String> item) {
         return switch (value) {
             case byte[] a -> a.clone();
             case int[] a -> a.clone();
@@ -154,6 +157,7 @@ public final class StateNbtConverter {
                 yield Collections.unmodifiableMap(copy);
             }
             case ItemStack stack -> item.apply(stack); // アイテムは書き換えられ、比べられない（EF11-2）
+            case Ingredient ingredient -> item.apply(ingredient);
             case null, default -> value;
         };
     }

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.MinecraftTestBootstrap;
+import com.nishiyu.enderframelib.api.ItemText;
 import com.nishiyu.enderframelib.api.PageMenu;
 import com.nishiyu.enderframelib.config.ServerSettings;
 import com.nishiyu.enderframelib.config.TestServerSettings;
@@ -162,6 +163,8 @@ class PacketWireTest {
         assertEquals(new StopViewingC2SPacket("s", 9), roundTrip(StopViewingC2SPacket.STREAM_CODEC, new StopViewingC2SPacket("s", 9)));
         assertEquals(new ClearHudS2CPacket(""), roundTrip(ClearHudS2CPacket.STREAM_CODEC, new ClearHudS2CPacket("")));
         assertEquals(new RemoveHologramS2CPacket("h"), roundTrip(RemoveHologramS2CPacket.STREAM_CODEC, new RemoveHologramS2CPacket("h")));
+        ShowRecipesS2CPacket recipes = new ShowRecipesS2CPacket("#minecraft:planks|" + "x".repeat(ItemText.MAX_LENGTH - 20));
+        assertEquals(recipes, roundTrip(ShowRecipesS2CPacket.STREAM_CODEC, recipes));
         HologramS2CPacket hologram = new HologramS2CPacket("h", "s", Level.NETHER, 1.5, -2, 3, 2f, 1f, 90f, true, false);
         assertEquals(hologram, roundTrip(HologramS2CPacket.STREAM_CODEC, hologram));
         assertEquals(new SubscribeC2SPacket("mymod:stats", true), roundTrip(SubscribeC2SPacket.STREAM_CODEC, new SubscribeC2SPacket("mymod:stats", true)));

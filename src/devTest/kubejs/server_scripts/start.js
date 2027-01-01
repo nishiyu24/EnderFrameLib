@@ -31,7 +31,7 @@ EnderFrameEvents.action('kubetest:mistakes', event => mistakes[event.value](even
 
 ServerEvents.commandRegistry(event => {
   const { commands: Commands } = event
-  const tasks = { shop: openShop, hud: showHuds, nohud: hideMana, box: openBox, world: showWorld, noworld: hideWorld }
+  const tasks = { shop: openShop, hud: showHuds, nohud: hideMana, box: openBox, recipe: openRecipe, world: showWorld, noworld: hideWorld }
   const root = Commands.literal('kubetest')
   Object.keys(tasks).forEach(name => root.then(Commands.literal(name).executes(ctx => {
     tasks[name](ctx.source.playerOrException)

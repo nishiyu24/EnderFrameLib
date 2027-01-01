@@ -88,6 +88,9 @@ The server sets values (`page.set("money", 12)`), and the page shows them. A val
 - `{{@…}}`: `air`, `armor`, `biome`, `dimension`, `food`, `fps`, `held_item`, `held_item_count`, `held_item_name`, `hp`, `hp_percent`, `lang`, `max_hp`,
   `player_name`, `player_uuid`, `time`, `x`, `y`, `z`, `xp_level`.
 - An `ItemStack` as a value becomes the text that `item:` reads, with its count and its enchantments: `<img src="item:{{offer.icon}}">`.
+  An `Ingredient` becomes the text of everything that it accepts.
+- A recipe for a page: `RecipeText recipe = RecipeText.of(player.level(), id)`, `null` when there is none. Then `page.set("grid", recipe.grid())` for
+  `data-for="cell in grid"` with `item:{{cell.item}}`, and `recipe.width()`, `recipe.result()`, `recipe.station()`, `recipe.time()` (in ticks).
 
 ## Actions
 
@@ -115,6 +118,7 @@ Always write an end tag: `<mc-slot index="0"></mc-slot>`.
 | `<mc-inventory start="2"></mc-inventory>` | The inventory of the player and the hotbar, 162 wide. `start` is the number of slots before it |
 | `<mc-bar value="{{heat}}" max="100" color="#f38ba8"></mc-bar>` | A bar. Also `<mc-energy value="…" max="…"></mc-energy>` and `<mc-tank fluid="lava" value="…" max="…"></mc-tank>` |
 | `<img src="item:minecraft:diamond*3" width="32" height="32">` | An item, blocks in 3D |
+| `<img src="item:#minecraft:planks" width="32" height="32">` | One item of the tag after the other. Also a few items: `item:minecraft:coal\|minecraft:charcoal` |
 | `<mc-fluid fluid="minecraft:water"></mc-fluid>` | A fluid |
 | `<mc-entity entity="minecraft:zombie"></mc-entity>` | A creature that turns. 48 by 48 |
 | `<mc-scene data-blocks="0,0,0:minecraft:stone;0,1,0:minecraft:torch" auto-rotate="true"></mc-scene>` | Blocks that the player can turn |

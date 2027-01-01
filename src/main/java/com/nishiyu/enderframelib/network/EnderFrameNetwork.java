@@ -39,6 +39,7 @@ public final class EnderFrameNetwork {
         toClient(channels, PubSubUpdateS2CPacket.TYPE, PubSubUpdateS2CPacket.STREAM_CODEC, PubSubUpdateS2CPacket::handle);
         toClient(channels, EntityValuesS2CPacket.TYPE, EntityValuesS2CPacket.STREAM_CODEC, EntityValuesS2CPacket::handle);
         toClient(channels, ImageS2CPacket.TYPE, ImageS2CPacket.STREAM_CODEC, ImageS2CPacket::handle);
+        toClient(channels, ShowRecipesS2CPacket.TYPE, ShowRecipesS2CPacket.STREAM_CODEC, ShowRecipesS2CPacket::handle);
 
         channels.toServer(UiActionC2SPacket.TYPE, UiActionC2SPacket.STREAM_CODEC, server.uiAction());
         channels.toServer(RequestUiC2SPacket.TYPE, RequestUiC2SPacket.STREAM_CODEC, server.requestUi());

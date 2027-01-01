@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.gametest;
 
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.resource.ItemChoices;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.menu.PageContainerMenu;
@@ -42,6 +43,22 @@ public final class KubeScriptGameTest {
     private static final Path LOG = Path.of("logs/latest.log");
 
     private KubeScriptGameTest() {}
+
+    /** レシピを引いて、ページへ渡す（EF14-1）。開く先の JEI は、プレイヤーの側にある。 */
+    @GameTest(template = "empty_floor", batch = "kubejs_recipe")
+    public static void aScriptShowsARecipe(GameTestHelper helper) {
+        ServerPlayer player = PageMenuGameTest.player(helper);
+        UIStateImpl page = shown(helper, player, "recipe");
+        List<?> grid = (List<?>) page.get("grid");
+        same(helper, 9, grid.size(), "the places of a crafting table");
+        same(helper, List.of("minecraft:stick"), ItemChoices.of((String) ((Map<?, ?>) grid.get(3)).get("item")), "the place under the coal");
+        same(helper, "minecraft:torch*4 minecraft:crafting_table 0 true", page.get("result") + " " + page.get("station") + " " + page.get("time") + " " + page.get("missing"), "the recipe");
+        int before = lines().size();
+        for (String item : new String[] {"minecraft:stick", "", "x".repeat(4000)}) act(player, page, "show", item);
+        same(helper, before, lines().size(), "mistakes of showRecipes");
+        page.close();
+        PageMenuGameTest.finish(helper, player);
+    }
 
     @GameTest(template = "empty_floor", batch = "kubejs_shop")
     public static void aScriptMakesAShop(GameTestHelper helper) {

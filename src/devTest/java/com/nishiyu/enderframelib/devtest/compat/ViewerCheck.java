@@ -18,6 +18,7 @@ import static com.nishiyu.enderframelib.devtest.compat.OnPage.text;
 import static com.nishiyu.enderframelib.devtest.compat.OnPage.type;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.client.EnderPageWidget;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
@@ -168,6 +169,18 @@ final class ViewerCheck {
         frames(10);
         say("kept".equals(typed()), "戻ると、ページの欄の文字がそのまま（「%s」）", typed());
         shot("viewer-back");
+        byCode(box, true);
+    }
+
+    /** コードから開く（{@code showRecipes}。EF14-1）。開いたかどうかの答えも合う。 */
+    private static void byCode(Screen screen, boolean opens) {
+        boolean said = on(() -> EnderFrameClientAPI.get().showRecipes("minecraft:chest"));
+        boolean left = until(() -> MC.screen != screen, opens ? 3000 : 700);
+        say(said == opens && left == opens && MC.screen != null, "コードから開くと、%s: %s", opens ? "レシピが開く" : "何も起きない", MC.screen == null ? "無し" : MC.screen.getClass().getName());
+        if (!left) return;
+        doing(() -> key(InputConstants.KEY_ESCAPE));
+        say(until(() -> MC.screen == screen, 5000), "Esc で元の画面へ戻る");
+        frames(10);
     }
 
     private static void typing(SampleContainerScreen box) {
@@ -302,6 +315,7 @@ final class ViewerCheck {
             back(page);
             say(MC.screen == page, "Esc でサーバーのページへ戻る");
         }
+        byCode(page, !emi);
         doing(() -> key(InputConstants.KEY_ESCAPE));
         until(() -> MC.screen == null, 5000);
     }
