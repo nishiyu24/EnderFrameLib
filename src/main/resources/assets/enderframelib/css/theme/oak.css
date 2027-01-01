@@ -1,0 +1,27 @@
+/* EnderFrameLib のテーマ oak: オークの板と、濃い木の枠の看板。板の継ぎ目が横に走る。文字は ../theme-pixel.css、骨組みは ../theme-classes.css */
+:root {
+  --bg-page: #2a1d11; --bg-base: #c29d66; --bg-surface: #cfae7b; --bg-elevated: #b8935c; --bg-slot: #8b6b41; --border: #6b4f2b;
+  --text-main: #2a1a0a; --text-sub: #38240e; --accent: #0d2c48; --accent-hover: #0a2339; --on-accent: #ffffff;
+  --success: #12310a; --danger: #560f08; --warning: #3a2200;
+  --bar: #6f9a3c; --primary: #4c6b2a; --primary-hover: #42601f; --on-primary: #ffffff; --button: #5d4224; --button-text: #fbeccd; --button-hover: #6a4c2b; --button-hover-text: #ffffff; --field: #ecdcb9; --field-text: #2a1a0a;
+}
+.mc-panel, .mc-window, dialog[open] {
+  border: calc(3 * var(--pixel)) solid #4a331b; box-shadow: inset 0 0 0 var(--pixel) #33220f, 0 0 0 var(--pixel) #1b1107;
+  background-image:
+    linear-gradient(transparent calc(11 * var(--pixel)), #b59059 calc(11 * var(--pixel))),
+    conic-gradient(at var(--pixel) calc(12 * var(--pixel)), transparent 75%, #b59059 75%), conic-gradient(at var(--pixel) calc(12 * var(--pixel)), transparent 75%, #b59059 75%),
+    linear-gradient(rgba(255, 236, 196, 0.1) calc(12 * var(--pixel)), transparent calc(12 * var(--pixel)) calc(24 * var(--pixel)), rgba(255, 236, 196, 0.17) calc(24 * var(--pixel)) calc(36 * var(--pixel)), rgba(255, 236, 196, 0.05) calc(36 * var(--pixel)));
+  background-size: 100% calc(12 * var(--pixel)), calc(96 * var(--pixel)) calc(24 * var(--pixel)), calc(96 * var(--pixel)) calc(24 * var(--pixel)), 100% calc(48 * var(--pixel));
+  background-position: 0 0, calc(20 * var(--pixel)) 0, calc(68 * var(--pixel)) calc(12 * var(--pixel)), 0 0;
+}
+.mc-window > .mc-title { color: #fbeccd; background-color: #5d4224; border: none; }
+.mc-card, .markdown-alert-warning { background-color: #d8ba8a; box-shadow: inset 0 0 0 var(--pixel) #a07c48; }
+.mc-btn { border: var(--pixel) solid #24170a; box-shadow: inset 0 var(--pixel) 0 rgba(255, 226, 170, 0.28), inset 0 calc(-2 * var(--pixel)) 0 rgba(0, 0, 0, 0.25); padding-bottom: calc(0.25em + var(--pixel)); }
+.mc-btn-primary, .mc-btn-primary:hover { border-color: #24170a; }
+.mc-btn-danger { background-color: #7f2c1c; color: #ffffff; } .mc-btn-danger:hover { background-color: #8c3423; color: #ffffff; border-color: #24170a; }
+.mc-input { border: var(--pixel) solid #6b4f2b; }
+.mc-slot { border-color: #4a331b #d9bb8b #d9bb8b #4a331b; }
+.mc-slot:hover { background-color: #b8935c; }
+.mc-menu, .mc-tooltip { border: var(--pixel) solid #33220f; background-color: #d8ba8a; }
+.mc-bar { border: var(--pixel) solid #33220f; box-sizing: border-box; background-color: #6b4f2b; }
+pre { background-color: #d8ba8a; }

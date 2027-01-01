@@ -36,9 +36,14 @@ Parts: [Rules](#rules), [Files](#files), [Ways to show a page](#ways-to-show-a-p
 - `item:minecraft:diamond` in the `src` of an `<img>` is a picture of an item, also with a count: `item:minecraft:diamond*3`.
 - Files next to a datapack page: the server sends CSS and pictures (`.png`, `.jpg`, `.gif`, `.svg`, up to 2 MB). It does not send video and sound.
 - The HTML of a page that the server sends is at most 2,000,000 bytes.
-- There are three themes: `<link rel="stylesheet" href="enderframelib:dark.css">`, `vanilla.css` and `brass.css`. They style plain elements, and
-  have the classes `mc-panel`, `mc-card`, `mc-title`, `mc-btn` and `mc-slot`. `dark.css` also has `mc-btn-primary`, and the variables `--bg-base`, `--bg-surface`,
-  `--bg-elevated`, `--text-main`, `--text-sub`, `--accent`, `--success`, `--danger` and `--warning`.
+- A theme gives a page its look: `<link rel="stylesheet" href="enderframelib:dark.css">`. In place of `dark` you can write
+  `light`, `vanilla` (like the screen of a chest), `stone` (like the menus of Minecraft), `oak`, `copper`, `nether`, `ender`, `brass`, `slate`, `forest`, `paper`, `blueprint`,
+  `terminal`, `sakura` or `contrast`.
+  With `href="enderframelib:{{theme}}.css"` the value `theme` changes it while the page is open.
+- All themes style plain elements, and have the classes `mc-panel`, `mc-card`, `mc-title`, `mc-btn` (with `mc-btn-primary` or `mc-btn-danger`), `mc-input`, `mc-window`,
+  `mc-menu`, `mc-tooltip`, `mc-slot` and `mc-bar`, and the variables `--bg-base`, `--bg-surface`, `--bg-elevated`, `--bg-slot`, `--border`, `--text-main`, `--text-sub`, `--accent`,
+  `--on-accent`, `--success`, `--danger`, `--warning` and `--radius`. Use these colours instead of your own. In `vanilla` and `stone` the page is see-through: put all text into a `mc-panel`.
+- In a theme `--pixel` is one pixel of the GUI of Minecraft: `2px`, or `1px` on a page up to 400px wide (the screen of a container). Write your own sizes with it: `calc(18 * var(--pixel))`.
 
 ## Ways to show a page
 
@@ -110,6 +115,10 @@ The server sets values (`page.set("money", 12)`), and the page shows them. A val
 
 - In Java: `page.onAction("buy", (player, data) -> { String id = data.getString("Value"); … })`. The value is always text. A checkbox sends `true` or `false`.
 - `onclick`, `onchange` and the others hold the name of an action, not JavaScript.
+- Windows that the player moves, menus with a right click, tooltips of HTML and a colour picker: write the elements, and name them with CSS selectors in Java,
+  on a `UIState` or in `registerWebActions()`: `addControl(PageControl.window("#bag", ".mc-title"))`, `PageControl.menu(".row", ".mc-menu")`,
+  `PageControl.tooltip("#tint", "#tint-tip")`, `PageControl.colorPicker("#tint")` for an `<input type="color">`. Write `popover` on the menu and `popover="manual"` on the tooltip.
+  In KubeJS: `page.window("#bag", ".mc-title")`, `page.menu(…)`, `page.tooltip(…)` and `page.colorPicker("#tint")`. Do not write the keys, the places or `role` yourself.
 - What only changes the look needs no action: use `<details>`, `<dialog>`, `popover`, `:checked` and `:hover`.
 
 ## Minecraft elements
@@ -139,6 +148,7 @@ so does the attribute `popover`. These do not:
 
 - Not supported: `<iframe>`, `<object>`, `<embed>`, `<math>`, `<ruby>` and `<map>`. Of `<picture>`, only its `<img>` counts.
 - Not as fields: `<input>` of the types `date`, `time`, `month`, `week`, `file` and `image`. Use a text field or a `<select>`.
+  For a file of the player, call `chooseFile(FileChoice.of("json"), file -> …)` in your own screen class. A page of the server cannot ask for one.
 - Fields need a `<label>`, and a button that is only a picture needs `aria-label`. The narrator of Minecraft reads them.
 - A `<form>` sends nothing by itself. Use actions.
 

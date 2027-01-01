@@ -20,6 +20,8 @@
 <a href="#settings">A settings screen</a>
 <a href="#recipe">A recipe</a>
 <a href="#channel">Live numbers for everybody</a>
+<a href="#controls">Windows, menus and colours</a>
+<a href="#themes">Themes</a>
 <a href="#patterns">Small patterns for pages</a>
 <a href="#translations">Translations</a>
 <a href="#next">When something does not work</a>
@@ -45,6 +47,8 @@ have not set up the library yet, begin with <a href="getting-started.html">Getti
 <tr><td>how an item is made</td><td><a href="#recipe">A recipe</a></td></tr>
 <tr><td>the same numbers for many players</td><td><a href="#channel">Live numbers for everybody</a></td></tr>
 <tr><td>tabs, a question before a click, a bar</td><td><a href="#patterns">Small patterns for pages</a></td></tr>
+<tr><td>windows, right-click menus, tooltips, colours, a file of the player</td><td><a href="#controls">Windows, menus, tooltips, colours and files</a></td></tr>
+<tr><td>another look for my page</td><td><a href="#themes">Themes</a></td></tr>
 <tr><td>several languages</td><td><a href="#translations">Translations</a></td></tr>
 <tr><td>a page as an item tooltip, or beside the inventory</td><td><a href="client-and-hybrid.html#section-7">Item tooltips</a>, <a href="client-and-hybrid.html#section-6">A page on a part of a screen</a></td></tr>
 <tr><td>a hologram, or a page on an item in the hand</td><td><a href="headless-state.html">Machine UIs and in-world surfaces</a></td></tr>
@@ -646,6 +650,129 @@ public final class Stats {
   Players: &lt;span data-bind=&quot;players&quot;&gt;0&lt;/span&gt;, day &lt;span data-bind=&quot;day&quot;&gt;0&lt;/span&gt;
 &lt;/p&gt;
 </code></pre>
+
+<h2 id="controls">Windows, menus, tooltips, colours and files</h2>
+<p>The elements are your own HTML. <code>addControl</code> adds what the player can do with them: this also works for a page of the server, with <code>addControl</code> of its <code>UIState</code>.</p>
+<pre><code class="language-html">&lt;!-- assets/mymod/enderframe_ui/bags.html --&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;enderframelib:{{theme}}.css&quot;&gt;
+&lt;style&gt;
+  body { height: 100vh; }
+  .mc-window { position: absolute; left: 16px; top: 16px; width: 200px; }
+  .inside { padding: 8px; }
+&lt;/style&gt;
+&lt;section id=&quot;bag&quot; class=&quot;mc-window&quot;&gt;
+  &lt;h2 class=&quot;mc-title&quot;&gt;Bag&lt;/h2&gt;
+  &lt;div class=&quot;inside&quot;&gt;
+    &lt;div data-for=&quot;item in items&quot;&gt;
+      &lt;div class=&quot;row mc-card&quot; tabindex=&quot;0&quot;&gt;{{item.name}}&lt;menu class=&quot;mc-menu&quot; popover&gt;&lt;button onclick=&quot;drop:{{item.id}}&quot;&gt;Drop&lt;/button&gt;&lt;/menu&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;p&gt;&lt;label&gt;Tint &lt;input id=&quot;tint&quot; type=&quot;color&quot; data-model=&quot;tint&quot;&gt;&lt;/label&gt;&lt;/p&gt;
+    &lt;button class=&quot;mc-btn&quot; onclick=&quot;import&quot;&gt;Import&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/section&gt;
+&lt;div id=&quot;tint-tip&quot; class=&quot;mc-tooltip&quot; popover=&quot;manual&quot;&gt;&lt;b&gt;Tint&lt;/b&gt;&lt;br&gt;The colour of the bag&lt;/div&gt;
+</code></pre>
+<pre><code class="language-java">package com.example.mymod;
+
+import com.nishiyu.enderframelib.api.FileChoice;
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
+import com.nishiyu.enderframelib.api.state.PageControl;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+
+public class BagsScreen extends AbstractEnderScreen {
+    private final List&lt;String&gt; items = new ArrayList&lt;&gt;(List.of(&quot;Ores&quot;, &quot;Food&quot;));
+
+    public BagsScreen() {
+        super(Component.literal(&quot;Bags&quot;), &quot;mymod:bags&quot;, 320, 240);
+        setHtmlResource(ResourceLocation.fromNamespaceAndPath(&quot;mymod&quot;, &quot;enderframe_ui/bags.html&quot;));
+        state().set(&quot;theme&quot;, &quot;vanilla&quot;).set(&quot;tint&quot;, &quot;#3c44aa&quot;);
+    }
+
+    @Override
+    protected void registerWebActions() {
+        addControl(PageControl.window(&quot;#bag&quot;, &quot;.mc-title&quot;)); // moved by its title
+        addControl(PageControl.menu(&quot;.row&quot;, &quot;.mc-menu&quot;));    // right click, or the menu key
+        addControl(PageControl.tooltip(&quot;#tint&quot;, &quot;#tint-tip&quot;));
+        addControl(PageControl.colorPicker(&quot;#tint&quot;));
+        showItems();
+        onActionPrefix(&quot;drop:&quot;, id -&gt; {
+            items.remove(Integer.parseInt(id));
+            showItems();
+        });
+        onAction(&quot;import&quot;, () -&gt; chooseFile(FileChoice.of(&quot;txt&quot;), file -&gt; {
+            items.addAll(file.text().lines().filter(line -&gt; !line.isBlank()).toList());
+            showItems();
+        }));
+    }
+
+    private void showItems() {
+        List&lt;Map&lt;String, String&gt;&gt; rows = new ArrayList&lt;&gt;();
+        for (int i = 0; i &lt; items.size(); i++) rows.add(Map.of(&quot;id&quot;, Integer.toString(i), &quot;name&quot;, items.get(i)));
+        state().setList(&quot;items&quot;, rows);
+    }
+}
+</code></pre>
+<ul>
+<li><strong>Window</strong>: moved with the mouse, or with the arrow keys when its title has the focus. The last one that was used is in front.</li>
+<li><strong>Menu</strong>: write <code>popover</code> on it. Each row can have its own, or all rows share one. In a screen in the world there is no right click for it: both mouse buttons press there.</li>
+<li><strong>Tooltip</strong>: write <code>popover="manual"</code> on it. For plain text, the <code>title</code> attribute is enough.</li>
+<li><strong>Colour</strong>: the value is a text such as <code>#3c44aa</code>. <code>oninput</code> runs with every step, <code>onchange</code> when the picker is closed.</li>
+<li><strong>File</strong>: the player chooses it in a screen of the library, and the page gets only its name and what is in it. Only a page that is a file of the client can ask, never a page of the server.</li>
+<li>All of them work with the keyboard alone, stay inside of the page, and are read by the narrator.</li>
+</ul>
+
+<h2 id="themes">Themes</h2>
+<p>A theme gives plain elements and a few classes a look. Link one at the top of the page:</p>
+<pre><code class="language-html">&lt;link rel=&quot;stylesheet&quot; href=&quot;enderframelib:vanilla.css&quot;&gt;
+</code></pre>
+<p>There are 16. Every theme has the same names, so you can change the theme and leave the page as it is:</p>
+<table>
+<thead><tr><th>Theme</th><th>Look</th></tr></thead>
+<tbody>
+<tr><td><code>dark</code></td><td>charcoal, with a white main button</td></tr>
+<tr><td><code>light</code></td><td>white paper and thin lines</td></tr>
+<tr><td><code>vanilla</code></td><td>Minecraft: the screen of a chest or a furnace</td></tr>
+<tr><td><code>stone</code></td><td>Minecraft: the pause menu and the options</td></tr>
+<tr><td><code>oak</code></td><td>oak planks in a frame of dark wood</td></tr>
+<tr><td><code>copper</code></td><td>cut copper with a green patina</td></tr>
+<tr><td><code>nether</code></td><td>a frame of nether bricks, lit by soul fire</td></tr>
+<tr><td><code>ender</code></td><td>end stone and purpur</td></tr>
+<tr><td><code>brass</code></td><td>an iron machine with a brass rim and rivets</td></tr>
+<tr><td><code>slate</code></td><td>a dense grey tool window</td></tr>
+<tr><td><code>forest</code></td><td>paper notices on a green ground</td></tr>
+<tr><td><code>paper</code></td><td>a ledger with ruled lines and a serif font</td></tr>
+<tr><td><code>blueprint</code></td><td>white lines on blue</td></tr>
+<tr><td><code>terminal</code></td><td>a text terminal</td></tr>
+<tr><td><code>sakura</code></td><td>round pink shapes without lines</td></tr>
+<tr><td><code>contrast</code></td><td>black and white with thick lines, easiest to tell apart</td></tr>
+</tbody>
+</table>
+<p><code>vanilla</code> and <code>stone</code> are drawn with CSS only, so a resource pack does not change them. <code>vanilla</code>, <code>stone</code>, <code>oak</code>, <code>copper</code>, <code>nether</code> and <code>ender</code> use the font of Minecraft. Minecraft 26.x does not show that font yet, and uses a plain one.</p>
+<p>The classes are:</p>
+<table>
+<thead><tr><th>Class</th><th>For</th></tr></thead>
+<tbody>
+<tr><td><code>mc-panel</code>, <code>mc-card</code></td><td>a box, and a box inside of it</td></tr>
+<tr><td><code>mc-title</code></td><td>a heading</td></tr>
+<tr><td><code>mc-btn</code></td><td>a button. Together with <code>mc-btn-primary</code> or <code>mc-btn-danger</code> for the most important one</td></tr>
+<tr><td><code>mc-input</code></td><td>a text field or a <code>&lt;select&gt;</code></td></tr>
+<tr><td><code>mc-window</code></td><td>a window with a <code>mc-title</code> as its title bar</td></tr>
+<tr><td><code>mc-menu</code>, <code>mc-tooltip</code></td><td>a menu and a tooltip, with <code>popover</code></td></tr>
+<tr><td><code>mc-slot</code>, <code>mc-bar</code></td><td>the slots and the bars of <code>&lt;mc-slot&gt;</code> and <code>&lt;mc-bar&gt;</code></td></tr>
+</tbody>
+</table>
+<ul>
+<li>For your own elements, use the colours of the theme: <code>var(--bg-base)</code>, <code>--bg-surface</code>, <code>--bg-elevated</code>, <code>--bg-slot</code>, <code>--border</code>, <code>--text-main</code>, <code>--text-sub</code>, <code>--accent</code> with <code>--on-accent</code> for the text on it, <code>--success</code>, <code>--danger</code> and <code>--warning</code>.</li>
+<li><code>--pixel</code> is one pixel of the GUI of Minecraft: <code>2px</code>, and <code>1px</code> on a page up to 400px wide, such as the screen of a container. Use it for your own sizes: <code>width: calc(18 * var(--pixel))</code> is as wide as a slot.</li>
+<li>To change a part of a theme, set its variable in a <code>&lt;style&gt;</code> after the <code>&lt;link&gt;</code>: <code>--text</code> (size of the text), <code>--pad</code>, <code>--radius</code>, <code>--primary</code> with <code>--on-primary</code> (the main button), <code>--button</code>, <code>--field</code>, <code>--slot</code> and <code>--bar</code>.</li>
+<li>To let the player choose, write <code>href="enderframelib:{{theme}}.css"</code> as above, and set the value <code>theme</code> to a name. The page changes at once.</li>
+<li>The pages of <code>vanilla</code> and <code>stone</code> are see-through around the panels, like the inventory. Put all text into a <code>mc-panel</code>.</li>
+<li>To compare them all, install <a href="commands-and-devkit.html#section-3">DevTools</a> and type <code>/ef dev themes</code>.</li>
+</ul>
 
 <h2 id="patterns">Small patterns for pages</h2>
 <p>These need no code at all.</p>

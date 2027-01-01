@@ -21,7 +21,7 @@ final class McTagTemplates {
                 "mc-slot", (a, inner) -> buildSlot(a),
                 "mc-slot-grid", (a, inner) -> buildSlotGrid(a),
                 "mc-inventory", (a, inner) -> buildInventory(a),
-                "mc-bar", (a, inner) -> buildBar(a, "#89b4fa", "#181825", ""),
+                "mc-bar", (a, inner) -> buildBar(a, "var(--bar, var(--accent, #89b4fa))", "var(--bg-slot, #181825)", ""),
                 "mc-energy", (a, inner) -> buildBar(a, "#d62828", "#2b0a0a", unitLabel(a, "FE")),
                 "mc-tank", (a, inner) -> buildBar(a, fluidColor(attr(a, "fluid", "")), "#10151f", unitLabel(a, "mB")));
     }
@@ -109,9 +109,7 @@ final class McTagTemplates {
                         "width:100%;height:100%;background-color:transparent;color:" + color + ";border-radius:0;"))
                 .append("\"></progress>");
         if (!label.isEmpty()) {
-            sb.append("<span style=\"").append(ElementTemplate.escape("position:absolute;left:0;top:0;width:100%;height:100%;"
-                            + "text-align:center;color:#ffffff;text-shadow:true;font-size:0.75rem;"))
-                    .append("\">").append(ElementTemplate.escape(label)).append("</span>");
+            sb.append("<span class=\"mc-bar-label\">").append(ElementTemplate.escape(label)).append("</span>");
         }
         sb.append("</div>");
         return sb.toString();

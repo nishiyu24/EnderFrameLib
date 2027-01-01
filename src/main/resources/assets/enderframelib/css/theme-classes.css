@@ -1,0 +1,90 @@
+/*
+ * 全ての組み込みテーマに共通の骨組み（EF15-2）。McResources が、テーマのファイル（css/theme/<名前>.css）の前に付けて 1 つの CSS にする。
+ * ここは、間の取り方・文字の大きさの段・部品の階層だけを決める。角・枠・書体・影は、テーマが自分で作る。
+ *   - 面の区別は、まず明るさの差で付ける。枠の線は、パネルと入力欄だけ
+ *   - 色を付けるのは、リンク・主ボタン・選んだ所・棒だけ。見出しと表の頭は、本文の色の濃淡で分ける
+ *   - 寸法は em。小さいページ（コンテナ画面など）では、--text を替えれば全体が縮む
+ * クラスと変数は、どのテーマでも同じ。文字と背景の明るさの差は 4.5 倍以上（ThemeGalleryTest が見比べるページで見る）。
+ */
+:root {
+  --pixel: 2px; /* Minecraft の GUI の 1 画素。窓いっぱいのページでは 2px、コンテナ画面のように小さいページでは 1px（下） */
+  --font: sans-serif; --text: 14px; --pad: 16px; --radius: 4px; --shadow: none;
+  --title: var(--text-main); --bar: var(--accent);
+  --button: var(--bg-surface); --button-text: var(--text-main); --button-hover: var(--bg-elevated); --button-hover-text: var(--text-main);
+  --primary: var(--accent); --primary-hover: var(--accent-hover); --on-primary: var(--on-accent);
+  --field: var(--bg-slot); --field-text: var(--text-main);
+  --slot: var(--bg-slot); --slot-hover: var(--bg-elevated); /* 暗いテーマでは、石炭のような黒いアイテムが沈まない明るさにする */
+}
+@media (max-width: 400px) { :root { --pixel: 1px; --text: 9px; --pad: 7px; } }
+
+html, body { background-color: var(--bg-page); color: var(--text-main); }
+html { accent-color: var(--accent); }
+body { margin: 0; font: var(--text)/1.5 var(--font); }
+
+/* 部品 */
+.mc-panel, .mc-window, .mc-menu, .mc-tooltip, dialog[open] { background-color: var(--bg-base); color: var(--text-main); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.mc-panel, dialog[open] { padding: var(--pad); }
+.mc-card { background-color: var(--bg-surface); color: var(--text-main); border-radius: var(--radius); padding: 0.7em 0.85em; }
+.mc-title { color: var(--title); font-size: 1.15em; font-weight: 600; line-height: 1.3; margin: 0 0 0.6em; }
+.mc-window > .mc-title { margin: 0; padding: 0.55em 0.85em; font-size: 1em; border-bottom: 1px solid var(--border); cursor: move; user-select: none; }
+.mc-btn, .mc-input, .mc-menu button { font: inherit; }
+.mc-btn { background-color: var(--button); color: var(--button-text); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.25em 0.9em; }
+.mc-btn:hover { background-color: var(--button-hover); color: var(--button-hover-text); }
+.mc-btn-primary { background-color: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.mc-btn-primary:hover { background-color: var(--primary-hover); color: var(--on-primary); border-color: var(--primary-hover); }
+.mc-btn-danger { color: var(--danger); }
+.mc-btn-danger:hover { background-color: var(--danger); color: var(--bg-base); border-color: var(--danger); }
+.mc-btn:disabled { opacity: 0.45; cursor: default; }
+.mc-input { background-color: var(--field); color: var(--field-text); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.25em 0.6em; box-sizing: border-box; } /* 1 行の欄の文字は、エンジンがいつも左から 4px に描く */
+.mc-slot { width: calc(18 * var(--pixel)); height: calc(18 * var(--pixel)); background-color: var(--slot); border: var(--pixel) solid var(--border); box-sizing: border-box; }
+.mc-slot:hover { background-color: var(--slot-hover); }
+.mc-inventory { width: calc(162 * var(--pixel)); gap: calc(4 * var(--pixel)); }
+.mc-bar { background-color: var(--bg-slot); border-radius: var(--radius); height: 1.35em; }
+.mc-menu, .mc-tooltip { margin: 0; }
+.mc-menu { padding: 0.3em; min-width: 11em; }
+.mc-menu button { display: block; width: 100%; padding: 0.3em 0.7em; border: none; border-radius: var(--radius); background-color: transparent; color: var(--text-main); text-align: left; }
+.mc-menu button[hidden] { display: none; }
+.mc-menu button:hover, .mc-menu button:focus-visible { background-color: var(--primary); color: var(--on-primary); outline: none; }
+.mc-menu button:disabled { background-color: transparent; color: var(--text-main); opacity: 0.45; }
+.mc-tooltip { padding: 0.5em 0.75em; max-width: 20em; }
+.mc-tooltip .mc-title { margin: 0; font-size: 1em; }
+
+/* ふつうの要素 */
+p, ul, ol { margin: 0.6em 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 0.15em 0; }
+h1, h2, h3, h4 { font-weight: 600; line-height: 1.3; margin: 1em 0 0.4em; }
+h1 { font-size: 1.6em; } h2 { font-size: 1.3em; } h3 { font-size: 1.15em; } h4 { font-size: 1em; }
+h5, h6 { font-size: 0.9em; font-weight: 600; color: var(--text-sub); margin: 1em 0 0.4em; }
+small { font-size: 0.86em; color: var(--text-sub); }
+a[href] { color: var(--accent); }
+a[href]:hover { color: var(--text-main); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code, kbd, pre { font-family: monospace; font-size: 0.93em; }
+code { background-color: var(--bg-elevated); color: inherit; padding: 0.1em 0.35em; border-radius: 3px; }
+kbd { background-color: var(--bg-elevated); color: var(--text-main); border: 1px solid var(--border); border-bottom-width: 2px; padding: 0 0.4em; border-radius: 3px; display: inline-block; }
+pre { background-color: var(--bg-slot); color: var(--text-main); border-radius: var(--radius); padding: 0.7em 0.85em; margin: 0.6em 0; overflow-x: auto; }
+pre code { background-color: transparent; color: inherit; padding: 0; font-size: 1em; }
+blockquote { margin: 0.8em 0; padding: 0 0 0 1em; border-left: 2px solid var(--border); color: var(--text-sub); }
+progress, meter { background-color: var(--bg-slot); color: var(--bar); }
+progress { height: 0.5em; }
+hr { border: none; border-top: 1px solid var(--border); margin: 1em 0; }
+table { width: 100%; margin: 0.6em 0; border-spacing: 0; }
+th, td { padding: 0.35em 0.6em; text-align: left; border-bottom: 1px solid var(--border); }
+th:first-child, td:first-child { padding-left: 0; }
+th:last-child, td:last-child { padding-right: 0; }
+th { color: var(--text-sub); font-weight: normal; font-size: 0.93em; }
+tbody tr:last-child td { border-bottom: none; }
+fieldset { border: none; padding: 0; margin: 0.6em 0; }
+legend { padding: 0; margin-bottom: 0.4em; font-weight: 600; }
+summary { cursor: pointer; user-select: none; }
+dialog[open] { position: fixed; z-index: 100; }
+button, input[type="button"], input[type="submit"], input[type="reset"] { cursor: pointer; }
+.task-list-item { display: flex; flex-direction: row; align-items: center; gap: 0.4em; }
+/* Markdown の注意書き。線でなく、面と題の色で分ける */
+.markdown-alert-note, .markdown-alert-tip, .markdown-alert-important, .markdown-alert-warning, .markdown-alert-caution { border-left: none; background-color: var(--bg-surface); color: var(--text-main); padding: 0.6em 0.85em; border-radius: var(--radius); }
+.markdown-alert-title { display: block; margin: 0 0 0.15em; font-weight: 600; color: var(--accent); }
+.markdown-alert-tip .markdown-alert-title { color: var(--success); }
+.markdown-alert-important .markdown-alert-title { color: var(--text-main); }
+.markdown-alert-warning .markdown-alert-title { color: var(--warning); }
+.markdown-alert-caution .markdown-alert-title { color: var(--danger); }

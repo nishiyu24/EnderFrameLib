@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.media.ImageNames;
+import com.nishiyu.enderframelib.dom.TemplateText;
 import com.nishiyu.enderframelib.loader.Loader;
 import com.nishiyu.enderframelib.network.RequestImageC2SPacket;
 import com.nishiyu.enderframelib.resource.McResourceText;
@@ -131,6 +132,7 @@ public final class PageFiles {
      * サーバーがページと一緒に送っている。同じ名前の、プレイヤーのファイルを混ぜない。
      */
     public @Nullable String style(String name) {
+        if (TemplateText.waits(name)) return ""; // 値が入る前の名前（テーマの切り替えの {{theme}}）。入ると、本当の名前で呼ばれる
         String from = at;
         if (served && PageFolder.names(PageNames.from(from, name))) {
             if (serverIsHere.getAsBoolean() && sent.add(name)) version++;

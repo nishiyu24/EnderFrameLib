@@ -1,0 +1,39 @@
+/*
+ * EnderFrameLib のテーマ stone: Minecraft のメニューの画面（ポーズ・設定・ワールドの一覧）。ボタンなどの部品は ../theme-game.css、文字は ../theme-pixel.css、骨組みは ../theme-classes.css
+ * パネルは設定の一覧と同じ、暗くした面と上下の 2 本線。窓は 1.21 の確かめの窓（左と上が明るい灰色の枠に、黒い縁の中身）。後ろのゲームは透けて見える。
+ */
+:root {
+  --bg-page: rgba(0, 0, 0, 0.5); --bg-base: rgba(0, 0, 0, 0.6); --bg-surface: rgba(0, 0, 0, 0.45); --bg-elevated: #404040; --bg-slot: #1a1a1a; --border: #6b6b6b;
+  --text-main: #ffffff; --text-sub: #b0b0b0; --accent: #a5b8ff; --accent-hover: #c0cdff; --on-accent: #000000;
+  --success: #55ff55; --danger: #ff8c8c; --warning: #ffff55; --slot: #3d3d3d; --slot-hover: #5c5c5c;
+}
+body { background-color: transparent; text-shadow: var(--pixel) var(--pixel) 0 rgba(0, 0, 0, 0.75); }
+.mc-panel {
+  border: solid transparent; border-width: calc(2 * var(--pixel)) 0; padding: calc(6 * var(--pixel)) calc(8 * var(--pixel)); background-origin: border-box;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.2)), linear-gradient(rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.75)), linear-gradient(rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.75)), linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.2));
+  background-size: 100% var(--pixel); background-position: 0 0, 0 var(--pixel), 0 calc(100% - var(--pixel)), 0 100%; background-repeat: no-repeat;
+}
+.mc-panel > .mc-title:first-child { text-align: center; }
+.mc-window, dialog[open] {
+  --k: linear-gradient(#000000, #000000); --w: linear-gradient(#c6c6c6, #c6c6c6); --m: linear-gradient(#808080, #808080); --d: linear-gradient(#222222, #222222);
+  --1: var(--pixel); --2: calc(2 * var(--pixel)); --r1: calc(100% - var(--pixel)); --cut: calc(100% - 4 * var(--pixel)); --in: calc(100% - 2 * var(--pixel));
+  border: calc(6 * var(--pixel)) solid transparent; border-radius: 0; box-shadow: none; padding: 0;
+  background:
+    var(--k) var(--2) 0 / var(--cut) var(--1) no-repeat border-box, var(--k) var(--2) 100% / var(--cut) var(--1) no-repeat border-box,
+    var(--k) 0 var(--2) / var(--1) var(--cut) no-repeat border-box, var(--k) 100% var(--2) / var(--1) var(--cut) no-repeat border-box,
+    var(--k) var(--1) var(--1) / var(--1) var(--1) no-repeat border-box, var(--k) var(--r1) var(--1) / var(--1) var(--1) no-repeat border-box,
+    var(--k) var(--1) var(--r1) / var(--1) var(--1) no-repeat border-box, var(--k) var(--r1) var(--r1) / var(--1) var(--1) no-repeat border-box,
+    var(--m) var(--r1) var(--1) / var(--2) var(--2) no-repeat border-box, var(--m) var(--1) var(--r1) / var(--2) var(--2) no-repeat border-box,
+    var(--w) var(--1) var(--1) / var(--in) var(--1) no-repeat border-box, var(--w) var(--1) var(--1) / var(--1) var(--in) no-repeat border-box,
+    var(--d) var(--1) var(--r1) / var(--in) var(--1) no-repeat border-box, var(--d) var(--r1) var(--1) / var(--1) var(--in) no-repeat border-box,
+    linear-gradient(#303030, #303030) 50% 50% / calc(100% - 12 * var(--pixel)) calc(100% - 12 * var(--pixel)) no-repeat border-box,
+    linear-gradient(#000000, #000000) 50% 50% / calc(100% - 10 * var(--pixel)) calc(100% - 10 * var(--pixel)) no-repeat border-box,
+    linear-gradient(#555555, #555555) var(--1) var(--1) / var(--in) var(--in) no-repeat border-box;
+}
+.mc-window > .mc-title { padding: calc(4 * var(--pixel)) calc(5 * var(--pixel)) 0; border: none; }
+.mc-card { padding: calc(4 * var(--pixel)) calc(5 * var(--pixel)); border: var(--pixel) solid #6b6b6b; background-color: rgba(0, 0, 0, 0.6); }
+.mc-slot { border-color: #707070; }
+.mc-slot:hover { border-color: #ffffff; }
+.mc-input, .mc-bar-label, .mc-menu { text-shadow: none; }
+.mc-bar-label { text-shadow: 1px 0 0 #000000, -1px 0 0 #000000, 0 1px 0 #000000, 0 -1px 0 #000000; }
+code { background-color: transparent; color: #ffff55; padding: 0; }

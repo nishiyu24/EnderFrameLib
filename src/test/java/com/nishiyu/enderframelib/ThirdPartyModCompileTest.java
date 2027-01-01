@@ -54,7 +54,9 @@ class ThirdPartyModCompileTest {
             import com.nishiyu.enderframelib.api.PageMenu;
             import com.nishiyu.enderframelib.api.Ui;
             import com.nishiyu.enderframelib.api.UiProvider;
+            import com.nishiyu.enderframelib.api.FileChoice;
             import com.nishiyu.enderframelib.api.state.EntityPose;
+            import com.nishiyu.enderframelib.api.state.PageControl;
             import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
             import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
             import com.nishiyu.enderframelib.api.client.ConfigScreens;
@@ -120,6 +122,10 @@ class ThirdPartyModCompileTest {
                         onAction("add", () -> state().set("count", ++count));
                         onActionPrefix("buy:", item -> sendServerAction("buy", Map.of("item", item)));
                         onAction("close", this::onClose);
+                        addControl(PageControl.window("#bag", ".title"));
+                        onAction("import", () -> {
+                            if (!chooseFile(FileChoice.of("json").withTitle(Component.literal("Import")).withMostBytes(1 << 16), file -> state().set(file.name(), file.text()))) onClose();
+                        });
                     }
 
                     @Override
@@ -228,6 +234,8 @@ class ThirdPartyModCompileTest {
 
                 static void anyScreen(EnderScreen screen) {
                     screen.setEntityPose("guard", EntityPose.facing(30f).withPitch(0f).withScale(1.2f).asStill());
+                    screen.addControl(PageControl.tooltip("#guard", "#guard-tip"));
+                    screen.removeControl(PageControl.menu(".row", ".row-menu"));
                     screen.onView(window -> window.getDocument().getBody().setAttribute("data-ready", "1"));
                 }
 
@@ -272,6 +280,7 @@ class ThirdPartyModCompileTest {
                             .value("progress", () -> 42).size(176, 166).title(Component.literal("Crusher"))
                             .validWhile(by -> by.isAlive()).giveBack(box).onClose(by -> api.clearHud(by)));
                     if (crusher != null) crusher.setEntityPose("worker", EntityPose.TURNING.withScale(0.8f));
+                    if (crusher != null) crusher.addControl(PageControl.colorPicker("#tint")).removeControl(PageControl.colorPicker("#tint"));
                     if (crusher != null) crusher.onAction("start", (by, data) -> {});
                     api.open(player, Ui.html("<mc-slot-grid cols='1' rows='3'></mc-slot-grid>"), PageMenu.create().slots(box, slot -> slot.viewOnly()).withoutInventory());
                     api.hud(player, Ui.template("example:hud"));

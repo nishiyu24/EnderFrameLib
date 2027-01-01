@@ -11,9 +11,9 @@ import com.nishiyu.enderframelib.client.ServerLink;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.guide.Guides;
 import com.nishiyu.enderframelib.resource.McResourceText;
+import com.nishiyu.enderframelib.resource.McResources;
 import com.nishiyu.enderframelib.resource.SourcedText;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
@@ -48,10 +48,11 @@ class GuidePagesTest {
             Map.entry("notes", "\"notes\": [{\"row\": \"0\", \"text\": \"Buy coal\"}, {\"row\": \"1\", \"text\": \"Feed the cow\"}]"),
             Map.entry("bar", "\"health\": 20, \"width\": \"20%\""),
             Map.entry("lang", "\"money\": 12"),
+            Map.entry("bags", "\"theme\": \"vanilla\", \"tint\": \"#3c44aa\", \"items\": [{\"id\": \"0\", \"name\": \"Ores\"}, {\"id\": \"1\", \"name\": \"Food\"}]"),
             Map.entry("recipe", "\"width\": 3, \"station\": \"minecraft:furnace\", \"seconds\": 10, \"result\": \"minecraft:torch*4\", \"grid\": [{\"item\": \"minecraft:coal|minecraft:charcoal\"}, {\"item\": \"\"}, {\"item\": \"\"}, {\"item\": \"minecraft:stick\"}" + ", {\"item\": \"\"}".repeat(5) + "]"));
 
     /** 例の Java が決めている大きさ（無ければ 400 x 300）。 */
-    private static final Map<String, String> SIZES = Map.of("shop", "320, 200", "crusher", "176, 136", "warp", "300, 200", "notes", "320, 240", "money", "1280, 720", "board", "192, 128", "recipe", "240, 140");
+    private static final Map<String, String> SIZES = Map.of("shop", "320, 200", "crusher", "176, 136", "warp", "300, 200", "notes", "320, 240", "money", "1280, 720", "board", "192, 128", "recipe", "240, 140", "bags", "320, 240");
 
     private final AiTools tools = new AiTools(() -> AiPlace.OWN, () -> false);
     private final Map<String, String> pages = new TreeMap<>();
@@ -68,9 +69,9 @@ class GuidePagesTest {
         }
         ServerLink.use(packet -> { throw new AssertionError("サーバーへ送った: " + packet); });
         McResourceText.client(name -> {
-            Matcher page = Pattern.compile("mymod:enderframe_ui/(\\w+)\\.html").matcher(name), theme = Pattern.compile("enderframelib:(\\w+\\.css)").matcher(name);
+            Matcher page = Pattern.compile("mymod:enderframe_ui/(\\w+)\\.html").matcher(name), theme = Pattern.compile("enderframelib:\\w+\\.css").matcher(name);
             if (page.matches() && pages.containsKey(page.group(1))) return SourcedText.own(pages.get(page.group(1)), name);
-            return theme.matches() ? SourcedText.own(read(Path.of("src/main/resources/assets/enderframelib/css/theme", theme.group(1))), name) : null;
+            return theme.matches() ? SourcedText.own(McResources.theme(name), name) : null;
         });
         ClientTemplateManager.clearCache();
     }
@@ -81,14 +82,6 @@ class GuidePagesTest {
         ServerLink.use(null);
         McResourceText.client(null);
         ClientTemplateManager.clearCache();
-    }
-
-    private static String read(Path file) {
-        try {
-            return Files.readString(file);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 
     private String say(String tool, String arguments) throws IOException {

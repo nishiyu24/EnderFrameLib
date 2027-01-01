@@ -1,7 +1,10 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.nishiyu.enderframelib.api.ChosenFile;
+import com.nishiyu.enderframelib.api.FileChoice;
 import com.nishiyu.enderframelib.api.state.EntityPose;
+import com.nishiyu.enderframelib.api.state.PageControl;
 import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.api.client.BlockScene;
 import com.nishiyu.enderframelib.api.client.Canvas2DContext;
@@ -17,6 +20,7 @@ import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionKind;
 import com.nishiyu.enderframelib.client.SizeWait;
 import com.nishiyu.enderframelib.client.WebSceneContext;
+import com.nishiyu.enderframelib.client.files.FileChooser;
 import com.nishiyu.enderframelib.client.renderer.PageCanvas;
 import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
 import com.nishiyu.enderframelib.client.renderer.SurfaceStyle;
@@ -31,6 +35,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -274,6 +279,20 @@ public final class ScreenPage implements ScreenSupport {
         if (session != null) session.stateStore().entityPose(id, pose);
     }
 
+    @Override
+    public void addControl(PageControl control) {
+        SessionContext session = session();
+        if (session != null) session.stateStore().addControl(control);
+    }
+
+    @Override
+    public void removeControl(PageControl control) {
+        SessionContext session = session();
+        if (session != null) session.stateStore().removeControl(control);
+    }
+
+    @Override public boolean chooseFile(FileChoice choice, Consumer<ChosenFile> receiver) { return FileChooser.ask(session(), choice, receiver); }
+
     @Override public void onAction(String action, Runnable handler) { input.onAction(action, handler); }
 
     @Override public void onActionPrefix(String prefix, Consumer<String> handler) { input.onActionPrefix(prefix, handler); }
@@ -356,7 +375,14 @@ public final class ScreenPage implements ScreenSupport {
             readAgain();
             return true;
         }
-        return input.handleKeyPressed(keyCode, scanCode, modifiers, hooks::inputChanged, hooks::inputSubmitted, hooks::action);
+        return input.handleKeyPressed(keyCode, scanCode, modifiers, hooks::inputChanged, hooks::inputSubmitted, hooks::action, this::unusedEscape);
+    }
+
+    /** 遅れて分かった、ページが使わなかった Esc: 画面がまだ出ていれば、Minecraft と同じに閉じる。 */
+    private void unusedEscape() {
+        Screen screen = hooks.screen();
+        Minecraft mc = Minecraft.getInstance();
+        if ((mc == null || mc.screen == screen) && screen.shouldCloseOnEsc()) screen.onClose();
     }
 
     @Override public boolean keyReleased(int keyCode, int modifiers) { return input.handleKeyReleased(keyCode, modifiers); }

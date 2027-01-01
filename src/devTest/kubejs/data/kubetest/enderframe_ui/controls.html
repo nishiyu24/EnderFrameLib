@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Controls</title>
+<style>
+  body { margin: 0; background: #1d2433; color: #e8ecf5; font: 10px sans-serif; }
+  #bag { width: 160px; margin: 10px; background: #2b3550; }
+  .title { padding: 4px 8px; background: #4f7cff; color: #10131c; cursor: move; }
+  .row { padding: 4px 8px; }
+  .row-menu, #tint-tip { margin: 0; padding: 4px; border: 1px solid #e8ecf5; background: #10131c; color: #e8ecf5; }
+</style>
+</head>
+<body>
+  <section id="bag">
+    <h1 class="title" style="margin: 0; font-size: 10px">Bag</h1>
+    <div data-for="bag in bags">
+      <div class="row">{{bag.name}}<menu class="row-menu" popover><button onclick="server:drop:{{bag.id}}">Drop</button></menu></div>
+    </div>
+    <label class="row">Tint <input id="tint" type="color" data-model="tint" onchange="server:tint"></label>
+  </section>
+  <div id="tint-tip" popover="manual"><b>Tint</b> of the banner</div>
+  <button id="lock" onclick="server:lock">Lock</button>
+  <p id="said">{{said}}</p>
+</body>
+</html>

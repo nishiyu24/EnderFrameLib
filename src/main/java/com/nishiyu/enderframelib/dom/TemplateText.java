@@ -6,6 +6,8 @@ import io.github.bulixengine.web.Node;
 import io.github.bulixengine.web.NodeList;
 import io.github.bulixengine.web.Text;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -31,12 +33,15 @@ public final class TemplateText {
     /** 翻訳（キーと引数。引数が無ければ空の並び）。 */
     public static final BiFunction<String, Object[], String> NO_I18N = (key, args) -> key;
 
+    /** 値を入れる所（{@code {{k}}}）が残っているか。 */
+    public static boolean waits(@Nullable String text) { return text != null && text.contains("{{"); }
+
     /**
      * 文字列の中の字句を解く: {@code {{i18n:…}}}・{@code {{k | i18n}}} は {@code i18n}、{@code {{@k}}} は {@code env}（キーは {@code @} 付き）、
      * {@code {{k}}} は {@code data}。値の無い字句は書かれたまま残す。
      */
     public static String resolve(String text, Map<String, String> data, Map<String, String> env, BiFunction<String, Object[], String> i18n) {
-        if (text == null || !text.contains("{{")) return text != null ? text : "";
+        if (!waits(text)) return text != null ? text : "";
         Matcher m = PLACEHOLDER.matcher(text);
         StringBuilder sb = new StringBuilder();
         while (m.find()) {

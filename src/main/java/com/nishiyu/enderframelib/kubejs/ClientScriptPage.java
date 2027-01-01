@@ -1,10 +1,13 @@
 package com.nishiyu.enderframelib.kubejs;
 
+import com.nishiyu.enderframelib.api.FileChoice;
 import com.nishiyu.enderframelib.api.HudOptions;
+import com.nishiyu.enderframelib.client.files.FileChooser;
 import com.nishiyu.enderframelib.client.gui.OwnPage;
 import dev.latvian.mods.kubejs.script.KubeJSContext;
 import dev.latvian.mods.kubejs.typings.Info;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -15,6 +18,8 @@ import java.util.function.Consumer;
 /** クライアントのスクリプトから見た 1 つのページ（EF12-4）。サーバーは関わらない。 */
 public final class ClientScriptPage extends ScriptPage {
     private record Handler(Object reload, ScriptCall call, Consumer<PageAction> function) {}
+
+    private static final Set<String> FILE_KEYS = Set.of("title", "extensions", "maxKilobytes");
 
     private final String id;
     private final OwnPage page;
@@ -89,6 +94,24 @@ public final class ClientScriptPage extends ScriptPage {
     public ClientScriptPage hide() {
         page.hide();
         return this;
+    }
+
+    @Info("Lets the player choose a file of this computer: page.chooseFile({title: 'Import', extensions: ['json']}, file => { page.set('plan', file.text) }). file has name, text and size. The page must be a file, not HTML written in the script. maxKilobytes is the largest size, 8192 when it is not given. Nothing is called when the player chooses none.")
+    public ClientScriptPage chooseFile(KubeJSContext cx, Map<String, Object> options, Consumer<PickedFile> receiver) {
+        FileChoice choice = ScriptCall.checked(cx, () -> choice(new ScriptOptions("a file", FILE_KEYS, options)));
+        ScriptCall call = new ScriptCall(cx, "page.chooseFile", false);
+        ScriptCall.checked(cx, () -> {
+            if (page.session() == null) throw new IllegalStateException("the page has to be shown before it can ask for a file. Call chooseFile in page.on");
+            if (!FileChooser.ask(page.session(), choice, file -> call.run(() -> receiver.accept(new PickedFile(file))))) throw new IllegalStateException(FileChooser.REFUSED);
+            return true;
+        });
+        return this;
+    }
+
+    private static FileChoice choice(ScriptOptions given) {
+        FileChoice choice = FileChoice.of(given.texts("extensions").toArray(String[]::new));
+        if (given.has("title")) choice = choice.withTitle(Component.literal(String.valueOf(given.get("title"))));
+        return given.has("maxKilobytes") ? choice.withMostBytes((int) Math.min(Integer.MAX_VALUE, given.number("maxKilobytes", 0) * 1024.0)) : choice;
     }
 
     @Override

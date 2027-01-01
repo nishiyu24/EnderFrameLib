@@ -6,7 +6,6 @@ import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.resource.PageOrigin;
 import com.nishiyu.enderframelib.resource.PageProblems;
 import com.nishiyu.enderframelib.resource.SourcedText;
-import com.nishiyu.enderframelib.dom.SpokenElement;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.host.ErrorReport;
 import io.github.bulixengine.host.FocusInfo;
@@ -23,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -118,6 +118,7 @@ public final class SessionContext {
         this.stateStore = new ReactiveStateStore(sessionId, this::view, task -> onLogic(work.timed(WorkPart.VALUES, task)), problems);
         // 入力の部品も先に作る: ビューが作る途中で入れる最初の空の文書にもリスナーを付ける（M6f-7E）
         this.input = new SessionInput(this);
+        stateStore.onControls(input::controlsChanged);
         this.elements = new PageElements(sessionId, PageElements.LIMIT, this::imagesSwapped);
         this.view = work.timed(WorkPart.VIEW, "", () -> ClientViews.create(size.width(), size.height(), size.dpr(), files.images(sessionId),
                 b -> {
@@ -298,9 +299,7 @@ public final class SessionContext {
     public InputState inputState() { return loop.onLogicThread() ? InputState.of(view.input()) : inputState; }
 
     /** まだ始まっていない論理の仕事の数。 */
-    int pendingLogic() {
-        return loop.pending();
-    }
+    int pendingLogic() { return loop.pending(); }
 
     /** 論理の側で {@code task} を動かす: 論理の側の上からならそのまま、ほかのスレッドからなら入れて順に動かす。 */
     public void onLogic(Runnable task) {
@@ -309,9 +308,7 @@ public final class SessionContext {
     }
 
     /** 今のスレッドがこのセッションの論理の側か。 */
-    public boolean onLogicThread() {
-        return loop.onLogicThread();
-    }
+    public boolean onLogicThread() { return loop.onLogicThread(); }
 
     /**
      * 論理の側の答え（すぐ答えられなければ {@code fromFrame}。確定したフレームから答える）。{@code fromFrame} は、「無い」「空」と区別の付く
@@ -388,7 +385,7 @@ public final class SessionContext {
      * 欄 {@code id} の値を、先に頼んだ入力と変更を全て済ませてから読み、{@code receiver} へ Minecraft のスレッドで 1 度だけ渡す。要素が無い・
      * 読む前にセッションを閉じたときは null。
      */
-    public void readFieldValue(String id, java.util.function.Consumer<@org.jetbrains.annotations.Nullable String> receiver) {
+    public void readFieldValue(String id, Consumer<@org.jetbrains.annotations.Nullable String> receiver) {
         String[] value = new String[1];
         Runnable tell = () -> ClientLogicThreads.toGame(() -> receiver.accept(value[0]));
         Runnable read = () -> view.post(w -> value[0] = FieldValues.valueOf(element(id))).whenComplete((v, e) -> {
@@ -426,18 +423,21 @@ public final class SessionContext {
     private volatile double inputAt = Double.NEGATIVE_INFINITY;
 
     /** 入力を順にビューへ渡す。返事が要らないので、描画のスレッドでは動かさず、いつも列に入れる（EF3-11）。 */
-    public void send(HostInput... inputs) {
+    public void send(HostInput... inputs) { send(result -> {}, inputs); }
+
+    private void send(Consumer<@Nullable InputResult> late, HostInput... inputs) {
         inputAt = ClientFrameClock.now();
         pace.touch(); // 列が進むのを待たず、このフレームのうちに組み直しを頼む
         if (loop.onLogicThread()) for (HostInput e : inputs) view.input().dispatch(e); // ビューの仕事の中から: 今の仕事の後に処理する
-        else logicJob(() -> give(inputs));
+        else logicJob(() -> late.accept(give(inputs)));
     }
 
     /**
      * 入力を順にビューへ渡し、最後の 1 つの結果を返す（ホストのスレッドから）。論理の側が空いていればその場で処理し、塞がっているか、前の入力の
-     * 知らせがまだ Minecraft に着いていなければ、列に入れて {@code fromFrame}（確定したフレームからの答え）を返す。
+     * 知らせがまだ Minecraft に着いていなければ、列に入れて {@code fromFrame}（確定したフレームからの答え）を返し、処理した後の結果を {@code late} へ
+     * 渡す（論理の側。結果がまだ無ければ null）。
      */
-    InputResult dispatch(Supplier<InputResult> fromFrame, HostInput... inputs) {
+    InputResult dispatch(Supplier<InputResult> fromFrame, Consumer<@Nullable InputResult> late, HostInput... inputs) {
         inputAt = ClientFrameClock.now();
         InputResult[] out = new InputResult[1];
         boolean ran = !loop.onLogicThread() && loop.act(() -> {
@@ -447,7 +447,7 @@ public final class SessionContext {
             pace.touch();
             return true;
         }, () -> false);
-        if (!ran) send(inputs);
+        if (!ran) send(late, inputs);
         return out[0] != null ? out[0] : fromFrame.get();
     }
 
@@ -624,6 +624,7 @@ public final class SessionContext {
 
     /** 確定したフレームと描画の側の事実を公開する（論理の側）。{@code width × height} は、フレームを組んだときの大きさ。 */
     private void publish(int width, int height) {
+        input.framed(width, height);
         FrameSnapshot committed = view.frames().committed().orElse(null);
         var doc = view.window().getDocument();
         liveContent.settled(doc, !pace.hidden());
@@ -660,9 +661,7 @@ public final class SessionContext {
     private volatile boolean narrating;
 
     private PageSpeech speech(io.github.bulixengine.web.Document doc, @Nullable FocusInfo focus) {
-        Element at = focus == null ? null : view.elements().resolve(focus.element()).orElse(null);
-        String title = doc.getTitle();
-        return new PageSpeech(title != null ? title.strip() : "", at != null ? focus.element() : null, at != null ? SpokenElement.of(at) : null);
+        return PageSpeech.of(doc, focus == null ? null : view.elements().resolve(focus.element()).orElse(null), focus == null ? null : focus.element(), input);
     }
 
     /** ページにあるメニューの枠（{@code data-slot}、または {@code <slot>} の {@code index}・{@code id}。番号でないものは除く）。 */

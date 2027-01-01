@@ -27,6 +27,7 @@ import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -73,7 +74,7 @@ final class AiGameCheck {
         say(id.find() && opened.contains("slot 30 (player): minecraft:cobblestone"), "コマンドで、機械のページを開く: %s", opened);
         String page = "\"page\":\"" + id.group(1) + "\"";
         String fuel = play(tool, "{\"slot\":30},{\"slot\":0},{\"wait\":300}");
-        say(server(p -> p.containerMenu.getSlot(0).getItem().isEmpty() && p.containerMenu.getCarried().getCount() == 3) && fuel.contains("on the cursor: minecraft:cobblestone"), "燃料の枠は丸石を断る: %s", fuel);
+        say(server(p -> !p.containerMenu.getSlot(0).getItem().is(Items.COBBLESTONE) && p.containerMenu.getCarried().getCount() == 3) /* menu の後は、残った石炭が入っている */ && fuel.contains("on the cursor: minecraft:cobblestone"), "燃料の枠は丸石を断る: %s", fuel);
         play(tool, "{\"slot\":1},{\"slot\":31,\"to\":0}");
         say(until(() -> server(p -> p.containerMenu.getSlot(1).getItem().getCount() > 0 && p.containerMenu.getCarried().isEmpty()), 2000), "材料と燃料が入る");
         String crushed = "";

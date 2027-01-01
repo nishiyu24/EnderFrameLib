@@ -55,7 +55,7 @@ public final class GlfwKeys {
             case 266 -> "PageUp"; case 267 -> "PageDown"; case 268 -> "Home"; case 269 -> "End";
             case 261 -> "Delete"; case 260 -> "Insert";
             case 340, 344 -> "Shift"; case 341, 345 -> "Control"; case 342, 346 -> "Alt"; case 343, 347 -> "Meta";
-            case 280 -> "CapsLock";
+            case 280 -> "CapsLock"; case 348 -> "ContextMenu";
             default -> null;
         };
         if (named != null) return named;
@@ -93,7 +93,7 @@ public final class GlfwKeys {
             case 330 -> "NumpadDecimal"; case 331 -> "NumpadDivide"; case 332 -> "NumpadMultiply";
             case 333 -> "NumpadSubtract"; case 334 -> "NumpadAdd";
             case 340 -> "ShiftLeft"; case 341 -> "ControlLeft"; case 342 -> "AltLeft"; case 343 -> "MetaLeft";
-            case 344 -> "ShiftRight"; case 345 -> "ControlRight"; case 346 -> "AltRight"; case 347 -> "MetaRight";
+            case 344 -> "ShiftRight"; case 345 -> "ControlRight"; case 346 -> "AltRight"; case 347 -> "MetaRight"; case 348 -> "ContextMenu";
             default -> "Unidentified";
         };
     }

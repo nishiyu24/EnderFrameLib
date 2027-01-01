@@ -10,24 +10,32 @@ import java.util.function.Function;
  * あった（計画書 M6a-3）。MOD は資源の代替の読み口（データパック・クライアント）をこれで包む。
  */
 public final class McResources {
-    /** 組み込みテーマの名前。開発キットの書き出しも同じ並び。 */
-    public static final java.util.List<String> THEMES = java.util.List.of("dark", "vanilla", "brass");
+    /** 組み込みテーマの名前（EF15-2）。見比べるページと、開発キットの書き出しも同じ並び。 */
+    public static final java.util.List<String> THEMES = java.util.List.of("dark", "light", "vanilla", "stone", "oak", "copper", "nether", "ender", "brass", "slate", "forest", "paper",
+            "blueprint", "terminal", "sakura", "contrast");
+    /** Minecraft の画面の部品（{@link #THEME_GAME}）を使うテーマ。 */
+    private static final java.util.Set<String> GAME_THEMES = java.util.Set.of("vanilla", "stone");
+    /** Minecraft の書体で組むテーマ（{@link #THEME_PIXEL}）。 */
+    private static final java.util.Set<String> PIXEL_THEMES = java.util.Set.of("vanilla", "stone", "oak", "copper", "nether", "ender");
 
-    /** 組み込みテーマの本文（起動のときに読む。3 つで数 KB）。 */
+    /** 全てのテーマに共通の見た目（クラスと、ふつうの要素）。 */
+    private static final String THEME_CLASSES = "/assets/enderframelib/css/theme-classes.css";
+    /** Minecraft の書体の大きさと行の高さ。 */
+    private static final String THEME_PIXEL = "/assets/enderframelib/css/theme-pixel.css";
+    /** Minecraft のボタン・入力欄・ツールチップなど。 */
+    private static final String THEME_GAME = "/assets/enderframelib/css/theme-game.css";
+
+    /** 組み込みテーマの本文（起動のときに読む。1 つ 20 KB 足らず）。 */
     private static final Map<String, String> THEME_TEXT = loadThemes();
 
     private McResources() {}
 
-    /** 組み込みテーマの資源のパス。 */
-    public static String themePath(String name) {
-        return "/assets/enderframelib/css/theme/" + name + ".css";
-    }
-
     private static Map<String, String> loadThemes() {
         Map<String, String> m = new java.util.HashMap<>();
+        String classes = readClasspath(THEME_CLASSES), pixel = readClasspath(THEME_PIXEL), game = readClasspath(THEME_GAME);
         for (String name : THEMES) {
-            String css = readClasspath(themePath(name));
-            if (css != null && !css.isEmpty()) m.put(name, css);
+            String css = readClasspath("/assets/enderframelib/css/theme/" + name + ".css");
+            if (classes != null && css != null && !css.isEmpty()) m.put(name, classes + (PIXEL_THEMES.contains(name) ? pixel : "") + (GAME_THEMES.contains(name) ? game : "") + css); // 変数と飾りを持つ、テーマのほうが後
         }
         return Map.copyOf(m);
     }

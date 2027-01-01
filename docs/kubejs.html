@@ -113,6 +113,23 @@ page.on(&#x27;show&#x27;, event =&gt; EnderFrame.showRecipes(event.player, event
 <tr><td><code>page.entity(&#x27;guard&#x27;, { yaw: 30, still: true })</code></td><td>How the creature in <code>&lt;mc-entity id=&quot;guard&quot;&gt;</code> stands: <code>yaw</code> is where it looks (0 at the player, 90 to the right), <code>pitch</code> from above or below, <code>scale</code> its size. With <code>still</code> nothing of it moves, and the page is not drawn again for it. <code>null</code> lets it turn again.</td></tr>
 <tr><td><code>page.html(&#x27;&lt;p&gt;…&lt;/p&gt;&#x27;)</code></td><td>Replaces the HTML and keeps the values.</td></tr>
 </tbody></table></div>
+<p>A page can have windows that the player moves, menus for the right mouse button, tooltips and a colour picker. You write them as plain HTML and CSS, and name them with CSS selectors:</p>
+<pre><code class="language-html">&lt;section id=&quot;bag&quot;&gt;
+  &lt;h1 class=&quot;title&quot;&gt;Bag&lt;/h1&gt;
+  &lt;div data-for=&quot;item in items&quot;&gt;
+    &lt;div class=&quot;row&quot;&gt;{{item.name}}&lt;menu class=&quot;row-menu&quot; popover&gt;&lt;button onclick=&quot;server:drop:{{item.id}}&quot;&gt;Drop&lt;/button&gt;&lt;/menu&gt;&lt;/div&gt;
+  &lt;/div&gt;
+  &lt;input id=&quot;tint&quot; type=&quot;color&quot; data-model=&quot;tint&quot; onchange=&quot;server:tint&quot;&gt;
+&lt;/section&gt;
+&lt;div id=&quot;tint-tip&quot; popover=&quot;manual&quot;&gt;&lt;b&gt;Tint&lt;/b&gt; of the banner&lt;/div&gt;
+</code></pre>
+<pre><code class="language-js">page.window(&#x27;#bag&#x27;, &#x27;.title&#x27;)          // moved by its title, with the mouse or the arrow keys
+page.menu(&#x27;.row&#x27;, &#x27;.row-menu&#x27;)         // right click, the menu key or Shift+F10
+page.tooltip(&#x27;#tint&#x27;, &#x27;#tint-tip&#x27;)     // HTML; for plain text write title=&quot;…&quot; instead
+page.colorPicker(&#x27;#tint&#x27;)              // opens when the field is pressed; the value is text such as #3c44aa
+page.menu(&#x27;.row&#x27;, null)                // takes it away again; window and tooltip can do the same
+</code></pre>
+<p>They work with the keyboard alone, stay inside of the page, and the narrator reads them. In a screen in the world there is no right click for a menu: both mouse buttons press there.</p>
 <h2 id="section-3">Buttons and fields</h2>
 <p><code>onclick=&quot;server:buy:3&quot;</code> in a page sends the action <code>buy</code> with the value <code>3</code>. Of a field, <code>onchange=&quot;server:rename&quot;</code> sends what it holds. Receive it for one open page, or for a page name:</p>
 <pre><code class="language-js">EnderFrame.open(player, &#x27;mypack:shop&#x27;).on(&#x27;buy&#x27;, event =&gt; {
@@ -242,7 +259,7 @@ EnderFrameEvents.valueChanged(&#x27;mypack:shop&#x27;, event =&gt; {
   h1, p { margin: 0 0 6px; }
 &lt;/style&gt;
 &lt;h1&gt;Journal&lt;/h1&gt;
-&lt;input id=&quot;text&quot; data-model=&quot;text&quot;&gt; &lt;button id=&quot;add&quot; onclick=&quot;add&quot;&gt;Add&lt;/button&gt;
+&lt;input id=&quot;text&quot; data-model=&quot;text&quot;&gt; &lt;button id=&quot;add&quot; onclick=&quot;add&quot;&gt;Add&lt;/button&gt; &lt;button id=&quot;import&quot; onclick=&quot;import&quot;&gt;Import&lt;/button&gt;
 &lt;div data-for=&quot;note in notes&quot;&gt;
   &lt;p&gt;&lt;button onclick=&quot;remove:{{note.id}}&quot;&gt;x&lt;/button&gt; &lt;span&gt;{{note.text}}&lt;/span&gt;&lt;/p&gt;
 &lt;/div&gt;
@@ -259,6 +276,10 @@ KeyBindEvents.pressed(&#x27;journal&#x27;, event =&gt; {
       notes.push({ id: Date.now(), text: text })
       event.page.set({ notes: notes, text: &#x27;&#x27; })
     })
+    .on(&#x27;import&#x27;, event =&gt; event.page.chooseFile({ title: &#x27;Import notes&#x27;, extensions: [&#x27;txt&#x27;] }, file =&gt; {
+      file.text.split(&#x27;\n&#x27;).filter(line =&gt; line.trim()).forEach((line, i) =&gt; notes.push({ id: Date.now() + i, text: line.trim() }))
+      event.page.set(&#x27;notes&#x27;, notes)
+    }))
     .on(&#x27;remove&#x27;, event =&gt; {
       notes.splice(notes.findIndex(note =&gt; note.id == event.value), 1)
       event.page.set(&#x27;notes&#x27;, notes)
@@ -282,6 +303,7 @@ ClientEvents.tick(event =&gt; {
 <tr><td><code>EnderFrame.hud(&#x27;mypack:depth&#x27;, &#x27;depth&#x27;)</code>, <code>EnderFrame.clearHud(&#x27;depth&#x27;)</code></td><td>Shows a HUD with a name, and takes it away. The name is also the id of the page. Without a name there is one HUD, which the next one replaces.</td></tr>
 <tr><td><code>EnderFrame.hud(&#x27;mypack:depth&#x27;, &#x27;depth&#x27;, { front: true })</code>, <code>EnderFrame.notice(&#x27;&lt;p&gt;Saved&lt;/p&gt;&#x27;, 4)</code></td><td>In front of the open screen, and for some seconds, <a href="#section-4">as in server scripts</a>.</td></tr>
 <tr><td><code>EnderFrame.page(&#x27;mypack:journal&#x27;, &#x27;journal&#x27;)</code></td><td>A page that keeps its values while it is not shown. Show it with <code>page.open()</code> or <code>page.hud()</code>, take it away with <code>page.hide()</code>. It stays until <code>page.close()</code>.</td></tr>
+<tr><td><code>page.chooseFile({ title: &#x27;Import&#x27;, extensions: [&#x27;txt&#x27;] }, file =&gt; { … })</code></td><td>Lets the player choose a file of this computer. The function gets <code>file.name</code>, <code>file.text</code> and <code>file.size</code> (in bytes), and is not called when the player chooses none. <code>maxKilobytes</code> is the largest size, 8192 when it is not given. Only a page that is a file can ask, not HTML written in the script. The script never learns which other files there are.</td></tr>
 <tr><td><code>EnderFrame.find(&#x27;depth&#x27;)</code></td><td>The page with this id, or <code>null</code>.</td></tr>
 <tr><td><code>EnderFrame.item(stack)</code></td><td>An item as text, as in server scripts.</td></tr>
 <tr><td><code>EnderFrame.recipe(&#x27;minecraft:torch&#x27;)</code></td><td>A recipe, as in server scripts. In Minecraft 26.1 and later, only server scripts can read recipes.</td></tr>

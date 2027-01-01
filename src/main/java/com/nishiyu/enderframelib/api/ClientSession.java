@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.api;
 
 import com.nishiyu.enderframelib.api.state.EntityPose;
+import com.nishiyu.enderframelib.api.state.PageControl;
 import io.github.bulixengine.web.Document;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
@@ -64,6 +65,29 @@ public interface ClientSession {
      */
     @ApiStatus.AvailableSince("2.0")
     void setEntityPose(String elementId, @Nullable EntityPose pose);
+
+    /**
+     * Lets elements of the page be moved, open a menu, show a tooltip or pick a colour. One kind of control for the same elements is
+     * replaced. May be called from any thread; does nothing when the session is closed.
+     */
+    @ApiStatus.AvailableSince("2.0")
+    void addControl(PageControl control);
+
+    /** Takes away what {@link #addControl} added for the same kind and the same elements. */
+    @ApiStatus.AvailableSince("2.0")
+    void removeControl(PageControl control);
+
+    /**
+     * Lets the player choose a file of this computer in a screen of its own, and passes its name and what is in it to {@code receiver}, on the
+     * Minecraft thread and after this page is shown again. Nothing is called when the player does not choose one.
+     *
+     * <p>Only a page that is a file of a mod, of a resource pack of the player or of the {@code enderframelib} folder can ask. The page never
+     * sees which files there are, or where they are.</p>
+     *
+     * @return {@code false} when this page cannot ask: it came from the server, or from HTML written in Java
+     */
+    @ApiStatus.AvailableSince("2.0")
+    boolean chooseFile(FileChoice choice, Consumer<ChosenFile> receiver);
 
     /** Closes the session, dropping its DOM and timers. */
     void close();

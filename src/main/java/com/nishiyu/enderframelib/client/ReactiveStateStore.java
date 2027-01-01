@@ -1,6 +1,8 @@
 package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.api.state.EntityPose;
+import com.nishiyu.enderframelib.api.state.PageControl;
+import com.nishiyu.enderframelib.resource.ControlValues;
 import com.nishiyu.enderframelib.resource.EntityPoses;
 import com.nishiyu.enderframelib.resource.PageProblems;
 import io.github.bulixengine.host.View;
@@ -69,6 +71,7 @@ public class ReactiveStateStore {
         if (Objects.equals(prev, strVal)) return this;
         if (notifyWatchers) notifyWatchers(key, strVal);
         push(key);
+        controlChanged(key);
         return this;
     }
 
@@ -94,6 +97,7 @@ public class ReactiveStateStore {
         if (prev != null) {
             if (!prev.isEmpty()) notifyWatchers(key, "");
             push(key);
+            controlChanged(key);
         }
         if (lists.remove(key) != null) pushList(key);
         return this;
@@ -116,7 +120,9 @@ public class ReactiveStateStore {
     /** 閉じたセッションのストア {@code old} から、サーバーが送ったもののほかを引き継ぐ。もうここにある鍵は、ここの方が新しい。 */
     public void takeOver(ReactiveStateStore old) {
         old.values.forEach((key, value) -> {
-            if (!old.serverKeys.contains(key) && values.putIfAbsent(key, value) == null) push(key);
+            if (old.serverKeys.contains(key) || values.putIfAbsent(key, value) != null) return;
+            push(key);
+            controlChanged(key);
         });
         old.lists.forEach((key, rows) -> {
             if (!old.serverKeys.contains(key) && lists.putIfAbsent(key, rows) == null) pushList(key);
@@ -171,6 +177,20 @@ public class ReactiveStateStore {
         if (pose != null) set(EntityPoses.key(id), EntityPoses.text(pose));
         else remove(EntityPoses.key(id));
     }
+
+    /** ページの部品（値と一緒に運ぶ。{@link ControlValues}）。 */
+    public List<PageControl> controls() { return ControlValues.read(values); }
+
+    public void addControl(PageControl control) { set(ControlValues.key(control), ControlValues.text(control)); }
+
+    public void removeControl(PageControl control) { remove(ControlValues.key(control)); }
+
+    /** 部品が増えるか減るたびに、{@code then} を論理の側で呼ぶ。 */
+    void onControls(Runnable then) { controlsChanged = then; }
+
+    private volatile Runnable controlsChanged = () -> {};
+
+    private void controlChanged(String key) { if (ControlValues.isKey(key)) onLogic.accept(controlsChanged); }
 
     /** {@link #get} と同じ。値が 1 度も入っていなければ null。 */
     @Nullable String find(String key) {

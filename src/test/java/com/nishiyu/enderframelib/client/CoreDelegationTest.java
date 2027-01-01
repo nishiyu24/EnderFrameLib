@@ -64,8 +64,8 @@ public class CoreDelegationTest {
                 delegate.handleMouseClicked(center[0], center[1], 0, null, null);
                 delegate.handleMouseReleased(center[0], center[1], 0);
                 // 矢印下で 1 回進むと無効な B を飛ばして optgroup の C が選ばれ、Enter で確定する
-                delegate.handleKeyPressed(GLFW.GLFW_KEY_DOWN, 0, 0, null, null, null);
-                delegate.handleKeyPressed(GLFW.GLFW_KEY_ENTER, 0, 0, null, null, null);
+                delegate.handleKeyPressed(GLFW.GLFW_KEY_DOWN, 0, 0, null, null, null, null);
+                delegate.handleKeyPressed(GLFW.GLFW_KEY_ENTER, 0, 0, null, null, null, null);
                 String selected = SessionTesting.read(ClientWebManager.getSession(sessionId),
                         () -> ((HTMLSelectElement) fixture.node("s")).getValue());
                 assertEquals("c", selected, "無効な B は飛ばして optgroup の C を選択");
@@ -104,20 +104,20 @@ public class CoreDelegationTest {
                 List<String> changes = new ArrayList<>();
 
                 assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_BACKSPACE, 0, GLFW.GLFW_MOD_CONTROL,
-                        (id, v) -> changes.add(v), null, null));
+                        (id, v) -> changes.add(v), null, null, null));
                 assertEquals("foo ", page.getTextareaValue("ta"), "Ctrl+Backspace で単語ごと消える");
                 assertEquals(List.of("foo "), changes, "変わった値を画面へ知らせる");
 
                 page.setTextareaValue("ta", "  ab");
-                assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_ENTER, 0, 0, (id, v) -> changes.add(v), null, null));
+                assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_ENTER, 0, 0, (id, v) -> changes.add(v), null, null, null));
                 assertEquals("  ab\n", page.getTextareaValue("ta"), "Enter は改行を入れる");
 
-                assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_LEFT, 0, 0, null, null, null));
+                assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_LEFT, 0, 0, null, null, null, null));
                 assertEquals(4, session.view().input().edit().orElseThrow().selectionStart());
-                assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_F5, 0, 0, null, null, null),
+                assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_F5, 0, 0, null, null, null, null),
                         "編集中の欄はキーを全て受ける");
 
-                assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0, null, null, null));
+                assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0, null, null, null, null));
                 assertTrue(fixture.focusedId().isEmpty(), "Esc で編集を抜ける");
             } finally {
                 delegate.onClose();

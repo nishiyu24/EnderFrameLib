@@ -1,6 +1,8 @@
 package com.nishiyu.enderframelib.kubejs;
 
 import com.nishiyu.enderframelib.api.state.EntityPose;
+import com.nishiyu.enderframelib.api.state.PageControl;
+import com.nishiyu.enderframelib.resource.ControlValues;
 import com.nishiyu.enderframelib.resource.EntityPoses;
 import com.nishiyu.enderframelib.server.state.UiIds;
 import dev.latvian.mods.kubejs.script.KubeJSContext;
@@ -56,6 +58,27 @@ public abstract class ScriptPage {
         EntityPose pose = given.has("yaw") ? EntityPose.facing(given.number("yaw", 0)) : EntityPose.TURNING;
         pose = pose.withPitch(given.number("pitch", pose.pitchDegrees())).withScale(given.number("scale", pose.scale()));
         return given.flag("still", false) ? pose.asStill() : pose;
+    }
+
+    // ------------------------------------------------------------------ 部品（EF15-1）
+
+    @Info("Lets the player move elements like windows, by their title: page.window('#bag', '.title'). With the mouse, or with the arrow keys when the title has the focus. page.window('#bag', null) stops it.")
+    public ScriptPage window(KubeJSContext cx, String windows, @Nullable String handle) { return control(cx, PageControl.Kind.WINDOW, windows, handle); }
+
+    @Info("Opens a menu with a right click or the menu key: page.menu('.row', '.row-menu'). Write <menu class=\"row-menu\" popover> with buttons, in each row or once around them. page.menu('.row', null) stops it.")
+    public ScriptPage menu(KubeJSContext cx, String elements, @Nullable String menu) { return control(cx, PageControl.Kind.MENU, elements, menu); }
+
+    @Info("Shows a tooltip made of HTML: page.tooltip('#heart', '#heart-tip'). Write popover=\"manual\" on the tooltip. For plain text the title attribute is enough. page.tooltip('#heart', null) stops it.")
+    public ScriptPage tooltip(KubeJSContext cx, String elements, @Nullable String tooltip) { return control(cx, PageControl.Kind.TOOLTIP, elements, tooltip); }
+
+    @Info("Lets <input type=\"color\"> fields open a colour picker: page.colorPicker('#tint').")
+    public ScriptPage colorPicker(KubeJSContext cx, String fields) { return control(cx, PageControl.Kind.COLOR_PICKER, fields, ""); }
+
+    /** @param part 相手の要素（null なら外す） */
+    private ScriptPage control(KubeJSContext cx, PageControl.Kind kind, String elements, @Nullable String part) {
+        PageControl control = ScriptCall.checked(cx, () -> new PageControl(kind, elements, part == null ? "*" : part));
+        if (!isClosed()) store(ControlValues.key(control), part == null ? null : ControlValues.text(control));
+        return this;
     }
 
     @Info("The value of this key, or null.")

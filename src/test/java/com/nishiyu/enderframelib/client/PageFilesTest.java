@@ -66,6 +66,15 @@ class PageFilesTest {
     }
 
     @Test
+    @DisplayName("値で決まる名前は、値が入る前には探さない（EF15-2）")
+    void aNameThatWaitsForAValueIsNotMissing() {
+        int version = files.version();
+        assertEquals("", files.style("enderframelib:{{theme}}.css"), "null を返すと、エンジンが自分で探し、名前がおかしいとログに書く");
+        assertEquals(List.of(), problems.list());
+        assertEquals(version, files.version());
+    }
+
+    @Test
     @DisplayName("ページが使っているファイルを、名前と今の中身で答える（EF13-2）")
     void theUsedFilesAreReadAgain() {
         disk.put("mymod:a.css", "p{color:blue}");

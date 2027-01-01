@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
+import com.nishiyu.enderframelib.api.state.PageControl;
 import com.nishiyu.enderframelib.api.config.ConfigTexts;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import io.github.bulixengine.web.Element;
@@ -56,7 +57,7 @@ public class EnderConfigScreen extends AbstractEnderScreen {
     @Override
     protected String buildInitialHtml() {
         if (this.config == null) {
-            return "<html><body style=\"padding:24px;color:#f38ba8;\">" + ConfigTexts.html(this.texts.common("missing") + ": " + modId) + "</body></html>";
+            return "<html><body style=\"padding:24px;color:#ee9a94;\">" + ConfigTexts.html(this.texts.common("missing") + ": " + modId) + "</body></html>";
         }
         // ページを読み直しても（F5 ほか）下書きを今の設定で上書きしない（EF1-6）。欄へはこの後の状態の同期（data-model）がコピーする
         if (!this.draftFilled) {
@@ -80,6 +81,7 @@ public class EnderConfigScreen extends AbstractEnderScreen {
         onAction("cancel_config", this::cancelAndClose);
         onAction("reset_all", this::resetAllFields);
         onActionPrefix("reset_field:", this::resetSingleField);
+        addControl(PageControl.colorPicker("input[type=color]"));
         if (this.blocked != null) onActionPrefix(BlockedSites.ACTION, site -> {
             this.blocked.allow(site, state());
             onView(window -> BlockedSites.markAllowed(site, window));

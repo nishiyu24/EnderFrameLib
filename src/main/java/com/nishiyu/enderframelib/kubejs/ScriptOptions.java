@@ -3,7 +3,9 @@ package com.nishiyu.enderframelib.kubejs;
 import com.nishiyu.enderframelib.api.HudOptions;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -33,6 +35,18 @@ final class ScriptOptions {
     boolean has(String key) { return values.containsKey(key); }
 
     @Nullable Object get(String key) { return values.get(key); }
+
+    /** 文字の並び。1 つなら、そのまま書いてもよい。 */
+    List<String> texts(String key) {
+        Object value = values.get(key);
+        if (value == null) return List.of();
+        List<String> texts = new ArrayList<>();
+        for (Object each : value instanceof Iterable<?> many ? many : List.of(value)) {
+            if (!(ScriptValues.unwrapped(each) instanceof CharSequence text)) throw new IllegalArgumentException(key + " is a text or a list of texts, not " + value);
+            texts.add(text.toString());
+        }
+        return texts;
+    }
 
     float number(String key, float otherwise) {
         Object value = values.get(key);

@@ -34,7 +34,7 @@ class DocumentedCommandsTest {
     private static final Pattern PRE_OR_INLINE = Pattern.compile("<code[^>]*>(.*?)</code>", Pattern.DOTALL);
     private static final Pattern PLACEHOLDER = Pattern.compile("<([a-z_]+)(?:…|\\.\\.\\.)?>");
     /** クライアントが登録するコマンド。 */
-    private static final Set<String> CLIENT_ONLY = Set.of("ef debug", "ef settings", "ef dev desktop", "ef dev devkit", "ef dev problems", "ef dev test", "ef dev test shop", "ef dev ai", "ef dev ai on", "ef dev ai off", "ef dev test accept", "ef dev profile start", "ef dev profile report", "ef dev profile stop", "ef dev profile reset");
+    private static final Set<String> CLIENT_ONLY = Set.of("ef debug", "ef settings", "ef dev desktop", "ef dev themes", "ef dev devkit", "ef dev problems", "ef dev test", "ef dev test shop", "ef dev ai", "ef dev ai on", "ef dev ai off", "ef dev test accept", "ef dev profile start", "ef dev profile report", "ef dev profile stop", "ef dev profile reset");
     /** 書式の {@code <名前>} に入れる値。ID とチャンネルの名前には、文書が勧める {@code MOD:名前} を使う。 */
     private static final Map<String, String> SAMPLES = Map.ofEntries(
             Map.entry("targets", "@a"), Map.entry("players", "@a"), Map.entry("ui_id", "mymod:menu/shop"), Map.entry("template_id", "mymod:panel"),

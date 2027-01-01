@@ -1,10 +1,14 @@
 package com.nishiyu.enderframelib.client.boot;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.nishiyu.enderframelib.api.ChosenFile;
 import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
+import com.nishiyu.enderframelib.api.FileChoice;
 import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.api.state.EntityPose;
+import com.nishiyu.enderframelib.client.files.FileChooser;
+import com.nishiyu.enderframelib.api.state.PageControl;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.client.ClientLocalEnvProvider;
 import com.nishiyu.enderframelib.client.ClientScheduler;
@@ -154,6 +158,20 @@ public final class EnderFrameClientAPIImpl implements EnderFrameClientAPI {
             SessionContext session = ClientWebManager.getSession(id);
             if (session != null) session.stateStore().entityPose(elementId, pose);
         }
+
+        @Override
+        public void addControl(PageControl control) {
+            SessionContext session = ClientWebManager.getSession(id);
+            if (session != null) session.stateStore().addControl(control);
+        }
+
+        @Override
+        public void removeControl(PageControl control) {
+            SessionContext session = ClientWebManager.getSession(id);
+            if (session != null) session.stateStore().removeControl(control);
+        }
+
+        @Override public boolean chooseFile(FileChoice choice, Consumer<ChosenFile> receiver) { return FileChooser.ask(ClientWebManager.getSession(id), choice, receiver); }
 
         @Override
         public void setRunsWhenHidden(boolean runs) {

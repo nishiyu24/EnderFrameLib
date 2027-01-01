@@ -27,7 +27,7 @@ class KubeGuideTest {
     private static final Map<String, List<Class<?>>> SERVER = Map.of("EnderFrame", List.of(ServerPages.class), "menu", List.of(ScriptMenu.class), "slot", List.of(ScriptSlot.class),
             "page", List.of(ServerScriptPage.class, ScriptPage.class), "event", List.of(PageAction.class));
     private static final Map<String, List<Class<?>>> CLIENT = Map.of("EnderFrame", List.of(ClientPages.class), "page", List.of(ClientScriptPage.class, ScriptPage.class),
-            "event", List.of(PageAction.class));
+            "event", List.of(PageAction.class), "file", List.of(PickedFile.class));
     /** {@code KubeEvent} の口と、ページの話でない出来事（コマンドとブロックの登録・ログイン）の口。 */
     private static final Set<String> OF_OTHERS = Set.of("cancel", "register", "create", "has", "get", "keys", "values");
 
@@ -78,7 +78,7 @@ class KubeGuideTest {
             assertEquals(List.of(), missing, name + " の、手引きに無い口");
         });
         String client = guide(true);
-        for (Class<?> types : List.of(ClientPages.class, ClientScriptPage.class)) {
+        for (Class<?> types : List.of(ClientPages.class, ClientScriptPage.class, PickedFile.class)) {
             Set<String> own = names(types);
             own.removeAll(names(ScriptPage.class)); // サーバーのスクリプトのページと同じ口は、上で見た
             for (String method : own) assertTrue(Pattern.compile("[.>]" + method + "\\b").matcher(client).find(), types + " の " + method + " が、クライアントのスクリプトの節に無い");

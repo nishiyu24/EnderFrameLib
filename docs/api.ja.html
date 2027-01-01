@@ -20,7 +20,7 @@
 <h1>API の一覧</h1>
 <p class="intro">EnderFrameLib の公開の型と、その呼び出しを、1 行ずつの説明で並べています。くわしい説明は、IDE に出る Javadoc（英語）にあります。</p>
 <p class="languages"><a href="api.html" lang="en">English</a> · 日本語 · <a href="api.zh.html" lang="zh">中文</a></p>
-<p>ここにある型は、全て <code>com.nishiyu.enderframelib.api</code> の中にあります。クライアントの型は <code>.client</code>、設定は <code>.config</code>、<code>UIState</code> と <code>EntityPose</code> は <code>.state</code> です。ほかのパッケージは、どの版でも変わることがあります。</p>
+<p>ここにある型は、全て <code>com.nishiyu.enderframelib.api</code> の中にあります。クライアントの型は <code>.client</code>、設定は <code>.config</code>、<code>UIState</code>・<code>EntityPose</code>・<code>PageControl</code> は <code>.state</code> です。ほかのパッケージは、どの版でも変わることがあります。</p>
 <p>初めての人は<a href="getting-started.ja.html">使い始め</a>から読んでください。まとまった例は<a href="recipes.ja.html">よくある作り方</a>に、ページの HTML と CSS は <a href="ai-guide.md">AI 用の手引き</a>（英語。人が読んでも役に立ちます）にあります。</p>
 <h2 id="server">サーバーで使うもの</h2>
 <h3><code>EnderFrameAPI</code></h3>
@@ -134,6 +134,7 @@
 <tr><td><code>snapshot()</code></td><td>全ての値のコピー。</td></tr>
 <tr><td><code>toCompoundTag()</code><br /><code>load(tag)</code></td><td>全ての値を NBT にする・NBT から戻す。保存に使う。</td></tr>
 <tr><td><code>setEntityPose(elementId, pose)</code></td><td><code>&lt;mc-entity&gt;</code> の生き物の向き・大きさ・動くかどうか。<code>null</code> で、また回る。値と一緒に送り、保存する。</td></tr>
+<tr><td><code>addControl(control)</code><br /><code>removeControl(control)</code></td><td>要素を窓のように動かす・右クリックでメニューを出す・ツールチップを出す・色を選ぶ、を付ける・外す。<code>PageControl</code> を参照。</td></tr>
 <tr><td><code>onAction(actionName, handler)</code></td><td>プレイヤーが <code>onclick="server:名前"</code> を押したときに動く。値は <code>payload.getString("Value")</code>。クライアントから届くので、必ず確かめる。</td></tr>
 <tr><td><code>setAccessValidator(validator)</code></td><td>動作の前に毎回行う判定。</td></tr>
 <tr><td><code>dispatchAction(actionName, player, payload)</code></td><td>プレイヤーが押したのと同じに、動作の処理を呼ぶ。</td></tr>
@@ -163,6 +164,31 @@
 <tr><td><code>asStill()</code></td><td>どこも動かない。そのためにページを描き直すこともない。</td></tr>
 </tbody>
 </table>
+<h3><code>PageControl</code></h3>
+<p>ページの要素に付ける動き。<code>addControl</code> に渡す。要素は自分の HTML と CSS で書き、CSS のセレクターで指す。どれもキーボードだけで使え、ページの端からはみ出さず、ナレーターで読める。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>window(windows, handle)</code></td><td><code>windows</code> のそれぞれを、中の <code>handle</code> をつかんで動かす。フォーカスがあれば、矢印キーでも動く。</td></tr>
+<tr><td><code>menu(elements, menu)</code></td><td>右クリック・メニューキー・Shift+F10 で <code>menu</code> を出す。メニューには <code>popover</code> を書く。</td></tr>
+<tr><td><code>tooltip(elements, tooltip)</code></td><td>マウスを止めている間か、キーボードのフォーカスがある間に出す。ツールチップには <code>popover="manual"</code> を書く。文字だけなら <code>title</code> 属性で足りる。</td></tr>
+<tr><td><code>colorPicker(fields)</code></td><td><code>&lt;input type="color"&gt;</code> の欄で、色を選ぶ窓が開く。<code>data-model</code>・<code>oninput</code>・<code>onchange</code> が使える。</td></tr>
+<tr><td><code>new PageControl(kind, elements, part)</code></td><td>全ての部品を一度に渡す。ふつうは、上の 4 つを使う。</td></tr>
+</tbody>
+</table>
+
+<h3><code>PageControl.Kind</code></h3>
+<p><code>PageControl</code> の種類。</p>
+<table>
+<thead><tr><th>値</th><th>作る口</th></tr></thead>
+<tbody>
+<tr><td><code>WINDOW</code></td><td><code>window</code></td></tr>
+<tr><td><code>MENU</code></td><td><code>menu</code></td></tr>
+<tr><td><code>TOOLTIP</code></td><td><code>tooltip</code></td></tr>
+<tr><td><code>COLOR_PICKER</code></td><td><code>colorPicker</code></td></tr>
+</tbody>
+</table>
+
 <h3><code>PageMenu</code></h3>
 <p>ページのアイテムのスロット。<code>open(player, ui, menu)</code> に渡す。足した順に 0 から番号が付き、その後にプレイヤーの持ち物が続く。</p>
 <table>
@@ -252,6 +278,8 @@
 <tr><td><code>post(task)</code></td><td>ページのスレッドで動かす。</td></tr>
 <tr><td><code>requestAnimationFrame(callback)</code><br /><code>setTimeout(task, delayMs)</code><br /><code>setInterval(task, intervalMs)</code><br /><code>cancel(handle)</code></td><td>ブラウザと同じタイマー。ページと一緒に終わる。</td></tr>
 <tr><td><code>setEntityPose(elementId, pose)</code></td><td><code>&lt;mc-entity&gt;</code> の生き物の向き・大きさ・動くかどうか。</td></tr>
+<tr><td><code>addControl(control)</code><br /><code>removeControl(control)</code></td><td>要素を窓のように動かす・右クリックでメニューを出す・ツールチップを出す・色を選ぶ、を付ける・外す。<code>PageControl</code> を参照。</td></tr>
+<tr><td><code>chooseFile(choice, receiver)</code></td><td>プレイヤーに、手元のファイルを 1 つ選んでもらい、名前と中身を受け取る。使えるのは、MOD・プレイヤーのリソースパック・<code>enderframelib</code> フォルダーのファイルのページだけ。ほかのページでは <code>false</code> を返す。</td></tr>
 <tr><td><code>setRunsWhenHidden(runs)</code></td><td>見えない間も、ページを動かし続ける。</td></tr>
 <tr><td><code>close()</code></td><td>閉じる。</td></tr>
 </tbody>
@@ -332,11 +360,36 @@
 <tr><td><code>onView(task)</code></td><td>ページのスレッドで、DOM の全体を使って動かす。</td></tr>
 <tr><td><code>getCanvas(canvasId)</code><br /><code>getScene(sceneId)</code></td><td><code>&lt;canvas&gt;</code> に描く・<code>&lt;mc-scene&gt;</code> にブロックを置く。</td></tr>
 <tr><td><code>setEntityPose(id, pose)</code></td><td><code>&lt;mc-entity&gt;</code> の生き物の向き・大きさ・動くかどうか。</td></tr>
+<tr><td><code>addControl(control)</code><br /><code>removeControl(control)</code></td><td>要素を窓のように動かす・右クリックでメニューを出す・ツールチップを出す・色を選ぶ、を付ける・外す。<code>PageControl</code> を参照。</td></tr>
+<tr><td><code>chooseFile(choice, receiver)</code></td><td>プレイヤーに、手元のファイルを 1 つ選んでもらい、名前と中身を受け取る。使えるのは、MOD・プレイヤーのリソースパック・<code>enderframelib</code> フォルダーのファイルのページだけ。ほかのページでは <code>false</code> を返す。</td></tr>
 <tr><td><code>elementBounds(id)</code><br /><code>toScreenRect(webX, webY, webW, webH)</code><br /><code>getWebViewportBounds()</code><br /><code>getGuiScaleFactor()</code></td><td>場所と大きさ。CSS のピクセルと GUI の単位。</td></tr>
 <tr><td><code>getVirtualWidth()</code><br /><code>getVirtualHeight()</code></td><td>ページの大きさ（CSS のピクセル）。</td></tr>
 <tr><td><code>getWebSessionId()</code></td><td>セッションの ID。</td></tr>
 </tbody>
 </table>
+<h3><code>FileChoice</code></h3>
+<p><code>chooseFile</code> で選んでもらうファイル。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>of(extensions)</code></td><td>この拡張子のどれかのファイル（<code>"json"</code> など）。8 MiB まで。何も渡さなければ、全てのファイル。</td></tr>
+<tr><td><code>withTitle(title)</code></td><td>何のためのファイルか。一覧の上に出る。</td></tr>
+<tr><td><code>withMostBytes(mostBytes)</code><br /><code>MOST_BYTES</code></td><td>選べる大きさの上限と、指定できる最大（64 MiB）。</td></tr>
+<tr><td><code>allows(fileName)</code></td><td>この名前のファイルを選べるか。</td></tr>
+<tr><td><code>new FileChoice(title, extensions, mostBytes)</code></td><td>全ての部品を一度に渡す。ふつうは <code>of</code> から始める。</td></tr>
+</tbody>
+</table>
+
+<h3><code>ChosenFile</code></h3>
+<p>プレイヤーが選んだファイル。場所は分からない。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new ChosenFile(name, bytes)</code></td><td>フォルダーを除いた名前と、中身。</td></tr>
+<tr><td><code>text()</code></td><td>中身を文字（UTF-8）で。</td></tr>
+</tbody>
+</table>
+
 <h3><code>ScreenState</code></h3>
 <p>クライアントでの、ページの値。</p>
 <table>

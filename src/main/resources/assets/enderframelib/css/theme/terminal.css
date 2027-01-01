@@ -1,0 +1,24 @@
+/* EnderFrameLib のテーマ terminal: 文字の端末。枠は 1 本線、題は反転した札、ボタンは角括弧、棒は目盛り。等幅の書体だけで組む。骨組みは ../theme-classes.css */
+:root {
+  --bg-page: #0c0e0d; --bg-base: #0c0e0d; --bg-surface: #181c1a; --bg-elevated: #232927; --bg-slot: #181c1a; --border: #515b56;
+  --text-main: #d3d9d5; --text-sub: #97a19b; --accent: #86cfa0; --accent-hover: #a5ddb9; --on-accent: #0c0e0d;
+  --success: #86cfa0; --danger: #ef9a8d; --warning: #ddc074;
+  --button: #0c0e0d; --button-hover: #d3d9d5; --button-hover-text: #0c0e0d; --bar: #447f59; --font: monospace; --text: 13px; --radius: 0; --slot: #2b322f; --slot-hover: #414a46;
+}
+@media (max-width: 400px) { :root { --text: 9px; } }
+h1, h2, h3, h4, h5, h6, .mc-title, .markdown-alert-title, legend { font-weight: normal; font-size: 1em; }
+.mc-panel > .mc-title:first-child, .mc-window > .mc-title { display: table; margin: 0 0 0.8em; padding: 0 0.6em; border: none; background-color: #d3d9d5; color: #0c0e0d; }
+.mc-window > .mc-title { margin: 0; }
+.mc-card { background-color: transparent; border: 1px dashed var(--border); }
+/* 角括弧: 左右の線と、その端の短い線 */
+.mc-btn { border: solid var(--text-main); border-width: 0 1px; padding: 0.15em 0.8em; background-image: linear-gradient(var(--text-main), var(--text-main)), linear-gradient(var(--text-main), var(--text-main)), linear-gradient(var(--text-main), var(--text-main)), linear-gradient(var(--text-main), var(--text-main)); background-size: 5px 1px; background-position: 0 0, 100% 0, 0 100%, 100% 100%; background-repeat: no-repeat; }
+.mc-btn-primary, .mc-btn-primary:hover { background-color: var(--accent); background-image: none; border-color: var(--accent); color: #0c0e0d; }
+.mc-btn-danger { border-color: var(--text-main); }
+.mc-btn-danger:hover { background-color: var(--danger); color: #0c0e0d; }
+.mc-input { border: none; border-bottom: 1px solid var(--border); padding: 0.15em 0.4em; }
+.mc-slot { border-width: 1px; margin: 0 -1px -1px 0; }
+.mc-bar::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-image: linear-gradient(90deg, transparent 6px, #0c0e0d 6px); background-size: 7px 100%; }
+.mc-bar-label { z-index: 1; }
+th { border-bottom-color: #97a19b; } td { border-bottom: none; }
+code, kbd { padding: 0; background-color: transparent; border: none; color: var(--accent); }
+.markdown-alert-warning, .markdown-alert-note, .markdown-alert-tip, .markdown-alert-important, .markdown-alert-caution { background-color: transparent; border: 1px solid var(--border); }

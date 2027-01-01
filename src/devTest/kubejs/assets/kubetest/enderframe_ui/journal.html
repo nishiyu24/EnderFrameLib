@@ -4,7 +4,7 @@
   h1, p { margin: 0 0 6px; }
 </style>
 <h1>Journal</h1>
-<input id="text" data-model="text"> <button id="add" onclick="add">Add</button>
+<input id="text" data-model="text"> <button id="add" onclick="add">Add</button> <button id="import" onclick="import">Import</button>
 <div data-for="note in notes">
   <p><button onclick="remove:{{note.id}}">x</button> <span>{{note.text}}</span></p>
 </div>

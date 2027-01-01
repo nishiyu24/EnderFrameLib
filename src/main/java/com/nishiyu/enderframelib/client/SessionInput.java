@@ -5,7 +5,10 @@ import com.nishiyu.enderframelib.dom.DocumentDragDrop;
 import com.nishiyu.enderframelib.dom.DropSink;
 import com.nishiyu.enderframelib.dom.FieldChange;
 import com.nishiyu.enderframelib.dom.ImageTitles;
+import com.nishiyu.enderframelib.dom.control.ControlHint;
+import com.nishiyu.enderframelib.dom.control.PageControls;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
+import com.nishiyu.enderframelib.resource.ProblemKind;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.host.HitResult;
 import io.github.bulixengine.host.HostInput;
@@ -19,12 +22,14 @@ import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Event;
 import io.github.bulixengine.web.KeyboardEvent;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
@@ -60,6 +65,8 @@ public final class SessionInput {
     private volatile Gui gui = Gui.NONE;
     /** 今の文書の画像の名前（論理の側）。 */
     private @Nullable ImageTitles titles;
+    /** 今の文書の部品（論理の側）。 */
+    private @Nullable PageControls controls;
     /** 今押している修飾キーの読み口（Minecraft のマウスの知らせは修飾キーを運ばない。試験は替える）。 */
     IntSupplier modifiers = GlfwKeys::heldModifiers;
 
@@ -127,6 +134,7 @@ public final class SessionInput {
     public void move(double x, double y) {
         hoverFrame = null;
         session.send(HostInput.pointerMove(x, y, pointer()));
+        if (held) toControls(c -> c.moved(x, y));
     }
 
     /** ポインターが面を離れた。 */
@@ -144,7 +152,8 @@ public final class SessionInput {
         if (b == null) return false;
         held = true;
         hoverFrame = null;
-        return session.dispatch(() -> used(captured() || hitAt(x, y).isPresent()), HostInput.pointerMove(x, y, pointer()), HostInput.pointerButton(b, true, pointer())).consumed();
+        if (hitAt(x, y).isEmpty()) toControls(PageControls::pressedNothing);
+        return dispatch(() -> used(captured() || hitAt(x, y).isPresent()), HostInput.pointerMove(x, y, pointer()), HostInput.pointerButton(b, true, pointer())).consumed();
     }
 
     /** {@code (x, y)} で GLFW のボタン {@code button} を離す。 */
@@ -154,13 +163,14 @@ public final class SessionInput {
         held = false;
         hoverFrame = null;
         session.send(HostInput.pointerMove(x, y, pointer()), HostInput.pointerButton(b, false, pointer()));
+        toControls(c -> c.released(x, y));
     }
 
     /** ホイール（Minecraft の目盛り。上・左が正。ビューの口と同じ向き）。画面が使ったかを返す。 */
     public boolean wheel(double x, double y, double dx, double dy) {
         float step = com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig.CURRENT.scrollSensitivity / 30f; // 1 目盛りの量は利用者の設定
         hoverFrame = null;
-        return session.dispatch(() -> used(captured() || overScroller(x, y)), HostInput.pointerMove(x, y, pointer()), HostInput.wheel(dx * step, dy * step, pointer())).consumed();
+        return dispatch(() -> used(captured() || overScroller(x, y)), HostInput.pointerMove(x, y, pointer()), HostInput.wheel(dx * step, dy * step, pointer())).consumed();
     }
 
     /**
@@ -184,14 +194,39 @@ public final class SessionInput {
 
     /** GLFW のキーの押下・解放。ビューが使ったか（論理の側が塞がっていれば、欄を編集中か）を返す。 */
     public boolean key(int key, int scancode, int mods, boolean down, boolean repeat) {
-        return session.dispatch(this::editingSoFar, GlfwKeys.key(key, scancode, mods, down, repeat)).consumed();
+        return dispatch(this::editingSoFar, GlfwKeys.key(key, scancode, mods, down, repeat)).consumed();
     }
+
+    /** 答えを待っている Esc がある。 */
+    private volatile boolean escaping;
+
+    /**
+     * Esc の押下。ビューが使ったかを返す。論理の側が塞がっていれば、使ったと答えておき、処理してから、使わなかったときだけ {@code unused} を呼ぶ
+     * （Minecraft のスレッド）。すぐに「使わなかった」と答えると、開いているメニューの代わりに、画面が閉じる（EF15-1）。待っている間にもう 1 度押せば、
+     * 使わなかったと答える（ページが固まっていても、画面を閉じられる）。
+     */
+    public boolean escape(int scancode, int mods, Runnable unused) {
+        if (escaping) {
+            escaping = false;
+            return false;
+        }
+        escaping = true; // 列に入れる前に立てる（入れた途端に答えが来ることがある）
+        boolean[] waits = new boolean[1];
+        boolean used = session.dispatch(() -> used(waits[0] = true), result -> {
+            escaping = false;
+            if (result != null && !result.consumed()) ClientLogicThreads.toGame(unused);
+        }, GlfwKeys.key(GLFW.GLFW_KEY_ESCAPE, scancode, mods, true, false)).consumed();
+        if (!waits[0]) escaping = false;
+        return used;
+    }
+
+    private InputResult dispatch(Supplier<InputResult> fromFrame, HostInput... inputs) { return session.dispatch(fromFrame, result -> {}, inputs); }
 
     /** 文字の入力（変換していれば、その確定）。ビューが使ったか（欄を編集中か）を返す。 */
     public boolean text(String text) {
         if (text == null || text.isEmpty()) return false;
         composing(null, 0); // 終わりの知らせが、確定した文字の後に来ることがある
-        return session.dispatch(this::editingSoFar, HostInput.text(text)).consumed();
+        return dispatch(this::editingSoFar, HostInput.text(text)).consumed();
     }
 
     /** 変換の途中か（Minecraft のスレッド）。 */
@@ -279,7 +314,20 @@ public final class SessionInput {
         titles = ImageTitles.attach(doc, ItemSpecs::title, src -> session.screenHold() != null && src.startsWith("item:"));
         scenes.attach(doc);
         ZoomGestures.attach(doc, () -> PageZoom.on() && session.screenHold() != null ? session.screenHold().zoom() : null);
+        controls = PageControls.attach(doc, ClientLocalEnvProvider::translateKey, selector -> session.problems().add(ProblemKind.VALUE, selector, "not a CSS selector"));
+        controlsChanged();
     }
+
+    /** ページの部品が増えたか減った（論理の側）。 */
+    void controlsChanged() { if (controls != null) controls.update(session.stateStore().controls()); }
+
+    /** フレームを組んだ（論理の側）。 */
+    void framed(int width, int height) { if (controls != null) controls.sized(width, height); }
+
+    /** フォーカスのある要素の、部品としての使い方（論理の側）。 */
+    List<ControlHint> hints(Element focused) { return controls != null ? controls.hints(focused) : List.of(); }
+
+    private void toControls(Consumer<PageControls> task) { session.post(() -> { if (controls != null) task.accept(controls); }); }
 
     private void valueChanged(Event e) {
         if (!(e.getTarget() instanceof Element el)) return;

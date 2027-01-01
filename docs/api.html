@@ -20,7 +20,7 @@
 <h1>The API at a glance</h1>
 <p class="intro">Every public type of EnderFrameLib and what you can call on it, each with one line. The full text is in the Javadoc, which your IDE shows.</p>
 <p class="languages">English · <a href="api.ja.html" lang="ja">日本語</a> · <a href="api.zh.html" lang="zh">中文</a></p>
-<p>Everything here is below <code>com.nishiyu.enderframelib.api</code>: types for the client are in <code>.client</code>, settings in <code>.config</code>, <code>UIState</code> and <code>EntityPose</code> in <code>.state</code>. All other packages can change in any release.</p>
+<p>Everything here is below <code>com.nishiyu.enderframelib.api</code>: types for the client are in <code>.client</code>, settings in <code>.config</code>, <code>UIState</code>, <code>EntityPose</code> and <code>PageControl</code> in <code>.state</code>. All other packages can change in any release.</p>
 <p>New here? Begin with <a href="getting-started.html">Getting Started</a>. For whole examples, see the <a href="recipes.html">recipes</a>; for the HTML and CSS of a page, the <a href="ai-guide.md">guide for AI tools</a>, which people can read too.</p>
 <h2 id="server">On the server</h2>
 <h3><code>EnderFrameAPI</code></h3>
@@ -134,6 +134,7 @@
 <tr><td><code>snapshot()</code></td><td>A copy of all values.</td></tr>
 <tr><td><code>toCompoundTag()</code><br /><code>load(tag)</code></td><td>All values as NBT, and back. Use them to save a page.</td></tr>
 <tr><td><code>setEntityPose(elementId, pose)</code></td><td>Where the creature in an <code>&lt;mc-entity&gt;</code> looks, how big it is and whether it moves. <code>null</code> lets it turn again. Sent and saved with the values.</td></tr>
+<tr><td><code>addControl(control)</code><br /><code>removeControl(control)</code></td><td>Lets elements be moved like a window, open a menu with a right click, show a tooltip or pick a colour, and takes that away again. See <code>PageControl</code>.</td></tr>
 <tr><td><code>onAction(actionName, handler)</code></td><td>Runs when a player clicks <code>onclick="server:name"</code>. The value is <code>payload.getString("Value")</code>. Check it: it comes from the client.</td></tr>
 <tr><td><code>setAccessValidator(validator)</code></td><td>A check before every action.</td></tr>
 <tr><td><code>dispatchAction(actionName, player, payload)</code></td><td>Runs the handler of an action as if the player had clicked.</td></tr>
@@ -163,6 +164,31 @@
 <tr><td><code>asStill()</code></td><td>Nothing of it moves, and the page is not drawn again for it.</td></tr>
 </tbody>
 </table>
+<h3><code>PageControl</code></h3>
+<p>What elements of a page can do, for <code>addControl</code>. The elements are your own HTML and CSS, named with CSS selectors. All of it works with the keyboard alone, stays inside of the page, and is read by the narrator.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>window(windows, handle)</code></td><td>Each of <code>windows</code> is moved by its <code>handle</code>: with the mouse, or with the arrow keys when the handle has the focus.</td></tr>
+<tr><td><code>menu(elements, menu)</code></td><td>A right click, the menu key or Shift+F10 opens <code>menu</code>. Write <code>popover</code> on it.</td></tr>
+<tr><td><code>tooltip(elements, tooltip)</code></td><td>Shown while the mouse rests on an element, or the keyboard focus is on it. Write <code>popover="manual"</code> on the tooltip. For plain text, the <code>title</code> attribute is enough.</td></tr>
+<tr><td><code>colorPicker(fields)</code></td><td><code>&lt;input type="color"&gt;</code> fields open a colour picker. <code>data-model</code>, <code>oninput</code> and <code>onchange</code> work.</td></tr>
+<tr><td><code>new PageControl(kind, elements, part)</code></td><td>All parts at once. Usually you use one of the four above.</td></tr>
+</tbody>
+</table>
+
+<h3><code>PageControl.Kind</code></h3>
+<p>The kind of a <code>PageControl</code>.</p>
+<table>
+<thead><tr><th>Value</th><th>Made with</th></tr></thead>
+<tbody>
+<tr><td><code>WINDOW</code></td><td><code>window</code></td></tr>
+<tr><td><code>MENU</code></td><td><code>menu</code></td></tr>
+<tr><td><code>TOOLTIP</code></td><td><code>tooltip</code></td></tr>
+<tr><td><code>COLOR_PICKER</code></td><td><code>colorPicker</code></td></tr>
+</tbody>
+</table>
+
 <h3><code>PageMenu</code></h3>
 <p>The item slots of a page, for <code>open(player, ui, menu)</code>. Slots are numbered from 0 in the order you add them, and the inventory of the player follows.</p>
 <table>
@@ -252,6 +278,8 @@
 <tr><td><code>post(task)</code></td><td>Runs something on the thread of the page.</td></tr>
 <tr><td><code>requestAnimationFrame(callback)</code><br /><code>setTimeout(task, delayMs)</code><br /><code>setInterval(task, intervalMs)</code><br /><code>cancel(handle)</code></td><td>Timers, as in a browser. They end with the page.</td></tr>
 <tr><td><code>setEntityPose(elementId, pose)</code></td><td>Where the creature in an <code>&lt;mc-entity&gt;</code> looks, how big it is and whether it moves.</td></tr>
+<tr><td><code>addControl(control)</code><br /><code>removeControl(control)</code></td><td>Lets elements be moved like a window, open a menu with a right click, show a tooltip or pick a colour, and takes that away again. See <code>PageControl</code>.</td></tr>
+<tr><td><code>chooseFile(choice, receiver)</code></td><td>Lets the player choose a file of this computer, and passes its name and what is in it. Only for pages that are files of a mod, of a resource pack of the player or of the <code>enderframelib</code> folder; for others it answers <code>false</code>.</td></tr>
 <tr><td><code>setRunsWhenHidden(runs)</code></td><td>Keeps the page working while nobody sees it.</td></tr>
 <tr><td><code>close()</code></td><td>Closes it.</td></tr>
 </tbody>
@@ -332,11 +360,36 @@
 <tr><td><code>onView(task)</code></td><td>Runs something with the whole DOM, on the thread of the page.</td></tr>
 <tr><td><code>getCanvas(canvasId)</code><br /><code>getScene(sceneId)</code></td><td>Draws on a <code>&lt;canvas&gt;</code>, and fills an <code>&lt;mc-scene&gt;</code>.</td></tr>
 <tr><td><code>setEntityPose(id, pose)</code></td><td>Where the creature in an <code>&lt;mc-entity&gt;</code> looks, how big it is and whether it moves.</td></tr>
+<tr><td><code>addControl(control)</code><br /><code>removeControl(control)</code></td><td>Lets elements be moved like a window, open a menu with a right click, show a tooltip or pick a colour, and takes that away again. See <code>PageControl</code>.</td></tr>
+<tr><td><code>chooseFile(choice, receiver)</code></td><td>Lets the player choose a file of this computer, and passes its name and what is in it. Only for pages that are files of a mod, of a resource pack of the player or of the <code>enderframelib</code> folder; for others it answers <code>false</code>.</td></tr>
 <tr><td><code>elementBounds(id)</code><br /><code>toScreenRect(webX, webY, webW, webH)</code><br /><code>getWebViewportBounds()</code><br /><code>getGuiScaleFactor()</code></td><td>Where things are: in CSS pixels, and in GUI units.</td></tr>
 <tr><td><code>getVirtualWidth()</code><br /><code>getVirtualHeight()</code></td><td>The size of the page in CSS pixels.</td></tr>
 <tr><td><code>getWebSessionId()</code></td><td>The id of the session.</td></tr>
 </tbody>
 </table>
+<h3><code>FileChoice</code></h3>
+<p>Which file <code>chooseFile</code> asks for.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>of(extensions)</code></td><td>Files with one of these extensions, such as <code>"json"</code>, up to 8 MiB. Without one, every file.</td></tr>
+<tr><td><code>withTitle(title)</code></td><td>What the file is for, above the list.</td></tr>
+<tr><td><code>withMostBytes(mostBytes)</code><br /><code>MOST_BYTES</code></td><td>The largest file that can be chosen, and the largest that you can ask for (64 MiB).</td></tr>
+<tr><td><code>allows(fileName)</code></td><td>Whether a file with this name can be chosen.</td></tr>
+<tr><td><code>new FileChoice(title, extensions, mostBytes)</code></td><td>All parts at once. Usually you begin with <code>of</code>.</td></tr>
+</tbody>
+</table>
+
+<h3><code>ChosenFile</code></h3>
+<p>The file that the player chose. Where it is stays unknown.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new ChosenFile(name, bytes)</code></td><td>Its name without the folder, and what is in it.</td></tr>
+<tr><td><code>text()</code></td><td>What is in it, as text (UTF-8).</td></tr>
+</tbody>
+</table>
+
 <h3><code>ScreenState</code></h3>
 <p>The values of a page on the client.</p>
 <table>

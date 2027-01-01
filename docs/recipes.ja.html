@@ -20,6 +20,8 @@
 <a href="#settings">設定の画面</a>
 <a href="#recipe">レシピ</a>
 <a href="#channel">全員に見せる数字</a>
+<a href="#controls">窓・メニュー・色</a>
+<a href="#themes">テーマ</a>
 <a href="#patterns">ページの小さな工夫</a>
 <a href="#translations">翻訳</a>
 <a href="#next">うまく動かないとき</a>
@@ -45,6 +47,8 @@
 <tr><td>アイテムの作り方</td><td><a href="#recipe">レシピ</a></td></tr>
 <tr><td>大勢に見せる、同じ数字</td><td><a href="#channel">全員に見せる数字</a></td></tr>
 <tr><td>タブ、押す前の確認、バー</td><td><a href="#patterns">ページの小さな工夫</a></td></tr>
+<tr><td>動かせる窓、右クリックのメニュー、ツールチップ、色、手元のファイル</td><td><a href="#controls">窓・メニュー・ツールチップ・色・ファイル</a></td></tr>
+<tr><td>ページの見た目を替える</td><td><a href="#themes">テーマ</a></td></tr>
 <tr><td>いくつもの言語</td><td><a href="#translations">翻訳</a></td></tr>
 <tr><td>アイテムのツールチップや、持ち物の横に出すページ</td><td><a href="client-and-hybrid.html#section-7">アイテムのツールチップ</a>、<a href="client-and-hybrid.html#section-6">画面の一部に置くページ</a>（英語）</td></tr>
 <tr><td>ホログラムや、手に持ったアイテムに映すページ</td><td><a href="headless-state.html">機械の画面とワールドの画面</a>（英語）</td></tr>
@@ -646,6 +650,129 @@ public final class Stats {
   Players: &lt;span data-bind=&quot;players&quot;&gt;0&lt;/span&gt;, day &lt;span data-bind=&quot;day&quot;&gt;0&lt;/span&gt;
 &lt;/p&gt;
 </code></pre>
+
+<h2 id="controls">窓・メニュー・ツールチップ・色・ファイル</h2>
+<p>要素は、自分の HTML で書きます。<code>addControl</code> が、プレイヤーのできることを足します。サーバーのページでも、<code>UIState</code> の <code>addControl</code> で同じように使えます。</p>
+<pre><code class="language-html">&lt;!-- assets/mymod/enderframe_ui/bags.html --&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;enderframelib:{{theme}}.css&quot;&gt;
+&lt;style&gt;
+  body { height: 100vh; }
+  .mc-window { position: absolute; left: 16px; top: 16px; width: 200px; }
+  .inside { padding: 8px; }
+&lt;/style&gt;
+&lt;section id=&quot;bag&quot; class=&quot;mc-window&quot;&gt;
+  &lt;h2 class=&quot;mc-title&quot;&gt;Bag&lt;/h2&gt;
+  &lt;div class=&quot;inside&quot;&gt;
+    &lt;div data-for=&quot;item in items&quot;&gt;
+      &lt;div class=&quot;row mc-card&quot; tabindex=&quot;0&quot;&gt;{{item.name}}&lt;menu class=&quot;mc-menu&quot; popover&gt;&lt;button onclick=&quot;drop:{{item.id}}&quot;&gt;Drop&lt;/button&gt;&lt;/menu&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;p&gt;&lt;label&gt;Tint &lt;input id=&quot;tint&quot; type=&quot;color&quot; data-model=&quot;tint&quot;&gt;&lt;/label&gt;&lt;/p&gt;
+    &lt;button class=&quot;mc-btn&quot; onclick=&quot;import&quot;&gt;Import&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/section&gt;
+&lt;div id=&quot;tint-tip&quot; class=&quot;mc-tooltip&quot; popover=&quot;manual&quot;&gt;&lt;b&gt;Tint&lt;/b&gt;&lt;br&gt;The colour of the bag&lt;/div&gt;
+</code></pre>
+<pre><code class="language-java">package com.example.mymod;
+
+import com.nishiyu.enderframelib.api.FileChoice;
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
+import com.nishiyu.enderframelib.api.state.PageControl;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+
+public class BagsScreen extends AbstractEnderScreen {
+    private final List&lt;String&gt; items = new ArrayList&lt;&gt;(List.of(&quot;Ores&quot;, &quot;Food&quot;));
+
+    public BagsScreen() {
+        super(Component.literal(&quot;Bags&quot;), &quot;mymod:bags&quot;, 320, 240);
+        setHtmlResource(ResourceLocation.fromNamespaceAndPath(&quot;mymod&quot;, &quot;enderframe_ui/bags.html&quot;));
+        state().set(&quot;theme&quot;, &quot;vanilla&quot;).set(&quot;tint&quot;, &quot;#3c44aa&quot;);
+    }
+
+    @Override
+    protected void registerWebActions() {
+        addControl(PageControl.window(&quot;#bag&quot;, &quot;.mc-title&quot;)); // moved by its title
+        addControl(PageControl.menu(&quot;.row&quot;, &quot;.mc-menu&quot;));    // right click, or the menu key
+        addControl(PageControl.tooltip(&quot;#tint&quot;, &quot;#tint-tip&quot;));
+        addControl(PageControl.colorPicker(&quot;#tint&quot;));
+        showItems();
+        onActionPrefix(&quot;drop:&quot;, id -&gt; {
+            items.remove(Integer.parseInt(id));
+            showItems();
+        });
+        onAction(&quot;import&quot;, () -&gt; chooseFile(FileChoice.of(&quot;txt&quot;), file -&gt; {
+            items.addAll(file.text().lines().filter(line -&gt; !line.isBlank()).toList());
+            showItems();
+        }));
+    }
+
+    private void showItems() {
+        List&lt;Map&lt;String, String&gt;&gt; rows = new ArrayList&lt;&gt;();
+        for (int i = 0; i &lt; items.size(); i++) rows.add(Map.of(&quot;id&quot;, Integer.toString(i), &quot;name&quot;, items.get(i)));
+        state().setList(&quot;items&quot;, rows);
+    }
+}
+</code></pre>
+<ul>
+<li><strong>窓</strong>: マウスで動かせます。題にフォーカスがあれば、矢印キーでも動きます。最後に使った窓が、手前に出ます。</li>
+<li><strong>メニュー</strong>: <code>popover</code> を書きます。行ごとに持たせても、全ての行で 1 つを使ってもかまいません。ワールドの画面では、右クリックのメニューは使えません。マウスのどちらのボタンも、押す操作になるためです。</li>
+<li><strong>ツールチップ</strong>: <code>popover="manual"</code> を書きます。文字だけなら、<code>title</code> 属性で足ります。</li>
+<li><strong>色</strong>: 値は <code>#3c44aa</code> のような文字です。<code>oninput</code> は選んでいる間ずっと、<code>onchange</code> は窓を閉じたときに動きます。</li>
+<li><strong>ファイル</strong>: プレイヤーが、ライブラリの画面で選びます。ページに届くのは、名前と中身だけです。頼めるのは、クライアントにあるファイルのページだけで、サーバーのページからは頼めません。</li>
+<li>どれも、キーボードだけで使え、ページの端からはみ出さず、ナレーターで読めます。</li>
+</ul>
+
+<h2 id="themes">テーマ</h2>
+<p>テーマは、ふつうの要素と、いくつかのクラスの見た目を決めます。ページの初めに、1 つ書きます。</p>
+<pre><code class="language-html">&lt;link rel=&quot;stylesheet&quot; href=&quot;enderframelib:vanilla.css&quot;&gt;
+</code></pre>
+<p>16 個あります。クラスと変数の名前は、どのテーマでも同じです。ページを直さずに、テーマだけを替えられます。</p>
+<table>
+<thead><tr><th>テーマ</th><th>見た目</th></tr></thead>
+<tbody>
+<tr><td><code>dark</code></td><td>黒鉛色。主ボタンは白</td></tr>
+<tr><td><code>light</code></td><td>白い紙と細い線</td></tr>
+<tr><td><code>vanilla</code></td><td>Minecraft のチェストやかまどの画面</td></tr>
+<tr><td><code>stone</code></td><td>Minecraft のポーズと設定のメニュー</td></tr>
+<tr><td><code>oak</code></td><td>オークの板と、濃い木の枠</td></tr>
+<tr><td><code>copper</code></td><td>切り込み入りの銅と緑青</td></tr>
+<tr><td><code>nether</code></td><td>ネザーレンガの枠と、魂の炎の青</td></tr>
+<tr><td><code>ender</code></td><td>エンドストーンとプルプァ</td></tr>
+<tr><td><code>brass</code></td><td>真鍮の縁とびょうの付いた、鉄の機械</td></tr>
+<tr><td><code>slate</code></td><td>灰色の、間を詰めたツールの画面</td></tr>
+<tr><td><code>forest</code></td><td>緑の地に、紙の掲示</td></tr>
+<tr><td><code>paper</code></td><td>罫線と明朝の帳面</td></tr>
+<tr><td><code>blueprint</code></td><td>青地に白い線の図面</td></tr>
+<tr><td><code>terminal</code></td><td>文字の端末</td></tr>
+<tr><td><code>sakura</code></td><td>線の無い、丸い薄紅の面</td></tr>
+<tr><td><code>contrast</code></td><td>白と黒と太い線。一番見分けやすい</td></tr>
+</tbody>
+</table>
+<p><code>vanilla</code> と <code>stone</code> は CSS だけで描いているので、リソースパックを入れても変わりません。<code>vanilla</code>・<code>stone</code>・<code>oak</code>・<code>copper</code>・<code>nether</code>・<code>ender</code> は、Minecraft の書体を使います。Minecraft 26.x ではこの書体がまだ出ず、ふつうの書体になります。</p>
+<p>クラスは次のとおりです。</p>
+<table>
+<thead><tr><th>クラス</th><th>使う所</th></tr></thead>
+<tbody>
+<tr><td><code>mc-panel</code>・<code>mc-card</code></td><td>枠と、その中の枠</td></tr>
+<tr><td><code>mc-title</code></td><td>見出し</td></tr>
+<tr><td><code>mc-btn</code></td><td>ボタン。一番大事なものには、<code>mc-btn-primary</code> か <code>mc-btn-danger</code> を一緒に付ける</td></tr>
+<tr><td><code>mc-input</code></td><td>文字の欄か <code>&lt;select&gt;</code></td></tr>
+<tr><td><code>mc-window</code></td><td>窓。中の <code>mc-title</code> が題になる</td></tr>
+<tr><td><code>mc-menu</code>・<code>mc-tooltip</code></td><td>メニューとツールチップ。<code>popover</code> と一緒に使う</td></tr>
+<tr><td><code>mc-slot</code>・<code>mc-bar</code></td><td><code>&lt;mc-slot&gt;</code> と <code>&lt;mc-bar&gt;</code> のスロットとバー</td></tr>
+</tbody>
+</table>
+<ul>
+<li>自分の要素には、テーマの色を使います: <code>var(--bg-base)</code>・<code>--bg-surface</code>・<code>--bg-elevated</code>・<code>--bg-slot</code>・<code>--border</code>・<code>--text-main</code>・<code>--text-sub</code>・<code>--accent</code>（上の文字は <code>--on-accent</code>）・<code>--success</code>・<code>--danger</code>・<code>--warning</code>。</li>
+<li><code>--pixel</code> は、Minecraft の GUI の 1 画素です。ふつうは <code>2px</code>、コンテナ画面のような幅 400px までのページでは <code>1px</code> です。自分の寸法にも使えます。<code>width: calc(18 * var(--pixel))</code> は、スロットと同じ幅です。</li>
+<li>テーマの一部だけを変えるには、<code>&lt;link&gt;</code> の後の <code>&lt;style&gt;</code> で変数を決めます: <code>--text</code>（文字の大きさ）・<code>--pad</code>・<code>--radius</code>・<code>--primary</code> と <code>--on-primary</code>（主ボタン）・<code>--button</code>・<code>--field</code>・<code>--slot</code>・<code>--bar</code>。</li>
+<li>プレイヤーに選ばせるには、上の例のように <code>href="enderframelib:{{theme}}.css"</code> と書き、値 <code>theme</code> に名前を入れます。ページはすぐに替わります。</li>
+<li><code>vanilla</code> と <code>stone</code> のページは、インベントリのように、枠の外が透けています。文字は、全て <code>mc-panel</code> の中に置いてください。</li>
+<li>全てを見比べるには、<a href="commands-and-devkit.html#section-3">DevTools</a> を入れて、<code>/ef dev themes</code> と打ちます。</li>
+</ul>
 
 <h2 id="patterns">ページの小さな工夫</h2>
 <p>どれも、Java のコードは要りません。</p>

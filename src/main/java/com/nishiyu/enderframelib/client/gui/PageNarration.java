@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.client.gui;
 import com.nishiyu.enderframelib.client.PageSpeech;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.dom.SpokenElement;
+import com.nishiyu.enderframelib.dom.control.ControlHint;
 import io.github.bulixengine.host.ElementHandle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.narration.NarratedElementType;
@@ -12,6 +13,8 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -68,9 +71,26 @@ final class PageNarration {
         NarrationElementOutput page = output.nest(), here = deeper ? page.nest() : page;
         here.add(NarratedElementType.TITLE, sentence(words));
         if (!words.description().isEmpty()) here.add(NarratedElementType.HINT, words.description());
-        Component usage = usage(words.role());
-        if (usage != null) page.add(NarratedElementType.USAGE, usage);
+        List<Component> usage = usage(speech);
+        // 1 つの文にして渡す（並びのまま渡すと、Minecraft は中身が同じでも、変わったとみなして読み直す）
+        if (!usage.isEmpty()) page.add(NarratedElementType.USAGE, CommonComponents.joinForNarration(usage.toArray(Component[]::new)));
         return true;
+    }
+
+    /** 使い方: 要素の種類のものと、部品（EF15-1）のもの。 */
+    static List<Component> usage(PageSpeech speech) {
+        List<Component> all = new ArrayList<>();
+        Component own = speech.hints().contains(ControlHint.COLOR) ? null : usage(speech.words().role()); // 色の欄は、打つ欄ではない
+        if (own != null) all.add(own);
+        for (ControlHint hint : speech.hints()) {
+            all.add(switch (hint) {
+                case WINDOW -> own("usage.window");
+                case MENU -> own("usage.menu");
+                case COLOR -> own("usage.color");
+                case SLIDER -> own("usage.slider");
+            });
+        }
+        return all;
     }
 
     /** 「音量 スライダー: 50」のような 1 文。Minecraft に同じ文があるもの（ボタン・タブ・入力欄）は、それを使う（どの言語にもある）。 */

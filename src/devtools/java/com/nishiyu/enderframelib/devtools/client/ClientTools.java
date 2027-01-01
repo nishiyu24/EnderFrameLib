@@ -35,6 +35,7 @@ public final class ClientTools {
         events.aboveEverything(ai::connected, ai::sign); // パネルより手前
         EnderFrameClientAPI.get().addCommand(DevTools.MODID, "dev", (dev, context) -> dev
                 .then(literal("desktop").executes(run -> openDesktop()))
+                .then(literal("themes").executes(run -> openThemes()))
                 .then(literal("devkit").executes(run -> devkit.export(Answer.to(run.getSource()))))
                 .then(literal("problems").executes(run -> {
                     problems.list(line -> run.getSource().sendSuccess(() -> line, false));
@@ -48,6 +49,12 @@ public final class ClientTools {
     static int openDesktop() {
         Minecraft mc = Minecraft.getInstance();
         mc.tell(() -> mc.setScreen(new LinuxDesktopScreen())); // チャットの画面が閉じた後
+        return 1;
+    }
+
+    static int openThemes() {
+        Minecraft mc = Minecraft.getInstance();
+        mc.tell(() -> mc.setScreen(new ThemesScreen()));
         return 1;
     }
 

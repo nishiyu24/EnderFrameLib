@@ -9,6 +9,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.stream.Collectors;
 
 /**
  * Web開発者向け「ブラウザプレビュー＆Web標準DevKit」エクスポーター。
@@ -45,7 +46,7 @@ public final class WebDevKitExporter {
 
         write(outDir.resolve(MINECRAFT_CSS_FILE), McResources.readClasspath(MINECRAFT_CSS));
         for (String theme : McResources.THEMES) {
-            write(outDir.resolve(themeFile(theme)), McResources.readClasspath(McResources.themePath(theme)));
+            write(outDir.resolve(themeFile(theme)), McResources.theme("enderframelib:" + theme + ".css"));
         }
         write(outDir.resolve("enderframe-devkit.css"), readResource(DEV_KIT_CSS));
         write(outDir.resolve("enderframe-devkit.js"), readResource(DEV_KIT_JS));
@@ -64,7 +65,8 @@ public final class WebDevKitExporter {
     }
 
     static String buildPlaygroundHtml() {
-        return readResource(PLAYGROUND_HTML);
+        String options = McResources.THEMES.stream().map(theme -> "<option>" + theme + "</option>").collect(Collectors.joining("\n                "));
+        return readResource(PLAYGROUND_HTML).replaceFirst("<option>dark</option><!--.*?-->", options);
     }
 
     /** {@link #buildPlaygroundHtml} などが読む同梱の資源（無ければ空。警告を出す）。 */

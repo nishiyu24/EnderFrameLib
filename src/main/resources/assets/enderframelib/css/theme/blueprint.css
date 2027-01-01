@@ -1,0 +1,19 @@
+/* EnderFrameLib のテーマ blueprint: 青焼きの図面。方眼の地に白い線だけで描き、二重の枠と破線で分ける。塗るのは主ボタンだけ。骨組みは ../theme-classes.css */
+:root {
+  --bg-page: #1b4a78; --bg-base: #1b4a78; --bg-surface: #1b4a78; --bg-elevated: #2a5b8b; --bg-slot: #174069; --border: #8fb2d2;
+  --text-main: #f2f7fb; --text-sub: #c2d6e8; --accent: #ffffff; --accent-hover: #dbe8f3; --on-accent: #163c62;
+  --success: #b9ecc4; --danger: #ffd0c9; --warning: #ffe3a1;
+  --button: #1b4a78; --button-hover: #2a5b8b; --field: #174069; --bar: #4479ae; --radius: 0; --slot: #24588a; --slot-hover: #3a70a4;
+}
+html { background-image: linear-gradient(rgba(255, 255, 255, 0.11) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.11) 1px, transparent 1px), linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px); background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px; }
+body { background-color: transparent; }
+.mc-panel { border-color: #d5e4f0; box-shadow: inset 0 0 0 3px #1b4a78, inset 0 0 0 4px rgba(213, 228, 240, 0.4); }
+.mc-title { font-weight: normal; }
+.mc-panel > .mc-title:first-child { padding-bottom: 0.4em; border-bottom: 1px solid #d5e4f0; }
+.mc-card { border: 1px dashed #8fb2d2; }
+.mc-btn-danger { border-color: #ffd0c9; }
+.mc-btn-danger:hover { color: #163c62; }
+.mc-slot { border-width: 1px; margin: 0 -1px -1px 0; border-color: #6d97bd; }
+.mc-bar { border: 1px solid #d5e4f0; box-sizing: border-box; }
+.mc-window { border-style: dashed; }
+.markdown-alert-warning, .markdown-alert-note, .markdown-alert-tip, .markdown-alert-important, .markdown-alert-caution { border: 1px dashed var(--border); }

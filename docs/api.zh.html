@@ -20,7 +20,7 @@
 <h1>API 一览</h1>
 <p class="intro">EnderFrameLib 的所有公开类型及其调用，每项一行说明。完整说明见 IDE 中显示的 Javadoc（英文）。</p>
 <p class="languages"><a href="api.html" lang="en">English</a> · <a href="api.ja.html" lang="ja">日本語</a> · 中文</p>
-<p>这里的所有类型都在 <code>com.nishiyu.enderframelib.api</code> 之下：客户端类型在 <code>.client</code>，设置在 <code>.config</code>，<code>UIState</code> 和 <code>EntityPose</code> 在 <code>.state</code>。其他包在任何版本中都可能改变。</p>
+<p>这里的所有类型都在 <code>com.nishiyu.enderframelib.api</code> 之下：客户端类型在 <code>.client</code>，设置在 <code>.config</code>，<code>UIState</code>、<code>EntityPose</code> 和 <code>PageControl</code> 在 <code>.state</code>。其他包在任何版本中都可能改变。</p>
 <p>初次使用请先阅读<a href="getting-started.zh.html">入门</a>。完整示例见<a href="recipes.zh.html">常见做法</a>；页面的 HTML 与 CSS 见 <a href="ai-guide.md">AI 指南</a>（英文，人也可以阅读）。</p>
 <h2 id="server">服务器端</h2>
 <h3><code>EnderFrameAPI</code></h3>
@@ -134,6 +134,7 @@
 <tr><td><code>snapshot()</code></td><td>所有数值的副本。</td></tr>
 <tr><td><code>toCompoundTag()</code><br /><code>load(tag)</code></td><td>把所有数值转成 NBT，以及从 NBT 恢复。用于保存。</td></tr>
 <tr><td><code>setEntityPose(elementId, pose)</code></td><td><code>&lt;mc-entity&gt;</code> 中生物的朝向、大小以及是否活动。传入 <code>null</code> 则重新旋转。随数值一起发送和保存。</td></tr>
+<tr><td><code>addControl(control)</code><br /><code>removeControl(control)</code></td><td>让元素可以像窗口一样移动、右键打开菜单、显示提示框或选择颜色，也可以再去掉。见 <code>PageControl</code>。</td></tr>
 <tr><td><code>onAction(actionName, handler)</code></td><td>玩家点击 <code>onclick="server:名称"</code> 时执行。值为 <code>payload.getString("Value")</code>。它来自客户端，务必检查。</td></tr>
 <tr><td><code>setAccessValidator(validator)</code></td><td>每次动作之前的检查。</td></tr>
 <tr><td><code>dispatchAction(actionName, player, payload)</code></td><td>如同玩家点击一样执行动作的处理。</td></tr>
@@ -163,6 +164,31 @@
 <tr><td><code>asStill()</code></td><td>完全不动，页面也不会因它而重新绘制。</td></tr>
 </tbody>
 </table>
+<h3><code>PageControl</code></h3>
+<p>页面元素可以做的事，传给 <code>addControl</code>。元素用你自己的 HTML 和 CSS 编写，用 CSS 选择器指定。全部都能只用键盘操作，不会超出页面边缘，复述功能也会读出。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>window(windows, handle)</code></td><td>用 <code>handle</code> 移动每个 <code>windows</code>：可以用鼠标，手柄获得焦点时也可以用方向键。</td></tr>
+<tr><td><code>menu(elements, menu)</code></td><td>右键、菜单键或 Shift+F10 打开 <code>menu</code>。在菜单上写 <code>popover</code>。</td></tr>
+<tr><td><code>tooltip(elements, tooltip)</code></td><td>鼠标停在元素上或键盘焦点在其上时显示。在提示框上写 <code>popover="manual"</code>。只有文字时用 <code>title</code> 属性即可。</td></tr>
+<tr><td><code>colorPicker(fields)</code></td><td><code>&lt;input type="color"&gt;</code> 会打开取色器。<code>data-model</code>、<code>oninput</code> 和 <code>onchange</code> 都可用。</td></tr>
+<tr><td><code>new PageControl(kind, elements, part)</code></td><td>一次给出全部内容。通常使用上面四个之一。</td></tr>
+</tbody>
+</table>
+
+<h3><code>PageControl.Kind</code></h3>
+<p><code>PageControl</code> 的种类。</p>
+<table>
+<thead><tr><th>值</th><th>由此创建</th></tr></thead>
+<tbody>
+<tr><td><code>WINDOW</code></td><td><code>window</code></td></tr>
+<tr><td><code>MENU</code></td><td><code>menu</code></td></tr>
+<tr><td><code>TOOLTIP</code></td><td><code>tooltip</code></td></tr>
+<tr><td><code>COLOR_PICKER</code></td><td><code>colorPicker</code></td></tr>
+</tbody>
+</table>
+
 <h3><code>PageMenu</code></h3>
 <p>页面的物品槽，传给 <code>open(player, ui, menu)</code>。按添加顺序从 0 编号，之后是玩家的物品栏。</p>
 <table>
@@ -252,6 +278,8 @@
 <tr><td><code>post(task)</code></td><td>在页面的线程上执行。</td></tr>
 <tr><td><code>requestAnimationFrame(callback)</code><br /><code>setTimeout(task, delayMs)</code><br /><code>setInterval(task, intervalMs)</code><br /><code>cancel(handle)</code></td><td>与浏览器相同的定时器，随页面结束。</td></tr>
 <tr><td><code>setEntityPose(elementId, pose)</code></td><td><code>&lt;mc-entity&gt;</code> 中生物的朝向、大小以及是否活动。</td></tr>
+<tr><td><code>addControl(control)</code><br /><code>removeControl(control)</code></td><td>让元素可以像窗口一样移动、右键打开菜单、显示提示框或选择颜色，也可以再去掉。见 <code>PageControl</code>。</td></tr>
+<tr><td><code>chooseFile(choice, receiver)</code></td><td>让玩家选择本机的一个文件，并得到它的名称和内容。只适用于来自模组、玩家资源包或 <code>enderframelib</code> 文件夹的页面文件；其他页面返回 <code>false</code>。</td></tr>
 <tr><td><code>setRunsWhenHidden(runs)</code></td><td>页面不可见时仍继续运行。</td></tr>
 <tr><td><code>close()</code></td><td>关闭。</td></tr>
 </tbody>
@@ -332,11 +360,36 @@
 <tr><td><code>onView(task)</code></td><td>在页面的线程上使用整个 DOM 执行。</td></tr>
 <tr><td><code>getCanvas(canvasId)</code><br /><code>getScene(sceneId)</code></td><td>在 <code>&lt;canvas&gt;</code> 上绘制，以及填充 <code>&lt;mc-scene&gt;</code>。</td></tr>
 <tr><td><code>setEntityPose(id, pose)</code></td><td><code>&lt;mc-entity&gt;</code> 中生物的朝向、大小以及是否活动。</td></tr>
+<tr><td><code>addControl(control)</code><br /><code>removeControl(control)</code></td><td>让元素可以像窗口一样移动、右键打开菜单、显示提示框或选择颜色，也可以再去掉。见 <code>PageControl</code>。</td></tr>
+<tr><td><code>chooseFile(choice, receiver)</code></td><td>让玩家选择本机的一个文件，并得到它的名称和内容。只适用于来自模组、玩家资源包或 <code>enderframelib</code> 文件夹的页面文件；其他页面返回 <code>false</code>。</td></tr>
 <tr><td><code>elementBounds(id)</code><br /><code>toScreenRect(webX, webY, webW, webH)</code><br /><code>getWebViewportBounds()</code><br /><code>getGuiScaleFactor()</code></td><td>位置和大小：CSS 像素与 GUI 单位。</td></tr>
 <tr><td><code>getVirtualWidth()</code><br /><code>getVirtualHeight()</code></td><td>页面大小（CSS 像素）。</td></tr>
 <tr><td><code>getWebSessionId()</code></td><td>会话的 ID。</td></tr>
 </tbody>
 </table>
+<h3><code>FileChoice</code></h3>
+<p><code>chooseFile</code> 要求的文件。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>of(extensions)</code></td><td>具有这些扩展名之一的文件，例如 <code>"json"</code>，最大 8 MiB。不写则为所有文件。</td></tr>
+<tr><td><code>withTitle(title)</code></td><td>文件的用途，显示在列表上方。</td></tr>
+<tr><td><code>withMostBytes(mostBytes)</code><br /><code>MOST_BYTES</code></td><td>可选择的最大文件，以及可以设置的上限（64 MiB）。</td></tr>
+<tr><td><code>allows(fileName)</code></td><td>这个名称的文件是否可以选择。</td></tr>
+<tr><td><code>new FileChoice(title, extensions, mostBytes)</code></td><td>一次给出全部内容。通常从 <code>of</code> 开始。</td></tr>
+</tbody>
+</table>
+
+<h3><code>ChosenFile</code></h3>
+<p>玩家选择的文件。它的位置不会告诉你。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new ChosenFile(name, bytes)</code></td><td>不含文件夹的名称，以及内容。</td></tr>
+<tr><td><code>text()</code></td><td>以文本（UTF-8）形式返回内容。</td></tr>
+</tbody>
+</table>
+
 <h3><code>ScreenState</code></h3>
 <p>客户端上页面的数值。</p>
 <table>

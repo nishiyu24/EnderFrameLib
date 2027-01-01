@@ -1,0 +1,70 @@
+/*
+ * vanilla と stone に共通の、Minecraft の部品（EF15-2）。1.21.1 の画面を画素で測り、同じ並びを CSS の塗りと線だけで作る（画像は使わない）。
+ * 寸法は全て --pixel（GUI の 1 画素）の倍数。ボタンと入力欄は高さ 20、スロットは 18、チェックは 17。書体は theme-pixel.css
+ */
+:root {
+  --lit: linear-gradient(rgba(255, 255, 255, 0.41), rgba(255, 255, 255, 0.41)); --dim: linear-gradient(rgba(0, 0, 0, 0.225), rgba(0, 0, 0, 0.225));
+  --button: #6f6f6f; --button-text: #ffffff; --button-hover: #757575; --button-hover-text: #ffffff; --field: #000000; --field-text: #e0e0e0;
+  --primary: #3f7a34; --primary-hover: #467f3b; --on-primary: #ffffff; --bar: #7cc142; --slot: #8b8b8b; --slot-hover: #c5c5c5;
+}
+/* ボタン: 黒い縁、左と上に 1 画素の明るい線、右に 1・下に 2 画素の暗い線。右上と左下の角は面の色のまま。面に石の横の筋 */
+.mc-btn {
+  box-sizing: border-box; min-height: calc(20 * var(--pixel)); padding: calc(4 * var(--pixel)) calc(8 * var(--pixel)) calc(3 * var(--pixel)); line-height: calc(9 * var(--pixel)); border: var(--pixel) solid #000000; text-shadow: var(--pixel) var(--pixel) 0 #3f3f3f;
+  background-image: var(--lit), var(--lit), var(--dim), var(--dim),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.05) 12%, transparent 12% 80%, rgba(0, 0, 0, 0.05) 80% 91%, transparent 91%),
+    linear-gradient(90deg, transparent 21%, rgba(0, 0, 0, 0.05) 21% 46%, transparent 46%),
+    linear-gradient(90deg, transparent 41%, rgba(0, 0, 0, 0.05) 41% 57%, transparent 57% 88%, rgba(0, 0, 0, 0.05) 88%),
+    linear-gradient(90deg, transparent 9%, rgba(0, 0, 0, 0.05) 9% 27%, transparent 27% 70%, rgba(0, 0, 0, 0.05) 70% 84%, transparent 84%);
+  background-size: calc(100% - var(--pixel)) var(--pixel), var(--pixel) calc(100% - 3 * var(--pixel)), calc(100% - var(--pixel)) calc(2 * var(--pixel)), var(--pixel) calc(100% - 3 * var(--pixel)),
+    calc(53 * var(--pixel)) var(--pixel), calc(67 * var(--pixel)) var(--pixel), calc(47 * var(--pixel)) var(--pixel), calc(61 * var(--pixel)) var(--pixel);
+  background-position: 0 0, 0 var(--pixel), 100% 100%, 100% var(--pixel), 0 calc(3 * var(--pixel)), 0 calc(6 * var(--pixel)), 0 calc(10 * var(--pixel)), 0 calc(13 * var(--pixel));
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, repeat-x, repeat-x, repeat-x;
+}
+.mc-btn:hover, .mc-btn:focus-visible, .mc-btn-primary:hover, .mc-btn-danger:hover { border-color: #ffffff; outline: none; }
+.mc-btn-primary { border-color: #000000; }
+.mc-btn-danger { background-color: #9c3a33; color: #ffffff; }
+.mc-btn-danger:hover { background-color: #a4443d; color: #ffffff; }
+.mc-btn:disabled { opacity: 1; background-image: none; background-color: #2c2c2c; border-color: #000000; color: #a0a0a0; text-shadow: var(--pixel) var(--pixel) 0 #282828; }
+
+/* 入力欄: 黒地に灰色の線。打っている間は白い線 */
+.mc-input { min-height: calc(20 * var(--pixel)); padding: calc(3 * var(--pixel)) calc(3 * var(--pixel)) calc(4 * var(--pixel)); line-height: calc(9 * var(--pixel)); border: var(--pixel) solid #a0a0a0; }
+textarea.mc-input { line-height: calc(10 * var(--pixel)); }
+.mc-input:focus { border-color: #ffffff; outline: none; }
+
+/* チェック: 17 画素の暗い箱に、白い印。ラジオボタンは Minecraft に無いので、同じ箱に四角い印 */
+input[type="checkbox"], input[type="radio"] { appearance: none; flex: none; box-sizing: border-box; width: calc(17 * var(--pixel)); height: calc(17 * var(--pixel)); margin: 0; border: var(--pixel) solid #000000; border-radius: 0; background-color: #2c2c2c; vertical-align: middle; }
+input[type="checkbox"]:hover, input[type="radio"]:hover, input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { border-color: #ffffff; outline: none; }
+input[type="checkbox"]:checked {
+  background-image: linear-gradient(#ffffff, #ffffff), linear-gradient(#ffffff, #ffffff), linear-gradient(#ffffff, #ffffff), linear-gradient(#cacaca, #cacaca), linear-gradient(#ffffff, #ffffff), linear-gradient(#868686, #868686), linear-gradient(#ffffff, #ffffff), linear-gradient(#cacaca, #cacaca), linear-gradient(#ffffff, #ffffff), linear-gradient(#868686, #868686), linear-gradient(#ffffff, #ffffff), linear-gradient(#cacaca, #cacaca), linear-gradient(#ffffff, #ffffff), linear-gradient(#cacaca, #cacaca), linear-gradient(#ffffff, #ffffff), linear-gradient(#cacaca, #cacaca), linear-gradient(#ffffff, #ffffff), linear-gradient(#868686, #868686);
+  background-size: var(--pixel) var(--pixel), calc(3 * var(--pixel)) var(--pixel), var(--pixel) var(--pixel), var(--pixel) var(--pixel), calc(2 * var(--pixel)) var(--pixel), var(--pixel) var(--pixel), calc(2 * var(--pixel)) var(--pixel), var(--pixel) var(--pixel), calc(2 * var(--pixel)) var(--pixel), var(--pixel) var(--pixel), calc(2 * var(--pixel)) var(--pixel), var(--pixel) var(--pixel), var(--pixel) var(--pixel), var(--pixel) var(--pixel), calc(2 * var(--pixel)) var(--pixel), var(--pixel) var(--pixel), var(--pixel) var(--pixel), var(--pixel) var(--pixel);
+  background-position: calc(12 * var(--pixel)) calc(5 * var(--pixel)), calc(10 * var(--pixel)) calc(6 * var(--pixel)), calc(2 * var(--pixel)) calc(7 * var(--pixel)), calc(3 * var(--pixel)) calc(7 * var(--pixel)), calc(8 * var(--pixel)) calc(7 * var(--pixel)), calc(10 * var(--pixel)) calc(7 * var(--pixel)), calc(3 * var(--pixel)) calc(8 * var(--pixel)), calc(5 * var(--pixel)) calc(8 * var(--pixel)), calc(7 * var(--pixel)) calc(8 * var(--pixel)), calc(9 * var(--pixel)) calc(8 * var(--pixel)), calc(4 * var(--pixel)) calc(9 * var(--pixel)), calc(6 * var(--pixel)) calc(9 * var(--pixel)), calc(7 * var(--pixel)) calc(9 * var(--pixel)), calc(8 * var(--pixel)) calc(9 * var(--pixel)), calc(5 * var(--pixel)) calc(10 * var(--pixel)), calc(7 * var(--pixel)) calc(10 * var(--pixel)), calc(6 * var(--pixel)) calc(11 * var(--pixel)), calc(7 * var(--pixel)) calc(11 * var(--pixel)); background-repeat: no-repeat;
+}
+input[type="radio"]:checked { background-image: linear-gradient(#ffffff, #ffffff); background-size: calc(7 * var(--pixel)) calc(7 * var(--pixel)); background-position: center; background-repeat: no-repeat; }
+input[type="range"] { appearance: none; box-sizing: border-box; height: calc(12 * var(--pixel)); margin: 0; border: var(--pixel) solid #000000; background-color: #2c2c2c; accent-color: #c0c0c0; }
+
+/* 棒: 経験値の棒の段（暗い縁、上から 2 段目が明るい）。文字の黒い縁取りは、レベルの数字と同じ */
+.mc-bar { --bg-slot: #29352f; border: var(--pixel) solid #09100c; }
+.mc-bar::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-image: linear-gradient(rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.28)), linear-gradient(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.28)); background-size: 100% calc(2 * var(--pixel)); background-position: 0 var(--pixel), 0 100%; background-repeat: no-repeat; }
+.mc-bar-label { z-index: 1; }
+progress { box-sizing: border-box; height: calc(5 * var(--pixel)); border: var(--pixel) solid #09100c; border-radius: 0; background-color: #29352f; }
+.mc-bar progress { border: none; }
+
+/* スロットは 18 画素の窪み。乗せると、中だけ白く明るむ */
+.mc-slot { border-color: #373737 #ffffff #ffffff #373737; }
+
+/* ツールチップ: 角の欠けた黒い面の内側に、青紫の 1 画素の枠 */
+.mc-tooltip {
+  --text-main: #ffffff; --text-sub: #a8a8a8; --title: #ffffff; --accent: #8c8cff; --success: #55ff55; --danger: #ff7777; --warning: #ffff55;
+  border: none; padding: calc(3 * var(--pixel)); background-color: rgba(16, 0, 16, 0.94); color: #ffffff; line-height: calc(10 * var(--pixel));
+  box-shadow: 0 calc(-1 * var(--pixel)) 0 rgba(16, 0, 16, 0.94), 0 var(--pixel) 0 rgba(16, 0, 16, 0.94), calc(-1 * var(--pixel)) 0 0 rgba(16, 0, 16, 0.94), var(--pixel) 0 0 rgba(16, 0, 16, 0.94);
+  background-image: linear-gradient(rgba(80, 0, 255, 0.31), rgba(80, 0, 255, 0.31)), linear-gradient(rgba(40, 0, 127, 0.31), rgba(40, 0, 127, 0.31)), linear-gradient(rgba(80, 0, 255, 0.31), rgba(40, 0, 127, 0.31)), linear-gradient(rgba(80, 0, 255, 0.31), rgba(40, 0, 127, 0.31));
+  background-size: 100% var(--pixel), 100% var(--pixel), var(--pixel) calc(100% - 2 * var(--pixel)), var(--pixel) calc(100% - 2 * var(--pixel));
+  background-position: 0 0, 0 100%, 0 var(--pixel), 100% var(--pixel); background-repeat: no-repeat;
+}
+
+/* メニュー: コマンドの候補と同じ、黒地に灰色の文字。選んだ行は黄色 */
+.mc-menu { padding: 0; border: none; border-radius: 0; box-shadow: none; background-image: none; background-color: #0d0d0d; }
+.mc-menu button, .mc-menu button:disabled { padding: calc(2 * var(--pixel)) calc(4 * var(--pixel)); line-height: calc(8 * var(--pixel)); color: #aaaaaa; }
+.mc-menu button:hover, .mc-menu button:focus-visible { background-color: transparent; color: #ffff00; }
+
+pre { background-color: var(--field); color: var(--field-text); }

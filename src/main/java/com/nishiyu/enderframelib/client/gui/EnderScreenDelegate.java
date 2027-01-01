@@ -203,12 +203,13 @@ public class EnderScreenDelegate {
 
     /**
      * キーの押下。Minecraft の作法: 文字の欄の編集中は Esc で編集を抜け（画面は閉じない）、インベントリーのキー（{@code E}）でも画面を
-     * 閉じない。ほかはビューへ渡し、ビューが使ったかを返す。
+     * 閉じない。ほかはビューへ渡し、ビューが使ったかを返す。{@code unusedEscape} は、Esc の答えが遅れ、ビューが使わなかったときに呼ぶ
+     * （{@link SessionInput#escape}）。
      */
     public boolean handleKeyPressed(int keyCode, int scanCode, int modifiers,
                                     BiConsumer<String, String> onInputChanged,
                                     BiConsumer<String, String> onInputSubmitted,
-                                    SessionInput.ActionCallback onWebAction) {
+                                    SessionInput.ActionCallback onWebAction, Runnable unusedEscape) {
         bindGui(onInputChanged, onInputSubmitted, onWebAction);
         SessionContext s = session();
         if (s == null) return false;
@@ -217,6 +218,7 @@ public class EnderScreenDelegate {
             unfocus();
             return true;
         }
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) return s.input().escape(scanCode, ScreenKeyboard.hostModifiers(modifiers), unusedEscape);
         boolean used = s.input().key(keyCode, scanCode, ScreenKeyboard.hostModifiers(modifiers), true, false);
         if (editing && ScreenKeyboard.isInventoryKey(keyCode, scanCode)) return true;
         return used;

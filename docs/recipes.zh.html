@@ -20,6 +20,8 @@
 <a href="#settings">设置界面</a>
 <a href="#recipe">配方</a>
 <a href="#channel">给所有人看的数字</a>
+<a href="#controls">窗口、菜单与颜色</a>
+<a href="#themes">主题</a>
 <a href="#patterns">页面的小技巧</a>
 <a href="#translations">翻译</a>
 <a href="#next">不能正常工作时</a>
@@ -45,6 +47,8 @@
 <tr><td>物品的制作方法</td><td><a href="#recipe">配方</a></td></tr>
 <tr><td>给许多玩家看的相同数字</td><td><a href="#channel">给所有人看的数字</a></td></tr>
 <tr><td>标签页、点击前的确认、进度条</td><td><a href="#patterns">页面的小技巧</a></td></tr>
+<tr><td>窗口、右键菜单、提示框、颜色、玩家的文件</td><td><a href="#controls">窗口、菜单、提示框、颜色与文件</a></td></tr>
+<tr><td>更换页面的外观</td><td><a href="#themes">主题</a></td></tr>
 <tr><td>多种语言</td><td><a href="#translations">翻译</a></td></tr>
 <tr><td>物品提示框中的页面，或物品栏旁边的页面</td><td><a href="client-and-hybrid.html#section-7">物品提示框</a>、<a href="client-and-hybrid.html#section-6">界面一部分上的页面</a>（英文）</td></tr>
 <tr><td>全息，或手持物品上的页面</td><td><a href="headless-state.html">机器界面与世界中的屏幕</a>（英文）</td></tr>
@@ -646,6 +650,129 @@ public final class Stats {
   Players: &lt;span data-bind=&quot;players&quot;&gt;0&lt;/span&gt;, day &lt;span data-bind=&quot;day&quot;&gt;0&lt;/span&gt;
 &lt;/p&gt;
 </code></pre>
+
+<h2 id="controls">窗口、菜单、提示框、颜色与文件</h2>
+<p>元素用你自己的 HTML 编写，<code>addControl</code> 加上玩家可以做的操作。服务器的页面也一样，使用其 <code>UIState</code> 的 <code>addControl</code>。</p>
+<pre><code class="language-html">&lt;!-- assets/mymod/enderframe_ui/bags.html --&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;enderframelib:{{theme}}.css&quot;&gt;
+&lt;style&gt;
+  body { height: 100vh; }
+  .mc-window { position: absolute; left: 16px; top: 16px; width: 200px; }
+  .inside { padding: 8px; }
+&lt;/style&gt;
+&lt;section id=&quot;bag&quot; class=&quot;mc-window&quot;&gt;
+  &lt;h2 class=&quot;mc-title&quot;&gt;Bag&lt;/h2&gt;
+  &lt;div class=&quot;inside&quot;&gt;
+    &lt;div data-for=&quot;item in items&quot;&gt;
+      &lt;div class=&quot;row mc-card&quot; tabindex=&quot;0&quot;&gt;{{item.name}}&lt;menu class=&quot;mc-menu&quot; popover&gt;&lt;button onclick=&quot;drop:{{item.id}}&quot;&gt;Drop&lt;/button&gt;&lt;/menu&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;p&gt;&lt;label&gt;Tint &lt;input id=&quot;tint&quot; type=&quot;color&quot; data-model=&quot;tint&quot;&gt;&lt;/label&gt;&lt;/p&gt;
+    &lt;button class=&quot;mc-btn&quot; onclick=&quot;import&quot;&gt;Import&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/section&gt;
+&lt;div id=&quot;tint-tip&quot; class=&quot;mc-tooltip&quot; popover=&quot;manual&quot;&gt;&lt;b&gt;Tint&lt;/b&gt;&lt;br&gt;The colour of the bag&lt;/div&gt;
+</code></pre>
+<pre><code class="language-java">package com.example.mymod;
+
+import com.nishiyu.enderframelib.api.FileChoice;
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
+import com.nishiyu.enderframelib.api.state.PageControl;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+
+public class BagsScreen extends AbstractEnderScreen {
+    private final List&lt;String&gt; items = new ArrayList&lt;&gt;(List.of(&quot;Ores&quot;, &quot;Food&quot;));
+
+    public BagsScreen() {
+        super(Component.literal(&quot;Bags&quot;), &quot;mymod:bags&quot;, 320, 240);
+        setHtmlResource(ResourceLocation.fromNamespaceAndPath(&quot;mymod&quot;, &quot;enderframe_ui/bags.html&quot;));
+        state().set(&quot;theme&quot;, &quot;vanilla&quot;).set(&quot;tint&quot;, &quot;#3c44aa&quot;);
+    }
+
+    @Override
+    protected void registerWebActions() {
+        addControl(PageControl.window(&quot;#bag&quot;, &quot;.mc-title&quot;)); // moved by its title
+        addControl(PageControl.menu(&quot;.row&quot;, &quot;.mc-menu&quot;));    // right click, or the menu key
+        addControl(PageControl.tooltip(&quot;#tint&quot;, &quot;#tint-tip&quot;));
+        addControl(PageControl.colorPicker(&quot;#tint&quot;));
+        showItems();
+        onActionPrefix(&quot;drop:&quot;, id -&gt; {
+            items.remove(Integer.parseInt(id));
+            showItems();
+        });
+        onAction(&quot;import&quot;, () -&gt; chooseFile(FileChoice.of(&quot;txt&quot;), file -&gt; {
+            items.addAll(file.text().lines().filter(line -&gt; !line.isBlank()).toList());
+            showItems();
+        }));
+    }
+
+    private void showItems() {
+        List&lt;Map&lt;String, String&gt;&gt; rows = new ArrayList&lt;&gt;();
+        for (int i = 0; i &lt; items.size(); i++) rows.add(Map.of(&quot;id&quot;, Integer.toString(i), &quot;name&quot;, items.get(i)));
+        state().setList(&quot;items&quot;, rows);
+    }
+}
+</code></pre>
+<ul>
+<li><strong>窗口</strong>：可以用鼠标移动，标题获得焦点时也可以用方向键。最后使用的窗口在最前面。</li>
+<li><strong>菜单</strong>：在它上面写 <code>popover</code>。每一行可以有自己的菜单，也可以共用一个。世界中的屏幕没有右键菜单：在那里两个鼠标键都是点击。</li>
+<li><strong>提示框</strong>：在它上面写 <code>popover="manual"</code>。只有文字时，用 <code>title</code> 属性即可。</li>
+<li><strong>颜色</strong>：数值是 <code>#3c44aa</code> 这样的文本。选择过程中会不断触发 <code>oninput</code>，关闭取色器时触发 <code>onchange</code>。</li>
+<li><strong>文件</strong>：玩家在本库的界面中选择，页面只得到名称和内容。只有客户端的页面文件可以请求，服务器的页面不行。</li>
+<li>它们都能只用键盘操作，不会超出页面边缘，复述功能也会读出。</li>
+</ul>
+
+<h2 id="themes">主题</h2>
+<p>主题决定普通元素和一些类的外观。在页面开头引用一个：</p>
+<pre><code class="language-html">&lt;link rel=&quot;stylesheet&quot; href=&quot;enderframelib:vanilla.css&quot;&gt;
+</code></pre>
+<p>共有 16 个。所有主题的名称都相同，因此可以只换主题而不改页面：</p>
+<table>
+<thead><tr><th>主题</th><th>外观</th></tr></thead>
+<tbody>
+<tr><td><code>dark</code></td><td>石墨色，主按钮为白色</td></tr>
+<tr><td><code>light</code></td><td>白纸与细线</td></tr>
+<tr><td><code>vanilla</code></td><td>Minecraft 的箱子和熔炉界面</td></tr>
+<tr><td><code>stone</code></td><td>Minecraft 的暂停菜单和选项界面</td></tr>
+<tr><td><code>oak</code></td><td>深色木框中的橡木木板</td></tr>
+<tr><td><code>copper</code></td><td>切制铜与铜绿</td></tr>
+<tr><td><code>nether</code></td><td>下界砖边框与灵魂火的蓝色</td></tr>
+<tr><td><code>ender</code></td><td>末地石与紫珀</td></tr>
+<tr><td><code>brass</code></td><td>带黄铜边和铆钉的铁制机器</td></tr>
+<tr><td><code>slate</code></td><td>紧凑的灰色工具界面</td></tr>
+<tr><td><code>forest</code></td><td>绿色底上的纸质告示</td></tr>
+<tr><td><code>paper</code></td><td>带横线和衬线字体的账本</td></tr>
+<tr><td><code>blueprint</code></td><td>蓝底白线的图纸</td></tr>
+<tr><td><code>terminal</code></td><td>文字终端</td></tr>
+<tr><td><code>sakura</code></td><td>没有线条的粉色圆角面</td></tr>
+<tr><td><code>contrast</code></td><td>黑白粗线，最容易分辨</td></tr>
+</tbody>
+</table>
+<p><code>vanilla</code> 和 <code>stone</code> 只用 CSS 绘制，因此资源包不会改变它们。<code>vanilla</code>、<code>stone</code>、<code>oak</code>、<code>copper</code>、<code>nether</code> 和 <code>ender</code> 使用 Minecraft 的字体。Minecraft 26.x 目前还不能显示该字体，会改用普通字体。</p>
+<p>类如下：</p>
+<table>
+<thead><tr><th>类</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>mc-panel</code>、<code>mc-card</code></td><td>面板，以及其中的卡片</td></tr>
+<tr><td><code>mc-title</code></td><td>标题</td></tr>
+<tr><td><code>mc-btn</code></td><td>按钮。最重要的按钮再加上 <code>mc-btn-primary</code> 或 <code>mc-btn-danger</code></td></tr>
+<tr><td><code>mc-input</code></td><td>文本框或 <code>&lt;select&gt;</code></td></tr>
+<tr><td><code>mc-window</code></td><td>窗口，其中的 <code>mc-title</code> 是标题栏</td></tr>
+<tr><td><code>mc-menu</code>、<code>mc-tooltip</code></td><td>菜单和提示框，与 <code>popover</code> 一起使用</td></tr>
+<tr><td><code>mc-slot</code>、<code>mc-bar</code></td><td><code>&lt;mc-slot&gt;</code> 和 <code>&lt;mc-bar&gt;</code> 的槽位与进度条</td></tr>
+</tbody>
+</table>
+<ul>
+<li>自己的元素请使用主题的颜色：<code>var(--bg-base)</code>、<code>--bg-surface</code>、<code>--bg-elevated</code>、<code>--bg-slot</code>、<code>--border</code>、<code>--text-main</code>、<code>--text-sub</code>、<code>--accent</code>（其上的文字用 <code>--on-accent</code>）、<code>--success</code>、<code>--danger</code> 和 <code>--warning</code>。</li>
+<li><code>--pixel</code> 是 Minecraft 界面的一个像素：通常为 <code>2px</code>，在宽度不超过 400px 的页面（如容器界面）上为 <code>1px</code>。自己的尺寸也可以用它：<code>width: calc(18 * var(--pixel))</code> 与槽位同宽。</li>
+<li>只想改变主题的一部分时，请在 <code>&lt;link&gt;</code> 之后的 <code>&lt;style&gt;</code> 中设置变量：<code>--text</code>（文字大小）、<code>--pad</code>、<code>--radius</code>、<code>--primary</code> 与 <code>--on-primary</code>（主按钮）、<code>--button</code>、<code>--field</code>、<code>--slot</code> 和 <code>--bar</code>。</li>
+<li>要让玩家选择，请像上例那样写 <code>href="enderframelib:{{theme}}.css"</code>，并把数值 <code>theme</code> 设为主题名。页面会立即改变。</li>
+<li><code>vanilla</code> 和 <code>stone</code> 的页面在面板之外是透明的，与物品栏一样。请把所有文字放进 <code>mc-panel</code>。</li>
+<li>要比较全部主题，请安装 <a href="commands-and-devkit.html#section-3">DevTools</a> 并输入 <code>/ef dev themes</code>。</li>
+</ul>
 
 <h2 id="patterns">页面的小技巧</h2>
 <p>这些都不需要任何代码。</p>

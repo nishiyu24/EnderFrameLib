@@ -5,10 +5,12 @@ import com.nishiyu.enderframelib.resource.ItemChoices;
 import com.nishiyu.enderframelib.api.state.EntityPose;
 import com.nishiyu.enderframelib.api.Hologram;
 import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.api.state.PageControl;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.menu.PageContainerMenu;
 import com.nishiyu.enderframelib.network.HudOptionsS2CPacket;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
+import com.nishiyu.enderframelib.resource.ControlValues;
 import com.nishiyu.enderframelib.resource.EntityPoses;
 import com.nishiyu.enderframelib.server.HologramRegistry;
 import com.nishiyu.enderframelib.server.UiRequests;
@@ -93,6 +95,28 @@ public final class KubeScriptGameTest {
         same(helper, player.getGameProfile().getName() + " 0", log.get("closed"), "the event of the closing");
         log.close();
         PageMenuGameTest.finish(helper, player);
+    }
+
+    /** 窓・メニュー・ツールチップ・色の選択（EF15-1）。動きは見る人の側にあり、サーバーは、どの要素に付けるかだけを送る。 */
+    @GameTest(template = "empty_floor", batch = "kubejs_controls")
+    public static void aScriptAddsControls(GameTestHelper helper) {
+        ServerPlayer player = PageMenuGameTest.player(helper);
+        UIStateImpl page = shown(helper, player, "controls");
+        same(helper, List.of(PageControl.colorPicker("#tint"), PageControl.menu(".row", ".row-menu"), PageControl.tooltip("#tint", "#tint-tip"), PageControl.window("#bag", ".title")), controls(page), "the controls of the page");
+        act(player, page, "drop", "2");
+        same(helper, "dropped 2", page.get("said"), "an entry of the menu");
+        act(player, page, "tint", "#b02e26");
+        same(helper, "tint #b02e26", page.get("said"), "a picked colour");
+        act(player, page, "lock", "");
+        helper.assertTrue(controls(page).stream().noneMatch(control -> control.kind() == PageControl.Kind.MENU), "the menu is still there: " + controls(page));
+        page.close();
+        PageMenuGameTest.finish(helper, player);
+    }
+
+    private static List<PageControl> controls(UIStateImpl page) {
+        Map<String, String> values = new java.util.TreeMap<>();
+        page.snapshot().forEach((key, value) -> { if (ControlValues.isKey(key)) values.put(key, (String) value); });
+        return ControlValues.read(values);
     }
 
     @GameTest(template = "empty_floor", batch = "kubejs_hud")
@@ -210,7 +234,7 @@ public final class KubeScriptGameTest {
     public static void aMistakeIsReportedWithItsLine(GameTestHelper helper) {
         ServerPlayer player = PageMenuGameTest.player(helper);
         UIStateImpl mistakes = (UIStateImpl) EnderFrameAPI.get().hud(player, Ui.html("<button onclick='server:make'>").session("kubetest:mistakes"));
-        for (String wrong : new String[] {"page", "option", "zoom", "value", "unknown", "noblock", "nosuchblock", "noscreen", "handler"}) act(player, mistakes, "make", wrong);
+        for (String wrong : new String[] {"page", "option", "zoom", "control", "value", "unknown", "noblock", "nosuchblock", "noscreen", "handler"}) act(player, mistakes, "make", wrong);
         act(player, shownTo(player).stream().filter(page -> page != mistakes).findFirst().orElseThrow(), "go", "");
         act(player, mistakes, "make", "menu");
         for (int i = 0; i < 5; i++) player.containerMenu.broadcastChanges();
@@ -219,7 +243,7 @@ public final class KubeScriptGameTest {
         helper.succeedWhen(() -> {
             List<String> lines = lines();
             for (String[] wanted : new String[][] {
-                    {"'kubetest shop' is not the name of a page", "page:"}, {"a page has no 'widht'", "option:"}, {"zoom is true when the player may zoom the page, or false, not big", "zoom:"}, {"the value 'f' is a", "value:"},
+                    {"'kubetest shop' is not the name of a page", "page:"}, {"a page has no 'widht'", "option:"}, {"zoom is true when the player may zoom the page, or false, not big", "zoom:"}, {"the elements need a CSS selector", "control:"}, {"the value 'f' is a", "value:"},
                     {"The page 'kubetest:shpo' is not on the server", "unknown:"},
                     {"placeScreen needs a block", "noblock:"}, {"there is no block 'kubetest:scren'. Register one in kubejs/startup_scripts", "nosuchblock:"}, {"'minecraft:stone' is no screen block", "noscreen:"},
                     {"has no onclick=\"server:gone\"", "handler:"},

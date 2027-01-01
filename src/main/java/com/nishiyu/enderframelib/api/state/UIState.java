@@ -118,6 +118,23 @@ public interface UIState extends AutoCloseable {
     UIState setEntityPose(@NotNull String elementId, @Nullable EntityPose pose);
 
     /**
+     * Lets elements of the page be moved, open a menu, show a tooltip or pick a colour. One kind of control for the same elements is
+     * replaced. It is sent, and saved by {@link #toCompoundTag()}, with the values, under a key of its own.
+     *
+     * @return this state, for chaining
+     */
+    @NotNull
+    UIState addControl(@NotNull PageControl control);
+
+    /**
+     * Takes away what {@link #addControl} added for the same kind and the same elements.
+     *
+     * @return this state, for chaining
+     */
+    @NotNull
+    UIState removeControl(@NotNull PageControl control);
+
+    /**
      * Returns an immutable snapshot of all values.
      */
     @NotNull

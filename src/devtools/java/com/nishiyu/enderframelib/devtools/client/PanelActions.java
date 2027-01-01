@@ -49,6 +49,8 @@ final class PanelActions implements PanelTools {
         void copyAiSettings();
 
         void openDesktop();
+
+        void openThemes();
     }
 
     /** 26.x は、ボタンを作るとき（MOD の起動の間）には Minecraft が無いので、頼まれるたびに引く。 */
@@ -77,6 +79,8 @@ final class PanelActions implements PanelTools {
         @Override public void copyAiSettings() { Minecraft.getInstance().keyboardHandler.setClipboard(AiCommand.settings()); }
 
         @Override public void openDesktop() { ClientTools.openDesktop(); }
+
+        @Override public void openThemes() { ClientTools.openThemes(); }
     }
 
     PanelActions(FrameProfile profile, PageTestCommand tests, AiCommand ai, ProblemWatch problems, ClientTools.DevKit devkit) { this(profile, tests, ai, problems, devkit, new InGame()); }
@@ -103,6 +107,7 @@ final class PanelActions implements PanelTools {
             case "profile.stop" -> profile.stop(to);
             case "profile.reset" -> profile.clear(to);
             case "devkit" -> devkit.export(to);
+            case "themes" -> game.openThemes();
             case "desktop" -> game.openDesktop();
             case "problems" -> problems.list(say);
             case "problems.server" -> send("ef dev problems server", to);

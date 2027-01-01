@@ -27,7 +27,7 @@ public record BlockedSites(List<Refusal> refused) {
             html.append("<div class=\"cfg-row\"><div class=\"cfg-label-col\"><div class=\"cfg-label\">").append(youtube ? text("youtube") : r.site())
                     .append("</div><div class=\"cfg-desc\">")
                     .append(text(youtube ? "youtube.text" : "site"))
-                    .append("</div></div><div class=\"cfg-control-col\"><button type=\"button\" class=\"cfg-allow-btn\" id=\"").append(buttonId(r.site()))
+                    .append("</div></div><div class=\"cfg-control-col\"><button type=\"button\" class=\"cfg-allow-btn mc-btn\" id=\"").append(buttonId(r.site()))
                     .append("\" aria-label=\"").append(text("allow")).append(" ").append(r.site())
                     .append("\" onclick=\"").append(ACTION).append(r.site()).append("\">").append(text("allow")).append("</button></div></div>");
         }

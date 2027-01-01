@@ -485,7 +485,7 @@ public class EnderConfigManager {
     private static void appendHeader(StringBuilder html, RegisteredConfig reg, ConfigTexts texts, String searchFilter) {
         html.append("<header class=\"cfg-header\">");
         html.append("<div class=\"cfg-title\">").append(html(texts.title(reg))).append("</div>");
-        html.append("<input id=\"cfg_search\" type=\"search\" class=\"cfg-search\" placeholder=\"").append(html(texts.common("search"))).append("\" value=\"")
+        html.append("<input id=\"cfg_search\" type=\"search\" class=\"cfg-search mc-input\" placeholder=\"").append(html(texts.common("search"))).append("\" value=\"")
                 .append(html(searchFilter != null ? searchFilter : "")).append("\" />");
         html.append("</header>");
     }
@@ -534,7 +534,7 @@ public class EnderConfigManager {
         html.append("<div class=\"cfg-control-col\">");
         appendStandardControlHtml(html, texts, spec, inputId);
         String reset = html(texts.common("reset") + ": " + texts.option(spec, String.valueOf(spec.defaultValue())));
-        html.append("<button type=\"button\" class=\"cfg-reset-btn\" title=\"").append(reset)
+        html.append("<button type=\"button\" class=\"cfg-reset-btn mc-btn\" title=\"").append(reset)
                 .append("\" aria-label=\"").append(label).append(" ").append(reset)
                 .append("\" onclick=\"reset_field:").append(spec.key()).append("\">↺</button>");
         html.append("</div>");
@@ -567,7 +567,7 @@ public class EnderConfigManager {
                     .append(" />");
         } else if (type.isEnum() || ann.options().length > 0) {
             String cur = spec.getCurrentValueAsString();
-            html.append("<select id=\"").append(inputId).append("\" class=\"cfg-input\"").append(modelAttr)
+            html.append("<select id=\"").append(inputId).append("\" class=\"cfg-input mc-input\"").append(modelAttr)
                     .append(" value=\"").append(html(cur)).append("\">");
             if (type.isEnum()) {
                 for (Object constant : type.getEnumConstants()) {
@@ -588,7 +588,7 @@ public class EnderConfigManager {
             html.append("</select>");
         } else if (ann.colorPicker()) {
             String cur = spec.getCurrentValueAsString();
-            html.append("<input id=\"").append(inputId).append("\" type=\"color\" class=\"cfg-input\"")
+            html.append("<input id=\"").append(inputId).append("\" type=\"color\" class=\"cfg-input mc-input\"")
                     .append(modelAttr)
                     .append(" value=\"").append(html(cur)).append("\" />");
         } else if (isNumericType(type)) {
@@ -609,7 +609,7 @@ public class EnderConfigManager {
                         .append(html(spec.key())).append("}}</output>");
                 html.append("</div>");
             } else {
-                html.append("<input id=\"").append(inputId).append("\" type=\"number\" class=\"cfg-input\"")
+                html.append("<input id=\"").append(inputId).append("\" type=\"number\" class=\"cfg-input mc-input\"")
                         .append(modelAttr)
                         .append(" value=\"").append(html(cur)).append("\"");
                 if (ann.min() != -Double.MAX_VALUE) html.append(" min=\"").append(formatNum(ann.min())).append("\"");
@@ -618,7 +618,7 @@ public class EnderConfigManager {
             }
         } else {
             String cur = spec.getCurrentValueAsString();
-            html.append("<input id=\"").append(inputId).append("\" type=\"text\" class=\"cfg-input\"")
+            html.append("<input id=\"").append(inputId).append("\" type=\"text\" class=\"cfg-input mc-input\"")
                     .append(modelAttr)
                     .append(" value=\"").append(html(cur)).append("\"");
             if (!ann.placeholder().isEmpty()) {

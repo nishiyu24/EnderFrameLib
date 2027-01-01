@@ -1,0 +1,18 @@
+/* EnderFrameLib のテーマ sakura: 桜の薄紅。線を 1 本も使わず、大きく丸めた面と錠剤の形のボタンで作る。骨組みは ../theme-classes.css */
+:root {
+  --bg-page: #f1dde2; --bg-base: #fffbfb; --bg-surface: #f9ecee; --bg-elevated: #f3dfe3; --bg-slot: #f6e6e9; --border: #ecd5da;
+  --text-main: #43282f; --text-sub: #7a5660; --accent: #a8355a; --accent-hover: #8d2849; --on-accent: #ffffff;
+  --success: #3d6a3a; --danger: #a3261f; --warning: #7b5200;
+  --button: #f6e3e7; --button-text: #6d2a40; --button-hover: #efd3d9; --button-hover-text: #6d2a40; --radius: 18px; --pad: 20px;
+}
+@media (max-width: 400px) { :root { --radius: 8px; --pad: 8px; } }
+.mc-panel, .mc-btn, .mc-btn-danger:hover { border-color: transparent; }
+.mc-btn, .mc-bar { border-radius: 999px; }
+.mc-btn { padding-left: 1.2em; padding-right: 1.2em; }
+.mc-input { border-color: transparent; border-width: 1px 6px; border-radius: 10px; }
+textarea.mc-input, .mc-card, pre { border-radius: 12px; }
+.mc-window, .mc-menu, .mc-tooltip, dialog[open] { border: none; box-shadow: 0 8px 28px rgba(110, 40, 62, 0.2); }
+.mc-window > .mc-title { padding: 0.8em 1.2em 0; border: none; }
+.mc-menu { padding: 0.45em; } .mc-menu button { border-radius: 12px; }
+.mc-tooltip { border-radius: 12px; }
+.mc-slot { border-color: transparent; border-width: 1.5px; border-radius: 9px; background-clip: padding-box; }

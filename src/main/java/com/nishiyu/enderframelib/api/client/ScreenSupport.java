@@ -1,6 +1,9 @@
 package com.nishiyu.enderframelib.api.client;
 
+import com.nishiyu.enderframelib.api.ChosenFile;
+import com.nishiyu.enderframelib.api.FileChoice;
 import com.nishiyu.enderframelib.api.state.EntityPose;
+import com.nishiyu.enderframelib.api.state.PageControl;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Window;
 import net.minecraft.client.Minecraft;
@@ -103,6 +106,12 @@ public interface ScreenSupport {
     BlockScene scene(String id);
 
     void entityPose(String id, @Nullable EntityPose pose);
+
+    void addControl(PageControl control);
+
+    void removeControl(PageControl control);
+
+    boolean chooseFile(FileChoice choice, Consumer<ChosenFile> receiver);
 
     void onAction(String action, Runnable handler);
 

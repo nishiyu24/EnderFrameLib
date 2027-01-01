@@ -1,0 +1,15 @@
+/*
+ * Minecraft の書体で組むテーマに共通の、文字の決まり（EF15-2）。Minecraft の書体は 1em が 9 画素で、ほかの大きさでは線の太さが揃わない。
+ * だから文字は 9 画素（大きい見出しだけ 18 画素）の 2 段だけにし、太字を使わない。
+ */
+:root { --font: minecraft, sans-serif; --text: calc(9 * var(--pixel)); --radius: 0; }
+body { line-height: calc(12 * var(--pixel)); }
+h2, h3, h4, h5, h6, small, code, kbd, pre, th, legend, .mc-title, .mc-window > .mc-title, .markdown-alert-title { font-size: 1em; font-weight: normal; line-height: inherit; }
+h1 { font-size: 2em; font-weight: normal; line-height: inherit; }
+code, kbd, pre { font-family: inherit; }
+code, kbd { border-radius: 0; }
+input.mc-input, select.mc-input { font-family: sans-serif; font-size: calc(7.5 * var(--pixel)); } /* 1 行の欄の文字に、エンジンは Minecraft の書体を使えない */
+.mc-bar { box-sizing: border-box; height: calc(11 * var(--pixel)); }
+.mc-bar-label { font-size: 1em; line-height: calc(9 * var(--pixel)); }
+hr { border-top-width: var(--pixel); margin: calc(5 * var(--pixel)) 0; }
+th, td { padding-top: calc(2 * var(--pixel)); padding-bottom: calc(2 * var(--pixel)); border-bottom-width: var(--pixel); }

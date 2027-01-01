@@ -1,6 +1,9 @@
 package com.nishiyu.enderframelib.api.client;
 
+import com.nishiyu.enderframelib.api.ChosenFile;
+import com.nishiyu.enderframelib.api.FileChoice;
 import com.nishiyu.enderframelib.api.state.EntityPose;
+import com.nishiyu.enderframelib.api.state.PageControl;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
@@ -202,6 +205,32 @@ public interface EnderScreen {
      */
     default void setEntityPose(String id, @Nullable EntityPose pose) {
         support().entityPose(id, pose);
+    }
+
+    /**
+     * Lets elements of the page be moved, open a menu, show a tooltip or pick a colour. One kind of control for the same elements is
+     * replaced. Call it in {@code init()} or later; it is kept when the screen is closed and shown again.
+     */
+    default void addControl(PageControl control) {
+        support().addControl(control);
+    }
+
+    /** Takes away what {@link #addControl} added for the same kind and the same elements. */
+    default void removeControl(PageControl control) {
+        support().removeControl(control);
+    }
+
+    /**
+     * Lets the player choose a file of this computer in a screen of its own, and passes its name and what is in it to {@code receiver}, on the
+     * Minecraft thread and after this page is shown again. Nothing is called when the player does not choose one.
+     *
+     * <p>Only a page that is a file of a mod, of a resource pack of the player or of the {@code enderframelib} folder can ask. The page never
+     * sees which files there are, or where they are.</p>
+     *
+     * @return {@code false} when this page cannot ask: it came from the server, or from HTML written in Java
+     */
+    default boolean chooseFile(FileChoice choice, Consumer<ChosenFile> receiver) {
+        return support().chooseFile(choice, receiver);
     }
 
     private void onElement(String id, Consumer<Element> task) {

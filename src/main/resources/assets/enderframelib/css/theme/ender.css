@@ -1,0 +1,23 @@
+/* EnderFrameLib のテーマ ender: エンドの都市。エンドストーンの淡い黄色の壁に、プルプァの紫の柱とボタン。地は黒曜石。文字は ../theme-pixel.css、骨組みは ../theme-classes.css */
+:root {
+  --bg-page: #14101c; --bg-base: #e0e1bd; --bg-surface: #eeefd6; --bg-elevated: #d1d2ab; --bg-slot: #bfc098; --border: #a3a47c;
+  --text-main: #2b2334; --text-sub: #544a5e; --accent: #6c3a72; --accent-hover: #552c5a; --on-accent: #ffffff;
+  --success: #2a5a26; --danger: #8f1f2c; --warning: #664500;
+  --bar: #a06aa5; --button: #7d5181; --button-text: #ffffff; --button-hover: #89598d; --button-hover-text: #ffffff; --primary: #2b2334; --primary-hover: #40354d; --on-primary: #f1f2d0; --field: #f6f7e0;
+}
+.mc-panel, .mc-window, dialog[open] {
+  border: var(--pixel) solid #2b2334; box-shadow: none; padding-left: calc(var(--pad) + 6 * var(--pixel)); padding-right: calc(var(--pad) + 6 * var(--pixel));
+  background:
+    linear-gradient(90deg, #b784bb var(--pixel), #9a689e var(--pixel) calc(4 * var(--pixel)), #6a4070 calc(4 * var(--pixel)) calc(5 * var(--pixel)), #2b2334 calc(5 * var(--pixel))) 0 0 / calc(6 * var(--pixel)) 100% no-repeat,
+    linear-gradient(90deg, #2b2334 var(--pixel), #b784bb var(--pixel) calc(2 * var(--pixel)), #9a689e calc(2 * var(--pixel)) calc(5 * var(--pixel)), #6a4070 calc(5 * var(--pixel))) 100% 0 / calc(6 * var(--pixel)) 100% no-repeat
+    #e0e1bd;
+}
+.mc-window { padding-left: calc(6 * var(--pixel)); padding-right: calc(6 * var(--pixel)); }
+.mc-window > .mc-title { border-bottom: var(--pixel) solid #2b2334; }
+.mc-btn { border: var(--pixel) solid #2b2334; box-shadow: inset var(--pixel) var(--pixel) 0 rgba(255, 255, 255, 0.28), inset calc(-1 * var(--pixel)) calc(-1 * var(--pixel)) 0 rgba(0, 0, 0, 0.25); }
+.mc-btn-primary, .mc-btn-primary:hover { border-color: #2b2334; }
+.mc-btn-danger { background-color: #8f2f3b; color: #ffffff; } .mc-btn-danger:hover { background-color: #a13a47; color: #ffffff; border-color: #2b2334; }
+.mc-input { border: var(--pixel) solid #7f8055; }
+.mc-slot { border-color: #7f8055 #f6f7e0 #f6f7e0 #7f8055; }
+.mc-menu, .mc-tooltip { border: var(--pixel) solid #2b2334; background-color: #eeefd6; }
+.mc-bar { border: var(--pixel) solid #2b2334; box-sizing: border-box; background-color: #6a5a70; }

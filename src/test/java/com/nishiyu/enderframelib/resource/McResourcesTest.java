@@ -12,8 +12,8 @@ class McResourcesTest {
 
     @Test
     public void testBuiltInThemesResolveFromResources() {
-        for (String name : new String[]{"dark", "vanilla", "brass"}) {
-            String css = McResources.readClasspath(McResources.themePath(name));
+        for (String name : McResources.THEMES) {
+            String css = McResources.theme("enderframelib:" + name + ".css");
             assertFalse(css == null || css.isEmpty(), name + ".css が見つからない");
             assertTrue(css.contains(".mc-panel"), name + " にテーマの中核クラスが無い");
         }

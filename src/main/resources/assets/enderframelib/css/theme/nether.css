@@ -1,0 +1,23 @@
+/* EnderFrameLib のテーマ nether: ネザーレンガの枠に囲まれた、黒い石の部屋。光るのは魂の炎の青だけ。文字は ../theme-pixel.css、骨組みは ../theme-classes.css */
+:root {
+  --bg-page: #120b0d; --bg-base: #211a1d; --bg-surface: #2d2528; --bg-elevated: #3b3135; --bg-slot: #140f11; --border: #463a3f;
+  --text-main: #ece3e3; --text-sub: #b8a9ab; --accent: #72dbde; --accent-hover: #9be8ea; --on-accent: #08292b;
+  --success: #9bd69a; --danger: #ff9f8f; --warning: #f2c46d;
+  --bar: #2f9da3; --primary: #8f2a2c; --primary-hover: #a13335; --on-primary: #ffffff; --button: #3b3135; --button-hover: #4a3e43; --slot: #43383c; --slot-hover: #594c51;
+}
+.mc-panel, .mc-window, dialog[open] {
+  border: calc(6 * var(--pixel)) solid transparent; box-shadow: 0 0 0 var(--pixel) #0b0506, inset 0 0 0 var(--pixel) #0b0506;
+  background:
+    linear-gradient(#211a1d, #211a1d) 0 0 / 100% 100% no-repeat padding-box,
+    linear-gradient(transparent calc(5 * var(--pixel)), #190a0c calc(5 * var(--pixel))) 0 0 / 100% calc(6 * var(--pixel)) border-box,
+    linear-gradient(90deg, transparent calc(11 * var(--pixel)), #190a0c calc(11 * var(--pixel))) 0 0 / calc(12 * var(--pixel)) 100% border-box,
+    linear-gradient(#5b2a31 var(--pixel), transparent var(--pixel)) 0 0 / 100% calc(6 * var(--pixel)) border-box
+    #411c22;
+}
+.mc-window > .mc-title { border-bottom: var(--pixel) solid #0b0506; }
+.mc-btn { border: var(--pixel) solid #0b0506; box-shadow: inset 0 var(--pixel) 0 rgba(255, 255, 255, 0.14), inset 0 calc(-2 * var(--pixel)) 0 rgba(0, 0, 0, 0.28); padding-bottom: calc(0.25em + var(--pixel)); }
+.mc-btn-primary, .mc-btn-primary:hover, .mc-btn-danger:hover { border-color: #0b0506; }
+.mc-input { border: var(--pixel) solid #5b4b51; }
+.mc-slot { border-color: #0b0506 #463a3f #463a3f #0b0506; }
+.mc-menu, .mc-tooltip { border: var(--pixel) solid #5b2a31; }
+.mc-bar { border: var(--pixel) solid #0b0506; box-sizing: border-box; }

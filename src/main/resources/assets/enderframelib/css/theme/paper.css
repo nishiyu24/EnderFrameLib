@@ -1,0 +1,21 @@
+/* EnderFrameLib のテーマ paper: 帳面。明朝の書体と罫線だけで組み、箱も塗りも使わない。入力欄は下線、ボタンは墨の線。骨組みは ../theme-classes.css */
+:root {
+  --bg-page: #d3d8d6; --bg-base: #f8f9f8; --bg-surface: #eef1f0; --bg-elevated: #e4e8e7; --bg-slot: #eef1f0; --border: #a9b7c4;
+  --text-main: #20262d; --text-sub: #545e69; --accent: #234c86; --accent-hover: #1a3a68; --on-accent: #ffffff;
+  --success: #24613a; --danger: #9b2626; --warning: #6f4e00;
+  --primary: #20262d; --primary-hover: #3b444e; --on-primary: #ffffff; --button: #f8f9f8; --button-hover: #e4e8e7; --field: #f8f9f8;
+  --font: serif; --text: 15px; --radius: 0;
+}
+@media (max-width: 400px) { :root { --text: 9px; } }
+.mc-panel { border: none; box-shadow: 0 1px 2px rgba(32, 38, 45, 0.3); }
+.mc-title { font-weight: normal; }
+.mc-panel > .mc-title:first-child { font-size: 1.45em; padding-bottom: 0.25em; border-bottom: 3px double #20262d; }
+.mc-card { background-color: transparent; padding: 0.6em 0; border-top: 1px solid #20262d; border-bottom: 1px solid #20262d; }
+.mc-btn { border-color: #20262d; }
+.mc-btn-danger { border-color: var(--danger); }
+.mc-input { border-width: 0 0 1px; border-color: #20262d; padding-left: 0.1em; }
+.mc-slot { border-width: 1px; margin: 0 -1px -1px 0; }
+.mc-window, .mc-menu, .mc-tooltip, dialog[open] { border-color: #20262d; }
+h4, th, legend, summary { font-style: italic; font-weight: normal; }
+th { border-bottom-color: #20262d; }
+.markdown-alert-warning, .markdown-alert-note, .markdown-alert-tip, .markdown-alert-important, .markdown-alert-caution { background-color: transparent; padding: 0.6em 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }

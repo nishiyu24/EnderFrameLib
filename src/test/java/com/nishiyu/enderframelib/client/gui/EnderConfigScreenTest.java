@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.client.gui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -39,6 +40,7 @@ class EnderConfigScreenTest {
         @ConfigEntry(category = "Media") public static volatile String domains = "";
         @ConfigEntry(category = "Media") public static volatile boolean enabled = false;
         @ConfigEntry(category = "Look") public static volatile int zoom = 100;
+        @ConfigEntry(category = "Look", colorPicker = true) public static volatile String tint = "#3c44aa";
         @ConfigEntry(category = "Look") public static volatile WorldRepaints rate = WorldRepaints.AUTO;
     }
 
@@ -68,6 +70,7 @@ class EnderConfigScreenTest {
         Cfg.domains = "";
         Cfg.enabled = false;
         Cfg.zoom = 100;
+        Cfg.tint = "#3c44aa";
         Cfg.rate = WorldRepaints.AUTO;
     }
 
@@ -169,6 +172,19 @@ class EnderConfigScreenTest {
         assertEquals("zoom", value("cfg_search"));
         assertEquals(0, el("field_domains").getBoundingClientRect().getHeight(), "合わない行は隠す");
         assertTrue(el("field_zoom").getBoundingClientRect().getHeight() > 0);
+    }
+
+    /** 以前は、色の欄を押しても何も起きなかった（EF15-1）。 */
+    @Test
+    @DisplayName("色の欄を押すと色を選ぶ窓が開き、選んだ色を保存できる")
+    void aColorCanBeChosen() throws Exception {
+        click("#field_tint");
+        click(".mc-color-dyes button");
+        String chosen = value("field_tint");
+        assertNotEquals("#3c44aa", chosen);
+        press("save_config");
+        assertEquals(chosen, Cfg.tint);
+        assertTrue(Files.readString(dir.resolve("config_screen_cfg.json")).contains(chosen));
     }
 
     @Test

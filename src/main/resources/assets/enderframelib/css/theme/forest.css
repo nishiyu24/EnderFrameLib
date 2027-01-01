@@ -1,0 +1,18 @@
+/* EnderFrameLib のテーマ forest: 森の緑の地に、明るい紙を載せた掲示。題は幅いっぱいの緑の帯。中の札は線だけで分ける。骨組みは ../theme-classes.css */
+:root {
+  --bg-page: #1f3a2b; --bg-base: #f3f6f1; --bg-surface: #e6ece3; --bg-elevated: #d9e2d5; --bg-slot: #d5dfd2; --border: #b3c2b1;
+  --text-main: #1c2a21; --text-sub: #4c5d51; --accent: #1f6a42; --accent-hover: #185434; --on-accent: #ffffff;
+  --success: #1f6a42; --danger: #9d2f22; --warning: #735100;
+  --title: #ffffff; --button: #f3f6f1; --button-hover: #dfe8dc; --field: #ffffff; --radius: 3px;
+}
+.mc-panel { border: none; box-shadow: 0 2px 0 #14271d; }
+.mc-title { color: var(--text-main); }
+.mc-panel > .mc-title:first-child, .mc-window > .mc-title { color: #ffffff; background-color: #2f6347; }
+.mc-panel > .mc-title:first-child { margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) var(--pad); padding: 0.5em var(--pad); font-size: 1.1em; border-radius: 3px 3px 0 0; }
+.mc-window { border-color: #2f6347; }
+.mc-window > .mc-title { border: none; }
+.mc-card { background-color: transparent; border-radius: 0; padding: 0.7em 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.mc-btn { border-color: #7f9a84; }
+.mc-slot { border-width: 1px; border-color: #b3c2b1; }
+.mc-tooltip { background-color: #1f3a2b; color: #ffffff; border: none; --text-main: #ffffff; --text-sub: #bfd0c3; --success: #a9dcb9; --title: #ffffff; }
+.mc-tooltip .mc-title { color: #ffffff; }

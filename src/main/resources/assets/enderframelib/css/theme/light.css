@@ -1,0 +1,10 @@
+/* EnderFrameLib のテーマ light: 白い紙と細い線。主ボタンは墨の色で、青はリンクと選んだ所だけ。骨組みは ../theme-classes.css */
+:root {
+  --bg-page: #eceef0; --bg-base: #ffffff; --bg-surface: #f4f5f6; --bg-elevated: #e9ebed; --bg-slot: #eef0f2; --border: #d3d7dc;
+  --text-main: #1e2125; --text-sub: #5a6069; --accent: #24599f; --accent-hover: #1b467f; --on-accent: #ffffff;
+  --success: #236b3a; --danger: #a92b2b; --warning: #7d5300;
+  --primary: #24272c; --primary-hover: #3a3f46; --on-primary: #ffffff; --button: #ffffff; --button-hover: #f0f1f3; --field: #ffffff; --radius: 6px;
+}
+.mc-window, .mc-menu, .mc-tooltip, dialog[open] { box-shadow: 0 6px 20px rgba(24, 32, 44, 0.16); }
+.mc-menu { --primary: #e9ebed; --on-primary: #1e2125; }
+.mc-slot { border-color: transparent; border-width: 1px; border-radius: 5px; background-clip: padding-box; }

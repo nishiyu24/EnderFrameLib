@@ -1,0 +1,17 @@
+/* EnderFrameLib のテーマ contrast: 見分けやすさを第一にしたもの。黒地に白、太い線、選んだ所は黄色。影も薄い色も使わない。骨組みは ../theme-classes.css */
+:root {
+  --bg-page: #000000; --bg-base: #000000; --bg-surface: #000000; --bg-elevated: #2b2b2b; --bg-slot: #1c1c1c; --border: #ffffff;
+  --text-main: #ffffff; --text-sub: #e2e2e2; --bar: #2a6ad0; --accent: #ffe500; --accent-hover: #ffffff; --on-accent: #000000;
+  --success: #7dff8a; --danger: #ffaaa5; --warning: #ffe500;
+  --button: #000000; --button-hover: #ffffff; --button-hover-text: #000000; --text: 16px; --radius: 0; --slot: #3a3a3a; --slot-hover: #5a5a5a;
+}
+@media (max-width: 400px) { :root { --text: 10px; } }
+.mc-panel, .mc-window, .mc-menu, .mc-tooltip, .mc-btn, .mc-input, dialog[open] { border-width: 2px; }
+.mc-card { border: 2px solid #8c8c8c; }
+.mc-btn-danger { border-color: var(--danger); }
+.mc-btn:disabled { opacity: 1; color: #a0a0a0; border: 2px dashed #a0a0a0; background-color: #000000; }
+.mc-bar { border: 2px solid #ffffff; box-sizing: border-box; }
+.mc-slot { border-color: #8c8c8c; }
+.mc-slot:hover { border-color: #ffe500; }
+:focus-visible { outline: 3px solid #ffe500; outline-offset: 2px; }
+blockquote { border-left-color: #ffffff; }

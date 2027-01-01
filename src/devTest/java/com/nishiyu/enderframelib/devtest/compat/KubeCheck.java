@@ -180,6 +180,7 @@ final class KubeCheck {
         say(until(() -> notes().equals(List.of("iron", "coal")), 5000), "開き直すと、スクリプトの持つ値が出る（%s）", notes());
         click(at("[onclick^='remove']"));
         say(until(() -> notes().equals(List.of("coal")), 5000), "行のボタンで消せる（%s）", notes());
+        imports();
         press(InputConstants.KEY_ESCAPE, (char) 0);
         until(() -> MC.screen == null, 3000);
         say(until(() -> log().contains("journal closed after 3 actions, 2 notes") && log().contains("journal closed after 4 actions, 1 notes"), 3000), "閉じた出来事と操作の出来事が、スクリプトに届く");
@@ -200,6 +201,18 @@ final class KubeCheck {
         }
         press(InputConstants.KEY_ESCAPE, (char) 0);
         until(() -> MC.screen == null, 3000);
+    }
+
+    /** スクリプトの page.chooseFile（EF15-1）。足した行は、後の確認のために消す。 */
+    private static void imports() {
+        press(InputConstants.KEY_ESCAPE, (char) 0);
+        until(() -> MC.screen == null, 3000);
+        say(until(() -> log().contains("journal closed after 4 actions, 1 notes"), 3000), "閉じた出来事が届く");
+        key('J', 0x24);
+        until(() -> at("#import") != null, 5000);
+        click(at("#import"));
+        ControlsCheck.chooseOptions("kube-file");
+        say(until(() -> notes().stream().anyMatch(note -> note.startsWith("lang:")), 5000), "選んだファイルの行が、スクリプトを通って一覧に出る（%d 行）", notes().size());
     }
 
     private static List<String> notes() {

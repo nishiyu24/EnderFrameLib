@@ -13,6 +13,8 @@ mc-fluid, mc-entity, mc-scene { display: inline-block; }
 .mc-inventory { display: flex; flex-direction: column; gap: 4px; width: 162px; }
 .mc-inventory-row { display: flex; flex-direction: row; gap: 0px; }
 .mc-bar { position: relative; display: inline-block; width: 140px; height: 14px; overflow: hidden; }
+/* 棒の文字。棒の色の境をまたぐので、四方を黒で縁取る（Minecraft のレベルの数字と同じ） */
+.mc-bar-label { position: absolute; left: 0; top: 0; width: 100%; height: 100%; text-align: center; color: #ffffff; text-shadow: 1px 0 0 #000000, -1px 0 0 #000000, 0 1px 0 #000000, 0 -1px 0 #000000; font-size: 0.75rem; }
 
 /* 上の display は UA の層の [hidden] に勝つので、隠す決まりをここにも置く（data-if も hidden を付けて隠す） */
 :is(mc-fluid, mc-entity, mc-scene, .mc-slot, .mc-slot-grid, .mc-inventory, .mc-inventory-row, .mc-bar)[hidden]:not([hidden="until-found" i]) { display: none; }
@@ -24,3 +26,17 @@ mc-fluid, mc-entity, mc-scene { display: inline-block; }
   --mc-dark-gray: #555555; --mc-blue: #5555ff; --mc-green: #55ff55; --mc-aqua: #55ffff;
   --mc-red: #ff5555; --mc-light-purple: #ff55ff; --mc-yellow: #ffff55; --mc-white: #ffffff;
 }
+
+/* 色の欄は、色の上に値の文字（#3c44aa）まで描かれるので、ブラウザーと同じく見せない */
+input[type="color"] { color: transparent; }
+
+/* 色の選択（PageControl.colorPicker）の窓。色はテーマの変数に合わせる */
+.mc-color-picker { padding: 8px; width: 178px; border: 1px solid var(--border, #8b8b8b); background-color: var(--bg-elevated, #2b2b2b); color: var(--text-main, #ffffff); font-size: 12px; }
+.mc-color-area, .mc-color-hue { position: relative; margin-bottom: 8px; border-radius: 2px; }
+.mc-color-area { height: 96px; background-image: linear-gradient(to top, #000000, rgba(0, 0, 0, 0)), linear-gradient(to right, #ffffff, rgba(255, 255, 255, 0)); }
+.mc-color-hue { height: 12px; background-image: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000); }
+.mc-color-knob { position: absolute; width: 8px; height: 8px; box-sizing: border-box; transform: translate(-50%, -50%); border: 2px solid #ffffff; border-radius: 50%; outline: 1px solid #000000; pointer-events: none; }
+.mc-color-hex { display: block; width: 100%; box-sizing: border-box; margin: 0 0 8px; }
+.mc-color-dyes { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
+.mc-color-dyes button { height: 16px; padding: 0; border: 1px solid #000000; }
+.mc-color-picker :is([role=slider], input, button):focus-visible { outline: 2px solid var(--accent, #ffffff); outline-offset: 1px; }

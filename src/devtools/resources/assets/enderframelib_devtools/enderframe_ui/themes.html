@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>{{i18n:enderframelib_devtools.screen.themes}}</title>
+<link rel="stylesheet" href="enderframelib:{{theme}}.css">
+<style>
+  body { padding: 12px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; height: 100vh; overflow: hidden; }
+  #top { display: flex; align-items: center; gap: 8px; padding-top: 6px; padding-bottom: 6px; }
+  #top code { flex: 1; overflow: hidden; white-space: nowrap; margin: 0 8px; }
+  #all { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) 272px; gap: 12px; align-items: start; }
+  #all > section { max-height: 100%; box-sizing: border-box; overflow-y: auto; }
+  #all > #parts { overflow: visible; height: 100%; } /* 動かした窓を、枠で切らない */
+  #parts > .mc-panel { max-height: 100%; box-sizing: border-box; overflow-y: auto; }
+  .mc-slot { flex: none; display: flex; align-items: center; justify-content: center; }
+  .mc-slot img { width: calc(16 * var(--pixel)); height: calc(16 * var(--pixel)); }
+  .store { gap: 0; margin-bottom: 0.6em; }
+  .line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0.75em 0 0; }
+  .ends { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0.5em 0; }
+  .ends > label { white-space: nowrap; }
+  .ends > :last-child:not([type=checkbox], [type=radio]) { width: 132px; min-width: 0; }
+  .mc-bar { width: 100%; }
+  .number { text-align: right; }
+  #row p { margin: 0; }
+  textarea { width: 100%; height: 4.2em; }
+  #window { position: absolute; right: 12px; bottom: 12px; width: 272px; box-sizing: border-box; }
+  #window > p { margin: 0; padding: 0.6em 0.85em 0.8em; }
+  .success { color: var(--success); } .danger { color: var(--danger); } .warning { color: var(--warning); } .sub { color: var(--text-sub); }
+</style>
+</head>
+<body>
+<header id="top" class="mc-panel">
+  <button class="mc-btn" onclick="previous" aria-label="{{i18n:enderframelib_devtools.themes.previous}}">◀</button>
+  <select id="theme" class="mc-input" data-model="theme" data-for="t in themes" aria-label="{{i18n:enderframelib_devtools.screen.themes}}"><option value="{{t.id}}">{{t.id}}</option></select>
+  <button class="mc-btn" onclick="next" aria-label="{{i18n:enderframelib_devtools.themes.next}}">▶</button>
+  <code>&lt;link rel="stylesheet" href="enderframelib:<span data-bind="theme"></span>.css"&gt;</code>
+  <button class="mc-btn" onclick="close">{{i18n:gui.done}}</button>
+</header>
+<main id="all">
+  <section class="mc-panel">
+    <h2 class="mc-title">{{i18n:enderframelib_devtools.themes.store}}</h2>
+    <div class="mc-inventory store">
+      <div class="mc-inventory-row"><div class="mc-slot"><img src="item:minecraft:iron_ingot" alt=""></div><div class="mc-slot"><img src="item:minecraft:iron_ingot" alt=""></div><div class="mc-slot"><img src="item:minecraft:gold_ingot" alt=""></div><div class="mc-slot"><img src="item:minecraft:copper_ingot" alt=""></div><div class="mc-slot"><img src="item:minecraft:redstone" alt=""></div><div class="mc-slot"><img src="item:minecraft:lapis_lazuli" alt=""></div><div class="mc-slot"><img src="item:minecraft:coal" alt=""></div><div class="mc-slot"></div><div class="mc-slot"></div></div>
+      <div class="mc-inventory-row"><div class="mc-slot"><img src="item:minecraft:oak_log" alt=""></div><div class="mc-slot"><img src="item:minecraft:oak_log" alt=""></div><div class="mc-slot"><img src="item:minecraft:spruce_planks" alt=""></div><div class="mc-slot"><img src="item:minecraft:bread" alt=""></div><div class="mc-slot"><img src="item:minecraft:golden_carrot" alt=""></div><div class="mc-slot"><img src="item:minecraft:ender_pearl" alt=""></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div></div>
+      <div class="mc-inventory-row"><div class="mc-slot"><img src="item:minecraft:torch" alt=""></div><div class="mc-slot"><img src="item:minecraft:arrow" alt=""></div><div class="mc-slot"><img src="item:minecraft:emerald" alt=""></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div></div>
+    </div>
+    <h3 class="mc-title">{{i18n:enderframelib_devtools.themes.inventory}}</h3>
+    <div class="mc-inventory">
+      <div>
+      <div class="mc-inventory-row"><div class="mc-slot"><img src="item:minecraft:cobblestone" alt=""></div><div class="mc-slot"><img src="item:minecraft:dirt" alt=""></div><div class="mc-slot"><img src="item:minecraft:string" alt=""></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div></div>
+      <div class="mc-inventory-row"><div class="mc-slot"><img src="item:minecraft:bone" alt=""></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div></div>
+      <div class="mc-inventory-row"><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div></div>
+      </div>
+      <div class="mc-inventory-row"><div class="mc-slot" id="tipped" tabindex="0"><img src="item:minecraft:diamond_sword" alt=""></div><div class="mc-slot"><img src="item:minecraft:bow" alt=""></div><div class="mc-slot"><img src="item:minecraft:shield" alt=""></div><div class="mc-slot"></div><div class="mc-slot"><img src="item:minecraft:water_bucket" alt=""></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"></div><div class="mc-slot"><img src="item:minecraft:cooked_beef" alt=""></div></div>
+    </div>
+    <p><mc-bar value="41" max="63" label="{{i18n:enderframelib_devtools.themes.space}}"></mc-bar></p>
+    <div class="line"><button class="mc-btn">{{i18n:enderframelib_devtools.themes.sort}}</button><button class="mc-btn">{{i18n:enderframelib_devtools.themes.take}}</button></div>
+  </section>
+  <section class="mc-panel">
+    <h2 class="mc-title">{{i18n:enderframelib_devtools.themes.orders}}</h2>
+    <p>{{i18n:enderframelib_devtools.themes.orders.text}} <a href="#top">{{i18n:enderframelib_devtools.themes.orders.link}}</a></p>
+    <table>
+      <thead><tr><th>{{i18n:enderframelib_devtools.themes.item}}</th><th class="number">{{i18n:enderframelib_devtools.themes.stock}}</th><th class="number">{{i18n:enderframelib_devtools.themes.price}}</th></tr></thead>
+      <tbody>
+        <tr><td>{{i18n:enderframelib_devtools.themes.iron}}</td><td class="number">240</td><td class="number">4</td></tr>
+        <tr><td>{{i18n:enderframelib_devtools.themes.log}}</td><td class="number">512</td><td class="number">1</td></tr>
+        <tr><td>{{i18n:enderframelib_devtools.themes.pearl}}</td><td class="number"><span class="danger">{{i18n:enderframelib_devtools.themes.sold}}</span></td><td class="number">9</td></tr>
+      </tbody>
+    </table>
+    <div id="row" class="mc-card" tabindex="0">
+      <h3 class="mc-title">{{i18n:enderframelib_devtools.themes.order}}</h3>
+      <p>{{i18n:enderframelib_devtools.themes.order.text}} <span class="success">{{i18n:enderframelib_devtools.themes.order.ready}}</span></p>
+      <p><small>{{i18n:enderframelib_devtools.themes.menu}}</small></p>
+    </div>
+    <div class="line">
+      <button class="mc-btn mc-btn-primary">{{i18n:enderframelib_devtools.themes.pick}}</button><button class="mc-btn">{{i18n:enderframelib_devtools.themes.change}}</button><button class="mc-btn mc-btn-danger">{{i18n:enderframelib_devtools.themes.cancel}}</button><button class="mc-btn" disabled>{{i18n:enderframelib_devtools.themes.again}}</button>
+    </div>
+    <blockquote class="markdown-alert-warning"><span class="markdown-alert-title">{{i18n:enderframelib_devtools.themes.full}}</span>{{i18n:enderframelib_devtools.themes.full.text}}</blockquote>
+    <hr>
+    <h4>{{i18n:enderframelib_devtools.themes.notes}}</h4>
+    <ul><li>{{i18n:enderframelib_devtools.themes.notes.key}} <kbd>E</kbd></li><li>{{i18n:enderframelib_devtools.themes.notes.command}} <code>/trade list</code></li></ul>
+    <blockquote>{{i18n:enderframelib_devtools.themes.notes.quote}} <a href="#top">{{i18n:enderframelib_devtools.themes.notes.more}}</a></blockquote>
+    <pre>/trade buy iron_ingot 64</pre>
+    <details open><summary>{{i18n:enderframelib_devtools.themes.notes.old}}</summary><p class="sub">{{i18n:enderframelib_devtools.themes.notes.old.text}} <span class="warning">{{i18n:enderframelib_devtools.themes.notes.late}}</span></p></details>
+    <h6>{{i18n:enderframelib_devtools.themes.notes.end}}</h6>
+  </section>
+  <section id="parts">
+    <div class="mc-panel">
+      <h2 class="mc-title">{{i18n:enderframelib_devtools.themes.settings}}</h2>
+      <div class="ends"><label for="name">{{i18n:enderframelib_devtools.themes.name}}</label><input id="name" class="mc-input" value="{{i18n:enderframelib_devtools.themes.name.value}}"></div>
+      <div class="ends"><label for="by">{{i18n:enderframelib_devtools.themes.by}}</label><select id="by" class="mc-input"><option>{{i18n:enderframelib_devtools.themes.by.name}}</option><option>{{i18n:enderframelib_devtools.themes.by.amount}}</option></select></div>
+      <div class="ends"><label for="volume">{{i18n:enderframelib_devtools.themes.volume}}</label><input id="volume" type="range" value="70"></div>
+      <div class="ends"><label for="color">{{i18n:enderframelib_devtools.themes.color}}</label><span><input id="color" type="color" data-model="color"></span></div>
+      <div class="ends"><label for="lock">{{i18n:enderframelib_devtools.themes.lock}}</label><input id="lock" type="checkbox" checked></div>
+      <fieldset>
+        <legend>{{i18n:enderframelib_devtools.themes.who}}</legend>
+        <div class="ends"><label for="me">{{i18n:enderframelib_devtools.themes.who.me}}</label><input id="me" type="radio" name="who" checked></div>
+        <div class="ends"><label for="team">{{i18n:enderframelib_devtools.themes.who.team}}</label><input id="team" type="radio" name="who"></div>
+      </fieldset>
+      <textarea class="mc-input" aria-label="{{i18n:enderframelib_devtools.themes.memo}}">{{i18n:enderframelib_devtools.themes.memo.text}}</textarea>
+    </div>
+    <div id="window" class="mc-window"><h3 class="mc-title">{{i18n:enderframelib_devtools.themes.board}}</h3><p>{{i18n:enderframelib_devtools.themes.window}}</p></div>
+  </section>
+</main>
+<menu id="menu" class="mc-menu" popover><button>{{i18n:enderframelib_devtools.themes.again}}</button><button>{{i18n:enderframelib_devtools.themes.copy}}</button><button disabled>{{i18n:enderframelib_devtools.themes.gift}}</button></menu>
+<div id="tip" class="mc-tooltip" popover="manual"><b class="mc-title">{{i18n:enderframelib_devtools.themes.sword}}</b><br><span class="sub">{{i18n:enderframelib_devtools.themes.sword.text}}</span><br><span class="success">{{i18n:enderframelib_devtools.themes.sword.damage}}</span></div>
+</body>
+</html>

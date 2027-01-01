@@ -69,7 +69,7 @@ class SessionOpenersTest {
                     screen.dropFiles(5, 5, List.of());
                 }),
                 touch("画面のキー", () -> {
-                    assertFalse(screen.handleKeyPressed(65, 0, 0, null, null, null));
+                    assertFalse(screen.handleKeyPressed(65, 0, 0, null, null, null, null));
                     assertFalse(screen.handleCharTyped('a', 0, null));
                     assertFalse(screen.handleKeyReleased(65, 0));
                 }),

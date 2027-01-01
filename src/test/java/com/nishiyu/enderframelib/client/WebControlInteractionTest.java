@@ -96,7 +96,7 @@ public class WebControlInteractionTest {
 
                 fixture.log().clear();
 
-                boolean keyHandled = delegate.handleKeyPressed(GLFW.GLFW_KEY_SPACE, 0, 0, null, null, null);
+                boolean keyHandled = delegate.handleKeyPressed(GLFW.GLFW_KEY_SPACE, 0, 0, null, null, null, null);
                 assertTrue(keyHandled, "Spaceキーが消費されること（フォールスルーしない）");
 
                 assertFalse(fixture.log().stream().anyMatch(l -> l.contains("clicked_input")),
@@ -127,7 +127,7 @@ public class WebControlInteractionTest {
 
                 assertFalse(fixture.focusedId().isEmpty(), "フォーカスされていること");
 
-                boolean escHandled = delegate.handleKeyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0, null, null, null);
+                boolean escHandled = delegate.handleKeyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0, null, null, null, null);
                 assertTrue(escHandled, "Escapeが消費されること（画面を閉じずにアンフォーカス）");
                 assertTrue(fixture.focusedId().isEmpty(), "フォーカスが外れること");
             } finally {
@@ -156,7 +156,7 @@ public class WebControlInteractionTest {
                 assertEquals("ab", delegate.getInputValue("bs_txt"));
                 fixture.log().clear();
 
-                boolean bsHandled = delegate.handleKeyPressed(GLFW.GLFW_KEY_BACKSPACE, 0, 0, null, null, null);
+                boolean bsHandled = delegate.handleKeyPressed(GLFW.GLFW_KEY_BACKSPACE, 0, 0, null, null, null, null);
                 assertTrue(bsHandled, "Backspaceが消費されること");
                 assertEquals("a", delegate.getInputValue("bs_txt"));
                 assertTrue(fixture.log().stream().anyMatch(l -> l.contains("on_bs")), "Backspaceでinputイベントが発火すること");
@@ -185,7 +185,7 @@ public class WebControlInteractionTest {
 
                 AtomicReference<String> submittedValue = new AtomicReference<>();
                 boolean enterHandled = delegate.handleKeyPressed(GLFW.GLFW_KEY_ENTER, 0, 0,
-                        null, (id, val) -> submittedValue.set(val), null);
+                        null, (id, val) -> submittedValue.set(val), null, null);
                 assertTrue(enterHandled, "Enterが消費されること");
                 assertEquals("hello", submittedValue.get(), "Enterで入力値が送信されること");
                 assertTrue(fixture.log().stream().anyMatch(l -> l.contains("on_done")), "changeイベントが発火すること");
@@ -266,8 +266,8 @@ public class WebControlInteractionTest {
                 delegate.handleMouseClicked(center[0], center[1], 0, null, null);
                 delegate.handleMouseReleased(center[0], center[1], 0);
                 // 閉じた状態なので矢印下+Enterで変更が起きない（開いていれば b に変わる）
-                delegate.handleKeyPressed(GLFW.GLFW_KEY_DOWN, 0, 0, null, null, null);
-                delegate.handleKeyPressed(GLFW.GLFW_KEY_ENTER, 0, 0, null, null, null);
+                delegate.handleKeyPressed(GLFW.GLFW_KEY_DOWN, 0, 0, null, null, null, null);
+                delegate.handleKeyPressed(GLFW.GLFW_KEY_ENTER, 0, 0, null, null, null, null);
                 assertEquals("a", selectValue(sessionId, "toggle_sel"), "閉じた後はポップアップ操作が効かない");
             } finally {
                 delegate.onClose();
@@ -295,17 +295,17 @@ public class WebControlInteractionTest {
                 delegate.handleMouseReleased(center[0], center[1], 0);
 
                 // ArrowDown → Escape で閉じれば確定されない
-                assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_DOWN, 0, 0, null, null, null));
-                assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0, null, null, null));
+                assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_DOWN, 0, 0, null, null, null, null));
+                assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0, null, null, null, null));
                 assertEquals("v1", selectValue(sessionId, "kbd_sel"), "Esc で閉じると値は変わらない");
 
                 // 再び開いて ArrowDown × 2 → Enter で v3 確定
                 delegate.handleMouseClicked(center[0], center[1], 0, null, null);
                 delegate.handleMouseReleased(center[0], center[1], 0);
 
-                delegate.handleKeyPressed(GLFW.GLFW_KEY_DOWN, 0, 0, null, null, null);
-                delegate.handleKeyPressed(GLFW.GLFW_KEY_DOWN, 0, 0, null, null, null);
-                assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_ENTER, 0, 0, null, null, null));
+                delegate.handleKeyPressed(GLFW.GLFW_KEY_DOWN, 0, 0, null, null, null, null);
+                delegate.handleKeyPressed(GLFW.GLFW_KEY_DOWN, 0, 0, null, null, null, null);
+                assertTrue(delegate.handleKeyPressed(GLFW.GLFW_KEY_ENTER, 0, 0, null, null, null, null));
                 assertEquals("v3", selectValue(sessionId, "kbd_sel"), "v3 が確定コミットされること");
             } finally {
                 delegate.onClose();

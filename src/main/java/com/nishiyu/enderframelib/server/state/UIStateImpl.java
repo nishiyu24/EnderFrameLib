@@ -1,9 +1,11 @@
 package com.nishiyu.enderframelib.server.state;
 
 import com.nishiyu.enderframelib.api.state.EntityPose;
+import com.nishiyu.enderframelib.api.state.PageControl;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.PageContent;
+import com.nishiyu.enderframelib.resource.ControlValues;
 import com.nishiyu.enderframelib.resource.EntityPoses;
 import com.nishiyu.enderframelib.resource.PageProblems;
 import com.nishiyu.enderframelib.resource.ProblemKind;
@@ -210,6 +212,10 @@ public class UIStateImpl implements UIState {
     public @NotNull UIState setEntityPose(@NotNull String elementId, @Nullable EntityPose pose) {
         return set(EntityPoses.key(elementId), EntityPoses.text(pose));
     }
+
+    @Override public @NotNull UIState addControl(@NotNull PageControl control) { return set(ControlValues.key(control), ControlValues.text(control)); }
+
+    @Override public @NotNull UIState removeControl(@NotNull PageControl control) { return set(ControlValues.key(control), null); }
 
     /** 持ち主のブロックエンティティに、保存が要ることを伝える（状態は NBT に保存されるため）。 */
     private void markOwnerChanged() {

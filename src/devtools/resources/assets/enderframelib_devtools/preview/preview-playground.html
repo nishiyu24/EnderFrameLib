@@ -21,9 +21,7 @@
             <label for="theme_sel">Theme:</label>
             <!-- テーマの切り替え方もゲーム内と同じ「テーマ CSS の差し替え」で揃える -->
             <select id="theme_sel" onchange="document.getElementById('theme_link').href = 'theme-' + this.value + '.css'">
-                <option value="dark">Dark (Catppuccin)</option>
-                <option value="vanilla">Minecraft Vanilla</option>
-                <option value="brass">Create Brass</option>
+                <option>dark</option><!-- ほかのテーマは、書き出すときに WebDevKitExporter が足す -->
             </select>
         </div>
     </header>

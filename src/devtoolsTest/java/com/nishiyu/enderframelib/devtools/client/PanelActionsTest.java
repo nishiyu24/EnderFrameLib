@@ -68,6 +68,8 @@ class PanelActionsTest {
         @Override public void copyAiSettings() { asked.add("copy"); }
 
         @Override public void openDesktop() { asked.add("desktop"); }
+
+        @Override public void openThemes() { asked.add("themes"); }
     };
 
     @BeforeEach
@@ -209,13 +211,14 @@ class PanelActionsTest {
     }
 
     @Test
-    @DisplayName("ブラウザで試すためのファイルを書き出し、書いた所を言う。サンプルのデスクトップを開ける")
+    @DisplayName("ブラウザで試すためのファイルを書き出し、書いた所を言う。サンプルのデスクトップと、テーマを見比べるページを開ける")
     void exportsTheKit() throws IOException {
         assertEquals(List.of("commands.enderframelib_devtools.devkit.exported"), run("devkit"));
         try (var files = Files.walk(folder.resolve("kit"))) {
             assertTrue(files.filter(Files::isRegularFile).count() > 2);
         }
         run("desktop");
-        assertEquals(List.of("desktop"), asked);
+        run("themes");
+        assertEquals(List.of("desktop", "themes"), asked);
     }
 }

@@ -1,41 +1,30 @@
-/* EnderFrameLib 組み込みテーマ: vanilla */
-:root { --bg-base: #c6c6c6; --bg-surface: #8b8b8b; --text-main: #3f3f3f; --accent: #5555ff; }
-body, html { background-color: transparent; color: #3f3f3f; }
-.mc-panel { background-color: #c6c6c6; border-top: 2px solid #ffffff; border-left: 2px solid #ffffff; border-right: 2px solid #555555; border-bottom: 2px solid #555555; border-radius: 2px; padding: 10px; }
-.mc-card { background-color: #b0b0b0; border-top: 1px solid #555555; border-left: 1px solid #555555; border-right: 1px solid #ffffff; border-bottom: 1px solid #ffffff; padding: 6px; }
-.mc-title { color: #3f3f3f; font-weight: bold; margin-bottom: 4px; }
-.mc-btn { background-color: #8b8b8b; color: #ffffff; border-top: 1px solid #ffffff; border-left: 1px solid #ffffff; border-right: 1px solid #373737; border-bottom: 1px solid #373737; padding: 3px 8px; }
-.mc-btn:hover { background-color: #a0a0c8; color: #ffffa0; }
-.mc-slot { width: 18px; height: 18px; background-color: #8b8b8b; border-top: 1px solid #373737; border-left: 1px solid #373737; border-right: 1px solid #ffffff; border-bottom: 1px solid #ffffff; box-sizing: border-box; }
-.mc-slot:hover { background-color: #a8a8a8; }
-
-/* 文書の既定の装飾（W6 で ua.css から移した。ua.css は HTML 標準の既定値だけを持つ） */
-body { margin: 0; }
-p { margin: 0.6em 0; }
-ul, ol { padding-left: 20px; margin: 0.6em 0; }
-li { margin: 2px 0; }
-a[href] { color: #5555ff; }
-a[href]:hover { color: #3f3fbf; }
-h6 { color: #555555; }
-:focus-visible { outline: 2px solid #5555ff; outline-offset: 1px; }
-code { background-color: rgba(0, 0, 0, 0.1); color: #3f3f3f; padding: 1px 4px; border-radius: 3px; }
-kbd { background-color: #b0b0b0; color: #3f3f3f; border: 1px solid #555555; padding: 1px 4px; border-radius: 3px; display: inline-block; }
-pre { background-color: #8b8b8b; color: #3f3f3f; border: 1px solid #8b8b8b; border-radius: 4px; padding: 8px 10px; margin: 6px 0; overflow-x: auto; }
-blockquote { border-left: 3px solid #5555ff; background-color: rgba(85, 85, 255, 0.08); padding: 6px 10px; margin: 6px 0; border-radius: 2px; }
-hr { border: none; border-top: 1px solid #555555; margin: 8px 0; }
-table { width: 100%; border: 1px solid #8b8b8b; border-radius: 4px; margin: 6px 0; border-spacing: 0; }
-thead { background-color: rgba(0, 0, 0, 0.1); font-weight: bold; }
-th, td { padding: 4px 8px; }
-th { color: #5555ff; text-align: left; }
-fieldset { border: 1px solid #555555; border-radius: 4px; padding: 8px 12px; margin: 4px 0; }
-legend { font-weight: bold; padding: 0 4px; }
-summary { cursor: pointer; font-weight: bold; user-select: none; }
-dialog[open] { position: fixed; z-index: 100; background-color: #c6c6c6; color: #3f3f3f; border: 1px solid #5555ff; border-radius: 6px; padding: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.6); }
-button, input[type="button"], input[type="submit"], input[type="reset"] { cursor: pointer; }
-.task-list-item { display: flex; flex-direction: row; align-items: center; gap: 6px; }
-.markdown-alert-title { font-weight: bold; margin-bottom: 4px; color: #5555ff; display: block; }
-.markdown-alert-tip { border-left-color: #a6e3a1; background-color: rgba(166, 227, 161, 0.08); }
-.markdown-alert-important { border-left-color: #cba6f7; background-color: rgba(203, 166, 247, 0.08); }
-.markdown-alert-warning { border-left-color: #f9e2af; background-color: rgba(249, 226, 175, 0.08); }
-.markdown-alert-caution { border-left-color: #f38ba8; background-color: rgba(243, 139, 168, 0.08); }
-.mc-bar { background-color: #8b8b8b; border: 1px solid #8b8b8b; border-radius: 4px; }
+/*
+ * EnderFrameLib のテーマ vanilla: Minecraft のコンテナの画面（チェスト・かまど・持ち物）。ボタンなどの部品は ../theme-game.css、文字は ../theme-pixel.css、骨組みは ../theme-classes.css
+ * 枠は持ち物の画面と同じ: 角を 2 段欠いた黒い線、左と上に 2 画素の白、右と下に 2 画素の灰色、左上と右下の内側の角に 1 画素の継ぎ足し。
+ */
+:root {
+  --bg-page: transparent; --bg-base: #c6c6c6; --bg-surface: #b9b9b9; --bg-elevated: #b2b2b2; --bg-slot: #8b8b8b; --border: #8b8b8b;
+  --text-main: #404040; --text-sub: #474747; --accent: #23339a; --accent-hover: #1a2778; --on-accent: #ffffff;
+  --success: #17501a; --danger: #8a1212; --warning: #5c3c00;
+}
+html { background-image: linear-gradient(rgba(16, 16, 16, 0.753), rgba(16, 16, 16, 0.816)); }
+body { background-color: transparent; }
+.mc-panel, .mc-window, dialog[open] {
+  --k: linear-gradient(#000000, #000000); --w: linear-gradient(#ffffff, #ffffff); --g: linear-gradient(#c6c6c6, #c6c6c6); --d: linear-gradient(#555555, #555555);
+  --1: var(--pixel); --2: calc(2 * var(--pixel)); --3: calc(3 * var(--pixel)); --r1: calc(100% - var(--pixel)); --r3: calc(100% - 3 * var(--pixel)); --cut: calc(100% - 4 * var(--pixel)); --in: calc(100% - 2 * var(--pixel));
+  border: var(--3) solid transparent; border-radius: 0; box-shadow: none; /* 光る線も枠の中。スクロールする中身が、線の上を通らない */
+  background:
+    var(--k) var(--2) 0 / var(--cut) var(--1) no-repeat border-box, var(--k) var(--2) 100% / var(--cut) var(--1) no-repeat border-box,
+    var(--k) 0 var(--2) / var(--1) var(--cut) no-repeat border-box, var(--k) 100% var(--2) / var(--1) var(--cut) no-repeat border-box,
+    var(--k) var(--1) var(--1) / var(--1) var(--1) no-repeat border-box, var(--k) var(--r1) var(--1) / var(--1) var(--1) no-repeat border-box,
+    var(--k) var(--1) var(--r1) / var(--1) var(--1) no-repeat border-box, var(--k) var(--r1) var(--r1) / var(--1) var(--1) no-repeat border-box,
+    var(--w) var(--3) var(--3) / var(--1) var(--1) no-repeat border-box, var(--d) var(--r3) var(--r3) / var(--1) var(--1) no-repeat border-box,
+    var(--g) var(--r1) var(--1) / var(--2) var(--2) no-repeat border-box, var(--g) var(--1) var(--r1) / var(--2) var(--2) no-repeat border-box,
+    var(--w) var(--1) var(--1) / var(--in) var(--2) no-repeat border-box, var(--w) var(--1) var(--1) / var(--2) var(--in) no-repeat border-box,
+    var(--d) var(--1) var(--r1) / var(--in) var(--2) no-repeat border-box, var(--d) var(--r1) var(--1) / var(--2) var(--in) no-repeat border-box,
+    linear-gradient(transparent, transparent) padding-box #c6c6c6; /* 面の色は、最後の層と同じく枠の内だけに塗る */
+}
+.mc-panel, dialog[open] { padding: calc(4 * var(--pixel)) calc(5 * var(--pixel)) calc(5 * var(--pixel)); }
+.mc-title { margin: 0 0 calc(2 * var(--pixel)); }
+.mc-window > .mc-title { padding: calc(3 * var(--pixel)) calc(5 * var(--pixel)) 0; border: none; }
+.mc-card { padding: calc(4 * var(--pixel)) calc(5 * var(--pixel)); border: var(--pixel) solid; border-color: #555555 #ffffff #ffffff #555555; }
