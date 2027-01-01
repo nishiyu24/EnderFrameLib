@@ -36,6 +36,7 @@ import com.nishiyu.enderframelib.network.OpenUiS2CPacket;
 import com.nishiyu.enderframelib.network.PageContent;
 import com.nishiyu.enderframelib.network.StopViewingC2SPacket;
 import com.nishiyu.enderframelib.network.UiPlacement;
+import com.nishiyu.enderframelib.resource.PackPages;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
@@ -88,7 +89,7 @@ public final class ServerPackets implements ClientReceiver {
     /** これから映す所でのページの大きさ（中身だけのページは、ワールドの面が頼んだもの）。 */
     private static PageSize firstSize(OpenUiS2CPacket packet) {
         return switch (packet.placement()) {
-            case SCREEN -> ScreenPage.firstSize(packet.width(), packet.height(), false);
+            case SCREEN -> ScreenPage.firstSize(packet.width(), packet.height(), false, packet.page().isTemplate() ? PackPages.file(packet.page().templateId()) : packet.page().at());
             case HUD -> WebHudRenderer.pageSize();
             case SURFACE, CONTENT -> MinecraftHostSurface.pageSize(packet.width(), packet.height(), PageRequests.asker(packet.instanceId()));
         };

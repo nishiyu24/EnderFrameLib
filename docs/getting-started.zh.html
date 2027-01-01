@@ -152,6 +152,9 @@ if (ui != null) {
 <p>打开数据包中位于 <code>data/mymod/enderframe_ui/menu.html</code> 的页面：</p>
 <pre><code class="language-java">EnderFrameAPI.get().open(player, Ui.datapack(&quot;mymod:menu&quot;).size(320, 200));
 </code></pre>
+<p>玩家可以像在浏览器中一样缩放界面：按住 Ctrl 滚动滚轮，按 Ctrl+0 还原。每个页面各自记住缩放比例，关闭游戏后仍然保留。
+占满窗口的页面会按更少或更多的 CSS 像素重新排版；固定大小的页面只能缩小。页面优先：如果页面取消了事件（<code>preventDefault()</code>），
+或该处有 <code>onwheel</code>，就不会缩放。HUD、世界中的屏幕，以及放在其他界面里的页面不会缩放。</p>
 <p>常驻的 HUD：</p>
 <pre><code class="language-java">EnderFrameAPI.get().hud(player, Ui.html(hudHtml));
 EnderFrameAPI.get().clearHud(player);

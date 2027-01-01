@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.api.client.ScreenSupport.Comeback;
+import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
@@ -20,6 +21,14 @@ public final class ScreenHold {
 
     /** 画面の一部に置いたページの、いる画面（画面まるごとのページなら null。画面が {@link #hide} を呼ぶ）。 */
     private @Nullable Hidden part;
+
+    private volatile @Nullable IntConsumer zoom;
+
+    /** この画面のページを、プレイヤーが拡大・縮小できる（EF14-4。画面の一部に置いたページは、できない）。 */
+    public void onZoom(IntConsumer zoom) { this.zoom = zoom; }
+
+    /** 拡大・縮小を受ける側（{@link ZoomGestures}。できないページなら null）。 */
+    @Nullable IntConsumer zoom() { return zoom; }
 
     /**
      * 画面の一部に置いたページ（EF8-7）: 画面は開閉をページに知らせないので、{@link HiddenScreens} が知らせる。ページを作っても画面が開かないことがあるので、

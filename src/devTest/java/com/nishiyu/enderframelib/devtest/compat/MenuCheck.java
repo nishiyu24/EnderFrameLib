@@ -15,6 +15,7 @@ import static com.nishiyu.enderframelib.devtest.compat.OnPage.press;
 import static com.nishiyu.enderframelib.devtest.compat.OnPage.text;
 
 import com.nishiyu.enderframelib.devtools.game.Inside;
+import com.nishiyu.enderframelib.devtools.game.OsInput;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.PageMenu;
@@ -127,8 +128,28 @@ final class MenuCheck {
                 "開いたまま別のページを開くと、前のページが閉じてアイテムが戻る（%s、閉じた回数 %d、砂利 %d）", text("#who"), closed.get(), total("gravel"));
         lined(39, 1, 176, 150);
         shot("menu-bag");
+        zoomed();
         press(InputConstants.KEY_ESCAPE, (char) 0);
         say(until(() -> MC.screen == null, 3000), "Esc で閉じる");
+    }
+
+    /** プレイヤーがページを縮めても（EF14-4）、枠のアイテムがそろい、見えている所で持てる。 */
+    private static void zoomed() {
+        PageMenuScreen screen = (PageMenuScreen) MC.screen;
+        for (int i = 0; i < 2; i++) ZoomCheck.wheel(screen.getWebSessionId(), -1);
+        until(() -> on(screen::getXSize) < 150, 2000);
+        frames(30);
+        lined(39, 0.8, 176, 150);
+        int gravel = on(() -> IntStream.range(3, 39).filter(i -> screen.getMenu().getSlot(i).getItem().getCount() == 3).findFirst().orElse(3));
+        click(at(slot(gravel)));
+        boolean taken = until(() -> carried().getCount() == 3, 2000);
+        shot("menu-zoomed");
+        sleep(400);
+        click(at(slot(gravel)));
+        say(taken && until(() -> carried().isEmpty(), 2000), "縮めたページでも、枠のアイテムを持って戻せる（枠 %d）", gravel);
+        doing(() -> OsInput.key(InputConstants.KEY_0, InputConstants.PRESS, 2));
+        doing(() -> OsInput.key(InputConstants.KEY_0, InputConstants.RELEASE, 2));
+        say(until(() -> on(screen::getXSize) == 176, 2000), "Ctrl+0 で元の大きさ");
     }
 
     /** 窓に入らないページは縮めて、枠のアイテムもそろう。 */

@@ -278,6 +278,7 @@ public final class SessionInput {
         });
         titles = ImageTitles.attach(doc, ItemSpecs::title, src -> session.screenHold() != null && src.startsWith("item:"));
         scenes.attach(doc);
+        ZoomGestures.attach(doc, () -> session.screenHold() != null ? session.screenHold().zoom() : null);
     }
 
     private void valueChanged(Event e) {

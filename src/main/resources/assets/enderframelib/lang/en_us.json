@@ -56,7 +56,7 @@
   "enderframelib.configuration.category.media": "Media",
   "enderframelib.configuration.category.developer_tools": "Developer Tools",
   "enderframelib.configuration.uiZoomPercent": "Web UI Zoom (%)",
-  "enderframelib.configuration.uiZoomPercent.tooltip": "Page zoom for full-screen Web UIs, like a browser's zoom. The CSS viewport is the window size divided by (OS display scale x zoom), so larger windows show more content.",
+  "enderframelib.configuration.uiZoomPercent.tooltip": "Page zoom for full-screen Web UIs, like a browser's zoom. The CSS viewport is the window size divided by (OS display scale x zoom), so larger windows show more content. To zoom only one page, turn the wheel over it while you hold Ctrl; Ctrl+0 goes back.",
   "enderframelib.configuration.prepareAtStartup": "Prepare Pages at Startup",
   "enderframelib.configuration.prepareAtStartup.tooltip": "Load the page engine while the game starts, so that the first page opens without a freeze. Turn this off only if startup itself is a problem. Takes effect at the next start.",
   "enderframelib.configuration.pageMemoryMb": "Page Memory (MB)",

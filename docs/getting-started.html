@@ -152,6 +152,10 @@ id changes and <code>discardSurface(blockEntity)</code> when the screen goes awa
 <p>A UI shipped in a datapack at <code>data/mymod/enderframe_ui/menu.html</code>:</p>
 <pre><code class="language-java">EnderFrameAPI.get().open(player, Ui.datapack(&quot;mymod:menu&quot;).size(320, 200));
 </code></pre>
+<p>Players can zoom a screen like a page in a browser: Ctrl and the wheel, and Ctrl+0 to go back. Each page keeps its own zoom, also after
+the game is closed. A page that fills the window is laid out again with fewer or more CSS pixels; a page of a fixed size only gets smaller. Your page
+comes first: when it cancels the event (<code>preventDefault()</code>) or has an <code>onwheel</code> there, nothing is zoomed. Overlays, screens in the
+world, and pages inside other screens are not zoomed.</p>
 <p>A persistent HUD overlay:</p>
 <pre><code class="language-java">EnderFrameAPI.get().hud(player, Ui.html(hudHtml));
 EnderFrameAPI.get().clearHud(player);

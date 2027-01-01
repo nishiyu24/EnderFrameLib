@@ -12,6 +12,7 @@ import com.nishiyu.enderframelib.api.client.ScreenSupport;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.PageSize;
 import com.nishiyu.enderframelib.client.PageTool;
+import com.nishiyu.enderframelib.client.PageZoom;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionKind;
 import com.nishiyu.enderframelib.client.SizeWait;
@@ -22,6 +23,7 @@ import com.nishiyu.enderframelib.client.renderer.SurfaceStyle;
 import com.nishiyu.enderframelib.client.template.ClientTemplate;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
 import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
+import com.nishiyu.enderframelib.resource.PackPages;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Window;
@@ -62,6 +64,9 @@ public final class ScreenPage implements ScreenSupport {
     private final boolean part;
     private float marginRatio;
     private @Nullable ResourceLocation htmlResource;
+    /** 覚えられないページの拡大率（画面を閉じるまで）。 */
+    private int ownZoom = PageZoom.NONE;
+    private final ZoomLabel zoomLabel = new ZoomLabel();
 
     private final MenuSlots slots = new MenuSlots();
     private final SizeWait size = new SizeWait();
@@ -80,21 +85,26 @@ public final class ScreenPage implements ScreenSupport {
         this.marginRatio = margin(width, height, container);
         openSession();
         this.input = new EnderScreenDelegate(sessionId, hooks::dropped);
+        if (!part) input.onZoom(this::zoom);
     }
 
     private static boolean responsive(int width, int height) { return width <= 0 || height <= 0; }
 
     private static float margin(int width, int height, boolean container) { return responsive(width, height) && !container ? 1.0f : 0.94f; }
 
-    /** 今の窓でこの大きさの画面を開くと決まる、ページの大きさ（画面を作る前にセッションを作る側が聞く）。 */
-    public static PageSize firstSize(int width, int height, boolean container) {
-        return WebViewport.sizeInWindow(width, height, responsive(width, height), margin(width, height, container));
+    /**
+     * 今の窓でこの大きさの画面を開くと決まる、ページの大きさ（画面を作る前にセッションを作る側が聞く）。
+     *
+     * @param file ページのファイル（{@link PageFiles#at}。分からなければ null）
+     */
+    public static PageSize firstSize(int width, int height, boolean container, @Nullable String file) {
+        return WebViewport.sizeInWindow(width, height, responsive(width, height), margin(width, height, container), PageZoom.of(file, PageZoom.NONE));
     }
 
     /** この画面のセッション（無ければ、今の窓での大きさで作る）。 */
     private SessionContext openSession() {
         return ClientWebManager.getOrCreateSession(sessionId, () -> part ? WebViewport.partSize(width(), height())
-                : WebViewport.sizeInWindow(width(), height(), responsive, marginRatio));
+                : WebViewport.sizeInWindow(width(), height(), responsive, marginRatio, zoom()));
     }
 
     public static ScreenPage screen(ScreenHooks hooks, String sessionId, int width, int height) {
@@ -124,7 +134,28 @@ public final class ScreenPage implements ScreenSupport {
 
     @Override
     public void fit(int screenWidth, int screenHeight) {
-        viewport.update(screenWidth, screenHeight, viewport.virtualWidth(), viewport.virtualHeight(), responsive, marginRatio, session());
+        viewport.update(screenWidth, screenHeight, viewport.virtualWidth(), viewport.virtualHeight(), responsive, marginRatio, zoom(), session());
+    }
+
+    // ------------------------------------------------------------------ 拡大と縮小（EF14-4）
+
+    /** 拡大率を覚える名前: ページのファイルか、ページを Java で作る画面の型。この MOD の共通の画面に出した、ファイルの無いページには無い。 */
+    private @Nullable String zoomName() {
+        SessionContext session = session();
+        String file = session != null ? session.files().at() : null;
+        if (file != null) return file;
+        if (templateId != null && !templateId.isEmpty()) return PackPages.file(templateId);
+        Class<?> type = hooks.screen().getClass();
+        return type.getPackage() == ScreenPage.class.getPackage() ? null : type.getName();
+    }
+
+    private int zoom() { return PageZoom.of(zoomName(), ownZoom); }
+
+    /** プレイヤーが {@code by} 目盛り動かした（0 なら元へ）。大きさは、次のフレームの {@link #fit} が替える。 */
+    private void zoom(int by) {
+        int percent = by == 0 ? PageZoom.NONE : PageZoom.moved(zoom(), by, responsive ? PageZoom.MOST : PageZoom.NONE);
+        ownZoom = PageZoom.keep(zoomName(), percent) ? PageZoom.NONE : percent;
+        zoomLabel.show(percent);
     }
 
     /** 画面の一部に置く。 */
@@ -274,6 +305,7 @@ public final class ScreenPage implements ScreenSupport {
         SurfaceRenderer.drawView(sessionId, SurfaceStyle.gui(!container), canvas);
         canvas.flush();
         canvas.pop();
+        zoomLabel.draw(graphics, font, bounds());
         PageTool.get().drawn(session, offsetX(), offsetY(), scale());
     }
 

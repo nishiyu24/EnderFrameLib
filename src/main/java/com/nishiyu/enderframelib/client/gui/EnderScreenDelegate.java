@@ -19,6 +19,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
 /**
@@ -254,6 +255,9 @@ public class EnderScreenDelegate {
         state.follow(session);
         state.clearBindings();
     }
+
+    /** プレイヤーがページを拡大・縮小した（1 なら大きく、-1 なら小さく、0 なら元へ。EF14-4）。 */
+    void onZoom(IntConsumer zoom) { hold.onZoom(zoom); }
 
     /** 画面の一部に置いたページとして、{@code screen} の開閉に従う（{@link ScreenHold#follow}）。引数は {@link #screenRemoved} と同じ。 */
     void followScreen(Screen screen, Supplier<ScreenSupport.Comeback> comeback, Runnable close) {

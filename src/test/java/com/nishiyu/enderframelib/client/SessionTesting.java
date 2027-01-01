@@ -27,6 +27,9 @@ public final class SessionTesting {
     /** 読めなかったテンプレート（読めていれば null）。 */
     public static String missingTemplate(SessionContext session) { return session.missingTemplate(); }
 
+    /** 修飾キー（{@code KeyMods}）を押したままにする（0 で離す）。 */
+    public static void hold(SessionContext session, int modifiers) { session.input().modifiers = () -> modifiers; }
+
     /** 論理の側で {@code read} を答える（試験では列はいつも空いている）。 */
     public static <T> T read(SessionContext session, java.util.function.Supplier<T> read) {
         return session.answer(read, () -> {

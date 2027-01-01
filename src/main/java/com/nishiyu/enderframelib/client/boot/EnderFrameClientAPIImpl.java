@@ -55,7 +55,7 @@ public final class EnderFrameClientAPIImpl implements EnderFrameClientAPI {
         int targetH = ui.height() > 0 ? ui.height() : 480;
         String html = ui.html();
 
-        SessionContext session = ClientWebManager.getOrCreateSession(id, () -> ScreenPage.firstSize(targetW, targetH, false));
+        SessionContext session = ClientWebManager.getOrCreateSession(id, () -> ScreenPage.firstSize(targetW, targetH, false, null));
         session.markClientOwned(); // 持ち主が閉じるまで残す（ワールドを離れても。M6f-7H-7B）
         session.post(() -> session.loadLocalHtml(html, targetW, targetH)); // 文書を読むのはセッションの論理のスレッド（M3f-9b）
 

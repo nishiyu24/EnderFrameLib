@@ -23,8 +23,8 @@ public class WebViewport {
     }
 
     public void update(int screenW, int screenH, int currentVirtualW, int currentVirtualH,
-                       boolean fullscreenResponsive, float marginRatio, SessionContext session) {
-        Fit fit = fit(screenW, screenH, currentVirtualW, currentVirtualH, fullscreenResponsive, marginRatio);
+                       boolean fullscreenResponsive, float marginRatio, int zoomPercent, SessionContext session) {
+        Fit fit = fit(screenW, screenH, currentVirtualW, currentVirtualH, fullscreenResponsive, marginRatio, zoomPercent);
         boolean resize = fullscreenResponsive && (currentVirtualW != fit.width() || currentVirtualH != fit.height());
         use(fit, resize, session);
         // 窓いっぱいのページのはみ出しは、右と下へ寄せる
@@ -59,16 +59,20 @@ public class WebViewport {
         float dpr() { return (float) (scale * guiScale()); }
     }
 
-    private static Fit fit(int screenW, int screenH, int virtualW, int virtualH, boolean fullscreenResponsive, float marginRatio) {
+    /**
+     * @param zoomPercent プレイヤーがこのページに決めた拡大率（{@link com.nishiyu.enderframelib.client.PageZoom}）。窓に合わせるページは、ブラウザと同じく中身を組み直す。
+     *                    大きさの決まったページは、全体を縮める（窓に合わせてもう広げてあるので、大きくはしない）
+     */
+    private static Fit fit(int screenW, int screenH, int virtualW, int virtualH, boolean fullscreenResponsive, float marginRatio, int zoomPercent) {
         if (fullscreenResponsive) {
-            float ratio = windowDensity();
+            float ratio = Math.max(MIN_DEVICE_PIXEL_RATIO, windowDensity() * zoomPercent / 100f);
             Minecraft mc = Minecraft.getInstance();
             if (mc == null || mc.getWindow() == null) return fill(screenW, screenH, screenW, screenH, 1, ratio, marginRatio);
             return fill(screenW, screenH, mc.getWindow().getWidth(), mc.getWindow().getHeight(), guiScale(), ratio, marginRatio);
         }
         float scaleX = (screenW * marginRatio) / Math.max(1, virtualW);
         float scaleY = (screenH * marginRatio) / Math.max(1, virtualH);
-        float scale = Math.min(scaleX, scaleY);
+        float scale = Math.min(scaleX, scaleY) * Math.min(100, zoomPercent) / 100f;
         return new Fit(virtualW, virtualH, Math.abs(scale - 1) < 1e-4f ? 1f : scale); // 等倍のつもりのページを、丸めの誤差でぼかさない
     }
 
@@ -83,10 +87,10 @@ public class WebViewport {
     }
 
     /** 今の窓に置くと {@link #update} が決める大きさ（ビューを作る前に聞く。窓が無ければ、渡した大きさのまま）。 */
-    static PageSize sizeInWindow(int virtualW, int virtualH, boolean fullscreenResponsive, float marginRatio) {
+    static PageSize sizeInWindow(int virtualW, int virtualH, boolean fullscreenResponsive, float marginRatio, int zoomPercent) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.getWindow() == null) return PageSize.of(virtualW, virtualH, 1f);
-        Fit fit = fit(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), virtualW, virtualH, fullscreenResponsive, marginRatio);
+        Fit fit = fit(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), virtualW, virtualH, fullscreenResponsive, marginRatio, zoomPercent);
         return PageSize.of(fit.width(), fit.height(), fit.dpr());
     }
 

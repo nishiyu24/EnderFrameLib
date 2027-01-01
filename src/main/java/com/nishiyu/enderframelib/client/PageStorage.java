@@ -39,8 +39,13 @@ public final class PageStorage {
     /** ページのファイル {@code at}（{@code ns:ui/shop.html}）が使う値。どの MOD のページか分からなければ、残らない値。 */
     public synchronized KeptValues of(@Nullable String at) {
         String name = at == null || at.indexOf(':') < 0 ? "" : at.substring(0, at.indexOf(':'));
-        return NAME.matcher(name).matches() ? open.computeIfAbsent(name, n -> new KeptValues(read(n), this::changed)) : new KeptValues(new LinkedHashMap<>(), values -> { });
+        return NAME.matcher(name).matches() ? open(name) : new KeptValues(new LinkedHashMap<>(), values -> { });
     }
+
+    /** この MOD が残す値 {@code name}。名前空間に使えない字を前に付けるので、どのページからも届かない。 */
+    synchronized KeptValues own(String name) { return open("~" + name); }
+
+    private KeptValues open(String name) { return open.computeIfAbsent(name, n -> new KeptValues(read(n), this::changed)); }
 
     private Path file(String name) { return folder.resolve(name + ".json"); }
 

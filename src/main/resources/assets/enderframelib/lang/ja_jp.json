@@ -56,7 +56,7 @@
   "enderframelib.configuration.category.media": "画像・動画",
   "enderframelib.configuration.category.developer_tools": "開発者向け",
   "enderframelib.configuration.uiZoomPercent": "ページの拡大率 (%)",
-  "enderframelib.configuration.uiZoomPercent.tooltip": "全画面で開くページの拡大率です。ブラウザの拡大・縮小と同じ働きで、小さくするほど多くの内容が入ります。",
+  "enderframelib.configuration.uiZoomPercent.tooltip": "全画面で開くページの拡大率です。ブラウザの拡大・縮小と同じ働きで、小さくするほど多くの内容が入ります。1 つのページだけを変えるときは、その上で Ctrl を押しながらホイールを回します（Ctrl+0 で元に戻ります）。",
   "enderframelib.configuration.prepareAtStartup": "起動時にページを準備",
   "enderframelib.configuration.prepareAtStartup.tooltip": "ページを描く仕組みをゲームの起動中に読み込み、最初のページを待たせずに開きます。起動に問題が出るときだけオフにしてください。次の起動から効きます。",
   "enderframelib.configuration.pageMemoryMb": "ページのメモリ (MB)",

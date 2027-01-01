@@ -39,7 +39,7 @@ class WebViewportDprTest {
             SessionContext session = new SessionContext("webviewport_dpr_" + dpr);
             try {
                 session.loadLocalHtml(page(), 60, 40);
-                new WebViewport(60, 40).update(60 * dpr, 40 * dpr, 60, 40, false, 1f, session); // 画面の画素は CSS px の dpr 倍
+                new WebViewport(60, 40).update(60 * dpr, 40 * dpr, 60, 40, false, 1f, 100, session); // 画面の画素は CSS px の dpr 倍
                 assertEquals(dpr, session.devicePixelRatio(), 1e-6f, "画面の倍率がビューへ届く");
                 var committed = com.nishiyu.enderframelib.client.SessionTesting.step(session).committed();
                 assertTrue(session.view().render(committed, 0L, java.util.List.of()), "描いた");
@@ -95,7 +95,7 @@ class WebViewportDprTest {
         EnderFrameBuiltInConfig.CURRENT.uiZoomPercent = 300;
         try {
             WebViewport viewport = new WebViewport();
-            viewport.update(1279, 718, 854, 480, true, 1f, null);
+            viewport.update(1279, 718, 854, 480, true, 1f, 100, null);
             assertEquals(427, viewport.virtualWidth(), "1279 ÷ 3 の切り上げ");
             assertEquals(240, viewport.virtualHeight());
             assertEquals(3f, viewport.guiScaleFactor());
@@ -113,7 +113,7 @@ class WebViewportDprTest {
         assertEquals(576, fit.width());
         assertEquals(324, fit.height());
         WebViewport viewport = new WebViewport();
-        viewport.update(1000, 500, 854, 480, true, 0.9f, null);
+        viewport.update(1000, 500, 854, 480, true, 0.9f, 100, null);
         assertEquals(50f, viewport.offsetX());
         assertEquals(25f, viewport.offsetY());
     }

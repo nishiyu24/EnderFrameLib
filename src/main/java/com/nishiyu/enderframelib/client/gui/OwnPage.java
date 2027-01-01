@@ -17,6 +17,7 @@ import com.nishiyu.enderframelib.dom.ForwardDeclarations;
 import com.nishiyu.enderframelib.dom.McHostElements;
 import com.nishiyu.enderframelib.network.StateNbtConverter;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
+import com.nishiyu.enderframelib.resource.PackPages;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Node;
 import net.minecraft.client.Minecraft;
@@ -139,7 +140,7 @@ public final class OwnPage {
     /** 画面として出す。 */
     public void openScreen() {
         if (closed) return;
-        opened(() -> ScreenPage.firstSize(width, height, false));
+        opened(() -> ScreenPage.firstSize(width, height, false, template != null ? PackPages.file(template) : null));
         Minecraft mc = Minecraft.getInstance();
         if (mc != null && !(mc.screen instanceof UiScreen shown && shown.getWebSessionId().equals(sessionId))) mc.setScreen(new UiScreen(sessionId, width, height, null));
     }

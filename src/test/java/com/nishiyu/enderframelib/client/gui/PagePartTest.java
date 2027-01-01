@@ -14,8 +14,11 @@ import com.nishiyu.enderframelib.client.HiddenScreens;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
 import com.nishiyu.enderframelib.loader.client.ClientEvents;
+import io.github.bulixengine.host.KeyMods;
 import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.Event;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.Executor;
@@ -102,6 +105,24 @@ class PagePartTest {
     }
 
     // ------------------------------------------------------------------ 置く所と大きさ
+
+    @Test
+    @DisplayName("Ctrl とホイールで大きさは変わらず、ページにふつうのホイールとして届く（置いた側が大きさを決める。EF14-4）")
+    void thePageIsNotZoomed() {
+        Part part = new Part(screen, 0, 0, 100, 80).frame();
+        List<Event> seen = new ArrayList<>();
+        SessionTesting.read(session(), () -> {
+            session().dom().addEventListener("wheel", seen::add);
+            return null;
+        });
+        SessionTesting.hold(session(), KeyMods.CONTROL);
+        part.mouseScrolled(50, 50, 0, -1);
+        SessionTesting.hold(session(), 0);
+        part.frame();
+        assertEquals(1, seen.size());
+        assertFalse(seen.getFirst().isDefaultPrevented(), "拡大・縮小が、ページのホイールを取った"); // 届け終わった後の答え
+        assertEquals(100, session().width());
+    }
 
     @Test
     @DisplayName("ページは部品と同じ大きさで、GUI の 1 単位が 1 CSS px")
