@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import sun.misc.Unsafe;
 
@@ -85,6 +86,23 @@ public final class TestBlockEntityHelper {
         return be;
     }
 
+    /** {@code be} だけがあるワールドに、{@code be} を置く。ブロックを引くことと、変わったという知らせのほかは、何もできない。 */
+    public static void placeAlone(BlockEntity be) {
+        LonelyLevel level = (LonelyLevel) createMockLevel(LonelyLevel.class, Level.OVERWORLD);
+        level.only = be;
+        be.setLevel(level);
+    }
+
+    private static final class LonelyLevel extends ServerLevel {
+        private BlockEntity only;
+
+        private LonelyLevel() { super(null, null, null, null, null, null, null, false, 0, null, false, null); }
+
+        @Override public BlockEntity getBlockEntity(BlockPos pos) { return pos.equals(only.getBlockPos()) ? only : null; }
+        @Override public void blockEntityChanged(BlockPos pos) {}
+        @Override public void updateNeighbourForOutputSignal(BlockPos pos, Block block) {}
+    }
+
     private static final class DummyScreen extends DummyBlockEntity implements WebScreenBlockEntity {
         private String sessionId;
 
@@ -97,8 +115,12 @@ public final class TestBlockEntityHelper {
     }
 
     private static Level createMockLevel(ResourceKey<Level> dimension) {
+        return createMockLevel(ServerLevel.class, dimension);
+    }
+
+    private static Level createMockLevel(Class<? extends ServerLevel> type, ResourceKey<Level> dimension) {
         try {
-            Level level = (Level) UNSAFE.allocateInstance(ServerLevel.class);
+            Level level = (Level) UNSAFE.allocateInstance(type);
             Field f = Level.class.getDeclaredField("dimension");
             f.setAccessible(true);
             f.set(level, dimension);

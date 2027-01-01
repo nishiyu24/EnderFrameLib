@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -391,6 +392,24 @@ public class PageMenuGameTest {
         AtomicInteger closed = new AtomicInteger();
         helper.assertTrue(EnderFrameAPI.get().open(player, PAGE, PageMenu.create().onClose(by -> closed.incrementAndGet())) == null, "a menu was opened");
         helper.assertTrue(player.containerMenu == player.inventoryMenu && closed.get() == 0 && !player.hasDisconnected(), "the player was changed");
+        finish(helper, player);
+    }
+
+    /** 手引きの「Testing a page in a GameTest」のとおりに作った人には開き、ボタンも押せる（EF6-6）。 */
+    @GameTest(template = "empty_floor", batch = "page_menu_as_in_the_guide", timeoutTicks = 100)
+    public static void thePlayerOfTheGuideGetsThePage(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        NetworkRegistry.configureMockConnection(player.connection.getConnection());
+        player.setPos(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 2, 2))));
+        UIState page = EnderFrameAPI.get().open(player, PAGE, machine(new SimpleContainer(6)));
+        helper.assertTrue(page != null && player.containerMenu instanceof PageContainerMenu, "the page was not opened");
+
+        List<String> pressed = new ArrayList<>();
+        page.onAction("mode", (by, payload) -> pressed.add(payload.getString("Value")));
+        CompoundTag data = new CompoundTag();
+        data.putString("Value", "fast");
+        page.dispatchAction("mode", player, data);
+        helper.assertTrue(pressed.equals(List.of("fast")), "the button did " + pressed);
         finish(helper, player);
     }
 

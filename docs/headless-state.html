@@ -118,8 +118,39 @@ menu closes when a container is gone or too far away, as Minecraft's own do. For
 condition of your own <code>validWhile(player -&gt; …)</code> (a condition that throws also closes the menu). <code>giveBack(container)</code> returns the items when the menu closes, as a crafting table
 does, and <code>onClose(player -&gt; …)</code> runs then.</p>
 <p>Make a new <code>PageMenu</code> each time you open a page. The page needs EnderFrameLib on the client: for a player without it, <code>open</code>
-returns <code>null</code> and nothing opens. To draw on the screen or to handle its keys yourself, write a menu type and extend
-<a href="client-and-hybrid.html"><code>AbstractEnderContainerScreen</code></a>.</p>
+returns <code>null</code> and nothing opens.</p>
+<h3 id="which-menu"><code>PageMenu</code> or a screen class of your own</h3>
+<p>Begin with <code>PageMenu</code>. Write a menu type, a menu class and a screen that extends
+<a href="client-and-hybrid.html#section-4"><code>AbstractEnderContainerScreen</code></a> only when you need one of the things on the right:</p>
+<table>
+<thead><tr><th><code>PageMenu</code></th><th><code>AbstractEnderContainerScreen</code></th></tr></thead>
+<tbody>
+<tr><td>Slots with rules, values and buttons. The server answers every button</td><td>Buttons and keys that Java on the client handles, without the server</td></tr>
+<tr><td>Slots sit where the HTML and the CSS put them</td><td>Java moves slots or draws on the screen (<code>placeSlots</code>, <code>renderLabels</code>)</td></tr>
+<tr><td>All pages share one menu type, which belongs to EnderFrameLib</td><td>You have a menu class already, or another mod must know your menu by its type or class</td></tr>
+</tbody>
+</table>
+<p>The page can stay the same when you change from one to the other, as long as the slots keep their numbers.</p>
+<h3 id="game-tests">Testing a page in a GameTest</h3>
+<p>The player that Minecraft makes for a GameTest counts as a player without EnderFrameLib, so a page with a <code>PageMenu</code> does not open. Tell NeoForge
+that the client of this player has the same mods as the server:</p>
+<pre><code class="language-java">import net.minecraft.nbt.CompoundTag;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
+
+ServerPlayer player = helper.makeMockServerPlayerInLevel();
+NetworkRegistry.configureMockConnection(player.connection.getConnection()); // has the mods from now on
+player.setPos(Vec3.atCenterOf(crusher.getBlockPos()));                      // the menu closes when the player is too far away
+
+UIState page = EnderFrameAPI.get().open(player, Ui.template(&quot;mymod:crusher&quot;).at(crusher), PageMenu.create().slot(crusher.items, 0));
+helper.assertTrue(page != null, &quot;the page was not opened&quot;);
+
+CompoundTag data = new CompoundTag();
+data.putString(&quot;Value&quot;, &quot;fast&quot;);
+page.dispatchAction(&quot;mode&quot;, player, data); // what a click on onclick=&quot;server:mode:fast&quot; does
+</code></pre>
+<p>KubeJS refuses such a player already while it joins. When KubeJS is installed too, make the player yourself, and call
+<code>configureMockConnection</code> before <code>placeNewPlayer</code>.</p>
+<p>To test what the page looks like, use the <a href="commands-and-devkit.html#page-tests">page tests of DevTools</a>.</p>
 <hr />
 <h2 id="section-2">In-world screens driven by state</h2>
 <p>A block screen can be fed by the same template and <code>UIState</code> instead of a server-held HTML session. Extend
@@ -130,9 +161,9 @@ returns <code>null</code> and nothing opens. To draw on the screen or to handle 
 
     @Override public String getTemplateId() { return &quot;mymod:panel&quot;; }   // assets/mymod/enderframe_ui/panel.html
 
-    @Override protected void onScreenFormed(int width, int height) {
-        UIState state = screenState();                    // shared by every block of the screen
-        state.set(&quot;status&quot;, &quot;idle&quot;);
+    /** Runs when the screen is made, and again after every restart. The saved values are already there. */
+    @Override protected void onScreenState(UIState state) {
+        if (state.get(&quot;status&quot;) == null) state.set(&quot;status&quot;, &quot;idle&quot;);
         state.onAction(&quot;toggle&quot;, (player, payload) -&gt; state.set(&quot;status&quot;, &quot;running&quot;));
     }
 }
@@ -176,14 +207,10 @@ as its chunk is shown. No more than two in-world pages are repainted in one fram
 that look bigger get more of them. The screen under the crosshair or being typed into never waits, even if that makes it one more.
 Players have the last word: <code>Repaints per Second</code> in the settings, unless it is left at <code>Auto</code>, limits every in-world page, with
 or without <code>getFrameIntervalMs()</code>.</p>
-<p>The state of a template screen is saved in the master block entity's NBT and restored when the chunk loads. Override
-<code>onScreenState(UIState)</code> to set defaults for missing keys and to register <code>onAction</code> handlers; it runs every time the
-state is created, after the saved values are back:</p>
-<pre><code class="language-java">@Override protected void onScreenState(UIState state) {
-    if (state.get(&quot;status&quot;) == null) state.set(&quot;status&quot;, &quot;idle&quot;);
-    state.onAction(&quot;toggle&quot;, (p, payload) -&gt; state.set(&quot;status&quot;, &quot;running&quot;));
-}
-</code></pre>
+<p>The values of a template screen are saved with its master block. Handlers are not: the state is made again when the server starts or the chunk loads, and
+<code>onScreenState</code> runs each time, after the saved values are back. So register every <code>onAction</code> there, and set only the values that are
+missing. In <code>onScreenFormed</code> they would be lost: for a template screen it runs only when blocks are joined to a screen, so after a restart the
+buttons would do nothing. To change a value later, for example in a ticker, call <code>screenState().set(…)</code> on any block of the screen.</p>
 <p>An exception in your block does not stop the server or the other screens; it is logged once for each class of block. After one in
 <code>onScreenState</code>, the screen shows the values it has but takes no actions, because who may use it was perhaps not set yet. In the same way, a
 player is refused when <code>setAccessValidator</code> throws.</p>

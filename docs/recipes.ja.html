@@ -82,6 +82,7 @@ import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.state.UIState;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -97,8 +98,12 @@ public final class Shop {
     private Shop() {}
 
     public static void open(ServerPlayer player) {
+        if (!EnderFrameAPI.get().isInstalledFor(player)) { // such a player would see nothing
+            player.sendSystemMessage(Component.literal(&quot;The shop needs the mod EnderFrameLib.&quot;));
+            return;
+        }
         UIState page = EnderFrameAPI.get().open(player, Ui.datapack(&quot;mymod:shop&quot;).size(320, 200));
-        if (page == null) return; // the player does not have EnderFrameLib
+        if (page == null) return; // a mod refused the player
 
         page.set(&quot;money&quot;, money(player));
         page.set(&quot;offers&quot;, OFFERS.stream().map(offer -&gt; Map.of(
@@ -126,6 +131,7 @@ public final class Shop {
 }
 </code></pre>
 <ul>
+<li>EnderFrameLib の無いプレイヤーに開いても、<code>open</code> は状態を返しますが、ページはだれにも見えません。先に <code>isInstalledFor</code> で確かめて、プレイヤーに知らせてください。</li>
 <li><code>data-for</code> は、要素の中身を行の数だけ繰り返します。行ごとに違う <code>id</code> を付けると、一覧が変わっても、同じ行の要素がそのまま残ります。</li>
 <li><code>ItemStack</code> を値に入れると、<code>&lt;img src="item:…"&gt;</code> で、個数もエンチャントも付いて出ます。</li>
 <li><code>onclick="server:buy:bread"</code> は、値が <code>bread</code> の動作 <code>buy</code> として届きます。改造したクライアントは何でも送れるので、
@@ -413,8 +419,12 @@ public final class WarpForm {
     private WarpForm() {}
 
     public static void open(ServerPlayer player) {
+        if (!EnderFrameAPI.get().isInstalledFor(player)) {
+            player.sendSystemMessage(Component.literal(&quot;The form needs the mod EnderFrameLib.&quot;));
+            return;
+        }
         UIState page = EnderFrameAPI.get().open(player, Ui.datapack(&quot;mymod:warp&quot;).size(300, 200));
-        if (page == null) return;
+        if (page == null) return; // a mod refused the player
         page.set(&quot;name&quot;, &quot;&quot;).set(&quot;color&quot;, &quot;red&quot;).set(&quot;shared&quot;, false).set(&quot;error&quot;, &quot;&quot;);
 
         // Each field sends its value when the player leaves it.
@@ -528,27 +538,29 @@ public class NotesScreen extends AbstractEnderScreen {
 </ul>
 
 <h2 id="settings">設定の画面</h2>
-<p>設定を、クラスの項目として書きます。<code>config/</code> のファイルと画面は、ライブラリが作ります。</p>
+<p>設定を、クラスの項目として書きます。<code>config/</code> のファイルと画面は、ライブラリが作ります。使うのは、色や大きさのように、プレイヤーが自分のゲームの
+ために選ぶ物だけにしてください。</p>
 <pre><code class="language-java">package com.example.mymod;
 
 import com.nishiyu.enderframelib.api.config.ConfigEntry;
 import com.nishiyu.enderframelib.api.config.EnderConfig;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 
+/** What a player chooses for their own game. The server does not see it. */
 @EnderConfig(title = &quot;My Mod&quot;)
 public final class MyConfig {
-    @ConfigEntry(category = &quot;Machines&quot;, description = &quot;How far a machine reaches, in blocks.&quot;, min = 1, max = 32, slider = true)
-    public static volatile int range = 8;
+    @ConfigEntry(category = &quot;Overlay&quot;, description = &quot;The size of the text, in pixels.&quot;, min = 10, max = 40, slider = true)
+    public static volatile int textSize = 20;
 
-    @ConfigEntry(category = &quot;Machines&quot;, options = {&quot;FAST&quot;, &quot;SAFE&quot;})
-    public static volatile String mode = &quot;SAFE&quot;;
+    @ConfigEntry(category = &quot;Overlay&quot;, options = {&quot;LEFT&quot;, &quot;RIGHT&quot;})
+    public static volatile String side = &quot;RIGHT&quot;;
 
-    @ConfigEntry(category = &quot;Look&quot;, colorPicker = true)
+    @ConfigEntry(category = &quot;Overlay&quot;, colorPicker = true)
     public static volatile String color = &quot;#89b4fa&quot;;
 
     private MyConfig() {}
 
-    /** Call it from the constructor of your mod. Then read MyConfig.range wherever you need it. */
+    /** Call it from the constructor that only the client runs. Then read MyConfig.textSize wherever you draw. */
     public static void register() {
         EnderConfigManager.register(&quot;mymod&quot;, MyConfig.class);
     }
@@ -567,6 +579,8 @@ public final class MyConfigClient {
     }
 }
 </code></pre>
+<p>機械の届く範囲や値段のような、ゲームの決まりは入れないでください。クライアントは自分の PC のファイルを読み、サーバーは別のファイルを読むので、
+それぞれが違う数を使うことになります。決まりには、NeoForge の <code>ModConfigSpec</code> を <code>ModConfig.Type.SERVER</code> で使います。</p>
 <p>文字の訳し方は、<a href="client-and-hybrid.html#section-4">自分の画面</a>（英語）にあります。</p>
 
 <h2 id="recipe">レシピ</h2>
@@ -595,6 +609,7 @@ import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.RecipeText;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.state.UIState;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -603,10 +618,14 @@ public final class RecipePage {
 
     /** For example with ResourceLocation.withDefaultNamespace(&quot;crafting_table&quot;). */
     public static void open(ServerPlayer player, ResourceLocation id) {
+        if (!EnderFrameAPI.get().isInstalledFor(player)) {
+            player.sendSystemMessage(Component.literal(&quot;The recipe needs the mod EnderFrameLib.&quot;));
+            return;
+        }
         RecipeText recipe = RecipeText.of(player.level(), id);
         if (recipe == null) return; // there is no such recipe
         UIState page = EnderFrameAPI.get().open(player, Ui.datapack(&quot;mymod:recipe&quot;).size(240, 140));
-        if (page == null) return; // the player does not have EnderFrameLib
+        if (page == null) return; // a mod refused the player
 
         page.set(&quot;width&quot;, recipe.width());
         page.set(&quot;grid&quot;, recipe.grid());

@@ -81,10 +81,11 @@ dependencies {
 <pre><code class="language-toml">[[dependencies.yourmod]]
 modId = &quot;enderframelib&quot;
 type = &quot;required&quot;
-versionRange = &quot;[2.0.0,)&quot;
+versionRange = &quot;[2.0.0-beta.1,)&quot;
 ordering = &quot;AFTER&quot;
 side = &quot;BOTH&quot;
 </code></pre>
+<p><code>[2.0.0-beta.1,)</code> は、beta も、2.0.0 も、その後の版も受け付けます。beta は正式な版より前の版なので、<code>[2.0.0,)</code> と書くと、beta を受け付けません。</p>
 <p>Minecraft 1.21.1、NeoForge 21.1.248 以降（21.1.269 まで確認）、Java 21 が要ります。</p>
 <p>片方にだけ EnderFrameLib があるときは、こうなります。</p>
 <table>
@@ -96,7 +97,8 @@ side = &quot;BOTH&quot;
 </tbody>
 </table>
 <p>プレイヤーがページを見られるかは、サーバーで <code>EnderFrameAPI.get().isInstalledFor(player)</code> を呼ぶと分かります。見られないプレイヤーには、代わりに
-チャットで知らせる、といった使い方ができます。</p>
+チャットで知らせる、といった使い方ができます。ページを開く前に確かめてください。<code>open</code> と <code>hud</code> では分かりません。この MOD の無いプレイヤーにも、
+ほかの人と同じに状態を返しますが、ページはだれにも見えません。そのプレイヤーに <code>null</code> を返すのは、<a href="headless-state.html#section-4"><code>PageMenu</code></a>（英語）を渡した <code>open</code> だけです。</p>
 <p>EnderFrameLib はブロックもアイテムもメニューの型も足さないので、NeoForge が比べる物がありません。それらを足す MOD（自分の MOD や
 <a href="commands-and-devkit.html#section-3">EnderFrameLib DevTools</a>）は、今までどおり両方に要ります。NeoForge は、持っていないプレイヤーを
 入れません。何も入れていない Minecraft では、それが目に入ったときに接続が切れます。</p>
@@ -121,7 +123,7 @@ EnderFrameAPI.get().open(player, Ui.html(&quot;&quot;&quot;
         &quot;&quot;&quot;).size(320, 200));
 </code></pre>
 <p>押されたときの処理と、開いているページの書き換えです（<a href="headless-state.html">headless-state.html</a>（英語）の方法では、HTML もクライアントに置けます）。</p>
-<pre><code class="language-java">// open returns the state behind the page, or null when the page was not shown.
+<pre><code class="language-java">// open returns the state behind the page, or null when the player may not see it.
 UIState ui = EnderFrameAPI.get().open(player, Ui.html(&quot;&quot;&quot;
         &lt;p&gt;Diamonds: &lt;span data-bind=&quot;count&quot;&gt;0&lt;/span&gt;&lt;/p&gt;
         &lt;button onclick=&quot;server:collect:1&quot;&gt;Collect&lt;/button&gt;
@@ -199,9 +201,14 @@ ID を知っているか、言い当てただけのプレイヤーには、何�
 <pre><code class="language-java">EnderFrameAPI.get().publish(&quot;mymod:stats&quot;, Map.of(&quot;kills&quot;, 12, &quot;coins&quot;, 300));
 // In the document: &lt;span data-channel=&quot;mymod:stats&quot; data-bind=&quot;kills&quot;&gt;&lt;/span&gt;
 
-// Once, from your mod's setup:
-EnderFrameAPI.get().addSubscriptionCheck((player, channel) -&gt; player.hasPermissions(2));
+// Once, from your mod's setup: only operators may listen to the channels of this mod
+EnderFrameAPI.get().addSubscriptionCheck((player, channel) -&gt; !channel.startsWith(&quot;mymod:&quot;) || player.hasPermissions(2));
 </code></pre>
+<p>判定は、ほかの MOD のチャンネルも含めて、全てのチャンネルについて聞かれます。全ての判定が許したときだけ、プレイヤーに届きます。そのため、先に名前を見て、
+自分の物でないチャンネルには必ず <code>true</code> を返してください。例外を投げた判定は、断ったことになります。</p>
+<p>1 人のプレイヤーが同時に見られるチャンネルは 64 個、1 つのチャンネルに入る値は 256 個までです。超えた分は入らず、そのことはデバッグのログにだけ出ます。サーバーが
+覚えるチャンネルは 256 個までで、次の 1 つが来ると、だれも見ていないチャンネルのうち、最後に送ったのが最も古い物を忘れます。<code>publish</code> は、チャンネルの値を
+全て入れ替えます。書かなかったキーは消えます。</p>
 <p>こうして登録した判定と <code>UiProvider</code> は、ワールドを移っても、ゲームが終わるまで続きます。サーバーごとに
 もう一度動くコード（スクリプトや、サーバーの開始の処理）では、2 つ目の引数に <code>RegistrationScope.SERVER</code> を渡してください。その登録は、
 サーバーが止まると外れます。</p>

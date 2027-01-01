@@ -81,10 +81,11 @@ dependencies {
 <pre><code class="language-toml">[[dependencies.yourmod]]
 modId = &quot;enderframelib&quot;
 type = &quot;required&quot;
-versionRange = &quot;[2.0.0,)&quot;
+versionRange = &quot;[2.0.0-beta.1,)&quot;
 ordering = &quot;AFTER&quot;
 side = &quot;BOTH&quot;
 </code></pre>
+<p><code>[2.0.0-beta.1,)</code> 接受各个 beta、2.0.0 以及之后的所有版本。beta 排在正式版之前，所以 <code>[2.0.0,)</code> 会拒绝 beta。</p>
 <p>需要 Minecraft 1.21.1、NeoForge 21.1.248 或更新版本（已测试到 21.1.269）以及 Java 21。</p>
 <p>只有一方装有 EnderFrameLib 时会怎样：</p>
 <table>
@@ -96,7 +97,8 @@ side = &quot;BOTH&quot;
 </tbody>
 </table>
 <p>在服务器上，<code>EnderFrameAPI.get().isInstalledFor(player)</code> 会告诉你玩家能否看到页面，例如可以改为发送
-聊天消息。</p>
+聊天消息。请在打开页面之前询问：<code>open</code> 和 <code>hud</code> 不会告诉你。对没有本模组的玩家，它们也和对其他人一样返回状态，
+但没有人能看到页面。只有带 <a href="headless-state.html#section-4"><code>PageMenu</code></a>（英文）的 <code>open</code> 这时才返回 <code>null</code>。</p>
 <p>EnderFrameLib 不添加方块、物品或菜单类型，所以 NeoForge 没有需要比较的内容。而会添加这些内容的模组，例如你自己的模组或
 <a href="commands-and-devkit.html#section-3">EnderFrameLib DevTools</a>，仍然需要双方都安装：NeoForge 不允许没有它们的玩家
 加入；原版 Minecraft 的玩家在看到这些内容时会断开连接。</p>
@@ -121,7 +123,7 @@ EnderFrameAPI.get().open(player, Ui.html(&quot;&quot;&quot;
         &quot;&quot;&quot;).size(320, 200));
 </code></pre>
 <p>响应点击，并改变已打开页面的内容（<a href="headless-state.html">headless-state.html</a>（英文）中的做法还可以把 HTML 留在客户端）：</p>
-<pre><code class="language-java">// open returns the state behind the page, or null when the page was not shown.
+<pre><code class="language-java">// open returns the state behind the page, or null when the player may not see it.
 UIState ui = EnderFrameAPI.get().open(player, Ui.html(&quot;&quot;&quot;
         &lt;p&gt;Diamonds: &lt;span data-bind=&quot;count&quot;&gt;0&lt;/span&gt;&lt;/p&gt;
         &lt;button onclick=&quot;server:collect:1&quot;&gt;Collect&lt;/button&gt;
@@ -198,9 +200,14 @@ board.loadFrom(() -&gt; renderBoard(server));  // the current content, every tim
 <pre><code class="language-java">EnderFrameAPI.get().publish(&quot;mymod:stats&quot;, Map.of(&quot;kills&quot;, 12, &quot;coins&quot;, 300));
 // In the document: &lt;span data-channel=&quot;mymod:stats&quot; data-bind=&quot;kills&quot;&gt;&lt;/span&gt;
 
-// Once, from your mod's setup:
-EnderFrameAPI.get().addSubscriptionCheck((player, channel) -&gt; player.hasPermissions(2));
+// Once, from your mod's setup: only operators may listen to the channels of this mod
+EnderFrameAPI.get().addSubscriptionCheck((player, channel) -&gt; !channel.startsWith(&quot;mymod:&quot;) || player.hasPermissions(2));
 </code></pre>
+<p>每个频道都会询问检查，包括其他模组的频道；只有所有检查都同意，玩家才能收到频道。所以请先看名称，
+对不属于你的频道一律返回 <code>true</code>。抛出异常的检查视为拒绝。</p>
+<p>一名玩家最多同时监听 64 个频道，一个频道最多有 256 个数值。超出的部分会被忽略，只有调试日志会提到。服务器最多
+记住 256 个频道：再来一个时，会忘记没有人监听且最久没有发布的那个频道。<code>publish</code> 会替换频道的全部数值，
+所以没有写的键会被移除。</p>
 <p>这样注册的检查和 <code>UiProvider</code> 在整个游戏期间有效，切换世界也不会失效。对于每个
 服务器都会重新执行的代码（脚本、服务器启动时的处理），必须把 <code>RegistrationScope.SERVER</code> 作为第二个参数传入；这些
 注册会在服务器停止时移除。</p>

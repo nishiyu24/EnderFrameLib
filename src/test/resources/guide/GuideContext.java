@@ -9,9 +9,11 @@ import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
 import io.github.bulixengine.extension.ElementBehavior;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
+import java.util.function.Supplier;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,11 +27,11 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** 手引きの短い例が、書いてあるものとして使う物（EF13-6 の GuideCodeTest が、例の周りに置く）。 */
 class GuideContext {
     static ServerPlayer player;
+    static GameTestHelper helper;
     static MinecraftServer server;
     static BlockEntity blockEntity;
     static MachineEntity machine, crusher;
@@ -48,7 +50,7 @@ class GuideContext {
     static String hudHtml, questHtml;
     static Goals goals;
     static final int CRUSH_TIME = 100;
-    static DeferredHolder<BlockEntityType<?>, BlockEntityType<PanelBase>> TYPE;
+    static Supplier<BlockEntityType<PanelBase>> TYPE; // 動かす試験（GuideRunsTest）が入れる
 
     static int countOf(ServerPlayer player) { return 0; }
 

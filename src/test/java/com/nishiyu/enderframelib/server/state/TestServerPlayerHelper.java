@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.Level;
 import sun.misc.Unsafe;
 
@@ -39,8 +40,17 @@ public final class TestServerPlayerHelper {
     private TestServerPlayerHelper() {}
 
     public static ServerPlayer createMockPlayer(String name, UUID uuid) {
+        return createMockPlayer(ServerPlayer.class, name, uuid);
+    }
+
+    /** 試験で一部を上書きした {@code type} の人。コンストラクターは動かないので、{@code type} の欄は空のまま。 */
+    public static <T extends ServerPlayer> T createMockPlayer(Class<T> type, String name) {
+        return createMockPlayer(type, name, UUID.randomUUID());
+    }
+
+    private static <T extends ServerPlayer> T createMockPlayer(Class<T> type, String name, UUID uuid) {
         try {
-            ServerPlayer player = (ServerPlayer) UNSAFE.allocateInstance(ServerPlayer.class);
+            T player = type.cast(UNSAFE.allocateInstance(type));
 
             int entityId = NEXT_ENTITY_ID.incrementAndGet();
             if (!setFieldRecursively(player, "id", entityId)) {
@@ -66,6 +76,12 @@ public final class TestServerPlayerHelper {
 
     public static ServerPlayer createMockPlayer(String name) {
         return createMockPlayer(name, UUID.randomUUID());
+    }
+
+    /** {@code player} に、空の持ち物を持たせる。 */
+    public static <T extends ServerPlayer> T withInventory(T player) {
+        setFieldRecursively(player, "inventory", new Inventory(player));
+        return player;
     }
 
     /** {@code player} を {@code level} にいることにする。 */

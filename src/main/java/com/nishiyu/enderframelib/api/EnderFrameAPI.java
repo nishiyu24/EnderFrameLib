@@ -73,7 +73,9 @@ public interface EnderFrameAPI {
      * <p>An HTML or datapack UI without a session id belongs to {@code player}. Opening another one the same way replaces
      * it, with its values and action handlers.</p>
      *
-     * @return the state that feeds the UI (set values and handlers on it), or {@code null} when nothing was shown: the UI
+     * <p>For a player without EnderFrameLib a state is returned too, and nobody sees the page. Ask {@link #isInstalledFor} first.</p>
+     *
+     * @return the state that feeds the UI (set values and handlers on it), or {@code null} when nothing was opened: the UI
      *         belongs to another player, a {@link UiProvider} refused this one, or the page is too large to send
      * @throws IllegalStateException if the id already belongs to a UI with another kind of page
      */
@@ -84,8 +86,8 @@ public interface EnderFrameAPI {
      * Opens a page with slots: a chest, a machine, a shop. {@link PageMenu} says which items the page holds. The page is closed with the
      * menu, and a UI without a session id is then gone.
      *
-     * @return the state that feeds the page, or {@code null} when nothing was opened (see {@link #open(ServerPlayer, Ui)}, and
-     *         {@link #isInstalledFor})
+     * @return the state that feeds the page, or {@code null} when nothing was opened: for the reasons of
+     *         {@link #open(ServerPlayer, Ui)}, and for a player without EnderFrameLib
      */
     @Nullable
     UIState open(@NotNull ServerPlayer player, @NotNull Ui ui, @NotNull PageMenu menu);
@@ -216,15 +218,20 @@ public interface EnderFrameAPI {
     // ------------------------------------------------------------------ pubsub
 
     /**
-     * Publishes a diff onto a pub/sub channel. Only keys whose value changed are sent.
+     * Publishes the values of a pub/sub channel, in place of the ones before. Only keys whose value changed are sent, and keys that
+     * are not in {@code data} are removed. A channel holds 256 values; further keys are left out. A player listens to 64 channels at
+     * most.
      *
-     * @param channel channel name; must match {@code [a-z0-9_.:/-]{1,128}}
+     * @param channel channel name; must match {@code [A-Za-z0-9_.:/-]{1,128}}
      */
     void publish(String channel, Map<String, Object> data);
 
     /**
      * Installs a check that decides whether a player may subscribe to a channel.
      * Checks are consulted in registration order and all of them must accept.
+     *
+     * <p>A check is asked about the channels of every mod. Accept the ones that are not yours, or players lose them:
+     * {@code (player, channel) -> !channel.startsWith("mymod:") || player.hasPermissions(2)}.</p>
      *
      * <p>The check lasts for the whole game ({@link RegistrationScope#GAME}), across worlds. Register it once
      * from mod setup.</p>

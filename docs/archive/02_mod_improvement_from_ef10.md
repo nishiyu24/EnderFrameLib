@@ -2054,3 +2054,49 @@ AI のツール（[EF13-8](#ef13-8)）にも、同じ内訳を返すツールを
 - `test` 1,439 件・`devtoolsTest` 290 件、失敗 0。`scripts/check.sh --mc` は 1.21.1・26.1.2・26.2 で exit 0（GameTest は 1.21.1 で 101 件、26.1.2 と 26.2 で 87 件ずつ。配布 JAR、DevTools を足した形、KubeJS つき、サンプルの MOD も合）。26.3 は、改名の表を 1 行直したので組めることだけを見た。
 - 実機: 1.21.1 で `nogpu`・`tips`・`pages`・`trackers` を 1 回にまとめ、84 項目、否 0。HUD・ワールドの画面・ページの画面の板と、右上の知らせを、画像でも見た。[EF1-10](01_mod_improvement_plan_through_ef2-19.md#ef1-10) の「板の見た目」も、これで済んだ。初めの回は、スクリプトがクリエイティブの持ち物の画面を開いて止まったので、サバイバルに替えて流し直した。
 - **たまに落ちる試験を直した**　DevTools の `PageWorkTest` の 2 件が、この件と関係なく落ちた。スクリプトが待つ時計（`Date.now`）は、測る時計（`nanoTime`）より先に進むことがある（100 ms 待って 97〜99 ms）のに、余裕が 1〜2 ms しか無かった。隣の試験と同じ幅にした。
+
+<a id="ef6-6"></a>
+
+### EF6-6　手引きの例の誤りを直す
+
+手引きの例は全て組めるが（`GuideCodeTest`）、次の例は、そのとおりに書くと正しく動かない（確認。2 行目は実行でも確かめた）。3 言語と AI 向けの手引きの、同じ所も直す。
+
+| 所 | 誤り | 正しい形 |
+| --- | --- | --- |
+| `headless-state.html` の `PanelEntity` | `onScreenFormed` で `onAction` を足しているので、サーバーを起動し直すか、チャンクを読み直した後は、ボタンが効かない | `onScreenState` で足す |
+| `recipes.html` の 3 か所と `ai-guide.md` | `if (page == null)` を「MOD が入っていない」としているが、`PageMenu` の無い `open` は、入っていない人にも状態を返す | 入っているかを聞く口を使うか、説明を消す |
+| `getting-started.html` の `addSubscriptionCheck` | チャンネルを見ないので、OP でない人は、全ての MOD のチャンネルを受け取れなくなる | チャンネルの頭を見てから決める（元の作りは [EF6-7](../MOD_IMPROVEMENT_PLAN.md#ef6-7)） |
+| `recipes.html` の設定の例 | 機械の届く範囲を、クライアントごとの設定にしている。`EnderConfigManager` の説明が、してはいけないと書いている形 | 見た目だけの設定にし、注意を書く |
+| `getting-started.html` の `versionRange = "[2.0.0,)"` | `2.0.0-beta.1` を受け付けない（再現。NeoForge と同じ版の比べ方で確かめた） | beta の間は `[2.0.0-beta.1,)` |
+
+**足りない説明**　チャンネルの上限（1 人 64、全体 256、1 つに 256 個の値）、`PageMenu` と `AbstractEnderContainerScreen` の選び方。中身のあるプレイヤーを GameTest で作る方法（`makeMockServerPlayerInLevel()` の人は MOD の無い人として扱われ、`PageMenu` が開かない。`NetworkRegistry.configureMockConnection` が要る。再現）。
+
+**終わりの条件**　表の例を直し、動作まで見る試験を、少なくとも 1〜3 行目に足す。
+
+**結果（2027-01-02）**　表の 5 つの例を直し、足りない説明を足した。英語・日本語・中国語・AI 用の手引きと、API の一覧の、同じ所も直した。
+
+| 所 | 直した形 |
+| --- | --- |
+| `PanelEntity` | `onScreenState` で、足りない値を入れて `onAction` を足す。後ろにあった同じ内容の例は消し、値は保存され、`onAction` は保存されないことを書いた |
+| ページを開く 3 つの例（店・フォーム・レシピ） | 先に `isInstalledFor` で確かめ、無い人にはチャットで知らせる。`null` は「ほかの MOD が断った」とした |
+| `addSubscriptionCheck` | `!channel.startsWith("mymod:") \|\| player.hasPermissions(2)`。全ての MOD のチャンネルについて聞かれることを書いた |
+| 設定の例 | 文字の大きさ・出す側・色だけにした。ゲームの決まりは、NeoForge の `ModConfigSpec`（`ModConfig.Type.SERVER`）に置くと書いた。`client-and-hybrid.html` の言語ファイルの例も、同じ設定に合わせた |
+| `versionRange` | `[2.0.0-beta.1,)` と、その理由 |
+
+- **足した説明**　チャンネルの上限と、超えたときに起きること（使い始め）。`PageMenu` と `AbstractEnderContainerScreen` の選び方と、GameTest でページを開いてボタンを押す例（`headless-state.html`）。AI 用の手引きには、決まりとよくある失敗として書いた。
+- **公開 API の説明も、事実と違った**　`open` は「見せなかったら `null`」、`publish` のチャンネルの名前は「小文字だけ」、`onScreenFormed` は「起動し直した後にも呼ばれる」と読めた。`null` を返す場合、名前に使える文字と上限、テンプレートの画面では呼ばれないことに直した。動きは変えていない。
+- **単体試験で `Blocks` と `Items` が使えるようになった**　NeoForge は、ブロックの初期化で MOD の一覧を読む。単体試験には一覧が無く、初期化が例外で止まり、試験の拡張がそれを黙って捨てていた。先に空の一覧を渡し、失敗したら試験を落とす（`MinecraftTestBootstrap`）。
+
+**見張り**
+
+| 試験 | 見ること |
+| --- | --- |
+| `GuideRunsTest`（5 件。新しい） | 手引きの例を、書いてあるとおりに組んで動かす: 起動し直した後のボタンと値・MOD の無い人への知らせと、だれも見ないページが残らないこと・MOD のある人に開くこと・チャンネルの判定がほかの MOD のチャンネルを止めないこと・版の範囲が beta と正式な版を受け付けること |
+| `GuideCodeTest` | 前からの、例が組めること。組む所を `GuideJava` に分け、2 つの試験で使う |
+| `PageMenuGameTest#thePlayerOfTheGuideGetsThePage` | 手引きのとおりに作った GameTest の人に、`PageMenu` のページが開き、ボタンが押せる |
+
+**検査（2027-01-02）**
+
+- 直す前の手引きで、`GuideRunsTest` の 4 件が落ちた（MOD のある人に開く 1 件は、直す前も通る）。3 件は狙った理由。「MOD の無い人」の 1 件は、例が確かめずに先へ進み、試験の人に無いワールドを読む例外だったので、直した後にフォームの例から知らせを抜き、知らせの数で落ちるのを見た。直した後は 5 件とも通る。
+- `test` 1,444 件・`devtoolsTest` 290 件、失敗 0。`scripts/check.sh` を 1 回流し、1.21.1・26.1.2・26.2 の全ての段が合（exit 0）。GameTest は 1.21.1 で 102 件、26.1.2 と 26.2 で 88 件ずつ。配布 JAR、DevTools を足した形、KubeJS つき（1.21.1 と 26.1.2）、サンプルの MOD も合。26.3 は決まりどおり流していない。
+- 設定の例と、チャンネルの上限の説明は、試験が組めることか、コードを読んで確かめただけで、ゲームの中で動かしてはいない。描画と入力には触れていないので、実機のスクリプトは流していない。

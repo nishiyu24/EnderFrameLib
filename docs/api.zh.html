@@ -31,8 +31,8 @@
 <tr><td><code>get()</code></td><td>返回 API。在 EnderFrameLib 加载之前会抛出异常。</td></tr>
 <tr><td><code>isAvailable()</code></td><td><code>get()</code> 是否已经可用。</td></tr>
 <tr><td><code>isInstalledFor(player)</code></td><td>该玩家是否装有 EnderFrameLib、能否看到页面。</td></tr>
-<tr><td><code>open(player, ui)</code></td><td>为一名玩家打开界面。返回其 <code>UIState</code>；没有打开时返回 <code>null</code>。</td></tr>
-<tr><td><code>open(player, ui, menu)</code></td><td>打开带物品槽的页面。</td></tr>
+<tr><td><code>open(player, ui)</code></td><td>为一名玩家打开界面。返回其 <code>UIState</code>；玩家无权查看时返回 <code>null</code>。没有 EnderFrameLib 的玩家什么也看不到，但仍会返回状态：请先用 <code>isInstalledFor</code> 确认。</td></tr>
+<tr><td><code>open(player, ui, menu)</code></td><td>打开带物品槽的页面。对没有 EnderFrameLib 的玩家也返回 <code>null</code>。</td></tr>
 <tr><td><code>hud(player, ui)</code></td><td>显示常驻屏幕的 HUD。给 <code>Ui</code> 一个自己的 ID，就能与其他模组的 HUD 同时显示。</td></tr>
 <tr><td><code>hud(player, ui, options)</code></td><td>与 <code>hud</code> 相同，但显示在打开的界面前面，或只显示几秒（<code>HudOptions</code>）。</td></tr>
 <tr><td><code>clearHud(player)</code></td><td>移除没有 ID 的 HUD。</td></tr>
@@ -47,7 +47,7 @@
 <tr><td><code>refreshSurface(blockEntity)</code></td><td>自己实现的 <code>WebScreenBlockEntity</code> 的形状或 ID 改变时调用。</td></tr>
 <tr><td><code>discardSurface(blockEntity)</code></td><td>该方块消失时调用。</td></tr>
 <tr><td><code>publish(channel, data)</code></td><td>向监听该频道的所有页面发送数值，只发送有变化的部分。</td></tr>
-<tr><td><code>addSubscriptionCheck(check)</code><br /><code>addSubscriptionCheck(check, scope)</code></td><td>决定谁可以监听频道。所有检查都同意才可以。</td></tr>
+<tr><td><code>addSubscriptionCheck(check)</code><br /><code>addSubscriptionCheck(check, scope)</code></td><td>决定谁可以监听频道。所有模组的频道都会询问它，所有检查都同意才可以：对不属于你的频道返回 <code>true</code>。</td></tr>
 <tr><td><code>removeSubscriptionCheck(check)</code></td><td>移除该检查。</td></tr>
 <tr><td><code>allowTargetNbt(key)</code></td><td>让 HUD 多显示一个玩家所看方块或生物的 NBT 键。</td></tr>
 <tr><td><code>addCommand(modId, word, build)</code></td><td>在 <code>/ef</code> 下添加你的模组的命令。</td></tr>
@@ -455,7 +455,7 @@
 <tr><td><code>new EnderScreenBlockEntity(type, pos, state)</code></td><td>继承它以使用自己的页面。</td></tr>
 <tr><td><code>draw(level, starts)</code></td><td>把与这些位置相连的方块变成屏幕。在此之前不显示任何内容。</td></tr>
 <tr><td><code>onScreenState(state)</code></td><td>重写它以设置初始值并注册动作。数值随方块保存。抛出异常时，屏幕不接受动作。</td></tr>
-<tr><td><code>onScreenFormed(width, height)</code></td><td>屏幕形状（方块数）确定时调用。</td></tr>
+<tr><td><code>onScreenFormed(width, height)</code></td><td>屏幕形状（方块数）确定时调用。使用模板的屏幕在服务器重启后不会再调用它：请在 <code>onScreenState</code> 中注册动作。</td></tr>
 <tr><td><code>screenState()</code></td><td>整个屏幕的状态。</td></tr>
 <tr><td><code>clearScreen()</code></td><td>结束屏幕。</td></tr>
 <tr><td><code>setFacing(facing)</code><br /><code>neighborsInPlane()</code></td><td>朝向，以及相邻的四个位置。</td></tr>

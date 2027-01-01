@@ -199,10 +199,17 @@ Instead of `line-clamp`, write `-webkit-line-clamp`. Instead of the parts of `te
 
 `EnderFrameAPI.get()` is the entrance on the server. All pages are listed in [the API at a glance](api.html).
 
-- `open` returns the `UIState` of the page, or `null` when the player cannot see pages (no EnderFrameLib on the client). Handle `null`.
+- Before `open`, ask `EnderFrameAPI.get().isInstalledFor(player)`. For a player without EnderFrameLib, `open` and `hud` return a state as for everybody else, but nobody sees the page.
+- `open` returns the `UIState` of the page, or `null` when a mod refused the player. With a `PageMenu` it also returns `null` for a player without EnderFrameLib. Handle `null`.
 - `state.set(key, value)` takes text, numbers, booleans, `ItemStack`, lists and maps. For `data-for`, set a list of maps.
 - Call it on the server thread. From a tick, call `set` as often as you like: only changes are sent, at the end of the tick.
-- For a machine, use `PageMenu`. Do not write a menu type, a menu class or a screen.
+- For a machine, use `PageMenu`. Do not write a menu type, a menu class or a screen. Only when Java on the client must handle keys, draw or move slots, or when the mod has a menu class
+  already, extend `AbstractEnderContainerScreen`.
+- For a screen on blocks, override `onScreenState(state)` in the block entity: set the values that are missing, and register every `onAction`. Do not do it in `onScreenFormed`: after a
+  restart it does not run for a template, and the buttons would do nothing.
+- A channel (`publish`) replaces all its values each time. At most 256 values in a channel, 256 channels on a server, and 64 for one player at a time.
+- `addSubscriptionCheck` is asked about the channels of all mods: `(player, channel) -> !channel.startsWith("mymod:") || player.hasPermissions(2)`.
+- `EnderConfigManager` is for what a player chooses for their own game, such as colours. Rules of the game go into `ModConfigSpec` of NeoForge with `ModConfig.Type.SERVER`.
 - `Ui.template(…).at(blockEntity)` shares one state between all players who look at the block, and closes it with the block.
 - For the client, extend `AbstractEnderScreen`, register actions and values in `registerWebActions()`, and open it with `Minecraft.getInstance().setScreen(…)`.
 - Read a field with `readInputValue(id, text -> …)`, not from an old event.
@@ -238,6 +245,7 @@ import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.state.UIState;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -253,8 +261,12 @@ public final class Shop {
     private Shop() {}
 
     public static void open(ServerPlayer player) {
+        if (!EnderFrameAPI.get().isInstalledFor(player)) { // such a player would see nothing
+            player.sendSystemMessage(Component.literal("The shop needs the mod EnderFrameLib."));
+            return;
+        }
         UIState page = EnderFrameAPI.get().open(player, Ui.datapack("mymod:shop").size(320, 200));
-        if (page == null) return; // the player does not have EnderFrameLib
+        if (page == null) return; // a mod refused the player
 
         page.set("money", money(player));
         page.set("offers", OFFERS.stream().map(offer -> Map.of(
@@ -445,6 +457,8 @@ saved pictures ([how to set it up](commands-and-devkit.html#section-3)).
 - A condition is always false: it has `&&`, or compares two keys.
 - Typed text jumps to another row: the rows have no field `id`, or two rows have the same one.
 - A button does nothing: `onclick` has JavaScript, or `server:` is missing, or the name in `onAction` is different.
+- A button on a block stops working after a restart: `onAction` is not in `onScreenState`.
+- Nobody sees the page, and there is no error: the player does not have EnderFrameLib.
 - The world shines through: the page has no background.
 - The page is cut off: it is larger than the size in `size(…)`. Give a long list its own `overflow-y: auto` and a height.
 - A slot is empty or shows the wrong item: the numbers in the page and the order in `PageMenu` differ.

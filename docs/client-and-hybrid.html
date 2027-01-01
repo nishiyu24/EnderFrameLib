@@ -107,17 +107,18 @@ field of the viewer.</li>
 target of the page that yours covers is left out. Areas to keep free are added together. For a recipe viewer other than these three, call these
 methods from its plugin.</p>
 <p>The settings screen of a mod that uses <code>EnderConfigManager</code> is registered with <code>ConfigScreens.register(&quot;mymod&quot;)</code>,
-from the client constructor of the mod.</p>
+from the client constructor of the mod. These settings belong to each player. For rules of the game, see
+<a href="recipes.html#settings">A settings screen</a>.</p>
 <p>The settings screen takes its texts from the language files of your mod, and from the annotations when a text is not there:</p>
 <pre><code class="language-json">{
   &quot;mymod.configuration.title&quot;: &quot;My Mod Settings&quot;,
   &quot;mymod.configuration.category.world_screens&quot;: &quot;World Screens&quot;,
-  &quot;mymod.configuration.maxRange&quot;: &quot;Range&quot;,
-  &quot;mymod.configuration.maxRange.tooltip&quot;: &quot;How far the machine reaches.&quot;,
-  &quot;mymod.configuration.mode.FAST&quot;: &quot;Fast&quot;
+  &quot;mymod.configuration.textSize&quot;: &quot;Text Size&quot;,
+  &quot;mymod.configuration.textSize.tooltip&quot;: &quot;How large the text is.&quot;,
+  &quot;mymod.configuration.side.LEFT&quot;: &quot;Left&quot;
 }
 </code></pre>
-<p><code>maxRange</code> and <code>mode</code> are field names, <code>FAST</code> is a value as it is written in the settings file, and
+<p><code>textSize</code> and <code>side</code> are field names, <code>LEFT</code> is a value as it is written in the settings file, and
 <code>world_screens</code> is the category &quot;World Screens&quot;. The settings file is the same in every language.</p>
 <p>When the player uses the narrator of Minecraft, it reads the element that has the focus, in full-screen pages and in the text
 fields of world screens: its name, value, state and description. Name your controls as you would for a browser: with

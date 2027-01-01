@@ -82,6 +82,7 @@ import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.state.UIState;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -97,8 +98,12 @@ public final class Shop {
     private Shop() {}
 
     public static void open(ServerPlayer player) {
+        if (!EnderFrameAPI.get().isInstalledFor(player)) { // such a player would see nothing
+            player.sendSystemMessage(Component.literal(&quot;The shop needs the mod EnderFrameLib.&quot;));
+            return;
+        }
         UIState page = EnderFrameAPI.get().open(player, Ui.datapack(&quot;mymod:shop&quot;).size(320, 200));
-        if (page == null) return; // the player does not have EnderFrameLib
+        if (page == null) return; // a mod refused the player
 
         page.set(&quot;money&quot;, money(player));
         page.set(&quot;offers&quot;, OFFERS.stream().map(offer -&gt; Map.of(
@@ -126,6 +131,7 @@ public final class Shop {
 }
 </code></pre>
 <ul>
+<li>对没有 EnderFrameLib 的玩家，<code>open</code> 也会返回状态，但没有人能看到页面。所以请先用 <code>isInstalledFor</code> 确认，并告诉玩家。</li>
 <li><code>data-for</code> 会按行数重复元素里面的内容。给每一行一个不同的 <code>id</code>，这样列表改变时，同一行的元素会保留下来。</li>
 <li>把 <code>ItemStack</code> 作为数值，就能在 <code>&lt;img src="item:…"&gt;</code> 中显示，包括数量和附魔。</li>
 <li><code>onclick="server:buy:bread"</code> 会作为动作 <code>buy</code> 到达，值为 <code>bread</code>。被修改过的客户端可以发送任何文本，
@@ -413,8 +419,12 @@ public final class WarpForm {
     private WarpForm() {}
 
     public static void open(ServerPlayer player) {
+        if (!EnderFrameAPI.get().isInstalledFor(player)) {
+            player.sendSystemMessage(Component.literal(&quot;The form needs the mod EnderFrameLib.&quot;));
+            return;
+        }
         UIState page = EnderFrameAPI.get().open(player, Ui.datapack(&quot;mymod:warp&quot;).size(300, 200));
-        if (page == null) return;
+        if (page == null) return; // a mod refused the player
         page.set(&quot;name&quot;, &quot;&quot;).set(&quot;color&quot;, &quot;red&quot;).set(&quot;shared&quot;, false).set(&quot;error&quot;, &quot;&quot;);
 
         // Each field sends its value when the player leaves it.
@@ -528,27 +538,29 @@ public class NotesScreen extends AbstractEnderScreen {
 </ul>
 
 <h2 id="settings">设置界面</h2>
-<p>把设置写成类的字段。<code>config/</code> 中的文件和界面由本库生成。</p>
+<p>把设置写成类的字段。<code>config/</code> 中的文件和界面由本库生成。只用于玩家为自己的游戏所做的选择，
+例如颜色和大小。</p>
 <pre><code class="language-java">package com.example.mymod;
 
 import com.nishiyu.enderframelib.api.config.ConfigEntry;
 import com.nishiyu.enderframelib.api.config.EnderConfig;
 import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 
+/** What a player chooses for their own game. The server does not see it. */
 @EnderConfig(title = &quot;My Mod&quot;)
 public final class MyConfig {
-    @ConfigEntry(category = &quot;Machines&quot;, description = &quot;How far a machine reaches, in blocks.&quot;, min = 1, max = 32, slider = true)
-    public static volatile int range = 8;
+    @ConfigEntry(category = &quot;Overlay&quot;, description = &quot;The size of the text, in pixels.&quot;, min = 10, max = 40, slider = true)
+    public static volatile int textSize = 20;
 
-    @ConfigEntry(category = &quot;Machines&quot;, options = {&quot;FAST&quot;, &quot;SAFE&quot;})
-    public static volatile String mode = &quot;SAFE&quot;;
+    @ConfigEntry(category = &quot;Overlay&quot;, options = {&quot;LEFT&quot;, &quot;RIGHT&quot;})
+    public static volatile String side = &quot;RIGHT&quot;;
 
-    @ConfigEntry(category = &quot;Look&quot;, colorPicker = true)
+    @ConfigEntry(category = &quot;Overlay&quot;, colorPicker = true)
     public static volatile String color = &quot;#89b4fa&quot;;
 
     private MyConfig() {}
 
-    /** Call it from the constructor of your mod. Then read MyConfig.range wherever you need it. */
+    /** Call it from the constructor that only the client runs. Then read MyConfig.textSize wherever you draw. */
     public static void register() {
         EnderConfigManager.register(&quot;mymod&quot;, MyConfig.class);
     }
@@ -567,6 +579,8 @@ public final class MyConfigClient {
     }
 }
 </code></pre>
+<p>不要把游戏规则放在这里，例如机器的作用范围或价格。每个客户端读取自己电脑上的文件，服务器读取另一个文件，
+所以各方会使用不同的数值。规则请使用 NeoForge 的 <code>ModConfigSpec</code> 和 <code>ModConfig.Type.SERVER</code>。</p>
 <p>如何翻译文字，见<a href="client-and-hybrid.html#section-4">自己的界面</a>（英文）。</p>
 
 <h2 id="recipe">配方</h2>
@@ -595,6 +609,7 @@ import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.RecipeText;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.state.UIState;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -603,10 +618,14 @@ public final class RecipePage {
 
     /** For example with ResourceLocation.withDefaultNamespace(&quot;crafting_table&quot;). */
     public static void open(ServerPlayer player, ResourceLocation id) {
+        if (!EnderFrameAPI.get().isInstalledFor(player)) {
+            player.sendSystemMessage(Component.literal(&quot;The recipe needs the mod EnderFrameLib.&quot;));
+            return;
+        }
         RecipeText recipe = RecipeText.of(player.level(), id);
         if (recipe == null) return; // there is no such recipe
         UIState page = EnderFrameAPI.get().open(player, Ui.datapack(&quot;mymod:recipe&quot;).size(240, 140));
-        if (page == null) return; // the player does not have EnderFrameLib
+        if (page == null) return; // a mod refused the player
 
         page.set(&quot;width&quot;, recipe.width());
         page.set(&quot;grid&quot;, recipe.grid());

@@ -246,6 +246,8 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
      * <p>サーバーを起動し直した後は、画面のチャンクが初めてプレイヤーに送られるときにも呼ばれる（セッションがまだ無ければ）。画面をコピーした後も同じ。
      * 何度呼ばれてもよいように、ブロックの保存した値からページを作る。</p>
      *
+     * <p>{@link #getTemplateId()} が {@code null} でない画面では、起動し直した後に呼ばれない。値と {@code onAction} は {@link #onScreenState} に書く。</p>
+     *
      * <p>例外を投げても、ほかの画面とサーバーは続く。例外は、ブロックエンティティの型ごとに 1 度だけログに書く。</p>
      */
     protected void onScreenFormed(int width, int height) {

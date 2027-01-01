@@ -31,8 +31,8 @@
 <tr><td><code>get()</code></td><td>API を返す。EnderFrameLib が読み込まれる前は例外になる。</td></tr>
 <tr><td><code>isAvailable()</code></td><td><code>get()</code> がもう使えるか。</td></tr>
 <tr><td><code>isInstalledFor(player)</code></td><td>このプレイヤーに EnderFrameLib があり、ページを見られるか。</td></tr>
-<tr><td><code>open(player, ui)</code></td><td>1 人のプレイヤーに画面を開く。その <code>UIState</code> を返す。開かなかったときは <code>null</code>。</td></tr>
-<tr><td><code>open(player, ui, menu)</code></td><td>アイテムのスロットのあるページを開く。</td></tr>
+<tr><td><code>open(player, ui)</code></td><td>1 人のプレイヤーに画面を開く。その <code>UIState</code> を返す。見てはいけないプレイヤーなら <code>null</code>。EnderFrameLib の無いプレイヤーには何も見えないが、状態は返る。先に <code>isInstalledFor</code> で確かめる。</td></tr>
+<tr><td><code>open(player, ui, menu)</code></td><td>アイテムのスロットのあるページを開く。EnderFrameLib の無いプレイヤーにも <code>null</code> を返す。</td></tr>
 <tr><td><code>hud(player, ui)</code></td><td>画面に出したままにする表示（HUD）を出す。<code>Ui</code> に固有の ID を付けると、ほかの MOD の HUD と一緒に出る。</td></tr>
 <tr><td><code>hud(player, ui, options)</code></td><td><code>hud</code> と同じ。開いている画面の手前に出すか、数秒だけ出す（<code>HudOptions</code>）。</td></tr>
 <tr><td><code>clearHud(player)</code></td><td>ID を付けずに出した HUD を消す。</td></tr>
@@ -47,7 +47,7 @@
 <tr><td><code>refreshSurface(blockEntity)</code></td><td>自分で作った <code>WebScreenBlockEntity</code> の形か ID が変わったときに呼ぶ。</td></tr>
 <tr><td><code>discardSurface(blockEntity)</code></td><td>そのブロックが無くなるときに呼ぶ。</td></tr>
 <tr><td><code>publish(channel, data)</code></td><td>チャンネルを見ている全てのページへ値を送る。変わった値だけが届く。</td></tr>
-<tr><td><code>addSubscriptionCheck(check)</code><br /><code>addSubscriptionCheck(check, scope)</code></td><td>チャンネルを見てよいプレイヤーを決める。全ての判定が許したときだけ見られる。</td></tr>
+<tr><td><code>addSubscriptionCheck(check)</code><br /><code>addSubscriptionCheck(check, scope)</code></td><td>チャンネルを見てよいプレイヤーを決める。全ての MOD のチャンネルについて聞かれ、全ての判定が許したときだけ見られる。自分の物でないチャンネルには <code>true</code> を返す。</td></tr>
 <tr><td><code>removeSubscriptionCheck(check)</code></td><td>その判定を外す。</td></tr>
 <tr><td><code>allowTargetNbt(key)</code></td><td>プレイヤーが見ているブロックや生き物の NBT のうち、HUD に出せる項目を 1 つ増やす。</td></tr>
 <tr><td><code>addCommand(modId, word, build)</code></td><td><code>/ef</code> の下に、自分の MOD のコマンドを足す。</td></tr>
@@ -455,7 +455,7 @@
 <tr><td><code>new EnderScreenBlockEntity(type, pos, state)</code></td><td>自分のページのために継承する。</td></tr>
 <tr><td><code>draw(level, starts)</code></td><td>これらの場所とつながったブロックを画面にする。それまでは何も映らない。</td></tr>
 <tr><td><code>onScreenState(state)</code></td><td>上書きして、初めの値を入れ、動作を登録する。値はブロックと一緒に保存される。例外を投げると、画面は動作を受けない。</td></tr>
-<tr><td><code>onScreenFormed(width, height)</code></td><td>画面の形（ブロックの数）が決まったときに呼ばれる。</td></tr>
+<tr><td><code>onScreenFormed(width, height)</code></td><td>画面の形（ブロックの数）が決まったときに呼ばれる。テンプレートの画面では、サーバーを起動し直した後に呼ばれないので、動作は <code>onScreenState</code> で登録する。</td></tr>
 <tr><td><code>screenState()</code></td><td>画面全体の状態。</td></tr>
 <tr><td><code>clearScreen()</code></td><td>画面を終える。</td></tr>
 <tr><td><code>setFacing(facing)</code><br /><code>neighborsInPlane()</code></td><td>向きと、隣の 4 か所。</td></tr>

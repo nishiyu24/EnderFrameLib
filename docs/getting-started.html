@@ -81,10 +81,11 @@ mistakes in it, the time of each frame, and all the tools. It works on every oth
 <pre><code class="language-toml">[[dependencies.yourmod]]
 modId = &quot;enderframelib&quot;
 type = &quot;required&quot;
-versionRange = &quot;[2.0.0,)&quot;
+versionRange = &quot;[2.0.0-beta.1,)&quot;
 ordering = &quot;AFTER&quot;
 side = &quot;BOTH&quot;
 </code></pre>
+<p><code>[2.0.0-beta.1,)</code> accepts the betas, 2.0.0 and everything after it. <code>[2.0.0,)</code> would refuse the betas, because a beta comes before its release.</p>
 <p>Requires Minecraft 1.21.1, NeoForge 21.1.248 or newer (tested up to 21.1.269), Java 21.</p>
 <p>What happens when only one side has EnderFrameLib:</p>
 <table>
@@ -96,7 +97,8 @@ side = &quot;BOTH&quot;
 </tbody>
 </table>
 <p>On the server, <code>EnderFrameAPI.get().isInstalledFor(player)</code> tells whether a player can see pages, for example to send a chat
-message instead.</p>
+message instead. Ask it before you open a page: <code>open</code> and <code>hud</code> do not tell you. For a player without the mod they return a state
+as for everybody else, and nobody sees the page. Only <code>open</code> with a <a href="headless-state.html#section-4"><code>PageMenu</code></a> returns <code>null</code> then.</p>
 <p>EnderFrameLib adds no blocks, items or menu types, so there is nothing for NeoForge to compare. A mod that does add some, such as your own or
 <a href="commands-and-devkit.html#section-3">EnderFrameLib DevTools</a>, still needs them on both sides: NeoForge does not let a player without them
 join, and plain Minecraft disconnects the player when one comes into view.</p>
@@ -121,7 +123,7 @@ EnderFrameAPI.get().open(player, Ui.html(&quot;&quot;&quot;
         &quot;&quot;&quot;).size(320, 200));
 </code></pre>
 <p>Reacting to a click, and changing what the open page shows (<a href="headless-state.html">headless-state.html</a> keeps the HTML on the client as well):</p>
-<pre><code class="language-java">// open returns the state behind the page, or null when the page was not shown.
+<pre><code class="language-java">// open returns the state behind the page, or null when the player may not see it.
 UIState ui = EnderFrameAPI.get().open(player, Ui.html(&quot;&quot;&quot;
         &lt;p&gt;Diamonds: &lt;span data-bind=&quot;count&quot;&gt;0&lt;/span&gt;&lt;/p&gt;
         &lt;button onclick=&quot;server:collect:1&quot;&gt;Collect&lt;/button&gt;
@@ -200,9 +202,14 @@ the wire):</p>
 <pre><code class="language-java">EnderFrameAPI.get().publish(&quot;mymod:stats&quot;, Map.of(&quot;kills&quot;, 12, &quot;coins&quot;, 300));
 // In the document: &lt;span data-channel=&quot;mymod:stats&quot; data-bind=&quot;kills&quot;&gt;&lt;/span&gt;
 
-// Once, from your mod's setup:
-EnderFrameAPI.get().addSubscriptionCheck((player, channel) -&gt; player.hasPermissions(2));
+// Once, from your mod's setup: only operators may listen to the channels of this mod
+EnderFrameAPI.get().addSubscriptionCheck((player, channel) -&gt; !channel.startsWith(&quot;mymod:&quot;) || player.hasPermissions(2));
 </code></pre>
+<p>A check is asked about every channel, also about those of other mods, and a player gets a channel only when all checks agree. So look at the name
+first, and answer <code>true</code> for every channel that is not yours. A check that throws refuses.</p>
+<p>A player can listen to 64 channels at a time, and a channel holds 256 values. What goes beyond that is left out, and only the debug log says so. The server
+remembers 256 channels: for another one, it forgets the channel that nobody listens to and that was published longest ago. <code>publish</code> replaces all values
+of a channel, so a key that you leave out is removed.</p>
 <p>Checks and UI providers registered this way last for the whole game, across worlds. Code that runs again for every
 server (a script, a server-started handler) must pass <code>RegistrationScope.SERVER</code> as the second argument; those
 registrations are dropped when the server stops.</p>

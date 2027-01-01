@@ -31,8 +31,8 @@
 <tr><td><code>get()</code></td><td>The API. Fails before EnderFrameLib has been loaded.</td></tr>
 <tr><td><code>isAvailable()</code></td><td>Whether <code>get()</code> works already.</td></tr>
 <tr><td><code>isInstalledFor(player)</code></td><td>Whether this player has EnderFrameLib and can see pages.</td></tr>
-<tr><td><code>open(player, ui)</code></td><td>Opens a screen for one player. Returns its <code>UIState</code>, or <code>null</code> when nothing was opened.</td></tr>
-<tr><td><code>open(player, ui, menu)</code></td><td>Opens a page with item slots.</td></tr>
+<tr><td><code>open(player, ui)</code></td><td>Opens a screen for one player. Returns its <code>UIState</code>, or <code>null</code> when the player may not see it. A player without EnderFrameLib sees nothing, and a state is returned: ask <code>isInstalledFor</code> first.</td></tr>
+<tr><td><code>open(player, ui, menu)</code></td><td>Opens a page with item slots. Returns <code>null</code> also for a player without EnderFrameLib.</td></tr>
 <tr><td><code>hud(player, ui)</code></td><td>Shows an overlay that stays on the screen. Give the <code>Ui</code> an id of its own, so that it is shown together with those of other mods.</td></tr>
 <tr><td><code>hud(player, ui, options)</code></td><td>Like <code>hud</code>, in front of the open screen or for some seconds (<code>HudOptions</code>).</td></tr>
 <tr><td><code>clearHud(player)</code></td><td>Removes the overlay that was shown without an id.</td></tr>
@@ -47,7 +47,7 @@
 <tr><td><code>refreshSurface(blockEntity)</code></td><td>Call it when the shape or the id of a <code>WebScreenBlockEntity</code> of your own changed.</td></tr>
 <tr><td><code>discardSurface(blockEntity)</code></td><td>Call it when such a block goes away.</td></tr>
 <tr><td><code>publish(channel, data)</code></td><td>Sends values to every page that listens to the channel. Only what changed is sent.</td></tr>
-<tr><td><code>addSubscriptionCheck(check)</code><br /><code>addSubscriptionCheck(check, scope)</code></td><td>Decides who may listen to a channel. All checks must agree.</td></tr>
+<tr><td><code>addSubscriptionCheck(check)</code><br /><code>addSubscriptionCheck(check, scope)</code></td><td>Decides who may listen to a channel. It is asked about the channels of all mods, and all checks must agree: answer <code>true</code> for those that are not yours.</td></tr>
 <tr><td><code>removeSubscriptionCheck(check)</code></td><td>Removes such a check.</td></tr>
 <tr><td><code>allowTargetNbt(key)</code></td><td>Lets HUDs show one more NBT key of the block or creature a player looks at.</td></tr>
 <tr><td><code>addCommand(modId, word, build)</code></td><td>Adds a command of your mod below <code>/ef</code>.</td></tr>
@@ -455,7 +455,7 @@
 <tr><td><code>new EnderScreenBlockEntity(type, pos, state)</code></td><td>Extend it for your own page.</td></tr>
 <tr><td><code>draw(level, starts)</code></td><td>Makes a screen of the blocks that are connected to these places. A block shows nothing before.</td></tr>
 <tr><td><code>onScreenState(state)</code></td><td>Override it to set first values and to register actions. The values are saved with the block. When it throws, the screen takes no actions.</td></tr>
-<tr><td><code>onScreenFormed(width, height)</code></td><td>Called when the shape of the screen is known, in blocks.</td></tr>
+<tr><td><code>onScreenFormed(width, height)</code></td><td>Called when the shape of the screen is known, in blocks. A screen with a template gets no call after a restart: register its actions in <code>onScreenState</code>.</td></tr>
 <tr><td><code>screenState()</code></td><td>The state of the whole screen.</td></tr>
 <tr><td><code>clearScreen()</code></td><td>Ends the screen.</td></tr>
 <tr><td><code>setFacing(facing)</code><br /><code>neighborsInPlane()</code></td><td>The direction it looks, and the four places next to it.</td></tr>
