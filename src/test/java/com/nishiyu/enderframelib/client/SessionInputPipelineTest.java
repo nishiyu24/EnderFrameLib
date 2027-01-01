@@ -108,6 +108,71 @@ public class SessionInputPipelineTest {
     }
 
     @Test
+    @DisplayName("文字の欄の change は、打ってから欄を離れたときに、1 回だけ届く。打っていない・元に戻した・もう届いたときは届かない（EF5-9）")
+    void aTextFieldTellsItsChangeWhenItIsLeft() {
+        try (UiEventFixture page = new UiEventFixture("field-change")) {
+            page.load("<input id=name value=x data-forward=change data-forward-action=rename style='width:120px;height:30px'><textarea id=note style='width:120px;height:30px'></textarea>"
+                    + "<button id=btn style='width:100px;height:40px'>Go</button>");
+            SessionInput input = ClientWebManager.getOrCreateSession(page.sessionId()).input();
+            page.record(page.node("name"), "name", "change", "blur", "focusout");
+            page.record(page.node("note"), "note", "change");
+
+            page.click("name", UiEventFixture.MC_LEFT);
+            page.click("btn", UiEventFixture.MC_LEFT);
+            page.step();
+            assertEquals(List.of("name:focusout", "name:blur"), changes(page), "打っていない");
+
+            page.click("name", UiEventFixture.MC_LEFT);
+            input.text("a");
+            page.step();
+            page.click("note", UiEventFixture.MC_LEFT);
+            page.step();
+            assertEquals(List.of("name:change", "name:focusout", "name:blur"), changes(page), "打って離れた");
+
+            input.text("b");
+            page.click("name", UiEventFixture.MC_LEFT);
+            input.text("c");
+            press(input, org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+            page.click("btn", UiEventFixture.MC_LEFT);
+            page.step();
+            assertEquals(List.of("note:change", "name:change", "name:focusout", "name:blur"), changes(page), "Enter で届いたら、離れても届かない");
+
+            page.click("name", UiEventFixture.MC_LEFT);
+            press(input, org.lwjgl.glfw.GLFW.GLFW_KEY_END); // 続けて押すと、語が選ばれる
+            input.text("d");
+            press(input, org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE);
+            page.click("btn", UiEventFixture.MC_LEFT);
+            page.step();
+            assertEquals(List.of("name:focusout", "name:blur"), changes(page), "元に戻した");
+        }
+    }
+
+    @Test
+    @DisplayName("id の無い欄でも、打った値・選んだ値が data-model の鍵に入る（EF5-9）")
+    void aFieldNeedsNoIdForItsModel() {
+        try (UiEventFixture page = new UiEventFixture("field-model")) {
+            page.load("<label id=a><input data-model=name style='width:120px;height:30px'></label><label id=b><input type=checkbox data-model=shared> x</label>");
+            SessionContext session = ClientWebManager.getOrCreateSession(page.sessionId());
+            page.click("b", UiEventFixture.MC_LEFT);
+            page.click("a", UiEventFixture.MC_LEFT);
+            session.input().text("home");
+            page.step();
+            assertEquals("home true", session.stateStore().get("name") + " " + session.stateStore().get("shared"));
+        }
+    }
+
+    private static void press(SessionInput input, int key) {
+        input.key(key, 0, 0, true, false);
+        input.key(key, 0, 0, false, false);
+    }
+
+    private static List<String> changes(UiEventFixture page) {
+        List<String> out = page.log().stream().filter(line -> line.matches("n\\w+:.*")).toList();
+        page.log().clear();
+        return out;
+    }
+
+    @Test
     @DisplayName("label のクリックは GUI とワールド内で同じ既定動作（for 先のコントロール）になる")
     void labelClicksDelegateTheSameWay() {
         String html = "<div id=\"stage\" style=\"width:300px;height:300px\">"

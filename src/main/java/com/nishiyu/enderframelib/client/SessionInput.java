@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.client;
 import com.nishiyu.enderframelib.dom.DocumentActions;
 import com.nishiyu.enderframelib.dom.DocumentDragDrop;
 import com.nishiyu.enderframelib.dom.DropSink;
+import com.nishiyu.enderframelib.dom.FieldChange;
 import com.nishiyu.enderframelib.dom.ImageTitles;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import io.github.bulixengine.host.ElementHandle;
@@ -251,8 +252,9 @@ public final class SessionInput {
      */
     void attach(io.github.bulixengine.web.Document doc) {
         if (doc == null) return;
+        FieldChange typed = FieldChange.attach(doc);
         doc.addEventListener("input", this::valueChanged, true);
-        doc.addEventListener("change", this::valueChanged, true);
+        doc.addEventListener("change", e -> { if (!typed.telling()) valueChanged(e); }, true);
         doc.addEventListener("keydown", this::submitted, true);
         DocumentActions.attach(doc, new DocumentActions.Sink() {
             @Override
@@ -279,11 +281,11 @@ public final class SessionInput {
     }
 
     private void valueChanged(Event e) {
-        if (!(e.getTarget() instanceof Element el) || el.getId().isEmpty()) return;
+        if (!(e.getTarget() instanceof Element el)) return;
         String value = valueOf(el);
         session.stateStore().fieldChanged(el, value); // 先にストアへ入れる: 画面の受け皿は、新しい値を state から読める
         Gui g = gui;
-        if (g.inputChanged() != null) g.inputChanged().accept(el.getId(), value);
+        if (g.inputChanged() != null && !el.getId().isEmpty()) g.inputChanged().accept(el.getId(), value);
     }
 
     private void submitted(Event e) {

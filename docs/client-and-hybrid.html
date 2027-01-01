@@ -39,17 +39,21 @@ ClientSession session = EnderFrameClientAPI.get().open(Ui.html(&quot;&quot;&quot
       &lt;button id=&quot;actionBtn&quot;&gt;Click&lt;/button&gt;
     &lt;/div&gt;
     &quot;&quot;&quot;).size(400, 300).session(&quot;mymod:client_menu&quot;));
-Document doc = session.document();
 
-// Mutate the live DOM directly via standard DOM API
-Element title = doc.getElementById(&quot;title&quot;);
-title.setTextContent(&quot;Updated by Client!&quot;);
+// The page has a thread of its own. Use the document only there: in post, a timer or a listener
+session.post(() -&gt; {
+    Document doc = session.document();
 
-// Client listeners run first; calling preventDefault() prevents server transfer
-Element btn = doc.getElementById(&quot;actionBtn&quot;);
-btn.addEventListener(&quot;click&quot;, evt -&gt; {
-    System.out.println(&quot;Handled on client!&quot;);
-    evt.preventDefault(); // Do not transfer to server even if onclick=&quot;server:...&quot; or data-forward is present
+    // Change the page with the standard DOM API
+    Element title = doc.getElementById(&quot;title&quot;);
+    title.setTextContent(&quot;Updated by Client!&quot;);
+
+    // Client listeners run first; calling preventDefault() prevents server transfer
+    Element btn = doc.getElementById(&quot;actionBtn&quot;);
+    btn.addEventListener(&quot;click&quot;, evt -&gt; {
+        System.out.println(&quot;Handled on client!&quot;);
+        evt.preventDefault(); // Do not transfer to server even if onclick=&quot;server:...&quot; or data-forward is present
+    });
 });
 </code></pre>
 <p>Client-only screens and HUDs work on every server the player can join, also on one without EnderFrameLib, such as the server of
@@ -76,7 +80,7 @@ either: see <a href="headless-state.html#section-4">Machines and chests with ite
 }
 </code></pre>
 <p>Both kinds of screen treat <code>state()</code> the same way. There is one set of values for each instance id: the values the
-server sets on its <code>UIState</code> and the text typed into a field that has an <code>id</code> and <code>data-model</code> are in it
+server sets on its <code>UIState</code> and the text typed into a field with <code>data-model</code> are in it
 too, and the last writer wins. Call <code>state().bind(…)</code> and <code>state().watch(…)</code> in
 <code>registerWebActions()</code>. Both run on the Minecraft thread, keep working while another screen covers yours, and end when your
 screen is closed.</p>
@@ -252,7 +256,7 @@ int frameTaskId = session.requestAnimationFrame(timestamp -&gt; {
 
 // Run after a delay in milliseconds, measured in client ticks
 int timerId = session.setTimeout(() -&gt; {
-    doc.getElementById(&quot;title&quot;).setTextContent(&quot;Delayed update&quot;);
+    session.document().getElementById(&quot;title&quot;).setTextContent(&quot;Delayed update&quot;);
 }, 1000);
 
 // setInterval works the same way; session.cancel(handle) cancels any of the three.
@@ -310,8 +314,9 @@ elements without an <code>id</code> are matched in order. Give an <code>id</code
 <code>preventDefault()</code>. A value written after the name is sent instead of the default value of the event, such as the position of
 a click; a payload you choose is sent instead of the written one.</li>
 <li><strong>Input fields</strong> send nothing on their own. To send what the player typed, declare it:
-<code>&lt;input data-forward=&quot;change&quot; data-forward-action=&quot;rename&quot;&gt;</code>.</li>
-<li><strong>List reuse</strong>: <code>data-for</code> reuses the elements of a row by key (<code>data-row-key</code> or index).</li>
+<code>&lt;input onchange=&quot;server:rename&quot;&gt;</code> sends it when the player leaves the field, <code>oninput</code> with every letter.</li>
+<li><strong>List reuse</strong>: <code>data-for</code> keeps the elements of a row, with typed text and focus, when the list changes. Give each row a field
+<code>id</code> that is different in each row; without it, rows are matched by their place.</li>
 </ul>
 <h2 id="section-5">What your mod can add to every page</h2>
 <p>Several mods can add their own; none replaces that of another.</p>

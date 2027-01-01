@@ -13,7 +13,7 @@ import java.util.function.Supplier;
  * {@code data-class}, {@code data-for} and {@code {{key}}}. They live on the client only.
  *
  * <p>There is one set of values for each instance id. The values the server sets on its {@code UIState}, the text typed
- * into a field that has an {@code id} and {@code data-model}, and the values of another screen, HUD or surface with the
+ * into a field with {@code data-model}, and the values of another screen, HUD or surface with the
  * same instance id are all here, and the last writer wins. The values a screen has set are kept when it is closed and
  * shown again.</p>
  *

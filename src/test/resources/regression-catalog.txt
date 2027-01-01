@@ -210,3 +210,5 @@ EF13-1 | RulePlacesTest#declarationsAfterANestedRuleBelongToTheOuterRule | DevTo
 EF13-1 | PageFilesTest#knowsTheStylesThatTheServerSent | 自分のワールドのサーバーが開いた、フォルダーのページでは、CSS のファイルの書き間違いが「エラー」に出ず、規則の場所も分からなかった
 EF13-9 | RhinoPagesTest#consoleSaysWhatItWasGiven | ページのスクリプトで、自分自身を含む物を `console.log` に渡すと、出力されずにエラーになり、その後の行が動かなかった
 EF2-20 | BorrowedThreadTest#readingAPageNeverRunsItsWork, PageResizeTest#theSizeChangesInItsTurn, SessionLoopTest#workForMinecraftTakesItsTurn | ページの大きさを変えるとき、同じときに届いたページの仕事を Minecraft の描画のスレッドが動かし、描画が止まったり、打った値の順が入れ替わったりし得た
+EF5-9 | SessionInputPipelineTest#aTextFieldTellsItsChangeWhenItIsLeft | 文字の欄に打ってから、ほかの所をクリックしても Tab で移っても、change が起きず、`data-forward="change"` や `onchange="…"` の値がサーバーや画面に届かなかった（Enter を押したときだけ届いた）
+EF5-9 | SessionInputPipelineTest#aFieldNeedsNoIdForItsModel | `data-model` の欄に `id` が無いと、初めの値は入るのに、打った値・選んだ値は入らなかった
