@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.client.ClientViews;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.renderer.PageCanvas;
@@ -77,7 +78,7 @@ final class WarmUp {
         try {
             if (page == null) {
                 page = EnderFrameClientAPI.get().hud(Ui.html(PAGE).session(ID)); // HUD はワールドの中でしか描かれないので、見えない
-                return false;
+                return ClientViews.cannotDraw(ClientWebManager.getSession(ID).view()) && finish(); // 描けない PC では、準備する物が無い
             }
             SessionContext session = ClientWebManager.getSession(ID);
             if (session != null && !session.frame().hasScene() && ++waited < PATIENCE) return false;

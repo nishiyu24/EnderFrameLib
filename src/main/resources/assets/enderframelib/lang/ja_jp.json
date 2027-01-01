@@ -17,6 +17,8 @@
   "enderframelib.notice.youtube_old.text": "%s の動画を読めませんでした。enderframelib フォルダの yt-dlp を消すと、新しいものを入れ直します",
   "enderframelib.notice.template": "画面を表示できません",
   "enderframelib.notice.template.text": "テンプレート %s がありません。MOD かリソースパックの版が、サーバーと違うかもしれません",
+  "enderframelib.notice.cannot_draw": "ページを表示できません",
+  "enderframelib.notice.cannot_draw.text": "グラフィックドライバーの上に、描く準備ができませんでした。ドライバーを更新すると直ることがあります。理由はゲームのログにあります",
   "key.categories.enderframelib": "EnderFrameLib",
   "key.enderframelib.toggle_hud": "ページの HUD の表示／非表示",
   "key.enderframelib.hud_in_front": "ページの HUD を画面の手前に出す",

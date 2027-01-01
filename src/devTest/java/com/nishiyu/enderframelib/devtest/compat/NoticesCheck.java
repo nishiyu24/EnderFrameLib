@@ -170,7 +170,7 @@ final class NoticesCheck {
         });
     }
 
-    private static boolean toast(String kind) { return on(NoticesCheck::toasts).contains(Component.translatable("enderframelib.notice." + kind).getString()); }
+    static boolean toast(String kind) { return on(NoticesCheck::toasts).contains(Component.translatable("enderframelib.notice." + kind).getString()); }
 
     /** 知らせの題。1.21.1 と 26.1 は 1 つの文、26.2 からは幅で折った行の並び。 */
     private static String words(Object title) {

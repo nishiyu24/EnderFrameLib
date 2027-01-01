@@ -16,7 +16,7 @@ import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ページの画像・動画・テンプレートが出ない理由を、プレイヤーに知らせる（Minecraft の右上の知らせ。EF5-3）。何が出ないかはサーバーのページが決めるので、数を
+ * ページの画像・動画・テンプレートか、ページそのもの（EF1-19）が出ない理由を、プレイヤーに知らせる（Minecraft の右上の知らせ。EF5-3）。何が出ないかはサーバーのページが決めるので、数を
  * 抑える: 1 つの画面につき 1 度、1 つのワールドで {@link #PER_WORLD} 度まで、同じ理由はゲームを終えるまで 1 度だけ。Minecraft のスレッドだけで使う。
  */
 public final class PageNotices {
@@ -34,12 +34,12 @@ public final class PageNotices {
      * 知らせの中身。
      *
      * @param kind 文の種類（言語ファイルの {@code enderframelib.notice.<kind>}）
-     * @param what サイトかテンプレートの名前
+     * @param what サイトかテンプレートの名前（無ければ空）
      * @param more 同じ理由の、ほかのサイトの数
      */
     record Notice(String kind, String what, int more) {}
 
-    /** 知らせた理由（{@link Refusal} か、テンプレートの名前）。 */
+    /** 知らせた理由（{@link Refusal}・テンプレートの名前・描く準備ができないという {@link Notice}）。 */
     private final Set<Object> told = new HashSet<>();
     /** このワールドで知らせた画面。 */
     private final Set<String> pages = new HashSet<>();
@@ -86,6 +86,7 @@ public final class PageNotices {
         if (now < checkAt) return;
         checkAt = now + CHECK_MS;
         for (SessionContext session : ClientWebManager.sessions()) {
+            if (ClientViews.cannotDraw(session.view())) show(mc, cannotDraw(session.sessionId(), now));
             var images = ClientViews.images(session.view());
             show(mc, look(session.sessionId(), images == null ? List.of() : images.refused().found(), session.missingTemplate(), now));
         }
@@ -99,7 +100,7 @@ public final class PageNotices {
     /** 画面 {@code page} で出なかったものを受け、今知らせる中身を返す（知らせなければ null）。 */
     @Nullable Notice look(String page, List<Refusal> missing, @Nullable String template, double now) {
         for (Refusal r : missing) if (refused.size() < MAX_LISTED) refused.add(r);
-        if (left == 0 || now < quietUntil || pages.contains(page)) return null;
+        if (quiet(page, now)) return null;
         Notice notice;
         if (template != null && told.add(template)) {
             notice = new Notice("template", name(template), 0);
@@ -111,6 +112,18 @@ public final class PageNotices {
             told.addAll(same);
             notice = new Notice(first.why().name().toLowerCase(java.util.Locale.ROOT), name(first.site()), same.size() - 1);
         }
+        return tell(page, notice, now);
+    }
+
+    /** 画面 {@code page} を、描く準備ができないので出せない。今知らせる中身を返す（知らせなければ null）。 */
+    @Nullable Notice cannotDraw(String page, double now) {
+        Notice notice = new Notice("cannot_draw", "", 0);
+        return quiet(page, now) || !told.add(notice) ? null : tell(page, notice, now);
+    }
+
+    private boolean quiet(String page, double now) { return left == 0 || now < quietUntil || pages.contains(page); }
+
+    private Notice tell(String page, Notice notice, double now) {
         pages.add(page);
         left--;
         quietUntil = now + GAP_MS;

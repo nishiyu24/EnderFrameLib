@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.client.ClientScreenInteractionManager;
 import com.nishiyu.enderframelib.client.PageRequests;
 import com.nishiyu.enderframelib.client.ClientFrameClock;
+import com.nishiyu.enderframelib.client.ClientViews;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceFit;
@@ -126,11 +127,11 @@ public final class SurfaceRenderer {
         GameSections.push("enderframelib");
         GameSections.push(request.session().sessionId());
         try {
-            boolean drawable = HostGraphics.openGl();
+            boolean openGl = HostGraphics.openGl(), drawable = openGl && !ClientViews.cannotDraw(request.session().view());
             if (drawable && MinecraftHostSurface.draw(request)) return true;
             if (!RenderSystem.isOnRenderThread() || request.opacity() < 1f || drawable && !MinecraftHostSurface.isFailing(request)) return false; // 溶けかけの面には、知らせも出さない
             // ワールドの面は全体を塗り、画面・HUD は文字の周りだけを塗る（HUD の失敗でゲームの画面を隠さない）
-            Component reason = drawable ? Component.translatable("enderframelib.message.surface_failed")
+            Component reason = openGl ? Component.translatable("enderframelib.message.surface_failed")
                     : Component.translatable("enderframelib.message.needs_opengl", Component.translatable("options.videoTitle"), Component.translatable("options.graphicsApi"));
             request.canvas().notice(reason, request.width(), request.height(), request.screenSpaceText());
             return true;

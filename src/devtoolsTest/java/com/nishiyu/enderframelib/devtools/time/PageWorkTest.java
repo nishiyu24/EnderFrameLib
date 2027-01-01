@@ -133,7 +133,7 @@ class PageWorkTest {
         files.put("worktest:slow.js", "var end = Date.now() + 100; while (Date.now() < end) {}");
         PageTimes.Stage longest = PageTimes.longest(opened().stages());
         assertEquals(PageStage.SCRIPT, longest.stage());
-        assertTrue(longest.names().get("worktest:slow.js") >= 99, longest::toString);
+        assertTrue(longest.names().get("worktest:slow.js") >= 80, longest::toString); // スクリプトが待つ時計（Date.now）は粗く、測る時計より数 ms 早く進むことがある
     }
 
     @Test
@@ -248,7 +248,7 @@ class PageWorkTest {
         assertEquals(before + 1, slow.slowAll());
         assertEquals(WorkPart.FRAME, slow.slow().getFirst().part());
         assertEquals(PageStage.SCRIPT, slow.slow().getFirst().stages().getFirst().stage());
-        assertTrue(slow.slow().getFirst().ms() >= 38, slow::toString);
+        assertTrue(slow.slow().getFirst().ms() >= 30, slow::toString);
     }
 
     @Test

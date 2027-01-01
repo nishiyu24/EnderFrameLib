@@ -20,7 +20,7 @@ com.mojang.blaze3d.textures.GpuTextureView com.mojang.renderpearl.api.textures.G
 ~[client/gui/WebViewport] org\.lwjgl\.glfw\.GLFW\.glfwGetWindowContentScale\((.+), x, y\); => x.put(0, org.lwjgl.sdl.SDLVideo.SDL_GetWindowDisplayScale($1));
 # エンジンの口（公開前の 2.0.0。M9-8）
 io.github.bulixengine.platform.HostGpu io.github.bulixengine.platform.gpu.HostGpu
-~[client/ClientViews] HostGpu\.openGl\(window\.getAsLong\(\)\) => HostGpu.openGl(com.nishiyu.enderframelib.mc.client.McTurn.RENDER)
+~[client/ClientViews] HostGpu\.openGl\(shared\) => HostGpu.openGl(com.nishiyu.enderframelib.mc.client.McTurn.RENDER)
 ~ \bInputConstants\.Type\.KEYSYM\b => InputConstants.Type.KEYBOARD
 
 # 26.3 は、傷を受けた直後の無敵（保存しない）と、消えない無敵（Invulnerable として保存する）を分けた

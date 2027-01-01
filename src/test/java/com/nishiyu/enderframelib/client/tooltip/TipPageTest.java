@@ -234,4 +234,17 @@ class TipPageTest {
         drain();
         return out[0];
     }
+
+    /** ページを描く準備ができない PC（EF1-19）: 例外を出さず、待たせもせずに、Minecraft のツールチップのままにする。 */
+    @Test
+    void aPageThatCannotBeDrawnLeavesMinecraftsTooltip() {
+        SessionTesting.breakTheGpu();
+        try {
+            page = new TipPage("tip-page-no-gpu", SIZE);
+            for (int i = 0; i < 6; i++) assertEquals(Show.MINECRAFT, frame(percent(40), at(0, "pickaxe")), "フレーム " + i);
+        } finally {
+            SessionTesting.noHostWindow();
+            ClientWebManager.clearSession("tip-page-no-gpu");
+        }
+    }
 }

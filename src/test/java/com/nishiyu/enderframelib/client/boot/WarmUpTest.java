@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
 import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.SessionTesting;
 import com.nishiyu.enderframelib.command.NoCommands;
 import java.util.ArrayList;
 import java.util.List;
@@ -66,5 +67,19 @@ class WarmUpTest {
         for (int i = 0; i < 10 && !failing.step(true, false); i++) ClientWebManager.beginFrame();
         assertNull(ClientWebManager.getSession(WarmUp.ID));
         assertTrue(failing.step(true, true));
+    }
+
+    @Test
+    @DisplayName("ページを描く準備ができない PC では、描かずにすぐやめる（EF1-19）")
+    void stopsWhenPagesCannotBeDrawn() {
+        engine.complete(null);
+        SessionTesting.breakTheGpu();
+        try {
+            assertTrue(frame(true, false));
+        } finally {
+            SessionTesting.noHostWindow();
+        }
+        assertEquals(List.of(), drawn);
+        assertNull(ClientWebManager.getSession(WarmUp.ID));
     }
 }

@@ -1,6 +1,8 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.client.renderer.HostGraphics;
+import com.nishiyu.enderframelib.client.renderer.SurfaceRetry;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDetail;
 import com.nishiyu.enderframelib.dom.McHostElements;
 import io.github.bulixengine.host.BulixEngine;
@@ -10,6 +12,7 @@ import io.github.bulixengine.platform.GpuApi;
 import io.github.bulixengine.platform.HostGpu;
 
 import java.util.Objects;
+import java.util.function.DoubleSupplier;
 import java.util.function.LongSupplier;
 
 /**
@@ -18,6 +21,9 @@ import java.util.function.LongSupplier;
  *
  * <p>ビューは時刻を MOD が渡す（{@code manualTime}）。論理の側は呼び手の方式で、MOD のセッションごとの直列の列（{@link SessionLoop}）から
  * 動かす。GPU のビューは Minecraft の描画スレッドで作り、描き、閉じる（{@code HostGpu} の約束）。</p>
+ *
+ * <p>Minecraft の上に描く準備ができない PC でも、例外は投げない（EF1-19）: ページを動かすだけのビューを作り、描く所には理由を出す
+ * （{@link #cannotDraw}）。26.2 からの Minecraft で Vulkan を選んだときと同じ形。</p>
  */
 public final class ClientViews {
     private static final Object LOCK = new Object();
@@ -35,19 +41,37 @@ public final class ClientViews {
      * 作ったビューとその画像の口（閉じたものは読むときに外す。計測器が全てのビューの段を集める。M6f-7F。資源パックの再読込を画像の口へ
      * 知らせる。M6f-7G-1）。
      */
-    private static final java.util.Map<View, com.nishiyu.enderframelib.client.media.McImages> LIVE = new java.util.WeakHashMap<>();
+    private static final java.util.Map<View, Live> LIVE = new java.util.WeakHashMap<>();
+
+    /** @param cannotDraw 描く準備に失敗したので、動かすだけのビューか */
+    private record Live(com.nishiyu.enderframelib.client.media.McImages images, boolean cannotDraw) {}
+
     /** 全てのページが分け合う画像: 資源パックの物と、サーバーに頼んだ物。 */
     private record SharedImages(com.nishiyu.enderframelib.client.media.PackImages pack, com.nishiyu.enderframelib.client.media.ServerImages server) {}
     private static final SharedImages IMAGES = new SharedImages(new com.nishiyu.enderframelib.client.media.PackImages(ClientViews::resourceBytes), new com.nishiyu.enderframelib.client.media.ServerImages());
-    /** Minecraft の窓（GLFW の窓の値を返す。null なら CPU で描く）。 */
-    private static volatile LongSupplier hostWindow;
+    /** ビューを共有して描く Minecraft の窓（null なら CPU で描く）。 */
+    private static volatile @org.jetbrains.annotations.Nullable Host host;
+
+    /** Minecraft の窓と、その上に描く準備に失敗したか（ビューを作る Minecraft のスレッドだけが使う）。 */
+    static final class Host {
+        /** GLFW の窓の値を返す。 */
+        private final LongSupplier window;
+        private final DoubleSupplier clock;
+        /** 失敗したら、間を空けて試し直す。GPU のメモリの不足のように、後で直る失敗もある。 */
+        private SurfaceRetry retry = new SurfaceRetry();
+
+        Host(LongSupplier window, DoubleSupplier clock) {
+            this.window = Objects.requireNonNull(window, "window");
+            this.clock = clock;
+        }
+    }
 
     private ClientViews() {}
 
     /** ゲームの中: これから作るビューを Minecraft の窓の GL の文脈と共有して描く（クライアントの起動のとき）。 */
-    public static void useHostWindow(LongSupplier window) {
-        hostWindow = Objects.requireNonNull(window, "window");
-    }
+    public static void useHostWindow(LongSupplier window) { useHost(new Host(window, ClientFrameClock::now)); }
+
+    static void useHost(@org.jetbrains.annotations.Nullable Host host) { ClientViews.host = host; }
 
     /** 次に作るエンジンの作業スレッドの数（クライアントの起動のとき。以前はプロセスの既定の池の設定を書き換えていた。M6f-7E）。 */
     public static void workerThreads(int threads) {
@@ -57,7 +81,15 @@ public final class ClientViews {
 
     /** これから作るビューを GPU で描くか（Minecraft の窓を受け、Minecraft が OpenGL で描いている）。 */
     public static boolean gpu() {
-        return hostWindow != null && HostGraphics.openGl();
+        return host != null && HostGraphics.openGl();
+    }
+
+    /** {@code view} は、描く準備に失敗したので、動くだけで描けないか（描く側は、代わりに理由を出す。EF1-19）。 */
+    public static boolean cannotDraw(View view) {
+        synchronized (LOCK) {
+            Live live = LIVE.get(view);
+            return live != null && live.cannotDraw;
+        }
     }
 
     private static BulixEngine engine() {
@@ -77,19 +109,48 @@ public final class ClientViews {
     }
 
     /**
-     * 大きさ {@code width × height}（CSS px）・細かさ {@code dpr} の空のビューを作る。{@code configure} で拡張を足す。GPU のビューは
-     * Minecraft の描画スレッドから呼ぶ。
+     * 大きさ {@code width × height}（CSS px）・細かさ {@code dpr} の空のビューを作る。{@code configure} で拡張を足す（描く準備に失敗したら、もう 1 度
+     * 呼ぶ）。GPU のビューは Minecraft の描画スレッドから呼ぶ。
      *
      * @param names ページに書いてある画像の名前の読み方（{@link PageFiles#images}）
      */
     public static View create(int width, int height, float dpr, com.nishiyu.enderframelib.client.media.ImageNames names, java.util.function.Consumer<View.Builder> configure) {
+        Host on = gpu() ? host : null;
+        if (on == null) return open(width, height, dpr, names, configure, null, false);
+        double now = on.clock.getAsDouble();
+        if (!on.retry.due(on, now)) return open(width, height, dpr, names, configure, null, true);
+        try {
+            View view = open(width, height, dpr, names, configure, on.window, false);
+            on.retry = new SurfaceRetry();
+            return view;
+        } catch (RuntimeException | LinkageError e) {
+            View view;
+            try {
+                view = open(width, height, dpr, names, configure, null, true);
+            } catch (RuntimeException | LinkageError again) { // 描く準備のせいではなかった
+                if (again != e) e.addSuppressed(again);
+                throw e;
+            }
+            if (on.retry.failed(on, now, e)) {
+                EnderFrameLib.LOGGER.error("[EnderFrameLib] could not prepare drawing on Minecraft's OpenGL; pages work but cannot be shown until it succeeds", e);
+            }
+            return view;
+        }
+    }
+
+    /**
+     * @param window     この窓の上に描く（null なら CPU で描く）
+     * @param cannotDraw {@link #cannotDraw}
+     */
+    private static View open(int width, int height, float dpr, com.nishiyu.enderframelib.client.media.ImageNames names, java.util.function.Consumer<View.Builder> configure,
+                             @org.jetbrains.annotations.Nullable LongSupplier window, boolean cannotDraw) {
         // HTTP と資源パックの画像はビューごとの画像の口（M6f-7G-1。以前は global の文脈の固有サイズの解決と SVG の取得元）
         com.nishiyu.enderframelib.client.media.McImages images = new com.nishiyu.enderframelib.client.media.McImages(IMAGES.pack, IMAGES.server, names);
         View view;
         for (int attempt = 0; ; attempt++) {
             BulixEngine e = engine();
             try {
-                view = build(e, width, height, dpr, images, configure);
+                view = build(e, width, height, dpr, images, configure, window);
                 break;
             } catch (IllegalStateException ex) {
                 // 組み立てている間に終了がこのエンジンを閉じた（M6f-7H-7B）: 閉じたエンジンの上には作らず、新しいエンジンで作り直す
@@ -98,21 +159,23 @@ public final class ClientViews {
         }
         images.attach(view);
         synchronized (LOCK) {
-            LIVE.put(view, images);
+            LIVE.put(view, new Live(images, cannotDraw));
         }
         if (HostStageTimes.GAME.enabled()) Inspector.of(view).profile(true); // 計測の途中で作ったビューも測る
         return view;
     }
 
     private static View build(BulixEngine e, int width, int height, float dpr, com.nishiyu.enderframelib.client.media.McImages images,
-                              java.util.function.Consumer<View.Builder> configure) {
+                              java.util.function.Consumer<View.Builder> configure, @org.jetbrains.annotations.Nullable LongSupplier window) {
         View.Builder b = e.createView().size(Math.max(1, width), Math.max(1, height)).devicePixelRatio(dpr).manualTime()
                 .images(images)
                 .videos(true) // <video> はエンジンの標準の再生（復号は MOD の口。M6f-7G-3）。HTTP の画像は MOD の画像の口が引く
                 .resources(ClientViews::resourceText)
                 .i18n(ClientLocalEnvProvider::translateKey); // {{i18n:…}} はゲームの言語で訳す（M6f-7F。以前は global の文脈の欄）
-        LongSupplier window = hostWindow;
-        if (gpu()) b.target(BulixEngine.Target.GPU).gpu(GpuApi.GL).hostDevice(HostGpu.openGl(window.getAsLong()));
+        if (window != null) {
+            long shared = window.getAsLong();
+            b.target(BulixEngine.Target.GPU).gpu(GpuApi.GL).hostDevice(HostGpu.openGl(shared));
+        }
         configure.accept(b);
         return b.build();
     }
@@ -128,7 +191,16 @@ public final class ClientViews {
     /** ビューの画像の口（閉じて忘れていれば null）。 */
     static com.nishiyu.enderframelib.client.media.@org.jetbrains.annotations.Nullable McImages images(View view) {
         synchronized (LOCK) {
-            return LIVE.get(view);
+            Live live = LIVE.get(view);
+            return live == null ? null : live.images;
+        }
+    }
+
+    /** 開いている全てのビューの画像の口（コピー）。 */
+    private static java.util.List<com.nishiyu.enderframelib.client.media.McImages> openImages() {
+        synchronized (LOCK) {
+            LIVE.keySet().removeIf(View::isClosed);
+            return LIVE.values().stream().map(Live::images).toList();
         }
     }
 
@@ -168,11 +240,7 @@ public final class ClientViews {
      * 捨てていた。M6f-7G-1）。
      */
     public static void resourcesReloaded() {
-        java.util.List<com.nishiyu.enderframelib.client.media.McImages> open;
-        synchronized (LOCK) {
-            LIVE.keySet().removeIf(View::isClosed);
-            open = java.util.List.copyOf(LIVE.values());
-        }
+        java.util.List<com.nishiyu.enderframelib.client.media.McImages> open = openImages();
         IMAGES.pack.forget();
         Running r = current();
         if (r != null) r.videos.resourcesReloaded();
@@ -201,11 +269,7 @@ public final class ClientViews {
 
     /** 外部のメディアの許可が変わった: 開いているページで出なかった画像と動画を、引き直す（EF5-3）。 */
     public static void mediaAllowanceChanged() {
-        java.util.List<com.nishiyu.enderframelib.client.media.McImages> open;
-        synchronized (LOCK) {
-            LIVE.keySet().removeIf(View::isClosed);
-            open = java.util.List.copyOf(LIVE.values());
-        }
+        java.util.List<com.nishiyu.enderframelib.client.media.McImages> open = openImages();
         com.nishiyu.enderframelib.client.media.WebImages.forgetFailures();
         for (var images : open) images.allowanceChanged();
     }

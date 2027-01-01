@@ -93,6 +93,8 @@ Mixin を足したら、26 の一覧（`src/mc/26/resources/enderframelib.mixins
   （EF1-17・EF1-18）。`RuntimeException | LinkageError` をその場で受け止め、条件なら偽（`ModCode.holds`）、ブロックやエンティティならそれだけを飛ばす
   （`ModCode.failed`）。記録は型と所ごとに 1 度だけで、文に「失敗した物」と「代わりにどうしたか」を書く。1 つのページの失敗は `PageProblems` にも載せる。
   だれが使ってよいかを決めるコードが失敗したら、使わせない方に倒す。
+- **ビューは `ClientViews.create` で作り、描けないことがあるものとして使う。** OpenGL の入れ物を作れない PC では、例外の代わりに、動かすだけのビューが返る
+  （EF1-19）。描く所を足すときは、`ClientViews.cannotDraw` を見て、`SurfaceRenderer` を通すか、何も描かない。
 - **テストのパッケージは本体に合わせる。** `src/test/java` に本体の無いパッケージを作らない（`ArchitectureTest`）。作業ディレクトリは
   リポジトリ直下で、パスは `src/...` と書く。試験の補助は MOD の中に持つ。
 - Minecraft の型にも MOD の登録にも触れないテストは、エンジンの側に置く。

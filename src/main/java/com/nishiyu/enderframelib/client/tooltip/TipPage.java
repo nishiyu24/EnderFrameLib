@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client.tooltip;
 
+import com.nishiyu.enderframelib.client.ClientViews;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.PageSize;
 import com.nishiyu.enderframelib.client.ReactiveStateStore;
@@ -97,8 +98,9 @@ final class TipPage {
 
     SessionContext session() { return session; }
 
-    /** {@code at} のために {@code content} を出す。毎フレーム呼ぶ。 */
+    /** {@code at} のために {@code content} を出す。毎フレーム呼ぶ。描けない PC では、いつも Minecraft のツールチップのまま（EF1-19）。 */
     Show look(Content content, Target at, PageSize size, double now) {
+        if (ClientViews.cannotDraw(session.view())) return Show.MINECRAFT;
         session.resize(size.width(), size.height(), size.dpr());
         session.stillInUse();
         session.seen();

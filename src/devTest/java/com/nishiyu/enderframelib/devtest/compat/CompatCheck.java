@@ -35,7 +35,7 @@ import org.jetbrains.annotations.Nullable;
  * {@link ScreensCheck}（ワールドに置いた画面の描き直しと細かさ。EF3-2）、resting は {@link RestCheck}（要らないページを動かさないこと。EF3-1）、
  * input は {@link InputCheck}（ワールドの画面への入力。EF5-1）、front は {@link FrontCheck}（画面の手前に出る HUD と通知。EF14-3）、zoom は {@link ZoomCheck}（ページごとの拡大・縮小。EF14-4）、controls は {@link ControlsCheck}（窓・メニュー・ツールチップ・色・ファイルとテーマ。EF15）、tilt は {@link TiltCheck}（傾けた・付いて動くホログラムと、止めたエンティティ。EF14-2）、container は {@link ContainerCheck}（アイテムの枠のある画面。EF7-3）、
  * typing と keys は {@link TypingCheck}（ページの欄に打つこと。EF7-3）、duo は {@link DuoCheck}（専用サーバーに 2 人。EF7-3）、join は {@link JoinCheck}（EnderFrameLib の無いサーバー。EF10-1）、
- * settings は {@link SettingsCheck}（プレイヤーの設定。EF5-2）、notices は {@link NoticesCheck}（画像が出ない理由の知らせ。EF5-3）、speech は {@link SpeechCheck}（日本語の表示と読み上げ。EF5-6）、
+ * settings は {@link SettingsCheck}（プレイヤーの設定。EF5-2）、notices は {@link NoticesCheck}（画像が出ない理由の知らせ。EF5-3）、nogpu は {@link NoGpuCheck}（ページを描く準備ができない PC。EF1-19）、speech は {@link SpeechCheck}（日本語の表示と読み上げ。EF5-6）、
  * reload は {@link ReloadCheck}（ファイルを直したらすぐ替わること。EF6-1）、jei は {@link JeiCheck}（JEI との連携。EF6-5。JEI が要る）、
  * viewer は {@link ViewerCheck}（レシピを見る MOD と一緒の操作。EF7-5。JEI・EMI・REI のどれかが要る）、kubejs は {@link KubeCheck}（KubeJS のスクリプトのページ。EF12-2。KubeJS が要る）、script は {@link ScriptCheck}（ページの {@code <script>}。EF12-3）、
  * example は {@link ExampleCheck}（サンプルの MOD。EF11-4。examples/tiny-quarry の JAR が要る）、
@@ -159,6 +159,7 @@ public final class CompatCheck {
             if (ASKED.contains("duo")) DuoCheck.run();
             else if (ASKED.contains("join")) JoinCheck.run();
             else world();
+            if (ASKED.contains("nogpu")) NoGpuCheck.run();
             if (ASKED.contains("pages")) PagesCheck.run();
             if (ASKED.contains("trackers")) TrackersCheck.run();
             if (ASKED.contains("screens")) ScreensCheck.run();

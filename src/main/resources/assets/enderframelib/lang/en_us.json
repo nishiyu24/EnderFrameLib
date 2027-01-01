@@ -17,6 +17,8 @@
   "enderframelib.notice.youtube_old.text": "It could not read a video of %s. Delete yt-dlp in the enderframelib folder to get the newest one",
   "enderframelib.notice.template": "Page not shown",
   "enderframelib.notice.template.text": "The template %s is missing. Your mods or resource packs may not match the server",
+  "enderframelib.notice.cannot_draw": "Pages cannot be shown",
+  "enderframelib.notice.cannot_draw.text": "Drawing could not be prepared on your graphics driver. Updating the driver may help. The game log has the reason",
   "key.categories.enderframelib": "EnderFrameLib",
   "key.enderframelib.toggle_hud": "Show/Hide HUD Pages",
   "key.enderframelib.hud_in_front": "HUD Pages in Front of Screens",

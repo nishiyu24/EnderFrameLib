@@ -42,6 +42,19 @@ public final class SessionTesting {
         PageScripting.use(folder == null ? null : new PageScripting(PageScriptRuntime.find(), new PageStorage(folder)));
     }
 
+    /**
+     * これから作るページを、Minecraft の窓の上に描こうとする（ゲームの中の形）。{@code window} が例外を投げれば、描く準備の失敗になる（描画の入れ物を作れない PC）。
+     *
+     * @param clock 今の時刻（ミリ秒）
+     */
+    public static void hostWindow(java.util.function.LongSupplier window, java.util.function.DoubleSupplier clock) { ClientViews.useHost(new ClientViews.Host(window, clock)); }
+
+    /** 描く準備ができない PC にする。 */
+    public static void breakTheGpu() { hostWindow(() -> { throw new IllegalStateException("no OpenGL context"); }, () -> 0); }
+
+    /** 窓の無い試験の形に戻す（ページは CPU で描く）。 */
+    public static void noHostWindow() { ClientViews.useHost(null); }
+
     /** ページ {@code session} から見て、サーバーがこのゲームの中で動いている（1 人のワールド）ことにする。 */
     public static void serverIsHere(SessionContext session) {
         try {

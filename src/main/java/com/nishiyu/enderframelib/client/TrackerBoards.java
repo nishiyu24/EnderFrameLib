@@ -73,6 +73,7 @@ public final class TrackerBoards implements AutoCloseable {
     }
 
     private final View view;
+    private final boolean cannotDraw;
     private final SessionLoop loop = new SessionLoop(ClientLogicThreads.executor(), () -> false);
     private final AtomicBoolean busy = new AtomicBoolean();
     private volatile Request request = new Request(List.of(), Set.of(), Map.of());
@@ -93,6 +94,7 @@ public final class TrackerBoards implements AutoCloseable {
     public TrackerBoards(SessionContext session, TrackerEntry entry, int expected) {
         rows = rowsFor(expected, FIRST_ROWS);
         view = ClientViews.create(COLUMNS * CELL_W, rows * CELL_H, 1f, session.files().images(session.sessionId()), b -> { });
+        cannotDraw = ClientViews.cannotDraw(view);
         load(session, entry);
     }
 
@@ -151,8 +153,9 @@ public final class TrackerBoards implements AutoCloseable {
         request = new Request(List.copyOf(nearestFirst), Set.copyOf(near), variables.get());
     }
 
-    /** 1 フレーム進める（描画の合図ごと。待たない）。{@code visible} は、今どれかの板を描いているか。 */
+    /** 1 フレーム進める（描画の合図ごと。待たない）。{@code visible} は、今どれかの板を描いているか。描けない PC では何もしない（板は出ない。EF1-19）。 */
     public void step(double nowMs, boolean visible) {
+        if (cannotDraw) return;
         loop.runForGame();
         boolean changed = request != done;
         if (view.isClosed() || !changed && !(visible && loop.answer(view::untilNextFrameMs, () -> 1.0) <= 0)) return; // 列の番を取って聞く（EF2-19）
