@@ -10,10 +10,11 @@ import org.junit.jupiter.api.Test;
 /** パネルの幅と場所（EF13-12）。 */
 class PanelPlaceTest {
     @Test
-    @DisplayName("窓の 3 割を 380〜560 px の間で使い、小さい窓でもページに半分を残す")
+    @DisplayName("窓の 37% を 380〜590 px の間で使い、小さい窓でもページに半分を残す")
     void takesAShareOfTheWindow() {
-        assertEquals(560, PanelPlace.width(1920, 0));
-        assertEquals(450, PanelPlace.width(1500, 0));
+        assertEquals(590, PanelPlace.width(1920, 0));
+        assertEquals(590, PanelPlace.width(1600, 0));
+        assertEquals(555, PanelPlace.width(1500, 0));
         assertEquals(380, PanelPlace.width(854, 0));
         assertEquals(320, PanelPlace.width(640, 0));
     }

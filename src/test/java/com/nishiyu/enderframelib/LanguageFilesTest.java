@@ -164,7 +164,8 @@ class LanguageFilesTest {
         assertEquals(Set.of(), missing, "言語ファイルに無い鍵");
         Set<String> left = new TreeSet<>(toolsEn.keySet());
         left.removeAll(used);
-        left.removeIf(k -> k.matches("(item|block|itemGroup)\\..*") || k.startsWith("enderframelib_devtools.time.")); // 名前がゲームの登録と、Minecraft が付けた処理の名前から決まるもの
+        // 名前がゲームの登録と、Minecraft が付けた処理の名前から決まるもの、設定の項目（PanelThemeTest が見る）
+        left.removeIf(k -> k.matches("(item|block|itemGroup)\\..*") || k.startsWith("enderframelib_devtools.time.") || k.startsWith("enderframelib_devtools.configuration."));
         assertEquals(Set.of(), left, "使っていない鍵");
     }
 

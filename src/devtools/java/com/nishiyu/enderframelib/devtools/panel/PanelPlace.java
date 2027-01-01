@@ -14,9 +14,9 @@ import com.nishiyu.enderframelib.client.gui.WebViewport;
  * @param down    同じ物の縦
  */
 record PanelPlace(int left, int width, int height, float density, double across, double down) {
-    /** 何もしなければ、窓の幅のこの割合を、この幅の中で使う。 */
-    static final float SHARE = 0.3f;
-    static final int NARROW = 380, WIDE = 560;
+    /** 何もしなければ、窓の幅のこの割合を、この幅の中で使う（幅 1600 の窓で、利用者の選んだ 590）。 */
+    static final float SHARE = 0.37f;
+    static final int NARROW = 380, WIDE = 590;
     /** 端をつかんで変えられる幅の下限と、そのときページに残す幅。 */
     static final int LEAST = 280, PAGE_LEAST = 240;
     /** 端をつかめる幅（CSS px。境目の左と右）。 */

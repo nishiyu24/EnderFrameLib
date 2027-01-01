@@ -14,21 +14,16 @@ import com.nishiyu.enderframelib.client.SessionTesting;
 import com.nishiyu.enderframelib.client.WorkPart;
 import com.nishiyu.enderframelib.client.gui.OwnPage;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
-import com.nishiyu.enderframelib.devtools.page.KnownPage;
 import com.nishiyu.enderframelib.devtools.page.OpenPage;
-import com.nishiyu.enderframelib.devtools.time.FrameSections;
 import com.nishiyu.enderframelib.loader.client.KeyPress;
 import com.nishiyu.enderframelib.resource.McResourceText;
 import com.nishiyu.enderframelib.resource.PageProblem;
 import com.nishiyu.enderframelib.resource.ProblemKind;
-import com.nishiyu.enderframelib.resource.SourcedText;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLInputElement;
 import io.github.bulixengine.web.HTMLTextAreaElement;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -64,7 +59,7 @@ class DevPanelTest extends PanelFixture {
         assertNotNull(shown());
         assertEquals(0, SessionTesting.read(shown(), () -> shown().dom().querySelector(".notice").getBoundingClientRect().getHeight()), "言うことが無い間は、欄も無い");
         assertTrue(panel.content().watches());
-        assertEquals(WIDTH - 450, window.gameWidth(), "ゲームを左へ寄せる");
+        assertEquals(WIDTH - 555, window.gameWidth(), "ゲームを左へ寄せる");
 
         panel.toggle();
         int before = asked;
@@ -73,21 +68,6 @@ class DevPanelTest extends PanelFixture {
         assertEquals(before, asked);
         assertFalse(panel.content().watches());
         assertEquals(WIDTH, window.gameWidth());
-    }
-
-    private void showPages() {
-        McResourceText.folder(null);
-        window.pages = List.of(new KnownPage("mymod:shop", false, "mod/mymod"), new KnownPage("other:empty", false, "file/pack"), new KnownPage("mymod:rules", false, "mod/mymod"));
-        try (InputStream in = getClass().getResourceAsStream("/assets/enderframelib_devtools/enderframe_ui/panel.html")) {
-            SourcedText own = SourcedText.own(new String(in.readAllBytes(), StandardCharsets.UTF_8), "enderframelib_devtools:enderframe_ui/panel.html");
-            McResourceText.client(name -> name.equals(own.at()) ? own : name.equals("mymod:enderframe_ui/shop.html")
-                    ? SourcedText.own("<p>{{gold}}</p><p data-for='g in goods'>{{g.name}}</p><button onclick='buy:3'>Buy</button>", name) : null);
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
-        panel.toggle();
-        frames();
-        press(button("tab:pages"));
     }
 
     @Test
@@ -606,7 +586,7 @@ class DevPanelTest extends PanelFixture {
         window.allowed = true;
         assertTrue(panel.showing());
         panel.frameStarts();
-        assertEquals(WIDTH - 450, window.gameWidth());
+        assertEquals(WIDTH - 555, window.gameWidth());
         window.allowed = false;
         assertFalse(panel.showing());
         panel.frameStarts();
@@ -662,13 +642,15 @@ class DevPanelTest extends PanelFixture {
         assertTrue(input.pressed(left, 300, 0));
         assertTrue(input.dragged(left - 100, 300));
         assertTrue(input.released(left - 100, 300, 0));
-        assertEquals(PanelPlace.of(1920, HEIGHT, 1, 550, 1, 1).left(), window.side.gameWidth(1920));
+        assertEquals(PanelPlace.of(1920, HEIGHT, 1, 655, 1, 1).left(), window.side.gameWidth(1920));
     }
 
     @Test
     @DisplayName("日本語でも英語でも、普通の窓での一番狭い幅で、タブは 1 行に並び、上のボタンの字もはみ出さない")
     void bothLanguagesFit() throws IOException {
-        wanted = PanelPlace.NARROW;
+        panel.toggle();
+        widen(PanelPlace.NARROW);
+        panel.toggle();
         for (String code : List.of("ja_jp", "en_us")) {
             Runnable back = LanguageFiles.useDevTools(code);
             try {
@@ -804,9 +786,9 @@ class DevPanelTest extends PanelFixture {
         for (String each : List.of("fps100", "frame10.0 ms", "gpu40%", "memory1.5 / 4.0 GB", "server–")) assertTrue(numbers.contains(each), numbers);
         assertTrue(SessionTesting.read(shown(), () -> shown().element("graph_bars").getAttribute("d")).length() > 20);
         press(button("time:slowest"));
-        assertEquals("on", SessionTesting.read(shown(), () -> shown().dom().querySelector(button("time:slowest")).getAttribute("class")).strip());
+        assertTrue(SessionTesting.read(shown(), () -> shown().dom().querySelector(button("time:slowest")).getClassList().contains("on")));
         press(button("time:average"));
-        assertEquals("on", SessionTesting.read(shown(), () -> shown().dom().querySelector(button("time:average")).getAttribute("class")).strip());
+        assertTrue(SessionTesting.read(shown(), () -> shown().dom().querySelector(button("time:average")).getClassList().contains("on")));
         press(button("time:hold"));
         assertFalse(clock.running);
         press(button("time:clear"));
@@ -888,33 +870,7 @@ class DevPanelTest extends PanelFixture {
         assertFalse(other.work().on() || page.work().on());
     }
 
-    /** ページの時間をまとめ直すまで。 */
-    private void second() {
-        try {
-            Thread.sleep(1050);
-        } catch (InterruptedException e) {
-            throw new IllegalStateException(e);
-        }
-        frames();
-    }
-
     private static double percent(Element at, String side) { return Double.parseDouble(at.getAttribute("style").replaceAll(".*" + side + ":([0-9.]+)%.*", "$1")); }
-
-    /** 1 秒を少し超える、同じ形のフレーム。 */
-    private void fakeSecond() {
-        FrameSections to = clock.times.sections();
-        for (int i = 0; i < 120; i++) {
-            to.startTick();
-            to.push("tick");
-            clock.now += 1_000_000;
-            to.popPush("render");
-            to.push("mymod:map");
-            clock.now += 9_000_000;
-            to.pop();
-            to.pop();
-            to.endTick();
-        }
-    }
 
     @Test
     @DisplayName("パネルの上の入力は、全てパネルが取る。外の入力は取らない")

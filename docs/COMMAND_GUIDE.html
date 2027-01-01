@@ -259,7 +259,7 @@
 <hr />
 <h3 id="dev-tools">3.8 ページを作る人のツール（<code>dev</code>。別の MOD「EnderFrameLib DevTools」）</h3>
 <p>ここのコマンドは、<strong>EnderFrameLib DevTools</strong> を入れたゲームにだけあります。プレイヤーのゲームと、公開するサーバーには入れません。DevTools は、試すための画面のブロック（<code>enderframelib_devtools:display_block</code>）・空アイテム（<code>enderframelib_devtools:blank_item</code>）・制御棒（<code>enderframelib_devtools:display_rod</code>）と、サンプルのページ（<code>enderframelib_devtools:showcase</code>・<code>enderframelib_devtools:voidwave</code>）も足します。</p>
-<p>ふだんは、コマンドを覚えなくても使えます。<strong>F12</strong> を押すと、窓の右に DevTools のパネルが付き、下のコマンドの全てが、名前の付いたボタンで並びます（ページ・Minecraft やほかの MOD の画面・ワールドの、どこでも出ます。閉じるまで、遊んでいる間も残ります）。パネルでは、押した要素の CSS を書いてあるファイルと行つきで見ること、どの画面のボタンやアイテムの枠も、どの MOD のどのクラスかを見ること、ゲーム全体の 1 フレームの時間を内訳つきで見ること、ページの読み直しもできます。ページの CSS と HTML は、パネルの中で直してファイルへ保存でき、ページのスクリプトの出力を読み、要素のレイヤーを斜めから見られます。使い方は、<a href="commands-and-devkit.html#devtools-panel">DevTools のパネル</a>にあります。</p>
+<p>ふだんは、コマンドを覚えなくても使えます。<strong>F12</strong> を押すと、窓の右に DevTools のパネルが付き、下のコマンドの全てが、名前の付いたボタンで並びます（ページ・Minecraft やほかの MOD の画面・ワールドの、どこでも出ます。閉じるまで、遊んでいる間も残ります）。パネルでは、押した要素の CSS を書いてあるファイルと行つきで見ること、どの画面のボタンやアイテムの枠も、どの MOD のどのクラスかを見ること、ゲーム全体の 1 フレームの時間を内訳つきで見ること、ページの読み直しもできます。ページの CSS と HTML は、パネルの中で直してファイルへ保存でき、ページのスクリプトの出力を読み、要素のレイヤーを斜めから見られます。使い方は、<a href="commands-and-devkit.html#devtools-panel">DevTools のパネル</a>にあります。パネルの見た目は、Mods → EnderFrameLib DevTools → Config の「パネルのテーマ」で、組み込みのテーマに替えられます（設定ファイルは <code>config/enderframelib_devtools.json</code>。ページの見た目は変わりません）。</p>
 <pre><code class="language-mcfunction"># 1. 画面のブロックを w×h 個並べ、ページを映す（ページを省くとサンプルのページ）
 /ef dev place &lt;pos&gt; &lt;facing&gt; &lt;blocks_w&gt; &lt;blocks_h&gt; [&lt;ui_id&gt; [&lt;px_w&gt; &lt;px_h&gt; [&lt;session_id&gt;]]]
 

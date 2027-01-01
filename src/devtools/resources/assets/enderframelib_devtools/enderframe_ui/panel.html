@@ -4,49 +4,61 @@
 <meta charset="utf-8">
 <title>EnderFrame DevTools</title>
 <style>
+/*
+ * 並べ方と、色の役割（EF15-3）。色・書体・ボタンの形は、この後に読むテーマが決める（設定の「パネルのテーマ」）。今までの見た目は panel.css。
+ * 図（計測の帯とグラフ・レイヤー・ボックス）は、色に意味があるので、どのテーマでも同じ色で描く。コードは、どのテーマでも等幅。
+ */
+html:root {
+  --pixel: 2px; /* 幅の狭いパネルでも、Minecraft の書体を縮めない */
+  --line: var(--border); --faint: var(--text-sub); --tag: var(--accent); --name: var(--warning); --value: var(--success);
+  --over: var(--bg-surface); --picked: var(--bg-elevated); --number: var(--bg-elevated);
+  height: 100%; background-color: #17191c;
+}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; }
-body { display: flex; flex-direction: column; background: #14181d; color: #d5dce3; font: 13px/1.5 sans-serif; border-left: 1px solid #38424d; }
+/* ボタン・欄・図の左右の端は、テーマの余白の内側の 1 本に揃える。窓の端に付くので、角は丸めない */
+html > body.mc-panel { margin: 0; border-radius: 0; height: 100%; display: flex; flex-direction: column; font-size: max(13px, var(--text)); }
 button { font: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0; cursor: pointer; }
-button:focus-visible, select:focus-visible { outline: 2px solid #35c9a5; outline-offset: -2px; }
-.bar { display: flex; flex: none; background: #1d2329; border-bottom: 1px solid #2c353e; }
-.bar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 6px; font-size: 11px; color: #9fb0bf; }
-.bar button:hover { background: #28313a; color: #fff; }
-.bar button.on { background: #0f5a4c; color: #d9fff4; }
+button:focus-visible, select:focus-visible { outline-offset: -2px; }
+button.mc-btn.on { background-color: var(--primary); color: var(--on-primary); }
+button.mc-btn.on:hover { background-color: var(--primary-hover); color: var(--on-primary); }
+.mc-btn small { color: inherit; }
+.bar { display: flex; flex: none; gap: 8px; }
+.bar button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px 6px; }
 .bar svg { width: 18px; height: 18px; }
-.which { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px; border-bottom: 1px solid #2c353e; }
-.which select { flex: 1; min-width: 0; text-overflow: ellipsis; font: inherit; color: #e8eef3; background: #0d1013; border: 1px solid #38424d; border-radius: 4px; padding: 4px 6px; }
-.which button { flex: none; padding: 4px 10px; border: 1px solid #6b3a3a; border-radius: 4px; color: #ffb4a8; }
-.which button:hover { background: #5a2020; color: #fff; }
-.notice { flex: none; margin: 0; padding: 6px 10px; background: #4a3a12; color: #ffe2a0; }
-.tabs { flex: none; display: flex; flex-wrap: wrap; border-bottom: 1px solid #2c353e; background: #1d2329; }
-.tabs button { flex: auto; padding: 7px 4px 5px; color: #9fb0bf; border-bottom: 2px solid transparent; white-space: nowrap; }
-.tabs button:hover { color: #fff; }
-.tabs button.on { color: #fff; border-bottom-color: #35c9a5; }
-.tabs small { color: #8fa1b0; font-size: 11px; }
-.tabs b { display: inline-block; min-width: 16px; padding: 0 4px; margin-left: 4px; border-radius: 8px; background: #a93226; color: #fff; font-size: 11px; line-height: 16px; text-align: center; }
+.which { flex: none; display: flex; align-items: stretch; gap: 8px; padding: 8px 0; }
+.which select { flex: 1; min-width: 0; text-overflow: ellipsis; }
+.which button { flex: none; }
+.notice { flex: none; margin: 0; padding: 6px 10px; background-color: var(--bg-surface); color: var(--warning); }
+.tabs { flex: none; display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); background-color: var(--bg-surface); }
+.tabs button { flex: auto; border-radius: 0; padding: 6px 3px 5px; color: var(--text-sub); border: 1px solid transparent; border-bottom-width: 2px; white-space: nowrap; }
+/* 乗せたタブは、そのテーマの文字の色で、薄く塗って枠を付ける。文字の色を変えるだけでは分からず、強調の色では浮く */
+.tabs button:hover { background-color: color-mix(in srgb, var(--text-main) 10%, transparent); border-color: var(--text-sub); color: var(--text-main); }
+.tabs button.on { color: var(--text-main); border-bottom-color: var(--accent); }
+.tabs small { color: var(--faint); }
+.tabs button:hover small { color: inherit; }
+.tabs b { display: inline-block; min-width: 16px; padding: 0 4px; margin-left: 4px; border-radius: 8px; background: #a93226; color: #fff; font-size: 11px; line-height: 16px; text-align: center; text-shadow: none; }
 .tabs b:empty { display: none; }
 .view { flex: 1; min-height: 0; display: none; flex-direction: column; }
 .view.on { display: flex; }
 .scroll { flex: 1; min-height: 0; overflow: auto; }
-.code { font: 12px/19px Consolas, "Cascadia Mono", monospace; }
+.code { font: 12px/19px Consolas, "Cascadia Mono", monospace; text-shadow: none; }
 #tree { flex: 1.2; white-space: nowrap; }
 #times { white-space: nowrap; }
 #times_rows { width: 100% !important; }
 #times .row { position: relative; overflow: hidden; }
-.ms { position: absolute; right: 0; top: 0; padding: 0 10px 0 8px; background: #14181d; color: #d5dce3; white-space: pre; }
-.row:hover .ms { background: #222a32; }
-.row.on .ms { background: #0f4a40; }
-.ms.hot { color: #ffb36b; }
-.numbers { flex: none; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1px; background: #2c353e; border-bottom: 1px solid #2c353e; }
-.numbers div { background: #14181d; padding: 5px 10px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.numbers small { display: block; color: #9fb0bf; font-size: 11px; }
-.graph { flex: none; position: relative; height: 54px; padding: 3px 0; background: #0d1013; border-bottom: 1px solid #2c353e; }
+.ms { position: absolute; right: 0; top: 0; padding: 0 10px 0 8px; background-color: var(--number); color: var(--text-main); white-space: pre; }
+.row:hover .ms { background-color: var(--over-number, var(--number)); }
+.row.on .ms { background-color: var(--picked); }
+.ms.hot { color: var(--hot, var(--warning)); }
+.numbers { flex: none; display: grid; grid-template-columns: 1fr 1fr 1fr; border-bottom: 1px solid var(--line); }
+.numbers div { padding: 5px 8px 5px 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.numbers small { display: block; }
+.graph { flex: none; position: relative; height: 54px; padding: 3px 0; background: #0d1013; border-bottom: 1px solid var(--line); }
 .graph svg { display: block; width: 100%; height: 48px; }
-.graph small { position: absolute; left: 6px; top: 1px; color: #8fa1b0; font-size: 10px; }
-.tools.pair { flex: none; padding: 8px 10px 2px; }
-.band { flex: none; padding: 4px 10px; background: #0d1013; border-bottom: 1px solid #2c353e; }
+.graph small { position: absolute; left: 6px; top: 1px; color: #8fa1b0; font: 10px/1.5 sans-serif; text-shadow: none; }
+.tools.pair { flex: none; padding: 8px 0 2px; }
+.band { flex: none; padding: 4px 6px; background: #0d1013; border-bottom: 1px solid var(--line); }
 .strip { position: relative; height: 26px; }
 .strip i { position: absolute; }
 .strip .s { top: 6px; height: 14px; min-width: 1px; background: var(--c); }
@@ -54,128 +66,127 @@ button:focus-visible, select:focus-visible { outline: 2px solid #35c9a5; outline
 .strip .longest { top: 1px; height: 24px; }
 .strip .end { top: 0; height: 26px; width: 1px !important; background: #d5dce3; }
 .strip .image { top: 9px; width: 8px !important; height: 8px; margin-left: -4px; background: #d5dce3; border: 1px solid #0d1013; transform: rotate(45deg); }
-.scale { display: flex; justify-content: space-between; margin: 0; color: #8fa1b0; font-size: 10px; }
-.k { color: var(--c); }
+.scale { display: flex; justify-content: space-between; margin: 0; color: #8fa1b0; font: 10px/1.5 sans-serif; text-shadow: none; }
+.k { border-left: 8px solid var(--c); padding-left: 5px; }
 .c-server { --c: #3987e5; } .c-file { --c: #d95926; } .c-html { --c: #199e70; } .c-script { --c: #c98500; }
 .c-style { --c: #d55181; } .c-layout { --c: #008300; } .c-picture { --c: #9085e9; } .c-draw { --c: #e66767; }
 .c-turn, .c-view, .c-job, .c-values { --c: #8494a3; } .c-rest { --c: #3d4853; } .c-image { --c: #d5dce3; }
-.self { flex: none; margin: 0; padding: 4px 10px; border-top: 1px solid #2c353e; color: #8fa1b0; font-size: 11px; }
+.self { flex: none; margin: 0; padding: 6px 0 0; border-top: 1px solid var(--line); color: var(--faint); }
 #tree_rows, #times_rows { min-width: 100%; }
 .row { height: 19px; padding-right: 10px; cursor: default; }
-.row:hover { background: #222a32; }
-.row.on { background: #0f4a40; }
-.fold { display: inline-block; width: 14px; text-align: center; color: #8fa1b0; cursor: pointer; }
-.t { color: #6cc7ff; } .n { color: #e2b86b; } .v { color: #9ad48a; } .x { color: #8fa1b0; }
-.middle { border-top: 1px solid #2c353e; }
+.row:hover { background-color: var(--over); }
+.row.on { background-color: var(--picked); }
+.row.on .x, .row.on .fold, .known.on small { color: var(--text-main); }
+.fold { display: inline-block; width: 14px; text-align: center; color: var(--faint); cursor: pointer; }
+.t { color: var(--tag); } .n { color: var(--name); } .v { color: var(--value); } .x { color: var(--faint); }
+.middle { border-top: 1px solid var(--line); }
 .details p { margin: 0; padding: 0 10px 0 20px; overflow-wrap: anywhere; }
-.details p .place { float: right; margin-left: 10px; color: #8fa1b0; }
-.details p.head { padding: 7px 10px 2px; margin-top: 6px; border-top: 1px solid #262e36; }
+.details p .place { float: right; margin-left: 10px; color: var(--faint); }
+.details p.head { padding: 7px 10px 2px; margin-top: 6px; border-top: 1px solid var(--thin, var(--line)); }
 .details p.head:first-child { margin-top: 0; border-top: 0; }
-.details p.head .n { color: #6cc7ff; }
+.details p.head .n { color: var(--tag); }
 .details p.lost { text-decoration: line-through; opacity: .55; }
 .details p.own .v { cursor: text; }
-.details p.own:hover { background: #1c232a; }
-.details p.dropped .v { color: #ff9d8f; text-decoration: line-through; }
-.details p.where .v { color: #35c9a5; cursor: pointer; text-decoration: underline; }
-.details .do { float: right; width: 18px; margin-left: 4px; text-align: center; color: #8fa1b0; border-radius: 3px; }
-.details .do:hover { background: #35424e; color: #fff; }
+.details p.own:hover { background-color: var(--over); }
+.details p.dropped .v { color: var(--danger); text-decoration: line-through; }
+.details p.where .v { color: var(--accent); cursor: pointer; text-decoration: underline; }
+.details .do { float: right; width: 18px; margin-left: 4px; text-align: center; color: var(--faint); border-radius: 3px; }
+.details .do:hover { background-color: var(--bg-elevated); color: var(--text-main); }
 .details p.own .do { opacity: .35; }
 .details p.own:hover .do { opacity: 1; }
-.details input { width: 62%; font: inherit; color: #fff; background: #0d1013; border: 1px solid #35c9a5; border-radius: 3px; padding: 0 4px; }
-.edits { flex: none; display: flex; align-items: center; gap: 6px; padding: 5px 10px; background: #1d2329; border-bottom: 1px solid #2c353e; }
-.edits span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #ffe2a0; font-size: 11px; }
-.edits button { flex: none; padding: 2px 8px; border: 1px solid #38424d; border-radius: 4px; }
-.edits button:hover { background: #2c3741; }
+.details input { width: 62%; font: inherit; color: var(--field-text); background-color: var(--field); border: 1px solid var(--accent); border-radius: 3px; padding: 0 4px; }
+.edits { flex: none; display: flex; align-items: center; gap: 6px; padding: 5px 10px; background-color: var(--bg-surface); border-bottom: 1px solid var(--line); }
+.edits span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--warning); }
+.edits button { flex: none; }
 .edits button.off { opacity: .4; }
-.swatch { display: inline-block; width: 11px; height: 11px; margin-right: 5px; border: 1px solid #8fa1b0; border-radius: 2px; vertical-align: -1px; cursor: pointer; }
-.colors { flex: none; padding: 8px 12px; border-bottom: 1px solid #2c353e; }
+.edits button, .acts button, .console button, .depth button { min-height: 0; padding: 2px 6px 4px; }
+.swatch { display: inline-block; width: 11px; height: 11px; margin-right: 5px; border: 1px solid var(--faint); border-radius: 2px; vertical-align: -1px; cursor: pointer; }
+.colors { flex: none; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .colors canvas { display: block; width: 230px; height: 96px; cursor: crosshair; }
-.acts { flex: none; display: flex; flex-wrap: wrap; gap: 4px; padding: 5px 8px; border-bottom: 1px solid #2c353e; }
-.acts button { padding: 1px 7px; border: 1px solid #38424d; border-radius: 4px; font-size: 12px; color: #c3d0db; }
-.acts button:hover { background: #2c3741; color: #fff; }
-.acts button.on { background: #0f5a4c; border-color: #35c9a5; }
-.writing { flex: 2; min-height: 0; display: flex; flex-direction: column; padding: 0 8px; border-bottom: 1px solid #35c9a5; }
-.writing p { flex: none; margin: 0; padding: 4px 2px; color: #6cc7ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acts { flex: none; display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.writing { flex: 2; min-height: 0; display: flex; flex-direction: column; border-bottom: 1px solid var(--accent); }
+.writing p { flex: none; margin: 0; padding: 4px 2px; color: var(--tag); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .writing .acts { padding: 5px 0; }
-.writing textarea { flex: 1; width: 100%; min-height: 40px; margin: 0; padding: 4px 6px; border: 1px solid #38424d; border-radius: 4px; background: #0d1013; color: #e8eef3; white-space: pre; }
-.details p.x .v { color: #9fb0bf; font: 12px/1.5 sans-serif; }
-.details p.note { padding: 12px; font: 13px/1.5 sans-serif; }
-.details p.note .v { color: #9fb0bf; }
-.box { margin: 14px auto; width: max-content; font: 11px/16px Consolas, "Cascadia Mono", monospace; text-align: center; color: #14181d; }
+.writing textarea { flex: 1; width: 100%; min-height: 40px; margin: 0; padding: 4px 6px; font: 12px/19px Consolas, "Cascadia Mono", monospace; white-space: pre; }
+.details p.x .v { color: var(--text-sub); font-family: var(--font); }
+.details p.note { padding: 12px; font-family: var(--font); }
+.details p.note .v { color: var(--text-sub); }
+.box { margin: 14px auto; width: max-content; font: 11px/16px Consolas, "Cascadia Mono", monospace; text-align: center; color: #14181d; text-shadow: none; }
 .box div { padding: 0 6px; }
 .box .margin { background: #e8b27a; } .box .border { background: #f1d694; } .box .padding { background: #a9d59b; } .box .content { background: #8ec3e6; padding: 10px 26px; }
 .box .mid { display: flex; align-items: center; padding: 0; }
 .depth { flex: 1.6; min-height: 0; position: relative; background: #0d1013; }
 .depth canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; cursor: grab; }
-.depth button { position: absolute; right: 8px; top: 6px; padding: 1px 8px; border: 1px solid #38424d; border-radius: 4px; background: #1d2329; font-size: 12px; color: #c3d0db; }
-.depth button:hover { background: #2c3741; color: #fff; }
-.empty { margin: 0; padding: 12px; color: #9fb0bf; }
-.bad { padding: 7px 10px; border-bottom: 1px solid #262e36; overflow-wrap: anywhere; }
-.bad .code { display: block; color: #6cc7ff; }
-.bad i { font-style: normal; color: #8fa1b0; }
-.tools { padding: 4px 10px 10px; }
-.tools h3 { margin: 10px 0 6px; font-size: 12px; color: #9fb0bf; font-weight: normal; }
-.tools button { display: block; width: 100%; text-align: left; margin-bottom: 6px; padding: 6px 10px; background: #222a32; border: 1px solid #313b45; border-radius: 4px; }
-.tools button:hover { background: #2c3741; border-color: #35c9a5; }
-.tools button:disabled { opacity: .45; cursor: default; }
-.tools button.on { background: #0f5a4c; border-color: #35c9a5; }
-.tools small { display: block; color: #9fb0bf; font-size: 11px; }
-.pair { display: flex; gap: 6px; }
+.depth button { position: absolute; right: 8px; top: 6px; }
+.empty { margin: 0; padding: 12px 0; color: var(--text-sub); }
+.bad { padding: 7px 10px; border-bottom: 1px solid var(--thin, var(--line)); overflow-wrap: anywhere; }
+.bad .code { display: block; color: var(--tag); }
+.bad i { font-style: normal; color: var(--faint); }
+.tools { padding: 4px 0 10px; }
+.tools.scroll { padding-right: 10px; } /* スクロールバーの分 */
+.tools h3 { margin: 10px 0 6px; font-size: 1em; }
+.tools button { display: block; width: 100%; text-align: left; margin: 0 0 8px; }
+.tools small { display: block; margin-top: 4px; } /* Minecraft の書体では、名前と説明が同じ大きさになる */
+.pair { display: flex; flex-wrap: wrap; gap: 0 8px; }
 .pair button { flex: 1; text-align: center; }
-.step { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
-.step span { flex: 1; color: #9fb0bf; }
+.step { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.step span { flex: 1; color: var(--text-sub); }
 .step b { min-width: 24px; text-align: center; font-weight: normal; }
-.step button { width: 30px; margin: 0; padding: 2px 0; text-align: center; }
-.find { flex: none; margin: 0; padding: 8px 10px; border-bottom: 1px solid #2c353e; }
-.find input, .step input, .give input { font: inherit; color: #e8eef3; background: #0d1013; border: 1px solid #38424d; border-radius: 4px; padding: 3px 6px; }
+.step button { width: 30px; margin: 0; padding-left: 4px; padding-right: 4px; text-align: center; }
+.find { flex: none; margin: 0; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .find input { width: 100%; }
 .step input { width: 58px; text-align: right; }
 .step .by { flex: none; }
-#try .step button { width: auto; padding: 3px 8px; }
-.give { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-.give span { flex: none; width: 32%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e2b86b; }
+#try .step button { width: auto; padding-left: 8px; padding-right: 8px; }
+.give { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.give span { flex: none; width: 32%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--name); }
 .give input { flex: 1; min-width: 0; }
 .known { display: flex; width: 100%; gap: 8px; padding: 3px 10px; text-align: left; }
-.known small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: #8fa1b0; font-size: 11px; line-height: 20px; }
-.known:hover { background: #222a32; }
-.known.on { background: #0f4a40; }
-#try { flex: 1.4; border-top: 1px solid #35c9a5; }
-#try h3 { color: #d5dce3; }
-.console { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 5px 8px; border-bottom: 1px solid #2c353e; }
-.console button { flex: none; padding: 1px 5px; border: 1px solid #38424d; border-radius: 4px; font-size: 12px; color: #c3d0db; }
-.console button:hover { background: #2c3741; color: #fff; }
-.console button.on { background: #0f5a4c; border-color: #35c9a5; }
-.console input, .type input { flex: 1; min-width: 60px; font: inherit; color: #e8eef3; background: #0d1013; border: 1px solid #38424d; border-radius: 4px; padding: 2px 6px; }
-.say { margin: 0; padding: 1px 10px 1px 22px; border-bottom: 1px solid #1d2329; white-space: pre-wrap; overflow-wrap: anywhere; }
-.say .place { float: right; margin-left: 10px; color: #8fa1b0; }
-.say b { padding: 0 5px; margin-right: 5px; border-radius: 8px; background: #38424d; font-weight: normal; }
-.say.warn { background: #33290f; color: #ffe2a0; } .say.error { background: #3a1d1b; color: #ff9d8f; }
-.say.typed { color: #6cc7ff; } .say.answer { color: #9ad48a; } .say.page { color: #8fa1b0; border-top: 1px solid #35c9a5; }
+.known small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--faint); }
+.known:hover { background-color: var(--over); }
+.known.on { background-color: var(--picked); }
+#try { flex: 1.4; border-top: 1px solid var(--accent); }
+/* 広ければ 1 行。狭ければ、種類のボタンと、検索・コピー・クリアの 2 行。種類も入りきらなければ、2 個ずつに分ける（ボタンが 1 つだけ次の行へ落ちない） */
+.console { flex: none; display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px 4px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.filters, .filters span, .seek { display: flex; gap: 4px; }
+.filters { flex: 1 1 auto; flex-wrap: wrap; }
+.filters span { flex: 1 1 auto; }
+.console button { padding-left: 7px; padding-right: 7px; }
+.filters button { flex: 1 0 auto; }
+.seek { flex: 999 1 180px; min-width: 0; }
+.seek button { flex: none; }
+.console input, .type input { flex: 1; min-width: 50px; }
+.say { margin: 0; padding: 1px 10px 1px 22px; border-bottom: 1px solid var(--thin, var(--line)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.say .place { float: right; margin-left: 10px; color: var(--faint); }
+.say b { padding: 0 5px; margin-right: 5px; border-radius: 8px; background-color: var(--bg-elevated); color: var(--text-main); font-weight: normal; }
+.say.warn { background-color: var(--bg-surface); color: var(--warning); } .say.error { background-color: var(--bg-surface); color: var(--danger); }
+.say.typed { color: var(--tag); } .say.answer { color: var(--value); } .say.page { color: var(--faint); border-top: 1px solid var(--accent); }
 .say.typed .said::before { content: "> "; margin-left: -14px; } .say.answer .said::before { content: "< "; margin-left: -14px; }
 .say.part { padding-left: 34px; }
 .say.link .said { cursor: pointer; text-decoration: underline; }
-.type { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-top: 1px solid #35c9a5; color: #35c9a5; }
-.output { flex: none; display: none; max-height: 42%; flex-direction: column; border-top: 1px solid #35c9a5; background: #0d1013; }
+.type { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 0 0; border-top: 1px solid var(--accent); color: var(--accent); }
+.output { flex: none; display: none; max-height: 42%; flex-direction: column; border-top: 1px solid var(--accent); background-color: var(--bg-surface); }
 .output.on { display: flex; }
 .output p { margin: 0; padding: 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.output p.bad { padding: 0 10px; border: 0; color: #ff9d8f; }
-.output > button { flex: none; padding: 4px 10px; text-align: right; color: #35c9a5; }
+.output p.bad { padding: 0 10px; border: 0; color: var(--danger); }
+.output > button { flex: none; padding: 4px 10px; text-align: right; color: var(--accent); }
 @media (max-height: 440px) {
   .bar button { flex-direction: row; justify-content: center; gap: 5px; padding: 4px 2px; }
   .bar svg { width: 14px; height: 14px; }
-  .which { padding: 4px 6px; }
+  .which { padding: 4px 0; }
   .tabs button { padding: 4px 4px 2px; }
 }
 </style>
+<link rel="stylesheet" href="{{style}}">
 </head>
-<body>
+<body class="mc-panel">
 <div class="bar">
-<button onclick="pick" data-class="on:picking" title="{{i18n:enderframelib_devtools.panel.pick.tip}}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3l5 13 2-5 5-2z"/></svg>{{i18n:enderframelib_devtools.panel.pick}}</button>
-<button onclick="side" data-class="on:beside" title="{{i18n:enderframelib_devtools.panel.side.tip}}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h14v12H3zM12 4v12M9 10H5M6.500 8L5 10l1.500 2"/></svg>{{i18n:enderframelib_devtools.panel.side}}</button>
-<button onclick="reload" title="{{i18n:enderframelib_devtools.panel.reload.tip}}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a6 6 0 1 1-2-4.500M16 3v4h-4"/></svg>{{i18n:enderframelib_devtools.panel.reload}}</button>
-<button onclick="hide" title="{{i18n:enderframelib_devtools.panel.hide.tip}}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l10 10M15 5L5 15"/></svg>{{i18n:enderframelib_devtools.panel.hide}}</button>
+<button class="mc-btn" onclick="pick" data-class="on:picking" title="{{i18n:enderframelib_devtools.panel.pick.tip}}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3l5 13 2-5 5-2z"/></svg><small>{{i18n:enderframelib_devtools.panel.pick}}</small></button>
+<button class="mc-btn" onclick="side" data-class="on:beside" title="{{i18n:enderframelib_devtools.panel.side.tip}}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h14v12H3zM12 4v12M9 10H5M6.500 8L5 10l1.500 2"/></svg><small>{{i18n:enderframelib_devtools.panel.side}}</small></button>
+<button class="mc-btn" onclick="reload" title="{{i18n:enderframelib_devtools.panel.reload.tip}}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a6 6 0 1 1-2-4.500M16 3v4h-4"/></svg><small>{{i18n:enderframelib_devtools.panel.reload}}</small></button>
+<button class="mc-btn" onclick="hide" title="{{i18n:enderframelib_devtools.panel.hide.tip}}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l10 10M15 5L5 15"/></svg><small>{{i18n:enderframelib_devtools.panel.hide}}</small></button>
 </div>
-<div class="which"><select id="look" data-model="page" onchange="page" data-for="p in pages" data-row-key="id"><option value="{{p.id}}">{{p.name}}</option></select><button onclick="shut" data-show="closable">{{shut}}</button></div>
+<div class="which"><select class="mc-input" id="look" data-model="page" onchange="page" data-for="p in pages" data-row-key="id"><option value="{{p.id}}">{{p.name}}</option></select><button class="mc-btn mc-btn-danger" onclick="shut" data-show="closable">{{shut}}</button></div>
 <p class="notice" data-if="notice">{{notice}}</p>
 <p class="notice" id="playing" data-if="playing">{{playing_text}}</p>
 <div class="tabs">
@@ -194,12 +205,12 @@ button:focus-visible, select:focus-visible { outline: 2px solid #35c9a5; outline
 <button onclick="detail:box" data-class="on:detail_box" data-show="of_page">{{i18n:enderframelib_devtools.panel.box}}</button>
 <button onclick="detail:layers" data-class="on:detail_layers" data-show="of_page">{{i18n:enderframelib_devtools.panel.layers}}</button>
 </div>
-<div class="edits" data-if="edits"><span>{{edits_text}}</span><button onclick="edits:undo" data-class="off:edits_no_undo">{{i18n:enderframelib_devtools.panel.edit.undo}}</button><button onclick="edits:redo" data-class="off:edits_no_redo">{{i18n:enderframelib_devtools.panel.edit.redo}}</button><button onclick="edits:save" data-class="off:edits_no_save" title="{{i18n:enderframelib_devtools.panel.edit.save.tip}}">{{i18n:enderframelib_devtools.panel.edit.save}}</button></div>
+<div class="edits" data-if="edits"><span>{{edits_text}}</span><button class="mc-btn" onclick="edits:undo" data-class="off:edits_no_undo">{{i18n:enderframelib_devtools.panel.edit.undo}}</button><button class="mc-btn" onclick="edits:redo" data-class="off:edits_no_redo">{{i18n:enderframelib_devtools.panel.edit.redo}}</button><button class="mc-btn" onclick="edits:save" data-class="off:edits_no_save" title="{{i18n:enderframelib_devtools.panel.edit.save.tip}}">{{i18n:enderframelib_devtools.panel.edit.save}}</button></div>
 <p class="notice" id="edits_said" data-if="edits_said">{{edits_said}}</p>
 <div class="colors" id="colors" hidden><canvas id="color" tabindex="-1"></canvas></div>
-<div class="acts" data-if="acts"><button onclick="act:edit" title="{{i18n:enderframelib_devtools.panel.act.edit.tip}}">{{i18n:enderframelib_devtools.panel.act.edit}}</button><button onclick="act:inside" title="{{i18n:enderframelib_devtools.panel.act.inside.tip}}">{{i18n:enderframelib_devtools.panel.act.inside}}</button><button onclick="act:twice" title="{{i18n:enderframelib_devtools.panel.act.twice.tip}}">{{i18n:enderframelib_devtools.panel.act.twice}}</button><button onclick="act:remove" title="{{i18n:enderframelib_devtools.panel.act.remove.tip}}">{{i18n:enderframelib_devtools.panel.act.remove}}</button><button onclick="act:hide" data-class="on:act_hidden" title="{{i18n:enderframelib_devtools.panel.act.hide.tip}}">{{i18n:enderframelib_devtools.panel.act.hide}}</button><button onclick="act:copy">{{i18n:enderframelib_devtools.panel.act.copy}}</button><button onclick="act:selector">{{i18n:enderframelib_devtools.panel.act.selector}}</button></div>
-<div class="writing" data-if="html_on"><p>{{html_title}}</p><textarea id="html" class="code" oninput="html" spellcheck="false"></textarea><div class="acts"><button onclick="act:apply" title="Ctrl+Enter">{{i18n:enderframelib_devtools.panel.html.apply}}</button><button onclick="act:cancel" title="Esc">{{i18n:enderframelib_devtools.panel.html.cancel}}</button></div></div>
-<div class="depth" data-if="depth_on"><canvas id="depth"></canvas><button onclick="depth:reset">{{i18n:enderframelib_devtools.panel.layers.reset}}</button></div>
+<div class="acts" data-if="acts"><button class="mc-btn" onclick="act:edit" title="{{i18n:enderframelib_devtools.panel.act.edit.tip}}">{{i18n:enderframelib_devtools.panel.act.edit}}</button><button class="mc-btn" onclick="act:inside" title="{{i18n:enderframelib_devtools.panel.act.inside.tip}}">{{i18n:enderframelib_devtools.panel.act.inside}}</button><button class="mc-btn" onclick="act:twice" title="{{i18n:enderframelib_devtools.panel.act.twice.tip}}">{{i18n:enderframelib_devtools.panel.act.twice}}</button><button class="mc-btn" onclick="act:remove" title="{{i18n:enderframelib_devtools.panel.act.remove.tip}}">{{i18n:enderframelib_devtools.panel.act.remove}}</button><button class="mc-btn" onclick="act:hide" data-class="on:act_hidden" title="{{i18n:enderframelib_devtools.panel.act.hide.tip}}">{{i18n:enderframelib_devtools.panel.act.hide}}</button><button class="mc-btn" onclick="act:copy">{{i18n:enderframelib_devtools.panel.act.copy}}</button><button class="mc-btn" onclick="act:selector">{{i18n:enderframelib_devtools.panel.act.selector}}</button></div>
+<div class="writing" data-if="html_on"><p>{{html_title}}</p><textarea id="html" class="code mc-input" oninput="html" spellcheck="false"></textarea><div class="acts"><button class="mc-btn" onclick="act:apply" title="Ctrl+Enter">{{i18n:enderframelib_devtools.panel.html.apply}}</button><button class="mc-btn" onclick="act:cancel" title="Esc">{{i18n:enderframelib_devtools.panel.html.cancel}}</button></div></div>
+<div class="depth" data-if="depth_on"><canvas id="depth"></canvas><button class="mc-btn" onclick="depth:reset">{{i18n:enderframelib_devtools.panel.layers.reset}}</button></div>
 <p class="self" data-if="depth_on">{{depth_text}} {{i18n:enderframelib_devtools.panel.layers.tip}}</p>
 <div class="scroll" data-if="depth_off">
 <div class="details code" data-for="d in details" data-row-key="key"><p class="{{d.look}}" title="{{d.tip}}"><button class="do" data-if="d.adds" onclick="add:{{d.adds}}" title="{{i18n:enderframelib_devtools.panel.edit.add.tip}}">+</button><button class="do" data-if="d.edits" onclick="remove:{{d.key}}" title="{{i18n:enderframelib_devtools.panel.edit.remove.tip}}">×</button><span class="place">{{d.place}}</span><span class="n">{{d.name}}</span><i class="swatch" data-if="d.color" style="background:{{d.color}}" onclick="edit:{{d.key}}"></i><span class="v" data-if="d.has" onclick="{{d.action}}:{{d.key}}">{{d.value}}</span><input id="edit" data-if="d.field" value="{{d.text}}" placeholder="{{d.hint}}" oninput="typed"></p></div>
@@ -211,20 +222,20 @@ button:focus-visible, select:focus-visible { outline: 2px solid #35c9a5; outline
 <div class="scroll" data-for="p in problems"><div class="bad"><span class="code">{{p.place}}</span>{{p.what}} <i>{{p.times}}</i></div></div>
 </div>
 <div class="view" data-class="on:tab_console">
-<div class="console"><button onclick="console:all" data-class="on:console_all">{{i18n:enderframelib_devtools.panel.console.all}}</button><button onclick="console:log" data-class="on:console_log">{{i18n:enderframelib_devtools.panel.console.log}}</button><button onclick="console:warn" data-class="on:console_warn">{{i18n:enderframelib_devtools.panel.console.warn}}</button><button onclick="console:error" data-class="on:console_error">{{i18n:enderframelib_devtools.panel.console.error}}</button><input id="console_find" data-model="console_find" oninput="find" placeholder="{{i18n:enderframelib_devtools.panel.console.find}}"><button onclick="console:copy">{{i18n:enderframelib_devtools.panel.console.copy}}</button><button onclick="console:clear" title="Ctrl+L">{{i18n:enderframelib_devtools.panel.console.clear}}</button></div>
+<div class="console"><div class="filters"><span><button class="mc-btn" onclick="console:all" data-class="on:console_all">{{i18n:enderframelib_devtools.panel.console.all}}</button><button class="mc-btn" onclick="console:log" data-class="on:console_log">{{i18n:enderframelib_devtools.panel.console.log}}</button></span><span><button class="mc-btn" onclick="console:warn" data-class="on:console_warn">{{i18n:enderframelib_devtools.panel.console.warn}}</button><button class="mc-btn" onclick="console:error" data-class="on:console_error">{{i18n:enderframelib_devtools.panel.console.error}}</button></span></div><div class="seek"><input class="mc-input" id="console_find" data-model="console_find" oninput="find" placeholder="{{i18n:enderframelib_devtools.panel.console.find}}"><button class="mc-btn" onclick="console:copy">{{i18n:enderframelib_devtools.panel.console.copy}}</button><button class="mc-btn" onclick="console:clear" title="Ctrl+L">{{i18n:enderframelib_devtools.panel.console.clear}}</button></div></div>
 <p class="notice" data-if="console_said">{{console_said}}</p>
 <div class="scroll code" id="console_lines"><p class="empty" data-if="console_none">{{console_empty}}</p><div data-for="l in console" data-row-key="key"><p class="say {{l.look}}"><span class="place">{{l.place}}</span><b data-if="l.times">{{l.times}}</b><span class="said" onclick="{{l.action}}:{{l.key}}">{{l.text}}</span></p></div></div>
 <p class="self" data-if="console_why">{{console_why}}</p>
-<div class="type code" data-if="console_on">&gt;<input id="console_code" placeholder="{{console_hint}}" spellcheck="false" autocomplete="off"></div>
+<div class="type code" data-if="console_on">&gt;<input class="mc-input" id="console_code" placeholder="{{console_hint}}" spellcheck="false" autocomplete="off"></div>
 </div>
 <div class="view" data-class="on:tab_time">
-<div class="tools pair"><button onclick="time:game" data-class="on:time_of_game">{{i18n:enderframelib_devtools.panel.time.of_game}}</button><button onclick="time:page" data-class="on:time_of_page">{{i18n:enderframelib_devtools.panel.time.of_page}}</button></div>
+<div class="tools pair"><button class="mc-btn" onclick="time:game" data-class="on:time_of_game">{{i18n:enderframelib_devtools.panel.time.of_game}}</button><button class="mc-btn" onclick="time:page" data-class="on:time_of_page">{{i18n:enderframelib_devtools.panel.time.of_page}}</button></div>
 <div class="numbers" data-if="time_of_game"><div><small>{{i18n:enderframelib_devtools.panel.time.fps}}</small>{{fps}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.frame}}</small>{{frame_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.work}}</small>{{work_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.slow}}</small>{{slow_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.worst}}</small>{{worst_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.gpu}}</small>{{gpu}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.memory}}</small>{{memory}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.collected}}</small>{{collected}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.server}}</small>{{server_ms}}</div></div>
 <div class="graph" data-if="time_of_game"><svg viewBox="0 0 160 48" preserveAspectRatio="none" fill="none"><path id="graph_bars" stroke="#35c9a5" stroke-width="1" d="M0 48"/><path id="graph_line" stroke="#ffb36b" stroke-width="0.500" d="M0 48"/></svg><small>{{i18n:enderframelib_devtools.panel.time.line}}</small></div>
-<div class="tools pair" data-if="time_of_game"><button onclick="time:average" data-class="on:time_average">{{i18n:enderframelib_devtools.panel.time.average}}</button><button onclick="time:slowest" data-class="on:time_slowest">{{i18n:enderframelib_devtools.panel.time.slowest}}</button><button onclick="time:hold" data-class="on:time_held">{{i18n:enderframelib_devtools.panel.time.hold}}</button><button onclick="time:clear">{{i18n:enderframelib_devtools.panel.time.clear}}</button></div>
+<div class="tools pair" data-if="time_of_game"><button class="mc-btn" onclick="time:average" data-class="on:time_average">{{i18n:enderframelib_devtools.panel.time.average}}</button><button class="mc-btn" onclick="time:slowest" data-class="on:time_slowest">{{i18n:enderframelib_devtools.panel.time.slowest}}</button><button class="mc-btn" onclick="time:hold" data-class="on:time_held">{{i18n:enderframelib_devtools.panel.time.hold}}</button><button class="mc-btn" onclick="time:clear">{{i18n:enderframelib_devtools.panel.time.clear}}</button></div>
 <div class="numbers" id="page_numbers" data-if="time_has_page"><div><small>{{i18n:enderframelib_devtools.panel.time.open}}</small>{{open_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.longest}}</small>{{longest}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.draws}}</small>{{draws}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.logic}}</small>{{logic_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.draw}}</small>{{draw_ms}}</div><div><small>{{i18n:enderframelib_devtools.panel.time.gpu}}</small>{{page_gpu_ms}}</div></div>
 <div class="band" data-if="opening"><div class="strip" data-for="s in strip"><i class="{{s.look}}" style="left:{{s.left}}%;width:{{s.wide}}%" title="{{s.tip}}"></i></div><p class="scale"><span>0</span><span>{{strip_ms}}</span></p></div>
-<div class="tools pair" data-if="time_has_page"><button onclick="time:reload">{{i18n:enderframelib_devtools.panel.time.reload}}</button><button onclick="time:hold" data-class="on:time_held">{{i18n:enderframelib_devtools.panel.time.hold}}</button><button onclick="time:clear">{{i18n:enderframelib_devtools.panel.time.clear}}</button></div>
+<div class="tools pair" data-if="time_has_page"><button class="mc-btn" onclick="time:reload">{{i18n:enderframelib_devtools.panel.time.reload}}</button><button class="mc-btn" onclick="time:hold" data-class="on:time_held">{{i18n:enderframelib_devtools.panel.time.hold}}</button><button class="mc-btn" onclick="time:clear">{{i18n:enderframelib_devtools.panel.time.clear}}</button></div>
 <p class="empty" data-if="time_no_page">{{i18n:enderframelib_devtools.panel.time.no_page}}</p>
 <p class="empty" data-if="opening_none">{{i18n:enderframelib_devtools.panel.time.not_opened}}</p>
 <p class="empty" data-if="time_none">{{i18n:enderframelib_devtools.panel.time.none}}</p>
@@ -232,46 +243,46 @@ button:focus-visible, select:focus-visible { outline: 2px solid #35c9a5; outline
 <p class="self" data-if="time_of_game">{{i18n:enderframelib_devtools.panel.time.self}} {{panel_ms}}</p>
 </div>
 <div class="view" data-class="on:tab_pages">
-<p class="find"><input id="find" data-model="find" oninput="find" placeholder="{{i18n:enderframelib_devtools.panel.pages.find}}"></p>
+<p class="find"><input class="mc-input" id="find" data-model="find" oninput="find" placeholder="{{i18n:enderframelib_devtools.panel.pages.find}}"></p>
 <div class="scroll" id="known" data-for="k in known" data-row-key="key"><button class="known {{k.look}}" onclick="known:{{k.key}}">{{k.name}}<small>{{k.from}}</small></button></div>
 <p class="empty" data-if="known_none">{{i18n:enderframelib_devtools.panel.pages.none}}</p>
 <p class="empty" data-if="known_more">{{known_more}}</p>
 <div class="scroll tools" id="try" data-if="try_on">
 <h3>{{try_name}}</h3>
-<div class="step"><span>{{i18n:enderframelib_devtools.panel.pages.size}}</span><input id="try_wide" data-model="try_wide" onchange="sized" placeholder="–"><span class="by">×</span><input id="try_high" data-model="try_high" onchange="sized" placeholder="–"><button onclick="try:full">{{i18n:enderframelib_devtools.panel.pages.full}}</button></div>
-<div data-for="f in try_fields" data-row-key="key"><label class="give"><span>{{f.name}}</span><input id="give" value="{{f.text}}" placeholder="{{f.shape}}" oninput="give"></label></div>
-<button onclick="try:fill" data-if="try_needs">{{i18n:enderframelib_devtools.panel.pages.fill}}<small>{{i18n:enderframelib_devtools.panel.pages.fill.tip}}</small></button>
-<div class="pair"><button onclick="try:screen">{{i18n:enderframelib_devtools.panel.pages.screen}}</button><button onclick="try:hud">{{i18n:enderframelib_devtools.panel.pages.hud}}</button><button onclick="try:close" data-if="try_open">{{i18n:enderframelib_devtools.panel.pages.close}}</button></div>
-<div class="pair"><button onclick="try:java">{{i18n:enderframelib_devtools.panel.pages.java}}</button><button onclick="try:kubejs">{{i18n:enderframelib_devtools.panel.pages.kubejs}}</button></div>
+<div class="step"><span>{{i18n:enderframelib_devtools.panel.pages.size}}</span><input class="mc-input" id="try_wide" data-model="try_wide" onchange="sized" placeholder="–"><span class="by">×</span><input class="mc-input" id="try_high" data-model="try_high" onchange="sized" placeholder="–"><button class="mc-btn" onclick="try:full">{{i18n:enderframelib_devtools.panel.pages.full}}</button></div>
+<div data-for="f in try_fields" data-row-key="key"><label class="give"><span>{{f.name}}</span><input class="mc-input" id="give" value="{{f.text}}" placeholder="{{f.shape}}" oninput="give"></label></div>
+<button class="mc-btn" onclick="try:fill" data-if="try_needs">{{i18n:enderframelib_devtools.panel.pages.fill}}<small>{{i18n:enderframelib_devtools.panel.pages.fill.tip}}</small></button>
+<div class="pair"><button class="mc-btn" onclick="try:screen">{{i18n:enderframelib_devtools.panel.pages.screen}}</button><button class="mc-btn" onclick="try:hud">{{i18n:enderframelib_devtools.panel.pages.hud}}</button><button class="mc-btn" onclick="try:close" data-if="try_open">{{i18n:enderframelib_devtools.panel.pages.close}}</button></div>
+<div class="pair"><button class="mc-btn" onclick="try:java">{{i18n:enderframelib_devtools.panel.pages.java}}</button><button class="mc-btn" onclick="try:kubejs">{{i18n:enderframelib_devtools.panel.pages.kubejs}}</button></div>
 </div>
 <p class="notice" id="try_said" data-if="try_said">{{try_said}}</p>
 </div>
 <div class="view" data-class="on:tab_tools">
 <div class="scroll tools">
 <h3>{{i18n:enderframelib_devtools.panel.measure}}</h3>
-<button onclick="tool:profile.start" data-if="not_measuring">{{i18n:enderframelib_devtools.panel.measure.start}}<small>{{i18n:enderframelib_devtools.panel.measure.start.tip}}</small></button>
-<div class="pair" data-if="measuring"><button onclick="tool:profile.report">{{i18n:enderframelib_devtools.panel.measure.report}}</button><button onclick="tool:profile.stop">{{i18n:enderframelib_devtools.panel.measure.stop}}</button><button onclick="tool:profile.reset">{{i18n:enderframelib_devtools.panel.measure.reset}}</button></div>
+<button class="mc-btn" onclick="tool:profile.start" data-if="not_measuring">{{i18n:enderframelib_devtools.panel.measure.start}}<small>{{i18n:enderframelib_devtools.panel.measure.start.tip}}</small></button>
+<div class="pair" data-if="measuring"><button class="mc-btn" onclick="tool:profile.report">{{i18n:enderframelib_devtools.panel.measure.report}}</button><button class="mc-btn" onclick="tool:profile.stop">{{i18n:enderframelib_devtools.panel.measure.stop}}</button><button class="mc-btn" onclick="tool:profile.reset">{{i18n:enderframelib_devtools.panel.measure.reset}}</button></div>
 <h3>{{i18n:enderframelib_devtools.panel.check}}</h3>
-<button onclick="tool:problems">{{i18n:enderframelib_devtools.panel.check.all}}<small>{{i18n:enderframelib_devtools.panel.check.all.tip}}</small></button>
-<button onclick="tool:problems.server" data-if="can_item">{{i18n:enderframelib_devtools.panel.check.server}}<small>{{i18n:enderframelib_devtools.panel.check.server.tip}}</small></button>
-<button onclick="tool:tests">{{i18n:enderframelib_devtools.panel.tests}}<small>{{i18n:enderframelib_devtools.panel.tests.tip}}</small></button>
-<div data-for="t in tests" data-row-key="name"><button onclick="tool:test/{{t.name}}">▶ {{t.name}}</button></div>
-<button onclick="tool:tests.accept" data-if="has_tests">{{i18n:enderframelib_devtools.panel.tests.accept}}<small>{{i18n:enderframelib_devtools.panel.tests.accept.tip}}</small></button>
+<button class="mc-btn" onclick="tool:problems">{{i18n:enderframelib_devtools.panel.check.all}}<small>{{i18n:enderframelib_devtools.panel.check.all.tip}}</small></button>
+<button class="mc-btn" onclick="tool:problems.server" data-if="can_item">{{i18n:enderframelib_devtools.panel.check.server}}<small>{{i18n:enderframelib_devtools.panel.check.server.tip}}</small></button>
+<button class="mc-btn" onclick="tool:tests">{{i18n:enderframelib_devtools.panel.tests}}<small>{{i18n:enderframelib_devtools.panel.tests.tip}}</small></button>
+<div data-for="t in tests" data-row-key="name"><button class="mc-btn" onclick="tool:test/{{t.name}}">▶ {{t.name}}</button></div>
+<button class="mc-btn" onclick="tool:tests.accept" data-if="has_tests">{{i18n:enderframelib_devtools.panel.tests.accept}}<small>{{i18n:enderframelib_devtools.panel.tests.accept.tip}}</small></button>
 <h3>{{i18n:enderframelib_devtools.panel.make}}</h3>
-<button onclick="tool:themes">{{i18n:enderframelib_devtools.panel.themes}}<small>{{i18n:enderframelib_devtools.panel.themes.tip}}</small></button>
-<button onclick="tool:devkit">{{i18n:enderframelib_devtools.panel.devkit}}<small>{{i18n:enderframelib_devtools.panel.devkit.tip}}</small></button>
-<button onclick="tool:desktop">{{i18n:enderframelib_devtools.panel.desktop}}<small>{{i18n:enderframelib_devtools.panel.desktop.tip}}</small></button>
+<button class="mc-btn" onclick="tool:themes">{{i18n:enderframelib_devtools.panel.themes}}<small>{{i18n:enderframelib_devtools.panel.themes.tip}}</small></button>
+<button class="mc-btn" onclick="tool:devkit">{{i18n:enderframelib_devtools.panel.devkit}}<small>{{i18n:enderframelib_devtools.panel.devkit.tip}}</small></button>
+<button class="mc-btn" onclick="tool:desktop">{{i18n:enderframelib_devtools.panel.desktop}}<small>{{i18n:enderframelib_devtools.panel.desktop.tip}}</small></button>
 <h3>{{i18n:enderframelib_devtools.panel.world}}</h3>
 <p class="empty" data-if="no_world">{{i18n:enderframelib_devtools.panel.no_world}}</p>
-<button onclick="tool:rod" data-if="can_give">{{i18n:enderframelib_devtools.panel.rod}}<small>{{i18n:enderframelib_devtools.panel.rod.tip}}</small></button>
-<button onclick="tool:item" data-if="can_item">{{i18n:enderframelib_devtools.panel.item}}<small>{{i18n:enderframelib_devtools.panel.item.tip}}</small></button>
+<button class="mc-btn" onclick="tool:rod" data-if="can_give">{{i18n:enderframelib_devtools.panel.rod}}<small>{{i18n:enderframelib_devtools.panel.rod.tip}}</small></button>
+<button class="mc-btn" onclick="tool:item" data-if="can_item">{{i18n:enderframelib_devtools.panel.item}}<small>{{i18n:enderframelib_devtools.panel.item.tip}}</small></button>
 <div data-if="can_place">
-<div class="step"><span>{{i18n:enderframelib_devtools.panel.place.wide}}</span><button onclick="tool:place.narrower">−</button><b>{{place_wide}}</b><button onclick="tool:place.wider">+</button><span></span><span>{{i18n:enderframelib_devtools.panel.place.high}}</span><button onclick="tool:place.shorter">−</button><b>{{place_high}}</b><button onclick="tool:place.taller">+</button></div>
-<button onclick="tool:place">{{i18n:enderframelib_devtools.panel.place}}<small>{{i18n:enderframelib_devtools.panel.place.tip}}</small></button>
+<div class="step"><span>{{i18n:enderframelib_devtools.panel.place.wide}}</span><button class="mc-btn" onclick="tool:place.narrower">−</button><b>{{place_wide}}</b><button class="mc-btn" onclick="tool:place.wider">+</button><span></span><span>{{i18n:enderframelib_devtools.panel.place.high}}</span><button class="mc-btn" onclick="tool:place.shorter">−</button><b>{{place_high}}</b><button class="mc-btn" onclick="tool:place.taller">+</button></div>
+<button class="mc-btn" onclick="tool:place">{{i18n:enderframelib_devtools.panel.place}}<small>{{i18n:enderframelib_devtools.panel.place.tip}}</small></button>
 </div>
 <h3>{{i18n:enderframelib_devtools.panel.ai}}</h3>
-<div class="pair"><button onclick="tool:ai.off" data-class="on:ai_off">{{i18n:enderframelib_devtools.panel.ai.off}}</button><button onclick="tool:ai.pages" data-class="on:ai_pages">{{i18n:enderframelib_devtools.panel.ai.pages}}</button><button onclick="tool:ai.game" data-class="on:ai_game">{{i18n:enderframelib_devtools.panel.ai.game}}</button></div>
-<button onclick="tool:ai.copy">{{i18n:enderframelib_devtools.panel.ai.copy}}<small>{{i18n:enderframelib_devtools.panel.ai.copy.tip}}</small></button>
+<div class="pair"><button class="mc-btn" onclick="tool:ai.off" data-class="on:ai_off">{{i18n:enderframelib_devtools.panel.ai.off}}</button><button class="mc-btn" onclick="tool:ai.pages" data-class="on:ai_pages">{{i18n:enderframelib_devtools.panel.ai.pages}}</button><button class="mc-btn" onclick="tool:ai.game" data-class="on:ai_game">{{i18n:enderframelib_devtools.panel.ai.game}}</button></div>
+<button class="mc-btn" onclick="tool:ai.copy">{{i18n:enderframelib_devtools.panel.ai.copy}}<small>{{i18n:enderframelib_devtools.panel.ai.copy.tip}}</small></button>
 </div>
 <div class="output" data-class="on:has_output"><div class="scroll code" data-for="o in output"><p class="{{o.look}}">{{o.text}}</p></div><button onclick="copy">{{i18n:enderframelib_devtools.panel.output.copy}}</button></div>
 </div>

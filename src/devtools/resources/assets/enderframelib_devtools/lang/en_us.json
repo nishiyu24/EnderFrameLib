@@ -1,4 +1,9 @@
 {
+  "enderframelib_devtools.configuration.title": "EnderFrameLib DevTools Settings",
+  "enderframelib_devtools.configuration.category.panel": "Panel",
+  "enderframelib_devtools.configuration.panelTheme": "Theme of the Panel",
+  "enderframelib_devtools.configuration.panelTheme.tooltip": "How the panel (F12) looks. Every built-in theme works, so the panel also shows what a theme looks like in use. Code and charts keep their own look.",
+  "enderframelib_devtools.configuration.panelTheme.devtools": "DevTools (default)",
   "itemGroup.enderframelib_devtools": "EnderFrame",
   "block.enderframelib_devtools.display_block": "Display Block",
   "item.enderframelib_devtools.display_rod": "Display Control Rod",

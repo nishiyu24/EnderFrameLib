@@ -18,6 +18,7 @@ import com.nishiyu.enderframelib.devtools.time.FrameTimes;
 import com.nishiyu.enderframelib.devtools.window.WindowSide;
 import com.nishiyu.enderframelib.loader.client.KeyPress;
 import com.nishiyu.enderframelib.resource.McResourceText;
+import com.nishiyu.enderframelib.resource.McResources;
 import com.nishiyu.enderframelib.resource.PageFolder;
 import com.nishiyu.enderframelib.resource.PageProblem;
 import com.nishiyu.enderframelib.resource.SourcedText;
@@ -212,11 +213,23 @@ abstract class PanelFixture {
     void start() throws IOException {
         try (InputStream in = getClass().getResourceAsStream("/assets/enderframelib_devtools/enderframe_ui/panel.html")) {
             SourcedText text = SourcedText.own(new String(in.readAllBytes(), StandardCharsets.UTF_8), "enderframelib_devtools:enderframe_ui/panel.html");
-            McResourceText.client(name -> name.equals(text.at()) ? text : null);
+            McResourceText.client(name -> name.equals(text.at()) ? text : look(name));
         }
         ClientTemplateManager.clearCache();
         panel.start(window, KEY, problems, tools, clock);
         page = open(PAGE, HTML);
+    }
+
+    /** パネルの見た目（初めの物か、組み込みのテーマ）と、{@link #PAGES} の店のページ。 */
+    static @Nullable SourcedText look(String name) {
+        if (name.equals("mymod:enderframe_ui/shop.html")) return SourcedText.own("<p>{{gold}}</p><p data-for='g in goods'>{{g.name}}</p><button onclick='buy:3'>Buy</button>", name);
+        if (McResources.theme(name) != null) return SourcedText.own(McResources.theme(name), name);
+        if (!name.equals("enderframelib_devtools:enderframe_ui/panel.css")) return null;
+        try (InputStream in = PanelFixture.class.getResourceAsStream("/assets/enderframelib_devtools/enderframe_ui/panel.css")) {
+            return SourcedText.own(new String(in.readAllBytes(), StandardCharsets.UTF_8), name);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @AfterEach
@@ -272,6 +285,24 @@ abstract class PanelFixture {
         double x = place().left() + box.getX() + Math.min(box.getWidth(), 300) / 2, y = box.getY() + box.getHeight() / 2;
         assertTrue(input.pressed(x, y, 0), selector);
         assertTrue(input.released(x, y, 0), selector);
+        frames();
+    }
+
+    /** 出ているパネルの端をつかんで、この幅にする。 */
+    void widen(int width) {
+        int left = place().left();
+        assertTrue(input.pressed(left, 300, 0));
+        assertTrue(input.dragged(WIDTH - width, 300));
+        assertTrue(input.released(WIDTH - width, 300, 0));
+        wanted = width;
+        frames();
+    }
+
+    /** 要素の真ん中に、ポインターを乗せる。 */
+    void over(String selector) {
+        var box = SessionTesting.read(shown(), () -> shown().dom().querySelector(selector).getBoundingClientRect());
+        window.x = place().left() + box.getX() + box.getWidth() / 2;
+        window.y = box.getY() + box.getHeight() / 2;
         frames();
     }
 
@@ -348,5 +379,42 @@ abstract class PanelFixture {
             Element at = shown().dom().querySelector(selector);
             return at != null && at.getClientHeight() > 0;
         });
+    }
+
+    static final List<KnownPage> PAGES = List.of(new KnownPage("mymod:shop", false, "mod/mymod"), new KnownPage("other:empty", false, "file/pack"), new KnownPage("mymod:rules", false, "mod/mymod"));
+
+    /** 「ページ」のタブに、3 つのページを並べる。 */
+    void showPages() {
+        McResourceText.folder(null);
+        window.pages = PAGES;
+        panel.toggle();
+        frames();
+        press(button("tab:pages"));
+    }
+
+    /** ページの時間をまとめ直すまで。 */
+    void second() {
+        try {
+            Thread.sleep(1050);
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+        frames();
+    }
+
+    /** 1 秒を少し超える、同じ形のフレーム。 */
+    void fakeSecond() {
+        FrameSections to = clock.times.sections();
+        for (int i = 0; i < 120; i++) {
+            to.startTick();
+            to.push("tick");
+            clock.now += 1_000_000;
+            to.popPush("render");
+            to.push("mymod:map");
+            clock.now += 9_000_000;
+            to.pop();
+            to.pop();
+            to.endTick();
+        }
     }
 }

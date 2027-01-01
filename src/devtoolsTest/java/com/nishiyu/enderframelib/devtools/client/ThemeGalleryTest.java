@@ -4,19 +4,16 @@ import com.nishiyu.enderframelib.api.client.ScreenTesting;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.SessionTesting;
+import com.nishiyu.enderframelib.devtools.Contrast;
 import com.nishiyu.enderframelib.devtools.page.OpenPage;
 import com.nishiyu.enderframelib.devtools.page.PageClock;
 import com.nishiyu.enderframelib.devtools.page.PageHands;
 import com.nishiyu.enderframelib.resource.McResourceText;
 import com.nishiyu.enderframelib.resource.McResources;
 import com.nishiyu.enderframelib.resource.SourcedText;
-import io.github.bulixengine.web.CSSStyleDeclaration;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLElement;
-import io.github.bulixengine.web.Node;
-import io.github.bulixengine.web.NodeList;
-import io.github.bulixengine.web.ScrollIntoViewOptions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -42,11 +39,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 絵は {@code build/themes/} に置く。
  */
 class ThemeGalleryTest {
-    private static final double ENOUGH = 4.5;
-    private static final Pattern COLOR = Pattern.compile("rgba?\\(([^)]*)\\)|#[0-9a-fA-F]{6}\\b|\\btransparent\\b");
 
     private ThemesScreen screen;
     private SessionContext session;
+    private Contrast contrast;
     private double now = 1000;
 
     @BeforeEach
@@ -60,6 +56,7 @@ class ThemeGalleryTest {
         }
         screen = new ThemesScreen();
         session = ClientWebManager.getSession(screen.getWebSessionId());
+        contrast = new Contrast(session);
         session.loadLocalHtml(html, 1280, 720);
         screen.registerWebActions();
         settle();
@@ -92,10 +89,10 @@ class ThemeGalleryTest {
         Map<String, String> looks = new TreeMap<>();
         for (String theme : McResources.THEMES) {
             assertEquals(theme, screen.state().get("theme"));
-            List<String> found = new ArrayList<>(SessionTesting.read(session, () -> low(texts("body", 50))));
+            List<String> found = new ArrayList<>(SessionTesting.read(session, () -> contrast.low(contrast.texts("body", 50))));
             hover(".mc-btn:not([disabled])", found);
             popovers(true); // 出ている間は、ページの左上を隠す
-            for (String shown : List.of("#menu", "#tip")) found.addAll(SessionTesting.read(session, () -> low(texts(shown, 2))));
+            for (String shown : List.of("#menu", "#tip")) found.addAll(SessionTesting.read(session, () -> contrast.low(contrast.texts(shown, 2))));
             SessionTesting.read(session, () -> {
                 ((HTMLElement) session.element("tip")).hidePopover(); // メニューに重なる
                 return null;
@@ -103,7 +100,7 @@ class ThemeGalleryTest {
             hover(".mc-menu button:not([disabled])", found);
             SessionTesting.read(session, () -> { // 絵の中では、注文の札の上へ寄せる
                 session.element("menu").getStyle().setProperty("translate", "620px 330px");
-                for (Element each : all("section, .mc-panel")) each.scrollTo(0, 0);
+                for (Element each : contrast.all("section, .mc-panel")) each.scrollTo(0, 0);
                 return null;
             });
             DOMRect tipped = SessionTesting.read(session, () -> session.element("tipped").getBoundingClientRect());
@@ -137,7 +134,7 @@ class ThemeGalleryTest {
 
     /** {@code buttons} に 1 つずつポインターを乗せ、その間の色を見る。 */
     private void hover(String buttons, List<String> found) {
-        for (Element button : SessionTesting.read(session, () -> all(buttons))) {
+        for (Element button : SessionTesting.read(session, () -> contrast.all(buttons))) {
             SessionTesting.read(session, () -> {
                 button.scrollIntoView();
                 return null;
@@ -147,7 +144,7 @@ class ThemeGalleryTest {
             session.input().move(r.getX() + 5, r.getY() + 5);
             settle();
             assertTrue(SessionTesting.read(session, () -> button.matches(":hover")), "乗っていない " + button.getTextContent());
-            for (String each : SessionTesting.read(session, () -> low(List.of(button)))) found.add("乗せた " + each);
+            for (String each : SessionTesting.read(session, () -> contrast.low(List.of(button)))) found.add("乗せた " + each);
         }
     }
 
@@ -158,8 +155,8 @@ class ThemeGalleryTest {
         for (String theme : McResources.THEMES) {
             SessionTesting.read(session, () -> {
                 Element label = session.dom().querySelector(".mc-bar-label"), fill = label.getParentElement().getFirstElementChild();
-                double ratio = ratio(colors(style(label).getPropertyValue("color")).getFirst(), colors(style(fill).getPropertyValue("color")).getFirst()); // 塗りの色は <progress> の color
-                if (!style(label).getPropertyValue("font-family").contains("minecraft") && ratio < ENOUGH) found.add(theme + " %.2f".formatted(ratio));
+                double ratio = contrast.between(label, fill); // 塗りの色は <progress> の color
+                if (!contrast.style(label).getPropertyValue("font-family").contains("minecraft") && ratio < Contrast.ENOUGH) found.add(theme + " %.2f".formatted(ratio));
                 return null;
             });
             press("next");
@@ -190,137 +187,4 @@ class ThemeGalleryTest {
         List<String> names = Pattern.compile("\\.(mc-[a-z-]+)").matcher(classes).results().map(m -> m.group(1)).distinct().toList();
         assertEquals(List.of(), SessionTesting.read(session, () -> names.stream().filter(name -> session.dom().querySelector("." + name) == null).toList()), "見比べるページに無いクラス");
     }
-
-    // ------------------------------------------------------------------ 明るさの差
-
-    private List<Element> all(String selector) {
-        NodeList found = session.dom().querySelectorAll(selector);
-        List<Element> out = new ArrayList<>();
-        for (int i = 0; i < found.getLength(); i++) out.add((Element) found.item(i));
-        return out;
-    }
-
-    /** 文字を直に持つ要素と、欄。使えないボタンは見ない（WCAG も外している）。 */
-    private List<Element> texts(String inside, int least) {
-        List<Element> out = new ArrayList<>();
-        for (Element each : all(inside + " *")) {
-            if (each.matches("[disabled], option, script, style") || each.getBoundingClientRect().getWidth() == 0) continue;
-            boolean text = each.matches("input.mc-input, select, textarea");
-            NodeList children = each.getChildNodes();
-            for (int i = 0; i < children.getLength() && !text; i++) text = children.item(i).getNodeType() == Node.TEXT_NODE && !children.item(i).getTextContent().isBlank();
-            if (text) out.add(each);
-        }
-        assertTrue(out.size() >= least, "文字が少なすぎる: " + out.size());
-        return out;
-    }
-
-    private List<String> low(List<Element> elements) {
-        List<String> out = new ArrayList<>();
-        for (Element each : elements) {
-            each.scrollIntoView(new ScrollIntoViewOptions().setBlock("center")); // スクロールで隠れた文字は、枠の線に重なって見える
-            double[] color = colors(style(each).getPropertyValue("color")).getFirst();
-            List<double[]> outline = colors(style(each).getPropertyValue("text-shadow"));
-            for (double[] back : outline.size() == 4 ? outline : behind(each, inside(each))) { // 四方の縁取りがあれば、縁取りと比べる（mc-bar の文字は、棒の色の境をまたぐ）
-                String where = each.getTagName().toLowerCase(java.util.Locale.ROOT) + "." + each.getClassName() + " 「" + each.getTextContent().strip().split("\n")[0] + "」";
-                if (ratio(over(color, back), back) < ENOUGH) out.add(where + " %.2f 文字 %s 背景 %s".formatted(ratio(over(color, back), back), text(color), text(back)));
-            }
-        }
-        return out.stream().distinct().toList();
-    }
-
-    private CSSStyleDeclaration style(Element el) { return session.dom().getDefaultView().getComputedStyle(el); }
-
-    /** 四角 {@code text} の後ろに見えうる色の全て。一番後ろは、何か分からないゲームの画面なので、真っ白と真っ黒。 */
-    private List<double[]> behind(Element el, double[] text) {
-        boolean top = el.matches("[popover]"); // 一番上の層に出る。後ろのページは頼りにできない
-        List<double[]> out = el.getParentElement() == null || top ? List.of(new double[] {1, 1, 1, 1}, new double[] {0, 0, 0, 1}) : behind(el.getParentElement(), text);
-        out = painted(colors(style(el).getPropertyValue("background-color")), out, true);
-        List<String> images = parts(el, "background-image"), sizes = parts(el, "background-size"), places = parts(el, "background-position"), repeats = parts(el, "background-repeat"), origins = parts(el, "background-origin");
-        for (int i = images.size() - 1; i >= 0; i--) { // 後に書いた層ほど後ろ
-            List<double[]> stops = colors(images.get(i));
-            if (stops.isEmpty()) continue;
-            double[] box = box(el, origins.get(i % origins.size()).equals("border-box") ? 0 : 1);
-            String[] size = words(sizes.get(i % sizes.size())), place = words(places.get(i % places.size()));
-            String repeat = repeats.get(i % repeats.size());
-            boolean touches = true, covers = repeat.equals("no-repeat");
-            for (int axis = 0; axis < 2; axis++) {
-                double whole = box[axis + 2], length = size[0].equals("auto") || axis >= size.length ? whole : length(size[axis], whole), from = box[axis] + length(place[axis], whole - length);
-                boolean repeats1 = repeat.equals("repeat") || repeat.equals(axis == 0 ? "repeat-x" : "repeat-y");
-                touches &= repeats1 || from < text[axis] + text[axis + 2] - 0.5 && from + length > text[axis] + 0.5;
-                covers &= from <= text[axis] + 0.5 && from + length >= text[axis] + text[axis + 2] - 0.5;
-            }
-            if (touches) out = painted(stops, out, covers);
-        }
-        return out;
-    }
-
-    /** 後ろの色 {@code under} に、色 {@code stops} のどれかを塗った色の全て。{@code covers} は、塗り残しが無いか。 */
-    private static List<double[]> painted(List<double[]> stops, List<double[]> under, boolean covers) {
-        Map<String, double[]> out = new TreeMap<>();
-        if (!covers) for (double[] each : under) out.put(text(each), each);
-        for (double[] stop : stops) for (double[] each : under) out.put(text(over(stop, each)), over(stop, each));
-        return List.copyOf(out.values());
-    }
-
-    /** 要素の四角（左・上・幅・高さ）。{@code inset} は 0 が枠の外、1 が枠の内、2 が中身。 */
-    private double[] box(Element el, int inset) {
-        DOMRect r = el.getBoundingClientRect();
-        double[] out = {r.getX(), r.getY(), r.getWidth(), r.getHeight()};
-        for (String kind : List.of("border-%s-width", "padding-%s").subList(0, inset)) {
-            double left = length(style(el).getPropertyValue(kind.formatted("left")), 0), top = length(style(el).getPropertyValue(kind.formatted("top")), 0);
-            out[0] += left;
-            out[1] += top;
-            out[2] -= left + length(style(el).getPropertyValue(kind.formatted("right")), 0);
-            out[3] -= top + length(style(el).getPropertyValue(kind.formatted("bottom")), 0);
-        }
-        return out;
-    }
-
-    private double[] inside(Element el) { return box(el, 2); }
-
-    private List<String> parts(Element el, String property) { return List.of(style(el).getPropertyValue(property).split(",\\s*(?![^()]*(?:\\([^()]*\\)[^()]*)*\\))")); }
-
-    private static String[] words(String css) { return css.trim().split("\\s+(?![^()]*\\))"); }
-
-    /** {@code 4px}・{@code 50%}・{@code calc(100% - 4px)} の長さ。 */
-    private static double length(String css, double whole) {
-        double out = 0;
-        Matcher each = Pattern.compile("([+-]?)\\s*([\\d.]+)(px|%)").matcher(css);
-        while (each.find()) out += (each.group(1).equals("-") ? -1 : 1) * Double.parseDouble(each.group(2)) * (each.group(3).equals("%") ? whole / 100 : 1);
-        return out;
-    }
-
-    private static List<double[]> colors(String css) {
-        List<double[]> out = new ArrayList<>();
-        Matcher each = COLOR.matcher(css);
-        while (each.find()) {
-            if (each.group().equals("transparent")) out.add(new double[4]);
-            else if (each.group().startsWith("#")) {
-                int rgb = Integer.parseInt(each.group().substring(1), 16);
-                out.add(new double[] {(rgb >> 16 & 255) / 255.0, (rgb >> 8 & 255) / 255.0, (rgb & 255) / 255.0, 1});
-            } else {
-                String[] p = each.group(1).split("[\\s,/]+");
-                out.add(new double[] {Double.parseDouble(p[0]) / 255, Double.parseDouble(p[1]) / 255, Double.parseDouble(p[2]) / 255, p.length > 3 ? Double.parseDouble(p[3]) : 1});
-            }
-        }
-        return out;
-    }
-
-    private static double[] over(double[] top, double[] under) {
-        double alpha = top[3] + under[3] * (1 - top[3]);
-        double[] out = {0, 0, 0, alpha > 0.999 ? 1 : alpha};
-        for (int i = 0; i < 3 && alpha > 0; i++) out[i] = (top[i] * top[3] + under[i] * under[3] * (1 - top[3])) / alpha;
-        return out;
-    }
-
-    private static double ratio(double[] a, double[] b) {
-        double x = light(a), y = light(b);
-        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-    }
-
-    private static double light(double[] c) { return 0.2126 * linear(c[0]) + 0.7152 * linear(c[1]) + 0.0722 * linear(c[2]); }
-
-    private static double linear(double v) { return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
-
-    private static String text(double[] c) { return "#%02x%02x%02x".formatted(Math.round(c[0] * 255), Math.round(c[1] * 255), Math.round(c[2] * 255)); }
 }

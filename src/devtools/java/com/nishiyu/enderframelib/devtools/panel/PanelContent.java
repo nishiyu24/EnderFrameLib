@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.gui.OwnPage;
 import com.nishiyu.enderframelib.devtools.DevTools;
+import com.nishiyu.enderframelib.devtools.DevToolsConfig;
 import com.nishiyu.enderframelib.devtools.page.OpenPage;
 import com.nishiyu.enderframelib.devtools.page.PageLayers;
 import com.nishiyu.enderframelib.devtools.page.ProblemLines;
@@ -122,6 +123,7 @@ final class PanelContent implements OwnPage.Listener {
         time = new TimeTab(clock, this::graph);
         times = new Lines("times", () -> null, this::pressTime);
         look = game = new GameLook(window);
+        put("style", DevToolsConfig.CURRENT.panelStyle());
         page.show(DevPanel.ID, "", 0, 0);
         page.keep();
         page.listener(this);
@@ -213,6 +215,7 @@ final class PanelContent implements OwnPage.Listener {
             look(again == null ? game : lookAt(again));
         }
         if (!chosenLook) follow(front);
+        put("style", DevToolsConfig.CURRENT.panelStyle()); // 設定の画面で替えたら、すぐ替わる
         edits.frame();
         showColors(edits.valueField());
         html.frame();

@@ -1,4 +1,9 @@
 {
+  "enderframelib_devtools.configuration.title": "EnderFrameLib DevTools の設定",
+  "enderframelib_devtools.configuration.category.panel": "パネル",
+  "enderframelib_devtools.configuration.panelTheme": "パネルのテーマ",
+  "enderframelib_devtools.configuration.panelTheme.tooltip": "F12 のパネルの見た目です。組み込みのテーマを全て選べるので、テーマを使うとどう見えるかも、パネルで確かめられます。コードと図の見た目は変わりません。",
+  "enderframelib_devtools.configuration.panelTheme.devtools": "DevTools（標準）",
   "itemGroup.enderframelib_devtools": "EnderFrame",
   "block.enderframelib_devtools.display_block": "ディスプレイブロック",
   "item.enderframelib_devtools.display_rod": "ディスプレイ制御棒",

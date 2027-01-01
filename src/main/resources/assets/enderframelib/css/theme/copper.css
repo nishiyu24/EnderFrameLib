@@ -10,8 +10,8 @@ body { background-color: transparent; }
 .mc-panel, .mc-window, dialog[open] { border: var(--pixel) solid #371a10; box-shadow: inset var(--pixel) var(--pixel) 0 #b46a4c, inset calc(-1 * var(--pixel)) calc(-1 * var(--pixel)) 0 #592b1c; }
 .mc-window > .mc-title { border-bottom: var(--pixel) solid #592b1c; }
 .mc-card, .markdown-alert-warning { background-color: #245247; box-shadow: inset var(--pixel) var(--pixel) 0 #3d7767, inset calc(-1 * var(--pixel)) calc(-1 * var(--pixel)) 0 #17392f; }
-.mc-btn { border: none; box-shadow: inset var(--pixel) var(--pixel) 0 rgba(255, 255, 255, 0.4), inset calc(-1 * var(--pixel)) calc(-1 * var(--pixel)) 0 rgba(60, 20, 5, 0.35), 0 0 0 var(--pixel) #371a10; margin: var(--pixel); }
-.mc-btn-danger, .mc-btn-danger:hover { background-color: #571a12; color: #ffd6cb; } .mc-btn-danger:hover { background-color: #6b2318; }
+.mc-btn { border: var(--pixel) solid #371a10; box-shadow: inset var(--pixel) var(--pixel) 0 rgba(255, 255, 255, 0.4), inset calc(-1 * var(--pixel)) calc(-1 * var(--pixel)) 0 rgba(60, 20, 5, 0.35); }
+.mc-btn-danger, .mc-btn-danger:hover { background-color: #571a12; color: #ffd6cb; } .mc-btn-danger:hover { background-color: #6b2318; } .mc-btn:hover { border-color: #371a10; }
 .mc-input { border: var(--pixel) solid; border-color: #371a10 #a35f43 #a35f43 #371a10; }
 .mc-slot { border-color: #371a10 #a35f43 #a35f43 #371a10; }
 .mc-menu, .mc-tooltip { border: var(--pixel) solid #17392f; background-color: #245247; }

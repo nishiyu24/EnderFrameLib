@@ -9,7 +9,7 @@
 .mc-panel, .mc-btn, .mc-btn-danger:hover { border-color: transparent; }
 .mc-btn, .mc-bar { border-radius: 999px; }
 .mc-btn { padding-left: 1.2em; padding-right: 1.2em; }
-.mc-input { border-color: transparent; border-width: 1px 6px; border-radius: 10px; }
+.mc-input { border-color: var(--field); border-width: 1px 6px; border-radius: 10px; }
 textarea.mc-input, .mc-card, pre { border-radius: 12px; }
 .mc-window, .mc-menu, .mc-tooltip, dialog[open] { border: none; box-shadow: 0 8px 28px rgba(110, 40, 62, 0.2); }
 .mc-window > .mc-title { padding: 0.8em 1.2em 0; border: none; }

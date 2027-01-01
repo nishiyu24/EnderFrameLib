@@ -4,8 +4,11 @@ import static net.minecraft.commands.Commands.literal;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
+import com.nishiyu.enderframelib.api.client.ConfigScreens;
+import com.nishiyu.enderframelib.api.config.EnderConfigManager;
 import com.nishiyu.enderframelib.client.PageTool;
 import com.nishiyu.enderframelib.devtools.DevTools;
+import com.nishiyu.enderframelib.devtools.DevToolsConfig;
 import com.nishiyu.enderframelib.devtools.client.desktop.LinuxDesktopScreen;
 import com.nishiyu.enderframelib.devtools.devkit.WebDevKitExporter;
 import com.nishiyu.enderframelib.devtools.panel.DevPanel;
@@ -24,6 +27,8 @@ public final class ClientTools {
 
     public static void init(ClientEvents events, ClientRegistration mod) {
         DisplaySurfaces.init();
+        EnderConfigManager.register(DevTools.MODID, DevToolsConfig.class, DevToolsConfig.CURRENT);
+        ConfigScreens.register(DevTools.MODID);
         FrameProfile profile = new FrameProfile();
         profile.listen(events);
         ProblemWatch problems = ProblemWatch.start(events);
