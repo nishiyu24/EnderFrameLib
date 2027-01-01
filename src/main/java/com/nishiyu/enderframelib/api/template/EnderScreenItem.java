@@ -11,7 +11,8 @@ import org.jetbrains.annotations.ApiStatus;
  * 手持ちの画面（タブレットなど）のひな形。セッション ID を {@code CustomData} の {@value #SESSION_KEY} に持ち、
  * クライアントの {@code Surfaces.item} がその面に Web 画面を描く。表示専用で、入力は受け付けない。
  *
- * <p>テンプレートで動かすときは、{@code EnderFrameAPI.showSurface} で持ち主に見せ、セッション ID にそのインスタンス ID を渡す。</p>
+ * <p>テンプレートで動かすときは、{@code EnderFrameAPI.showSurface} で持ち主に見せ、セッション ID にそのインスタンス ID を渡す。サーバーの HTML の
+ * ページを映すときは、{@code UIState.addSurfaceViewer} で持ち主に見せるか、だれが持っても見えるように {@code UIState.setPublic} で公開にする。</p>
  *
  * <p>モデル JSON は {@code "parent": "builtin/entity"} にし、{@code display} で一人称・三人称・GUI の位置を決める。</p>
  */

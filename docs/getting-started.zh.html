@@ -183,9 +183,16 @@ HUD；<code>/ef hud clear</code> 会移除服务器显示的所有 HUD。</p>
 board.loadFrom(() -&gt; renderBoard(server));  // the current content, every time it is asked
 </code></pre>
 <p><code>/reload</code> 也会重新读取这类页面和数据包页面，并把有变化的页面发送给正在查看的玩家。</p>
-<p>用 <code>/ef</code> 命令制作的全息和物品会随世界一起保存，包括它们显示的页面。当玩家
-失去查看页面的权限时，请对其状态调用 <code>hideFrom(player)</code>，并在
-<code>UiProvider.allowsPlayer</code> 中拒绝该玩家。</p>
+<p>带 ID 的页面由你向其显示的玩家共享。只有这些玩家可以查看、再次请求和使用它，直到他们退出游戏。
+仅仅知道或猜中 ID 的其他玩家什么也得不到。当世界中的屏幕显示该页面时，屏幕附近的玩家也可以查看和使用它。
+如果客户端只凭 ID 找到页面，例如会在玩家之间转手的物品上的页面，就必须把它设为公开。此后任何知道 ID 的人都能查看和使用它，
+所以不要放入私密内容：</p>
+<pre><code class="language-java">EnderFrameAPI.get().stateOf(Ui.html(&quot;&lt;p&gt;{{price}}&lt;/p&gt;&quot;).session(&quot;mymod:prices&quot;)).setPublic(true).set(&quot;price&quot;, 3);
+</code></pre>
+<p>用 <code>/ef</code> 命令制作的全息和物品会随世界一起保存，包括它们显示的页面。<code>/ef item bind</code> 和
+<code>/ef session load</code> 的页面是公开的；全息的页面只供其所在维度的玩家使用。</p>
+<p>当玩家失去查看页面的权限时，请对其状态调用 <code>hideFrom(player)</code>。如果页面是公开的，或显示在世界中的屏幕上，
+还要在 <code>UiProvider.allowsPlayer</code> 中拒绝该玩家，否则他仍能再次看到它。</p>
 <p>向频道的所有监听者发送实时数值（只发送
 有变化的键）：</p>
 <pre><code class="language-java">EnderFrameAPI.get().publish(&quot;mymod:stats&quot;, Map.of(&quot;kills&quot;, 12, &quot;coins&quot;, 300));
@@ -197,8 +204,8 @@ EnderFrameAPI.get().addSubscriptionCheck((player, channel) -&gt; player.hasPermi
 <p>这样注册的检查和 <code>UiProvider</code> 在整个游戏期间有效，切换世界也不会失效。对于每个
 服务器都会重新执行的代码（脚本、服务器启动时的处理），必须把 <code>RegistrationScope.SERVER</code> 作为第二个参数传入；这些
 注册会在服务器停止时移除。</p>
-<p>如果页面的 ID 由你指定，要决定谁可以使用它，请注册 <code>UiProvider</code> 并重写
-<code>allowsPlayer</code>。没有指定 ID 而打开的页面属于打开它的玩家，不需要这样做：</p>
+<p>要让公开的页面、显示在世界中屏幕上的页面或由其他代码打开的页面只供部分玩家使用，请注册 <code>UiProvider</code> 并重写
+<code>allowsPlayer</code>。它只能拒绝：返回 <code>true</code> 并不会向任何人显示页面。没有指定 ID 而打开的页面属于打开它的玩家，不需要这样做：</p>
 <pre><code class="language-java">// Once, from your mod's setup:
 EnderFrameAPI.get().registerProvider(new UiProvider() {
     @Override

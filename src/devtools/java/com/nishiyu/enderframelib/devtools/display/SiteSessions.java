@@ -89,7 +89,10 @@ public final class SiteSessions implements UiProvider {
             width = entry.pixelWidth();
             height = entry.pixelHeight();
         }
-        return UiOpener.loadUi(id, parsed.site(), width, height);
+        UIStateImpl page = UiOpener.loadUi(id, parsed.site(), width, height);
+        // アイテムはだれの手にも渡る。フローティング画面のページは、そのディメンションにいる人に、ホログラムとして見せる
+        if (page != null) page.setPublic(ITEM_KEY.equals(parsed.key()));
+        return page;
     }
 
     @Override

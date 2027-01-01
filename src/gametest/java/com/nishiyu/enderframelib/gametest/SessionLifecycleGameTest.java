@@ -26,6 +26,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -41,9 +42,18 @@ public class SessionLifecycleGameTest {
         MinecraftServer server = helper.getLevel().getServer();
         BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
         run(server, "ef hologram spawn saved_holo " + at.getX() + " " + at.getY() + " " + at.getZ() + " enderframelib:animation_test");
+        run(server, "ef session load saved_tablet enderframelib:animation_test");
         ServerPlayer player = player(helper);
 
         restart(server);
+        UiRequests.request(player, "saved_tablet"); // アイテムに映すページは公開。持っている人のクライアントが、ID で頼む
+        UIStateImpl tablet = UIStateManager.find("saved_tablet");
+        helper.assertTrue(tablet != null && tablet.isViewer(player), "the page of an item did not come back");
+        run(server, "ef session clear saved_tablet");
+        player.setServerLevel(server.getLevel(Level.NETHER));
+        UiRequests.request(player, "holo_saved_holo");
+        helper.assertTrue(!UIStateManager.find("holo_saved_holo").isViewer(player), "a player in another dimension got the page of the hologram");
+        player.setServerLevel(helper.getLevel());
         helper.assertTrue(HologramRegistry.ids().contains("saved_holo"), "the hologram was not saved");
         UiRequests.request(player, "holo_saved_holo");
         UIStateImpl page = UIStateManager.find("holo_saved_holo");

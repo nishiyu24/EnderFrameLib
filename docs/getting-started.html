@@ -185,9 +185,16 @@ which reads the HTML again when it is needed, or kept with <code>setPinned(true)
 board.loadFrom(() -&gt; renderBoard(server));  // the current content, every time it is asked
 </code></pre>
 <p><code>/reload</code> also reads such pages and datapack pages again, and sends those that changed to the players who see them.</p>
-<p>Holograms and items made with the <code>/ef</code> commands are saved with the world, together with the UI they show. When a player
-loses the right to see a page, call <code>hideFrom(player)</code> on its state and refuse the player in
-<code>UiProvider.allowsPlayer</code>.</p>
+<p>A page with an id is shared by the players you show it to. Only they can see it, ask for it again and use it, until they log out.
+Another player who knows or guesses the id gets nothing. While a screen in the world shows the page, the players near that screen
+can see and use it too. A page that the client finds by its id alone, such as one on an item that changes hands, must be made
+public. Then everyone who knows the id can see and use it, so leave private things out of it:</p>
+<pre><code class="language-java">EnderFrameAPI.get().stateOf(Ui.html(&quot;&lt;p&gt;{{price}}&lt;/p&gt;&quot;).session(&quot;mymod:prices&quot;)).setPublic(true).set(&quot;price&quot;, 3);
+</code></pre>
+<p>Holograms and items made with the <code>/ef</code> commands are saved with the world, together with the UI they show. The pages of
+<code>/ef item bind</code> and <code>/ef session load</code> are public; the page of a hologram is for the players in its dimension.</p>
+<p>When a player loses the right to see a page, call <code>hideFrom(player)</code> on its state. If the page is public or on a screen in the
+world, also refuse the player in <code>UiProvider.allowsPlayer</code>, or the player can come back to it.</p>
 <p>Pushing live values to every subscriber of a channel (only changed keys go on
 the wire):</p>
 <pre><code class="language-java">EnderFrameAPI.get().publish(&quot;mymod:stats&quot;, Map.of(&quot;kills&quot;, 12, &quot;coins&quot;, 300));
@@ -199,8 +206,9 @@ EnderFrameAPI.get().addSubscriptionCheck((player, channel) -&gt; player.hasPermi
 <p>Checks and UI providers registered this way last for the whole game, across worlds. Code that runs again for every
 server (a script, a server-started handler) must pass <code>RegistrationScope.SERVER</code> as the second argument; those
 registrations are dropped when the server stops.</p>
-<p>To decide who may use a UI whose id you chose, register a <code>UiProvider</code> and override
-<code>allowsPlayer</code>. A page opened without an id belongs to the player it was opened for and needs none of this:</p>
+<p>To let only some players use a page that is public, on a screen in the world or opened by other code, register a
+<code>UiProvider</code> and override <code>allowsPlayer</code>. It can only refuse: <code>true</code> does not show the page to anyone.
+A page opened without an id belongs to the player it was opened for and needs none of this:</p>
 <pre><code class="language-java">// Once, from your mod's setup:
 EnderFrameAPI.get().registerProvider(new UiProvider() {
     @Override

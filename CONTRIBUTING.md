@@ -152,6 +152,9 @@ Mixin を足したら、26 の一覧（`src/mc/26/resources/enderframelib.mixins
   クライアントの要求は `mayRequest`、操作は `mayAct`、サーバーが決めて見せるときは `mayShow`（`UiRequests`・`UiOpener` が呼ぶ）。
   本人専用の UI の持ち主と、提供元の `UiProvider.allowsPlayer` もこの中で聞くので、入口ごとに聞かない。ID を受け持つ提供元が
   複数あれば全員の許可が要り、例外は断ったとみなす。
+- **ID は秘密ではない。** ID を知っているだけの人に、ページも操作も渡さない（EF1-15）。渡すのは、サーバーが見せた人、映しているワールドの画面の
+  近くの人、作り手が `UIState.setPublic` で公開と書いたページだけ。登録簿に無いページは、戻してから `UiAccess` にもう一度聞く。クライアントが ID
+  だけで見つける物（アイテムなど）を足すときは、そのページを公開にするかを決める。
 - **ブロックの ID（`block:<ディメンション>/x,y,z`）は `Ui.Template.blockInstanceId` でだけ作る。** 同じディメンションの近くの
   プレイヤーにだけ許す。ワールドの画面に映っているほかのページは `PlacedScreens` が場所を覚え、距離は `ScreenReach` で測る。サーバーが
   見せた人は離れていても使える。

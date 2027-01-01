@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.server;
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.WebActionReceiver;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
+import com.nishiyu.enderframelib.network.UiPlacement;
 import com.nishiyu.enderframelib.server.state.PlacedScreens;
 import com.nishiyu.enderframelib.server.state.ScreenReach;
 import com.nishiyu.enderframelib.server.state.UIStateImpl;
@@ -28,14 +29,16 @@ public final class UiRequests {
 
     private UiRequests() {}
 
-    /** 映そうとしている UI のページを渡す。見せてよいと分かってから、作り直しと閲覧者への登録をする（I-7）。 */
+    /**
+     * 映そうとしている UI のページを渡す。見せてよいと分かってから、作り直しと閲覧者への登録をする（I-7）。サーバーが出したホログラムのページは、
+     * 出したとき・ログインしたときと同じに、サーバーが見せる（作り直されたページには、招いた人が残っていない）。
+     */
     public static void request(ServerPlayer player, String id) {
-        if (!UiAccess.mayRequest(player, id)) {
-            EnderFrameLib.LOGGER.debug("UI の要求を拒否しました: {}", id);
-            return;
-        }
-        UIStateImpl state = UiOpener.findOrRestore(player, id);
-        if (state != null) state.answer(player);
+        boolean hologram = HologramRegistry.isShownTo(player, id) && UiAccess.mayShow(player, id, true);
+        UIStateImpl state = hologram || UiAccess.mayRequest(player, id) ? UiOpener.findOrRestore(player, id) : null;
+        if (state != null && state.hasPage() && hologram) state.show(player, UiPlacement.CONTENT);
+        else if (state != null && UiAccess.mayRequest(player, id)) state.answer(player); // 戻したページを渡してよいかは、戻すまで分からない
+        else EnderFrameLib.LOGGER.debug("UI の要求に応えません: {}", id);
     }
 
     /**
@@ -54,11 +57,14 @@ public final class UiRequests {
         // UI を持たない画面（メニューにだけ結びついた下流の画面）には、守る対象が無い。開いているメニューの stillValid が唯一の検査
         if (id.isEmpty()) return isShort(packet) && toMenu(player, packet, payload);
 
-        if (!UiAccess.mayAct(player, id)) {
+        // 登録簿に無いページは、戻してからもう一度確かめる（戻さずに提供元へ渡すと、見せていない人の操作が届く）
+        UIStateImpl known = UIStateManager.find(id);
+        boolean allowed = UiAccess.mayAct(player, id);
+        UIStateImpl state = allowed && known == null ? UiOpener.findOrRestore(player, id) : known;
+        if (!allowed || state != known && !UiAccess.mayAct(player, id)) {
             EnderFrameLib.LOGGER.debug("操作を拒否しました: ui={} action={}", id, packet.action());
             return false;
         }
-        UIStateImpl state = UIStateManager.find(id);
         if (state != null) {
             if (!state.declares(packet.action())) return false;
             state.join(player);

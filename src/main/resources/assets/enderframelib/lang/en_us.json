@@ -162,5 +162,6 @@
   "commands.enderframelib.hologram.list": "§b[Active Holograms (%s)]§r",
   "commands.enderframelib.hologram.list.row": " - %s [%s] (%s) size=%sx%s session=%s",
   "commands.enderframelib.item.not_held": "The target player(s) are not holding an item in the main hand",
-  "commands.enderframelib.item.bound": "Bound session '%s' to the held item of %s player(s)"
+  "commands.enderframelib.item.bound": "Bound session '%s' to the held item of %s player(s)",
+  "commands.enderframelib.item.not_public": "Only these players see it, until they log out: the page of session '%s' is not public. Pages loaded with /ef item bind or /ef session load are public; for its own page, a mod calls setPublic(true)"
 }

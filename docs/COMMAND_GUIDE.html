@@ -202,6 +202,8 @@
 # 手に持っているアイテムにセッションをバインド
 /ef item session shared_radar @s
 </code></pre>
+<p>アイテムは人の手に渡るので、<code>/ef item bind</code> と <code>/ef session load</code> で読み込んだページは公開です。セッションIDを知っている人は、だれでも見て使えます。人に見せたくない値を <code>/ef state set</code> で入れないでください。</p>
+<p><code>/ef item session</code> に、公開でないページ（<code>/ef open</code>・<code>/ef hud set</code> のページや、MOD のページ）を指定すると、対象のプレイヤーにだけ、ログアウトするまで見えます。そのことは返事で分かります。</p>
 <hr />
 <h3>3.6 ページに出す値（<code>state</code>）</h3>
 <p>開いている画面・HUD・ブロックスクリーン・ホログラム・手持ちアイテムのどれでも、ページが持つ値（<code>UIState</code>）を同じ命令で替えます。ページの HTML は書き換えず、値を出す所をページに書いておきます。替えた値だけがクライアントへ届きます。</p>

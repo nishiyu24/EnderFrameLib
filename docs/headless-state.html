@@ -187,6 +187,9 @@ Surfaces.hologram(&quot;lobby&quot;, Hologram.at(&quot;lobby&quot;, new Vec3(x, 
 // make the hologram a menu you aim at and click (hover, buttons, drags; a text field opens the same invisible input as on a block screen)
 Surfaces.hologram(&quot;lobby&quot;, Hologram.at(&quot;lobby&quot;, pos, 2f, 1.125f).asBillboard().asInteractive());
 </code></pre>
+<p>A page that the server holds as HTML (<code>Ui.html</code>, <code>Ui.datapack</code>) works here too, but a client that only knows its id does not
+get it. Show it to the players you choose with <code>state.addSurfaceViewer(player, 640, 360)</code>, or call
+<code>state.setPublic(true)</code> if everyone who comes across the id may see and use it.</p>
 <p>A hologram stands upright and faces south until you turn it. <code>withYaw(90)</code> faces west, and <code>withTilt</code> lets it face up or
 down, as the head of a player does: 90 straight down, -90 straight up. A click lands where the player aims, however the page is tilted:</p>
 <pre><code class="language-java">Surfaces.hologram(&quot;desk&quot;, Hologram.at(&quot;desk&quot;, pos, 1f, 1f).withYaw(180).withTilt(-60, 0).asInteractive()); // a desk you look down on

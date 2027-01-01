@@ -144,6 +144,7 @@
 <tr><td><code>setPinned(pinned)</code></td><td>Keeps the page also when nobody looks at it.</td></tr>
 <tr><td><code>addViewer(player)</code><br /><code>removeViewer(player)</code></td><td>Opens the page for a player, or closes it.</td></tr>
 <tr><td><code>addSurfaceViewer(player, width, height)</code></td><td>Shows it on a surface in the world, without a screen.</td></tr>
+<tr><td><code>setPublic(isPublic)</code></td><td>Lets everyone who knows the id see and use the page. Otherwise only the players you showed it to can, and those near a screen in the world that shows it.</td></tr>
 <tr><td><code>hideFrom(player)</code></td><td>Takes the page away from a player in all places.</td></tr>
 <tr><td><code>viewers()</code></td><td>The players who see it now.</td></tr>
 <tr><td><code>hasChanges()</code><br /><code>flush()</code></td><td>Whether something waits to be sent, and sending it now. The library sends at the end of each tick.</td></tr>

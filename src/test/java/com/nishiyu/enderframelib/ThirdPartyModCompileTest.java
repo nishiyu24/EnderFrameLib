@@ -270,6 +270,7 @@ class ThirdPartyModCompileTest {
                     if (!api.isInstalledFor(player)) return;
                     UIState state = api.open(player, Ui.html("<p data-bind='text: hp'></p>").session("example:stats").allowZoom());
                     if (state != null) state.set("hp", 20).set("tool", player.getMainHandItem()).setAccessValidator(p -> p == player);
+                    api.stateOf(Ui.html("<p>{{price}}</p>").session("example:tablet")).setPublic(true).set("price", 3);
                     String tool = ItemText.of(player.getMainHandItem(), player.registryAccess());
                     if (tool.length() < ItemText.MAX_LENGTH) api.publish("example:tools", Map.of(player.getStringUUID(), tool));
                     SimpleContainer box = new SimpleContainer(3);

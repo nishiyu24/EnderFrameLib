@@ -272,7 +272,7 @@ public final class MoneyHud {
 </code></pre>
 <ul>
 <li>HUD のページの高さは、いつも CSS の 720 ピクセルです。幅はウィンドウの形で決まります。<code>position: fixed</code> で場所を決めてください。</li>
-<li>HUD に固有の ID を付けます。そうすると、ほかの MOD の HUD と一緒に出ます。</li>
+<li>HUD に固有の ID を付けます。そうすると、ほかの MOD の HUD と一緒に出ます。ページが届くのは見せたプレイヤーだけで、ほかの人が ID を言い当てても届きません。</li>
 <li><code>EnderFrameAPI.get().clearHud(player, id)</code> で消します。</li>
 </ul>
 

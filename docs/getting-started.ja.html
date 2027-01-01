@@ -184,9 +184,16 @@ HTML をもう一度読みます。<code>setPinned(true)</code> で残すこと�
 board.loadFrom(() -&gt; renderBoard(server));  // the current content, every time it is asked
 </code></pre>
 <p><code>/reload</code> でも、このようなページとデータパックのページを読み直し、変わったものを、見ているプレイヤーへ送ります。</p>
-<p><code>/ef</code> のコマンドで作ったホログラムとアイテムは、出しているページと一緒に、ワールドに保存されます。プレイヤーが
-ページを見る権利を失ったときは、その状態の <code>hideFrom(player)</code> を呼び、
-<code>UiProvider.allowsPlayer</code> で断ってください。</p>
+<p>ID を付けたページは、見せたプレイヤー全員で 1 つです。見て、頼み直して、使えるのは、見せたプレイヤーだけです（ログアウトまで）。
+ID を知っているか、言い当てただけのプレイヤーには、何も届きません。ワールドの画面に映っている間は、その画面の近くのプレイヤーも、見て使えます。
+人の手に渡るアイテムのページのように、クライアントが ID だけで見つけるページは、公開にします。ID を知っている人は、だれでも見て使えるようになるので、
+人に見せたくない物は入れないでください。</p>
+<pre><code class="language-java">EnderFrameAPI.get().stateOf(Ui.html(&quot;&lt;p&gt;{{price}}&lt;/p&gt;&quot;).session(&quot;mymod:prices&quot;)).setPublic(true).set(&quot;price&quot;, 3);
+</code></pre>
+<p><code>/ef</code> のコマンドで作ったホログラムとアイテムは、出しているページと一緒に、ワールドに保存されます。<code>/ef item bind</code> と
+<code>/ef session load</code> のページは公開です。ホログラムのページは、そのディメンションにいるプレイヤーのものです。</p>
+<p>プレイヤーがページを見る権利を失ったときは、その状態の <code>hideFrom(player)</code> を呼びます。公開のページと、ワールドの画面に映っているページは、
+<code>UiProvider.allowsPlayer</code> でも断ってください。断らないと、プレイヤーはまた見られます。</p>
 <p>チャンネルを見ている全員に、今の値を送るには、こう書きます（変わった値だけが
 送られます）。</p>
 <pre><code class="language-java">EnderFrameAPI.get().publish(&quot;mymod:stats&quot;, Map.of(&quot;kills&quot;, 12, &quot;coins&quot;, 300));
@@ -198,8 +205,9 @@ EnderFrameAPI.get().addSubscriptionCheck((player, channel) -&gt; player.hasPermi
 <p>こうして登録した判定と <code>UiProvider</code> は、ワールドを移っても、ゲームが終わるまで続きます。サーバーごとに
 もう一度動くコード（スクリプトや、サーバーの開始の処理）では、2 つ目の引数に <code>RegistrationScope.SERVER</code> を渡してください。その登録は、
 サーバーが止まると外れます。</p>
-<p>自分で ID を決めたページを、誰が使ってよいかは、<code>UiProvider</code> を登録し、
-<code>allowsPlayer</code> を上書きして決めます。ID を付けずに開いたページは、開いたプレイヤーのものなので、これは要りません。</p>
+<p>公開のページ、ワールドの画面に映っているページ、ほかのコードが開くページを、一部のプレイヤーだけに使わせるには、<code>UiProvider</code> を登録し、
+<code>allowsPlayer</code> を上書きします。できるのは断ることだけで、<code>true</code> を返しても、見せたことにはなりません。ID を付けずに開いたページは、
+開いたプレイヤーのものなので、これは要りません。</p>
 <pre><code class="language-java">// Once, from your mod's setup:
 EnderFrameAPI.get().registerProvider(new UiProvider() {
     @Override

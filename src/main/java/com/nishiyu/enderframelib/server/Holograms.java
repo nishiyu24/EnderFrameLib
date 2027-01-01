@@ -24,9 +24,17 @@ public final class Holograms {
     /** ページの名前だけで出したホログラム {@code id} の、そのホログラムのために作るページの ID。 */
     public static String ownSession(String id) { return "holo_" + id; }
 
-    /** ホログラム {@code id} のためのページを用意する。サーバーに無いページなら null。 */
+    /** {@code sessionId} が、今出ているホログラムのどれかのために作るページか。 */
+    static boolean isOwnSession(String sessionId) {
+        String prefix = ownSession("");
+        return sessionId.startsWith(prefix) && HologramRegistry.ids().contains(sessionId.substring(prefix.length()));
+    }
+
+    /** ホログラム {@code id} のためのページを用意する。見るのは、そのディメンションにいる人だけ。サーバーに無いページなら null。 */
     public static @Nullable UIStateImpl loadOwnPage(MinecraftServer server, String id, ResourceLocation uiId, int width, int height) {
-        return UiOpener.loadSavedUi(server, ownSession(id), uiId, width, height);
+        UIStateImpl state = UiOpener.loadSavedUi(server, ownSession(id), uiId, width, height);
+        if (state != null) state.setPublic(false);
+        return state;
     }
 
     /**

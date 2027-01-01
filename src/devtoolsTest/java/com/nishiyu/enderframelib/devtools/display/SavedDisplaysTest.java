@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.server.EnderFrameServerState;
+import com.nishiyu.enderframelib.server.state.UIStateImpl;
 import com.nishiyu.enderframelib.server.state.UiIds;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -34,6 +36,18 @@ class SavedDisplaysTest {
         assertNull(SiteSessions.parse("efsite:item"));
         assertNull(SiteSessions.parse("efsite::testmod:x"));
         assertNull(SiteSessions.parse("screen_overworld_0_0_0"));
+    }
+
+    /** アイテムはだれの手にも渡り、持っている人のクライアントが ID で頼む（EF1-15）。 */
+    @Test
+    @DisplayName("空アイテムに映すサイトのページは、公開にする")
+    void thePageOfABlankItemIsPublic() {
+        ResourceLocation site = ResourceLocation.parse("enderframelib_devtools:enderframe_ui/panel.html"); // JAR にあるページならどれでもよい
+        try {
+            assertTrue(((UIStateImpl) SiteSessions.ensureLoaded(SiteSessions.itemSession(site))).isPublic());
+        } finally {
+            EnderFrameServerState.clearAll();
+        }
     }
 
     @Test

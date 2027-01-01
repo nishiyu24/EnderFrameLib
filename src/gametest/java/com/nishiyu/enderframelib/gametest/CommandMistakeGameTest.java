@@ -15,6 +15,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -78,6 +81,12 @@ public class CommandMistakeGameTest {
         fails(helper, bad, "ef hud clear " + name + " nobody_has_this", "Session not found");
         fails(helper, bad, "ef item bind " + PAGE + " " + name + " 96 64 mistake_item", "not holding");
         if (UIStateManager.find("mistake_item") != null) bad.add("item bind: 何も持っていないのに、ページを作った");
+        // 公開でないページは、渡した相手の手では空になる（EF1-15）。黙って結ばない
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+        run(helper, "ef open " + name + " " + PAGE + " 96 64 mistake_private");
+        String shared = run(helper, "ef item session mistake_private " + name), bound = run(helper, "ef item bind " + PAGE + " " + name + " 96 64 mistake_item");
+        if (!shared.startsWith("成功") || !shared.contains("is not public")) bad.add("item session: 公開でないことを言わない: " + shared);
+        if (!bound.startsWith("成功") || bound.contains("is not public")) bad.add("item bind: " + bound);
         EnderFrameServerState.onPlayerLogout(player);
         player.connection.disconnect(Component.literal("gametest done"));
 

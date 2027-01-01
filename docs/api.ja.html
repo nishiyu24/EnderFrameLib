@@ -144,6 +144,7 @@
 <tr><td><code>setPinned(pinned)</code></td><td>誰も見ていなくても、ページを残す。</td></tr>
 <tr><td><code>addViewer(player)</code><br /><code>removeViewer(player)</code></td><td>プレイヤーにページを開く・閉じる。</td></tr>
 <tr><td><code>addSurfaceViewer(player, width, height)</code></td><td>画面を開かず、ワールドの面に見せる。</td></tr>
+<tr><td><code>setPublic(isPublic)</code></td><td>ID を知っている人なら、だれでも見て使えるようにする。呼ばなければ、見せたプレイヤーと、映しているワールドの画面の近くのプレイヤーだけ。</td></tr>
 <tr><td><code>hideFrom(player)</code></td><td>そのプレイヤーの全ての場所からページを消す。</td></tr>
 <tr><td><code>viewers()</code></td><td>今見ているプレイヤー。</td></tr>
 <tr><td><code>hasChanges()</code><br /><code>flush()</code></td><td>まだ送っていない変更があるか・今すぐ送る。ふつうは tick の終わりに送られる。</td></tr>

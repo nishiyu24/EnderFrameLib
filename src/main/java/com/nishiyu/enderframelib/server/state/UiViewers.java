@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.server.state;
 
+import com.nishiyu.enderframelib.EnderFrameLib;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
@@ -9,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 1 つの {@link UIStateImpl} を見ている人と、見せてよい人。リスポーンで {@link ServerPlayer} が替わっても同じ人なので、UUID で引く。見始めたことと
@@ -52,6 +54,9 @@ final class UiViewers {
     private final Set<UUID> invited = ConcurrentHashMap.newKeySet();
     /** この人だけの UI（ほかの人は要求も操作もできず、見終わったら捨てる）。 */
     private volatile @Nullable UUID owner;
+    /** 作り手が、ID を知る人なら見てよいと決めた（{@code UIState#setPublic}）。 */
+    private volatile boolean open;
+    private final AtomicBoolean warnedStranger = new AtomicBoolean();
 
     UiViewers(UIStateImpl page) {
         this.page = page;
@@ -142,6 +147,22 @@ final class UiViewers {
 
     boolean isInvited(ServerPlayer player) {
         return invited.contains(player.getUUID());
+    }
+
+    void setOpen(boolean open) {
+        this.open = open;
+    }
+
+    boolean isOpen() {
+        return open;
+    }
+
+    /** 見せていない人が頼んできたので断った。作り手の書き忘れかもしれないので、1 度だけ知らせる（ID を探る人に、記録を増やさせない）。 */
+    void refusedStranger() {
+        if (warnedStranger.compareAndSet(false, true)) {
+            EnderFrameLib.LOGGER.warn("[EnderFrameLib] a player asked for UI '{}' by its id, but the server has not shown it to that player, so they got nothing. "
+                    + "If anyone who knows the id may see it, call setPublic(true); otherwise show it with open, hud or addViewer (logged once)", page.instanceId());
+        }
     }
 
     void setOwner(@Nullable ServerPlayer player) {

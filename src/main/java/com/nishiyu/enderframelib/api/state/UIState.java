@@ -206,6 +206,26 @@ public interface UIState extends AutoCloseable {
     // ------------------------------------------------------------------ viewers
 
     /**
+     * Lets every player whose client asks for the id of this UI see the page and use it. Without this, a page is only for
+     * the players the server showed it to ({@link #addViewer}, {@link #addSurfaceViewer}, {@code EnderFrameAPI.open} and
+     * {@code hud}, a hologram the server placed) and, while a screen in the world shows it, for the players near that
+     * screen. Knowing the id is not enough.
+     *
+     * <p>Call it for a page that clients find by its id alone: on an item that changes hands, in a hologram or a screen that
+     * the client makes, or one that {@code UiProvider.provide} brings back. When only some players may see it,
+     * refuse the others in {@code UiProvider.allowsPlayer}, which is asked for public pages too. While a screen in the world
+     * shows a public page, it is still only for the players near that screen and those the server showed it to.</p>
+     *
+     * <p>{@code false} takes it back: players who see the page only because it was public no longer do.</p>
+     *
+     * @return this state, for chaining
+     * @throws IllegalStateException if this state shows a client template (those are only for the players they are shown to)
+     */
+    @ApiStatus.AvailableSince("2.0")
+    @NotNull
+    UIState setPublic(boolean isPublic);
+
+    /**
      * Opens this UI as a screen for a player. The player immediately receives the page and the current values, and from
      * then on every change. Nothing opens when the UI belongs to another player or a {@code UiProvider} refuses this one.
      *
@@ -231,8 +251,8 @@ public interface UIState extends AutoCloseable {
 
     /**
      * Stops showing this UI to {@code player}: its screen, HUD or surface goes away and no more updates are sent. Call it
-     * when the player loses the right to see it. The player's client can ask for a page again, so also refuse the player
-     * in {@code UiProvider.allowsPlayer}.
+     * when the player loses the right to see it. The player can come back to a page that is public ({@link #setPublic}) or
+     * on a screen near them, so for such a page also refuse the player in {@code UiProvider.allowsPlayer}.
      */
     void hideFrom(@NotNull ServerPlayer player);
 
@@ -255,9 +275,9 @@ public interface UIState extends AutoCloseable {
 
     /**
      * Registers a handler for an action sent from the UI, such as a button with
-     * {@code onclick="server:<actionName>"}. Only players who are viewers of this state
-     * can trigger it (a page in the world: also players near its screen), and the payload comes from the client, so do
-     * not trust it. An action with a handler is given to the handler only; one without goes to the open menu, the
+     * {@code onclick="server:<actionName>"}. Only players the server showed this UI to can trigger it, those near the
+     * screen in the world that shows its page, and, if the page is public ({@link #setPublic}), everyone who knows the id.
+     * The payload comes from the client, so do not trust it. An action with a handler is given to the handler only; one without goes to the open menu, the
      * block entity of the screen and the {@code UiProvider} of the id.
      *
      * @param actionName the action name, without a value: for {@code onclick="server:buy:sword"} it is {@code "buy"}

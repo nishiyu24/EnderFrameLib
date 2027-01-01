@@ -272,7 +272,7 @@ public final class MoneyHud {
 </code></pre>
 <ul>
 <li>HUD 页面的高度始终是 720 个 CSS 像素，宽度由窗口形状决定。用 <code>position: fixed</code> 来放置内容。</li>
-<li>给 HUD 一个自己的 ID，它就能与其他模组的 HUD 同时显示。</li>
+<li>给 HUD 一个自己的 ID，它就能与其他模组的 HUD 同时显示。只有你向其显示的玩家会收到页面，即使别人猜中了 ID 也收不到。</li>
 <li>用 <code>EnderFrameAPI.get().clearHud(player, id)</code> 移除它。</li>
 </ul>
 

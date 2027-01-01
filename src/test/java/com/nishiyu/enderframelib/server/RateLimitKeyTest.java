@@ -80,7 +80,7 @@ class RateLimitKeyTest {
     }
 
     private void page(String sessionId) {
-        UIStateManager.getOrCreatePage(sessionId).loadHtml(PAGE);
+        UIStateManager.getOrCreatePage(sessionId).loadHtml(PAGE).setPublic(true);
     }
 
     private void watch(double radius, long now) {

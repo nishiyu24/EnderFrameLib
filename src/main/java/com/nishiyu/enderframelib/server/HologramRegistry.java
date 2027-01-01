@@ -141,6 +141,14 @@ public final class HologramRegistry {
         return ACTIVE.size();
     }
 
+    /** ページ {@code sessionId} を映すホログラムが、{@code player} の今いるディメンションに出ているか。 */
+    static boolean isShownTo(ServerPlayer player, String sessionId) {
+        for (ServerHologram holo : ACTIVE.values()) {
+            if (holo.page().sessionId().equals(sessionId) && holo.isIn(player.level().dimension())) return true;
+        }
+        return false;
+    }
+
     /** {@code player} に見せる（見えない所にいれば、消させる）。映すページがサーバーに在れば、先に渡す。 */
     static void show(ServerPlayer player, ServerHologram hologram) {
         ResourceKey<Level> dimension = player.level().dimension();

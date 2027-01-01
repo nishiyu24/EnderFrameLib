@@ -416,6 +416,21 @@ public class UIStateImpl implements UIState {
         return this;
     }
 
+    @Override
+    public @NotNull UIState setPublic(boolean isPublic) {
+        requirePage();
+        boolean takenBack = viewers.isOpen() && !isPublic;
+        viewers.setOpen(isPublic);
+        if (takenBack) {
+            for (ServerPlayer player : viewers.players()) if (!isInvited(player) && !UiAccess.isNear(player, instanceId, false)) hideFrom(player);
+        }
+        return this;
+    }
+
+    public boolean isPublic() { return viewers.isOpen(); }
+
+    void refusedStranger() { viewers.refusedStranger(); }
+
     private UiPage requirePage() {
         if (page == null) {
             throw new IllegalStateException("UI state '" + instanceId + "' shows the template '" + templateId + "'; its page is the client's");
@@ -473,8 +488,8 @@ public class UIStateImpl implements UIState {
     }
 
     /**
-     * サーバーが決めて {@code player} に見せる: 閲覧者に足し、ページと今の値を全部送る。ワールドの画面に映っているページでも、見せた人には離れた
-     * 場所からの閲覧と操作を許す（ログアウトまで）。
+     * サーバーが決めて {@code player} に見せる: 閲覧者に足し、ページと今の値を全部送る。見せた人には、後から頼み直すことと、ワールドの画面から
+     * 離れた場所での閲覧と操作も許す（ログアウトまで）。
      *
      * @return 見せられなければ（本人専用・提供元が断った・ページが大きすぎる・閉じた）false
      */

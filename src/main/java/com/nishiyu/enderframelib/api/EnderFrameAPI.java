@@ -24,10 +24,10 @@ import java.util.function.BiConsumer;
  *
  * <p>Every UI is a {@link UIState} with an id. One opened through {@link #open} or {@link #hud} without an id
  * <em>belongs</em> to the player it was opened for: no other player can see it or send actions to it, and it is closed
- * when the player closes it. A UI with an id is shared. A template can only be seen and used by the players the server
- * showed it to. An HTML page with an id can also be requested by a client that knows the id; while a world screen shows
- * it, only by players near that screen. On top of that, every {@link UiProvider} that matches the id must allow the
- * player.</p>
+ * when the player closes it. A UI with an id is shared by the players the server showed it to: only they can see it, ask
+ * for it again and use it, until they log out. Knowing the id is not enough, unless you call {@link UIState#setPublic} for
+ * an HTML or datapack page. While a screen in the world shows such a page, the players near that screen can see and use it
+ * too. On top of that, every {@link UiProvider} that matches the id must allow the player.</p>
  */
 @ApiStatus.AvailableSince("1.0")
 public interface EnderFrameAPI {
@@ -196,7 +196,8 @@ public interface EnderFrameAPI {
      * player tracking its chunk; for a page the server supplies, the library learns which screen shows it, which decides
      * who may view and use it and which block entity receives its actions. Screens are also read each time their
      * chunk is sent to a player, so you only need this for later changes ({@code EnderScreenBlockEntity} calls it
-     * itself). Does nothing for other block entities.
+     * itself); without it, the players who already have the chunk do not get the new page. Does nothing for other block
+     * entities.
      */
     void refreshSurface(@NotNull BlockEntity be);
 

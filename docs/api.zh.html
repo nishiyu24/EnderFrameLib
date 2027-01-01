@@ -144,6 +144,7 @@
 <tr><td><code>setPinned(pinned)</code></td><td>即使没人查看也保留页面。</td></tr>
 <tr><td><code>addViewer(player)</code><br /><code>removeViewer(player)</code></td><td>为玩家打开或关闭页面。</td></tr>
 <tr><td><code>addSurfaceViewer(player, width, height)</code></td><td>不打开界面，而是在世界中的表面上显示。</td></tr>
+<tr><td><code>setPublic(isPublic)</code></td><td>让任何知道 ID 的人都能查看和使用页面。否则只有你向其显示的玩家，以及显示该页面的世界屏幕附近的玩家可以。</td></tr>
 <tr><td><code>hideFrom(player)</code></td><td>从该玩家的所有位置移除页面。</td></tr>
 <tr><td><code>viewers()</code></td><td>当前查看的玩家。</td></tr>
 <tr><td><code>hasChanges()</code><br /><code>flush()</code></td><td>是否有待发送的更改，以及立即发送。通常在每个 tick 结束时发送。</td></tr>

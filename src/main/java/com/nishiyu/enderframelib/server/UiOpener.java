@@ -204,9 +204,13 @@ public final class UiOpener {
         return serverPage(uiId) != null ? (UIStateImpl) page(id, null, uiId, width, height) : null;
     }
 
-    /** {@link #loadUi} に加えて、サーバーを起動し直しても同じ ID で見られるように、ワールドに覚える（アイテム・ホログラムなど、ID だけがワールドに残るもの）。 */
+    /**
+     * {@link #loadUi} に加えて、サーバーを起動し直しても同じ ID で見られるように、ワールドに覚える（アイテム・ホログラムなど、ID だけがワールドに
+     * 残るもの）。アイテムはだれの手にも渡るので、ページは公開にする（EF1-15）。
+     */
     public static @Nullable UIStateImpl loadSavedUi(MinecraftServer server, String id, ResourceLocation uiId, int width, int height) {
         UIStateImpl state = loadUi(id, uiId, width, height);
+        if (state != null) state.setPublic(true);
         SavedDisplays saved = state != null ? SavedDisplays.of(server) : null;
         if (saved != null) saved.putPage(id, new SavedDisplays.Page(uiId, width, height));
         return state;
@@ -214,15 +218,17 @@ public final class UiOpener {
 
     /**
      * 登録簿の状態。無ければ、コマンドで出したページの保存（{@link SavedDisplays}）、次に提供元から戻す（保存にある ID・提供元が知っている ID だけ。
-     * クライアントの頼みで、知らない ID の UI を作らない）。
+     * クライアントの頼みで、知らない ID の UI を作らない）。戻したページを渡してよいかは、呼び手が {@link UiAccess} に聞く。
      */
     static @Nullable UIStateImpl findOrRestore(ServerPlayer player, String id) {
         UIStateImpl state = UIStateManager.find(id);
         if (state != null) return state;
         SavedDisplays saved = SavedDisplays.of(player.server);
         SavedDisplays.Page page = saved != null ? saved.page(id) : null;
-        if (page != null) return loadUi(id, page.ui(), page.width(), page.height());
-        return UiProviders.provide(id);
+        if (page == null) return UiProviders.provide(id);
+        state = loadUi(id, page.ui(), page.width(), page.height());
+        if (state != null) state.setPublic(!Holograms.isOwnSession(id));
+        return state;
     }
 
     // ------------------------------------------------------------------ 名前

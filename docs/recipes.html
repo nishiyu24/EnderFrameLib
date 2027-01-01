@@ -272,7 +272,7 @@ public final class MoneyHud {
 </code></pre>
 <ul>
 <li>A HUD page is always 720 CSS pixels high and as wide as the window makes it. Place things with <code>position: fixed</code>.</li>
-<li>Give the overlay an id of its own. Then it is shown together with the overlays of other mods.</li>
+<li>Give the overlay an id of its own. Then it is shown together with the overlays of other mods. Only the player you show it to gets the page, even if others guess the id.</li>
 <li>Remove it with <code>EnderFrameAPI.get().clearHud(player, id)</code>.</li>
 </ul>
 

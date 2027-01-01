@@ -24,6 +24,9 @@ public interface UiProvider {
      * server restarted). Make it with {@link EnderFrameAPI#stateOf(Ui)} and return it, or return {@code null} if there
      * is nothing to show. The id comes from the client: do not make a UI for whatever id arrives.
      *
+     * <p>A new state has not been shown to anyone, so the player gets its page only if you make it public
+     * ({@link UIState#setPublic}), or a screen near the player or a hologram of the server shows it.</p>
+     *
      * @return the state whose {@link UIState#instanceId()} is {@code id}, or {@code null}
      */
     @Nullable
@@ -34,7 +37,8 @@ public interface UiProvider {
     /**
      * Whether {@code player} may see and use this UI. Asked before every request and action of the client, and before
      * the server shows the UI ({@link EnderFrameAPI#open}, {@link EnderFrameAPI#hud}, the {@code /ef} commands,
-     * holograms). A refused player receives neither the page nor its values, and their actions reach nobody.
+     * holograms). A refused player receives neither the page nor its values, and their actions reach nobody. It can only
+     * refuse: {@code true} does not show the page to a player the server has not shown it to, see {@link UIState#setPublic}.
      *
      * <p>When several providers match the id, all of them must allow the player. An exception counts as a refusal.
      * Keep it cheap: it runs on the server thread for every request. It is not asked again for each update, so a
@@ -47,7 +51,9 @@ public interface UiProvider {
 
     /**
      * Called for an action of the page ({@code onclick="server:name:value"}) that no {@link UIState#onAction} handler
-     * took. Everything comes from the client, so check it.
+     * took. Everything comes from the client, so check it. When the server has no page with this id ({@link #provide}
+     * returned {@code null}), such as for a screen that only the client has, there is nobody it was shown to: actions then
+     * arrive from every player {@link #allowsPlayer} allows.
      *
      * @param action  the action name, without {@code "server:"} and the value
      * @param value   the value written after the name, or the value of the event

@@ -162,5 +162,6 @@
   "commands.enderframelib.hologram.list": "§b[ホログラム（%s 件）]§r",
   "commands.enderframelib.hologram.list.row": " - %s [%s] (%s) 大きさ=%s×%s セッション=%s",
   "commands.enderframelib.item.not_held": "対象のプレイヤーが、利き手にアイテムを持っていません",
-  "commands.enderframelib.item.bound": "%2$s 人が持つアイテムに、セッション「%1$s」を結びました"
+  "commands.enderframelib.item.bound": "%2$s 人が持つアイテムに、セッション「%1$s」を結びました",
+  "commands.enderframelib.item.not_public": "セッション「%s」のページは公開されていないので、ログアウトするまでの間、この人たちにだけ見えます。/ef item bind と /ef session load で読み込んだページは公開です。MOD のページは、MOD が setPublic(true) を呼ぶと公開になります"
 }

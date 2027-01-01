@@ -3,6 +3,8 @@ package com.nishiyu.enderframelib.server;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.nishiyu.enderframelib.api.template.EnderScreenItem;
+import com.nishiyu.enderframelib.server.state.UIStateImpl;
+import com.nishiyu.enderframelib.server.state.UIStateManager;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -97,9 +99,7 @@ final class ItemCommands {
         if (!CommandArgs.canLoad(source, sessionId, uiId)) return 0;
         UiOpener.loadSavedUi(source.getServer(), sessionId, uiId, pxW, pxH);
 
-        int updated = bindHeldItemSession(source, targets, sessionId);
-        for (ServerPlayer player : targets) UiOpener.showContent(player, sessionId);
-        return updated;
+        return bindHeldItemSession(source, targets, sessionId);
     }
 
     /** 手に持ったアイテムに映すページの ID。省けば UI の名前から作る。 */
@@ -113,12 +113,15 @@ final class ItemCommands {
             ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
             if (held.isEmpty()) continue;
             setSessionId(held, sessionId); // アイテムは替えない: どのアイテムに面があるかは、クライアントの MOD だけが知っている
+            UiOpener.showContent(player, sessionId);
             count++;
         }
         if (count == 0) {
             return Replies.fail(source, "item.not_held");
         }
         Replies.done(source, "item.bound", sessionId, count);
+        UIStateImpl page = UIStateManager.find(sessionId);
+        if (page != null && page.hasPage() && !page.isPublic()) Replies.tell(source, "item.not_public", sessionId); // 渡した人の先では空になる（EF1-15）
         return count;
     }
 
